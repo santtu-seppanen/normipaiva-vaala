@@ -679,7 +679,7 @@ static func real_look(id: String) -> Dictionary:
 ## Pyyhehallin ulkonäkö oikeasta hahmosta: vain vartalo ja pää (pituus, muodot, hiukset, parta, iho). Vaatteet ja
 ## asusteet (lasit, hattu, rinkka, ketju, vyö, kuviot) jäävät pois: hallissa ollaan pyyhkeissä (crawler3d.gd setup).
 const BODY_KEYS := ["model", "skin", "hair", "hair_color", "beard", "height", "belly", "bulk", "shoulders", "muscle", "bust",
-	"curves", "curls", "long_hair", "fringe", "braid", "perm_col", "chest_hair", "body_hair", "kuka"]
+	"curves", "curls", "long_hair", "fringe", "braid", "perm_col", "chest_hair", "body_hair", "kuka", "mpfb_kind", "mpfb_hair", "mpfb_iho", "pisamat"]
 
 
 static func towel_look(base: Dictionary) -> Dictionary:

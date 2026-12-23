@@ -8,6 +8,8 @@ const MpfbRig := preload("res://scripts/mpfb_rig.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Hatut := preload("res://scripts/hatut.gd")
 const Rannekello := preload("res://scripts/rannekello.gd")
+const Mekko := preload("res://scripts/mekko.gd")
+const Kiharat := preload("res://scripts/kiharat.gd")
 
 ## Pelaaja: 90-luvun tuulipuku (sininen, kolme valkoista raitaa) ja kaljamaha superhero-lihasten tilalla.
 const PLAYER := {
@@ -311,6 +313,11 @@ const MINTTU := {"kuka": "minttu",
 	"bare_skin": Color(1.0, 0.86, 0.78), "shorts_y": 0.86, "sleeve_x": 0.17, "curves": 1.0, "bust": 2.7, "curls": true,
 	"tube_y": 1.38, "shine": 0.85, "pants_puff": 0.0, "shirt_puff": 0.004, "satin": true,
 	"gown": Color(1.0, 0.78, 0.16), "shoe": "sandaali", "nails": Color(0.92, 0.45, 0.5),
+	"mpfb_kind": "f_bust",  # hemaiseva tiimalasi (rinta 95, vyötärö 72 cm pituudella 1,68); tavallinen f_norm oli liian pieni
+	"mpfb_shirt": "none", "mpfb_pants": "bikini",  # mekko on yksi verkko (mekko.gd): alla ei toppia, vain alushousut
+	"mpfb_hair": "none",  # hiukset ovat kokonaan kiharat (curls, kiharat.gd): ei MPFB:n suoraa pitkää tukkaa alle
+	"mpfb_iho": "f_sinikka",  # nuori iho (f_bust:n oma ihotekstuuri on keski-ikäinen: juonteet ja harmaa sävy)
+	"pisamat": 1.0,  # nenänvarsi, posket, otsa ja hartiat (mpfb_skin.gdshader)
 	"tyyli": "viehkea",  # liiketyyli täydellä painolla: keinuva kävely ja seisonta paino yhdellä jalalla (docs/liiketyyli.md)
 }
 ## Katja: pitkät mustat suorat hiukset (add_long_hair), kiiltävä musta nahkatakki, siniset farkut vyön kanssa ja mustat
@@ -626,6 +633,18 @@ static func add_braid(c: Node3D, col: Color) -> void:
 ## jää vapaaksi (otsalla polkkamallin Hair_Long hiukset). Kiiltävä materiaali, suortuvittain värivaihtelu.
 ## Mitat hahmon avaruudessa pääluusta.
 static func add_curls(c: Node3D, col: Color) -> void:
+	if c._mpfb_kind != "":
+		# MPFB-pää: pehmeät glamour-kiharat olkapäille (kiharat.gd: laineet päälaella, löysät kierteet latvoissa), mitat
+		# hahmon omasta kallosta ja hartioista. Alla ei MPFB:n hiusmallia (look mpfb_hair "none").
+		var mb: Basis = (c.model.transform * c.skeleton.transform).basis
+		var rest := _head_rest_raw(c)
+		var pts := PackedVector3Array()
+		for v in (c.body_mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var q: Vector3 = mb * (v - rest.origin)
+			if absf(q.x) < 0.3 and q.y > -0.3:
+				pts.append(q)
+		Kiharat.liita(c, col, skull_fit(c), pts, Transform3D(mb, -(mb * rest.origin)))
+		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var radii := Vector3(0.112, 0.124, 0.12)
@@ -736,6 +755,9 @@ const GOWN_OFF := 0.016  # pinnan yläpuolelle (housualueen pöyhennys pois, jig
 const GOWN_SLIT := 0.65  # halkion korkeus hameen pituudesta (helmasta ylös)
 const GOWN_SLIT_W := 0.07  # halkion leveys helmassa (V-aukko, yläpäässä kiinni)
 static func add_gown(c: Node3D, col: Color) -> void:
+	if c._mpfb_kind != "":
+		Mekko.liita(c, col)  # MPFB-hahmot: mekko yhtenä verkkona rinnan yläpuolelta polviin (mekko.gd)
+		return
 	var sk: Skeleton3D = c.skeleton
 	var body: MeshInstance3D = null
 	for mi in sk.get_children():
