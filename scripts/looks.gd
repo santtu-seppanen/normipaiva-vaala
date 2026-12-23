@@ -179,6 +179,7 @@ const SINIKKA := {
 	"shorts_y": 0.8, "crop_y": 1.23, "tube_y": 1.41, "sleeve_x": 0.2, "denim": true,
 	"shoe": "sandaali",  # punaiset avokärkiset sandaalit, punaiset varpaankynnet (#273), myös tanssissa (#274); bikinissä paljas
 	"mpfb_kind": "f_sinikka",  # f_slim isommilla rinnoilla (luo_hahmot.py f_sinikka, cupsize 0,95; käyttäjä 2026-12-20)
+	"tyyli": "viehkea",  # liiketyyli täydellä painolla: keinuva kävely ja seisonta paino yhdellä jalalla (docs/liiketyyli.md)
 }
 ## Sinikka sisätiloissa ilman olkihattua (kolmio_kohtaus.gd _look, lasit_kuvat.gd; seuraintalo ja tanssi_game.gd poistuivat).
 static func sinikka_seura() -> Dictionary:
@@ -310,6 +311,7 @@ const MINTTU := {"kuka": "minttu",
 	"bare_skin": Color(1.0, 0.86, 0.78), "shorts_y": 0.86, "sleeve_x": 0.17, "curves": 1.0, "bust": 2.7, "curls": true,
 	"tube_y": 1.38, "shine": 0.85, "pants_puff": 0.0, "shirt_puff": 0.004, "satin": true,
 	"gown": Color(1.0, 0.78, 0.16), "shoe": "sandaali", "nails": Color(0.92, 0.45, 0.5),
+	"tyyli": "viehkea",  # liiketyyli täydellä painolla: keinuva kävely ja seisonta paino yhdellä jalalla (docs/liiketyyli.md)
 }
 ## Katja: pitkät mustat suorat hiukset (add_long_hair), kiiltävä musta nahkatakki, siniset farkut vyön kanssa ja mustat
 ## saappaat; motoristi. Muodot Sinikan tasoa.
@@ -318,6 +320,7 @@ const KATJA := {"kuka": "katja",
 	"belt_y": 1.0, "belt_col": Color(0.45, 0.42, 0.38),
 	"shoes": Color(0.04, 0.04, 0.04), "hair": "Hair_Long", "hair_color": Color(0.03, 0.025, 0.03), "height": 1.75,
 	"skin": Color(0.98, 0.86, 0.78), "curves": 1.0, "bust": 2.7, "long_hair": true, "shoe": "saapas",
+	"tyyli": "viehkea",  # liiketyyli täydellä painolla: keinuva kävely ja seisonta paino yhdellä jalalla (docs/liiketyyli.md)
 }
 ## Sandels-päkkirinkan värit esikuvan (Sandels 4,7 % 24-pakkaus, käyttäjän kuva) mukaan: kermanvalkoinen pahvi,
 ## mustat kaiverrusviivat (kenraalin muotokuva, kirkko, kuusimetsä, pelto) ja oliivinkultainen "Sandels" mustin

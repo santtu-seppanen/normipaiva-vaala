@@ -8,6 +8,7 @@
 const Pose := preload("res://scripts/pose.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
 const Terrain := preload("res://scripts/terrain.gd")
+const Ruutu := preload("res://tools/testit/ruutu.gd")
 
 const RAJA := 0.035  # luun keskilinjan pienin sallittu rako pintaan (raajan puolipaksuus hihan kanssa)
 
@@ -34,8 +35,7 @@ static func views(cam: Camera3D, out: String, prefix: String, center: Vector3, s
 		cam.look_at_from_position(k[1], center, Vector3.UP if k[0] != "ylhaalta" else -front)
 		for i in 3:
 			await cam.get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		imgs.append(cam.get_viewport().get_texture().get_image())
+		imgs.append(await Ruutu.otos(cam))
 	var w: int = imgs[0].get_width() / 2
 	var h: int = imgs[0].get_height() / 2
 	var sheet := Image.create(w * 3, h * 2, false, imgs[0].get_format())
@@ -194,6 +194,28 @@ static func _depth_local(m: Mesh, p: Vector3, upl: Vector3, tol: float) -> float
 	return -1.0
 
 
+## Verkko säteitä varten. TriangleMesh.intersect_ray ei näe kolmiota, jonka sivujen ristitulo on alle 1e-5 (sivut n. 3 mm), joten
+## ohuet putket ja tiheät pinnat jäivät huomaamatta tai laskettiin väärin: kolmiot suurennetaan, ja osuma() ottaa sen huomioon.
+const SUURENNOS := 50.0
+static func kolmiot(m: Mesh) -> TriangleMesh:
+	if m.has_meta("kolmiot"):
+		return m.get_meta("kolmiot")
+	var f := m.get_faces()
+	if f.is_empty():
+		return null
+	var t := TriangleMesh.new()
+	t.create_from_faces(Transform3D(Basis.from_scale(Vector3.ONE * SUURENNOS), Vector3.ZERO) * f)
+	m.set_meta("kolmiot", t)
+	return t
+
+
+static func osuma(t: TriangleMesh, o: Vector3, d: Vector3) -> Dictionary:
+	var h := t.intersect_ray(o * SUURENNOS, d)
+	if not h.is_empty():
+		h["position"] = (h["position"] as Vector3) / SUURENNOS
+	return h
+
+
 ## Hahmon (ch) läpimenotarkistus: paistaa koko verkon, etsii radius-säteeltä kiinteät kappaleet (kalusteet, muiden
 ## hahmojen paistetut pinnat, maa ja lattia) ja ilmoittaa jokaisen, jonka sisällä on vähintään SOLID_MIN_PTS pistettä
 ## (SOLID_DEPTH sisempänä pintaa; ylöspäin osoittava pinta +SOLID_TOP). Hahmon omat lapset (pipo, kassi) ohitetaan.
@@ -256,7 +278,7 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 		if not prim:
 			if m is PlaneMesh or m is QuadMesh:
 				continue
-			tri = m.generate_triangle_mesh()
+			tri = kolmiot(m)
 			if tri == null:
 				continue
 		tested += 1
@@ -279,12 +301,11 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 				dep = _depth_local(m, lp, upl, SOLID_TOP / k) * k
 			else:
 				var hits := 0
-				var dir := Vector3.UP
 				var o := lp
 				var first := INF
 				var first_up := false
 				for _i in 8:
-					var h := tri.intersect_ray(o, inv.basis * dir)
+					var h := osuma(tri, o, inv.basis * Vector3.UP)
 					if h.is_empty():
 						break
 					hits += 1
@@ -292,7 +313,7 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 					if hits == 1:
 						first = dist * k
 						first_up = (xf.basis * (h["normal"] as Vector3)).normalized().y > 0.7
-					o = h["position"] + inv.basis * dir * 0.0005
+					o = h["position"] + inv.basis * Vector3.UP * 0.0005
 				if hits % 2 == 1:
 					dep = first - (SOLID_TOP if first_up else 0.0)
 			if dep > maxf(SOLID_DEPTH, jousto):
@@ -353,7 +374,7 @@ static func sukuelimet(ch: Node3D, space: Node3D) -> float:
 		if not (xf * m.get_aabb()).intersects(box) or m is PlaneMesh or m is QuadMesh:
 			continue
 		var prim := m is BoxMesh or m is CylinderMesh or m is SphereMesh or m is CapsuleMesh
-		var tri: TriangleMesh = null if prim else m.generate_triangle_mesh()
+		var tri: TriangleMesh = null if prim else kolmiot(m)
 		if not prim and tri == null:
 			continue
 		var inv := xf.affine_inverse()
@@ -369,7 +390,7 @@ static func sukuelimet(ch: Node3D, space: Node3D) -> float:
 				var first := INF
 				var o := lp
 				for _i in 8:
-					var h := tri.intersect_ray(o, inv.basis * Vector3.UP)
+					var h := osuma(tri, o, inv.basis * Vector3.UP)
 					if h.is_empty():
 						break
 					hits += 1

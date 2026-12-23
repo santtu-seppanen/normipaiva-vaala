@@ -32,7 +32,7 @@ static var _cache := {}  # verkon id -> kappaleet
 
 ## Kappaleet hahmon vartaloverkosta (lepoasento, luun paikallinen avaruus): {luu: {"c", "a", "u", "w", "t0", "t1", "r"}}.
 ## c = keskipiste, a = akseli (pisteiden pääsuunta), u/w = kohtisuorat suunnat, t0..t1 = akselin pituus keskipisteestä,
-## r = säteet [SEGS * BINS].
+## r = säteet [SEGS * BINS], e0/e1 = pinnan ylitys akselin suunnassa päiden t0 ja t1 takana, kylki = päät ovat kylkiä.
 static func parts(ch: Node3D) -> Dictionary:
 	var mi: MeshInstance3D = ch.body_mi
 	if mi == null or mi.mesh == null or mi.skin == null:
@@ -92,6 +92,9 @@ static func parts(ch: Node3D) -> Dictionary:
 			continue
 		out[nm] = _fit(p)
 		out[nm]["bi"] = sk.find_bone(nm)
+		# Kylkipäät: vartalon kappale, jonka akseli on sivusuuntainen (luurangon lepoavaruudessa X), ks. _este_sade.
+		var sivu := (sk.get_bone_global_rest(out[nm].bi).basis * (out[nm].a as Vector3)).normalized()
+		out[nm]["kylki"] = TORSO.has(nm) and absf(sivu.x) > 0.7
 		var m := 0.0
 		for x in (out[nm].r as PackedFloat32Array):
 			m = maxf(m, x)
@@ -128,6 +131,8 @@ static func _fit(p: PackedVector3Array) -> Dictionary:
 	sorted.sort()
 	var t0 := sorted[int(sorted.size() * 0.04)]
 	var t1 := sorted[int(sorted.size() * 0.96)]
+	var e0 := t0 - sorted[0]  # pinnan uloin kohta päiden takana akselin suunnassa (_este_sade)
+	var e1 := sorted[sorted.size() - 1] - t1
 	var cells := []
 	for k in SEGS * BINS:
 		cells.append(PackedFloat32Array())
@@ -160,7 +165,7 @@ static func _fit(p: PackedVector3Array) -> Dictionary:
 					acc += r[s * BINS + j]
 					n += 1
 			r[k] = acc / n if n > 0 else 0.0
-	return {"c": c, "a": ax, "u": u, "w": w, "t0": t0, "t1": t1, "r": r}
+	return {"c": c, "a": ax, "u": u, "w": w, "t0": t0, "t1": t1, "r": r, "e0": e0, "e1": e1}
 
 
 static func _bin(x: float, y: float) -> int:
@@ -186,6 +191,35 @@ static func _radius(pt: Dictionary, t: float, dir: Vector3) -> float:
 	return lerpf(r0, r1, s - s0)
 
 
+## Esteen (O, _body) pinnan etäisyys akselin pisteestä q suuntaan dir (luurangon avaruus). Akselin keskiosalla säde
+## suunnittain (_radius). Kylkipää (vartalon kappale, jonka akseli on sivusuuntainen: "kylki") on litteä ellipsoidi:
+## akselin suuntaan pinta ulottuu vain mitatun ylityksen (e0/e1) verran pään yli ja kohtisuoraan säteen verran. Ilman
+## tätä pää oli pallo, jonka säde oli kappaleen paksuus: vartalon kappaleet ovat levyjä, joten malli ulottui kyljestä
+## jopa 13 cm ihon ulkopuolelle (Sinikan vyötärö: malli 130 mm, iho 25 mm) ja työnsi roikkuvaa kättä turhaan, kun lantio
+## keinui käden puolelle (liiketyyli). Muut päät ovat ennallaan palloja: raajoissa nivel on pyöreä (polvi, nilkka, ranne), ja
+## vartalon etu- ja takapäät (vatsa, rinta, selkä, kun akseli on etu-takasuuntainen) jätettiin, koska niiden litistys
+## muutti istuutumisen korjauksen tuloksia (docs/lapimenot.md, V-233).
+static func _este_sade(O: Dictionary, q: Vector3, dir: Vector3) -> float:
+	var pt: Dictionary = O.pt
+	var oinv: Transform3D = O.inv
+	var t: float = (oinv * q - (pt.c as Vector3)).dot(pt.a)
+	var ld := (oinv.basis * dir).normalized()
+	var r := _radius(pt, t, ld)
+	if not bool(pt.get("kylki", false)):
+		return r
+	var ca := ld.dot(pt.a)  # suunnan osuus akselilla: + kohti t1:tä
+	var e := 0.0
+	if ca > 0.0 and t >= float(pt.t1) - 0.0005:
+		e = float(pt.e1)
+	elif ca < 0.0 and t <= float(pt.t0) + 0.0005:
+		e = float(pt.e0)
+	else:
+		return r
+	var c := absf(ca)
+	var s := sqrt(maxf(1.0 - c * c, 0.0))
+	return 1.0 / sqrt(pow(c / maxf(e, 0.001), 2.0) + pow(s / maxf(r, 0.001), 2.0))
+
+
 ## Kappale nykyasennossa (luurangon avaruus): {"pt", "p0", "p1", "inv" (luun käänteismuunnos), "rmax"}.
 static func _body(sk: Skeleton3D, ps: Dictionary, nm: String) -> Dictionary:
 	var pt: Dictionary = ps[nm]
@@ -208,9 +242,7 @@ static func _pen(L: Dictionary, O: Dictionary, from_t := 0.0, allow_back := fals
 	if cl[0].distance_to(cl[1]) > float(L.rmax) + float(O.rmax):
 		return [0.0, Vector3.ZERO]
 	var lp: Dictionary = L.pt
-	var op: Dictionary = O.pt
 	var linv: Transform3D = L.inv
-	var oinv: Transform3D = O.inv
 	var best := 0.0
 	var push := Vector3.ZERO
 	for k in SAMPLES:
@@ -225,7 +257,7 @@ static func _pen(L: Dictionary, O: Dictionary, from_t := 0.0, allow_back := fals
 		# Lantion takapuoli (pakarat): sallittu. Luurangon avaruudessa hahmon etu on +Z (verkon etu), taka -Z.
 		if allow_back and dir.dot(Vector3.FORWARD) > 0.35:
 			continue
-		var ro := _radius(op, (oinv * q - (op.c as Vector3)).dot(op.a), oinv.basis * dir)
+		var ro := _este_sade(O, q, dir)
 		var rl := _radius(lp, lerpf(float(lp.t0), float(lp.t1), f), linv.basis * -dir)
 		var pen := ro + rl - dist
 		if pen > best:
@@ -323,6 +355,10 @@ static func korjaa(ch: Node3D) -> int:
 					r = rm  # muistin korjaus riittää; muuten haetaan animaation asennosta (vanha korjaus voi olla huono alku)
 				else:
 					_load(sk, bones, anim)
+			# Ehdokkaat arvioidaan nivelrajauksen jälkeen: rajaus tehdään lopuksi joka tapauksessa, ja ilman tätä haku
+			# hyväksyi asennon, jonka rajaus siirsi takaisin esteen sisään (painava mies Sitting_Enter: haun tulos 16 mm,
+			# rajattuna kyynärvarsi 94 mm reidessä).
+			var rajaa: bool = not ch.vapaat_nivelet and not Nivelet.pois
 			for it in 4:
 				if r[0] <= TOL:
 					break
@@ -340,7 +376,7 @@ static func korjaa(ch: Node3D) -> int:
 						for sc in [1.0, 0.5, 0.25]:
 							_load(sk, bones, saved)
 							_move_tip(ch, a, b, c, push * sc + push.normalized() * MARGIN)
-							var e: float = _limb_pen(sk, ps, arm, lr, obst)[4]
+							var e := _rajattu_energia(ch, ps, arm, lr, obst, a, b, c, rajaa)
 							if e < best_e - 1e-7:
 								best_e = e
 								best_pose = _save(sk, bones)
@@ -350,7 +386,7 @@ static func korjaa(ch: Node3D) -> int:
 				if best_e > 0.0 and (mid.length() > 0.0 or not arm):
 					_load(sk, bones, saved)
 					_swivel_out(ch, ps, arm, lr, a, b, c, obst)
-					var es: float = _limb_pen(sk, ps, arm, lr, obst)[4]
+					var es := _rajattu_energia(ch, ps, arm, lr, obst, a, b, c, rajaa)
 					if es < best_e - 1e-7:
 						best_e = es
 						best_pose = _save(sk, bones)
@@ -358,7 +394,7 @@ static func korjaa(ch: Node3D) -> int:
 				r = _limb_pen(sk, ps, arm, lr, obst)
 				if r[0] <= TOL or best_e >= e0 - 1e-7:
 					break
-			if not ch.vapaat_nivelet and not Nivelet.pois:
+			if rajaa:
 				Nivelet.rajaa_ketju(ch, a, b, c)
 			var fin := _save(sk, bones)
 			var d := []
@@ -370,6 +406,18 @@ static func korjaa(ch: Node3D) -> int:
 			if loki:
 				print("LAPIMENOT %s %s: %.1f mm -> %.1f mm (%s)" % [ch.name, c, before * 1000.0, (r[0] as float) * 1000.0, r[3]])
 	return n
+
+
+## Ehdokasasennon läpimenojen neliösumma nivelrajauksen jälkeen (asento jää rajatuksi). Rajauksen loki pois: ehdokas
+## ei ole lopullinen asento, eikä hylätty ehdokas saa näkyä NIVELRAJA-rivinä.
+static func _rajattu_energia(ch: Node3D, ps: Dictionary, arm: bool, lr: String, obst: Array, a: String, b: String, c: String,
+		rajaa: bool) -> float:
+	if rajaa:
+		var l: bool = Nivelet.loki
+		Nivelet.loki = false
+		Nivelet.rajaa_ketju(ch, a, b, c)
+		Nivelet.loki = l
+	return _limb_pen(ch.skeleton, ps, arm, lr, obst)[4]
 
 
 ## Siirtää raajan kärjen (ranne) delta verran: kahden luun IK nykyisellä mutkan tasolla, kämmenen asento säilyy.
