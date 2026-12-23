@@ -7,6 +7,7 @@ render_mode cull_disabled, depth_draw_opaque;
 // UV2.x massalla 1 = reuna on hiusraja (kasvojen kohta: tukka harvenee reunaa kohti), 0 = verhon alareuna,
 // COLOR.rgb sävy (sRGB), COLOR.a suortuvan satunnaisluku (vakio suortuvalla).
 uniform float karheus = 0.5;
+uniform float kiilto = 0.3;  // heijastus: mustalla tukalla pieni, muuten taivas heijastuu ja tukka näyttää harmaalta
 uniform float kimppuja = 14.0;  // suortuvan leveydellä
 uniform float kimppuja_massa = 640.0;  // pään ympäri
 
@@ -41,5 +42,5 @@ void fragment() {
 	c *= mix(1.0, 1.0 - 0.32 * f * f, lahella);  // kimpun reunat varjossa: pyöreä kimppu
 	ALBEDO = c;
 	ROUGHNESS = karheus;
-	SPECULAR = 0.3;
+	SPECULAR = kiilto;
 }

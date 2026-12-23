@@ -31,6 +31,11 @@ uniform float pisamat = 0.0;
 uniform sampler2D hiusraja_mask : hint_default_black, filter_linear;
 uniform vec3 hiusraja_col : source_color = vec3(0.2, 0.1, 0.06);
 uniform float hiusraja = 0.0;
+// Meikki (scripts/meikki.gd): maski rungon UV-avaruudessa, r huulet, g luomiväri, b kynnet; värin alfa = voimakkuus.
+uniform sampler2D meikki_mask : hint_default_black, filter_linear;
+uniform vec4 meikki_huulet : source_color = vec4(0.0);
+uniform vec4 meikki_luomi : source_color = vec4(0.0);
+uniform vec4 meikki_kynnet : source_color = vec4(0.0);
 varying vec2 pisama_w;
 uniform bool jiggle_debug = false;  // painot väreinä: magenta rinta, syaani vatsa, vihreä pakara
 varying vec3 jig_w;
@@ -119,8 +124,18 @@ void fragment() {
 			base = mix(base, hiusraja_col, hr * hr * (3.0 - 2.0 * hr) * hiusraja * 0.9);
 		}
 	}
+	float kiilto = 0.0;  // huulipuna ja kynsilakka kiiltävät
+	if (meikki_huulet.a + meikki_luomi.a + meikki_kynnet.a > 0.0) {
+		vec3 mk = texture(meikki_mask, UV).rgb;
+		// Huulipuna sävyttää: huulen oma vaaleusvaihtelu (uurteet, valo) säilyy värin alla.
+		float valo = clamp(dot(base, vec3(0.3, 0.5, 0.2)) * 1.6, 0.45, 1.15);
+		base = mix(base, meikki_huulet.rgb * valo, mk.r * meikki_huulet.a);
+		base = mix(base, meikki_luomi.rgb, mk.g * meikki_luomi.a);
+		base = mix(base, meikki_kynnet.rgb, mk.b * meikki_kynnet.a);
+		kiilto = max(mk.r * meikki_huulet.a * 0.7, mk.b * meikki_kynnet.a);
+	}
 	ALBEDO = base;
-	ROUGHNESS = rough;
+	ROUGHNESS = mix(rough, 0.22, kiilto);
 	vec4 m = texture(hair_mask, UV);
 	// Naisen häpy (maskin b ja a, mpfb_rig.gd): muoto tulee verkosta (luo_hahmot.py make_vulva: ulkohäpyhuulet ja uurre);
 	// tässä vain uurteen pohjan varjo, jota pehmeä kokonaisvalo ei anna. b = 0,5 + x / 5,2 cm, a = verho.
