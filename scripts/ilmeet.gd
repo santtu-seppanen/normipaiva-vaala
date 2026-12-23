@@ -58,6 +58,7 @@ const ILMEET := {
 const SUUN_KANAVAT := ["suu_auki", "hymy", "suu_alas", "suu_ylos", "suu_leve", "suu_irvi", "suu_torvi", "suu_rako", "huulet_auki"]
 
 const Lukko := preload("res://scripts/lukko.gd")
+const Katse := preload("res://scripts/katse.gd")
 ## Välimuistit ovat yhteisiä pääsäikeelle ja taustarakennuksen säikeelle (taustarakennus.gd: Vaalan ja Kajaanin hahmot,
 ## joilla on kasvot, rakennetaan siellä): sanakirjoja käsitellään vain Lukon kautta (lukko.gd, V-188).
 static var _data := {}  # "d" -> ilmedata (_lataa)
@@ -107,6 +108,7 @@ static var _kytketty := false
 var ch: Node3D
 var kuka := ""  # hahmon tunnus (look.kuka, esim. "santtu"): sama kuin repliikkien ääniryhmä, jos hahmolla on oma
 var rapsytys := true
+var katse := Katse.new()  # silmien suunta (katse.gd)
 var nopeus := 10.0  # ilmeen vaihtumisen nopeus (1/s)
 var puhe_t := 0.0  # puhetta jäljellä (s): suu liikkuu
 var _mis: Array = []  # [MeshInstance3D, kartta kanava -> muotoavain]
@@ -504,6 +506,7 @@ func _alusta() -> void:
 	_mis.clear()
 	_suu = null
 	_runko = ch.get("body_mi")
+	katse.liita(ch.get("skeleton"))
 	var n := KANAVAT.size()
 	if _nyt.size() != n:
 		_nyt.resize(n)
@@ -555,6 +558,23 @@ func _alusta() -> void:
 				(mi as MeshInstance3D).mesh = m
 				_lisaa(mi as MeshInstance3D)
 	_vie()
+
+
+## Hahmo katsoo tätä (hahmo, muu solmu tai paikka maailmassa), kunnes kutsutaan null: silloin se valitsee itse.
+func katso(kohde: Variant) -> void:
+	katse.kohde = kohde
+
+
+func _kaikki_hahmot() -> Array:
+	return get_tree().get_nodes_in_group(RYHMA)
+
+
+static func _puhuvat() -> Array:
+	var out: Array = []
+	for e in _elavat:
+		if is_instance_valid(e) and e.puhe_t > 0.0:
+			out.append(e.ch)
+	return out
 
 
 ## Hahmolle lisättiin tai siltä poistettiin osa, joka seuraa kasvoja (mpfb_parta.gd hahmolle).
@@ -615,9 +635,12 @@ func _process(delta: float) -> void:
 			pohja = _anim_w
 	for i in _nyt.size():
 		_nyt[i] = lerpf(_nyt[i], _hetki_w[i] if hetki_on else pohja[i], k)
+	katse.paivita(ch, delta, _kaikki_hahmot, _puhuvat)
 	if rapsytys:
 		if _rapsy_vaihe < 0.0:
 			_rapsy_odotus -= delta
+			if katse.hyppy and _rapsy_odotus < 2.5 and randf() < 0.5:
+				_rapsy_odotus = 0.0  # iso katseen siirto: silmät räpäytetään samalla
 			if _rapsy_odotus <= 0.0:
 				_rapsy_vaihe = 0.0
 		else:
@@ -651,8 +674,9 @@ func _vie() -> void:
 	var w := _nyt.duplicate()
 	var iv := nimet.find("silma_v")
 	var io := nimet.find("silma_o")
-	w[iv] = maxf(w[iv], _rapsy)
-	w[io] = maxf(w[io], _rapsy)
+	var luomi := maxf(_rapsy, clampf(-katse.suunta.y * 0.9, 0.0, 0.3))  # yläluomi seuraa alas katsovaa silmää
+	w[iv] = maxf(w[iv], luomi)
+	w[io] = maxf(w[io], luomi)
 	if puhe_t > 0.0:
 		# tavut: nopea avaus ja sulku, jonka korkeus vaihtelee hitaammin; välillä leveä, välillä suppu
 		var a := (0.5 + 0.5 * sin(_puhe_vaihe * 31.0)) * (0.55 + 0.45 * sin(_puhe_vaihe * 7.3 + 1.0))
