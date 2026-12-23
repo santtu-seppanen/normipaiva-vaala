@@ -193,6 +193,9 @@ const CHAPTERS := [
 			"hint": "auto", "progress": "yovahti"},
 		{"id": "p_open_kutsu", "text": "Jonilla on suunnitelma, jossa on banderolli. Kysy klubitalolla tai odota kutsua.", "done": "flag:open_kutsu", "hint": "auto"},
 		{"id": "p_open", "text": "Pelaa Neittävän Open: ilmoittaudu Jonille klubitalolla klo 9–16.", "done": "flag:open_pelattu", "hint": "auto"},
+		{"id": "p_tuparit_kutsu", "text": "Kun sulla on oma kämppä Vaalassa, kutsu Joni ja Esa tupareihin: soita kämpän puhelimella Kaisualle tai kysy laavulla.",
+			"done": "flag:tuparit_kutsu", "hint": "auto"},
+		{"id": "p_tuparit", "text": "Hae Joni laavulta mopolla kämpälle (klo 15–21) ja pidä tuparit. Esa tulee omia aikojaan.", "done": "flag:tuparit_pidetty", "hint": "auto"},
 	]},
 ]
 

@@ -934,10 +934,17 @@ func _lopeta(luovutti: bool) -> void:
 		tul[p.id] = (p.tulos as Array).duplicate()
 	if is_instance_valid(_prev_cam):
 		_prev_cam.current = true
-	finished.emit({"laji": laji, "luovutti": luovutti, "tulokset": tul, "sijat": sijat(), "pisin": _pisin, "lyonnit": _harj.duplicate(),
+	var t := {"laji": laji, "luovutti": luovutti, "tulokset": tul, "sijat": sijat(), "pisin": _pisin, "lyonnit": _harj.duplicate(),
 		"holarit": _holarit.duplicate(), "par": _par_yht(), "uusinta": _uusinta,
-		"kisa": [] if kilpailijat.is_empty() or luovutti else tilanne(vaylat.size())})
+		"kisa": [] if kilpailijat.is_empty() or luovutti else tilanne(vaylat.size())}
+	t.merge(_lisatulos())
+	finished.emit(t)
 	queue_free()
+
+
+## Aliluokan omat tulokset finished-sanakirjaan (yogolf_game.gd: ikkunat, partiot ja sakot).
+func _lisatulos() -> Dictionary:
+	return {}
 
 
 ## Pelaajien järjestys tuloksen mukaan (tasatilanteessa viimeinen reikä ratkaisee).

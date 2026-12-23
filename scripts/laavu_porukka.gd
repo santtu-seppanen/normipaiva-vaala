@@ -92,15 +92,23 @@ func _nukkuja() -> Node3D:
 	var look := Looks.JONI.duplicate()
 	look.erase("sandels")
 	var y := maa(0.0, LAAVU_Z) + LAAVU_LATTIA
+	return makuupussissa(self, look, Vector3(NUKKUJA.x, y, NUKKUJA.z), Vector3(-1, 0, 0), true)
+
+
+## Hahmo makuupussissa selällään: jalat = jalkapohjien paikka alustalla, paa = suunta jaloista päähän (vaakasuora). Nukkuja
+## makaa silmät kiinni suu auki, valveilla oleva katsoo taivaalle. Palauttaa hahmon (vanhempi "Nukkuja" kantaa pussin).
+## Myös tuparien aamu (tupari_kohtaus.gd).
+static func makuupussissa(parent: Node3D, look: Dictionary, jalat: Vector3, paa: Vector3, nukkuu: bool, kangas := Color(0.16, 0.27, 0.2)) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Nukkuja"
-	add_child(n)
-	n.position = Vector3(NUKKUJA.x, y, NUKKUJA.z)
-	n.basis = Basis(Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(0, -1, 0))  # pituus -X, kasvot (-Z) ylös
+	parent.add_child(n)
+	n.position = jalat
+	var ylos := paa.normalized()
+	n.basis = Basis(Vector3.UP.cross(ylos) * -1.0, ylos, Vector3(0, -1, 0))  # pituus päätä kohti, kasvot (-Z) ylös
 	var c := Looks.make(n, look)
 	c.play("Idle", 0.0)
 	c.position = Vector3(0, 0, -0.17)
-	if c.ilmeet != null:
+	if c.ilmeet != null and nukkuu:
 		c.ilmeet.rapsytys = false
 		c.ilmeet.aseta({"silma_v": 1.0, "silma_o": 1.0, "suu_auki": 0.3}, 1.0, true)
 	for lr: String in ["_l", "_r"]:  # kädet vatsan päällä pussin sisällä, kyynärpäät kyljissä
@@ -108,20 +116,148 @@ func _nukkuja() -> Node3D:
 		var olka: Vector3 = c.bone_position("upperarm" + lr)
 		s = signf(olka.x) if absf(olka.x) > 0.01 else s
 		c.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, Vector3(s * 0.09, 1.08, -0.13), Vector3(s * 0.30, 1.05, 0.12))
-	var pussi := Node3D.new()
+	c.refresh_pose()
+	var pisteet := Pose.limb_points(c, n, Array(c.skeleton.get_concatenated_bone_names().split(",")), 1, null, null, true)
+	var pohja := 0.0  # vartalon alin kohta (+Z on alas): selkä ja kantapäät patjan verran alustan yläpuolelle
+	for q in pisteet:
+		pohja = maxf(pohja, q.z)
+	var nosto := Vector3(0, 0, -(pohja + PATJA)) if not pisteet.is_empty() else Vector3.ZERO
+	c.position += nosto
+	for i in pisteet.size():
+		pisteet[i] += nosto
+	var pussi := MeshInstance3D.new()
 	pussi.name = "Pussi"
+	pussi.mesh = _pussi(pisteet, kangas)
+	pussi.set_meta("pehmea", true)  # nukkuja on tarkoituksella pussin sisällä: kangas lasketaan vartalon pinnasta
 	n.add_child(pussi)
-	var kangas := Color(0.16, 0.27, 0.2)
-	for k in 9:  # tikatut kammiot: litteitä ellipsoideja peräkkäin, olkapäiltä jalkoihin kapeneva
-		var u := k / 8.0
-		var r := lerpf(0.23, 0.36, smoothstep(0.0, 0.75, u))
-		B.mesh(pussi, B.sphere(0.5, 20), Vector3(0, 0.08 + u * 1.38, -0.17), kangas.lightened(0.05 * (k % 2))).scale = Vector3(r * 2.0, 0.3, 0.42)
-	B.mesh(pussi, B.sphere(0.5, 20), Vector3(0, 0.01, -0.21), kangas).scale = Vector3(0.44, 0.3, 0.56)  # jalkopää: varpaat ylöspäin
-	B.mesh(pussi, B.boxm(Vector3(0.022, 1.3, 0.012)), Vector3(0.2, 0.78, -0.345), Color(0.75, 0.6, 0.25))  # vetoketju
 	var tyyny := B.mesh(n, B.sphere(0.5, 16), Vector3(0, 1.66, -0.05), Color(0.62, 0.55, 0.42))  # villapaita tyynynä
 	tyyny.scale = Vector3(0.5, 0.36, 0.17)
 	tyyny.set_meta("pehmea", true)
 	return c
+
+
+## Tikattu makuupussi yhtenä pintana vartalon ympärille. pisteet = vartalon pinta (pituus Y jaloista päähän, +Z alas): jokaiseen
+## poikkileikkaukseen lasketaan leveys ja korkeus ja niihin väljyys, ja lopuksi leikkaus skaalataan niin, että jokainen piste jää
+## kankaan alle. Tikkaukset painavat kangasta PUSSI_TIKKI metrin välein, pohja lepää alustalla ja kaulus kääntyy kaulan ympärille.
+const PATJA := 0.035  # täytettä selän ja lattian välissä
+const PUSSI_TIKKI := 0.15
+const PUSSI_ALA := -0.05
+const PUSSI_YLA := 1.5  # kaulus leuan alla
+const PUSSI_N := 72
+const PUSSI_M := 40
+
+
+static func _pussi(pisteet: PackedVector3Array, kangas: Color) -> ArrayMesh:
+	var dy := (PUSSI_YLA - PUSSI_ALA) / (PUSSI_N - 1)
+	var lev: Array[float] = []
+	var yla: Array[float] = []
+	var ala: Array[float] = []
+	for i in PUSSI_N:  # ilman verkkoa (headless) tavallinen vartalo
+		var y := PUSSI_ALA + i * dy
+		lev.append(lerpf(0.14, 0.27, smoothstep(0.2, 1.2, y)) if pisteet.is_empty() else 0.05)
+		yla.append(-0.30 if pisteet.is_empty() else 0.0)
+		ala.append(-0.03 if pisteet.is_empty() else -1.0)
+	var viipaleet: Array[PackedVector3Array] = []
+	viipaleet.resize(PUSSI_N)
+	for q in pisteet:
+		if q.y > PUSSI_YLA + 0.02:
+			continue
+		var i := clampi(roundi((q.y - PUSSI_ALA) / dy), 0, PUSSI_N - 1)
+		viipaleet[i].append(q)
+		for k in range(maxi(0, i - 3), mini(PUSSI_N, i + 4)):  # pussi ei myötäile jokaista kuoppaa
+			lev[k] = maxf(lev[k], absf(q.x))
+			yla[k] = minf(yla[k], q.z)
+			ala[k] = maxf(ala[k], q.z)
+	for kerta in 4:  # tasoitus
+		for t: Array[float] in [lev, yla, ala]:
+			var vanha := t.duplicate()
+			for i in PUSSI_N:
+				t[i] = ((vanha[maxi(0, i - 2)] as float) + vanha[maxi(0, i - 1)] + vanha[i] + vanha[mini(PUSSI_N - 1, i + 1)] + vanha[mini(PUSSI_N - 1, i + 2)]) / 5.0
+	var keski: Array[float] = []
+	var kork: Array[float] = []
+	for i in PUSSI_N:
+		var kaula := smoothstep(1.36, 1.5, PUSSI_ALA + i * dy)  # kaulus kiristetty nyörillä
+		var yl := minf(yla[i] - lerpf(0.035, 0.015, kaula), -0.17)
+		keski.append((yl - 0.004) * 0.5)
+		kork.append((-0.004 - yl) * 0.5)
+		lev[i] += lerpf(0.05, 0.02, kaula)
+	var kerroin: Array[float] = []
+	for i in PUSSI_N:
+		var k := 1.0
+		for q: Vector3 in viipaleet[i]:
+			k = maxf(k, pow(pow(absf(q.x) / lev[i], 2.5) + pow(absf(q.z - keski[i]) / kork[i], 2.5), 1.0 / 2.5) + 0.03)
+		kerroin.append(k)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var vuori := Color(0.7, 0.36, 0.16)
+	var rengas := func(y: float, i: int, koko: float, tumma: float, sisus := false) -> void:
+		var k := maxf(kerroin[i], maxf(kerroin[maxi(0, i - 1)], kerroin[mini(PUSSI_N - 1, i + 1)]))
+		var pullea := pow(absf(sin(PI * (y - PUSSI_ALA) / PUSSI_TIKKI)), 0.55)
+		for j in PUSSI_M:
+			var a := TAU * j / PUSSI_M
+			var ca := cos(a)
+			var sa := sin(a)
+			var r := koko * k * (1.0 + 0.10 * pullea)
+			var x := signf(ca) * pow(absf(ca), 0.8) * lev[i] * r
+			var z := minf(keski[i] + signf(sa) * pow(absf(sa), 0.8) * kork[i] * r, -0.003)
+			st.set_color(vuori * tumma if sisus else kangas * lerpf(0.7, 1.3, pullea) * tumma)
+			st.add_vertex(Vector3(x, y, z))
+	rengas.call(PUSSI_ALA - 0.055, 0, 0.35, 0.8)
+	rengas.call(PUSSI_ALA - 0.035, 0, 0.8, 0.9)
+	for i in PUSSI_N:
+		rengas.call(PUSSI_ALA + i * dy, i, 1.0, 1.0)
+	rengas.call(PUSSI_YLA + 0.022, PUSSI_N - 1, 1.02, 0.95)  # kaulus kääntyy sisään, vuori näkyy leuan alla
+	rengas.call(PUSSI_YLA + 0.022, PUSSI_N - 1, 0.98, 1.0, true)
+	rengas.call(PUSSI_YLA - 0.04, PUSSI_N - 1, 0.84, 0.6, true)
+	var n := PUSSI_N + 5
+	for i in n - 1:
+		for j in PUSSI_M:
+			var a := i * PUSSI_M + j
+			var b := i * PUSSI_M + (j + 1) % PUSSI_M
+			for q: int in [a, a + PUSSI_M, b, b, a + PUSSI_M, b + PUSSI_M]:
+				st.add_index(q)
+	st.generate_normals()
+	var mesh := st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.62
+	m.metallic_specular = 0.35
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, m)
+	_vetoketju(mesh, 2)
+	return mesh
+
+
+## Vetoketju pussin kyljessä: nauha kulkee kankaan pinnassa tikkausten yli (rengas i, piste j).
+static func _vetoketju(mesh: ArrayMesh, alku: int) -> void:
+	var v: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var nn: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var j := roundi(PUSSI_M * 0.61)  # yläkylki
+	for i in range(alku + 6, alku + PUSSI_N - 5):
+		var a := v[i * PUSSI_M + j]
+		var nrm := nn[i * PUSSI_M + j] * signf(nn[i * PUSSI_M + j].dot(a - Vector3(0, a.y, -0.15)))
+		var s := nrm.cross(Vector3.UP).normalized() * 0.009
+		var p := a + nrm * 0.004
+		var c := Color(0.78, 0.63, 0.28) if i % 2 == 0 else Color(0.62, 0.48, 0.2)
+		for q: Vector3 in [p - s, p + s]:
+			st.set_color(c)
+			st.set_normal(nrm)
+			st.add_vertex(q)
+	for i in PUSSI_N - 12:
+		for q: int in [0, 1, 2, 2, 1, 3]:
+			st.add_index(i * 2 + q)
+	st.commit(mesh)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.metallic = 0.5
+	m.roughness = 0.4
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(1, m)
 
 
 ## Istutus verkosta: kolme ruutua luonnista pakarat penkkiin ja jalat maahan, ja kun jalat ovat ehtineet verkkoon, kädet
@@ -190,6 +326,21 @@ func say(teksti: String, kuka := "") -> void:
 	_kupla_t = maxf(3.0, 1.2 + teksti.length() * 0.06)
 
 
+## Kuka on poissa leiristä (mopon kyydissä tai Vaalassa, rikos/porukka_tuparit.gd): hahmo piiloon, ja yksin jäänyt on hiljaa.
+var poissa: Array = []
+
+
+func aseta_poissa(ketka: Array) -> void:
+	if ketka == poissa:
+		return
+	poissa = ketka.duplicate()
+	for r: Array in [["joni", joni], ["esa", esa]]:
+		if r[1] != null:
+			(r[1] as Node3D).visible = not r[0] in poissa
+	_jono.clear()
+	say("")
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	_hehku.light_energy = 1.8 + 0.35 * sin(_t * 9.0) + 0.2 * sin(_t * 23.0)
@@ -208,7 +359,7 @@ func _process(delta: float) -> void:
 			_tauko = 0.5 if not _jono.is_empty() else randf_range(7.0, 12.0)
 		return
 	_tauko -= delta
-	if quiet or jutut.is_empty() or _tauko > 0.0 or target == null or target.global_position.distance_to(global_position) > LAHELLA:
+	if quiet or not poissa.is_empty() or jutut.is_empty() or _tauko > 0.0 or target == null or target.global_position.distance_to(global_position) > LAHELLA:
 		return
 	if _jono.is_empty():
 		_jono = (jutut.pick_random() as Array).duplicate()

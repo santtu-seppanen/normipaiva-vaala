@@ -4,6 +4,7 @@ extends "res://scripts/golf_rata.gd"
 ## Siitarin kynnysmaton tiiksi, torikauppiaan tekonurmen griiniksi ja katuvaloihin valon.
 
 const Vehicles := preload("res://scripts/vehicles.gd")
+const Raitti := preload("res://scripts/vaala_raitti.gd")
 
 const YO := {"nimi": "Vaalan yögolf", "vaylat": [
 	{"nimi": "Siitarista torille", "par": 5, "tii": Vector2(8127.0, -5889.0), "kuppi": Vector2(8280.0, -6060.0), "alku": Vector2(8125.0, -5920.5),
@@ -25,12 +26,21 @@ func rakenna_yo(vl: Node3D) -> void:
 	vaala = vl
 	_vesi0 = func(_x: float, _z: float) -> float: return -INF
 	pinta_ulko = _pinta
-	setup(YO, func(x: float, z: float) -> float: return vl.h(x, z), Callable(), Callable(), [vl.forest] if vl.forest != null else [])
+	setup(YO, _korkeus, Callable(), Callable(), [vl.forest] if vl.forest != null else [])
 	_yo_tii()
 	_yo_griini()
 	for a: Array in AUTOT:
 		_auto(a)
 	_katuvalot()
+
+
+## Pinnan korkeus: asfaltti on kartassa maaston yläpuolella (vaala.gd LIFT_ASPHALT, _build_tori), ja pallo, jalat ja tekonurmi
+## ovat sen pinnalla.
+func _korkeus(x: float, z: float) -> float:
+	var y: float = vaala.h(x, z)
+	if Geometry2D.is_point_in_polygon(Vector2(x, z), vaala._tori):
+		return y + vaala.LIFT_ASPHALT + 0.015
+	return y + (vaala.LIFT_ASPHALT if vaala.drive_code(Vector3(x, y, z)) == vaala.ROAD else 0.0)
 
 
 func _pinta(x: float, z: float) -> String:
@@ -53,7 +63,7 @@ func _auto(a: Array) -> void:
 	var auto := StaticBody3D.new()
 	auto.name = "YoAuto%d" % autot.size()
 	add_child(auto)
-	auto.position = Vector3(p.x, maa(p.x, p.y) + 0.02, p.y)
+	auto.position = Vector3(p.x, maa(p.x, p.y), p.y)
 	auto.rotation.y = B.yaw_to(Vector3(d.x, 0, d.y) * (1.0 if a[3] > 0.0 else -1.0))
 	var nx := Vector3(maa(p.x - 1, p.y) - maa(p.x + 1, p.y), 2.0, maa(p.x, p.y - 1) - maa(p.x, p.y + 1)).normalized()
 	auto.global_basis = Basis(Quaternion(Vector3.UP, nx)) * auto.global_basis
@@ -73,7 +83,7 @@ func _yo_tii() -> void:
 	B.mesh(n, B.boxm(Vector3(0.95, 0.016, 0.62)), Vector3(0.05, 0.004, 0.05), Color(0.16, 0.13, 0.11))
 	B.mesh(n, B.boxm(Vector3(0.87, 0.018, 0.54)), Vector3(0.05, 0.005, 0.05), Color(0.36, 0.25, 0.15))
 	var t := B.label(n, "SIITARI", Vector3(0.05, 0.0165, 0.05), 26, Color(0.12, 0.09, 0.07))
-	t.rotation_degrees = Vector3(-90, 0, 0)
+	t.rotation_degrees = Vector3(-90, 180, 0)  # luettavissa lyöjän takaa
 	for s: float in [-1.0, 1.0]:
 		var k: Node3D = Leiri.sandels()
 		k.position = Vector3(s * 1.0, 0.0, -0.55)
@@ -84,8 +94,8 @@ func _yo_tii() -> void:
 func _yo_griini() -> void:
 	var v := vayla(0)
 	var c: Vector2 = v.kuppi
-	_kiekko(c, float(v.griini) / 1.2, 1.0, "Griini1", 0.012)
-	var y := maa(c.x, c.y) + 0.012
+	_kiekko(c, float(v.griini) / 1.2, 1.0, "Griini1", 0.022)
+	var y := maa(c.x, c.y) + 0.022
 	var k := Mallit.kuppi()
 	k.position = Vector3(c.x, y, c.y)
 	add_child(k)
@@ -103,21 +113,21 @@ func _yo_griini() -> void:
 	valot.append(valo)
 
 
-## Vaalantien lyhdyt (vaala.gd _build_lamps: 30 m välein, 7,4 m) palavat: natriumvalo ja himmeä keila.
+## Kylänraitin lyhdyt palavat (vaala_raitti.gd lyhdyt): natriumvalo ja himmeä keila. Pylväs on pallolle este.
 func _katuvalot() -> void:
-	var last := -INF
-	for i in vaala.road.size():
-		var s: float = vaala.road[i][3]
-		if s < vaala.data.s_b or s - last < 30.0 or vaala.road[i][6] == 1:
-			continue
-		last = s
-		var p: Vector3 = vaala.road_pos(i)
-		if vayla_sd(Vector2(p.x, p.z)) > 14.0:
-			continue
-		var oikea: Vector3 = vaala.road_dir(i).cross(Vector3.UP)
-		var at: Vector3 = p - oikea * (float(vaala.road[i][4]) + 1.0)
-		at.y = vaala.h(at.x, at.z) + 7.25
-		_lyhty(at)
+	for l: Dictionary in vaala.get_meta("raitin_lyhdyt", []):
+		_lyhty(l["pää"])
+		var t := StaticBody3D.new()
+		t.name = "Lyhtypylvas"
+		add_child(t)
+		t.position = l.at
+		var s := CollisionShape3D.new()
+		var c := CylinderShape3D.new()
+		c.radius = 0.09
+		c.height = Raitti.LYHTY_KORKEUS
+		s.shape = c
+		s.position.y = c.height / 2.0
+		t.add_child(s)
 
 
 func _lyhty(at: Vector3) -> void:
@@ -128,8 +138,9 @@ func _lyhty(at: Vector3) -> void:
 	v.spot_angle = 62.0
 	v.spot_attenuation = 0.8
 	add_child(v)
-	v.position = at
+	v.position = at + Vector3(0, -0.12, 0)
 	v.rotation_degrees = Vector3(-90, 0, 0)
 	valot.append(v)
-	var h := B.mesh(self, B.boxm(Vector3(0.62, 0.05, 0.32)), at + Vector3(0, 0.03, 0), Color.WHITE)
+	var h := B.mesh(self, B.sphere(0.5, 12), at + Vector3(0, -0.06, 0), Color.WHITE)
+	h.scale = Vector3(0.5, 0.09, 0.5)
 	h.material_override = B.unshaded(Color(1.0, 0.84, 0.55))

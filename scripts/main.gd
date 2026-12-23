@@ -675,6 +675,9 @@ const TALKERS := {
 	"gasthaus": ["Gasthausin emäntä", Color(0.75, 0.9, 0.6)],
 	"puhelin_helena": ["Helena puhelimessa", Color(1.0, 0.55, 0.6)],  # luku 6: kämpän puhelin (rikos/kamppa.gd)
 	"puhelin_santtu": ["Santtu puhelimessa", Color(0.85, 0.75, 0.55)],
+	"puhelin_kaisua": ["Puhelin: Kaisua", Color(0.9, 0.7, 0.55)],  # Joni ja Esa tupareihin (rikos/porukka_tuparit.gd)
+	"puhelin_porukka": ["Joni ja Esa puhelimessa", Color(0.95, 0.75, 0.4)],
+	"tuparit": ["Joni ja Esa", Color(0.95, 0.75, 0.4)],
 	"puhelin_vaimo": ["Tuttu ääni puhelimessa", Color(0.75, 0.78, 0.9)],  # tarinarunko "Vaimo": ei nimeä
 	"valjus": ["Hotelli Valjuksen vastaanotto", Color(0.55, 0.7, 1.0)],
 	"kirjastonhoitaja": ["Kirjastonhoitaja", Color(0.85, 0.7, 0.95)],
@@ -14865,6 +14868,7 @@ func _valmista_talo_int(v := "") -> void:
 		var ko = rikos_osa("kamppa")
 		if ko != null:
 			talo_int.set_kalusteet(ko.kalusteet)
+	talo_int.set_lahjat(quests.tarina.lippu("tuparit_pidetty"))
 	talo_int.ensure_built()
 
 
@@ -14960,6 +14964,8 @@ func _kamppa_ovi() -> void:
 	if not ko.muutto:
 		_kamppa_muutto()
 		return
+	if rikos_osa("porukka_tuparit").ovelle():  # Joni kyydissä laavulta: tuparit (Esa on jo ovella)
+		return
 	Sfx.play("door", -3.0)
 	_enter_kamppa("ovi")
 	var h = rikos_osa("helena")
@@ -15021,8 +15027,13 @@ func _enter_kamppa(at := "ovi") -> void:
 	_compass.visible = false
 	kamppa_int.set_variant(ko.kamppa)
 	kamppa_int.set_kalusteet(ko.kalusteet)
+	kamppa_int.set_lahjat(quests.tarina.lippu("tuparit_pidetty"))
 	kamppa_int.enter(at)
 	kamppa_int.block_interact(0.5)  # ovikeskustelun (Gasthaus) tai oven E ei saa heti viedä ulos
+	var tup = rikos_osa("porukka_tuparit")
+	if tup.odottaa:  # Joni ja Esa odottavat kämpässä: keskustelu auki, puhelin ei soi päälle
+		tup.sisalla()
+		return
 	var soi: bool = ko.tarkista_puhelu() != ""
 	kamppa_int.phone_ring(soi)
 	if soi:
@@ -15048,6 +15059,8 @@ func _on_kamppa_acted(kind: String) -> void:
 			_kamppa_sleep()
 		"puhelin":
 			var who: String = ko.vastaa()
+			if who == "":
+				who = rikos_osa("porukka_tuparit").soita()
 			kamppa_int.phone_ring(false)
 			if who == "":
 				_show_message("Puhelin tuuttaa. Kenelle sää soittaisit? Kaikki tärkeät soittaa itte.", 2.5)
@@ -15263,7 +15276,7 @@ func _on_mopo_raja(suunta: String) -> void:
 	cutscene.hide_nodes = [mp, walker_out]
 	if suunta == "vaala":
 		_vaala_rakenna_taustalla()  # V-08: Vaala rakentuu välianimaation aikana, animaatio odottaa valmistumista
-	var kyytilainen: Dictionary = Mokki.SANTTU_LOOK if _santtu_riding else (Cutscene.HELENA if rikos_osa("helena").kyydissa else {})
+	var kyytilainen: Dictionary = Mokki.SANTTU_LOOK if _santtu_riding else (Cutscene.HELENA if rikos_osa("helena").kyydissa else rikos_osa("porukka_tuparit").kyytilainen())
 	cutscene.mopo_ride(suunta, kyytilainen, func() -> void:
 		if suunta == "vaala":
 			mopo_trip.vaala_viimeistele()  # taustarakennuksen liitos (jumittaa ~1 s) tässä mustassa ruudussa
@@ -18076,7 +18089,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani", "oma_auto", "omakotitalo", "porukka_yo", "porukka_open", "porukka", "porukka_golf"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16); oma_auto: auton osto Kajaanista (#131); omakotitalo: Hakakatu 14 (#130)
+const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani", "oma_auto", "omakotitalo", "porukka_yo", "porukka_open", "porukka_tuparit", "porukka", "porukka_golf"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16); oma_auto: auton osto Kajaanista (#131); omakotitalo: Hakakatu 14 (#130)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -21826,7 +21839,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open":
+				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
