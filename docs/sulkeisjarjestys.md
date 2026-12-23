@@ -132,6 +132,9 @@ kiinnikkeistä olkapään yli nyrkkiin. Marssissa ja levossa kivääri, hihna ja
   tukijalan luisto.
 - `tools/testit/aja.sh scene sulkeiset [--ohjelma=0..4]` ja `scene vala`: pelit läpi, rivi pysyy koossa ja palaa paikalleen. Valan kuvat
   `_lahi_tanko` ja `_lahi_tanko_sivu` näyttävät lipunkantajan otteen läheltä.
+- `tools/testit/aja.sh --video scene sulkeiset --naiset`: video (noin minuutti), jossa Sinikka, Katja, Helena, Minttu, Titty Twisterin
+  tanssija ja amatööri-illan esiintyjä tekevät sulkeisia omissa vaatteissaan (`tools/testit/naiset_sulkeiset.gd`). Alku- ja loppuruutu
+  ovat lokissa riveillä VIDEO ALKU ja VIDEO LOPPU; kuvat vaiheista ajokansioon `kuva_ns_*.png`.
 - `tools/testit/aja.sh scene varuskunta`: portin vartiomies on levossa ja ottaa asennon, kun tulija on 4,5 m:n sisällä
   (kuvat `_vartiomies*`).
 
