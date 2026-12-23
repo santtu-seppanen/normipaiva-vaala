@@ -225,17 +225,27 @@ static func purkki() -> Node3D:
 		var r := B.mesh(n, B.cyl(0.0525, 0.0525, 0.006, 28), Vector3(0, y, 0), Color.WHITE)
 		r.material_override = _kiilto(Color(0.80, 0.80, 0.78), 0.8, 0.35)
 	B.mesh(n, B.cyl(0.047, 0.047, 0.002, 28), Vector3(0, 0.1405, 0), Color(0.05, 0.05, 0.05))  # suu, sisus pimeä
+	# Teksti kiertää purkkia kirjain kerrallaan: yhtenä levynä sen reunat törröttäisivät kaarevan pinnan ulkopuolella.
+	var f := ThemeDB.fallback_font
+	const PX := 0.00055
+	const SADE := 0.0514
+	var leveys := f.get_string_size("KAHVI", HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x * PX
 	for k in 3:
-		var l := Label3D.new()
-		l.text = "KAHVI"
-		l.font_size = 48
-		l.pixel_size = 0.00055
-		l.modulate = Color(0.35, 0.12, 0.06)
-		l.outline_size = 0
-		l.double_sided = false  # takakyljen teksti ei näy purkin reunojen ohi
-		l.position = Vector3(sin(k * TAU / 3.0), 0, cos(k * TAU / 3.0)) * 0.0515 + Vector3(0, 0.07, 0)
-		l.rotation.y = k * TAU / 3.0
-		n.add_child(l)
+		var x := -leveys / 2.0
+		for c in "KAHVI":
+			var w := f.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x * PX
+			var a := k * TAU / 3.0 + (x + w / 2.0) / SADE
+			x += w
+			var l := Label3D.new()
+			l.text = c
+			l.font_size = 48
+			l.pixel_size = PX
+			l.modulate = Color(0.35, 0.12, 0.06)
+			l.outline_size = 0
+			l.double_sided = false  # takakyljen teksti ei näy purkin reunojen ohi
+			l.position = Vector3(sin(a) * SADE, 0.07, cos(a) * SADE)
+			l.rotation.y = a
+			n.add_child(l)
 	return n
 
 
