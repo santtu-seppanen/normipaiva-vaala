@@ -558,29 +558,13 @@ static func add_pilotit(c: Node3D, frame := Color(0.85, 0.68, 0.3), lens := Colo
 
 ## Mummon huopahattu (mummot.gd, asut-testikohtaus): matala pyöreä kupu, kapea lieri ja nauha rusetteineen.
 static func add_felt_hat(g: Node3D, col: Color, k := 1.0) -> void:
-	var hat := Node3D.new()
-	# Huopahattu: matala pyöreä kupu, kapea alaspäin taipuva lieri ja nauha rusetteineen.
-	B.mesh(hat, B.cyl(0.098, 0.122, 0.016, 28), Vector3(0, -0.006, 0), col.darkened(0.15))
-	B.mesh(hat, B.cyl(0.09, 0.1, 0.055, 24), Vector3(0, 0.026, 0), col)
-	B.mesh(hat, B.sphere(0.09, 18), Vector3(0, 0.052, 0), col.lightened(0.04)).scale = Vector3(1.0, 0.45, 1.0)
-	B.mesh(hat, B.cyl(0.101, 0.102, 0.02, 24), Vector3(0, 0.012, 0), Color(0.14, 0.1, 0.1))
-	B.mesh(hat, B.sphere(0.022, 8), Vector3(0.085, 0.014, 0.04), Color(0.14, 0.1, 0.1)).scale = Vector3(0.5, 0.8, 1.2)
-	hat.scale = Vector3.ONE * k * 1.05
-	hat.rotation.x = deg_to_rad(-6)
-	attach_head(g, hat, Vector3(0, 0.15, -0.005) * k, k)
+	load("res://scripts/lakit.gd").huopahattu(g, col, k)
 
 
 ## Glamour-asusteet päähän: leveälierinen olkihattu punaisella nauhalla ja kultaiset rengaskorvakorut. Mitat hahmon avaruudessa pääluun lepopaikasta (kuten lippis, CAP_OFFSET). with_hat = false: ilman hattua.
 static func add_glam(c: Node3D, with_hat := true) -> void:
-	var straw := Color(0.93, 0.85, 0.62)
 	if with_hat:
-		var hat := Node3D.new()
-		B.mesh(hat, B.cyl(0.3, 0.3, 0.012, 32), Vector3(0, 0, 0), straw)
-		B.mesh(hat, B.cyl(0.1, 0.115, 0.11, 24), Vector3(0, 0.055, 0), straw)
-		B.mesh(hat, B.cyl(0.117, 0.117, 0.035, 24), Vector3(0, 0.02, 0), Color(0.8, 0.03, 0.1))
-		hat.rotation.x = deg_to_rad(-8)  # lieri hieman kallellaan taaksepäin
-		hat.set_meta("hattu", true)  # leveä lierihattu: Contact.fit_back saa kallistaa sitä nojaa vasten (korut eivät)
-		attach_head(c, hat, Vector3(0, 0.15, -0.01))
+		load("res://scripts/lakit.gd").olkihattu(c)
 	for s in [-1.0, 1.0]:
 		var ring := MeshInstance3D.new()
 		var tm := TorusMesh.new()
@@ -1368,6 +1352,7 @@ static func add_perm(g: Node3D, col: Color, k := 1.0, under_hat := false) -> voi
 	mi.material_override = mat
 	mi.scale = Vector3.ONE * k
 	attach_head(g, mi, Vector3(0, 0.088, -0.01) * k, k)
+	g.set_meta("permis", true)  # hattu kiharoiden päällä (lakit.gd huopahattu)
 
 
 ## --- Lisäosien sovitus pintaan ---------------------------------------------------------------------------------------
@@ -2632,8 +2617,10 @@ static func tuck_hair_if_hair(c: Node3D) -> void:
 
 
 ## Tukka hatun alle (baretti, pipo, kypärä): lippiksen reunan yläpuolinen tukka painetaan kallon pintaan (_tuck_hair),
-## reunan alta se näkyy. Ilman tätä MPFB-tukka tulee matalan hatun läpi.
-static func tuck_hair(c: Node3D) -> void:
+## reunan alta se näkyy. Ilman tätä MPFB-tukka tulee matalan hatun läpi. reuna = hatun oma reuna attach-avaruudessa
+## (sama kuin attach("Head", n, offset)): taso = reunan taso (Plane, normaali ylös), pos, rx ja rz = reunuksen sisäpinnan
+## keskikohta ja puoliakselit (kallon säde yltää korvan kohdalla korvaan asti, joten säde ei yksin riitä). Tyhjä = lippiksen reuna.
+static func tuck_hair(c: Node3D, reuna := {}) -> void:
 	var sk: Skeleton3D = c.skeleton
 	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
@@ -2644,7 +2631,11 @@ static func tuck_hair(c: Node3D) -> void:
 	var key := "grid/" + str(body.mesh.get_rid())
 	if not Lukko.on(_cap_cache, key):
 		Lukko.aseta(_cap_cache, key, _skull_grid(body.mesh, rest.origin, mb))
-	_tuck_hair(sk, body, Lukko.hae(_cap_cache, key), rest.origin, mb)
+	if not reuna.is_empty():  # lippiksen avaruuteen
+		var ero := CAP_OFFSET + cap_delta(c)
+		var t: Plane = reuna.taso
+		reuna = {"taso": Plane(t.normal, t.d - t.normal.dot(ero)), "pos": (reuna.pos as Vector3) - ero, "rx": reuna.rx, "rz": reuna.rz}
+	_tuck_hair(sk, body, Lukko.hae(_cap_cache, key), rest.origin, mb, reuna)
 
 
 ## Pinta renkaista (jokaisessa sama määrä pisteitä, suljettu kierros myötäpäivään ylhäältä katsoen), valinnainen
@@ -3385,8 +3376,9 @@ static func _cap_brim(grid: Array, top_col := CAP_NAVY, piping := CAP_PIPING) ->
 	return st.commit()
 
 
-## Tukka kuvun alle: reunan yläpuoliset tukan pisteet painetaan kallon pinnan sisäpuolelle.
-static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin: Vector3, mb: Basis) -> void:
+## Tukka kuvun alle: reunan yläpuoliset tukan pisteet painetaan kallon pinnan sisäpuolelle. reuna = hatun oma reuna
+## lippiksen avaruudessa (tuck_hair) tai tyhjä = lippiksen reuna.
+static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin: Vector3, mb: Basis, reuna := {}) -> void:
 	var inv := mb.inverse()
 	for mi in sk.get_children():
 		if not (mi is MeshInstance3D) or mi == body or mi.name in ["Eyes", "Eyebrows", "Nannit"] or not mi.visible:
@@ -3411,12 +3403,38 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 				# Reunan alapuolinen tukka näkyy. Painoraja on hieman reunan alla (kolmiot, joiden toinen pää on kuvun alla,
 				# eivät lävistä reunaa) ja otsalla lipan kohdalla selvästi alempana: otsatukka jää lippiksen alle.
 				var band := lerpf(0.45, 0.12, smoothstep(0.9, 1.5, absf(th)))
-				if ps < _rim_psi(grid, th) - band:
+				if not reuna.is_empty():
+					var alla := -(reuna.taso as Plane).distance_to(q)
+					if alla > lerpf(0.02, 0.007, smoothstep(0.9, 1.5, absf(th))):
+						# Otsatukka reunan alla lasketaan otsaa vasten: juuri on hatun alla, muuten suortuva jäisi irti ilmaan.
+						# Sivuilla ja takana tukka levenee vasta reunan alapuolella: muuten kolmio kulkisi reunan ulkopuolelta kuvun alle.
+						var vapaa := _skull_r(grid, th, ps) + lerpf(0.003, 0.025, smoothstep(0.0, 0.07, alla)) + 0.06 * smoothstep(0.8, 1.3, absf(th)) * smoothstep(0.005, 0.06, alla)
+						if alla < 0.07 and r > vapaa:
+							verts[v] = origin + inv * (CAP_C + d / r * vapaa + CAP_OFFSET)
+							changed = true
+						continue
+				elif ps < _rim_psi(grid, th) - band:
 					continue
 				# Tiukasti kallon pintaan kankaan alle (ei kallon sisään: stetsonin alta näkyi iho tukan läpi).
 				var lim := _skull_r(grid, th, ps) + CAP_MARGIN * 0.25
-				if r > lim:
-					q = CAP_C + d / r * lim
+				var e := 0.0
+				if not reuna.is_empty():
+					var s := q if r <= lim else CAP_C + d / r * lim
+					e = Vector2((s.x - (reuna.pos as Vector3).x) / float(reuna.rx), (s.z - (reuna.pos as Vector3).z) / float(reuna.rz)).length()
+				if r > lim or e > 1.0:
+					if r > lim:
+						q = CAP_C + d / r * lim
+					if e > 1.0:  # reunuksen soikion sisään
+						q.x = (reuna.pos as Vector3).x + (q.x - (reuna.pos as Vector3).x) / e
+						q.z = (reuna.pos as Vector3).z + (q.z - (reuna.pos as Vector3).z) / e
+						# Kallo ei ole tarkka soikio: tukka ei saa painua ihon alle, muuten päänahka näkyy reunan alta.
+						var dk := q - CAP_C
+						var rk := dk.length()
+						var iho := _skull_r(grid, atan2(dk.x, -dk.z), asin(clampf(dk.y / maxf(rk, 0.001), -1.0, 1.0))) + 0.001
+						if rk < iho:  # enintään 3 mm soikion yli: hatun sisäpinta on 4 mm:n päässä
+							var ulos := CAP_C + dk / rk * iho
+							var eu := Vector2((ulos.x - (reuna.pos as Vector3).x) / float(reuna.rx), (ulos.z - (reuna.pos as Vector3).z) / float(reuna.rz)).length()
+							q = q.lerp(ulos, clampf(0.0028 / float(reuna.rx) / maxf(eu - 1.0, 0.0001), 0.0, 1.0))
 					verts[v] = origin + inv * (q + CAP_OFFSET)
 					changed = true
 					if c0.size() == verts.size() * 4:
