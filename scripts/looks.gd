@@ -346,12 +346,6 @@ const KATJA := {"kuka": "katja",
 	"skin": Color(0.98, 0.86, 0.78), "curves": 1.0, "bust": 2.7, "long_hair": true, "shoe": "saapas",
 	"tyyli": "viehkea",  # liiketyyli täydellä painolla: keinuva kävely ja seisonta paino yhdellä jalalla (docs/liiketyyli.md)
 }
-## Sandels-päkkirinkan värit esikuvan (Sandels 4,7 % 24-pakkaus, käyttäjän kuva) mukaan: kermanvalkoinen pahvi,
-## mustat kaiverrusviivat (kenraalin muotokuva, kirkko, kuusimetsä, pelto) ja oliivinkultainen "Sandels" mustin
-## ääriviivoin. Pakkauksen taidetta ei käytetä kuvana: ulkonäkö on mallinnettu.
-const SANDELS_BOX := Color(0.95, 0.9, 0.72)
-const SANDELS_INK := Color(0.08, 0.07, 0.05)
-const SANDELS_GOLD := Color(0.62, 0.58, 0.2)
 const JESARI := Color(0.66, 0.68, 0.7)
 
 
