@@ -22,6 +22,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const HX := 30.0  # kentän puolipituus (m)
 const HZ := 15.0  # kentän puolileveys
@@ -81,6 +82,7 @@ var _bump_cd := 0.0
 var _pucks: Array = []  # [{node, p: Vector2, alive, fly: t, from, to}]
 var _mist: Array = []  # [node, keskipiste Vector2, nopeus Vector2, säde]
 var _fans: Array = []
+var _katsomo: Array = []  # istuvat katsojat
 var _kids: Array = []  # katsojat, joille kiekko lentää (Vector3)
 var _clock_lbls: Array = []
 
@@ -506,6 +508,7 @@ func _build_stands() -> void:
 		var z := STAND_Z - r * 0.8 - 0.5
 		Pose.seat(c, Vector3(0, 0, 1), Vector3(sp[0], y + 0.45, z))
 		Pose.feet_to_floor(c, y, Vector3(0, 0, 1))
+		_katsomo.append(c)
 		if look.height < 1.6:
 			_kids.append(c.position + Vector3(0, 1.0, 0))
 	# Kannattajat: seisovat ylimmällä rivillä itäpäädyssä, banderolli kaiteessa.
@@ -995,6 +998,10 @@ func _finish(quit: bool) -> void:
 		grade = "Erätauko loppui kesken! Pelaajat odottavat portilla ja yleisö viheltää. " + grade
 		Sfx.palaute("havio")
 	else:
+		if c >= 0.88:
+			_chant_t = 99.0  # kannatushuuto ei keskeytä
+			Riemu.juhli(self, _fans + _katsomo, 3 if c >= 0.96 else 2, 3.4, false)
+			Sfx.play("aplodit_sali", -6.0)
 		Sfx.palaute("onnistuminen" if c >= 0.88 else "havio")
 		Sfx.play("horn", -8.0, 0.8)
 	_tell("Jäästä hoidettu %d %%. %s" % [roundi(c * 100.0), grade], 99.0)

@@ -49,6 +49,7 @@ const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Kampaus := preload("res://scripts/kampaus.gd")
 const Heilunta := preload("res://scripts/heilunta.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
+const MPFB_RIPSI_SHADER := "res://shaders/mpfb_ripset.gdshader"  # ripset ja kulmakarvat
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
 const MPFB_SKIN_SHADER := "res://shaders/mpfb_skin.gdshader"
 const PRESS_MAX := 6  # kontaktilaatikoita enintään (varjostimen press_xf0..5)
@@ -388,18 +389,15 @@ func _setup_mpfb(look: Dictionary) -> void:
 			body_mi = mi
 			_mpfb_skin(mi, skin, look, kind)
 		elif nm.begins_with("eyebrow"):
-			_mpfb_hair(mi, look.get("kulmat", hair_color))  # kulmat: kulmakarvojen väri (vaalennettu tukka, tummat kulmat)
+			_mpfb_hair(mi, look.get("kulmat", hair_color), MPFB_RIPSI_SHADER)  # kulmat: kulmakarvojen väri (vaalennettu tukka, tummat kulmat)
 		elif nm.begins_with("eyelashes"):
-			_mpfb_hair(mi, look.get("ripset", hair_color.darkened(0.5)))  # ripset: ripsiväri
+			_mpfb_hair(mi, look.get("ripset", hair_color.darkened(0.5)), MPFB_RIPSI_SHADER)  # ripset: ripsiväri
 		elif nm == "low-poly":
-			if look.has("silmat"):  # iiriksen väri (mpfb_silma.gdshader); ilman avainta tekstuurin ruskeat silmät
-				var sm := ShaderMaterial.new()
-				sm.shader = load("res://shaders/mpfb_silma.gdshader")
-				sm.set_shader_parameter("tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
-				sm.set_shader_parameter("iiris", look.silmat)
-				mi.material_override = sm
-			else:
-				_mpfb_tint(mi, Color.WHITE, 0.25)
+			var sm := ShaderMaterial.new()
+			sm.shader = load("res://shaders/mpfb_silma.gdshader")
+			sm.set_shader_parameter("tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
+			sm.set_shader_parameter("iiris", look.get("silmat", _iiris(hair_color, skin)))
+			mi.material_override = sm
 		mi.visible = show
 	body_mi.set_meta("body", true)
 	if avoliivi:
@@ -608,9 +606,21 @@ func _mpfb_cloth(mi: MeshInstance3D, color: Color, look: Dictionary) -> void:
 
 
 ## Hiukset ja kulmat: tekstuurin kirkkaus antaa suortuvat, väri tulee look-arvosta (vaalea ei jää tummaksi).
-func _mpfb_hair(mi: MeshInstance3D, color: Color) -> void:
+## Iiriksen väri, kun ulkonäössä ei ole avainta "silmat": MPFB:n silmätekstuurin iiris on tummanpunainen (48, 0, 0).
+## Tummalla iholla ja noin joka toisella tummatukkaisella ruskea, muilla sininen, harmaa tai vihertävä. Väri lasketaan
+## hiusten ja ihon väristä, joten samalla hahmolla se on aina sama vaatteista riippumatta.
+static func _iiris(tukka: Color, iho: Color) -> Color:
+	const VAALEAT := [Color(0.22, 0.32, 0.42), Color(0.24, 0.29, 0.33), Color(0.27, 0.3, 0.31), Color(0.25, 0.29, 0.22)]
+	const RUSKEA := Color(0.26, 0.15, 0.08)
+	var h := hash("%s %s" % [tukka.to_html(false), iho.to_html(false)])
+	if iho.get_luminance() < 0.6 or (tukka.v < 0.3 and h % 2 == 0):
+		return RUSKEA
+	return VAALEAT[(h / 2) % VAALEAT.size()]
+
+
+func _mpfb_hair(mi: MeshInstance3D, color: Color, varjostin := MPFB_HAIR_SHADER) -> void:
 	var sm := ShaderMaterial.new()
-	sm.shader = load(MPFB_HAIR_SHADER)
+	sm.shader = load(varjostin)
 	sm.set_shader_parameter("tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
 	sm.set_shader_parameter("color", color)
 	mi.material_override = sm

@@ -4,6 +4,7 @@ extends Node3D
 ## Ajastukset reaaliajassa (Engine.time_scale hidastaa vain WASTED-hetken).
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
@@ -912,7 +913,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	var can: Node3D
 	if has_beer and not santtu:
 		can = sauna_can()
-		Ote.hold(hero, "_r", can, 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})  # oma kalja kädessä alusta asti
+		Ote.hold(hero, "_r", can, 0.033, Juomat.ote("tolkki"), {"pysty": 1.0})  # oma kalja kädessä alusta asti
 	# Kädet IK:lla: vasen ohjaa kauhan kuppia (cup). Kalja on oikeassa kädessä sylinteriotteella (Ote): levossa pystyssä
 	# reiden päällä, hörpyssä (sip 0..1) käsi tuo tölkin suun suulle ja tölkki kallistuu kasvoja kohti (set_grip_up).
 	# reach 0..1: oikea käsi ojentuu kohtaan reach_to (Santun ojentama kalja).
@@ -953,8 +954,8 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 			var thigh: Vector3 = hero.to_global(_thigh_top(hero, st))
 			var sk: Skeleton3D = hero.skeleton
 			var hi := sk.find_bone("hand_r")
-			var base_local: Vector3 = cn.transform * Vector3(0, 0.004, 0)  # tölkin pohja käden luun avaruudessa (Ote.hold)
-			var lip_local: Vector3 = cn.transform * Vector3(0, 0.12, 0)  # tölkin suu
+			var base_local: Vector3 = cn.transform * Vector3.ZERO  # tölkin pohja käden luun avaruudessa (Ote.hold)
+			var lip_local: Vector3 = cn.transform * Vector3(0, Juomat.korkeus("tolkki"), 0)  # tölkin suu
 			# Levossa IK:n vihje alas ja hieman taakse: kyynärpää riippuu vartalon vieressä ja kyynärvarsi on
 			# loiva, reiden suuntainen. Sivulle osoittava vihje nosti kyynärpään sivulle ja kyynärvarsi osoitti
 			# n. 30° alas nivusiin, eikä ranne (peukalon puolelle 18°; IK:n käsivarressa pysty ei koukista
@@ -1246,11 +1247,9 @@ func _pefletti(ch: Node3D, bench_top := NAN, col := Color(0.88, 0.84, 0.74), str
 	return liina
 
 
-## Kaljatölkki sylinteriotteeseen: origo pohjassa, +Y ylös (Ote.hold(..., 0.033, Vector3(0, 0.06, 0))).
-func sauna_can() -> Node3D:
-	var can := Node3D.new()
-	B.mesh(can, B.cyl(0.033, 0.033, 0.12, 12), Vector3(0, 0.06, 0), Color(0.8, 0.75, 0.2))
-	return can
+## Avattu kaljatölkki sylinteriotteeseen: origo pohjassa, +Y ylös (Ote.hold(..., 0.033, Juomat.ote("tolkki"))).
+func sauna_can(merkki := "kontio") -> Node3D:
+	return Juomat.tee("tolkki:" + merkki, {"auki": true, "seg": 40})
 
 
 ## Santtu löylyihin: ovelta sisään (L.door), ojentaa kaljan hahmolle (st.can, IK:n kalja) ja istuu viereen (L.seat)
@@ -1266,9 +1265,9 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	s.global_position = at.call(path[0])
 	s.play("Walk", 0.0)
 	# Kaljat sylinteriotteella (Ote): oma vasemmassa, ojennettava oikeassa (Interact ojentaa oikean käden).
-	Ote.hold(s, "_l", sauna_can(), 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
+	Ote.hold(s, "_l", sauna_can("lapin_kuuma"), 0.033, Juomat.ote("tolkki"), {"pysty": 1.0})
 	var gift := sauna_can()
-	Ote.hold(s, "_r", gift, 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
+	Ote.hold(s, "_r", gift, 0.033, Juomat.ote("tolkki"), {"pysty": 1.0})
 	Sfx.play("door", -6.0, 0.9)
 	_sub.text = "Ovi narahtaa..."
 	for i in range(1, path.size()):
@@ -1291,7 +1290,7 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 		st.reach_to = gift.global_position, 0.0, 1.0, 0.7).set_trans(Tween.TRANS_SINE)
 	await tw2.finished
 	var can: Node3D = Ote.release(s, "_r", true)
-	Ote.hold(hero, "_r", can, 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
+	Ote.hold(hero, "_r", can, 0.033, Juomat.ote("tolkki"), {"pysty": 1.0})
 	st.can = can
 	s.play("Idle", 0.3)
 	Sfx.nappi("poiminta")
@@ -3182,8 +3181,10 @@ func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable, por
 	light.position = Vector3(0.8, 0.8, 1.5)
 	g.add_child(light)
 	B.mesh(g, B.boxm(Vector3(1.4, 0.06, 0.7)), Vector3(-2.0, 0.75, 0.6), Color(0.55, 0.4, 0.25))
-	for k in 5:
-		B.mesh(g, B.cyl(0.035, 0.04, 0.26, 8), Vector3(-2.5 + k * 0.22, 0.91, 0.6), Color(0.2, 0.4, 0.22))
+	for k in 5:  # viinipullot pöydällä: kaksi ensimmäistä avattu
+		var vp := Juomat.tee("viini:viini", {"auki": k < 2, "taso": 0.55 if k < 2 else 1.0})
+		vp.transform = Juomat.pysty(Vector3(-2.5 + k * 0.22, 0.78, 0.6 + (k % 2) * 0.06), 0.5 + k * 0.2)
+		g.add_child(vp)
 	for k in 2:
 		B.mesh(g, B.cyl(0.26, 0.22, 0.5, 14), Vector3(-2.9 + k * 0.6, 0.25, 1.4), Color(0.95, 0.95, 0.93))
 	_party.clear()
@@ -3339,12 +3340,10 @@ func _build_garage(party := false) -> void:
 		hero.position = Vector3(0.9, 0, 2.2)
 		hero.play("Fixing_Kneeling", 0.0)
 		hero.set_override("spine_01", Vector3.RIGHT, -0.35)
-		var can := Node3D.new()
-		B.mesh(can, B.cyl(0.033, 0.033, 0.12, 12), Vector3(0, 0.06, 0), Color(0.8, 0.75, 0.2))
-		Ote.hold(hero, "_l", can, 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})  # sylinteriote, tölkki pystyssä
+		Ote.hold(hero, "_l", sauna_can(), 0.033, Juomat.ote("tolkki"), {"pysty": 1.0})  # sylinteriote, tölkki pystyssä
 	# Kuutonen työpöydällä ja lamppu katossa.
-	for i in 5:
-		B.mesh(g, B.cyl(0.033, 0.033, 0.12, 10), Vector3(-2.8 + i * 0.09, 0.96, -3.3), Color(0.8, 0.75, 0.2))
+	Juomat.rivi(g, "tolkki:kontio", range(5).map(func(i: int) -> Transform3D:
+		return Juomat.pysty(Vector3(-2.8 + i * 0.09, 0.9, -3.3 + (i % 2) * 0.03), 0.3 * (i - 2))), {"seg": 28})
 	var bulb := OmniLight3D.new()
 	bulb.position = Vector3(0, 2.8, -0.5)
 	bulb.light_color = Color(1.0, 0.85, 0.6)
@@ -3361,9 +3360,10 @@ func _build_wine_party(g: Node3D) -> void:
 	var wood := Color(0.52, 0.34, 0.18)
 	B.mesh(g, B.cyl(0.36, 0.31, 0.65, 18), Vector3(-2.6, 0.33, -0.4), wood)  # viinisaavi
 	B.mesh(g, B.cyl(0.33, 0.33, 0.02, 18), Vector3(-2.6, 0.62, -0.4), Color(0.45, 0.05, 0.2))
-	for k in 6:  # tyhjiä pulloja lattialla
-		var bt := B.mesh(g, B.cyl(0.035, 0.04, 0.26, 8), Vector3(-1.9 + k * 0.18, 0.04, -1.6 + (k % 2) * 0.2), Color(0.2, 0.4, 0.22))
-		bt.rotation.z = PI / 2.0
+	for k in 6:  # tyhjiä kotiviinipulloja lattialla
+		var bt := Juomat.tee("viini:kotiviini", {"auki": true, "taso": 0.0})
+		bt.transform = Juomat.maassa("viini", Vector3(-2.05 + k * 0.2, 0, -1.6 + (k % 2) * 0.12), PI / 2.0 + [0.2, -0.25, 0.1, 0.35, -0.15, 0.05][k], [1.4, 0.7, 2.2, 1.2, 1.9, 0.9][k])
+		g.add_child(bt)
 	var cast := [["hero", Looks.player(), Vector3(-0.3, 0, 2.6), "Dance"], ["sinikka", Looks.SINIKKA, Vector3(0.5, 0, 2.9), "Dance"],
 		["pekka", Looks.PEKKA, Vector3(-1.9, 0, 0.9), "Idle_Talking"], ["arto", Looks.ARTO, Vector3(-1.3, 0, 1.7), "Idle_Talking"]]
 	_party.clear()
@@ -3989,16 +3989,14 @@ func maatila_talkoot(door: Vector3, yard: Vector3, ground: Callable, cast: Dicti
 	B.tube(g, Vector3(0.82, y0 + 0.08, -0.2), Vector3(0.9, y0 + 0.17, -0.2), 0.012, Color(0.85, 0.85, 0.82))
 	for k in 5:
 		B.mesh(g, B.sphere(0.035, 8), Vector3(0.05 + k * 0.06, y0 + 0.03, 0.05), Color(0.8, 0.55, 0.25))
+	# Kaljapullot: kolme korkattua pöydällä, maljan pullot käteen (_props).
 	var bottle := func(parent: Node3D, pos: Vector3) -> Node3D:
-		var bt := Node3D.new()
+		var bt := Juomat.tee("pullo:olvo", {"auki": true, "taso": 0.9})
 		parent.add_child(bt)
 		bt.position = pos
-		B.mesh(bt, B.cyl(0.03, 0.03, 0.15, 12), Vector3(0, 0.075, 0), Color(0.35, 0.18, 0.06))
-		B.mesh(bt, B.cyl(0.012, 0.03, 0.06, 12), Vector3(0, 0.18, 0), Color(0.35, 0.18, 0.06))
-		B.mesh(bt, B.cyl(0.031, 0.031, 0.05, 12), Vector3(0, 0.07, 0), Color(0.9, 0.85, 0.6))
 		return bt
 	for k in 3:
-		bottle.call(g, Vector3(-0.95 + k * 0.08, y0, 0.0))
+		(bottle.call(g, Vector3(-0.95 + k * 0.08, y0, 0.0)) as Node3D).rotation.y = 0.5 - k * 0.4
 	# Hahmot: emäntä pirtin puolella kattilan takana, isäntä pöydän päässä, pelaaja ja apumies pihan puolella.
 	var em := _farm_person(st, cast.emanta_look, Vector3(0.3, 0, -0.95), Vector3(0.3, 0, 0))
 	var isa := _farm_person(st, cast.isanta_look, Vector3(-1.45, 0, 0.0), Vector3(0, 0, 0))
@@ -4039,12 +4037,12 @@ func maatila_talkoot(door: Vector3, yard: Vector3, ground: Callable, cast: Dicti
 	em.play("Idle", 0.3)
 	# 3. Malja: isäntä nostaa pullon talkoomiehelle, pelaaja ja apumies nostavat omansa.
 	var hero_bottle := bottle.call(_props, Vector3.ZERO) as Node3D
-	Ote.hold(hero, "_r", hero_bottle, 0.03, Vector3(0, 0.075, 0), {"pysty": 1.0})
+	Ote.hold(hero, "_r", hero_bottle, 0.033, Juomat.ote("pullo"), {"pysty": 1.0})
 	var help_bottle: Node3D = null
 	if helper != null:
 		help_bottle = bottle.call(_props, Vector3.ZERO)
-		Ote.hold(helper, "_r", help_bottle, 0.03, Vector3(0, 0.075, 0), {"pysty": 1.0})
-	Ote.hold(isa, "_r", raised, 0.03, Vector3(0, 0.075, 0), {"pysty": 1.0})
+		Ote.hold(helper, "_r", help_bottle, 0.033, Juomat.ote("pullo"), {"pysty": 1.0})
+	Ote.hold(isa, "_r", raised, 0.033, Juomat.ote("pullo"), {"pysty": 1.0})
 	raised.visible = true
 	_face(isa, (hero.position + (helper.position if helper != null else hero.position)) * 0.5)
 	isa.play("Idle_Talking", 0.3)

@@ -57,7 +57,7 @@ func _kunnes(ehto: Callable, sec: float, mita: String) -> bool:
 	return true
 
 
-## Kaikki tölkit (sylinterit, säde 0,033) hahmon käden lähellä: tölkin akselin etäisyys kämmenestä ja kallistus.
+## Kaikki tölkit (juomat.gd, meta "juoma") hahmon käden lähellä: tölkin akselin etäisyys kämmenestä ja kallistus.
 func _ote(ch: Node3D, kuka: String, kuva: String, pysty := true) -> void:
 	if not is_instance_valid(ch):
 		return
@@ -67,7 +67,7 @@ func _ote(ch: Node3D, kuka: String, kuva: String, pysty := true) -> void:
 		if can == null:
 			continue
 		var ax: Vector3 = can.global_basis.y.normalized()
-		var c: Vector3 = can.global_position  # tölkin verkko on keskitetty
+		var c: Vector3 = can.global_position  # piste tölkin akselilla (juomat.gd: origo pohjassa)
 		var d := (hand - c)
 		var etais := (d - ax * d.dot(ax)).length()
 		var kall := rad_to_deg(ax.angle_to(Vector3.UP))
@@ -85,10 +85,8 @@ var _tolkit: Array = []
 
 
 func _keraa(n: Node) -> void:
-	if n is MeshInstance3D and (n as MeshInstance3D).mesh is CylinderMesh:
-		var m := (n as MeshInstance3D).mesh as CylinderMesh
-		if absf(m.top_radius - 0.033) < 0.002 and absf(m.height - 0.12) < 0.01:
-			_tolkit.append(n)
+	if str(n.get_meta("juoma", "")).begins_with("tolkki"):
+		_tolkit.append(n)
 	for k in n.get_children():
 		_keraa(k)
 
@@ -194,7 +192,7 @@ func run() -> void:
 	if can != null:
 		var head: Vector3 = hero.to_global(hero.bone_position("Head"))
 		var mouth := head + hero.global_basis.z * -0.12 + Vector3(0, -0.06, 0)
-		var lip: Vector3 = can.global_transform * Vector3(0, 0.06, 0)
+		var lip: Vector3 = can.global_transform * Vector3(0, 0.1152, 0)
 		print("HORPPY: tölkin suu %.1f cm suusta (sip %.2f)" % [lip.distance_to(mouth) * 100.0, float(st.sip)])
 		if lip.distance_to(mouth) > 0.04:
 			_vika("hörppy: tölkin suu %.1f cm suusta" % (lip.distance_to(mouth) * 100.0))

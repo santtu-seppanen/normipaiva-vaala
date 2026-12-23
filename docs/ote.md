@@ -38,9 +38,15 @@ pystyssä.
    - Poikkisuunta on pikkurillin tyvestä etusormen tyveen.
 2. **Esineen paikka:** akseli on rystysten linjasta 22 % käden pituudesta kohti rannetta, ja kämmenen pinnasta säteen
    verran irti. Akseli on 0,2 rad vinossa.
-3. **Sormet:** jokainen nivel (tyvi, keski, kärki) kiertyy sylinterin akselin suuntaisen akselin ympäri. Kierto jatkuu,
-   kunnes seuraava nivel (tai kärki) on sormen paksuuden päässä pinnasta. Ratkaisu on ympyröiden leikkaus tasossa, ja
-   kahdesta leikkauspisteestä valitaan se, joka on kiertosuuntaan eteenpäin.
+3. **Sormet**, kaksi mallia:
+   - **Sivuava** (`"sivuava": true`; `Ote.hold`:n oletus, kun säde on vähintään 25 mm: tölkit, pullot, mukit): jokainen sormen jaos on esineen pinnan tangentti. Sormi kiertää
+     esineen ihoa myöten, ja jokaisella jaoksella on oma paksuutensa (tyvi paksu, kärki ohut). Sormet viedään yhteen
+     (`haro` = harotuksesta jäävä osa, 0,25). Keski- ja kärkinivel ojentuvat enintään `SUORA` verran: jos jaos silti painuisi
+     esineeseen, sitä edeltävä nivel väistää. Peukalo taipuu oman koukistusakselinsa ympäri (`Nivelet.frames`), kunnes jaos
+     koskee pintaan, enintään `PEUKALO_KOUKKU`.
+   - **Vanha** (suorat `solve`-, `fit`- ja `tartu`-kutsut ilman valintaa sekä `Ote.hold` alle 25 mm:n säteellä): *nivelet* viedään kehälle. Jaoksen keskikohta
+     painuisi silloin esineen sisään, joten sovitus työntää koko sormen irti: sormi jää suoraksi ja harottaa, ja kärki leijuu
+     jopa sentin irti. Siirtämättä olevat paikat ja siirto-ohje: ks. "Muiden otteiden siirto".
 4. **Peukalo:** tyvi (thumb_01) suunnataan sylinterin tangenttipisteeseen akselin suuntaisen osan verran litistettynä.
    Muut nivelet kiertävät myötäpäivään, eli sormia vastaan.
 5. **Sovitus verkkoon** (`Ote.fit`): luut eivät kulje sormien keskellä. MPFB:n sormen kämmenpuoli on n. 9 mm paksumpi kuin
@@ -54,6 +60,24 @@ pystyssä.
    otteen etusormen kärjen ympäri. `pinch_fit` korjaa sormenpäät ihosta tangon pintaan. Tangon pitää kulkea sormien poikki:
    sormien suuntainen tanko on mitoiltaan oikein mutta näyttää nyrkiltä, ei pinsettiotteelta.
 7. **Joka ruutu:** sormien kierrot asetetaan animaation päälle (`character.gd set_grip`).
+
+## Muiden otteiden siirto sivuavaan malliin
+
+Tölkkien ja pullojen ote korjattiin 2026-12-23 sivuavalla mallilla. Sama korjaus parantaisi muutkin otteet (V-615, V-557).
+Siirto paikka kerrallaan:
+
+1. Lisää asetuksiin `"sivuava": true` **sekä** `solve`- **että** `fit`-kutsuun (sama `opts`), esim.
+   `const OTE := {"oblique": 0.45, "sivuava": true}`. `Ote.tartu` ottaa saman `opts`-parametrina.
+2. `"spread"` ei vaikuta sivuavassa mallissa samoin: poista se ja säädä tarvittaessa `"haro"` (0 = sormet yhdessä).
+3. Käden kanta (`Ote.kasi`) lasketaan samasta tuloksesta, joten esineen paikka ei siirry, mutta kämmenen etäisyys voi muuttua
+   millejä. Tarkista kuvasta, ettei esine mene vartalon läpi.
+4. Ohut varsi (säde alle 15 mm: kahva, ratti, maila): sormen jaokset ovat pidempiä kuin varren säde, joten sormi kiertää nyrkiksi
+   ja kärki tulee kämmentä vasten. Tätä ei ole vielä kokeiltu: katso kuvasta, ettei kärki mene kämmenen sisään.
+5. Todennus: `NIVEL_LOKI=1` (ei `(ote)`-rivejä), paikan oma testi ja suurennettu kuva kädestä ylhäältä ja edestä. Mittaa jaokset
+   kuten `tools/testit/ote.gd` (`JAOKSET`-rivit: tyvi/keski/kärki noin 1 mm pinnasta).
+
+`attach("hand_r", ...)`-kiinnitykset (avaimet, viinilasit, spraypurkit) vaihdetaan suoraan `Ote.hold`:iin, jos esine on lieriö,
+ja `Ote.pinch`:iin, jos se on ohut.
 
 ## Pysty: ranne, kyynärvarsi ja kyynärpää ihmisen rajoissa
 
@@ -83,6 +107,8 @@ Jos käsivarsi on asetettu IK:lla (`set_ik`), kyynärpäähän ei kosketa. `{"ky
 `tools/testit/aja.sh tscn tools/testit/ote.tscn`: kolme hahmoa (Quaterniuksen mies, MPFB-mies ja -nainen) pitävät
 tölkkiä oikeassa ja pulloa vasemmassa kädessä.
 
+- **JAOKSET-rivit:** jokaisen sormen jaoksen rako erikseen (tyvi/keski/kärki, mm): sormenpää ei saa leijua, vaikka tyvi koskee.
+  KIERTO-rivit: kuinka monta astetta sormi kiertää esineen ympäri ja millä korkeudella kärjet ovat.
 - **OTE-rivit:** sormien, peukalon, kämmenen ja tenarin rako esineen kylkeen paistetusta verkosta. Vika, jos osa on yli
   4 mm sisällä (pehmeä tenari 8 mm), tai jos etusormi, keskisormi tai kämmen on yli 12 mm irti.
 - **Lähikuvat:** jokaisesta kädestä viidestä suunnasta (`ote_<hahmo>_<esine>.png`).

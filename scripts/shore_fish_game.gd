@@ -13,6 +13,7 @@ extends Node3D
 signal finished(catch: Array)
 
 const B := preload("res://scripts/build.gd")
+const Kala := preload("res://scripts/kala3d.gd")
 const T := preload("res://scripts/terrain.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
@@ -718,89 +719,7 @@ func _show_fish(nom: String, kg: float) -> void:
 	add_child(_shown)
 	_shown_t = 4.5 if nom == "ukko" else 2.4
 	var len := 1.3 if nom == "ukko" else clampf(0.16 + pow(kg, 0.33) * 0.32, 0.18, 1.0)
-	var back := Color(0.35, 0.42, 0.3)
-	var belly := Color(0.88, 0.86, 0.75)
-	var fin := Color(0.75, 0.3, 0.2)
-	match nom:
-		"särki":
-			back = Color(0.4, 0.45, 0.5)
-			belly = Color(0.9, 0.9, 0.92)
-		"ahven":
-			back = Color(0.45, 0.55, 0.25)
-			belly = Color(0.92, 0.85, 0.55)
-			fin = Color(0.9, 0.35, 0.15)
-		"lahna":
-			back = Color(0.45, 0.4, 0.28)
-			belly = Color(0.78, 0.68, 0.45)
-			fin = Color(0.35, 0.3, 0.25)
-		"hauki", "ukko":
-			back = Color(0.3, 0.4, 0.22)
-			belly = Color(0.85, 0.83, 0.62)
-			fin = Color(0.78, 0.5, 0.26)
-		"made":
-			back = Color(0.35, 0.3, 0.2)
-			belly = Color(0.7, 0.65, 0.5)
-			fin = Color(0.3, 0.25, 0.18)
-		"kirjolohi":  # harmaanvihreä selkä, hopeinen vatsa, punertava raita kyljessä ja mustat pilkut
-			back = Color(0.42, 0.5, 0.45)
-			belly = Color(0.92, 0.92, 0.9)
-			fin = Color(0.55, 0.55, 0.5)
-		"harjus":  # harmaa selkä, hopeinen kylki, iso purppurainen selkäevä
-			back = Color(0.36, 0.38, 0.42)
-			belly = Color(0.86, 0.86, 0.9)
-			fin = Color(0.48, 0.28, 0.45)
-		"taimen":  # ruskea selkä, kellertävä vatsa, punaiset pilkut vaaleissa renkaissa
-			back = Color(0.4, 0.3, 0.16)
-			belly = Color(0.9, 0.8, 0.5)
-			fin = Color(0.55, 0.4, 0.2)
-	var slim := 0.55 if nom in ["hauki", "ukko", "made"] else (1.0 if nom == "lahna" else (0.65 if nom in ["kirjolohi", "taimen", "harjus"] else 0.75))
-	# Pää alaspäin roikkuva kala: pituus pystyakselilla. Selkä ja vatsa kahtena puolipallona, pyrstö ja evät.
-	var body := B.mesh(_shown, B.sphere(0.5, 14), Vector3(0, -len * 0.5, 0), back)
-	body.scale = Vector3(0.22 * slim, 1.0, 0.36 * slim) * len
-	var bel := B.mesh(_shown, B.sphere(0.5, 14), Vector3(0, -len * 0.5, len * 0.03), belly)
-	bel.scale = Vector3(0.2 * slim, 0.92, 0.33 * slim) * len
-	# Pyrstö: kaksi ohutta lehteä V-muodossa ruumiin päässä; selkä- ja peräevä matalina ja ohuina.
-	for sgn in [-1.0, 1.0]:
-		var lobe := B.mesh(_shown, B.boxm(Vector3(0.012, 0.16, 0.07) * len * 1.3), Vector3(0, len * 0.06, sgn * len * 0.06), fin)
-		lobe.rotation.x = sgn * 0.55
-	B.mesh(_shown, B.boxm(Vector3(0.01, 0.2, 0.05) * len), Vector3(0, -len * 0.3, -len * 0.19 * slim), fin.darkened(0.15))  # selkäevä
-	B.mesh(_shown, B.boxm(Vector3(0.01, 0.12, 0.04) * len), Vector3(0, -len * 0.22, len * 0.17 * slim), fin.lightened(0.1))  # peräevä
-	B.mesh(_shown, B.sphere(0.016 * len + 0.006, 8), Vector3(0.09 * slim * len, -len * 0.86, len * 0.04), Color(0.95, 0.85, 0.2))  # silmä
-	B.mesh(_shown, B.sphere(0.016 * len + 0.006, 8), Vector3(-0.09 * slim * len, -len * 0.86, len * 0.04), Color(0.95, 0.85, 0.2))
-	if nom == "harjus":  # lippumainen selkäevä
-		B.mesh(_shown, B.boxm(Vector3(0.012, 0.36, 0.12) * len), Vector3(0, -len * 0.42, -len * 0.24 * slim), fin)
-	if nom == "ahven":
-		for k in 5:
-			B.mesh(_shown, B.boxm(Vector3(0.23 * slim, 0.025, 0.36 * slim) * len), Vector3(0, -len * (0.25 + k * 0.11), -len * 0.02), back.darkened(0.45))
-	if nom in ["hauki", "ukko"]:
-		for k in 14:
-			var a := k * 2.39
-			B.mesh(_shown, B.sphere(0.018 * len + 0.004, 6), Vector3(cos(a) * 0.105 * slim * len, -len * (0.2 + (k % 7) * 0.09),
-				-absf(sin(a)) * 0.17 * slim * len), Color(0.82, 0.8, 0.55))
-	if nom == "kirjolohi" or nom == "taimen":
-		# Kyljen kuviot ruumiin pintaan: sivu +X, korkeus pystyakselilla (ruumis on ellipsoidi pituus len).
-		var spots_n := 12 if nom == "kirjolohi" else 9
-		for k in spots_n:
-			var d := (float(k % 6) / 5.0 - 0.5) * 0.7  # paikka ruumiin pituudella (-0.35..0.35)
-			var f := sqrt(1.0 - 4.0 * d * d)
-			var a2 := 0.5 + (k / 6) * 0.5 + (k % 3) * 0.25  # kulma kyljen ja selän välillä
-			var sx := cos(a2) * 0.11 * slim * len * f
-			var sz := -sin(a2) * 0.18 * slim * len * f
-			var sp := Vector3(sx, -len * (0.5 + d), sz)
-			if nom == "kirjolohi":
-				B.mesh(_shown, B.sphere(0.012 * len + 0.003, 5), sp * 1.02, Color(0.1, 0.1, 0.12))
-			else:
-				B.mesh(_shown, B.sphere(0.014 * len + 0.004, 6), sp * 1.0, Color(0.95, 0.92, 0.7))
-				B.mesh(_shown, B.sphere(0.009 * len + 0.003, 6), sp * 1.06, Color(0.85, 0.12, 0.1))
-	if nom == "kirjolohi":  # punertava raita kyljessä: palasia ruumiin pintaa pitkin
-		for k in 7:
-			var d2 := (k / 6.0 - 0.5) * 0.6
-			var f2 := sqrt(1.0 - 4.0 * d2 * d2)
-			B.mesh(_shown, B.boxm(Vector3(0.012, 0.1, 0.06) * len), Vector3(0.11 * slim * len * f2 * 0.995, -len * (0.5 + d2), 0.0), Color(1.0, 0.5, 0.62))
-	if nom == "ukko":  # kyljessä vanhoja uistimia kuin mitaleita
-		for k in 3:
-			var u := B.mesh(_shown, B.sphere(0.03, 8), Vector3(0.1 * len * slim, -len * (0.4 + k * 0.12), -0.02), [Color(0.85, 0.86, 0.9), Color(0.9, 0.7, 0.2), Color(0.85, 0.48, 0.25)][k])
-			u.scale = Vector3(0.4, 0.2, 1.2)
+	Kala.luo(_shown, nom, len)
 	Sfx.play("airo", -6.0, 1.3)
 
 

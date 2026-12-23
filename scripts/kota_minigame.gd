@@ -10,6 +10,8 @@ extends Node3D
 signal finished
 
 const B := preload("res://scripts/build.gd")
+const Roiskeet := preload("res://scripts/roiskeet.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 const SENS := 0.0028
 
 var kota: Node3D
@@ -434,9 +436,15 @@ func _restore_watchers() -> void:
 		_watcher_say(who, "", 0.0)
 
 
+## Katsojien riemu tilanteen mukaan (riemu.gd taso): täydellinen isku tai mitta = pieni taputus, valmis työ = kunnon taputukset.
+const RIEMUT := {"perfect": 1, "perfect_len": 1, "section_done": 1, "done": 2}
+
+
 func _say_kind(kind: String) -> void:
 	if watcher_spots.is_empty() or not lines.has(kind):
 		return  # ei katsojaa (esim. Santtu asioilla Vaalassa, main.gd _katsoja)
+	if RIEMUT.has(kind):
+		Riemu.juhli(self, watcher_spots.keys().map(func(k: String) -> Node3D: return _watcher(k)), RIEMUT[kind], 2.6)
 	var opts: Array = lines[kind].filter(func(l): return l[1] != _last_line)
 	if opts.is_empty():
 		opts = lines[kind]

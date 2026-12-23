@@ -5,6 +5,7 @@ extends Node3D
 ## kun hänelle tarjotaan (wake, main.gd _talk_janttu). Paikallinen -Z = penkin etupuoli (tielle ja asemalle päin).
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")  # kämmenen asento ja raajan sovitus vartalon pintaan
 const Contact := preload("res://scripts/contact.gd")
@@ -195,23 +196,14 @@ func _place_props() -> void:
 		var knee: Vector3 = (hip + tgt) / 2.0 + Vector3(0, 0.3, 0)
 		body.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, inv * tgt, inv * knee)
 	_add_bag(Vector3(head.x, SEAT, head.z) + along * 0.05, atan2(along.x, along.z))
-	var glass := B.mat(Color(0.85, 0.92, 0.95)).duplicate() as StandardMaterial3D
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.albedo_color.a = 0.55
-	glass.roughness = 0.1
-	var bottle := Node3D.new()
+	var bottle := Juomat.tee("viina:kossu", {"auki": true, "taso": 0.12})  # kaatunut maahan roikkuvan käden alle, tilkka pohjalla
+	bottle.transform = Juomat.maassa("viina", Vector3(hand.x, 0, -0.35), 0.7, 1.35)
 	add_child(bottle)
-	bottle.position = Vector3(hand.x, 0.04, -0.35)  # maassa roikkuvan käden alla
-	bottle.rotation = Vector3(0, 0.7, PI / 2.0)  # kaatunut kyljelleen
-	B.mesh(bottle, B.cyl(0.04, 0.04, 0.2, 12), Vector3.ZERO, Color.WHITE).material_override = glass
-	B.mesh(bottle, B.cyl(0.014, 0.04, 0.08, 12), Vector3(0, 0.14, 0), Color.WHITE).material_override = glass
-	B.mesh(bottle, B.cyl(0.041, 0.041, 0.07, 12), Vector3.ZERO, Color(0.95, 0.95, 0.93))  # etiketti
-	B.mesh(bottle, B.cyl(0.042, 0.042, 0.015, 12), Vector3.ZERO, Color(0.15, 0.3, 0.7))
 	for k in 3:
 		var p := Vector3(-0.6 + k * 0.45, 0, -0.3 - (k % 2) * 0.25)  # penkin edessä maassa
-		var can := B.mesh(self, B.cyl(0.033, 0.033, 0.12, 12), Vector3(p.x, 0.034, p.z),
-			[Color(0.85, 0.75, 0.2), Color(0.15, 0.35, 0.7), Color(0.85, 0.75, 0.2)][k])
-		can.rotation = Vector3(0, k * 1.1, PI / 2.0)
+		var can := Juomat.tee("tolkki:" + ["kontio", "lapin_kuuma", "kontio"][k], {"auki": true, "tila": 2 if k == 1 else 0})
+		can.transform = Juomat.pysty(p, 1.1) if k == 1 else Juomat.maassa("tolkki", p, k * 1.1, 1.0)
+		add_child(can)
 
 
 ## Vatsalla lepäävän käden sormet rennosti koukkuun (animaation levitetyt sormet pois); ohitukset nollautuvat heräämisen jälkeen.

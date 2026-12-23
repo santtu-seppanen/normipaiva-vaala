@@ -161,16 +161,49 @@ func _rebuild_targets() -> void:
 				n.visible = false
 				continue
 			if t.kind == "lehti":
-				for k in 5:
-					var m := B.mesh(n, B.sphere(0.05, 6), Vector3(randf_range(-0.07, 0.07), randf_range(0.0, 0.03), randf_range(-0.03, 0.03)),
-						[Color(0.55, 0.32, 0.1), Color(0.7, 0.5, 0.15), Color(0.4, 0.28, 0.12)][k % 3])
-					m.scale = Vector3(1.3, 0.5, 1.0)
+				for k in 3:  # maatunut kerros lehtien alla
+					var m := B.mesh(n, B.sphere(0.05, 8), Vector3(-0.06 + k * 0.06, -0.005, randf_range(-0.02, 0.02)), Color(0.2, 0.13, 0.07))
+					m.scale = Vector3(1.2, 0.45, 1.0)
+				for k in 22:  # koivun ja haavan syyslehtiä sikin sokin
+					var m := B.mesh(n, _lehtimesh(), Vector3(randf_range(-0.12, 0.12), randf_range(0.012, 0.05), randf_range(-0.05, 0.05)),
+						LEHDET[randi() % LEHDET.size()], Vector3(randf_range(-50, 50), randf_range(0, 360), randf_range(-50, 50)))
+					m.scale = Vector3.ONE * randf_range(0.8, 1.35)
 			else:
 				var r := 0.09 if t.hp >= 2 else 0.06
 				for k in 3:
-					var m := B.mesh(n, B.sphere(r, 8), Vector3(-0.06 + k * 0.06, 0.0, (k % 2) * 0.04), Color(0.25, 0.38, 0.12).lightened(0.05 * k))
+					var m := B.mesh(n, B.sphere(r, 12), Vector3(-0.06 + k * 0.06, 0.0, (k % 2) * 0.04), Color(0.16, 0.26, 0.08).lightened(0.05 * k))
 					m.scale = Vector3(1.3, 0.3, 1.1)
+				for k in 26 if t.hp >= 2 else 12:  # sammaleen tupsut
+					var a := randf() * TAU
+					var e := sqrt(randf()) * (r + 0.05)
+					var m := B.mesh(n, B.sphere(0.018, 6), Vector3(cos(a) * e * 1.2, 0.028 * (1.0 - e / 0.16) + 0.004, 0.02 + sin(a) * e * 0.8),
+						Color(0.3, 0.45, 0.12).lerp(Color(0.52, 0.6, 0.2), randf()))
+					m.scale = Vector3.ONE * randf_range(0.6, 1.25)
 				n.rotation.x = -atan(ROOF_RISE)
+
+
+const LEHDET := [Color(0.86, 0.62, 0.12), Color(0.75, 0.42, 0.1), Color(0.55, 0.3, 0.1), Color(0.8, 0.7, 0.2), Color(0.42, 0.26, 0.12)]
+static var _lehti: ArrayMesh
+
+
+## Yksi lehti: suippo vinoneliö, joka on taittunut keskisuonesta.
+static func _lehtimesh() -> ArrayMesh:
+	if _lehti == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var kanta := Vector3(-0.026, 0, 0)
+		var karki := Vector3(0.032, 0, 0)
+		for sivu in [-1.0, 1.0]:
+			var a := Vector3(-0.012, 0.007, 0.019 * sivu)
+			var b := Vector3(0.008, 0.006, 0.016 * sivu)
+			for kolmio in [[kanta, a, b], [kanta, b, karki]]:
+				var n: Vector3 = (kolmio[1] - kolmio[0]).cross(kolmio[2] - kolmio[0]).normalized()
+				for puoli in 2:  # molemmat puolet näkyvät
+					for i in ([0, 1, 2] if puoli == 0 else [0, 2, 1]):
+						st.set_normal(n if n.y > 0.0 else -n)
+						st.add_vertex(kolmio[i])
+		_lehti = st.commit()
+	return _lehti
 
 
 ## Kohde tähtäimen alla: [osio, indeksi] tai [] (lähin säteen läheltä kulkeva).
@@ -213,15 +246,19 @@ func _action() -> void:
 	var node := _targets[_index(pk)]
 	if t.kind == "lehti":
 		Sfx.play("cloth", -4.0, 0.9)
+		for v in [LEHDET[0], LEHDET[2]]:
+			Roiskeet.palat3d(self, t.pos, v, 12, 2.0, Vector3(0.045, 0.002, 0.03), Vector3(0, 1, -0.7))
 		_drop(node)
 		if randf() < 0.4:
 			_say_kind("leaf")
 	elif t.hp > 0:
 		Sfx.play("whoosh", -6.0, 0.7)
 		node.scale = Vector3(0.65, 1.0, 0.65)
+		Roiskeet.palat3d(self, t.pos, Color(0.34, 0.48, 0.14), 12, 1.6, Vector3(0.025, 0.014, 0.02), Vector3(0, 1, -0.7))
 		_say_kind("moss")
 	else:
 		Sfx.play("whoosh", -6.0, 0.6)
+		Roiskeet.palat3d(self, t.pos, Color(0.34, 0.48, 0.14), 24, 2.2, Vector3(0.028, 0.016, 0.022), Vector3(0, 1, -0.7))
 		_drop(node)
 		_say_kind("moss_done")
 	if is_done(state):

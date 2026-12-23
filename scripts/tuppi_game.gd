@@ -17,6 +17,7 @@ const Looks := preload("res://scripts/looks.gd")
 const B := preload("res://scripts/build.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const CENTER := Vector3(6.0, 0.0, 3.6)  # pöydän keskipiste olohuoneessa (maton keskellä)
@@ -351,6 +352,7 @@ func _end_hand() -> void:
 	if _result.tuppeen:
 		_story = "%s %s PANTU TUPPEEN!" % [_story, who.to_upper()]
 		Sfx.palaute("havio" if lt == 0 else "voitto")
+		Riemu.juhli(self, [_chars[1 - lt], _chars[3 - lt]].filter(func(c: Variant) -> bool: return c != null), 3, 3.0, false)  # tuppeen pannut
 		return
 	# Hävinnyt pari riisuu: hahmot uudelleen riisuttuina ja kummallekin oma repliikki.
 	Sfx.play("cloth", -2.0, 0.9)

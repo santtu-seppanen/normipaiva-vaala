@@ -70,7 +70,8 @@
 - Vaalan talojen räystäät, harjat ja kattotyypit (`assets/vaala/yksi/tie.json` "ez", "rz", "lroof", "lrd";
   `tools/vaala_katot.py`) Maanmittauslaitoksen laserkeilauksesta 2011 (CC BY 4.0, ruudut R4334E1, R4334E3, R4333F2,
   R4333F4; Funetin ja Kapsin peilistä) ja kattojen värit ("rc"; `tools/vaala_katot_varit.py`) MML:n ortokuvasta
-  (värikuva 0,5 m 2010, lehdet R4334E ja R4333F, CC BY 4.0; Kapsin peilistä).
+  (värikuva 0,5 m 2010, lehdet R4334E ja R4333F, Neittävä (`assets/vaala/neittava/tie.json`) R4333D, CC BY 4.0;
+  Kapsin peilistä).
 - Vaalan vanha kunnantalo (`scripts/vaala_kunnantalo.gd`): pohja © OpenStreetMap-tekijät (ODbL, way 225699563),
   korkeudet Maanmittauslaitoksen laserkeilauksesta (CC BY 4.0, Terratec Vaala kesä 2022, harvennettu, ruutu R4334E3;
   Kapsin peilistä; repossa vain mitat koodissa). Ulkoasu mallinnettu Ylen kuvan (yle.fi/a/3-7440522, 2014) ja
@@ -189,6 +190,11 @@ tavaramerkkejä.
 Laavun porukan vaatteet ja tarvikkeet (`scripts/porukan_varusteet.gd`, `porukan_asu.gd`, `lakit.gd`): kaikki mallit ja kuosit on tehty
 koodilla. Sandels-laatikon, -salkun ja -tölkin painokuva (`assets/porukka/`, `tools/porukka_painatus.py`) on oma kaiverrustyylinen piirros
 (kenraali, kuusimetsä ja kirkko), ei jäljennös etiketistä. Sandels on omistajansa tavaramerkki. Esan kartta on keksitty.
+
+Pullot ja tölkit (`scripts/juomat.gd`, `assets/juomat/`, `tools/juomat_painatus.py`): mallit, etiketit ja varjostimet ovat omaa työtä, ja
+merkit ovat pelin omia. Mitat ja muodot on katsottu museoesineistä ja tuotetiedoista, kuvia ei ole kopioitu: 0,33 l vakiopullo
+(Väinö Paasonen 1953, Karhulan lasitehdas 1968, Kymenlaakson museo KarhE1304:1, Finna, CC BY 4.0), 0,5 l viinapullo (Riihimäen Lasi,
+Keski-Suomen museo, Finna `ksm.158470062728000`) ja 0,33 l juomatölkki (66 × 115 mm, tölkkivalmistajien mitat).
 
 EU-tukihakemuksen lomake (`eu_lomake_game.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Sen kulmassa on koodilla
 piirretty Euroopan lippu (kaksitoista keltaista tähteä sinisellä pohjalla), jota saa käyttää, kun käyttö ei anna
