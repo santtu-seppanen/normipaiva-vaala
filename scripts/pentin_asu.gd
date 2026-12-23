@@ -587,7 +587,8 @@ static func _korko(k: Verkko, kenka: Lahde, s: float) -> void:
 
 # --- Vyö ---
 
-static func _vyo(housut: Lahde, runko: Lahde, nahka: Material, farkku: Color) -> ArrayMesh:
+## solki = oma soljen tekijä (porukan_asu.gd); ilman sitä edessä on Pentin iso soikea kultasolki.
+static func _vyo(housut: Lahde, runko: Lahde, nahka: Material, farkku: Color, solki := Callable()) -> ArrayMesh:
 	var yla := -INF
 	for p in housut.v:
 		yla = maxf(yla, p.y)
@@ -683,7 +684,10 @@ static func _vyo(housut: Lahde, runko: Lahde, nahka: Material, farkku: Color) ->
 				for i in 3:
 					kk.nelio(ed2[i], ed2[i + 1], rv[i + 1], rv[i])
 			ed2 = rv
-	_solki(k, pinta, paino, housut, runko, y0, PAKS)
+	if solki.is_valid():
+		solki.call(pinta, paino, y0, PAKS)
+	else:
+		_solki(k, pinta, paino, housut, runko, y0, PAKS)
 	var m := ArrayMesh.new()
 	k.lisaa(m, nahka)
 	var fm := StandardMaterial3D.new()

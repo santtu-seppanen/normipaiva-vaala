@@ -10,6 +10,8 @@ const Pose := preload("res://scripts/pose.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Cutscene := preload("res://scripts/cutscene.gd")
 const Ruoka := preload("res://scripts/ruoka_mallit.gd")
+const Varusteet := preload("res://scripts/porukan_varusteet.gd")
+const Tavarat := preload("res://scripts/leirin_tavarat.gd")
 
 const PENKKI := 1.8  # hirsipenkin keskilinja nuotiosta (mokki.gd _build_keskimmainen)
 const ISTUIN := 0.38  # penkin yläpinta maasta
@@ -55,6 +57,7 @@ func setup(vaala: Node3D) -> void:
 				m.albedo_color = Color(0.16, 0.13, 0.12, 0.45)
 				q.material = m
 				s.mesh = q
+	Tavarat.lisaa(self, maa, true)
 	joni = _nukkuja() if yo else _istuja(Looks.JONI, -VALI)
 	esa = _istuja(Looks.ESA, 0.0 if yo else VALI)
 	_kuplat = {"Joni": B.bubble(self, Vector3(-0.8, NUKKUJA.y + 1.35, NUKKUJA.z) if yo else joni.position + Vector3(0, 1.75, 0)), "Esa": B.bubble(self, esa.position + Vector3(0, 1.8, 0))}
@@ -107,7 +110,10 @@ static func makuupussissa(parent: Node3D, look: Dictionary, jalat: Vector3, paa:
 	# Pituus päätä kohti, kasvot (-Z) ylös. Ei peilausta (determinantti +1): peilattu kaksipuolinen kangas kääntää
 	# normaalinsa sisään, ja pussi näyttää lampun valossa mustalta.
 	n.basis = Basis(Vector3.UP.cross(ylos), ylos, Vector3(0, -1, 0))
-	var c := Looks.make(n, look)
+	var riisuttu := look.duplicate()  # hattu, vyö tuppineen ja saappaat jäävät pussin ulkopuolelle
+	for k: String in ["porukka", "varsi", "sandels"]:
+		riisuttu.erase(k)
+	var c := Looks.make(n, riisuttu)
 	c.play("Idle", 0.0)
 	c.position = Vector3(0, 0, -0.17)
 	if c.ilmeet != null and nukkuu:
@@ -302,27 +308,14 @@ func _kadet() -> void:
 	Ote.hold(esa, "_l", kuksa(), 0.036, Vector3(0, 0.035, 0), {"pysty": 1.0})
 
 
-## Sandels-tölkki (origo pohjassa): kermanvärinen kylki, oliivinkultainen vyö ja muotokuvan paikka mustana.
+## Sandels-tölkki (origo pohjassa) käteen tai pöydälle.
 static func sandels() -> Node3D:
-	var n := Node3D.new()
-	B.mesh(n, B.cyl(0.033, 0.033, 0.145, 16), Vector3(0, 0.078, 0), Looks.SANDELS_BOX)
-	B.mesh(n, B.cyl(0.0333, 0.0333, 0.03, 16), Vector3(0, 0.05, 0), Looks.SANDELS_GOLD)
-	B.mesh(n, B.cyl(0.0333, 0.0333, 0.004, 16), Vector3(0, 0.067, 0), Looks.SANDELS_INK)
-	B.mesh(n, B.boxm(Vector3(0.022, 0.034, 0.004)), Vector3(0, 0.1, 0.0325), Looks.SANDELS_INK)
-	B.mesh(n, B.cyl(0.028, 0.033, 0.008, 16), Vector3(0, 0.154, 0), Color(0.78, 0.78, 0.8))
-	B.mesh(n, B.cyl(0.033, 0.029, 0.006, 16), Vector3(0, 0.003, 0), Color(0.78, 0.78, 0.8))
-	return n
+	return Varusteet.tolkki()
 
 
-## Koivun visakuksa: pyöreä kuppi, tummempi sisus kahvin pinnalla ja korva.
+## Koivun visakuksa, jossa on kahvia (origo pohjassa).
 static func kuksa() -> Node3D:
-	var n := Node3D.new()
-	var puu := Color(0.5, 0.31, 0.16)
-	B.mesh(n, B.cyl(0.04, 0.03, 0.062, 16), Vector3(0, 0.032, 0), puu)
-	B.mesh(n, B.cyl(0.042, 0.042, 0.007, 16), Vector3(0, 0.064, 0), puu.lightened(0.15))
-	B.mesh(n, B.cyl(0.034, 0.034, 0.004, 16), Vector3(0, 0.0665, 0), Color(0.12, 0.07, 0.04))
-	B.mesh(n, B.boxm(Vector3(0.012, 0.012, 0.05)), Vector3(0, 0.055, 0.06), puu)
-	return n
+	return Varusteet.kuksa()
 
 
 ## Makkara tikussa nuotion reunalla: tikku maassa järven puolella, kärki hiilloksen yllä.

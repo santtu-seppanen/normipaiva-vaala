@@ -71,7 +71,14 @@ func lyomapaikka(p: Vector2, suunta: Vector2) -> void:
 	var amp := ampari(kehys, true)
 	amp.position = Vector3(1.0, 0, 0.35)
 	amp.position.y = to_local(kehys.to_global(Vector3.ZERO)).y - _p3(p).y
-	joni = Looks.make(self, Looks.JONI)
+	# Rinkka on lyönnin ajan maassa ämpärin vieressä, etiketti katsojaan päin.
+	var look := Looks.JONI.duplicate()
+	look.erase("sandels")
+	joni = Looks.make(self, look)
+	var rinkka: Node3D = preload("res://scripts/porukan_varusteet.gd").rinkka(true)
+	kehys.add_child(rinkka)
+	rinkka.position = Vector3(1.05, amp.position.y + 0.206, -0.12)
+	rinkka.rotation.y = 0.5
 	_k_joni = B.bubble(joni, Vector3(0, 2.08, 0))
 	_lyo = Lyonti.new(joni, "rauta")
 	_lyo.aseta(_lyo_p, _lyo_s, func(q: Vector3) -> float: return maa.call(q.x, q.z))
