@@ -331,11 +331,11 @@ func ovelle() -> bool:
 
 
 ## Vaalan maanpinta maailmassa.
-func _maa(p: Vector3) -> float:
+func _maa(p: Vector3) -> Vector3:
 	var vl: Node3D = game.mopo_trip.vaala
 	var l := vl.to_local(p)
 	var y: float = rata.maa(l.x, l.z) if rata != null and is_instance_valid(rata) else vl.h(l.x, l.z) + (vl.LIFT_ASPHALT if vl.drive_code(l) == vl.ROAD else 0.0)
-	return vl.to_global(Vector3(l.x, y, l.z)).y
+	return vl.to_global(Vector3(l.x, y, l.z))
 
 
 ## Kämpässä vieraiden kanssa (main.gd _enter_kamppa): istumaan ja keskustelu auki.

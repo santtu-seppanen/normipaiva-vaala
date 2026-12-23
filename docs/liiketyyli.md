@@ -4,7 +4,7 @@ Hahmon oma tapa kävellä ja seistä valmiin animaation päällä. Tyyli ei ole 
 `Walk_Formal` ja `Idle` pyörii alla, ja tyyli muuttaa lantion, selän ja jalkojen asentoa joka ruudulla. Siksi sama tyyli
 käy jokaiselle hahmolle ja vartalolle: mitat otetaan hahmon omasta luurangosta (lonkkien väli, jalan pituus).
 
-Nyt käytössä on yksi tyyli, **`viehkea`**: keinuva kävely kapealla raiteella ja seisonta paino yhdellä jalalla. Se on
+Hahmoille on annettu yksi tyyli, **`viehkea`**: keinuva kävely kapealla raiteella ja seisonta paino yhdellä jalalla. Se on
 täydellä painolla pelin päänaisilla:
 
 | Hahmo | Look | Vartalo |
@@ -14,6 +14,10 @@ täydellä painolla pelin päänaisilla:
 | Helena | `cutscene.gd HELENA` (myös saunan asu `sauna_look` ja laukun bikinit) | `f_bust` |
 | Minttu | `Looks.MINTTU` | `f_bust` |
 | Katja | `Looks.KATJA` | `f_sinikka` |
+
+Toinen tyyli on **`rento`** (miesten arkiseisonta): jalat hartioiden alla, paino hieman toisella jalalla, vaihto noin yhdeksän sekunnin
+välein, kävely animaation oma. Se annetaan seisoville hahmoille
+kohtauksessa funktiolla `Liiketyyli.rento(ch)` (laavun porukan kohtaukset ja golf), ei lookissa.
 
 Välimalleja ei ole: jokaisella paino on 1,0 (käyttäjä 2026-12-22).
 

@@ -4,7 +4,7 @@ extends RefCounted
 ##   ovella     Joni tulee mopon kyydissä, ja Esa on jo kämpän ovella: "Oikasin suon yli."
 ##   siitari    kolme tuoppia pöydässä: Esa ei laula. Kolmannen jälkeen Esa kävelee lavalle sanomatta mitään
 ##   tiilla     Siitarin kynnysmatto: Jonin hohtava pallo ja torin lippu 250 metrin päässä
-##   vieraspeli torin griini: Roivainen nojaa partioautoon, puttaa itse ja ei ole nähnyt mitään
+##   vieraspeli torin griini: Roivainen odottaa partioauton vieressä, puttaa itse ja ei ole nähnyt mitään
 ##   aamu       Joni nukkuu lattialla, Esa pihalla ("Sisällä on liian kuuma"), sarvet seinällä ja lamppu nurkassa
 ## Kehys (st.g): origo ja -Z = "eteen" annetaan joka kohtauksessa. Testikohdat: "tupa_ovi", "tupa_poyta1..3", "tupa_nousee",
 ## "tupa_tii", "tupa_roivainen", "tupa_putti", "tupa_reika", "tupa_aamu", "tupa_sarvet", "tupa_ulkona".
@@ -204,7 +204,7 @@ const PAIKAT := {  # tuolit pyöreän pöydän ympärillä: [istuimen keskikohta
 	"pelaaja": [Vector3(1.52, 0, -0.12), Vector3(-1, 0, 0)],
 }
 
-const ESA_LAHI := [Vector3(0.17, 1.2, -0.04), Vector3(0.6, 1.1, -1.12)]  # Jonin vierestä: tuoppi ja kasvot kuvassa
+const ESA_LAHI := [Vector3(1.0, 1.27, 0.06), Vector3(0.6, 1.07, -1.12)]  # sankarin puolelta pöydän yli: tuoppi ja kasvot kuvassa
 
 var _tuopit := {}
 var _sip := {}
@@ -357,6 +357,7 @@ func siitari(huone: Node3D, rep: Array, done: Callable) -> void:
 	_lava(huone.global_position, -huone.global_basis.z, func(p: Vector3) -> Vector3: return Vector3(p.x, lattia, p.z))
 	if "hiljaa" in huone:
 		huone.hiljaa = true
+		huone.sinikka_syrjaan(true)
 	_katto(Vector3(0, 3.0, 0), Vector2(16.0, 11.0), Color(0.2, 0.12, 0.075), 9)
 	for id: String in ["esa", "joni", "pelaaja"]:
 		_istuta(id)
@@ -386,8 +387,9 @@ func siitari(huone: Node3D, rep: Array, done: Callable) -> void:
 		for i in rep[k].size():
 			var r: Array = rep[k][i]
 			if r[0] == "esa":  # Esan vastaus läheltä: hän katsoo tuoppiin
-				_kamera(ESA_LAHI[0], ESA_LAHI[1], 39.0)
-			await _puhu(r[0], r[1], 1.5, "tupa_poyta%d" % (k + 1) if i == rep[k].size() - 1 else "")
+				_esa_lahelta(true)
+			await _puhu(r[0], r[1], 1.6, "tupa_poyta%d" % (k + 1) if i == rep[k].size() - 1 else "")
+			_esa_lahelta(false)
 			_kamera(LAAJA[0], LAAJA[1], 46.0)
 		if k == 2:
 			await _esa_nousee()
@@ -395,12 +397,20 @@ func siitari(huone: Node3D, rep: Array, done: Callable) -> void:
 	cs.get_tree().process_frame.disconnect(_kadet)
 	if "hiljaa" in huone:
 		huone.hiljaa = false
+		huone.sinikka_syrjaan(false)
 	await _loppu(done)
+
+
+## Lähikuva Esasta sankarin silmin: sankari ei näy (lippis peittäisi kuvan reunan).
+func _esa_lahelta(on: bool) -> void:
+	hahmot.pelaaja.visible = not on
+	if on:
+		_kamera(ESA_LAHI[0], ESA_LAHI[1], 39.0)
 
 
 ## Esa juo kolmannen pohjaan yhdellä kulauksella, laskee tuopin, nousee ja kävelee lavan suuntaan. Kukaan ei sano mitään.
 func _esa_nousee() -> void:
-	_kamera(ESA_LAHI[0], ESA_LAHI[1], 39.0)
+	_esa_lahelta(true)
 	await _kulaus(["esa"], 1.0, 0.0, 3.4)
 	Sfx.play("koputus", -10.0, 0.7)
 	await cs._testikohta("tupa_kolmas")
@@ -422,6 +432,7 @@ func _esa_nousee() -> void:
 	c.rotation.y = B.yaw_to(Vector3(-1, 0, 0.12))
 	c.play("Walk", 0.0)
 	Sfx.play("askel_laatta", -8.0)
+	_esa_lahelta(false)
 	_kamera(Vector3(1.35, 1.75, 2.75), Vector3(-0.5, 1.05, -0.8), 50.0)
 	var u := 0.0
 	var pysahtyi := false
@@ -486,7 +497,12 @@ func tiilla(luo: Callable, maa: Callable, rep: Array, done: Callable) -> void:
 	joni.set_ik_orient("arm_r", Pose.palm_on(Vector3(-sx * 0.35, 0, -1).normalized(), Vector3.UP, false), 1.0)
 	await _ruudut(3)
 	var kb: Vector3 = joni.to_global(joni.bone_position("hand_r")).lerp(joni.to_global(joni.bone_position("middle_01_r")), 0.85)
-	pallo.global_position = kb + Vector3(0, 0.055, 0)
+	var p: Vector3 = (_st.g as Node3D).to_local(kb)
+	joni.refresh_pose()
+	var luut := Array((joni.skeleton as Skeleton3D).get_concatenated_bone_names().split(",")).filter(func(b: String) -> bool:
+		return b.ends_with("_r") and b.get_slice("_", 0) in ["hand", "thumb", "index", "middle", "ring", "pinky"])
+	var y := Pose.top_y(Pose.limb_points(joni, _st.g, luut, 1), p, Mallit.PALLO_R * 1.35 + 0.004, p.y + 0.08)  # kämmenen ja sormien ylin kohta pallon alla
+	pallo.position = Vector3(p.x, (y if y > -100.0 else p.y + 0.03) + Mallit.PALLO_R * 1.35 + 0.001, p.z)
 	_vapaa_kamera([Vector3(0.2, 1.6, -4.4), Vector3(-2.2, 1.6, -4.0), Vector3(2.4, 1.6, -4.2)], Vector3(0.45, 1.15, 0.4),
 		[Vector3(-0.75, 1.6, 0.35), Vector3(1.75, 1.6, 0.55), Vector3(0.75, 1.6, 1.0)], 44.0)
 	cs._fade_to(0.0, 0.6)
@@ -520,7 +536,7 @@ func vieraspeli(rata: Node3D, tie: Vector2, maa: Callable, rep: Dictionary, otsi
 	valo.omni_range = 6.0
 	valo.position = Vector3(-0.6, 3.0, -4.2)
 	g.add_child(valo)
-	var r := _hahmo("roivainen", Vector3(0.35, 0, -5.28), Vector3(0.0, 0, 0))
+	var r := _hahmo("roivainen", Vector3(0.35, 0, -4.95), Vector3(0.0, 0, 0))
 	_hahmo("joni", Vector3(-1.35, 0, -2.15), Vector3(0.3, 0, -5.0))
 	_hahmo("esa", Vector3(-2.15, 0, -1.5), Vector3(0.3, 0, -5.0))
 	_hahmo("pelaaja", Vector3(1.75, 0, -1.6), Vector3(0.3, 0, -5.0))
@@ -536,7 +552,7 @@ func vieraspeli(rata: Node3D, tie: Vector2, maa: Callable, rep: Dictionary, otsi
 	pallo.material_override = hohto
 	g.add_child(pallo)
 	var alku := Vector3(0.35, 0, -2.7)
-	pallo.position = _st.on_ground.call(alku) + Vector3(0, Mallit.PALLO_R + 0.012, 0)
+	pallo.position = _st.on_ground.call(alku) + Vector3(0, Mallit.PALLO_R + 0.003, 0)
 	cs._fade_to(0.0, 0.6)
 	var kam := Vector3(-0.6, 1.5, 3.4)
 	var katse := Vector3(0.1, 0.95, -3.4)
@@ -601,7 +617,7 @@ func _putti(ly: RefCounted, pallo: Node3D, alku: Vector3) -> void:
 			u = minf(3.0, u + cs.get_process_delta_time() / 0.6)
 			ly.asento(u)
 		var p := alku.lerp(Vector3.ZERO, e) + sivu * kaari * sin(PI * e)
-		var y: float = (_st.on_ground.call(p) as Vector3).y + Mallit.PALLO_R + 0.012
+		var y: float = (_st.on_ground.call(p) as Vector3).y + Mallit.PALLO_R + 0.003
 		if e > 0.985:
 			y -= 0.09
 		var ed := pallo.position
@@ -661,7 +677,7 @@ func aamu(huone: Node3D, variantti: String, ovi: Array, maa: Callable, rep: Dict
 			var q: Array = rep.lahjat[i]
 			if i == 1:  # koko lamppu Sandels-korista varjostimeen
 				var lp: Vector3 = (l.lamppu as Node3D).position
-				var sivu := Vector3(1.85, 0, 0.4) if variantti != "kiertotie" else Vector3(1.0, 0, 1.75)
+				var sivu := Vector3(1.85, 0, 0.4) if variantti != "kiertotie" else Vector3(1.95, 0, 0.25)
 				hahmot.pelaaja.visible = false
 				_kamera(lp + sivu * 1.15 + Vector3(0, 1.35, 0), lp + Vector3(0.0, 0.84, 0) + sivu.cross(Vector3.UP).normalized() * -0.25, 58.0)
 			await _kerro(q[0], q[1], Vector2(0.5, 0.85) if i == 0 else Vector2(0.66, 0.6), "tupa_sarvet" if i == 0 else "tupa_lamppu" if i == 1 else "")
@@ -710,10 +726,12 @@ func _ulkona(ovi: Array, maa: Callable, rep: Array) -> void:
 		keski, [paa + Vector3(0, 0.4, 0), hahmot.pelaaja.position + Vector3(0, 1.6, 0)], 44.0)
 	await _ruudut(3)
 	cs._fade_to(0.0, 0.6)
+	var kuvattu := false
 	for i in rep.size():
 		var q: Array = rep[i]
 		if q[0] == "esa":
 			var p: Vector2 = cs._cam.unproject_position(_st.tg.call(paa + Vector3(0, 0.7, 0))) / cs._cam.get_viewport().get_visible_rect().size
-			await _kerro("esa", q[1], Vector2(clampf(p.x, 0.24, 0.76), clampf(p.y, 0.34, 0.86)), "tupa_ulkona" if i == 1 else "")
+			await _kerro("esa", q[1], Vector2(clampf(p.x, 0.24, 0.76), clampf(p.y, 0.34, 0.86)), "" if kuvattu else "tupa_ulkona")
+			kuvattu = true
 		else:
 			await _puhu(q[0], q[1], 2.0)

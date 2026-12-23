@@ -682,6 +682,12 @@ jälkeen, saapuminen (Santtu ja Korpi-Kalle, testikohdat saapuu ja puhe), löyly
 hetki, Kallen kysymys; kieltäytyminen -> avaimet pihalla (testikohta avaimet), näytös 2 ja ilmoitus; Rosvon pullo (luottamus −5,
 viski juotu, avaimet vasta seuraavana päivänä); luottamus 40 (Melekein); varastus kuistin naulasta (päivällä ei, yöllä kyllä,
 luottamus −20, kuumuus +10, Santtu muistaa kolmena päivänä). Kuvat `tl_*`. Rivit `TL OK`.
+**Laavun porukka** (Joni ja Esa): `--scene=porukka` (kohtaaminen, löylykisa, illat; `--osa=`), `--scene=porukka_golf` (haave, pallot,
+kesanto, talkoot, kierros), `--scene=yovahti` (`--osa=peli|kuvat|tarina`), `--scene=neittavan_open` (`--osa=alku|kisa|palkinto|ilta|bileet`)
+ja `--scene=tuparit` (`--osa=haku|ilta`, `--kamppa=kiertotie|gasthaus|asema`: koko ilta kutsusta aamuun nopeutettuna, kustannukset, lahjat,
+soitot, tallennus). Osat erikseen ilman muuta peliä: `aja.sh tscn tools/testit/golf_rata.tscn`, `golf_peli.tscn`, `golf_kuvat.tscn`,
+`tynnyri_loyly_kuvat.tscn`, `tuparit_peli.tscn` (kämppä parametrina), `yogolf.tscn` (`logiikka|rata|kuvat|partio`) ja `tupari_kuvat.tscn`
+(`siitari|aamu|ovi|yo`: välikohtausten jokainen testikohta kuvaksi ja läpimenot). Aja osat erikseen: yhdessä ne eivät mahdu aikarajaan.
 `--scene=kalle_keikka` (`tools/testit/kalle_keikka.gd`, #162): Korpi-Kallen kantokeikka. Tarjous Kallen valikossa (5 mk), pino ja tutkan
 merkit (Ta, Pa), kolme kuormaa järjestyksessä (säkki, säkki, tynnyri; kantaessa 0,8-kertainen vauhti), maksu vasta viimeisestä
 (raha ja harmaa +5, muut laskurit ennallaan, lippu `kalle_keikka`), kerran päivässä, Santtu haistaa savun (repliikki ja luottamus −2

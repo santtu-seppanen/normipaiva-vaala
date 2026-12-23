@@ -246,6 +246,13 @@ var hiljaa := false:
 			(_bubbles[who] as Label3D).text = ""
 
 
+## Sinikka baaritiskin toiseen päähän, ettei hän seiso vapaan pöydän lähikuvan taustalla (tupari_kohtaus.gd).
+func sinikka_syrjaan(on: bool) -> void:
+	_place_sinikka()
+	if on:
+		_sinikka.position.x = -5.6
+
+
 func say(who: Node3D, text: String, t := 3.2) -> void:
 	if hiljaa:
 		return
@@ -531,9 +538,71 @@ func _build_bar() -> void:
 	var ps := B.sign_plate(self, "PAJATSO", Color(0.12, 0.1, 0.3), Color(1.0, 0.82, 0.15), 0.16, 40, Color(0.95, 0.8, 0.3))
 	ps.position = Vector3(6.6, 1.82, -4.66)
 	_build_hedelmapeli(Vector3(1.4, 0, -5.0))
-	var jb := _solid(Vector3(1.0, 1.5, 0.6), Vector3(4.6, 0.75, -5.0), Color(0.25, 0.12, 0.3))
-	jb.material_override = B.unshaded(Color(0.55, 0.25, 0.6))
-	B.label(self, "JUKEBOKSI", Vector3(4.6, 1.6, -4.66), 22, Color(1.0, 0.9, 0.5))
+	_build_jukeboksi(Vector3(4.6, 0, -5.0))
+
+
+## Jukeboksi: pähkinäinen runko ja kaareva yläosa, hehkuvat muoviputket reunassa, levyikkuna, biisilista ja kaiuttimen ristikko.
+func _build_jukeboksi(at: Vector3) -> void:
+	var n := Node3D.new()
+	n.position = at
+	add_child(n)
+	var body := StaticBody3D.new()
+	n.add_child(body)
+	body.add_child(B.box_shape(Vector3(1.0, 1.6, 0.6), Vector3(0, 0.8, 0)))
+	var puu := Color(0.33, 0.17, 0.09)
+	var kromi := Color(0.8, 0.81, 0.84)
+	B.mesh(n, B.boxm(Vector3(0.98, 0.08, 0.6)), Vector3(0, 0.04, 0), Color(0.1, 0.08, 0.07))
+	B.mesh(n, B.boxm(Vector3(0.94, 1.04, 0.56)), Vector3(0, 0.6, 0), puu)
+	B.mesh(n, B.cyl(0.47, 0.47, 0.56, 40), Vector3(0, 1.12, 0), puu, Vector3(90, 0, 0))
+	var hehku := func(c: Color, e: float) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = e
+		return m
+	var osa := func(mesh: Mesh, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> void:
+		B.mesh(n, mesh, pos, Color.WHITE, rot).material_override = mat
+	# Putket: keltainen ja punainen kaari yläosan ympäri ja suorat kyljissä.
+	for k in 2:
+		var r := 0.43 - k * 0.065
+		var m: StandardMaterial3D = hehku.call([Color(1.0, 0.62, 0.12), Color(0.95, 0.16, 0.14)][k], 1.3)
+		for sx: float in [-1.0, 1.0]:
+			osa.call(B.cyl(0.026, 0.026, 0.8, 12), Vector3(sx * r, 0.72, 0.285), m)
+		for i in 14:
+			var a0 := PI * i / 14.0
+			var a1 := PI * (i + 1) / 14.0
+			var p0 := Vector3(cos(a0) * r, 1.12 + sin(a0) * r, 0.285)
+			var p1 := Vector3(cos(a1) * r, 1.12 + sin(a1) * r, 0.285)
+			osa.call(B.cyl(0.026, 0.026, p0.distance_to(p1) + 0.012, 12), (p0 + p1) * 0.5, m, Vector3(0, 0, rad_to_deg((a0 + a1) * 0.5)))
+	# Levyikkuna: valaistu syvennys, levypino ja soiva levy.
+	osa.call(B.cyl(0.32, 0.32, 0.02, 40), Vector3(0, 1.12, 0.275), hehku.call(Color(0.98, 0.86, 0.6), 0.45), Vector3(90, 0, 0))
+	for i in 9:
+		B.mesh(n, B.cyl(0.115, 0.115, 0.004, 24), Vector3(-0.17 + i * 0.022, 1.2, 0.33), Color(0.05, 0.05, 0.06), Vector3(0, 0, 90)).scale = Vector3(1, 1, 0.3)
+	B.mesh(n, B.cyl(0.13, 0.13, 0.008, 32), Vector3(0.12, 1.17, 0.3), Color(0.05, 0.05, 0.06), Vector3(72, 0, 0))
+	B.mesh(n, B.cyl(0.045, 0.045, 0.01, 24), Vector3(0.12, 1.171, 0.303), Color(0.8, 0.15, 0.12), Vector3(72, 0, 0))
+	# Biisilista kahtena palstana ja valintanapit.
+	B.mesh(n, B.boxm(Vector3(0.66, 0.2, 0.03)), Vector3(0, 0.94, 0.3), kromi, Vector3(-18, 0, 0))
+	for px: float in [-0.155, 0.155]:
+		osa.call(B.boxm(Vector3(0.28, 0.15, 0.01)), Vector3(px, 0.945, 0.317), hehku.call(Color(0.96, 0.94, 0.84), 0.35), Vector3(-18, 0, 0))
+		for i in 6:
+			B.mesh(n, B.boxm(Vector3(0.2, 0.006, 0.004)), Vector3(px, 0.888 + i * 0.022, 0.341 - i * 0.0069), Color(0.55, 0.12, 0.12) if i % 3 == 0 else Color(0.15, 0.15, 0.18), Vector3(-18, 0, 0))
+	for i in 10:
+		B.mesh(n, B.boxm(Vector3(0.036, 0.022, 0.03)), Vector3(-0.225 + i * 0.05, 0.805, 0.3), Color(0.92, 0.9, 0.82) if i % 2 == 0 else Color(0.8, 0.14, 0.12))
+	# Kaiutin: tumma kangas ja kromiristikko.
+	B.mesh(n, B.boxm(Vector3(0.62, 0.56, 0.02)), Vector3(0, 0.45, 0.283), Color(0.16, 0.07, 0.06))
+	for i in 7:
+		B.mesh(n, B.boxm(Vector3(0.014, 0.56, 0.02)), Vector3(-0.27 + i * 0.09, 0.45, 0.297), kromi)
+	for y: float in [0.17, 0.45, 0.73]:
+		B.mesh(n, B.boxm(Vector3(0.64, 0.02, 0.024)), Vector3(0, y, 0.3), kromi)
+	var kyltti := B.sign_plate(n, "JUKEBOKSI", Color(0.45, 0.07, 0.09), Color(1.0, 0.88, 0.5), 0.13, 40, Color(0.95, 0.8, 0.3))
+	kyltti.position = Vector3(0, 1.7, 0.2)
+	var valo := OmniLight3D.new()
+	valo.light_color = Color(1.0, 0.66, 0.36)
+	valo.light_energy = 0.5
+	valo.omni_range = 1.8
+	valo.position = Vector3(0, 1.0, 0.75)
+	n.add_child(valo)
 
 
 ## Kuvaputkitelevisio seinätelineessä: musta muovikuori, harmaa etukehys, kupera ruutu (tv_screen: lottoarvonnan
