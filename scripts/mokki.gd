@@ -1283,6 +1283,12 @@ static func water_at(x: float, z: float) -> int:
 	return -1
 
 
+## Vedenpinnan y pisteessä (golf_rata.gd), -INF = kuivaa maata.
+static func vesi_y(x: float, z: float) -> float:
+	var i := water_at(x, z)
+	return water_level(i) if i >= 0 else -INF
+
+
 ## Onko piste pellolla.
 static func in_field(p: Vector2) -> bool:
 	var data := map_data()
