@@ -76,6 +76,7 @@ var _kohde := Vector3.ZERO
 var _teksti := ""
 var _teksti_t := 0.0
 var _iso := ""
+var iso_y := 0.30  # ison sanan korkeus ruudulla (yögolf: alalaidassa, asukas huutaa ylhäällä)
 var _iso_t := 0.0
 var _t := 0.0
 var _ohita := false
@@ -1296,7 +1297,7 @@ func _draw_hud() -> void:
 	if _iso_t > 0.0:
 		var a := clampf(_iso_t * 3.0, 0.0, 1.0)
 		var f := ThemeDB.fallback_font
-		var p := Vector2(0, s.y * 0.30)
+		var p := Vector2(0, s.y * iso_y)
 		ci.draw_string_outline(f, p, _iso, HORIZONTAL_ALIGNMENT_CENTER, s.x, 58, 14, Color(0.15, 0.08, 0.03, a))
 		ci.draw_string(f, p, _iso, HORIZONTAL_ALIGNMENT_CENTER, s.x, 58, Color(1.0, 0.86, 0.32, a))
 
