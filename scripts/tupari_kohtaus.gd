@@ -100,7 +100,10 @@ func _kupla_ruutuun() -> void:
 		return
 	var koko: Vector2 = cam.get_viewport().get_visible_rect().size
 	var p := cam.unproject_position(b.position) / koko
-	var q := Vector2(clampf(p.x, 0.24, 0.76), clampf(p.y, 0.34, 0.86))
+	var fontti: Font = b.font if b.font != null else ThemeDB.fallback_font
+	var kork := fontti.get_multiline_string_size(b.text, HORIZONTAL_ALIGNMENT_CENTER, b.width, b.font_size).y * b.pixel_size
+	kork *= cam.get_camera_projection().y.y / 2.0  # vakiokokoinen kupla (fixed_size): korkeus osuutena kuvasta, kasvaa ylöspäin
+	var q := Vector2(clampf(p.x, 0.24, 0.76), clampf(p.y, clampf(0.14 + kork, 0.3, 0.6), 0.86))
 	if not q.is_equal_approx(p):
 		b.position = cam.project_position(q * koko, maxf(0.5, -cam.to_local(b.position).z))
 
@@ -540,6 +543,8 @@ func vieraspeli(rata: Node3D, tie: Vector2, maa: Callable, rep: Dictionary, otsi
 	_hahmo("joni", Vector3(-1.35, 0, -2.15), Vector3(0.3, 0, -5.0))
 	_hahmo("esa", Vector3(-2.15, 0, -1.5), Vector3(0.3, 0, -5.0))
 	_hahmo("pelaaja", Vector3(1.75, 0, -1.6), Vector3(0.3, 0, -5.0))
+	for id: String in ["joni", "esa", "pelaaja"]:
+		hahmot[id].position.y += 0.008  # kärki painuu seisonnassa: kengänpohjat tekonurmen nukan päällä
 	var maila: Node3D = Mallit.maila("putti")
 	g.add_child(maila)
 	maila.visible = false
@@ -569,7 +574,7 @@ func vieraspeli(rata: Node3D, tie: Vector2, maa: Callable, rep: Dictionary, otsi
 	maila.queue_free()
 	var ly := Lyonti.new(r, "putti")
 	var suunta := -(alku.normalized())
-	ly.aseta(pallo.position, suunta, func(x: float, z: float) -> float: return (_st.on_ground.call(Vector3(x, 0, z)) as Vector3).y)
+	ly.aseta(pallo.position, suunta, func(p: Vector3) -> float: return (_st.on_ground.call(p) as Vector3).y + 0.008)
 	ly.asento(0.0)
 	cs._face(hahmot.joni, Vector3(0.2, 0, -2.2))
 	cs._face(hahmot.esa, Vector3(0.2, 0, -2.2))

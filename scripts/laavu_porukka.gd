@@ -215,7 +215,7 @@ static func _pussi(pisteet: PackedVector3Array, kangas: Color) -> ArrayMesh:
 		for j in PUSSI_M:
 			var a := i * PUSSI_M + j
 			var b := i * PUSSI_M + (j + 1) % PUSSI_M
-			for q: int in [a, a + PUSSI_M, b, b, a + PUSSI_M, b + PUSSI_M]:
+			for q: int in [a, b, a + PUSSI_M, b, b + PUSSI_M, a + PUSSI_M]:  # normaalit ulospäin: muuten pussi varjostaa itsensä mustaksi
 				st.add_index(q)
 	st.generate_normals()
 	var mesh := st.commit()
@@ -326,21 +326,6 @@ func say(teksti: String, kuka := "") -> void:
 	_kupla_t = maxf(3.0, 1.2 + teksti.length() * 0.06)
 
 
-## Kuka on poissa leiristä (mopon kyydissä tai Vaalassa, rikos/porukka_tuparit.gd): hahmo piiloon, ja yksin jäänyt on hiljaa.
-var poissa: Array = []
-
-
-func aseta_poissa(ketka: Array) -> void:
-	if ketka == poissa:
-		return
-	poissa = ketka.duplicate()
-	for r: Array in [["joni", joni], ["esa", esa]]:
-		if r[1] != null:
-			(r[1] as Node3D).visible = not r[0] in poissa
-	_jono.clear()
-	say("")
-
-
 func _process(delta: float) -> void:
 	_t += delta
 	_hehku.light_energy = 1.8 + 0.35 * sin(_t * 9.0) + 0.2 * sin(_t * 23.0)
@@ -359,7 +344,7 @@ func _process(delta: float) -> void:
 			_tauko = 0.5 if not _jono.is_empty() else randf_range(7.0, 12.0)
 		return
 	_tauko -= delta
-	if quiet or not poissa.is_empty() or jutut.is_empty() or _tauko > 0.0 or target == null or target.global_position.distance_to(global_position) > LAHELLA:
+	if quiet or jutut.is_empty() or _tauko > 0.0 or target == null or target.global_position.distance_to(global_position) > LAHELLA:
 		return
 	if _jono.is_empty():
 		_jono = (jutut.pick_random() as Array).duplicate()

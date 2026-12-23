@@ -101,7 +101,7 @@ func _yo_tii() -> void:
 func _yo_griini() -> void:
 	var v := vayla(0)
 	var c: Vector2 = v.kuppi
-	_kiekko(c, float(v.griini) / 1.2, 1.0, "Griini1", 0.003)
+	_kiekko(c, float(v.griini) / 1.2, 1.0, "Griini1", 0.0)
 	var y := maa(c.x, c.y)
 	var k := Mallit.kuppi()
 	k.position = Vector3(c.x, y, c.y)
