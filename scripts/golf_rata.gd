@@ -200,7 +200,7 @@ func este(a: Vector3, b: Vector3) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(to_global(a), to_global(b))
 	q.exclude = ohita
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
-	if r.is_empty() or (r.normal as Vector3).y > 0.75:
+	if r.is_empty() or absf((r.normal as Vector3).y) > 0.6:  # myös maaston kolmio alapuolelta
 		return {}  # maasto ja tasaiset pinnat hoitaa korkeusmalli
 	var o: Object = r.collider
 	return {"position": to_local(r.position), "normal": (global_basis.inverse() * (r.normal as Vector3)).normalized(),
@@ -454,8 +454,8 @@ func _tii(i: int) -> void:
 	var tolppa := B.sign_pole(kehys, Vector3(-1.9, -0.05, -0.9), 1.35)
 	var kyltti: Node3D = B.sign_plate(tolppa, "%d  %s\nPAR %d · %d m" % [i + 1, String(v.nimi).to_upper(), v.par, roundi(pituus(i))],
 		Color(0.5, 0.36, 0.22), Color(0.97, 0.93, 0.82), 0.42, 40, Color(0.33, 0.22, 0.12), "Helvetica Neue")
-	kyltti.position.y = 1.15
-	tolppa.rotation.y = PI * 0.92  # teksti tiille päin
+	kyltti.position = Vector3(0, 1.12, 0.055)  # levy tolpan etupuolella
+	tolppa.rotation.y = 0.35  # teksti (+Z) tiille päin
 
 
 ## Pitkä heinä väylän ja griinin ympärillä (MultiMesh, väylittäin): tihein reunassa, harvenee ulospäin.

@@ -3,14 +3,14 @@ extends RefCounted
 ## suoraan, Kalle voimalla, isäntä varman päälle.
 ##
 ## taso: suunta = osumavirheen hajonta (-1..1, + = oikealle), voima = voiman suhteellinen hajonta, kaarre = todennäköisyys
-## rajuun slaissiin raudalla, katto = suurin voima. jutut: avaus, hyva, huono, vesi, putti, reika ja muut_* (toisen lyönnille,
+## rajuun slaissiin raudalla, katto = suurin voima, putti = hajonnan kerroin griinillä. jutut: avaus, hyva, huono, vesi, putti, reika ja muut_* (toisen lyönnille,
 ## %s = lyöjän nimi).
 
 const Looks := preload("res://scripts/looks.gd")
 
 const TASOT := {
-	"joni": {"suunta": 0.34, "voima": 0.055, "kaarre": 0.16, "katto": 1.0},
-	"esa": {"suunta": 0.13, "voima": 0.05, "kaarre": 0.0, "katto": 0.9},
+	"joni": {"suunta": 0.40, "voima": 0.075, "kaarre": 0.2, "katto": 1.0, "putti": 1.6},
+	"esa": {"suunta": 0.15, "voima": 0.05, "putti": 1.3, "kaarre": 0.0, "katto": 0.9},
 	"kalle": {"suunta": 0.42, "voima": 0.10, "kaarre": 0.1, "katto": 1.0},
 	"isanta": {"suunta": 0.24, "voima": 0.07, "kaarre": 0.0, "katto": 0.72},
 	"santtu": {"suunta": 0.3, "voima": 0.09, "kaarre": 0.08, "katto": 0.9},
