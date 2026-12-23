@@ -2,13 +2,18 @@ extends Node3D
 ## Nimettyjen hahmojen ja pelaajan asujen vaatteet kokovartalokuvina (6 hahmoa kuvassa, edestä ja takaa) sekä VAATE-rivit:
 ## mitkä ulkonäön vaateavaimet MPFB-hahmo jättää piirtämättä ja mikä kenkäverkko tulee mistäkin kenkätyypistä.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/vaatteet_kuvat.tscn [kansio] [--osa=0/3] [--vain=tero,arto]
+## [--rajaus=jalat|yla] (lähikuvat, 4 hahmoa kuvassa) [--anim=Walk --hetki=0.3] [--suunta=0,90,180]
 const Looks := preload("res://scripts/looks.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
-const PER := 6
 ## Vaateavaimet, jotka piirtää vain vanhan hahmon varjostin (character.gdshader). "asu" korvaa ne (asu.gd).
 const VANHAT := ["jeans", "belt_y", "denim", "suspenders", "workwear", "net_shirt", "grime", "satin", "ski_suit"]
 
 var out := "user://vaatteet"
+var per := 6  # hahmoja kuvassa
+var rajaus := ""
+var liike := ""
+var hetki := 0.0
+var suunnat := PackedStringArray(["0", "180"])
 
 
 func _ready() -> void:
@@ -21,6 +26,15 @@ func _ready() -> void:
 			osia = int(a.get_slice("/", 1))
 		elif a.begins_with("--vain="):
 			vain = a.trim_prefix("--vain=").split(",")
+		elif a.begins_with("--rajaus="):
+			rajaus = a.trim_prefix("--rajaus=")
+			per = 4
+		elif a.begins_with("--anim="):
+			liike = a.trim_prefix("--anim=")
+		elif a.begins_with("--hetki="):
+			hetki = float(a.trim_prefix("--hetki="))
+		elif a.begins_with("--suunta="):
+			suunnat = a.trim_prefix("--suunta=").split(",")
 		elif not a.begins_with("--"):
 			out = a
 	DirAccess.make_dir_recursive_absolute(out)
@@ -44,37 +58,47 @@ func _ready() -> void:
 	var lista: Array = _lista()
 	if not vain.is_empty():
 		lista = lista.filter(func(e: Array) -> bool: return String(e[1]) in vain)
-	var sivuja := ceili(lista.size() / float(PER))
+	var sivuja := ceili(lista.size() / float(per))
 	for sivu in sivuja:
 		if sivu % osia != osa:
 			continue
 		var pidin := Node3D.new()
+		var hahmot: Array[Node3D] = []
 		add_child(pidin)
-		for i in mini(PER, lista.size() - sivu * PER):
-			var e: Array = lista[sivu * PER + i]
+		for i in mini(per, lista.size() - sivu * per):
+			var e: Array = lista[sivu * per + i]
 			var n := Node3D.new()
-			n.position.x = -(i - (PER - 1) * 0.5) * 0.98
+			n.position.x = -(i - (per - 1) * 0.5) * (0.98 if rajaus == "" else 0.62)
 			pidin.add_child(n)
 			var c := Looks.make(n, e[2])
-			c.restart("Idle_Talking" if c.anim.has_animation("Idle_Talking") else "Idle", 0.0, 0.0)
+			if liike != "":
+				c.restart(liike, 0.0, 0.0)
+				c.anim.seek(hetki, true)
+			else:
+				c.restart("Idle_Talking" if c.anim.has_animation("Idle_Talking") else "Idle", 0.0, 0.0)
+			hahmot.append(n)
 			_rivi(e, c)
 			var l := Label3D.new()
 			l.text = e[0]
 			l.font_size = 40
 			l.outline_size = 12
 			l.pixel_size = 0.0022
-			l.position = Vector3(0, 2.02, 0)
+			l.position = Vector3(0, {"": 2.02, "jalat": 0.86, "yla": 1.98}[rajaus], 0)
+			if rajaus != "":
+				l.pixel_size = 0.0011
 			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			l.no_depth_test = true
 			n.add_child(l)
-		for k in 2:
-			pidin.rotation.y = PI * k
-			cam.position = Vector3(0, 1.25, -7.6)
-			cam.look_at(Vector3(0, 1.0, 0))
+		for k in suunnat:
+			for n in hahmot:
+				n.rotation.y = deg_to_rad(float(k))
+			var y: float = {"": 1.0, "jalat": 0.4, "yla": 1.42}[rajaus]
+			cam.position = Vector3(0, y + (0.25 if rajaus == "" else 0.35), -7.6 if rajaus == "" else -3.4)
+			cam.look_at(Vector3(0, y, 0))
 			for j in 4:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png("%s/vaate_%02d_%s.png" % [out, sivu, ["etu", "taka"][k]])
+			get_viewport().get_texture().get_image().save_png("%s/vaate_%02d_%s.png" % [out, sivu, {"0": "etu", "180": "taka"}.get(k, "s" + k)])
 		pidin.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()

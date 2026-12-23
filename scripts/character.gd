@@ -36,6 +36,7 @@ const KangasLepo := preload("res://scripts/kangas_lepo.gd")
 const Mekko := preload("res://scripts/mekko.gd")
 const Sandaali := preload("res://scripts/sandaali.gd")
 const Asu := preload("res://scripts/asu.gd")
+const Perusvaate := preload("res://scripts/perusvaate.gd")
 const Niitit := preload("res://scripts/niitit.gd")
 const Meikki := preload("res://scripts/meikki.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
@@ -344,6 +345,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 	var shoe_n: int = -1 if look.get("barefoot", false) else Mpfb.SHOE.get(shoe_type, 5)  # barefoot: sauna, uinti
 	# SOLE on mitattu lenkkarilla (shoes05): muun kengän ohuempi pohja laskee mallia (_lift_sole, V-299).
 	_shoe_lift = -float(Mpfb.SHOE_DROP.get(shoe_n, 0.0))
+	var vaatteet := {} if look.has("asu") else Perusvaate.malli(look, kind)  # perusvaatteiden mallit (perusvaate.gd)
 	var fit_shirt_mi: MeshInstance3D = null
 	var fit_pants_mi: MeshInstance3D = null
 	var top_mi: MeshInstance3D = null  # näkyvä yläosa (hyllyntä)
@@ -368,6 +370,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 			show = nm == "Shirt_" + shirt_kind and shirt_kind != "none"
 			if show:
 				_mpfb_cloth(mi, look.get("shirt", Color(0.5, 0.5, 0.5)), look)
+				if vaatteet.has("paita") and shirt_kind in ["short", "long"]:
+					Perusvaate.paita(mi, skeleton, look, vaatteet.paita)
 				top_mi = mi
 				if shirt_kind != "tube" and shirt_kind != "bikini":
 					fit_shirt_mi = mi
@@ -401,7 +405,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 	var parta := MpfbParta.tyyli(look)
 	if parta != "" and kind.begins_with("m_"):
 		MpfbParta.lisaa(skeleton, body_mi, parts.get("low-poly"), kind, MpfbParta.vari(look, hair_color), parta)
-	if look.get("kaulus", look.get("flannel", false)) and top_mi != null and (shirt_kind == "long" or shirt_kind == "short"):
+	var pv: Dictionary = Perusvaate.PAIDAT.get(vaatteet.get("paita", ""), {})
+	if top_mi != null and pv.has("aukko") and (shirt_kind == "long" or shirt_kind == "short"):
+		MpfbKaulus.lisaa(skeleton, body_mi, kind, top_mi, Color(0, 0, 0, 0), pv.aukko, pv.get("pysty", 0.0))
+	elif (look.get("kaulus", look.get("flannel", false)) or pv.get("kaulus", false)) and top_mi != null and (shirt_kind == "long" or shirt_kind == "short"):
 		MpfbKaulus.lisaa(skeleton, body_mi, kind, top_mi, look.get("kaulus_raita", Color(0, 0, 0, 0)))
 	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja sukuelimet ilman housuja (mpfb_pants "none"):
 	# miehillä perusverkon apugeometria, naisilla rungon pinnasta muotoiltu häpy (luo_hahmot.py make_vulva). Lisäosat samalla luurangolla (Mpfb.extras), iho samalla tekstuurilla ja sävyllä kuin runko.
@@ -459,7 +466,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 		ClothFit.pants_over(fit_pants_mi, skeleton, fit_shirt_mi)
 		ClothFit.shirt_tucked(fit_shirt_mi, fit_pants_mi)
 	elif fit_shirt_mi != null:
-		ClothFit.shirt(fit_shirt_mi, skeleton, float(look.get("fit_shirt", 1.0)), fit_pants_mi)
+		ClothFit.shirt(fit_shirt_mi, skeleton, float(look.get("fit_shirt", 1.0)), fit_pants_mi,
+			Perusvaate.kavennus(vaatteet.get("paita", ""), kind))
 	# Hyllyntä (V-307): naisilla rintojen painot (CUSTOM1) runkoon ja tiukkaan yläosaan (bikinit, tuubi: rungon pinnan kopio
 	# 6–8 mm irti), jonka materiaali saa samat jiggle_*-uniformit kuin iho (_set_jiggle). Väljän paidan kanssa ei hyllyntää:
 	# paita on 17 mm irti, painot eroavat rinnan reunoilla ja rinta voisi työntyä läpi.
@@ -471,8 +479,12 @@ func _setup_mpfb(look: Dictionary) -> void:
 				_mpfb_jiggle_mesh(top_mi, bg)
 				jig_mats.append(top_mi.material_override)
 	_top_mi = top_mi
+	# Suorat lahkeet kengän päälle ja varrelliset jalkineet (perusvaate.gd). Asuilla on omat housunsa (asu.gd).
+	if not look.has("asu"):
+		Perusvaate.jalat(self, fit_pants_mi, shoe_mi, look)
+		Perusvaate.housut(self, fit_pants_mi, look, vaatteet.housut, tuck)
 	# Raidat ja ruudut lepoasennosta (kangas_lepo.gd), muuten ne liukuvat kankaalla, kun raaja taipuu.
-	if look.get("stripes", false) or look.get("flannel", false):
+	if look.get("stripes", false) or look.get("flannel", false) or not pv.is_empty():
 		if top_mi != null and top_mi.material_override is ShaderMaterial:
 			KangasLepo.lisaa(top_mi, skeleton, true)
 		if fit_pants_mi != null and look.get("stripes", false):

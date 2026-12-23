@@ -34,7 +34,7 @@ const HAIR := {
 }
 ## look.shoe -> MPFB-kenkä (1..6). MakeHumanin kengät ovat kaikki umpikenkiä (01/04 nauhakenkä, 03 juhlakenkä, 02/05/06
 ## lenkkareita), joten sandaali on lenkkari, kunnes sille tehdään oma malli (V-232).
-const SHOE := {"lenkkari": 5, "saapas": 1, "tyokenka": 1, "kavelykenka": 1, "kuukenka": 5, "kumisaapas": 1, "sandaali": 5}
+const SHOE := {"lenkkari": 5, "saapas": 1, "tyokenka": 1, "kavelykenka": 1, "nauhakenka": 1, "kuukenka": 1, "kumisaapas": 1, "sandaali": 5}
 ## Kengän alimman kohdan nousu lenkkariin (shoes05) nähden, jolla SOLE on mitattu (m, mallin mittakaava): malli lasketaan
 ## sen verran (character.gd _shoe_lift). shoes01: kengat.tscn --e3 19.12. oikea jalka 13,4–14,2 mm lattiasta, lenkkari 0,3–0,5 mm.
 const SHOE_DROP := {1: 0.013}

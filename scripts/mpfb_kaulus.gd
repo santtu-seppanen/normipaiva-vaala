@@ -26,7 +26,11 @@ static var _verkot := {}  # tyyppi -> {"kaarroke": ArrayMesh, "lehti": ArrayMesh
 
 
 ## Lisää kauluksen luurankoon paidan materiaalilla. raita = neulekauluksen reunaraidat (pikee; alfa 0 = ei). Palauttaa solmun tai null.
-static func lisaa(sk: Skeleton3D, body: MeshInstance3D, kind: String, paita_mi: MeshInstance3D, raita := Color(0, 0, 0, 0)) -> Node3D:
+## aukko = pyöreä pääntie ilman kaulusta (t-paita, pusero, verkkatakin pystyreuna): reunan etäisyys kaulan juuresta edessä ja
+## takana (m); ZERO = paidan kaulus. Etäisyys mitataan kaulan ympäri kulkevasta renkaasta (uniform kaulam) eikä korkeudesta:
+## T-asennossa olkapää on kaulan juuren korkeudella, ja korkeudella leikattu pääntie repeili sivuilta.
+## pysty = takin neuleisen pystykauluksen korkeus (m).
+static func lisaa(sk: Skeleton3D, body: MeshInstance3D, kind: String, paita_mi: MeshInstance3D, raita := Color(0, 0, 0, 0), aukko := Vector2.ZERO, pysty := 0.0) -> Node3D:
 	var avain := "%s %s %s" % [kind, paita_mi.name, raita.a > 0.5]
 	if not _verkot.has(avain):
 		_verkot[avain] = _tee(sk, body, paita_mi, raita.a > 0.5)
@@ -35,7 +39,10 @@ static func lisaa(sk: Skeleton3D, body: MeshInstance3D, kind: String, paita_mi: 
 	if d.is_empty():
 		return null
 	var juuri: MeshInstance3D = null
-	for osa: String in ["kaarroke", "lehti"]:
+	paita.set_shader_parameter("kaulam", d.kaulam)
+	if aukko != Vector2.ZERO:
+		paita.set_shader_parameter("pt", Vector4(aukko.x, aukko.y, 2.0, pysty))
+	for osa: String in (["kaarroke"] if aukko != Vector2.ZERO else ["kaarroke", "lehti"]):
 		var mi := MeshInstance3D.new()
 		mi.name = "Kaulus" if osa == "lehti" else "Kaarroke"
 		mi.mesh = d[osa]
@@ -43,7 +50,8 @@ static func lisaa(sk: Skeleton3D, body: MeshInstance3D, kind: String, paita_mi: 
 		mi.transform = body.transform
 		var sm: ShaderMaterial = paita.duplicate()
 		if osa == "kaarroke":
-			sm.set_shader_parameter("pt", d.pt)
+			if aukko == Vector2.ZERO:
+				sm.set_shader_parameter("pt", d.pt)
 		else:
 			sm.set_shader_parameter("lehti", 1.0)
 			sm.set_shader_parameter("raita", raita)
@@ -51,6 +59,7 @@ static func lisaa(sk: Skeleton3D, body: MeshInstance3D, kind: String, paita_mi: 
 		sk.add_child(mi)
 		mi.skeleton = mi.get_path_to(sk)
 		juuri = mi
+	paita.set_shader_parameter("reuna_alas", 0.004)  # venepääntien reuna kaarrokkeen pintaan
 	return juuri
 
 
@@ -154,6 +163,13 @@ static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D,
 			ki.append(uusi[q])
 	if kv.is_empty():
 		return {}
+	# Kaulan rengas: juuren korkeus, keskikohdan z ja säteet sivulle ja eteen (varjostimen kaulam).
+	var rs := []
+	for su: Vector3 in [Vector3.RIGHT, Vector3.BACK, Vector3.FORWARD]:
+		var alku := Vector3(kaula.x, yj - EDESSA * (0.5 + 0.5 * su.z), kaula.z)
+		var o := tm.intersect_ray(alku, su)
+		rs.append(0.06 if o.is_empty() else clampf((o.position - alku).dot(su), 0.035, 0.085))
+	var kaulam := Vector4(yj, kaula.z + (rs[1] - rs[2]) * 0.5, rs[0], (rs[1] + rs[2]) * 0.5)
 	# --- Lehti: nauha taitteesta alaspäin joka suunnassa, kulkee paidan pintaa pitkin. a = 0 edessä (+Z), PI takana.
 	var suunta := (paa - kaula).normalized()
 	var pysty: Array[PackedVector3Array] = []  # [juuri, yläreunan sisäpuoli, taite] joka suunnassa
@@ -294,7 +310,7 @@ static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D,
 		else:
 			_painot(p, v, bo, we, per, alue, lb, lw)
 	return {"kaarroke": _verkko(kv, kn, kc, kb, kw, ki, per, kuv, kuv2), "lehti": _verkko(g.v, g.n, g.c, lb, lw, g.i, per, g.uv),
-		"pt": Vector4(yj - 0.122, 0.36, 1.0, 0.0)}  # V-aukon kärki (y) ja jyrkkyys (varjostimen leikkaus, mpfb_cloth.gdshader)
+		"kaulam": kaulam, "pt": Vector4(yj - 0.122, 0.36, 1.0, 0.0)}  # V-aukon kärki (y) ja jyrkkyys (varjostimen leikkaus, mpfb_cloth.gdshader)
 
 
 ## Nostaa pisteen lehden etäisyydelle paidan (tai kaarrokkeen) pinnasta. Palauttaa [paikka, pinnan normaali], normaali nolla = oli jo irti.
