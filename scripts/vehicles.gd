@@ -734,15 +734,15 @@ const ISTUIMET := {
 	# siirrettynä 0,55 ylös, 1,9 eteen ja 0,26 vasemmalle: kuljettaja istuu korokkeella (1,01) tuulilasin takana niin, että
 	# hartiat ja ratti näkyvät lasin alareunan (1,52) yli.
 	"kirjastoauto": {
+		"kuski": {"p": Vector3(-0.62, 1.26, -2.93), "nojaus": 0.25},
+		"lattia": 1.01,
+		"ratti": Vector3(-0.62, 1.88, -3.27),
+	},
 	"rekka": {  # rekka.gd: ikkunan alareuna 2,16, katon ala 3,03, tuulilasin alareuna z -7,89
 		"kuski": {"p": Vector3(-0.56, 1.93, -6.84), "nojaus": 0.15},
 		"lattia": 1.55,
 		"ratti": Vector3(-0.56, 2.5, -7.22),
 		"ratti_r": 0.2125,
-	},
-		"kuski": {"p": Vector3(-0.62, 1.26, -2.93), "nojaus": 0.25},
-		"lattia": 1.01,
-		"ratti": Vector3(-0.62, 1.88, -3.27),
 	},
 }
 
@@ -1849,21 +1849,28 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 			return lerpf(NOSE_Y, HOOD_MID.y, (z - nose_top.x) / (HOOD_MID.x - nose_top.x))
 		return lerpf(HOOD_MID.y, BELT, (z - HOOD_MID.x) / (WS0 - HOOD_MID.x))
 	# Alakori, konepelti, keulapinta, pysty peräpaneeli ja luukun viettävä alaosa yhtenä viistettynä sivuprofiilina.
-	var prof := PackedVector2Array([Vector2(FRONT, SILL + CF), Vector2(FRONT + CF, SILL), Vector2(BACK - CF, SILL),
-		Vector2(BACK, SILL + CF), Vector2(BACK, TAIL_TOP), Vector2(HT1 - 0.04, HT_Y), Vector2(HT1 - 0.04, BELT), Vector2(WS0, BELT)])
-	if romu:
-		# Konepelti auki: profiilissa on moottoritilan kuoppa koko leveydeltä, ja lokasuojat tehdään erikseen sen reunoille.
-		prof.append_array(PackedVector2Array([Vector2(BAY_Z1, BELT - 0.012), Vector2(BAY_Z1, BAY), Vector2(BAY_Z0, BAY),
-			Vector2(BAY_Z0, NOSE_Y), nose_top - face_dir * CF, Vector2(FRONT, NOSE_LO)]))
+	var pera := PackedVector2Array([Vector2(BACK - CF, SILL), Vector2(BACK, SILL + CF), Vector2(BACK, TAIL_TOP), Vector2(HT1 - 0.04, HT_Y),
+		Vector2(HT1 - 0.04, BELT), Vector2(WS0, BELT)])
+	var keula := PackedVector2Array([nose_top - face_dir * CF, Vector2(FRONT, NOSE_LO), Vector2(FRONT, SILL + CF), Vector2(FRONT + CF, SILL)])
+	if not romu:
+		var prof := pera.duplicate()
+		prof.append_array(PackedVector2Array([HOOD_MID, nose_top + hood_dir * CF]))
+		prof.append_array(keula)
+		_bevel(parent, Osat.aukot(prof, [-WHEEL_Z, WHEEL_Z], ARCH_R, ARCH_Y), SIDE, SC, body)
 	else:
-		prof.append_array(PackedVector2Array([HOOD_MID, nose_top + hood_dir * CF, nose_top - face_dir * CF, Vector2(FRONT, NOSE_LO)]))
-	_bevel(parent, Osat.aukot(prof, [-WHEEL_Z, WHEEL_Z], ARCH_R, ARCH_Y), SIDE, SC, body)
-	if romu:
+		# Konepelti auki: ohjaamo ja perä, keula ja etulokasuojat omina kappaleinaan moottoritilan ympärillä. Yhdessä profiilissa
+		# pyöränkaari leikkaisi moottoritilan pohjaa, eikä kylki täyttyisi. Lokasuoja peittää naapurien viisteet (SC).
+		pera.append_array(PackedVector2Array([Vector2(BAY_Z1, BELT - 0.012), Vector2(BAY_Z1, SILL)]))
+		_bevel(parent, Osat.aukot(pera, [WHEEL_Z], ARCH_R, ARCH_Y), SIDE, SC, body)
+		keula.append_array(PackedVector2Array([Vector2(BAY_Z0, SILL), Vector2(BAY_Z0, NOSE_Y)]))
+		_bevel(parent, keula, SIDE, SC, body)
 		var fw := (SIDE - BAY_X) / 2.0
+		var lz0 := BAY_Z0 - SC - 0.005
+		var lz1 := BAY_Z1 + SC + 0.005
 		for sx in [-1.0, 1.0]:
-			_bevel(parent, PackedVector2Array([Vector2(BAY_Z0 - 0.01, BAY - 0.01), Vector2(BAY_Z1 + 0.01, BAY - 0.01),
-				Vector2(BAY_Z1 + 0.01, hood_y.call(BAY_Z1)), HOOD_MID, Vector2(BAY_Z0 - 0.01, NOSE_Y)]), fw, 0.012, body,
-				Vector3(sx * (BAY_X + fw), 0, 0))
+			_bevel(parent, Osat.aukot(PackedVector2Array([Vector2(lz1, SILL), Vector2(lz1, hood_y.call(lz1)), HOOD_MID, Vector2(lz0, hood_y.call(lz0)),
+				Vector2(lz0, SILL)]), [-WHEEL_Z], ARCH_R, ARCH_Y), fw, 0.012, body, Vector3(sx * (BAY_X + fw), 0, 0))
+		part(parent, B.boxm(Vector3(1.19, BAY - SILL - 0.02, BAY_Z1 - BAY_Z0)), Vector3(0, (BAY + SILL) / 2.0, (BAY_Z0 + BAY_Z1) / 2.0), frame)  # alusta
 		# Avoin konepelti saranoituna tuulilasin alareunasta ja tukitanko.
 		var sarana := Vector3(0, BELT + 0.01, BAY_Z1 + 0.02)
 		var karki := sarana + Vector3(0, sin(deg_to_rad(52.0)), -cos(deg_to_rad(52.0))) * (BAY_Z1 - nose_top.x)
