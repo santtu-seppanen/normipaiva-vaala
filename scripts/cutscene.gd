@@ -2381,7 +2381,7 @@ func bus_ride(kohde: String, done: Callable, ready := Callable()) -> void:
 	var bus := Node3D.new()
 	stage.add_child(bus)
 	var lv: Array = LinjaAuto.LIVERIES[0]
-	var bn := LinjaAuto.build(bus, lv[0], lv[1], lv[2], "OULU" if kohde == "vaala" else "KAJAANI", "KAJ-412", true, false)
+	var bn := LinjaAuto.build(bus, lv[0], lv[1], lv[2], "OULU" if kohde == "vaala" else "KAJAANI", "KAJ-412", true)
 	# Pelaaja ikkunapaikalla ovien puolella (+X), kolmannella penkkirivillä.
 	var me := Looks.make(bn, Looks.player())
 	me.name = "Matkustaja"
