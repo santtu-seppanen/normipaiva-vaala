@@ -39,6 +39,7 @@ const PAIDAT := {
 	"verkko": {"paita": 5, "aukko": Vector2(0.036, 0.014)},
 	"haalari": {"paita": 6, "aukko": Vector2(0.004, 0.002), "pysty": 0.022},
 	"maasto": {"paita": 0, "kaulus": true},  # kuvion piirtää sotilas.gd; istuvuus kuten ennen (sulkeisten kädet on sovitettu siihen)
+	"virka": {"paita": 0, "kaulus": true},  # napit, taskut, merkit ja vyön tekee virkapuku.gd
 }
 ## Paidan väljyys: kuinka jyrkästi kangas saa kaventua rinnalta alaspäin (m/m, pieni = väljä), ks. cloth_fit.gd shirt.
 const KAVENNUS := {"m": 0.05, "f": 0.20, "takki": 0.02}
@@ -72,6 +73,8 @@ static func malli(look: Dictionary, kind: String) -> Dictionary:
 	var paita := "pusero" if nainen else "t"
 	if look.get("army", false):
 		paita = ""
+	elif look.has("virkapuku"):
+		paita = "virka"
 	elif look.get("ski_suit", false):
 		paita = "haalari"
 	elif look.get("net_shirt", false):
@@ -184,7 +187,7 @@ static func housut(c: Node3D, mi: MeshInstance3D, look: Dictionary, nimi: String
 	else:
 		m.set_shader_parameter("tyo", 0.0 if nimi == "suorat" else 2.0 if look.get("workwear", false) else 1.0)
 		m.set_shader_parameter("prassi", 1.0 if nimi == "suorat" and String(look.get("shoe", "")) in ["nauhakenka", "kavelykenka"] and String(c.get("_mpfb_kind")).begins_with("m_") else 0.0)
-	if vyolla and String(c.get("_mpfb_kind")).begins_with("m_") and not look.get("suspenders", false):
+	if vyolla and String(c.get("_mpfb_kind")).begins_with("m_") and not look.get("suspenders", false) and not look.has("virkapuku"):
 		var vv: Color = look.get("belt_col", VYO)
 		m.set_shader_parameter("vyo", Color(vv.r, vv.g, vv.b, 1.0))
 	mi.material_override = m
@@ -251,12 +254,25 @@ class Jalka:
 			maa = minf(maa, p.y)
 			if p.x > 0.0:
 				kp.append(p)
+		# Sandaali: lahje mahtuu myös paljaan nilkan ja kantapään ympäri (sandaalin omassa verkossa on vain pohja ja hihnat).
+		if kenka_mi.name == "Sandaalit":
+			for mi: MeshInstance3D in [c.body_mi, sk.get_node_or_null("Feet")]:
+				if mi != null and mi.mesh != null:
+					kp.append_array(_pisteet(mi, inv, 0.0, Y0 + DY * NY))
+			# Painot paljaasta jalkaterästä: hihnoissa on niin harvassa pisteitä, että lahkeen suu taittuisi.
+			if sk.get_node_or_null("Feet") != null:
+				lahde = PentinAsu.Lahde.new(sk.get_node("Feet"), c.body_mi)
 		# Pohje housujen (tai paljaan säären) pinnasta, särmät tihennettyinä: verkon rivit ovat 4–5 cm:n välein.
 		var pohje := _pisteet(housut if housut != null else c.body_mi, inv, polvi - 0.24, polvi + 0.02)
 		saari_p = pohje
 		y_yla = polvi - 0.12
 		c_yla = _keski(pohje, y_yla, 0.03)
 		c_ala = _keski(kp, 0.10, 0.012)
+		if not c_ala.is_finite():  # sandaali: kengässä ei ole pintaa nilkan korkeudella, joten mitataan paljas nilkka
+			c_ala = _keski(_pisteet(c.body_mi, inv, 0.085, 0.115), 0.10, 0.015)
+		if not c_ala.is_finite():
+			var luu: Vector3 = inv * sk.get_bone_global_rest(sk.find_bone("foot_l")).origin
+			c_ala = Vector2(luu.x, luu.z)
 		putki.resize(KULMIA)
 		for i in 7:
 			var y := polvi - 0.02 - i * 0.03
