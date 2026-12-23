@@ -129,6 +129,8 @@ func _ready() -> void:
 	_kamera()
 	_valaistus()
 	_rakenna_hud()
+	if huone.kyltti != null:
+		huone.kyltti.visible = false  # ULOS-kyltti: bileistä ei kävellä ovesta, ja naapuri seisoo sen paikalla
 	kuulija.kesto = 8.0
 	_puhu("Joni", "TUPARIT! Laita humppa soimaan. Kovempaa!" if not uusinta else "Taas tuparit! Tää kämppä paranee joka kerta.")
 
@@ -136,6 +138,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(huone):
 		huone.clear_guests()
+		if is_instance_valid(huone.kyltti):
+			huone.kyltti.visible = true
 	if is_instance_valid(_ed_cam):
 		_ed_cam.current = true
 
@@ -736,12 +740,12 @@ func _piirra() -> void:
 		var r := Rect2((s.x - w) / 2.0, 22, w, 46)
 		MG.box(_hud_c, r, Color(0.98, 0.94, 0.82, 0.94), 10, 4, Color(0.35, 0.25, 0.15), 2)
 		_hud_c.draw_string(f, r.position + Vector2(23, 31), _teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(0.2, 0.14, 0.08))
-	if _sana_t > 0.0:
+	if _sana_t > 0.0:  # alalaidassa etuseinän kohdalla: ylhäällä ovat puhekuplat
 		var a := clampf(_sana_t * 3.0, 0.0, 1.0)
 		var k := 1.0 + 0.15 * sin(_sana_t * 38.0) * a
 		var f2 := ThemeDB.fallback_font
-		_hud_c.draw_string_outline(f2, Vector2(0, s.y * 0.3), _sana, HORIZONTAL_ALIGNMENT_CENTER, s.x, int(54 * k), 14, Color(0.15, 0.06, 0.02, a))
-		_hud_c.draw_string(f2, Vector2(0, s.y * 0.3), _sana, HORIZONTAL_ALIGNMENT_CENTER, s.x, int(54 * k), Color(1.0, 0.82, 0.3, a))
+		_hud_c.draw_string_outline(f2, Vector2(0, s.y * 0.88), _sana, HORIZONTAL_ALIGNMENT_CENTER, s.x, int(54 * k), 14, Color(0.15, 0.06, 0.02, a))
+		_hud_c.draw_string(f2, Vector2(0, s.y * 0.88), _sana, HORIZONTAL_ALIGNMENT_CENTER, s.x, int(54 * k), Color(1.0, 0.82, 0.3, a))
 	if _vaihe == "loppu":
 		_piirra_loppu(s)
 
