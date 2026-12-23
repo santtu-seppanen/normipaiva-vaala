@@ -1049,6 +1049,38 @@ func clear_ik_chain(chain: String) -> void:
 	_ik.erase(chain)
 
 
+var _nivelasento := {}  # nimi -> [luu a, luu b, luu c, [kierrot], siirto] (set_joint_pose)
+
+
+## Raaja nivelkulmina: ketjun kolmen luun paikalliset kierrot suoraan (rots, Quaternion). Kun liike lasketaan nivelkulmissa
+## avainasentojen välillä (pingis_pelaaja.gd), käsi kulkee luonnollista kaarta eikä välille osu asentoja, joista nivelraja
+## heittäisi käden sivuun. siirto = pieni korjaus loppuluun paikkaan (hahmon avaruus), loppuluun suunta säilyy.
+func set_joint_pose(chain: String, a: String, b: String, c: String, rots: Array, siirto := Vector3.ZERO) -> void:
+	_nivelasento[chain] = [a, b, c, rots, siirto]
+
+
+func clear_joint_pose(chain: String) -> void:
+	_nivelasento.erase(chain)
+
+
+func _apply_joint_poses() -> void:
+	for chain: String in _nivelasento:
+		var c: Array = _nivelasento[chain]
+		var luut: Array = []
+		for k in 3:
+			var i := skeleton.find_bone(c[k])
+			luut.append(i)
+			skeleton.set_bone_pose_position(i, skeleton.get_bone_rest(i).origin)
+			skeleton.set_bone_pose_scale(i, Vector3.ONE)
+			skeleton.set_bone_pose_rotation(i, c[3][k])
+		if (c[4] as Vector3).length() < 0.0005:
+			continue
+		var to_skel := (model.transform * skeleton.transform).affine_inverse()
+		var kasi := skeleton.get_bone_global_pose(luut[2])
+		ik_ratkaise(luut[0], luut[1], luut[2], kasi.origin + to_skel.basis * (c[4] as Vector3), skeleton.get_bone_global_pose(luut[1]).origin)
+		_set_global_rot(luut[2], kasi.basis)
+
+
 func clear_ik() -> void:
 	_ik.clear()
 	_open.clear()
@@ -1220,6 +1252,8 @@ func _update_pose(delta: float) -> void:
 		skeleton.set_bone_pose_rotation(i, parent_rot.inverse() * q * parent_rot * base)
 	_open_fingers()
 	_apply_grip_fingers()
+	if not _nivelasento.is_empty():
+		_apply_joint_poses()
 	_apply_ik()
 	_apply_grip_upright()
 	nivel_korjaukset = 0 if vapaat_nivelet or Nivelet.pois else _rajaa_nivelet()
@@ -1579,10 +1613,15 @@ func _gen_reisivoima(c: Dictionary, q: Vector3, k: int, fwd: Vector3) -> Vector3
 ## Nivelrajat (Nivelet) luille, joita koodi on kääntänyt animaation päälle: IK-ketjut, otteet ja ohitukset. Animaatiot
 ## itse on mitattu (tools/testit/nivelet.tscn), joten niitä ei rajata joka ruudulla. Palauttaa korjattujen luiden määrän.
 func _rajaa_nivelet() -> int:
-	if _ik.is_empty() and _grip.is_empty() and _overrides.is_empty():
+	if _ik.is_empty() and _grip.is_empty() and _overrides.is_empty() and _nivelasento.is_empty():
 		return 0
 	var n := 0
 	var done := {}
+	for chain: String in _nivelasento:
+		var c: Array = _nivelasento[chain]
+		n += Nivelet.rajaa_kulmina(self, c[0], c[1], c[2])
+		for k in 3:
+			done[c[k]] = true
 	for chain in _ik:
 		var c: Array = _ik[chain]
 		n += Nivelet.rajaa_ketju(self, c[0], c[1], c[2])

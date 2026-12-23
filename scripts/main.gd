@@ -28860,13 +28860,14 @@ func _maybe_screenshot() -> void:
 			print("FISH lopussa: tila %s, saalis %s, viesti %s" % [state, saalis, _msg.text])
 			get_tree().quit()
 		"mokkipingis":
-			# Pingis Santun kanssa: pelaaja lyö automaattisesti, kun pallo on ulottuvilla. Tulostaa pisteet.
+			# Pihapingis Santun kanssa: tietokone pelaa pelaajankin puolesta (pg.botti). Tulostaa pisteet.
 			walker_out.global_position = mokki.to_global(Vector3(Mokki.PINGIS_LOCAL.x, Mokki.h(Mokki.PINGIS_LOCAL.x, Mokki.PINGIS_LOCAL.z) + 0.4, Mokki.PINGIS_LOCAL.z + 1.6))
 			for i in 10:
 				await get_tree().physics_frame
 			print("PINGIS hint: ", _hint.text)
 			_start_pingis()
 			var pg: Node3D = get_children().filter(func(c): return c is PingisGame)[0]
+			pg.botti = true
 			var shot_taken := false
 			for i in 60 * 40:
 				await get_tree().process_frame
@@ -28874,10 +28875,6 @@ func _maybe_screenshot() -> void:
 					break
 				if pg._phase == "serve" and pg._server == 0:
 					pg._serve(0)
-				elif pg._phase == "rally" and pg._last == 1 and pg._pl[0].swing_t < 0.0:
-					pg._pl[0].x = move_toward(pg._pl[0].x, clampf(pg._land_x(PingisGame.HIT_Y) - 0.45, -PingisGame.X_MAX, -PingisGame.X_MIN), 0.06)
-					if pg._ball.distance_to(pg._paddle(0)) < 0.6 and randf() < 0.93:
-						pg._swing(0, "smash" if pg._ball.y > 1.8 else "normal", 0.0)
 				if not shot_taken and pg._rally >= 3:
 					shot_taken = true
 					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_rally.png"))
