@@ -482,8 +482,7 @@ func _build_room() -> void:
 	# Seinäkoristeet: kalastusjulisteita ja vanha Karhu-kyltti.
 	var sign := B.sign_plate(self, "SIITARI", Color(0.55, 0.05, 0.06), Color(1.0, 0.92, 0.6), 0.7, 90, Color(0.3, 0.02, 0.03), "Helvetica Neue")
 	sign.position = Vector3(2.5, 2.35, -HALF.y + 0.12)
-	B.mesh(self, B.boxm(Vector3(1.2, 0.8, 0.04)), Vector3(5.5, 1.9, -HALF.y + 0.12), Color(0.2, 0.35, 0.55))
-	B.label(self, "Oulujoen\nlohet 1978", Vector3(5.5, 1.9, -HALF.y + 0.16), 26, Color(0.95, 0.92, 0.8))
+	_build_lohitaulu(Vector3(5.6, 1.95, -HALF.y + 0.12))
 	# Valaistus: lämmin yleisvalo ja värilliset lavavalot.
 	for l in [Vector3(-4.0, 2.7, -2.0), Vector3(3.0, 2.7, -2.0), Vector3(3.0, 2.7, 2.5)]:
 		var light := OmniLight3D.new()
@@ -533,12 +532,93 @@ func _build_bar() -> void:
 			B.mesh(self, B.cyl(0.04, 0.05, 0.3, 8), Vector3(-6.6 + i * 0.29, y + 0.17, -HALF.y + 0.25), col)
 	_solid(Vector3(2.0, 0.9, 0.6), Vector3(-6.8, 0.45, -5.0), Color(0.5, 0.5, 0.52))  # kylmiö
 	# Pajatso ja jukeboksi oven puolella.
-	B.mesh(self, B.boxm(Vector3(0.9, 1.7, 0.6)), Vector3(6.6, 0.85, -5.0), Color(0.75, 0.1, 0.12))
-	B.mesh(self, B.boxm(Vector3(0.7, 0.9, 0.05)), Vector3(6.6, 1.25, -4.68), Color(0.95, 0.85, 0.3))
-	var ps := B.sign_plate(self, "PAJATSO", Color(0.12, 0.1, 0.3), Color(1.0, 0.82, 0.15), 0.16, 40, Color(0.95, 0.8, 0.3))
-	ps.position = Vector3(6.6, 1.82, -4.66)
+	_build_pajatso(Vector3(6.6, 0, -5.0))
 	_build_hedelmapeli(Vector3(1.4, 0, -5.0))
 	_build_jukeboksi(Vector3(4.6, 0, -5.0))
+
+
+## Pajatso minipelin koneen mukaan (pajatso_game.gd, RAY 1966): tiikkikaappi jalustalla, lasin takana tummanpunainen lauta,
+## harmaa nauha yhdeksällä raolla, kolikkoputket, voittokouru ja kyljessä laukaisin.
+func _build_pajatso(at: Vector3) -> void:
+	var n := Node3D.new()
+	n.position = at
+	add_child(n)
+	var body := StaticBody3D.new()
+	n.add_child(body)
+	body.add_child(B.box_shape(Vector3(0.84, 1.75, 0.6), Vector3(0, 0.875, 0)))
+	var tiikki := Color(0.5, 0.29, 0.14)
+	var metalli := Color(0.74, 0.75, 0.77)
+	B.mesh(n, B.boxm(Vector3(0.7, 0.06, 0.46)), Vector3(0, 0.03, 0), Color(0.09, 0.07, 0.06))
+	B.mesh(n, B.boxm(Vector3(0.74, 0.64, 0.5)), Vector3(0, 0.38, 0), tiikki.darkened(0.35))  # jalusta: kassan luukku ja lukko
+	B.mesh(n, B.boxm(Vector3(0.56, 0.44, 0.012)), Vector3(0, 0.38, 0.254), tiikki.darkened(0.2))
+	B.mesh(n, B.cyl(0.018, 0.018, 0.012, 16), Vector3(0.22, 0.42, 0.264), metalli, Vector3(90, 0, 0))
+	B.mesh(n, B.boxm(Vector3(0.84, 1.02, 0.4)), Vector3(0, 1.21, 0.02), tiikki.darkened(0.12))
+	# Kehys lasin ympärillä: oikea reuna leveämpi (vaihtokone).
+	var etu := 0.235
+	for q: Array in [[Vector3(0.84, 0.09, 0.05), Vector3(0, 1.675, etu)], [Vector3(0.84, 0.15, 0.05), Vector3(0, 0.775, etu)],
+			[Vector3(0.07, 0.76, 0.05), Vector3(-0.385, 1.24, etu)], [Vector3(0.12, 0.76, 0.05), Vector3(0.36, 1.24, etu)]]:
+		B.mesh(n, B.boxm(q[0]), q[1], tiikki)
+	var x0 := -0.35
+	var lev := 0.65
+	B.mesh(n, B.boxm(Vector3(lev, 0.76, 0.01)), Vector3(x0 + lev * 0.5, 1.24, 0.222), Color(0.36, 0.06, 0.08))
+	B.mesh(n, B.boxm(Vector3(lev, 0.075, 0.012)), Vector3(x0 + lev * 0.5, 1.3, 0.226), Color(0.6, 0.6, 0.58))  # rakonauha
+	for i in 9:
+		var x := x0 + lev * (0.067 + i * 0.1083)
+		B.mesh(n, B.boxm(Vector3(0.02, 0.05, 0.006)), Vector3(x, 1.3, 0.232), Color(0.05, 0.04, 0.04))
+		var korkea := 0.07 + 0.035 * ((i * 5) % 7)  # kolikkoputki ja varanto
+		B.mesh(n, B.boxm(Vector3(0.03, 0.3, 0.006)), Vector3(x, 1.06, 0.229), Color(0.2, 0.05, 0.06))
+		B.mesh(n, B.boxm(Vector3(0.024, korkea, 0.006)), Vector3(x, 0.915 + korkea * 0.5, 0.234), Color(0.82, 0.82, 0.8))
+		B.mesh(n, B.sphere(0.006, 8), Vector3(x - 0.016, 1.352, 0.234), metalli)
+		B.mesh(n, B.sphere(0.006, 8), Vector3(x + 0.016, 1.352, 0.234), metalli)
+	var seiska := B.sign_plate(n, "7:00", Color(0.95, 0.86, 0.5), Color(0.5, 0.06, 0.08), 0.06, 40, Color(0.7, 0.5, 0.2))
+	seiska.scale = Vector3.ONE * 0.3
+	seiska.position = Vector3(x0 + lev * 0.5, 1.48, 0.232)
+	var lasi := B.mesh(n, B.boxm(Vector3(lev, 0.76, 0.004)), Vector3(x0 + lev * 0.5, 1.24, 0.25), Color.WHITE)
+	var lm := StandardMaterial3D.new()
+	lm.albedo_color = Color(0.85, 0.92, 0.95, 0.1)
+	lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lm.roughness = 0.05
+	lasi.material_override = lm
+	lasi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Vaihtokone, kolikkoaukko, voittokouru, maksuvipu ja laukaisin.
+	B.mesh(n, B.boxm(Vector3(0.085, 0.2, 0.03)), Vector3(0.36, 1.36, 0.27), metalli)
+	B.mesh(n, B.boxm(Vector3(0.012, 0.04, 0.01)), Vector3(0.36, 1.41, 0.288), Color(0.05, 0.05, 0.05))
+	B.mesh(n, B.cyl(0.012, 0.012, 0.07, 10), Vector3(0.36, 1.31, 0.3), metalli.darkened(0.3), Vector3(0, 0, 60))
+	B.mesh(n, B.boxm(Vector3(0.06, 0.03, 0.04)), Vector3(0.27, 1.68, 0.265), metalli)
+	B.mesh(n, B.boxm(Vector3(0.4, 0.07, 0.02)), Vector3(-0.05, 0.775, 0.262), Color(0.08, 0.07, 0.07))
+	B.mesh(n, B.boxm(Vector3(0.44, 0.025, 0.09)), Vector3(-0.05, 0.735, 0.295), metalli)
+	B.mesh(n, B.cyl(0.014, 0.014, 0.12, 10), Vector3(0.3, 0.79, 0.31), metalli, Vector3(90, 0, 0))
+	B.mesh(n, B.sphere(0.026, 14), Vector3(0.3, 0.79, 0.375), Color(0.08, 0.08, 0.09))
+	B.mesh(n, B.cyl(0.022, 0.022, 0.05, 16), Vector3(0.435, 1.3, 0.14), metalli, Vector3(0, 0, 90))
+	var ps := B.sign_plate(n, "PAJATSO", Color(0.12, 0.1, 0.3), Color(1.0, 0.82, 0.15), 0.14, 40, Color(0.95, 0.8, 0.3))
+	ps.scale = Vector3.ONE * 0.7
+	ps.position = Vector3(0, 1.85, 0.2)
+
+
+## Lohitaulu: täytetty lohi puukilvessä ja messinkilaatta.
+func _build_lohitaulu(at: Vector3) -> void:
+	var n := Node3D.new()
+	n.position = at
+	add_child(n)
+	B.mesh(n, B.boxm(Vector3(0.98, 0.5, 0.03)), Vector3(0, 0, 0.0), Color(0.3, 0.17, 0.09))
+	B.mesh(n, B.boxm(Vector3(0.9, 0.42, 0.012)), Vector3(0, 0, 0.018), Color(0.4, 0.24, 0.13))
+	var selka := Color(0.27, 0.33, 0.36)
+	var kylki := Color(0.72, 0.75, 0.76)
+	var v := B.mesh(n, B.sphere(0.5, 24), Vector3(0.0, 0.055, 0.05), kylki)
+	v.scale = Vector3(0.66, 0.17, 0.09)
+	var y := B.mesh(n, B.sphere(0.5, 24), Vector3(0.0, 0.074, 0.048), selka)
+	y.scale = Vector3(0.65, 0.145, 0.088)
+	for sy: float in [-1.0, 1.0]:  # pyrstö
+		B.mesh(n, B.boxm(Vector3(0.13, 0.04, 0.012)), Vector3(0.345, 0.058 + sy * 0.03, 0.045), selka, Vector3(0, 0, sy * 38.0))
+	B.mesh(n, B.boxm(Vector3(0.09, 0.05, 0.01)), Vector3(-0.02, 0.15, 0.045), selka, Vector3(0, 0, -16))
+	B.mesh(n, B.boxm(Vector3(0.03, 0.03, 0.01)), Vector3(0.2, 0.12, 0.045), selka, Vector3(0, 0, -20))
+	for x: float in [-0.12, 0.08]:
+		B.mesh(n, B.boxm(Vector3(0.08, 0.03, 0.01)), Vector3(x, -0.025, 0.06), selka, Vector3(0, 0, -28))
+	B.mesh(n, B.sphere(0.012, 10), Vector3(-0.265, 0.078, 0.082), Color(0.05, 0.05, 0.04))
+	B.mesh(n, B.boxm(Vector3(0.09, 0.006, 0.01)), Vector3(-0.3, 0.045, 0.078), Color(0.2, 0.12, 0.12), Vector3(0, 0, 6))
+	var laatta := B.sign_plate(n, "OULUJOEN LOHI 1978", Color(0.78, 0.62, 0.28), Color(0.2, 0.12, 0.05), 0.07, 40, Color(0.5, 0.36, 0.12))
+	laatta.scale = Vector3.ONE * 0.26  # levyn koko tulee fontista (B.sign_plate)
+	laatta.position = Vector3(0, -0.145, 0.03)
 
 
 ## Jukeboksi: pähkinäinen runko ja kaareva yläosa, hehkuvat muoviputket reunassa, levyikkuna, biisilista ja kaiuttimen ristikko.
@@ -596,7 +676,8 @@ func _build_jukeboksi(at: Vector3) -> void:
 	for y: float in [0.17, 0.45, 0.73]:
 		B.mesh(n, B.boxm(Vector3(0.64, 0.02, 0.024)), Vector3(0, y, 0.3), kromi)
 	var kyltti := B.sign_plate(n, "JUKEBOKSI", Color(0.45, 0.07, 0.09), Color(1.0, 0.88, 0.5), 0.13, 40, Color(0.95, 0.8, 0.3))
-	kyltti.position = Vector3(0, 1.7, 0.2)
+	kyltti.scale = Vector3.ONE * 0.66
+	kyltti.position = Vector3(0, 1.73, 0.2)
 	var valo := OmniLight3D.new()
 	valo.light_color = Color(1.0, 0.66, 0.36)
 	valo.light_energy = 0.5
