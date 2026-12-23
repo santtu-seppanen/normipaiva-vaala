@@ -1406,7 +1406,10 @@ static func _sweep_tube(parent: Node3D, path: PackedVector3Array, r: float, colo
 
 
 ## Mummon permanentti (mummot.gd ja kolmiomittauksen väärän oven mummo): pään ympäri tiheät valkoiset kiharat (MultiMesh): kalotti ja niska, kasvot ja korvien edusta vapaana.
+## Vain vanhalle hahmomallille: MPFB-rungolla permanentti on osa tukkaa (kampaus.gd "mummo", look.perm tai perm_col).
 static func add_perm(g: Node3D, col: Color, k := 1.0, under_hat := false) -> void:
+	if g.get("kampaus") == "mummo":
+		return
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -2461,10 +2464,7 @@ static func _add_letti(c: Node3D, col: Color) -> void:
 	var sk: Skeleton3D = c.skeleton
 	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
-	var body: MeshInstance3D = null
-	for mi in sk.get_children():
-		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-			body = mi
+	var body := vartalo(c)
 	var key := "letti/" + str(body.mesh.get_rid())
 	if not Lukko.on(_cap_cache, key):
 		var grid := _skull_grid(body.mesh, rest.origin, mb)
@@ -2580,15 +2580,18 @@ static func attach_head(c: Node3D, node: Node3D, offset: Vector3, k := 1.0) -> N
 	return c.attach("Head", node, (skull_fit(c).center as Vector3) + offset - SKULL_REF * k)
 
 
+## Hahmon vartaloverkko (iho), josta kallo mitataan. Ei suurin verkko: parrassa (kuoret päällekkäin) ja tihennetyssä
+## kampauksessa on enemmän pisteitä kuin vartalossa, ja hattu istuisi silloin parran mukaan silmille.
+static func vartalo(c: Node3D) -> MeshInstance3D:
+	return c.body_mi
+
+
 ## Kallon mitat päähineiden sovitukseen, attach-avaruudessa (Character.attach("Head", n, offset): offset tässä
 ## kehyksessä, -Z eteen, hahmon mittakaavassa). Mitataan vartaloverkosta: laki (ylin piste), takaraivo, otsa ja
 ## puolileveys korkeudella y (laesta alaspäin dy). MPFB-päät ovat eri kokoisia kuin vanha malli, jolle hatut tehtiin.
 static func skull_dims(c: Node3D) -> Dictionary:
 	var sk: Skeleton3D = c.skeleton
-	var body: MeshInstance3D = null
-	for mi in sk.get_children():
-		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-			body = mi
+	var body := vartalo(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
 	var s: float = mb.get_scale().y
 	# Mitat ovat hahmon mittakaavassa: sama verkko eri pituisella hahmolla on eri avain (V-140).
@@ -2702,10 +2705,7 @@ static func tuck_hair(c: Node3D, reuna := {}) -> void:
 	var sk: Skeleton3D = c.skeleton
 	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
-	var body: MeshInstance3D = null
-	for mi in sk.get_children():
-		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-			body = mi
+	var body := vartalo(c)
 	var key := "grid/" + str(body.mesh.get_rid())
 	if not Lukko.on(_cap_cache, key):
 		Lukko.aseta(_cap_cache, key, _skull_grid(body.mesh, rest.origin, mb))
@@ -2791,10 +2791,7 @@ static func add_cap(c: Node3D) -> void:
 	var sk: Skeleton3D = c.skeleton
 	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
-	var body: MeshInstance3D = null
-	for mi in sk.get_children():
-		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-			body = mi
+	var body := vartalo(c)
 	var key := kind + "/" + str(body.mesh.get_rid())
 	if not Lukko.on(_cap_cache, key):
 		var grid := _skull_grid(body.mesh, rest.origin, mb)
@@ -3121,10 +3118,7 @@ static func add_stetson(c: Node3D) -> void:
 	var sk: Skeleton3D = c.skeleton
 	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
-	var body: MeshInstance3D = null
-	for mi in sk.get_children():
-		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-			body = mi
+	var body := vartalo(c)
 	var key := "stetson/" + str(body.mesh.get_rid())
 	if not Lukko.on(_cap_cache, key):
 		var grid := _skull_grid(body.mesh, rest.origin, mb)
@@ -3459,7 +3453,7 @@ static func _cap_brim(grid: Array, top_col := CAP_NAVY, piping := CAP_PIPING) ->
 static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin: Vector3, mb: Basis, reuna := {}) -> void:
 	var inv := mb.inverse()
 	for mi in sk.get_children():
-		if not (mi is MeshInstance3D) or mi == body or mi.name in ["Eyes", "Eyebrows", "Nannit"] or not mi.visible:
+		if not (mi is MeshInstance3D) or mi == body or mi.name in ["Eyes", "Eyebrows", "Nannit", "Parta"] or not mi.visible:
 			continue
 		var src: Mesh = mi.mesh
 		# Vaatteet, jotka eivät yllä leukaan asti (paita, housut, kengät), ohitetaan rajojensa perusteella: pisteiden läpikäynti
@@ -3522,6 +3516,8 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 					if c0.size() == verts.size() * 4 and mi.has_meta("hair_press"):  # ei MPFB-tukan lepopaikkaan (kampaus.gd)
 						c0[v * 4] = 0.0  # lippiksen alla tukka on jäykkä (ei painu, ei heilu)
 						c0[v * 4 + 3] = 0.0
+					elif c0.size() == verts.size() * 4 and mi.has_meta("kampaus_alku"):
+						c0[v * 4 + 3] = 0.0  # MPFB-kampaus: ei laineen varjoa eikä kiharan kohoumaa hatun läpi
 			arr[Mesh.ARRAY_VERTEX] = verts
 			if c0.size() > 0:
 				arr[Mesh.ARRAY_CUSTOM0] = c0

@@ -19,6 +19,7 @@ uniform float laine_varjo = 0.0;  // laineen pohjat tummemmiksi ja harjat vaalea
 // poispäin kamerasta) jää varjoon, muuten taivas heijastuu siitä ja latvat näyttävät sinertäviltä.
 uniform float sisus = 0.0;
 
+uniform vec2 katko_ylos = vec2(0.0);  // leikkausreunan nousu ohimoilla (m) ja kallon keskikohdan z
 varying vec3 lepo;
 varying float laine_v;
 
@@ -42,7 +43,7 @@ void fragment() {
 	// Leikkaus hieman aaltoilevana, ettei reuna ole viivasuora; ripsu = suortuvakaistat (7 mm) eri pituisia.
 	float kaista = fract(sin(floor(lepo.x * 140.0) * 12.9898 + floor(lepo.z * 60.0) * 4.1) * 43758.5453);
 	if (katko_y > -5.0 && lepo.y < katko_y + katko_aalto * (0.012 * sin(lepo.x * 70.0) + 0.007 * sin(lepo.x * 190.0 + lepo.z * 40.0))
-			+ katko_ripsu * kaista * kaista + katko_kaari * lepo.x * lepo.x) {
+			+ katko_ripsu * kaista * kaista + katko_kaari * lepo.x * lepo.x + katko_ylos.x * smoothstep(-0.01, 0.06, lepo.z - katko_ylos.y)) {
 		discard;
 	}
 	vec4 t = texture(tex, UV);
