@@ -22,7 +22,7 @@ static var _verkot := {}
 
 
 ## Pyörä solmun parent alle; palauttaa pyörän solmun. o: tuki = seisontatuki alhaalla ja pyörä sen varassa kallellaan,
-## kori = rautalankakori tangon edessä, lukko = false jättää satulan alta lukkovaijerin pois.
+## kori = rautalankakori tangon edessä.
 static func rakenna(parent: Node3D, tyyli := "miesten", vari := Color(0.1, 0.22, 0.14), o := {}) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Polkupyora"
