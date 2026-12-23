@@ -1,8 +1,11 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
-// Parta (mpfb_parta.gd): kuoret ihosta ulospäin. COLOR.r = kuoren korkeus (0 iho, 1 karvan kärki), COLOR.g = parran tiheys.
-// Kuoresta leikataan karvat ruudukon kohinalla: mitä ylempi kuori, sitä vähemmän karvaa; karvat ohenevat kärkeä kohti.
+// Parta (mpfb_parta.gd). COLOR.a = 0 pohja, 1 suortuva; COLOR.r = matka juuresta kärkeen, COLOR.g = suortuvan sävy, COLOR.b = peitto.
+// Pohja on tumma karvojen väli ja häviää reunoilla karvan kokoisina pisteinä ihoon; suortuvassa on viisi karvaa, jotka eroavat
+// toisistaan kärjessä.
 uniform vec4 color : source_color = vec4(0.25, 0.18, 0.12, 1.0);
+uniform float metalli = 0.0;  // patsas (looks.gd pronssiksi)
+uniform float karheus = 0.62;
 
 float h21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -11,21 +14,30 @@ float h21(vec2 p) {
 }
 
 void fragment() {
-	float h = COLOR.r;
-	vec2 g = UV * vec2(720.0, 360.0);  // karvat pystysuunnassa pidempiä: kampautuvat alas
-	g.x += (h21(vec2(floor(g.y * 0.5), 3.0)) - 0.5) * 0.8;
-	vec2 c = floor(g);
-	float r = h21(c);
-	float d = length((fract(g) - 0.5) * vec2(1.0, 0.7));
-	float karva = step(h, r * 1.15) * step(d, mix(0.75, 0.28, h));
-	float iho = h < 0.01 ? step(h21(c * 1.7) * 0.9 + 0.05, COLOR.g) : 1.0;
-	if (karva * iho < 0.5 || COLOR.g < 0.04 || r > COLOR.g * 1.6 + 0.1) {
-		discard;
+	float savy;
+	if (COLOR.a < 0.5) {
+		vec2 g = vec2(UV.x * 1500.0, UV.y * 420.0);
+		g.y += h21(vec2(floor(g.x), 1.0)) * 7.0;
+		float r = h21(floor(g));
+		if (COLOR.b < 0.4 || r > smoothstep(0.28, 0.62, COLOR.b) * 1.05) {
+			discard;
+		}
+		savy = 0.56 + 0.2 * r;
+	} else {
+		float karva = UV.x * 5.0;
+		float k = floor(karva);
+		float r = h21(vec2(k, floor(COLOR.g * 997.0)));
+		float reuna = abs(fract(karva) - 0.5) * 2.0;
+		// Kärjessä karvat ovat eri pituisia ja erillään.
+		if (UV.y > 0.6 && reuna > 1.5 - UV.y * 0.75 - 0.2 * r) {
+			discard;
+		}
+		savy = mix(0.68, 1.04, smoothstep(0.0, 0.8, UV.y)) * (0.80 + 0.36 * COLOR.g) * (0.84 + 0.32 * r) * (1.0 - 0.2 * reuna * reuna);
 	}
-	float savy = 0.62 + 0.55 * h21(c + 7.0);
-	ALBEDO = color.rgb * savy * mix(0.55, 1.15, h);
-	ROUGHNESS = 0.75;
-	SPECULAR = 0.25;
+	ALBEDO = (color.rgb + 0.012) * savy;  // mustassakin parrassa karvat erottuvat hieman
+	ROUGHNESS = karheus;
+	SPECULAR = 0.35;
+	METALLIC = metalli;
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
