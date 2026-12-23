@@ -153,3 +153,17 @@ nauhan alta (`cloth_fit.gd shirt_in_skirt`). `skirt_long: true` = nilkkapituinen
 samasta mitasta kävelytakin helman (`mummot.gd`, avain `coat_hem`). Valmis verkko jaetaan samanlaisten hahmojen kesken.
 Käyttäjät: K-Marketin seisova mummo, sotilaskotisisar, Hilma, asunnonvälittäjä ja keisarin kyydin naiset. Testi: `tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn [--hahmo=mummo]`
 (mittaa, tuleeko lantio tai reisi kankaan läpi seistessä, kävellessä ja istuessa).
+
+## Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`)
+
+`Baaripelit.jukeboksi(parent, nimi)` ja `Baaripelit.pajatso(parent, nimi, tausta, teksti)` tekevät koneen törmäyksineen.
+Origo on lattiassa seinän vieressä: selkä z = 0, etupuoli +Z, joten kutsuja antaa vain paikan seinän sisäpinnassa ja
+kierron. Käytössä Kajaanin baareissa (`kajaani_baari_interior.gd`: Domino, Kympin paikka). Siitarissa on omat koneensa
+(`siitari_interior.gd _build_pajatso`, `_build_jukeboksi`).
+
+- **Jukeboksi:** 80-luvun singlelevyautomaatti. Valokehys on yksi polku (`KEHYS`, x ja y) ja sen syvyys korkeuden mukaan
+  (`SYVYYS`); kotelo, lasi, nimilaput ja näppäimet lasketaan samoista taulukoista, joten ne seuraavat kehystä, kun sitä
+  säädetään. Valot ovat hehkuvia materiaaleja, oikean valon lisää huone.
+- **Pajatso:** lauta piirretään `pajatso_game.gd`:n vakioista (`SLOTS`, `TUBE_X`, `BAND_Y`, `GUIDES`, kehyksen leveydet)
+  mittakaavassa `PX`, joten seinällä oleva kone ja minipelin lähikuva ovat sama kone. Pelin rakoja muutettaessa malli
+  muuttuu mukana.
