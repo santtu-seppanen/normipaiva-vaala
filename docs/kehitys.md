@@ -131,7 +131,7 @@ toistuvat. `HY`-rivit: suurin siirto akseleittain ennen ja jälkeen, näkyvä li
 vaimenemisaika; radat `rata_<hahmo>_<liike>.csv` jousen arvojen sovitukseen (`tools/testit/hyllynta_sovitus.py`). Kuvat
 tanssijasta liikkeiden ääriasennoista; `--video` tallentaa vertailun rinnakkain (ennen ja jälkeen).
 
-`tools/testit/aja.sh tscn tools/testit/vanhat.tscn [--osa=1|2] [--kavely] [--ennen]`: vanhat hahmot ([vanhat.md](vanhat.md)): kasvot, tukka,
+`tools/testit/aja.sh tscn tools/testit/vanhat.tscn [--osa=1|2|3] [--kavely] [--ennen]`: vanhat hahmot ([vanhat.md](vanhat.md)): kasvot, tukka,
 kaulus, ryhti ja kävely.
 
 `tools/testit/aja.sh tscn tools/testit/liiketyyli.tscn`: liiketyyli (`scripts/liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)): sama hahmo

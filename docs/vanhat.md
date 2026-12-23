@@ -7,7 +7,7 @@ haalistuneet silmät ja kumara ryhti. Kaikki tulee yhdestä lookin avaimesta.
 |---|---|---|
 | `"old": true` | noin 75 vuotta ja yli | Oma vartalo (`m_old`, `f_old`, tukevilla `m_heavy_old`, `f_heavy_old`), vanha iho, ohut tukka, haaleat silmät, harmaat kulmat, pitkät hihat ja liiketyyli `vanha`. |
 | `"perm"` tai `"perm_col"` | mummot | Sama kuin `old`: permanentti riittää. |
-| `"iakas": true` | noin 60 vuotta, työikäinen | Pelkkä ryppyinen iho. Vartalo, tukka ja ryhti ennallaan (Sulo, Aarne, Kalle). |
+| `"iakas": true` | noin 60 vuotta, työikäinen | Pelkkä ryppyinen iho. Vartalo, tukka ja ryhti ennallaan (Sulo, Aarne, Kalle, taksikuski, Eila, työnjohtaja Pöllänen). |
 | `"old": false` | nuorempi, jolla on harmaa kampaus | Ei vanhuutta (teatterin Hilma). |
 
 Lookin omat avaimet voittavat aina. `scripts/vanhuus.gd taydenna` täydentää lookin heti `Looks.make`n alussa, joten muualla ei
@@ -34,6 +34,9 @@ Liiketyyli `vanha` ([liiketyyli.md](liiketyyli.md)): yläselkä kumarassa, polve
 harvoin ja käsien heilunta vaimeampi. Se toimii seistessä (`Idle`, `Idle_Talking`) ja kävellessä. `Looks.hunch` ei lisää
 kumaruutta hahmolle, jolla tämä tyyli jo on.
 
+Istuma-animaatiossa vanhojen vartaloiden takapuoli ja jalat jäävät muita alemmas. `mpfb_rig.gd SOLE` nostaa ne avaimella
+`"Sitting"` samalle tasolle, joten istuinten korkeuksia ei tarvitse muuttaa.
+
 ## Mallit ja iho
 
 1. `tools/blender/luo_hahmot.py -- m_old f_old m_heavy_old f_heavy_old` leipoo vartalot (`HAHMO_ULOS=<kansio>` kirjoittaa muualle).
@@ -48,6 +51,6 @@ Vartaloilla on sama topologia ja UV kuin muilla, joten vanha iho käy mille taha
 
 ## Testi
 
-`tools/testit/aja.sh tscn tools/testit/vanhat.tscn [--osa=1|2] [--kavely] [--ennen]`: 12 hahmoa edestä, kasvot läheltä edestä ja
+`tools/testit/aja.sh tscn tools/testit/vanhat.tscn [--osa=1|2|3] [--kavely] [--ennen]`: 12 hahmoa edestä, kasvot läheltä edestä ja
 sivulta ja koko vartalo sivulta. Tarkistaa vartalon, tyylin ja sen, ettei tyyli mene nivelrajoihin. `--kavely` kuvaa kävelyn
-kahdeksan vaihetta, `--ennen` samat hahmot ilman vanhuutta vertailuun.
+kahdeksan vaihetta, `--osa=3` päähineet harvan tukan päällä, `--ennen` samat hahmot ilman vanhuutta vertailuun.

@@ -444,7 +444,7 @@ func _build_boat(dir: float, x: float, z: float) -> Dictionary:
 			_bx(op, Vector3(0.14, 0.02, 0.5), Vector3(0, -0.47, s * 1.95), WOOD_NEW.lightened(0.15), Vector3(-s * 15.0, 0, 0))
 			oars.append({"p": op, "s": s, "r": r})
 	_bx(n, Vector3(0.24, 0.035, 0.6), Vector3(-4.25, 0.3, 0), WOOD_OLD)
-	var pm := Looks.make(n, {"shirt": paidat[2], "pants": Color(0.2, 0.2, 0.22), "hair": "Hair_SimpleParted", "hair_color": Color(0.6, 0.58, 0.55),
+	var pm := Looks.make(n, {"shirt": paidat[2], "pants": Color(0.2, 0.2, 0.22), "hair": "Hair_SimpleParted", "iakas": true, "hair_color": Color(0.6, 0.58, 0.55),
 		"height": 1.7, "belly": 0.4})
 	Looks.add_felt_hat(pm, Color(0.14, 0.13, 0.13))
 	pm.play("Sitting_Idle", 0.0)
