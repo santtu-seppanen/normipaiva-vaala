@@ -28,7 +28,7 @@ const POLE := Vector3(-5.6, 0, -0.6)
 const STRIPPARI_LOOK := {"model": "female", "mpfb_kind": "f_strippari", "shirt": Color(0.05, 0.03, 0.05), "pants": Color(0.05, 0.03, 0.05),
 	"shoes": Color(0.05, 0.03, 0.05), "string_bikini": true, "shoe": "sandaali", "glam": true, "glam_hat": false, "bust": 1.8, "bulk": -0.15,
 	"skin": Color(1.0, 0.95, 0.9), "hair": "Hair_Long", "hair_color": Color(0.95, 0.84, 0.58), "height": 1.7, "shine": 0.95, "body_hair_amt": 0.0,
-	"tukka": "permis",  # ysärin permanentti olkapäille (kiharat.gd); alle jäävä pitkä tukka leikataan olkapäihin (alla_katko)
+	"kampaus": "permis",  # ysärin permanentti lapaluille (kampaus.gd)
 	"kulmat": Color(0.3, 0.2, 0.12), "ripset": Color(0.03, 0.025, 0.025), "silmat": Color(0.2, 0.55, 0.45),
 	# Lavameikki: pinkki huulipuna, sininen luomiväri ja pinkit kynnet.
 	"meikki": {"huulet": Color(0.9, 0.1, 0.38, 0.95), "luomi": Color(0.14, 0.3, 0.78, 0.7), "kynnet": Color(0.92, 0.12, 0.42, 1.0),

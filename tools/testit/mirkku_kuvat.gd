@@ -1,5 +1,5 @@
 extends Node3D
-## Mirkku (Looks.MIRKKU) erikseen: palmikko oikean olan yli, edestä, vinosti, sivulta ja takaa sekä lähikuvat;
+## Mirkku (Looks.MIRKKU) erikseen: letti selässä, edestä, vinosti, sivulta ja takaa sekä lähikuvat;
 ## asennot Idle, Idle_Talking ja kukan poiminta (PickUp_Table).
 ## godot --path . --resolution 1280x720 tools/testit/mirkku_kuvat.tscn -- <kansio>
 
