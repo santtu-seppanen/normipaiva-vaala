@@ -25,6 +25,7 @@ const MAINE := 1.0
 const SPRAY_COL := Color(0.95, 0.25, 0.65)
 const MAALAUS_U := -6.5  # salaisen maalauksen kohta muurissa (tasainen kohta tägin vasemmalla)
 const SprayGame := preload("res://scripts/spray_game.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 const HILMA_EKA := "Kahtokee nyt tuota! Ne pentelit töhrii meijän linnaa. Messeniuskin istu siellä vankina kakskymmentä " + \
 	"vuotta, eikä hää kirjottanu seiniin mittään. Kirjotti Ruotsin historian paperille, niinku kunnon ihminen."
 const HILMA_HELLO := ["Päivää päivää. Istu vaikka hetkeksi.", "No, sieltä se nuori tulee. Pullaa on, jos on asiaa.",
@@ -134,11 +135,7 @@ func _rakenna(k: Node3D) -> void:
 		ch.attach("hand_r", can, Vector3(0, -0.05, 0.03))
 		_cans.append(can)
 		_teinit.append(ch)
-	var pipo := Node3D.new()  # Janin pipo
-	B.mesh(pipo, B.sphere(0.115, 12), Vector3(0, 0.0, 0), Color(0.1, 0.1, 0.12)).scale = Vector3(1.0, 0.85, 1.05)
-	B.mesh(pipo, B.cyl(0.118, 0.118, 0.05, 14), Vector3(0, -0.06, 0), Color(0.85, 0.15, 0.15))
-	Looks.tuck_hair_if_hair(_teinit[0])  # V-132 b
-	Looks.attach_head(_teinit[0], pipo, Vector3(0, 0.13, -0.005))
+	Lakit.pipo(_teinit[0], Color(0.1, 0.1, 0.12), {"kaanne": Color(0.75, 0.13, 0.13), "tupsu": null})  # Janin pipo
 	_tkupla = B.bubble(_teinit[0], Vector3(0, 2.0, 0), Color.WHITE, 0.7)
 	_spray = CPUParticles3D.new()
 	_spray.amount = 40
@@ -714,8 +711,7 @@ func _kuva(suffix: String) -> void:
 		if a.begins_with("--shot="):
 			path = a.substr(7).replace(".png", "%s.png" % suffix)
 	await game.get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	game.get_viewport().get_texture().get_image().save_png(path)
+	await load("res://tools/testit/ruutu.gd").kuva(game, path)
 	print("SPRAY kuva " + path)
 
 

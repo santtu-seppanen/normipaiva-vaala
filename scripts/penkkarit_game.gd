@@ -24,6 +24,7 @@ const V := preload("res://scripts/vehicles.gd")
 const Hatut := preload("res://scripts/hatut.gd")
 const Pose := preload("res://scripts/pose.gd")
 const DOG := preload("res://assets/animals/ShibaInu.glb")
+const Lakit := preload("res://scripts/lakit.gd")
 
 const START_S := -14.0          # pelaajan paikka (lavan takaosa) alussa: ohjaamon keula noin s -5
 const END_S := 330.0            # pysähdys Raatihuoneentorin kohdalla
@@ -695,17 +696,6 @@ func _build_truck() -> void:
 	_build_abis()
 
 
-func _pipo(c: Node3D, col: Color, k := 1.0) -> void:
-	var pipo := Node3D.new()
-	var cap := B.mesh(pipo, B.sphere(0.5, 14), Vector3.ZERO, col)
-	cap.scale = Vector3(0.21, 0.16, 0.22)
-	B.mesh(pipo, B.cyl(0.108, 0.11, 0.05, 16), Vector3(0, -0.035, 0), col.darkened(0.25))  # käänne
-	B.mesh(pipo, B.sphere(0.035, 8), Vector3(0, 0.085, 0), Color(0.95, 0.93, 0.88))  # tupsu
-	pipo.scale = Vector3.ONE * k
-	Looks.tuck_hair_if_hair(c)  # tukka pipon alle (V-132 b)
-	Looks.attach_head(c, pipo, Vector3(0, 0.142 if k >= 1.0 else 0.158, -0.005))  # käänne kulmakarvojen yläpuolelle (kuvasta)
-
-
 ## Mummon talvitakin helma lantiosta polviin (kartio ja napit, mummot.gd:n hameen mitoin).
 func _coat_hem(c: Node3D, col: Color, k: float) -> void:
 	var sk := Node3D.new()
@@ -715,17 +705,6 @@ func _coat_hem(c: Node3D, col: Color, k: float) -> void:
 		B.mesh(sk, B.sphere(0.009, 6), Vector3(0, 0.0 - b * 0.11, 0.155 + b * 0.012), col.darkened(0.55))
 	sk.scale = Vector3.ONE * k
 	c.attach("pelvis", sk, Vector3(0, 0.1, -0.01) * k)
-
-
-## Karvalakki: lieriö ja korvaläpät ruskeaa turkista.
-func _karvalakki(c: Node3D, col: Color) -> void:
-	var h := Node3D.new()
-	# Reunus otsan yläosaan, ei silmille (kuvasta: 0,03 m alempana peitti silmät).
-	B.mesh(h, B.cyl(0.112, 0.118, 0.1, 16), Vector3(0, 0.035, 0), col)
-	B.mesh(h, B.cyl(0.125, 0.125, 0.04, 16), Vector3(0, -0.012, 0), col.darkened(0.2))
-	for sx: float in [-1.0, 1.0]:
-		_box(h, Vector3(0.03, 0.08, 0.09), Vector3(sx * 0.12, -0.05, 0.01), col.darkened(0.15))
-	Looks.attach_head(c, h, Vector3(0, 0.15, 0))
 
 
 ## Abit lavalla: kuusi naamiaisasua (keksitty). Tavat: tanssi tai vilkutus (IK).
@@ -755,7 +734,7 @@ func _build_abis() -> void:
 				Looks.add_chaplin(c)
 				Looks.add_felt_hat(c, Color(0.06, 0.06, 0.07), 1.0)
 			"pipo":
-				_pipo(c, Color(0.95, 0.85, 0.1))
+				Lakit.pipo(c, Color(0.95, 0.85, 0.1))
 		var tapa := "tanssi" if i in [0, 3, 4] else "vilkku"
 		c.play("Dance" if tapa == "tanssi" else "Idle", 0.2, 0.8 + i * 0.07)
 		_abis.append([c, tapa, i * 0.9])
@@ -828,7 +807,7 @@ func _build_crowd() -> void:
 			p.h = float(look.get("height", 1.75))
 			match kind:
 				"lapsi", "lapsi_hanki":
-					_pipo(c, KID_COLS[(gi * 3 + j) % KID_COLS.size()].lightened(0.15), 0.92)
+					Lakit.pipo(c, KID_COLS[(gi * 3 + j) % KID_COLS.size()].lightened(0.15), {"raita": Color(0.93, 0.91, 0.86)} if j % 2 == 0 else {})
 				"mummo":
 					# Kuten mummot.gd: permanentti huopahatun alla ja talvitakin helma polviin.
 					var mk: float = float(p.h) / 1.8
@@ -837,13 +816,13 @@ func _build_crowd() -> void:
 					_coat_hem(c, look.shirt as Color, mk)
 				"aikuinen":
 					if (gi + j) % 2 == 0:
-						_karvalakki(c, Color(0.3, 0.22, 0.15))
+						Lakit.karvalakki(c, Color(0.3, 0.22, 0.15))
 					else:
-						_pipo(c, Color(0.2, 0.22, 0.3))
+						Lakit.pipo(c, Color(0.2, 0.22, 0.3), {"tupsu": null})
 				"lehtori":
-					_karvalakki(c, Color(0.55, 0.45, 0.35))
+					Lakit.karvalakki(c, Color(0.55, 0.45, 0.35))
 				"poliisi":
-					_karvalakki(c, Color(0.08, 0.1, 0.18))
+					Lakit.karvalakki(c, Color(0.1, 0.12, 0.2), Color(0.05, 0.06, 0.12), "poliisi")
 			c.play("Idle", 0.0, 0.9 + _rng.randf() * 0.2)
 			p.node = c
 			var bub := B.bubble(_stage, p.pos + Vector3(0, p.h + 0.55, 0))

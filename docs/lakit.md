@@ -15,13 +15,11 @@ lasketaan kerran lajia ja pään kokoa kohden.
 | `kokinhattu`, `kaksikolkka`, `kypara`, `kenttalakki` | kokki, tsaari, varusmiehet | pitsa, keisarin kyyti, varuskunta |
 | `olkihattu`, `huopahattu` | lierihattu punotuista oljista ja mummon huopahattu (`Looks.add_glam`, `Looks.add_felt_hat`) | Sinikka, mummot, sulku, Karolineburg, teatteri |
 
-Penkkareiden, Jantun, sprayn, soittokunnan, Pitkän Tanelin, pitsan, keisarin kyydin ja varuskunnan omat vanhat hatut vaihtuvat näihin
-seuraavassa vaiheessa (V-531).
-
 - **Kallistus:** pään luu on noin yhdeksän astetta etukenossa, joten suora hattu tarvitsee `_sovita`:n kallistukseksi 9. Lipallinen
   lakki istuu hieman eteen (5).
 - **Tukka:** reunan alla tukka kapenee kohti päätä ja levenee vasta reunan alapuolella, joten pitkäkään tukka ei tule reunan läpi.
   Hattu puetaan permanentin jälkeen (`Looks.add_perm` merkitsee hahmon metaan "permis", jolloin huopahattu istuu kiharoiden päällä).
+- **Kustannus:** noin 5 ms hahmoa kohti, kun verkko on jo laskettu (soittokunta, sotilaat). `_tuck_hair` ohittaa vaatteet, jotka eivät yllä leukaan.
 - **Testi:** `tools/testit/aja.sh tscn tools/testit/lakit_kuvat.tscn [--laji=suikka]` kuvaa jokaisen päähineen neljässä päässä (lyhyt tukka,
   jakaus, pitkä tukka, kalju) edestä, sivulta, takaa ja ylhäältä ja tarkistaa, ettei pää tai tukka tule kuvun läpi. `--laji=` rajaa nimen
   alun mukaan; lajit voi ajaa rinnakkain.
