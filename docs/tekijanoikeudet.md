@@ -151,6 +151,12 @@ Soutuvene (`soutuvene.gd`) ja virveli (`vapa.gd`) on tehty itse. Veneen esikuvin
 pelissä): `A_rowboat_on_the_Eerolanlahti_beach_of_lake_Tuomiojärvi.jpg`, `Boat_Pikisaari_Oulu_20151011.jpg`, `Old_rowboat.JPG`,
 `Jarvikalastusmuseo_kerimaki_04.jpg` ja `BoatInari1.jpg`.
 
+Riistaeläimet (`riista.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): riekko `Willow_Ptarmigan_male_(14072667851).jpg`,
+`Willow_Ptarmigan_male_(14075863555).jpg` ja `Willow_ptarmigan_(6560251961).jpg`; metsäjänis `Hare_Lepus_timidus.jpg`, `Lepus_timidus_Oulu_20120428.JPG`,
+`Skogshare,_Hörnefors,_Västerbotten,_May_2018_(29631076217).jpg` ja `Mountain_hare_-_Lepus_timidus.jpg`; metso `Auerhahn_Balz.JPG`, `Metso-Capercaillie.jpg` ja
+`Capercaillie,_Hossa,_may_2008_-_panoramio.jpg`; sepelkyyhky `Columba_palumbus_Oulu_Finland_2021-05-15.jpg`, `Columba_palumbus_Sepelkyyhky_IM5373_C.JPG` ja
+`Columba_palumbus_landing.jpg`; hirvi `Eurasian_Elk.jpg`, `Cervidae_Alces_alces_alces_3.1.jpg`, `2021-07-21_Tierpark_Berlin_184.jpg` ja `Weilburg_-_Tiergarten_-_Elch.jpg`.
+
 ## Talbot Horizon ja amiksen piha (#104)
 
 Auton malli (`vehicles.gd horizon`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
