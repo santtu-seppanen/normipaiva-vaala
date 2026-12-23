@@ -299,18 +299,13 @@ func _kamera() -> void:
 	_cam.add_child(_kattila)
 	_kattila.position = Vector3(-0.16, -0.5, -0.55)
 	_kattila.visible = false
-	var noki := Color(0.09, 0.085, 0.08)
 	var pannu := Node3D.new()
 	pannu.name = "Pannu"
 	_kattila.add_child(pannu)
-	B.mesh(pannu, B.cyl(0.062, 0.088, 0.15, 22), Vector3.ZERO, noki)
-	B.mesh(pannu, B.cyl(0.066, 0.066, 0.01, 22), Vector3(0, 0.078, 0), Color(0.42, 0.42, 0.42))
-	B.mesh(pannu, B.sphere(0.012, 10), Vector3(0, 0.095, 0), Color(0.45, 0.28, 0.14))
-	B.mesh(pannu, B.cyl(0.012, 0.022, 0.1, 10), Vector3(-0.09, 0.03, 0), noki, Vector3(0, 0, 38))
-	var sanka := TorusMesh.new()
-	sanka.inner_radius = 0.075
-	sanka.outer_radius = 0.083
-	B.mesh(pannu, sanka, Vector3(0, 0.07, 0), Color(0.3, 0.3, 0.3), Vector3(90, 0, 0))
+	var malli := preload("res://scripts/porukan_varusteet.gd").pannu()  # sama pannu, joka on leirin laakakivellä
+	pannu.add_child(malli)
+	malli.position = Vector3(0, -0.085, 0)
+	malli.rotation.y = PI  # nokka vasemmalle, kauha oikealla
 	var kauha := Node3D.new()
 	kauha.name = "Kauha"
 	_kattila.add_child(kauha)
