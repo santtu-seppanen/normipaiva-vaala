@@ -12,8 +12,8 @@ täydellä painolla pelin päänaisilla:
 | Titty Twisterin tanssija | `kajaani_baari_interior.gd STRIPPARI_LOOK` | `f_strippari` |
 | Sinikka | `Looks.SINIKKA` (myös `sinikka_seura` ja `sinikka_bikini`) | `f_sinikka` |
 | Helena | `cutscene.gd HELENA` (myös saunan asu `sauna_look` ja laukun bikinit) | `f_bust` |
-| Minttu | `Looks.MINTTU` | `f_norm` |
-| Katja | `Looks.KATJA` | `f_norm` |
+| Minttu | `Looks.MINTTU` | `f_bust` |
+| Katja | `Looks.KATJA` | `f_sinikka` |
 
 Välimalleja ei ole: jokaisella paino on 1,0 (käyttäjä 2026-12-22).
 
