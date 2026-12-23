@@ -85,7 +85,7 @@ static var _cache := {}
 static func look(base: Dictionary) -> Dictionary:
 	var l: Dictionary = base.duplicate(true)
 	for k in ["tracksuit", "stripe_color", "jeans", "belt_y", "belt_col", "pants_puff", "shirt_puff", "flannel", "workwear",
-			"net_shirt", "suspenders", "ski_suit", "vest_open", "sleeve_x", "triple_stripe", "grime"]:
+			"net_shirt", "suspenders", "ski_suit", "vest_open", "sleeve_x", "triple_stripe", "grime", "asu"]:
 		l.erase(k)
 	l.merge({"mpfb_shirt": "none", "mpfb_pants": "none", "genitals": false, "shoe": "paljas", "barefoot": true,
 		"stripes": false, "cap": "", "amatoori_asu": true}, true)

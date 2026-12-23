@@ -20,7 +20,7 @@ var cam: Camera3D
 func _odota(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 
 
 func _shot(nimi: String, from_local: Vector3, at_local: Vector3) -> void:

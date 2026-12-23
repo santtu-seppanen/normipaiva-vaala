@@ -1917,13 +1917,15 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   jalan menevä pelaaja voi kaapata auton (E): kuski huutaa ja soittaa, ja tähtiä tulee 5. Mopo muuttuu autoksi, ja konstaapeli
   Roivainen jahtaa (`roivainen_auto.gd`). Tähdet putoavat pakomatkalla, kun jahtaaja ei näe pelaajaa, ja nousevat ajosta ja kovista
   törmäyksistä. Kiinni jäänti on PIDÄTETTY. Autosta noustaan F:llä, ja hylätty auto jää päivän loppuun. Jahtia ei tallenneta.
+  Kaappaus toimii sekä Neittävän että Vaalan kartalla, ja Roivainen seuraa kartan rajan yli.
   Testi `--scene=autovarkaus_vaala`.
 - **Pentin BangBus (`rikos/pentti.gd`, vain aikuisille):** perjantai- ja lauantai-iltaisin klo 19–23 Vaalassa Zabukin
   asiakasparkissa on Pentti tuunatun pakettiautonsa (PENTIN BANGBUS) vieressä. Juttelu on kaksimielistä, ja kyyti on välikohtaus
   ilman mitään näytettävää. Aamulla herää Gasthausin pihalta: moraali nousee, vireys ja raha kärsivät, ja jos joku näki kyytiin
   nousun, Santtu kuulee siitä ja maine laskee. Ensimmäinen kyyti on legendaarinen hetki (Pentin kyydissä) ja joka kolmas kiertue
   (Kajaani, Kuhmo, Suomussalmi) onnellinen loppu. Testi `--scene=pentti`. Pentin tavaramerkki on avonainen ruskea nahkaliivi
-  kultanapein ja selkäkirjonnoin; pelaaja saa kiertueesta samanlaisen ([docs/nahkaliivi.md](nahkaliivi.md)).
+  kultanapein ja selkäkirjonnoin; asuun kuuluvat myös kultasolkinen kuviovyö, lännenbootsit, kultaketju, kello ja sormukset.
+  Pelaaja saa kiertueesta samanlaisen liivin, vyön ja bootsit ([docs/nahkaliivi.md](nahkaliivi.md)).
 - **Helena asemalaiturilla (`rikos/helena.gd`, vain aikuisille):** iltaisin klo 18–21 Vaalan asemalaiturilla seisoo Helena
   (punainen tuubitoppi ja shortsit) matkalaukkunsa vieressä: kaveri ei tullut hakemaan Kajaaniin, ja puhelin on tyhjä. Hän pyytää kyydin
   "johonki, missä on lämmintä ja kylmää juotavaa", kunhan kylmät tuodaan ensin. Kylmät ostetaan K-Market Tervaportista pyynnön

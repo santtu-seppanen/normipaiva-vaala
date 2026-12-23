@@ -9,6 +9,8 @@ extends RefCounted
 ## vain silloin housut vedetään sen päälle (pants_over).
 const Lukko := preload("res://scripts/lukko.gd")
 
+## Verkon kopio pitää 8 luun painot ja CUSTOM-kanavat (lepoasento, kangas_lepo.gd): ilman muotolippuja koko pinta jäi pois.
+const KANAVAT := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT) | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
 const NB := 48  # kulmalokerot vartalon ympäri
 const DY := 0.012  # korkeuslokeron koko (m)
 const WAIST := 0.09  # vyötärö lantioluun yläpuolella (m): tämän yläpuolella mikään ei muutu
@@ -71,9 +73,20 @@ static func shirt_tucked(mi: MeshInstance3D, pants_mi: MeshInstance3D) -> void:
 	if not Lukko.on(_cache, key):
 		# Luupainot housuista vain, jos Skin on sama: muuten indeksit osoittaisivat eri luihin.
 		var hold: Mesh = pants_mi.mesh if _same_skin(mi, pants_mi) else null
-		# Rajan ylittävien kolmioiden alapisteet nostetaan rajalle, ettei housujen alle jää pitkiä kielekkeitä.
+		# Alapisteet nostetaan 1,2 cm housujen yläreunan alle joka suunnassa ja painetaan vyötärölle: verkkojen rivit ovat
+		# eri korkeuksilla, ja paita pullotti housujen läpi takana, jossa reuna on ylempänä kuin edessä.
+		var reuna := _reuna(pants_mi.mesh)
 		var leikattu: Variant = _bake(mi.mesh, func(pos: Array[Vector3]) -> void:
 			for u in pos.size():
+				var d := Vector2(pos[u].x, pos[u].z - float(reuna[0]))
+				var ry: float = reuna[1][int(floor((atan2(d.x, d.y) + PI) / TAU * NB)) % NB]
+				pos[u].y = maxf(pos[u].y, ry - 0.012)
+				# Pakaran leveä rivi nousee vyötärölle: säde korkeintaan housujen reunan säde - 6 mm.
+				var raja: float = float(reuna[2][int(floor((atan2(d.x, d.y) + PI) / TAU * NB)) % NB]) - 0.006
+				var t := smoothstep(ry + 0.03, ry, pos[u].y)
+				if t > 0.0 and d.length() > raja:
+					d *= lerpf(1.0, raja / d.length(), t)
+					pos[u] = Vector3(d.x, pos[u].y, d.y + float(reuna[0]))
 				pos[u].y = maxf(pos[u].y, y_cut), y_cut, hold)
 		Lukko.aseta(_cache, key, leikattu)
 		(Lukko.hae(_cache, key) as Mesh).set_meta("fit_id", key)
@@ -110,9 +123,17 @@ static func shirt_in_skirt(mi: MeshInstance3D, vyo: Array) -> void:
 
 ## Korkeus, jonka alapuolelta housuissa oleva paita leikataan: housujen yläreunan matalin kohta (kulmittain) - 2 cm.
 static func tuck_cut(pants: Mesh) -> float:
+	return (_reuna(pants)[1] as Array).min() - 0.02
+
+
+## Housujen yläreuna: [keskikohdan z, korkeus ja säde kulmalokeroittain].
+static func _reuna(pants: Mesh) -> Array:
 	var rim := []
 	rim.resize(NB)
 	rim.fill(-INF)
+	var sade := []
+	sade.resize(NB)
+	sade.fill(0.0)
 	var pts := PackedVector3Array()
 	for si in pants.get_surface_count():
 		pts.append_array(pants.surface_get_arrays(si)[Mesh.ARRAY_VERTEX])
@@ -123,34 +144,54 @@ static func tuck_cut(pants: Mesh) -> float:
 	for p in pts:
 		if p.y > y_max - 0.15:
 			var b := int(floor((atan2(p.x, p.z - zc) + PI) / TAU * NB)) % NB
-			rim[b] = maxf(rim[b], p.y)
+			if p.y > rim[b]:
+				rim[b] = p.y
+				sade[b] = Vector2(p.x, p.z - zc).length()
 	# Verkko on harva: lokerossa ei aina ole reunan pistettä, joten reuna on naapurilokeroiden (+-3) korkein piste.
-	var lo := y_max
+	var out := []
+	var sateet := []
 	for b in NB:
 		var top := -INF
 		for o in range(-3, 4):
 			top = maxf(top, rim[(b + o + NB) % NB])
-		if top > -INF:
-			lo = minf(lo, top)
-	return lo - 0.02
+		out.append(top if top > -INF else y_max)
+		# Säde lähimmistä lokeroista, joissa on reunan piste (korkeintaan 1,5 cm yläreunan alla), kummaltakin puolelta.
+		var kaksi := []
+		for su: int in [1, -1]:
+			for o in range(0, 9):
+				var k: int = (b + su * o + NB) % NB
+				if rim[k] > float(out[b]) - 0.015 and sade[k] > 0.0:
+					kaksi.append([o, sade[k]])
+					break
+		if kaksi.size() == 2:
+			sateet.append(lerpf(kaksi[0][1], kaksi[1][1], float(kaksi[0][0]) / maxf(kaksi[0][0] + kaksi[1][0], 0.001)))
+		else:
+			sateet.append(kaksi[0][1] if kaksi.size() == 1 else 1.0)
+	return [zc, out, sateet]
 
 
-## pants_mi = hahmon näkyvät housut (jo korjatut) tai null: helma pysyy niiden ulkopuolella.
-static func shirt(mi: MeshInstance3D, sk: Skeleton3D, fit: float, pants_mi: MeshInstance3D = null) -> void:
+## pants_mi = hahmon näkyvät housut (jo korjatut) tai null: helma pysyy niiden ulkopuolella. kavennus >= 0 = väljä paita:
+## kangas putoaa rinnalta alas ja kapenee korkeintaan näin jyrkästi (m/m), joten rintalihakset ja napa eivät kuulla läpi.
+static func shirt(mi: MeshInstance3D, sk: Skeleton3D, fit: float, pants_mi: MeshInstance3D = null, kavennus := -1.0) -> void:
 	if fit <= 0.01 or mi.mesh == null:
 		return
 	var pm: Mesh = pants_mi.mesh if pants_mi != null else null
-	var key := "shirt/%s/%s/%.2f" % [_id(mi.mesh), _id(pm) if pm != null else "-", fit]
+	var key := "shirt/%s/%s/%.2f/%.2f" % [_id(mi.mesh), _id(pm) if pm != null else "-", fit, kavennus]
 	hits += 1 if Lukko.on(_cache, key) else 0
 	misses += 0 if Lukko.on(_cache, key) else 1
 	if not Lukko.on(_cache, key):
 		var pel: Vector3 = sk.get_bone_global_rest(sk.find_bone("pelvis")).origin
-		var sx := absf(sk.get_bone_global_rest(sk.find_bone("upperarm_l")).origin.x)
+		var olka := sk.get_bone_global_rest(sk.find_bone("upperarm_l")).origin
+		var sx := absf(olka.x)
 		var under := PackedVector3Array()
 		if pm != null:
 			for si in pm.get_surface_count():
 				under.append_array(pm.surface_get_arrays(si)[Mesh.ARRAY_VERTEX])
-		Lukko.aseta(_cache, key, _bake(mi.mesh, func(pos: Array[Vector3]) -> void: _hang_hem(pos, sx, pel.y + WAIST, fit, under)))
+		var uusi := _bake(mi.mesh, func(pos: Array[Vector3]) -> void:
+			if kavennus >= 0.0:
+				_valjyys(pos, sx, olka.y - 0.11, pel.y + WAIST - 0.1, kavennus)
+			_hang_hem(pos, sx, pel.y + WAIST, fit, under))
+		Lukko.aseta(_cache, key, _helman_painot(uusi, mi.skin, pel.y + 0.03))
 		(Lukko.hae(_cache, key) as Mesh).set_meta("fit_id", key)
 	mi.mesh = Lukko.hae(_cache, key)
 
@@ -259,7 +300,7 @@ static func _bake(src: Mesh, op: Callable, y_cut := -INF, hold: Mesh = null) -> 
 					keep.append(idx[t]); keep.append(idx[t + 1]); keep.append(idx[t + 2])
 			arr[Mesh.ARRAY_INDEX] = keep
 		var fmt: int = (src as ArrayMesh).surface_get_format(si)
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & KANAVAT)
 		out.surface_set_material(si, src.surface_get_material(si))
 	return out
 
@@ -368,6 +409,101 @@ static func _tuck(pos: Array[Vector3], shirt: Array) -> void:
 			var off := maxf(0.0, _sample(gs, 0.0, fb) + 0.01 - _sample(gp, 0.0, fb))
 			r2 = r + off * smoothstep(y_lo - 0.07, y_lo, p.y)
 		pos[u] = Vector3(d.x / r * r2, p.y, zc + d.y / r * r2)
+
+
+## Väljä paita: rinnan kohdalta (y_rinta) alaspäin säde on vähintään ylempien rivien säde - kavennus * matka, ja vaon ja
+## kuopat täyttyvät vartalon ympäri. y_ala = rivi, josta alaspäin _hang_hem hoitaa helman.
+static func _valjyys(pos: Array[Vector3], sx: float, y_rinta: float, y_ala: float, kavennus: float) -> void:
+	var y0 := y_ala - 0.12
+	var ny := int(ceil((y_rinta + 0.06 - y0) / DY)) + 1
+	var zc := _zc(pos, sx - 0.03, y0, y_rinta)
+	var g := _grid(pos, zc, y0, ny, sx - 0.01)
+	_fill_blur(g, 6)
+	for j in range(ny - 2, -1, -1):
+		for b in NB:
+			g[j][b] = maxf(g[j][b], g[j + 1][b] - kavennus * DY)
+	for kierros in 6:  # taitteet pois pystysuunnassa, vain kasvattaen
+		var ennen := g.duplicate(true)
+		for j in range(1, ny - 1):
+			for b in NB:
+				g[j][b] = maxf(ennen[j][b], (ennen[j - 1][b] + ennen[j][b] * 2.0 + ennen[j + 1][b]) * 0.25)
+	for u in pos.size():
+		var p := pos[u]
+		var k := smoothstep(y_rinta + 0.05, y_rinta - 0.04, p.y) * (1.0 - smoothstep(sx - 0.05, sx + 0.0, absf(p.x)))
+		if k <= 0.0 or p.y < y0:
+			continue
+		var d := Vector2(p.x, p.z - zc)
+		var r := d.length()
+		if r < 0.01:
+			continue
+		var r2 := maxf(r, lerpf(r, _sample(g, (p.y - y0) / DY - 0.5, (atan2(p.x, p.z - zc) + PI) / TAU * NB - 0.5), k))
+		pos[u] = Vector3(d.x / r * r2, p.y, zc + d.y / r * r2)
+
+
+## Helman luupainot: reisien osuus vaihtuu vasemmasta oikeaan liukuen. Vartalon painoissa raja on keskellä jyrkkä, joten
+## askeleessa helman keskelle repesi porras.
+static func _helman_painot(m: ArrayMesh, skin: Skin, y_yla: float) -> ArrayMesh:
+	var vas := -1
+	var oik := -1
+	if skin != null:
+		for i in skin.get_bind_count():
+			var nm := String(skin.get_bind_name(i))
+			vas = i if nm == "thigh_l" else vas
+			oik = i if nm == "thigh_r" else oik
+	if vas < 0 or oik < 0:
+		return m
+	var out := ArrayMesh.new()
+	for si in m.get_surface_count():
+		var arr := m.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var no: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var per := bo.size() / maxi(v.size(), 1)
+		for i in v.size():
+			# Pakaravaon seinämät on vedetty suoraksi, ja niiden kapeista kolmioista lasketut normaalit osoittavat minne sattuu.
+			var kn := smoothstep(0.05, 0.03, absf(v[i].x)) * smoothstep(y_yla + 0.10, y_yla + 0.05, v[i].y)
+			if kn > 0.0:
+				no[i] = no[i].lerp(Vector3(v[i].x * 3.0, 0.0, 1.0 if v[i].z > 0.0 else -1.0).normalized(), kn).normalized()
+			var t := smoothstep(y_yla + 0.04, y_yla - 0.04, v[i].y)
+			if t <= 0.0:
+				continue
+			var ev := -1
+			var eo := -1
+			var pienin := 0
+			for e in per:
+				var w := we[i * per + e]
+				if w > 0.0 and bo[i * per + e] == vas:
+					ev = e
+				elif w > 0.0 and bo[i * per + e] == oik:
+					eo = e
+				if w < we[i * per + pienin]:
+					pienin = e
+			if ev < 0 and eo < 0:
+				continue
+			var summa := (we[i * per + ev] if ev >= 0 else 0.0) + (we[i * per + eo] if eo >= 0 else 0.0)
+			if ev < 0:
+				ev = pienin
+				bo[i * per + ev] = vas
+				we[i * per + ev] = 0.0
+			elif eo < 0:
+				eo = pienin
+				bo[i * per + eo] = oik
+				we[i * per + eo] = 0.0
+			var osa := smoothstep(-0.10, 0.10, v[i].x)
+			we[i * per + ev] = lerpf(we[i * per + ev], summa * osa, t)
+			we[i * per + eo] = lerpf(we[i * per + eo], summa * (1.0 - osa), t)
+			var kaikki := 0.0
+			for e in per:
+				kaikki += we[i * per + e]
+			for e in per:
+				we[i * per + e] /= maxf(kaikki, 0.0001)
+		arr[Mesh.ARRAY_NORMAL] = no
+		arr[Mesh.ARRAY_BONES] = bo
+		arr[Mesh.ARRAY_WEIGHTS] = we
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m.surface_get_format(si) & KANAVAT)
+		out.surface_set_material(si, m.surface_get_material(si))
+	return out
 
 
 ## Paidan helma: y_top = vyötärön korkeus, sen yläpuolella paita ei muutu. under = housujen pisteet (voi olla tyhjä).

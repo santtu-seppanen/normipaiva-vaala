@@ -46,6 +46,6 @@ func _shot(cam: Camera3D, from: Vector3, to: Vector3, name: String) -> void:
 	cam.current = true
 	for i in 40:
 		await process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(root)
 	root.get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("kuva %s (%d FPS)" % [name, Engine.get_frames_per_second()])

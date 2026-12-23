@@ -75,7 +75,7 @@ func _kamera(c: Node3D, yaw_deg := 12.0, fov := 20.0, dist := 1.15, alas := 0.0)
 
 func _kuva(nimi: String, otsikko: String) -> void:
 	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	var img := get_viewport().get_texture().get_image()
 	var k := img.get_height()
 	img = img.get_region(Rect2i((img.get_width() - k) / 2, 0, k, k))

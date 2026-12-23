@@ -24,7 +24,7 @@ func _vika(t: String) -> void:
 func _odota(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 
 
 func _kuva(nimi: String) -> Image:

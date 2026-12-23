@@ -1236,7 +1236,7 @@ func _sample(name: String) -> void:
 func _frame_stats() -> Array:
 	for i in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	return [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)]
 
 
@@ -1597,7 +1597,7 @@ func _road_shots(only: String) -> void:
 			cam.look_at_from_position(vl.to_global(v[1]), vl.to_global(v[2]))
 			for i in 40:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
+			await load("res://tools/testit/ruutu.gd").piirra(self)
 			var fn := out.replace(".png", "_s%04d_%s.png" % [int(s), v[0]])
 			(await load("res://tools/testit/ruutu.gd").otos(self)).save_png(fn)
 			print("TIENKUVA s %.0f %s (%.1f, %.1f) %s" % [s, v[0], p.x, p.z, fn])
