@@ -787,9 +787,6 @@ func _update_cam(delta: float) -> void:
 				best = d
 			else:
 				ala = d
-	if OS.get_environment("SULKEIS_VANHA_KAMERA") != "":
-		_cam_kohde = Vector3.INF
-		best = 4.0 + ceilf((best - 4.0) / 0.4 - 0.02) * 0.4
 	if _cam_kohde == Vector3.INF:
 		_cam_kohde = look
 		_cam_d = best

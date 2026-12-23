@@ -97,7 +97,7 @@ askelpituutta ja suuntaa niin, että jokainen pysyy omalla radallaan. Täyskää
 
 **Kamera** (`sulkeiset_game.gd` ja `vala_game.gd`, `_update_cam`): rajaus lasketaan joka ruudulla niin, että koko rivi ja
 kersantti mahtuvat kuvaan, ja kamera liukuu siihen. Aiemmin etäisyys valittiin 0,4 m:n portaista ja kamera hyppi portaan
-verran aina, kun rivi liikkui; nyt muutos ruudusta seuraavaan on enintään noin 1 cm (`tools/testit/sulkeiset.gd`, O5).
+verran aina, kun rivi liikkui; nyt muutos ruudusta seuraavaan on enintään noin 2 cm (`tools/testit/sulkeiset.gd`, O5).
 
 **Väärä käännös:** kun Pelkonen tai pelaaja kääntyy ensin väärään suuntaan, hän jää noin 13 cm sivuun, koska käännökset
 tehdään eri kantapäillä. Korjauksen jälkeen hän siirtyy lyhyin askelin omalle paikalleen (`_paikalle`).
