@@ -191,7 +191,7 @@ static func _plate(parent: Node3D, pos: Vector3, back: bool, text: String) -> vo
 ## yhdistämättä jätetään vain yksittäisiä autoja.
 static func car(parent: Node3D, color: Color, plate := "", merge := true) -> Array[Node3D]:
 	var first := parent.get_child_count()
-	var body := paint(color)
+	var body := Osat.maali(color, "auto", 1.35, 0.34)
 	if plate == "":
 		plate = "%s%s%s-%d" % [char(65 + randi() % 26), char(65 + randi() % 26), char(65 + randi() % 26), 100 + randi() % 900]
 	part(parent, B.boxm(Vector3(1.8, 0.5, 4.3)), Vector3(0, 0.6, 0), body)
@@ -557,7 +557,7 @@ static func pony(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	const SC := 0.03  # kyljen reunojen viiste
 	const CF := 0.035  # keulan ja perän ylä- ja alareunan viiste
 	var first := parent.get_child_count()
-	var body := paint(color)
+	var body := Osat.maali(color, "pony", WHEEL_Z, WHEEL_R)
 	var win := Osat.lasi()  # Ponyn oma läpinäkyvä lasi (ei glass()): sisusta näkyy
 	var frame := plastic()
 	var bar := _mat("ponykromi", Color(0.86, 0.87, 0.89), 0.45, 0.3)  # satiinikromi: chrome() näkyy ilman heijastuksia mustana
@@ -965,7 +965,7 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 	var first := parent.get_child_count()
 	if police:
 		color = Color(0.05, 0.08, 0.2)
-	var body := paint(color)
+	var body := Osat.maali(color, "poliisi" if police else "saab", WHEEL_Z, WHEEL_R)
 	var win := Osat.lasi()
 	var frame := plastic()
 	var bar := _mat("ponykromi", Color(0.86, 0.87, 0.89), 0.45, 0.3)
@@ -1075,7 +1075,7 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 	var seam1 := Vector2(FRONT + 0.1, NOSE_Y - 0.08)
 	var lip_z: float = sqrt(LIP_R * LIP_R - pow(BUMP_Y - ARCH_Y, 2.0))
 	var a0: float = -asin((ARCH_Y - SILL) / LIP_R)
-	var white := paint(Color(0.94, 0.95, 0.95))
+	var white := Osat.maali(Color(0.94, 0.95, 0.95), "poliisi" if police else "saab", WHEEL_Z, WHEEL_R)
 	var rear_seam: float = WHEEL_Z - LIP_R - 0.03  # takaoven takareuna juuri pyöränkaaren edessä (kaari pullistuu z:aa pienemmäksi)
 	for sx in [-1.0, 1.0]:
 		var fx: float = sx * (GLASS_W / 2.0 + 0.016)  # kehyksen x vyölinjalla
@@ -1480,7 +1480,7 @@ static func lada(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	const CF := 0.035
 	const ROOF_C := 0.02
 	var first := parent.get_child_count()
-	var body := paint(color)
+	var body := Osat.maali(color, "lada", WHEEL_Z, WHEEL_R)
 	var win := Osat.lasi()
 	var frame := plastic()
 	var bar := _mat("ponykromi", Color(0.86, 0.87, 0.89), 0.45, 0.3)
@@ -1653,7 +1653,7 @@ static func civic(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	const CF := 0.035
 	const ROOF_C := 0.024
 	var first := parent.get_child_count()
-	var body := paint(color)
+	var body := Osat.maali(color, "civic", WHEEL_Z, WHEEL_R)
 	var win := Osat.lasi()
 	var frame := plastic()
 	var bar := _mat("ponykromi", Color(0.86, 0.87, 0.89), 0.45, 0.3)
@@ -1834,7 +1834,7 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 	const BAY_Z1 := WS0 - 0.05  # ja takareuna (tuulilasin alapalkin edessä)
 	const BAY_X := 0.62  # moottoritilan puolileveys: tästä ulospäin lokasuojat
 	var first := parent.get_child_count()
-	var body: Material = maali if maali != null else paint(color)
+	var body: Material = maali if maali != null else Osat.maali(color, "horizon", WHEEL_Z, WHEEL_R)
 	var win := Osat.lasi()
 	var frame := plastic()
 	var bar := _mat("ponykromi", Color(0.86, 0.87, 0.89), 0.45, 0.3)
@@ -2149,7 +2149,7 @@ static func hiace(parent: Node3D, color: Color, plate := "", korkea := false) ->
 	const ARCH_Y := WHEEL_R
 	const LIP_R := ARCH_R + 0.04
 	var first := parent.get_child_count()
-	var body := paint(color)
+	var body := Osat.maali(color, "hiace", WHEEL_Z, WHEEL_R)
 	var win := Osat.lasi()
 	var frame := plastic()
 	var bar := _mat("ponykromi", Color(0.86, 0.87, 0.89), 0.45, 0.3)
@@ -2419,7 +2419,7 @@ static func mercedes(parent: Node3D, color: Color, plate := "", taksi := false) 
 	const CF := 0.035
 	const ROOF_C := 0.024
 	var first := parent.get_child_count()
-	var body := paint(color)
+	var body := Osat.maali(color, "taxi" if taksi else "auto", WHEEL_Z, WHEEL_R)
 	var win := Osat.lasi()
 	var frame := plastic()
 	var bar := _mat("ponykromi", Color(0.86, 0.87, 0.89), 0.45, 0.3)
@@ -2576,8 +2576,8 @@ static func taxi(parent: Node3D, plate := "") -> Array[Node3D]:
 ## kyljissä RAAHEN KULJETUS -kyltti. Palauttaa pyörät kuten car().
 static func truck(parent: Node3D, color: Color, text := "RAAHEN KULJETUS") -> Array[Node3D]:
 	var first := parent.get_child_count()
-	var cab := paint(color)
-	var white := paint(Color(0.93, 0.93, 0.91))
+	var cab := Osat.maali(color, "rekka", 5.3, 0.52)
+	var white := Osat.maali(Color(0.93, 0.93, 0.91), "rekka", 5.3, 0.52)
 	var dark := plastic()
 	# Alusta ja runko.
 	part(parent, B.boxm(Vector3(1.0, 0.3, 15.6)), Vector3(0, 0.75, 0.2), dark)
@@ -2680,7 +2680,7 @@ static func volvo(parent: Node3D, color: Color, plate := "", farmari := false) -
 	var qb := 2.12 if farmari else 1.06  # ... vyölinjalla z
 	var tail_y := 0.80 if farmari else 0.80  # takavalojen keskikorkeus
 	var first := parent.get_child_count()
-	var body := paint(color)
+	var body := Osat.maali(color, "volvo", WHEEL_Z, WHEEL_R)
 	var win := Osat.lasi()
 	var frame := plastic()
 	var bar := _mat("ponykromi", Color(0.86, 0.87, 0.89), 0.45, 0.3)
