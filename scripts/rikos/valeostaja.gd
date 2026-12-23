@@ -97,7 +97,8 @@ static func build_model(parent: Node3D, is_vale: bool) -> Node3D:
 
 
 ## Korvanappi oikeaan korvaan (+X) ja läpikuultava kierrejohto korvan takaa alas kauluksen alle. Mitat hahmon avaruudessa
-## pääluun lepopaikasta (kasvot -Z, korvakorujen paikka add_glam: ±0,072, 0,015, 0,005).
+## pääluun lepopaikasta (kasvot -Z). Paikka on kiinteä mitta (vanha runko); korvanlehden saa verkosta mitattuna
+## Looks.korvanlehdet, jos nappi pitää sovittaa MPFB-rungon korvaan.
 static func add_earpiece(c: Node3D) -> void:
 	var g := Node3D.new()
 	g.name = "Korvanappi"
