@@ -2580,10 +2580,16 @@ static func attach_head(c: Node3D, node: Node3D, offset: Vector3, k := 1.0) -> N
 	return c.attach("Head", node, (skull_fit(c).center as Vector3) + offset - SKULL_REF * k)
 
 
-## Hahmon vartaloverkko (iho), josta kallo mitataan. Ei suurin verkko: parrassa (kuoret päällekkäin) ja tihennetyssä
-## kampauksessa on enemmän pisteitä kuin vartalossa, ja hattu istuisi silloin parran mukaan silmille.
+## Vartalon verkko, josta pään mitat otetaan. Ei "eniten pisteitä": parta (mpfb_parta.gd, monta kuorta) ja tihennetty
+## kampaus (kampaus.gd) ovat vartaloa tiheämpiä, jolloin hattu sovitettiin partaan ja valahti kasvojen eteen.
 static func vartalo(c: Node3D) -> MeshInstance3D:
-	return c.body_mi
+	var body: MeshInstance3D = c.get("body_mi")
+	if body != null and body.mesh != null:
+		return body
+	for mi in (c.skeleton as Skeleton3D).get_children():
+		if mi is MeshInstance3D and String(mi.name) != "Parta" and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
+			body = mi
+	return body
 
 
 ## Kallon mitat päähineiden sovitukseen, attach-avaruudessa (Character.attach("Head", n, offset): offset tässä
@@ -3526,6 +3532,10 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & keep)  # CUSTOM0 säilyy
 			out.surface_set_material(si, src.surface_get_material(si))
 		if changed:
+			# Lakki voi lähteä päästä (character.gd tukka_vapaaksi): molemmat verkot talteen.
+			if not mi.has_meta("tukka_vapaa"):
+				mi.set_meta("tukka_vapaa", src)
+			mi.set_meta("tukka_painettu", out)
 			mi.mesh = out
 
 

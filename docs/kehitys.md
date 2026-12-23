@@ -89,6 +89,9 @@ tahtimarssi ja pysähdys mitataan verkon pinnasta (kantojen väli, pohjat maassa
 ääriasennot, luisto, läpimenot) ja kuvataan edestä, sivulta, takaa ja ylhäältä sekä lähikuvina. `SULKEIS_LOKI=1` tulostaa
 sovituksen mitat. Aja `--kiintea`-valinnalla: liikkeen mittaukset (lähtöaskel, luisto) otetaan tietyllä ruudulla, ja
 kuormitetulla koneella pitkä ruutu siirtää mittauksen askeleen ohi (vääriä TESTI VIKA -rivejä).
+`sulkeisliikkeet.tscn [--vain=hoikka] [--osat=tlspmja]` mittaa samoilla vartaloilla eleet (tervehdys, rukous, lakki), sivuaskeleen,
+puolet askeleet, polun, tahtijuoksun ja aseotteet, ja `sulkeisosasto.tscn [--osa=opkjl]` kahdeksan sotilaan osaston (ojennus,
+muodot, kaarto, juoksu, poistuminen). Osat ovat toisistaan riippumattomia: aja ne omina ajoinaan, niin tulos tulee nopeammin.
 
 `tools/testit/aja.sh tscn tools/testit/nivelet.tscn`: nivelrajat (`scripts/nivelet.gd`, [nivelet.md](nivelet.md)): kaikkien animaatioiden nivelkulmat kolmella hahmolla (NIVEL, NIVELYLI) ja mahdottomat asennot ennen ja jälkeen rajauksen (TAPAUS-rivit, kuvat `nivelet_*`). `NIVEL_LOKI=1` missä tahansa ajossa tulostaa rajaukset (NIVELRAJA).
 
@@ -205,6 +208,10 @@ tarvitse tietää niistä. Moottori piirtää ruudun muutenkin aina, kun resurss
 piirtyivät silloin: penkkareissa ruutu maksoi 820 ms, nyt noin 20 ms (ohjelmallinen piirto, 4 ydintä). Pelissä, jossa
 aika kulkee oikean kellon mukaan, hidas ruutu myös kaatoi testejä (botti ehti vähemmän kuin pitäisi).
 
+**Peitetty ikkuna:** Godot ei piirrä, kun toinen ikkuna peittää testi-ikkunan kokonaan tai ikkuna on pienennetty, eikä
+`RenderingServer.frame_post_draw` silloin tule. Suoraan sitä odottava testi seisoo, kunnes ikkuna on taas näkyvissä, ja
+näyttää jumiutuneelta. `ruutu.gd` (`kuva`, `otos` ja `piirra(self)`) piirtää ruudun silloin itse: käytä sitä.
+
 **Testikohtaukset ja ensimmäinen ilta (prologi):** `--scene=`/`--shot=` ilman lippua `--alku-ilta` alkaa ilman prologia:
 `main.gd` asettaa tarinaan lipun `yo_1` heti latauksen jälkeen (`Arki.testi_ilman_prologia()`), joten vanhat kohtaukset
 näkevät pihan kuten ennen (Santun puhe, valinnat, kauppa-auto, ideat, puuhat, avainvarkaus). Santun vastaankävely on
@@ -279,7 +286,9 @@ Kuvat `_tuckN_etu/_taka` ja `_tuck_liike_etu/_taka`.
 koppalakki, olkihattu (glam), mummon permanentti ja huopahattu sekä baretti (`Looks.add_beret`) sänki- ja pidemmällä tukalla. Kuvat `_etu`, `_taka` ja jokaisesta päästä `_paaN` (edestä),
 `_paasivuN` ja `_paatakaN`. Päähineet sovitetaan hahmon omaan kalloon: lippiksen avaruus `Looks._head_rest` + `cap_delta`,
 kiinteän offsetin hatut `Looks.attach_head` (kallon keskipiste `skull_fit`). Uusi hattu kiinnitetään `attach_head`illa,
-ei suoraan `attach("Head", ...)`: naisten ja miesten kallot ovat kiinnitysavaruudessa eri kohdissa.
+ei suoraan `attach("Head", ...)`: naisten ja miesten kallot ovat kiinnitysavaruudessa eri kohdissa. Kallo mitataan
+vartaloverkosta (`Looks.vartalo`), ei hahmon tiheimmästä verkosta: parta on vartaloa tiheämpi. Hatun alle painettu tukka
+palautuu `Character.tukka_vapaaksi(true)`:lla, kun hattu otetaan pois päästä.
 
 Kasvojen ja vartalon lisäosat (viikset `add_chaplin`, otsasuortuva `add_fringe`, sotilaspuku `add_army_uniform`: kaulus,
 olkalaput, rintataskut, napitus, vyö ja käsivarsinauha) sovitetaan hahmon omaan pintaan laskemalla, ei kiinteillä
@@ -556,7 +565,7 @@ paikallaan seisovan päähän eikä osu perääntyneeseen.
 
 `--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), jakkaroiden istujat istutettu `Seat.spot`in ja `Pose.sit`in kautta (kuvat `_domino_jakkara_koottu`, `_titty_twister_jakkara_koottu` edestä, sivuilta, ylhäältä ja takaa), Titty Twisterissä lauantaina amatööri-ilta kielletty, tanssijan törmäyskappale siirtyy hänen mukanaan, tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä ja sen loppu tallentaa, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 
-`--scene=ammunta`: kertausharjoituksen ammunta (`tools/testit/ammunta.gd`): aikaikkuna, varustus, kolme tulitehtävää (300 m ja 150 m makuulta, 50 m pystystä) tuulen korjauksella, taulu ja ruodut, hyvästä mitali ja ohi ammutusta huuti, rikkeet (ilman kuulosuojaimia, ennen TULTA), makuu- ja pystyasennon läpimenot (Asento.solids) ja kuvat `_am_*`. `--scene=sulkeiset` (`tools/testit/sulkeiset.gd`): aikaikkuna, koko kulku oikeilla vastauksilla, ennakointi ja väärä liike virheinä, rivi palaa paikalleen, lepoasennon läpimenot ja palkinto, kuvat `_su_*`.
+`--scene=ammunta`: kertausharjoituksen ammunta (`tools/testit/ammunta.gd`): aikaikkuna, varustus, kolme tulitehtävää (300 m ja 150 m makuulta, 50 m pystystä) tuulen korjauksella, taulu ja ruodut, hyvästä mitali ja ohi ammutusta huuti, rikkeet (ilman kuulosuojaimia, ennen TULTA), makuu- ja pystyasennon läpimenot (Asento.solids) ja kuvat `_am_*`. `--scene=sulkeiset [--ohjelma=0..4]` (`tools/testit/sulkeiset.gd`; ilman valintaa kaikki viisi ohjelmaa; `--ei-kuvia` mittaa ruutuajat ja kameran nykimisen ilman kuvakaappauksia, `--nyky` lisää 110 ms:n nykäyksiä ja `--pelkonen` pakottaa Pelkosen kääntymään ensin väärin): aikaikkuna, koko kulku oikeilla vastauksilla, ennakointi ja väärä liike virheinä, rivi palaa paikalleen, lepoasennon läpimenot ja palkinto, kuvat `_su_*`.
 `--scene=tarina_tila` (`tools/testit/tarina_tila.gd`, #157): tarinan tila ([tarinarunko.md](tarinarunko.md) "Tila pelissä"). Uusi peli
 (näytös 1, ei lippuja, luottamus 0, vain luku "1. Arki", tarinarivillä ei "Vaala" eikä "Kajaani"), mittarien rajaus ja näytös vain
 ylöspäin, tallennuksen kierros (`main._save_game` ja lataus uuteen `Quests`iin: rivi `TT kierros: … sama=true`) sekä vanhat tallennukset
@@ -1894,7 +1903,7 @@ keskeytys ilman palkkiota ja botin läpipeluu (14/14, kiitettävä, maine +2). T
 `--scene=vala` (`tools/testit/vala.gd`): valatilaisuus Hoikankankaan Lippukentällä. E-paikka, kyltti ja vihje, kiinni
 klo 16 ja maanantaina, aloitus perjantaina klo 12:30, rivistö (14 sotilasta, pelaaja eturivissä), rajaus (pelaaja
 vähintään 60 px; rivistö, komentaja, esilukija ja lippu ruudulla), ASENTO oikein, huojunta ilman korjausta (kallistus
-näkyy, horjahdus), korjaamalla pysyy pystyssä, nauru myöhässä ja pidätetty, vala (kuudestatoista vuorosta 14 oikein,
+näkyy, horjahdus), kunnianosoitus (katseen kulma, komentajan tervehdys), lakki kädessä valan ajan, korjaamalla pysyy pystyssä, nauru myöhässä ja pidätetty, vala (kuudestatoista vuorosta 14 oikein,
 huuto esilukijan päälle kirjataan kerran), käännöksen ennakointi, väärä näppäin marssikomentoon, marssi, loppu ja
 pisteet, paluu (ei rahaa, kello, päiväraja, ensikerta), toinen kerta estetty, keskeytys ja botin läpipeluu (100
 pistettä, kiitettävä, maine +3). Testi ohjaa `auto`-tilassa (`press`, `set_axis`, `set_voice`). Kuvat `_paikka`,
