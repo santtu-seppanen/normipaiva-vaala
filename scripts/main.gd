@@ -22241,9 +22241,16 @@ func _maybe_screenshot() -> void:
 				for i in 12:
 					await get_tree().process_frame
 				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
+			# Läpimenot (tools/testit/vaanto.gd): kädet, varret ja vartalo eivät mene pöydän läpi missään vaiheessa.
+			var vt: GDScript = load("res://tools/testit/vaanto.gd")
 			for ang in [0.0, 0.7, -0.7]:
 				vb._angle = ang
 				await vsnap.call("_%s.png" % str(ang))
+			for ang: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+				vb._angle = ang
+				for i in 25:
+					await get_tree().process_frame
+				vt.lapi(vb, "kulma %.1f" % ang)
 			var sc := Camera3D.new()
 			sc.fov = 45.0
 			vb.add_child(sc)
@@ -22278,12 +22285,17 @@ func _maybe_screenshot() -> void:
 				vb._angle = 1.5 if voitto else -1.5
 				while vb._phase == "wrestle":
 					await get_tree().process_frame
-				await vsnap.call("_paukku_%s.png" % ("voitto" if voitto else "havio"))
-				while vb._t < 1.6:
-					await get_tree().process_frame
-				await vsnap.call("_tulos_%s.png" % ("voitto" if voitto else "havio"))
-				while vb._t < 3.4:
-					await get_tree().process_frame
+				var vn := "voitto" if voitto else "havio"
+				await vsnap.call("_paukku_%s.png" % vn)
+				vt.lapi(vb, "paukku " + vn)
+				var kuvattu := false
+				for hetki: float in [0.8, 0.9, 1.0, 1.1, 1.25, 1.65, 2.1, 2.7, 2.9, 3.1, 3.35]:
+					while vb._t < hetki:
+						await get_tree().process_frame
+					vt.lapi(vb, "%s %.2f s" % [vn, hetki])
+					if hetki > 1.6 and not kuvattu:
+						kuvattu = true
+						await vsnap.call("_tulos_%s.png" % vn)
 			get_tree().quit()
 		"bikeside":
 			var cam := Camera3D.new()
