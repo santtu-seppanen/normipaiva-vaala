@@ -1,8 +1,9 @@
 extends Node
 ## Sulkeisharjoitus (scripts/sulkeiset_game.gd, main.gd _start_sulkeiset) varuskunnan takakentällä. Ajo:
 ## tools/testit/aja.sh scene sulkeiset. Tarkistaa: S1 aikaikkuna, S2 kulku oikeilla vastauksilla (kaikki komennot, ansat,
-## marssi ja seis), S3 ennakointi ja väärä liike ovat virheitä, S4 rivi palaa lopussa kasvot kouluttajaan, S5 lepoasento
-## ilman läpimenoja (kädet selän takana), S6 palkinto (lippu sulkeiset_lapi). Kuvat: <shot>_su_*.png.
+## marssi ja seis), S3 ennakointi ja väärä liike ovat virheitä, S4 rivi palaa lopussa kasvot kouluttajaan ja suunnilleen
+## paikalleen, S5 lepoasento ilman läpimenoja (kädet sivuilla, vasen jalka sivulla), S6 palkinto (lippu sulkeiset_lapi),
+## S7 rivi pysyy koossa (välit ja suunnat marssin ja käännösten jälkeen). Kuvat: <shot>_su_*.png.
 
 const Asento := preload("res://tools/testit/asento.gd")
 
@@ -42,8 +43,7 @@ func _frames(n := 4) -> void:
 
 func _snap(suffix: String) -> void:
 	await _frames(3)
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_shot_path(suffix))
+	await load("res://tools/testit/ruutu.gd").kuva(self, _shot_path(suffix))
 	print("kuva ", suffix)
 
 
@@ -68,7 +68,8 @@ func run() -> void:
 	var n := Asento.solids(me, g, 1.5)
 	_ok(n == 0, "S5 lepoasennossa läpimenoja %d" % n)
 	await _kuva(g, me, "lepo_takaa", Vector3(0.3, 1.3, 2.2), Vector3(0, 1.0, 0))
-	var kuvat := {3: "kaanto", 10: "marssi", 17: "toinen_kaanto"}
+	await _kuva(g, me, "lepo_edesta", Vector3(0.3, 1.3, -2.2), Vector3(0, 1.0, 0))
+	var kuvat := {0: "asento", 1: "kaannos", 3: "kaanto", 9: "marssi", 10: "seis", 12: "marssi2", 17: "toinen_kaanto"}
 	var vaara_tehty := false
 	var ennakoitu := false
 	var t0 := Time.get_ticks_msec()
@@ -101,8 +102,19 @@ func run() -> void:
 		if absf(wrapf(float(g._yaw[i]) - PI, -PI, PI)) > 0.01:
 			suunta_ok = false
 	_ok(suunta_ok, "S4 rivi lopussa kasvot kouluttajaan")
-	var paikka_ok := absf((g._people[g.ME] as Node3D).position.z) < 0.3
-	_ok(paikka_ok, "S4 rivi palasi paikalleen (z %.2f)" % (g._people[g.ME] as Node3D).position.z)
+	var mep: Vector3 = (g._people[g.ME] as Node3D).position
+	_ok(absf(mep.z) < 0.3 and absf(mep.x - g._x(g.ME)) < 1.6, "S4 rivi palasi paikalleen (z %.2f, x %.2f lähtöpaikasta)" % [mep.z, mep.x - g._x(g.ME)])
+	var vali_min := INF
+	var vali_max := 0.0
+	var suunta_max := 0.0
+	for i in g.N - 1:
+		var d: float = ((g._people[i + 1] as Node3D).position - (g._people[i] as Node3D).position).length()
+		vali_min = minf(vali_min, d)
+		vali_max = maxf(vali_max, d)
+	for i in g.N:
+		suunta_max = maxf(suunta_max, absf(wrapf((g._people[i] as Node3D).rotation.y - PI, -PI, PI)))
+	_ok(vali_min > g.DX - 0.12 and vali_max < g.DX + 0.12, "S7 rivin välit lopussa %.2f … %.2f m (alussa %.2f)" % [vali_min, vali_max, g.DX])
+	_ok(suunta_max < 0.02, "S7 hahmojen suunta lopussa kouluttajaan (suurin poikkeama %.1f°)" % rad_to_deg(suunta_max))
 	await _snap("loppu")
 	var grade: String = g.grade()
 	g._finish(false)

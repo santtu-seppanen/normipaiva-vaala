@@ -16,7 +16,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const Moottori := preload("res://scripts/moottori.gd")
 
-const JANI_LOOK := {"shirt": Color(0.85, 0.2, 0.3), "pants": Color(0.1, 0.35, 0.6), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
+const JANI_LOOK := {"kuka": "jani", "shirt": Color(0.85, 0.2, 0.3), "pants": Color(0.1, 0.35, 0.6), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.55, 0.4, 0.25), "height": 1.72, "bulk": -0.5,
 	"tracksuit": {"a": Color(0.1, 0.35, 0.6), "b": Color(0.85, 0.2, 0.3)}}
 
@@ -43,12 +43,12 @@ const KAASU := 5.2  # kaasun kulmakiihtyvyys (rad/s²)
 const PAINO := 3.6  # painon kulmakiihtyvyys keula vaakatasossa
 const VAIM := 1.2
 const TOYSSY := 0.7  # tien töyssyt heiluttavat keulaa (rad/s²)
-# Mopon malli (mopo.gd build_model).
+# Mopon malli (mopo_malli.gd).
 const AKSELI := Vector3(0, 0.3, 0.6)  # takapyörän akseli; pyörän säde = AKSELI.y
 const ETU_Z := -0.58  # etupyörän akseli
 const TANKO := Vector3(0.35, 1.08, -0.46)  # ohjaustangon kahvan pää
-const RENGAS_X := 0.05  # renkaan puolileveys
-const KAHVA_R := 0.028
+const RENGAS_X := 0.031  # renkaan puolileveys
+const KAHVA_R := 0.021
 
 var t  # temput.gd (rikos-osa): yhteiset apurit ja otto
 var _s := {}  # lavastus: root, vl, rata, cum, maa, jani, kuva {p, puoli}, totsat
@@ -359,12 +359,8 @@ func alku() -> bool:
 	var pyorat: Array[Node3D] = Mopo.build_model(malli)  # [etu, taka]
 	var kuski: Node3D = Mopo.make_rider(malli)
 	kuski.name = "Kuski"
-	# Kuski puristaa ohjaustangon kumikahvoja: sormet ja kämmen kiertyvät kahvan ja tangon pään ympäri, joten ne ovat
-	# läpimenotarkistuksessa pehmeitä (tarkoituksellinen sisäkkäisyys, ks. CLAUDE.md). Muu mopo on kiinteä.
-	for c: Node in malli.get_children():
-		if c is MeshInstance3D and (c as MeshInstance3D).mesh is CylinderMesh and absf((c as MeshInstance3D).position.y - TANKO.y) < 0.01 \
-				and absf((c as MeshInstance3D).position.z - TANKO.z) < 0.01:
-			c.set_meta("pehmea", true)
+	# Kuski puristaa ohjaustangon kumikahvoja (solmu Kahvat): sormet ja kämmen kiertyvät niiden ympäri, joten ne ovat
+	# läpimenotarkistuksessa pehmeitä (mopo_malli.gd, tarkoituksellinen sisäkkäisyys, ks. CLAUDE.md). Muu mopo on kiinteä.
 	malli.transform = _mopo_tf(0.0, 0.0)
 	Mopo.pose_rider(kuski)
 	var aani := Moottori.soitin(malli, "mopo", -5.0)
@@ -409,7 +405,7 @@ func alku() -> bool:
 
 ## Kuskin nojaus eteen keulan kulmasta (selkärangan kierto spine_01): otossa ja toistossa sama kaava.
 static func _nojaus(kulma: float) -> float:
-	return -0.15 - 0.45 * clampf(kulma / VIHREA_B, 0.0, 1.3)
+	return -float(Mopo.ISTUMA.pappa[1]) - 0.3 * clampf(kulma / VIHREA_B, 0.0, 1.3)
 
 
 ## Toiston aikana (temput.gd _toisto_tick, u = otto-aika): nauha tallentaa vain paikat ja animaation, joten kuskin
@@ -520,14 +516,14 @@ func tick(tt: float, dt: float) -> void:
 	if kulma >= VIHREA_A and kulma <= VIHREA_B:
 		o.keula = keula0 + dt
 		if int(float(o.keula)) > int(keula0):
-			Sfx.play("pickup", -8.0, 1.0 + 0.1 * int(float(o.keula)))
+			Sfx.nappi("puhe", 2.0)
 	o.alhaalla = float(o.alhaalla) + dt if kulma < ALHAALLA else 0.0
 	o.info = "MOPON KEULINTA   keula ylhäällä %s / %s s" % [_luku(minf(float(o.keula), TAVOITE)), _luku(TAVOITE)]
 	if kulma > KAATUU:
 		_kaadu()
 	elif float(o.keula) >= TAVOITE:
 		o.vaihe = "maali"
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 	elif float(o.alhaalla) > ALHAALLA_AIKA:
 		t._pieleen("Keula pysyi maassa: pelkkää ajelua ei kukaan katso. Uusi otto tötsiltä.")
 	elif float(o.s) >= MATKA:

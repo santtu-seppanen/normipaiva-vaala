@@ -35,6 +35,7 @@ const MopoRace := preload("res://scripts/mopo_race.gd")
 const Karry := preload("res://scripts/rikos/temppu_karry.gd")
 const TemppuPatsas := preload("res://scripts/rikos/temppu_patsas.gd")
 const TemppuTynnyri := preload("res://scripts/rikos/temppu_tynnyri.gd")
+const Kaljakori := preload("res://scripts/kaljakori.gd")
 const TemppuKeulinta := preload("res://scripts/rikos/temppu_keulinta.gd")
 const TemppuRulla := preload("res://scripts/rikos/temppu_rulla.gd")
 
@@ -575,7 +576,7 @@ func _aloita(id: String) -> void:
 		_otto.t = 0.0  # kisan omat lähtövalot: ei lähtölaskentaa päälle
 	_ui_rakenna()
 	game.get_tree().process_frame.connect(_nauhuri)
-	Sfx.play("pickup", -2.0, 1.4)
+	Sfx.nappi("valinta", 2.0)
 	game.tilat.first("temput_rec", 0.1)
 
 
@@ -654,7 +655,7 @@ func _pieleen(t: String) -> void:
 	_otto_lopeta()
 	_otto = {}
 	_siivoa(o, true)
-	Sfx.play("lose", -8.0)
+	Sfx.palaute("havio", -4.0)
 	game._show_message("OTTO MENI PIELEEN. " + t, 4.0)
 
 
@@ -710,7 +711,7 @@ func _valmis() -> void:
 	var o := _otto
 	_otto_lopeta()
 	_otto = {}
-	Sfx.play("win", -4.0)
+	Sfx.palaute("voitto")
 	var id: String = o.id
 	var eka := not tehdyt.has(id)
 	tehdyt[id] = game.day
@@ -1073,34 +1074,11 @@ func _t2_pelaaja_takaisin(paikalla: bool) -> void:
 
 # --- T5 Kaljakorikeinu ------------------------------------------------------------------------------------------------
 
-## Kaljakori (24 pullon muovikori): runko, kahva-aukot päädyissä, pullojen korkit ja valkoinen etikettikenttä kyljessä.
+## Kaljakori (kaljakori.gd), origo korin keskellä.
 func _t5_kori(parent: Node3D, vari: Color) -> Node3D:
 	var k := Node3D.new()
 	parent.add_child(k)
-	var d := T5_KORI
-	B.box(k, Vector3(d.x, d.y - 0.03, d.z), Vector3(0, -0.015, 0), vari, false)
-	var tumma := vari.darkened(0.35)
-	# Yläreunan kehä (kori on avoin: reunat erikseen, sisällä pullot).
-	for sx: float in [-1.0, 1.0]:
-		B.box(k, Vector3(0.025, 0.03, d.z), Vector3(sx * (d.x / 2.0 - 0.0125), d.y / 2.0 - 0.015, 0), vari.lightened(0.12), false)
-		B.box(k, Vector3(0.012, 0.045, 0.13), Vector3(sx * (d.x / 2.0 + 0.001), d.y / 2.0 - 0.075, 0), Color(0.05, 0.05, 0.05), false)  # kahva-aukko
-	for sz: float in [-1.0, 1.0]:
-		B.box(k, Vector3(d.x, 0.03, 0.025), Vector3(0, d.y / 2.0 - 0.015, sz * (d.z / 2.0 - 0.0125)), vari.lightened(0.12), false)
-		B.box(k, Vector3(d.x * 0.62, 0.1, 0.006), Vector3(0, -0.03, sz * (d.z / 2.0 + 0.002)), Color(0.93, 0.92, 0.86), false)  # etikettikenttä
-		B.box(k, Vector3(d.x * 0.5, 0.022, 0.007), Vector3(0, -0.015, sz * (d.z / 2.0 + 0.003)), tumma, false)
-	B.box(k, Vector3(d.x - 0.05, 0.004, d.z - 0.05), Vector3(0, d.y / 2.0 - 0.032, 0), Color(0.07, 0.06, 0.05), false)  # varjo pullojen välissä
-	var korkki := MultiMeshInstance3D.new()
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = B.cyl(0.02, 0.022, 0.012, 8)
-	(mm.mesh as CylinderMesh).material = B.mat(Color(0.78, 0.66, 0.25))
-	mm.instance_count = 24
-	for i in 24:
-		var cx := (float(i % 6) - 2.5) * (d.x - 0.07) / 6.0
-		var cz := (float(i / 6) - 1.5) * (d.z - 0.06) / 4.0
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(cx, d.y / 2.0 - 0.026, cz)))
-	korkki.multimesh = mm
-	k.add_child(korkki)
+	Kaljakori.rakenna(k, vari).position.y = -T5_KORI.y / 2.0
 	return k
 
 
@@ -1265,7 +1243,7 @@ func _t5_tick(t: float, dt: float) -> void:
 				if n >= T5_MAX:
 					_otto.vaihe = "voitto"
 					_otto["vt"] = 0.0
-					Sfx.play("win_small", -6.0)
+					Sfx.palaute("onnistuminen")
 				else:
 					_otto.vaihe = "nosto"
 					_otto["nt"] = 0.0
@@ -1819,8 +1797,7 @@ func _kuva(suffix: String) -> void:
 		if a.begins_with("--shot="):
 			path = a.substr(7).replace(".png", "%s.png" % suffix)
 	await game.get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	game.get_viewport().get_texture().get_image().save_png(path)
+	await load("res://tools/testit/ruutu.gd").kuva(game, path)
 	print("TEMPUT kuva " + path)
 
 

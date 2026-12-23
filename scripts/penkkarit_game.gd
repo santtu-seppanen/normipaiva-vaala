@@ -21,9 +21,11 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const V := preload("res://scripts/vehicles.gd")
+const Osat := preload("res://scripts/auto_osat.gd")
+const Rekka := preload("res://scripts/rekka.gd")
 const Hatut := preload("res://scripts/hatut.gd")
-const Pose := preload("res://scripts/pose.gd")
 const DOG := preload("res://assets/animals/ShibaInu.glb")
+const Lakit := preload("res://scripts/lakit.gd")
 
 const START_S := -14.0          # pelaajan paikka (lavan takaosa) alussa: ohjaamon keula noin s -5
 const END_S := 330.0            # pysähdys Raatihuoneentorin kohdalla
@@ -595,7 +597,7 @@ func _build_square() -> void:
 
 # --- Rekka, abit ja pelaaja -------------------------------------------------------------------------------------------
 
-## Penkkarirekka: kuorma-auton ohjaamo (vehicles.gd truck) ja 7 m:n lava laitoineen, kaiteineen, kankaineen ja
+## Penkkarirekka: kuorma-auton ohjaamo (rekka.gd veturi) ja 7 m:n lava laitoineen, kaiteineen, kankaineen ja
 ## viireineen. Kehys: origo pelaajan kohdalla maassa, -Z eteen; lavan lattia BED_Y, lava z -5,2…1,8.
 const TRUCK_X := 0.9
 const BED_Z := Vector2(-5.2, 1.8)
@@ -603,30 +605,17 @@ const BED_Z := Vector2(-5.2, 1.8)
 func _build_truck() -> void:
 	_rig = Node3D.new()
 	_stage.add_child(_rig)
-	var cab := V.paint(Color(0.72, 0.1, 0.08))
 	var dark := V.plastic()
 	var chrome := V.chrome()
 	var wood := Color(0.5, 0.36, 0.22)
-	V.part(_rig, B.boxm(Vector3(1.0, 0.3, 9.9)), Vector3(0, 0.75, -2.9), dark)
-	V.part(_rig, B.boxm(Vector3(2.5, 2.3, 2.3)), Vector3(0, 2.15, -6.5), cab)
-	V.part(_rig, B.boxm(Vector3(2.44, 0.5, 2.0)), Vector3(0, 3.55, -6.35), cab)
-	V.part(_rig, B.boxm(Vector3(2.2, 1.0, 0.04)), Vector3(0, 2.75, -7.66), V.glass())
-	V.part(_rig, B.boxm(Vector3(2.42, 0.16, 0.28)), Vector3(0, 3.33, -7.73), cab)
-	V.part(_rig, B.boxm(Vector3(1.6, 0.8, 0.05)), Vector3(0, 1.6, -7.67), dark)
-	for k in 5:
-		V.part(_rig, B.boxm(Vector3(1.56, 0.05, 0.06)), Vector3(0, 1.3 + k * 0.15, -7.69), chrome)
-	for sx: float in [-1.0, 1.0]:
-		V.part(_rig, B.boxm(Vector3(0.42, 0.2, 0.06)), Vector3(sx * 0.98, 1.2, -7.68), V.lamp(Color(1.0, 0.98, 0.9)))
-		V.part(_rig, B.boxm(Vector3(0.03, 0.8, 1.2)), Vector3(sx * 1.25, 2.7, -6.85), V.glass())
-		V.part(_rig, B.boxm(Vector3(0.12, 0.55, 0.22)), Vector3(sx * 1.62, 2.7, -7.35), dark)
-		V.part(_rig, B.boxm(Vector3(0.08, 0.06, 0.5)), Vector3(sx * 1.4, 2.95, -7.5), dark, Vector3(0, sx * 0.5, 0))
-		V.part(_rig, B.boxm(Vector3(0.3, 0.06, 0.6)), Vector3(sx * 1.22, 0.75, -6.65), chrome)
-		V.part(_rig, B.cyl(0.3, 0.3, 1.1, 14), Vector3(sx * 0.85, 0.95, -4.5), chrome, Vector3(PI / 2.0, 0, 0))
-		for wz: float in [-6.3, -0.2, 1.1]:
-			V.part(_rig, B.boxm(Vector3(0.62, 0.06, 1.3)), Vector3(sx * 0.98, 1.17, wz), dark)
-	V.part(_rig, B.boxm(Vector3(2.56, 0.4, 0.2)), Vector3(0, 0.82, -7.7), dark)
-	V.part(_rig, B.cyl(0.07, 0.07, 1.4, 8), Vector3(1.05, 3.4, -5.3), chrome)
-	_ball(_rig, Vector3(0, 3.82, -6.35), Vector3(1.15, 0.08, 0.95), SNOW, 10)  # lunta ohjaamon katolla
+	V.part(_rig, B.boxm(Vector3(1.0, 0.3, 7.6)), Vector3(0, 0.75, -1.8), dark)
+	var ohjaamo := Node3D.new()  # rekka.gd:n hytti, etuakseli kohdassa z -6,3
+	ohjaamo.position.z = -6.3 - Rekka.ETU
+	_rig.add_child(ohjaamo)
+	Rekka.veturi(ohjaamo, Color(0.72, 0.1, 0.08), "ABI-96", false)
+	V.part(_rig, B.cyl(0.06, 0.06, 2.5, 12), Vector3(1.0, 2.75, -5.32), chrome)  # pakoputki hytin takana
+	_ball(_rig, Vector3(0, 3.27, -7.0), Vector3(1.0, 0.05, 0.3), SNOW, 10)  # lunta ohjaamon katolla ja ilmanohjaimen päällä
+	_ball(_rig, Vector3(0, 3.87, -5.6), Vector3(0.95, 0.06, 0.16), SNOW, 10)
 	# Lava: lattia, puulaidat, kaide ja takalaita.
 	var bl := BED_Z.y - BED_Z.x
 	var bz := (BED_Z.x + BED_Z.y) * 0.5
@@ -647,18 +636,18 @@ func _build_truck() -> void:
 	_box(_rig, Vector3(2.5, 0.05, 0.05), Vector3(0, BED_Y + 1.15, BED_Z.y), Color(0.75, 0.75, 0.78))
 	for sx: float in [-1.24, 0.0, 1.24]:
 		_box(_rig, Vector3(0.06, 1.15, 0.06), Vector3(sx, BED_Y + 0.58, BED_Z.y), Color(0.75, 0.75, 0.78))
-	V.part(_rig, B.boxm(Vector3(0.3, 0.14, 0.05)), Vector3(-1.0, 0.95, BED_Z.y + 0.05), V.lamp(Color(0.8, 0.04, 0.03)))
-	V.part(_rig, B.boxm(Vector3(0.3, 0.14, 0.05)), Vector3(1.0, 0.95, BED_Z.y + 0.05), V.lamp(Color(0.8, 0.04, 0.03)))
+	V.part(_rig, B.boxm(Vector3(0.3, 0.14, 0.05)), Vector3(-1.0, 0.95, BED_Z.y + 0.05), Osat.valolasi(Osat.PUNAINEN))
+	V.part(_rig, B.boxm(Vector3(0.3, 0.14, 0.05)), Vector3(1.0, 0.95, BED_Z.y + 0.05), Osat.valolasi(Osat.PUNAINEN))
 	# Kankaat: kyljissä lakanabanderollit, takana LUKULOMALLE! ja ohjaamon takaseinässä ABI -96. Maalatut kirjaimet.
 	for sx: float in [-1.0, 1.0]:
 		var b := _plate(_rig, "KAJAANIN LYSEON ABIT -96", Color(0.97, 0.96, 0.92), Color(0.1, 0.2, 0.65), 0.7,
 			Vector3(sx * 1.3, BED_Y + 0.75, bz), sx * PI * 0.5, 96)
 		b.scale.x *= minf(1.0, (bl - 0.4) / (float(b.get_meta("width")) * b.scale.x))
 	_plate(_rig, "LUKULOMALLE!", Color(0.97, 0.96, 0.92), Color(0.8, 0.1, 0.1), 0.5, Vector3(0, BED_Y + 0.62, BED_Z.y + 0.06), 0.0, 96)
-	_plate(_rig, "ABI -96", Color(0.98, 0.85, 0.1), Color(0.1, 0.1, 0.12), 0.75, Vector3(0, 2.75, -5.33), 0.0, 96)
+	_plate(_rig, "ABI -96", Color(0.98, 0.85, 0.1), Color(0.1, 0.1, 0.12), 0.75, Vector3(0, 2.75, -5.43), 0.0, 96)
 	# Viirinauhat ohjaamon katolta takakaiteen kulmiin.
 	for sx: float in [-1.0, 1.0]:
-		var a := Vector3(sx * 1.1, 3.85, -5.5)
+		var a := Vector3(sx * 0.98, 3.86, -5.47)  # ilmanohjaimen takakulma
 		var b := Vector3(sx * 1.24, BED_Y + 1.18, BED_Z.y)
 		for k in 18:
 			var u := (k + 0.5) / 18.0
@@ -670,16 +659,13 @@ func _build_truck() -> void:
 	# Pyörät: etuakseli ja telit lavan alla.
 	for sx: float in [-0.98, 0.98]:
 		for wz: float in [-6.3, -0.2, 1.1]:
-			_wheels.append(V.wheel(_rig, Vector3(sx, 0.52, wz), 0.52, 0.34, 0, chrome, 0.55))
-	V.part(_rig, B.boxm(Vector3(0.6, 0.06, 0.03)), Vector3(0, 0.9, -7.82), V.paint(Color(0.97, 0.97, 0.95)))
-	var plate := _plate(_rig, "ABI-96", Color(0.97, 0.97, 0.95), Color(0.05, 0.05, 0.05), 0.1, Vector3(0, 0.9, -7.84), PI, 64)
-	plate.scale *= 1.0
+			_wheels.append(V.wheel(_rig, Vector3(sx, 0.52, wz), 0.52, 0.34, 0, V._mat("rekkavanne", Color(0.8, 0.8, 0.78), 0.35, 0.45), 0.55))
 	# Kuski ohjaamossa (vasemmalla), lippis.
-	var drv: Node3D = Looks.make(_rig, {"shirt": Color(0.25, 0.3, 0.38), "pants": Color(0.15, 0.17, 0.25), "shoes": Color(0.1, 0.08, 0.07),
+	var drv: Node3D = Looks.make(ohjaamo, {"shirt": Color(0.25, 0.3, 0.38), "pants": Color(0.15, 0.17, 0.25), "shoes": Color(0.1, 0.08, 0.07),
 		"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15), "height": 1.78, "belly": 0.6, "beard": true,
 		"mpfb_shirt": "long", "mpfb_pants": "long"})
 	drv.play("Driving", 0.0)
-	Pose.seat(drv, Vector3(0, 0, -1), Vector3(-0.55, 1.62, -6.55))
+	V.istuta(drv, "rekka", "kuski")
 	# Pelaaja: lyseon abi hiihtohaalarissa lavan perällä, karkkisäkki oikealla puolella.
 	_player = Looks.make(_rig, Looks.player("hiihtohaalari"))
 	_player.position = Vector3(0, BED_Y, 0)
@@ -695,17 +681,6 @@ func _build_truck() -> void:
 	_build_abis()
 
 
-func _pipo(c: Node3D, col: Color, k := 1.0) -> void:
-	var pipo := Node3D.new()
-	var cap := B.mesh(pipo, B.sphere(0.5, 14), Vector3.ZERO, col)
-	cap.scale = Vector3(0.21, 0.16, 0.22)
-	B.mesh(pipo, B.cyl(0.108, 0.11, 0.05, 16), Vector3(0, -0.035, 0), col.darkened(0.25))  # käänne
-	B.mesh(pipo, B.sphere(0.035, 8), Vector3(0, 0.085, 0), Color(0.95, 0.93, 0.88))  # tupsu
-	pipo.scale = Vector3.ONE * k
-	Looks.tuck_hair_if_hair(c)  # tukka pipon alle (V-132 b)
-	Looks.attach_head(c, pipo, Vector3(0, 0.142 if k >= 1.0 else 0.158, -0.005))  # käänne kulmakarvojen yläpuolelle (kuvasta)
-
-
 ## Mummon talvitakin helma lantiosta polviin (kartio ja napit, mummot.gd:n hameen mitoin).
 func _coat_hem(c: Node3D, col: Color, k: float) -> void:
 	var sk := Node3D.new()
@@ -715,17 +690,6 @@ func _coat_hem(c: Node3D, col: Color, k: float) -> void:
 		B.mesh(sk, B.sphere(0.009, 6), Vector3(0, 0.0 - b * 0.11, 0.155 + b * 0.012), col.darkened(0.55))
 	sk.scale = Vector3.ONE * k
 	c.attach("pelvis", sk, Vector3(0, 0.1, -0.01) * k)
-
-
-## Karvalakki: lieriö ja korvaläpät ruskeaa turkista.
-func _karvalakki(c: Node3D, col: Color) -> void:
-	var h := Node3D.new()
-	# Reunus otsan yläosaan, ei silmille (kuvasta: 0,03 m alempana peitti silmät).
-	B.mesh(h, B.cyl(0.112, 0.118, 0.1, 16), Vector3(0, 0.035, 0), col)
-	B.mesh(h, B.cyl(0.125, 0.125, 0.04, 16), Vector3(0, -0.012, 0), col.darkened(0.2))
-	for sx: float in [-1.0, 1.0]:
-		_box(h, Vector3(0.03, 0.08, 0.09), Vector3(sx * 0.12, -0.05, 0.01), col.darkened(0.15))
-	Looks.attach_head(c, h, Vector3(0, 0.15, 0))
 
 
 ## Abit lavalla: kuusi naamiaisasua (keksitty). Tavat: tanssi tai vilkutus (IK).
@@ -755,7 +719,7 @@ func _build_abis() -> void:
 				Looks.add_chaplin(c)
 				Looks.add_felt_hat(c, Color(0.06, 0.06, 0.07), 1.0)
 			"pipo":
-				_pipo(c, Color(0.95, 0.85, 0.1))
+				Lakit.pipo(c, Color(0.95, 0.85, 0.1))
 		var tapa := "tanssi" if i in [0, 3, 4] else "vilkku"
 		c.play("Dance" if tapa == "tanssi" else "Idle", 0.2, 0.8 + i * 0.07)
 		_abis.append([c, tapa, i * 0.9])
@@ -828,7 +792,7 @@ func _build_crowd() -> void:
 			p.h = float(look.get("height", 1.75))
 			match kind:
 				"lapsi", "lapsi_hanki":
-					_pipo(c, KID_COLS[(gi * 3 + j) % KID_COLS.size()].lightened(0.15), 0.92)
+					Lakit.pipo(c, KID_COLS[(gi * 3 + j) % KID_COLS.size()].lightened(0.15), {"raita": Color(0.93, 0.91, 0.86)} if j % 2 == 0 else {})
 				"mummo":
 					# Kuten mummot.gd: permanentti huopahatun alla ja talvitakin helma polviin.
 					var mk: float = float(p.h) / 1.8
@@ -837,13 +801,13 @@ func _build_crowd() -> void:
 					_coat_hem(c, look.shirt as Color, mk)
 				"aikuinen":
 					if (gi + j) % 2 == 0:
-						_karvalakki(c, Color(0.3, 0.22, 0.15))
+						Lakit.karvalakki(c, Color(0.3, 0.22, 0.15))
 					else:
-						_pipo(c, Color(0.2, 0.22, 0.3))
+						Lakit.pipo(c, Color(0.2, 0.22, 0.3), {"tupsu": null})
 				"lehtori":
-					_karvalakki(c, Color(0.55, 0.45, 0.35))
+					Lakit.karvalakki(c, Color(0.55, 0.45, 0.35))
 				"poliisi":
-					_karvalakki(c, Color(0.08, 0.1, 0.18))
+					Lakit.karvalakki(c, Color(0.1, 0.12, 0.2), Color(0.05, 0.06, 0.12), "poliisi")
 			c.play("Idle", 0.0, 0.9 + _rng.randf() * 0.2)
 			p.node = c
 			var bub := B.bubble(_stage, p.pos + Vector3(0, p.h + 0.55, 0))
@@ -1022,7 +986,7 @@ func tick(delta: float) -> void:
 			if _pt > 4.5 and _flying.is_empty():
 				_phase = "loppu"
 				_pt = 0.0
-				Sfx.play("win" if _frac() >= float(GRADES[1][0]) else "win_small", -8.0)
+				Sfx.palaute("voitto" if _frac() >= float(GRADES[1][0]) else "onnistuminen")
 		"loppu":
 			if (bot and _pt > 0.8) or (not bot and not auto and _pt > 1.0 and Input.is_action_just_pressed("interact")):
 				_end(false)
@@ -1267,7 +1231,7 @@ func _score(pts: int, label: String, p: Vector3, stat: String) -> void:
 	var col := Color(0.5, 0.95, 0.5) if pts > 0 else (Color(1.0, 0.45, 0.4) if pts < 0 else Color(0.85, 0.88, 0.95))
 	_pops.append({"pos": p + Vector3(0, 1.2, 0), "text": txt, "col": col, "t": 0.0})
 	if pts > 0:
-		Sfx.play("pickup", -12.0, 1.0 + pts * 0.08)
+		Sfx.nappi("puhe", 0.0, 1.0 + pts * 0.04)
 	elif pts < 0 and label == "päähän":
 		Sfx.play("punch", -14.0, 1.6)
 

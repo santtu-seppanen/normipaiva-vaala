@@ -38,7 +38,7 @@ const STAMP_HZ := 0.9      # leimasimen heilunta (jaksoa/s)
 const STAMP_ZONE := 0.38   # osuma-alue (|x| < tämä, asteikko -1..1)
 const MAX_QUEUE := 5
 const PALKKA := {"Kiitettävä": 35, "Hyvä": 28, "Välttävä": 20}
-const REISKA := {"shirt": Color(0.2, 0.3, 0.5), "pants": Color(0.2, 0.3, 0.5), "shoes": Color(0.2, 0.15, 0.1), "shoe": "saapas",
+const REISKA := {"kuka": "reiska", "shirt": Color(0.2, 0.3, 0.5), "pants": Color(0.2, 0.3, 0.5), "shoes": Color(0.2, 0.15, 0.1), "shoe": "saapas",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.35, 0.2), "beard": true, "height": 1.78, "belly": 0.5}  # rikos/getaway.gd REISKA_LOOK
 const GREY := Color(0.76, 0.76, 0.74)
 ## Äänestäjät: nimi, syntymävuosi, kotikunnan äänestysalue, todistus ("" = ei ole), tuttu lautakunnalle, luettelossa,
@@ -400,7 +400,7 @@ func _notef(t: String, good: bool) -> void:
 	_note_col = Color(0.45, 1.0, 0.55) if good else Color(1.0, 0.45, 0.4)
 	if not good:
 		_shake = 0.3
-		Sfx.play("alert", -10.0, 1.1)
+		Sfx.palaute("virhe")
 
 
 func _queue_pos(i: int) -> Vector3:
@@ -556,7 +556,7 @@ func _tick_voters(delta: float) -> void:
 					c.t = 0.0
 				"uurnalle":
 					c.tila = "ulos"
-					Sfx.play("pickup", -10.0, 0.8)
+					Sfx.play("paperi", -8.0)
 					_leave(c, [Vector3(3.45, 0, -3.0)])
 				"ulos":
 					n.queue_free()
@@ -652,7 +652,7 @@ func _finish_day() -> void:
 	_lopussa = true
 	_loppu_t = 0.0
 	_me_x = ME_POS.x
-	Sfx.play("win" if grade() == "Kiitettävä" else "win_small", -8.0)
+	Sfx.palaute("voitto" if grade() == "Kiitettävä" else "onnistuminen")
 	_pj.play("Idle_Talking", 0.2)
 
 

@@ -236,7 +236,7 @@ func _process(delta: float) -> void:
 				(_p if won else _j).celebrate()
 				_announce.text = "SÄÄ VOITTI!" if won else "%s VOITTI!" % foe.short
 				_say(_bubble_p if won else _bubble_j, _p if won else _j, (PLAYER_WIN if won else foe.win).pick_random())
-				Sfx.play("win" if won else "lose", -4.0)
+				Sfx.palaute("voitto" if won else "havio")
 			if _phase_t > 3.6:
 				_end()
 				return
@@ -844,10 +844,11 @@ func _build_siitari_stage(st: Node3D) -> void:
 	bar.position = Vector3(-9.0, 3.3, -13.9)
 	# Mopot ja autot parkissa.
 	var Mopo := load("res://scripts/mopo.gd")
-	for m in [[Vector3(-12, 0, -8.5), 1.4], [Vector3(-10.4, 0, -8.8), 1.7], [Vector3(10.5, 0, -8.6), -1.5]]:
+	for m in [[Vector3(-12, 0, -8.5), 1.4, "pappa", Color(0.1, 0.32, 0.6)], [Vector3(-10.4, 0, -8.8), 1.7, "sportti", Color(0.72, 0.08, 0.06)],
+			[Vector3(10.5, 0, -8.6), -1.5, "krossi", Color(0.3, 0.62, 0.12)]]:
 		var mp := Node3D.new()
 		st.add_child(mp)
-		Mopo.build_model(mp)
+		Mopo.build_model(mp, m[2], m[3], {"tuki": true})
 		mp.position = m[0]
 		mp.rotation.y = m[1]
 	B.box(st, Vector3(1.8, 1.3, 4.3), Vector3(14.5, 0.75, -7.0), Color(0.55, 0.12, 0.1), false)  # Lada

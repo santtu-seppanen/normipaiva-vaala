@@ -138,7 +138,7 @@ func _try_sign() -> void:
 	for i in rows.size():
 		if int(_vals[i][0]) == 0 or ha(i) <= 0.0:
 			_say("Rivi %d (%s) on kesken: kasvi ja pinta-ala puuttuu." % [i + 1, String(rows[i].nimi)], 3.5)
-			Sfx.play("lose", -10.0)
+			Sfx.palaute("virhe")
 			_confirm = false
 			return
 	if not _confirm:

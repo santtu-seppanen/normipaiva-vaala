@@ -8,6 +8,8 @@ extends CanvasLayer
 signal chosen(id: String)
 signal closed
 
+const Ilmeet := preload("res://scripts/ilmeet.gd")
+
 const W := 760.0
 const W2 := 1080.0  # ikkunan leveys, kun valinnat ovat kahdessa palstassa
 const PAD := 18.0
@@ -18,6 +20,9 @@ const RIVIVALI := 2.0
 const VALI := 6.0
 
 var speaker := ""
+var puhuja: Node3D  # hahmo, joka puhuu ikkunan repliikit (main.gd _talk_open): hahmon suu liikkuu (ilmeet.gd)
+var avain := ""  # keskusteluavain (main.gd TALKERS): kasvot haetaan sillä, kun hahmoa ei ole annettu (ilmeet.gd PUHUJAT)
+var _puhui: Node  # viimeksi puhunut hahmo (ilmeet.gd keskustelija): ikkunan sulkeminen vaientaa sen
 var _spoken := ""
 var _color := Color.WHITE
 var _line := ""
@@ -187,7 +192,8 @@ func close() -> void:
 		return
 	visible = false
 	_spoken = ""
-	Sfx.stop_speech()
+	Sfx.stop_speech(_puhui if is_instance_valid(_puhui) else (puhuja if is_instance_valid(puhuja) else null))
+	_puhui = null
 	closed.emit()
 
 
@@ -201,7 +207,8 @@ func _first_enabled() -> int:
 func _refresh() -> void:
 	if _line != "" and (_line != _spoken or not visible):
 		_spoken = _line
-		Sfx.speak("muu", _line)
+		_puhui = Ilmeet.keskustelija(avain, puhuja if is_instance_valid(puhuja) else null, _line)
+		Sfx.speak("muu", _line, _puhui)
 	_name.text = speaker.to_upper()
 	_name.add_theme_color_override("font_color", _color)
 	# Rivi, jossa on jo omat lainausmerkit (useampi puhuja tai kerrontaa: 'Jussi: "Moi."'), näytetään sellaisenaan.
@@ -236,6 +243,7 @@ func _refresh() -> void:
 			row.mouse_entered.connect(func() -> void:
 				if i != _sel:
 					_sel = i
+					Sfx.nappi("liike")
 					_refresh())
 			_list.get_child(i / ceili(_options.size() / float(palstat))).add_child(row)
 			_rows.append(row)
@@ -251,6 +259,7 @@ func _row_input(ev: InputEvent, i: int) -> void:
 
 func _choose() -> void:
 	if not _pages.is_empty():
+		Sfx.nappi("liike")
 		_line = _pages.pop_front()
 		_refresh()
 		return
@@ -259,9 +268,11 @@ func _choose() -> void:
 		return
 	var o: Dictionary = _options[_sel]
 	if not o.get("enabled", true):
+		Sfx.nappi("liike")
 		_info = o.get("reason", "Ei onnistu nyt.")
 		_refresh()
 		return
+	Sfx.nappi("puhe")
 	chosen.emit(o.id)
 
 
@@ -300,5 +311,6 @@ func _move(d: int) -> void:
 	if _options.is_empty():
 		return
 	_sel = (_sel + d + _options.size()) % _options.size()
+	Sfx.nappi("liike")
 	get_viewport().set_input_as_handled()
 	_refresh()

@@ -133,7 +133,7 @@ func _grab(at: Vector2) -> void:
 			_top = true
 			_say("Ylhäällä! Klikkaa tai paina Väli.", 99.0)
 			MG.sparks_burst(_sparks, _screen(_holds[best].p) + Vector2(0, -60), Color(1.0, 0.9, 0.4), 28)
-			Sfx.play("win_small", -6.0)
+			Sfx.palaute("onnistuminen")
 		else:
 			_say("Lepolava. Voimat palautuvat.", 1.8)
 	elif randf() < 0.06 + drunk * 0.35:
@@ -150,7 +150,7 @@ func _fall(why: String) -> void:
 	for h in _holds:
 		h.hang = 0.0
 	_say("%s Putosit lavalle." % why, 2.2)
-	Sfx.play("alert", -8.0, 0.5)
+	Sfx.palaute("virhe")
 
 
 func _process(delta: float) -> void:

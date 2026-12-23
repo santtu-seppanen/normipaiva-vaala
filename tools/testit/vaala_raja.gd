@@ -35,8 +35,7 @@ func _shot(tag: String, from: Vector3, to: Vector3, ui := false) -> void:
 	cam.current = true
 	for i in 6:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out + "/%s.png" % tag)
+	await load("res://tools/testit/ruutu.gd").kuva(self, out + "/%s.png" % tag)
 
 
 func _g(c: Vector2, up := 0.0) -> Vector3:
@@ -413,8 +412,7 @@ func _shots() -> void:
 	cam.current = false
 	for i in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out + "/e_ilmoitus.png")
+	await load("res://tools/testit/ruutu.gd").kuva(self, out + "/e_ilmoitus.png")
 	print("ILMOITUS ruudulla: '%s' %.1f s" % [main._msg.text, main._msg_time])
 	if main._msg.text == "":
 		_vika("ilmoitusta ei näy ruudulla")

@@ -406,6 +406,7 @@ func _process(delta: float) -> void:
 		_said_530 = true
 		_say("Kello 5.30: ensimmäiset keittiön valot syttyvät.", 3.5)
 	_tint.color.a = lerpf(0.3, 0.05, clampf((c - CLOCK0) / (CLOCK1 - CLOCK0), 0.0, 1.0))
+	Sfx.aika((CLOCK1 - c) / (CLOCK1 - CLOCK0) * DURATION)
 	if c >= CLOCK1:
 		_finish("Kello löi kuusi: väki hakee jo lehteään.")
 	_update_keys()
@@ -428,7 +429,7 @@ func press() -> void:
 	bx.done = true
 	if not bool(bx.tilaaja):
 		_vaarat += 1
-		Sfx.play("lose", -8.0)
+		Sfx.palaute("virhe")
 		_say("%s (%s) ei tilaa lehteä. Yksi lehti meni hukkaan." % [String(bx.addr), String(bx.nimi)], 3.5)
 	else:
 		bx.wet = _wet_next
@@ -580,7 +581,7 @@ func _finish(syy: String) -> void:
 	_loppu_t = 0.0
 	W.controls_enabled = false
 	W.velocity = Vector3.ZERO
-	Sfx.play("win" if _ajoissa and _vaarat == 0 else "win_small", -8.0)
+	Sfx.palaute("voitto" if _ajoissa and _vaarat == 0 else "onnistuminen")
 	_update_keys()
 
 

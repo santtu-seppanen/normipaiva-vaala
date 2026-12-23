@@ -37,14 +37,28 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> void:
+	var piirto := RenderingServer.render_loop_enabled  # --nopea: piirto päällä vain kuvan ajan
+	RenderingServer.render_loop_enabled = true
+	get_viewport().disable_3d = false
+	if not piirto:
+		await _frames(2)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	RenderingServer.render_loop_enabled = piirto
+	get_viewport().disable_3d = not piirto
 	print("kuva ", suffix)
 
 
-func _wait(g, cond: Callable, max_frames := 3000) -> bool:
+## askelia > 1: peli etenee monta askelta yhdessä ruudussa (kierros on noin 10 000 askelta, ja ruutuja tulee hitaalla koneella
+## alle 14 sekunnissa). Botti etenee aina 1/60 s askeleessa, joten pelin kulku ei muutu.
+func _wait(g, cond: Callable, max_frames := 3000, askelia := 1) -> bool:
 	var n := 0
 	while is_instance_valid(g) and not cond.call() and n < max_frames:
+		for i in askelia - 1:
+			g._process(1.0 / 60.0)
+			n += 1
+			if not is_instance_valid(g) or cond.call():
+				break
 		await get_tree().process_frame
 		n += 1
 	return is_instance_valid(g) and cond.call()
@@ -263,10 +277,10 @@ func run() -> void:
 		g2.finished.connect(func(r: Dictionary) -> void: res2.merge(r))
 		_ok(await _wait(g2, func() -> bool: return g2.phase() == "peli", 300), "kierros 1")
 		# Kierros 1 menee ohi (salin pelaaja voittaa aikanaan); kierroksella 2 pelaajan kaksi riviä ensin.
-		_ok(await _wait(g2, func() -> bool: return g2.round_i() == 1 and g2.phase() == "alku", 12000), "kierros 1 päättyi ilman pelaajaa")
+		_ok(await _wait(g2, func() -> bool: return g2.round_i() == 1 and g2.phase() == "alku", 12000, 20), "kierros 1 päättyi ilman pelaajaa")
 		var two: Array = g2.cards()[1].slice(5, 15)
 		g2.rig(two)
-		_ok(await _wait(g2, func() -> bool: return g2.called().size() >= 10, 4000), "kymmenen numeroa")
+		_ok(await _wait(g2, func() -> bool: return g2.called().size() >= 10, 4000, 10), "kymmenen numeroa")
 		g2.stamp_all_called()
 		await _frames(2)
 		_ok(g2.bingo_card() == 1, "kaksi riviä kortilla 2")

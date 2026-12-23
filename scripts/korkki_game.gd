@@ -17,7 +17,7 @@ const CAP_R := 0.03  # korkin säde (m): pog-kiekon kokoinen, jotta logo erottuu
 const CAP_H := 0.008
 const SWEET := 0.72
 const TOO_HARD := 0.93
-const JERE := {"shirt": Color(0.2, 0.55, 0.45), "pants": Color(0.2, 0.25, 0.42), "shoes": Color(0.92, 0.92, 0.92), "shoe": "lenkkari",
+const JERE := {"kuka": "jere", "shirt": Color(0.2, 0.55, 0.45), "pants": Color(0.2, 0.25, 0.42), "shoes": Color(0.92, 0.92, 0.92), "shoe": "lenkkari",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.85, 0.7, 0.35), "height": 1.62, "skin": Color(0.95, 0.77, 0.66), "belly": 0.0}
 
 var stack: Array = []  # [{key, up, oma}] (main.gd täyttää ennen lisäystä; oma = pelaajan panos)
@@ -399,7 +399,7 @@ func _next_turn() -> void:
 		_say = "%s Sää voitit %s, %s %d." % ["Pino on tyhjä." if _caps.is_empty() else "Kierrokset loppui, omat panokset takaisin.",
 			_kpl(_won_me.size()), opp_name, _won_teen.size()]
 		_say_t = 99.0
-		Sfx.play("win_small" if _won_me.size() >= _won_teen.size() else "lose", -4.0)
+		Sfx.palaute("onnistuminen" if _won_me.size() >= _won_teen.size() else "havio")
 		get_tree().create_timer(2.6).timeout.connect(_end.bind(false))
 		return
 	_turn = "teini" if _turn == "me" else "me"

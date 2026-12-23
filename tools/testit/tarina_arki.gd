@@ -270,7 +270,7 @@ func _kuva(nimi: String) -> void:
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var polku: String = arg.substr(7).get_base_dir().path_join("ta_%s.png" % nimi)
-			get_viewport().get_texture().get_image().save_png(polku)
+			(await load("res://tools/testit/ruutu.gd").otos(self)).save_png(polku)
 			main._testi_hud = false
 			print("TA kuva ", polku)
 

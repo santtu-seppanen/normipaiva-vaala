@@ -29,6 +29,7 @@ const SoittokuntaGame := preload("res://scripts/soittokunta_game.gd")
 const LehdenjakoGame := preload("res://scripts/lehdenjako_game.gd")
 const BusTraffic := preload("res://scripts/linja_autoliikenne.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
+const Polkupyora := preload("res://scripts/polkupyora.gd")
 
 const DATA := "res://assets/kajaani/kartta.json"
 const MAASTO := "res://assets/kajaani/maasto.bin"
@@ -4276,20 +4277,11 @@ func _flower_pot(parent: Node3D, at: Vector3) -> void:
 
 
 func _bicycle(parent: Node3D, at: Vector3, yaw: float, k: int) -> void:
-	var n := Node3D.new()
+	var laji: String = ["miesten", "naisten", "jopo", "naisten", "miesten", "jopo"][k % 6]
+	var vari: Color = [Color(0.1, 0.22, 0.14), Color(0.55, 0.06, 0.08), Color(0.9, 0.62, 0.08), Color(0.1, 0.16, 0.38), Color(0.09, 0.09, 0.1), Color(0.12, 0.42, 0.62)][k % 6]
+	var n := Polkupyora.rakenna(parent, laji, vari, {"tuki": true, "kori": k % 6 == 1})
 	n.position = at
 	n.rotation.y = yaw
-	parent.add_child(n)
-	var col: Color = [Color(0.15, 0.3, 0.6), Color(0.7, 0.1, 0.1), Color(0.2, 0.2, 0.2), Color(0.85, 0.85, 0.8)][k % 4]
-	for z: float in [-0.52, 0.52]:
-		B.mesh(n, B.cyl(0.34, 0.34, 0.03, 16), Vector3(0, 0.34, z), Color(0.1, 0.1, 0.1), Vector3(0, 0, 90))
-	B.tube(n, Vector3(0, 0.34, -0.52), Vector3(0, 0.75, -0.05), 0.02, col)
-	B.tube(n, Vector3(0, 0.75, -0.05), Vector3(0, 0.78, 0.42), 0.02, col)
-	B.tube(n, Vector3(0, 0.34, 0.52), Vector3(0, 0.78, 0.42), 0.02, col)
-	B.tube(n, Vector3(0, 0.34, -0.52), Vector3(0, 0.34, 0.0), 0.02, col)
-	B.tube(n, Vector3(0, 0.34, 0.0), Vector3(0, 0.75, -0.05), 0.02, col)
-	B.mesh(n, B.boxm(Vector3(0.12, 0.05, 0.25)), Vector3(0, 0.85, -0.1), Color(0.1, 0.1, 0.1))
-	B.mesh(n, B.boxm(Vector3(0.5, 0.03, 0.03)), Vector3(0, 0.95, 0.45), Color(0.6, 0.6, 0.6))
 
 
 ## Harjakatto laatikon päälle (harja X:n suuntaan), räystäät 0,6 m, harjan koristepalkki.
@@ -5940,7 +5932,7 @@ func _build_perho() -> void:
 		B.tube(root, chair + Vector3(sx, 0.42, 0.2), chair + Vector3(sx, 0.85, 0.3), 0.01, alu)
 	B.mesh(root, B.boxm(Vector3(0.46, 0.02, 0.42)), chair + Vector3(0, 0.42, 0), Color(0.2, 0.35, 0.25))  # pinta 0,43
 	B.mesh(root, B.boxm(Vector3(0.46, 0.4, 0.02)), chair + Vector3(0, 0.66, 0.26), Color(0.2, 0.35, 0.25), Vector3(-14, 0, 0))
-	var man := Looks.make(root, {"shirt": Color(0.55, 0.5, 0.35), "pants": Color(0.22, 0.3, 0.2), "hair": "Hair_Buzzed",
+	var man := Looks.make(root, {"kuka": "reijo", "shirt": Color(0.55, 0.5, 0.35), "pants": Color(0.22, 0.3, 0.2), "hair": "Hair_Buzzed",
 		"hair_color": Color(0.55, 0.55, 0.55), "height": 1.76, "belly": 0.4, "beard": true})
 	Looks.add_cap(man)
 	man.play("Sitting_Idle", 0.0)
@@ -7017,6 +7009,11 @@ var keittokoju: Node3D  # muikkukeittokoju torin rannan puoleisella reunalla (ke
 const TORI_ASFALTTI := 0.095  # torin asfalttikeskustan korkeus maaston (h) yllä
 var marjapoyta: Node3D  # pelaajan oma toripaikka rannan puoleisessa rivissä (torimyynti_game.gd); +Z = asiakkaiden puoli
 var tori_people: Array = []  # [hahmo, x0, x1, matka, suunta, z, juuri, maa]
+## Torikaupan osat (V-521): [solmu, paikan solmu, puolileveys]. Pöydät, teltat, pakettiautot ja myyjät ostajineen,
+## kahvikojun jono ja osa käytävän kulkijoista ovat torilla vain torikaupan aikaan (set_torikauppa).
+var tori_kauppa: Array = []
+const TORI_ILTA_VAKI := 3  # käytävän kulkijoista jäävät myös torikaupan ulkopuolella
+var _torikauppa_heti := true  # tultiin torille muualta (enter_at): vaihto kerralla, ei yksi kerrallaan
 
 
 func _build_tori() -> void:
@@ -7101,6 +7098,8 @@ func _build_tori() -> void:
 			node.position = at.call(cx, rz)
 			node.rotation.y = 0.0 if rz < 0.0 else PI  # myyntipuoli käytävälle
 			root.add_child(node)
+			if item[0] != "oma":
+				tori_kauppa.append([node, node, w / 2.0 + 1.0])
 			if item[0] == "oma":
 				_build_marjapoyta(root, cx, rz, ay)
 			match item[0]:
@@ -7151,7 +7150,8 @@ func _build_tori() -> void:
 				var cg: Vector3 = root.transform * cp
 				var ccol: Color = car_cols[rng.randi() % car_cols.size()]
 				if side < 0.0 or absf(x2) > 7.5:  # keittokojun edusta (rannan puoli) jää jonolle vapaaksi
-					B.parked_car(self, cg, root.rotation.y + (PI if side > 0.0 else 0.0), ccol)
+					# Suunta torin akselista (juuren kehys voi olla peilattu); parked_car ottaa asteita.
+					B.parked_car(self, cg, rad_to_deg(atan2(ay.x, ay.y)) + (180.0 if side > 0.0 else 0.0), ccol)
 			x2 += 2.6
 	# Kahvikoju ja grillikioski katujen puoleisissa kulmissa.
 	for e: Array in [[-hx + 3.5, "kahvi"], [hx - 3.5, "grilli"]]:
@@ -7162,8 +7162,13 @@ func _build_tori() -> void:
 		kn.rotation.y = -PI / 2.0 if kx < 0.0 else PI / 2.0  # luukku torille päin
 		root.add_child(kn)
 		_tori_kiosk(kn, e[1])
+		var jono := kn
+		if e[1] == "kahvi":  # kahvikoju palvelee torikaupan aikaan, grilli myös illalla
+			jono = Node3D.new()
+			kn.add_child(jono)
+			tori_kauppa.append([jono, kn, 3.0])
 		for q in 3:
-			var cu := Looks.make(kn, _tori_look(rng, true))
+			var cu := Looks.make(jono, _tori_look(rng, true))
 			cu.position = Vector3(-0.8 + q * 0.8, 0, 2.2 + q * 0.6)
 			cu.play("Idle", 0.0)
 			cu.anim.advance(rng.randf_range(0.0, 2.0))
@@ -7221,7 +7226,13 @@ func _build_tori() -> void:
 	# Kulkijoita käytävällä.
 	for k in 10:
 		var lz: float = -hz * 0.15 + rng.randf_range(-1.2, 1.2) if k % 2 == 0 else hz * 0.45 + rng.randf_range(-1.0, 1.0)
-		var ch := Looks.make(root, _tori_look(rng, true))
+		var vaki := root
+		if k >= TORI_ILTA_VAKI:
+			vaki = Node3D.new()
+			root.add_child(vaki)
+		var ch := Looks.make(vaki, _tori_look(rng, true))
+		if vaki != root:
+			tori_kauppa.append([vaki, ch, 1.0])
 		ch.play("Walk", 0.0)
 		tori_people.append([ch, -hx + 5.0, hx - 5.0, rng.randf_range(0.0, sz.x - 10.0), 1.0 if k % 3 else -1.0, lz, root, ground])
 	# Torin kehys (ax, ay) on peilattu, kun ranta on akselien "väärällä" puolella: tekstit (GRILLI, KAHVI, hintalaput,
@@ -7272,6 +7283,41 @@ func set_marjapoyta(auki: bool) -> void:
 	poyta.process_mode = Node.PROCESS_MODE_INHERIT if auki else Node.PROCESS_MODE_DISABLED
 	if spots.has("torimyynti"):
 		spots["torimyynti"][1] = MARJAPOYTA_AUKI if auki else MARJAPOYTA_KIINNI
+
+
+## Muu torikauppa samaan aikaan kuin oma pöytä (V-521, main.gd is_open "torimyynti"). Myyjät tulevat ja lähtevät yksi
+## kerrallaan, kun pelaaja ei katso: osa vaihtuu vasta, kun se ei ole kuvassa tai on kaukana. Torille muualta tultaessa
+## (_torikauppa_heti) kaikki vaihtuu kerralla. Kahvikoju, grilli, keittokoju, penkit ja parkkiautot ovat paikallaan aina.
+const TORIKAUPPA_KAUKANA := 90.0
+
+
+func set_torikauppa(auki: bool) -> void:
+	var heti := _torikauppa_heti
+	_torikauppa_heti = false
+	var cam: Camera3D = null
+	for osa: Array in tori_kauppa:
+		var n: Node3D = osa[0]
+		if n.visible == auki:
+			continue
+		if not heti:
+			if cam == null:
+				cam = get_viewport().get_camera_3d()
+			if cam != null and _tori_osa_kuvassa(cam, osa[1], osa[2]):
+				continue
+		n.visible = auki
+		n.process_mode = Node.PROCESS_MODE_INHERIT if auki else Node.PROCESS_MODE_DISABLED
+
+
+## Näkyykö torin osa kamerassa: keskikohta tai jokin sen reunoista (puolileveys r, kolme korkeutta) kuvakulmassa.
+func _tori_osa_kuvassa(cam: Camera3D, n: Node3D, r: float) -> bool:
+	var c := n.global_position
+	if c.distance_to(cam.global_position) > TORIKAUPPA_KAUKANA:
+		return false
+	for d: Vector3 in [Vector3.ZERO, Vector3(r, 0, 0), Vector3(-r, 0, 0), Vector3(0, 0, r), Vector3(0, 0, -r)]:
+		for y: float in [0.1, 1.2, 2.8]:
+			if cam.is_position_in_frustum(c + d + Vector3(0, y, 0)):
+				return true
+	return false
 
 
 ## Kainuun Sanomien jakelu (#111 idea 10, lehdenjako_game.gd): kyltti tolpassa talon (Kauppakatu 34) seinustalla ja
@@ -10074,7 +10120,7 @@ func _build_manta() -> void:
 		mo.position = gp + Vector3(-ts * (1.9 + k * 0.95), 0, -0.6 + k * 0.4)
 		mo.position.y = gl.call(mo.position.x, mo.position.z)
 		mo.rotation.y = PI * 0.5 + k * 0.25
-		Mopo.build_model(mo)
+		Mopo.build_model(mo, ["sportti", "krossi"][k], [Color(0.1, 0.3, 0.72), Color(0.88, 0.88, 0.85)][k], {"tuki": true})
 	var car_p := gp + Vector3(ts * 0.6, 0, 3.4)
 	B.parked_car(manta_porukka, Vector3(car_p.x, gl.call(car_p.x, car_p.z), car_p.z), 90.0 + ts * 8.0, Color(0.1, 0.1, 0.12))
 	var trng := RandomNumberGenerator.new()
@@ -11354,6 +11400,7 @@ func enter_at(pos: Vector3, yaw: float) -> void:
 		_mopo_off(false)
 	active = true
 	busy = false
+	_torikauppa_heti = true
 	_enter_frame = Engine.get_process_frames()
 	walker.process_mode = Node.PROCESS_MODE_INHERIT
 	walker.visible = true

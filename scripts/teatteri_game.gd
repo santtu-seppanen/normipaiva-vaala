@@ -140,10 +140,10 @@ const SCRIPT := [
 	{"t": "end"},
 ]
 const ACTORS := {
-	"hilma": {"name": "Hilma", "look": {"model": "female", "shirt": Color(0.42, 0.18, 0.2), "pants": Color(0.25, 0.14, 0.16), "shoes": Color(0.15, 0.1, 0.08),
+	"hilma": {"name": "Hilma", "look": {"kuka": "hilma_teatteri", "model": "female", "shirt": Color(0.42, 0.18, 0.2), "pants": Color(0.25, 0.14, 0.16), "shoes": Color(0.15, 0.1, 0.08),
 		"shoe": "kavelykenka", "hair": "", "perm_col": Color(0.55, 0.42, 0.3), "hair_color": Color(0.55, 0.42, 0.3), "height": 1.64,
 		"skin": Color(1.0, 0.88, 0.8), "skirt": Color(0.3, 0.16, 0.18), "shorts_y": 0.35, "bare_skin": Color(0.55, 0.42, 0.36), "belly": 0.3}},
-	"matti": {"name": "Matti", "look": {"shirt": Color(0.78, 0.74, 0.62), "pants": Color(0.24, 0.26, 0.32), "shoes": Color(0.2, 0.14, 0.1),
+	"matti": {"name": "Matti", "look": {"kuka": "matti", "shirt": Color(0.78, 0.74, 0.62), "pants": Color(0.24, 0.26, 0.32), "shoes": Color(0.2, 0.14, 0.1),
 		"shoe": "saapas", "hair": "Hair_SimpleParted", "hair_color": Color(0.75, 0.6, 0.35), "height": 1.8, "skin": Color(1.0, 0.86, 0.76),
 		"flannel": true, "bulk": -0.2}},
 	"neuvos": {"name": "Kauppaneuvos", "look": {"shirt": Color(0.12, 0.12, 0.15), "pants": Color(0.12, 0.12, 0.15), "shoes": Color(0.05, 0.05, 0.05),
@@ -496,7 +496,7 @@ func _mistake(t: String) -> void:
 	_say_narr(t, 3.0)
 	_laugh_t = 2.5
 	_laugh.play()
-	Sfx.play("lose", -14.0)
+	Sfx.palaute("virhe", -6.0)
 
 
 func _take(p: String) -> void:
@@ -507,7 +507,7 @@ func _take(p: String) -> void:
 	_holding = p
 	_carry["pl"] = _props[p]
 	_props[p].rotation = Vector3.ZERO
-	Sfx.play("pickup", -8.0)
+	Sfx.nappi("poiminta", -3.0)
 	_say_narr("Otit pöydältä: %s." % PROP_NAMES[p], 2.0)
 
 
@@ -546,10 +546,10 @@ func _resolve(id: String, how: String) -> void:
 	_done[id] = how
 	if how == "ok":
 		_ok += 1
-		Sfx.play("pickup", -14.0, 1.4)
+		Sfx.palaute("onnistuminen", -8.0)
 	elif how == "myoha":
 		_late += 1
-		Sfx.play("lose", -16.0)
+		Sfx.palaute("virhe", -8.0)
 	var c: Dictionary = CUES[id]
 	if how != "ok" and c.kind == "rope":
 		_fly_down[int(c.rope)] = bool(c.down)  # inspisientti vetää itse
@@ -700,7 +700,7 @@ func _finish() -> void:
 		("Ihan kelpo ensi-ilta. Muutama kömmähdys, mutta kukaan ei huomannut... melkein." if s >= 0.5 else
 		"Ohjaaja: \"Huomenna joku muu vetää köysiä.\"")
 	_say_narr("Esirippu! %d / %d vihjettä ajallaan, virheitä %d. %s" % [_ok, CUES.size(), _wrong, grade], 99.0)
-	Sfx.play("win_small" if s >= 0.8 else "lose", -6.0)
+	Sfx.palaute("onnistuminen" if s >= 0.8 else "havio")
 
 
 func _end(quit: bool) -> void:

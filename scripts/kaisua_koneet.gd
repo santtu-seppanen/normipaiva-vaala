@@ -10,6 +10,8 @@ extends RefCounted
 
 const B := preload("res://scripts/build.gd")
 const V := preload("res://scripts/vehicles.gd")
+const Osat := preload("res://scripts/auto_osat.gd")
+const Muoto := preload("res://scripts/auto_muoto.gd")
 
 const RED := Color(0.72, 0.14, 0.06)  # traktori ja työkoneet
 const COMBINE_RED := Color(0.78, 0.2, 0.06)
@@ -100,7 +102,7 @@ static func traktori(parent: Node3D) -> Dictionary:
 	var body := Node3D.new()
 	body.name = "Runko"
 	parent.add_child(body)
-	var red := V.paint(RED)
+	var red := Osat.maali(RED, "traktori", -T_WHEELBASE, T_REAR_R * 0.8, 0.0)
 	var dark := _m(Color(0.14, 0.14, 0.15), 0.6, 0.3)
 	var steel := _m(Color(0.42, 0.42, 0.44), 0.45, 0.6)
 	var engine := _m(Color(0.3, 0.3, 0.32), 0.55, 0.4)
@@ -130,7 +132,8 @@ static func traktori(parent: Node3D) -> Dictionary:
 		var lamp := Vector3(sx * 0.4, 1.28, -1.78)
 		_p(body, B.boxm(Vector3(0.12, 0.05, 0.1)), Vector3(sx * 0.33, 1.28, -1.78), red)
 		_p(body, B.cyl(0.085, 0.085, 0.12, 14), lamp, chrome, Vector3(PI / 2.0, 0, 0))
-		_p(body, B.cyl(0.07, 0.07, 0.02, 14), lamp + Vector3(0, 0, -0.06), V.lamp(Color(1.0, 0.97, 0.85)), Vector3(PI / 2.0, 0, 0))
+		_p(body, B.sphere(0.084, 14), lamp + Vector3(0, 0, 0.055), chrome).scale = Vector3(1, 1, 0.7)  # lyhdyn pyöreä selkä
+		Osat.umpio(body, lamp + Vector3(0, 0, -0.061), Vector2(0.148, 0.148), Vector3.ZERO, true)
 	# Pakoputki äänenvaimentimineen ja sadeläppä, esipuhdistin ja polttoainesäiliön korkki.
 	_p(body, B.cyl(0.045, 0.045, 0.85, 10), Vector3(0.17, 1.86, -1.5), dark)
 	_p(body, B.cyl(0.075, 0.075, 0.34, 12), Vector3(0.17, 1.72, -1.5), dark)
@@ -177,15 +180,11 @@ static func traktori(parent: Node3D) -> Dictionary:
 			_p(body, B.boxm(Vector3(0.26, 0.012, 0.03)), Vector3(sx * 0.44, T_PLATE_Y + 0.006, -0.33 + i * 0.14), dark)
 	# Kaarevat takalokasuojat (kaari taka-akselin ympäri, -Z eteen) ja takavalot.
 	for sx in [-1.0, 1.0]:
-		var prev := Vector3.ZERO
-		for k in 9:
-			var th := lerpf(0.25, PI - 0.4, k / 8.0)
-			var q := Vector3(sx * 0.78, T_REAR_R + sin(th) * 0.8, cos(th) * 0.8)
-			if k > 0:
-				V.slab(body, prev, q, 0.44, 0.035, red)
-			prev = q
+		Osat.kaaripelti(body, sx * 0.78, 0.44, 0.818, 0.035, T_REAR_R, 0.0, 0.25, PI - 0.4, red)
 		_p(body, B.boxm(Vector3(0.03, 0.42, 0.75)), Vector3(sx * 0.56, 1.12, 0.06), red)  # sisäsivu
-		_p(body, B.boxm(Vector3(0.07, 0.07, 0.05)), Vector3(sx * 0.78, 1.15, 0.79), V.lamp(Color(0.8, 0.05, 0.03)))
+		# Takavalo lokasuojan pinnassa: 37 astetta akselin vaakatasosta ylös, kaaren säteen (0,818) päässä.
+		var va := 0.64
+		_p(body, B.boxm(Vector3(0.08, 0.07, 0.05)), Vector3(sx * 0.78, T_REAR_R + sin(va) * 0.833, cos(va) * 0.833), Osat.valolasi(Osat.PUNAINEN), Vector3(-va, 0, 0))
 	# Etuakseli ja keskinivel.
 	_p(body, B.boxm(Vector3(1.32, 0.1, 0.12)), Vector3(0, T_FRONT_R, -T_WHEELBASE), steel)
 	_p(body, B.boxm(Vector3(0.2, 0.2, 0.3)), Vector3(0, T_FRONT_R + 0.12, -T_WHEELBASE), engine)
@@ -202,7 +201,7 @@ static func traktori(parent: Node3D) -> Dictionary:
 	for sx in [-1.0, 1.0]:
 		_p(body, B.boxm(Vector3(0.08, 0.9, 0.16)), Vector3(sx * 0.5, 1.08, -0.38), red)
 		_p(body, B.boxm(Vector3(0.12, 0.12, 0.3)), Vector3(sx * 0.48, 0.66, -0.38), red)
-	_merge(body, "traktori")
+	V._merge_parts(body, 0, "kaisua/traktori", Muoto.pehmea("traktori"))
 	_rim(body, T_WHEEL, T_WHEEL_TILT, 0.17, 0.2, black)
 	# Pyörät: takana kuviopinnat (rivit vinoon), edessä ohjausnivelet.
 	var rim := V.paint(Color(0.82, 0.8, 0.76))
@@ -221,11 +220,11 @@ static func traktori(parent: Node3D) -> Dictionary:
 	loader.name = "Kuormain"
 	loader.position = T_LOADER
 	parent.add_child(loader)
-	var arm_mat := red
+	var arm_mat := Osat.maali(RED, "kuormain", 50.0, 0.3)
 	for sx in [-1.0, 1.0]:
 		var a := Vector3(sx * 0.5, 0, 0)
 		var bend := Vector3(sx * 0.5, -0.28, -1.36)
-		var tip := Vector3(sx * 0.5, T_SPEAR_LOW.y - T_LOADER.y + 0.05, T_SPEAR_LOW.z - T_LOADER.z + 0.45)
+		var tip := Vector3(sx * 0.5, T_SPEAR_LOW.y - T_LOADER.y + 0.05, T_SPEAR_LOW.z - T_LOADER.z + 0.52)  # levyn taakse: pää pisti levystä läpi
 		_beam(loader, a, bend, 0.08, 0.12, arm_mat)
 		_beam(loader, bend, tip, 0.08, 0.12, arm_mat)
 		_tube(loader, Vector3(sx * 0.56, -0.72, -0.18), Vector3(sx * 0.56, -0.2, -0.95), 0.04, _m(Color(0.86, 0.87, 0.89), 0.3, 0.6))
@@ -237,7 +236,7 @@ static func traktori(parent: Node3D) -> Dictionary:
 	loader.add_child(spear)
 	_p(spear, B.boxm(Vector3(1.2, 0.7, 0.06)), Vector3(0, 0.12, 0), _m(Color(0.16, 0.16, 0.17), 0.6, 0.3))
 	for sx in [-0.42, 0.42]:
-		_p(spear, B.boxm(Vector3(0.08, 0.7, 0.1)), Vector3(sx, 0.12, 0.02), arm_mat)
+		_p(spear, B.boxm(Vector3(0.08, 0.72, 0.1)), Vector3(sx, 0.12, 0.035), arm_mat)  # levyn takana: samassa tasossa pinnat välkkyivät
 	_tube(spear, Vector3(0, 0, 0), Vector3(0, 0, -1.05), 0.025, steel)
 	_p(spear, B.cyl(0.0, 0.025, 0.12, 8), Vector3(0, 0, -1.11), steel, Vector3(-PI / 2.0, 0, 0))
 	for sx in [-0.38, 0.38]:

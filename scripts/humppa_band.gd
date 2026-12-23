@@ -33,6 +33,8 @@ var speaker := true
 var current_song := {}
 var _player: AudioStreamPlayer3D
 var _pending := {}
+var _tehtava := -1  # renderöinnin tunnus säievarannossa (-1 = ei käynnissä)
+var _tila := {}  # sen keskeytyslippu
 var _song_left := -1.0  # äänitteen jäljellä oleva aika (s); -1 = syntetisoitu silmukka
 
 
@@ -69,12 +71,29 @@ func request(song: Dictionary) -> void:
 		_pending = song  # säie on jo käynnissä: uusin toive voittaa
 		return
 	_pending = song
-	WorkerThreadPool.add_task(func() -> void:
-		var pcm := Synth.render_bytes(song)
+	var tila := {"seis": false}
+	_tila = tila
+	_tehtava = WorkerThreadPool.add_task(func() -> void:
+		var pcm := Synth.render_bytes(song, tila)
 		_rendered.call_deferred(song, pcm))
 
 
+## Pelistä poistuttaessa kesken oleva renderöinti keskeytetään ja odotetaan loppuun: muuten Godot jää lopetuksessa
+## odottamaan säievarantoa eikä prosessi pääty.
+func _exit_tree() -> void:
+	if _tehtava >= 0:
+		_tila.seis = true
+		WorkerThreadPool.wait_for_task_completion(_tehtava)
+		_tehtava = -1
+
+
 func _rendered(song: Dictionary, pcm: PackedByteArray) -> void:
+	if _tehtava >= 0:
+		WorkerThreadPool.wait_for_task_completion(_tehtava)
+		_tehtava = -1
+	if pcm.is_empty():  # keskeytetty
+		_pending = {}
+		return
 	var wav := Synth.store(song, pcm)
 	var want := _pending
 	_pending = {}

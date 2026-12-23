@@ -14,6 +14,7 @@ signal finished(r: Dictionary)
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Kirjastoauto := preload("res://scripts/kirjastoauto.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const TIME := 70.0
 const COLS := 16
@@ -362,6 +363,7 @@ func _say(who: Node3D, text: String, secs := 4.0) -> void:
 	_bubble = text
 	_bubble_t = secs
 	_bubble_h = 1.72 if who == _maire else 1.6
+	Ilmeet.repliikki(who, text)  # Mairen suu liikkuu omasta kuplasta (kupla piirretään ruudulle, ei Sfx.speak)
 
 
 func _hylly(col: int, row: int) -> int:
@@ -425,6 +427,7 @@ func _process(delta: float) -> void:
 	_phase_t += delta
 	if _phase in ["varaus", "oma"]:
 		_t_left -= delta
+		Sfx.aika(_t_left)
 		if _phase == "varaus" and _hints >= 1 and _hints <= 2 and _phase_t > HINT_AT[_hints - 1] and _bubble_t < 1.0:
 			_give_hint()
 		if _t_left <= 0.0:
@@ -462,6 +465,7 @@ func _move(d: Vector2i) -> void:
 	if _phase != "varaus" and _phase != "oma":
 		return
 	_cur = Vector2i(posmod(_cur.x + d.x, COLS), clampi(_cur.y + d.y, 0, ROWS - 1))
+	Sfx.nappi("liike")
 	Sfx.play("step_wood", -22.0, 1.5)
 
 
@@ -540,19 +544,19 @@ func _take() -> void:
 		return
 	if blocked(_cur.x, _cur.y):
 		_say(_hilja, "Hetki vaan, minä katson tästä vielä.", 2.5)
-		Sfx.play("alert", -16.0, 0.9)
+		Sfx.palaute("virhe", -8.0)
 		return
 	if _phase == "varaus":
 		if _cur != _target:
 			_r.vaarat = int(_r.vaarat) + 1
 			_t_left = maxf(0.0, _t_left - WRONG_COST)
-			Sfx.play("lose", -14.0)
+			Sfx.palaute("virhe", -6.0)
 			_busy = 0.4
 			_give_hint("Ei se ole %s. " % String(b.nimi))
 			return
 		_r.varaus = true
 		_fly_to_desk(b)
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 		_busy = 1.5
 		_maire.play("Interact", 0.15)
 		var tw := create_tween()
@@ -572,7 +576,7 @@ func _take() -> void:
 	_r.oma_tekija = String(b.tekija)
 	_r.oma_hylly = _hylly(_cur.x, _cur.y)
 	_fly_to_desk(b)
-	Sfx.play("pickup", -6.0)
+	Sfx.nappi("poiminta")
 	_busy = 1.4
 	_maire.play("Interact", 0.15)
 	var tw3 := create_tween()
@@ -657,7 +661,7 @@ func _tick_hilja(delta: float) -> void:
 func _timeout() -> void:
 	if _phase == "varaus":
 		_say(_maire, "Nyt on lähdettävä, Nuojualla odotetaan. Etsin Santun varauksen ensi viikoksi.", 5.0)
-		Sfx.play("lose", -8.0)
+		Sfx.palaute("havio", -4.0)
 	else:
 		_say(_maire, "Aikataulu kutsuu. Ensi viikolla ehdit valita rauhassa.", 4.0)
 	Sfx.play("horn", -10.0, 0.7)

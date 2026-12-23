@@ -52,7 +52,15 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen.
 
-`tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento (läpimenotarkistus `Asento.solids` ja kuvat sivusta, edestä ja ylhäältä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
+`tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento jokaisella mopomallilla, kyytiläinen ja turnajaisten ritari (`--osa=pappa|sportti|krossi|kyyti|ritari` ajaa yhden; läpimenotarkistus `Asento.solids`, ote kahvoista ja kuvat sivusta, edestä, ylhäältä ja käsistä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
+
+`tools/testit/aja.sh tscn tools/testit/mopo_kuvat.tscn [--tyyli=pappa]`: mopomallit (pappa, sportti, krossi) joka suunnasta ja mittojen tarkistus (`docs/muoto.md`).
+`tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn`: laskostettu hame (`hame.gd`) käyttäjillään seistessä, kävellessä ja istuessa (`docs/muoto.md`).
+`tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn --jokainen [--auto=saab]`: jokainen ajoneuvo yksin läheltä neljästä suunnasta sekä henkilö- ja pakettiautojen katon ja pilarien kulmat (`_katto`).
+`tools/testit/aja.sh tscn tools/testit/lakit_kuvat.tscn [--laji=suikka]`: päähineet (`lakit.gd`) neljässä päässä neljästä suunnasta ja tukan läpitulon tarkistus (`docs/lakit.md`).
+`tools/testit/aja.sh tscn tools/testit/pyora_kuvat.tscn`: polkupyörät (`polkupyora.gd`) joka suunnasta ja mittojen tarkistus (`docs/polkupyorat.md`).
+`tools/testit/aja.sh tscn tools/testit/vene_kuvat.tscn [--osa=vene|soutu|mitta]`: soutuvene ja kalastuspelin soutaja, läpimenot ja otteet koko vedosta (`docs/soutuvene.md`).
+`tools/testit/aja.sh tscn tools/testit/riista_kuvat.tscn [--laji=metso]`: metsästyksen eläimet joka tilassa ja jalkojen korkeus maasta (`docs/riista.md`).
 
 `tools/testit/aja.sh tscn tools/testit/laituri_peli.tscn`: laiturin korjaus (`laituri_game.gd`) ilman koko peliä, noin minuutti: vääntö, uusi
 lauta, magneetti, napautus, peukalo, täydet iskut, pelkkä naputtelu, vino naula, puuska ja lyöntipinnan osuma kantaan; 12 kuvaa. Rivit `LG OK`.
@@ -64,11 +72,58 @@ Santun kasvava pino.
 
 `tools/testit/aja.sh tscn tools/testit/ote.tscn`: sylinteriote (`scripts/ote.gd`, [ote.md](ote.md)): kolme hahmoa pitävät tölkkiä ja pulloa; sormien, peukalon, kämmenen ja tenarin rako esineeseen (OTE-rivit), lähikuvat käsistä ja pysty-otteen kallistus kyynärpään kanssa ja ilman.
 
+`tools/testit/aja.sh tscn tools/testit/ilmeet.tscn [--hahmot=santtu,sinikka] [--iso=nauru,tuska]`: kasvojen ilmeet (`scripts/ilmeet.gd`,
+[ilmeet.md](ilmeet.md)): koontikuvat kahdeksasta ilmeestä edestä, vinosta ja sivulta sekä jokainen kanava yksin; tarkistaa, että
+jokainen kanava liikuttaa kasvoja ja että ilmeet palaavat, kun rungon verkko vaihdetaan. `--video ... --esitys` tekee videon
+räpytyksestä, ilmeiden vaihdosta ja puheesta.
+`tools/testit/aja.sh tscn tools/testit/ilmeet_peli.tscn`: ilmeiden kytkentä peliin (päähahmojen kasvot avaimesta `kuka`, puhuja
+kuplasta, keskusteluikkunasta ja ääniryhmästä, sävy repliikistä, ääni, laulu, osuma-animaatio, `restyle`), PELI-rivit ja
+lähikuvat. `tools/testit/aja.sh scene ilmeet_peli`: sama oikeassa pelissä mökin pihalla (Santun kupla ja keskusteluikkuna,
+pelaajan repliikki), ILMEPELI-rivit, kuvat `_1_kupla_peli`, `_1_kupla_lahi`, `_2_ikkuna_peli`, `_2_ikkuna_lahi`, `_3_pelaaja_lahi`.
+`tools/testit/aja.sh tscn tools/testit/ilmeet_hahmot.tscn`: sivuhahmojen kasvot (49 hahmoa pelin omista ulkonäöistä:
+kasvot avaimesta `kuka`, tunnus, muotoavaimet, hampaat), HAHMO-rivit ja lähikuvien koonnit `koonti_1.png` ja `koonti_2.png`.
+
+`tools/testit/aja.sh --kiintea tscn tools/testit/sulkeisasennot.tscn [--vain=hoikka]`: sulkeisjärjestyksen asennot ja liikkeet
+(`scripts/sulkeis.gd`, [sulkeisjarjestys.md](sulkeisjarjestys.md)) kolmella vartalolla (hoikka, pelaaja, portin vartiomies): asento, lepo, käännökset, lähtöaskel,
+tahtimarssi ja pysähdys mitataan verkon pinnasta (kantojen väli, pohjat maassa, nyrkin rako reiteen, peukalo, käsien
+ääriasennot, luisto, läpimenot) ja kuvataan edestä, sivulta, takaa ja ylhäältä sekä lähikuvina. `SULKEIS_LOKI=1` tulostaa
+sovituksen mitat. Aja `--kiintea`-valinnalla: liikkeen mittaukset (lähtöaskel, luisto) otetaan tietyllä ruudulla, ja
+kuormitetulla koneella pitkä ruutu siirtää mittauksen askeleen ohi (vääriä TESTI VIKA -rivejä).
+
 `tools/testit/aja.sh tscn tools/testit/nivelet.tscn`: nivelrajat (`scripts/nivelet.gd`, [nivelet.md](nivelet.md)): kaikkien animaatioiden nivelkulmat kolmella hahmolla (NIVEL, NIVELYLI) ja mahdottomat asennot ennen ja jälkeen rajauksen (TAPAUS-rivit, kuvat `nivelet_*`). `NIVEL_LOKI=1` missä tahansa ajossa tulostaa rajaukset (NIVELRAJA).
 
 `tools/testit/aja.sh tscn tools/testit/rannekello.tscn`: pelaajan rannekello ja rannekoru (`scripts/rannekello.gd`, [rannekello.md](rannekello.md)): lähikuvat kellosta neljältä sivulta ja kaukaa alasti ja verryttelyasussa, seisten ja istuen (`rannekello_<hahmo>_<animaatio>_<suunta>`), rannekoru (`rannekoru_*`) ja ranteen säteet (RANNEKELLO-rivit).
 
+`tools/testit/aja.sh tscn tools/testit/baaripelit_kuvat.tscn`: Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) joka suunnasta, rajat seinään ja lattiaan sekä törmäyslaatikko (`docs/muoto.md`).
+
 `tools/testit/aja.sh tscn tools/testit/lapimenot.tscn`: kehon omat läpimenot (`scripts/lapimenot.gd`, [lapimenot.md](lapimenot.md)): kaikki animaatiot neljällä saunahahmolla, läpimenot ennen korjausta ja sen jälkeen (LAPIMENO-rivit, yhteenveto yli 10 mm:n jäänteistä), korjauksen hinta istuessa ja seistessä sekä kuvat kuudesta pahimmasta ennen ja jälkeen (`lapimeno_<n>_ennen/_jalkeen`). `LAPIMENOT_LOKI=1` missä tahansa ajossa tulostaa korjaukset, `LAPIMENOT_POIS=1` ohittaa ne.
+
+`tools/testit/aja.sh tscn tools/testit/hyllynta.tscn`: rintojen hyllyntä ([hyllynta.md](hyllynta.md)): tanssija, Sinikka ja
+vertailuhahmo (`bust` 1,0) pareittain, toisella vanha yhteinen jousi ja toisella koon mukaiset jouset kummallekin rinnalle.
+Liikkeet seisonta, ravistus (shimmy), ravistuksen loppu, kävely, hölkkä ja juoksu askelletaan käsin (1/60 s), joten luvut
+toistuvat. `HY`-rivit: suurin siirto akseleittain ennen ja jälkeen, näkyvä liike maailmassa, rintojen keskinäinen ero ja
+vaimenemisaika; radat `rata_<hahmo>_<liike>.csv` jousen arvojen sovitukseen (`tools/testit/hyllynta_sovitus.py`). Kuvat
+tanssijasta liikkeiden ääriasennoista; `--video` tallentaa vertailun rinnakkain (ennen ja jälkeen).
+
+`tools/testit/aja.sh tscn tools/testit/liiketyyli.tscn`: liiketyyli (`scripts/liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)): sama hahmo
+vierekkäin ilman tyyliä ja tyylillä (tanssija, Sinikka, Helena, Minttu ja Katja täydellä painolla, mies vain mittauksena). LT-rivit: raide, lantion
+siirto, kallistus ja kierto, hartioiden vastaliike, pään vakaus, tukijalan liukuma, jalkapohjan korkeus, nivelrajaukset,
+käsien väli vartaloon oikeasta verkosta ja siirtymien nopeudet. Kuvat `<hahmo>_kavely_<vaihe>_<suunta>` ja
+`<hahmo>_seisonta_<tila>_<suunta>` (`LT_KUVAT=<hahmo>`: vain yhden kuvat); `--video` tekee vertailuvideon. `LT_LAPI=1`: kehon
+omat läpimenot ilman korjausta ja `Lapimenot`-mallin vertailu oikeaan verkkoon (`lapi-malli`, `lapi-sovitus`). `TYYLI_POIS=1`
+ottaa tyylit pois kaikilta missä tahansa ajossa (vertailu ilman tyyliä), `TYYLI_LOKI=1` näyttää, missä tyyli menee päälle.
+
+`tools/testit/aja.sh tscn tools/testit/hahmotarkistus.tscn`: yhden hahmon tarkistus (`HT_HAHMO=minttu|katja|sinikka|helena|tanssija|minttu_pyyhe`,
+oletus Minttu; `minttu_pyyhe` = rasvanapin hallin look pyyhkeessä): kuvat kahdeksasta suunnasta (`ht_ymp_<n>`), lähikuvat päästä, rinnasta, lantiosta, jaloista ja mekon halkiosta
+(`ht_paa_*`, `ht_rinta_*`, `ht_lantio_*`, `ht_jalat_*`, `ht_jalka_<v|o>_*`, `ht_halkio_*`), asennot (kävelyn neljä vaihetta, istuu,
+kyykky, tanssi, juoksu, liiketyylin seisonta ja kävely: `ht_asento_<asento>_<suunta>`) ja mitat paistetusta verkosta (pituus, rinta,
+vyötärö, lantio; HT-rivit). Mekon tarkistus kahdella tavalla: (1) säteet näkyvän ihon pisteistä kankaan ruutuihin (`HT asu`:
+läpimenot ja syvin kohta lepopaikkoineen), (2) vuoto kuvasta: mekon alle kuuluva iho hohtaa magentana (`mpfb_skin.gdshader
+peitto_debug`), ja yli 6 magentaa pikseliä on vika (`HT VIKA`). `HT_OSAT=ymp,lahi,asennot,mitat` rajaa osat,
+`HT_RUNGOT=f_norm,f_bust,f_sinikka` tekee vartalovertailun (sama look eri rungoilla, mitat rinnakkain), `HT_HIUS=<hair>` ja
+`HT_KIHARAT=0` vaihtavat hiukset vertailukuviin, `HT_ASU_LOKI=1` tulostaa läpimenojen pisteet, `MEKKO_LOKI=1` mekon rivien
+leveydet, `MEKKO_VARIT=1` värjää halkion reunat ja `SANDAALI_LOKI=1` tulostaa sandaalin pohjan mitat. `SANDAALI_POIS=1` antaa missä tahansa
+ajossa sandaalihahmoille lenkkarit kuten ennen (vertailuajo).
 
 `tools/testit/aja.sh tscn tools/testit/saunaasu.tscn`: saunan asu (pelaaja, Santtu, Helena ja Quaterniuksen mies): näkyvät
 verkot (ASU-rivit, vika jos housut, paita tai kengät näkyvät), kuvat edestä, sivulta, takaa ja istuen sekä lähikuvat
@@ -123,6 +178,10 @@ pelaajan lantiota ohjaa tekoäly täydellä taidolla, kuvat vaiheista (aloitus, 
 tulos, loppu), penis kuvassa vähintään 40 px, reisien läpimeno (raja 3 cm), täydellä taidolla vähintään 6 p tempulta ja
 paluu pihalle. `--kiintea`, koska reaaliajassa pitkä ruutu (kuvankaappaus, kuorma) voi pudottaa temppujen pisteitä
 (V-318); `HELI pisin ruutu` kertoo pisimmän ruudun, ja yli 1/20 s:n ruudusta tulee varoitus.
+`aja.sh --kiintea scene porukka --osa=heli --nopea`: sama kisa Jonia ja Esaa vastaan Keskimmäisen laiturilla (`rikos/porukka.gd
+heli_kisaa`): valinta nuotiolla, kisa laiturin kannella, kuvat vaiheista (`po_heli_*`), penis vähintään 40 px kaikilta
+kolmelta, reisien läpimeno, naapurien kädet erillään, pääsy porukkaan ja toinen kisa vasta huomenna. `--nopea`, koska
+Neittävä piirtyy `--kiintea`-ajossa noin 3 s:n ruutuina eikä kisa muuten mahdu aikarajaan.
 `aja.sh tscn tools/testit/tynnyri_kuvat.tscn`: tynnyrisauna yksinään (ehjä ja rikki ulkoa, välianimaation sisusta
 sisältä sekä leikkauksina ylhäältä ja kyljestä). Samat kamerat joka versiossa: ajamalla sen myös mainin työpuussa
 saa ennen/jälkeen-vertailun.
@@ -137,6 +196,13 @@ Kuvia ottavat testit tarvitsevat näytön (tai Xvfb:n); pelkkää logiikkaa voi 
 `RenderingServer.frame_post_draw` ei laukea, joten kuvan ottava apufunktio palaa heti, kun
 `DisplayServer.get_name() == "headless"` (esim. `lapimenot.gd`, `hapy.gd`, `kaarme_kuristus.gd _snap`); muuten ajo jää
 odottamaan aikarajaan asti. Paistetun verkon mittaukset (iho, kämmenen rako) eivät toimi headlessina.
+
+**Nopea ajo (`--nopea`):** ruutu piirretään vain kuvia varten. `main.gd` sammuttaa ruudun piirron
+(`RenderingServer.render_loop_enabled`) ja päänäkymän 3D:n, ja testin `_snap` (tai `tools/testit/ruutu.gd`) kytkee ne
+kuvan ajaksi päälle. Kohtauksen yhteinen loppukuva (`main.gd`) kytkee piirron päälle itse. `tools/testit/nopea.gd` tekee saman minipelien omille 3D-näkymille (`SubViewport`), joten testin ei
+tarvitse tietää niistä. Moottori piirtää ruudun muutenkin aina, kun resursseja syntyy, ja ilman tätä kaikki alaruudut
+piirtyivät silloin: penkkareissa ruutu maksoi 820 ms, nyt noin 20 ms (ohjelmallinen piirto, 4 ydintä). Pelissä, jossa
+aika kulkee oikean kellon mukaan, hidas ruutu myös kaatoi testejä (botti ehti vähemmän kuin pitäisi).
 
 **Testikohtaukset ja ensimmäinen ilta (prologi):** `--scene=`/`--shot=` ilman lippua `--alku-ilta` alkaa ilman prologia:
 `main.gd` asettaa tarinaan lipun `yo_1` heti latauksen jälkeen (`Arki.testi_ilman_prologia()`), joten vanhat kohtaukset
@@ -213,6 +279,24 @@ koppalakki, olkihattu (glam), mummon permanentti ja huopahattu sekä baretti (`L
 `_paasivuN` ja `_paatakaN`. Päähineet sovitetaan hahmon omaan kalloon: lippiksen avaruus `Looks._head_rest` + `cap_delta`,
 kiinteän offsetin hatut `Looks.attach_head` (kallon keskipiste `skull_fit`). Uusi hattu kiinnitetään `attach_head`illa,
 ei suoraan `attach("Head", ...)`: naisten ja miesten kallot ovat kiinnitysavaruudessa eri kohdissa.
+
+Kasvojen ja vartalon lisäosat (viikset `add_chaplin`, otsasuortuva `add_fringe`, sotilaspuku `add_army_uniform`: kaulus,
+olkalaput, rintataskut, napitus, vyö ja käsivarsinauha) sovitetaan hahmon omaan pintaan laskemalla, ei kiinteillä
+siirroilla: `Looks.surface_points(c, osat, keski, puoli)` antaa ihon, paidan, kaikkien vaatteiden tai hiusten pisteet
+lepoasennossa, `Looks.rest_origin(c, luu)` luun paikan samassa kehyksessä ja `Looks.face_marks(c)` kasvojen keskilinjan
+kiintopisteet (päälaki, kulmakaari, silmät, nenänpää, nenän alus, ylähuuli); `surface_tris` ja `_pinta_z` antavat pinnan
+tarkasti kärkien välistä (säde kolmioihin). Vartaloa kiertävä nauha tehdään poikkileikkauksen säteistä
+(`_rengas_sateet`, `_nauha_verkko`). Paidan päällä lepäävä kangaspala (tasku, läppä, napituslista, nappi) tehdään
+verkoksi, jonka kärjet saavat lähimmän paidan kärjen luut ja painot (`_sk_alku`, `_sk_pala`, `_sk_nappi`,
+`_sk_valmis`): se liikkuu ja venyy paidan mukana, kun jäykkä kiinnitys luuhun osuu vain lepoasennossa. Uusi lisäosa
+tehdään näillä: kiinteä siirto luusta osuu vain sille vartalolle, jolle se mitattiin. `ASU_LOKI=1` tulostaa mitat.
+`tools/testit/aja.sh tscn tools/testit/hahmo_lahikuvat.tscn --skripti=<skripti.gd> --vakio=<VAKIO>` kuvaa yhden hahmon
+pelin omasta ulkonäkövakiosta: koko vartalo edestä, sivuilta ja takaa sekä pään (edestä, viistosta, sivuilta, päältä ja
+takaa), kauluksen, vyötärön ja käsivarren lähikuvat. Oletus on rasvanapin portsari (`rasvanappi_game.gd BOUNCER`);
+`--pronssi` kuvaa Kajaanin sankaripatsaan sotilaan (yksivärinen hahmo sotilaspuvussa: ei kauluslaattoja eikä
+käsivarsinauhaa), `--chaplin` penkkareiden Chaplinin (viikset tavallisella vartalolla) ja `--anim=<nimi>` vaihtaa
+animaation (esim. `Walk`: taskut ja muut osat liikkeessä). HAHMO-rivit: luiden paikat, kallon mitat ja kasvojen
+kiintopisteet.
 `--scene=getaway` (`rikos/getaway.gd testi`): Getaway-video Kajaanissa (#77). Tarkistaa kojun, Kimmon ja Ailin läpimenot,
 ostot (kamera, teline, valeasu ja rahat), asennusvihjeen ja kameran mopossa, lähtövihjeen, oton valeasussa (partio ohi,
 kasetti, maine +2, legenda) ja oton ilman valeasua (kiinni: sakko 60 mk, teline irti) sekä tallennuksen. Mopo siirretään
@@ -372,7 +456,8 @@ aikainen ukkonen, väärä esine ja tuomatta jäänyt kirje (tulos < 0,6). Kuvat
 `_huono_kuu` ja `_huono_loppu`. Peli etenee testissä `advance`-askelin (`bot`).
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
 Nopeasti: `aja.sh scene tervahauta --nopea` piirtää ruudun vain kuvia varten (`main.gd`, `RenderingServer.render_loop_enabled`; testin `_snap`
-kytkee piirron ja 3D-maailman hetkeksi; muiden testien kuvissa ei siis ole 3D:tä), mikä lyhentää ajoa huomattavasti ilman näytönohjainta. Osat `--osa=paikka` (paikka metsässä: tasainen maa, aukio ilman puita, Santun reitti mökiltä, merkki karttaan ja tallennukseen, kuvat
+tai apuri `tools/testit/ruutu.gd` (`kuva`, `otos`) kytkee piirron ja 3D-maailman hetkeksi. Kaikki pelin sisällä ajettavat testit
+(`--scene=…`) toimivat näin, ja uudetkin kuvat otetaan apurilla: suora `get_viewport().get_texture()` tallentaisi `--nopea`-ajossa harmaan kuvan), mikä lyhentää ajoa huomattavasti ilman näytönohjainta. Osat `--osa=paikka` (paikka metsässä: tasainen maa, aukio ilman puita, Santun reitti mökiltä, merkki karttaan ja tallennukseen, kuvat
 `_th_metsa_*` ja `_th_kartta_*`), `--osa=peli` (kasaus, peite ja sytytys kuvina) ja `--osa=vahti` (kasaus ilman kuvia, vahti ja tulokset kuvina) voi ajaa rinnakkain omilla `AJO_KANSIO`- ja `TMPDIR`-kansioilla.
 Tarkistaa myös, että multapohja on kokonaan ruudulla ja maan päällä, ja kävelyn (sivuaskel `_th_kavely_sivu`, haudan takaa
 `_th_kavely_takaa`, kävelyrenkaan raja ja Santun este).
@@ -461,7 +546,12 @@ läpimenon kohdasta (`<asento>_pahin`), lähikuvat pussista, takanauhasta, lakis
 lisäksi koko hahmo edestä, sivulta ja ylhäältä (`tanko_liikeN_edesta`, `_sivulta`, `_ylhaalta`; ylhäältä kuvan yläreuna
 on hahmon etusuunta) ja kumarrus (`tanko_loppu`); loppuposeerauksen (liike 6) ja kumarruksen etusuunnan pitää osoittaa
 pelin kameraan eli yleisöön (rivit `ASU tanko liike 6` ja `ASU tanko loppu`, TESTI VIKA alle 0,5). `NIVEL_LOKI=1`
-tulostaa NIVELRAJA-rivit jokaisesta liikkeestä erikseen (muistio tyhjennetään liikkeen alussa, rivi `ASU tanko liike N alkaa`).
+tulostaa NIVELRAJA-rivit jokaisesta liikkeestä erikseen (muistio tyhjennetään liikkeen alussa, rivi `ASU tanko liike N alkaa`). Pelkkä tankopeli: `--vain=tanko`; kuvat
+`tanko_liikeN_kasi_r_*` ja `_kasi_l_*` näyttävät otteen tangosta läheltä, ja rivit `ASU tanko_liikeN ote_r` sormien raot (mm).
+
+`tools/testit/aja.sh tscn tools/testit/mummo_kuvat.tscn` (nopea ajo `--vain=huitaisu`): K-Marketin mummot penkillä ja rollaattorimummon
+huitaisu vaiheittain, joka vaiheesta lähikuva kädestä. Tarkistaa, että keppi pysyy kämmenessä (rivit `KEPPI`), lyönti osuu
+paikallaan seisovan päähän eikä osu perääntyneeseen.
 
 `--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), jakkaroiden istujat istutettu `Seat.spot`in ja `Pose.sit`in kautta (kuvat `_domino_jakkara_koottu`, `_titty_twister_jakkara_koottu` edestä, sivuilta, ylhäältä ja takaa), Titty Twisterissä lauantaina amatööri-ilta kielletty, tanssijan törmäyskappale siirtyy hänen mukanaan, tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä ja sen loppu tallentaa, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 
@@ -559,7 +649,7 @@ klo 12); V6 kahvi lisähommana vain Santun ollessa kotona (oma kuppi
 ensin, Santun kuppi toisella keitolla; rikotut astiat eivät nosta hermoja); V7 tallennus ja lataus (saman päivän jatko, eilinen, vanha tallennus);
 V8 kalja vain listalta; V9 arvosteluteksti; V10 Santun ehdotus listan jälkeen; V11 vihjeen pääte "  · lisähomma" (pesän kehote ei peitä saunan oviaukkoa halot sylissä);
 V12 hermot vain listasta (sammunut saunan tuli, tulva ja sangon läikkyminen lisähommana ilman hermoja). Rivit `VH`.
-`--scene=vapaat_kuvat` (`tools/testit/vapaat_kuvat.gd`): vapaat pihahommat kuvina HUD näkyvissä, kuvat `vk_<x>.png`:
+`--scene=vapaat_kuvat --nopea [--osa=laput]` (`tools/testit/vapaat_kuvat.gd`, nopea = piirto vain kuvia varten, laput = vain laput): vapaat pihahommat kuvina HUD näkyvissä, kuvat `vk_<x>.png`:
 `a_heippalappu` (lapun uusi rivi, HUD "Santtu tulee klo 12 · lisät 1", suurennokset `a_hud`, `a_lappu`), `b_paluu` (maksu klo 12),
 `c_leikkuri` (vihje "  · lisähomma", suurennokset `c_hud`, `c_vihje`), `d_lisa_tehty`, `e_reppu` (repun lappu, `e_lappu`),
 `e2_reppu_pitka` (4 hommaa, arvostelut ja hermot: sivu tiivistyy, `e2_lappu`), `f_ehdotus` (puheikkuna, pihan kupla pois),
@@ -581,6 +671,12 @@ hiilloksen yllä, vähintään 40 px, suurennos), istuma hirsipenkillä ja läpi
 (makkara kului, viesti, pelaaja laavulla). Testikohtauksen runko
 (`main.gd`, `"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
 palauttaa tallennuksen.
+`--scene=heina_kohtaus --laji=sato` ja `--laji=kylvo`: sama sadonkorjuun (`maatila_sato`) ja kylvöjen (`maatila_kylvot`)
+kohtaukselle: kuvat sekunnin välein ja kasvot (isännällä on kasvot ja suu liikkuu; rivi `HK kasvot`), ei rajaustarkistusta.
+`tools/testit/aja.sh tscn tools/testit/rasvanappi_kuvat.tscn --ovi`: rasvanapin ovikohtaus yksin (kuvat 01–04b, myös väärän
+salasanan vihainen tila `03b_viha`) ja portsari luukulla (PORTSARI-rivit): kasvot ja suu liikkuvat kuplan mukana, ilme
+seuraa katsetta, ja kasvojen kohta on luukun keskellä (±2 cm) pää pystyssä (kallistus −10…14°). Joka vaiheesta myös
+sivukuva oven takaa (`<vaihe>_sivu.png`). Lopettaa ennen hallia.
 `--scene=heina_kohtaus` (`tools/testit/heina_kohtaus.gd`, V-238): Kaisuan heinätalkoiden kohtaus alusta loppuun; joka ruudussa
 mitataan hahmojen päälaen paikka ruudulla (`unproject_position`), eikä yksikään pää saa jäädä yläreunan mustan palkin taakse.
 Kuvat sekunnin välein. Kohtauksen pöytäotos rajataan laskemalla (`cutscene.gd _farm_fit`, puhekuplalle varataan tila
@@ -608,6 +704,12 @@ jälkeen, saapuminen (Santtu ja Korpi-Kalle, testikohdat saapuu ja puhe), löyly
 hetki, Kallen kysymys; kieltäytyminen -> avaimet pihalla (testikohta avaimet), näytös 2 ja ilmoitus; Rosvon pullo (luottamus −5,
 viski juotu, avaimet vasta seuraavana päivänä); luottamus 40 (Melekein); varastus kuistin naulasta (päivällä ei, yöllä kyllä,
 luottamus −20, kuumuus +10, Santtu muistaa kolmena päivänä). Kuvat `tl_*`. Rivit `TL OK`.
+**Laavun porukka** (Joni ja Esa): `--scene=porukka` (kohtaaminen, löylykisa, illat; `--osa=`), `--scene=porukka_golf` (haave, pallot,
+kesanto, talkoot, kierros), `--scene=yovahti` (`--osa=peli|kuvat|tarina`), `--scene=neittavan_open` (`--osa=alku|kisa|palkinto|ilta|bileet`)
+ja `--scene=tuparit` (`--osa=haku|ilta|aamu`, `aamu` = vain yön jälkeinen aamu ja soitto; `--kamppa=kiertotie|gasthaus|asema`: koko ilta kutsusta aamuun nopeutettuna, kustannukset, lahjat,
+soitot, tallennus). Osat erikseen ilman muuta peliä: `aja.sh tscn tools/testit/golf_rata.tscn`, `golf_peli.tscn`, `golf_kuvat.tscn`,
+`tynnyri_loyly_kuvat.tscn`, `tuparit_peli.tscn` (kämppä parametrina), `yogolf.tscn` (`logiikka|rata|kuvat|partio`) ja `tupari_kuvat.tscn`
+(`siitari|aamu|ovi|yo`: välikohtausten jokainen testikohta kuvaksi ja läpimenot). Aja osat erikseen: yhdessä ne eivät mahdu aikarajaan.
 `--scene=kalle_keikka` (`tools/testit/kalle_keikka.gd`, #162): Korpi-Kallen kantokeikka. Tarjous Kallen valikossa (5 mk), pino ja tutkan
 merkit (Ta, Pa), kolme kuormaa järjestyksessä (säkki, säkki, tynnyri; kantaessa 0,8-kertainen vauhti), maksu vasta viimeisestä
 (raha ja harmaa +5, muut laskurit ennallaan, lippu `kalle_keikka`), kerran päivässä, Santtu haistaa savun (repliikki ja luottamus −2
@@ -626,7 +728,7 @@ tiekommentti kerran, lähdekoodin jokainen `money +=` (`ansio`-rungossa tai `# e
 (kierros, vanha tallennus nollina, tuntematon alaavain säilyy). Tulostaa `TIE r=.. h=.. d=.. osuus=.. nimi=..`.
 `--scene=kainuulista`: Gasthausin ruokalista (valinnat, nälän nollaus, köyhänä pois käytöstä).
 `--scene=kalalampi`: retkirunko ja Teeriniemen kalalampi (taksivalikko, matka, lupa, onkiminen, paluu ja kello; kuvat `_alue`, `_tiski`, `_ranta`, `_koho`, `_kirjolohi`, `_taimen`; `--shot=`).
-`--scene=matkaopas`: matkaopas B (`tools/testit/matkaopas.gd`: ei opasta, saaminen taksikuskilta kerran ja tallennus, tyhjä opas, osa kuultu, kaikki käyty: hinnat = taksivalikko ja leimat latauksen jälkeen, uusi rekisteririvi, Esc sekä O ja M oppaan kanssa; kuvat `_ei_opasta`, `_saatu`, `_tyhja_<aukeama>`, `_osa_<aukeama>`, `_kaikki_<aukeama>`, `_vertailu`, `_rajaus_sivu`, `_rajaus_leima`, `_rajaus_sisallys`; `--shot=`).
+`--scene=matkaopas [--nopea] [--osa=taksi]`: matkaopas B (`tools/testit/matkaopas.gd`: ei opasta, saaminen taksikuskilta kerran ja tallennus, tyhjä opas, osa kuultu, kaikki käyty: hinnat = taksivalikko ja leimat latauksen jälkeen, uusi rekisteririvi, Esc sekä O ja M oppaan kanssa; kuvat `_ei_opasta`, `_saatu`, `_tyhja_<aukeama>`, `_osa_<aukeama>`, `_kaikki_<aukeama>`, `_vertailu`, `_rajaus_sivu`, `_rajaus_leima`, `_rajaus_sisallys`; `--shot=`).
 `--scene=hanhikivi`: Hanhikiven rajakivi (taksikuski, kapteeni ja kyltti vihjeinä, loppu kivellä, tallennus, paluu; kuvat `_alue`, `_kivi`, `_kyltti`, `_onkija`; `--shot=`).
 `--scene=manamansalo`: Manamansalon muistokirkko (taksikuski, opas ja infotaulu vihjeinä, kivijalka avaa legendan lopun kerran, tallennus, paluu; kuvat `_alue`, `_opas`, `_infotaulu`, `_kirkko_edesta`, `_kirkko_sivusta`, `_kivijalka_ennen`, `_kivijalka_jalkeen`, `_ylhaalta`; `--shot=`).
 `--scene=kuvakirkko`: Paltaniemen kuvakirkko (taksivalinta, suntio, piilokuvapeli: huti, kolme löytöä, Esc kesken ja jatko, kaikki kuusi ja palkinto vain kerran, tallennus, paluu; kuvat `_alue`, `_alue_tyhja`, `_peli_kyltti`, `_peli_maalaukset`, `_suntio_edesta/_paadysta/_ylhaalta`, `_penkki_paadysta/_ylhaalta/_vino`, `_maalaukset`, `_ylhaalta`, `_peli_tyhja/_huti/_kolme/_valmis`; `--shot=`).
@@ -839,7 +941,9 @@ varuskunta tai muu retki; sisätiloissa, välianimaatioissa ja minipeleissä koh
 kartan "olet tässä" -kohdasta (`me_world`; Kajaanissa ja varuskunnassa kävelijä on eri kappale kuin `player`), näyttää
 matkan (`compass.gd`, alle 80 m "lähellä") ja poistaa kohteen alle 10 m:n päässä (`ARRIVE`). Kajaanissa ja varuskunnassa
 kompassi näkyy vain oman kohteen kanssa (`only_target`: ei viinakätköä eikä mopomatkan kohdetta). Kohde ei tallennu
-peliin. Testit: `aja.sh scene karttaveto` (OMAKOHDE: klikkaus asettaa, oikea painike poistaa, perillä poistuu, omalla
+peliin. **Ohjattu kohde** (`ohjaa(fn, loppukartta)`, matkaoppaan taksilinkki): `fn(kartta)` antaa kohteen pelaajan
+kartalle, joten kohde vaihtuu kartan mukana (Neittävällä raja, Vaalassa taksitolppa). Perillä välikohde poistuu mutta
+ohjaus jatkuu (`perilla`); pelaajan oma klikkaus tai poisto peruu sen (testi `scene matkaopas`, kohta 9). Testit: `aja.sh scene karttaveto` (OMAKOHDE: klikkaus asettaa, oikea painike poistaa, perillä poistuu, omalla
 kartalla säilyy ja toisen kartan kohde poistuu),
 `paperikartat` (kustakin kartasta kohde pelaajan kohdalle, ero kävelijään alle 0,5 m; Kajaanissa ja varuskunnassa kuva
 `_<alue>_kompassi.png`) ja `omakohde_kuvat` (mökin pihalta: piha, kartta, klikattu kohde, kompassi).
@@ -1290,7 +1394,7 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
   nivelkappaleet pois) ja miehillä sukuelimet (`Genitals`, perusverkon apugeometria `helper-genital`, CC0). `Mpfb.extras`
   lataa ne, ja `_setup_mpfb` kiinnittää jalkaterät, kun `look.barefoot`, ja sukuelimet, kun `mpfb_pants` on `none`.
   `Cutscene.sauna_look` on suomalaiseen tapaan alasti ja paljain jaloin, kaikki aikuiset: mökin saunat, Helena Uiton
-  saunassa ja löylypeli (istutaan pyyhkeen tai pefletin päällä). Uimarannalla (`swim_look`) uimahousut; saunan
+  saunassa, löylypeli ja Keskimmäisen tynnyrisaunan löylykisa ja Openin iltasauna (istutaan pyyhkeen tai pefletin päällä). Uimarannalla (`swim_look`) uimahousut; saunan
   ulkopuolella bikinihahmot pitävät kenkänsä.
 - **Karvoitus ja häpy**: MPFB-iho piirretään `shaders/mpfb_skin.gdshader`illa: miehillä maltillinen karvoitus (häpy, ohut
   vana, harva rinta, sääret ja kyynärvarret), naisilla häpykarvat UV-avaruuden maskista (`Mpfb.hair_mask`, laskettu kerran tyyppiä kohden lepoasennosta ja
@@ -1369,7 +1473,73 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
 - Helenalla on oma ruumiintyyppi `f_bust` (`luo_hahmot.py`, cupsize 1,0; `HELENA.mpfb_kind`): isommat rinnat kuin muilla naisilla.
 - Sinikalla on oma `f_sinikka` (2026-12-20): `f_slim` cupsizella 0,95 ja firmnessillä 0,8 (`Looks.SINIKKA.mpfb_kind`), jotta
   muut hoikat naiset pysyvät `f_slim`inä. Jalat ja pituus ovat samat kuin `f_slim`issä (SOLE kopioitu, `maa`-mittaus). Uusi glb: `Blender --background --python tools/blender/luo_hahmot.py -- f_bust`.
-- `Cutscene.sauna_look` (miehet saunassa): ei toppia (`mpfb_shirt: none`), vain siniset uimahousut.
+- `Cutscene.sauna_look` (saunassa): ei toppia eikä housuja (`mpfb_shirt` ja `mpfb_pants`: `none`), paljain jaloin.
+
+### Mekko, kiharat, sandaalit ja pisamat (Minttu)
+
+Mintun look (`Looks.MINTTU`, tarkistettu 2026-12-23 `hahmotarkistus.tscn`:llä): runko `f_bust` (rinta 95, vyötärö 72, lantio 108 cm
+pituudella 1,68) nuorella iholla, punaiset kiharat, pisamat, keltainen olkaimeton satiinimekko ja valkoiset sandaalit. Osat:
+
+- **Mekko** (`scripts/mekko.gd`, `Looks.add_gown` MPFB-rungolla; `shaders/mpfb_mekko.gdshader`): yksi verkko rintojen yläpuolelta
+  polviin. Rungon lepoasennon vaakaleikkeiden kuperat kehät 72 suuntaan, irti ihosta 4–14 mm, kireys pystysuunnassa (rintojen
+  alla, ristiselässä ja pakaroiden alla kangas ei painu koloon), halkio vasemman reiden etupinnalla verkon saumana. Luupainot
+  kehän kosketuspisteistä; reisien välissä S-käyrä, jotta kangas seuraa kumpaakin reittä. Mekon alle jäävä iho ja alushousut
+  vedetään varjostimessa sisään (3 cm, reidet 2,4 cm; `CUSTOM2.r`, `Mekko.peitto_w` ja `peitto_reisi`, uniformi `peitto`):
+  kiinteä luupainotus ei seuraa lonkan taitetta eikä ristiaskelta millilleen, joten kankaan alla ei saa olla ihoa, joka voisi
+  tulla läpi. Näkyväksi jäävät helman tuntuma ja vasemman reiden etupinta halkion kohdalla. Hyllyntä kuten iholla
+  (`c.jig_mats`). Välimuisti rungon verkon metassa (`Mekko.AVAIN`: nosta numeroa, kun laskenta muuttuu).
+- **Kiharat** (`scripts/kiharat.gd`, `Looks.add_curls` MPFB-rungolla; look `curls: true` ja `mpfb_hair: "none"`): pehmeät
+  glamour-kiharat olkapäille. Hiusmassa (kupu kallon sovituksesta `Looks.skull_fit` ja verho korvien ja niskan ympäri) on
+  näkyvä sileä päälaki sivujakauksineen, ja siitä lähtee noin 35 leveää suortuvaa kahdessa kerroksessa: suortuva nousee
+  kuvun pinnasta, laineilee (vierekkäisten laineet samassa vaiheessa korkeuden mukaan) ja päättyy löysään kierrekiharaan
+  pystyakselin ympäri; otsalla suortuvat kaartuvat jakaukselta ohimoille. Alareuna lasketaan hartioiden korkeudesta
+  (`OLKAVARA`). Pinta piirretään hiuksina eikä nauhoina (`shaders/hiukset.gdshader`): hiuskimput omin sävyin (UV.x poikki
+  suortuvan, UV.y juuresta latvaan), ja hiusraja, suortuvien sivureunat ja latvat harvenevat rasterina. Päänahka saa
+  hiusten sävyn ihon varjostimessa (`hiusraja_mask`: maski rungon UV-avaruudessa, `Kiharat._juurimaski`), joten hiusrajalla
+  harvenevan tukan alta näkyy hiusta eikä tukka näytä päälle liimatulta. Hiukset ovat jäykästi pääluussa (ei heiluntaa).
+  `mpfb_hair: "<malli>"` valitsee muuten MPFB:n hiusmallin suoraan (`long01`, `bob02`).
+- **Sandaalit** (`scripts/sandaali.gd`, `"shoe": "sandaali"` kaikilla MPFB-hahmoilla, joilla on Feet-lisäosa): paljaat jalkaterät
+  ja niiden alle 9 mm pohja jalanjäljen ääriviivasta, kaksi hihnaa jalkapöydän yli ja kantakuppi; väri `look.shoes`. Mitat
+  lasketaan jalkaterän verkosta ja luupainot lähimmästä jalan pisteestä (pohja taipuu päkiästä). Malli nousee pohjan ja
+  lenkkarin pohjan eron verran (verkon meta `nosto` -> `_shoe_lift`).
+- **Iho**: `mpfb_iho: "<tyyppi>"` ottaa ihotekstuurin toiselta ruumiintyypiltä (sama UV; Mintulla `f_sinikka`, koska `f_bust`:n oma
+  tekstuuri on keski-ikäinen). `pisamat: 0..1` piirtää pisamat varjostimessa (`mpfb_skin.gdshader freckles`): alueen paino on
+  rungon pisteissä (`CUSTOM2.b`, `character.gd _mpfb_pisama_w`: nenänvarsi, posket, otsa ja hartiat). Painot kirjoitetaan
+  hyllyntäverkkoon, joten pisamat toimivat vain naisilla, joilla hyllyntä on päällä (ei väljää paitaa).
+
+### Hevariasu, tukkatyylit, meikki ja niitit (Katja)
+
+Katjan look (`Looks.KATJA`, tarkistettu 2026-12-23 `HT_HAHMO=katja`): hevarikaunotar. Runko `f_sinikka` (rinta 97, vyötärö 68,
+lantio 102 cm), iso musta tukka, tumma silmämeikki, punaiset huulet ja mustat kynnet, hihaton lyhyeksi leikattu bändipaita,
+kivipestyt revityt farkut, niittivyö, niittirannekkeet, kaulapanta ja mustat saappaat. Oikeiden bändien logoja ei käytetä:
+paidassa on pelin oma Routasielu (`bandikamppa_interior.gd`). Osat:
+
+- **Tukkatyylit** (`scripts/kiharat.gd TYYLIT`, look `tukka: "<tyyli>"`, `Looks.add_tukka`): sama rakentaja kuin Mintun
+  kiharoilla (`"glamour"` = oletusarvot, `curls: true`), tyyli antaa mitat. `"hevari"`: ei jakausta, korkeampi kupu, kolme
+  kerrosta leveitä laineilevia suortuvia, otsalla sivuille kaartuvat suortuvat, karhea pinta. Musta tukka: heijastus pieneksi
+  (`kiilto`, muuten taivas heijastuu ja tukka näyttää harmaalta) ja laineen harjalle lisätty kiilto (`hohde`), koska väri *
+  kirkkaus ei erotu mustassa. Tyylin kanssa MPFB:n hiusmalli (Katjalla `long01`, pitkä takatukka selässä) jää alle ja saa saman
+  himmeyden ja kiillon (`mpfb_hair.gdshader kiilto`, `karheus`, `hohde`); `add_long_hair`in levyjä ei lisätä.
+- **Meikki** (`scripts/meikki.gd`, look `meikki: {"huulet": Color, "luomi": Color, "kynnet": Color}`, alfa = peittävyys):
+  maski rungon UV-avaruudessa (r huulet, g luomiväri, b kynnet; 1024 px, välimuisti rungon verkon metassa) ja sekoitus ihon
+  varjostimessa (`mpfb_skin.gdshader meikki_*`). Huulet ja kynnet rungon omista pinnoista (2 ja 3), luomiväri soikiona silmän
+  ympärillä (silmien paikat silmämunien verkosta, ulkonurkka nousee). Maalaus kolmio kerrallaan: `scripts/uv_maalaus.gd`
+  (`piirra`: kolmiot UV-avaruuteen, arvo lepopaikan funktiona).
+- **Hevariasu** (`scripts/hevariasu.gd`, `shaders/mpfb_hevari.gdshader`, look `asu: "hevari"`): MPFB:n paita (`Shirt_short`) ja
+  housut (`Pants_long`) samoina verkkoina, kuviot varjostimessa lepoasennon paikasta. Luutus tehdään ennen varjostinta, joten
+  lepopaikka on kärkikanavassa `CUSTOM0` (verkon kopio, `_lepo_kopio`). Paita: hihat, kaula-aukko ja helma leikattu pois
+  (`discard`, alla näkyy iho, koska vaate on vartalon pinnan paisutettu kopio), haalistunut musta ja Routasielun painatus
+  etuprojektiona (kuva piirretään kerran, `Hevariasu.painatus`: logo kulmikkain viivakirjaimin, jääkide ja pääkallo).
+  Farkut: kivipesun juovat ja laikut, kulumat reisissä, polvissa ja takamuksessa, sivusaumat tikkauksineen, vyötärökaitale,
+  sepalus, etu- ja takataskut, lahkeen päärme sekä repeämät etupinnalla (vasen polvi ja reisi, oikeassa kolme viiltoa):
+  reikä jätetään piirtämättä, yli jäävät valkoiset kudelangat piirretään ja reuna on haalistunut. Lahkeen alin 14 cm
+  venytetään säären suuntaan 5 cm (`LAHJE_LISA`), jotta lahje tulee saappaan varren päälle. Kangas on kaksipuolinen (nurja
+  puoli tummempi) eivätkä housut luo varjoa (reikien iho jäisi muuten varjoon, varjokartta ei erota 3 cm reikää).
+- **Niitit** (`scripts/niitit.gd`, look `niitit: true`): niittivyö housujen yläreunan päälle (36 mm, kaksi niittiriviä,
+  kehikkosolki), kaksi ranneketta (44 mm) ja kaulapanta (14 mm). Panta on rengas vartalon poikkileikkauksen kuperan verhon
+  ympäri lepoasennossa, luupainot lähimmästä rungon pisteestä.
+- **Kengän suu**: MPFB-kenkien materiaali on kaksipuolinen (`character.gd`, kengät): varren tai suun sisäpinta piirretään,
+  muuten suusta näkyi kengän läpi maahan (vaalea rengas nilkan ympärillä).
 
 ## Kaisuan tila (portattu normipaiva-reposta)
 
@@ -1520,8 +1690,10 @@ kertovat myös ruudun skriptien ja fysiikan ajan (`Performance.TIME_PROCESS`, `T
 viereiselle riville). `-- --ajastus` tulostaa vaiheiden ajat (`AJASTUS main:`), mutta hidastaa rakennusta
 (diagnostiikka päällä).
 
-Jaettu testitallennus (`$TMPDIR/normipaiva_ajot/home`, kaikki `aja.sh`-ajot): testi palauttaa löytämänsä tallennuksen
-lopuksi, eikä peli testiajossa (`--shot`) tallenna itsestään uudelleen ensimmäisellä vapaalla ruudulla (paitsi
+Jaettu testitallennus (`$TMPDIR/normipaiva_ajot/home`, kaikki `aja.sh`-ajot): jokainen ajo alkaa tyhjästä tallennuksesta,
+jottei edellisen ajon päivä tai tarinan tila vuoda seuraavaan. `aja.sh` siirtää vanhan nimelle `normipaiva.cfg.edellinen`
+(siirron tekee `godot_jono.sh` jonon lukon alla); `AJO_JATKA=1` tai `JATKA=1` jatkaa edellisestä. Testi palauttaa löytämänsä
+tallennuksen lopuksi, eikä peli testiajossa (`--shot`) tallenna itsestään uudelleen ensimmäisellä vapaalla ruudulla (paitsi
 tallennus_jatko, joka testaa sen). Jos tallennus_jatko katkeaa, aja se uudelleen: alku palauttaa varmuuskopion jonon
 lukon alla. Älä palauta tai muokkaa jaettua tallennusta käsin muuten kuin lukon alla (`godot_jono.sh`:n protokolla:
 `mkdir $TMPDIR/normipaiva_godot.lukko` ja pid-tiedosto), ettei muutos osu toisen ajon kesken.
@@ -1627,7 +1799,7 @@ kiinteällä kameralla ilman käyttöliittymää (`set_cam`): `_lahi_sivu`, `_la
 `_lahi_takarivi_v`, `_lahi_takarivi_o`, `_lahi_rivi3`, `_lahi_rivi2`, `_lahi_eturivi`, `_lahi_majuri`, `_lahi_rumpali`,
 `_lahi_rumpali_sivu` (kolmas rivi piilossa), `_lahi_yleiso`, `_lahi_sauva`, `_lahi_patsas`.
 
-`--scene=torimyynti` (`tools/testit/torimyynti.gd`): oma marjapöytä Kauppatorilla. Pöytä torin asfaltilla muiden
+`--scene=torimyynti --nopea [--osa=tori]` (`tools/testit/torimyynti.gd`, tori = vain toripaikka ja torikaupan aukiolo): oma marjapöytä Kauppatorilla. Pöytä torin asfaltilla muiden
 myyntipaikkojen ja Kimmon kojun ulkopuolella, vihje, kiinni illalla, tyhjä ämpäri, rahat eivät riitä torimaksuun, aloitus
 ja maksu, rajaus (pöytä 700–1150 px, astiat ja litranmitta vähintään 40 px, asiakkaan pää ruudulla), roskahuomautus ja
 rajan lasku, pyyntö hintalapusta, liian kova pyyntö (asiakas korottaa puoliväliin), kauppa pyynnöllä, puolityhjän
@@ -1684,8 +1856,8 @@ ohi, loppu, kello, ei palkkaa, päiväraja, toinen kerta estetty, keskeytys ja b
 kiitettävä). Kello siirretään `set_clock`:lla. Kuvat `_ovi`, `_nuotit`, `_vaara_vihko`, `_savel`, `_kuoro`, `_urut`,
 `_urut_sivu`, `_urut_ylta`, `_sali`, `_ylta` (lähikuvat ilman käyttöliittymää), `_vaara_savel`, `_alkusoitto`, `_virsi`,
 `_ohi`, `_loppu`, `_botti`.
-`--scene=kirjastoauto --nopea` (`tools/testit/kirjastoauto.gd`): kirjastoauto mökin pihatien päässä. Ilman `--nopea`-valitsinta
-ohjelmallisella piirrolla auto ei ehdi pysäkille 90 sekunnissa. Ei tule tiistaina, ei ennen
+`--scene=kirjastoauto --nopea` (`tools/testit/kirjastoauto.gd`): kirjastoauto mökin pihatien päässä. Ohjelmallisella
+piirrolla `--nopea` on tarpeen: ilman sitä ajo ei valmistu aikarajassa. Ei tule tiistaina, ei ennen
 kauppa-autoa eikä illalla; keskiviikkona tulo (kuljettaja ratissa, ovi kiinni), pysäkki (ovi auki, Maire oven vieressä,
 puhevihje), valikko ja autoon nousu, hyllypelin vaiheet (palautus, varaus ja ensimmäinen vihje, Hilja edessä ja "anteeksi",
 väärä kirja ja seuraava vihje (toinen vihje voi tulla jo ajan mukaan), oikea kirja, oma laina, loppu), selän leveys vähintään

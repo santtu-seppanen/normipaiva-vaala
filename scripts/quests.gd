@@ -175,6 +175,28 @@ const CHAPTERS := [
 			"hint": "auto"},
 		{"id": "m8_aamu", "text": "Muuttopäivän aamu.", "done": "flag:loppu_nahty", "hint": "auto"},
 	]},
+	# Sivujuoni Laavun porukka (rikos/porukka.gd): rinnakkainen luku ei ole pääpolulla eikä estä muita lukuja. Näkyy, kun
+	# savu laavulta on huomattu tai Joni ja Esa on tavattu (open), ja jää näkyviin tehtynä.
+	{"id": "luku_porukka", "title": "Laavun porukka", "naytos": 2, "parallel": true, "open": "flag:porukka_savu|flag:porukka_tavattu", "steps": [
+		{"id": "p_kohtaaminen", "text": "Keskimmäisen laavulta nousee savua. Katso, kuka tynnyrisaunaa lämmittää.",
+			"done": "flag:porukka_tavattu", "hint": "auto"},
+		{"id": "p_loyly", "text": "Kestä löylykisassa kauemmin tai pyöritä helikopterikisassa paremmin kuin Joni tai Esa.", "done": "flag:porukka_loyly", "hint": "auto"},
+		{"id": "p_haave", "text": "Joni lyö päivisin jotain Kaisuan Kotipellon laidalla. Kysy, mitä.", "done": "flag:golf_haave", "hint": "auto"},
+		{"id": "p_isanta", "text": "Kaisuan isännän niittokone löysi Jonin pallon. Puhu isännälle.", "done": "flag:golf_isanta", "hint": "auto"},
+		{"id": "p_pallot", "text": "Kerää Jonin pallot Kotipellolta. Esa on merkannut ne risuilla ja punaisella nauhalla.", "done": "flag:golf_pallot",
+			"hint": "auto", "progress": "golf_pallot"},
+		{"id": "p_kesanto", "text": "Vie pallot Kaisuan isännälle.", "done": "flag:golf_kesanto", "hint": "auto"},
+		{"id": "p_purkit", "text": "Kysy Santulta kolme tyhjää kahvipurkkia. Ne ovat reikiä.", "done": "flag:golf_purkit", "hint": "auto"},
+		{"id": "p_talkoot", "text": "Vie purkit Jonille päivällä: talkoot kesannolla.", "done": "flag:golf_rata", "hint": "auto"},
+		{"id": "p_kierros", "text": "Pelaa ensimmäinen kierros Neittävä Golfissa Jonin ja Esan kanssa.", "done": "flag:golf_kierros", "hint": "auto"},
+		{"id": "p_yovahti", "text": "Susi kulkee laavun ja Kaisuan väliä. Valvo yö laavulla Esan kanssa (illalla klo 20 alkaen).", "done": "flag:yovahti_tehty",
+			"hint": "auto", "progress": "yovahti"},
+		{"id": "p_open_kutsu", "text": "Jonilla on suunnitelma, jossa on banderolli. Kysy klubitalolla tai odota kutsua.", "done": "flag:open_kutsu", "hint": "auto"},
+		{"id": "p_open", "text": "Pelaa Neittävän Open: ilmoittaudu Jonille klubitalolla klo 9–16.", "done": "flag:open_pelattu", "hint": "auto"},
+		{"id": "p_tuparit_kutsu", "text": "Kun sulla on oma kämppä Vaalassa, kutsu Joni ja Esa tupareihin: soita kämpän puhelimella Kaisualle tai kysy laavulla.",
+			"done": "flag:tuparit_kutsu", "hint": "auto"},
+		{"id": "p_tuparit", "text": "Hae Joni laavulta mopolla kämpälle (klo 15–21) ja pidä tuparit. Esa tulee omia aikojaan.", "done": "flag:tuparit_pidetty", "hint": "auto"},
+	]},
 ]
 
 ## Sivutehtävät: id, otsikko, kuvaus (kun tiedossa), tiedossa-ehto, valmis-ehto ja valinnainen edistymisavain
@@ -351,6 +373,7 @@ const SIDE := [
 var known := {}  # sivutehtävä -> päivä, jolloin tuli tiedoksi
 var heard := {}  # tarinan vaihe -> true (vihje kuultu)
 var done_day := {}  # tehtävä tai vaihe -> päivä, jolloin valmistui (päiväkirjaan)
+var luvut := {}  # tehdyt luvut (id -> true) update_done:n luku-ääntä varten; ei tallenneta, alkutilanne kirjataan hiljaa
 var primed := false  # alkutilanne kirjattu hiljaa: idea näytetään vain sen jälkeen tiedoksi tulleille
 var tarina := TarinaTila.new()  # näytös, liput ja mittarit (#157)
 
@@ -398,6 +421,10 @@ func sync(firsts: Array, flag: Callable) -> void:
 		tarina.nosta_naytos(3)
 	elif check("first:siitari|first:lava|first:mopokisa_voitto", firsts, flag):
 		tarina.nosta_naytos(2)
+	# Luku 3 ohitettu (vanha tallennus, käyty jo Vaalassa): tynnyrisauna on korjattu ilman pelaajaa, muuten se jäisi rikki eikä
+	# laavun porukka (rikos/porukka.gd) tulisi koskaan. Santtu tarjoaa ensilöylyjä pihavalikossa. Varastetulla mopolla luku jatkuu.
+	if tarina.naytos >= 2 and not tarina.lippu("mopo_varastettu") and not heard.has("t_alku") and not tarina.lippu("tynnyrisauna_korjattu"):
+		tarina.aseta_lippu("tynnyrisauna_korjattu")
 
 
 ## Vanhan tallennuksen siirto lukuun 1 Arki (#161), kerran (lippu arki_161 puuttuu; uusi peli asettaa sen _init:ssä):
@@ -482,6 +509,11 @@ func jatkuu(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
 		and int(ch.get("naytos", 1)) < tarina.naytos and not luku_tehty(ch, firsts, flag)
 
 
+## Rinnakkainen luku (parallel) näkyy päiväkirjassa: oma ehto (open) ja näytös.
+func rinnakkain_auki(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
+	return int(ch.get("naytos", 1)) <= tarina.naytos and check(ch.open, firsts, flag)
+
+
 ## Tarinan nykyinen avoin vaihe: [luku, vaihe] tai [] (story-luku: ei vaihevihjeitä).
 func active_step(firsts: Array, flag: Callable) -> Array:
 	for ch in CHAPTERS:
@@ -518,7 +550,7 @@ func open_steps(firsts: Array, flag: Callable) -> Array:
 		if esta:
 			out.append(a)
 	for ch in CHAPTERS:
-		if not ch.get("parallel", false) or not check(ch.open, firsts, flag):
+		if not ch.get("parallel", false) or not rinnakkain_auki(ch, firsts, flag):
 			continue
 		for st in ch.steps:
 			if st.get("optional", false) or check(st.done, firsts, flag):
@@ -569,18 +601,38 @@ func newly_known(firsts: Array, flag: Callable, day: int) -> Array:
 
 
 ## Valmistumispäivät kirjataan heti (main.gd _quest_ideas puolen sekunnin välein), ei vasta päiväkirjaa avattaessa.
-func update_done(firsts: Array, flag: Callable, day: int, story_rows: Array = []) -> void:
+## Palauttaa palauteäänen nimen: "luku" (luku tuli täyteen), "tehtava" (näkyvän luvun vaihe tai sivutehtävä) tai "".
+## Uuden pelin ja latauksen jälkeinen ensimmäinen kutsu on hiljaa (primed).
+func update_done(firsts: Array, flag: Callable, day: int, story_rows: Array = []) -> String:
 	sync(firsts, flag)
+	var aani := ""
+	var auki := true  # tarina on edennyt tähän lukuun asti (kuten build: prev_done)
 	for r in story_rows:
 		if r[1] and not done_day.has(story_key(r[0])):
 			done_day[story_key(r[0])] = day
 	for ch in CHAPTERS:
+		var rinn: bool = ch.get("parallel", false)
+		auki = auki and (rinn or int(ch.get("naytos", 1)) <= tarina.naytos)
+		var nakyy := rinnakkain_auki(ch, firsts, flag) if rinn else auki
 		for st in ch.get("steps", []):
 			if not done_day.has(st.id) and check(st.done, firsts, flag):
 				done_day[st.id] = day
+				if nakyy and aani == "":
+					aani = "tehtava"
+		var tehty := luku_tehty(ch, firsts, flag)
+		if tehty and not luvut.has(ch.id):
+			luvut[ch.id] = true
+			if nakyy:
+				aani = "luku"
+		if rinn:
+			continue
+		auki = auki and (tehty or ch.get("tulossa", false) or ohitettu(ch, firsts, flag) or jatkuu(ch, firsts, flag))
 	for q in SIDE:
 		if not done_day.has(q.id) and known.has(q.id) and check(q.done, firsts, flag):
 			done_day[q.id] = day
+			if aani == "":
+				aani = "tehtava"
+	return aani if primed else ""
 
 
 ## Luvun 1 rivien avain valmistumispäivälle: teksti ilman lukuja (edistymisluvut vaihtuvat).
@@ -592,6 +644,34 @@ static func story_key(text: String) -> String:
 	return "luku1:" + out.strip_edges()
 
 
+## Luvun näkyvät vaiheet riveinä [teksti, tehty, päivä] (build); kirjaa samalla automaattivihjeet kuulluiksi.
+func _vaiherivit(ch: Dictionary, ohi: bool, firsts: Array, flag: Callable, progress: Callable, day: int) -> Array:
+	var rows: Array = []
+	var open := true
+	for st in ch.steps:
+		if st.get("uusi", false) and check("flag:arki_vanha", firsts, flag):
+			continue  # vanha tallennus (#161): luvun 1 uudet vaiheet eivät näy
+		var d := check(st.done, firsts, flag)
+		if d and not done_day.has(st.id):
+			done_day[st.id] = day
+		var h: String = st.get("hint", "")
+		# Lipulla vihjattu vaihe (luvun 5 legendat) näkyy heti kuultuna, vaikka aiempi vaihe olisi kesken.
+		var by_flag := h.begins_with("flag:")
+		if by_flag and not check(h, firsts, flag):
+			continue  # ei näy ennen lippua, ei edes tehtynä (#161 K3)
+		if not d and not ohi and ((open and h == "auto") or by_flag):
+			heard[st.id] = true
+		var rinn: bool = st.get("rinnakkain", false)  # Kaisua: tilan vinkki näkyy kuultuna heti
+		if d or ((open or by_flag or rinn) and heard.has(st.id)):
+			var t: String = st.text
+			if not d and st.has("progress"):
+				t += "  (%s)" % progress.call(st.progress)
+			rows.append([t, d, done_day.get(st.id, 0) if d else 0])
+		if not d and not st.get("optional", false) and not st.get("ei_esta", false):
+			open = false
+	return rows
+
+
 ## Päiväkirjan sisältö. story_rows = story-luvun rivit [teksti, tehty] (main.gd antaa tyhjän: story.gd on poistettu), progress = Callable(avain) -> String, day = nykyinen päivä.
 func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable, day: int) -> Dictionary:
 	sync(firsts, flag)
@@ -599,7 +679,7 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 	var prev_done := true
 	var kesken := ""  # tarinarivin luku: ensimmäinen näkyvä, jota ei ole tehty, ohitettu eikä merkitty tulossa
 	for ch in CHAPTERS:
-		if not prev_done:
+		if not prev_done or ch.get("parallel", false):
 			continue
 		if int(ch.get("naytos", 1)) > tarina.naytos:
 			# Mopo lukossa (#160): luku näkyy otsikkona ja lukkorivinä, myöhempiä ei.
@@ -620,28 +700,7 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 					done_day[story_key(r[0])] = day
 				rows.append([r[0], r[1], done_day.get(story_key(r[0]), 0) if r[1] else 0])
 		else:
-			var open := true
-			for st in ch.steps:
-				if st.get("uusi", false) and check("flag:arki_vanha", firsts, flag):
-					continue  # vanha tallennus (#161): luvun 1 uudet vaiheet eivät näy
-				var d := check(st.done, firsts, flag)
-				if d and not done_day.has(st.id):
-					done_day[st.id] = day
-				var h: String = st.get("hint", "")
-				# Lipulla vihjattu vaihe (luvun 5 legendat) näkyy heti kuultuna, vaikka aiempi vaihe olisi kesken.
-				var by_flag := h.begins_with("flag:")
-				if by_flag and not check(h, firsts, flag):
-					continue  # ei näy ennen lippua, ei edes tehtynä (#161 K3)
-				if not d and not ohi and ((open and h == "auto") or by_flag):
-					heard[st.id] = true
-				var rinn: bool = st.get("rinnakkain", false)  # Kaisua: tilan vinkki näkyy kuultuna heti
-				if d or ((open or by_flag or rinn) and heard.has(st.id)):
-					var t: String = st.text
-					if not d and st.has("progress"):
-						t += "  (%s)" % progress.call(st.progress)
-					rows.append([t, d, done_day.get(st.id, 0) if d else 0])
-				if not d and not st.get("optional", false) and not st.get("ei_esta", false):
-					open = false
+			rows = _vaiherivit(ch, ohi, firsts, flag, progress, day)
 		var entry := {"title": ch.title + ("  (ohitettu)" if ohi else ""), "rows": rows, "done": ch_done}
 		if ch.has("ilme"):
 			entry["ilme"] = int(progress.call(ch.ilme))
@@ -649,6 +708,9 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 		if kesken == "" and not ch_done and not ohi and not tulossa and not jat:
 			kesken = ch.title
 		prev_done = ch_done or ohi or tulossa or jat
+	for ch in CHAPTERS:  # rinnakkaiset luvut pääpolun jälkeen
+		if ch.get("parallel", false) and rinnakkain_auki(ch, firsts, flag):
+			chapters.append({"title": ch.title, "rows": _vaiherivit(ch, false, firsts, flag, progress, day), "done": luku_tehty(ch, firsts, flag)})
 	var more := prev_done  # kaikki luvut tehty: tarina jatkuu myöhemmin
 	var side: Array = []
 	for q in SIDE:
@@ -680,5 +742,6 @@ func load_from(cfg: ConfigFile) -> void:
 	known = cfg.get_value("tehtavat", "tiedossa", {})
 	heard = cfg.get_value("tehtavat", "kuultu", {})
 	done_day = cfg.get_value("tehtavat", "valmis", {})
+	luvut = {}
 	primed = false
 	tarina.load_from(cfg)  # vanha tallennus: oletukset, näytös johdetaan sync:ssä (main.gd _load_game)

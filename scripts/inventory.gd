@@ -53,6 +53,7 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _hover >= 0:
 		var it = _slot_item(_hover)
 		if it != null and it.get("use", "") != "":
+			Sfx.nappi("valinta")
 			game.use_item(it.use)
 			_refresh()
 			queue_redraw()
@@ -90,6 +91,8 @@ func _process(_delta: float) -> void:
 		_look_at_mouse(m, _delta)
 		if h != _hover:
 			_hover = h
+			if h >= 0 and _slot_item(h) != null:
+				Sfx.nappi("liike")
 			queue_redraw()
 
 
@@ -160,9 +163,17 @@ func _draw_left() -> void:
 			if row >= max_rows:
 				return
 			y0 = pg.position.y + 52.0 + row * rh
+			if row == max_rows - 1 and int(lay.rows) > max_rows:  # loppu ei mahdu: kerrotaan se, ei katkaista hiljaa (V-344)
+				draw_string(_hand, Vector2(pg.position.x + 54.0, y0 + 21.0 * rh / 30.0), loppu_teksti(int(lay.rows) - row),
+					HORIZONTAL_ALIGNMENT_LEFT, pg.size.x - 70.0, fs, RED)
+				return
 			draw_string(_hand, Vector2(x if y0 >= port.end.y + 52.0 else maxf(x, port.end.x + 40.0), y0 + 21.0 * rh / 30.0), l,
 				HORIZONTAL_ALIGNMENT_LEFT, pg.end.x - 16.0 - x, fs, e[2])
 			row += 1
+
+
+func loppu_teksti(rivit: int) -> String:
+	return "… ja vielä %d riviä, ei mahdu tähän" % rivit
 
 
 ## Vasemman sivun kohdat [teksti, koko, väri].
@@ -198,7 +209,8 @@ func _fs(base: int, rh: float) -> int:
 
 ## Vasemman sivun rivitys: {rh, rows, max_rows}. Rivikorkeus on 30 px, mutta jos kohdat eivät mahdu (Santun pitkä
 ## hommalista lisähommineen, arvostelut ja hermot), rivit tiivistetään (vähintään 22 px), ettei loppu katkea
-## näkymättömiin. Testit (tools/testit/vapaat_kuvat.gd) tarkistavat, että rows <= max_rows.
+## näkymättömiin. Jos sivu täyttyy silti, viimeinen rivi kertoo, montako riviä jäi pois (_draw_left). Testit
+## (tools/testit/vapaat_kuvat.gd) tarkistavat, että tavalliset sisällöt mahtuvat: rows <= max_rows.
 func left_layout(entries: Array = []) -> Dictionary:
 	if entries.is_empty():
 		entries = _left_entries()

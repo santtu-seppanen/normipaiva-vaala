@@ -22,6 +22,7 @@ const B := preload("res://scripts/build.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Sotilas := preload("res://scripts/sotilas.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Ampumarata := preload("res://scripts/ampumarata.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 
@@ -294,6 +295,10 @@ func _look(r: String, uniform := true) -> Dictionary:
 	if r == role and not uniform:
 		return Looks.player()  # oma asu ennen varusvarastoa
 	var base: Dictionary = RESERVISTS.get(r, RESERVISTS.a1).duplicate()
+	if r in ["a1", "a2", "a3"]:
+		base["kuka"] = String(NPC_NAMES[r]).to_lower()  # nimetyt reserviläiset (Huotari, Pasanen, Korhonen) saavat kasvot (ilmeet.gd)
+	elif r == "valvoja":
+		base["kuka"] = "kyllonen"  # vääpeli Kyllönen puhuu loppuruodun lähikuvassa
 	if r == role:
 		base = {"skin": Color(1.0, 0.92, 0.84), "hair": "Hair_Buzzed", "hair_color": Looks.PLAYER_HAIR, "height": 1.8, "belly": 0.75,
 			"sag": 1.0, "beard": true}
@@ -553,6 +558,7 @@ func _say(r: String, text: String, t := 3.2) -> void:
 	if _bubbles.size() > 3:
 		_bubbles.remove_at(0)
 	var ch: Node3D = _people.get(r)
+	Ilmeet.repliikki(ch, text)  # vääpelin, reserviläisten ja pelaajan suu liikkuu omasta kuplasta (ei Sfx.speak)
 	if ch != null and r == "valvoja":
 		ch.play("Idle_Talking", 0.2)
 
@@ -860,7 +866,7 @@ func _reveal(i: int) -> void:
 		if j <= i and k < _holes.size():
 			_holes[k].visible = true
 		k += 1
-	Sfx.play("pickup", -10.0, 1.4)
+	Sfx.nappi("puhe")
 
 
 func _end_taulu() -> void:
@@ -915,7 +921,7 @@ func _show_result() -> void:
 	_people.valvoja.rotation.y = 0.5
 	_bubbles.clear()
 	print("RK tulos: arvosana %s, pisteet %d/%d" % [grade(), score(), max_score()])
-	Sfx.play("win_small" if grade() != "Uusinta ensi kertauksessa" else "lose", -4.0)
+	Sfx.palaute("onnistuminen" if grade() != "Uusinta ensi kertauksessa" else "havio")
 
 
 func _rikos(why: String) -> void:
@@ -927,7 +933,7 @@ func _rikos(why: String) -> void:
 	_seq.clear()
 	_sight.visible = false
 	set_hold(false)
-	Sfx.play("alert", -2.0, 0.9)
+	Sfx.palaute("havio")
 	_shake = 0.4
 	var me: Node3D = _people[role]
 	_people.valvoja.position = Vector3(me.position.x - 0.9, 0, 2.2)
@@ -1066,7 +1072,7 @@ func _mitali_seremonia(id: int) -> void:
 		if v != null:
 			v.play("Interact", 0.2)
 		_kiinnita_mitali()
-		Sfx.play("win_small", -3.0))
+		Sfx.palaute("onnistuminen"))
 	_after(2.2, func() -> void:
 		if id == _ruotu_id:
 			_set_cam("ruotu_mitali"))

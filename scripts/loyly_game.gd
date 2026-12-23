@@ -131,7 +131,7 @@ func _build() -> void:
 		B.mesh(_room, B.boxm(Vector3(0.06, step_y - 0.03, 0.06)), Vector3(x, (step_y - 0.03) / 2.0, BENCH_D + 0.36), dark)
 	_build_kiuas()
 	# Nainen ylälauteen vasemmassa päässä kiukaan puolella, pitkävartinen kauha kädessä, alasti kuten kaikki saunassa.
-	var w := Looks.make(_room, _nude_look(people[3].look))
+	var w := Looks.make(_room, _asu(people[3].look, 3))
 	w.rotation.y = PI
 	w.play("Sitting_Idle", 0.0)
 	w.anim.advance(0.01)
@@ -144,19 +144,24 @@ func _build() -> void:
 	var kiulu := Vector3(0.95, 0.0, 1.25)  # lattialla alalauteen edessä
 	B.mesh(_room, B.cyl(0.13, 0.11, 0.2, 16), kiulu + Vector3(0, 0.1, 0), Color(0.62, 0.42, 0.22))
 	B.mesh(_room, B.cyl(0.115, 0.115, 0.005, 16), kiulu + Vector3(0, 0.19, 0), Color(0.35, 0.5, 0.6))
+	_valot_ja_kamera(KIUAS + Vector3(0.2, 0.4, 0.2), Vector3(ROOM.x / 2.0, ROOM.y - 0.2, 1.4), KIUAS + Vector3(0, 0.85, 0))
+
+
+## Valot, höyry ja kamera (huone jo rakennettu). Paikat huoneessa: kiukaan hehku, kattovalo ja höyryn lähde kivien päällä.
+func _valot_ja_kamera(hehku: Vector3, lamppu: Vector3, hoyry: Vector3) -> void:
 	# Valot: kiukaan hehku ja lämmin kattovalo; ympäristö sumuinen (höyry).
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color(1.0, 0.5, 0.2)
 	_glow.light_energy = 1.4
 	_glow.omni_range = 2.6
-	_glow.position = KIUAS + Vector3(0.2, 0.4, 0.2)
+	_glow.position = hehku
 	_room.add_child(_glow)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.8, 0.55)
 	lamp.light_energy = 1.5
 	lamp.omni_range = 4.5
 	lamp.shadow_enabled = true
-	lamp.position = Vector3(ROOM.x / 2.0, ROOM.y - 0.2, 1.4)
+	lamp.position = lamppu
 	_room.add_child(lamp)
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_COLOR
@@ -184,16 +189,26 @@ func _build() -> void:
 	_steam.gravity = Vector3(0, 0.15, 0)
 	_steam.scale_amount_min = 1.0
 	_steam.scale_amount_max = 2.0
-	var sm := SphereMesh.new()
-	sm.radius = 0.06
-	sm.height = 0.12
+	var sm := QuadMesh.new()  # pehmeäreunaiset pilvet kameraan päin (pallot näyttivät kuplilta)
+	sm.size = Vector2(0.34, 0.34)
 	_steam.mesh = sm
+	var haip := Curve.new()  # pilvi kasvaa noustessaan
+	haip.add_point(Vector2(0, 0.35))
+	haip.add_point(Vector2(1, 1.0))
+	_steam.scale_amount_curve = haip
+	var vari := Gradient.new()
+	vari.set_color(0, Color(1, 1, 1, 1))
+	vari.set_color(1, Color(1, 1, 1, 0))
+	_steam.color_ramp = vari
 	var stm := StandardMaterial3D.new()
-	stm.albedo_color = Color(1, 1, 1, 0.08)
+	stm.albedo_color = Color(1, 0.97, 0.93, 0.16)
+	stm.albedo_texture = Cutscene._savu_tex()
+	stm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	stm.vertex_color_use_as_albedo = true
 	stm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	stm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_steam.material_override = stm
-	_steam.position = KIUAS + Vector3(0, 0.85, 0)
+	_steam.position = hoyry
 	_room.add_child(_steam)
 	_cam = Camera3D.new()
 	_cam.fov = 58.0
@@ -389,13 +404,18 @@ static func _nude_look(base: Dictionary) -> Dictionary:
 	return Cutscene.sauna_look(base)
 
 
+## Kisaajan asu (aliluokka voi vaihtaa).
+func _asu(base: Dictionary, _i := -1) -> Dictionary:
+	return _nude_look(base)
+
+
 ## Istujat ylälauteelle: lantio laudepinnan yläpuolelle. Palauttaa alalauteen korkeuden jalkapohjien alle (mitattu
 ## matalimman jalkaterän luusta, jotta jalat lepäävät eivätkä mene laudetta läpi).
 func _seat_people() -> float:
 	var towel_cols := [Color(0.95, 0.95, 0.92), Color(0.25, 0.45, 0.75), Color(0.85, 0.3, 0.2)]
 	var low := 9.0
 	for s in 3:
-		var c := Looks.make(_room, _nude_look(people[s].look))
+		var c := Looks.make(_room, _asu(people[s].look, s))
 		c.rotation.y = PI  # etu +Z
 		c.play("Sitting_Idle", 0.0)
 		c.anim.advance(0.01)
@@ -554,6 +574,11 @@ func _sitting() -> Array:
 	return out
 
 
+## Paon alku, loppu (huoneessa) ja kesto (s): alalauteen edestä oikealle kohti ovea (+X), ei kameran editse.
+func _pako_reitti(s: int) -> Array:
+	return [Vector3(SEAT_X[s], 0.0, BENCH_D + 0.55), Vector3(ROOM.x + 0.3, 0.0, BENCH_D + 0.55), 1.6]
+
+
 ## Pako: nousee lauteilta, istuinpyyhe jää lauteelle, ja kävelee ovesta ulos.
 func _flee(s: int) -> void:
 	var e: Dictionary = _sitters[s]
@@ -562,14 +587,15 @@ func _flee(s: int) -> void:
 	var old: Node3D = _chars[s]
 	var at := old.position
 	old.queue_free()
-	var c := Looks.make(_room, _nude_look(people[s].look))
-	c.position = Vector3(SEAT_X[s], 0.0, BENCH_D + 0.55)  # alalauteen eteen lattialle
-	c.rotation.y = -PI / 2.0  # oikealle kohti ovea (+X), alalauteen edestä (ei kameran editse)
+	var c := Looks.make(_room, _asu(people[s].look, s))
+	var reitti := _pako_reitti(s)
+	c.position = reitti[0]
+	c.rotation.y = B.yaw_to(reitti[1] - reitti[0])
 	c.play("Walk", 0.0, 1.4)
 	_chars[s] = c
 	_set_layers(c)
 	var tw := c.create_tween()
-	tw.tween_property(c, "position", Vector3(ROOM.x + 0.3, 0.0, BENCH_D + 0.55), 1.6)
+	tw.tween_property(c, "position", reitti[1], reitti[2])
 	tw.tween_callback(func() -> void: c.visible = false)
 	Sfx.play("door", -8.0)
 	Sfx.play("step_wood", -10.0)
@@ -598,7 +624,7 @@ func _end() -> void:
 	_phase = "loppu"
 	_t = 0.0
 	var w := _winner()
-	Sfx.play("win" if w == 0 else "lose", -4.0)
+	Sfx.palaute(_tulosaani(w))
 	if w == 0:
 		_story = "Voitit! %d löylyä, ja kaverit pakenivat pyyhkeet lauteille. %s heittää vielä yhden sulle." % [_heat,
 			people[3].name]
@@ -609,10 +635,15 @@ func _end() -> void:
 		_say(3, t % people[w].name if "%s" in t else t)
 
 
+func _tulosaani(w: int) -> String:
+	return "voitto" if w == 0 else "havio"
+
+
 func _finish(r: Dictionary) -> void:
 	if _phase == "valmis":
 		return
 	_phase = "valmis"
+	r["jarjestys"] = _order.duplicate()  # lähteneiden paikat (0 = pelaaja) lähtöjärjestyksessä
 	finished.emit(r)
 	queue_free()
 

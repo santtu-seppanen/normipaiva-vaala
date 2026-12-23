@@ -210,7 +210,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   pisteet, kun penis on paikallaan 1,4 s:ssa; vrt. Sleeper). Nopea ympyrä (lantio kaksi kierrosta sekunnissa kahden sekunnin ajan) antaa tyylipisteen **Propelli**. Kumpikin tekee tempun yhtä aikaa,
   Santun lantiota ohjaa tekoäly samalla fysiikalla (taito ja tahti vaihtelevat tempusta toiseen), pisteet 0–10 tempulta.
   Ohjaus liikenappeina tai hiirellä (lantio seuraa osoitinta), humala huojuttaa. Ruudulla heiluntamittarit (kärjen rata
-  ylhäältä) kummallekin. Voitto: päiväkirjaan "helikopterikisa_voitto" ja moraali; häviäjä hakee kaljat.
+  ylhäältä) kummallekin. Voitto: päiväkirjaan "helikopterikisa_voitto" ja moraali; häviäjä hakee kaljat. Samaa kisaa
+  pyöritetään Keskimmäisen laiturilla Jonia ja Esaa vastaan (laavun porukka, alla).
 - **Santtu puuhastelee:** kannolla kahvikupin kanssa istumisen välillä Santtu kävelee pihan puuhapaikoille ja palaa
   kannolle. Hänen PA-laitteensa tuvassa soittavat musiikkia, ja Korpi-Kalle keittää pontikkaa: hän myy sitä päivän aikana.
 - **Korpi-Kallen kantokeikka (#162):** kerran päivässä Kalle maksaa käteen (harmaa raha, 5 mk ja +2 mk joka keikalta, enintään
@@ -422,9 +423,48 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   kuori näkyvissä, päädyt ristiin ladottuina, alla aluspuut ja päällä ruosteinen aaltopelti kivien alla. Santun halonhakkuun pino
   kasvaa samoista haloista.
 
+### Laavun porukka: Joni ja Esa
+
+Sivujuoni Vaalan lukujen rinnalla (päiväkirjan luku "Laavun porukka", `quests.gd luku_porukka`; suunnitelma
+[tarinarunko.md](tarinarunko.md)). Avautuu, kun tynnyrisauna on korjattu, näytös II on alkanut ja ensilöylyistä on nukuttu yö.
+**Joni** on golfari (hcp 26, valkoinen pikee, Sandels-laatikosta tehty rinkka), **Esa** vähäpuheinen erämies.
+
+**Neittävä** (`rikos/porukka*.gd`):
+
+1. **Kohtaaminen:** Keskimmäisen laavulla palaa nuotio, ja saunan piippu savuaa. Pojat eivät usko, että sankari korjasi saunan.
+   Löylykisa (`tynnyri_loyly_game.gd`): Korpi-Kalle heittää löylyä, ja porukkaan pääsee, kun kestää kauemmin kuin edes toinen.
+   Tai helikopterikisa (`helikopteri_game.gd`, nuotiolta kerran päivässä): pelaaja, Joni ja Esa alasti rivissä Keskimmäisen
+   laiturilla kasvot järvelle, samat viisi temppua kuin Santun kanssa, ja porukkaan pääsee, kun voittaa edes toisen.
+   Leiri on laavulla klo 15–02, ja kisan voi ottaa uudestaan.
+2. **Jonin haave:** päivisin klo 9.30–15 Joni lyö palloja Kotipellolle. Isännän niittokone löytää pallon, ja sankari kerää 12
+   palloa (Esa on merkannut ne risuilla). Isäntä antaa kesannon, Santtu kolme kahvipurkkia, ja talkoissa syntyy **Neittävä Golf**.
+3. **Golf** (`golf_game.gd`): lyönti kolmella painalluksella (heilahdus, voima, osuma). Aikainen osuma vetää vasempaan ja
+   myöhäinen oikeaan. Pallo lentää, pomppii ja vierii maaston muotojen mukaan, ja tuuli vaikuttaa. Kaverit pelaavat samalla fysiikalla.
+4. **Esan yövahti** (`yovahti_game.gd`, laavulla klo 20–01): ääni kertoo suunnan, lampun valossa kiiltävät silmät lajin. Sudelle ja
+   ketulle huudetaan, karhulle puhutaan rauhassa, hirvelle ja jänikselle ollaan hiljaa, ja Korpi-Kalle kulkee omilla asioillaan.
+   Tuli kuluu, ja halkoja on yhdeksän. Palkintona Esan petokartta: pedot näkyvät tutkassa, ja metsässä karhulle voi puhua.
+5. **Neittävän Open** (klubitalolla klo 9–16, viikon välein uudestaan): Esa, Kalle ja Santtu pelaavat ensin, sankari
+   viimeisessä ryhmässä Jonin ja isännän kanssa. Pokaali on Santun kahvipurkki. Illalla siitä heitetään löylyt. Legendaarinen
+   hetki; vaaditaan salaiseen loppuun 7. Tämän jälkeen molemmat tulevat myös mökkibileisiin.
+
+**Vaalan tuparit** (`rikos/porukka_tuparit.gd`; avautuu, kun omaan kämppään on muutettu ja löylykisa on käyty):
+
+1. **Kutsu** kämpän puhelimella Kaisualle tai laavulla. Joni haetaan mopolla klo 15–21. Esa ei istu moottorin päälle: hän
+   oikaisee suon yli ja on ovella ensin.
+2. **Ilta kämpässä** (`tuparit_game.gd`): kova musiikki nostaa tunnelmaa nopeammin, mutta oven takana kuunnellaan. Kiertotiellä
+   naapurin jokainen valitus vie takuusta 25 mk, matkustajakodissa emäntä ottaa lisähenkilöstä 20 mk, ja aseman kämpällä Roivaisen
+   käynti nostaa kuumuutta 8:lla. Joni yrittää chipata sisällä: kiellä ajoissa tai anna mennä, jos käytävä on tyhjä.
+3. **Siitari:** kolme kierrosta (45 mk) ja kolmen miehen karaoke "Suo on hiljaa". Esa ei laula, ennen kuin laulaa.
+4. **Vaalan yögolf** (`yogolf_game.gd`): väylä Siitarin parkista Vaalantietä torille, noin 240 metriä, par 5. Asfaltilla pallo
+   pomppii ja vierii kauas. Kolahdukset, ikkunat ja autojen pellit herättävät kylää (rikottu ikkuna 40 mk). Kun kylä herää, Roivaisen
+   partioauto ajaa ohi: maila kävelykepiksi ja vatupassi keskelle, muuten 60 mk ja rangaistuslyönti. Lopuksi Roivainen puttaa itse.
+5. **Aamu:** Joni nukkuu lattialla ja Esa pihalla ("Sisällä on liian kuuma."). **Lahjat** jäävät kämppään ja muuttavat mukana:
+   hirvensarvet seinälle ja lattialamppu seiska-raudasta ja Sandels-laatikosta. Legendaarinen hetki **Tuparit**.
+6. **Sen jälkeen** pojat soittavat kämpälle noin viiden päivän välein, ja uudet tuparit saa puhelimella viikon välein.
+
 ## Vaala
 
-Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h): pihasta pohjoiseen Kaisuantielle,
+Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h, tarakalla hihnoin kaljakori, kun kyydissä ei ole ketään): pihasta pohjoiseen Kaisuantielle,
 Uutelanperäntien sora ja Neittäväntie itään Neittävän kartan rajalle heti Keisarintien risteyksen jälkeen (noin 0,5 km pihasta).
 Rajalla alkaa **mopomatka välianimaationa** (mopo ja kuski, kyytiläinen mukana, maantie metsän läpi ja
 tienviitta "Vaala 9"), kello siirtyy 20 min, ja matka jatkuu Vaalan kartassa Vuolijoentiellä vähän ennen lavan risteystä
@@ -531,7 +571,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 mk, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Vaalantie 13:ssa Siitarin länsipuolella on Antiikki Kirppis (valkoinen peltitalo näyteikkunoineen) ja torin laidalla keltainen puinen hallitalo; matkustajakodin vieressä Vaalan Tekstiili ja sen vieressä Kalevan liiketalo (Tapiola, metsänhoitoyhdistys, parturit; katukuvien 2009 mukaan). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
 - **Kiihdytys:** Zabukin pihan mopopojat haastavat kiihdytykseen Vaalantien suoralla (Tunturi-Jani 5 mk tai Pakoputki-Pete
-  20 mk); kolme punaista, vihreä ja ajo.
+  20 mk); kolme punaista, vihreä ja ajo. Janilla on punainen sporttimopo ja Petellä keltainen krossimopo, samat kuin
+  Zabukin pihassa. Pelaajan oma mopo on vanha punainen Pappa-mallinen (mallit `docs/muoto.md`).
 - **K-Market Tervaportti:** Siitarin vieressä Vaalantien varressa. Kaupasta saa kuutosen, grillimakkaran ja tulitikut, ja
   vasemmalla seinällä on Alkon hylly (Koskenkorva). Pankkiautomaatti (Otto., 20 mk kerran päivässä, joskus oikuttelee)
   on kaupan seinällä (toinen Otto osuuspankin seinässä, sama päiväraja). Maksamatta ulos juoksemalla (juoksukaljat) kauppias lähtee perään ja nimismies tulee
@@ -731,7 +772,9 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
 
 - **Rasvanappi:** aseman länsipuolella (noin 21 m) on rapistunut tavaramakasiini. Länsipäädyn takaovella palaa punainen
   lamppu häkissä: koputa (E), niin kurkistusluukku aukeaa ja portsari kysyy salasanan. Oikea on "Rasvanappi", ja
-  väärästä luukku paukahtaa kiinni. Sisällä pelaajat (pelaajat) esittäytyvät pyyhkeissään.
+  väärästä luukku paukahtaa kiinni. Portsarin kasvot näkyvät luukusta (silmät, viikset ja suu; pää pidetään luukun
+  kohdalla laskemalla), ja ilme seuraa vastausta: epäluuloinen, vihainen, säikähtänyt tai hyväksyvä.
+  Sisällä pelaajat (pelaajat) esittäytyvät pyyhkeissään.
   Muista, kuka kiroilee, hyräilee, kikattaa, niiskuttaa tai huokailee, sillä pimeässä muut tunnistaa vain äänestä.
   Valojen sammuttua kontataan (WASD, Shift ripeästi mutta kolisten). Rasvanappi tökkää jotakuta takaapäin peppuun
   (E) ja huutaa nimen. Jos arvaus osuu, tökätty nuolee sormen ja on seuraava nappi. Jos ei, tökkääjä nuolee itse.
@@ -767,7 +810,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   (bussi lähtee hetken kuluttua) ja Vaalassa jalan pysäkillä; mopo on siellä, mihin se jäi. Lippu raukeaa yön yli.
 - **Oma auto (#131, `rikos/oma_auto.gd`):** Kettukallion vaihtoautoliike (Kettukalliontie 11, asfalttipiha talon
   pohjoispuolella, ilmakuvat 1987 ja 2001; kyltti VAIHTOAUTOT, aukiolokyltti ja viirinauha). Pihassa viisi autoa
-  hintalappupukein: Lada 2105 (1986, 650 mk), Hyundai Pony (1988, 900 mk), Saab 900 (1985, 1 300 mk), Volvo 240 (1987,
+  hintalappupukein: Lada 2105 (1986, 650 mk), Hyundai Pony (1988, 900 mk), Saab 900 (1988, 1 300 mk), Volvo 240 (1987,
   1 700 mk) ja Volvo 245 farmari (1988, 2 200 mk). Myyjä (auki 9–18) kertoo autoista, antaa tinkiä kerran (−10 %) ja
   koeajaa: auto palaa pihaan, kun nousee pois (F). Osto käteisellä tai osamaksulla (vain tehtaan sijaisuuden saaneelle:
   käsiraha kolmannes, loput 10 mk aamulla; kolme maksamatonta erää ja auto haetaan takaisin). Uusi auto vanhan tilalle:
@@ -810,7 +853,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   perunat, muikut jäillä, herneet, vihannekset, leipä, käsityöt) käsin maalatuin kyltein ("SUKEVAN MANSIKKAA SUORAAN
   TILALTA" pikku Suomen lipuin), kauppiaiden pakettiautot pöytien takana, kahvikoju ja grillikioski (makkaraperunat,
   lihapiirakka, höyrynakit), penkit ja roska-astiat sekä kauppiaat, asiakkaat ja kulkijat. Rannan puolella lehtipuurivi
-  ja kaksi isoa kuusta. Hinnat markoissa.
+  ja kaksi isoa kuusta. Hinnat markoissa. Torikauppa on klo 8–14 (sama kuin oma toripaikka): muulloin torilla ovat vain
+  kioskit, keittokoju, penkit, parkkiautot ja muutama kulkija. Myyjät lähtevät ja tulevat, kun pelaaja ei katso
+  (`kajaani.gd set_torikauppa`), tai kerralla, kun torille tullaan muualta.
 - **Patsaat ja muistomerkit (ennen vuotta 2000, Visit Kajaani ja Wikipedian luettelo, Commons-kuvat):** Pietari Brahe
   (Liipola 1954, torin rannassa 1976 alkaen: leveälierinen hattu, miekka, graniittikuutio, kukkapenkit; oikea käsi
   lanteella ja vasen miekan kahvalla), Eino Leino (Sailo 1980, pitkä takki, oikea käsi leualla ja vihko vasemmassa
@@ -1396,7 +1441,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       legendaarinen hetki "Titty Twisterin kabinetti") tai F tai 10 s odotus **kiitä ja lähde** ("Tule toistekin. Make
       muistaa sut.", kello +30 min). Toisella kerralla alku hyppää tuolin kierrokseen. Yläosan lähdettyä tanssija näkyy
       edestä nännilappuineen; sisältövahti varmistaa joka ruudulla, että alaosa on päällä ja laput näkyvät aina, kun
-      yläosa on pois (muuten yläosa palaa). Taustalla `slow_stride.ogg`.
+      yläosa on pois (muuten yläosa palaa). Taustalla `slow_stride.ogg`. Kävelyissä (sisääntulo ja kierros) tanssijalla
+      on oma liiketyylinsä `viehkea`: lantio keinuu, jalat kulkevat lähes samaa viivaa ja hartiat tekevät vastaliikkeen
+      (`liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)). Sama tyyli on täydellä painolla myös Sinikalla, Helenalla,
+      Mintulla ja Katjalla aina, kun he kävelevät tai seisovat (Siitari, asemalaituri, Uiton laituri, kolmiomittauksen
+      ovet, sytkärin kuvat); istuessa, tanssissa ja mopon kyydissä se on poissa.
       Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, arki-iltoina ma–pe kerran illassa, 20 min; viikonloppuna baarimikko
       kieltää: "Amatööri-ilta on arkena." ja sisääntulon viesti kertoo, onko tänään amatööri-ilta): pelaaja tarttuu tankoon
       (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
@@ -1444,6 +1493,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   videokameran ilmeeseen: 4:3, 640 × 480, värivuoto, kohina, vinjetti, head switching -kaista, REC ja päivämäärä
   "14. 6.1996" ja kellonaika. `--ga=reitti` tulostaa reitin ilman videota, `--ga=testi` (GA_TESTI s) koeajo,
   `--ga=kuiva` nopea tarkistus ilman kuvaa (`--headless --kiintea`: jumit, talon sisällä, pyöriminen, hidastusten syyt).
+  `--ga-alku=<m>` ja `--ga-loppu=<m>` ajavat vain osan reitistä (matka alusta; jumin rivi kertoo sen). Reitti väistää
+  kadulle ulottuvat esteet, esim. Pitkän Tanelin terassin (`_clear_obstacles`).
   Lyhyt versio `--ga=lyhyt` (n. 1:40): asemalta keskustaan, pillurallikierrosta 0,6 ja Linnansillan yli pohjoiseen.
   Nimiruutu: `--ga=tausta` kuvaa ilmakuvat ilta-auringossa, `python3 tools/video/nimiruutu.py <tausta.png> nimi.mp4`
   (KAJAANI / NORMIPÄIVÄ ESITTÄÄ / GETAWAY '96, 4 s) ja `vhs.py ... --nimi nimi.mp4 --leikkaa 2.6` (kova leikkaus
@@ -1721,8 +1772,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   keskusryhmä (Varuskuntaravintola Hoikanhovi, Sotilaskoti, Heikinhalli), terveysasema, paloasema, varusvarasto,
   autohallit ja katokset, Lippukenttä kolmella lipputangolla, Prikaatinkenttä juoksuratoineen, Prikaatintie ja
   sisätiet. Maasto MML:n korkeusmallista (harju, 35 m korkeuseroa). Talojen räystäs- ja harjakorkeudet ja kattomuodot (tasa-, harja- ja aumakatto suorakulmaisille pohjille) sekä puiden paikat, pituudet ja lajit (mänty, kuusi, koivu) MML:n laserkeilauksesta 2020. Portilla kyltti KAINUUN PRIKAATI
-  tiilimuurissa, puna-valkoinen vartiopuomi, PÄÄPORTTI-kyltti, vartiosto ja vartiomies M62-asussa baretti päässä ja
-  kivääri olalla. **Aita:** varuskunta-alue on aidattu OSM:n aitalinjojen mukaan (2,1 m verkkoaita, piikkilangat,
+  tiilimuurissa, puna-valkoinen vartiopuomi, PÄÄPORTTI-kyltti, vartiosto ja vartiomies maastopuvussa baretti päässä ja
+  kivääri olalla: seisoo levossa ja ottaa asennon, kun tulija on lähellä (`sulkeis.gd`). **Aita:** varuskunta-alue on aidattu OSM:n aitalinjojen mukaan (2,1 m verkkoaita, piikkilangat,
   tolpat 3 m välein; kulkee vartioston kautta portin poikki ja Prikaatinkentän itälaitaa). Portin aukko on suljettu
   (puomi, pyörätien verkkoportti): sisään ja ulos pääsee vain vartiomiehen kautta (E aukon ulko- tai sisäpuolella).
   Sotilaskodissa munkkikahvit (2 mk), Hoikanhovi vain varusmiehille.
@@ -1774,7 +1825,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   pidätetään taakse-näppäimellä 1,5 sekunnissa, (3) vala: esilukija lukee säkeen ja joukko toistaa, kahdeksan säettä;
   toiminto pidetään pohjassa vain joukon vuorolla (aikajana näyttää vuorot, esilukijan päälle huutaminen on virhe),
   (4) KÄÄNNÖS VASEMPAAN – PÄIN ja TAHDISSA – MARS (valmistava osa ja toimeenpano-osa kuten sulkeisissa: ennakointi ja
-  väärä näppäin ovat virheitä) ja osasto marssii kenttälounaalle. Pisteet: asento 35 %, vala 40 %, komennot ja pokka
+  väärä näppäin ovat virheitä) ja osasto marssii kenttälounaalle ja pysähtyy. Rivistö, komentaja, esilukija ja
+  lippuvartio seisovat Sulkeisjärjestysoppaan asennoissa ([sulkeisjarjestys.md](sulkeisjarjestys.md)). Pisteet: asento 35 %, vala 40 %, komennot ja pokka
   25 %; kiitettävä vähintään 88, hyvä 72, tyydyttävä 55. Ei rahaa: moraalia ja mainetta arvosanan mukaan, kenttälounas
   (hernekeitto, nälkä laskee), kello +75 min. Valan sanoja ei näytetä ensimmäistä säettä lukuun ottamatta (90-luvun
   sanamuotoa ei tarkistettu), ja puhe ja valan toisto kuuluvat sanattomana sorinana (syntetisoitu). Esikuva:
@@ -1816,7 +1868,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Kertausharjoitus: sulkeiset (`sulkeiset_game.gd`, main.gd `_start_sulkeiset`):** takakentän sulkeiskentällä arkisin
   klo 8–16, kerran päivässä. Pelataan pelimaailmassa: kahdeksan reserviläisen rivi (pelaaja kuudes vasemmalta) ja
   kersantti edessä. Komennot Sulkeisjärjestysoppaan (SULKOPAS 2016) muodoissa: ASENTO, LEPO, KÄÄNNÖS OIKEAAN – PÄIN,
-  KÄÄNNÖS VASEMPAAN – PÄIN, TÄYSKÄÄNNÖS VASEMPAAN – PÄIN, TAHDISSA – MARS (kuusi askelta), OSASTO – SEIS. Liike vasta
+  KÄÄNNÖS VASEMPAAN – PÄIN, TÄYSKÄÄNNÖS VASEMPAAN – PÄIN, TAHDISSA – MARS, OSASTO – SEIS. Asennot ja liikkeet ovat oppaan
+  mukaiset (`sulkeis.gd`, [sulkeisjarjestys.md](sulkeisjarjestys.md)): asennossa kantapäät yhdessä ja nyrkit reisien
+  sivuilla, levossa vasen jalka jalkaterän mitan sivulla, käännös kantapäällä ja jalka viereen, marssi alkaa lyhyellä
+  lähtöaskeleella vasemmalla ja käsien ääriasennoilla, ja SEIS annetaan oikean jalan osuessa maahan (vielä askel
+  vasemmalla ja oikea viereen). Rivi on pituusjärjestyksessä ja kersantti seisoo asennossa. Liike vasta
   toimeenpano-osasta: E = asento ja seis, Välilyönti = lepo, ←/→ = käännökset, ↓ = täyskäännös, ↑ = tahdissa mars.
   Valmistavan osan aikana painettu on ennakointi, väärä liike tai yli 1,3 s on virhe, ja kahdesti kersantti jättää
   toimeenpano-osan sanomatta (ansa). Muut kääntyvät pienellä viiveellä, Pelkonen erehtyy joskus. Läpi ≥ 70 % oikein:
@@ -1954,8 +2010,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   on Hotelli Valjuksessa, ja muuttopäivän aamuna mittarit valitsevat lopun (ensimmäinen täyttyvä): 1 Pidätetty
   (kuumuus vähintään 90, tai ratsattu kämppä ja kuumuus vähintään 50: Roivainen odottaa kuorman vieressä), 2 Perintä
   (velka auki: pomo ovella, kassi lentää ikkunasta), 3 Kuriiri (tie pimeä: hiljainen hieno kämppä ja loppukortti), 7
-  Paapelin isäntä (salainen: luottamus 100, Helena vähintään 80, tynnyrisauna sekä savusaunan, tynnyrisaunan ja
-  mökkibileiden legendat; Santtu tuo mökin avaimet, ja valinta on Kajaani = loppu 6 tai Paapeli, jolloin kohtaus on
+  Paapelin isäntä (salainen: luottamus 100, Helena vähintään 80, tynnyrisauna, pelattu Neittävän Open sekä savusaunan,
+  tynnyrisaunan ja mökkibileiden legendat; Santtu tuo mökin avaimet, ja valinta on Kajaani = loppu 6 tai Paapeli, jolloin kohtaus on
   mökin pihalla), 6 Normipäivä (puhdas tie, Helena vähintään 60, luottamus vähintään 70: Helena, Santtu savukaloineen,
   Masa ja mummon nojatuoli, Talbot kadulla, jos se on maalattu), 4 Harmaa mies (harmaa tie, Helena vähintään 60) ja 5
   Yksin Kajaanissa (kaikki muu). Lopuissa 4–6 jälkikirjoitus vaimon puhelusta, jos se on käyty. Loppu on päiväkirjan
@@ -1992,8 +2048,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   meno-paluuhinta näkyvät heti, samat luvut kuin taksivalikossa. Kuvaus (rekisterin `opas`, puuttuessa `sub`) näkyy vasta, kun
   kohteessa on käyty (`retki_<id>`) tai siitä on kuultu (rekisterin `kuultu`-ehto: taksikuskin legendat Hanhikivi ja
   Manamansalo); muuten "???". Käydyllä sivulla on KÄYTY-kumileima. Kuvaukset eivät paljasta legendojen ratkaisuja.
-  "→ taksitolppa kartalle" sulkee oppaan ja kertoo ruutuviestillä, että retki lähtee Vaalan matkakeskuksen taksitolpalta
-  (kompassia se ei aseta). Selaus A/D, nuolet, rulla ja sivunkulmat; peli on tauolla, Esc tai B sulkee.
+  "→ taksitolppa kartalle" sulkee oppaan, avaa paperikartan ja asettaa kompassin kohteen: Vaalassa matkakeskuksen
+  taksitolpalle, Neittävällä ensin Vaalan tielle (rajalle), ja kohde vaihtuu tolpaksi Vaalaan tultaessa. Muualta
+  kohde tulee, kun pelaaja on taas Neittävällä tai Vaalassa. Selaus A/D, nuolet, rulla ja sivunkulmat; peli on tauolla, Esc tai B sulkee.
 - **Teeriniemen kalalampi (retki):** taksilla 6 mk (meno-paluu, 15 min suuntaansa) Teeriniemen leirintäalueelle: tukkimökin tiskiltä
   ostetaan kalalupa (8 mk, kerran, tallentuu; hintaan kuuluu vuokraonki ja 8 matoa, jotka eivät kuluta omia matoja). Ilman lupaa lammella
   ei onkea. Istutetussa lammessa (kalat kiertävät näkyvissä) onkiminen on pelin onkimekaniikka (`shore_fish_game.gd`, tila `stocked`):
@@ -2162,7 +2219,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   päiväkirja ei näytä kartalla: retket lähtevät Vaalan matkakeskuksen taksitolpalta (ks. matkaopas).
 - **Onnelliset loput** (päivä päättyy loppukohtaukseen): viinibileet, mökkibileet, savusaunan löylyt, Kesäillan valssi,
   kolmiomittaus. Ilmoitus "ONNELLINEN LOPPU".
-- **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, lavatanssit, karaokekuningas, kiihdytyksen voittaja, turnajaiskuningas, Mega Mantan kuningas
+- **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, Neittävän Open, Tuparit, lavatanssit, karaokekuningas, kiihdytyksen voittaja, turnajaiskuningas, Mega Mantan kuningas
   sekä retkien legendat. Ilmoitus "LEGENDAARINEN HETKI". Loput-välilehdellä onnelliset loput vasemmalla ja legendaariset
   hetket oikealla, löytämättömät ???. Testi `--scene=paivakirja`.
 

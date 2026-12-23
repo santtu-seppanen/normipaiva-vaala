@@ -28,10 +28,19 @@ const Elastic := preload("res://scripts/elastic.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
+const MpfbParta := preload("res://scripts/mpfb_parta.gd")
+const MpfbKaulus := preload("res://scripts/mpfb_kaulus.gd")
+const Mekko := preload("res://scripts/mekko.gd")
+const Sandaali := preload("res://scripts/sandaali.gd")
+const Hevariasu := preload("res://scripts/hevariasu.gd")
+const Niitit := preload("res://scripts/niitit.gd")
+const Meikki := preload("res://scripts/meikki.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
+const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const Tupsut := preload("res://scripts/tupsut.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
 const MPFB_SKIN_SHADER := "res://shaders/mpfb_skin.gdshader"
@@ -75,6 +84,9 @@ var lapimenot := true  # kehon omat läpimenot korjataan (Lapimenot, docs/lapime
 var lapimeno_korjaukset := 0
 var nivel_korjaukset := 0  # viimeisen asennon rajattujen luiden määrä (testit)
 var _override_base := {}  # luu-indeksi -> animaation kierto ennen ohitusta (Nivelet.rajaa_kohti)
+## Liiketyyli (set_tyyli, docs/liiketyyli.md): hahmon tapa kävellä ja seistä, laskettuna animaation päälle ennen
+## ohituksia ja IK:ta. Tyhjä = ei tyyliä (asento tulee suoraan animaatiosta).
+var tyyli := {}
 var _current := ""
 var _sway_x := Vector3.ZERO  # hiusten heilahdus (maailma, m), jousi Elastic.spring_step
 var _sway_v := Vector3.ZERO
@@ -84,12 +96,15 @@ var _sway_valid := false
 var _sway_zero := true  # hair_sway-uniformi on jo nolla
 var _sway_local := Vector3.ZERO  # hiusmassan keskipiste Head-luun avaruudessa
 var _head_bone := -1
-var _jig := []  # hyllyntä (Elastic.JIGGLE): [osa, luu, piste luun avaruudessa, voimakkuus, x, v, edell. paikka, edell. nopeus]
+var _jig := []  # hyllyntä (Elastic.JIGGLE): [osa, luu, piste luun avaruudessa, jousen arvot (Elastic.jiggle_params), x, v, edell. paikka, edell. nopeus, puoli (+1 vasen, -1 oikea, 0 yksi jousi)]
 var _jig_valid := false
 var _jig_zero := true  # jiggle_*-uniformit ovat jo nolla
 var jig_mats: Array = []  # MPFB: vaatteiden materiaalit, jotka saavat samat jiggle_*-uniformit kuin iho (_set_jiggle)
 var jig_u := {}  # osa -> viimeksi asetettu jiggle_*-uniformi (verkon = luurangon avaruus; tupsut.gd skin_point)
+var jig_taso := Vector4(1.0, 0.0, 0.0, 0.0)  # taso rintojen välissä / JIG_SAUMA (verkon avaruus, _set_jiggle_taso)
+var _jig_taso := []  # [luu, keskipiste ja vasemmalle osoittava normaali luun avaruudessa, luurangosta verkon avaruuteen]
 var tupsut: Node3D = null  # nännilaput ja tupsut (tupsut.gd, look.tupsut), MPFB-naishahmot
+var ilmeet: Node = null  # päähahmon kasvot (ilmeet.gd, look.kuka): ilmeet, räpytys ja puhuva suu; null muilla
 var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
 
 
@@ -98,8 +113,10 @@ var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
 ## Vartalo: belly (0..1 kaljamaha), bulk (-1..1 hoikka..tukeva), shoulders (-1..1 kapeat..leveät hartiat),
 ## muscle (-1..0 lihakset pienemmiksi; oletus DEFAULT_MUSCLE).
 func setup(look: Dictionary) -> void:
+	add_to_group(Ilmeet.RYHMA)  # puhekuplan lähimmän hahmon haku (ilmeet.gd etsi)
 	if Mpfb.enabled(look):
 		_setup_mpfb(look)
+		_kasvot(look)
 		return
 	if look.has("tupsut"):
 		push_warning("look.tupsut: nännilaput ja tupsut vain MPFB-hahmoille (tupsut.gd, V-360)")
@@ -206,6 +223,7 @@ func setup(look: Dictionary) -> void:
 	_reset_sway()
 	_sway_zero = true
 	_jig.clear()
+	_jig_taso.clear()
 	_jig_valid = false
 	_jig_zero = true
 	jig_mats.clear()
@@ -239,11 +257,24 @@ func setup(look: Dictionary) -> void:
 
 ## MPFB/MakeHuman-hahmo (mpfb_rig.gd): valmis runko, paita, housut, kengät ja hiukset glb:ssä; tässä valitaan näkyvät osat
 ## ja sävytetään ne look-arvoilla. Kosketus- ja IK-koodi toimii samalla luustolla (luunimet kuten Quaterniuksella).
+## Päähahmon kasvot: look.kuka on hahmon tunnus ("pelaaja", "santtu", "helena", ...), sama kuin repliikkien ääniryhmä.
+## Kasvot seuraavat hahmoa kaikkialle, missä se luodaan tästä ulkonäöstä (myös restyle: Ilmeet huomaa uuden rungon).
+## Muut hahmot eivät saa kasvoja: muotoavaimet ja suun verkko rakennetaan vain päähahmoille (docs/ilmeet.md).
+func _kasvot(look: Dictionary) -> void:
+	var kuka := String(look.get("kuka", ""))
+	if kuka == "":
+		return
+	ilmeet = Ilmeet.liita(self)
+	if ilmeet != null:
+		ilmeet.kuka = kuka
+
+
 func _setup_mpfb(look: Dictionary) -> void:
 	var kind := Mpfb.kind_for(look)
 	_mpfb_kind = kind
 	# Uusi ulkonäkö (restyle): jouset ja voimakkuudet (bust) alusta, vanhan mallin vaatemateriaalit pois.
 	_jig.clear()
+	_jig_taso.clear()
 	_jig_valid = false
 	_jig_zero = true
 	jig_mats.clear()
@@ -256,6 +287,14 @@ func _setup_mpfb(look: Dictionary) -> void:
 	if shoe_type == "paljas" and not look.get("barefoot", false):
 		# Eksplisiittinen paljas jalka (bikiniasu): MPFB-kenkätaulukossa ei ole avainta, joten kengät pois,
 		# paljaat jalkaterät (Feet) ja nilkan sävy kuten saunassa (V-232).
+		look = look.duplicate()
+		look["barefoot"] = true
+	# Sandaali (V-232): paljaat jalkaterät ja niiden alle pohja, hihnat ja kantakuppi (sandaali.gd). MakeHumanin kengät ovat
+	# umpikenkiä. Ilman Feet-lisäosaa lenkkarit kuten ennen.
+	# SANDAALI_POIS=1 (ympäristö): vertailuajo ilman sandaaleja, lenkkarit kuten ennen.
+	var sandaali: bool = (shoe_type == "sandaali" and not look.get("barefoot", false) and Mpfb.extras(kind).has("Feet")
+		and OS.get_environment("SANDAALI_POIS") == "")
+	if sandaali:
 		look = look.duplicate()
 		look["barefoot"] = true
 	var height := float(look.get("height", REST_HEIGHT))
@@ -283,6 +322,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 	var shirt_kind := String(look.get("mpfb_shirt", "bikini" if bikini_parts else "tube" if (bikini or look.has("tube_y")) else "long" if (look.has("tracksuit") or look.has("flannel") or look.get("ski_suit", false)) else "short"))
 	var pants_kind := String(look.get("mpfb_pants", "bikini" if bikini_parts else "brief" if bikini else "short" if look.has("shorts_y") else "long"))
 	var hair_name: String = Mpfb.HAIR.get(String(look.get("hair", "Hair_SimpleParted")), "")
+	if look.has("mpfb_hair"):
+		hair_name = String(look.mpfb_hair)  # MPFB:n hiusmalli suoraan (long01, bob02, ...) tai "none": hiukset tehdään muualla (kiharat.gd)
 	var shoe_n: int = -1 if look.get("barefoot", false) else Mpfb.SHOE.get(shoe_type, 5)  # barefoot: sauna, uinti
 	# SOLE on mitattu lenkkarilla (shoes05): muun kengän ohuempi pohja laskee mallia (_lift_sole, V-299).
 	_shoe_lift = -float(Mpfb.SHOE_DROP.get(shoe_n, 0.0))
@@ -300,6 +341,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 			show = nm == "shoes%02d" % shoe_n
 			if show:
 				_mpfb_tint(mi, look.get("shoes", Color(0.12, 0.1, 0.1)), 0.7)
+				# Kengän suu on avoin kuori: sisäpinta piirretään, muuten suusta näkyy kengän läpi maahan (vaalea rengas nilkan ympärillä).
+				(mi.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 				shoe_mi = mi
 		elif nm.begins_with("Shirt_"):
 			show = nm == "Shirt_" + shirt_kind and shirt_kind != "none"
@@ -325,6 +368,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 			_mpfb_tint(mi, Color.WHITE, 0.25)
 		mi.visible = show
 	body_mi.set_meta("body", true)
+	if look.get("beard", false) and kind.begins_with("m_"):
+		MpfbParta.lisaa(skeleton, body_mi, parts.get("low-poly"), kind, hair_color)
+	if look.get("kaulus", look.get("flannel", false)) and top_mi != null and (shirt_kind == "long" or shirt_kind == "short"):
+		MpfbKaulus.lisaa(skeleton, body_mi, kind, top_mi, look.get("kaulus_raita", Color(0, 0, 0, 0)))
 	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja sukuelimet ilman housuja (mpfb_pants "none"):
 	# miehillä perusverkon apugeometria, naisilla rungon pinnasta muotoiltu häpy (luo_hahmot.py make_vulva). Lisäosat samalla luurangolla (Mpfb.extras), iho samalla tekstuurilla ja sävyllä kuin runko.
 	var lisa := Mpfb.extras(kind)
@@ -359,6 +406,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 		if nm == "Feet" or kind.begins_with("f_"):
 			# Sama verkko ja UV kuin rungolla (jalkaterät, naisen häpy: rungon pinnasta muotoiltu): sama materiaali.
 			emi.material_override = body_mi.material_override
+			if nm == "Feet" and sandaali:
+				shoe_mi = Sandaali.liita(self, emi, parts.get("shoes05"), look.get("shoes", Color(0.95, 0.93, 0.88)))
+				if shoe_mi != null:
+					_shoe_lift = float(shoe_mi.mesh.get_meta("nosto", 0.0))  # pohja on paksumpi kuin jalan ja maan väli
 			continue
 		# Sukuelinten iho hieman rungon ihoa tummempi ja punertavampi (apugeometrialla ei ole omaa ihotekstuuria).
 		var d := StandardMaterial3D.new()
@@ -389,6 +440,14 @@ func _setup_mpfb(look: Dictionary) -> void:
 				_mpfb_jiggle_mesh(top_mi, bg)
 				jig_mats.append(top_mi.material_override)
 	_top_mi = top_mi
+	# Hevariasu (look "asu": "hevari", hevariasu.gd): bändipaita ja revityt farkut omalla varjostimellaan. Niitit (niitit.gd):
+	# vyö housujen päälle, rannekkeet ja kaulapanta. Meikki (meikki.gd): huulet, luomet ja kynnet ihon varjostimessa.
+	if String(look.get("asu", "")) == "hevari":
+		Hevariasu.pue(self, top_mi, fit_pants_mi, look)
+	if look.get("niitit", false):
+		Niitit.liita(self, fit_pants_mi)
+	if look.has("meikki"):
+		Meikki.liita(self, look.meikki, parts.get("low-poly"))
 	# Nännilaput ja tupsut (tupsut.gd, docs/tupsut.md): rungon hyllyntäkopion päälle, samat luut ja hyllyntä.
 	var tv: Variant = look.get("tupsut", false)
 	if kind.begins_with("f_") and tv != null and not (tv is bool and tv == false):
@@ -443,13 +502,16 @@ func top_visible() -> bool:
 func _mpfb_skin(mi: MeshInstance3D, color: Color, look: Dictionary, kind: String) -> void:
 	var sm := ShaderMaterial.new()
 	sm.shader = load(MPFB_SKIN_SHADER)
-	sm.set_shader_parameter("albedo_tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
+	# look.mpfb_iho: toisen tyypin ihotekstuuri (sama UV kaikilla; esim. f_bust-vartalo nuoremmalla f_sinikka-iholla).
+	var iho := String(look.get("mpfb_iho", _mpfb_kind))
+	sm.set_shader_parameter("albedo_tex", Mpfb.texture_for(Mpfb.mesh_key(mi), iho))
+	sm.set_shader_parameter("pisamat", float(look.get("pisamat", 0.0)))  # painot CUSTOM2.b (_mpfb_jiggle_mesh, vain naisilla)
 	sm.set_shader_parameter("tint", color)
 	var amt := float(look.get("body_hair_amt", 1.0))  # aikuiset; naisilla maski antaa vain häpykarvat
 	sm.set_shader_parameter("hair_amt", amt)
 	sm.set_shader_parameter("hair_mask", Mpfb.hair_mask(kind, mi))  # myös naisen häpy (b), karvoista riippumatta
 	if look.get("barefoot", false):
-		sm.set_shader_parameter("tone_fix", Mpfb.foot_tone(kind, mi))  # paljaat jalkaterät nilkan sävyyn
+		sm.set_shader_parameter("tone_fix", Mpfb.foot_tone(kind, mi, iho))  # paljaat jalkaterät nilkan sävyyn
 	if amt > 0.0:
 		var hc: Color = look.get("body_hair", (look.get("hair_color", Color(0.25, 0.18, 0.12)) as Color).darkened(0.3))
 		sm.set_shader_parameter("hair_color", hc)
@@ -476,6 +538,8 @@ func _mpfb_cloth(mi: MeshInstance3D, color: Color, look: Dictionary) -> void:
 		sm.set_shader_parameter("stripes", 1.0)
 		sm.set_shader_parameter("stripe_color", look.stripe_color)
 		sm.set_shader_parameter("triple", 1.0 if look.get("triple_stripe", false) else 0.0)
+	if look.get("flannel", false) and String(mi.name).contains("Shirt_"):
+		sm.set_shader_parameter("flannel", 1.0)
 	mi.material_override = sm
 
 
@@ -546,16 +610,33 @@ func _mpfb_jiggle_mesh(mi: MeshInstance3D, g: Dictionary) -> void:
 	var out: ArrayMesh = Lukko.hae_heikko(_jig_meshes, key)
 	if out == null:
 		var to_body := body_mi.transform.affine_inverse() * mi.transform
+		# Rungolle myös CUSTOM2.r = vaatteen alle jäävän vartalon paino (Mekko.peitto_w): mekon alla iho vedetään sisään
+		# (mpfb_skin.gdshader peitto; ilman mekkoa uniformi on 0 eikä paino vaikuta).
+		var rj: Dictionary = Mekko.rajat(skeleton, body_mi, g) if mi == body_mi else {}
+		var pm: Dictionary = _mpfb_pisama_maamerkit(src) if mi == body_mi else {}
 		out = ArrayMesh.new()
 		for s in src.get_surface_count():
 			var arr := src.surface_get_arrays(s)
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 			var jig := PackedByteArray()
 			jig.resize(vs.size() * 4)  # g, b, a = 0
+			var peitto := PackedByteArray()
+			if not rj.is_empty():
+				peitto.resize(vs.size() * 4)
 			for v in vs.size():
 				jig[v * 4] = roundi(_mpfb_bust_w(to_body * vs[v], g) * 255.0)
+				if not rj.is_empty():
+					peitto[v * 4] = roundi(maxf(Mekko.peitto_w(vs[v].y, rj), Mekko.peitto_reisi(vs[v], rj)) * 255.0)
+					peitto[v * 4 + 1] = roundi(Mekko.peitto_tiukka(vs[v].y, rj) * 255.0)  # testin vuototarkistus
+					if s == 0 and not pm.is_empty():  # pisamat vain ihopinnalla (ei huulet, nännit, korvat, kynnet)
+						var pw := _mpfb_pisama_w(vs[v], ns[v], pm)
+						peitto[v * 4 + 2] = roundi(pw.x * 255.0)
+						peitto[v * 4 + 3] = roundi(pw.y * 255.0)
 			for c in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
 				arr[c] = null
+			if not rj.is_empty():
+				arr[Mesh.ARRAY_CUSTOM2] = peitto  # RGBA8 (muodon bitit 0 kuten CUSTOM1:llä)
 			arr[Mesh.ARRAY_CUSTOM1] = jig
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], _source_lods("mpfb|" + key, src, s, vs.size()),
 				(src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
@@ -564,6 +645,42 @@ func _mpfb_jiggle_mesh(mi: MeshInstance3D, g: Dictionary) -> void:
 		out.set_meta("fit_id", key)
 		Lukko.aseta_heikko(_jig_meshes, key, out)
 	mi.mesh = out
+
+
+## Pisamien maamerkit rungon verkon avaruudessa (+Z eteen): nenänpää = pään etummaisin piste keskiviivalla, d = päälaki -
+## nenänpää (kasvojen mittakaava, n. 15 cm) ja kaulan tyven korkeus.
+func _mpfb_pisama_maamerkit(src: ArrayMesh) -> Dictionary:
+	var hb := skeleton.find_bone("Head")
+	var nb := skeleton.find_bone("neck_01")
+	if hb < 0 or nb < 0:
+		return {}
+	var to_mesh := body_mi.transform.affine_inverse()
+	var head_y: float = (to_mesh * skeleton.get_bone_global_rest(hb).origin).y
+	var crown := -INF
+	var nose := Vector3(0.0, 0.0, -INF)
+	for v in (src.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		crown = maxf(crown, v.y)
+		if v.y > head_y - 0.03 and absf(v.x) < 0.012 and v.z > nose.z:
+			nose = v
+	return {"nose": nose, "d": crown - nose.y, "neck_y": (to_mesh * skeleton.get_bone_global_rest(nb).origin).y}
+
+
+## Pisamien paino pisteelle (x) ja alue (y: 0 kasvot, 1 vartalo). Kasvoissa nenänvarsi ja posket täydellä painolla, otsa
+## kevyemmin; silmäkuopat, suu ja leuka jäävät ilman. Vartalolla hartiat, olkapäät ja rintakehän yläosa kevyesti
+## (ylös tai eteen osoittavat pinnat, joihin aurinko osuu).
+static func _mpfb_pisama_w(p: Vector3, n: Vector3, pm: Dictionary) -> Vector2:
+	var nose: Vector3 = pm.nose
+	var d: float = pm.d
+	var neck_y: float = pm.neck_y
+	if p.y > neck_y + 0.04:
+		var ry := (p.y - nose.y) / d
+		var ax := absf(p.x) / d
+		var w := smoothstep(-0.13, -0.02, ry) * (1.0 - smoothstep(0.2, 0.29, ry)) * (1.0 - smoothstep(0.36, 0.5, ax))
+		w = maxf(w, 0.8 * smoothstep(0.12, 0.2, ry) * (1.0 - smoothstep(0.34, 0.44, ry)) * (1.0 - smoothstep(0.05, 0.09, ax)))
+		w = maxf(w, 0.4 * smoothstep(0.44, 0.52, ry) * (1.0 - smoothstep(0.7, 0.85, ry)) * (1.0 - smoothstep(0.3, 0.45, ax)))
+		return Vector2(w * smoothstep(0.15, 0.6, n.z), 0.0)
+	var b := smoothstep(neck_y - 0.17, neck_y - 0.09, p.y) * (1.0 - smoothstep(neck_y - 0.01, neck_y + 0.04, p.y))
+	return Vector2(0.45 * b * smoothstep(0.1, 0.6, maxf(n.y, n.z * 0.8)) * (1.0 - smoothstep(0.22, 0.3, absf(p.x))), 1.0)
 
 
 ## Uusi ulkonäkö paikallaan (pelaajan asun vaihto, looks.gd restyle_player): malli vaihdetaan, mutta tämä solmu,
@@ -625,6 +742,34 @@ func current() -> String:
 
 func anim_length(anim_name: String) -> float:
 	return anim.get_animation(anim_name).length
+
+
+## Liiketyyli nimellä (Liiketyyli.TYYLIT) ja painolla 0..1 (osuus tyylin liikkeistä). "" = pois.
+func set_tyyli(nimi: String, paino := 1.0) -> void:
+	Liiketyyli.aseta(self, nimi, paino)
+
+
+## Tyylin osat päälle tai pois (oletus molemmat päällä). Kohtaus, jonka seisontavaiheet ovat omaa koreografiaa animaation
+## perusasennon päällä (kabinetti_show.gd), pitää vain kävelyn: seisonta muuttaisi asentoa, josta koreografia lähtee.
+func set_tyyli_osat(kavely: bool, seisonta: bool) -> void:
+	if not tyyli.is_empty():
+		tyyli.kavely = kavely
+		tyyli.seisonta = seisonta
+
+
+## true, kun kohtaus ohjaa itse runkoa tai jalkoja (nollasta poikkeava ohitus lantiossa tai selässä, jalan IK-ketju):
+## liiketyyli väistyy, jotta se ei muuta kohtauksen omaa koreografiaa. Kulmalla 0 asetettu ohitus ei ohjaa mitään
+## (esim. Tanssiliike.lantio voimakkuudella 0 kävelyn aikana), joten tyyli pysyy päällä. Ohituksia ei poisteta
+## tyylin takia: ne sovelletaan lisäysjärjestyksessä, ja poisto ja uusi lisäys vaihtaisi järjestyksen (pää ennen
+## lantiota), mikä muuttaa kohtauksen asentoja.
+func runko_ohjattu() -> bool:
+	for bone: String in Liiketyyli.RUNKO:
+		if _overrides.has(bone) and not is_zero_approx(float(_overrides[bone][1])):
+			return true
+	for chain in _ik:
+		if str(_ik[chain][0]).begins_with("thigh"):
+			return true
+	return false
 
 
 ## Kiertää luuta hahmon omassa avaruudessa (esim. Vector3.RIGHT = eteen/taakse heilautus) animaation päälle.
@@ -959,6 +1104,8 @@ func refresh_pose() -> void:
 
 
 func _update_pose(delta: float) -> void:
+	if not tyyli.is_empty():
+		Liiketyyli.palauta(self)  # edellisen ruudun tyyli pois ennen animaatiota (ei kerry, vaikka raitaa ei olisi)
 	# Luut, joilla ei ole animaatioraitaa, eivät nollaudu itsestään: palautetaan lepoon ennen animaatiota.
 	for bone in _overrides:
 		var bi := skeleton.find_bone(bone)
@@ -972,6 +1119,8 @@ func _update_pose(delta: float) -> void:
 	anim.advance(delta)
 	if anat_on:
 		Anatomia.pose(self)  # luiden lepoasentopainot ennen ohituksia, jotta ne pinoutuvat päälle
+	if not tyyli.is_empty():
+		Liiketyyli.kayta(self, delta)  # tyyli animaation päälle; ohitukset ja IK pinoutuvat tämän päälle
 	var to_skel := (model.transform * skeleton.transform).basis.inverse()
 	for bone in _overrides:
 		var o: Array = _overrides[bone]
@@ -1428,40 +1577,43 @@ func _apply_ik() -> void:
 		var ia := skeleton.find_bone(c[0])
 		var ib := skeleton.find_bone(c[1])
 		var ic := skeleton.find_bone(c[2])
-		var ga := skeleton.get_bone_global_pose(ia)
-		var gb := skeleton.get_bone_global_pose(ib)
-		var gc := skeleton.get_bone_global_pose(ic)
-		var t: Vector3 = to_skel * c[3]
-		var pole: Vector3 = to_skel * c[4]
-		var a := ga.origin
-		var l1 := a.distance_to(gb.origin)
-		var l2 := gb.origin.distance_to(gc.origin)
-		var to_t := t - a
-		var d := clampf(to_t.length(), 0.01, (l1 + l2) * 0.999)
-		var dir := to_t.normalized()
-		var bend := (pole - a) - dir * (pole - a).dot(dir)
-		if bend.length() < 0.001:
-			bend = (gb.origin - a) - dir * (gb.origin - a).dot(dir)
-		bend = bend.normalized()
-		var cos_a := clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
-		var knee := a + dir * cos_a * l1 + bend * sqrt(1.0 - cos_a * cos_a) * l1
-		# Kierretään a niin, että b osuu polveen, sitten b niin, että c osuu kohteeseen.
-		var q1 := _arc(gb.origin - a, knee - a)
-		_set_global_rot(ia, Basis(q1) * ga.basis)
-		gb = skeleton.get_bone_global_pose(ib)
-		gc = skeleton.get_bone_global_pose(ic)
-		var q2 := _arc(gc.origin - gb.origin, (a + dir * d) - gb.origin)
-		_set_global_rot(ib, Basis(q2) * gb.basis)
+		ik_ratkaise(ia, ib, ic, to_skel * c[3], to_skel * c[4])
 		var tw: Basis = c[5]
 		if tw != Basis():
 			var ts := to_skel.basis.orthonormalized()
-			gc = skeleton.get_bone_global_pose(ic)
-			_set_global_rot(ic, (ts * tw * ts.inverse()) * gc.basis)
+			_set_global_rot(ic, (ts * tw * ts.inverse()) * skeleton.get_bone_global_pose(ic).basis)
 		if c.size() > 7 and c[6] != null and float(c[7]) > 0.0:
-			gc = skeleton.get_bone_global_pose(ic)
+			var gc := skeleton.get_bone_global_pose(ic)
 			var want: Basis = to_skel.basis.orthonormalized() * (c[6] as Basis)
 			var q := gc.basis.orthonormalized().get_rotation_quaternion().slerp(want.get_rotation_quaternion(), clampf(float(c[7]), 0.0, 1.0))
 			_set_global_rot(ic, Basis(q))
+
+
+## Kahden luun IK luurangon avaruudessa (_apply_ik, Liiketyyli): ketju ia -> ib -> ic kurottaa ic:n kohteeseen t ja
+## taipuu pole-pisteen suuntaan. Kiertää vain luita ia ja ib; ic:n asento jää kutsujalle.
+func ik_ratkaise(ia: int, ib: int, ic: int, t: Vector3, pole: Vector3) -> void:
+	var ga := skeleton.get_bone_global_pose(ia)
+	var gb := skeleton.get_bone_global_pose(ib)
+	var gc := skeleton.get_bone_global_pose(ic)
+	var a := ga.origin
+	var l1 := a.distance_to(gb.origin)
+	var l2 := gb.origin.distance_to(gc.origin)
+	var to_t := t - a
+	var d := clampf(to_t.length(), 0.01, (l1 + l2) * 0.999)
+	var dir := to_t.normalized()
+	var bend := (pole - a) - dir * (pole - a).dot(dir)
+	if bend.length() < 0.001:
+		bend = (gb.origin - a) - dir * (gb.origin - a).dot(dir)
+	bend = bend.normalized()
+	var cos_a := clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
+	var knee := a + dir * cos_a * l1 + bend * sqrt(1.0 - cos_a * cos_a) * l1
+	# Kierretään a niin, että b osuu polveen, sitten b niin, että c osuu kohteeseen.
+	var q1 := _arc(gb.origin - a, knee - a)
+	_set_global_rot(ia, Basis(q1) * ga.basis)
+	gb = skeleton.get_bone_global_pose(ib)
+	gc = skeleton.get_bone_global_pose(ic)
+	var q2 := _arc(gc.origin - gb.origin, (a + dir * d) - gb.origin)
+	_set_global_rot(ib, Basis(q2) * gb.basis)
 
 
 ## Asettaa luun globaalin kierron muuttamalla vain paikallista kiertoa (paikka ja mittakaava ennallaan).
@@ -1761,6 +1913,7 @@ func _reset_sway() -> void:
 ## suurin siirto), jota ajaa osan luun pisteen kiihtyvyys; voimakkuus vartalosta (Elastic.jiggle_gain). Siirto pehmeästi
 ## rajattu (tanh) ja uniformeina jiggle_*, paino verkon CUSTOM1:ssä. Vain lähellä (LOD-väli 1); kauempana nollataan.
 const JIGGLE_STEP := 1.0 / 240.0
+const JIG_SAUMA := 0.04  # m: vasemman ja oikean rinnan siirron sulautus rintojen välissä
 
 
 func _update_jiggle(delta: float) -> void:
@@ -1771,11 +1924,23 @@ func _update_jiggle(delta: float) -> void:
 		return
 	if _jig.is_empty():
 		for part in Elastic.JIGGLE:
-			var g := Elastic.jiggle_gain(part, body_shape)
+			var jp := Elastic.jiggle_params(part, body_shape)
 			var bi := skeleton.find_bone(Elastic.JIGGLE[part].bone)
-			if g > 0.0 and bi >= 0:
-				var local: Vector3 = skeleton.get_bone_global_rest(bi).affine_inverse() * (Elastic.JIGGLE[part].center as Vector3)
-				_jig.append([part, bi, local, g, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+			if float(jp.max) > 0.0 and bi >= 0:
+				var rest_inv := skeleton.get_bone_global_rest(bi).affine_inverse()
+				var center: Vector3 = Elastic.JIGGLE[part].center
+				var pari := float(jp.pari)
+				if pari > 0.0:
+					# Rinnat erikseen: oma jousi kummallekin, ajopisteenä rinnan keskikohta (vasen = verkon +X).
+					var geo := _mpfb_bust_geo(_mpfb_kind, body_mi) if _mpfb_kind.begins_with("f_") else {}
+					if geo.has("cx"):
+						pari = geo.cx
+					for puoli: float in [1.0, -1.0]:
+						_jig.append([part, bi, rest_inv * (center + Vector3(pari * puoli, 0.0, 0.0)), jp, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, puoli])
+					_jig_taso = [bi, rest_inv * center, (rest_inv.basis * Vector3.RIGHT).normalized(),
+						_puussa(body_mi).affine_inverse() * _puussa(skeleton)]
+				else:
+					_jig.append([part, bi, rest_inv * center, jp, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, 0.0])
 	var pts := []
 	var jump := not _jig_valid
 	# Pisteet vanhemman avaruudessa paikallisista muunnoksista: maailman koordinaateissa kaukana origosta (Titty Twister
@@ -1798,22 +1963,26 @@ func _update_jiggle(delta: float) -> void:
 	var to_mesh := body_mi.global_basis.inverse()
 	var any := false
 	var steps := clampi(ceili(delta / JIGGLE_STEP), 1, 16)
+	var osat := {}  # osa -> [siirtojen summa, summa puolen etumerkillä, jousia]
 	for i in _jig.size():
 		var j: Array = _jig[i]
-		var prm: Dictionary = Elastic.JIGGLE[j[0]]
+		var prm: Dictionary = j[3]  # koon mukaan (iso rinta: matalampi taajuus, vapaampi vaakasuunta)
 		var vel: Vector3 = (pts[i] - j[6]) / delta
 		var acc: Vector3 = par_basis * ((vel - j[7]) / delta).limit_length(150.0)  # maailman suuntiin (painovoima pystyssä)
 		j[6] = pts[i]
 		j[7] = vel
 		var side: float = prm.side
-		acc = Vector3(acc.x * side, acc.y, acc.z * side)  # pääosin pystysuunta
-		var k := pow(TAU * float(prm.hz), 2.0)
-		var c := 2.0 * float(prm.zeta) * sqrt(k)
-		var m: float = float(prm.max) * float(j[3])
+		acc = Vector3(acc.x * side, acc.y, acc.z * side)  # pienellä osalla pääosin pystysuunta
+		# Pysty- ja vaakasuunnalle oma jäykkyys (maailman akselit: y = pysty); muilla osilla sama kumpaankin.
+		var kv := pow(TAU * float(prm.hz), 2.0)
+		var kh := pow(TAU * float(prm.hz_side), 2.0)
+		var k := Vector3(kh, kv, kh)
+		var c := Vector3(sqrt(kh), sqrt(kv), sqrt(kh)) * 2.0 * float(prm.zeta)
+		var m: float = prm.max
 		var x: Vector3 = j[4]
 		var v: Vector3 = j[5]
 		for s in steps:
-			var r := Elastic.spring_step(x, v, acc, k, c, delta / steps)
+			var r := Elastic.spring_step3(x, v, acc, k, c, delta / steps)
 			x = r[0]
 			v = r[1]
 		if x.length() > 3.0 * m:
@@ -1827,9 +1996,41 @@ func _update_jiggle(delta: float) -> void:
 		any = any or x != Vector3.ZERO
 		var xl := x.length()
 		var shown := x * (m * tanh(xl / m) / xl) if xl > 0.0 else Vector3.ZERO  # pehmeä raja: suurin siirto m
-		if x != Vector3.ZERO or not _jig_zero:
-			_set_jiggle(j[0], to_mesh * shown)
+		var o: Array = osat.get(j[0], [Vector3.ZERO, Vector3.ZERO, 0])
+		osat[j[0]] = [(o[0] as Vector3) + shown, (o[1] as Vector3) + shown * float(j[8]), int(o[2]) + 1]
+	if any or not _jig_zero:
+		for part: String in osat:
+			var o: Array = osat[part]
+			_set_jiggle(part, to_mesh * ((o[0] as Vector3) / float(o[2])))  # jousien keskiarvo
+			if int(o[2]) > 1:
+				_set_jiggle(part + "_ero", to_mesh * ((o[1] as Vector3) / float(o[2])))  # puoliero: vasen +, oikea -
+		if not _jig_taso.is_empty():
+			_set_jiggle_taso()
 	_jig_zero = not any
+
+
+## Taso rintojen välissä verkon avaruudessa (rintakehän luun mukana), jaettuna sulautusleveydellä JIG_SAUMA: varjostin
+## ja tupsut.gd skin_point saavat pisteen puolen suoraan (dot(p, xyz) + w, rajattu -1..1; vasen +, oikea -).
+func _set_jiggle_taso() -> void:
+	var m: Transform3D = (_jig_taso[3] as Transform3D) * skeleton.get_bone_global_pose(_jig_taso[0])
+	var c: Vector3 = m * (_jig_taso[1] as Vector3)
+	var n: Vector3 = (m.basis * (_jig_taso[2] as Vector3)).normalized() / JIG_SAUMA
+	jig_taso = Vector4(n.x, n.y, n.z, -n.dot(c))
+	body_mat.set_shader_parameter("jiggle_rinta_taso", jig_taso)
+	for mt: ShaderMaterial in jig_mats:
+		mt.set_shader_parameter("jiggle_rinta_taso", jig_taso)
+
+
+## Solmun muunnos hahmon avaruudessa paikallisista muunnoksista (ei maailman koordinaateista: kaukana origosta float32
+## pyöristää n. 2 mm:iin, ks. _update_jiggle).
+func _puussa(n: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var k: Node = n
+	while k != null and k != self:
+		if k is Node3D:
+			t = (k as Node3D).transform * t
+		k = k.get_parent()
+	return t
 
 
 ## Hyllyntä lepoon (LOD, teleportti, asennon vaihto): uniformit nollaan ja jousi alkaa alusta.
@@ -1840,6 +2041,8 @@ func _reset_jiggle() -> void:
 	_jig_zero = true
 	for part in Elastic.JIGGLE:
 		_set_jiggle(part, Vector3.ZERO)
+		if Elastic.JIGGLE[part].has("pari"):
+			_set_jiggle(part + "_ero", Vector3.ZERO)
 
 
 ## Hyllynnän siirto ihoon (body_mat) ja sen mukana liikkuviin vaatteisiin (jig_mats: MPFB:n tiukka yläosa).

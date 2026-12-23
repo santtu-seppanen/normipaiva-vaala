@@ -9,7 +9,17 @@
   (radio aporee, Sunset Editorial / USC), Wikimedia Commonsista: CC0, public domain, **CC BY 3.0** ja **CC BY-SA
   3.0/4.0**, tiedostokohtaisesti tekijöineen `assets/sounds/LICENSE_efektit.md`. Poikkeus: pyörän räminä ja kolahdukset (`bike_ride.ogg`, `bike_clunk_*.ogg`) – Frick &
   Traa, Wikimedia Commons (**CC BY-SA 4.0**, muokatut tiedostot samalla lisenssillä).
+- Palauteäänet (`assets/sounds/palaute_*.ogg`): tehty tätä peliä varten (`tools/aanet/rakenna_humppa.py`): itse laskettuja ääniä, pätkiä
+  pelin omista kappaleista ja vapaita soitinäänitteitä: FreePats General MIDI (piano ja urut CC0, sähköbasso FlameStudios GPLv3+
+  sävellyspoikkeuksella), MuseScore General (Frank Wen, Michael Cowgill, S. Christian Collins; MIT), Hydrogen
+  ColomboAcousticDrumkit (Marcos Guglielmetti; GPLv2+ sävellyspoikkeuksella) ja rumpf_kit_z01_h2 (Emanuel Rumpf; **CC BY 3.0**).
+  Tarkemmin: `assets/sounds/LICENSE.md`.
+- Käyttöliittymän äänet (`assets/sounds/nappi_*.ogg`): leikattu CC0-äänitteistä (OpenGameArt: Spring Spring, unicaegames,
+  Cassie-OrbitGames, rubberduck; Kenney). Taulukko: `assets/sounds/LICENSE.md`.
 - Kaisuan työkoneäänet (`assets/sounds/kone_*.ogg`, `sade.ogg`): syntetisoitu itse (`tools/aanet/rakenna_tyokoneet.py`), ei ulkoisia äänitteitä.
+- Golfin äänet (`assets/sounds/golf_*.ogg`): mallinnettu itse (`tools/aanet/rakenna_golf.py`), ei ulkoisia äänitteitä.
+- Suden ulvonta (`assets/sounds/susi_ulvonta_*.ogg`): "Wolf howls", U.S. Fish and Wildlife Service, Wikimedia Commons, **public
+  domain**; leikattu ja kaiutettu (`tools/aanet/rakenna_susi.py`).
 - Lintubongauksen telkän huuto (`assets/sounds/lintu_telkka.ogg`): syntetisoitu itse (`tools/aanet/rakenna_linnut.py`) lintuoppaiden sanallisten kuvausten mukaan, ei ulkoisia äänitteitä.
 - Suvivirren sävelmä (`scripts/suvivirsi_game.gd`, kevätjuhla Vaalan kirkossa): ruotsalainen koraalisävelmä vuodelta 1697 (tekijä tuntematon, tekijänoikeudesta vapaa), nuotit luettu Wikimedia Commonsin nuottikuvasta `Den blomstertid nu kommer.png` ja 1. säkeen lopun suomalainen toisinto fi.wikipedian Suvivirsi-artikkelin kuvauksesta. Peli soittaa sävelmän itse syntetisoiduilla äänillä (ei äänitteitä) eikä näytä virren sanoja.
 - Tervakanavan sulkupelin lavastus (`scripts/sulku_game.gd`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): `Ämmäkoski_tar_canal_01.jpg`–`03.jpg`, `Kajaani_tar_boat_canal.JPG`, `Kajaani_tar_boat_canal_2.JPG` ja `Tar_boat_in_Kajaani.JPG`. Taustatiedot (sulun kunnostus 1984, kesän tervansoutunäytökset): visitkajaani.fi, arcticlakeland.com ja nationalparks.fi/kajaani/history.
@@ -103,6 +113,8 @@
   (`assets/characters/mpfb/`) ovat MakeHuman system assets -paketista, lisenssi **CC0** (base mesh, targetit ja assetit), ja ne on
   muokattu (pienennetyt tekstuurit, rungosta leikatut paidat, housut ja bikinit; saunan jalkaterät ja perusverkon apugeometriasta
   `helper-genital` tehdyt miesten sukuelimet ja rungon haaran pinnasta muotoiltu naisen häpy, `*_lisa.glb`; MPFB:n omia ihotekstuureja ei käytetä).
+  Kasvojen ilmeet (`scripts/ilmeet.gd`, `assets/characters/mpfb/ilmeet.bin`): MakeHumanin ilmeyksiköt (`targets/expression/units`),
+  hampaat (`teeth_base`, `tex/teeth.png`) ja kieli (`tongue01`, `tex/tongue01_diffuse.png`) samasta paketista, **CC0**; tekstuurit pienennetty.
 - Animaatiot (ja vanhat Superhero-hahmomallit): [Quaternius](https://quaternius.com) — Universal Base Characters ja
   Universal Animation Library, **CC0** (lisenssit kansiossa `assets/characters/`).
 - Stripparin vartalon koeleivonnan kuva (`docs/kuvat/strippari_koeleivonta.png`), voimakkuusvertailu
@@ -118,6 +130,41 @@
   2006, Suomi24 2009 ja 2016 sekä Sluurpy 2025 (vain annosnimet ja kuvaukset, ei tekstiä sellaisenaan).
 
 - **Hoikankankaan varuskunnan talojen korkeudet, kattomuodot ja puut:** Maanmittauslaitoksen laserkeilausaineisto 2020 (Swissphoto Kajaani, harvennettu, ruutu Q5214D4), CC BY 4.0, Kapsin peili `kartat.kapsi.fi/files/laser/`. Työkalut `tools/kartta/varuskunta_laser.py` ja `varuskunta_puut.py`.
+
+## Mopot
+
+Mopojen mallit (`mopo_malli.gd`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): luokka
+Category:Tunturi mopeds, tiedostot `Tunturi_mopes_1972.jpg`, `Pappa-Tunturi_(01).jpg`, `Pappa-Tunturi_(02).jpg`,
+`Tunturi_Sport_50cc.jpg`, `Tunturi82.JPG`, `Tunturi-tiger-8547721076fabbaa-large.jpg` ja `Tiger_aqua.jpg` sekä
+`Puch_Monza_4-speed_1986.jpg` ja `Helkama_Raisu.jpg`. Malleissa ei ole valmistajien merkkejä.
+Tarakan kaljakori (`kaljakori.gd`) on samoin tehty itse; muotoa katsottu luokasta Category:Beer crates
+(`BIB_-_Bierkasten.jpg`, `Bierkasten_001.jpg`, `Bierkasten_in_der_Düne.JPG`).
+
+Poliisien päähineet (`lakit.gd`) on tehty itse. Koppalakin esikuvina katsottu Wikimedia Commonsin luokkaa Category:Police uniforms
+of Finland (ei käytetty pelissä): `HKMS000005_km002ezb.jpg` ja `Mobile_police_in_action_1966_(JOKAVN4A2G58-1).tif`. Suikat on tehty
+käyttäjän kahdesta valokuvasta (2026-12-22), jotka eivät ole repossa. Leijonakilpi ja seppele on piirretty itse yksinkertaistettuina.
+
+Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
+`Pajatso.JPG` (CC BY 4.0) ja `Payazzo.jpg` (CC BY-SA 4.0, molemmat Santeri Viinamäki), `Pajatso_Forum_Marinum.JPG`,
+`NSM_Prestige_2_Jukebox.jpg` ja `NSM_Prestige_2_Jukebox_2.jpg` (public domain). Malleissa ei ole valmistajien merkkejä.
+
+Muut päähineet (`lakit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): pipot
+`2018-01-01_(215)_Bobble_hat.jpg`, `Beanie_1.jpg`, `2016-10-22_Addison_Russell_Cubs_knit_hat_tuque.jpg` ja `2_st_röda_toppluvor,_A-B._A_-_Nordiska_museet_-_NM.0026010A_(1).jpg`,
+karvalakki `Blue_fox_cap_(1).jpg`, `Brown_leather_cap_with_ear_flaps,_lined_with_fur,_1920.jpg` ja `Шапка-ушанка,_сшита_из_собачьего_меха.JPG` ja kokinhattu
+`Chef_Hat.JPG`. Lakeissa ei ole oikeiden joukko-osastojen tai varustamojen merkkejä.
+
+Polkupyörien mallit (`polkupyora.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin luokkaa Category:Helkama bicycles (ei käytetty pelissä):
+`Helkama_Ainotar_Finnish_bike.jpg`, `Helkama_Kulkuri.jpg` ja `14-08-12-Helsinki-Helkama-RalfR-029.jpg`. Malleissa ei ole valmistajien merkkejä.
+
+Soutuvene (`soutuvene.gd`) ja virveli (`vapa.gd`) on tehty itse. Veneen esikuvina katsottu Wikimedia Commonsin luokkaa Category:Rowboats in Finland (ei käytetty
+pelissä): `A_rowboat_on_the_Eerolanlahti_beach_of_lake_Tuomiojärvi.jpg`, `Boat_Pikisaari_Oulu_20151011.jpg`, `Old_rowboat.JPG`,
+`Jarvikalastusmuseo_kerimaki_04.jpg` ja `BoatInari1.jpg`.
+
+Riistaeläimet (`riista.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): riekko `Willow_Ptarmigan_male_(14072667851).jpg`,
+`Willow_Ptarmigan_male_(14075863555).jpg` ja `Willow_ptarmigan_(6560251961).jpg`; metsäjänis `Hare_Lepus_timidus.jpg`, `Lepus_timidus_Oulu_20120428.JPG`,
+`Skogshare,_Hörnefors,_Västerbotten,_May_2018_(29631076217).jpg` ja `Mountain_hare_-_Lepus_timidus.jpg`; metso `Auerhahn_Balz.JPG`, `Metso-Capercaillie.jpg` ja
+`Capercaillie,_Hossa,_may_2008_-_panoramio.jpg`; sepelkyyhky `Columba_palumbus_Oulu_Finland_2021-05-15.jpg`, `Columba_palumbus_Sepelkyyhky_IM5373_C.JPG` ja
+`Columba_palumbus_landing.jpg`; hirvi `Eurasian_Elk.jpg`, `Cervidae_Alces_alces_alces_3.1.jpg`, `2021-07-21_Tierpark_Berlin_184.jpg` ja `Weilburg_-_Tiergarten_-_Elch.jpg`.
 
 ## Talbot Horizon ja amiksen piha (#104)
 

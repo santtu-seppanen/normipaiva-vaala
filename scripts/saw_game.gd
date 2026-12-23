@@ -328,7 +328,7 @@ func _action() -> void:
 	_idle_t = 0.0
 	_mark.visible = false
 	_phase = "saw"
-	Sfx.play("pickup", -8.0, 0.6)
+	Sfx.nappi("poiminta", -2.0)
 	_update_task()
 
 
@@ -545,6 +545,8 @@ func _cut_through() -> void:
 	if lauta and last_ok:
 		kelpaa += 1
 	sawn.emit()
+	if not last_ok:  # vino, tai lauta väärän mittainen
+		Sfx.palaute("virhe", -4.0)
 	if crooked:
 		_say_kind("crooked")
 	elif lauta:

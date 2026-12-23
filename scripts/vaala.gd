@@ -40,6 +40,8 @@ const Muskelivene := preload("res://scripts/muskelivene.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
+const Polkupyora := preload("res://scripts/polkupyora.gd")
+const Soutuvene := preload("res://scripts/soutuvene.gd")
 ## Mökin pihapiiri Vaalan maailman alussa (mopomatkan lähtö näyttää samalta kuin mökillä): rakennukset tehdään
 ## mökin omilla rakennusfunktioilla (mokki.gd ladataan ajonaikaisesti: mokki.gd -> mopo.gd -> vaala.gd).
 const MOKKI_PATH := "res://scripts/mokki.gd"
@@ -3301,17 +3303,16 @@ func _build_satama() -> void:
 	B.mesh(dock, B.boxm(Vector3(0.26, 0.3, 0.26)), Vector3(hd.x / 2.0 - 0.4, 2.7, dl + 0.2), Color(1.0, 0.92, 0.6))
 	B.mesh(dock, B.boxm(Vector3(0.36, 0.06, 0.36)), Vector3(hd.x / 2.0 - 0.4, 2.89, dl + 0.2), Color(0.18, 0.18, 0.2))
 	# Soutuveneet pääsillan toisella kyljellä köysissä pollareihin.
-	var fish: Script = load("res://scripts/fish_game.gd")
 	for k in 2:
 		var bz := dl - 4.5 - k * 4.2
 		var rb := Node3D.new()
-		rb.transform = _sat_xf * Transform3D(Basis(Vector3.UP, PI + (0.06 if k == 0 else -0.05)), Vector3(-2.0, wy - dy, bz))
+		rb.transform = _sat_xf * Transform3D(Basis(Vector3.UP, PI + (0.06 if k == 0 else -0.05)), Vector3(-2.0, wy - dy + Soutuvene.KELLUU, bz))
 		add_child(rb)
-		fish.build_boat(rb, true)
+		Soutuvene.rakenna(rb, {"airot_sisalla": true, "vari": Soutuvene.VIHREA if k == 0 else Color(0.4, 0.12, 0.09)})
 		if k == 0:  # Aarnen vene: muikunverkoille (main.gd _start_muikku)
 			satama_rowboat = rb
 			satama_rowboat_tf = rb.transform
-		B.tube(dock, Vector3(-pw / 2.0 + 0.18, 0.3, 3.0 + 3.2 * (2 - k) - 0.1), Vector3(-1.45, wy - dy + 0.35, bz + 0.6), 0.02, Color(0.75, 0.68, 0.5))
+		B.tube(dock, Vector3(-pw / 2.0 + 0.18, 0.3, 3.0 + 3.2 * (2 - k) - 0.1), Vector3(-1.4, wy - dy + Soutuvene.KELLUU + 0.34, bz + 0.6), 0.02, Color(0.75, 0.68, 0.5))
 	# Muskelivene pääsillan kyljessä (peräpää sormilaituria vasten); main.gd käyttää satama_boat_tf:ää ajon alkuun ja loppuun.
 	satama_boat_tf = _sat_xf * Transform3D(Basis(Vector3.UP, PI), Vector3(SATAMA_BOAT_X, wy - dy, dl - 4.9))
 	satama_boat = Node3D.new()
@@ -3649,12 +3650,11 @@ func _build_uitto() -> void:
 	for k in 5:
 		B.tube(dock, Vector3(lx, 0.4 - k * 0.3, dl - 0.94), Vector3(lx, 0.4 - k * 0.3, dl - 0.46), 0.017, steel)
 	# Soutuvene köydellä pollareihin laiturin toisella kyljellä.
-	var fish: Script = load("res://scripts/fish_game.gd")
 	var rb := Node3D.new()
-	rb.transform = pier_xf * Transform3D(Basis(Vector3.UP, PI + 0.05), Vector3(-1.9, wy - dy, dl - 3.5))
+	rb.transform = pier_xf * Transform3D(Basis(Vector3.UP, PI + 0.05), Vector3(-1.9, wy - dy + Soutuvene.KELLUU, dl - 3.5))
 	add_child(rb)
-	fish.build_boat(rb, true)
-	B.tube(dock, Vector3(-pw / 2.0 + 0.14, 0.3, 2.0), Vector3(-1.35, wy - dy + 0.35, dl - 2.9), 0.02, Color(0.75, 0.68, 0.5))
+	Soutuvene.rakenna(rb, {"airot_sisalla": true, "vari": Color(0.16, 0.27, 0.36)})
+	B.tube(dock, Vector3(-pw / 2.0 + 0.14, 0.3, 2.0), Vector3(-1.3, wy - dy + Soutuvene.KELLUU + 0.34, dl - 2.9), 0.02, Color(0.75, 0.68, 0.5))
 	var keep_park := satama_park
 	_sat_park(ud, d, side, yaw)
 	satama_park = keep_park
@@ -6740,16 +6740,10 @@ func _build_urheilutalo() -> void:
 	for k in 6:
 		B.mesh(self, B.boxm(Vector3(0.05, 0.45, 0.05)), ground.call(rack_at.x - 1.8 + k * 0.72, rack_at.y, 0.22), Color(0.4, 0.4, 0.43), rot)
 	for k in 4:
-		var bike := Node3D.new()  # paikallinen +Z = ulospäin (f): pyörät ovat X-akselin ympäri, runko Z-suunnassa
-		bike.position = ground.call(rack_at.x - 1.4 + k * 0.9, rack_at.y + 0.5, 0.0)
-		bike.rotation.y = yaw + (0.0 if k % 2 == 0 else 0.25)
-		add_child(bike)
-		for wz in [-0.42, 0.42]:
-			var wheel := B.mesh(bike, B.cyl(0.32, 0.32, 0.035, 14), Vector3(0, 0.32, wz), Color(0.08, 0.08, 0.09))
-			wheel.rotation = Vector3(0, 0, PI / 2.0)
-		B.mesh(bike, B.boxm(Vector3(0.04, 0.04, 0.84)), Vector3(0, 0.55, 0), [Color(0.8, 0.15, 0.15), Color(0.2, 0.4, 0.8), Color(0.2, 0.6, 0.3), Color(0.9, 0.8, 0.2)][k])
-		B.mesh(bike, B.boxm(Vector3(0.04, 0.3, 0.04)), Vector3(0, 0.45, 0.25), Color(0.3, 0.3, 0.32))
-		B.mesh(bike, B.boxm(Vector3(0.45, 0.04, 0.04)), Vector3(0, 0.92, 0.42), Color(0.2, 0.2, 0.22))
+		# Paikallinen +Z = ulospäin (f): etupyörä telineen puomin yli tolppien välissä.
+		var bike := Polkupyora.rakenna(self, ["jopo", "miesten", "naisten", "jopo"][k], [Color(0.8, 0.15, 0.15), Color(0.2, 0.4, 0.8), Color(0.2, 0.6, 0.3), Color(0.9, 0.8, 0.2)][k], {"tuki": true, "kori": k == 2})
+		bike.position = ground.call(rack_at.x - 1.44 + k * 0.72, rack_at.y + 0.5, 0.0)
+		bike.rotation.y = yaw
 	# Valot: kaksi pihavaloa ja ovelta värivalo, joka vaihtaa väriä (main.gd ei tarvitse ohjata: _process ei ole, joten pysyvä sävy).
 	for lu in [-bl / 2.0 + 1.5, bl / 2.0 - 1.5]:
 		var post := ground.call(lu, front + 6.0, 0.0) as Vector3
@@ -6780,7 +6774,8 @@ func _build_urheilutalo() -> void:
 		Color(0.5, 0.2, 0.55), Color(0.12, 0.12, 0.14), Color(0.85, 0.5, 0.2), Color(0.9, 0.45, 0.65)]
 	var hairs := ["Hair_SimpleParted", "Hair_Buzzed", "Hair_Long", "Hair_Buns"]
 	# Ryhmät: [u, v, joukon koko, tyttöjä] (ovensuussa tytöt vasemmalla, pojat oikealla, pari erillään pyörätelineellä).
-	var groups := [[-5.5, front + 4.0, 4, 4], [6.5, front + 5.2, 4, 0], [-1.0, front + 6.4, 2, 1], [9.2, front + 2.0, 2, 1]]
+	# Poikien ryhmä (säde 1 m) pyörien takana: pyörät ulottuvat telineestä kohtaan front + 4,6 ja auto alkaa kohdasta u 7,1.
+	var groups := [[-5.5, front + 4.0, 4, 4], [5.4, front + 6.1, 4, 0], [-1.0, front + 6.4, 2, 1], [9.2, front + 2.0, 2, 1]]
 	for g in groups:
 		var n: int = g[2]
 		for k in n:
@@ -7195,11 +7190,7 @@ func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 		mp.position = Vector3(-1.6 + k * 3.4, 0, -1.4)
 		mp.rotation.y = 0.4 - k * 0.9
 		root.add_child(mp)
-		Mopo.build_model(mp)
-		if k == 0:
-			for n in mp.find_children("*", "MeshInstance3D", true, false):
-				if (n as MeshInstance3D).material_override == B.mat(Color(0.72, 0.08, 0.06)):
-					(n as MeshInstance3D).material_override = B.mat(Color(0.15, 0.3, 0.75))
+		Mopo.build_model(mp, ["sportti", "krossi"][k], [Color(0.12, 0.3, 0.72), Color(0.32, 0.66, 0.12)][k], {"tuki": true})
 	B.mesh(root, B.sphere(0.45, 8), Vector3(0.4, 0.2, 0.6), Color(0.5, 0.5, 0.48))  # istumakivi
 	var looks := [
 		{"shirt": Color(0.75, 0.75, 0.78), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "hair": "Hair_Buzzed",
@@ -7253,14 +7244,10 @@ func _build_race_crew(front: Vector3, out: Vector3) -> void:
 		mp.position.y = h(mp.position.x, mp.position.z)
 		mp.rotation.y = atan2(-out.x, -out.z) + 0.25 - k * 0.5
 		add_child(mp)
-		Mopo.build_model(mp)
-		if k == 1:
-			for n in mp.find_children("*", "MeshInstance3D", true, false):
-				if (n as MeshInstance3D).material_override == B.mat(Color(0.72, 0.08, 0.06)):
-					(n as MeshInstance3D).material_override = B.mat(Color(0.85, 0.72, 0.08))
-	var looks := [{"shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "hair": "Hair_Buzzed",
+		Mopo.build_model(mp, ["sportti", "krossi"][k], [Color(0.75, 0.1, 0.07), Color(0.85, 0.72, 0.08)][k], {"tuki": true})  # samat kuin kisassa (main.gd)
+	var looks := [{"kuka": "tunturi_jani", "shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "hair": "Hair_Buzzed",
 		"hair_color": Color(0.7, 0.55, 0.3), "height": 1.76, "bulk": -0.6, "shoulders": -0.5, "tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}},
-		{"shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.15, 0.15, 0.15), "shoe": "lenkkari", "hair": "Hair_Long",
+		{"kuka": "pakoputki_pete", "shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.15, 0.15, 0.15), "shoe": "lenkkari", "hair": "Hair_Long",
 		"hair_color": Color(0.2, 0.15, 0.1), "height": 1.8, "bulk": -0.7}]
 	for k in 2:
 		var ch := Looks.make(self, looks[k])
@@ -8627,7 +8614,7 @@ func _build_kmarket_yard() -> void:
 var marja_ostaja: Node3D
 var marja_ostaja_door := Vector3.ZERO
 var marja_vaaka := Vector3.ZERO  # vaa'an kellotaulun keskipiste (testikuvat)
-const OSTAJA_LOOK := {
+const OSTAJA_LOOK := {"kuka": "toivo",
 	"shirt": Color(0.28, 0.4, 0.62), "pants": Color(0.22, 0.24, 0.26), "shoes": Color(0.08, 0.1, 0.08), "shoe": "kumisaapas",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.45, 0.42, 0.38), "beard": true, "height": 1.8, "skin": Color(0.96, 0.8, 0.7),
 	"belly": 0.45,
@@ -8823,6 +8810,8 @@ func _build_trees() -> void:
 
 ## Katuvalot keskustan tien varteen (30 m välein).
 func _build_lamps() -> void:
+	if yksi and alue == "vaala":
+		Raitti.rakenna_lyhdyt(self)
 	var last := -INF
 	for i in road.size():
 		var s: float = road[i][3]
