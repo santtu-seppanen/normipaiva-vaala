@@ -143,7 +143,7 @@ func _autot() -> Dictionary:
 			cs.free(), 7.0],
 		"rekka": [func(n: Node3D): load("res://scripts/rekka.gd").rakenna(n, Color(0.75, 0.12, 0.1)), 15.0],
 		"bussi": [func(n: Node3D): load("res://scripts/linja_auto.gd").build(n, Color(0.95, 0.95, 0.93), Color(0.75, 0.1, 0.1),
-			Color(0.95, 0.6, 0.1), "KAJAANI", "KAJ-412", true, false), 12.0],
+			Color(0.95, 0.6, 0.1), "KAJAANI", "KAJ-412", true), 12.0],
 		"kirjastoauto": [func(n: Node3D):
 			var ka: Node3D = load("res://scripts/kirjastoauto.gd").new()  # ei puuhun: vain kori
 			ka._model = n

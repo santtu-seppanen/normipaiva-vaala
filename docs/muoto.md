@@ -98,6 +98,12 @@ alalla painottaen (`silota`), joten 45° viisteet näyttävät pyöreiltä.
 portaat, peilit, tankki, vetopöytä ja umpikori lukkotankoineen, seisontatukineen ja alleajosuojineen. Hytti taivutetaan
 `auto_muoto.gd`:llä, perävaunu ei. Kuljettaja: `Vehicles.kuski(auto, "rekka", …)`. Käyttö: `cutscene.gd taxi_ride(truck = true)`. Penkkarirekan ohjaamo on sama hytti: `veturi(parent, väri, kilpi, false)`.
 
+### Bussi ja kirjastoauto (`linja_auto.gd`, `kirjastoauto.gd`)
+
+Kyljet ovat profiileja, joihin pyöränaukot leikataan (`Osat.aukot`), ja raidat (`Osat.raita`) päättyvät pyöränkaaren muotoon. Keulan ja
+perän kulmat pyöristyvät ja tuulilasi kaartuu `_merge_parts`-kutsussa; avain `suora` on z-väli, jota ei taivuteta eikä jaeta pieniin
+kolmioihin. Bussin `merge = false` jättää osat erillisiksi ja suoriksi läpimenotarkistusta varten. Kirjastoauton etuakseli on oven takana.
+
 ## Univormun osat hahmon pintaan (`univormu.gd`)
 
 `Univormu.keisari(hahmo, takin_vari)` tekee keisarin kyydin tsaarille pystykauluksen, kaksi nappiriviä, olkanauhan koko vartalon ympäri,

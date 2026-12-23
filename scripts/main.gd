@@ -31247,8 +31247,16 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await shot.call("_matka_vaalaan.png")
 			var cme: Node3D = cutscene._props.find_child("Matkustaja", true, false)
-			if cme != null and Asento.solids(cme, cme.get_parent(), 1.5) > 0:
-				print("TESTI VIKA matkustaja menee penkin läpi")
+			if cme != null:
+				# Matkan bussi on yhtenä umpinaisena verkkona: penkit tarkistetaan samaan paikkaan tehdystä, osiin jätetystä bussista.
+				var cbus := cme.get_parent() as Node3D
+				for cosa: Node in cbus.get_children():
+					if cosa is MeshInstance3D:
+						cosa.set_meta("pehmea", true)
+				var ckoe: Node3D = load("res://scripts/linja_auto.gd").build(cbus, Color.WHITE, Color.RED, Color.ORANGE, "TESTI", "TES-1", false, false)
+				if Asento.solids(cme, cbus, 1.5) > 0:
+					print("TESTI VIKA matkustaja menee penkin läpi")
+				ckoe.free()
 			if not await wait_for.call(func() -> bool: return state == "ulkona" and not cutscene.busy, 120.0):
 				print("TESTI VIKA ei palattu Vaalaan bussilla (tila %s)" % state)
 			for i in 40:
