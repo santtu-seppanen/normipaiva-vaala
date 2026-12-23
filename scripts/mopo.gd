@@ -157,9 +157,7 @@ func has_kamera() -> bool:
 
 ## Kuskille valeasu (Looks.add_valeasu): pilottilasit ja tekoviikset.
 func set_valeasu(on: bool) -> void:
-	for n: Node in _valeasu:
-		if is_instance_valid(n):
-			n.queue_free()
+	Looks.poista_valeasu(_rider, _valeasu)
 	_valeasu.clear()
 	if on:
 		_valeasu = Looks.add_valeasu(_rider)
