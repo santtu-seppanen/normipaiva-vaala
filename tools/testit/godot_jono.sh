@@ -50,8 +50,9 @@ fi
 # Vahti taustalla (macOS:ssä ei ole timeoutia): lopettaa ajon aikarajan jälkeen.
 "$godot" "$@" &
 gpid=$!
+# sleep jää eloon, kun vahti lopetetaan: se ei saa pitää ajon tulostetta auki (putken lukija odottaisi aikarajan loppuun).
 # Komento voi olla kääre (xvfb-run), jolloin Godot on sen lapsi: lopetetaan lapset ensin, ettei Godot jää orvoksi.
-( sleep "$aikaraja" && { pkill -TERM -P "$gpid" 2>/dev/null; kill "$gpid" 2>/dev/null; } && echo "godot_jono: AIKARAJA $aikaraja s, ajo lopetettu" >&2 ) &
+( sleep "$aikaraja" > /dev/null 2>&1 < /dev/null && { pkill -TERM -P "$gpid" 2>/dev/null; kill "$gpid" 2>/dev/null; } && echo "godot_jono: AIKARAJA $aikaraja s, ajo lopetettu" >&2 ) &
 vahti=$!
 rc=0
 wait "$gpid" || rc=$?

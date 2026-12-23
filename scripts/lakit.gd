@@ -666,7 +666,8 @@ static func _nauha(u: Muoto, rx: float, rz: float, y0: float, y1: float, k: floa
 ## (Looks.add_perm, meta "permis") hattu istuu korkeammalla ja on väljempi kuin paljaassa päässä.
 static func huopahattu(c: Node3D, vari: Color, k := 1.0) -> Node3D:
 	var permis := c.has_meta("permis")
-	var s := _sovita(c, 0.046 if permis else 0.074, 0.011, 3.0)
+	# MPFB-mummon permanentti (kampaus.gd "mummo") painuu hatun alle, mutta tuuhea tukka vaatii väljemmän hatun.
+	var s := _sovita(c, 0.046 if permis else 0.074, 0.02 if c.get("kampaus") == "mummo" else 0.011, 3.0)
 	if permis:
 		s.rx = maxf(s.rx, 0.103 * k)
 		s.rz = maxf(s.rz, 0.106 * k)

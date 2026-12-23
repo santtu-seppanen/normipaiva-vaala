@@ -1,11 +1,26 @@
 extends RefCounted
 ## Testikuva ruudusta tiedostoon. Kun peli on ajettu valinnalla --nopea (main.gd: piirto ja 3D pois), piirto on päällä vain
 ## kuvan ajan, joten pitkä kohtaus kestää minuutteja eikä puolta tuntia. Ilman --nopea-valintaa sama kuin ennen.
+## Kun toinen ikkuna peittää testi-ikkunan (tai näyttö on lukossa), Godot ei piirrä eikä frame_post_draw tule: kuva piirretään
+## silloin pakolla, muuten testi odottaa, kunnes ikkuna on taas näkyvissä.
 ## Käyttö: await load("res://tools/testit/ruutu.gd").kuva(self, polku), tai otos(self) -> Image.
 
 
 static func kuva(n: Node, polku: String) -> void:
 	(await otos(n)).save_png(polku)
+
+
+## Odottaa, että ruutu on piirretty (await RenderingServer.frame_post_draw), tai piirtää sen itse, kun ikkuna on peitossa.
+static func piirra(n: Node) -> void:
+	var piirretty := [false]
+	RenderingServer.frame_post_draw.connect(func() -> void: piirretty[0] = true, CONNECT_ONE_SHOT)
+	await n.get_tree().process_frame
+	while not piirretty[0]:
+		if DisplayServer.window_can_draw():
+			await n.get_tree().process_frame
+		else:
+			RenderingServer.force_draw(false)  # antaa myös frame_post_draw-merkin
+			return
 
 
 static func otos(n: Node) -> Image:
@@ -16,7 +31,7 @@ static func otos(n: Node) -> Image:
 	if not piirto:
 		for i in 2:
 			await n.get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await piirra(n)
 	var im := vp.get_texture().get_image()
 	RenderingServer.render_loop_enabled = piirto
 	vp.disable_3d = not piirto

@@ -70,6 +70,12 @@
 | A / D | kierrä auki vuorokäsin; odota puristuksen yli |
 | F / Esc | anna Ramin hoitaa |
 
+| Karaoken laulupelissä (Siitari, Seppo on kova mies) | |
+|---|---|
+| Hiiri tai W / S | ääni ylös ja alas |
+| Välilyönti tai hiiren nappi (pohjassa) | laula; päästä irti ja hengitä |
+| F / Esc | lopeta |
+
 | Titty Twisterin kabinetissa | |
 |---|---|
 | F | ohita suoraan valintaan |
@@ -108,6 +114,12 @@ asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (oh
 | ← / → | KÄÄNNÖS VASEMPAAN / OIKEAAN – PÄIN |
 | ↓ | TÄYSKÄÄNNÖS VASEMPAAN – PÄIN |
 | ↑ | TAHDISSA – MARS |
+| Ohjelma 2: → / ↑ | OJENNUS tai KATSE OIKEAAN / KATSE ETEEN – PÄIN |
+| Ohjelma 2: ↓ / ← | LAKKI – PÄÄSTÄ ja PÄÄHÄN / RUKOILKAAMME ja AAMEN |
+| Ohjelma 3: ↑ / → / ↓ / ← | ETEEN – VIE / OLALLE – VIE / SELKÄÄN – VIE / KAKS |
+| Ohjelma 4: ← / → | KAARTO VASEMPAAN / OIKEAAN – MARS |
+| Ohjelma 4: ↑ / ↓ | JUOKSUUN – MARS ja ETEEN – PÄIN / KÄYNTIIN – MARS |
+| Ohjelma 5: ↑ / ↓ | muodot ja JÄRJESTY / POISTU |
 | Välilyönti pohjassa | kiikari (johtaja) |
 | Esc | ohita sarjan cutscene; muulloin lopeta kesken (ei palkintoa) |
 | F | lopeta kesken (ei palkintoa) |
