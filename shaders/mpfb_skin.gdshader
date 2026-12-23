@@ -35,14 +35,15 @@ uniform vec4 meikki_kulmat : source_color = vec4(0.0);
 varying vec2 pisama_w;
 uniform bool jiggle_debug = false;  // painot väreinä: magenta rinta, syaani vatsa, vihreä pakara
 varying vec3 jig_w;
-// Suun sisäpinta (ilmeet.gd): CUSTOM1.a = 1 suuontelon pisteissä. Ihotekstuurin punainen sisäpinta tummennetaan, koska
+// Suun sisäpinta (ilmeet.gd): CUSTOM3.r = 1 suuontelon pisteissä. Kanavasta saa käyttää vain r:ää: OpenGL-piirrolla
+// (selainversio) puuttuvan kanavan alfa on 1, Vulkanilla 0 (V-601, testi iho_opengl). Ihotekstuurin punainen sisäpinta tummennetaan, koska
 // suun sisään ei tule varjoa (ilman tätä avoin suu loistaa punaisena).
 varying float suu_sisa;
 const float SUU_TAKSE = 0.006;
 
 void vertex() {
 	jig_w = CUSTOM1.rgb;
-	suu_sisa = CUSTOM1.a;
+	suu_sisa = CUSTOM3.r;
 	VERTEX += (jiggle_rinta + jiggle_rinta_ero * clamp(dot(VERTEX, jiggle_rinta_taso.xyz) + jiggle_rinta_taso.w, -1.0, 1.0)) * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;
 	VERTEX -= NORMAL * (peitto * CUSTOM2.r);
 	peitto_w = CUSTOM2.g;  // tiukka alue: ei saa näkyä mistään suunnasta
