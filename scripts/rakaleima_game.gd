@@ -280,6 +280,34 @@ func _cap(a: Vector2, b: Vector2, w: float, col: Color) -> void:
 	_root.draw_circle(b, w * 0.5, col)
 
 
+## Avattu Kontio-tölkki sivulta: c = keskikohta, r = säde, k = korkeus. Vaippa on 3D-tölkin painokuva (juomat.gd) taivutettuna
+## lieriölle pystykaistoina: kuvan kohta seuraa kulmaa ja reunat tummuvat.
+func _tolkki(c: Vector2, r: float, k: float) -> void:
+	var kuva: Texture2D = load("res://assets/juomat/tolkki_kontio.png")
+	var y0 := c.y - k * 0.5
+	var kaula := k * 0.075
+	var ry := r * 0.2
+	var alu := Color(0.78, 0.79, 0.82)
+	_ell(Vector2(c.x, y0 + k), r * 0.8, ry * 0.8, alu.darkened(0.45))
+	_root.draw_colored_polygon(PackedVector2Array([Vector2(c.x - r, y0 + k - kaula), Vector2(c.x + r, y0 + k - kaula), Vector2(c.x + r * 0.8, y0 + k), Vector2(c.x - r * 0.8, y0 + k)]), alu.darkened(0.3))
+	_root.draw_colored_polygon(PackedVector2Array([Vector2(c.x - r * 0.84, y0), Vector2(c.x + r * 0.84, y0), Vector2(c.x + r, y0 + kaula), Vector2(c.x - r, y0 + kaula)]), alu.darkened(0.12))
+	var n := 18
+	var sz := kuva.get_size()
+	for i in n:
+		var a0 := lerpf(-PI / 2.0, PI / 2.0, float(i) / n)
+		var a1 := lerpf(-PI / 2.0, PI / 2.0, float(i + 1) / n)
+		var x0 := c.x + sin(a0) * r
+		var x1 := c.x + sin(a1) * r
+		var u0 := 0.25 + a0 / TAU  # etiketin keskikohta kuvassa x = 0,25
+		var am := (a0 + a1) * 0.5
+		var valo := clampf(0.42 + 0.62 * cos(am + 0.45), 0.35, 1.0)
+		_root.draw_texture_rect_region(kuva, Rect2(x0, y0 + kaula, x1 - x0 + 0.6, k - 2.0 * kaula), Rect2(u0 * sz.x, 0, (a1 - a0) / TAU * sz.x, sz.y), Color(valo, valo, valo))
+	_root.draw_rect(Rect2(c.x - r * 0.52, y0 + kaula, r * 0.14, k - 2.0 * kaula), Color(1, 1, 1, 0.3))
+	_ell(Vector2(c.x, y0), r * 0.84, ry, alu.lightened(0.25))
+	_ell(Vector2(c.x, y0 + 0.5), r * 0.74, ry * 0.8, alu.darkened(0.12))
+	_ell(Vector2(c.x + r * 0.16, y0 + ry * 0.25), r * 0.26, ry * 0.34, Color(0.08, 0.07, 0.06))  # suuaukko
+
+
 func _ell(c: Vector2, rx: float, ry: float, col: Color, n := 28) -> void:
 	var pts := PackedVector2Array()
 	for i in n:
@@ -395,9 +423,9 @@ func _teen(u: float) -> void:
 	# Olutpurkki toisessa kädessä.
 	var can := Vector2(hx + 56.0 * u, seat_y - 40.0 * u)
 	_cap(shoulder_r, can + Vector2(0, 24.0 * u), 22.0 * u, Color(0.22, 0.34, 0.55))
-	_root.draw_rect(Rect2(can + Vector2(-13.0 * u, -22.0 * u), Vector2(26.0 * u, 46.0 * u)), Color(0.85, 0.75, 0.25))
-	_root.draw_rect(Rect2(can + Vector2(-13.0 * u, -22.0 * u), Vector2(9.0 * u, 46.0 * u)), Color(1, 1, 1, 0.25))
-	_root.draw_circle(can + Vector2(0, 24.0 * u), 11.0 * u, SKIN)
+	_tolkki(can + Vector2(0, -2.0 * u), 19.0 * u, 66.0 * u)
+	for k in 4:  # sormet tölkin ympärillä
+		_cap(can + Vector2(17.0 * u, (4.0 + k * 9.0) * u), can + Vector2((-9.0 + absf(k - 1.0) * 2.0) * u, (5.0 + k * 9.0) * u), 9.0 * u, SKIN.darkened(0.04 * k))
 	# Epäilyn kysymysmerkki.
 	if _gaze == "warn" or _gaze == "look" or _susp > 0.15:
 		var f := ThemeDB.fallback_font
