@@ -815,7 +815,7 @@ static func sauna_look(base: Dictionary) -> Dictionary:
 	var look: Dictionary = base.duplicate()
 	for k in ["tracksuit", "jeans", "belt_y", "net_shirt", "suspenders", "workwear", "flannel", "chain", "shirt_puff", "pants_puff",
 			"shoe", "shoe_rough", "vest_open", "ski_suit", "glam", "crop_y", "tube_y", "denim", "skirt", "gown", "cap", "sandels",
-			"stripe_color", "lap_skirt", "coat_hem", "string_bikini", "asu", "niitit", "porukka", "paita", "housut", "varsi", "tuck"]:  # ei vaatteita, kenkiä, päähinettä eikä niittirannekkeita saunassa
+			"stripe_color", "coat_hem", "string_bikini", "asu", "niitit", "porukka", "paita", "housut", "varsi", "tuck"]:  # ei vaatteita, kenkiä, päähinettä eikä niittirannekkeita saunassa
 		look.erase(k)
 	# Suomalaiseen tapaan saunaan alasti ja paljain jaloin, miehet ja naiset (ei uimapukua, paitaa eikä kenkiä tai sukkia).
 	# Pelaajan rannekello ja -koru jäävät pois (kello: false, looks.gd _add_player_gear).
