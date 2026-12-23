@@ -25,6 +25,8 @@ func _ready() -> void:
 		out = args[0]
 	vain_ovi = "--ovi" in args
 	DirAccess.make_dir_recursive_absolute(out)
+	RenderingServer.render_loop_enabled = false  # piirretään vain kuvat (ruutu.gd): ajo kestää muuten yli vartin
+	get_viewport().disable_3d = true
 	_build_night()
 	g = Game.new()
 	g.door = door
@@ -83,6 +85,27 @@ func _portsari(vaihe: String, kanava: String, raja: float) -> void:
 		print("TESTI VIKA rasvanappi: portsarin suu ei liiku vastauksen aikana")
 	if bil.arvo(kanava) < raja:
 		print("TESTI VIKA rasvanappi: portsarin ilme ei seuraa katsetta (%s: %s %.2f < %.2f)" % [vaihe, kanava, bil.arvo(kanava), raja])
+
+
+## Esittelyrivi (V-558): jokaisen suu liikkuu oman kuplan aikana (3,5 s:n kierros, kuplat vuorotellen).
+func _esittelyn_suut() -> void:
+	var auki: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+	g._t = maxf(g._t, 10.6)  # Raimolla vuorossa "Ennen vanhaan…"; muut repliikit ovat äänitehosteita (*niisk*), joissa suu ei liiku
+	var t0: float = g._t
+	var kuvattu := false
+	while g._t - t0 < 4.5:
+		await get_tree().process_frame
+		for i in 5:
+			var ilm: Node = g._hall.crawlers[i].ch.get("ilmeet")
+			if ilm != null:
+				auki[i] = maxf(auki[i], ilm.arvo("suu_auki"))
+		if not kuvattu and auki.max() > 0.25:
+			kuvattu = true
+			await _shot("05b_esittely_puhe")
+	print("ESITTELY suut auki enintään %s" % [auki])
+	for i in 5:
+		if auki[i] < 0.15:
+			print("TESTI VIKA esittelyrivin hahmon %d suu ei liiku (%.2f)" % [i, auki[i]])
 
 
 ## --ovi: sivukuva oven takaa (oven tason z = 0, portsari -Z:n puolella) ja pään paikka luukkuun nähden. near leikkaa
@@ -167,6 +190,7 @@ func _run() -> void:
 	await _shot("04d_ovi_auki")
 	await _wait(1.8)
 	await _shot("05_esittely")
+	await _esittelyn_suut()
 	g._lights_out()
 	await _wait(0.15)
 	await _shot("06_naks")
