@@ -1,7 +1,7 @@
 extends Node3D
 ## Kaikki henkilöautomallit rivissä (vehicles.gd saab, saab poliisi, lada, volvo sedan ja farmari, civic, taksi, Santun pony ja pakettiauto Hiace): kuva vinosti
 ## edestä, sivulta ja takaa. Ajo: tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn
-## --jokainen: jokainen ajoneuvo yksin läheltä (<nimi>_etu, _sivu, _taka, _nokka) pelin MSAA:lla; --auto=<nimi> vain se.
+## --jokainen: jokainen ajoneuvo yksin läheltä (<nimi>_etu, _sivu, _taka, _nokka) pelin MSAA:lla; --auto=<nimi>[,<nimi>] vain ne.
 
 const Vehicles := preload("res://scripts/vehicles.gd")
 const B := preload("res://scripts/build.gd")
@@ -18,14 +18,31 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color(0.62, 0.74, 0.88)
-	env.environment.ambient_light_color = Color(0.75, 0.78, 0.85)
-	env.environment.ambient_light_energy = 0.7
-	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# Taivas ja sävytys kuten pelissä: kromi, lasit ja maali heijastavat taivasta.
+	var taivas := ProceduralSkyMaterial.new()
+	taivas.sky_top_color = Color(0.25, 0.45, 0.75)
+	taivas.sky_horizon_color = Color(0.72, 0.8, 0.88)
+	taivas.ground_horizon_color = Color(0.5, 0.52, 0.5)
+	taivas.ground_bottom_color = Color(0.2, 0.2, 0.19)
+	env.environment.sky = Sky.new()
+	env.environment.sky.sky_material = taivas
+	env.environment.background_mode = Environment.BG_SKY
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.environment.ambient_light_sky_contribution = 0.85
+	env.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.environment.tonemap_exposure = 1.05
+	env.environment.ssao_enabled = true
+	env.environment.ssao_radius = 1.6
+	env.environment.ssao_intensity = 1.8
+	env.environment.adjustment_enabled = true
+	env.environment.adjustment_saturation = 1.12
+	env.environment.adjustment_contrast = 1.05
 	add_child(env)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 150, 0)
+	sun.rotation_degrees = Vector3(-38, 212, 0)  # vasemmalta edestä: nokka ja vasen kylki valossa, perä varjossa
+	sun.light_color = Color(1.0, 0.93, 0.82)
+	sun.light_energy = 1.35
 	sun.shadow_enabled = true
 	add_child(sun)
 	B.mesh(self, B.boxm(Vector3(40, 0.1, 30)), Vector3(0, -0.05, 0), Color(0.4, 0.41, 0.43))  # asfaltti
@@ -58,7 +75,7 @@ func _ready() -> void:
 func _shot(name: String, from: Vector3, to: Vector3, fov := 40.0) -> void:
 	cam.fov = fov
 	cam.look_at_from_position(from, to)
-	for i in 4:
+	for i in 2:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
@@ -117,7 +134,7 @@ func _jokainen() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var autot := _autot()
 	for nimi: String in autot:
-		if _vain() != "" and nimi != _vain():
+		if _vain() != "" and nimi not in _vain().split(","):
 			continue
 		var n := Node3D.new()
 		add_child(n)
