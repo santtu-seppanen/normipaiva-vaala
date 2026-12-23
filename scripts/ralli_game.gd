@@ -468,6 +468,7 @@ func _tee_hytti() -> void:
 	B.tube(_hytti, Vector3(-gx + 0.08, kat, float(m.ws1) + 0.1), Vector3(gx - 0.08, kat, float(m.ws1) + 0.1), 0.021, musta)
 	B.tube(_hytti, Vector3(-gx + 0.06, kat, float(m.bp) + 0.25), Vector3(gx - 0.06, kat, float(m.bp) + 0.25), 0.021, musta)
 	var rat: Vector3 = ist.ratti
+	rat.y = maxf(rat.y, float(m.belt) + 0.065)  # Volvon vyölinja on korkealla: ratti kojelaudan yläpuolelle
 	# Matkamittari: aika ja vaihde kojelaudan päällä kuljettajan ja kartanlukijan välissä.
 	var koje := Node3D.new()
 	_hytti.add_child(koje)
@@ -1087,7 +1088,7 @@ func _kamera(delta: float, heti := false) -> void:
 	match _kam:
 		0:
 			var ist: Vector3 = Vehicles.ISTUIMET[_auto.malli].kuski.p
-			var silma := Vector3(ist.x, minf(ist.y + 0.79, float(Vehicles.TUUNAUS_MITAT[_auto.malli].roof) - 0.2), ist.z - 0.02)
+			var silma := Vector3(ist.x, minf(maxf(ist.y + 0.79, float(Vehicles.TUUNAUS_MITAT[_auto.malli].belt) + 0.27), float(Vehicles.TUUNAUS_MITAT[_auto.malli].roof) - 0.18), ist.z - 0.02)
 			var kb := _korin.global_transform if false else _malli.transform * _korin.transform
 			_cam.fov = 66.0 + v * 0.12
 			var katse := clampf(-ohjaus * 0.35 + atan2(w, maxf(v, 4.0)) * -0.35, -0.35, 0.35)

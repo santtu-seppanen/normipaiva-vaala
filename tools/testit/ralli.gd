@@ -140,8 +140,8 @@ static func _kuvat(m: Node3D, g: Node3D, polku: String) -> void:
 	await ota.call("paalit")
 	if not g._elaimet.is_empty():
 		var e: Dictionary = g._elaimet[0]
-		g._paikoilleen(int(e.i) - 9)
-		g._kam = 0
+		g._paikoilleen(int(e.i) - 5)
+		g._kam = 1
 		g.u = 6.0
 		g._viesti_t = 0.0
 		e.x = float(e.sg) * 5.0
