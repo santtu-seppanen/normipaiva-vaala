@@ -21,6 +21,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")  # nappien sovitus rinnan pintaan (limb_points)
 const HintBar := preload("res://scripts/hint_bar.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 
 const BPM := 116.0
 const BEAT := 60.0 / BPM
@@ -293,17 +294,6 @@ func _uniform(base: Dictionary) -> Dictionary:
 	return out
 
 
-## Harmaa lippalakki: kupu, tummempi otsanauha, musta lippa ja kokardi edessä (-Z).
-func _cap(ch: Node3D) -> void:
-	var hat := Node3D.new()
-	B.mesh(hat, B.cyl(0.118, 0.108, 0.07, 18), Vector3(0, 0.02, 0), GREY.darkened(0.05)).scale = Vector3(1.0, 1.0, 1.12)
-	B.mesh(hat, B.cyl(0.11, 0.11, 0.035, 18), Vector3(0, -0.02, 0), GREY.darkened(0.35)).scale = Vector3(1.0, 1.0, 1.12)
-	B.mesh(hat, B.boxm(Vector3(0.16, 0.008, 0.07)), Vector3(0, -0.035, -0.14), Color(0.05, 0.05, 0.06), Vector3(-14, 0, 0))
-	B.mesh(hat, B.cyl(0.013, 0.013, 0.006, 10), Vector3(0, 0.02, -0.132), Color(0.95, 0.95, 0.97), Vector3(90, 0, 0))
-	B.mesh(hat, B.cyl(0.007, 0.007, 0.008, 8), Vector3(0, 0.02, -0.134), Color(0.1, 0.25, 0.6), Vector3(90, 0, 0))
-	Looks.attach_head(ch, hat, Vector3(0, 0.14, 0.0))
-
-
 ## Messinkiosa: kiiltävä metallipinta (yhteinen materiaali).
 func _bm(parent: Node3D, m: Mesh, pos: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
 	if _brass_mat == null:
@@ -523,7 +513,7 @@ func _build_band() -> void:
 	var hairs := [Color(0.3, 0.2, 0.1), Color(0.75, 0.65, 0.4), Color(0.2, 0.15, 0.1), Color(0.5, 0.5, 0.48)]
 	var mk := func(instr: String, row: float, col: float, base: Dictionary) -> Dictionary:
 		var ch := Looks.make(self, _uniform(base))
-		_cap(ch)
+		Lakit.koppalakki(ch, "soittokunta")
 		_trim(ch, float(base.get("belly", 0.3)))
 		ch.play("Idle", 0.0)
 		ch.anim.advance(looks_rng.randf() * 2.0)
@@ -741,7 +731,7 @@ func _process(delta: float) -> void:
 			if _t - _halt_t > 3.0:
 				_phase = "loppu"
 				_loppu_t = 0.0
-				Sfx.play("win" if grade() == "Kiitettävä" else "win_small", -8.0)
+				Sfx.palaute("voitto" if grade() == "Kiitettävä" else "onnistuminen")
 		"loppu":
 			_loppu_t += delta
 			if (bot and _loppu_t > 0.8) or (not bot and not auto and _loppu_t > 1.0 and Input.is_action_just_pressed("interact")):

@@ -228,7 +228,7 @@ func _end_game() -> void:
 	_say(1, _line("lose" if won else "win", SANTTU_LOSE if won else SANTTU_WIN))
 	(_pl[0 if won else 1].body as Node3D).play("Dance", 0.3)
 	(_pl[1 if won else 0].body as Node3D).play("Idle_Talking", 0.3)
-	Sfx.play("win" if won else "lose", -4.0)
+	Sfx.palaute("voitto" if won else "havio")
 	_help.set_text("")
 
 
@@ -434,7 +434,7 @@ func _round_over(winner: int, why: String) -> void:
 	_effect(why, Vector3(_ball.x, 1.2, 0.3), Color(1.0, 0.5, 0.45), 1.2)
 	_announce.text = "%s\n%s VOITTAA ERÄN" % [why, "SÄÄ" if winner == 0 else opp_name]
 	Sfx.play("punch_heavy", -4.0, 0.8)
-	Sfx.play("win_small" if winner == 0 else "lose", -8.0)
+	Sfx.palaute("onnistuminen" if winner == 0 else "virhe")
 	(_pl[winner].body as Node3D).play("Dance", 0.3)
 	(_pl[1 - winner].body as Node3D).play("Idle_Talking", 0.3)
 	_say(1, _line("round_lose" if winner == 0 else "round_win", SANTTU_ROUND_LOSE if winner == 0 else SANTTU_ROUND_WIN))

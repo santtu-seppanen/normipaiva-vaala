@@ -301,7 +301,7 @@ func _build_stage() -> void:
 	_sisar = Looks.make(_stage, {"model": "female", "shirt": Color(0.24, 0.4, 0.26), "pants": Color(0.24, 0.4, 0.26),
 		"shoes": Color(0.1, 0.09, 0.08), "shoe": "kavelykenka", "hair": "", "perm_col": Color(0.42, 0.28, 0.18),
 		"hair_color": Color(0.42, 0.28, 0.18), "height": 1.64, "skin": Color(1.0, 0.88, 0.8), "bulk": 0.2, "belly": 0.15,
-		"skirt": Color(0.24, 0.4, 0.26), "skirt_plain": true, "shorts_y": 0.62, "bare_skin": Color(0.9, 0.78, 0.7)})
+		"skirt": Color(0.24, 0.4, 0.26), "shorts_y": 0.62, "bare_skin": Color(0.9, 0.78, 0.7)})
 	_sisar.position = SISAR_AT
 	_sisar.play.call_deferred("Idle", 0.0)
 	# Valintamerkki: hehkuva kärki linjaston yllä.
@@ -938,7 +938,7 @@ func take() -> void:
 	var t: Dictionary = TUOTTEET[_sel]
 	var n := _tuote(_stage, String(t.id), Vector3(float(t.x), SHOW_Y + 0.01, 0.1))
 	_me.play("Interact", 0.1)
-	Sfx.play("pickup", -10.0)
+	Sfx.nappi("poiminta", -2.0)
 	_fly(n, String(t.id))
 
 
@@ -972,7 +972,7 @@ func _arrive(n: Node3D, id: String) -> void:
 		_r.vaarin += 1
 		front.pat = maxf(0.05, float(front.pat) - 0.12)
 		_bubble_say(front.node, VAARIN[_rng.randi_range(0, VAARIN.size() - 1)], float(front.h))
-		Sfx.play("alert", -12.0)
+		Sfx.palaute("virhe", -4.0)
 	_tray_items.erase(n)
 	var tw := create_tween()
 	tw.tween_property(n, "scale", Vector3(0.01, 0.01, 0.01), 0.25)
@@ -1010,7 +1010,7 @@ func _clear_tray(delay: float) -> void:
 		tw.tween_property(n, "scale", Vector3(0.01, 0.01, 0.01), 0.25)
 		tw.tween_callback(n.queue_free)
 	if not items.is_empty():
-		get_tree().create_timer(delay).timeout.connect(func() -> void: Sfx.play("pickup", -12.0, 0.8))
+		get_tree().create_timer(delay).timeout.connect(func() -> void: Sfx.nappi("poiminta", -5.0))
 
 
 func _sisar_line(t: String) -> void:
@@ -1085,7 +1085,7 @@ func _anim(c: Dictionary, a: String) -> void:
 func _leave(c: Dictionary, line: String) -> void:
 	_r.lahti += 1
 	_bubble_say(c.node, line, float(c.h), 3.0)
-	Sfx.play("lose", -16.0)
+	Sfx.palaute("virhe", -8.0)
 	var was_front: bool = c.state == "front"
 	c.state = "leave"
 	c.path = [(c.node as Node3D).position + Vector3(-0.3, 0, -1.0), DOOR_AT + Vector3(0, 0, -0.8)]
@@ -1107,7 +1107,7 @@ func _finish() -> void:
 	else:
 		_r.arvosana = "Välttävä"
 	_r.pass = s >= 5
-	Sfx.play("win" if _r.pass else "lose", -6.0)
+	Sfx.palaute("voitto" if _r.pass else "havio")
 	_bubble_t = 0.0  # sisaren loppurepliikki on loppupaneelissa
 	_msg_t = 0.0
 
@@ -1323,7 +1323,10 @@ func state() -> Dictionary:
 
 func select(i: int) -> void:
 	_set_pour(false)
-	_sel = clampi(i, 0, TUOTTEET.size() - 1)
+	i = clampi(i, 0, TUOTTEET.size() - 1)
+	if i != _sel:
+		Sfx.nappi("liike")
+	_sel = i
 
 
 func pour(on: bool) -> void:

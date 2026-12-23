@@ -640,10 +640,10 @@ func _next_phase(p: String) -> void:
 			_build_dome()
 			_set_hand("lapio")
 			_say_kind("turf")
-			Sfx.play("pickup", -4.0, 0.7)
+			Sfx.nappi("poiminta")
 		"light":
 			_set_hand("soihtu")
-			Sfx.play("pickup", -4.0, 1.1)
+			Sfx.nappi("poiminta")
 		"watch":
 			_set_hand("lapio")
 			for h in _holes:
@@ -736,7 +736,7 @@ func _use_turf() -> void:
 			f.node.queue_free()
 			_flares.erase(f)
 		_say_kind("flare_ok")
-		Sfx.play("win_small", -8.0, 1.2)
+		Sfx.palaute("onnistuminen")
 	elif _ray_dist(Vector3(0, 0.7, 0)) > 1.4:
 		return
 	heat -= amt
@@ -753,7 +753,7 @@ func _use_poke() -> void:
 		amt = 0.26
 		_hole_i = -1
 		_say_kind("hole_ok")
-		Sfx.play("win_small", -8.0, 1.2)
+		Sfx.palaute("onnistuminen")
 	elif _ray_dist(Vector3(0, 0.5, 0)) > 1.6:
 		return
 	heat += amt
@@ -848,15 +848,15 @@ func _finish(res: String) -> void:
 	if res == "paloi":
 		_flash.color = Color(1.0, 0.4, 0.05, 0.7)
 		_shake = 1.0
-		Sfx.play("alert", -4.0, 1.3)
+		Sfx.palaute("vaara")
 		_say_kind("burn")
 		for k in 3:
 			_add_flare()
 	elif res == "sammui":
-		Sfx.play("lose", -6.0)
+		Sfx.palaute("havio")
 		_say_kind("out")
 	else:
-		Sfx.play("win_small", -3.0)
+		Sfx.palaute("onnistuminen")
 		_say_kind("done")
 	_stream.visible = false
 

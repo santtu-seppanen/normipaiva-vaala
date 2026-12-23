@@ -144,7 +144,7 @@ func logic(walker: Node3D, p: Vector3, e: bool, q: bool) -> String:
 			if s.is_empty():
 				eu().auki = -1
 			_rebuild(auki)
-			Sfx.play("pickup", -8.0)
+			Sfx.nappi("poiminta", -3.0)
 			return "Paalu pois."
 		if s.size() >= 3 and p2.distance_to(s[0]) < CLOSE_R:
 			if e:
@@ -166,7 +166,7 @@ func logic(walker: Node3D, p: Vector3, e: bool, q: bool) -> String:
 			(eu().suljettu as Dictionary).erase(fi)
 			(eu().paalut as Dictionary).erase(fi)
 			_rebuild(fi)
-			Sfx.play("pickup", -8.0)
+			Sfx.nappi("poiminta", -3.0)
 			return "%s: paalut kerätty, mittaa uudelleen." % nimi2
 		return "%s mitattu: %s  ·  %s mittaa uudelleen" % [nimi2, ha_text(poly_area(stakes(fi))), Settings.cap("bell")]
 	if e:
@@ -198,7 +198,7 @@ func _close(fi: int) -> void:
 	(eu().suljettu as Dictionary)[fi] = true
 	eu().auki = -1
 	_rebuild(fi)
-	Sfx.play("win_small", -8.0)
+	Sfx.palaute("onnistuminen")
 	var s := stakes(fi)
 	K.message.emit("%s mitattu: %s (%d paalua, piiri %d m). Mitattu %d/%d lohkoa." % [_pelto(fi).field_name(), ha_text(poly_area(s)), s.size(),
 		roundi(poly_len(s, true)), measured().size(), fields().size()], 5.0)

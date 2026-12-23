@@ -129,8 +129,11 @@ func _rakenna(k: Node3D) -> void:
 	var kemp_baretti: Node3D
 	for i in PORUKKA.size():
 		var d: Array = PORUKKA[i]
-		var ch := Looks.make(root, {"shirt": PAITA, "pants": HOUSUT, "shoes": Color(0.08, 0.08, 0.08), "hair": "Hair_Buzzed",
-			"hair_color": d[2], "height": d[3]})
+		var lk := {"shirt": PAITA, "pants": HOUSUT, "shoes": Color(0.08, 0.08, 0.08), "hair": "Hair_Buzzed",
+			"hair_color": d[2], "height": d[3]}
+		if i == 0:
+			lk["kuka"] = "kemppainen"  # alokas Kemppainen (hahmot[0]) saa kasvot (ilmeet.gd)
+		var ch := Looks.make(root, lk)
 		ch.position = d[0]
 		ch.rotation.y = B.yaw_to(d[1])
 		ch.play("Idle_Talking" if i in [1, 2, 4] else "Idle", 0.0)
@@ -267,7 +270,7 @@ func tick_kajaani(e: bool) -> void:
 func nosta() -> void:
 	loyto_day = game.day
 	(_v.maassa as Node3D).visible = false
-	Sfx.play("pickup", -4.0)
+	Sfx.nappi("poiminta")
 	game.tilat.first("lomamies_baretti", 0.0)
 	game._show_message("Vihreä baretti, tunnus edessä. Kemppaisen nimi on kirjoitettu kuulakärjellä sisäreunaan.", 3.5)
 	if game.kajaani != null:

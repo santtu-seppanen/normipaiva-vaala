@@ -30,6 +30,7 @@ const TREES_PATH := "res://assets/mokki/puut.bin"
 const Forest := preload("res://scripts/forest.gd")
 const Kaisua := preload("res://scripts/kaisua.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
+const Soutuvene := preload("res://scripts/soutuvene.gd")
 ## Mökin kehys karttakehyksessä: paikallisen origon paikka (m osoitepisteestä) ja kierto (OSM:n mökin mukaan).
 const YARD_C := Vector2(1.0, 2.35)
 const YARD_ROT_DEG := 17.6
@@ -243,6 +244,7 @@ const COTTAGE_LOCAL := Vector2(0.0, -1.0)
 const AVAIN_NAULA := Vector3(2.6, 1.55, 1.5)
 var avaimet_node: Node3D  # naulan avaimet (main.gd piilottaa, kun mopo on auki)
 ## OSM-rakennukset, jotka mallinnetaan käsin (mökki) tai jätetään tyhjäksi tontiksi (käyttämätön vaja purettu).
+const LAAVUN_MAJA := "1555231710"  # OSM: rakennus keskimmäisen laavun rannassa, 23 m nuotiolta
 const OWN_BUILDINGS := ["1074462394", "1555232405"]
 const COTTAGE_SIZE := Vector2(9.4, 5.0)
 
@@ -774,7 +776,7 @@ func _build_keskimmainen() -> void:
 	north_boat.position = Vector3(bpos.x, wl + 0.12, bpos.y)
 	north_boat.rotation.y = face + PI
 	add_child(north_boat)
-	load("res://scripts/fish_game.gd").build_boat(north_boat, true)
+	Soutuvene.rakenna(north_boat, {"airot_sisalla": true})
 
 
 const BARREL_R := 1.05
@@ -1281,6 +1283,12 @@ static func water_at(x: float, z: float) -> int:
 		if data.water_bbox[i].has_point(p) and Geometry2D.is_point_in_polygon(p, data.water[i]):
 			return i
 	return -1
+
+
+## Vedenpinnan y pisteessä (golf_rata.gd), -INF = kuivaa maata.
+static func vesi_y(x: float, z: float) -> float:
+	var i := water_at(x, z)
+	return water_level(i) if i >= 0 else -INF
 
 
 ## Onko piste pellolla.
@@ -1949,6 +1957,20 @@ func _build_neighbors(only_zone := false) -> void:
 		body.set_meta("ground", true)
 		add_child(body)
 		var col: Color = walls[hash(bd.id) % walls.size()]
+		if bd.id == LAAVUN_MAJA:  # rantametsässä leirin vieressä: tervattu lautamaja ikkunoineen, ei maalattu laatikko
+			col = Color(0.27, 0.19, 0.13)
+			for i in 4:
+				for s: float in [-1.0, 1.0]:
+					var q := Vector3(s * (size.x / 2.0 + 0.02), 1.45, (i - 1.5) * size.y * 0.23)
+					if s > 0.0 and i == 1:
+						B.mesh(body, B.boxm(Vector3(0.06, 1.95, 0.95)), Vector3(q.x, 0.95, q.z), Color(0.2, 0.13, 0.08))
+						continue
+					B.mesh(body, B.boxm(Vector3(0.05, 0.82, 0.96)), q, Color(0.5, 0.42, 0.32))
+					B.mesh(body, B.boxm(Vector3(0.07, 0.66, 0.8)), q, Color(0.07, 0.08, 0.1))
+			for i in int(size.y / 0.55):  # peiterimat
+				for s: float in [-1.0, 1.0]:
+					B.mesh(body, B.boxm(Vector3(0.03, wall_h, 0.05)), Vector3(s * (size.x / 2.0 + 0.005), wall_h / 2.0 - 0.2,
+						-size.y / 2.0 + 0.27 + i * 0.55), col.darkened(0.25))
 		B.mesh(body, B.boxm(Vector3(size.x, wall_h, size.y)), Vector3(0, wall_h / 2.0 - 0.2, 0), col)
 		var roof := PrismMesh.new()
 		roof.size = Vector3(size.y + 0.8, rise, size.x + 0.6)
@@ -2244,7 +2266,7 @@ func _build_lake_and_dock() -> void:
 	boat_parked.position = Vector3(DOCK_LOCAL.x + 1.75, 1.12, DOCK_LOCAL.z - 1.6)
 	boat_parked.rotation.y = PI
 	add_child(boat_parked)
-	load("res://scripts/fish_game.gd").build_boat(boat_parked, true)
+	Soutuvene.rakenna(boat_parked, {"airot_sisalla": true})
 
 
 # --- Päärakennus ---------------------------------------------------------------
@@ -2977,8 +2999,7 @@ func _build_mopo() -> void:
 	mopo_parked.position = MOPO_LOCAL
 	mopo_parked.rotation.y = PI * 0.9
 	add_child(mopo_parked)
-	Mopo.build_model(mopo_parked)
-	mopo_parked.rotation.z = 0.08  # seisontatuella
+	Mopo.build_model(mopo_parked, "pappa", Mopo.MopoMalli.PUNAINEN, {"tuki": true, "kori": true})
 
 
 ## Viinakätköt: ruosteinen ammuslaatikko puoliksi kivien ja sammalen alla (kuten geokätkö), vieressä kuivunut
@@ -3065,6 +3086,7 @@ func _build_trees() -> void:
 
 ## Santun ulkonäkö (myös mökin sisällä, mokki_interior.gd).
 const SANTTU_LOOK := {
+	"kuka": "santtu",  # päähahmo: kasvot, joilla on ilmeet ja puhuva suu (character.gd _kasvot, docs/ilmeet.md)
 	"shirt": Color(0.75, 0.55, 0.12), "pants": Color(0.25, 0.24, 0.26), "shoes": Color(0.13, 0.3, 0.14), "shoe": "kumisaapas",
 	"hair": "Hair_SimpleParted", "hair_color": Color(0.4, 0.3, 0.18), "beard": true, "height": 1.78,
 	"belly": 0.35, "bulk": -0.1,

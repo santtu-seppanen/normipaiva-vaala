@@ -291,6 +291,8 @@ func _guest_look(g: Dictionary) -> Dictionary:
 	var look := {"model": "female" if bool(g.f) else "male", "shirt": g.coat, "pants": g.coat if bool(g.f) else Color(0.75, 0.72, 0.62),
 		"shoes": Color(0.08, 0.07, 0.06), "hair_color": g.hair, "hair": "Hair_Buns" if bool(g.f) else "Hair_SimpleParted", "stripes": false,
 		"mpfb_shirt": "long", "mpfb_pants": "long", "skin": skin}
+	if String(g.n) == "Lönnrot":
+		look["kuka"] = "lonnrot"  # nimetty vieras saa kasvot (ilmeet.gd)
 	return look
 
 
@@ -608,7 +610,7 @@ func tick(delta: float) -> void:
 				_song = END_SONG_S
 				_drop_carry()
 				_say("Pöydät on katettu. Runonlaulaja aloittaa vielä yhden runon, ja Lönnrot kastaa sulkakynänsä.", END_SONG_S)
-				Sfx.play("win_small", -8.0)
+				Sfx.palaute("onnistuminen")
 		"runo":
 			_song = maxf(0.0, _song - delta)
 			_v = _v.move_toward(Vector2.ZERO, ACC * delta)
@@ -616,7 +618,7 @@ func tick(delta: float) -> void:
 				_phase = "loppu"
 				_pt = 0.0
 				_song = 0.0
-				Sfx.play("win" if _score >= int(GRADES[1][0]) else "win_small", -8.0)
+				Sfx.palaute("voitto" if _score >= int(GRADES[1][0]) else "onnistuminen")
 		"loppu":
 			if (bot and _pt > 0.8) or (not bot and not auto and _pt > 1.0 and Input.is_action_just_pressed("interact")):
 				_end(false)
@@ -652,7 +654,7 @@ func _orders_step(delta: float) -> void:
 			_resolve()
 			_stats.myohassa += 1
 			_say("%s jäi ilman: %s ei ehtinyt." % [TABLES[int(o.table)].name, String(KIND_NAME[o.kind]).to_lower()], 3.0)
-			Sfx.play("lose", -10.0)
+			Sfx.palaute("virhe")
 
 
 func _allative(t: int) -> String:
@@ -796,7 +798,7 @@ func press(a: String) -> void:
 	_score = maxi(0, _score - 1)
 	var who: String = GUESTS[t][0].n
 	_say("%s: \"Tätä ei kutsuttu tähän pöytään.\" (−1)" % who, 3.0)
-	Sfx.play("lose", -12.0, 1.3)
+	Sfx.palaute("virhe", -4.0)
 
 
 func _take(kind: String) -> void:
@@ -810,7 +812,7 @@ func _take(kind: String) -> void:
 		var grip: Dictionary = Ote.solve(_c, lr, 0.02)
 		if not grip.is_empty():
 			_c.set_grip(lr, grip.rots)
-	Sfx.play("pickup", -8.0)
+	Sfx.nappi("poiminta", -2.0)
 
 
 func _drop_carry() -> void:

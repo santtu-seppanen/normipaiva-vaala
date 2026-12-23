@@ -17,12 +17,14 @@ const Makasiini := preload("res://scripts/makasiini.gd")
 const Looks := preload("res://scripts/looks.gd")
 const B := preload("res://scripts/build.gd")
 const Hall := preload("res://scripts/rasvanappi_hall.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 const HAIRS := {"short": "Hair_Buzzed", "parted": "Hair_SimpleParted", "long": "Hair_Long"}
 ## Portsari luukun takana: ruskea venäläinen sotilaspuku (Looks.add_army_uniform), mustat otsalle vinosti kammatut
 ## hiukset (Looks.add_fringe) ja Charlie Chaplinin viikset (Looks.add_chaplin), tukeva.
-const BOUNCER := {
+const BOUNCER := {"kuka": "rasva_portsari",  # kasvot (ilmeet.gd): luukulla lähikuvassa
 	"shirt": Color(0.4, 0.31, 0.19), "pants": Color(0.34, 0.27, 0.17), "shoes": Color(0.05, 0.05, 0.05),
 	"shoe": "saapas", "hair": "Hair_SimpleParted", "hair_color": Color(0.04, 0.035, 0.03), "chaplin": true, "fringe": true, "army": true,
+	"mpfb_shirt": "long",  # pitkähihainen: sotilaspuvun paita (gymnastjorka), ei t-paita
 	"height": 1.78,
 	"skin": Color(0.95, 0.76, 0.66), "belly": 0.45, "bulk": 0.45, "shoulders": 0.5, "muscle": -0.4,
 }
@@ -135,6 +137,12 @@ var _fade := 0.0  # siirtymä mustaan (0..1)
 var _hatch := 0.0
 var _hatch_to := 0.0
 var _eyes := "epaily"
+var _bouncer_ilme := ""  # kasvoille viimeksi viety katse (_eyes)
+var _face_off := Vector3(0, 0.07, -0.1)  # kasvojen kohta (silmien ja nenänpään väli) Head-luusta, hahmon avaruus (lepo)
+var _bouncer_y := 0.0  # portsarin korkeus lattialla (ovi auki)
+var _neck_fix := 0.0  # niskan kallistus, jolla kasvot pysyvät luukulla halutussa kulmassa (_door_step)
+## Portsarin katse (_eyes) kasvojen ilmeeksi (ilmeet.gd ILMEET).
+const BOUNCER_ILMEET := {"epaily": "epaluulo", "viha": "vihainen", "pelko": "yllattynyt", "ok": "hymy"}
 var _bubble := ""
 var _knocks: Array = []
 var _opts: Array = []
@@ -511,10 +519,10 @@ func _luukku_step(delta: float) -> void:
 			return
 		if Input.is_action_just_pressed("forward") or Input.is_action_just_pressed("left"):
 			_sel = (_sel + _opts.size() - 1) % _opts.size()
-			Sfx.play("pickup", -16.0, 1.6)
+			Sfx.nappi("liike")
 		if Input.is_action_just_pressed("back") or Input.is_action_just_pressed("right"):
 			_sel = (_sel + 1) % _opts.size()
-			Sfx.play("pickup", -16.0, 1.6)
+			Sfx.nappi("liike")
 		for k in _opts.size():
 			if Input.is_key_pressed(KEY_1 + k):
 				_sel = k
@@ -592,6 +600,12 @@ func _setup_door() -> void:
 	_bouncer.rotation.y = PI  # kasvot ulos (+Z)
 	var head: Vector3 = _bouncer.bone_position("Head")
 	_bouncer.position = Vector3(0, Makasiini.HATCH_Y - head.y - 0.075, -0.25)
+	_bouncer_y = _bouncer.position.y
+	# Kasvojen kohta, joka pidetään luukun keskellä (_door_step): silmien ja nenänpään väli, jolloin 13 cm:n luukusta
+	# näkyvät silmät, viikset ja suu. Mitataan hahmon omista kasvoista (Looks.face_marks), ei kiinteällä luvulla.
+	var fm: Dictionary = Looks.face_marks(_bouncer)
+	_face_off = Vector3(0.0, float(fm.eye) - 0.02, float(fm.brow_z)) - Looks.rest_origin(_bouncer, "Head", false)
+	_face_off.x = 0.0
 	_bouncer.play("Idle")
 	# Kädet selän takana ristissä oven ollessa kiinni (animaation heilunta ei tuo niitä ovilehden läpi); ovi auki =
 	# vapaat kädet (_door_step).
@@ -665,7 +679,7 @@ static func real_look(id: String) -> Dictionary:
 ## Pyyhehallin ulkonäkö oikeasta hahmosta: vain vartalo ja pää (pituus, muodot, hiukset, parta, iho). Vaatteet ja
 ## asusteet (lasit, hattu, rinkka, ketju, vyö, kuviot) jäävät pois: hallissa ollaan pyyhkeissä (crawler3d.gd setup).
 const BODY_KEYS := ["model", "skin", "hair", "hair_color", "beard", "height", "belly", "bulk", "shoulders", "muscle", "bust",
-	"curves", "curls", "long_hair", "fringe", "braid", "perm_col", "chest_hair", "body_hair"]
+	"curves", "curls", "long_hair", "fringe", "braid", "perm_col", "chest_hair", "body_hair", "kuka", "mpfb_kind", "mpfb_hair", "mpfb_iho", "pisamat", "tukka", "meikki"]
 
 
 static func towel_look(base: Dictionary) -> Dictionary:
@@ -697,6 +711,8 @@ func _setup_hall() -> void:
 			for key in ["bust", "curves", "curls", "long_hair"]:  # erikoissääntöjen pelaajien muodot ja hiukset (kolmiomittaus.gd)
 				if lk.has(key):
 					look[key] = lk[key]
+			if p.has("kuka"):
+				look["kuka"] = p.kuka  # rasvanapin oma nimetty hahmo (Sari) saa kasvot (ilmeet.gd)
 		looks.append({"towel": p.towel, "woman": woman, "look": look})
 	looks.append({"towel": Color(0.95, 0.95, 0.92), "woman": false, "look": towel_look(Looks.player())})  # pelaaja itse
 	_hall = Hall.new()
@@ -795,26 +811,43 @@ func _door_step(delta: float) -> void:
 	# Portsari: nojaa luukulle, vilkuilee, tuijottaa, säikähtää tai nyökkää.
 	var b: Node = _bouncer
 	b.play("Idle_Talking" if _talk_t > 0.0 else "Idle", 0.3)
+	# Kasvot: suu liikkuu luukun kuplan repliikistä (kupla piirretään ruudulle, MG.bubble) ja ilme seuraa katsetta.
+	Ilmeet.sano_hahmo(b, _bubble)
+	var bil: Node = b.get("ilmeet")
+	if bil != null and _eyes != _bouncer_ilme:
+		_bouncer_ilme = _eyes
+		bil.call("aseta", BOUNCER_ILMEET.get(_eyes, "neutraali"))
+	# lean: selän nojaus (- eteen luukulle, + taakse). kulma: pään haluttu kallistus (+ leuka alas), johon niska ohjataan.
 	var lean := -0.12
 	var yaw := 0.0
-	var nod := 0.0
+	var kulma := 0.02
 	match _eyes:
 		"epaily":
 			yaw = sin(_t * 0.9) * 0.3
-			nod = 0.05
 		"viha":
 			lean = -0.17
-			nod = 0.14
+			kulma = 0.1  # tuijottaa kulmien alta
 			yaw = sin(_t * 2.3) * 0.04
 		"pelko":
 			lean = 0.18
+			kulma = -0.05
 			yaw = sin(_t * 9.0) * 0.28
 		"ok":
-			nod = 0.18 * maxf(0.0, sin((_t - _answer_t) * 7.0)) if _t - _answer_t < 1.4 else 0.0
+			kulma = 0.02 + (0.16 * maxf(0.0, sin((_t - _answer_t) * 7.0)) if _t - _answer_t < 1.4 else 0.0)  # nyökkäys
 	b.set_override("spine_01", Vector3.RIGHT, lean * 0.5)
 	b.set_override("spine_03", Vector3.RIGHT, lean * 0.5)
-	b.set_override("neck_01", Vector3.RIGHT, nod)
 	b.set_override("Head", Vector3.UP, yaw)
+	# Kasvot luukun kohdalle laskemalla. Nojaus ja animaatio liikuttavat päätä (Idle painaa päätä n. 10° eteen ja nojaus
+	# laskee sitä), ja kiinteällä korkeudella luukusta näkyi vain tukka (2026-12-22). Pään luun nykyasennosta mitataan
+	# kasvojen kohta (_face_off) ja pään kallistus: hahmon korkeus vie kohdan luukun keskelle ja niska oikaisee
+	# kallistuksen haluttuun kulmaan. Oven auetessa (luukku on jo kiinni) hahmo palaa lattialle.
+	var hd: Basis = b.bone_delta("Head")
+	var kasvo: Vector3 = b.bone_position("Head") + hd * _face_off
+	var y_want: float = Makasiini.HATCH_Y - kasvo.y if _open == 0.0 else _bouncer_y
+	b.position.y = lerpf(b.position.y, y_want, minf(1.0, delta * 12.0))
+	var ylos: Vector3 = hd * Vector3.UP
+	_neck_fix = clampf(_neck_fix + (atan2(-ylos.z, ylos.y) - kulma) * minf(1.0, delta * 8.0), -0.3, 0.55)
+	b.set_override("neck_01", Vector3.RIGHT, _neck_fix)
 
 
 ## Luukun aukko ruudulla (puhekuplan ja valikon paikka); ilman ovea ruudun keskeltä.
@@ -1134,10 +1167,10 @@ func _name_step() -> void:
 	var n := people.size()
 	if Input.is_action_just_pressed("forward") or Input.is_action_just_pressed("left"):
 		_sel = (_sel + n - 1) % n
-		Sfx.play("pickup", -16.0, 1.6)
+		Sfx.nappi("liike")
 	if Input.is_action_just_pressed("back") or Input.is_action_just_pressed("right"):
 		_sel = (_sel + 1) % n
-		Sfx.play("pickup", -16.0, 1.6)
+		Sfx.nappi("liike")
 	var pick := -1
 	for k in n:
 		if Input.is_key_pressed(KEY_1 + k):
@@ -1162,7 +1195,7 @@ func _name_pick(pick: int) -> void:
 		if rules.get("mansikka", false):
 			strawberries += 1
 			_puff(me.pos + Vector2(0, -0.9), "+ mansikka!", Color(1.0, 0.45, 0.5), true, 2.0)
-			Sfx.play("pickup", -6.0, 1.4)
+			Sfx.palaute("onnistuminen", -3.0)
 	else:
 		licks += 1
 		_lick = {"kind": "me_self", "who": poked}

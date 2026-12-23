@@ -12,7 +12,8 @@ extends Node3D
 ## Tupsu: hattu (pallonivel helmen etupinnassa) ja CARDS nauhakorttia, kussakin CARD_SEG väliä (verlet, kiinteä
 ## aika-askel STEP). Kiinnityspiste lasketaan CPU:lla täsmälleen kuten näytönohjain skinnaa (skin_point: luiden
 ## globaalit asennot x sidonta-asennot, painot ja hyllyntäsiirtymä character.gd jig_u). Törmäys: lapun kartio, rintojen
-## pallot (sovitettu verkosta, hyllyvät mukana), vatsan taso, kyynärvarret ja kädet (Lapimenot.parts) ja
+## pallot (sovitettu verkosta; hyllyvä rinta kapselina, joka kattaa ihon siirron keskeltä reunaan, _collide), vatsan taso,
+## kyynärvarret ja kädet (Lapimenot.parts) ja
 ## extra_capsules (käärmetanssi: pyyttonin runko). Ei laskentaa, kun hahmo on piilossa, kaukana (LOD) tai kameran
 ## näkymän ulkopuolella.
 
@@ -103,7 +104,9 @@ var _acc := 0.0
 var _awake := false
 var _offscreen_t := 0.0
 var _caps := []  # [a, b, r] tämän ruudun esteet
-var _spheres := []  # [keskus, säde] tämän ruudun rintapallot
+var _spheres := []  # [keskus, säde] tämän ruudun rintapallot (hyllynnän mukana siirtyneinä)
+var _sph_jig := []  # pallon hyllyntä: [keskus ilman hyllyntää, siirto (keskiarvo), puoliero, pienin painosuhde]; tyhjä = jäykkä pallo
+var _taso := Vector4(1.0, 0.0, 0.0, 0.0)  # taso rintojen välissä (character.gd jig_taso)
 var _belly := [Vector3.ZERO, Vector3.FORWARD]
 var _omega := [0.0, 0.0]  # mitattu kulmanopeus (rad/s) lapun normaalin ympäri
 var _omega_slow := [0.0, 0.0]  # sama tasoitettuna n. 0,4 s:n aikavakiolla: kierroksen keskinopeus (nopeusrajoitin)
@@ -577,6 +580,17 @@ static func _build_geo(body: MeshInstance3D, cup: MeshInstance3D, scale: float) 
 		var bead_c := o + e_out * tipq.x + e_up * tipq.y + nav * (h_tip + BEAD_R * k * (1.0 - BEAD_SINK))
 		# Rinnan pallosovite (ihon pisteet 7 cm:n säteellä keskuksesta, normaali eteen) ja suurin poikkeama ulos.
 		var sph := _sphere_fit(S0, c, nav, sg)
+		# Pienin hyllyntäpaino iholla, johon tupsu ulottuu (helmestä tupsun mitta + hattu, pallon pinnan lähellä, tämän
+		# puolen etupinta): reunalla iho hyllyy vähemmän kuin keskellä, ja törmäysmalli kattaa välin (_collide).
+		var jw_min := float((at0.jw as Vector3).x)
+		var c1b: PackedByteArray = S0.c1
+		var v0b: PackedVector3Array = S0.vs
+		var n0b: PackedVector3Array = S0.ns
+		if c1b.size() >= v0b.size() * 4:
+			for i in v0b.size():
+				if v0b[i].x * sg > 0.0 and v0b[i].distance_to(bead_c) < (LEN + 0.03) * k and n0b[i].dot(nav) > 0.0 \
+						and absf(v0b[i].distance_to(sph.c) - float(sph.r)) < 0.012 * k:
+					jw_min = minf(jw_min, float(c1b[i * 4]) / 255.0)
 		# Vatsan taso: rungon etupinta tämän puolen kohdalla rinnan alla.
 		var belly := _belly_plane(S0, c, sph, sg)
 		# Peitto suunnittain: lapun säde - pihan reuna (todellisina metreinä).
@@ -593,7 +607,7 @@ static func _build_geo(body: MeshInstance3D, cup: MeshInstance3D, scale: float) 
 			out.under_cup = false
 		(out.sides as Array).append({"c": c, "nav": nav, "o": o, "e_out": e_out, "e_up": e_up, "R": R, "Rj": Rj, "r_min": r_min, "r_enc": enc[1], "r_tip": r_tip,
 			"margin": mm * scale, "tip": tip, "rim2": rim2, "s2": s2, "ys": ys, "hs": hs_, "base": base, "ns": ns,
-			"bead": bead_c, "bones": at0.bones, "weights": at0.weights, "jw": at0.jw, "sphere": sph, "belly": belly,
+			"bead": bead_c, "bones": at0.bones, "weights": at0.weights, "jw": at0.jw, "jw_min": jw_min, "sphere": sph, "belly": belly,
 			"miss": miss, "skin_pts": peaks.size(), "cup_rows": cup_rows})
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
@@ -884,7 +898,12 @@ func skin_point(rest: Vector3, bones: PackedInt32Array, weights: PackedFloat32Ar
 			out += (_bind_xf(bones[i]) * rest) * weights[i]
 	if with_jiggle:
 		var ju: Dictionary = ch.jig_u
-		out += (ju.get("rinta", Vector3.ZERO) as Vector3) * jw.x + (ju.get("vatsa", Vector3.ZERO) as Vector3) * jw.y \
+		var jr: Vector3 = ju.get("rinta", Vector3.ZERO)
+		var je: Vector3 = ju.get("rinta_ero", Vector3.ZERO)
+		if je != Vector3.ZERO:  # rinnat erikseen: puoli samasta tasosta kuin varjostimessa (jiggle_rinta_taso)
+			var tz: Vector4 = ch.jig_taso
+			jr += je * clampf(out.dot(Vector3(tz.x, tz.y, tz.z)) + tz.w, -1.0, 1.0)
+		out += jr * jw.x + (ju.get("vatsa", Vector3.ZERO) as Vector3) * jw.y \
 			+ (ju.get("pakara", Vector3.ZERO) as Vector3) * jw.z
 	return out
 
@@ -1015,10 +1034,16 @@ func _simulate(dt: float, prep := true) -> void:
 ## Esteet tälle ruudulle luurangon avaruudessa: rintapallot (hyllyvät mukana), vatsan taso, kädet ja lisäesteet.
 func _prepare_obstacles() -> void:
 	_spheres.clear()
+	_sph_jig.clear()
+	var ju: Dictionary = ch.jig_u
+	_taso = ch.jig_taso
 	for s in 2:
 		var sd: Dictionary = geo.sides[s]
 		var sp: Dictionary = sd.sphere
+		var jw: float = (sd.jw as Vector3).x
 		_spheres.append([skin_point(sp.c, sd.bones, sd.weights, sd.jw), float(sp.r) + CLEAR * _k])
+		_sph_jig.append([skin_point(sp.c, sd.bones, sd.weights, sd.jw, false), (ju.get("rinta", Vector3.ZERO) as Vector3) * jw,
+			(ju.get("rinta_ero", Vector3.ZERO) as Vector3) * jw, float(sd.get("jw_min", jw)) / maxf(jw, 0.001)])
 	var sd0: Dictionary = geo.sides[0]
 	var bl: Dictionary = sd0.belly
 	var sp3 := _sk.find_bone("spine_02")
@@ -1159,9 +1184,21 @@ func _collide(q: Vector3, R: Vector3, n: Vector3, r: float) -> Vector3:
 			q += n * (need - h)
 	if no_obstacles:
 		return q
-	for sp: Array in _spheres:
+	for i in _spheres.size():
+		var sp: Array = _spheres[i]
 		var c: Vector3 = sp[0]
 		var rr: float = float(sp[1]) + r
+		if i < _sph_jig.size():
+			# Hyllyvä rinta ei siirry jäykkänä pallona: ihon piste siirtyy painollaan (reunalla vähemmän kuin keskellä) ja
+			# rintojen välissä puolensa mukaan. Pinta on pallojen c0 + w * siirto (w = pienin paino..1) sisällä, joten
+			# törmäys lasketaan sen janan lähimpään pisteeseen (kapseli); siirto pisteen q puolen mukaan kuten varjostimessa.
+			var j: Array = _sph_jig[i]
+			var dj: Vector3 = j[1]
+			if j[2] != Vector3.ZERO:
+				dj += (j[2] as Vector3) * clampf(q.dot(Vector3(_taso.x, _taso.y, _taso.z)) + _taso.w, -1.0, 1.0)
+			var a: Vector3 = (j[0] as Vector3) + dj * float(j[3])
+			var ab := dj * (1.0 - float(j[3]))
+			c = a + ab * clampf((q - a).dot(ab) / maxf(ab.length_squared(), 1e-12), 0.0, 1.0)
 		var d := q - c
 		var l := d.length()
 		if l < rr and l > 1e-6:
@@ -1587,6 +1624,8 @@ func synthetic(dt: float, secs: float, f_drive: float, a_drive: float, spin_targ
 		_omega.duplicate(), _phi.duplicate(), spin_hz.duplicate(), assist_max, _assist_sum, _assist_n, _omega_slow.duplicate()]
 	var keep_caps := _caps.duplicate()
 	var keep_sph := _spheres.duplicate()
+	var keep_jig := _sph_jig.duplicate()
+	_sph_jig = []  # keinotekoisessa ajossa pallot ovat jäykkiä ja liikkuvat kiinnityspisteen mukana
 	var a0 := anchor(0)
 	var a1 := anchor(1)
 	if level:
@@ -1672,6 +1711,7 @@ func synthetic(dt: float, secs: float, f_drive: float, a_drive: float, spin_targ
 	_assist_n = keep[13]
 	_caps = keep_caps
 	_spheres = keep_sph
+	_sph_jig = keep_jig
 	return out
 
 
@@ -1717,6 +1757,9 @@ func clearance() -> Dictionary:
 					out.skin = g
 					out.skin_at = av[near[bi]]  # lepoasennon ihon piste (verkon avaruus)
 					out.skin_pt = p.find(q)
+					out.skin_side = s  # kumman puolen tupsu (0 vasen, 1 oikea)
+					out.skin_q = q  # tupsun piste (luurangon avaruus)
+					out.skin_now = sp[bi]  # ihon piste nyt (luurangon avaruus)
 		if extra_capsules.is_valid():
 			for cp: Array in extra_capsules.call():
 				for q in p:

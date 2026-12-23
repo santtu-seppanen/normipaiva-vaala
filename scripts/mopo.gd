@@ -8,6 +8,14 @@ const Looks := preload("res://scripts/looks.gd")
 const Vaala := preload("res://scripts/vaala.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Moottori := preload("res://scripts/moottori.gd")
+const MopoMalli := preload("res://scripts/mopo_malli.gd")
+const Ote := preload("res://scripts/ote.gd")
+const Contact := preload("res://scripts/contact.gd")
+## Kuljettajan lantion paikka (z, m) ja etunoja (rad) malleittain: olkapäistä kahvoille on enintään käsivarren mitta (0,53 m), ja
+## urheilumopoissa istutaan pitkän tankin takana kumarassa.
+const ISTUMA := {"pappa": [0.16, 0.36], "sportti": [0.22, 0.55], "krossi": [0.22, 0.55]}
+const LANTIO_Y := 0.92
+const OTE_KAMMEN := Vector3(0, -1.0, -0.1)  # kämmenen painosuunta kahvaan mopon kehyksessä
 
 const MAX_SPEED := 16.7  # 60 km/h
 const REVERSE_SPEED := 1.5
@@ -52,6 +60,7 @@ var _blink_cd := 12.0
 var _blink_steer := 0.0
 var _throttle_in := 0.0
 var _brake_hold := 0.0
+var _kori: Node3D  # kaljakori tarakalla
 ## Kaapattu auto (rikos/autovarkaus.gd): sama solmu autotilassa kuten player_bike.gd set_car. Mopo ja kuski piiloon,
 ## auton malli näkyviin, laatikkomuoto 1,8 × 1,4 × 4,2 ja huippunopeus car_max. Pysyy ajoalueella (_keep_on_road, drivable); mopo ajaa myös maastossa.
 const CAR_ACCEL := 6.0
@@ -80,7 +89,8 @@ func _ready() -> void:
 	add_child(_box_shape)
 	_visual = Node3D.new()
 	add_child(_visual)
-	_wheels = build_model(_visual)
+	_wheels = build_model(_visual, "pappa", MopoMalli.PUNAINEN, {"kori": true})
+	_kori = _visual.get_node("Kaljakori")
 	_rider = make_rider(_visual)
 	CamCtl.mark_own_body(_rider)
 	_cam = Camera3D.new()
@@ -119,6 +129,7 @@ func set_kamera(on: bool, rec := false) -> void:
 		var black := Color(0.08, 0.08, 0.09)
 		var grey := Color(0.42, 0.42, 0.44)
 		B.mesh(_kamera, B.boxm(Vector3(0.05, 0.012, 0.16)), Vector3(0, -0.035, 0.0), grey)  # peltiteline
+		B.mesh(_kamera, B.boxm(Vector3(0.036, 0.05, 0.012)), Vector3(0, -0.062, 0.068), grey)  # teline alas tangon keskelle
 		B.mesh(_kamera, B.boxm(Vector3(0.09, 0.1, 0.17)), Vector3(0, 0.02, 0.0), black)  # runko
 		B.mesh(_kamera, B.boxm(Vector3(0.092, 0.03, 0.06)), Vector3(0, 0.02, 0.03), Color(0.6, 0.6, 0.6))  # jeesusteippi
 		B.mesh(_kamera, B.cyl(0.032, 0.035, 0.07, 14), Vector3(0, 0.025, -0.11), black, Vector3(90, 0, 0))  # objektiivi
@@ -172,6 +183,7 @@ func set_passenger(look: Dictionary, lift := 0.0, back := 0.0) -> void:
 	if _passenger != null:
 		_passenger.queue_free()
 		_passenger = null
+	_kori.visible = look.is_empty()  # kyytiläinen istuu tarakan paikalla
 	if look.is_empty():
 		return
 	_passenger = make_passenger(_visual, look, lift, back)
@@ -184,11 +196,12 @@ static func make_passenger(parent: Node3D, look: Dictionary, lift := 0.0, back :
 	ps.anim.advance(0.01)
 	ps.position = Vector3(0, 0.84 + 0.1 + lift, 0.58 + back) - ps.bone_position("pelvis")
 	ps.set_override("spine_01", Vector3.RIGHT, -0.1)
+	ps.set_meta("kosketus_luut", {"hand_l": true, "hand_r": true})  # kädet kuljettajan vyötäröllä (Asento.solids)
 	var inv := ps.transform.affine_inverse()
 	for side in [["_l", -1.0], ["_r", 1.0]]:
 		var s: float = side[1]
 		ps.set_ik("arm" + side[0], "upperarm" + side[0], "lowerarm" + side[0], "hand" + side[0],
-			inv * Vector3(0.2 * s, 1.15, 0.3), inv * Vector3(0.5 * s, 1.2, 0.5))
+			inv * Vector3(0.2 * s, 1.15, 0.2), inv * Vector3(0.5 * s, 1.2, 0.4))
 		ps.set_ik("leg" + side[0], "thigh" + side[0], "calf" + side[0], "foot" + side[0],
 			inv * Vector3(0.24 * s, 0.4, 0.45), inv * Vector3(0.24 * s, 0.9, -0.1))
 	return ps
@@ -229,50 +242,10 @@ func set_engine(on: bool) -> void:
 		_engine.stop()
 
 
-## 70-luvun mopo: punainen runko ja tankki, musta satula, kromilokasuojat, pyöreä ajovalo, tavarateline.
-## Palauttaa pyörien kääntöpisteet (pyörivät ajettaessa).
-static func build_model(parent: Node3D) -> Array[Node3D]:
-	var red := Color(0.72, 0.08, 0.06)
-	var black := Color(0.05, 0.05, 0.05)
-	var chrome := Color(0.8, 0.8, 0.82)
-	var wheels: Array[Node3D] = []
-	for z in [-0.58, 0.6]:
-		var pivot := Node3D.new()
-		pivot.position = Vector3(0, 0.3, z)
-		parent.add_child(pivot)
-		var tire := TorusMesh.new()
-		tire.inner_radius = 0.2
-		tire.outer_radius = 0.3
-		tire.rings = 18
-		tire.ring_segments = 8
-		B.mesh(pivot, tire, Vector3.ZERO, black, Vector3(0, 0, 90))
-		B.mesh(pivot, B.cyl(0.19, 0.19, 0.05, 14), Vector3.ZERO, chrome, Vector3(0, 0, 90))
-		B.mesh(parent, B.boxm(Vector3(0.12, 0.03, 0.5)), Vector3(0, 0.63, z + (0.05 if z > 0 else -0.05)), chrome)
-		wheels.append(pivot)
-	# Runko: putki etuhaarukasta satulan alle ja moottori keskellä.
-	B.tube(parent, Vector3(0, 1.0, -0.5), Vector3(0, 0.3, -0.58), 0.03, chrome)
-	B.tube(parent, Vector3(0, 0.95, -0.46), Vector3(0, 0.45, 0.05), 0.04, red)
-	B.tube(parent, Vector3(0, 0.45, 0.05), Vector3(0, 0.3, 0.6), 0.035, red)
-	B.mesh(parent, B.boxm(Vector3(0.24, 0.26, 0.36)), Vector3(0, 0.38, 0.05), Color(0.25, 0.25, 0.27))
-	B.mesh(parent, B.cyl(0.09, 0.09, 0.24, 10), Vector3(0.0, 0.38, -0.1), Color(0.55, 0.55, 0.57), Vector3(0, 0, 90))
-	B.tube(parent, Vector3(0.1, 0.32, 0.1), Vector3(0.12, 0.3, 0.75), 0.035, chrome)  # pakoputki
-	B.mesh(parent, B.boxm(Vector3(0.22, 0.2, 0.42)), Vector3(0, 0.78, -0.2), red)  # tankki
-	# Satula: pehmuste painuu istujan alla ja reidet kiertävät sen reunat (Asento.solids ohittaa, meta "pehmea").
-	B.mesh(parent, B.boxm(Vector3(0.24, 0.1, 0.5)), Vector3(0, 0.84, 0.25), black).set_meta("pehmea", true)
-	B.mesh(parent, B.boxm(Vector3(0.3, 0.03, 0.34)), Vector3(0, 0.82, 0.62), chrome)  # tavarateline
-	B.mesh(parent, B.boxm(Vector3(0.26, 0.24, 0.1)), Vector3(0, 0.72, 0.52), red)
-	# Ohjaustanko, peilit ja ajovalo.
-	B.tube(parent, Vector3(-0.32, 1.08, -0.46), Vector3(0.32, 1.08, -0.46), 0.018, chrome)
-	for gx in [-0.3, 0.3]:
-		B.tube(parent, Vector3(gx - 0.05, 1.08, -0.46), Vector3(gx + 0.05, 1.08, -0.46), 0.028, black)
-		B.tube(parent, Vector3(gx * 0.8, 1.08, -0.46), Vector3(gx * 0.9, 1.3, -0.5), 0.01, chrome)
-		B.mesh(parent, B.cyl(0.05, 0.05, 0.02, 10), Vector3(gx * 0.9, 1.32, -0.5), chrome, Vector3(90, 0, 0))
-	B.mesh(parent, B.cyl(0.09, 0.1, 0.12, 14), Vector3(0, 0.95, -0.6), chrome, Vector3(90, 0, 0))
-	B.mesh(parent, B.cyl(0.075, 0.075, 0.02, 14), Vector3(0, 0.95, -0.665), Color(1.0, 0.95, 0.75), Vector3(90, 0, 0))
-	B.mesh(parent, B.boxm(Vector3(0.08, 0.05, 0.02)), Vector3(0, 0.72, 0.8), Color(0.8, 0.05, 0.05))  # takavalo
-	var plate := B.mesh(parent, B.boxm(Vector3(0.16, 0.1, 0.01)), Vector3(0, 0.6, 0.82), Color(0.95, 0.95, 0.95))
-	B.label(plate, "V12", Vector3(0, 0, 0.01), 18, Color.BLACK)
-	return wheels
+## Mopon malli (mopo_malli.gd): tyyli "pappa" (pelaajan oma, punainen), "sportti" tai "krossi", vari = maali.
+## Palauttaa pyörien kääntöpisteet [etu, taka] (pyörivät ajettaessa). o: tuki (parkissa), peilit, kilpi.
+static func build_model(parent: Node3D, tyyli := "pappa", vari := MopoMalli.PUNAINEN, o := {}) -> Array[Node3D]:
+	return MopoMalli.rakenna(parent, tyyli, vari, o)
 
 
 func _physics_process(delta: float) -> void:
@@ -506,27 +479,45 @@ func reset_drunk() -> void:
 
 
 ## Kuski satulaan (pelaajan hahmo ja lippis, ajoasento); myös välianimaatioiden mopo (cutscene.gd mopo_ride).
-static func make_rider(parent: Node3D, look := {}) -> Node3D:
+static func make_rider(parent: Node3D, look := {}, tyyli := "pappa") -> Node3D:
 	var rider := Looks.make(parent, Looks.player() if look.is_empty() else look)
 	Looks.add_cap(rider)
-	rider.play("Driving", 0.0)
-	rider.anim.advance(0.01)
-	var seat := Vector3(0, 0.82, 0.25)
-	rider.position = seat + Vector3(0, 0.1, 0.0) - rider.bone_position("pelvis")
-	rider.set_override("spine_01", Vector3.RIGHT, -0.15)
+	istu(rider, tyyli)
 	return rider
+
+
+## Hahmo satulaan ajoasentoon (ISTUMA); kädet ja jalat pose_rider, kun hahmo on puussa.
+static func istu(ch: Node3D, tyyli := "pappa") -> void:
+	var a: Array = ISTUMA[tyyli]
+	ch.play("Driving", 0.0)
+	ch.anim.advance(0.01)
+	ch.position = Vector3(0, LANTIO_Y, a[0]) - ch.bone_position("pelvis")
+	ch.set_override("spine_01", Vector3.RIGHT, -a[1])
+	ch.set_override("Head", Vector3.RIGHT, float(a[1]) * 0.5)  # katse tiehen
 
 
 func _pose_rider() -> void:
 	pose_rider(_rider)
 
 
+## Käsi (lr "_l" tai "_r") ohjaustangon kahvalle: sylinteriote (ote.gd) kahvan akselille, kämmen päältä painaen, rystyset eteen ja
+## kyynärpää ulos. Sormien ote ratkaistaan kerran (meta), käden paikka joka kutsulla. Hahmon pitää olla puussa.
+static func tartu(ch: Node3D, lr: String) -> void:
+	var s := -1.0 if lr == "_l" else 1.0
+	var inv := ch.transform.affine_inverse()
+	Ote.tartu(ch, lr, MopoMalli.OTE_R, inv * (MopoMalli.OTE * Vector3(s, 1, 1)), inv.basis * Vector3.RIGHT, inv.basis * OTE_KAMMEN,
+		inv.basis * Vector3.FORWARD, inv * Vector3(0.62 * s, 1.08, 0.05))
+
+
 ## Kädet tangolle ja jalat jalkatapeille (IK kuten pyörällä).
 static func pose_rider(_rider: Node3D) -> void:
 	var inv := _rider.transform.affine_inverse()
+	# Jalkapohja vaakaan tapin päälle: nilkan korkeus pohjasta lepoasennosta.
+	var sk: Skeleton3D = _rider.skeleton
+	var nilkka: float = (_rider.model.transform * sk.transform * sk.get_bone_global_rest(sk.find_bone("foot_l")).origin).y
 	for side in [["_l", -1.0], ["_r", 1.0]]:
 		var s: float = side[1]
-		_rider.set_ik("arm" + side[0], "upperarm" + side[0], "lowerarm" + side[0], "hand" + side[0],
-			inv * Vector3(0.3 * s, 1.1, -0.44), inv * Vector3(0.55 * s, 1.2, 0.0))
+		tartu(_rider, side[0])
 		_rider.set_ik("leg" + side[0], "thigh" + side[0], "calf" + side[0], "foot" + side[0],
-			inv * Vector3(0.2 * s, 0.35, -0.05), inv * Vector3(0.42 * s, 0.9, -0.6))  # polvet ulos tankin sivuille (V-23)
+			inv * Vector3(0.205 * s, MopoMalli.TAPPI_Y + 0.0425 + nilkka, MopoMalli.TAPPI_Z + 0.075), inv * Vector3(0.48 * s, 0.9, -0.6))  # polvet ulos tankin sivuille (V-23)
+		_rider.set_ik_orient("leg" + side[0], (inv.basis * Contact.foot_basis(_rider, side[0], true)).orthonormalized(), 1.0)

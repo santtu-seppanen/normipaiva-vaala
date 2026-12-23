@@ -67,8 +67,7 @@ func _snap(suffix: String, eye: Vector3, at: Vector3) -> void:
 	var prev := get_viewport().get_camera_3d()
 	tc.current = true
 	await _frames(4)
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	await load("res://tools/testit/ruutu.gd").kuva(self, _path(suffix))
 	print("kuva ", suffix)
 	tc.queue_free()
 	if prev != null:
@@ -84,8 +83,7 @@ func _snap_mopo(suffix: String) -> void:
 	var prev := get_viewport().get_camera_3d()
 	tc.current = true
 	await _frames(4)
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	await load("res://tools/testit/ruutu.gd").kuva(self, _path(suffix))
 	print("kuva ", suffix)
 	tc.queue_free()
 	if prev != null:
@@ -218,8 +216,7 @@ func run() -> void:
 			nmax = maxi(nmax, As.solids(lg._me, lg, 1.5) + As.solids(lg._partner, lg, 1.5))
 		_ok(nmax == 0 and is_equal_approx(lg._me.position.distance_to(lg._partner.position), lg.pari_vali),
 			"valssi: pari %.2f m päässä, läpimenoja %d (V-257)" % [lg._me.position.distance_to(lg._partner.position), nmax])
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(_path("valssi"))
+		await load("res://tools/testit/ruutu.gd").kuva(self, _path("valssi"))
 		print("kuva valssi")
 		lg.finished.emit(0.7)
 	await _frames(10)
@@ -240,12 +237,10 @@ func run() -> void:
 		odotus += 1
 		if not kuvattu and odotus == 900:
 			kuvattu = true
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(_path("paapeli"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, _path("paapeli"))
 			print("kuva paapeli")
 		if odotus == 2400:
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(_path("paapeli_sauna"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, _path("paapeli_sauna"))
 			print("kuva paapeli_sauna")
 	await _frames(10)
 	_ok(_t().lippu("helena_paapeli") and is_equal_approx(_t().arvo("helena"), 50.0), "Paapeli: lippu ja mittari %.0f" % _t().arvo("helena"))

@@ -75,8 +75,7 @@ func _wait_peli(s: float) -> void:
 func _snap(suffix: String, otsikko := "") -> void:
 	_otsikko.text = otsikko if otsikko != "" else suffix
 	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	await load("res://tools/testit/ruutu.gd").kuva(self, _path(suffix))
 	print("kuva ", suffix)
 
 

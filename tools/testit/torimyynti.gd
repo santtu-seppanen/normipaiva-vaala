@@ -1,7 +1,7 @@
 extends Node
 ## Oma marjapöytä Kajaanin Kauppatorilla (Marjat ja sienet, osa C): scripts/torimyynti_game.gd, kajaani.gd
 ## _build_marjapoyta (pöytä, spot "torimyynti"), main.gd _start_torimyynti. Ajo: aja.sh scene torimyynti
-## (kuvat <polku>_tori_*.png).
+## [--nopea] [--osa=tori] (kuvat <polku>_tori_*.png; nopea = piirto vain kuvia varten, tori = vain toripaikka ja aukiolo).
 ## Tarkistaa: pöytä torilla (muiden kojujen ja Kimmon kojun ulkopuolella, maassa), vihje, kiinni illalla, tyhjä ämpäri,
 ## rahat eivät riitä, aloitus ja torimaksu, rajaus (pöytä, astiat ja litranmitta vähintään 40 px, asiakas ruudulla),
 ## roskahuomautus, tinkiminen (liian kova pyyntö: asiakas korottaa, sopiva: kauppa), tarjouksen hyväksyntä, ei kauppaa,
@@ -39,8 +39,15 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> void:
+	var piirto := RenderingServer.render_loop_enabled  # --nopea: piirto päällä vain kuvan ajan
+	RenderingServer.render_loop_enabled = true
+	get_viewport().disable_3d = false
+	if not piirto:
+		await _frames(2)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	RenderingServer.render_loop_enabled = piirto
+	get_viewport().disable_3d = not piirto
 	print("kuva ", suffix)
 
 
@@ -66,6 +73,11 @@ func _odota(s: float) -> void:
 
 func _on_screen(p: Vector2, vs: Vector2) -> bool:
 	return p.x > 10.0 and p.x < vs.x - 10.0 and p.y > 50.0 and p.y < vs.y - 60.0
+
+
+## Näkyvillä olevat torikaupan osat (kajaani.gd tori_kauppa).
+func _torilla(kj: Node3D) -> int:
+	return kj.tori_kauppa.filter(func(o: Array) -> bool: return (o[0] as Node3D).visible).size()
 
 
 func run() -> void:
@@ -132,14 +144,45 @@ func run() -> void:
 	var pn: Node3D = poyta.get_node_or_null("Poyta")
 	var vis18: bool = pn != null and pn.visible
 	var kiinni_ok: bool = pn != null and not vis18 and kj.spots.torimyynti[1].contains("torikauppa klo 8–14")
+	# V-521: muukin torikauppa on poissa klo 18 ja paikalla klo 9. Katseen alla mikään ei ilmesty eikä katoa, mutta torille
+	# muualta tultaessa kaikki on heti oikein.
+	var kauppa18: int = _torilla(kj)
+	var katseessa: Array = kj.tori_kauppa.filter(func(o: Array) -> bool: return kj._tori_osa_kuvassa(fc, o[1], o[2]))
 	main.clock_min = 9.0 * 60.0
 	await _frames(4)
+	var ilmestyi: int = katseessa.filter(func(o: Array) -> bool: return (o[0] as Node3D).visible).size()
 	var auki_ok: bool = pn != null and pn.visible and kj.spots.torimyynti[1].contains("Oma marjapöytä")
 	print("TO pöytä klo 18 näkyy %s, klo 9 näkyy %s, vihje '%s'" % [vis18, pn != null and pn.visible, kj.spots.torimyynti[1]])
 	_ok(kiinni_ok and auki_ok, "pöytä vain torikaupan aikaan")
 	fc.look_at_from_position(pg * Vector3(2.6, 2.0, 6.5), pg * Vector3(0, 0.9, 0))
 	await _frames(4)
+	kj._torikauppa_heti = true
+	await _frames(4)
+	var paiva := _torilla(kj)
+	print("TO torikaupan osia %d: klo 18 näkyy %d, klo 9 näkyy %d; ylhäältä kuvassa %d, niistä ilmestyi %d" % [kj.tori_kauppa.size(),
+		kauppa18, paiva, katseessa.size(), ilmestyi])
+	_ok(kj.tori_kauppa.size() >= 20 and kauppa18 == 0 and paiva == kj.tori_kauppa.size(), "torikauppa vain klo 8–14")
+	_ok(katseessa.size() > 0 and ilmestyi == 0, "torin osat eivät ilmesty kuvassa")
 	await _snap("paikka_auki")
+	fc.look_at_from_position(pg * Vector3(0.5, 26.0, 26.0), pg * Vector3(0, 0, 2.0))
+	await _frames(4)
+	await _snap("tori_paiva")
+	# Klo 14:n jälkeen kuvassa olevat myyjät jäävät, kunnes katse kääntyy pois.
+	main.clock_min = 14.0 * 60.0 + 1.0
+	await _frames(4)
+	var kuvassa: int = kj.tori_kauppa.filter(func(o: Array) -> bool: return kj._tori_osa_kuvassa(fc, o[1], o[2])).size()
+	var jai := _torilla(kj)
+	fc.look_at_from_position(pg * Vector3(0.5, 26.0, 26.0), pg * Vector3(0, 40.0, 90.0))
+	await _frames(4)
+	var lopuksi := _torilla(kj)
+	print("TO klo 14.01: kuvassa %d, näkyviin jäi %d, katseen käännyttyä %d" % [kuvassa, jai, lopuksi])
+	_ok(kuvassa > 0 and jai == kuvassa and lopuksi == 0, "myyjät lähtevät vasta, kun pelaaja ei katso")
+	fc.look_at_from_position(pg * Vector3(0.5, 26.0, 26.0), pg * Vector3(0, 0, 2.0))
+	await _frames(4)
+	await _snap("tori_ilta")
+	if "--osa=tori" in OS.get_cmdline_user_args():  # vain toripaikka ja torikaupan aukiolo
+		print("TO valmis, vikoja %d" % vikoja)
+		return
 	main.clock_min = 18.0 * 60.0
 	await _frames(3)
 	fc.queue_free()
@@ -216,9 +259,9 @@ func run() -> void:
 	g.press("interact")
 	await _odota(0.62)
 	await _snap("kaato")
-	await _odota(0.5)
+	await _wait(g, func() -> bool: return int(g.state().kaupat) == 1)
+	var s1: Dictionary = g.state().duplicate(true)  # ennen kuvaa: hitaalla koneella kuva kestää niin kauan, että asiakas ehtii lähteä
 	await _snap("kauppa")
-	var s1: Dictionary = g.state()
 	print("TO kauppa 2,90: %s" % s1)
 	_ok(int(s1.kaupat) == 1 and is_equal_approx(float(s1.tulot), 5.8) and int(s1.varasto.mustikka) == 2, "kauppa pyynnöllä 2 × 2,90 = 5,80 mk")
 	_ok(String(s1.asiakas.get("tila", "")) == "kauppa", "maksava asiakas ei ole enää tinkimässä")

@@ -122,7 +122,7 @@ func _process(delta: float) -> void:
 					if Input.is_key_pressed(KEY_1 + r) and not _key_held(r):
 						_locked[r] = not _locked[r]
 						_btn_flash = "lukko%d" % r
-						Sfx.play("pickup", -12.0, 1.4)
+						Sfx.nappi("valinta", -3.0)
 				_held = [Input.is_key_pressed(KEY_1), Input.is_key_pressed(KEY_2), Input.is_key_pressed(KEY_3)]
 			if Input.is_action_just_pressed("interact"):
 				_play()
@@ -196,7 +196,7 @@ func _spin_step(delta: float) -> void:
 			_stopped[r] = true
 			_pos[r] = float(_target[r] % n)
 			_shake = 0.25
-			Sfx.play("pickup", -8.0, 0.8 + r * 0.1)
+			Sfx.nappi("valinta", 2.0, 0.7 + r * 0.06)
 	if not _stopped.has(false):
 		_resolve()
 
@@ -219,12 +219,12 @@ func _resolve() -> void:
 		_flash = 1.5
 		_msg = "VOITTO %s mk" % _eur(_win)
 		if _win >= 10.0:
-			Sfx.play("win", -4.0)
+			Sfx.palaute("voitto")
 			MG.sparks_burst(_sparks, _reel_rect(1).get_center(), Color(1.0, 0.85, 0.2), 50)
 			comment.emit("Kolme %s! Koneen valot vilkkuu ja koko Siitari kuulee kellon." % NAMES[a].to_lower() if a != "bar" else
 				"Kolme BARia! Nyt kelpaa.")
 		else:
-			Sfx.play("win_small", -6.0)
+			Sfx.palaute("onnistuminen")
 			MG.sparks_burst(_sparks, _reel_rect(0).get_center(), Color(1.0, 0.4, 0.4), 16)
 	else:
 		_phase = "idle"
@@ -264,7 +264,7 @@ func _double_result() -> void:
 	if ok:
 		_win *= 2.0
 		_flash = 1.0
-		Sfx.play("win_small", -6.0, 1.1)
+		Sfx.palaute("onnistuminen")
 		_msg = "TUPLAUS %s mk" % _eur(_win)
 		if _win >= TUPLA_MAX:
 			comment.emit("Tuplausraja täynnä. Kone maksaa voiton ulos.")
@@ -272,7 +272,7 @@ func _double_result() -> void:
 			return
 		_phase = "win"
 	else:
-		Sfx.play("lose", -6.0)
+		Sfx.palaute("virhe")
 		comment.emit("Seiska! Seiska vie aina." if _card == 7 else ["Väärin arvattu. Voitto meni.", "Ahneella on paskanen loppu."].pick_random())
 		_win = 0.0
 		_msg = "PANOS 1 mk"

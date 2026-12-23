@@ -493,10 +493,10 @@ func _pick_book() -> void:
 	_busy = 0.8
 	if VIHKOT[_sel] != VIRSI:
 		_virheet += 1
-		Sfx.play("lose", -12.0)
+		Sfx.palaute("virhe", -4.0)
 		_say(_kanttori, "Ei tämä, tässä on %s. Katso numero virsitaulusta." % VIHKOT[_sel], 4.0)
 		return
-	Sfx.play("pickup", -8.0)
+	Sfx.nappi("poiminta", -2.0)
 	_vihko3d.visible = true
 	_phase = "savel"
 	_sel = 0
@@ -566,7 +566,7 @@ func _tick_hymn(delta: float) -> void:
 		_busy = 1.2
 		for kid: Node3D in _kids:
 			kid.play("Idle", 0.3)
-		Sfx.play("win_small" if accuracy() >= 0.6 else "pickup", -8.0)
+		Sfx.palaute("onnistuminen" if accuracy() >= 0.6 else "virhe")
 		_say(_ope, "Kiitos! Ja sitten jaetaan todistukset.", 6.0)
 		_update_keys()
 

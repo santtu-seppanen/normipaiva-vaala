@@ -9,6 +9,7 @@ extends Node3D
 ## Kävely player_walker.gd:llä ylhäältä kuvattuna (kamera +Z:n puolelta, etuseinä matala). Paikallinen -Z = takaseinä
 ## ja baaritiski, ovi +X-etunurkassa (portaat kadulle). Tiski, tanssi ja pajatso -> acted (main.gd), muut täällä.
 
+const Baaripelit := preload("res://scripts/baaripelit.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -31,7 +32,8 @@ const POLE := Vector3(-5.6, 0, -0.6)
 const STRIPPARI_LOOK := {"model": "female", "mpfb_kind": "f_strippari", "shirt": Color(0.05, 0.03, 0.05), "pants": Color(0.05, 0.03, 0.05),
 	"shoes": Color(0.05, 0.03, 0.05), "string_bikini": true, "shoe": "sandaali", "glam": true, "glam_hat": false, "bust": 1.8, "bulk": -0.15,
 	"skin": Color(1.0, 0.95, 0.9), "hair": "Hair_Long", "hair_color": Color(0.95, 0.85, 0.55), "height": 1.7, "shine": 0.95, "body_hair_amt": 0.0,
-	"tupsut": true}  # kultaiset nännilaput ja tupsut yläosan alla (tupsut.gd, docs/tupsut.md)
+	"tupsut": true,  # kultaiset nännilaput ja tupsut yläosan alla (tupsut.gd, docs/tupsut.md)
+	"tyyli": "viehkea"}  # liiketyyli: keinuva kävely kapealla raiteella ja seisonta paino yhdellä jalalla (docs/liiketyyli.md)
 const ENTER_LINES := {
 	"domino": "No terve. Halpaa kaljaa ja diskoa. Kato jalkoihis, on liukasta.",
 	"marilyn": "Iltaa! Tanssilattia on vapaa, ja tiskillä palvellaan.",
@@ -430,18 +432,13 @@ func _table_set(at: Vector3, dirs: Array, col := Color(0.3, 0.18, 0.1), chair_co
 
 
 func _build_domino() -> void:
-	# Jukeboksi -X-seinällä: puukotelo, valaistu kaari ja levyikkuna.
+	# Jukeboksi -X-seinällä.
 	var jb := Vector3(-HALF.x + 0.45, 0, -1.8)
-	B.solid(self, Vector3(0.7, 1.5, 1.0), jb + Vector3(0, 0.75, 0), Color(0.4, 0.22, 0.12))
-	var arch := B.mesh(self, B.boxm(Vector3(0.06, 0.25, 0.9)), jb + Vector3(0.36, 1.45, 0), Color.WHITE)
-	arch.material_override = B.unshaded(Color(1.0, 0.55, 0.15))
-	var glass := B.mesh(self, B.boxm(Vector3(0.05, 0.45, 0.7)), jb + Vector3(0.36, 1.05, 0), Color.WHITE)
-	glass.material_override = B.unshaded(Color(0.35, 0.75, 0.9))
-	var jl := B.sign_plate(self, "JUKEBOX", Color(0.15, 0.08, 0.05), Color(1.0, 0.75, 0.3), 0.16, 30)
-	jl.position = jb + Vector3(0.38, 0.6, 0)
-	jl.rotation.y = PI / 2.0
+	var kone := Baaripelit.jukeboksi(self, "JUKEBOX")
+	kone.position = jb - Vector3(0.35, 0, 0)
+	kone.rotation.y = PI / 2.0
 	_lights.append(_light(jb + Vector3(0.8, 1.4, 0), Color(1.0, 0.55, 0.2), 0.7, 3.5))
-	# Pajatso +X-seinällä: pystykaappi, lasi ja kolikkokouru.
+	# Pajatso +X-seinällä.
 	_pajatso(Vector3(HALF.x - 0.35, 0, -1.2))
 	# Vessan ovi takanurkassa: "EPÄKUNNOSSA"-lappu.
 	B.mesh(self, B.boxm(Vector3(0.9, 2.0, 0.06)), Vector3(HALF.x - 1.0, 1.0, -HALF.y + 0.1), Color(0.35, 0.4, 0.35))
@@ -466,15 +463,9 @@ func _build_domino() -> void:
 
 
 func _pajatso(at: Vector3) -> void:
-	B.solid(self, Vector3(0.6, 1.7, 0.9), at + Vector3(0, 0.85, 0), Color(0.45, 0.25, 0.12))
-	var face := B.mesh(self, B.boxm(Vector3(0.04, 0.9, 0.75)), at + Vector3(-0.31, 1.15, 0), Color.WHITE)
-	face.material_override = B.unshaded(Color(0.85, 0.8, 0.55))
-	for k in 12:  # naulat
-		B.mesh(self, B.sphere(0.02, 6), at + Vector3(-0.34, 0.8 + (k % 4) * 0.2, -0.25 + (k / 4) * 0.25), Color(0.75, 0.75, 0.78))
-	B.mesh(self, B.boxm(Vector3(0.12, 0.08, 0.6)), at + Vector3(-0.36, 0.5, 0), Color(0.7, 0.7, 0.72))
-	var ps := B.sign_plate(self, "RAY · PAJATSO", Color(0.75, 0.1, 0.1), Color(1.0, 0.95, 0.8), 0.13, 24)
-	ps.position = at + Vector3(-0.33, 1.78, 0)
-	ps.rotation.y = -PI / 2.0
+	var kone := Baaripelit.pajatso(self, "RAY · PAJATSO", Color(0.75, 0.1, 0.1), Color(1.0, 0.95, 0.8))
+	kone.position = at + Vector3(0.25, 0, 0)  # at = kaapin entinen keskikohta 35 cm seinästä, selkä seinän sisäpinnassa
+	kone.rotation.y = -PI / 2.0
 
 
 ## Tanssilattia: valaistut ruudut (nx × nz, 0,8 m), peilipallo korkeudella pallo_y katosta riippuen ja kolme värivaloa.

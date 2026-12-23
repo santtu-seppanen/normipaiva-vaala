@@ -148,7 +148,7 @@ func fight_end(won: bool) -> String:
 	if won:
 		_kuittaa()
 		game.maine = clampf(game.maine + MAINE_VOITTO, 0.0, 100.0)
-		Sfx.play("win_small", -4.0)
+		Sfx.palaute("onnistuminen")
 		t = "K.O.! Mopopojat painui tiehensä: \"Unohda koko velka, hullu!\" Velka on kuitattu. Maine +%d." % roundi(MAINE_VOITTO)
 	else:
 		var vie := mini(floori(game.money), velka)

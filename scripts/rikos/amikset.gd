@@ -19,16 +19,16 @@ const KILPI := "VAA-104"
 const HAALARI := Color(0.13, 0.2, 0.42)
 const LOOKS := {
 	# Masa: porukan pomo, haalarin yläosa vyötäröllä (valkoinen t-paita), siilitukka.
-	"masa": {"shirt": Color(0.9, 0.9, 0.86), "pants": HAALARI, "shoes": Color(0.08, 0.07, 0.06), "shoe": "saapas", "hair": "Hair_Buzzed",
+	"masa": {"kuka": "masa", "shirt": Color(0.9, 0.9, 0.86), "pants": HAALARI, "shoes": Color(0.08, 0.07, 0.06), "shoe": "saapas", "hair": "Hair_Buzzed",
 		"hair_color": Color(0.35, 0.25, 0.14), "height": 1.8, "belly": 0.25, "bulk": 0.25, "skin": Color(0.97, 0.82, 0.72)},
 	# Pertza: pitkä ja laiha, pitkä tukka, koko haalari.
-	"pertza": {"shirt": HAALARI, "pants": HAALARI, "shoes": Color(0.08, 0.07, 0.06), "shoe": "saapas", "hair": "Hair_Long",
+	"pertza": {"kuka": "pertza", "shirt": HAALARI, "pants": HAALARI, "shoes": Color(0.08, 0.07, 0.06), "shoe": "saapas", "hair": "Hair_Long",
 		"hair_color": Color(0.16, 0.11, 0.07), "long_hair": true, "height": 1.86, "belly": 0.0, "bulk": -0.25, "skin": Color(0.98, 0.85, 0.76)},
 	# Make: lyhyt ja tanakka, punainen flanelli haalarin alla.
-	"make": {"shirt": Color(0.6, 0.12, 0.1), "flannel": true, "pants": HAALARI, "shoes": Color(0.1, 0.08, 0.06), "shoe": "saapas",
+	"make": {"kuka": "make_amis", "shirt": Color(0.6, 0.12, 0.1), "flannel": true, "pants": HAALARI, "shoes": Color(0.1, 0.08, 0.06), "shoe": "saapas",
 		"hair": "Hair_SimpleParted", "hair_color": Color(0.55, 0.42, 0.22), "height": 1.7, "belly": 0.55, "bulk": 0.3, "skin": Color(0.98, 0.83, 0.74)},
 	# Jipe: nuorin, vaalea tukka, haalari ja lenkkarit.
-	"jipe": {"shirt": HAALARI, "pants": HAALARI, "shoes": Color(0.9, 0.9, 0.88), "shoe": "lenkkari", "hair": "Hair_SimpleParted",
+	"jipe": {"kuka": "jipe", "shirt": HAALARI, "pants": HAALARI, "shoes": Color(0.9, 0.9, 0.88), "shoe": "lenkkari", "hair": "Hair_SimpleParted",
 		"hair_color": Color(0.82, 0.7, 0.4), "height": 1.74, "belly": 0.1, "bulk": -0.1, "skin": Color(0.99, 0.86, 0.78)},
 }
 const JUTUT := {
@@ -391,7 +391,7 @@ func _maalaus_loppu(valmis: bool) -> void:
 	_paivita_auto()
 	_paikoilleen(false)
 	Sfx.play("auto_lahto", -2.0)
-	Sfx.play("win", -4.0)
+	Sfx.palaute("voitto")
 	if eka:
 		game.maine = clampf(game.maine + 2.0, 0.0, 100.0)
 		game.mielihyva = clampf(game.mielihyva + 6.0, 0.0, 100.0)

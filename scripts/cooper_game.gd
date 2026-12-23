@@ -182,7 +182,7 @@ func _process(delta: float) -> void:
 					pc.ch.play("Idle", 0.4)
 				var g := grade(_s)
 				_vaapeli_say("PILLI! Seis! %d metriä, %s." % [roundi(_s), g.to_lower()], 6.0)
-				Sfx.play("win" if _s >= 2700.0 else "win_small" if _s >= 2200.0 else "lose", -4.0)
+				Sfx.palaute("voitto" if _s >= 2700.0 else "onnistuminen" if _s >= 2200.0 else "havio")
 		"loppu":
 			_end_t += delta
 			if _end_t > 5.0:

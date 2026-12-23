@@ -219,7 +219,14 @@ func activate_camera() -> void:
 
 ## Kuski ratissa (pelaaja tai apumies): Driving-animaatio, lantio istuimelle, jalat ja kädet IK:lla.
 func _make_driver(look: Dictionary, cap := true) -> Node3D:
-	var drv := Looks.make(_visual, look)
+	var drv := kuski(_visual, kind, look, cap)
+	drv.visible = false
+	return drv
+
+
+## Kuski koneen (kind "traktori" tai "puimuri") penkille: jalat astinlaudoille ja kädet ratille. Myös välianimaatioille.
+static func kuski(parent: Node3D, kind: String, look: Dictionary, cap := true) -> Node3D:
+	var drv := Looks.make(parent, look)
 	if cap:
 		Looks.add_cap(drv)  # pelaajan lippis; apumiehellä oma ulkonäkö ilman
 	drv.play("Driving", 0.0)
@@ -246,7 +253,6 @@ func _make_driver(look: Dictionary, cap := true) -> Node3D:
 		var grip := wc + Basis(Vector3.RIGHT, tilt) * Vector3(ax * 0.165, 0.0, -0.09)
 		var elbow := grip + Vector3(ax * 0.3, -0.35, 0.3)
 		drv.set_ik("arm" + side, "upperarm" + side, "lowerarm" + side, "hand" + side, inv * grip, inv * elbow)
-	drv.visible = false
 	return drv
 
 
@@ -723,7 +729,7 @@ func take_bale(b: Node3D) -> void:
 	var tw := create_tween()
 	tw.tween_property(b, "position", Vector3(0, -0.62, -0.68), 0.35)
 	tw.parallel().tween_property(b, "rotation", Vector3(0, PI / 2.0, 0), 0.35)
-	Sfx.play_on(self, "pickup", -4.0, 0.7)
+	Sfx.play_on(self, "cloth", -2.0, 0.7)
 
 
 func drop_bale(parent: Node3D) -> Node3D:

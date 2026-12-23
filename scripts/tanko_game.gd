@@ -11,6 +11,7 @@ extends Node3D
 
 signal finished(tips: float, result: String)
 
+const Ote := preload("res://scripts/ote.gd")
 const Looks := preload("res://scripts/looks.gd")
 const AmatooriAsu := preload("res://scripts/amatoori_asu.gd")
 const MG := preload("res://scripts/mg_draw.gd")
@@ -153,7 +154,7 @@ func _place(h: float) -> void:
 	_me.position = radial * r + Vector3.UP * h
 	var hands: int = _cur.hands
 	if _phase in ["fall", "final"] or (_phase == "slip" and _pt > 0.5):
-		_me.clear_ik()
+		_irrota()
 		return
 	if hands == 1:
 		var tangent := Vector3(-sin(_theta), 0, cos(_theta))  # kulkusuunta: tanko oikealla kyljellä
@@ -162,17 +163,15 @@ func _place(h: float) -> void:
 		_me.rotation.y = atan2(radial.x, radial.z)  # kasvot tankoon (Looks katsoo -Z:aan)
 	var inv := _me.transform.affine_inverse()
 	var hh := (HAND_H if hands == 2 else 1.62) + h
-	var to_me := radial * (POLE_R + 0.03)
-	var hr := Vector3.UP * hh + to_me
+	var hr := Vector3.UP * hh  # tangon akselilla
 	if hands == 2:
-		_me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hr, inv * (hr + ELBOW_HINT.x * _side(1.0) + ELBOW_HINT.y * Vector3.UP + ELBOW_HINT.z * radial))
+		_tartu("_r", hr, hr + ELBOW_HINT.x * _side(1.0) + ELBOW_HINT.y * Vector3.UP + ELBOW_HINT.z * radial)
+		var hl := Vector3.UP * (hh - HAND_GAP)
+		_tartu("_l", hl, hl + ELBOW_HINT.x * _side(-1.0) + ELBOW_HINT.y * Vector3.UP + ELBOW_HINT.z * radial)
 	else:
 		var back := Basis(Vector3.UP, _me.rotation.y) * Vector3(0, 0, 1)  # hahmon takasuunta (Looks katsoo -Z:aan)
-		_me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hr, inv * (hr + back * 0.5))
-	if hands == 2:
-		var hl := Vector3.UP * (hh - HAND_GAP) + to_me
-		_me.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", inv * hl, inv * (hl + ELBOW_HINT.x * _side(-1.0) + ELBOW_HINT.y * Vector3.UP + ELBOW_HINT.z * radial))
-	else:
+		_tartu("_r", hr, hr + back * 0.5)
+		_me.clear_grip("_l")
 		_me.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", inv * (_me.position + radial * 0.05 + Vector3.UP * (h + 0.9) + _side(-1.0) * 0.35),
 			inv * (_me.position + Vector3.UP * (h + 1.0) + _side(-1.0) * 0.8))
 	# Ilmassa jalat saksiotteeseen tangon ympäri: oikea jalkaterä tangon oikealla puolella ylempänä, vasen vasemmalla
@@ -187,6 +186,23 @@ func _place(h: float) -> void:
 	else:
 		_me._ik.erase("leg_r")
 		_me._ik.erase("leg_l")
+
+
+## Käsi tangon ympäri peukalo ylöspäin (Ote.tartu): p = kohta tangon akselilla, vihje = kyynärpää. Otteen suunta tangon
+## ympäri on vapaa, joten sormet osoittavat kyynärvarren jatkeena (edellisen ruudun kyynärpäästä) ja kämmen painaa sivulta:
+## ranne pysyy suorana. Kiinteä suunta taivutti ranteen yli rajan, ja kämmen jäi 23 mm tangon sisään.
+func _tartu(lr: String, p: Vector3, vihje: Vector3) -> void:
+	var inv := _me.transform.affine_inverse()
+	var q := inv * p
+	var kyyn: Vector3 = q - _me.bone_position("lowerarm" + lr)
+	var f := Vector3(kyyn.x, 0, kyyn.z).normalized()
+	Ote.tartu(_me, lr, POLE_R, q, Vector3.UP, Vector3.UP.cross(f) * (1.0 if lr == "_r" else -1.0), f, inv * vihje)
+
+
+func _irrota() -> void:
+	_me.clear_ik()
+	_me.clear_grip("_r")
+	_me.clear_grip("_l")
 
 
 ## Kulma _theta, jossa yhden käden otteen hahmo katsoo yleisöön (face) ja tanko jää sen oikealle puolelle: kasvojen
@@ -224,7 +240,10 @@ func _start_move() -> void:
 	_say_t = 2.0
 	_say_q.clear()  # intron juonto ei tule enää liikkeen jälkeen
 	Sfx.play("whoosh", -6.0, randf_range(0.9, 1.1))
-	Sfx.play("win_small" if _hit > 0.6 else "coin", -8.0)
+	if _hit > 0.6:
+		Sfx.palaute("onnistuminen", -3.0)
+	else:
+		Sfx.play("coin", -8.0)
 	for k in 1 + int(_hit * 3.0) + _i / 2:
 		_throw_bill()
 
@@ -237,7 +256,7 @@ func _slip() -> void:
 	_say_q.clear()
 	Sfx.play("grunt", -4.0)
 	if _phase == "fall":
-		_me.clear_ik()
+		_irrota()
 		_me.play("Death", 0.15)
 		_say = "Ote petti! Tömähdys lavalle, ja yleisö ulvoo."
 		_say_t = 3.0
@@ -306,13 +325,13 @@ func _process(delta: float) -> void:
 				_pt = 0.0
 				if _i >= MOVES.size():
 					_phase = "final"
-					_me.clear_ik()
+					_irrota()
 					_me.play("Dance", 0.3)
 					_me.rotation.y = atan2(_f().x, _f().z) + PI  # -Z (Looksin etu) kohti face:a eli yleisöön päin
 					_say = "Kumarrus! Yleisö taputtaa, ja lavalle sataa seteleitä."
 					_say_t = 3.0
 					_say_q.clear()
-					Sfx.play("win", -4.0)
+					Sfx.palaute("voitto")
 					Sfx.play("aplodit", -2.0)
 					for n in 6:
 						_throw_bill()

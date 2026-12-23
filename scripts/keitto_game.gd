@@ -13,6 +13,7 @@ signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const SHIFT := 100.0  # ruuhkan pituus (s)
 const MAX_CUSTOMERS := 10
@@ -49,7 +50,7 @@ const ASIAKKAAT := {
 		"look": {"shirt": Color(0.9, 0.5, 0.1), "pants": Color(0.2, 0.22, 0.3), "hair": "Hair_Buzzed",
 			"hair_color": Color(0.15, 0.12, 0.1), "height": 1.8, "belly": 0.35}},
 }
-const AUNE := {"model": "female", "shirt": Color(0.92, 0.92, 0.9), "pants": Color(0.2, 0.3, 0.5), "hair": "Hair_Buns",
+const AUNE := {"kuka": "aune", "model": "female", "shirt": Color(0.92, 0.92, 0.9), "pants": Color(0.2, 0.3, 0.5), "hair": "Hair_Buns",
 	"hair_color": Color(0.5, 0.4, 0.3), "height": 1.62, "belly": 0.55}
 
 var bot := false
@@ -403,6 +404,7 @@ func _front() -> Dictionary:
 func _aune_say(t: String, secs := 3.5) -> void:
 	_aune_line = t
 	_aune_t = secs
+	Ilmeet.repliikki(_aune, t)  # Aunen suu liikkuu omasta kuplasta (kupla piirretään ruudulle, ei Sfx.speak)
 
 
 func _say(who: Node3D, t: String, secs := 3.0) -> void:
@@ -443,6 +445,7 @@ func _sim(delta: float) -> void:
 	_busy = maxf(0.0, _busy - delta)
 	_warn_t = maxf(0.0, _warn_t - delta)
 	_t_left = maxf(0.0, _t_left - delta)
+	Sfx.aika(_t_left)
 	# Lämpö hakeutuu liekin tasoon; tyhjä kattila kuumenee ja jäähtyy nopeammin.
 	_temp += (TEQ[_flame] - _temp) * HEAT_RATE * delta * (1.6 if _portions < 2.0 else 1.0)
 	if _temp >= 98.0 and _portions > 0.0:
@@ -513,7 +516,7 @@ func _tick_customer(c: Dictionary, delta: float) -> void:
 				c.mieli = float(c.mieli) - delta * (1.0 if int(c.paikka) == 0 else 0.35)
 				if float(c.mieli) <= 0.0:
 					_say(n, "Ei tässä koko päivää jouda jonottaa.", 2.5)
-					Sfx.play("lose", -12.0)
+					Sfx.palaute("virhe", -4.0)
 					_lost += 1
 					_leave(c)
 		"lahtee":
@@ -573,7 +576,6 @@ func _gut() -> void:
 	if _gut_step >= 3:
 		_gut_step = 0
 		_perattu += 1
-		Sfx.play("pickup", -12.0, 1.3)
 
 
 func _add_fish() -> void:
@@ -590,7 +592,7 @@ func _add_fish() -> void:
 	_perattu = 0
 	_busy = 0.4
 	_me.play("Interact", 0.1)
-	Sfx.play("pickup", -8.0, 0.8)
+	Sfx.play("water", -14.0, 1.2, 0.7)
 
 
 func _add_stock() -> void:
@@ -616,7 +618,7 @@ func _serve() -> void:
 		return
 	if _portions < 1.0:
 		_aune_say("Kattila on tyhjä! Lisää lientä ja kalaa.", 2.5)
-		Sfx.play("alert", -12.0)
+		Sfx.palaute("virhe", -4.0)
 		return
 	var s := _sakeus()
 	var t := _temp
@@ -644,7 +646,7 @@ func _serve() -> void:
 	tw.tween_property(_ladle, "position", SERVE + Vector3(-0.05, 0.22, 0), 0.26)
 	tw.tween_interval(0.14)
 	tw.tween_callback(_ladle_home)
-	Sfx.play("pickup", -8.0)
+	Sfx.play("water", -16.0, 1.5, 0.6)
 	var n: Node3D = c.node
 	var tw2 := create_tween()
 	tw2.tween_interval(0.6)
@@ -665,7 +667,7 @@ func _serve() -> void:
 		else:
 			_lost += 1
 			_say(n, syy, 3.0)
-			Sfx.play("lose", -8.0)
+			Sfx.palaute("virhe")
 			if is_instance_valid(_bowl):
 				_bowl.queue_free()
 				_bowl = null
@@ -706,7 +708,7 @@ func _finish() -> void:
 	_over = true
 	_busy = 1.0
 	_set_flame(0)
-	Sfx.play("win_small" if _sold >= 6 else "pickup", -6.0)
+	Sfx.palaute("onnistuminen" if _sold >= 6 else "virhe")
 	for c: Dictionary in _cust:
 		if c.tila != "lahtee":
 			_leave(c)

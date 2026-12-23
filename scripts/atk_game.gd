@@ -228,14 +228,14 @@ func _miss(t: String) -> void:
 
 func _next() -> void:
 	_task += 1
-	Sfx.play("win_small", -12.0)
+	Sfx.palaute("onnistuminen", -7.0)
 	MG.sparks_burst(_sparks, _to_s(_cursor), Color(0.95, 0.85, 0.3), 16)
 	if _task >= OHJE.size():
 		_phase = "loppu"
 		_end_t = 4.0
 		score = clampf(1.0 - _mistakes * 0.06 - maxf(0.0, _t - 120.0) / 300.0, 0.2, 1.0)
 		_say = "Hienoa! Te olette nyt atk-ihminen. Todistus tulee postissa... ei kun tässä, minä kirjoitin sen jo valmiiksi."
-		Sfx.play("win", -6.0)
+		Sfx.palaute("voitto", -4.0)
 	else:
 		_say = OHJE[_task]
 	_update_keys()

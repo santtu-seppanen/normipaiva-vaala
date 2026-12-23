@@ -21,8 +21,11 @@ public domain, paitsi bike_ride, bike_clunk ja bike_root (CC BY-SA 4.0).
 | coins_*, door_*, cloth.ogg | Kenney "RPG Audio" – https://kenney.nl/assets/rpg-audio |
 | rattle_*.ogg, rattle_hard_*.ogg | Kenney "Impact Sounds" – https://kenney.nl/assets/impact-sounds |
 | pedal_squeak_*.ogg, pedal_creak_*.ogg | "100 CC0 metal and wood SFX" – https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
-| win*.ogg, lose.ogg | Kenney "Music Jingles" – https://kenney.nl/assets/music-jingles |
-| alert*.ogg, pickup*.ogg | Kenney "Interface Sounds" – https://kenney.nl/assets/interface-sounds |
+| alert*.ogg | Kenney "Interface Sounds" – https://kenney.nl/assets/interface-sounds |
+| nappi_liike_*.ogg | "Tape Recorder Opening and Closing" (Spring Spring) – https://opengameart.org/content/tape-recorder-opening-and-closing-sound-effects (leikattu) |
+| nappi_valinta_*.ogg | "Keyboard Soundpack #1" (unicaegames) – https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes (leikattu) |
+| nappi_puhe_*.ogg, nappi_viesti_*.ogg | "Typewriter sounds" (Cassie-OrbitGames) – https://opengameart.org/content/typewriter-sounds (leikattu, viestissä kolme lyöntiä) |
+| nappi_poiminta_*.ogg | cloth.ogg (yllä) ja "80 CC0 RPG SFX" (rubberduck) – https://opengameart.org/content/80-cc0-rpg-sfx (yhdistetty) |
 | register_*.ogg | Kenney "Casino Audio" – https://kenney.nl/assets/casino-audio |
 | swish_*.wav | "Swishes sound pack" – https://opengameart.org/content/swishes-sound-pack |
 | wind.ogg | "Wind whoosh loop" – https://opengameart.org/content/wind-whoosh-loop |
@@ -30,6 +33,17 @@ public domain, paitsi bike_ride, bike_clunk ja bike_root (CC BY-SA 4.0).
 | horn.wav | "Car signal" – https://opengameart.org/content/car-signal |
 | fart_0–2.wav | "Gastric Distress" (LFA) – https://opengameart.org/content/gastric-distress (leikattu) |
 
+- palaute_*.ogg (palauteäänet: tulokset, tarina, varoitukset): tehty tätä peliä varten (`tools/aanet/rakenna_humppa.py`).
+  Kotiurut, syntikat, konerummut ja kännykkä on laskettu itse; `_biisi`-tiedostot ja HEI!/HEP!-huudot ovat pätkiä pelin
+  omista kappaleista (`normipaiva.mp3`, `tanssit/pihalla_tavataan.mp3`, `tanssit/rasvanappi.mp3`,
+  `kuulokkeet/00_Normipaiva_90s.mp3`, `normipaiva_alkuperainen.mp3`). Muut soittimet:
+  - Piano ja toiset urut: FreePats General MIDI 2022-10-26, https://freepats.zenvoid.org (piano roberto@zenvoid.org, urut Strix
+    SoundFont Team; CC0). Sähköbasso: samasta kokoelmasta, FlameStudios (Gary Campion), GPLv3+ ja poikkeus, jonka mukaan
+    sävellys, jossa soitinta käytetään, ei tule lisenssin piiriin.
+  - Haitari ja orkesteri-isku: MuseScore General 0.2.1 – Frank Wen, Michael Cowgill, S. Christian Collins (MIT).
+  - Rummut: Hydrogen ColomboAcousticDrumkit – Marcos Guglielmetti (GPLv2+, sama sävellyspoikkeus).
+  - Lehmänkello ja taputus: Hydrogen rumpf_kit_z01_h2 – Emanuel Rumpf, **CC BY 3.0**
+    (https://creativecommons.org/licenses/by/3.0/), miksattu muiden soitinten kanssa.
 - saw_0–7.wav (pokasahan vedot) ja axe_0–5.wav (kirveen iskut pölkkyyn): CC0, leikattu pidemmistä äänitteistä.
 - shotgun.wav (haulikon laukaus metsästysminipelissä): syntetisoitu tätä peliä varten (kohina, matala jyly ja kaiku), CC0.
 - lintu_telkka.ogg (lintubongaus; muut linnut ovat LICENSE_efektit.md:ssä): syntetisoitu tätä peliä varten (`tools/aanet/rakenna_linnut.py`), CC0.
@@ -44,3 +58,7 @@ public domain, paitsi bike_ride, bike_clunk ja bike_root (CC BY-SA 4.0).
   (**CC BY-SA 4.0**). Muokattu (silmukka ristiinhäivytetty, kolina korostettu `tools/aanet/korosta_kolina.py`, kolahdukset leikattu, taso sovitettu); muokatut tiedostot
   ovat samalla lisenssillä CC BY-SA 4.0. Samoin bike_root_0–3.ogg (juurakon rämähdys): saman äänitteen kolahduksista koottu, tätä
   peliä varten syntetisoitu tömähdys ja hiljainen helähdys bike_bell.ogg:sta (`tools/aanet/rakenna_ramahdys.py`), CC BY-SA 4.0.
+- golf_*.ogg (golfin lyönti, putti, reikä, nurmi ja viuhahdus): mallinnettu tätä peliä varten (`tools/aanet/rakenna_golf.py`), CC0.
+- susi_ulvonta_0–2.ogg: "Wolf howls" – U.S. Fish and Wildlife Service, Wikimedia Commons,
+  https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg (public domain). Leikattu kolmeksi ulvonnaksi ja lisätty metsän kaiku
+  (`tools/aanet/rakenna_susi.py`).

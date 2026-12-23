@@ -22,6 +22,7 @@ var clear_at := ""
 var _eye := Vector3.ZERO
 var _look := Vector3.ZERO
 var _cam_ok := false
+var hylly := {}  # tupsutila -> [suurin siirto, sivu, pysty, etu-taka] mm (rintojen hyllyntä, luurangon akselit)
 
 
 func watch(main: Node, k: Node, d: Node3D) -> void:
@@ -42,6 +43,21 @@ func _process(_delta: float) -> void:
 	if not dn.top_visible() and not dn.tupsut.pasty_visible():
 		bare += 1
 	var T = dn.tupsut
+	if s > 6.6:
+		# Rintojen hyllyntä tupsuliikkeessä (jig_u = näytönohjaimen uniformi luurangon avaruudessa: -X oikea, +Y ylös, +Z eteen).
+		# Rinnoilla on oma jousensa: vasen = rinta + rinta_ero, oikea = rinta - rinta_ero. Kierto = kiinnityspisteen radan
+		# suunta edestä katsoen (+ vastapäivään lapun normaalin ympäri kuten spin_hz): sama suunta kuin tupsun tavoite auttaa.
+		var jm: Vector3 = dn.jig_u.get("rinta", Vector3.ZERO)
+		var je: Vector3 = dn.jig_u.get("rinta_ero", Vector3.ZERO)
+		var tila: int = kt.tassel_mode()
+		var h: Array = hylly.get(tila, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, Vector3.ZERO, Vector3.ZERO])
+		for k in 2:
+			var ju: Vector3 = (jm + je * (1.0 if k == 0 else -1.0)) * float(dn._scale) * 1000.0
+			var ed: Vector3 = h[6 + k]
+			h = [maxf(h[0], ju.length()), maxf(h[1], absf(ju.x)), maxf(h[2], absf(ju.y)), maxf(h[3], absf(ju.z)), h[4], h[5], h[6], h[7]]
+			h[4 + k] = float(h[4 + k]) + ed.x * ju.y - ed.y * ju.x
+			h[6 + k] = ju
+		hylly[tila] = h
 	if s > 1.5 and s < 2.4:
 		# Kämmenet selkää vasten: ranne selän pinnasta (solmun kohdalla spine_03:n mukana) ja raajojen läpimenot.
 		var kn: Array = kt._knot_now()
@@ -206,7 +222,7 @@ func strip_shots(main: Node, k: Node, d: Node3D, KB: Node3D, fc: Camera3D, shot:
 	k.set_process(false)
 	var sp0: float = d.anim.speed_scale
 	d.anim.speed_scale = 0.0
-	for i in 90:
+	for i in 200:  # ison rinnan jousi (2,6 Hz, vaimennus 0,12) vaimenee 20 mm:stä alle 0,1 mm:n n. 2,7 s:ssa
 		await tree.process_frame
 	var pts := []
 	var jig := []
@@ -227,6 +243,9 @@ func strip_shots(main: Node, k: Node, d: Node3D, KB: Node3D, fc: Camera3D, shot:
 
 
 func report() -> void:
+	for tila: int in hylly:
+		var h: Array = hylly[tila]
+		print("TUPSU hyllyntä tilassa %d (0 lepo, 1 propellit, 2 sama suunta): suurin siirto %.1f mm (sivu %.1f, pysty %.1f, etu-taka %.1f), radan kierto vasen %+.0f oikea %+.0f mm²" % [tila, h[0], h[1], h[2], h[3], h[4], h[5]])
 	print("TUPSU peitto ruuduissa: %d ruutua riisumisesta, %d ilman yläosaa ja lappuja, kuvissa %d" % [frames, bare, shot_bare])
 	if bare > 0 or shot_bare > 0:
 		print("TESTI VIKA kaarmetanssi: nännit paljaana (%d ruutua, %d kuvaa)" % [bare, shot_bare])

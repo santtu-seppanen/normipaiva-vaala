@@ -49,7 +49,7 @@ const RISTEILIJAT := [
 ]
 
 ## Porukka: 90-luvun nuoriso (tuulipuvut, farkut, jakkupuku-takit, lippikset), keksityt nimet. Jarno on johtaja.
-const JARNO := {"shirt": Color(0.1, 0.1, 0.12), "pants": Color(0.22, 0.3, 0.5), "jeans": true, "shoes": Color(0.92, 0.92, 0.9),
+const JARNO := {"kuka": "jarno", "shirt": Color(0.1, 0.1, 0.12), "pants": Color(0.22, 0.3, 0.5), "jeans": true, "shoes": Color(0.92, 0.92, 0.9),
 	"shoe": "lenkkari", "hair": "Hair_SimpleParted", "hair_color": Color(0.32, 0.22, 0.12), "height": 1.78, "bulk": -0.6}
 const PORUKKA := [
 	{"model": "female", "shirt": Color(0.85, 0.2, 0.5), "pants": Color(0.12, 0.12, 0.15), "shoes": Color(0.95, 0.95, 0.95), "shoe": "lenkkari",
@@ -408,7 +408,7 @@ func choose(id: String) -> bool:
 			game.beers += PALKKA_PULLOT
 			game.tilat.add("moraali", 0.1)
 			game.tilat.first("pilluralli_kassi", 0.3)
-			Sfx.play("pickup", -4.0)
+			Sfx.nappi("poiminta")
 			if game.kajaani != null:
 				game.kajaani.walker.set_carrying(false)
 			game._talk_box.reply(KIITOS, game._talk_options(), "Palkka: %d pulloa olutta (kannossa %d). T juo." % [PALKKA_PULLOT, game.beers])
@@ -421,7 +421,7 @@ func choose(id: String) -> bool:
 			else:
 				game.money -= KASSI_HINTA
 				kassi = true
-				Sfx.play("pickup", -4.0)
+				Sfx.nappi("poiminta")
 				if game.kajaani != null:
 					game.kajaani.walker.set_carrying(true)
 				game._talk_box.reply("Kymppikassi, %s. Painava on, kanna alhaalta." % game._eur(KASSI_HINTA), game._talk_options(),

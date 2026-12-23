@@ -27,6 +27,8 @@ var track: Array[Vector3] = []
 var drunk := 0.0
 var opp_skill := 0.5  # 0 aloittelija .. 1 viritetyn mopon kuningas
 var opp_name := "Tunturi-Jani"
+var opp_mopo := "sportti"  # vastustajan mopon tyyli (mopo_malli.gd) ja väri: samat kuin pojan mopo Zabukin pihassa (vaala.gd)
+var opp_vari := Color(0.75, 0.1, 0.07)
 
 var _cum: Array[float] = []
 var _phase := "lights"  # lights | race | done
@@ -60,9 +62,9 @@ func _ready() -> void:
 		_cum.append(_cum[i - 1] + track[i - 1].distance_to(track[i]))
 	_prev_cam = get_viewport().get_camera_3d()
 	_my_model = _make_mopo(Looks.player(), Color(0.72, 0.08, 0.06), true)
-	_opp_model = _make_mopo({"shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
+	_opp_model = _make_mopo({"kuka": "pakoputki_pete" if opp_name == "Pakoputki-Pete" else "tunturi_jani", "shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
 		"hair": "Hair_Buzzed", "hair_color": Color(0.7, 0.55, 0.3), "height": 1.76, "bulk": -0.6, "shoulders": -0.5,
-		"tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}}, Color(0.85, 0.72, 0.08), false)
+		"tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}}, opp_vari, false)
 	# Lähtö- ja maaliviiva tiehen, sekä kaverit tien varressa.
 	for at: float in [0.0, DIST]:
 		var p := _at(at)
@@ -98,18 +100,12 @@ func _ready() -> void:
 func _make_mopo(look: Dictionary, col: Color, me: bool) -> Node3D:
 	var root := Node3D.new()
 	add_child(root)
-	Mopo.build_model(root)
-	if col != Color(0.72, 0.08, 0.06):
-		for n in root.find_children("*", "MeshInstance3D", true, false):
-			if (n as MeshInstance3D).material_override == B.mat(Color(0.72, 0.08, 0.06)):
-				(n as MeshInstance3D).material_override = B.mat(col)
+	Mopo.build_model(root, "pappa" if me else opp_mopo, col)
 	var r := Looks.make(root, look)
 	if me:
 		Looks.add_cap(r)
-	r.play("Driving", 0.0)
-	r.anim.advance(0.01)
-	r.position = Vector3(0, 0.92, 0.25) - r.bone_position("pelvis")
-	r.set_override("spine_01", Vector3.RIGHT, -0.35)  # kumarassa tankin päällä
+	Mopo.istu(r, "pappa" if me else opp_mopo)
+	Mopo.pose_rider(r)  # kädet kahvoilla, jalat tapeilla
 	return root
 
 
@@ -287,7 +283,7 @@ func _finish(won: bool, why: String) -> void:
 	var opp_t: float = _opp.time if _opp.time >= 0.0 else 99.0
 	_big.text = why if why != "" else ("VOITIT!" if won else "HÄVISIT!")
 	_info.text = "Sinä %s · %s %s" % ["%.2f s" % my_t if my_t < 90.0 else "–", opp_name, "%.2f s" % opp_t if opp_t < 90.0 else "–"]
-	Sfx.play("win" if won else "lose", -4.0)
+	Sfx.palaute("voitto" if won else "havio")
 	await get_tree().create_timer(2.5).timeout
 	_layer.queue_free()
 	if is_instance_valid(_prev_cam):

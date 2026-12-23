@@ -66,14 +66,14 @@ const WHITE := Color(0.97, 0.96, 0.9)  # valkosipulikastike
 const PAPER := Color(0.97, 0.96, 0.92)
 ## Katsojat: myyjä (sama asu kuin luukulla, kajaani.gd), jääkäri Heikkinen (lomalla palvelusasussa, kuten
 ## lomamiehet.gd), paperitehtaan vuoromies ja opiskelija jonosta.
-const MYYJA := {"model": "female", "shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Long",
+const MYYJA := {"kuka": "manta_myyja", "model": "female", "shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Long",
 	"hair_color": Color(0.25, 0.17, 0.12), "height": 1.66, "belly": 0.3}
-const HEIKKINEN := {"shirt": Color(0.42, 0.44, 0.34), "pants": Color(0.29, 0.31, 0.23), "shoes": Color(0.08, 0.08, 0.08),
+const HEIKKINEN := {"kuka": "heikkinen", "shirt": Color(0.42, 0.44, 0.34), "pants": Color(0.29, 0.31, 0.23), "shoes": Color(0.08, 0.08, 0.08),
 	"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.4, 0.3, 0.18), "height": 1.84, "bulk": 0.3}
 const BARETTI := Color(0.2, 0.31, 0.16)
-const PAPERIMIES := {"shirt": Color(0.2, 0.32, 0.55), "pants": Color(0.22, 0.24, 0.3), "shoes": Color(0.2, 0.15, 0.1),
+const PAPERIMIES := {"kuka": "paperimies", "shirt": Color(0.2, 0.32, 0.55), "pants": Color(0.22, 0.24, 0.3), "shoes": Color(0.2, 0.15, 0.1),
 	"shoe": "tyokenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.45, 0.35, 0.22), "height": 1.8, "belly": 0.8, "beard": true}
-const OPISKELIJA := {"model": "female", "shirt": Color(0.75, 0.25, 0.3), "pants": Color(0.15, 0.18, 0.32), "shoes": Color(0.9, 0.9, 0.88),
+const OPISKELIJA := {"kuka": "opiskelija", "model": "female", "shirt": Color(0.75, 0.25, 0.3), "pants": Color(0.15, 0.18, 0.32), "shoes": Color(0.9, 0.9, 0.88),
 	"shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.75, 0.6, 0.35), "height": 1.66}
 const NAMES := {"myyja": "Myyjä", "heikkinen": "Jääkäri Heikkinen", "paperimies": "Paperimies", "opiskelija": "Opiskelija"}
 ## Repliikit tilanteittain: [puhuja, repliikki].
@@ -588,7 +588,7 @@ func bite() -> bool:
 	_crumbs.restart()
 	if _heat > 0.5:
 		_steam.restart()
-	Sfx.play("pickup", -14.0, 0.6)
+	Sfx.play("paperi", -14.0, 1.2)
 	if _bite >= BITES:
 		_bite = 0
 		_new_one = 1.0
@@ -597,7 +597,7 @@ func bite() -> bool:
 		var eaten := _bites / BITES
 		if eaten <= _tray_mantas.size():
 			_tray_mantas[_tray_mantas.size() - eaten].visible = false
-		Sfx.play("win_small", -10.0, 1.3)
+		Sfx.palaute("onnistuminen", -5.0)
 		if _bites != record and _bites != record + 1:
 			_say("paperimies", COUNT[mini(eaten - 1, COUNT.size() - 1)], 1.8)
 	if _bites == record + 1:
@@ -637,6 +637,7 @@ func soda() -> bool:
 func _check_end() -> void:
 	if _done:
 		return
+	Sfx.aika(TIME - _t)
 	if _heat >= 1.0:
 		_say("myyja", "Suu palaa! Haaste ohi, limua!")
 		_finish("poltto", "SUU PALAA! Mantan tulinen voitti. %s." % mantas_text(_bites))

@@ -356,7 +356,7 @@ func _nudge() -> void:
 		_coin_state = ""
 		_tied = false
 		_to_tube(_cp.x)
-		Sfx.play("alert", -6.0)
+		Sfx.palaute("virhe")
 		_pop = "TILT"
 		_pop_t = 1.6
 		if _tilts >= 3:
@@ -438,7 +438,7 @@ func _yank() -> void:
 		_pop = "KIINNI!"
 		_pop_t = 2.0
 		_end_t = 2.2
-		Sfx.play("lose", -4.0)
+		Sfx.palaute("havio")
 		comment.emit("Isäntä: \"Siima pajatsossa?! Ulos, ja heti!\"")
 		return
 	if r < seen + SIIMA_CUT:
@@ -552,11 +552,11 @@ func _cup(i: int) -> void:
 		Sfx.play("coin", -6.0, 1.1)
 		comment.emit("R-portti aukesi: maksuvivusta (%s) panos takaisin." % Settings.cap("forward"))
 	elif PRIZES[i] >= 14:
-		Sfx.play("win", -4.0)
+		Sfx.palaute("voitto")
 		comment.emit("SEISKA! Pääportti aukesi. Maksuvipua (%s), niin putki tyhjenee kouruun. Koko baari katsoo." %
 			Settings.cap("forward"))
 	else:
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 		comment.emit("Portti aukesi: maksuvipua (%s), niin luisti pyyhkäisee voiton kouruun." % Settings.cap("forward"))
 	if _tied:
 		_yank_cup = i

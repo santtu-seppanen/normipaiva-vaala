@@ -192,12 +192,12 @@ func _process(delta: float) -> void:
 		_say = prize_text(ev[0], ev[1], ev[2]) if not rivi.is_empty() else "Siinä tämän viikon oikea rivi."
 		if not rivi.is_empty():
 			if ev[2] >= 40.0:
-				Sfx.play("win", -2.0)
+				Sfx.palaute("voitto")
 				_me.play("Jump", 0.1)
 			elif ev[2] > 0.0:
-				Sfx.play("win_small", -4.0)
+				Sfx.palaute("onnistuminen")
 			else:
-				Sfx.play("lose", -8.0)
+				Sfx.palaute("havio", -4.0)
 	if _end_t >= 0.0 and _t - _end_t > 4.5:
 		_finish(true)
 		return

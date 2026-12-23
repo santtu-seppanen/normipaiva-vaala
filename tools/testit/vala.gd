@@ -39,8 +39,7 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> void:
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	await load("res://tools/testit/ruutu.gd").kuva(self, _path(suffix))
 	print("kuva ", suffix)
 
 
@@ -140,6 +139,9 @@ func run() -> void:
 	await _close(g, "lahi_lepo_takaa", Vector3(0.95, 1.6, -3.4), Vector3(0.95, 1.0, 0.0))
 	await _close(g, "lahi_puhuja", Vector3(-0.6, 1.6, 2.2), Vector3(-3.2, 1.1, 4.9))
 	await _close(g, "lahi_lippu", Vector3(-2.4, 1.9, 2.6), Vector3(-5.6, 1.6, -0.8))
+	# Lipunkantajan ote tangosta läheltä: edestä oikealta ja sivulta (sormet tangon ympärillä, ranne suorana).
+	await _close(g, "lahi_tanko", Vector3(-4.79, 1.37, 0.21), Vector3(-5.14, 1.26, -0.5))
+	await _close(g, "lahi_tanko_sivu", Vector3(-4.79, 1.37, -1.21), Vector3(-5.14, 1.26, -0.5))
 	await _close(g, "lahi_katsomo", Vector3(0.0, 2.6, 0.8), Vector3(0.0, 1.2, -6.5))
 	await _close(g, "ylta", Vector3(0.0, 17.0, -0.9), Vector3(0.0, 0.0, -1.0))
 	# ASENTO.

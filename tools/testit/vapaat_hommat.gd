@@ -451,8 +451,37 @@ func _v6() -> void:
 	_ok(a.santtu_poissa() and main._carry == "" and not h.progress.get("kahvi_keitetty", false) and _viesteissa("Vaalassa klo 12")
 		and vihje2 == "" and rivi != "" and not "Kahvit" in rivi,
 		"V6 Santtu Vaalassa: ei kuppia (kantamus '%s'), ei päätettä ('%s'), repun rivi ilman kahvia ('%s')" % [main._carry, vihje2, rivi])
+	# V-341: tiskit ennen kahvia. Santtu Vaalassa: ei odota kahveja pihalla.
+	await _tiskaa()
+	_ok(_viesteissa("Tiskit tehty") and _viesteissa("Santtu tulee Vaalasta klo 12") and not _viesteissa("odottaa vielä kahveja"),
+		"V6 tiskit Santun ollessa Vaalassa: '%s'" % main._msg.text)
 	a.heippa_day = -1
 	main.clock_min = 10.0 * 60.0
+	# Santtu kotona, kahvi lisähommana ja keittämättä: hän ei ole pyytänyt kahvia.
+	_paiva(["puut", "nurmi", "palju"])
+	await _tiskaa()
+	_ok(_viesteissa("Tiskit tehty") and _viesteissa("Jos viet Santullekin kahvit") and not _viesteissa("odottaa vielä kahveja"),
+		"V6 tiskit lisähommana ennen kahvia: '%s'" % main._msg.text)
+	# Listan kahvi: Santtu odottaa.
+	_paiva(["puut", "kahvi", "palju"])
+	await _tiskaa()
+	_ok(_viesteissa("Santtu odottaa vielä kahveja pihalla"), "V6 tiskit, kahvi listalla: '%s'" % main._msg.text)
+
+
+## Tiskit kerralla puhtaiksi tiskipelin kautta (edelliset viestit pois ensin).
+func _tiskaa() -> void:
+	main._msg_queue.clear()
+	main._msg.text = ""
+	main._enter_mokki("ovi")
+	await _odota(0.3)
+	main._start_tiskit()
+	for c in main.mokki_int.get_children():
+		if c.get_script() == TiskiGame:
+			c.dishes_left = 0
+			c.finished.emit(TiskiGame.DISHES.size(), 0)
+			c.queue_free()
+	await _odota(0.2)
+	main._on_mokki_exited()
 
 
 ## V8: kalja Santulle tekee vain listahomman (ei lisähommaa), ja sekin jää levolle.

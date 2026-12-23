@@ -16,8 +16,20 @@ const PARTS := {
 ## luun pisteen (center lepoasennossa, verkon avaruus) kiihtyvyys; side = vaakakiihtyvyyden osuus (pääosin pystysuunta),
 ## max = suurin siirto (m) kertoimella 1 (jiggle_gain). Esikuva: rinnat 3–4 Hz, pieni vaimennus, viive (juoksussa ~50 mm
 ## isoilla); vatsa (iso maha) 3,5–4 Hz kuten rinnat, pieni vaimennus ja viive; pakarat ja reidet jäykkä pehmytkudos 10–15 Hz, lyhyt tärähdys askeleen iskusta.
+## Iso rinta (jiggle_koko 0..1) on painavampi samalla kiinnityksellä: pystysuunnan ominaistaajuus laskee kohti iso_hz:ää
+## (kävelyssä raskaampi pomppu, pysty 6 -> 12 mm) ja vaakasuunta vapautuu kohti iso_side:a. Vaakasuunnalla on oma
+## taajuus (iso_hz_side), koska ravistus (hartioiden shimmy 3 Hz) on vaakaliikettä: jos jousi on pehmeämpi kuin ravistus
+## on nopea (alle 3 Hz), rinta jää maailmassa paikalleen ja vartalo ravistaa sen alla, eli siirto vartalon suhteen
+## kasvaa mutta näkyvä liike pienenee (2,6 Hz: 25 -> 16 mm). 3,6 Hz on ravistuksen yläpuolella, joten rinta heilahtaa
+## vartalon mukana ja sen yli: näkyvä sivuliike tanssijalla 26 -> 32 mm ja siirto vartalon suhteen 9,9 -> 17 mm.
+## 3,0–3,3 Hz osuisi resonanssiin (sivusiirto yli 26 mm, rinnan ulkoreuna taittuu painokentän reunalla). Suurin siirto
+## (max x jiggle_gain) ei muutu. Arvot on sovitettu laskemalla tallennetuista radoista (tools/testit/hyllynta_sovitus.py).
+## pari = rinnoilla oma jousi kummallekin puolelle: ajopisteet tämän verran (m) keskiviivan sivuilla (MPFB:llä mitattu
+## rinnan keskikohta, Character._mpfb_bust_geo cx). Rintakehän kierto ja sivutaivutus liikuttavat rintoja eri tahtiin
+## (shimmyssä toinen ylös ja eteen, kun toinen menee alas ja taakse), ja tupsut saavat vastakkaisen ympyräliikkeen.
 const JIGGLE := {
-	"rinta": {"bone": "spine_03", "center": Vector3(0.0, 1.29, 0.1), "hz": 3.5, "zeta": 0.12, "side": 0.35, "max": 0.03},
+	"rinta": {"bone": "spine_03", "center": Vector3(0.0, 1.29, 0.1), "hz": 3.5, "zeta": 0.12, "side": 0.35, "max": 0.03,
+		"iso_hz": 2.6, "iso_hz_side": 3.6, "iso_side": 0.85, "iso_zeta": 0.15, "pari": 0.08},
 	"vatsa": {"bone": "spine_01", "center": Vector3(0.0, 1.1, 0.08), "hz": 3.8, "zeta": 0.13, "side": 0.5, "max": 0.033},
 	"pakara": {"bone": "pelvis", "center": Vector3(0.0, 0.9, -0.08), "hz": 12.0, "zeta": 0.25, "side": 0.15, "max": 0.02},
 }
@@ -59,6 +71,30 @@ static func jiggle_gain(part: String, shape: Dictionary) -> float:
 		"pakara":
 			return clampf(0.4 + 0.3 * float(shape.get("curves", 0.0)) + 0.3 * bulk + 0.3 * float(shape.get("belly", 0.0)), 0.0, 1.2)
 	return 0.0
+
+
+## Osan koko hyllynnän jousta varten (0 = tavallinen, 1 = iso): vain rinnoilla, bust 1,0 -> 0 ja 1,8 -> 1
+## (tanssija 1,8 ja Sinikka 2,7 -> 1). Muilla osilla 0: jousi ei riipu koosta.
+static func jiggle_koko(part: String, shape: Dictionary) -> float:
+	if part == "rinta":
+		return clampf((float(shape.get("bust", 0.0)) - 1.0) / 0.8, 0.0, 1.0)
+	return 0.0
+
+
+## Osan jousen arvot hahmon vartalolle: {hz (pystysuunta), hz_side (vaakasuunta), zeta, side (vaakakiihtyvyyden osuus),
+## max (suurin siirto, m), pari (m, 0 = yksi jousi)}.
+## Character._update_jiggle laskee jousen näistä; max = 0, kun osa ei hylly.
+static func jiggle_params(part: String, shape: Dictionary) -> Dictionary:
+	var prm: Dictionary = JIGGLE[part]
+	var koko := jiggle_koko(part, shape)
+	return {
+		"hz": lerpf(float(prm.hz), float(prm.get("iso_hz", prm.hz)), koko),
+		"hz_side": lerpf(float(prm.get("hz_side", prm.hz)), float(prm.get("iso_hz_side", prm.get("hz_side", prm.hz))), koko),
+		"zeta": lerpf(float(prm.zeta), float(prm.get("iso_zeta", prm.zeta)), koko),
+		"side": lerpf(float(prm.side), float(prm.get("iso_side", prm.side)), koko),
+		"max": float(prm.max) * jiggle_gain(part, shape),
+		"pari": float(prm.get("pari", 0.0)),
+	}
 
 
 ## Mahan kehys (lepo, H 1,80; 06-maha-suunnitelma.md): yksi totuus muodolle (Character._shape_offset), painumarajalle ja
@@ -229,6 +265,13 @@ static func deep_fade(pen: float, lim: float) -> float:
 
 ## Jousen askel (semi-implisiittinen Euler): x'' = -k x - c x' - a. Palauttaa [x, v]. Heilahdus (hiukset, hyllyntä).
 static func spring_step(x: Vector3, v: Vector3, a: Vector3, k: float, c: float, dt: float) -> Array:
+	v += (-k * x - c * v - a) * dt
+	x += v * dt
+	return [x, v]
+
+
+## Kuten spring_step, mutta jäykkyys ja vaimennus akseleittain (hyllyntä: pysty- ja vaakasuunnalle oma taajuus).
+static func spring_step3(x: Vector3, v: Vector3, a: Vector3, k: Vector3, c: Vector3, dt: float) -> Array:
 	v += (-k * x - c * v - a) * dt
 	x += v * dt
 	return [x, v]

@@ -38,8 +38,7 @@ func _wait(s: float) -> void:
 
 
 func _snap(nimi: String) -> void:
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join("lg_%s.png" % nimi))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join("lg_%s.png" % nimi))
 
 
 func _katso(p: Vector3) -> void:

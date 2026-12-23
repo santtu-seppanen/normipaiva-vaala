@@ -41,6 +41,13 @@ var has_target := false
 var target := Vector2.ZERO
 var target_map := ""
 
+## Ohjattu kohde (matkaoppaan taksilinkki, main.gd show_retki_on_map): fn(kartta) -> piste kartan kehyksessä tai null. Kohde
+## vaihtuu pelaajan kartan mukana (Neittävällä raja, Vaalassa tolppa), kunnes ollaan perillä kartalla _ohjaus_loppu.
+## Pelaajan oma klikkaus tai poisto kartalla peruu ohjauksen.
+var _ohjaus := Callable()
+var _ohjaus_loppu := ""
+var _ohjaus_kartta := ""  # kartta, jolle ohjattu kohde on jo asetettu
+
 const SNAP_PX := 14.0
 var _vaala := false  # true ensimmäisestä avauksesta lähtien: kaikki kartat piirretään _vaala_load-koodilla (ei kyläkarttaa)
 var _vd := {}  # tie.json
@@ -172,7 +179,8 @@ func _center_on_me() -> void:
 
 func _process(delta: float) -> void:
 	if has_target and _map_now() not in ["", target_map]:
-		clear_target()  # kartalta poistuttiin
+		_kohde_pois()  # kartalta poistuttiin
+	_ohjaa_kartalla()
 	if visible and _vaala and _vland != null:
 		_vland.queue_redraw()  # maanpeite samassa ruudussa kuin muu kartta (ei yhden ruudun viivettä)
 	if Input.is_action_just_pressed("map") or (visible and Input.is_key_pressed(KEY_ESCAPE)):
@@ -266,9 +274,46 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func clear_target() -> void:
+	_ohjaus = Callable()
+	_kohde_pois()
+
+
+func _kohde_pois() -> void:
 	has_target = false
 	if _view != null:
 		_view.queue_redraw()
+
+
+## Kohde ohjelmasta (_ohjaus): asetetaan heti, jos pelaaja on kartalla, muuten kun hän tulee sellaiselle.
+func ohjaa(fn: Callable, loppu: String) -> void:
+	clear_target()
+	_ohjaus = fn
+	_ohjaus_loppu = loppu
+	_ohjaus_kartta = ""
+	_ohjaa_kartalla()
+
+
+func _ohjaa_kartalla() -> void:
+	var nyt := _map_now() if _ohjaus.is_valid() else ""
+	if nyt == "" or nyt == _ohjaus_kartta:
+		return
+	_ohjaus_kartta = ""
+	var p: Variant = _ohjaus.call(nyt)
+	if p == null:
+		return  # ei kohdetta tällä kartalla (tai Vaala rakentuu vielä): yritetään uudestaan
+	_ohjaus_kartta = nyt
+	target = p
+	target_map = nyt
+	has_target = true
+	if _view != null:
+		_view.queue_redraw()
+
+
+## Kompassi (compass.gd ARRIVE): kohteen luona. Ohjaus jatkuu, jos tämä oli vasta välikohde (raja Neittävällä).
+func perilla() -> void:
+	if target_map == _ohjaus_loppu:
+		_ohjaus = Callable()
+	_kohde_pois()
 
 
 ## Kartan kehys, jossa pelaaja nyt on: Kajaanin kartat (kaupunki, varuskunta) tai Vaalan kehys (mökki, Neittävä, Vaala).
@@ -342,6 +387,7 @@ func _click(local: Vector2) -> void:
 		if d < bd:
 			bd = d
 			best = poi[1]
+	_ohjaus = Callable()
 	target = best
 	target_map = _v_alue
 	has_target = true

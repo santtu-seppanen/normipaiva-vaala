@@ -244,7 +244,7 @@ func _choose(i: int) -> void:
 	_biisi = Biisit.hae(e[0])
 	real = not _biisi.is_empty()
 	_title = e[1]
-	Sfx.play("pickup", -6.0)
+	Sfx.nappi("valinta")
 	_begin()
 
 
@@ -259,8 +259,10 @@ func _input(event: InputEvent) -> void:
 				_choose(n)
 			elif event.is_action("forward") or event.keycode == KEY_UP:
 				_menu_i = (_menu_i + menu_titles.size() - 1) % menu_titles.size()
+				Sfx.nappi("liike")
 			elif event.is_action("back") or event.keycode == KEY_DOWN:
 				_menu_i = (_menu_i + 1) % menu_titles.size()
+				Sfx.nappi("liike")
 			elif event.is_action("interact") or event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 				_choose(_menu_i)
 		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -310,7 +312,7 @@ func lane_press(lane: int, at := -1.0) -> void:
 	_judge = "TÄYDELLINEN!" if best.q >= 1.0 else ("HYVÄ" if best.q >= 0.75 else "OK")
 	_judge_t = 0.6
 	_burst.append([lane, 0.0, best.q])
-	Sfx.play("pickup", -18.0, 1.0 + lane * 0.12)
+	Sfx.nappi("liike", 0.0, 1.0 + lane * 0.12)
 	if not real:
 		_voice_hz = BASE_HZ * pow(2.0, float(best.pitch) / 12.0)
 

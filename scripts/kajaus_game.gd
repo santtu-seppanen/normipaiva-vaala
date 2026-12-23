@@ -319,7 +319,7 @@ func _tick(delta: float, just: bool, step: int) -> void:
 			just = false
 			_ring_t = -1.0
 			_ring.stop()
-			Sfx.play("pickup", -8.0, 0.8)
+			Sfx.nappi("valinta")
 			_call_t = 0.0
 			_tell(_request_text(_requests[_round]), CALL_S + 4.0)
 		elif _ring_t > ANSWER_S:
@@ -373,7 +373,7 @@ func _open_mic() -> void:
 	_mic = true
 	_st = "juonto"
 	_read_t = 0.0
-	Sfx.play("pickup", -12.0, 1.6)
+	Sfx.nappi("valinta", -3.0)
 	_dj_anim("Sitting_Talking")
 	if _cued.is_empty():
 		_read_text = "Radio Kajaus, kello on %s. Kiitos kaikille soittajille, toivekonsertti jatkuu taas huomenna!" % _clock_text()
@@ -434,7 +434,7 @@ func _start_song(c: Dictionary) -> void:
 		_music.play(8.0)  # kappaleen alun hiljaisuus ja intro ohi
 	for i in 2:
 		(_discs[i] as Node3D).visible = i == _deck
-	Sfx.play("pickup", -14.0, 0.7)
+	Sfx.nappi("valinta", -3.0, 0.8)
 
 
 func _finish() -> void:
@@ -446,7 +446,7 @@ func _finish() -> void:
 	var s := score()
 	var grade := "Kuuntelijat soittavat kiitoksia!" if s >= 0.8 else ("Ihan kelpo aamu." if s >= 0.5 else "Pomo: \"Huomenna aamuvuoroon joku muu.\"")
 	_tell("Toivekonsertti ohi: %d / %d toivetta oikein, hiljaisuutta %d s. %s" % [_right, ROUNDS, roundi(_dead), grade], 99.0)
-	Sfx.play("win_small" if s >= 0.8 else "lose", -6.0)
+	Sfx.palaute("onnistuminen" if s >= 0.8 else "havio")
 
 
 func _end(quit: bool) -> void:
