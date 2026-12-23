@@ -14,6 +14,7 @@ extends Node3D
 ## busy, signaalit exited(minne) ja acted(mitä). Junalla tullaan laiturille (arrive) ja lähdetään laiturilta (main.gd).
 
 const B := preload("res://scripts/build.gd")
+const Katuvalot := preload("res://scripts/katuvalot.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -7661,6 +7662,7 @@ func _bronze_figure(parent: Node3D, look: Dictionary, anim: String, pos: Vector3
 	fig.play(anim, 0.0)
 	fig.anim.advance(t)
 	fig.anim.speed_scale = 0.0
+	Looks.pronssiksi(fig, l.skin)
 	return fig
 
 
@@ -10603,6 +10605,10 @@ func _build_furniture() -> void:
 				signs += 1
 				B.street_sign(self, Vector3(sp.x, h(sp.x, sp.y), sp.y), r.name, atan2(d2.x, d2.y) - PI / 2.0)
 	_multimesh(lamp_mesh, _lamps, null, 350.0)
+	var paat := PackedVector3Array()
+	for xf in _lamps:
+		paat.append(xf * Vector3(0, 8.17, 2.1))
+	Katuvalot.lisaa(self, paat)  # valo illalla ja yöllä
 	_build_crossings()
 	# Parkkipaikoille autoja (90-luvun värit), osa paikoista tyhjinä.
 	var cols := [Color(0.6, 0.1, 0.1), Color(0.85, 0.85, 0.82), Color(0.15, 0.25, 0.45), Color(0.25, 0.35, 0.2),

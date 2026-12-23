@@ -5,7 +5,7 @@ extends Node
 ## (14 sotilasta, pelaaja eturivissä), rajaus (pelaaja vähintään 60 px, rivistö, komentaja ja esilukija ruudulla),
 ## ASENTO oikein, huojunta ilman korjausta (horjahdus ja kallistus), korjaus pitää vyöhykkeellä, nauru myöhässä ja
 ## pidätetty, vala (oikein neljä säettä, huuto esilukijan päälle, hiljaa joukon vuorolla), käännöksen ennakointi, väärä
-## näppäin marssikomentoon, marssi, loppu ja pisteet, paluu (kello, ei rahaa, päiväraja), toinen kerta estetty,
+## näppäin marssikomentoon, komentajan tervehtiminen (katseen kulma, käsi lakissa) ja lakkiotteet, marssi, loppu ja pisteet, paluu (kello, ei rahaa, päiväraja), toinen kerta estetty,
 ## keskeytys ja botin läpipeluu (kiitettävä).
 
 const Game := preload("res://scripts/vala_game.gd")
@@ -65,6 +65,18 @@ func _close(g, suffix: String, pos: Vector3, target: Vector3) -> void:
 func _steer(g) -> void:
 	var st: Dictionary = g.state()
 	g.set_axis(clampf(-(float(st.sway) * 4.0 + g.sway_v * 2.0 + float(st.wind) * 0.4), -1.0, 1.0))
+
+
+## Odottaa komentoa, jonka näppäin on key, vastaa siihen oikein ja ottaa kuvat liikkeen jälkeen.
+func _komento(g, key: String, kuva: String, viive := 1.0) -> void:
+	await _wait(g, func() -> bool: return String(g.state().cmd) == "toimeenpano" and String(g.state().cmd_key) == key)
+	await _frames(8)
+	var ok0: int = g.state().ok
+	g.press(key)
+	await _frames(3)
+	_ok(int(g.state().ok) == ok0 + 1, "%s oikein" % kuva)
+	await get_tree().create_timer(viive).timeout
+	await _snap(kuva)
 
 
 func run() -> void:
@@ -151,6 +163,16 @@ func run() -> void:
 	await _frames(4)
 	_ok(int(g.state().ok) == 1 and int(g.state().tapahtumia) == 1, "ASENTO oikein")
 	await _snap("asento")
+	# Komentajan tervehtiminen: katse oikeaan ja takaisin.
+	await _komento(g, "right", "katse_oikeaan")
+	var kat: float = g._sul[g.ME]._katse
+	var va: Vector3 = g.KOMENTAJA - g.me().position
+	_ok(absf(kat + atan2(-va.x, va.z)) < 0.1, "katse komentajaan (%.0f°)" % rad_to_deg(kat))
+	await get_tree().create_timer(1.0).timeout
+	_ok(not (g._muut[0]._ele as Dictionary).is_empty(), "komentajan käsi lakissa")
+	await _close(g, "lahi_komentaja", Vector3(-1.2, 1.7, 2.6), Vector3(-2.6, 1.35, 5.0))
+	await _close(g, "lahi_katse", Vector3(0.2, 1.6, 3.4), Vector3(0.9, 1.2, 0.0))
+	await _komento(g, "forward", "katse_eteen")
 	# Puhe: ensin ilman korjausta, kunnes horjahtaa.
 	await _wait(g, func() -> bool: return String(g.state().phase) == "puhe")
 	_ok(String(g.state().phase) == "puhe", "puhe alkoi")
@@ -186,8 +208,12 @@ func run() -> void:
 	g.set_axis(0.0)
 	print("VA korjauksen aikana suurin huojunta %.2f, horjahduksia %d" % [worst, int(g.state().horjahdukset)])
 	_ok(worst < 0.8, "korjaamalla pysyy pystyssä (suurin %.2f)" % worst)
-	_ok(int(g.state().tapahtumia) == 3 and int(g.state().ok) == 2, "nauru: yksi myöhässä, yksi pidätetty (ok %d / %d)" % [int(g.state().ok), int(g.state().tapahtumia)])
+	_ok(int(g.state().tapahtumia) == 5 and int(g.state().ok) == 4, "nauru: yksi myöhässä, yksi pidätetty (ok %d / %d)" % [int(g.state().ok), int(g.state().tapahtumia)])
 	# Vala: säkeet 1–4 oikein, 5. huuto esilukijan päälle, 6. hiljaa joukon vuorolla, 7–8 oikein.
+	await _komento(g, "back", "lakki_pois", 1.3)
+	_ok(g._sul[g.ME].lakki_kadessa(), "lakki kädessä valan ajan")
+	await _close(g, "lahi_lakki", Vector3(0.1, 1.5, 2.4), Vector3(0.9, 1.1, 0.0))
+	await _wait(g, func() -> bool: return String(g.state().phase) == "vala")
 	_ok(String(g.state().phase) == "vala", "vala alkoi")
 	var shots := {}
 	n = 0
@@ -225,13 +251,15 @@ func run() -> void:
 	print("VA vala oikein %.2f, huudot väärin %d" % [vo, g.huudot_vaarin])
 	_ok(g.huudot_vaarin == 1, "huuto esilukijan päälle kirjattu kerran (%d)" % g.huudot_vaarin)
 	_ok(vo > 0.8 and vo < 0.93, "vala: 14/16 vuoroa oikein (%.2f)" % vo)
+	await _komento(g, "back", "lakki_paahan", 1.4)
+	_ok(not g._sul[g.ME].lakki_kadessa(), "lakki päässä valan jälkeen")
 	# Käännös: ennakointi valmistavan osan aikana.
 	await _wait(g, func() -> bool: return String(g.state().cmd) == "valmistava" and String(g.state().cmd_key) == "left")
 	await _frames(8)
 	await _snap("valmistava")
 	g.press("left")
 	await _frames(4)
-	_ok(bool(g.state().answered) and int(g.state().ok) == 2, "ennakointi: ei pistettä")
+	_ok(bool(g.state().answered) and int(g.state().ok) == 6, "ennakointi: ei pistettä")
 	# Mars: väärä näppäin.
 	await _wait(g, func() -> bool: return String(g.state().cmd) == "toimeenpano" and String(g.state().cmd_key) == "forward")
 	var yaw: float = g.me().rotation.y
@@ -240,7 +268,7 @@ func run() -> void:
 	await _frames(6)
 	g.press("right")
 	await _frames(4)
-	_ok(int(g.state().ok) == 2 and int(g.state().tapahtumia) == 5, "väärä näppäin: ei pistettä (ok %d / %d)" % [int(g.state().ok), int(g.state().tapahtumia)])
+	_ok(int(g.state().ok) == 6 and int(g.state().tapahtumia) == 9, "väärä näppäin: ei pistettä (ok %d / %d)" % [int(g.state().ok), int(g.state().tapahtumia)])
 	await _wait(g, func() -> bool: return String(g.state().phase) == "marssi")
 	await _frames(50)
 	await _snap("marssi")
@@ -298,8 +326,8 @@ func run() -> void:
 				await _snap("botti_puhe")
 		Engine.time_scale = 1.0
 		print("VA botti: ", res)
-		_ok(not res.is_empty() and String(res.get("grade", "")) == "Kiitettävä" and int(res.get("horjahdukset", 9)) == 0 and int(res.get("ok", 0)) == 5,
-			"botti: kiitettävä, ei horjahduksia, 5/5 (%s pistettä)" % str(res.get("pisteet", 0)))
+		_ok(not res.is_empty() and String(res.get("grade", "")) == "Kiitettävä" and int(res.get("horjahdukset", 9)) == 0 and int(res.get("ok", 0)) == 9,
+			"botti: kiitettävä, ei horjahduksia, 9/9 (%s pistettä)" % str(res.get("pisteet", 0)))
 		_ok(main.maine >= minf(100.0, maine0 + 3.0) - 0.01, "maine +3 kiitettävästä")
 	await _frames(6)
 	print("VA VALMIS vikoja=%d" % vikoja)

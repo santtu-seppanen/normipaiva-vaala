@@ -1,9 +1,12 @@
 extends Node3D
 ## Hahmotarkistus: yhden pelihahmon look kuvina ja mittoina, jotta lookin kuvaus (looks.gd) ja se, mitä ruudulla
 ## näkyy, voidaan verrata kohta kohdalta: vartalo, asu, hiukset, kasvot, kengät ja asennot.
-##   HT_HAHMO=minttu (oletus) | katja | sinikka | helena | tanssija | minttu_pyyhe (rasvanapin hallin look pyyhkeessä)
+##   HT_HAHMO=minttu (oletus) | katja | sinikka | sinikka_hattu | sinikka_bikini | helena | helena_bikini | tanssija |
+##   glam_mies (miesrunko korvakoruissa) | minttu_pyyhe (rasvanapin hallin look pyyhkeessä)
 ##   HT_RUNGOT=f_norm,f_bust,f_sinikka: vartalovertailu (sama look eri rungoilla bikineissä ja omassa asussa), ei muuta
 ##   HT_OSAT=ymp,lahi,asennot,mitat (oletus kaikki): vain osa kuvista
+##   HT_KIHARAT=0: ilman tukkaa (korvat ja korvakorut näkyvät), HT_HIUS=<look.hair>: toinen hiusmalli,
+##   HT_KAMPAUS=<tyyli>: toinen kampaus (scripts/kampaus.gd TYYLIT)
 ## Kuvat: ht_ymp_<k> (koko hahmo 8 suunnasta), ht_paa_*, ht_rinta_*, ht_lantio_*, ht_jalat_* (lähikuvat),
 ## ht_asento_* (kävely, istuminen, kyykky, tanssi). HT-rivit: mitat ja asun tarkistukset; "HT VIKA" = löydös.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/hahmotarkistus.tscn
@@ -56,10 +59,19 @@ func _look(nimi: String) -> Dictionary:
 			return Looks.KATJA
 		"sinikka":
 			return Looks.sinikka_seura()
+		"sinikka_hattu":  # pihan Sinikka: olkihattu tukan päällä
+			return Looks.SINIKKA
 		"helena":
 			return load("res://scripts/cutscene.gd").HELENA
+		"helena_bikini":  # laukun bikinit (rikos/helena.gd uitto_look)
+			return load("res://scripts/rikos/helena.gd").uitto_look()
+		"sinikka_bikini":
+			return Looks.sinikka_bikini()
 		"tanssija":
 			return load("res://scripts/kajaani_baari_interior.gd").STRIPPARI_LOOK
+		"glam_mies":  # miesrunko olkihatussa ja korvakoruissa (penkkarien sulhanen morsiuspuvussa, penkkarit_game.gd)
+			return {"model": "male", "shirt": Color(0.96, 0.95, 0.93), "pants": Color(0.96, 0.95, 0.93), "hair": "Hair_SimpleParted",
+					"height": 1.82, "glam": true}
 		"minttu_pyyhe":
 			# Rasvanapin hallin Minttu (rasvanappi_game.gd towel_look + crawler3d.gd setup): pyyhe mekon tilalla.
 			var lk: Dictionary = load("res://scripts/rasvanappi_game.gd").towel_look(Looks.MINTTU)
@@ -141,14 +153,20 @@ func _run() -> void:
 	if nimi == "":
 		nimi = "minttu"
 	var look := _look(nimi)
-	# Kokeilut: HT_HIUS=<look.hair> vaihtaa hiusmallin ja HT_KIHARAT=0 jättää kiharat pois (vertailukuviin).
-	if OS.get_environment("HT_HIUS") != "" or OS.get_environment("HT_KIHARAT") == "0":
+	# Kokeilut: HT_KAMPAUS=<tyyli> vaihtaa kampauksen (kampaus.gd), HT_HIUS=<look.hair> vaihtaa hiusmallin ilman
+	# kampausta ja HT_KIHARAT=0 jättää tukan kokonaan pois (vertailukuviin).
+	if OS.get_environment("HT_HIUS") != "" or OS.get_environment("HT_KIHARAT") == "0" or OS.get_environment("HT_KAMPAUS") != "":
 		look = look.duplicate()
-		if OS.get_environment("HT_HIUS") != "":
+		for avain: String in ["curls", "kampaus"]:
+			look.erase(avain)
+		if OS.get_environment("HT_KAMPAUS") != "":
+			look.erase("mpfb_hair")
+			look["kampaus"] = OS.get_environment("HT_KAMPAUS")
+		elif OS.get_environment("HT_HIUS") != "":
 			look["hair"] = OS.get_environment("HT_HIUS")
 			look.erase("mpfb_hair")  # lookin oma MPFB-hiusmalli (esim. "none") ei ohita kokeiltavaa
-		if OS.get_environment("HT_KIHARAT") == "0":
-			look.erase("curls")
+		else:
+			look["mpfb_hair"] = "none"  # kalju: korvat ja korvakorut näkyviin
 	var rungot := OS.get_environment("HT_RUNGOT").split(",", false)
 	if not rungot.is_empty():
 		await _rungot(nimi, look, rungot)
@@ -164,6 +182,7 @@ func _run() -> void:
 	_osat(ch)
 	if osat.is_empty() or osat.has("mitat"):
 		_mitat(ch, nimi)
+		_korut(ch, nimi)
 		_asu(ch, nimi, "Idle")
 		# Lepoasento (T-asento, jossa mekko on laskettu): läpimeno täällä on vika mekon muodossa, muualla luupainoissa.
 		ch.anim.stop()
@@ -442,6 +461,34 @@ func _mitat(ch: Node3D, nimi: String) -> Dictionary:
 ## paikasta. Pisteestä ammutaan säde kohdan ruudun normaalin suuntaan (ulos) ja takaisin lähiruutujen kolmioihin:
 ## osuma ulkona = kangas peittää (rako), osuma vain sisällä = piste on kankaan ulkopuolella (läpimeno), ei osumaa =
 ## avoin kohta (halkio, reunat). Hyllyntä ei ole mukana (varjostimessa), tarkistus koskee asentoa.
+## Korvakorut (Looks.add_glam): rengas roikkuu korvanlehdestä eikä mene ihon sisään. Lehden paikka tulostetaan pään
+## avaruudessa (kasvot -Z); vara alle 1 mm on vika (Looks.koru_vara on likiarvo, tarkkuus verkon pistevälin luokkaa).
+func _korut(ch: Node3D, nimi: String) -> void:
+	var koruja := ch.find_children("Korvakoru", "Node3D", true, false).size()
+	if koruja == 0:
+		return
+	if koruja != 2:
+		_vika("%s: korvakoruja %d, pitää olla 2" % [nimi, koruja])
+	var lehdet: Dictionary = Looks.korvanlehdet(ch)
+	var varat: Dictionary = Looks.koru_vara(ch)
+	for s: float in [-1.0, 1.0]:
+		var l: Vector3 = lehdet[s]
+		if not varat.has(s):
+			print("HT koru %s %s: lehti (%.3f, %.3f, %.3f), varaa ei mitattu (ei MPFB-runko)" % [nimi, "oikea" if s > 0.0 else "vasen", l.x, l.y, l.z])
+			continue
+		var v: Dictionary = varat[s]
+		print("HT koru %s %s: lehti (%.3f, %.3f, %.3f), vara ihoon %.1f mm kohdassa (%.3f, %.3f, %.3f)" % [nimi, "oikea" if s > 0.0 else "vasen",
+				l.x, l.y, l.z, v.vara * 1000.0, v.kohta.x, v.kohta.y, v.kohta.z])
+		if v.vara < 0.001:
+			_vika("%s: %s korvakoru ihon sisällä tai kiinni (vara %.1f mm)" % [nimi, "oikea" if s > 0.0 else "vasen", v.vara * 1000.0])
+	if OS.get_environment("KORVA_LOKI") != "":  # renkaan kulman valintaan: vara eri kulmilla (0 = pään sivun suuntainen)
+		for aste in range(0, 91, 10):
+			var v: Dictionary = Looks.koru_vara(ch, deg_to_rad(float(aste)))[1.0]
+			print("HT koru %s kulma %2d: vara %.1f mm kohdassa (%.3f, %.3f, %.3f)" % [nimi, aste, v.vara * 1000.0, v.kohta.x, v.kohta.y, v.kohta.z])
+	if absf((lehdet[-1.0] as Vector3).y - (lehdet[1.0] as Vector3).y) > 0.004:
+		_vika("%s: korvanlehdet eri korkeudella (%.1f mm)" % [nimi, absf((lehdet[-1.0] as Vector3).y - (lehdet[1.0] as Vector3).y) * 1000.0])
+
+
 func _asu(ch: Node3D, nimi: String, tila: String) -> void:
 	var mekko := ch.find_child("Mekko", true, false) as MeshInstance3D
 	if mekko == null or not mekko.is_visible_in_tree():

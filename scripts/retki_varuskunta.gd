@@ -14,6 +14,7 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Sulkeis := preload("res://scripts/sulkeis.gd")
+const SulkeisOsasto := preload("res://scripts/sulkeis_osasto.gd")
 const Sotilas := preload("res://scripts/sotilas.gd")
 const OnFoot := preload("res://scripts/on_foot.gd")
 const Ampumarata := preload("res://scripts/ampumarata.gd")
@@ -975,14 +976,12 @@ func _build_gate() -> void:
 	guard.rotation.y = atan2(gate_out.x, gate_out.y) + PI  # hahmo katsoo oletuksena -Z:aan: kasvot ulos
 	# Baretti (vihreä, M62-asu) ja rynnäkkökivääri olalla.
 	Looks.add_beret(guard, Color(0.2, 0.31, 0.16))
-	var rifle := Node3D.new()
-	B.mesh(rifle, B.boxm(Vector3(0.05, 0.9, 0.07)), Vector3.ZERO, Color(0.12, 0.12, 0.12))
-	B.mesh(rifle, B.boxm(Vector3(0.06, 0.25, 0.09)), Vector3(0, -0.4, 0.01), Color(0.4, 0.26, 0.14))
-	rifle.rotation.z = 0.35
-	guard.attach("spine_03", rifle, Vector3(0.05, 0.0, 0.16))
-	# Vartiomies seisoo levossa (Sulkeisjärjestysopas 2.2: vasen jalka jalkaterän mitan sivulla, kädet vapaasti sivuilla) ja
-	# ottaa asennon (2.1), kun tulija on lähellä (_process).
+	# Vartiomies seisoo levossa (Sulkeisjärjestysopas 2.2: vasen jalka jalkaterän mitan sivulla), kivääri hihnasta
+	# oikealla olalla (2.5, kuva 3), ja ottaa asennon (2.1) ja katsoo tulijaan, kun tämä on lähellä (_process). Kättä hän ei vie
+	# lakkiin: oikea käsi pitää hihnaa.
 	guard_sul = Sulkeis.new(guard)
+	guard_sul.asento(true)
+	guard_sul.ota_ase("olalla")
 	guard_sul.lepo(true)
 	spots["vartija"] = [kp(GAP_A + gu * 3.4 + gate_out * 2.4), "[E] Vartiomies: sisään portista", 2.2]
 	spots["vartija_sisa"] = [kp(GAP_A + gu * 3.4 - gate_out * 2.0), "[E] Vartiomies: ulos portista", 2.2]
@@ -1309,7 +1308,7 @@ func _build_sulkeiskentta() -> void:
 	add_child(sulkeis_root)
 	B.mesh(sulkeis_root, B.boxm(Vector3(22.0, 0.04, 16.0)), Vector3(0, 0.0, 3.0), Ampumarata.SAND)
 	for i in 8:
-		B.mesh(sulkeis_root, B.boxm(Vector3(0.3, 0.03, 0.3)), Vector3((i - 3.5) * 0.95, 0.03, -0.4), Color(0.93, 0.93, 0.9))
+		B.mesh(sulkeis_root, B.boxm(Vector3(0.3, 0.03, 0.3)), Vector3((i - 3.5) * SulkeisOsasto.VALI, 0.03, -0.4), Color(0.93, 0.93, 0.9))
 	var sign := B.sign_plate(self, "SULKEISKENTTÄ", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.5, 90, Color(0.2, 0.3, 0.2))
 	var sp := SULKEIS_AT + to_k.orthogonal() * 13.0
 	_post_sign(sign, sp, to_k)
@@ -1600,7 +1599,12 @@ func _process(delta: float) -> void:
 			if lahella:
 				guard_sul.asento()
 			else:
+				guard_sul.katse_eteen()
 				guard_sul.lepo()
+		if lahella and not guard_sul.liikkeessa():
+			var v := walker.position - guard.position
+			var k := wrapf(atan2(-v.x, -v.z) - guard.rotation.y, -PI, PI)
+			guard_sul.katse(clampf(k, -1.2, 1.2) if absf(k) < 2.0 else 0.0, 3.0)
 		guard_sul.paivita(delta)
 	if in_kasarmi:
 		hint = kasarmi_int.hint
