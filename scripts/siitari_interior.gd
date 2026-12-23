@@ -852,7 +852,7 @@ func _build_hotel() -> void:
 	for d in [[-2.6, "10"], [-0.8, "11"]]:
 		_hmesh(Vector3(1.0, 2.2, 0.08), Vector3(d[0], 1.1, -hz + 0.05), Color(0.5, 0.33, 0.2))
 		B.label(self, d[1], _hp(Vector3(d[0], 2.45, -hz + 0.12)), 40, Color(0.95, 0.8, 0.3))
-	_receptionist = Looks.make(self, {"model": "female", "shirt": Color(0.2, 0.25, 0.45), "pants": Color(0.15, 0.15, 0.2),
+	_receptionist = Looks.make(self, {"kuka": "marjatta", "model": "female", "shirt": Color(0.2, 0.25, 0.45), "pants": Color(0.15, 0.15, 0.2),
 		"shoes": Color(0.1, 0.1, 0.1), "shoe": "nauhakenka", "hair": "Hair_Buns", "hair_color": Color(0.45, 0.3, 0.2), "height": 1.64})
 	_receptionist.position = _hp(Vector3(-5.6, 0, -4.3))
 	_receptionist.rotation.y = B.yaw_to(Vector3(0, 0, 1))
@@ -927,7 +927,7 @@ func _build_room_12() -> void:
 	var spots_b := [[Vector3(4.6, 0, -0.8), "Dance"], [Vector3(6.6, 0, 1.2), "Punch_Cross"], [Vector3(3.2, 0, 1.0), "Dance"],
 		[Vector3(6.4, 0, -2.0), "Idle_Talking"]]
 	for i in 4:
-		var c := Looks.make(self, {"shirt": Color(0.06, 0.06, 0.07) if i != 2 else Color(0.95, 0.95, 0.95),
+		var c := Looks.make(self, {"kuka": "dingo", "shirt": Color(0.06, 0.06, 0.07) if i != 2 else Color(0.95, 0.95, 0.95),
 			"pants": Color(0.92, 0.92, 0.9) if i % 2 == 0 else Color(0.25, 0.3, 0.45), "shoes": Color(0.9, 0.9, 0.9),
 			"hair": "Hair_Long", "hair_color": hair[i], "height": 1.76 + i * 0.03, "bulk": -0.4})
 		c.position = _hp(spots_b[i][0])

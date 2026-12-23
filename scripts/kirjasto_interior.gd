@@ -625,7 +625,7 @@ func _build_classroom() -> void:
 		light.light_color = Color(0.95, 0.97, 1.0)
 		_cls.add_child(light)
 	# Kouluttaja Raija taulun edessä ja kolme oppilasta koneilla (istuvat, kasvot näyttöä kohti -Z).
-	raija = Looks.make(_cls, {"model": "female", "shirt": Color(0.45, 0.25, 0.5), "pants": Color(0.18, 0.18, 0.22),
+	raija = Looks.make(_cls, {"kuka": "raija", "model": "female", "shirt": Color(0.45, 0.25, 0.5), "pants": Color(0.18, 0.18, 0.22),
 		"shoes": Color(0.15, 0.12, 0.1), "hair": "Hair_Buns", "hair_color": Color(0.55, 0.32, 0.2),
 		"height": 1.66, "belly": 0.2})
 	raija.position = Vector3(-1.4, 0, -2.4)

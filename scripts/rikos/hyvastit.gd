@@ -23,9 +23,9 @@ const KAHVI_HINTA := 2.4  # kaksi kahvia pahvimukeissa
 const MAINE := 2.0
 const LEGENDA := "asemalaiturin_hyvastit"
 
-const TIINA := {"model": "female", "height": 1.66, "shirt": Color(0.34, 0.47, 0.66), "pants": Color(0.14, 0.15, 0.2),
+const TIINA := {"kuka": "tiina", "model": "female", "height": 1.66, "shirt": Color(0.34, 0.47, 0.66), "pants": Color(0.14, 0.15, 0.2),
 	"hair": "Hair_Long", "hair_color": Color(0.62, 0.48, 0.28), "shoes": Color(0.9, 0.9, 0.88)}  # farkkutakki, mustat farkut
-const JUSSI := {"height": 1.8, "shirt": Color(0.55, 0.16, 0.14), "pants": Color(0.2, 0.27, 0.42), "hair": "Hair_SimpleParted",
+const JUSSI := {"kuka": "jussi", "height": 1.8, "shirt": Color(0.55, 0.16, 0.14), "pants": Color(0.2, 0.27, 0.42), "hair": "Hair_SimpleParted",
 	"hair_color": Color(0.3, 0.22, 0.14), "shoes": Color(0.15, 0.13, 0.12)}  # punainen flanellipaita, farkut
 
 const HELLO_EKA := "Jussi: \"Moi. Tiina lähtee Ouluun, opiskelemaan. Juna lähtee 20.35.\"\nTiina katsoo raiteita eikä sano mitään."

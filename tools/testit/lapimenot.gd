@@ -3,6 +3,7 @@ extends Node3D
 ## m_heavy, f_heavy ja Titty Twisterin tanssija f_strippari), jokaisesta animaatiosta 6 hetkeä. Kullekin animaatiolle suurin läpimeno ilman korjausta (ENNEN) ja
 ## korjauksen jälkeen (JALKEEN). Kuvat pahimmista (lapimeno_<n>_ennen/_jalkeen.png).
 ## Ajo: tools/testit/aja.sh tscn tools/testit/lapimenot.tscn
+## LM_VAIN=<hahmon nro 0-4>:<animaatio> ajaa vain yhden ja tulostaa jokaisen hetken (LAPIMENOT_LOKI=1: haun oma tulos).
 
 const Looks := preload("res://scripts/looks.gd")
 const Cutscene := preload("res://scripts/cutscene.gd")
@@ -48,11 +49,17 @@ func _ready() -> void:
 	var bad_after := 0
 	for li in looks.size():
 		var ch: Node3D = Looks.make(self, looks[li])
+		# Ilman liiketyyliä (Helenan lookissa "tyyli"): testi mittaa animaatiot vartaloittain, ja asento lasketaan ajan
+		# kulumatta (refresh_pose), jolloin tyylin häivytys ei etene ja se jäisi päälle muihinkin animaatioihin.
+		ch.set_tyyli("")
 		for k in 4:
 			await get_tree().process_frame
 		var names: PackedStringArray = ch.anim.get_animation_list()
+		var vain := OS.get_environment("LM_VAIN").split(":")  # LM_VAIN=<hahmon nro>:<animaatio>: vain se, hetket eriteltyinä
 		for an in names:
 			if an == "RESET":
+				continue
+			if vain.size() == 2 and (int(vain[0]) != li or vain[1] != an):
 				continue
 			var ln: float = ch.anim.get_animation(an).length
 			var mb := 0.0
@@ -70,13 +77,15 @@ func _ready() -> void:
 				ch.lapimenot = true
 				ch.refresh_pose()
 				var a: Array = Lapimenot.mittaa(ch)
+				if vain.size() == 2:
+					print("LAPIMENO hetki %d t %.2f s: ennen %s | jälkeen %s" % [k, t, b, a])
 				if _mm(b) > mb:
 					mb = _mm(b)
 					tb = t
 					wb = ", ".join(b)
 				if _mm(a) > ma:
 					ma = _mm(a)
-					wa = ", ".join(a)
+					wa = ", ".join(a) + " (t %.2f s)" % t
 			if mb > 0.0 or ma > 0.0:
 				print("LAPIMENO %s %s: ennen %.0f mm (%s), jälkeen %.0f mm %s" % [looks[li].get("mpfb_kind", "santtu"), an, mb, wb, ma, wa])
 			if ma > 10.0:
@@ -105,6 +114,7 @@ func _ready() -> void:
 	for n in mini(6, worst.size()):
 		var w: Array = worst[n]
 		var ch: Node3D = Looks.make(self, looks[w[1]])
+		ch.set_tyyli("")  # kuten mittauksessa: ei liiketyyliä
 		for k in 4:
 			await get_tree().process_frame
 		ch.play(w[2], 0.0)

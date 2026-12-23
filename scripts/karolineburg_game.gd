@@ -291,6 +291,8 @@ func _guest_look(g: Dictionary) -> Dictionary:
 	var look := {"model": "female" if bool(g.f) else "male", "shirt": g.coat, "pants": g.coat if bool(g.f) else Color(0.75, 0.72, 0.62),
 		"shoes": Color(0.08, 0.07, 0.06), "hair_color": g.hair, "hair": "Hair_Buns" if bool(g.f) else "Hair_SimpleParted", "stripes": false,
 		"mpfb_shirt": "long", "mpfb_pants": "long", "skin": skin}
+	if String(g.n) == "Lönnrot":
+		look["kuka"] = "lonnrot"  # nimetty vieras saa kasvot (ilmeet.gd)
 	return look
 
 
