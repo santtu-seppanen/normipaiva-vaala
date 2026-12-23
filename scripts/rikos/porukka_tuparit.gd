@@ -528,7 +528,7 @@ func _yo_valo() -> void:
 	game._sky_mat.set_shader_parameter("top_color", Color(0.018, 0.028, 0.075))
 	game._sky_mat.set_shader_parameter("horizon_color", Color(0.07, 0.1, 0.19))
 	game._sky_mat.set_shader_parameter("cloud_light", Color(0.06, 0.08, 0.13))
-	game._env.ambient_light_energy = 0.4
+	game._env.ambient_light_energy = 0.3
 	game._env.fog_light_color = Color(0.04, 0.055, 0.1)
 	game._env.tonemap_exposure = 1.25
 
