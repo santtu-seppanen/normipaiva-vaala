@@ -11,6 +11,7 @@ extends Node3D
 
 const Baaripelit := preload("res://scripts/baaripelit.gd")
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -384,9 +385,9 @@ func _table(at: Vector3, r := 0.5, col := Color(0.3, 0.18, 0.1)) -> void:
 	cs.position.y = 0.5
 	body.add_child(cs)
 	add_child(body)
-	var tuoppi := Juomat.tuoppi()
-	tuoppi.position = at + Vector3(0.15, 0.775, 0.1)
-	add_child(tuoppi)
+	var lasi := Juomalasit.poytaan(roundi(at.x * 3.0 + at.z * 5.0), kind == "marilyn")
+	lasi.position = at + Vector3(0.15, 0.775, 0.1)
+	add_child(lasi)
 	B.mesh(self, B.cyl(0.08, 0.08, 0.02, 10), at + Vector3(-0.15, 0.785, -0.1), Color(0.75, 0.75, 0.75))  # tuhkakuppi
 
 

@@ -87,6 +87,8 @@ func kulmat(paa: Transform3D, p: Vector3) -> Vector2:
 
 
 static func _on(k: Variant) -> bool:
+	if typeof(k) == TYPE_OBJECT and not is_instance_valid(k):
+		return false  # poistettu kohde: "is" antaisi siitä virheen
 	return k is Vector3 or (k is Node3D and is_instance_valid(k) and (k as Node3D).is_inside_tree())
 
 
