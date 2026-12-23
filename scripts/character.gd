@@ -29,10 +29,12 @@ const Shoes := preload("res://scripts/shoes.gd")
 const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const MpfbParta := preload("res://scripts/mpfb_parta.gd")
+const Otsatukka := preload("res://scripts/otsatukka.gd")
 const MpfbKaulus := preload("res://scripts/mpfb_kaulus.gd")
+const KangasLepo := preload("res://scripts/kangas_lepo.gd")
 const Mekko := preload("res://scripts/mekko.gd")
 const Sandaali := preload("res://scripts/sandaali.gd")
-const Hevariasu := preload("res://scripts/hevariasu.gd")
+const Asu := preload("res://scripts/asu.gd")
 const Niitit := preload("res://scripts/niitit.gd")
 const Meikki := preload("res://scripts/meikki.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
@@ -41,6 +43,8 @@ const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const Tupsut := preload("res://scripts/tupsut.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
+const Kampaus := preload("res://scripts/kampaus.gd")
+const Heilunta := preload("res://scripts/heilunta.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
 const MPFB_SKIN_SHADER := "res://shaders/mpfb_skin.gdshader"
@@ -67,6 +71,7 @@ var body_shape := {}  # belly, bulk, bust (Elastic.sink)
 var press_boxes: Array = []  # [[Transform3D verkko -> laatikko, puolikoko], ...] verkon avaruudessa (Elastic.press)
 var hair_mats: Array = []  # hiusten ShaderMaterialit (hair.gdshader): samat painumalaatikot kuin vartalolla
 var hair_mis: Array = []  # hiusverkot (meta "hair_press"; Pose.limb_points)
+var kampaus := ""  # MPFB-tukan tyyli (kampaus.gd): lookin oma tai naisille valittu; "" = hiusmallin oma muoto
 var shoe_type := "paljas"  # Shoes.TYPES-avain
 var shoe_mi: MeshInstance3D  # kenkäverkko (meta "kenka"), null paljain jaloin
 var shoe_sole := 0.0  # kengän pohja jalkapohjan alla (m, hahmon mittakaavassa; Pose.FOOT_H:n lisä)
@@ -103,19 +108,23 @@ var jig_mats: Array = []  # MPFB: vaatteiden materiaalit, jotka saavat samat jig
 var jig_u := {}  # osa -> viimeksi asetettu jiggle_*-uniformi (verkon = luurangon avaruus; tupsut.gd skin_point)
 var jig_taso := Vector4(1.0, 0.0, 0.0, 0.0)  # taso rintojen välissä / JIG_SAUMA (verkon avaruus, _set_jiggle_taso)
 var _jig_taso := []  # [luu, keskipiste ja vasemmalle osoittava normaali luun avaruudessa, luurangosta verkon avaruuteen]
+var heilunta: RefCounted = null  # pitkän MPFB-tukan heilunta (heilunta.gd); null = lyhyt tukka tai vanha malli
 var tupsut: Node3D = null  # nännilaput ja tupsut (tupsut.gd, look.tupsut), MPFB-naishahmot
 var ilmeet: Node = null  # päähahmon kasvot (ilmeet.gd, look.kuka): ilmeet, räpytys ja puhuva suu; null muilla
 var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
 
 
 ## look: model, shirt, pants, shoes, skin, hair (tiedoston nimi ilman päätettä tai ""), hair_color,
-## beard (bool), stripes (bool), height (m), shine (0..1).
+## beard (bool), parta (partatyyli, mpfb_parta.gd TYYLIT), stripes (bool), height (m), shine (0..1).
 ## Vartalo: belly (0..1 kaljamaha), bulk (-1..1 hoikka..tukeva), shoulders (-1..1 kapeat..leveät hartiat),
 ## muscle (-1..0 lihakset pienemmiksi; oletus DEFAULT_MUSCLE).
 func setup(look: Dictionary) -> void:
 	add_to_group(Ilmeet.RYHMA)  # puhekuplan lähimmän hahmon haku (ilmeet.gd etsi)
+	heilunta = null  # uusi ulkonäkö (restyle): vanha tukka lähti mallin mukana
 	if Mpfb.enabled(look):
 		_setup_mpfb(look)
+		Kampaus.pue(self, kampaus)  # ennen hattuja (Looks.make): hattu painaa muotoillun tukan alleen
+		heilunta = Heilunta.liita(self)
 		_kasvot(look)
 		return
 	if look.has("tupsut"):
@@ -320,10 +329,17 @@ func _setup_mpfb(look: Dictionary) -> void:
 	# Bikinit: naisilla oikeat bikinit (luo_hahmot.py make_bikini: kolmiokupit, olkaimet, matala alaosa), miehillä toppi ja alaosa.
 	var bikini_parts := bikini and kind.begins_with("f_")
 	var shirt_kind := String(look.get("mpfb_shirt", "bikini" if bikini_parts else "tube" if (bikini or look.has("tube_y")) else "long" if (look.has("tracksuit") or look.has("flannel") or look.get("ski_suit", false)) else "short"))
+	# Avonainen nahkaliivi (pelaajan nahkaliiviasu, Pentti): liivi leikataan rungon pinnasta (amatoori_asu.gd liivi), ei paitaa.
+	var avoliivi: bool = look.get("vest_open", false) and not look.has("mpfb_shirt") and kind.begins_with("m_")
+	if avoliivi:
+		shirt_kind = "none"
 	var pants_kind := String(look.get("mpfb_pants", "bikini" if bikini_parts else "brief" if bikini else "short" if look.has("shorts_y") else "long"))
 	var hair_name: String = Mpfb.HAIR.get(String(look.get("hair", "Hair_SimpleParted")), "")
 	if look.has("mpfb_hair"):
-		hair_name = String(look.mpfb_hair)  # MPFB:n hiusmalli suoraan (long01, bob02, ...) tai "none": hiukset tehdään muualla (kiharat.gd)
+		hair_name = String(look.mpfb_hair)  # MPFB:n hiusmalli suoraan (long01, bob02, ...) tai "none": ei hiusverkkoa
+	kampaus = Kampaus.valitse(look, kind)
+	if kampaus != "":
+		hair_name = Kampaus.malli(kampaus)  # kampaus (kampaus.gd) valitsee mallin ja muotoilee sen (setup)
 	var shoe_n: int = -1 if look.get("barefoot", false) else Mpfb.SHOE.get(shoe_type, 5)  # barefoot: sauna, uinti
 	# SOLE on mitattu lenkkarilla (shoes05): muun kengän ohuempi pohja laskee mallia (_lift_sole, V-299).
 	_shoe_lift = -float(Mpfb.SHOE_DROP.get(shoe_n, 0.0))
@@ -336,7 +352,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 		if nm.begins_with("short") or nm.begins_with("long") or nm.begins_with("bob") or nm.begins_with("ponytail") or nm.begins_with("braid") or nm.begins_with("afro"):
 			show = nm == hair_name
 			if show:
-				_mpfb_hair(mi, hair_color)
+				if kampaus == "" and (nm.begins_with("short") or nm.begins_with("bob")):
+					Otsatukka.sovita(mi, parts.get("eyebrow001"), nm.begins_with("bob"))  # kampaus.gd muotoilee omat mallinsa itse
+				# Mummon permanentti (look.perm, perm_col): valkoinen hieman tummempana, muuten suortuvat palavat puhki auringossa.
+				_mpfb_hair(mi, (look.get("perm", look.get("perm_col", hair_color)) as Color).darkened(0.12) if kampaus == "mummo" else hair_color)
 		elif nm.begins_with("shoes"):
 			show = nm == "shoes%02d" % shoe_n
 			if show:
@@ -361,15 +380,26 @@ func _setup_mpfb(look: Dictionary) -> void:
 			body_mi = mi
 			_mpfb_skin(mi, skin, look, kind)
 		elif nm.begins_with("eyebrow"):
-			_mpfb_hair(mi, hair_color)
+			_mpfb_hair(mi, look.get("kulmat", hair_color))  # kulmat: kulmakarvojen väri (vaalennettu tukka, tummat kulmat)
 		elif nm.begins_with("eyelashes"):
-			_mpfb_hair(mi, hair_color.darkened(0.5))
+			_mpfb_hair(mi, look.get("ripset", hair_color.darkened(0.5)))  # ripset: ripsiväri
 		elif nm == "low-poly":
-			_mpfb_tint(mi, Color.WHITE, 0.25)
+			if look.has("silmat"):  # iiriksen väri (mpfb_silma.gdshader); ilman avainta tekstuurin ruskeat silmät
+				var sm := ShaderMaterial.new()
+				sm.shader = load("res://shaders/mpfb_silma.gdshader")
+				sm.set_shader_parameter("tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
+				sm.set_shader_parameter("iiris", look.silmat)
+				mi.material_override = sm
+			else:
+				_mpfb_tint(mi, Color.WHITE, 0.25)
 		mi.visible = show
 	body_mi.set_meta("body", true)
-	if look.get("beard", false) and kind.begins_with("m_"):
-		MpfbParta.lisaa(skeleton, body_mi, parts.get("low-poly"), kind, hair_color)
+	if avoliivi:
+		# load eikä preload: amatoori_asu.gd lataa looks.gd:n, joka lataa tämän.
+		load("res://scripts/amatoori_asu.gd").liivi(self, look.get("shirt", Color(0.37, 0.205, 0.09)))
+	var parta := MpfbParta.tyyli(look)
+	if parta != "" and kind.begins_with("m_"):
+		MpfbParta.lisaa(skeleton, body_mi, parts.get("low-poly"), kind, MpfbParta.vari(look, hair_color), parta)
 	if look.get("kaulus", look.get("flannel", false)) and top_mi != null and (shirt_kind == "long" or shirt_kind == "short"):
 		MpfbKaulus.lisaa(skeleton, body_mi, kind, top_mi, look.get("kaulus_raita", Color(0, 0, 0, 0)))
 	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja sukuelimet ilman housuja (mpfb_pants "none"):
@@ -440,14 +470,28 @@ func _setup_mpfb(look: Dictionary) -> void:
 				_mpfb_jiggle_mesh(top_mi, bg)
 				jig_mats.append(top_mi.material_override)
 	_top_mi = top_mi
-	# Hevariasu (look "asu": "hevari", hevariasu.gd): bändipaita ja revityt farkut omalla varjostimellaan. Niitit (niitit.gd):
-	# vyö housujen päälle, rannekkeet ja kaulapanta. Meikki (meikki.gd): huulet, luomet ja kynnet ihon varjostimessa.
-	if String(look.get("asu", "")) == "hevari":
-		Hevariasu.pue(self, top_mi, fit_pants_mi, look)
+	# Raidat ja ruudut lepoasennosta (kangas_lepo.gd), muuten ne liukuvat kankaalla, kun raaja taipuu.
+	if look.get("stripes", false) or look.get("flannel", false):
+		if top_mi != null and top_mi.material_override is ShaderMaterial:
+			KangasLepo.lisaa(top_mi, skeleton, true)
+		if fit_pants_mi != null and look.get("stripes", false):
+			KangasLepo.lisaa(fit_pants_mi, skeleton, false)
+	# Asu (look "asu": "<nimi>", asu.gd ASUT): paita ja housut omalla varjostimellaan (bändipaita ja revityt farkut, neuletoppi
+	# ja farkkushortsit). Niitit (niitit.gd): vyö housujen päälle, rannekkeet ja kaulapanta. Meikki (meikki.gd): huulet,
+	# luomet ja kynnet ihon varjostimessa.
+	if look.has("asu"):
+		var vanha: Material = top_mi.material_override if top_mi != null else null
+		Asu.pue(self, top_mi, fit_pants_mi, look)
+		if top_mi != null and top_mi.material_override != vanha and jig_mats.has(vanha):
+			jig_mats[jig_mats.find(vanha)] = top_mi.material_override  # hyllyntä uudelle materiaalille (samat uniformit)
 	if look.get("niitit", false):
 		Niitit.liita(self, fit_pants_mi)
 	if look.has("meikki"):
-		Meikki.liita(self, look.meikki, parts.get("low-poly"))
+		var kulma_mi: MeshInstance3D = null
+		for pn: String in parts:
+			if pn.begins_with("eyebrow"):
+				kulma_mi = parts[pn]
+		Meikki.liita(self, look.meikki, parts.get("low-poly"), kulma_mi)
 	# Nännilaput ja tupsut (tupsut.gd, docs/tupsut.md): rungon hyllyntäkopion päälle, samat luut ja hyllyntä.
 	var tv: Variant = look.get("tupsut", false)
 	if kind.begins_with("f_") and tv != null and not (tv is bool and tv == false):
@@ -799,6 +843,29 @@ func set_ik_orient(chain: String, orient: Basis, w: float) -> void:
 		c[7] = w
 
 
+## Ketjun paino (0 = animaatio sellaisenaan, 1 = IK): ketjun kolmen luun kierrot häivytetään animaation ja ratkaisun
+## välillä, kun IK otetaan käyttöön tai päästetään irti liikkeen aikana (esim. marssista juoksuun). Kutsu set_ik:n ja
+## set_ik_orient:n jälkeen joka ruutu; set_ik palauttaa painon ykköseksi.
+func set_ik_weight(chain: String, w: float) -> void:
+	if _ik.has(chain):
+		var c: Array = _ik[chain]
+		if c.size() < 9:
+			c.resize(9)
+		c[8] = clampf(w, 0.0, 1.0)
+
+
+## Päähineen alle painettu tukka (looks.gd _tuck_hair) takaisin omaan muotoonsa, kun lakki on kädessä (vapaa), tai painetuksi,
+## kun se on taas päässä. Verkko, jonka joku muu on sillä välin vaihtanut, jää rauhaan.
+func tukka_vapaaksi(vapaa: bool) -> void:
+	for mi in skeleton.get_children():
+		if not mi is MeshInstance3D or not mi.has_meta("tukka_vapaa"):
+			continue
+		if vapaa and mi.mesh == mi.get_meta("tukka_painettu"):
+			mi.mesh = mi.get_meta("tukka_vapaa")
+		elif not vapaa and mi.mesh == mi.get_meta("tukka_vapaa"):
+			mi.mesh = mi.get_meta("tukka_painettu")
+
+
 ## Avoin kämmen kontaktiin: sormien paikalliset kierrot animaatiosta kohti lepoasentoa (suorat sormet) painolla w,
 ## peukalo puolella painolla (lepoasennossa se sojottaisi kämmenpuolelle). Lr "_l"/"_r"; kutsu joka ruutu otteen ajan,
 ## clear_ik nollaa. Paikallinen kierto kohti lepoa, joten vasen ja oikea ovat peilikuvat ilman etumerkkejä.
@@ -1142,6 +1209,11 @@ func _update_pose(delta: float) -> void:
 	lapimeno_korjaukset = Lapimenot.korjaa(self) if lapimenot and not vapaat_nivelet else 0
 	_drape_genitals(delta)
 	_update_hair_sway(delta)
+	if heilunta != null:
+		if _lod_interval() > 1:
+			heilunta.nollaa()
+		else:
+			heilunta.paivita(self, delta)
 	_update_jiggle(delta)
 
 
@@ -1577,6 +1649,10 @@ func _apply_ik() -> void:
 		var ia := skeleton.find_bone(c[0])
 		var ib := skeleton.find_bone(c[1])
 		var ic := skeleton.find_bone(c[2])
+		var paino := 1.0 if c.size() < 9 or c[8] == null else float(c[8])
+		var ennen: Array = []
+		if paino < 1.0:
+			ennen = [skeleton.get_bone_pose_rotation(ia), skeleton.get_bone_pose_rotation(ib), skeleton.get_bone_pose_rotation(ic)]
 		ik_ratkaise(ia, ib, ic, to_skel * c[3], to_skel * c[4])
 		var tw: Basis = c[5]
 		if tw != Basis():
@@ -1587,6 +1663,10 @@ func _apply_ik() -> void:
 			var want: Basis = to_skel.basis.orthonormalized() * (c[6] as Basis)
 			var q := gc.basis.orthonormalized().get_rotation_quaternion().slerp(want.get_rotation_quaternion(), clampf(float(c[7]), 0.0, 1.0))
 			_set_global_rot(ic, Basis(q))
+		if paino < 1.0:
+			var luut := [ia, ib, ic]
+			for k in 3:
+				skeleton.set_bone_pose_rotation(luut[k], (ennen[k] as Quaternion).slerp(skeleton.get_bone_pose_rotation(luut[k]), paino))
 
 
 ## Kahden luun IK luurangon avaruudessa (_apply_ik, Liiketyyli): ketju ia -> ib -> ic kurottaa ic:n kohteeseen t ja
@@ -2036,6 +2116,8 @@ func _puussa(n: Node3D) -> Transform3D:
 ## Hyllyntä lepoon (LOD, teleportti, asennon vaihto): uniformit nollaan ja jousi alkaa alusta.
 func _reset_jiggle() -> void:
 	_jig_valid = false
+	if heilunta != null:
+		heilunta.nollaa()
 	if _jig_zero:
 		return
 	_jig_zero = true

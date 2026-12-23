@@ -146,8 +146,29 @@ tarkistaa jokaiselta kasvot, tunnuksen, muotoavaimet ja hampaat ja tekee lähiku
 `tools/testit/aja.sh scene ilmeet_peli` ajaa saman oikeassa pelissä mökin pihalla (`tools/testit/ilmeet_pelissa.gd`): Santun
 kupla, keskusteluikkuna ja pelaajan repliikki, kuvat pelin kamerasta ja lähikuvat kasvoista.
 
-**Parta** (`scripts/mpfb_parta.gd`, `look.beard`): kasvojen ihosta kopioituja kuoria, joista varjostin leikkaa karvat. Kuorilla on
-ihon luupainot ja muotoavaimet (`ilmeet.gd _parran_verkko`), joten parta seuraa leukaa ja suuta puheessa ja ilmeissä.
+## Parta ja viikset
+
+`scripts/mpfb_parta.gd`, varjostimet `shaders/mpfb_parta.gdshader` ja `mpfb_sanki.gdshader`. Hahmolle `look.parta = "<tyyli>"`;
+pelkkä `look.beard = true` saa tyylin `lyhyt` tai `taysi` ulkonäön mukaan. Väri on hiusten väri tai `look.parta_vari`.
+
+| Tyyli | Mikä | Kenellä |
+|---|---|---|
+| `sanki` | parin päivän sänki: väri ihossa, ei karvoja | Janttu, valeostaja, Jemmari |
+| `lyhyt`, `taysi`, `pitka` | poskiparta, leuka ja viikset; leuan karva 1,2, 3,2 ja 9,5 cm | sivuhahmot; `pitka` Kallella |
+| `pukinparta`, `leukaparta` | leuka ja viikset suupielistä yhdistettynä; `leukaparta` ilman viiksiä | pelaaja (`leukaparta` valeasun alla) |
+| `viikset`, `mursu` | viikset suupielten yli; `mursu` peittää ylähuulen | valeasu, Pentti |
+| `chaplin` | kapea tiheä harja nenän alla, suora alareuna huulen yläpuolella | rasvanapin portsari, penkkareiden Chaplin |
+
+- **Paikka mitataan kasvoista** (`_mitat`): huulet ja korvat ovat ihoverkossa omia pintojaan, joten suupielet, huulten reunat,
+  nenän alus, leuan kärki ja korvan etureuna saadaan tarkasti jokaisesta runkotyypistä. Ei kiinteitä siirtoja pääluusta.
+- **Kaksi kerrosta:** umpinainen pohja (kopio ihosta, nostettu karvan pituuden mukaan, reunoilla ohenee ihoon) ja sen pinnasta
+  kasvavat suortuvat (kapenevia nauhoja kasvusuuntaan, taipuvat alas). Pohja estää ihon näkymisen karvojen läpi.
+- **Seuraa ilmeitä:** jokaisella pisteellä on ihossa juuri (verkon metatiedot `juuri`, `iho`, `iho_w`), jonka luupainot ja
+  muotoavaimet se saa (`ilmeet.gd _parran_verkko`). Myös viikset nousevat huulen mukana hymyssä.
+- **Valmiille hahmolle** (tekoviikset, naamiaisasu): `MpfbParta.hahmolle(c, tyyli, vari)`; valeasu pois `Looks.poista_valeasu`.
+- Verkko tehdään kerran runkotyyppiä ja tyyliä kohden (välimuisti), ja kaukana se harvenee (`lods`).
+
+Uusi tyyli on yksi rivi `TYYLIT`-taulussa; katso se `parta_kuvat.tscn`:llä kaikista suunnista ja suu auki.
 
 ## Muut kokeillut tavat
 

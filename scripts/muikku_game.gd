@@ -20,6 +20,7 @@ const TURN := 0.85
 const NETS := 3
 const NET_LEN := 12.0       # verkon pituus pelissä (oikea muikkuverkko 30–60 m; lyhennetty)
 const PULL := 0.42          # yhden vedon matka
+const VETO_LIUKU := 11.0     # 1/s: veto näkyy noin neljännessekunnin liukuna (oli 42 cm:n hyppy yhdessä ruudussa)
 const U_GUN := 1.9          # verkon matka vedestä laidan yli (polun pituus)
 const MUIKKU_KG := 0.025
 const AHVEN_KG := 0.15
@@ -49,6 +50,7 @@ var _state := "row"          # row | lift | dock | end
 var _nets: Array = []        # {a, b, dir, buoys: [Node3D, Node3D], floats: [[Node3D, f]], fish: [{f, kind, node}], snag, done}
 var _cur := -1
 var _s := 0.0                # nostettu matka nykyisessä verkossa
+var _s_nak := 0.0            # sama ruudulla: vene, verkko ja kamera liukuvat vedon perässä, eivät hyppää
 var _last_hand := 0          # -1 vasen, 1 oikea, 0 ei vielä
 var _hand_t := 0.0           # käden vedon animaatio 0..1
 var _hand_side := 1
@@ -503,6 +505,7 @@ func start_lift(i: int) -> void:
 		n.buoys.reverse()
 	_cur = i
 	_s = 0.0
+	_s_nak = 0.0
 	_last_hand = 0
 	_tension = 0.0
 	_snagged = false
@@ -526,7 +529,7 @@ func start_lift(i: int) -> void:
 func _lift_pos() -> Vector3:
 	var n: Dictionary = _nets[_cur]
 	var side: Vector3 = n.dir.cross(Vector3.UP)  # veneen oikea puoli = verkon puoli, kun keula on verkon suuntaan
-	var p: Vector3 = n.a + n.dir * (_s - 0.1) - side * 1.05
+	var p: Vector3 = n.a + n.dir * (_s_nak - 0.1) - side * 1.05
 	p.y = _wy(p.x, p.z)
 	return p
 
@@ -569,6 +572,8 @@ func _lift(delta: float) -> void:
 			_say("Verkko irtosi pohjasta.", 1.5)
 			Sfx.play("airo_kova", -6.0)
 	_hand_t = maxf(0.0, _hand_t - delta * 4.0)
+	_s_nak = lerpf(_s_nak, _s, 1.0 - exp(-VETO_LIUKU * delta))
+	_pos = _lift_pos()
 	_update_net_visual()
 	_pose_lift()
 	var at = _fish_at_gunwale()
@@ -639,7 +644,6 @@ func pull(hand: int) -> void:
 			ns = f.f
 			break
 	_s = ns
-	_pos = _lift_pos()
 	Sfx.play("cloth", -9.0, randf_range(0.8, 1.1))
 	_drip.position = _path(U_GUN * 0.55)
 	_drip.restart()
@@ -691,7 +695,6 @@ func loosen() -> void:
 	_slack_t = 0.8
 	_tension = 0.0
 	_s = maxf(0.0, _s - 0.2)
-	_pos = _lift_pos()
 	Sfx.play("cloth", -10.0, 0.7)
 
 
@@ -746,8 +749,8 @@ func _update_net_visual() -> void:
 		var p0 := _path(u0)
 		var p1 := _path(u1)
 		var w0 := Vector3(0, 0, half).rotated(Vector3.UP, 0.0)
-		for q in [[p0 - w0, Vector2(0, (u0 + _s) * 2.0)], [p1 - w0, Vector2(0, (u1 + _s) * 2.0)], [p1 + w0, Vector2(1, (u1 + _s) * 2.0)],
-				[p0 - w0, Vector2(0, (u0 + _s) * 2.0)], [p1 + w0, Vector2(1, (u1 + _s) * 2.0)], [p0 + w0, Vector2(1, (u0 + _s) * 2.0)]]:
+		for q in [[p0 - w0, Vector2(0, (u0 + _s_nak) * 2.0)], [p1 - w0, Vector2(0, (u1 + _s_nak) * 2.0)], [p1 + w0, Vector2(1, (u1 + _s_nak) * 2.0)],
+				[p0 - w0, Vector2(0, (u0 + _s_nak) * 2.0)], [p1 + w0, Vector2(1, (u1 + _s_nak) * 2.0)], [p0 + w0, Vector2(1, (u0 + _s_nak) * 2.0)]]:
 			am.surface_set_uv(q[1])
 			am.surface_add_vertex(q[0])
 	# Laidalta kasaan.
@@ -765,7 +768,7 @@ func _update_net_visual() -> void:
 			var fo := B.mesh(_boat, B.cyl(0.045, 0.045, 0.11, 8), Vector3.ZERO, Color(0.95, 0.55, 0.15), Vector3(90, 0, 0))
 			_strip_floats.append(fo)
 	for i in _strip_floats.size():
-		var fu := fmod(_s + i * 0.7, 0.7 * _strip_floats.size())
+		var fu := fmod(_s_nak + i * 0.7, 0.7 * _strip_floats.size())
 		var fo: Node3D = _strip_floats[i]
 		fo.visible = fu <= U_GUN + 0.3
 		fo.position = _path(minf(fu, U_GUN)) + Vector3(0, 0.03, -half) if fu <= U_GUN else _path(U_GUN).lerp(Vector3(0.3, 0.05, 0.4), (fu - U_GUN) / 0.3) + Vector3(0, 0.03, -half)
@@ -778,7 +781,7 @@ func _update_net_visual() -> void:
 	for f in n.fish:
 		if f.state != "net":
 			continue
-		var u: float = U_GUN - (f.f - _s)
+		var u: float = U_GUN - (f.f - _s_nak)
 		if u < -0.1:
 			continue
 		if f.node == null:

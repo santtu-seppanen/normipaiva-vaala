@@ -195,7 +195,7 @@ func _rakenna(k: Node3D) -> void:
 	look["shirt"] = Color(0.42, 0.3, 0.5)  # liila villatakki
 	look["kuka"] = "hilma"  # kasvot (ilmeet.gd)
 	_hilma = Looks.make(bench, look)
-	# Harmaa permanentti kuten kaupan edustan mummoilla (mummot.gd): add_perm peittää nyt myös päälaen (V-129 e, V-132 e).
+	# Harmaa permanentti kuten kaupan edustan mummoilla (look.perm; kampaus.gd "mummo"). add_perm tekee kiharat vain vanhalle mallille.
 	Looks.add_perm(_hilma, look.perm, float(look.get("height", 1.8)) / 1.8)
 	_hilma.play("Sitting_Idle", 0.0)
 	Pose.seat(_hilma, Vector3(0, 0, 1), Vector3(-0.3, 0.48, 0.0))

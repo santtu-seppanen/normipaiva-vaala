@@ -4,6 +4,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
+const Katuvalot := preload("res://scripts/katuvalot.gd")
 const Pose := preload("res://scripts/pose.gd")
 const ShopInterior := preload("res://scripts/shop_interior.gd")
 
@@ -764,7 +765,7 @@ const TALK_HELLO := {
 	"zabuki": ["No mitä laitetaan?", "Seuraava! Olutta vai burgeria?", "Tiski on auki, grilli kuuma."],
 	"domino": ["No? Tuoppi vai kaks?", "Lattia on märkä, älä liukastu. Mitä sulle?", "Kellarissa ei kysellä. Mitä otat?"],
 	"marilyn": ["Iltaa. Pöytiin on tilaa ikkunan puolella.", "Mitä saisi olla? Musiikki alkaa yhdeksältä.", "Tervetuloa Marilyniin."],
-	"kympin_paikka": ["Kymppi tuoppi, niinku nimi sanoo. Montako?", "Täällä ei oo hinnat nousseet.", "Joo, kymppi. Seuraava."],
+	"kympin_paikka": ["Kakstoista markkaa tuoppi. Montako?", "Nimi on Kymppi, hinta on kakstoista.", "Joo, tuoppi. Seuraava."],
 	"titty_twister": ["Tervetuloa Lehtikankaalle. Mitä juodaan?", "Lava on vapaa amatööreille. Ensin jotain rohkaisuksi?", "Tiskiltä juomat, lavalta show."],
 	"kmarket_kaj": ["Päivää. Löytykö kaikki?", "Seuraava, olkaa hyvä.", "Kassakuitti mukaan?"],
 	"manta": ["Mitä laitetaan? Makkaraperunat on valmiina.", "Seuraava! Bussiin ehtii vielä syödä.", "Luukku on auki, grilli kuuma.",
@@ -895,6 +896,8 @@ func _ready() -> void:
 	_setup_environment()
 	_humala_fx = HumalaFx.new()
 	add_child(_humala_fx)
+	if OS.get_environment("NYKIMISVAHTI") != "":  # testi: kameran nykäykset lokiin (docs/kehitys.md)
+		add_child(load("res://tools/testit/nykimisvahti.gd").new())
 	# Latausruutu: maailma rakennetaan vaiheittain, ja ruutu päivittyy vaiheiden välissä (selaimessa rakennus kestää).
 	# Testiajot (--shot) rakentavat kaiken kerralla ilman ruudunpäivityksiä kuten ennenkin.
 	var loading := true
@@ -3748,6 +3751,7 @@ func _start_ammunta(force := false) -> bool:
 ## Läpäisy: reserviläispalkka 5 mk ja maine; kertausharjoituksen sivutehtävän toinen osa (lippu sulkeiset_lapi).
 const SulkeisetGame := preload("res://scripts/sulkeiset_game.gd")
 var _sulkeiset_day := -1
+var _sulkeiset_kerta := 0  # loppuun käytyjä harjoituksia: seuraava ohjelma (sulkeiset_game.gd OHJELMAT)
 var _sulkeiset_game: Node3D
 
 
@@ -3772,6 +3776,7 @@ func _start_sulkeiset(force := false) -> bool:
 	_hud.visible = false
 	_hint.text = ""
 	var g := SulkeisetGame.new()
+	g.ohjelma = _sulkeiset_kerta
 	g.drunk = _hand_shake()
 	g.finished.connect(_on_sulkeiset_finished)
 	_sulkeiset_game = g
@@ -3795,6 +3800,8 @@ func _on_sulkeiset_finished(r: Dictionary) -> void:
 		_advance_clock(60.0)
 		var g := String(r.get("grade", ""))
 		var ok: bool = r.get("pass", false)
+		if ok:
+			_sulkeiset_kerta += 1
 		var fame := 3.0 if g == "Kiitettävä" else 1.0 if ok else 0.0
 		maine = clampf(maine + fame, 0.0, 100.0)
 		if ok:
@@ -3803,7 +3810,7 @@ func _on_sulkeiset_finished(r: Dictionary) -> void:
 			tilat.add("moraali", 0.1)
 		else:
 			tilat.add("moraali", -0.1)
-		msg = "Sulkeiset: %d/%d oikein, %s.%s%s" % [int(r.get("oikein", 0)), int(r.get("komentoja", 0)), g.to_lower(),
+		msg = "Sulkeiset (%s): %d/%d oikein, %s.%s%s" % [String(r.get("ohjelma", "")).to_lower(), int(r.get("oikein", 0)), int(r.get("komentoja", 0)), g.to_lower(),
 			" Reserviläispalkka %s mk." % _eur(5.0) if ok else " Uusiksi huomenna.", " Maine +%d." % int(fame) if fame > 0.0 else ""]
 	_save_game()
 	_show_message(msg, 6.0)
@@ -4187,7 +4194,7 @@ func _start_keisarin_kyyti(force := false) -> bool:
 
 func _on_keisarin_kyyti_finished(r: Dictionary) -> void:
 	var vl: Node3D = mopo_trip.neittava
-	walker_out.global_position = vl.to_global(vl.keisari_spot + Vector3(0, 0.6, 0))
+	walker_out.global_position = vl.to_global(vl.keisari_spot + Vector3(0, 0.02, 0))  # maassa: 60 cm ylempää kuva putosi yhdessä ruudussa
 	walker_out.velocity = Vector3.ZERO
 	_mopo_dry = walker_out.global_position
 	_kyyti_game = null
@@ -7475,14 +7482,14 @@ const BUSSIT_MUUT := [["Kuhmo", 5, [430.0, 735.0, 1020.0]], ["Sotkamo", 3, [380.
 	["Iisalmi", 5, [415.0, 820.0, 1140.0]]]
 ## Mantan Grilli (linja-autoaseman piste): [nimi, hinta, nälkä, moraali, stressi].
 ## Kajaanin tiskit 1999 (kajaani.gd KAJ_PAIKAT): id -> menu {tuote: [nimi, hinta, humala, stressi, moraali, nälkä]} ja
-## tiskin repliikit. Hinnat ovat pelin arvioita. Kympin paikan nimi tulee 10 markan tuopista (Suomi24 2004), joten tuoppi
-## oli oikeasti 10 mk; pelin hintataso on euroajan (1,70 mk), ks. V-282. Dominossa oli halpaa (Suomi24 2025).
+## tiskin repliikit. Hinnat ovat pelin arvioita. Kympin paikassa tuoppi maksoi 12 mk (käyttäjän muisti); pelin hintataso on
+## euroajan (12 mk = 2,00 mk), ks. V-282. Dominossa oli halpaa (käyttäjän muisti, Suomi24 2025): tuoppi halvempi kuin Kympissä.
 const KAJ_TISKIT := {
 	"domino": {"menu": {
-		"tuoppi": ["Tuoppi hanasta 0,5 l", 4.5, 0.14, 0.1, 0.04, 0.0],
+		"tuoppi": ["Tuoppi hanasta 0,5 l", 1.7, 0.14, 0.1, 0.04, 0.0],
 		"lonkero": ["Lonkero", 5.0, 0.14, 0.1, 0.04, 0.0],
 		"kossu": ["Kossupaukku 4 cl", 4.0, 0.12, 0.08, 0.02, 0.0]},
-		"lines": ["Pöydän alla rasahtaa lasinsiru.", "Joku huutaa jukeboksille: \"Laita se Eppu!\"", "Baarimikko pyyhkii tiskiä rätillä, joka on nähnyt parempia päiviä.",
+		"lines": ["Pöydän alla rasahtaa lasinsiru.", "Varusmiespöydässä lasketaan aamuja ja tuoppeja.", "Baarimikko pyyhkii tiskiä rätillä, joka on nähnyt parempia päiviä.",
 			"Kellarin katossa kulkee putki, jota kaikki varoo."]},
 	"marilyn": {"menu": {
 		"tuoppi": ["Tuoppi Karhua 0,5 l", 7.2, 0.14, 0.1, 0.05, 0.0],
@@ -7491,8 +7498,8 @@ const KAJ_TISKIT := {
 		"lines": ["Tanssilattialla soi Popeda.", "Ikkunapöydästä näkyy Raatihuoneentori ja taksijono.", "Tarjoilija: \"Narikka on oven vieressä.\"",
 			"Seinällä on kehystetty kuva Marilyn Monroesta."]},
 	"kympin_paikka": {"menu": {
-		"kymppi": ["Kympin tuoppi 0,5 l", 1.7, 0.14, 0.08, 0.03, 0.0],
-		"kaks": ["Kaks kympin tuoppia", 3.4, 0.28, 0.14, 0.04, 0.0],
+		"kymppi": ["Kympin paikan tuoppi 0,5 l", 2.0, 0.14, 0.08, 0.03, 0.0],
+		"kaks": ["Kaks tuoppia", 4.0, 0.28, 0.14, 0.04, 0.0],
 		"makkara": ["Lämmin makkara ja sinappi", 2.0, 0.0, 0.02, 0.02, 0.35]},
 		"lines": ["Pöydässä istuu sama porukka kuin eilen.", "Tiskillä lasketaan markkoja.", "Joku kertoo, että keskustaan on liian pitkä matka.",
 			"Ikkunasta näkyy Hoikankatu."]},
@@ -7624,9 +7631,9 @@ func _on_linja_acted(kind: String) -> void:
 const KBaariInterior := preload("res://scripts/kajaani_baari_interior.gd")
 const KBAARI_POS := {"domino": Vector3(-24000, 0, 12000), "marilyn": Vector3(-24000, 0, 16000), "kympin_paikka": Vector3(-24000, 0, 20000), "titty_twister": Vector3(-24000, 0, 24000)}
 const KBAARI_ENTER := {
-	"domino": "Domino. Portaat alas kellariin: hämärää, märkä lattia ja jukeboksi soi.",
+	"domino": "Yökerho Domino. Portaat alas kellariin: disko soi, kalja on halpaa ja varusmiehet tanssii.",
 	"marilyn": "Marilyn. Yläkerrassa tanssilattia välkkyy ja peilipallo pyörii.",
-	"kympin_paikka": "Kympin paikka. Tuoppi kymppi, telkkarissa ravit, kantapöydässä samat äijät.",
+	"kympin_paikka": "Kympin paikka. Iskelmä soi, telkkarissa ravit, kantapöydässä samat äijät.",
 	"titty_twister": "Titty Twister. Punaiset valot, lava ja tanko.",
 }
 var kbaari_int: Node3D  # nykyinen (tilassa "in_kbaari")
@@ -10610,7 +10617,7 @@ func _bar_prompt(bar: Node, talkers: Dictionary) -> void:
 	var who: String = talkers[bar.spot]
 	var sub: String = {"taneli": "Juomat ja kahvit", "siitari": "Juomat ja kahvit", "visa": "Illan pubivisa",
 		"vastaanotto": "Huoneet · Meteli", "dingo": "Nimmari · Huikka · Telkkari", "apteekki": "Käsikauppa · Reseptit",
-		"domino": "Tuoppi · Lonkero · Kossu", "titty_twister": "Tuoppi · Kuohari · Kossu", "marilyn": "Tuoppi · Drinkki · Kahvi ja konjakki", "kympin_paikka": "Kymppi tuoppi · Makkara"}.get(who, "Tanssi · Tarjoa lonkero")
+		"domino": "Tuoppi · Lonkero · Kossu", "titty_twister": "Tuoppi · Kuohari · Kossu", "marilyn": "Tuoppi · Drinkki · Kahvi ja konjakki", "kympin_paikka": "Tuoppi · Makkara"}.get(who, "Tanssi · Tarjoa lonkero")
 	_hint.text = " "
 	_talk_prompt.show_for(null, Settings.action_key("interact"), "Puhu", TALKERS[who][0], TALKERS[who][1], sub)
 
@@ -14426,6 +14433,7 @@ func _start_karaoke(duet := false) -> void:
 	var game := KaraokeGame.new()
 	game.drunk = _hand_shake()
 	game.menu_titles = KaraokeGame.menu_for("Mopolla Vaalaan")
+	game.lava = siitari_int
 	game.line.connect(siitari_int.set_screen)
 	game.finished.connect(func(score: float) -> void:
 		game.queue_free()
@@ -18551,6 +18559,7 @@ func _load_game() -> void:
 	siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name)
 	_ammunta_day = cfg.get_value("paivarajat", "ammunta", -1)
 	_sulkeiset_day = cfg.get_value("paivarajat", "sulkeiset", -1)
+	_sulkeiset_kerta = cfg.get_value("paivarajat", "sulkeiset_kerta", 0)
 	_cooper_day = cfg.get_value("paivarajat", "cooper", -1)
 	_vala_day = cfg.get_value("paivarajat", "vala", -1)
 	_sotku_day = cfg.get_value("paivarajat", "sotku", -1)
@@ -18721,6 +18730,7 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("siitari", "pitsahaaste", {"paiva": pitsa_day, "ennatys": pitsa_best, "nimi": pitsa_best_name})
 	cfg.set_value("paivarajat", "ammunta", _ammunta_day)
 	cfg.set_value("paivarajat", "sulkeiset", _sulkeiset_day)
+	cfg.set_value("paivarajat", "sulkeiset_kerta", _sulkeiset_kerta)
 	cfg.set_value("paivarajat", "cooper", _cooper_day)
 	cfg.set_value("paivarajat", "vala", _vala_day)
 	cfg.set_value("paivarajat", "sotku", _sotku_day)
@@ -21153,6 +21163,8 @@ func _day_rhythm() -> void:
 		_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.5, 0.97, rain))
 		if valo_ohitus.is_valid():
 			valo_ohitus.call()
+		# Yögolfin rata sytyttää omat valonsa (yogolf_rata.gd), joten kartan valot ovat silloin pois.
+		get_tree().call_group(Katuvalot.RYHMA, "aseta", e < Katuvalot.SYTTYY and not valo_ohitus.is_valid())
 
 
 ## Valveilla oloa päivän alusta (min): yli puolenyön kello jatkaa yli 1440:n.
@@ -21853,7 +21865,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit":
+				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -22692,10 +22704,15 @@ func _maybe_screenshot() -> void:
 				get_viewport().disable_3d = not piirto
 				await get_tree().process_frame  # heti kuvan jälkeen painettu näppäin jäisi pelin ruudulta näkemättä
 			# Kävely oikeilla ohjaimilla: hahmo käännetään kohti reittipistettä ja "eteen" pohjassa (rinteet, seinät ja
-			# lauteet kuten pelaajalla). Jumiin jäädessä (ei edistystä 1,5 s) kuva ja seuraava piste.
-			var walk := func(points: Array, tag: String) -> float:
+			# lauteet kuten pelaajalla). Jumiin jäädessä (ei edistystä 1,5 s) este kierretään kuten pelaaja tekisi: ruutu
+			# merkitään varatuksi ja haetaan uusi reitti (kierra), enintään 6 kertaa. Ensimmäisestä jumista kuva ja esteen nimi.
+			var walk := func(points: Array, tag: String, kierra: Callable) -> float:
 				Input.action_press("forward")
-				for wp in points:
+				var kierroksia := 0
+				var wi := -1
+				while wi < points.size() - 1:
+					wi += 1
+					var wp: Vector3 = points[wi]
 					var goal: Vector3 = mokki.gpos(wp)
 					var best := INF
 					var still := 0
@@ -22714,13 +22731,24 @@ func _maybe_screenshot() -> void:
 								print("KORJAUS %s: jumissa paikassa %s (kohde %s, matkaa %.1f m)" % [tag,
 									mokki.to_local(walker_out.global_position), wp, d.length()])
 								Input.action_release("forward")
-								var jc := Camera3D.new()
-								add_child(jc)
-								jc.look_at_from_position(walker_out.global_position + Vector3(0, 7, 6), walker_out.global_position)
-								jc.current = true
-								await kuva.call("jumi_" + tag)
-								jc.queue_free()
-								walker_out.activate_camera()
+								for si in walker_out.get_slide_collision_count():
+									var osuma := walker_out.get_slide_collision(si)
+									print("KORJAUS %s: este %s, kohta %s, normaali %s" % [tag, osuma.get_collider().get_path(),
+										mokki.to_local(osuma.get_position()), osuma.get_normal().snapped(Vector3.ONE * 0.01)])
+								if kierroksia == 0:
+									var jc := Camera3D.new()
+									add_child(jc)
+									jc.look_at_from_position(walker_out.global_position + Vector3(0, 7, 6), walker_out.global_position)
+									jc.current = true
+									await kuva.call("jumi_" + tag)
+									jc.queue_free()
+									walker_out.activate_camera()
+								if kierroksia < 6:
+									kierroksia += 1
+									var uusi: Array = kierra.call(mokki.to_local(walker_out.global_position), wp, points[-1])
+									if not uusi.is_empty():
+										points = uusi
+										wi = -1
 								Input.action_press("forward")
 								break
 						await get_tree().physics_frame
@@ -22791,6 +22819,12 @@ func _maybe_screenshot() -> void:
 						prev[n] = c
 						queue.append(n)
 				return []
+			# Este edessä: ruutu puoli metriä kävelijästä kohti jumiin jäänyttä pistettä (naapureineen) varatuksi ja uusi reitti.
+			var kierra := func(tassa: Vector3, wp: Vector3, loppu: Vector3) -> Array:
+				var su := Vector2(wp.x - tassa.x, wp.z - tassa.z).normalized()
+				for m: float in [0.4, 0.7]:
+					ground[roundi((tassa.x + su.x * m - x0) / CELL) * 1000 + roundi((tassa.z + su.y * m - z0) / CELL)] = INF
+				return find_path.call(tassa, loppu)
 			var start: Vector3 = Mokki.KORJAUS_OVI_LOCAL + Vector3(-4.0, 0, 0)
 			walker_out.global_position = mokki.gpos(start) + Vector3(0, 0.5, 0)
 			await frames.call(10)
@@ -22822,7 +22856,7 @@ func _maybe_screenshot() -> void:
 					route.append_array(osa)
 					mista = vali
 				print("KORJAUS %s: reitti %d pistettä" % [step, route.size()] if not route.is_empty() else "KORJAUS %s: EI REITTIÄ %s -> %s" % [step, here, routes[step][-1]])
-				var miss: float = await walk.call(route if not route.is_empty() else routes[step], step)
+				var miss: float = await walk.call(route if not route.is_empty() else routes[step], step, kierra)
 				print("KORJAUS %s: kävely perillä %.2f m päässä, paikka %s" % [step, miss, mokki.to_local(walker_out.global_position)])
 				if miss > 0.6:
 					walker_out.global_position = mokki.gpos(routes[step][-1]) + Vector3(0, 0.3, 0)  # jatketaan, vika kirjattu
@@ -25146,6 +25180,7 @@ func _maybe_screenshot() -> void:
 			mopo_trip.stop()
 			_on_mopo_arrived()
 			_note.visible = false
+			clock_min = 19.0 * 60.0  # valomerkki ei keskeytä
 			siitari_int.walker.position = siitari_int.spots.karaoke[0]
 			var bot := func(kg: CanvasLayer, skill: float, label: String) -> void:
 				# Painaa jokaisen nuotin ajallaan (skill 1 = täydellinen; pienempi = osa ohi ja painallukset myöhässä), pitää pitkät.
@@ -25178,12 +25213,82 @@ func _maybe_screenshot() -> void:
 			var kg: CanvasLayer = _karaoke_game()
 			print("KARAOKE valikko: %s, rahaa %.2f" % [str(kg.menu_titles.map(func(m): return m[1])), money])
 			await snap.call("_a_valikko.png")
-			kg._menu_i = 1
-			kg._choose(1)
-			print("KARAOKE aito %s, nuotteja %d, pituus %.1f s, soi %s" % [kg.real, kg._notes.size(), kg._end, kg._track != null and kg._track.playing])
-			await bot.call(kg, 1.0, "b_aito_taydellinen")
+			# Laulupeli (laulu_game.gd): botti laulaa puhtaasti, epävireisesti (2,6 puolisävelaskelta ylhäältä) ja kännissä.
+			# Kaksi jälkimmäistä ilman raitaa nelinkertaisella nopeudella.
+			for tapa: Array in [["b_puhdas", 0.0, 0.0], ["b_ohi", 2.6, 0.0], ["b_kanni", 0.0, 0.8]]:
+				kg._choose(1)
+				var lg: CanvasLayer = kg.laulu
+				if lg == null or not lg._saestys.playing:
+					print("TESTI VIKA laulupeli ei alkanut")
+					break
+				lg.botti = true
+				lg.drunk = tapa[2]
+				if tapa[0] != "b_puhdas":
+					lg._saestys.stop()
+					Engine.time_scale = 4.0
+				var kuvat := {"alku": 1.0, "sae": 8.2, "tauko": 15.4, "hurma": 0.0, "kerto": 36.0}
+				var pohja := 1.0
+				var sakeet: Array = lg._sakeet  # lg vapautuu heti lopetettuaan
+				var tulos := {"s": -1.0}
+				lg.finished.connect(func(s: float) -> void: tulos.s = s)
+				var haukko := 0
+				var kasi := INF  # sormien lyhin etäisyys mikkitelineen varteen (m)
+				var taso := [-200.0, -200.0]  # lauluväylän huippu laulaessa ja tauolla (dB)
+				var kierto := 1.0
+				while is_instance_valid(lg) and not lg._done:
+					await get_tree().process_frame
+					if not is_instance_valid(lg) or lg._done:
+						break
+					var ni: int = lg.nuotti(lg._t + 0.02)
+					if ni >= 0:
+						lg.botti_savel = lg.savel(lg._n[ni], lg._t + 0.02) + tapa[1]
+					lg.botti_laulaa = ni >= 0
+					pohja = minf(pohja, lg._ilma)
+					var bdy: Node3D = siitari_int.walker._body
+					for luu: String in ["hand_l", "hand_r", "middle_03_l", "middle_03_r", "index_03_l", "index_03_r"]:
+						if bdy.skeleton.find_bone(luu) >= 0:
+							var kp: Vector3 = siitari_int.to_local(bdy.to_global(bdy.bone_position(luu)))
+							kasi = minf(kasi, Vector2(kp.x + 5.5, kp.z - 3.0).length() - 0.02)
+					var tb := AudioServer.get_bus_index("Laulu")
+					if lg._laulaa:
+						taso[0] = maxf(taso[0], AudioServer.get_bus_peak_volume_left_db(tb, 0))
+						kierto = maxf(kierto, lg._fx.pitch_scale)
+					elif lg._t > 15.5 and lg._t < 15.9:
+						taso[1] = maxf(taso[1], AudioServer.get_bus_peak_volume_left_db(tb, 0))
+					haukko += 1 if lg._haukkoo else 0
+					for kn: String in kuvat.keys():
+						if (kn == "hurma" and lg._sali_t > 0.0 and lg._sali_t < 1.6) or (kn != "hurma" and lg._t >= kuvat[kn]):
+							kuvat.erase(kn)
+							if tapa[0] == "b_puhdas" or kn == "sae":
+								await snap.call("_%s_%s.png" % [tapa[0], kn])
+							break
+				Engine.time_scale = 1.0
+				var arviot := {}
+				for sk: Dictionary in sakeet:
+					arviot[sk.arvio] = arviot.get(sk.arvio, 0) + 1
+				print("LAULU %s: tulos %.2f, säkeet %s, ilma alimmillaan %.2f, haukkoi %d ruutua" % [tapa[0], tulos.s, arviot, pohja, haukko])
+				print("LAULU %s: käsi telineestä %.3f m, lauluväylä %.0f dB laulaessa ja %.0f dB tauolla, sävelen vääntö enintään %.3f" % [
+					tapa[0], kasi, taso[0], taso[1], kierto])
+				if kasi < 0.03:
+					print("TESTI VIKA laulaja koskee mikkitelineeseen (%.3f m)" % kasi)
+				if tapa[0] == "b_puhdas" and (taso[0] < -40.0 or taso[1] > -45.0 or kierto > 1.01):
+					print("TESTI VIKA lauluraita ei seuraa laulamista")
+				if tapa[0] == "b_ohi" and kierto < 1.08:
+					print("TESTI VIKA ohi laulettu ääni ei vääntynyt")
+				if (tapa[0] == "b_puhdas") != (tulos.s >= KARAOKE_RAIKUU):
+					print("TESTI VIKA laulupelin %s: tulos %.2f" % [tapa[0], tulos.s])
+				await get_tree().create_timer(1.0).timeout
+				if siitari_int.hurma != 0.0 or not siitari_int.walker._cam.current or CamCtl.free_mouse:
+					print("TESTI VIKA laulupelin jälkeen: hurma %.1f, kamera %s, hiiri %s" % [siitari_int.hurma, siitari_int.walker._cam.current, CamCtl.free_mouse])
+				money = 50.0
+				_on_siitari_acted("karaoke")
+				kg = _karaoke_game()
+			kg._choose(2)
+			print("KARAOKE äänite '%s': aito %s, nuotteja %d" % [kg._title, kg.real, kg._notes.size()])
+			if not kg.real:
+				print("TESTI VIKA karaoken äänite ei alkanut")
+			await bot.call(kg, 1.0, "b2_aito_taydellinen")
 			await get_tree().create_timer(1.0).timeout
-			print("KARAOKE aito täydellinen: viesti '%s', tila %s" % [_msg.text.replace("\n", " "), state])
 			money = 50.0
 			_on_siitari_acted("karaoke")
 			kg = _karaoke_game()
@@ -26704,10 +26809,7 @@ func _maybe_screenshot() -> void:
 				else:
 					c.play(anim, 0.0)
 				if i == 0 and "--karki" in OS.get_cmdline_user_args():  # rinnan kärki: muotoillun verkon uloin piste (z)
-					var bm: MeshInstance3D = null
-					for mi in c.skeleton.get_children():
-						if mi is MeshInstance3D and (bm == null or mi.mesh.surface_get_array_len(0) > bm.mesh.surface_get_array_len(0)):
-							bm = mi
+					var bm: MeshInstance3D = c.body_mi
 					var arrs: Array = bm.mesh.surface_get_arrays(0)
 					var sv: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
 					var ru: PackedVector2Array = arrs[Mesh.ARRAY_TEX_UV2]
@@ -26718,10 +26820,7 @@ func _maybe_screenshot() -> void:
 								best = k
 						print("KARKI puoli %d: muotoiltu %s lepo %s" % [side, sv[best], ru[best]])
 				if i == 0 and "--mittaa" in OS.get_cmdline_user_args():
-					var body: MeshInstance3D = null
-					for mi in c.skeleton.get_children():
-						if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-							body = mi
+					var body: MeshInstance3D = c.body_mi
 					var verts: PackedVector3Array = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 					for y in [0.85, 0.9, 0.95, 1.1, 1.3]:
 						var lo := 9.0
@@ -28800,6 +28899,12 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await get_tree().create_timer(0.5).timeout
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_peli.png"))
+			# --odota=N: peli seisoo N peliruutua ennen Esciä (seisovan pelin virheet, esim. kertyvä asennon kierto).
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--odota="):
+					for i in int(a.trim_prefix("--odota=")):
+						await get_tree().process_frame
+					print("PINGIS ESC odotettu %s ruutua" % a.trim_prefix("--odota="))
 			print("PINGIS ESC ohje: ", pg._help.get("_text") if is_instance_valid(pg) else "-")
 			var esc := InputEventKey.new()
 			esc.keycode = KEY_ESCAPE
@@ -30243,7 +30348,9 @@ func _maybe_screenshot() -> void:
 			for v in kviews + [["_ylhaalta", Vector3(-330, 520, 60), Vector3(-330, 0, 60)], ["_piha", Vector3(-185, 22, 150), Vector3(-215, 2, 118)],
 					["_piha_matala", Vector3(-190, 2.2, 140), Vector3(-225, 3, 118)], ["_pelto", Vector3(-300, 6, 20), Vector3(-420, 0, 50)],
 					["_mokilta", Vector3(-20, 3, 40), Vector3(-200, 3, 110)], ["_tie", Vector3(-150, 4, 60), Vector3(-260, 1, 100)]]:
-				kc.look_at_from_position(mokki.gpos(Vector3(v[1].x, 0, v[1].z)) + Vector3(0, v[1].y, 0), mokki.gpos(Vector3(v[2].x, 0, v[2].z)) + Vector3(0, v[2].y, 0))
+				kc.look_at_from_position(mokki.gpos(Vector3(v[1].x, 0, v[1].z)) + Vector3(0, v[1].y, 0), mokki.gpos(Vector3(v[2].x, 0, v[2].z)) + Vector3(0, v[2].y, 0),
+						Vector3.FORWARD if v[0] == "_ylhaalta" else Vector3.UP)
+				_env.fog_enabled = v[0] != "_ylhaalta"  # 520 metristä usva peittäisi koko pihan
 				for i in 8:
 					await get_tree().process_frame
 				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", v[0] + ".png"))
@@ -31556,6 +31663,25 @@ func _maybe_screenshot() -> void:
 					print("TESTI VIKA baariin %s ei päästy (tila %s)" % [kind, state])
 					continue
 				await shot.call("_%s.png" % kind)
+				# Soittolista (baarimusiikki.gd): biisi soi, seuraava vaihtaa sen, ja Sfx-musiikki (kabinetti) vaientaa sen.
+				var mus: Node = kbaari_int.musiikki
+				var eka: String = mus.nimi()
+				if not mus.soi():
+					print("TESTI VIKA %s: musiikki ei soi" % kind)
+				mus.seuraava()
+				print("KBAARI %s: %d biisiä, '%s' -> '%s'" % [kind, mus.lista.size(), eka, mus.nimi()])
+				if mus.nimi() == eka or not mus.soi():
+					print("TESTI VIKA %s: biisi ei vaihtunut" % kind)
+				if kind == "titty_twister":
+					Sfx.music_play(0.1, 0.0, Sfx.SONG_KABINETTI)
+					for i in 5:
+						await get_tree().process_frame
+					if mus.soi():
+						print("TESTI VIKA %s: soittolista soi kabinetin musiikin päällä" % kind)
+					Sfx.music_stop(0.05)
+					await get_tree().create_timer(0.3).timeout
+					if not mus.soi():
+						print("TESTI VIKA %s: soittolista ei jatkunut kabinetin jälkeen" % kind)
 				var sm := 0
 				for c in kbaari_int._seated:
 					sm += Asento.solids(c, kbaari_int, 2.0)
@@ -33360,6 +33486,16 @@ func _maybe_screenshot() -> void:
 					im.save_png(path.replace(".png", "_%s%s.png" % [nimi, z[0]]))
 					if z[1] == 1.0:
 						pk_cmp.append(im.get_region(vr))
+				if nimi == "kajaani":  # baarit ja yökerhot kartalla (kajaani.gd KAJ_PAIKAT), keskustan kuva Dominon kohdalta
+					for pk_b: String in ["Pitkä Taneli", "Domino", "Marilyn", "Titty Twister", "Kympin paikka"]:
+						if not _paper._vpois.any(func(q: Array) -> bool: return q[0] == pk_b and q[2] in ["bar", "club"]):
+							print("TESTI VIKA kajaani: %s puuttuu paperikartalta" % pk_b)
+					_paper._vzoom = 1.0
+					_paper._vcenter = Vector2(kajaani.spots.domino[0].x, kajaani.spots.domino[0].z)
+					_paper._view.queue_redraw()
+					for i in 3:
+						await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_kajaani_baarit.png"))
 				_paper.toggle()
 				if nimi in ["kajaani", "varuskunta"]:
 					# Oma kohde 150 m koilliseen: kompassi tulee näkyviin (--nohud piilottaa HUDin, joten kuvaa varten

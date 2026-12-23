@@ -566,6 +566,12 @@ func _alusta() -> void:
 	_vie()
 
 
+## Hahmolle lisättiin tai siltä poistettiin osa, joka seuraa kasvoja (mpfb_parta.gd hahmolle).
+func uudet_osat() -> void:
+	if _runko != null:
+		_alusta()
+
+
 ## Ilmeverkon lähdeverkko (tai verkko itse, jos se ei ole tämän skriptin rakentama): uudelleenrakennus ei kasaa
 ## muotoavaimia muotoavainten päälle, ja takaisin vaihdettu ilmeverkko löytyy välimuistista. Tieto on taulussa eikä
 ## verkon metatiedoissa, koska verkon kopioijat (amatoori_asu.gd _inset_body) kopioivat metatiedot kopioon.
@@ -1153,8 +1159,8 @@ static func _suun_verkko(r: Dictionary) -> ArrayMesh:
 
 ## Kulmakarvat ja ripset: piste seuraa rungon kolmea lähintä yhdistettyä pistettä (paino 1 / d²).
 ## xf = lisäverkon avaruus -> rungon verkon avaruus.
-## Parta (mpfb_parta.gd) on kopioita ihon pisteistä (metatieto "iho" = yhden kuoren pisteiden paikat): muotoavaimet saadaan
-## suoraan samoista ihon pisteistä. Mukaan vain kanavat, jotka liikuttavat partaa.
+## Parran (mpfb_parta.gd) jokaisella pisteellä on juuri ihossa (metatiedot "juuri" = juuren numero, "iho" = juuren kolmion
+## kärjet ja "iho_w" = painot): muotoavaimet saadaan samoista ihon pisteistä. Mukaan vain kanavat, jotka liikuttavat partaa.
 static func _parran_verkko(src: ArrayMesh, r: Dictionary) -> ArrayMesh:
 	if src == null or not src.has_meta("iho"):
 		return null
@@ -1170,10 +1176,14 @@ static func _parran_verkko(src: ArrayMesh, r: Dictionary) -> ArrayMesh:
 		if on[k] == 1:
 			paikat[rep[k]] = k
 	var iho: PackedVector3Array = src.get_meta("iho")
+	var iho_w: PackedVector3Array = src.get_meta("iho_w")
+	var juuri: PackedInt32Array = src.get_meta("juuri")
 	var kk := PackedInt32Array()
 	kk.resize(iho.size())
 	for i in iho.size():
 		kk[i] = paikat.get(iho[i], -1)
+	var siirto := PackedVector3Array()  # juurten siirto yhdessä kanavassa
+	siirto.resize(iho_w.size())
 	var arr := src.surface_get_arrays(0)
 	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var out := ArrayMesh.new()
@@ -1190,11 +1200,15 @@ static func _parran_verkko(src: ArrayMesh, r: Dictionary) -> ArrayMesh:
 				suurin = maxf(suurin, dk[k].length_squared())
 		if sqrt(suurin) * s < 0.0003:
 			continue
+		for i in iho_w.size():
+			var q := Vector3.ZERO
+			for j in 3:
+				if kk[i * 3 + j] >= 0:
+					q += dk[kk[i * 3 + j]] * iho_w[i][j]
+			siirto[i] = q * s
 		var dv := vs.duplicate()
 		for i in vs.size():
-			var k := kk[i % iho.size()]
-			if k >= 0:
-				dv[i] = vs[i] + dk[k] * s
+			dv[i] = vs[i] + siirto[juuri[i]]
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = dv
@@ -1203,7 +1217,7 @@ static func _parran_verkko(src: ArrayMesh, r: Dictionary) -> ArrayMesh:
 		out.add_blend_shape(nimet[c])
 	if muodot.is_empty():
 		return null
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, muodot, {}, src.surface_get_format(0) & _SAILYTA)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, muodot, src.get_meta("lods", {}), src.surface_get_format(0) & _SAILYTA)
 	_kopioi(src, out)
 	Lukko.aseta(_lahteet, out.get_instance_id(), src)
 	Lukko.aseta(_valimuisti, avain, {"mesh": out, "src": src})
