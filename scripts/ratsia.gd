@@ -8,6 +8,7 @@ const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mopo := preload("res://scripts/mopo.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 
 const COP := {"kuka": "roivainen", "shirt": Color(0.12, 0.16, 0.3), "pants": Color(0.1, 0.12, 0.22), "shoes": Color(0.05, 0.05, 0.05),
 	"shoe": "nauhakenka", "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15), "height": 1.84, "belly": 0.3}
@@ -52,11 +53,10 @@ func setup(at: Vector3, dir: Vector3, side: Vector3, half_w: float, ground: Call
 	var sp := at + side * (half_w - 0.6) + dir * 7.0
 	stop_pos = Vector3(sp.x, ground.call(sp.x, sp.z), sp.z)
 	var cw := at + side * (half_w + 0.6) + dir * 9.5
-	_cop_wave = Looks.make(self, COP)
+	_cop_wave = konstaapeli(self)
 	_cop_wave.position = Vector3(cw.x, ground.call(cw.x, cw.z), cw.z)
 	_cop_wave.rotation.y = B.yaw_to(-dir)
 	_cop_wave.play("Idle", 0.0)
-	Looks.add_cap(_cop_wave)
 	# Pysäytetty mopopoika auton takana: mopo, poika ja tarkastava konstaapeli.
 	var mb := at + side * (half_w + 2.4) - dir * 5.5
 	var mp := Node3D.new()
@@ -70,13 +70,23 @@ func setup(at: Vector3, dir: Vector3, side: Vector3, half_w: float, ground: Call
 	_teen.rotation.y = B.yaw_to(-side)
 	_teen.play("Idle_Talking", 0.0)
 	var cp := mb - side * 1.3 + dir * 0.2
-	_cop_check = Looks.make(self, COP2)
+	_cop_check = konstaapeli(self, COP2, "metalli")
 	_cop_check.position = Vector3(cp.x, ground.call(cp.x, cp.z), cp.z)
 	_cop_check.rotation.y = B.yaw_to(side)
 	_cop_check.play("Idle_Talking", 0.0)
-	Looks.add_cap(_cop_check)
 	for who in [_cop_wave, _cop_check, _teen]:
 		_bubbles[who] = B.bubble(who, Vector3(0, 2.0, 0), Color.WHITE, 1.0)
+
+
+## Konstaapeli virkalakki päässä (lakit.gd). Sama kaikille pelin poliiseille: Roivainen, getaway-partio, patsas.
+## suikka = "" (koppalakki), "metalli" (vanha suikka, metallimerkki ja hihna) tai "kangas" (uudempi, kangasmerkki).
+static func konstaapeli(parent: Node3D, asu := COP, suikka := "") -> Node3D:
+	var c := Looks.make(parent, asu)
+	if suikka != "":
+		Lakit.suikka(c, suikka)
+	else:
+		Lakit.koppalakki(c, "poliisi")
+	return c
 
 
 func say_wave(text: String) -> void:
