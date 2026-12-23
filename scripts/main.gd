@@ -17403,6 +17403,8 @@ func _start_race(bet: float, big: bool, temppu := false) -> void:
 	_race.drunk = tilat.value("humala")
 	_race.opp_skill = randf_range(0.6, 0.85) if big else randf_range(0.15, 0.45)
 	_race.opp_name = "Pakoputki-Pete" if big else "Tunturi-Jani"
+	_race.opp_mopo = "krossi" if big else "sportti"
+	_race.opp_vari = Color(0.85, 0.72, 0.08) if big else Color(0.75, 0.1, 0.07)
 	_race.finished.connect(_on_race_finished)
 	vl.add_child(_race)
 
@@ -24817,8 +24819,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String) -> void:
 				for i in 10:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			ratsia_force = true
 			_note.visible = false
 			for case in [["selva", 0.0], ["ratti", 0.3], ["ohitus", 0.0], ["torkea", 0.6]]:
@@ -24877,8 +24878,7 @@ func _maybe_screenshot() -> void:
 			# Mopojen kiihdytys: Zabukin pihan mopopojat, kisa (botti lähtee vihreällä ja vaihtaa vihreällä alueella).
 			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var snap := func(name: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			_start_mopo()
 			var vl: Node3D = mopo_trip.vaala
 			_note.visible = false
@@ -28528,8 +28528,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String) -> void:
 				for i in 30:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			Input.action_press("forward")
 			for i in 240:
 				await get_tree().physics_frame

@@ -63,10 +63,7 @@ func setup(at: Vector3, dir: Vector3, side: Vector3, half_w: float, ground: Call
 	mp.position = Vector3(mb.x, ground.call(mb.x, mb.z), mb.z)
 	mp.rotation.y = yaw + 0.3
 	add_child(mp)
-	Mopo.build_model(mp)
-	for n in mp.find_children("*", "MeshInstance3D", true, false):
-		if (n as MeshInstance3D).material_override == B.mat(Color(0.72, 0.08, 0.06)):
-			(n as MeshInstance3D).material_override = B.mat(Color(0.1, 0.45, 0.2))
+	Mopo.build_model(mp, "sportti", Color(0.1, 0.45, 0.2), {"tuki": true})
 	var tp := mb + side * 1.4 + dir * 0.4
 	_teen = Looks.make(self, TEEN)
 	_teen.position = Vector3(tp.x, ground.call(tp.x, tp.z), tp.z)

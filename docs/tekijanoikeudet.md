@@ -123,6 +123,15 @@
 
 - **Hoikankankaan varuskunnan talojen korkeudet, kattomuodot ja puut:** Maanmittauslaitoksen laserkeilausaineisto 2020 (Swissphoto Kajaani, harvennettu, ruutu Q5214D4), CC BY 4.0, Kapsin peili `kartat.kapsi.fi/files/laser/`. Työkalut `tools/kartta/varuskunta_laser.py` ja `varuskunta_puut.py`.
 
+## Mopot
+
+Mopojen mallit (`mopo_malli.gd`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): luokka
+Category:Tunturi mopeds, tiedostot `Tunturi_mopes_1972.jpg`, `Pappa-Tunturi_(01).jpg`, `Pappa-Tunturi_(02).jpg`,
+`Tunturi_Sport_50cc.jpg`, `Tunturi82.JPG`, `Tunturi-tiger-8547721076fabbaa-large.jpg` ja `Tiger_aqua.jpg` sekä
+`Puch_Monza_4-speed_1986.jpg` ja `Helkama_Raisu.jpg`. Malleissa ei ole valmistajien merkkejä.
+Tarakan kaljakori (`kaljakori.gd`) on samoin tehty itse; muotoa katsottu luokasta Category:Beer crates
+(`BIB_-_Bierkasten.jpg`, `Bierkasten_001.jpg`, `Bierkasten_in_der_Düne.JPG`).
+
 ## Talbot Horizon ja amiksen piha (#104)
 
 Auton malli (`vehicles.gd horizon`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):

@@ -1,0 +1,58 @@
+# Kaarevat mallit (`scripts/muoto.gd`) ja mopot (`scripts/mopo_malli.gd`)
+
+Laatikoista, lieriöistä ja palloista (`B.boxm`, `B.cyl`, `B.sphere`) koottu esine näyttää läheltä palikalta. `muoto.gd` laskee
+kaarevat pinnat verkkona: osat lisätään yksi kerrallaan materiaaleineen, ja `solmu(parent)` tai `verkko()` tekee niistä yhden
+verkon, jossa on yksi pinta materiaalia kohden (vähän piirtokutsuja).
+
+| Funktio | Mitä tekee | Esimerkki |
+|---|---|---|
+| `runko(osat, mat)` | kappale sivukuvasta: `[z, ylä, ala, puolileveys]` peräkkäin | tankki, penkki, lyhtykotelo |
+| `loft(renkaat, mat)` | kappale vapaista poikkileikkauksista (`soikio` tekee renkaan) | levyhaarukka, sylinterin rivat |
+| `sorvi(a, suunta, profiili, mat)` | pyörähdyskappale: `Vector2(säde, matka)` | lyhty, kopat, kahva, vaimennin |
+| `putki` / `putket(pts, r, mat)` | taivutettu putki pisteiden kautta (`putket` = molemmat puolet) | runko, ohjaustanko, teline |
+| `levy(piiri, puolileveys, pyoristys, mat)` | silhuetti `(z, y)` paksuutena, reunat pyöristetty (`pyorista` nurkat) | levyrunko, ketjukotelo, kylkikilpi |
+| `kouru(polku, lev, syv, mat)` | kaareva lokasuoja | lokasuojat, roiskeläpät |
+| `tarra(ala, yla, w, mat)` | koriste kappaleen kyljen pintaa pitkin (`kylki` laskee pinnan, `kentta` muodon) | tankin raidat |
+| `pyora(r, g, materiaalit)` | pinnapyörä: rengas, vanne, ristiin pinnatut pinnat ja napa | mopojen pyörät |
+| `jousi(a, b, …)` | kierrejousi | iskarit |
+
+- Verkon laskenta vie kymmeniä millisekunteja: pidä valmis verkko staattisessa välimuistissa (`Lukko`), kuten `mopo_malli.gd`.
+- Vaihdettava väri annetaan `set_surface_override_material`:lla, jolloin sama verkko käy kaikille väreille.
+- `levy`: nurkan säteen on oltava vähintään reunan pyöristys, muuten sisennetty reuna leikkaa itsensä. Silloin lokiin tulee
+  "Muoto.kansi: reuna leikkaa itsensä", ja kylki jää auki.
+
+## Mopot
+
+`Mopo.build_model(parent, tyyli, väri, valinnat)` palauttaa pyörien kääntöpisteet `[etu, taka]`. Esikuvat ovat 70- ja 80-luvun
+suomalaisia mopoja (kuvat: `docs/tekijanoikeudet.md`).
+
+| Tyyli | Malli | Missä |
+|---|---|---|
+| `pappa` | levyrunko, harmaat suojukset, tavarateline | oma mopo, turnajaiset |
+| `sportti` | putkirunko, kromilokasuojat, pitkä penkki, vilkut | mopopojat (Tunturi-Jani), pihanuoret, ratsian poika |
+| `krossi` | korkea muovilokari, nappularenkaat, maski | mopopojat (Pakoputki-Pete), pihanuoret |
+
+Valinnat: `tuki` (seisontatuki alhaalla, parkissa), `peilit` (oletus päällä, turnajaisissa irti), `kilpi` (rekisteriteksti) ja
+`kori` (kaljakori papan tarakalla, kaksi kumihihnaa ja koukut sivuputkissa). Kori on omalla mopolla; `mopo.gd set_passenger`
+piilottaa sen, kun kyydissä on joku. Kori itse on `scripts/kaljakori.gd` (24 pulloa, 0,40 × 0,27 × 0,30 m), ja samat korit ovat
+Kaljakorikeinussa ja rullalautatempussa (`rikos/temput.gd _t5_kori`).
+
+Kaikilla on samat mitat, koska ajoasento (`pose_rider`), keulintatemppu ja tavarateline nojaavat niihin: akselit
+(0; 0,3; −0,58) ja (0; 0,3; 0,6), renkaan säde 0,3, kahvojen päät (±0,35; 1,08; −0,46), penkin pinta 0,89, jalkatapit
+y 0,213 (kengänpohjan alla) ja papan telineen kansi 0,835.
+
+Testit:
+
+- `tools/testit/aja.sh tscn tools/testit/mopo_kuvat.tscn [--tyyli=pappa]`: kuvat joka suunnasta, mittojen tarkistus ja verkon koko.
+- `tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn [--osa=pappa|sportti|krossi|kyyti|ritari]`: kuljettaja jokaisen mallin
+  satulassa, kyytiläinen ja turnajaisten ritari: läpimenotarkistus, ote kahvoista (ranne tavoitteessa, sormet kahvan ympärillä) ja
+  lähikuvat käsistä.
+
+### Ajoasento
+
+`Mopo.istu(hahmo, tyyli)` asettaa lantion ja etunojan (`ISTUMA`), ja `Mopo.pose_rider(hahmo)` kädet ja jalat, kun hahmo on puussa.
+
+- **Kädet:** `Mopo.tartu(hahmo, "_l" tai "_r")` laskee sylinteriotteen (`ote.gd`) kahvan akselille (`MopoMalli.OTE`, `OTE_R`): kämmen
+  painaa päältä, sormet kiertyvät kumin ympäri. Käsivarsi on olkapäästä ranteeseen 0,53 m, joten lantio ja etunoja on valittu niin,
+  että ranne yltää kahvaan. Jos nojaa muutetaan (keulinta, osuma turnajaisissa), tarkista, että käsi yltää yhä.
+- **Jalat:** kengänpohja vaakaan jalkatapin päälle; polvet tankin sivuille. Tankin takapää on reisien kohdalla kapea.
