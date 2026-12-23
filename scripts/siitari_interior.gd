@@ -429,6 +429,17 @@ func to_stage() -> void:
 		_singing = 0.01
 
 
+## Laulupelin (laulu_game.gd) näyttämö: laulajan paikka, katto kuvan ajaksi ([koko, paikka, tummennus]), laulajan kuva ja
+## kuva saliin ([kamera, katse, fov]) ja karaokeruutu. Lavalla olevat muut kääntyvät hekin saliin päin.
+func laulu_paikka() -> Dictionary:
+	for c: Node3D in lavalla + ([helena] if _helena_lavalla and helena != null else []):
+		c.rotation.y = B.yaw_to(Vector3(1, 0, -0.15))
+	return {"kohta": Vector3(-6.12, 0.35, 3.0), "mikki": Vector3(-5.5, 0, 3.0), "ruutu": _screen, "huuto": "SIITARI RAIKUU!",
+		"katto": [[Vector3(16.2, 0.1, 11.2), Vector3(0, 3.05, 0), 0.0], [Vector3(16.2, 2.5, 0.1), Vector3(0, 1.8, 5.55), 0.3]],
+		"kuva": [Vector3(-3.6, 1.95, 4.45), Vector3(-5.95, 1.42, 3.05), 40.0],
+		"sali": [Vector3(-7.3, 2.35, 4.35), Vector3(-1.6, 0.35, 0.6), 58.0]}
+
+
 ## Yleisö mukaan karaoken hurmokseen (laulu_game.gd) tai takaisin paikoilleen: Sinikka tanssii, pöydät huutavat.
 func yleiso_mukana(on: bool) -> void:
 	_sinikka.play("Dance" if on else "Idle", 0.3)
