@@ -21,6 +21,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const V := preload("res://scripts/vehicles.gd")
+const Osat := preload("res://scripts/auto_osat.gd")
 const Hatut := preload("res://scripts/hatut.gd")
 const Pose := preload("res://scripts/pose.gd")
 const DOG := preload("res://assets/animals/ShibaInu.glb")
@@ -617,7 +618,8 @@ func _build_truck() -> void:
 	for k in 5:
 		V.part(_rig, B.boxm(Vector3(1.56, 0.05, 0.06)), Vector3(0, 1.3 + k * 0.15, -7.69), chrome)
 	for sx: float in [-1.0, 1.0]:
-		V.part(_rig, B.boxm(Vector3(0.42, 0.2, 0.06)), Vector3(sx * 0.98, 1.2, -7.68), V.lamp(Color(1.0, 0.98, 0.9)))
+		V.part(_rig, B.boxm(Vector3(0.45, 0.23, 0.05)), Vector3(sx * 0.98, 1.2, -7.68), dark)
+		Osat.umpio(_rig, Vector3(sx * 0.98, 1.2, -7.706), Vector2(0.42, 0.2))
 		V.part(_rig, B.boxm(Vector3(0.03, 0.8, 1.2)), Vector3(sx * 1.25, 2.7, -6.85), V.glass())
 		V.part(_rig, B.boxm(Vector3(0.12, 0.55, 0.22)), Vector3(sx * 1.62, 2.7, -7.35), dark)
 		V.part(_rig, B.boxm(Vector3(0.08, 0.06, 0.5)), Vector3(sx * 1.4, 2.95, -7.5), dark, Vector3(0, sx * 0.5, 0))
@@ -648,8 +650,8 @@ func _build_truck() -> void:
 	_box(_rig, Vector3(2.5, 0.05, 0.05), Vector3(0, BED_Y + 1.15, BED_Z.y), Color(0.75, 0.75, 0.78))
 	for sx: float in [-1.24, 0.0, 1.24]:
 		_box(_rig, Vector3(0.06, 1.15, 0.06), Vector3(sx, BED_Y + 0.58, BED_Z.y), Color(0.75, 0.75, 0.78))
-	V.part(_rig, B.boxm(Vector3(0.3, 0.14, 0.05)), Vector3(-1.0, 0.95, BED_Z.y + 0.05), V.lamp(Color(0.8, 0.04, 0.03)))
-	V.part(_rig, B.boxm(Vector3(0.3, 0.14, 0.05)), Vector3(1.0, 0.95, BED_Z.y + 0.05), V.lamp(Color(0.8, 0.04, 0.03)))
+	V.part(_rig, B.boxm(Vector3(0.3, 0.14, 0.05)), Vector3(-1.0, 0.95, BED_Z.y + 0.05), Osat.valolasi(Osat.PUNAINEN))
+	V.part(_rig, B.boxm(Vector3(0.3, 0.14, 0.05)), Vector3(1.0, 0.95, BED_Z.y + 0.05), Osat.valolasi(Osat.PUNAINEN))
 	# Kankaat: kyljissä lakanabanderollit, takana LUKULOMALLE! ja ohjaamon takaseinässä ABI -96. Maalatut kirjaimet.
 	for sx: float in [-1.0, 1.0]:
 		var b := _plate(_rig, "KAJAANIN LYSEON ABIT -96", Color(0.97, 0.96, 0.92), Color(0.1, 0.2, 0.65), 0.7,
