@@ -10,6 +10,7 @@ const Hatut := preload("res://scripts/hatut.gd")
 const Rannekello := preload("res://scripts/rannekello.gd")
 const Mekko := preload("res://scripts/mekko.gd")
 const Kiharat := preload("res://scripts/kiharat.gd")
+const Asu := preload("res://scripts/asu.gd")
 
 ## Pelaaja: 90-luvun tuulipuku (sininen, kolme valkoista raitaa) ja kaljamaha superhero-lihasten tilalla.
 const PLAYER := {
@@ -176,9 +177,14 @@ const TERO := {"kuka": "tero",
 const SINIKKA := {
 	"kuka": "sinikka",  # päähahmo: kasvot, joilla on ilmeet ja puhuva suu (character.gd _kasvot, docs/ilmeet.md)
 	"model": "female", "shirt": Color(0.82, 0.02, 0.1), "pants": Color(0.38, 0.5, 0.7), "shoes": Color(0.78, 0.02, 0.08),
-	"hair": "Hair_Long", "hair_color": Color(0.98, 0.92, 0.72), "height": 1.76, "shine": 0.85, "bulk": -0.2,
+	"hair": "Hair_Long", "hair_color": Color(1.0, 0.91, 0.7), "height": 1.76, "shine": 0.85, "bulk": -0.2,
 	"curves": 1.0, "bust": 2.7, "skin": Color(1.0, 0.97, 0.93), "bare_skin": Color(0.8, 0.58, 0.46), "glam": true,
 	"shorts_y": 0.8, "crop_y": 1.23, "tube_y": 1.41, "sleeve_x": 0.2, "denim": true,
+	"asu": "pommi",  # resorineuleinen tuubitoppi ja farkuista leikatut rispaantuneet minishortsit (asu.gd)
+	"tukka": "pommi",  # iso föönattu platinablondi tukka (kiharat.gd), alla MPFB:n pitkä takatukka
+	"kulmat": Color(0.42, 0.3, 0.18), "ripset": Color(0.05, 0.04, 0.04), "silmat": Color(0.22, 0.5, 0.78),
+	"meikki": {"huulet": Color(0.8, 0.04, 0.1, 0.9), "luomi": Color(0.34, 0.2, 0.14, 0.55), "kynnet": Color(0.8, 0.03, 0.08, 1.0),
+		"kulmat": Color(0.34, 0.24, 0.15, 0.65)},
 	"shoe": "sandaali",  # punaiset avokärkiset sandaalit, punaiset varpaankynnet (#273), myös tanssissa (#274); bikinissä paljas
 	"mpfb_kind": "f_sinikka",  # f_slim isommilla rinnoilla (luo_hahmot.py f_sinikka, cupsize 0,95; käyttäjä 2026-12-20)
 	"tyyli": "viehkea",  # liiketyyli täydellä painolla: keinuva kävely ja seisonta paino yhdellä jalalla (docs/liiketyyli.md)
@@ -194,7 +200,7 @@ static func sinikka_bikini() -> Dictionary:
 	var look: Dictionary = SINIKKA.duplicate()
 	look.merge({"shirt": Color(0.9, 0.05, 0.12), "pants": Color(0.9, 0.05, 0.12), "shoes": Color(0.95, 0.75, 0.62), "shine": 0.7,
 		"denim": false, "string_bikini": true, "shoe": "paljas"}, true)
-	for k in ["crop_y", "tube_y", "sleeve_x", "shorts_y"]:
+	for k in ["crop_y", "tube_y", "sleeve_x", "shorts_y", "asu"]:
 		look.erase(k)
 	return look
 
@@ -322,7 +328,7 @@ const MINTTU := {"kuka": "minttu",
 }
 ## Katja: hevarikaunotar ja motoristi (käyttäjän ohje 2026-12-23: "enemmän hevari kaunottaren"). Iso musta tukka (tukka
 ## "hevari": kiharat.gd, alla MPFB:n pitkä takatukka), tumma silmämeikki, punaiset huulet ja mustat kynnet (meikki.gd),
-## hihaton lyhyeksi leikattu Routasielun bändipaita ja kivipestyt revityt farkut (asu "hevari": hevariasu.gd), niittivyö,
+## hihaton lyhyeksi leikattu Routasielun bändipaita ja kivipestyt revityt farkut (asu "hevari": asu.gd), niittivyö,
 ## -rannekkeet ja kaulapanta (niitit.gd) ja mustat saappaat. Muodot Sinikan tasoa (runko f_sinikka).
 ## Vanhan mallin avaimet (shine, denim, belt_*, long_hair) ovat mukana vain, jos MPFB-vartaloa ei ole.
 const KATJA := {"kuka": "katja",
@@ -561,23 +567,152 @@ static func add_felt_hat(g: Node3D, col: Color, k := 1.0) -> void:
 	load("res://scripts/lakit.gd").huopahattu(g, col, k)
 
 
-## Glamour-asusteet päähän: leveälierinen olkihattu punaisella nauhalla ja kultaiset rengaskorvakorut. Mitat hahmon avaruudessa pääluun lepopaikasta (kuten lippis, CAP_OFFSET). with_hat = false: ilman hattua.
+## Glamour-asusteet päähän: leveälierinen olkihattu punaisella nauhalla ja kultaiset rengaskorvakorut. Mitat hahmon
+## avaruudessa pääluun lepopaikasta (kuten lippis, CAP_OFFSET). with_hat = false: vain korvakorut.
+## Rengas roikkuu korvanlehdestä (korvanlehdet): pystyssä, taso lähes pään sivun suuntainen ja etureuna KORU_KULMA
+## ulospäin, yläkaari lehden läpi KORU_REIKA lehden alareunan yläpuolelta. Kulma on mitattu (koru_vara, hahmotarkistus
+## KORVA_LOKI=1; f_sinikka ja f_strippari): 20° vara ihoon 2,2–2,4 mm, 30° rengas hipoo lehden juurta (0,4–0,6 mm) ja
+## yli 50° sen sisäreuna menee kaulan sisään (-3...-10 mm), koska lehti on lähellä kaulaa.
+## Rengas on oman solmunsa lapsi: attach() asettaa kiinnitettävän solmun muunnoksen itse, joten suoraan kiinnitetyn
+## renkaan oma kierto katosi ja rengas jäi vaakaan leuan viereen.
+const KORU_R := 0.026  # renkaan keskisäde (m)
+const KORU_LANKA := 0.0025  # renkaan langan säde (m)
+const KORU_KULMA := deg_to_rad(20.0)
+const KORU_REIKA := 0.005
 static func add_glam(c: Node3D, with_hat := true) -> void:
 	if with_hat:
 		load("res://scripts/lakit.gd").olkihattu(c)
+	var lehdet := korvanlehdet(c)
 	for s in [-1.0, 1.0]:
+		var koru := Node3D.new()
+		koru.name = "Korvakoru"
 		var ring := MeshInstance3D.new()
 		var tm := TorusMesh.new()
-		tm.inner_radius = 0.019
-		tm.outer_radius = 0.024
-		tm.rings = 16
-		tm.ring_segments = 6
+		tm.inner_radius = KORU_R - KORU_LANKA
+		tm.outer_radius = KORU_R + KORU_LANKA
+		tm.rings = 24
+		tm.ring_segments = 8
 		ring.mesh = tm
 		ring.material_override = B.mat(Color(0.95, 0.75, 0.25)).duplicate()
 		(ring.material_override as StandardMaterial3D).metallic = 0.9
 		(ring.material_override as StandardMaterial3D).roughness = 0.25
-		ring.rotation = Vector3(0, 0, PI / 2.0)
-		c.attach("Head", ring, Vector3(s * 0.072, 0.015, 0.005))
+		# TorusMesh on XZ-tasossa (akseli Y): oma X renkaan tason vaakasuuntaan d, oma Z ylös.
+		var d := Vector3(s * sin(KORU_KULMA), 0.0, -cos(KORU_KULMA))
+		ring.basis = Basis(d, Vector3.UP.cross(d), Vector3.UP)
+		koru.add_child(ring)
+		c.attach("Head", koru, (lehdet[s] as Vector3) + Vector3(0.0, KORU_REIKA - KORU_R, 0.0))
+
+
+## Korvakorujen vara ihoon lepoasennossa, testeille (hahmotarkistus): {puoli: {"vara": m, "kohta": Vector3}}, vara
+## negatiivinen = renkaan pinta ihon sisällä. Renkaan keskiviivan pisteistä lähimpään ihon pisteeseen sen normaalin
+## suuntaan, miinus langan säde (likiarvo: tarkkuus verkon pistevälin luokkaa). Lehden läpi kulkeva yläkaari (alle
+## KORU_LAPI lehdestä) jätetään pois: se on tarkoituksella lehden sisällä. Tyhjä, jos korvia ei mitata verkosta.
+const KORU_LAPI := 0.012
+static func koru_vara(c: Node3D, kulma := KORU_KULMA) -> Dictionary:
+	var out := {}
+	if c.get("_mpfb_kind") == null or String(c._mpfb_kind) == "" or c.body_mi == null:
+		return out
+	var mb: Basis = (c.model.transform * c.skeleton.transform).basis
+	var nb := mb.orthonormalized()
+	var rest := _head_rest_raw(c)
+	var lehdet := korvanlehdet(c)
+	for s: float in [-1.0, 1.0]:
+		var vs := PackedVector3Array()
+		var ns := PackedVector3Array()
+		for si in c.body_mi.mesh.get_surface_count():
+			var arr: Array = c.body_mi.mesh.surface_get_arrays(si)
+			var av: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var an: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			for i in av.size():
+				var q: Vector3 = mb * (av[i] - rest.origin)
+				if q.x * s > 0.015 and q.y > -0.06 and q.y < 0.13 and absf(q.z) < 0.12:
+					vs.append(q)
+					ns.append(nb * an[i])
+		var lehti: Vector3 = lehdet[s]
+		var kesk := lehti + Vector3(0.0, KORU_REIKA - KORU_R, 0.0)
+		var d := Vector3(s * sin(kulma), 0.0, -cos(kulma))
+		var vara := INF
+		var kohta := Vector3.ZERO
+		for i in 48:
+			var a := TAU * i / 48.0
+			var p := kesk + (d * cos(a) + Vector3.UP * sin(a)) * KORU_R
+			if p.distance_to(lehti) < KORU_LAPI:
+				continue
+			var best := INF
+			var bi := -1
+			for j in vs.size():
+				var dd := p.distance_squared_to(vs[j])
+				if dd < best:
+					best = dd
+					bi = j
+			if bi < 0:
+				continue
+			var e := (p - vs[bi]).dot(ns[bi]) - KORU_LANKA
+			if e < vara:
+				vara = e
+				kohta = p
+		out[s] = {"vara": vara, "kohta": kohta}
+	return out
+
+
+## Korvanlehtien alimmat pisteet hahmon avaruudessa pääluun lepopaikasta (kasvot -Z): {-1.0: Vector3, 1.0: Vector3}.
+## MPFB-rungolla mitataan verkosta: korvan uloin piste (suurin |x| pään korkeudella) ja siitä alaspäin korvan
+## ulkoreunan profiili; lehti loppuu siihen, missä profiili putoaa leuan ja kaulan pintaan (f_sinikka: korva x 6,9–7,5 cm
+## korkeudelle 6,2 cm, sen alla 5,5 cm). Vanhalla rungolla (ei korvia verkossa) kiinteä paikka.
+const LEHTI_PUDOTUS := 0.01
+static var _lehti_cache := {}
+static func korvanlehdet(c: Node3D) -> Dictionary:
+	var out := {-1.0: Vector3(-0.072, 0.032, 0.005), 1.0: Vector3(0.072, 0.032, 0.005)}
+	if c.get("_mpfb_kind") == null or String(c._mpfb_kind) == "" or c.body_mi == null:
+		return out
+	var mb: Basis = (c.model.transform * c.skeleton.transform).basis
+	var k: float = mb.get_scale().y
+	var key := "%s/%.3f" % [c._mpfb_kind, k]
+	if Lukko.on(_lehti_cache, key):
+		return Lukko.hae(_lehti_cache, key)
+	var rest := _head_rest_raw(c)
+	var loki := OS.get_environment("KORVA_LOKI") != ""
+	for s: float in [-1.0, 1.0]:
+		var pts := PackedVector3Array()
+		var h := Vector3.ZERO  # korvan uloin piste
+		for v in (c.body_mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var q: Vector3 = mb * (v - rest.origin)
+			if q.x * s > 0.04 * k and q.y > -0.02 * k and q.y < 0.14 * k and q.z > -0.06 * k and q.z < 0.08 * k:
+				pts.append(q)
+				if q.x * s > h.x * s:
+					h = q
+		if pts.is_empty():
+			continue
+		# Profiili alaspäin korvan uloimmasta pisteestä 5 mm:n kaistoina korvan kohdalla (z +-3 cm): korvaa on niin kauan
+		# kuin kaistan uloin piste on LEHTI_PUDOTUS:n sisällä korvan uloimmasta (yksi harva kaista sallitaan väliin).
+		var kaista := 0.005 * k
+		var raja := h.x * s - LEHTI_PUDOTUS * k
+		var lehti := h
+		var tyhjia := 0
+		for i in range(1, 24):
+			var y0 := h.y - kaista * i
+			var best := Vector3.ZERO
+			var alin := Vector3(0.0, INF, 0.0)
+			for q in pts:
+				if absf(q.y - y0) <= kaista * 0.5 and absf(q.z - h.z) < 0.03 * k:
+					if q.x * s > best.x * s:
+						best = q
+					if q.x * s >= raja and q.y < alin.y:
+						alin = q
+			if loki:
+				print("KORVA %s puoli %+d kaista %2d: y %.3f uloin x %.3f z %.3f" % [c._mpfb_kind, int(s), i, y0 / k, best.x * s / k, best.z / k])
+			if best.x * s < raja:
+				tyhjia += 1
+				if tyhjia >= 2:
+					break
+			else:
+				tyhjia = 0
+				lehti = alin
+		out[s] = lehti
+		if loki:
+			print("KORVA %s puoli %+d: uloin %s, lehti %s" % [c._mpfb_kind, int(s), h / k, lehti / k])
+	Lukko.aseta(_lehti_cache, key, out)
+	return out
 
 
 ## Sivupalmikko: korvan takaa kaulan sivua olan yli ja rintaa alas; kolmen säikeen lomittuvat lenkit vuorotellen
@@ -635,7 +770,7 @@ static func add_tukka(c: Node3D, col: Color, tyyli: String) -> void:
 	Kiharat.liita(c, col, skull_fit(c), pts, Transform3D(mb, -(mb * rest.origin)), tyyli)
 	# Alle jäävä MPFB:n hiusmalli (pitkä takatukka) samaan himmeyteen: muuten se kiiltää tukan raoista eri sävyisenä.
 	var ty: Dictionary = Kiharat.TYYLIT.get(tyyli, {})
-	if ty.has("kiilto"):
+	if ty.has("kiilto") or ty.has("alla"):
 		for mi in c.skeleton.get_children():
 			var nimi := String(mi.name).trim_prefix("Human_")
 			if mi is MeshInstance3D and (mi as MeshInstance3D).material_override is ShaderMaterial and (nimi.begins_with("long")
@@ -643,6 +778,18 @@ static func add_tukka(c: Node3D, col: Color, tyyli: String) -> void:
 				((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("kiilto", float(ty.kiilto))
 				((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("hohde", ty.get("hohde", Color(0.0, 0.0, 0.0)))
 				((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("karheus", float(ty.get("karheus", 0.55)) + 0.07)
+				((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("hehku", float(ty.get("hehku", 0.0)))
+				if ty.has("alla"):
+					var ak := float(ty.alla)
+					((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("color", Color(col.r * ak, col.g * ak, col.b * ak))
+				if ty.has("alla_katko"):
+					# Lyhyt tyyli (permanentti): alle jäävä pitkä tukka leikataan varjostimessa kaulan tyven korkeudelle
+					# (lepopaikka CUSTOM0:ssa kuten asuissa). Verkko pysyy kokonaisena: käärmeen kaulataulu
+					# (pyyttoni.gd _pisteet) mittaa niskan hiukset siitä, ja tukka täyttää niskan kiharoiden alla.
+					var to_mesh: Transform3D = c.body_mi.transform.affine_inverse()
+					Asu._lepo_kopio(mi as MeshInstance3D, to_mesh * (mi as MeshInstance3D).transform)
+					var kaula_y: float = (to_mesh * c.skeleton.get_bone_global_rest(c.skeleton.find_bone("neck_01")).origin).y
+					((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("katko_y", kaula_y + float(ty.alla_katko))
 
 
 ## Kiharat (Minttu): yhtenäiset suortuvat putkina (ei palloja): kukin lähtee päälaelta, kulkee kallon pintaa

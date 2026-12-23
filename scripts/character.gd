@@ -32,7 +32,7 @@ const MpfbParta := preload("res://scripts/mpfb_parta.gd")
 const MpfbKaulus := preload("res://scripts/mpfb_kaulus.gd")
 const Mekko := preload("res://scripts/mekko.gd")
 const Sandaali := preload("res://scripts/sandaali.gd")
-const Hevariasu := preload("res://scripts/hevariasu.gd")
+const Asu := preload("res://scripts/asu.gd")
 const Niitit := preload("res://scripts/niitit.gd")
 const Meikki := preload("res://scripts/meikki.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
@@ -361,11 +361,18 @@ func _setup_mpfb(look: Dictionary) -> void:
 			body_mi = mi
 			_mpfb_skin(mi, skin, look, kind)
 		elif nm.begins_with("eyebrow"):
-			_mpfb_hair(mi, hair_color)
+			_mpfb_hair(mi, look.get("kulmat", hair_color))  # kulmat: kulmakarvojen väri (vaalennettu tukka, tummat kulmat)
 		elif nm.begins_with("eyelashes"):
-			_mpfb_hair(mi, hair_color.darkened(0.5))
+			_mpfb_hair(mi, look.get("ripset", hair_color.darkened(0.5)))  # ripset: ripsiväri
 		elif nm == "low-poly":
-			_mpfb_tint(mi, Color.WHITE, 0.25)
+			if look.has("silmat"):  # iiriksen väri (mpfb_silma.gdshader); ilman avainta tekstuurin ruskeat silmät
+				var sm := ShaderMaterial.new()
+				sm.shader = load("res://shaders/mpfb_silma.gdshader")
+				sm.set_shader_parameter("tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
+				sm.set_shader_parameter("iiris", look.silmat)
+				mi.material_override = sm
+			else:
+				_mpfb_tint(mi, Color.WHITE, 0.25)
 		mi.visible = show
 	body_mi.set_meta("body", true)
 	if look.get("beard", false) and kind.begins_with("m_"):
@@ -440,14 +447,22 @@ func _setup_mpfb(look: Dictionary) -> void:
 				_mpfb_jiggle_mesh(top_mi, bg)
 				jig_mats.append(top_mi.material_override)
 	_top_mi = top_mi
-	# Hevariasu (look "asu": "hevari", hevariasu.gd): bändipaita ja revityt farkut omalla varjostimellaan. Niitit (niitit.gd):
-	# vyö housujen päälle, rannekkeet ja kaulapanta. Meikki (meikki.gd): huulet, luomet ja kynnet ihon varjostimessa.
-	if String(look.get("asu", "")) == "hevari":
-		Hevariasu.pue(self, top_mi, fit_pants_mi, look)
+	# Asu (look "asu": "<nimi>", asu.gd ASUT): paita ja housut omalla varjostimellaan (bändipaita ja revityt farkut, neuletoppi
+	# ja farkkushortsit). Niitit (niitit.gd): vyö housujen päälle, rannekkeet ja kaulapanta. Meikki (meikki.gd): huulet,
+	# luomet ja kynnet ihon varjostimessa.
+	if look.has("asu"):
+		var vanha: Material = top_mi.material_override if top_mi != null else null
+		Asu.pue(self, top_mi, fit_pants_mi, look)
+		if top_mi != null and top_mi.material_override != vanha and jig_mats.has(vanha):
+			jig_mats[jig_mats.find(vanha)] = top_mi.material_override  # hyllyntä uudelle materiaalille (samat uniformit)
 	if look.get("niitit", false):
 		Niitit.liita(self, fit_pants_mi)
 	if look.has("meikki"):
-		Meikki.liita(self, look.meikki, parts.get("low-poly"))
+		var kulma_mi: MeshInstance3D = null
+		for pn: String in parts:
+			if pn.begins_with("eyebrow"):
+				kulma_mi = parts[pn]
+		Meikki.liita(self, look.meikki, parts.get("low-poly"), kulma_mi)
 	# Nännilaput ja tupsut (tupsut.gd, docs/tupsut.md): rungon hyllyntäkopion päälle, samat luut ja hyllyntä.
 	var tv: Variant = look.get("tupsut", false)
 	if kind.begins_with("f_") and tv != null and not (tv is bool and tv == false):

@@ -3078,8 +3078,13 @@ const Pose := preload("res://scripts/pose.gd")  # kämmenen asento ja raajan sov
 
 const HELENA := {
 	"kuka": "helena",  # päähahmo: kasvot, joilla on ilmeet ja puhuva suu (character.gd _kasvot, docs/ilmeet.md)
-	"model": "female", "shirt": Color(0.82, 0.03, 0.12), "pants": Color(0.82, 0.03, 0.12), "shoes": Color(0.78, 0.02, 0.08), "shoe": "sandaali",
-	"hair": "Hair_Long", "hair_color": Color(0.1, 0.08, 0.07), "height": 1.72, "shine": 0.9, "tube_y": 1.41, "sleeve_x": 0.2,
+	"model": "female", "shirt": Color(0.93, 0.9, 0.84), "pants": Color(0.8, 0.04, 0.1), "shoes": Color(0.78, 0.02, 0.08), "shoe": "sandaali",
+	"asu": "raita", "raita": Color(0.07, 0.1, 0.28),  # merimiesraitainen neuletuubi ja punaiset shortsit käännetyin lahkein (asu.gd)
+	"tukka": "laine",  # pitkä tumma kastanjanruskea tukka: laineet ja kasvoja kehystävät suortuvat (kiharat.gd), alla MPFB:n pitkä tukka
+	"ripset": Color(0.03, 0.025, 0.025),
+	"meikki": {"huulet": Color(0.74, 0.1, 0.16, 0.75), "luomi": Color(0.24, 0.13, 0.1, 0.45), "kynnet": Color(0.78, 0.05, 0.1, 1.0),
+		"kulmat": Color(0.1, 0.06, 0.04, 0.8)},
+	"hair": "Hair_Long", "hair_color": Color(0.24, 0.14, 0.09), "height": 1.72, "shine": 0.9, "tube_y": 1.41, "sleeve_x": 0.2,
 	"shorts_y": 0.8, "bare_skin": Color(0.84, 0.62, 0.5), "curves": 1.0, "bulk": -0.2,
 	"mpfb_kind": "f_bust",  # iso rintakehä (luo_hahmot.py f_bust, cupsize 1,0)
 	"bust": 2.7,  # kuten Sinikalla: hyllyntä (Elastic.jiggle_gain) vaatii rinnan painon, joka tulee bust-muodosta
