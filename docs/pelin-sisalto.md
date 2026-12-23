@@ -667,8 +667,9 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   länsipuolella (alikulku).
 - **Patsaat (ennen vuotta 2000; `vaala_patsaat.gd`, paikat Wikidatasta ja OSM:stä 1:1):** Laskumies (Tauno Seppänen
   1984) 90-luvun paikallaan kunnantalon edustalla Vaalantien varressa, mäntyjen keskellä matkustajakodin (Vaalantie 16)
-  länsipuolella: pronssinen koskenlaskija lätsässä istuu koskiveneen perätuhdolla melo kainalossa, vene pyöreässä
-  kuivakiviseinäisessä vesialtaassa, katse ja keula länteen kunnantalon ovea kohti (Wikipedian kuva 2022 ja
+  länsipuolella: pronssinen koskenlaskija koppalakissa istuu koskiveneen peräosassa (vene on katkaistu miehen jalkojen edestä) ja pitää
+  kaksin käsin melaa, joka kulkee vasemman kyljen ohi laidan yli veteen. Vene on pyöreässä kuivakiviseinäisessä
+  vesialtaassa, katse länteen kunnantalon ovea kohti (Wikipedian kuva 2022 ja
   hannuasikainen.fi; vuoden 2025 aukio uuden viraston edessä ei ole pelissä). Aseman länsipuolella vanhan
   veturitallin kääntöpöydän luona muistomerkkiveturi Tk3 nro 1112 (Lokomo 1944; paikalla ainakin vuonna 2000,
   vaunut.org): musta kattila, kipinänsieppaajapiippu, harmaat domet, punainen puskinpalkki, tenderi halkohäkkeineen,

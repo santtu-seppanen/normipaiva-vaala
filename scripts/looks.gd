@@ -5,6 +5,8 @@ const Lukko := preload("res://scripts/lukko.gd")
 const Character := preload("res://scripts/character.gd")
 const B := preload("res://scripts/build.gd")
 const MpfbRig := preload("res://scripts/mpfb_rig.gd")
+const PATSAS_METALLI := 0.4  # patsaiden pronssi (pronssiksi, vaala_patsaat.gd bronze_mat)
+const PATSAS_KARHEUS := 0.58
 const Pose := preload("res://scripts/pose.gd")
 const Hatut := preload("res://scripts/hatut.gd")
 const Rannekello := preload("res://scripts/rannekello.gd")
@@ -346,6 +348,26 @@ const SANDELS_BOX := Color(0.95, 0.9, 0.72)
 const SANDELS_INK := Color(0.08, 0.07, 0.05)
 const SANDELS_GOLD := Color(0.62, 0.58, 0.2)
 const JESARI := Color(0.66, 0.68, 0.7)
+
+
+## Patsas: koko hahmo samaa pronssia, myös silmät, kasvot, kädet ja varusteet (ihon varjostin näyttäisi kasvot ihonvärisinä).
+## Tukka ja kulmat pitävät tekstuurinsa reiät, ripset jäävät pois. Kutsutaan, kun kaikki hahmon osat ovat paikoillaan.
+static func pronssiksi(fig: Node3D, vari: Color) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = vari
+	m.metallic = PATSAS_METALLI
+	m.roughness = PATSAS_KARHEUS
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED  # lahkeen ja hihan sisäpinta: muuten nilkassa olisi läpinäkyvä rako
+	for mi: MeshInstance3D in fig.find_children("*", "MeshInstance3D", true, false):
+		var sm := mi.material_override as ShaderMaterial
+		if MpfbRig.mesh_key(mi).begins_with("eyelashes"):
+			mi.visible = false
+		elif sm != null and sm.shader.resource_path.ends_with("/mpfb_hair.gdshader"):
+			sm.set_shader_parameter("color", vari)
+			sm.set_shader_parameter("metalli", PATSAS_METALLI)
+			sm.set_shader_parameter("karheus", PATSAS_KARHEUS)
+		else:
+			mi.material_override = m
 
 
 static func make(parent: Node3D, look: Dictionary) -> Node3D:
@@ -1268,6 +1290,8 @@ static func add_sandels_rinkka(c: Node3D) -> void:
 ## paita) yläpuolella (pallon kuori: y >= q.y + sqrt(R^2 - vaakaetäisyys^2)), jonka jälkeen silotus ja uusi tarkistus
 ## (silotus vain nostaa). Pisteitä ei ole rinnan edessä: siellä korkeus lasketaan lineaarisesti alkuperäiseen etupäähän.
 ## Ilman näyttöä (headless) käytetään alkuperäistä suoraa. Odottaa 6 ruutua, että idle-asento on päällä.
+const RINKKA_HIHNA_X := 0.125  # hihnan etäisyys keskiviivasta: kauluksen lehtien ulkopuolella
+
 static func _fit_rinkka_straps(c: Node3D, pack: Node3D, h: float, dz: float) -> void:
 	var r := 0.012
 	var margin := 0.006  # varaa kävelyn ja idlen väliselle erolle (mitattu 3-4 mm)
@@ -1281,9 +1305,15 @@ static func _fit_rinkka_straps(c: Node3D, pack: Node3D, h: float, dz: float) -> 
 			# voi olla jäljessä luista).
 			var sk: Skeleton3D = c.skeleton
 			var to_pack := (sk.get_bone_global_pose(sk.find_bone("spine_03")) * pack.transform).affine_inverse()
-			var bones := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "clavicle_l", "clavicle_r"]
+			# Ei kaulaa eikä kauluksen lehtiä (hihna kulkee niiden ulkopuolella): ne nostivat hihnan irti olkapäästä.
+			var bones := ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r"]
+			var kaulus: Node3D = sk.get_node_or_null("Kaulus")
+			if kaulus != null:
+				kaulus.visible = false  # limb_points ohittaa piilotetut verkot
 			pts = Pose.limb_points(c, sk, bones, 1)  # paljas vartalo (kangas painuu pinnalle) ...
 			pts.append_array(Pose.limb_points(c, sk, bones, 1, null, null, true))  # ... ja paidan ulkopinta
+			if kaulus != null:
+				kaulus.visible = true
 			for i in pts.size():
 				pts[i] = to_pack * pts[i]
 	if not is_instance_valid(pack):
@@ -1296,7 +1326,7 @@ static func _fit_rinkka_straps(c: Node3D, pack: Node3D, h: float, dz: float) -> 
 	var da := deg_to_rad(1.5)
 	var n := int(round((a1 - a0) / da))
 	for sx in [-1.0, 1.0]:
-		var xs: float = sx * 0.09
+		var xs: float = sx * RINKKA_HIHNA_X
 		var path := PackedVector3Array()
 		if pts.is_empty():
 			path = PackedVector3Array([Vector3(sx * 0.08, h / 2.0 - 0.02, -dz / 2.0), Vector3(sx * 0.1, h / 2.0 + 0.07, -dz / 2.0 - 0.11),
