@@ -6,7 +6,9 @@ extends Node3D
 ##   ilmassa potku = lentopotku, ilmassa lyönti = ilmalyönti.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Ote := preload("res://scripts/ote.gd")
 
 const GRAVITY := 20.0
 const WALK := 2.8
@@ -57,7 +59,7 @@ var _hit_done := false
 var _stun := 0.0
 var _vel := Vector2.ZERO
 var _bag: MeshInstance3D
-var _can: MeshInstance3D  # kaljatölkki kädessä ennen heittoa
+var _can: Node3D  # kaljatölkki kädessä ennen heittoa (sylinteriote, _tolkki_kateen)
 var _celebrating := false
 
 
@@ -66,16 +68,24 @@ func setup(look: Dictionary) -> void:
 	_attach_gear()
 
 
-## Kauppakassi ja kaljatölkki oikeaan käteen (piilossa, näkyvät vain iskussa ja heitossa).
+## Kauppakassi oikeaan käteen (piilossa, näkyy vain iskussa).
 func _attach_gear() -> void:
 	var bag := Node3D.new()
 	_bag = B.mesh(bag, B.boxm(Vector3(0.26, 0.34, 0.18)), Vector3(0, -0.2, 0), Color(1.0, 0.45, 0.0))
 	body.attach("hand_r", bag, Vector3(0, -0.05, 0))
 	_bag.visible = false
-	var can := Node3D.new()
-	_can = B.mesh(can, B.cyl(0.033, 0.033, 0.12, 10), Vector3(0, -0.06, 0), Color(0.8, 0.75, 0.2))
-	body.attach("hand_r", can, Vector3(0, -0.02, 0))
-	_can.visible = false
+
+
+## Heiton tölkki oikeaan käteen sylinteriotteella (Ote) ja pois, kun se lähtee lentoon (fight.spawn_can).
+func _tolkki_kateen(on: bool) -> void:
+	if on == is_instance_valid(_can):
+		return
+	if on:
+		_can = Juomat.tee("tolkki:kontio", {"seg": 20})
+		Ote.hold(body, "_r", _can, 0.033, Juomat.ote("tolkki"))
+	else:
+		Ote.release(body, "_r")
+		_can = null
 
 
 ## Voittajan tuuletus.
@@ -236,10 +246,10 @@ func take_hit(dmg: float, dir: float, push: float, launch := 0.0, stun := 0.32, 
 func _pose(delta: float) -> void:
 	var k := 1.0 - exp(-18.0 * delta)
 	rotation.y = lerp_angle(rotation.y, -PI / 2.0 if facing > 0.0 else PI / 2.0, k)
-	if not is_instance_valid(_bag) or not is_instance_valid(_can):
+	if not is_instance_valid(_bag):
 		_attach_gear()  # asun vaihto (main.gd _set_outfit) vaihtoi mallin, ja luihin kiinnitetyt lähtivät sen mukana
 	_bag.visible = state == "attack" and _attack == "bag"
-	_can.visible = state == "attack" and _attack == "throw" and _t < ATTACKS.throw.startup
+	_tolkki_kateen(state == "attack" and _attack == "throw" and _t < ATTACKS.throw.startup)
 	if _celebrating:
 		return
 	var thigh_r := 0.0

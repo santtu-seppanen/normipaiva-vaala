@@ -114,6 +114,12 @@ static func aseta_taso(n: Node3D, taso: float) -> void:
 	(mi.material_override as ShaderMaterial).set_shader_parameter("pinta", -1.0 if taso <= 0.0 else lerpf(0.004, float(tie.taysi), taso))
 
 
+## Kuten aseta_taso, kun pullo kallistuu (kulma rad, 0 = pystyssä): vaakatason yli kallistettuna juoma valuu kaulaan, ja sama
+## määrä lasketaan suusta päin.
+static func aseta_kallistettu(n: Node3D, taso: float, kulma: float) -> void:
+	aseta_taso(n, lerpf(taso, 1.0 - taso, smoothstep(1.2, 1.9, kulma)))
+
+
 ## Kyljellään alustalla (tyhjät lattialla, maassa): p = alustan piste pullon keskikohdan alla, yaw = kaulan suunta (rad) ja
 ## vieritys = kierto oman akselin ympäri (PI/2 = etiketti ylöspäin).
 static func maassa(laji: String, p: Vector3, yaw: float, vieritys := 1.2) -> Transform3D:
