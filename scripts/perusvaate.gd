@@ -212,7 +212,7 @@ static func jalat(c: Node3D, housut: MeshInstance3D, kenka: MeshInstance3D, look
 	var laji := varsi_laji(look, pitkat)
 	if laji != "" and VARRET.has(laji):
 		_saappaat(c, housut if pitkat else null, kenka, look, laji)
-	elif pitkat:
+	elif pitkat and not look.has("skirt"):  # hameen alla kapea lahje (sukkahousut), ei housunlahkeita
 		var avain := "lahje/%s/%s" % [ClothFit._id(housut.mesh), kenka.name]
 		if not Lukko.on(_cache, avain):
 			var uusi := _lahkeet(housut.mesh, Jalka.new(c, housut, kenka))
