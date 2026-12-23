@@ -809,7 +809,7 @@ const SAUNA_SANTTU_SIT := ["Kippis! Tää on mökin paras hetki.", "Aaah. Tätä
 	"Heitä vielä yks, ei se meitä tapa."]
 
 
-## Saunavaatteet: paljas yläruumis, löylystä punertava iho ja siniset uimahousut.
+## Saunassa alasti ja paljain jaloin, löylystä punertava iho (ei vaatteita, kenkiä, päähinettä eikä kelloa).
 static func sauna_look(base: Dictionary) -> Dictionary:
 	var look: Dictionary = base.duplicate()
 	for k in ["tracksuit", "jeans", "belt_y", "net_shirt", "suspenders", "workwear", "flannel", "chain", "shirt_puff", "pants_puff",
