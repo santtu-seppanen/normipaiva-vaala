@@ -18,7 +18,7 @@ const TII_R := 1.7
 
 ## Neittävä Golf: kolme reikää Kaisuan kesantopelloilla (OSM 1074850766 ja 1074850767, mokin paikallinen kehys), välissä oikea
 ## lampi (OSM 1074446610) ja kolmannella navetan nurkka. Par 11.
-const NEITTAVA := {"nimi": "Neittävä Golf", "vaylat": [
+const NEITTAVA := {"nimi": "Neittävä Golf", "vapaat": [[Vector2(-420.5, 400.5), 2.6]], "vaylat": [
 	{"nimi": "Kesanto", "par": 3, "tii": Vector2(-430, 397), "kuppi": Vector2(-524, 378), "linja": [Vector2(-462, 391), Vector2(-500, 383)],
 		"leveys": 15.0, "griini": 7.5},
 	{"nimi": "Lammen yli", "par": 4, "tii": Vector2(-538, 396), "kuppi": Vector2(-676, 364), "linja": [Vector2(-642, 371)],
@@ -55,6 +55,22 @@ func setup(d: Dictionary, maa_fn: Callable, vesi_fn := Callable(), pelto_fn := C
 		_linjat.append(_pehmenna(i))
 		_ruudukot.append(_lue_maasto(i))
 		_tasanteet.append(_tee_tasanteet(i))
+	valitse(0)
+
+
+## Sama kuin setup, mutta väylä ruutua kohden (maaston luku noin 70 ms väylältä): peli ei jää jumiin.
+func setup_vaiheittain(d: Dictionary, maa_fn: Callable, vesi_fn: Callable, pelto_fn: Callable, metsa: Array) -> void:
+	data = d
+	_maa0 = maa_fn
+	_vesi0 = vesi_fn
+	_pelto = pelto_fn
+	metsat = metsa
+	for i in vaylia():
+		_linjat.append(_pehmenna(i))
+		_ruudukot.append(_lue_maasto(i))
+		await get_tree().process_frame
+		_tasanteet.append(_tee_tasanteet(i))
+		await get_tree().process_frame
 	valitse(0)
 
 
@@ -302,6 +318,49 @@ func rakenna() -> void:
 	nyt = ennen
 
 
+## Sama osa kerrallaan ruutujen välissä.
+func rakenna_vaiheittain() -> void:
+	for i in vaylia():
+		for f: Callable in [_vaylaverkko, _griini, _tii, _raffi]:
+			var ennen := nyt
+			nyt = i
+			f.call(i)
+			nyt = ennen
+			await get_tree().process_frame
+
+
+## Talkoiden niitto (golf_kohtaus.gd): ykkösväylästä on leikattu kaista-rajan vasen puoli ja kaistasta matka asti.
+## kaikki = muutkin väylät, griinit, liput ja tiit näkyvissä (false: vain kesken oleva ykkönen).
+func niitto(asti: float, kaista: float, _kaikki: bool) -> void:
+	var m: ShaderMaterial = (get_node("Vayla1") as MeshInstance3D).material_override
+	m.set_shader_parameter("asti", 1e6 if is_inf(asti) else asti)
+	m.set_shader_parameter("kaista", 1e6 if is_inf(kaista) else kaista)
+	for i in vaylia():
+		for n: String in ["Griini", "Lippu", "Tiivarusteet", "Tii"]:
+			var e := get_node_or_null("%s%d" % [n, i + 1])
+			if e != null:
+				(e as Node3D).visible = _kaikki or n == "Griini"
+
+
+## Piste ja suunta keskilinjalla matkan s päässä alusta: [Vector2, Vector2].
+static func pisteessa(l: PackedVector2Array, s: float) -> Array:
+	for i in l.size() - 1:
+		var d := l[i].distance_to(l[i + 1])
+		if s <= d or i == l.size() - 2:
+			return [l[i].lerp(l[i + 1], s / maxf(d, 0.001)), (l[i + 1] - l[i]).normalized()]
+		s -= d
+	return [l[-1], Vector2.RIGHT]
+
+
+## Kävelypinta leikatulle nurmelle (pinnat ovat hieman maaston yllä). Pallo ei osu tähän: este() ohittaa loivat pinnat.
+func _tormays(mi: MeshInstance3D) -> void:
+	var body := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	c.shape = mi.mesh.create_trimesh_shape()
+	body.add_child(c)
+	mi.add_child(body)
+
+
 func _mat(laji: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/golf_nurmi.gdshader")
@@ -354,6 +413,7 @@ func _vaylaverkko(i: int) -> void:
 	mi.material_override = _mat(0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	_tormays(mi)
 
 
 func _normaali(p: Vector2) -> Vector3:
@@ -407,6 +467,7 @@ func _kiekko(c: Vector2, r: float, laji: float, nimi: String, nosto := 0.004) ->
 	mi.material_override = _mat(laji)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	_tormays(mi)
 	return mi
 
 
@@ -479,7 +540,7 @@ func _raffi(i: int) -> void:
 			continue
 		if p.distance_to(v.tii) < TII_R * 1.25 + 0.3 or p.distance_to(v.kuppi) < float(v.griini) * 1.12 or not _pelto.call(p):
 			continue
-		if _lahella_muuta(p, i) or (_vesi0.is_valid() and float(_vesi0.call(p.x, p.y)) > -1000.0):
+		if _vapaa(p) or _lahella_muuta(p, i) or (_vesi0.is_valid() and float(_vesi0.call(p.x, p.y)) > -1000.0):
 			continue
 		var k2 := lerpf(0.22, 0.5, clampf(d / 5.0, 0.0, 1.0)) * rng.randf_range(0.75, 1.3)
 		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(rng.randf_range(0.5, 0.8), k2, rng.randf_range(0.5, 0.8)))
@@ -502,6 +563,14 @@ func _raffi(i: int) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 170.0
 	add_child(mi)
+
+
+## Radan rakennusten kohta (data "vapaat" [[paikka, säde]], esim. klubitalo): heinä ei kasva lattian läpi.
+func _vapaa(p: Vector2) -> bool:
+	for v: Array in data.get("vapaat", []):
+		if p.distance_to(v[0]) < v[1]:
+			return true
+	return false
 
 
 ## Toisen väylän leikattu alue: raffia ei kasvateta naapurin griinille.

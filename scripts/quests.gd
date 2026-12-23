@@ -181,6 +181,14 @@ const CHAPTERS := [
 		{"id": "p_kohtaaminen", "text": "Keskimmäisen laavulta nousee savua. Katso, kuka tynnyrisaunaa lämmittää.",
 			"done": "flag:porukka_tavattu", "hint": "auto"},
 		{"id": "p_loyly", "text": "Kestä löylykisassa kauemmin kuin Joni tai Esa.", "done": "flag:porukka_loyly", "hint": "auto"},
+		{"id": "p_haave", "text": "Joni lyö päivisin jotain Kaisuan Kotipellon laidalla. Kysy, mitä.", "done": "flag:golf_haave", "hint": "auto"},
+		{"id": "p_isanta", "text": "Kaisuan isännän niittokone löysi Jonin pallon. Puhu isännälle.", "done": "flag:golf_isanta", "hint": "auto"},
+		{"id": "p_pallot", "text": "Kerää Jonin pallot Kotipellolta. Esa on merkannut ne risuilla ja punaisella nauhalla.", "done": "flag:golf_pallot",
+			"hint": "auto", "progress": "golf_pallot"},
+		{"id": "p_kesanto", "text": "Vie pallot Kaisuan isännälle.", "done": "flag:golf_kesanto", "hint": "auto"},
+		{"id": "p_purkit", "text": "Kysy Santulta kolme tyhjää kahvipurkkia. Ne ovat reikiä.", "done": "flag:golf_purkit", "hint": "auto"},
+		{"id": "p_talkoot", "text": "Vie purkit Jonille päivällä: talkoot kesannolla.", "done": "flag:golf_rata", "hint": "auto"},
+		{"id": "p_kierros", "text": "Pelaa ensimmäinen kierros Neittävä Golfissa Jonin ja Esan kanssa.", "done": "flag:golf_kierros", "hint": "auto"},
 	]},
 ]
 

@@ -214,6 +214,30 @@ static func _viiri_mesh() -> ArrayMesh:
 
 
 ## Reiän kuppi: musta aukko ja valkoinen reunus nurmen tasossa.
+## Kahvipurkki (peltinen, punainen, "KAHVI"), korkeus 0,14 m, origo pohjassa.
+static func purkki() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Kahvipurkki"
+	const PUNA := Color(0.70, 0.10, 0.08)
+	B.mesh(n, B.cyl(0.05, 0.05, 0.136, 28), Vector3(0, 0.07, 0), PUNA)
+	B.mesh(n, B.cyl(0.0506, 0.0506, 0.05, 28), Vector3(0, 0.07, 0), Color(0.93, 0.87, 0.70))
+	for y: float in [0.003, 0.137]:
+		var r := B.mesh(n, B.cyl(0.0525, 0.0525, 0.006, 28), Vector3(0, y, 0), Color.WHITE)
+		r.material_override = _kiilto(Color(0.80, 0.80, 0.78), 0.8, 0.35)
+	B.mesh(n, B.cyl(0.047, 0.047, 0.002, 28), Vector3(0, 0.1405, 0), Color(0.05, 0.05, 0.05))  # suu, sisus pimeä
+	for k in 3:
+		var l := Label3D.new()
+		l.text = "KAHVI"
+		l.font_size = 48
+		l.pixel_size = 0.00055
+		l.modulate = Color(0.35, 0.12, 0.06)
+		l.outline_size = 0
+		l.position = Vector3(sin(k * TAU / 3.0), 0, cos(k * TAU / 3.0)) * 0.0515 + Vector3(0, 0.07, 0)
+		l.rotation.y = k * TAU / 3.0
+		n.add_child(l)
+	return n
+
+
 static func kuppi() -> Node3D:
 	var n := Node3D.new()
 	n.name = "Reika"
