@@ -481,8 +481,9 @@ var _uitto_sanottu := false
 ## Laukun bikinit ("Laukussa on bikinit ja kolme mekkoa"): tuubitopin punainen, paljaat jalat (kuten Looks.sinikka_bikini).
 static func uitto_look() -> Dictionary:
 	var look: Dictionary = Cut.HELENA.duplicate()
-	look.merge({"string_bikini": true, "shoe": "paljas", "shoes": Color(0.84, 0.62, 0.5), "shine": 0.7}, true)
-	for k in ["tube_y", "sleeve_x", "shorts_y"]:
+	look.merge({"string_bikini": true, "shoe": "paljas", "shoes": Color(0.84, 0.62, 0.5), "shine": 0.7,
+		"shirt": Color(0.82, 0.03, 0.12), "pants": Color(0.82, 0.03, 0.12)}, true)  # punaiset bikinit (arkiasun toppi on raidallinen)
+	for k in ["tube_y", "sleeve_x", "shorts_y", "asu", "raita"]:
 		look.erase(k)
 	return look
 

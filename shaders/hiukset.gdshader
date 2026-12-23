@@ -10,12 +10,24 @@ uniform float karheus = 0.5;
 uniform float kiilto = 0.3;  // heijastus: mustalla tukalla pieni, muuten taivas heijastuu ja tukka näyttää harmaalta
 uniform float kimppuja = 14.0;  // suortuvan leveydellä
 uniform float kimppuja_massa = 640.0;  // pään ympäri
+uniform float kontrasti = 1.0;  // kimppujen sävyero ja reunavarjo: vaaleassa tukassa pienempi (muuten pinta näyttää vakosametilta)
+uniform float hehku = 0.0;  // vaalean tukan läpikuultavuus: valo tulee tukan läpi, varjon puoli ei harmaannu (BACKLIGHT: riippuu valosta, hämärässä ei hehku)
+// Hattu (kiharat.gd liita): tason (verkon avaruus, normaali ylös) yläpuolinen tukka jää hatun sisään eikä sitä piirretä.
+uniform vec4 hattu_taso = vec4(0.0, 1.0, 0.0, -10.0);
+varying float hatun_alla;
 
 float hash(float n) {
 	return fract(sin(n * 127.1) * 43758.5453);
 }
 
+void vertex() {
+	hatun_alla = -(dot(hattu_taso.xyz, VERTEX) + hattu_taso.w);
+}
+
 void fragment() {
+	if (hatun_alla < 0.0) {
+		discard;
+	}
 	bool massa = UV2.y > 1.5;
 	float x = UV.x * (massa ? kimppuja_massa : kimppuja);
 	float id = floor(x) + floor(COLOR.a * 255.0 + 0.5) * 17.0;
@@ -38,9 +50,10 @@ void fragment() {
 		discard;
 	}
 	vec3 c = pow(COLOR.rgb, vec3(2.2));
-	c *= mix(1.0, mix(0.8, 1.14, r1), lahella);
-	c *= mix(1.0, 1.0 - 0.32 * f * f, lahella);  // kimpun reunat varjossa: pyöreä kimppu
+	c *= mix(1.0, mix(1.0 - 0.2 * kontrasti, 1.0 + 0.14 * kontrasti, r1), lahella);
+	c *= mix(1.0, 1.0 - 0.32 * kontrasti * f * f, lahella);  // kimpun reunat varjossa: pyöreä kimppu
 	ALBEDO = c;
+	BACKLIGHT = c * (hehku * 3.0);
 	ROUGHNESS = karheus;
 	SPECULAR = kiilto;
 }

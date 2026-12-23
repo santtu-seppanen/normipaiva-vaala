@@ -35,12 +35,33 @@ const JAKAUS := -26.0  # astetta keskeltä: sivujakaus (kupu tummempi viiva)
 const NOSTE := 0.006  # m: suortuvan kohouma kuvun pinnasta matkan puolivälissä (tilavuus; ylempi kerros kaksinkertainen)
 const VARJOSTIN := preload("res://shaders/hiukset.gdshader")
 const MASKI := 1024  # hiusjuurten maskin koko (rungon UV-avaruus)
+const HATTU_VARA := 0.002  # m: tukka piirretään tähän asti hatun lierin tason yläpuolelle
 ## Tyylit (liita: tyyli): avaimet ohittavat yllä olevat vakiot. "glamour" = Mintun kiharat sellaisenaan.
 ## "hevari" (Katja): iso tupeerattu rokkitukka keskijakauksella: kolme kerrosta, loivat laineet, latvat kääntyvät
 ## ulos vain vajaan kierroksen, ja kasvoja kehystävät pitkät suortuvat jakaukselta ohimon kautta leuan tasalle.
 ## Pitkä takatukka on tämän alla MPFB:n oma hiusmalli (luupainotettu, seuraa selkää).
+## "pommi" (Sinikka): iso platinablondi föönattu tukka sivujakauksella: kolme kerrosta leveitä loivia laineita, latvat
+## kääntyvät ulos puoli kierrosta, otsalla korkea sivulle kaartuva aalto. Alla MPFB:n pitkä takatukka.
+## "laine" (Helena): pitkä sileä tumma tukka sivujakauksella: leveät suortuvat, pitkä loiva laine, latvat lähes suorat,
+## kasvoja kehystää pitkä suortuva kummallakin puolella. Alla MPFB:n pitkä takatukka ("alla" = sen värin kerroin: MPFB:n
+## hiusvarjostin tummentaa väriä enemmän kuin suortuvien varjostin, ja tummanruskeassa ero näkyy mustana levynä).
+## "permis" (tanssija): ysärin permanentti: tiheät kierrekiharat kolmessa kerroksessa olkapäille, iso tilavuus, otsalla
+## kiharat. Ei MPFB:n hiusmallia alla (look mpfb_hair "none").
 const TYYLIT := {
 	"glamour": {},
+	"pommi": {"massa": 0.017, "jakaus": -24.0, "laine": 0.15, "laine_sivu": 0.1, "noste": 0.008, "leveys": 0.052, "karheus": 0.5, "kiilto": 0.2,
+		"varjo": 0.45, "kontrasti": 0.45, "hehku": 0.22, "kierre_r": Vector2(0.024, 0.032), "kierroksia": Vector2(0.2, 0.4),
+		"kerrokset": [[18, 30.0, 0.98, 1.08, 0.0], [14, 56.0, 0.9, 1.02, 0.008]]},
+	"laine": {"massa": 0.011, "jakaus": -18.0, "laine": 0.17, "laine_sivu": 0.07, "noste": 0.005, "leveys": 0.052, "karheus": 0.42, "kiilto": 0.1,
+		"hohde": Color(0.1, 0.07, 0.05), "alla": 1.55, "kierre_r": Vector2(0.022, 0.028), "kierroksia": Vector2(0.25, 0.45),
+		"kerrokset": [[16, 30.0, 0.95, 1.05, 0.0], [13, 54.0, 0.75, 0.95, 0.006]],
+		"otsa": [[-14.0, 52.0, 0.2, 0.85], [-6.0, 44.0, 0.13, 0.8], [4.0, 34.0, 0.07, 0.7], [-26.0, -50.0, 0.19, 0.85], [-34.0, -56.0, 0.22, 0.8]]},
+	"permis": {"alla_katko": -0.02, "massa": 0.017, "jakaus": 0.0, "laine": 0.075, "laine_sivu": 0.09, "noste": 0.009, "leveys": 0.034, "karheus": 0.62, "kiilto": 0.16,
+		"varjo": 0.6, "kontrasti": 0.6, "hehku": 0.15,
+		"kierre_r": Vector2(0.012, 0.017), "kierroksia": Vector2(2.2, 3.2),
+		"kerrokset": [[20, 26.0, 0.9, 1.05, 0.0], [18, 46.0, 0.62, 0.85, 0.006], [15, 64.0, 0.36, 0.55, 0.009]],
+		"otsa": [[8.0, 30.0, 0.05, 0.6], [-8.0, -30.0, 0.05, 0.6], [20.0, 48.0, 0.09, 0.65], [-20.0, -48.0, 0.09, 0.65], [34.0, 56.0, 0.13, 0.7],
+			[-34.0, -56.0, 0.13, 0.7], [0.0, 8.0, 0.04, 0.55]]},
 	"hevari": {"massa": 0.016, "jakaus": 0.0, "laine": 0.13, "laine_sivu": 0.12, "noste": 0.007, "leveys": 0.046, "karheus": 0.6, "kiilto": 0.07,
 		"hohde": Color(0.27, 0.28, 0.33), "kierre_r": Vector2(0.02, 0.027), "kierroksia": Vector2(0.4, 0.75),
 		"kerrokset": [[17, 30.0, 0.95, 1.05, 0.0], [15, 50.0, 0.7, 0.92, 0.006], [12, 68.0, 0.42, 0.62, 0.012]],
@@ -76,14 +97,30 @@ static func liita(c: Node3D, col: Color, kallo: Dictionary, runko: PackedVector3
 	var massa := MeshInstance3D.new()
 	massa.name = "Hiusmassa"
 	massa.mesh = verkot[0]
-	massa.material_override = _materiaali(float(t.get("karheus", 0.55)) + 0.07, float(t.get("kiilto", 0.3)))
+	massa.material_override = _materiaali(float(t.get("karheus", 0.55)) + 0.07, float(t.get("kiilto", 0.3)), t)
 	juuri.add_child(massa)
 	var kiharat := MeshInstance3D.new()
 	kiharat.name = "Kiharat"
 	kiharat.mesh = verkot[1]
-	kiharat.material_override = _materiaali(float(t.get("karheus", 0.55)), float(t.get("kiilto", 0.3)))  # kiilto tulee sävytyksestä: leveä pinta heijastaisi taivaan siniseksi
+	kiharat.material_override = _materiaali(float(t.get("karheus", 0.55)), float(t.get("kiilto", 0.3)), t)  # kiilto tulee sävytyksestä: leveä pinta heijastaisi taivaan siniseksi
 	juuri.add_child(kiharat)
+	# Tukka on pehmeää: toisen hahmon käsi tai pää saa painua siihen (poskisuukko, ote niskan takaa), joten se ei ole
+	# läpimenotarkistuksen kiinteä kappale (tools/testit/asento.gd, meta "pehmea"). Ihon läpimenot tarkistetaan erikseen.
+	massa.set_meta("pehmea", true)
+	kiharat.set_meta("pehmea", true)
 	c.attach("Head", juuri, Vector3.ZERO)
+	# Hattu päässä (lakit.gd, meta "hattu"): lierin tason yläpuolinen tukka jää hatun kuvun sisään, eikä sitä piirretä
+	# (muuten tukan tilavuus työntyisi kuvun läpi). Tukka tulee näkyviin lierin alta.
+	for ba in c.skeleton.get_children():  # jokaisella kiinnityksellä oma BoneAttachment3D samassa pääluussa
+		if not (ba is BoneAttachment3D) or String((ba as BoneAttachment3D).bone_name) != "Head":
+			continue
+		for h in ba.get_children():
+			if h is MeshInstance3D and h.has_meta("hattu"):
+				var ht: Transform3D = juuri.transform.affine_inverse() * (h as MeshInstance3D).transform
+				var nrm := ht.basis.y.normalized()
+				var taso := Vector4(nrm.x, nrm.y, nrm.z, -nrm.dot(ht.origin + nrm * HATTU_VARA))
+				(massa.material_override as ShaderMaterial).set_shader_parameter("hattu_taso", taso)
+				(kiharat.material_override as ShaderMaterial).set_shader_parameter("hattu_taso", taso)
 	# Hiusjuuret ihoon (mpfb_skin.gdshader hiusraja): hiukset kasvavat päästä eivätkä ole irrallinen kupu.
 	var iho: ShaderMaterial = c.body_mat
 	if body != null and iho != null and tr != Transform3D():
@@ -159,11 +196,13 @@ static func _juuri_w(d: Vector3) -> float:
 
 
 ## Hiusten materiaali (shaders/hiukset.gdshader): pinta hiuskimppuina, harittava latva.
-static func _materiaali(karheus: float, kiilto: float) -> ShaderMaterial:
+static func _materiaali(karheus: float, kiilto: float, ty: Dictionary = {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = VARJOSTIN
 	m.set_shader_parameter("karheus", karheus)
 	m.set_shader_parameter("kiilto", kiilto)
+	m.set_shader_parameter("kontrasti", float(ty.get("kontrasti", 1.0)))
+	m.set_shader_parameter("hehku", float(ty.get("hehku", 0.0)))
 	return m
 
 
@@ -227,7 +266,8 @@ static func _rakenna(col: Color, kallo: Dictionary, runko: PackedVector3Array, t
 	var verho := 7
 	var rivit := kupu + verho
 	var mo := Rak.new()
-	var tumma := col.darkened(0.34)
+	var varjo := float(ty.get("varjo", 1.0))  # tummennusten voimakkuus: vaaleassa tukassa pienempi, ettei tukka likaannu
+	var tumma := col.darkened(0.34 * varjo)
 	for j in sar + 1:
 		var fa := -PI + TAU * j / sar
 		var raja := _raja(fa)
@@ -247,7 +287,7 @@ static func _rakenna(col: Color, kallo: Dictionary, runko: PackedVector3Array, t
 			mo.uv.append(Vector2(float(j) / sar, minf(1.0, float(i) / (kupu - 1)) if kasvo else float(i) / (rivit - 1)))
 			mo.uv2.append(Vector2(1.0 if kasvo else 0.0, 2.0))
 			if i < kupu:  # näkyvä päälaki: hiusten väri juovina, jakaus tummana
-				var juova := 0.64 + 0.2 * fmod(j * 0.37, 1.0)  # suortuvien varjostetun sävyn tasolla
+				var juova := lerpf(1.0, 0.64 + 0.2 * fmod(j * 0.37, 1.0), varjo)  # suortuvien varjostetun sävyn tasolla
 				if absf(rad_to_deg(fa) - jakaus) < 1.6:
 					juova *= 0.72
 				var hm: Color = ty.get("hohde", Color(0.0, 0.0, 0.0))
@@ -381,7 +421,8 @@ static func _laine(ko: Rak, pinta: Callable, fa0: float, el0: float, kaato: floa
 		pts.append([(o[0] as Vector3) + vk * r_k + sade * r, sade, lerpf(1.0, 0.5, sk * sk), 0.15 + 0.85 * sade.dot(vk)])
 	# Verkko: litteä soikio keskiviivan ympäri. Sävy: harjalla vaalea, kuopassa tumma, alapinta varjossa. UV: x poikki
 	# (sama ylä- ja alapinnalla: hiuskimput osuvat kohdakkain), y matka juuresta latvaan.
-	var savy := col * rng.randf_range(0.96, 1.16)
+	var varjo_s := float(ty.get("varjo", 1.0))
+	var savy := col * lerpf(1.0, rng.randf_range(0.96, 1.16), varjo_s)
 	var hohde: Color = ty.get("hohde", Color(0.0, 0.0, 0.0))  # laineen harjalle lisättävä kiilto (musta tukka: väri ei muuten erotu)
 	var siemen := float(rng.randi_range(1, 254)) / 255.0
 	var alku := ko.v.size()
@@ -407,7 +448,7 @@ static func _laine(ko: Rak, pinta: Callable, fa0: float, el0: float, kaato: floa
 			var b := TAU * k / SIVUJA
 			ko.v.append(p + w * (hw * cos(b)) + u * (ht * sin(b)))
 			ko.n.append((w * (cos(b) / hw) + u * (sin(b) / ht)).normalized())
-			var v := savy * (lerpf(0.72, 1.08, 0.5 + 0.5 * float(a[3])) * lerpf(0.74, 1.0, 0.5 + 0.5 * sin(b) * ulko))
+			var v := savy * (lerpf(1.0 - 0.28 * varjo_s, 1.0 + 0.08 * varjo_s, 0.5 + 0.5 * float(a[3])) * lerpf(1.0 - 0.26 * varjo_s, 1.0, 0.5 + 0.5 * sin(b) * ulko))
 			v += hohde * (pow(0.5 + 0.5 * float(a[3]), 3.0) * maxf(0.0, sin(b) * ulko))
 			v.a = siemen
 			ko.c.append(v)
