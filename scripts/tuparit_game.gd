@@ -10,7 +10,7 @@ extends Node3D
 
 signal finished(r: Dictionary)
 
-const Lahjat := preload("res://scripts/tupari_lahjat.gd")
+const Salkku := preload("res://scripts/sandels_salkku.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Liiketyyli := preload("res://scripts/liiketyyli.gd")
@@ -35,11 +35,11 @@ const CHIP_AIKOO := 1.7
 const BIISIT := ["01_Sakkijarven_polkka", "08_Immu-polkka", "07_Kylan_jenkka"]
 const HILKKA := {"model": "female", "shirt": Color(0.78, 0.5, 0.62), "pants": Color(0.78, 0.5, 0.62), "shoes": Color(0.55, 0.3, 0.4), "shoe": "kavelykenka",
 	"hair": "", "perm": Color(0.86, 0.84, 0.8), "hair_color": Color(0.8, 0.8, 0.78), "height": 1.58, "skin": Color(1.0, 0.9, 0.86), "bulk": 0.3,
-	"belly": 0.35, "lap_skirt": true, "shorts_y": 0.5, "bare_skin": Color(0.62, 0.48, 0.4), "shoulders": -0.4, "muscle": -1.0}
+	"belly": 0.35, "skirt": Color(0.78, 0.5, 0.62), "shorts_y": 0.62, "bare_skin": Color(0.62, 0.48, 0.4), "shoulders": -0.4, "muscle": -1.0}
 const EMANTA := {"model": "female", "shirt": Color(0.93, 0.92, 0.88), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.12, 0.1, 0.1), "shoe": "kavelykenka",
 	"hair": "Hair_Buns", "hair_color": Color(0.42, 0.26, 0.16), "height": 1.66, "skin": Color(1.0, 0.88, 0.8), "bulk": 0.1, "belly": 0.2,
 	"shoulders": -0.3, "muscle": -0.8, "apron": Color(0.55, 0.62, 0.42)}
-## Paikat huoneen kehyksessä (+Z = matala etuseinä): sankari radion vieressä, radio Sandels-korin päällä, Joni keskilattialla.
+## Paikat huoneen kehyksessä (+Z = matala etuseinä): sankari radion vieressä, radio kahden Sandels-salkun päällä, Joni keskilattialla.
 const PAIKAT := {
 	"kiertotie": {"joni": Vector3(-0.75, 0, 0.55), "sina": Vector3(0.95, 0, 0.85), "radio": Vector3(0.36, 0, 0.95), "esa": "sanky", "ovi": 1.9, "z": 2.3, "x": 3.0},
 	"gasthaus": {"joni": Vector3(-0.3, 0, 0.35), "sina": Vector3(1.4, 0, 0.55), "radio": Vector3(0.86, 0, 0.75), "esa": "sanky", "ovi": 1.2, "z": 2.0, "x": 2.4},
@@ -150,14 +150,10 @@ func _rakenna_radio() -> void:
 	var n := Node3D.new()
 	add_child(n)
 	n.position = _p.radio
-	var kori := Node3D.new()  # tyhjä Sandels-kori jalustana
-	n.add_child(kori)
-	B.mesh(kori, B.boxm(Vector3(0.4, 0.26, 0.28)), Vector3(0, 0.13, 0), Looks.SANDELS_BOX)
-	B.mesh(kori, B.boxm(Vector3(0.405, 0.05, 0.285)), Vector3(0, 0.2, 0), Looks.SANDELS_GOLD)
-	Lahjat.painatus(kori, "SANDELS", Vector3(0, 0.1, 0.1415), 0.075, Looks.SANDELS_INK)
+	n.add_child(Salkku.jalusta())  # kaksi Sandels-salkkua jalustana
 	_radio = Node3D.new()  # kasettiradio: kuori, kaiuttimet, kasettiluukku, kahva, antenni ja valot; etu +Z
 	n.add_child(_radio)
-	_radio.position.y = 0.26
+	_radio.position.y = Salkku.KORKEUS * 2.0
 	_radio.rotation.y = 0.12
 	var musta := Color(0.1, 0.1, 0.12)
 	B.mesh(_radio, B.boxm(Vector3(0.5, 0.24, 0.13)), Vector3(0, 0.12, 0), musta)

@@ -21,11 +21,14 @@ const LASKOS := [[0.0, 0.0, 0.74], [0.25, 0.42, 0.93], [0.55, 0.8, 1.0], [0.84, 
 const OHITA := ["arm", "hand", "thumb", "index", "middle", "ring", "pinky", "clavicle"]
 
 
-## pitka = nilkkaan ulottuva hame (1800-luvun kansannainen).
-static func lisaa(c: Node3D, vari: Color, pitka := false) -> MeshInstance3D:
+## pitka = nilkkaan ulottuva hame (1800-luvun kansannainen). istuva = aina istuvan hahmon hame: takaosa myötäilee reisiä
+## (A-linjan takahelma kääntyisi istuessa reisien alle penkin läpi), ja sivut levenevät vain vähän.
+static func lisaa(c: Node3D, vari: Color, pitka := false, istuva := false) -> MeshInstance3D:
 	var o := {"yla": YLA, "ala": -0.03, "luu": "calf_l", "laskos": true, "vara": VARA, "levenee": LEVENEE}
 	if pitka:
 		o.merge({"ala": 0.03, "luu": "foot_l", "vara": VARA + 0.013, "levenee": 0.13}, true)
+	if istuva:
+		o.merge({"levenee": 0.05, "istuva": true}, true)
 	var mi := _pue(c, "Hame", vari, o)
 	if mi != null and c._top_mi != null:  # paita on hameen sisässä (paidalla ja vartalolla on sama verkon avaruus)
 		ClothFit.shirt_in_skirt(c._top_mi, mi.mesh.get_meta("vyo"))
@@ -49,7 +52,7 @@ static func _pue(c: Node3D, nimi: String, vari: Color, o: Dictionary) -> MeshIns
 	for n in body.get_parent().get_children():
 		if n is MeshInstance3D and n.visible and String(n.name).begins_with("Pants_"):
 			housut = n
-	var avain := "%s_v3_%s_%d_%d_%s" % [nimi, o.luu, roundi(puff.x * 1000.0), roundi(puff.y * 1000.0), housut.name if housut != null else &""]
+	var avain := "%s_v3_%s%s_%d_%d_%s" % [nimi, o.luu, "_istuva" if o.get("istuva", false) else "", roundi(puff.x * 1000.0), roundi(puff.y * 1000.0), housut.name if housut != null else &""]
 	if not body.mesh.has_meta(avain):
 		body.mesh.set_meta(avain, _tee(body, c.skeleton, puff, o, housut))
 	var mi := MeshInstance3D.new()
@@ -146,6 +149,8 @@ static func _tee(body: MeshInstance3D, sk: Skeleton3D, puff: Vector2, o: Diction
 		for j in KULMIA:
 			var d := Vector2.from_angle(TAU * j / KULMIA)
 			var yla: float = sade[r - 1][j] + (kesk[r - 1] - kesk[r]).dot(d) + dy * float(o.levenee) * smoothstep(0.0, 3.0, float(r))
+			if o.get("istuva", false):  # takana (-Z) pelkkä reisien pinta
+				yla = lerpf(sade[r][j], yla, smoothstep(-0.35, 0.25, d.y))
 			sade[r][j] = maxf(sade[r][j], yla)
 	for r in RIVIT:  # kulmien välit pyöreiksi (vain ulospäin)
 		var s: PackedFloat32Array = sade[r]
