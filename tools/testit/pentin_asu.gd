@@ -131,7 +131,7 @@ func _vaihdot(hahmot: Array) -> int:
 
 
 ## Läpimenot (mm) joka asennossa. Raja koskee jokaista mittaa erikseen. Ketju saa painua pehmeään ihoon langan paksuuden verran.
-const RAJAT := {"varsi": 1.0, "vyo": 1.5, "solki": 1.0, "solkiliivi": 1.0, "ketju": 2.5, "nahassa": 0.0, "solkihousut": 1.0, "liivi": 1.5}
+const RAJAT := {"varsi": 1.0, "vyo": 1.5, "solki": 1.0, "solkiliivi": 1.0, "ketju": 2.5, "nahassa": 0.0, "solkihousut": 1.0, "liivi": 1.5, "lattia": 1.0}
 
 
 func _mittaa(hahmot: Array) -> int:
@@ -213,6 +213,11 @@ func _mittaa(hahmot: Array) -> int:
 			if m.has("ketju"):
 				tulos["ketju"] = _lapi(m["ketju"], ketju, m["iho"], rinta, 0.03, -1.0)
 				tulos["nahassa"] = _nahassa(m["ketju"], ketju, m["liivi"], kaulus)
+			if a[0] in ["Idle", "Interact", "Crouch_Idle"]:  # jalat maassa: bootsin alin kohta lattian (y = 0) alla
+				var alin := 1.0
+				for p: Vector3 in m["bootsit"].p:
+					alin = minf(alin, (sk.global_transform * p).y)
+				tulos["lattia"] = [-alin * 1000.0, m["bootsit"].p.size(), Vector3.ZERO]
 			var rivi := ""
 			for n: String in tulos:
 				rivi += "  %s %.1f/%d" % [n, tulos[n][0], tulos[n][1]]

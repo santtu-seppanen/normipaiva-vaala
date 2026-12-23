@@ -566,7 +566,8 @@ static func _korko(k: Verkko, kenka: Lahde, s: float) -> void:
 		lahto.append(q)
 	kenka.rajaa(AABB(Vector3(-0.2 if s < 0.0 else 0.0, -0.05, -0.2), Vector3(0.2, 0.09, 0.2)))
 	var paino := kenka.paino(Vector3(s * 0.1125, 0.01, -0.035), 8)  # korko on jäykkä
-	var tasot := [[0.0185, 1.0, 0.0], [0.004, 0.93, 0.003], [-0.0095, 0.87, 0.006], [-0.0115, 0.85, 0.0062]]
+	# Pohja 3 mm loaferin pohjaa ylempänä: Idle-asennossa oikea kantapää on kallellaan, ja korko painuisi muuten lattiaan.
+	var tasot := [[0.0185, 1.0, 0.0], [0.005, 0.93, 0.003], [-0.0065, 0.87, 0.006], [-0.0085, 0.85, 0.0062]]
 	var ed: Array = []
 	for tj in tasot.size():
 		var ta: Array = tasot[tj]
@@ -579,7 +580,7 @@ static func _korko(k: Verkko, kenka: Lahde, s: float) -> void:
 			for i in n:
 				k.nelio(rv[i], rv[i + 1], ed[i + 1], ed[i])
 		ed = rv
-	var keski := k.piste(Vector3(s * 0.1125, -0.0115, -0.03), paino, 3.0, Vector2.ZERO, 11)
+	var keski := k.piste(Vector3(s * 0.1125, -0.0085, -0.03), paino, 3.0, Vector2.ZERO, 11)
 	for i in n:
 		k.idx.append_array([keski, ed[i], ed[i + 1]])
 

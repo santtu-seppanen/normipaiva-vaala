@@ -53,6 +53,6 @@ Esiintymisasun musta liivi (sama tiedosto, `docs/pelin-sisalto.md`) käyttää o
 `tools/testit/aja.sh tscn tools/testit/nahkaliivi.tscn`: pelaaja ja Pentti 13 asennossa, ihon, raajojen ja housujen vyötärön
 läpimenot numeroina sekä kuvat joka suunnasta ja yksityiskohdista (`yks_*`). Tunnetut syvän kumarruksen läpimenot: V-593.
 
-`tools/testit/aja.sh tscn tools/testit/pentin_asu.tscn`: bootsien, vyön, soljen ja ketjun läpimenot 11 asennossa numeroina
+`tools/testit/aja.sh tscn tools/testit/pentin_asu.tscn`: bootsien, vyön, soljen ja ketjun läpimenot 11 asennossa ja pohjan korkeus lattiasta numeroina
 (negatiivinen = pienin rako, perässä mitattujen pisteiden määrä), vaihto kumisaappaisiin ja työvaatteisiin sekä lähikuvat ja
 liikkeet. `PENTIN_OSA=lahi`, `liike` tai `mitat` ajaa vain yhden osan. Jäänteet: V-598.
