@@ -52,9 +52,8 @@ func _bld_center(p: Vector2) -> Vector2:
 func _vshot() -> void:
 	if shot_path == "":
 		return
-	await RenderingServer.frame_post_draw
 	shot_n += 1
-	get_viewport().get_texture().get_image().save_png(shot_path.replace(".png", "_%02d.png" % shot_n))
+	await load("res://tools/testit/ruutu.gd").kuva(self, shot_path.replace(".png", "_%02d.png" % shot_n))
 
 
 func _fog_for(gpos: Vector3) -> void:
