@@ -55,8 +55,7 @@ func _shot(name: String, from: Vector3, to: Vector3, fov := 40.0) -> void:
 	cam.look_at_from_position(from, to, Vector3.UP if absf((to - from).normalized().y) < 0.95 else Vector3.FORWARD)
 	for i in 4:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
+	await load("res://tools/testit/ruutu.gd").kuva(self, out + "/" + name + ".png")
 	print("PONY_KUVAT kuva " + out + "/" + name + ".png")
 
 

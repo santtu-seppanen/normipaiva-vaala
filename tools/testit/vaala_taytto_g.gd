@@ -28,8 +28,7 @@ func _shot(tag: String, from: Vector3, to: Vector3) -> void:
 	cam.look_at_from_position(vl.to_global(from), vl.to_global(to), Vector3.UP)
 	for i in 8:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out + "/%s.png" % tag)
+	await load("res://tools/testit/ruutu.gd").kuva(self, out + "/%s.png" % tag)
 	var ts := Time.get_ticks_usec()
 	for i in 20:
 		await get_tree().process_frame

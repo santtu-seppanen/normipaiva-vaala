@@ -29,7 +29,7 @@ func _odota(n: int) -> void:
 
 func _kuva(nimi: String) -> Image:
 	await _odota(2)
-	var img := get_viewport().get_texture().get_image()
+	var img: Image = await load("res://tools/testit/ruutu.gd").otos(self)
 	img.save_png(shot_dir.path_join(nimi + ".png"))
 	print("kuva ", nimi)
 	return img
