@@ -79,6 +79,8 @@ LOD-tasot, joten kaukana ajava auto piirtyy kevyempänä.
 | `valolasi(vari)` | vilkun, takavalon ja peruutusvalon muovi (`PUNAINEN`, `ORANSSI`, `KIRKAS`), prismakuvio auton koordinaateista |
 | `maali(vari, malli, akseli_z, sade)` | lakattu maali, jossa on kuraa helmoissa ja pyörien takana, pölyä vaakapinnoilla ja vanhoissa autoissa ruostetta (`auto_maali.gdshader`); mallin kunto taulukossa `KUNTO` [lika, ruoste, kulunut] |
 | `lasi()`, `peili()` | ikkunalasi, joka heijastaa viistosta taivasta, ja peilin lasi |
+| `likaiset(materiaalit)` | `_merge_parts` kutsuu tätä: ikkunat, puskurit, listat ja säleiköt (`LIKAANTUVAT`, `Vehicles._mat`-avain) likaantuvat yhtä paljon kuin auton maali, ja vanteisiin kertyy jarrupölyä (`PYORAN_LIKA`) |
+| `Lasit.pyyhkimet(auto, ala, yla, musta, lasi)` | tuulilasin pyyhkimet (nivel, varsi, kannatin ja sulka) ja niiden pyyhkimät puhtaat kaaret lasin likakalvoon (`auto_lasi.gdshader`) |
 | `aukot(profiili, [z…], r, y)` ja `kotelo(…)` | pyöränaukko korin sivuprofiiliin ja sen musta sisäpinta |
 | `rengas`, `vanne`, `sorvi`, `reikarengas` | pyörä: renkaan kylki ja urat, syvä vanne ja oikeat reiät |
 
