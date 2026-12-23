@@ -44,9 +44,14 @@ static func _pue(c: Node3D, nimi: String, vari: Color, o: Dictionary) -> MeshIns
 	var pf: Variant = c.body_mat.get_shader_parameter("pants_puff")
 	var sf: Variant = c.body_mat.get_shader_parameter("shirt_puff")
 	var puff := Vector2(sf if sf != null else 0.022, pf if pf != null else 0.014)  # paita, housut (varjostimen oletukset)
-	var avain := "%s_v2_%s_%d_%d" % [nimi, o.luu, roundi(puff.x * 1000.0), roundi(puff.y * 1000.0)]
+	# Hameen alla olevat housut (oma verkkonsa) ovat vartalon ulkopuolella: kehä mitataan niidenkin päältä.
+	var housut: MeshInstance3D = null
+	for n in body.get_parent().get_children():
+		if n is MeshInstance3D and n.visible and String(n.name).begins_with("Pants_"):
+			housut = n
+	var avain := "%s_v3_%s_%d_%d_%s" % [nimi, o.luu, roundi(puff.x * 1000.0), roundi(puff.y * 1000.0), housut.name if housut != null else &""]
 	if not body.mesh.has_meta(avain):
-		body.mesh.set_meta(avain, _tee(body, c.skeleton, puff, o))
+		body.mesh.set_meta(avain, _tee(body, c.skeleton, puff, o, housut))
 	var mi := MeshInstance3D.new()
 	mi.name = nimi
 	mi.mesh = body.mesh.get_meta(avain)
@@ -65,7 +70,7 @@ static func _pue(c: Node3D, nimi: String, vari: Color, o: Dictionary) -> MeshIns
 	return mi
 
 
-static func _tee(body: MeshInstance3D, sk: Skeleton3D, puff: Vector2, o: Dictionary) -> ArrayMesh:
+static func _tee(body: MeshInstance3D, sk: Skeleton3D, puff: Vector2, o: Dictionary, housut: MeshInstance3D) -> ArrayMesh:
 	var src: Dictionary = Pose._src_arrays(body)
 	var sv: PackedVector3Array = src.vs
 	var sn: PackedVector3Array = src.ns
@@ -97,6 +102,12 @@ static func _tee(body: MeshInstance3D, sk: Skeleton3D, puff: Vector2, o: Diction
 			continue
 		var luokka := roundi(cs[i].r * 4.0) if cs.size() == sv.size() else 0
 		pinta.append([sv[i] + sn[i] * (puff.x if luokka == 1 else puff.y if luokka == 2 else 0.0), i])
+	var kangas := PackedVector3Array()
+	if housut != null:
+		var t := verkkoon * housut.transform
+		for i in housut.mesh.get_surface_count():
+			for v: Vector3 in housut.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				kangas.append(t * v)
 	# Kehät: keskipiste, säde joka suuntaan ja luupainot.
 	var dy := (y0 - y1) / (RIVIT - 1)
 	var kesk: Array[Vector2] = []
@@ -108,6 +119,9 @@ static func _tee(body: MeshInstance3D, sk: Skeleton3D, puff: Vector2, o: Diction
 		var pts := PackedVector2Array()
 		for q: Array in lahella:
 			pts.append(Vector2(q[0].x, q[0].z))
+		for v in kangas:
+			if absf(v.y - y) < maxf(dy, 0.03):
+				pts.append(Vector2(v.x, v.z))
 		var keha := Geometry2D.convex_hull(pts)
 		var k := Rect2(keha[0], Vector2.ZERO) if not keha.is_empty() else Rect2()
 		for q in keha:
