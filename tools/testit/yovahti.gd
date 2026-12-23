@@ -26,11 +26,14 @@ func _ruudut(n: int) -> void:
 
 ## 3D piirretään vain kuviin: ohjelmistopiirrolla maiseman ruutu kestää sekunteja.
 func _kuva(nimi: String, ruutuja := 3) -> void:
+	var piirto := RenderingServer.render_loop_enabled  # --nopea: ruutu piirretään vain kuvaan
+	RenderingServer.render_loop_enabled = true
 	get_viewport().disable_3d = false
 	await _ruudut(ruutuja)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(shot_dir.path_join(nimi + ".png"))
 	get_viewport().disable_3d = true
+	RenderingServer.render_loop_enabled = piirto
 
 
 func _odota(ehto: Callable, s: float) -> bool:
