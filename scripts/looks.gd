@@ -3,6 +3,7 @@ extends RefCounted
 
 const Lukko := preload("res://scripts/lukko.gd")
 const Character := preload("res://scripts/character.gd")
+const ClothFit := preload("res://scripts/cloth_fit.gd")
 const B := preload("res://scripts/build.gd")
 const MpfbRig := preload("res://scripts/mpfb_rig.gd")
 const MpfbParta := preload("res://scripts/mpfb_parta.gd")
@@ -3318,7 +3319,7 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 		# maksaisi hahmoa kohti enemmän kuin tukan (soittokunta, sotilaat).
 		if (Transform3D(mb, -(mb * origin) - CAP_OFFSET) * src.get_aabb()).end.y < CAP_C.y - 0.12:
 			continue
-		var out := ArrayMesh.new()
+		var pinnat: Array = []
 		var changed := false  # vain verkko, jonka pisteitä painettiin, rakennetaan uudelleen (ei vaatteita, ripsiä)
 		for si in src.get_surface_count():
 			var arr := src.surface_get_arrays(si)
@@ -3379,11 +3380,13 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 			arr[Mesh.ARRAY_VERTEX] = verts
 			if c0.size() > 0:
 				arr[Mesh.ARRAY_CUSTOM0] = c0
-			var fmt: int = (src as ArrayMesh).surface_get_format(si)
-			var keep := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & keep)  # CUSTOM0 säilyy
-			out.surface_set_material(si, src.surface_get_material(si))
+			pinnat.append(arr)
 		if changed:
+			var out := ArrayMesh.new()
+			for si in pinnat.size():
+				# Kaikkien CUSTOM-kanavien muoto säilyy: muuten liukulukukanava (kankaan lepopaikka) hylätään ja pinta jää pois.
+				out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pinnat[si], [], {}, (src as ArrayMesh).surface_get_format(si) & ClothFit.KANAVAT)
+				out.surface_set_material(si, src.surface_get_material(si))
 			# Lakki voi lähteä päästä (character.gd tukka_vapaaksi): molemmat verkot talteen.
 			if not mi.has_meta("tukka_vapaa"):
 				mi.set_meta("tukka_vapaa", src)
