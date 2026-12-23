@@ -1831,6 +1831,11 @@ func _strip_mesh_conform(pts: PackedVector2Array, half_w: float, lift: float) ->
 				var a1 := TAU * (i + 1) / 8.0
 				Terrain.conform_tri(Vector3(c.x, 0, c.y), Vector3(c.x + cos(a1) * half_w, 0, c.y + sin(a1) * half_w),
 					Vector3(c.x + cos(a0) * half_w, 0, c.y + sin(a0) * half_w), out, org, cell)
+	return _conform_mesh(out, base, lift)
+
+
+## Kartan kehyksen kolmiot (Terrain.conform_tri) mökin kehykseen, lift metriä jaetun maailman maaston yllä.
+func _conform_mesh(out: PackedVector3Array, base: float, lift: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
@@ -3416,6 +3421,23 @@ func ground_h(x: float, z: float) -> float:
 		return h(x, z)
 	var m := to_map2(Vector2(x, z))
 	return shared.h(m.x, m.y) - _base()
+
+
+## Neliöruutujen (vasen yläkulma, sivu s, mökin kehys) pinta lift metriä näkyvän maan yllä: leikataan jaetun maailman
+## maastoruudukon viivoilla, joten maa ei tule pinnan läpi ruutujen välissä (Kaisuan pihan sora). null = oma maasto käytössä.
+func conform_ruudut(ruudut: PackedVector2Array, s: float, lift: float) -> ArrayMesh:
+	if shared == null:
+		return null
+	var org := Vector2(shared._x0, shared._z0)
+	var out := PackedVector3Array()
+	for r in ruudut:
+		var q: Array[Vector3] = []
+		for k: Vector2 in [Vector2.ZERO, Vector2(s, 0), Vector2(s, s), Vector2(0, s)]:
+			var m := to_map2(r + k)
+			q.append(Vector3(m.x, 0, m.y))
+		Terrain.conform_tri(q[0], q[1], q[2], out, org, shared._cell)
+		Terrain.conform_tri(q[0], q[2], q[3], out, org, shared._cell)
+	return _conform_mesh(out, _base(), lift)
 
 
 ## Entinen maastoverkon pinta (Kaisuan oletusarvo): nyt sama kuin h.
