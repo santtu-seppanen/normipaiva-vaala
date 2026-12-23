@@ -88,6 +88,7 @@ var _prev_cam: Camera3D
 var _cam_d := 9.0
 var _cam_h := 6.5
 var _cam_yaw := PI / 2.0
+var _cam_y := 6.5  # kameran korkeus liukuu: tulostaulun väistö ei saa hypäyttää kuvaa
 var _shake := 0.0
 
 var _hud: CanvasLayer
@@ -828,14 +829,27 @@ func _aim_cam(k: float) -> void:
 	# Kamera pysyy hallin sisällä (seinät, katto) ja katsomon yläpuolella.
 	eye.x = clampf(eye.x, -37.0, 53.0)
 	eye.z = clampf(eye.z, -33.5, 28.0)
-	if eye.z < STAND_Z:
-		eye.y = maxf(eye.y, 1.3 + (STAND_Z - eye.z) / 0.8 * 0.42 + 3.0)
-	eye.y = minf(eye.y, 10.0)
-	# Keskellä kattoa roikkuva tulostaulu (y 7,5–9,7) ei saa tulla kameran eteen: kamera alemmas, kunnes näkyy ohi.
+	var katsomo := 1.3 + (STAND_Z - eye.z) / 0.8 * 0.42 + 3.0 if eye.z < STAND_Z else 0.0
+	eye.y = minf(maxf(eye.y, katsomo), 10.0)
+	# Keskellä kattoa roikkuva tulostaulu (y 7,5–9,7) ei saa tulla kameran eteen: korkein paikka, josta näkyy ohi, haetaan
+	# puolittamalla ja kamera liukuu siihen (alas nopeasti, ylös hitaasti). 0,25 m:n portaat ruutu kerrallaan nykivät.
 	var look := c + f3 * 10.0
 	var sb := AABB(Vector3(-2.2, 7.2, -2.2), Vector3(4.4, 2.9, 4.4))
-	while eye.y > 3.0 and (sb.has_point(eye) or sb.intersects_segment(eye, look)):
-		eye.y -= 0.25
+	var peittaa := func(y: float) -> bool:
+		var e := Vector3(eye.x, y, eye.z)
+		return sb.has_point(e) or sb.intersects_segment(e, look) != null
+	if eye.y > 3.0 and peittaa.call(eye.y):
+		var ala := 3.0
+		var yla := eye.y
+		for i in 9:
+			var puoli := (ala + yla) / 2.0
+			if peittaa.call(puoli):
+				yla = puoli
+			else:
+				ala = puoli
+		eye.y = ala
+	_cam_y = lerpf(_cam_y, eye.y, 1.0 - pow(1.0 - k, 3.0 if eye.y < _cam_y else 1.0))
+	eye.y = minf(maxf(_cam_y, katsomo), 10.0)
 	_cam.look_at_from_position(to_global(eye) + sh, to_global(look))
 
 

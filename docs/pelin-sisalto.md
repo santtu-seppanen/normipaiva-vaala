@@ -1920,7 +1920,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   asiakasparkissa on Pentti tuunatun pakettiautonsa (PENTIN BANGBUS) vieressä. Juttelu on kaksimielistä, ja kyyti on välikohtaus
   ilman mitään näytettävää. Aamulla herää Gasthausin pihalta: moraali nousee, vireys ja raha kärsivät, ja jos joku näki kyytiin
   nousun, Santtu kuulee siitä ja maine laskee. Ensimmäinen kyyti on legendaarinen hetki (Pentin kyydissä) ja joka kolmas kiertue
-  (Kajaani, Kuhmo, Suomussalmi) onnellinen loppu. Testi `--scene=pentti`.
+  (Kajaani, Kuhmo, Suomussalmi) onnellinen loppu. Testi `--scene=pentti`. Pentin tavaramerkki on avonainen ruskea nahkaliivi
+  kultanapein ja selkäkirjonnoin; pelaaja saa kiertueesta samanlaisen ([docs/nahkaliivi.md](nahkaliivi.md)).
 - **Helena asemalaiturilla (`rikos/helena.gd`, vain aikuisille):** iltaisin klo 18–21 Vaalan asemalaiturilla seisoo Helena
   (punainen tuubitoppi ja shortsit) matkalaukkunsa vieressä: kaveri ei tullut hakemaan Kajaaniin, ja puhelin on tyhjä. Hän pyytää kyydin
   "johonki, missä on lämmintä ja kylmää juotavaa", kunhan kylmät tuodaan ensin. Kylmät ostetaan K-Market Tervaportista pyynnön
