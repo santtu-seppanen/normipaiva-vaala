@@ -4,6 +4,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
+const Katuvalot := preload("res://scripts/katuvalot.gd")
 const Pose := preload("res://scripts/pose.gd")
 const ShopInterior := preload("res://scripts/shop_interior.gd")
 
@@ -21162,6 +21163,8 @@ func _day_rhythm() -> void:
 		_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.5, 0.97, rain))
 		if valo_ohitus.is_valid():
 			valo_ohitus.call()
+		# Yögolfin rata sytyttää omat valonsa (yogolf_rata.gd), joten kartan valot ovat silloin pois.
+		get_tree().call_group(Katuvalot.RYHMA, "aseta", e < Katuvalot.SYTTYY and not valo_ohitus.is_valid())
 
 
 ## Valveilla oloa päivän alusta (min): yli puolenyön kello jatkaa yli 1440:n.
@@ -21862,7 +21865,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit":
+				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka

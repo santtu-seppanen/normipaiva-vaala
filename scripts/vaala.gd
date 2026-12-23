@@ -33,6 +33,7 @@ const VaalaAmis := preload("res://scripts/vaala_amis.gd")
 const Patsaat := preload("res://scripts/vaala_patsaat.gd")
 const Kunnantalo := preload("res://scripts/vaala_kunnantalo.gd")
 const Raitti := preload("res://scripts/vaala_raitti.gd")
+const Katuvalot := preload("res://scripts/katuvalot.gd")
 const Talot := preload("res://scripts/vaala_talot.gd")
 const Kiertotie := preload("res://scripts/vaala_kiertotie.gd")
 const Ahmala := preload("res://scripts/vaala_ahmala.gd")
@@ -8810,8 +8811,11 @@ func _build_trees() -> void:
 
 ## Katuvalot keskustan tien varteen (30 m välein).
 func _build_lamps() -> void:
+	var paat := PackedVector3Array()  # valaisimien lasit (katuvalot.gd: valo illalla ja yöllä)
 	if yksi and alue == "vaala":
 		Raitti.rakenna_lyhdyt(self)
+		for l: Dictionary in get_meta("raitin_lyhdyt", []):
+			paat.append((l["pää"] as Vector3) + Vector3(0, -0.05, 0))
 	var last := -INF
 	for i in road.size():
 		var s: float = road[i][3]
@@ -8826,6 +8830,8 @@ func _build_lamps() -> void:
 		var head: Vector3 = at + Vector3(0, 7.4, 0) + right * 1.2
 		B.tube(self, at + Vector3(0, 7.4, 0), head, 0.05, Color(0.5, 0.52, 0.55))
 		B.mesh(self, B.boxm(Vector3(0.6, 0.12, 0.3)), head, Color(0.85, 0.85, 0.8))
+		paat.append(head + Vector3(0, -0.06, 0))
+	Katuvalot.lisaa(self, paat)
 
 
 ## Katujen ja asuintalojen lähikuva: katuvalot ja kadunnimikyltit asfalttikaduille (street 1), ja jokaiselle ovelle
