@@ -324,6 +324,36 @@ static func guide(parent: Node3D, text: String, pos: Vector3, size: int, color: 
 const LABEL_MAX_FONT := 96
 
 
+## Nuotion kivikehä: epäsäännölliset luonnonkivet (pallo, jota painellaan aalloilla) hieman eri kokoisina, tummemmat noesta, ja
+## tuhka keskellä. Lähikuvaan (makkaranpaisto) riittävän sileät.
+static func nuotiokivet(parent: Node3D, keskus: Vector3, sade: float, maara := 10) -> void:
+	for k in maara:
+		var a := TAU * k / maara + 0.12 * sin(k * 2.3)
+		var r := 0.145 + 0.03 * sin(k * 1.9 + 0.6)
+		var pallo := SphereMesh.new()
+		pallo.radius = 1.0
+		pallo.height = 2.0
+		pallo.radial_segments = 22
+		pallo.rings = 12
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var arr := pallo.get_mesh_arrays()
+		var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uvt: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		for i: int in arr[Mesh.ARRAY_INDEX]:
+			var p := pts[i]
+			var muoto := 1.0 + 0.1 * sin(p.x * 2.6 + k * 1.3) * cos(p.z * 2.2 + k) + 0.07 * sin(p.y * 3.4 + p.x * 1.7 + k * 2.1)
+			st.set_uv(uvt[i])
+			st.add_vertex(Vector3(p.x, clampf(p.y, -0.8, 0.82), p.z * (0.8 + 0.12 * sin(k * 2.7))) * muoto * r)
+		st.index()
+		st.generate_normals()
+		var harmaa := 0.5 - 0.055 * (k % 4)
+		var kivi := mesh(parent, st.commit(), keskus + Vector3(cos(a) * sade, r * 0.55, sin(a) * sade), Color.WHITE)
+		kivi.material_override = shader_mat("res://shaders/kallio.gdshader", {"savy": Color(harmaa, harmaa * 0.97, harmaa * 0.93), "sammal": 0.0})
+		kivi.rotation = Vector3(0.12 * sin(k * 3.1), -a + PI / 2.0 + 0.4 * sin(k * 1.4), 0.1 * cos(k * 2.0))
+	mesh(parent, cyl(sade * 0.8, sade * 0.86, 0.03, 24), keskus + Vector3(0, 0.012, 0), Color(0.17, 0.16, 0.155))
+
+
 static func label(parent: Node3D, text: String, pos: Vector3, size: int, color: Color, billboard := false) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
