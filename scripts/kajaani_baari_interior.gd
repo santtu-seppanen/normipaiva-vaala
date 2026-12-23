@@ -11,6 +11,8 @@ extends Node3D
 
 const Baaripelit := preload("res://scripts/baaripelit.gd")
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Seat := preload("res://scripts/seat.gd")
@@ -357,9 +359,11 @@ func _build_bar() -> void:
 	for shelf in 2:
 		var y := 1.4 + shelf * 0.45
 		B.mesh(self, B.boxm(Vector3(5.6, 0.04, 0.28)), Vector3(0, y, -HALF.y + 0.22), wood.lightened(0.1))
-		for i in 18:
-			var col: Color = [Color(0.2, 0.45, 0.2), Color(0.55, 0.3, 0.1), Color(0.85, 0.85, 0.9), Color(0.4, 0.1, 0.1), Color(0.8, 0.6, 0.2)][(i * 3 + shelf) % 5]
-			B.mesh(self, B.cyl(0.04, 0.05, 0.3, 8), Vector3(-2.6 + i * 0.3, y + 0.17, -HALF.y + 0.22), col)
+		var osat: Array = [[-2.7, 2.7, Juomat.BAARI]]
+		if kind == "domino" and shelf == 1:  # matalan kyltin alla vain matalia pulloja
+			osat = [[-2.7, -0.95, Juomat.BAARI], [-0.85, 0.85, Juomat.BAARI.filter(func(l: String) -> bool: return Juomat.muoto(l) == "viina")], [0.95, 2.7, Juomat.BAARI]]
+		for q: Array in osat:
+			Juomat.baaririvi(self, Vector3(q[0], y + 0.02, -HALF.y + 0.24), Vector3(q[1], y + 0.02, -HALF.y + 0.24), 0.0, hash(kind) % 1000 + shelf, q[2])
 	if kind in ["marilyn", "titty_twister"]:  # peili hyllyjen takana
 		B.mesh(self, B.boxm(Vector3(5.8, 1.0, 0.02)), Vector3(0, 1.75, -HALF.y + 0.08), Color(0.7, 0.72, 0.78))
 	var bg: Color = {"domino": Color(0.08, 0.08, 0.1), "marilyn": Color(0.1, 0.06, 0.1), "kympin_paikka": Color(0.96, 0.9, 0.55), "titty_twister": Color(0.08, 0.02, 0.06)}[kind]
@@ -381,7 +385,9 @@ func _table(at: Vector3, r := 0.5, col := Color(0.3, 0.18, 0.1)) -> void:
 	cs.position.y = 0.5
 	body.add_child(cs)
 	add_child(body)
-	B.mesh(self, B.cyl(0.045, 0.04, 0.15, 8), at + Vector3(0.15, 0.85, 0.1), Color(0.95, 0.75, 0.25))  # tuoppi
+	var lasi := Juomalasit.poytaan(roundi(at.x * 3.0 + at.z * 5.0), kind == "marilyn")
+	lasi.position = at + Vector3(0.15, 0.775, 0.1)
+	add_child(lasi)
 	B.mesh(self, B.cyl(0.08, 0.08, 0.02, 10), at + Vector3(-0.15, 0.785, -0.1), Color(0.75, 0.75, 0.75))  # tuhkakuppi
 
 

@@ -4295,6 +4295,7 @@ const PITSA_PRICE := 16.0
 var pitsa_day := -1
 var pitsa_best := PitsaGame.ENNATYS
 var pitsa_best_name := "Rane"
+var pitsa_kuva := false  # voitettu ainakin kerran: polaroid sankaritaululla
 var _pitsa: Node3D
 var _lotto_kup: CanvasLayer
 var _lotto_draw: Node3D
@@ -14279,7 +14280,8 @@ func _on_pitsa_done(r: Dictionary) -> void:
 			msg += " Uusi ennätys: %s rikki." % pitsa_best_name
 			pitsa_best = r.aika
 			pitsa_best_name = "Santtu"
-		siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name)
+		pitsa_kuva = true
+		siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name, pitsa_kuva)
 		_show_message(msg, 5.0)
 	else:
 		money -= PITSA_PRICE
@@ -18708,7 +18710,8 @@ func _load_game() -> void:
 	pitsa_day = int(pz.get("paiva", -1))
 	pitsa_best = float(pz.get("ennatys", PitsaGame.ENNATYS))
 	pitsa_best_name = str(pz.get("nimi", "Rane"))
-	siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name)
+	pitsa_kuva = bool(pz.get("kuva", pitsa_best_name != "Rane"))  # vanha tallennus: ennätys on omissa nimissä
+	siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name, pitsa_kuva)
 	_ammunta_day = cfg.get_value("paivarajat", "ammunta", -1)
 	_sulkeiset_day = cfg.get_value("paivarajat", "sulkeiset", -1)
 	_sulkeiset_kerta = cfg.get_value("paivarajat", "sulkeiset_kerta", 0)
@@ -18879,7 +18882,7 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("paivarajat", "tv_lahetys", _tv_day)
 	cfg.set_value("paivarajat", "kokko", _kokko_day)
 	cfg.set_value("veikkaus", "lotto", {"rivi": lotto_rivi, "paiva": lotto_day})
-	cfg.set_value("siitari", "pitsahaaste", {"paiva": pitsa_day, "ennatys": pitsa_best, "nimi": pitsa_best_name})
+	cfg.set_value("siitari", "pitsahaaste", {"paiva": pitsa_day, "ennatys": pitsa_best, "nimi": pitsa_best_name, "kuva": pitsa_kuva})
 	cfg.set_value("paivarajat", "ammunta", _ammunta_day)
 	cfg.set_value("paivarajat", "sulkeiset", _sulkeiset_day)
 	cfg.set_value("paivarajat", "sulkeiset_kerta", _sulkeiset_kerta)
@@ -22330,9 +22333,16 @@ func _maybe_screenshot() -> void:
 				for i in 12:
 					await get_tree().process_frame
 				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
+			# Läpimenot (tools/testit/vaanto.gd): kädet, varret ja vartalo eivät mene pöydän läpi missään vaiheessa.
+			var vt: GDScript = load("res://tools/testit/vaanto.gd")
 			for ang in [0.0, 0.7, -0.7]:
 				vb._angle = ang
 				await vsnap.call("_%s.png" % str(ang))
+			for ang: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+				vb._angle = ang
+				for i in 25:
+					await get_tree().process_frame
+				vt.lapi(vb, "kulma %.1f" % ang)
 			var sc := Camera3D.new()
 			sc.fov = 45.0
 			vb.add_child(sc)
@@ -22352,6 +22362,32 @@ func _maybe_screenshot() -> void:
 					["_kourat3.png", Vector3(0.05, 0.3, 0.02)]]:
 				sc.look_at_from_position(grip_c + v[1], grip_c, Vector3.FORWARD if v[0] == "_kourat3.png" else Vector3.UP)
 				await vsnap.call(v[0])
+			# Pelin omat vaiheet: vääntö mittareineen, paukahdus pöytään ja tuuletus voiton ja tappion jälkeen.
+			vb._cam.current = true
+			vb._kerro("")
+			vb._keys.set_text("")
+			for voitto in [true, false]:
+				vb._irti = false
+				vb._phase = "wrestle"
+				vb._title.text = ""
+				vb._meter.visible = true
+				vb._t = 6.0
+				vb._angle = 0.45 if voitto else -0.45
+				await vsnap.call("_vaanto_%s.png" % ("voitto" if voitto else "havio"))
+				vb._angle = 1.5 if voitto else -1.5
+				while vb._phase == "wrestle":
+					await get_tree().process_frame
+				var vn := "voitto" if voitto else "havio"
+				await vsnap.call("_paukku_%s.png" % vn)
+				vt.lapi(vb, "paukku " + vn)
+				var kuvattu := false
+				for hetki: float in [0.8, 0.9, 1.0, 1.1, 1.25, 1.65, 2.1, 2.7, 2.9, 3.1, 3.35]:
+					while vb._t < hetki:
+						await get_tree().process_frame
+					vt.lapi(vb, "%s %.2f s" % [vn, hetki])
+					if hetki > 1.6 and not kuvattu:
+						kuvattu = true
+						await vsnap.call("_tulos_%s.png" % vn)
 			get_tree().quit()
 		"bikeside":
 			var cam := Camera3D.new()
@@ -28854,6 +28890,10 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			Input.action_release("interact")
 			print("FISH väsytys ohi: tila %s, saalis %s, viesti %s" % [fg._state, fg.catch, fg._msg.text])
+			fg._fish = {"nom": "ahven", "name": "ahvenen", "kg": 0.9, "power": 0.4}  # saalis nousee kuvaan
+			fg._nosta_kala()
+			await get_tree().create_timer(0.9).timeout
+			await shot2.call("_3.png")
 			Input.action_press("ui_accept")
 			var fk := InputEventKey.new()
 			fk.keycode = KEY_F
@@ -32330,10 +32370,12 @@ func _maybe_screenshot() -> void:
 				g._eq = 0.0
 				g._lock()
 				await wait.call(3)
-				if k == 1:
-					await shot.call("_taulu_toinen.png")
+				await get_tree().create_timer(0.3).timeout
+				await shot.call(["_taulu_maisema.png", "_taulu_toinen.png", "_taulu_kolmas.png"][k])
 				g._pause = 0.0
 				await wait.call(5)
+			await get_tree().create_timer(1.0).timeout
+			await shot.call("_taulu_loppu.png")
 			g._pause = 0.0
 			await wait.call(8)
 			print("MUSEO tulos 2: maine %.0f -> %.0f, suorassa %s, viesti '%s'" % [m0, maine, mi.straight, _msg.text])

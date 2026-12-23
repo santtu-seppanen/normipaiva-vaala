@@ -433,7 +433,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 
 Sivujuoni Vaalan lukujen rinnalla (päiväkirjan luku "Laavun porukka", `quests.gd luku_porukka`; suunnitelma
 [tarinarunko.md](tarinarunko.md)). Avautuu, kun tynnyrisauna on korjattu, näytös II on alkanut ja ensilöylyistä on nukuttu yö.
-**Joni** on golfari (hcp 26, valkoinen pikee, Sandels-laatikosta tehty rinkka), **Esa** vähäpuheinen erämies.
+**Joni** on golfari (hcp 26, mursunviikset, tweed-lätsä, neuleliivi ja Sandels-laatikosta tehty rinkka), **Esa** vähäpuheinen
+erämies (huopahattu, flanelli, puukko ja itse piirretty kartta rintataskussa). Vaatteet ja tarvikkeet:
+[porukan-varusteet.md](porukan-varusteet.md).
 
 **Neittävä** (`rikos/porukka*.gd`):
 
@@ -566,8 +568,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   kokki tuo 45 cm perhepitsan (kinkku, salami, ananas, tuplajuusto; 8 siivua), ja se on syötävä puolessatoista
   minuutissa. Haukku (E) täyttää suuta, ja suu tyhjenee nielemällä; liian iso suullinen yskittää 2 s. Maha täyttyy
   syödessä, ja yli puolillaan oleva maha hidastaa nielemistä. Kokis (välilyönti, 4 kulausta) huuhtoo suuta. Voittaja syö
-  ilmaiseksi, saa mainetta ja pääsee takaseinän sankaritaululle (paras aika ja nimi tallennetaan; alkuperäinen ennätys
-  Rane 1.12); muuten pitsa maksaa 16 mk ja loput lähtevät foliossa. Kerran päivässä, vain baarin aukioloaikana. Syöty määrä
+  ilmaiseksi, saa mainetta ja pääsee takaseinän sankaritaululle: pelaajan polaroid tulee neljän vanhan sankarin viereen
+  (`tools/pitsa_polaroidit.gd`), ja paras aika ja nimi tallennetaan (alkuperäinen ennätys Rane 1.12); muuten pitsa maksaa 16 mk ja loput lähtevät foliossa. Kerran päivässä, vain baarin aukioloaikana. Syöty määrä
   vie nälkää, ja yli kuusi siivua väsyttää.
 - **Karaoke (`karaoke_game.gd`, `laulu_game.gd`):** kaikissa karaokepaikoissa lauletaan samalla tavalla: Siitarissa (myös
   Helenan duetto ja tuparien ilta), Pitkän Tanelin takasalissa ja karaokeillassa naisen olohuoneessa. Baareissa kappale

@@ -24,6 +24,7 @@ signal exited
 signal acted(kind: String)  # "sanky", "puhelin", "nojatuoli", "jaakaappi", "laatikot"
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -615,8 +616,9 @@ func _laatikot(lista: Array) -> void:  # [[koko, paikka, kierto astetta], ...]
 		i += 1
 
 
-func _tolkki(pos: Vector3, tila: int, yaw: float, c := Color(0.72, 0.74, 0.77), nauha := Color(0.15, 0.3, 0.7)) -> Node3D:
-	var t := K.tolkki(c, nauha, tila)
+## Tyhjä tölkki: tila 0 pystyssä, 1 kyljellään, 2 rutattu.
+func _tolkki(pos: Vector3, tila: int, yaw: float, merkki := "lapin_kuuma") -> Node3D:
+	var t := Juomat.tee("tolkki:" + merkki, {"auki": true, "tila": tila})
 	t.position = pos
 	t.rotation_degrees.y = yaw
 	_room.add_child(t)
@@ -970,9 +972,9 @@ func _build_asema() -> void:
 	kassi.rotation_degrees.y = 95.0
 	kat.add_child(kassi)
 	_tolkki(Vector3(-1.45, 0, -0.35), 1, 30.0)
-	_tolkki(Vector3(-2.2, 0, -2.3), 0, 0.0, Color(0.85, 0.7, 0.25), Color(0.6, 0.12, 0.1))
+	_tolkki(Vector3(-2.2, 0, -2.3), 0, 0.0, "kontio")
 	_tolkki(Vector3(2.15, 0.85, -2.2), 0, 0.0)
-	_tolkki(Vector3(1.8, 0, -1.25), 2, 70.0, Color(0.85, 0.7, 0.25), Color(0.6, 0.12, 0.1))
+	_tolkki(Vector3(1.8, 0, -1.25), 2, 70.0, "kontio")
 	_s(_tolkki(Vector3(0.12, 1.35, -hz + 0.05), 0, 0.0))  # ikkunalaudalla
 	var j1 := K.juliste("MOPOKERHO", Color(0.95, 0.82, 0.2), Color(0.1, 0.08, 0.08), 2, Vector2(0.45, 0.6),
 		Color(0.95, 0.82, 0.2), Color(0.1, 0.08, 0.08))

@@ -10,6 +10,7 @@ extends "res://scripts/kota_minigame.gd"
 
 signal sawn
 
+const Puupinta := preload("res://scripts/puupinta.gd")
 const LOG_Y := 0.88
 const R := 0.135
 const TUKKI_LEN := 1.6
@@ -132,13 +133,8 @@ func _start() -> void:
 
 ## Koivutukki Z-akselin suuntaisena: kuori ja päädyissä vuosirenkaat. Origo tukin keskellä.
 static func tukki_mesh(parent: Node3D, length: float) -> void:
-	B.mesh(parent, B.cyl(R, R, length, 16), Vector3.ZERO, BARK, Vector3(90, 0, 0))
-	for sz in [-1.0, 1.0]:
-		var rings := [[0.97, WOOD_A], [0.62, WOOD_B], [0.3, HEART]]
-		for i in rings.size():
-			var d := B.mesh(parent, B.cyl(R * rings[i][0], R * rings[i][0], 0.004, 16),
-				Vector3(0, 0, sz * (length / 2.0 + 0.001 + i * 0.001)), rings[i][1], Vector3(90, 0, 0))
-			d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var tukki := B.mesh(parent, B.cyl(R, R, length, 28), Vector3.ZERO, BARK, Vector3(90, 0, 0))
+	tukki.material_override = Puupinta.koivu(R, 3)
 
 
 ## Lauta Z-akselin suuntaisena lappeellaan: höylätty pinta, syyt pinnassa, oksa ja tummempi päätypuu vuosirenkaineen.
@@ -211,7 +207,7 @@ func _build_saw() -> void:
 
 func _build_dust() -> void:
 	_dust = CPUParticles3D.new()
-	_dust.amount = 60
+	_dust.amount = 110
 	_dust.lifetime = 0.9
 	_dust.emitting = false
 	_dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -224,7 +220,7 @@ func _build_dust() -> void:
 	_dust.scale_amount_min = 0.5
 	_dust.scale_amount_max = 1.2
 	var q := QuadMesh.new()
-	q.size = Vector2(0.012, 0.012)
+	q.size = Vector2(0.015, 0.015)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.92, 0.84, 0.66)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -545,6 +541,7 @@ func _cut_through() -> void:
 	if lauta and last_ok:
 		kelpaa += 1
 	sawn.emit()
+	Roiskeet.palat3d(self, Vector3(0, _top(), _cut_z), WOOD_A, 12, 1.4, Vector3(0.02, 0.006, 0.012))
 	if not last_ok:  # vino, tai lauta väärän mittainen
 		Sfx.palaute("virhe", -4.0)
 	if crooked:

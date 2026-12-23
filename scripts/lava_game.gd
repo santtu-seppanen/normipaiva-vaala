@@ -18,6 +18,7 @@ signal tv_shot(tex: Texture2D)
 const Looks := preload("res://scripts/looks.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Headphones := preload("res://scripts/headphones.gd")
 const Band := preload("res://scripts/humppa_band.gd")
 const MG := preload("res://scripts/mg_draw.gd")
@@ -155,9 +156,9 @@ func _build_props() -> void:
 	var shelf_x := -door_side * (W / 2.0 - 0.35)
 	for k in 2:
 		B.mesh(self, B.boxm(Vector3(0.35, 0.05, 6.0)), Vector3(shelf_x, 1.5 + k * 0.55, -4.0), wood)
-		for b in 14:
-			var col: Color = [Color(0.2, 0.45, 0.15), Color(0.5, 0.3, 0.08), Color(0.85, 0.85, 0.9), Color(0.55, 0.1, 0.1)][(b + k) % 4]
-			B.mesh(self, B.cyl(0.04, 0.045, 0.3, 8), Vector3(shelf_x, 1.68 + k * 0.55, -6.6 + b * 0.4), col)
+		# Keskiolutta ja limsaa alahyllyllä, väkevät ylhäällä.
+		Juomat.baaririvi(self, Vector3(shelf_x, 1.525 + k * 0.55, -6.9), Vector3(shelf_x, 1.525 + k * 0.55, -1.1), door_side * PI / 2.0, 31 + k,
+			["pullo:lapin_kuuma", "pullo:koffi", "limu:jaffis", "pullo:kontio", "limu:kolaa", "pullo:olvo"] if k == 0 else Juomat.BAARI, 0.12)
 	var bar_sign := B.sign_plate(self, "BAARI", Color(0.25, 0.12, 0.06), Color(1.0, 0.92, 0.7), 0.45, 56, Color(0.12, 0.06, 0.03))
 	bar_sign.position = Vector3(shelf_x + door_side * 0.12, 2.75, -4.0)
 	bar_sign.rotation.y = door_side * PI / 2.0
