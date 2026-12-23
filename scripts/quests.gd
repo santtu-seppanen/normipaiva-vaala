@@ -421,6 +421,10 @@ func sync(firsts: Array, flag: Callable) -> void:
 		tarina.nosta_naytos(3)
 	elif check("first:siitari|first:lava|first:mopokisa_voitto", firsts, flag):
 		tarina.nosta_naytos(2)
+	# Luku 3 ohitettu (vanha tallennus, käyty jo Vaalassa): tynnyrisauna on korjattu ilman pelaajaa, muuten se jäisi rikki eikä
+	# laavun porukka (rikos/porukka.gd) tulisi koskaan. Santtu tarjoaa ensilöylyjä pihavalikossa. Varastetulla mopolla luku jatkuu.
+	if tarina.naytos >= 2 and not tarina.lippu("mopo_varastettu") and not heard.has("t_alku") and not tarina.lippu("tynnyrisauna_korjattu"):
+		tarina.aseta_lippu("tynnyrisauna_korjattu")
 
 
 ## Vanhan tallennuksen siirto lukuun 1 Arki (#161), kerran (lippu arki_161 puuttuu; uusi peli asettaa sen _init:ssä):
