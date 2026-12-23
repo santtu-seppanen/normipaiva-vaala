@@ -68,6 +68,12 @@ Santun kasvava pino.
 [ilmeet.md](ilmeet.md)): koontikuvat kahdeksasta ilmeestä edestä, vinosta ja sivulta sekä jokainen kanava yksin; tarkistaa, että
 jokainen kanava liikuttaa kasvoja ja että ilmeet palaavat, kun rungon verkko vaihdetaan. `--video ... --esitys` tekee videon
 räpytyksestä, ilmeiden vaihdosta ja puheesta.
+`tools/testit/aja.sh tscn tools/testit/ilmeet_peli.tscn`: ilmeiden kytkentä peliin (päähahmojen kasvot avaimesta `kuka`, puhuja
+kuplasta, keskusteluikkunasta ja ääniryhmästä, sävy repliikistä, ääni, laulu, osuma-animaatio, `restyle`), PELI-rivit ja
+lähikuvat. `tools/testit/aja.sh scene ilmeet_peli`: sama oikeassa pelissä mökin pihalla (Santun kupla ja keskusteluikkuna,
+pelaajan repliikki), ILMEPELI-rivit, kuvat `_1_kupla_peli`, `_1_kupla_lahi`, `_2_ikkuna_peli`, `_2_ikkuna_lahi`, `_3_pelaaja_lahi`.
+`tools/testit/aja.sh tscn tools/testit/ilmeet_hahmot.tscn`: sivuhahmojen kasvot (49 hahmoa pelin omista ulkonäöistä:
+kasvot avaimesta `kuka`, tunnus, muotoavaimet, hampaat), HAHMO-rivit ja lähikuvien koonnit `koonti_1.png` ja `koonti_2.png`.
 
 `tools/testit/aja.sh tscn tools/testit/nivelet.tscn`: nivelrajat (`scripts/nivelet.gd`, [nivelet.md](nivelet.md)): kaikkien animaatioiden nivelkulmat kolmella hahmolla (NIVEL, NIVELYLI) ja mahdottomat asennot ennen ja jälkeen rajauksen (TAPAUS-rivit, kuvat `nivelet_*`). `NIVEL_LOKI=1` missä tahansa ajossa tulostaa rajaukset (NIVELRAJA).
 
@@ -83,11 +89,12 @@ vaimenemisaika; radat `rata_<hahmo>_<liike>.csv` jousen arvojen sovitukseen (`to
 tanssijasta liikkeiden ääriasennoista; `--video` tallentaa vertailun rinnakkain (ennen ja jälkeen).
 
 `tools/testit/aja.sh tscn tools/testit/liiketyyli.tscn`: liiketyyli (`scripts/liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)): sama hahmo
-vierekkäin ilman tyyliä ja tyylillä (tanssija, Sinikka painolla 0,6, mies vain mittauksena). LT-rivit: raide, lantion
+vierekkäin ilman tyyliä ja tyylillä (tanssija, Sinikka, Helena, Minttu ja Katja täydellä painolla, mies vain mittauksena). LT-rivit: raide, lantion
 siirto, kallistus ja kierto, hartioiden vastaliike, pään vakaus, tukijalan liukuma, jalkapohjan korkeus, nivelrajaukset,
 käsien väli vartaloon oikeasta verkosta ja siirtymien nopeudet. Kuvat `<hahmo>_kavely_<vaihe>_<suunta>` ja
-`<hahmo>_seisonta_<tila>_<suunta>`; `--video` tekee vertailuvideon. `TYYLI_POIS=1` ottaa tyylit pois kaikilta missä tahansa
-ajossa (vertailu ilman tyyliä).
+`<hahmo>_seisonta_<tila>_<suunta>` (`LT_KUVAT=<hahmo>`: vain yhden kuvat); `--video` tekee vertailuvideon. `LT_LAPI=1`: kehon
+omat läpimenot ilman korjausta ja `Lapimenot`-mallin vertailu oikeaan verkkoon (`lapi-malli`, `lapi-sovitus`). `TYYLI_POIS=1`
+ottaa tyylit pois kaikilta missä tahansa ajossa (vertailu ilman tyyliä), `TYYLI_LOKI=1` näyttää, missä tyyli menee päälle.
 
 `tools/testit/aja.sh tscn tools/testit/saunaasu.tscn`: saunan asu (pelaaja, Santtu, Helena ja Quaterniuksen mies): näkyvät
 verkot (ASU-rivit, vika jos housut, paita tai kengät näkyvät), kuvat edestä, sivulta, takaa ja istuen sekä lähikuvat
@@ -232,6 +239,24 @@ koppalakki, olkihattu (glam), mummon permanentti ja huopahattu sekä baretti (`L
 `_paasivuN` ja `_paatakaN`. Päähineet sovitetaan hahmon omaan kalloon: lippiksen avaruus `Looks._head_rest` + `cap_delta`,
 kiinteän offsetin hatut `Looks.attach_head` (kallon keskipiste `skull_fit`). Uusi hattu kiinnitetään `attach_head`illa,
 ei suoraan `attach("Head", ...)`: naisten ja miesten kallot ovat kiinnitysavaruudessa eri kohdissa.
+
+Kasvojen ja vartalon lisäosat (viikset `add_chaplin`, otsasuortuva `add_fringe`, sotilaspuku `add_army_uniform`: kaulus,
+olkalaput, rintataskut, napitus, vyö ja käsivarsinauha) sovitetaan hahmon omaan pintaan laskemalla, ei kiinteillä
+siirroilla: `Looks.surface_points(c, osat, keski, puoli)` antaa ihon, paidan, kaikkien vaatteiden tai hiusten pisteet
+lepoasennossa, `Looks.rest_origin(c, luu)` luun paikan samassa kehyksessä ja `Looks.face_marks(c)` kasvojen keskilinjan
+kiintopisteet (päälaki, kulmakaari, silmät, nenänpää, nenän alus, ylähuuli); `surface_tris` ja `_pinta_z` antavat pinnan
+tarkasti kärkien välistä (säde kolmioihin). Vartaloa kiertävä nauha tehdään poikkileikkauksen säteistä
+(`_rengas_sateet`, `_nauha_verkko`). Paidan päällä lepäävä kangaspala (tasku, läppä, napituslista, nappi) tehdään
+verkoksi, jonka kärjet saavat lähimmän paidan kärjen luut ja painot (`_sk_alku`, `_sk_pala`, `_sk_nappi`,
+`_sk_valmis`): se liikkuu ja venyy paidan mukana, kun jäykkä kiinnitys luuhun osuu vain lepoasennossa. Uusi lisäosa
+tehdään näillä: kiinteä siirto luusta osuu vain sille vartalolle, jolle se mitattiin. `ASU_LOKI=1` tulostaa mitat.
+`tools/testit/aja.sh tscn tools/testit/hahmo_lahikuvat.tscn --skripti=<skripti.gd> --vakio=<VAKIO>` kuvaa yhden hahmon
+pelin omasta ulkonäkövakiosta: koko vartalo edestä, sivuilta ja takaa sekä pään (edestä, viistosta, sivuilta, päältä ja
+takaa), kauluksen, vyötärön ja käsivarren lähikuvat. Oletus on rasvanapin portsari (`rasvanappi_game.gd BOUNCER`);
+`--pronssi` kuvaa Kajaanin sankaripatsaan sotilaan (yksivärinen hahmo sotilaspuvussa: ei kauluslaattoja eikä
+käsivarsinauhaa), `--chaplin` penkkareiden Chaplinin (viikset tavallisella vartalolla) ja `--anim=<nimi>` vaihtaa
+animaation (esim. `Walk`: taskut ja muut osat liikkeessä). HAHMO-rivit: luiden paikat, kallon mitat ja kasvojen
+kiintopisteet.
 `--scene=getaway` (`rikos/getaway.gd testi`): Getaway-video Kajaanissa (#77). Tarkistaa kojun, Kimmon ja Ailin läpimenot,
 ostot (kamera, teline, valeasu ja rahat), asennusvihjeen ja kameran mopossa, lähtövihjeen, oton valeasussa (partio ohi,
 kasetti, maine +2, legenda) ja oton ilman valeasua (kiinni: sakko 60 mk, teline irti) sekä tallennuksen. Mopo siirretään
@@ -601,6 +626,12 @@ hiilloksen yllä, vähintään 40 px, suurennos), istuma hirsipenkillä ja läpi
 (makkara kului, viesti, pelaaja laavulla). Testikohtauksen runko
 (`main.gd`, `"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
 palauttaa tallennuksen.
+`--scene=heina_kohtaus --laji=sato` ja `--laji=kylvo`: sama sadonkorjuun (`maatila_sato`) ja kylvöjen (`maatila_kylvot`)
+kohtaukselle: kuvat sekunnin välein ja kasvot (isännällä on kasvot ja suu liikkuu; rivi `HK kasvot`), ei rajaustarkistusta.
+`tools/testit/aja.sh tscn tools/testit/rasvanappi_kuvat.tscn --ovi`: rasvanapin ovikohtaus yksin (kuvat 01–04b, myös väärän
+salasanan vihainen tila `03b_viha`) ja portsari luukulla (PORTSARI-rivit): kasvot ja suu liikkuvat kuplan mukana, ilme
+seuraa katsetta, ja kasvojen kohta on luukun keskellä (±2 cm) pää pystyssä (kallistus −10…14°). Joka vaiheesta myös
+sivukuva oven takaa (`<vaihe>_sivu.png`). Lopettaa ennen hallia.
 `--scene=heina_kohtaus` (`tools/testit/heina_kohtaus.gd`, V-238): Kaisuan heinätalkoiden kohtaus alusta loppuun; joka ruudussa
 mitataan hahmojen päälaen paikka ruudulla (`unproject_position`), eikä yksikään pää saa jäädä yläreunan mustan palkin taakse.
 Kuvat sekunnin välein. Kohtauksen pöytäotos rajataan laskemalla (`cutscene.gd _farm_fit`, puhekuplalle varataan tila

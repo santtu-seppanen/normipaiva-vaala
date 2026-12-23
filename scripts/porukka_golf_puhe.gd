@@ -10,10 +10,11 @@ const Looks := preload("res://scripts/looks.gd")
 
 const TASOT := {
 	"joni": {"suunta": 0.34, "voima": 0.055, "kaarre": 0.16, "katto": 1.0},
-	"esa": {"suunta": 0.13, "voima": 0.05, "kaarre": 0.0, "katto": 0.8},
+	"esa": {"suunta": 0.13, "voima": 0.05, "kaarre": 0.0, "katto": 0.9},
 	"kalle": {"suunta": 0.42, "voima": 0.10, "kaarre": 0.1, "katto": 1.0},
 	"isanta": {"suunta": 0.24, "voima": 0.07, "kaarre": 0.0, "katto": 0.72},
-	"santtu": {"suunta": 0.2, "voima": 0.05, "kaarre": 0.05, "katto": 1.0},
+	"santtu": {"suunta": 0.3, "voima": 0.09, "kaarre": 0.08, "katto": 0.9},
+	"pelaaja": {"suunta": 0.2, "voima": 0.05, "kaarre": 0.05, "katto": 1.0},
 }
 
 const JUTUT := {
@@ -65,10 +66,22 @@ const JUTUT := {
 		"muut_vesi": ["Älä huoli. Siellä on kuokkakin."],
 		"muut_reika": ["No hyvä."],
 	},
-	"santtu": {},
+	"santtu": {
+		"avaus": ["Paapelissa ei oo golfattu sitten isän. Isäki kyllä heitti kivillä.", "Jos tää osuu mökkiin, se on Joni joka maksaa."],
+		"hyva": ["Kattokaa ny!", "Viinillä lasketaan, tuo oli täyskäymiä."],
+		"huono": ["Maila on väärinpäin. Onko maila väärinpäin?", "No ei tuo ois kaljalla paremmin menny. Tai ois."],
+		"vesi": ["Se meni saunomaan."],
+		"putti": ["Kieli keskellä suuta. Ja purkki keskellä peltoa."],
+		"reika": ["Sinne upposi! Kuohuviiniä!"],
+		"muut_hyva": ["Vai niin sitä ollaan, %s."],
+		"muut_huono": ["Nyt lähti naapuriin asti."],
+		"muut_vesi": ["Pohjassa. Niin on minunkin perämoottori."],
+		"muut_reika": ["Maljat, %s!"],
+	},
+	"pelaaja": {},
 }
 
-const NIMET := {"joni": "Joni", "esa": "Esa", "kalle": "Kalle", "isanta": "Isäntä", "santtu": "Santtu"}
+const NIMET := {"joni": "Joni", "esa": "Esa", "kalle": "Kalle", "isanta": "Isäntä", "santtu": "Santtu", "pelaaja": "Sinä"}
 
 const KERRONTA := {"vayla": {
 	0: "Kesanto. Suora ja lyhyt. Esa on niittänyt, Joni on nimennyt.",
@@ -77,6 +90,7 @@ const KERRONTA := {"vayla": {
 }}
 
 
+## "pelaaja" on Sinä; Santtu on Paapelin Santtu.
 static func looks(id: String) -> Dictionary:
 	match id:
 		"joni":
@@ -84,11 +98,13 @@ static func looks(id: String) -> Dictionary:
 		"esa":
 			return Looks.ESA
 		"kalle":
-			return Looks.KALLE
+			return preload("res://scripts/korpikeittaja.gd").KALLE
 		"isanta":
-			return Looks.KAISUA_ISANTA
-	return Looks.SANTTU
+			return preload("res://scripts/maatila_paikka.gd").kaisua().isanta_look
+		"santtu":
+			return preload("res://scripts/mokki.gd").SANTTU_LOOK
+	return Looks.player()
 
 
 static func pelaaja(id: String) -> Dictionary:
-	return {"id": id, "nimi": NIMET[id], "look": looks(id), "ihminen": id == "santtu", "taso": TASOT[id], "jutut": JUTUT[id]}
+	return {"id": id, "nimi": NIMET[id], "look": looks(id), "ihminen": id == "pelaaja", "taso": TASOT[id], "jutut": JUTUT[id]}

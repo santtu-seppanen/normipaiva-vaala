@@ -45,6 +45,18 @@ func _ready() -> void:
 		for v: Array in [["etu", Vector3(0, 0.02, -1.0)], ["viisto", Vector3(0.7, 0.0, -0.75)], ["sivu", Vector3(1.0, 0.0, 0.0)]]:
 			cam.look_at_from_position(paa + v[1], paa + Vector3(0, -0.04, 0), Vector3.UP)
 			await _kuva("p_%s_%s" % [e[0], v[0]])
+		# Puhe ja nauru: parran on seurattava suuta (ihon muotoavaimet, ilmeet.gd _parran_verkko).
+		if ch.ilmeet != null and ch.skeleton.has_node("Parta"):
+			var pm: Mesh = ch.skeleton.get_node("Parta").mesh
+			print("PARTA %s: muotoavaimia %d" % [e[0], pm.get_blend_shape_count()])
+			if pm.get_blend_shape_count() < 3:
+				print("TESTI VIKA %s: parta ei seuraa suuta" % e[0])
+			cam.look_at_from_position(paa + Vector3(0.35, 0.0, -0.75), paa + Vector3(0, -0.05, 0), Vector3.UP)
+			ch.ilmeet.rapsytys = false
+			for il: String in ["puhe", "nauru"]:
+				ch.ilmeet.aseta({"suu_auki": 1.0} if il == "puhe" else "nauru", 1.0, true)
+				await _kuva("p_%s_%s" % [e[0], il])
+			ch.ilmeet.aseta({}, 0.0, true)
 		cam.look_at_from_position(ch.position + Vector3(0.9, 1.35, -2.6), ch.position + Vector3(0, 1.2, 0), Vector3.UP)
 		await _kuva("p_%s_paita" % e[0])
 	print("TESTI valmis")
