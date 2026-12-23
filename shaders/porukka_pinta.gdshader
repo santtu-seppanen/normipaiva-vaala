@@ -11,9 +11,11 @@ uniform vec4 vari2 : source_color = vec4(0.3, 0.16, 0.07, 1.0);
 uniform float karheus = 0.5;
 uniform float raja = 0.0;  // nokinen pelti: noen yläraja (y), emali: reunuksen alaraja
 varying vec3 op;
+varying vec3 on;
 
 void vertex() {
 	op = VERTEX;
+	on = NORMAL;
 }
 
 void fragment() {
@@ -55,8 +57,13 @@ void fragment() {
 		// Tuohi: vaaleat ja ruskeat kerrokset ja vaakajuovat (ilmahuokoset).
 		c = mix(vari.rgb, vari2.rgb, 0.5 * kg_vn(op * 210.0) + 0.3 * step(0.5, fract(op.z * 900.0)));
 	} else if (laji == 6) {
-		// Tweed: kalanruotosidos, värilliset nupukat ja lätsän kahdeksan kiilan saumat.
-		vec2 q = vec2(op.x + 0.35 * op.y * sign(op.x), op.z + 0.35 * op.y);
+		// Tweed: kalanruotosidos, värilliset nupukat ja lätsän kahdeksan kiilan saumat. Kukin kiila on leikattu suorasta kankaasta:
+		// q.y kulkee napista reunaan pintaa pitkin ja q.x kiilan poikki (reunan alapuolella säde lyhenee, joten merkki vaihtuu).
+		float kii = (floor(atan(op.x, -op.z) / 0.7853982) + 0.5) * 0.7853982;
+		vec2 q = vec2(op.x * cos(kii) + op.z * sin(kii), (op.x * sin(kii) - op.z * cos(kii)) * (on.y > 0.0 ? 1.0 : -1.0) - op.y);
+		if (op.y < 0.0012) {
+			q = vec2(op.x, op.z);  // lippa
+		}
 		float raita = floor(q.x / 0.0085);
 		float ruoto = fract(q.y / 0.0030 + (mod(raita, 2.0) < 0.5 ? 1.0 : -1.0) * q.x / 0.0030);
 		float lahi = 1.0 - smoothstep(0.3, 0.9, fwidth(q.y) / 0.0030);

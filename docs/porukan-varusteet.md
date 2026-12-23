@@ -51,6 +51,8 @@ Painokuvat (laatikko ja tölkki) tekee `tools/porukka_painatus.py` kansioon `ass
 
 - **Ota kaikki pinnat:** kynnet ovat rungon omana pintanaan. Hansikkaasta ne tulivat läpi, kunnes kaikki käden pinnat otettiin mukaan.
 - **Hatun vuori ulommas kuin hiukset:** `lakit_kuvat` mittaa sisimmän pinnan. Vuori on reunan mitassa (`_sovita` antaa varan), ei sen alla.
+- **Kankaan kuvio kiiloittain:** lätsän tweed lasketaan kunkin kiilan omassa suunnassa napista reunaan. Lakin yli vinosti kiedottu
+  kuvio venyi sormenjälkimäisiksi renkaiksi.
 - **Säde kolmioiden saumaan menee ohi:** pintaa seuraava paperi mitataan viidellä vierekkäisellä säteellä, ja uloin osuma voittaa.
 - **Taskussa, jossa on tavaraa, läppä on auki.** Kiinni napitetun läpän päällä kartta näytti liimatulta.
 
