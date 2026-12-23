@@ -30,8 +30,7 @@ func _kuva(nimi: String, silma: Vector3, kohde: Vector3) -> void:
 	cam.current = true
 	for i in 20:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(shot.replace(".png", "_%s.png" % nimi))
+	await load("res://tools/testit/ruutu.gd").kuva(self, shot.replace(".png", "_%s.png" % nimi))
 	cam.queue_free()
 
 

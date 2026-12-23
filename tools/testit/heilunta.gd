@@ -367,8 +367,7 @@ func _heil_mittaa() -> void:
 
 
 func _kuva(nimi: String) -> void:
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(ulos.path_join(nimi + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, ulos.path_join(nimi + ".png"))
 	print("kuva ", nimi)
 
 

@@ -65,8 +65,7 @@ func _wait(sec: float) -> void:
 
 
 func _shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(name + ".png"))
 	print("KUVA ", name, " tila ", g._mode if is_instance_valid(g) else "valmis", " a ", g._t - g._answer_t if is_instance_valid(g) else -1.0)
 
 
@@ -120,8 +119,7 @@ func _sivu(nimi: String) -> void:
 	_dbg_valo.visible = true
 	_dbg.current = true
 	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join(nimi + "_sivu.png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(nimi + "_sivu.png"))
 	_dbg_valo.visible = false
 	peli.current = true
 	await get_tree().process_frame

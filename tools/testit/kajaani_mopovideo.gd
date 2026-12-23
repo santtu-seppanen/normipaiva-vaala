@@ -484,8 +484,7 @@ func _check() -> void:
 func _vshot_named(tag: String) -> void:
 	if shot_path == "":
 		return
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(shot_path.replace(".png", "_" + tag + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, shot_path.replace(".png", "_" + tag + ".png"))
 
 
 ## Talot maan sisällä (--mv=talot): seinän vierestä (0,6 m ulkona, 1 m välein) maaston korkein kohta verrattuna talon
