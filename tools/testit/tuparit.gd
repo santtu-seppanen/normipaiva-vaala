@@ -174,6 +174,8 @@ func _vaalaan() -> void:
 		return
 	if not main._in_vaala:
 		main._start_mopo()
+	elif main.mopo_trip.on_foot != null:
+		main._mopo_remount()  # haku jättää pelaajan jalan leiriin, ja kartta seuraa jalkaisin kulkevaa: vaihto Vaalaan peruuntuisi heti
 	await _ruudut(10)
 	var mp: CharacterBody3D = main.mopo_trip.mopo
 	main.mopo_trip.set_world("vaala")
