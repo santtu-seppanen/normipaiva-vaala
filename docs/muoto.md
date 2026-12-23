@@ -91,6 +91,18 @@ alalla painottaen (`silota`), joten 45° viisteet näyttävät pyöreiltä.
   `Muoto.osan("malli", "osan avain")`. Muuten osa jää irti kaarevasta pinnasta.
 - Taivutus vie noin 0,1–0,3 s mallia kohti kerran pelissä.
 
+### Lasit, katto ja kulmavalot (`auto_lasit.gd`)
+
+Tuuli- ja takalasi ovat korin pinnan tasalla niin kuin esikuvissa, eivät syvennyksessä pilarien välissä:
+
+- `ikkuna(…)`: maalattu kehys (pilarit ja palkit yhtä levyä), pyöristetty aukko, kumitiiviste ja sen päällä halutessa kromilista
+  (Lada, taksi) ja lasi. A-pilari on edestä 48 mm, takapilari 70–75 mm.
+- `katto(…)`: katon etu- ja takareuna alkavat lasin tasosta ja kääntyvät kaarella kattoon, joten lasin yllä ei ole lippaa.
+- `kulmavalo(…)`: yksi linssi, joka kiertää korin kulman. Volvossa alaosa on vilkku ja yläosa kirkas parkkivalo.
+- `vehicles.gd _ohjaamo(…)` kokoaa lasit ja katon: Lada, Volvo, taksi, Civic, Horizon ja Pony. Saabissa on oma kiertävä tuulilasi.
+- Pyöränkaaren huuli on 12 mm korin ulkopuolella, ja renkaan kylki on 22 mm korin sisäpuolella (raide on lähellä oikeaa).
+- Vilkkujen väri on `Osat.ORANSSI` (meripihka). Etu- ja takahelma viistoutuvat puskurien alla sisään.
+
 ### Rekka (`rekka.gd`)
 
 `rakenna(parent, väri, teksti)` tekee nokattoman puoliperävaunurekan, esikuvana vuoden 1992 Scania 3-sarja (Wikimedia Commons,
