@@ -301,7 +301,7 @@ func _build_stage() -> void:
 	_sisar = Looks.make(_stage, {"model": "female", "shirt": Color(0.24, 0.4, 0.26), "pants": Color(0.24, 0.4, 0.26),
 		"shoes": Color(0.1, 0.09, 0.08), "shoe": "kavelykenka", "hair": "", "perm_col": Color(0.42, 0.28, 0.18),
 		"hair_color": Color(0.42, 0.28, 0.18), "height": 1.64, "skin": Color(1.0, 0.88, 0.8), "bulk": 0.2, "belly": 0.15,
-		"skirt": Color(0.24, 0.4, 0.26), "skirt_plain": true, "shorts_y": 0.62, "bare_skin": Color(0.9, 0.78, 0.7)})
+		"skirt": Color(0.24, 0.4, 0.26), "shorts_y": 0.62, "bare_skin": Color(0.9, 0.78, 0.7)})
 	_sisar.position = SISAR_AT
 	_sisar.play.call_deferred("Idle", 0.0)
 	# Valintamerkki: hehkuva kärki linjaston yllä.

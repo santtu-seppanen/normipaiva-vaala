@@ -10,6 +10,7 @@ const Ote := preload("res://scripts/ote.gd")
 const B := preload("res://scripts/build.gd")
 const T := preload("res://scripts/terrain.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Hame := preload("res://scripts/hame.gd")
 const Pose := preload("res://scripts/pose.gd")
 
 const ANGER_DIST := 4.0
@@ -266,24 +267,9 @@ func _dress(g: Node3D, look: Dictionary) -> void:
 		Looks.add_perm(g, look.perm, k, look.has("hat"))
 	if look.has("hat"):
 		Looks.add_felt_hat(g, look.hat, k)
-	if look.has("skirt"):
-		var sk := Node3D.new()
-		var col: Color = look.skirt
-		var cone := B.mesh(sk, B.cyl(0.155, 0.235, 0.46, 24), Vector3(0, -0.23, 0), col)
-		cone.scale = Vector3(1.0, 1.0, 0.85)
-		B.mesh(sk, B.cyl(0.157, 0.157, 0.04, 24), Vector3(0, -0.015, 0), col.darkened(0.25)).scale = Vector3(1.0, 1.0, 0.85)
-		for a in range(0, 360, 30):
-			var f := B.mesh(sk, B.boxm(Vector3(0.012, 0.4, 0.012)), Vector3(cos(deg_to_rad(a)) * 0.19, -0.25,
-				sin(deg_to_rad(a)) * 0.16), col.darkened(0.12))
-			f.rotation = Vector3(sin(deg_to_rad(a)) * -0.17, 0, cos(deg_to_rad(a)) * 0.17)
-		# Kävelytakin helma hameen päällä (peittää paidan ja hameen rajan).
-		if look.has("coat_hem"):
-			var hem := B.mesh(sk, B.cyl(0.17, 0.2, 0.12, 24), Vector3(0, 0.02, 0), look.shirt)
-			hem.scale = Vector3(1.0, 1.0, 0.85)
-			for b in 3:
-				B.mesh(sk, B.sphere(0.008, 6), Vector3(0, 0.06 - b * 0.05, 0.172 + b * 0.008), look.shirt.darkened(0.5))
-		sk.scale = Vector3.ONE * k
-		g.attach("pelvis", sk, Vector3(0, 0.08, -0.01) * k)
+	# Kävelytakin helma hameen (looks.gd add_skirt) päällä: peittää paidan ja hameen rajan.
+	if look.has("skirt") and look.has("coat_hem"):
+		Hame.takki(g, look.shirt)
 
 
 ## Hameen helmaa ei lisätä polvien eteen: levy näytti irralliselta tummalta laudalta (säärien väri tulee hahmon mallista).
