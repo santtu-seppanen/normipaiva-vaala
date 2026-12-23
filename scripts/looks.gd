@@ -288,17 +288,21 @@ const PENTTI := {"kuka": "pentti",
 }
 
 ## Kolmiomittaus (#255): Vaalan Hevari-Tero ja Sivikki-Timo sekä Sytkäri-mätsi Katja; Joni, Esa ja Minttu jäivät poistetusta kohteesta.
-## Joni: tummatukkainen golfari (valkoinen pikee, vaaleat chinot), selässä Sandels-päkkirinkka (add_sandels_rinkka).
+## Joni: tummatukkainen golfari ja mursunviikset: pikee, neuleliivi, prässihousut, satulakengät, hansikas, tweed-lätsä ja kynä korvan
+## takana (porukan_asu.gd), selässä Sandels-päkkirinkka (add_sandels_rinkka).
 const JONI := {"kuka": "joni",
-	"shirt": Color(0.95, 0.95, 0.92), "pants": Color(0.82, 0.75, 0.58), "shoes": Color(0.92, 0.92, 0.9),
-	"shoe": "lenkkari", "hair": "Hair_SimpleParted", "hair_color": Color(0.07, 0.05, 0.04), "height": 1.8, "belly": 0.35, "bulk": 0.0,
+	"shirt": Color(0.84, 0.83, 0.78), "pants": Color(0.60, 0.52, 0.36), "shoes": Color(0.92, 0.92, 0.9),
+	"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.07, 0.05, 0.04), "height": 1.8, "belly": 0.35, "bulk": 0.0,
 	"skin": Color(0.98, 0.84, 0.74), "sandels": true, "kaulus": true, "kaulus_raita": Color(0.05, 0.3, 0.2), "tyyli": "rento",
+	"parta": "tuuhea mursu", "parta_vari": Color(0.075, 0.052, 0.040), "porukka": "joni", "paita": "pikee", "tuck": true,
 }
-## Esa: erämies: vihreä flanellipaita, maastohousut, ruskea parta ja pitkävartiset saappaat.
+## Esa: erämies: vihreä flanellipaita, maastohousut, ruskea parta ja lapikkaat villasukilla, vyössä puukko, rintataskussa itse piirretty
+## kartta ja päässä kulunut huopahattu (porukan_asu.gd).
 const ESA := {"kuka": "esa",
-	"shirt": Color(0.24, 0.36, 0.2), "flannel": true, "pants": Color(0.33, 0.3, 0.2), "shoes": Color(0.12, 0.1, 0.08),
+	"shirt": Color(0.150, 0.205, 0.112), "flannel": true, "pants": Color(0.27, 0.25, 0.165), "shoes": Color(0.175, 0.098, 0.048),
 	"hair": "Hair_Buzzed", "hair_color": Color(0.42, 0.3, 0.18), "beard": true, "parta": "taysi", "height": 1.83, "belly": 0.2, "bulk": 0.35,
 	"shoulders": 0.4, "skin": Color(0.95, 0.76, 0.64), "muscle": 0.2, "shoe": "saapas", "tyyli": "rento",
+	"porukka": "esa", "paita": "eraflanelli", "housut": "era", "varsi": "lapikas", "tuck": true,
 }
 ## Hevari-Tero: musta bändipaita, mustat farkut, pitkät hiukset ja parta.
 const HEVARI_TERO := {"kuka": "hevari_tero",
@@ -342,12 +346,6 @@ const KATJA := {"kuka": "katja",
 	"skin": Color(0.98, 0.86, 0.78), "curves": 1.0, "bust": 2.7, "long_hair": true, "shoe": "saapas",
 	"tyyli": "viehkea",  # liiketyyli täydellä painolla: keinuva kävely ja seisonta paino yhdellä jalalla (docs/liiketyyli.md)
 }
-## Sandels-päkkirinkan värit esikuvan (Sandels 4,7 % 24-pakkaus, käyttäjän kuva) mukaan: kermanvalkoinen pahvi,
-## mustat kaiverrusviivat (kenraalin muotokuva, kirkko, kuusimetsä, pelto) ja oliivinkultainen "Sandels" mustin
-## ääriviivoin. Pakkauksen taidetta ei käytetä kuvana: ulkonäkö on mallinnettu.
-const SANDELS_BOX := Color(0.95, 0.9, 0.72)
-const SANDELS_INK := Color(0.08, 0.07, 0.05)
-const SANDELS_GOLD := Color(0.62, 0.58, 0.2)
 const JESARI := Color(0.66, 0.68, 0.7)
 
 
@@ -402,6 +400,8 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 		add_gown(c, look.gown)
 	if look.has("perm_col"):
 		add_perm(c, look.perm_col, float(look.get("height", 1.8)) / 1.8)
+	if look.has("porukka"):  # laavun Joni ja Esa: liivi, vyö, kengät, hansikas, puukko ja päähine
+		load("res://scripts/porukan_asu.gd").pue(c, look)
 	if look.get("sandels", false):
 		add_sandels_rinkka(c)
 	if look.get("pentti", false):
@@ -1198,219 +1198,9 @@ static func _gown_mesh(body: MeshInstance3D, sk: Skeleton3D, gold: Color, opt: D
 	return mesh
 
 
-## Jonin Sandels-päkkirinkka: Sandelsin 24-pakkauksen pahvilaatikko pystyssä selässä, yläpäähän leikattu suuaukko,
-## olkahihnat ja vyötärönauha jesarista. Kylkiin teipattu termospullo, golfpallopussi, avaaja ja kaksi tölkkiä.
-## Kiinni rintakehan luussa (spine_03), mitat hahmon avaruudessa (kasvot -Z, selkä +Z).
+## Jonin Sandels-päkkirinkka selkään (look "sandels"): scripts/porukan_varusteet.gd ja porukan_hihnat.gd, docs/porukan-varusteet.md.
 static func add_sandels_rinkka(c: Node3D) -> void:
-	var pack := Node3D.new()
-	var w := 0.27  # leveys (X)
-	var h := 0.41  # korkeus (Y)
-	var dz := 0.17  # paksuus (Z): pakkauksen syvyys = puolen litran tölkin korkeus
-	var box := SANDELS_BOX
-	B.mesh(pack, B.boxm(Vector3(w, h, dz)), Vector3.ZERO, box)
-	B.mesh(pack, B.boxm(Vector3(w + 0.004, 0.012, dz + 0.004)), Vector3(0, h / 2.0 - 0.006, 0), box.lightened(0.25))  # vaalea yläreuna
-	B.mesh(pack, B.boxm(Vector3(w + 0.004, 0.02, dz + 0.004)), Vector3(0, -h / 2.0 + 0.01, 0), box.darkened(0.35))  # kulunut pohja
-	B.mesh(pack, B.boxm(Vector3(w * 0.7, 0.006, dz * 0.6)), Vector3(0, h / 2.0 + 0.001, 0), Color(0.05, 0.04, 0.03))  # suuaukko
-	for k in 3:  # tölkkien kannet aukosta
-		B.mesh(pack, B.cyl(0.028, 0.028, 0.008, 12), Vector3(-0.06 + k * 0.06, h / 2.0 + 0.002, 0), Color(0.75, 0.76, 0.78))
-	# Takapinta (+Z): pakkauksen kuva pystyyn rajattuna. Kaiverrus: pelto viivoina, kuusimetsä ja kirkko horisontissa,
-	# kenraalin muotokuva (kiharat, kasvot, kauluri ja epoletit), alla "Sandels" ja oliivinvärinen tarinakehys.
-	var fz := dz / 2.0 + 0.0015
-	var ink := SANDELS_INK
-	for i in 5:  # pelto horisontin alla, logon yläpuolella
-		B.mesh(pack, B.boxm(Vector3(w - 0.03 - (i % 3) * 0.02, 0.0016, 0.002)), Vector3(0.0, -0.002 - i * 0.006, fz), ink)
-	for i in 8:  # kuusimetsä horisontissa
-		var tx := -0.115 + i * 0.033
-		if absf(tx) < 0.05:
-			continue  # muotokuvan kohdalla ei puita
-		var tree := B.mesh(pack, B.cyl(0.0, 0.011, 0.045 + 0.01 * (i % 2), 6), Vector3(tx, 0.025, fz), ink)
-		tree.scale = Vector3(1.0, 1.0, 0.08)
-	B.mesh(pack, B.boxm(Vector3(0.028, 0.02, 0.002)), Vector3(-0.09, 0.012, fz), ink)  # kirkko
-	var spire := B.mesh(pack, B.cyl(0.0, 0.006, 0.035, 4), Vector3(-0.09, 0.04, fz), ink)
-	spire.scale = Vector3(1.0, 1.0, 0.1)
-	# Muotokuva: hartiat univormussa epoletteineen, kauluri, kasvot ja tummat kiharat.
-	B.mesh(pack, B.boxm(Vector3(0.11, 0.05, 0.002)), Vector3(0, 0.03, fz + 0.0005), ink)
-	for sx in [-1.0, 1.0]:
-		var ep := B.mesh(pack, B.cyl(0.018, 0.018, 0.003, 14), Vector3(sx * 0.045, 0.05, fz + 0.001), SANDELS_GOLD, Vector3(90, 0, 0))
-		ep.scale = Vector3(1.0, 1.0, 0.7)
-	B.mesh(pack, B.boxm(Vector3(0.03, 0.02, 0.002)), Vector3(0, 0.062, fz + 0.001), SANDELS_BOX)  # kauluri
-	var head := B.mesh(pack, B.cyl(0.024, 0.024, 0.002, 18), Vector3(0, 0.095, fz + 0.001), ink, Vector3(90, 0, 0))
-	head.scale = Vector3(1.0, 1.0, 1.25)  # musta ääriviiva
-	var face := B.mesh(pack, B.cyl(0.021, 0.021, 0.002, 18), Vector3(0, 0.093, fz + 0.0015), SANDELS_BOX, Vector3(90, 0, 0))
-	face.scale = Vector3(1.0, 1.0, 1.25)
-	for k in 9:  # kiharat
-		var a := PI * (0.1 + 0.8 * k / 8.0)
-		B.mesh(pack, B.sphere(0.008, 6), Vector3(cos(a) * 0.022, 0.1 + sin(a) * 0.022, fz + 0.002), ink).scale = Vector3(1, 1, 0.2)
-	for sx in [-1.0, 1.0]:  # silmät
-		B.mesh(pack, B.boxm(Vector3(0.006, 0.0018, 0.001)), Vector3(sx * 0.008, 0.096, fz + 0.0025), ink)
-	B.mesh(pack, B.boxm(Vector3(0.008, 0.0015, 0.001)), Vector3(0, 0.08, fz + 0.0025), ink)  # suu
-	# "Sandels" oliivinkultaisena mustin ääriviivoin (painatus, ei kyltti), alle tagline.
-	var logo := Label3D.new()
-	logo.text = "Sandels"
-	logo.font_size = 128
-	logo.pixel_size = 0.00042
-	logo.modulate = SANDELS_GOLD
-	logo.outline_modulate = ink
-	logo.outline_size = 22
-	logo.double_sided = false
-	logo.position = Vector3(0, -0.055, fz + 0.003)
-	pack.add_child(logo)
-	var tag := Label3D.new()
-	tag.text = "VAHVA JA PEHMEÄ OLUT"
-	tag.font_size = 40
-	tag.pixel_size = 0.00034
-	tag.modulate = SANDELS_GOLD
-	tag.outline_size = 0
-	tag.double_sided = false
-	tag.position = Vector3(0, -0.09, fz + 0.003)
-	pack.add_child(tag)
-	# Tarinakehys: oliivinvärinen reunus ja tekstirivit.
-	for fy in [-0.105, -0.155]:
-		B.mesh(pack, B.boxm(Vector3(w - 0.03, 0.0025, 0.002)), Vector3(0, fy, fz), SANDELS_GOLD)
-	for fx in [-1.0, 1.0]:
-		B.mesh(pack, B.boxm(Vector3(0.0025, 0.05, 0.002)), Vector3(fx * (w - 0.03) / 2.0, -0.13, fz), SANDELS_GOLD)
-	for k in 4:
-		B.mesh(pack, B.boxm(Vector3(w - 0.06 - (0.03 if k == 3 else 0.0), 0.0022, 0.002)), Vector3(0, -0.113 - k * 0.011, fz + 0.0005), ink)
-	B.mesh(pack, B.cyl(0.012, 0.012, 0.002, 14), Vector3(w / 2.0 - 0.025, h / 2.0 - 0.03, fz), SANDELS_GOLD, Vector3(90, 0, 0))  # Olvin merkki
-	# Päädyt: "Sandels" pystyyn kuten pakkauksen päädyssä.
-	for sx in [-1.0, 1.0]:
-		var end := Label3D.new()
-		end.text = "Sandels"
-		end.font_size = 96
-		end.pixel_size = 0.0004
-		end.modulate = SANDELS_GOLD
-		end.outline_modulate = ink
-		end.outline_size = 16
-		end.double_sided = false
-		end.position = Vector3(sx * (w / 2.0 + 0.0025), 0.0, 0.0)
-		end.rotation = Vector3(0, sx * PI / 2.0, PI / 2.0)
-		pack.add_child(end)
-	# Jesarit: vaakanauhat ylä- ja alareunassa (eivät peitä logoa) ja olkahihnat selästä olkapäiden yli eteen.
-	for yy in [-0.18, 0.17]:
-		B.mesh(pack, B.boxm(Vector3(w + 0.008, 0.035, dz + 0.008)), Vector3(0, yy, 0), JESARI)
-	# Hihnojen polku sovitetaan vartalon pintaan (_fit_rinkka_straps) heti ensimmäisessä ruudussa, kun luut ovat paikallaan.
-	# Kylkiin teipatut tarvikkeet: termos (vasen), golfpallopussi ja kaksi tölkkiä (oikea), avaaja narussa.
-	var side := -w / 2.0 - 0.035
-	B.mesh(pack, B.cyl(0.034, 0.034, 0.26, 14), Vector3(side, -0.03, 0), Color(0.55, 0.08, 0.08))
-	B.mesh(pack, B.cyl(0.03, 0.034, 0.04, 14), Vector3(side, 0.12, 0), Color(0.15, 0.15, 0.16))
-	B.mesh(pack, B.boxm(Vector3(0.075, 0.03, 0.075)), Vector3(side, -0.03, 0), JESARI)
-	for k in 5:
-		B.mesh(pack, B.sphere(0.021, 10), Vector3(-side + (k % 2) * 0.012, 0.06 + (k / 2) * 0.04, -0.02 + (k % 2) * 0.03),
-			Color(0.97, 0.97, 0.95))
-	for k in 2:
-		B.mesh(pack, B.cyl(0.033, 0.033, 0.115, 14), Vector3(-side, -0.1, -0.035 + k * 0.07), box)
-		B.mesh(pack, B.cyl(0.0335, 0.0335, 0.03, 14), Vector3(-side, -0.1, -0.035 + k * 0.07), SANDELS_GOLD)
-		B.mesh(pack, B.cyl(0.03, 0.033, 0.01, 14), Vector3(-side, -0.037, -0.035 + k * 0.07), Color(0.78, 0.78, 0.8))
-	B.mesh(pack, B.boxm(Vector3(0.09, 0.03, 0.15)), Vector3(-side, -0.1, 0), JESARI)
-	B.tube(pack, Vector3(-w / 2.0 + 0.02, -h / 2.0, dz / 2.0), Vector3(-w / 2.0 + 0.03, -h / 2.0 - 0.06, dz / 2.0 + 0.01), 0.003,
-		Color(0.85, 0.85, 0.82))
-	B.mesh(pack, B.boxm(Vector3(0.018, 0.05, 0.006)), Vector3(-w / 2.0 + 0.03, -h / 2.0 - 0.085, dz / 2.0 + 0.01), Color(0.7, 0.7, 0.72))
-	c.attach("spine_03", pack, Vector3(0, -0.06, 0.22))
-	_fit_rinkka_straps(c, pack, h, dz)
-
-
-## Rinkan olkahihnat (selästä olkapään yli rinnalle) pakkauksen kehyksessä (-Z = selkä, hahmon etu). Suora jana kulki
-## olkapään rinteen läpi (hihna 5-9 mm pinnan sisällä), joten hihnan keskilinja lasketaan pinnasta: pystytasossa x = 0,09,
-## 1 cm:n välein z:n funktiona korkeus, jolla hihnan pinta (säde r + varaus) on kaikkien vartalon pisteiden (paljas ja
-## paita) yläpuolella (pallon kuori: y >= q.y + sqrt(R^2 - vaakaetäisyys^2)), jonka jälkeen silotus ja uusi tarkistus
-## (silotus vain nostaa). Pisteitä ei ole rinnan edessä: siellä korkeus lasketaan lineaarisesti alkuperäiseen etupäähän.
-## Ilman näyttöä (headless) käytetään alkuperäistä suoraa. Odottaa 6 ruutua, että idle-asento on päällä.
-const RINKKA_HIHNA_X := 0.125  # hihnan etäisyys keskiviivasta: kauluksen lehtien ulkopuolella
-
-static func _fit_rinkka_straps(c: Node3D, pack: Node3D, h: float, dz: float) -> void:
-	var r := 0.012
-	var margin := 0.006  # varaa kävelyn ja idlen väliselle erolle (mitattu 3-4 mm)
-	var pts := PackedVector3Array()
-	if c.is_inside_tree():
-		var puu := c.get_tree()
-		for i in 6:
-			await puu.process_frame
-		if is_instance_valid(c) and is_instance_valid(pack):
-			# Pisteet luuston avaruudessa ja pakkauksen paikka luusta lasketaan (ei pack.global_transform: BoneAttachment3D
-			# voi olla jäljessä luista).
-			var sk: Skeleton3D = c.skeleton
-			var to_pack := (sk.get_bone_global_pose(sk.find_bone("spine_03")) * pack.transform).affine_inverse()
-			# Ei kaulaa eikä kauluksen lehtiä (hihna kulkee niiden ulkopuolella): ne nostivat hihnan irti olkapäästä.
-			var bones := ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r"]
-			var kaulus: Node3D = sk.get_node_or_null("Kaulus")
-			if kaulus != null:
-				kaulus.visible = false  # limb_points ohittaa piilotetut verkot
-			pts = Pose.limb_points(c, sk, bones, 1)  # paljas vartalo (kangas painuu pinnalle) ...
-			pts.append_array(Pose.limb_points(c, sk, bones, 1, null, null, true))  # ... ja paidan ulkopinta
-			if kaulus != null:
-				kaulus.visible = true
-			for i in pts.size():
-				pts[i] = to_pack * pts[i]
-	if not is_instance_valid(pack):
-		return
-	var big_r := r + margin
-	var yc := 0.13  # rintakehan poikkileikkauksen keskus pystytasossa (pakkauksen kehys): säteet lähtevät tästä
-	var zc := -0.2
-	var a0 := deg_to_rad(-60.0)  # hihnan alku selän yläreunassa ...
-	var a1 := deg_to_rad(100.0)  # ... ja etupää rinnalla (kulma ylös-suunnasta kohti hahmon etua -Z)
-	var da := deg_to_rad(1.5)
-	var n := int(round((a1 - a0) / da))
-	for sx in [-1.0, 1.0]:
-		var xs: float = sx * RINKKA_HIHNA_X
-		var path := PackedVector3Array()
-		if pts.is_empty():
-			path = PackedVector3Array([Vector3(sx * 0.08, h / 2.0 - 0.02, -dz / 2.0), Vector3(sx * 0.1, h / 2.0 + 0.07, -dz / 2.0 - 0.11),
-				Vector3(sx * 0.1, h / 2.0 - 0.1, -dz / 2.0 - 0.25)])
-		else:
-			# Säteittäinen verhokäyrä: suunnassa a lähin etäisyys keskuksesta, jossa hihnan pinta (r + varaus) on kaikkien
-			# vartalon pisteiden ulkopuolella (sama pallokuori kuin ennen, mutta säteittäin: rinnan etuseinäkin tulee mukaan).
-			var low := PackedFloat32Array()
-			for i in n + 1:
-				var a := a0 + i * da
-				var u := Vector2(cos(a), -sin(a))  # (y, z)
-				var rr := 0.0
-				for q in pts:
-					var dx := q.x - xs
-					if absf(dx) >= big_r:
-						continue
-					var v := Vector2(q.y - yc, q.z - zc)
-					var along := v.dot(u)
-					var hh2 := v.length_squared() - along * along + dx * dx
-					if hh2 < big_r * big_r:
-						rr = maxf(rr, along + sqrt(big_r * big_r - hh2))
-				low.append(rr)
-			# Sileä käyrä: kontrollipisteet 15 asteen välein (Catmull-Rom), nostetaan kunnes käyrä on kaikkialla verhokäyrän yllä.
-			var kstep := 10  # näytettä per kontrollipiste (15 astetta)
-			var kc := int(ceil(float(n) / kstep)) + 1
-			var ctrl := PackedFloat32Array()
-			for k in kc:
-				var m := 0.0
-				for j in range(maxi(0, k * kstep - kstep / 2), mini(n, k * kstep + kstep / 2) + 1):
-					m = maxf(m, low[j])
-				ctrl.append(m)
-			var curve := PackedFloat32Array()
-			curve.resize(n + 1)
-			for it in 60:
-				var worst := 0.0
-				for j in n + 1:
-					var kf := float(j) / kstep
-					var k1 := mini(int(kf), kc - 2)
-					var t := kf - k1
-					var p0: float = ctrl[maxi(k1 - 1, 0)]
-					var p1: float = ctrl[k1]
-					var p2: float = ctrl[k1 + 1]
-					var p3: float = ctrl[mini(k1 + 2, kc - 1)]
-					curve[j] = 0.5 * (2.0 * p1 + (p2 - p0) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t * t
-						+ (3.0 * p1 - p0 - 3.0 * p2 + p3) * t * t * t)
-					var def: float = low[j] - curve[j]
-					if def > 0.0001:
-						worst = maxf(worst, def)
-						ctrl[k1] += def
-						ctrl[k1 + 1] += def
-				if worst <= 0.0001:
-					break
-			for j in range(0, n + 1, 2):  # rengas 3 asteen välein
-				var a := a0 + j * da
-				path.append(Vector3(xs, yc + curve[j] * cos(a), zc - curve[j] * sin(a)))
-			path.insert(0, Vector3(xs, path[0].y, -dz / 2.0 + 0.02))  # alku pakkauksen sisällä (ei vartalon pinnassa)
-		var mi := _sweep_tube(pack, path, r, JESARI)
-		mi.set_meta("olkahihna", true)
-		mi.set_meta("polku", path)
+	(load("res://scripts/porukan_hihnat.gd") as GDScript).pue(c)
 
 
 ## Pyöreä putki yhtenä verkkona polun (pistejono) ympäri: yhdensuuntaissiirretty kehys, sileät normaalit, litteät päädyt.

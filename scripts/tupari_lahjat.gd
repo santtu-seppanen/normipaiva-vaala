@@ -1,9 +1,11 @@
 extends RefCounted
 ## Tuparilahjat (rikos/porukka_tuparit.gd, kamppa_interior.gd set_lahjat): Esan hirvensarvet kilvessä ja Jonin lattialamppu,
-## jonka jalka on Sandels-laatikko, varsi vanha rautaseiska ja varjostin Esan flanellipaidan hiha.
+## jonka jalka on Sandels-laatikko pystyssä, varsi vanha rautaseiska ja varjostin Esan flanellipaidan hiha.
 ## Seinäesine: origo seinän pinnassa, +Z huoneeseen. Lattiaesine: origo lattiassa.
 
 const B := preload("res://scripts/build.gd")
+const Muoto := preload("res://scripts/muoto.gd")
+const Salkku := preload("res://scripts/sandels_salkku.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mallit := preload("res://scripts/golf_mallit.gd")
@@ -16,22 +18,6 @@ const PAIKAT := {
 	"talo": {"sarvet": Vector3(-3.1, 1.75, -2.8), "lamppu": Vector3(0.02, 0, 0.95)},
 	"kerrostalo": {"sarvet": Vector3(-2.45, 2.0, -2.4), "lamppu": Vector3(-2.86, 0, 1.3)},
 }
-
-
-## Pahviin tai kylttiin painettu teksti ilman ääriviivaa (B.label tekee pienestä tekstistä puuroa). korkeus = rivin korkeus metreinä.
-static func painatus(parent: Node3D, teksti: String, pos: Vector3, korkeus: float, vari: Color) -> Label3D:
-	var l := Label3D.new()
-	l.text = teksti
-	l.font = B.sys_font(PackedStringArray(["Helvetica", "Arial", "Liberation Sans"]), 800)
-	l.font_size = 64
-	l.outline_size = 0
-	l.pixel_size = korkeus / 64.0
-	l.modulate = vari
-	l.shaded = true
-	l.double_sided = false
-	l.position = pos
-	parent.add_child(l)
-	return l
 
 
 static func _luu(c: Color) -> StandardMaterial3D:
@@ -174,21 +160,16 @@ static func _kaaripiikki(n: Node3D, a: Vector3, d: Vector3, pit: float, r: float
 static func lamppu() -> Node3D:
 	var n := Node3D.new()
 	n.name = "Sandelslamppu"
-	var h := 0.27
-	B.mesh(n, B.boxm(Vector3(0.38, h, 0.27)), Vector3(0, h / 2.0, 0), Looks.SANDELS_BOX)
-	B.mesh(n, B.boxm(Vector3(0.384, 0.05, 0.274)), Vector3(0, h * 0.72, 0), Looks.SANDELS_GOLD)
-	for s: float in [-1.0, 1.0]:
-		painatus(n, "SANDELS", Vector3(0, h * 0.36, s * 0.1365), 0.075, Looks.SANDELS_INK).rotation.y = 0.0 if s > 0.0 else PI
-		B.mesh(n, B.boxm(Vector3(0.003, 0.03, 0.09)), Vector3(s * 0.1905, h * 0.86, 0), Color(0.12, 0.08, 0.05))  # kantokahvan aukko
-	B.mesh(n, B.boxm(Vector3(0.05, 0.004, 0.274)), Vector3(0, h + 0.001, 0), Color(0.72, 0.56, 0.36))  # teippisauma
-	# Varsi: rautaseiska ylösalaisin, ote laatikon sisällä ja lapa varjostimen yllä.
+	n.add_child(Salkku.lampun_jalka(0.0132))
+	# Varsi: rautaseiska ylösalaisin kantokahvan reiästä laatikkoon, ote osin sisällä ja lapa varjostimen yllä.
 	var maila: Node3D = Mallit.maila("rauta")
 	n.add_child(maila)
 	var ala: float = Mallit.MAILAT.rauta.ala
 	maila.rotation = Vector3(PI, 0, 0)
-	maila.position = Vector3(0, h + 0.10, 0)
+	var kasi := 0.37  # otteen keskikohta
+	maila.position = Vector3(0, kasi, 0)
 	maila.scale = Vector3(1, 1.18, 1)
-	var y := h + 0.1 + ala * 1.18 - 0.16  # varjostimen keskikohta
+	var y := kasi + ala * 1.18 - 0.16  # varjostimen keskikohta
 	var hiha := MeshInstance3D.new()
 	hiha.mesh = B.cyl(0.085, 0.165, 0.23, 28)
 	hiha.material_override = _ruutu()
@@ -200,14 +181,14 @@ static func lamppu() -> Node3D:
 	var pohja := B.mesh(n, B.cyl(0.158, 0.158, 0.003, 28), Vector3(0, y - 0.113, 0), Color.WHITE)
 	pohja.material_override = K.hehku(Color(1.0, 0.84, 0.56), 1.5)
 	var johto := B.mat(Color(0.12, 0.11, 0.1))
-	K.putkiketju(n, [Vector3(0.02, h, -0.06), Vector3(0.05, h * 0.5, -0.142), Vector3(0.09, 0.008, -0.2), Vector3(0.3, 0.006, -0.26)], 0.004, johto, 6)
+	K.putkiketju(n, Array(Muoto.kaari([Vector3(0.02, y - 0.10, 0.0), Vector3(0.017, 0.52, -0.004), Vector3(0.034, 0.418, -0.05), Vector3(0.045, 0.400, -0.130), Vector3(0.05, 0.20, -0.134), Vector3(0.09, 0.008, -0.2), Vector3(0.3, 0.006, -0.26)], 5)), 0.0035, johto, 6)
 	var v := OmniLight3D.new()
 	v.light_color = Color(1.0, 0.78, 0.46)
 	v.light_energy = 0.55
 	v.omni_range = 3.2
 	v.position = Vector3(0, y - 0.18, 0)
 	n.add_child(v)
-	n.set_meta("korkeus", h + 0.1 + ala * 1.18)
+	n.set_meta("korkeus", kasi + ala * 1.18)
 	return n
 
 
@@ -244,10 +225,10 @@ static func aseta(parent: Node3D, variantti: String) -> Dictionary:
 	parent.add_child(s)
 	var l := lamppu()
 	l.position = p.lamppu
-	l.rotation.y = 0.35
+	l.rotation.y = 0.95  # eversti (etu +Z) huoneeseen päin
 	parent.add_child(l)
 	var body := StaticBody3D.new()
 	body.position = p.lamppu
-	body.add_child(B.box_shape(Vector3(0.36, 1.0, 0.27), Vector3(0, 0.5, 0)))
+	body.add_child(B.box_shape(Vector3(0.34, 1.0, 0.27), Vector3(0, 0.5, 0)))
 	parent.add_child(body)
 	return {"sarvet": s, "lamppu": l}

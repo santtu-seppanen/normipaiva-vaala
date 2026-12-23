@@ -2,9 +2,8 @@ extends CanvasLayer
 ## Karaoke-ilta naisen olohuoneessa (kolmiomittauksen iltakiva, K-18 ja vähän rivo): mikrofoniteline maton keskellä,
 ## putkitelkkari sanoineen sivulla, ja yleisö (nainen ja vuoroaan odottava kaveri) istuu jakkaroilla reunoilla.
 ## Vuorot: kaveri 1, pelaaja ja kaveri 2, kullakin oma rivo säkeistö (kolmiomittaus.gd KARAOKE_LINES "sakeet").
-## Laulu on pelin oma karaoke (karaoke_game.gd: nuottikaistat, syntetisoitu melodia, pisteet 0..1); kaverien vuoroilla
-## tekoäly näppäilee nuotit (lane_press) oman tarkkuutensa mukaan. Karaoken tausta on läpikuultavampi, jotta laulaja
-## näkyy olohuoneessa. Vuorojen välissä nainen kommentoi, ja lopuksi paras laulaja voittaa.
+## Laulu on pelin oma karaoke (karaoke_game.gd, laulu_game.gd: sävelviiva, syntetisoitu ääni, pisteet 0..1); kaverien
+## vuoroilla tekoäly ohjaa ääntä oman tarkkuutensa mukaan. Vuorojen välissä nainen kommentoi, ja lopuksi paras laulaja voittaa.
 
 signal finished(result: Dictionary)
 
@@ -39,7 +38,7 @@ var _turns := [1, 0, 2]
 var _turn := 0
 var _scores := [0.0, 0.0, 0.0]
 var _kg: CanvasLayer  # käynnissä oleva karaoke
-var _plan := {}  # nuotin indeksi -> [painallusaika, vapautusaika, osuuko, painettu, vapautettu]
+var _plan := {}  # nuotin indeksi -> tekoälyn sävelvirhe (puolisävelaskelia)
 var _phase := "alku"  # alku, laulu, reaktio, loppu, valmis
 var _t := 0.0
 var _story := ""
@@ -200,7 +199,7 @@ func _process(delta: float) -> void:
 		"laulu":
 			_drive()
 			if _singer != null and _kg != null:
-				Room.nod(_singer, 0.12 if float(_kg.get("_voice_hz")) > 0.0 else 0.0)
+				Room.nod(_singer, 0.12 if _kg.laulu._laulaa else 0.0)
 		"reaktio":
 			if _t > 3.0:
 				_turn += 1
@@ -221,7 +220,7 @@ func _pressed() -> bool:
 	return Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump")
 
 
-## Vuoron laulu: karaoke_game.gd laulajan säkeistöllä; tausta läpikuultavammaksi, sanarivi televisioon.
+## Vuoron laulu: karaoke_game.gd laulajan säkeistöllä, sanarivi televisioon.
 func _sing() -> void:
 	var s: int = _turns[_turn]
 	_phase = "laulu"
@@ -240,36 +239,24 @@ func _sing() -> void:
 		_kg = null
 		_after(s, sc))
 	add_child(g)
-	var bg := g.get_child(0) as ColorRect
-	var bc := bg.color
-	bc.a = 0.45  # olohuone ja laulaja näkyvät nuottikaistojen takaa
-	bg.color = bc
+	g.laulu.laulaja = _singer
+	g.laulu.botti = s != 0 or auto
 	_kg = g
 
 
-## Tekoäly näppäilee kaverin vuorolla (ja testissä pelaajan): jokaiselle nuotille painallusaika tarkkuuden mukaan.
+## Tekoäly laulaa kaverin vuorolla (ja testissä pelaajan): joka nuotille oma sävelvirhe tarkkuuden mukaan.
 func _drive() -> void:
 	var s: int = _turns[_turn]
 	if _kg == null or (s == 0 and not auto):
 		return
-	var skill: float = {0: 0.9, 1: 0.72, 2: 0.82}.get(s, 0.75)
-	var t: float = float(_kg.get("_t"))
-	var notes: Array = _kg.get("_notes")
-	for i in notes.size():
-		var n: Dictionary = notes[i]
+	var lg: CanvasLayer = _kg.laulu
+	var taito: float = {0: 0.9, 1: 0.5, 2: 0.62}.get(s, 0.55)
+	var i: int = lg.nuotti(lg._t + 0.03)
+	if i >= 0:
 		if not _plan.has(i):
-			var hit := _rng.randf() < skill
-			var err := _rng.randfn(0.0, 0.05 if hit else 0.3)
-			var at: float = float(n.t) + err
-			_plan[i] = [at, at + maxf(float(n.dur), 0.12), hit, false, false]
-		var p: Array = _plan[i]
-		if not p[3] and t >= float(p[0]):
-			p[3] = true
-			if p[2]:
-				_kg.lane_press(int(n.lane), float(p[0]))
-		if p[3] and not p[4] and t >= float(p[1]):
-			p[4] = true
-			_kg.lane_release(int(n.lane))
+			_plan[i] = _rng.randfn(0.0, 0.6) if _rng.randf() < taito else _rng.randfn(0.0, 1.0) + (2.8 if _rng.randf() < 0.5 else -2.8)
+		lg.botti_savel = lg.savel(lg._n[i], lg._t + 0.03) + float(_plan[i])
+	lg.botti_laulaa = i >= 0
 
 
 func _after(s: int, sc: float) -> void:

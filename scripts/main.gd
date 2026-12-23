@@ -10548,6 +10548,7 @@ func _taneli_karaoke() -> void:
 	var game := KaraokeGame.new()
 	game.song = KaraokeGame.SONG_TANELI
 	game.menu_titles = KaraokeGame.menu_for("Joen valot")
+	game.lava = taneli_int
 	game.drunk = _hand_shake()
 	game.line.connect(taneli_int.set_screen)
 	game.finished.connect(func(score: float) -> void:
@@ -25226,190 +25227,14 @@ func _maybe_screenshot() -> void:
 			if not saved.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved)
 			get_tree().quit()
-		"karaokeaito":
-			# Karaoke (Frets on Fire -näppäily) Siitarissa: valikko, lyhennetty aito versio ja oma kappale. Botti näppäilee nuotit:
-			# täydellisenä, ja huonona pelaajana (joka toinen ohi, myöhässä). Kuvat joka vaiheesta (ei --headless).
+		"karaokeaito", "karaokesim":
+			# Karaoken laulupeli kaikissa paikoissa ja vaikeuden kalibrointi (tools/testit/laulupaikat.gd).
 			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
-			var snap := func(name: String) -> void:
-				for i in 4:
-					await get_tree().process_frame
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
-			_start_mopo()
-			var mp2: CharacterBody3D = mopo_trip.mopo
-			mp2.position = mopo_trip.vaala.siitari_park + Vector3(0, 0.5, 0)
-			for i in 10:
-				await get_tree().physics_frame
-			mopo_trip.stop()
-			_on_mopo_arrived()
-			_note.visible = false
-			clock_min = 19.0 * 60.0  # valomerkki ei keskeytä
-			siitari_int.walker.position = siitari_int.spots.karaoke[0]
-			var bot := func(kg: CanvasLayer, skill: float, label: String) -> void:
-				# Painaa jokaisen nuotin ajallaan (skill 1 = täydellinen; pienempi = osa ohi ja painallukset myöhässä), pitää pitkät.
-				var releases := {}
-				var shot_done := false
-				var n_i := 0
-				var st := {}
-				while is_instance_valid(kg) and not kg._done:
-					await get_tree().process_frame
-					if not is_instance_valid(kg):
-						break
-					st = {"hit": kg._hit, "n": kg._notes.size(), "miss": kg._miss, "combo": kg._best_combo, "score": kg._current_score()}
-					for n in kg._notes:
-						if n.state == "odottaa" and kg._t >= float(n.t) and not n.get("bot", false):
-							n["bot"] = true
-							n_i += 1
-							if skill >= 1.0 or (n_i % 2 == 0 and randf() < skill + 0.3):
-								kg.lane_press(n.lane, float(n.t) + (0.0 if skill >= 1.0 else 0.2))
-								releases[n.lane] = float(n.t) + maxf(float(n.dur), 0.12)
-					for lane in releases.keys():
-						if kg._t >= releases[lane]:
-							kg.lane_release(lane)
-							releases.erase(lane)
-					if not shot_done and kg._combo >= 6:
-						shot_done = true
-						await snap.call("_%s.png" % label)
-				print("KARAOKE bot %s: osumia %d / %d, huteja %d, paras putki %d, tulos %.2f" % [label, st.hit, st.n, st.miss, st.combo, st.score])
-			money = 50.0
-			_on_siitari_acted("karaoke")
-			var kg: CanvasLayer = _karaoke_game()
-			print("KARAOKE valikko: %s, rahaa %.2f" % [str(kg.menu_titles.map(func(m): return m[1])), money])
-			await snap.call("_a_valikko.png")
-			# Laulupeli (laulu_game.gd): botti laulaa puhtaasti, epävireisesti (2,6 puolisävelaskelta ylhäältä) ja kännissä.
-			# Kaksi jälkimmäistä ilman raitaa nelinkertaisella nopeudella.
-			for tapa: Array in [["b_puhdas", 0.0, 0.0], ["b_ohi", 2.6, 0.0], ["b_kanni", 0.0, 0.8]]:
-				kg._choose(1)
-				var lg: CanvasLayer = kg.laulu
-				if lg == null or not lg._saestys.playing:
-					print("TESTI VIKA laulupeli ei alkanut")
-					break
-				lg.botti = true
-				lg.drunk = tapa[2]
-				if tapa[0] != "b_puhdas":
-					lg._saestys.stop()
-					Engine.time_scale = 4.0
-				var kuvat := {"alku": 1.0, "sae": 8.2, "tauko": 15.4, "hurma": 0.0, "kerto": 36.0}
-				var pohja := 1.0
-				var sakeet: Array = lg._sakeet  # lg vapautuu heti lopetettuaan
-				var tulos := {"s": -1.0}
-				lg.finished.connect(func(s: float) -> void: tulos.s = s)
-				var haukko := 0
-				var kasi := INF  # sormien lyhin etäisyys mikkitelineen varteen (m)
-				var taso := [-200.0, -200.0]  # lauluväylän huippu laulaessa ja tauolla (dB)
-				var kierto := 1.0
-				while is_instance_valid(lg) and not lg._done:
-					await get_tree().process_frame
-					if not is_instance_valid(lg) or lg._done:
-						break
-					var ni: int = lg.nuotti(lg._t + 0.02)
-					if ni >= 0:
-						lg.botti_savel = lg.savel(lg._n[ni], lg._t + 0.02) + tapa[1]
-					lg.botti_laulaa = ni >= 0
-					pohja = minf(pohja, lg._ilma)
-					var bdy: Node3D = siitari_int.walker._body
-					for luu: String in ["hand_l", "hand_r", "middle_03_l", "middle_03_r", "index_03_l", "index_03_r"]:
-						if bdy.skeleton.find_bone(luu) >= 0:
-							var kp: Vector3 = siitari_int.to_local(bdy.to_global(bdy.bone_position(luu)))
-							kasi = minf(kasi, Vector2(kp.x + 5.5, kp.z - 3.0).length() - 0.02)
-					var tb := AudioServer.get_bus_index("Laulu")
-					if lg._laulaa:
-						taso[0] = maxf(taso[0], AudioServer.get_bus_peak_volume_left_db(tb, 0))
-						kierto = maxf(kierto, lg._fx.pitch_scale)
-					elif lg._t > 15.5 and lg._t < 15.9:
-						taso[1] = maxf(taso[1], AudioServer.get_bus_peak_volume_left_db(tb, 0))
-					haukko += 1 if lg._haukkoo else 0
-					for kn: String in kuvat.keys():
-						if (kn == "hurma" and lg._sali_t > 0.0 and lg._sali_t < 1.6) or (kn != "hurma" and lg._t >= kuvat[kn]):
-							kuvat.erase(kn)
-							if tapa[0] == "b_puhdas" or kn == "sae":
-								await snap.call("_%s_%s.png" % [tapa[0], kn])
-							break
-				Engine.time_scale = 1.0
-				var arviot := {}
-				for sk: Dictionary in sakeet:
-					arviot[sk.arvio] = arviot.get(sk.arvio, 0) + 1
-				print("LAULU %s: tulos %.2f, säkeet %s, ilma alimmillaan %.2f, haukkoi %d ruutua" % [tapa[0], tulos.s, arviot, pohja, haukko])
-				print("LAULU %s: käsi telineestä %.3f m, lauluväylä %.0f dB laulaessa ja %.0f dB tauolla, sävelen vääntö enintään %.3f" % [
-					tapa[0], kasi, taso[0], taso[1], kierto])
-				if kasi < 0.03:
-					print("TESTI VIKA laulaja koskee mikkitelineeseen (%.3f m)" % kasi)
-				if tapa[0] == "b_puhdas" and (taso[0] < -40.0 or taso[1] > -45.0 or kierto > 1.01):
-					print("TESTI VIKA lauluraita ei seuraa laulamista")
-				if tapa[0] == "b_ohi" and kierto < 1.08:
-					print("TESTI VIKA ohi laulettu ääni ei vääntynyt")
-				if (tapa[0] == "b_puhdas") != (tulos.s >= KARAOKE_RAIKUU):
-					print("TESTI VIKA laulupelin %s: tulos %.2f" % [tapa[0], tulos.s])
-				await get_tree().create_timer(1.0).timeout
-				if siitari_int.hurma != 0.0 or not siitari_int.walker._cam.current or CamCtl.free_mouse:
-					print("TESTI VIKA laulupelin jälkeen: hurma %.1f, kamera %s, hiiri %s" % [siitari_int.hurma, siitari_int.walker._cam.current, CamCtl.free_mouse])
-				money = 50.0
-				_on_siitari_acted("karaoke")
-				kg = _karaoke_game()
-			kg._choose(2)
-			print("KARAOKE äänite '%s': aito %s, nuotteja %d" % [kg._title, kg.real, kg._notes.size()])
-			if not kg.real:
-				print("TESTI VIKA karaoken äänite ei alkanut")
-			await bot.call(kg, 1.0, "b2_aito_taydellinen")
-			await get_tree().create_timer(1.0).timeout
-			money = 50.0
-			_on_siitari_acted("karaoke")
-			kg = _karaoke_game()
-			kg._choose(0)
-			print("KARAOKE oma: aito %s, nuotteja %d" % [kg.real, kg._notes.size()])
-			await bot.call(kg, 0.4, "c_oma_huono")
-			await get_tree().create_timer(1.0).timeout
-			print("KARAOKE oma huono: viesti '%s', tila %s" % [_msg.text.replace("\n", " "), state])
-			var f2 := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-			f2.store_buffer(saved)
-			f2.close()
-			get_tree().quit()
-		"karaokesim":
-			# Karaoken vaikeuden kalibrointi: ihmismäinen botti painaa nuotit normaalijakautuneella ajoituksella (sigma s) ja
-			# unohtaa osan (huti-%), pitkät irrotetaan hieman etuajassa. Kaksi kappaletta × kolme taitotasoa, nopeutettuna.
-			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
-			_start_mopo()
-			var mp3: CharacterBody3D = mopo_trip.mopo
-			mp3.position = mopo_trip.vaala.siitari_park + Vector3(0, 0.5, 0)
-			for i in 10:
-				await get_tree().physics_frame
-			mopo_trip.stop()
-			_on_mopo_arrived()
-			_note.visible = false
-			var rng := RandomNumberGenerator.new()
-			rng.seed = 42
-			var levels := [["hyvä", 0.04, 0.02, 0.1], ["keskiverto", 0.08, 0.06, 0.2], ["rento", 0.14, 0.15, 0.3]]
-			Engine.time_scale = 4.0
-			for song_i in 1:
-				for lv in levels:
-					money = 50.0
-					_on_siitari_acted("karaoke")
-					var kg: CanvasLayer = _karaoke_game()
-					kg._choose(song_i)
-					if kg._track != null:
-						kg._track.stop()  # raita ei seuraa nopeutettua kelloa
-					var plan := []
-					for n in kg._notes:
-						var late: float = rng.randfn(0.0, lv[1])
-						plan.append([n, float(n.t) + late, rng.randf() < lv[2], float(n.dur) * rng.randf_range(0.7, 1.0) if lv[3] > 0.0 else float(n.dur)])
-					var pressed := []
-					var st := {}
-					while is_instance_valid(kg) and not kg._done:
-						await get_tree().physics_frame
-						if not is_instance_valid(kg):
-							break
-						st = {"hit": kg._hit, "n": kg._notes.size(), "miss": kg._miss, "combo": kg._best_combo, "score": kg._current_score()}
-						for pl in plan:
-							if not pl[2] and not pl[0].get("p", false) and kg._t >= pl[1]:
-								pl[0]["p"] = true
-								kg.lane_press(pl[0].lane, pl[1])
-								pressed.append([pl[0].lane, pl[1] + maxf(pl[3], 0.1)])
-						for pr in pressed.duplicate():
-							if kg._t >= pr[1]:
-								kg.lane_release(pr[0])
-								pressed.erase(pr)
-					print("KARAOKESIM %-7s %-11s: pisteet %3d %%, osumia %d / %d, huteja %d, paras putki %d" % ["oma" if song_i == 0 else "aito", lv[0], roundi(st.score * 100.0), st.hit, st.n, st.miss, st.combo])
-					await get_tree().create_timer(0.5).timeout
-			Engine.time_scale = 1.0
+			var lp: GDScript = load("res://tools/testit/laulupaikat.gd")
+			if scene == "karaokesim":
+				await lp.sim(self)
+			else:
+				await lp.aja(self, path)
 			if not saved.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved)
 			get_tree().quit()
@@ -28949,13 +28774,14 @@ func _maybe_screenshot() -> void:
 			print("FISH lopussa: tila %s, saalis %s, viesti %s" % [state, saalis, _msg.text])
 			get_tree().quit()
 		"mokkipingis":
-			# Pingis Santun kanssa: pelaaja lyö automaattisesti, kun pallo on ulottuvilla. Tulostaa pisteet.
+			# Pihapingis Santun kanssa: tietokone pelaa pelaajankin puolesta (pg.botti). Tulostaa pisteet.
 			walker_out.global_position = mokki.to_global(Vector3(Mokki.PINGIS_LOCAL.x, Mokki.h(Mokki.PINGIS_LOCAL.x, Mokki.PINGIS_LOCAL.z) + 0.4, Mokki.PINGIS_LOCAL.z + 1.6))
 			for i in 10:
 				await get_tree().physics_frame
 			print("PINGIS hint: ", _hint.text)
 			_start_pingis()
 			var pg: Node3D = get_children().filter(func(c): return c is PingisGame)[0]
+			pg.botti = true
 			var shot_taken := false
 			for i in 60 * 40:
 				await get_tree().process_frame
@@ -28963,10 +28789,6 @@ func _maybe_screenshot() -> void:
 					break
 				if pg._phase == "serve" and pg._server == 0:
 					pg._serve(0)
-				elif pg._phase == "rally" and pg._last == 1 and pg._pl[0].swing_t < 0.0:
-					pg._pl[0].x = move_toward(pg._pl[0].x, clampf(pg._land_x(PingisGame.HIT_Y) - 0.45, -PingisGame.X_MAX, -PingisGame.X_MIN), 0.06)
-					if pg._ball.distance_to(pg._paddle(0)) < 0.6 and randf() < 0.93:
-						pg._swing(0, "smash" if pg._ball.y > 1.8 else "normal", 0.0)
 				if not shot_taken and pg._rally >= 3:
 					shot_taken = true
 					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_rally.png"))
