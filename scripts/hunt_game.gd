@@ -336,8 +336,7 @@ func _asento(a: Dictionary) -> void:
 
 ## Kaadettu eläin kellahtaa kyljelleen (k 0..1) ja jää maan pinnalle, ei puoliksi maan sisään.
 func _kaatunut(kind: String, node: Node3D, k: float) -> void:
-	node.rotation.z = k * PI / 2.0
-	(node.get_node("Body") as Node3D).position.x = Riista.PUOLI[kind] * k
+	Riista.kaada(node, kind, k)
 
 
 # --- Loppu -----------------------------------------------------------------------------

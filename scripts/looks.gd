@@ -232,13 +232,13 @@ const POJAT := [
 ## Kaupan edustan mummot (kettukarkit taskussa): suomalaisen mummon esikuvan mukaan tiivis valkoinen permanentti,
 ## villatakki, polvipituinen hame ja ruskeat sukkahousut (shorts_y polvessa, bare_skin = sukkahousut)
 ## tai housut ja kävelykengät (kaikilla "shoe": "kavelykenka", kolmannella mokka: shoe_rough). Kaksi ensimmäistä istuu penkillä, kolmas seisoo rollaattorin takana kävelytakissa
-## ja huopahatussa. Asusteet (perm, hat, skirt, lap_skirt) rakentaa mummot.gd.
+## ja huopahatussa. Asusteet (hat, coat_hem) rakentaa mummot.gd.
 const MUMMOT := [
 	{"model": "female", "shirt": Color(0.56, 0.36, 0.55), "pants": Color(0.32, 0.24, 0.2), "shoes": Color(0.22, 0.14, 0.1),
-		"shoe": "kavelykenka", "hair": "", "perm": Color(0.93, 0.92, 0.9), "lap_skirt": true, "shorts_y": 0.5,
+		"shoe": "kavelykenka", "hair": "", "perm": Color(0.93, 0.92, 0.9), "kaulus": true, "skirt": Color(0.32, 0.24, 0.2), "skirt_sit": true, "shorts_y": 0.62,
 		"bare_skin": Color(0.62, 0.48, 0.4), "hair_color": Color(0.85, 0.85, 0.83), "height": 1.56,
 		"skin": Color(1.0, 0.9, 0.86), "bulk": 0.35, "belly": 0.3, "shoulders": -0.4, "muscle": -1.0},
-	{"model": "female", "shirt": Color(0.36, 0.5, 0.66), "pants": Color(0.4, 0.4, 0.42), "shoes": Color(0.15, 0.12, 0.1),
+	{"model": "female", "shirt": Color(0.36, 0.5, 0.66), "kaulus": true, "tuck": true, "pants": Color(0.4, 0.4, 0.42), "shoes": Color(0.15, 0.12, 0.1),
 		"shoe": "kavelykenka", "hair": "", "perm": Color(0.78, 0.78, 0.8), "hair_color": Color(0.75, 0.75, 0.75), "height": 1.6,
 		"skin": Color(1.0, 0.9, 0.86), "bulk": 0.15, "belly": 0.2, "shoulders": -0.4, "muscle": -1.0},
 	{"model": "female", "shirt": Color(0.66, 0.58, 0.44), "pants": Color(0.2, 0.24, 0.32), "shoes": Color(0.12, 0.1, 0.1),
@@ -397,7 +397,7 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 	if look.get("long_hair", false) and c._mpfb_kind == "":
 		add_long_hair(c, look.get("hair_color", Color(0.05, 0.04, 0.05)))
 	if look.has("skirt"):
-		add_skirt(c, look.skirt, look.get("skirt_long", false))
+		add_skirt(c, look.skirt, look.get("skirt_long", false), look.get("skirt_sit", false))
 	if look.has("gown"):
 		add_gown(c, look.gown)
 	if look.has("perm_col"):
@@ -889,8 +889,8 @@ static func add_long_hair(c: Node3D, col: Color) -> void:
 
 
 ## Laskostettu hame vartalon mitoista, luustoon sidottuna (hame.gd): polvipituinen, long = nilkkoihin (look.skirt_long).
-static func add_skirt(c: Node3D, col: Color, long := false) -> void:
-	load("res://scripts/hame.gd").lisaa(c, col, long)
+static func add_skirt(c: Node3D, col: Color, long := false, sit := false) -> void:
+	load("res://scripts/hame.gd").lisaa(c, col, long, sit)  # sit = hahmo istuu aina (look.skirt_sit)
 
 
 ## Olkaimeton satiinimekko polviin (Minttu, Jessica Rabbit -tyylinen siluetti omin värein): yläosa maalataan vartaloon

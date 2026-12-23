@@ -35,7 +35,7 @@ const CHIP_AIKOO := 1.7
 const BIISIT := ["01_Sakkijarven_polkka", "08_Immu-polkka", "07_Kylan_jenkka"]
 const HILKKA := {"model": "female", "shirt": Color(0.78, 0.5, 0.62), "pants": Color(0.78, 0.5, 0.62), "shoes": Color(0.55, 0.3, 0.4), "shoe": "kavelykenka",
 	"hair": "", "perm": Color(0.86, 0.84, 0.8), "hair_color": Color(0.8, 0.8, 0.78), "height": 1.58, "skin": Color(1.0, 0.9, 0.86), "bulk": 0.3,
-	"belly": 0.35, "lap_skirt": true, "shorts_y": 0.5, "bare_skin": Color(0.62, 0.48, 0.4), "shoulders": -0.4, "muscle": -1.0}
+	"belly": 0.35, "skirt": Color(0.78, 0.5, 0.62), "shorts_y": 0.62, "bare_skin": Color(0.62, 0.48, 0.4), "shoulders": -0.4, "muscle": -1.0}
 const EMANTA := {"model": "female", "shirt": Color(0.93, 0.92, 0.88), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.12, 0.1, 0.1), "shoe": "kavelykenka",
 	"hair": "Hair_Buns", "hair_color": Color(0.42, 0.26, 0.16), "height": 1.66, "skin": Color(1.0, 0.88, 0.8), "bulk": 0.1, "belly": 0.2,
 	"shoulders": -0.3, "muscle": -0.8, "apron": Color(0.55, 0.62, 0.42)}
