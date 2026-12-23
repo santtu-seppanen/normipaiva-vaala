@@ -11,6 +11,7 @@ extends Node3D
 ## seinää vasten). Sisään vain hotellin omasta ovesta (main.gd "hotelli"), baarista ei ole käyntiä hotelliin.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -552,9 +553,7 @@ func _build_bar() -> void:
 	for shelf in 2:
 		var y := 1.45 + shelf * 0.55
 		B.mesh(self, B.boxm(Vector3(6.6, 0.04, 0.3)), Vector3(-3.5, y, -HALF.y + 0.25), Color(0.2, 0.12, 0.07))
-		for i in 22:
-			var col: Color = [Color(0.2, 0.45, 0.2), Color(0.55, 0.3, 0.1), Color(0.85, 0.85, 0.9), Color(0.4, 0.1, 0.1), Color(0.8, 0.6, 0.2)][(i * 7 + shelf) % 5]
-			B.mesh(self, B.cyl(0.04, 0.05, 0.3, 8), Vector3(-6.6 + i * 0.29, y + 0.17, -HALF.y + 0.25), col)
+		Juomat.baaririvi(self, Vector3(-6.7, y + 0.02, -HALF.y + 0.27), Vector3(-0.3, y + 0.02, -HALF.y + 0.27), 0.0, 71 + shelf)
 	_solid(Vector3(2.0, 0.9, 0.6), Vector3(-6.8, 0.45, -5.0), Color(0.5, 0.5, 0.52))  # kylmiö
 	# Pajatso ja jukeboksi oven puolella.
 	_build_pajatso(Vector3(6.6, 0, -5.0))
@@ -894,7 +893,9 @@ func _build_tables() -> void:
 		body.add_child(cs)
 		add_child(body)
 		# Kahvikupit ja tuopit pöydälle.
-		B.mesh(self, B.cyl(0.04, 0.035, 0.14, 8), t + Vector3(0.2, 0.85, 0.1), Color(0.95, 0.8, 0.3))
+		var tuoppi := Juomat.tuoppi()
+		tuoppi.position = t + Vector3(0.2, 0.78, 0.1)
+		add_child(tuoppi)
 		B.mesh(self, B.cyl(0.045, 0.04, 0.08, 8), t + Vector3(-0.2, 0.82, -0.1), Color(0.95, 0.95, 0.95))
 	for ch in [Vector3(2.0, 0, 3.4), Vector3(3.6, 0, 3.4), Vector3(2.0, 0, 1.8), Vector3(3.6, 0, 1.8), Vector3(4.4, 0, 2.6),
 			Vector3(3.6, 0, -1.1), Vector3(3.6, 0, -2.7), Vector3(0.6, 0, 0.6)]:
@@ -1103,10 +1104,14 @@ func _build_room_12() -> void:
 	B.mesh(_tv, B.boxm(Vector3(0.55, 0.42, 0.02)), Vector3(0, 0, 0.26), Color(0.1, 0.2, 0.18))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
-	for k in 9:  # pullot
-		var p := Vector3(rng.randf_range(1.2, 8.4), 0.08, rng.randf_range(-5.4, 5.4))
-		B.mesh(self, B.cyl(0.05, 0.05, 0.28, 8), _hp(p), [Color(0.2, 0.45, 0.2), Color(0.45, 0.3, 0.1), Color(0.85, 0.85, 0.9)][k % 3],
-			Vector3(90, rng.randf() * 360.0, 0))
+	var tyhjat := []
+	var tp := []
+	for k in 9:  # tyhjät pullot lattialla
+		var laji: String = ["pullo:lapin_kuuma", "viina:kossu", "viini:viini", "pullo:koffi", "viski:viski"][k % 5]
+		tyhjat.append(laji)
+		var p := Vector3(rng.randf_range(1.2, 8.4), 0.0, rng.randf_range(-5.4, 5.4))
+		tp.append(Juomat.maassa(laji, _hp(p), rng.randf() * TAU, rng.randf() * TAU))
+	Juomat.hylly(self, tyhjat, tp, {"auki": true, "taso": 0.0, "seg": 24})
 	for k in 30:  # höyhenet
 		_hmesh(Vector3(0.06, 0.01, 0.03), Vector3(rng.randf_range(1.5, 8.5), 0.02, rng.randf_range(-4.5, 4.5)), Color.WHITE,
 			Vector3(0, rng.randf() * 180.0, 0))

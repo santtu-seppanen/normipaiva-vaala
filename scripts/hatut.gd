@@ -7,6 +7,7 @@ extends RefCounted
 ## Esikuvat: käyttäjän kuvat (kaljakypärä Oktoberfest-ruuduilla, kalalippis) ja kuvaukset.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 
 ## id -> nimi, hinta (mk), viesti päähän pantaessa, Ailin repliikki.
 const LISTA := {
@@ -292,23 +293,13 @@ static func _kaljakypara(c: Node3D) -> void:
 		B.mesh(n, B.boxm(Vector3(0.006, 0.075, 0.04)), Vector3(s * (a + 0.004), can_y - 0.01, ce.z), musta)
 		B.mesh(n, B.cyl(0.039, 0.039, 0.026, 20), Vector3(hx, can_y, ce.z), musta)
 		B.mesh(n, B.boxm(Vector3(0.05, 0.005, 0.04)), Vector3(s * (a + 0.028), can_y - 0.05, ce.z), musta)
-		# Karhu-tölkki: punainen kylki, kultaiset raidat, alumiinipäät.
+		# Avattu Kontio-tölkki, etiketti eteenpäin.
 		var cy := can_y + 0.012
-		B.mesh(n, B.cyl(0.033, 0.033, 0.112, 20), Vector3(hx, cy, ce.z), KARHU_RED)
-		for dy: float in [-0.04, 0.04]:
-			B.mesh(n, B.cyl(0.0335, 0.0335, 0.008, 20), Vector3(hx, cy + dy, ce.z), KARHU_GOLD)
-		for dy: float in [-0.058, 0.058]:
-			var al := B.mesh(n, B.cyl(0.027 if dy > 0 else 0.03, 0.03, 0.006, 20), Vector3(hx, cy + dy, ce.z), Color(0.8, 0.81, 0.83))
-			var am := (al.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
-			am.metallic = 0.9
-			am.roughness = 0.3
-			al.material_override = am
-		teksti(n, "KARHU", func(t: float) -> Array:
-			var an := lerpf(-0.9, 0.9, t)
-			var out := Vector3(s * cos(an), 0, -s * sin(an))  # ulkoa katsottuna vasemmalta oikealle
-			return [Vector3(hx, cy - 0.002, ce.z) + out * 0.0335, out], 0.015, Color(0.98, 0.93, 0.8))
+		var can := Juomat.tee("tolkki:kontio", {"auki": true, "seg": 40})
+		can.transform = Juomat.pysty(Vector3(hx, cy - Juomat.korkeus("tolkki") * 0.5, ce.z), PI)  # etiketti eteen (-Z)
+		n.add_child(can)
 		# Letku tölkin päältä kaarena ylös T-liittimeen.
-		var ctop := Vector3(hx, cy + 0.06, ce.z)
+		var ctop := Vector3(hx, cy + 0.052, ce.z)
 		_mi(n, putki([ctop, ctop + Vector3(s * 0.012, 0.05, -0.005), Vector3(s * (a + 0.02), top.y + 0.03, ce.z - 0.012),
 			Vector3(s * a * 0.55, top.y + 0.028, top.z), top + Vector3(s * 0.016, 0, 0)], 0.0048, Color.WHITE), tm)
 	var t_liitin := B.mesh(n, B.cyl(0.0065, 0.0065, 0.04, 10), top, musta)

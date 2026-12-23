@@ -26,6 +26,7 @@ extends Node3D
 ## Paikallinen -Z = takaseinä (tiski), +Z = Linnankadun ikkunat (kamera). Takasali on taskussa sivussa (TAKASALI).
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -406,7 +407,9 @@ func _table(at: Vector3, r := 0.5, col := Color(0.3, 0.18, 0.1)) -> void:
 	cs.position.y = 0.5
 	body.add_child(cs)
 	add_child(body)
-	B.mesh(self, B.cyl(0.045, 0.04, 0.15, 8), at + Vector3(0.15, 0.85, 0.1), Color(0.95, 0.75, 0.25))  # tuoppi
+	var tuoppi := Juomat.tuoppi()
+	tuoppi.position = at + Vector3(0.15, 0.775, 0.1)
+	add_child(tuoppi)
 
 
 func _chair(at: Vector3) -> void:
@@ -600,7 +603,7 @@ func _build_sali() -> void:
 	since.position = Vector3(0.2, 2.1, -HALF.y + 0.13)
 	_bear_head(Vector3(5.3, 2.05, -HALF.y + 0.13))
 	var poster := B.sign_plate(self, "LAUANTAINA\nELÄVÄÄ MUSIIKKIA\n& KARAOKE", Color(0.75, 0.15, 0.1), Color(1.0, 0.92, 0.6), 0.14, 24, Color(0.95, 0.9, 0.8))
-	poster.position = Vector3(-3.0, 2.0, -HALF.y + 0.13)
+	poster.position = Vector3(4.2, 2.0, -HALF.y + 0.13)  # pullohyllyn oikealla puolella
 	# Lasikaappi: Pitkä Taneli itse vasemmassa takanurkassa.
 	_taneli_case(Vector3(-7.9, 0, -4.4))
 	# Baaritiski takaseinällä: tumma puutiski messinkitangolla, hanat, jakkarat ja pullohylly.
@@ -622,9 +625,9 @@ func _build_sali() -> void:
 	for shelf in 2:
 		var y := 1.45 + shelf * 0.5
 		B.mesh(self, B.boxm(Vector3(6.6, 0.04, 0.3)), Vector3(0.2, y, -HALF.y + 0.25), DARK_WOOD)
-		for i in 22:
-			var col: Color = [Color(0.2, 0.45, 0.2), Color(0.55, 0.3, 0.1), Color(0.85, 0.85, 0.9), Color(0.4, 0.1, 0.1), Color(0.8, 0.6, 0.2)][(i * 7 + shelf) % 5]
-			B.mesh(self, B.cyl(0.04, 0.05, 0.3, 8), Vector3(-3.0 + i * 0.29, y + 0.17, -HALF.y + 0.25), col)
+		# Ylähyllyllä aukko "jo vuodesta 1968" -kyltin kohdalla.
+		for vali: Vector2 in ([Vector2(-3.0, 3.4)] if shelf == 0 else [Vector2(-3.0, -0.75), Vector2(1.15, 3.4)]):
+			Juomat.baaririvi(self, Vector3(vali.x, y + 0.02, -HALF.y + 0.27), Vector3(vali.y, y + 0.02, -HALF.y + 0.27), 0.0, 91 + shelf + int(vali.x > 0.0))
 	# Seinävalaisimet: messinkijalka ja kellertävä lasikupu (vuoden 1968 valaistus, muoto arvio).
 	for lp: Vector3 in [Vector3(-2.4, 2.4, -HALF.y + 0.3), Vector3(2.8, 2.4, -HALF.y + 0.3), Vector3(-HALF.x + 0.3, 2.4, -0.1),
 			Vector3(-HALF.x + 0.3, 2.4, 2.6), Vector3(HALF.x - 0.3, 2.4, 2.2)]:
