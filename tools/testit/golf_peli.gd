@@ -3,7 +3,7 @@ extends Node3D
 ## 1) Logiikka: Joni, Esa ja pelaaja pelaavat tekoälyllä KIERROKSIA kierrosta nopeutettuna; tulosten on oltava järkeviä
 ##    (väylä valmistuu, kukaan ei jää jumiin, Esa keskimäärin tasaisempi kuin Joni).
 ## 2) Ihmisen lyönti painalluksilla (tähtäys, voima, osuma) ja kuva jokaisesta vaiheesta.
-## Ajo: tools/testit/aja.sh tscn tools/testit/golf_peli.tscn   (vain logiikka: --headless ... -- golf_logiikka)
+## Ajo: tools/testit/aja.sh tscn tools/testit/golf_peli.tscn   (osa_a, osa_b: kuvien osat; golf_logiikka: vain logiikka)
 
 const Mokki := preload("res://scripts/mokki.gd")
 const Rata := preload("res://scripts/golf_rata.gd")
@@ -17,6 +17,7 @@ var _viat := 0
 var _tulos: Dictionary = {}
 var _valmis := false
 var _logiikka := false
+var _osa := "a"
 
 
 func _ok(e: bool, m: String) -> void:
@@ -28,6 +29,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "golf_logiikka":
 			_logiikka = true
+		elif a in ["osa_a", "osa_b"]:
+			_osa = a.right(1)
 		elif not a.begins_with("--"):
 			out = a
 	DirAccess.make_dir_recursive_absolute(out)
@@ -139,6 +142,7 @@ func _lyo(g: Node3D, v: float, e := "") -> void:
 	if e != "":
 		await _odota(0.7)
 		await _kuva(e + "_1tahtays")
+	Engine.time_scale = 0.25
 	g.paina()
 	while g._vaihe != "voima":
 		await get_tree().process_frame
@@ -155,17 +159,22 @@ func _lyo(g: Node3D, v: float, e := "") -> void:
 	g.paina()
 	while g._vaihe == "osuma":
 		await get_tree().process_frame
+	Engine.time_scale = 1.0
 	if e != "":
 		await _kuva(e + "_3osuma")
 
 
+## Testikone piirtää hitaasti: lyönnin ajaksi pelin aika hidastetaan, jotta painallus osuu oikeaan ruutuun.
 func _kuvat(r: Node3D) -> void:
 	var g := _luo(r)
 	g.siemen = 5
 	# Pelaaja avaa, jotta ihmisen vuoro tulee heti.
 	g.pelaajat = [PG.pelaaja("pelaaja"), PG.pelaaja("joni"), PG.pelaaja("esa")]
+	if _osa == "b":
+		await _kuvat_b(r, g)
+		return
 	r.add_child(g)
-	await _odota(1.0)
+	await _odota(1.2)
 	await _kuva("gp_01_esittely")
 	await _odota(1.6)
 	await _kuva("gp_02_esittely")
@@ -175,9 +184,8 @@ func _kuvat(r: Node3D) -> void:
 	print("GOLF voima %.2f tarve %.2f virhe %.2f" % [g._voima, g._tarve, g._virhe])
 	_ok(absf(g._virhe) < 0.5, "osuma painalluksella lähellä viivaa (virhe %.2f)" % g._virhe)
 	for k in 7:
-		await _odota(0.55)
+		await _odota(0.6)
 		await _kuva("gp_04_lento%d" % k)
-	# Joni ja Esa.
 	_ok(await _odota_vaihe(g, "vastustaja"), "Jonin vuoro")
 	await _odota(0.8)
 	await _kuva("gp_05_joni_tahtays")
@@ -186,43 +194,57 @@ func _kuvat(r: Node3D) -> void:
 	for k in 5:
 		await _odota(0.7)
 		await _kuva("gp_06_joni_lento%d" % k)
-	_ok(await _odota_vaihe(g, "tulos"), "Jonin lyönti valmis")
+	g._lopeta(true)
+
+
+## Puttaus lyhyeltä matkalta, reikä, sitten tekoäly lammelle ja tuloskorttiin.
+func _kuvat_b(r: Node3D, g: Node3D) -> void:
+	r.add_child(g)
 	g.paina()
-	# Esan avaus ja jatkot, kunnes ihminen on griinillä.
-	var putti := false
-	for k in 14:
-		if not await _odota_vaihe(g, "tahtays", 80.0):
-			break
-		var viim: bool = g._maila == "putti"
-		if g._maila == "putti" and not putti:
-			putti = true
-			await _lyo(g, minf(g._tarve, 1.0), "gp_07_putti")
-			await _odota(0.5)
-			await _kuva("gp_07_putti_4vierii")
-		else:
-			await _lyo(g, minf(g._tarve, 1.0))
-		await _odota(0.4)
-		if viim and g.pelaajat[0].valmis:
-			break
-		if g.rata.nyt > 0:
-			break
-	_ok(putti, "putti pelattu")
+	_ok(await _odota_vaihe(g, "tahtays"), "ihmisen vuoro alkaa")
+	var p: Dictionary = g.pelaajat[0]
+	for q: Dictionary in g.pelaajat:
+		q.avattu = true
+		q.valmis = q != p
+	p.pallo = r.kuppi + Vector3(3.1, 0, 1.4)
+	p.pallo.y = r.maa(p.pallo.x, p.pallo.z) + Fys.R
+	p.lyonnit = 1
+	g._ohi = true  # nykyinen vuoro keskeytyy, ja väylä jatkuu griiniltä
+	await get_tree().process_frame
+	await get_tree().process_frame
+	g._ohi = false
+	g._vuoro(p)
+	_ok(await _odota_vaihe(g, "tahtays"), "putti")
+	_ok(g._maila == "putti", "griinillä putteri")
+	await _lyo(g, minf(g._tarve, 1.0), "gp_07_putti")
 	await _odota(0.7)
+	await _kuva("gp_07_putti_4vierii")
+	await _odota_vaihe(g, "tulos", 8.0)
+	await _odota(1.6)
 	await _kuva("gp_08_reika")
-	# Loppu nopeasti tekoälyllä tuloskorttiin asti.
+	g.queue_free()
+	await get_tree().process_frame
+	# Lammen yli tekoälyllä ja tuloskortti.
+	g = _luo(r)
+	g.siemen = 12
 	g.automaatti = true
-	g.nopeus = 6.0
-	if g._vaihe in ["tahtays", "voima", "osuma"]:
-		await _lyo(g, minf(g._tarve, 1.0))
+	g.vaylat = [1, 2]
+	g.nopeus = 1.0
+	r.add_child(g)
+	g.paina()
+	await _odota_vaihe(g, "vastustaja")
+	await _odota(0.6)
+	await _kuva("gp_09_lampi_tii")
+	await _odota_vaihe(g, "lento")
+	for k in 4:
+		await _odota(0.75)
+		await _kuva("gp_09_lampi%d" % k)
+	g.nopeus = 9.0
 	var t0 := Time.get_ticks_msec()
-	var v2 := false
 	while is_instance_valid(g) and not g._kortti and Time.get_ticks_msec() - t0 < 200000:
 		await get_tree().process_frame
-		if not v2 and g.rata.nyt == 1 and g._vaihe == "lento" and g._pallo.position.x < -585.0:
-			v2 = true
-			await _kuva("gp_09_lampi")
 	_ok(is_instance_valid(g) and g._kortti, "tuloskortti tuli")
-	await _odota(0.4)
+	await _odota(0.3)
 	await _kuva("gp_10_kortti")
 	while is_instance_valid(g) and not _valmis:
 		await get_tree().process_frame

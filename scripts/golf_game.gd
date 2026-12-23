@@ -257,10 +257,11 @@ func _vuoro(p: Dictionary) -> void:
 		if _ohi:
 			return
 		var taso: Dictionary = p.taso
-		_virhe = clampf(_rng.randfn(0.0, float(taso.suunta)), -1.0, 1.0)
+		var kk: float = taso.get("putti", 1.0) if _maila == "putti" else 1.0
+		_virhe = clampf(_rng.randfn(0.0, float(taso.suunta) * kk), -1.0, 1.0)
 		if _maila == "rauta" and _rng.randf() < float(taso.get("kaarre", 0.0)):
 			_virhe = _rng.randf_range(0.7, 1.0)
-		_voima = clampf(ratkaisu.voima * (1.0 + _rng.randfn(0.0, float(taso.voima))), 0.03, 1.05)
+		_voima = clampf(ratkaisu.voima * (1.0 + _rng.randfn(0.0, float(taso.voima) * kk)), 0.03, 1.05)
 		if automaatti and p.get("ihminen", false):
 			_virhe *= 0.4
 		await _taakse(0.75)
@@ -478,7 +479,7 @@ func _ryhma(pallo: Vector3, suunta: Vector3, lyoja: Dictionary) -> void:
 			_lyo.vapauta()
 			_lyo = null
 			c.play("Idle", 0.0)
-		var q := pallo + o * (2.7 + 0.55 * k) + suunta * (0.9 + 1.15 * k)
+		var q := pallo + o * (2.6 + 0.95 * k) + suunta * (1.5 - 0.35 * k)
 		if lahella:  # griinillä kupin takana sivussa, ei puttilinjalla
 			q = rata.kuppi + suunta * (2.2 + 0.5 * k) + o * (1.5 + 1.0 * k) * (1.0 if k % 2 == 0 else -1.0)
 		q.y = rata.maa(q.x, q.z)
@@ -825,17 +826,27 @@ func _leikkaa() -> void:
 
 func _kamera_tahtays(heti := false) -> void:
 	var p: Vector3 = _vuorossa.pallo
-	var o := _suunta.cross(Vector3.UP).normalized()
 	if _maila == "putti":
 		var d := clampf(_etaisyys(p), 0.6, 12.0)
-		_ck = _kamera_kohta(p - _suunta * (1.5 + d * 0.10) + o * 0.62 + Vector3.UP * (0.95 + d * 0.07), p + _suunta * (d * 0.55) + o * 0.1)
 		_fov = 48.0
+		_ck = _rajaa(p, 2.5 + d * 0.06, 0.62, 1.05 + d * 0.04, 0.69)
 	else:
-		_ck = _kamera_kohta(p - _suunta * 3.7 + o * 0.95 + Vector3.UP * 1.65, p + _suunta * 9.0 + o * 0.35 + Vector3.UP * 0.35)
 		_fov = 52.0
+		_ck = _rajaa(p, 4.8, 1.0, 1.5, 0.70)
 	_cv = 7.0
 	if heti:
 		_leikkaa()
+
+
+## Kamera pallon takana (taka, sivu, ylos metreinä) lyöntisuuntaan; kallistus lasketaan niin, että pallo on ruudun korkeudella y
+## (0 = yläreuna, 1 = alareuna): mittari alareunassa ei peitä palloa.
+func _rajaa(p: Vector3, taka: float, sivu: float, ylos: float, y: float) -> Transform3D:
+	var o := _suunta.cross(Vector3.UP).normalized()
+	var q := p - _suunta * taka + o * sivu + Vector3.UP * ylos
+	q.y = maxf(q.y, rata.maa(q.x, q.z) + 0.45)
+	var alas := atan2(q.y - p.y, taka) - atan((y - 0.5) * 2.0 * tan(deg_to_rad(_fov * 0.5)))
+	var s := (_suunta * 12.0 - o * sivu * 0.7).normalized()
+	return Transform3D(Basis.looking_at((s - Vector3.UP * tan(alas)).normalized(), Vector3.UP), q)
 
 
 ## Lyönnin ajaksi lähemmäs: lyöjä kokonaan ja pallo selvästi näkyvissä.
@@ -844,7 +855,7 @@ func _kamera_lyonti() -> void:
 		return
 	var p: Vector3 = _vuorossa.pallo
 	var o := _suunta.cross(Vector3.UP).normalized()
-	_ck = _kamera_kohta(p - _suunta * 2.35 + o * 1.75 + Vector3.UP * 1.25, p + _suunta * 0.9 - o * 0.35 + Vector3.UP * 0.72)
+	_ck = _kamera_kohta(p - _suunta * 2.6 + o * 1.9 + Vector3.UP * 1.2, p + _suunta * 0.9 - o * 0.3 + Vector3.UP * 0.5)
 	_fov = 50.0
 	_cv = 3.2
 
@@ -923,8 +934,8 @@ func _esittely(i: int) -> void:
 		var p := reitti.sample_baked(x * pit)
 		var k: Vector3 = (rata.kuppi as Vector3).lerp(tii + _suunta * 14.0, smoothstep(0.45, 1.0, x))
 		if x < 0.55:  # alussa katse lipussa takaviistosta
-			k = (rata.kuppi as Vector3).lerp(rata.kuppi + (tii - rata.kuppi) * 0.35, x / 0.55)
-			p += _vaaka(rata.kuppi - tii) * 11.0 * (1.0 - x / 0.55)
+			k = (rata.kuppi as Vector3).lerp(rata.kuppi + (tii - rata.kuppi) * 0.35, x / 0.55) + Vector3.UP * 1.4
+			p += _vaaka(rata.kuppi - tii) * 17.0 * (1.0 - x / 0.55)
 		_ck = _kamera_kohta(p, k)
 		_cv = 60.0
 		_fov = 60.0
@@ -1125,7 +1136,7 @@ func _draw_hud() -> void:
 ## Väylän puukyltti vasemmassa yläkulmassa: numero, nimi, par, lyönti, matka kuppiin ja tuuli viirinä.
 func _piirra_vaylakyltti(ci: CanvasItem) -> void:
 	var v: Dictionary = rata.vayla()
-	var r := Rect2(18, 16, 268, 112)
+	var r := Rect2(18, 16, 290, 108)
 	MG.wood(ci, r, PUU, 38.0, 3)
 	ci.draw_rect(r, Color(0.2, 0.12, 0.06), false, 3.0)
 	for q: Vector2 in [Vector2(9, 9), Vector2(r.size.x - 9, 9), Vector2(9, r.size.y - 9), Vector2(r.size.x - 9, r.size.y - 9)]:
@@ -1135,11 +1146,11 @@ func _piirra_vaylakyltti(ci: CanvasItem) -> void:
 	_kirj(ci, r.position + Vector2(18, 62), "Par %d   %d m" % [v.par, roundi(rata.pituus())], 18, Color(0.95, 0.85, 0.62))
 	if not _vuorossa.is_empty() and _vaihe != "esittely":
 		var d := _etaisyys(_vuorossa.pallo)
-		_kirj(ci, r.position + Vector2(18, 90), "Lyönti %d   kuppiin %s" % [int(_vuorossa.lyonnit) + (0 if _vaihe in ["lento", "tulos"] else 1),
+		_kirj(ci, r.position + Vector2(18, 92), "Lyönti %d   kuppiin %s" % [int(_vuorossa.lyonnit) + (0 if _vaihe in ["lento", "tulos"] else 1),
 			"%.1f m" % d if d < 10.0 else "%d m" % roundi(d)], 18)
 	# Tuuliviiri: nuolen suunta kameran mukaan.
 	var tu: Vector3 = rata.tuuli
-	var c := r.position + Vector2(r.size.x - 38, 52)
+	var c := r.position + Vector2(r.size.x - 40, 36)
 	var l := _cam.global_basis.inverse() * (rata.global_basis * tu)
 	var a := Vector2(l.x, l.z)
 	ci.draw_circle(c, 22, Color(0.12, 0.08, 0.05, 0.55))
@@ -1148,7 +1159,7 @@ func _piirra_vaylakyltti(ci: CanvasItem) -> void:
 		a = a.normalized()
 		var n := Vector2(-a.y, a.x)
 		ci.draw_colored_polygon(PackedVector2Array([c + a * 17, c - a * 12 + n * 9, c - a * 6, c - a * 12 - n * 9]), Color(0.95, 0.42, 0.12))
-	_kirj(ci, c + Vector2(-34, 42), "%.0f m/s" % tu.length(), 15, LUU, 68, HORIZONTAL_ALIGNMENT_CENTER)
+	_kirj(ci, c + Vector2(-34, 41), "%.0f m/s" % tu.length(), 15, LUU, 68, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 ## Pelaajat ja lyönnit oikeassa yläkulmassa: tämä väylä, koko kierros parin suhteen, vuorossa oleva korostettu.
@@ -1221,13 +1232,13 @@ func _piirra_kallistus(ci: CanvasItem, s: Vector2) -> void:
 	var pit: float = (rata.maa(_kohde.x, _kohde.z) - (a.y - Fys.R)) / maxf(Vector2(_kohde.x - a.x, _kohde.z - a.z).length(), 0.5) * 100.0
 	var t := ("viettää %s %.1f cm/m" % ["vasemmalle" if sivu > 0.0 else "oikealle", absf(sivu)]) if absf(sivu) > 0.3 else "sivusuunnassa tasainen"
 	t += ", %s" % ("ylämäkeen" if pit > 0.4 else "alamäkeen" if pit < -0.4 else "tasaista")
-	_kirj(ci, Vector2(0, s.y - 214), "Griini " + t, 18, LUU, s.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_kirj(ci, Vector2(0, s.y - 166), "Griini " + t, 18, LUU, s.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 ## Lyöntimittari: osumaviiva vasemmalla, voima oikealle, lippu = tarvittava voima, vihreä kaista = puhdas osuma.
 func _piirra_mittari(ci: CanvasItem, s: Vector2) -> void:
 	var w := minf(620.0, s.x - 80.0)
-	var r := Rect2((s.x - w) / 2.0, s.y - 196, w, 104)
+	var r := Rect2((s.x - w) / 2.0, s.y - 152, w, 104)
 	MG.box(ci, r, Color(0.1, 0.08, 0.06, 0.8), 10, 0, Color(1, 1, 1, 0.16), 1)
 	var p: Vector3 = _vuorossa.pallo
 	var pn: String = rata.pinta(p.x, p.z)
