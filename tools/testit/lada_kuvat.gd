@@ -33,7 +33,7 @@ func _ready() -> void:
 	B.mesh(self, B.boxm(Vector3(30, 0.1, 30)), Vector3(0, -0.05, 0), Color(0.4, 0.41, 0.43))  # asfaltti
 	saab = Node3D.new()
 	add_child(saab)
-	wheels = Vehicles.lada(saab, Color(0.82, 0.78, 0.66), "LLJ-606")
+	wheels = Vehicles.lada(saab, Color(0.82, 0.78, 0.66), "LAD-105")
 	poliisi = Node3D.new()
 	add_child(poliisi)
 	Vehicles.saab(poliisi, Color(0.62, 0.08, 0.08), "SAA-900")
