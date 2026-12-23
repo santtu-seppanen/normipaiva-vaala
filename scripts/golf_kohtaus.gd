@@ -125,12 +125,10 @@ func _poyta(g: Node3D, vp: SubViewport) -> void:
 	var pu := Mallit.purkki()
 	g.add_child(pu)
 	pu.position = Vector3(-0.52, 0.774, 0.1)
-	var puukko := Node3D.new()
+	var puukko := preload("res://scripts/porukan_varusteet.gd").puukko()  # Esan puukko pitää kartan paikallaan
 	g.add_child(puukko)
-	puukko.position = Vector3(0.42, 0.788, 0.26)
+	puukko.position = Vector3(0.42, 0.786, 0.24)
 	puukko.rotation.y = 0.5
-	B.mesh(puukko, B.boxm(Vector3(0.022, 0.003, 0.1)), Vector3(0, 0, -0.05), Color(0.78, 0.8, 0.82))
-	B.mesh(puukko, B.cyl(0.013, 0.012, 0.11, 12), Vector3(0, 0.002, 0.055), Color(0.55, 0.36, 0.2), Vector3(90, 0, 0))
 
 
 ## Paperi ei ole levy: taitokset kohoavat vähän ja kulmat irtoavat pöydästä.

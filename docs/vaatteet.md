@@ -18,8 +18,9 @@ farkut, suorat housut tai työhousut, paidan mallin, varrelliset jalkineet, vyö
 | Työtakki | samanvärinen paita ja housut miehellä (työhaalari) |
 | Verkkatakki, hiihtohaalari, verkkopaita | `tracksuit`, `ski_suit`, `net_shirt` |
 | Maastopuku (`sotilas.gd look`) | `paita: "maasto"`, `varsi: "maihari"`: maastokuvioinen kaulus, lahkeet maihareiden varressa |
+| Pikee, eräflanelli, erähousut ja lapikkaat | `paita: "pikee"` / `"eraflanelli"`, `housut: "era"`, `varsi: "lapikas"`: laavun Joni ja Esa ([porukan-varusteet.md](porukan-varusteet.md)) |
 
-Avaimilla `paita` ja `housut` mallin voi määrätä suoraan ja avaimella `varsi` varren (`kumi`, `nahka`, `maihari`, `kuu`, `""` = ei
+Avaimilla `paita` ja `housut` mallin voi määrätä suoraan ja avaimella `varsi` varren (`kumi`, `nahka`, `maihari`, `kuu`, `lapikas`, `""` = ei
 vartta). Värit: `strap_col` henkselit, `belt_col` vyö. Miehellä, jolla on paita housuissa ilman henkseleitä, on vyö.
 
 ## Lahkeet ja varret

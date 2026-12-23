@@ -433,7 +433,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 
 Sivujuoni Vaalan lukujen rinnalla (päiväkirjan luku "Laavun porukka", `quests.gd luku_porukka`; suunnitelma
 [tarinarunko.md](tarinarunko.md)). Avautuu, kun tynnyrisauna on korjattu, näytös II on alkanut ja ensilöylyistä on nukuttu yö.
-**Joni** on golfari (hcp 26, valkoinen pikee, Sandels-laatikosta tehty rinkka), **Esa** vähäpuheinen erämies.
+**Joni** on golfari (hcp 26, mursunviikset, tweed-lätsä, neuleliivi ja Sandels-laatikosta tehty rinkka), **Esa** vähäpuheinen
+erämies (huopahattu, flanelli, puukko ja itse piirretty kartta rintataskussa). Vaatteet ja tarvikkeet:
+[porukan-varusteet.md](porukan-varusteet.md).
 
 **Neittävä** (`rikos/porukka*.gd`):
 
