@@ -30,6 +30,9 @@ const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const Mekko := preload("res://scripts/mekko.gd")
 const Sandaali := preload("res://scripts/sandaali.gd")
+const Hevariasu := preload("res://scripts/hevariasu.gd")
+const Niitit := preload("res://scripts/niitit.gd")
+const Meikki := preload("res://scripts/meikki.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
 const Liiketyyli := preload("res://scripts/liiketyyli.gd")
@@ -336,6 +339,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 			show = nm == "shoes%02d" % shoe_n
 			if show:
 				_mpfb_tint(mi, look.get("shoes", Color(0.12, 0.1, 0.1)), 0.7)
+				# Kengän suu on avoin kuori: sisäpinta piirretään, muuten suusta näkyy kengän läpi maahan (vaalea rengas nilkan ympärillä).
+				(mi.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 				shoe_mi = mi
 		elif nm.begins_with("Shirt_"):
 			show = nm == "Shirt_" + shirt_kind and shirt_kind != "none"
@@ -429,6 +434,14 @@ func _setup_mpfb(look: Dictionary) -> void:
 				_mpfb_jiggle_mesh(top_mi, bg)
 				jig_mats.append(top_mi.material_override)
 	_top_mi = top_mi
+	# Hevariasu (look "asu": "hevari", hevariasu.gd): bändipaita ja revityt farkut omalla varjostimellaan. Niitit (niitit.gd):
+	# vyö housujen päälle, rannekkeet ja kaulapanta. Meikki (meikki.gd): huulet, luomet ja kynnet ihon varjostimessa.
+	if String(look.get("asu", "")) == "hevari":
+		Hevariasu.pue(self, top_mi, fit_pants_mi, look)
+	if look.get("niitit", false):
+		Niitit.liita(self, fit_pants_mi)
+	if look.has("meikki"):
+		Meikki.liita(self, look.meikki, parts.get("low-poly"))
 	# Nännilaput ja tupsut (tupsut.gd, docs/tupsut.md): rungon hyllyntäkopion päälle, samat luut ja hyllyntä.
 	var tv: Variant = look.get("tupsut", false)
 	if kind.begins_with("f_") and tv != null and not (tv is bool and tv == false):

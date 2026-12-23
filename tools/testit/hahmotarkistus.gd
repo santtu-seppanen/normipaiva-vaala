@@ -191,7 +191,8 @@ func _osat(ch: Node3D) -> void:
 	var s := ""
 	for mi: MeshInstance3D in ch.find_children("*", "MeshInstance3D", true, false):
 		if mi.is_visible_in_tree() and mi.mesh != null and mi.mesh.get_surface_count() > 0:
-			s += " %s(%d)" % [mi.name, mi.mesh.surface_get_array_len(0)]
+			# Valmisverkolla (CylinderMesh: saappaan varsi) ei ole surface_get_array_len-funktiota.
+			s += " %s(%s)" % [mi.name, str((mi.mesh as ArrayMesh).surface_get_array_len(0)) if mi.mesh is ArrayMesh else mi.mesh.get_class()]
 	print("HT näkyvät verkot:", s)
 	var mekko := ch.find_child("Mekko", true, false) as MeshInstance3D
 	if mekko != null and mekko.mesh.has_meta("mekko"):

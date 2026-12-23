@@ -14,7 +14,7 @@ extends RefCounted
 ##    päättyy löysään kierteeseen pystyakselin ympäri (säde n. 17 mm, nousu NOUSU): nauha kiertää lieriön pintaa.
 ##    Kaksi kerrosta: pitkä olkapäille ja sen päällä lyhyempi. Otsalla suortuvat kaartuvat jakaukselta ohimolle.
 ## Hiukset ovat jäykästi pääluussa: pään kääntyessä alimmat kiharat voivat hipoa olkapäätä (OLKAVARA antaa varaa).
-const AVAIN := "kiharat_v9"  # välimuisti rungon verkon metassa (avain + mittakaava + väri)
+const AVAIN := "kiharat_v12"  # välimuisti rungon verkon metassa (avain + mittakaava + väri)
 const MASSA := 0.011  # m: hiusmassan pinta kallon sovituksen yläpuolella
 const KASVOT := 58.0  # astetta keskeltä eteen: kasvojen aukko
 const OTSA := 40.0  # hiusrajan korkeuskulma otsan keskellä (astetta kallon keskipisteestä)
@@ -35,6 +35,18 @@ const JAKAUS := -26.0  # astetta keskeltä: sivujakaus (kupu tummempi viiva)
 const NOSTE := 0.006  # m: suortuvan kohouma kuvun pinnasta matkan puolivälissä (tilavuus; ylempi kerros kaksinkertainen)
 const VARJOSTIN := preload("res://shaders/hiukset.gdshader")
 const MASKI := 1024  # hiusjuurten maskin koko (rungon UV-avaruus)
+## Tyylit (liita: tyyli): avaimet ohittavat yllä olevat vakiot. "glamour" = Mintun kiharat sellaisenaan.
+## "hevari" (Katja): iso tupeerattu rokkitukka keskijakauksella: kolme kerrosta, loivat laineet, latvat kääntyvät
+## ulos vain vajaan kierroksen, ja kasvoja kehystävät pitkät suortuvat jakaukselta ohimon kautta leuan tasalle.
+## Pitkä takatukka on tämän alla MPFB:n oma hiusmalli (luupainotettu, seuraa selkää).
+const TYYLIT := {
+	"glamour": {},
+	"hevari": {"massa": 0.016, "jakaus": 0.0, "laine": 0.13, "laine_sivu": 0.12, "noste": 0.007, "leveys": 0.046, "karheus": 0.6, "kiilto": 0.07,
+		"hohde": Color(0.27, 0.28, 0.33), "kierre_r": Vector2(0.02, 0.027), "kierroksia": Vector2(0.4, 0.75),
+		"kerrokset": [[17, 30.0, 0.95, 1.05, 0.0], [15, 50.0, 0.7, 0.92, 0.006], [12, 68.0, 0.42, 0.62, 0.012]],
+		"otsa": [[5.0, 50.0, 0.19, 0.85], [13.0, 56.0, 0.23, 0.85], [-5.0, -50.0, 0.19, 0.85], [-13.0, -56.0, 0.23, 0.85],
+			[22.0, 40.0, 0.1, 0.7], [-22.0, -40.0, 0.1, 0.7]]},
+}
 
 
 class Rak:
@@ -49,13 +61,14 @@ class Rak:
 ## Hiukset hahmon päähän. kallo = looks.gd skull_fit(c) (center, r), runko = vartalon pisteet kiinnitysavaruudessa
 ## (pää, kaula ja hartiat: korvien leveys ja olkapään korkeus mitataan näistä).
 ## tr = rungon verkon avaruus -> kiinnitysavaruus (hiusjuurten maski ihoon; ilman sitä juuria ei maalata).
-static func liita(c: Node3D, col: Color, kallo: Dictionary, runko: PackedVector3Array, tr := Transform3D()) -> Node3D:
+static func liita(c: Node3D, col: Color, kallo: Dictionary, runko: PackedVector3Array, tr := Transform3D(), tyyli := "glamour") -> Node3D:
 	var body: MeshInstance3D = c.body_mi
+	var t: Dictionary = TYYLIT.get(tyyli, {})
 	var s: float = (c.model.transform * c.skeleton.transform).basis.get_scale().y
-	var avain := "%s_%d_%s" % [AVAIN, roundi(s * 1000.0), col.to_html(false)]
+	var avain := "%s_%s_%d_%s" % [AVAIN, tyyli, roundi(s * 1000.0), col.to_html(false)]
 	var verkot: Array = body.mesh.get_meta(avain) if body != null and body.mesh.has_meta(avain) else []
 	if verkot.is_empty():
-		verkot = _rakenna(col, kallo, runko)
+		verkot = _rakenna(col, kallo, runko, t)
 		if body != null:
 			body.mesh.set_meta(avain, verkot)
 	var juuri := Node3D.new()
@@ -63,12 +76,12 @@ static func liita(c: Node3D, col: Color, kallo: Dictionary, runko: PackedVector3
 	var massa := MeshInstance3D.new()
 	massa.name = "Hiusmassa"
 	massa.mesh = verkot[0]
-	massa.material_override = _materiaali(0.62, 0.25)
+	massa.material_override = _materiaali(float(t.get("karheus", 0.55)) + 0.07, float(t.get("kiilto", 0.3)))
 	juuri.add_child(massa)
 	var kiharat := MeshInstance3D.new()
 	kiharat.name = "Kiharat"
 	kiharat.mesh = verkot[1]
-	kiharat.material_override = _materiaali(0.55, 0.3)  # kiilto tulee sävytyksestä: leveä pinta heijastaisi taivaan siniseksi
+	kiharat.material_override = _materiaali(float(t.get("karheus", 0.55)), float(t.get("kiilto", 0.3)))  # kiilto tulee sävytyksestä: leveä pinta heijastaisi taivaan siniseksi
 	juuri.add_child(kiharat)
 	c.attach("Head", juuri, Vector3.ZERO)
 	# Hiusjuuret ihoon (mpfb_skin.gdshader hiusraja): hiukset kasvavat päästä eivätkä ole irrallinen kupu.
@@ -77,7 +90,7 @@ static func liita(c: Node3D, col: Color, kallo: Dictionary, runko: PackedVector3
 		var mavain := avain + "_juuret"
 		var maski: ImageTexture = body.mesh.get_meta(mavain) if body.mesh.has_meta(mavain) else null
 		if maski == null:
-			maski = _juurimaski(body, kallo, tr)
+			maski = _juurimaski(body, kallo, tr, float(t.get("massa", MASSA)))
 			if maski != null:
 				body.mesh.set_meta(mavain, maski)
 		if maski != null:
@@ -90,7 +103,7 @@ static func liita(c: Node3D, col: Color, kallo: Dictionary, runko: PackedVector3
 ## Hiusjuurten maski rungon UV-avaruudessa: r = 1 päänahassa ja liukuu nollaan hiusrajalla (n. sentin matkalla sen
 ## yläpuolella). Paino lasketaan tekseleittäin kolmion sisään interpoloidusta paikasta, joten hiusraja on sileä
 ## kaari verkon tiheydestä riippumatta. Vain pinta 0 (iho; korvat ovat oma pintansa).
-static func _juurimaski(body: MeshInstance3D, kallo: Dictionary, tr: Transform3D) -> ImageTexture:
+static func _juurimaski(body: MeshInstance3D, kallo: Dictionary, tr: Transform3D, massa_m := MASSA) -> ImageTexture:
 	var a: Array = body.mesh.surface_get_arrays(0)
 	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
@@ -98,7 +111,7 @@ static func _juurimaski(body: MeshInstance3D, kallo: Dictionary, tr: Transform3D
 	if uv.size() != vs.size() or ix.is_empty():
 		return null
 	var C: Vector3 = kallo.center
-	var R: Vector3 = (kallo.r as Vector3) + Vector3.ONE * MASSA
+	var R: Vector3 = (kallo.r as Vector3) + Vector3.ONE * massa_m
 	var qs := PackedVector3Array()  # paikka kallon yksikköpallossa
 	var paa := PackedByteArray()
 	qs.resize(vs.size())
@@ -146,10 +159,11 @@ static func _juuri_w(d: Vector3) -> float:
 
 
 ## Hiusten materiaali (shaders/hiukset.gdshader): pinta hiuskimppuina, harittava latva.
-static func _materiaali(karheus: float, _kiilto: float) -> ShaderMaterial:
+static func _materiaali(karheus: float, kiilto: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = VARJOSTIN
 	m.set_shader_parameter("karheus", karheus)
+	m.set_shader_parameter("kiilto", kiilto)
 	return m
 
 
@@ -162,9 +176,12 @@ static func _raja(fa: float) -> float:
 	return deg_to_rad(lerpf(OTSA, OHIMO, smoothstep(0.0, 1.0, k))) * (1.0 - smoothstep(0.85, 1.0, k))
 
 
-static func _rakenna(col: Color, kallo: Dictionary, runko: PackedVector3Array) -> Array:
+static func _rakenna(col: Color, kallo: Dictionary, runko: PackedVector3Array, ty: Dictionary = {}) -> Array:
+	var massa_m := float(ty.get("massa", MASSA))
+	var jakaus := float(ty.get("jakaus", JAKAUS))
+	var noste := float(ty.get("noste", NOSTE))
 	var C: Vector3 = kallo.center
-	var R: Vector3 = (kallo.r as Vector3) + Vector3.ONE * MASSA
+	var R: Vector3 = (kallo.r as Vector3) + Vector3.ONE * massa_m
 	# Korvien leveys (verho kiertää ne) ja olkapään korkeus ruudukkona (2 cm): ylin vartalon piste leuan alapuolella.
 	var korva := R.x
 	var ruutu := 0.02
@@ -221,7 +238,7 @@ static func _rakenna(col: Color, kallo: Dictionary, runko: PackedVector3Array) -
 				var el := lerpf(PI * 0.5, raja, float(i) / (kupu - 1))
 				o = pinta.call(fa, el, 0.0)
 				if kasvo:  # hiusrajalla massa ohenee ihoon: ei kypärän reunaa otsalla
-					o[0] = (o[0] as Vector3) - (o[1] as Vector3) * (MASSA * 0.75 * smoothstep(0.55, 1.0, float(i) / (kupu - 1)))
+					o[0] = (o[0] as Vector3) - (o[1] as Vector3) * (massa_m * 0.75 * smoothstep(0.55, 1.0, float(i) / (kupu - 1)))
 			else:
 				o = pinta.call(fa, raja, float(i - kupu + 1) / verho, true)
 			mo.v.append(o[0])
@@ -231,9 +248,11 @@ static func _rakenna(col: Color, kallo: Dictionary, runko: PackedVector3Array) -
 			mo.uv2.append(Vector2(1.0 if kasvo else 0.0, 2.0))
 			if i < kupu:  # näkyvä päälaki: hiusten väri juovina, jakaus tummana
 				var juova := 0.64 + 0.2 * fmod(j * 0.37, 1.0)  # suortuvien varjostetun sävyn tasolla
-				if absf(rad_to_deg(fa) - JAKAUS) < 1.6:
+				if absf(rad_to_deg(fa) - jakaus) < 1.6:
 					juova *= 0.72
-				mo.c.append(Color(col.r * juova, col.g * juova, col.b * juova, 0.5))
+				var hm: Color = ty.get("hohde", Color(0.0, 0.0, 0.0))
+				var hk := 0.5 * fmod(j * 0.37, 1.0)  # päälaen hiusjuovat erottuvat mustassakin tukassa
+				mo.c.append(Color(col.r * juova + hm.r * hk, col.g * juova + hm.g * hk, col.b * juova + hm.b * hk, 0.5))
 			else:
 				var tv := tumma.darkened(0.15 * fmod(j * 0.37 + i * 0.21, 1.0))
 				tv.a = 0.5
@@ -253,7 +272,7 @@ static func _rakenna(col: Color, kallo: Dictionary, runko: PackedVector3Array) -
 	var y_ref: float = C.y + R.y
 	var vali := 360.0 - 2.0 * KASVOT
 	# [määrä, juuren korkeuskulma, pituus verhosta (väli), ulos massan pinnasta]: pitkä kerros olkapäille, päällä lyhyempi.
-	var kerrokset := [[15, 34.0, 0.9, 1.0, 0.0], [13, 58.0, 0.5, 0.68, 0.008]]
+	var kerrokset: Array = ty.get("kerrokset", [[15, 34.0, 0.9, 1.0, 0.0], [13, 58.0, 0.5, 0.68, 0.008]])
 	for ki_n in kerrokset.size():
 		var ker: Array = kerrokset[ki_n]
 		var n: int = ker[0]
@@ -262,13 +281,14 @@ static func _rakenna(col: Color, kallo: Dictionary, runko: PackedVector3Array) -
 			aste = clampf(aste, KASVOT + 2.0, 360.0 - KASVOT - 2.0)
 			var fa := deg_to_rad(aste if aste <= 180.0 else aste - 360.0)
 			_laine(ko, pinta, fa, deg_to_rad(float(ker[1]) + rng.randf_range(-4.0, 4.0)), 0.0, rng.randf_range(ker[2], ker[3]), 0.0,
-				float(ker[4]), 1.0, NOSTE * (1.0 + ki_n), col, rng, y_ref)
+				float(ker[4]), 1.0, noste * (1.0 + ki_n), col, rng, y_ref, ty)
 	# Otsa ja kasvojen kehys: jakaukselta suortuvat kaartuvat otsan yläreunaa pitkin ohimolle ja jatkuvat vapaina kiharoina
 	# posken viereen; jakauksen puolella lyhyt kaari ohimolle. [juuren suunta, hiusrajan suunta (astetta), vapaa pituus m, leveys]
-	for o: Array in [[JAKAUS + 4.0, 51.0, 0.11, 0.8], [JAKAUS + 14.0, 44.0, 0.09, 0.75], [JAKAUS + 24.0, 36.0, 0.065, 0.7], [JAKAUS + 34.0, 27.0, 0.045, 0.65],
-			[JAKAUS - 6.0, -46.0, 0.075, 0.75], [JAKAUS - 16.0, -54.0, 0.11, 0.8], [48.0, 57.0, 0.13, 0.85]]:
+	var otsa: Array = ty.get("otsa", [[JAKAUS + 4.0, 51.0, 0.11, 0.8], [JAKAUS + 14.0, 44.0, 0.09, 0.75], [JAKAUS + 24.0, 36.0, 0.065, 0.7],
+		[JAKAUS + 34.0, 27.0, 0.045, 0.65], [JAKAUS - 6.0, -46.0, 0.075, 0.75], [JAKAUS - 16.0, -54.0, 0.11, 0.8], [48.0, 57.0, 0.13, 0.85]])
+	for o: Array in otsa:
 		_laine(ko, pinta, deg_to_rad(float(o[0])), deg_to_rad(74.0 + rng.randf_range(-3.0, 3.0)),
-			deg_to_rad(float(o[1]) - float(o[0])), 0.0, float(o[2]), 0.003, float(o[3]), NOSTE * 1.7, col, rng, y_ref)
+			deg_to_rad(float(o[1]) - float(o[0])), 0.0, float(o[2]), 0.003, float(o[3]), noste * 1.7, col, rng, y_ref, ty)
 	var kiharat := _verkko(ko)
 	return [massa, kiharat]
 
@@ -293,17 +313,21 @@ static func _verkko(o: Rak) -> ArrayMesh:
 ## joten kihara lähtee pinnasta ja kiertää sen ulkopuolella; kiertosuunta kasvoista poispäin. Sivuttaisheilahdus ja
 ## harja samassa vaiheessa korkeuden mukaan (y_ref = päälaki), joten vierekkäisten suortuvien laineet osuvat kohdakkain.
 static func _laine(ko: Rak, pinta: Callable, fa0: float, el0: float, kaato: float, osuus: float, vapaa: float, ulos: float, lev_k: float,
-		noste: float, col: Color, rng: RandomNumberGenerator, y_ref: float) -> void:
-	var lev := LEVEYS * lev_k * rng.randf_range(0.88, 1.12)
+		noste: float, col: Color, rng: RandomNumberGenerator, y_ref: float, ty: Dictionary = {}) -> void:
+	var laine := float(ty.get("laine", LAINE))
+	var laine_sivu := float(ty.get("laine_sivu", LAINE_SIVU))
+	var kr: Vector2 = ty.get("kierre_r", Vector2(0.015, 0.019))
+	var kk: Vector2 = ty.get("kierroksia", Vector2(1.45, 2.0))
+	var lev := float(ty.get("leveys", LEVEYS)) * lev_k * rng.randf_range(0.88, 1.12)
 	var vaihe := rng.randf_range(-0.4, 0.4)
 	var fa1 := fa0 + kaato
 	var raja := _raja(fa1)
 	var reuna: Array = pinta.call(fa1, raja, 0.0)
 	var pituus: float = float(reuna[2]) * osuus if vapaa <= 0.0 else vapaa
-	var r_k := minf(rng.randf_range(0.015, 0.019) * lerpf(0.75, 1.0, lev_k), pituus * 0.28)
-	var kierroksia := rng.randf_range(1.45, 2.0)
+	var r_k := minf(rng.randf_range(kr.x, kr.y) * lerpf(0.75, 1.0, lev_k), pituus * 0.28)
+	var kierroksia := rng.randf_range(kk.x, kk.y)
 	var kierre_h := minf(pituus * 0.62, NOUSU * (kierroksia + 0.4))
-	kierroksia = minf(kierroksia, maxf(0.8, kierre_h / NOUSU - 0.4))
+	kierroksia = minf(kierroksia, maxf(minf(0.8, kk.x), kierre_h / NOUSU - 0.4))
 	var suora := pituus - kierre_h
 	var kasi := 1.0 if fa1 >= 0.0 else -1.0
 	var vaaka0 := Vector3((reuna[1] as Vector3).x, 0.0, (reuna[1] as Vector3).z).normalized()
@@ -313,13 +337,13 @@ static func _laine(ko: Rak, pinta: Callable, fa0: float, el0: float, kaato: floa
 		if vapaa <= 0.0:
 			var tt := h / maxf(float(reuna[2]), 0.001)
 			var o: Array = pinta.call(fa1, raja, tt)
-			var ph := TAU * (y_ref - (o[0] as Vector3).y) / LAINE + vaihe
-			o = pinta.call(fa1 + amp * LAINE_SIVU * sin(ph), raja, tt)
+			var ph := TAU * (y_ref - (o[0] as Vector3).y) / laine + vaihe
+			o = pinta.call(fa1 + amp * laine_sivu * sin(ph), raja, tt)
 			var nrm: Vector3 = o[1]
 			return [(o[0] as Vector3) + nrm * (ulos + PAKSUUS + amp * LAINE_ULOS * (0.5 + 0.5 * cos(ph))), nrm, ph]
 		# Vapaasti alas hiusrajasta, loivasti ulospäin (ohimo ja poski jäävät alle).
-		var ph2 := TAU * (y_ref - ((reuna[0] as Vector3).y - h)) / LAINE + vaihe
-		return [(reuna[0] as Vector3) + Vector3(0.0, -h, 0.0) + sivu0 * (amp * 0.105 * LAINE_SIVU * sin(ph2))
+		var ph2 := TAU * (y_ref - ((reuna[0] as Vector3).y - h)) / laine + vaihe
+		return [(reuna[0] as Vector3) + Vector3(0.0, -h, 0.0) + sivu0 * (amp * 0.105 * laine_sivu * sin(ph2))
 			+ vaaka0 * (ulos + PAKSUUS + 0.22 * h + amp * LAINE_ULOS * (0.5 + 0.5 * cos(ph2))), vaaka0, ph2]
 	# Keskiviiva: [paikka, pinnan ulkosuunta, leveyskerroin, sävy (-1..1)]
 	var pts: Array = []
@@ -329,9 +353,9 @@ static func _laine(ko: Rak, pinta: Callable, fa0: float, el0: float, kaato: floa
 		var fa := lerpf(fa0, fa1, t * t)
 		var el := lerpf(el0, raja, t)
 		var o: Array = pinta.call(fa, el, 0.0)
-		var ph := TAU * (y_ref - (o[0] as Vector3).y) / LAINE + vaihe
+		var ph := TAU * (y_ref - (o[0] as Vector3).y) / laine + vaihe
 		var amp := smoothstep(0.25, 1.0, t)
-		o = pinta.call(fa + amp * LAINE_SIVU * sin(ph), el, 0.0)
+		o = pinta.call(fa + amp * laine_sivu * sin(ph), el, 0.0)
 		# Juuri kuvun pinnan tasalla ja kapeana: suortuva nousee tukasta, ei ole liimattu sen päälle.
 		var irti := lerpf(0.0006, ulos + PAKSUUS + amp * LAINE_ULOS_KUPU * (0.5 + 0.5 * cos(ph)), smoothstep(0.2, 0.9, t)) \
 			+ noste * sin(PI * smoothstep(0.05, 1.0, t))
@@ -358,6 +382,7 @@ static func _laine(ko: Rak, pinta: Callable, fa0: float, el0: float, kaato: floa
 	# Verkko: litteä soikio keskiviivan ympäri. Sävy: harjalla vaalea, kuopassa tumma, alapinta varjossa. UV: x poikki
 	# (sama ylä- ja alapinnalla: hiuskimput osuvat kohdakkain), y matka juuresta latvaan.
 	var savy := col * rng.randf_range(0.96, 1.16)
+	var hohde: Color = ty.get("hohde", Color(0.0, 0.0, 0.0))  # laineen harjalle lisättävä kiilto (musta tukka: väri ei muuten erotu)
 	var siemen := float(rng.randi_range(1, 254)) / 255.0
 	var alku := ko.v.size()
 	var m := pts.size()
@@ -383,6 +408,7 @@ static func _laine(ko: Rak, pinta: Callable, fa0: float, el0: float, kaato: floa
 			ko.v.append(p + w * (hw * cos(b)) + u * (ht * sin(b)))
 			ko.n.append((w * (cos(b) / hw) + u * (sin(b) / ht)).normalized())
 			var v := savy * (lerpf(0.72, 1.08, 0.5 + 0.5 * float(a[3])) * lerpf(0.74, 1.0, 0.5 + 0.5 * sin(b) * ulko))
+			v += hohde * (pow(0.5 + 0.5 * float(a[3]), 3.0) * maxf(0.0, sin(b) * ulko))
 			v.a = siemen
 			ko.c.append(v)
 			ko.uv.append(Vector2(0.5 + 0.5 * cos(b), matka[i] / maxf(matka[m - 1], 0.001)))
