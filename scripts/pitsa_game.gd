@@ -571,13 +571,17 @@ func _draw_ui() -> void:
 		_ui.draw_string(font, Vector2(0, vs.y * 0.45), str(maxi(1, 3 - floori(_t))), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 96,
 			Color(1, 0.95, 0.8))
 	if _bubble != "" and is_instance_valid(_cook):
-		var hp := _cam.unproject_position(_cook.to_global(_cook.bone_position("Head")) + Vector3(0, 0.1, 0))
-		hp.y = maxf(hp.y, 4.0)  # pää voi rajautua yläreunasta: nuoli osoittaa sinne
+		# Kupla kokin pään viereen (korkea hattu jää näkyviin), nuoli suun korkeudelle posken viereen. Vasemmalle, jos oikealla ei ole tilaa.
+		var head := _cook.to_global(_cook.bone_position("Head"))
+		var suu := _cam.unproject_position(head + Vector3(0, 0.03, 0))
+		var pr := maxf(24.0, absf(_cam.unproject_position(head + _cam.global_basis.x * 0.13 + Vector3(0, 0.03, 0)).x - suu.x))
 		var tw := font.get_string_size(_bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var w := minf(tw + 28.0, 380.0)
 		var lines := clampi(ceili(tw * 1.08 / (w - 28.0)), 1, 3)
 		var bh := 22.0 * lines + 18.0
-		var br := Rect2(clampf(hp.x - w / 2.0, 10.0, vs.x - w - 10.0), clampf(hp.y - bh - 30.0, 130.0, vs.y - bh - 200.0), w, bh)
+		var puoli := 1.0 if suu.x + pr + 34.0 + w < vs.x - 10.0 else -1.0
+		var hp := Vector2(suu.x + puoli * pr, clampf(suu.y, 150.0, vs.y - 220.0))  # pää voi rajautua ruudun yli: nuoli jää reunaan
+		var br := Rect2(hp.x + 34.0 if puoli > 0.0 else hp.x - 34.0 - w, clampf(hp.y - bh * 0.6, 130.0, vs.y - bh - 200.0), w, bh)
 		MG.bubble(_ui, br, hp, "", 18)
 		_ui.draw_multiline_string(font, br.position + Vector2(14, 26), _bubble, HORIZONTAL_ALIGNMENT_LEFT, w - 28.0, 18, 3,
 			Color(0.1, 0.08, 0.06))
