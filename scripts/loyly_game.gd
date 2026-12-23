@@ -15,7 +15,6 @@ const Hall := preload("res://scripts/rasvanappi_hall.gd")
 const Looks := preload("res://scripts/looks.gd")
 const B := preload("res://scripts/build.gd")
 const Cutscene := preload("res://scripts/cutscene.gd")
-const Riemu := preload("res://scripts/riemu.gd")
 
 ## Saunan koordinaatit: lattia y = 0, takaseinä z = 0 (lauteet), ovi ja kamera +Z:n puolella. -Z on lauteen takaosa,
 ## istujien etu on +Z.
@@ -634,7 +633,6 @@ func _end() -> void:
 		_story = "%s voitti %d löylyllä. Sun pyyhe jäi lauteille, ja kaikki näki." % [people[w].name, _heat]
 		var t: String = _line("havio", "%s voitti!")
 		_say(3, t % people[w].name if "%s" in t else t)
-	Riemu.juhli(self, [_chars[w]], 3, 3.0, false)  # voittaja yksin lauteilla
 
 
 func _tulosaani(w: int) -> String:
