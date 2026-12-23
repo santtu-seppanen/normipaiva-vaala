@@ -8,8 +8,9 @@ uniform float flannel = 0.0;  // flanellipaita: ruudutus (sama kuosi kuin charac
 uniform float rough = 0.6;
 uniform float hem_y = 0.97;  // jalat alle tämän, hihat |x| yli sleeve_x
 uniform float sleeve_x = 0.22;
-uniform vec4 pt = vec4(0.0);  // kaarrokkeen leikkaus: V-aukon kärki y, jyrkkyys, yläreuna takana ja edessä (0 = ei leikkausta)
-uniform float lehti = 0.0;  // kauluksen lehti: COLOR.r = varjo, g ja b = tikkaus reunan lähellä
+uniform vec4 pt = vec4(0.0);  // kauluksen kaarroke: V-aukon kärki y, jyrkkyys, 1 = leikkaus päällä
+uniform float lehti = 0.0;  // kauluksen lehti: COLOR.r = varjo, g = yläpinta, UV = matka etureunasta ja ulkoreunasta (m)
+uniform vec4 raita : source_color = vec4(0.0);  // pikeen neulekauluksen reunaraidat (a = 0: ei raitoja, tikkaus)
 varying vec3 lpos;
 varying vec3 lnorm;
 // Hyllyntä (V-307): tiukka yläosa liikkuu rinnan mukana (samat uniformit ja painot kuin iholla, character.gd _set_jiggle);
@@ -35,8 +36,8 @@ void vertex() {
 
 void fragment() {
 	if (pt.z > 0.0) {
-		float ed = smoothstep(-0.05, 0.09, lpos.z);
-		if (lpos.y > mix(pt.z, pt.w, ed) || (lnorm.z > 0.0 && abs(lpos.x) < (lpos.y - pt.x) * pt.y)) {
+		// UV = lepoasennon x ja y, UV2 = korkeus kauluksen taitteesta ja normaalin z (mpfb_kaulus.gd): lpos on jo asennon mukainen.
+		if (UV2.x > 0.0 || (UV2.y > 0.0 && abs(UV.x) < (UV.y - pt.x) * pt.y)) {
 			discard;
 		}
 	}
@@ -71,10 +72,17 @@ void fragment() {
 	}
 	if (lehti > 0.5) {
 		c *= COLOR.r;
-		c *= 1.0 - 0.3 * COLOR.g * smoothstep(0.80, 0.84, COLOR.b) * (1.0 - smoothstep(0.86, 0.90, COLOR.b));
+		if (raita.a > 0.5) {
+			float w = smoothstep(0.0045, 0.0055, UV.y) * (1.0 - smoothstep(0.0095, 0.0105, UV.y))
+				+ smoothstep(0.0135, 0.0142, UV.y) * (1.0 - smoothstep(0.0158, 0.0165, UV.y));
+			c = mix(c, raita.rgb * COLOR.r, w * step(0.5, COLOR.g));
+		} else {
+			float t = min(UV.x, UV.y);  // tikkaus puoli senttiä reunasta
+			c *= 1.0 - 0.35 * COLOR.g * smoothstep(0.0048, 0.0054, t) * (1.0 - smoothstep(0.0064, 0.0070, t));
+		}
 	} else if (pt.z > 0.0) {
 		// Lehden varjo kaarrokkeella: kaulan juuresta alas noin 5 cm.
-		c *= 1.0 - 0.34 * smoothstep(0.062, 0.030, mix(pt.z, pt.w, smoothstep(-0.05, 0.09, lpos.z)) - lpos.y);
+		c *= 1.0 - 0.34 * smoothstep(0.080, 0.045, -UV2.x);
 	}
 	ALBEDO = c;
 	ROUGHNESS = rough;
