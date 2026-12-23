@@ -30729,6 +30729,23 @@ func _maybe_screenshot() -> void:
 			var gfwd := -gd.global_transform.basis.z
 			await look.call("_vartiomies.png", gd.global_position + gfwd * 3.2 + Vector3(0, 1.6, 0) + gd.global_transform.basis.x * 0.8, gd.global_position + Vector3(0, 1.2, 0), 40.0)
 			await look.call("_vartiomies_sivu.png", gd.global_position + gd.global_transform.basis.x * 3.0 + Vector3(0, 1.5, 0), gd.global_position + Vector3(0, 1.1, 0), 40.0)
+			await look.call("_vartiomies_takaa.png", gd.global_position - gfwd * 3.0 + Vector3(0, 1.5, 0), gd.global_position + Vector3(0, 1.1, 0), 40.0)
+			# Vartiomies seisoo levossa ja ottaa asennon, kun tulija on lähellä (sulkeis.gd, Sulkeisjärjestysopas 2.1–2.2).
+			if vk.guard_sul == null or vk.guard_sul.tila != "lepo":
+				print("TESTI VIKA vartiomies ei ole levossa, kun tulija on kaukana (tila %s)" % ("-" if vk.guard_sul == null else vk.guard_sul.tila))
+			else:
+				var vw_ed := vw.position
+				vw.position = gd.position + gd.transform.basis * Vector3(0.6, 0.3, -2.6)
+				await frames.call(50)
+				print("VK vartiomies tulijan lähellä: tila %s" % vk.guard_sul.tila)
+				if vk.guard_sul.tila != "asento":
+					print("TESTI VIKA vartiomies ei ottanut asentoa, kun tulija on lähellä (tila %s)" % vk.guard_sul.tila)
+				await look.call("_vartiomies_asento.png", gd.global_position + gfwd * 3.2 + Vector3(0, 1.6, 0) - gd.global_transform.basis.x * 1.4, gd.global_position + Vector3(0, 1.1, 0), 40.0)
+				await look.call("_vartiomies_asento_sivu.png", gd.global_position + gd.global_transform.basis.x * 3.0 + Vector3(0, 1.5, 0), gd.global_position + Vector3(0, 1.1, 0), 40.0)
+				vw.position = vw_ed
+				await frames.call(40)
+				if vk.guard_sul.tila != "lepo":
+					print("TESTI VIKA vartiomies ei palannut lepoon (tila %s)" % vk.guard_sul.tila)
 			await look.call("_puomi.png", G.call(gate + out * 10.0 - out.orthogonal() * 7.0, 2.0), G.call(gate, 0.8), 45.0)
 			var sw: Vector2 = vk.sign_wall
 			await look.call("_kyltti.png", G.call(sw + out * 9.0 + out.orthogonal() * 2.0, 1.8), G.call(sw, 1.0), 50.0)
