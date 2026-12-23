@@ -1724,8 +1724,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   keskusryhmä (Varuskuntaravintola Hoikanhovi, Sotilaskoti, Heikinhalli), terveysasema, paloasema, varusvarasto,
   autohallit ja katokset, Lippukenttä kolmella lipputangolla, Prikaatinkenttä juoksuratoineen, Prikaatintie ja
   sisätiet. Maasto MML:n korkeusmallista (harju, 35 m korkeuseroa). Talojen räystäs- ja harjakorkeudet ja kattomuodot (tasa-, harja- ja aumakatto suorakulmaisille pohjille) sekä puiden paikat, pituudet ja lajit (mänty, kuusi, koivu) MML:n laserkeilauksesta 2020. Portilla kyltti KAINUUN PRIKAATI
-  tiilimuurissa, puna-valkoinen vartiopuomi, PÄÄPORTTI-kyltti, vartiosto ja vartiomies M62-asussa baretti päässä ja
-  kivääri olalla. **Aita:** varuskunta-alue on aidattu OSM:n aitalinjojen mukaan (2,1 m verkkoaita, piikkilangat,
+  tiilimuurissa, puna-valkoinen vartiopuomi, PÄÄPORTTI-kyltti, vartiosto ja vartiomies maastopuvussa baretti päässä ja
+  kivääri olalla: seisoo levossa ja ottaa asennon, kun tulija on lähellä (`sulkeis.gd`). **Aita:** varuskunta-alue on aidattu OSM:n aitalinjojen mukaan (2,1 m verkkoaita, piikkilangat,
   tolpat 3 m välein; kulkee vartioston kautta portin poikki ja Prikaatinkentän itälaitaa). Portin aukko on suljettu
   (puomi, pyörätien verkkoportti): sisään ja ulos pääsee vain vartiomiehen kautta (E aukon ulko- tai sisäpuolella).
   Sotilaskodissa munkkikahvit (2 mk), Hoikanhovi vain varusmiehille.
@@ -1777,7 +1777,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   pidätetään taakse-näppäimellä 1,5 sekunnissa, (3) vala: esilukija lukee säkeen ja joukko toistaa, kahdeksan säettä;
   toiminto pidetään pohjassa vain joukon vuorolla (aikajana näyttää vuorot, esilukijan päälle huutaminen on virhe),
   (4) KÄÄNNÖS VASEMPAAN – PÄIN ja TAHDISSA – MARS (valmistava osa ja toimeenpano-osa kuten sulkeisissa: ennakointi ja
-  väärä näppäin ovat virheitä) ja osasto marssii kenttälounaalle. Pisteet: asento 35 %, vala 40 %, komennot ja pokka
+  väärä näppäin ovat virheitä) ja osasto marssii kenttälounaalle ja pysähtyy. Rivistö, komentaja, esilukija ja
+  lippuvartio seisovat Sulkeisjärjestysoppaan asennoissa ([sulkeisjarjestys.md](sulkeisjarjestys.md)). Pisteet: asento 35 %, vala 40 %, komennot ja pokka
   25 %; kiitettävä vähintään 88, hyvä 72, tyydyttävä 55. Ei rahaa: moraalia ja mainetta arvosanan mukaan, kenttälounas
   (hernekeitto, nälkä laskee), kello +75 min. Valan sanoja ei näytetä ensimmäistä säettä lukuun ottamatta (90-luvun
   sanamuotoa ei tarkistettu), ja puhe ja valan toisto kuuluvat sanattomana sorinana (syntetisoitu). Esikuva:
@@ -1819,7 +1820,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Kertausharjoitus: sulkeiset (`sulkeiset_game.gd`, main.gd `_start_sulkeiset`):** takakentän sulkeiskentällä arkisin
   klo 8–16, kerran päivässä. Pelataan pelimaailmassa: kahdeksan reserviläisen rivi (pelaaja kuudes vasemmalta) ja
   kersantti edessä. Komennot Sulkeisjärjestysoppaan (SULKOPAS 2016) muodoissa: ASENTO, LEPO, KÄÄNNÖS OIKEAAN – PÄIN,
-  KÄÄNNÖS VASEMPAAN – PÄIN, TÄYSKÄÄNNÖS VASEMPAAN – PÄIN, TAHDISSA – MARS (kuusi askelta), OSASTO – SEIS. Liike vasta
+  KÄÄNNÖS VASEMPAAN – PÄIN, TÄYSKÄÄNNÖS VASEMPAAN – PÄIN, TAHDISSA – MARS, OSASTO – SEIS. Asennot ja liikkeet ovat oppaan
+  mukaiset (`sulkeis.gd`, [sulkeisjarjestys.md](sulkeisjarjestys.md)): asennossa kantapäät yhdessä ja nyrkit reisien
+  sivuilla, levossa vasen jalka jalkaterän mitan sivulla, käännös kantapäällä ja jalka viereen, marssi alkaa lyhyellä
+  lähtöaskeleella vasemmalla ja käsien ääriasennoilla, ja SEIS annetaan oikean jalan osuessa maahan (vielä askel
+  vasemmalla ja oikea viereen). Rivi on pituusjärjestyksessä ja kersantti seisoo asennossa. Liike vasta
   toimeenpano-osasta: E = asento ja seis, Välilyönti = lepo, ←/→ = käännökset, ↓ = täyskäännös, ↑ = tahdissa mars.
   Valmistavan osan aikana painettu on ennakointi, väärä liike tai yli 1,3 s on virhe, ja kahdesti kersantti jättää
   toimeenpano-osan sanomatta (ansa). Muut kääntyvät pienellä viiveellä, Pelkonen erehtyy joskus. Läpi ≥ 70 % oikein:

@@ -67,7 +67,7 @@ näkyvät lähikuvissa. Kasvot on 68 hahmolla; tunnus suluissa.
 - **Ruudulle piirretyt kuplat** (iltakivat `ilta_room.gd bubble`: myös Megamanta, disko, lettukestit, löylykisa, klonkku)
   kutsuvat joka ruudulla `Ilmeet.sano_hahmo(hahmo, teksti)`. Minipeli, joka asettaa oman kuplansa kerran (`_say`), kutsuu
   `Ilmeet.repliikki(hahmo, teksti)`: kirjastoauto (Maire), muikkukeitto (Aune) ja ammunta (vääpeli ja reserviläiset).
-  Rasvanapin ovella luukun kupla menee portsarille (`rasvanappi_game.gd _door_step`). Muut omat kuplat: V-534.
+  Rasvanapin ovella luukun kupla menee portsarille (`rasvanappi_game.gd _door_step`). Muut omat kuplat: V-558.
 
 ## Miten se toimii
 
