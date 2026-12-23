@@ -386,8 +386,7 @@ func _video() -> void:
 				await get_tree().process_frame
 				if not ruutu and t > 2.0:  # yksi ruutu talteen: aja.sh vaatii ajosta kuvan
 					ruutu = true
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(out.path_join("video_ravistus.png"))
+					await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join("video_ravistus.png"))
 		_video_ravistus.erase(p.nimi)
 		for ch: Node3D in [p.a, p.b]:
 			ch.clear_overrides()

@@ -48,7 +48,7 @@ func _frames(n: int) -> void:
 func _shot(tag: String, pos: Vector3, look: Vector3) -> void:
 	cam.look_at_from_position(pos, look)
 	await _frames(3)
-	get_viewport().get_texture().get_image().save_png(out.path_join(tag + ".png"))
+	(await load("res://tools/testit/ruutu.gd").otos(self)).save_png(out.path_join(tag + ".png"))
 	print("kuva ", tag)
 
 

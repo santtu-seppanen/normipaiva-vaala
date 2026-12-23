@@ -111,6 +111,14 @@ Mallikohtaiset esikuvat (Wikimedia Commons) ja tuntomerkit, joista auton tunnist
   Poliisiauton katolla on kokosininen valopalkki.
 - **HiAce** ja Pentin pakettiauto, vm 1989–: keula jatkaa tuulilasin kaarta (`_hiace_keula`), pyöreä katto, matala korin värinen maski,
   prässätyt kylkipaneelit (`_hiace_paneeli`) ja kylkilista pyöränkaarten korkeudella.
+- **Civic** vm 1990: takana tumma valokaista laidasta laitaan ja sen päissä vilkku ja peruutusvalo, isot mustat puskurit, edessä kapea
+  säleikkö vilkkujen välissä ja korkeat ajovalot, joiden kirkas kylkiosa kiertää kulman.
+- **Horizon** 1983: vaakasäleinen maski ja pyöreä merkki, takavaloissa ylhäällä oranssi ja valkoinen, alhaalla punainen. Takalasi on
+  luukun tasalla. Romu (`romu = true`) kootaan ohjaamosta, keulasta ja lokasuojista avoimen moottoritilan ympärille.
+- **Volvo 240**: maskin vino palkki nousee edestä katsottuna vasemmalta oikealle, takavaloissa on kuusi ruutua, puskureissa kromilista
+  ja takaoven lasissa pystyjako.
+- **Lada 2105** ja **Pony**: konepellin takareunan ilmaraot (`_pellin_raot`), Ladassa myös keskiprässi (`_pellin_prassi`) ja Ponyssa
+  pesusuuttimet.
 
 ### Rekka (`rekka.gd`)
 
@@ -145,3 +153,17 @@ nauhan alta (`cloth_fit.gd shirt_in_skirt`). `skirt_long: true` = nilkkapituinen
 samasta mitasta kävelytakin helman (`mummot.gd`, avain `coat_hem`). Valmis verkko jaetaan samanlaisten hahmojen kesken.
 Käyttäjät: K-Marketin seisova mummo, sotilaskotisisar, Hilma, asunnonvälittäjä ja keisarin kyydin naiset. Testi: `tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn [--hahmo=mummo]`
 (mittaa, tuleeko lantio tai reisi kankaan läpi seistessä, kävellessä ja istuessa).
+
+## Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`)
+
+`Baaripelit.jukeboksi(parent, nimi)` ja `Baaripelit.pajatso(parent, nimi, tausta, teksti)` tekevät koneen törmäyksineen.
+Origo on lattiassa seinän vieressä: selkä z = 0, etupuoli +Z, joten kutsuja antaa vain paikan seinän sisäpinnassa ja
+kierron. Käytössä Kajaanin baareissa (`kajaani_baari_interior.gd`: Domino, Kympin paikka). Siitarissa on omat koneensa
+(`siitari_interior.gd _build_pajatso`, `_build_jukeboksi`).
+
+- **Jukeboksi:** 80-luvun singlelevyautomaatti. Valokehys on yksi polku (`KEHYS`, x ja y) ja sen syvyys korkeuden mukaan
+  (`SYVYYS`); kotelo, lasi, nimilaput ja näppäimet lasketaan samoista taulukoista, joten ne seuraavat kehystä, kun sitä
+  säädetään. Valot ovat hehkuvia materiaaleja, oikean valon lisää huone.
+- **Pajatso:** lauta piirretään `pajatso_game.gd`:n vakioista (`SLOTS`, `TUBE_X`, `BAND_Y`, `GUIDES`, kehyksen leveydet)
+  mittakaavassa `PX`, joten seinällä oleva kone ja minipelin lähikuva ovat sama kone. Pelin rakoja muutettaessa malli
+  muuttuu mukana.

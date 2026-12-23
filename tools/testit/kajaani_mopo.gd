@@ -14,8 +14,7 @@ var _last := 0
 func _shot(suffix: String) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(a.substr(7).replace(".png", "_" + suffix + ".png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, a.substr(7).replace(".png", "_" + suffix + ".png"))
 
 
 func _frames(n: int) -> void:

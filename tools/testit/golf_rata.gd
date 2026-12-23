@@ -123,5 +123,4 @@ func _kuva(r: Node3D, p: Vector3, q: Vector3, nimi: String) -> void:
 	cam.look_at_from_position(r.to_global(p), r.to_global(q), Vector3.UP)
 	for k in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join(nimi + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(nimi + ".png"))

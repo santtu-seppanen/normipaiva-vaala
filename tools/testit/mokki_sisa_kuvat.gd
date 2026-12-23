@@ -135,8 +135,7 @@ func _snap(nimi: String, pos: Vector3, at: Vector3, fov := 60.0) -> void:
 	_cam.look_at(at, Vector3.UP)
 	for i in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/mokki_%s.png" % [_out, nimi])
+	await load("res://tools/testit/ruutu.gd").kuva(self, "%s/mokki_%s.png" % [_out, nimi])
 	print("kuva ", nimi)
 
 
