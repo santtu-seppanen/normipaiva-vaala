@@ -23,6 +23,8 @@ signal finished(money: float, pot: int)
 signal comment(text: String)
 
 const MG := preload("res://scripts/mg_draw.gd")
+const Kolikkokasa := preload("res://scripts/kolikkokasa.gd")
+const Baariseina := preload("res://scripts/baariseina.gd")
 const B := preload("res://scripts/build.gd")
 
 const PRICE := 1.0
@@ -129,7 +131,8 @@ var _hit_t := 0.0
 var _shake := 0.0
 var _sparks: Array = []
 var _payout: Array = []    # putoavat kolikot: [paikka, nopeus, viive, "win" (voittokouruun) tai "change" (vaihtokupiin)]
-var _tray := 0             # voittokourun kolikot (näkyvä kasa)
+var _tray := 0             # voittokourun kolikot
+var _kasa := Kolikkokasa.new()  # samat kolikot näkyvänä kasana
 var _cup_coins := 0        # vaihtokoneen kupin kolikot
 var _change_t := -1.0      # kahvan vääntö käynnissä (s), -1 = ei
 var _change_paid := false
@@ -158,6 +161,7 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("esc_lopettaa")  # Esc lopettaa pelin: taukovalikko ei aukea (menu.gd)
 	layer = 6
+	Baariseina.luo(self)
 	_root = Control.new()
 	_root.anchor_right = 1.0
 	_root.anchor_bottom = 1.0
@@ -652,9 +656,12 @@ func _payout_step(delta: float) -> void:
 		elif p[3] == "win" and p[0].y > tray_y:
 			_payout.remove_at(i)
 			_tray += 1
+			_kasa.osuma(p[0], p[1])
 			coins += 1
 			money += 1.0  # ei ansio: uhkapeli (pelin oma kassa)
 			Sfx.play("coin", -10.0, randf_range(0.9, 1.3))
+	_kasa.maara(_tray)
+	_kasa.askel(delta)
 	for d in _drops:
 		d[0] += delta
 	_drops = _drops.filter(func(d): return d[0] < 0.7)
@@ -683,7 +690,6 @@ func _finish() -> void:
 
 func _draw_root() -> void:
 	var font := ThemeDB.fallback_font
-	_draw_bar_wall(_root.size)
 	_root.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_scale, _scale))  # kone virtuaalipikseleinä
 	var shake := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 5.0
 	var o := _board.position + shake
@@ -716,7 +722,7 @@ func _draw_root() -> void:
 	_draw_changer(o, font)
 	for p in _payout:
 		if p[2] >= 0.0:
-			_draw_coin(p[0], COIN_R)
+			Kolikkokasa.kolikko(_root, p[0], COIN_R, sin(p[2] * 17.0 + p[0].x), 0.2)
 	MG.sparks_draw(_root, _sparks)
 	_draw_meter(cab, o, font)
 	if _pop_t > 0.0:
@@ -737,21 +743,6 @@ func _drop_pos(d: Array) -> Vector2:
 		return funnel
 	var g := (t - 0.6) / 0.4
 	return Vector2(lerpf(BW / 2.0, TUBE_X[d[2]], g), funnel.y + g * 30.0)
-
-
-## Siitarin seinä pajatson takana: tumma puupaneeli, jukeboksin violetti hehku ja kattolampun valokeila.
-func _draw_bar_wall(sz: Vector2) -> void:
-	MG.wood(_root, Rect2(Vector2.ZERO, sz), Color(0.3, 0.18, 0.1), 90.0, 3, false)
-	MG.grad_rect(_root, Rect2(Vector2(0, sz.y * 0.82), Vector2(sz.x, sz.y * 0.18)), Color(0.22, 0.14, 0.09), Color(0.12, 0.08, 0.05))
-	_root.draw_line(Vector2(0, sz.y * 0.82), Vector2(sz.x, sz.y * 0.82), Color(0.1, 0.06, 0.03), 4.0)
-	MG.glow(_root, Vector2(sz.x * 0.08, sz.y * 0.5), 260.0, Color(0.7, 0.3, 0.9, 0.7))
-	MG.glow(_root, Vector2(sz.x * 0.5, -40), 520.0, Color(1.0, 0.85, 0.55, 0.5))
-	var jb := Rect2(Vector2(sz.x * 0.02, sz.y * 0.3), Vector2(sz.x * 0.11, sz.y * 0.55))
-	MG.box(_root, jb, Color(0.3, 0.12, 0.35), 40, 8, MG.OUTLINE, 3)
-	MG.box(_root, jb.grow(-14), Color(0.75, 0.45, 0.85), 30)
-	for k in 5:
-		_root.draw_line(jb.position + Vector2(18, 30 + k * 26), jb.position + Vector2(jb.size.x - 18, 30 + k * 26), Color(1, 0.9, 0.5, 0.7), 3.0)
-	_root.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.0, 0.0, 0.05, 0.25))
 
 
 ## Kaappi: tiikkijäljitelmäkehys (hieno syykuvio), harmaa metallikylki oikealla, RAY:n apilakyltti vasemmalla ylhäällä,
@@ -1072,15 +1063,15 @@ func _draw_changer(o: Vector2, font: Font) -> void:
 func _draw_tray(o: Vector2, font: Font) -> void:
 	var r := Rect2(Vector2(o.x + BW / 2.0 - 120, o.y + BH + FRAME_BOTTOM - 54), Vector2(240, 34))
 	MG.grad_rect(_root, r, Color(0.12, 0.12, 0.13), Color(0.04, 0.04, 0.05))
-	for k in mini(_tray, 40):
-		_coin_flat(r.position + Vector2(r.size.x / 2.0 + ((k * 37) % 150 - 75) * 1.2, r.size.y - 8 - (k / 10) * 4))
+	_kasa.kouru = Rect2(r.position, r.size - Vector2(0, 7))
+	_kasa.piirra(_root)
 	var handle := Rect2(r.position + Vector2(-10, r.size.y - 6), Vector2(r.size.x + 20, 18))
 	MG.box(_root, handle, Color(0.82, 0.83, 0.87), 4, 3, MG.OUTLINE, 2)
 	_root.draw_line(handle.position + Vector2(8, 5), handle.position + Vector2(handle.size.x - 8, 5), Color(1, 1, 1, 0.8), 2.0)
 	for s in [0.0, 1.0]:
 		_root.draw_rect(Rect2(handle.position + Vector2(s * (handle.size.x - 16), -10), Vector2(16, 28)), Color(0.08, 0.08, 0.09))
 	if _tray > 0:
-		_root.draw_string(font, r.position + Vector2(0, -8), "Voitot kourussa: %d mk" % _tray, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18,
+		_root.draw_string(font, r.position + Vector2(r.size.x + 24, 22), "Voitot kourussa: %d mk" % _tray, HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
 			Color(1, 0.92, 0.6))
 
 

@@ -65,13 +65,14 @@ func _run(g, pace_fn: Callable, shots: bool) -> Dictionary:
 				taken["kaarre"] = true
 				await _snap("kaarre")
 				_frame_check(g, "kaarre")
-			if not taken.has("loppu") and st.phase == "loppu":
-				taken["loppu"] = true
-				await _frames(40)
-				await _snap("loppu")
-		if st.phase == "loppu" and pacer_s.is_empty():
+		if st.phase == "loppu" and pacer_s.is_empty():  # ennen kuvaa: peli voi vapautua kuvan aikana
 			for pc in g._pacers:
 				pacer_s.append(float(pc.s))
+			if shots:  # oikealla nopeudella: hidas kone ei ehdi loppuruudun yli
+				Engine.time_scale = 1.0
+				await get_tree().create_timer(1.2).timeout
+				await _snap("loppu")
+				Engine.time_scale = 4.0
 		await get_tree().process_frame
 	Engine.time_scale = 1.0
 	res["pacers"] = pacer_s
