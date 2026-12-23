@@ -52,7 +52,10 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen.
 
-`tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento (läpimenotarkistus `Asento.solids` ja kuvat sivusta, edestä ja ylhäältä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
+`tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento jokaisella mopomallilla, kyytiläinen ja turnajaisten ritari (`--osa=pappa|sportti|krossi|kyyti|ritari` ajaa yhden; läpimenotarkistus `Asento.solids`, ote kahvoista ja kuvat sivusta, edestä, ylhäältä ja käsistä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
+
+`tools/testit/aja.sh tscn tools/testit/mopo_kuvat.tscn [--tyyli=pappa]`: mopomallit (pappa, sportti, krossi) joka suunnasta ja mittojen tarkistus (`docs/muoto.md`).
+`tools/testit/aja.sh tscn tools/testit/lakit_kuvat.tscn [--laji=suikka]`: päähineet (`lakit.gd`) neljässä päässä neljästä suunnasta ja tukan läpitulon tarkistus (`docs/lakit.md`).
 
 `tools/testit/aja.sh tscn tools/testit/laituri_peli.tscn`: laiturin korjaus (`laituri_game.gd`) ilman koko peliä, noin minuutti: vääntö, uusi
 lauta, magneetti, napautus, peukalo, täydet iskut, pelkkä naputtelu, vino naula, puuska ja lyöntipinnan osuma kantaan; 12 kuvaa. Rivit `LG OK`.
@@ -75,6 +78,13 @@ pelaajan repliikki), ILMEPELI-rivit, kuvat `_1_kupla_peli`, `_1_kupla_lahi`, `_2
 `tools/testit/aja.sh tscn tools/testit/ilmeet_hahmot.tscn`: sivuhahmojen kasvot (49 hahmoa pelin omista ulkonäöistä:
 kasvot avaimesta `kuka`, tunnus, muotoavaimet, hampaat), HAHMO-rivit ja lähikuvien koonnit `koonti_1.png` ja `koonti_2.png`.
 
+`tools/testit/aja.sh --kiintea tscn tools/testit/sulkeisasennot.tscn [--vain=hoikka]`: sulkeisjärjestyksen asennot ja liikkeet
+(`scripts/sulkeis.gd`, [sulkeisjarjestys.md](sulkeisjarjestys.md)) kolmella vartalolla (hoikka, pelaaja, portin vartiomies): asento, lepo, käännökset, lähtöaskel,
+tahtimarssi ja pysähdys mitataan verkon pinnasta (kantojen väli, pohjat maassa, nyrkin rako reiteen, peukalo, käsien
+ääriasennot, luisto, läpimenot) ja kuvataan edestä, sivulta, takaa ja ylhäältä sekä lähikuvina. `SULKEIS_LOKI=1` tulostaa
+sovituksen mitat. Aja `--kiintea`-valinnalla: liikkeen mittaukset (lähtöaskel, luisto) otetaan tietyllä ruudulla, ja
+kuormitetulla koneella pitkä ruutu siirtää mittauksen askeleen ohi (vääriä TESTI VIKA -rivejä).
+
 `tools/testit/aja.sh tscn tools/testit/nivelet.tscn`: nivelrajat (`scripts/nivelet.gd`, [nivelet.md](nivelet.md)): kaikkien animaatioiden nivelkulmat kolmella hahmolla (NIVEL, NIVELYLI) ja mahdottomat asennot ennen ja jälkeen rajauksen (TAPAUS-rivit, kuvat `nivelet_*`). `NIVEL_LOKI=1` missä tahansa ajossa tulostaa rajaukset (NIVELRAJA).
 
 `tools/testit/aja.sh tscn tools/testit/rannekello.tscn`: pelaajan rannekello ja rannekoru (`scripts/rannekello.gd`, [rannekello.md](rannekello.md)): lähikuvat kellosta neljältä sivulta ja kaukaa alasti ja verryttelyasussa, seisten ja istuen (`rannekello_<hahmo>_<animaatio>_<suunta>`), rannekoru (`rannekoru_*`) ja ranteen säteet (RANNEKELLO-rivit).
@@ -95,6 +105,18 @@ käsien väli vartaloon oikeasta verkosta ja siirtymien nopeudet. Kuvat `<hahmo>
 `<hahmo>_seisonta_<tila>_<suunta>` (`LT_KUVAT=<hahmo>`: vain yhden kuvat); `--video` tekee vertailuvideon. `LT_LAPI=1`: kehon
 omat läpimenot ilman korjausta ja `Lapimenot`-mallin vertailu oikeaan verkkoon (`lapi-malli`, `lapi-sovitus`). `TYYLI_POIS=1`
 ottaa tyylit pois kaikilta missä tahansa ajossa (vertailu ilman tyyliä), `TYYLI_LOKI=1` näyttää, missä tyyli menee päälle.
+
+`tools/testit/aja.sh tscn tools/testit/hahmotarkistus.tscn`: yhden hahmon tarkistus (`HT_HAHMO=minttu|katja|sinikka|helena|tanssija|minttu_pyyhe`,
+oletus Minttu; `minttu_pyyhe` = rasvanapin hallin look pyyhkeessä): kuvat kahdeksasta suunnasta (`ht_ymp_<n>`), lähikuvat päästä, rinnasta, lantiosta, jaloista ja mekon halkiosta
+(`ht_paa_*`, `ht_rinta_*`, `ht_lantio_*`, `ht_jalat_*`, `ht_jalka_<v|o>_*`, `ht_halkio_*`), asennot (kävelyn neljä vaihetta, istuu,
+kyykky, tanssi, juoksu, liiketyylin seisonta ja kävely: `ht_asento_<asento>_<suunta>`) ja mitat paistetusta verkosta (pituus, rinta,
+vyötärö, lantio; HT-rivit). Mekon tarkistus kahdella tavalla: (1) säteet näkyvän ihon pisteistä kankaan ruutuihin (`HT asu`:
+läpimenot ja syvin kohta lepopaikkoineen), (2) vuoto kuvasta: mekon alle kuuluva iho hohtaa magentana (`mpfb_skin.gdshader
+peitto_debug`), ja yli 6 magentaa pikseliä on vika (`HT VIKA`). `HT_OSAT=ymp,lahi,asennot,mitat` rajaa osat,
+`HT_RUNGOT=f_norm,f_bust,f_sinikka` tekee vartalovertailun (sama look eri rungoilla, mitat rinnakkain), `HT_HIUS=<hair>` ja
+`HT_KIHARAT=0` vaihtavat hiukset vertailukuviin, `HT_ASU_LOKI=1` tulostaa läpimenojen pisteet, `MEKKO_LOKI=1` mekon rivien
+leveydet, `MEKKO_VARIT=1` värjää halkion reunat ja `SANDAALI_LOKI=1` tulostaa sandaalin pohjan mitat. `SANDAALI_POIS=1` antaa missä tahansa
+ajossa sandaalihahmoille lenkkarit kuten ennen (vertailuajo).
 
 `tools/testit/aja.sh tscn tools/testit/saunaasu.tscn`: saunan asu (pelaaja, Santtu, Helena ja Quaterniuksen mies): näkyvät
 verkot (ASU-rivit, vika jos housut, paita tai kengät näkyvät), kuvat edestä, sivulta, takaa ja istuen sekä lähikuvat
@@ -417,7 +439,8 @@ aikainen ukkonen, väärä esine ja tuomatta jäänyt kirje (tulos < 0,6). Kuvat
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
 Nopeasti: `aja.sh scene tervahauta --nopea` piirtää ruudun vain kuvia varten (`main.gd`, `RenderingServer.render_loop_enabled`; testin `_snap`
 kytkee piirron ja 3D-maailman hetkeksi; sama on testeissä metsa_poiminta, kirjastoauto, keitto, pitsa, salibandy, jaahalli,
-bingo, lehdenjako, torimyynti, penkkarit, kajaani_koju ja saunakorjaus_pelaa, muiden testien kuvissa ei ole 3D:tä), mikä lyhentää ajoa huomattavasti ilman näytönohjainta. Osat `--osa=paikka` (paikka metsässä: tasainen maa, aukio ilman puita, Santun reitti mökiltä, merkki karttaan ja tallennukseen, kuvat
+bingo, lehdenjako, torimyynti, penkkarit, kajaani_koju ja saunakorjaus_pelaa, muiden testien kuvissa ei ole 3D:tä. Uudet testit ottavat kuvan apurilla `tools/testit/ruutu.gd` (`kuva`, `otos`), joka
+toimii kummallakin tavalla: näin tehty ovat mokkiratsia, mokkikiihdytys, mokkimopo, mega_manta, turnajaiset, tarina_mopo ja temppukohtaukset `temput_*`), mikä lyhentää ajoa huomattavasti ilman näytönohjainta. Osat `--osa=paikka` (paikka metsässä: tasainen maa, aukio ilman puita, Santun reitti mökiltä, merkki karttaan ja tallennukseen, kuvat
 `_th_metsa_*` ja `_th_kartta_*`), `--osa=peli` (kasaus, peite ja sytytys kuvina) ja `--osa=vahti` (kasaus ilman kuvia, vahti ja tulokset kuvina) voi ajaa rinnakkain omilla `AJO_KANSIO`- ja `TMPDIR`-kansioilla.
 Tarkistaa myös, että multapohja on kokonaan ruudulla ja maan päällä, ja kävelyn (sivuaskel `_th_kavely_sivu`, haudan takaa
 `_th_kavely_takaa`, kävelyrenkaan raja ja Santun este).
@@ -1423,6 +1446,72 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
 - Sinikalla on oma `f_sinikka` (2026-12-20): `f_slim` cupsizella 0,95 ja firmnessillä 0,8 (`Looks.SINIKKA.mpfb_kind`), jotta
   muut hoikat naiset pysyvät `f_slim`inä. Jalat ja pituus ovat samat kuin `f_slim`issä (SOLE kopioitu, `maa`-mittaus). Uusi glb: `Blender --background --python tools/blender/luo_hahmot.py -- f_bust`.
 - `Cutscene.sauna_look` (miehet saunassa): ei toppia (`mpfb_shirt: none`), vain siniset uimahousut.
+
+### Mekko, kiharat, sandaalit ja pisamat (Minttu)
+
+Mintun look (`Looks.MINTTU`, tarkistettu 2026-12-23 `hahmotarkistus.tscn`:llä): runko `f_bust` (rinta 95, vyötärö 72, lantio 108 cm
+pituudella 1,68) nuorella iholla, punaiset kiharat, pisamat, keltainen olkaimeton satiinimekko ja valkoiset sandaalit. Osat:
+
+- **Mekko** (`scripts/mekko.gd`, `Looks.add_gown` MPFB-rungolla; `shaders/mpfb_mekko.gdshader`): yksi verkko rintojen yläpuolelta
+  polviin. Rungon lepoasennon vaakaleikkeiden kuperat kehät 72 suuntaan, irti ihosta 4–14 mm, kireys pystysuunnassa (rintojen
+  alla, ristiselässä ja pakaroiden alla kangas ei painu koloon), halkio vasemman reiden etupinnalla verkon saumana. Luupainot
+  kehän kosketuspisteistä; reisien välissä S-käyrä, jotta kangas seuraa kumpaakin reittä. Mekon alle jäävä iho ja alushousut
+  vedetään varjostimessa sisään (3 cm, reidet 2,4 cm; `CUSTOM2.r`, `Mekko.peitto_w` ja `peitto_reisi`, uniformi `peitto`):
+  kiinteä luupainotus ei seuraa lonkan taitetta eikä ristiaskelta millilleen, joten kankaan alla ei saa olla ihoa, joka voisi
+  tulla läpi. Näkyväksi jäävät helman tuntuma ja vasemman reiden etupinta halkion kohdalla. Hyllyntä kuten iholla
+  (`c.jig_mats`). Välimuisti rungon verkon metassa (`Mekko.AVAIN`: nosta numeroa, kun laskenta muuttuu).
+- **Kiharat** (`scripts/kiharat.gd`, `Looks.add_curls` MPFB-rungolla; look `curls: true` ja `mpfb_hair: "none"`): pehmeät
+  glamour-kiharat olkapäille. Hiusmassa (kupu kallon sovituksesta `Looks.skull_fit` ja verho korvien ja niskan ympäri) on
+  näkyvä sileä päälaki sivujakauksineen, ja siitä lähtee noin 35 leveää suortuvaa kahdessa kerroksessa: suortuva nousee
+  kuvun pinnasta, laineilee (vierekkäisten laineet samassa vaiheessa korkeuden mukaan) ja päättyy löysään kierrekiharaan
+  pystyakselin ympäri; otsalla suortuvat kaartuvat jakaukselta ohimoille. Alareuna lasketaan hartioiden korkeudesta
+  (`OLKAVARA`). Pinta piirretään hiuksina eikä nauhoina (`shaders/hiukset.gdshader`): hiuskimput omin sävyin (UV.x poikki
+  suortuvan, UV.y juuresta latvaan), ja hiusraja, suortuvien sivureunat ja latvat harvenevat rasterina. Päänahka saa
+  hiusten sävyn ihon varjostimessa (`hiusraja_mask`: maski rungon UV-avaruudessa, `Kiharat._juurimaski`), joten hiusrajalla
+  harvenevan tukan alta näkyy hiusta eikä tukka näytä päälle liimatulta. Hiukset ovat jäykästi pääluussa (ei heiluntaa).
+  `mpfb_hair: "<malli>"` valitsee muuten MPFB:n hiusmallin suoraan (`long01`, `bob02`).
+- **Sandaalit** (`scripts/sandaali.gd`, `"shoe": "sandaali"` kaikilla MPFB-hahmoilla, joilla on Feet-lisäosa): paljaat jalkaterät
+  ja niiden alle 9 mm pohja jalanjäljen ääriviivasta, kaksi hihnaa jalkapöydän yli ja kantakuppi; väri `look.shoes`. Mitat
+  lasketaan jalkaterän verkosta ja luupainot lähimmästä jalan pisteestä (pohja taipuu päkiästä). Malli nousee pohjan ja
+  lenkkarin pohjan eron verran (verkon meta `nosto` -> `_shoe_lift`).
+- **Iho**: `mpfb_iho: "<tyyppi>"` ottaa ihotekstuurin toiselta ruumiintyypiltä (sama UV; Mintulla `f_sinikka`, koska `f_bust`:n oma
+  tekstuuri on keski-ikäinen). `pisamat: 0..1` piirtää pisamat varjostimessa (`mpfb_skin.gdshader freckles`): alueen paino on
+  rungon pisteissä (`CUSTOM2.b`, `character.gd _mpfb_pisama_w`: nenänvarsi, posket, otsa ja hartiat). Painot kirjoitetaan
+  hyllyntäverkkoon, joten pisamat toimivat vain naisilla, joilla hyllyntä on päällä (ei väljää paitaa).
+
+### Hevariasu, tukkatyylit, meikki ja niitit (Katja)
+
+Katjan look (`Looks.KATJA`, tarkistettu 2026-12-23 `HT_HAHMO=katja`): hevarikaunotar. Runko `f_sinikka` (rinta 97, vyötärö 68,
+lantio 102 cm), iso musta tukka, tumma silmämeikki, punaiset huulet ja mustat kynnet, hihaton lyhyeksi leikattu bändipaita,
+kivipestyt revityt farkut, niittivyö, niittirannekkeet, kaulapanta ja mustat saappaat. Oikeiden bändien logoja ei käytetä:
+paidassa on pelin oma Routasielu (`bandikamppa_interior.gd`). Osat:
+
+- **Tukkatyylit** (`scripts/kiharat.gd TYYLIT`, look `tukka: "<tyyli>"`, `Looks.add_tukka`): sama rakentaja kuin Mintun
+  kiharoilla (`"glamour"` = oletusarvot, `curls: true`), tyyli antaa mitat. `"hevari"`: ei jakausta, korkeampi kupu, kolme
+  kerrosta leveitä laineilevia suortuvia, otsalla sivuille kaartuvat suortuvat, karhea pinta. Musta tukka: heijastus pieneksi
+  (`kiilto`, muuten taivas heijastuu ja tukka näyttää harmaalta) ja laineen harjalle lisätty kiilto (`hohde`), koska väri *
+  kirkkaus ei erotu mustassa. Tyylin kanssa MPFB:n hiusmalli (Katjalla `long01`, pitkä takatukka selässä) jää alle ja saa saman
+  himmeyden ja kiillon (`mpfb_hair.gdshader kiilto`, `karheus`, `hohde`); `add_long_hair`in levyjä ei lisätä.
+- **Meikki** (`scripts/meikki.gd`, look `meikki: {"huulet": Color, "luomi": Color, "kynnet": Color}`, alfa = peittävyys):
+  maski rungon UV-avaruudessa (r huulet, g luomiväri, b kynnet; 1024 px, välimuisti rungon verkon metassa) ja sekoitus ihon
+  varjostimessa (`mpfb_skin.gdshader meikki_*`). Huulet ja kynnet rungon omista pinnoista (2 ja 3), luomiväri soikiona silmän
+  ympärillä (silmien paikat silmämunien verkosta, ulkonurkka nousee). Maalaus kolmio kerrallaan: `scripts/uv_maalaus.gd`
+  (`piirra`: kolmiot UV-avaruuteen, arvo lepopaikan funktiona).
+- **Hevariasu** (`scripts/hevariasu.gd`, `shaders/mpfb_hevari.gdshader`, look `asu: "hevari"`): MPFB:n paita (`Shirt_short`) ja
+  housut (`Pants_long`) samoina verkkoina, kuviot varjostimessa lepoasennon paikasta. Luutus tehdään ennen varjostinta, joten
+  lepopaikka on kärkikanavassa `CUSTOM0` (verkon kopio, `_lepo_kopio`). Paita: hihat, kaula-aukko ja helma leikattu pois
+  (`discard`, alla näkyy iho, koska vaate on vartalon pinnan paisutettu kopio), haalistunut musta ja Routasielun painatus
+  etuprojektiona (kuva piirretään kerran, `Hevariasu.painatus`: logo kulmikkain viivakirjaimin, jääkide ja pääkallo).
+  Farkut: kivipesun juovat ja laikut, kulumat reisissä, polvissa ja takamuksessa, sivusaumat tikkauksineen, vyötärökaitale,
+  sepalus, etu- ja takataskut, lahkeen päärme sekä repeämät etupinnalla (vasen polvi ja reisi, oikeassa kolme viiltoa):
+  reikä jätetään piirtämättä, yli jäävät valkoiset kudelangat piirretään ja reuna on haalistunut. Lahkeen alin 14 cm
+  venytetään säären suuntaan 5 cm (`LAHJE_LISA`), jotta lahje tulee saappaan varren päälle. Kangas on kaksipuolinen (nurja
+  puoli tummempi) eivätkä housut luo varjoa (reikien iho jäisi muuten varjoon, varjokartta ei erota 3 cm reikää).
+- **Niitit** (`scripts/niitit.gd`, look `niitit: true`): niittivyö housujen yläreunan päälle (36 mm, kaksi niittiriviä,
+  kehikkosolki), kaksi ranneketta (44 mm) ja kaulapanta (14 mm). Panta on rengas vartalon poikkileikkauksen kuperan verhon
+  ympäri lepoasennossa, luupainot lähimmästä rungon pisteestä.
+- **Kengän suu**: MPFB-kenkien materiaali on kaksipuolinen (`character.gd`, kengät): varren tai suun sisäpinta piirretään,
+  muuten suusta näkyi kengän läpi maahan (vaalea rengas nilkan ympärillä).
 
 ## Kaisuan tila (portattu normipaiva-reposta)
 

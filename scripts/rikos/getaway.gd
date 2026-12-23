@@ -563,7 +563,7 @@ func aloita(kaupunki: String) -> void:
 	Vehicles.saab(auto, Color(0.95, 0.95, 0.95), "", true)
 	var kp := pp + ps * 3.6 - pd * 2.5
 	kp.y = hfun.call(kp.x, kp.z)
-	var cop := Looks.make(partio, Ratsia.COP)
+	var cop := Ratsia.konstaapeli(partio, Ratsia.COP, "kangas")
 	cop.position = kp
 	cop.rotation.y = B.yaw_to(-ps)
 	cop.play("Idle", 0.0)
@@ -1386,8 +1386,7 @@ func _kuva(suffix: String) -> void:
 		if a.begins_with("--shot="):
 			path = a.substr(7).replace(".png", "%s.png" % suffix)
 	await game.get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	game.get_viewport().get_texture().get_image().save_png(path)
+	await load("res://tools/testit/ruutu.gd").kuva(game, path)
 	print("GETAWAY kuva " + path)
 
 
@@ -1594,6 +1593,7 @@ func testi(arg: String) -> void:
 	var cop: Node3D = _kuvaus.cop
 	var cg := cop.global_position
 	await _lahikuva("_05_partio", cg - cop.global_basis.z * 7.0 + Vector3(0, 2.0, 0) + cop.global_basis.x * 3.0, cg + Vector3(0, 1.0, 0), 50.0)
+	await _lahikuva("_05_partio_lahi", cg - cop.global_basis.z * 1.7 + Vector3(0, 1.72, 0) + cop.global_basis.x * 0.7, cg + Vector3(0, 1.62, 0), 30.0)
 	_kuvaus.t = 0.0
 	var mid: int = int((_kuvaus.pisteet as Array).size() / 2)
 	await _aja_reitti(k.mopo, k, {1: "_06_rec", mid: "_07_poliisi_ohi"})

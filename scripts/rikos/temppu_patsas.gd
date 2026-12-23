@@ -247,7 +247,7 @@ func alku() -> bool:
 	var totsa := _totsa(root)
 	var ku: Node3D = t._kuvaaja(root, KIMMO, _maahan(-sx * KIMMO_PAIKKA.x, KIMMO_PAIKKA.y), pat.global_position - _maahan(-sx * KIMMO_PAIKKA.x, KIMMO_PAIKKA.y))
 	ku.set_meta("temppu_vain", true)
-	var cop := Looks.make(root, Ratsia.COP)
+	var cop := Ratsia.konstaapeli(root)
 	cop.play("Walk", 0.0)
 	var kupla := B.bubble(cop, Vector3(0, 2.1, 0), Color.WHITE, 0.75)
 	o["kuvaaja"] = ku

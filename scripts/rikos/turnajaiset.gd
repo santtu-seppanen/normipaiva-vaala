@@ -553,8 +553,7 @@ func _kuva(suffix: String) -> void:
 		if a.begins_with("--shot="):
 			path = a.substr(7).replace(".png", "%s.png" % suffix)
 	await game.get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	game.get_viewport().get_texture().get_image().save_png(path)
+	await load("res://tools/testit/ruutu.gd").kuva(game, path)
 	print("TURNAJAISET kuva " + path)
 
 
@@ -807,10 +806,11 @@ func _testi_ottelu(id: String, Asento: GDScript) -> void:
 	var kuppi := _aabb(me.pomppeli)
 	var kilpi := _aabb(me.kilpi)
 	var sk: Vector3 = me.get("sankko_koko", Vector3.ZERO)
-	print("TURNAJAISET mitat: varsi %.2f m, kuppi Ø %.3f m, kilpi Ø %.2f m, sankko %s, peilejä pois %d + %d" % [vl, maxf(kuppi.size.x, kuppi.size.y),
-		maxf(kilpi.size.x, kilpi.size.z), sk.snapped(Vector3.ONE * 0.01), int(me.peileja), int(op.peileja)])
-	if int(me.peileja) != 4 or int(op.peileja) != 4:
-		_vika("peilejä piilotettu %d ja %d, piti olla 4 ja 4" % [int(me.peileja), int(op.peileja)])
+	print("TURNAJAISET mitat: varsi %.2f m, kuppi Ø %.3f m, kilpi Ø %.2f m, sankko %s" % [vl, maxf(kuppi.size.x, kuppi.size.y),
+		maxf(kilpi.size.x, kilpi.size.z), sk.snapped(Vector3.ONE * 0.01)])
+	for r: Dictionary in [me, op]:
+		if (r.root as Node3D).has_node("PeiliL") or (r.root as Node3D).has_node("PeiliR") or not (r.root as Node3D).has_node("Kahvat"):
+			_vika("mopon peilit paikallaan tai kahvat puuttuvat (%s)" % (r.root as Node3D).name)
 	if maxf(kuppi.size.x, kuppi.size.y) < 0.12 or maxf(kuppi.size.x, kuppi.size.y) > 0.15:
 		_vika("kumikupin halkaisija %.3f" % maxf(kuppi.size.x, kuppi.size.y))
 	if maxf(kilpi.size.x, kilpi.size.z) < 0.4 or maxf(kilpi.size.x, kilpi.size.z) > 0.55:

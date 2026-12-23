@@ -13,6 +13,8 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Sulkeis := preload("res://scripts/sulkeis.gd")
+const Sotilas := preload("res://scripts/sotilas.gd")
 const OnFoot := preload("res://scripts/on_foot.gd")
 const Ampumarata := preload("res://scripts/ampumarata.gd")
 const KasarmiInterior := preload("res://scripts/kasarmi_interior.gd")
@@ -77,6 +79,7 @@ var teltta := Vector3.ZERO  # yöpymistelttä (paikallinen)
 var teltta_dir := Vector2(0, 1)  # teltan aukon suunta (Kajaanin kehys)
 var sign_wall := Vector2.ZERO  # KAINUUN PRIKAATI -muuri (Kajaanin kehys)
 var guard: Node3D
+var guard_sul: RefCounted  # vartiomiehen asennot (sulkeis.gd): lepo, asento kun tulija on lähellä
 var gate_out := Vector2.ZERO  # aidan normaali portilla ulospäin (pysäkille)
 var _fence_lines: Array[PackedVector2Array] = []  # avoimet aitalinjat (sisäpuolen pariteettitesti)
 var _fence_grid := {}  # 8 m ruutu -> [[a, b]] aidan palat (puut eivät kasva aitaan, etäisyys aitaan)
@@ -966,11 +969,10 @@ func _build_gate() -> void:
 	kp_sign.rotation.x = -0.1
 	# Vartiomies vartioston vieressä portin aukossa aidan ulkopuolella, kasvot tulijaan päin (ulos, gate_out).
 	var gp := GAP_A + gu * 1.8 + gate_out * 1.0  # aukon vartioston päässä, aidan ulkopuolella
-	guard = Looks.make(self, {"shirt": Color(0.4, 0.42, 0.32), "pants": Color(0.29, 0.31, 0.23), "shoes": Color(0.08, 0.08, 0.08),
-		"skin": Color(0.93, 0.78, 0.68), "hair": "Hair_Buzzed", "hair_color": Color(0.45, 0.35, 0.22), "height": 1.8})
+	guard = Looks.make(self, Sotilas.look({"skin": Color(0.93, 0.78, 0.68), "hair": "Hair_Buzzed", "hair_color": Color(0.45, 0.35, 0.22), "height": 1.8}))
+	Sotilas.dress(guard, false, false)  # maastopuku ja maihinnousukengät kuten kentän sotilailla
 	guard.position = kp(gp)
 	guard.rotation.y = atan2(gate_out.x, gate_out.y) + PI  # hahmo katsoo oletuksena -Z:aan: kasvot ulos
-	guard.play("Idle", 0.0)
 	# Baretti (vihreä, M62-asu) ja rynnäkkökivääri olalla.
 	Looks.add_beret(guard, Color(0.2, 0.31, 0.16))
 	var rifle := Node3D.new()
@@ -978,6 +980,10 @@ func _build_gate() -> void:
 	B.mesh(rifle, B.boxm(Vector3(0.06, 0.25, 0.09)), Vector3(0, -0.4, 0.01), Color(0.4, 0.26, 0.14))
 	rifle.rotation.z = 0.35
 	guard.attach("spine_03", rifle, Vector3(0.05, 0.0, 0.16))
+	# Vartiomies seisoo levossa (Sulkeisjärjestysopas 2.2: vasen jalka jalkaterän mitan sivulla, kädet vapaasti sivuilla) ja
+	# ottaa asennon (2.1), kun tulija on lähellä (_process).
+	guard_sul = Sulkeis.new(guard)
+	guard_sul.lepo(true)
 	spots["vartija"] = [kp(GAP_A + gu * 3.4 + gate_out * 2.4), "[E] Vartiomies: sisään portista", 2.2]
 	spots["vartija_sisa"] = [kp(GAP_A + gu * 3.4 - gate_out * 2.0), "[E] Vartiomies: ulos portista", 2.2]
 	# Pysäkki: sininen linja-autopysäkin kyltti tolpassa ja katos.
@@ -1585,9 +1591,17 @@ func leave_kasarmi() -> void:
 	_enter_frame = Engine.get_process_frames()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not active or walker == null:
 		return
+	if guard_sul != null and not in_kasarmi:
+		var lahella := walker.position.distance_to(guard.position) < 4.5
+		if lahella != (guard_sul.tila == "asento"):
+			if lahella:
+				guard_sul.asento()
+			else:
+				guard_sul.lepo()
+		guard_sul.paivita(delta)
 	if in_kasarmi:
 		hint = kasarmi_int.hint
 		spot = kasarmi_int.spot
