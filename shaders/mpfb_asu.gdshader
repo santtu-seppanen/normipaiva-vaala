@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;  // kankaan nurja puoli näkyy lahkeen suusta ja kädenteistä (muuten aukosta näkyisi läpi)
+#include "res://shaders/kangas.gdshaderinc"
 // Asut (scripts/asu.gd): laji 0 = hihaton lyhyeksi leikattu bändipaita, laji 1 = kivipestyt farkut (revityt pitkät tai
-// leikatut minishortsit), laji 2 = resorineule (tuubitoppi).
+// leikatut minishortsit), laji 2 = resorineule (tuubitoppi), laji 3 = kangashousut (suorat tai työhousut, perusvaate.gd).
 // Kuviot lasketaan lepoasennon paikasta (CUSTOM0.xyz: rungon verkon avaruus, +Y ylös, +Z eteen, metrit; T-asento, kädet
 // +-X), joten leikkaukset, painatus, saumat ja repeämät pysyvät kankaassa, kun hahmo liikkuu. Leikatut kohdat (hihat,
 // kaula-aukko, helma, repeämät) jätetään piirtämättä: alla näkyy iho, koska vaate on vartalon pinnan paisutettu kopio.
@@ -26,6 +27,13 @@ uniform float revitty = 1.0;  // repeämät polvissa ja reisissä
 uniform float siisti = 0.0;  // shortsit: suora päärmätty lahje käänteellä (ei rispaantunut leikkaus)
 uniform float pesu = 1.0;  // kivipesun ja kulumien voimakkuus (värjätty puuvilla: pieni)
 uniform vec3 tikkaus : source_color = vec3(0.72, 0.5, 0.2);  // tikkauslangan väri (farkuissa okra)
+// Perusvaatteiden housut (perusvaate.gd): lahkeen suun etäisyys UV2.x:ssä, laskokset, vyö ja kangashousujen malli.
+uniform float suu_uv = 0.0;  // 1 = etäisyys lahkeen suusta on UV2.x (m), muuten rp.y - lahje_y
+uniform float poimut = 0.0;  // laskosten voimakkuus
+uniform vec4 vyo : source_color = vec4(0.0);  // vyön väri (a > 0,5 = vyö ja solki)
+uniform vec3 keskilinja = vec3(0.0);  // lahkeen keskikohdan z haaran alla, polvessa ja pohkeessa (20 cm polven alla)
+uniform float prassi = 0.0;  // suorien housujen prässi
+uniform float tyo = 0.0;  // 1 = työhousut (reisitasku, tuplatikkaus), 2 = myös polvivahvikkeet, riipputaskut ja heijastin
 // Neule.
 uniform vec2 reunat = vec2(2.0, 0.0);  // vaatteen ylä- ja alareunan y (resorit)
 uniform vec4 raita_vari : source_color = vec4(0.0);  // vaakaraitojen väri (a > 0,5 = raidallinen neule, merimiesraita)
@@ -72,6 +80,8 @@ void vertex() {
 void fragment() {
 	vec3 c = color.rgb;
 	float karheus = rough;
+	float suusta = suu_uv > 0.5 ? UV2.x : (lahje_y > -5.0 ? rp.y - lahje_y : 1.0);
+	float korko = 0.0;  // kankaan korkeus (m): laskokset, prässi ja vyö
 	if (laji == 0) {
 		float ax = abs(rp.x);
 		float rosa = vn(rp * 170.0) - 0.5;  // leikatun reunan epätasaisuus (saksilla leikattu, n. 6 mm aallot)
@@ -160,8 +170,8 @@ void fragment() {
 			}
 		}
 		// Lahkeen päärme: taite ja tikkaus, suu kulunut vaaleaksi.
-		if (lahje_y > -5.0) {
-			float pa = rp.y - lahje_y;
+		if (lahje_y > -5.0 || suu_uv > 0.5) {
+			float pa = suusta;
 			c = mix(c, c * 0.55, (1.0 - smoothstep(0.0008, 0.002, abs(pa - 0.016))) * 0.7);
 			c = mix(c, lanka_c, tikki(pa - 0.012, kaari) * 0.9);
 			c = mix(c, c * 1.4 + vec3(0.04), (1.0 - smoothstep(0.0, 0.005, pa)) * 0.6);
@@ -243,6 +253,9 @@ void fragment() {
 			}
 		}
 		karheus = karheus > 0.5 ? 0.86 : karheus;  // nappi (0.35) pysyy kiiltävänä
+		if (poimut > 0.0) {
+			korko = kg_housupoimut(rp, suusta, jalka.y, haara_y, taka) * poimut;
+		}
 		if (hapsu > 0.5) {  // irtonaiset valkoiset loimilangat
 			c = mix(color.rgb * 1.5, vec3(0.82, 0.85, 0.9), 0.6) * (0.75 + 0.35 * vn(rp * 700.0));
 			karheus = 0.9;
@@ -251,6 +264,84 @@ void fragment() {
 			c = vec3(0.86, 0.85, 0.8) * (0.9 + 0.1 * vn(rp * 300.0));
 			karheus = 0.9;
 		}
+	} else if (laji == 3) {
+		// Kangashousut: suorat housut (prässi, viistotaskut, takana rakotaskut) tai työhousut (tuplatikkaukset, reisitasku).
+		float s = sign(rp.x);
+		float kz = rp.y > jalka.y ? mix(keskilinja.y, keskilinja.x, clamp((rp.y - jalka.y) / (haara_y - 0.06 - jalka.y), 0.0, 1.0))
+			: mix(keskilinja.y, keskilinja.z, clamp((jalka.y - rp.y) / 0.2, 0.0, 1.0));
+		vec2 d = vec2(abs(rp.x) - jalka.x, rp.z - kz);
+		float kulma = atan(d.x, d.y);
+		float kaari = kulma * 0.075;
+		float taka = smoothstep(0.25, 0.95, -cos(kulma));
+		bool lahje = rp.y < haara_y;
+		float vk = vyotaro_y - 0.038;
+		c *= 0.93 + 0.1 * kg_vn(rp * 55.0) + 0.04 * (kg_vn(vec3(rp.x * 700.0, rp.y * 60.0, rp.z * 700.0)) - 0.5) * (1.0 - smoothstep(0.4, 1.2, fwidth(rp.x) * 700.0));
+		vec3 lanka = mix(c * 0.6, c * 1.5 + vec3(0.03), step(0.5, tyo));
+		// Ulko- ja sisäsauma.
+		if (lahje || d.x > 0.0) {
+			float sd = d.y;
+			c = mix(c, c * 0.5, kg_viiva(sd, 0.0009) * 0.8);
+			if (tyo > 0.5 && d.x > 0.0) {
+				c = mix(c, lanka, max(kg_tikki(sd - 0.004, rp.y), kg_tikki(sd - 0.011, rp.y)) * 0.8);
+			}
+		}
+		// Prässi edessä ja takana.
+		float pe = min(abs(kaari), abs(abs(kulma) - 3.14159) * 0.075);
+		float pr = prassi * smoothstep(0.0, 0.05, suusta + 0.05) * smoothstep(haara_y + 0.08, haara_y - 0.05, rp.y);
+		korko += 0.0045 * (1.0 - smoothstep(0.0, 0.014, pe)) * pr;
+		c = mix(c, c * 1.12, (1.0 - smoothstep(0.0, 0.003, pe)) * pr * 0.6);
+		// Lahkeen päärme.
+		c = mix(c, tyo > 0.5 ? lanka : c * 0.8, kg_tikki(suusta - 0.026, kaari) * (tyo > 0.5 ? 0.8 : 0.35));
+		c = mix(c, c * 0.8, (1.0 - smoothstep(0.0, 0.004, suusta)) * 0.5);
+		// Vyötärökaitale, sepalus ja vyölenkit.
+		c = mix(c, c * 0.55, kg_viiva(rp.y - vk, 0.0008) * 0.8);
+		if (rp.z > jalka.z && rp.y > haara_y + 0.02 && rp.y < vk) {
+			c = mix(c, c * 0.5, kg_viiva(rp.x, 0.0010) * 0.8);
+			c = mix(c, lanka, kg_tikki(rp.x - 0.026, rp.y) * step(haara_y + 0.07, rp.y) * 0.6);
+			// Viistotasku vyötäröltä sivusaumaan.
+			vec2 a = vec2(jalka.x - 0.012, vk);
+			vec2 b = vec2(jalka.x + 0.06, vk - 0.155);
+			vec2 q = vec2(abs(rp.x), rp.y) - a;
+			vec2 ab = b - a;
+			float t = clamp(dot(q, ab) / dot(ab, ab), 0.0, 1.0);
+			float td = length(q - ab * t);
+			c = mix(c, c * 0.42, kg_viiva(td, 0.0011));
+			c = mix(c, lanka, kg_tikki(td - 0.006, t * 0.17) * 0.6);
+		}
+		if (rp.z < jalka.z && rp.y > haara_y) {
+			vec2 tq = vec2(abs(rp.x) - jalka.x * 0.95, rp.y - mix(haara_y, vyotaro_y, 0.66));
+			if (tyo > 0.5) {
+				float sd2 = kg_laatikko(tq + vec2(0.0, 0.055), vec2(0.062, 0.068));
+				c = mix(c, c * 0.5, kg_viiva(sd2, 0.0009) * 0.8);
+				c = mix(c, lanka, kg_tikki(sd2 + 0.004, tq.x + tq.y) * 0.8);
+			} else {
+				float sd2 = kg_laatikko(tq, vec2(0.058, 0.0035));
+				c = mix(c, c * 0.45, kg_viiva(sd2, 0.0009) * 0.9);
+				c = mix(c, c * 0.55, kg_viiva(length(tq + vec2(0.0, 0.013)) - 0.003, 0.002) * 0.8);
+			}
+		}
+		if (tyo > 0.5 && lahje && d.x > 0.0) {
+			// Reisitasku ulkosivulla (oikeassa lahkeessa mittatasku), läppä ja tikkaus.
+			vec2 tq = vec2((kulma - 1.5708) * 0.085, rp.y - mix(jalka.y, haara_y, 0.5));
+			float sd3 = kg_laatikko(tq, s > 0.0 ? vec2(0.062, 0.078) : vec2(0.03, 0.075));
+			c = mix(c, c * 0.5, kg_viiva(sd3, 0.0010) * 0.85);
+			c = mix(c, lanka, kg_tikki(sd3 + 0.004, tq.x + tq.y) * 0.8);
+			c = mix(c, c * 0.5, kg_viiva(tq.y - 0.045, 0.0010) * step(sd3, 0.0) * step(0.0, s));
+			korko += 0.002 * (1.0 - smoothstep(-0.003, 0.0, sd3));
+		}
+		if (tyo > 1.5) {
+			// Polvivahvikkeet, tummat riipputaskut ja heijastinnauha säären ympäri.
+			float pv = kg_laatikko(vec2(kaari, rp.y - jalka.y + 0.01), vec2(0.066, 0.12));
+			c = mix(c, vec3(0.055, 0.055, 0.06), step(pv, 0.0) * step(0.0, cos(kulma)));
+			c = mix(c, vec3(0.3), kg_tikki(pv + 0.005, kaari + rp.y) * step(0.0, cos(kulma)) * 0.8);
+			float rt = kg_laatikko(vec2(abs(rp.x) - jalka.x - 0.028, rp.y - haara_y - 0.02), vec2(0.052, 0.085));
+			c = mix(c, vec3(0.06, 0.06, 0.065), step(rt, 0.0) * step(0.0, d.y));
+			c = mix(c, vec3(0.32), kg_tikki(rt + 0.005, rp.x + rp.y) * step(0.0, d.y) * 0.8);
+			float hn = suu_uv > 0.5 ? abs(rp.y - lahje_y - 0.21) : 1.0;
+			c = mix(c, vec3(0.8, 0.82, 0.8), 1.0 - smoothstep(0.024, 0.0245, hn));
+			karheus = hn < 0.024 ? 0.3 : karheus;
+		}
+		korko += kg_housupoimut(rp, suusta, jalka.y, haara_y, taka) * poimut * mix(1.0, 0.75, prassi);
 	} else {
 		// Resorineule: pystyraidat vartalon ympäri (rintojen kohdalla resori venyy leveämmäksi), ylä- ja alareunassa
 		// tiheämpi resorikaista. Pinta on mattaa puuvillaneuletta, ei kiiltävää.
@@ -271,6 +362,27 @@ void fragment() {
 		c = mix(c, color.rgb * (0.62 + 0.36 * tihea), kaista);
 		c = mix(c, c * 0.6, (1.0 - smoothstep(0.0006, 0.0018, abs(reunat.x - rp.y - 0.014))) * 0.6);
 		karheus = 0.88;
+	}
+	if (vyo.a > 0.5 && (laji == 1 || laji == 3) && rp.y > vyotaro_y - 0.039) {
+		// Vyö: nahka lenkkien alla, reunatikkaus ja neliösolki edessä.
+		float vy = rp.y - vyotaro_y + 0.0195;
+		float lenkki = min(abs(abs(rp.x) - jalka.x * 0.62), abs(abs(rp.x) - jalka.x * 1.5));
+		if (abs(vy) < 0.0165 && lenkki > 0.0055) {
+			c = vyo.rgb * (0.85 + 0.25 * kg_vn(rp * 160.0));
+			c = mix(c, c * 1.7 + vec3(0.02), kg_tikki(abs(vy) - 0.0135, rp.x + rp.z) * 0.6);
+			karheus = 0.45;
+			korko += 0.0025;
+			float so = kg_laatikko(vec2(rp.x, vy), vec2(0.023, 0.0165));
+			if (rp.z > jalka.z && so < 0.0) {
+				float runko = step(-0.0052, so) + step(abs(vy), 0.0016) * step(-0.004, rp.x);
+				c = mix(c, vec3(0.78, 0.74, 0.62), min(runko, 1.0));
+				karheus = mix(karheus, 0.22, min(runko, 1.0));
+				METALLIC = 0.7 * min(runko, 1.0);
+			}
+		}
+	}
+	if (korko != 0.0) {
+		NORMAL = kg_kohouma(NORMAL, VERTEX, korko);
 	}
 	if (!FRONT_FACING) {
 		c = (laji == 1 ? color.rgb * 1.15 : color.rgb) * 0.6;  // nurja puoli: ei painatusta, vaaleampi ja varjossa
