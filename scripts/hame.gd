@@ -34,7 +34,7 @@ static func lisaa(c: Node3D, vari: Color, pitka := false) -> MeshInstance3D:
 
 ## Kävelytakin helma hameen päällä: vyötärön yläpuolelta lantiolle, edessä kolme nappia.
 static func takki(c: Node3D, vari: Color) -> MeshInstance3D:
-	return _pue(c, "Takinhelma", vari, {"yla": 0.17, "ala": -0.11, "luu": "pelvis", "laskos": false, "vara": VARA + 0.011, "levenee": 0.1})
+	return _pue(c, "Takinhelma", vari, {"yla": 0.17, "ala": -0.11, "luu": "pelvis", "laskos": false, "vara": VARA + 0.019, "vara_yla": VARA + 0.003, "levenee": 0.17})
 
 
 static func _pue(c: Node3D, nimi: String, vari: Color, o: Dictionary) -> MeshInstance3D:
@@ -136,7 +136,7 @@ static func _tee(body: MeshInstance3D, sk: Skeleton3D, puff: Vector2, o: Diction
 				var p: Variant = Geometry2D.segment_intersects_segment(k.get_center(), k.get_center() + d * 2.0, keha[e], keha[e + 1])
 				if p != null:
 					osuma = maxf(osuma, (p - k.get_center()).length())
-			s.append(osuma + float(o.vara))
+			s.append(osuma + lerpf(o.get("vara_yla", o.vara), o.vara, smoothstep(0.0, 4.0, float(r))))
 			w.append(_painot(lahella, Vector3(k.get_center().x + d.x * osuma, y, k.get_center().y + d.y * osuma), sb, sw, per))
 		sade.append(s)
 		paino.append(_tasoita(_tasoita(w)))
