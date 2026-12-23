@@ -202,7 +202,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   tarjoaa (tasaisesti heittojen väliin, ensimmäinen ennen ensimmäistä heittoa; humala nousee 6 x 0,12 kuten kaljasta).
   Humala imeytyy pelin aikana: käsi ja kroppa huojuvat enemmän, keskittyminen (oikea nappi) auttaa humalassa vähemmän, ja
   yli 0,3:n humalassa tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja tähtäystä (`darts_game.gd`). Pihapingis Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
-  nähty ottelu; Esc lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
+  nähty ottelu; Esc lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Liikkeet lasketaan pallon radasta
+  ([pihapingis.md](pihapingis.md)). Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
 - **Helikopterikisa** (`helikopteri_game.gd`): saunan jälkeen (savusauna tai sisäsauna samana päivänä) Santulta voi
   pyytää kisaa laiturilla kerran päivässä. Pelaaja ja Santtu seisovat alasti laiturin päässä kasvot Likaselle ja
   pyörittävät kumpikin omaa lantiotaan; löysät sukuelimet heiluvat fysiikalla, ja temppu mitataan peniksen kärjen
@@ -432,7 +433,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 
 Sivujuoni Vaalan lukujen rinnalla (päiväkirjan luku "Laavun porukka", `quests.gd luku_porukka`; suunnitelma
 [tarinarunko.md](tarinarunko.md)). Avautuu, kun tynnyrisauna on korjattu, näytös II on alkanut ja ensilöylyistä on nukuttu yö.
-**Joni** on golfari (hcp 26, valkoinen pikee, Sandels-laatikosta tehty rinkka), **Esa** vähäpuheinen erämies.
+**Joni** on golfari (hcp 26, mursunviikset, tweed-lätsä, neuleliivi ja Sandels-laatikosta tehty rinkka), **Esa** vähäpuheinen
+erämies (huopahattu, flanelli, puukko ja itse piirretty kartta rintataskussa). Vaatteet ja tarvikkeet:
+[porukan-varusteet.md](porukan-varusteet.md).
 
 **Neittävä** (`rikos/porukka*.gd`):
 
@@ -568,16 +571,15 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   ilmaiseksi, saa mainetta ja pääsee takaseinän sankaritaululle (paras aika ja nimi tallennetaan; alkuperäinen ennätys
   Rane 1.12); muuten pitsa maksaa 16 mk ja loput lähtevät foliossa. Kerran päivässä, vain baarin aukioloaikana. Syöty määrä
   vie nälkää, ja yli kuusi siivua väsyttää.
-- **Karaoke (Frets on Fire -näppäily):** Siitarin ja Pitkän Tanelin takasalin karaokessa kappale valitaan ennen laulua (W/S ja E);
-  nuotit tulevat A S K L -näppäimillä tai nuolilla. Paikan oman kappaleen (syntetisoitu melodia) lisäksi valittavana ovat
-  "Seppo on kova mies" ja "Kajaanin kaduilla" (`oulujarvibiisit.gd`): oikea säestys ilman laulua ensimmäisen
-  kertosäkeen loppuun ja sanat laulun tahdissa.
-- **Laulupeli (`laulu_game.gd`, kokeilu):** Siitarissa "Seppo on kova mies" lauletaan eikä näppäillä. Sanat kulkevat
-  sävelviivana, hiiri tai W/S nostaa ja laskee ääntä ja välilyönti tai hiiren nappi laulaa. Vireessä kuuluu biisin oma
-  laulu, ohi laulettuna se vääntyy yhtä paljon väärään. Ilmaa riittää noin 7 sekunniksi, joten säkeiden välissä pitää
-  hengittää. Säe arvioidaan ("Vireessä!", "Ihan jees", "Korvat soi..."), ja kolme hyvää peräkkäin saa Siitarin
-  raikumaan: valot, Sinikka tanssii, yleisö huutaa ja säkeistä saa lisäpisteitä. Yksi tuoppi vakauttaa äänen, useampi
-  saa sen vaeltamaan ja nikottelemaan. Muut kappaleet ja Pitkä Taneli ovat vielä näppäilyä.
+- **Karaoke (`karaoke_game.gd`, `laulu_game.gd`):** kaikissa karaokepaikoissa lauletaan samalla tavalla: Siitarissa (myös
+  Helenan duetto ja tuparien ilta), Pitkän Tanelin takasalissa ja karaokeillassa naisen olohuoneessa. Baareissa kappale
+  valitaan ensin (W/S ja E): paikan oma kappale (säestys ja lauluääni syntetisoidaan) tai "Seppo on kova mies" ja "Kajaanin
+  kaduilla" (`oulujarvibiisit.gd`: oikea säestys ensimmäisen kertosäkeen loppuun).
+  Sanat kulkevat sävelviivana, hiiri tai W/S nostaa ja laskee ääntä ja välilyönti tai hiiren nappi laulaa. Vireessä
+  kuuluu biisin oma laulu, ohi laulettuna se vääntyy yhtä paljon väärään. Ilmaa riittää noin 7 sekunniksi, joten säkeiden
+  välissä pitää hengittää. Säe arvioidaan ("Vireessä!", "Ihan jees", "Korvat soi..."), ja kolme hyvää peräkkäin saa salin
+  raikumaan: valot, yleisö huutaa, Siitarissa Sinikka tanssii, ja säkeistä saa lisäpisteitä. Yksi tuoppi vakauttaa äänen,
+  useampi saa sen vaeltamaan ja nikottelemaan. Olohuoneessa kaverit laulavat omat vuoronsa tekoälyllä.
 - **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 mk, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Vaalantie 13:ssa Siitarin länsipuolella on Antiikki Kirppis (valkoinen peltitalo näyteikkunoineen) ja torin laidalla keltainen puinen hallitalo; matkustajakodin vieressä Vaalan Tekstiili ja sen vieressä Kalevan liiketalo (Tapiola, metsänhoitoyhdistys, parturit; katukuvien 2009 mukaan). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
