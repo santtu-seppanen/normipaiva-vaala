@@ -54,7 +54,11 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
 
-`tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento jokaisella mopomallilla, kyytiläinen ja turnajaisten ritari (`--osa=pappa|sportti|krossi|kyyti|ritari` ajaa yhden; läpimenotarkistus `Asento.solids`, ote kahvoista ja kuvat sivusta, edestä, ylhäältä ja käsistä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
+`tools/testit/aja.sh tscn tools/testit/pihapingis_vaiheet.tscn` ja `pihapingis.tscn`: pihapingiksen lyönnit vaiheittain ja kokonainen ottelu näppäimillä; mittaa osuman, luiston, läpimenot ja nykäykset ([pihapingis.md](pihapingis.md)).
+
+Videon kuvanopeus: `AJO_KUVANOPEUS=60` (`aja.sh --video`, oletus 30). Liikkeen sulavuutta arvioidaan 60 ruudulla.
+
+`tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento jokaisella mopomallilla, kyytiläinen ja turnajaisten ritari (`--osa=pappa|sportti|krossi|kyyti|ritari|ajo` ajaa yhden, `ajo` = pelin mopo suoraan ja kaarteissa; läpimenotarkistus `Asento.solids`, ote kahvoista ja kuvat sivusta, edestä, ylhäältä ja käsistä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
 
 `tools/testit/aja.sh tscn tools/testit/mopo_kuvat.tscn [--tyyli=pappa]`: mopomallit (pappa, sportti, krossi) joka suunnasta ja mittojen tarkistus (`docs/muoto.md`).
 `tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn`: laskostettu hame (`hame.gd`) käyttäjillään seistessä, kävellessä ja istuessa (`docs/muoto.md`).
@@ -100,6 +104,17 @@ muodot, kaarto, juoksu, poistuminen). Osat ovat toisistaan riippumattomia: aja n
 `tools/testit/aja.sh tscn tools/testit/rannekello.tscn`: pelaajan rannekello ja rannekoru (`scripts/rannekello.gd`, [rannekello.md](rannekello.md)): lähikuvat kellosta neljältä sivulta ja kaukaa alasti ja verryttelyasussa, seisten ja istuen (`rannekello_<hahmo>_<animaatio>_<suunta>`), rannekoru (`rannekoru_*`) ja ranteen säteet (RANNEKELLO-rivit).
 
 `tools/testit/aja.sh tscn tools/testit/patsaat_kuvat.tscn [--patsas=laskumies|kajaani]`: pronssipatsaiden hahmot läheltä ilman pelimaailmaa: Vaalan Laskumies (`vaala_patsaat.gd`; läpimenotarkistus ja otteen rako melan varteen, rivit `PATSAS` ja `OTE`, myös kuva Wikipedian kuvan suunnasta) ja Kajaanin hahmot (`kajaani.gd _bronze_figure`). Pronssi: `Looks.pronssiksi` (iho, silmät, vaatteet ja tukka yhtä metallia).
+
+`tools/testit/aja.sh scene katuvalot --nopea [--vain=vaala|kajaani]`: katuvalot kellon mukaan (`scripts/katuvalot.gd`): kuva Vaalantieltä ja Kauppakadulta viitenä kellonaikana, valot palavat vain auringon ollessa alle 9° ja sammuvat yögolfin oman valon ajaksi. Hehku on jokaisessa valaisimessa, mutta oikeita valoja on kuusi, ja ne siirtyvät kameran lähimpiin valaisimiin.
+
+`godot --path . --rendering-method gl_compatibility tools/testit/iho_opengl.tscn -- <kansio>`: iho, verkkarit, pisamat ja avoin suu
+OpenGL-piirrolla, jota selainversio käyttää (ajetaan aina, kun hahmojen varjostimiin tai verkon kanaviin kosketaan; muut testit
+piirtävät Vulkanilla eivätkä näe eroa). OpenGL lukee kanavista `CUSTOM0–3` oikein vain liukulukumuodot (`R_FLOAT`–`RGBA_FLOAT`):
+tavumuodosta (`RGBA8_UNORM`) saa vain r:n, puolitarkasta (`RGBA_HALF`) vain x:n ja y:n, ja puuttuva alfa on 1 (Vulkanilla 0).
+
+`tools/testit/aja.sh tscn tools/testit/kankaat_kuvat.tscn [--vain=tuulipuku|raita|flanelli|kaulus]`: kankaan kuosi seisten, istuen, kyykyssä ja kävellen (raidat ja ruudut pysyvät samassa kohdassa kangasta, `scripts/kangas_lepo.gd`) ja pikeen kauluksen raidat läheltä.
+
+`tools/testit/aja.sh tscn tools/testit/vaatteet_kuvat.tscn [--osa=0/4] [--vain=arto,pelaaja] [--rajaus=jalat|yla] [--anim=Walk --hetki=0.3] [--suunta=0,90,180]`: 80 hahmon vaatteet edestä ja takaa sekä VAATE-rivit (malli, kenkä). Vaate, joka jää piirtymättä, on vika (`docs/vaatteet.md`).
 
 `tools/testit/aja.sh tscn tools/testit/baaripelit_kuvat.tscn`: Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) joka suunnasta, rajat seinään ja lattiaan sekä törmäyslaatikko (`docs/muoto.md`).
 
@@ -1019,7 +1034,7 @@ Osat: `0` (apujen kokeilu tuolilla), `c` (sisätilat: Pitkä Taneli, Siitari, as
 laiturilla; Vaala: lavan ulkopöytä, yleisö, nuotio, pihabileet) ja `koti` (kolmiomittauksen kohtaukset `kolmio_kohtaus.gd`
 Vaalan kohteella: Katja ovella, Tero ja Timo lahjat käsissä, lahjat kuistin pöydällä, väärä ovi mummon kepin kanssa ja
 Katjan keittiöaamu; `Asento.solids` jokaiselle hahmolle ja käsien kuvat edestä, päädyistä ja ylhäältä,
-`koti_<tila>_<rivi>_<nimi>_koottu.png`). Aja `tools/testit/aja.sh --kiintea scene asennot --asento=<osa>`.
+`koti_<tila>_<rivi>_<nimi>_koottu.png`). Aja `tools/testit/aja.sh --kiintea scene asennot --asento=<osa>`; osassa `f` `--vain=vaala_6` ajaa yhden istujan.
 Poistetut osat: `h` (junan riisunta; riisunta ja Helenan junakohtaus poistuivat 3d30b56:ssa, uusi `cutscene.train_ride(kohde,
 done)` on Vaalan ja Kajaanin välinen junamatka ilman Helenaa) ja `lapimenot` (`Seat.registry`-istumapaikat: kaikki `Seat.spot`-kalusteet
 olivat vanhalla kartalla ja poistuivat a04b905:ssa, joten testi ei tarkistanut mitään; istujien läpimenot katetaan osissa `c` ja `f`
@@ -1418,11 +1433,17 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
   `scripts/mpfb_rig.gd` siistii luunimet (`root`, `Head`, lehtiluut `ball_leaf`, `*_04_leaf`), siirtää luuston niin, että lantio on
   Quaterniuksen paikalla, ja sovittaa kaikki UAL-animaatiot luurankoon (maailmankierron muutos lepoasennosta, 30 Hz) kerran
   per tyyppi. Pään asusteet (lippis, hatut) siirretään absoluuttiseen paikkaan (`attach_shift`).
+- **Pään nosto:** UAL-animaatiot on tehty taisteluasennoiksi, joissa katse on 13–17° alaviistossa. Arkisissa liikkeissä (seisominen,
+  puhe, kävely, istuminen) kaulaa ja päätä nostetaan sovituksessa (`mpfb_rig.gd PAAN_NOSTO`, astetta), jolloin katse on noin 3–6°
+  vaakatason alapuolella. Työ-, isku- ja tanssiliikkeet ovat ennallaan. Uusi arkinen animaatio lisätään samaan taulukkoon.
 - **Osat glb:ssä**: `Body`, silmät, kulmat, ripset sekä vaihdettavat `Shirt_short|long|tube`, `Pants_long|short|brief`
   (naisilla myös `Shirt_bikini` ja `Pants_bikini`), kengät `Human.shoes01|03|04|05` ja hiukset `Human.<hius>`. Paita ja housut leikataan rungon pinnasta (`make_clothes`), joten ne sopivat jokaiseen
   vartaloon. `character.gd _setup_mpfb` näyttää look-arvojen mukaiset osat ja sävyttää ne (`shaders/mpfb_cloth.gdshader`
   tuulipuvun raidat, `shaders/mpfb_hair.gdshader` hiusten väri). Lyhyen tukan ja polkan otsatukka siirretään silmien päältä
   (`scripts/otsatukka.gd`: short03 nousee kulmakarvojen yläpuolelle, bob02:n vino otsatukka oikealle sivulle), jotta ilmeet näkyvät.
+- **Kuosi lepoasennosta:** Godot taivuttaa verkon ennen varjostimen `vertex()`-funktiota, joten `VERTEX` ja `NORMAL` ovat siellä
+  jo asennon mukaisia. Kuosi, joka lasketaan niistä, liukuu kankaalla. `scripts/kangas_lepo.gd` tallentaa raidallisten ja
+  ruudullisten vaatteiden lepoasennon paikan ja normaalin verkkoon (CUSTOM2, CUSTOM3), ja varjostin käyttää niitä.
 - **Paljas vartalo (sauna)**: `luo_hahmot.py -- --lisat <tyyppi>` (ympäristömuuttuja `MPFB_DATA` = assets-kansio, jos ei
   oletuspaikassa) vie tiedostoon `<tyyppi>_lisa.glb` jalkaterät (`Feet`, ne rungon pinnat, jotka kenkien alta poistetaan; apu- ja
   nivelkappaleet pois) ja miehillä sukuelimet (`Genitals`, perusverkon apugeometria `helper-genital`, CC0). `Mpfb.extras`
@@ -1819,7 +1840,12 @@ tallennus ja päiväraja. Kuvat `_lb_paikka`, `_alku`, `_<laji>_paljas`, `_kiika
 kaupan ovesta, vihje auki ja kiinni (klo 9 ja 15), aamulla ei puhetta, päivän hinnat (perushinnan ±15 %, pysyvät koko päivän),
 roskat poiminnasta (`_pick_done`, räpellykset litroilla painotettuna), punnitus kiloina (mustikat roskaisena, puolukat
 perattuna, sienet ilman vähennystä), perkaus (10 min, 3 %), litrahinta vähintään 1,5 × Eilan ja tallennus. Rivit `MO`,
-kuvat `_mo_koju`, `_vaaka`, `_puhe`.
+kuvat `_mo_koju`, `_vaaka`, `_puhe`. Punnitus (`marjavaaka.gd`): ämpäri lavetille ja osoitin samoihin kiloihin kuin kauppa, kuvat
+`_punnitus_<laji>`, `_nosto` ja `_lahi`.
+`aja.sh tscn tools/testit/savustin_kuvat.tscn`: kesäkeittiön savustin (`savustin.gd`) edestä, takaa ja läheltä, hiillos ja mittari
+kuumana, pannu tyhjänä ja paiston vaiheet kantarelleilla, tateilla ja molemmilla, kokin ote varresta kuudesta suunnasta sekä
+yhden annoksen jäännös. Vain kuvat piirretään, joten ajo kestää noin minuutin. Pelissä paiston tarkistaa `mokkimarjat`
+(kuvat `_paisto`, `_paisto_loppu`, `_paisto_jalkeen`).
 `--scene=bingo` (`tools/testit/bingo.gd`): bingoilta City Bingossa. Oven E-paikka ja vihje, kiinni päivällä, ilman rahaa
 ei vihkoa, rajaus (kortit, numerotaulu ja kerronta ruudulla, ruutu vähintään 40 px), korttien numerot sarakkeittain,
 kohdistimen liike, reunan kierto ja seuraava kortti, leima, väärä leima ja väärä huuto, rivi täyteen ja BINGO (arvonta

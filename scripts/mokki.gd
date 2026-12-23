@@ -11,6 +11,7 @@ extends Node3D
 ## Karttadata on osoitepisteen kehyksessä (x itään, z etelään); mökki on kiertynyt siihen nähden YARD_ROT_DEG.
 
 const B := preload("res://scripts/build.gd")
+const Savustin := preload("res://scripts/savustin.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -304,6 +305,7 @@ var _t := 0.0
 var _sauna_fire: Node3D
 var _tub_fire: Node3D
 ## Offset-savustimen tulipesä ja piipun savu (main.gd säätää lämmön mukaan, set_smoker()).
+var savustin: Node3D  # savustin.gd: malli, mittari ja paistinpannu
 var _smoker_fire: Node3D
 var _smoker_smoke: CPUParticles3D
 
@@ -1057,6 +1059,7 @@ func set_smoker(temp: float) -> void:
 	if not built:
 		return
 	_smoker_fire.visible = temp > 45.0
+	savustin.lampo(temp)
 	_smoker_smoke.emitting = temp > 40.0
 	# Kuumempi tulipesä = paksumpi savu (CPUParticles3D:llä ei ole amount_ratiota, joten koko kasvaa).
 	var thick := clampf((temp - 40.0) / 120.0, 0.2, 1.0)
@@ -1113,7 +1116,7 @@ func _process(delta: float) -> void:
 			for k in 4:
 				var fl: Node3D = f.get_node("Flame%d" % k)
 				fl.scale = Vector3(1.0, 0.8 + 0.35 * absf(sin(_t * (5.0 + k) + k)), 1.0)
-			(f.get_node("Glow") as OmniLight3D).light_energy = 2.0 + 0.6 * sin(_t * 13.0) * sin(_t * 7.1)
+			(f.get_node("Glow") as OmniLight3D).light_energy = f.get_meta("teho", 2.0) * (1.0 + 0.3 * sin(_t * 13.0) * sin(_t * 7.1))
 	if _bubble_t > 0.0:
 		_bubble_t -= delta
 		if _bubble_t <= 0.0:
@@ -1831,6 +1834,11 @@ func _strip_mesh_conform(pts: PackedVector2Array, half_w: float, lift: float) ->
 				var a1 := TAU * (i + 1) / 8.0
 				Terrain.conform_tri(Vector3(c.x, 0, c.y), Vector3(c.x + cos(a1) * half_w, 0, c.y + sin(a1) * half_w),
 					Vector3(c.x + cos(a0) * half_w, 0, c.y + sin(a0) * half_w), out, org, cell)
+	return _conform_mesh(out, base, lift)
+
+
+## Kartan kehyksen kolmiot (Terrain.conform_tri) mökin kehykseen, lift metriä jaetun maailman maaston yllä.
+func _conform_mesh(out: PackedVector3Array, base: float, lift: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
@@ -2517,19 +2525,22 @@ func _build_summer_kitchen() -> void:
 			B.mesh(katos, B.cyl(0.07, 0.08, 2.2, 8), Vector3(px, 1.1, pz), post)
 	var kroof := B.mesh(katos, B.boxm(Vector3(3.6, 0.06, 3.4)), Vector3(-0.1, 2.25, 0), dark_roof)
 	kroof.rotation.z = 0.12
-	var smoker := Node3D.new()
-	smoker.position = Vector3(0.2, 0, -0.9)
-	katos.add_child(smoker)
-	B.mesh(smoker, B.cyl(0.35, 0.4, 1.0, 14), Vector3(0, 0.55, 0), Color(0.15, 0.15, 0.16), Vector3(0, 0, 90))
-	B.mesh(smoker, B.cyl(0.22, 0.24, 0.55, 12), Vector3(-0.55, 0.4, 0), Color(0.15, 0.15, 0.16), Vector3(0, 0, 90))
-	B.mesh(smoker, B.cyl(0.04, 0.04, 0.6, 8), Vector3(-0.55, 0.85, 0), Color(0.15, 0.15, 0.16))
-	for legx in [-0.4, 0.4]:
-		for legz in [-0.28, 0.28]:
-			B.mesh(smoker, B.cyl(0.03, 0.03, 0.5, 6), Vector3(legx, 0.25, legz), Color(0.1, 0.1, 0.1))
-	# Tulipesä (offset-laatikko) hehkuu ja piipusta nousee savu, kun savustin on käytössä.
-	_smoker_fire = _make_fire(smoker, Vector3(-0.55, 0.2, 0), 0.4)
+	# Offset-savustin (savustin.gd): kammio, laatikkotulipesä pannuineen ja piippu katon läpi.
+	savustin = Savustin.new()
+	savustin.position = Vector3(0.2, 0, -0.9)
+	katos.add_child(savustin)
+	savustin.rakenna()
+	var smoker: Node3D = savustin
+	# Tulipesän hehku ja piipun savu näkyvät, kun savustin on käytössä.
+	_smoker_fire = _make_fire(smoker, savustin.tulen_paikka(), 0.5)
+	# Valo tulee luukun aukosta eikä pesän läpi: matala teho ja lyhyt kantama, ei kiiltoa pannun kylkeen.
+	var pesan_valo: OmniLight3D = _smoker_fire.get_node("Glow")
+	pesan_valo.position = Vector3(0, 0.02, -Savustin.PESA_Z - 0.1)
+	pesan_valo.omni_range = 1.7
+	pesan_valo.light_specular = 0.0
+	_smoker_fire.set_meta("teho", 0.8)
 	_smoker_smoke = CPUParticles3D.new()
-	_smoker_smoke.position = Vector3(-0.55, 1.15, 0)
+	_smoker_smoke.position = Savustin.PIIPPU + Vector3(0, 0.06, 0)
 	_smoker_smoke.emitting = false
 	_smoker_smoke.amount = 40
 	_smoker_smoke.lifetime = 3.5
@@ -2552,7 +2563,10 @@ func _build_summer_kitchen() -> void:
 	smoker.add_child(_smoker_smoke)
 	var kbody := StaticBody3D.new()
 	katos.add_child(kbody)
-	kbody.add_child(B.box_shape(Vector3(1.4, 1.0, 0.8), Vector3(0.2, 0.5, -0.9)))
+	# Savustimen törmäys osina, jotta kokki mahtuu pannun eteen: tulipesä, kammio ja etuhylly (savustin.gd).
+	kbody.add_child(B.box_shape(Vector3(0.49, 1.0, 0.38), savustin.position + Vector3(-0.45, 0.5, 0)))  # matala: kokki seisoo lähellä
+	kbody.add_child(B.box_shape(Vector3(0.95, 1.3, 0.54), savustin.position + Vector3(0.26, 0.65, 0)))
+	kbody.add_child(B.box_shape(Vector3(0.6, 0.85, 0.25), savustin.position + Vector3(0.35, 0.42, -0.36)))
 	kbody.add_child(B.box_shape(Vector3(1.6, 0.9, 0.7), Vector3(-0.3, 0.45, 0.8)))
 	B.mesh(katos, B.boxm(Vector3(1.6, 0.9, 0.6)), Vector3(-0.3, 0.45, 0.8), Color(0.32, 0.3, 0.28))  # keittiötaso
 	B.mesh(katos, B.boxm(Vector3(1.6, 0.05, 0.62)), Vector3(-0.3, 0.92, 0.8), Color(0.5, 0.5, 0.5))
@@ -3416,6 +3430,23 @@ func ground_h(x: float, z: float) -> float:
 		return h(x, z)
 	var m := to_map2(Vector2(x, z))
 	return shared.h(m.x, m.y) - _base()
+
+
+## Neliöruutujen (vasen yläkulma, sivu s, mökin kehys) pinta lift metriä näkyvän maan yllä: leikataan jaetun maailman
+## maastoruudukon viivoilla, joten maa ei tule pinnan läpi ruutujen välissä (Kaisuan pihan sora). null = oma maasto käytössä.
+func conform_ruudut(ruudut: PackedVector2Array, s: float, lift: float) -> ArrayMesh:
+	if shared == null:
+		return null
+	var org := Vector2(shared._x0, shared._z0)
+	var out := PackedVector3Array()
+	for r in ruudut:
+		var q: Array[Vector3] = []
+		for k: Vector2 in [Vector2.ZERO, Vector2(s, 0), Vector2(s, s), Vector2(0, s)]:
+			var m := to_map2(r + k)
+			q.append(Vector3(m.x, 0, m.y))
+		Terrain.conform_tri(q[0], q[1], q[2], out, org, shared._cell)
+		Terrain.conform_tri(q[0], q[2], q[3], out, org, shared._cell)
+	return _conform_mesh(out, _base(), lift)
 
 
 ## Entinen maastoverkon pinta (Kaisuan oletusarvo): nyt sama kuin h.

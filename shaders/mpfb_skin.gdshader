@@ -35,17 +35,26 @@ uniform vec4 meikki_kulmat : source_color = vec4(0.0);
 varying vec2 pisama_w;
 uniform bool jiggle_debug = false;  // painot väreinä: magenta rinta, syaani vatsa, vihreä pakara
 varying vec3 jig_w;
-// Suun sisäpinta (ilmeet.gd): CUSTOM1.a = 1 suuontelon pisteissä. Ihotekstuurin punainen sisäpinta tummennetaan, koska
+// Suun sisäpinta (ilmeet.gd): CUSTOM3.r = 1 suuontelon pisteissä. Kanavasta saa käyttää vain r:ää: OpenGL-piirrolla
+// (selainversio) puuttuvan kanavan alfa on 1, Vulkanilla 0 (V-601, testi iho_opengl). Ihotekstuurin punainen sisäpinta tummennetaan, koska
 // suun sisään ei tule varjoa (ilman tätä avoin suu loistaa punaisena).
 varying float suu_sisa;
+const float SUU_TAKSE = 0.006;
 
 void vertex() {
 	jig_w = CUSTOM1.rgb;
-	suu_sisa = CUSTOM1.a;
+	suu_sisa = CUSTOM3.r;
 	VERTEX += (jiggle_rinta + jiggle_rinta_ero * clamp(dot(VERTEX, jiggle_rinta_taso.xyz) + jiggle_rinta_taso.w, -1.0, 1.0)) * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;
 	VERTEX -= NORMAL * (peitto * CUSTOM2.r);
 	peitto_w = CUSTOM2.g;  // tiukka alue: ei saa näkyä mistään suunnasta
 	pisama_w = CUSTOM2.ba;
+	// Suun sisäpinta SUU_TAKSE metriä taaemmas katselusuunnassa: paikka ruudulla ei muutu, mutta ohuen posken tai huulen läpi
+	// työntyvä sisäpinta jää ihon taakse (muuten leveässä hymyssä ja nauravassa puheessa suupielen vieressä näkyi tummia viiruja).
+	if (suu_sisa > 0.001) {
+		mat3 mv = mat3(MODELVIEW_MATRIX);
+		vec3 katse = normalize((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+		VERTEX += transpose(mv) * katse * (SUU_TAKSE * suu_sisa / dot(mv[0], mv[0]));
+	}
 }
 
 vec2 hash2(vec2 p) {
@@ -80,8 +89,18 @@ float freckles(vec2 uv, float d, float cells) {
 	return amt;
 }
 
+// Ohut karva: tyvi paksuin, kärki suippo; pikseliä ohuempi viiva piirretään pikselin levyisenä ja vastaavasti haaleampana.
+float hieno(vec2 p, vec2 a, vec2 b, float w, float pehm) {
+	vec2 ab = b - a;
+	float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
+	float lev = w * (1.0 - 0.75 * t);
+	float e = max(lev, pehm * 0.5);
+	return (1.0 - smoothstep(e * 0.5, e * 1.5, length(p - a - ab * t))) * min(1.0, lev / e * 2.6);
+}
+
 // Karvaviivat: solussa karva todennäköisyydellä d; tiheissä (häpy) kiharampi suunta, harvoissa alaspäin kallistuva.
-float strands(vec2 uv, float d, float curl) {
+// w = karvan puolileveys soluina, pehm = reunan pehmennys (pikselin koko soluina).
+float strands(vec2 uv, float d, float curl, float w, float pehm) {
 	float cell = 1.0 / CELLS;
 	vec2 g = floor(uv / cell);
 	vec2 f = uv / cell;
@@ -98,7 +117,7 @@ float strands(vec2 uv, float d, float curl) {
 			float ang = mix(-1.9 + (h.y - 0.5) * 0.9, h.y * 6.283, curl);
 			float len = mix(1.3, 2.4, h2.y);
 			vec2 b = a + vec2(cos(ang), sin(ang)) * len;
-			amt = max(amt, seg(f, a, b, 0.2) * mix(0.6, 1.0, h2.x));
+			amt = max(amt, (pehm > 0.0 ? hieno(f, a, b, w, pehm) : seg(f, a, b, w)) * mix(0.6, 1.0, h2.x));
 		}
 	}
 	return amt;
@@ -142,9 +161,20 @@ void fragment() {
 		float d = m.r * hair_amt;
 		if (d > 0.01) {
 			float curl = m.g;
-			float s = strands(UV, d, curl);
+			float px = length(fwidth(UV)) * CELLS;  // pikseli soluina
+			float s = 0.0;
+			if (curl > 0.5) {
+				s = strands(UV, d, curl, 0.2, 0.0);
+			} else {
+				// Harvat ihokarvat (käsivarret, sääret, rinta): solu on 3–5 mm, joten leveä viiva näyttäisi tikulta. Kolme
+				// limittäistä kerrosta ohuita karvoja (tyvi noin 0,4 mm); alle pikselin levyinen karva haalenee eikä katkeile.
+				float w = 0.06;
+				s = strands(UV, d, curl, w, px);
+				s = max(s, strands(UV * 1.13 + vec2(0.371, 0.113), d, curl, w, px * 1.13));
+				s = max(s, strands(UV * 0.91 + vec2(0.137, 0.719), d, curl, w, px * 0.91));
+			}
 			// Kaukaa karvasolu on alle pikselin: viivojen sijaan keskimääräinen sävy (ei pistekohinaa).
-			float far = smoothstep(0.7, 1.6, length(fwidth(UV)) * CELLS);
+			float far = smoothstep(0.7, 1.6, px);
 			s = mix(s, d * 0.22, far);
 			// Tiheällä alueella ihon pohjasävy tummuu hieman (karvat peittävät ihoa myös piirrettyjen viivojen välissä).
 			vec3 under = mix(base, hair_color, 0.28 * d * curl);

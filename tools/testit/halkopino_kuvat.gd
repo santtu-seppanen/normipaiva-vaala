@@ -45,7 +45,7 @@ func _ready() -> void:
 			["santtu", Vector3(3.0, 0.9, 1.7), Vector3(3.0, 0.12, 0)]]:
 		cam.look_at_from_position(k[1], k[2])
 		for i in 4:
-			await RenderingServer.frame_post_draw
+			await load("res://tools/testit/ruutu.gd").piirra(self)
 		get_viewport().get_texture().get_image().save_png(out.path_join("halko_%s.png" % k[0]))
 	print("HALKO kuvat %s" % out)
 	get_tree().quit()
