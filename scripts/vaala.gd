@@ -6775,7 +6775,8 @@ func _build_urheilutalo() -> void:
 		Color(0.5, 0.2, 0.55), Color(0.12, 0.12, 0.14), Color(0.85, 0.5, 0.2), Color(0.9, 0.45, 0.65)]
 	var hairs := ["Hair_SimpleParted", "Hair_Buzzed", "Hair_Long", "Hair_Buns"]
 	# Ryhmät: [u, v, joukon koko, tyttöjä] (ovensuussa tytöt vasemmalla, pojat oikealla, pari erillään pyörätelineellä).
-	var groups := [[-5.5, front + 4.0, 4, 4], [6.5, front + 5.2, 4, 0], [-1.0, front + 6.4, 2, 1], [9.2, front + 2.0, 2, 1]]
+	# Poikien ryhmä (säde 1 m) pyörien takana: pyörät ulottuvat telineestä kohtaan front + 4,6 ja auto alkaa kohdasta u 7,1.
+	var groups := [[-5.5, front + 4.0, 4, 4], [5.4, front + 6.1, 4, 0], [-1.0, front + 6.4, 2, 1], [9.2, front + 2.0, 2, 1]]
 	for g in groups:
 		var n: int = g[2]
 		for k in n:
