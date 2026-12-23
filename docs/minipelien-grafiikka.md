@@ -69,12 +69,13 @@ Tausta:
   hedelmäpeli (baarin seinä) sekä Suvivirren kirkko (aamuaurinko ikkunanauhasta, lattialaudat, paneeli, koivunoksat).
 - **Pieni irtoava pala osumasta:** halko, saha, rännit, ampiaiset, jahti, onki ja tikka.
 
-- **Voittohetket:** 27 peliä käyttää `riemu.gd`:tä tuloksen mukaan. Kädenvääntöön tehtiin baari katsojineen, teatteriin
+- **Voittohetket:** 25 peliä käyttää `riemu.gd`:tä tuloksen mukaan. Kädenvääntöön tehtiin baari katsojineen, teatteriin
   loppukumarrus ja ruusut, taidemuseoon avajaiskuva ja cooperiin leikkaus juoksijan eteen. Soittokunnan loppukamera valitsee
   kohdan, jossa puu ei ole rivin edessä.
 - **Esineen palkinto:** saaliskala nousee siimassa (soutuvene ja rantaonki), kolikot kasautuvat, puhdas astia välähtää.
-- **Tarkoituksella ennallaan:** pihapingis ja torimyynti (tehty juuri uusiksi), laulupeli, sekä Horizonin ja tynnyrisaunan
-  korjaus, joiden palkinto näkyi jo (moottori käy ja savuttaa, kiuas syttyy).
+- **Tarkoituksella ennallaan:** pihapingis ja torimyynti (tehty juuri uusiksi), laulupeli, löylykisa, tankotanssi ja
+  kabinetin esitys, sekä Horizonin ja tynnyrisaunan korjaus, joiden palkinto näkyi jo (moottori käy ja savuttaa, kiuas
+  syttyy).
 
 ## Testit
 

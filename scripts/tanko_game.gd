@@ -15,7 +15,6 @@ const Ote := preload("res://scripts/ote.gd")
 const Looks := preload("res://scripts/looks.gd")
 const AmatooriAsu := preload("res://scripts/amatoori_asu.gd")
 const MG := preload("res://scripts/mg_draw.gd")
-const Riemu := preload("res://scripts/riemu.gd")
 const POLE_R := 0.025
 ## Liikkeet: nimi, animaatio, korkeus lavasta (alku, loppu), kiertonopeus (rad/s), etäisyys tangosta, kädet (1 = oikea
 ## kylki tankoon päin kävellen, 2 = kasvot tankoon), vihreän alueen leveys. yleisoon: hahmo liukuu tangon ympäri
@@ -334,10 +333,6 @@ func _process(delta: float) -> void:
 					_say_q.clear()
 					Sfx.palaute("voitto")
 					Sfx.play("aplodit", -2.0)
-					var baari := get_parent()  # yleisö pöydissä ja portsari
-					if baari != null and baari.get("_seated") != null:
-						Riemu.juhli(self, baari._seated, 3, 4.5, false)
-						Riemu.juhli(self, [baari.get("bouncer")], 2, 3.0, false)
 					for n in 6:
 						_throw_bill()
 				else:
