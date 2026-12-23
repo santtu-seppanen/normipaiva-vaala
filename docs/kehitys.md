@@ -1995,7 +1995,9 @@ mittaa taputuksen kämmenten välin (−2…3 cm) ja paluun lepoasentoon. `RIEMU
 jokaisesta juhlinnasta ja rivi `RIEMU rajaus` (pään paikka ruudulla, hahmon pituus kuvapisteinä).
 `tscn tools/testit/kolikkokasa.tscn`: voittokourun 3, 12 ja 40 kolikkoa asettuvat, kasa kasvaa ja pienenee oikein.
 `tscn tools/testit/kalat_kuvat.tscn`: saaliskalat (`kala3d.gd`) rivissä kyljestä, yläviistosta ja läheltä.
-`--scene=vaanto`: kädenvääntö; voiton ja häviön kuvat `_vaanto_*`, `_paukku_*` (käsi pöytään) ja `_tulos_*`.
+`--scene=vaanto`: kädenvääntö; voiton ja häviön kuvat `_vaanto_*`, `_paukku_*` (käsi pöytään) ja `_tulos_*`. Joka vaiheessa
+  tarkistetaan läpimenot (`tools/testit/vaanto.gd`): kädet, varret ja vartalo eivät mene pöydän kannen, tuoppien, kulhon,
+  oman vartalon eivätkä toistensa läpi (`VÄÄNTÖ <vaihe>: ei läpimenoja` tai `TESTI VIKA`).
 `--scene=kirjastoauto --nopea` (`tools/testit/kirjastoauto.gd`): kirjastoauto mökin pihatien päässä. Ohjelmallisella
 piirrolla `--nopea` on tarpeen: ilman sitä ajo ei valmistu aikarajassa. Ei tule tiistaina, ei ennen
 kauppa-autoa eikä illalla; keskiviikkona tulo (kuljettaja ratissa, ovi kiinni), pysäkki (ovi auki, Maire oven vieressä,

@@ -9,6 +9,7 @@ signal finished(won: bool)
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Pose := preload("res://scripts/pose.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const Roiskeet := preload("res://scripts/roiskeet.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
@@ -19,13 +20,19 @@ const PUSH := 0.07  # oikea painallus oikeaan tahtiin
 const SLIP := 0.03  # väärä nappi
 const TOO_FAST := 0.09  # s: nopeampi näpyttely on räpellystä
 const TERO_FORCE := 0.2  # Teron perusvääntö (/s), kasvaa loppua kohti
-const TABLE_Y := 0.86  # korkea vääntöpöytä: olkapäät ylettyvät kyynärpäihin pöydällä
-const SEAT_Z := 0.55  # lantion etäisyys pöydän keskeltä (polvet pöydän alla)
-const UPPERARM := 0.245  # olkavarsi (hahmon luut)
-const ELBOW_Z := 0.12  # kyynärpää pöydällä keskeltä omalle puolelle
-const FOREARM_UP := 0.218  # ranteen korkeus kyynärpäästä (kyynärvarsi 0.24, kallellaan keskelle)
-const FOREARM_IN := 0.07  # ranne kyynärpäätä lähempänä keskeä: kämmenet kohtaavat keskellä
+const TABLE_Y := 0.77  # kannen keskikorkeus: olkapäät n. 18 cm kannen yläpuolella
+const KANSI_Y := TABLE_Y + 0.03  # kannen yläpinta
+const POYTA := Vector2(1.03, 0.56)  # kannen leveys ja syvyys: kapea vääntöpöytä, vartalot mahtuvat reunan taakse
+const SEAT_Z := 0.6  # lantion etäisyys pöydän keskeltä (polvet pöydän alla)
+const KYYNAR_UP := 0.05  # kyynärnivel kannen yläpuolella (kyynärpää painuu pehmeään tyynyyn)
+const FOREARM_UP := 0.236  # ranteen korkeus kyynärnivelestä; kyynärpään paikka lasketaan tästä ja hahmon luiden mitoista
+const GRIP_Z := 0.05  # ranne pöydän keskeltä omalle puolelle: kämmenet kohtaavat keskellä
+const GRIP_X := 0.022
+const LEPO_KYYNAR := 0.072  # lepäävän käden kyynärnivel kannen yläpuolella (kyynärvarren ja hihan paksuus)
+const LEPO := Vector3(0.38, 0.056, 0.225)  # lepäävän käden ranne: sivulle (voittajan oikea varsi kaatuu tämän eteen), kannen yläpuolelle ja omalle puolelle
 const SIDE := 0.15  # hahmo oman kätensä vasemmalla puolella: olkapää kyynärpään linjassa, päät ohi toistensa
+const IRTI_S := 0.75  # s tuloksesta: ote irtoaa
+const SORMET_S := 0.22  # s: sormet aukeavat otteesta
 const LEAN := 0.2  # kumarrus pöydän yli (rad, jaetaan kahdelle selkänikamalle)
 const CURL := 1.4  # sormien taivutus nivelessä (rad)
 const CURL_JOINT := [1.0, 0.9, 0.45]  # tyvi-, keski- ja kärkinivelen osuus taivutuksesta
@@ -51,6 +58,7 @@ var _info: Label
 var _meter: Control
 var _keys: Node
 var _katsojat: Array[Node3D] = []  # baarimikko ja kaksi asiakasta: taputtavat voittajalle
+var _kulho := Vector3.ZERO  # pähkinäkulhon paikka
 var _tuopit: Array[Node3D] = []
 var _irti := false  # tulos: ote on irronnut
 var _tarina := 0.0  # s vääntöä jäljellä (mittarin kello)
@@ -64,7 +72,7 @@ func _ready() -> void:
 	_cam = Camera3D.new()
 	_cam.fov = 45.0
 	add_child(_cam)
-	_cam.look_at_from_position(to_global(Vector3(1.55, 1.4, 0.75)), to_global(Vector3(0, TABLE_Y + 0.25, -0.05)), Vector3.UP)
+	_cam.look_at_from_position(to_global(Vector3(1.55, 1.36, 0.75)), to_global(Vector3(0, TABLE_Y + 0.28, -0.05)), Vector3.UP)
 	_cam.current = true
 	_build_hud()
 	_title.text = "PITKÄ TANELI"
@@ -103,12 +111,14 @@ func _process(delta: float) -> void:
 				if _prev_cam != null and is_instance_valid(_prev_cam):
 					_prev_cam.current = true
 				finished.emit(_angle > 0.0)
-	if _phase == "result" and _t > 0.75 and not _irti:
+	if _phase == "result" and _t > IRTI_S and not _irti:
 		_ote_irti()
 	if not _irti:
 		_update_arms()
-		_fist(_me, CURL)
-		_fist(_tero, CURL)
+		_fist(_me)
+		_fist(_tero)
+	else:
+		_tulos_kadet(_t - IRTI_S)
 	_meter.queue_redraw()
 
 
@@ -161,51 +171,133 @@ func _finish() -> void:
 		tw.tween_property(tp, "position:y", y, 0.1).set_ease(Tween.EASE_IN)
 		Roiskeet.polly3d(self, tp.position + Vector3(0, 0.15, 0), Color(0.97, 0.86, 0.55, 0.9), 14, 1.3, 0.02, false, -7.0, 0.55)
 	_bubble.text = "Tero: " + ("Perkele, sää oot vahva! Mää tarjoan." if won else "Heh. Sää tarjoot.")
-	_tero.play("Sitting_Talking", 0.2)
 
 
 ## Ote irti: voittaja tuulettaa, häviäjä nyökkää, ja baarin väki taputtaa.
 func _ote_irti() -> void:
 	_irti = true
 	for ch: Node3D in [_me, _tero]:
-		ch.clear_ik_chain("arm_r")
-		ch.set_override("spine_01", Vector3.RIGHT, 0.0)
-		ch.set_override("spine_03", Vector3.RIGHT, 0.0)
+		_fist(ch)  # lähtöasento on ote, ei animaation käsi
+		for lr: String in ["_r", "_l"]:
+			ch.set_meta("alku" + lr, ch.bone_position("hand" + lr))
+			var keski: Vector3 = ((ch.bone_position("hand" + lr) as Vector3) + (ch.bone_position("upperarm" + lr) as Vector3)) / 2.0
+			ch.set_meta("alkunapa" + lr, keski + ((ch.bone_position("lowerarm" + lr) as Vector3) - keski) * 3.0)
+			var sk: Skeleton3D = ch.skeleton
+			ch.set_meta("alkukanta" + lr, ((ch.model.transform * sk.transform).basis * sk.get_bone_global_pose(sk.find_bone("hand" + lr)).basis).get_rotation_quaternion())
 	var won := _angle > 0.0
-	Riemu.juhli(self, [_me if won else _tero], 3, 2.3, false)
+	Riemu.juhli(self, [_me if won else _tero], 3, 2.3, false)  # kädet omalla IK:lla: riemu antaa vain ilmeen
 	Riemu.juhli(self, [_tero if won else _me], 0, 1.3, false)
 	Riemu.juhli(self, _katsojat, 2, 2.4)
 
 
-## Kädet: kyynärpäät pöydällä omalla puolellaan, kyynärvarret pystyssä otteeseen; kulma kaataa otetta
-## kyynärpäiden kautta kulkevan akselin ympäri voittajan vasemmalle.
+## Kädet otteen jälkeen (u = s irtoamisesta): voittaja nostaa molemmat ylös ja laskee ne pöydälle, häviäjän kädet jäävät
+## pöydälle. Molemmat lähtevät kannen yläpuolelta eivätkä käy sen alla (animaation kädet kulkisivat pöydän läpi).
+func _tulos_kadet(u: float) -> void:
+	for ch: Node3D in [_me, _tero]:
+		var voittaja := (ch == _me) == (_angle > 0.0)
+		var k := 1.0 - smoothstep(0.0, 0.5, u)
+		ch.set_override("spine_01", Vector3.RIGHT, -LEAN * 0.5 * k)
+		ch.set_override("spine_03", Vector3.RIGHT, -LEAN * 0.5 * k)
+		var yla := (smoothstep(0.0, 0.4, u) * (1.0 - smoothstep(1.9, 2.5, u))) if voittaja else 0.0
+		var irti := smoothstep(0.0, 0.4 if voittaja else 0.6, u)
+		if u < SORMET_S:
+			_sormet(ch, lerpf(1.0, 0.2, u / SORMET_S))
+		for lr: String in ["_r", "_l"]:
+			var puoli := 1.0 if lr == "_r" else -1.0
+			var olka: Vector3 = ch.bone_position("upperarm" + lr)
+			var l: float = float(ch.get_meta("olkavarsi")) + float(ch.get_meta("kyynarvarsi"))
+			var ylos := olka + Vector3(puoli * 0.3, 0.84 + 0.07 * sin(u * 13.0), -0.16) * l
+			var lepo := _lepopaikka(ch, lr)
+			var kohde: Vector3 = (ch.get_meta("alku" + lr) as Vector3).lerp(lepo.lerp(ylos, yla), irti) + Vector3(0, 0.07 * sin(irti * PI), 0)  # kaari kannen yli
+			var napa := _kyynarnapa(ch, lr, kohde).lerp(olka + Vector3(puoli * 0.6, 0.1, -0.1), yla)
+			napa = (ch.get_meta("alkunapa" + lr) as Vector3).lerp(napa, irti)
+			napa = _kyynarnapa(ch, lr, kohde, napa)
+			var kanta := Quaternion(_lepokanta(ch, lr)).slerp(Quaternion(Pose.palm_basis(ch, lr, Vector3(puoli * 0.15, 1.0, -0.1), Vector3(-puoli, 0.0, -1.0))), yla)
+			kanta = (ch.get_meta("alkukanta" + lr) as Quaternion).slerp(kanta, irti)  # ote aukeaa liukuen, ei yhdessä ruudussa
+			_kasi(ch, lr, kohde, napa, Basis(kanta), lerpf(0.35, 0.8, yla))
+
+
+## Lepäävän käden ranne, kyynärpään suunta ja kämmen pöytää vasten, hahmon avaruudessa.
+func _lepopaikka(ch: Node3D, lr: String) -> Vector3:
+	var s := signf(ch.position.z)
+	var puoli := s if lr == "_r" else -s
+	return ch.transform.affine_inverse() * Vector3(LEPO.x * puoli, KANSI_Y + LEPO.y, LEPO.z * s)
+
+
+## Kyynärpään suunta (IK:n napa): kyynärpää kiertää olkapään ja ranteen välistä akselia ympyrällä. Siitä otetaan toiveen
+## suuntainen piste (oletus: suoraan ulkosivulle), mutta vähintään LEPO_KYYNAR kannen yläpuolelta: arvattu suunta veisi
+## kyynärpään kannen sisään.
+func _kyynarnapa(ch: Node3D, lr: String, ranne: Vector3, toive := Vector3.INF) -> Vector3:
+	var olka: Vector3 = ch.transform * (ch.bone_position("upperarm" + lr) as Vector3)
+	var w := ch.transform * ranne
+	var u := float(ch.get_meta("olkavarsi"))
+	var l := float(ch.get_meta("kyynarvarsi"))
+	var d := clampf(olka.distance_to(w), 0.05, u + l - 0.002)
+	var akseli := (w - olka).normalized()
+	var pitkin := (u * u - l * l + d * d) / (2.0 * d)
+	var keski := olka + akseli * pitkin
+	var sade := sqrt(maxf(u * u - pitkin * pitkin, 0.0001))
+	var ulos := akseli.cross(Vector3.UP).normalized()  # vaakasuora
+	if ulos.x * signf(olka.x) < 0.0:
+		ulos = -ulos
+	var ylos := (Vector3.UP - akseli * akseli.y).normalized()
+	var alin := clampf((KANSI_Y + LEPO_KYYNAR - keski.y) / (sade * maxf(ylos.y, 0.05)), -1.0, 1.0)
+	var c := alin
+	var puoli := 1.0
+	if toive != Vector3.INF:
+		var v := ch.transform * toive - keski
+		var k := Vector2(v.dot(ylos), v.dot(ulos)).normalized()
+		c = maxf(k.x, alin)
+		puoli = 1.0 if k.y >= 0.0 else -1.0
+	return ch.transform.affine_inverse() * (keski + (ylos * c + ulos * puoli * sqrt(maxf(1.0 - c * c, 0.0))) * 0.6)
+
+
+## Lepäävä käsi kyljellään (pikkusormen puoli pöytää vasten, peukalo ylhäällä, kämmen itseen päin): kämmen alaspäin
+## peukalo roikkuisi 4 cm ranteen alla kannen sisässä.
+func _lepokanta(ch: Node3D, lr: String) -> Basis:
+	var p := -1.0 if lr == "_r" else 1.0
+	return Pose.palm_basis(ch, lr, Vector3(0.95 * p, 0.27 if lr == "_r" else 0.14, -0.3), Vector3(0.3 * p, 0.0, 0.95))  # pikkusormi irti kannesta (oikea on animaatiossa koukummassa)
+
+
+func _kasi(ch: Node3D, lr: String, kohde: Vector3, napa: Vector3, kanta: Basis, auki := 0.35) -> void:
+	var k := "arm" + lr
+	ch.set_ik(k, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, kohde, napa)
+	ch.set_ik_orient(k, kanta, 1.0)
+	ch.set_open_hand(lr, auki)
+
+
+## Kädet: kyynärpäät tyynyillä omalla puolellaan, kyynärvarret pystyssä otteeseen; kulma kaataa otetta
+## kyynärpäiden kautta kulkevan akselin ympäri voittajan vasemmalle. Vasen käsi lepää pöydällä.
 func _update_arms() -> void:
 	var a := _angle * 1.2
 	_reach(_tero, -1.0, a, LEAN + maxf(0.0, -_angle) * 0.15)
 	_reach(_me, 1.0, a, LEAN + maxf(0.0, _angle) * 0.15)
+	for ch: Node3D in [_me, _tero]:
+		_kasi(ch, "_l", _lepopaikka(ch, "_l"), _kyynarnapa(ch, "_l", _lepopaikka(ch, "_l")), _lepokanta(ch, "_l"))
 
 
-## Oikea käsi otteeseen (s = 1 pelaaja +z, -1 Tero): kyynärpää pöydällä ELBOW_Z:n kohdalla, ranne kyynärvarren
-## mitan päässä sen yläpuolella (kämmenet vastakkain kuin kättelyssä). Hahmo liukuu jakkarallaan niin, että
-## olkapää on olkavarren mitan päässä kyynärpäästä: muuten käsi ei ylety tai kyynärpää nousee ilmaan.
+## Oikea käsi otteeseen (s = 1 pelaaja +z, -1 Tero). Kyynärpää on akselilla (x = 0), joten sen etäisyys ranteeseen on
+## sama kaikilla kulmilla: z lasketaan kyynärvarren mitasta. Hahmo liukuu jakkarallaan niin, että olkapää on tarkalleen
+## olkavarren mitan päässä kyynärpäästä: muuten kyynärpää painuisi kannen läpi tai nousisi ilmaan.
 func _reach(ch: Node3D, s: float, a: float, lean: float) -> void:
-	var elbow := Vector3(0.025 * s, TABLE_Y + 0.07, ELBOW_Z * s)
-	var wrist := Vector3(0, elbow.y, 0) + Basis(Vector3.BACK, a) * Vector3(0.022 * s, FOREARM_UP, 0) \
-		+ Vector3(0, 0, (ELBOW_Z - FOREARM_IN) * s)
+	var y := KANSI_Y + KYYNAR_UP
+	var elbow := Vector3(0, y, s * (GRIP_Z + sqrt(maxf(pow(float(ch.get_meta("kyynarvarsi")), 2.0) - FOREARM_UP * FOREARM_UP - GRIP_X * GRIP_X, 0.0))))
+	var wrist := Vector3(0, y, GRIP_Z * s) + Basis(Vector3.BACK, a) * Vector3(GRIP_X * s, FOREARM_UP, 0)
 	var shoulder := to_local(ch.to_global(ch.bone_position("upperarm_r")))
-	var dy := shoulder.y - elbow.y
-	var reach := sqrt(maxf(UPPERARM * UPPERARM - dy * dy, 0.0)) * 0.95
-	var h := Vector2(shoulder.x - elbow.x, shoulder.z - elbow.z).length()
-	ch.position.z = clampf(ch.position.z - s * (h - reach) * 0.3, ch.get_meta("seat_z") - 0.2, ch.get_meta("seat_z") + 0.1)
+	var d := shoulder - elbow
+	var vaaka := sqrt(maxf(pow(float(ch.get_meta("olkavarsi")), 2.0) - d.y * d.y - d.x * d.x, 0.0))
+	var paikka: float = ch.position.z + clampf(elbow.z + s * vaaka - shoulder.z, -0.05, 0.05) * 0.5
+	ch.position.z = clampf(paikka, float(ch.get_meta("seat_z")) - 0.15, float(ch.get_meta("seat_z")) + 0.15)
 	var inv := ch.transform.affine_inverse()
-	ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * wrist, inv * (elbow + Vector3(0, -0.3, 0.05 * s)))
+	var keski := (shoulder + wrist) / 2.0
+	ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * wrist, inv * (keski + (elbow - keski) * 3.0))
 	ch.set_override("spine_01", Vector3.RIGHT, -lean * 0.5)  # negatiivinen = eteen
 	ch.set_override("spine_03", Vector3.RIGHT, -lean * 0.5)
 
 
 ## Sormet nyrkkiin toisen kouran ympäri: jokainen nivel lepoasennosta (suorat sormet) taivutetaan kämmenen
 ## puolelle (jokainen nivel jänteen ja kämmenen normaalin mukaan). Ajetaan IK:n jälkeen joka ruutu.
-func _fist(ch: Node3D, curl: float) -> void:
+func _fist(ch: Node3D) -> void:
 	var sk: Skeleton3D = ch.skeleton
 	# Kämmen kyynärvarren jatkona mutta kallistettuna vastustajaa kohti (HAND_TILT): sormet osoittavat vinosti
 	# eteen, etusormi ylimpänä, ja kiertyvät vaakasuoraan vastustajan kämmenselän ympäri kuten oikeassa otteessa.
@@ -219,17 +311,26 @@ func _fist(ch: Node3D, curl: float) -> void:
 	var palm := (Vector3.LEFT - fingers * Vector3.LEFT.dot(fingers)).normalized()  # kämmenen normaali
 	var hand_b := Basis(fingers, -palm, fingers.cross(-palm))  # T-asennon akselit (sormet, kämmenselkä, ...) -> nyt
 	ch._set_global_rot(hi, to_char.inverse() * hand_b * to_char * sk.get_bone_global_rest(hi).basis)
+	_sormet(ch, 1.0)
+
+
+## Oikean käden sormet otteessa: taivutus osuutena täydestä otteesta (1 = puristaa, 0 = suorat).
+func _sormet(ch: Node3D, ote: float) -> void:
+	var sk: Skeleton3D = ch.skeleton
+	var hi := sk.find_bone("hand_r")
+	var to_char: Basis = (ch.model.transform * sk.transform).basis
 	# Jokainen nivel taipuu kämmenen puolelle: akseli = jänteen suunta x kämmenen normaali, jolloin positiivinen
 	# kierto vie jänteen kärjen kohti kämmentä. Tyvi- ja keskinivel paljon, kärkinivel vähemmän, jotta sormet
 	# kiertävät toisen kämmenselän ympäri eivätkä puristu nyrkiksi sen läpi.
-	var palm_skel := (to_char.inverse() * palm).normalized()  # kämmenen puoli luurangon avaruudessa
+	# Kämmenen puoli luurangon avaruudessa: lepoasennon T-asennossa alas, siitä käden nykyiseen kiertoon.
+	var palm_skel := (sk.get_bone_global_pose(hi).basis * sk.get_bone_global_rest(hi).basis.inverse() * (to_char.inverse() * Vector3.DOWN)).normalized()
 	for f in ["index", "middle", "ring", "pinky"]:
 		for k in [1, 2, 3]:
 			var i := sk.find_bone("%s_0%d_r" % [f, k])
 			sk.set_bone_pose_rotation(i, sk.get_bone_rest(i).basis.get_rotation_quaternion())
 			var nxt := sk.find_bone("%s_0%d_r" % [f, k + 1] if k < 3 else "%s_04_leaf_r" % f)
 			var seg := (sk.get_bone_global_pose(nxt).origin - sk.get_bone_global_pose(i).origin).normalized()
-			ch._set_global_rot(i, Basis(seg.cross(palm_skel).normalized(), curl * CURL_JOINT[k - 1])
+			ch._set_global_rot(i, Basis(seg.cross(palm_skel).normalized(), ote * CURL * CURL_JOINT[k - 1])
 				* sk.get_bone_global_pose(i).basis)
 	# Peukalo lukitsee vastustajan peukalon (kädenväännön ote "peukaloista", yläknoa näkyvissä): kärki taipuu
 	# kämmenen puolelle vastustajan käden yli samalla tavalla.
@@ -239,7 +340,12 @@ func _fist(ch: Node3D, curl: float) -> void:
 		var tip := sk.get_bone_global_pose(sk.find_bone("thumb_03_r" if k == "02" else "thumb_04_leaf_r")).origin
 		var t_dir := (tip - sk.get_bone_global_pose(i).origin).normalized()
 		var t_axis := t_dir.cross(palm_skel).normalized()
-		ch._set_global_rot(i, Basis(t_axis, THUMB_CURL) * sk.get_bone_global_pose(i).basis)
+		ch._set_global_rot(i, Basis(t_axis, ote * THUMB_CURL) * sk.get_bone_global_pose(i).basis)
+
+
+## Pöydän kansi reunalistoineen (testin läpimenotarkistus ja vasemman käden paikka).
+func kansi() -> AABB:
+	return AABB(Vector3(-POYTA.x / 2.0, TABLE_Y - 0.03, -POYTA.y / 2.0), Vector3(POYTA.x, 0.06, POYTA.y))
 
 
 ## Kajaanilainen kulmabaari iltavalossa: puupaneeli ja punainen tapetti, tiski, pullohylly peilin edessä, vääntöpöytä
@@ -274,25 +380,39 @@ func _build_room() -> void:
 		k.scale = Vector3.ONE * 0.4
 		k.position = s[3]
 		k.rotation.y = PI / 2.0
-	# Vääntöpöytä: paksu kansi, vaalea reuna, valurautajalka ja olutaluset.
-	B.mesh(h, B.boxm(Vector3(1.0, 0.045, 0.7)), Vector3(0, TABLE_Y + 0.0075, 0), wood.lightened(0.1))
-	for k in 6:
-		B.mesh(h, B.boxm(Vector3(1.0, 0.0012, 0.004)), Vector3(0, TABLE_Y + 0.0305, -0.29 + k * 0.116), wood.darkened(0.3))
+	# Vääntöpöytä: paksu kansi, vaalea reuna, kyynärpää- ja kosketustyynyt, valurautajalka ja olutaluset.
+	B.mesh(h, B.boxm(Vector3(POYTA.x - 0.03, 0.045, POYTA.y - 0.03)), Vector3(0, TABLE_Y + 0.0075, 0), wood.lightened(0.1))
+	for k in 5:
+		B.mesh(h, B.boxm(Vector3(POYTA.x - 0.03, 0.0012, 0.004)), Vector3(0, TABLE_Y + 0.0305, (k - 2) * 0.1), wood.darkened(0.3))
 	for sz: float in [-1.0, 1.0]:
-		B.mesh(h, B.boxm(Vector3(1.02, 0.06, 0.02)), Vector3(0, TABLE_Y, sz * 0.355), wood.darkened(0.15))
+		B.mesh(h, B.boxm(Vector3(POYTA.x - 0.01, 0.06, 0.02)), Vector3(0, TABLE_Y, sz * (POYTA.y / 2.0 - 0.01)), wood.darkened(0.15))
 	for sx: float in [-1.0, 1.0]:
-		B.mesh(h, B.boxm(Vector3(0.02, 0.06, 0.73)), Vector3(sx * 0.505, TABLE_Y, 0), wood.darkened(0.15))
+		B.mesh(h, B.boxm(Vector3(0.02, 0.06, POYTA.y)), Vector3(sx * (POYTA.x / 2.0 - 0.01), TABLE_Y, 0), wood.darkened(0.15))
+	var nahka := Color(0.36, 0.07, 0.06)
+	for s: float in [-1.0, 1.0]:  # pehmeät tyynyt: kyynärpää ja kaatuva käsi saavat painua niihin
+		for v: Array in [[Vector3(0.12, 0.022, 0.13), Vector3(0, KANSI_Y + 0.011, s * 0.175)], [Vector3(0.09, 0.07, 0.15), Vector3(s * 0.305, KANSI_Y + 0.035, 0)]]:
+			var koko: Vector3 = v[0]
+			var pohja: Vector3 = (v[1] as Vector3) - Vector3(0, koko.y / 2.0, 0)
+			B.mesh(h, B.boxm(Vector3(koko.x + 0.012, 0.006, koko.z + 0.012)), pohja + Vector3(0, 0.003, 0), wood.darkened(0.45))  # pohjalevy
+			# Nahkatyyny: pyöristyvä yläreuna kahdessa portaassa ja kaksi nappia.
+			for k in 3:
+				var kav := [0.0, 0.006, 0.016][k] as float
+				var kor := koko.y * ([0.8, 0.92, 1.0][k] as float)
+				B.mesh(h, B.boxm(Vector3(koko.x - kav, kor, koko.z - kav)), pohja + Vector3(0, kor / 2.0, 0), nahka.lightened(0.05 * k)).set_meta("pehmea", true)
+			for z: float in [-0.25, 0.25]:
+				B.mesh(h, B.cyl(0.004, 0.005, 0.003, 10), pohja + Vector3(0, koko.y + 0.0005, z * koko.z), nahka.darkened(0.4))
 	var rauta := Color(0.12, 0.12, 0.13)
 	B.mesh(h, B.cyl(0.035, 0.045, TABLE_Y - 0.05, 14), Vector3(0, TABLE_Y / 2.0, 0), rauta)
 	for k in 4:
 		B.mesh(h, B.boxm(Vector3(0.36, 0.035, 0.06)), Vector3(0, 0.02, 0), rauta, Vector3(0, 45.0 * k, 0))
-	for z: float in [-0.2, 0.2]:  # tuopit pöydän päässä, ei kameran ja otteen välissä
-		B.mesh(h, B.cyl(0.05, 0.05, 0.004, 20), Vector3(-0.4, TABLE_Y + 0.033, z), Color(0.9, 0.87, 0.75))
+	for tk: Vector2 in [Vector2(-0.44, -0.055), Vector2(-0.44, 0.055)]:  # tuopit pöydän päässä, ei kameran, otteen eikä käsien tiellä
+		B.mesh(h, B.cyl(0.05, 0.05, 0.004, 20), Vector3(tk.x, TABLE_Y + 0.033, tk.y), Color(0.9, 0.87, 0.75))
 		var tp: Node3D = Tupari.tuoppi()
-		tp.position = Vector3(-0.4, TABLE_Y + 0.035, z)
+		tp.position = Vector3(tk.x, TABLE_Y + 0.035, tk.y)
 		add_child(tp)
 		_tuopit.append(tp)
-	var kulho := Vector3(-0.42, TABLE_Y + 0.05, 0.0)
+	var kulho := Vector3(0.43, TABLE_Y + 0.05, 0.0)  # tyynyn takana: kädet lepäävät z ±0,2:ssa
+	_kulho = kulho
 	B.mesh(h, B.cyl(0.055, 0.035, 0.035, 18), kulho, Color(0.85, 0.83, 0.78))
 	for k in 16:  # suolapähkinät
 		var a := k * 2.4
@@ -307,7 +427,7 @@ func _build_room() -> void:
 				B.mesh(h, B.boxm(Vector3(0.045, 0.4, 0.045)), o + Vector3(dx, 0.2, dz), wood.darkened(0.2))
 			B.mesh(h, B.boxm(Vector3(0.03, 0.03, 0.3)), o + Vector3(dx, 0.14, 0), wood.darkened(0.2))
 	_tero = _seat(Looks.TERO, -1.0)
-	_bubble = B.bubble(self, Vector3(0.35, 1.6, -SEAT_Z), Color.WHITE)
+	_bubble = B.bubble(self, Vector3(0.35, 1.5, -SEAT_Z), Color.WHITE)
 	_me = _seat(Looks.player(), 1.0)
 	Looks.add_cap(_me)
 	for s: Array in [[{"shirt": Color(0.92, 0.92, 0.9), "pants": Color(0.1, 0.1, 0.12), "shoes": Color(0.08, 0.08, 0.08), "hair": "Hair_SimpleParted",
@@ -407,6 +527,8 @@ func _seat(look: Dictionary, s: float) -> Node3D:
 	var pel: Vector3 = c.basis * c.bone_position("pelvis")
 	c.position = Vector3(-pel.x - SIDE * s, 0.0, SEAT_Z * s - pel.z)
 	c.set_meta("seat_z", c.position.z)  # _reach liu'uttaa tästä
+	c.set_meta("olkavarsi", (c.bone_position("upperarm_r") as Vector3).distance_to(c.bone_position("lowerarm_r")))
+	c.set_meta("kyynarvarsi", (c.bone_position("lowerarm_r") as Vector3).distance_to(c.bone_position("hand_r")))
 	return c
 
 
