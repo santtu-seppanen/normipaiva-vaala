@@ -5,7 +5,7 @@ Sama menetelmä kuin Kajaanissa (tools/kartta/kajaani_katot.py): kallistuksen si
 karttakehys (origo Kaisuantie 62), jonka kaava on sama kuin Kajaanin, joten Kajaanin moduulit ajetaan origo vaihdettuna.
 
 Aineisto: MML:n ortokuva 0,5 m (CC BY 4.0), vuosi 2010 (Vaalan vanhin värikuva Kapsissa, lähimpänä 90-lukua; seuraava
-on 2025), lehdet R4334E ja R4333F:
+on 2025), lehdet R4334E ja R4333F (Vaala) ja R4333D (Neittävä):
   https://kartat.kapsi.fi/files/orto/etrs-tm35fin/mara_v_25000_50/2010/R43/10m/1/<lehti>.jp2
 Talon korkeus siirtymää varten laserräystäästä (tools/vaala_katot.py, "ez") ja korkeusmallista.
 Ajo: venv/bin/python tools/vaala_katot_varit.py --orto <kansio> --cache <välimuisti> [--kartta yksi] [--kuva tarkistus.png]
@@ -23,7 +23,7 @@ import kajaani_katot as KK  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAT0, LON0 = 64.5054523, 26.6672225
-SHEETS = ["R4334E", "R4333F"]
+SHEETS = ["R4334E", "R4333F", "R4333D"]
 YEAR = "2010"
 
 
@@ -40,7 +40,7 @@ def main():
     path = os.path.join(ROOT, "assets", "vaala", a.kartta, "tie.json")
     d = json.load(open(path, encoding="utf-8"))
     bl = [b for b in d["buildings"] if len(b["pts"]) >= 3]
-    dem = K.Dem(os.path.join(a.cache, "dem"), [s for s in ["R4334E", "R4333F", "R4333D", "R4334C"]
+    dem = K.Dem(os.path.join(a.cache, "dem"), [s for s in SHEETS + ["R4334C"]
                                                if os.path.exists(os.path.join(a.cache, "dem", s + ".tif"))])
     hts = {}
     for b in bl:
