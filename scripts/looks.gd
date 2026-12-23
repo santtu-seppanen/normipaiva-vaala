@@ -2358,10 +2358,7 @@ static func _add_letti(c: Node3D, col: Color) -> void:
 	var sk: Skeleton3D = c.skeleton
 	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
-	var body: MeshInstance3D = null
-	for mi in sk.get_children():
-		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-			body = mi
+	var body := vartalo(c)
 	var key := "letti/" + str(body.mesh.get_rid())
 	if not Lukko.on(_cap_cache, key):
 		var grid := _skull_grid(body.mesh, rest.origin, mb)
@@ -2477,15 +2474,24 @@ static func attach_head(c: Node3D, node: Node3D, offset: Vector3, k := 1.0) -> N
 	return c.attach("Head", node, (skull_fit(c).center as Vector3) + offset - SKULL_REF * k)
 
 
+## Vartalon verkko, josta pään mitat otetaan. Ei "eniten pisteitä": parta (mpfb_parta.gd, monta kuorta) on vartaloa
+## tiheämpi, jolloin hattu sovitettiin partaan ja valahti kasvojen eteen.
+static func vartalo(c: Node3D) -> MeshInstance3D:
+	var body: MeshInstance3D = c.get("body_mi")
+	if body != null and body.mesh != null:
+		return body
+	for mi in (c.skeleton as Skeleton3D).get_children():
+		if mi is MeshInstance3D and String(mi.name) != "Parta" and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
+			body = mi
+	return body
+
+
 ## Kallon mitat päähineiden sovitukseen, attach-avaruudessa (Character.attach("Head", n, offset): offset tässä
 ## kehyksessä, -Z eteen, hahmon mittakaavassa). Mitataan vartaloverkosta: laki (ylin piste), takaraivo, otsa ja
 ## puolileveys korkeudella y (laesta alaspäin dy). MPFB-päät ovat eri kokoisia kuin vanha malli, jolle hatut tehtiin.
 static func skull_dims(c: Node3D) -> Dictionary:
 	var sk: Skeleton3D = c.skeleton
-	var body: MeshInstance3D = null
-	for mi in sk.get_children():
-		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-			body = mi
+	var body := vartalo(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
 	var s: float = mb.get_scale().y
 	# Mitat ovat hahmon mittakaavassa: sama verkko eri pituisella hahmolla on eri avain (V-140).
@@ -2599,10 +2605,7 @@ static func tuck_hair(c: Node3D, reuna := {}) -> void:
 	var sk: Skeleton3D = c.skeleton
 	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
-	var body: MeshInstance3D = null
-	for mi in sk.get_children():
-		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-			body = mi
+	var body := vartalo(c)
 	var key := "grid/" + str(body.mesh.get_rid())
 	if not Lukko.on(_cap_cache, key):
 		Lukko.aseta(_cap_cache, key, _skull_grid(body.mesh, rest.origin, mb))
@@ -2688,10 +2691,7 @@ static func add_cap(c: Node3D) -> void:
 	var sk: Skeleton3D = c.skeleton
 	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
-	var body: MeshInstance3D = null
-	for mi in sk.get_children():
-		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-			body = mi
+	var body := vartalo(c)
 	var key := kind + "/" + str(body.mesh.get_rid())
 	if not Lukko.on(_cap_cache, key):
 		var grid := _skull_grid(body.mesh, rest.origin, mb)
@@ -3018,10 +3018,7 @@ static func add_stetson(c: Node3D) -> void:
 	var sk: Skeleton3D = c.skeleton
 	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
-	var body: MeshInstance3D = null
-	for mi in sk.get_children():
-		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-			body = mi
+	var body := vartalo(c)
 	var key := "stetson/" + str(body.mesh.get_rid())
 	if not Lukko.on(_cap_cache, key):
 		var grid := _skull_grid(body.mesh, rest.origin, mb)
@@ -3427,6 +3424,10 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & keep)  # CUSTOM0 säilyy
 			out.surface_set_material(si, src.surface_get_material(si))
 		if changed:
+			# Lakki voi lähteä päästä (character.gd tukka_vapaaksi): molemmat verkot talteen.
+			if not mi.has_meta("tukka_vapaa"):
+				mi.set_meta("tukka_vapaa", src)
+			mi.set_meta("tukka_painettu", out)
 			mi.mesh = out
 
 
