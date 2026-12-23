@@ -571,7 +571,7 @@ func vieraspeli(rata: Node3D, tie: Vector2, maa: Callable, rep: Dictionary, otsi
 		await _puhu(q[0], q[1], 2.05, "tupa_vieras" if i == 1 else "")
 	ly.vapauta()
 	_kamera(kam, Vector3(0.1, 0.3, -3.4))
-	cs._farm_title(otsikko, ala)
+	cs._farm_title(otsikko, ala, true)  # kamera laskettu: kasvot keskiotsikon yläpuolella
 	cs._band.visible = true
 	Sfx.palaute("onnistuminen")
 	await cs._wait(2.6)
