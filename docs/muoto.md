@@ -104,6 +104,11 @@ Kyljet ovat profiileja, joihin pyöränaukot leikataan (`Osat.aukot`), ja raidat
 perän kulmat pyöristyvät ja tuulilasi kaartuu `_merge_parts`-kutsussa; avain `suora` on z-väli, jota ei taivuteta eikä jaeta pieniin
 kolmioihin. Bussin `merge = false` jättää osat erillisiksi ja suoriksi läpimenotarkistusta varten. Kirjastoauton etuakseli on oven takana.
 
+### Traktori ja työkoneet (`kaisua_koneet.gd`)
+
+`Vehicles.wheel(…, lugs > 0)` tekee kuviopyörän: pyöreä renkaan kylki, syvä umpivanne pultteineen ja V-harjanteet (traktori, puimuri,
+paalain, kärry). Lokasuojat ovat `Osat.kaaripelti`-peltejä. `Muoto.pehmea("avain")` pehmentää viisteet taivuttamatta muotoa.
+
 ## Univormun osat hahmon pintaan (`univormu.gd`)
 
 `Univormu.keisari(hahmo, takin_vari)` tekee keisarin kyydin tsaarille pystykauluksen, kaksi nappiriviä, olkanauhan koko vartalon ympäri,

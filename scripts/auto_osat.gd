@@ -117,7 +117,7 @@ static func umpio(parent: Node3D, kesk: Vector3, koko: Vector2, rot := Vector3.Z
 		for i in ny:
 			for k in n:
 				var a := i * (n + 1) + k
-				_nelio(st, a, a + 1, a + n + 1, a + n + 2)
+				_nelio(st, a, a + n + 1, a + 1, a + n + 2)  # säde ensin, kulma sitten: etupinta -Z:aan
 	else:
 		for j in ny + 1:
 			for i in nx + 1:
