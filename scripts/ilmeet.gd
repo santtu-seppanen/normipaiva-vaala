@@ -404,7 +404,6 @@ static func sano_hahmo(c: Node, teksti: String) -> void:
 		ilm.sano(teksti)
 
 
-## Lisää hahmolle ilmeet (tai palauttaa aiemmin lisätyn). null, jos hahmo ei ole MPFB-hahmo.
 ## Minipelin oma kupla, joka asetetaan kerran (_say(hahmo, teksti)): hahmo sanoo repliikin heti. Ei tee mitään, jos
 ## hahmolla ei ole kasvoja tai teksti on äänitehoste (*pirr*).
 static func repliikki(c: Node, teksti: String) -> void:
@@ -415,6 +414,7 @@ static func repliikki(c: Node, teksti: String) -> void:
 		ilm.sano(teksti)
 
 
+## Lisää hahmolle ilmeet (tai palauttaa aiemmin lisätyn). null, jos hahmo ei ole MPFB-hahmo.
 static func liita(c: Node3D) -> Node:
 	var vanha := c.get_node_or_null("Ilmeet")
 	if vanha != null:
