@@ -12,7 +12,7 @@ const LASI := preload("res://shaders/auto_lasi.gdshader")
 const MAALI := preload("res://shaders/auto_maali.gdshader")
 
 const PUNAINEN := Color(0.62, 0.012, 0.03)
-const ORANSSI := Color(0.80, 0.25, 0.015)
+const ORANSSI := Color(0.93, 0.46, 0.03)  # meripihka
 const KIRKAS := Color(0.86, 0.87, 0.85)
 
 static var _mats := {}
