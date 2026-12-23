@@ -17,6 +17,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Lakit := preload("res://scripts/lakit.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const TABLE := Vector3(0.6, 0.0, -0.2)  # siitari_interior.gd _build_tables: vapaa pyöreä pöytä salin keskellä
 const TABLE_TOP := 0.775
@@ -36,10 +37,13 @@ const AIKA := 90.0
 const KULAUKSET := 4
 const KULAUS := 0.45  # kulaus kokista vie suusta
 const ENNATYS := 72.0  # taulun alkuperäinen ennätys (Rane, 1.12)
+const OTE_R := 0.207  # sormet pitävät siivua reunasta (säde pitsan keskeltä)
+const SORMET := 0.085  # ranteesta sormien tyveen, jossa siivun reuna on
 ## Kokki pelaajan oikealla puolella pöydän takakulmassa (0,85 m pöydän keskeltä, pöydän säde 0,55), kameraa vinosti
 ## kohti: lähempänä kameraa kuin pelaaja, jotta pää ja hattu mahtuvat kuvaan (V-256 1: 0,95 m takana pää rajautui).
 const COOK_AT := Vector3(1.25, 0.0, -0.75)
-const COOK_LOOK := {"shirt": Color(0.96, 0.96, 0.94), "pants": Color(0.2, 0.2, 0.22), "shoes": Color(0.1, 0.1, 0.1),
+const COOK_LOOK := {"kuka": "kokki",  # kasvot (ilmeet.gd): kokki puhuu lähikuvassa koko haasteen ajan
+	"shirt": Color(0.96, 0.96, 0.94), "pants": Color(0.2, 0.2, 0.22), "shoes": Color(0.1, 0.1, 0.1),
 	"shoe": "nauhakenka", "hair": "Hair_Buzzed", "hair_color": Color(0.1, 0.08, 0.06), "beard": true, "height": 1.76,
 	"belly": 0.7, "skin": Color(0.9, 0.74, 0.6)}
 const COOK_LINES := {
@@ -68,7 +72,13 @@ var _props: Array[Node3D] = []
 var _pieces: Array = []  # siivu -> [kärki, keski, reuna] (Node3D tai null)
 var _tray: Node3D
 var _glass_liquid: MeshInstance3D
-var _hand_bite: Node3D
+var _siivu: Node3D  # kädessä oleva siivu: -Z kärkeen päin, origo sormien kohdalla reunassa
+var _siivu_palat: Array = [null, null, null]  # siivun jäljellä olevat palat (kärki, keski, reuna)
+var _siivu_alku := Transform3D()  # siivun paikka vuoalla, kun se otettiin
+var _otto := 1.0  # 0..1 siivu vuoalta käteen
+var _pito := 0.0  # 0..1 käsi levossa vuoan vieressä -> siivu kädessä rinnan edessä
+var _nosto := 0.0  # 0..1 siivu suulle
+var _suuhun := -1  # pala, joka lähtee siivusta, kun käsi on suulla
 var _phase := "alku"  # alku, haaste, loppu, valmis
 var _t := 0.0
 var _time := 0.0
@@ -196,13 +206,10 @@ func _build() -> void:
 	_props.append(napkins)
 	var orega := B.mesh(room, B.cyl(0.02, 0.02, 0.08, 10), TABLE + Vector3(-0.34, top + 0.04, -0.12), Color(0.35, 0.45, 0.2))
 	_props.append(orega)
-	# Pala kädessä haukatessa.
-	_hand_bite = Node3D.new()
-	room.add_child(_hand_bite)
-	_props.append(_hand_bite)
-	B.mesh(_hand_bite, B.boxm(Vector3(0.06, 0.012, 0.05)), Vector3.ZERO, Color(0.96, 0.8, 0.4))
-	B.mesh(_hand_bite, B.cyl(0.014, 0.014, 0.004, 10), Vector3(0.01, 0.008, 0), Color(0.7, 0.12, 0.1))
-	_hand_bite.visible = false
+	# Siivu käteen: vuoan palat siirtyvät tähän (_ota_siivu).
+	_siivu = Node3D.new()
+	room.add_child(_siivu)
+	_props.append(_siivu)
 	# Oma kamera pöydän edestä.
 	_prev_cam = get_viewport().get_camera_3d()
 	_cam = Camera3D.new()
@@ -417,12 +424,11 @@ func _bite() -> void:
 	var nx := _next_piece()
 	if nx.is_empty():
 		return
-	var p: Node3D = _pieces[nx[0]][nx[1]]
+	_nielaise()  # edellinen pala ehti jäädä kesken: pois ennen seuraavaa
+	if nx[1] == 0:
+		_ota_siivu(nx[0])
 	_pieces[nx[0]][nx[1]] = null
-	var at: Vector3 = p.global_position + p.global_basis * Vector3(cos(TAU * (nx[0] + 0.5) / SLICES), 0.02,
-		sin(TAU * (nx[0] + 0.5) / SLICES)) * (RINGS[nx[1]] + RINGS[nx[1] + 1]) / 2.0
-	_burst(at, Color(0.98, 0.82, 0.4), 10)
-	p.queue_free()
+	_suuhun = nx[1]
 	_bites += 1
 	_mouth += HAUKKU
 	_maha = minf(1.0, _maha + 0.92 / (SLICES * 3))
@@ -483,24 +489,75 @@ func _burst(at: Vector3, col: Color, n: int, speed := 0.8) -> void:
 	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
 
 
-## Oikea käsi: lepää pitsan vieressä ja nostaa palan suulle haukatessa (IK; hahmon etu +Z).
+## Siivu s vuoalta käteen: sen kolme palaa siirtyvät _siivun lapsiksi niin, että kärki on -Z:aan ja reuna sormissa.
+func _ota_siivu(s: int) -> void:
+	var a := TAU * (s + 0.5) / SLICES
+	var kadessa := Transform3D(Basis(Vector3.UP, a - PI / 2.0), Vector3(0, -PIZZA_H / 2.0, -OTE_R))
+	for k in 3:
+		var p: Node3D = _pieces[s][k]
+		if k == 0:
+			_siivu_alku = _tray.transform * p.transform * kadessa.affine_inverse()
+		p.get_parent().remove_child(p)
+		_siivu.add_child(p)
+		p.transform = kadessa
+		for m in p.find_children("*", "MeshInstance3D", true, false):
+			m.set_meta("pehmea", true)  # kärki menee suuhun ja sormet painuvat taikinaan
+		_siivu_palat[k] = p
+	_siivu.transform = _siivu_alku
+	_otto = 0.0
+
+
+## Suulla oleva pala lähtee siivusta: muruja, ja jäljelle jää purtu reuna (palojen omat päätypinnat).
+func _nielaise() -> void:
+	if _suuhun < 0:
+		return
+	var p: Node3D = _siivu_palat[_suuhun]
+	_siivu_palat[_suuhun] = null
+	_suuhun = -1
+	if p != null:
+		p.queue_free()
+		_burst(_suu(), Color(0.98, 0.82, 0.4), 10)
+
+
+## Pelaajan suu maailmassa.
+func _suu() -> Vector3:
+	return _me.to_global(_me.bone_position("Head") + Vector3(0, -0.055, -0.115))
+
+
+## Oikea käsi (IK): lepää vuoan vieressä, pitää siivua reunasta rinnan edessä ja nostaa sen kärjen suulle haukatessa.
 func _arm(delta: float) -> void:
 	_lift_t += delta
-	var lt := _lift_t
-	var lift := clampf(lt / 0.22, 0.0, 1.0) if lt < 0.4 else clampf(1.0 - (lt - 0.4) / 0.3, 0.0, 1.0)
-	var k := smoothstep(0.0, 1.0, lift)
-	var sh := room.to_local(_me.to_global(_me.bone_position("upperarm_r")))
-	var head := room.to_local(_me.to_global(_me.bone_position("Head")))
-	var side := signf(sh.x - SEAT.x)
-	var rest := Vector3(PIZZA_C.x + side * 0.16, TABLE_TOP + 0.05, PIZZA_C.z - 0.2)
-	var mouth := head + Vector3(0, -0.02, 0.13)
-	var hand := rest.lerp(mouth + Vector3(side * 0.04, -0.08, 0.06), k)
-	var pole := hand + Vector3(side * 0.4, -0.35, -0.15)
+	var kadessa := _siivu_palat.any(func(p: Variant) -> bool: return p != null)
+	_nosto = move_toward(_nosto, 1.0 if _suuhun >= 0 or (_lift_t < 0.4 and _nosto > 0.0) else 0.0, delta / (0.2 if _suuhun >= 0 else 0.35))
+	_pito = move_toward(_pito, 1.0 if kadessa else 0.0, delta / 0.25)
+	_otto = move_toward(_otto, 1.0, delta / 0.2)
+	if _nosto >= 1.0:
+		_nielaise()
 	var inv := (room.global_transform.affine_inverse() * _me.global_transform).affine_inverse()
-	_me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hand, inv * pole)
-	_hand_bite.visible = k > 0.15 and _phase == "haaste"
-	_hand_bite.position = hand + (mouth - hand).normalized() * 0.06
-	_hand_bite.look_at(room.to_global(mouth), Vector3.UP)
+	var side := signf(room.to_local(_me.to_global(_me.bone_position("upperarm_r"))).x - SEAT.x)
+	var suu := room.to_local(_suu())
+	# Siivun kärki: ensimmäinen jäljellä oleva pala. Käsi jää niin kauas suusta, että kärki osuu huulille.
+	var karki := 0
+	while karki < 2 and _siivu_palat[karki] == null:
+		karki += 1
+	# Käsi on siivun reunan takana: sormet poikittain reunan alla vartalon keskelle päin, kämmen ylös ja kasvoihin päin.
+	var sormet := Vector3(-side * 0.85, 0.35, 0.1).normalized()
+	var kammen := Vector3(0, 0.8, -0.6)
+	kammen = (kammen - sormet * kammen.dot(sormet)).normalized()
+	var ote := sormet * SORMET + kammen * 0.03  # ranteesta siivun reunaan
+	var ulos := Vector3(side * 0.3, -0.3, 0.9).normalized()  # suusta siivun reunaan
+	var suulla: Vector3 = suu + ulos * (OTE_R - RINGS[karki] - 0.02) - ote
+	var pidossa := suu + Vector3(side * 0.17, -0.2, 0.3)
+	var lepo := Vector3(PIZZA_C.x + side * 0.16, TABLE_TOP + 0.05, PIZZA_C.z - 0.2)
+	var k := smoothstep(0.0, 1.0, _nosto)
+	var pk := smoothstep(0.0, 1.0, _pito)
+	var hand := lepo.lerp(pidossa, pk).lerp(suulla, k)
+	var kohti := (suu.lerp(suu + Vector3(0, -0.15, 0), 1.0 - k) - hand - ote).normalized()  # levossa siivu on loivemmin
+	_me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hand, inv * (hand + Vector3(side * 0.4, -0.35, -0.15)))
+	_me.set_ik_orient("arm_r", Pose.palm_basis(_me, "_r", inv.basis * sormet, inv.basis * kammen), pk)
+	_me.set_open_hand("_r", 0.35 * pk)
+	var perilla := Transform3D(Basis.looking_at(kohti, Vector3.UP), hand + ote)
+	_siivu.transform = _siivu_alku.interpolate_with(perilla, smoothstep(0.0, 1.0, _otto))
 
 
 func _end(won: bool, quit: bool) -> void:
@@ -539,6 +596,7 @@ static func _mmss(s: float) -> String:
 func _cook_say(text: String) -> void:
 	_bubble = "Kokki: " + text
 	_bubble_t = 3.6
+	Ilmeet.repliikki(_cook, text)
 
 
 # --- Käyttöliittymä ------------------------------------------------------------------------------------------------
