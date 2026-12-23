@@ -56,7 +56,7 @@ func _ready() -> void:
 	var row := [
 		func(n: Node3D): Vehicles.saab(n, Color(0.15, 0.25, 0.5), "SAA-900"),
 		func(n: Node3D): Vehicles.saab(n, Color.WHITE, "SJX-141", true),
-		func(n: Node3D): Vehicles.lada(n, Color(0.82, 0.78, 0.66), "LLJ-606"),
+		func(n: Node3D): Vehicles.lada(n, Color(0.82, 0.78, 0.66), "LAD-105"),
 		func(n: Node3D): Vehicles.civic(n, Color(0.72, 0.04, 0.07), "VTC-916"),
 		func(n: Node3D): Vehicles.taxi(n, "TXI-808"),
 		func(n: Node3D): Vehicles.hiace(n, Color(0.92, 0.92, 0.9), "HIA-100"),
@@ -104,7 +104,7 @@ func _autot() -> Dictionary:
 	return {
 		"saab": [func(n: Node3D): Vehicles.saab(n, sini, "SAA-900"), 4.6],
 		"saab_poliisi": [func(n: Node3D): Vehicles.saab(n, Color.WHITE, "SJX-141", true), 4.6],
-		"lada": [func(n: Node3D): Vehicles.lada(n, Color(0.82, 0.78, 0.66), "LLJ-606"), 4.1],
+		"lada": [func(n: Node3D): Vehicles.lada(n, Color(0.82, 0.78, 0.66), "LAD-105"), 4.1],
 		"volvo": [func(n: Node3D): Vehicles.volvo(n, Color(0.55, 0.57, 0.6), "VOL-240"), 4.6],
 		"volvo_farmari": [func(n: Node3D): Vehicles.volvo(n, Color(0.45, 0.08, 0.08), "VOL-245", true), 4.6],
 		"civic": [func(n: Node3D): Vehicles.civic(n, Color(0.72, 0.04, 0.07), "VTC-916"), 4.0],
