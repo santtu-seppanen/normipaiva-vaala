@@ -91,6 +91,13 @@ alalla painottaen (`silota`), joten 45° viisteet näyttävät pyöreiltä.
   `Muoto.osan("malli", "osan avain")`. Muuten osa jää irti kaarevasta pinnasta.
 - Taivutus vie noin 0,1–0,3 s mallia kohti kerran pelissä.
 
+### Rekka (`rekka.gd`)
+
+`rakenna(parent, väri, teksti)` tekee nokattoman puoliperävaunurekan, esikuvana vuoden 1992 Scania 3-sarja (Wikimedia Commons,
+`1992 Scania (K927 UWL)`), ilman merkkejä: makuuhytti sisustuksineen, vaakasäleinen maski, aurinkolippa, ilmanohjain, ilmanottokotelo,
+portaat, peilit, tankki, vetopöytä ja umpikori lukkotankoineen, seisontatukineen ja alleajosuojineen. Hytti taivutetaan
+`auto_muoto.gd`:llä, perävaunu ei. Kuljettaja: `Vehicles.kuski(auto, "rekka", …)`. Käyttö: `cutscene.gd taxi_ride(truck = true)`. Penkkarirekan ohjaamo on sama hytti: `veturi(parent, väri, kilpi, false)`.
+
 ## Univormun osat hahmon pintaan (`univormu.gd`)
 
 `Univormu.keisari(hahmo, takin_vari)` tekee keisarin kyydin tsaarille pystykauluksen, kaksi nappiriviä, olkanauhan koko vartalon ympäri,

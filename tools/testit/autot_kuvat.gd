@@ -127,6 +127,12 @@ func _autot() -> Dictionary:
 		"tuunattu": [func(n: Node3D):
 			Vehicles.henkiloauto(n, "volvo", Color(0.1, 0.1, 0.12), "TUN-1")
 			Vehicles.tuunaa(n, "volvo", 1), 4.6],
+		"rekan_ohjaamo": [func(n: Node3D):
+			var r := Node3D.new()
+			n.add_child(r)
+			r.position = Vector3(0, -1.9, 7.0)  # ohjaamo kuvan keskelle
+			load("res://scripts/rekka.gd").rakenna(r, Color(0.15, 0.3, 0.65))
+			Vehicles.kuski(r, "rekka", load("res://scripts/looks.gd").TAXI_DRIVER), 3.4],
 		"autotalli": [func(n: Node3D):
 			var cs: Node = load("res://scripts/cutscene.gd").new()  # ei puuhun: vain kotiinpaluukohtauksen talli
 			cs._props = Node3D.new()
@@ -135,7 +141,7 @@ func _autot() -> Dictionary:
 			cs._props.rotation = Vector3.ZERO
 			cs._build_garage()
 			cs.free(), 7.0],
-		"rekka": [func(n: Node3D): Vehicles.truck(n, Color(0.75, 0.12, 0.1)), 15.0],
+		"rekka": [func(n: Node3D): load("res://scripts/rekka.gd").rakenna(n, Color(0.75, 0.12, 0.1)), 15.0],
 		"bussi": [func(n: Node3D): load("res://scripts/linja_auto.gd").build(n, Color(0.95, 0.95, 0.93), Color(0.75, 0.1, 0.1),
 			Color(0.95, 0.6, 0.1), "KAJAANI", "KAJ-412", true, false), 12.0],
 		"kirjastoauto": [func(n: Node3D):
