@@ -1,5 +1,5 @@
 extends "res://scripts/tynnyri_loyly_game.gd"
-## Neittävän Openin iltasauna Keskimmäisen tynnyrisaunassa (rikos/porukka_open.gd): sama huone, istujat ja uimahousut kuin
+## Neittävän Openin iltasauna Keskimmäisen tynnyrisaunassa (rikos/porukka_open.gd): sama huone, istujat ja asu (alasti) kuin
 ## löylykisassa, mutta kukaan ei kisaa. Repliikit etenevät itsestään tai E:llä, Kalle heittää löylyt pokaalin vedestä, ja lopuksi hiljaisuus.
 ## vuorot = [[istuja 0–3, teksti], ...]; "loyly" istujana = löylynheitto.
 

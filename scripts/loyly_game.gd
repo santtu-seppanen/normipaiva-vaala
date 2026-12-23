@@ -404,7 +404,7 @@ static func _nude_look(base: Dictionary) -> Dictionary:
 	return Cutscene.sauna_look(base)
 
 
-## Kisaajan asu (aliluokka vaihtaa: tynnyri_loyly_game.gd uimahousut).
+## Kisaajan asu (aliluokka voi vaihtaa).
 func _asu(base: Dictionary, _i := -1) -> Dictionary:
 	return _nude_look(base)
 

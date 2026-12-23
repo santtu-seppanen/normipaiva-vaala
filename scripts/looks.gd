@@ -376,7 +376,7 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 	if look.get("long_hair", false) and not tukka:  # tukka (kiharat.gd) korvaa vanhan mallin irtosuortuvat
 		add_long_hair(c, look.get("hair_color", Color(0.05, 0.04, 0.05)))
 	if look.has("skirt"):
-		add_skirt(c, look.skirt, not look.get("skirt_plain", false))
+		add_skirt(c, look.skirt, look.get("skirt_long", false))
 	if look.has("gown"):
 		add_gown(c, look.gown)
 	if look.has("perm_col"):
@@ -883,21 +883,9 @@ static func add_long_hair(c: Node3D, col: Color) -> void:
 	attach_head(c, hair, Vector3(0, 0.088, -0.01))
 
 
-## Mekon helma (Minttu): kellomainen hame lantiolta polviin laskoksineen, kiinni lantioluussa kuten mummojen hame
-## (mummot.gd _dress).
-static func add_skirt(c: Node3D, col: Color, flowers := true) -> void:
-	var sk := Node3D.new()
-	var cone := B.mesh(sk, B.cyl(0.16, 0.25, 0.44, 28), Vector3(0, -0.2, 0), col)
-	cone.scale = Vector3(1.0, 1.0, 0.86)
-	B.mesh(sk, B.cyl(0.252, 0.252, 0.02, 28), Vector3(0, -0.41, 0), col.darkened(0.15)).scale = Vector3(1.0, 1.0, 0.86)
-	for a in range(0, 360, 30):  # laskokset
-		var f := B.mesh(sk, B.boxm(Vector3(0.012, 0.4, 0.012)), Vector3(cos(deg_to_rad(a)) * 0.205, -0.21,
-			sin(deg_to_rad(a)) * 0.175), col.darkened(0.1))
-		f.rotation = Vector3(sin(deg_to_rad(a)) * -0.18, 0, cos(deg_to_rad(a)) * 0.18)
-	for k in (7 if flowers else 0):  # valkoiset kukat helmassa (työasussa ei)
-		var a := k * TAU / 7.0
-		B.mesh(sk, B.sphere(0.012, 6), Vector3(cos(a) * 0.22, -0.32, sin(a) * 0.19), Color(1, 1, 1))
-	c.attach("pelvis", sk, Vector3(0, 0.08, -0.01))
+## Laskostettu hame vartalon mitoista, luustoon sidottuna (hame.gd): polvipituinen, long = nilkkoihin (look.skirt_long).
+static func add_skirt(c: Node3D, col: Color, long := false) -> void:
+	load("res://scripts/hame.gd").lisaa(c, col, long)
 
 
 ## Olkaimeton satiinimekko polviin (Minttu, Jessica Rabbit -tyylinen siluetti omin värein): yläosa maalataan vartaloon
