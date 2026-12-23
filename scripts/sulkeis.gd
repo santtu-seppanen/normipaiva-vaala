@@ -598,7 +598,10 @@ func _korkeus_dy(nilkat: Dictionary) -> float:
 func _jalka_ik(lr: String, nilkka: Vector3, kierto: Basis, lonkka_w := 1.0, polvi_eteen := 0.0) -> void:
 	if _jh.has(lr):
 		var he := smoothstep(0.0, 1.0, float(_jh.t) / float(_jh.T))
-		nilkka = (_jh[lr][0] as Vector3).lerp(nilkka, he)
+		if String(_jh.get("maassa", "")) == lr:  # maahan lukittu jalka: vain korkeus häivytetään
+			nilkka.y = lerpf((_jh[lr][0] as Vector3).y, nilkka.y, he)
+		else:
+			nilkka = (_jh[lr][0] as Vector3).lerp(nilkka, he)
 		kierto = Basis((_jh[lr][1] as Quaternion).slerp(kierto.get_rotation_quaternion(), he))
 		polvi_eteen = maxf(polvi_eteen, 1.0 - he)  # juoksun jalkaterä voi osoittaa taakse: polvi ei saa kääntyä sen mukana
 	_jv[lr] = [nilkka, kierto.get_rotation_quaternion()]
@@ -1971,7 +1974,7 @@ func _juoksu_isku(vasen: bool) -> void:
 	if tav == "kaynti":
 		var pit: float = ch.anim_length(MARSSI)
 		_yh = {"y": ch.model.position.y, "t": 0.0}
-		_jh = {"t": 0.0, "T": 0.22, "_l": _jv["_l"], "_r": _jv["_r"]}
+		_jh = {"t": 0.0, "T": 0.22, "_l": _jv["_l"], "_r": _jv["_r"], "maassa": "_l"}
 		ch.play(MARSSI, 0.18, pit * TAHTI / 2.0)
 		ch.anim.seek(0.0, true)
 		tila = "mars"
@@ -1979,7 +1982,8 @@ func _juoksu_isku(vasen: bool) -> void:
 		_vaihe_ed = 0.0
 		_mw = 1.0
 		_ak = 1.0
-		_pros = {"_l": {}, "_r": {}}
+		# Vasen jalka osui juuri maahan: se lukitaan siihen, missä se on, eikä marssin animaation iskukohtaan (liukuisi 11 cm).
+		_pros = {"_l": {"w": ch.transform * (_jv["_l"][0] as Vector3), "yaw": ch.rotation.y, "n": 1.0, "ed": 0.0}, "_r": {}}
 		_pros_w = 1.0
 		_pros_pakko = 0.5
 		_jx = {}
