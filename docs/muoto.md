@@ -56,3 +56,9 @@ Testit:
   painaa päältä, sormet kiertyvät kumin ympäri. Käsivarsi on olkapäästä ranteeseen 0,53 m, joten lantio ja etunoja on valittu niin,
   että ranne yltää kahvaan. Jos nojaa muutetaan (keulinta, osuma turnajaisissa), tarkista, että käsi yltää yhä.
 - **Jalat:** kengänpohja vaakaan jalkatapin päälle; polvet tankin sivuille. Tankin takapää on reisien kohdalla kapea.
+
+## Univormun osat hahmon pintaan (`univormu.gd`)
+
+`Univormu.keisari(hahmo, takin_vari)` tekee keisarin kyydin tsaarille pystykauluksen, kaksi nappiriviä, olkanauhan koko vartalon ympäri,
+epoletit ja rintatähden. Paikat mitataan paidan pinnasta (`Pose.limb_points`, `_sade` = pinnan etäisyys pisteestä suuntaan), joten osat
+eivät leiju eivätkä uppoa, vaikka hahmon koko muuttuu. Kutsu vasta, kun hahmo on asennossaan (`Pose.sit`) ja yksi ruutu on kulunut.
