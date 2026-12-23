@@ -840,7 +840,7 @@ func _draw_ui() -> void:
 		_ui.draw_string(font, nr.position + Vector2(0, 27 * k), _note, HORIZONTAL_ALIGNMENT_CENTER, nw, int(19 * k), _flash_col)
 	if phase == "loppu":
 		var bw := 560 * k
-		var bp := Vector2((s.x - bw) * 0.5, s.y * 0.3)
+		var bp := Vector2((s.x - bw) * 0.5, s.y * 0.05)  # ylhäällä keskellä: kersantin loppupuhe on rivin korkeudella
 		MG.box(_ui, Rect2(bp, Vector2(bw, 100 * k)), Color(0.96, 0.92, 0.8, 0.95), 8, 0, Color(0.35, 0.25, 0.15), 3)
 		_ui.draw_string(font, bp + Vector2(20, 42) * k, "Sulkeiset: %d / %d oikein" % [oikein, komentoja], HORIZONTAL_ALIGNMENT_LEFT, bw - 40 * k, int(26 * k), Color(0.12, 0.08, 0.05))
 		_ui.draw_string(font, bp + Vector2(20, 78) * k, "Arvosana: %s" % grade(), HORIZONTAL_ALIGNMENT_LEFT, bw - 40 * k, int(22 * k), Color(0.35, 0.22, 0.1))
