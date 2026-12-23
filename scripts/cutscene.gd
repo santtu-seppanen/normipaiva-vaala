@@ -2098,10 +2098,13 @@ func _underwater() -> Node3D:
 	pohja.mesh = pm
 	pohja.material_override = B.shader_mat("res://shaders/jarvenpohja.gdshader")
 	root.add_child(pohja)
-	for k in 14:
+	for k in 14:  # pyöristyneet luonnonkivet puoliksi hiekassa
 		var r := rng.randf_range(0.15, 0.6)
-		B.mesh(root, B.sphere(r, 10), Vector3(rng.randf_range(-9, 9), r * 0.3, rng.randf_range(-16, 16)),
-			Color(0.42, 0.42, 0.38).darkened(rng.randf_range(0.0, 0.3)))
+		var kivi := B.mesh(root, B.kivi_mesh(k, r), Vector3(rng.randf_range(-9, 9), r * 0.12, rng.randf_range(-16, 16)), Color.WHITE)
+		kivi.scale = Vector3(1.25, 0.6, 1.0)
+		kivi.rotation.y = k * 1.7
+		var harmaa := rng.randf_range(0.36, 0.5)
+		kivi.material_override = B.shader_mat("res://shaders/kallio.gdshader", {"savy": Color(harmaa, harmaa, harmaa * 0.92), "sammal": 0.3})
 	# Kaislat: kaarevat, kärkeä kohti kapenevat lehdet tuppaina. Uintilinja ja kameran reitit (x -2,2, 0,8 ja 1,6) jäävät vapaiksi.
 	var lehdet := [_kaisla(0.18), _kaisla(0.34), _kaisla(0.5)]
 	var vihreat: Array = []
@@ -2150,6 +2153,15 @@ func _underwater() -> Node3D:
 		ray.position = Vector3(rng.randf_range(-5, 5), 2.6, rng.randf_range(-10, 8))
 		ray.rotation = Vector3(0.25, rng.randf_range(0, PI), 0.15)
 		ray.set_meta("sway", rng.randf() * TAU)
+	# Pinnan läpi siivilöityvä valo: muuten uimari ja kalat ovat mustia siluetteja sumua vasten.
+	var valo := OmniLight3D.new()
+	valo.light_color = Color(0.72, 1.0, 0.9)
+	valo.light_energy = 2.2
+	valo.omni_range = 16.0
+	valo.omni_attenuation = 0.6
+	valo.shadow_enabled = false
+	root.add_child(valo)
+	valo.position = Vector3(1.6, 4.4, -1.5)
 	# Aurinko pinnan läpi: pehmeä hehku ylhäällä.
 	var kehra := MeshInstance3D.new()
 	var kq := QuadMesh.new()
@@ -3240,8 +3252,12 @@ func maatila_sato(dryer: Node3D, ground: Callable, isanta_look: Dictionary, spea
 		var up := clampf(s / 0.9, 0.0, 1.0)
 		up = up * up * (3.0 - 2.0 * up)
 		var low := Vector3(0.12, 1.0, -0.28)
-		var nose := head0 + Vector3(0.0, 0.04, -0.13)  # Head-luu on pään tyvellä: nenä hieman ylempänä
-		var tgt := low.lerp(nose, up) + Vector3(0, sin(s * 7.0) * 0.006 * up, 0)
+		# Kohde on ranne: nyrkki jatkuu siitä n. 10 cm vasemmalle, joten ranne kasvojen oikealle puolelle ja eteen (ennen nyrkki
+		# meni parran läpi vasemmalle olalle ja jyvät valuivat olkapäälle). Haistamisen jälkeen koura rinnan eteen.
+		var nose := head0 + Vector3(0.13, 0.0, -0.25)
+		var rinta := head0 + Vector3(0.14, -0.27, -0.4)
+		var alas := smoothstep(2.2, 2.9, s)
+		var tgt := low.lerp(nose, up).lerp(rinta, alas) + Vector3(sin(s * 7.0) * 0.008 * alas, sin(s * 7.0) * 0.006 * up, 0)
 		isa.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", tgt, tgt + Vector3(0.3, -0.6, 0.15))  # kyynärpää alas: ei silmien edessä
 		# Pää painuu kouraan haistamaan, sitten nyökkäys.
 		var nod := 0.0
@@ -3250,7 +3266,7 @@ func maatila_sato(dryer: Node3D, ground: Callable, isanta_look: Dictionary, spea
 		elif s > 3.6:
 			nod = 0.18 * absf(sin((s - 3.6) * 5.0)) * clampf(5.6 - s, 0.0, 1.0)
 		_bone_turn(isa, "Head", 0.0, 0.0, nod)
-		if s > 2.2 and not trickle.emitting:
+		if s > 2.8 and not trickle.emitting:
 			trickle.emitting = true
 		if s > 2.6 and not spoke:
 			spoke = true
@@ -3258,7 +3274,7 @@ func maatila_sato(dryer: Node3D, ground: Callable, isanta_look: Dictionary, spea
 			bubble.text = "%s: %s" % [speaker, lines[0]]
 		var cp := isa.to_global(head0 + Vector3(-0.62, -0.04, -1.12))  # edestä vasemmalta: kasvot vapaana, oikea käsi takana
 		_cam.global_position = cp
-		_cam.look_at(isa.to_global(head0.lerp(tgt, 0.45)), Vector3.UP)
+		_cam.look_at(isa.to_global(head0 + Vector3(0.05, -0.12, -0.14)), Vector3.UP)
 		await get_tree().process_frame
 	trickle.emitting = false
 	handful.visible = false
