@@ -15,6 +15,9 @@ static var far_limit := 0.0
 ## asettaa joka ruudulla, tyhjä = HUD piilossa). Guard-kupla, joka osuisi niiden kohdalle, siirretään sivuun (puhujan
 ## pään korkeudelle) tai pieni matka alas, jotta repliikki ei jää kellon alle (V-240, Siitarin baarimikko yläkamerassa).
 static var hud_rects: Array[Rect2] = []
+## Välianimaation yläpalkin korkeus (osuus ruudusta, cutscene.gd _layout_bars; 0 = ei välianimaatiota). Kohtauksen kupla
+## (guard = false) lasketaan palkin alle ja pidetään sivureunojen sisällä, eikä se kasva kaukopolttovälillä (_palkin_alle).
+static var ylapalkki := 0.0
 
 var rest := Vector3.ZERO  # kuplan paikka hahmon kehyksessä ilman siirtoa
 var guard := true
@@ -132,7 +135,11 @@ func _process(_delta: float) -> void:
 		var vc := get_viewport().get_camera_3d()
 		_culled = far_limit > 0.0 and vc != null and vc.global_position.distance_to(global_position) > far_limit
 		visible = not _culled
-	if not guard or text == "":
+	if not guard:
+		if ylapalkki > 0.0 and text != "":
+			_palkin_alle()
+		return
+	if text == "":
 		return
 	position = rest
 	var cam := get_viewport().get_camera_3d()
@@ -183,3 +190,26 @@ func _avoid_hud(cam: Camera3D, lines: float) -> void:
 		else:
 			global_position -= cam.global_transform.basis.y * (down * per_px)
 			r.position.y += down
+
+
+const FOV_TAYSI := 46.0  # tätä pidemmällä polttovälillä kiinteän kokoinen kupla kasvaisi ruudulla: pikselikoko pienenee
+var _pikseli := 0.0  # kuplan oma pixel_size
+
+
+## Kohtauksen koodi asettaa kuplan paikan joka ruudulla, joten siirto tehdään offsetilla (pikseleitä, ei muuta paikkaa).
+func _palkin_alle() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.projection != Camera3D.PROJECTION_PERSPECTIVE or cam.is_position_behind(global_position):
+		return
+	if _pikseli == 0.0:
+		_pikseli = pixel_size
+	var half := tan(deg_to_rad(cam.fov) / 2.0)
+	pixel_size = _pikseli * minf(1.0, half / tan(deg_to_rad(FOV_TAYSI) / 2.0))
+	var vp := get_viewport().get_visible_rect().size
+	var ls := pixel_size * vp.y / (2.0 * half)  # kuplan pikseli ruudun pikseleinä
+	var f: Font = font if font != null else ThemeDB.fallback_font
+	var koko := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size) * ls
+	var p := cam.unproject_position(global_position)
+	var ala := maxf(0.0, vp.y * ylapalkki + MARGIN - (p.y - koko.y))
+	var x := clampf(p.x, koko.x / 2.0 + MARGIN, maxf(koko.x / 2.0 + MARGIN, vp.x - koko.x / 2.0 - MARGIN)) - p.x
+	offset = Vector2(x, -ala) / ls

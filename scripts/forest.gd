@@ -53,6 +53,7 @@ var _far_end := 1000.0  # kaukotason loppu: usva peittää puut näkyvyysetäisy
 ## Lähi- ja keskitason rajat laatutason mukaan (_setup): matalalla raskaat korttilatvukset vain lähimmille puille.
 ## Asetuksen muutos tulee voimaan, kun metsä rakennetaan seuraavan kerran.
 var near_end := NEAR_END
+var lahi_kerroin := 1.0  # tarkkojen puiden matkan kerroin (matkamaisema.gd: välianimaatiossa tarkat puut kauemmas)
 var mid_end := MID_END
 
 
@@ -209,7 +210,7 @@ func load_list(trees: Array, seed := 1) -> void:
 func _setup(raw_a: PackedByteArray, raw_b: PackedByteArray, w: int, h: int) -> void:
 	_far_end = Settings.view_far() + 100.0
 	var q: int = Settings.get_v("quality")
-	near_end = [45.0, 55.0, 70.0, NEAR_END][q]
+	near_end = float([45.0, 55.0, 70.0, NEAR_END][q]) * lahi_kerroin
 	mid_end = [200.0, 220.0, 240.0, MID_END][q]
 	data_a = raw_a.to_float32_array()
 	_tex_a = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBAF, raw_a))

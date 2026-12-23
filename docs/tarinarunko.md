@@ -447,7 +447,8 @@ puoleiseen seinään tulee ovi ja rapun kyltti (`B.sign_plate`): Helenan vuokrai
 12:een, Valjuksen ilmoitus ja kuriirin kämppä Lehtikankaalle Sudenpolku 4:ään (90-luvun kerrostalot OSM:stä). Ovi kysyy
 kerran, kun 200 mk on koossa (vähemmällä se kertoo summan); suostuttua raha lähtee, yö on Valjuksessa ja muuttopäivän aamuna
 loppukohtaus pelataan kämpän ovella (`cutscene.gd tarina_loppu`: muuttolaatikot, lopun hahmot 3D:nä, repliikit,
-otsikko ja jälkikirjoitus, kamera rajataan laskemalla). Loppu kirjataan päiväkirjaan LOPPU-merkinnäksi (`endings.gd
+otsikko ja jälkikirjoitus, kamera rajataan laskemalla). Otsikon alla on lopun oma jälkikuva (`loppukuvat.gd`: putka, Paapelin piha,
+kuriirin kämppä, kesken jääneet kahvit, katu, peli-ilta tai kanto). Loppu kirjataan päiväkirjaan LOPPU-merkinnäksi (`endings.gd
 TARINA`). Loppujen 1–3 ja 7 jälkeen herätään Paapelin kuistilla (1–3: velka ja kuumuus nollaan), loppujen 4–6 jälkeen
 jatketaan kämpän ovelta, ja ovi on koti. Jos peli suljetaan yön ja kohtauksen välissä, kohtaus alkaa aamulla alusta.
 Liput `muuttoraha`, `muutettu`, `loppu_nahty` ja `loppu_<n>`.
@@ -466,7 +467,7 @@ Tarkistetaan ylhäältä alas, ja ensimmäinen täyttyvä valitaan. Jokainen lop
 | 3 | **Kuriiri** | tie pimeä, velka maksettu, ei pidätystä | Rahaa on, hieno kämppä (Lehtikangas tai keskusta asunnon mukaan), Helena ei vastaa puhelimeen, Santtu ei soita. Sankari pelaa yksin peliään. Loppuruutu: "HUUMEET ON VAARALLISIA. OIKEASTI." |
 | 4 | **Harmaa mies** | tie harmaa, Helena ≥ 60 | Yhteinen kämppä, koju torilla. Helena katsoo kassalaatikkoa pitkään: "Mistä nää tavarat oikein tulee?" Elämä on uomissaan, melkein. Santtu tulee tupaantuliaisiin, mutta jättää kahvit kesken. |
 | 5 | **Yksin Kajaanissa** | kaikki muu: Helena < 60 (tai lähti), tai puhdas tie ilman Santun luottamusta 70 | Yksiö, työvuoro tehtaalla, illalla puhelu Santulle. "Ens lauantaina saunaan?" Hiljainen, mutta toiveikas: Helena ohittaa kadulla ja hymyilee. |
-| 6 | **Normipäivä** | tie puhdas, Helena ≥ 60, Santun luottamus ≥ 70 | Lauantai: muuttokuorma Talbotissa, Masa ajaa, Santtu tuo savukalaa. Illalla kerrostalon saunassa sankari näyttää Helenalle uuden pelinsä, jossa Helena on mukana. Helena: "No, ihan näytän ittelleni." Paras loppu. |
+| 6 | **Normipäivä** | tie puhdas, Helena ≥ 60, Santun luottamus ≥ 70 | Lauantai: muuttokuorma Talbotissa, Masa ajaa, Santtu tuo savukalaa. Illalla saunan jälkeen sankari näyttää Helenalle uuden pelinsä, jossa Helena on mukana. Helena: "No, ihan näytän ittelleni." Paras loppu. |
 | 7 | **Paapelin isäntä** (salainen) | luottamus 100, tynnyrisauna, pelattu Neittävän Open ja kaikki Paapelin legendat (savusauna, tynnyrisauna, mökkibileet), Helena ≥ 80; tarkistetaan ennen 6:ta | Muuttoaamuna Santtu ilmoittaa lähtevänsä siskonsa luo Ouluun ja ojentaa mökin avaimet. Valinta: Kajaani (loppu 6) tai jäädä. Jäädessä Helena muuttaa Paapeliin, ja sankarista tulee se, joka istuu kannolla kahvikupin kanssa. |
 
 Loppujen 1–3 jälkeen jatko alkaa Paapelista: velka on nollattu ja kuumuus 0, ja vain päiväkirja muistaa.

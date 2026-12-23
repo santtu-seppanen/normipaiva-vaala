@@ -9470,9 +9470,6 @@ func _build_north() -> void:
 	rep.name = "Jarviseutu"
 	rep.set_process(false)
 	add_child(rep)
-	var lakes := {}
-	for nl in data.get("north_lakes", []):
-		lakes[nl.name] = float(nl.level)
 	var put := func(fn: String, key: String, wl_mokki: float, wl_game: float) -> void:
 		var a: Vector2 = _north_anchor[key][0]
 		var n0 := rep.get_child_count()
@@ -9510,7 +9507,9 @@ func _build_north() -> void:
 	if _north_anchor.has("beach"):
 		var bd: Vector2 = _site_dir(rep._beach_dir).normalized()
 		beach_tf = Transform3D(Basis(Vector3.UP, atan2(bd.x, bd.y)), beach_pos)
-		beach_wl = lakes.get(M.BEACH_LAKE, beach_pos.y)
+		# Pinta maastosta kuten Keskimmäisellä: tie.json:n järvitaso (122,74) on Taka-Salmisella 11 m liian matala, ja uimari
+		# ui pohjan alla (välianimaatio swim_dive).
+		beach_wl = water_y(beach_pos.x + bd.x * 6.0, beach_pos.z + bd.y * 6.0)
 		doors.append({"id": "salminen", "pos": beach_pos - Vector3(bd.x, 0, bd.y) * 2.0, "out": Vector3.ZERO,
 			"text": "Uimaan: Salminen, maailman paras uimaranta", "walk": true, "r": 7.0})
 	if _north_anchor.has("laavu"):
