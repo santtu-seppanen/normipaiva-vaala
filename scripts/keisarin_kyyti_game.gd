@@ -19,6 +19,9 @@ const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Lakit := preload("res://scripts/lakit.gd")
+const Pose := preload("res://scripts/pose.gd")
+const Seat := preload("res://scripts/seat.gd")
+const Univormu := preload("res://scripts/univormu.gd")
 
 const LEN := 420.0             # matka lähtöpaikalta rantaan (m)
 const ROAD_HALF := 2.3
@@ -37,6 +40,8 @@ const BRAKE := 2.2
 const MUD_DRAG := 1.3
 const TILT_DECAY := 1.5
 const SEAT_Y := 1.195
+const KEISARIN_VIHREA := Color(0.08, 0.22, 0.14)
+const NOJA := 10.0             # selkänojan kallistus asteina (+ = yläreuna taakse)
 const GRADES := [[0.8, "Kiitettävä"], [0.55, "Hyvä"], [0.3, "Välttävä"], [0.0, "Heikko"]]
 ## Esteet ovat viidellä kaistalla 0,75 m välein ja pyörät 1,48 m erillään: kaistalla j oleva este osuu pyörään, kun
 ## kiesit ovat viereisellä kaistalla, ja menee ohi samalla kaistalla (kuoppa pyörien välistä) tai kahden kaistan päässä.
@@ -67,6 +72,7 @@ var _head: Node3D
 var _wheels: Array[Node3D] = []
 var _driver: Node3D
 var _tsar: Node3D
+var _ajaja_istuu := false      # ajaja sovitettu penkille (_istuta), kädet ohjaksille
 var _dh: Node3D                # ajajan pidike (kiesien kehyksessä)
 var _reins: Array[MeshInstance3D] = []
 var _obst: Array = []          # {kind, z, x, r, node, hit}
@@ -627,12 +633,12 @@ func _build_cart() -> void:
 		_box(_cart, Vector3(0.05, 0.05, 0.5), Vector3(sd * 0.58, 1.36, 0.36), green.darkened(0.15), Vector3(-18.0, 0, 0))  # käsinoja
 	_box(_cart, Vector3(1.16, 0.5, 0.04), Vector3(0, 0.98, 0.58), green)
 	_box(_cart, Vector3(1.1, 0.03, 0.012), Vector3(0, 1.12, 0.605), gold)
-	_box(_cart, Vector3(1.16, 0.5, 0.04), Vector3(0, 0.99, -0.8), green, Vector3(14.0, 0, 0))            # keulalauta
-	_box(_cart, Vector3(1.1, 0.03, 0.012), Vector3(0, 1.16, -0.87), gold, Vector3(14.0, 0, 0))
+	_box(_cart, Vector3(1.16, 0.5, 0.04), Vector3(0, 0.99, -0.8), green, Vector3(-14.0, 0, 0))           # keulalauta (yläreuna eteen, -Z)
+	_box(_cart, Vector3(1.1, 0.03, 0.012), Vector3(0, 1.16, -0.87), gold, Vector3(-14.0, 0, 0))
 	_box(_cart, Vector3(1.1, 0.4, 0.44), Vector3(0, 0.945, 0.3), green.darkened(0.1))                   # istuinlaatikko
 	_box(_cart, Vector3(1.06, 0.05, 0.42), Vector3(0, SEAT_Y - 0.025, 0.3), Color(0.55, 0.1, 0.12))     # tyyny (yläpinta SEAT_Y)
-	_box(_cart, Vector3(1.12, 0.5, 0.06), Vector3(0, 1.45, 0.56), green, Vector3(-10.0, 0, 0))          # selkänoja
-	_box(_cart, Vector3(1.0, 0.36, 0.03), Vector3(0, 1.45, 0.525), Color(0.55, 0.1, 0.12), Vector3(-10.0, 0, 0))
+	_box(_cart, Vector3(1.12, 0.5, 0.06), Vector3(0, 1.45, 0.56), green, Vector3(NOJA, 0, 0))          # selkänoja (yläreuna taakse, +Z)
+	_box(_cart, Vector3(1.0, 0.36, 0.03), Vector3(0, 1.45, 0.525), Color(0.55, 0.1, 0.12), Vector3(NOJA, 0, 0))
 	_box(_cart, Vector3(0.72, 0.3, 0.36), Vector3(0, 0.9, 0.8), Color(0.36, 0.24, 0.14))                # matka-arkku
 	for sx: float in [-0.22, 0.22]:
 		_box(_cart, Vector3(0.05, 0.31, 0.37), Vector3(sx, 0.9, 0.8), LEATHER)
@@ -650,27 +656,37 @@ func _build_cart() -> void:
 		var grip: Dictionary = Ote.solve(_driver, lr, 0.012)
 		if not grip.is_empty():
 			_driver.set_grip(lr, grip.rots)
-	# Keisari: tummanvihreä univormu, punainen kaulus, kultaiset epoletit ja napit, vaaleansininen olkanauha ja kaksikolkka.
+	# Keisari: tummanvihreä univormu (kaulus, epoletit, napit ja olkanauha istumisen jälkeen, _istuta) ja kaksikolkka.
 	var th := Node3D.new()
 	th.position = Vector3(0.28, SEAT_Y - 0.45, 0.28)
 	_cart.add_child(th)
-	_tsar = Looks.make(th, {"model": "male", "shirt": Color(0.08, 0.22, 0.14), "pants": Color(0.93, 0.92, 0.88), "shoes": Color(0.06, 0.05, 0.05),
+	_tsar = Looks.make(th, {"model": "male", "shirt": KEISARIN_VIHREA, "pants": Color(0.93, 0.92, 0.88), "shoes": Color(0.06, 0.05, 0.05),
 		"hair": "Hair_SimpleParted", "hair_color": Color(0.72, 0.56, 0.36), "height": 1.78, "stripes": false, "mpfb_shirt": "long", "mpfb_pants": "long"})
 	_tsar.play("Sitting_Idle", 0.0)
-	var u := Node3D.new()
-	var gold2 := Color(0.85, 0.68, 0.22)
-	B.mesh(u, B.cyl(0.064, 0.068, 0.055, 14), Vector3(0, 0.035, 0.035), Color(0.7, 0.1, 0.1))
-	B.mesh(u, B.cyl(0.066, 0.066, 0.012, 14), Vector3(0, 0.062, 0.035), gold2)
-	for k in 5:
-		_ball(u, Vector3(0, -0.03 - k * 0.05, -0.018 - k * 0.004), Vector3(0.011, 0.011, 0.008), gold2, 6)
-	_box(u, Vector3(0.07, 0.4, 0.014), Vector3(0.0, -0.13, -0.03), Color(0.45, 0.65, 0.85), Vector3(0, 0, 38.0))  # olkanauha
-	_ball(u, Vector3(-0.08, -0.07, -0.03), Vector3(0.03, 0.03, 0.01), gold2, 8)                                 # rintatähti
-	for sd: float in [-1.0, 1.0]:
-		_box(u, Vector3(0.12, 0.022, 0.1), Vector3(sd * 0.2, 0.0, 0.1), gold2)
-		for f in 4:
-			_box(u, Vector3(0.02, 0.05, 0.02), Vector3(sd * 0.25, -0.03, 0.06 + f * 0.027), gold2.darkened(0.1))
-	_tsar.attach("spine_03", u, Vector3(0, 0.2, -0.105))
 	Lakit.kaksikolkka(_tsar)
+	_istuta([[_driver, -0.3], [_tsar, 0.3]])
+
+
+## Istujat kiesien penkille: lantio tyynylle, selkä nojaan, jalkapohjat pohjalautaan ja kädet reisille (Pose.sit). Ajajan
+## kädet siirtyvät sen jälkeen ohjaksille (_sync). Verkko paistetaan vasta muutaman ruudun kuluttua.
+func _istuta(parit: Array) -> void:
+	var osat := Seat.collect(_cart)
+	var nb := Basis(Vector3.RIGHT, deg_to_rad(NOJA))
+	for i in 7:
+		await get_tree().process_frame
+	for par: Array in parit:
+		var paikka := Node3D.new()
+		paikka.position.x = par[1]
+		_cart.add_child(paikka)
+		var omat := []
+		for o: Array in osat:
+			omat.append([paikka.transform.affine_inverse() * (o[0] as Transform3D), o[1], o[2]])
+		Seat.spot(paikka, {"seat": Vector3(0, SEAT_Y, 0.3), "front": Vector3.FORWARD, "depth": 0.42, "width": 0.5, "solids": omat,
+			"back": {"p": Vector3(0, 1.45, 0.51), "n": nb * Vector3.FORWARD}})
+		Pose.sit(par[0], paikka, Pose.RENTO)
+	_ajaja_istuu = true
+	await get_tree().process_frame  # luiden kiinnitykset uuteen asentoon
+	Univormu.keisari(_tsar, KEISARIN_VIHREA)
 
 
 # --- Kulku ------------------------------------------------------------------------------------------------------------
@@ -954,10 +970,13 @@ func _sync(delta: float) -> void:
 	for i in 2:
 		var lr: String = ["_l", "_r"][i]
 		var s2 := -1.0 if i == 0 else 1.0
-		var hp := Vector3(s2 * 0.13 + 0.1, 0.66 + (0.05 if s2 * pull > 0.2 else 0.0), -0.36 + 0.08 * maxf(0.0, s2 * pull) + (0.06 if _v < 1.0 else 0.0))
+		# Nyrkit vatsan edessä kyynärpäät koukussa, peukalo ylöspäin: matka olkapäästä jää käsivarren mittaa lyhyemmäksi.
 		var sh: Vector3 = _driver.bone_position("upperarm" + lr)
-		_driver.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, hp, sh + Vector3(s2 * 0.5, -0.4, 0.1))
-		var a: Vector3 = _cart.transform * (_dh.transform * (hp + Vector3(0, 0.0, -0.07)))
+		var hp := Vector3(s2 * 0.11 + 0.01, sh.y - 0.2 + (0.04 if s2 * pull > 0.2 else 0.0), sh.z - 0.38 + 0.08 * maxf(0.0, s2 * pull) + (0.04 if _v < 1.0 else 0.0))
+		if _ajaja_istuu:
+			_driver.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, hp, sh + Vector3(s2 * 0.12, -0.5, 0.15))
+			_driver.set_ik_orient("arm" + lr, Pose.palm_basis(_driver, lr, Vector3(0, -0.2, -1), Vector3(-s2, 0, 0)), 1.0)
+		var a: Vector3 = _cart.transform * (_dh.transform * (_driver.transform * (_driver.bone_position("hand" + lr) + Vector3(-s2 * 0.02, -0.035, -0.07))))
 		var b: Vector3 = _horse.transform * (_head.transform * Vector3(s2 * 0.1, -0.24, -0.33))
 		var bs := _basis_y(b - a)
 		bs.y *= a.distance_to(b)
