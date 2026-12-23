@@ -107,6 +107,8 @@ func run() -> void:
 			await _kuva("%s_%04.1f" % [laji, s])
 			var rivi := []
 			for i in hs.size():
+				if not is_instance_valid(hs[i]):  # kohtaus päättyi kuvanoton aikana
+					continue
 				var ch: Node3D = hs[i]
 				var paa: Vector3 = ch.global_position + Vector3(0, 1.8, 0)
 				rivi.append("%d:%s" % [i, "taka" if cam.is_position_behind(paa) else str(cam.unproject_position(paa).round())])

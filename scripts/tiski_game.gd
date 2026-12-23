@@ -54,6 +54,7 @@ var _wobble := 0.0
 var _shake := 0.0
 var _busy_t := -1.0  # nosto tai särkyminen käynnissä
 var _t := 0.0
+var _kiilsi := false  # puhtaan astian kiilto kerran astiaa kohti
 var _done := false
 var _layer: CanvasLayer
 var _info: Label
@@ -242,6 +243,7 @@ func _build_scene() -> void:
 
 ## Pestävä astia altaassa: muodot astiatyypin mukaan, likaläiskät omilla materiaaleillaan (haalistuvat hangatessa).
 func _new_dish() -> void:
+	_kiilsi = false
 	_dirt = 1.0
 	if _dish != null:
 		_dish.queue_free()
@@ -434,7 +436,7 @@ func _build_hud() -> void:
 	_layer.layer = 6
 	add_child(_layer)
 	_info = _label(24, 40.0)
-	_sub = _label(22, -130.0)
+	_sub = _label(22, -146.0)
 	_sub.add_theme_color_override("font_color", Color(1.0, 0.9, 0.55))
 	_krash = _label(72, 0.0)
 	_krash.anchor_top = 0.42
@@ -556,8 +558,46 @@ func _scrub(dir: int) -> void:
 	_wobble = 1.0
 	Sfx.play("airo", -12.0, randf_range(1.2, 1.5))
 	_splash(DISH_AT + Vector3(dir * 0.06, 0.03, 0.0), 4)
+	if _dirt <= 0.0 and not _kiilsi:
+		_kiilsi = true
+		_kiilto()
 	if _dirt <= 0.0 and randf() < 0.5:
 		_say(LINES.clean.pick_random())
+
+
+## Puhdas astia välähtää kerran: nelisakarainen kiilto reunassa merkkinä siitä, että sen voi nostaa.
+func _kiilto() -> void:
+	var n := Node3D.new()
+	n.position = DISH_AT + Vector3(-0.075, float(_dish.get_meta("top")) + 0.012, -0.03)
+	n.scale = Vector3.ONE * 0.01
+	add_child(n)
+	n.look_at(_cam.global_position, Vector3.UP)
+	for k in 2:
+		var pm := PrismMesh.new()
+		for s: float in [-1.0, 1.0]:
+			pm.size = Vector3(0.008, 0.045, 0.0005)
+			var sakara := _mesh(n, pm, Vector3(0, s * 0.0225, 0).rotated(Vector3.BACK, k * PI / 2.0), Color.WHITE)
+			sakara.rotation = Vector3(0, 0, k * PI / 2.0 + (PI if s < 0.0 else 0.0))
+			var kirkas := B.unshaded(Color(1.0, 1.0, 0.94))
+			kirkas.no_depth_test = true  # kiilto on heijastus: lautanen ei peitä sen sakaroita
+			kirkas.render_priority = 2
+			sakara.material_override = kirkas
+	var tw := create_tween()
+	tw.tween_property(n, "scale", Vector3.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "scale", Vector3.ONE * 0.01, 0.26).set_ease(Tween.EASE_IN)
+	tw.tween_callback(n.queue_free)
+
+
+## Nostettavasta astiasta tippuu vettä altaaseen.
+func _tippuu() -> void:
+	for k in 7:
+		await get_tree().create_timer(0.05).timeout
+		if _done or not is_instance_valid(_dish) or not _dish.visible:
+			return
+		var d := _mesh(self, B.sphere(randf_range(0.003, 0.0055), 6), _dish.position + Vector3(randf_range(-0.05, 0.05), -0.02, randf_range(-0.02, 0.03)), Color(0.8, 0.9, 0.98))
+		var tw := create_tween()
+		tw.tween_property(d, "position:y", WATER_Y, 0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_callback(d.queue_free)
 
 
 ## Vaahtoa ja vesipisaroita lentää harjan kohdalta.
@@ -598,6 +638,7 @@ func _lift() -> void:
 	_rack_list.append(_cur())
 	var slot := _rebuild_rack()
 	slot.visible = false
+	_tippuu()
 	var tw := create_tween()
 	tw.tween_property(self, "_look_up", 1.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.parallel().tween_property(_dish, "position", CABINET_AT + slot.position + Vector3(0, 0.04, 0.12), 0.35)

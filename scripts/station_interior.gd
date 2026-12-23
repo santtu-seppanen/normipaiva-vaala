@@ -8,6 +8,7 @@ extends Node3D
 ## -Z = laiturin puoli (ovi laiturille ja ikkunat), -X = lippuluukku, +X = kaakeliuuni.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -347,8 +348,11 @@ func _build_furniture() -> void:
 	var tag := B.label(self, "LATE ♥ JONNA", Vector3(-HALF.x + 0.15, 1.6, 2.4), 26, Color(0.9, 0.2, 0.7))
 	tag.rotation.y = PI / 2.0
 	# Juoppojen pullot ja kassi lattialla.
-	for q in [Vector3(-1.2, 0.12, 1.05), Vector3(-0.9, 0.12, 1.15), Vector3(4.6, 0.12, -1.8)]:
-		B.mesh(self, B.cyl(0.04, 0.05, 0.25, 8), q, Color(0.25, 0.4, 0.2))
+	for q: Array in [["viini:viini", Juomat.pysty(Vector3(-1.2, 0, 1.05), 2.7), 0.3], ["viina:kossu", Juomat.pysty(Vector3(-0.9, 0, 1.15), 3.4), 0.15],
+			["viina:kossu", Juomat.maassa("viina", Vector3(4.6, 0, -1.8), 0.8, 1.7), 0.0]]:
+		var pullo := Juomat.tee(q[0], {"auki": true, "taso": q[2]})
+		pullo.transform = q[1]
+		add_child(pullo)
 	B.mesh(self, B.boxm(Vector3(0.4, 0.3, 0.25)), Vector3(-2.4, 0.15, 1.05), Color(0.9, 0.9, 0.88))
 
 

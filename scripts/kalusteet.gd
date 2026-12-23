@@ -1116,32 +1116,6 @@ static func urheilukassi(c := Color(0.13, 0.2, 0.48), tormays := true) -> Node3D
 	return root
 
 
-## Tyhjä oluttölkki: tila 0 pystyssä, 1 kyljellään, 2 rutattu. Ei merkkejä, vain värinauha.
-static func tolkki(c := Color(0.72, 0.74, 0.77), nauha := Color(0.15, 0.3, 0.7), tila := 0) -> Node3D:
-	var root := Node3D.new()
-	root.name = "Tolkki"
-	var runko := Node3D.new()
-	root.add_child(runko)
-	var metalli := StandardMaterial3D.new()
-	metalli.albedo_color = c
-	metalli.metallic = 0.7
-	metalli.roughness = 0.35
-	_osa(runko, B.cyl(0.033, 0.033, 0.1, 14), Vector3(0, 0.058, 0), metalli)
-	_osa(runko, B.cyl(0.0335, 0.0335, 0.035, 14), Vector3(0, 0.07, 0), B.mat(nauha))
-	_osa(runko, B.cyl(0.027, 0.033, 0.012, 14), Vector3(0, 0.114, 0), kromi())
-	_osa(runko, B.cyl(0.03, 0.026, 0.008, 14), Vector3(0, 0.004, 0), kromi())
-	_osa(runko, B.cyl(0.026, 0.026, 0.002, 14), Vector3(0, 0.121, 0), kromi())
-	_laatikko(runko, Vector3(0.018, 0.002, 0.01), Vector3(0, 0.123, 0.006), kromi())
-	match tila:
-		1:
-			runko.rotation_degrees = Vector3(0, 0, 90)
-			runko.position = Vector3(0.06, 0.033, 0)
-		2:
-			runko.scale = Vector3(1.15, 0.45, 1.0)
-			runko.rotation_degrees = Vector3(8, 0, 12)
-	return root
-
-
 ## Juliste (etu +Z, keskipiste origossa): paperi, painettu kuva ja otsikko kylttinä (B.sign_plate), nastat nurkissa.
 ## kuvio: 0 bändi (aurinko ja siluetit), 1 Leijonat (risti ja kultainen kilpi), 2 mopo, 3 maisemataulu kehyksineen.
 static func juliste(otsikko: String, pohja: Color, teksti: Color, kuvio := 0, koko := Vector2(0.5, 0.7),

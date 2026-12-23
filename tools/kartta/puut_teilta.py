@@ -3,7 +3,8 @@
 Leivonnat (mokki_puut.py, vaala_bake.py) karsivat puut päätieltä, mutta Vaalan sivuteille, kaduille, poluille ja
 radoille sekä mökin pihatielle jäi puita. Tämä lukee valmiin puut.bin:n, poistaa puut, joiden runko on
 piirretyn tien päällä tai alle MARGIN m sen reunasta, ja kirjoittaa tiedoston samassa muodossa (puiden
-lajit, latvukset ja satunnaisluvut säilyvät). Tienleveydet samat kuin pelin piirrossa (mokki.gd _build_waters_and_roads
+lajit, latvukset ja satunnaisluvut säilyvät). Vaalan ja Neittävän kartoilla myös puut, joiden runko on talon pohjan
+sisällä tai alle SEINA m seinästä: laserin kattokaikuja on luokiteltu puiksi, ja latvat kasvoivat katon läpi. Tienleveydet samat kuin pelin piirrossa (mokki.gd _build_waters_and_roads
 ja _build_yard_extras, vaala.gd _build_side_roads ja päätie). Ei tarvitse laserkeilauksen välimuistia.
 
 Ajo: venv/bin/python tools/kartta/puut_teilta.py [--mokki] [--vaala]  (oletus molemmat)
@@ -24,6 +25,7 @@ VAALA_TREES = os.path.join(ROOT, "assets", "vaala", "yksi", "puut.bin")
 VAALA_ROAD = os.path.join(ROOT, "assets", "vaala", "yksi", "tie.json")
 
 MARGIN = 0.8  # rungon etäisyys tien reunasta vähintään (latvus saa ulottua tien ylle)
+SEINA = 1.0  # rungon etäisyys talon seinästä vähintään
 SPECIES = 5
 
 # scripts/mokki.gd: mökin kehys karttakehyksessä ja pihatie taksipysäkiltä mökin taakse.
@@ -222,7 +224,7 @@ def filter_file(path, segs, label, polys=()):
             bad[near] |= in_poly(poly, t0[near, 0], t0[near, 2])
     names = ["mänty", "kuusi", "koivu", "haapa/muu", "pensas"]
     gone = ", ".join("%s %d" % (names[s], int((bad & (t1[:, 1] == s)).sum())) for s in range(SPECIES))
-    print("%s: %d puuta, teiltä ja poluilta pois %d (%s)" % (label, len(t0), int(bad.sum()), gone))
+    print("%s: %d puuta, teiltä, poluilta ja taloista pois %d (%s)" % (label, len(t0), int(bad.sum()), gone))
     if bad.any():
         write_onp3(path, t0[~bad], t1[~bad], fc, nc)
 
@@ -233,8 +235,12 @@ def filter_mokki():
 
 def filter_vaala(road_path=VAALA_ROAD, trees_path=VAALA_TREES):
     """Vaalan puut pois teiltä (oletus Vaalan kartta assets/vaala/yksi; Neittävän kartta assets/vaala/neittava, --neittava)."""
-    parkings = json.load(open(road_path, encoding="utf-8")).get("parkings", [])
-    filter_file(trees_path, vaala_segments(road_path), "Vaala", parkings)
+    d = json.load(open(road_path, encoding="utf-8"))
+    talot = [b["pts"] for b in d["buildings"] if len(b["pts"]) >= 3]
+    segs = vaala_segments(road_path)
+    for pts in talot:
+        segs += polyline(pts + pts[:1], SEINA - MARGIN)
+    filter_file(trees_path, segs, "Vaala", d.get("parkings", []) + talot)
 
 
 def main():

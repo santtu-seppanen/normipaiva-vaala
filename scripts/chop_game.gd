@@ -7,6 +7,7 @@ extends "res://scripts/kota_minigame.gd"
 
 signal split(halot: int)
 
+const Puupinta := preload("res://scripts/puupinta.gd")
 const BLOCK_TOP := 0.52
 const BLOCK_R := 0.29
 const LOG_R := 0.14
@@ -115,14 +116,6 @@ static func _top_y(x: float) -> float:
 	return LOG_L + TANS * x
 
 
-static func _wood_mat() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.9
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m
-
-
 static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color, n := Vector3.ZERO) -> void:
 	if n == Vector3.ZERO:
 		n = (b - a).cross(c - a).normalized()
@@ -185,7 +178,7 @@ static func log_piece(a0: float, a1: float, seg: int) -> Array:
 		pts.append(Vector3.ZERO)
 		pts.append(Vector3(0, LOG_L, 0))
 	var mesh := st.commit()
-	mesh.surface_set_material(0, _wood_mat())
+	mesh.surface_set_material(0, Puupinta.koivu(LOG_R))
 	return [mesh, pts]
 
 
@@ -442,6 +435,8 @@ func _resolve_hit() -> void:
 	var d := Vector2(top.x - _log_pos.x, top.z - _log_pos.z).length()
 	_shake = 1.0
 	if d > LOG_R + 0.01:
+		var maa := _ray_plane(BLOCK_TOP) if Vector2(_ray_plane(BLOCK_TOP).x, _ray_plane(BLOCK_TOP).z).length() < BLOCK_R else _ray_plane(0.0)
+		Roiskeet.palat3d(self, maa, WOOD_B if maa.y > 0.1 else Color(0.45, 0.36, 0.22), 14, 2.0, Vector3(0.022, 0.012, 0.018))
 		var low := _ray_plane(BLOCK_TOP)
 		if Vector2(low.x, low.z).length() < BLOCK_R:
 			Sfx.play("axe", -2.0, 0.6)
@@ -456,6 +451,7 @@ func _resolve_hit() -> void:
 		_split(d < PERFECT_R, _cracks >= 1 and d >= CLEAN_R)
 	elif d < STUCK_R:
 		_cracks += 1
+		Roiskeet.palat3d(self, top, FRESH, 10, 1.8)
 		_swing_hold = 0.9  # kirves jää hetkeksi kiinni
 		_say_kind("stuck")
 	else:
@@ -466,6 +462,7 @@ func _resolve_hit() -> void:
 		body.angular_velocity = Vector3.UP.cross(away) * 7.0
 		_standing.queue_free()
 		_standing = null
+		Roiskeet.palat3d(self, top, BARK, 12, 2.4)
 		Sfx.play("rattle_hard", -3.0, 0.9)
 		_say_kind("knock")
 		_wait("pick", 1.0)
@@ -489,6 +486,8 @@ func _split(perfect: bool, after_stuck: bool) -> void:
 	_standing = null
 	polkyt -= 1
 	halot_made += HALOT
+	var keski := xf.origin + Vector3(0, LOG_L * 0.8, 0)
+	Roiskeet.palat3d(self, keski, FRESH, 16, 3.0)
 	split.emit(HALOT)
 	Sfx.play("halko", 1.0)
 	_say_kind("perfect" if perfect else ("stuck_split" if after_stuck else "clean"))

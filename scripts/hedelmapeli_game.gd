@@ -10,6 +10,8 @@ signal finished(money: float)
 signal comment(text: String)
 
 const MG := preload("res://scripts/mg_draw.gd")
+const Kolikkokasa := preload("res://scripts/kolikkokasa.gd")
+const Baariseina := preload("res://scripts/baariseina.gd")
 const B := preload("res://scripts/build.gd")
 
 const BET := 1.0
@@ -55,6 +57,7 @@ var _shake := 0.0
 var _sparks: Array = []
 var _coins: Array = []           # tarjottimelle putoavat kolikot [paikka, nopeus, viive]
 var _tray := 0
+var _kasa := Kolikkokasa.new()  # tarjottimen kolikot näkyvänä kasana
 var _msg := ""
 var _btn_flash := ""
 
@@ -62,6 +65,7 @@ var _btn_flash := ""
 func _ready() -> void:
 	add_to_group("esc_lopettaa")  # Esc lopettaa pelin: taukovalikko ei aukea (menu.gd)
 	layer = 6
+	Baariseina.luo(self)
 	_root = Control.new()
 	_root.anchor_right = 1.0
 	_root.anchor_bottom = 1.0
@@ -281,6 +285,7 @@ func _double_result() -> void:
 
 
 func _coin_step(delta: float) -> void:
+	_kasa.askel(delta)
 	for c in _coins:
 		c[2] += delta
 		if c[2] < 0.0:
@@ -292,6 +297,7 @@ func _coin_step(delta: float) -> void:
 		if c[2] > 0.0 and c[0].y > _tray_rect().end.y - 12.0:
 			_coins.remove_at(i)
 			_tray += 1
+			_kasa.osuma(c[0], c[1])
 			money += 1.0  # ei ansio: uhkapeli (pelin oma kassa)
 			Sfx.play("coin", -12.0, randf_range(0.9, 1.3))
 
@@ -330,7 +336,6 @@ func _tray_rect() -> Rect2:
 func _draw_root() -> void:
 	var sz := _root.size
 	var font := ThemeDB.fallback_font
-	_draw_bar_wall(sz)
 	_k = minf(1.0, (sz.y - 170.0) / 800.0)
 	var cab := _cab()
 	var sh := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 4.0
@@ -363,25 +368,11 @@ func _draw_root() -> void:
 	_draw_tray(font)
 	for c in _coins:
 		if c[2] >= 0.0:
-			MG.ball(_root, c[0], 10.0, Color(0.92, 0.78, 0.35), 0.6)
+			Kolikkokasa.kolikko(_root, c[0], 11.0, sin(c[2] * 17.0 + c[0].x), 0.2)
 	MG.sparks_draw(_root, _sparks)
 	if _phase == "tupla" or (_phase == "win" and _card > 0 and _card_t > 0.0):
 		_draw_card(Vector2(cab.end.x + 30, cab.position.y + 380), font)
 	_root.draw_set_transform_matrix(Transform2D.IDENTITY)
-
-
-func _draw_bar_wall(sz: Vector2) -> void:
-	MG.wood(_root, Rect2(Vector2.ZERO, sz), Color(0.3, 0.18, 0.1), 90.0, 5, false)
-	MG.grad_rect(_root, Rect2(Vector2(0, sz.y * 0.84), Vector2(sz.x, sz.y * 0.16)), Color(0.22, 0.14, 0.09), Color(0.12, 0.08, 0.05))
-	_root.draw_line(Vector2(0, sz.y * 0.84), Vector2(sz.x, sz.y * 0.84), Color(0.1, 0.06, 0.03), 4.0)
-	MG.glow(_root, Vector2(sz.x * 0.5, sz.y * 0.4), 520.0, Color(1.0, 0.4, 0.5, 0.35 + 0.15 * sin(_t * 3.0)))
-	# Siitari-kyltti seinällä ja pajatson punainen kylki oikealla.
-	MG.sign(_root, Rect2(Vector2(sz.x * 0.05, sz.y * 0.12), Vector2(220, 70)), "SIITARI", Color(0.55, 0.05, 0.06), Color(1.0, 0.92, 0.6), 40,
-		Color(0.3, 0.02, 0.03))
-	var pj := Rect2(Vector2(sz.x * 0.86, sz.y * 0.2), Vector2(sz.x * 0.2, sz.y * 0.66))
-	MG.box(_root, pj, Color(0.6, 0.1, 0.1), 14, 8, MG.OUTLINE, 3)
-	MG.box(_root, Rect2(pj.position + Vector2(20, 40), Vector2(pj.size.x - 40, pj.size.y * 0.5)), Color(0.95, 0.88, 0.6), 8)
-	_root.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.0, 0.0, 0.05, 0.3))
 
 
 ## Valaistu yläpaneeli: HEDELMÄPELI-teksti ja maalatut hedelmät, reunoilla juoksevat lamput.
@@ -394,11 +385,11 @@ func _draw_marquee(r: Rect2, font: Font) -> void:
 		var on := int(_t * 6.0 + k) % 4 < 2 or _flash > 0.0
 		_root.draw_circle(Vector2(x, r.position.y + 8), 5.0, Color(1.0, 0.95, 0.5) if on else Color(0.45, 0.3, 0.1))
 		_root.draw_circle(Vector2(x, r.end.y - 8), 5.0, Color(1.0, 0.95, 0.5) if not on else Color(0.45, 0.3, 0.1))
-	_draw_symbol("kirsikka", Vector2(r.position.x + 52, r.get_center().y), 0.6)
-	_draw_symbol("seiska", Vector2(r.end.x - 52, r.get_center().y), 0.6)
-	var tp := Vector2(r.position.x, r.get_center().y + 22)
-	_root.draw_string_outline(font, tp, "HEDELMÄPELI", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 54, 12, Color(0.3, 0.02, 0.05))
-	_root.draw_string(font, tp, "HEDELMÄPELI", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 54, Color(1.0, 0.92, 0.3))
+	_draw_symbol("kirsikka", Vector2(r.position.x + 46, r.get_center().y), 0.6)
+	_draw_symbol("seiska", Vector2(r.end.x - 46, r.get_center().y), 0.6)
+	var tp := Vector2(r.position.x, r.get_center().y + 17)
+	_root.draw_string_outline(font, tp, "HEDELMÄPELI", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 44, 12, Color(0.3, 0.02, 0.05))
+	_root.draw_string(font, tp, "HEDELMÄPELI", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 44, Color(1.0, 0.92, 0.3))
 
 
 ## Voittotaulukko: kolme samaa = voitto markkoina, kirsikat erikseen.
@@ -408,13 +399,13 @@ func _draw_paytable(r: Rect2, font: Font) -> void:
 	for i in order.size():
 		var col := i % 3
 		var row := i / 3
-		var p := r.position + Vector2(18 + col * 168, 18 + row * 46)
+		var p := r.position + Vector2(12 + col * 162, 10 + row * 42)
 		var lit: bool = _phase == "win" and _sym(0) == order[i] and _sym(1) == order[i] and _sym(2) == order[i] and int(_flash * 8.0) % 2 == 0
 		if lit:
 			MG.box(_root, Rect2(p - Vector2(6, 4), Vector2(160, 40)), Color(1.0, 0.85, 0.2, 0.5), 6)
 		for k in 3:
 			_draw_symbol(order[i], p + Vector2(14 + k * 26, 16), 0.2)
-		_root.draw_string(font, p + Vector2(88, 24), "%d mk" % PAY[order[i]], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 0.9, 0.4))
+		_root.draw_string(font, p + Vector2(86, 23), "%d mk" % PAY[order[i]], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1.0, 0.9, 0.4))
 	_root.draw_string(font, r.position + Vector2(0, r.size.y - 8), "Kirsikka 1. rullalla 1 mk  ·  kaksi kirsikkaa 3 mk",
 		HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Color(0.9, 0.9, 0.95))
 
@@ -490,12 +481,8 @@ func _draw_tray(font: Font) -> void:
 	MG.box(_root, r.grow(5), Color(0.25, 0.25, 0.28), 10, 0, MG.OUTLINE, 2)
 	MG.grad_rect(_root, r, Color(0.7, 0.72, 0.76), Color(0.4, 0.42, 0.46))
 	_root.draw_rect(Rect2(r.position + Vector2(r.size.x / 2.0 - 40, -14), Vector2(80, 14)), Color(0.05, 0.05, 0.05))
-	for k in mini(_tray, 40):
-		var p := r.position + Vector2(r.size.x / 2.0 + ((k * 37) % 120 - 60) * 2.0, r.size.y - 9 - (k / 8) * 4)
-		var pts := PackedVector2Array()
-		for j in 14:
-			pts.append(p + Vector2(cos(TAU * j / 14.0) * 10.0, sin(TAU * j / 14.0) * 3.5))
-		_root.draw_colored_polygon(pts, Color(0.88, 0.74, 0.32))
+	_kasa.kouru = r.grow_individual(0, 0, 0, -3)
+	_kasa.piirra(_root)
 	if _tray > 0:
 		_root.draw_string(font, r.position + Vector2(0, r.size.y + 24), "Tarjottimella %d mk" % _tray, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18,
 			Color(1, 0.92, 0.6))

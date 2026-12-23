@@ -17,6 +17,7 @@ extends CanvasLayer
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Puupinta := preload("res://scripts/puupinta.gd")
 const Looks := preload("res://scripts/looks.gd")
 
 const SHIFT := 170.0  # vuoron pituus sekunteina (klo 2.00–4.00 pelin kellossa)
@@ -606,7 +607,7 @@ func _build_stove() -> void:
 	_drop = Node3D.new()
 	_stove.add_child(_drop)
 	_drop.visible = false
-	_cyl(_drop, 0.035, 0.035, 0.28, Vector3.ZERO, _mat(Color(0.86, 0.84, 0.78), 0.95), Vector3(90, 0, 0))
+	_cyl(_drop, 0.035, 0.035, 0.28, Vector3.ZERO, Puupinta.koivu(0.035, 9), Vector3(90, 0, 0))
 
 
 func _build_logs() -> void:
@@ -619,11 +620,7 @@ func _build_logs() -> void:
 		for i in rows[r]:
 			var birch: bool = (i + r) % 3 != 1
 			var zc: float = -0.27 + 0.18 * i - 0.09 * (int(rows[r]) - 3)
-			_cyl(pile, 0.065, 0.065, 0.45, Vector3(0, 0.075 + r * 0.13, zc), _mat(Color(0.86, 0.84, 0.78) if birch else Color(0.42, 0.24, 0.14), 0.95), Vector3(0, 0, 90))
-			for sg: float in [-1.0, 1.0]:  # päätypinta (vaalea)
-				_cyl(pile, 0.06, 0.06, 0.005, Vector3(sg * 0.226, 0.075 + r * 0.13, zc), _mat(Color(0.8, 0.66, 0.45)), Vector3(0, 0, 90))
-			if birch:
-				_box(pile, Vector3(0.16, 0.02, 0.05), Vector3(0.05, 0.075 + r * 0.13 + 0.06, zc), _mat(Color(0.08, 0.08, 0.08)))
+			_cyl(pile, 0.065, 0.065, 0.45, Vector3(0, 0.075 + r * 0.13, zc), Puupinta.koivu(0.065, i + r * 4) if birch else Puupinta.manty(0.065, i + r * 4), Vector3(37.0 * i, 0, 90))
 	for i in 5:  # pilkkeet pinon vieressä
 		_cyl(pile, 0.025, 0.025, 0.26, Vector3(0.0, 0.03, 0.4 + i * 0.06), _mat(Color(0.78, 0.66, 0.46)), Vector3(0, 0, 90))
 

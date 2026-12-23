@@ -363,7 +363,7 @@ static func pronssiksi(fig: Node3D, vari: Color) -> void:
 		var sm := mi.material_override as ShaderMaterial
 		if MpfbRig.mesh_key(mi).begins_with("eyelashes"):
 			mi.visible = false
-		elif sm != null and (sm.shader.resource_path.ends_with("/mpfb_hair.gdshader") or sm.shader.resource_path.ends_with("/mpfb_parta.gdshader")):
+		elif sm != null and sm.shader.resource_path.get_file() in ["mpfb_hair.gdshader", "mpfb_ripset.gdshader", "mpfb_parta.gdshader"]:
 			sm.set_shader_parameter("color", vari)
 			sm.set_shader_parameter("metalli", PATSAS_METALLI)
 			sm.set_shader_parameter("karheus", PATSAS_KARHEUS)
@@ -2236,13 +2236,12 @@ static func beer_bag() -> Node3D:
 	var orange := Color(1.0, 0.45, 0.0)
 	B.mesh(bag, B.boxm(Vector3(0.15, 0.24, 0.27)), Vector3(0, -0.29, 0), orange)
 	B.mesh(bag, B.boxm(Vector3(0.13, 0.03, 0.25)), Vector3(0, -0.42, 0), orange.darkened(0.2))  # pullistunut pohja
+	var Juomat = load("res://scripts/juomat.gd")
+	var paikat := []
 	for i in 2:
 		for j in 3:
-			var p := Vector3((i - 0.5) * 0.066, -0.22, (j - 1) * 0.083)
-			B.mesh(bag, B.cyl(0.031, 0.031, 0.12, 12), p, Color(0.12, 0.22, 0.55))
-			var lid := B.mesh(bag, B.cyl(0.027, 0.029, 0.006, 12), p + Vector3(0, 0.062, 0), Color(0.8, 0.8, 0.82))
-			(lid.material_override as StandardMaterial3D).metallic = 0.8
-			(lid.material_override as StandardMaterial3D).roughness = 0.3
+			paikat.append(Juomat.pysty(Vector3((i - 0.5) * 0.067, -0.262, (j - 1) * 0.083), i * 1.3 + j * 0.8))
+	Juomat.rivi(bag, "tolkki:lapin_kuuma", paikat, {"seg": 20})
 	# Sangat: kummankin kyljen reunoista kädensijaan, kassin suu rypistyy kasaan.
 	for s in [-1.0, 1.0]:
 		for e in [-1.0, 1.0]:

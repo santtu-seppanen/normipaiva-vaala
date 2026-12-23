@@ -2,6 +2,8 @@ extends Node3D
 ## K-Marketin sisätila: oluthylly, kassajono kolikoita laskevine harmaapäineen ja naapurin Anna-Liisa.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
+const Kaljakori := preload("res://scripts/kaljakori.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Neighbor := preload("res://scripts/neighbor.gd")
@@ -396,20 +398,69 @@ func _build_veikkaus() -> void:
 	poster.rotation.y = PI / 2.0
 
 
+## Oluiden kylmäkaappi (8 x 2,3 x 1 m, etu +Z): neljä lasiovea, hyllyillä tölkit kahdessa kerroksessa ja pullot, alla
+## kaljakorit. at = keskikohta lattialla.
+func _olutkaappi(at: Vector3) -> void:
+	var valkoinen := Color(0.85, 0.85, 0.88)
+	var body := StaticBody3D.new()
+	body.position = at + Vector3(0, 1.15, 0)
+	body.add_child(B.box_shape(Vector3(8, 2.3, 1)))
+	add_child(body)
+	B.mesh(self, B.boxm(Vector3(8, 2.3, 0.06)), at + Vector3(0, 1.15, -0.47), Color(0.93, 0.95, 0.97))
+	B.mesh(self, B.boxm(Vector3(8, 0.2, 1)), at + Vector3(0, 0.1, 0), valkoinen)
+	B.mesh(self, B.boxm(Vector3(8, 0.2, 1)), at + Vector3(0, 2.2, 0), valkoinen)
+	for sx: float in [-1.0, 1.0]:
+		B.mesh(self, B.boxm(Vector3(0.1, 1.9, 1)), at + Vector3(sx * 3.95, 1.15, 0), valkoinen)
+	var valo := B.mesh(self, B.boxm(Vector3(7.7, 0.03, 0.08)), at + Vector3(0, 2.08, 0.36), Color.WHITE)
+	valo.material_override = B.unshaded(Color(0.95, 0.98, 1.0))
+	for k in 5:  # ovien karmit ja vetimet
+		var x := -3.8 + k * 1.9
+		B.mesh(self, B.boxm(Vector3(0.07, 1.9, 0.05)), at + Vector3(x, 1.15, 0.5), Color(0.25, 0.26, 0.28))
+		if k < 4:
+			B.mesh(self, B.boxm(Vector3(0.025, 0.5, 0.03)), at + Vector3(x + 0.1, 1.15, 0.545), Color(0.7, 0.71, 0.74))
+			var lasi := B.mesh(self, B.boxm(Vector3(1.83, 1.9, 0.012)), at + Vector3(x + 0.95, 1.15, 0.5), Color.WHITE)
+			var lm := StandardMaterial3D.new()
+			lm.albedo_color = Color(0.72, 0.88, 0.95, 0.1)
+			lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			lm.roughness = 0.05
+			lasi.material_override = lm
+			lasi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for y: float in [0.68, 1.14, 1.6]:
+		B.mesh(self, B.boxm(Vector3(7.8, 0.02, 0.8)), at + Vector3(0, y - 0.01, -0.02), Color(0.8, 0.82, 0.85))
+		B.mesh(self, B.boxm(Vector3(7.8, 0.04, 0.012)), at + Vector3(0, y - 0.015, 0.386), Color(1.0, 0.86, 0.2))  # hintalista
+	for i in 16:  # kaljakorit sokkelin päällä
+		var kori := Kaljakori.rakenna(self, [Color(0.62, 0.05, 0.05), Color(0.12, 0.2, 0.5), Color(0.78, 0.55, 0.06)][(i / 4) % 3], ["KOFFI", "LAPIN KUUMA", "KONTIO"][(i / 4) % 3])
+		kori.position = at + Vector3(-3.55 + i * 0.473, 0.2, 0.2)
+	var tolkit := ["tolkki:kontio", "tolkki:lapin_kuuma", "tolkki:koffi", "tolkki:olvo", "tolkki:karjula", "tolkki:erikoinen", "tolkki:uljas", "tolkki:lonkero"]
+	var pullot := ["pullo:lapin_kuuma", "pullo:koffi", "pullo:kontio", "pullo:sinertava", "pullo:karjula", "pullo:olvo"]
+	for q: Array in [[0.68, 0], [0.68 + 0.116, 0], [1.6, 3], [1.6 + 0.116, 3]]:  # sama siemen: päällekkäiset tölkit ovat samaa merkkiä
+		Juomat.baaririvi(self, at + Vector3(-3.8, q[0], 0.3), at + Vector3(3.8, q[0], 0.3), 0.0, 40 + int(q[1]), tolkit, 0.082, {"sama": [8, 14]})
+	Juomat.baaririvi(self, at + Vector3(-3.8, 1.14, 0.3), at + Vector3(3.8, 1.14, 0.3), 0.0, 44, pullot, 0.09, {"sama": [8, 14], "seg": 10})
+
+
 func _build_alko() -> void:
 	_alko = Node3D.new()
 	add_child(_alko)
 	var at := ALKO_SPOT + Vector3(-1.0, 0, 0)
-	B.box(_alko, Vector3(0.7, 2.2, 3.6), at + Vector3(0, 1.1, 0), Color(0.18, 0.18, 0.2))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for hy in [0.55, 1.05, 1.55]:
-		B.box(_alko, Vector3(0.75, 0.04, 3.5), at + Vector3(0.05, hy - 0.04, 0), Color(0.75, 0.75, 0.78), false)
-		for k in 12:
-			var col: Color = [Color(0.85, 0.92, 0.95, 1), Color(0.45, 0.25, 0.1), Color(0.2, 0.4, 0.2), Color(0.9, 0.9, 0.85)][rng.randi() % 4]
-			var z := -1.6 + k * 0.29
-			B.mesh(_alko, B.cyl(0.035, 0.045, 0.3, 8), at + Vector3(0.2, hy + 0.15, z), col)
-			B.mesh(_alko, B.cyl(0.015, 0.02, 0.08, 6), at + Vector3(0.2, hy + 0.34, z), col.darkened(0.3))
+	# Avohylly: tausta, päädyt, sokkeli ja kolme hyllyä. Törmäys on koko hyllyn kokoinen.
+	var runko := Color(0.18, 0.18, 0.2)
+	var body := StaticBody3D.new()
+	body.position = at + Vector3(0, 1.1, 0)
+	body.add_child(B.box_shape(Vector3(0.75, 2.2, 3.6)))
+	_alko.add_child(body)
+	B.mesh(_alko, B.boxm(Vector3(0.05, 2.2, 3.6)), at + Vector3(-0.325, 1.1, 0), runko)
+	for sz: float in [-1.0, 1.0]:
+		B.mesh(_alko, B.boxm(Vector3(0.7, 2.2, 0.04)), at + Vector3(0, 1.1, sz * 1.78), runko)
+	B.mesh(_alko, B.boxm(Vector3(0.66, 0.42, 3.52)), at + Vector3(0, 0.21, 0), runko)
+	B.mesh(_alko, B.boxm(Vector3(0.7, 0.05, 3.6)), at + Vector3(0, 2.2, 0), runko)
+	var valikoima := [["viini:viini", "kuohu:skumppa"], ["viski:viski", "viini:viini", "viina:rommi"], ["viina:kossu", "viina:jallu", "viina:minttu", "viina:kossu"]]
+	for k in 3:
+		var hy := 0.55 + k * 0.5
+		B.mesh(_alko, B.boxm(Vector3(0.62, 0.04, 3.52)), at + Vector3(0.0, hy - 0.04, 0), Color(0.75, 0.75, 0.78))
+		B.mesh(_alko, B.boxm(Vector3(0.012, 0.045, 3.52)), at + Vector3(0.314, hy - 0.04, 0), Color(0.93, 0.93, 0.9))  # hintalista
+		for rivi in 2:
+			Juomat.baaririvi(_alko, at + Vector3(0.22 - rivi * 0.16, hy - 0.02, -1.68), at + Vector3(0.22 - rivi * 0.16, hy - 0.02, 1.68), PI / 2.0,
+				7 + k * 2, valikoima[k], 0.115, {"sama": [4, 7], "seg": 14 if rivi == 0 else 8})
 	var sign := B.sign_plate(_alko, "ALKO", Color(0.75, 0.05, 0.12), Color.WHITE, 0.45, 80, Color.WHITE)
 	sign.position = at + Vector3(0.3, 2.55, 0)
 	sign.rotation.y = PI / 2.0
@@ -619,15 +670,7 @@ func _build_room() -> void:
 				B.box(self, Vector3(1.26, 0.3, 0.8), Vector3(x, h, z + 0.5), c, false)
 
 	# Oluthylly takaseinällä.
-	B.box(self, Vector3(8, 2.3, 1), Vector3(-6, 1.15, -8.4), Color(0.85, 0.85, 0.88))
-	var glass := MeshInstance3D.new()
-	glass.mesh = B.boxm(Vector3(7.6, 1.9, 0.05))
-	glass.material_override = B.unshaded(Color(0.6, 0.85, 1.0, 0.5))
-	glass.position = Vector3(-6, 1.15, -7.88)
-	add_child(glass)
-	for x in range(-9, -2):
-		for h in [0.6, 1.2, 1.8]:
-			B.box(self, Vector3(0.7, 0.35, 0.4), Vector3(x + 0.5, h, -8.2), Color(0.95, 0.75, 0.1), false)
+	_olutkaappi(Vector3(-6, 0, -8.4))
 	var beer_sign := B.sign_plate(self, "OLUET", Color(1.0, 0.42, 0.0), Color.WHITE, 0.6, 110, Color.WHITE)
 	beer_sign.position = Vector3(-6, 2.75, -8.8)
 

@@ -15,6 +15,7 @@ extends "res://scripts/rikos/osa.gd"
 ## suuntaan, perät kohti liiketaloa, porukka perien takana.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -177,7 +178,7 @@ func _rakenna() -> void:
 		if LIPPIS[i]:
 			Looks.add_cap(ch)
 		if PULLO[i]:
-			Ote.hold(ch, "_r", _pullo(), 0.031, Vector3(0, -0.02, 0), {"pysty": 1.0})  # sylinteriote, pullo pystyssä
+			Ote.hold(ch, "_r", _pullo(i), 0.033, Juomat.ote("pullo"), {"pysty": 1.0})  # sylinteriote, pullo pystyssä
 		_porukka.append(ch)
 	_kupla = B.bubble(_porukka[0], Vector3(0, 2.1, 0))
 	# Musiikki Volvon takahyllyltä: kauas kuuluu vain basso (vaimennuksen alipäästö), lähellä koko biisi.
@@ -241,16 +242,9 @@ func _kohde() -> Node3D:
 	return _k.walker if _k.walker != null and _k.walker.visible else null
 
 
-## Ruskea olutpullo (0,33 l) käteen: lieriö, olkapää, kaula ja kultainen korkki, keltainen etiketti.
-func _pullo() -> Node3D:
-	var n := Node3D.new()
-	var brown := Color(0.32, 0.17, 0.05)
-	B.mesh(n, B.cyl(0.031, 0.031, 0.13, 12), Vector3(0, -0.02, 0), brown)
-	B.mesh(n, B.cyl(0.014, 0.031, 0.04, 12), Vector3(0, 0.065, 0), brown)
-	B.mesh(n, B.cyl(0.013, 0.013, 0.05, 10), Vector3(0, 0.11, 0), brown)
-	B.mesh(n, B.cyl(0.015, 0.015, 0.008, 10), Vector3(0, 0.138, 0), Color(0.85, 0.7, 0.2))
-	B.mesh(n, B.cyl(0.0315, 0.0315, 0.06, 12), Vector3(0, -0.02, 0), Color(0.95, 0.85, 0.3))
-	return n
+## Avattu olutpullo (0,33 l) käteen, jokaisella omaa merkkiään.
+func _pullo(i: int) -> Node3D:
+	return Juomat.tee("pullo:" + ["lapin_kuuma", "koffi", "kontio", "karjula"][i % 4], {"auki": true, "taso": 0.8 - 0.2 * (i % 3)})
 
 
 ## Oma väylä basson mittaukseen (spektrianalysaattori): kaiuttimien kartiot pumppaavat soivan biisin bassoa.
