@@ -900,6 +900,7 @@ func _ready() -> void:
 			# Moottori piirtää ruudun silti aina, kun resursseja syntyy tai vapautuu (esim. hiukkaset), ja 3D-maailma vie
 			# ilman näytönohjainta noin 6 s: 3D pois, kunnes _snap kytkee sen takaisin.
 			get_viewport().disable_3d = true
+			add_child(load("res://tools/testit/nopea.gd").new())  # minipelien omat 3D-näkymät samoin
 	# Alkuvideo vain pelin aloituksesta ("Uusi peli" tai ilman tallennusta "Aloita peli", menu.gd _aloita_alusta):
 	# käynnistys avaa aina ensin päävalikon, myös ensimmäisellä kerralla (selaimessa ei ole tallennusta).
 	var video := loading and new_game_intro
