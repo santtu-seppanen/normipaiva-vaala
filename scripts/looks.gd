@@ -284,7 +284,7 @@ const PENTTI := {"kuka": "pentti",
 const JONI := {"kuka": "joni",
 	"shirt": Color(0.95, 0.95, 0.92), "pants": Color(0.82, 0.75, 0.58), "shoes": Color(0.92, 0.92, 0.9),
 	"shoe": "lenkkari", "hair": "Hair_SimpleParted", "hair_color": Color(0.07, 0.05, 0.04), "height": 1.8, "belly": 0.35, "bulk": 0.0,
-	"skin": Color(0.98, 0.84, 0.74), "sandels": true, "kaulus": true, "tyyli": "rento",
+	"skin": Color(0.98, 0.84, 0.74), "sandels": true, "kaulus": true, "kaulus_raita": Color(0.05, 0.3, 0.2), "tyyli": "rento",
 }
 ## Esa: erämies: vihreä flanellipaita, maastohousut, ruskea parta ja pitkävartiset saappaat.
 const ESA := {"kuka": "esa",

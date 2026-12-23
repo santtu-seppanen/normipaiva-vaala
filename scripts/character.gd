@@ -371,7 +371,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 	if look.get("beard", false) and kind.begins_with("m_"):
 		MpfbParta.lisaa(skeleton, body_mi, parts.get("low-poly"), kind, hair_color)
 	if look.get("kaulus", look.get("flannel", false)) and top_mi != null and (shirt_kind == "long" or shirt_kind == "short"):
-		MpfbKaulus.lisaa(skeleton, body_mi, kind, top_mi.material_override)
+		MpfbKaulus.lisaa(skeleton, body_mi, kind, top_mi, look.get("kaulus_raita", Color(0, 0, 0, 0)))
 	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja sukuelimet ilman housuja (mpfb_pants "none"):
 	# miehillä perusverkon apugeometria, naisilla rungon pinnasta muotoiltu häpy (luo_hahmot.py make_vulva). Lisäosat samalla luurangolla (Mpfb.extras), iho samalla tekstuurilla ja sävyllä kuin runko.
 	var lisa := Mpfb.extras(kind)
