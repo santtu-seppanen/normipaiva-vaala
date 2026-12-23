@@ -9,6 +9,7 @@ extends Node3D
 
 const Looks := preload("res://scripts/looks.gd")
 const AmatooriAsu := preload("res://scripts/amatoori_asu.gd")
+const Ote := preload("res://scripts/ote.gd")
 const TankoGame := preload("res://scripts/tanko_game.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Asento := preload("res://tools/testit/asento.gd")
@@ -72,6 +73,13 @@ func _ready() -> void:
 		viat += 1
 	c.set_process(false)
 	await _wait(6)
+	if "--vain=tanko" in OS.get_cmdline_user_args():
+		c.queue_free()
+		await _wait(3)
+		await _tanko()
+		print("ASU viat yhteensä %d" % viat)
+		get_tree().quit()
+		return
 	var poses := [["idle", "Idle", 0.3], ["kavely_a", "Walk_Formal", 0.25], ["kavely_b", "Walk_Formal", 0.75],
 		["hyppy_a", "Jump", 0.3], ["hyppy_b", "Jump", 0.55], ["hyppy_c", "Jump", 0.8], ["dance_a", "Dance", 0.2],
 		["dance_b", "Dance", 0.45], ["dance_c", "Dance", 0.7], ["dance_d", "Dance", 0.92], ["isku", "Hit_Chest", 0.4],
@@ -290,6 +298,19 @@ func _tanko() -> void:
 			gcam.look_at_from_position(sh + (fwd * 0.7 - rgt).normalized() * 0.7 + Vector3.UP * 0.1, sh)
 			await _wait(2)
 			await _shot("tanko_liike%d_olka" % mv)
+			# Ote tangosta: sormien ja kämmenen rako pintaan (V-440) ja lähikuvat käsistä kahdelta puolelta.
+			for lr: String in ["_r", "_l"]:
+				var avain := "tanko_ote%s_%d" % [lr, roundi(TankoGame.POLE_R * 10000.0)]
+				if not me.has_grip(lr):
+					continue
+				var kasi: Vector3 = sk.to_global(sk.get_bone_global_pose(sk.find_bone("hand" + lr)).origin)
+				var tangolla := Vector3(0, kasi.y, 0)  # tanko on pelin origossa
+				print("ASU tanko_liike%d ote%s: ranne tangon akselista %.0f mm, raot %s" % [mv, lr, kasi.distance_to(tangolla) * 1000.0,
+					Ote.gaps(me, lr, me.get_meta(avain))])
+				for s: float in [1.0, -1.0]:
+					gcam.look_at_from_position(tangolla + (rgt * s + fwd * 0.5).normalized() * 0.45 + Vector3.UP * 0.08, tangolla)
+					await _wait(2)
+					await _shot("tanko_liike%d_kasi%s_%s" % [mv, lr, "oik" if s > 0.0 else "vas"])
 			gcam.look_at_from_position(tc + (-fwd + rgt * 0.5).normalized() * 1.6 + Vector3.UP * 0.3, tc + Vector3.UP * 0.3)
 			await _wait(2)
 			await _shot("tanko_liike%d_takaa" % mv)
