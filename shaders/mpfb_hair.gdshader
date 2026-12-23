@@ -20,6 +20,13 @@ uniform float laine_varjo = 0.0;  // laineen pohjat tummemmiksi ja harjat vaalea
 uniform float sisus = 0.0;
 
 uniform vec2 katko_ylos = vec2(0.0);  // leikkausreunan nousu ohimoilla (m) ja kallon keskikohdan z
+// Pitkän tukan heilunta (scripts/heilunta.gd, docs/heilunta.md): x = lepokorkeus, josta alaspäin tukka heiluu, y = heiluvan
+// osan pituus (0 = ei heilu), z = vartalon akselin z, w = 1 poninhännässä ja letissä. Siirtymät luurangon avaruudessa.
+uniform vec4 heilu = vec4(0.0);
+uniform vec3 heilu_keski = vec3(0.0);  // siirto tukan puolivälissä
+uniform vec3 heilu_latva = vec3(0.0);  // siirto latvassa
+uniform vec2 heilu_kierto = vec2(0.0);  // jälkeenjäänti kierrossa (rad) ja leviäminen (m)
+uniform mat3 heilu_kanta = mat3(1.0);  // selän kierto lepoasennosta
 varying vec3 lepo;
 varying float laine_v;
 
@@ -34,9 +41,31 @@ float juova(float x) {
 	return mix(hash(floor(x)), hash(floor(x) + 1.0), f);
 }
 
+// Sama kaava kuin heilunta.gd siirto. t = matka tukkaa pitkin (0 tyvi, 1 latva): käyrä kulkee tyvestä puolivälin ja latvan
+// siirtymien kautta. Irtotukasta poistetaan vartaloon päin osoittava osa ja lisätään hieman ulospäin (tukka kulkee
+// hartioiden yli), ja latva nousee, ettei hius veny.
+vec3 heilahdus(vec3 p, float irti) {
+	float t = clamp((heilu.x - p.y) / heilu.y, 0.0, 1.0);
+	vec3 s = heilu_keski * (8.0 * t * t * (1.0 - t)) + heilu_latva * (t * t * (2.0 * t - 1.0));
+	vec3 ylos = heilu_kanta[1];
+	if (heilu.w < 0.5) {
+		vec3 o = vec3(p.x, 0.0, p.z - heilu.z - 0.06 * t);
+		float r = length(o);
+		o = heilu_kanta * (o / max(r, 0.001));
+		s *= 1.0 + 0.22 * t * sin(p.x * 43.0 + p.z * 29.0);
+		s += (cross(ylos, o) * (heilu_kierto.x * r) + o * heilu_kierto.y) * (t * t);
+		s += o * (0.24 * length(s) - min(dot(s, o), 0.0));
+	}
+	vec3 sivu = s - ylos * dot(s, ylos);
+	return (s + ylos * min(dot(sivu, sivu) * 0.6 / (t * heilu.y + 0.001), 0.5 * length(sivu))) * irti;
+}
+
 void vertex() {
 	lepo = CUSTOM0.xyz;
 	laine_v = CUSTOM0.a;
+	if (heilu.y > 0.0) {
+		VERTEX += heilahdus(CUSTOM0.xyz, CUSTOM1.r);
+	}
 }
 
 void fragment() {
