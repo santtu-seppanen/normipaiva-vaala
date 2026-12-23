@@ -84,9 +84,10 @@ func _loop(inset: float, x0: float, cinset: float) -> Array:
 ## Ohjelmoitu kuljettaja (pure pursuit): seuraa reittiä, ohjaa kohti 4 m edellä olevaa pistettä. Pelin aika kulkee
 ## askelten mukana (g._t), joten aikaraja mitataan kuten pelaajalla.
 ## Kamera ei hypähdä, kun kone ajaa kentän poikki ja ympäri (tulostaulun väistö teki 0,25 m:n portaita): konetta siirretään
-## 4 m/s 60 ruutua sekunnissa ja mitataan kameran suurin korkeuden muutos ruudussa. Lisäksi taulu ei jää kuvan eteen pitkäksi aikaa.
+## 4 m/s 60 ruutua sekunnissa ja mitataan, kuinka paljon korkeuden muutos vaihtelee peräkkäisissä ruuduissa (nykäys).
 func _kameran_tasaisuus(g: Node3D) -> void:
 	var talteen := [g._pos, g._yaw, g._cam_yaw, g._cam_y, g._cam.transform]
+	var nykays := 0.0
 	var suurin := 0.0
 	var edessa := 0
 	var ruutuja := 0
@@ -97,11 +98,14 @@ func _kameran_tasaisuus(g: Node3D) -> void:
 			g._cam_yaw = g._yaw
 			g._aim_cam(1.0)
 			var ed: float = g._cam.position.y
+			var ed_askel := 0.0
 			for i in 720:
 				g._pos.x += suunta * 4.0 / 60.0
 				g._aim_cam(2.5 / 60.0)
 				var y: float = g._cam.position.y
 				suurin = maxf(suurin, absf(y - ed))
+				nykays = maxf(nykays, absf(y - ed - ed_askel))
+				ed_askel = y - ed
 				ed = y
 				ruutuja += 1
 				var katse: Vector3 = g._cam.position - g._cam.basis.z * 30.0
@@ -111,9 +115,11 @@ func _kameran_tasaisuus(g: Node3D) -> void:
 	g._yaw = talteen[1]
 	g._cam_yaw = talteen[2]
 	g._cam_y = talteen[3]
+	g._cam_vy = 0.0
 	g._cam.transform = talteen[4]
-	print("JH kamera: suurin korkeuden muutos %.0f mm ruudussa, taulu edessä %d / %d ruutua" % [suurin * 1000.0, edessa, ruutuja])
-	_ok(suurin < 0.1, "kamera liukuu tulostaulun ohi (%.0f mm ruudussa)" % (suurin * 1000.0))
+	print("JH kamera: korkeus muuttuu enintään %.0f mm ruudussa, nykäys %.0f mm, taulu edessä %d / %d ruutua" % [suurin * 1000.0, nykays * 1000.0, edessa, ruutuja])
+	_ok(nykays < 0.03, "kamera liukuu tulostaulun ohi (nykäys %.0f mm, portaina 250 mm)" % (nykays * 1000.0))
+	_ok(edessa < 30, "tulostaulu ei peitä kuvan keskustaa (%d / %d ruutua)" % [edessa, ruutuja])
 
 
 func _drive(g: Node3D, route: Array, snap_at := {}) -> void:
