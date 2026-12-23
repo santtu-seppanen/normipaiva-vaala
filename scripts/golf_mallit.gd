@@ -339,7 +339,7 @@ static func pokaali() -> Node3D:
 	l.modulate = Color(0.18, 0.12, 0.05)
 	l.outline_size = 0
 	l.line_spacing = -8.0
-	l.position = Vector3(0, 0.026, 0.0682)
+	l.position = Vector3(0, 0.026, 0.07)  # 2,5 mm laatasta: kaukana origosta pinnat pyöristyvät noin millimetriin
 	n.add_child(l)
 	return n
 
