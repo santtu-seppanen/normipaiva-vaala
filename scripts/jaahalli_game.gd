@@ -37,6 +37,7 @@ const PAUSE_S := 190.0  # erätauko pelisekunteina (17 min); hyvä ajo n. 150 s 
 const PAUSE_MIN := 17.0
 const GATE_Z := 2.2  # portin puoliaukko
 const BOARD_H := 1.07
+const CAM_SEURANTA := 2.5  # 1/s: kuinka nopeasti kamera kääntyy koneen perään
 const STAND_Z := -17.2  # katsomon etureuna
 const STEP := 0.05  # fysiikan aliaskel (hitaalla koneella ruutu voi kestää sekunnin)
 const FRESH := Color(0.66, 0.76, 0.86)  # märkä uusi jää: tumma, sinertävä, kiiltävä
@@ -89,6 +90,7 @@ var _cam_d := 9.0
 var _cam_h := 6.5
 var _cam_yaw := PI / 2.0
 var _cam_y := 6.5  # kameran korkeus liukuu: tulostaulun väistö ei saa hypäyttää kuvaa
+var _cam_vy := 0.0  # liu'un nopeus (m/s): pehmeä lähtö ja pysähdys
 var _shake := 0.0
 
 var _hud: CanvasLayer
@@ -834,7 +836,8 @@ func _aim_cam(k: float) -> void:
 	# Keskellä kattoa roikkuva tulostaulu (y 7,5–9,7) ei saa tulla kameran eteen: korkein paikka, josta näkyy ohi, haetaan
 	# puolittamalla ja kamera liukuu siihen (alas nopeasti, ylös hitaasti). 0,25 m:n portaat ruutu kerrallaan nykivät.
 	var look := c + f3 * 10.0
-	var sb := AABB(Vector3(-2.2, 7.2, -2.2), Vector3(4.4, 2.9, 4.4))
+	# Laatikko on taulua 3 m leveämpi joka suuntaan: väistö alkaa ennen kuin taulu ehtii kuvaan.
+	var sb := AABB(Vector3(-5.2, 7.0, -5.2), Vector3(10.4, 3.1, 10.4))
 	var peittaa := func(y: float) -> bool:
 		var e := Vector3(eye.x, y, eye.z)
 		return sb.has_point(e) or sb.intersects_segment(e, look) != null
@@ -848,7 +851,16 @@ func _aim_cam(k: float) -> void:
 			else:
 				ala = puoli
 		eye.y = ala
-	_cam_y = lerpf(_cam_y, eye.y, 1.0 - pow(1.0 - k, 3.0 if eye.y < _cam_y else 1.0))
+	if k >= 1.0:
+		_cam_y = eye.y
+		_cam_vy = 0.0
+	else:  # kriittisesti vaimennettu jousi: nopeus muuttuu tasaisesti, joten kuva ei nykäise väistön alkaessa
+		var w := 6.0 * k / CAM_SEURANTA
+		var e := exp(-w)
+		var ero := _cam_y - eye.y
+		var tmp := (_cam_vy + 6.0 * ero) * k / CAM_SEURANTA
+		_cam_vy = (_cam_vy - 6.0 * tmp) * e
+		_cam_y = eye.y + (ero + tmp) * e
 	eye.y = minf(maxf(_cam_y, katsomo), 10.0)
 	_cam.look_at_from_position(to_global(eye) + sh, to_global(look))
 
@@ -952,7 +964,7 @@ func _tick(delta: float) -> void:
 	if _tex_t > 0.12:
 		_tex_t = 0.0
 		_flush_tex()
-	_aim_cam(minf(1.0, delta * 2.5))
+	_aim_cam(minf(1.0, delta * CAM_SEURANTA))
 	if _phase == "ajo":
 		Sfx.aika(PAUSE_S - _t)
 		if _left_garage and _pos.x > HX + 1.6:
