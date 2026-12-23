@@ -15,7 +15,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Korpikeittaja := preload("res://scripts/korpikeittaja.gd")
 const Leiri := preload("res://scripts/laavu_porukka.gd")
 const Beast := preload("res://scripts/beast.gd")
-const Hunt := preload("res://scripts/hunt_game.gd")
+const Riista := preload("res://scripts/riista.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 
 signal finished(r: Dictionary)
@@ -420,18 +420,14 @@ func _malli(laji: String, e: Dictionary) -> Node3D:
 								m.albedo_color = Color(0.6, 0.25, 0.08) if m.resource_name == "Main" else Color(0.7, 0.34, 0.14)  # suden kirjo olisi ketulla tiikerin raitoja
 				_silmat_verkosta(e, b, ["Eyes_Black", "Eyes_Pupil"])
 		"hirvi", "janis":
-			var h := Hunt.new()
-			var g: Node3D = h._model(laji)
-			h.free()
+			var g := Riista.luo(laji)
 			n.add_child(g)
 			e.runko = g
 			e.etu = 1.0
-			if laji == "hirvi":
-				g.get_meta("anim").play("Walk")
-				_silmat_verkosta(e, g, ["Material.011"])
-			else:
+			var silma := Riista.HIRVI_SILMA if laji == "hirvi" else Riista.JANIS_SILMA
+			_kiilto(e, g.get_node("Body"), [silma * Vector3(-1, 1, 1), silma])
+			if laji == "janis":
 				g.scale = Vector3.ONE * 1.5
-				_kiilto(e, g.get_node("Body"), [Vector3(-0.062, 0.427, 0.362), Vector3(0.062, 0.427, 0.362)])
 		"kalle":
 			var c := Looks.make(n, Korpikeittaja.KALLE)
 			c.play("Walk", 0.0)
@@ -680,15 +676,8 @@ func _liikuta(e: Dictionary, delta: float) -> void:
 			if e.tila == "karjuu" and b._roar_anim <= 0.0:
 				b._roar_anim = 1.0
 			b._animate(delta)
-		"hirvi":
-			var ap: AnimationPlayer = (e.runko as Node3D).get_meta("anim")
-			var a := "Gallop" if v > 3.0 else "Walk" if v > 0.1 else "Idle"
-			if ap.current_animation != a:
-				ap.play(a, 0.3)
-			ap.speed_scale = 0.8 if a == "Walk" else 1.0
-		"janis":
-			var hyppy := absf(sin(float(e.t) * (9.0 if v > 3.0 else 5.0))) if v > 0.1 else 0.0
-			((e.runko as Node3D).get_node("Body") as Node3D).position.y = hyppy * 0.11
+		"hirvi", "janis":
+			Riista.liiku(e.runko, e.laji, "flee" if v > 3.0 else "walk" if v > 0.1 else "katso", e.t, false)
 		"kalle":
 			var c: Node3D = e.runko
 			var a := "Sprint" if v > 2.5 else "Walk" if v > 0.1 else "Idle"
