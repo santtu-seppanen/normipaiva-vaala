@@ -138,7 +138,7 @@ func _mittaa(laji: String, tila: Array, node: Node3D, ilmassa: bool) -> void:
 	var pisteita := 0
 	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		if not mi.is_visible_in_tree() or laji == "hirvi" and tila[0] == "dead" and mi.name.begins_with("Sarvi"):
-			continue  # kaadetun hirven alempi sarvi painuu maahan (V-538)
+			continue  # kaadetun hirven alempi sarvi painuu maahan (V-573)
 		var v := mi.mesh.get_faces()
 		pisteita += v.size()
 		for p in v:
