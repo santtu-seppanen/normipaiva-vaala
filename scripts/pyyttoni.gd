@@ -107,6 +107,8 @@ func setup(dancer: Node3D) -> void:
 	var sk: Skeleton3D = ch.skeleton
 	sk.add_child(self)
 	transform = Transform3D.IDENTITY
+	if ch.heilunta != null:
+		ch.heilunta.voima = 0.35  # käärme painaa tukkaa hartioilla: vain latvat heiluvat (heilunta.gd)
 	_k = 1.0 / sk.global_transform.basis.get_scale().y
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
@@ -607,7 +609,9 @@ func _kierre_piste(phi: float, ulos: float) -> Vector3:
 	var fb := fposmod(phi / TAU * NA, float(NA))
 	var b := int(fb) % NA
 	var t := lerpf(tl[b], tl[(b + 1) % NA], fb - floorf(fb))
-	# Nousu ylemmälle kierrokselle vasemmalla kyljellä juuri ennen kuin kierre tulee alkunsa päälle.
+	# Nousu ylemmälle kierrokselle vasemmalla kyljellä juuri ennen kuin kierre tulee alkunsa päälle. Kiinteä 75° riittää,
+	# kun niskassa on hiukset (kierteen säde n. 10 cm); paljaalla kaulalla (säde 8 cm) nouseva kierros menee alkunsa
+	# sisään (itseväli 0,81, docs/avoimet-viat.md).
 	t += smoothstep(KULMA0 + TAU - deg_to_rad(75.0), KULMA0 + TAU - deg_to_rad(2.0), phi) * NOUSU * rs
 	var r := _lue(_kt.kaula, t, phi) + ulos
 	var avoin := smoothstep(0.006, 0.03, ulos / _k)  # auki-asennossa hartioiden ja rinnan yli
@@ -649,6 +653,8 @@ func _laske_kierre(avaus: float) -> void:
 ## luikertelee auki-spiraalista kiinni KIERTO_T sekunnissa.
 func aloita_kurista() -> void:
 	_mittaa_kaula()
+	if ch.heilunta != null:
+		ch.heilunta.voima = 0.0  # kierteet on mitattu tukan päälle
 	tila = "kurista"
 	kiristys = 0.0
 	vapautus = 0.0
@@ -715,6 +721,8 @@ func _irti(i: int, n: int) -> float:
 ## Käärme pois näkyvistä (lava jää tanssijalle, Make on laatikossaan).
 func piiloon() -> void:
 	tila = "piilossa"
+	if ch.heilunta != null:
+		ch.heilunta.voima = 1.0
 	visible = false
 	set_process(false)
 	kahva = Callable()
@@ -723,6 +731,8 @@ func piiloon() -> void:
 ## Takaisin tanssin asentoon alusta.
 func reset_tanssi() -> void:
 	tila = "tanssi"
+	if ch.heilunta != null:
+		ch.heilunta.voima = 0.35
 	_p = PackedVector3Array()
 	_anchors = ANCHORS
 	kiristys = 0.0
@@ -805,6 +815,8 @@ func venyma() -> Vector2:
 ## Kierteen omat kierrokset: pienin ei-naapurivälien etäisyys säteiden summana (alle 1 = käärme itsensä sisällä).
 func itsevali() -> float:
 	var m := INF
+	var mi_ := -1
+	var mj_ := -1
 	for i in range(_c0, LOPPU_I):
 		if _pin_w[i] < 0.5 or _pin_w[i + 1] < 0.5:
 			continue
@@ -812,7 +824,18 @@ func itsevali() -> float:
 			if _pin_w[j] < 0.5 or _pin_w[j + 1] < 0.5:
 				continue
 			var c := Geometry3D.get_closest_points_between_segments(_p[i], _p[i + 1], _p[j], _p[j + 1])
-			m = minf(m, c[0].distance_to(c[1]) / (2.0 * R_MAX * _k))
+			var d := c[0].distance_to(c[1]) / (2.0 * R_MAX * _k)
+			if d < m:
+				m = d
+				mi_ = i
+				mj_ = j
+	if OS.get_environment("KAARME_LOKI") != "" and mi_ >= 0:
+		var inv := _kaulan_kehys().affine_inverse()
+		var qa: Vector3 = inv * _p[mi_]
+		var qb: Vector3 = inv * _p[mj_]
+		print("KAARME itseväli %.2f: pisteet %d ja %d, kulma %.0f / %.0f, korkeus %.3f / %.3f m, säde %.3f / %.3f m" % [m, mi_, mj_,
+			rad_to_deg(atan2(qa.x, qa.z)), rad_to_deg(atan2(qb.x, qb.z)), qa.y / _k, qb.y / _k,
+			Vector2(qa.x, qa.z).length() / _k, Vector2(qb.x, qb.z).length() / _k])
 	return m
 
 
