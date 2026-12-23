@@ -35,7 +35,8 @@ tukka jää jälkeen ja leviää.
 - Makuulla ja pää alaspäin tukka on alustaa vasten: heilunta häivytetään, kun selkä on yli n. 40–70 astetta kallellaan.
 - Hius ei veny eikä painu kasaan: solmut liikkuvat vain poikki hiuksen, ja varjostin nostaa latvaa sivusiirron verran
   (kaaren mukaan). Askeleen pudotessa löystyvä tukka irtoaa hieman selästä (`HYPPY`).
-- Laskenta on päällä vain lähellä kameraa (LOD-väli 1) ja nollautuu teleportissa, kuten hyllyntä.
+- Laskenta on päällä vain lähellä kameraa (LOD-väli 1) ja nollautuu teleportissa, kuten hyllyntä. Yksi tukka vie n. 16 µs
+  ruudussa (Mac, 60 ruutua/s; testin rivi `kesto`).
 
 ## Varjostin ja verkko
 
