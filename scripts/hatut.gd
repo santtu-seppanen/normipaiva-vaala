@@ -45,10 +45,7 @@ static func _ctx(c: Node3D, tuck: bool) -> Dictionary:
 	var sk: Skeleton3D = c.skeleton
 	var rest: Transform3D = L._head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
-	var body: MeshInstance3D = null
-	for mi in sk.get_children():
-		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-			body = mi
+	var body: MeshInstance3D = L.vartalo(c)
 	var key := "hatut/" + str(body.mesh.get_rid())
 	if not L._cap_cache.has(key):
 		L._cap_cache[key] = L._skull_grid(body.mesh, rest.origin, mb)
