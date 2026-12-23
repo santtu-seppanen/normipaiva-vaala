@@ -148,8 +148,7 @@ func _check(c: Node3D, nm: String) -> void:
 
 
 func _shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(name + ".png"))
 
 
 ## Kuvat hahmon ympäriltä: edestä, sivulta (oikea), takaa ja 3/4 (vasen etuviisto).

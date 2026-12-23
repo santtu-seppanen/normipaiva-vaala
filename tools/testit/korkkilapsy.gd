@@ -241,8 +241,7 @@ func run() -> void:
 			yc.current = true
 			g.set_process(false)
 			await _frames(4)
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(_path(k[0]))
+			await load("res://tools/testit/ruutu.gd").kuva(self, _path(k[0]))
 		g.set_process(true)
 		yc.queue_free()
 		g._cam.current = true

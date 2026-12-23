@@ -38,8 +38,7 @@ func _run(t0: int) -> void:
 	# Yksi kuva Vaalan ensiruudusta: aja.sh vaatii kuvan (tai --ei-kuvia), ja kuva paljastaa rikkinäisen latauksen.
 	for a in OS.get_cmdline_user_args():
 		if not a.begins_with("--"):
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(a + "/lataus.png")
+			await load("res://tools/testit/ruutu.gd").kuva(self, a + "/lataus.png")
 			break
 	get_tree().quit()
 

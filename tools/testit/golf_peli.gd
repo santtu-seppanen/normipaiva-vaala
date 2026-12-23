@@ -133,8 +133,7 @@ func _odota_vaihe(g: Node3D, v: String, raja := 60.0) -> bool:
 
 
 func _kuva(nimi: String) -> void:
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join(nimi + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(nimi + ".png"))
 
 
 ## Ihmisen lyönti: tähtäys, voima v ja osuma oikealla hetkellä. Kuvat vaiheista, jos etuliite annetaan.

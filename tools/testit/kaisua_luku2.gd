@@ -88,8 +88,7 @@ func _shot(nimi: String) -> void:
 	if shot_dir == "":
 		return
 	await _frames(4)
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(shot_dir.path_join(nimi + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, shot_dir.path_join(nimi + ".png"))
 	print("kuva ", nimi)
 
 

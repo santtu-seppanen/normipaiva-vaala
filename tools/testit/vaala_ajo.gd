@@ -112,8 +112,7 @@ func run() -> void:
 			cam.look_at_from_position(vl.to_global(at + v), vl.to_global(at))
 			for i in 30:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(out.replace(".png", "_%d.png" % n))
+			await load("res://tools/testit/ruutu.gd").kuva(self, out.replace(".png", "_%d.png" % n))
 			n += 1
 		return
 	if only == "hotelli":
@@ -1110,8 +1109,7 @@ func _train_test() -> void:
 		for k in 4:
 			for i in 150:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(_shot_path("_juna%d" % k))
+			await load("res://tools/testit/ruutu.gd").kuva(self, _shot_path("_juna%d" % k))
 	await get_tree().process_frame
 
 
@@ -1129,8 +1127,7 @@ func _snap(cam: Camera3D, from: Vector3, to: Vector3, suffix: String, frames := 
 	cam.current = true
 	for i in frames:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_shot_path(suffix))
+	await load("res://tools/testit/ruutu.gd").kuva(self, _shot_path(suffix))
 
 
 ## lava = ulkoa ja sisältä ennen sisäänmenoa, lava_sisa = lavatanssien näkymä (lava_game.gd) ja kappaletoive.
@@ -1228,8 +1225,7 @@ func _sample(name: String) -> void:
 	if not "--ei-erittelya" in OS.get_cmdline_user_args():
 		await _attribute(name)
 	if "--mitta-kuvat" in OS.get_cmdline_user_args():
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(_shot_path("_" + name.split(" ")[0] + ".png"))
+		await load("res://tools/testit/ruutu.gd").kuva(self, _shot_path("_" + name.split(" ")[0] + ".png"))
 	print("MITTA %-16s renderöinti: suoritin %5.2f ms (valmistelu %5.2f ms) · näytönohjain %5.2f ms" % [name,
 		acc.rcpu / n, acc.setup / n, acc.gpu / n])
 	print("MITTA %-16s ruutu %5.1f ms (pahin %5.1f) · koko ruutu (TIME_PROCESS) %5.2f ms · fysiikka %5.2f ms · piirtoja %5d · objekteja %5d · kolmioita %6.0f k · solmuja %d · muisti %d Mt" % [
@@ -1603,7 +1599,7 @@ func _road_shots(only: String) -> void:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var fn := out.replace(".png", "_s%04d_%s.png" % [int(s), v[0]])
-			get_viewport().get_texture().get_image().save_png(fn)
+			(await load("res://tools/testit/ruutu.gd").otos(self)).save_png(fn)
 			print("TIENKUVA s %.0f %s (%.1f, %.1f) %s" % [s, v[0], p.x, p.z, fn])
 
 
@@ -1651,6 +1647,5 @@ func _paikka_kuvat() -> void:
 		cam.look_at_from_position(vl.to_global(v[1]), vl.to_global(v[2]), Vector3.UP if v[0] != "ylla" else Vector3.FORWARD)
 		for i in 40:
 			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(out.replace(".png", "_%s.png" % v[0]))
+		await load("res://tools/testit/ruutu.gd").kuva(self, out.replace(".png", "_%s.png" % v[0]))
 	print("KUVA keskus (%.1f, %.1f)" % [x, z])
