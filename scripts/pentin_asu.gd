@@ -344,7 +344,8 @@ static func pue(c: Node3D, housut: MeshInstance3D, kenka: MeshInstance3D, look: 
 	if not Lukko.on(_cache, avain + "/vyo"):
 		Lukko.aseta(_cache, avain + "/vyo", _vyo(Lahde.new(housut, body), Lahde.new(body, body), _nahkamat(nahka), look.get("pants", Color(0.2, 0.26, 0.4))))
 	_liita(c, "PentinVyo", Lukko.hae(_cache, avain + "/vyo"))
-	if kenka == null or not String(kenka.name).ends_with("shoes01"):
+	# Kumisaappaat (Looks.boots) tai paljaat jalat: ei bootseja.
+	if kenka == null or look.get("shoe", "") != "saapas" or not String(kenka.name).ends_with("shoes01"):
 		return
 	avain = "%s/%s" % [c.get("_mpfb_kind"), saapas.to_html()]
 	if not Lukko.on(_cache, avain + "/bootsit"):
@@ -373,27 +374,26 @@ static func _bootsit(kenka: Lahde, housut: Lahde, mat: Material) -> ArrayMesh:
 	var kaikki := kenka.idx
 	kenka.kappaleet(0.15, false)  # terä
 	_tera(k, kenka)
-	var reunat := {1.0: _teran_reuna(kenka, 1.0), -1.0: _teran_reuna(kenka, -1.0)}
+	var tera := kenka.idx
 	kenka.idx = kaikki
 	kenka.kappaleet(0.15, true)  # sukka: bootsin varsi tehdään sen ympärille, joten terä jää varren päälle kuten oikeassa bootsissa
 	for s: float in [1.0, -1.0]:
-		_varsi(k, kenka, housut, s, reunat[s])
+		_varsi(k, kenka, housut, s, tera)
 		_korko(k, kenka, s)
 	var m := ArrayMesh.new()
 	k.lisaa(m, mat)
 	return m
 
 
-## Terän yläreuna nilkan ympäri: joka kulmassa korkein kohta terän särmistä (kutsu, kun kenka.idx = terä).
-static func _teran_reuna(kenka: Lahde, s: float) -> PackedVector3Array:
-	var ke := Vector2(s * 0.112, -0.014)
+## Terän yläreuna nilkan ympäri: joka kulmassa keskikohdasta ke (x, z) katsottuna korkein kohta terän särmistä.
+static func _teran_reuna(kenka: Lahde, tera: PackedInt32Array, s: float, ke: Vector2) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	out.resize(N_VARSI)
 	out.fill(Vector3(0, -INF, 0))
-	for t in range(0, kenka.idx.size(), 3):
+	for t in range(0, tera.size(), 3):
 		for e in 3:
-			var a := kenka.v[kenka.idx[t + e]]
-			var b := kenka.v[kenka.idx[t + (e + 1) % 3]]
+			var a := kenka.v[tera[t + e]]
+			var b := kenka.v[tera[t + (e + 1) % 3]]
 			if a.x * s < 0.0 or minf(a.y, b.y) < 0.055:
 				continue
 			var ka := Vector2(a.z - ke.y, a.x - ke.x).angle() / TAU * N_VARSI
@@ -409,7 +409,7 @@ static func _teran_reuna(kenka: Lahde, s: float) -> PackedVector3Array:
 	return out
 
 
-static func _varsi(k: Verkko, kenka: Lahde, housut: Lahde, s: float, reuna: PackedVector3Array) -> void:
+static func _varsi(k: Verkko, kenka: Lahde, housut: Lahde, s: float, tera: PackedInt32Array) -> void:
 	# Säteet korkeuksittain: kengän varsi ja housut sisällä, sentin välein.
 	const Y0 := 0.071
 	const DY := 0.011
@@ -505,11 +505,12 @@ static func _varsi(k: Verkko, kenka: Lahde, housut: Lahde, s: float, reuna: Pack
 			for i in N_VARSI:
 				k.nelio(ed[i], ed[i + 1], rv[i + 1], rv[i])
 		ed = rv
-	# Terän suun reunus: kaistale terän yläreunasta varteen, ettei väliin jää aukkoa.
+	# Terän suun reunus: kaistale terän yläreunasta ylöspäin varteen, ettei väliin jää aukkoa.
+	var reuna := _teran_reuna(kenka, tera, s, keskit[1])
 	var sis: Array = []
 	for i in N_VARSI + 1:
 		var re: Vector3 = reuna[i % N_VARSI]
-		var ke: Vector3 = paikka.call(i, re.y - 0.0025, -0.0012)
+		var ke: Vector3 = paikka.call(i, re.y + 0.0035, -0.0008)
 		sis.append([k.piste(re, kaari.call(re, i), 6.0, Vector2.ZERO, 6), k.piste(ke, kaari.call(re, i), 6.0, Vector2.ZERO, 6)])
 	for i in N_VARSI:
 		k.nelio(sis[i][0], sis[i + 1][0], sis[i + 1][1], sis[i][1])
