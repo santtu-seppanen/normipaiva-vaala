@@ -103,7 +103,7 @@ func _kupla_ruutuun() -> void:
 	var fontti: Font = b.font if b.font != null else ThemeDB.fallback_font
 	var kork := fontti.get_multiline_string_size(b.text, HORIZONTAL_ALIGNMENT_CENTER, b.width, b.font_size).y * b.pixel_size
 	kork *= cam.get_camera_projection().y.y / 2.0  # vakiokokoinen kupla (fixed_size): korkeus osuutena kuvasta, kasvaa ylöspäin
-	var q := Vector2(clampf(p.x, 0.24, 0.76), clampf(p.y, clampf(0.14 + kork, 0.3, 0.6), 0.86))
+	var q := Vector2(clampf(p.x, 0.24, 0.76), clampf(p.y, clampf(0.14 + kork, 0.21, 0.6), 0.86))
 	if not q.is_equal_approx(p):
 		b.position = cam.project_position(q * koko, maxf(0.5, -cam.to_local(b.position).z))
 
@@ -207,7 +207,7 @@ const PAIKAT := {  # tuolit pyöreän pöydän ympärillä: [istuimen keskikohta
 	"pelaaja": [Vector3(1.52, 0, -0.12), Vector3(-1, 0, 0)],
 }
 
-const ESA_LAHI := [Vector3(1.0, 1.27, 0.06), Vector3(0.6, 1.07, -1.12)]  # sankarin puolelta pöydän yli: tuoppi ja kasvot kuvassa
+const ESA_LAHI := [Vector3(1.0, 1.27, 0.06), Vector3(0.6, 1.14, -1.12)]  # sankarin puolelta pöydän yli: tuoppi ja kasvot kuvassa
 
 var _tuopit := {}
 var _sip := {}
