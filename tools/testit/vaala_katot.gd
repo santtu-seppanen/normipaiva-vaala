@@ -1,7 +1,8 @@
 extends Node
 ## Vaalan talojen katot laserista (V-99; tools/vaala_katot.py: lroof, ez, rz, lrd ja väri rc). Keskusta neljästä suunnasta
 ## ylhäältä ja kaksi esimerkkiä jokaisesta kattotyypistä läheltä (isoimmat pohjat): aumakatto, harjakatto ja tasakatto.
-## Ajo: tools/testit/aja.sh tscn tools/testit/vaala_katot.tscn
+## Laskee myös puut, joiden runko on talon pohjan sisällä (tools/kartta/puut_teilta.py poistaa ne): yksikin on vika.
+## Ajo: tools/testit/aja.sh tscn tools/testit/vaala_katot.tscn [--kartta=neittava]
 
 const Ruutu := preload("res://tools/testit/ruutu.gd")
 
@@ -11,12 +12,16 @@ var _vl: Node3D
 var _mt: Node3D
 var _cam: Camera3D
 var _vikoja := 0
+var _kartta := "vaala"
 
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
-		_out = args[0]
+	for a in args:
+		if a.begins_with("--kartta="):
+			_kartta = a.trim_prefix("--kartta=")
+		elif not a.begins_with("--"):
+			_out = a
 	DirAccess.make_dir_recursive_absolute(_out)
 	load("res://scripts/main.gd").skip_menu = true
 	_main = load("res://main.tscn").instantiate()
@@ -32,7 +37,7 @@ func _kuva(tag: String, mista: Vector3, minne: Vector3) -> void:
 	for i in 20:
 		await get_tree().physics_frame
 	_mt._raja_kesken = true  # sync_world ei vaihda karttaa kesken kuvauksen (muuten Vaala jää piiloon)
-	_mt.set_world("vaala")
+	_mt.set_world(_kartta)
 	_main._env.fog_enabled = false
 	_cam.look_at_from_position(_vl.to_global(mista), _vl.to_global(minne), Vector3.UP)
 	_cam.current = true
@@ -40,7 +45,7 @@ func _kuva(tag: String, mista: Vector3, minne: Vector3) -> void:
 	print("KATOT kuva %s, alue %s, näkyy %s" % [tag, _mt.alue, _vl.is_visible_in_tree()])
 	if not _vl.is_visible_in_tree():
 		_vikoja += 1
-		print("TESTI VIKA %s: Vaala on piilossa" % tag)
+		print("TESTI VIKA %s: kartta on piilossa" % tag)
 
 
 func _aja() -> void:
@@ -54,17 +59,19 @@ func _aja() -> void:
 	for n in 5:
 		await get_tree().process_frame
 	_mt = _main.mopo_trip
-	_vl = _mt.vaala
+	_vl = _mt.vaala if _kartta == "vaala" else _mt.neittava
 	RenderingServer.render_loop_enabled = false  # ruutu piirretään vain kuvia varten
 	get_viewport().disable_3d = true
-	await _mt.vaala_rakenna(func(_f: float) -> void: pass)
-	_mt.set_world("vaala")
+	if _kartta == "vaala":
+		await _mt.vaala_rakenna(func(_f: float) -> void: pass)
+	_mt.set_world(_kartta)
+	_puut_taloissa()
 	_cam = Camera3D.new()
 	_cam.far = 3000.0
 	_cam.fov = 45.0
 	_main.add_child(_cam)
-	# Keskusta: K-Marketin ja Siitarin väliltä.
-	var k: Vector3 = _vl.siitari_park
+	# Keskusta: Vaalassa K-Marketin ja Siitarin väliltä, Neittävällä kylä Neittäväntien risteyksessä.
+	var k: Vector3 = _vl.siitari_park if _kartta == "vaala" else Vector3(-400, 0, -170)
 	k.y = _vl.h(k.x, k.z)
 	for i in 4:
 		var d := Vector3(sin(TAU * i / 4.0 + 0.5), 0, cos(TAU * i / 4.0 + 0.5))
@@ -73,6 +80,8 @@ func _aja() -> void:
 		var talot: Array = _vl.data.buildings.filter(func(b: Dictionary) -> bool: return b.get("lroof", "") == laji)
 		talot.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _ala(a) > _ala(b))
 		for i in 2:
+			if talot.size() <= i * 3:
+				continue
 			var b: Dictionary = talot[i * 3]
 			var c := Vector2.ZERO
 			for q: Array in b.pts:
@@ -83,6 +92,31 @@ func _aja() -> void:
 			await _kuva("%s_%d" % [laji, i], o + Vector3(r * 0.7, r * 0.6, r * 0.7), o)
 	print("TESTI valmis, vikoja %d" % _vikoja)
 	get_tree().quit(1 if _vikoja > 0 else 0)
+
+
+func _puut_taloissa() -> void:
+	var n := 0
+	var taloja := 0
+	for b: Dictionary in _vl.data.buildings:
+		var poly := PackedVector2Array()
+		var c := Vector2.ZERO
+		for q: Array in b.pts:
+			poly.append(Vector2(q[0], q[1]))
+			c += Vector2(q[0], q[1]) / b.pts.size()
+		var r := 0.0
+		for q in poly:
+			r = maxf(r, q.distance_to(c))
+		var omat := 0
+		for t: Vector4 in _vl.forest.trunks_near(_vl.to_global(Vector3(c.x, 0, c.y)), r, 0.1):  # raivatun puun pituus on 0
+			var p: Vector3 = _vl.to_local(Vector3(t.x, t.y, t.z))
+			if Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), poly):
+				omat += 1
+		n += omat
+		taloja += int(omat > 0)
+	print("KATOT puita talojen sisällä %d (%d taloa)" % [n, taloja])
+	if n > 0:
+		_vikoja += 1
+		print("TESTI VIKA puita talojen sisällä: %d" % n)
 
 
 func _ala(b: Dictionary) -> float:
