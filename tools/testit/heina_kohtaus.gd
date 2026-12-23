@@ -60,6 +60,19 @@ func run() -> void:
 	var legends0: Dictionary = k.tila.legends.duplicate()
 	if not lid in k.tila.legend_wait:
 		k.tila.legend_wait.append(lid)
+	if laji == "kylvo":
+		# Pelissä kohtaus tulee kylvön jälkeen: viljapellot kylvetyksi, muuten lähikuvat täyttyvät täysikasvuisesta viljasta.
+		for pe in k.pellot:
+			if pe.kind() != "vilja":
+				continue
+			var f: Dictionary = k.tila.cells_of(pe.index)
+			var ruudut: PackedByteArray = f.cells
+			for i in ruudut.size():
+				if ruudut[i] != k.tila.NONE:
+					ruudut[i] = k.tila.V_KYLVETTY
+			f.cells = ruudut
+			pe.refresh_all()
+			print("TESTI pelto %s kylvetyksi: %s" % [pe.field_name(), k.tila.census(pe.index)])
 	main._farm_legend(k, laji)
 	var kasvot := {}  # kasvotunnus -> [suun suurin avaus, puhui]
 	var cam: Camera3D = main.cutscene._cam
@@ -68,9 +81,11 @@ func run() -> void:
 	var t0 := Time.get_ticks_msec()
 	var seuraava := 0.0
 	var pahin := {}  # hahmon indeksi -> pienin päälaen y (px) kuvassa, kun hahmo on ruudun leveydellä ja edessä
-	while main.cutscene.busy and Time.get_ticks_msec() - t0 < 60000:
+	# Aika on peliaikaa: hitaalla koneella ja --nopea-ajossa kello eteni seinäkelloa eri tahtia, ja 60 s loppui kesken kohtauksen.
+	var s := 0.0
+	while main.cutscene.busy and s < 60.0 and Time.get_ticks_msec() - t0 < 900000:
 		await get_tree().process_frame
-		var s := (Time.get_ticks_msec() - t0) / 1000.0
+		s += get_process_delta_time()
 		var hs := _hahmot()
 		for i in hs.size():
 			var ch: Node3D = hs[i]
@@ -97,7 +112,9 @@ func run() -> void:
 				rivi.append("%d:%s" % [i, "taka" if cam.is_position_behind(paa) else str(cam.unproject_position(paa).round())])
 			print("HK %.1f s kamera %s päät %s" % [s, cam.global_position.round(), rivi])
 			seuraava += 1.0
-	print("HK kesto %.1f s, legenda kirjattu %s" % [(Time.get_ticks_msec() - t0) / 1000.0, k.tila.legends.has(lid)])
+	if main.cutscene.busy:
+		_vika("kohtaus ei päättynyt (%.1f s peliaikaa)" % s)
+	print("HK kesto %.1f s, legenda kirjattu %s" % [s, k.tila.legends.has(lid)])
 	for i in pahin:
 		print("HK hahmo %d: päälaki ylimmillään y=%.0f px (%.1f s)" % [i, pahin[i][0], pahin[i][1]])
 		if laji == "heina" and pahin[i][0] < palkki:

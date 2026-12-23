@@ -7661,6 +7661,7 @@ func _bronze_figure(parent: Node3D, look: Dictionary, anim: String, pos: Vector3
 	fig.play(anim, 0.0)
 	fig.anim.advance(t)
 	fig.anim.speed_scale = 0.0
+	Looks.pronssiksi(fig, l.skin)
 	return fig
 
 

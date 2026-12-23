@@ -75,6 +75,8 @@ func _run() -> void:
 	var c: Node3D = Looks.make(self, look)
 	if chaplin:
 		Looks.add_chaplin(c)
+	if pronssi:
+		Looks.pronssiksi(c, look.skin)
 	c.play(anim)
 	await get_tree().create_timer(0.6).timeout  # animaatio asettuu
 	var paa: Vector3 = c.bone_position("Head")

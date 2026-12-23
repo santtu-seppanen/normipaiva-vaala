@@ -50,7 +50,9 @@ kuvat kunnossa, 2026-12-01).
 
 **Istumajärjestelmä (päätös 2026-12-01, entiset V-50 ja V-51):** `Seat`/`Contact`/`Pose.sit` jätetään koodiin: mikään pelin istumapaikka ei käytä `Pose.sit`:iä (istujat käyttävät `Pose.seat`:ia), mutta `Contact.foot_basis` ja `Seat.of` ovat jalkojen asettelun (`Pose.feet_to_floor`) käytössä, joten poisto ei kannata. Poistettujen vanhojen asennot-testien (`h`, `lapimenot`) ominaisuudet (junan riisunta, vanhan kartan istumapaikat) on poistettu pelistä; istujien läpimenot kattavat `asennot c` ja `f`.
 
-`tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen.
+`tools/testit/aja.sh scene saunakorjaus_pelaa --nopea`: savusaunan korjaus pelattuna alusta loppuun (kivet, kiuas, lauteet, terva, luukku) oikeilla näppäimillä. Kävelijä hakee reitin törmäysmuodoista; kun se juuttuu puuhun tai seinään, se tulostaa esteen (`KORJAUS …: este`), merkitsee kohdan tukkoon ja kiertää (enintään 6 kertaa).
+
+`tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
 
 `tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento jokaisella mopomallilla, kyytiläinen ja turnajaisten ritari (`--osa=pappa|sportti|krossi|kyyti|ritari` ajaa yhden; läpimenotarkistus `Asento.solids`, ote kahvoista ja kuvat sivusta, edestä, ylhäältä ja käsistä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
 
@@ -96,6 +98,8 @@ muodot, kaarto, juoksu, poistuminen). Osat ovat toisistaan riippumattomia: aja n
 `tools/testit/aja.sh tscn tools/testit/nivelet.tscn`: nivelrajat (`scripts/nivelet.gd`, [nivelet.md](nivelet.md)): kaikkien animaatioiden nivelkulmat kolmella hahmolla (NIVEL, NIVELYLI) ja mahdottomat asennot ennen ja jälkeen rajauksen (TAPAUS-rivit, kuvat `nivelet_*`). `NIVEL_LOKI=1` missä tahansa ajossa tulostaa rajaukset (NIVELRAJA).
 
 `tools/testit/aja.sh tscn tools/testit/rannekello.tscn`: pelaajan rannekello ja rannekoru (`scripts/rannekello.gd`, [rannekello.md](rannekello.md)): lähikuvat kellosta neljältä sivulta ja kaukaa alasti ja verryttelyasussa, seisten ja istuen (`rannekello_<hahmo>_<animaatio>_<suunta>`), rannekoru (`rannekoru_*`) ja ranteen säteet (RANNEKELLO-rivit).
+
+`tools/testit/aja.sh tscn tools/testit/patsaat_kuvat.tscn [--patsas=laskumies|kajaani]`: pronssipatsaiden hahmot läheltä ilman pelimaailmaa: Vaalan Laskumies (`vaala_patsaat.gd`; läpimenotarkistus ja otteen rako melan varteen, rivit `PATSAS` ja `OTE`, myös kuva Wikipedian kuvan suunnasta) ja Kajaanin hahmot (`kajaani.gd _bronze_figure`). Pronssi: `Looks.pronssiksi` (iho, silmät, vaatteet ja tukka yhtä metallia).
 
 `tools/testit/aja.sh tscn tools/testit/baaripelit_kuvat.tscn`: Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) joka suunnasta, rajat seinään ja lattiaan sekä törmäyslaatikko (`docs/muoto.md`).
 
@@ -683,6 +687,7 @@ hiilloksen yllä, vähintään 40 px, suurennos), istuma hirsipenkillä ja läpi
 palauttaa tallennuksen.
 `--scene=heina_kohtaus --laji=sato` ja `--laji=kylvo`: sama sadonkorjuun (`maatila_sato`) ja kylvöjen (`maatila_kylvot`)
 kohtaukselle: kuvat sekunnin välein ja kasvot (isännällä on kasvot ja suu liikkuu; rivi `HK kasvot`), ei rajaustarkistusta.
+Kylvöissä viljapellot asetetaan ensin kylvetyiksi, kuten pelissä kohtauksen tullessa. Aika on peliaikaa (`--nopea` käy).
 `tools/testit/aja.sh tscn tools/testit/rasvanappi_kuvat.tscn --ovi`: rasvanapin ovikohtaus yksin (kuvat 01–04b, myös väärän
 salasanan vihainen tila `03b_viha`) ja portsari luukulla (PORTSARI-rivit): kasvot ja suu liikkuvat kuplan mukana, ilme
 seuraa katsetta, ja kasvojen kohta on luukun keskellä (±2 cm) pää pystyssä (kallistus −10…14°). Joka vaiheesta myös
@@ -1398,7 +1403,8 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
 - **Osat glb:ssä**: `Body`, silmät, kulmat, ripset sekä vaihdettavat `Shirt_short|long|tube`, `Pants_long|short|brief`
   (naisilla myös `Shirt_bikini` ja `Pants_bikini`), kengät `Human.shoes01|03|04|05` ja hiukset `Human.<hius>`. Paita ja housut leikataan rungon pinnasta (`make_clothes`), joten ne sopivat jokaiseen
   vartaloon. `character.gd _setup_mpfb` näyttää look-arvojen mukaiset osat ja sävyttää ne (`shaders/mpfb_cloth.gdshader`
-  tuulipuvun raidat, `shaders/mpfb_hair.gdshader` hiusten väri).
+  tuulipuvun raidat, `shaders/mpfb_hair.gdshader` hiusten väri). Lyhyen tukan ja polkan otsatukka siirretään silmien päältä
+  (`scripts/otsatukka.gd`: short03 nousee kulmakarvojen yläpuolelle, bob02:n vino otsatukka oikealle sivulle), jotta ilmeet näkyvät.
 - **Paljas vartalo (sauna)**: `luo_hahmot.py -- --lisat <tyyppi>` (ympäristömuuttuja `MPFB_DATA` = assets-kansio, jos ei
   oletuspaikassa) vie tiedostoon `<tyyppi>_lisa.glb` jalkaterät (`Feet`, ne rungon pinnat, jotka kenkien alta poistetaan; apu- ja
   nivelkappaleet pois) ja miehillä sukuelimet (`Genitals`, perusverkon apugeometria `helper-genital`, CC0). `Mpfb.extras`

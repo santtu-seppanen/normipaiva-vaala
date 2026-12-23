@@ -5,6 +5,7 @@ uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform vec4 color : source_color = vec4(0.25, 0.18, 0.12, 1.0);
 uniform float karheus = 0.55;
 uniform vec3 hohde : source_color = vec3(0.0);  // suortuvien kiilto mustassa tukassa (väri * kirkkaus ei erotu, kun väri on musta)
+uniform float metalli = 0.0;  // patsas (looks.gd pronssiksi)
 uniform float hehku = 0.0;  // vaalean tukan läpikuultavuus
 uniform float katko_y = -10.0;  // kampauksen pituus: lepokorkeus (m, rungon avaruus; CUSTOM0 = lepopaikka), jonka alapuolta ei piirretä; -10 = ei leikata
 uniform float katko_aalto = 1.0;  // leikkausreunan aaltoilu
@@ -116,4 +117,5 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = karheus;
 	SPECULAR = kiilto * (1.0 - 0.9 * sisalla);
+	METALLIC = metalli;
 }
