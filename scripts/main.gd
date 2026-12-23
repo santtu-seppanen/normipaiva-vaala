@@ -3748,6 +3748,7 @@ func _start_ammunta(force := false) -> bool:
 ## Läpäisy: reserviläispalkka 5 mk ja maine; kertausharjoituksen sivutehtävän toinen osa (lippu sulkeiset_lapi).
 const SulkeisetGame := preload("res://scripts/sulkeiset_game.gd")
 var _sulkeiset_day := -1
+var _sulkeiset_kerta := 0  # loppuun käytyjä harjoituksia: seuraava ohjelma (sulkeiset_game.gd OHJELMAT)
 var _sulkeiset_game: Node3D
 
 
@@ -3772,6 +3773,7 @@ func _start_sulkeiset(force := false) -> bool:
 	_hud.visible = false
 	_hint.text = ""
 	var g := SulkeisetGame.new()
+	g.ohjelma = _sulkeiset_kerta
 	g.drunk = _hand_shake()
 	g.finished.connect(_on_sulkeiset_finished)
 	_sulkeiset_game = g
@@ -3795,6 +3797,8 @@ func _on_sulkeiset_finished(r: Dictionary) -> void:
 		_advance_clock(60.0)
 		var g := String(r.get("grade", ""))
 		var ok: bool = r.get("pass", false)
+		if ok:
+			_sulkeiset_kerta += 1
 		var fame := 3.0 if g == "Kiitettävä" else 1.0 if ok else 0.0
 		maine = clampf(maine + fame, 0.0, 100.0)
 		if ok:
@@ -3803,7 +3807,7 @@ func _on_sulkeiset_finished(r: Dictionary) -> void:
 			tilat.add("moraali", 0.1)
 		else:
 			tilat.add("moraali", -0.1)
-		msg = "Sulkeiset: %d/%d oikein, %s.%s%s" % [int(r.get("oikein", 0)), int(r.get("komentoja", 0)), g.to_lower(),
+		msg = "Sulkeiset (%s): %d/%d oikein, %s.%s%s" % [String(r.get("ohjelma", "")).to_lower(), int(r.get("oikein", 0)), int(r.get("komentoja", 0)), g.to_lower(),
 			" Reserviläispalkka %s mk." % _eur(5.0) if ok else " Uusiksi huomenna.", " Maine +%d." % int(fame) if fame > 0.0 else ""]
 	_save_game()
 	_show_message(msg, 6.0)
@@ -18552,6 +18556,7 @@ func _load_game() -> void:
 	siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name)
 	_ammunta_day = cfg.get_value("paivarajat", "ammunta", -1)
 	_sulkeiset_day = cfg.get_value("paivarajat", "sulkeiset", -1)
+	_sulkeiset_kerta = cfg.get_value("paivarajat", "sulkeiset_kerta", 0)
 	_cooper_day = cfg.get_value("paivarajat", "cooper", -1)
 	_vala_day = cfg.get_value("paivarajat", "vala", -1)
 	_sotku_day = cfg.get_value("paivarajat", "sotku", -1)
@@ -18722,6 +18727,7 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("siitari", "pitsahaaste", {"paiva": pitsa_day, "ennatys": pitsa_best, "nimi": pitsa_best_name})
 	cfg.set_value("paivarajat", "ammunta", _ammunta_day)
 	cfg.set_value("paivarajat", "sulkeiset", _sulkeiset_day)
+	cfg.set_value("paivarajat", "sulkeiset_kerta", _sulkeiset_kerta)
 	cfg.set_value("paivarajat", "cooper", _cooper_day)
 	cfg.set_value("paivarajat", "vala", _vala_day)
 	cfg.set_value("paivarajat", "sotku", _sotku_day)
