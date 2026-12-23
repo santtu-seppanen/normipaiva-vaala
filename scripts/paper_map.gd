@@ -514,7 +514,7 @@ const LEGEND_POIS := {
 		["gasthaus", "Gasthaus (yö 10 mk)"], ["apteekki", "Apteekki"], ["atm", "Pankkiautomaatti"], ["lava", "Oulujärven lava"],
 		["church", "Kirkko"], ["station", "Rautatieasema"], ["harbor", "Vaalan satama (muskelivene)"], ["link", "Toinen kartta (mopolla)"]],
 	"kajaani": [["station", "Rautatieasema"], ["bus", "Linja-autoasema"], ["church", "Kirkko"], ["townhall", "Raatihuone"],
-		["castle", "Linnan rauniot"], ["bar", "Pitkä Taneli (pubi)"], ["taxi", "Taksi Hoikankankaalle"], ["named", "Muistomerkki, julkinen talo"],
+		["castle", "Linnan rauniot"], ["bar", "Baari (Taneli, Kympin p.)"], ["club", "Yökerho (Domino, Marilyn, TT)"], ["taxi", "Taksi Hoikankankaalle"], ["named", "Muistomerkki, julkinen talo"],
 		["link", "Kainuun prikaati (suunta)"]],
 	"varuskunta": [["gate", "Portti ja vartiosto"], ["taxi", "Taksi Kajaaniin"], ["cafe", "Sotilaskoti"], ["food", "Hoikanhovi (ruokala)"],
 		["range", "Ampumarata"], ["drill", "Sulkeiskenttä"], ["named", "Kasarmi, halli"], ["link", "Kajaanin keskusta (suunta)"]],
@@ -898,7 +898,8 @@ func _osm_pois(vk: Node3D) -> void:
 					sc += Vector2(q[0], q[1])
 				_vpois.append(["Rautatieasema", sc / float(bd.pts.size()), "station", true])
 		for sp: Array in [["kirkko", "Kajaanin kirkko", "church"], ["raatihuone", "Raatihuone", "townhall"],
-				["linna", "Linnan rauniot", "castle"], ["taneli", "Pitkä Taneli", "bar"], ["prikaati", "Taksi Hoikankankaalle", "taxi"]]:
+				["linna", "Linnan rauniot", "castle"], ["taneli", "Pitkä Taneli", "bar"], ["domino", "Domino", "club"],
+				["marilyn", "Marilyn", "club"], ["titty_twister", "Titty Twister", "club"], ["kympin_paikka", "Kympin paikka", "bar"], ["prikaati", "Taksi Hoikankankaalle", "taxi"]]:
 			if city.spots.has(sp[0]):
 				var q: Vector3 = city.spots[sp[0]][0]
 				_vpois.append([sp[1], Vector2(q.x, q.z), sp[2], true])
@@ -1402,7 +1403,8 @@ func _draw_vaala_map() -> void:
 	# verran alas tai ylös, pienet nimet jätetään pois).
 	var taken: Array[Rect2] = []
 	var free_at := func(r: Rect2) -> bool: return not taken.any(func(t: Rect2) -> bool: return t.intersects(r))
-	var order: Array = _vpois.filter(func(q: Array) -> bool: return not q[2] in ["named", "label"]) + \
+	var order: Array = _vpois.filter(func(q: Array) -> bool: return not q[2] in ["named", "label", "bar", "club"]) + \
+		_vpois.filter(func(q: Array) -> bool: return q[2] in ["bar", "club"]) + \
 		_vpois.filter(func(q: Array) -> bool: return q[2] in ["named", "label"])
 	for poi in order:
 		var p := _vpx(poi[1])
@@ -1428,9 +1430,11 @@ func _draw_vaala_map() -> void:
 		taken.append(Rect2(p - Vector2(10, 9), Vector2(20, 18)))
 		if poi[3] or _vzoom >= 0.9:
 			var col := Color(0.7, 0.3, 0.0) if kind == "shop" else (Color(0.6, 0.08, 0.05) if kind in ["siitari", "lava", "home", "zabuki", "gasthaus",
-				"bar", "taxi", "range", "drill", "cafe", "food"] else INK)
+				"bar", "club", "taxi", "range", "drill", "cafe", "food"] else INK)
 			var tw := font.get_string_size(poi[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 			var at := p + (Vector2(-12 - tw, 5) if p.x + 12 + tw > v.size.x - 4 else Vector2(12, 5))
+			if kind in ["bar", "club"] and not [0.0, 15.0, -15.0].any(func(d: float) -> bool: return free_at.call(Rect2(at + Vector2(0, d - 11), Vector2(tw, 14)))):
+				continue  # keskustan baarit vierekkäin: kaukaa vain merkki, nimi kun mahtuu
 			for dy in [0.0, 15.0, -15.0]:
 				var box := Rect2(at + Vector2(0, dy - 11), Vector2(tw, 14))
 				if free_at.call(box) or dy == -15.0:
@@ -1818,11 +1822,21 @@ func _poi_icon_on(ci: CanvasItem, p: Vector2, kind: String) -> void:
 				ci.draw_rect(Rect2(p + Vector2(x + 1.5, -10), Vector2(2, 2)), stone)
 			ci.draw_rect(Rect2(p + Vector2(-2, 2), Vector2(4, 5)), PAPER)
 		"bar":
-			# Viinilasi tummanpunaisella pohjalla (Pitkä Taneli).
+			# Viinilasi tummanpunaisella pohjalla (Pitkä Taneli, Kympin paikka).
 			ci.draw_circle(p, 8.0, Color(0.55, 0.05, 0.06))
 			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-4, -5), p + Vector2(4, -5), p + Vector2(0, 0)]), Color(1.0, 0.92, 0.6))
 			ci.draw_line(p + Vector2(0, 0), p + Vector2(0, 4), Color(1.0, 0.92, 0.6), 1.5)
 			ci.draw_line(p + Vector2(-3, 4), p + Vector2(3, 4), Color(1.0, 0.92, 0.6), 1.5)
+		"club":
+			# Peilipallo tummalla pohjalla: ripustus, ruudut ja kiilto (yökerhot).
+			ci.draw_circle(p, 9.0, Color(0.2, 0.08, 0.32))
+			ci.draw_line(p + Vector2(0, -9), p + Vector2(0, -5), Color(0.9, 0.9, 0.95), 1.5)
+			ci.draw_circle(p + Vector2(0, 1), 5.5, Color(0.8, 0.84, 0.92))
+			for k in [-2.0, 1.0, 4.0]:
+				ci.draw_line(p + Vector2(-5, k), p + Vector2(5, k), Color(0.35, 0.3, 0.5), 1.0)
+			for k in [-2.5, 0.0, 2.5]:
+				ci.draw_line(p + Vector2(k, -4), p + Vector2(k, 6), Color(0.35, 0.3, 0.5), 1.0)
+			ci.draw_circle(p + Vector2(-2, -1), 1.5, Color.WHITE)
 		"taxi":
 			# Taksikyltti: keltainen laatta, musta reunus ja TAKSI.
 			ci.draw_rect(Rect2(p - Vector2(10, 7), Vector2(20, 14)), Color(1.0, 0.82, 0.1))
