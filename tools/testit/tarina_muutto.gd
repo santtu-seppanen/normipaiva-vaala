@@ -143,6 +143,7 @@ func _mittarit(n: int) -> void:
 	t.aseta("luottamus", 40.0)
 	t.aseta_lippu("tynnyrisauna_tehty", false)
 	t.aseta_lippu("vaimo_normipaiva", false)
+	t.aseta_lippu("open_pelattu", n == 7)  # Neittävän Open (rikos/porukka_open.gd) on yksi salaisen lopun ehdoista
 	t.tie = {"rehellinen": 300.0}
 	for id: String in Muutto.PAAPELIN_LEGENDAT:
 		main.endings.counts.erase(id)
