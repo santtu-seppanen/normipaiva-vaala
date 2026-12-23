@@ -386,6 +386,8 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 		add_fringe(c, look.get("hair_color", Color(0.05, 0.04, 0.04)))
 	if look.get("army", false):
 		add_army_uniform(c, look)
+	if look.has("virkapuku"):
+		load("res://scripts/virkapuku.gd").pue(c, look.virkapuku)  # poliisin virkapaita (load: ei kehää)
 	if look.get("braid", false) and c._mpfb_kind == "":  # MPFB-rungolla letti on osa tukkaa (kampaus.gd)
 		add_braid(c, look.get("hair_color", Color(0.78, 0.5, 0.28)))
 	# Kiharat ja irtosuortuvat vain vanhalle mallille (polkkamittainen Hair_Long). MPFB-rungon tukka on yksi verkko, jonka
