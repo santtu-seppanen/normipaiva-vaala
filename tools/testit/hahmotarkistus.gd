@@ -519,15 +519,15 @@ func _asu(ch: Node3D, nimi: String, tila: String) -> void:
 	for si in body.mesh.get_surface_count():
 		var la: Array = body.mesh.surface_get_arrays(si)
 		var pa: Array = paist.surface_get_arrays(si)
-		var c2: PackedByteArray = la[Mesh.ARRAY_CUSTOM2] if la[Mesh.ARRAY_CUSTOM2] is PackedByteArray else PackedByteArray()
+		var c2: PackedFloat32Array = la[Mesh.ARRAY_CUSTOM2] if la[Mesh.ARRAY_CUSTOM2] is PackedFloat32Array else PackedFloat32Array()
 		var pvs: PackedVector3Array = pa[Mesh.ARRAY_VERTEX]
 		var pns: PackedVector3Array = pa[Mesh.ARRAY_NORMAL]
 		lepo_b.append_array(la[Mesh.ARRAY_VERTEX])
 		for i in pvs.size():
 			var pv := pvs[i]
-			var on := peitto > 0.0 and c2.size() == pvs.size() * 4 and c2[i * 4] > 127
-			if peitto > 0.0 and c2.size() == pvs.size() * 4 and c2[i * 4] > 0:
-				pv -= pns[i] * (peitto * c2[i * 4] / 255.0)
+			var on := peitto > 0.0 and c2.size() == pvs.size() * 4 and c2[i * 4] > 0.5
+			if peitto > 0.0 and c2.size() == pvs.size() * 4 and c2[i * 4] > 0.0:
+				pv -= pns[i] * (peitto * c2[i * 4])
 			if on:
 				siirretty += 1
 			vedetty.append(1 if on else 0)
