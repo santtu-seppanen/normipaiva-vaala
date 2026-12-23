@@ -77,6 +77,20 @@ Pyörä tehdään `Vehicles.wheel`-funktiolla: uria (`slots`) = pölykapseli, `p
 säde yli 0,42 m = kuorma-auton syvä vanne. Kilpi on vuoden 1972 mallia (397 × 118 mm) ilman sinistä EU-tunnusta, joka tuli
 Suomeen toukokuussa 2001. Kuvat: `tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn --jokainen [--auto=lada,saab]`.
 
+### Korin kaarevuus (`auto_muoto.gd`)
+
+Henkilöautot ja HiAce rakennetaan suorista levyistä ja laatikoista (mitat blueprinteista), ja valmis verkko taivutetaan lopuksi yhdellä
+paikan funktiolla (`Muoto.taivuta`): ohjaamo kapenee kattoa kohti, kyljet ovat kuperat, keula ja perä kapenevat, konepelti, kansi ja
+katto ovat holvatut ja tuuli- ja takalasi kaartuvat. Koska kaikki osat (kori, lasit, valot, listat, saumat, kilvet) taipuvat samalla
+funktiolla, ne pysyvät toisissaan kiinni. `Muoto.pinta` jakaa isot kolmiot (`PISIN`), siirtää pisteet ja laskee normaalit pintojen
+alalla painottaen (`silota`), joten 45° viisteet näyttävät pyöreiltä.
+
+- Uusi auto: anna `_merge_parts`-kutsuun `Muoto.mitat({"avain": "malli", "kylki": …, "vyo": …, "katto": …, "lasi_x": …, …})`.
+  Avaimessa on oltava kaikki, mikä muuttaa verkkoa (esim. `volvo/farmari`), mutta ei väriä: värit jakavat saman verkon.
+- Korin pintaan myöhemmin lisätty osa (raita, valo): `Muoto.mukaan(mesh_instance, "malli")`; lisäosien oma `_merge_parts`:
+  `Muoto.osan("malli", "osan avain")`. Muuten osa jää irti kaarevasta pinnasta.
+- Taivutus vie noin 0,1–0,3 s mallia kohti kerran pelissä.
+
 ## Univormun osat hahmon pintaan (`univormu.gd`)
 
 `Univormu.keisari(hahmo, takin_vari)` tekee keisarin kyydin tsaarille pystykauluksen, kaksi nappiriviä, olkanauhan koko vartalon ympäri,
