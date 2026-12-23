@@ -13972,7 +13972,7 @@ func _make_mopo_trip() -> void:
 		mopo_trip.door_hidden = func(id: String) -> bool: return (id == "kokko" and not _juhannus()) or (id == "viski" and "viski" in viina_found) or \
 			(id == "katko" and asema_katkot.get("vaala", 0) != 1) or (id == "portti" and _lava_pass_now() != "") or (id == "klaffipoyta" and klaffipoyta) or \
 			(id.begins_with("kolmio_") and _kolmio_door_hidden(id)) or (id.begins_with("kamppa_") and rikos_osa("kamppa").ovi() != id) or \
-			(id == "laavu" and rikos_osa("porukka").leirissa())  # Joni ja Esa nuotiolla: istuminen ja makkara heidän puheessaan
+			(id == "laavu" and _porukka_leirissa())  # Joni ja Esa nuotiolla: istuminen ja makkara heidän puheessaan
 		if _paper != null:
 			_paper.mopo_trip = mopo_trip
 
@@ -14742,6 +14742,12 @@ func laavu_aamu(intro: String) -> void:
 	mp.velocity = Vector3.ZERO
 	mp.speed = 0.0
 	_mopo_dismount()
+
+
+## Joni ja Esa nuotiolla (rikos/porukka.gd). Osat puuttuvat pelkän kartan testeissä.
+func _porukka_leirissa() -> bool:
+	var p := rikos_osa("porukka")
+	return p != null and p.leirissa()
 
 
 ## Yö Gasthausissa (maksettu tai huijauskoodilla): päivä vaihtuu, aamu alkaa Gasthausin pihasta mopon selästä.
