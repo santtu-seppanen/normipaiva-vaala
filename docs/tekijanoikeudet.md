@@ -91,6 +91,9 @@
   kuvien mukaan: Wikipedian Laskumies_1_AB.JPG (käyttäjä AB 2022, sitaattikuva, veistos © Tauno Seppänen) ja
   Rantarosvo_1990.jpg sekä artikkeli Rantarosvo (CC BY-SA 4.0), vaunut.org:n Tk3 1112 -kuvat 2000–2020 (Teemu Vehkaoja,
   Toni Aitta, Olavi Huotari, Ari-Pekka Lanne, Seppo Rahja). Kuvia ei ole repossa, vain niistä tehdyt mallit.
+- Vaala–Jaalanka-rallin kartta (`assets/ralli/`): © OpenStreetMap-tekijät (ODbL); korkeudet, maastotietokanta ja laserkeilaus 2022
+  Maanmittauslaitos (CC BY 4.0, lehdet `tools/kartta/LUEMINUT.md`:ssä, Kapsin peilistä); puulajit Luonnonvarakeskus, monilähteinen VMI
+  2023 (CC BY 4.0). Ravintola Ihmeen malli on tehty itse; esikuvana ravintolan oman sivun kesäkuva (ei käytetty pelissä).
 - Mökin ympäristö (`assets/mokki/kartta.json`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen
   korkeusmalli 2 m (CC BY 4.0, lehti R4333D, 2023; Kapsin peilistä). Kävelyalueen kolme suota (hillapaikat):
   Maanmittauslaitoksen maastotietokanta (CC BY 4.0, lehti R4333L, Kapsin peilistä).

@@ -581,6 +581,18 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
 - **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 mk, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Vaalantie 13:ssa Siitarin länsipuolella on Antiikki Kirppis (valkoinen peltitalo näyteikkunoineen) ja torin laidalla keltainen puinen hallitalo; matkustajakodin vieressä Vaalan Tekstiili ja sen vieressä Kalevan liiketalo (Tapiola, metsänhoitoyhdistys, parturit; katukuvien 2009 mukaan). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
+- **Vaala–Jaalanka-ralli** (`ralli_game.gd`, `ralli_maailma.gd`, `ralli_ihme.gd`, `ralli_piste.gd`): ilmoittautuminen (20 mk, klo
+  9–21) torin laidalla Asematien varressa. Erikoiskoe on 14 km oikeaa tietä: Asematie, Vaalantie ja valtatie 22 Jaalankaan
+  Ravintola Ihmeen pihaan (OSM, MML:n korkeusmalli ja maastotietokanta, laserkeilattu metsä, 120 oikeaa taloa). Tie on lähes
+  suoraa asfalttia, joten järjestäjä on rakentanut sille heinäpaalihidasteita (nopea, tiukka ja kapeikko). Paaliin osuminen maksaa
+  2 s, tielle palautus 5 s ja kolari 8 s. Ajetaan ohjaamosta (V vaihtaa kameran: ohjaamo, konepelti, takaa), ja Santtu lukee
+  nuotit kartanlukijan paikalta: nuoli ja luku 1 (jyrkin) … 6 (loivin). Autot: Lada 1600 (takaveto, kevyt), Volvo 240 Turbo
+  (takaveto, tehokas, raskas) ja Saab 900 (etuveto, vakaa). Hirvi voi ylittää tien. Kaksi väliaikaa, kuusi kilpailijaa
+  (Sivikki-Timo voittaja-aikana), palkinnot 150, 80 ja 40 mk, voitosta legendaarinen hetki "Jaalangan ihme", oma ennätys
+  tallentuu. Humala heiluttaa rattia. Maalin jälkeen kuva Ihmeen pihasta ja tulostaulu; paluu torille, kello +75 min.
+  - **Ravintola Ihme** (Kajaanintie 1184, perustettu 1989–1990): pohja OSM:stä ja maastotietokannasta, ulkonäkö ravintolan
+    kesäkuvasta: tummansiniharmaa pystylauta, valkoiset listat, IHME-katos, sininen ovi ja iso lasikota piippuineen. Kuva on
+    2020-luvulta, joten 90-luvun väri ja kota ovat arvioita.
 - **Kiihdytys:** Zabukin pihan mopopojat haastavat kiihdytykseen Vaalantien suoralla (Tunturi-Jani 5 mk tai Pakoputki-Pete
   20 mk); kolme punaista, vihreä ja ajo. Janilla on punainen sporttimopo ja Petellä keltainen krossimopo, samat kuin
   Zabukin pihassa. Pelaajan oma mopo on vanha punainen Pappa-mallinen (mallit `docs/muoto.md`).
