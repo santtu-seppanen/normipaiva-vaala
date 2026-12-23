@@ -56,8 +56,8 @@ static func player(which := "") -> Dictionary:
 			for k in ["tracksuit", "stripe_color"]:
 				look.erase(k)
 			look.merge({"shirt": Color(0.37, 0.205, 0.09), "shine": 0.6, "sleeve_x": 0.18, "vest_open": true, "chest_hair": true,
-				"body_hair": Color(0.55, 0.42, 0.25), "pants": Color(0.2, 0.26, 0.4), "jeans": true, "belt_y": 0.99,
-				"belt_col": Color(0.06, 0.05, 0.04), "pants_puff": 0.016, "shoes": Color(0.25, 0.15, 0.08), "shoe": "saapas",
+				"body_hair": Color(0.55, 0.42, 0.25), "pants": Color(0.125, 0.17, 0.27), "jeans": true, "belt_y": 0.99,
+				"belt_col": Color(0.3, 0.16, 0.07), "pants_puff": 0.016, "shoes": Color(0.34, 0.18, 0.075), "shoe": "saapas", "asu": "pentti",
 				"stripes": false, "cap": ""}, true)
 		"farkut":
 			for k in ["tracksuit", "stripe_color"]:
@@ -279,8 +279,8 @@ const SULO := {"kuka": "sulo",
 ## Pentti (#299): keski-ikäinen viiksimies, avonainen ruskea nahkaliivi paljaan karvaisen rinnan päällä, paljaat käsivarret, farkut vyöllä, cowboybootsit,
 ## harveneva tukka. Viikset ja kultaketju: add_pentti. Keksitty hahmo, ei oikea henkilö.
 const PENTTI := {"kuka": "pentti",
-	"shirt": Color(0.37, 0.205, 0.09), "shine": 0.6, "sleeve_x": 0.18, "pants": Color(0.2, 0.26, 0.4), "jeans": true,
-	"belt_y": 0.99, "belt_col": Color(0.06, 0.05, 0.04), "shoes": Color(0.25, 0.15, 0.08), "shoe": "saapas", "hair": "Hair_SimpleParted",
+	"shirt": Color(0.37, 0.205, 0.09), "shine": 0.6, "sleeve_x": 0.18, "pants": Color(0.125, 0.17, 0.27), "jeans": true,
+	"belt_y": 0.99, "belt_col": Color(0.3, 0.16, 0.07), "shoes": Color(0.34, 0.18, 0.075), "shoe": "saapas", "asu": "pentti", "hair": "Hair_SimpleParted",
 	"hair_color": Color(0.22, 0.15, 0.1), "height": 1.78, "belly": 0.75, "bulk": 0.2, "skin": Color(1.0, 0.86, 0.76),
 	"vest_open": true, "chest_hair": true, "body_hair": Color(0.17, 0.11, 0.07), "bare_skin": Color(0.84, 0.62, 0.48),  # avonainen liivi ja rintakarvat
 	"pentti": true,
@@ -423,21 +423,8 @@ static func add_pentti(c: Node3D) -> void:
 		var ux := -0.028 + k * 0.007  # ura seuraa harjan kaarevaa etupintaa (reunoilla harja on ohuempi)
 		B.mesh(m, B.boxm(Vector3(0.0014, 0.013, 0.002)), Vector3(ux, 0.001, -0.011 * sqrt(1.0 - pow(ux / 0.036, 2.0)) + 0.0006), hair.darkened(0.25))
 	c.attach("Head", m, Vector3(0, 0.038, -0.116))  # ylähuulen pinnassa kuten valeasun viikset (V-39: -0,1 jäi kasvojen sisään)
-	var gold := B.mat(Color(0.95, 0.76, 0.3)).duplicate() as StandardMaterial3D
-	gold.metallic = 0.95
-	gold.roughness = 0.22
-	# Paksu kultaketju kaulassa.
-	var ch := MeshInstance3D.new()
-	var tmc := TorusMesh.new()
-	tmc.inner_radius = 0.068
-	tmc.outer_radius = 0.075
-	tmc.rings = 24
-	tmc.ring_segments = 5
-	ch.mesh = tmc
-	ch.material_override = gold
-	ch.scale = Vector3(1.0, 1.0, 0.85)
-	ch.rotation.x = deg_to_rad(-18)
-	c.attach("neck_01", ch, Vector3(0, -0.035, -0.012))
+	# Kultaketju ja riipus, kultakello, ranneketju ja sormukset (pentin_asu.gd).
+	load("res://scripts/pentin_asu.gd").korut(c)
 
 
 ## Valeasu (getaway-video #77): pilottilasit (add_pilotit, kultasankaiset, tummat linssit) ja tuuheat tekoviikset.
