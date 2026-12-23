@@ -237,7 +237,7 @@ static func traktori(parent: Node3D) -> Dictionary:
 	loader.add_child(spear)
 	_p(spear, B.boxm(Vector3(1.2, 0.7, 0.06)), Vector3(0, 0.12, 0), _m(Color(0.16, 0.16, 0.17), 0.6, 0.3))
 	for sx in [-0.42, 0.42]:
-		_p(spear, B.boxm(Vector3(0.08, 0.7, 0.1)), Vector3(sx, 0.12, 0.02), arm_mat)
+		_p(spear, B.boxm(Vector3(0.08, 0.72, 0.1)), Vector3(sx, 0.12, 0.035), arm_mat)  # levyn takana: samassa tasossa pinnat välkkyivät
 	_tube(spear, Vector3(0, 0, 0), Vector3(0, 0, -1.05), 0.025, steel)
 	_p(spear, B.cyl(0.0, 0.025, 0.12, 8), Vector3(0, 0, -1.11), steel, Vector3(-PI / 2.0, 0, 0))
 	for sx in [-0.38, 0.38]:

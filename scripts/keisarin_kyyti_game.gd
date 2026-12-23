@@ -360,7 +360,7 @@ func _bystander(at: Vector3, col: Color, female: bool, bow: bool) -> Node3D:
 		"hair": "Hair_Buns" if female else "Hair_SimpleParted", "hair_color": Color(0.5, 0.38, 0.22), "mpfb_shirt": "long", "mpfb_pants": "long"}
 	if female:
 		look["skirt"] = col.darkened(0.15)
-		look["skirt_plain"] = true
+		look["skirt_long"] = true
 	var c: Node3D = Looks.make(holder, look)
 	c.play("Idle", 0.0)
 	if bow:

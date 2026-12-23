@@ -98,7 +98,12 @@ tölkkiä oikeassa ja pulloa vasemmassa kädessä.
   (`Ote.pinch_fit`). Käsi seuraa esinettä IK:lla ja `set_ik_orient`:lla (`_kasi_esineeseen`).
 - Talkoiden maljapullot (`cutscene.gd`) ja tallin kalja (`cutscene.gd`, vasen käsi).
 - Pilluralliporukan pullot (`rikos/pilluralli.gd`).
-- Mopon kahvat (`mopo.gd tartu`: kaikki mopokuskit) ja turnajaisten peitsi (`turnajaiset_game.gd`), kiinteä esine: `Ote.solve` + `Ote.kasi`.
+- Kiinteä tanko: `Ote.tartu(hahmo, lr, sade, p, akseli, sisaan, sormet, vihje)` joka ruutu (sormet sovitetaan kerran, käsivarren IK tuo
+  käden tangolle). Mopon kahvat (`mopo.gd tartu`: kaikki mopokuskit) ja tankotanssin tanko (`tanko_game.gd _tartu`); irrotus
+  `clear_ik` ja `clear_grip`. Turnajaisten peitsi (`turnajaiset_game.gd`) käyttää samoja osia suoraan (`Ote.solve` + `Ote.kasi`).
+- Rollaattorimummon keppi (`mummot.gd`): vasaraote varresta (`flip`, varsi peukalon puolella). Käden kanta lasketaan `Ote.kasi`:lla kepin
+  suunnasta, joten keppi seuraa kättä ilman viivettä ja osumat luetaan kepin todellisesta paikasta. Vasaraotteessa varsi on kulmassa
+  kyynärvarteen, joten lyönti yltää päähän vasta, kun selkä nojaa mukaan (`NOJA`).
 - Saunan löylyt (`cutscene.sauna_relax`, savusauna ja mökin sisäsauna): Santun kaksi kaljaa, ojennus pelaajalle (pelaajan
   käsi IK:lla kaljaan, ote siirtyy) ja pelaajan kalja. Levossa tölkin pohja on reiden pinnalla (`_thigh_top`, paistettu
   verkko), hörpyssä tölkin suu suulla ja tölkki kallistuu kasvoja kohti (`character.set_grip_up`). Käden paikka haetaan

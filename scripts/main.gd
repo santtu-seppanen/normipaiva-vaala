@@ -34271,6 +34271,11 @@ func _maybe_screenshot() -> void:
 			kc.current = true
 	for i in 90:
 		await get_tree().process_frame
+	if not RenderingServer.render_loop_enabled:  # --nopea: piirto ja 3D päälle loppukuvaa varten
+		RenderingServer.render_loop_enabled = true
+		get_viewport().disable_3d = false
+		for i in 3:
+			await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
 	get_tree().quit()
