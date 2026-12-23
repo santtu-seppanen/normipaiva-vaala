@@ -809,7 +809,7 @@ func _testi_ottelu(id: String, Asento: GDScript) -> void:
 	print("TURNAJAISET mitat: varsi %.2f m, kuppi Ø %.3f m, kilpi Ø %.2f m, sankko %s" % [vl, maxf(kuppi.size.x, kuppi.size.y),
 		maxf(kilpi.size.x, kilpi.size.z), sk.snapped(Vector3.ONE * 0.01)])
 	for r: Dictionary in [me, op]:
-		if (r.root as Node3D).has_node("PeiliL") or (r.root as Node3D).has_node("PeiliR") or not (r.root as Node3D).has_node("Kahvat"):
+		if (r.root as Node3D).has_node("Keula/PeiliL") or (r.root as Node3D).has_node("Keula/PeiliR") or not (r.root as Node3D).has_node("Keula/Kahvat"):
 			_vika("mopon peilit paikallaan tai kahvat puuttuvat (%s)" % (r.root as Node3D).name)
 	if maxf(kuppi.size.x, kuppi.size.y) < 0.12 or maxf(kuppi.size.x, kuppi.size.y) > 0.15:
 		_vika("kumikupin halkaisija %.3f" % maxf(kuppi.size.x, kuppi.size.y))
