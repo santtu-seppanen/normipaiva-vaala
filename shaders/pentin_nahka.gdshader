@@ -65,7 +65,9 @@ void fragment() {
 	} else if (part == 5) {
 		c = tumma.rgb * (0.85 + rae * 0.35);
 	} else if (part == 6) {
-		c *= 0.8;
+		c *= 0.85;
+		r = 0.6;
+		cc = 0.1;
 	} else {
 		vec2 uv = part == 1 ? tera(p) : UV;
 		vec2 ux = part == 1 ? tera(p + dFdx(p)) - uv : dFdx(UV);

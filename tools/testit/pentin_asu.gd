@@ -62,6 +62,7 @@ func _ready() -> void:
 	var osa := OS.get_environment("PENTIN_OSA")
 	if osa in ["", "mitat"]:
 		vikoja += _mittaa(hahmot)
+		vikoja += await _vaihdot(hahmot)
 	if osa in ["", "lahi"]:
 		await _lahikuvat(hahmot)
 	if osa in ["", "liike"]:
@@ -90,6 +91,43 @@ func _lahikuvat(hahmot: Array) -> void:
 			await _kuva("%s_ranne%s" % [hahmot[i][0], lr], ranne + Vector3(0, -0.04, 0), Vector3(ulos, 0.35, -0.7), 0.34, 40.0)
 			await _kuva("%s_sormet%s" % [hahmot[i][0], lr], ranne + Vector3(0, -0.09, -0.02), Vector3(ulos * 0.5, -0.25, -1), 0.24, 40.0)
 		(hahmot[1 - i][1] as Node3D).visible = true
+
+
+## Pelaajan vaihdot: kumisaappaat nahkaliivin kanssa (ei bootseja, saappaat näkyvät, vyö jää) ja asun vaihto (ei jäänteitä).
+func _vaihdot(hahmot: Array) -> int:
+	var vikoja := 0
+	var nakyvat := func(c: Node3D) -> Array:
+		var out: Array = []
+		for mi in c.skeleton.get_children():
+			if mi is MeshInstance3D and mi.visible:
+				out.append(String(mi.name))
+		return out
+	for h: Array in hahmot:
+		(h[1] as Node3D).visible = false
+	Looks.boots = "jalassa"
+	var c := Looks.make(self, Looks.player("nahkaliivi"))
+	c.set_process(false)
+	_asento(c, "Idle", 0.4)
+	var n: Array = nakyvat.call(c)
+	print("PENTIN kumisaappaat: %s" % str(n))
+	if n.has("PentinBootsit") or not n.has("PentinVyo") or c.shoe_mi == null or not c.shoe_mi.visible:
+		vikoja += 1
+		print("TESTI VIKA kumisaappaat nahkaliivin kanssa: %s" % str(n))
+	await _kuva("vaihto_kumisaappaat", Vector3(0, 0.6, 0), Vector3(-0.4, 0.15, -1), 2.2, 36.0)
+	Looks.boots = ""
+	c.restyle(Looks.player("tyovaatteet"))
+	c.set_process(false)
+	_asento(c, "Idle", 0.4)
+	n = nakyvat.call(c)
+	print("PENTIN vaihto työvaatteisiin: %s" % str(n))
+	if n.has("PentinBootsit") or n.has("PentinVyo") or n.has("Nahkaliivi"):
+		vikoja += 1
+		print("TESTI VIKA asun vaihto jätti osia: %s" % str(n))
+	await _kuva("vaihto_tyovaatteet", Vector3(0, 0.9, 0), Vector3(-0.4, 0.15, -1), 3.0, 36.0)
+	c.free()
+	for h: Array in hahmot:
+		(h[1] as Node3D).visible = true
+	return vikoja
 
 
 ## Läpimenot (mm) joka asennossa. Raja koskee jokaista mittaa erikseen. Ketju saa painua pehmeään ihoon langan paksuuden verran.
