@@ -1,6 +1,6 @@
 extends Node
 ## Luku 8 Muutto ja loput (#170, docs/tarinarunko.md "Luku 8" ja "Loput", rikos/muutto_kajaani.gd). Ajo: aja.sh scene
-## tarina_muutto (myös NIVEL_LOKI=1; TM_LOPUT=1,2,3,4,5,7k,7p rajaa ajettavat loput). Kuvat <polku>_tm_*.png.
+## tarina_muutto [--nopea] (myös NIVEL_LOKI=1; TM_LOPUT=1,2,3,4,5,7k,7p rajaa ajettavat loput). Kuvat <polku>_tm_*.png.
 ## Tarkistaa: lopun valinta mittareista (taulukko, V-263 (2) aukko ja jäähtynyt ratsia), ovi ja rapun kyltti vasta luvun
 ## 7 jälkeen ja asunnon mukaan (Pohjolankatu 12 tai Sudenpolku 4), muuttoraha (viesti, lippu, edistyminen), kysymys ja
 ## kieltäytyminen, jokainen loppu kämpän ovella (kohtauksen vaiheet kuvina, rajaus laskettu, ei läpimenoja, otsikko,
@@ -9,6 +9,7 @@ extends Node
 ## jatko tallennuksesta muuttoaamuna (kohtaus alusta) sekä tallennus ja vanha tallennus. Rivit TM, viat TESTI VIKA.
 
 const Quests := preload("res://scripts/quests.gd")
+const Ruutu := preload("res://tools/testit/ruutu.gd")
 const Asento := preload("res://tools/testit/asento.gd")
 const Muutto := preload("res://scripts/rikos/muutto_kajaani.gd")
 const Cutscene := preload("res://scripts/cutscene.gd")
@@ -52,8 +53,7 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> void:
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	await Ruutu.kuva(self, _path(suffix))
 	print("kuva ", suffix)
 
 
