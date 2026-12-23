@@ -70,6 +70,16 @@ näkyvät lähikuvissa. Kasvot on 68 hahmolla; tunnus suluissa.
   tuppi, pitsahaaste (kokki), helikopterikisa ja sotilaskoti (sisar). Rasvanapissa luukun kupla menee portsarille
   (`rasvanappi_game.gd _door_step`) ja esittelyrivin tunnuslauseet sanojalleen (`_draw_lineup_tags`). Loput: V-558.
 
+## Katse
+
+Silmät kääntyvät (`scripts/katse.gd`): hahmo katsoo puhujaa tai lähintä hahmoa, joka on enintään 3,5 m päässä ja enintään 42°
+sivussa pään suunnasta. Välillä katse käväisee sivussa, ja jos ketään ei ole edessä, se vaeltaa. Iso katseen siirto
+räpäyttää silmät joka toinen kerta, ja yläluomi laskeutuu, kun hahmo katsoo alas. Pää ei käänny, joten silmä rajataan
+26° sivulle, 14° ylös ja 20° alas. Yli 12 m päässä kamerasta suuntaa ei lasketa.
+
+Silmämunan verkko ei pyöri: `shaders/mpfb_silma.gdshader` siirtää iiristä tekstuurissa (`katse`), jossa silmät on kuvattu
+suoraan edestä. Ohjaus koodista: `hahmo.ilmeet.katso(kohde)` (hahmo, solmu tai paikka), `katso(null)` palauttaa oman valinnan.
+
 ## Miten se toimii
 
 - Lähde on MakeHuman (CC0), joka tulee MPFB 2:n mukana: 34 käsin muotoiltua ilmeyksikköä
@@ -130,6 +140,9 @@ tarkistaa jokaiselta kasvot, tunnuksen, muotoavaimet ja hampaat ja tekee lähiku
 kupla, keskusteluikkuna ja pelaajan repliikki, kuvat pelin kamerasta ja lähikuvat kasvoista.
 `tools/testit/aja.sh tscn tools/testit/pelien_suu.tscn [--peli=tuppi|sotku|helikopteri|pitsa]` avaa minipelit yksin ja mittaa,
 että puhujan suu aukeaa pelin oman kuplan aikana. Rasvanapin esittelyrivin suut mittaa `rasvanappi_kuvat.tscn`.
+
+`tools/testit/aja.sh tscn tools/testit/katse.tscn` mittaa iiriksen paikan kuvasta kuudessa suunnassa (KATSE-rivit, mm) ja
+tarkistaa, että puhujaa katsotaan yli puolet ajasta eikä koskaan selän takana olevaa.
 
 ## Parta ja viikset
 
