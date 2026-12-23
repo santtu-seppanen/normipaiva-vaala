@@ -11,6 +11,7 @@ signal finished(washed: int, broken: int)
 signal comment(text: String)
 
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const DISHES := [["lautanen", Color(0.95, 0.95, 0.92)], ["muki", Color(0.85, 0.3, 0.2)], ["lautanen", Color(0.95, 0.95, 0.92)],
 	["kattila", Color(0.6, 0.62, 0.65)], ["lasi", Color(0.75, 0.88, 0.95)], ["mummon kukkalautanen", Color(0.92, 0.88, 0.95)]]
 const SCRUB := 0.09  # yksi veto puhdistaa
@@ -259,8 +260,9 @@ func _new_dish() -> void:
 		var d := sqrt(randf()) * r * 0.65
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.36, 0.24, 0.1).lerp(Color(0.55, 0.38, 0.15), randf())
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var s := _mesh(_dish, B.sphere(randf_range(0.016, 0.032), 8), Vector3(cos(a) * d, top + 0.002, sin(a) * d), Color.WHITE)
+		# Lasin läpi näkyy vain peittävä: lasin lika haalistuu rakeina.
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH if _cur()[0] == "lasi" else BaseMaterial3D.TRANSPARENCY_ALPHA
+		var s := _mesh(_dish, B.sphere(randf_range(0.016, 0.032) * clampf(r / 0.036, 0.4, 1.0), 8), Vector3(cos(a) * d, top + 0.002, sin(a) * d), Color.WHITE)
 		s.scale = Vector3(1.0, 0.15, randf_range(0.6, 1.0))
 		s.material_override = m
 		_spots.append(m)
@@ -287,16 +289,12 @@ func _make_dish(kind: String, col: Color) -> Node3D:
 			d.set_meta("r", 0.036)
 			d.set_meta("top", 0.092)
 		"lasi":
-			var g := _mesh(d, B.cyl(0.038, 0.032, 0.11, 20), Vector3(0, 0.055, 0), Color.WHITE)
-			var gm := StandardMaterial3D.new()
-			gm.albedo_color = Color(col, 0.45)
-			gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			gm.roughness = 0.05
-			gm.metallic_specular = 1.0
-			g.material_override = gm
-			_mesh(d, B.cyl(0.033, 0.033, 0.006, 20), Vector3(0, 0.003, 0), col.darkened(0.1))
-			d.set_meta("r", 0.03)
-			d.set_meta("top", 0.006)
+			var g := Juomalasit.tee("juomalasi")
+			for osa: VisualInstance3D in g.find_children("*", "VisualInstance3D", true, false):
+				osa.layers = LAYER
+			d.add_child(g)
+			d.set_meta("r", 0.014)  # lika mahtuu lasin sisäpohjalle
+			d.set_meta("top", 0.009)
 		"kattila":
 			_mesh(d, B.cyl(0.11, 0.105, 0.1, 28), Vector3(0, 0.05, 0), col)
 			_mesh(d, B.cyl(0.1, 0.1, 0.002, 28), Vector3(0, 0.101, 0), col.darkened(0.3))  # sisus
@@ -401,9 +399,9 @@ func _rebuild_rack() -> Node3D:
 			n.position = Vector3(0.24, 0.03 + 0.1, 0.0)
 			n.rotation = Vector3(PI, 0, 0)
 		else:
-			n.position = Vector3(cup_x, UPPER_Y + (0.092 if kind == "muki" else 0.11) + 0.004, -0.04)
+			n.position = Vector3(cup_x, UPPER_Y + (0.092 if kind == "muki" else Juomalasit.korkeus("juomalasi")) + 0.004, -0.04)
 			n.rotation = Vector3(PI, 0, 0)  # alassuin valumaan
-			cup_x += 0.11
+			cup_x += 0.145 if kind == "muki" else 0.11  # mukin korva vie tilaa
 	for n in _rack_items:
 		for c in (n as Node3D).find_children("*", "VisualInstance3D", true, false):
 			(c as VisualInstance3D).layers = LAYER

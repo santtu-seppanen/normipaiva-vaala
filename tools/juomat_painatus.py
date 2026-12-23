@@ -6,6 +6,7 @@ Merkit ovat pelin omia (scripts/korkit.gd BRANDS): samat värit ja tunnukset kui
 Tulos: assets/juomat/tolkki_<merkki>.png  1024 x 512: vaippa ympäri 207 x 103 mm, etupuolet kohdissa x = 256 ja 768
        assets/juomat/pullo_<merkki>.png   512 x 480: etiketti 0,0,512,352 (90 x 62 mm), kaula 0,360,344,112, korkin kansi 360,360,112,112
        assets/juomat/viina_<merkki>.png   512 x 480: etiketti 85 x 80 mm
+       assets/juomat/lasi_<merkki>.png    512 x 512: painatus lasin kyljessä, tausta läpinäkyvä (scripts/juomalasit.gd)
 """
 import math
 import os
@@ -588,6 +589,39 @@ def viina(merkki):
 VIINAT = ["kossu", "jallu", "minttu", "viski", "rommi", "viini", "kotiviini", "skumppa"]
 
 
+# --- Lasien painatukset -------------------------------------------------------------------------------------------------
+
+def lasi(merkki):
+    """Painatus lasin kyljessä: tausta läpinäkyvä. Kontio-tuoppi, Lapin Kuuma -olutlasi ja Kolaa-lasi."""
+    if merkki == "kontio":
+        d = lg("a", [(0, "#d8322f"), (1, "#a4181b")]) + lg("b", [(0, "#f3d28a"), (1, "#c9923a")])
+        o = g_(104, 196, 1.25, ohra("#d79a45", -1), -16) + g_(408, 196, 1.25, ohra("#d79a45", 1), 16)
+        o += p_("M256 178 L470 248 L434 380 L256 436 L78 380 L42 248 Z", "url(#b)", "#1a120a", 8)
+        o += p_("M256 196 L450 258 L418 370 L256 420 L94 370 L62 258 Z", "url(#a)", "#1a120a", 3)
+        o += g_(256, 142, 1.28, karhu())
+        o += p_("M34 260 H478 L462 306 L478 352 H34 L50 306 Z", "url(#a)", "#1a120a", 6) + t(256, 340, 96, "KONTIO", "#fff8e6", IMPACT, 900, 6, "#1a120a", 12)
+        o += p_("M136 414 Q256 446 376 414 L392 462 Q256 500 120 462 Z", "url(#b)", "#1a120a", 6) + kaari(256, -24, 467, 32, "OLUT · ÖL", "#1a120a", False, SERIF, 0.16, 900)
+        return o, d
+    if merkki == "lapin_kuuma":
+        d = lg("a", [(0, "#2b63cf"), (0.5, "#153a8f"), (1, "#0a2058")]) + lg("b", [(0, "#fbe7a6"), (0.5, "#d9ad45"), (1, "#a77a20")])
+        d += lg("c", [(0, "#f7c948"), (1, "#e0531c")])
+        kilpi = "M256 14 Q392 22 470 96 L470 372 Q400 470 256 500 Q112 470 42 372 L42 96 Q120 22 256 14 Z"
+        o = p_(kilpi, "url(#b)") + g_(256, 256, 0.935, '<g transform="translate(-256 -256)">' + p_(kilpi, "url(#a)") + "</g>")
+        o += e_(256, 190, 74, 74, "url(#c)") + e_(256, 190, 52, 52, "#ffe58a")
+        o += p_("M60 214 L128 168 L176 200 L256 146 L330 204 L388 166 L452 214 L452 240 H60 Z", "#e6ecf8") + p_("M60 226 L150 198 L236 222 L320 196 L452 228 L452 250 H60 Z", "#0a1f4c")
+        o += t(256, 92, 30, "YÖTTÖMÄN YÖN", "#fbe7a6", SERIF, 800, 2)
+        o += r_(26, 244, 460, 142, "url(#b)", 1, 10) + r_(34, 252, 444, 126, "#0a2058", 1, 7)
+        o += t(256, 310, 66, "LAPIN", "#fff6d8", SERIF, 900, 8) + t(256, 368, 62, "KUUMA", "#fff6d8", SERIF, 900, 5)
+        o += t(256, 424, 26, "OLUT III ÖL", "#fbe7a6", SERIF, 800, 3)
+        return o, d
+    o = '<g transform="rotate(-9 256 250)">' + t(256, 292, 214, "Kolaa", "#ffffff", KASIALA, 700, 0, "#c4161b", 26) + "</g>"
+    o += p_("M54 372 Q170 326 268 356 T466 330 L460 352 Q360 390 262 378 T58 394 Z", "#ffffff", "#c4161b", 5)
+    return o, ""
+
+
+LASIT = ["kontio", "lapin_kuuma", "kolaa"]
+
+
 def aja(kohde, w, h, sisus, defs):
     s = '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><defs>%s</defs>%s</svg>' % (w, h, w, h, defs, sisus)
     subprocess.run(["rsvg-convert", "-o", kohde], input=s.encode(), check=True)
@@ -602,6 +636,8 @@ def main():
         aja(os.path.join(k, "pullo_%s.png" % n), 512, 480, *pullo(n))
     for n in VIINAT:
         aja(os.path.join(k, "viina_%s.png" % n), 512, 480, *viina(n))
+    for n in LASIT:
+        aja(os.path.join(k, "lasi_%s.png" % n), 512, 512, *lasi(n))
 
 
 if __name__ == "__main__":

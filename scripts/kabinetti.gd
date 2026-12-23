@@ -5,6 +5,7 @@ extends Node3D
 ## yläkamera näkee muuten sisään).
 
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Kalusteet := preload("res://scripts/kalusteet.gd")
 
@@ -132,15 +133,14 @@ func _laskos(parent: Node3D, a: Vector2, b: Vector2, y0: float, y1: float, n: Ve
 
 ## Kuohupullo jäähdyttimessä ja kaksi lasia.
 func _kuohari(p: Vector3) -> void:
-	B.mesh(self, B.cyl(0.085, 0.065, 0.15, 18), p + Vector3(0, 0.075, 0), Color(0.75, 0.76, 0.8))
+	Juomalasit.jaahdytin(self, p)
 	var pullo := Juomat.tee("kuohu:skumppa")
 	pullo.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(-8.0)), p + Vector3(0.0, 0.055, 0))
 	add_child(pullo)
 	for sx: float in [-0.12, 0.13]:
-		var g := p + Vector3(sx, 0, 0.14)
-		B.mesh(self, B.cyl(0.028, 0.028, 0.004, 14), g + Vector3(0, 0.002, 0), Color(0.85, 0.88, 0.92))
-		B.mesh(self, B.cyl(0.004, 0.004, 0.07, 8), g + Vector3(0, 0.037, 0), Color(0.85, 0.88, 0.92))
-		B.mesh(self, B.cyl(0.024, 0.012, 0.1, 14), g + Vector3(0, 0.12, 0), Color(0.95, 0.82, 0.45))
+		var g := Juomalasit.tee("kuohulasi", {"juoma": "kuohuviini", "taso": 0.95 if sx < 0.0 else 0.75})
+		g.position = p + Vector3(sx, 0, 0.14)
+		add_child(g)
 
 
 ## Kattolamppu tupsuvarjostimella (tanssijan ja istujan yläpuolella).

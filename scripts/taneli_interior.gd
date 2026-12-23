@@ -26,6 +26,7 @@ extends Node3D
 ## Paikallinen -Z = takaseinä (tiski), +Z = Linnankadun ikkunat (kamera). Takasali on taskussa sivussa (TAKASALI).
 
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -407,9 +408,9 @@ func _table(at: Vector3, r := 0.5, col := Color(0.3, 0.18, 0.1)) -> void:
 	cs.position.y = 0.5
 	body.add_child(cs)
 	add_child(body)
-	var tuoppi := Juomat.tuoppi()
-	tuoppi.position = at + Vector3(0.15, 0.775, 0.1)
-	add_child(tuoppi)
+	var lasi := Juomalasit.poytaan(roundi(at.x * 3.0 + at.z * 5.0))
+	lasi.position = at + Vector3(0.15, 0.775, 0.1)
+	add_child(lasi)
 
 
 func _chair(at: Vector3) -> void:

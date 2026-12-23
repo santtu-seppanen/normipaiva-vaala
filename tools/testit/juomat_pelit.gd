@@ -4,7 +4,29 @@ extends "res://tools/testit/juomat_paikat.gd"
 
 
 func _paikat() -> Dictionary:
-	return {"vaanto": _vaanto, "lava": _lava, "tuppi": _tuppi, "darts": _darts, "manta": _manta, "tappelu": _tappelu}
+	return {"vaanto": _vaanto, "lava": _lava, "tuppi": _tuppi, "darts": _darts, "manta": _manta, "tappelu": _tappelu, "tiski": _tiski}
+
+
+## Juomalasi altaassa (likaisena ja puhtaana) ja alassuin kuivauskaapissa pelin omalla kameralla.
+func _tiski(j: Node3D) -> void:
+	var s := _huone(j, "res://scripts/tiski_game.gd")
+	var lista: Array = s.get("DISHES")
+	s.set("dishes_left", lista.size() - 4)
+	s.set("_rack_list", lista.slice(0, 5))
+	s.call("_new_dish")
+	s.call("_rebuild_rack")
+	var cam: Camera3D = s.get("_cam")
+	for kuva: Array in [["tiski_likainen", 1.0, 0.0], ["tiski_puhdas", 0.0, 0.0], ["tiski_kaappi", 0.0, 1.0]]:
+		s.set("_dirt", kuva[1])
+		s.set("_look_up", kuva[2])
+		s.set_process(false)
+		for m: StandardMaterial3D in s.get("_spots"):
+			m.albedo_color.a = float(kuva[1]) * 0.95
+		s.call("_update_camera")
+		for i in 8:
+			cam.current = true
+			await get_tree().process_frame
+		await _talleta(kuva[0])
 
 
 func _vaanto(j: Node3D) -> void:

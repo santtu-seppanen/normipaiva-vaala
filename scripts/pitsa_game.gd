@@ -13,6 +13,7 @@ extends Node3D
 signal finished(result: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
@@ -72,7 +73,7 @@ var _keys: Node
 var _props: Array[Node3D] = []
 var _pieces: Array = []  # siivu -> [kärki, keski, reuna] (Node3D tai null)
 var _tray: Node3D
-var _glass_liquid: MeshInstance3D
+var _kola: Node3D
 var _siivu: Node3D  # kädessä oleva siivu: -Z kärkeen päin, origo sormien kohdalla reunassa
 var _siivu_palat: Array = [null, null, null]  # siivun jäljellä olevat palat (kärki, keski, reuna)
 var _siivu_alku := Transform3D()  # siivun paikka vuoalla, kun se otettiin
@@ -139,7 +140,7 @@ var _hidden: Array[Node3D] = []
 
 func _hide_table_props() -> void:
 	for c in room.get_children():
-		if c is MeshInstance3D and c.visible:
+		if (c is MeshInstance3D or c.has_meta("lasi")) and c.visible:
 			var d: Vector3 = c.position - TABLE
 			if absf(d.y - 0.83) < 0.06 and Vector2(d.x, d.z).length() < 0.35:
 				c.visible = false
@@ -198,11 +199,11 @@ func _build() -> void:
 			row.append(p)
 		_pieces.append(row)
 	var glass_at := TABLE + Vector3(-0.3, top, 0.22)
-	var glass := B.mesh(room, B.cyl(0.04, 0.034, 0.15, 16), glass_at + Vector3(0, 0.075, 0), Color(0.85, 0.92, 0.95, 0.35))
-	(glass.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_props.append(glass)
-	_glass_liquid = B.mesh(room, B.cyl(0.036, 0.031, 0.12, 16), glass_at + Vector3(0, 0.065, 0), Color(0.22, 0.09, 0.05))
-	_props.append(_glass_liquid)
+	_kola = Juomalasit.tee("kolalasi", {"juoma": "kola", "jaita": 3, "pilli": true})
+	_kola.position = glass_at
+	_kola.rotation.y = -0.45  # painatus kameraan
+	room.add_child(_kola)
+	_props.append(_kola)
 	var napkins := B.mesh(room, B.boxm(Vector3(0.12, 0.03, 0.12)), TABLE + Vector3(0.36, top + 0.015, 0.18), Color(0.97, 0.97, 0.95))
 	_props.append(napkins)
 	var orega := B.mesh(room, B.cyl(0.02, 0.02, 0.08, 10), TABLE + Vector3(-0.34, top + 0.04, -0.12), Color(0.35, 0.45, 0.2))
@@ -451,8 +452,7 @@ func _drink() -> void:
 	_sips -= 1
 	_mouth = maxf(0.0, _mouth - KULAUS)
 	_maha = minf(1.0, _maha + 0.02)
-	_glass_liquid.scale.y = maxf(0.05, float(_sips) / KULAUKSET)
-	_glass_liquid.position.y = TABLE_TOP + 0.005 + 0.06 * _glass_liquid.scale.y
+	Juomalasit.aseta_taso(_kola, float(_sips) / KULAUKSET)
 	Sfx.play("kilahdus", -8.0)
 	_nod = -0.2
 
