@@ -111,11 +111,23 @@ static func makuupussissa(parent: Node3D, look: Dictionary, jalat: Vector3, paa:
 	if c.ilmeet != null and nukkuu:
 		c.ilmeet.rapsytys = false
 		c.ilmeet.aseta({"silma_v": 1.0, "silma_o": 1.0, "suu_auki": 0.3}, 1.0, true)
+	# Seisoma-asento suoraksi selälleen: ylävartalon etukeno pois ja jalat vierekkäin suorina, kantapäät selän tasossa.
+	c.rotation.x = SELALLEEN
+	c.refresh_pose()
+	var inv := c.transform.affine_inverse()
+	for lr: String in ["_l", "_r"]:
+		var lonkka: Vector3 = c.transform * c.bone_position("thigh" + lr)
+		var polvi: Vector3 = c.transform * c.bone_position("calf" + lr)
+		var nilkka: Vector3 = c.transform * c.bone_position("foot" + lr)
+		var mitta := (lonkka.distance_to(polvi) + polvi.distance_to(nilkka)) * 0.992
+		var kohde := Vector3(signf(lonkka.x) * 0.1, 0, lonkka.z + 0.055)
+		kohde.y = lonkka.y - sqrt(maxf(0.01, mitta * mitta - pow(kohde.x - lonkka.x, 2) - pow(kohde.z - lonkka.z, 2)))
+		c.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, inv * kohde, inv * Vector3(lonkka.x, lonkka.y * 0.5, lonkka.z - 1.0))
 	for lr: String in ["_l", "_r"]:  # kädet vatsan päällä pussin sisällä, kyynärpäät kyljissä
 		var s := -1.0 if lr == "_r" else 1.0
 		var olka: Vector3 = c.bone_position("upperarm" + lr)
 		s = signf(olka.x) if absf(olka.x) > 0.01 else s
-		c.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, Vector3(s * 0.09, 1.08, -0.13), Vector3(s * 0.30, 1.05, 0.12))
+		c.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, Vector3(s * 0.09, 1.08, -0.055), Vector3(s * 0.30, 1.05, 0.12))
 	c.refresh_pose()
 	var pisteet := Pose.limb_points(c, n, Array(c.skeleton.get_concatenated_bone_names().split(",")), 1, null, null, true)
 	var pohja := 0.0  # vartalon alin kohta (+Z on alas): selkä ja kantapäät patjan verran alustan yläpuolelle
@@ -130,8 +142,14 @@ static func makuupussissa(parent: Node3D, look: Dictionary, jalat: Vector3, paa:
 	pussi.mesh = _pussi(pisteet, kangas)
 	pussi.set_meta("pehmea", true)  # nukkuja on tarkoituksella pussin sisällä: kangas lasketaan vartalon pinnasta
 	n.add_child(pussi)
-	var tyyny := B.mesh(n, B.sphere(0.5, 16), Vector3(0, 1.66, -0.05), Color(0.62, 0.55, 0.42))  # villapaita tyynynä
-	tyyny.scale = Vector3(0.5, 0.36, 0.17)
+	var niska := -0.1  # takaraivon alin kohta: tyyny (villapaita) ulottuu siihen ja painuu tukan alla
+	var kallo: float = (c.transform * c.bone_position("Head")).y
+	for q in pisteet:
+		if q.y > kallo + 0.05 and q.y < kallo + 0.13:
+			niska = maxf(niska, q.z) if niska != -0.1 else q.z
+	var paksuus := clampf(-niska + 0.065, 0.1, 0.26)
+	var tyyny := B.mesh(n, B.sphere(0.5, 16), Vector3(0, kallo + 0.08, -paksuus * 0.5), Color(0.62, 0.55, 0.42))
+	tyyny.scale = Vector3(0.5, 0.36, paksuus)
 	tyyny.set_meta("pehmea", true)
 	return c
 
@@ -139,6 +157,7 @@ static func makuupussissa(parent: Node3D, look: Dictionary, jalat: Vector3, paa:
 ## Tikattu makuupussi yhtenä pintana vartalon ympärille. pisteet = vartalon pinta (pituus Y jaloista päähän, +Z alas): jokaiseen
 ## poikkileikkaukseen lasketaan leveys ja korkeus ja niihin väljyys, ja lopuksi leikkaus skaalataan niin, että jokainen piste jää
 ## kankaan alle. Tikkaukset painavat kangasta PUSSI_TIKKI metrin välein, pohja lepää alustalla ja kaulus kääntyy kaulan ympärille.
+const SELALLEEN := 0.2  # rad: Idle-asennon etukeno (pakarat – yläselkä) suoristuu
 const PATJA := 0.035  # täytettä selän ja lattian välissä
 const PUSSI_TIKKI := 0.15
 const PUSSI_ALA := -0.05
