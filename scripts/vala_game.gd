@@ -9,6 +9,9 @@ extends Node3D
 ## toiminto pidetään pohjassa vain joukon vuorolla, (4) KÄÄNNÖS VASEMPAAN – PÄIN ja TAHDISSA – MARS (osasto marssii
 ## kenttälounaalle +X:ään, poispäin lippuvartiosta).
 ## Komentojen muoto ja vastausaika kuten sulkeiset_game.gd (valmistava osa, toimeenpano-osa, 1,3 s).
+## Asennot Sulkeisjärjestysoppaan mukaan moduulista sulkeis.gd (docs/sulkeisjarjestys.md): rivistö levossa ja asennossa,
+## käännös kantapäällä, tahtimarssi lähtöaskelineen ja pysähdys; komentaja, esilukija ja lippuvartio seisovat asennossa
+## (lipunkantajan oikea käsi tangossa). Rivit pituusjärjestyksessä (pisin rivin oikealla sivustalla).
 ## Valan sanoja ei näytetä ensimmäistä säettä lukuun ottamatta: 90-luvun sanamuotoa ei ole tarkistettu.
 ## Keksittyä: että kertausharjoituksen osasto seisoo valajoukon jatkona ja toistaa valan, puheen sisältö, henkilöt,
 ## komentojen järjestys tilaisuudessa, tuuli- ja naurumekaniikka ja katsomo. Esikuva: valatilaisuudessa on valaparaati,
@@ -22,6 +25,8 @@ const Looks := preload("res://scripts/looks.gd")
 const Sotilas := preload("res://scripts/sotilas.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
+const Sulkeis := preload("res://scripts/sulkeis.gd")
+const Ote := preload("res://scripts/ote.gd")
 
 const COLS := 7
 const ROWS := 2
@@ -38,9 +43,14 @@ const SAKEET: Array[float] = [2.2, 2.0, 2.4, 1.9, 2.3, 2.0, 2.4, 2.1]
 const KOMENTAJA := Vector3(-2.6, 0, 5.2)
 const ESILUKIJA := Vector3(-4.1, 0, 4.7)
 const LIPPU := Vector3(-5.3, 0, -0.8)  # lippuvartio rivistön -X-sivustalla, kasvot rivistöön (+X); marssi lähtee +X:ään
-const STEP := 0.7
-const TAHTI := 1.9
-const ASKELIA := 6
+const TANKO_R := 0.02  # lipputangon säde otteen kohdalla (m)
+const TANKO_ULOTTUMA := 0.66  # otteen etäisyys olkapäästä käsivarren mitasta: kyynärvarsi vaakasuorassa
+const TANKO_OTE := {"oblique": 0.0, "spread": 0.0}  # tanko suoraan kämmenen poikki (pysty tanko, vaakasuora kyynärvarsi), sormet yhdessä
+const TANKO_KYYNARPAA := Vector3(0.35, 0.6, 0.8)  # IK:n pole hahmon avaruudessa: kyynärpää alas ja taakse kylkeen, ei sivulle
+const STEP := 0.66  # marssin askel (m), koko osastolla sama
+const MARSSI_M := 3.3  # tämän matkan jälkeen osasto pysäytetään (askel vasemmalla, oikea viereen)
+## Rivin pituudet oikealta sivustalta (sarake 0) vasemmalle; pelaaja (sarake ME) 1,80.
+const PITUUDET := [1.87, 1.85, 1.84, 1.82, 1.80, 1.78, 1.75]
 const PUHE: Array[String] = ["Alokkaat! Tänään te vannotte sotilasvalan isänmaan lipun edessä.",
 	"Kainuun mies ei ole koskaan kysynyt, onko keli sopiva.",
 	"Vala ei ole sanoja. Se on lupaus niille, jotka seisovat vieressänne.",
@@ -63,7 +73,8 @@ var tapahtumia := 0
 var horjahdukset := 0
 var huudot_vaarin := 0  # säkeet, joissa pelaaja huusi esilukijan päälle
 var _people: Array = []  # [rivi][sarake] litistettynä: i = r * COLS + c
-var _lepo_on: Array = []
+var _sul: Array = []  # Sulkeis per rivistön sotilas (sama järjestys kuin _people)
+var _muut: Array = []  # Sulkeis: komentaja, esilukija ja lippuvartio
 var _komentaja: Node3D
 var _esilukija: Node3D
 var _kantaja: Node3D
@@ -105,8 +116,7 @@ var _ext_voice := false
 var _ext_axis := 0.0
 var _seg_now := -1
 var _seg_bad := false
-var _march_left := 0.0
-var _march_dir := Vector3.ZERO
+var _marssii := false
 var _snd: Array[AudioStreamPlayer] = []  # [esilukija, joukko, oma]
 var _loppu_t := 0.0
 
@@ -145,7 +155,7 @@ func _build_people() -> void:
 		for c in COLS:
 			var i := r * COLS + c
 			var base := {"skin": Color(1.0, 0.86, 0.76).lerp(Color(0.9, 0.72, 0.6), float(i % 3) / 2.0), "hair": "Hair_Buzzed",
-				"hair_color": [Color(0.45, 0.35, 0.22), Color(0.15, 0.12, 0.1), Color(0.8, 0.65, 0.4)][i % 3], "height": 1.72 + float((i * 7) % 5) * 0.035,
+				"hair_color": [Color(0.45, 0.35, 0.22), Color(0.15, 0.12, 0.1), Color(0.8, 0.65, 0.4)][i % 3], "height": float(PITUUDET[c]) - 0.005 * r,
 				"belly": float((i * 3) % 4) * 0.2}
 			if i == ME:
 				base = {"skin": Color(1.0, 0.92, 0.84), "hair": "Hair_Buzzed", "hair_color": Looks.PLAYER_HAIR, "height": 1.8, "belly": 0.75,
@@ -154,29 +164,32 @@ func _build_people() -> void:
 			Sotilas.cap(ch)
 			ch.position = Vector3(_x(c), 0, -r * DZ)
 			ch.rotation.y = PI  # kasvot +Z (komentajaan ja lippuihin)
-			ch.play("Idle", 0.0)
-			ch.anim.advance(float(i) * 0.37)
 			_people.append(ch)
-			_lepo_on.append(true)
-			_lepo(ch, true)
+			var su := Sulkeis.new(ch, {"aani": i == ME, "askel": STEP})
+			su.lepo(true)
+			_sul.append(su)
 	# Komentaja (eversti) puhujanpöntössä ja valan esilukija: maastopuku ja baretti, kasvot -Z (rivistöön).
 	_komentaja = _soldier({"skin": Color(0.92, 0.75, 0.64), "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "height": 1.82, "belly": 0.45})
 	Looks.add_beret(_komentaja, Color(0.2, 0.31, 0.16))
 	_komentaja.position = KOMENTAJA
-	_komentaja.play("Idle", 0.0)
 	_esilukija = _soldier({"skin": Color(0.95, 0.8, 0.7), "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15), "height": 1.78, "belly": 0.15})
 	Looks.add_beret(_esilukija, Color(0.2, 0.31, 0.16))
 	_esilukija.position = ESILUKIJA
-	_esilukija.play("Idle", 0.0)
+	for ch: Node3D in [_komentaja, _esilukija]:
+		var su := Sulkeis.new(ch)
+		su.asento(true)
+		_muut.append(su)
 	# Lippuvartio: lipunkantaja ja kaksi vartijaa kypärät päässä.
 	for k in 3:
 		var g := _soldier({"skin": Color(0.96, 0.82, 0.72), "hair": "Hair_Buzzed", "hair_color": Color(0.25, 0.18, 0.12), "height": 1.84, "belly": 0.1}, true)
 		g.position = LIPPU + Vector3(-0.35 if k != 1 else 0.0, 0, (k - 1) * 0.95)
 		g.rotation.y = -PI / 2.0  # kasvot +X (rivistöön)
-		g.play("Idle", 0.0)
-		g.anim.advance(k * 0.5)
 		if k == 1:
 			_kantaja = g
+		# Lippuvartio asennossa; lipunkantajan oikea käsi on tangossa (_build_props), vasen sivulla.
+		var su := Sulkeis.new(g, {"kadet": "l" if k == 1 else "lr"})
+		su.asento(true)
+		_muut.append(su)
 	# Omaiset katsomossa rivistön takana (kaksi porrasta), Reiska sinisessä haalarissa eturivin päässä.
 	var vari := [Color(0.85, 0.3, 0.3), Color(0.3, 0.45, 0.75), Color(0.92, 0.88, 0.6), Color(0.45, 0.7, 0.5), Color(0.9, 0.9, 0.88), Color(0.6, 0.4, 0.65),
 		Color(0.8, 0.55, 0.3)]
@@ -228,8 +241,27 @@ func _build_props() -> void:
 	B.mesh(_flag, B.boxm(Vector3(1.3, 0.8, 0.012)), Vector3(-0.66, 0, 0), Color(0.97, 0.97, 0.97))
 	B.mesh(_flag, B.boxm(Vector3(1.3, 0.22, 0.016)), Vector3(-0.66, 0, 0), Color(0.0, 0.21, 0.5))
 	B.mesh(_flag, B.boxm(Vector3(0.22, 0.8, 0.016)), Vector3(-0.48, 0, 0), Color(0.0, 0.21, 0.5))
+	# Oikea käsi tangossa voimaotteella (ote.gd): käsi tangon ulkosivulla, kämmen tankoa vasten vasemmalle (-X), sormet
+	# tangon etupuolen ympäri (-Z = hahmon etu) ja peukalo takaa. Otteen korkeus lasketaan käsivarren mitasta (ulottuma
+	# TANKO_ULOTTUMA × olkavarsi + kyynärvarsi): kyynärpää pysyy kyljessä (TANKO_KYYNARPAA) ja kyynärvarsi on vaakasuorassa,
+	# jolloin ranne ei taivu sivulle (mitattu 0°) ja koukistuu kämmenen puolelle 21° (raja 80°). Arvot on haettu kokeella
+	# (16 yhdistelmää korkeutta, otteen vinoutta ja kyynärpään suuntaa): näillä nivelrajoja ei tarvita (NIVEL_LOKI=1).
 	var inv := _kantaja.transform.affine_inverse()
-	_kantaja.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * (sp + Vector3(0, 1.22, 0)), Vector3(0.7, 0.9, 0.3))
+	var tanko: Vector3 = inv * sp
+	var olka: Vector3 = _kantaja.bone_position("upperarm_r")
+	var kyyn: Vector3 = _kantaja.bone_position("lowerarm_r")
+	var mitta := olka.distance_to(kyyn) + kyyn.distance_to(_kantaja.bone_position("hand_r"))
+	var vaaka := Vector2(tanko.x - olka.x, tanko.z - olka.z).length()
+	tanko.y = olka.y - sqrt(maxf(0.01, pow(mitta * TANKO_ULOTTUMA, 2.0) - vaaka * vaaka))
+	var ote: Dictionary = Ote.solve(_kantaja, "_r", TANKO_R, TANKO_OTE, Ote.fit(_kantaja, "_r", TANKO_R, TANKO_OTE))
+	if ote.is_empty():
+		_kantaja.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", tanko, TANKO_KYYNARPAA)
+	else:
+		var kt := Ote.kasi(ote, tanko, Vector3.UP, Vector3.LEFT, Vector3.FORWARD)
+		_kantaja.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", kt.origin, TANKO_KYYNARPAA)
+		_kantaja.set_ik_orient("arm_r", kt.basis, 1.0)
+		_kantaja.set_grip("_r", ote.rots)
+	print("VALA lipunkantaja: ote tangosta korkeudella %.2f m (olkapää %.2f, käsivarsi %.2f m)" % [tanko.y, olka.y, mitta])
 	# Katsomo: kaksi lankkuporrasta ja köysi tolppineen sen edessä.
 	B.mesh(self, B.boxm(Vector3(10.4, 0.35, 1.0)), Vector3(0.0, 0.175, -6.0), wood.lightened(0.1))
 	B.mesh(self, B.boxm(Vector3(10.4, 0.7, 1.0)), Vector3(0.0, 0.35, -7.0), wood.lightened(0.05))
@@ -311,13 +343,9 @@ func _after(t: float, f: Callable) -> void:
 
 
 func _speak(who: Node3D, t: String, secs := 2.5) -> void:
-	if is_instance_valid(_say_who) and _say_who != who and _say_who in [_komentaja, _esilukija]:
-		_say_who.play("Idle", 0.3)
 	_say = t
 	_say_t = secs
 	_say_who = who
-	if who in [_komentaja, _esilukija]:
-		who.play("Idle_Talking", 0.2)
 
 
 func _narrate(t: String, secs := 3.0, col := Color(0.95, 0.94, 0.88)) -> void:
@@ -335,42 +363,21 @@ func _feedback(good: bool, t: String) -> void:
 		Sfx.palaute("virhe")
 
 
-## Lepo: kädet selän taakse ja vasen jalka sivulle; asento: kädet sivuilla (sama kuin sulkeiset_game.gd _lepo).
-func _lepo(ch: Node3D, on: bool) -> void:
-	ch.clear_ik()
-	if not on:
-		return
-	var pel: Vector3 = ch.bone_position("pelvis")
-	for lr in ["_l", "_r"]:
-		var sd := -1.0 if lr == "_l" else 1.0
-		var wrist := pel + Vector3(sd * 0.035, 0.06, 0.2)
-		ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, wrist, ch.bone_position("upperarm" + lr) + Vector3(sd * 0.45, -0.35, 0.35))
-	var foot: Vector3 = ch.bone_position("foot_l")
-	ch.set_ik("leg_l", "thigh_l", "calf_l", "foot_l", foot + Vector3(-0.12, 0, 0), ch.bone_position("calf_l") + Vector3(-0.1, 0, -0.5))
-
-
-func _turn(i: int, d: float) -> void:
-	var ch: Node3D = _people[i]
-	var tw := create_tween()
-	tw.tween_property(ch, "rotation:y", ch.rotation.y + d, 0.3).set_trans(Tween.TRANS_SINE)
-	if i == ME:
-		Sfx.play("step_hard", -8.0, 1.1)
-
-
+## Liike sotilaalle i (sulkeis.gd). Marssiin koko osasto lähtee yhtä aikaa pelaajan liikkeestä (rivistö pysyy koossa).
 func _do(i: int, mv: String) -> void:
-	var ch: Node3D = _people[i]
+	var su: RefCounted = _sul[i]
 	match mv:
 		"asento":
-			_lepo(ch, false)
-			_lepo_on[i] = false
-			if i == ME:
-				Sfx.play("step_hard", -6.0)
+			su.asento()
 		"oik":
-			_turn(i, -PI * 0.5)
+			su.kaannos(-PI * 0.5)
 		"vas":
-			_turn(i, PI * 0.5)
+			su.kaannos(PI * 0.5)
 		"mars":
-			ch.play("Walk_Formal", 0.2, 1.0)
+			if i == ME and not _marssii:
+				_marssii = true
+				for s2: RefCounted in _sul:
+					s2.mars()
 
 
 # --- Komennot -------------------------------------------------------------------------------------------------------
@@ -446,7 +453,7 @@ func press(action: String) -> void:
 	_cmd.answered = true
 	if String(_cmd.tila) == "valmistava":
 		_feedback(false, "Ennakointi! Liike vasta toimeenpano-osasta.")
-		(_people[ME] as Node3D).restart("Hit_Head", 0.1)
+		_sul[ME].nytkahda()
 		return
 	var dt := _t - float(_cmd.t)
 	var mv := String(_cmd.move)
@@ -517,7 +524,7 @@ func _tick_puhe(delta: float) -> void:
 		horjahdukset += 1
 		sway = signf(sway) * 0.15
 		sway_v = 0.0
-		(_people[ME] as Node3D).restart("Hit_Head", 0.1)
+		_sul[ME].nytkahda("", 0.6)  # ylävartalo käy edessä; jalat ja kädet pysyvät asennossa
 		_feedback(false, "Horjahdit! Koko katsomo näki.")
 		Sfx.play("step_hard", -6.0, 0.8)
 	if not _giggle.is_empty():
@@ -610,7 +617,6 @@ func _end_vala() -> void:
 	for p in _snd:
 		p.stop()
 	_voice = false
-	_esilukija.play("Idle", 0.3)
 	_narrate("Vala on vannottu.", 2.5)
 	Sfx.palaute("onnistuminen")
 	phase = "komento"
@@ -623,20 +629,15 @@ func _begin_marssi() -> void:
 	if _ended:
 		return
 	phase = "marssi"
-	var y: float = (_people[0] as Node3D).rotation.y
-	_march_dir = Vector3(-sin(y), 0, -cos(y))
-	_march_left = STEP * ASKELIA
-	for ch: Node3D in _people:
-		if ch.current() != "Walk_Formal":
-			ch.play("Walk_Formal", 0.2, 1.0)
+	_do(ME, "mars")  # varmistus: osasto on jo liikkeellä toimeenpano-osasta
 	_narrate("Osasto marssii kenttälounaalle.", 3.0)
 
 
 func _begin_loppu() -> void:
 	phase = "loppu"
 	_loppu_t = 0.0
-	for ch: Node3D in _people:
-		ch.play("Idle", 0.25)
+	for su: RefCounted in _sul:  # OSASTO – SEIS: askel vasemmalla, oikea viereen ja asento
+		su.seis()
 	var g := grade()
 	_speak(_komentaja, {"Kiitettävä": "Osasto, hyvin seisottu! Kenttälounas on katettu.", "Hyvä": "Hyvä osasto. Kenttälounas on katettu.",
 		"Tyydyttävä": "Menetteli. Kenttälounaalle, mars.", "Välttävä": "Reserviläiset… no, hernekeitto maistuu kaikille."}[g], 6.0)
@@ -699,8 +700,10 @@ func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 2.0)
 	if _say_t <= 0.0 and _say != "":
 		_say = ""
-		if is_instance_valid(_say_who) and _say_who in [_komentaja, _esilukija]:
-			_say_who.play("Idle", 0.3)
+	for su: RefCounted in _sul:
+		su.paivita(delta)
+	for su: RefCounted in _muut:
+		su.paivita(delta)
 	var qi := 0
 	while qi < _seq.size():
 		_seq[qi][0] -= delta
@@ -718,11 +721,7 @@ func _process(delta: float) -> void:
 		"vala":
 			_tick_vala(delta)
 		"marssi":
-			var dm := minf(_march_left, STEP * TAHTI * delta)
-			_march_left -= dm
-			for ch: Node3D in _people:
-				ch.position += _march_dir * dm
-			if _march_left <= 0.0:
+			if float(_sul[ME].matka) >= MARSSI_M:
 				_begin_loppu()
 		"loppu":
 			_loppu_t += delta
