@@ -3252,13 +3252,19 @@ func maatila_sato(dryer: Node3D, ground: Callable, isanta_look: Dictionary, spea
 		var up := clampf(s / 0.9, 0.0, 1.0)
 		up = up * up * (3.0 - 2.0 * up)
 		var low := Vector3(0.12, 1.0, -0.28)
-		# Kohde on ranne: nyrkki jatkuu siitä n. 10 cm vasemmalle, joten ranne kasvojen oikealle puolelle ja eteen (ennen nyrkki
-		# meni parran läpi vasemmalle olalle ja jyvät valuivat olkapäälle). Haistamisen jälkeen koura rinnan eteen.
-		var nose := head0 + Vector3(0.13, 0.0, -0.25)
-		var rinta := head0 + Vector3(0.14, -0.27, -0.4)
+		# Kohde on kämmen: haistaessa koura nenän edessä kämmen kasvoihin päin, puhuessa rinnan edessä kämmen ylöspäin (ennen
+		# nyrkki meni parran läpi vasemmalle olalle). Ranne lasketaan kämmenestä sormien suunnan mukaan.
 		var alas := smoothstep(2.2, 2.9, s)
-		var tgt := low.lerp(nose, up).lerp(rinta, alas) + Vector3(sin(s * 7.0) * 0.008 * alas, sin(s * 7.0) * 0.006 * up, 0)
+		var sormet := Vector3(-0.85, 0.4, -0.15).lerp(Vector3(-0.35, 0.05, -0.93), alas).normalized()
+		var kohti := Vector3(0.1, 0.1, 1.0).lerp(Vector3.UP, alas).normalized()
+		var koura := (head0 + Vector3(0.02, -0.035, -0.23)).lerp(head0 + Vector3(0.08, -0.27, -0.42), alas)
+		var tgt := low.lerp(koura - sormet * 0.09, up) + Vector3(sin(s * 7.0) * 0.008 * alas, sin(s * 7.0) * 0.006 * up, 0)
 		isa.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", tgt, tgt + Vector3(0.3, -0.6, 0.15))  # kyynärpää alas: ei silmien edessä
+		isa.set_ik_orient("arm_r", Pose.palm_basis(isa, "_r", sormet, kohti), up)
+		# Luun kiinnitys ei seuraa IK:ta: jyvät kämmenelle luiden paikoista.
+		var kammen: Vector3 = isa.bone_position("hand_r").lerp(isa.bone_position("middle_01_r"), 0.85) + kohti * 0.03
+		handful.global_transform = Transform3D(isa.global_basis.orthonormalized() * Basis(Quaternion(Vector3.UP, kohti)), isa.to_global(kammen))  # keko kämmenen päällä
+		trickle.global_position = isa.to_global(kammen + Vector3(-0.045, -0.02, 0.0) * alas)
 		# Pää painuu kouraan haistamaan, sitten nyökkäys.
 		var nod := 0.0
 		if s > 1.0 and s < 2.4:
@@ -3397,6 +3403,7 @@ func _kupla_osuus(text: String) -> float:
 	return ceilf(text.length() / 22.0) * 0.072 + 0.01
 
 
+## Otsikko ylös, ettei se peitä kasvoja; keskella = kuva on sommiteltu keskiotsikolle (kasvot sen yläpuolella) tai tekstikortti.
 func _farm_title(title: String, sub: String, keskella := false) -> void:
 	if keskella:
 		_otsikko_y = 0.36
