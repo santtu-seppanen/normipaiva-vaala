@@ -1031,7 +1031,11 @@ static func kuivuri(parent: Node3D) -> Dictionary:
 	# Vastaanottosuppilo: betonilaatta, ritilä ja kehys.
 	var pit := Vector3(ex + 1.8, 0, -1.2)
 	_p(root, B.boxm(Vector3(2.6, 0.12 + jalka, 2.4)), pit + Vector3(0, -jalka / 2.0, 0), _m(Color(0.6, 0.6, 0.58), 0.95))
-	_p(root, B.boxm(Vector3(2.0, 0.02, 1.8)), pit + Vector3(0, 0.05, 0), _m(Color(0.05, 0.05, 0.05), 0.9))
+	# Tumma aukko sentin laatan pinnan (0,06) yllä: samalla korkeudella pinnat välkkyivät toistensa läpi.
+	_p(root, B.boxm(Vector3(2.0, 0.02, 1.8)), pit + Vector3(0, 0.06, 0), _m(Color(0.05, 0.05, 0.05), 0.9))
+	for s: float in [-1.0, 1.0]:  # kulmarautakehys
+		_p(root, B.boxm(Vector3(2.12, 0.06, 0.06)), pit + Vector3(0, 0.08, s * 0.93), _m(Color(0.36, 0.34, 0.32), 0.55, 0.6))
+		_p(root, B.boxm(Vector3(0.06, 0.06, 1.8)), pit + Vector3(s * 1.03, 0.08, 0), _m(Color(0.36, 0.34, 0.32), 0.55, 0.6))
 	for i in 12:
 		_p(root, B.boxm(Vector3(0.03, 0.04, 1.8)), pit + Vector3(-0.95 + i * 0.172, 0.07, 0), _m(Color(0.3, 0.3, 0.32), 0.5, 0.6))
 	_p(root, B.boxm(Vector3(0.05, 0.04, 1.8)), pit + Vector3(0, 0.08, 0), _m(Color(0.3, 0.3, 0.32), 0.5, 0.6), Vector3(0, 90, 0))
