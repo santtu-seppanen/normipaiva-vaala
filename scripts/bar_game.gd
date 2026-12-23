@@ -250,7 +250,8 @@ func _build_room() -> void:
 	add_child(h)
 	for k in 27:  # lattialankut
 		B.mesh(h, B.boxm(Vector3(0.292, 0.1, 8.0)), Vector3(-3.9 + k * 0.3, -0.05, 0), Color(0.27, 0.18, 0.11).lightened(0.03 * (k * 7 % 4)))
-	for s: Array in [[Vector3(8, 3, 0.2), Vector3(0, 1.5, -3.5)], [Vector3(0.2, 3, 8), Vector3(-3.5, 1.5, 0)], [Vector3(0.2, 3, 8), Vector3(3.5, 1.5, 0)]]:
+	# Myös kameran takana on seinä: ilman sitä ulkomaailman aurinko paistoi sisään ja piirsi takaseinään kovan viivan.
+	for s: Array in [[Vector3(8, 3, 0.2), Vector3(0, 1.5, -3.5)], [Vector3(8, 3, 0.2), Vector3(0, 1.5, 3.5)], [Vector3(0.2, 3, 8), Vector3(-3.5, 1.5, 0)], [Vector3(0.2, 3, 8), Vector3(3.5, 1.5, 0)]]:
 		B.mesh(h, B.boxm(s[0]), s[1], Color(0.42, 0.16, 0.12))
 	B.mesh(h, B.boxm(Vector3(8, 0.2, 8)), Vector3(0, 3.0, 0), Color(0.16, 0.12, 0.09))
 	for k in 4:
@@ -306,7 +307,7 @@ func _build_room() -> void:
 				B.mesh(h, B.boxm(Vector3(0.045, 0.4, 0.045)), o + Vector3(dx, 0.2, dz), wood.darkened(0.2))
 			B.mesh(h, B.boxm(Vector3(0.03, 0.03, 0.3)), o + Vector3(dx, 0.14, 0), wood.darkened(0.2))
 	_tero = _seat(Looks.TERO, -1.0)
-	_bubble = B.bubble(self, Vector3(0.35, 1.72, -SEAT_Z), Color.WHITE)
+	_bubble = B.bubble(self, Vector3(0.35, 1.6, -SEAT_Z), Color.WHITE)
 	_me = _seat(Looks.player(), 1.0)
 	Looks.add_cap(_me)
 	for s: Array in [[{"shirt": Color(0.92, 0.92, 0.9), "pants": Color(0.1, 0.1, 0.12), "shoes": Color(0.08, 0.08, 0.08), "hair": "Hair_SimpleParted",

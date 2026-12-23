@@ -730,10 +730,6 @@ func _kumarrus_alkaa() -> void:
 		if id != "pl":
 			(_carry[id] as Node3D).visible = false
 			_carry.erase(id)
-	get_tree().create_timer(0.7).timeout.connect(func() -> void:
-		if not _ended:
-			_fly_down[3] = false
-			Riemu.juhli(self, [_dir_node, _pl], 3 if _kumarrukset == 2 else 2, 3.6, false))
 	if _kumarrukset == 2:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 5
@@ -761,6 +757,9 @@ func _ruusu() -> Node3D:
 ## Kumarrusten ja ruusujen liike loppukohtauksen kellosta.
 func _kumarrus_tick() -> void:
 	var u := _t - _end_t
+	if u >= 0.7 and _fly_down[3]:  # esirippu nousee, kulisseissa iloitaan
+		_fly_down[3] = false
+		Riemu.juhli(self, [_dir_node, _pl], 3 if _kumarrukset == 2 else 2, 3.6, false)
 	var b := smoothstep(2.4, 2.9, u) * (1.0 - smoothstep(3.5, 4.1, u))
 	if _kumarrukset == 2:
 		b += smoothstep(5.0, 5.5, u) * (1.0 - smoothstep(6.2, 6.8, u))
@@ -1163,8 +1162,9 @@ func _frame_cam(delta: float) -> void:
 		var hfov := 2.0 * atan(tan(deg_to_rad(_cam.fov) / 2.0) * size.x / maxf(size.y, 1.0))
 		var leveys := 16.0
 		if _st == "loppu" and _kumarrukset > 0:  # kumarrus: lähemmäs, näyttelijät ja kulissin väki kuvassa
-			look.x = 1.7 * signf(px)
-			leveys = 12.4
+			var reuna := maxf(absf(_pl.position.x), absf(_dir_node.position.x)) + 0.7  # kulissin puoli, toisella näyttelijärivin pää
+			leveys = reuna + 2.5
+			look = Vector3((reuna - 2.5) / 2.0 * signf(px), 0.35, -0.75)  # rivi keskikorkeuden yläpuolelle, tekstilaatikko jää alle
 		var dist := leveys / 2.0 / tan(hfov / 2.0)
 		eye = look + Vector3(0, 0.38, 1.0).normalized() * dist
 	if delta >= 1.0 or _cam_pos == Vector3.ZERO:
@@ -1194,6 +1194,9 @@ func _animate(delta: float) -> void:
 	# Valot: pimeä vaihto, metsä sinisenä yönä.
 	var night: bool = bool(_fly_down[1]) and not bool(_fly_down[0])
 	var lvl := 0.08 if _dark else (2.2 if night else 3.0)
+	if _st == "loppu" and _kumarrukset > 0:  # kumarrukseen täydet lämpimät valot
+		night = false
+		lvl = 4.2
 	for sl: SpotLight3D in _stage_lights:
 		sl.light_energy = lerpf(sl.light_energy, lvl + (6.0 if _flash_t > 0.0 else 0.0), minf(1.0, delta * 6.0))
 		sl.light_color = Color(0.55, 0.65, 1.0) if night else Color(1.0, 0.9, 0.75)
