@@ -21,6 +21,9 @@ const OTE_R := 0.0178  # kahvan säde
 const KORI := Vector3(0, 0.836, 0.672)  # kaljakorin pohja tarakan kannella, pitkä sivu poikittain
 const TAPPI_Y := 0.213  # jalkatapin keskikohta
 const TAPPI_Z := -0.13
+const OHJAUS := Vector3(0, 0.96851, 0.24905)  # ohjausakselin suunta (haarukan kallistus 14,4°)
+const KEULA := Vector3(0, 0.9, -0.4037)  # ohjausakselin piste emäputkessa: solmun Keula paikka
+const PARKKI := 0.4  # rad: seisontatuella etupää on kääntynyt vasemmalle
 const NAKYY := 400.0  # m: kauempaa mopoa ei piirretä
 
 static var _verkot := {}  # tyyli -> {osa: ArrayMesh}
@@ -52,23 +55,33 @@ static func rakenna(parent: Node3D, tyyli := "pappa", vari := PUNAINEN, o := {})
 		v = _laske(tyyli)
 		Lukko.aseta(_verkot, tyyli, v)
 	var pyorat: Array[Node3D] = []
+	# Kääntyvä etupää: haarukka, lokasuoja, lyhty, tanko, kahvat, peilit ja etupyörä. Verkot ovat mopon kehyksessä.
+	var keula := Node3D.new()
+	keula.name = "Keula"
+	keula.position = KEULA
+	parent.add_child(keula)
 	for k in 2:
 		var p := Node3D.new()
 		p.name = "Etupyora" if k == 0 else "Takapyora"
-		p.position = ETU if k == 0 else TAKA
-		parent.add_child(p)
+		p.position = ETU - KEULA if k == 0 else TAKA
+		(keula if k == 0 else parent).add_child(p)
 		_osa(p, "Pyora", v.etupyora if k == 0 else v.takapyora, vari)
 		pyorat.append(p)
 	_osa(parent, "Runko", v.runko, vari)
 	_osa(parent, "Tankki", v.tankki, vari)
 	# Pehmeät osat (Asento.solids ohittaa): pehmuste painuu istujan alla, ja sormet kiertyvät kumikahvojen ympäri.
 	_osa(parent, "Penkki", v.penkki, vari).set_meta("pehmea", true)
-	_osa(parent, "Kahvat", v.kahvat, vari).set_meta("pehmea", true)
+	var etupaa := [_osa(keula, "Haarukka", v.etupaa, vari), _osa(keula, "Kahvat", v.kahvat, vari)]
+	etupaa[1].set_meta("pehmea", true)
 	if o.get("peilit", true) and v.has("peili_l"):
-		_osa(_osa(parent, "PeiliL", v.peili_l, vari), "Varsi", v.varsi_l, vari)
-		_osa(_osa(parent, "PeiliR", v.peili_r, vari), "Varsi", v.varsi_r, vari)
+		for lr: String in ["l", "r"]:
+			etupaa.append(_osa(keula, "Peili" + lr.to_upper(), v["peili_" + lr], vari))
+			_osa(etupaa[-1], "Varsi", v["varsi_" + lr], vari)
+	for osa: Node3D in etupaa:
+		osa.position = -KEULA
 	if o.get("tuki", false):
 		_osa(parent, "Tuki", v.tuki, vari)
+		kaanna(parent, PARKKI)
 	if o.get("kori", false):
 		var kori := Kaljakori.rakenna(parent)
 		kori.position = KORI
@@ -89,6 +102,25 @@ static func rakenna(parent: Node3D, tyyli := "pappa", vari := PUNAINEN, o := {})
 		l.visibility_range_end = 40.0
 		pohja.add_child(l)
 	return pyorat
+
+
+## Etupään kulma (rad, + = vasemmalle) mopolle, jonka rakenna teki solmun parent alle.
+static func kaanna(parent: Node3D, kulma: float) -> void:
+	var k := parent.get_node("Keula") as Node3D
+	k.basis = Basis(OHJAUS, kulma)
+	k.set_meta("kulma", kulma)
+
+
+## Etupään asento mopon kehyksessä: kohta, joka tangon ollessa suorassa on p, on nyt etupaa(parent) * p.
+static func etupaa(parent: Node3D) -> Transform3D:
+	var k := parent.get_node_or_null("Keula") as Node3D
+	return k.transform * Transform3D(Basis(), -KEULA) if k != null else Transform3D()
+
+
+## kaanna-funktiolla viimeksi asetettu kulma (0, jos solmussa ei ole mopoa).
+static func kulma(parent: Node3D) -> float:
+	var k := parent.get_node_or_null("Keula") as Node3D
+	return float(k.get_meta("kulma", 0.0)) if k != null else 0.0
 
 
 static func _osa(parent: Node3D, nimi: String, m: ArrayMesh, vari: Color) -> MeshInstance3D:
@@ -260,8 +292,9 @@ static func _takahaarukka(u: Muoto, mat: Material) -> void:
 		u.putki([Vector3(-0.055, 0.325 + dy * 0.55, 0.13), Vector3(-0.055, 0.3 + dy * 2.15, 0.6)], 0.0052, _m("musta"), 5, 1)
 
 
-## Teleskooppikeula: kromiset yläputket, kumipalkeet, alaputket ja T-kappaleet. x = putken etäisyys keskeltä.
-static func _teleskooppi(u: Muoto, x: float, yla_y: float, palje: Material, t_mat: Material) -> void:
+## Teleskooppikeula verkkoon u: kromiset yläputket, kumipalkeet, alaputket ja T-kappaleet; emäputki runkoon. x = putken
+## etäisyys keskeltä.
+static func _teleskooppi(u: Muoto, runko: Muoto, x: float, yla_y: float, palje: Material, t_mat: Material) -> void:
 	var a := ETU
 	var ak := Vector3(0, 0.7, 0.18).normalized()  # emäputken suunta
 	var p := func(y: float) -> Vector3: return a + ak * ((y - a.y) / ak.y)
@@ -283,7 +316,7 @@ static func _teleskooppi(u: Muoto, x: float, yla_y: float, palje: Material, t_ma
 		u.loft(r, t_mat)
 	u.tanko(Vector3(-x - 0.012, a.y, a.z), Vector3(x + 0.012, a.y, a.z), 0.0075, _m("alu"))
 	# Emäputki T-kappaleiden välissä.
-	u.tanko((p.call(0.79) as Vector3) + Vector3(0, 0, 0.022), (p.call(yla_y - 0.02) as Vector3) + Vector3(0, 0, 0.022), 0.024, t_mat, -1.0, 14)
+	runko.tanko((p.call(0.79) as Vector3) + Vector3(0, 0, 0.022), (p.call(yla_y - 0.02) as Vector3) + Vector3(0, 0, 0.022), 0.024, t_mat, -1.0, 14)
 
 
 static func _jousi_iskari(u: Muoto, ylh: Vector3, alh: Vector3) -> void:
@@ -352,34 +385,36 @@ static func _pappa() -> Dictionary:
 	u.levy(piiri, func(p: Vector2) -> float: return lerpf(0.04, 0.078, smoothstep(0.0, 0.2, p.x)) - 0.014 * smoothstep(0.75, 0.96, p.x), 0.018, maali, 0.0, 4)
 	u.levy(Muoto.pyorista([Vector2(0.06, 0.735), Vector2(0.06, 0.79), Vector2(0.44, 0.79), Vector2(0.44, 0.74)], 0.012), 0.07, 0.006, _m("musta"))  # satulan jalka
 	# Keula: levyhaarukka lyhdyn alta lokasuojan päälle, iskarit ja veto-osa akselille.
+	var k := Muoto.new()
 	var r := []
 	for s: Array in [[0.93, -0.402, 0.05, 0.04], [0.84, -0.428, 0.058, 0.045], [0.74, -0.452, 0.066, 0.046], [0.665, -0.468, 0.076, 0.05], [0.63, -0.478, 0.078, 0.046]]:
 		r.append(Muoto.soikio(Vector3(0, s[0], s[1]), Vector3(s[2], 0, 0), Vector3(0, 0, s[3]), 18, 3.4))
-	u.loft(r, maali)
+	k.loft(r, maali)
 	for sx: float in [-1.0, 1.0]:
-		u.tanko(Vector3(sx * 0.074, 0.7, -0.475), Vector3(sx * 0.074, 0.48, -0.535), 0.0185, harmaa, 0.0175, 14)
-		u.tanko(Vector3(sx * 0.074, 0.49, -0.532), Vector3(sx * 0.074, 0.315, -0.578), 0.0115, kromi, -1.0, 12)
-		u.sorvi(Vector3(sx * 0.055, 0.3, -0.58), Vector3(sx, 0, 0), [Vector2(0, 0), Vector2(0.016, 0), Vector2(0.016, 0.026), Vector2(0.009, 0.03), Vector2(0, 0.036)], alu, 12)
-	u.putki([Vector3(-0.072, 0.302, -0.575), Vector3(-0.07, 0.31, -0.4), Vector3(-0.064, 0.32, -0.27), Vector3(-0.035, 0.325, -0.222), Vector3(0.035, 0.325, -0.222),
+		k.tanko(Vector3(sx * 0.074, 0.7, -0.475), Vector3(sx * 0.074, 0.48, -0.535), 0.0185, harmaa, 0.0175, 14)
+		k.tanko(Vector3(sx * 0.074, 0.49, -0.532), Vector3(sx * 0.074, 0.315, -0.578), 0.0115, kromi, -1.0, 12)
+		k.sorvi(Vector3(sx * 0.055, 0.3, -0.58), Vector3(sx, 0, 0), [Vector2(0, 0), Vector2(0.016, 0), Vector2(0.016, 0.026), Vector2(0.009, 0.03), Vector2(0, 0.036)], alu, 12)
+	k.putki([Vector3(-0.072, 0.302, -0.575), Vector3(-0.07, 0.31, -0.4), Vector3(-0.064, 0.32, -0.27), Vector3(-0.035, 0.325, -0.222), Vector3(0.035, 0.325, -0.222),
 		Vector3(0.064, 0.32, -0.27), Vector3(0.07, 0.31, -0.4), Vector3(0.072, 0.302, -0.575)], 0.0095, kromi, 9, 4)
 	# Etulokasuoja: syvä harmaa kouru, nokka hieman ylöspäin, laita syvenee pyörän takana.
 	var polku := PackedVector2Array()
-	for k in 27:
-		var a := deg_to_rad(lerpf(152.0, -22.0, k / 26.0))
+	for i in 27:
+		var a := deg_to_rad(lerpf(152.0, -22.0, i / 26.0))
 		var rr := 0.338 + 0.028 * pow(clampf((rad_to_deg(a) - 118.0) / 34.0, 0.0, 1.0), 2.0)
 		polku.append(Vector2(-0.58 + cos(a) * rr, 0.3 + sin(a) * rr))
-	u.kouru(polku, func(t: float) -> float: return 0.05 + 0.008 * sin(t * PI) - 0.016 * pow(1.0 - minf(t / 0.08, 1.0), 2.0),
+	k.kouru(polku, func(t: float) -> float: return 0.05 + 0.008 * sin(t * PI) - 0.016 * pow(1.0 - minf(t / 0.08, 1.0), 2.0),
 		func(t: float) -> float: return lerpf(0.03, 0.085, smoothstep(0.1, 0.8, t)) * (1.0 - 0.35 * smoothstep(0.92, 1.0, t)), harmaa)
 	# Lyhtykotelo maalattuna: suorakaiteen lyhty, kromikehys, nopeusmittari päällä.
-	u.runko([[-0.34, 0.955, 0.875, 0.034], [-0.37, 0.985, 0.85, 0.056], [-0.44, 1.0, 0.845, 0.075], [-0.54, 0.99, 0.855, 0.084], [-0.6, 0.98, 0.868, 0.083], [-0.612, 0.973, 0.875, 0.078]], maali, 24, 4.0)
-	var lyhty := func(z: float, k: float) -> PackedVector3Array: return Muoto.soikio(Vector3(0, 0.924, z), Vector3(0.072 * k, 0, 0), Vector3(0, 0.044 * k, 0), 24, 5.0)
-	u.loft([lyhty.call(-0.608, 1.0), lyhty.call(-0.62, 1.0), lyhty.call(-0.622, 0.93)], kromi)
-	u.loft([lyhty.call(-0.612, 0.92), lyhty.call(-0.6235, 0.9), lyhty.call(-0.628, 0.6)], _m("lasi"))
-	u.sorvi(Vector3(0, 0.985, -0.475), Vector3(0, 0.95, 0.3), [Vector2(0.038, 0), Vector2(0.038, 0.016), Vector2(0.034, 0.02), Vector2(0.031, 0.018), Vector2(0, 0.018)], _m("musta"), 24)
-	u.sorvi(Vector3(0, 0.985, -0.475) + Vector3(0, 0.95, 0.3).normalized() * 0.0182, Vector3(0, 0.95, 0.3), [Vector2(0.026, 0), Vector2(0.026, 0.0006), Vector2(0, 0.0007)], _m("valko"), 20)
-	u.tanko(Vector3(0.0, 1.003, -0.4685), Vector3(-0.014, 1.0065, -0.482), 0.0012, _m("puna"), -1.0, 5)
-	v["kahvat"] = _tanko(u, Vector3(0, 1.015, -0.4), false)
-	u.tanko(Vector3(0, 0.95, -0.398), Vector3(0, 1.028, -0.4), 0.02, kromi, 0.017, 14)
+	k.runko([[-0.34, 0.955, 0.875, 0.034], [-0.37, 0.985, 0.85, 0.056], [-0.44, 1.0, 0.845, 0.075], [-0.54, 0.99, 0.855, 0.084], [-0.6, 0.98, 0.868, 0.083], [-0.612, 0.973, 0.875, 0.078]], maali, 24, 4.0)
+	var lyhty := func(z: float, m: float) -> PackedVector3Array: return Muoto.soikio(Vector3(0, 0.924, z), Vector3(0.072 * m, 0, 0), Vector3(0, 0.044 * m, 0), 24, 5.0)
+	k.loft([lyhty.call(-0.608, 1.0), lyhty.call(-0.62, 1.0), lyhty.call(-0.622, 0.93)], kromi)
+	k.loft([lyhty.call(-0.612, 0.92), lyhty.call(-0.6235, 0.9), lyhty.call(-0.628, 0.6)], _m("lasi"))
+	k.sorvi(Vector3(0, 0.985, -0.475), Vector3(0, 0.95, 0.3), [Vector2(0.038, 0), Vector2(0.038, 0.016), Vector2(0.034, 0.02), Vector2(0.031, 0.018), Vector2(0, 0.018)], _m("musta"), 24)
+	k.sorvi(Vector3(0, 0.985, -0.475) + Vector3(0, 0.95, 0.3).normalized() * 0.0182, Vector3(0, 0.95, 0.3), [Vector2(0.026, 0), Vector2(0.026, 0.0006), Vector2(0, 0.0007)], _m("valko"), 20)
+	k.tanko(Vector3(0.0, 1.003, -0.4685), Vector3(-0.014, 1.0065, -0.482), 0.0012, _m("puna"), -1.0, 5)
+	v["kahvat"] = _tanko(k, Vector3(0, 1.015, -0.4), false)
+	k.tanko(Vector3(0, 0.95, -0.398), Vector3(0, 1.028, -0.4), 0.02, kromi, 0.017, 14)
+	v["etupaa"] = k.verkko()
 	# Moottori: vaaka sylinteri eteen, pyöreä koppa, harmaat suojukset ja ketjukotelo vasemmalla.
 	var kampi := Muoto.pyorista([[Vector2(-0.09, 0.27), 0.04], [Vector2(-0.09, 0.4), 0.03], [Vector2(0.16, 0.42), 0.03], [Vector2(0.21, 0.3), 0.05], [Vector2(0.12, 0.23), 0.04]], 0.03)
 	u.levy(kampi, 0.066, 0.014, alu)
@@ -468,39 +503,41 @@ static func _kehto(u: Muoto, mat: Material, pera: float) -> void:
 static func _sportti() -> Dictionary:
 	var v := {"etupyora": _pyora(true, 0.033, 0, "kromi"), "takapyora": _pyora(false, 0.035, 0, "kromi")}
 	var u := Muoto.new()
+	var k := Muoto.new()  # kääntyvä etupää
 	var maali := _m("maali")
 	var kromi := _m("kromi")
 	var musta := _m("musta")
 	_kehto(u, maali, 0.78)
-	_teleskooppi(u, 0.07, 0.985, _m("kumi"), musta)
+	_teleskooppi(k, u, 0.07, 0.985, _m("kumi"), musta)
 	_takahaarukka(u, maali)
 	_jousi_iskari(u, Vector3(0.1, 0.735, 0.47), Vector3(0.1, 0.315, 0.585))
 	_moottori(u, _m("alu"))
 	_tapit(u)
 	# Kromilokasuojat lähellä rengasta, kannakkeet akseleille.
 	var etu := Muoto.kaarre(Vector2(-0.58, 0.3), 0.325, 138.0, 12.0, 22)
-	u.kouru(etu, func(t: float) -> float: return 0.046 - 0.01 * pow(1.0 - minf(t / 0.06, 1.0), 2.0), 0.026, kromi)
-	u.putket([Vector3(0.062, 0.3, -0.58), Vector3(0.056, 0.42, -0.72), Vector3(0.045, 0.505, -0.79)], 0.004, kromi, 6, 2)
-	u.putket([Vector3(0.062, 0.3, -0.58), Vector3(0.056, 0.36, -0.4), Vector3(0.045, 0.415, -0.297)], 0.004, kromi, 6, 2)
+	k.kouru(etu, func(t: float) -> float: return 0.046 - 0.01 * pow(1.0 - minf(t / 0.06, 1.0), 2.0), 0.026, kromi)
+	k.putket([Vector3(0.062, 0.3, -0.58), Vector3(0.056, 0.42, -0.72), Vector3(0.045, 0.505, -0.79)], 0.004, kromi, 6, 2)
+	k.putket([Vector3(0.062, 0.3, -0.58), Vector3(0.056, 0.36, -0.4), Vector3(0.045, 0.415, -0.297)], 0.004, kromi, 6, 2)
 	var taka := Muoto.kaarre(Vector2(0.6, 0.3), 0.332, 152.0, 8.0, 24)
 	taka.append(Vector2(0.945, 0.3))
 	u.kouru(taka, 0.048, 0.03, kromi)
 	u.kouru(PackedVector2Array([Vector2(0.932, 0.37), Vector2(0.95, 0.3), Vector2(0.957, 0.22)]), 0.046, 0.006, _m("kumi"))
 	# Pyöreä lyhty kromikehyksellä, kannakekorvat, mittari ja vilkut.
 	var lz := Vector3(0, 0.92, -0.508)
-	u.sorvi(lz, Vector3.FORWARD, [Vector2(0, 0), Vector2(0.03, 0.004), Vector2(0.06, 0.025), Vector2(0.075, 0.055), Vector2(0.079, 0.088), Vector2(0, 0.088)], maali, 28)
-	u.sorvi(lz + Vector3(0, 0, -0.086), Vector3.FORWARD, [Vector2(0.079, -0.004), Vector2(0.084, 0.002), Vector2(0.083, 0.012), Vector2(0.076, 0.016), Vector2(0.074, 0.01)], kromi, 28)
-	u.sorvi(lz + Vector3(0, 0, -0.092), Vector3.FORWARD, [Vector2(0.076, 0), Vector2(0.06, 0.01), Vector2(0.03, 0.016), Vector2(0, 0.018)], _m("lasi"), 24)
+	k.sorvi(lz, Vector3.FORWARD, [Vector2(0, 0), Vector2(0.03, 0.004), Vector2(0.06, 0.025), Vector2(0.075, 0.055), Vector2(0.079, 0.088), Vector2(0, 0.088)], maali, 28)
+	k.sorvi(lz + Vector3(0, 0, -0.086), Vector3.FORWARD, [Vector2(0.079, -0.004), Vector2(0.084, 0.002), Vector2(0.083, 0.012), Vector2(0.076, 0.016), Vector2(0.074, 0.01)], kromi, 28)
+	k.sorvi(lz + Vector3(0, 0, -0.092), Vector3.FORWARD, [Vector2(0.076, 0), Vector2(0.06, 0.01), Vector2(0.03, 0.016), Vector2(0, 0.018)], _m("lasi"), 24)
 	for sx: float in [-1.0, 1.0]:
-		u.levy(Muoto.pyorista([Vector2(-0.545, 0.935), Vector2(-0.44, 0.95), Vector2(-0.44, 0.885), Vector2(-0.545, 0.9)], 0.012), 0.003, 0.001, musta, sx * 0.082)
-		u.tanko(Vector3(sx * 0.083, 0.918, -0.5), Vector3(sx * 0.15, 0.918, -0.5), 0.006, musta)
-		u.sorvi(Vector3(sx * 0.172, 0.918, -0.478), Vector3.FORWARD, [Vector2(0, 0), Vector2(0.018, 0.003), Vector2(0.027, 0.02), Vector2(0.027, 0.028), Vector2(0, 0.028)], musta, 16)
-		u.sorvi(Vector3(sx * 0.172, 0.918, -0.505), Vector3.FORWARD, [Vector2(0.026, 0), Vector2(0.026, 0.008), Vector2(0.016, 0.018), Vector2(0, 0.021)], _m("oranssi"), 16)
+		k.levy(Muoto.pyorista([Vector2(-0.545, 0.935), Vector2(-0.44, 0.95), Vector2(-0.44, 0.885), Vector2(-0.545, 0.9)], 0.012), 0.003, 0.001, musta, sx * 0.082)
+		k.tanko(Vector3(sx * 0.083, 0.918, -0.5), Vector3(sx * 0.15, 0.918, -0.5), 0.006, musta)
+		k.sorvi(Vector3(sx * 0.172, 0.918, -0.478), Vector3.FORWARD, [Vector2(0, 0), Vector2(0.018, 0.003), Vector2(0.027, 0.02), Vector2(0.027, 0.028), Vector2(0, 0.028)], musta, 16)
+		k.sorvi(Vector3(sx * 0.172, 0.918, -0.505), Vector3.FORWARD, [Vector2(0.026, 0), Vector2(0.026, 0.008), Vector2(0.016, 0.018), Vector2(0, 0.021)], _m("oranssi"), 16)
 	var mk := Vector3(0.0, 0.998, -0.47)
-	u.sorvi(mk, Vector3(0, 0.88, 0.47), [Vector2(0, -0.012), Vector2(0.034, -0.008), Vector2(0.04, 0.012), Vector2(0.04, 0.026), Vector2(0.035, 0.029), Vector2(0.033, 0.026), Vector2(0, 0.026)], musta, 24)
-	u.sorvi(mk + Vector3(0, 0.88, 0.47).normalized() * 0.0262, Vector3(0, 0.88, 0.47), [Vector2(0.03, 0), Vector2(0.03, 0.0006), Vector2(0, 0.0007)], _m("valko"), 20)
-	v["kahvat"] = _tanko(u, Vector3(0, 1.012, -0.405), false)
-	u.levy(Muoto.pyorista([Vector2(-0.43, 0.985), Vector2(-0.43, 1.026), Vector2(-0.383, 1.026), Vector2(-0.383, 0.985)], 0.01), 0.05, 0.006, kromi)
+	k.sorvi(mk, Vector3(0, 0.88, 0.47), [Vector2(0, -0.012), Vector2(0.034, -0.008), Vector2(0.04, 0.012), Vector2(0.04, 0.026), Vector2(0.035, 0.029), Vector2(0.033, 0.026), Vector2(0, 0.026)], musta, 24)
+	k.sorvi(mk + Vector3(0, 0.88, 0.47).normalized() * 0.0262, Vector3(0, 0.88, 0.47), [Vector2(0.03, 0), Vector2(0.03, 0.0006), Vector2(0, 0.0007)], _m("valko"), 20)
+	v["kahvat"] = _tanko(k, Vector3(0, 1.012, -0.405), false)
+	k.levy(Muoto.pyorista([Vector2(-0.43, 0.985), Vector2(-0.43, 1.026), Vector2(-0.383, 1.026), Vector2(-0.383, 0.985)], 0.01), 0.05, 0.006, kromi)
+	v["etupaa"] = k.verkko()
 	# Kylkikotelot maalattuina, musta kenttä ja kromilista.
 	for sx: float in [-1.0, 1.0]:
 		var kylki := Muoto.pyorista([[Vector2(0.075, 0.728), 0.02], [Vector2(0.4, 0.735), 0.02], [Vector2(0.325, 0.565), 0.04], [Vector2(0.2, 0.505), 0.04], [Vector2(0.115, 0.56), 0.05]], 0.03)
@@ -548,11 +585,12 @@ static func _sportti() -> Dictionary:
 static func _krossi() -> Dictionary:
 	var v := {"etupyora": _pyora(true, 0.034, 44, "alu"), "takapyora": _pyora(false, 0.038, 40, "alu")}
 	var u := Muoto.new()
+	var e := Muoto.new()  # kääntyvä etupää
 	var maali := _m("maali")
 	var kromi := _m("kromi")
 	var musta := _m("musta")
 	_kehto(u, musta, 0.7)
-	_teleskooppi(u, 0.074, 0.985, _m("kumi"), musta)
+	_teleskooppi(e, u, 0.074, 0.985, _m("kumi"), musta)
 	_takahaarukka(u, musta)
 	_jousi_iskari(u, Vector3(0.1, 0.735, 0.44), Vector3(0.1, 0.32, 0.57))
 	_moottori(u, musta)
@@ -561,9 +599,9 @@ static func _krossi() -> Dictionary:
 	var polku := PackedVector2Array()
 	for p in Muoto.kaari([Vector3(0, 0.6, -0.98), Vector3(0, 0.685, -0.86), Vector3(0, 0.725, -0.7), Vector3(0, 0.728, -0.55), Vector3(0, 0.68, -0.42), Vector3(0, 0.56, -0.315), Vector3(0, 0.42, -0.262)], 4):
 		polku.append(Vector2(p.z, p.y))
-	u.kouru(polku, func(t: float) -> float: return lerpf(0.05, 0.068, smoothstep(0.0, 0.4, t)) - 0.02 * pow(1.0 - minf(t / 0.07, 1.0), 2.0),
+	e.kouru(polku, func(t: float) -> float: return lerpf(0.05, 0.068, smoothstep(0.0, 0.4, t)) - 0.02 * pow(1.0 - minf(t / 0.07, 1.0), 2.0),
 		func(t: float) -> float: return 0.026 + 0.016 * sin(PI * t), maali)
-	u.kouru(PackedVector2Array([Vector2(-0.268, 0.45), Vector2(-0.25, 0.36), Vector2(-0.243, 0.27)]), 0.055, 0.008, _m("kumi"))
+	e.kouru(PackedVector2Array([Vector2(-0.268, 0.45), Vector2(-0.25, 0.36), Vector2(-0.243, 0.27)]), 0.055, 0.008, _m("kumi"))
 	# Takalokari penkin alta pitkälle taakse, roiskeläppä ja valo.
 	var taka := PackedVector2Array()
 	for p in Muoto.kaari([Vector3(0, 0.6, 0.3), Vector3(0, 0.71, 0.42), Vector3(0, 0.752, 0.6), Vector3(0, 0.74, 0.78), Vector3(0, 0.67, 0.93), Vector3(0, 0.575, 1.02)], 4):
@@ -574,22 +612,23 @@ static func _krossi() -> Dictionary:
 	_takavalo(u, Vector3(0, 0.715, 0.975))
 	# Maski: kilpimäinen etulevy, pieni suorakaiteen lyhty, numerokenttä.
 	var mt := Muoto.pyorista([[Vector2(-0.075, 0.105), 0.03], [Vector2(0.075, 0.105), 0.03], [Vector2(0.1, 0.02), 0.04], [Vector2(0.07, -0.12), 0.03], [Vector2(-0.07, -0.12), 0.03], [Vector2(-0.1, 0.02), 0.04]], 0.03, 4)
-	u.tf = Transform3D(Basis(Vector3.RIGHT, -0.2), Vector3(0, 0.96, -0.545))
+	e.tf = Transform3D(Basis(Vector3.RIGHT, -0.2), Vector3(0, 0.96, -0.545))
 	var taso := func(k: float, z: float, kupu: float) -> PackedVector3Array:
 		var q := PackedVector3Array()
 		for p in mt:
 			q.append(Vector3(p.x * k, p.y * k, z + kupu * pow(absf(p.x) / 0.1, 2.0)))
 		return q
-	u.loft([taso.call(0.97, 0.02, 0.028), taso.call(1.0, 0.006, 0.03), taso.call(0.97, -0.006, 0.03), taso.call(0.8, -0.012, 0.02), taso.call(0.45, -0.016, 0.01)], maali, true, 50.0)
+	e.loft([taso.call(0.97, 0.02, 0.028), taso.call(1.0, 0.006, 0.03), taso.call(0.97, -0.006, 0.03), taso.call(0.8, -0.012, 0.02), taso.call(0.45, -0.016, 0.01)], maali, true, 50.0)
 	var ly := func(z: float, k: float) -> PackedVector3Array: return Muoto.soikio(Vector3(0, -0.055, z), Vector3(0.052 * k, 0, 0), Vector3(0, 0.036 * k, 0), 22, 5.0)
-	u.loft([ly.call(0.0, 1.0), ly.call(-0.024, 1.0), ly.call(-0.026, 0.92)], musta)
-	u.loft([ly.call(-0.02, 0.9), ly.call(-0.027, 0.88), ly.call(-0.031, 0.6)], _m("lasi"))
-	u.loft([Muoto.soikio(Vector3(0, 0.045, -0.01), Vector3(0.056, 0, 0), Vector3(0, 0.032, 0), 20, 4.0), Muoto.soikio(Vector3(0, 0.045, -0.0175), Vector3(0.054, 0, 0), Vector3(0, 0.03, 0), 20, 4.0)], _m("valko"))
-	u.tf = Transform3D.IDENTITY
+	e.loft([ly.call(0.0, 1.0), ly.call(-0.024, 1.0), ly.call(-0.026, 0.92)], musta)
+	e.loft([ly.call(-0.02, 0.9), ly.call(-0.027, 0.88), ly.call(-0.031, 0.6)], _m("lasi"))
+	e.loft([Muoto.soikio(Vector3(0, 0.045, -0.01), Vector3(0.056, 0, 0), Vector3(0, 0.032, 0), 20, 4.0), Muoto.soikio(Vector3(0, 0.045, -0.0175), Vector3(0.054, 0, 0), Vector3(0, 0.03, 0), 20, 4.0)], _m("valko"))
+	e.tf = Transform3D.IDENTITY
 	for sx: float in [-1.0, 1.0]:
-		u.tanko(Vector3(sx * 0.074, 0.93, -0.42), Vector3(sx * 0.074, 0.94, -0.52), 0.006, musta)
-	v["kahvat"] = _tanko(u, Vector3(0, 1.012, -0.405), true)
-	u.levy(Muoto.pyorista([Vector2(-0.43, 0.985), Vector2(-0.43, 1.026), Vector2(-0.383, 1.026), Vector2(-0.383, 0.985)], 0.01), 0.05, 0.006, _m("alu"))
+		e.tanko(Vector3(sx * 0.074, 0.93, -0.42), Vector3(sx * 0.074, 0.94, -0.52), 0.006, musta)
+	v["kahvat"] = _tanko(e, Vector3(0, 1.012, -0.405), true)
+	e.levy(Muoto.pyorista([Vector2(-0.43, 0.985), Vector2(-0.43, 1.026), Vector2(-0.383, 1.026), Vector2(-0.383, 0.985)], 0.01), 0.05, 0.006, _m("alu"))
+	v["etupaa"] = e.verkko()
 	# Kylkinumerokilvet: maalattu levy ja musta kenttä.
 	for sx: float in [-1.0, 1.0]:
 		var kylki := Muoto.pyorista([[Vector2(0.05, 0.735), 0.02], [Vector2(0.405, 0.735), 0.02], [Vector2(0.4, 0.6), 0.03], [Vector2(0.345, 0.505), 0.03], [Vector2(0.15, 0.5), 0.04], [Vector2(0.105, 0.62), 0.05]], 0.03)
