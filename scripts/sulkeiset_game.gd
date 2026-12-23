@@ -790,7 +790,7 @@ func _update_cam(delta: float) -> void:
 	if _cam_kohde == Vector3.INF:
 		_cam_kohde = look
 		_cam_d = best
-	_cam_kohde = _cam_kohde.lerp(look, 1.0 - exp(-delta * 3.0))
+	_cam_kohde = _cam_kohde.lerp(look, 1.0 - exp(-delta * 9.0))  # marssissa jää noin 15 cm jälkeen
 	_cam_d = lerpf(_cam_d, best, 1.0 - exp(-delta * (2.5 if best > _cam_d else 1.2)))  # kauemmas nopeammin kuin lähemmäs
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.04
 	_cam.look_at_from_position(to_global(_cam_kohde + dir * _cam_d) + jolt, to_global(_cam_kohde))

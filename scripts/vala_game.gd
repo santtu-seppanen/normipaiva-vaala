@@ -875,7 +875,7 @@ func _update_cam() -> void:
 		_cam_kohde = look
 		_cam_nyt = _cam_d
 	var delta := get_process_delta_time()
-	_cam_kohde = _cam_kohde.lerp(look, 1.0 - exp(-delta * 3.0))
+	_cam_kohde = _cam_kohde.lerp(look, 1.0 - exp(-delta * 9.0))  # marssissa jää noin 15 cm jälkeen
 	_cam_nyt = lerpf(_cam_nyt, _cam_d, 1.0 - exp(-delta * (2.5 if _cam_d > _cam_nyt else 1.2)))
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.04
 	_cam.look_at_from_position(to_global(_cam_kohde + dir * _cam_nyt) + jolt, to_global(_cam_kohde))
