@@ -22,9 +22,10 @@ uniform int paita = 0;
 uniform vec4 pmitat = vec4(0.19, 1.44, 0.9, 0.33);  // olkanivelen |x| ja y, helman y, hihan suun |x|
 uniform float etu_z = 0.0;
 uniform float housut_osa = 0.0;  // 1 = hiihtohaalarin housut
-uniform vec4 henkselit : source_color = vec4(0.0);  // a > 0,5 = henkselit
 uniform vec3 iho : source_color = vec3(0.85, 0.64, 0.52);  // verkkopaidan silmukoista kaukaa kuultava iho
 uniform float lika = 0.0;
+uniform float maasto = 0.0;  // 1 = sotilaan kaulus ja kaarroke: sama kuvio kuin sotilas.gd camo_shader, UV metreinä
+uniform vec4 maastovarit[5] : source_color;
 varying vec3 lpos;
 varying vec3 lnorm;
 varying float ulko;  // 1 = raajan ulkosivu, -1 = sisäsivu
@@ -81,6 +82,13 @@ void fragment() {
 		}
 	}
 	vec3 c = color.rgb;
+	if (maasto > 0.5) {
+		vec2 mp = UV * 14.0;
+		c = maastovarit[0].rgb;
+		c = kg_fbm(mp + 11.0) > 0.52 ? maastovarit[1].rgb : c;
+		c = kg_fbm(mp * 1.3 + 41.0) > 0.6 ? maastovarit[2].rgb : c;
+		c = kg_fbm(mp * 1.1 + 77.0) > 0.64 ? maastovarit[3].rgb : c;
+	}
 	if (stripes > 0.5) {
 		float s = 0.0;
 		float z = lpos.z - raita_z;
@@ -213,19 +221,8 @@ void fragment() {
 			korko += 0.006 * sqrt(max(0.0, 1.0 - 4.0 * tik * tik));
 			c = mix(c, c * 0.78, 1.0 - smoothstep(0.0, 0.03, 0.5 - tik));
 		}
-		float henk = 1.0;  // etäisyys henkselin keskilinjasta: edessä suorina olkapäille, selässä yhdistyvät Y:ksi
-		if (henkselit.a > 0.5 && !hihassa) {
-			float y01 = clamp((lpos.y - pmitat.z) / (pmitat.y - pmitat.z), 0.0, 1.2);
-			henk = abs(ax - (lnorm.z > 0.0 || lpos.y > pmitat.y + 0.01 ? 0.088 : mix(0.0, 0.088, smoothstep(0.45, 1.05, y01))));
-			float d = henk;
-			float on = 1.0 - smoothstep(0.0165, 0.0172, d);
-			vec3 hv = henkselit.rgb * (0.85 + 0.2 * step(0.5, fract(lpos.y * 160.0)) * (1.0 - smoothstep(0.4, 1.2, fwidth(lpos.y) * 160.0)));
-			hv = mix(hv, hv * 0.55, kg_viiva(d - 0.0135, 0.0009));
-			c = mix(c, hv, on);
-			korko += 0.0022 * (1.0 - smoothstep(0.0150, 0.0175, d));
-		}
 		if (paita == 5) {
-			// Verkkopaita: silmukat lomittain; kaukaa iho kuultaa tasaisesti. Henkselien alla ei reikiä.
+			// Verkkopaita: silmukat lomittain; kaukaa iho kuultaa tasaisesti.
 			float poikki = abs(lnorm.x) > 0.75 ? lpos.z : lpos.x;
 			float ymp = abs(lnorm.y) > abs(lnorm.z) ? lpos.z : lpos.y;
 			vec2 g = (hihassa ? vec2(ymp, lpos.x) : vec2(poikki, lpos.y)) / 0.0105;
@@ -237,7 +234,7 @@ void fragment() {
 			if (pt.z > 1.5) {
 				reuna = min(reuna, reunasta);
 			}
-			if (reuna > 0.014 && henk > 0.017) {
+			if (reuna > 0.014) {
 				if (kaukana < 0.5 && reika > 0.5) {
 					discard;
 				}

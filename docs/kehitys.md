@@ -105,6 +105,8 @@ muodot, kaarto, juoksu, poistuminen). Osat ovat toisistaan riippumattomia: aja n
 
 `tools/testit/aja.sh tscn tools/testit/kankaat_kuvat.tscn [--vain=tuulipuku|raita|flanelli|kaulus]`: kankaan kuosi seisten, istuen, kyykyssä ja kävellen (raidat ja ruudut pysyvät samassa kohdassa kangasta, `scripts/kangas_lepo.gd`) ja pikeen kauluksen raidat läheltä.
 
+`tools/testit/aja.sh tscn tools/testit/vaatteet_kuvat.tscn [--osa=0/4] [--vain=arto,pelaaja] [--rajaus=jalat|yla] [--anim=Walk --hetki=0.3] [--suunta=0,90,180]`: 80 hahmon vaatteet edestä ja takaa sekä VAATE-rivit (malli, kenkä). Vaate, joka jää piirtymättä, on vika (`docs/vaatteet.md`).
+
 `tools/testit/aja.sh tscn tools/testit/baaripelit_kuvat.tscn`: Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) joka suunnasta, rajat seinään ja lattiaan sekä törmäyslaatikko (`docs/muoto.md`).
 
 `tools/testit/aja.sh tscn tools/testit/lapimenot.tscn`: kehon omat läpimenot (`scripts/lapimenot.gd`, [lapimenot.md](lapimenot.md)): kaikki animaatiot neljällä saunahahmolla, läpimenot ennen korjausta ja sen jälkeen (LAPIMENO-rivit, yhteenveto yli 10 mm:n jäänteistä), korjauksen hinta istuessa ja seistessä sekä kuvat kuudesta pahimmasta ennen ja jälkeen (`lapimeno_<n>_ennen/_jalkeen`). `LAPIMENOT_LOKI=1` missä tahansa ajossa tulostaa korjaukset, `LAPIMENOT_POIS=1` ohittaa ne.

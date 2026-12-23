@@ -9,6 +9,8 @@ extends RefCounted
 ## vain silloin housut vedetään sen päälle (pants_over).
 const Lukko := preload("res://scripts/lukko.gd")
 
+## Verkon kopio pitää 8 luun painot ja CUSTOM-kanavat (lepoasento, kangas_lepo.gd): ilman muotolippuja koko pinta jäi pois.
+const KANAVAT := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT) | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
 const NB := 48  # kulmalokerot vartalon ympäri
 const DY := 0.012  # korkeuslokeron koko (m)
 const WAIST := 0.09  # vyötärö lantioluun yläpuolella (m): tämän yläpuolella mikään ei muutu
@@ -298,7 +300,7 @@ static func _bake(src: Mesh, op: Callable, y_cut := -INF, hold: Mesh = null) -> 
 					keep.append(idx[t]); keep.append(idx[t + 1]); keep.append(idx[t + 2])
 			arr[Mesh.ARRAY_INDEX] = keep
 		var fmt: int = (src as ArrayMesh).surface_get_format(si)
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & KANAVAT)
 		out.surface_set_material(si, src.surface_get_material(si))
 	return out
 
@@ -499,7 +501,7 @@ static func _helman_painot(m: ArrayMesh, skin: Skin, y_yla: float) -> ArrayMesh:
 		arr[Mesh.ARRAY_NORMAL] = no
 		arr[Mesh.ARRAY_BONES] = bo
 		arr[Mesh.ARRAY_WEIGHTS] = we
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m.surface_get_format(si) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m.surface_get_format(si) & KANAVAT)
 		out.surface_set_material(si, m.surface_get_material(si))
 	return out
 

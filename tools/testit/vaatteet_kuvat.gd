@@ -5,12 +5,14 @@ extends Node3D
 ## [--rajaus=jalat|yla] (lähikuvat, 4 hahmoa kuvassa) [--anim=Walk --hetki=0.3] [--suunta=0,90,180]
 const Looks := preload("res://scripts/looks.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
+const Perusvaate := preload("res://scripts/perusvaate.gd")
 ## Vaateavaimet, jotka piirtää vain vanhan hahmon varjostin (character.gdshader). "asu" korvaa ne (asu.gd).
-const VANHAT := ["jeans", "belt_y", "denim", "suspenders", "workwear", "net_shirt", "grime", "satin", "ski_suit"]
+const VANHAT := ["satin"]
 
 var out := "user://vaatteet"
 var per := 6  # hahmoja kuvassa
 var rajaus := ""
+var vikoja := 0
 var liike := ""
 var hetki := 0.0
 var suunnat := PackedStringArray(["0", "180"])
@@ -101,7 +103,8 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png("%s/vaate_%02d_%s.png" % [out, sivu, {"0": "etu", "180": "taka"}.get(k, "s" + k)])
 		pidin.queue_free()
 		await get_tree().process_frame
-	get_tree().quit()
+	print("VAATTEET: %s" % ("OK" if vikoja == 0 else "%d vikaa" % vikoja))
+	get_tree().quit(1 if vikoja > 0 else 0)
 
 
 func _rivi(e: Array, c: Node3D) -> void:
@@ -112,8 +115,16 @@ func _rivi(e: Array, c: Node3D) -> void:
 			var v: Variant = look.get(k)
 			if v != null and not (v is bool and v == false):
 				pois.append(k)
+	# Vaate, jonka verkossa ei ole yhtään pintaa, ei piirry (leivonta epäonnistui): hahmo jäisi alasti.
+	for n in c.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.visible and (mi.mesh == null or mi.mesh.get_surface_count() == 0):
+			print("VIKA: %s: osassa %s ei ole pintaa" % [e[0], mi.name])
+			vikoja += 1
 	var kenka := String(look.get("shoe", "-"))
-	print("VAATE %-20s %-8s kenkä %s -> %s%s" % [e[0], c._mpfb_kind, kenka, String(c.shoe_mi.name) if c.shoe_mi != null else "ei verkkoa",
+	var malli: Dictionary = {} if look.has("asu") else Perusvaate.malli(look, c._mpfb_kind)
+	print("VAATE %-20s %-8s paita %s, housut %s, kenkä %s -> %s%s" % [e[0], c._mpfb_kind, malli.get("paita", "asu"), malli.get("housut", "asu"), kenka,
+		String(c.shoe_mi.name) if c.shoe_mi != null else "ei verkkoa",
 		"" if pois.is_empty() else "  EI PIIRRY: " + ", ".join(pois)])
 
 

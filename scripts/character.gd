@@ -457,7 +457,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 	# Paidan helma (cloth_fit.gd): roikkuu housujen päällä. look.tuck = paita housuissa: vain silloin housut vedetään
 	# paidan helman päälle.
 	# Takki ei mene housuihin: verkkatakki, haalari, avoliivi ja takin helma ohittavat avaimen.
-	var tuck: bool = look.get("tuck", false) and fit_shirt_mi != null and fit_pants_mi != null
+	var tuck: bool = look.get("tuck", look.get("suspenders", false)) and fit_shirt_mi != null and fit_pants_mi != null
 	for jk in ["tracksuit", "ski_suit", "vest_open", "coat_hem"]:
 		var jv: Variant = look.get(jk)
 		if jv != null and not (jv is bool and jv == false):  # avain arvolla false ei ole takki
@@ -489,6 +489,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 			KangasLepo.lisaa(top_mi, skeleton, true)
 		if fit_pants_mi != null and look.get("stripes", false):
 			KangasLepo.lisaa(fit_pants_mi, skeleton, false)
+	if look.get("suspenders", false) and tuck and not look.has("asu"):
+		Perusvaate.Henkselit.lisaa(self, fit_shirt_mi, fit_pants_mi, look.get("strap_col", Perusvaate.HENKSELIT))
 	# Asu (look "asu": "<nimi>", asu.gd ASUT): paita ja housut omalla varjostimellaan (bändipaita ja revityt farkut, neuletoppi
 	# ja farkkushortsit). Niitit (niitit.gd): vyö housujen päälle, rannekkeet ja kaulapanta. Meikki (meikki.gd): huulet,
 	# luomet ja kynnet ihon varjostimessa.
