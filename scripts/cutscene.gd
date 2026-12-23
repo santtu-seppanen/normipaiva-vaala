@@ -8,6 +8,7 @@ const Juomat := preload("res://scripts/juomat.gd")
 const Kupla := preload("res://scripts/bubble.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
@@ -2921,7 +2922,7 @@ func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable, por
 			Looks.add_cap(ch)
 		ch.position = c[2]
 		ch.play(c[3], 0.0)
-		ch.attach("hand_r", _wine_glass(), Vector3(0, -0.03, 0.04))
+		_wine_glass(ch)
 		_party[c[0]] = ch
 	if porukka:
 		for c: Array in [["joni", Looks.JONI, Vector3(0.45, 0, 0.0), "Dance"], ["esa", Looks.ESA, Vector3(-1.75, 0, 1.75), "Idle"]]:
@@ -3027,11 +3028,9 @@ func _face(ch: Node3D, at: Vector3) -> void:
 	ch.rotation.y = atan2(-d.x, -d.z)  # malli katsoo -Z:aan
 
 
-func _wine_glass() -> Node3D:
-	var gl := Node3D.new()
-	B.mesh(gl, B.cyl(0.035, 0.02, 0.07, 10), Vector3(0, 0.05, 0), Color(0.5, 0.05, 0.2))
-	B.mesh(gl, B.cyl(0.004, 0.004, 0.07, 6), Vector3(0, -0.02, 0), Color(0.9, 0.9, 0.95))
-	return gl
+## Viinilasi hahmon oikeaan käteen: ote maljan ympäri, jalka jää pikkurillin alle.
+func _wine_glass(ch: Node3D) -> void:
+	Ote.hold(ch, "_r", Juomalasit.tee("viinilasi", {"juoma": "punaviini"}), 0.0385, Vector3(0, 0.112, 0), {"pysty": 1.0})
 
 
 func _build_garage(party := false) -> void:
@@ -3099,7 +3098,7 @@ func _build_wine_party(g: Node3D) -> void:
 			Looks.add_cap(ch)
 		ch.position = c[2]
 		ch.play(c[3], 0.0)
-		ch.attach("hand_r", _wine_glass(), Vector3(0, -0.03, 0.04))
+		_wine_glass(ch)
 		_party[c[0]] = ch
 	_face(_party.hero, _party.sinikka.position)
 	_face(_party.sinikka, _party.hero.position)

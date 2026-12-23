@@ -17,6 +17,7 @@ signal finished(total: int, santtu: int)
 const Roiskeet := preload("res://scripts/roiskeet.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 
 ## Sektorit ylhäältä myötäpäivään.
 const ORDER := [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]
@@ -238,20 +239,13 @@ func _update_cam() -> void:
 		pitch += 0.3 * k
 		_bottle.position = Vector3(0.1 - 0.06 * k, -0.24 + 0.13 * k, -0.34)
 		_bottle.rotation = Vector3(-0.2 + 1.15 * k, 0, -0.3 * (1.0 - k))
+		Juomat.aseta_taso(_bottle, 1.0 - 0.95 * smoothstep(0.25, 0.8, _drink_t / DRINK_TIME))
 	_cam.transform = Transform3D(_cam_base.basis * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.FORWARD, roll), _cam_base.origin)
 
 
-## Ruskea kaljapullo (0,33 l) lähikuvaan: runko, olka, kaula, kultainen korkki ja vaalea etiketti.
+## Avattu kaljapullo lähikuvaan; juoma vähenee juodessa (_update_cam).
 func _bottle_mesh() -> Node3D:
-	var n := Node3D.new()
-	var glass := Color(0.36, 0.2, 0.06)
-	B.mesh(n, B.cyl(0.031, 0.031, 0.13, 20), Vector3(0, 0.065, 0), glass)
-	B.mesh(n, B.cyl(0.013, 0.031, 0.04, 20), Vector3(0, 0.15, 0), glass)
-	B.mesh(n, B.cyl(0.013, 0.013, 0.05, 16), Vector3(0, 0.195, 0), glass.lightened(0.08))
-	B.mesh(n, B.cyl(0.0145, 0.0145, 0.012, 16), Vector3(0, 0.224, 0), Color(0.8, 0.66, 0.2))
-	B.mesh(n, B.cyl(0.0318, 0.0318, 0.06, 20), Vector3(0, 0.07, 0), Color(0.92, 0.88, 0.72))
-	B.mesh(n, B.cyl(0.0322, 0.0322, 0.012, 20), Vector3(0, 0.085, 0), Color(0.75, 0.1, 0.08))
-	return n
+	return Juomat.tee("pullo:kontio", {"auki": true, "taso": 1.0, "seg": 40})
 
 
 ## Huojunta: hengitys ja käden vapina, humalassa moninkertainen, keskittyessä pieni.

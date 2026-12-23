@@ -15,7 +15,7 @@ const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Leiri := preload("res://scripts/laavu_porukka.gd")
-const Juomat := preload("res://scripts/juomat.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Mallit := preload("res://scripts/golf_mallit.gd")
 const Lyonti := preload("res://scripts/golf_lyonti.gd")
 const Ratsia := preload("res://scripts/ratsia.gd")
@@ -215,21 +215,14 @@ const PAA_NOJA := 0.2 * 0.9  # pose.gd nojaa_eteen(0.2): pään vastakallistus
 var _kaanto := {}  # pään kääntö sivulle (rad), _kaanny
 
 
-## Olut 0,5 l tuopissa: yhteinen malli (juomat.gd).
+## Olut 0,5 l kahvattomassa lasissa, joka mahtuu käteen (juomalasit.gd).
 static func tuoppi() -> Node3D:
-	return Juomat.tuoppi()
+	return Juomalasit.tee("olutlasi", {"juoma": "olut"})
 
 
 ## Pinta tuopissa: 1 = täysi, 0 = tyhjä (pohjalla vaahtorengas).
 static func taytto(n: Node3D, k: float) -> void:
-	var o: Node3D = n.get_node("Olut")
-	var v: Node3D = n.get_node("Vaahto")
-	var h := maxf(0.02, 0.118 * k)
-	o.scale.y = h / 0.118
-	o.position.y = 0.013 + h * 0.5
-	v.position.y = 0.013 + h + 0.007
-	v.scale = Vector3(1, 0.8 if k > 0.1 else 0.12, 1) * Vector3(0.9 + 0.1 * k, 1, 0.9 + 0.1 * k)
-	o.visible = k > 0.03
+	Juomalasit.aseta_taso(n, k)
 
 
 func _tuoli(at: Vector3) -> void:  # sama tuoli kuin salin muut (siitari_interior.gd _build_tables)
@@ -269,7 +262,7 @@ func _lepo(id: String) -> Vector3:
 func _tarjoile(id: String) -> void:
 	var c: Node3D = hahmot[id]
 	var t := tuoppi()
-	Ote.hold(c, "_r", t, 0.034, Vector3(0, 0.075, 0), {"pysty": 1.0})
+	Ote.hold(c, "_r", t, Juomalasit.sade("olutlasi"), Juomalasit.ote("olutlasi"), {"pysty": 1.0})
 	_tuopit[id] = t
 	_sip[id] = 0.0
 
@@ -291,7 +284,7 @@ func _kasi(id: String) -> void:
 	var sk: Skeleton3D = c.skeleton
 	var hi := sk.find_bone("hand_r")
 	var pohja: Vector3 = t.transform * Vector3(0, 0.001, 0)
-	var reuna: Vector3 = t.transform * Vector3(0, 0.165, 0)
+	var reuna: Vector3 = t.transform * Vector3(0, Juomalasit.korkeus("olutlasi"), 0)
 	for _k in 3:
 		var hg: Transform3D = sk.global_transform * sk.get_bone_global_pose(hi)
 		var a: Vector3 = lepo + Vector3(0, 0.002, 0) - (hg * pohja - hg.origin)
