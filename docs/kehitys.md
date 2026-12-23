@@ -176,6 +176,10 @@ pelaajan lantiota ohjaa tekoäly täydellä taidolla, kuvat vaiheista (aloitus, 
 tulos, loppu), penis kuvassa vähintään 40 px, reisien läpimeno (raja 3 cm), täydellä taidolla vähintään 6 p tempulta ja
 paluu pihalle. `--kiintea`, koska reaaliajassa pitkä ruutu (kuvankaappaus, kuorma) voi pudottaa temppujen pisteitä
 (V-318); `HELI pisin ruutu` kertoo pisimmän ruudun, ja yli 1/20 s:n ruudusta tulee varoitus.
+`aja.sh --kiintea scene porukka --osa=heli --nopea`: sama kisa Jonia ja Esaa vastaan Keskimmäisen laiturilla (`rikos/porukka.gd
+heli_kisaa`): valinta nuotiolla, kisa laiturin kannella, kuvat vaiheista (`po_heli_*`), penis vähintään 40 px kaikilta
+kolmelta, reisien läpimeno, naapurien kädet erillään, pääsy porukkaan ja toinen kisa vasta huomenna. `--nopea`, koska
+Neittävä piirtyy `--kiintea`-ajossa noin 3 s:n ruutuina eikä kisa muuten mahdu aikarajaan.
 `aja.sh tscn tools/testit/tynnyri_kuvat.tscn`: tynnyrisauna yksinään (ehjä ja rikki ulkoa, välianimaation sisusta
 sisältä sekä leikkauksina ylhäältä ja kyljestä). Samat kamerat joka versiossa: ajamalla sen myös mainin työpuussa
 saa ennen/jälkeen-vertailun.

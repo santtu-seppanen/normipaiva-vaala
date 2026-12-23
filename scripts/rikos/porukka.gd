@@ -1,6 +1,7 @@
 extends "res://scripts/rikos/osa.gd"
 ## Laavun porukka (docs/tarinarunko.md "Sivujuoni: Laavun porukka"): Joni ja Esa ovat ottaneet Keskimmäisen laavun ja sankarin
-## korjaaman tynnyrisaunan leirikseen. Vaihe 1: kohtaaminen laavulla, löylykisa (tynnyri_loyly_game.gd) ja porukkaan pääsy;
+## korjaaman tynnyrisaunan leirikseen. Vaihe 1: kohtaaminen laavulla, löylykisa (tynnyri_loyly_game.gd) tai helikopterikisa
+## laiturilla (helikopteri_game.gd) ja porukkaan pääsy;
 ## sen jälkeen pojat ovat laavulla iltaisin: makkara, Sandels ja uusi kisa. Tila on tarinan lipuissa (porukka_tavattu,
 ## porukka_loyly) ja tämän osan omissa laskureissa. Päiväkirjan luku: quests.gd "luku_porukka".
 
@@ -9,6 +10,9 @@ const Leiri := preload("res://scripts/laavu_porukka.gd")
 const Kisa := preload("res://scripts/tynnyri_loyly_game.gd")
 const Kohtaus := preload("res://scripts/porukka_kohtaus.gd")
 const Korpikeittaja := preload("res://scripts/korpikeittaja.gd")
+const Heli := preload("res://scripts/helikopteri_game.gd")
+const Mokki := preload("res://scripts/mokki.gd")
+const Cutscene := preload("res://scripts/cutscene.gd")
 
 const PUHUJA := "laavun_porukka"
 const HEREILLA := Vector2(9.0 * 60.0, 2.0 * 60.0)  # ennen kisaa laavulla koko päivän
@@ -27,6 +31,7 @@ const KOHTAAMINEN := [
 	["Sinä", "Mää sen osasin.", "pelaaja"],
 	["Esa", "Lauteilla sen näkee.", "muu"],
 	["Joni", "Löylykisa! Kestä kauemmin ku toinen meistä, niin mää uskon.", "muu"],
+	["Esa", "Tai helikopteri laiturilla. Voita toinen meistä.", "muu"],
 ]
 const JALKEEN := [
 	["Joni", "No niin. Nyt sää saat käydä meidän saunassa.", "muu"],
@@ -45,6 +50,19 @@ const LOYLY := {
 	"voitto": ["Hm. Sää kestit.", "Pojat lähti. Heitetään vielä yks."],
 	"havio": ["%s kesti. Oisin arvannu."],
 	"paasi": ["Toinen lähti ennen sua. Se riittää.", "Et ollu eka. Hyvä."],
+}
+## Helikopterikisa laiturilla (helikopteri_game.gd repliikit): puhuu tempun paras poika. Porukkaan pääsee, kun voittaa
+## toisen pojista (loppu_paasi), kuten löylykisassa riittää kestää kauemmin kuin toinen.
+const HELI := {
+	"alku": "Helikopterikisa! Viisi temppua, kuikat tuomaroi. Voita toinen meistä, niin uskotaan.",
+	"voittaa": ["Lantiosta lähtee. Niinku draivi.", "Kato ja opi.", "Tässä lajissa mulla on tasoitus nolla.",
+		"Järvi näki kaiken."],
+	"haviaa": ["Tuuli kääntyi.", "Mää lämmittelin vasta.", "Ookko sää harjotellu tätä?", "Okei. Tuo oli kova."],
+	"tasan": ["Tasan. Kuikka ei osaa päättää.", "Tasapeli. Heiluttiin samaan tahtiin."],
+	"loppu_voitto": "Myönnetään. Sää sen saunan korjasit, ja tämänki osaat.",
+	"loppu_paasi": "Toinen meistä jäi taakse. Se riittää.",
+	"loppu_havio": "Laiturin kuninkaat pysyy. Treenaa ja tuu uudestaan.",
+	"loppu_tasan": "Tasan. Kukaan ei hae kaljoja.",
 }
 const TERVE := {
 	"ennen": ["Joni: \"No, uskallatko lauteille?\"", "Esa: \"Kiuas on kuuma. Penkki on vapaa.\""],
@@ -74,6 +92,8 @@ var _leiri: Node3D = null
 var _kesken := false  # kohtaus tai kisa käynnissä
 var kohtaus: RefCounted = null  # käynnissä oleva välikohtaus (testi)
 var kisa_peli: Node = null  # käynnissä oleva löylykisa (testi)
+var heli_peli: Node3D = null  # käynnissä oleva helikopterikisa laiturilla (testi, main.gd _minigame_open)
+var _heli_day := -1
 
 
 func _init() -> void:
@@ -250,6 +270,61 @@ func _kisa_loppu(r: Dictionary) -> void:
 		else "kestit toisen yli" if r.get("paasi", false) else "lähdit ekana", kisoja, voittoja], 3.5)
 
 
+## Helikopterikisa Keskimmäisen laiturilla: pelaaja, Joni ja Esa rivissä laiturin keskellä kasvot sivulle järvelle
+## (veneen vastaiselle puolelle), kamera veden päällä. Leirin pojat ja kävelijä piiloon (pelissä omat alastomat hahmot).
+func heli_kisaa() -> void:
+	_alkaa("minigame")
+	_heli_day = game.day
+	var vl: Node3D = game.mopo_trip.neittava
+	var fr := Node3D.new()  # Keskimmäisen mökkikehys (laiturin paikka mökin koordinaateissa, kuten kalastus)
+	vl.add_child(fr)
+	fr.transform = vl.north_frame
+	var dk: Array = vl.north_dock_local()
+	var d: Vector2 = (dk[1] as Vector2).normalized()
+	var side: Vector2 = Mokki.keskimmainen_layout().side  # veneen puoli
+	var z := -Vector3(side.x, 0, side.y).normalized()
+	var x := Vector3.UP.cross(z).normalized()
+	var keski: Vector3 = (dk[0] as Vector3) - Vector3(d.x, 0, d.y) * 4.0  # laiturin pää (kansi) 4 m rantaan päin
+	var g := Heli.new()
+	g.transform = Transform3D(Basis(x, Vector3.UP, z), keski + Vector3(0, 0.04, 0))
+	g.player_look = Cutscene.sauna_look(Looks.player())
+	g.vastustajat = [{"nimi": "Joni", "look": Cutscene.sauna_look(Looks.JONI)}, {"nimi": "Esa", "look": Cutscene.sauna_look(Looks.ESA)}]
+	g.repliikit = HELI
+	g.otsikko = "HELIKOPTERIKISA · KESKIMMÄINEN"
+	g.drunk = game.tilat.value("humala")
+	if _leiri != null:
+		_leiri.visible = false
+	CamCtl.free_mouse = true
+	game.tilat.first("helikopterikisa", 0.3)
+	g.finished.connect(func(me: int, muut: Array, quit: bool) -> void:
+		fr.queue_free()
+		_heli_loppu(me, muut, quit))
+	fr.add_child(g)
+	heli_peli = g
+
+
+func _heli_loppu(me: int, muut: Array, quit: bool) -> void:
+	heli_peli = null
+	CamCtl.free_mouse = false
+	_loppuu()
+	_nuotiolle()
+	game._advance_clock(15.0)
+	if quit:
+		game._show_message("Lopetit helikopterikisan kesken. Joni nauraa vielä nuotiollakin.", 3.0)
+		return
+	var paasi := me > (muut.min() as int)
+	var voitto := me > (muut.max() as int)
+	game.tilat.add("moraali", 0.15 if voitto else 0.05)
+	if voitto:
+		game.tilat.first("helikopterikisa_voitto", 0.3)
+	if paasi and not mukana():
+		_porukkaan()
+		return
+	game._save_game()
+	game._show_message("Helikopterikisa: sää %d, Joni %d, Esa %d. %s" % [me, muut[0], muut[1], "Voitit molemmat!" if voitto
+		else "Voitit toisen." if paasi else "Pojat pyöritti paremmin."], 3.5)
+
+
 func _porukkaan() -> void:
 	_alkaa()
 	kohtaus = _uusi_kohtaus()
@@ -276,6 +351,7 @@ func options(who: String, o: Array) -> void:
 	if who != PUHUJA:
 		return
 	o.append(game._opt("porukka_kisa", "Löylykisa tynnyrisaunassa", true, "", not mukana()))
+	o.append(game._opt("porukka_heli", "Helikopterikisa laiturilla", _heli_day != game.day, "kerran päivässä", not mukana()))
 	if game.has_sausage:
 		o.append(game._opt("porukka_istu", "Paista makkara nuotiolla"))
 	elif mukana() and _makkara_day != game.day:
@@ -294,6 +370,9 @@ func choose(id: String) -> bool:
 		"porukka_kisa":
 			game._talk_box.close()
 			kisaa()
+		"porukka_heli":
+			game._talk_box.close()
+			heli_kisaa()
 		"porukka_istu":
 			game._talk_box.close()
 			_istu()
@@ -328,7 +407,8 @@ func _istu() -> void:
 
 
 func save_to(cfg: ConfigFile) -> void:
-	cfg.set_value("rikos_porukka", "tila", {"kisoja": kisoja, "voittoja": voittoja, "makkara": _makkara_day, "olut": _olut_day, "savu": _savu_day})
+	cfg.set_value("rikos_porukka", "tila", {"kisoja": kisoja, "voittoja": voittoja, "makkara": _makkara_day, "olut": _olut_day, "savu": _savu_day,
+		"heli": _heli_day})
 
 
 func load_from(cfg: ConfigFile) -> void:
@@ -338,6 +418,7 @@ func load_from(cfg: ConfigFile) -> void:
 	_makkara_day = d.get("makkara", -1)
 	_olut_day = d.get("olut", -1)
 	_savu_day = d.get("savu", -1)
+	_heli_day = d.get("heli", -1)
 	if _leiri != null and is_instance_valid(_leiri):
 		_leiri.queue_free()
 	_leiri = null

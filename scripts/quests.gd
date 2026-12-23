@@ -180,7 +180,7 @@ const CHAPTERS := [
 	{"id": "luku_porukka", "title": "Laavun porukka", "naytos": 2, "parallel": true, "open": "flag:porukka_savu|flag:porukka_tavattu", "steps": [
 		{"id": "p_kohtaaminen", "text": "Keskimmäisen laavulta nousee savua. Katso, kuka tynnyrisaunaa lämmittää.",
 			"done": "flag:porukka_tavattu", "hint": "auto"},
-		{"id": "p_loyly", "text": "Kestä löylykisassa kauemmin kuin Joni tai Esa.", "done": "flag:porukka_loyly", "hint": "auto"},
+		{"id": "p_loyly", "text": "Kestä löylykisassa kauemmin tai pyöritä helikopterikisassa paremmin kuin Joni tai Esa.", "done": "flag:porukka_loyly", "hint": "auto"},
 		{"id": "p_haave", "text": "Joni lyö päivisin jotain Kaisuan Kotipellon laidalla. Kysy, mitä.", "done": "flag:golf_haave", "hint": "auto"},
 		{"id": "p_isanta", "text": "Kaisuan isännän niittokone löysi Jonin pallon. Puhu isännälle.", "done": "flag:golf_isanta", "hint": "auto"},
 		{"id": "p_pallot", "text": "Kerää Jonin pallot Kotipellolta. Esa on merkannut ne risuilla ja punaisella nauhalla.", "done": "flag:golf_pallot",
