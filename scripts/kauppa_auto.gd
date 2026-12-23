@@ -12,6 +12,7 @@ const Vehicles := preload("res://scripts/vehicles.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Moottori := preload("res://scripts/moottori.gd")
+const Muoto := preload("res://scripts/auto_muoto.gd")
 
 const SPEED := 9.0          # m/s soratiellä
 const WAIT := 150.0         # s pihatien päässä (odottaa niin kauan kuin asiakas on luukulla)
@@ -85,7 +86,8 @@ func _ready() -> void:
 	_wheels = Vehicles.van(_model, Color(0.92, 0.9, 0.82), "KAU-412", true)  # korotettu katto
 	# Sininen raita kylkiin (vyölinjan alla, pystykylki) ja katolle KAUPPA-AUTO-kyltti.
 	for sx in [-1.0, 1.0]:
-		B.mesh(_model, B.boxm(Vector3(0.012, 0.22, 4.0)), Vector3(sx * (Vehicles.HIACE_KYLKI + 0.006), 1.0, 0.18), Color(0.1, 0.3, 0.7))
+		Muoto.mukaan(B.mesh(_model, B.boxm(Vector3(0.012, 0.22, 4.0)), Vector3(sx * (Vehicles.HIACE_KYLKI + 0.006), 1.0, 0.18), Color(0.1, 0.3, 0.7)),
+			"hiace/korkea")
 	var sign := B.sign_plate(_model, "KAUPPA-AUTO", Color(0.1, 0.3, 0.7), Color(1.0, 0.95, 0.4), 0.42, 60)
 	sign.position = Vector3(0, 2.55, 0.4)
 	sign.rotation.y = PI / 2.0  # teksti kylkiin päin

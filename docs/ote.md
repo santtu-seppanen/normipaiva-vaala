@@ -101,6 +101,9 @@ tölkkiä oikeassa ja pulloa vasemmassa kädessä.
 - Kiinteä tanko: `Ote.tartu(hahmo, lr, sade, p, akseli, sisaan, sormet, vihje)` joka ruutu (sormet sovitetaan kerran, käsivarren IK tuo
   käden tangolle). Mopon kahvat (`mopo.gd tartu`: kaikki mopokuskit) ja tankotanssin tanko (`tanko_game.gd _tartu`); irrotus
   `clear_ik` ja `clear_grip`. Turnajaisten peitsi (`turnajaiset_game.gd`) käyttää samoja osia suoraan (`Ote.solve` + `Ote.kasi`).
+- Auton ratti (`vehicles.gd kadet_rattiin`, kaikki kuljettajat `kuski`/`istuta` ja bussi): kädet kello 9 ja 3, sormet eteen ja kehän
+  ympäri. Kutsutaan kerran, koska kuljettaja ei liiku autossa. Testi: `tools/testit/aja.sh tscn tools/testit/ratti_kuvat.tscn`
+  (kuljettajat ilman koria kolmesta suunnasta, `--malli=lada,rekka` rajaa).
 - Rollaattorimummon keppi (`mummot.gd`): vasaraote varresta (`flip`, varsi peukalon puolella). Käden kanta lasketaan `Ote.kasi`:lla kepin
   suunnasta, joten keppi seuraa kättä ilman viivettä ja osumat luetaan kepin todellisesta paikasta. Vasaraotteessa varsi on kulmassa
   kyynärvarteen, joten lyönti yltää päähän vasta, kun selkä nojaa mukaan (`NOJA`).

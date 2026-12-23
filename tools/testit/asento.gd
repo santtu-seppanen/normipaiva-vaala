@@ -275,13 +275,15 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 		if not lbox.intersects(box):
 			continue
 		var prim := m is BoxMesh or m is CylinderMesh or m is SphereMesh or m is CapsuleMesh
-		if not prim:
+		var rengas := m as TorusMesh  # ratti: ohut kehä, syvyys kehän akselista (pystysäde liioittelee pystyssä kehässä)
+		if not prim and rengas == null:
 			if m is PlaneMesh or m is QuadMesh:
 				continue
 			tri = kolmiot(m)
 			if tri == null:
 				continue
 		tested += 1
+		var raja := maxf(SOLID_DEPTH, jousto) if rengas == null else (rengas.outer_radius - rengas.inner_radius) * 0.2
 		var inv := xf.affine_inverse()
 		var scl := xf.basis.get_scale().abs().min_axis_index()
 		var k: float = xf.basis.get_scale().abs()[scl]
@@ -299,6 +301,9 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 			var dep := 0.0
 			if prim:
 				dep = _depth_local(m, lp, upl, SOLID_TOP / k) * k
+			elif rengas != null:
+				var puoli := (rengas.outer_radius - rengas.inner_radius) / 2.0
+				dep = (puoli - Vector2(Vector2(lp.x, lp.z).length() - rengas.inner_radius - puoli, lp.y).length()) * k
 			else:
 				var hits := 0
 				var o := lp
@@ -316,7 +321,7 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 					o = h["position"] + inv.basis * Vector3.UP * 0.0005
 				if hits % 2 == 1:
 					dep = first - (SOLID_TOP if first_up else 0.0)
-			if dep > maxf(SOLID_DEPTH, jousto):
+			if dep > raja:
 				n += 1
 				gcount[grp_of[gi]] = int(gcount.get(grp_of[gi], 0)) + 1
 				vlo = vlo.min(g)
