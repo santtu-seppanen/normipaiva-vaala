@@ -4,6 +4,7 @@ extends Node3D
 
 const Varusteet := preload("res://scripts/porukan_varusteet.gd")
 const Tavarat := preload("res://scripts/leirin_tavarat.gd")
+const Salkku := preload("res://scripts/sandels_salkku.gd")
 
 ## nimi -> [tekijä, katsottava kohta, etäisyys, suunnat]
 static func esineet() -> Dictionary:
@@ -14,6 +15,12 @@ static func esineet() -> Dictionary:
 		"leiripannu": [func() -> Node3D: return _leiri(Tavarat.PANNU), Vector3(0, 0.12, 0), 0.9, {"sivu": Vector3(0.4, 0.45, 1), "yla": Vector3(-0.6, 0.9, 0.7)}],
 		"leirireppu": [func() -> Node3D: return _leiri(Tavarat.REPPU), Vector3(0, 0.2, 0), 1.5, {"etu": Vector3(-0.6, 0.35, 1), "sivu": Vector3(1, 0.4, 0.3)}],
 		"polkky": [func() -> Node3D: return _leiri(Tavarat.POLKKY), Vector3(0, 0.26, 0), 2.0, {"etu": Vector3(0.9, 0.6, 0.6), "taka": Vector3(-0.8, 0.45, 0.7), "yla": Vector3(0.2, 1.0, -0.35)}],
+		"salkku": [func() -> Node3D: return Salkku.salkku(0), Vector3(0, 0.08, 0), 1.25, {"etu": Vector3(0.45, 0.5, 1), "paaty": Vector3(1, 0.25, 0.35), "taka": Vector3(-0.6, 0.35, -1), "yla": Vector3(0.02, 1.0, 0.1)}],
+		"avosalkku": [func() -> Node3D: return Salkku.salkku(2, true), Vector3(0.05, 0.12, 0), 1.15, {"etu": Vector3(-0.15, 0.95, 1), "vasen": Vector3(-1, 0.75, 0.3), "paaty": Vector3(1, 0.45, 0.5), "yla": Vector3(0.0, 1.0, 0.15)}],
+		"salkkupino": [func() -> Node3D: return Salkku.pino(), Vector3(0, 0.28, 0), 1.9, {"etu": Vector3(-0.25, 0.45, -1), "taka": Vector3(0.7, 0.4, 1)}],
+		"jalusta": [func() -> Node3D: return Salkku.jalusta(), Vector3(0, 0.17, 0), 1.3, {"etu": Vector3(0.25, 0.4, 1)}],
+		"koroke": [func() -> Node3D: return Salkku.koroke(), Vector3(0, 0.2, 0), 2.7, {"etu": Vector3(-0.4, 0.4, -1), "sivu": Vector3(1, 0.35, 0.35)}],
+		"lamppu": [func() -> Node3D: return load("res://scripts/tupari_lahjat.gd").lamppu(), Vector3(0, 0.36, 0), 2.1, {"etu": Vector3(0.35, 0.3, 1), "taka": Vector3(-0.7, 0.4, -1), "yla": Vector3(0.4, 0.75, 0.6)}],
 		"kuksa": [func() -> Node3D: return Varusteet.kuksa(), Vector3(0, 0.03, 0.02), 0.32, {"sivu": Vector3(1, 0.35, 0.2), "yla": Vector3(0.5, 1.0, 0.3), "taka": Vector3(0.2, 0.3, 1)}],
 		"puukko": [func() -> Node3D: return Varusteet.puukko(), Vector3(0, 0, 0.005), 0.52, {"yla": Vector3(0.05, 1.0, 0.02), "viisto": Vector3(-0.8, 0.6, 0.3)}],
 		"tuppi": [func() -> Node3D: return Varusteet.puukko_tupessa(), Vector3(0, -0.075, 0), 0.62, {"etu": Vector3(0.1, 0.1, 1), "viisto": Vector3(0.9, 0.3, 0.5), "taka": Vector3(-0.3, 0.1, -1)}],

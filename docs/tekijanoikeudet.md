@@ -183,7 +183,7 @@ nimet (Puuilo, Tokmanni, Karhu) pelkkänä tekstinä järjestelmäfontilla; logo
 tavaramerkkejä.
 
 Laavun porukan vaatteet ja tarvikkeet (`scripts/porukan_varusteet.gd`, `porukan_asu.gd`, `lakit.gd`): kaikki mallit ja kuosit on tehty
-koodilla. Sandels-laatikon ja -tölkin painokuva (`assets/porukka/`, `tools/porukka_painatus.py`) on oma kaiverrustyylinen piirros
+koodilla. Sandels-laatikon, -salkun ja -tölkin painokuva (`assets/porukka/`, `tools/porukka_painatus.py`) on oma kaiverrustyylinen piirros
 (kenraali, kuusimetsä ja kirkko), ei jäljennös etiketistä. Sandels on omistajansa tavaramerkki. Esan kartta on keksitty.
 
 EU-tukihakemuksen lomake (`eu_lomake_game.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Sen kulmassa on koodilla
