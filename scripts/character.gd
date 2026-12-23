@@ -28,6 +28,8 @@ const Elastic := preload("res://scripts/elastic.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
+const Mekko := preload("res://scripts/mekko.gd")
+const Sandaali := preload("res://scripts/sandaali.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
 const Liiketyyli := preload("res://scripts/liiketyyli.gd")
@@ -282,6 +284,14 @@ func _setup_mpfb(look: Dictionary) -> void:
 		# paljaat jalkaterät (Feet) ja nilkan sävy kuten saunassa (V-232).
 		look = look.duplicate()
 		look["barefoot"] = true
+	# Sandaali (V-232): paljaat jalkaterät ja niiden alle pohja, hihnat ja kantakuppi (sandaali.gd). MakeHumanin kengät ovat
+	# umpikenkiä. Ilman Feet-lisäosaa lenkkarit kuten ennen.
+	# SANDAALI_POIS=1 (ympäristö): vertailuajo ilman sandaaleja, lenkkarit kuten ennen.
+	var sandaali: bool = (shoe_type == "sandaali" and not look.get("barefoot", false) and Mpfb.extras(kind).has("Feet")
+		and OS.get_environment("SANDAALI_POIS") == "")
+	if sandaali:
+		look = look.duplicate()
+		look["barefoot"] = true
 	var height := float(look.get("height", REST_HEIGHT))
 	profile_key = "mpfb_%s_%.3f_%s" % [kind, height, shoe_type]
 	model = Mpfb.instantiate(kind)
@@ -307,6 +317,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 	var shirt_kind := String(look.get("mpfb_shirt", "bikini" if bikini_parts else "tube" if (bikini or look.has("tube_y")) else "long" if (look.has("tracksuit") or look.has("flannel") or look.get("ski_suit", false)) else "short"))
 	var pants_kind := String(look.get("mpfb_pants", "bikini" if bikini_parts else "brief" if bikini else "short" if look.has("shorts_y") else "long"))
 	var hair_name: String = Mpfb.HAIR.get(String(look.get("hair", "Hair_SimpleParted")), "")
+	if look.has("mpfb_hair"):
+		hair_name = String(look.mpfb_hair)  # MPFB:n hiusmalli suoraan (long01, bob02, ...) tai "none": hiukset tehdään muualla (kiharat.gd)
 	var shoe_n: int = -1 if look.get("barefoot", false) else Mpfb.SHOE.get(shoe_type, 5)  # barefoot: sauna, uinti
 	# SOLE on mitattu lenkkarilla (shoes05): muun kengän ohuempi pohja laskee mallia (_lift_sole, V-299).
 	_shoe_lift = -float(Mpfb.SHOE_DROP.get(shoe_n, 0.0))
@@ -383,6 +395,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 		if nm == "Feet" or kind.begins_with("f_"):
 			# Sama verkko ja UV kuin rungolla (jalkaterät, naisen häpy: rungon pinnasta muotoiltu): sama materiaali.
 			emi.material_override = body_mi.material_override
+			if nm == "Feet" and sandaali:
+				shoe_mi = Sandaali.liita(self, emi, parts.get("shoes05"), look.get("shoes", Color(0.95, 0.93, 0.88)))
+				if shoe_mi != null:
+					_shoe_lift = float(shoe_mi.mesh.get_meta("nosto", 0.0))  # pohja on paksumpi kuin jalan ja maan väli
 			continue
 		# Sukuelinten iho hieman rungon ihoa tummempi ja punertavampi (apugeometrialla ei ole omaa ihotekstuuria).
 		var d := StandardMaterial3D.new()
@@ -467,13 +483,16 @@ func top_visible() -> bool:
 func _mpfb_skin(mi: MeshInstance3D, color: Color, look: Dictionary, kind: String) -> void:
 	var sm := ShaderMaterial.new()
 	sm.shader = load(MPFB_SKIN_SHADER)
-	sm.set_shader_parameter("albedo_tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
+	# look.mpfb_iho: toisen tyypin ihotekstuuri (sama UV kaikilla; esim. f_bust-vartalo nuoremmalla f_sinikka-iholla).
+	var iho := String(look.get("mpfb_iho", _mpfb_kind))
+	sm.set_shader_parameter("albedo_tex", Mpfb.texture_for(Mpfb.mesh_key(mi), iho))
+	sm.set_shader_parameter("pisamat", float(look.get("pisamat", 0.0)))  # painot CUSTOM2.b (_mpfb_jiggle_mesh, vain naisilla)
 	sm.set_shader_parameter("tint", color)
 	var amt := float(look.get("body_hair_amt", 1.0))  # aikuiset; naisilla maski antaa vain häpykarvat
 	sm.set_shader_parameter("hair_amt", amt)
 	sm.set_shader_parameter("hair_mask", Mpfb.hair_mask(kind, mi))  # myös naisen häpy (b), karvoista riippumatta
 	if look.get("barefoot", false):
-		sm.set_shader_parameter("tone_fix", Mpfb.foot_tone(kind, mi))  # paljaat jalkaterät nilkan sävyyn
+		sm.set_shader_parameter("tone_fix", Mpfb.foot_tone(kind, mi, iho))  # paljaat jalkaterät nilkan sävyyn
 	if amt > 0.0:
 		var hc: Color = look.get("body_hair", (look.get("hair_color", Color(0.25, 0.18, 0.12)) as Color).darkened(0.3))
 		sm.set_shader_parameter("hair_color", hc)
@@ -570,16 +589,33 @@ func _mpfb_jiggle_mesh(mi: MeshInstance3D, g: Dictionary) -> void:
 	var out: ArrayMesh = Lukko.hae_heikko(_jig_meshes, key)
 	if out == null:
 		var to_body := body_mi.transform.affine_inverse() * mi.transform
+		# Rungolle myös CUSTOM2.r = vaatteen alle jäävän vartalon paino (Mekko.peitto_w): mekon alla iho vedetään sisään
+		# (mpfb_skin.gdshader peitto; ilman mekkoa uniformi on 0 eikä paino vaikuta).
+		var rj: Dictionary = Mekko.rajat(skeleton, body_mi, g) if mi == body_mi else {}
+		var pm: Dictionary = _mpfb_pisama_maamerkit(src) if mi == body_mi else {}
 		out = ArrayMesh.new()
 		for s in src.get_surface_count():
 			var arr := src.surface_get_arrays(s)
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 			var jig := PackedByteArray()
 			jig.resize(vs.size() * 4)  # g, b, a = 0
+			var peitto := PackedByteArray()
+			if not rj.is_empty():
+				peitto.resize(vs.size() * 4)
 			for v in vs.size():
 				jig[v * 4] = roundi(_mpfb_bust_w(to_body * vs[v], g) * 255.0)
+				if not rj.is_empty():
+					peitto[v * 4] = roundi(maxf(Mekko.peitto_w(vs[v].y, rj), Mekko.peitto_reisi(vs[v], rj)) * 255.0)
+					peitto[v * 4 + 1] = roundi(Mekko.peitto_tiukka(vs[v].y, rj) * 255.0)  # testin vuototarkistus
+					if s == 0 and not pm.is_empty():  # pisamat vain ihopinnalla (ei huulet, nännit, korvat, kynnet)
+						var pw := _mpfb_pisama_w(vs[v], ns[v], pm)
+						peitto[v * 4 + 2] = roundi(pw.x * 255.0)
+						peitto[v * 4 + 3] = roundi(pw.y * 255.0)
 			for c in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
 				arr[c] = null
+			if not rj.is_empty():
+				arr[Mesh.ARRAY_CUSTOM2] = peitto  # RGBA8 (muodon bitit 0 kuten CUSTOM1:llä)
 			arr[Mesh.ARRAY_CUSTOM1] = jig
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], _source_lods("mpfb|" + key, src, s, vs.size()),
 				(src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
@@ -588,6 +624,42 @@ func _mpfb_jiggle_mesh(mi: MeshInstance3D, g: Dictionary) -> void:
 		out.set_meta("fit_id", key)
 		Lukko.aseta_heikko(_jig_meshes, key, out)
 	mi.mesh = out
+
+
+## Pisamien maamerkit rungon verkon avaruudessa (+Z eteen): nenänpää = pään etummaisin piste keskiviivalla, d = päälaki -
+## nenänpää (kasvojen mittakaava, n. 15 cm) ja kaulan tyven korkeus.
+func _mpfb_pisama_maamerkit(src: ArrayMesh) -> Dictionary:
+	var hb := skeleton.find_bone("Head")
+	var nb := skeleton.find_bone("neck_01")
+	if hb < 0 or nb < 0:
+		return {}
+	var to_mesh := body_mi.transform.affine_inverse()
+	var head_y: float = (to_mesh * skeleton.get_bone_global_rest(hb).origin).y
+	var crown := -INF
+	var nose := Vector3(0.0, 0.0, -INF)
+	for v in (src.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		crown = maxf(crown, v.y)
+		if v.y > head_y - 0.03 and absf(v.x) < 0.012 and v.z > nose.z:
+			nose = v
+	return {"nose": nose, "d": crown - nose.y, "neck_y": (to_mesh * skeleton.get_bone_global_rest(nb).origin).y}
+
+
+## Pisamien paino pisteelle (x) ja alue (y: 0 kasvot, 1 vartalo). Kasvoissa nenänvarsi ja posket täydellä painolla, otsa
+## kevyemmin; silmäkuopat, suu ja leuka jäävät ilman. Vartalolla hartiat, olkapäät ja rintakehän yläosa kevyesti
+## (ylös tai eteen osoittavat pinnat, joihin aurinko osuu).
+static func _mpfb_pisama_w(p: Vector3, n: Vector3, pm: Dictionary) -> Vector2:
+	var nose: Vector3 = pm.nose
+	var d: float = pm.d
+	var neck_y: float = pm.neck_y
+	if p.y > neck_y + 0.04:
+		var ry := (p.y - nose.y) / d
+		var ax := absf(p.x) / d
+		var w := smoothstep(-0.13, -0.02, ry) * (1.0 - smoothstep(0.2, 0.29, ry)) * (1.0 - smoothstep(0.36, 0.5, ax))
+		w = maxf(w, 0.8 * smoothstep(0.12, 0.2, ry) * (1.0 - smoothstep(0.34, 0.44, ry)) * (1.0 - smoothstep(0.05, 0.09, ax)))
+		w = maxf(w, 0.4 * smoothstep(0.44, 0.52, ry) * (1.0 - smoothstep(0.7, 0.85, ry)) * (1.0 - smoothstep(0.3, 0.45, ax)))
+		return Vector2(w * smoothstep(0.15, 0.6, n.z), 0.0)
+	var b := smoothstep(neck_y - 0.17, neck_y - 0.09, p.y) * (1.0 - smoothstep(neck_y - 0.01, neck_y + 0.04, p.y))
+	return Vector2(0.45 * b * smoothstep(0.1, 0.6, maxf(n.y, n.z * 0.8)) * (1.0 - smoothstep(0.22, 0.3, absf(p.x))), 1.0)
 
 
 ## Uusi ulkonäkö paikallaan (pelaajan asun vaihto, looks.gd restyle_player): malli vaihdetaan, mutta tämä solmu,

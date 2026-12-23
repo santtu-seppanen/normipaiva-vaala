@@ -16,6 +16,8 @@ uniform vec3 jiggle_rinta_ero = vec3(0.0);  // rinnat erikseen: vasen +ero, oike
 uniform vec4 jiggle_rinta_taso = vec4(1.0, 0.0, 0.0, 0.0);  // taso rintojen välissä / sulautusleveys (_set_jiggle_taso)
 uniform vec3 jiggle_vatsa = vec3(0.0);
 uniform vec3 jiggle_pakara = vec3(0.0);
+// Mekon alle jäävät alushousut sisään ihon mukana (m, scripts/mekko.gd PEITTO): muuten ne tulisivat mekon läpi.
+uniform float kutistus = 0.0;
 
 float band(float n, float center, float half_w) {
 	return 1.0 - smoothstep(half_w, half_w + 0.012, abs(n - center));
@@ -25,6 +27,7 @@ void vertex() {
 	lpos = VERTEX;
 	lnorm = NORMAL;
 	VERTEX += (jiggle_rinta + jiggle_rinta_ero * clamp(dot(VERTEX, jiggle_rinta_taso.xyz) + jiggle_rinta_taso.w, -1.0, 1.0)) * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;  // raidat siirtoa edeltävästä paikasta
+	VERTEX -= NORMAL * kutistus;
 }
 
 void fragment() {
