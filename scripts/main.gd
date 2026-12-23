@@ -3653,7 +3653,8 @@ func _start_helikopteri() -> void:
 	mokki.add_child(g)
 
 
-func _on_helikopteri_finished(me: int, santtu: int, quit: bool) -> void:
+func _on_helikopteri_finished(me: int, muut: Array, quit: bool) -> void:
+	var santtu: int = muut[0]
 	var g := _heli_game
 	_heli_game = null
 	if is_instance_valid(g):
@@ -21272,6 +21273,9 @@ func _drunk_tick(delta: float) -> void:
 func _minigame_open() -> bool:
 	if _heli_game != null and is_instance_valid(_heli_game):  # helikopterikisa on mökin lapsi, ei mainin
 		return true
+	var pk = rikos_osa("porukka")  # porukan helikopterikisa on Keskimmäisen laiturin lapsi
+	if pk != null and pk.heli_peli != null and is_instance_valid(pk.heli_peli):
+		return true
 	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
 		return true
 	for c in get_children():
@@ -34278,6 +34282,9 @@ func _maybe_screenshot() -> void:
 			await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
+	if "--nopea" in OS.get_cmdline_user_args():  # lopetus heti ensimmäisten piirrettyjen ruutujen jälkeen jäi jumiin (mokkielukat2)
+		for i in 30:
+			await get_tree().process_frame
 	get_tree().quit()
 
 

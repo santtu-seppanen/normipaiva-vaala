@@ -75,9 +75,8 @@ func _frames(n: int) -> void:
 func _shot(tag: String) -> void:
 	if shot_path == "":
 		return
-	await RenderingServer.frame_post_draw
 	shot_n += 1
-	get_viewport().get_texture().get_image().save_png(shot_path.replace(".png", "_%03d_%s.png" % [shot_n, tag]))
+	await load("res://tools/testit/ruutu.gd").kuva(self, shot_path.replace(".png", "_%03d_%s.png" % [shot_n, tag]))
 
 
 func _route_len(r: PackedVector2Array) -> float:
@@ -759,9 +758,8 @@ func run() -> void:
 		_helmet(dt)
 		if t >= next_shot and not dry:
 			next_shot += 6.0 if "--ga=testi" in OS.get_cmdline_user_args() else 15.0
-			await _shot("ajo")
-		else:
-			await get_tree().process_frame
+			_shot("ajo")  # ei odoteta: ohjaus pysähtyisi kuvan ajaksi ja mopo ajaisi harhaan
+		await get_tree().process_frame
 		dt = get_process_delta_time()
 		t += dt
 		var pp := Vector2(mp.position.x, mp.position.z)
