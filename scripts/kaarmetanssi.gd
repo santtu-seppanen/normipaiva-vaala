@@ -24,6 +24,7 @@ const Rekvisiitta := preload("res://scripts/bikini_rekvisiitta.gd")
 const Tanssiliike := preload("res://scripts/tanssiliike.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 const POSE_T := 7.0  # s asennosta toiseen
 const SHOW_T := 120.0  # s esitys alusta loppuun (sitten yläosa takaisin ja alusta)
 const STRIP_AT := 60.0  # s esityksen alusta riisumiseen (ympäristömuuttuja KAARME_RIISU ohittaa)
@@ -75,6 +76,7 @@ var _peru := false  # riisumisen aikajana taaksepäin: kädet palaavat samaa rei
 var _pito := 0.0  # 1 -> 0: asento A pidetään peruutuksen ajan ja vapautetaan sen jälkeen pehmeästi asentoon B
 
 
+var _ilme_nyt: Variant = ""  # viimeksi asetettu perusilme (_ilme)
 var _wk := 0.0  # kuristusasennon paino
 var _we := 0.0  # ennakon paino
 var _kt := 0.0  # aika kuristuksen tai toipumisen alusta
@@ -278,6 +280,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_kt += delta
+	_ilme()
 	match tila:
 		"toipuu":
 			_toipuu()
@@ -567,6 +570,51 @@ static func _path(pts: Array, u: float) -> Vector3:
 	return 0.5 * ((2.0 * p1) + (-p0 + p2) * f + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * f * f + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * f * f * f)
 
 
+## Tanssijan kasvot (ilmeet.gd, docs/ilmeet.md) tilan mukaan: tanssissa viettelevä, riisuessa hymy ja heiton jälkeen
+## silmänisku yleisölle, tupsuissa nauru; ennakossa epäluulo käärmettä kohtaan; kuristuksessa kauhu, joka muuttuu
+## tuskaksi hapen loppuessa; toipuessa ensin tuska (yskii) ja sitten helpotus; loppuillan tanssissa hymy.
+func _ilme() -> void:
+	var ilm = ch.get("ilmeet")
+	if ilm == null:
+		return
+	var i: Variant = "hymy"
+	match tila:
+		"tanssi":
+			if not dancing:
+				i = "neutraali"
+			elif _tassel_mode >= 1:
+				i = "nauru"
+			elif _strip >= 0.0 and not _peru:
+				i = "hymy"
+			else:
+				i = "vietteleva"
+		"ennakko":
+			i = "epaluulo"
+		"kuristus":
+			# kauhu -> tuska hapen mukaan, painot kanavittain sekoittaen
+			var h := clampf(happi, 0.0, 1.0)
+			var mix := {}
+			for k: String in Ilmeet.ILMEET.kauhu:
+				mix[k] = Ilmeet.ILMEET.kauhu[k] * h
+			for k: String in Ilmeet.ILMEET.tuska:
+				mix[k] = mix.get(k, 0.0) + Ilmeet.ILMEET.tuska[k] * (1.0 - h)
+			ilm.aseta(mix)
+			_ilme_nyt = "kuristus"
+			return
+		"toipuu":
+			i = "tuska" if _kt < 2.5 else "helpotus"
+	if i != _ilme_nyt:
+		_ilme_nyt = i
+		ilm.aseta(i)
+
+
+## Heitto yleisöön: silmänisku (hetki peittää perusilmeen).
+func _nisku() -> void:
+	var ilm = ch.get("ilmeet")
+	if ilm != null and dancing:
+		ilm.hetki("silmanisku", 1.2)
+
+
 ## Riisumisen käsien kohteet: kädet tanssiasennosta sivukautta selän taakse solmulle (kämmenet selkää vasten,
 ## sormet kohti selkärankaa), solmun avaus, oikea käsi sivukautta eteen (yläosa irti), pyöritys pään yllä, heitto eteen
 ## ja takaisin tanssiin. Vasen käsi palaa tanssiasentoon solmun jälkeen. Hahmon avaruudessa.
@@ -687,6 +735,7 @@ func _update_prop(s: float) -> void:
 			prop.release(_land_point(), R_FLY)
 			vaihe.emit("heitto")
 			_sound("whoosh")
+			_nisku()
 	if s >= R_BACK and _tassel_mode < 0:
 		_tassel_mode = 0
 		vaihe.emit("tupsut")

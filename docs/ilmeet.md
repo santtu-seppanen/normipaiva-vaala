@@ -8,7 +8,7 @@ tapahtumista (ks. Pelissä). Muilla hahmoilla kasvot ovat liikkumattomat. Avoime
 ## Kenellä on kasvot
 
 Nimetyt hahmot käytiin läpi yksitellen 2026-12-22 (käyttäjä päätti jokaisesta), ja sen jälkeen lisättiin roolihahmot, jotka
-näkyvät lähikuvissa. Kasvot on 68 hahmolla; tunnus suluissa.
+näkyvät lähikuvissa. Kasvot on 69 hahmolla; tunnus suluissa.
 
 - **Päähahmot:** pelaaja, Santtu, Helena, Sinikka, Korpi-Kalle.
 - **Vaala:** Roivainen (`roivainen`, `Ratsia.COP`: myös Kajaanin partion konstaapeli käyttää samaa ulkonäköä ja saa samat
@@ -20,7 +20,8 @@ näkyvät lähikuvissa. Kasvot on 68 hahmolla; tunnus suluissa.
   (`make_rumpali`), Video-Kainuun Kimmo, Kirppis-Aili, Hilma-mummo (`hilma`), teinit Jani ja Tiina-Mari, opettaja Hilkka,
   Jarno, Tiina ja Jussi, alokas Kemppainen, jäänhoitaja Kauko, muikkukeiton Aune, jääkäri Heikkinen, perhokalastajien
   Reijo (`reijo`; sama tunnus on `Looks.REIJO`:lla, vahtimestari Reijolla, jota ei enää ole kartalla), teatterin Hilma
-  (`hilma_teatteri`) ja Matti, Lönnrot (Karolineburg), reserviläiset Huotari, Pasanen ja Korhonen.
+  (`hilma_teatteri`) ja Matti, Lönnrot (Karolineburg), reserviläiset Huotari, Pasanen ja Korhonen, Titty Twisterin
+  tanssija Tiffany (`tiffany`, ks. Tanssijan ilmeet).
 - **Lähikuvien roolihahmot:** Kaisuan isäntä ja emäntä (`isanta_kaisua`, `emanta_kaisua`; sadonkorjuun, kylvöjen ja
   talkoiden välianimaatiot), vääpeli Kyllönen (`kyllonen`, ammunnan loppuruotu), rasvanapin portsari (`rasva_portsari`,
   luukku: ilme seuraa katsetta `_eyes`), Megamantan myyjä (`manta_myyja`), paperimies ja opiskelija.
@@ -69,6 +70,23 @@ näkyvät lähikuvissa. Kasvot on 68 hahmolla; tunnus suluissa.
   `Ilmeet.repliikki(hahmo, teksti)`: kirjastoauto (Maire), muikkukeitto (Aune) ja ammunta (vääpeli ja reserviläiset).
   Rasvanapin ovella luukun kupla menee portsarille (`rasvanappi_game.gd _door_step`). Muut omat kuplat: V-558.
 
+## Tanssijan ilmeet
+
+Titty Twisterin tanssijalla (`kajaani_baari_interior.gd STRIPPARI_LOOK`, sama ulkonäkö kabinetissa) on viisi omaa ilmettä
+(`vietteleva`, `silmanisku`, `pusu`, `kauhu`, `helpotus`), ja ne vaihtuvat kohtauksen mukaan:
+
+- **Lavalla** (`kaarmetanssi.gd _ilme`): tanssissa viettelevä, riisuessa hymy, heiton jälkeen silmänisku yleisölle ja
+  tupsuissa nauru. Amatööri-illan esityksen ajan (tanssija seisoo sivussa) neutraali.
+- **Maken kuristus:** ennakossa epäluulo käärmettä kohtaan, kuristuksessa kauhu, joka muuttuu tuskaksi hapen loppuessa,
+  toipuessa ensin tuska (yskii, 2,5 s) ja sitten helpotus, loppuillan tanssissa hymy. Kiitos ja kutsu kabinettiin
+  liikuttavat suuta (`kajaani_baari_interior.gd say`).
+- **Kabinetissa** (`kabinetti_show.gd ILME`): sisään tullessa hymy, tanssissa, tuolin kierroksessa, kumarruksessa ja
+  riisuessa viettelevä, kumarruksen pohjalla silmänisku, heitossa nauru ("Sopii sulle."), tupsuissa hymy, poskisuukossa
+  pusu ja lähtiessä silmänisku repliikin perään. Repliikit liikuttavat tanssijan suuta (`Sfx.speak` puhujana tanssija).
+
+`aja.sh scene kaarme_kuristus` tarkistaa ilmeet kanavien painoista (`KUR ilme` -rivit) ja ottaa kasvoista lähikuvat
+(`_kur_ilme_*`).
+
 ## Miten se toimii
 
 - Lähde on MakeHuman (CC0), joka tulee MPFB 2:n mukana: 34 käsin muotoiltua ilmeyksikköä
@@ -93,7 +111,8 @@ näkyvät lähikuvissa. Kasvot on 68 hahmolla; tunnus suluissa.
 ```gdscript
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 var ilm := hahmo.ilmeet          # päähahmolla valmiina (look.kuka); muille: Ilmeet.liita(hahmo), null jos ei MPFB-hahmo
-ilm.aseta("nauru")               # perusilme: neutraali, hymy, nauru, vihainen, yllattynyt, surullinen, tuska, epaluulo
+ilm.aseta("nauru")               # perusilme: neutraali, hymy, nauru, vihainen, yllattynyt, surullinen, tuska, epaluulo,
+                                 # vietteleva, silmanisku, pusu, kauhu, helpotus
 ilm.aseta({"hymy": 0.5, "kulmat_ylos": 1.0})  # omat painot kanavittain (KANAVAT)
 ilm.hetki("yllattynyt", 1.5)     # hetkellinen ilme, palaa perusilmeeseen
 ilm.sano("Hah hah!")             # repliikki: suu liikkuu ja ilme tekstistä (peli kutsuu itse, kun hahmo puhuu)
