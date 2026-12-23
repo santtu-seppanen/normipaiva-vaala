@@ -114,7 +114,7 @@ var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
 
 
 ## look: model, shirt, pants, shoes, skin, hair (tiedoston nimi ilman päätettä tai ""), hair_color,
-## beard (bool), stripes (bool), height (m), shine (0..1).
+## beard (bool), parta (partatyyli, mpfb_parta.gd TYYLIT), stripes (bool), height (m), shine (0..1).
 ## Vartalo: belly (0..1 kaljamaha), bulk (-1..1 hoikka..tukeva), shoulders (-1..1 kapeat..leveät hartiat),
 ## muscle (-1..0 lihakset pienemmiksi; oletus DEFAULT_MUSCLE).
 func setup(look: Dictionary) -> void:
@@ -389,8 +389,9 @@ func _setup_mpfb(look: Dictionary) -> void:
 				_mpfb_tint(mi, Color.WHITE, 0.25)
 		mi.visible = show
 	body_mi.set_meta("body", true)
-	if look.get("beard", false) and kind.begins_with("m_"):
-		MpfbParta.lisaa(skeleton, body_mi, parts.get("low-poly"), kind, hair_color)
+	var parta := MpfbParta.tyyli(look)
+	if parta != "" and kind.begins_with("m_"):
+		MpfbParta.lisaa(skeleton, body_mi, parts.get("low-poly"), kind, MpfbParta.vari(look, hair_color), parta)
 	if look.get("kaulus", look.get("flannel", false)) and top_mi != null and (shirt_kind == "long" or shirt_kind == "short"):
 		MpfbKaulus.lisaa(skeleton, body_mi, kind, top_mi, look.get("kaulus_raita", Color(0, 0, 0, 0)))
 	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja sukuelimet ilman housuja (mpfb_pants "none"):

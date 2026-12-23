@@ -2113,7 +2113,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   pikselikuvakkeina ja pinoina. Täyden repun viimeisessä taskussa näkyy "+N"-lappu. Vasemmalla sivulla ovat rahat, päivän
   tilanne, tehtävät käsin kirjoitettuina sekä polaroid pelaajan 3D-hahmosta. Pitkä vasen sivu (esim. Santun hommat
   lisähommineen) tiivistää rivivälin, ettei loppu katkea.
-- **Vaatteet:** pelaaja on vaaleahiuksinen ja pukinpartainen (kello, rannekoru ja tatuointi vasemmassa olkavarressa).
+- **Vaatteet:** pelaaja on vaaleahiuksinen ja pukinpartainen (partatyylit: `docs/ilmeet.md`; kello, rannekoru ja tatuointi vasemmassa olkavarressa).
   Oletuksena tuulipuku ja Karhu-lippis (aurinkolaseja tai silmälaseja ei ole pelissä kenelläkään). Paapelin makuuhuoneen kaapista saa työhousut, flanellin ja
   Karjala-lippiksen. Ensimmäisestä kaupasta ostetusta kutosesta jää Karhu-kutosen pahvikoppa, ja pää pujotetaan sen sivun
   aukosta: koppa seisoo pystyssä päässä (kuvitus `assets/karhu_koppa.png`, tekijä `tools/karhu_koppa.gd`). Asu ja hattu
