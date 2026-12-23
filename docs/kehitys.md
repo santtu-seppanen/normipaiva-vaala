@@ -97,6 +97,8 @@ muodot, kaarto, juoksu, poistuminen). Osat ovat toisistaan riippumattomia: aja n
 
 `tools/testit/aja.sh tscn tools/testit/rannekello.tscn`: pelaajan rannekello ja rannekoru (`scripts/rannekello.gd`, [rannekello.md](rannekello.md)): lähikuvat kellosta neljältä sivulta ja kaukaa alasti ja verryttelyasussa, seisten ja istuen (`rannekello_<hahmo>_<animaatio>_<suunta>`), rannekoru (`rannekoru_*`) ja ranteen säteet (RANNEKELLO-rivit).
 
+`tools/testit/aja.sh tscn tools/testit/baaripelit_kuvat.tscn`: Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) joka suunnasta, rajat seinään ja lattiaan sekä törmäyslaatikko (`docs/muoto.md`).
+
 `tools/testit/aja.sh tscn tools/testit/lapimenot.tscn`: kehon omat läpimenot (`scripts/lapimenot.gd`, [lapimenot.md](lapimenot.md)): kaikki animaatiot neljällä saunahahmolla, läpimenot ennen korjausta ja sen jälkeen (LAPIMENO-rivit, yhteenveto yli 10 mm:n jäänteistä), korjauksen hinta istuessa ja seistessä sekä kuvat kuudesta pahimmasta ennen ja jälkeen (`lapimeno_<n>_ennen/_jalkeen`). `LAPIMENOT_LOKI=1` missä tahansa ajossa tulostaa korjaukset, `LAPIMENOT_POIS=1` ohittaa ne.
 
 `tools/testit/aja.sh tscn tools/testit/hyllynta.tscn`: rintojen hyllyntä ([hyllynta.md](hyllynta.md)): tanssija, Sinikka ja
@@ -463,9 +465,8 @@ aikainen ukkonen, väärä esine ja tuomatta jäänyt kirje (tulos < 0,6). Kuvat
 `_huono_kuu` ja `_huono_loppu`. Peli etenee testissä `advance`-askelin (`bot`).
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
 Nopeasti: `aja.sh scene tervahauta --nopea` piirtää ruudun vain kuvia varten (`main.gd`, `RenderingServer.render_loop_enabled`; testin `_snap`
-kytkee piirron ja 3D-maailman hetkeksi; sama on testeissä metsa_poiminta, kirjastoauto, keitto, pitsa, salibandy, jaahalli,
-bingo, lehdenjako, torimyynti, penkkarit, kajaani_koju ja saunakorjaus_pelaa, muiden testien kuvissa ei ole 3D:tä. Uudet testit ottavat kuvan apurilla `tools/testit/ruutu.gd` (`kuva`, `otos`), joka
-toimii kummallakin tavalla: näin tehty ovat mokkiratsia, mokkikiihdytys, mokkimopo, mega_manta, turnajaiset, tarina_mopo ja temppukohtaukset `temput_*`), mikä lyhentää ajoa huomattavasti ilman näytönohjainta. Osat `--osa=paikka` (paikka metsässä: tasainen maa, aukio ilman puita, Santun reitti mökiltä, merkki karttaan ja tallennukseen, kuvat
+tai apuri `tools/testit/ruutu.gd` (`kuva`, `otos`) kytkee piirron ja 3D-maailman hetkeksi. Kaikki pelin sisällä ajettavat testit
+(`--scene=…`) toimivat näin, ja uudetkin kuvat otetaan apurilla: suora `get_viewport().get_texture()` tallentaisi `--nopea`-ajossa harmaan kuvan), mikä lyhentää ajoa huomattavasti ilman näytönohjainta. Osat `--osa=paikka` (paikka metsässä: tasainen maa, aukio ilman puita, Santun reitti mökiltä, merkki karttaan ja tallennukseen, kuvat
 `_th_metsa_*` ja `_th_kartta_*`), `--osa=peli` (kasaus, peite ja sytytys kuvina) ja `--osa=vahti` (kasaus ilman kuvia, vahti ja tulokset kuvina) voi ajaa rinnakkain omilla `AJO_KANSIO`- ja `TMPDIR`-kansioilla.
 Tarkistaa myös, että multapohja on kokonaan ruudulla ja maan päällä, ja kävelyn (sivuaskel `_th_kavely_sivu`, haudan takaa
 `_th_kavely_takaa`, kävelyrenkaan raja ja Santun este).

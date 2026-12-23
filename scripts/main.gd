@@ -22141,8 +22141,7 @@ func _maybe_screenshot() -> void:
 				var w := walker_out.global_transform
 				kc.look_at_from_position(w * local_eye, w * at)
 				kc.current = true
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			for i in 30:
 				await get_tree().process_frame
 			await ksnap.call("_edesta.png", Vector3(0, 1.1, -3.2))
@@ -22172,8 +22171,7 @@ func _maybe_screenshot() -> void:
 			var vsnap := func(name: String) -> void:
 				for i in 12:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			for ang in [0.0, 0.7, -0.7]:
 				vb._angle = ang
 				await vsnap.call("_%s.png" % str(ang))
@@ -22213,14 +22211,12 @@ func _maybe_screenshot() -> void:
 			add_child(pg2)
 			await get_tree().create_timer(1.0).timeout
 			if DisplayServer.get_name() != "headless":
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_a_alku.png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_a_alku.png"))
 			pg2._tray = 7
 			pg2._launch(0.6)
 			await get_tree().create_timer(0.5).timeout
 			if DisplayServer.get_name() != "headless":
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_b_kolikko.png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_b_kolikko.png"))
 			get_tree().quit()
 		"pajatso":
 			# Pajatso RAY:n 50 pennin pajatson tapaan: Siitarissa kone 1280x720-ikkunassa, kolikko pidikkeessä ja
@@ -22241,8 +22237,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String, frames := 6) -> void:
 				for i in frames:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			siitari_int.walker.position = siitari_int.spots.pajatso[0]
 			_on_siitari_acted("pajatso")
 			var pg: Node = get_children().filter(func(c): return c is PajatsoGame).front()
@@ -22386,8 +22381,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String, frames := 20) -> void:
 				for i in frames:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			# V-240: baarimikon tervehdyskupla (salin yläreunassa) ei jää kellon alle: kuplan ruutualue vs. kello (HUD näkyviin).
 			_testi_hud = true
 			_hud.visible = true
@@ -22517,8 +22511,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String, frames := 30) -> void:
 				for i in frames:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			print("RAAHE %s: jätkät paikalla %s (%d)" % [WEEKDAYS[_weekday()], siitari_int.raahe_on, siitari_int._raahe.size()])
 			siitari_int.walker.position = siitari_int.spots.pajatso[0] + Vector3(0, 0, 0.6)
 			for i in 5:
@@ -22560,8 +22553,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String, frames := 30) -> void:
 				for i in frames:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			siitari_int.walker.position = siitari_int.spots.jukeboksi[0]
 			for i in 5:
 				await get_tree().process_frame
@@ -22623,8 +22615,7 @@ func _maybe_screenshot() -> void:
 			lc.current = true
 			for i in 30:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_ulko.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_ulko.png"))
 			_lava_gate()  # lippu portilta (leima), sitten ovesta sisään
 			_enter_lava()
 			for i in 20:
@@ -22640,19 +22631,16 @@ func _maybe_screenshot() -> void:
 				lg.set_process(false)
 				for i in 10:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", v[0]))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", v[0]))
 				lg.set_process(true)
 			_lava_game._start_dance("disco")
 			for i in 40:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_diskotanssi.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_diskotanssi.png"))
 			_lava_game._hits = 20
 			for i in 60:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_tanssi.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_tanssi.png"))
 			_lava_game._t = LavaGame.SONG
 			for i in 5:
 				await get_tree().process_frame
@@ -22705,8 +22693,7 @@ func _maybe_screenshot() -> void:
 				RenderingServer.render_loop_enabled = true
 				get_viewport().disable_3d = false
 				await frames.call(2)
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % nimi))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % nimi))
 				RenderingServer.render_loop_enabled = piirto
 				get_viewport().disable_3d = not piirto
 				await get_tree().process_frame  # heti kuvan jälkeen painettu näppäin jäisi pelin ruudulta näkemättä
@@ -22995,8 +22982,7 @@ func _maybe_screenshot() -> void:
 					continue
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % step))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % step))
 				g._finish(true)
 				await get_tree().process_frame
 				print("SAUNA %s valmis: viesti '%s'" % [step, _msg.text.replace("\n", " | ")])
@@ -23015,8 +23001,7 @@ func _maybe_screenshot() -> void:
 			cam.current = true
 			for i in 10:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_korjattu.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_korjattu.png"))
 		"korpikalle":
 			# Korpi-Kalle: osto, kuva pannusta, ratsia karkuun ja kiinni, huikka (lavan rohkeus), myynti lavan pihalla.
 			mokki.ensure_built()
@@ -23156,8 +23141,7 @@ func _maybe_screenshot() -> void:
 					await get_tree().process_frame
 			await walk_to.call(vl.lava_door, 12.0)
 			print("JALAN ovella: %.1f m, vihje '%s'" % [mopo_trip.to_local(walker_out.global_position).distance_to(vl.lava_door), _hint.text])
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_ovi.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_ovi.png"))
 			money = 50.0
 			await press.call("interact")
 			print("JALAN lavalle: tila %s, kävelijä näkyvissä %s, viesti %s" % [state, walker_out.visible, _msg.text])
@@ -23176,8 +23160,7 @@ func _maybe_screenshot() -> void:
 			await walk_to.call(shore + Vector3(0, 0, 20), 6.0)
 			var lp: Vector3 = mopo_trip.to_local(walker_out.global_position)
 			print("JALAN rannassa: maa %.2f, vedenpinta %.2f, vihje '%s'" % [vl.h(lp.x, lp.z), vl.water_level, _hint.text])
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_ranta.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_ranta.png"))
 			walker_out.global_position = mp.global_position + Vector3(4, 0.3, 0)
 			await walk_to.call(mp.position, 5.0)
 			print("JALAN mopolla: %.1f m, vihje '%s'" % [walker_out.global_position.distance_to(mp.global_position), _hint.text])
@@ -23202,8 +23185,7 @@ func _maybe_screenshot() -> void:
 				_env.fog_enabled = from.y - to.y < 20.0  # yläkuvissa kaukaisuuden usva (näkyvyysasetuksen mukaan) peittäisi paikan
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 				_env.fog_enabled = true
 			var lv: Dictionary = vl.data.lava
 			var rp: Array = lv.road
@@ -23277,8 +23259,7 @@ func _maybe_screenshot() -> void:
 			for i in 30:
 				await get_tree().physics_frame
 			print("LAVA portista: ovelta %.1f m, vihje '%s'" % [mp.position.distance_to(vl.lava_door), mopo_trip.hint])
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_mopo.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_mopo.png"))
 			# Aitaa päin 8 m portista itään (pohjoisesta etelään).
 			var beside := gt + Vector3(8, 0, 0)
 			beside.y = vl.h(beside.x, beside.z)
@@ -23294,8 +23275,7 @@ func _maybe_screenshot() -> void:
 			_paper.toggle()
 			for i in 12:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_jalan.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_jalan.png"))
 			_paper.toggle()
 			_start_mopo()
 			mopo_trip.mopo.position = mopo_trip.vaala.lava_door + Vector3(0, 0.6, 0)
@@ -23312,8 +23292,7 @@ func _maybe_screenshot() -> void:
 				_paper.queue_redraw()
 				for i in 3:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", vw[0]))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", vw[0]))
 			_paper.toggle()
 		"kolmio_juttu":
 			# Teron ja Timon juttelu Vaalan aseman pihalla: jalan kulkija heidän vieressään, vihje ja E (ei kuvia, toimii headlessina).
@@ -23354,8 +23333,7 @@ func _maybe_screenshot() -> void:
 				_paper.queue_redraw()
 				for i in 3:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", vw[0]))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", vw[0]))
 			_paper.toggle()
 			var layer := CanvasLayer.new()
 			add_child(layer)
@@ -23392,8 +23370,7 @@ func _maybe_screenshot() -> void:
 				vcam.current = true
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				var img := get_viewport().get_texture().get_image()
+				var img: Image = await load("res://tools/testit/ruutu.gd").otos(self)
 				img.save_png(path.replace(".png", pw[0] + ".png"))
 				var mm := img.get_region(Rect2i(img.get_width() - 230, img.get_height() - 230, 214, 214))
 				mm.resize(428, 428, Image.INTERPOLATE_NEAREST)
@@ -23412,8 +23389,7 @@ func _maybe_screenshot() -> void:
 				pcam.current = true
 				for i in 6:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name + ".png"))
 			var around := func(world: Node3D, tag: String, c: Vector3, f: Vector2, dist: float, up: float, look_up: float) -> void:
 				var fv := Vector3(f.x, 0, f.y)
 				var sv := Vector3(-f.y, 0, f.x)
@@ -23745,16 +23721,14 @@ func _maybe_screenshot() -> void:
 			aocc.current = true
 			for i in 20:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_ulko.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_ulko.png"))
 			reseptit = 0
 			money = 100.0
 			clock_min = 10.0 * 60.0
 			_enter_apteekki()
 			for i in 40:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_sisalla.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_sisalla.png"))
 			apteekki_int.walker.position = apteekki_int.spots.tiski[0]
 			for i in 20:
 				await get_tree().process_frame
@@ -23762,8 +23736,7 @@ func _maybe_screenshot() -> void:
 			_talk_open("apteekki", null, "Mitäs saisi olla?")
 			for i in 20:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_valikko.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_valikko.png"))
 			print("APTEEKKI valinnat ", _talk_box._options.map(func(o): return "%s [%s]" % [o.text, o.enabled]))
 			var ak1 := _on_apteekki("tramal")
 			print("APTEEKKI tramal ilman reseptiä: ", ak1[0], " | ", ak1[1], " | rahaa ", money)
@@ -23860,16 +23833,14 @@ func _maybe_screenshot() -> void:
 			for i in 6:
 				await get_tree().process_frame
 			print("KLAFFI ruudukko ", _klaffi_game.get("_cells"), " osuma ", _klaffi_game.call("_match"))
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_klaffipoyta.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_klaffipoyta.png"))
 			_klaffi_game._close()
 			for i in 4:
 				await get_tree().process_frame
 			_journal.open_at("reppu")
 			for i in 6:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_reppu.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_reppu.png"))
 			_journal.toggle()
 			var kp: Node3D = ak.klaffi_prop
 			var kd: Dictionary = ak.doors.filter(func(d): return d.id == "klaffipoyta")[0]
@@ -23879,8 +23850,7 @@ func _maybe_screenshot() -> void:
 			kcam.look_at_from_position(ak.to_global(kd.pos + kd.out * 2.2 + Vector3(0.0, 1.6, 0.0)), ak.to_global(kp.position + Vector3(0, 0.6, 0)))
 			for i in 20:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_klaffi_prop.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_klaffi_prop.png"))
 			klaffipoyta = false
 			_klaffi_sync()
 			print("KLAFFI prop näkyy ennen poimintaa: ", kp.visible, " ovi ", kd.pos)
@@ -23900,8 +23870,7 @@ func _maybe_screenshot() -> void:
 			tlook.call()
 			for i in 20:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_taka_kiinni.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_taka_kiinni.png"))
 			reseptit = 0
 			money = 500.0
 			laake.clear()
@@ -23909,8 +23878,7 @@ func _maybe_screenshot() -> void:
 			tcam.look_at_from_position(ak.to_global(tp + tdir * 1.3 + Vector3(0, 1.8, 0)), ak.apteekki_back.global_position + Vector3(0, 1.6, 0))
 			for i in 60:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_taka_auki.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_taka_auki.png"))
 			print("APTEEKKI taka valinnat ", _talk_box._options.map(func(o): return "%s [%s]" % [o.text, o.enabled]))
 			var t1 := _on_apteekki("opiaatti", true)
 			var t2 := _on_apteekki("perv", true)
@@ -23934,15 +23902,13 @@ func _maybe_screenshot() -> void:
 			occ.current = true
 			for i in 20:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_ulko.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_ulko.png"))
 			_enter_vaala_shop()
 			interior.walker.position = ShopInterior.ALKO_SPOT
 			interior.walker.rotation.y = PI / 2.0
 			for i in 40:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_alko.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_alko.png"))
 			print("VAALAKAUPPA alkon vihje: ", interior.hint)
 			interior.cart["viina0"] = ShopInterior.ALKO[1]
 			interior.has_beer = true
@@ -23983,8 +23949,7 @@ func _maybe_screenshot() -> void:
 				oc.current = true
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			var sc := Vector3(vl.siitari.x, vl.siitari_door.y, vl.siitari.y)
 			await snap.call("_y.png", sc + Vector3(0, 140, 60), sc)
 			for d in [["_n", Vector3(0, 0, -1)], ["_e", Vector3(1, 0, 0)], ["_s", Vector3(0, 0, 1)], ["_w", Vector3(-1, 0, 0)]]:
@@ -24052,8 +24017,7 @@ func _maybe_screenshot() -> void:
 				print("PERF %d näyte %d %s: %.0f fps, piirtoja %d, kolmioita %dk" % [k, i, vl.road_names[i], fps,
 					Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 					Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%d.png" % k))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%d.png" % k))
 			print("PERF keskiarvo %.0f fps" % (tot / 8.0))
 			# Erittely: kunkin metsätason ja varjojen osuus kolmioista ja piirroista samassa kohdassa.
 			var measure := func(tag: String) -> void:
@@ -24114,8 +24078,7 @@ func _maybe_screenshot() -> void:
 				oc.current = true
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			var ui: int = vl.underpass_i
 			var up: Vector3 = vl.road_pos(ui)
 			var ud: Vector3 = vl.road_dir(ui)
@@ -24142,8 +24105,7 @@ func _maybe_screenshot() -> void:
 				oc.current = true
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			var tc := Vector3(vl._tori_c.x, 0, vl._tori_c.y)
 			tc.y = vl.h(tc.x, tc.z)
 			var sc := Vector3(vl.siitari.x, 0, vl.siitari.y)
@@ -24197,8 +24159,7 @@ func _maybe_screenshot() -> void:
 				oc.current = true
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			for car in mopo_trip._cars:  # kuvat ilman liikennettä
 				car.process_mode = Node.PROCESS_MODE_DISABLED
 				car.visible = false
@@ -24220,8 +24181,7 @@ func _maybe_screenshot() -> void:
 			mp.activate_camera()
 			for i in 20:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_ali3.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_ali3.png"))
 			# Oulujoen silta: sivulta, ylhäältä ja ajajan silmin molempiin suuntiin.
 			var br: Array = vl.data.bridges[vl.data.bridges.size() - 1]
 			var bm: Vector3 = (vl.road_pos(br[0]) + vl.road_pos(br[1])) / 2.0
@@ -24342,8 +24302,7 @@ func _maybe_screenshot() -> void:
 							await get_tree().process_frame
 						if mopo_trip.alue != wk:
 							print("TESTI VIKA mokkireitti: kartta vaihtui %s -> %s näytteessä %d" % [wk, mopo_trip.alue, si])
-						await RenderingServer.frame_post_draw
-						get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s_%s%03d.png" % [wk.left(1), "p" if back else "r", si]))
+						await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s_%s%03d.png" % [wk.left(1), "p" if back else "r", si]))
 			get_tree().quit()
 		"mokkiratasilta":
 			# Oulujoen ratasilta (teräsristikko): joen pinnasta, tiesillalta, ylhäältä ja kiskoilta.
@@ -24363,8 +24322,7 @@ func _maybe_screenshot() -> void:
 				oc.current = true
 				for i in 15:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			var c := Vector3(610, 130.2, -704)
 			await snap.call("_joki.png", c + Vector3(-25, -6.5, 55), c + Vector3(0, 2, 0))
 			await snap.call("_joki2.png", c + Vector3(30, -6.0, 60), c + Vector3(-5, 2, 0))
@@ -24400,8 +24358,7 @@ func _maybe_screenshot() -> void:
 					if loco == null:
 						break
 					if loco.visible and (loco.position as Vector3).distance_to(view[2]) < 45.0 and i % 50 == 0 and shots < 4:
-						await RenderingServer.frame_post_draw
-						get_viewport().get_texture().get_image().save_png(path.replace(".png", "%s%d.png" % [view[0], shots]))
+						await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "%s%d.png" % [view[0], shots]))
 						shots += 1
 					if shots >= 4:
 						break
@@ -24455,8 +24412,7 @@ func _maybe_screenshot() -> void:
 				oc.current = true
 				for i in 15:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			var ast: Dictionary = vl.data.keskusta.asema
 			var rc := Vector3(ast.roundabout.c[0], 0, ast.roundabout.c[1])
 			rc.y = vl.h(rc.x, rc.z)
@@ -24556,8 +24512,7 @@ func _maybe_screenshot() -> void:
 				rd = minf(rd, Vector2(q[0] - mp.position.x, q[1] - mp.position.z).length())
 			print("ASEMA mopo %s, Ratatiestä %.1f m, ajettava %s, reuna %.2f, tavoite %d/%d %s, seinä %s" % [mp.position, rd,
 				vl.drivable(mp.position.x, mp.position.z), mp._curb, gi, goals.size(), goals[gi], mp.is_on_wall()])
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_mopo.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_mopo.png"))
 			get_tree().quit()
 		"siitarihotelli":
 			# Hotelli Siitari omana rakennuksenaan ravintolan takana: _ylhaalta, _edesta (tieltä), _takaa (hotellin ovelta).
@@ -24587,8 +24542,7 @@ func _maybe_screenshot() -> void:
 				cam.look_at(vl.to_global(v[2]), Vector3.UP if v[0] != "_ylhaalta" else -out)
 				for i in 30:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", v[0] + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", v[0] + ".png"))
 			get_tree().quit()
 		"mokkisiitariovi":
 			# Siitarin ovi: mopolla ja jalan, matkan kohde Siitari ja Paapeli (junalla tai Gasthausista tultaessa).
@@ -24618,8 +24572,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String) -> void:
 				for i in 15:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			_start_mopo()
 			var vl: Node3D = mopo_trip.vaala
 			for car in mopo_trip._cars:
@@ -24699,8 +24652,7 @@ func _maybe_screenshot() -> void:
 					var kb: Basis = ka.global_basis
 					tc.look_at_from_position(ka.global_position - kb.z * 4.6 - kb.x * 0.8 + Vector3(0, 1.9, 0), ka.global_position + Vector3(0, 1.4, 0) - kb.z * 1.3)
 					tc.current = true
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_tulee.png"))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_tulee.png"))
 					tc.queue_free()
 					ka.set_process(true)
 			Engine.time_scale = 1.0
@@ -24717,16 +24669,14 @@ func _maybe_screenshot() -> void:
 			for i in 20:
 				await get_tree().process_frame
 			print("KAUPPA-AUTO vihje '%s'" % _hint.text)
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_luukku.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_luukku.png"))
 			# Lähikuva kyljestä: luukku auki katoksena, Eila luukulla, ratti tyhjä.
 			var kx: Vector3 = ka.global_basis.x
 			var kc: Vector3 = ka.global_position + ka.global_basis.z * 0.5
 			cam.look_at_from_position(kc + kx * 6.0 - ka.global_basis.z * 2.5 + Vector3(0, 1.9, 0), kc + kx * 0.8 + Vector3(0, 1.4, 0))
 			for i in 4:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_luukku_lahi.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_luukku_lahi.png"))
 			_talk_open("kauppa_auto", ka.seller)
 			print("KAUPPA-AUTO valikko: %s" % str(_talk_options().map(func(o): return o.text + ("" if o.enabled else " [" + o.reason + "]"))))
 			for k in ["auto_kalja", "auto_sokeri", "auto_lehti", "auto_turbohiiva", "auto_makkara"]:
@@ -24741,8 +24691,7 @@ func _maybe_screenshot() -> void:
 			while ka.state != "away" and Time.get_ticks_msec() - t0 < 90000:
 				await get_tree().process_frame
 				if ka.state == "leaving" and Time.get_ticks_msec() - t0 > 2500 and Time.get_ticks_msec() - t0 < 2550:
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_lahtee.png"))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_lahtee.png"))
 			Engine.time_scale = 1.0
 			print("KAUPPA-AUTO lähti: tila '%s' %.0f s, päivän käynti %d / päivä %d" % [ka.state, (Time.get_ticks_msec() - t0) / 1000.0,
 				_kauppa_auto_day, day])
@@ -24771,21 +24720,18 @@ func _maybe_screenshot() -> void:
 			cam.current = true
 			for i in 20:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_jono.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_jono.png"))
 			cam.look_at_from_position(mopo_trip.to_global(vl.tyokkari_door + td.out * 9.0 + Vector3(0, 2.2, 0)), mopo_trip.to_global(vl.tyokkari_door + Vector3(0, 2.4, 0)))
 			for i in 10:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_julkisivu.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_julkisivu.png"))
 			var shop := Vector3(926, 0, -926)
 			var ni: int = vl.nearest(shop)[0]
 			var rp: Vector3 = vl.road_pos(ni)
 			cam.look_at_from_position(mopo_trip.to_global(rp + (rp - shop).normalized() * 6.0 + Vector3(0, 4, 0)), mopo_trip.to_global(Vector3(shop.x, rp.y + 2, shop.z)))
 			for i in 10:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_lappu.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_lappu.png"))
 			cam.current = false
 			_on_vaala_door("tyokkari")
 			var c0 := clock_min
@@ -24824,8 +24770,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String) -> void:
 				for i in 25:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			var oc := Camera3D.new()
 			oc.far = 2000.0
 			add_child(oc)
@@ -25058,8 +25003,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String) -> void:
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			_start_mopo()
 			var vl: Node3D = mopo_trip.vaala
 			for car in mopo_trip._cars:
@@ -25199,8 +25143,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String) -> void:
 				for i in 4:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			_start_mopo()
 			var mp2: CharacterBody3D = mopo_trip.mopo
 			mp2.position = mopo_trip.vaala.siitari_park + Vector3(0, 0.5, 0)
@@ -25316,8 +25259,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String) -> void:
 				for i in 6:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			_start_mopo()
 			var vl: Node3D = mopo_trip.vaala
 			for car in mopo_trip._cars:
@@ -25438,8 +25380,7 @@ func _maybe_screenshot() -> void:
 				vcam.look_at_from_position(vstage.to_global(from), vstage.to_global(to))
 				for i in 14:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name + ".png"))
 			for pi in vlooks.size():
 				var px := (pi * 3 - 4.5) * 0.95
 				var hy: float = (vcs[pi * 3] as Node3D).bone_position("pelvis").y
@@ -25530,8 +25471,7 @@ func _maybe_screenshot() -> void:
 				hcam.look_at_from_position(hstage.to_global(from), hstage.to_global(to))
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			await hshoot.call("_etu.png", Vector3(0, 1.5, -5.6), Vector3(0, 1.25, 0), 45.0)
 			await hshoot.call("_taka.png", Vector3(0, 1.6, 5.6), Vector3(0, 1.25, 0), 45.0)
 			for k in hcs.size():
@@ -25607,8 +25547,7 @@ func _maybe_screenshot() -> void:
 				cam.look_at_from_position(stage.to_global(from), stage.to_global(to))
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			await shoot.call("_etu.png", Vector3(0, 1.2, -5.0), Vector3(0, 1.0, 0), 45.0)
 			await shoot.call("_taka.png", Vector3(0, 1.3, 5.0), Vector3(0, 1.0, 0), 45.0)
 			for k in cs.size():
@@ -25639,8 +25578,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String) -> void:
 				for i in 25:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			var press := func(action: String) -> void:
 				await get_tree().process_frame
 				Input.action_press(action)
@@ -25725,8 +25663,7 @@ func _maybe_screenshot() -> void:
 				cam.look_at_from_position(mr.global_transform * (v[1] as Vector3), mr.global_transform * (v[2] as Vector3))
 				for i in 15:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", v[0] + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", v[0] + ".png"))
 			cam.current = false
 			cam.queue_free()
 			var md: Vector3 = mopo_trip.to_global(vl.makasiini_door)
@@ -25737,13 +25674,11 @@ func _maybe_screenshot() -> void:
 			for i in 15:
 				await get_tree().process_frame
 			print("VAALA makasiinilla vihje '%s'" % mopo_trip.hint)
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_ovella.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_ovella.png"))
 			_on_vaala_door("makasiini")
 			for i in 200:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_luukku.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_luukku.png"))
 			_rasva_game._done(true)
 			for i in 10:
 				await get_tree().process_frame
@@ -25775,8 +25710,7 @@ func _maybe_screenshot() -> void:
 			var k := 0
 			while cutscene.busy and k < 40:
 				await get_tree().create_timer(1.0).timeout
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%02d.png" % k))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%02d.png" % k))
 				k += 1
 			for i in 90:
 				await get_tree().process_frame
@@ -25913,8 +25847,7 @@ func _maybe_screenshot() -> void:
 				get_viewport().get_camera_3d().get_parent().name])
 			var cam := get_viewport().get_camera_3d()
 			cam.look_at_from_position(walker_out.global_position + Vector3(0, 3, 0) - (bf.basis * Vector3(0, 0, 1)) * 6.0, q)
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path)
+			await load("res://tools/testit/ruutu.gd").kuva(self, path)
 			get_tree().quit()
 		"mokkiranta_vaala":
 			# Mopomatkan Salmisen ranta: kyltti, pukukoppi ja penkki kuvina (rannan kehyksessä, +Z järvelle).
@@ -25933,8 +25866,7 @@ func _maybe_screenshot() -> void:
 					mopo_trip.to_global(bf * (v[2] as Vector3)), Vector3.UP)
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "%s.png" % v[0]))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "%s.png" % v[0]))
 			get_tree().quit()
 		"kmarket_vaala":
 			# Vaalan K-Market ja matkakeskuksen taksitolppa: parkkipaikka, mummot, taksi; taksivalikon hinnat, retki Manamansaloon ja paluu tolpalle.
@@ -25944,8 +25876,7 @@ func _maybe_screenshot() -> void:
 				car.process_mode = Node.PROCESS_MODE_DISABLED
 				car.visible = false
 			var shot := func(tag: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % tag))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % tag))
 			var look := func(from: Vector3, to: Vector3, tag: String) -> void:
 				var rc := Camera3D.new()
 				add_child(rc)
@@ -26012,8 +25943,7 @@ func _maybe_screenshot() -> void:
 				rc.look_at_from_position(vl.to_global(from), vl.to_global(to), Vector3.UP)
 				for i in 8:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % tag))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % tag))
 				rc.queue_free()
 			var sat: Dictionary = {}
 			for r in vl.data.side_roads:
@@ -26042,8 +25972,7 @@ func _maybe_screenshot() -> void:
 				car.process_mode = Node.PROCESS_MODE_DISABLED
 				car.visible = false
 			var shot := func(tag: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % tag))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % tag))
 			var look := func(from: Vector3, to: Vector3, tag: String) -> void:
 				var rc := Camera3D.new()
 				add_child(rc)
@@ -26169,8 +26098,7 @@ func _maybe_screenshot() -> void:
 				uc.look_at_from_position(walker_out.global_position + sdv * 3.0 + Vector3(0, 0.5, 0), walker_out.global_position + Vector3(0, 0.6, 0))
 				for i in 4:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_t%d.png" % int(t)))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_t%d.png" % int(t)))
 			get_tree().quit()
 		"satama":
 			# Mopolla satamaan, E laiturilla, autopilotti ajaa veneen kaakkoon kartan reunaan ja takaisin laiturille.
@@ -26191,8 +26119,7 @@ func _maybe_screenshot() -> void:
 				get_tree().quit()
 				return
 			var shot := func(tag: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % tag))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % tag))
 			var look := func(from: Vector3, to: Vector3, tag: String) -> void:
 				var rc := Camera3D.new()
 				add_child(rc)
@@ -26416,8 +26343,7 @@ func _maybe_screenshot() -> void:
 				while (cutscene.busy or state != state0) and k < 60:
 					await get_tree().create_timer(1.0).timeout
 					if k == 3 or (k == 8 and id != "kalastus"):
-						await RenderingServer.frame_post_draw
-						get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s%d.png" % [id, k]))
+						await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s%d.png" % [id, k]))
 					if id == "kalastus" and k == 4:
 						for c in vl.get_children():
 							for g in c.get_children():
@@ -26552,8 +26478,7 @@ func _maybe_screenshot() -> void:
 					reached or p2.distance_to(goal) < 4.5, p2.distance_to(goal), (Time.get_ticks_msec() - t0) / 1000.0, stuck > 240, off,
 					mopo_trip.status.replace("\n", " / ")])
 				if DisplayServer.get_name() != "headless":  # frame_post_draw ei tule ilman ruutua
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % leg[0]))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % leg[0]))
 			# Yleiskuva järviseudusta ylhäältä.
 			var oc := Camera3D.new()
 			oc.far = 3000.0
@@ -26564,8 +26489,7 @@ func _maybe_screenshot() -> void:
 			for i in 30:
 				await get_tree().process_frame
 			if DisplayServer.get_name() != "headless":
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_ylhaalta.png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_ylhaalta.png"))
 			get_tree().quit()
 		"mokkimopo_paluu":
 			# Paluu Siitarista mökille täysillä oikealla kaistalla (ilman liikennettä): pysähdykset ja seinäosumat,
@@ -26614,8 +26538,7 @@ func _maybe_screenshot() -> void:
 					print("PALUU jumi: ajettava %s, reuna %.2f, nopeus %.2f, suunta %s, kokeet%s, seinä %s, osuma %s, kaasu %.2f" % [
 						vl.drivable(mp.position.x, mp.position.z), mp._curb, mp.speed, fw3, prow, mp.is_on_wall(),
 						"" if col == null else "%s %s" % [col.get_collider(), col.get_normal()], Input.get_axis("back", "forward")])
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_jumi.png"))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_jumi.png"))
 				if i % 300 == 0:
 					print("PALUU %3d s: näyte %d, %.1f km/h, tiestä %.1f m, y %.2f" % [i / 60, last, mp.speed * 3.6, ni[1], mp.position.y])
 				if last <= 20 or slow > 300 or (i % 1200 == 0 and i > 0 and last == stuck_at):
@@ -26669,13 +26592,11 @@ func _maybe_screenshot() -> void:
 				if not kanni and vl.nearest(mp.position)[0] == b0 + 10:
 					Input.action_release("forward")
 					await get_tree().process_frame
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path)
+					await load("res://tools/testit/ruutu.gd").kuva(self, path)
 			Input.action_release("forward")
 			print("MOPO loppu: näyte %d (silta %s), kaatumisia %d" % [vl.nearest(mp.position)[0], vl.data.bridges[0], crashes[0]])
 			if kanni:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path)
+				await load("res://tools/testit/ruutu.gd").kuva(self, path)
 			get_tree().quit()
 		"mokkilahto":
 			# Mopomatkan lähtö: _1 mökin mopopaikalta (pelaaja jalan, mopo parkissa), _2 heti kartan vaihduttua
@@ -26685,8 +26606,7 @@ func _maybe_screenshot() -> void:
 			var shot := func(name: String) -> void:
 				for i in 40:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			_msg.text = ""
 			_note.visible = false
 			await shot.call("_1.png")
@@ -26752,8 +26672,7 @@ func _maybe_screenshot() -> void:
 			_hud.visible = false
 			for i in 20:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path)
+			await load("res://tools/testit/ruutu.gd").kuva(self, path)
 			# Lähikuvat rintojen muodosta (poimut): kumpikin hahmo sivulta ja vinosti edestä alhaalta.
 			var nodes: Array = stage.get_children().filter(func(n): return n.has_method("play"))
 			for i in nodes.size():
@@ -26765,8 +26684,7 @@ func _maybe_screenshot() -> void:
 					cam.look_at_from_position(at + k[1], at, Vector3.UP)
 					for f in 6:
 						await get_tree().process_frame
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%d_%s.png" % [i, k[0]]))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%d_%s.png" % [i, k[0]]))
 		"bikini":
 			# Sinikan lappubikinit edestä, sivulta ja takaa.
 			var stage := Node3D.new()
@@ -26832,8 +26750,7 @@ func _maybe_screenshot() -> void:
 			_hud.visible = false
 			for i in 20:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_bikini.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_bikini.png"))
 			# Lähikuvat alaosasta: edestä, sivulta ja takaa.
 			for k in [["ala_edesta", Vector3(-0.9, 0.95, 1.1), Vector3(-0.9, 0.92, 0)], ["ala_sivulta", Vector3(0.0, 0.95, 1.1), Vector3(0.0, 0.92, 0)],
 					["ala_takaa", Vector3(0.9, 0.95, 1.1), Vector3(0.9, 0.92, 0)], ["vako", Vector3(0.9, 0.9, 0.6), Vector3(0.9, 0.88, 0)],
@@ -26843,8 +26760,7 @@ func _maybe_screenshot() -> void:
 				cam.look_at_from_position(stage.global_position + k[1], stage.global_position + k[2])
 				for i in 5:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % k[0]))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % k[0]))
 		"uintikisa":
 			# Oulujoen uintikilpailu (#183): kuva ponkkarilta ja kisan aikana (vain ikkunallisena), voitto ja tappio sekä tilan palautuminen.
 			_start_mopo()
@@ -26862,8 +26778,7 @@ func _maybe_screenshot() -> void:
 			var snap_u := func(name: String) -> void:
 				if headless:
 					return
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			day = 3
 			clock_min = 14 * 60
 			_nuoret_yard = true
@@ -26968,8 +26883,7 @@ func _maybe_screenshot() -> void:
 			var hk_shot := func(name: String) -> void:
 				for i in 3:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % name))
 			money = 80.0
 			clock_min = 12 * 60.0
 			hanhikivi = HanhikiviLegenda.new()
@@ -27032,8 +26946,7 @@ func _maybe_screenshot() -> void:
 			var kk_shot := func(name: String) -> void:
 				for i in 4:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % name))
 			money = 80.0
 			clock_min = 12 * 60.0
 			kuvakirkko = KuvakirkkoLegenda.new()
@@ -27136,8 +27049,7 @@ func _maybe_screenshot() -> void:
 			var kh_shot := func(name: String) -> void:
 				for i in 4:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % name))
 			money = 80.0
 			clock_min = 12 * 60.0
 			karhut = KarhutLegenda.new()
@@ -27194,15 +27106,13 @@ func _maybe_screenshot() -> void:
 			vrc.look_at_from_position(vl.to_global(vd + vout * 14.0 + vout.cross(Vector3.UP) * 6.0 + Vector3(0, 4, 0)), vl.to_global(vd + vout * 4.0 + Vector3(0, 2.5, 0)), Vector3.UP)
 			for i in 15:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_talli.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_talli.png"))
 			_on_vaala_door("veturitalli")
 			var vg: Node = get_children().filter(func(c: Node) -> bool: return c.get_script() == VaalaEsitys)[0]
 			print("VV esitys auki, tila %s, musiikki '%s'" % [state, vg.music_path])
 			vg._t = 9.0
 			await get_tree().create_timer(0.3).timeout
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_esitys.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys.png"))
 			var c0 := clock_min
 			vg._t = VaalaEsitys.LENGTH
 			await get_tree().create_timer(0.3).timeout
@@ -27230,8 +27140,7 @@ func _maybe_screenshot() -> void:
 			print("RA valmis: %s, mielihyvä %.1f -> %.1f, tehtävät %s" % [raate.valmis, ra_m0, mielihyva, _raate_tasks()])
 			for i in 4:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_alue.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_alue.png"))
 			get_tree().quit()
 		"pyhakoski":
 			# Pyhäkoski (#250 P16): taksivalinta, kolme tarinaa, palkinto kerran; kuva.
@@ -27252,8 +27161,7 @@ func _maybe_screenshot() -> void:
 			print("PY valmis: %s, mielihyvä %.1f -> %.1f, tehtävät %s" % [pyhakoski.valmis, py_m0, mielihyva, _pyhakoski_tasks()])
 			for i in 4:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_alue.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_alue.png"))
 			get_tree().quit()
 		"kajaani":
 			# Kajaanin linna ja Messenius (#250 P17-P18): taksivalinta, rauniot, tervavene, Messenius, palkinto kerran; kuva.
@@ -27276,8 +27184,7 @@ func _maybe_screenshot() -> void:
 			print("KA valmis: %s, mielihyvä %.1f -> %.1f, tehtävät %s" % [messenius.valmis, ka_m0, mielihyva, _messenius_tasks()])
 			for i in 4:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_alue.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_alue.png"))
 			get_tree().quit()
 		"kalajoki":
 			# Kalajoki (#250 P19): taksivalinta, järjestäjä, kyltti, rantapallo (juhannus perjantaina), palkinto kerran; kuvat.
@@ -27295,8 +27202,7 @@ func _maybe_screenshot() -> void:
 			print("KJ järjestäjä: tehtävät %s, kupla '%s'" % [_kalajoki_tasks(), retki_int._bubble.text])
 			for i in 4:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_alue.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_alue.png"))
 			var kj_m0 := mielihyva
 			_kalajoki_acted("kentta")
 			var kj_g: Node = get_children().filter(func(c: Node) -> bool: return c.get_script() == RantapalloGame)[0]
@@ -27305,15 +27211,13 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			for i in 140:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_peli.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_peli.png"))
 			print("KJ pelitila: %s, pallo %s, tulos %s" % [kj_g._phase, kj_g._ball, kj_g._score])
 			kj_g._score = [3, 1]
 			kj_g._phase = "over"
 			kj_g._t = 1.0
 			await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_loppu.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_loppu.png"))
 			kj_g._end(true)
 			await get_tree().process_frame
 			print("KJ valmis: %s, voitot %d, mielihyvä %.1f -> %.1f, state %s, tehtävät %s" % [kalajoki.valmis, kalajoki.voitot, kj_m0, mielihyva, state, _kalajoki_tasks()])
@@ -27324,8 +27228,7 @@ func _maybe_screenshot() -> void:
 			var hp_shot := func(name: String) -> void:
 				for i in 4:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % name))
 			money = 80.0
 			clock_min = 12 * 60.0
 			hiidenportti = HiidenporttiLegenda.new()
@@ -27364,8 +27267,7 @@ func _maybe_screenshot() -> void:
 			var mm_shot := func(name: String) -> void:
 				for i in 3:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % name))
 			money = 80.0
 			clock_min = 12 * 60.0
 			manamansalo = ManamansaloLegenda.new()
@@ -27446,8 +27348,7 @@ func _maybe_screenshot() -> void:
 			var kl_shot := func(name: String) -> void:
 				for i in 3:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % name))
 			var kl_frames := func(n: int) -> void:
 				for i in n:
 					await get_tree().process_frame
@@ -27595,8 +27496,7 @@ func _maybe_screenshot() -> void:
 					b._animate(1.0 / 60.0)
 					await get_tree().process_frame
 				cam.look_at_from_position(b.global_position + from, b.global_position + Vector3(0, 0.9, 0), Vector3.UP)
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % name))
 			await shoot.call("kavely", "approach", 2.2, 0.0, 0.6, Vector3(-4.2, 1.2, -0.8))
 			b._roar()
 			await shoot.call("pysty", "standoff", 0.0, 0.0, 1.4, Vector3(-1.5, 1.5, -4.0))
@@ -27641,8 +27541,7 @@ func _maybe_screenshot() -> void:
 			for i in 5:
 				await get_tree().process_frame
 			print("OHJERIVI syö R:ään: '%s'" % _help_text())
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_r.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_r.png"))
 			Settings.bind_key(erow, 0, old_k)
 		"keskustelut":
 			# Muiden hahmojen keskusteluikkunat: kauppias kassalla ja Korpi-Kalle pannulla.
@@ -27652,8 +27551,7 @@ func _maybe_screenshot() -> void:
 				_msg_queue.clear()
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			var press := func() -> void:
 				await get_tree().process_frame
 				Input.action_press("interact")
@@ -27833,8 +27731,7 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			for i in 40:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_tappelu.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_tappelu.png"))
 			fight._p.take_hit(999.0, 1.0, 5.0)
 			while state == "fight":
 				await get_tree().process_frame
@@ -27941,8 +27838,7 @@ func _maybe_screenshot() -> void:
 			_note.visible = false
 			for i in 10:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_mopo.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_mopo.png"))
 			money = 40.0
 			mp.position = mopo_trip.vaala.lava_door + Vector3(0, 0.6, 0)
 			mopo_trip.set_world("vaala")  # hyppy lavalle: sync_world ehtisi vasta seuraavassa ruudussa, lava on Vaalan kartalla
@@ -27953,8 +27849,7 @@ func _maybe_screenshot() -> void:
 			_lava_game.set_process(false)
 			for i in 5:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_lava.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_lava.png"))
 			_lava_game.set_process(true)
 			_lava_game.finished.emit(0.6)
 			for i in 5:
@@ -27986,8 +27881,7 @@ func _maybe_screenshot() -> void:
 			print("KOODI vaala: päivä %d -> %d, Vaalassa %s, mopo Gasthausilta %.1f m, maasta %.2f m, viesti '%s'" % [d0, day, _in_vaala,
 				mopo_trip.mopo.position.distance_to(vl.door_pos("gasthaus")) if vl != null else -1.0,
 				mopo_trip.mopo.position.y - vl.h(mopo_trip.mopo.position.x, mopo_trip.mopo.position.z) if vl != null else -99.0, _msg.text])
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path)
+			await load("res://tools/testit/ruutu.gd").kuva(self, path)
 		"sotakoodi":
 			# Huijauskoodi: "sota" ulkona käynnistää kertausharjoituksen heti, myös yöllä (kello- ja päiväraja ohitetaan).
 			var tw := 0
@@ -28012,8 +27906,7 @@ func _maybe_screenshot() -> void:
 			print("KOODI sota: tila %s, peli käynnissä %s" % [state, _ammunta_game != null])
 			if state != "minigame" or _ammunta_game == null:
 				print("TESTI VIKA sota-koodi ei käynnistänyt kertausharjoitusta (tila %s)" % state)
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path)
+			await load("res://tools/testit/ruutu.gd").kuva(self, path)
 			get_tree().quit()
 		"urlkoodi":
 			# Osoitteesta tuleva koodi (`_url_cheat`, selaimessa ?koodi=sota) käynnistää kertausharjoituksen ilman näppäimiä.
@@ -28100,8 +27993,7 @@ func _maybe_screenshot() -> void:
 			for i in 20:
 				await get_tree().process_frame
 			if DisplayServer.get_name() != "headless":
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path)
+				await load("res://tools/testit/ruutu.gd").kuva(self, path)
 			# Pysäkin taksi vie Kajaanin asemalle (myös koodilla tultaessa), ja sieltä juna Vaalaan toimii.
 			rw3.position = retki_int.spots.bussi[0] + Vector3(0, 0.4, 0)
 			_on_retki_exited()
@@ -28132,8 +28024,7 @@ func _maybe_screenshot() -> void:
 			if state != "ulkona" or not _in_vaala or not walker_out.controls_enabled or not mopo_trip.mopo.visible or dvm < 0.0 or dvm > 3.0:
 				print("TESTI VIKA junalla Kajaanista Vaalaan varuskunnan jälkeen")
 			if DisplayServer.get_name() != "headless":
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_vaala.png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_vaala.png"))
 			get_tree().quit()
 		"kipina":
 			# Kipinävuoro (kipina_game.gd): kuvat jokaisesta vaiheesta (kylmä kamina ja sytykkeet, sytyke palaa, sopiva lämpö,
@@ -28146,8 +28037,7 @@ func _maybe_screenshot() -> void:
 			var shot := func(name: String) -> void:
 				for i in 6:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_" + name + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_" + name + ".png"))
 			var kg := KipinaGame.new()
 			kg.seed_value = 7
 			kg.auto_rumors = false
@@ -28292,8 +28182,7 @@ func _maybe_screenshot() -> void:
 			mb.call(c, true)
 			mb.call(c, false)
 			print("KARTTAVETO napautus: kohde '%s'" % [str(_paper.target)])
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_kartta.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_kartta.png"))
 			_paper.toggle()
 			mokki.ensure_built()
 			walker_out.global_position = MOKKI_POS + Vector3(5, 2, 5)
@@ -28337,13 +28226,12 @@ func _maybe_screenshot() -> void:
 			if not _paper.has_target or tw == null:
 				print("TESTI VIKA: oma kohde ei asettunut")
 			for i in 3:
-				await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_omakohde_kartta.png"))
+				await get_tree().process_frame
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_omakohde_kartta.png"))
 			_paper.toggle()
 			for i in 5:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_omakohde_kompassi.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_omakohde_kompassi.png"))
 			print("OMAKOHDE kompassissa (näkyy kuvassa _omakohde_kompassi), yhä asetettu %s" % _paper.has_target)
 			# Oikea painike poistaa.
 			_paper.toggle()
@@ -28763,8 +28651,7 @@ func _maybe_screenshot() -> void:
 			walker_out.look_at(mokki.gpos(Vector3(q0.x, 0.6, q0.y)))
 			for i in 60:
 				await get_tree().physics_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_hud.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_hud.png"))
 			print("VIINA HUD ", _stats.text.replace("\n", " | "))
 			var vc := Camera3D.new()
 			add_child(vc)
@@ -28773,8 +28660,7 @@ func _maybe_screenshot() -> void:
 			_hud.visible = false
 			for i in 4:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_katko.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_katko.png"))
 			_hud.visible = true
 			vc.queue_free()
 			walker_out.activate_camera()
@@ -28901,8 +28787,7 @@ func _maybe_screenshot() -> void:
 						pg._swing(0, "smash" if pg._ball.y > 1.8 else "normal", 0.0)
 				if not shot_taken and pg._rally >= 3:
 					shot_taken = true
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_rally.png"))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_rally.png"))
 				if i % 300 == 0:
 					print("PINGIS t=%d phase=%s rounds=%s rally=%d" % [i / 60, pg._phase, pg._rounds, pg._rally])
 			print("PINGIS end state=", state, " msg=", _msg.text)
@@ -28920,8 +28805,7 @@ func _maybe_screenshot() -> void:
 			while is_instance_valid(pg) and pg._phase != "serve" and Time.get_ticks_msec() - t0 < 20000:
 				await get_tree().process_frame
 			await get_tree().create_timer(0.5).timeout
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_peli.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_peli.png"))
 			print("PINGIS ESC ohje: ", pg._help.get("_text") if is_instance_valid(pg) else "-")
 			var esc := InputEventKey.new()
 			esc.keycode = KEY_ESCAPE
@@ -28941,8 +28825,7 @@ func _maybe_screenshot() -> void:
 			if auki or state != st0 or not player.controls_enabled or _hud.visible != hud0 or menu.visible \
 					or tilat.firsts.size() != f0 or not "kesken" in _msg.text:
 				print("TESTI VIKA pingiksen Esc-lopetus ei palauttanut tilaa")
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path)
+			await load("res://tools/testit/ruutu.gd").kuva(self, path)
 			get_tree().quit()
 		"mokkielukat", "mokkielukat2":
 			# Metsästyksen eläinmallit rivissä aukealla metsästyslavan edessä.
@@ -28990,8 +28873,7 @@ func _maybe_screenshot() -> void:
 					await get_tree().process_frame
 				print("TIKKA heitto %d: %s" % [n + 1, dg._sub.text])
 				if n == 2:
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_taulu.png"))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_taulu.png"))
 			while is_instance_valid(dg):
 				await get_tree().process_frame
 			print("TIKKA loppu: ennätys=%d msg=%s" % [tikka_ennatys, _msg.text])
@@ -29018,8 +28900,7 @@ func _maybe_screenshot() -> void:
 				while mg._phase == "fly":
 					await get_tree().process_frame
 				if n == 4:
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_mokkitaulu.png"))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_mokkitaulu.png"))
 			while is_instance_valid(mg):
 				await get_tree().process_frame
 			print("MTIKKA loppu: ennätys=%d msg=%s" % [mtikka_ennatys, _msg.text])
@@ -29038,8 +28919,7 @@ func _maybe_screenshot() -> void:
 			pc.current = true
 			for i in 5:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_taulut.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_taulut.png"))
 		"mokkijahti":
 			# Metsästys: nousee lavalle, odottaa eläimen, tähtää ja ampuu. Tulostaa saaliin.
 			walker_out.global_position = mokki.to_global(Vector3(Mokki.HUNT_LOCAL.x + 1.5, Mokki.h(Mokki.HUNT_LOCAL.x + 1.5, Mokki.HUNT_LOCAL.z) + 0.4, Mokki.HUNT_LOCAL.z))
@@ -29108,8 +28988,7 @@ func _maybe_screenshot() -> void:
 			cam5.current = true
 			for i in 30:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_smoke.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_smoke.png"))
 			player.activate_camera()
 			await get_tree().process_frame
 			print("SAVU done progress=%.2f hint=%s state=%s" % [smoker_progress, _hint.text, state])
@@ -29161,8 +29040,7 @@ func _maybe_screenshot() -> void:
 			(btn.call(row_of.call("forward"), 1) as Button).pressed.emit()
 			await key.call(KEY_ESCAPE)
 			print("NAPP esc: eteen=%s viesti=%s valikko auki=%s" % [Settings.keys_of(0), menu._key_note.text, menu.visible])
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_nappaimet.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_nappaimet.png"))
 			menu.close()
 			await get_tree().process_frame
 			print("NAPP vihje: ", Settings.key_hint("[E] Avaa ovi   [F] Pyörälle   [Q] kello   [A] ei vaihdu"))
@@ -29188,8 +29066,7 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			print("ASETUKSET jälkeen: laatu=%d skaala=%.1f etäisyys=%d usva_loppu=%.0f kaukoraja=%.0f" % [Settings.get_v("quality"),
 				Settings.get_v("render_scale"), Settings.get_v("view_distance"), _env.fog_depth_end, Settings.view_far()])
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_asetukset.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_asetukset.png"))
 		"valiajat":
 			# Välianimaatioiden repliikkikohdat: kunkin kesto tulostetaan (VALIAJAT <nimi> <s>), ja repliikkien äänien
 			# pituus + 0,6 s on mahduttava siihen (cutscene.gd _say_wait). Vain Santun repliikkejä sisältävät välianimaatiot.
@@ -29287,8 +29164,7 @@ func _maybe_screenshot() -> void:
 			# Kuvat WC- ja tiskausminipeleistä: ykkönen (lätäköitä), kakkonen (paperivaihe), huussi ja tiskaus.
 			_hud.visible = false
 			var shot := func(name: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % name))
 			for cfg in [["ykkonen", true], ["kakkonen", true], ["kakkonen", false]]:
 				var g := WcGame.new()
 				g.mode = cfg[0]
@@ -29377,8 +29253,7 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			for i in 60:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_1.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_1.png"))
 			for i in 210:
 				await get_tree().process_frame
 		"carbump":
@@ -29444,8 +29319,7 @@ func _maybe_screenshot() -> void:
 					menu._slots("save", "sub_pause")
 					for i in 4:
 						await get_tree().process_frame
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(arg.substr(7).replace(".png", "_tallenna.png"))
+					await load("res://tools/testit/ruutu.gd").kuva(self, arg.substr(7).replace(".png", "_tallenna.png"))
 			money = 99.0
 			_save_game()
 			var cfg := ConfigFile.new()
@@ -29526,8 +29400,7 @@ func _maybe_screenshot() -> void:
 			var shot2 := func(tag: String) -> void:
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % tag))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % tag))
 			mokki_int.walker.position = mokki_int.SPOTS.vaatekaappi[0]
 			await shot2.call("kaappi")
 			print("VAATEKAAPPI vihje '%s'" % mokki_int.hint)
@@ -29590,14 +29463,12 @@ func _maybe_screenshot() -> void:
 			mokki_int.walker.position = Vector3(-1.0, 0, 1.0)
 			for i in 20:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_tupa.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_tupa.png"))
 			await get_tree().process_frame
 			mokki_int.walker.position = Vector3(3.0, 0, -3.8)
 			for i in 20:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_pesu.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_pesu.png"))
 			mokki_int.walker.position = mokki_int.SPOTS.ovi2[0]
 			await get_tree().process_frame
 			await get_tree().process_frame
@@ -29629,8 +29500,7 @@ func _maybe_screenshot() -> void:
 			# Kuvat _pad, _fpv, _chase. Tallennus palautetaan.
 			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var snap := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			drone_photos.clear()
 			drone_battery = 1.0
 			var pad := _drone_pad(true)
@@ -29747,8 +29617,7 @@ func _maybe_screenshot() -> void:
 				cam.current = true
 				for i in 12:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_poliisi_%s.png" % name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_poliisi_%s.png" % name))
 			var mp: CharacterBody3D = mopo_trip.mopo
 			var near: Array = vl.nearest(vl.poliisi_front)
 			var ri: int = near[0]
@@ -29809,8 +29678,7 @@ func _maybe_screenshot() -> void:
 			# vihreälle ja voitto. Kuvat: _pa_board (kesken), _pa_tupa (soi) ja _pa_ulkona. Tallennus palautetaan.
 			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var snap := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			walker_out.global_position = mokki.porch_pos(0.4)
 			for i in 10:
 				await get_tree().physics_frame
@@ -29901,8 +29769,7 @@ func _maybe_screenshot() -> void:
 				pc.current = true
 				for k in 10:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_p_%s.png" % id))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_p_%s.png" % id))
 				print("PUUHA %s working=%s anim=%s visible=%s bubble=%s" % [id, pu.working(), mokki.santtu.current(),
 					mokki.santtu.visible, mokki._bubble.text])
 			pc.current = false
@@ -29953,8 +29820,7 @@ func _maybe_screenshot() -> void:
 			# hermot ja häätö. Kuvat _h_*.png. Tallennus palautetaan.
 			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var snap := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_h_%s.png" % suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_h_%s.png" % suffix))
 			var wait := func(n: int) -> void:
 				for i in n:
 					await get_tree().process_frame
@@ -30156,8 +30022,7 @@ func _maybe_screenshot() -> void:
 				cam.make_current()
 				for k in 4:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix + ".png"))
 			day = 1
 			state = "cutscene"
 			_enter_taneli()
@@ -30284,8 +30149,7 @@ func _maybe_screenshot() -> void:
 			walker_out.global_position = mokki.porch_pos(1.5)
 			for i in 10:
 				await get_tree().physics_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_tutka.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_tutka.png"))
 			await get_tree().process_frame
 			Input.action_press("map")
 			await get_tree().process_frame
@@ -30306,14 +30170,12 @@ func _maybe_screenshot() -> void:
 			ac.current = true
 			for i in 10:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_piha.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_piha.png"))
 			# Mökki järven puolelta: rinteen sokkeli ja kuistin portaat.
 			ac.look_at_from_position(mokki.gpos(Vector3(9, 2.0, 12)), mokki.gpos(Vector3(1, 0.5, 0)))
 			for i in 4:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_ranta.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_ranta.png"))
 			ac.look_at_from_position(mokki.gpos(Vector3(0, 170, 30)), mokki.gpos(Vector3(0, 0, 0)))
 		"yhteinenmaailma":
 			# Mökki ja Vaala yhtenä maailmana (Vaalan kehys): kuvat pihalta, rannalta, laiturilta, tieltä ja ylhäältä sekä
@@ -30359,8 +30221,7 @@ func _maybe_screenshot() -> void:
 				_env.fog_enabled = v[1].y < 200.0  # ylhäältä (380 m, 900 m) kaukaisuuden usva (90-700 m) peittäisi koko kuvan
 				for i in 6:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", v[0] + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", v[0] + ".png"))
 			get_tree().quit()
 		"kaisua_kuvat":
 			# Kaisuan tila mökin vieressä (Vaalan maailmassa): kuvat ylhäältä, pihalta, pelloilta ja mökin pihalta sekä
@@ -30391,8 +30252,7 @@ func _maybe_screenshot() -> void:
 				kc.look_at_from_position(mokki.gpos(Vector3(v[1].x, 0, v[1].z)) + Vector3(0, v[1].y, 0), mokki.gpos(Vector3(v[2].x, 0, v[2].z)) + Vector3(0, v[2].y, 0))
 				for i in 8:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", v[0] + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", v[0] + ".png"))
 			get_tree().quit()
 		"kaisua_peli":
 			# Kaisuan tila pelissä: isännän puhe ja valinnat, nousu traktoriin (F), ajo ja tallennuksen kierros.
@@ -30597,9 +30457,8 @@ func _maybe_screenshot() -> void:
 			# Kuva jokaisen kamera-ajon puolivälistä (aja.sh tarkistaa, että kuvia syntyy; testaaja katsoo ne).
 			var shot_n := [0]
 			var vshot := func() -> void:
-				await RenderingServer.frame_post_draw
 				shot_n[0] += 1
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%02d.png" % shot_n[0]))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%02d.png" % shot_n[0]))
 			var fly := func(a: Vector3, b: Vector3, la: Vector3, lb: Vector3, secs: float) -> void:
 				cam.current = true
 				_hud.visible = false
@@ -30771,8 +30630,7 @@ func _maybe_screenshot() -> void:
 			# tupa (punkat ja pinkat), paluu taksilla Kajaanin kadulle.
 			# Kuvat _<vaihe>.png (lähikuvat kapealla kuvakulmalla).
 			var vshot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			var frames := func(n: int) -> void:
 				for i in n:
 					await get_tree().process_frame
@@ -31025,8 +30883,7 @@ func _maybe_screenshot() -> void:
 			# _bussi_saapuu, _matka_vaalaan, _vaala_perilla ja läpimenotarkistus (Asento.solids) istuville hahmoille.
 			var Asento = load("res://tools/testit/asento.gd")
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			# Odotus pelin ajassa (ohjelmistopiirrolla peli kulkee reaaliaikaa hitaammin: ruudun askel on rajattu).
 			var wait_for := func(cond: Callable, secs: float) -> bool:
 				var g := 0.0
@@ -31289,8 +31146,7 @@ func _maybe_screenshot() -> void:
 			# Taneli ja takaisin kadulle, lippu Vaalaan ja paluu Vaalan laiturille jalan. Kuvat _vaala_laituri,
 			# _juna_saapuu, _matka, _kajaani, _kajaani_kartta, _baari, _takaisin.
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			# Aikaraja on pelin aikaa (ruutujen delta), ei seinäkelloa. Ohjelmallisella renderöinnillä Vaalan laiturilla
 			# tulee 1–2 ruutua/s, ja Godot rajaa ruudun pelin ajan n. 0,15 s:iin (enintään 8 fysiikka-askelta): juna
 			# hidastui alle 6 m/s 32 s pelin aikaa mutta 137 s seinäkelloa oston jälkeen (raja 120 s). --fixed-fps
@@ -31405,8 +31261,7 @@ func _maybe_screenshot() -> void:
 			# vaiheista (asento A, siirtymä, asento B) ja lähikuva käärmeen päästä. Sitten riisuminen ja tupsuliike
 			# (tupsut.gd, bikini_rekvisiitta.gd, docs/tupsut.md): kuvat vaiheista ja TUPSU/RIISU-rivit (tools/testit/tupsut_testi.gd).
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			var tw := 0
 			while (cutscene.busy or state != "ulkona") and tw < 600:
 				await get_tree().process_frame
@@ -31494,8 +31349,7 @@ func _maybe_screenshot() -> void:
 			var AA = TankoGame.AmatooriAsu
 			var viat := 0
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			var tw := 0
 			while (cutscene.busy or state != "ulkona") and tw < 600:
 				await get_tree().process_frame
@@ -31684,8 +31538,7 @@ func _maybe_screenshot() -> void:
 			# (Asento.solids) ja ovesta takaisin kadulle samaan pisteeseen.
 			var Asento = load("res://tools/testit/asento.gd")
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			var tw := 0
 			while (cutscene.busy or state != "ulkona") and tw < 600:
 				await get_tree().process_frame
@@ -31844,8 +31697,7 @@ func _maybe_screenshot() -> void:
 			var Asento = load("res://tools/testit/asento.gd")
 			var viat := 0
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			var wait := func(n: int) -> void:
 				for i in n:
 					await get_tree().process_frame
@@ -32036,8 +31888,7 @@ func _maybe_screenshot() -> void:
 			var Asento = load("res://tools/testit/asento.gd")
 			var viat := 0
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			var wait := func(n: int) -> void:
 				for i in n:
 					await get_tree().process_frame
@@ -32191,8 +32042,7 @@ func _maybe_screenshot() -> void:
 			# suora, epäonnistunut ja onnistunut kierros: maine kerran), sitten ulos.
 			var Asento = load("res://tools/testit/asento.gd")
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			var wait := func(n: int) -> void:
 				for i in n:
 					await get_tree().process_frame
@@ -32388,8 +32238,7 @@ func _maybe_screenshot() -> void:
 			# onnistuen (maine, lipun hyvitys). Istuvat hahmot: Asento.solids.
 			var Asento = load("res://tools/testit/asento.gd")
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			var wait := func(n: int) -> void:
 				for i in n:
 					await get_tree().process_frame
@@ -32640,8 +32489,7 @@ func _maybe_screenshot() -> void:
 			# (kello +KINO_MIN), sitten epäonnistunut ilta (hyvitys). Istuvat hahmot: Asento.solids.
 			var Asento = load("res://tools/testit/asento.gd")
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			var wait := func(n: int) -> void:
 				for i in n:
 					await get_tree().process_frame
@@ -32833,8 +32681,7 @@ func _maybe_screenshot() -> void:
 			# kirja hyllystä, laina tiskillä (reppuun, hyllyyn aukko), luvut repusta (kaikki = kirja_luettu), lainaamatonta
 			# ei viedä ulos, palautus.
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			var tw := 0
 			while (cutscene.busy or state != "ulkona") and tw < 600:
 				await get_tree().process_frame
@@ -33005,8 +32852,7 @@ func _maybe_screenshot() -> void:
 			# samaan hotelliin (yö laskuun, rahat eivät mene miinukselle) ja paluu junalla Vaalaan toimii yön jälkeen.
 			var saved_vj := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta (yöt tallentavat)
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			var tw := 0
 			while (cutscene.busy or state != "ulkona") and tw < 600:
 				await get_tree().process_frame
@@ -33150,8 +32996,7 @@ func _maybe_screenshot() -> void:
 			# minikartta ja paperikartta kummassakin kartassa. Jalan raja ei päästä läpi.
 			mokki.ensure_built()
 			var shot := func(suffix: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", suffix))
 			_mopo_board()
 			for i in 5:
 				await get_tree().physics_frame
@@ -33251,8 +33096,7 @@ func _maybe_screenshot() -> void:
 				_minimap.reparent(layer, false)
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				var img := get_viewport().get_texture().get_image()
+				var img: Image = await load("res://tools/testit/ruutu.gd").otos(self)
 				var mm := img.get_region(Rect2i(img.get_width() - 230, img.get_height() - 230, 214, 214))
 				mm.resize(428, 428, Image.INTERPOLATE_NEAREST)
 				mm.save_png(path.replace(".png", "%s_mini.png" % dk[1]))
@@ -33517,8 +33361,8 @@ func _maybe_screenshot() -> void:
 					_paper._view.queue_redraw()
 					_paper.queue_redraw()
 					for i in 3:
-						await RenderingServer.frame_post_draw
-					var im := get_viewport().get_texture().get_image()
+						await get_tree().process_frame
+					var im: Image = await load("res://tools/testit/ruutu.gd").otos(self)
 					im.save_png(path.replace(".png", "_%s%s.png" % [nimi, z[0]]))
 					if z[1] == 1.0:
 						pk_cmp.append(im.get_region(vr))
@@ -33536,11 +33380,11 @@ func _maybe_screenshot() -> void:
 					for i in 5:
 						await get_tree().process_frame
 					for i in 3:
-						await RenderingServer.frame_post_draw
+						await get_tree().process_frame
 					print("PK %s kompassi näkyy %s" % [nimi, _compass.visible])
 					if not _compass.visible:
 						print("TESTI VIKA %s: kompassi ei näy, vaikka oma kohde on asetettu" % nimi)
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s_kompassi.png" % nimi))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s_kompassi.png" % nimi))
 					_compass.reparent(pk_hud)
 					pk_kl.queue_free()
 					_paper.clear_target()
@@ -33735,8 +33579,7 @@ func _maybe_screenshot() -> void:
 				ec.look_at_from_position(mokki.gpos(sc0 + v[1]), mokki.gpos(sc0 + v[2]), Vector3.UP)
 				for i in 6:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % v[0]))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % v[0]))
 			ec.queue_free()
 			walker_out.visible = true
 			var sb: Vector3 = mokki._sauna_body.position
@@ -33763,8 +33606,7 @@ func _maybe_screenshot() -> void:
 			nc.current = true
 			for i in 6:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_portaat.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_portaat.png"))
 			nc.queue_free()
 			walker_out.activate_camera()
 			beers = 1
@@ -33775,8 +33617,7 @@ func _maybe_screenshot() -> void:
 			var su_n := 0
 			for k in 22:
 				await get_tree().create_timer(0.9).timeout
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_cs%02d.png" % k))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_cs%02d.png" % k))
 				var su_chars := []
 				AsentoS._chars(get_tree().current_scene, su_chars)
 				for su_ch in su_chars:
@@ -33844,8 +33685,7 @@ func _maybe_screenshot() -> void:
 					key = "loppu"
 				if key != "" and not otetut.has(key):
 					otetut[key] = true
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % key))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % key))
 					if key == "intro":  # penis seisoessa kuvassa: tyvestä kärkeen pikseleinä
 						var cam3 := get_viewport().get_camera_3d()
 						for he in [hg._me, hg._sa]:
@@ -33946,8 +33786,7 @@ func _maybe_screenshot() -> void:
 					kc.look_at_from_position(eye, mokki.to_global(sl + Vector3(0, Mokki.h(sl.x, sl.z) + 0.5, 0)), Vector3.UP)
 					for i in 4:
 						await get_tree().process_frame
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s_%s.png" % [tag, v[0]]))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s_%s.png" % [tag, v[0]]))
 			for i in 10:
 				await get_tree().process_frame
 			await snap.call("alku")
@@ -33978,8 +33817,7 @@ func _maybe_screenshot() -> void:
 			_journal._set_tab("korkit")
 			for i in 10:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_1.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_1.png"))
 			for zk in ["kontio:tavallinen", "lapin_kuuma:virhe"]:
 				var hit := false
 				for l in _journal._links:
@@ -33992,8 +33830,7 @@ func _maybe_screenshot() -> void:
 				_journal.queue_redraw()
 				for i in 5:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % ("2" if zk.begins_with("kontio") else "3")))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % ("2" if zk.begins_with("kontio") else "3")))
 				_journal._gui_input(_mb(Vector2(10, 10), true))  # sulkee
 			get_tree().quit()
 			return
@@ -34003,8 +33840,8 @@ func _maybe_screenshot() -> void:
 			# kaasun ja jarrun viive sekä silmät kiinni (_drunk_inputs suoraan, ei kuvaa).
 			var shotk := func(name: String) -> void:
 				for i in 3:
-					await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+					await get_tree().process_frame
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			_hud.visible = true
 			var walk_for := func(seconds: float, sprint: bool) -> Dictionary:
 				var res := {"horjahdus": 0, "kaatuminen": 0, "matka": 0.0}
@@ -34104,8 +33941,8 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			var shot := func(name: String) -> void:
 				for i in 3:
-					await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name + ".png"))
+					await get_tree().process_frame
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name + ".png"))
 				print("OMAKOHDE kuva %s" % name)
 			await shot.call("_1_piha")
 			_paper.toggle()
@@ -34156,8 +33993,8 @@ func _maybe_screenshot() -> void:
 				var e: Vector3 = k + v[1]
 				pc.look_at_from_position(mokki.to_global(Vector3(e.x, mokki.ground_h(e.x, e.z) + 1.65 + e.y - k.y, e.z)), kohde)
 				for i in 3:
-					await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", v[0] + ".png"))
+					await get_tree().process_frame
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", v[0] + ".png"))
 				print("KIUASKIVET kuva %s" % v[0])
 			print("TESTI valmis")
 			get_tree().quit()
@@ -34168,8 +34005,8 @@ func _maybe_screenshot() -> void:
 			# Tulostaa maan korkeuden (jaettu maasto vs. mökin oma h) mökin nurkissa.
 			var shotp := func(name: String) -> void:
 				for i in 3:
-					await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+					await get_tree().process_frame
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			_hud.visible = false
 			tilat.add("humala", -5.0)  # aiempien ajojen humala (yhteinen tallennus) sumentaisi kuvat
 			walker_out.global_position = mokki.gpos(Vector3(-2, 0.4, -14))
@@ -34294,8 +34131,7 @@ func _maybe_screenshot() -> void:
 		get_viewport().disable_3d = false
 		for i in 3:
 			await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(path)
+	await load("res://tools/testit/ruutu.gd").kuva(self, path)
 	if "--nopea" in OS.get_cmdline_user_args():  # lopetus heti ensimmäisten piirrettyjen ruutujen jälkeen jäi jumiin (mokkielukat2)
 		for i in 30:
 			await get_tree().process_frame

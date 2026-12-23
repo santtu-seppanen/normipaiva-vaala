@@ -93,8 +93,7 @@ func _kuvat(osa: String, tf: Transform3D, kuvat: Dictionary) -> void:
 	for k: String in kuvat:
 		_cam.look_at_from_position(tf * (kuvat[k][0] as Vector3), tf * (kuvat[k][1] as Vector3))
 		await _ruutuja(3)
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(_out + "/mopo_%s_%s.png" % [osa, k])
+		await load("res://tools/testit/ruutu.gd").kuva(self, _out + "/mopo_%s_%s.png" % [osa, k])
 
 
 func _ruutuja(n: int) -> void:

@@ -65,8 +65,7 @@ func _snap(suffix: String) -> void:
 	await get_tree().process_frame
 	if DisplayServer.get_name() == "headless":
 		return  # ilman ikkunaa frame_post_draw ei laukea (V-373)
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	await load("res://tools/testit/ruutu.gd").kuva(self, _path(suffix))
 
 
 func _odota(ehto: Callable, raja_s: float, mita: String) -> bool:

@@ -24,8 +24,7 @@ func _ruudut(n: int) -> void:
 
 func _kuva(nimi: String) -> void:
 	await _ruudut(2)
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join(nimi + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(nimi + ".png"))
 
 
 func _ready() -> void:

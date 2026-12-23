@@ -300,7 +300,6 @@ func _shots(c: Node3D, name: String) -> void:
 		var aim := Vector3(0, c.model.global_position.y + 1.06 * hs, 0)
 		cam.global_position = aim + d * v[3]
 		cam.look_at(aim, Vector3.UP)
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/%s_%s_%s.png" % [out, tag, name, v[0]])
+		await load("res://tools/testit/ruutu.gd").kuva(self, "%s/%s_%s_%s.png" % [out, tag, name, v[0]])
 		for ln in lines:
 			ln.queue_free()
