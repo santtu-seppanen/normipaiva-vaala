@@ -1610,6 +1610,9 @@ leikattu MPFB-tukka) poistettiin 2026-12-23: se näytti peruukilta, ja takaa nä
 - **Pinta** (`mpfb_hair.gdshader`): `suortuvat` piirtää hiuskimput tekstuurin pituussuunnassa (vain `long01`: muissa malleissa
   UV ei kulje juuresta latvaan), `laine_varjo` tummentaa laineen pohjat, `hehku` on valon kuultaminen vaalean tukan läpi ja
   `sisus` jättää tukan sisäpinnan varjoon.
+- **Heilunta**: pitkä tukka, poninhäntä ja letti heiluvat liikkeessä (`scripts/heilunta.gd`, [heilunta.md](heilunta.md)).
+  Uusi tyyli heiluu itsestään, jos se tehdään `long01`- tai `ponytail01`-mallista; `jaykka` säätää taajuutta. Testi:
+  `tools/testit/aja.sh tscn tools/testit/tukan_heilunta.tscn` (`--video`: vertailu ennen ja nyt).
 - **Testi**: `tools/testit/aja.sh tscn tools/testit/kampaukset.tscn`: jokainen tyyli neljästä suunnasta
   (`kampaus_<tyyli>_<kulma>`), sivuhahmojen vaihtelu (`vaihtelu_*`) sekä olkihattu, pipo ja lippis tyylien päällä (`lakki_*`).
   Tarkistaa, että hahmolla on yksi hiusverkko, ettei `curls`, `long_hair` tai `braid` lisää toista, että sama look antaa saman tyylin ja

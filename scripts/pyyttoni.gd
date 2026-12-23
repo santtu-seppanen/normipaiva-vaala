@@ -107,6 +107,8 @@ func setup(dancer: Node3D) -> void:
 	var sk: Skeleton3D = ch.skeleton
 	sk.add_child(self)
 	transform = Transform3D.IDENTITY
+	if ch.heilunta != null:
+		ch.heilunta.voima = 0.35  # käärme painaa tukkaa hartioilla: vain latvat heiluvat (heilunta.gd)
 	_k = 1.0 / sk.global_transform.basis.get_scale().y
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
@@ -651,6 +653,8 @@ func _laske_kierre(avaus: float) -> void:
 ## luikertelee auki-spiraalista kiinni KIERTO_T sekunnissa.
 func aloita_kurista() -> void:
 	_mittaa_kaula()
+	if ch.heilunta != null:
+		ch.heilunta.voima = 0.0  # kierteet on mitattu tukan päälle
 	tila = "kurista"
 	kiristys = 0.0
 	vapautus = 0.0
@@ -717,6 +721,8 @@ func _irti(i: int, n: int) -> float:
 ## Käärme pois näkyvistä (lava jää tanssijalle, Make on laatikossaan).
 func piiloon() -> void:
 	tila = "piilossa"
+	if ch.heilunta != null:
+		ch.heilunta.voima = 1.0
 	visible = false
 	set_process(false)
 	kahva = Callable()
@@ -725,6 +731,8 @@ func piiloon() -> void:
 ## Takaisin tanssin asentoon alusta.
 func reset_tanssi() -> void:
 	tila = "tanssi"
+	if ch.heilunta != null:
+		ch.heilunta.voima = 0.35
 	_p = PackedVector3Array()
 	_anchors = ANCHORS
 	kiristys = 0.0
