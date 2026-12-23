@@ -34278,6 +34278,9 @@ func _maybe_screenshot() -> void:
 			await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
+	if "--nopea" in OS.get_cmdline_user_args():  # lopetus heti ensimmäisten piirrettyjen ruutujen jälkeen jäi jumiin (mokkielukat2)
+		for i in 30:
+			await get_tree().process_frame
 	get_tree().quit()
 
 
