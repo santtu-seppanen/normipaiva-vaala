@@ -808,7 +808,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   (bussi lähtee hetken kuluttua) ja Vaalassa jalan pysäkillä; mopo on siellä, mihin se jäi. Lippu raukeaa yön yli.
 - **Oma auto (#131, `rikos/oma_auto.gd`):** Kettukallion vaihtoautoliike (Kettukalliontie 11, asfalttipiha talon
   pohjoispuolella, ilmakuvat 1987 ja 2001; kyltti VAIHTOAUTOT, aukiolokyltti ja viirinauha). Pihassa viisi autoa
-  hintalappupukein: Lada 2105 (1986, 650 mk), Hyundai Pony (1988, 900 mk), Saab 900 (1985, 1 300 mk), Volvo 240 (1987,
+  hintalappupukein: Lada 2105 (1986, 650 mk), Hyundai Pony (1988, 900 mk), Saab 900 (1988, 1 300 mk), Volvo 240 (1987,
   1 700 mk) ja Volvo 245 farmari (1988, 2 200 mk). Myyjä (auki 9–18) kertoo autoista, antaa tinkiä kerran (−10 %) ja
   koeajaa: auto palaa pihaan, kun nousee pois (F). Osto käteisellä tai osamaksulla (vain tehtaan sijaisuuden saaneelle:
   käsiraha kolmannes, loput 10 mk aamulla; kolme maksamatonta erää ja auto haetaan takaisin). Uusi auto vanhan tilalle:

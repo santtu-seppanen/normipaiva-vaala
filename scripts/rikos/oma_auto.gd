@@ -60,7 +60,7 @@ const AUTOT := [
 		"vika_paiva": 3, "vika": "laturi", "korjaus": 60},
 	{"id": "pony", "malli": "pony", "nimi": "Hyundai Pony", "vm": 1988, "km": 118, "hinta": 900, "vari": Color(0.62, 0.1, 0.1),
 		"kilpi": "BEO-217", "kunto": "Yhden mummon auto Sotkamosta. Kirkkoon ja takaisin.", "vika_paiva": 0, "vika": "", "korjaus": 0},
-	{"id": "saab", "malli": "saab", "nimi": "Saab 900", "vm": 1985, "km": 214, "hinta": 1300, "vari": Color(0.16, 0.22, 0.38),
+	{"id": "saab", "malli": "saab", "nimi": "Saab 900", "vm": 1988, "km": 214, "hinta": 1300, "vari": Color(0.16, 0.22, 0.38),
 		"kilpi": "HEU-905", "kunto": "Lentokonetehtaan auto. Kilsoja on, mutta kone on ku uus. Kytkin vähän ottaa ylhäältä.",
 		"vika_paiva": 5, "vika": "kytkin", "korjaus": 90},
 	{"id": "volvo", "malli": "volvo", "nimi": "Volvo 240", "vm": 1987, "km": 186, "hinta": 1700, "vari": Color(0.55, 0.08, 0.08),
