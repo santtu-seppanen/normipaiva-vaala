@@ -502,6 +502,7 @@ func _karaoke_ohi(score: float) -> void:
 func _tiille() -> void:
 	_tila("cutscene")
 	game.clock_min = 23.0 * 60.0 + 30.0
+	game.valo_ohitus = _yo_valo
 	game._day_rhythm()
 	var si: Node3D = game.siitari_int
 	game.cutscene.hide_nodes = [game.walker_out]
@@ -516,6 +517,20 @@ func _tiille() -> void:
 		rata.rakenna_yo(vl)
 		await game.get_tree().process_frame
 		return rata, _maa, TII_UUSI if pidetty() else TII, _yogolf)
+
+
+## Pimeä yö yögolfiin kuten yövahdissa (yovahti_game.gd _valaistus): kesäyön hämärässä hohtava pallo ja katuvalot eivät erotu.
+## main.gd _day_rhythm kutsuu tätä (valo_ohitus), kunnes _yo_ohi palauttaa kellon valon.
+func _yo_valo() -> void:
+	game._sun.light_color = Color(0.55, 0.66, 1.0)
+	game._sun.light_energy = 0.2
+	game._sun.rotation_degrees = Vector3(-38.0, 130.0, 0)
+	game._sky_mat.set_shader_parameter("top_color", Color(0.018, 0.028, 0.075))
+	game._sky_mat.set_shader_parameter("horizon_color", Color(0.07, 0.1, 0.19))
+	game._sky_mat.set_shader_parameter("cloud_light", Color(0.06, 0.08, 0.13))
+	game._env.ambient_light_energy = 0.4
+	game._env.fog_light_color = Color(0.04, 0.055, 0.1)
+	game._env.tonemap_exposure = 1.25
 
 
 func _yogolf() -> void:
@@ -577,6 +592,7 @@ func _peita(on: bool) -> void:
 
 func _yo_ohi() -> void:
 	kohtaus = null
+	game.valo_ohitus = Callable()
 	_peita(true)
 	if rata != null and is_instance_valid(rata):
 		rata.queue_free()
@@ -659,3 +675,5 @@ func load_from(cfg: ConfigFile) -> void:
 		rata.queue_free()
 	rata = null
 	kohtaus = null
+	if game != null:
+		game.valo_ohitus = Callable()

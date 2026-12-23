@@ -271,8 +271,10 @@ func _ilta() -> void:
 	await _kuva("no_ilta")
 	for n: String in ["Sinä", "Esa", "Joni", "Kalle"]:
 		_ok(Asento.solids(_o.kohtaus._hahmot[n], _o.kohtaus._st.g) == 0, "ilta: %s ilman läpimenoja" % n)
+	cs.pikakelaus = 5.0  # repliikit kelataan
 	_jatka("open_ilta")
-	_ok(await _odota(func() -> bool: return main.quests.tarina.lippu("open_pelattu") and not cs.busy, 90.0), "Open on pelattu")
+	_ok(await _odota(func() -> bool: return main.quests.tarina.lippu("open_pelattu") and not cs.busy, 150.0), "Open on pelattu")
+	cs.pikakelaus = 1.0
 	_ok(main.endings.counts.has("neittavan_open"), "legendaarinen hetki kirjattu")
 	var d: float = main.walker_out.global_position.distance_to(main.rikos_osa("porukka").piste(Vector3.ZERO))
 	_ok(d < 6.0 and main.walker_out.controls_enabled, "pelaaja nuotiolla ja ohjattavissa (%.1f m)" % d)

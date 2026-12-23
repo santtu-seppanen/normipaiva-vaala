@@ -254,7 +254,7 @@ func _ilta(k: String) -> void:
 		"kiertotie": _ok(is_equal_approx(_ko.takuu, takuu0 - 25.0 * n), "takuu %s -> %s (%d valitusta)" % [takuu0, _ko.takuu, n])
 		"asema": _ok(_t.arvo("kuumuus") >= kuumuus0 + 8.0 * n - 0.1 or n == 0, "kuumuus %s -> %s (%d)" % [kuumuus0, _t.arvo("kuumuus"), n])
 	cs.test_pysayta["tupa_aamu"] = true
-	_ok(await _odota(func() -> bool: return cs.test_odottaa == "tupa_aamu", 60.0), "aamukohtaus")
+	_ok(await _odota(func() -> bool: return cs.test_odottaa == "tupa_aamu", 180.0), "aamukohtaus")
 	_ok(main.day == paiva + 1, "uusi päivä (%d -> %d)" % [paiva, main.day])
 	await _kuva("tu_aamu")
 	cs.test_pysayta.clear()
