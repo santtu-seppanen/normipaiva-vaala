@@ -63,9 +63,8 @@ func _kuva(nimi: String) -> void:
 	main._hud.visible = true
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
 	var polku := shot_dir.path_join("alku_%s.png" % nimi)
-	get_viewport().get_texture().get_image().save_png(polku)
+	await load("res://tools/testit/ruutu.gd").kuva(self, polku)
 	print("AK kuva ", polku)
 
 

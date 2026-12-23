@@ -101,11 +101,15 @@ static func sign(ci: CanvasItem, r: Rect2, text: String, bg: Color, fg: Color, s
 ## Puhekupla: valkoinen pyöristetty laatikko ja nokka kohti puhujaa.
 static func bubble(ci: CanvasItem, r: Rect2, tail: Vector2, text: String, size := 22) -> void:
 	var base := Vector2(clampf(tail.x, r.position.x + 20, r.end.x - 20), r.end.y if tail.y > r.end.y else r.position.y)
-	ci.draw_colored_polygon(PackedVector2Array([base + Vector2(-12, 0), base + Vector2(12, 0), tail]), Color.WHITE)
+	var u := Vector2(1, 0)  # nuolen tyven suunta
+	if tail.y >= r.position.y and tail.y <= r.end.y and (tail.x < r.position.x or tail.x > r.end.x):  # puhuja kuplan sivulla
+		base = Vector2(r.position.x if tail.x < r.position.x else r.end.x, clampf(tail.y, r.position.y + 20, maxf(r.position.y + 20, r.end.y - 20)))
+		u = Vector2(0, 1)
+	ci.draw_colored_polygon(PackedVector2Array([base - u * 12, base + u * 12, tail]), Color.WHITE)
 	box(ci, r, Color.WHITE, 14, 4, OUTLINE, 2)
-	ci.draw_line(base + Vector2(-12, 0), tail, OUTLINE, 2.0)
-	ci.draw_line(base + Vector2(12, 0), tail, OUTLINE, 2.0)
-	ci.draw_line(base + Vector2(-10, 0), base + Vector2(10, 0), Color.WHITE, 3.0)
+	ci.draw_line(base - u * 12, tail, OUTLINE, 2.0)
+	ci.draw_line(base + u * 12, tail, OUTLINE, 2.0)
+	ci.draw_line(base - u * 10, base + u * 10, Color.WHITE, 3.0)
 	ci.draw_string(ThemeDB.fallback_font, r.position + Vector2(0, r.size.y / 2.0 + size * 0.35), text, HORIZONTAL_ALIGNMENT_CENTER,
 		r.size.x, size, Color(0.1, 0.08, 0.06))
 

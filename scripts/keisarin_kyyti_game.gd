@@ -18,6 +18,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 
 const LEN := 420.0             # matka lähtöpaikalta rantaan (m)
 const ROAD_HALF := 2.3
@@ -669,16 +670,7 @@ func _build_cart() -> void:
 		for f in 4:
 			_box(u, Vector3(0.02, 0.05, 0.02), Vector3(sd * 0.25, -0.03, 0.06 + f * 0.027), gold2.darkened(0.1))
 	_tsar.attach("spine_03", u, Vector3(0, 0.2, -0.105))
-	var hat := Node3D.new()
-	var black := Color(0.06, 0.06, 0.07)
-	_ball(hat, Vector3(0, 0.03, 0), Vector3(0.105, 0.07, 0.115), black, 12)
-	for sd: float in [-1.0, 1.0]:  # kaksikolkan ylös käännetyt lierit pitkittäin
-		var fl := _ball(hat, Vector3(sd * 0.05, 0.075, 0), Vector3(0.012, 0.1, 0.21), black, 12)
-		fl.rotation_degrees = Vector3(0, 0, sd * 14.0)
-	_ball(hat, Vector3(0.062, 0.09, -0.06), Vector3(0.008, 0.028, 0.028), gold2, 8)  # kokardi
-	for k in 5:  # töyhtö
-		_ball(hat, Vector3(0, 0.2 + k * 0.022, -0.02 - k * 0.012), Vector3(0.035 - k * 0.004, 0.03, 0.035 - k * 0.004), Color(0.96, 0.96, 0.94), 8)
-	Looks.attach_head(_tsar, hat, Vector3(0, 0.15, -0.005))
+	Lakit.kaksikolkka(_tsar)
 
 
 # --- Kulku ------------------------------------------------------------------------------------------------------------

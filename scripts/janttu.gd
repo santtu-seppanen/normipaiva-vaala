@@ -8,6 +8,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")  # kämmenen asento ja raajan sovitus vartalon pintaan
 const Contact := preload("res://scripts/contact.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 
 const LOOK := {"kuka": "janttu",
 	"shirt": Color(0.33, 0.36, 0.24), "pants": Color(0.2, 0.2, 0.24), "shoes": Color(0.12, 0.1, 0.08), "shoe": "tyokenka",
@@ -36,7 +37,7 @@ func _ready() -> void:
 	body.play(POSE, 0.0)
 	body.anim.seek(body.anim_length(POSE), true)  # suoraan loppuasentoon ja siihen
 	body.anim.speed_scale = 0.0
-	_add_pipo()
+	Lakit.pipo(body, Color(0.62, 0.12, 0.1))
 	_zzz = Label3D.new()
 	_zzz.font_size = 56
 	_zzz.pixel_size = 0.005
@@ -81,17 +82,6 @@ func wake(text: String, seconds := 5.0) -> void:
 	_bubble.position = head + Vector3(0, 1.0, 0)
 	_bubble.text = "Janttu: " + text
 	_bubble_t = seconds
-
-
-func _add_pipo() -> void:
-	var pipo := Node3D.new()
-	var col := Color(0.62, 0.12, 0.1)
-	var cap := B.mesh(pipo, B.sphere(0.5, 14), Vector3(0, 0, 0), col)
-	cap.scale = Vector3(0.21, 0.16, 0.22)
-	B.mesh(pipo, B.cyl(0.108, 0.11, 0.05, 16), Vector3(0, -0.035, 0), col.darkened(0.25))  # käänne
-	B.mesh(pipo, B.sphere(0.035, 8), Vector3(0, 0.085, 0), Color(0.9, 0.88, 0.8))  # tupsu
-	Looks.tuck_hair_if_hair(body)  # V-132 b (Jantun sänki ohitetaan)
-	Looks.attach_head(body, pipo, Vector3(0, 0.13, -0.005))
 
 
 ## Makaava asento penkin suuntaiseksi (pää +X-päähän) ja istuimen päälle; sitten Alkon kassi pään alle tyynyksi

@@ -5,6 +5,7 @@
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 const Pose := preload("res://scripts/pose.gd")
 
 ## M91-kuvion värit: vaalea- ja tummanvihreä, tumma, ruskea ja musta täplä.
@@ -35,14 +36,7 @@ static func dress(ch: Node3D, helmet := true, muffs := false) -> Node3D:
 			if mi is MeshInstance3D and String(mi.name).trim_prefix("Human_") == nm:
 				(mi as MeshInstance3D).material_override = m
 	if helmet:
-		var hm := Node3D.new()
-		var shell := B.mesh(hm, B.sphere(0.135, 18), Vector3.ZERO, OLIVE)
-		shell.scale = Vector3(1.0, 0.78, 1.1)
-		var rim := B.mesh(hm, B.cyl(0.152, 0.152, 0.012, 22), Vector3(0, -0.035, 0.004), OLIVE.darkened(0.2))
-		rim.scale = Vector3(1.0, 1.0, 1.1)
-		Looks.tuck_hair_if_hair(ch)  # pitkä tukka kypärän alle (V-132 b)
-		Looks.attach_head(ch, hm, Vector3(0, 0.155, 0.0))
-		ch.set_meta("kypara", hm)
+		ch.set_meta("kypara", Lakit.kypara(ch, OLIVE))
 	if not muffs:
 		return null
 	var mf := Node3D.new()
@@ -57,14 +51,7 @@ static func dress(ch: Node3D, helmet := true, muffs := false) -> Node3D:
 
 ## Varusmiehen sotilaslakki (M/62 -tyylinen suippolakki): kupu ja lippa oliivinvihreänä.
 static func cap(ch: Node3D) -> Node3D:
-	var hat := Node3D.new()
-	var crown := B.mesh(hat, B.sphere(0.115, 16), Vector3(0, 0.0, 0.0), M91[1].darkened(0.15))
-	crown.scale = Vector3(1.0, 0.55, 1.12)
-	B.mesh(hat, B.cyl(0.118, 0.12, 0.05, 18), Vector3(0, -0.02, 0.0), M91[1].darkened(0.2)).scale = Vector3(1.0, 1.0, 1.1)
-	B.mesh(hat, B.boxm(Vector3(0.15, 0.008, 0.06)), Vector3(0, -0.04, -0.13), M91[1].darkened(0.3), Vector3(-12, 0, 0))
-	Looks.tuck_hair_if_hair(ch)  # V-132 b
-	Looks.attach_head(ch, hat, Vector3(0, 0.13, 0.0))
-	return hat
+	return Lakit.kenttalakki(ch, M91[1].darkened(0.15))
 
 
 ## M91-tyylinen maastokuvio (kurkkusalaatti): vaalea- ja tummanvihreät ja ruskeat läiskät ja pienet mustat täplät,
