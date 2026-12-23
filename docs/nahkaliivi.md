@@ -56,4 +56,4 @@ läpimenot numeroina sekä kuvat joka suunnasta ja yksityiskohdista (`yks_*`). T
 `tools/testit/aja.sh tscn tools/testit/pentin_asu.tscn`: bootsien, vyön, soljen ja ketjun läpimenot 11 asennossa ja pohjan korkeus lattiasta numeroina
 (negatiivinen = pienin rako, perässä mitattujen pisteiden määrä), vaihto kumisaappaisiin ja työvaatteisiin sekä lähikuvat ja
 liikkeet. `PENTIN_OSA=lahi`, `liike` tai `mitat` ajaa vain yhden osan. Pelaaja mopon selässä samassa
-asussa: `tools/testit/mopo_asento.tscn --asu=nahkaliivi`. Jäänteet: V-598.
+asussa: `tools/testit/mopo_asento.tscn --asu=nahkaliivi`. Jäänteet: V-599.
