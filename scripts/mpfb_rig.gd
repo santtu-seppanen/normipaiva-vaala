@@ -443,14 +443,15 @@ static var _tone := {}
 ## MakeHumanin ihotekstuurissa jalkaterät ovat säärtä vaaleammat ja punertavammat (miehillä n. 10 %, naisilla 5 %), joten
 ## paljas jalkaterä erottui nilkasta. Kerroin pisteittäin = nilkan ja säären keskisävy / pisteen ympäristön sävy, 75 %
 ## voimalla; se liukuu nilkan saumasta (1, ei muutosta) 5 cm alemmas täyteen. Jalkapohjassa puolet (luonnostaan vaaleampi).
-static func foot_tone(kind: String, mi: MeshInstance3D) -> ImageTexture:
-	if Lukko.on(_tone, kind):
-		return Lukko.hae(_tone, kind)
+static func foot_tone(kind: String, mi: MeshInstance3D, iho := "") -> ImageTexture:
+	var avain := kind if iho == "" or iho == kind else kind + "|" + iho  # look.mpfb_iho: toisen tyypin ihotekstuuri
+	if Lukko.on(_tone, avain):
+		return Lukko.hae(_tone, avain)
 	var ex := extras(kind)
 	if not ex.has("Feet"):
-		Lukko.aseta(_tone, kind, null)
+		Lukko.aseta(_tone, avain, null)
 		return null
-	var skin := (texture_for("Body", kind) as Texture2D).get_image()
+	var skin := (texture_for("Body", kind if iho == "" else iho) as Texture2D).get_image()
 	if skin.is_compressed():
 		skin.decompress()
 	var sw := skin.get_width()
@@ -488,7 +489,7 @@ static func foot_tone(kind: String, mi: MeshInstance3D) -> ImageTexture:
 			sum_leg += Vector3(c.r, c.g, c.b)
 			n_leg += 1
 	if n_leg == 0:
-		Lukko.aseta(_tone, kind, null)
+		Lukko.aseta(_tone, avain, null)
 		return null
 	var leg := sum_leg / n_leg
 	var fac := PackedVector3Array()
@@ -527,7 +528,7 @@ static func foot_tone(kind: String, mi: MeshInstance3D) -> ImageTexture:
 				var f := fac[i0] * b0 + fac[i1] * b1 + fac[i2] * b2
 				img.set_pixel(x, y, Color(f.x, f.y, f.z))
 	var tex := ImageTexture.create_from_image(img)
-	Lukko.aseta(_tone, kind, tex)
+	Lukko.aseta(_tone, avain, tex)
 	return tex
 
 

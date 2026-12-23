@@ -19,6 +19,24 @@ uniform vec3 jiggle_rinta_ero = vec3(0.0);  // rinnat erikseen: vasen +ero, oike
 uniform vec4 jiggle_rinta_taso = vec4(1.0, 0.0, 0.0, 0.0);  // taso rintojen välissä / sulautusleveys (_set_jiggle_taso)
 uniform vec3 jiggle_vatsa = vec3(0.0);
 uniform vec3 jiggle_pakara = vec3(0.0);
+// Vaatteen alle jäävä iho sisään (m, scripts/mekko.gd): CUSTOM2.r = paino, 0 = ei vaatetta. Iho ei tule kankaan läpi.
+uniform float peitto = 0.0;
+uniform bool peitto_debug = false;  // testi (hahmotarkistus.gd): vaatteen alle kuuluva iho hohtaa magentana, vuoto näkyy kuvasta
+varying float peitto_w;
+// Pisamat (look.pisamat, character.gd _mpfb_skin): CUSTOM2.b = alueen paino (nenänvarsi, posket, otsa, hartiat;
+// character.gd _mpfb_pisama_w), CUSTOM2.a = 1 vartalolla (UV-tiheys noin puolet kasvojen tiheydestä: solut tiheämmin).
+uniform float pisamat = 0.0;
+// Hiusjuuret (kiharat.gd _juurimaski): maski rungon UV-avaruudessa, 1 = päänahka, liukuu nollaan hiusrajalla.
+// Päänahka saa hiusten sävyn: hiusrajalla harveneva tukka (hiukset.gdshader) näyttää alta hiusta, ei paljasta ihoa.
+uniform sampler2D hiusraja_mask : hint_default_black, filter_linear;
+uniform vec3 hiusraja_col : source_color = vec3(0.2, 0.1, 0.06);
+uniform float hiusraja = 0.0;
+// Meikki (scripts/meikki.gd): maski rungon UV-avaruudessa, r huulet, g luomiväri, b kynnet; värin alfa = voimakkuus.
+uniform sampler2D meikki_mask : hint_default_black, filter_linear;
+uniform vec4 meikki_huulet : source_color = vec4(0.0);
+uniform vec4 meikki_luomi : source_color = vec4(0.0);
+uniform vec4 meikki_kynnet : source_color = vec4(0.0);
+varying vec2 pisama_w;
 uniform bool jiggle_debug = false;  // painot väreinä: magenta rinta, syaani vatsa, vihreä pakara
 varying vec3 jig_w;
 // Suun sisäpinta (ilmeet.gd): CUSTOM1.a = 1 suuontelon pisteissä. Ihotekstuurin punainen sisäpinta tummennetaan, koska
@@ -29,6 +47,9 @@ void vertex() {
 	jig_w = CUSTOM1.rgb;
 	suu_sisa = CUSTOM1.a;
 	VERTEX += (jiggle_rinta + jiggle_rinta_ero * clamp(dot(VERTEX, jiggle_rinta_taso.xyz) + jiggle_rinta_taso.w, -1.0, 1.0)) * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;
+	VERTEX -= NORMAL * (peitto * CUSTOM2.r);
+	peitto_w = CUSTOM2.g;  // tiukka alue: ei saa näkyä mistään suunnasta
+	pisama_w = CUSTOM2.ba;
 }
 
 vec2 hash2(vec2 p) {
@@ -41,6 +62,26 @@ float seg(vec2 p, vec2 a, vec2 b, float w) {
 	vec2 ba = b - a;
 	float t = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
 	return smoothstep(w, w * 0.35, length(pa - ba * t));
+}
+
+// Pisamat: solussa pyöreä täplä todennäköisyydellä d, koko ja paikka solun satunnaisluvuista.
+float freckles(vec2 uv, float d, float cells) {
+	vec2 f = uv * cells;
+	vec2 g = floor(f);
+	float amt = 0.0;
+	for (int i = -1; i <= 1; i++) {
+		for (int j = -1; j <= 1; j++) {
+			vec2 id = g + vec2(float(i), float(j));
+			vec2 h = hash2(id + 41.7);
+			if (h.x > d) {
+				continue;
+			}
+			vec2 h2 = hash2(id + 5.1);
+			float r = mix(0.15, 0.36, h.y * h.y);
+			amt = max(amt, smoothstep(r, r * 0.4, length(f - (id + 0.15 + h2 * 0.7))) * mix(0.5, 1.0, h2.x));
+		}
+	}
+	return amt;
 }
 
 // Karvaviivat: solussa karva todennäköisyydellä d; tiheissä (häpy) kiharampi suunta, harvoissa alaspäin kallistuva.
@@ -69,8 +110,32 @@ float strands(vec2 uv, float d, float curl) {
 
 void fragment() {
 	vec3 base = texture(albedo_tex, UV).rgb * tint.rgb * texture(tone_fix, UV).rgb;
+	if (pisamat > 0.0 && pisama_w.x > 0.02) {
+		float cells = mix(190.0, 380.0, step(0.5, pisama_w.y));
+		float d = pisama_w.x * pisamat;
+		float fr = max(freckles(UV, d * 0.6, cells), freckles(UV + 0.37, d * 0.45, cells * 1.7) * 0.75);
+		// Kaukaa täplä on alle pikselin: keskimääräinen sävy (ei pistekohinaa).
+		fr = mix(fr, d * 0.1, smoothstep(0.7, 1.6, length(fwidth(UV)) * cells));
+		base = mix(base, base * vec3(0.74, 0.5, 0.36), fr * 0.8);
+	}
+	if (hiusraja > 0.0) {
+		float hr = texture(hiusraja_mask, UV).r;
+		if (hr > 0.004) {
+			base = mix(base, hiusraja_col, hr * hr * (3.0 - 2.0 * hr) * hiusraja * 0.9);
+		}
+	}
+	float kiilto = 0.0;  // huulipuna ja kynsilakka kiiltävät
+	if (meikki_huulet.a + meikki_luomi.a + meikki_kynnet.a > 0.0) {
+		vec3 mk = texture(meikki_mask, UV).rgb;
+		// Huulipuna sävyttää: huulen oma vaaleusvaihtelu (uurteet, valo) säilyy värin alla.
+		float valo = clamp(dot(base, vec3(0.3, 0.5, 0.2)) * 1.6, 0.45, 1.15);
+		base = mix(base, meikki_huulet.rgb * valo, mk.r * meikki_huulet.a);
+		base = mix(base, meikki_luomi.rgb, mk.g * meikki_luomi.a);
+		base = mix(base, meikki_kynnet.rgb, mk.b * meikki_kynnet.a);
+		kiilto = max(mk.r * meikki_huulet.a * 0.7, mk.b * meikki_kynnet.a);
+	}
 	ALBEDO = base;
-	ROUGHNESS = rough;
+	ROUGHNESS = mix(rough, 0.22, kiilto);
 	vec4 m = texture(hair_mask, UV);
 	// Naisen häpy (maskin b ja a, mpfb_rig.gd): muoto tulee verkosta (luo_hahmot.py make_vulva: ulkohäpyhuulet ja uurre);
 	// tässä vain uurteen pohjan varjo, jota pehmeä kokonaisvalo ei anna. b = 0,5 + x / 5,2 cm, a = verho.
@@ -105,5 +170,9 @@ void fragment() {
 	if (jiggle_debug) {
 		ALBEDO = mix(vec3(0.5), vec3(1.0, 0.0, 1.0), jig_w.r) * (1.0 - jig_w.g) + vec3(0.0, 1.0, 1.0) * jig_w.g;
 		ALBEDO = mix(ALBEDO, vec3(0.0, 1.0, 0.0), jig_w.b);
+	}
+	if (peitto_debug && peitto_w > 0.5) {
+		ALBEDO = vec3(0.0);
+		EMISSION = vec3(4.0, 0.0, 4.0);
 	}
 }
