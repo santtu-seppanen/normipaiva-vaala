@@ -384,7 +384,8 @@ Neittävän Open (`rikos/muutto_kajaani.gd`). Kaikki neljä vaihetta on tehty (2
 **Osa A: Neittävä** (avautuu, kun `tynnyrisauna_tehty`, näytös II ja ensilöylyistä on nukuttu yö):
 
 1. **Kohtaaminen:** laavun nuotio palaa ja saunan piippu savuaa. Joni ja Esa ovat vallanneet saunan eivätkä usko, että sankari
-   korjasi sen. Asia ratkaistaan löylykisalla: kun kestää lauteilla kauemmin kuin toinen heistä, pääsee porukkaan.
+   korjasi sen. Asia ratkaistaan löylykisalla tai helikopterikisalla laiturilla: kun kestää lauteilla kauemmin tai pyörittää
+   paremmin kuin toinen heistä, pääsee porukkaan.
 2. **Porukka näkyy Neittävällä:** laavu on heidän leirinsä. Iltaisin nuotiolla on makkaraa ja Sandelsia, päivällä Joni lyö
    palloja Kaisuan pellon laidassa ja Esa on metsästyslavalla.
 3. **Jonin haave:** Neittävän golfkenttä. Kaisuan isäntä on vihainen, koska heinistä löytyy palloja. Sankari sovittelee

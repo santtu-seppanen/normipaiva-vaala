@@ -3653,7 +3653,8 @@ func _start_helikopteri() -> void:
 	mokki.add_child(g)
 
 
-func _on_helikopteri_finished(me: int, santtu: int, quit: bool) -> void:
+func _on_helikopteri_finished(me: int, muut: Array, quit: bool) -> void:
+	var santtu: int = muut[0]
 	var g := _heli_game
 	_heli_game = null
 	if is_instance_valid(g):
@@ -21271,6 +21272,9 @@ func _drunk_tick(delta: float) -> void:
 ## (saunakorjaus, Siitarin pelit) ei vaihda tilaa "minigame":ksi, joten tila ei yksin kerro sitä.
 func _minigame_open() -> bool:
 	if _heli_game != null and is_instance_valid(_heli_game):  # helikopterikisa on mökin lapsi, ei mainin
+		return true
+	var pk = rikos_osa("porukka")  # porukan helikopterikisa on Keskimmäisen laiturin lapsi
+	if pk != null and pk.heli_peli != null and is_instance_valid(pk.heli_peli):
 		return true
 	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
 		return true
