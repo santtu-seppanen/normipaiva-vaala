@@ -1,16 +1,18 @@
 extends Node3D
-## Helikopterikisa (Paapeli, laituri saunan jälkeen): pelaaja ja Santtu seisovat alasti Paapelin laiturilla kasvot
-## Likaselle, ja kumpikin pyörittää lantiotaan. Löysät sukuelimet (character.gd _drape_genitals) heiluvat fysiikalla, ja
+## Helikopterikisa: pelaaja ja vastustajat seisovat alasti laiturilla kasvot järvelle, ja jokainen pyörittää lantiotaan.
+## Paapelin laiturilla saunan jälkeen vastassa on Santtu (oletus), Keskimmäisen laiturilla Joni ja Esa (rikos/porukka.gd:
+## vastustajat, repliikit, otsikko). Löysät sukuelimet (character.gd _drape_genitals) heiluvat fysiikalla, ja
 ## temppu mitataan peniksen kärjen liikkeestä (heilahdukset, kierrokset, pysähdys). Viisi temppua jojotemppujen tapaan:
 ## Heiluri, Tuulilasinpyyhin, Helikopteri, Kahdeksikko ja Torkku (+ tyylipiste Propellista). Kumpikin tekee tempun yhtä
-## aikaa; Santun lantiota ohjaa tekoäly samalla fysiikalla ja mittauksella. Kukaan ei koske toiseen.
-## Pelimaailmassa 3D:nä (main.gd _start_helikopteri lisää tämän mökin lapseksi laiturille). Kamera laiturin päästä
+## aikaa; vastustajien lantiota ohjaa tekoäly samalla fysiikalla ja mittauksella. Kukaan ei koske toiseen.
+## Pelimaailmassa 3D:nä (main.gd _start_helikopteri lisää tämän mökin lapseksi laiturille, porukka.gd Keskimmäisen laiturille). Kamera laiturin päästä
 ## järven puolelta, rajaus laskettu (päät ruudun yläreunaan, polvet alareunaan). Ruudun päällä vain käyttöliittymä:
 ## tilanne, temppukortti, heiluntamittarit (kärjen rata ylhäältä) ja näppäinhatut (hint_bar.gd).
 ## Akselit: solmun -Z on ranta, +Z järvi; hahmot katsovat järvelle (+Z), kamera on niiden edessä. Hahmon omassa
-## kehyksessä (pivot) eteen on -Z ja oikea +X. finished(me, santtu, quit) = loppupisteet.
+## kehyksessä (pivot) eteen on -Z ja oikea +X. Rivi solmun X-akselilla: vastustajat vasemmalla (ruudun vasen), pelaaja
+## oikealla. finished(me, muut, quit) = loppupisteet (muut vastustajien järjestyksessä).
 
-signal finished(me: int, santtu: int, quit: bool)
+signal finished(me: int, muut: Array, quit: bool)
 
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -30,21 +32,29 @@ const A_STILL := 0.1  # Torkku: pysähtynyt (kärjen heilunnan puolilaajuus 0,45
 const PROPELLI_HZ := 2.0  # Propelli: lantion kierrosta sekunnissa PROPELLI_AIKA:n ajan (tekoäly enintään 1,3)
 const PROPELLI_AIKA := 2.0
 const HZ_KIERTO := 1.1  # tekoälyn lantion kierrostahti ympyrätempuissa (penis seuraa ympyrää tätä tahtia)
-const SANTTU_C := Color(0.45, 0.75, 1.0)
+const VS_C := [Color(0.45, 0.75, 1.0), Color(0.55, 0.92, 0.5)]  # vastustajien värit järjestyksessä
 const ME_C := Color(1.0, 0.68, 0.3)
+const VALI := 0.74  # hahmojen väli rivissä (m)
+const RADAR_W := 205.0  # mittarisarake ruudun reunassa (px): kolmen hengen rajaus pitää hahmot sen sisäpuolella
 const TEMPUT := [
 	{"id": "heiluri", "nimi": "Heiluri", "ohje": "Lantio eteen ja taakse tasaisessa tahdissa.", "goal": 16, "yks": "heilahdusta"},
 	{"id": "pyyhin", "nimi": "Tuulilasinpyyhin", "ohje": "Lantio sivulta sivulle.", "goal": 16, "yks": "heilahdusta"},
 	{"id": "helikopteri", "nimi": "Helikopteri", "ohje": "Lantio ympyrää, aina samaan suuntaan.", "goal": 8, "yks": "kierrosta"},
 	{"id": "kahdeksikko", "nimi": "Kahdeksikko", "ohje": "Kierros yhteen suuntaan, sitten toiseen, vuorotellen.", "goal": 4,
 		"yks": "silmukkaa"},
-	{"id": "torkku", "nimi": "Torkku", "ohje": "Iso heilunta, ja Santun SEIS-huudosta pysäytys heti.", "goal": 1, "yks": ""},
+	{"id": "torkku", "nimi": "Torkku", "ohje": "Iso heilunta, ja SEIS-huudosta pysäytys heti.", "goal": 1, "yks": ""},
 ]
-const SANTTU_VOITTAA := ["Opettele, poika.", "Siinä näit, miten Paapelissa pyöritetään.", "Isän perintö, ei voi mitään.",
-	"Kato ja opi. Ranteesta... siis lantiosta."]
-const SAA_VOITTAA := ["Ookko sää treenannu tätä salaa?", "No nyt kävi tuuri.", "Tuuli oli mulle vastainen.",
-	"Mää annoin tasotusta."]
-const TASAN := ["Tasan. Joutsenetkaan ei osaa päättää.", "Tasapeli. Kumpikin heilu ku viimestä päivää."]
+## Repliikit (Santtu, Paapelin laituri); porukka.gd antaa omansa. Tempun jälkeen puhuu paras vastustaja.
+const SANTTU_REPLIIKIT := {
+	"alku": "Helikopterikisa! Viisi temppua, joutsenet tuomaroi. Häviäjä hakee kaljat.",
+	"voittaa": ["Opettele, poika.", "Siinä näit, miten Paapelissa pyöritetään.", "Isän perintö, ei voi mitään.",
+		"Kato ja opi. Ranteesta... siis lantiosta."],
+	"haviaa": ["Ookko sää treenannu tätä salaa?", "No nyt kävi tuuri.", "Tuuli oli mulle vastainen.", "Mää annoin tasotusta."],
+	"tasan": ["Tasan. Joutsenetkaan ei osaa päättää.", "Tasapeli. Kumpikin heilu ku viimestä päivää."],
+	"loppu_voitto": "Myönnetään. Sää oot Paapelin helikopterikuningas. Mää haen kaljat.",
+	"loppu_havio": "Paapelin helikopterikuningas puolusti titteliä. Kaljat, kiitos.",
+	"loppu_tasan": "Tasapeli. Kumpikin hakee oman kaljansa.",
+}
 
 
 class Esiintyja:
@@ -83,6 +93,7 @@ class Esiintyja:
 	var ai_hz := 1.6
 	var ai_ph := 0.0
 	var sparks: Array = []
+	var col := ME_C
 	var r_max := 0.0
 	var lepo_liike := 0.0  # kärjen heilunnan laajuus seistessä paikallaan (intron loppu)
 	var liike_min := INF
@@ -94,10 +105,15 @@ class Esiintyja:
 
 var player_look: Dictionary = {}
 var santtu_look: Dictionary = {}
+var vastustajat: Array = []  # [{"nimi", "look"}]; tyhjä = Santtu (santtu_look)
+var repliikit: Dictionary = SANTTU_REPLIIKIT
+var otsikko := "HELIKOPTERIKISA"
 var drunk := 0.0
-var autopilot := false  # testi: pelaajan lantiota ohjaa sama tekoäly kuin Santun (täysi taito)
+var autopilot := false  # testi: pelaajan lantiota ohjaa sama tekoäly kuin vastustajien (täysi taito)
 var _me: Esiintyja
-var _sa: Esiintyja
+var _sa: Esiintyja  # ensimmäinen vastustaja (SEIS-huuto ja alkupuhe)
+var _vs: Array = []  # vastustajat rivissä vasemmalta
+var _xs: Array = []  # hahmojen x rivissä (vastustajat, sitten pelaaja)
 var _cam: Camera3D
 var _prev_cam: Camera3D
 var _hud: CanvasLayer
@@ -109,13 +125,14 @@ var _phase := "intro"
 var _ti := 0
 var _say := ""
 var _say_t := 0.0
+var _say_e: Esiintyja
 var _info := ""
 var _mouse_t := 9.0
 var _eye := Vector3.ZERO
 var _look := Vector3.ZERO
 var _seis := false
 var log_rivit: Array = []  # testiä varten: temppujen tulosrivit
-var tulokset: Array = []  # testiä varten: [temppu, pelaajan pisteet, Santun pisteet]
+var tulokset: Array = []  # testiä varten: [temppu, pelaajan pisteet, vastustajien pisteet...]
 
 
 func _ready() -> void:
@@ -125,12 +142,27 @@ func _ready() -> void:
 	_cam.fov = 50.0
 	add_child(_cam)
 	_cam.current = true
-	_sa = _make("Santtu", santtu_look if not santtu_look.is_empty() else Looks.PLAYER, -0.37)
-	_me = _make("Sää", player_look if not player_look.is_empty() else Looks.player(), 0.37)
+	if vastustajat.is_empty():
+		vastustajat = [{"nimi": "Santtu", "look": santtu_look if not santtu_look.is_empty() else Looks.PLAYER}]
+	var n := vastustajat.size() + 1
+	for i in n:
+		_xs.append((i - (n - 1) / 2.0) * VALI)
+	for i in vastustajat.size():
+		var v: Dictionary = vastustajat[i]
+		var e := _make(v.nimi, v.look, _xs[i])
+		e.col = VS_C[i % VS_C.size()]
+		_vs.append(e)
+	_sa = _vs[0]
+	_me = _make("Sää", player_look if not player_look.is_empty() else Looks.player(), _xs[n - 1])
 	_frame_cam()
 	_cam.look_at_from_position(to_global(_eye), to_global(_look))
 	_build_hud()
-	_puhu("Helikopterikisa! Viisi temppua, joutsenet tuomaroi. Häviäjä hakee kaljat.", 3.6)
+	_puhu(repliikit.alku, 3.6)
+
+
+## Kaikki esiintyjät: vastustajat ja pelaaja.
+func _kaikki() -> Array:
+	return _vs + [_me]
 
 
 ## Hahmo omaan kehykseensä (pivot) kasvot järvelle (+Z): pivotin -Z on hahmon eteen.
@@ -147,8 +179,9 @@ func _make(nimi: String, look: Dictionary, x: float) -> Esiintyja:
 
 
 ## Rajaus laskemalla: kokeillaan kameran korkeuksia, etäisyyksiä ja katsepisteitä hahmojen edessä (+Z) ja valitaan se,
-## jossa korkeampi pää osuu ruudun yläreunaan (y 0,07), polvet alareunaan (0,97) ja hahmojen väli keskelle. Haara on
-## silloin keskellä ja penis noin 70 px.
+## jossa korkein pää osuu ruudun yläreunaan (y 0,07), polvet alareunaan (0,97) ja rivin keskikohta keskelle. Kahdella
+## hahmolla penis on noin 70 px. Kolmella keskimmäisen pää olisi temppukortin alla ja reunimmaiset mittarien alla: pää
+## kortin alapuolelle (0,30) ja reunimmaisten kyynärpäät mittarisarakkeiden väliin (_radar_c); penis noin 55 px.
 func _frame_cam() -> void:
 	var size := Vector2(get_viewport().get_visible_rect().size)
 	var best := INF
@@ -160,17 +193,25 @@ func _frame_cam() -> void:
 				_cam.look_at_from_position(to_global(eye), to_global(look))
 				var err := 0.0
 				var ok := true
-				for x in [-0.37, 0.37]:
+				var head := INF
+				for x: float in _xs:
 					for pt: Vector3 in [Vector3(x, 1.9, 0), Vector3(x, 0.48, 0)]:
 						if _cam.is_position_behind(to_global(pt)):
 							ok = false
+					if ok:
+						head = minf(head, _cam.unproject_position(to_global(Vector3(x, 1.9, 0))).y)
 				if not ok:
 					continue
-				var head := minf(_cam.unproject_position(to_global(Vector3(-0.37, 1.9, 0))).y,
-					_cam.unproject_position(to_global(Vector3(0.37, 1.9, 0))).y)
 				var knee := _cam.unproject_position(to_global(Vector3(0, 0.48, 0))).y
 				var mid := _cam.unproject_position(to_global(Vector3(0, 0.9, 0))).x
-				err = absf(head / size.y - 0.07) + absf(knee / size.y - 0.97) + absf(mid / size.x - 0.5)
+				if _xs.size() <= 2:
+					err = absf(head / size.y - 0.07) + absf(knee / size.y - 0.97) + absf(mid / size.x - 0.5)
+				else:
+					# Reunimmaisten kyynärpäät (0,5 m sivuun lantion korkeudella) mittarisarakkeiden väliin.
+					var vasen := _cam.unproject_position(to_global(Vector3(_xs[0] - 0.5, 1.05, 0))).x / size.x
+					var oikea := _cam.unproject_position(to_global(Vector3(_xs[-1] + 0.5, 1.05, 0))).x / size.x
+					err = absf(head / size.y - 0.30) + absf(knee / size.y - 0.97) + absf(mid / size.x - 0.5) \
+						+ (maxf(0.0, RADAR_W / size.x - vasen) + maxf(0.0, oikea - 1.0 + RADAR_W / size.x)) * 10.0
 				if err < best:
 					best = err
 					_eye = eye
@@ -198,9 +239,10 @@ func _input(ev: InputEvent) -> void:
 		_mouse_t = 0.0
 
 
-func _puhu(s: String, t := 2.6) -> void:
+func _puhu(s: String, t := 2.6, kuka: Esiintyja = null) -> void:
 	_say = s
 	_say_t = t
+	_say_e = kuka if kuka != null else _sa
 
 
 func _temppu() -> Dictionary:
@@ -218,14 +260,14 @@ func _process(delta: float) -> void:
 	var skip := Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("interact")
 	var tid: String = _temppu().id
 	var me_t := Vector2.ZERO
-	var sa_t := Vector2.ZERO
+	var ai_t := {}  # vastustaja -> lantion ohjaus
 	match _phase:
 		"intro":
 			if _pt > 1.5:
-				for e: Esiintyja in [_me, _sa]:
+				for e: Esiintyja in _kaikki():
 					e.rest_sum += _tip_dir(e)
 			if _pt > 3.6 or (skip and _pt > 1.8):
-				for e: Esiintyja in [_me, _sa]:
+				for e: Esiintyja in _kaikki():
 					var lo := Vector2(INF, INF)
 					var hi := -lo
 					for q: Vector2 in e.trail.slice(-30):
@@ -243,9 +285,10 @@ func _process(delta: float) -> void:
 				_seis = true
 				_puhu("SEIS!", 1.2)
 				Sfx.play("alert", -6.0, 1.2)
-			sa_t = _ai(_sa, tid, delta)
+			for v: Esiintyja in _vs:
+				ai_t[v] = _ai(v, tid, delta)
 			me_t = _ai(_me, tid, delta) if autopilot else _player_input()
-			for e: Esiintyja in [_me, _sa]:
+			for e: Esiintyja in _kaikki():
 				_measure(e, tid, delta)
 			if _pt >= aika:
 				_finish_trick()
@@ -260,10 +303,10 @@ func _process(delta: float) -> void:
 			if _pt > 4.5 or (skip and _pt > 1.5):
 				_end(false)
 				return
-	for e: Esiintyja in [_me, _sa]:
+	for e: Esiintyja in _kaikki():
 		if _phase != "tee":
 			_measure_idle(e)
-		_drive(e, me_t if e == _me else sa_t, delta)
+		_drive(e, me_t if e == _me else ai_t.get(e, Vector2.ZERO), delta)
 		MG.sparks_step(e.sparks, delta)
 	_cam.look_at_from_position(to_global(_eye), to_global(_look))
 	if _phase == "tee" and not autopilot:
@@ -281,7 +324,7 @@ func _next_phase(p: String) -> void:
 
 func _start_trick() -> void:
 	_seis = false
-	for e: Esiintyja in [_me, _sa]:
+	for e: Esiintyja in _kaikki():
 		e.count = 0
 		e.sgn = 0
 		e.peak = 0.0
@@ -307,9 +350,9 @@ func _start_trick() -> void:
 		e.kierto_abs = 0.0
 		e.huiput.clear()
 		e.ai_ph = 0.0
-		# Santun taito vaihtelee tempusta toiseen: voima ja tahti (sivuun resonanssista heilunta jää pienemmäksi).
-		e.ai_amp = randf_range(0.55, 1.0) if e == _sa else 1.0
-		e.ai_hz = (HZ_KIERTO if _temppu().id in ["helikopteri", "kahdeksikko"] else 1.6) * (randf_range(0.85, 1.15) if e == _sa else 1.0)
+		# Vastustajan taito vaihtelee tempusta toiseen: voima ja tahti (sivuun resonanssista heilunta jää pienemmäksi).
+		e.ai_amp = randf_range(0.55, 1.0) if e != _me else 1.0
+		e.ai_hz = (HZ_KIERTO if _temppu().id in ["helikopteri", "kahdeksikko"] else 1.6) * (randf_range(0.85, 1.15) if e != _me else 1.0)
 	_next_phase("tee")
 	Sfx.play("whoosh", -8.0, 0.9)
 
@@ -539,7 +582,7 @@ func _measure(e: Esiintyja, tid: String, delta: float) -> void:
 				e.stop_t = _pt - SEIS_T
 	if e.count > before:
 		var at := _radar_c(e)
-		MG.sparks_burst(e.sparks, at + e.d * 50.0, ME_C if e == _me else SANTTU_C, 8)
+		MG.sparks_burst(e.sparks, at + e.d * 50.0, e.col, 8)
 		if e == _me:
 			Sfx.play("whoosh", -16.0, randf_range(1.1, 1.4))
 
@@ -557,46 +600,76 @@ func _score(e: Esiintyja, t: Dictionary) -> int:
 
 func _finish_trick() -> void:
 	var t := _temppu()
-	for e: Esiintyja in [_me, _sa]:
+	for e: Esiintyja in _kaikki():
 		e.score = _score(e, t)
 		e.total += e.score + (1 if e.propelli else 0)
-	var rivi := "HELI %s: sää %d (%d%s) santtu %d (%d%s), santtu taito %.2f tahti %.2f" % [t.id, _me.score, _me.count,
-		" propelli" if _me.propelli else "", _sa.score, _sa.count, " propelli" if _sa.propelli else "", _sa.ai_amp, _sa.ai_hz]
+	var osat := ["sää %d (%d%s)" % [_me.score, _me.count, " propelli" if _me.propelli else ""]]
+	for v: Esiintyja in _vs:
+		osat.append("%s %d (%d%s, taito %.2f tahti %.2f)" % [v.nimi.to_lower(), v.score, v.count, " propelli" if v.propelli else "",
+			v.ai_amp, v.ai_hz])
+	var rivi := "HELI %s: %s" % [t.id, ", ".join(osat)]
 	if t.id == "torkku":
-		rivi += " lepoliike sää %.3f santtu %.3f, pienin liike SEIS jälkeen sää %.3f santtu %.3f," % [_me.lepo_liike,
-			_sa.lepo_liike, _me.liike_min, _sa.liike_min]
-		rivi += " torkku sää stop %.2f s iso %s (huippu %.2f), santtu stop %.2f s iso %s (huippu %.2f)" % [_me.stop_t, _me.big,
-			_me.peak_amp, _sa.stop_t, _sa.big, _sa.peak_amp]
-	rivi += " | r_max sää %.2f santtu %.2f, kierroskulma sää %.1f (abs %.1f, r>R %d%%) santtu %.1f (abs %.1f, r>R %d%%), huiput [pää, sivu] sää %s santtu %s" % [
-		_me.r_max, _sa.r_max, _me.acc / TAU, _me.kierto_abs / TAU, 100 * _me.n_r / maxi(1, _me.n_all), _sa.acc / TAU,
-		_sa.kierto_abs / TAU, 100 * _sa.n_r / maxi(1, _sa.n_all), _me.huiput.slice(0, 8), _sa.huiput.slice(0, 8)]
+		rivi += " | torkku:"
+		for e: Esiintyja in _kaikki():
+			rivi += " %s lepoliike %.3f, pienin liike SEIS jälkeen %.3f, stop %.2f s iso %s (huippu %.2f);" % [e.nimi.to_lower(),
+				e.lepo_liike, e.liike_min, e.stop_t, e.big, e.peak_amp]
+	rivi += " | r_max, kierroskulma (abs, r>R), huiput [pää, sivu]:"
+	for e: Esiintyja in _kaikki():
+		rivi += " %s %.2f %.1f (%.1f, %d%%) %s;" % [e.nimi.to_lower(), e.r_max, e.acc / TAU, e.kierto_abs / TAU,
+			100 * e.n_r / maxi(1, e.n_all), e.huiput.slice(0, 8)]
 	log_rivit.append(rivi)
-	tulokset.append([t.id, _me.score, _sa.score])
+	var tul: Array = [t.id, _me.score]
+	for v: Esiintyja in _vs:
+		tul.append(v.score)
+	tulokset.append(tul)
 	print(rivi)
-	if _me.score > _sa.score:
-		_puhu(SAA_VOITTAA.pick_random(), 2.8)
+	var paras: Esiintyja = _vs[0]
+	for v: Esiintyja in _vs:
+		if v.score > paras.score:
+			paras = v
+	if _me.score > paras.score:
+		_puhu(repliikit.haviaa.pick_random(), 2.8, paras)
 		Sfx.palaute("onnistuminen")
-	elif _sa.score > _me.score:
-		_puhu(SANTTU_VOITTAA.pick_random(), 2.8)
+	elif paras.score > _me.score:
+		_puhu(repliikit.voittaa.pick_random(), 2.8, paras)
 		Sfx.palaute("virhe")
 	else:
-		_puhu(TASAN.pick_random(), 2.8)
-	_info = "%s: sää %d, Santtu %d%s" % [t.nimi, _me.score, _sa.score, "  (Propelli +1)" if _me.propelli else ""]
+		_puhu(repliikit.tasan.pick_random(), 2.8, paras)
+	_info = "%s: %s%s" % [t.nimi, _pisteet("score"), "  (Propelli +1)" if _me.propelli else ""]
 	_next_phase("tulos")
+
+
+## "sää 7, Joni 5, Esa 9" (kenttä score tai total).
+func _pisteet(kentta: String) -> String:
+	var osat := ["sää %d" % _me.get(kentta)]
+	for v: Esiintyja in _vs:
+		osat.append("%s %d" % [v.nimi, v.get(kentta)])
+	return ", ".join(osat)
+
+
+func _muut() -> Array:
+	return _vs.map(func(v: Esiintyja) -> int: return v.total)
 
 
 func _final() -> void:
 	_next_phase("loppu")
-	if _me.total > _sa.total:
-		_puhu("Myönnetään. Sää oot Paapelin helikopterikuningas. Mää haen kaljat.", 4.5)
+	var paras: Esiintyja = _vs[0]
+	for v: Esiintyja in _vs:
+		if v.total > paras.total:
+			paras = v
+	if _me.total > paras.total:
+		_puhu(repliikit.loppu_voitto, 4.5, paras)
 		Sfx.palaute("voitto")
-	elif _sa.total > _me.total:
-		_puhu("Paapelin helikopterikuningas puolusti titteliä. Kaljat, kiitos.", 4.5)
+	elif repliikit.has("loppu_paasi") and _me.total > (_muut().min() as int):  # voitti edes yhden (porukka.gd)
+		_puhu(repliikit.loppu_paasi, 4.5, paras)
+		Sfx.palaute("onnistuminen")
+	elif paras.total > _me.total:
+		_puhu(repliikit.loppu_havio, 4.5, paras)
 		Sfx.palaute("havio")
 	else:
-		_puhu("Tasapeli. Kumpikin hakee oman kaljansa.", 4.5)
-	_info = "Loppupisteet: sää %d, Santtu %d" % [_me.total, _sa.total]
-	print("HELI loppu: sää %d, santtu %d" % [_me.total, _sa.total])
+		_puhu(repliikit.loppu_tasan, 4.5, paras)
+	_info = "Loppupisteet: %s" % _pisteet("total")
+	print("HELI loppu: %s" % _pisteet("total").to_lower())
 
 
 func _end(quit: bool) -> void:
@@ -604,13 +677,17 @@ func _end(quit: bool) -> void:
 		return
 	if is_instance_valid(_prev_cam):
 		_prev_cam.current = true
-	finished.emit(_me.total, _sa.total, quit)
+	finished.emit(_me.total, _muut(), quit)
 	queue_free()
 
 
+## Mittarit reunoille alas: pelaaja oikealla, vastustajat vasemmalla allekkain (ensimmäinen ylinnä, kuten rivissä
+## vasemmalta).
 func _radar_c(e: Esiintyja) -> Vector2:
 	var s := _hud_c.size if _hud_c != null else Vector2(1280, 720)
-	return Vector2(110.0 if e == _sa else s.x - 110.0, s.y - 150.0)
+	if e == _me:
+		return Vector2(s.x - 110.0, s.y - 150.0)
+	return Vector2(110.0, s.y - 150.0 - 222.0 * (_vs.size() - 1 - _vs.find(e)))
 
 
 func _draw_hud() -> void:
@@ -618,10 +695,11 @@ func _draw_hud() -> void:
 	var s := ci.size
 	var font := ThemeDB.fallback_font
 	var t := _temppu()
-	var head := "HELIKOPTERIKISA · %s · sää %d, Santtu %d" % [("temppu %d/%d: %s" % [_ti + 1, TEMPUT.size(), t.nimi])
-		if _phase in ["kortti", "tee", "tulos"] else ("alkaa" if _phase == "intro" else "loppu"), _me.total, _sa.total]
-	MG.box(ci, Rect2((s.x - 640) / 2.0, 14, 640, 40), Color(0.08, 0.07, 0.06, 0.8), 8)
-	ci.draw_string(font, Vector2((s.x - 640) / 2.0, 41), head, HORIZONTAL_ALIGNMENT_CENTER, 640, 18, Color(1, 0.97, 0.9))
+	var head := "%s · %s · %s" % [otsikko, ("temppu %d/%d: %s" % [_ti + 1, TEMPUT.size(), t.nimi])
+		if _phase in ["kortti", "tee", "tulos"] else ("alkaa" if _phase == "intro" else "loppu"), _pisteet("total")]
+	var hw := maxf(640.0, font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 40.0)
+	MG.box(ci, Rect2((s.x - hw) / 2.0, 14, hw, 40), Color(0.08, 0.07, 0.06, 0.8), 8)
+	ci.draw_string(font, Vector2((s.x - hw) / 2.0, 41), head, HORIZONTAL_ALIGNMENT_CENTER, hw, 18, Color(1, 0.97, 0.9))
 	if _phase == "kortti":
 		var r := Rect2((s.x - 520) / 2.0, 70, 520, 118)
 		MG.box(ci, r, Color(0.98, 0.94, 0.82, 0.95), 10, 4, Color(0.35, 0.25, 0.15), 2)
@@ -646,10 +724,10 @@ func _draw_hud() -> void:
 		ci.draw_string(font, Vector2((s.x - w) / 2.0, 100), _info, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(0.2, 0.14, 0.08))
 	elif _phase == "tee" and _info != "" and _me.propelli:
 		ci.draw_string(font, Vector2(s.x - 300, s.y - 268), "PROPELLI! +1", HORIZONTAL_ALIGNMENT_CENTER, 380, 22, ME_C)
-	for e: Esiintyja in [_sa, _me]:
+	for e: Esiintyja in _kaikki():
 		_draw_radar(ci, e, t)
-	if _say_t > 0.0 and _say != "":
-		var hp: Vector3 = _sa.ch.to_global(_sa.ch.bone_position("Head")) + Vector3(0, 0.02, 0)
+	if _say_t > 0.0 and _say != "" and _say_e != null:
+		var hp: Vector3 = _say_e.ch.to_global(_say_e.ch.bone_position("Head")) + Vector3(0, 0.02, 0)
 		var tail := _cam.unproject_position(hp) + Vector2(-22, 18)  # suun vasen puoli
 		# Kupla puhujan pään alle vasemmalle (pää on ruudun yläreunassa), nuoli suuhun. Rivitetty teksti mitataan
 		# fontilla; kupla pysyy temppukortin ja tuloslaatikon alapuolella.
@@ -657,17 +735,18 @@ func _draw_hud() -> void:
 		var ts := font.get_multiline_string_size(_say, HORIZONTAL_ALIGNMENT_CENTER, w - 36.0, 20)
 		var bh := ts.y + 22.0
 		var top_min := 196.0 if _phase == "kortti" else (124.0 if _phase in ["tulos", "loppu"] else 86.0)
-		var br := Rect2(clampf(tail.x - w + 40.0, 16.0, s.x - w - 16.0), clampf(tail.y + 34.0, top_min, s.y - bh - 120.0), w, bh)
+		var vasen := RADAR_W + 8.0 if _vs.size() > 1 else 16.0  # kolmen hengen kisassa kupla mittarisarakkeen oikealle puolelle
+		var br := Rect2(clampf(tail.x - w + 40.0, vasen, s.x - w - 16.0), clampf(tail.y + 34.0, top_min, s.y - bh - 120.0), w, bh)
 		MG.bubble(ci, br, tail, "", 20)
 		ci.draw_multiline_string(font, br.position + Vector2(18, 11 + 20 * 0.95), _say, HORIZONTAL_ALIGNMENT_CENTER, w - 36.0, 20,
 			-1, Color(0.1, 0.08, 0.06))
 
 
 ## Heiluntamittari: kärjen rata ylhäältä (oma kehys: ylös = hahmon eteen, kamerasta katsottuna peilattuna), tavoite ja
-## edistyminen. Santun mittari vasemmalla (Santtu seisoo ruudun vasemmalla), oma oikealla.
+## edistyminen. Vastustajien mittarit vasemmalla (he seisovat ruudun vasemmalla), oma oikealla.
 func _draw_radar(ci: CanvasItem, e: Esiintyja, t: Dictionary) -> void:
 	var c := _radar_c(e)
-	var col := ME_C if e == _me else SANTTU_C
+	var col := e.col
 	var rr := 62.0
 	var font := ThemeDB.fallback_font
 	MG.box(ci, Rect2(c - Vector2(92, 104), Vector2(184, 212)), Color(0.08, 0.07, 0.06, 0.72), 10)
