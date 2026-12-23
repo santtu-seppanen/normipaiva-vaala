@@ -342,7 +342,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 		if nm.begins_with("short") or nm.begins_with("long") or nm.begins_with("bob") or nm.begins_with("ponytail") or nm.begins_with("braid") or nm.begins_with("afro"):
 			show = nm == hair_name
 			if show:
-				_mpfb_hair(mi, hair_color)
+				# Mummon permanentti (look.perm, perm_col): valkoinen hieman tummempana, muuten suortuvat palavat puhki auringossa.
+				_mpfb_hair(mi, (look.get("perm", look.get("perm_col", hair_color)) as Color).darkened(0.12) if kampaus == "mummo" else hair_color)
 		elif nm.begins_with("shoes"):
 			show = nm == "shoes%02d" % shoe_n
 			if show:

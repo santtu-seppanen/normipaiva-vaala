@@ -3,9 +3,10 @@ extends Node3D
 ##   kampaus_<tyyli>_<kulma>: pää ja hartiat edestä (0), viistosta (45), sivulta (90) ja takaa (180)
 ##   vaihtelu_<rivi>_edesta | _takaa: sivuhahmojen lookeja (valitse) kuusi rinnakkain
 ##   lakki_<tyyli>: olkihattu, pipo ja lippis tyylin päällä
+##   mummo_<nro>_<kulma>: pelin permanenttilookit läheltä, kaksi viimeistä huopahatulla
 ## Tarkistukset (TESTI VIKA): yksi näkyvä hiusverkko hahmoa kohti, ei toista tukkaa (curls, long_hair, braid) sen päällä,
 ## sama look antaa saman kampauksen ja hiuspisteet pysyvät kasvojen ulkopuolella (silmien ja suun edusta vapaana).
-## KA_OSAT=tyylit,vaihtelu,lakit (oletus kaikki). KAMPAUS_LOKI=1: muotoilun kesto. Ajo: tools/testit/aja.sh tscn ...
+## KA_OSAT=tyylit,vaihtelu,lakit,mummot (oletus kaikki). KAMPAUS_LOKI=1: muotoilun kesto. Ajo: tools/testit/aja.sh tscn ...
 const Looks := preload("res://scripts/looks.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const Kampaus := preload("res://scripts/kampaus.gd")
@@ -93,13 +94,15 @@ func _tarkista(c: Node3D, nimi: String) -> void:
 func _run() -> void:
 	var osat := OS.get_environment("KA_OSAT")
 	if osat == "":
-		osat = "tyylit,vaihtelu,lakit"
+		osat = "tyylit,vaihtelu,lakit,mummot"
 	if "tyylit" in osat:
 		await _tyylit()
 	if "vaihtelu" in osat:
 		await _vaihtelu()
 	if "lakit" in osat:
 		await _lakit()
+	if "mummot" in osat:
+		await _mummot()
 	_yksi_tukka()
 	print("KAMPAUKSET valmis: %d vikaa" % vikoja if vikoja > 0 else "KAMPAUKSET valmis: ei vikoja")
 	get_tree().quit()
@@ -119,6 +122,35 @@ func _yksi_tukka() -> void:
 	print("KAMPAUKSET verkkoja ilman lisätukkaa %d, avainten kanssa %d" % [maara[0], maara[1]])
 	if maara[0] != maara[1]:
 		_vika("curls, long_hair tai braid tekee toisen tukan MPFB-rungolle (%d -> %d verkkoa)" % [maara[0], maara[1]])
+
+
+## Pelin permanenttilookit (look.perm, look.perm_col) samoin kutsuin kuin pelissä: tukka on hiusverkko (kampaus "mummo")
+## eikä vanhan mallin irtokiharoita (MultiMesh). Viimeiset kaksi huopahatulla.
+func _mummot() -> void:
+	var lookit := [Looks.MUMMOT[0], Looks.MUMMOT[1], Looks.MUMMOT[2],
+		(load("res://scripts/kolmio_kohtaus.gd") as GDScript).get_script_constant_map()["RESIDENTS"]["Mummo kepin kanssa"],
+		(load("res://scripts/teatteri_game.gd") as GDScript).get_script_constant_map()["ACTORS"]["hilma"]["look"], Looks.MUMMOT[2], Looks.MUMMOT[1]]
+	for i in lookit.size():
+		var look: Dictionary = lookit[i]
+		var c: Node3D = Looks.make(self, look)
+		var k := float(look.get("height", 1.8)) / 1.8
+		if look.has("perm"):
+			Looks.add_perm(c, look.perm, k, i >= 5)
+		if i >= 5:
+			Looks.add_felt_hat(c, look.get("hat", Color(0.2, 0.22, 0.3)), k)
+		c.play("Idle", 0.0)
+		_tarkista(c, "mummo %d" % i)
+		if c.kampaus != "mummo" or not c.find_children("*", "MultiMeshInstance3D", true, false).is_empty():
+			_vika("mummo %d: kampaus '%s', irtokiharoita %d" % [i, c.kampaus, c.find_children("*", "MultiMeshInstance3D", true, false).size()])
+		for f in 3:
+			await get_tree().process_frame
+		var paa: Vector3 = c.to_global(c.bone_position("Head")) + Vector3(0, 0.07, 0)
+		for a: int in [0, 45, 90, 180]:
+			cam.position = paa + Vector3(sin(deg_to_rad(a)), 0.08, -cos(deg_to_rad(a))) * 0.95
+			cam.look_at(paa)
+			await _kuva("mummo_%d_%d" % [i, a])
+		c.queue_free()
+		await get_tree().process_frame
 
 
 func _tyylit() -> void:

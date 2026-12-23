@@ -24,6 +24,8 @@ static var _verkot := {}  # lähdeverkon tunnus + tyyli -> muotoiltu verkko (Luk
 ## - kaanto: latvojen kääntö ulos (+) tai sisään (-) leikkauksen yläpuolella
 ## - sekaisin: laineen vaiheen vaihtelu pään ympäri (1 = säännöllinen laine, 2 = permanentin kiharat eri tahtiin)
 ## - nuttura: poninhännän tilalle nuttura (säde), letti: poninhännän tilalle kolmen suortuvan letti (leveys tyvessä)
+## - kaarella: laine mitataan päälaelta hiusta pitkin kaarena eikä pystysuoraan (laineet myös päälaella)
+## - ylos: leikkausreunan nousu ohimoilla (m)
 ## - suortuvat: suortuvakuvion vahvuus (0 = vain mallin tekstuuri)
 ## - takaa: takaraivon tukan kohotus (hännän alta paljastuvassa kohdassa päänahka näkyisi läpi)
 ## - kiilto, karheus, hohde, hehku: varjostimen arvot (mpfb_hair.gdshader)
@@ -54,6 +56,10 @@ const TYYLIT := {
 	"polkka": {"malli": "long01", "pituus": 0.255, "ripsu": 0.006, "aalto": 0.25, "tuuhea": 0.014, "laki": 0.006, "kaanto": -0.014},
 	# Lyhyt polkka, jossa otsatukka: mallin oma sivulle kammattu etutukka peittäisi toisen silmän, joten se lyhennetään kulmiin.
 	"otsis": {"malli": "bob02", "suortuvat": 0.0, "otsa": 0.42},
+	# Mummot (look.perm, look.perm_col): lyhyt tiheälaineinen permanentti korvien yli niskaan.
+	"mummo": {"malli": "long01", "pituus": 0.19, "ripsu": 0.012, "aalto": 0.35, "ylos": 0.045, "tuuhea": 0.02, "tuuhea_alku": 0.0,
+		"laki": 0.018, "laine": 0.0075, "jakso": 0.046, "sivu": 0.007, "alku": 0.0, "kaarella": true, "sekaisin": 2.0, "kaanto": -0.02,
+		"kiilto": 0.15, "varjo": 0.4},
 }
 
 
@@ -77,11 +83,13 @@ static func valitse(look: Dictionary, kind: String) -> String:
 	if look.has("kampaus"):
 		return String(look.kampaus) if TYYLIT.has(String(look.kampaus)) else ""
 	var hair := String(look.get("hair", ""))
+	if kind.begins_with("f_") and (look.has("perm") or look.has("perm_col")):
+		return "mummo"
 	if look.get("braid", false) and kind.begins_with("f_"):
 		return "letti"
 	if not kind.begins_with("f_") or not VAIHTELU.has(hair):
 		return ""
-	for avain: String in ["mpfb_hair", "curls", "perm_col", "old"]:
+	for avain: String in ["mpfb_hair", "curls", "old"]:
 		if look.has(avain):
 			return "otsis" if avain == "old" and hair == "Hair_Buns" else ""  # tukka on tehty muuten tai hahmo on mummo
 	var col: Color = look.get("hair_color", Color.BLACK)
@@ -133,6 +141,7 @@ static func pue(c: Node3D, tyyli: String) -> void:
 		hm.set_shader_parameter("katko_y", float(out.get_meta("laki_y")) - float(ty.pituus))
 		hm.set_shader_parameter("katko_ripsu", float(ty.get("ripsu", 0.0)))
 		hm.set_shader_parameter("katko_kaari", float(ty.get("kaari", 0.0)))
+		hm.set_shader_parameter("katko_ylos", Vector2(float(ty.get("ylos", 0.0)), float(out.get_meta("kallo_z"))))
 	hm.set_shader_parameter("suortuvat", float(ty.get("suortuvat", 1.0)))
 	hm.set_shader_parameter("sisus", 1.0 if String(ty.malli) == "long01" else 0.0)
 	hm.set_shader_parameter("kirkkain", 1.15)
@@ -175,7 +184,10 @@ static func _muotoile(src: ArrayMesh, to_body: Transform3D, ty: Dictionary, paa:
 		if arr[Mesh.ARRAY_COLOR] != null:
 			urat = arr[Mesh.ARRAY_COLOR]
 			arr[Mesh.ARRAY_COLOR] = null
-		if float(ty.get("laine", 0.0)) > 0.0 and float(ty.get("jakso", 0.12)) < 0.12:
+		if float(ty.get("jakso", 0.12)) < 0.06:  # tiheä laine: pisteväli 2 cm -> 5 mm, leikattu osa pois ensin
+			arr[Mesh.ARRAY_INDEX] = _lyhenna(arr, to_body, top - float(ty.pituus) - 0.03)
+			arr = _tihenna(_tihenna(arr, luita), luita)
+		elif float(ty.get("laine", 0.0)) > 0.0 and float(ty.get("jakso", 0.12)) < 0.12:
 			arr = _tihenna(arr, luita)
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
@@ -210,8 +222,25 @@ static func _muotoile(src: ArrayMesh, to_body: Transform3D, ty: Dictionary, paa:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, liput)
 		out.surface_set_material(s, src.surface_get_material(s))
 	out.set_meta("laki_y", top)
+	out.set_meta("kallo_z", float(g.zc))
 	out.set_meta("hevari_lepo", true)  # lepopaikka on jo CUSTOM0:ssa (Asu._lepo_kopio ei kopioi uudestaan)
 	return out
+
+
+## Kolmiot, joista jokin piste on korkeuden y yläpuolella (rungon avaruus): leikattua osaa ei turhaan tihennetä.
+static func _lyhenna(arr: Array, to_body: Transform3D, y: float) -> PackedInt32Array:
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ix := PackedInt32Array()
+	if arr[Mesh.ARRAY_INDEX] != null:
+		ix = arr[Mesh.ARRAY_INDEX]
+	else:
+		for i in vs.size():
+			ix.append(i)
+	var uusi := PackedInt32Array()
+	for t in range(0, ix.size(), 3):
+		if (to_body * vs[ix[t]]).y > y or (to_body * vs[ix[t + 1]]).y > y or (to_body * vs[ix[t + 2]]).y > y:
+			uusi.append_array(PackedInt32Array([ix[t], ix[t + 1], ix[t + 2]]))
+	return uusi
 
 
 ## Jakaa jokaisen kolmion neljään (reunojen keskipisteet): mallin pisteväli on n. 2 cm, ja laine piirtyisi sillä
@@ -587,6 +616,8 @@ static func _laine(p: Vector3, g: Dictionary, ty: Dictionary) -> Vector2:
 		return Vector2.ZERO
 	var d: float = float(g.top) - p.y
 	var alku: float = ty.get("alku", 0.1)
+	if ty.get("kaarella", false):  # matka päälaelta kallon pintaa pitkin (säde 10 cm), sen alla pystysuoraan
+		d = 0.1 * acos(clampf(_ulos(p, g).y, -1.0, 1.0)) + maxf(d - 0.1, 0.0)
 	var wl := smoothstep(alku, alku + 0.08, d) * _etu(p, g)
 	var th := atan2(p.x, -(p.z - float(g.zc)))
 	var sekaisin: float = ty.get("sekaisin", 1.0)  # 1 = säännöllinen laine, isompi = kiharat eri tahtiin (permanentti)

@@ -1579,7 +1579,7 @@ leikattu MPFB-tukka) poistettiin 2026-12-23: se näytti peruukilta, ja takaa nä
   `braid` antaa letin. `kampaus: ""` pitää mallin oman muodon. `curls`, `long_hair` ja `Looks.add_braid` koskevat enää vain
   vanhaa hahmomallia (ei MPFB-runkoa).
 - **Tyylit** (`TYYLIT`): `glamour` (Minttu), `hevari` (Katja), `pommi` (Sinikka), `ponnari` (Helena), `permis` (tanssija),
-  `suora`, `laine`, `olkapaa`, `polkka`, `otsis`, `nuttura` ja `letti`. Avaimet on selitetty tiedostossa.
+  `suora`, `laine`, `olkapaa`, `polkka`, `otsis`, `nuttura`, `letti` ja `mummo`. Avaimet on selitetty tiedostossa.
 - **Muotoilu** (`Character.setup` -> `Kampaus.pue`, ennen hattuja): pisteet siirretään lepoasennossa paikan funktiolla
   (`_kentta`: tuuheus, päälaen kohotus, laineet, latvojen kääntö; otsan hiusrajalla siirtymä on nolla) ja normaalit
   lasketaan kentän derivaatasta. Tiheillä laineilla kolmiot jaetaan neljään (`_tihenna`). Valmis verkko on välimuistissa
@@ -1589,6 +1589,11 @@ leikattu MPFB-tukka) poistettiin 2026-12-23: se näytti peruukilta, ja takaa nä
   leikattu osa on edelleen verkossa.
 - **Nuttura** (`_nuttura`): poninhännän irralliset osat poistetaan, solmuun nouseva suppilo painetaan päätä vasten ja päälle
   tehdään kiepille kierretty nuttura, joka on kiinni pääluussa.
+- **Mummot** (`mummo`): `look.perm` tai `look.perm_col` antaa lyhyen tiheälaineisen permanentin, jonka väri on avaimen arvo.
+  Vanha `Looks.add_perm` (valkoiset pallot päässä) koskee enää vanhaa hahmomallia. `kaarella` mittaa laineen päälaelta hiusta
+  pitkin, joten laineet näkyvät myös päälaella; verkko tihennetään kahdesti, kun `jakso` on alle 6 cm.
+- **Hatut ja kallo:** kallo mitataan vartaloverkosta (`Looks.vartalo`), ei suurimmasta verkosta: parrassa ja tihennetyssä
+  tukassa on enemmän pisteitä kuin vartalossa, ja lakki istui partaisella miehellä silmien päällä.
 - **Letti** (`_letti`): hännän tilalle kolmen suortuvan palmikko solmusta selkään, hännän keskilinjaa ja luupainoja pitkin.
   Aiempi letti (`Looks.add_braid`, kovakoodatut paikat vanhan mallin mukaan) lähti MPFB-päässä ohimolta korvan edestä.
   Nutturan ja letin urat tummennetaan (`laine_varjo`, `CUSTOM0.a`).
