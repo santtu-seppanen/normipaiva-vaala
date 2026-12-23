@@ -450,6 +450,7 @@ var _night_warned := 0  # 1 = ilta ilmoitettu, 2 = viimeinen varoitus
 ## illalla, Santtu teillä koko päivän ja yöllä kotona nukkumassa, naapurit yöllä sisällä. Päivitys DAY_RHYTHM_STEP välein.
 const DAY_RHYTHM_STEP := 0.25
 var _rhythm_t := 0.0
+var valo_ohitus := Callable()  # osan oma valo rytmin päälle, esim. pimeä yö yögolfissa (rikos/porukka_tuparit.gd _yo_valo)
 var _sky_mat: ShaderMaterial
 var _clock_hud: Control
 var _stats: Label
@@ -21143,6 +21144,8 @@ func _day_rhythm() -> void:
 			_sky_mat.set_shader_parameter("cloud_light", Color(0.62, 0.64, 0.68).lerp(Color(0.35, 0.37, 0.42), 1.0 - day))
 			_env.fog_light_color = _env.fog_light_color.lerp(grey, rain * 0.8)
 		_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.5, 0.97, rain))
+		if valo_ohitus.is_valid():
+			valo_ohitus.call()
 
 
 ## Valveilla oloa päivän alusta (min): yli puolenyön kello jatkaa yli 1440:n.
