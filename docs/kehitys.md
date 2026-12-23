@@ -1604,7 +1604,7 @@ leikattu MPFB-tukka) poistettiin 2026-12-23: se näytti peruukilta, ja takaa nä
 - **Testi**: `tools/testit/aja.sh tscn tools/testit/kampaukset.tscn`: jokainen tyyli neljästä suunnasta
   (`kampaus_<tyyli>_<kulma>`), sivuhahmojen vaihtelu (`vaihtelu_*`) sekä olkihattu, pipo ja lippis tyylien päällä (`lakki_*`).
   Tarkistaa, että hahmolla on yksi hiusverkko, ettei `curls`, `long_hair` tai `braid` lisää toista, että sama look antaa saman tyylin ja
-  ettei hiuksia ole kasvojen edessä. `KA_OSAT=tyylit,vaihtelu,lakit` rajaa osat.
+  ettei hiuksia ole kasvojen edessä. `KA_OSAT=tyylit,vaihtelu,lakit,mummot` rajaa osat.
 
 ## Kaisuan tila (portattu normipaiva-reposta)
 
