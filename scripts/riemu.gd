@@ -228,13 +228,14 @@ func _kuvaa(kansio: String, peli: String) -> void:
 
 ## Testi: missä juhlijat ovat ruudulla (pää, jalat ja pituus kuvapisteinä), jotta tuloslaatikon päällekkäisyys näkyy numeroina.
 func _rajaus(tunnus: String) -> void:
-	var kam := get_viewport().get_camera_3d()
-	if kam == null:
-		return
-	var ruutu := get_viewport().get_visible_rect()
 	for h in _h:
 		if not is_instance_valid(h.ch):
 			continue
+		var nakyma: Viewport = h.ch.get_viewport()  # osa peleistä piirtyy omaan SubViewportiin (sotku)
+		var kam := nakyma.get_camera_3d()
+		if kam == null:
+			continue
+		var ruutu := nakyma.get_visible_rect()
 		var paa: Vector3 = h.ch.to_global(h.ch.bone_position("Head") if h.ch.skeleton.find_bone("Head") >= 0 else (h.sr + h.sl) / 2.0 + Vector3(0, 0.25, 0))
 		if kam.is_position_behind(paa):
 			print("RIEMU rajaus %s: kameran takana" % tunnus)
