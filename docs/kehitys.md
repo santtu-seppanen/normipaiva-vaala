@@ -539,7 +539,12 @@ läpimenon kohdasta (`<asento>_pahin`), lähikuvat pussista, takanauhasta, lakis
 lisäksi koko hahmo edestä, sivulta ja ylhäältä (`tanko_liikeN_edesta`, `_sivulta`, `_ylhaalta`; ylhäältä kuvan yläreuna
 on hahmon etusuunta) ja kumarrus (`tanko_loppu`); loppuposeerauksen (liike 6) ja kumarruksen etusuunnan pitää osoittaa
 pelin kameraan eli yleisöön (rivit `ASU tanko liike 6` ja `ASU tanko loppu`, TESTI VIKA alle 0,5). `NIVEL_LOKI=1`
-tulostaa NIVELRAJA-rivit jokaisesta liikkeestä erikseen (muistio tyhjennetään liikkeen alussa, rivi `ASU tanko liike N alkaa`).
+tulostaa NIVELRAJA-rivit jokaisesta liikkeestä erikseen (muistio tyhjennetään liikkeen alussa, rivi `ASU tanko liike N alkaa`). Pelkkä tankopeli: `--vain=tanko`; kuvat
+`tanko_liikeN_kasi_r_*` ja `_kasi_l_*` näyttävät otteen tangosta läheltä, ja rivit `ASU tanko_liikeN ote_r` sormien raot (mm).
+
+`tools/testit/aja.sh tscn tools/testit/mummo_kuvat.tscn` (nopea ajo `--vain=huitaisu`): K-Marketin mummot penkillä ja rollaattorimummon
+huitaisu vaiheittain, joka vaiheesta lähikuva kädestä. Tarkistaa, että keppi pysyy kämmenessä (rivit `KEPPI`), lyönti osuu
+paikallaan seisovan päähän eikä osu perääntyneeseen.
 
 `--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), jakkaroiden istujat istutettu `Seat.spot`in ja `Pose.sit`in kautta (kuvat `_domino_jakkara_koottu`, `_titty_twister_jakkara_koottu` edestä, sivuilta, ylhäältä ja takaa), Titty Twisterissä lauantaina amatööri-ilta kielletty, tanssijan törmäyskappale siirtyy hänen mukanaan, tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä ja sen loppu tallentaa, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 
