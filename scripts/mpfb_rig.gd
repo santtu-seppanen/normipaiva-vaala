@@ -14,19 +14,21 @@ const HEIGHT := {"m_norm": 1.793, "m_heavy": 1.781, "m_slim": 1.736, "m_old": 1.
 	"f_sinikka": 1.557, "m_heavy_old": 1.715, "f_heavy_old": 1.564}
 ## Jalkapohjan nosto (m, mallin mittakaava) animaatioryhmittäin, mitattu `mpfb_hahmot.tscn maa` (alin jalan/kengän piste y = 0:n alla).
 ## Avain on animaation nimen alku, "" = muut jaloilla tehtävät. Istuessa, ajaessa ja uidessa ei nostoa (sovitus kontaktilla).
+## Poikkeus "Sitting" vanhoilla vartaloilla: istuma-animaatiossa takapuoli jää 2 cm ja jalat 3 cm muita vartaloita alemmas
+## (kumara selkä ja lyhyt lantio); nosto tuo molemmat 1 cm:n päähän muista, joten istuinten korkeudet sopivat.
 const SOLE := {
 	"m_norm": {"": 0.034, "Walk": 0.043, "Jog": 0.037, "Sprint": 0.012, "Crouch": 0.009},
 	"m_heavy": {"": 0.033, "Walk": 0.041, "Jog": 0.035, "Sprint": 0.010, "Crouch": 0.010},
 	"m_slim": {"": 0.032, "Walk": 0.040, "Jog": 0.036, "Sprint": 0.012, "Crouch": 0.008},
-	"m_old": {"": 0.030, "Walk": 0.032, "Jog": 0.026, "Sprint": -0.001, "Crouch": 0.016},
+	"m_old": {"": 0.030, "Walk": 0.032, "Jog": 0.026, "Sprint": -0.001, "Crouch": 0.016, "Sitting": 0.027},
 	"f_norm": {"": 0.022, "Walk": 0.033, "Jog": 0.025, "Sprint": 0.004, "Crouch": 0.004},
 	"f_slim": {"": 0.020, "Walk": 0.032, "Jog": 0.024, "Sprint": 0.004, "Crouch": 0.004},
 	"f_heavy": {"": 0.021, "Walk": 0.033, "Jog": 0.024, "Sprint": 0.003, "Crouch": 0.004},
 	"f_bust": {"": 0.022, "Walk": 0.033, "Jog": 0.025, "Sprint": 0.004, "Crouch": 0.004},  # mitattu 2026-12-20: sama kuin f_norm
 	"f_strippari": {"": 0.018, "Walk": 0.023, "Jog": 0.017, "Sprint": -0.002, "Crouch": 0.003},  # mitattu 2026-12-22 (malli B, veisto)
-	"f_old": {"": 0.020, "Walk": 0.029, "Jog": 0.022, "Sprint": 0.001, "Crouch": 0.004},
-	"m_heavy_old": {"": 0.029, "Walk": 0.032, "Jog": 0.026, "Sprint": -0.002, "Crouch": 0.020},
-	"f_heavy_old": {"": 0.020, "Walk": 0.029, "Jog": 0.022, "Sprint": 0.001, "Crouch": 0.005},
+	"f_old": {"": 0.020, "Walk": 0.029, "Jog": 0.022, "Sprint": 0.001, "Crouch": 0.004, "Sitting": 0.007},
+	"m_heavy_old": {"": 0.029, "Walk": 0.032, "Jog": 0.026, "Sprint": -0.002, "Crouch": 0.020, "Sitting": 0.029},
+	"f_heavy_old": {"": 0.020, "Walk": 0.029, "Jog": 0.022, "Sprint": 0.001, "Crouch": 0.005, "Sitting": 0.007},
 	"f_sinikka": {"": 0.020, "Walk": 0.032, "Jog": 0.024, "Sprint": 0.004, "Crouch": 0.004},  # f_slim isommilla rinnoilla: jalat samat
 }
 ## look.hair (Quaternius-nimi) -> MPFB-hiusverkko (glb:n verkon nimi). "" = kalju.

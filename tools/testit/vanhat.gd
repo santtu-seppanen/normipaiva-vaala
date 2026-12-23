@@ -1,12 +1,14 @@
 extends Node3D
 ## Vanhat hahmot (docs/vanhat.md): rivi edestä, kasvot läheltä edestä ja sivulta ja koko vartalo sivulta. Lookit luetaan
-## pelin vakioista. Ajo: tools/testit/aja.sh tscn tools/testit/vanhat.tscn [--ennen] [--osa=1|2] [--kavely]
-## --ennen: samat lookit ilman vanhuutta ("old": false), vertailuun. --osa: vain puolet hahmoista (rinnakkaisajoon).
+## pelin vakioista. Ajo: tools/testit/aja.sh tscn tools/testit/vanhat.tscn [--ennen] [--osa=1|2|3] [--kavely]
+## --ennen: samat lookit ilman vanhuutta ("old": false), vertailuun. --osa: vain osa hahmoista (rinnakkaisajoon);
+## 3 = päähineet harvan tukan päällä (vain osana 3).
 ## --kavely: kävelyn kahdeksan vaihetta sivulta kahdella hahmolla.
 ## Tarkistaa: vanha vartalo, vanhan iho, liiketyyli "vanha" ja se, ettei tyyli mene nivelrajoihin.
 const Looks := preload("res://scripts/looks.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const Ruutu := preload("res://tools/testit/ruutu.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 const VALI := 1.1
 var out := "user://vanhat"
 var ennen := false
@@ -23,7 +25,11 @@ func _lista() -> Array:
 		["sulo_iakas", Looks.SULO]]
 	var b := [["mummo0", Looks.MUMMOT[0]], ["mummo1", Looks.MUMMOT[1]], ["mummo2", Looks.MUMMOT[2]], ["akka", Looks.AKKA],
 		["hilkka", preload("res://scripts/rikos/runoviikko.gd").HILKKA], ["hilja", preload("res://scripts/kirjastoauto_game.gd").HILJA_LOOK]]
-	return a if osa == 1 else b if osa == 2 else a + b
+	var kapteeni: Dictionary = a[4][1]
+	var hatut := []
+	for e: Array in [["koppalakki", "laki"], ["pipo", "vetaytynyt"], ["olki", "harva"], ["huopa", "laki"], ["suikka", "vetaytynyt"], ["lippis", "harva"]]:
+		hatut.append([e[0], kapteeni.merged({"kalju": e[1]}, true)])
+	return a if osa == 1 else b if osa == 2 else hatut if osa == 3 else a + b
 
 
 func _ready() -> void:
@@ -79,6 +85,14 @@ func _run() -> void:
 			look["old"] = false
 			look.erase("iakas")
 		var c: Node3D = Looks.make(self, look)
+		if osa == 3:
+			match String(lista[i][0]):
+				"koppalakki": Lakit.koppalakki(c, "kapteeni")
+				"pipo": Lakit.pipo(c, Color(0.62, 0.12, 0.1))
+				"olki": Lakit.olkihattu(c)
+				"huopa": Lakit.huopahattu(c, Color(0.35, 0.2, 0.25))
+				"suikka": Lakit.suikka(c)
+				"lippis": Looks.add_cap(c)
 		c.position.x = float(i) * VALI
 		c.play("Walk" if kavely else "Idle")
 		hahmot.append(c)

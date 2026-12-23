@@ -38,8 +38,8 @@ const STAND_POS := Vector3(2.05, 0, 0.2)
 const ROLL_Z := 0.42  # rollaattorin takapyörien akseli mummon edessä
 const GRIP := Vector3(0.25, 0.84, -0.16)  # oikean kahvan kädensija rollaattorin avaruudessa (vasen = -x)
 const GRIP_R := 0.02  # kahvan säde (vaahtomuovi)
-const PALM_FWD := 0.06  # kämmenen keskikohta ranteen edessä
-const PALM_GAP := 0.04  # kämmenen pinta ranneluun alapuolella (0,024:llä sormet painuivat kahvaan 1,4 cm)
+const KAHVA_OTE := {"oblique": 0.8}  # kahva viistosti kämmenen poikki: se kulkee kyynärvarren suuntaan (0,12:lla ranne taittuu)
+const KAHVA_KYYNAR := Vector3(0.3, 0, 0.4)  # kyynärpää käden luusta ulos ja taakse
 const SWING_DIST := 1.5  # tätä lähempänä mummo tarttuu keppiin
 const SWING_COOLDOWN := 2.2
 const WIND := 0.6  # keppi nousee
@@ -76,6 +76,7 @@ var _hooked_cane: Node3D  # keppi rollaattorin kahvassa
 var _hand_cane: Node3D  # sama keppi kädessä (Ote)
 var _cane_otteessa := Transform3D()  # kepin paikka käden luussa
 var _ote := {}  # vasaraote varresta (Ote.solve)
+var _kahvaote := {}  # "_l", "_r": ote rollaattorin kahvasta (Ote.solve)
 var _swing_t := 0.0  # > 0: huitaisu käynnissä (aika alusta)
 var _swing_cd := 0.0
 var _swing_done := false  # tämän huitaisun osuma jo käsitelty
@@ -188,6 +189,8 @@ func _build_stander(g: Node3D) -> void:
 	_hand_cane.visible = false
 	add_child(_hand_cane)
 	_ote = Ote.solve(g, "_r", CANE_R, CANE_OTE, Ote.fit(g, "_r", CANE_R, CANE_OTE))
+	for lr: String in ["_l", "_r"]:
+		_kahvaote[lr] = Ote.solve(g, lr, GRIP_R, KAHVA_OTE, Ote.fit(g, lr, GRIP_R, KAHVA_OTE))
 	_grip_hands(1.0)
 
 
@@ -198,19 +201,19 @@ func _grip_hands(right_w: float) -> void:
 		if s[1] == "_r" and right_w < 1.0:
 			continue
 		var k := _kahvalla(s[0], s[1])
-		g.set_ik("arm" + s[1], "upperarm" + s[1], "lowerarm" + s[1], "hand" + s[1], k.origin, k.origin + Vector3(s[0] * 0.5, -0.2, 0.4))
+		g.set_grip(s[1], _kahvaote[s[1]].rots)
+		g.set_ik("arm" + s[1], "upperarm" + s[1], "lowerarm" + s[1], "hand" + s[1], k.origin, k.origin + KAHVA_KYYNAR * Vector3(s[0], 1, 1))
 		g.set_ik_orient("arm" + s[1], k.basis, 1.0)
 
 
 ## Käden luun asento rollaattorin kahvalla mummon avaruudessa. Mummon oikea käsi on rollaattorin -x-puolella (mummo ja
-## rollaattori katsovat +Z:aan). Kämmen kahvan päällä (Pose.palm_on, vasen peilikuvana): sormet eteen kahvaa pitkin, ranne
-## kämmenen mitan takana ja kämmenen paksuuden yläpuolella kahvan pinnasta, joten kämmen ei uppoa kahvaan.
+## rollaattori katsovat +Z:aan). Ote.kasi: kahva kulkee kämmenen poikki etu- ja takasuunnassa, kämmen painaa kahvaa ylhäältä
+## ja vähän ulkoa, ja sormet kiertyvät sen ympäri ulkokautta kyynärvarren jatkeena.
 func _kahvalla(sd: float, lr: String) -> Transform3D:
-	var top := Vector3(-sd * GRIP.x, GRIP.y + GRIP_R, ROLL_Z + GRIP.z)
 	var inv := _grans[2].transform.affine_inverse()
-	var f: Vector3 = (inv.basis * Vector3(0, -0.25, 1)).normalized()  # sormet eteen ja hieman alas kahvan pintaa myöten
-	var into: Vector3 = (inv.basis * Vector3.DOWN).normalized()
-	return Transform3D(Pose.palm_on(f, into, lr == "_l"), inv * top - f * PALM_FWD - into * PALM_GAP)
+	var p: Vector3 = inv * Vector3(-sd * GRIP.x, GRIP.y, ROLL_Z + GRIP.z)
+	return Ote.kasi(_kahvaote[lr], p, inv.basis * Vector3.BACK, inv.basis * Vector3(sd * 0.3, -1, 0).normalized(),
+		inv.basis * Vector3(-sd * 0.3, -0.3, 1))
 
 
 ## Rollaattori +Z:aan: punainen alumiinirunko, mustat kahvat jarrukahvoineen, istuinlauta, ostoskori
@@ -425,7 +428,7 @@ func _update_stander(delta: float) -> void:
 	var kyyn: Vector3 = hand - g.bone_position("lowerarm_r")
 	var f := (kyyn - dir * kyyn.dot(dir)).normalized()
 	var k := _kahvalla(1.0, "_r").interpolate_with(Ote.kasi(_ote, hand, dir, dir.cross(f), f), w)
-	g.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", k.origin, k.origin + Vector3(0.6, -0.3, 0.2))
+	g.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", k.origin, k.origin + KAHVA_KYYNAR.lerp(Vector3(0.6, -0.3, 0.2), w))
 	g.set_ik_orient("arm_r", k.basis, 1.0)
 	_place_cane(t, w)
 
