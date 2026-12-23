@@ -28,6 +28,7 @@ const LINE_AHEAD := 0.8  # seuraava sanarivi näkyviin näin paljon ennen sen en
 const SPEED := 1.9  # nuotin näkymisaika kaistan yläreunasta osumalinjalle (s)
 const HOLD_MIN := 0.55  # tätä pidempi nuotti pidetään pohjassa
 const Biisit := preload("res://scripts/oulujarvibiisit.gd")
+const LauluGame := preload("res://scripts/laulu_game.gd")
 ## Kaista (osumalinja alhaalla, yläreuna kaukana): suorakulmio kuvassa ja perspektiivi.
 const TOP_Y := 96.0
 const HIT_Y := 478.0
@@ -65,6 +66,8 @@ var _menu := false
 var _menu_i := 0
 var _menu_rects: Array[Rect2] = []
 var _real_lines: Array = []
+var lava: Node3D  # sali, jossa on laulupelin kamera ja yleisö (siitari_interior.gd); null = kaikki kappaleet näppäillen
+var laulu: CanvasLayer  # käynnissä oleva laulupeli (laulu_game.gd)
 var _biisi := {}  # oulujarvibiisit.gd SONGS-rivi, kun real
 var _track: AudioStreamPlayer
 var _player: AudioStreamPlayer
@@ -245,7 +248,28 @@ func _choose(i: int) -> void:
 	real = not _biisi.is_empty()
 	_title = e[1]
 	Sfx.nappi("valinta")
-	_begin()
+	if lava != null and _biisi.has("savel"):
+		_laula()
+	else:
+		_begin()
+
+
+## Laulupeli näppäilyn tilalle: sama tulos (finished) ja baarin ruudun sanat (line) tämän pelin kautta.
+func _laula() -> void:
+	_menu = false
+	visible = false
+	set_process(false)
+	set_process_input(false)
+	laulu = LauluGame.new()
+	laulu.biisi = _biisi
+	laulu.lava = lava
+	laulu.drunk = drunk
+	laulu.line.connect(func(t: String) -> void: line.emit(t))
+	laulu.finished.connect(func(s: float) -> void:
+		_done = true
+		score = s
+		finished.emit(s))
+	add_child(laulu)
 
 
 func _input(event: InputEvent) -> void:

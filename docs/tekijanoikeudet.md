@@ -34,7 +34,8 @@
 - Oulujärven biisit (`assets/music/oulujarvi/`, Kajaanin yökerhot ja karaoke): "Seppo on kova mies (2026)" ja "Kajaanin
   Kaduilla" – Children of the Lake Oulujarvi (Suno, @oulujarviofficial), tehty Sunolla. Tekijä jakoi tiedostot pelin
   tekijälle; lupa julkiseen jakeluun varmistetaan tekijältä (V-524). Uudelleenkoodattu (MP3 128 kbps), kansikuva ja tiedot
-  poistettu. `*_karaoke.mp3`: laulu erotettu Demucsilla (htdemucs), leikattu ensimmäisen kertosäkeen loppuun; sanojen ajat
+  poistettu. `*_karaoke.mp3`: laulu erotettu Demucsilla (htdemucs), leikattu ensimmäisen kertosäkeen loppuun (`*_laulu.mp3`: samalta
+  kohdalta erotettu laulu laulupeliin, sävelet mitattu librosan pyin-menetelmällä); sanojen ajat
   (`scripts/oulujarvibiisit.gd`) kohdistettu wav2vec2-suomi-mallilla.
 - Alkuvideon tunnari (`assets/music/normipaiva_alkuperainen.mp3`): alkuperäisen Normipäivän (DesmondX80/normipaiva,
   `assets/music/normipaiva.mp3`) tunnusmusiikki "Normipäivä", sama tekijä; 27 s soitinosuudesta (112 s alusta, ei laulua) ilman

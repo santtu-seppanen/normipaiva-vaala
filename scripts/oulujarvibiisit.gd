@@ -10,6 +10,13 @@ const SONGS := [
 	{
 		"key": "seppo", "title": "Seppo on kova mies", "kuvaus": "Ysäri ei mee pois. Oikea säestys, laulu puuttuu: se olet sinä.",
 		"file": DIR + "seppo_on_kova_mies.mp3", "karaoke": DIR + "seppo_on_kova_mies_karaoke.mp3", "bpm": 161.5, "isku": 0.32,
+		"laulu": DIR + "seppo_on_kova_mies_laulu.mp3",
+		"savel": [
+			[-1, 0], [0, 1], [3, -2], [2, 0], [0, -1], [0, 3], [3, 3], [5, 5], [5, 5], [3, 3], [3, 4], [-1, 0],
+			[0, 2], [0, 0], [0, 0], [0, 3], [3, 3], [0, 0], [3, 3], [3, 2], [0, 0], [3, 3], [3, 5], [5, 5],
+			[5, 5], [7, 3], [2, -3], [-4, -5], [3, 3], [2, 0], [0, 0], [7, 7], [5, 3], [2, 2], [0, 0], [0, -5],
+			[7, 5], [5, 5], [2, 0], [0, 0], [7, 7], [5, 5], [3, 2], [0, 0], [0, 0], [0, -1], [-1, -1],
+		],
 		"lines": [
 			[["Kulmakioski", 4.04, 4.88]],
 			[["Limppari", 5.00, 5.46], ["kädessä", 5.54, 6.20]],

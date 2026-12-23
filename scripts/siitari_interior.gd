@@ -99,6 +99,7 @@ var _bubbles := {}  # hahmo -> [Label3D, aika]
 var _screen: Label3D
 var _lights: Array[OmniLight3D] = []
 var _disco: MeshInstance3D
+var hurma := 0.0  # karaoken hurmos 0..1 (laulu_game.gd): lavavalot ja peilipallo
 var _sing_t := 8.0
 var _singing := 0.0
 var _chat_t := 6.0
@@ -319,9 +320,9 @@ func _process(delta: float) -> void:
 	if hedelma_busy and not busy and randf() < delta / 9.0:
 		hedelma_say(HEDELMA_LINES.pick_random(), randi() % _hedelma.size())
 	# Karaokeruutu ja valot sykkivät, discopallo pyörii.
-	_disco.rotation.y += delta * 0.8
+	_disco.rotation.y += delta * (0.8 + 2.4 * hurma)
 	for i in _lights.size():
-		_lights[i].light_energy = 0.9 + 0.6 * maxf(sin(_t * 3.0 + i * 2.1), 0.0)
+		_lights[i].light_energy = 0.9 + 0.6 * maxf(sin(_t * 3.0 + i * 2.1), 0.0) + 2.0 * hurma * maxf(sin(_t * 8.5 + i * 2.1), 0.0)
 	# Seurueen laulaja käy välillä lavalla, kun pelaaja ei laula.
 	if not busy:
 		_sing_t -= delta
@@ -419,15 +420,28 @@ func set_screen(text: String) -> void:
 func to_stage() -> void:
 	busy = true
 	walker.controls_enabled = false
+	walker.set_physics_process(false)  # kävelyn fysiikka painaisi laulajan lattian tasoon lavan sisään
 	walker.position = Vector3(-6.0, 0.35, 3.0)
+	walker._update_camera()
 	walker.rotation.y = B.yaw_to(Vector3(-1, 0, -0.3))
 	walker._body.play("Idle", 0.2)
 	if _singing > 0.0:
 		_singing = 0.01
 
 
+## Yleisö mukaan karaoken hurmokseen (laulu_game.gd) tai takaisin paikoilleen: Sinikka tanssii, pöydät huutavat.
+func yleiso_mukana(on: bool) -> void:
+	_sinikka.play("Dance" if on else "Idle", 0.3)
+	if on:
+		say(_seurue[0], "Anna mennä!")
+		say(_cardplayers[0], "Kortit pois, nyt lauletaan!")
+
+
 func from_stage(cheer: bool, quiet := false) -> void:
 	busy = false
+	_sinikka.play("Idle", 0.3)
+	hurma = 0.0
+	walker.set_physics_process(true)
 	walker.position = spots.karaoke[0]
 	walker.controls_enabled = active
 	_screen.text = "KARAOKE\nValitse biisi"
