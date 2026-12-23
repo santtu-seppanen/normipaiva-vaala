@@ -35,7 +35,7 @@ func _snap(suffix: String) -> Image:
 	RenderingServer.render_loop_enabled = true
 	get_viewport().disable_3d = false
 	await _frames(4)
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	var img := get_viewport().get_texture().get_image()
 	RenderingServer.render_loop_enabled = piirto
 	get_viewport().disable_3d = not piirto

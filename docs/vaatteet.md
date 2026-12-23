@@ -1,0 +1,48 @@
+# Hahmojen perusvaatteet
+
+Kaikki MPFB-hahmot, joilla ei ole omaa asua (`asu.gd`, `pentin_asu.gd`), saavat vaatteiden mallit ulkonäön (look) avaimista:
+farkut, suorat housut tai työhousut, paidan mallin, varrelliset jalkineet, vyön ja henkselit. Koodi: `scripts/perusvaate.gd`,
+`scripts/henkselit.gd`, `scripts/cloth_fit.gd`; varjostimet `mpfb_cloth.gdshader` (paidat), `mpfb_asu.gdshader` (housut),
+`saapas.gdshader`, `henkselit.gdshader` ja yhteiset saumat, tikit ja laskokset `kangas.gdshaderinc`.
+
+## Mallin valinta (`Perusvaate.malli`)
+
+| Vaate | Milloin |
+|---|---|
+| Farkut | `jeans`, `denim` tai siniset housut ilman siistejä kenkiä |
+| Työhousut (polvipaikat) | `workwear`, työhaalari, tai mies työ- tai kumisaappaissa |
+| Suorat housut | muut; miehellä prässit, kun kengät ovat `nauhakenka` tai `kavelykenka` |
+| T-paita, naisilla pusero | muut paidat |
+| Kauluspaita | `kaulus`, siistit kengät tai paita housuissa (`tuck`) miehellä |
+| Ruutupaita | `flannel` |
+| Työtakki | samanvärinen paita ja housut miehellä (työhaalari) |
+| Verkkatakki, hiihtohaalari, verkkopaita | `tracksuit`, `ski_suit`, `net_shirt` |
+| Maastopuku (`sotilas.gd look`) | `paita: "maasto"`, `varsi: "maihari"`: maastokuvioinen kaulus, lahkeet maihareiden varressa |
+
+Avaimilla `paita` ja `housut` mallin voi määrätä suoraan ja avaimella `varsi` varren (`kumi`, `nahka`, `maihari`, `kuu`, `""` = ei
+vartta). Värit: `strap_col` henkselit, `belt_col` vyö. Miehellä, jolla on paita housuissa ilman henkseleitä, on vyö.
+
+## Lahkeet ja varret
+
+MPFB:n housut loppuvat sukan suun kohdalle, joten väliin jäi rako. Lahje putoaa polven alla suorana ja jatkuu kengän päälle:
+säteet mitataan hahmon omista housuista ja kengästä. Kumisaapas, nahkasaapas, maihari ja kuukenkä saavat varren, jonka sisällä
+lahje on (`VARRET`).
+
+## Paidan istuvuus
+
+`ClothFit.shirt` laskee paidan rinnalta alas suoraan (`KAVENNUS`: mitä pienempi, sitä väljempi). Helman reisipainot ja normaalit
+pehmennetään, ettei takahelmaan tule porrasta. Housuihin työnnetty paita jää vyötärön reunan sisäpuolelle.
+
+**Verkon kopio pitää CUSTOM-kanavat** (`ClothFit.KANAVAT`): lepoasennon paikka on niissä, ja ilman muotolippuja Godot hylkää koko
+pinnan. Hameellisilta puuttui tästä syystä paita. `vaatteet_kuvat` ilmoittaa tällaisen vaatteen vikana.
+
+## Henkselit
+
+Esikuva: vanhat nappihenkselit (Wikimedia Commons, luokka Suspenders). Osat ovat 3D:tä: 34 mm leveä kudottu kuminauha,
+säätösolki, jonka alla nauha on kaksinkertainen, metallilenkki, kaksi nahkakielekettä nappeineen ja selässä nahkainen vinoneliö,
+josta lähtee yksi nauha alas. Kulku mitataan säteillä paidan, kaarrokkeen ja housujen pinnasta ja vedetään kireälle (kupera verho),
+joten nauha ei seuraa rinnan ja ristiselän kuoppia; olkapäällä se on pintaa vasten. `suspenders` pukee paidan housujen sisään.
+
+## Testi
+
+`tools/testit/aja.sh tscn tools/testit/vaatteet_kuvat.tscn`, ks. `docs/kehitys.md`. Jäänteet: V-600.

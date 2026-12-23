@@ -73,6 +73,9 @@ func _look(n: String) -> Dictionary:
 	var l: Dictionary
 	match n:
 		"santtu": l = Mokki.SANTTU_LOOK.duplicate()
+		"santtu_sile":  # ilman partaa: suupieli näkyy
+			l = Mokki.SANTTU_LOOK.duplicate()
+			l["beard"] = false
 		"sinikka": l = Looks.SINIKKA.duplicate()
 		"pelaaja": l = Looks.player()
 		"tero": l = Looks.TERO.duplicate()
@@ -104,7 +107,7 @@ func _kamera(c: Node3D, yaw_deg: float, fov := 18.0, dist := 1.0) -> void:
 func _kuva() -> Image:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	var img := get_viewport().get_texture().get_image()
 	var h := img.get_height()
 	return img.get_region(Rect2i((img.get_width() - h) / 2, 0, h, h))
@@ -255,6 +258,7 @@ const MUUNNELMAT := [
 	["n3", {"hymy": 1.0, "suu_auki": 0.35, "suu_irvi": 0.6, "suu_ylos": 0.6}],
 	["n4", {"hymy": 0.8, "suu_auki": 0.3, "suu_irvi": 0.8, "suu_ylos": 0.8}],
 	["n5", {"hymy": 1.0, "suu_auki": 0.5, "suu_ylos": 1.2, "suu_rako": 1.0}],
+	["n6", {"hymy": 1.0, "suu_auki": 0.61, "suu_ylos": 0.8, "suu_rako": 0.5}],  # nauru ja puheen suurin avaus
 	["t0", {"suu_auki": 0.35, "suu_leve": 1.0, "nena": 0.9, "suu_irvi": 0.5}],
 	["t1", {"suu_auki": 0.35, "suu_leve": 1.0, "nena": 0.9, "suu_irvi": 0.5, "suu_ylos": 0.7}],
 	["t2", {"suu_auki": 0.25, "suu_leve": 1.0, "nena": 0.9, "huulet_auki": 0.5}],

@@ -2,7 +2,8 @@ extends RefCounted
 ## Asut MPFB-vartalolle (look "asu": "<nimi>", ASUT): valmiit vaatteet saavat kuvionsa varjostimessa.
 ## "hevari" (Katja): bändipaita ja kivipestyt revityt farkut. "pommi" (Sinikka): resorineuleinen tuubitoppi ja
 ## farkuista leikatut rispaantuneet minishortsit. "raita" (Helena): merimiesraitainen neuletuubi (look "raita" = raidan
-## väri) ja siistit korkeavyötäröiset shortsit käännetyin lahkein.
+## väri) ja siistit korkeavyötäröiset shortsit käännetyin lahkein. "pentti" (Pentti ja pelaajan nahkaliiviasu): ehjät farkut, lahkeet
+## bootsien varsissa; vyö, bootsit ja korut pentin_asu.gd.
 ##
 ## Esikuva: 80- ja 90-luvun hevarityttö: hihaton, saksilla lyhyeksi ja väljäkauluksiseksi leikattu musta bändipaita, tiukat
 ## kivipestyt farkut, joissa polvet rikki, niittivyö ja -rannekkeet (niitit.gd) ja mustat saappaat. Paidan painatus on
@@ -14,12 +15,14 @@ extends RefCounted
 ## polvi, haara, vyötärö) luetaan hahmon omasta luurangosta ja housuista, joten asu sopii eri ruumiintyypeille.
 const VARJOSTIN := preload("res://shaders/mpfb_asu.gdshader")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
+const PentinAsu := preload("res://scripts/pentin_asu.gd")
 const AVAIN := "hevari_v1"  # verkon kopion välimuisti (lähdeverkon metassa)
 ## yla: "bandi" (leikattu bändipaita painatuksella) tai "neule" (resorineule); ala: "farkut" (pitkät, revityt) tai
 ## "shortsit" (leikatut farkkushortsit; lahje = sisäsauman pituus haarasta, m).
 const ASUT := {
 	"hevari": {"yla": "bandi", "ala": "farkut"},
 	"pommi": {"yla": "neule", "ala": "shortsit", "lahje": 0.03},
+	"pentti": {"ala": "farkut", "ehja": true},
 	"raita": {"yla": "neule", "raita": true, "ala": "shortsit", "lahje": 0.03, "siisti": true},
 }
 const SHORTSI_LAHJE := 0.04
@@ -120,7 +123,14 @@ static func pue(c: Node3D, paita: MeshInstance3D, housut: MeshInstance3D, look: 
 		m.set_shader_parameter("jalka", Vector3(absf(reisi.x), polvi.y, (reisi.z + polvi.z) * 0.5))
 		m.set_shader_parameter("vyotaro_y", yla)
 		m.set_shader_parameter("haara_y", haara)
-		if ala_laji == "farkut":
+		if ala_laji == "farkut" and asu.get("ehja", false):
+			_lepo_kopio(housut, to_mesh * housut.transform)
+			var vyo := yla - PentinAsu.VYO_ALLA + PentinAsu.VYO_LEV * 0.5  # vyön yläreuna
+			m.set_shader_parameter("yla_y", vyo - 0.002)
+			m.set_shader_parameter("vyotaro_y", vyo)
+			m.set_shader_parameter("revitty", 0.0)
+			m.set_shader_parameter("pesu", 0.8)
+		elif ala_laji == "farkut":
 			# Lahje saappaan varren päälle: MPFB:n housut loppuvat varren suun korkeudelle, jolloin väliin jää rako ihoa.
 			# Alin 14 cm venytetään säären suuntaan LAHJE_LISA verran (verkon kopiossa, painot ennallaan).
 			var lahje_y := lahje if lahje < INF else nilkka.y + 0.13
