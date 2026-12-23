@@ -2,10 +2,12 @@ extends Node3D
 ## Soutuvene (scripts/soutuvene.gd) läheltä: vene sivulta, viistosti, ylhäältä ja sisältä, airot hankaimissa ja veneen
 ## sisällä, sekä kalastuspelin soutaja (fish_game.gd) vedon neljässä vaiheessa edestä, sivulta ja ylhäältä. Tarkistaa
 ## soutajan läpimenot veneeseen, ranteiden etäisyyden airoista ja lavan syvyyden vedossa ja palautuksessa.
-## Ajo: tools/testit/aja.sh tscn tools/testit/vene_kuvat.tscn [kansio] [--osa=vene|soutu]
+## Ajo: tools/testit/aja.sh tscn tools/testit/vene_kuvat.tscn [kansio] [--osa=vene|soutu|mitta]
+## mitta = vain luvut koko vedosta (soutajan omat läpimenot ja ranteiden paikat), toimii myös ilman ikkunaa.
 
 const FishGame := preload("res://scripts/fish_game.gd")
 const Asento := preload("res://tools/testit/asento.gd")
+const Lapimenot := preload("res://scripts/lapimenot.gd")
 const Soutuvene := preload("res://scripts/soutuvene.gd")
 const KUVAT := {
 	"sivu": [Vector3(4.2, 1.1, -0.35), Vector3(0, 0.15, -0.35), 40.0], "keula": [Vector3(1.9, 1.3, -4.3), Vector3(0, 0.1, -0.6), 40.0],
@@ -40,10 +42,12 @@ func _ready() -> void:
 	add_child(sun)
 	_cam = Camera3D.new()
 	add_child(_cam)
-	if osa != "soutu":
+	if osa in ["", "vene"]:
 		await _vene()
-	if osa != "vene":
+	if osa in ["", "soutu"]:
 		await _soutu()
+	if osa in ["", "mitta"]:
+		await _mitta()
 	print("TESTI valmis, vikoja %d" % vikoja)
 	get_tree().quit(1 if vikoja > 0 else 0)
 
@@ -121,6 +125,32 @@ func _soutu() -> void:
 			await _kuva("soutu_%d_%s_%s" % [k, vaihe, kk[0]])
 	g.free()
 	vesi.free()
+
+
+## Koko veto ja virveli: soutajan kädet eivät saa olla reisissä tai vartalossa edes ilman korjainta (lapimenot.gd siirtäisi
+## käden irti airosta), ja ranteiden on oltava otteen paikassa.
+func _mitta() -> void:
+	var g := FishGame.new()
+	add_child(g)
+	g.set_process(false)
+	await get_tree().process_frame
+	for k in 17:
+		g._row_t = k / 16.0 if k < 16 else 0.0
+		g._rod.visible = k == 16
+		var nimi := "vaihe %.2f" % g._row_t if k < 16 else "vapa"
+		g.pose(true, true)
+		Lapimenot.pois = true
+		g._rower.refresh_pose()
+		var omat: Array = Lapimenot.mittaa(g._rower)
+		Lapimenot.pois = false
+		g._rower.refresh_pose()
+		var raot := []
+		for lr: String in ["_l", "_r"]:
+			raot.append(snappedf((g._rower.bone_position("hand" + lr) as Vector3).distance_to(g._rower._ik["arm" + lr][3]) * 100.0, 0.1))
+		print("MITTA %s: omat läpimenot %s, ranteet %s cm" % [nimi, omat, raot])
+		if not omat.is_empty() or maxf(raot[0], raot[1]) > 0.6:
+			_vika("soutaja %s: %s, ranteet %s cm otteesta" % [nimi, omat, raot])
+	g.free()
 
 
 func _kohde(a: Vector3, b: Vector3, fov: float) -> void:

@@ -103,6 +103,8 @@ static func airot(airot_: Array[Node3D], vaihe: float, vedossa := [true, true]) 
 
 
 ## Soutaja tuhdolle kasvot keulaan: lantio penkin pintaan ja jalkapohjat pohjalaudoille. nojaa = 0..1 vartalo eteen.
+## Jalat ovat tarpeeksi edessä, jotta polvet jäävät käsien alle: muuten kyynärvarsi menee vedon lopussa polven läpi ja
+## lapimenot.gd siirtää käden irti airosta (haettu laskemalla, vene_kuvat.gd --osa=mitta).
 static func istu(ch: Node3D, nojaa := 0.3) -> void:
 	if not ch.has_meta("soutaja"):
 		ch.set_meta("soutaja", true)
@@ -117,7 +119,7 @@ static func istu(ch: Node3D, nojaa := 0.3) -> void:
 	var nilkka: float = (ch.model.transform * sk.transform * sk.get_bone_global_rest(sk.find_bone("foot_l")).origin).y
 	for lr: String in ["_l", "_r"]:
 		var s := -1.0 if lr == "_l" else 1.0
-		ch.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, inv * Vector3(0.13 * s, LATTIA + 0.023 + nilkka, TUHTO.y - 0.58), inv * Vector3(0.24 * s, 1.0, TUHTO.y - 0.5))
+		ch.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, inv * Vector3(0.12 * s, LATTIA + 0.023 + nilkka, TUHTO.y - 0.75), inv * Vector3(0.16 * s, 1.0, TUHTO.y - 0.5))
 		ch.set_ik_orient("leg" + lr, (inv.basis * Contact.foot_basis(ch, lr, true)).orthonormalized(), 1.0)
 
 
