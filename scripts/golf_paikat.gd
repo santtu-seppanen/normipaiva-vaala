@@ -157,7 +157,9 @@ func _lyonti(delta: float) -> void:
 		q.y += (float(maa.call(q.x, q.z)) - _lyo_p.y) * osuus
 		_pallo.position = q
 	var cam := get_viewport().get_camera_3d()
-	if cam != null:  # näkyy lennossa: vähintään noin 5 pikseliä
+	if _lento < 0.0:
+		_pallo.scale = Vector3.ONE
+	elif cam != null:  # näkyy lennossa: vähintään noin 5 pikseliä
 		var d := cam.global_position.distance_to(_pallo.global_position)
 		_pallo.scale = Vector3.ONE * maxf(1.0, d * tan(deg_to_rad(cam.fov * 0.5)) * 2.0 / 720.0 * 5.0 / (2.0 * Mallit.PALLO_R))
 
