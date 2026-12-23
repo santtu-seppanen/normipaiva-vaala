@@ -225,6 +225,24 @@ func luo_paikat(tyyppi: String) -> void:
 		var k: Node3D = n.klubi(KLUBI, Vector2(-1.0, -0.1))
 		n.esa_klubille(k)
 		n.lyomapaikka(Vector2(-427.0, 392.5), Vector2(-1.0, -0.16))
+		if game.rikos_osa("porukka_open").kisapaiva():
+			juhlat()
+
+
+## Neittävän Openin juhlapaikka klubitalolle: banderolli, koroke ja pokaali kannolla (rikos/porukka_open.gd).
+func juhlat() -> void:
+	var k: Node3D = paikat.get_node_or_null("Klubitalo") if paikat != null else null
+	if k == null or k.has_node("Banderolli"):
+		return
+	var Open := preload("res://scripts/open_kohtaus.gd")
+	var pinta := func(l: Vector3) -> Vector3:
+		var w := k.transform * l
+		return k.transform.affine_inverse() * Vector3(w.x, maa(w.x, w.z), w.z)
+	Open.juhlapaikka(k, pinta)
+	var p := preload("res://scripts/golf_mallit.gd").pokaali()
+	k.add_child(p)
+	p.position = (pinta.call(Open.KANTO) as Vector3) + Vector3(0, 0.62, 0)
+	p.rotation.y = PI + 0.25
 
 
 ## Kerättävät pallot: samat paikat joka kerta, Kotipellon keski- ja itäosassa (25–100 m lyöntipaikasta).

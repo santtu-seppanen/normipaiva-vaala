@@ -164,15 +164,20 @@ func _loppuu() -> void:
 	kohtaus = null
 
 
+## Leirin kehyksen piste (nuotio origo, +Z järvelle, +X saunalle) maailmassa maan pinnalla, myös ennen leirin rakentamista.
+func piste(q: Vector3) -> Vector3:
+	var vl: Node3D = game.mopo_trip.neittava
+	var d := Vector3(vl.laavu_lake.x, 0, vl.laavu_lake.y).normalized()
+	var l: Vector3 = vl.laavu_fire + Basis(Vector3.UP.cross(d), Vector3.UP, d) * q
+	return vl.to_global(Vector3(l.x, vl.h(l.x, l.z), l.z))
+
+
 ## Pelaaja nuotion järven puolelle, puhe-etäisyydelle (kohtaus alkoi jopa 15 m päästä mopon selästä).
 func _nuotiolle() -> void:
-	if _leiri == null:
-		return
-	var p: Vector3 = _leiri.to_global(Vector3(0.9, 0, 2.2))
-	p.y = _leiri.to_global(Vector3(0, _leiri.maa(0.9, 2.2), 0)).y + 0.3
-	game.walker_out.global_position = p
+	game.walker_out.global_position = piste(Vector3(0.9, 0, 2.2)) + Vector3(0, 0.3, 0)
 	game.walker_out.velocity = Vector3.ZERO
-	game.walker_out.global_rotation.y = _leiri.global_rotation.y
+	var vl: Node3D = game.mopo_trip.neittava
+	game.walker_out.global_rotation.y = _leiri.global_rotation.y if _leiri != null else vl.global_rotation.y + atan2(vl.laavu_lake.x, vl.laavu_lake.y)
 
 
 ## Kohtauksen kamera väistää laavun ja mökin metsän rungot (sama rajaus kuin main.gd _tynnyri_kuljetus, V-236).

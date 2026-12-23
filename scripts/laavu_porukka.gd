@@ -22,6 +22,7 @@ var esa: Node3D
 var tuli: Node3D
 var target: Node3D  # pelaaja (repliikit)
 var quiet := false  # keskustelu auki: ei omia repliikkejä
+var yo := false  # yövahti (yovahti_game.gd): Esa valvoo penkillä ja Joni nukkuu makuupussissa laavussa
 var jutut: Array = []  # [[[kuka, teksti], ...], ...]: poikien keskinäiset jutut
 var _kuplat := {}
 var _kupla_t := 0.0
@@ -43,10 +44,22 @@ func setup(vaala: Node3D) -> void:
 	Sfx.loop_on(tuli, "nuotio", -6.0)
 	var savu: Node3D = Cutscene._piippu_savu(self, Vector3.ZERO)
 	savu.global_position = (vl.barrel_frame() as Transform3D) * Vector3(0.45, 3.85, -1.2)
-	joni = _istuja(Looks.JONI, -VALI)
-	esa = _istuja(Looks.ESA, VALI)
-	_kuplat = {"Joni": B.bubble(self, joni.position + Vector3(0, 1.75, 0)), "Esa": B.bubble(self, esa.position + Vector3(0, 1.8, 0))}
-	_makkaratikku()
+	if yo:  # yöllä savu on tummaa ja ohutta: lampun valossa valaistu savu peittäisi puolet näkymästä valkoisella
+		for s: CPUParticles3D in find_children("*", "CPUParticles3D", true, false):
+			var q := s.mesh as QuadMesh
+			var m := (q.material if q != null else null) as StandardMaterial3D
+			if m != null and m.blend_mode == BaseMaterial3D.BLEND_MODE_MIX:
+				q = q.duplicate()
+				m = m.duplicate()
+				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				m.albedo_color = Color(0.16, 0.13, 0.12, 0.45)
+				q.material = m
+				s.mesh = q
+	joni = _nukkuja() if yo else _istuja(Looks.JONI, -VALI)
+	esa = _istuja(Looks.ESA, 0.0 if yo else VALI)
+	_kuplat = {"Joni": B.bubble(self, Vector3(-0.8, NUKKUJA.y + 1.35, NUKKUJA.z) if yo else joni.position + Vector3(0, 1.75, 0)), "Esa": B.bubble(self, esa.position + Vector3(0, 1.8, 0))}
+	if not yo:
+		_makkaratikku()
 	_born = Engine.get_process_frames()
 
 
@@ -68,10 +81,53 @@ func _istuja(look: Dictionary, z: float) -> Node3D:
 	return c
 
 
+## Joni makuupussissa laavun lattialla: pää -X-päässä (vahtijan puolella), kasvot kattoon, silmät kiinni. Pussi peittää
+## vartalon kaulasta varpaisiin, joten asento on suora selinmakuu. Rinkka on tyynynä pään alla (pussi ja pää painuvat siihen).
+const LAAVU_Z := -3.4  # laavun keskikohta kehyksessä (mokki.gd keskimmainen_layout: nuotio 3,4 m laavusta järvelle)
+const LAAVU_LATTIA := 0.36  # lattian yläpinta laavun maasta (mokki.gd _build_keskimmainen)
+const NUKKUJA := Vector3(0.78, 0, -2.75)  # jalkapohjat
+
+
+func _nukkuja() -> Node3D:
+	var look := Looks.JONI.duplicate()
+	look.erase("sandels")
+	var y := maa(0.0, LAAVU_Z) + LAAVU_LATTIA
+	var n := Node3D.new()
+	n.name = "Nukkuja"
+	add_child(n)
+	n.position = Vector3(NUKKUJA.x, y, NUKKUJA.z)
+	n.basis = Basis(Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(0, -1, 0))  # pituus -X, kasvot (-Z) ylös
+	var c := Looks.make(n, look)
+	c.play("Idle", 0.0)
+	c.position = Vector3(0, 0, -0.17)
+	if c.ilmeet != null:
+		c.ilmeet.rapsytys = false
+		c.ilmeet.aseta({"silma_v": 1.0, "silma_o": 1.0, "suu_auki": 0.3}, 1.0, true)
+	for lr: String in ["_l", "_r"]:  # kädet vatsan päällä pussin sisällä, kyynärpäät kyljissä
+		var s := -1.0 if lr == "_r" else 1.0
+		var olka: Vector3 = c.bone_position("upperarm" + lr)
+		s = signf(olka.x) if absf(olka.x) > 0.01 else s
+		c.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, Vector3(s * 0.09, 1.08, -0.13), Vector3(s * 0.30, 1.05, 0.12))
+	var pussi := Node3D.new()
+	pussi.name = "Pussi"
+	n.add_child(pussi)
+	var kangas := Color(0.16, 0.27, 0.2)
+	for k in 9:  # tikatut kammiot: litteitä ellipsoideja peräkkäin, olkapäiltä jalkoihin kapeneva
+		var u := k / 8.0
+		var r := lerpf(0.23, 0.36, smoothstep(0.0, 0.75, u))
+		B.mesh(pussi, B.sphere(0.5, 20), Vector3(0, 0.08 + u * 1.38, -0.17), kangas.lightened(0.05 * (k % 2))).scale = Vector3(r * 2.0, 0.3, 0.42)
+	B.mesh(pussi, B.sphere(0.5, 20), Vector3(0, 0.01, -0.21), kangas).scale = Vector3(0.44, 0.3, 0.56)  # jalkopää: varpaat ylöspäin
+	B.mesh(pussi, B.boxm(Vector3(0.022, 1.3, 0.012)), Vector3(0.2, 0.78, -0.345), Color(0.75, 0.6, 0.25))  # vetoketju
+	var tyyny := B.mesh(n, B.sphere(0.5, 16), Vector3(0, 1.66, -0.05), Color(0.62, 0.55, 0.42))  # villapaita tyynynä
+	tyyny.scale = Vector3(0.5, 0.36, 0.17)
+	tyyny.set_meta("pehmea", true)
+	return c
+
+
 ## Istutus verkosta: kolme ruutua luonnista pakarat penkkiin ja jalat maahan, ja kun jalat ovat ehtineet verkkoon, kädet
 ## reisille ja juomat käteen.
 func _sovita() -> void:
-	for c: Node3D in [joni, esa]:
+	for c: Node3D in ([esa] if yo else [joni, esa]):
 		Pose.pakarat_pintaan(c, self, maa(PENKKI, 0.0) + ISTUIN - 0.004)
 		var lattia := -INF  # maan ylin kohta jalkojen alla (kalteva piha)
 		for dx: float in [0.25, 0.5, 0.75]:
@@ -82,9 +138,10 @@ func _sovita() -> void:
 
 
 func _kadet() -> void:
-	for c: Node3D in [joni, esa]:
+	for c: Node3D in ([esa] if yo else [joni, esa]):
 		Pose.hands_on_thighs(c, self)
-	Ote.hold(joni, "_r", sandels(), 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
+	if not yo:
+		Ote.hold(joni, "_r", sandels(), 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
 	Ote.hold(esa, "_l", kuksa(), 0.036, Vector3(0, 0.035, 0), {"pysty": 1.0})
 
 

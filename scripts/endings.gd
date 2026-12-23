@@ -31,6 +31,7 @@ const ENDINGS := [
 	["getaway_vaala", "Getaway-video: Vaala", "Pilottilasit, tekoviikset ja täysi kaasu Vaalantiellä. Roivainen raapi päätään, ja kasetti kiersi koko kylän."],
 	["vhs_kuuluisuus", "Paikallinen VHS-kuuluisuus", "Temppukasetti kiersi Vaalasta Kajaanin torille, ja mummot tunnistivat. Kimmon mukaan se on mennyt Seinäjoellekin."],
 	["turnajaiskuningas", "Turnajaiskuningas", "Sankko päässä ja pömpelipeitsi tanassa joka kylän ritari nurin, Neittävältä Kajaaniin. Sir Seppo luovutti kannen."],
+	["neittavan_open", "Neittävän Open", "Kolme väylää Kaisuan kesannolla, pokaalina Santun kahvipurkki. Joni, Esa, Kalle, Santtu ja isäntä kisasivat, ja illalla pokaalista heitettiin löylyt."],
 	["oma_kamppa", "Oma kämppä", "Muutto pois Santun mökiltä: muuttolaatikot mopolla, mummon nojatuoli ja ensimmäinen yö omassa kämpässä Vaalassa."],
 	["oma_talo", "Oma talo", "Hakakatu 14 Lehtikankaalla: välittäjä ojensi avaimet, ja ensimmäisenä iltana lattia natisi omaa natinaansa."],
 	# Tarinan loput (luku 8, docs/tarinarunko.md "Loput", rikos/muutto_kajaani.gd): muuttopäivän aamu ratkaisee.
