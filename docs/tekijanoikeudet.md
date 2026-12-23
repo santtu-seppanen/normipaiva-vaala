@@ -132,6 +132,10 @@ Category:Tunturi mopeds, tiedostot `Tunturi_mopes_1972.jpg`, `Pappa-Tunturi_(01)
 Tarakan kaljakori (`kaljakori.gd`) on samoin tehty itse; muotoa katsottu luokasta Category:Beer crates
 (`BIB_-_Bierkasten.jpg`, `Bierkasten_001.jpg`, `Bierkasten_in_der_Düne.JPG`).
 
+Poliisien päähineet (`lakit.gd`) on tehty itse. Koppalakin esikuvina katsottu Wikimedia Commonsin luokkaa Category:Police uniforms
+of Finland (ei käytetty pelissä): `HKMS000005_km002ezb.jpg` ja `Mobile_police_in_action_1966_(JOKAVN4A2G58-1).tif`. Suikat on tehty
+käyttäjän kahdesta valokuvasta (2026-12-22), jotka eivät ole repossa. Leijonakilpi ja seppele on piirretty itse yksinkertaistettuina.
+
 ## Talbot Horizon ja amiksen piha (#104)
 
 Auton malli (`vehicles.gd horizon`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):

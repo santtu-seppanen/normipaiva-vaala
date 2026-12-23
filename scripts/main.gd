@@ -17022,6 +17022,22 @@ func _on_portsari_busted() -> void:
 
 
 ## Poliisin moporatsia (ratsia.gd) mopomatkan varrella: joka matkalla mahdollinen, iltaisin todennäköisempi.
+## Testikuva hahmon päästä ja hartioista viistosti edestä (päähineet, kasvot): kuva = Callable, joka tallentaa ruudun.
+func _test_paakuva(hahmo: Node3D, kuva: Callable) -> void:
+	var ennen := get_viewport().get_camera_3d()
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.fov = 30.0
+	cam.near = 0.05
+	var paa := hahmo.global_position + Vector3(0, 1.62, 0)
+	cam.look_at_from_position(paa - hahmo.global_basis.z * 1.7 + hahmo.global_basis.x * 0.7 + Vector3(0, 0.1, 0), paa)
+	cam.make_current()
+	await kuva.call()
+	cam.queue_free()
+	if ennen != null and is_instance_valid(ennen):
+		ennen.make_current()
+
+
 ## Mopolla ohi ajettaessa konstaapeli viittoo sivuun; pysähdyttäessä puhalluskoe ja mopon tarkastus. Promillet
 ## humalatilasta: alle 0,5 ‰ huomautus tai pieni sakko mopon vioista, 0,5–1,2 ‰ rattijuopumus (sakko ja avaimet
 ## tunniksi pois), yli 1,2 ‰ törkeä rattijuopumus (iso sakko). Ratsian ohittaminen pysähtymättä
@@ -17147,7 +17163,7 @@ func _tutka_roll() -> void:
 	if vl.poliisi_yard == Vector3.INF:
 		return
 	if _roivainen == null or not is_instance_valid(_roivainen):
-		_roivainen = Looks.make(vl, Ratsia.COP)
+		_roivainen = Ratsia.konstaapeli(vl)
 		var gun := Node3D.new()  # tutkapistooli: tumma runko, linssi ja kahva
 		B.mesh(gun, B.boxm(Vector3(0.07, 0.09, 0.2)), Vector3(0, 0.04, -0.05), Color(0.15, 0.15, 0.17))
 		B.mesh(gun, B.cyl(0.035, 0.035, 0.03, 12), Vector3(0, 0.05, -0.16), Color(0.5, 0.1, 0.1), Vector3(90, 0, 0))
@@ -22928,15 +22944,15 @@ func _maybe_screenshot() -> void:
 			cam.current = true
 			for i in 30:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_pannu.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_pannu.png"))
 			# Ratsia 1: juostaan karkuun poispäin nimismiehestä.
 			_nimismies_raid()
 			await frames.call(10)
 			cam.global_position = _nimismies.global_position + Vector3(3, 2.5, 3)
 			cam.look_at(_nimismies.global_position + Vector3(0, 1.0, 0), Vector3.UP)
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_nimismies.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_nimismies.png"))
+			await _test_paakuva(_nimismies, func(): await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_nimismies_lahi.png")))
+			cam.current = true
 			cam.current = false
 			walker_out.activate_camera()
 			var away: Vector3 = walker_out.global_position - _nimismies.global_position
@@ -24844,6 +24860,8 @@ func _maybe_screenshot() -> void:
 				print("RATSIA %s: vaihe '%s', viesti '%s'" % [case[0], _ratsia_stage, _msg.text])
 				if case[0] == "selva":
 					await snap.call("_lahestyy.png")
+					for kuka in [["_viittova.png", rz._cop_wave], ["_tarkastava.png", rz._cop_check]]:
+						await _test_paakuva(kuka[1], snap.bind(kuka[0]))
 				if case[0] == "ohitus":
 					mp.position = sp + Vector3(0, 0.6, 0)
 					mp.speed = 12.0

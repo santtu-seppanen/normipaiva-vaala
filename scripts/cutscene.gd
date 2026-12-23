@@ -4365,6 +4365,7 @@ const MuuttoProps := preload("res://scripts/muutto_props.gd")
 const MuuttoMaasto := preload("res://scripts/terrain.gd")
 const MuuttoMaali := preload("res://scripts/horizon_maali.gd")
 const MuuttoOhje := preload("res://scripts/hint_bar.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 const MUUTTO_ALA := {"kiertotie": "Kiertotie 3", "gasthaus": "Gasthaus Vaala", "asema": "Aseman yläkerta"}
 const MUUTTO_SANTTU := "Mummon nojatuoli. Älä polta tupakkaa siinä."
 const MUUTTO_MASA := "Talbot veti kuorman ku juna!"
@@ -6533,6 +6534,8 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 	for h: Array in spec.hahmot:
 		var lk: Dictionary = looks.get(h[0], {})
 		hahmot.append(_farm_person(st, lk if not lk.is_empty() else Looks.player(), h[1], Vector3.ZERO, h[0] == "pelaaja"))
+		if h[0] == "poliisi":
+			Lakit.koppalakki(hahmot.back(), "poliisi")
 	# Katseet: ensimmäinen (pelaaja) toiseen, muut pelaajaan; yksin ollessa kadulle.
 	for i in hahmot.size():
 		var ch: Node3D = hahmot[i]
