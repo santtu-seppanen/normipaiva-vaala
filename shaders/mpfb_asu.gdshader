@@ -19,6 +19,7 @@ uniform float helma_y = 1.1;  // paita on leikattu tältä korkeudelta
 uniform vec3 jalka = vec3(0.09, 0.5, 0.0);  // reiden akselin |x|, polven y, akselin z
 uniform float vyotaro_y = 1.0;  // housujen yläreuna
 uniform float haara_y = 0.8;
+uniform float yla_y = 10.0;  // housut leikattu tältä korkeudelta (vyön yläreunan takaa)
 uniform float lahje_y = -10.0;  // lahkeen suu (saappaan varren päällä): päärme ja tikkaus; -10 = ei päärmettä
 uniform float katko_y = -10.0;  // farkkushortsit: lahkeet leikattu tältä korkeudelta (sisäsauma), ulkosivulla ylempää
 uniform float revitty = 1.0;  // repeämät polvissa ja reisissä
@@ -104,6 +105,9 @@ void fragment() {
 		}
 		karheus = 0.93;
 	} else if (laji == 1) {
+		if (rp.y > yla_y) {
+			discard;
+		}
 		float s = sign(rp.x);
 		vec2 d = vec2(abs(rp.x) - jalka.x, rp.z - jalka.z);
 		float kulma = atan(d.x, d.y);  // 0 = eteen, +90° = ulkosivu, 180° = taakse
