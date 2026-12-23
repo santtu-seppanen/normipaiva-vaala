@@ -85,7 +85,7 @@ func _kuvat(ch: Node3D, obj: Node3D, nimi: String) -> void:
 		cam.look_at_from_position(c + v * 0.32, c, up)
 		for i in 2:
 			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
+		await load("res://tools/testit/ruutu.gd").piirra(self)
 		imgs.append(get_viewport().get_texture().get_image())
 	var w: int = imgs[0].get_width() / 2
 	var hh: int = imgs[0].get_height() / 2
@@ -182,4 +182,4 @@ func _ready() -> void:
 func _odota() -> void:
 	for i in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)

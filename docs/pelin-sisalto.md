@@ -1917,6 +1917,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   jalan menevä pelaaja voi kaapata auton (E): kuski huutaa ja soittaa, ja tähtiä tulee 5. Mopo muuttuu autoksi, ja konstaapeli
   Roivainen jahtaa (`roivainen_auto.gd`). Tähdet putoavat pakomatkalla, kun jahtaaja ei näe pelaajaa, ja nousevat ajosta ja kovista
   törmäyksistä. Kiinni jäänti on PIDÄTETTY. Autosta noustaan F:llä, ja hylätty auto jää päivän loppuun. Jahtia ei tallenneta.
+  Kaappaus toimii sekä Neittävän että Vaalan kartalla, ja Roivainen seuraa kartan rajan yli.
   Testi `--scene=autovarkaus_vaala`.
 - **Pentin BangBus (`rikos/pentti.gd`, vain aikuisille):** perjantai- ja lauantai-iltaisin klo 19–23 Vaalassa Zabukin
   asiakasparkissa on Pentti tuunatun pakettiautonsa (PENTIN BANGBUS) vieressä. Juttelu on kaksimielistä, ja kyyti on välikohtaus
