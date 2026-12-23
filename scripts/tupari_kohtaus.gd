@@ -492,21 +492,27 @@ func tiilla(luo: Callable, maa: Callable, rep: Array, done: Callable) -> void:
 	valo.omni_range = 1.7
 	pallo.add_child(valo)
 	await _ruudut(3)
-	# Pallo Jonin oikealla kämmenellä rinnan edessä.
+	# Pallo Jonin oikealla kämmenellä rinnan edessä. Kamera on vielä kaukana, ja kaukainen hahmo päivittyy harvoin
+	# (character.gd _lod_interval): asento lasketaan itse ennen mittausta.
+	joni.refresh_pose()
 	var olka: Vector3 = joni.bone_position("upperarm_r")
 	var sx := signf(olka.x)
 	var kasi := olka + Vector3(-sx * 0.05, -0.2, -0.36)
 	joni.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", kasi, olka + Vector3(sx * 0.3, -0.5, 0.05))
 	joni.set_ik_orient("arm_r", Pose.palm_on(Vector3(-sx * 0.35, 0, -1).normalized(), Vector3.UP, false), 1.0)
-	await _ruudut(3)
+	joni.refresh_pose()
 	var kb: Vector3 = joni.to_global(joni.bone_position("hand_r")).lerp(joni.to_global(joni.bone_position("middle_01_r")), 0.85)
 	var p: Vector3 = (_st.g as Node3D).to_local(kb)
-	joni.refresh_pose()
 	var luut := Array((joni.skeleton as Skeleton3D).get_concatenated_bone_names().split(",")).filter(func(b: String) -> bool:
 		return b.ends_with("_r") and b.get_slice("_", 0) in ["hand", "thumb", "index", "middle", "ring", "pinky"])
 	var y := Pose.top_y(Pose.limb_points(joni, _st.g, luut, 1), p, Mallit.PALLO_R * 1.35 + 0.004, p.y + 0.08)  # kämmenen ja sormien ylin kohta pallon alla
 	pallo.position = Vector3(p.x, (y if y > -100.0 else p.y + 0.03) + Mallit.PALLO_R * 1.35 + 0.001, p.z)
-	_vapaa_kamera([Vector3(0.2, 1.6, -4.4), Vector3(-2.2, 1.6, -4.0), Vector3(2.4, 1.6, -4.2)], Vector3(0.45, 1.15, 0.4),
+	var kiinni := BoneAttachment3D.new()  # pallo seuraa kättä, kun Joni elehtii
+	kiinni.bone_name = "hand_r"
+	(joni.skeleton as Skeleton3D).add_child(kiinni)
+	kiinni.global_transform = joni.skeleton.global_transform * joni.skeleton.get_bone_global_pose(joni.skeleton.find_bone("hand_r"))
+	pallo.reparent(kiinni)
+	_vapaa_kamera([Vector3(0.2, 1.6, -4.4), Vector3(-2.2, 1.6, -4.0), Vector3(2.4, 1.6, -4.2)], Vector3(0.45, 1.42, 0.4),
 		[Vector3(-0.75, 1.6, 0.35), Vector3(1.75, 1.6, 0.55), Vector3(0.75, 1.6, 1.0)], 44.0)
 	cs._fade_to(0.0, 0.6)
 	for i in rep.size():

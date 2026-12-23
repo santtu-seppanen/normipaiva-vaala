@@ -473,6 +473,9 @@ func talkoot() -> void:
 func hello(who: String) -> String:
 	match who:
 		JONI:
+			var kisa: String = game.rikos_osa("porukka_open").terve()
+			if kisa != "":
+				return kisa
 			var a: String = "rata" if _l("rata") else "kesanto" if _l("kesanto") else "haave" if _l("haave") else "alku"
 			return (TERVE[JONI][a] as Array).pick_random()
 		ESA:
