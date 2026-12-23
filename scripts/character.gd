@@ -682,25 +682,26 @@ func _mpfb_jiggle_mesh(mi: MeshInstance3D, g: Dictionary) -> void:
 			var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 			var jig := PackedByteArray()
 			jig.resize(vs.size() * 4)  # g, b, a = 0
-			var peitto := PackedByteArray()
+			var peitto := PackedFloat32Array()  # liukulukuina: OpenGL-piirto lukee tavukanavasta vain r:n
 			if not rj.is_empty():
 				peitto.resize(vs.size() * 4)
 			for v in vs.size():
 				jig[v * 4] = roundi(_mpfb_bust_w(to_body * vs[v], g) * 255.0)
 				if not rj.is_empty():
-					peitto[v * 4] = roundi(maxf(Mekko.peitto_w(vs[v].y, rj), Mekko.peitto_reisi(vs[v], rj)) * 255.0)
-					peitto[v * 4 + 1] = roundi(Mekko.peitto_tiukka(vs[v].y, rj) * 255.0)  # testin vuototarkistus
+					peitto[v * 4] = maxf(Mekko.peitto_w(vs[v].y, rj), Mekko.peitto_reisi(vs[v], rj))
+					peitto[v * 4 + 1] = Mekko.peitto_tiukka(vs[v].y, rj)  # testin vuototarkistus
 					if s == 0 and not pm.is_empty():  # pisamat vain ihopinnalla (ei huulet, nännit, korvat, kynnet)
 						var pw := _mpfb_pisama_w(vs[v], ns[v], pm)
-						peitto[v * 4 + 2] = roundi(pw.x * 255.0)
-						peitto[v * 4 + 3] = roundi(pw.y * 255.0)
+						peitto[v * 4 + 2] = pw.x
+						peitto[v * 4 + 3] = pw.y
 			for c in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
 				arr[c] = null
 			if not rj.is_empty():
-				arr[Mesh.ARRAY_CUSTOM2] = peitto  # RGBA8 (muodon bitit 0 kuten CUSTOM1:llä)
+				arr[Mesh.ARRAY_CUSTOM2] = peitto
 			arr[Mesh.ARRAY_CUSTOM1] = jig
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], _source_lods("mpfb|" + key, src, s, vs.size()),
-				(src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+				(src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+				| (0 if rj.is_empty() else Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT))
 			out.surface_set_material(s, src.surface_get_material(s))
 		out.shadow_mesh = src.shadow_mesh
 		out.set_meta("fit_id", key)

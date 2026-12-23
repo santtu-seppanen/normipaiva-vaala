@@ -7,7 +7,8 @@ extends RefCounted
 ## Lepoasento on T-asento: jalat pystyssä, kädet ±X-suuntaan, kämmenet alas, joten hihan ulkosivu on ylhäällä.
 
 const Lukko := preload("res://scripts/lukko.gd")
-const MUOTO := (Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
+# Täysi liukuluku: OpenGL-piirto (selainversio) lukee puolitarkasta kanavasta vain x:n ja y:n, ja raita täytti koko puvun.
+const MUOTO := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
 
 static var _verkot := {}
 
@@ -61,15 +62,7 @@ static func kanavat(arr: Array, ulko := PackedFloat32Array()) -> Array:
 			c3[i * 4 + k] = n[i][k]
 		c2[i * 4 + 3] = 1.0
 		c3[i * 4 + 3] = ulko[i] if not ulko.is_empty() else -1.0
-	# RGBA_HALF annetaan tavuina.
-	arr[Mesh.ARRAY_CUSTOM2] = _puolikkaat(c2)
-	arr[Mesh.ARRAY_CUSTOM3] = _puolikkaat(c3)
+	arr[Mesh.ARRAY_CUSTOM2] = c2
+	arr[Mesh.ARRAY_CUSTOM3] = c3
 	return arr
 
-
-static func _puolikkaat(a: PackedFloat32Array) -> PackedByteArray:
-	var b := PackedByteArray()
-	b.resize(a.size() * 2)
-	for i in a.size():
-		b.encode_half(i * 2, a[i])
-	return b
