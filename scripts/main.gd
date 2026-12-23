@@ -906,6 +906,7 @@ func _ready() -> void:
 			# Moottori piirtää ruudun silti aina, kun resursseja syntyy tai vapautuu (esim. hiukkaset), ja 3D-maailma vie
 			# ilman näytönohjainta noin 6 s: 3D pois, kunnes _snap kytkee sen takaisin.
 			get_viewport().disable_3d = true
+			add_child(load("res://tools/testit/nopea.gd").new())  # minipelien omat 3D-näkymät samoin
 	# Alkuvideo vain pelin aloituksesta ("Uusi peli" tai ilman tallennusta "Aloita peli", menu.gd _aloita_alusta):
 	# käynnistys avaa aina ensin päävalikon, myös ensimmäisellä kerralla (selaimessa ei ole tallennusta).
 	var video := loading and new_game_intro
@@ -23512,8 +23513,7 @@ func _maybe_screenshot() -> void:
 				tcam.current = true
 				for i in 6:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", sh2[0] + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", sh2[0] + ".png"))
 			get_tree().quit()
 		"vaalan_kunnantalo":
 			# Vanha kunnantalo (vaala_kunnantalo.gd): kuvat esikuvien suunnista (käyttäjän kuva edestä oikealta, Ylen kuva
@@ -23547,8 +23547,7 @@ func _maybe_screenshot() -> void:
 				kcam.current = true
 				for i in 6:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", vw[0] + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", vw[0] + ".png"))
 			# Osuuspankin Otto lähikuvana (paikka datasta: atm_extra = 1,3 m automaatin edessä).
 			# Osuuspankin länsipääty kellareineen (käyttäjän kuva lännestä).
 			if tv.has_meta("pankki"):
@@ -23561,8 +23560,7 @@ func _maybe_screenshot() -> void:
 				kcam.look_at_from_position(tv.to_global(pe), tv.to_global(pxf * Vector3(pl / 2.0 - 5.0, 2.5, 0)), Vector3.UP)
 				for i in 6:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_pankki_lansi.png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_pankki_lansi.png"))
 			if not tv.atm_extra.is_empty():
 				var ap: Vector3 = tv.atm_extra[0]
 				var fz: Vector2 = (KT.to_world(0.0, 1.0) - KT.to_world(0.0, 0.0)).normalized()
@@ -23573,8 +23571,7 @@ func _maybe_screenshot() -> void:
 					kcam.look_at_from_position(tv.to_global(cp), tv.to_global(ap + Vector3(0, 1.4, 0) - Vector3(fz.x, 0, fz.y) * 1.3), Vector3.UP)
 					for i in 6:
 						await get_tree().process_frame
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", vw2[0] + ".png"))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", vw2[0] + ".png"))
 			get_tree().quit()
 		"vaalakierros":
 			# Vaalan keskusta (1:1-data, docs/kehitys.md "Vaalan kartta 1:1"): paperikartta keskustasta kahdella zoomilla ja
@@ -23609,8 +23606,7 @@ func _maybe_screenshot() -> void:
 				_paper.queue_redraw()
 				for i in 3:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", vw[0]))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", vw[0]))
 			_paper.toggle()
 			var vcam := Camera3D.new()
 			vcam.far = 3000.0
@@ -23638,8 +23634,7 @@ func _maybe_screenshot() -> void:
 				vcam.current = true
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", vw[0] + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", vw[0] + ".png"))
 			get_tree().quit()
 		"urheilutalo":
 			# Vaalan Karhun urheilutalo: ulkokuvat illalla (teinit pihalla), päivällä kiinni, sisällä disko (tanssijat, rinki, kahvio).
@@ -23664,8 +23659,7 @@ func _maybe_screenshot() -> void:
 				ucam.current = true
 				for i in 25:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name + ".png"))
 			var uside := Vector2(-uf.y, uf.x)
 			var ufront: Vector2 = uc + uf * (ut.depth / 2.0)
 			await ushot.call("_paivalla", Vector3(ufront.x + uf.x * 22.0 + uside.x * 10.0, uv.h(ufront.x, ufront.y) + 5.0, ufront.y + uf.y * 22.0 + uside.y * 10.0),
@@ -23687,16 +23681,14 @@ func _maybe_screenshot() -> void:
 			for i in 60:
 				await get_tree().process_frame
 			print("URHEILUTALO sisällä tila ", state, " vihje '", urheilutalo_int.hint, "'")
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_sisalla.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_sisalla.png"))
 			ucam.current = true
 			var ui := func(name: String, from: Vector3, to: Vector3) -> void:
 				ucam.look_at_from_position(urheilutalo_int.to_global(from), urheilutalo_int.to_global(to))
 				ucam.current = true
 				for i in 20:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name + ".png"))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name + ".png"))
 			await ui.call("_sali_ylhaalta", Vector3(0, 24.0, 6.0), Vector3(0, 0, -0.5))
 			await ui.call("_tanssijat", Vector3(-1.5, 4.5, 6.0), Vector3(-1.5, 1.0, 0.8))
 			await ui.call("_rinki", Vector3(-6.5, 3.4, 8.0), Vector3(-1.0, 1.0, 0.0))
@@ -28807,8 +28799,7 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 				await get_tree().process_frame
 			var shot2 := func(name: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			walker_out.global_position = mokki.to_global(Vector3(Mokki.DOCK_LOCAL.x, Mokki.h(Mokki.DOCK_LOCAL.x, Mokki.DOCK_LOCAL.z - 11.6) + 0.7, Mokki.DOCK_LOCAL.z))
 			for i in 10:
 				await get_tree().physics_frame
@@ -29053,8 +29044,7 @@ func _maybe_screenshot() -> void:
 				hg._pitch = atan2(c.y, Vector2(c.x, c.z).length())
 				await get_tree().process_frame
 				if shots == 0:
-					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_aim.png"))
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_aim.png"))
 				hg._shoot()
 				shots += 1
 				print("JAHTI shot %d at %s d=%.1f bag=%s" % [shots, a.kind, c.length(), hg.bag])
