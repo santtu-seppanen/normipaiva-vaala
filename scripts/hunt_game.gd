@@ -376,7 +376,7 @@ func _model(kind: String) -> Node3D:
 				B.mesh(head, B.sphere(0.021, 8), Vector3(s * 0.06, 0.025, 0.045), Color(0.08, 0.06, 0.05))
 				var ear := Node3D.new()
 				ear.position = Vector3(s * 0.035, 0.06, -0.03)
-				ear.rotation = Vector3(deg_to_rad(-18), 0, s * deg_to_rad(12))
+				ear.rotation = Vector3(deg_to_rad(-18), 0, -s * deg_to_rad(13))  # latvat ulospäin (V-asento), eivät ristiin
 				head.add_child(ear)
 				B.mesh(ear, B.sphere(0.5, 8), Vector3(0, 0.13, 0), fur.darkened(0.05)).scale = Vector3(0.055, 0.27, 0.025)
 				B.mesh(ear, B.sphere(0.5, 6), Vector3(0, 0.245, 0), Color(0.1, 0.09, 0.08)).scale = Vector3(0.04, 0.05, 0.027)

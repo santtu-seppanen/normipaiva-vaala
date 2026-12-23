@@ -270,6 +270,27 @@ static func seat(ch: Node3D, front: Vector3, seat_pt: Vector3) -> void:
 	ch.position = seat_pt - pel + Vector3(0, HIP_OVER_SEAT, 0)
 
 
+## Istujan selkä eteenpäin (nuotiolla, lauteilla): suorassa istuvan käsi ei yllä reidelle, joten hands_on_thighs jättäisi
+## kädet vatsan eteen. Kutsu ennen pakarat_pintaan ja hands_on_thighs. spine_03 jää vapaaksi hengitykselle.
+static func nojaa_eteen(ch: Node3D, kulma := 0.34) -> void:
+	ch.set_override("spine_01", Vector3.RIGHT, -kulma * 0.55)
+	ch.set_override("spine_02", Vector3.RIGHT, -kulma * 0.45)
+	ch.set_override("Head", Vector3.RIGHT, kulma * 0.9)  # katse pysyy edessä
+
+
+## Istujan pakarat tarkasti pintaan (pinta = korkeus space-avaruudessa) paistetusta verkosta. Kutsu vasta kolme ruutua
+## hahmon luonnista (ennen sitä verkkoa ei voi paistaa) ja vain, kun hahmo ja space ovat pystyssä.
+static func pakarat_pintaan(ch: Node3D, space: Node3D, pinta: float) -> void:
+	var pel := space.to_local(ch.to_global(ch.bone_position("pelvis")))
+	var lo := INF
+	for q in limb_points(ch, space, ["pelvis", "thigh_l", "thigh_r"]):
+		if Vector2(q.x - pel.x, q.z - pel.z).length() < 0.15:
+			lo = minf(lo, q.y)
+	if lo < INF:
+		ch.global_position.y += pinta - lo
+	ch.refresh_pose()
+
+
 ## Jalat lattialle (floor_y vanhemman avaruudessa) kummankin lonkan kohdalle: sääri suoraan alas, polvi eteen
 ## suuntaan front. Kutsu seat:n jälkeen. Jalat eivät mene ristiin, koska kohde on oman lonkan sivulla.
 static func feet_to_floor(ch: Node3D, floor_y: float, front: Vector3) -> void:
@@ -294,7 +315,8 @@ static func feet_to_floor(ch: Node3D, floor_y: float, front: Vector3) -> void:
 
 ## Kämmenet reisille (lap: sylissä keskellä) pinnasta laskien. Kutsu vasta, kun jalka-IK on ollut voimassa yhden ruudun (limb_points
 ## paistaa nykyasennon). space = solmu, jonka avaruudessa pinta luetaan. Headless: varalla reisiluu.
-static func hands_on_thighs(ch: Node3D, space: Node3D, lap := false) -> void:
+## polvilla = kädet polvien päällä ja käsivarret melkein suorina: kyynärpäät eivät leviä vierustoveriin (nojaa_eteen ensin).
+static func hands_on_thighs(ch: Node3D, space: Node3D, lap := false, polvilla := false) -> void:
 	var pts := limb_points(ch, space, ["thigh_l", "thigh_r"])
 	var inv := ch.global_transform.affine_inverse()
 	for lr: String in ["_l", "_r"]:
@@ -308,7 +330,7 @@ static func hands_on_thighs(ch: Node3D, space: Node3D, lap := false) -> void:
 		# Kohde on aina pinnalla, jonne käsi luontevasti laskeutuu (reisi, sylissä reisien yläpinta); jos käsi ei yllä (polvi korkealla,
 		# pitkä askel), kohde siirretään lonkkaa kohti, kunnes olkapää yltää.
 		var high: bool = knee.y - hip.y > 0.10  # polvi korkealla (matala askelma): kädet polven päälle
-		for fr in ([1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2] if high else [0.6, 0.5, 0.4, 0.3, 0.2]):
+		for fr in ([1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2] if high or polvilla else [0.6, 0.5, 0.4, 0.3, 0.2]):
 			p = hip.lerp(knee, fr)
 			if lap:  # sylissä: reisien yläpinnalla lähellä keskilinjaa, kädet vierekkäin
 				var hip_o: Vector3 = space.to_local(ch.to_global(ch.bone_position("thigh" + ("_r" if lr == "_l" else "_l"))))
@@ -326,6 +348,8 @@ static func hands_on_thighs(ch: Node3D, space: Node3D, lap := false) -> void:
 		# Kyynärpää lantion ulkopuolelle: sisempänä ja alempana (out 0,02, alas 0,15) se painui lantion ja reiden reunan päälle
 		# (asennot 0: kyynärpään rako 7-13 mm, raja 35 mm).
 		var elbow := (sh + p) / 2.0 - fwd * 0.3 + out_dir * 0.26 + Vector3(0, -0.06, 0)  # MPFB:n vatsa ja paita paksumpia: out 0,12 -> 0,26
+		if polvilla:
+			elbow = (sh + p) / 2.0 - fwd * 0.1 + out_dir * 0.08 + Vector3(0, -0.2, 0)
 		if lap:  # kyynärpäät sivulle ja eteen, ei selkänojan sisään
 			elbow = (sh + p) / 2.0 + out_dir * 0.1 + fwd * 0.05 + Vector3(0, -0.05, 0)
 		var fingers := (knee - hip)

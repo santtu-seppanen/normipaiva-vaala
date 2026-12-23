@@ -1,6 +1,6 @@
 extends Node
 ## Luku 6 Oma kämppä (#169): rikos/kamppa.gd, kamppa_interior.gd, cutscene.gd muuttopaiva ja main.gd _kamppa_*.
-## Ajo: aja.sh scene tarina_kamppa  (kuvat <polku>_tarina_kamppa_*.png).
+## Ajo: aja.sh scene tarina_kamppa [--nopea]  (kuvat <polku>_tarina_kamppa_*.png).
 ## Tarkistaa: Kajaanin lukko (juna, linja-auto, taksi), tarjoukset vasta luvun 4 jälkeen, Santun suositus (luottamus 60),
 ## Kiertotien vuokraus (takuu + viikko), kämpän ovi näkyy vain omalle kämpälle, muuttopäivä (kohtaus, legendaarinen hetki,
 ## nojatuoli), sisätila ja kalusteet, nukkuminen ja herätys kämpästä (mopo pihassa), maanantain vuokra ja häätö,
@@ -8,6 +8,7 @@ extends Node
 ## Kajaani aukeaa (näytös III), WASTED ja sammuminen kämpästä, tallennus.
 
 const Quests := preload("res://scripts/quests.gd")
+const Ruutu := preload("res://tools/testit/ruutu.gd")
 const Kamppa := preload("res://scripts/rikos/kamppa.gd")
 const Cut := preload("res://scripts/cutscene.gd")
 
@@ -40,8 +41,7 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> void:
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	await Ruutu.kuva(self, _path(suffix))
 	print("kuva ", suffix)
 
 

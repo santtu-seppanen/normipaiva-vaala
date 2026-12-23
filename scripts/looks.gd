@@ -284,13 +284,13 @@ const PENTTI := {"kuka": "pentti",
 const JONI := {"kuka": "joni",
 	"shirt": Color(0.95, 0.95, 0.92), "pants": Color(0.82, 0.75, 0.58), "shoes": Color(0.92, 0.92, 0.9),
 	"shoe": "lenkkari", "hair": "Hair_SimpleParted", "hair_color": Color(0.07, 0.05, 0.04), "height": 1.8, "belly": 0.35, "bulk": 0.0,
-	"skin": Color(0.98, 0.84, 0.74), "sandels": true,
+	"skin": Color(0.98, 0.84, 0.74), "sandels": true, "kaulus": true, "kaulus_raita": Color(0.05, 0.3, 0.2), "tyyli": "rento",
 }
 ## Esa: erämies: vihreä flanellipaita, maastohousut, ruskea parta ja pitkävartiset saappaat.
 const ESA := {"kuka": "esa",
 	"shirt": Color(0.24, 0.36, 0.2), "flannel": true, "pants": Color(0.33, 0.3, 0.2), "shoes": Color(0.12, 0.1, 0.08),
 	"hair": "Hair_Buzzed", "hair_color": Color(0.42, 0.3, 0.18), "beard": true, "height": 1.83, "belly": 0.2, "bulk": 0.35,
-	"shoulders": 0.4, "skin": Color(0.95, 0.76, 0.64), "muscle": 0.2, "shoe": "saapas",
+	"shoulders": 0.4, "skin": Color(0.95, 0.76, 0.64), "muscle": 0.2, "shoe": "saapas", "tyyli": "rento",
 }
 ## Hevari-Tero: musta bändipaita, mustat farkut, pitkät hiukset ja parta.
 const HEVARI_TERO := {"kuka": "hevari_tero",
@@ -1182,8 +1182,9 @@ static func _fit_rinkka_straps(c: Node3D, pack: Node3D, h: float, dz: float) -> 
 	var margin := 0.006  # varaa kävelyn ja idlen väliselle erolle (mitattu 3-4 mm)
 	var pts := PackedVector3Array()
 	if c.is_inside_tree():
+		var puu := c.get_tree()
 		for i in 6:
-			await c.get_tree().process_frame
+			await puu.process_frame
 		if is_instance_valid(c) and is_instance_valid(pack):
 			# Pisteet luuston avaruudessa ja pakkauksen paikka luusta lasketaan (ei pack.global_transform: BoneAttachment3D
 			# voi olla jäljessä luista).

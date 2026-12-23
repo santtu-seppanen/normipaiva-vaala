@@ -17,6 +17,9 @@
 - Käyttöliittymän äänet (`assets/sounds/nappi_*.ogg`): leikattu CC0-äänitteistä (OpenGameArt: Spring Spring, unicaegames,
   Cassie-OrbitGames, rubberduck; Kenney). Taulukko: `assets/sounds/LICENSE.md`.
 - Kaisuan työkoneäänet (`assets/sounds/kone_*.ogg`, `sade.ogg`): syntetisoitu itse (`tools/aanet/rakenna_tyokoneet.py`), ei ulkoisia äänitteitä.
+- Golfin äänet (`assets/sounds/golf_*.ogg`): mallinnettu itse (`tools/aanet/rakenna_golf.py`), ei ulkoisia äänitteitä.
+- Suden ulvonta (`assets/sounds/susi_ulvonta_*.ogg`): "Wolf howls", U.S. Fish and Wildlife Service, Wikimedia Commons, **public
+  domain**; leikattu ja kaiutettu (`tools/aanet/rakenna_susi.py`).
 - Lintubongauksen telkän huuto (`assets/sounds/lintu_telkka.ogg`): syntetisoitu itse (`tools/aanet/rakenna_linnut.py`) lintuoppaiden sanallisten kuvausten mukaan, ei ulkoisia äänitteitä.
 - Suvivirren sävelmä (`scripts/suvivirsi_game.gd`, kevätjuhla Vaalan kirkossa): ruotsalainen koraalisävelmä vuodelta 1697 (tekijä tuntematon, tekijänoikeudesta vapaa), nuotit luettu Wikimedia Commonsin nuottikuvasta `Den blomstertid nu kommer.png` ja 1. säkeen lopun suomalainen toisinto fi.wikipedian Suvivirsi-artikkelin kuvauksesta. Peli soittaa sävelmän itse syntetisoiduilla äänillä (ei äänitteitä) eikä näytä virren sanoja.
 - Tervakanavan sulkupelin lavastus (`scripts/sulku_game.gd`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): `Ämmäkoski_tar_canal_01.jpg`–`03.jpg`, `Kajaani_tar_boat_canal.JPG`, `Kajaani_tar_boat_canal_2.JPG` ja `Tar_boat_in_Kajaani.JPG`. Taustatiedot (sulun kunnostus 1984, kesän tervansoutunäytökset): visitkajaani.fi, arcticlakeland.com ja nationalparks.fi/kajaani/history.
