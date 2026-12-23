@@ -68,7 +68,7 @@ const KIRJAT := [
 const VARAUKSET := ["Havukka-ahon ajattelija", "Kotiviinin tekijän käsikirja", "Mopedin korjausopas", "Verkkokalastus", "Koillismaa",
 	"Oulujoki ja tervansoutajat", "Navaronen tykit"]
 const HILJA_LOOK := {"model": "female", "shirt": Color(0.5, 0.56, 0.42), "pants": Color(0.3, 0.3, 0.34), "shoes": Color(0.2, 0.15, 0.12),
-	"shoe": "kavelykenka", "hair": "Hair_Buns", "hair_color": Color(0.78, 0.78, 0.76), "height": 1.54, "belly": 0.35}
+	"shoe": "kavelykenka", "hair": "Hair_Buns", "old": true, "hair_color": Color(0.78, 0.78, 0.76), "height": 1.54, "belly": 0.35}
 const HILJA_LINES := ["Missähän ne Päätalot on...", "Tämän minä olen jo lukenut.", "Onkohan tässä isoa tekstiä?", "Jaa-a."]
 
 var bot := false  # testi: pelaa itse

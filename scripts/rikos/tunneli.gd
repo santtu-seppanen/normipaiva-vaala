@@ -109,7 +109,7 @@ func _rakenna(k: Node3D) -> void:
 	# Vahtimestari voimalan maapuolen seinällä: sininen työtakki, harmaat hiukset, termospullo.
 	var o := ovi()
 	_mestari = Looks.make(_root, {"shirt": Color(0.18, 0.28, 0.5), "pants": Color(0.2, 0.22, 0.28), "shoes": Color(0.12, 0.1, 0.08),
-		"shoe": "tyokenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.62, 0.62, 0.6), "beard": false, "belly": 0.55, "height": 1.76})
+		"shoe": "tyokenka", "hair": "Hair_SimpleParted", "iakas": true, "hair_color": Color(0.62, 0.62, 0.6), "beard": false, "belly": 0.55, "height": 1.76})
 	_mestari.position = Vector3(o.x, k.h(o.x, o.y), o.y)
 	_mestari.rotation.y = B.yaw_to(Vector3(-AMMA_E2.x, 0, -AMMA_E2.y))  # seinästä poispäin (lounaaseen)
 	_mestari.play("Idle", 0.0)

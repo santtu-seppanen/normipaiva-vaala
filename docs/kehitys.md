@@ -127,6 +127,9 @@ toistuvat. `HY`-rivit: suurin siirto akseleittain ennen ja jälkeen, näkyvä li
 vaimenemisaika; radat `rata_<hahmo>_<liike>.csv` jousen arvojen sovitukseen (`tools/testit/hyllynta_sovitus.py`). Kuvat
 tanssijasta liikkeiden ääriasennoista; `--video` tallentaa vertailun rinnakkain (ennen ja jälkeen).
 
+`tools/testit/aja.sh tscn tools/testit/vanhat.tscn [--osa=1|2] [--kavely] [--ennen]`: vanhat hahmot ([vanhat.md](vanhat.md)): kasvot, tukka,
+kaulus, ryhti ja kävely.
+
 `tools/testit/aja.sh tscn tools/testit/liiketyyli.tscn`: liiketyyli (`scripts/liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)): sama hahmo
 vierekkäin ilman tyyliä ja tyylillä (tanssija, Sinikka, Helena, Minttu ja Katja täydellä painolla, mies vain mittauksena). LT-rivit: raide, lantion
 siirto, kallistus ja kierto, hartioiden vastaliike, pään vakaus, tukijalan liukuma, jalkapohjan korkeus, nivelrajaukset,
@@ -1401,8 +1404,8 @@ animaation jälkeen). Käytössä oletuksena aikuisilla (pituus >= 1,5 m); `look
 ## Hahmot MPFB 2:lla (MakeHuman)
 
 Kaikki hahmot ovat realistisia MakeHuman-ihmisiä. `tools/blender/luo_hahmot.py` (Blender 5.2 LTS tai 4.5 LTS, MPFB 2.0.18
-laajennuksena, MakeHuman system assets -paketti purettu MPFB:n käyttäjädataan) tekee yksitoista ruumiintyyppiä (`m_norm`,
-`m_heavy`, `m_slim`, `m_old`, `f_norm`, `f_slim`, `f_sinikka`, `f_heavy`, `f_old`, `f_bust`, `f_strippari`) tiedostoihin
+laajennuksena, MakeHuman system assets -paketti purettu MPFB:n käyttäjädataan) tekee kolmetoista ruumiintyyppiä (`m_norm`,
+`m_heavy`, `m_slim`, `m_old`, `m_heavy_old`, `f_norm`, `f_slim`, `f_sinikka`, `f_heavy`, `f_old`, `f_heavy_old`, `f_bust`, `f_strippari`) tiedostoihin
 `assets/characters/mpfb/<tyyppi>.glb` ja jaetut tekstuurit kansioon `assets/characters/mpfb/tex/`. `f_strippari` on Titty
 Twisterin tanssijan vartalo (malli B, 2026-12-22, `docs/suunnitelma-strippari-vartalo.md`): runko tulee makroista, ja muoto
 veistetään T-asennossa laskemalla (`veisto`, tyypin asetus `"veisto"`; vain `f_strippari`illa, joten muiden tyyppien
@@ -1428,7 +1431,8 @@ ja MakeHumanin `makehuman_system_assets_cc0.zip` purettuna kansioon
 repossa (luut, pistemäärät ja rajauslaatikot; myös `--lisat`). Skripti etsii uusimman Blender-version MPFB-datan (tai
 `MPFB_DATA`), joten ajo: `blender --background --python tools/blender/luo_hahmot.py [-- tyyppi ...]`,
 sitten `godot --headless --path . --import`. Huom: `save_textures` kirjoittaa joka ajossa kaikki jaetut tekstuurit, ja Blender 5.2
-muuttaa aina niiden metatiedot: palauta `git checkout -- assets/characters/mpfb/tex` ja lisää vain uudet. Godot 4.8 kirjoittaa
+muuttaa aina niiden metatiedot: palauta `git checkout -- assets/characters/mpfb/tex` ja lisää vain uudet. Vanhojen ihot tekee
+`tools/blender/vanha_iho.py` leivonnan jälkeen ([vanhat.md](vanhat.md)); `HAHMO_ULOS=<kansio>` leipoo muualle kuin peliin. Godot 4.8 kirjoittaa
 myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja takaa) ja mitat: `tools/blender/glb_kuva.py`, `tools/blender/glb_mitat.py`.
 
 - **Luuranko** on game_engine-rigi, jonka lepoasento on käännetty T-asentoon (`tpose`) kuten Quaterniuksen UAL-animaatioilla.

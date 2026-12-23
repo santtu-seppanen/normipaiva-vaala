@@ -2505,7 +2505,7 @@ func _build_lava_kiosk_people() -> void:
 			"shoe": "lenkkari"},
 		{"model": "female", "shirt": Color(0.85, 0.3, 0.45), "pants": Color(0.2, 0.2, 0.3), "hair": "Hair_Long", "hair_color": Color(0.85, 0.7, 0.4), "height": 1.65,
 			"shoe": "sandaali"},
-		{"shirt": Color(0.3, 0.45, 0.25), "pants": Color(0.15, 0.15, 0.17), "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.6), "height": 1.75, "belly": 0.7,
+		{"shirt": Color(0.3, 0.45, 0.25), "pants": Color(0.15, 0.15, 0.17), "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.6, 0.6, 0.6), "height": 1.75, "belly": 0.7,
 			"shoe": "tyokenka"},
 	]
 	for i in looks.size():
@@ -2528,7 +2528,7 @@ func _build_lava_kiosk_people() -> void:
 			"shoe": "lenkkari"},
 		{"model": "female", "shirt": Color(0.95, 0.85, 0.3), "pants": Color(0.12, 0.12, 0.2), "hair": "Hair_Buns", "hair_color": Color(0.35, 0.2, 0.1), "height": 1.64,
 			"shoe": "lenkkari"},
-		{"shirt": Color(0.6, 0.15, 0.12), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_SimpleParted", "hair_color": Color(0.7, 0.7, 0.7), "height": 1.78, "belly": 0.8,
+		{"shirt": Color(0.6, 0.15, 0.12), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.7, 0.7, 0.7), "height": 1.78, "belly": 0.8,
 			"shoe": "tyokenka"},
 	]
 	for i in smokers.size():

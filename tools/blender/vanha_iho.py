@@ -17,7 +17,7 @@ from multiprocessing import Pool
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter as gauss
+from scipy.ndimage import gaussian_filter as gauss, maximum_filter
 
 N = 2048
 KESKI = 1054.0  # kasvojen keskiviiva (y)
@@ -117,7 +117,13 @@ def tee(lahde, nimi, nainen):
     tumma = gauss(lum, 14)
     nahka = (1 - pehmea(0.52, 0.66, tumma)) * (X > 1290) * (Y > 340) * (Y < 1780) * (1 - pehmea(1905, 1930, X)) * (1 - soikio(1790, KESKI, 170, 235, 0.1))
     nahka *= 1 - soikio(1745, 760, 62, 58, 0.2) - soikio(1745, 1348, 62, 58, 0.2)  # korvakäytävien varjot eivät ole tukkaa
+    # Alue ulottuu saarekkeen reunan yli (reunaan on maalattu tummat hiukset, jotka näkyisivät saumaviivana päälaella) ja
+    # häipyy otsaan pehmeästi.
     nahka = np.clip(gauss(nahka.astype(np.float32), 5), 0, 1)
+    reunat = maximum_filter(nahka[::4, ::4], 17).repeat(4, 0).repeat(4, 1) * (1 - pehmea(1540, 1600, X)) * (X > 1270)
+    niska = maximum_filter(nahka[::4, ::4], 9).repeat(4, 0).repeat(4, 1) * (np.abs(Y - KESKI) > 420) * (1 - pehmea(1850, 1900, X))
+    otsa = (1 - pehmea(1530, 1660, X)) * (np.abs(Y - KESKI) < 240) * (X > 1400)
+    nahka = np.clip(gauss(np.maximum.reduce([nahka, reunat, niska, otsa]).astype(np.float32), 7), 0, 1)
     # Rypyt valokuvasta: hieno ja karkea paikallinen kontrasti, tummat uurteet enemmän kuin vaaleat harjanteet.
     hieno, karkea = lum - gauss(lum, 5), gauss(lum, 2.5) - gauss(lum, 17)
     voima = np.clip(kasvot * 1.0 + kaula * 0.7 + kadet * 0.9, 0, 1) * (1 - suu) * (1 - nahka)
@@ -129,8 +135,9 @@ def tee(lahde, nimi, nainen):
     puna = soikio(1822, KESKI - 118, 46, 58, 0.8) + soikio(1822, KESKI + 118, 46, 58, 0.8) + 1.2 * soikio(1822, KESKI, 26, 30, 0.7)
     out *= 1 - np.clip(puna, 0, 1.2)[..., None] * np.array([0.0, 0.055, 0.05], np.float32)
     # Päänahka: ihon väri, harva harmaa sänki.
-    iho = np.median(im[(kasvot > 0.9) & (suu < 0.1)], axis=0)
+    iho = np.median(im[(np.abs(Y - KESKI) < 110) & (X > 1650) & (X < 1715)], axis=0)  # otsan sävy: raja otsaan ei näy
     sanki = np.clip((lum - gauss(lum, 9)) * 0.45, -0.045, 0.07)
+    sanki *= 1 - maximum_filter((np.abs(im - im[3, 3]).max(-1) < 0.012)[::4, ::4].astype(np.float32), 13).repeat(4, 0).repeat(4, 1)  # ei saarekkeen reunalla
     paa = iho * (1.0 + sanki)[..., None] * (np.array([0.97, 0.96, 0.96], np.float32))
     out = out * (1 - nahka[..., None]) + paa * nahka[..., None]
     # Maksaläiskät: otsa ja ohimot, päälaki, kämmenselät, kyynärvarret.

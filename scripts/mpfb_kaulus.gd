@@ -29,11 +29,11 @@ static var _verkot := {}  # tyyppi -> {"kaarroke": ArrayMesh, "lehti": ArrayMesh
 ## aukko = pyöreä pääntie ilman kaulusta (t-paita, pusero, verkkatakin pystyreuna): reunan etäisyys kaulan juuresta edessä ja
 ## takana (m); ZERO = paidan kaulus. Etäisyys mitataan kaulan ympäri kulkevasta renkaasta (uniform kaulam) eikä korkeudesta:
 ## T-asennossa olkapää on kaulan juuren korkeudella, ja korkeudella leikattu pääntie repeili sivuilta.
-## pysty = takin neuleisen pystykauluksen korkeus (m).
+## pysty = takin neuleisen pystykauluksen korkeus (m); alle 0 = pääntie kaulan juureen asti joka puolella (mummon pusero).
 static func lisaa(sk: Skeleton3D, body: MeshInstance3D, kind: String, paita_mi: MeshInstance3D, raita := Color(0, 0, 0, 0), aukko := Vector2.ZERO, pysty := 0.0) -> Node3D:
 	var avain := "%s %s %s" % [kind, paita_mi.name, raita.a > 0.5]
 	if not _verkot.has(avain):
-		_verkot[avain] = _tee(sk, body, paita_mi, raita.a > 0.5)
+		_verkot[avain] = _tee(sk, body, paita_mi, raita.a > 0.5, kind.ends_with("_old"))
 	var d: Dictionary = _verkot[avain]
 	var paita: ShaderMaterial = paita_mi.material_override
 	if d.is_empty():
@@ -41,7 +41,7 @@ static func lisaa(sk: Skeleton3D, body: MeshInstance3D, kind: String, paita_mi: 
 	var juuri: MeshInstance3D = null
 	paita.set_shader_parameter("kaulam", d.kaulam)
 	if aukko != Vector2.ZERO:
-		paita.set_shader_parameter("pt", Vector4(aukko.x, aukko.y, 2.0, pysty))
+		paita.set_shader_parameter("pt", Vector4(aukko.x, aukko.y, 2.0 if pysty >= 0.0 else 3.0, maxf(pysty, 0.0)))
 	for osa: String in (["kaarroke"] if aukko != Vector2.ZERO else ["kaarroke", "lehti"]):
 		var mi := MeshInstance3D.new()
 		mi.name = "Kaulus" if osa == "lehti" else "Kaarroke"
@@ -63,7 +63,7 @@ static func lisaa(sk: Skeleton3D, body: MeshInstance3D, kind: String, paita_mi: 
 	return juuri
 
 
-static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D, pikee: bool) -> Dictionary:
+static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D, pikee: bool, vanha: bool) -> Dictionary:
 	var ni := sk.find_bone("neck_01")
 	var hi := sk.find_bone("Head")
 	if ni < 0 or hi < 0 or body == null or body.mesh == null:
@@ -81,6 +81,12 @@ static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D,
 	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var per := bo.size() / v.size()
 	var yj := kaula.y - 0.014  # kauluksen juuri niskassa; edessä EDESSA alempana (mitattu: kaulakuoppa 7 cm neck_01:n alla)
+	if vanha:  # köyryssä hartiat ovat kaulan luuhun nähden korkeammalla: juuri hartian yläpinnasta (nuorilla sama ero 2 mm)
+		var hartia := -INF
+		for p in v:
+			if absf(p.x - 0.09) < 0.008 and p.y < kaula.y + 0.03:
+				hartia = maxf(hartia, p.y)
+		yj = maxf(yj, hartia + 0.002)
 	# --- Kaarroke: rungon kolmiot kaulan juuresta paidan pääntien alle.
 	var kv := PackedVector3Array()
 	var kn := PackedVector3Array()

@@ -45,7 +45,7 @@ const MAX_S := 300.0
 const PALKKA := {"Kiitettävä": 25, "Hyvä": 18, "Välttävä": 10}
 const VAHTI_Z := 3.0     # sulkuvahdin linja etelän kannella, puomien kaarien välissä (x -3,5..8)
 const VAHTI := {"shirt": Color(0.2, 0.25, 0.33), "pants": Color(0.2, 0.19, 0.18), "hair": "Hair_SimpleParted",
-	"hair_color": Color(0.7, 0.7, 0.68), "height": 1.76, "belly": 0.55}
+	"old": true, "hair_color": Color(0.7, 0.7, 0.68), "height": 1.76, "belly": 0.55}
 const TAR := Color(0.085, 0.07, 0.06)
 const WOOD_OLD := Color(0.33, 0.3, 0.27)
 const WOOD_NEW := Color(0.5, 0.33, 0.2)

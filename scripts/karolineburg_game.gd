@@ -499,7 +499,7 @@ func _build_singer() -> void:
 	holder.rotation.y = B.yaw_to(Vector3(1, 0, 0))
 	add_child(holder)
 	_singer = Looks.make(holder, {"model": "male", "shirt": Color(0.45, 0.44, 0.42), "pants": Color(0.38, 0.36, 0.33), "shoes": Color(0.3, 0.2, 0.12),
-		"hair_color": Color(0.85, 0.85, 0.82), "hair": "Hair_SimpleParted", "stripes": false, "mpfb_shirt": "long", "mpfb_pants": "long", "height": 1.7})
+		"old": true, "hair_color": Color(0.85, 0.85, 0.82), "hair": "Hair_SimpleParted", "stripes": false, "mpfb_shirt": "long", "mpfb_pants": "long", "height": 1.7})
 	_singer.play("Sitting_Idle", 0.0)
 	Looks.add_felt_hat(_singer, Color(0.25, 0.22, 0.2))
 	# Kantele sylissä (hahmon kehys: -Z eteen, +X oikealle): kapea puolisuunnikas, viisi kieltä ja virityspuikot.

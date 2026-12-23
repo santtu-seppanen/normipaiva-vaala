@@ -441,7 +441,7 @@ func _build_people() -> void:
 	director.play("Idle", 0.0)
 	_bubbles[director] = B.bubble(director, Vector3(0, 1.95, 0), Color.WHITE, 0.7)
 	var looks := [
-		[Vector3(-4.6, 0, -0.5), Vector3(-1, 0, -0.3), {"shirt": Color(0.4, 0.3, 0.25), "pants": Color(0.25, 0.25, 0.28), "hair": "Hair_SimpleParted", "hair_color": Color(0.75, 0.75, 0.72), "height": 1.75}],
+		[Vector3(-4.6, 0, -0.5), Vector3(-1, 0, -0.3), {"shirt": Color(0.4, 0.3, 0.25), "pants": Color(0.25, 0.25, 0.28), "hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.75, 0.75, 0.72), "height": 1.75}],
 		[Vector3(1.3, 0, 2.9), Vector3(-1, 0, 0.2), {"model": "female", "shirt": Color(0.6, 0.25, 0.35), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Long", "hair_color": Color(0.85, 0.72, 0.4), "height": 1.66}],
 		[Vector3(1.0, 0, -3.6), Vector3(-0.2, 0, -1), {"shirt": Color(0.2, 0.35, 0.3), "pants": Color(0.3, 0.28, 0.25), "hair": "Hair_Long", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.8}],
 	]
