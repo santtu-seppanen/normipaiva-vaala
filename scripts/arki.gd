@@ -12,6 +12,7 @@ const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Hommat := preload("res://scripts/santun_hommat.gd")
 const Quests := preload("res://scripts/quests.gd")
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 
 ## Santtu tulee vastaan mökin takapihalle pihatien varteen, noin 9 m alun paikasta (main.gd alku_suunta katsoo pihalle):
 ## mitattu tarina_mopo K12 (kuvassa, säde kamerasta päähän esteetön) ja kuva tarina_arki ta_vastaan.
@@ -424,9 +425,8 @@ func istu(kalja: bool) -> void:
 	var w = game.walker_out
 	if kalja:
 		game._on_eat("kalja")
-		var can := Node3D.new()
-		B.mesh(can, B.cyl(0.033, 0.033, 0.12, 12), Vector3(0, 0.06, 0), Color(0.8, 0.75, 0.2))
-		w.set_held(can, {"r": 0.033, "at": Vector3(0, 0.06, 0)})  # sylinteriote (scripts/ote.gd), tölkki pystyssä
+		var can := Juomat.tee("tolkki:kontio", {"auki": true})
+		w.set_held(can, {"r": 0.033, "at": Juomat.ote("tolkki")})  # sylinteriote (scripts/ote.gd), tölkki pystyssä
 		game.tilat.first("arki_kalja", 0.1)  # päiväkirjan rivi pysyy piilossa lippuun ilta_auki asti joka tapauksessa
 	# Kanto kuten Santun: juuri kannon edessä, kasvot pihan nuotiolle (Mokki.kanto_etu).
 	var etu: Vector3 = m.to_global(Mokki.kanto_etu(Mokki.GUEST_LOCAL)) - m.to_global(Vector3.ZERO)
