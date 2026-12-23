@@ -6,6 +6,7 @@ extends RefCounted
 ## Testikohdat (cs.test_pysayta): "laavu_saapuu", "laavu_puhe", "laavu_kalle".
 
 const Looks := preload("res://scripts/looks.gd")
+const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Leiri := preload("res://scripts/laavu_porukka.gd")
@@ -53,6 +54,7 @@ func _lavasta() -> void:
 
 func _hahmo(nimi: String, look: Dictionary, at: Vector3, katse: Vector3, lippis := false) -> Node3D:
 	var c: Node3D = cs._farm_person(_st, look, at, katse, lippis)
+	Liiketyyli.rento(c)
 	_hahmot[nimi] = c
 	return c
 
@@ -193,6 +195,80 @@ func jalkeen(repliikit: Array, done: Callable) -> void:
 			cs._face(kalle, joni.position)
 		await _puhu(repliikit[i], "laavu_kalle" if i == 1 else "", i > 1 and i < repliikit.size() - 1)
 	await _lopeta("LAAVUN PORUKKA", "Sauna, nuotio ja kaksi kaveria.", done)
+
+
+## Neittävän Openin ilta: neljä kaveria nuotiolla saunan jälkeen, pokaali kiven päällä tulen vieressä ja kahvi siinä.
+func open_ilta(repliikit: Array, otsikko: String, ala: String, done: Callable) -> void:
+	await _lavasta()
+	var esa := _hahmo("Esa", Looks.ESA, Vector3(-Leiri.PENKKI, 0, 0.1), Vector3.ZERO)
+	var sina := _hahmo("Sinä", Looks.player(), Vector3(Leiri.PENKKI, 0, 0.1), Vector3.ZERO, true)
+	var joni := _hahmo("Joni", Looks.JONI, Vector3(-0.8, 0, -1.4), Vector3(0.1, 0, 0.8))
+	var kalle := _hahmo("Kalle", Korpikeittaja.KALLE, Vector3(0.7, 0, -1.35), Vector3(-0.1, 0, 0.8))
+	var pokaali := preload("res://scripts/golf_mallit.gd").pokaali()
+	Ote.hold(kalle, "_r", pokaali, 0.0525, Vector3(0, 0.155, 0), {"pysty": 1.0})
+	Ote.hold(joni, "_r", Leiri.sandels(), 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
+	await _penkille(esa, -1.0, 0.1)
+	await _penkille(sina, 1.0, 0.1)
+	Ote.hold(esa, "_l", Leiri.kuksa(), 0.036, Vector3(0, 0.035, 0), {"pysty": 1.0})
+	Ote.hold(sina, "_r", Leiri.kuksa(), 0.036, Vector3(0, 0.035, 0), {"pysty": 1.0})
+	Sfx.play("lintu_kuikka", -8.0)
+	var kuva := _lahikuva("open_ilta", Vector3(0.0, 1.1, -0.5), ["Sinä", "Esa", "Joni", "Kalle"], repliikit)
+	cs._fade_to(0.0, 1.0)
+	_ryhma = kuva
+	_kuvaan(kuva)
+	for i in repliikit.size():
+		if repliikit[i][0] == "Joni" and i > 0:
+			cs._face(joni, kalle.position)
+		await _puhu(repliikit[i], "open_ilta" if i == 0 else "", i > 0 and i < repliikit.size() - 1)
+	await _lopeta(otsikko, ala, done)
+
+
+## Yövahdin ilta: Esa saunan puoleisella ja sankari laavun puoleisella penkillä (samat paikat kuin pelissä), Joni seisoo tulen
+## takana ja menee lopuksi laavuun nukkumaan.
+func yo_alku(repliikit: Array, done: Callable) -> void:
+	await _lavasta()
+	var esa := _hahmo("Esa", Looks.ESA, Vector3(Leiri.PENKKI, 0, 0.0), Vector3.ZERO)
+	var sina := _hahmo("Sinä", Looks.player(), Vector3(-Leiri.PENKKI, 0, 0.1), Vector3.ZERO, true)
+	var joni := _hahmo("Joni", Looks.JONI, Vector3(-0.35, 0, -1.35), Vector3(0.6, 0, 0.8))
+	await _penkille(esa, 1.0, 0.0)
+	await _penkille(sina, -1.0, 0.1)
+	Ote.hold(esa, "_l", Leiri.kuksa(), 0.036, Vector3(0, 0.035, 0), {"pysty": 1.0})
+	Sfx.play_at(_st.tg.call(Vector3(-60, 6, -80)), "susi_ulvonta", -6.0)
+	var kuva := _lahikuva("yo_alku", Vector3(0.0, 1.1, -0.4), ["Sinä", "Esa", "Joni"], repliikit)
+	cs._fade_to(0.0, 0.8)
+	_ryhma = kuva
+	_kuvaan(kuva)
+	for i in repliikit.size():
+		if i == 4:
+			cs._face(joni, Vector3(-0.2, 0, -3.0))
+		await _puhu(repliikit[i], "yo_puhe" if i == 0 else "", i > 0 and i < repliikit.size() - 1)
+	cs._farm_say(_st, esa, "", "")
+	await cs._fade_to(1.0, 0.6)
+	_st.bubble.queue_free()
+	await cs._end(done)
+
+
+## Yövahdin aamu: aurinko nousee järveltä, Joni herää laavusta ja kysyy, tapahtuiko mitään.
+func yo_aamu(repliikit: Array, otsikko: String, ala: String, done: Callable) -> void:
+	await _lavasta()
+	var esa := _hahmo("Esa", Looks.ESA, Vector3(Leiri.PENKKI, 0, 0.0), Vector3.ZERO)
+	var sina := _hahmo("Sinä", Looks.player(), Vector3(-Leiri.PENKKI, 0, 0.1), Vector3.ZERO, true)
+	var look := Looks.JONI.duplicate()
+	look.erase("sandels")
+	var joni := _hahmo("Joni", look, Vector3(0.1, 0, -1.45), Vector3(0.1, 0, 0.8))
+	await _penkille(esa, 1.0, 0.0)
+	await _penkille(sina, -1.0, 0.1)
+	Ote.hold(esa, "_l", Leiri.kuksa(), 0.036, Vector3(0, 0.035, 0), {"pysty": 1.0})
+	Ote.hold(sina, "_r", Leiri.kuksa(), 0.036, Vector3(0, 0.035, 0), {"pysty": 1.0})
+	Sfx.play("lintu_kuikka", -8.0)
+	var kuva := _lahikuva("yo_aamu", Vector3(0.0, 1.1, -0.4), ["Sinä", "Esa", "Joni"], repliikit)
+	cs._fade_to(0.0, 1.0)
+	_ryhma = kuva
+	_kuvaan(kuva)
+	for i in repliikit.size():
+		await _puhu(repliikit[i], "yo_aamu" if i == 0 else "yo_ei" if i == 1 else "", i > 0 and i < repliikit.size() - 1)
+	var _joni := joni
+	await _lopeta(otsikko, ala, done)
 
 
 func _lopeta(otsikko: String, ala: String, done: Callable) -> void:

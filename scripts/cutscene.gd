@@ -3150,7 +3150,8 @@ const MOKKI_FLASHBACKS := [
 ]
 
 
-func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable) -> void:
+## porukka: myös Joni ja Esa (laavun porukka, rikos/porukka.gd): Joni tanssii Sandels kourassa, Esa seisoo ja katsoo tuleen.
+func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable, porukka := false) -> void:
 	_begin()
 	Sfx.music_play(0.8, Sfx.MUSIC_CHORUS)
 	await _fade_to(1.0, 0.5)
@@ -3194,6 +3195,16 @@ func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable) -> 
 		ch.play(c[3], 0.0)
 		ch.attach("hand_r", _wine_glass(), Vector3(0, -0.03, 0.04))
 		_party[c[0]] = ch
+	if porukka:
+		for c: Array in [["joni", Looks.JONI, Vector3(0.45, 0, 0.0), "Dance"], ["esa", Looks.ESA, Vector3(-1.75, 0, 1.75), "Idle"]]:
+			var ch := Looks.make(g, c[1])
+			ch.position = c[2]
+			ch.play(c[3], 0.0)
+			_face(ch, Vector3(0.8, 0, 1.5))
+			_party[c[0]] = ch
+		var Leiri := load("res://scripts/laavu_porukka.gd")
+		preload("res://scripts/ote.gd").hold(_party.joni, "_r", Leiri.sandels(), 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
+		preload("res://scripts/ote.gd").hold(_party.esa, "_r", Leiri.kuksa(), 0.036, Vector3(0, 0.035, 0), {"pysty": 1.0})
 	_face(_party.hero, Vector3(0.8, 0, 1.5))
 	_face(_party.santtu, Vector3(0.8, 0, 1.5))
 	_face(_party.sinikka, _party.kalle.position)
@@ -3205,6 +3216,10 @@ func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable) -> 
 	await _fade_to(0.0, 0.8)
 	_title.text = "MÖKKIBILEET!"
 	_sub.text = stats
+	if test_pysayta.has("bileet"):
+		_cam.global_position = tg.call(Vector3(3.5, 2.2, 5.8))
+		_cam.look_at(tg.call(Vector3(0.2, 1.0, 1.2)), Vector3.UP)
+		await _testikohta("bileet")
 	var t0 := _now_ms()
 	while _now_ms() - t0 < 6500:
 		var u := (_now_ms() - t0) / 6500.0
@@ -3226,7 +3241,7 @@ func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable) -> 
 				_face(_party.sinikka, _party.kalle.position)
 				_face(_party.kalle, _party.sinikka.position)
 			2:
-				for k in ["hero", "santtu", "sinikka", "kalle"]:
+				for k: String in _party:
 					_party[k].visible = false
 			3:
 				_party.santtu.visible = true

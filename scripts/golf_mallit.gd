@@ -232,9 +232,115 @@ static func purkki() -> Node3D:
 		l.pixel_size = 0.00055
 		l.modulate = Color(0.35, 0.12, 0.06)
 		l.outline_size = 0
+		l.double_sided = false  # takakyljen teksti ei näy purkin reunojen ohi
 		l.position = Vector3(sin(k * TAU / 3.0), 0, cos(k * TAU / 3.0)) * 0.0515 + Vector3(0, 0.07, 0)
 		l.rotation.y = k * TAU / 3.0
 		n.add_child(l)
+	return n
+
+
+## Banderolli lakanasta kahden koivuriu'un välissä: kangas roikkuu keskeltä ja aaltoilee, teksti maalilla (SubViewport). Origo riukujen
+## välissä maassa, luetaan -Z-puolelta. h = kankaan yläreuna.
+static func banderolli(teksti: String, leveys := 3.6, h := 3.1) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Banderolli"
+	const KORKEUS := 0.62
+	for s: float in [-1.0, 1.0]:
+		B.mesh(n, B.cyl(0.026, 0.036, h + 0.75, 10), Vector3(s * (leveys / 2.0 + 0.12), (h + 0.35) / 2.0 - 0.2, 0), Color(0.90, 0.89, 0.84))
+		for k in 7:
+			B.mesh(n, B.boxm(Vector3(0.05, 0.016, 0.03)), Vector3(s * (leveys / 2.0 + 0.12), 0.35 + k * 0.42, -0.018), Color(0.13, 0.12, 0.11), Vector3(0, 20.0 * k, 0))
+		for y: float in [h - 0.02, h - KORKEUS + 0.03]:
+			B.tube(n, Vector3(s * (leveys / 2.0 + 0.12), y + 0.03, 0), Vector3(s * (leveys / 2.0 - 0.02), y, 0), 0.006, Color(0.72, 0.62, 0.42))
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1152, 208)
+	vp.transparent_bg = false
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	n.add_child(vp)
+	var tausta := ColorRect.new()
+	tausta.color = Color(0.93, 0.91, 0.84)
+	tausta.size = Vector2(1152, 208)
+	vp.add_child(tausta)
+	for y: float in [12.0, 184.0]:
+		var r := ColorRect.new()
+		r.color = Color(0.12, 0.35, 0.2)
+		r.position = Vector2(0, y)
+		r.size = Vector2(1152, 12)
+		vp.add_child(r)
+	var l := Label.new()
+	l.text = teksti
+	l.size = Vector2(1152, 208)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 116)
+	l.add_theme_color_override("font_color", Color(0.12, 0.35, 0.2))
+	l.add_theme_color_override("font_outline_color", Color(0.12, 0.35, 0.2))
+	l.add_theme_constant_override("outline_size", 6)
+	vp.add_child(l)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const NX := 36
+	const NY := 5
+	for j in NY + 1:
+		for i in NX + 1:
+			var u := float(i) / NX
+			var v := float(j) / NY
+			var roikku := 0.10 * (1.0 - pow(2.0 * u - 1.0, 2.0))
+			st.set_uv(Vector2(1.0 - u, v))
+			st.add_vertex(Vector3((u - 0.5) * leveys, h - roikku - v * KORKEUS, 0.035 * sin(u * 17.0 + v * 1.3) * (0.4 + 0.6 * v)))
+	for j in NY:
+		for i in NX:
+			var a := j * (NX + 1) + i
+			for k: int in [a, a + 1, a + NX + 1, a + 1, a + NX + 2, a + NX + 1]:
+				st.add_index(k)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = vp.get_texture()
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	n.add_child(mi)
+	return n
+
+
+## Neittävän Openin pokaali: kahvipurkki lepän kannosta sahatulla jalalla, korvina kaksi taivutettua lusikkaa ja messinkilaatta
+## (nimet kaiverrettu puukolla). Origo jalan pohjassa, korkeus 0,23 m.
+static func pokaali() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Pokaali"
+	const JALKA := Color(0.50, 0.33, 0.19)
+	B.mesh(n, B.cyl(0.062, 0.068, 0.05, 24), Vector3(0, 0.025, 0), JALKA)
+	B.mesh(n, B.cyl(0.0615, 0.0615, 0.003, 24), Vector3(0, 0.0512, 0), Color(0.80, 0.62, 0.40))
+	B.mesh(n, B.cyl(0.02, 0.028, 0.035, 16), Vector3(0, 0.068, 0), JALKA.darkened(0.15))
+	var pu := purkki()
+	pu.position.y = 0.085
+	n.add_child(pu)
+	var teras := _kiilto(Color(0.86, 0.86, 0.84), 0.95, 0.22)
+	for s: float in [-1.0, 1.0]:  # lusikan varsi kaartuu korvaksi, pesä yläpäässä
+		var ed := Vector3(s * 0.049, 0.118, 0)
+		for k in range(1, 9):
+			var a := -PI * 0.42 + k * PI * 0.84 / 8.0
+			var q := Vector3(s * (0.049 + 0.036 * cos(a) - 0.036 * cos(PI * 0.42)), 0.155 + 0.042 * sin(a) / sin(PI * 0.42), 0)
+			var pala := B.mesh(n, B.cyl(0.0032, 0.0032, ed.distance_to(q) + 0.002, 8), (ed + q) / 2.0, Color.WHITE)
+			pala.basis = Basis(Quaternion(Vector3.UP, (q - ed).normalized()))
+			pala.material_override = teras
+			ed = q
+		var pesa := B.mesh(n, B.sphere(0.014, 14), ed + Vector3(s * 0.006, 0.012, 0), Color.WHITE)
+		pesa.scale = Vector3(0.45, 1.35, 1.0)
+		pesa.material_override = teras
+	var la := B.mesh(n, B.boxm(Vector3(0.062, 0.026, 0.003)), Vector3(0, 0.026, 0.066), Color.WHITE)
+	la.material_override = _kiilto(Color(0.83, 0.66, 0.30), 0.9, 0.3)
+	var l := Label3D.new()
+	l.text = "NEITTÄVÄN\nOPEN"
+	l.font_size = 40
+	l.pixel_size = 0.00024
+	l.modulate = Color(0.18, 0.12, 0.05)
+	l.outline_size = 0
+	l.line_spacing = -8.0
+	l.position = Vector3(0, 0.026, 0.0682)
+	n.add_child(l)
 	return n
 
 

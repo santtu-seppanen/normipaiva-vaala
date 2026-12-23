@@ -7,6 +7,7 @@ extends RefCounted
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Mokki := preload("res://scripts/mokki.gd")
@@ -47,6 +48,7 @@ func _lava(p: Vector2, suunta: Vector2) -> Dictionary:
 
 func _hahmo(st: Dictionary, id: String, at: Vector3, katse: Vector3) -> Node3D:
 	var c: Node3D = cs._farm_person(st, Puhe.looks(id), at, katse, id == "pelaaja")
+	Liiketyyli.rento(c)
 	hahmot[id] = c
 	return c
 

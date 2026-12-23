@@ -198,6 +198,9 @@ func _draw_vaala() -> void:
 		if game != null and game.has_method("rikos_osa"):  # Neittävä Golf: Joni (G), kadonneet pallot ja klubitalo
 			for gm: Array in game.rikos_osa("porukka_golf").merkit():
 				marks.append([Mokki.to_map2(Vector2(gm[0].x, gm[0].z)), gm[1], gm[2]])
+		if game != null and game.get("_beast") != null and is_instance_valid(game._beast) and game.quests.tarina.lippu("yovahti_tehty"):
+			var bl: Vector3 = game.mokki.to_local(game._beast.global_position)  # Esan petokartta: karhu (Ka) tai susi (Su)
+			marks.append([Mokki.to_map2(Vector2(bl.x, bl.z)), Color(0.75, 0.2, 0.12), "Ka" if game._beast.kind == "karhu" else "Su"])
 		if game != null and game.arki != null:  # ensimmäisen illan tavoite (!) ja hommapäivän hommat (H), arki.gd merkit
 			for am in game.arki.merkit():
 				var a3: Vector3 = am[0]

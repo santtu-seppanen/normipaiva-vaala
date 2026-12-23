@@ -189,6 +189,10 @@ const CHAPTERS := [
 		{"id": "p_purkit", "text": "Kysy Santulta kolme tyhjää kahvipurkkia. Ne ovat reikiä.", "done": "flag:golf_purkit", "hint": "auto"},
 		{"id": "p_talkoot", "text": "Vie purkit Jonille päivällä: talkoot kesannolla.", "done": "flag:golf_rata", "hint": "auto"},
 		{"id": "p_kierros", "text": "Pelaa ensimmäinen kierros Neittävä Golfissa Jonin ja Esan kanssa.", "done": "flag:golf_kierros", "hint": "auto"},
+		{"id": "p_yovahti", "text": "Susi kulkee laavun ja Kaisuan väliä. Valvo yö laavulla Esan kanssa (illalla klo 20 alkaen).", "done": "flag:yovahti_tehty",
+			"hint": "auto", "progress": "yovahti"},
+		{"id": "p_open_kutsu", "text": "Jonilla on suunnitelma, jossa on banderolli. Kysy klubitalolla tai odota kutsua.", "done": "flag:open_kutsu", "hint": "auto"},
+		{"id": "p_open", "text": "Pelaa Neittävän Open: ilmoittaudu Jonille klubitalolla klo 9–16.", "done": "flag:open_pelattu", "hint": "auto"},
 	]},
 ]
 

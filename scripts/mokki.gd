@@ -243,6 +243,7 @@ const COTTAGE_LOCAL := Vector2(0.0, -1.0)
 const AVAIN_NAULA := Vector3(2.6, 1.55, 1.5)
 var avaimet_node: Node3D  # naulan avaimet (main.gd piilottaa, kun mopo on auki)
 ## OSM-rakennukset, jotka mallinnetaan käsin (mökki) tai jätetään tyhjäksi tontiksi (käyttämätön vaja purettu).
+const LAAVUN_MAJA := "1555231710"  # OSM: rakennus keskimmäisen laavun rannassa, 23 m nuotiolta
 const OWN_BUILDINGS := ["1074462394", "1555232405"]
 const COTTAGE_SIZE := Vector2(9.4, 5.0)
 
@@ -1955,6 +1956,20 @@ func _build_neighbors(only_zone := false) -> void:
 		body.set_meta("ground", true)
 		add_child(body)
 		var col: Color = walls[hash(bd.id) % walls.size()]
+		if bd.id == LAAVUN_MAJA:  # rantametsässä leirin vieressä: tervattu lautamaja ikkunoineen, ei maalattu laatikko
+			col = Color(0.27, 0.19, 0.13)
+			for i in 4:
+				for s: float in [-1.0, 1.0]:
+					var q := Vector3(s * (size.x / 2.0 + 0.02), 1.45, (i - 1.5) * size.y * 0.23)
+					if s > 0.0 and i == 1:
+						B.mesh(body, B.boxm(Vector3(0.06, 1.95, 0.95)), Vector3(q.x, 0.95, q.z), Color(0.2, 0.13, 0.08))
+						continue
+					B.mesh(body, B.boxm(Vector3(0.05, 0.82, 0.96)), q, Color(0.5, 0.42, 0.32))
+					B.mesh(body, B.boxm(Vector3(0.07, 0.66, 0.8)), q, Color(0.07, 0.08, 0.1))
+			for i in int(size.y / 0.55):  # peiterimat
+				for s: float in [-1.0, 1.0]:
+					B.mesh(body, B.boxm(Vector3(0.03, wall_h, 0.05)), Vector3(s * (size.x / 2.0 + 0.005), wall_h / 2.0 - 0.2,
+						-size.y / 2.0 + 0.27 + i * 0.55), col.darkened(0.25))
 		B.mesh(body, B.boxm(Vector3(size.x, wall_h, size.y)), Vector3(0, wall_h / 2.0 - 0.2, 0), col)
 		var roof := PrismMesh.new()
 		roof.size = Vector3(size.y + 0.8, rise, size.x + 0.6)

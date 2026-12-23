@@ -15,6 +15,7 @@ signal finished(tulos: Dictionary)
 const B := preload("res://scripts/build.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const Fys := preload("res://scripts/golf_fysiikka.gd")
 const Mallit := preload("res://scripts/golf_mallit.gd")
 const Lyonti := preload("res://scripts/golf_lyonti.gd")
@@ -43,6 +44,10 @@ var siemen := 0  # 0 = satunnainen
 var kerronta := {}  # {alku: [...], vayla: {0: "..."}, loppu: ...}
 var automaatti := false  # testi: ihmisen lyönnit laskee tekoäly
 var nopeus := 1.0  # testi: toisto nopeampi
+## Kilpailu (Neittävän Open): edellisen ryhmän tulokset [{id, nimi, look, taso, jutut, valmiit: [lyönnit väylittäin]}]. Tyhjä = tavallinen
+## kierros. Jokaisen väylän jälkeen näytetään tulostaulu, ja kärjen tasatulos ratkaistaan uusintaväylällä.
+var kilpailijat: Array = []
+var kisan_nimi := ""
 var osuma_cb := Callable()  # (tapahtuma) -> void: seinä, ikkuna, auto (yögolf)
 
 var _rng := RandomNumberGenerator.new()
@@ -83,6 +88,8 @@ var _pisin := 0.0
 var _harj: Array = []
 var _holarit: Array = []
 var _kortti := false
+var _taulu := -1  # tulostaulu näkyvissä: pelattuja väyliä
+var _uusinta := ""  # uusintaväylän voittaja (id)
 
 
 func _ready() -> void:
@@ -113,21 +120,26 @@ func _ready() -> void:
 	_vana.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_vana)
 	for p: Dictionary in pelaajat:
-		var c := Looks.make(self, p.look)
-		c.play("Idle", 0.0)
-		p.hahmo = c
-		p.kupla = B.bubble(c, Vector3(0, float((p.look as Dictionary).get("height", 1.8)) + 0.28, 0))
-		p.kupla_t = 0.0
-		p.tulos = []
-		p.lyonnit = 0
-		p.valmis = false
-		p.pallo = Vector3.ZERO
-		if not p.has("taso"):
-			p.taso = {"suunta": 0.25, "voima": 0.05, "kaarre": 0.0, "katto": 1.0}
+		_luo_pelaaja(p)
 	if vaylat.is_empty():
 		vaylat = range(rata.vaylia())
 	_build_hud()
 	_peli()
+
+
+func _luo_pelaaja(p: Dictionary) -> void:
+	var c := Looks.make(self, p.look)
+	Liiketyyli.rento(c)
+	c.play("Idle", 0.0)
+	p.hahmo = c
+	p.kupla = B.bubble(c, Vector3(0, float((p.look as Dictionary).get("height", 1.8)) + 0.28, 0))
+	p.kupla_t = 0.0
+	p.tulos = []
+	p.lyonnit = 0
+	p.valmis = false
+	p.pallo = Vector3.ZERO
+	if not p.has("taso"):
+		p.taso = {"suunta": 0.25, "voima": 0.05, "kaarre": 0.0, "katto": 1.0}
 
 
 func _build_hud() -> void:
@@ -155,11 +167,20 @@ func _peli() -> void:
 	if laji == "harjoitus":
 		await _harjoitus()
 	else:
-		for i: int in vaylat:
-			await _pelaa_vayla(i)
+		for k in vaylat.size():
+			await _pelaa_vayla(vaylat[k])
 			if _ohi:
 				return
-		await _tuloskortti()
+			if not kilpailijat.is_empty():
+				await _tulostaulu(k + 1)
+				if _ohi:
+					return
+		if not kilpailijat.is_empty():
+			await _uusintavayla()
+			if _ohi:
+				return
+		else:
+			await _tuloskortti()
 	if not _ohi:
 		_lopeta(false)
 
@@ -191,6 +212,140 @@ func _pelaa_vayla(i: int) -> void:
 		p.tulos.append(p.lyonnit)
 	_vaihe = "tulos"
 	await _odota(1.2)
+
+
+# --- Kilpailu ---------------------------------------------------------------------------------------------------------
+
+## Kaikkien tilanne n väylän jälkeen, paras ensin: [{id, nimi, summa, tulos}]. Tasatilanteessa myöhempi väylä ratkaisee järjestyksen.
+func tilanne(n: int) -> Array:
+	var o: Array = []
+	for p: Dictionary in pelaajat + kilpailijat:
+		var t: Array = (p.get("valmiit", p.get("tulos", [])) as Array).slice(0, n)
+		var s := 0
+		for x: int in t:
+			s += x
+		o.append({"id": p.id, "nimi": p.nimi, "summa": s, "tulos": t})
+	o.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a.summa != b.summa:
+			return a.summa < b.summa
+		for k in range(n - 1, -1, -1):
+			if a.tulos[k] != b.tulos[k]:
+				return a.tulos[k] < b.tulos[k]
+		return a.id == "pelaaja")
+	if _uusinta != "":
+		for k in o.size():
+			if o[k].id == _uusinta:
+				o.push_front(o.pop_at(k))
+				break
+	return o
+
+
+func _tulostaulu(n: int) -> void:
+	_vaihe = "taulu"
+	_taulu = n
+	Sfx.play("paperi", -6.0)
+	_ck = _kamera_kohta(rata.kuppi + Vector3(7, 3.0, 9), rata.kuppi + Vector3.UP)
+	_leikkaa()
+	await _odota(0.8)
+	_ohita = false
+	var t0 := _t
+	while not _ohi and not _ohita:
+		await get_tree().process_frame
+		if automaatti and _t - t0 > 1.0:
+			break
+	_taulu = -1
+
+
+## Kärjen tasatulos, jossa ihminen on mukana: lyhin väylä uudestaan kaksin, kunnes toinen voittaa. Kolmannen tasapelin jälkeen Esan
+## mittanauha: ihminen voittaa, koska hänen pallonsa on aina lähempänä (Esan mukaan).
+func _uusintavayla() -> void:
+	var j := tilanne(vaylat.size())
+	var tasan := j.filter(func(x: Dictionary) -> bool: return x.summa == j[0].summa)
+	var oma: Array = pelaajat.filter(func(p: Dictionary) -> bool: return p.get("ihminen", false))
+	if tasan.size() < 2 or oma.is_empty() or not tasan.any(func(x: Dictionary) -> bool: return x.id == oma[0].id):
+		return
+	var vid: String = (tasan.filter(func(x: Dictionary) -> bool: return x.id != oma[0].id)[0] as Dictionary).id
+	var alku := pelaajat.duplicate()
+	var vastus: Dictionary = {}
+	for p: Dictionary in pelaajat + kilpailijat:
+		if p.id == vid:
+			vastus = p
+	var uusi: bool = not vastus.has("hahmo")
+	if uusi:
+		_luo_pelaaja(vastus)
+	for p: Dictionary in alku:
+		if p != oma[0] and p != vastus:
+			p.hahmo.visible = false
+	var ennen := {"o": (oma[0].tulos as Array).duplicate(), "v": (vastus.tulos as Array).duplicate()}
+	pelaajat = [oma[0], vastus]
+	var lyhin: int = vaylat[0]
+	for i: int in vaylat:
+		if int(rata.vayla(i).par) < int(rata.vayla(lyhin).par):
+			lyhin = i
+	_iso = "UUSINTAVÄYLÄ"
+	_iso_t = 3.0
+	for kierros in 3:
+		_sano_teksti("%s ja sinä tasan. Yksi väylä, kaksi lyöjää." % vastus.nimi if kierros == 0 else "Yhä tasan. Sama väylä uudestaan.", 4.0)
+		await _pelaa_vayla(lyhin)
+		if _ohi:
+			return
+		var a: int = oma[0].tulos[-1]
+		var b: int = vastus.tulos[-1]
+		if a != b:
+			_uusinta = oma[0].id if a < b else vid
+			break
+	if _uusinta == "":
+		_uusinta = oma[0].id
+	oma[0].tulos = ennen.o
+	vastus.tulos = ennen.v
+	pelaajat = alku
+	for p: Dictionary in alku:
+		p.hahmo.visible = true
+	await _tulostaulu(vaylat.size())
+
+
+## Tulostaulu: vanerilevy puutolpissa, liitu ja jokaisen lyönnit väylittäin. Oma rivi on alleviivattu.
+func _piirra_taulu(ci: CanvasItem, s: Vector2) -> void:
+	var j := tilanne(_taulu)
+	var w := minf(780.0, s.x - 60.0)
+	var h := 128.0 + 44.0 * j.size()
+	var r := Rect2((s.x - w) / 2.0, (s.y - h) / 2.0 - 26.0, w, h)
+	for x: float in [r.position.x + 60.0, r.end.x - 84.0]:  # riukutolpat
+		ci.draw_rect(Rect2(x, r.position.y - 26.0, 24.0, h + 150.0), Color(0.36, 0.26, 0.17))
+		ci.draw_rect(Rect2(x, r.position.y - 26.0, 7.0, h + 150.0), Color(0.52, 0.39, 0.26))
+	MG.wood(ci, r, Color(0.20, 0.25, 0.21), 17.0, 5)
+	ci.draw_rect(r, Color(0.45, 0.32, 0.2), false, 9.0)
+	ci.draw_rect(r.grow(-5.0), Color(0.1, 0.12, 0.1, 0.6), false, 2.0)
+	for q: Vector2 in [Vector2(14, 14), Vector2(w - 14, 14), Vector2(14, h - 14), Vector2(w - 14, h - 14)]:
+		ci.draw_circle(r.position + q, 4.0, Color(0.72, 0.72, 0.70))
+	var f := ThemeDB.fallback_font
+	var liitu := Color(0.95, 0.95, 0.88)
+	ci.draw_string(f, r.position + Vector2(0, 44), kisan_nimi, HORIZONTAL_ALIGNMENT_CENTER, w, 30, Color(1.0, 0.86, 0.45))
+	ci.draw_string(f, r.position + Vector2(0, 68), "väylän %d jälkeen, liitu: Esa" % _taulu if _taulu < vaylat.size() else "LOPPUTULOS" + (", uusintaväylä pelattu" if _uusinta != "" else ""),
+		HORIZONTAL_ALIGNMENT_CENTER, w, 16, liitu.darkened(0.2))
+	var n := vaylat.size()
+	var x0 := r.position.x + 300.0
+	var sar := (w - 300.0 - 130.0) / maxf(n, 1.0)
+	var y := r.position.y + 96.0
+	for k in n:
+		ci.draw_string(f, Vector2(x0 + sar * k, y), "%d" % (int(vaylat[k]) + 1), HORIZONTAL_ALIGNMENT_CENTER, sar, 17, liitu.darkened(0.25))
+	ci.draw_string(f, Vector2(x0 + sar * n, y), "yht.", HORIZONTAL_ALIGNMENT_CENTER, 100, 17, liitu.darkened(0.25))
+	for k in j.size():
+		var e: Dictionary = j[k]
+		var yy := y + 36.0 + 44.0 * k
+		var oma: bool = e.id == "pelaaja"
+		var c := Color(1.0, 0.9, 0.55) if oma else liitu
+		ci.draw_string(f, Vector2(r.position.x + 40, yy), "%d." % (k + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, c)
+		ci.draw_string(f, Vector2(r.position.x + 86, yy), String(e.nimi), HORIZONTAL_ALIGNMENT_LEFT, 200, 24, c)
+		for i in (e.tulos as Array).size():
+			var ero: int = int(e.tulos[i]) - int(rata.vayla(vaylat[i]).par)
+			var cx := x0 + sar * (i + 0.5)
+			if ero < 0:  # alle par: ympyrä
+				ci.draw_arc(Vector2(cx, yy - 8), 17, 0, TAU, 28, Color(0.55, 0.95, 0.6), 2.0, true)
+			ci.draw_string(f, Vector2(x0 + sar * i, yy), str(e.tulos[i]), HORIZONTAL_ALIGNMENT_CENTER, sar, 24, c)
+		ci.draw_string(f, Vector2(x0 + sar * n, yy), str(e.summa), HORIZONTAL_ALIGNMENT_CENTER, 100, 27, c)
+		if oma:
+			ci.draw_line(Vector2(r.position.x + 38, yy + 8), Vector2(r.end.x - 38, yy + 7), Color(1.0, 0.9, 0.55, 0.55), 2.0)
 
 
 ## Aukeama: edellisen reiän paras ensin (ensimmäisellä reiällä listan järjestys).
@@ -780,7 +935,8 @@ func _lopeta(luovutti: bool) -> void:
 	if is_instance_valid(_prev_cam):
 		_prev_cam.current = true
 	finished.emit({"laji": laji, "luovutti": luovutti, "tulokset": tul, "sijat": sijat(), "pisin": _pisin, "lyonnit": _harj.duplicate(),
-		"holarit": _holarit.duplicate(), "par": _par_yht()})
+		"holarit": _holarit.duplicate(), "par": _par_yht(), "uusinta": _uusinta,
+		"kisa": [] if kilpailijat.is_empty() or luovutti else tilanne(vaylat.size())})
 	queue_free()
 
 
@@ -1087,6 +1243,8 @@ func _nappaimet() -> void:
 			_keys.set_text("%s voima lukkoon" % Settings.cap("jump"))
 		"osuma":
 			_keys.set_text("%s osuma viivan kohdalla" % Settings.cap("jump"))
+		"taulu", "kortti":
+			_keys.set_text("%s jatka" % Settings.cap("jump"))
 		_:
 			_keys.set_text("%s nopeammin   %s lopeta" % [Settings.cap("jump"), Settings.cap("mount")])
 
@@ -1108,6 +1266,9 @@ func _draw_hud() -> void:
 	var s := ci.size
 	if _kortti:
 		_piirra_kortti(ci, s)
+		return
+	if _taulu >= 0:
+		_piirra_taulu(ci, s)
 		return
 	if laji != "harjoitus":
 		_piirra_vaylakyltti(ci)
@@ -1168,7 +1329,7 @@ func _piirra_tulokset(ci: CanvasItem, s: Vector2) -> void:
 	var r := Rect2(s.x - w - 18, 16, w, 14 + 27 * pelaajat.size())
 	MG.box(ci, r, Color(0.1, 0.08, 0.06, 0.72), 8, 0, Color(1, 1, 1, 0.16), 1)
 	var par := 0
-	for k in (pelaajat[0].tulos as Array).size():
+	for k in mini((pelaajat[0].tulos as Array).size(), vaylat.size()):  # uusintaväylällä pelattuja on enemmän kuin väyliä
 		par += int(rata.vayla(vaylat[k]).par)
 	for k in pelaajat.size():
 		var p: Dictionary = pelaajat[k]
