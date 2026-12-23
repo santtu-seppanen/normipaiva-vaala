@@ -6,11 +6,46 @@ extends Node
 ## S7 rivi pysyy koossa (välit ja suunnat marssin ja käännösten jälkeen). Sitten muut ohjelmat (OHJELMAT 1–4: ojennus ja lakki,
 ## aseotteet, kaarto ja tahtijuoksu, muodonmuutokset): O1 kulku loppuun oikeilla vastauksilla, O2 sotilaat eivät mene toistensa
 ## läpi, O3 muoto on lopussa oikea ja O4 osasto pysyy kentällä. Vain yksi ohjelma: --ohjelma=<0..4>. Kuvat: <shot>_su_*.png.
+## --nyky: satunnaisia 110 ms:n nykäyksiä (hidas kone), joiden pitää jättää osasto silti kokoon. --ei-kuvia: ei kuvakaappauksia
+## eikä lähikuvia, kuten oikeassa pelissä; ruutuajat ja kameran nykiminen (O5) ovat silloin pelin omat.
+## --pelkonen: Pelkonen kääntyy joka kerta ensin väärään suuntaan, ja hänen pitää silti palata paikalleen (O3).
 
 const Asento := preload("res://tools/testit/asento.gd")
 
 var main: Node3D
 var vikoja := 0
+var _nyky: RandomNumberGenerator = null
+var _ei_kuvia := false
+var _peli: Node3D = null  # ajettava ohjelma: kameran seuranta
+var _kam: Array[Vector3] = []  # kameran paikka kahdessa edellisessä ruudussa
+var _kam_hyppy := 0.0
+var _kam_hyppyja := 0
+var _kam_t := ""
+var _ruudut: PackedFloat32Array = []
+var _ruutu_ed := 0
+
+
+func _process(_delta: float) -> void:
+	if _peli == null or not is_instance_valid(_peli):
+		return
+	if _nyky != null and _nyky.randf() < 0.06:
+		OS.delay_msec(110)
+	var nyt := Time.get_ticks_usec()  # oikea kello: --fixed-fps antaa aina saman deltan
+	if _ruutu_ed > 0:
+		_ruudut.append((nyt - _ruutu_ed) / 1000.0)
+	_ruutu_ed = nyt
+	# Kameran nykiminen: paljonko ruudun aikana kuljettu matka muuttuu edellisestä ruudusta.
+	var p: Vector3 = _peli._cam.global_position
+	if _kam.size() == 2 and _peli._shake <= 0.0:
+		var h := ((p - _kam[1]) - (_kam[1] - _kam[0])).length()
+		if h > 0.03:
+			_kam_hyppyja += 1
+		if h > _kam_hyppy:
+			_kam_hyppy = h
+			_kam_t = _peli._current
+	_kam.append(p)
+	if _kam.size() > 2:
+		_kam.remove_at(0)
 
 
 func _vika(t: String) -> void:
@@ -44,6 +79,8 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> void:
+	if _ei_kuvia:
+		return
 	await _frames(3)
 	await load("res://tools/testit/ruutu.gd").kuva(self, _shot_path(suffix))
 	print("kuva ", suffix)
@@ -59,6 +96,11 @@ func run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ohjelma="):
 			vain = int(a.substr(10))
+		elif a == "--nyky":
+			_nyky = RandomNumberGenerator.new()
+			_nyky.seed = 7
+		elif a == "--ei-kuvia":
+			_ei_kuvia = true
 	if vain <= 0:
 		await _perusliikkeet()
 	for k in range(1, 5):
@@ -83,15 +125,39 @@ func _odota_vastaten(g: Node3D, sek: float) -> void:
 		await get_tree().process_frame
 
 
+## Jokaisen sotilaan poikkeama paikastaan suuntamieheen nähden (mm: oikealle, taakse).
+func _poikkeamat(g: Node3D) -> Array[Vector2]:
+	var os: RefCounted = g._os
+	var c0: Node3D = g._people[0]
+	var kehys := Transform3D(Basis(Vector3.UP, c0.rotation.y), c0.position)
+	var ulos: Array[Vector2] = []
+	for i in range(1, g.N):
+		var d: Vector3 = kehys.affine_inverse() * (g._people[i] as Node3D).position - (os.paikka(i) as Vector3)
+		ulos.append((Vector2(d.x, d.z) * 1000.0).round())
+	return ulos
+
+
 func _ohjelma(k: int) -> void:
 	main._sulkeiset_kerta = k
 	main.day = 1
 	main.clock_min = 9.0 * 60.0
+	for i in 600:  # varuskunnan rakennus voi kestää hitaalla koneella
+		if main._sulkeiset_game == null and main.retki_int != null and "sulkeis_root" in main.retki_int and main.retki_int.sulkeis_root != null:
+			break
+		await get_tree().process_frame
 	_ok(main._start_sulkeiset(true), "O1 ohjelma %d alkaa" % k)
 	var g: Node3D = main._sulkeiset_game
 	g.auto = true
+	if "--pelkonen" in OS.get_cmdline_user_args():
+		g.pelkonen_vaarin = 1.0
 	var nimi := "o%d" % k
 	await _frames(30)
+	_peli = g
+	_kam.clear()
+	_kam_hyppy = 0.0
+	_kam_hyppyja = 0
+	_ruudut.clear()
+	_ruutu_ed = 0
 	await _snap(nimi + "_00_alku")
 	var ed := -1
 	var lahin := INF
@@ -101,9 +167,12 @@ func _ohjelma(k: int) -> void:
 	var edennyt := [-1, t0]  # komento ja aika, jolloin siihen päästiin: jumi löytyy 30 sekunnissa eikä vasta aikarajalla
 	while is_instance_valid(g) and g.phase != "loppu" and Time.get_ticks_msec() - t0 < 260000:
 		if g.komento_i != int(edennyt[0]):
+			if g._os.levossa():
+				print("PAIKAT ennen komentoa %d: %s" % [g.komento_i, _poikkeamat(g)])
 			edennyt = [g.komento_i, Time.get_ticks_msec()]
 		elif Time.get_ticks_msec() - int(edennyt[1]) > 30000:
-			print("ohjelma %d jumissa komennossa %d (%s, vaihe %s)" % [k, g.komento_i, g._current, g.phase])
+			print("ohjelma %d jumissa komennossa %d (%s, vaihe %s), tauko %s, valikko %s, vihko %s, aika %.1f" % [k, g.komento_i, g._current, g.phase,
+				get_tree().paused, main.menu != null and is_instance_valid(main.menu) and main.menu.visible, main._journal.visible, g._t])
 			break
 		_kiinni()
 		_vastaa(g)
@@ -135,14 +204,20 @@ func _ohjelma(k: int) -> void:
 		g._kulku.size(), g.oikein, g.komentoja, g.virheet])
 	_ok(lahin > 0.3, "O2 ohjelma %d: sotilaiden lähin väli %.2f m (%s)" % [k, lahin, lahin_t])
 	var pahin := 0.0
-	for i in range(1, g.N):
-		var os: RefCounted = g._os
-		os.paivita_kehys()
-		var p: Vector3 = os.kehys * (os.paikka(i) as Vector3)
-		var q2: Vector3 = (g._people[i] as Node3D).position
-		pahin = maxf(pahin, Vector2(p.x - q2.x, p.z - q2.z).length())
+	var poikkeamat := _poikkeamat(g)
+	for v: Vector2 in poikkeamat:
+		pahin = maxf(pahin, v.length() / 1000.0)
+	print("PAIKAT lopussa: ", poikkeamat)
 	_ok(pahin < 0.12, "O3 ohjelma %d: muoto %s%s, suurin poikkeama paikasta %.0f mm" % [k, g._os.muoto, " (nurin)" if g._os.nurin else "", pahin * 1000.0])
 	_ok(ulkona < 1.5, "O4 ohjelma %d: kentän reunan yli enintään %.1f m" % [k, ulkona])
+	_peli = null
+	_ruudut.sort()
+	var m := _ruudut.size()
+	if m > 0:
+		print("RUUDUT ohjelma %d: mediaani %.1f ms, 99 %% alle %.1f ms, pisin %.0f ms, yli 50 ms %d / %d" % [k, _ruudut[m / 2], _ruudut[int(m * 0.99)], _ruudut[m - 1],
+		m - _ruudut.bsearch(50.0), m])
+	if _nyky == null:
+		_ok(_kam_hyppy < 0.05, "O5 ohjelma %d: kameran nykäys enintään %.0f mm ruudussa (%s), yli 30 mm %d kertaa" % [k, _kam_hyppy * 1000.0, _kam_t, _kam_hyppyja])
 	await _snap(nimi + "_99_loppu")
 	g._finish(false)
 	await _frames(20)

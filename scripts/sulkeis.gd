@@ -139,6 +139,7 @@ var _kw := {"_l": 1.0, "_r": 1.0}  # käsivarren IK:n paino (0 = animaation käs
 var _levy := {}  # {lr: sormet suorina ja yhdessä (luu -> Quaternion)}
 var _pros := {"_l": {}, "_r": {}}  # askellus: maahan lukitun jalan paikka ja suunta
 var _pros_w := 0.0  # askelluksen paino (0 = animaation jalat)
+var _pros_y := 0.0  # lantion nousu lyhyellä askeleella (m)
 var _matka_kohde := 0.0  # > 0: marssi pysähtyy tämän matkan päähän (askeleet sovitetaan)
 var _polku_i := 0
 var _polku_pit := 0.0
@@ -222,6 +223,7 @@ func mars() -> void:
 	polku = PackedVector3Array()
 	_pros = {"_l": {}, "_r": {}}
 	_pros_w = 0.0
+	_pros_y = 0.0
 	vaihe = 0.0
 	_vaihe_ed = 0.0
 	_mw = 0.0
@@ -478,6 +480,7 @@ func vapauta() -> void:
 	_kw = {"_l": 1.0, "_r": 1.0}
 	_pros = {"_l": {}, "_r": {}}
 	_pros_w = 0.0
+	_pros_y = 0.0
 	if _valmis:
 		ch.model.position.y = _y0
 		ch.lapimenot = _lapimenot_ennen
@@ -818,7 +821,9 @@ func _marssi(delta: float) -> void:
 		ch.anim.seek(vaihe * pit, true)
 	if _matka_kohde <= 0.0:
 		_ak = move_toward(_ak, askelkerroin, delta * 3.0)
+	var suunta0 := ch.rotation.y
 	_etene(_askel() * TAHTI * _ak * delta, _askel() * TAHTI * delta)
+	var kaantyy := absf(wrapf(ch.rotation.y - suunta0, -PI, PI)) > deg_to_rad(1.0) * delta  # osaston kaarrossa ulkoreuna: täysi askel
 	vaihe = fposmod(ch.anim.current_animation_position / pit, 1.0)
 	# Animaatio etenee vielä tämän ruudun verran ennen piirtoa (AnimationPlayer käsitellään tämän jälkeen): korkeus
 	# lasketaan piirrettävälle vaiheelle, muuten pohja käy ruudun myöhässä (60 fps: jopa 5 mm).
@@ -835,7 +840,7 @@ func _marssi(delta: float) -> void:
 	# kaarrossa, polulla ja matkaan sovitetussa marssissa. Suoraan täysin askelin jalat tulevat animaatiosta.
 	# Askellus jatkuu syyn päätyttyä vielä kierroksen: kumpikin jalka ehtii astua täyden askeleen ennen kuin animaatio saa jalat
 	# takaisin (lyhyen askeleen tukijalka liukuisi animaation paikkaan).
-	if absf(_ak - 1.0) > 0.005 or not kaarre.is_empty() or _pl.size() >= 2 or _matka_kohde > 0.0:
+	if absf(_ak - 1.0) > 0.005 or kaantyy or not kaarre.is_empty() or _pl.size() >= 2 or _matka_kohde > 0.0:
 		_pros_pakko = maxf(_pros_pakko, 2.1 / TAHTI)
 	_pros_w = 1.0 if _pros_pakko > 0.0 else move_toward(_pros_w, 0.0, delta / 0.15)
 	if _pros_w > 0.0:
@@ -1068,6 +1073,7 @@ func _aloita_seis() -> void:
 	_ak = 1.0
 	_pros = {"_l": {}, "_r": {}}
 	_pros_w = 0.0
+	_pros_y = 0.0
 	_pl = PackedVector3Array()
 	polku = PackedVector3Array()
 	kaarre = {}
@@ -1690,6 +1696,7 @@ func _taulu2(lr: String, v: float) -> Array:
 ## korkeammalle.
 func _jalat_pros(v: float, delta: float) -> void:
 	var inv := ch.transform.affine_inverse()
+	var nosto := INF
 	for lr: String in ["_l", "_r"]:
 		var oma := 0.0 if lr == "_l" else 0.5
 		var f := fposmod(v - oma, 1.0)  # 0 = tämän jalan isku
@@ -1715,6 +1722,13 @@ func _jalat_pros(v: float, delta: float) -> void:
 			p = inv * (jp.w as Vector3)
 			p.y = (t[0] as Vector3).y
 			rot = Basis(Vector3.UP, float(jp.yaw) - ch.rotation.y) * rot
+			# Lyhyellä askeleella tukijalka on lähempänä lonkan alla kuin animaatiossa: lantio nousee niin, että jalka on yhtä
+			# suora kuin animaatiossa. Muuten puolin askelin marssittaisiin kyykyssä.
+			var lonkka: Vector3 = ch.bone_position("thigh" + lr)
+			var ha := lonkka.y - _pros_y - p.y
+			var za := (t[0] as Vector3).z - lonkka.z
+			var zl := p.z - lonkka.z
+			nosto = minf(nosto, sqrt(maxf(za * za + ha * ha - zl * zl, 0.0)) - ha)
 		else:
 			var u := (f - TUKI) / (1.0 - TUKI)
 			var alku: Vector3 = inv * (jp.w as Vector3)
@@ -1723,6 +1737,8 @@ func _jalat_pros(v: float, delta: float) -> void:
 		jp.n = move_toward(float(jp.n), 1.0, delta / 0.15)
 		_jalka_ik(lr, p, rot, _pros_w * float(jp.n))
 		ch.set_ik_weight("leg" + lr, _pros_w * float(jp.n))
+	_pros_y = move_toward(_pros_y, clampf(nosto, 0.0, 0.07 * _k) * _pros_w if nosto < INF else 0.0, delta * 0.35)
+	ch.model.position.y += _pros_y
 
 
 func _pros_lopeta() -> void:
@@ -1731,6 +1747,7 @@ func _pros_lopeta() -> void:
 		ch.set_override("thigh" + lr, Vector3.UP, 0.0)
 	_pros = {"_l": {}, "_r": {}}
 	_pros_w = 0.0
+	_pros_y = 0.0
 
 
 # --- Tahtijuoksu -----------------------------------------------------------------------------------------------------
@@ -1873,6 +1890,7 @@ func _aloita_juoksu(vaihe0: float, nopeus0: float, mista := "seis") -> void:
 	_askelia = 0
 	_pros = {"_l": {}, "_r": {}}
 	_pros_w = 0.0
+	_pros_y = 0.0
 	tila = "juoksu"
 	vaihe = vaihe0
 	_vaihe_ed = vaihe0

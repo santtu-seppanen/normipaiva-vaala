@@ -129,7 +129,10 @@ var _kuoro_t := 0.0
 var _yaw: Array = []  # tavoitesuunta (rad) per hahmo
 var _state: Array = []  # "lepo" / "asento" / "mars"
 var _kersantti: Node3D
+var pelkonen_vaarin := 0.2  # todennäköisyys, että Pelkonen kääntyy ensin väärään suuntaan
 var _cam: Camera3D
+var _cam_kohde := Vector3.INF  # tasattu katselupiste ja etäisyys: rajaus lasketaan joka ruutu, mutta kamera liukuu siihen
+var _cam_d := 0.0
 var _prev_cam: Camera3D
 var _hud: CanvasLayer
 var _ui: Control
@@ -330,7 +333,7 @@ func _execute() -> void:
 	for i in N:
 		if i == ME or String(k[3]) in YHTEISET:
 			continue
-		var wrong := i == PELKONEN and rng.randf() < 0.2 and _current in ["oik", "vas"]
+		var wrong := i == PELKONEN and rng.randf() < pelkonen_vaarin and _current in ["oik", "vas"]
 		_npc_move(i, rng.randf_range(0.12, 0.42), wrong)
 	_after(IKKUNA, func() -> void:
 		if phase == "toimeenpano" and not _answered:
@@ -386,7 +389,9 @@ func press(action: String) -> void:
 				_after(1.0, func() -> void:
 					if mv != "":
 						_undo_wrong(mv)
-					_do(ME, String(k[3])))
+					_do(ME, String(k[3]))
+					if mv in ["oik", "vas", "taakse"]:
+						_do(ME, "paikalle"))
 			_after(maxf(1.4, IKKUNA - dt + 0.6), _next)
 
 
@@ -419,7 +424,8 @@ func _npc_move(i: int, delay: float, wrong: bool) -> void:
 				if _ended:
 					return
 				_kersantti_say("PELKONEN! Toinen %s!" % ("oikea" if mv == "oik" else "vasen"), 1.8)
-				_do(i, "taakse"))  # väärästä suunnasta oikeaan: täyskäännös
+				_do(i, "taakse")  # väärästä suunnasta oikeaan: täyskäännös
+				_do(i, "paikalle"))
 		else:
 			_do(i, mv))
 
@@ -472,6 +478,8 @@ func _pump(i: int) -> void:
 				_state[i] = "asento"
 				if i == ME:
 					_stop_march()
+			"paikalle":
+				_paikalle(i)
 			"ojennus":
 				_os.ojennus_yksi(i)
 			"katse_eteen":
@@ -497,6 +505,17 @@ func _pump(i: int) -> void:
 			_:
 				if i == ME:
 					_yhteinen(mv)
+
+
+## Väärän käännöksen jälkeen mies on noin 13 cm sivussa (käännökset tehtiin eri kantapäillä): lyhyin askelin omalle paikalle.
+func _paikalle(i: int) -> void:
+	if i == 0 or _os.liikkeella() or _sul[0].tila != "asento" or _sul[0].liikkeessa():
+		return
+	_os.paivita_kehys()
+	var v: Vector3 = _os.kehys * (_os.paikka(i) as Vector3) - (_people[i] as Node3D).position
+	v.y = 0.0
+	if v.length() > 0.03 and v.length() < 0.4:
+		_sul[i].siirry(v)
 
 
 ## Koko osaston liike pelaajan vastauksesta.
@@ -753,25 +772,44 @@ func _update_cam(delta: float) -> void:
 		pts.append(to_global(ch.position + Vector3(0, 0.0, 0)))
 		pts.append(to_global(ch.position + Vector3(0, 1.95, 0)))
 	pts.append(to_global(_kersantti.position + Vector3(0, 2.0, 0)))
-	var best := 8.0
-	var size := get_viewport().get_visible_rect().size
+	var best := 24.0
 	for k in 50:
 		var d := 4.0 + k * 0.4
-		_cam.look_at_from_position(to_global(look + dir * d), to_global(look))
-		var ok := true
-		for p: Vector3 in pts:
-			if _cam.is_position_behind(p):
-				ok = false
-				break
-			var q := _cam.unproject_position(p)
-			if q.x < size.x * 0.08 or q.x > size.x * 0.92 or q.y < size.y * 0.12 or q.y > size.y * 0.8:
-				ok = false
-				break
-		if ok:
+		if _mahtuu(look, dir, d, pts):
 			best = d
 			break
+	# Tarkka raja portaiden välistä: muuten kamera hyppisi 0,4 m kerrallaan, kun rivi tai kersantti liikkuu.
+	if best > 4.0 and best < 24.0:
+		var ala := best - 0.4
+		for k in 6:
+			var d := (ala + best) * 0.5
+			if _mahtuu(look, dir, d, pts):
+				best = d
+			else:
+				ala = d
+	if OS.get_environment("SULKEIS_VANHA_KAMERA") != "":
+		_cam_kohde = Vector3.INF
+		best = 4.0 + ceilf((best - 4.0) / 0.4 - 0.02) * 0.4
+	if _cam_kohde == Vector3.INF:
+		_cam_kohde = look
+		_cam_d = best
+	_cam_kohde = _cam_kohde.lerp(look, 1.0 - exp(-delta * 3.0))
+	_cam_d = lerpf(_cam_d, best, 1.0 - exp(-delta * (2.5 if best > _cam_d else 1.2)))  # kauemmas nopeammin kuin lähemmäs
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.04
-	_cam.look_at_from_position(to_global(look + dir * best) + jolt, to_global(look))
+	_cam.look_at_from_position(to_global(_cam_kohde + dir * _cam_d) + jolt, to_global(_cam_kohde))
+
+
+## Mahtuvatko pisteet kuvaan, kun kamera on suunnassa dir etäisyydellä d.
+func _mahtuu(look: Vector3, dir: Vector3, d: float, pts: Array) -> bool:
+	var size := get_viewport().get_visible_rect().size
+	_cam.look_at_from_position(to_global(look + dir * d), to_global(look))
+	for p: Vector3 in pts:
+		if _cam.is_position_behind(p):
+			return false
+		var q := _cam.unproject_position(p)
+		if q.x < size.x * 0.08 or q.x > size.x * 0.92 or q.y < size.y * 0.12 or q.y > size.y * 0.8:
+			return false
+	return true
 
 
 # --- Käyttöliittymä -------------------------------------------------------------------------------------------------
@@ -840,7 +878,9 @@ func _draw_ui() -> void:
 		_ui.draw_string(font, nr.position + Vector2(0, 27 * k), _note, HORIZONTAL_ALIGNMENT_CENTER, nw, int(19 * k), _flash_col)
 	if phase == "loppu":
 		var bw := 560 * k
-		var bp := Vector2((s.x - bw) * 0.5, s.y * 0.05)  # ylhäällä keskellä: kersantin loppupuhe on rivin korkeudella
+		# Ruutu eri korkeudelle kuin kersantin loppupuhe, joka on hänen päänsä yläpuolella (kuvakulma riippuu ohjelmasta).
+		var kp := _cam.unproject_position(to_global(_kersantti.position + Vector3(0, 1.8, 0)))
+		var bp := Vector2((s.x - bw) * 0.5, s.y * (0.05 if kp.y > s.y * 0.45 else 0.72))
 		MG.box(_ui, Rect2(bp, Vector2(bw, 100 * k)), Color(0.96, 0.92, 0.8, 0.95), 8, 0, Color(0.35, 0.25, 0.15), 3)
 		_ui.draw_string(font, bp + Vector2(20, 42) * k, "Sulkeiset: %d / %d oikein" % [oikein, komentoja], HORIZONTAL_ALIGNMENT_LEFT, bw - 40 * k, int(26 * k), Color(0.12, 0.08, 0.05))
 		_ui.draw_string(font, bp + Vector2(20, 78) * k, "Arvosana: %s" % grade(), HORIZONTAL_ALIGNMENT_LEFT, bw - 40 * k, int(22 * k), Color(0.35, 0.22, 0.1))
