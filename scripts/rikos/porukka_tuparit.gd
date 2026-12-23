@@ -331,10 +331,21 @@ func ovelle() -> bool:
 
 
 ## Vaalan maanpinta maailmassa.
+## Asfaltin ja soran paksuus maanpinnan päällä (m): kengät pintaan eikä sen sisään.
+static func pinta(vl: Node3D, l: Vector3) -> float:
+	l.y = vl.h(l.x, l.z)
+	match vl.drive_code(l):
+		vl.ROAD:
+			return vl.LIFT_ASPHALT
+		vl.SHOULDER:
+			return vl.LIFT_GRAVEL
+	return 0.0
+
+
 func _maa(p: Vector3) -> Vector3:
 	var vl: Node3D = game.mopo_trip.vaala
 	var l := vl.to_local(p)
-	var y: float = rata.maa(l.x, l.z) if rata != null and is_instance_valid(rata) else vl.h(l.x, l.z) + (vl.LIFT_ASPHALT if vl.drive_code(l) == vl.ROAD else 0.0)
+	var y: float = rata.maa(l.x, l.z) if rata != null and is_instance_valid(rata) else vl.h(l.x, l.z) + pinta(vl, l)
 	return vl.to_global(Vector3(l.x, y, l.z))
 
 

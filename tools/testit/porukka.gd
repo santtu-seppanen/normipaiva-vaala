@@ -247,8 +247,9 @@ func _kisa(kuvat: bool) -> void:
 			_ok(Asento.solids(_p.kohtaus._hahmot[n], _p.kohtaus._st.g) == 0, "%s jälkikohtauksessa ilman läpimenoja" % n)
 	cs.test_pysayta.clear()
 	_ok(await _odota(func() -> bool: return not cs.busy, 60.0), "jälkikohtaus päättyy")
-	var rivit := " | ".join((_luku().get("rows", []) as Array).map(func(r): return String(r[0])))
-	_ok(_p.mukana() and rivit.contains("[x] Kestä löylykisassa") and rivit.contains("Joni lyö päivisin"), "porukassa, luku jatkuu golfiin (%s)" % rivit)
+	var rivit: Array = _luku().get("rows", [])
+	_ok(_p.mukana() and rivit.size() == 3 and bool(rivit[1][1]) and not bool(rivit[2][1]) and String(rivit[2][0]).begins_with("Joni lyö päivisin"),
+		"porukassa, luku jatkuu golfiin (%s)" % [rivit])
 	_ok(main.clock_min > klo, "kisa vie aikaa")
 
 
