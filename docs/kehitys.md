@@ -193,7 +193,7 @@ odottamaan aikarajaan asti. Paistetun verkon mittaukset (iho, kämmenen rako) ei
 
 **Nopea ajo (`--nopea`):** ruutu piirretään vain kuvia varten. `main.gd` sammuttaa ruudun piirron
 (`RenderingServer.render_loop_enabled`) ja päänäkymän 3D:n, ja testin `_snap` (tai `tools/testit/ruutu.gd`) kytkee ne
-kuvan ajaksi päälle. `tools/testit/nopea.gd` tekee saman minipelien omille 3D-näkymille (`SubViewport`), joten testin ei
+kuvan ajaksi päälle. Kohtauksen yhteinen loppukuva (`main.gd`) kytkee piirron päälle itse. `tools/testit/nopea.gd` tekee saman minipelien omille 3D-näkymille (`SubViewport`), joten testin ei
 tarvitse tietää niistä. Moottori piirtää ruudun muutenkin aina, kun resursseja syntyy, ja ilman tätä kaikki alaruudut
 piirtyivät silloin: penkkareissa ruutu maksoi 820 ms, nyt noin 20 ms (ohjelmallinen piirto, 4 ydintä). Pelissä, jossa
 aika kulkee oikean kellon mukaan, hidas ruutu myös kaatoi testejä (botti ehti vähemmän kuin pitäisi).
