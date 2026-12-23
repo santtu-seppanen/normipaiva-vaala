@@ -13,7 +13,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 
-const KAKE_LOOK := {"shirt": Color(0.78, 0.1, 0.1), "pants": Color(0.2, 0.25, 0.4), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
+const KAKE_LOOK := {"kuka": "kake", "shirt": Color(0.78, 0.1, 0.1), "pants": Color(0.2, 0.25, 0.4), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
 	"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.75, 0.6, 0.3), "height": 1.76, "bulk": -0.4}
 
 # Linja ja portit.

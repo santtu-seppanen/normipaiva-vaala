@@ -46,7 +46,7 @@ const PUHE: Array[String] = ["Alokkaat! Tänään te vannotte sotilasvalan isän
 	"Vala ei ole sanoja. Se on lupaus niille, jotka seisovat vieressänne.",
 	"Ja omaisille: kiitos, että lähetitte poikanne Hoikankankaalle."]
 const KUISKAUS: Array[String] = ["Psst. Everstin lakissa on linnunkakka.", "Kato, mun äiti vilkuttaa. Sillä on eväskori mukana."]
-const REISKA := {"shirt": Color(0.2, 0.3, 0.5), "pants": Color(0.2, 0.3, 0.5), "shoes": Color(0.2, 0.15, 0.1), "shoe": "saapas",
+const REISKA := {"kuka": "reiska", "shirt": Color(0.2, 0.3, 0.5), "pants": Color(0.2, 0.3, 0.5), "shoes": Color(0.2, 0.15, 0.1), "shoe": "saapas",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.35, 0.2), "beard": true, "height": 1.78, "belly": 0.5}  # rikos/getaway.gd REISKA_LOOK
 
 var drunk := 0.0

@@ -22,6 +22,7 @@ const B := preload("res://scripts/build.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Sotilas := preload("res://scripts/sotilas.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Ampumarata := preload("res://scripts/ampumarata.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 
@@ -294,6 +295,10 @@ func _look(r: String, uniform := true) -> Dictionary:
 	if r == role and not uniform:
 		return Looks.player()  # oma asu ennen varusvarastoa
 	var base: Dictionary = RESERVISTS.get(r, RESERVISTS.a1).duplicate()
+	if r in ["a1", "a2", "a3"]:
+		base["kuka"] = String(NPC_NAMES[r]).to_lower()  # nimetyt reserviläiset (Huotari, Pasanen, Korhonen) saavat kasvot (ilmeet.gd)
+	elif r == "valvoja":
+		base["kuka"] = "kyllonen"  # vääpeli Kyllönen puhuu loppuruodun lähikuvassa
 	if r == role:
 		base = {"skin": Color(1.0, 0.92, 0.84), "hair": "Hair_Buzzed", "hair_color": Looks.PLAYER_HAIR, "height": 1.8, "belly": 0.75,
 			"sag": 1.0, "beard": true}
@@ -553,6 +558,7 @@ func _say(r: String, text: String, t := 3.2) -> void:
 	if _bubbles.size() > 3:
 		_bubbles.remove_at(0)
 	var ch: Node3D = _people.get(r)
+	Ilmeet.repliikki(ch, text)  # vääpelin, reserviläisten ja pelaajan suu liikkuu omasta kuplasta (ei Sfx.speak)
 	if ch != null and r == "valvoja":
 		ch.play("Idle_Talking", 0.2)
 

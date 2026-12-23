@@ -37,7 +37,7 @@ const OSUMA_JALAT := 0.6  # jalkojen puolelle (-x): sääret menevät kannon yli
 ## Esteet [x, s, säde, laji]: kannot ja kivet hakatulla kaistalla. Suoraan laskeva tynnyri osuu ensimmäiseen kantoon.
 const ESTEET := [[-0.4, 6.0, 0.28, "kanto"], [1.9, 10.5, 0.4, "kivi"], [-1.3, 14.5, 0.26, "kanto"], [2.5, 14.5, 0.28, "kanto"],
 	[0.8, 19.0, 0.45, "kivi"]]
-const SEPI_LOOK := {"shirt": Color(0.5, 0.16, 0.13), "pants": Color(0.24, 0.27, 0.2), "shoes": Color(0.1, 0.16, 0.1), "shoe": "saapas",
+const SEPI_LOOK := {"kuka": "sepi", "shirt": Color(0.5, 0.16, 0.13), "pants": Color(0.24, 0.27, 0.2), "shoes": Color(0.1, 0.16, 0.1), "shoe": "saapas",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.42, 0.38, 0.32), "beard": true, "height": 1.72, "belly": 0.35}
 const ASKEL1 := "Sepi: \"Tämä pittää viiä Vaalaan. Zabukin ovella on Hannu-Matti, se kopioi nauhoja videokerholle.\""
 

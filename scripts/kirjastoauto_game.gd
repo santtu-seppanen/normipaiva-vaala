@@ -14,6 +14,7 @@ signal finished(r: Dictionary)
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Kirjastoauto := preload("res://scripts/kirjastoauto.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const TIME := 70.0
 const COLS := 16
@@ -362,6 +363,7 @@ func _say(who: Node3D, text: String, secs := 4.0) -> void:
 	_bubble = text
 	_bubble_t = secs
 	_bubble_h = 1.72 if who == _maire else 1.6
+	Ilmeet.repliikki(who, text)  # Mairen suu liikkuu omasta kuplasta (kupla piirretään ruudulle, ei Sfx.speak)
 
 
 func _hylly(col: int, row: int) -> int:

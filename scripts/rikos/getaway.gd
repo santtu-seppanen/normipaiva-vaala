@@ -40,7 +40,7 @@ const KIMMO_HELLO := ["Video-Kainuun torikoju. Kamerat, kasetit, kaapelit. Mitä
 	"Hei. Kuvaatko häitä vai jotain hämärää? Ei kuulu mulle."]
 const AILI_HELLO := ["Kirppis on auki niin kauan kuin kahvi riittää.", "Kaikki tavarat on puhtaita. Melkein.",
 	"Katoppa näitä lasejakin, ihan niinku elokuvissa."]
-const REISKA_LOOK := {"shirt": Color(0.2, 0.3, 0.5), "pants": Color(0.2, 0.3, 0.5), "shoes": Color(0.2, 0.15, 0.1), "shoe": "saapas",
+const REISKA_LOOK := {"kuka": "reiska", "shirt": Color(0.2, 0.3, 0.5), "pants": Color(0.2, 0.3, 0.5), "shoes": Color(0.2, 0.15, 0.1), "shoe": "saapas",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.35, 0.2), "beard": true, "height": 1.78, "belly": 0.5}  # myös temput.gd
 const REISKA_HELLO := ["No terve. Mopo kunnossa?", "Reiska tässä. Jos jokin pittää teipata, niin teipataan.",
 	"Kamera mopon tankoon? No sehän onnistuu. Kamera pittää vaan hakea Kajaanin torilta."]
@@ -157,7 +157,7 @@ func _k_rakenna(k: Node3D) -> void:
 	var kirppis := _kuiva(k, koju + Vector2(-6, 5))
 	var face := (TORI - koju).normalized()
 	_k["koju"] = _koju(root, k, koju, face)
-	_k["kimmo"] = _myyja(root, k, koju - face * 0.45, face, {"shirt": Color(0.15, 0.15, 0.17), "pants": Color(0.25, 0.3, 0.45), "jeans": true,
+	_k["kimmo"] = _myyja(root, k, koju - face * 0.45, face, {"kuka": "kimmo", "shirt": Color(0.15, 0.15, 0.17), "pants": Color(0.25, 0.3, 0.45), "jeans": true,
 		"shoes": Color(0.9, 0.9, 0.88), "shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.3, 0.22, 0.14), "long_hair": true, "height": 1.8})
 	var fk := (TORI - kirppis).normalized()
 	_poyta(root, k, kirppis, fk)
@@ -165,6 +165,7 @@ func _k_rakenna(k: Node3D) -> void:
 	aili_look.erase("perm")
 	aili_look["hair"] = "Hair_Buns"
 	aili_look["hair_color"] = Color(0.6, 0.45, 0.35)
+	aili_look["kuka"] = "aili"  # kasvot (ilmeet.gd)
 	_k["aili"] = _myyja(root, k, kirppis - fk * 0.9, fk, aili_look)
 	(_k.kimmo as Node3D).set_meta("kupla", B.bubble(_k.kimmo, Vector3(0, 2.05, 0), Color.WHITE, 0.7))
 	(_k.aili as Node3D).set_meta("kupla", B.bubble(_k.aili, Vector3(0, 1.85, 0), Color.WHITE, 0.7))

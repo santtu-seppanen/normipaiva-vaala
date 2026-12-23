@@ -16,7 +16,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const Moottori := preload("res://scripts/moottori.gd")
 
-const JANI_LOOK := {"shirt": Color(0.85, 0.2, 0.3), "pants": Color(0.1, 0.35, 0.6), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
+const JANI_LOOK := {"kuka": "jani", "shirt": Color(0.85, 0.2, 0.3), "pants": Color(0.1, 0.35, 0.6), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.55, 0.4, 0.25), "height": 1.72, "bulk": -0.5,
 	"tracksuit": {"a": Color(0.1, 0.35, 0.6), "b": Color(0.85, 0.2, 0.3)}}
 

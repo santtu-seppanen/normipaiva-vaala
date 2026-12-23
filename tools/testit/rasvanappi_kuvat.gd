@@ -2,7 +2,9 @@ extends Node
 ## Rasvanappi-minipelin vaiheet kuvina: koputus, luukku auki, vastaukset (pelko, hyväksyntä, ovi aukeaa), esittely,
 ## pimeä halli (myös valot päällä tarkistusta varten), tökkäys, nimivalikko, nuolu ja loppu; lopuksi väärä salasana
 ## (viha ja luukun paukahdus). Ovikohtaus on 3D:nä: makasiini rakennetaan tähän yöhön (makasiini.gd).
-## godot --path . --resolution 1280x720 tools/testit/rasvanappi_kuvat.tscn -- <kansio>
+## godot --path . --resolution 1280x720 tools/testit/rasvanappi_kuvat.tscn -- <kansio> [--ovi]
+## --ovi: vain ovikohtaus (kuvat 01–04b) ja portsarin kasvot (ilmeet.gd: suu liikkuu luukun kuplasta, ilme seuraa
+## katsetta); lopettaa ennen kuin ovi aukeaa. PORTSARI-rivit, TESTI VIKA -rivi = testi epäonnistuu.
 
 const Game := preload("res://scripts/rasvanappi_game.gd")
 const Makasiini := preload("res://scripts/makasiini.gd")
@@ -12,12 +14,16 @@ var out := "user://rasvanappi"
 var g: CanvasLayer
 var door: Node3D
 var moon: DirectionalLight3D
+var vain_ovi := false
+var _dbg: Camera3D  # --ovi: sivukamera oven takana (portsarin asento luukkuun nähden)
+var _dbg_valo: OmniLight3D
 
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out = args[0]
+	vain_ovi = "--ovi" in args
 	DirAccess.make_dir_recursive_absolute(out)
 	_build_night()
 	g = Game.new()
@@ -64,24 +70,99 @@ func _shot(name: String) -> void:
 	print("KUVA ", name, " tila ", g._mode if is_instance_valid(g) else "valmis", " a ", g._t - g._answer_t if is_instance_valid(g) else -1.0)
 
 
+## Portsarin kasvot vaiheessa: onko kasvot, puhuuko (tai puhui juuri) ja ilmeen kanavat.
+func _portsari(vaihe: String, kanava: String, raja: float) -> void:
+	var bil: Node = g._bouncer.get("ilmeet") if is_instance_valid(g._bouncer) else null
+	if bil == null:
+		print("TESTI VIKA rasvanappi: portsarilla ei ole kasvoja (", vaihe, ")")
+		return
+	print("PORTSARI %s: kupla '%s', sanoi '%s', puhe_t %.2f, suu %.2f, %s %.2f" % [vaihe, g._bubble, bil._sanottu, bil.puhe_t,
+		bil.arvo("suu_auki"), kanava, bil.arvo(kanava)])
+	if String(bil._kupla) != g._bubble:
+		print("TESTI VIKA rasvanappi: luukun kupla ei mene portsarin kasvoille (", vaihe, ")")
+	if vaihe.begins_with("poliisi") and bil.puhe_t <= 0.0:
+		print("TESTI VIKA rasvanappi: portsarin suu ei liiku vastauksen aikana")
+	if bil.arvo(kanava) < raja:
+		print("TESTI VIKA rasvanappi: portsarin ilme ei seuraa katsetta (%s: %s %.2f < %.2f)" % [vaihe, kanava, bil.arvo(kanava), raja])
+
+
+## --ovi: sivukuva oven takaa (oven tason z = 0, portsari -Z:n puolella) ja pään paikka luukkuun nähden. near leikkaa
+## komeron sivuseinän pois kameran edestä.
+func _sivu(nimi: String) -> void:
+	if not vain_ovi or not is_instance_valid(g._bouncer):
+		return
+	var hy: float = g.Makasiini.HATCH_Y
+	if _dbg == null:
+		_dbg = Camera3D.new()
+		_dbg.fov = 38.0
+		_dbg.near = 0.8
+		g._rig.add_child(_dbg)
+		_dbg.position = Vector3(1.3, hy - 0.12, -0.12)
+		_dbg.look_at(g._rig.to_global(Vector3(0, hy - 0.12, -0.12)), Vector3.UP)
+		_dbg_valo = OmniLight3D.new()
+		_dbg_valo.omni_range = 4.0
+		_dbg_valo.light_energy = 1.6
+		_dbg.add_child(_dbg_valo)
+	var b: Node3D = g._bouncer
+	var paa: Vector3 = g._rig.to_local(b.to_global(b.bone_position("Head")))
+	var ylos: Vector3 = b.bone_delta("Head") * Vector3.UP
+	var kasvo: Vector3 = g._rig.to_local(b.to_global(b.bone_position("Head") + b.bone_delta("Head") * g._face_off))
+	var kallistus := rad_to_deg(atan2(-ylos.z, ylos.y))
+	print("PORTSARI asento %s: katse %s, Head-luu ovessa %s, kasvojen kohta %s (luukun keskikohta y %.2f, aukko ±%.3f), pään kallistus eteen %.0f°, jalat lattiasta %.3f m" % [
+		nimi, g._eyes, paa, kasvo, hy, g.Makasiini.HATCH.y / 2.0, kallistus, b.position.y - g._bouncer_y])
+	if absf(kasvo.y - hy) > 0.02:
+		print("TESTI VIKA rasvanappi: portsarin kasvot eivät ole luukun kohdalla (%s: %.3f m keskikohdasta)" % [nimi, kasvo.y - hy])
+	if kallistus > 14.0 or kallistus < -10.0:
+		print("TESTI VIKA rasvanappi: portsarin pää on kallellaan (%s: %.0f° eteen), kasvot eivät näy luukusta" % [nimi, kallistus])
+	if kasvo.z > -0.005:
+		print("TESTI VIKA rasvanappi: portsarin kasvot tulevat oven tason läpi (%s: z %.3f)" % [nimi, kasvo.z])
+	var peli: Camera3D = g._cam
+	_dbg_valo.visible = true
+	_dbg.current = true
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out.path_join(nimi + "_sivu.png"))
+	_dbg_valo.visible = false
+	peli.current = true
+	await get_tree().process_frame
+
+
 func _run() -> void:
 	await _wait(0.5)
 	await _shot("01_koputus")
 	await _wait(2.4)
+	_portsari("luukku", "kulmat_alas", 0.0)
 	await _shot("02_luukku")
+	await _sivu("02_luukku")
 	g._sel = g._opts.find(2)
 	g._answer()
 	await _wait(0.6)
+	_portsari("poliisi (pelko)", "kulmat_ylos", 0.3)
 	await _shot("03_poliisi")
+	await _sivu("03_poliisi")
+	if vain_ovi:  # väärä salasana: vihainen tuijotus
+		g._answered = -1
+		g._sel = g._opts.find(1)
+		g._answer()
+		await _wait(0.9)
+		_portsari("seesam (viha)", "kulmat_alas", 0.3)
+		await _shot("03b_viha")
+		await _sivu("03b_viha")
 	# Uusi yritys oikealla salasanalla.
 	g._answered = -1
 	g._eyes = "epaily"
 	g._sel = g._opts.find(0)
 	g._answer()
 	await _wait(1.0)
+	_portsari("oikein (ok)", "hymy", 0.3)
 	await _shot("04_oikein")
+	await _sivu("04_oikein")
 	await _wait(1.3)
 	await _shot("04b_luukku_kiinni")
+	if vain_ovi:
+		print("OVI valmis")
+		get_tree().quit()
+		return
 	await _wait(1.0)
 	await _shot("04c_ovi_aukeaa")
 	await _wait(0.9)
