@@ -30428,8 +30428,7 @@ func _maybe_screenshot() -> void:
 			print("KPELI traktorissa: pelaaja on traktori %s, mopo_label %s" % [player == tr, _mopo_label.visible])
 			if player != tr:
 				print("TESTI VIKA traktoriin ei päästy")
-			await RenderingServer.frame_post_draw  # V-113: testi ei tallentanut kuvaa, joten aja.sh piti ajoa vikana
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_traktorissa.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_traktorissa.png"))  # V-113: aja.sh vaatii kuvan
 			Input.action_press("forward")
 			var p0 := tr.global_position
 			for i in 120:
