@@ -73,10 +73,12 @@ func _mittaa(ukot: Array[Node3D], _r: Node) -> void:
 			ukot[i].nivel_korjaukset])
 
 
-## Pienin ja suurin kämmenten väli taputuksen aikana: verkon pisteet x-suunnassa (hahmon avaruus).
+## Pienin kämmenten väli taputuksen aikana: verkon pisteet x-suunnassa (hahmon avaruus). Kämmenet ovat yhdessä vain
+## hetken, ja mittaus hidastaa ruutuja: ilman hidastusta mikään ruutu ei aina osunut siihen ja rako näytti jopa 6 cm:ltä.
 func _mittaa_rako(ukot: Array[Node3D]) -> void:
 	var pienin: Array[float] = [9.0, 9.0, 9.0, 9.0]
-	for k in 60:
+	Engine.time_scale = 0.2
+	for k in 100:
 		await get_tree().process_frame
 		for i in ukot.size():
 			var ch := ukot[i]
@@ -90,6 +92,7 @@ func _mittaa_rako(ukot: Array[Node3D]) -> void:
 			for p in v:
 				b = maxf(b, p.x * puoli)
 			pienin[i] = minf(pienin[i], a - b)
+	Engine.time_scale = 1.0
 	for i in ukot.size():
 		print("RIEMU hahmo %d kämmenten rako pienimmillään %.1f cm" % [i, pienin[i] * 100.0])
 		_ok(pienin[i] > -0.02 and pienin[i] < 0.03, "hahmo %d: kämmenten rako %.1f cm" % [i, pienin[i] * 100.0])
