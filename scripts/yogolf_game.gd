@@ -387,10 +387,10 @@ func _nayta_teksti(ci: CanvasItem, s: Vector2) -> void:
 		var r := Rect2((s.x - w) / 2.0, 22, w, 48)
 		MG.box(ci, r, Color(0.98, 0.94, 0.82, 0.95), 10, 4, Color(0.35, 0.25, 0.15), 2)
 		ci.draw_string(f, r.position + Vector2(24, 32), _teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.2, 0.14, 0.08))
-	if _iso_t > 0.0:
+	if _iso_t > 0.0:  # alhaalla: herännyt asukas huutaa osuman yläpuolelta
 		var a := clampf(_iso_t * 3.0, 0.0, 1.0)
-		ci.draw_string_outline(f, Vector2(0, s.y * 0.26), _iso, HORIZONTAL_ALIGNMENT_CENTER, s.x, 58, 14, Color(0.15, 0.08, 0.03, a))
-		ci.draw_string(f, Vector2(0, s.y * 0.26), _iso, HORIZONTAL_ALIGNMENT_CENTER, s.x, 58, Color(1.0, 0.86, 0.32, a))
+		ci.draw_string_outline(f, Vector2(0, s.y * 0.84), _iso, HORIZONTAL_ALIGNMENT_CENTER, s.x, 58, 14, Color(0.15, 0.08, 0.03, a))
+		ci.draw_string(f, Vector2(0, s.y * 0.84), _iso, HORIZONTAL_ALIGNMENT_CENTER, s.x, 58, Color(1.0, 0.86, 0.32, a))
 
 
 ## Vatupassi: keltainen runko, lasiputki, vihreä neste ja kupla. Punaiset päät = Roivainen epäilee.
