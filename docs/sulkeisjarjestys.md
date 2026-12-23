@@ -55,7 +55,7 @@ kaikilla sama, jotta rivi pysyy koossa). Luettavat tiedot: `tila` (`asento`, `le
 | 2.1, 2.2 Ase | Ase olalla piippu ylöspäin oikean olkapään takana, vasen kylki selkää vasten, hihna oikeassa nyrkissä rinnan korkeudella | `sulkeis_ase.gd`, asento "olalla". Selän, rinnan ja olkapään pinta mitataan verkosta (`sovita`), joten ase ei painu vartaloon. |
 | 2.4 Ojennus | Suuntamies seisoo paikallaan, muut kääntävät katseen häneen ja nostavat käden: rivissä nyrkki naapurin olkapäälle, jonossa kämmen edellisen lapaan. KATSE ETEEN – PÄIN laskee kädet | `ojennus(tapa, suunta, kohde)`; `sulkeis_osasto.gd osuus()` päättää, kuka tekee mitä missäkin muodossa, ja kohde lasketaan naapurin olkaluusta. Väli 0,88 m (`VALI`) on nyrkin mitta. `ojentaudu()` siirtää väärässä paikassa seisovat pienin askelin. |
 | 2.5 Aseotteet | ETEEN – VIE ja OLALLE – VIE kahdessa vaiheessa (myös VAIHEITTAIN … YKS – KAKS), SELKÄÄN – VIE; vain kädet liikkuvat | `eteen()`, `olalle()`, `selkaan()`: avainasennot, joiden välillä kivääri, hihna ja kädet kulkevat yhdessä. Sormet sovitetaan aseeseen `Ote`-moduulilla. |
-| 2.8 Lakkiotteet | Oikea käsi lippaan, lakki vyötärön eteen, vasen käsi reunaan (peukalo päälle, muut sormet alle), oikea käsi sivulle | `lakki_paasta()`, `lakki_paahan()`. Vasen käsi haetaan niin, että kaikki sormet mahtuvat kaarevan seinän sisäpuolelle ja peukalo jää päälle (`_lakin_vasen`). |
+| 2.8 Lakkiotteet | Oikea käsi lippaan, lakki vyötärön eteen, vasen käsi reunaan (peukalo päälle, muut sormet alle), oikea käsi sivulle | `lakki_paasta()`, `lakki_paahan()`. Vasen käsi haetaan niin, että kaikki sormet mahtuvat kaarevan seinän sisäpuolelle ja peukalo jää päälle (`_lakin_vasen`). Lakin alle painettu tukka nousee, kun lakki irtoaa päästä (`tukka_vapaaksi`). |
 | 2.8 Rukousasento | Pää kumarassa, katse maahan noin 3 m eteen | `rukous()`: kaulan ja pään kulma 29°. |
 | 2.10 Tahtijuoksu | Lähtö vasemmalla polvi ylhäällä, kädet koukussa, tahti säilyy | `juoksuun()`: `Jog_Fwd`-animaatio, jonka tahti ja askel on sovitettu (2,75 askelta/s, 1,0 m) ja tukijalka lukittu maahan. |
 | 2.11 Kaarto | Kaarteen puoleinen sivustamies kiertää pientä ympyrää puolin askelin, muut ojentautuvat häneen, uloin kulkee täysin askelin; sen jälkeen puolin askelin, kunnes ETEEN – PÄIN | `kaarto(suunta, kulma)` ja `eteenpain()`: jokainen kulkee oman säteensä kaarta samassa kulmassa, askelpituus säteen mukaan. |
@@ -91,6 +91,10 @@ Rivi on pituusjärjestyksessä, pisin rivin oikealla sivustalla. Marssiin koko o
 askelpituudella (`askel`), joten askeleet ovat tahdissa ja välit säilyvät; pysähdys samoin. Jokainen pysähdys siirtää
 hahmoa noin 7 cm vasemmalle (vasen jalka pysyy siinä, mihin se astui), mikä kumoutuu edestakaisella marssilla.
 
+Muut kuin marssi kulkevat `sulkeis_osasto.gd`:n kautta. Se pitää kirjaa muodosta, suuntamiehen paikasta ja rintamasuunnasta
+(`kehys`), antaa jokaiselle sotilaalle paikan (`paikka(i)`) ja työlistan (käännös, polku, käännös) ja ohjaa marssissa
+askelpituutta ja suuntaa niin, että jokainen pysyy omalla radallaan. Täyskäännöksen jälkeen suuntamies on takana (`nurin`).
+
 ## Lipunkantaja
 
 Valan lipunkantaja seisoo asennossa, ja moduuli ohjaa vain vasenta kättä (`kadet: "l"`). Oikea käsi pitää lipputankoa
@@ -98,10 +102,6 @@ voimaotteella (`ote.gd`: `Ote.solve`, `Ote.fit` ja `Ote.kasi`, `vala_game.gd _bu
 vasten, sormet tangon etupuolen ympäri ja peukalo takaa. Otteen korkeus lasketaan käsivarren mitasta (`TANKO_ULOTTUMA`),
 kyynärpää on kyljessä ja kyynärvarsi vaakasuorassa, jolloin ranne ei taivu sivulle eikä nivelrajoja tarvita. Opas ei
 kuvaa lipun kantamista, joten asento on pelin oma.
-
-Muut kuin marssi kulkevat `sulkeis_osasto.gd`:n kautta. Se pitää kirjaa muodosta, suuntamiehen paikasta ja rintamasuunnasta
-(`kehys`), antaa jokaiselle sotilaalle paikan (`paikka(i)`) ja työlistan (käännös, polku, käännös) ja ohjaa marssissa
-askelpituutta ja suuntaa niin, että jokainen pysyy omalla radallaan. Täyskäännöksen jälkeen suuntamies on takana (`nurin`).
 
 ## Aseen sovitus
 

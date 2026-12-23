@@ -279,7 +279,9 @@ Kuvat `_tuckN_etu/_taka` ja `_tuck_liike_etu/_taka`.
 koppalakki, olkihattu (glam), mummon permanentti ja huopahattu sekä baretti (`Looks.add_beret`) sänki- ja pidemmällä tukalla. Kuvat `_etu`, `_taka` ja jokaisesta päästä `_paaN` (edestä),
 `_paasivuN` ja `_paatakaN`. Päähineet sovitetaan hahmon omaan kalloon: lippiksen avaruus `Looks._head_rest` + `cap_delta`,
 kiinteän offsetin hatut `Looks.attach_head` (kallon keskipiste `skull_fit`). Uusi hattu kiinnitetään `attach_head`illa,
-ei suoraan `attach("Head", ...)`: naisten ja miesten kallot ovat kiinnitysavaruudessa eri kohdissa.
+ei suoraan `attach("Head", ...)`: naisten ja miesten kallot ovat kiinnitysavaruudessa eri kohdissa. Kallo mitataan
+vartaloverkosta (`Looks.vartalo`), ei hahmon tiheimmästä verkosta: parta on vartaloa tiheämpi. Hatun alle painettu tukka
+palautuu `Character.tukka_vapaaksi(true)`:lla, kun hattu otetaan pois päästä.
 
 Kasvojen ja vartalon lisäosat (viikset `add_chaplin`, otsasuortuva `add_fringe`, sotilaspuku `add_army_uniform`: kaulus,
 olkalaput, rintataskut, napitus, vyö ja käsivarsinauha) sovitetaan hahmon omaan pintaan laskemalla, ei kiinteillä
