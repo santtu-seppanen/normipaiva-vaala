@@ -10,8 +10,9 @@ var nimi := ""  # tiedoston nimi ilman .gd:tä (main.gd asettaa ennen setup()-ku
 
 ## Puhujat, joiden puheen tämä osa hoitaa (hello, options, choose, juttu). Nimet ja värit ovat main.gd TALKERS-vakiossa.
 ## Osa asettaa listan _init():ssä (vakiota ei voi määritellä aliluokassa uudelleen).
-var neittavalla := false  # tick pyörii Neittävällä myös ennen kuin Vaalan kartta on rakennettu (main.gd _neittava_logic)
 var talkers: Array = []
+
+var neittavalla := false  # tick pyörii Neittävällä myös ennen kuin Vaalan kartta on rakennettu (main.gd _neittava_logic)
 
 
 ## Kerran pelin alussa ennen tallennuksen latausta (maailma on jo rakennettu).

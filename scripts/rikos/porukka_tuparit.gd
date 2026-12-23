@@ -330,7 +330,6 @@ func ovelle() -> bool:
 	return true
 
 
-## Vaalan maanpinta maailmassa.
 ## Asfaltin ja soran paksuus maanpinnan päällä (m): kengät pintaan eikä sen sisään.
 static func pinta(vl: Node3D, l: Vector3) -> float:
 	l.y = vl.h(l.x, l.z)
@@ -342,6 +341,7 @@ static func pinta(vl: Node3D, l: Vector3) -> float:
 	return 0.0
 
 
+## Vaalan maanpinta maailmassa.
 func _maa(p: Vector3) -> Vector3:
 	var vl: Node3D = game.mopo_trip.vaala
 	var l := vl.to_local(p)
