@@ -15,6 +15,7 @@ const Osasto := preload("res://scripts/sulkeis_osasto.gd")
 const N := 8
 const PITUUDET := [1.88, 1.86, 1.84, 1.82, 1.80, 1.80, 1.77, 1.75]
 const LUISTO_RAJA := 0.045
+const POLVI_RAJA := 40.0
 const TORMAYS := 0.38
 
 var out := "user://sulkeisosasto"
@@ -28,6 +29,8 @@ var lahin := INF
 var lahin_t := ""
 var luisto := 0.0
 var luisto_t := ""
+var polvi := 0.0  # tukijalan polven koukistus enintään (astetta): kyykyssä marssiva osasto näkyy tästä
+var polvi_t := ""
 var _tuki := {}
 var _vaihe := ""
 
@@ -100,15 +103,31 @@ func _mittaa() -> void:
 			var raja := 0.48 if tila == "mars" else 0.16
 			if (tila == "mars" or tila == "juoksu") and int(sul[i].vasen_n) >= 2 and f > 0.06 and f < raja:
 				var w: Vector3 = c.transform * (c.bone_position("foot" + lr) as Vector3)
+				if tila == "mars" and f < 0.45 and (sul[i]._yh as Dictionary).is_empty():  # juoksusta tultaessa ensimmäinen askel joustaa
+					var pv: Vector3 = c.bone_position("calf" + lr)
+					var ko := rad_to_deg((pv - (c.bone_position("thigh" + lr) as Vector3)).angle_to((c.bone_position("foot" + lr) as Vector3) - pv))
+					if ko > polvi:
+						polvi = ko
+						polvi_t = "sotilas %d %s, %s, vaihe %.2f, askel %.2f, nousu %.0f mm" % [i, lr, _vaihe, f, sul[i]._ak, float(sul[i]._pros_y) * 1000.0]
 				if _tuki.has(av) and String(_tuki[av][1]) == tila:
 					var l := Vector2(w.x - _tuki[av][0].x, w.z - _tuki[av][0].z).length()
 					if l > luisto:
 						luisto = l
-						luisto_t = "sotilas %d %s, %s, %s" % [i, lr, tila, _vaihe]
+						luisto_t = "sotilas %d %s, %s, %s%s" % [i, lr, tila, _vaihe, _lukko(sul[i], lr, w, f)]
 				else:
 					_tuki[av] = [w, tila]
 			else:
 				_tuki.erase(av)
+
+
+## Mistä luisto tulee: nilkan etäisyys lukituspisteestä (iso = jalka ei yllä tai nivelraja), askeleen osuus ja lukituksen paino.
+func _lukko(su: RefCounted, lr: String, w: Vector3, f: float) -> String:
+	var jp: Dictionary = su._pros[lr]
+	if jp.is_empty():
+		return ", ei lukossa"
+	var lw: Vector3 = jp.w
+	return ", lukosta %.0f mm, askel %.2f, paino %.2f, vaihe %.2f, jalka vartaloon %.0f°" % [Vector2(w.x - lw.x, w.z - lw.z).length() * 1000.0,
+		su._ak, float(su._pros_w) * float(jp.n), f, rad_to_deg(wrapf(float(jp.yaw) - su.ch.rotation.y, -PI, PI))]
 
 
 func _odota(sek: float) -> void:
@@ -146,7 +165,7 @@ func _kuva(tunnus: String, etaisyys := 6.5, yla := false) -> void:
 
 func _talleta(tunnus: String) -> void:
 	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	get_viewport().get_texture().get_image().save_png(out.path_join(tunnus + ".png"))
 
 
@@ -210,9 +229,12 @@ func _run() -> void:
 func _raportoi(tunnus: String) -> void:
 	_ok(lahin > TORMAYS, "%s: lähin väli %.2f m (%s)" % [tunnus, lahin, lahin_t])
 	_ok(luisto < LUISTO_RAJA, "%s: tukijalan luisto enintään %.0f mm (%s)" % [tunnus, luisto * 1000.0, luisto_t])
+	if polvi > 0.0:
+		_ok(polvi < POLVI_RAJA, "%s: tukijalan polvi koukussa enintään %.0f° (%s)" % [tunnus, polvi, polvi_t])
 	lahin = INF
 	luisto = 0.0
 	luisto_t = ""
+	polvi = 0.0
 
 
 func _kasi_naapurissa(tunnus: String) -> void:

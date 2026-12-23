@@ -85,6 +85,8 @@ var _dust: CPUParticles3D
 var _cam: Camera3D
 var _prev_cam: Camera3D
 var _cam_d := 12.0
+var _cam_nyt := 0.0  # tasattu etäisyys ja katselupiste
+var _cam_kohde := Vector3.INF
 var _cam_fix: Array[Vector3] = []
 var _hud: CanvasLayer
 var _ui: Control
@@ -855,24 +857,41 @@ func _update_cam() -> void:
 		if phase != "marssi" and phase != "loppu":
 			pts.append(to_global(KOMENTAJA + Vector3(0, 2.0, 0)))
 			pts.append(to_global(ESILUKIJA + Vector3(0, 2.0, 0)))
-		var size := get_viewport().get_visible_rect().size
 		for k in 60:
 			var d := 5.0 + k * 0.4
-			_cam.look_at_from_position(to_global(look + dir * d), to_global(look))
-			var fits := true
-			for p: Vector3 in pts:
-				if _cam.is_position_behind(p):
-					fits = false
-					break
-				var q := _cam.unproject_position(p)
-				if q.x < size.x * 0.08 or q.x > size.x * 0.92 or q.y < size.y * 0.13 or q.y > size.y * 0.74:
-					fits = false
-					break
-			if fits:
+			if _mahtuu(look, dir, d, pts):
+				# Tarkka raja portaiden välistä: muuten kamera hyppisi ohimarssissa 0,4 m kerrallaan.
+				var ala := maxf(d - 0.4, 5.0)
+				for j in 6:
+					var v := (ala + d) * 0.5
+					if _mahtuu(look, dir, v, pts):
+						d = v
+					else:
+						ala = v
 				_cam_d = d
 				break
+	# Kamera liukuu rajaukseen (sulkeiset_game.gd _update_cam): kun ohimarssi alkaa, rajaus muuttuu kerralla.
+	if _cam_kohde == Vector3.INF or _t <= 0.5:
+		_cam_kohde = look
+		_cam_nyt = _cam_d
+	var delta := get_process_delta_time()
+	_cam_kohde = _cam_kohde.lerp(look, 1.0 - exp(-delta * 3.0))
+	_cam_nyt = lerpf(_cam_nyt, _cam_d, 1.0 - exp(-delta * (2.5 if _cam_d > _cam_nyt else 1.2)))
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.04
-	_cam.look_at_from_position(to_global(look + dir * _cam_d) + jolt, to_global(look))
+	_cam.look_at_from_position(to_global(_cam_kohde + dir * _cam_nyt) + jolt, to_global(_cam_kohde))
+
+
+## Mahtuvatko pisteet kuvaan, kun kamera on suunnassa dir etäisyydellä d.
+func _mahtuu(look: Vector3, dir: Vector3, d: float, pts: Array) -> bool:
+	var size := get_viewport().get_visible_rect().size
+	_cam.look_at_from_position(to_global(look + dir * d), to_global(look))
+	for p: Vector3 in pts:
+		if _cam.is_position_behind(p):
+			return false
+		var q := _cam.unproject_position(p)
+		if q.x < size.x * 0.08 or q.x > size.x * 0.92 or q.y < size.y * 0.13 or q.y > size.y * 0.74:
+			return false
+	return true
 
 
 # --- Käyttöliittymä -------------------------------------------------------------------------------------------------
