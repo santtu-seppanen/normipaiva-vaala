@@ -104,6 +104,15 @@ func _autot() -> Dictionary:
 	return {
 		"saab": [func(n: Node3D): Vehicles.saab(n, sini, "SAA-900"), 4.6],
 		"saab_poliisi": [func(n: Node3D): Vehicles.saab(n, Color.WHITE, "SJX-141", true), 4.6],
+		"saab_vilkut": [func(n: Node3D):
+			Vehicles.saab(n, Color.WHITE, "SJX-141", true, true)
+			Vehicles.police_lights(n), 4.6],
+		"kauppa_auto": [func(n: Node3D):
+			var ka: Node3D = load("res://scripts/kauppa_auto.gd").new()
+			n.add_child(ka)
+			ka.set_process(false)
+			ka.visible = true
+			ka.transform = Transform3D.IDENTITY, 4.7],
 		"lada": [func(n: Node3D): Vehicles.lada(n, Color(0.82, 0.78, 0.66), "LAD-105"), 4.1],
 		"volvo": [func(n: Node3D): Vehicles.volvo(n, Color(0.55, 0.57, 0.6), "VOL-240"), 4.6],
 		"volvo_farmari": [func(n: Node3D): Vehicles.volvo(n, Color(0.45, 0.08, 0.08), "VOL-245", true), 4.6],
@@ -118,6 +127,14 @@ func _autot() -> Dictionary:
 		"tuunattu": [func(n: Node3D):
 			Vehicles.henkiloauto(n, "volvo", Color(0.1, 0.1, 0.12), "TUN-1")
 			Vehicles.tuunaa(n, "volvo", 1), 4.6],
+		"autotalli": [func(n: Node3D):
+			var cs: Node = load("res://scripts/cutscene.gd").new()  # ei puuhun: vain kotiinpaluukohtauksen talli
+			cs._props = Node3D.new()
+			n.add_child(cs._props)
+			cs._props.position = -cs.GARAGE_POS
+			cs._props.rotation = Vector3.ZERO
+			cs._build_garage()
+			cs.free(), 7.0],
 		"rekka": [func(n: Node3D): Vehicles.truck(n, Color(0.75, 0.12, 0.1)), 15.0],
 		"bussi": [func(n: Node3D): load("res://scripts/linja_auto.gd").build(n, Color(0.95, 0.95, 0.93), Color(0.75, 0.1, 0.1),
 			Color(0.95, 0.6, 0.1), "KAJAANI", "KAJ-412", true, false), 12.0],
