@@ -42,7 +42,31 @@ def _mpfb_data():
 
 ASSET_ROOT = _mpfb_data()
 LISAT = "--lisat" in sys.argv  # vain lisäosat (paljaat jalkaterät, sukuelimet) tiedostoon <tyyppi>_lisa.glb
-OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "characters", "mpfb"))
+# HAHMO_ULOS: koeleivonta muuhun kansioon kuin peliin.
+OUT_DIR = os.environ.get("HAHMO_ULOS") or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "characters", "mpfb"))
+
+
+def _vanhat_kasvot(**muutos):
+    """Noin 75–85-vuotiaan kasvot MakeHumanin kasvomuodoista (makron age pyöristää kasvot vain keski-ikäisiksi): posket valahtavat
+    ja kuihtuvat, silmäluomet laskeutuvat ja alla on pussit, ohimot painuvat, huulet ohenevat, suupielet kääntyvät alas, nenä
+    ja korvat ovat isommat, leuan alla on löysää ihoa. l-/r-alkuiset annetaan parina (avain ilman etuliitettä, "lr:")."""
+    t = {"head-age-incr": 0.9, "lr:eye-bag-incr": 0.6, "lr:eye-bag-height-incr": 0.2, "lr:eye-eyefold-down": 0.7,
+         "lr:eye-eyefold-angle-down": 0.6, "lr:eye-corner2-down": 0.4, "lr:eye-height2-decr": 0.35, "lr:eye-push2-in": 0.35,
+         "lr:cheek-trans-down": 0.8, "lr:cheek-inner-decr": 0.7, "lr:cheek-bones-incr": 0.35, "forehead-temple-decr": 0.7,
+         "eyebrows-trans-down": 0.35, "nose-point-down": 0.1, "nose-scale-vert-incr": 0.2, "nose-hump-incr": 0.12,
+         "lr:ear-scale-incr": 0.35, "lr:ear-lobe-incr": 0.6, "mouth-upperlip-volume-decr": 0.8,
+         "mouth-lowerlip-volume-decr": 0.7, "mouth-upperlip-height-decr": 0.6, "mouth-angles-down": 0.6,
+         "mouth-laugh-lines-in": 0.8, "mouth-trans-backward": 0.35, "neck-double-incr": 0.6, "chin-prominent-incr": 0.25}
+    t.update(muutos)
+    out = {}
+    for k, v in t.items():
+        if k.startswith("lr:"):
+            out["l-" + k[3:]] = v
+            out["r-" + k[3:]] = v
+        elif v:
+            out[k] = v
+    return out
+
 
 # Makrot: gender 0 nainen / 1 mies; age 0.5 = 25 v, 1.0 = 90 v; weight 0.5 normaali.
 ARKKITYYPIT = {
@@ -52,8 +76,8 @@ ARKKITYYPIT = {
                 "targets": {"stomach-pregnant-incr": 0.55}},
     "m_slim": {"macro": {"gender": 1.0, "age": 0.45, "muscle": 0.3, "weight": 0.25, "height": 0.55}, "skin": "young_caucasian_male",
                "targets": {}},
-    "m_old": {"macro": {"gender": 1.0, "age": 0.85, "muscle": 0.2, "weight": 0.5, "height": 0.5}, "skin": "old_caucasian_male",
-              "targets": {"stomach-pregnant-incr": 0.2}},
+    "m_old": {"macro": {"gender": 1.0, "age": 1.0, "muscle": 0.2, "weight": 0.5, "height": 0.5}, "skin": "old_caucasian_male",
+              "targets": {"stomach-pregnant-incr": 0.2, **_vanhat_kasvot()}},
     "f_norm": {"macro": {"gender": 0.0, "age": 0.55, "muscle": 0.3, "weight": 0.5, "height": 0.5, "cupsize": 0.55}, "skin": "middleage_caucasian_female",
                "targets": {}},
     "f_slim": {"macro": {"gender": 0.0, "age": 0.45, "muscle": 0.3, "weight": 0.25, "height": 0.5, "cupsize": 0.5}, "skin": "young_caucasian_female",
@@ -117,8 +141,9 @@ ARKKITYYPIT = {
                                "pakarapoimu": {"syvyys": 0.0045, "leveys": 0.006, "leveys_ala": 0.016, "h": 0.468,
                                                "x": [0.008, 0.02, 0.06, 0.08]},
                                "ranka_eteen": {"maara": 0.0025, "h": [0.57, 0.60, 0.625, 0.66]}}},
-    "f_old": {"macro": {"gender": 0.0, "age": 0.85, "muscle": 0.2, "weight": 0.5, "height": 0.45, "cupsize": 0.5}, "skin": "old_caucasian_female",
-              "targets": {}},
+    "f_old": {"macro": {"gender": 0.0, "age": 1.0, "muscle": 0.2, "weight": 0.5, "height": 0.45, "cupsize": 0.5}, "skin": "old_caucasian_female",
+              "targets": _vanhat_kasvot(**{"lr:eye-bag-incr": 0.45, "lr:ear-scale-incr": 0.15, "nose-scale-vert-incr": 0.1, "lr:cheek-bones-incr": 0.5,
+                                          "mouth-angles-down": 0.45, "eyebrows-trans-down": 0.15})},
 }
 RACE = {"african": 0.05, "asian": 0.05, "caucasian": 0.9}
 HAIRS = ["short02", "short03", "short04", "long01", "bob02", "ponytail01"]
@@ -2814,6 +2839,42 @@ def shoe_delete_verts(path):
     return out
 
 
+def suuontelo_ihon_alle(base, vara=0.003):
+    """Kuihtunut poski (vanhat kasvot) voi painua suuontelon seinän taakse, jolloin punainen seinä näkyy ihon läpi. Suuontelo ja
+    sierainten sisäpinta ovat omia UV-saarekkeitaan (ihotekstuurin punaiset alueet): niiden pisteet, jotka ovat alle vara metriä
+    ihon pinnan alla tai sen päällä, siirretään ihon normaalin suuntaan sisään. Reunan pisteet (yhteiset ihon kanssa) ja niiden
+    naapurit pysyvät paikallaan, joten huulten reuna ei muutu."""
+    me = base.data
+    uv = me.uv_layers.active.data
+    ryhma = base.vertex_groups["body"].index
+    runko = {v.index for v in me.vertices if any(g.group == ryhma and g.weight > 0.5 for g in v.groups)}
+    sisa, iho = [], []
+    for p in me.polygons:
+        if not all(i in runko for i in p.vertices):
+            continue
+        u = sum(uv[l].uv.x for l in p.loop_indices) / p.loop_total
+        v = 1.0 - sum(uv[l].uv.y for l in p.loop_indices) / p.loop_total  # kuvan yläreunasta
+        punainen = (u > 0.75 and v > 0.855) or (u < 0.16 and 0.355 < v < 0.465)
+        (sisa if punainen else iho).append(p)
+    ihon = {i for p in iho for i in p.vertices}
+    reuna = ihon & {i for p in sisa for i in p.vertices}
+    lahella = {i for p in sisa if any(j in reuna for j in p.vertices) for i in p.vertices}
+    siirra = {i for p in sisa for i in p.vertices} - lahella
+    bvh = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in iho])
+    n, suurin = set(), 0.0
+    for kierros in range(4):
+        for i in siirra:
+            q, nor, _, d = bvh.find_nearest(me.vertices[i].co, 0.03)
+            if q is None:
+                continue
+            s = (me.vertices[i].co - q).dot(nor)  # > 0 ihon ulkopuolella
+            if s > -vara:
+                me.vertices[i].co = q - nor * vara * 1.02
+                n.add(i)
+                suurin = max(suurin, s + vara)
+    log("suuontelo: %d pistettä (reunan lähellä %d ennallaan), ihon alle siirretty %d, enintään %.1f mm" % (len(siirra), len(lahella), len(n), suurin * 1000))
+
+
 def build(kind):
     cfg = ARKKITYYPIT[kind]
     HumanService = mpfb("humanservice", "HumanService")
@@ -2841,6 +2902,8 @@ def build(kind):
     sel(base)
     if base.data.shape_keys:
         bpy.ops.object.shape_key_remove(all=True, apply_mix=True)  # kaikki muodot kiinteästi verkkoon
+    if kind.endswith("_old"):
+        suuontelo_ihon_alle(base)
     dz = z_ground - min(v.co.z for v in base.data.vertices)
     log("maadoitus: siirto %.4f m" % dz)
     for v in base.data.vertices:
