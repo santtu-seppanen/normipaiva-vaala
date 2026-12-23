@@ -77,6 +77,25 @@ Tausta:
   kabinetin esitys, sekä Horizonin ja tynnyrisaunan korjaus, joiden palkinto näkyi jo (moottori käy ja savuttaa, kiuas
   syttyy).
 
+## Kädenväännön ote
+
+`bar_game.gd`, mallina oikeat kuvat ja säännöt (haettu 2026-12-23; kuvia ei ole pelissä):
+
+- **Kourat:** kämmenet vastakkain samalla korkeudella, peukalohangat vastakkain ja ranteet suorina kyynärvarren jatkeena, joten
+  kädet kohtaavat suorassa kulmassa. Neljä sormea kulkee rinnakkain toisen kämmenselän yli, ja peukalot ovat ristissä
+  päällimmäisinä. Kädet ovat jäykkä pari (`_ote`): toinen on toisen puolen kierroksen kierto otteen keskilinjan ympäri, ja
+  kulma kaataa koko paria. Voittajan ranne kääntyy päälle ja häviäjän taipuu taakse (`OTE_RULLA`).
+- **Sormien kulmat** (`OTE_SORMET`, `OTE_PEUKALO`, `TAPPI_SORMET`, `TAPPI_PEUKALO`) on haettu laskemalla paistetusta verkosta:
+  sormen akseli säteen (8,5 mm) päässä toisen käden pinnasta. Iho painuu sormien alla enintään noin sentin. Jos käsien väliä
+  (`OTE_RANNE`) muuttaa, kulmat pitää hakea uudelleen; `vaanto`-testi kertoo, jos sormi on irti tai liian syvällä.
+- **Vasen käsi** puristaa pöydän laidan metallitappia (`TAPPI`), ja kyynärpäät ovat omilla tyynyillään.
+- **Etunoja:** voitolla pelaajan selkä suoristuu hieman, jotta lakin lippa ei jää kaatuvien kourien tielle (rako yli 5 cm).
+- **Lähteet:** Wikimedia Commons
+  ([lähtöasetelma](https://commons.wikimedia.org/wiki/File:K%C3%A4denv%C3%A4%C3%A4nn%C3%B6n_l%C3%A4ht%C3%B6asetelma.jpg),
+  [ote sivulta](https://commons.wikimedia.org/wiki/File:Armwrestle.jpg),
+  [pöytä ja tapit](https://commons.wikimedia.org/wiki/File:Arm_wrestling_table_ljb_05272026.jpg)),
+  [CAWF:n säännöt](https://cawf.ca/rulessummarized) ja [Team Canadan pöydän mitat](https://teamcanadaarmwrestling.ca/rules-resources).
+
 ## Testit
 
 `tools/testit/minipelit_3d.tscn`, `minipelit_pihatyot.tscn`, `riemu.tscn`, `kolikkokasa.tscn` ja `kalat_kuvat.tscn`, ks.
