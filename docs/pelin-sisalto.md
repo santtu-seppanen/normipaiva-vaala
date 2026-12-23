@@ -524,7 +524,9 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   Rane 1.12); muuten pitsa maksaa 16 mk ja loput lähtevät foliossa. Kerran päivässä, vain baarin aukioloaikana. Syöty määrä
   vie nälkää, ja yli kuusi siivua väsyttää.
 - **Karaoke (Frets on Fire -näppäily):** Siitarin ja Pitkän Tanelin takasalin karaokessa kappale valitaan ennen laulua (W/S ja E);
-  nuotit tulevat A S K L -näppäimillä tai nuolilla.
+  nuotit tulevat A S K L -näppäimillä tai nuolilla. Paikan oman kappaleen (syntetisoitu melodia) lisäksi valittavana ovat
+  "Seppo on kova mies" ja "Kajaanin kaduilla" (`oulujarvibiisit.gd`): oikea säestys ilman laulua ensimmäisen
+  kertosäkeen loppuun ja sanat laulun tahdissa.
 - **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 mk, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Vaalantie 13:ssa Siitarin länsipuolella on Antiikki Kirppis (valkoinen peltitalo näyteikkunoineen) ja torin laidalla keltainen puinen hallitalo; matkustajakodin vieressä Vaalan Tekstiili ja sen vieressä Kalevan liiketalo (Tapiola, metsänhoitoyhdistys, parturit; katukuvien 2009 mukaan). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
@@ -1328,10 +1330,16 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     (`kajaani_baari_interior.gd`, tila `in_kbaari`, taskut `KBAARI_POS`), ja tiskillä E avaa valikon. K-marketissa E
     avaa kassan valikon ovelta. Aukioloajat, hinnat, sisustus ja kylttien asu ovat arvioita (kuvia sisältä ei löytynyt).
     Sulkemisaikaan baarimikko antaa valomerkin ja saattaa ulos; sammuminen baarissa vie Valjukseen kuten kadulla.
-    - Domino, Kauppakatu 30:n kellari (kyltin alla ovi portaisiin): tuoppi 4,50 mk, lonkero, kossu. Suomi24:n
+    - Musiikki (`baarimusiikki.gd`): Dominossa ja Marilynissä disko (Seppo on kova mies, Kajaanin kaduilla ja pelin
+      ysäribiisit), Titty Twisterissä Seppo on kova mies ja Kajaanin kaduilla vuorotellen (hiljenee kabinetin ajaksi) ja
+      Kympin paikassa iskelmä. Dominon jukeboksi ja Marilynin DJ vaihtavat biisin. Kaikki viisi baaria (myös Pitkä
+      Taneli) ovat merkkeinä Kajaanin paperikartalla (M): viinilasi = baari, peilipallo = yökerho.
+    - Domino, Kauppakatu 30:n kellari (kyltin alla ovi portaisiin): yökerho, jossa soi disko, kalja on halpaa (tuoppi
+      1,70 mk) ja Kainuun prikaatin varusmiehet käyvät (käyttäjän muisti); lisäksi lonkero ja kossu. Pieni tanssilattia ja
+      peilipallo, varusmiehiä pöydässä ja tanssimassa. Suomi24:n
       keskusteluissa Domino on "90-luvun lopulta", halpa ja rähjäinen, ja se lopetti vuoden 2000 lopussa, joten se oli
       auki vuonna 1999. Auki 12–02. Sisällä matala kellari: ruutumatto, lätäköitä ja lasinsiruja, tiiliseinä ja putket,
-      välkkyvä loisteputki, jukeboksi (E: biisi), pajatso (E: sama peli kuin Siitarissa) ja vessa "EPÄKUNNOSSA".
+      välkkyvä loisteputki, jukeboksi (E: seuraava biisi), pajatso (E: sama peli kuin Siitarissa) ja vessa "EPÄKUNNOSSA".
     - Marilyn, Kauppakatu 21:n yläkerta (Suomi24 2009: "Vanha-Välskäri (nyk. Rosson yläpuolella), myöh Marilyn";
       Vanha Välskäri oli osoitteessa Kauppakatu 21 jo 1968, Ravintolamuseon menu). Yksi kirjoittaja muistaa käynnin
       90-luvun lopulta. Auki 18–03, drinkkejä. Kyltti on baarikerroksen nauhaikkunoissa, ja ovi on katutasossa. Sisällä
@@ -1339,8 +1347,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       punaiset samettisohvat, narikka ja tyylitelty Marilyn-juliste.
     - Kympin paikka, kaupungin laidalla Hoikankadun eteläpäässä (Lehtikankaan suunta). Käyttäjän muistin mukaan paikka ei
       ollut keskustassa Marilynin vieressä (Suomi24:n "Maakunnan baari ... nykyisin Kympin paikka" tarkoittanee eri
-      paikkaa). Talo on arvaus. Nimi tulee 10 markan tuopista, joten pelissä kympin tuoppi on 1,70 mk
-      (10 mk). Auki 10–02. Sisällä lankkulattia, puupaneeli, liitutaulun hinnat, telkkarissa ravit (E) ja pajatso.
+      paikkaa). Talo on arvaus. Tuoppi maksaa 12 mk (käyttäjän muisti; liitutaulussa 12 MK, pelin
+      hintatasossa 2,00 mk), ja baarissa soi iskelmä. Auki 10–02. Sisällä lankkulattia, puupaneeli, liitutaulun hinnat, telkkarissa ravit (E) ja pajatso.
     - Titty Twister, Hoikankatu (yrityshakemisto: Hoikankatu 35, Lehtikangas, "eroottinen ravintola" ma–su 18–02;
       Suomi24 2007–2023: "strippi baari lehtikankaalla", lopetti 2010-luvulla). Pelissä oikeassa talossa: Hoikankatu 35
       (OSM way 825143728) Hoikankadun ja Lehtikankaantien kulmassa, matala tasakattoinen talo, joka näkyy ilmakuvissa

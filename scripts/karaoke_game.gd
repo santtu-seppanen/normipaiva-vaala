@@ -6,7 +6,7 @@ extends CanvasLayer
 ## painalluksia. Tulos 0…1 (osumien laatu / nuotit, pitkistä pitämisen bonus) finished-signaalilla; line-signaali
 ## päivittää baarin ruudun.
 ## Kappale valitaan valikosta (menu_titles): paikan oma kappale (nuotit tavuista, sävelkorkeus → kaista, melodia
-## syntetisoidaan: osuma laulaa nuotin).
+## syntetisoidaan: osuma laulaa nuotin) tai oikea äänite ilman laulua (oulujarvibiisit.gd).
 
 signal finished(score: float)
 signal line(text: String)
@@ -27,8 +27,7 @@ const WIN_OK := 0.25
 const LINE_AHEAD := 0.8  # seuraava sanarivi näkyviin näin paljon ennen sen ensimmäistä sanaa (s)
 const SPEED := 1.9  # nuotin näkymisaika kaistan yläreunasta osumalinjalle (s)
 const HOLD_MIN := 0.55  # tätä pidempi nuotti pidetään pohjassa
-const REAL_TRACK := "res://assets/music/normipaiva_lyhyt.mp3"
-const REAL_LYRICS := "res://assets/music/normipaiva_sanat_lyhyt.json"
+const Biisit := preload("res://scripts/oulujarvibiisit.gd")
 ## Kaista (osumalinja alhaalla, yläreuna kaukana): suorakulmio kuvassa ja perspektiivi.
 const TOP_Y := 96.0
 const HIT_Y := 478.0
@@ -56,7 +55,7 @@ var score := 0.0
 var cancelled := false  # valikosta pois ennen kappaletta (F/Esc): ei esitystä, maksu palautetaan
 var song: Array = SONG  # laulettava kappale (rivit tavuina)
 var menu_titles: Array = []  # [[avain, nimi, kuvaus]]: kappalevalikko ennen laulua; tyhjä = suoraan song-kappaleeseen
-var real := false  # aito (lyhennetty) versio: oikea soittoraita, ajoitetut sanat
+var real := false  # oikea äänite: soittoraita ilman laulua, ajoitetut sanat (_biisi)
 
 # Nuotti: {t, dur, lane, pitch, text, line, wi, state ("odottaa"/"osuma"/"ohi"), q (laatu 0..1), held (pitoaika), hold (pidossa)}
 var _notes: Array = []
@@ -66,6 +65,7 @@ var _menu := false
 var _menu_i := 0
 var _menu_rects: Array[Rect2] = []
 var _real_lines: Array = []
+var _biisi := {}  # oulujarvibiisit.gd SONGS-rivi, kun real
 var _track: AudioStreamPlayer
 var _player: AudioStreamPlayer
 var _pb: AudioStreamGeneratorPlayback
@@ -96,6 +96,7 @@ var _lag := 0.0  # humalan painallusviive (s)
 var _total_w := 0.0
 var _end := 0.0
 var _bar := 0.0  # tahdin pituus (s), kaistan tahtiviivoille
+var _isku := 0.0  # ensimmäisen iskun aika (s)
 
 
 func _ready() -> void:
@@ -136,9 +137,13 @@ func _ready() -> void:
 		_keys.set_text("1-%d valitse · %s selaa · %s / Enter / klikkaus aloittaa · %s takaisin" % [menu_titles.size(), Settings.pair("forward", "back"), Settings.cap("interact"), Settings.cap("mount", "Esc")])
 
 
-## Kappalevalikko: paikan oma kappale ja aito versio.
+## Kappalevalikko: paikan oma kappale ja äänitteet, joiden tiedosto löytyy.
 static func menu_for(own_title: String) -> Array:
-	return [["oma", own_title, "Oma sävellys: näppäile nuotit tahtiin (A S K L tai nuolet), melodia syntetisoidaan."]]
+	var out := [["oma", own_title, "Oma sävellys: näppäile nuotit tahtiin (A S K L tai nuolet), melodia syntetisoidaan."]]
+	for sg: Dictionary in Biisit.SONGS:
+		if ResourceLoader.exists(sg.karaoke):
+			out.append([sg.key, sg.title, sg.kuvaus])
+	return out
 
 
 # --- Kappaleen rakennus --------------------------------------------------------------------------------------------
@@ -147,7 +152,7 @@ func _begin() -> void:
 	_menu = false
 	_notes.clear()
 	if real and not _build_real_notes():
-		real = false  # sanatiedosto tai raita puuttuu: oma kappale
+		real = false  # raita puuttuu: oma kappale
 		for e in menu_titles:
 			if e[0] == "oma":
 				_title = e[1]
@@ -161,12 +166,13 @@ func _begin() -> void:
 	if real:
 		_t = 0.0
 		_track = AudioStreamPlayer.new()
-		_track.stream = load(REAL_TRACK)
+		_track.stream = load(_biisi.karaoke)
 		_track.volume_db = -4.0
 		_track.bus = "Music" if AudioServer.get_bus_index("Music") >= 0 else "Master"
 		add_child(_track)
 		_track.play()
-		_bar = 0.4068 * 4.0  # tunnarin tahti (n. 147,5 bpm)
+		_bar = 60.0 / float(_biisi.bpm) * 4.0
+		_isku = float(_biisi.isku)
 	else:
 		_t = -0.5
 		_bar = SYL * 2.0 * 4.0
@@ -199,21 +205,17 @@ func _note(t: float, dur: float, lane: int, pitch: float, text: String, li: int,
 		"state": "odottaa", "q": 0.0, "held": 0.0, "hold": false, "len": dur, "mult": 1.0}
 
 
-## Aito: sanat ja ajoitukset JSON:ista (peliaika = raidan aika). Kaista arvotaan sanasta, ei kolmea samaa peräkkäin.
+## Äänite: sanat ja ajoitukset _biisi.lines (peliaika = raidan aika). Kaista arvotaan sanasta, ei kolmea samaa peräkkäin.
 func _build_real_notes() -> bool:
-	var f := FileAccess.open(REAL_LYRICS, FileAccess.READ)
-	if f == null or not ResourceLoader.exists(REAL_TRACK):
-		return false
-	var d: Variant = JSON.parse_string(f.get_as_text())
-	if not (d is Dictionary) or not d.has("lines"):
+	if _biisi.is_empty() or not ResourceLoader.exists(_biisi.karaoke):
 		return false
 	_real_lines.clear()
 	var prev := -1
 	var same := 0
-	for li in (d.lines as Array).size():
+	for li in (_biisi.lines as Array).size():
 		var ws: Array = []
-		for wi in (d.lines[li].words as Array).size():
-			var w: Array = d.lines[li].words[wi]
+		for wi in (_biisi.lines[li] as Array).size():
+			var w: Array = _biisi.lines[li][wi]
 			var h := 0
 			for ch in (w[0] as String):
 				h = (h * 31 + ch.unicode_at(0)) % 9973
@@ -239,7 +241,8 @@ func _choose(i: int) -> void:
 	if not _menu:
 		return
 	var e: Array = menu_titles[i]
-	real = e[0] == "aito"
+	_biisi = Biisit.hae(e[0])
+	real = not _biisi.is_empty()
 	_title = e[1]
 	Sfx.play("pickup", -6.0)
 	_begin()
@@ -491,14 +494,14 @@ func _draw_chart() -> void:
 		var b := Vector2(_lane_x(0, bot[1]) - BOT_W / LANES * 0.5 + k * BOT_W / LANES, bot[0])
 		c.draw_line(a, b, Color(0.55, 0.6, 0.85, 0.5), 2.0)
 	var beat := _bar / 4.0
-	var first := floorf(_t / beat) * beat
+	var first := floorf((_t - _isku) / beat) * beat + _isku
 	for k in range(0, 8):
 		var bt := first + k * beat
 		var uu := 1.0 - (bt - _t) / SPEED
 		if uu < 0.0 or uu > 1.0:
 			continue
 		var p := _persp(uu)
-		var strong := int(roundf(bt / beat)) % 4 == 0
+		var strong := posmod(int(roundf((bt - _isku) / beat)), 4) == 0
 		c.draw_line(Vector2(_lane_x(0, p[1]) - BOT_W / LANES * 0.5 * p[1], p[0]), Vector2(_lane_x(3, p[1]) + BOT_W / LANES * 0.5 * p[1], p[0]),
 			Color(1, 1, 1, 0.28 if strong else 0.1), 3.0 * p[1] if strong else 1.5)
 	# Nuotit: kaukaa osumalinjalle, pitkien hännät ensin.
