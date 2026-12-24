@@ -7,7 +7,7 @@ haalistuneet silmät ja kumara ryhti. Kaikki tulee yhdestä lookin avaimesta.
 |---|---|---|
 | `"old": true` | noin 75 vuotta ja yli | Oma vartalo (`m_old`, `f_old`, tukevilla `m_heavy_old`, `f_heavy_old`), vanha iho, ohut tukka, haaleat silmät, harmaat kulmat, pitkät hihat ja liiketyyli `vanha`. |
 | `"perm"` tai `"perm_col"` | mummot | Sama kuin `old`: permanentti riittää. |
-| `"iakas": true` | noin 60 vuotta, työikäinen | Pelkkä ryppyinen iho. Vartalo, tukka ja ryhti ennallaan (Sulo, Aarne, Kalle, taksikuski, Eila, työnjohtaja Pöllänen). |
+| `"iakas": true` | noin 60 vuotta, työikäinen | Pelkkä ryppyinen iho. Vartalo, tukka ja ryhti ennallaan (Sulo, Aarne, Kalle, taksikuski, Eila, työnjohtaja Pöllänen, rallin järjestäjä). |
 | `"old": false` | nuorempi, jolla on harmaa kampaus | Ei vanhuutta (teatterin Hilma). |
 
 Lookin omat avaimet voittavat aina. `scripts/vanhuus.gd taydenna` täydentää lookin heti `Looks.make`n alussa, joten muualla ei
