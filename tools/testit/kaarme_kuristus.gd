@@ -1,7 +1,8 @@
 extends Node
 ## Maken kuristus (Titty Twister, docs/pelin-sisalto.md): main.gd _kuristus_*, scripts/maken_kuristus.gd, kuristus_game.gd,
 ## pyyttoni.gd tila "kurista", kaarmetanssi.gd, kabinetti_show.gd. Ajo: tools/testit/aja.sh scene kaarme_kuristus
-## (kuvat <polku>_kur_*.png), video: KURISTUS_VIDEO=1 tools/testit/aja.sh --video scene kaarme_kuristus.
+## (kuvat <polku>_kur_*.png), video: KURISTUS_VIDEO=1 tools/testit/aja.sh --video scene kaarme_kuristus
+## (KURISTUS_VIDEO=kabinetti: vain kabinetin esitys).
 ## Osat: 1 laukaisuehdot, 2 ennakko ja kierre (läpimeno, venymä, kierrokset, kämmenet), 3 vastaamatta jättäminen (Rami),
 ## 4 poistuminen kesken, 5 pelastus botilla ja ohjaimen säännöt, 6 palkinnot ja tallennus, 7 epäonnistumiset,
 ## 8 kuristus keskeyttää lavaesityksen riisumisen (kaarmetanssi.gd _keskeyta_show, docs/tupsut.md),
@@ -798,6 +799,7 @@ func _kabinetti() -> void:
 	for v: String in s.JARJESTYS:
 		s.test_pysayta[v] = true
 	s.test_pysayta["verho"] = true
+	_tanssi_seuranta(s)  # rinnalla, ilman awaitia
 	for v: String in s.JARJESTYS:
 		if not await _odota(func() -> bool: return s.test_odottaa == v, 40.0, "show %s" % v):
 			return
@@ -972,6 +974,53 @@ func _kabinetti() -> void:
 
 ## Kabinetin hahmojen uudet nivelrajan rajaukset vaiheen kohdalla: tulostetaan ja poistetaan lokista, jotta sama luu
 ## raportoidaan myös myöhemmässä vaiheessa (Nivelet tulostaa luun kerran).
+## Kabinetin tanssivaihe (kabinetti_show.gd _tanssi, tanssikeho): koko vaiheen ajan ranteiden kiihtyvyys hahmon
+## avaruudessa ja kiinteiden läpimenot iskun välein (myös pysäytyskohdan jälkeen vaiheen loppuun). Kulkee vaiheiden
+## pysäytyskuvien rinnalla; pysäytettynä (test_odottaa) ei mitata.
+func _tanssi_seuranta(s) -> void:
+	var ed := {}
+	var suurin := 0.0
+	var suurin_kohta := ""
+	var tark := 0
+	var lapi := 0
+	var seur := 0.0
+	var nahty := false
+	while is_instance_valid(s) and s._vaihe in ["", "sisaan", "tanssi"]:
+		await get_tree().process_frame
+		if not is_instance_valid(s) or s._vaihe != "tanssi" or s.test_odottaa != "":
+			ed.clear()
+			continue
+		nahty = true
+		var d: Node3D = s._d
+		var dt := get_process_delta_time()
+		for lr: String in ["_l", "_r"]:
+			var p: Vector3 = d.bone_position("hand" + lr)
+			var e: Array = ed.get(lr, [])
+			if e.size() == 2:
+				var acc := ((p - 2.0 * (e[1] as Vector3) + (e[0] as Vector3)) / (dt * dt)).length()
+				if acc > suurin:
+					suurin = acc
+					suurin_kohta = "%s %s" % [lr, s.tanssin_kohta()]
+				e = [e[1], p]
+			else:
+				e.append(p)
+			ed[lr] = e
+		if s._vt >= seur:
+			seur = s._vt + 60.0 / s.KAB_BPM * 0.5
+			var n: int = Asento.solids(d, kb)
+			tark += 1
+			lapi += n
+			if n > 0:
+				print("KUR tanssi %s: läpimenoja %d" % [s.tanssin_kohta(), n])
+	if not nahty:
+		_vika("kabinetin tanssivaihetta ei nähty")
+		return
+	print("KUR tanssi: suurin ranteen kiihtyvyys hahmon avaruudessa %.0f m/s² (%s), läpimenotarkistuksia %d, läpimenoja %d" % [
+		suurin, suurin_kohta, tark, lapi])
+	_ok(lapi == 0, "kabinetin tanssi: ei läpimenoja %d tarkistuksessa (%d)" % [tark, lapi])
+	_ok(suurin <= 150.0, "kabinetin tanssi: kädet eivät nyki (%.0f m/s², %s)" % [suurin, suurin_kohta])
+
+
 func _nivelvaihe(vaihe: String) -> void:
 	_kellojalki.append("%s %s%s ts %.1f %s" % [vaihe, main._hhmm(main.clock_min), " NOPEA" if main._clock_fast else "", Engine.time_scale, main.state])
 	var uudet := []
@@ -1056,23 +1105,11 @@ func _puheaanet() -> void:
 func _video() -> void:
 	print("KUR video alkaa ruudusta %d" % Engine.get_process_frames())
 	main.clock_min = 22.5 * 60.0
-	kb.walker.position = Vector3(-1.0, 0, -0.4)
-	kb.walker.rotation.y = PI / 2.0
-	main._kuristus_t = 12.05
-	await get_tree().create_timer(4.0).timeout
-	main._kuristus_t = 0.01
-	await get_tree().create_timer(5.5).timeout
-	kb.walker.position = kb.spots.pelasta[0]
-	await get_tree().create_timer(1.0).timeout
-	main._on_kbaari_acted("pelasta")
-	var g = main._kuristus_game
-	g._rng.seed = 3
-	await _odota(func() -> bool: return g._vaihe == "tartu" and g._sy == "heilu" and g._syt > 0.6, 8.0, "heilunta")
-	g.tartu()  # ohi: Make nuolaisee
-	await get_tree().create_timer(1.6).timeout
-	g.bot = 0.24
-	await _odota(func() -> bool: return main._kuristus_game == null, 60.0, "pelastus")
-	await get_tree().create_timer(4.0).timeout
+	if OS.get_environment("KURISTUS_VIDEO") == "kabinetti":  # vain kabinetti: pelastus on jo tehty
+		main._kabinetti_day = main.day
+		kb.kabinetti_auki(true)
+	elif not await _video_pelastus():
+		return
 	main.tilat.firsts.erase("kabinetti")  # koko esitys
 	kb.walker.position = kb.spots.kabinetti[0] + Vector3(0.6, 0, 1.2)
 	kb.walker.rotation.y = B.yaw_to(Vector3(-0.4, 0, -1))
@@ -1093,3 +1130,28 @@ func _video() -> void:
 	await _snap("video_loppu")  # aja.sh vaatii ainakin yhden kuvan
 	_ok(_sis_rikkeet == 0, "videon sisältövahti (%d ruutua, %d yläosatta, %d rikettä)" % [_sis_ruutuja, _sis_paljas, _sis_rikkeet])
 	print("KUR video valmis")
+
+
+## Videon alku: hälytys, kuristus ja pelastus botin pelaamana. false, jos pelastus ei alkanut.
+func _video_pelastus() -> bool:
+	kb.walker.position = Vector3(-1.0, 0, -0.4)
+	kb.walker.rotation.y = PI / 2.0
+	main._kuristus_t = 12.05
+	await get_tree().create_timer(4.0).timeout
+	main._kuristus_t = 0.01
+	await get_tree().create_timer(5.5).timeout
+	kb.walker.position = kb.spots.pelasta[0]
+	await get_tree().create_timer(1.0).timeout
+	main._on_kbaari_acted("pelasta")
+	var g = main._kuristus_game
+	if g == null:
+		_vika("pelastus ei alkanut videossa")
+		return false
+	g._rng.seed = 3
+	await _odota(func() -> bool: return g._vaihe == "tartu" and g._sy == "heilu" and g._syt > 0.6, 8.0, "heilunta")
+	g.tartu()  # ohi: Make nuolaisee
+	await get_tree().create_timer(1.6).timeout
+	g.bot = 0.24
+	await _odota(func() -> bool: return main._kuristus_game == null, 60.0, "pelastus")
+	await get_tree().create_timer(4.0).timeout
+	return true

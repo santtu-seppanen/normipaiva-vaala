@@ -146,6 +146,8 @@ func ensure_built() -> void:
 	musiikki = Baarimusiikki.new()
 	musiikki.kind = kind
 	add_child(musiikki)
+	if stage_snake != null:
+		stage_snake.tahti = musiikki.tahti  # koreografia soivan biisin tahtiin (puolitahti)
 	walker = Walker.new()
 	walker.alusta = "tile"
 	walker.position = spots.ovi[0]
@@ -825,6 +827,7 @@ func _build_people() -> void:
 			stage_snake = Kaarmetanssi.new()  # käärmetanssi pyyttonin kanssa
 			stage_snake.setup(stage_dancer)
 			stage_snake.land_target = _throw_target()
+			stage_snake.tanko = Vector3(POLE.x, STAGE_Y, POLE.z)  # tankokävely tangon ympäri
 			stage_snake.vaihe.connect(_on_show_vaihe)
 			kuristus = MakenKuristus.new()
 			add_child(kuristus)

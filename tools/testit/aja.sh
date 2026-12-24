@@ -97,11 +97,22 @@ loki="$ulos/loki.txt"
 echo "aja: $laji ${nimi:-${polku:-}} -> $ulos (loki $loki)"
 bash "$dir/godot_jono.sh" "${args[@]}" > "$loki" 2>&1 &
 jono=$!
+# Prosessi ja kaikki sen jälkeläiset (lapset ensin). Godot on xvfb-runin lapsi: pelkkä pkill -P jonon lapsille jätti
+# Godotin orvoksi pyörimään tunneiksi ja hidastamaan muita ajoja (2026-12-24).
+lopeta_puu() {
+	local c
+	for c in $(pgrep -P "$1" 2>/dev/null); do
+		lopeta_puu "$c"
+	done
+	kill -TERM "$1" 2>/dev/null
+}
 # Jäsennysvirhe ei korjaudu odottamalla: ajo katkaistaan heti, ettei se odota aikarajaa (10 min).
 while kill -0 "$jono" 2>/dev/null; do
 	if grep -q "Parse Error" "$loki" 2>/dev/null; then
 		sleep 1
-		pkill -TERM -P "$jono" 2>/dev/null
+		for c in $(pgrep -P "$jono" 2>/dev/null); do
+			lopeta_puu "$c"
+		done
 		echo "aja: Parse Error lokissa, ajo katkaistu heti" >> "$loki"
 		break
 	fi
