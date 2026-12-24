@@ -1794,9 +1794,13 @@ tapahtuma ja tallennus. Teiden omat testit:
   jälkeen illalla (asento ilman läpimenoja, kulmakuvat), ensitapaaminen, visa ja Runoviikko Helenan kanssa ja ilman,
   linnan kutsu ja rikkoutuminen, välianimaatio `helena_linna` (vaiheet kuvina, done kerran, siivous), huumetien
   reaktio, Valjuksen varapolku, edistymisrivit, tallennus ja lataus (myös vanha tallennus).
-- `--scene=kajaani_ovet` (rivit KO, kuvat `kajaani_ovet_taneli.png` ja `_kajaus.png`): Kajaanin joka E-paikkaan pääsee
-  kävellen kadulta. Pelaajan kapseli kävelee kohti paikkaa 24 suunnasta; yhden pitää päästä vihjesäteelle. Aja, kun
-  Kajaaniin lisätään kohde, terassi, aita tai rakennus.
+- `--scene=kajaani_ovet` (rivit KO, kuvat `kajaani_ovet_taneli.png`, `_kajaus.png`, `_laituri.png` ja `_silta.png`): Kajaanin
+  joka E-paikkaan pääsee kävellen kadulta. Pelaajan kapseli kävelee kohti paikkaa 24 suunnasta; yhden pitää päästä
+  vihjesäteelle. Lisäksi reitit Linnansillan ajoradalta portaille ja aseman pihalta laiturille. Aja, kun Kajaaniin
+  lisätään kohde, terassi, aita tai rakennus.
+- Matalan reunan yli astuminen (`scripts/askelma.gd`, käytössä `on_foot.gd`:ssä): kävelijän kapseli nousee itse vain noin
+  9 cm:n reunan, joten enintään 20 cm:n reunakivi, laatta tai porras astutaan yli `move_and_slide()`:n jälkeen. Korkeampi
+  ero (asemalaituri 0,9 m) tarvitsee luiskan (`kajaani.gd _laituriluiska`, `_luiska`) tai portaat.
 
 `--scene=tarina_muutto` (`tools/testit/tarina_muutto.gd`, rivit TM, kuvat `_tm_*`, myös `NIVEL_LOKI=1`; `TM_LOPUT=1,2,3,4,5,7k,7p`
 rajaa ajettavat loput): luku 8 Muutto ja loput. Lopun valinta mittaritaulukosta (myös V-263 (2) aukko ja jäähtynyt
