@@ -14,6 +14,7 @@ uniform float sleeve_x = 0.22;
 uniform vec4 pt = vec4(0.0);  // kauluksen kaarroke: V-aukon kärki y, jyrkkyys, 1 = leikkaus päällä; 2 = pyöreä pääntie: etäisyys kaulasta edessä ja takana, w = neuleisen pystykauluksen korkeus (takit); 3 = pääntie kaulan juuressa joka puolella (UV2.x)
 uniform vec4 kaulam = vec4(0.0);  // kaulan rengas: juuren y, keskikohdan z, säde sivulle ja eteen (mpfb_kaulus.gd)
 uniform float reuna_alas = 0.0;  // paidan venepääntien reuna alas kaarrokkeen tasoon (m)
+uniform vec2 reuna_matka = vec2(0.05, 0.085);  // etäisyys kaulasta, jolla lasku häipyy (m)
 uniform float lehti = 0.0;  // kauluksen lehti: COLOR.r = varjo, g = yläpinta, UV = matka etureunasta ja ulkoreunasta (m)
 uniform vec4 raita : source_color = vec4(0.0);  // pikeen neulekauluksen reunaraidat (a = 0: ei raitoja, tikkaus)
 // Perusvaatteet (perusvaate.gd): paidan malli lepoasennosta. 0 = pelkkä kangas, 1 = t-paita, 2 = kauluspaita, 3 = työtakki,
@@ -108,7 +109,7 @@ void vertex() {
 	VERTEX += (jiggle_rinta + jiggle_rinta_ero * clamp(dot(VERTEX, jiggle_rinta_taso.xyz) + jiggle_rinta_taso.w, -1.0, 1.0)) * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;  // raidat siirtoa edeltävästä paikasta
 	VERTEX -= NORMAL * kutistus;
 	if (reuna_alas > 0.0) {
-		VERTEX -= NORMAL * reuna_alas * (1.0 - smoothstep(0.05, 0.085, kaulasta(lpos).x)) * step(kaulam.x - 0.1, lpos.y);
+		VERTEX -= NORMAL * reuna_alas * (1.0 - smoothstep(reuna_matka.x, reuna_matka.y, kaulasta(lpos).x)) * step(kaulam.x - 0.1, lpos.y);
 	}
 }
 
@@ -452,9 +453,10 @@ void fragment() {
 			float t = min(UV.x, UV.y);  // tikkaus puoli senttiä reunasta
 			c *= 1.0 - 0.35 * COLOR.g * smoothstep(0.0048, 0.0054, t) * (1.0 - smoothstep(0.0064, 0.0070, t));
 		}
-	} else if (pt.z > 0.0 && pt.z < 1.5) {
-		// Lehden varjo kaarrokkeella: kaulan juuresta alas noin 5 cm.
-		c *= 1.0 - 0.34 * smoothstep(0.080, 0.045, -UV2.x);
+	} else if (pt.z < 1.5 && (pt.z > 0.0 || reuna_alas > 0.0)) {
+		// Lehden varjo kaulan ympärillä samalla kaavalla kaarrokkeella ja paidalla (pyöreässä pääntiessä pt.z on 2 tai 3): vain
+		// kaarrokkeelle piirrettynä varjo päättyi hartialla paidan rosoiseen reunaan.
+		c *= 1.0 - 0.3 * smoothstep(0.05, 0.02, kaulasta(lpos).x);
 	}
 	ALBEDO = c;
 	ROUGHNESS = karheus;

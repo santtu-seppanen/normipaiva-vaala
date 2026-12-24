@@ -59,7 +59,11 @@ static func lisaa(sk: Skeleton3D, body: MeshInstance3D, kind: String, paita_mi: 
 		sk.add_child(mi)
 		mi.skeleton = mi.get_path_to(sk)
 		juuri = mi
-	paita.set_shader_parameter("reuna_alas", 0.004)  # venepääntien reuna kaarrokkeen pintaan
+	# Venepääntien reuna kaarrokkeen pintaan. Kumarassa reuna irtoaa hartialla enemmän, ja raosta näkyi tausta läpi (vertailtu 4–16 mm).
+	var vanha := kind.ends_with("_old")
+	paita.set_shader_parameter("reuna_alas", 0.012 if vanha else 0.004)
+	if vanha:
+		paita.set_shader_parameter("reuna_matka", Vector2(0.06, 0.1))
 	return juuri
 
 

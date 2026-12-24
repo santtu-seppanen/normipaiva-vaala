@@ -27,6 +27,8 @@ Naisilla on permanentti (`mummo`) tai nuttura (`kampaus.gd valitse`).
 Hihat ovat pitkät, ellei lookissa ole omaa asua (`Vanhuus.OMA_ASU`: sauna, uinti, univormu). Naisilla on kauluspaita tai
 pusero, jonka pääntie ulottuu kaulan juureen (`Perusvaate.PAIDAT "mummo"`). Köyryn vartalon hartiat ovat kaulan luuhun
 nähden korkeammalla, joten kauluksen juuri mitataan `*_old`-vartaloilla hartian pinnasta (`mpfb_kaulus.gd _tee`).
+Kumarassa paidan pääntien reuna irtoaa hartialla kaarrokkeesta, joten sitä painetaan vanhoilla 12 mm alas (muilla 4 mm,
+`reuna_alas`).
 
 ## Ryhti
 

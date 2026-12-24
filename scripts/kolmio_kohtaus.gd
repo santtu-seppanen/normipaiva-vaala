@@ -17,6 +17,8 @@ signal finished(r: Dictionary)
 const MG := preload("res://scripts/mg_draw.gd")
 const B := preload("res://scripts/build.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Ote := preload("res://scripts/ote.gd")
+const Mummot := preload("res://scripts/mummot.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Gifts := preload("res://scripts/kolmio_lahjat_mallit.gd")
 
@@ -52,7 +54,9 @@ var _people := {}  # nimi -> hahmo
 var _holding := {}  # nimi -> lahjan kappale (pidellään rinnan edessä)
 var _props := {}  # nimi -> lahjan kappale
 var _table_top := Vector3.ZERO  # kuistin pöytä, jolle ojennetut lahjat lasketaan (lavastuksen paikallinen)
-var _cane: Node3D
+var _cane: Node3D  # väärän oven mummon keppi (_pida_keppi)
+var _keppiote := {}  # Ote.solve
+var _nosto := 0.0  # 0 = keppi osoittaa tulijaa, 1 = lyöntivalmiina
 const PALM := 0.071  # rannekeskeltä nyrkin sormien pintaan (Idle-käsi on nyrkissä) + 3 mm rako, kun käsi on lahjan kyljellä (kolmio_kuvat _rako)
 const PALM_FWD := 0.07  # kämmenen keskikohta ranteen edessä
 const GIFT_FIST := 0.07  # nyrkin yläreuna otteen (ranteen) yläpuolella (mitattu): kaltevan lahjan levein kohta nyrkin kohdalla
@@ -307,20 +311,35 @@ func _apply(delta: float) -> void:
 			_hold(ch, prop)
 			_holding[nimi] = prop
 	if _cane != null:
-		var mummo: Node3D = _people.get("Mummo kepin kanssa")
-		var up := _line >= 2
-		var pel: Vector3 = mummo.get_meta("pelvis")
-		var tgt := pel + (Vector3(0.18, 0.75, -0.25) if up else Vector3(0.24, -0.02, -0.22))
-		mummo.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", tgt, pel + Vector3(0.5, 0.2, 0.1))
-		var hand: Vector3 = mummo.to_global(tgt)
-		# Varsi nyrkin kämmenpuolelle ja kahva sen alle, ei sormien läpi (Asento.solids; mummon +X = ulospäin).
-		_cane.global_position = hand + (mummo.global_basis * Vector3(0.035, -0.035, 0) if up else Vector3(0, -0.02, 0))
-		_cane.rotation = Vector3(0, 0, 0.35) if up else Vector3.ZERO  # ylhäällä keppi heiluu uhkaavasti
+		_pida_keppi(_people["Mummo kepin kanssa"], delta)
 	if _pancake != null:
 		_pancake.position.y = 0.04 + absf(sin(_t * 3.0)) * 0.35
 		_pancake.rotation.x = fmod(_t * 3.0, PI) * 2.0
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.03
 	_cam.transform = _cam_base.translated_local(jolt)
+
+
+## Mummon keppi: ensin mummo osoittaa sillä tulijaa, kolmannesta rivistä alkaen se on lyöntivalmiina pään yllä. Keppi on
+## käden luussa ja sormet varren ympärillä (Ote.hold, vasaraote kuten hyllymummoilla: koukku pikkurillin puolella).
+## Kärki ei ole lattiassa, koska kyynärvarsi viettää silloin 45–60° eikä ranne taivu pitämään vartta pystyssä.
+## Hahmon avaruus: -Z eteen, +X oikealle (ovilehden puolelle).
+func _pida_keppi(mummo: Node3D, delta: float) -> void:
+	_nosto = move_toward(_nosto, 1.0 if _line >= 2 else 0.0, delta / 0.45)
+	var u := smoothstep(0.0, 1.0, _nosto)
+	if _keppiote.is_empty():
+		Ote.hold(mummo, "_r", _cane, Mummot.CANE_R, Mummot.CANE_AT, Mummot.CANE_OTE)
+		_keppiote = Ote.solve(mummo, "_r", Mummot.CANE_R, Mummot.CANE_OTE, Ote.fit(mummo, "_r", Mummot.CANE_R, Mummot.CANE_OTE))
+	var olka: Vector3 = mummo.bone_position("upperarm_r")
+	var ote := (olka + Vector3(0.05, -0.3, -0.28)).lerp(olka + Vector3(0.06, 0.1, -0.26), u)
+	# Kepin suunta otteesta kärkeen: tulijaa kohti, sitten pään yli taakse; kummassakin heiluu vähän.
+	var osoittaa := Vector3(-0.1, 0.28 + 0.05 * sin(_t * 5.0), -1).normalized()
+	var lyo := Vector3(-0.3, 0.85, 0.3 + 0.14 * sin(_t * 7.0)).normalized()
+	var suunta := osoittaa.slerp(lyo, u)
+	var kyynar: Vector3 = (ote - mummo.bone_position("lowerarm_r")).normalized()  # sormet osoittavat kyynärvarren jatkeena
+	var sormet := (kyynar - suunta * kyynar.dot(suunta)).normalized()
+	var k := Ote.kasi(_keppiote, ote, suunta, suunta.cross(sormet), sormet)
+	mummo.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", k.origin, olka + Vector3(0.25, -0.35, 0.25))
+	mummo.set_ik_orient("arm_r", k.basis, 1.0)
 
 
 ## Lahja molemmissa käsissä rinnan alla vatsan edessä: kämmenet lahjan kyljillä (Pose.palm_on, sormet eteen -Z),
@@ -487,11 +506,7 @@ func _build_porch() -> void:
 		_person(who, Vector3(0.05, 0.52, -0.45), PI)
 		_person("Sinä", Vector3(-0.35, 0, 1.9), 0.1)
 		if who == "Mummo kepin kanssa":
-			_cane = Node3D.new()
-			_stage.add_child(_cane)
-			B.tube(_cane, Vector3.ZERO, Vector3(0, -0.85, 0), 0.014, Color(0.42, 0.28, 0.14))
-			B.mesh(_cane, B.cyl(0.016, 0.018, 0.04, 10), Vector3(0, -0.85, 0), Color(0.05, 0.05, 0.05))
-			B.tube(_cane, Vector3.ZERO, Vector3(0.0, 0.05, 0.08), 0.014, Color(0.42, 0.28, 0.14))  # kahva
+			_cane = Mummot.keppi()
 		elif who == "Pannu-Sulo":
 			var can := B.mesh(_stage, B.boxm(Vector3(0.26, 0.4, 0.16)), Vector3(-0.45, 0.72, -0.35), Color(0.88, 0.84, 0.74))
 			B.mesh(can, B.cyl(0.03, 0.03, 0.06, 8), Vector3(0.06, 0.22, 0), Color(0.8, 0.1, 0.1))
