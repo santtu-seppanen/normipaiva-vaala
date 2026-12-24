@@ -5,6 +5,7 @@ extends CanvasLayer
 const SAVE_PATH := "user://normipaiva.cfg"  # automaattitallennus (Jatka peliä)
 const SLOTS_N := 5  # omat tallennuspaikat automaattitallennuksen lisäksi: user://tallennus_<n>.cfg
 const YELLOW := Color(1.0, 0.8, 0.1)
+const Tyyli := preload("res://scripts/valinta_tyyli.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Saappaat := preload("res://scripts/kumisaappaat.gd")
 
@@ -27,7 +28,6 @@ var _odottava := Callable()  # valinta, joka toteutetaan, kun maailma on valmis
 ## (V-229). main.gd odottaa signaalia valittu. Kentän uudelleen lataavat valinnat toteutuvat heti.
 var odottaa_valintaa := false
 signal valittu
-var _num_cbs: Array[Callable] = []  # painikkeet järjestyksessä: numeronäppäin 1-9 painaa vastaavaa (numeroita ei näytetä)
 
 
 func _ready() -> void:
@@ -63,13 +63,23 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and _capture.is_empty() and event is InputEventKey and event.pressed and not event.echo:
-		var k: int = event.physical_keycode
-		var n := k - KEY_1 if k >= KEY_1 and k <= KEY_9 else (k - KEY_KP_1 if k >= KEY_KP_1 and k <= KEY_KP_9 else -1)
-		if n >= 0 and n < _num_cbs.size():
+	# Nuolet ja Enter liikuttavat kohdistusta itsestään (Godotin ui_up, ui_down, ui_accept); asetusten näppäimet (W/S, E) samoin.
+	if visible and _capture.is_empty() and event is InputEventKey and event.pressed:
+		var nyt := get_viewport().gui_get_focus_owner()
+		if Tyyli.suunta(event) != 0:
 			get_viewport().set_input_as_handled()
-			Sfx.nappi("valinta")
-			_num_cbs[n].call()
+			if nyt == null:
+				_eka_nappi()
+			else:
+				var uusi := nyt.find_prev_valid_focus() if Tyyli.suunta(event) < 0 else nyt.find_next_valid_focus()
+				if uusi != null:
+					uusi.grab_focus()
+			return
+		if Tyyli.hyvaksy(event) and not event.is_action("ui_accept") and nyt is BaseButton:  # Enterin hoitaa nappi itse
+			get_viewport().set_input_as_handled()
+			if (nyt as BaseButton).toggle_mode:
+				(nyt as BaseButton).button_pressed = not (nyt as BaseButton).button_pressed
+			(nyt as BaseButton).pressed.emit()
 			return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
 		if visible:
@@ -253,9 +263,9 @@ func _any_slot() -> bool:
 func _slot_info(i: int) -> String:
 	var cfg := ConfigFile.new()
 	if not FileAccess.file_exists(slot_path(i)) or cfg.load(slot_path(i)) != OK:
-		return "%d: tyhjä" % i
+		return "Paikka %d: tyhjä" % i
 	var mins := int(cfg.get_value("peli", "kello", 0.0))
-	return "%d: Päivä %d, klo %02d:%02d  (%s)" % [i, int(cfg.get_value("peli", "paiva", 1)), mins / 60 % 24, mins % 60,
+	return "Paikka %d: Päivä %d, klo %02d:%02d  (%s)" % [i, int(cfg.get_value("peli", "paiva", 1)), mins / 60 % 24, mins % 60,
 		String(cfg.get_value("tallennuspaikka", "aika", ""))]
 
 
@@ -339,14 +349,7 @@ func _settings(from: String) -> void:
 	weak.text = "Heikko kone: valitse kevyimmät asetukset"
 	weak.tooltip_text = "Erittäin matala laatu, renderöintiskaala 70 % ja lyhyt näkyvyysetäisyys."
 	weak.custom_minimum_size = Vector2(0, 40)
-	for st in ["normal", "hover", "pressed", "focus"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = {"normal": Color(0.18, 0.16, 0.2), "hover": Color(0.85, 0.35, 0.05), "pressed": Color(1.0, 0.45, 0.1),
-			"focus": Color(0.18, 0.16, 0.2)}[st]
-		sb.border_color = YELLOW if st == "focus" else Color(0.4, 0.35, 0.3)
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(4)
-		weak.add_theme_stylebox_override(st, sb)
+	Tyyli.nappi(weak, false, 12.0)
 	_napin_aanet(weak)
 	weak.pressed.connect(func() -> void:
 		Settings.set_v("quality", 0)
@@ -400,6 +403,7 @@ func _keys_tab(tabs: TabContainer) -> void:
 	k.add_child(_key_note)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.follow_focus = true  # nuolilla selattu näppäin vierii näkyviin
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	k.add_child(sc)
 	var list := VBoxContainer.new()
@@ -411,7 +415,6 @@ func _keys_tab(tabs: TabContainer) -> void:
 		for slot in Settings.SLOTS:
 			var b := Button.new()
 			b.custom_minimum_size = Vector2(120, 30)
-			b.focus_mode = Control.FOCUS_NONE
 			b.clip_text = true
 			_key_style(b)
 			_napin_aanet(b)
@@ -428,7 +431,6 @@ func _keys_tab(tabs: TabContainer) -> void:
 			_key_buttons.append([r, slot, b])
 	var reset := Button.new()
 	reset.text = "Palauta oletusnäppäimet"
-	reset.focus_mode = Control.FOCUS_NONE
 	reset.custom_minimum_size = Vector2(0, 34)
 	_key_style(reset)
 	_napin_aanet(reset)
@@ -443,10 +445,10 @@ func _keys_tab(tabs: TabContainer) -> void:
 
 ## Näppäinnappi näyttää näppäimeltä: tumma laatikko reunuksella, hover oranssi.
 func _key_style(b: Button) -> void:
-	for st in ["normal", "hover", "pressed"]:
+	for st in ["normal", "hover", "pressed", "focus"]:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = {"normal": Color(0.16, 0.15, 0.18), "hover": Color(0.85, 0.35, 0.05), "pressed": Color(1.0, 0.45, 0.1)}[st]
-		sb.border_color = Color(0.5, 0.45, 0.4)
+		sb.bg_color = {"normal": Color(0.16, 0.15, 0.18), "hover": Color(0.85, 0.35, 0.05), "pressed": Color(1.0, 0.45, 0.1), "focus": Color(1, 1, 1, 0.0)}[st]
+		sb.border_color = YELLOW if st == "focus" else Color(0.5, 0.45, 0.4)
 		sb.set_border_width_all(2)
 		sb.border_width_bottom = 4
 		sb.set_corner_radius_all(5)
@@ -475,7 +477,6 @@ func _show() -> void:
 
 func _clear() -> void:
 	_capture = {}
-	_num_cbs.clear()
 	for ch in _root.get_children():
 		ch.queue_free()
 	var dim := ColorRect.new()
@@ -488,11 +489,8 @@ func _clear() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 	_panel = PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.07, 0.09, 0.88)
-	sb.border_color = YELLOW
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(6)
+	var sb := Tyyli.Taulu.new(false)
+	sb.vari = Color(0.24, 0.15, 0.09)  # tervattu lankku
 	sb.content_margin_left = 40
 	sb.content_margin_right = 40
 	sb.content_margin_top = 26
@@ -530,24 +528,23 @@ func _label(text: String, size: int, col: Color) -> Label:
 
 func _button(text: String, cb: Callable) -> void:
 	var b := Button.new()
-	if _num_cbs.size() < 9:
-		_num_cbs.append(cb)
 	b.text = text
-	b.custom_minimum_size = Vector2(320, 46)
-	b.add_theme_font_size_override("font_size", 22)
-	for st in ["normal", "hover", "pressed", "focus"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = {"normal": Color(0.18, 0.16, 0.2), "hover": Color(0.85, 0.35, 0.05), "pressed": Color(1.0, 0.45, 0.1),
-			"focus": Color(0.18, 0.16, 0.2)}[st]
-		sb.border_color = YELLOW if st == "focus" else Color(0.4, 0.35, 0.3)
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(4)
-		b.add_theme_stylebox_override(st, sb)
+	b.custom_minimum_size = Vector2(360, 46)
+	b.add_theme_font_size_override("font_size", 24)
+	Tyyli.nappi(b, true, 60.0)
 	_napin_aanet(b)
 	b.pressed.connect(cb)
 	_box.add_child(b)
+	b.mouse_entered.connect(b.grab_focus)  # yksi valinta kerrallaan: hiiri siirtää saman korostuksen
 	if _box.get_child_count() <= 3:
 		b.call_deferred("grab_focus")
+
+
+func _eka_nappi() -> void:
+	for c in _box.find_children("*", "Button", true, false):
+		if (c as Button).is_visible_in_tree() and (c as Button).focus_mode == Control.FOCUS_ALL:
+			(c as Button).grab_focus()
+			return
 
 
 ## Kohdistimen ja valinnan ääni. Ennen painikkeen omaa toimintoa: toiminto voi vaihtaa koko valikon.

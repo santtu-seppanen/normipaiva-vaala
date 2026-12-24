@@ -53,8 +53,10 @@ static func soitin(node: Node, laji: String, volume_db := 0.0) -> AudioStreamPla
 static func silmukka(node: Node3D, laji: String, volume_db := 0.0) -> AudioStreamPlayer3D:
 	var p := Sfx.soitin3d(virta(laji), volume_db, 1.0)
 	p.set_meta("moottori", laji)
+	p.autoplay = true  # solmu voi olla vielä irti puusta (Kajaanin rakennus taustalla): soi, kun se liitetään
 	node.add_child(p)
-	p.play()
+	if p.is_inside_tree() and not p.playing:
+		p.play()
 	return p
 
 

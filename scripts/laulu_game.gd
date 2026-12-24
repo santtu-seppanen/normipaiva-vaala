@@ -439,6 +439,9 @@ func _nayta(delta: float) -> void:
 	var il: Node = c.get("ilmeet") if is_instance_valid(c) else null
 	if il != null and _laulaa:
 		il.puhu(0.12)
+		for k: Node3D in paikka.get("kuoro", []):  # duetto: Helena laulaa mukana
+			if is_instance_valid(k) and k.get("ilmeet") != null:
+				k.ilmeet.puhu(0.12)
 	for n: Dictionary in _n:
 		if _t < float(n.e) + 0.3:
 			if int(n.rivi) != _rivi:
