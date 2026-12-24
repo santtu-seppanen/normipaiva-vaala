@@ -98,6 +98,7 @@ var _silma := EYE  # silmän paikka, kun ei naulata
 var _katse := Vector3.INF  # piste, johon katse liukuu itsestään (seuraava naula tai lauta), INF = ei liu'u
 var _hahmo: Node3D  # pelaajan oma hahmo: kädet
 var _olka0 := Vector3.ZERO  # hartioiden keskikohta hahmon kehyksessä
+var _kasivarsi := 0.5  # olkanivelestä ranteeseen (m)
 var _ote_vasara := {}
 var _ote_rauta_r := {}
 var _ote_rauta_l := {}
@@ -289,8 +290,11 @@ func _build_hahmo() -> void:
 	_cam.near = 0.1  # oma kaulus aivan silmän alla jää pois
 	_hahmo.refresh_pose()
 	_olka0 = (_hahmo.bone_position("upperarm_l") + _hahmo.bone_position("upperarm_r")) / 2.0
-	_ote_vasara = _ote("_r", Ote.solve(_hahmo, "_r", KAHVA_R, {"oblique": 0.4}, Ote.fit(_hahmo, "_r", KAHVA_R, {"oblique": 0.4})), KAHVA_AT)
-	var vino := {"oblique": 0.5}
+	_kasivarsi = _hahmo.bone_position("upperarm_r").distance_to(_hahmo.bone_position("lowerarm_r")) \
+		+ _hahmo.bone_position("lowerarm_r").distance_to(_hahmo.bone_position("hand_r"))
+	var kahva := {"oblique": 0.4, "sivuava": true}
+	_ote_vasara = _ote("_r", Ote.solve(_hahmo, "_r", KAHVA_R, kahva, Ote.fit(_hahmo, "_r", KAHVA_R, kahva)), KAHVA_AT)
+	var vino := {"oblique": 0.5, "sivuava": true}
 	_ote_rauta_r = _ote("_r", Ote.solve(_hahmo, "_r", RAUTA_R, vino, Ote.fit(_hahmo, "_r", RAUTA_R, vino)), Vector3(0, RAUTA_OTE.x, 0), RAUTA_KIERTO.x)
 	_ote_rauta_l = _ote("_l", Ote.solve(_hahmo, "_l", RAUTA_R, vino, Ote.fit(_hahmo, "_l", RAUTA_R, vino)), Vector3(0, RAUTA_OTE.y, 0), RAUTA_KIERTO.y)
 	_ote_naula = _ote("_l", Ote.pinch_fit(_hahmo, "_l", NAULA_R, NAULA_PINCH), Vector3.ZERO)
@@ -346,6 +350,20 @@ func _aseta_hahmo() -> void:
 			sk.set_bone_pose_position(i, sk.get_bone_rest(i).origin * -0.4)
 
 
+## Runko painuu esinettä kohti, jos käsivarsi ei muuten yletä (sorkkaraudan väännössä paino menee vivun päälle): muuten käsi
+## jää irti raudasta, kun kahva laskee. Kaksi kierrosta, koska toisen käden siirto muuttaa myös toisen matkaa.
+func _kurkota(esine: Transform3D, otteet: Dictionary) -> void:
+	for kierros in 2:
+		for lr: String in otteet:
+			if (otteet[lr] as Dictionary).is_empty():
+				continue
+			var olka: Vector3 = _hahmo.transform * _hahmo.bone_position("upperarm" + lr)
+			var d: Vector3 = (esine * (otteet[lr].kasi as Transform3D)).origin - olka
+			var yli := d.length() - _kasivarsi * 0.97
+			if yli > 0.0:
+				_hahmo.position += d.normalized() * yli
+
+
 ## Kädet esineisiin joka ruutu: oikea vasaraan tai sorkkarautaan, vasen naulaan tai sorkkarautaan. Tyhjät kädet lepäävät
 ## reisien vieressä katseen ulkopuolella.
 func _kadet() -> void:
@@ -353,6 +371,7 @@ func _kadet() -> void:
 	_hahmo.visible = _bar.visible or _hammer.visible or _kasi_pois < 0.99  # tyhjät kädet eivät jää ruudun reunaan
 	var ulos := Vector3(-1, 0, 0)  # pelaajan oikea = -X
 	if _bar.visible:
+		_kurkota(_bar.transform, {"_r": _ote_rauta_r, "_l": _ote_rauta_l})
 		_kasi_esineeseen("_r", _ote_rauta_r, _bar.transform, ulos * 0.4 + Vector3(0, 0.05, -0.25))
 		_kasi_esineeseen("_l", _ote_rauta_l, _bar.transform, -ulos * 0.4 + Vector3(0, 0.3, -0.1))
 		return
