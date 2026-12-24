@@ -885,7 +885,18 @@ func on_event(ev: String, data: Dictionary) -> void:
 			kylmat_laji = "kossu"
 
 
+## Mopo jäi alle, kun Helena oli kyydissä (main.gd _on_mopo_killed): aamun viesti (aamu) kertoo hänestä.
+const KOLARI := "Helena selvisi kolarista säikähdyksellä. Se soitti sulle kyydin ja jatkoi matkaa."
+var _kolari := false
+
+
+func kolari() -> void:
+	_kolari = kyydissa
+
+
 func aamu(_at_m: bool) -> String:
+	var kolari_viesti := KOLARI if _kolari else ""
+	_kolari = false
 	# Kirje Kajaanista: velaton ja KIRJE_PV päivää ilman huumekauppaa.
 	if lahtenyt and game.day - huume_day >= KIRJE_PV and _t().arvo("velka") <= 0.0:
 		lahtenyt = false
@@ -905,7 +916,7 @@ func aamu(_at_m: bool) -> String:
 		var mt: Node = game.mopo_trip
 		if mt != null and mt.mopo != null and mt.mopo._passenger_look == Cut.HELENA:
 			mt.mopo.set_passenger({})
-	return ""
+	return kolari_viesti
 
 
 func save_to(cfg: ConfigFile) -> void:
