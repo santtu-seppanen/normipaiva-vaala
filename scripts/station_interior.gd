@@ -322,7 +322,7 @@ func _build_furniture() -> void:
 	S.aseta(self, S.tietojuliste("", 5, Color(0.96, 0.96, 0.93), Color.BLACK, Vector2(0.34, 0.34)), Vector3(-HALF.x, 2.35, 1.0), Vector3(1, 0, 0))
 	S.aseta(self, S.esiteteline(2, 4, 8), Vector3(-HALF.x, 1.62, 1.0), Vector3(1, 0, 0))
 	S.aseta(self, S.sammutin(), Vector3(-HALF.x, 0.35, 3.95), Vector3(1, 0, 0))
-	var tag := S.teksti(self, "LATE ♥ JONNA", Vector3(-HALF.x + 0.004, 1.62, 2.6), 24, Color(0.75, 0.16, 0.55, 0.85))
+	var tag := S.teksti(self, "LATE ♥ JONNA", Vector3(-HALF.x + 0.004, 1.62, 2.6), 26, Color(0.75, 0.16, 0.55, 0.85), "tussi")
 	tag.rotation = Vector3(0, PI / 2.0, 0.07)
 	# Juoppojen pullot ja kassi lattialla, sanomalehti penkillä ja tumppeja.
 	for q: Array in [["viini:viini", Juomat.pysty(Vector3(-1.2, 0, 1.05), 2.7), 0.3], ["viina:kossu", Juomat.pysty(Vector3(-0.9, 0, 1.15), 3.4), 0.15],
