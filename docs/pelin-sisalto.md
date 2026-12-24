@@ -1991,7 +1991,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Puhelin:** Santtu soittaa perjantaisin ("halot ei hakkaa ittiään"), ja lauantain sauna Paapelissa antaa luottamusta +2
     kerran viikossa. Helenan voi kutsua kämppään Siitarista ("Tuu kattomaan mun kämppää"): hän nousee mopon taakse ja
     istuu kämpässä, Kiertotiellä +5 (kerran päivässä), aseman yläkerrassa −5.
-  - **Kajaani aukeaa:** kun luku 5 on tehty (lupaus), Helena soittaa kämpän puhelimeen Kajaanista, ja vastaus "Mää tuun."
+  - **Kajaani aukeaa:** kun luku 5 on tehty (lupaus), Helena soittaa kämpän puhelimeen Kajaanista aikaisintaan lupausta
+    seuraavana päivänä (juna lähtee vasta aamulla), ja vastaus "Mää tuun."
     avaa näytöksen III (lippu `kajaani_auki`): juna, linja-auto ja taksiretket Kajaaniin (linnan rauniot, Paltaniemi).
     Ennen sitä Kajaaniin ei pääse ("Kajaaniin on vielä aikaa..."); muut retket ja Vaalan sisäinen juna ovat auki jo
     näytöksessä II. Vanhat tallennukset, joissa Kajaanissa on jo käyty, pysyvät auki.

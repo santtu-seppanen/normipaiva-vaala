@@ -90,6 +90,7 @@ const LAHTO_HUUME := "Kylällä kerrotaan, että Helena lähti aamujunalla Kajaa
 const KIRJE := "Postissa on kirje Kajaanista. Helena: \"Kuulin serkulta, että sää oot lopettanu sen touhun ja velatkin on maksettu. Mää en lupaa mitään. Mut tuu sitte ku sulla on jotaki.\""
 const LUPAUS_HELLO := "Mää lähen huomenna Kajaaniin. Sisko soitti, kampaamo ottaa mut jo elokuussa. ... Tuutko sää perästä?"
 const LUPAUS_VASTAUS := "Helena hymyilee: \"Tuu sitte ku sulla on jotaki. Asunto, työ, jotain. Mää ootan, mut en ikuisesti.\""
+const LUPAUS_LAHTO := "Helena halaa pitkään ja lähtee serkulle pakkaamaan. Aamulla juna Kajaaniin."
 
 const H_VALSSI := 15.0
 const H_PAAPELI := 10.0
@@ -210,6 +211,7 @@ var kylmat_day := -1  # päivä, jona kylmät ostettiin K-Marketista pyynnön j�
 var kylmat_laji := ""  # "kalja" (kuutonen) tai "kossu" (Koskenkorva)
 var sauna_day := -1  # päivä, jona käytiin saunassa: ei enää asemalla
 var lahti_day := -1  # päivä, jona Helena lähti junalla
+var lupaus_day := -1  # lupauksen päivä: juna Kajaaniin lähtee vasta seuraavana aamuna (kamppa.gd helena_soittaa)
 var kyydissa := false  # mopon takapenkillä
 var _v: Dictionary = {}  # laiturin Helena ja laukku (mopo_trip.vaala:n lapsi) ja vaala-solmu "vl"
 var _huuto_t := 0.0
@@ -770,6 +772,7 @@ func choose(id: String) -> bool:
 		"helena_lupaa":
 			lupaa()
 			game._talk_box.reply(LUPAUS_VASTAUS, [game._opt("lopeta", "Lopeta")], "Helena odottaa Kajaanissa.")
+			game._talk_box.closed.connect(func() -> void: game._queue_message(LUPAUS_LAHTO, 4.0), CONNECT_ONE_SHOT)
 	return true
 
 
@@ -829,6 +832,7 @@ func sauna_ohi() -> void:
 
 ## Lupaus: seurustelu virallista, Helena lähtee Kajaaniin ja odottaa siellä (päiväkirja, Kajaanin avautuminen).
 func lupaa() -> void:
+	lupaus_day = game.day
 	_t().aseta_lippu("helena_lupaus")
 	game.tilat.first("helena_lupaus", 0.5)
 	game._save_game()
@@ -907,6 +911,7 @@ func aamu(_at_m: bool) -> String:
 func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value("rikos_helena", "tila", {"tavattu": 1 if tavattu else 0, "saunat": saunat, "pyynto_day": pyynto_day,
 		"kylmat_day": kylmat_day, "kalja": 1 if kylmat_laji == "kalja" else 0, "sauna_day": sauna_day, "lahti_day": lahti_day,
+		"lupaus_day": lupaus_day,
 		"varoitukset": varoitukset, "varoitus_kertomatta": 1 if varoitus_kertomatta else 0, "lahtenyt": 1 if lahtenyt else 0,
 		"huume_day": huume_day})
 	# Luku 7 (Kajaani): omat avaimet, vanhoissa tallennuksissa oletukset (load_from).
@@ -924,6 +929,7 @@ func load_from(cfg: ConfigFile) -> void:
 	kylmat_laji = "kalja" if d.get("kalja", 1) == 1 else "kossu"
 	sauna_day = d.get("sauna_day", -1)
 	lahti_day = d.get("lahti_day", -1)
+	lupaus_day = d.get("lupaus_day", -1)
 	varoitukset = d.get("varoitukset", 0)
 	varoitus_kertomatta = d.get("varoitus_kertomatta", 0) == 1
 	lahtenyt = d.get("lahtenyt", 0) == 1

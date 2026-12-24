@@ -212,7 +212,8 @@ func ratsia_hiljaa() -> String:
 
 ## Helenan soitto Kajaanista: luku 4, muutto ja luku 5 (lupaus) valmiit, Kajaani vielä kiinni.
 func helena_soittaa() -> bool:
-	return koti() and not _t().lippu("kajaani_auki") and _luku_tehty("luku3") and _t().lippu("helena_lupaus")
+	return koti() and not _t().lippu("kajaani_auki") and _luku_tehty("luku3") and _t().lippu("helena_lupaus") \
+		and game.day > game.rikos_osa("helena").lupaus_day  # lupausiltana Helena on vielä Vaalassa
 
 
 ## Vaimon ainoa soitto: Kajaani auki (luku 6 tehty) vähintään päivä sitten.
