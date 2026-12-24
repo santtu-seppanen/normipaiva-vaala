@@ -291,7 +291,7 @@ func _process(delta: float) -> void:
 func _animate(delta: float) -> void:
 	if _tube != null:
 		var pimea := fmod(_t, 7.3) < 0.12 or (fmod(_t, 7.3) > 0.3 and fmod(_t, 7.3) < 0.38)
-		_tube.light_energy = 0.15 if pimea else 0.7
+		_tube.light_energy = 0.3 if pimea else 1.15
 		for q: MeshInstance3D in _putket:
 			q.visible = not pimea
 	for i in _tiles.size():
@@ -567,8 +567,8 @@ func _build_domino() -> void:
 	_putket = putki.get_meta("putket")
 	S.aseta(self, putki, Vector3(-SISA.x, 2.2, -1.4), VAS)
 	S.aseta(self, S.loisteputki(1.25, Color(0.9, 0.95, 1.0)), Vector3(SISA.x, 2.2, 0.2), OIK)
-	_tube = _light(Vector3(0, wh - 0.4, 0.5), Color(0.9, 0.95, 1.0), 0.7, 9.0)
-	_light(Vector3(0, 2.1, -2.6), Color(1.0, 0.75, 0.45), 0.6, 6.0)
+	_tube = _light(Vector3(0, wh - 0.4, 0.5), Color(0.9, 0.95, 1.0), 1.15, 9.0)
+	_light(Vector3(0, 2.1, -2.6), Color(1.0, 0.75, 0.45), 1.0, 6.0)
 
 
 ## Dominon lattia: lätäköt (muutama päällekkäinen soikio märkää, tummaa mattoa ja himmeä kiilto; ei peiliä: katoton huone
@@ -767,8 +767,9 @@ func _build_marilyn() -> void:
 	_lamput([[Vector3(-3.45, 1.95, -SISA.y), ETEEN], [Vector3(3.55, 1.95, -SISA.y), ETEEN], [Vector3(5.95, 1.95, -SISA.y), ETEEN], [Vector3(SISA.x, 1.95, -2.6), OIK],
 		[Vector3(SISA.x, 1.95, -0.2), OIK], [Vector3(-SISA.x, 1.95, 3.9), VAS]])
 	S.aseta(self, Ravintola.taulu(3, Vector2(0.62, 0.46), Color(0.6, 0.45, 0.2)), Vector3(SISA.x, 1.8, -1.4), OIK)
-	_light(Vector3(0, 2.5, -2.6), Color(1.0, 0.6, 0.7), 0.6, 6.0)
-	_light(Vector3(4.6, 2.4, 1.0), Color(1.0, 0.5, 0.4), 0.5, 5.0)
+	_light(Vector3(0, 2.5, -2.6), Color(1.0, 0.7, 0.72), 1.05, 6.5)
+	_light(Vector3(4.6, 2.4, 1.0), Color(1.0, 0.62, 0.5), 0.95, 6.0)
+	_light(Vector3(-0.6, 2.4, 2.6), Color(1.0, 0.62, 0.55), 0.7, 6.0)
 
 
 ## Monikulmiot yhdeksi tasokuvaksi (leikattu paperi): [[pisteet, väri], ...], jokainen kerros edellisen päällä.
@@ -893,7 +894,7 @@ func _build_kympin() -> void:
 	_table_set(Vector3(3.6, 0, 0.2), [Vector3(0, 0, -1)], pc, tc)
 	set_meta("seats", seats)
 	for l in [Vector3(-3.0, 2.6, 0.5), Vector3(2.0, 2.6, 0.5), Vector3(0, 2.6, -2.6)]:
-		_light(l, Color(1.0, 0.88, 0.65), 0.7, 7.0)
+		_light(l, Color(1.0, 0.88, 0.65), 0.95, 7.0)
 
 
 func _build_titty() -> void:
@@ -959,8 +960,8 @@ func _build_titty() -> void:
 	set_meta("seats", seats)
 	for i in 3:
 		_lights.append(_light(POLE + Vector3(1.2, 2.6, -1.4 + i * 1.4), [Color(1.0, 0.15, 0.4), Color(0.6, 0.2, 1.0), Color(1.0, 0.3, 0.2)][i], 1.0, 4.5))
-	_light(Vector3(0, 2.5, -2.6), Color(1.0, 0.35, 0.45), 0.5, 6.0)
-	_light(Vector3(2.0, 2.5, 1.5), Color(0.9, 0.3, 0.5), 0.4, 6.0)
+	_light(Vector3(0, 2.5, -2.6), Color(1.0, 0.45, 0.5), 0.8, 6.0)
+	_light(Vector3(2.0, 2.5, 1.5), Color(0.95, 0.45, 0.55), 0.7, 6.5)
 	kabinetti = Kabinetti.new()
 	add_child(kabinetti)
 	kabinetti.rakenna()
