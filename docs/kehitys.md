@@ -2172,6 +2172,14 @@ ponnistukset, arkit, tukos), suihkun lähtöpaikan, jalat rinnakkain, peniksen k
 `scene vessakuvat`: sama peli oikeilla paikoillaan (mökin pesuhuone ja pihan huussi), kuvat `kuva_<paikka>_<tila>.png`.
 `scene mokkivessa`: pöntön käyttö mökin sisällä käyttöliittymän kautta. `--video scene vessavideo -- --paikka=mokki|huussi`:
 video, jossa ykkönen ja kakkonen pelataan peräkkäin.
+`tscn tools/testit/ronttonen.tscn [-- --osa=keittio,uuni,peli,hiiri,huono]`: rönttösten leivonta (`ronttonen_game.gd`)
+oikeassa mökin sisätilassa ilman koko peliä. `keittio` kuvaa tason ja uunin, `uuni` luukun sulkemisen ja avaamisen eri
+kulmilla (käsi kahvalla: ranteen etäisyys otekohdasta), `peli` pelaa botilla koko erän ja kuvaa joka vaiheen pelin
+kameralla sekä kädet sivuilta ja ylhäältä, `hiiri` syöttää oikeaa hiiren liikettä (kaulinta, repeämä, keskeytys) ja
+`huono` tarkistaa, että huolimaton botti saa selvästi heikomman laadun. Tarkistaa läpimenot (`Asento.solids`), käden
+osumisen IK-kohteeseen (yli 25 mm = vika), kuoren koon ruudulla ja palautuksen (kamera, luukku, hiiri). `NIVEL_LOKI=1`
+tulostaa vaiheittain rajatut nivelet ja saman asennon kulmat ilman rajausta.
+`scene ronttonen`: sama peli käyttöliittymän kautta mökin tasolta (vihje, [E], tulosviesti, palautus); `--video` kelpaa.
 `tscn tools/testit/minipelit_pihatyot.tscn [--peli=halko,saha,ranni,ampiaiset]`: pihatöiden osumat, huti ja kiinni jäänyt kirves
 ilman mökkiä; kuvista näkyvät lastut, puru, lehdet ja pesän palat (`mokkihommat` kuvaa vain alkutilanteet).
 `tscn tools/testit/riemu.tscn`: juhlinnan tasot 1–3 (`riemu.gd`) seisovalla, istuvalla ja lapsella edestä, sivusta ja läheltä;

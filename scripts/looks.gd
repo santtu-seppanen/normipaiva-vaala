@@ -377,7 +377,7 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 	look = Vanhuus.taydenna(look)  # vanhuksen tukka, silmät, hihat ja ryhti (docs/vanhat.md)
 	var c := Character.new()
 	parent.add_child(c)
-	c.add_to_group("hahmot")  # lähellä olevien haku (esim. vessapelin huutelijat, main.gd _wc_huutelijat)
+	c.add_to_group("hahmot")  # lähellä olevien haku (esim. vessapelin huutelijat, main.gd _huutelijat)
 	c.setup(look)
 	if look.get("player", false):
 		c.set_meta("player_body", true)
