@@ -8,11 +8,11 @@ tapahtumista (ks. Pelissä). Muilla hahmoilla kasvot ovat liikkumattomat. Avoime
 ## Kenellä on kasvot
 
 Nimetyt hahmot käytiin läpi yksitellen 2026-12-22 (käyttäjä päätti jokaisesta), ja sen jälkeen lisättiin roolihahmot, jotka
-näkyvät lähikuvissa. Kasvot on 73 hahmolla; tunnus suluissa.
+näkyvät lähikuvissa. Kasvot on 76 hahmolla; tunnus suluissa.
 
 - **Päähahmot:** pelaaja, Santtu, Helena, Sinikka, Korpi-Kalle.
 - **Vaala:** Roivainen (`roivainen`, `Ratsia.COP`), Janttu, kauppa-auton Eila, marjanostaja Toivo, kirjastoauton Maire, vastaanoton Marjatta, Dingo-yhtye (neljä
-  jäsentä, yhteinen tunnus `dingo`), Aarne, Reiska, Kake, Jere, amikset Masa, Pertza, Make (`make_amis`) ja Jipe, mopopojat
+  jäsentä, `dingo1`–`dingo4`), Aarne, Reiska, Kake, Jere, amikset Masa, Pertza, Make (`make_amis`) ja Jipe, mopopojat
   Tunturi-Jani ja Pakoputki-Pete, Salmisen Sepi, Hevari-Tero, Sivikki-Timo, Katja, Sari, Joni, Esa, Minttu, Verotoimiston
   Raimo (`vero_raimo`), Pannu-Sulo (`sulo`), Raimo, Arto, Pekka, Pentti.
 - **Kajaani:** Tero, työnjohtaja Pöllänen (`pollanen`), kouluttaja Raija, Routasielun Pete, Jonna ja rumpali Make
@@ -50,7 +50,9 @@ näkyvät lähikuvissa. Kasvot on 73 hahmolla; tunnus suluissa.
 - **Keskusteluikkuna:** `main.gd _talk_open` antaa ikkunalle hahmon (`puhuja`) ja keskusteluavaimen (`avain`), ja
   `Ilmeet.keskustelija` valitsee puhujan riveittäin: repliikin `Nimi: ` (ryhmäkeskustelut: "Timo: Moro!"), muuten hahmon
   omat kasvot, muuten avaimen hahmo taulusta `PUHUJAT`. Avainta tarvitaan, koska moni keskustelu avataan ilman hahmoa
-  (hotellin vastaanotto, kurssiluokka, tutka, mopopojat). Ryhmän rivi ilman nimeä menee ryhmän ensimmäiselle. Pelaajan
+  (hotellin vastaanotto, kurssiluokka, tutka, mopopojat). Ryhmän rivi ilman nimeä kuuluu rivin mukaan
+  jollekin paikalla olevista, sama rivi aina samalle. Nimi voi olla vasta kerrontarivin jälkeen, ja keskusteluissa, joissa
+  kaikki puhe on nimetty (`NIMETYT`: Tiinan ja Jussin hyvästit), rivi ilman nimeä on kerrontaa eikä liikuta kenenkään suuta. Pelaajan
   kasvot eivät koskaan puhu ikkunan rivejä.
 - **HUD-viesti:** `main.gd _show_message` kutsuu `Ilmeet.viesti`: viesti muotoa `Reijo: "Ei se mitään."` liikuttaa sen
   hahmon suuta, jos hahmo on ruudulla. Muut viestit eivät tee mitään.
