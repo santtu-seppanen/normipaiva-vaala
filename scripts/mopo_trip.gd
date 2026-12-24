@@ -746,6 +746,22 @@ func set_on_foot(walker: CharacterBody3D) -> void:
 		mopo.activate_camera()
 
 
+const SIITARI_PIHA := 25.0  # m: mopo tätä lähempänä Siitarin parkkia tai ovea on pihassa
+
+
+func mopo_siitarin_pihassa() -> bool:
+	if alue != "vaala" or mopo_toisella:
+		return false
+	var a := Vector2(mopo.position.x, mopo.position.z)
+	return minf(a.distance_to(Vector2(world.siitari_park.x, world.siitari_park.z)), a.distance_to(Vector2(world.siitari_door.x, world.siitari_door.z))) < SIITARI_PIHA
+
+
+## Jalan Siitarin oven edessä ulkona: ei seinän takaa eikä parkkipaikan toisesta päästä (V-650).
+func _siitarin_ovella(pos: Vector3) -> bool:
+	var d := Vector2(pos.x - world.siitari_door.x, pos.z - world.siitari_door.z)
+	return d.length() < 5.0 and d.dot(Vector2(sin(world.siitari_yaw), cos(world.siitari_yaw))) > -0.2
+
+
 ## Pelaajan paikka tämän solmun kehyksessä (mopo tai kävelijä) ja seisooko hän (ovet avautuvat vain pysähtyneelle).
 func _actor_pos() -> Vector3:
 	return to_local(on_foot.global_position) if on_foot != null else mopo.position
@@ -916,8 +932,8 @@ func _process(delta: float) -> void:
 			door.emit(near_door.id)
 		return
 	# Siitariin pääsee aina (myös junalla tai Gasthausista tultaessa ja toisella käynnillä, kun matka on jo kotiin).
-	var at_siitari: bool = world.siitari_park != Vector3.ZERO and (pos.distance_to(world.siitari_park) < ARRIVE_R + 6.0 or \
-			Vector2(pos.x - world.siitari_door.x, pos.z - world.siitari_door.z).length() < ARRIVE_R)
+	var at_siitari: bool = world.siitari_park != Vector3.ZERO and (_siitarin_ovella(pos) if on_foot != null else \
+			(pos.distance_to(world.siitari_park) < ARRIVE_R + 6.0 or Vector2(pos.x - world.siitari_door.x, pos.z - world.siitari_door.z).length() < ARRIVE_R))
 	if at_siitari and closed.call("siitari") != "":
 		hint = closed.call("siitari")
 	elif at_siitari and on_foot == null:
@@ -925,7 +941,8 @@ func _process(delta: float) -> void:
 	elif at_siitari:
 		hint = "[E] Mene Siitariin"
 		if _interact():
-			mopo.position = world.siitari_park + Vector3(0, 0.3, 0)
+			if mopo_siitarin_pihassa():  # muualle jätetty mopo pysyy siellä (V-645)
+				mopo.position = world.siitari_park + Vector3(0, 0.3, 0)
 			mopo.speed = 0.0
 			stop()
 			arrived.emit()

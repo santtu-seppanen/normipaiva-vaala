@@ -2515,28 +2515,28 @@ func _start_wc(mode: String) -> void:
 	g.mode = mode
 	g.drunk = _hand_shake()
 	g.kaluste = kaluste
-	g.huutelijat = _wc_huutelijat(kaluste)
+	g.huutelijat = _huutelijat(kaluste.global_position, _wc_where == "mokki")
 	g.finished.connect(_wc_result)
 	_wc_walker().visible = false
 	kaluste.add_child(g)
 	_wc_game = g
 
 
-## Vessapelin huutelijat: kuka tahansa kuulolla oleva huutelee ohjeita oven tai seinän takaa (wc_game.gd huutelijat).
-## Santtu, kun ei ole asioilla: sisällä tuvasta tai pihalta oven läpi, huussilla pihalta. Muut lähellä näkyvät hahmot
-## (Looks.make lisää ryhmään "hahmot") nimellä meta "nimi" tai nimettömänä "Joku"; enintään kolme lähintä.
-const WC_KUULUU := 25.0
-func _wc_huutelijat(kaluste: Node3D) -> Array:
+## Minipelin huutelijat (huutelu.gd; vessa, huussi, rönttöset): kuka tahansa kuulolla oleva huutelee ohjeita oven tai
+## seinän takaa. kohta = pelin paikka maailmassa, sisalla = peli on mökin sisällä. Santtu, kun ei ole asioilla: sisällä
+## tuvasta tai pihalta oven läpi, ulkona pihalta. Muut lähellä näkyvät hahmot (Looks.make lisää ryhmään "hahmot") nimellä
+## meta "nimi" tai nimettömänä "Joku"; enintään kolme lähintä.
+const HUUTO_KUULUU := 25.0
+func _huutelijat(kohta: Vector3, sisalla: bool) -> Array:
 	var out: Array = []
-	var kohta := kaluste.global_position
 	var santut: Array = [mokki.santtu, mokki_int.get("_santtu")]
 	if not arki.santtu_poissa():
-		if _wc_where == "mokki":
+		if sisalla:
 			if mokki_int.santtu_in and is_instance_valid(santut[1]):
 				out.append({"nimi": "Santtu", "paikka": (santut[1] as Node3D).global_position + Vector3(0, 1.5, 0), "mista": "tuvasta"})
 			else:
 				out.append({"nimi": "Santtu", "paikka": mokki_int.to_global(mokki_int.SANTTU_DOOR + Vector3(0, 1.6, 0)), "mista": "pihalta"})
-		elif mokki.santtu != null and mokki.santtu.is_visible_in_tree() and mokki.santtu.global_position.distance_to(kohta) < WC_KUULUU:
+		elif mokki.santtu != null and mokki.santtu.is_visible_in_tree() and mokki.santtu.global_position.distance_to(kohta) < HUUTO_KUULUU:
 			out.append({"nimi": "Santtu", "paikka": mokki.santtu.global_position + Vector3(0, 1.5, 0), "mista": "pihalta"})
 	var muut: Array = []
 	for n: Node in get_tree().get_nodes_in_group("hahmot"):
@@ -2544,7 +2544,7 @@ func _wc_huutelijat(kaluste: Node3D) -> Array:
 		if h == null or h in santut or h.has_meta("player_body") or not h.is_visible_in_tree():
 			continue
 		var d := h.global_position.distance_to(kohta)
-		if d < WC_KUULUU:
+		if d < HUUTO_KUULUU:
 			muut.append([d, h])
 	muut.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for m: Array in muut.slice(0, 3 - out.size()):
@@ -6170,6 +6170,7 @@ const JUNA_MIN := 65.0  # matka-aika Kontiomäen suunnanvaihtoineen
 ## Lähtöajat (minuutteja keskiyöstä): Vaalasta Kajaaniin ja Kajaanista Vaalaan.
 const JUNAT := {"kajaani": [400.0, 590.0, 785.0, 985.0, 1180.0, 1335.0], "vaala": [450.0, 645.0, 840.0, 1040.0, 1235.0, 1385.0]}
 var kajaani: Node3D
+var _juna_perilla := -1.0  # ostetun lipun vuoron saapumisaika (min keskiyöstä, voi olla yli 1440), -1 = ei tiedossa
 var _juna_lippu := ""  # "kajaani" tai "vaala": lippu ostettu, juna kutsuttu laiturille
 var _taneli_kadulta := false  # Pitkään Taneliin tultiin Linnankadulta (ulos kadulle, ei taksia)
 
@@ -6196,8 +6197,6 @@ func _juna_laituri(kohde: String) -> void:
 	if _juna_lippu == kohde:
 		_show_message("Lippu on jo taskussa. Juna tulee laiturille, odota.", 2.5)
 		return
-	var dep := _juna_seuraava(kohde, clock_min)
-	var title := "Juna %s (Kontiomäen kautta), lähtee klo %s" % ["Kajaaniin" if kohde == "kajaani" else "Vaalaan", _hhmm(dep)]
 	_menu_mode = "juna"
 	_juna_menu_kohde = kohde
 	if state == "in_kajaani":
@@ -6208,7 +6207,7 @@ func _juna_laituri(kohde: String) -> void:
 		walker_out.controls_enabled = false
 	var buy := ["osta", "Osta lippu (%s mk) ja odota junaa" % _eur(JUNA_HINTA)] if money >= JUNA_HINTA \
 		else ["pummi", "Rahat ei riitä (%s mk): odota junaa ja hyppää kyytiin pummilla" % _eur(JUNA_HINTA)]
-	_item_menu.open([buy, ["ei", "Ei nyt"]], title)
+	_item_menu.open([buy, ["ei", "Ei nyt"]], _juna_otsikko(kohde))
 
 
 var _juna_menu_kohde := ""
@@ -6237,6 +6236,7 @@ func _on_juna_menu(id: String) -> void:
 	if wait > 2.0:
 		_advance_clock(wait - 2.0)  # odotus laiturilla
 	_juna_lippu = kohde
+	_juna_perilla = dep + JUNA_MIN
 	var tr: Node3D = kajaani.train if kohde == "vaala" else mopo_trip.vaala.train
 	var stop_t: float = kajaani.station_t if kohde == "vaala" else mopo_trip.vaala.station_t
 	if tr != null:
@@ -6259,8 +6259,23 @@ func _juna_reset() -> void:
 			tr._pending = -1.0
 
 
+## Matkan kesto kellosta: perillä ollaan vuoron aikataulun mukaan, vaikka junaa odotettiin laiturilla kellon käydessä (V-653).
+func _juna_matka_min() -> float:
+	var p := _juna_perilla
+	_juna_perilla = -1.0
+	if p < 0.0:
+		return JUNA_MIN
+	return clampf(fposmod(p - clock_min, 1440.0), 20.0, JUNA_MIN)
+
+
+func _juna_otsikko(kohde: String) -> String:
+	return "Juna %s (Kontiomäen kautta), lähtee klo %s" % ["Kajaaniin" if kohde == "kajaani" else "Vaalaan", _hhmm(_juna_seuraava(kohde, clock_min))]
+
+
 ## Joka ruutu: lippu ostettu ja juna seisoo laiturilla -> pelaaja nousee kyytiin, jos on laiturilla.
 func _juna_tick() -> void:
+	if _menu_mode == "juna" and _item_menu.is_open():  # kello käy valikon ollessa auki: otsikossa aina seuraava vuoro
+		_item_menu.otsikko(_juna_otsikko(_juna_menu_kohde))
 	if _juna_lippu == "" or cutscene.busy:
 		return
 	if _juna_lippu == "kajaani":
@@ -6317,7 +6332,7 @@ func _juna_kajaaniin(auto := {}) -> void:
 	Sfx.play("door_close", -3.0)
 	tilat.first("juna", 0.3)
 	cutscene.train_ride("kajaani", func() -> void:
-		_advance_clock(JUNA_MIN)
+		_advance_clock(_juna_matka_min())
 		_enter_kajaani(), ready)
 
 
@@ -6352,7 +6367,7 @@ func _juna_vaalaan(auto := {}) -> void:
 	var perilla := func() -> void:
 		kajaani.visible = false
 		kajaani.process_mode = Node.PROCESS_MODE_DISABLED
-		_advance_clock(float(auto.get("min", JUNA_MIN)))
+		_advance_clock(float(auto.min) if auto.has("min") else _juna_matka_min())
 		var vl: Node3D = mopo_trip.vaala
 		walker_out.global_position = mopo_trip.to_global(vl.station_board + Vector3(0, 0.4, 0))
 		if not auto.is_empty():
@@ -13933,25 +13948,42 @@ func _start_ampiaiset() -> void:
 
 
 ## Tiskaus tuvassa (tiski_game.gd), sisä-Santtu kommentoi.
-## Rönttösten leivonta mökin keittiössä (ronttonen_game.gd): kaulinta, täyte ja nyppy. Valmis erä (3 kpl) viedään Santulle.
+## Rönttösten leivonta mökin keittiössä (ronttonen_game.gd): kaulinta, täyte, rypytys, uuni ja voisula. Peli pelataan
+## pelimaailmassa työtason ääressä: se lisätään sisätilan lapseksi laudan kohdalle (LEIVONTA) ja saa uunin luukun
+## sisätilasta. Kävelijä piiloon pelin ajaksi (pelissä on omat kädet); kuulolla olevat huutelevat ohjeita (_huutelijat).
+var _ronttonen_game: Node3D
 func _start_ronttonen() -> void:
 	mokki_int.busy = true
 	mokki_int.walker.controls_enabled = false
+	mokki_int.walker.visible = false
 	_hud.visible = false
 	var g := RonttonenGame.new()
 	g.drunk = _hand_shake()
+	g.position = mokki_int.LEIVONTA
+	g.uuni = mokki_int.uuni
+	g.huutelijat = _huutelijat(mokki_int.to_global(mokki_int.LEIVONTA), true)
 	g.comment.connect(func(t: String) -> void: mokki_int.say(t, false))
 	g.finished.connect(func(ok: bool) -> void:
 		mokki_int.busy = false
+		mokki_int._enter_frame = Engine.get_process_frames()
 		mokki_int.walker.controls_enabled = true
+		mokki_int.walker.visible = true
 		_hud.visible = true
+		_ronttonen_game = null
 		if not ok:
 			return
+		var laatu: float = g.laatu
 		tilat.first("ronttonen", 0.1)
 		tilat.add("stressi", 0.15)
-		mielihyva = clampf(mielihyva + 10.0, 0.0, 100.0)
-		_show_message("Kolme rönttöstä uunista! Santtu ja sinä syötte ne lämpiminä kahvin kanssa.", 3.5))
-	add_child(g)
+		mielihyva = clampf(mielihyva + lerpf(6.0, 12.0, laatu), 0.0, 100.0)
+		if laatu >= 0.8:
+			_show_message("Kolme komeaa rönttöstä uunista! Santtu ja sinä syötte ne lämpiminä kahvin kanssa.", 3.5)
+		elif laatu >= 0.55:
+			_show_message("Kolme rönttöstä uunista. Vähän vinoja, mutta hyvin maistuvat kahvin kanssa.", 3.5)
+		else:
+			_show_message("Rönttöset repsottavat ja täytettä on pellilläkin. Syödyksi ne silti tulevat.", 3.5))
+	mokki_int.add_child(g)
+	_ronttonen_game = g
 
 
 ## Tiskien jälkeen, kun Santun kahvit ovat vielä viemättä (V-341): listan kahvia hän odottaa pihalla, lisähommana kahvi on
@@ -14445,8 +14477,11 @@ func _mopo_foot_inside() -> void:
 ## Siitarin ovella: mopo parkkiin ja sisälle baariin (siitari_interior.gd). Ulko-ovelta takaisin mopolle.
 ## Matka Neittävältä Vaalaan kuluttaa kellosta HOP_MOPO rajan välianimaatiossa (_on_mopo_raja), ei täällä.
 func _on_mopo_arrived() -> void:
-	if mopo_trip.on_foot != null:
+	if mopo_trip.on_foot != null and mopo_trip.mopo_siitarin_pihassa():
 		_mopo_remount()  # mopo parkissa Siitarin pihassa, kotimatka alkaa sen selästä
+	elif mopo_trip.on_foot != null:
+		mopo_trip.stop()
+		_mopo_foot_inside()  # mopo jäi muualle (V-645): ulos tullaan jalan, eikä mopo hyppää pihaan
 	_hint.text = ""
 	_show_message("Hotelli-Ravintola Siitari, Vaalantie 12. Baaritiski, karaoke ja tanssilattia!", 3.0)
 	Sfx.play("door", -3.0)
@@ -14750,6 +14785,10 @@ func _on_siitari(id: String) -> Array:
 			_mopo_label.visible = true
 			_compass.visible = true
 		var drunk: float = tilat.value("humala")
+		if mopo_trip.on_foot != null:  # tultiin jalan, mopo on muualla
+			_mopo_resume()
+			_show_message("Takaisin ulos. Mopo odottaa siellä, mihin sen jätit.", 2.5)
+			return ["", ""]
 		if drunk > 0.1:
 			# Omalla kylällä saa ajaa kännissä, mutta helppoa se ei ole: tanko vaeltaa ja ojaan on lyhyt matka.
 			_show_message("Omalla kylällä saa ajaa kännissä, mutta varo Ratsupoliisi Roivaista! Tanko vaeltaa ja käsi laahaa: pidä mopo tiellä ja vauhti maltillisena.", 4.5)
@@ -21918,7 +21957,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "vapaat_hommat", "vapaat_kuvat"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 func _maybe_screenshot() -> void:
@@ -22291,7 +22330,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -25262,7 +25301,7 @@ func _maybe_screenshot() -> void:
 			var oc := Camera3D.new()
 			oc.far = 2000.0
 			add_child(oc)
-			oc.look_at_from_position(mopo_trip.to_global(Vector3(700, 260, -760)), mopo_trip.to_global(Vector3(820, 130, -930)))
+			oc.look_at_from_position(mopo_trip.to_global(vl.hotel_door + Vector3(-45, 45, 60)), mopo_trip.to_global(vl.hotel_door))
 			oc.current = true
 			await snap.call("_keskusta.png")
 			oc.current = false
@@ -28061,6 +28100,64 @@ func _maybe_screenshot() -> void:
 			print("VESSA huussi: '%s'" % _hint.text)
 			await press.call("interact")
 			await play.call(2, 12)
+		"ronttonen":
+			# Rönttösten leivonta käyttöliittymän kautta: mökin keittiön tasolta [E], botti pelaa koko erän, tulosviesti ja
+			# palautus (kävelijä, ohjaus, HUD, kamera, uunin luukku). Vaiheet ja kädet tarkemmin: tools/testit/ronttonen.tscn.
+			walker_out.global_position = mokki.porch_pos(0.9)
+			for i in 10:
+				await get_tree().physics_frame
+			_enter_mokki()
+			mokki_int.walker.position = mokki_int.SPOTS.ronttonen[0]
+			for i in 10:  # vihje päivittyy _processissa
+				await get_tree().process_frame
+			print("RONTTONEN vihje: '%s'" % mokki_int.hint)
+			if not mokki_int.hint.contains("rönttösiä"):
+				print("TESTI VIKA rönttösten vihje ei näy tason ääressä: '%s'" % mokki_int.hint)
+			var kamera0 := get_viewport().get_camera_3d()
+			_testi_hud = true  # --nohud piilottaisi HUDin joka ruudulla: palautus tarkistetaan näkyvästä
+			_hud.visible = true
+			var videolla := OS.has_feature("movie")  # --video: keittiö ja tulosviesti näkyvät hetken ennen ja jälkeen
+			for i in (45 if videolla else 1):
+				await get_tree().process_frame
+			Input.action_press("interact")
+			await get_tree().process_frame
+			await get_tree().process_frame
+			Input.action_release("interact")
+			await get_tree().process_frame
+			var rg: Node3D = _ronttonen_game
+			if rg == null:
+				print("TESTI VIKA rönttöspeli ei auennut")
+			else:
+				rg.autopilot = true
+				rg.huuto.connect(func(nimi: String, teksti: String) -> void: print("RONTTONEN huuto %s: %s" % [nimi, teksti]))
+				print("RONTTONEN peli: kävelijä piilossa %s, HUD piilossa %s, uuni %s, huutelijat %s" % [not mokki_int.walker.visible,
+					not _hud.visible, not (rg.uuni as Dictionary).is_empty(), rg.huutelijat])
+				if mokki_int.walker.visible or (rg.uuni as Dictionary).is_empty():
+					print("TESTI VIKA rönttöspeli: kävelijä näkyy tai uuni puuttuu")
+				var kuvattu := {}
+				var guard := 0
+				while is_instance_valid(rg) and guard < 40000:
+					guard += 1
+					await get_tree().process_frame
+					if is_instance_valid(rg) and not kuvattu.has(rg._phase) and rg._t > 0.9 and rg._phase in ["kaulinta", "nypyt", "uunista", "valmis"]:
+						kuvattu[rg._phase] = true
+						await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % rg._phase))
+				for i in 5:
+					await get_tree().process_frame
+				print("RONTTONEN päättyi %s: kävelijä näkyy %s, ohjaus %s, HUD %s, varattu %s, tulos '%s'" % [not is_instance_valid(rg),
+					mokki_int.walker.visible, mokki_int.walker.controls_enabled, _hud.visible, mokki_int.busy, _msg.text.replace("\n", " | ")])
+				if is_instance_valid(rg) or not mokki_int.walker.visible or not mokki_int.walker.controls_enabled or not _hud.visible or mokki_int.busy:
+					print("TESTI VIKA rönttöspelin jälkeen tila ei palautunut")
+				if get_viewport().get_camera_3d() != kamera0:
+					print("TESTI VIKA rönttöspelin jälkeen kamera ei palautunut")
+				if absf((mokki_int.uuni.luukku as Node3D).rotation.x) > 0.01:
+					print("TESTI VIKA rönttöspelin jälkeen uunin luukku jäi auki")
+				if not _msg.text.contains("rönttöstä") and not _msg.text.contains("Rönttöset"):
+					print("TESTI VIKA rönttöspelin tulosviesti puuttuu: '%s'" % _msg.text)
+				if not ("ronttonen" in tilat.firsts):
+					print("TESTI VIKA rönttönen ei kirjautunut tehdyksi")
+				for i in (100 if videolla else 0):
+					await get_tree().process_frame
 		"vessakuvat":
 			# Vessapeli oikeilla paikoillaan (pesuhuoneen pönttö ja pihan huussi): kuva kummastakin tilasta kummallakin paikalla,
 			# jotta rajaus, valo ja seinien piilotus näkyvät oikeassa ympäristössä. Vaiheet tarkemmin: tools/testit/vessa.tscn.
