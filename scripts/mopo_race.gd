@@ -26,6 +26,14 @@ const ZONE := Vector2(0.72, 0.97)       # vaihtoikkuna kierroksina (0..1)
 var track: Array[Vector3] = []
 var drunk := 0.0
 var opp_skill := 0.5  # 0 aloittelija .. 1 viritetyn mopon kuningas
+## Vastustajat: sama poika samoissa vaatteissa kiihdytyspaikalla (vaala.gd) ja kisassa.
+const VASTUSTAJAT := {
+	"Tunturi-Jani": {"kuka": "tunturi_jani", "shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
+		"hair": "Hair_Buzzed", "hair_color": Color(0.7, 0.55, 0.3), "height": 1.76, "bulk": -0.6, "shoulders": -0.5,
+		"tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}},
+	"Pakoputki-Pete": {"kuka": "pakoputki_pete", "shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.15, 0.15, 0.15),
+		"shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.8, "bulk": -0.7},
+}
 var opp_name := "Tunturi-Jani"
 var opp_mopo := "sportti"  # vastustajan mopon tyyli (mopo_malli.gd) ja väri: samat kuin pojan mopo Zabukin pihassa (vaala.gd)
 var opp_vari := Color(0.75, 0.1, 0.07)
@@ -62,9 +70,7 @@ func _ready() -> void:
 		_cum.append(_cum[i - 1] + track[i - 1].distance_to(track[i]))
 	_prev_cam = get_viewport().get_camera_3d()
 	_my_model = _make_mopo(Looks.player(), Color(0.72, 0.08, 0.06), true)
-	_opp_model = _make_mopo({"kuka": "pakoputki_pete" if opp_name == "Pakoputki-Pete" else "tunturi_jani", "shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
-		"hair": "Hair_Buzzed", "hair_color": Color(0.7, 0.55, 0.3), "height": 1.76, "bulk": -0.6, "shoulders": -0.5,
-		"tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}}, opp_vari, false)
+	_opp_model = _make_mopo(VASTUSTAJAT.get(opp_name, VASTUSTAJAT["Tunturi-Jani"]), opp_vari, false)
 	# Lähtö- ja maaliviiva tiehen, sekä kaverit tien varressa.
 	for at: float in [0.0, DIST]:
 		var p := _at(at)

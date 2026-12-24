@@ -86,6 +86,9 @@ pullot, tölkit ja juomalasit läheltä, paikoillaan baareissa, kaupoissa, kohta
 [ilmeet.md](ilmeet.md)): koontikuvat kahdeksasta ilmeestä edestä, vinosta ja sivulta sekä jokainen kanava yksin; tarkistaa, että
 jokainen kanava liikuttaa kasvoja ja että ilmeet palaavat, kun rungon verkko vaihdetaan. `--video ... --esitys` tekee videon
 räpytyksestä, ilmeiden vaihdosta ja puheesta.
+`tools/testit/aja.sh --ei-kuvia tscn tools/testit/asun_vaihto.tscn [-- --vartalot=f_strippari,m_norm]`: hahmon asun vaihto paikallaan (`character.gd restyle`) kengistä paljaisiin
+jalkoihin ja takaisin: hahmolla on vaihdon jälkeen animaatio, vartalo ja oikea kenkäverkko. POHJA-rivit: paljas jalka on
+jokaisella vartalotyypillä yhtä lähellä lattiaa kuin lenkkari (`mpfb_rig.gd PALJAS_DROP`).
 `tools/testit/aja.sh tscn tools/testit/ilmeet_peli.tscn`: ilmeiden kytkentä peliin (päähahmojen kasvot avaimesta `kuka`, puhuja
 kuplasta, keskusteluikkunasta ja ääniryhmästä, sävy repliikistä, ääni, laulu, osuma-animaatio, `restyle`), PELI-rivit ja
 lähikuvat. `tools/testit/aja.sh scene ilmeet_peli`: sama oikeassa pelissä mökin pihalla (Santun kupla ja keskusteluikkuna,
@@ -1803,6 +1806,14 @@ tapahtuma ja tallennus. Teiden omat testit:
   joka E-paikkaan pääsee kävellen kadulta. Pelaajan kapseli kävelee kohti paikkaa 24 suunnasta; yhden pitää päästä
   vihjesäteelle. Lisäksi reitit Linnansillan ajoradalta portaille ja aseman pihalta laiturille. Aja, kun Kajaaniin
   lisätään kohde, terassi, aita tai rakennus.
+- `--scene=kajaani_tilat` (rivit KT, kuva `kajaani_tilat_nurmi.png`): päivän tilat kulkevat Kajaanissa jalan ja mopolla
+  (`main.gd _stats_tick`, `_tila_kulkija`), haitat ja humala tulevat Kajaanin kävelijälle, ja mopo ajaa nurmelle.
+- `--scene=puut_tiella` (rivit PT, kuvat `puut_tiella_<paikka>.png`): Vaalan ajettavalla pinnalla ei kasva puita eikä ovien
+  edessä ole runkoja (`vaala.gd _raivaa_ajopinnat`). Aja, kun Vaalaan lisätään katu, liittymä, piha tai ovi.
+- `--scene=santun_neuvot` (rivit SN, ei kuvia): Santun neuvot, muistutukset ja jutut seuraavat hommien, luvun, kellon ja sään
+  tilaa. Uusi pakollinen vaihe lukuihin 1–3 tarvitsee joko oman Santun vihjeen (`quests.gd` hint) tai rivin `MITAS_VAIHE`:een.
+- `--scene=carbump`: hiljaa tuleva auto tönäisee ja juuri eteen hyppäävä jää alle, mutta kaukaa 18,5 m/s tuleva auto pysähtyy
+  tiellä seisovan taakse suoralla ja mutkassa ja hiljentää edellä ajavan perässä (`traffic_car.gd _turvavauhti`).
 - Matalan reunan yli astuminen (`scripts/askelma.gd`, käytössä `on_foot.gd`:ssä): kävelijän kapseli nousee itse vain noin
   9 cm:n reunan, joten enintään 20 cm:n reunakivi, laatta tai porras astutaan yli `move_and_slide()`:n jälkeen. Korkeampi
   ero (asemalaituri 0,9 m) tarvitsee luiskan (`kajaani.gd _laituriluiska`, `_luiska`) tai portaat.

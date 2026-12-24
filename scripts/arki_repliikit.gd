@@ -24,6 +24,18 @@ const MITAS_KAHVI := "Iltakahvit vielä. Keitin on tuvassa."
 const MITAS_NUKKUMAAN := "Nukkuun. Ylempi punkka on sun."
 const MITAS_HEIPPA := "Kato lappua. Savusauna ennen kaikkea."
 const MITAS_VAPAA := "Tee mitä huvittaa."
+## Näytöksen 1 pakolliset vaiheet, joilla ei ole omaa Santun vihjettä (quests.gd "hint": "auto"): vaihe -> Santun neuvo (V-625).
+## Luvun 3 keräys ja korjaus neuvotaan tynnyrisauna.gd santtu_rivi:llä (puuttuva tarvike).
+const MITAS_VAIHE := {
+	"m_niitto": "Kaisualla on nurmi niittämättä. Isäntä neuvoo koneen.",
+	"m_karhous": "Kaisuan heinä pitää karhota, ennen ku se kastuu.",
+	"m_paalaus": "Karhot pitää vielä paalata Kaisualla.",
+	"m_latoon": "Paalit latoon Kaisualla, sitten vasta levätään.",
+	"m_paalikauppa": "Raija oottaa paaleja lehmille. Kaisuan isäntä tietää.",
+	"m_ketju": "Kaisualla riittää vielä hommaa. Vilja pitäis puida tai pelto kyntää.",
+	"t_loylyt": "Laavun sauna on kunnossa. Eiköhän lähetä ensilöylyihin.",
+}
+const MITAS_LISTA := " Ja lapun hommat kans."
 ## Heippalappu (aamu 2, note.gd): otsikko, ruskeat kynärivit ja loppu. Allekirjoitus "– Santtu".
 const HEIPPA_ALKU := ["Heippa!", "Lähin aamusta Vaalaan asioille. Tuun puolilta päivin.", "Tänään aletaan rakentaan:"]
 const HEIPPA_SAUNA := "Savusauna kuntoon: kiuaskivet rannan kivikasasta, sitten kiuas, lauteet, terva ja luukku. Saa jatkaa huomenna."

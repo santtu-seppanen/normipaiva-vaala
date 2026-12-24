@@ -67,6 +67,10 @@ static var _valimuisti := {}  # avain (lähdeverkon id) -> {mesh, src, ...}: vah
 
 ## Kuplan ja puhujan suurin väli vaakasuunnassa (m): kupla on puhujan pään yllä, ja sitä lähin hahmo on puhuja.
 const KUPLA_SADE := 1.0
+const DINGO := ["dingo1", "dingo2", "dingo3", "dingo4"]  # siitari_interior.gd _band
+## Keskustelut, joissa jokaisessa puhutussa rivissä on puhujan nimi: rivi ilman nimeä on kerrontaa ("Tiina puhaltaa
+## kahviin"), eikä se liikuta kenenkään suuta.
+const NIMETYT := ["hyvastit"]
 ## Repliikin "Nimi: " -etuliitteen nimi (pienin kirjaimin) -> kasvojen tunnus tai tunnukset (sama etunimi usealla hahmolla:
 ## se, joka on ruudulla; usean joukosta lähin). Moniosaisesta nimestä kokeillaan myös viimeinen sana ja väliviivan osat
 ## ("Alokas Kemppainen", "Kirppis-Aili", "Hilma-mummo"), ks. tunnukset.
@@ -74,22 +78,22 @@ const NIMET := {
 	"santtu": "santtu", "helena": "helena", "sinikka": "sinikka", "kalle": "kalle", "korpi-kalle": "kalle",
 	"tero": ["tero", "hevari_tero"], "hevari-tero": "hevari_tero", "timo": "sivikki_timo", "sivikki-timo": "sivikki_timo",
 	"pentti": "pentti", "arto": "arto", "pekka": "pekka", "roivainen": "roivainen", "janttu": "janttu", "eila": "eila",
-	"toivo": "toivo", "maire": "maire", "marjatta": "marjatta", "dingo": "dingo", "aarne": "aarne",
+	"toivo": "toivo", "maire": "maire", "marjatta": "marjatta", "dingo": DINGO, "aarne": "aarne",
 	"raimo": ["raimo", "vero_raimo"], "sulo": "sulo", "pannu-sulo": "sulo", "katja": "katja", "sari": "sari", "reiska": "reiska",
 	"sepi": "sepi", "kake": "kake", "jani": ["jani", "tunturi_jani"], "tunturi-jani": "tunturi_jani", "tiina-mari": "tiina_mari",
-	"jere": "jere", "reijo": "reijo", "masa": "masa", "pertza": "pertza", "make": ["make_amis", "make_rumpali"], "jipe": "jipe",
+	"jere": "jere", "reijo": ["reijo", "perho_reijo"], "masa": "masa", "pertza": "pertza", "make": ["make_amis", "make_rumpali"], "jipe": "jipe",
 	"raija": "raija", "pete": ["pete", "pakoputki_pete"], "pakoputki-pete": "pakoputki_pete", "jonna": "jonna", "kimmo": "kimmo",
 	"aili": "aili", "hilma": ["hilma", "hilma_teatteri"], "hilkka": "hilkka", "jarno": "jarno", "tiina": "tiina", "jussi": "jussi",
 	"kemppainen": "kemppainen", "pöllänen": "pollanen", "kauko": "kauko", "aune": "aune", "heikkinen": "heikkinen", "joni": "joni",
 	"esa": "esa", "minttu": "minttu", "matti": "matti", "lönnrot": "lonnrot", "huotari": "huotari", "pasanen": "pasanen",
 	"korhonen": "korhonen", "kyllönen": "kyllonen", "isäntä": "isanta_kaisua", "emäntä": "emanta_kaisua"}
-## Keskusteluavain (main.gd TALKERS) -> kasvojen tunnus tai tunnukset (ryhmässä ensimmäinen puhuu rivit, joissa ei ole
-## nimeä). Tarvitaan, kun keskusteluikkuna avataan ilman hahmoa (sisätilan tiski, tutka) tai hahmoja on monta.
+## Keskusteluavain (main.gd TALKERS) -> kasvojen tunnus tai tunnukset (ryhmässä rivi, jossa ei ole nimeä, kuuluu rivin
+## mukaan jollekin paikalla olevista, ks. keskustelija). Tarvitaan, kun keskusteluikkuna avataan ilman hahmoa (sisätilan tiski, tutka) tai hahmoja on monta.
 const PUHUJAT := {
 	"santtu": "santtu", "santtu_avaimet": "santtu", "sinikka": "sinikka", "siitari_sinikka": "sinikka", "helena": "helena",
 	"kalle": "kalle", "kalle_rosvo": "kalle", "arto": "arto", "pekka": "pekka", "tero": "tero", "pentti": "pentti",
 	"roivainen": "roivainen", "poliisi": "roivainen", "janttu": "janttu", "kauppa_auto": "eila", "marjaostaja": "toivo",
-	"kirjastoauto": "maire", "vastaanotto": "marjatta", "dingo": "dingo", "kouluttaja": "raija", "bandi": "pete",
+	"kirjastoauto": "maire", "vastaanotto": "marjatta", "dingo": DINGO, "kouluttaja": "raija", "bandi": "pete",
 	"make": "make_rumpali", "videokimmo": "kimmo", "kirppisaili": "aili", "hilma": "hilma", "teinit": ["jani", "tiina_mari"],
 	"reiska": "reiska", "reiska_laituri": "reiska", "sepi": "sepi", "amis_masa": "masa", "amis_pertza": "pertza",
 	"amis_make": "make_amis", "amis_jipe": "jipe", "pilluralli": "jarno", "hyvastit": ["tiina", "jussi"], "runoviikko": "hilkka",
@@ -272,7 +276,7 @@ static func etuliite(teksti: String) -> String:
 
 ## Keskusteluikkunan repliikin puhuja (dialogue_box.gd): hahmo, jonka kasvot puhuvat, tai solmu sellaisenaan (ei kasvoja).
 ## Järjestys: repliikin "Nimi: " -etuliite (NIMET; ensin solmun alta, sitten kaikista), solmun ainoat kasvot,
-## keskusteluavaimen hahmo (PUHUJAT). Pelaajan kasvot eivät kelpaa: ikkunan repliikit ovat toisen hahmon.
+## keskusteluavaimen hahmo (PUHUJAT; ryhmästä puhuja vaihtuu rivin mukaan, sama rivi aina samalle). null = kerrontaa. Pelaajan kasvot eivät kelpaa: ikkunan repliikit ovat toisen hahmon.
 static func keskustelija(avain: String, solmu: Node, teksti: String) -> Node:
 	var elavat: Array = _nakyvat().filter(func(e: Node) -> bool: return e.kuka != "pelaaja")
 	if elavat.is_empty():
@@ -280,17 +284,26 @@ static func keskustelija(avain: String, solmu: Node, teksti: String) -> Node:
 	var alla: Array = []
 	if solmu != null:
 		alla = elavat.filter(func(e: Node) -> bool: return e.ch == solmu or solmu.is_ancestor_of(e.ch))
-	var nimi := etuliite(teksti)
-	if nimi != "":
-		var tn := tunnukset(nimi)
-		var n := _lahin(alla, tn, solmu)
-		if n == null:
-			n = _lahin(elavat, tn, solmu)
-		if n != null:
-			return n.ch
+	for rivi in teksti.split("\n", false):  # nimi voi olla vasta kerrontarivin jälkeen
+		var nimi := etuliite(rivi)
+		if nimi != "":
+			var tn := tunnukset(nimi)
+			var n := _lahin(alla, tn, solmu)
+			if n == null:
+				n = _lahin(elavat, tn, solmu)
+			if n != null:
+				return n.ch
+	if avain in NIMETYT:
+		return null
 	if alla.size() == 1:
 		return alla[0].ch
-	var k := _lahin(alla if not alla.is_empty() else elavat, _lista(PUHUJAT.get(avain, "")), solmu)
+	var joukko: Array = alla if not alla.is_empty() else elavat
+	var tunn := _lista(PUHUJAT.get(avain, ""))
+	if tunn.size() > 1:
+		var paikalla: Array = tunn.filter(func(id: String) -> bool: return joukko.any(func(e: Node) -> bool: return e.kuka == id))
+		if not paikalla.is_empty():
+			tunn = [paikalla[absi(teksti.strip_edges().hash()) % paikalla.size()]]
+	var k := _lahin(joukko, tunn, solmu)
 	return k.ch if k != null else solmu
 
 

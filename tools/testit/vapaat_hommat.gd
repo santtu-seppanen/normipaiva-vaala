@@ -550,8 +550,8 @@ func _v10() -> void:
 	var odotus := "Lista on tehty. Jos vielä jaksat, %s – maksan erikseen." % Hommat.LISA_EHDOTUS[auki[0]]
 	print("VH V10: kesken '%s', valmis '%s', mitäs nyt '%s'" % [kesken[0], r[0], mitas])
 	_ok("hommat" in ids and "mitas_nyt" in ids, "V10 valinnat 'Mitä hommia vielä on?' ja 'Mitäs nyt tehtäis?' %s" % [ids])
-	_ok(not kesken[0].begins_with("Lista on tehty") and String(kesken[1]).begins_with("Hommat: ") and mitas_kesken == ArkiRepliikit.MITAS_VAPAA,
-		"V10 lista kesken: kuten ennen ('%s', mitäs nyt '%s')" % [kesken[0], mitas_kesken.left(30)])
+	_ok(not kesken[0].begins_with("Lista on tehty") and String(kesken[1]).begins_with("Hommat: ") and mitas_kesken == kesken[0],
+		"V10 lista kesken: kumpikin neuvoo ensimmäisen tekemättömän homman ('%s', mitäs nyt '%s')" % [kesken[0], mitas_kesken.left(30)])
 	_ok(r[0] == odotus and mitas == odotus and h.lisa_auki(auki[0], main.day), "V10 lista tehty: ehdotus '%s'" % r[0])
 	_ok(Hommat.TASKS.keys().all(func(t: String) -> bool: return t == "saunakorjaus" or Hommat.LISA_EHDOTUS.has(t)),
 		"V10 jokaiselle lisähommalle ehdotuslause")

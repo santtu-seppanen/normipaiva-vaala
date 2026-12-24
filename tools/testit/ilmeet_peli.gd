@@ -436,7 +436,7 @@ func _nimetyt() -> void:
 	if h.roivainen.ilmeet.puhe_t > 0.0:
 		_vika("Roivaisen puhe jatkuu, vaikka ikkuna suljettiin")
 	await _lopeta()
-	# Ryhmän avain: nimellinen rivi sille, jonka nimi on rivissä; nimetön rivi ryhmän ensimmäiselle.
+	# Ryhmän avain: nimellinen rivi sille, jonka nimi on rivissä; nimettömät rivit vuorotellen.
 	box.avain = "kolmio_vaala"
 	box.open("Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45), "Timo: Moro! Kuuntele tätä tyhjäkäyntiä.", [])
 	await _odota(0.2)
@@ -447,11 +447,26 @@ func _nimetyt() -> void:
 	await _lopeta()
 	box.open("Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45), "Lahjat on hankittu. Mennään jo.", [])
 	await _odota(0.2)
-	if h.hevari_tero.ilmeet.puhe_t <= 0.0:
-		_vika("ryhmän nimetön rivi ei mennyt ryhmän ensimmäiselle (Hevari-Tero)")
-	_hiljaa("hevari_tero")
+	var puhuva := "hevari_tero" if h.hevari_tero.ilmeet.puhe_t > 0.0 else "sivikki_timo"
+	if h[puhuva].ilmeet.puhe_t <= 0.0:
+		_vika("ryhmän nimetön rivi ei saanut ketään ryhmästä puhumaan")
+	_hiljaa(puhuva)
 	box.close()
 	await _lopeta()
+	_vuorot("kolmio_vaala", [h.hevari_tero, h.sivikki_timo])
+	var bandi: Array = []
+	for id: String in Ilmeet.DINGO:
+		var c := Looks.make(self, {"kuka": id, "hair": "Hair_Long", "bulk": -0.4})
+		c.position = Vector3(20.0 + bandi.size(), 0.0, 0.0)
+		bandi.append(c)
+	_vuorot("dingo", bandi)
+	for c: Node in bandi:
+		c.free()
+	# Kerrontarivi ei ole kenenkään puhetta; nimi löytyy myös kerrontarivin jälkeen.
+	if Ilmeet.keskustelija("hyvastit", h.sivikki_timo, "Kaksi pahvimukia höyryää laiturin viileässä.") != null:
+		_vika("hyvastit: kerrontarivi liikuttaa jonkun suuta")
+	if Ilmeet.keskustelija("hyvastit", h.hevari_tero, "Timo avaa laukun ja sulkee sen.\nTimo: \"Voi ei. Reppu.\"") != h.sivikki_timo:
+		_vika("hyvastit: toisen rivin nimi ei löydy")
 	# Avain, jolla ei ole kasvoja (taksikuski): kukaan ei puhu, ei myöskään pelaaja.
 	box.avain = "taksi"
 	box.open("Taksikuski", Color(1.0, 0.85, 0.2), "No mihinkäs lähetään? Mittari käy jo.", [])
@@ -497,3 +512,18 @@ func _koonti() -> void:
 		p.resize(k, k, Image.INTERPOLATE_LANCZOS)
 		img.blit_rect(p, Rect2i(0, 0, k, k), Vector2i((i % sar) * k, (i / sar) * k))
 	img.save_png(out + "/koonti.png")
+
+
+## Ryhmäkeskustelun nimettömät rivit: jokainen jäsen saa rivejä, eikä kukaan muu; sama rivi kuuluu aina samalle.
+func _vuorot(avain: String, jasenet: Array) -> void:
+	var saanut := {}
+	for i in 24:
+		var rivi := "Tämä on ryhmän rivi numero %d." % i
+		var c: Node = Ilmeet.keskustelija(avain, null, rivi)
+		if not c in jasenet or Ilmeet.keskustelija(avain, null, rivi) != c:
+			_vika("%s: rivi '%s' meni väärälle hahmolle" % [avain, rivi])
+			return
+		saanut[c] = true
+	print("PELI vuorot %s: %d / %d jäsentä puhui" % [avain, saanut.size(), jasenet.size()])
+	if saanut.size() < jasenet.size():
+		_vika("%s: vain %d jäsentä %d:sta puhuu" % [avain, saanut.size(), jasenet.size()])
