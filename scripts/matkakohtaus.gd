@@ -348,6 +348,7 @@ func _takapiha(mokki: Node3D, rivit: Array) -> void:
 	var tie_a := Vector3(1.0, 0, -4.5)
 	var pois: Vector3 = (Mk.RIDE_LOCAL - tie_a).normalized()
 	var me := Looks.make(ank, Looks.player())
+	Looks.add_cap(me)
 	me.position = maa.call(1.4, -7.2)
 	me.rotation.y = B.yaw_to(pois)
 	me.play("Idle", 0.0)
@@ -403,6 +404,7 @@ func bussi(kohde: String, rivit: Array, done: Callable, ready: Callable) -> void
 	var bn := LinjaAuto.build(auto, lv[0], lv[1], lv[2], "OULU" if vaalaan else "KAJAANI", "KAJ-412", true)
 	_ajovalot(auto, VALOT.bussi)
 	var me := Looks.make(bn, Looks.player())  # ikkunapaikalla järven puolella, kolmannella penkkirivillä
+	Looks.add_cap(me)
 	me.name = "Matkustaja"
 	me.play("Sitting_Idle", 0.0)
 	Pose.seat(me, Vector3(0, 0, -1), Vector3(jarvi * 0.88, LinjaAuto.FLOOR + 0.48, -1.98))
@@ -613,6 +615,7 @@ func _vaunun_sisus(p: Node3D) -> Array:
 	var lamppu := Vehicles.part(p, B.boxm(Vector3(0.24, 0.05, 1.3)), Vector3(-0.3, 3.58, 0), B.unshaded(Color(1.0, 0.95, 0.85)))
 	lamppu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var me := Looks.make(p, Looks.player())
+	Looks.add_cap(me)
 	me.play("Sitting_Idle", 0.0)
 	Pose.seat(me, Vector3(0, 0, -1), Vector3(1.02, lattia + 0.49, 0.88))
 	Pose.feet_to_floor(me, lattia, Vector3(0, 0, -1))
