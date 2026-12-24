@@ -458,7 +458,7 @@ func _task_text(live: bool, music: float) -> String:
 	if not (_powered("mix_pow") and _powered("amp_pow")):
 		need.append("virrat jatkojohtoon")
 	if not need.is_empty():
-		return "1. Kytke johdot: " + ", ".join(need)
+		return "1. Kytke %s  ·  %d / 3 tehty" % [need[0], 3 - need.size()]  # yksi kerrallaan: koko lista ei mahdu riville (V-626)
 	if not live:
 		return "2. Virrat päälle: mikseri ensin, pääte viimeisenä"
 	if music <= 0.05:

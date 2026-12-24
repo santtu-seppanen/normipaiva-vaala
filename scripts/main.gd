@@ -7459,7 +7459,7 @@ func _varuskunta_acted(kind: String) -> void:
 func _varuskunta_kajaani_valmiiksi() -> void:
 	_retki_hop = 0.0
 	_retki_vaala = false
-	var first: bool = kajaani == null or not kajaani.built
+	var first: bool = kajaani == null or not kajaani.valmis
 	_ensure_kajaani()
 	if first:
 		_loading_show()
@@ -21035,6 +21035,10 @@ func _avoid_note() -> void:
 		_stats.position.x = 20.0 if left <= 0.0 else left - 16.0
 		if _mopo_label != null:
 			_mopo_label.position.x = _stats.position.x
+			# Pitkä tilarivi (traktori ja paalain) rivittyy ennen tilapalkkeja eikä jää niiden alle (V-626).
+			var vapaa: float = get_viewport().get_visible_rect().size.x - _mopo_label.position.x - 300.0 - 24.0
+			_mopo_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_mopo_label.size = Vector2(maxf(vapaa, 200.0), 0.0)
 		_msg_sovita(left)
 
 
@@ -21095,6 +21099,13 @@ func _tutka_rect() -> Rect2:
 ## Pitkä tilarivistö (prologin askareet ja "Kädessä") ulottuu ruutuviestin korkeudelle: viesti rivistön oikealle puolelle,
 ## jos sen teksti muuten osuisi rivistön kohdalle.
 func _msg_hud_ohi() -> void:
+	# Punainen tila ("PURTU – HAAVA PITÄÄ HOITAA") on kompassin alla: korkea viesti sen alapuolelle (V-626).
+	if _status.visible and _status.text != "" and _msg.visible and _msg.text != "":
+		var ala := _status.global_position.y + _status.size.y * 0.5 + _status.get_line_count() * _status.get_line_height() * 0.5 + 6.0
+		var yli := ala - _msg_rect().position.y
+		if yli > 0.0:
+			_msg.offset_top += yli
+			_msg.offset_bottom += yli
 	if not _stats.visible or _stats.text == "" or not _msg.visible or _msg.text == "":
 		return
 	var ss := _stats.get_minimum_size()
@@ -21148,7 +21159,7 @@ func _update_hud() -> void:
 		(_stamina_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(0.9, 0.3, 0.2) if walker_out.exhausted else Color(0.3, 0.8, 0.4)
 	_stats.text = "\n".join(lines)
 	_stats.reset_size()  # koko tekstin mukaan (myös lyheneminen): kuplien ja viestin väistö käyttää kokoa
-	_stats.position.y = 14 + ClockHud.SIZE.y + 6 + (62 if _mopo_label.visible else 0)  # mopon tilarivit (2 riviä) kellon ja matkatietojen välissä
+	_stats.position.y = 14 + ClockHud.SIZE.y + 6 + (maxi(62, _mopo_label.get_line_count() * _mopo_label.get_line_height() + 4) if _mopo_label.visible else 0)  # tilarivit (2 riviä, paalaimella enemmän) kellon ja matkatietojen välissä
 	_clock_hud.minutes = clock_min
 	_clock_hud.sade = mokki.kaisua.rain_amount if mokki != null and mokki.kaisua != null else 0.0
 	_clock_hud.day = day
@@ -22185,7 +22196,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit", "korkkilapsy", "aamut", "vili", "puhekamera", "kartat", "sade":
+				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit", "korkkilapsy", "aamut", "vili", "puhekamera", "kartat", "sade", "lava_tv", "hud_rivit":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.

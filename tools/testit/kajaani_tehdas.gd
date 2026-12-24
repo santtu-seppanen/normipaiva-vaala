@@ -293,6 +293,10 @@ func run() -> void:
 	var dd := Vector3(d.x, 0, d.y)
 	var nn := Vector3(-d.y, 0, d.x)
 	await _snap_at("portti", gg - dd * 17.0 + nn * 1.5 + Vector3(0, 2.6, 0), gg + Vector3(0, 1.6, 0), 60.0)
+	# Tehdas portin takana (#383): suurennettuna, portilta sivusta (lamppupylväs ja puu eivät peitä) ja ilmasta kaupungin päältä.
+	await _snap_at("tehdas", gg - dd * 9.0 - nn * 3.0 + Vector3(0, 2.2, 0), k.to_global(Vector3(k.MILL.x, k.MILL_Y + 70.0, k.MILL.y)), 38.0)
+	var ls := Vector2(-700.0, -1010.0)
+	await _snap_at("tehdas_joelta", k.to_global(Vector3(ls.x, k.h(ls.x, ls.y) + 34.0, ls.y)), k.to_global(Vector3(k.MILL.x, k.MILL_Y + 60.0, k.MILL.y)), 60.0)
 	# Kyltti lähempää.
 	var kg: Vector3 = pt._kyltti.global_position
 	var kn: Vector3 = pt._kyltti.global_basis.z

@@ -457,7 +457,7 @@ static func _combine(parts: Array) -> ArrayMesh:
 			var st := SurfaceTool.new()
 			by_mat[part[2]] = st
 			order.append(part[2])
-		(by_mat[part[2]] as SurfaceTool).append_from(part[0], 0, Transform3D(Basis(), part[1]))
+		(by_mat[part[2]] as SurfaceTool).append_from(B.Verkot.kuori(part[0]), 0, Transform3D(Basis(), part[1]))
 	for m in order:
 		(by_mat[m] as SurfaceTool).commit(am)
 		am.surface_set_material(am.get_surface_count() - 1, m)

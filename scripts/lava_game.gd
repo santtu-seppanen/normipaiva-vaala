@@ -312,10 +312,19 @@ func _capture_tv() -> void:
 	var sv := SubViewport.new()
 	sv.size = Vector2i(640, 400)
 	sv.world_3d = get_viewport().world_3d
+	# Samat reunanpehmennykset kuin pelin ikkunassa ja vain sali näkyviin: muuten näytönohjain kääntää kesken tanssin
+	# varjostimet koko Vaalalle uudelle kuvamuodolle ja peli jähmettyy sekunneiksi (V-630).
+	var ikkuna := get_window()
+	sv.msaa_3d = ikkuna.msaa_3d
+	sv.screen_space_aa = ikkuna.screen_space_aa
+	sv.use_taa = ikkuna.use_taa
+	sv.use_debanding = ikkuna.use_debanding
+	sv.positional_shadow_atlas_size = ikkuna.positional_shadow_atlas_size
 	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(sv)
 	var cam := Camera3D.new()
 	cam.fov = 38.0
+	cam.far = 45.0
 	sv.add_child(cam)
 	var focus := to_global((_me.position + _partner.position) / 2.0 + Vector3(0, 1.1, 0))
 	var eye := to_global(_tv_cam_pos)

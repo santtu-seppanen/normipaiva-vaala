@@ -33,6 +33,11 @@ const PAIKAT := [
 ]
 const KAISUA_PELLOT := ["1074444652", "1074444653", "1074444678", "1074444679"]  # Kaisuan tilan viljelypellot (maatila_paikka.gd): ei kenttää niille
 const GOLF_PELLOT := ["1074850766", "1074850767"]  # Neittävä Golf (golf_rata.gd NEITTAVA)
+## Kenttien valmiit paikat (hakujen _etsi ja _etsi_pelto tulokset): [keskipiste, kierto] kartan kehyksessä.
+const VALMIIT := {
+	"neittava": [Vector2(-515.3122, 118.4968), -1.354384],
+	"vaala": [Vector2(8199.9219, -6070.1606), 1.832596],
+}
 const AUKI := Vector2(12.0, 22.0)  # kellonajat (h)
 const AIRUT_AT := Vector3(-5.6, 0, -9.0)  # kentän kehyksessä: kyltin vieressä radan sivussa
 
@@ -198,11 +203,27 @@ func _vapaa(world: Node3D, tila: PhysicsDirectSpaceState3D, c: Vector2, yaw: flo
 	return true
 
 
+## Haun tulos valmiina (VALMIIT), jos kaista on yhä vapaa: kartat eivät muutu pelin aikana, ja haku jumitti Vaalaan saapumisen
+## 10 s ja aloituksen 0,8 s (V-630). Tyhjä = kartta on muuttunut: haetaan kuten ennen ja päivitetään taulukko (testi
+## turnajaiset ja --diag-tuloste "VALMIS PAIKKA EI KELPAA").
+func _valmis(id: String, world: Node3D, ohi: Array) -> Array:
+	if not VALMIIT.has(id):
+		return []
+	var v: Array = VALMIIT[id]
+	if _vapaa(world, world.get_world_3d().direct_space_state, v[0], v[1], ohi):
+		return v.duplicate()
+	if B.diag():
+		print("TURNAJAISET kenttä %s: VALMIS PAIKKA EI KELPAA, haetaan uusi" % id)
+	return []
+
+
 ## haettu: esirakenna-haun tulos ([keskipiste, kierto] tai []), muuten haetaan nyt.
 func _rakenna(id: String, world: Node3D, ohi: Array, haettu = null) -> void:
 	var p := paikka(id)
 	var anchor := _ankkuri(id, world)
-	var loyto: Array = haettu if haettu is Array else (_etsi_pelto(world, ohi) if id == "neittava" else _etsi(world, anchor, ohi))
+	var loyto: Array = haettu if haettu is Array else _valmis(id, world, ohi)
+	if loyto.is_empty() and not haettu is Array:
+		loyto = _etsi_pelto(world, ohi) if id == "neittava" else _etsi(world, anchor, ohi)
 	var loytyi := not loyto.is_empty()
 	if not loytyi:
 		loyto = [anchor, 0.0]
@@ -234,7 +255,7 @@ func _rakenna(id: String, world: Node3D, ohi: Array, haettu = null) -> void:
 	_kentat[id] = {"root": root, "world": world, "airut": airut, "c": c, "yaw": yaw, "loytyi": loytyi, "nosto": nosto}
 	if B.diag():
 		print("TURNAJAISET kenttä %s: keskipiste (%.0f, %.0f), kierto %.0f°, ankkurista %.0f m%s" % [id, c.x, c.y, rad_to_deg(yaw),
-			c.distance_to(anchor), "" if loytyi else " (VAPAATA KAISTAA EI LÖYTYNYT)"], ", pinnan nosto %.2f m" % nosto)
+			c.distance_to(anchor), "" if loytyi else " (VAPAATA KAISTAA EI LÖYTYNYT)"], ", pinnan nosto %.2f m, tarkka [Vector2(%.4f, %.4f), %.6f]" % [nosto, c.x, c.y, yaw])
 
 
 func _kentta(id: String, world: Node3D, ohi: Array) -> Dictionary:
@@ -252,7 +273,9 @@ func esirakenna(id: String, world: Node3D, ohi: Array, step_cb: Callable) -> voi
 	var k: Dictionary = _kentat.get(id, {})
 	if id == "neittava" or paikka(id).is_empty() or (not k.is_empty() and is_instance_valid(k.root) and k.world == world):
 		return
-	var loyto: Array = await _etsi_vaiheittain(world, _ankkuri(id, world), ohi, step_cb)
+	var loyto: Array = _valmis(id, world, ohi)
+	if loyto.is_empty():
+		loyto = await _etsi_vaiheittain(world, _ankkuri(id, world), ohi, step_cb)
 	if not is_instance_valid(world):
 		return
 	k = _kentat.get(id, {})
