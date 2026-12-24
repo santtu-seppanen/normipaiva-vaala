@@ -50,6 +50,14 @@ func _ok(cond: bool, t: String) -> bool:
 	return cond
 
 
+## Tarkistus, joka lukee paistetun verkon (ihon läpimeno, kämmenen rako): ilman piirtoa pisteitä ei ole, joten sitä ei voi tehdä (V-481).
+func _ok_verkko(cond: bool, t: String) -> bool:
+	if DisplayServer.get_name() == "headless":
+		print("KUR ei tarkistettu (headless): " + t)
+		return true
+	return _ok(cond, t)
+
+
 func _path(suffix: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
@@ -290,7 +298,7 @@ func _kierre() -> void:
 		if kt._kt > 1.2 and not kuvattu:
 			kuvattu = true
 			await _lahi("kiertyy", c + f * 1.9 + r * 0.6, c)
-	_ok(pahin <= IHO_MM, "siirtymän ihon läpimeno enintään %.1f mm (%.1f)" % [IHO_MM, pahin])
+	_ok_verkko(pahin <= IHO_MM, "siirtymän ihon läpimeno enintään %.1f mm (%.1f)" % [IHO_MM, pahin])
 	_ok(nop <= NOPEUS, "siirtymän suurin nopeus %.1f m/s" % nop)
 	print("KUR siirtymän suurin venymä %.2f, hiukset %.1f mm" % [ven, hius])
 	await _snap("halytys_sali")
@@ -299,7 +307,7 @@ func _kierre() -> void:
 	print("KUR kierre: iho %.1f mm, hiukset %.1f mm, venymä %.2f (väli %d, kierre %d..%d), itseväli %.2f, kierroksia %.2f, %.1f ms/ruutu" % [iho2.iho_mm, iho2.hius_mm,
 		s.venyma().x, int(s.venyma().y), s._c0, s.LOPPU_I, s.itsevali(), s.kierrokset(), s.process_us / 1000.0])
 	_ok(s.kierrokset() >= 1.0, "kierroksia vähintään 1,0 (%.2f)" % s.kierrokset())
-	_ok(iho2.iho_mm <= IHO_MM, "kierteen ihon läpimeno %.1f mm" % iho2.iho_mm)
+	_ok_verkko(iho2.iho_mm <= IHO_MM, "kierteen ihon läpimeno %.1f mm" % iho2.iho_mm)
 	_ok(iho2.hius_mm <= HIUS_MM, "hiusten painuma %.1f mm" % iho2.hius_mm)
 	_ok(s.venyma().x <= VENYMA, "kierteen venymä %.2f" % s.venyma().x)
 	_ok(s.itsevali() >= 0.95, "kierrokset eivät mene toistensa sisään (%.2f)" % s.itsevali())
@@ -316,12 +324,12 @@ func _kierre() -> void:
 	await _odota(func() -> bool: return kt.kiristys > 0.95, 8.0, "puristus")
 	await _frames(10)
 	var iho3: Dictionary = s.syvyys_iho()
-	_ok(iho3.iho_mm <= IHO_MM, "puristuksen ihon läpimeno %.1f mm" % iho3.iho_mm)
+	_ok_verkko(iho3.iho_mm <= IHO_MM, "puristuksen ihon läpimeno %.1f mm" % iho3.iho_mm)
 	await _lahi("puristus", c + (f + r * 0.4).normalized() * 0.72 + Vector3.UP * 0.05, c + Vector3.UP * 0.03)
 	await _lahi("kadet_lahi", c + (f - r * 0.8).normalized() * 0.6, c + Vector3.UP * 0.03)
 	for lr: String in ["_l", "_r"]:
 		var rako := _kasi_rako(dn, lr)
-		_ok(rako > -9.0 and rako < 20.0, "tanssijan kämmenen rako käärmeeseen %s %.1f mm" % [lr, rako])
+		_ok_verkko(rako > -9.0 and rako < 20.0, "tanssijan kämmenen rako käärmeeseen %s %.1f mm" % [lr, rako])
 	_ok(Asento.solids(dn, kb) == 0, "tanssija ei mene kiinteisiin kappaleisiin")
 
 
@@ -664,7 +672,7 @@ func _mitat(g, nimi: String) -> void:
 	var rl := _kasi_rako(g._me, "_l")
 	print("KUR %s: iho %.1f mm (%s), hiukset %.1f, venymä %.2f, kädet r %.1f mm (%s) l %.1f mm (%s, pito %d)" % [nimi, iho.iho_mm, iho.iho_luu, iho.hius_mm,
 		s.venyma().x, rr, ro, rl, _rako_osa, g._vasen_piste(g._me.transform * g._me.bone_position("upperarm_l"))])
-	_ok(iho.iho_mm <= IHO_MM + 3.0, "ihon läpimeno pelissä %.1f mm (%s)" % [iho.iho_mm, nimi])
+	_ok_verkko(iho.iho_mm <= IHO_MM + 3.0, "ihon läpimeno pelissä %.1f mm (%s)" % [iho.iho_mm, nimi])
 	_ok(s.venyma().x <= VENYMA_PELI, "venymä pelissä %.2f (%s)" % [s.venyma().x, nimi])
 	_ok(rr > -12.0 and rr < 12.0, "oikea käsi kiinni Makessa (%s)" % nimi)
 	_ok(rl > -12.0, "vasen käsi ei mene Maken sisään (%s)" % nimi)

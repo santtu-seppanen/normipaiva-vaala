@@ -594,7 +594,7 @@ func _build_player() -> void:
 	# ja housut sekä valkoinen esiliina.
 	_c = Looks.make(_root, {"model": "male", "shirt": Color(0.95, 0.94, 0.9), "pants": Color(0.12, 0.11, 0.1), "shoes": Color(0.08, 0.07, 0.06),
 		"hair": Looks.PLAYER.hair, "hair_color": Looks.PLAYER_HAIR, "height": Looks.PLAYER.height, "belly": Looks.PLAYER.belly, "sag": Looks.PLAYER.sag,
-		"bulk": Looks.PLAYER.bulk, "shoulders": Looks.PLAYER.shoulders, "stripes": false, "mpfb_shirt": "long", "mpfb_pants": "long", "skin": skin})
+		"bulk": Looks.PLAYER.bulk, "shoulders": Looks.PLAYER.shoulders, "stripes": false, "mpfb_shirt": "long", "mpfb_pants": "long", "skin": skin}.merged(Looks.PLAYER_PARTA))
 	var apron := Node3D.new()
 	B.mesh(apron, B.boxm(Vector3(0.36, 0.5, 0.02)), Vector3(0, -0.22, 0), Color(0.97, 0.97, 0.95))
 	B.mesh(apron, B.boxm(Vector3(0.4, 0.04, 0.03)), Vector3(0, 0.03, 0), Color(0.9, 0.9, 0.88))

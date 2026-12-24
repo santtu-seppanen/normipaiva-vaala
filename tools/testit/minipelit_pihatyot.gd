@@ -52,7 +52,10 @@ func _ready() -> void:
 		isanta.hahmo = Looks.make(isanta, Looks.player())
 		isanta.kupla = Label3D.new()
 		isanta.add_child(isanta.kupla)
-		await call("_" + p)
+		if "--hae" in OS.get_cmdline_user_args():
+			await _hae(p)
+		else:
+			await call("_" + p)
 		if is_instance_valid(g):
 			g._quit()
 		isanta.queue_free()
@@ -81,6 +84,14 @@ func _halko() -> void:
 		var top: Vector3 = g._log_pos + Vector3(0, ChopGame.LOG_L, 0)
 		if isku == "taysi":
 			await _kuva("halko_0_pystyssa")
+			g.set_process(false)  # kirves nostettuna ja iskussa: kädet varressa koko liikkeen
+			for k: Array in [[0.5, "nosto"], [1.0, "ylhaalla"], [1.6, "tulossa"], [2.0, "isku"]]:
+				g._pose_axe(k[0])
+				g._kirveskadet()
+				await _frames(2)
+				_kadet("kirves " + k[1])
+				await _kuva("kadet_kirves_" + k[1])
+			g.set_process(true)
 		_katso(top + Vector3({"taysi": 0.0, "kiinni": ChopGame.CLEAN_R + 0.012, "ohi": 0.3}[isku], 0, 0))
 		await _frames(3)
 		g.huojunta = 0.0
@@ -111,6 +122,7 @@ func _saha() -> void:
 	await _frames(3)
 	g._action()
 	_ok(g._phase == "saw", "sahaus ei alkanut (%s)" % g._phase)
+	var kuvattu := {}
 	var t := 0.0
 	while g._phase == "saw" and t < 25.0:
 		var d := get_process_delta_time()
@@ -118,6 +130,12 @@ func _saha() -> void:
 		g._tilt_hand = 0.0
 		g._stroke(sin(t * 7.0) * 1.7 * d)
 		await get_tree().process_frame
+		if int(t * 4.0) != int((t - d) * 4.0) and g._phase == "saw":
+			_kadet("saha")
+		for kohta: Array in [[-0.17, "takana"], [0.17, "edessa"]]:
+			if not kuvattu.has(kohta[1]) and t > 0.5 and (g._s < kohta[0] if kohta[0] < 0.0 else g._s > kohta[0]):
+				kuvattu[kohta[1]] = true
+				await _kuva("kadet_saha_" + kohta[1])
 		if t > 2.0 and t - d <= 2.0:
 			await _kuva("saha_1_sahaus")
 	_ok(g.polkyt_made == 1, "tukki ei katkennut (syvyys %.3f)" % g._depth)
@@ -146,6 +164,7 @@ func _ranni() -> void:
 					if t.hp == ennen:
 						return
 				await _wait(0.13)
+				_kadet("harja")
 				await _kuva("ranni_" + laji)
 				await _wait(0.6)
 				break
@@ -166,6 +185,7 @@ func _ampiaiset() -> void:
 	g._anger = 0.6
 	g._spray.emitting = true
 	await _wait(0.1)
+	_kadet("purkki")
 	await _kuva("ampiaiset_1_suihku")
 	g._sting()
 	await _wait(0.12)
@@ -191,6 +211,81 @@ func _ok(ehto: bool, selitys: String) -> void:
 	if not ehto:
 		vikoja += 1
 		print("TESTI VIKA %s" % selitys)
+
+
+## Otteiden kierron ja kyynärpään haku (oma_kadet.gd hae): tulokset kopioidaan pelien vakioihin.
+func _hae(p: String) -> void:
+	var haut := []  # [nimi, käsi, säde, kohta, asennot, kumarrus]
+	match p:
+		"halko":
+			g = ChopGame.new()
+			await _aloita({"santtu": Vector3(1.75, 0, 2.2)}, ChopGame.LINES)
+			var ala := []
+			var yla := []
+			for k: float in [0.0, 0.5, 1.0, 1.5, 1.8, 2.0]:
+				g._pose_axe(k)
+				var x: Transform3D = g._cam.transform * g._axe_vm.transform
+				ala.append(x)
+				yla.append(x * Transform3D(Basis.IDENTITY, Vector3(0, g._liuku, 0)))
+			haut = [["OTE_ALA", "_l", 0.018, Vector3(0, 0.07, 0), ala, 0.35], ["OTE_YLA", "_r", 0.018, Vector3.ZERO, yla, 0.35]]
+		"saha":
+			g = SawGame.new()
+			await _aloita({"santtu": Vector3(1.6, 0, 1.2)}, SawGame.LINES)
+			var a := []
+			for x: float in [-0.22, -0.1, 0.0, 0.1, 0.22]:
+				a.append(Transform3D(Basis.IDENTITY, Vector3(x, g._top() - 0.1, 0.69)))
+			haut = [["OTE_R", "_r", 0.0135, SawGame.KAHVA_R, a, 0.3], ["OTE_L", "_l", 0.0135, SawGame.KAHVA_L, a, 0.3]]
+		"ranni":
+			g = RanniGame.new()
+			g.state = RanniGame.new_state(0.0, 2.78)
+			await _aloita({"santtu": Vector3(1.5, 0, -1.4)}, RanniGame.LINES)
+			var a := []
+			for k: float in [0.0, 0.5, 1.0]:
+				g._pose_brush(k)
+				a.append(g._cam.transform * g._brush.transform)
+			haut = [["OTE", "_r", 0.0145, Vector3(0, 0.07, 0), a, 0.1]]
+		"ampiaiset":
+			isanta.wasp_nest = Node3D.new()
+			isanta.add_child(isanta.wasp_nest)
+			g = AmpiaisGame.new()
+			g.nest_local = Vector3(0.1, 2.0, 1.4)
+			await _aloita({"santtu": Vector3(-2.6, 0, -1.6)}, AmpiaisGame.LINES)
+			haut = [["OTE", "_r", 0.0305, Vector3.ZERO, [g._cam.transform * g._canm.transform], 0.0]]
+		"terva":  # lapio ja soihtu kamerassa kiinni: tervahaudan työkalut lainatussa pelissä
+			isanta.wasp_nest = Node3D.new()
+			isanta.add_child(isanta.wasp_nest)
+			g = AmpiaisGame.new()
+			await _aloita({"santtu": Vector3(-2.6, 0, -1.6)}, AmpiaisGame.LINES)
+			g._pitch = -0.4
+			await _frames(2)
+			var terva: Node3D = load("res://scripts/tervahauta_game.gd").new()
+			terva._cam = g._cam
+			for laji: String in ["soihtu", "lapio"]:
+				terva._set_hand(laji)
+				for i in terva._varret.size():
+					var v: Array = terva._varret[i]
+					var a := []
+					for k: float in [0.0, 0.5, 1.0]:
+						terva._swing = k * 0.5
+						terva._animate_hand(0.0)
+						a.append(g._cam.transform * terva._hand.transform * (v[0] as Node3D).transform)
+					haut.append([laji + ("_r" if i == 0 else "_l"), "_r" if i == 0 else "_l", v[2], Vector3(0, v[1], 0), a, 0.15])
+				terva._hand = null
+			terva.free()
+	g.set_process(false)
+	for h: Array in haut:
+		var t: Array = g._omat.hae(h[1], h[2], h[3], h[4], h[5])
+		print("HAKU %s %s: hinta %.3f  [%.3f, Vector3%s]" % [p, h[0], t[0], t[1], t[2]])
+
+
+## Omat kädet työkalussa (oma_kadet.gd): käden luu enintään 25 mm otteen paikasta.
+func _kadet(nimi: String) -> void:
+	for lr: String in ["_l", "_r"]:
+		if not g._omat._tyokalut.has(lr):
+			continue
+		var v: float = g._omat.virhe(lr, g._omat._tyokalut[lr])
+		print("KADET %s %s: %.1f mm" % [nimi, lr, v * 1000.0])
+		_ok(v < 0.025, "%s: käsi%s %.0f mm irti otteesta" % [nimi, lr, v * 1000.0])
 
 
 func _katso(p: Vector3) -> void:

@@ -301,7 +301,8 @@ func _look(r: String, uniform := true) -> Dictionary:
 		base["kuka"] = "kyllonen"  # vääpeli Kyllönen puhuu loppuruodun lähikuvassa
 	if r == role:
 		base = {"skin": Color(1.0, 0.92, 0.84), "hair": "Hair_Buzzed", "hair_color": Looks.PLAYER_HAIR, "height": 1.8, "belly": 0.75,
-			"sag": 1.0, "beard": true}
+			"sag": 1.0}
+		base.merge(Looks.PLAYER_PARTA, true)
 	return Sotilas.look(base)
 
 

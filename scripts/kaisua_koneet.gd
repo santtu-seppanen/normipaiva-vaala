@@ -383,13 +383,13 @@ static func puimuri(parent: Node3D) -> Dictionary:
 ## Työkoneen tiedot: kiinnitys ("nostin" = kolmipiste jäykästi, "aisa" = vetoaisa, perävaunu seuraa), työalue
 ## koneen kehyksessä (keskipiste, puolileveys sivulle, puolipituus ajosuuntaan), akselin etäisyys (aisa) ja nimi.
 const IMPLEMENTS := {
-	"niittokone": {"name": "Niittokone", "mount": "nostin", "work": "niitto", "c": Vector3(2.05, 0, 0.9), "hw": 1.75, "hl": 0.35, "speed": 4.2},
-	"karhotin": {"name": "Karhotin", "mount": "nostin", "work": "karhous", "c": Vector3(0, 0, 1.75), "hw": 3.0, "hl": 1.2, "speed": 4.2},
-	"paalain": {"name": "Paalain", "mount": "aisa", "work": "paalaus", "c": Vector3(0, 0, 1.95), "hw": 0.95, "hl": 0.35, "axle": 2.7, "speed": 3.6},
-	"aura": {"name": "Aura", "mount": "nostin", "work": "kynto", "c": Vector3(0.9, 0, 1.6), "hw": 1.5, "hl": 0.6, "speed": 3.6},
-	"aes": {"name": "Äes", "mount": "nostin", "work": "aestys", "c": Vector3(0, 0, 1.15), "hw": 2.25, "hl": 0.8, "speed": 4.2},
-	"kylvokone": {"name": "Kylvökone", "mount": "nostin", "work": "kylvo", "c": Vector3(0, 0, 1.05), "hw": 2.0, "hl": 0.45, "speed": 3.6},
-	"perakarry": {"name": "Viljakärry", "mount": "aisa", "work": "", "c": Vector3.ZERO, "hw": 0.0, "hl": 0.0, "axle": 4.3, "speed": 7.0},
+	"niittokone": {"name": "Niittokone", "gen": "niittokoneen", "mount": "nostin", "work": "niitto", "c": Vector3(2.05, 0, 0.9), "hw": 1.75, "hl": 0.35, "speed": 4.2},
+	"karhotin": {"name": "Karhotin", "gen": "karhottimen", "mount": "nostin", "work": "karhous", "c": Vector3(0, 0, 1.75), "hw": 3.0, "hl": 1.2, "speed": 4.2},
+	"paalain": {"name": "Paalain", "gen": "paalaimen", "mount": "aisa", "work": "paalaus", "c": Vector3(0, 0, 1.95), "hw": 0.95, "hl": 0.35, "axle": 2.7, "speed": 3.6},
+	"aura": {"name": "Aura", "gen": "auran", "mount": "nostin", "work": "kynto", "c": Vector3(0.9, 0, 1.6), "hw": 1.5, "hl": 0.6, "speed": 3.6},
+	"aes": {"name": "Äes", "gen": "äkeen", "mount": "nostin", "work": "aestys", "c": Vector3(0, 0, 1.15), "hw": 2.25, "hl": 0.8, "speed": 4.2},
+	"kylvokone": {"name": "Kylvökone", "gen": "kylvökoneen", "mount": "nostin", "work": "kylvo", "c": Vector3(0, 0, 1.05), "hw": 2.0, "hl": 0.45, "speed": 3.6},
+	"perakarry": {"name": "Viljakärry", "gen": "viljakärryn", "mount": "aisa", "work": "", "c": Vector3.ZERO, "hw": 0.0, "hl": 0.0, "axle": 4.3, "speed": 7.0},
 }
 
 

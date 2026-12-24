@@ -467,7 +467,7 @@ func _build_cart() -> void:
 	_cart.add_child(_dh)
 	_driver = Looks.make(_dh, {"model": "male", "shirt": Color(0.5, 0.48, 0.44), "pants": Color(0.34, 0.32, 0.29), "shoes": Color(0.14, 0.1, 0.07),
 		"hair": Looks.PLAYER.hair, "hair_color": Looks.PLAYER_HAIR, "height": Looks.PLAYER.height, "belly": Looks.PLAYER.belly, "sag": Looks.PLAYER.sag,
-		"bulk": Looks.PLAYER.bulk, "shoulders": Looks.PLAYER.shoulders, "stripes": false, "mpfb_shirt": "long", "mpfb_pants": "long"})
+		"bulk": Looks.PLAYER.bulk, "shoulders": Looks.PLAYER.shoulders, "stripes": false, "mpfb_shirt": "long", "mpfb_pants": "long"}.merged(Looks.PLAYER_PARTA))
 	_driver.play("Sitting_Idle", 0.0)
 	Looks.add_felt_hat(_driver, Color(0.24, 0.21, 0.18))
 	for lr: String in ["_l", "_r"]:

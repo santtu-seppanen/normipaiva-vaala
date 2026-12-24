@@ -7,6 +7,8 @@ extends RefCounted
 
 
 static func kuva(n: Node, polku: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return  # ei piirtoa: ei kuvaa
 	(await otos(n)).save_png(polku)
 
 

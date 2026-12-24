@@ -214,6 +214,28 @@ const NOTE_INK := Color(0.14, 0.17, 0.4)
 const LEATHER := Color(0.36, 0.2, 0.12)
 
 
+## C-kasetti alueeseen r: kuori, värillinen etiketti nimineen, ikkuna ja kaksi kelaa (kulma = kelojen kiertymä).
+static func kasetti(ci: CanvasItem, r: Rect2, nimi: String, vari: Color, kulma := 0.0, font: Font = null) -> void:
+	var u := r.size.y / 50.0
+	box(ci, r, Color(0.13, 0.13, 0.14), int(4 * u), 0, OUTLINE, 1)
+	var et := Rect2(r.position + Vector2(5, 4) * u, Vector2(r.size.x - 10 * u, 32 * u))
+	box(ci, et, Color(0.96, 0.95, 0.9), int(2 * u))
+	ci.draw_rect(Rect2(et.position + Vector2(0, 13 * u), Vector2(et.size.x, 19 * u)), vari)
+	if nimi != "":
+		var f := font if font != null else ThemeDB.fallback_font
+		ci.draw_string(f, et.position + Vector2(3 * u, 10.5 * u), nimi, HORIZONTAL_ALIGNMENT_LEFT, et.size.x - 6 * u, maxi(6, int(10 * u)), Color(0.1, 0.12, 0.3))
+	var kesk := et.position + Vector2(et.size.x / 2.0, 22.5 * u)
+	box(ci, Rect2(kesk - Vector2(25, 7) * u, Vector2(50, 14) * u), Color(0.09, 0.08, 0.08), int(6 * u))
+	for s: float in [-1.0, 1.0]:
+		var c := kesk + Vector2(s * 16 * u, 0)
+		ci.draw_circle(c, 5.5 * u, Color(0.93, 0.93, 0.9))
+		for k in 3:
+			var d := Vector2.from_angle(kulma + k * TAU / 3.0)
+			ci.draw_line(c + d * 1.5 * u, c + d * 5.0 * u, Color(0.1, 0.1, 0.1), maxf(1.0, 1.4 * u))
+	ci.draw_colored_polygon(PackedVector2Array([r.position + Vector2(r.size.x * 0.24, r.size.y - 1), r.position + Vector2(r.size.x * 0.29, 39 * u),
+		r.position + Vector2(r.size.x * 0.71, 39 * u), r.position + Vector2(r.size.x * 0.76, r.size.y - 1)]), Color(0.22, 0.22, 0.24))
+
+
 static func notebook_rect(size: Vector2) -> Rect2:
 	var w := minf(1080.0, size.x - 80.0)
 	var h := minf(660.0, size.y - 120.0)
