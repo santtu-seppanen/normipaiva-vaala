@@ -17,6 +17,10 @@ const TUKKI_LEN := 1.6
 const END_Z := 1.05  # tukin pää pukin ulkopuolella
 const MIN_CUT_Z := 0.5  # pukin jalat z = ±0.4: tätä lähempää ei sahata
 const EYE := Vector3(-0.62, 1.6, 0.74)
+const KAHVA_R := Vector3(-0.39, 0.09, 0)  # käsien paikat sahan pystyputkessa
+const KAHVA_L := Vector3(-0.39, 0.205, 0)
+const OTE_R := [4.189, Vector3(0.2, -0.8, 0.8)]  # [kierto, kyynärpään suunta] (oma_kadet.gd hae)
+const OTE_L := [4.451, Vector3(0.6, -0.3, 0.8)]
 const STROKE := 0.22  # sahan liike uralla ±
 const BIND_TILT := 0.14  # tätä vinommassa saha kiilaa
 const RATE := 0.028  # uran syveneminen sahan kulkemaa metriä kohden
@@ -74,6 +78,8 @@ var _tukki: Node3D
 var _mark: MeshInstance3D
 var _kerf: MeshInstance3D
 var _saw: Node3D
+var _ote_r := {}
+var _ote_l := {}
 var _dust: CPUParticles3D
 var _cut_z := 0.0
 var _depth := 0.0
@@ -196,13 +202,18 @@ func _build_saw() -> void:
 	var orange := Color(0.95, 0.45, 0.05)
 	B.mesh(_saw, B.boxm(Vector3(0.78, 0.035, 0.004)), Vector3(0, 0.0175, 0), Color(0.78, 0.8, 0.83))
 	for x in [-0.39, 0.39]:
-		B.mesh(_saw, B.cyl(0.017, 0.017, 0.32, 8), Vector3(x, 0.16, 0), orange)
-	B.mesh(_saw, B.cyl(0.02, 0.02, 0.8, 8), Vector3(0, 0.32, 0), orange, Vector3(0, 0, 90))
-	B.mesh(_saw, B.cyl(0.024, 0.024, 0.16, 10), Vector3(-0.45, 0.08, 0), Color(0.2, 0.2, 0.22), Vector3(0, 0, 90))
-	B.mesh(_saw, B.sphere(0.045, 10), Vector3(-0.47, 0.1, 0), Color(0.35, 0.22, 0.12))
+		B.mesh(_saw, B.cyl(0.0135, 0.0135, 0.3, 14), Vector3(x, 0.15, 0), orange)
+		B.mesh(_saw, B.sphere(0.0145, 12), Vector3(x, 0.3, 0), orange)
+		B.mesh(_saw, B.cyl(0.006, 0.006, 0.02, 8), Vector3(x, 0.0175, 0), Color(0.3, 0.3, 0.32), Vector3(90, 0, 0))  # terän tappi
+	B.mesh(_saw, B.cyl(0.0135, 0.0135, 0.78, 14), Vector3(0, 0.3, 0), orange, Vector3(0, 0, 90))
 	for mi in _saw.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_saw.visible = false
+	# Molemmat kädet sahan lähimmässä pystyputkessa, vasen ylempänä.
+	_omat = OmaKadet.new(self)
+	_omat.siirto = Vector3(-0.25, 0.02, 0.36)
+	_ote_r = _omat.ote("_r", 0.0135, KAHVA_R, OTE_R[0], OTE_R[1])
+	_ote_l = _omat.ote("_l", 0.0135, KAHVA_L, OTE_L[0], OTE_L[1])
 
 
 func _build_dust() -> void:
@@ -387,6 +398,7 @@ func _tick(delta: float) -> void:
 				_rebuild_tukki()
 				_phase = "mark"
 				_update_task()
+	_omat.paivita(0.3, {"_r": [_ote_r, _saw.transform], "_l": [_ote_l, _saw.transform]} if _saw.visible else {})
 	# Kamera katsoo sahatessa uraa, merkatessa hiiri tähtää vapaasti.
 	if _phase == "saw":
 		var want := _aim_to(Vector3(0.05, _top(), _cut_z))

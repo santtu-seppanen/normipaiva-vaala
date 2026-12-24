@@ -169,7 +169,10 @@ func enter() -> void:
 	walker.position = (spots.ovi[0] as Vector3) + Vector3(-0.8, 0, -0.6)
 	walker.rotation.y = B.yaw_to(Vector3(-1, 0, -0.6))
 	walker.activate()
-	say(bartender, ENTER_LINES[kind])
+	var terve: String = ENTER_LINES[kind]
+	if get_parent().has_method("kellon_mukaan"):  # main.gd: "Iltaa" päivällä "Päivää"
+		terve = get_parent().kellon_mukaan(terve)
+	say(bartender, terve)
 	musiikki.aloita()
 	if stage_snake != null:
 		stage_snake.new_show()  # esitys alkaa alusta: yläosa päällä, riisuminen STRIP_AT:n jälkeen

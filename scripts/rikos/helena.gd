@@ -721,7 +721,7 @@ func options(who: String, o: Array) -> void:
 			syy = "Mopo on liian kaukana: tuo se aseman pihaan"
 		o.append(game._opt("helena_lahe", "Kylmät on kassissa. Hyppää mopon taakse!", syy == "", syy, true))
 		if syy != "" and kylmat_day != game.day and (game.beers > 0 or game.viina_pullot > 0):
-			o.append(game._opt("helena_lampimat", "Repussa ois kaljaa..."))
+			o.append(game._opt("helena_lampimat", "Repussa ois %s..." % ("kaljaa" if game.beers > 0 else "viinaa")))
 	o.append(game._opt("helena_juttu", "Mistä sää oot?"))
 	o.append(game._opt("helena_ei", "Pitää mennä."))
 

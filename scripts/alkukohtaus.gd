@@ -1014,7 +1014,7 @@ func _tiepoly(auto: Node3D) -> void:
 
 # --- 7. Paapelin piha ja nimiruutu ----------------------------------------------------------------------------
 
-## Paapelin takapiha: taksi tuo sankarin pihatietä mökin taakse (pysäköinti, Paapelin mopo ja droonialusta), jättää
+## Paapelin takapiha: taksi tuo sankarin pihatietä mökin taakse (pysäköinti, Paapelin mopo ja RC-helikopterin alusta), jättää
 ## hänet kassin kanssa takapihalle ja kääntyy takaisin pihatielle (mokki.gd RIDE_LOCAL -> takaseinä). Kamera mökin
 ## takanurkalla katsoo pihatielle. Lopuksi nimiruutu samaan kuvaan. Koordinaatit mökin paikallisia (+Z = kuisti ja järvi,
 ## -Z = takapiha ja tie), korkeus Mokki.h.

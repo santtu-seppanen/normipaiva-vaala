@@ -129,7 +129,7 @@ const LINES := {
 		"tulee": ["Vedä naru kunnolla, se on vanha kone.", "Mää kattelen tästä vierestä."],
 		"kesken": ["Suoria rivejä! Ei mitään kiemuroita.", "Kivistä varo, terä on ainut.", "Jätit raidan väliin. Tuolta!",
 			"Ei se nopeammin leikkaa, vaikka juokset."],
-		"valmis": "Nyt näyttää pihalta. Airbnb-kuviin kelpaa.",
+		"valmis": "Nyt näyttää pihalta. Kelpaa vuokralaisille näyttää.",
 		"huuto": ["Nurmikko ei leikkaa itseään!", "Leikkuri odottaa päädyssä!"],
 	},
 	"savusauna": {
@@ -212,17 +212,17 @@ const LINES := {
 }
 ## Santun hermojen mukaiset huudot kuistilta (hommia tekemättä).
 const HERMO_LINES := [
-	["Joko ne hommat alkaa? Mää kattelen täältä.", "Superhost en oo ilmaseks.", "Hommat ei tee itteään."],
+	["Joko ne hommat alkaa? Mää kattelen täältä.", "Vuokraisäntä en oo ilmaseks.", "Hommat ei tee itteään."],
 	["Kahvikin loppu, ku joku vaan makoilee.", "Tää ei oo mikään hotelli. Hommiin!", "Mää alan kohta hermostua."],
 	["Viimenen varotus: hommat tehdään tai lähetään!", "Pekka on yhen puhelun päässä!", "Mää soitan kohta Pekalle."],
 ]
 ## Santun arvostelut (tähdet -> teksti). Tekstit eivät kerro häädöstä: se tulee perään (HAATO), vain kun häädettiin (V-343).
 const REVIEWS := {
 	1: ["Vieras ei tehnyt mitään. Makoili ja söi jääkaapin tyhjäksi. Ei suositella.",
-		"Laiskin vieras viiteen vuoteen.", "Hommat jäi tekemättä. Superhost suosittelee kotiin jäämistä."],
+		"Laiskin vieras viiteen vuoteen.", "Hommat jäi tekemättä. Vuokraisäntä suosittelee kotiin jäämistä."],
 	# Yksi tähti, vaikka jotain tehtiin: ei "ei tehnyt mitään".
 	-1: ["Teki pari hommaa ja jätti loput. Ei suositella.",
-		"Aloitti hyvin, mutta loppu jäi kesken.", "Vähän tehtiin, paljon makoiltiin. Superhost on pettynyt."],
+		"Aloitti hyvin, mutta loppu jäi kesken.", "Vähän tehtiin, paljon makoiltiin. Vuokraisäntä on pettynyt."],
 	# Yksi tähti, kun tehtiin vain lisähommia (lista koskematta): %s = lisa_maara ("kaksi lisähommaa").
 	-2: ["Teki %s, mutta lapun hommat jäi. Lappu ensin, sitten muut.",
 		"Ahkera vieras, mutta ei tehnyt sitä mitä pyydettiin (%s). Lue lappu."],
@@ -593,7 +593,7 @@ const SAW_LINES := {
 	"short": [["santtu", "Lyhyt tuli. No, palaa lyhytkin."], ["santtu", "Tulitikkuja sahaat?"]],
 	"long": [["santtu", "Pitkä pölkky. Ei mahdu pesään."], ["santtu", "Tuo on puolikas tukki."]],
 	"crooked": [["santtu", "Vinoon meni. Muista halkoessa kumpi pää alas."], ["santtu", "Vino pää. Ei se pesässä haittaa."]],
-	"straight": [["santtu", "Suora ku viivotin."], ["santtu", "Suora leikkaus. Airbnb-kuviin kelpais."]],
+	"straight": [["santtu", "Suora ku viivotin."], ["santtu", "Suora leikkaus. Vuokraisäntä on tyytyväinen."]],
 	"new_log": [["santtu", "Tukki loppu. Uus pinosta."], ["santtu", "Seuraava tukki."]],
 	"gust": [["santtu", "Puuska! Pidä saha suorassa."], ["santtu", "Likaselta puhaltaa taas."]],
 	"idle": [["santtu", "Sahaa, sahaa. Ei se itestään katkea."], ["santtu", "Joko kahvitauko? Ei vielä."]],
@@ -642,28 +642,25 @@ const CHOP_LINES := {
 const B := preload("res://scripts/build.gd")
 
 
-## Huussin sanko, halkosyli tai kahvikuppi käteen.
-## Kantotavan ote on_foot.set_held:lle: kahvikuppi sylinteriotteessa (scripts/ote.gd), muut kiinni luussa.
+const Kanto := preload("res://scripts/kanto.gd")
+
+
+## Kantotavan ote on_foot.set_held:lle: kahvikuppi sylinteriotteessa (scripts/ote.gd), sanko ja halot kanto.gd:n otteessa.
 static func held_grip(kind: String) -> Dictionary:
 	if kind == "kahvi":
 		return {"r": 0.0375, "at": Vector3(0, 0.045, 0)}
-	return {}
+	return {"kanto": kind} if kind in ["sanko", "halot"] else {}
 
 
+## Huussin sanko, halkosyli tai kahvikuppi käteen.
 static func held_model(kind: String) -> Node3D:
-	var n := Node3D.new()
 	match kind:
 		"sanko":
-			B.mesh(n, B.cyl(0.14, 0.11, 0.26, 12), Vector3(0, -0.2, 0), Color(0.55, 0.56, 0.58))
-			B.mesh(n, B.cyl(0.13, 0.13, 0.01, 12), Vector3(0, -0.08, 0), Color(0.3, 0.22, 0.1))
-			B.tube(n, Vector3(-0.13, -0.08, 0), Vector3(0, 0.02, 0), 0.006, Color(0.4, 0.4, 0.42))
-			B.tube(n, Vector3(0, 0.02, 0), Vector3(0.13, -0.08, 0), 0.006, Color(0.4, 0.4, 0.42))
+			return Kanto.sanko()
 		"halot":
-			for k in 5:
-				var h := B.mesh(n, B.cyl(0.06, 0.06, 0.4, 5), Vector3(-0.1 + (k % 3) * 0.1, -0.05 + (k / 3) * 0.1, -0.12),
-					Color(0.72, 0.58, 0.38) if k % 2 else Color(0.62, 0.48, 0.3))
-				h.rotation.z = PI / 2.0
-		"kahvi":  # akseli origossa: otetaan sylinteriotteeseen (held_grip)
-			B.mesh(n, B.cyl(0.04, 0.035, 0.09, 10), Vector3(0, 0.045, 0), Color(0.95, 0.95, 0.92))
-			B.mesh(n, B.cyl(0.036, 0.036, 0.005, 10), Vector3(0, 0.085, 0), Color(0.15, 0.08, 0.03))
+			return Kanto.halot()
+	var n := Node3D.new()
+	if kind == "kahvi":  # akseli origossa: otetaan sylinteriotteeseen (held_grip)
+		B.mesh(n, B.cyl(0.04, 0.035, 0.09, 10), Vector3(0, 0.045, 0), Color(0.95, 0.95, 0.92))
+		B.mesh(n, B.cyl(0.036, 0.036, 0.005, 10), Vector3(0, 0.085, 0), Color(0.15, 0.08, 0.03))
 	return n

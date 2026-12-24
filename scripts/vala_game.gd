@@ -164,7 +164,8 @@ func _build_people() -> void:
 				"belly": float((i * 3) % 4) * 0.2}
 			if i == ME:
 				base = {"skin": Color(1.0, 0.92, 0.84), "hair": "Hair_Buzzed", "hair_color": Looks.PLAYER_HAIR, "height": 1.8, "belly": 0.75,
-					"sag": 1.0, "beard": true}
+					"sag": 1.0}
+				base.merge(Looks.PLAYER_PARTA, true)
 			var ch := _soldier(base)
 			var lakki := Sotilas.cap(ch)
 			ch.position = Vector3(_x(c), 0, -r * DZ)
