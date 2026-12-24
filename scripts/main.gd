@@ -25198,7 +25198,7 @@ func _maybe_screenshot() -> void:
 			var oc := Camera3D.new()
 			oc.far = 2000.0
 			add_child(oc)
-			oc.look_at_from_position(mopo_trip.to_global(Vector3(700, 260, -760)), mopo_trip.to_global(Vector3(820, 130, -930)))
+			oc.look_at_from_position(mopo_trip.to_global(vl.hotel_door + Vector3(-45, 45, 60)), mopo_trip.to_global(vl.hotel_door))
 			oc.current = true
 			await snap.call("_keskusta.png")
 			oc.current = false
