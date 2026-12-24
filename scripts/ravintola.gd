@@ -744,11 +744,11 @@ static func telkkari() -> Node3D:
 
 ## Nahkasohva tai -nojatuoli (paikkoja 1): pehmustetut istuin- ja selkätyynyt, pyöreät käsinojat ja puujalat. Takapinta z = 0, etu +Z,
 ## istuimen yläpinta 0,43. lev = ulkomitta käsinojineen.
-static func nahkasohva(lev := 2.4, paikkoja := 3, c := Color(0.3, 0.15, 0.09), tormays := true) -> Node3D:
+static func nahkasohva(lev := 2.4, paikkoja := 3, c := Color(0.3, 0.15, 0.09), tormays := true, kangas: Material = null, runko: Material = null) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Nahkasohva"
-	var m := paallinen(c)
-	var tumma := paallinen(c.darkened(0.18))
+	var m: Material = kangas if kangas != null else paallinen(c)
+	var tumma: Material = runko if runko != null else paallinen(c.darkened(0.18))
 	S.osa(n, S.pehmuste(Vector3(lev - 0.06, 0.2, 0.76), 0.03), Vector3(0, 0.2, 0.42), tumma)
 	S.osa(n, S.pehmuste(Vector3(lev - 0.1, 0.66, 0.15), 0.05), Vector3(0, 0.44, 0.08), tumma)
 	var w := (lev - 0.36) / paikkoja
