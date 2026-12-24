@@ -634,6 +634,7 @@ static func neon(teksti: String, c: Color, koko := Vector2(0.9, 0.35), kehys := 
 			S.osa(n, B.sphere(0.0085, 8), Vector3(s * x, t * y, 0.045), hm)
 	var l := S.teksti(n, teksti, Vector3(0, 0, 0.05), int(koko.y * 62), c)
 	l.shaded = false
+	S.sovita(l, koko.x - 0.2)
 	l.outline_size = 6
 	l.outline_modulate = Color(c.r, c.g, c.b, 0.35)
 	return n

@@ -9,6 +9,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Juomat := preload("res://scripts/juomat.gd")
+const Kipsi := preload("res://scripts/kipsi.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -396,6 +397,7 @@ func _julisteet() -> void:
 	S.laatikko(l, Vector3(2.3, 0.02, 0.012), Vector3(0, 0.275, 0.006), K.kangas(Color(0.78, 0.75, 0.67), 5))
 	var t := S.teksti(l, BAND.to_upper(), Vector3(0, -0.01, 0.0085), 40, Color(0.5, 0.07, 0.07))
 	t.font = B.sys_font(PackedStringArray(["Impact", "DejaVu Sans Condensed", "Liberation Sans Narrow", "Arial Black"]), 800)
+	S.sovita(t, 2.05)
 	var e := S.Era.new()
 	for s: float in [-1.0, 1.0]:
 		e.lierio(0.012, 0.012, 0.012, Vector3(s * 1.12, 0.26, 0.012), Color(0.55, 0.55, 0.57), Vector3(90, 0, 0), 12)
@@ -837,9 +839,7 @@ func _build_people() -> void:
 	make.play("Sitting_Idle", 0.0)
 	Pose.seat(make, Vector3(1, 0, 0), Vector3(-3.88, 0.43, 1.2))
 	Pose.feet_to_floor(make, 0.0, Vector3(1, 0, 0))
-	var kipsi := Node3D.new()
-	B.mesh(kipsi, B.cyl(0.045, 0.04, 0.2, 12), Vector3(0, 0.07, 0), Color(0.95, 0.95, 0.93))
-	make.attach("hand_r", kipsi, Vector3(0, 0, 0))
+	Kipsi.ranne(make, "r", ["PETE", "Jonna"])
 	for c: Node3D in [jonna, pete, make]:
 		_bubbles[c] = B.bubble(c, Vector3(0, 1.95 if c != make else 1.45, 0), Color.WHITE, 0.6)
 

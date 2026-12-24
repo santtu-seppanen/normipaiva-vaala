@@ -74,6 +74,7 @@ var _people: Array[Node3D] = []
 var _bubbles := {}
 var _sign: Label3D
 var _board: Label3D
+var _board_px := 0.01  # taulun tekstin peruskoko, set_board sovittaa siitä taulun leveyteen
 var _flicker: OmniLight3D
 var _tubes: Array[MeshInstance3D] = []  # välkkyvän valaisimen putket
 var _ikkunat: Array[Node3D] = []  # taivas ikkunoissa kellon mukaan
@@ -127,8 +128,10 @@ func leave() -> void:
 
 
 func set_board(text: String) -> void:
-	if _board != null:
+	if _board != null and _board.text != text:  # main.gd kutsuu joka ruudulla
 		_board.text = text
+		_board.pixel_size = _board_px
+		S.sovita(_board, 1.84)  # taulun sisäleveys 1,96 m: pitkä juna-rivi pienenee mahtumaan
 
 
 func person(i: int) -> Node3D:
@@ -299,8 +302,7 @@ func _build_furniture() -> void:
 	for i in 6:
 		S.laatikko(self, Vector3(1.9, 0.004, 0.002), Vector3(bx2, 2.55 - i * 0.155, -HALF.y + 0.065), B.mat(Color(0.16, 0.2, 0.36)))
 	_board = S.teksti(self, "LÄHTEVÄT JUNAT", Vector3(bx2, 2.2, -HALF.y + 0.068), 22, Color(1.0, 0.85, 0.2))
-	_board.width = 360.0
-	_board.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_board_px = _board.pixel_size
 	S.aseta(self, S.aikataulu("AIKATAULU", Vector2(0.62, 0.86), Color(0.05, 0.42, 0.26), 4), Vector3(-3.35, 1.78, -HALF.y))
 	# Kaakeliuuni takanurkassa viistosti huoneeseen päin.
 	S.aseta(self, S.kaakeliuuni(0, 2.85, Color(0.74, 0.85, 0.76)), Vector3(HALF.x - 0.58, 0, -HALF.y + 0.58), Vector3(-1, 0, 1))
