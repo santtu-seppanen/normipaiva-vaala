@@ -182,11 +182,11 @@ func _build_stander(g: Node3D) -> void:
 	var roll := _rollator()
 	roll.position = Vector3(0, 0, ROLL_Z)
 	_stand.add_child(roll)
-	_hooked_cane = _cane()
+	_hooked_cane = keppi()
 	_hooked_cane.position = Vector3(-GRIP.x - 0.05, GRIP.y + 0.012, GRIP.z + 0.05)
 	_hooked_cane.rotation.y = -PI / 2.0
 	roll.add_child(_hooked_cane)
-	_hand_cane = _cane()
+	_hand_cane = keppi()
 	_hand_cane.visible = false
 	add_child(_hand_cane)
 	_ote = Ote.solve(g, "_r", CANE_R, CANE_OTE, Ote.fit(g, "_r", CANE_R, CANE_OTE))
@@ -269,7 +269,7 @@ func _wheel(r: Node3D, at: Vector3, tire: Color, hub: Color) -> void:
 
 ## Kävelykeppi: tumma puuvarsi, käyrä koukkukahva ja kumitulppa. Origo kahvan kaaren päällä (kämmen),
 ## varsi -Y:hen, koukku +Z:aan.
-func _cane() -> Node3D:
+static func keppi() -> Node3D:
 	var c := Node3D.new()
 	var wood := Color(0.3, 0.17, 0.08)
 	var r := 0.045
