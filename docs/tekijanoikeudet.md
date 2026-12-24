@@ -138,6 +138,8 @@
 
 ## Mopot
 
+Alkuvideon puhelinkoppi (`alkulavaste.gd koppi`) on mallinnettu itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): `Hervanta telephone booth 2.JPG` ja sen rajattu versio.
+
 Mopojen mallit (`mopo_malli.gd`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): luokka
 Category:Tunturi mopeds, tiedostot `Tunturi_mopes_1972.jpg`, `Pappa-Tunturi_(01).jpg`, `Pappa-Tunturi_(02).jpg`,
 `Tunturi_Sport_50cc.jpg`, `Tunturi82.JPG`, `Tunturi-tiger-8547721076fabbaa-large.jpg` ja `Tiger_aqua.jpg` sekä
