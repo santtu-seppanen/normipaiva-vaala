@@ -894,14 +894,38 @@ ympäristössä n. 1,7 h (`GODOT_AIKARAJA=7000`), yksi osa 10–25 min.
 `tools/testit/aja.sh scene cutscenet` ajaa välianimaatiot peräkkäin oikeissa paikoissaan (`--cut=` nimet tai ryhmät
 `matkat`, `mokki`, `neittava`, `vaala`, `kajaani`). Kun ympäristömuuttuja `CUT_KUVAT` on kansio, jokaisesta välianimaatiosta tallentuu
 kuva `CUT_VALI` sekunnin välein (oletus 2,5; `tools/testit/cut_kuvaaja.gd`, kytketty `cutscene.gd _begin`:iin), myös muissa testeissä
-(`porukka`, `tuparit`, `yovahti`...). `tools/testit/cut_arkki.sh ulos.png kuvat...` kokoaa ne arkiksi. Saunomista ei kuvata.
+(`porukka`, `tuparit`, `yovahti`...). `tools/testit/cut_arkki.sh ulos.png kuvat...` kokoaa ne arkiksi. Saunomista ja Pentin kyytiä ei
+kuvata niillä.
+
+Saunat ja Pentin BangBus kuvataan omalla testillään: `AJO_KIINTEA_FPS=8 KUVAVALI=0.5 tools/testit/aja.sh --kiintea scene kohtauskuvat`
+(`tools/testit/kohtauskuvat.gd`). Kohtaukset ovat savusauna, sisäsauna, ensilöylyt, Helena Paapelin tynnyrisauna, tynnyrin kuljetus, Uiton sauna
+Santun ja Helenan kanssa, Pentin kyyti ja kiertue. `KOHTAUS=savusauna,pentti_ride` rajaa niitä. Kuva tallentuu `KUVAVALI` sekunnin välein
+kohtauksen omalla kellolla (`<kohtaus>_<sekunnit×10>.png`). Vaalan kohtaukset (Uitto, Pentin kyyti) ajetaan viimeisinä mopolla Vaalaan:
+Pentin kyyti kuvataan pelimaailman autosta Zabukin parkissa kuten pelissä. `--kiintea` pitää kohtauksen kellon, ajastimet ja tweenit
+tahdissa (ilman sitä kuvat hyppivät ajassa). `AJO_KIINTEA_FPS` harventaa tahtia: 8 kuvaa sekunnissa riittää kuvasarjaan ja nopeuttaa ajoa.
+Tilavuussumu (saunan höyry) tekee ajosta hitaan: koko savusauna n. 10 min.
 
 Puhekuplat pysyvät yläpalkin alla ja ruudun sivujen sisällä (`bubble.gd _palkin_alle`), eivätkä ne kasva kaukopolttovälillä, joten
 kohtauksen koodin ei tarvitse varoa pitkää repliikkiä lähikuvassa.
 
 Otsikko on ruudun keskellä, ellei kohtaus nosta sitä yläpalkin alle (`cutscene.gd _otsikko_nosta`; `_farm_title` nostaa aina). Nosta se,
-kun hahmot ovat kuvan keskellä. `_begin` palauttaa keskelle. Kohtauksen aikana valo ei seuraa kelloa: testissä kutsutaan `main._day_rhythm()`
-ennen aloitusta, ja `_iltavalo()` antaa matalan auringon värin (linnan ilta).
+kun hahmot ovat kuvan keskellä. Hahmon viereen sen saa `_otsikko_x`:llä (vaakasuora alku ja leveys); saunan aloituskuva laskee hahmon
+paikan ja panee otsikon tyhjälle puolelle. Laskettu rajaus: `_rajaa_kuva(p, kohde, vain_yla)` kääntää kameraa look_atin jälkeen niin, että
+piste osuu ruudulla haluttuun kohtaan (tai vain yläpalkin alle). Saunassa pää pysyy sillä kuvassa (V-647). `_begin` palauttaa keskelle. Kohtauksen aikana valo ei seuraa kelloa: testissä kutsutaan `main._day_rhythm()`
+ennen aloitusta, ja `_iltavalo()` antaa matalan auringon värin (linnan ilta). Aikaviiveen saa `_kello_valo(min)`:llä: se asettaa pelin
+kellon ja ajaa päivänkierron (aurinko, taivas, katuvalot) myös kohtauksen aikana (Pentin kyyti ja kiertue). Palauta kello lopussa.
+
+Saunan tunnelma (`cutscene.gd sauna_relax`): tilavuussumu (`Environment.volumetric_fog`, tiheys 0, ambient_inject 0) palautetaan
+`_end`:ssä. Huoneessa on matala usva (FogVolume-laatikko `usva`, kohinatekstuuri `NoiseTexture3D`, tiheys `SAUNA_USVA`) ja
+löylyn pilvi (FogVolume-ellipsoidi `pilvi`, `loylypilvi` kauhan heitossa): pilvi kasvaa ja nousee kivistä usvaan, usva
+paksunee ja laskeutuu pohjatasolle. Ikkunasta on keila (SpotLight, `light_volumetric_fog_energy`), ja kiukaan ja ikkunan
+valon sironta on rajattu, ettei kuva haalistu. Hiilistä lentää kipinöitä, kun asettelussa on `coals`. Hiki: `_hiki(hahmo,
+määrä)` laskee ihon `rough`-arvoa (`mpfb_skin.gdshader`) kohti 0,26 löylyjen myötä. Asettelu voi rajata efektejä:
+`"keila": false` ja `"usva": kerroin` (tynnyrisauna: ahtaassa huoneessa kamera on usvan sisällä). Kamera pitää oman ja
+vieraan pään yläpalkin alla (`paat_rajaus`, myös ovikuvassa tulijan pää). Tynnyrisaunan saapumisessa
+(`tynnyri_saapuminen`) kamera zoomaa puhetta varten saapumiskuvan paikalta (`_zoomaa_kolmikko`: kapein fov, jolla
+kolmikko ja pisimmän repliikin kupla mahtuvat palkkien väliin), koska lähempää ei löydy paikkaa, jossa laavun männyt
+eivät ole edessä.
 
 ### Matkojen välianimaatiot
 
