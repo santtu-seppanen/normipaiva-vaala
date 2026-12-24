@@ -84,7 +84,7 @@ func vaihda(laji: String) -> void:
 func sovita_ote() -> void:
 	_kasi.clear()
 	for lr: String in ["_l", "_r"]:
-		var opts := {"oblique": vinous}
+		var opts := {"oblique": vinous, "sivuava": true}
 		_ote[lr] = Ote.solve(ch, lr, Mallit.OTE_R, opts, Ote.fit(ch, lr, Mallit.OTE_R, opts))
 		if not (_ote[lr] as Dictionary).is_empty():
 			ch.set_grip(lr, _ote[lr].rots)

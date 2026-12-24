@@ -342,6 +342,7 @@ static func korjaa(ch: Node3D) -> int:
 				muisti.erase(c)
 				continue
 			var before: float = r[0]
+			var mika: String = r[3]
 			var bones := [ps[a].bi, ps[b].bi, ps[c].bi]
 			var anim := _save(sk, bones)
 			if muisti.has(c):
@@ -404,7 +405,7 @@ static func korjaa(ch: Node3D) -> int:
 			muisti[c] = d
 			n += 1
 			if loki:
-				print("LAPIMENOT %s %s: %.1f mm -> %.1f mm (%s)" % [ch.name, c, before * 1000.0, (r[0] as float) * 1000.0, r[3]])
+				print("LAPIMENOT %s %s: %.1f mm (%s) -> %.1f mm (%s)" % [ch.name, c, before * 1000.0, mika, (r[0] as float) * 1000.0, r[3]])
 	return n
 
 
