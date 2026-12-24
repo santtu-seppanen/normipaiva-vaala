@@ -107,7 +107,9 @@ void fragment() {
 	}
 	ALBEDO *= 1.0 + laine_varjo * laine_v;
 	float sisalla = 0.0;
+	float sisapinta = FRONT_FACING ? 0.0 : 1.0;  // tukan sisäpinta ei kiillä: niskakärjen läpi näkyvä toinen puoli loisti auringossa harmaana
 	if (sisus > 0.5) {
+		sisapinta = 0.0;
 		NORMAL = FRONT_FACING ? NORMAL : -NORMAL;  // Godot kääntää takapuolen normaalin: takaisin kampauksen omaksi
 		sisalla = smoothstep(0.05, 0.35, -dot(NORMAL, VIEW));
 	}
@@ -126,6 +128,6 @@ void fragment() {
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = karheus;
-	SPECULAR = kiilto * (1.0 - 0.9 * sisalla);
+	SPECULAR = kiilto * (1.0 - 0.9 * max(sisalla, sisapinta));
 	METALLIC = metalli;
 }

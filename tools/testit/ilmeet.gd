@@ -1,7 +1,8 @@
 extends Node3D
 ## Kasvojen ilmeet (scripts/ilmeet.gd): koontikuva jokaisesta ilmeestä edestä, vinosta ja sivulta, ja jokaisesta kanavasta edestä.
 ## tools/testit/aja.sh tscn tools/testit/ilmeet.tscn [--hahmot=santtu,sinikka] [--iso=nauru,tuska] [--esitys]
-##   --iso: lisäksi täysikokoinen lähikuva näistä ilmeistä edestä ja sivulta
+##   --hahmot: hahmon nimi (_look) tai vartalotyyppi (f_norm, m_old, ...)
+##   --iso: lisäksi täysikokoinen lähikuva näistä ilmeistä edestä ja sivulta, kanavista (esim. suu_auki) täysillä viistosta
 ##   --muunnelmat: säätöapu, suun lähikuva usealla painoyhdistelmällä (MUUNNELMAT)
 ##   --esitys: ei kuvia, vaan ilmeet vaihtuvat räpytyksen ja puheen kanssa (videota varten: aja.sh --video tscn ...)
 ## Tulostaa ILMEET-rivit: yhdistettyjen pisteiden määrä, mittakaava, jokaisen kanavan suurin siirto paistetusta verkosta,
@@ -84,7 +85,11 @@ func _look(n: String) -> Dictionary:
 			l = ((load("res://scripts/kajaani_baari_interior.gd") as GDScript).get_script_constant_map()["STRIPPARI_LOOK"] as Dictionary).duplicate()
 			l["cap"] = ""
 			return l
-		_: l = Looks.JUNTTI.duplicate()
+		_:
+			if n.begins_with("f_") or n.begins_with("m_"):  # vartalotyyppi (assets/characters/mpfb/<tyyppi>.glb)
+				l = {"model": "female" if n.begins_with("f_") else "male", "mpfb_kind": n}
+			else:
+				l = Looks.JUNTTI.duplicate()
 	l["cap"] = ""
 	l.erase("glam")
 	return l
@@ -241,6 +246,8 @@ func _koonti(n: String, c: Node3D, ilm: Node) -> void:
 		ilm.aseta({kan[i]: 1.0}, 1.0, true)
 		teksti.text = String(kan[i])
 		var img: Image = await _kuva()
+		if isot.has(kan[i]):
+			img.save_png("%s/%s_%s_viisto.png" % [out, n, kan[i]])
 		img.resize(RUUTU, RUUTU, Image.INTERPOLATE_LANCZOS)
 		img.convert(Image.FORMAT_RGBA8)
 		arkki2.blit_rect(img, Rect2i(0, 0, RUUTU, RUUTU), Vector2i((i % sar) * RUUTU, (i / sar) * RUUTU))

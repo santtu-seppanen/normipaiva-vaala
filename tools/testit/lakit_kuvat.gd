@@ -1,11 +1,13 @@
 extends Node3D
 ## Päähineet läheltä (scripts/lakit.gd): jokainen laji eri päissä (lyhyt tukka, jakaus, pitkä tukka naisella, kalju) edestä
 ## viistosti, sivulta, takaa ja ylhäältä. Tarkistaa, että lakki on kiinni päässä (reunus ohimoiden kohdalla) eikä pää tai tukka
-## tule kuvun läpi. Ajo: tools/testit/aja.sh tscn tools/testit/lakit_kuvat.tscn [kansio] [--laji=poliisi]
+## tule kuvun läpi. Hupihatut (--laji=hupi: Karhu-koppa, Rambo-peruukki, 12-päkin kypärä) vain kuvataan.
+## Ajo: tools/testit/aja.sh tscn tools/testit/lakit_kuvat.tscn [kansio] [--laji=poliisi]
 
 const Asento := preload("res://tools/testit/asento.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Lakit := preload("res://scripts/lakit.gd")
+const Hatut := preload("res://scripts/hatut.gd")
 const Pose := preload("res://scripts/pose.gd")
 const PAAT := [
 	{"shirt": Color(0.12, 0.16, 0.3), "pants": Color(0.1, 0.12, 0.22), "hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.25, 0.15), "height": 1.84},
@@ -33,7 +35,21 @@ static func lajit() -> Dictionary:
 		"kaksikolkka": func(c: Node3D) -> Node3D: return Lakit.kaksikolkka(c),
 		"latsa": func(c: Node3D) -> Node3D: return Lakit.latsa(c),
 		"erahattu": func(c: Node3D) -> Node3D: return Lakit.erahattu(c),
+		"hupi_koppa": func(c: Node3D) -> Node3D: return hupi(c, "koppa"),
+		"hupi_rambo": func(c: Node3D) -> Node3D: return hupi(c, "rambo"),
+		"hupi_ritari12": func(c: Node3D) -> Node3D: return hupi(c, "ritari12"),
+		"hupi_sankko": func(c: Node3D) -> Node3D: return hupi(c, "sankko_puuilo"),
 	}
+
+
+## Hupihatut (hatut.gd) ja Karhu-koppa: vain kuvat, koska ne eivät ole kupuja (peruukki, laatikko).
+static func hupi(c: Node3D, id: String) -> Node3D:
+	if id == "koppa":
+		Looks.add_koppa(c)
+	else:
+		Hatut.add(c, id)
+	return null
+
 
 var vikoja := 0
 
@@ -79,7 +95,7 @@ func _ready() -> void:
 			print("AIKA %s pää %d: puku %.1f ms" % [laji, i, (Time.get_ticks_usec() - t0) / 1000.0])
 		for i in 6:
 			await get_tree().process_frame
-		for i in hahmot.size():
+		for i in (0 if laji.begins_with("hupi") else hahmot.size()):
 			_tarkista(laji, i, hahmot[i][0], hahmot[i][1])
 		for k: Array in [["etu", Vector3(-0.35, 0.12, -1.0)], ["sivu", Vector3(-1.0, 0.02, 0.05)], ["taka", Vector3(0.5, 0.25, 1.0)], ["yla", Vector3(-0.2, 1.0, -0.75)]]:
 			for i in hahmot.size():  # kukin pää omana kuvanaan: sivukuvassa muut eivät ole edessä

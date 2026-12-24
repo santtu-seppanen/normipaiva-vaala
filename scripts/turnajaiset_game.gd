@@ -15,6 +15,8 @@ signal finished(tulos: Dictionary)
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Pose := preload("res://scripts/pose.gd")
+const Muoto := preload("res://scripts/muoto.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const MG := preload("res://scripts/mg_draw.gd")
@@ -29,6 +31,7 @@ const LANE := 0.65
 const REACH := 1.45  # peitsen kärki mopon keskipisteen edessä
 const VARSI_R := 0.013  # peitsen varren säde
 const GRIP := Vector3(0.30, 1.27, -0.24)  # ote peitsestä mopon kehyksessä (-Z eteen)
+const REMMI_LEV := 0.014  # kilven remmin puolileveys
 const KILPI_VALI := 0.105  # kilven levy kyynärvarren akselista
 const BUTT := 0.32  # varren perä otteen takana
 const V_MAX := 10.0  # m/s, turnausmopon huippu (ei 60 km/h)
@@ -291,11 +294,44 @@ func _kilpi(rd: Dictionary) -> void:
 	B.mesh(k, tm, Vector3(0, 0.004, 0), pelti.darkened(0.25))  # taitettu reuna
 	B.mesh(k, B.cyl(0.012, 0.012, 0.03, 8), Vector3(0, 0.065, 0), Color(0.12, 0.12, 0.13))  # nupin varsi
 	B.mesh(k, B.cyl(0.03, 0.03, 0.014, 12), Vector3(0, 0.085, 0), Color(0.12, 0.12, 0.13))  # nuppi
-	var syv := KILPI_VALI + 0.056
-	for s: float in [-1.0, 1.0]:  # nahkaremmit kyynärvarren ympäri
-		B.mesh(k, B.boxm(Vector3(0.03, 0.005, 0.125)), Vector3(s * 0.06, -syv, 0), Color(0.3, 0.2, 0.12))
-		for e: float in [-1.0, 1.0]:
-			B.mesh(k, B.boxm(Vector3(0.03, syv, 0.005)), Vector3(s * 0.06, -syv / 2.0, e * 0.06), Color(0.3, 0.2, 0.12))
+	# Nahkaremmit kyynärvarren ympäri: kiristetty kaari levystä mitatun hihan yli ja takaisin levyyn.
+	var iho := PackedVector3Array()
+	for q in Pose.limb_points(ch, k, ["lowerarm_l", "hand_l"], 0, null, null, true):
+		if q.y < 0.0 and absf(q.x) < 0.09:
+			iho.append(q)
+	var nahka := StandardMaterial3D.new()
+	nahka.albedo_color = Color(0.3, 0.2, 0.12)
+	nahka.roughness = 0.75
+	var m := Muoto.new()
+	for s: float in [-1.0, 1.0]:
+		var x := s * 0.06
+		var kuori := PackedVector2Array([Vector2(-0.055, 0.0), Vector2(0.055, 0.0)])
+		for q in iho:
+			if absf(q.x - x) < REMMI_LEV + 0.004:
+				kuori.append(Vector2(q.z, q.y))
+		if kuori.size() < 5:  # ilman paistettua verkkoa (headless): arvio kyynärvarren paksuudesta
+			for t in 9:
+				kuori.append(Vector2.from_angle(-PI * t / 8.0) * 0.045 + Vector2(0, -KILPI_VALI))
+		kuori = Geometry2D.convex_hull(kuori)
+		kuori = Geometry2D.offset_polygon(kuori, 0.003, Geometry2D.JOIN_ROUND)[0]
+		# Kaari järjestyksessä levyn toiselta reunalta toiselle (levyn takana oleva osa pois).
+		var kaari: Array = []
+		for p2 in kuori:
+			if p2.y < -0.002:
+				kaari.append(p2)
+		var kesk := Vector2(0, -KILPI_VALI * 0.5)
+		kaari.sort_custom(func(p: Vector2, r: Vector2) -> bool: return fposmod((p - kesk).angle() - PI * 0.5, TAU) < fposmod((r - kesk).angle() - PI * 0.5, TAU))
+		var rata: Array = [Vector2(signf((kaari[0] as Vector2).x) * 0.062, 0.0)] + kaari + [Vector2(signf((kaari[-1] as Vector2).x) * 0.062, 0.0)]
+		var renkaat := []
+		for n in rata.size():
+			var tan: Vector2 = ((rata[mini(n + 1, rata.size() - 1)] as Vector2) - (rata[maxi(n - 1, 0)] as Vector2)).normalized()
+			var nor := Vector2(-tan.y, tan.x) * 0.0016
+			var pp: Vector2 = rata[n]
+			renkaat.append(Muoto.soikio(Vector3(x, pp.y, pp.x), Vector3(REMMI_LEV, 0, 0), Vector3(0, nor.y, nor.x), 12, 6.0))
+		m.loft(renkaat, nahka)
+		for e: float in [-1.0, 1.0]:  # niitit levyssä
+			B.mesh(k, B.sphere(0.006, 8), Vector3(x, -0.007, e * 0.066), pelti.lightened(0.1))
+	m.solmu(k, "Remmit")
 	rd["kilpi"] = k
 
 

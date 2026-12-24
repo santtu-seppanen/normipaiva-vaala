@@ -151,18 +151,15 @@ func _draw_left() -> void:
 	var lay := left_layout(entries)
 	var rh: float = lay.rh
 	var max_rows: int = lay.max_rows
-	var row := 0
-	for e in entries:
+	for k: Dictionary in _left_kohdat(entries, rh):
+		var e: Array = k.kohta
 		var fs := _fs(e[1], rh)
-		var y0 := pg.position.y + 52.0 + row * rh
-		var x := pg.position.x + 54.0
-		if y0 < port.end.y + 52.0:
-			x = port.end.x + 40.0  # polaroidin vieressä kapeampi
-		var lines := _wrap(e[0], pg.end.x - 16.0 - x, fs) if e[0] != "" else [""]
-		for l in lines:
+		var x: float = k.x
+		var row: int = k.rivi
+		for l in k.rivit:
 			if row >= max_rows:
 				return
-			y0 = pg.position.y + 52.0 + row * rh
+			var y0 := pg.position.y + 52.0 + row * rh
 			if row == max_rows - 1 and int(lay.rows) > max_rows:  # loppu ei mahdu: kerrotaan se, ei katkaista hiljaa (V-344)
 				draw_string(_hand, Vector2(pg.position.x + 54.0, y0 + 21.0 * rh / 30.0), loppu_teksti(int(lay.rows) - row),
 					HORIZONTAL_ALIGNMENT_LEFT, pg.size.x - 70.0, fs, RED)
@@ -229,16 +226,33 @@ func left_layout(entries: Array = []) -> Dictionary:
 
 ## Rivien määrä rivikorkeudella rh (polaroidin vieressä kapeampi kuten _draw_left).
 func _left_rows(entries: Array, rh: float) -> int:
+	var kohdat := _left_kohdat(entries, rh)
+	return 0 if kohdat.is_empty() else int(kohdat[-1].rivi) + (kohdat[-1].rivit as Array).size()
+
+
+## Vasemman sivun kohtien paikat: {kohta, rivi (ensimmäinen rivi), x, rivit (rivitetty teksti)}. Polaroidin vieressä teksti on
+## kapeampi. Otsikko (punainen), jonka ensimmäinen kohta jäisi vasta kuvan alle, siirtyy sinne kohtiensa kanssa (V-344).
+func _left_kohdat(entries: Array, rh: float) -> Array:
 	var port := _portrait_rect()
 	var pg := MG.notebook_page(_book, false)
-	var rows := 0
-	for e in entries:
-		var y0 := pg.position.y + 52.0 + rows * rh
+	var alla := ceili((port.end.y - pg.position.y) / rh)  # ensimmäinen rivi kuvan alla
+	var out := []
+	var row := 0
+	for i in entries.size():
+		var e: Array = entries[i]
 		var x := pg.position.x + 54.0
-		if y0 < port.end.y + 52.0:
-			x = port.end.x + 40.0
-		rows += _wrap(e[0], pg.end.x - 16.0 - x, _fs(e[1], rh)).size() if e[0] != "" else 1
-	return rows
+		if row < alla:
+			var ots: bool = i > 0 and e[2] == RED and e[0] != "" and i + 1 < entries.size()
+			if ots and row + _wrap(e[0], pg.end.x - 16.0 - port.end.x - 40.0, _fs(e[1], rh)).size() >= alla:
+				row = alla
+			else:
+				x = port.end.x + 40.0
+		var rivit: Array = [""]
+		if e[0] != "":
+			rivit = Array(_wrap(e[0], pg.end.x - 16.0 - x, _fs(e[1], rh)))
+		out.append({"kohta": e, "rivi": row, "x": x, "rivit": rivit})
+		row += rivit.size()
+	return out
 
 
 ## Oikea sivu: taskut ruudukossa ja hiiren alla olevan tavaran selitys käsialalla ruudukon alla.

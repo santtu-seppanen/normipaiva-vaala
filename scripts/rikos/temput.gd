@@ -31,6 +31,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
+const Videokamera := preload("res://scripts/videokamera.gd")
 const MopoRace := preload("res://scripts/mopo_race.gd")
 const Karry := preload("res://scripts/rikos/temppu_karry.gd")
 const TemppuPatsas := preload("res://scripts/rikos/temppu_patsas.gd")
@@ -66,10 +67,6 @@ const HATTU_RIVI := {
 }
 const NAUHA_VALI := 0.05
 const LAHTO := 3.0  # lähtölaskenta (s)
-const KAMERA_AT := Vector3(0, -0.015, -0.27)  # videokameran keskikohta pääluusta silmien edessä (hahmon avaruus, -Z eteen);
-## takapää 0,17 m pääluun edessä, kasvot eivät mene rungon sisään
-const KAMERA_H := 0.11
-const KAMERA_W := 0.085  # kameran rungon leveys: kämmenet kyljillä
 const PALM_FWD := 0.06  # kämmenen keskikohta ranteen edessä
 const PALM_GAP := 0.06  # ranne kameran pinnasta: mitattuna (_kamera_kosketus) 0,024:llä kämmen jäi 3 cm rungon sisään
 const SORMET_ULOS := 0.15  # sormet kallistuvat hieman pinnasta poispäin (avoin käsi kaartuu kämmenen puolelle)
@@ -189,43 +186,8 @@ func _oma_hattu(id: String) -> bool:
 
 # --- Kuvaaja: videokamera silmillä molemmin käsin --------------------------------------------------------------------
 
-## Videokamera (VHS-C, kuten Kimmon kojussa) kuvaajan käsiin: runko, objektiivi ja etsin. Kamera on hahmon lapsi,
-## paikka lasketaan pääluusta (_kamera_asento).
-func _anna_kamera(ch: Node3D) -> void:
-	if ch.has_meta("temppukamera"):
-		return
-	var cam := Node3D.new()
-	var musta := Color(0.08, 0.08, 0.09)
-	B.mesh(cam, B.boxm(Vector3(KAMERA_W, KAMERA_H, 0.2)), Vector3.ZERO, musta)
-	B.mesh(cam, B.boxm(Vector3(KAMERA_W + 0.004, 0.012, 0.19)), Vector3(0, 0.05, 0), Color(0.2, 0.2, 0.22))  # yläreunan kiilto
-	B.mesh(cam, B.cyl(0.032, 0.036, 0.07, 14), Vector3(0, 0.01, -0.13), musta, Vector3(90, 0, 0))
-	B.mesh(cam, B.cyl(0.026, 0.026, 0.004, 14), Vector3(0, 0.01, -0.166), Color(0.3, 0.42, 0.5), Vector3(90, 0, 0))
-	B.mesh(cam, B.boxm(Vector3(0.03, 0.03, 0.03)), Vector3(-0.02, 0.04, 0.09), Color(0.12, 0.12, 0.13))  # etsin rungon takanurkassa
-	B.mesh(cam, B.sphere(0.008, 8), Vector3(0.03, 0.04, -0.1), Color(1.0, 0.1, 0.08))  # REC-valo
-	ch.add_child(cam)
-	ch.set_meta("temppukamera", cam)
-	_kamera_asento(ch)
-
-
-## Kamera silmien eteen: oikea kämmen rungon oikealla kyljellä (hihnan alla), vasen kämmen rungon alla tukena
-## (Pose.palm_on, vasen peilikuvana). Kutsutaan joka ruutu, kun kuvaaja kääntyy: kaikki lasketaan samasta pääluun pisteestä.
-func _kamera_asento(ch: Node3D) -> void:
-	var cam: Node3D = ch.get_meta("temppukamera", null)
-	if cam == null or ch.get("skeleton") == null:
-		return
-	var at: Vector3 = ch.bone_position("Head") + KAMERA_AT
-	cam.position = at
-	cam.rotation = Vector3.ZERO
-	var g := ch.to_global(at)
-	var right: Vector3 = ch.global_basis.x.normalized()
-	var fwd: Vector3 = -ch.global_basis.z.normalized()
-	var up: Vector3 = ch.global_basis.y.normalized()
-	_kasi(ch, "_r", g + right * (KAMERA_W / 2.0) - fwd * 0.03, -right, 1.0, (fwd * 0.8 + up * 0.6).normalized())
-	_kasi(ch, "_l", g - up * (KAMERA_H / 2.0) - fwd * 0.02, up, -1.0, fwd)
-
-
-## Kämmen pintaa vasten: sormet annettuun suuntaan kameran pintaa pitkin (oikea
-## kyljellä eteen ja ylös hihnan alle, vasen rungon alla eteen), kyynärpää alhaalla, joten kyynärvarsi jatkaa sormia.
+## Kämmen tasaista pintaa vasten (tötsä, temppu_patsas.gd): sormet annettuun suuntaan pintaa pitkin, kyynärpää alhaalla, joten
+## kyynärvarsi jatkaa sormia.
 func _kasi(ch: Node3D, lr: String, contact: Vector3, into: Vector3, pole_side: float, fingers: Vector3) -> void:
 	var inv := ch.global_basis.inverse()
 	var key := str(ch.get_instance_id()) + lr
@@ -241,19 +203,6 @@ func _kasi(ch: Node3D, lr: String, contact: Vector3, into: Vector3, pole_side: f
 	hand_goal[key] = [wrist, f]
 
 
-func _ota_kamera(ch: Node3D) -> void:
-	if ch == null or not is_instance_valid(ch):
-		return
-	var cam: Variant = ch.get_meta("temppukamera", null)
-	if cam != null and is_instance_valid(cam):
-		(cam as Node).queue_free()
-	ch.remove_meta("temppukamera")
-	ch.clear_ik()
-	for lr in ["_r", "_l"]:
-		hand_goal.erase(str(ch.get_instance_id()) + lr)
-		ch.set_open_hand(lr, 0.0)
-
-
 ## Kuvaaja kääntyy kohteeseen (koko keho, -Z = kasvot) ja kamera seuraa: [kameran Transform3D maailmassa, fov].
 ## Zoom: kohde (n. 1,5 m) pysyy kuvassa n. 150 px:n kokoisena, fov 6°..60° (VHS-C-kameran zoom n. 10x).
 ## puoli = kuvan puolikorkeus kohteen etäisyydellä (m).
@@ -263,8 +212,8 @@ func _kuvaaja_kamera(ku: Node3D, kohde: Vector3, dt: float, puoli := 3.5) -> Arr
 	if d.length() > 0.3:
 		var want := B.yaw_to(d) - (ku.get_parent() as Node3D).global_rotation.y
 		ku.rotation.y = lerp_angle(ku.rotation.y, want, minf(1.0, 7.0 * dt))
-	_kamera_asento(ku)
-	var cam: Node3D = ku.get_meta("temppukamera", null)
+	Videokamera.asento(ku)
+	var cam: Node3D = ku.get_meta("videokamera", null)
 	var o: Vector3 = cam.to_global(Vector3(0, 0.01, -0.2)) if cam != null else ku.global_position + Vector3(0, 1.6, 0)
 	var dir := kohde - o
 	var dist := maxf(dir.length(), 0.5)
@@ -571,7 +520,7 @@ func _aloita(id: String) -> void:
 		return
 	var ku: Node3D = _otto.kuvaaja
 	if ku != null:
-		_anna_kamera(ku)
+		Videokamera.anna(ku)
 	if id == "t3":
 		_otto.t = 0.0  # kisan omat lähtövalot: ei lähtölaskentaa päälle
 	_ui_rakenna()
@@ -663,7 +612,7 @@ func _pieleen(t: String) -> void:
 func _siivoa(o: Dictionary, paikalla: bool) -> void:
 	var ku: Node3D = o.get("kuvaaja")
 	if ku != null and is_instance_valid(ku):
-		_ota_kamera(ku)
+		Videokamera.irrota(ku)
 		if ku.has_meta("temppu_vain"):
 			ku.queue_free()
 		else:
@@ -1826,24 +1775,22 @@ func _kolme(nimi: String, ch: Node3D, y := 1.5, d := 2.2) -> void:
 	await _lahikuva(nimi + "_ylhaalta", p + Vector3(0, d + 0.4, 0) + f * 0.05, p, 45.0)
 
 
-## Kuvaajan läpimenot (kamera irti hahmosta tarkistuksen ajaksi, jotta kasvot ja kämmenet mitataan sitä vasten) ja
-## kämmenten rako: ranteen tavoite vs. ranneluu.
+## Kuvaajan läpimenot muihin kappaleisiin, käsien ja kasvojen syvyys kameran rungossa (Videokamera.syvyys: Asento.solids mittaa
+## pystysuoraan, joten rungon kylkeen 5 mm painunut sormi näytti 10 cm:n läpimenolta) ja ranteiden etäisyys otteesta.
 func _kuvaaja_mittaa(ku: Node3D, world: Node3D, nimi: String) -> void:
 	var Asento: GDScript = load("res://tools/testit/asento.gd")
-	var cam: Node3D = ku.get_meta("temppukamera", null)
-	var parent: Node3D = ku.get_parent()
-	if cam != null:
-		cam.reparent(parent, true)
+	var cam: Node3D = ku.get_meta("videokamera", null)
 	var lapi: int = Asento.solids(ku, world, 2.0)
 	if cam != null:
-		_kamera_kosketus(ku, cam)
-	if cam != null:
-		cam.reparent(ku, true)
+		# Mittaus osuu ruudun alkuun: nauhuri on jo siirtänyt kameran pään mukana, mutta kädet päivittyvät vasta hahmon vuorolla.
+		Videokamera.asento(ku)
+		ku.refresh_pose()
+		var syvin := _kamera_kosketus(ku, cam)
+		if syvin > Videokamera.PAINUMA:
+			_vika("kuvaajan %s käsi tai pää %.0f mm kameran rungon sisällä" % [nimi, syvin * 1000.0])
 	var rako := []
 	for lr in ["_r", "_l"]:
-		var g: Variant = hand_goal.get(str(ku.get_instance_id()) + lr)
-		if g != null:
-			rako.append("%s %.3f m" % [lr, ku.to_global(ku.bone_position("hand" + lr)).distance_to(g[0])])
+		rako.append("%s %.3f m" % [lr, Videokamera.ranteen_ero(ku, lr)])
 	print("TEMPUT kuvaaja %s: läpimenot %d, ranne tavoitteesta %s" % [nimi, lapi, rako])
 	if lapi > 0:
 		_vika("kuvaajan %s läpimenoja %d" % [nimi, lapi])
@@ -1852,10 +1799,14 @@ func _kuvaaja_mittaa(ku: Node3D, world: Node3D, nimi: String) -> void:
 			_vika("kuvaajan %s käsi ei ylety kameraan (%s)" % [nimi, r])
 
 
-## Kumpi käden osa menee kameran rungon sisään: pisteet rungon omissa koordinaateissa, syvin kohta per osa.
-func _kamera_kosketus(ku: Node3D, cam: Node3D) -> void:
+## Kumpi käden osa menee kameran rungon sisään: pisteet rungon omissa koordinaateissa, syvin kohta per osa. Palauttaa syvimmän (m).
+func _kamera_kosketus(ku: Node3D, cam: Node3D) -> float:
 	var skel: Skeleton3D = ku.get("skeleton")
-	var half := Vector3(KAMERA_W, KAMERA_H, 0.2) / 2.0
+	var inv := cam.transform.affine_inverse()  # hahmon avaruudessa: kaukana origosta maailman paikka pyöristyy 2 mm:iin
+	var kaikki := 0.0
+	for q in Pose.limb_points(ku, ku, ["Head"]):
+		kaikki = maxf(kaikki, Videokamera.syvyys(inv * q))
+	print("TEMPUT kamerassa pää: %.3f m" % kaikki)
 	for lr in ["_r", "_l"]:
 		var osat := {"kämmen": [], "sormet": [], "kyynärvarsi": []}
 		for i in skel.get_bone_count():
@@ -1876,17 +1827,18 @@ func _kamera_kosketus(ku: Node3D, cam: Node3D) -> void:
 			var lo := Vector3(INF, INF, INF)
 			var hi := -lo
 			for q in Pose.limb_points(ku, ku, osat[osa]):
-				var p := cam.global_transform.affine_inverse() * ku.to_global(q)
-				var d := (half - p.abs()).min_axis_index()
-				var dep: float = (half - p.abs())[d]
-				rako = minf(rako, (p.abs() - half).max(Vector3.ZERO).length())
+				var p := inv * q
+				var dep := Videokamera.syvyys(p)
+				rako = minf(rako, maxf(Vector2(p.x, p.y).length() - Videokamera.OTE_R, 0.0) if dep <= 0.0 else 0.0)
 				if dep > 0.0:
 					n += 1
 					syvin = maxf(syvin, dep)
+					kaikki = maxf(kaikki, dep)
 					lo = lo.min(p)
 					hi = hi.max(p)
 			rivi.append("%s %d (%.3f m, rako %.3f m)%s" % [osa, n, syvin, rako, (" %s..%s" % [lo, hi]) if n > 0 else ""])
 		print("TEMPUT kamerassa %s: %s" % [lr, ", ".join(rivi)])
+	return kaikki
 
 
 func _valinta(who: String, id: String) -> Dictionary:

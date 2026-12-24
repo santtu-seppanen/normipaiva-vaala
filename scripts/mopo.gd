@@ -10,6 +10,8 @@ const Vehicles := preload("res://scripts/vehicles.gd")
 const Moottori := preload("res://scripts/moottori.gd")
 const MopoMalli := preload("res://scripts/mopo_malli.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Muoto := preload("res://scripts/muoto.gd")
+const Videokamera := preload("res://scripts/videokamera.gd")
 const Contact := preload("res://scripts/contact.gd")
 ## Kuljettajan lantion paikka (z, m) ja etunoja (rad) malleittain: olkapäistä kahvoille on enintään käsivarren mitta (0,53 m), ja
 ## urheilumopoissa istutaan pitkän tankin takana kumarassa.
@@ -122,36 +124,37 @@ func activate_camera() -> void:
 ## Getaway-video (#77, rikos/getaway.gd): VHS-C-videokamera teipattuna peltitelineeseen ohjaustangon keskelle,
 ## objektiivi eteen (-Z). Punainen REC-valo palaa, kun rec = true.
 var _kamera: Node3D
-var _rec_valo: MeshInstance3D
 var _valeasu: Array = []
 
 
 func set_kamera(on: bool, rec := false) -> void:
 	if on and _kamera == null:
 		_kamera = Node3D.new()
-		var black := Color(0.08, 0.08, 0.09)
-		var grey := Color(0.42, 0.42, 0.44)
-		B.mesh(_kamera, B.boxm(Vector3(0.05, 0.012, 0.16)), Vector3(0, -0.035, 0.0), grey)  # peltiteline
-		B.mesh(_kamera, B.boxm(Vector3(0.036, 0.05, 0.012)), Vector3(0, -0.062, 0.068), grey)  # teline alas tangon keskelle
-		B.mesh(_kamera, B.boxm(Vector3(0.09, 0.1, 0.17)), Vector3(0, 0.02, 0.0), black)  # runko
-		B.mesh(_kamera, B.boxm(Vector3(0.092, 0.03, 0.06)), Vector3(0, 0.02, 0.03), Color(0.6, 0.6, 0.6))  # jeesusteippi
-		B.mesh(_kamera, B.cyl(0.032, 0.035, 0.07, 14), Vector3(0, 0.025, -0.11), black, Vector3(90, 0, 0))  # objektiivi
-		B.mesh(_kamera, B.cyl(0.024, 0.024, 0.004, 14), Vector3(0, 0.025, -0.147), Color(0.15, 0.2, 0.35), Vector3(90, 0, 0))  # linssi
-		B.mesh(_kamera, B.boxm(Vector3(0.03, 0.03, 0.05)), Vector3(0.0, 0.085, 0.04), black)  # etsin
-		_rec_valo = B.mesh(_kamera, B.sphere(0.008, 6), Vector3(0.03, 0.06, -0.08), Color(0.3, 0.05, 0.05))
+		var pelti := B.mat(Color(0.42, 0.42, 0.44))
+		var teippi := B.mat(Color(0.6, 0.6, 0.6))
+		B.mesh(_kamera, B.boxm(Vector3(0.05, 0.004, 0.16)), Vector3(0, -0.034, 0.0), Color.WHITE).material_override = pelti  # peltiteline
+		B.mesh(_kamera, B.boxm(Vector3(0.036, 0.055, 0.004)), Vector3(0, -0.06, 0.068), Color.WHITE).material_override = pelti  # taitettu alas tangon keskelle
+		var kam := Videokamera.tee(_kamera, false)
+		kam.position = Vector3(0, 0.02, 0.0)
+		_teippaa(kam, teippi)
 		_kamera.position = Vector3(0, 1.1, -0.47) - MopoMalli.KEULA
 		_visual.get_node("Keula").add_child(_kamera)  # kääntyy tangon mukana
 	elif not on and _kamera != null:
 		_kamera.queue_free()
 		_kamera = null
 	if _kamera != null:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(1, 0.1, 0.1) if rec else Color(0.3, 0.05, 0.05)
-		if rec:
-			m.emission_enabled = true
-			m.emission = Color(1, 0.1, 0.1)
-			m.emission_energy_multiplier = 3.0
-		_rec_valo.material_override = m
+		Videokamera.rec(_kamera.get_node("Videokamera"), rec)
+
+
+## Jeesusteippi kahtena kierroksena rungon ja telineen ympäri.
+func _teippaa(kam: Node3D, mat: Material) -> void:
+	var m := Muoto.new()
+	for z: float in [0.04, 0.066]:
+		var r := []
+		for q: Array in [[-0.012, -0.0012], [-0.0118, 0.0009], [0.0118, 0.0011], [0.012, -0.0012]]:
+			r.append(Muoto.soikio(Vector3(0, -0.001, z + float(q[0])), Vector3(Videokamera.LEV + float(q[1]), 0, 0), Vector3(0, Videokamera.KORK + 0.003 + float(q[1]), 0), 36, 2.9))
+		m.loft(r, mat, false)
+	m.solmu(kam, "Teippi")
 
 
 func has_kamera() -> bool:
