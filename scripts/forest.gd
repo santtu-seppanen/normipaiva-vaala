@@ -31,7 +31,7 @@ const KORTTEJA := 10
 const KORTIT := "res://assets/puut/kaukopuut.png"
 ## Kortin lehtien sävytys lajeittain: lähipuu varjostaa itseään, kortti ei (tools/testit/puut_kuvat.gd VARI-rivien suhde).
 const SAVYTYS := [Vector3(2.58, 1.19, 5.49), Vector3(1.78, 1.06, 2.08), Vector3(0.72, 0.52, 2.30), Vector3(1.08, 0.69, 3.38), Vector3(0.86, 0.59, 2.45)]
-## Sama yläviistosta (35 astetta ja yli): drooni, harju, torni.
+## Sama yläviistosta (35 astetta ja yli): RC-helikopteri, harju, torni.
 const SAVYTYS_YLA := [Vector3(1.46, 0.92, 2.29), Vector3(1.60, 0.90, 1.92), Vector3(0.62, 0.50, 1.55), Vector3(0.83, 0.58, 2.32), Vector3(0.68, 0.48, 1.62)]
 ## Kuinka paljon kortin kirkkaus riippuu auringon suunnasta: lähipuun latvus varjostaa itseään ja päästää valoa läpi, kuusi on umpinainen.
 const SUUNTA := [-0.4, 1.0, 0.0, 0.0, -0.3]

@@ -28,6 +28,9 @@ var _info := {}
 var _book := Rect2()  # koko vihko
 var _slots: Array[Rect2] = []
 var _hover := -1
+var _kotelo := false  # oikealla sivulla kasettikotelo taskujen tilalla (Walkman, headphones.gd)
+var _kasetit: Array[Rect2] = []  # kasettien paikat sivulla
+var _t := 0.0  # kelojen pyöriminen
 var _icons := {}
 var _pv: SubViewport  # hahmon muotokuva, rakennetaan ensimmäisellä avauksella
 var _pchar: Node3D
@@ -50,10 +53,18 @@ func _ready() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if not visible or game == null:
 		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _kotelo:
+		_kotelo_klikkaus(get_local_mouse_position())
+		accept_event()
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _hover >= 0:
 		var it = _slot_item(_hover)
 		if it != null and it.get("use", "") != "":
 			Sfx.nappi("valinta")
+			if it.use == "kasetit":
+				avaa_kotelo(true)
+				accept_event()
+				return
 			game.use_item(it.use)
 			_refresh()
 			queue_redraw()
@@ -63,6 +74,7 @@ func _gui_input(event: InputEvent) -> void:
 ## Päiväkirja näyttää tai piilottaa sivun (vihkon avaus ja tauko ovat päiväkirjan).
 func show_page(on: bool, _page := "reppu") -> void:
 	visible = on
+	avaa_kotelo(false)
 	if _pv != null:
 		_pv.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 		_pchar.process_mode = Node.PROCESS_MODE_ALWAYS if on else Node.PROCESS_MODE_DISABLED
@@ -85,13 +97,17 @@ func _process(_delta: float) -> void:
 	if visible:
 		var h := -1
 		var m := get_local_mouse_position()
-		for i in _slots.size():
-			if _slots[i].has_point(m):
+		var ruudut := _kasetit if _kotelo else _slots
+		for i in ruudut.size():
+			if ruudut[i].has_point(m):
 				h = i
 		_look_at_mouse(m, _delta)
+		if _kotelo and game.headphones.on:
+			_t += _delta
+			queue_redraw()
 		if h != _hover:
 			_hover = h
-			if h >= 0 and _slot_item(h) != null:
+			if h >= 0 and (_kotelo or _slot_item(h) != null):
 				Sfx.nappi("liike")
 			queue_redraw()
 
@@ -134,7 +150,10 @@ func _draw() -> void:
 		return
 	_refresh()
 	_draw_left()
-	_draw_right()
+	if _kotelo:
+		_draw_kotelo()
+	else:
+		_draw_right()
 
 
 ## Vasen sivu: polaroid ja käsin kirjoitetut tiedot (rahat, kauppalista, jemmat, tehtävät) viivojen päälle.
@@ -253,6 +272,94 @@ func _left_kohdat(entries: Array, rh: float) -> Array:
 		out.append({"kohta": e, "rivi": row, "x": x, "rivit": rivit})
 		row += rivit.size()
 	return out
+
+
+## Kasettikotelo auki tai takaisin taskuihin. Kotelon ollessa auki Walkman soi, vaikka peli on tauolla: biisin kuulee heti.
+func avaa_kotelo(on: bool) -> void:
+	_kotelo = on
+	_hover = -1
+	if game != null and game.headphones != null:
+		game.headphones.kuuntelu = on
+	queue_redraw()
+
+
+## Kotelosivun paikat: soitin ylhäällä, kasetit kahdessa palstassa ja paluu alhaalla.
+func kotelo_paikat() -> Dictionary:
+	var pg := MG.notebook_page(MG.notebook_rect(size), true)
+	var x := pg.position.x + 54.0
+	var w := pg.size.x - 70.0
+	var y0 := pg.position.y + 182.0
+	var alas := pg.end.y - 40.0
+	var n: int = game.headphones.lista.size()
+	var riveja := maxi(1, ceili(n / 2.0))
+	var rh := minf(34.0, (alas - y0) / riveja)
+	var out: Array[Rect2] = []
+	for i in n:
+		out.append(Rect2(Vector2(x + floorf(i / float(riveja)) * (w / 2.0 + 3.0), y0 + (i % riveja) * rh), Vector2(w / 2.0 - 3.0, rh - 3.0)))
+	return {"kasetit": out, "soitin": Rect2(Vector2(x, pg.position.y + 84.0), Vector2(150.0, 88.0)),
+		"takaisin": Rect2(Vector2(x, pg.end.y - 36.0), Vector2(230.0, 28.0))}
+
+
+func _kotelo_klikkaus(m: Vector2) -> void:
+	var k := kotelo_paikat()
+	var hp: Node = game.headphones
+	if (k.takaisin as Rect2).has_point(m):
+		Sfx.nappi("valinta")
+		avaa_kotelo(false)
+		return
+	if (k.soitin as Rect2).has_point(m):
+		Sfx.nappi("valinta")
+		hp.toggle()
+	for i in k.kasetit.size():
+		if (k.kasetit[i] as Rect2).has_point(m):
+			Sfx.nappi("valinta")
+			hp.vaihda(i)
+	queue_redraw()
+
+
+## Kasettikotelo oikealla sivulla: Walkman kasetteineen, sen vieressä biisi, alla kaikki kasetit etiketteineen.
+func _draw_kotelo() -> void:
+	var pg := MG.notebook_page(_book, true)
+	var k := kotelo_paikat()
+	_kasetit = k.kasetit
+	var hp: Node = game.headphones
+	var x := pg.position.x + 54.0
+	draw_string(_hand, Vector2(x, pg.position.y + 73.0), "Kasettikotelo, %d kasettia" % hp.lista.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, RED)
+	var s: Rect2 = k.soitin
+	MG.box(self, s, Color(0.16, 0.27, 0.5), 9, 5, MG.OUTLINE, 2)
+	MG.grad_rect(self, Rect2(s.position + Vector2(5, 4), Vector2(s.size.x - 10, 13)), Color(0.82, 0.84, 0.87), Color(0.6, 0.62, 0.66))
+	draw_string(ThemeDB.fallback_font, s.position + Vector2(9, 14.5), "WALKMAN", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.12, 0.16, 0.3))
+	draw_circle(s.position + Vector2(s.size.x - 12, 10), 2.5, Color(1.0, 0.25, 0.2) if hp.on else Color(0.35, 0.1, 0.1))
+	var ikkuna := Rect2(s.position + Vector2(21, 23), Vector2(108, 58))
+	draw_rect(ikkuna.grow(3), Color(0.05, 0.07, 0.12))
+	var nyt: Dictionary = hp.kasetti()
+	var tx := s.end.x + 16.0
+	var tw := pg.end.x - 16.0 - tx
+	if nyt.is_empty():
+		draw_string(_hand, Vector2(tx, s.position.y + 24.0), "Soitin on tyhjä.", HORIZONTAL_ALIGNMENT_LEFT, tw, 19, INK)
+		draw_string(_hand, Vector2(tx, s.position.y + 50.0), "Valitse kasetti.", HORIZONTAL_ALIGNMENT_LEFT, tw, 19, INK)
+	else:
+		MG.kasetti(self, ikkuna, nyt.nimi, nyt.vari, _t * 2.4, _hand)
+		var y := s.position.y + 20.0
+		for l: String in _wrap(nyt.nimi, tw, 20).slice(0, 2):
+			draw_string(_hand, Vector2(tx, y), l, HORIZONTAL_ALIGNMENT_LEFT, tw, 20, RED)
+			y += 23.0
+		draw_string(_hand, Vector2(tx, y), nyt.esittaja, HORIZONTAL_ALIGNMENT_LEFT, tw, 16, INK)
+		draw_string(_hand, Vector2(tx, s.end.y - 2.0), "Soi. Klikkaa soitinta: seis" if hp.on else "Seis. Klikkaa soitinta: soita", HORIZONTAL_ALIGNMENT_LEFT, tw, 16, GREEN)
+	for i in _kasetit.size():
+		var r := _kasetit[i]
+		var kas: Dictionary = hp.lista[i]
+		var valittu: bool = i == hp._idx
+		draw_colored_polygon(_round_poly(r, 5.0), Color(1.0, 0.92, 0.45, 0.75) if i == _hover else (Color(0.85, 0.93, 0.75) if valittu else SLOT_PAPER))
+		var h := r.size.y - 4.0
+		MG.kasetti(self, Rect2(r.position + Vector2(3, 2), Vector2(h * 1.6, h)), "", kas.vari)
+		var fs := 16
+		var lev := r.size.x - h * 1.6 - 12.0
+		while fs > 10 and _hand.get_string_size(kas.nimi, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > lev:
+			fs -= 1
+		draw_string(_hand, r.position + Vector2(h * 1.6 + 9.0, r.size.y / 2.0 + fs * 0.35), kas.nimi, HORIZONTAL_ALIGNMENT_LEFT, lev, fs, GREEN if valittu else INK)
+	var tk: Rect2 = k.takaisin
+	draw_string(_hand, tk.position + Vector2(0, 20), "← Takaisin reppuun", HORIZONTAL_ALIGNMENT_LEFT, tk.size.x, 19, GREEN)
 
 
 ## Oikea sivu: taskut ruudukossa ja hiiren alla olevan tavaran selitys käsialalla ruudukon alla.
@@ -465,6 +572,19 @@ static func _outline(img: Image) -> void:
 
 static func _paint(img: Image, id: String, tint: Color) -> void:
 	match id:
+		"walkman":  # sinihopeinen soitin, ikkunassa kasetin kelat, oranssit kuulokkeet ja johto
+			_r(img, 3, 0, 8, 1, Color(0.7, 0.72, 0.75))
+			_r(img, 2, 1, 1, 2, Color(0.7, 0.72, 0.75))
+			_r(img, 11, 1, 1, 2, Color(0.7, 0.72, 0.75))
+			_r(img, 1, 2, 3, 3, Color(0.95, 0.45, 0.12))
+			_r(img, 10, 2, 3, 3, Color(0.95, 0.45, 0.12))
+			_r(img, 13, 3, 1, 4, Color(0.12, 0.12, 0.14))
+			_r(img, 3, 6, 11, 9, Color(0.16, 0.27, 0.5))
+			_r(img, 3, 6, 11, 2, Color(0.8, 0.82, 0.86))
+			_r(img, 5, 9, 7, 4, Color(0.08, 0.09, 0.12))
+			_r(img, 6, 10, 2, 2, Color(0.92, 0.92, 0.88))
+			_r(img, 9, 10, 2, 2, Color(0.92, 0.92, 0.88))
+			_r(img, 12, 13, 1, 1, Color(1.0, 0.3, 0.2))
 		"kuulokkeet":  # Valcon kuulokkeet: musta panta ja punaiset kupit
 			_r(img, 4, 2, 8, 1, Color(0.12, 0.12, 0.14))
 			_r(img, 3, 3, 1, 2, Color(0.12, 0.12, 0.14))

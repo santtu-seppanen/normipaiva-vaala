@@ -327,11 +327,15 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
 - **Viiniä ja viinakätköjä:** pihan saaviin tehdään kotiviiniä (marjat ämpäristä, hiiva, sokeri); valmis viini on mökkibileet
   (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Mökin metsissä on vanhoja viinakätköjä (seitsemäs
   Ranta-Rosvolla), joiden paikat näkyvät minikartalla löydettyään.
-- **Drooni:** mökin takana pysäköintipaikan vieressä on droonin laskeutumisalusta (jalan E). W/S/A/D liikkuu, hiiri tai Q/E
-  kääntää, Space nousee, C laskee, Shift = sport-tila, V vaihtaa FPV- ja seurantakameran. Vasen nappi ottaa ilmakuvan:
-  kuvattavia on mökki, savusauna, palju, kesäkeittiö, laituri, metsästyslava, Santtu, Korpi-Kallen pannu ja lähijärvet.
-  Akku kestää 5 min ja latautuu alustalla, korkeusraja on 120 m ja lentoalue noin 600 m; heikolla akulla drooni palaa
-  itse (H palaa, F laskeutuu). Kova törmäys rikkoo droonin päiväksi, ja järveen tipahtanut drooni on mennyttä.
+- **RC-helikopteri:** mökin takana pysäköintipaikan vieressä on Santun bensamoottorisen radio-ohjattavan helikopterin alusta
+  (jalan E): vanerilevy, kanisteri ja radio-ohjain. W/S/A/D liikkuu, hiiri tai Q/E kääntää, Space nousee, C laskee, Shift = täysi
+  kaasu, V vaihtaa keulaan teipatun filmikameran etsimen ja seurantakameran. Vasen nappi ottaa ilmakuvan: kuvattavia on mökki,
+  savusauna, palju, kesäkeittiö, laituri, metsästyslava, Santtu, Korpi-Kallen pannu ja lähijärvet. Bensa kestää 5 min, ja Santtu
+  tankkaa alustalla. Radio-ohjain kantaa noin 600 m sivulle ja 120 m ylös. Kun bensa on lopussa tai pelaaja painaa H, Santtu ottaa
+  ohjaimen ja lentää kopterin kotiin; F laskeutuu. Kova törmäys rikkoo kopterin päiväksi, ja järveen tipahtanut on mennyttä.
+- **Walkman ja kasetit:** repussa on aina Walkman ja kasettikotelo, jossa ovat pelin kaikki biisit kasetteina (yksi biisi kasettia
+  kohden, `headphones.gd kasetit`). Klikkaa Walkmania repussa: kotelo aukeaa sivulle, ja kasetti vaihtuu klikkaamalla (biisi soi heti).
+  H soittaa tai pysäyttää ja N vaihtaa seuraavan kasetin. Kuulokkeet päässä vaaran äänet kuuluvat heikommin.
 
 ### Tervahauta (issue #109, idea 5)
 
@@ -424,7 +428,8 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   Isäntä esittelee työt vasta Santun vinkin jälkeen (sitä ennen "tee ensin Santun pihahommat", eikä koneisiin pääse).
   Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt ja talkooruoka ovat
   vapaaehtoisia. Työ kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
-- **Talkooruoka ja emäntä:** ensimmäisellä talkooruoalla (pirtissä tai heinätalkoiden pöydässä) emäntä kysyy perheestä.
+- **Talkooruoka ja emäntä:** ensimmäisellä talkooruoalla (pirtissä tai heinätalkoiden jälkeen) emäntä kysyy perheestä.
+  Ruoka syödään pirtin pöydässä kohtauksena (`pirtti.gd`, `cutscene.gd talkooruoka`), ja emäntä puhuu pöydän takaa.
   Totuus (vaimo heitti ulos pelin takia): Santun luottamus +3 ja lippu `emanta_totuus` (emäntä puolustaa sankaria myöhemmin).
   Valhe (leski): emäntä antaa 10 mk harmaana ja lippu `emanta_valhe` (emäntä saa myöhemmin tietää). Myöhemmillä ruoilla emäntä
   sanoo elämänohjeen; isäntä antaa omansa kerran päivässä tervehdyksenä (kuusi ohjetta järjestyksessä).

@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Kosketusohjaimet puhelimelle ja tabletille (autoload "Touch"), näkyvät vain kosketusnäytöllä (tai --touch).
 ## Vasemmalla puolella tatti ilmestyy sormen kohdalle ja painaa W/A/S/D (reunaan asti: + Shift = juoksu/spurtti).
-## Oikealla puolella vetäminen kääntää kameraa (look-signaali: kamera, metsästyksen ja droonin tähtäys).
+## Oikealla puolella vetäminen kääntää kameraa (look-signaali: kamera, metsästyksen ja RC-helikopterin tähtäys).
 ## Napit syöttävät samat näppäintapahtumat kuin näppäimistö (Input.parse_input_event), joten kaikki toiminnot,
 ## myös minipelien omat näppäimet, toimivat ilman muutoksia. Minipelit voivat lisätä omia nappejaan (set_extra).
 ## Kun peli on pysäytetty (valikko, kartta, reppu), näkyvät vain reunan valikkonapit.

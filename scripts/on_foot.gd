@@ -5,6 +5,7 @@ extends CharacterBody3D
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Kanto := preload("res://scripts/kanto.gd")
 const DrunkWobble := preload("res://scripts/drunk_wobble.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Alusta := preload("res://scripts/alusta.gd")
@@ -119,18 +120,38 @@ func set_carrying(carrying: bool) -> void:
 ## Kädessä kannettava esine (huussin sanko, halkosyli, kahvikuppi); null = tyhjät kädet. Olalla kannettava kuorma
 ## (Kallen säkki, #162) toiseen luuhun: bone ja offset (Character.attach).
 var _held: Node3D
+var _kanto := false  # _held on kanto.gd:n otteessa
+
+
+## Leikkurin aisa käsiin (aisa maailmassa, basis.x = akseli; joka ruutu) ja irti.
+func tyonna(aisa: Transform3D) -> void:
+	Kanto.tyonna(_body, _body.global_transform.affine_inverse() * aisa)
+
+
+func tyonto_irti() -> void:
+	Kanto.irti(_body)
+
 
 
 ## grip: sylinterin muotoinen esine (tölkki, kuppi) otetaan sormilla kiinni (scripts/ote.gd): {"r": säde, "at": esineen
 ## akselin kohta kämmenen keskelle, "opts": Ote.hold-optiot}. Tyhjä = vanha kiinnitys luuhun (bone, offset) ilman otetta.
+## {"kanto": laji} = sanko tai halkosyli molempien käsien IK:lla (scripts/kanto.gd).
 func set_held(node: Node3D, grip := {}, bone := "hand_r", offset := Vector3(0, -0.05, 0)) -> void:
 	if _held != null:
-		Ote.release(_body, "_r")
+		if _kanto:
+			Kanto.irti(_body)
+			_kanto = false
+		else:
+			Ote.release(_body, "_r")
 		if is_instance_valid(_held):
 			_held.queue_free()
 		_held = null
 	if node != null:
-		if grip.is_empty():
+		if grip.has("kanto"):
+			_kanto = true
+			_held = node
+			Kanto.ota(_body, grip.kanto, node)
+		elif grip.is_empty():
 			_held = _body.attach(bone, node, offset)
 		else:
 			_held = Ote.hold(_body, "_r", node, float(grip.r), grip.get("at", Vector3.ZERO), grip.get("opts", {"pysty": 1.0}))
