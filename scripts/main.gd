@@ -13978,7 +13978,7 @@ func _make_mopo_trip() -> void:
 		mopo_trip.maailma_vaihtui.connect(_on_maailma_vaihtui)
 		mopo_trip.raja_kielto = func() -> String:
 			var hosa: Object = rikos_osa("helena")
-			return "Helena haluaa Uiton saunaan, ei Neittävälle: Uitontien päähän." if hosa != null and hosa.kyydissa else ""
+			return hosa.raja_kielto() if hosa != null else ""
 		mopo_trip.raja_esto.connect(func() -> void:
 			var syy: String = mopo_trip.raja_kielto.call() if mopo_trip.on_foot == null else ""
 			_show_message(syy if syy != "" else ("Vaalaan ajetaan mopolla Neittäväntietä ja Vuolijoentietä." if mopo_trip.alue == "neittava"

@@ -225,7 +225,12 @@ func run() -> void:
 	print("TH viesti '%s'" % main._msg.text)
 	# Paapeli: vierailu (kyyti Neittävään ohitetaan: suoraan perille).
 	h.kyydissa = true
+	# Kunnan raja päästää Paapeliin kutsutun Helenan läpi, muilla kohteilla ei (pelitesti 24.12.2026: raja pysäytti luvun 5).
+	for kohde: String in ["", "lava", "kamppa"]:
+		h.kyyti_kohde = kohde
+		_ok(main.mopo_trip.raja_kielto.call() != "", "raja: Helena kyydissä, kohde '%s' ei ylitä rajaa" % kohde)
 	h.kyyti_kohde = "paapeli"
+	_ok(main.mopo_trip.raja_kielto.call() == "", "raja: Paapeliin kutsuttu Helena pääsee yli")
 	main._mopo_end()
 	await _frames(20)
 	_t().aseta_lippu("tynnyrisauna_tehty")

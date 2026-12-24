@@ -568,6 +568,19 @@ func kyydissa_kohde(k: String) -> bool:
 	return kyydissa and kyyti_kohde == k
 
 
+## Kunnan raja (mopo_trip.raja_kielto): Helenan kanssa Neittävälle pääsee vain, kun hänet on kutsuttu Paapeliin (luvun 5
+## vaihe h_paapeli). "" = saa ylittää.
+func raja_kielto() -> String:
+	if not kyydissa or kyyti_kohde == "paapeli":
+		return ""
+	match kyyti_kohde:
+		"lava":
+			return "Helena haluaa lavalle, ei Neittävälle: Pahalahdentien päähän."
+		"kamppa":
+			return "Helena haluaa nähdä sun kämpän, ei Neittävälle."
+	return "Helena haluaa Uiton saunaan, ei Neittävälle: Uitontien päähän."
+
+
 func _pois_kyydista() -> void:
 	kyydissa = false
 	kyyti_kohde = ""
