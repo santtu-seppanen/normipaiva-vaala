@@ -78,6 +78,7 @@ var hint := ""
 var status := ""
 var active := false
 var _sample := 0
+var _sivussa := 0.0  # matka pääteeltä sivukadulle tai asemalle (m), tien reunan yli menevä osa (V-631)
 var _cars: Array = []
 var _line: Array = []
 var _down := 0.0  # kaatumisen jälkeen maassa (s)
@@ -791,6 +792,11 @@ func mopo_matka() -> float:
 
 
 func real_left() -> float:
+	return _tie_left() + _sivussa
+
+
+## Matka pääteetä pitkin lähimmästä tien pisteestä (ilman sivutien osuutta _sivussa).
+func _tie_left() -> float:
 	var s: float = world.real_s(_sample)
 	if alue == "neittava" and target == "siitari":
 		var ia := _vaala_before_j(SAAPUMINEN_VAALA_M)
@@ -838,6 +844,8 @@ func _process(delta: float) -> void:
 	var ni: Array = world.nearest(pos)
 	if ni[0] >= 0:
 		_sample = ni[0]
+	var tp: Vector3 = world.road_pos(_sample)  # myös kaukana tiestä, jolloin nearest ei löydä pistettä
+	_sivussa = maxf(Vector2(pos.x - tp.x, pos.z - tp.z).length() - 12.0, 0.0)
 	_safe_t -= delta
 	if on_foot == null and _safe_t <= 0.0 and not mopo.fallen and absf(mopo.speed) > 1.0 and world.drivable(pos.x, pos.z) \
 			and not world.wet(pos.x, pos.z, 0.25):

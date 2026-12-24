@@ -294,7 +294,7 @@ func _aja() -> void:
 	if not await _odota(func() -> bool: return main.get("menu") != null and main.menu.visible, 60):
 		quit(1)
 		return
-	(main.menu._num_cbs[0] as Callable).call()
+	(main.menu._box.find_children("*", "Button", false, false)[0] as Button).pressed.emit()
 	if not await _odota(func() -> bool: return main.ladattu and not main.menu.visible, 300):
 		print("MA lataus ei valmistunut")
 		quit(1)

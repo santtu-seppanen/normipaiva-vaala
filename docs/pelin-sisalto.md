@@ -234,6 +234,9 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   selviää vasta myöhemmin. Maalit tulevat oikeissa kohdissa (Peltonen 8.07, 37.39 ja 39.56, Jutila 42.52, Bergqvist 43.58;
   erä on 50 s). Ensimmäisellä erätauolla E keittää kahvit. Lopussa Santtu ja pelaaja tuulettavat. Finaali kuunnellaan kerran
   (kello +2,5 h, moraali ja stressi paranevat; kaikki neljä Suomen maalia kuultuna maine +1).
+- **Vili**, Kaisuan isännän poika ja Santun pikkuveli, on Neittävän villikko: takatukka, viritetty oranssi krossimopo, avoin putki
+  ja ketunhäntä. Hän ajaa kylän teitä (`scripts/vili.gd`), keulii suorilla ja pysähtyy joskus pelaajan kohdalle juttelemaan
+  (`rikos/vili.gd`). Noin 40 muulla hahmolla on oma juttu hänestä, kun pelaaja on tavannut Vilin (isännällä ja emännällä aina).
 - **Kauppa-auto:** Neittävän kyläkauppa lopetti laman alla, joten kerran päivässä mökin pihatien päähän tulee vanha
   kauppa-auto (KAUPPA-AUTO-kyltti), josta ostetaan kauppatavaraa. Eila ostaa myös marjoja ja sieniä ja leipoo
   mustikkapiirakan (ks. Marjat ja sienet).
