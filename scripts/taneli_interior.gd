@@ -769,8 +769,7 @@ func _build_takasali() -> void:
 	S.aseta(t, Ravintola.valokisko(2.4, [Color(1.0, 0.25, 0.4), Color(0.3, 0.55, 1.0), Color(1.0, 0.8, 0.3), Color(0.35, 1.0, 0.5)]), Vector3(-H.x, 2.38, 2.6), vas)
 	_screen = B.label(self, SCREEN_IDLE, Vector3(c.x - H.x + 0.12, 1.6, 2.6), 28, Color(1.0, 0.9, 0.2))
 	_screen.rotation.y = PI / 2.0
-	_screen.width = 380.0
-	_screen.autowrap_mode = TextServer.AUTOWRAP_WORD
+	Ravintola.karaoketeksti(_screen, Vector2(2.2, 1.2))
 	# Pöydät ja tuolit, ovi saliin oikeassa etunurkassa.
 	var e := S.Era.new()
 	for p: Vector3 in [Vector3(2.4, 0, 2.0), Vector3(0.0, 0, 0.6), Vector3(3.6, 0, -0.8)]:

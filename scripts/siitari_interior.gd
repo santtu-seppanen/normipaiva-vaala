@@ -845,8 +845,7 @@ func _build_stage() -> void:
 	S.aseta(self, Ravintola.karaokeruutu(), Vector3(-SISA.x, 2.0, 3.4), Vector3(1, 0, 0))
 	_screen = B.label(self, "KARAOKE\nValitse biisi", Vector3(-HALF.x + 0.2, 2.0, 3.4), 30, Color(1.0, 0.9, 0.2))
 	_screen.rotation.y = PI / 2.0
-	_screen.width = 380.0
-	_screen.autowrap_mode = TextServer.AUTOWRAP_WORD
+	Ravintola.karaoketeksti(_screen)
 	S.aseta(self, Ravintola.valokisko(2.6, [Color(1.0, 0.25, 0.3), Color(0.3, 0.55, 1.0), Color(1.0, 0.8, 0.3), Color(0.35, 1.0, 0.5)]), Vector3(-SISA.x, 2.86, 3.4), Vector3(1, 0, 0))
 	for z: float in [1.6, 5.0]:
 		S.aseta(self, Ravintola.kaiutin(Vector3(0.5, 1.0, 0.48)), Vector3(-7.62, 0.35, z), Vector3(1, 0, 0))

@@ -657,6 +657,13 @@ static func karaokeruutu(koko := Vector2(2.2, 1.3)) -> Node3D:
 	return n
 
 
+## Sovittaa sanojen Label3D:n karaokeruudun kuvan sisään: rivitys kuvan leveydestä ja pikselikoko niin, että kolme riviä mahtuu.
+static func karaoketeksti(l: Label3D, koko := Vector2(2.2, 1.3)) -> void:
+	l.pixel_size = 0.0075
+	l.width = (koko.x - 0.26) / l.pixel_size
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+
+
 ## Lyijypuitteinen vinoruutuikkuna, jonka takana palaa valo: puukarmi ja keskipuite, erisävyiset lasiruudut ja lyijylistat.
 ## Seinän pinta z = 0, juuri lasin keskellä.
 static func vinoruutu(w: float, h: float, c := Color(0.12, 0.08, 0.05), lasi_c := Color(0.86, 0.7, 0.4)) -> Node3D:
@@ -732,4 +739,48 @@ static func telkkari() -> Node3D:
 		K.putki(n, Vector3(sx * 0.22, -0.58, 0.012), Vector3(sx * 0.22, -0.3, z), 0.012, teras)
 		S.laatikko(n, Vector3(0.07, 0.14, 0.012), Vector3(sx * 0.22, -0.58, 0.006), teras)
 	n.set_meta("ruutu", ruutu)
+	return n
+
+
+## Nahkasohva tai -nojatuoli (paikkoja 1): pehmustetut istuin- ja selkätyynyt, pyöreät käsinojat ja puujalat. Takapinta z = 0, etu +Z,
+## istuimen yläpinta 0,43. lev = ulkomitta käsinojineen.
+static func nahkasohva(lev := 2.4, paikkoja := 3, c := Color(0.3, 0.15, 0.09), tormays := true) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Nahkasohva"
+	var m := paallinen(c)
+	var tumma := paallinen(c.darkened(0.18))
+	S.osa(n, S.pehmuste(Vector3(lev - 0.06, 0.2, 0.76), 0.03), Vector3(0, 0.2, 0.42), tumma)
+	S.osa(n, S.pehmuste(Vector3(lev - 0.1, 0.66, 0.15), 0.05), Vector3(0, 0.44, 0.08), tumma)
+	var w := (lev - 0.36) / paikkoja
+	for i in paikkoja:
+		var x := -(lev - 0.36) / 2.0 + (i + 0.5) * w
+		S.osa(n, S.pehmuste(Vector3(w - 0.006, 0.15, 0.6), 0.045, 0.018), Vector3(x, 0.345, 0.54), m)
+		S.osa(n, S.pehmuste(Vector3(w - 0.006, 0.46, 0.18), 0.06, 0.012), Vector3(x, 0.63, 0.2), m, Vector3(-9, 0, 0))
+		for k in 3:  # napit selkätyynyssä
+			var nappi := S.osa(n, B.sphere(0.013, 10), Vector3(x + (k - 1) * w * 0.27, 0.66, 0.29), tumma)
+			nappi.scale.z = 0.5
+	for sx: float in [-1.0, 1.0]:
+		var ax := sx * (lev / 2.0 - 0.09)
+		S.osa(n, S.pehmuste(Vector3(0.17, 0.42, 0.82), 0.045), Vector3(ax, 0.32, 0.42), m)
+		S.osa(n, B.capsule(0.095, 0.86), Vector3(ax, 0.55, 0.42), m, Vector3(90, 0, 0))
+		for z: float in [0.09, 0.76]:
+			S.osa(n, B.cyl(0.028, 0.02, 0.11, 14), Vector3(sx * (lev / 2.0 - 0.1), 0.055, z), K.puu(Color(0.18, 0.1, 0.06), 1))
+	if tormays:
+		S.este(n, Vector3(lev, 0.85, 0.86), Vector3(0, 0.425, 0.43))
+	return n
+
+
+## Matala sohvapöytä: puurunko, savulasikansi ja lehtihylly. Yläpinta 0,46.
+static func sohvapoyta(koko := Vector2(1.1, 0.6), c := Color(0.28, 0.16, 0.09), tormays := true) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Sohvapoyta"
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			S.puu(n, Vector3(0.055, 0.44, 0.055), Vector3(sx * (koko.x / 2.0 - 0.03), 0.22, sz * (koko.y / 2.0 - 0.03)), c)
+		S.puu(n, Vector3(0.04, 0.07, koko.y - 0.1), Vector3(sx * (koko.x / 2.0 - 0.03), 0.4, 0), c)
+		S.puu(n, Vector3(koko.x - 0.1, 0.07, 0.04), Vector3(0, 0.4, sx * (koko.y / 2.0 - 0.03)), c)
+	S.puu(n, Vector3(koko.x - 0.09, 0.02, koko.y - 0.09), Vector3(0, 0.15, 0), c.lightened(0.05))
+	S.laatikko(n, Vector3(koko.x + 0.02, 0.014, koko.y + 0.02), Vector3(0, 0.453, 0), K.lasi(Color(0.25, 0.2, 0.17), 0.62))
+	if tormays:
+		S.este(n, Vector3(koko.x, 0.46, koko.y), Vector3(0, 0.23, 0))
 	return n
