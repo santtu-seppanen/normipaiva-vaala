@@ -29509,7 +29509,7 @@ func _maybe_screenshot() -> void:
 			print("NAPP vihje: ", Settings.key_hint("[E] Avaa ovi   [F] Pyörälle   [Q] kello   [A] ei vaihdu"))
 			for i in 20:
 				await get_tree().physics_frame
-			await RenderingServer.frame_post_draw
+			await load("res://tools/testit/ruutu.gd").piirra(self)
 			print("NAPP pelin vihje: ", _hint.text)
 			Settings.reset_keys()
 			print("NAPP palautus: toiminto=%s pyörä=%s" % [Settings.keys_of(row_of.call("interact")), Settings.keys_of(row_of.call("mount"))])
@@ -29755,7 +29755,7 @@ func _maybe_screenshot() -> void:
 			print("PAIKAT painikkeita tallennus %d (odotus 7), lataus %d (odotus 2)" % [n_save, n_load])
 			if n_save != 7 or n_load != 2:
 				print("TESTI VIKA tallennus/latausvalikon painikkeet")
-			await RenderingServer.frame_post_draw
+			await load("res://tools/testit/ruutu.gd").piirra(self)
 			for arg in OS.get_cmdline_user_args():
 				if arg.begins_with("--shot="):
 					menu._slots("save", "sub_pause")
@@ -31055,7 +31055,7 @@ func _maybe_screenshot() -> void:
 			say.call("Paperikartta (M)", "Leivottu Kajaanin kartta: asema, Pitkä Taneli, linna, kirkko ja Raatihuone merkittyinä.")
 			_paper.toggle()
 			for i in 120:
-				await RenderingServer.frame_post_draw
+				await load("res://tools/testit/ruutu.gd").piirra(self)
 			_paper.toggle()
 			# 10. Pitkä Taneli.
 			clock_min = 15.0 * 60.0
@@ -31648,7 +31648,7 @@ func _maybe_screenshot() -> void:
 			await shot.call("_kajaani.png")
 			_paper.toggle()  # pysäyttää puun: odotetaan piirtoja, ei ruutuja
 			for i in 4:
-				await RenderingServer.frame_post_draw
+				await load("res://tools/testit/ruutu.gd").piirra(self)
 			await shot.call("_kajaani_kartta.png")
 			_paper.toggle()
 			clock_min = 15.0 * 60.0
@@ -33839,7 +33839,7 @@ func _maybe_screenshot() -> void:
 					_paper._vcenter = Vector2(kajaani.spots.domino[0].x, kajaani.spots.domino[0].z)
 					_paper._view.queue_redraw()
 					for i in 3:
-						await RenderingServer.frame_post_draw
+						await load("res://tools/testit/ruutu.gd").piirra(self)
 					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_kajaani_baarit.png"))
 				_paper.toggle()
 				if nimi in ["kajaani", "varuskunta"]:

@@ -177,7 +177,8 @@ void fragment() {
 """
 
 ## Seinäpinta huoneeseen (paikallinen kehys ofs:n kautta, jotta kuvio jatkuu palasta toiseen): 0 70-luvun ympyrätapetti,
-## 1 vanha kukkatapetti, 2 pystylaudat, 4 laatat, muu = maali. paneeli_y > 0: maalattu paneeli lattiasta sinne asti.
+## 1 vanha kukkatapetti, 2 pystylaudat, 3 maali, 4 kuviolaatat, 5 tiili (pohja = sauma), 6 lakattu puupaneeli, 7 yksivärinen
+## kaakeli (kuvio2 = sauma). paneeli_y > 0: paneeli lattiasta sinne asti (paneeli_laji 0 maalattu, 1 lakattu puu).
 ## Ylöspäin osoittava pinta (seinän leikkaus yläkameralle) on tumma.
 const TAPETTI_SHADER := """
 shader_type spatial;
@@ -191,6 +192,7 @@ uniform int laji = 0;
 uniform float koko = 0.3;
 uniform float likaa = 0.2;
 uniform float paneeli_y = 0.0;
+uniform int paneeli_laji = 0;
 uniform vec3 ofs = vec3(0.0);
 varying vec3 lp;
 varying vec3 ln;
@@ -255,6 +257,32 @@ vec3 laatat(vec2 uv) {
 	tile *= 0.94 + 0.08 * h21(id * 3.1);
 	return mix(pohja.rgb, tile, sauma);
 }
+vec3 tiilet(vec2 uv) {
+	vec2 t = uv / vec2(koko, koko * 0.3);
+	t.x += mod(floor(t.y), 2.0) * 0.5;
+	vec2 id = floor(t);
+	vec2 f = fract(t);
+	vec3 col = mix(kuvio.rgb, kuvio2.rgb, h21(id * 1.3)) * (0.84 + 0.28 * vn(uv * 55.0));
+	float s = smoothstep(0.0, 0.05, min(f.x, 1.0 - f.x) * 1.4) * smoothstep(0.02, 0.14, min(f.y, 1.0 - f.y));
+	return mix(pohja.rgb * (0.9 + 0.15 * vn(uv * 90.0)), col, s);
+}
+// Puupaneeli pystylautoina: lautojen sävyerot, syyt, oksat ja tumma ponttisauma.
+vec3 rimat(vec2 uv, vec3 c, float lev) {
+	float i = floor(uv.x / lev);
+	float fx = fract(uv.x / lev);
+	float syy = vn(vec2(uv.x * 70.0 + i * 5.1, uv.y * 2.6 + i * 1.7)) * 0.6 + vn(vec2(uv.x * 190.0, uv.y * 9.0)) * 0.4;
+	vec3 col = c * (0.84 + 0.24 * h21(vec2(i, 5.3))) * (0.8 + 0.34 * syy);
+	vec2 o = vec2(fx - 0.3 - 0.4 * h21(vec2(i, 2.0)), fract(uv.y * 0.8 + h21(vec2(i, 9.0))) - 0.5) * vec2(lev, 1.25);
+	col *= 1.0 - 0.45 * (1.0 - smoothstep(0.006, 0.014, length(o * vec2(1.0, 0.7))));
+	return col * mix(0.42, 1.0, smoothstep(0.0, 0.07, fx) * smoothstep(1.0, 0.93, fx));
+}
+// Yksivärinen kaakeli (WC, keittiö, kylmäkaapin seinä): kiiltävä laatta ja sauma.
+vec3 laatta(vec2 uv) {
+	vec2 t = uv / koko;
+	vec2 f = fract(t);
+	float s = smoothstep(0.01, 0.03, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+	return mix(kuvio2.rgb, pohja.rgb * (0.95 + 0.07 * h21(floor(t) * 2.3)), s);
+}
 vec3 paneelit(vec2 uv) {
 	float fx = fract(uv.x / 0.09);
 	float groove = smoothstep(0.0, 0.06, fx) * smoothstep(1.0, 0.94, fx);
@@ -272,19 +300,23 @@ void fragment() {
 		else if (laji == 1) { col = kukat(uv); }
 		else if (laji == 2) { col = laudat(uv); }
 		else if (laji == 4) { col = laatat(uv); }
+		else if (laji == 5) { col = tiilet(uv); }
+		else if (laji == 6) { col = rimat(uv, pohja.rgb, koko); }
+		else if (laji == 7) { col = laatta(uv); }
 		else { col = pohja.rgb * (0.95 + 0.08 * vn(uv * 3.0)); }
-		if (paneeli_y > 0.0 && lp.y < paneeli_y) { col = paneelit(uv); }
+		if (paneeli_y > 0.0 && lp.y < paneeli_y) { col = paneeli_laji == 1 ? rimat(uv, paneeli.rgb, 0.1) : paneelit(uv); }
 		float tahra = smoothstep(0.55, 0.9, vn(uv * 1.3 + 7.0));
 		col *= 1.0 - likaa * 0.35 * tahra;
 		col *= mix(1.0 - likaa * 0.6, 1.0, smoothstep(0.0, 0.35, lp.y));
 	}
 	ALBEDO = col;
-	ROUGHNESS = laji == 4 ? 0.25 : 0.9;
+	ROUGHNESS = laji == 4 || laji == 7 ? 0.25 : (laji == 6 || (paneeli_laji == 1 && lp.y < paneeli_y) ? 0.5 : 0.9);
 }
 """
 
 ## Lattia (paikallinen kehys ofs:n kautta): 0 ruskea linoleumi, 1 lamelliparketti, 2 maalatut ja kuluneet laudat,
-## 3 pölyiset raakalaudat. Laudat kulkevat X-suuntaan. puoli = huoneen puolileveys ja -syvyys (pöly kertyy seinien
+## 3 pölyiset raakalaudat, 4 keraaminen laatta (v1 ja v2 shakkina), 5 terrazzo (v1 pohja, v2 kivet, messinkilista koko-välein),
+## 6 lakattu lankku, 7 kokolattiamatto (v2 = pistekuvio). Laudat kulkevat X-suuntaan. puoli = huoneen puolileveys ja -syvyys (pöly kertyy seinien
 ## vierille), vino = ullakon vinokaton alue sivuseinistä (lattia hämärtyy matalaa polviseinää kohti).
 const LATTIA_SHADER := """
 shader_type spatial;
@@ -328,6 +360,42 @@ void fragment() {
 		float edge = smoothstep(0.0, 0.02, f.x) * smoothstep(1.0, 0.98, f.x) * smoothstep(0.0, 0.02, f.y) * smoothstep(1.0, 0.98, f.y);
 		col *= mix(0.68, 1.0, seam * edge);
 		rough = 0.38;
+	} else if (laji == 4) {
+		// Keraaminen laatta: kaksi sävyä shakkina (v1 = v2: yksivärinen), vaalea sauma, laattojen sävyerot ja kulku-ura.
+		vec2 t = uv / koko;
+		vec2 id = floor(t);
+		vec2 f = fract(t);
+		col = mix(v1.rgb, v2.rgb, mod(id.x + id.y, 2.0));
+		col *= 0.95 + 0.08 * h21(id * 1.7) + 0.05 * (vn(uv * 26.0) - 0.5);
+		float s = 0.0035 / koko;
+		float sauma = smoothstep(s * 0.6, s * 1.4, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+		col = mix(mix(v1.rgb, v2.rgb, 0.5) * 0.55, col, sauma);
+		col *= 1.0 - 0.1 * smoothstep(0.55, 0.85, vn(uv * 0.9 + 4.0));
+		rough = mix(0.85, 0.36, sauma);
+	} else if (laji == 5) {
+		// Terrazzo (mosaiikkibetoni): kivirouhetta kahdessa koossa ja messinkilistat koko-välein.
+		col = v1.rgb * (0.96 + 0.06 * vn(uv * 5.0));
+		for (int k = 0; k < 2; k++) {
+			vec2 q = uv * (k == 0 ? 46.0 : 96.0) + float(k) * 17.0;
+			vec2 id = floor(q);
+			float r = h21(id + 3.1);
+			vec2 c = fract(q) - 0.5 - (vec2(h21(id + 7.7), h21(id + 11.3)) - 0.5) * 0.4;
+			float kivi = 1.0 - smoothstep(0.16, 0.24, length(c * vec2(1.0, 0.7 + r * 0.8)));
+			vec3 kc = r < 0.4 ? v2.rgb : (r < 0.7 ? v1.rgb * 1.3 : v2.rgb * 0.45);
+			col = mix(col, kc, kivi * step(0.25, h21(id + 1.9)) * 0.85);
+		}
+		vec2 f = fract(uv / koko);
+		float lista = step(min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * koko, 0.004);
+		col = mix(col, vec3(0.5, 0.42, 0.26), lista);
+		rough = 0.42;
+	} else if (laji == 7) {
+		// Kokolattiamatto: nukka ja harva pistekuvio (v2), kulku-ura vaaleampana.
+		col = v1.rgb * (0.78 + 0.34 * vn(uv * 190.0)) * (0.93 + 0.12 * vn(uv * 7.0));
+		vec2 c = uv / koko;
+		c.x += mod(floor(c.y), 2.0) * 0.5;
+		vec2 f = abs(fract(c) - 0.5);
+		col = mix(col, v2.rgb * (0.8 + 0.3 * vn(uv * 190.0)), 1.0 - smoothstep(0.1, 0.14, f.x + f.y));
+		rough = 1.0;
 	} else {
 		float row = floor(uv.y / koko);
 		float fz = fract(uv.y / koko);
@@ -341,6 +409,10 @@ void fragment() {
 			float wear = smoothstep(0.35, 0.8, vn(uv * 1.3)) * (1.0 - smoothstep(0.6, 1.8, length(uv)));
 			col = mix(v1.rgb * (0.93 + 0.12 * grain), wood, clamp(wear * 0.8 + smoothstep(0.7, 0.95, vn(uv * 9.0)) * 0.3, 0.0, 1.0));
 			rough = 0.55;
+		} else if (laji == 6) {
+			// Lakattu lankku tai parketti: v1..v2 lautojen sävyt, lakka kulunut himmeäksi kulku-urilta.
+			col = mix(v1.rgb, v2.rgb, tone) * (0.86 + 0.22 * grain);
+			rough = 0.3 + 0.3 * smoothstep(0.45, 0.8, vn(uv * 0.7 + 2.0));
 		} else {
 			col = wood;
 			// Pöly: harmaa, himmeä ja hienojakoinen nukka, joka kertyy seinien vierille ja nurkkiin (keskeltä kävelty
