@@ -90,6 +90,10 @@ static func talviasu() -> Dictionary:
 	l.erase("tuck")
 	l.shirt = Color(0.05, 0.06, 0.12)
 	l.virkapuku["talvi"] = true
+	l["mpfb_shirt"] = "long"
+	l["mpfb_pants"] = "long"
+	l["toppa"] = {"paksuus": 0.014, "tikki": 0.0}  # sileä täyte, resorit helmassa ja hihansuissa (toppatakki.gd)
+	l["kintaat"] = Color(0.03, 0.03, 0.035)
 	return l
 
 

@@ -35,8 +35,13 @@ static func lisaa(c: Node3D, vari: Color, pitka := false, istuva := false) -> Me
 	return mi
 
 
-## Kävelytakin helma hameen päällä: vyötärön yläpuolelta lantiolle, edessä kolme nappia.
-static func takki(c: Node3D, vari: Color) -> MeshInstance3D:
+## Kävelytakin helma hameen päällä: vyötärön yläpuolelta lantiolle, edessä kolme nappia. pitka = talvitakki housujen päällä polveen asti.
+static func takki(c: Node3D, vari: Color, pitka := false) -> MeshInstance3D:
+	if pitka:
+		var mi := _pue(c, "Talvitakinhelma", vari, {"yla": 0.17, "ala": 0.02, "luu": "calf_l", "laskos": false, "vara": VARA + 0.019, "vara_yla": VARA + 0.003, "levenee": 0.13})
+		if mi != null and c._top_mi != null:  # takin yläosa (paita) päättyy vyötärösaumaan helman sisään
+			ClothFit.shirt_in_skirt(c._top_mi, mi.mesh.get_meta("vyo"))
+		return mi
 	return _pue(c, "Takinhelma", vari, {"yla": 0.17, "ala": -0.11, "luu": "pelvis", "laskos": false, "vara": VARA + 0.019, "vara_yla": VARA + 0.003, "levenee": 0.17})
 
 

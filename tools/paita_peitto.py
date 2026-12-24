@@ -7,6 +7,9 @@ olkanivelessä ja paisutettu kopio painuu ihon sisään: iho näkyi paidan läpi
 
 Kaikilla MPFB-vartaloilla on sama UV, joten maski lasketaan jokaisesta ja niistä otetaan pienin arvo (kaula-aukon ja
 hihansuun reuna jää kaikilla nollaan). Ajo: python3 tools/paita_peitto.py [kansio_kuville]
+
+Samalla syntyy käden maski tex/kinnas_peitto.png (toppatakki.gd kintaat): kintaan alla iho värjätään kintaan väriseksi, ettei se
+näy nyrkin taitteista neuloksen läpi.
 """
 import json
 import struct
@@ -21,6 +24,7 @@ KOKO = 256
 SADE = (0.085, 0.125)  # m olkanivelestä: täysi paino, nolla
 HIHA = (0.015, 0.05)  # m hihansuusta sisäänpäin: nolla, täysi
 AUKKO = (0.012, 0.04)  # m kaula-aukon reunasta alaspäin: nolla, täysi
+RANNE = (0.115, 0.100)  # m ranteesta kyynärpäähän päin: nolla, täysi (hihan alla)
 TYYPIT = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 OSIA = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
@@ -74,7 +78,7 @@ def liuku(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def maski(laji):
+def maski(laji, kinnas=False):
     j, b = lue(JUURI / (laji + ".glb"))
     w = luut(j)
     olka = np.abs(w["upperarm_l"][:3, 3])
@@ -91,6 +95,9 @@ def maski(laji):
     d = np.linalg.norm(np.stack([ax, p[:, 1], p[:, 2]], 1) - np.array([olka[0], olka[1], w["upperarm_l"][2, 3]]), axis=1)
     reuna = z0 + 0.8 * np.maximum(ax - 0.085, 0) - p[:, 1]
     m = (1 - liuku(*SADE, d)) * liuku(*HIHA, hiha - ax) * liuku(*AUKKO, reuna)
+    if kinnas:
+        ranne = abs(w["hand_l"][0, 3])
+        m = liuku(ranne - RANNE[0], ranne - RANNE[1], ax)
     kuva = np.zeros((KOKO, KOKO))
     osuma = np.zeros((KOKO, KOKO), bool)
     for t in ix:
@@ -131,6 +138,9 @@ def main():
             Image.fromarray((k * 255).astype("u1")).save(Path(sys.argv[1]) / (n + ".png"))
     Image.fromarray((pienin * 255 + 0.5).astype("u1")).save(JUURI / "tex/paita_peitto.png", optimize=True)
     print("tex/paita_peitto.png: painoa %.2f %% kuvasta" % ((pienin > 0.02).mean() * 100))
+    kadet = np.max([maski(n, True)[0] for n in lajit], axis=0)
+    Image.fromarray((kadet * 255 + 0.5).astype("u1")).save(JUURI / "tex/kinnas_peitto.png", optimize=True)
+    print("tex/kinnas_peitto.png: painoa %.2f %% kuvasta" % ((kadet > 0.02).mean() * 100))
 
 
 main()
