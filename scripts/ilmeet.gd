@@ -1124,12 +1124,24 @@ static func _suun_verkko(r: Dictionary) -> ArrayMesh:
 	var nimet := KANAVAT.keys()
 	for c in liikkuvat:
 		out.add_blend_shape(nimet[c])
+	# Vanhoilla vartaloilla huulet ovat ohuemmat ja taaempana kuin sovitus olettaa: ylä- ja alahampaat siirtyvät erikseen taaksepäin
+	# sen verran, kuin huulten taaimmainen kymmenes jää nuorten vartaloiden tasosta (ylähuuli 2, alahuuli 3 mm).
+	var taakse := {}
+	for h: Array in [["yla", 0.02, 0.22, 0.002], ["ala", -0.22, -0.02, 0.003]]:
+		var erot := PackedFloat32Array()
+		for k in n:
+			var q := pos[k] - keski
+			if on[k] == 1 and absf(q.x) < 0.2 and q.y > h[1] and q.y < h[2] and q.z > 0.0:
+				erot.append(rep[k].z - pos[k].z * s - t.z)
+		erot.sort()
+		taakse[h[0]] = 0.0 if erot.size() < 20 else minf(0.0, erot[erot.size() / 10] + float(h[3]))
+	var leuka: PackedVector3Array = kan[nimet.find("suu_auki")]  # liikkuu leuan mukana = alahampaat ja kieli
 	# Suussa ei ole varjoa: valo himmenee etuhampaista taaksepäin (mpfb_suu.gdshader: etu_z ja syvyysrajat), muuten
 	# takahampaat, ikenet ja kielen tyvi loistavat suusta. Syvyys mitataan etuhampaiden etupinnasta.
 	var zmax := -INF
 	for nimi: String in osat:
 		for k: int in osat[nimi].k:
-			zmax = maxf(zmax, pos[k].z * s + t.z)
+			zmax = maxf(zmax, pos[k].z * s + t.z + float(taakse.yla))
 	var mk := s / 0.1  # pään mittakaava perusverkkoon nähden
 	for nimi: String in osat:
 		var ks: PackedInt32Array = osat[nimi].k
@@ -1146,7 +1158,11 @@ static func _suun_verkko(r: Dictionary) -> ArrayMesh:
 		var vs := PackedVector3Array()
 		vs.resize(ks.size())
 		for v in ks.size():
-			vs[v] = pos[ks[v]] * s + t
+			var q := pos[ks[v]]
+			vs[v] = q * s + t + Vector3(0, 0, taakse.yla if leuka[ks[v]] == Vector3.ZERO else taakse.ala)
+			# Alaikenen alareuna (aina piilossa huulen takana) taaemmas: muuten se työntyy leuasta läpi, kun suu on täysin auki.
+			if nimi == "hampaat" and leuka[ks[v]] != Vector3.ZERO:
+				vs[v].z -= 0.06 * s * smoothstep(-0.1, -0.18, q.y - keski.y)
 		# Normaalit datan pisteittäin (k), jotta UV-sauman kaksoispisteet saavat saman normaalin
 		var nk := {}
 		i = 0

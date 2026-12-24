@@ -45,6 +45,9 @@ const TYYLIT := {
 	"permis": {"malli": "long01", "pituus": 0.44, "ripsu": 0.04, "kaari": 1.0, "tuuhea": 0.03, "tuuhea_alku": 0.03, "laki": 0.014,
 		"laine": 0.014, "jakso": 0.085, "sivu": 0.012, "alku": 0.05, "sekaisin": 1.5, "kiilto": 0.2, "hehku": 0.12, "varjo": 0.3,
 		"jaykka": 1.15},
+	# Rambo-peruukki (hatut.gd): olkapäille, takkuinen ja epätasainen, tuuhea nauhan alapuolella.
+	"rambo": {"malli": "long01", "pituus": 0.36, "ripsu": 0.05, "kaari": 1.4, "tuuhea": 0.022, "tuuhea_alku": 0.1, "laki": 0.008,
+		"laine": 0.011, "jakso": 0.11, "sivu": 0.012, "alku": 0.1, "sekaisin": 1.5, "kiilto": 0.14, "varjo": 0.3},
 	# Helena: poninhäntä. Mallin tekstuurissa hiukset kulkevat säteittäin solmuun: suortuvakuvio (UV.y) ei sovi siihen.
 	"ponnari": {"malli": "ponytail01", "suortuvat": 0.0},
 	# Nuttura: poninhännän päänmyötäinen tukka, hännän tilalla kiepille kierretty nuttura takaraivolla (säde m).
