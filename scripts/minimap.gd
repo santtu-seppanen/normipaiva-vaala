@@ -18,6 +18,16 @@ var vaala_mopo: Node3D
 var vaala_on := false
 const VAALA_RANGE := 220.0
 const VAALA_TEX_SCALE := 0.5
+## Mökin piha jalan: tutka lähentyy, jotta pihan merkit (sauna, palju, tikkataulu, hommat) erottuvat toisistaan ja pelaajasta (V-333).
+const PIHA_RANGE := 60.0
+const PIHA_LAHI := 45.0  # tätä lähempänä pihan keskustaa säde on PIHA_RANGE, PIHA_KAUKO:n päässä VAALA_RANGE
+const PIHA_KAUKO := 130.0
+const PIHA_KESKI := Vector3(0, 0, 18)  # pihan keskikohta mökin kehyksessä: mökin ja rannan välissä
+const PIHA_TEX := 170.0  # tarkan kuvan puolikas sivu (m)
+const PIHA_TEX_SCALE := 2.0
+var _sade := VAALA_RANGE  # Vaalan ja Neittävän tutkan säde nyt
+var _piha_tex := []  # [tekstuuri, origo]
+var _piha_tekeilla := false
 ## Kaksi karttaa (Neittävä ja Vaala, vaala.gd alue): kummallekin oma tekstuuri, [tekstuuri, origo] alueen mukaan.
 var _vaala_texs := {}
 ## Kajaanin kartta (main.gd, tila in_kajaani): kajaani.gd, jonka leivottu kuva (1 px = 1 m) piirretään tutkaan.
@@ -56,8 +66,18 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_sade = lerpf(_sade, _sade_nyt(), 1.0 - exp(-4.0 * delta))
 	queue_redraw()
+
+
+## Pihalla jalan lähellä, muualla ja mopon selässä kaukana.
+func _sade_nyt() -> float:
+	if not vaala_on or vaala == null or player == null or player == vaala_mopo or vaala.alue == "vaala" or mokki == null or not mokki.built:
+		return VAALA_RANGE
+	var lp: Vector3 = vaala.to_local(player.global_position)
+	var d := Vector2(lp.x, lp.z).distance_to(Mokki.to_map2(Vector2(PIHA_KESKI.x, PIHA_KESKI.z)))
+	return lerpf(PIHA_RANGE, VAALA_RANGE, smoothstep(PIHA_LAHI, PIHA_KAUKO, d))
 
 
 func _w(v: Vector3) -> Vector2:
@@ -145,7 +165,7 @@ func _draw_city() -> void:
 
 ## Vaalan matkan tutka (mopolla tai jalan): Vaalan maailman kartta pelaajan ympäriltä, pohjoinen ylös.
 func _draw_vaala() -> void:
-	var k := (SIZE_PX / 2.0) / VAALA_RANGE
+	var k := (SIZE_PX / 2.0) / _sade
 	var lp: Vector3 = vaala.to_local(player.global_position)
 	var o := Vector2(lp.x, lp.z)
 	var vl := func(p: Vector2) -> Vector2: return (p - o) * k + _center
@@ -157,8 +177,16 @@ func _draw_vaala() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.3, 0.16, 0.95))
 	else:
 		var tx: Array = _vaala_texs[alue]
-		var src := Rect2((o - (tx[1] as Vector2)) * VAALA_TEX_SCALE - Vector2.ONE * VAALA_RANGE * VAALA_TEX_SCALE,
-			Vector2.ONE * 2.0 * VAALA_RANGE * VAALA_TEX_SCALE)
+		var skaala := VAALA_TEX_SCALE
+		if _sade < VAALA_RANGE - 1.0 and alue != "vaala":
+			if _piha_tex.is_empty():
+				if not _piha_tekeilla:
+					_piha_tekeilla = true
+					_bake_piha()
+			elif Rect2(_piha_tex[1], Vector2.ONE * PIHA_TEX * 2.0).encloses(Rect2(o - Vector2.ONE * _sade, Vector2.ONE * 2.0 * _sade)):
+				tx = _piha_tex
+				skaala = PIHA_TEX_SCALE
+		var src := Rect2((o - (tx[1] as Vector2) - Vector2.ONE * _sade) * skaala, Vector2.ONE * 2.0 * _sade * skaala)
 		_draw_tex_region(tx[0], src, Color(0.2, 0.3, 0.16, 0.95))
 	var marks := [] if alue == "neittava" else [[vaala.siitari, Color(0.7, 0.1, 0.08), "S"]]
 	var tavoitteet := []  # arki.gd merkit: piirretään muiden päälle valkoisella reunalla
@@ -256,65 +284,87 @@ func _bake_vaala() -> void:
 		px[q * 3 + 1] = int(col.g * 255.0)
 		px[q * 3 + 2] = int(col.b * 255.0)
 	var land := ImageTexture.create_from_image(Image.create_from_data(nx, nz, false, Image.FORMAT_RGB8, px))
-	var kk := (SIZE_PX / 2.0) / VAALA_RANGE
-	var wscale := VAALA_TEX_SCALE / kk
-	var tp := func(p: Vector2) -> Vector2: return (p - lo) * VAALA_TEX_SCALE
-	var data: Dictionary = vaala.data
 	var paint := func(c: Control) -> void:
 		c.draw_texture_rect(land, Rect2(Vector2.ZERO, Vector2(tex_size)), false)
-		for bd in data.buildings:
-			var bp := PackedVector2Array()
-			for q in bd.pts:
-				bp.append(tp.call(Vector2(q[0], q[1])))
-			if bp.size() >= 3 and not Geometry2D.triangulate_polygon(bp).is_empty():
-				c.draw_colored_polygon(bp, Color(0.62, 0.6, 0.56))
-		for r in data.side_roads:
-			var rp := PackedVector2Array()
-			for q in r.pts:
-				rp.append(tp.call(Vector2(q[0], q[1])))
-			if rp.size() < 2:
-				continue
-			if r.kind == "rail":
-				c.draw_polyline(rp, Color(0.25, 0.22, 0.2), 2.0 * wscale)
-			elif r.hw in ["footway", "cycleway", "path", "pedestrian", "track"]:
-				c.draw_polyline(rp, Color(0.8, 0.7, 0.55), 1.2 * wscale)
-			else:
-				# Suorat tiet kohteisiin: reunus ja täyttö (asfaltti vaalea, sora ruskea).
-				var wd := 3.2 if r.hw == "secondary" else 2.6
-				var gravel: bool = r.surface in ["unpaved", "dirt", "compacted"]
-				c.draw_polyline(rp, Color(0.3, 0.26, 0.22), (wd + 1.4) * wscale)
-				c.draw_polyline(rp, Color(0.78, 0.64, 0.42) if gravel else Color(0.95, 0.94, 0.88), wd * wscale)
-		for br in data.branches:
-			var bp := PackedVector2Array()
-			for q in br.pts:
-				bp.append(tp.call(Vector2(q[0], q[2])))
-			c.draw_polyline(bp, Color(0.3, 0.26, 0.22), 4.4 * wscale)
-			c.draw_polyline(bp, Color(0.78, 0.64, 0.42) if br.gravel else Color(0.95, 0.94, 0.88), 3.0 * wscale)
-		# Järviseudun tiet (Nuojuankoskentie, Keskimmäisentie, Salmisentie: vaala.gd _plan_north) eivät ole tie.json:ssa.
-		for nr in vaala.north_roads:
-			var np := PackedVector2Array()
-			for q: Vector2 in nr.pts:
-				np.append(tp.call(q))
-			c.draw_polyline(np, Color(0.3, 0.26, 0.22), 4.4 * wscale)
-			c.draw_polyline(np, Color(0.95, 0.94, 0.88) if nr.asphalt else Color(0.78, 0.64, 0.42), 3.0 * wscale)
-		# Mökin OSM-tiet kävelyalueella (Kaisuantie, Mökkiperäntie, kylän tiet ja asfaltoitu Neittäväntie): Vaalan
-		# tieverkossa ei ole niitä. Tyyli kuten muilla teillä (asfaltti vaalea, sora ruskea), polut ohuita.
-		for mr in (Mokki.map_data().roads if alue != "vaala" else []):
-			var asph: bool = mr.type in ["tertiary", "secondary"]
-			var fill_w := 3.0 if asph else (1.2 if mr.type in ["path", "footway"] else 2.2)
-			for run: PackedVector2Array in Mokki.zone_runs(mr.pts):
-				var rp := PackedVector2Array()
-				for q in run:
-					rp.append(tp.call(Mokki.to_map2(q)))
-				c.draw_polyline(rp, Color(0.3, 0.26, 0.22), (fill_w + 1.4) * wscale)
-				c.draw_polyline(rp, Color(0.95, 0.94, 0.88) if asph else Color(0.78, 0.64, 0.42), fill_w * wscale)
-		# Pääreitti piirretään kuten muutkin tiet (asfaltti vaalea, sora ruskea), ei keltaisena ohjeena Siitariin.
-		var line := PackedVector2Array()
-		for q in data.road:
-			line.append(tp.call(Vector2(q[0], q[2])))
-		c.draw_polyline(line, Color(0.3, 0.26, 0.22), 4.4 * wscale)
-		c.draw_polyline(line, Color(0.95, 0.94, 0.88), 3.0 * wscale)
+		_maalaa_tiet(c, alue, lo, VAALA_TEX_SCALE, VAALA_TEX_SCALE * VAALA_RANGE / (SIZE_PX / 2.0))
 	_vaala_texs[alue] = [await _render(tex_size, paint), lo]
+
+
+## Mökin pihan tarkka kuva lähitutkaan: pellot ja järven ranta kartta-aineiston monikulmioista (assets/mokki/kartta.json).
+func _bake_piha() -> void:
+	var alue: String = vaala.alue
+	var lo := Mokki.to_map2(Vector2(PIHA_KESKI.x, PIHA_KESKI.z)) - Vector2.ONE * PIHA_TEX
+	var koko := Vector2i(Vector2.ONE * PIHA_TEX * 2.0 * PIHA_TEX_SCALE)
+	var paint := func(c: Control) -> void:
+		c.draw_rect(Rect2(Vector2.ZERO, Vector2(koko)), Color(0.2, 0.32, 0.16))
+		var d := Mokki.map_data()
+		for s: Array in [[d.fields, Color(0.62, 0.6, 0.38)], [d.water, Color(0.3, 0.5, 0.75)], [d.buildings.map(func(b: Dictionary) -> PackedVector2Array: return b.poly), Color(0.62, 0.6, 0.56)]]:
+			for pts: PackedVector2Array in s[0]:
+				var q := PackedVector2Array()
+				for v in pts:
+					q.append((Mokki.to_map2(v) - lo) * PIHA_TEX_SCALE)
+				if q.size() >= 3 and not Geometry2D.triangulate_polygon(q).is_empty():
+					c.draw_colored_polygon(q, s[1])
+		_maalaa_tiet(c, alue, lo, PIHA_TEX_SCALE, PIHA_TEX_SCALE * PIHA_RANGE / (SIZE_PX / 2.0))
+	_piha_tex = [await _render(koko, paint), lo]
+
+
+## Rakennukset ja tiet: lo = kuvan vasen yläkulma (m), skaala = pikseliä metriä kohti, wscale = kuvan pikseliä tutkan pikseliä kohti.
+func _maalaa_tiet(c: Control, alue: String, lo: Vector2, skaala: float, wscale: float) -> void:
+	var tp := func(p: Vector2) -> Vector2: return (p - lo) * skaala
+	var data: Dictionary = vaala.data
+	for bd in data.buildings:
+		var bp := PackedVector2Array()
+		for q in bd.pts:
+			bp.append(tp.call(Vector2(q[0], q[1])))
+		if bp.size() >= 3 and not Geometry2D.triangulate_polygon(bp).is_empty():
+			c.draw_colored_polygon(bp, Color(0.62, 0.6, 0.56))
+	for r in data.side_roads:
+		var rp := PackedVector2Array()
+		for q in r.pts:
+			rp.append(tp.call(Vector2(q[0], q[1])))
+		if rp.size() < 2:
+			continue
+		if r.kind == "rail":
+			c.draw_polyline(rp, Color(0.25, 0.22, 0.2), 2.0 * wscale)
+		elif r.hw in ["footway", "cycleway", "path", "pedestrian", "track"]:
+			c.draw_polyline(rp, Color(0.8, 0.7, 0.55), 1.2 * wscale)
+		else:
+			# Suorat tiet kohteisiin: reunus ja täyttö (asfaltti vaalea, sora ruskea).
+			var wd := 3.2 if r.hw == "secondary" else 2.6
+			var gravel: bool = r.surface in ["unpaved", "dirt", "compacted"]
+			c.draw_polyline(rp, Color(0.3, 0.26, 0.22), (wd + 1.4) * wscale)
+			c.draw_polyline(rp, Color(0.78, 0.64, 0.42) if gravel else Color(0.95, 0.94, 0.88), wd * wscale)
+	for br in data.branches:
+		var bp := PackedVector2Array()
+		for q in br.pts:
+			bp.append(tp.call(Vector2(q[0], q[2])))
+		c.draw_polyline(bp, Color(0.3, 0.26, 0.22), 4.4 * wscale)
+		c.draw_polyline(bp, Color(0.78, 0.64, 0.42) if br.gravel else Color(0.95, 0.94, 0.88), 3.0 * wscale)
+	# Järviseudun tiet (Nuojuankoskentie, Keskimmäisentie, Salmisentie: vaala.gd _plan_north) eivät ole tie.json:ssa.
+	for nr in vaala.north_roads:
+		var np := PackedVector2Array()
+		for q: Vector2 in nr.pts:
+			np.append(tp.call(q))
+		c.draw_polyline(np, Color(0.3, 0.26, 0.22), 4.4 * wscale)
+		c.draw_polyline(np, Color(0.95, 0.94, 0.88) if nr.asphalt else Color(0.78, 0.64, 0.42), 3.0 * wscale)
+	# Mökin OSM-tiet kävelyalueella (Kaisuantie, Mökkiperäntie, kylän tiet ja asfaltoitu Neittäväntie): Vaalan
+	# tieverkossa ei ole niitä. Tyyli kuten muilla teillä (asfaltti vaalea, sora ruskea), polut ohuita.
+	for mr in (Mokki.map_data().roads if alue != "vaala" else []):
+		var asph: bool = mr.type in ["tertiary", "secondary"]
+		var fill_w := 3.0 if asph else (1.2 if mr.type in ["path", "footway"] else 2.2)
+		for run: PackedVector2Array in Mokki.zone_runs(mr.pts):
+			var rp := PackedVector2Array()
+			for q in run:
+				rp.append(tp.call(Mokki.to_map2(q)))
+			c.draw_polyline(rp, Color(0.3, 0.26, 0.22), (fill_w + 1.4) * wscale)
+			c.draw_polyline(rp, Color(0.95, 0.94, 0.88) if asph else Color(0.78, 0.64, 0.42), fill_w * wscale)
+	# Pääreitti piirretään kuten muutkin tiet (asfaltti vaalea, sora ruskea), ei keltaisena ohjeena Siitariin.
+	var line := PackedVector2Array()
+	for q in data.road:
+		line.append(tp.call(Vector2(q[0], q[2])))
+	c.draw_polyline(line, Color(0.3, 0.26, 0.22), 4.4 * wscale)
+	c.draw_polyline(line, Color(0.95, 0.94, 0.88), 3.0 * wscale)
 
 
 ## Tutkan ulkopuolella oleva merkki pysyy reunalla oikeassa suunnassa.
