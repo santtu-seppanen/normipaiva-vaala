@@ -12,6 +12,7 @@ signal finished(result: Dictionary)
 
 const Room := preload("res://scripts/ilta_room.gd")
 const B := preload("res://scripts/build.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const CENTER := Vector3(6.0, 0.0, 3.6)  # pöydän keskipiste olohuoneessa (maton keskellä)
 const TABLE_H := 0.72
@@ -344,6 +345,7 @@ func _process(delta: float) -> void:
 				Sfx.play("bell", -6.0, 1.0)
 		"kisa":
 			_left -= delta
+			Sfx.aika(_left)
 			_race(delta)
 			if _left <= 0.0:
 				_end_race()
@@ -490,7 +492,7 @@ func _end_race() -> void:
 	_phase = "loppu"
 	_t = 0.0
 	var w := _winner()
-	Sfx.play("win" if w == 0 else "lose", -4.0)
+	Sfx.palaute("voitto" if w == 0 else "havio")
 	if w == 0:
 		_story = "Voitit! %d lettua minuutissa. %s nuolee vatkaimen sun kanssa." % [floori(_score(0)), people[3].name]
 		_say(3, _line("voitto", "Sää nielit kaikki."))
@@ -501,6 +503,14 @@ func _end_race() -> void:
 		_say(3, t % people[w].name if "%s" in t else t)
 	for s in 3:
 		_chars[s].play("Sitting_Talking", 0.3)
+	_riemu(w)
+
+
+## Voittaja tuulettaa vapaalla kädellään, nainen taputtaa voittajalle ja häviäjät nyökkäävät.
+func _riemu(w: int) -> void:
+	Riemu.juhli(self, [_chars[w]], 3, 3.2, false)
+	Riemu.juhli(self, [_chars[3]], 2, 3.2, false)
+	Riemu.juhli(self, range(3).filter(func(s: int) -> bool: return s != w).map(func(s: int) -> Node3D: return _chars[s]), 0, 1.3, false)
 
 
 func _finish(r: Dictionary) -> void:

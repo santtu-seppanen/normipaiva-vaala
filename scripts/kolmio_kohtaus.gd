@@ -17,6 +17,8 @@ signal finished(r: Dictionary)
 const MG := preload("res://scripts/mg_draw.gd")
 const B := preload("res://scripts/build.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Ote := preload("res://scripts/ote.gd")
+const Mummot := preload("res://scripts/mummot.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Gifts := preload("res://scripts/kolmio_lahjat_mallit.gd")
 
@@ -28,7 +30,7 @@ var gifts: Array = []  # [[antaja, lahja], ...]
 var missing := ""  # pelaajan puuttuva lahja ("" = kaikki mukana)
 var resident := {}  # väärä ovi: kolmiomittaus.gd WRONG_DOORS
 var stats := ""  # aamun tilastorivi
-var kiva := "rasvanappi"  # illan iltakiva (aamun repliikit): rasvanappi, tuppi, lettu, loyly, disko, karaoke
+var kiva := "rasvanappi"  # illan iltakiva (aamun repliikit): rasvanappi, tuppi, lettu, loyly, disko, karaoke, klonkku
 var lines: Array = []  # [puhuja, teksti]; rakennetaan _ready:ssä
 var auto := true  # rivit etenevät itsestään 6,5 s välein (testi pysäyttää)
 
@@ -52,7 +54,9 @@ var _people := {}  # nimi -> hahmo
 var _holding := {}  # nimi -> lahjan kappale (pidellään rinnan edessä)
 var _props := {}  # nimi -> lahjan kappale
 var _table_top := Vector3.ZERO  # kuistin pöytä, jolle ojennetut lahjat lasketaan (lavastuksen paikallinen)
-var _cane: Node3D
+var _cane: Node3D  # väärän oven mummon keppi (_pida_keppi)
+var _keppiote := {}  # Ote.solve
+var _nosto := 0.0  # 0 = keppi osoittaa tulijaa, 1 = lyöntivalmiina
 const PALM := 0.071  # rannekeskeltä nyrkin sormien pintaan (Idle-käsi on nyrkissä) + 3 mm rako, kun käsi on lahjan kyljellä (kolmio_kuvat _rako)
 const PALM_FWD := 0.07  # kämmenen keskikohta ranteen edessä
 const GIFT_FIST := 0.07  # nyrkin yläreuna otteen (ranteen) yläpuolella (mitattu): kaltevan lahjan levein kohta nyrkin kohdalla
@@ -65,8 +69,8 @@ const RESIDENTS := {
 		"skin": Color(1.0, 0.9, 0.86), "bulk": 0.35, "belly": 0.3, "shoulders": -0.4, "muscle": -1.0},
 	"Pieni poika": {"shirt": Color(0.15, 0.35, 0.85), "pants": Color(0.2, 0.2, 0.25), "shoes": Color(0.2, 0.2, 0.2), "shoe": "lenkkari",
 		"hair": "Hair_SimpleParted", "hair_color": Color(0.85, 0.72, 0.42), "height": 1.3, "bulk": -0.85, "shoulders": -0.8},
-	"Verotoimiston Raimo": {"shirt": Color(0.85, 0.86, 0.9), "tuck": true, "pants": Color(0.25, 0.27, 0.32), "shoes": Color(0.08, 0.08, 0.08), "shoe": "nauhakenka",
-		"hair": "Hair_SimpleParted", "hair_color": Color(0.6, 0.58, 0.55), "height": 1.74, "belly": 0.55},
+	"Verotoimiston Raimo": {"kuka": "vero_raimo", "shirt": Color(0.85, 0.86, 0.9), "tuck": true, "pants": Color(0.25, 0.27, 0.32), "shoes": Color(0.08, 0.08, 0.08), "shoe": "nauhakenka",
+		"hair": "Hair_SimpleParted", "iakas": true, "hair_color": Color(0.6, 0.58, 0.55), "height": 1.74, "belly": 0.55},
 	"Unenpöpperöinen yövuorolainen": {"shirt": Color(0.6, 0.62, 0.66), "pants": Color(0.35, 0.36, 0.5),
 		"shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15), "height": 1.8, "belly": 0.4},
 }
@@ -118,7 +122,7 @@ func _ready() -> void:
 		"ovi":
 			_door = 0.0
 			_door_to = 0.0
-			Sfx.play("punch", -6.0, 0.7)
+			Sfx.play("koputus", -2.0)
 			var smell := "bensalle ja Sivikin kytkimelle"
 			lines = [["", "KOP KOP KOP"], [woman, "Kolme miestä, kolme lahjaa. Te ootte niinku itämaan tietäjät, paitsi että te haisette %s." % smell]]
 			for g: Array in gifts:
@@ -138,7 +142,7 @@ func _ready() -> void:
 		"vaara":
 			_door = 0.0
 			_door_to = 0.0
-			Sfx.play("punch", -6.0, 0.7)
+			Sfx.play("koputus", -2.0)
 			lines = [["", "KOP KOP KOP"], [resident.who, resident.line], ["", resident.after]]
 			_build_porch()
 		"aamu":
@@ -173,7 +177,9 @@ const KIVA_AAMU := {
 		"disko": [["Hevari-Tero", "Pihadisko ilman lupaa. Valtio kuuli bassot Muhokselle asti."],
 			["Sivikki-Timo", "Akku loppu kolmelta, mutta pyllistys jatku aamuun. Katja sano, että mää liikun ku hirvi."]],
 		"karaoke": [["Hevari-Tero", "Mun laulun sanoissa oli viesti verottajalle. Se meni perille."],
-			["Sivikki-Timo", "Katja lauloi mun kanssa duetton. Mää luulen, että se rakastaa mua."]]}}
+			["Sivikki-Timo", "Katja lauloi mun kanssa duetton. Mää luulen, että se rakastaa mua."]],
+		"klonkku": [["Hevari-Tero", "Mun kulkuset on viritetty C:hen ja D:hen. Valtio saa tulla kuuntelemaan."],
+			["Sivikki-Timo", "Ukko Nooa soi päässä vieläki. Ja vähän muuallakin."]]}}
 
 
 func _morning_lines() -> Array:
@@ -226,7 +232,7 @@ func _next() -> void:
 		var ch: Node3D = _people.get(_full(giver))
 		if ch != null:
 			ch.play("Interact", 0.2)
-		Sfx.play("pickup", -4.0, 1.0 + _given * 0.15)
+		Sfx.nappi("poiminta")
 		MG.sparks_burst(_sparks, _cam.unproject_position(_stage.to_global(_table_top)) if _cam != null else Vector2(640, 360), Color(1.0, 0.85, 0.4), 14)
 	if mode == "ovi" and not _ok and _line == lines.size() - 1:
 		_door_to = 0.0
@@ -305,20 +311,35 @@ func _apply(delta: float) -> void:
 			_hold(ch, prop)
 			_holding[nimi] = prop
 	if _cane != null:
-		var mummo: Node3D = _people.get("Mummo kepin kanssa")
-		var up := _line >= 2
-		var pel: Vector3 = mummo.get_meta("pelvis")
-		var tgt := pel + (Vector3(0.18, 0.75, -0.25) if up else Vector3(0.24, -0.02, -0.22))
-		mummo.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", tgt, pel + Vector3(0.5, 0.2, 0.1))
-		var hand: Vector3 = mummo.to_global(tgt)
-		# Varsi nyrkin kämmenpuolelle ja kahva sen alle, ei sormien läpi (Asento.solids; mummon +X = ulospäin).
-		_cane.global_position = hand + (mummo.global_basis * Vector3(0.035, -0.035, 0) if up else Vector3(0, -0.02, 0))
-		_cane.rotation = Vector3(0, 0, 0.35) if up else Vector3.ZERO  # ylhäällä keppi heiluu uhkaavasti
+		_pida_keppi(_people["Mummo kepin kanssa"], delta)
 	if _pancake != null:
-		_pancake.position.y = 0.04 + absf(sin(_t * 3.0)) * 0.35
+		_pancake.position.y = 0.02 + absf(sin(_t * 3.0)) * 0.35
 		_pancake.rotation.x = fmod(_t * 3.0, PI) * 2.0
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.03
 	_cam.transform = _cam_base.translated_local(jolt)
+
+
+## Mummon keppi: ensin mummo osoittaa sillä tulijaa, kolmannesta rivistä alkaen se on lyöntivalmiina pään yllä. Keppi on
+## käden luussa ja sormet varren ympärillä (Ote.hold, vasaraote kuten hyllymummoilla: koukku pikkurillin puolella).
+## Kärki ei ole lattiassa, koska kyynärvarsi viettää silloin 45–60° eikä ranne taivu pitämään vartta pystyssä.
+## Hahmon avaruus: -Z eteen, +X oikealle (ovilehden puolelle).
+func _pida_keppi(mummo: Node3D, delta: float) -> void:
+	_nosto = move_toward(_nosto, 1.0 if _line >= 2 else 0.0, delta / 0.45)
+	var u := smoothstep(0.0, 1.0, _nosto)
+	if _keppiote.is_empty():
+		Ote.hold(mummo, "_r", _cane, Mummot.CANE_R, Mummot.CANE_AT, Mummot.CANE_OTE)
+		_keppiote = Ote.solve(mummo, "_r", Mummot.CANE_R, Mummot.CANE_OTE, Ote.fit(mummo, "_r", Mummot.CANE_R, Mummot.CANE_OTE))
+	var olka: Vector3 = mummo.bone_position("upperarm_r")
+	var ote := (olka + Vector3(0.05, -0.3, -0.28)).lerp(olka + Vector3(0.06, 0.1, -0.26), u)
+	# Kepin suunta otteesta kärkeen: tulijaa kohti, sitten pään yli taakse; kummassakin heiluu vähän.
+	var osoittaa := Vector3(-0.1, 0.28 + 0.05 * sin(_t * 5.0), -1).normalized()
+	var lyo := Vector3(-0.3, 0.85, 0.3 + 0.14 * sin(_t * 7.0)).normalized()
+	var suunta := osoittaa.slerp(lyo, u)
+	var kyynar: Vector3 = (ote - mummo.bone_position("lowerarm_r")).normalized()  # sormet osoittavat kyynärvarren jatkeena
+	var sormet := (kyynar - suunta * kyynar.dot(suunta)).normalized()
+	var k := Ote.kasi(_keppiote, ote, suunta, suunta.cross(sormet), sormet)
+	mummo.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", k.origin, olka + Vector3(0.25, -0.35, 0.25))
+	mummo.set_ik_orient("arm_r", k.basis, 1.0)
 
 
 ## Lahja molemmissa käsissä rinnan alla vatsan edessä: kämmenet lahjan kyljillä (Pose.palm_on, sormet eteen -Z),
@@ -485,11 +506,7 @@ func _build_porch() -> void:
 		_person(who, Vector3(0.05, 0.52, -0.45), PI)
 		_person("Sinä", Vector3(-0.35, 0, 1.9), 0.1)
 		if who == "Mummo kepin kanssa":
-			_cane = Node3D.new()
-			_stage.add_child(_cane)
-			B.tube(_cane, Vector3.ZERO, Vector3(0, -0.85, 0), 0.014, Color(0.42, 0.28, 0.14))
-			B.mesh(_cane, B.cyl(0.016, 0.018, 0.04, 10), Vector3(0, -0.85, 0), Color(0.05, 0.05, 0.05))
-			B.tube(_cane, Vector3.ZERO, Vector3(0.0, 0.05, 0.08), 0.014, Color(0.42, 0.28, 0.14))  # kahva
+			_cane = Mummot.keppi()
 		elif who == "Pannu-Sulo":
 			var can := B.mesh(_stage, B.boxm(Vector3(0.26, 0.4, 0.16)), Vector3(-0.45, 0.72, -0.35), Color(0.88, 0.84, 0.74))
 			B.mesh(can, B.cyl(0.03, 0.03, 0.06, 8), Vector3(0.06, 0.22, 0), Color(0.8, 0.1, 0.1))
@@ -525,6 +542,9 @@ func _gift_prop(what: String) -> Node3D:
 		n.set_meta("table_at", Vector3(0, 0.05, -0.1))
 	_stage.add_child(n)
 	return n
+
+
+const PANNU_R := 0.012  # kahvi- ja lettupannun kahvan säde
 
 
 ## Naisen keittiö aamulla: aurinkoinen ikkuna, tapetti, puulattia, pöytä kahvikuppeineen, lettupino mansikoineen ja
@@ -597,26 +617,39 @@ func _build_kitchen() -> void:
 	_person(friends[0], Vector3(-1.0, 0, -0.1), PI - 0.15)
 	var w := _person(woman, Vector3(0.0, 0, -0.15), PI)
 	var cook := _person(friends[1], Vector3(1.0, 0, -0.1), PI + 0.15)
+	# Pannut ovat hahmon lapsia hahmon avaruudessa (-Z = pöytään päin), ja kädet ovat kahvoissa sylinteriotteella (V-667). Naisen vapaa
+	# käsi lepää kyljellä: puhuessa se elehti kahvipannun läpi.
 	var wp: Vector3 = w.get_meta("pelvis")
-	var pot_at := wp + Vector3(0.14, 0.32, -0.42)
-	w.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", pot_at, wp + Vector3(0.5, 0.1, 0.0))
 	var pot := Node3D.new()
-	_stage.add_child(pot)
-	pot.global_position = w.to_global(pot_at)
-	B.mesh(pot, B.cyl(0.06, 0.08, 0.2, 14), Vector3(0, -0.12, 0), Color(0.78, 0.78, 0.8))
-	B.mesh(pot, B.cyl(0.04, 0.06, 0.04, 14), Vector3(0, -0.005, 0), Color(0.15, 0.15, 0.16))
-	B.tube(pot, Vector3(0.05, -0.08, 0), Vector3(0.14, -0.04, 0), 0.012, Color(0.78, 0.78, 0.8))  # nokka
+	w.add_child(pot)
+	pot.position = wp + Vector3(0.12, 0.3, -0.36)  # kahvan keskikohta, pannu sen edessä
+	var alu := Color(0.78, 0.78, 0.8)
+	B.mesh(pot, B.cyl(0.062, 0.085, 0.2, 28), Vector3(0, -0.02, -0.135), alu)
+	B.mesh(pot, B.cyl(0.064, 0.064, 0.008, 28), Vector3(0, 0.082, -0.135), alu.lightened(0.15))
+	B.mesh(pot, B.cyl(0.02, 0.06, 0.035, 28), Vector3(0, 0.102, -0.135), alu)
+	B.mesh(pot, B.sphere(0.013, 12), Vector3(0, 0.127, -0.135), Color(0.12, 0.1, 0.09))
+	B.tube(pot, Vector3(0, -0.03, -0.205), Vector3(0, 0.07, -0.275), 0.013, alu)  # nokka eteen
+	var puu := Color(0.16, 0.1, 0.07)
+	B.mesh(pot, B.cyl(PANNU_R, PANNU_R, 0.13, 16), Vector3.ZERO, puu)
+	for y: float in [-0.06, 0.06]:
+		B.tube(pot, Vector3(0, y, 0), Vector3(0, y, -0.075), 0.008, alu.darkened(0.2))
+	var olka: Vector3 = w.bone_position("upperarm_r")
+	Ote.tartu(w, "_r", PANNU_R, pot.position, Vector3.UP, Vector3(-1, 0, 0), Vector3(0, 0, -1), olka + Vector3(0.18, -0.4, 0.2))
+	var olka_l: Vector3 = w.bone_position("upperarm_l")
+	w.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", olka_l + Vector3(-0.1, -0.47, -0.06), olka_l + Vector3(-0.25, -0.25, 0.25))
 	var cp: Vector3 = cook.get_meta("pelvis")
-	var pan_at := cp + Vector3(0.16, 0.35, -0.42)
-	cook.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", pan_at, cp + Vector3(0.5, 0.1, 0.0))
 	var pan := Node3D.new()
-	_stage.add_child(pan)
-	pan.global_position = cook.to_global(pan_at)
-	pan.rotation.y = cook.rotation.y
-	B.tube(pan, Vector3.ZERO, Vector3(0, 0.02, -0.2), 0.012, Color(0.12, 0.1, 0.08))  # varsi kädestä pannulle
-	B.mesh(pan, B.cyl(0.13, 0.11, 0.035, 20), Vector3(0, 0.03, -0.32), Color(0.18, 0.18, 0.2))
+	cook.add_child(pan)
+	pan.position = cp + Vector3(0.14, 0.3, -0.34)
+	pan.basis = Basis(Vector3.UP, 0.75)  # varsi (-Z) kädestä eteen ja vatsan editse vasemmalle
+	var varsi := B.mesh(pan, B.cyl(PANNU_R, PANNU_R, 0.17, 16), Vector3(0, 0, -0.03), puu, Vector3(90, 0, 0))
+	varsi.name = "Varsi"
+	B.tube(pan, Vector3(0, 0, -0.11), Vector3(0, -0.005, -0.2), 0.008, Color(0.2, 0.2, 0.22))
+	B.mesh(pan, B.cyl(0.135, 0.115, 0.035, 28), Vector3(0, -0.005, -0.32), Color(0.18, 0.18, 0.2))
+	var kolka: Vector3 = cook.bone_position("upperarm_r")
+	Ote.tartu(cook, "_r", PANNU_R, pan.position, pan.basis * Vector3(0, 0, -1), Vector3(0, -1, 0), pan.basis * Vector3(1, 0, 0), kolka + Vector3(0.3, -0.35, 0.1))
 	_pancake = Node3D.new()
-	_pancake.position = Vector3(0, 0.05, -0.32)
+	_pancake.position = Vector3(0, 0.02, -0.32)
 	pan.add_child(_pancake)
 	B.mesh(_pancake, B.cyl(0.1, 0.1, 0.012, 18), Vector3.ZERO, Color(0.95, 0.72, 0.38))
 

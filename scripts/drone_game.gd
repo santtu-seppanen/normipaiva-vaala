@@ -1,15 +1,16 @@
 extends Node3D
-## Drooninlennätys kotipihalta: kauko-ohjattava kuvauskopteri, jolla tutkitaan Vaalaa ilmasta.
-## W/S eteen ja taakse, A/D sivuttain, hiiri tai Q/E kääntää, Space nousee, C/Ctrl laskee, Shift = sport-tila
-## (kaikki näppäinasetuksista: kääntö = kello ja toiminto, nousu = hyppy, lasku/kuva/kotiin = droonin omat rivit).
-## Hiiren pystyliike kallistaa kameran gimbaalia. Vasen nappi / Enter ottaa ilmakuvan: tunnetut paikat ja hahmot
-## (pois-lista) tunnistetaan kuvasta ja tallentuvat kokoelmaan (photographed-signaali). V vaihtaa FPV- ja
-## seurantakameran, H palaa kotiin, F laskeutuu alustalle (vain alustan lähellä).
-## Akku riittää viideksi minuutiksi; 20 %:ssa varoitus, 8 %:ssa automaattinen paluu kotiin. Yli kantaman
-## signaali heikkenee ja drooni palaa itse. Kova törmäys maahan, taloon tai puuhun rikkoo droonin.
+## Santun RC-helikopteri mökin pihalta: 90-luvun bensamoottorinen radio-ohjattava, jonka keulaan on teipattu filmikamera.
+## (Ennen drooni: tiedoston, tallennuksen ja näppäinten tunnukset ovat yhä drone_*, jotta vanhat tallennukset käyvät.)
+## W/S eteen ja taakse, A/D sivuttain, hiiri tai Q/E kääntää, Space nousee, C/Ctrl laskee, Shift = täysi kaasu
+## (kaikki näppäinasetuksista: kääntö = kello ja toiminto, nousu = hyppy, lasku/kuva/kotiin = kopterin omat rivit).
+## Hiiren pystyliike kallistaa kameraa. Vasen nappi / Enter ottaa ilmakuvan: tunnetut paikat ja hahmot
+## (pois-lista) tunnistetaan kuvasta ja tallentuvat kokoelmaan (photographed-signaali). V vaihtaa etsimen ja
+## seurantakameran, H = Santtu ottaa ohjaimen ja lentää kopterin kotiin, F laskeutuu alustalle (vain alustan lähellä).
+## Bensa riittää viideksi minuutiksi; 20 %:ssa varoitus, 8 %:ssa Santtu lentää kopterin kotiin. Radio-ohjaimen kantaman rajalla
+## (in_bounds, mökiltä MOKKI_DRONE_R) kopteri kääntyy takaisin. Kova törmäys maahan, taloon tai puuhun rikkoo kopterin.
 ## main.gd:n lapsi, paikka = laskeutumisalusta; body liikkuu maailmassa (tutka, kompassi ja kartta seuraavat sitä).
-## Lennetään kotipihalta Vaalassa tai mökin pihalta: maanpinta, vesi ja lentoalue annetaan kutsuttavina
-## (oletuksena Vaalan maasto ja pelialue).
+## Lennetään mökin pihan alustalta: maanpinta, vesi ja lentoalue annetaan kutsuttavina
+## (oletuksena terrain.gd:n maasto; lentoalue in_bounds on annettava).
 
 signal photographed(id: String)
 signal finished(result: String)  # "landed" | "crashed"
@@ -21,27 +22,26 @@ const SPEED := 11.0
 const SPORT := 19.0
 const VSPEED := 4.0
 const YAW_KEY := 1.6
-const MAX_ALT := 120.0  # EU:n avoimen luokan korkeusraja lähtöpisteestä
-const RANGE := 2700.0  # kotialustalta yltää Kertunkankaalle ja tekojärvelle (Ukon kuva on akulle yhdensuuntainen riski)
-const RANGE_WARN := 2300.0
+const MAX_ALT := 120.0  # radio-ohjaimen kantama ylöspäin lähtöpisteestä
 const CRASH_SPEED := 7.5
 const BATTERY_S := 300.0
 const RTH_ALT := 40.0
 const PHOTO_RANGE := 320.0
 const PHOTO_CONE := 0.3  # rad kuvan keskeltä
 
-var battery := 1.0  # 0..1 (main.gd säilyttää lentojen välillä)
+var battery := 1.0  # bensaa tankissa 0..1 (main.gd säilyttää lentojen välillä)
 var pois: Array = []  # [{id, name, pos: Callable -> Vector3}]
 var photo_count := 0
 var photo_total := 0
 var hud: CanvasLayer  # pelin HUD, piilotetaan kuvan ottamisen ajaksi
 var ground := func(x: float, z: float) -> float: return Terrain.h(x, z)  # pinnan korkeus maailmassa (vesi = pinta)
 var is_water := func(_x: float, _z: float) -> bool: return false
-var in_bounds := Callable()  # (Vector2 maailman x/z) -> bool; oletuksena Vaalan pelialue
+var in_bounds := Callable()  # (Vector2 maailman x/z) -> bool; ei oletusta: kutsuja antaa (main.gd: mökin lentoalue)
 
 var body: CharacterBody3D
 var _model: Node3D
-var _props: Array[Node3D] = []
+var _props: Array[Node3D] = []  # pääroottori
+var _pyrsto: Node3D
 var _cam: Camera3D
 var _buzz: AudioStreamPlayer3D
 var _yaw := 0.0
@@ -84,6 +84,8 @@ func _ready() -> void:
 	for c in _model.get_children():
 		if c.has_meta("prop"):
 			_props.append(c)
+		elif c.has_meta("pyrsto"):
+			_pyrsto = c
 	_cam = Camera3D.new()
 	_cam.fov = 78.0
 	_cam.near = 0.05
@@ -105,7 +107,7 @@ func _ready() -> void:
 		Touch.look.connect(_look)
 		Touch.set_extra([[KEY_P, "Kuva"], [KEY_C, "Alas"], [KEY_H, "Kotiin"]])
 	_build_hud()
-	_say("Drooni valmiina. %s nostaa ilmaan." % Settings.action_key("jump"), 3.0)
+	_say("Moottori käy. %s nostaa kopterin ilmaan." % Settings.action_key("jump"), 3.0)
 
 
 func _exit_tree() -> void:
@@ -116,42 +118,105 @@ func _exit_tree() -> void:
 		Touch.set_extra([])
 
 
-## Nelikopterin malli: runko, varret, moottorit, potkurit (meta "prop") ja kamera gimbaalissa (-Z eteen).
+## RC-helikopterin malli (-Z eteen, sukset 0,14 m juuren alla): punakeltainen kuomu tummine laseineen, avoin moottori ja äänenvaimennin,
+## pyrstöputki eviä myöten, kaksilapainen roottori stabilointitankoineen (meta "prop": pyörii y:n ympäri), pyrstöroottori (meta
+## "pyrsto": pyörii x:n ympäri), laskusukset, antenni ja keulan alle teipattu filmikamera.
 static func make_model(parent: Node3D) -> Node3D:
 	var m := Node3D.new()
+	m.name = "RcHelikopteri"
 	parent.add_child(m)
-	var grey := Color(0.32, 0.33, 0.35)
-	B.mesh(m, B.boxm(Vector3(0.22, 0.08, 0.34)), Vector3(0, 0, 0), grey)
-	B.mesh(m, B.boxm(Vector3(0.16, 0.03, 0.2)), Vector3(0, 0.055, 0.02), Color(0.2, 0.2, 0.22))
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			var tip := Vector3(sx * 0.24, 0.02, sz * 0.24)
-			B.tube(m, Vector3(sx * 0.06, 0, sz * 0.1), tip, 0.014, grey)
-			B.mesh(m, B.cyl(0.025, 0.025, 0.05, 8), tip + Vector3(0, 0.02, 0), Color(0.12, 0.12, 0.12))
-			var prop := B.mesh(m, B.boxm(Vector3(0.24, 0.005, 0.025)), tip + Vector3(0, 0.05, 0), Color(0.15, 0.15, 0.16))
-			prop.set_meta("prop", true)
-			var led := B.mesh(m, B.sphere(0.012, 6), tip + Vector3(0, -0.015, 0), Color.WHITE)
-			led.material_override = B.unshaded(Color(1, 0.15, 0.1) if sz < 0.0 else Color(0.2, 1.0, 0.3))
-	B.mesh(m, B.sphere(0.04, 10), Vector3(0, -0.06, -0.17), Color(0.1, 0.1, 0.1))
-	B.mesh(m, B.cyl(0.018, 0.018, 0.02, 10), Vector3(0, -0.06, -0.21), Color(0.2, 0.35, 0.6), Vector3(90, 0, 0))
-	for sx in [-1.0, 1.0]:
-		B.mesh(m, B.boxm(Vector3(0.015, 0.1, 0.24)), Vector3(sx * 0.09, -0.08, 0), Color(0.2, 0.2, 0.2))
+	var pun := Color(0.8, 0.1, 0.07)
+	var kel := Color(0.98, 0.78, 0.1)
+	var musta := Color(0.08, 0.08, 0.09)
+	var alu := Color(0.66, 0.68, 0.7)
+	# Kuomu: pallosta venytetty pisara, keltainen vatsa ja tummat lasit.
+	var kuomu := B.mesh(m, B.sphere(0.5, 24), Vector3(0, 0.0, -0.13), pun)
+	kuomu.scale = Vector3(0.17, 0.2, 0.36)
+	var vatsa := B.mesh(m, B.sphere(0.5, 24), Vector3(0, -0.022, -0.13), kel)
+	vatsa.scale = Vector3(0.172, 0.17, 0.355)
+	var lasi := B.mesh(m, B.sphere(0.5, 20), Vector3(0, 0.03, -0.19), Color(0.07, 0.1, 0.14))
+	lasi.scale = Vector3(0.158, 0.135, 0.25)
+	# Runko: sivulevyt, sylinteri jäähdytysripoineen, tankki ja äänenvaimennin.
+	for sx: float in [-1.0, 1.0]:
+		B.mesh(m, B.boxm(Vector3(0.005, 0.12, 0.2)), Vector3(sx * 0.035, 0.0, 0.05), alu)
+	B.mesh(m, B.cyl(0.026, 0.026, 0.06, 14), Vector3(0, 0.0, 0.1), Color(0.3, 0.3, 0.32))
+	for k in 4:
+		B.mesh(m, B.cyl(0.036, 0.036, 0.004, 14), Vector3(0, -0.02 + k * 0.014, 0.1), alu)
+	B.mesh(m, B.boxm(Vector3(0.05, 0.05, 0.08)), Vector3(0.065, -0.03, 0.05), Color(0.95, 0.93, 0.85))
+	B.mesh(m, B.cyl(0.016, 0.016, 0.12, 12), Vector3(-0.06, -0.02, 0.1), alu, Vector3(90, 0, 0))
+	B.tube(m, Vector3(-0.06, -0.02, 0.16), Vector3(-0.075, -0.05, 0.19), 0.006, alu)
+	# Pyrstö: putki, tuki, evät ja pyrstöroottori vasemmalla puolella.
+	B.tube(m, Vector3(0, 0.02, 0.1), Vector3(0, 0.045, 0.66), 0.013, alu)
+	B.tube(m, Vector3(0, -0.05, 0.13), Vector3(0, 0.03, 0.4), 0.004, musta)
+	B.mesh(m, B.boxm(Vector3(0.004, 0.17, 0.06)), Vector3(0, 0.07, 0.65), pun, Vector3(-18, 0, 0))
+	B.mesh(m, B.boxm(Vector3(0.15, 0.004, 0.045)), Vector3(0, 0.035, 0.47), kel)
+	var pyrsto := Node3D.new()
+	pyrsto.position = Vector3(-0.028, 0.05, 0.67)
+	pyrsto.set_meta("pyrsto", true)
+	m.add_child(pyrsto)
+	B.mesh(pyrsto, B.cyl(0.008, 0.008, 0.03, 8), Vector3(0.01, 0, 0), musta, Vector3(0, 0, 90))
+	for s: float in [-1.0, 1.0]:
+		B.mesh(pyrsto, B.boxm(Vector3(0.003, 0.09, 0.02)), Vector3(0, s * 0.052, 0), Color(0.93, 0.93, 0.9))
+	# Masto ja pääroottori: napa, kaksi lapaa keltaisin kärjin ja stabilointitanko painoineen.
+	B.mesh(m, B.cyl(0.006, 0.006, 0.15, 10), Vector3(0, 0.135, 0.02), alu)
+	var roottori := Node3D.new()
+	roottori.position = Vector3(0, 0.2, 0.02)
+	roottori.set_meta("prop", true)
+	m.add_child(roottori)
+	B.mesh(roottori, B.cyl(0.016, 0.02, 0.03, 12), Vector3.ZERO, musta)
+	for s: float in [-1.0, 1.0]:
+		B.mesh(roottori, B.boxm(Vector3(0.07, 0.01, 0.018)), Vector3(s * 0.045, 0, 0), alu)
+		B.mesh(roottori, B.boxm(Vector3(0.44, 0.005, 0.042)), Vector3(s * 0.29, 0, 0.004 * s), Color(0.93, 0.92, 0.88), Vector3(3.0 * s, 0, 0))
+		B.mesh(roottori, B.boxm(Vector3(0.05, 0.006, 0.043)), Vector3(s * 0.535, 0, 0.004 * s), kel, Vector3(3.0 * s, 0, 0))
+		B.mesh(roottori, B.boxm(Vector3(0.035, 0.006, 0.05)), Vector3(0, -0.028, s * 0.19), musta)
+	B.tube(roottori, Vector3(0, -0.028, -0.18), Vector3(0, -0.028, 0.18), 0.003, alu)
+	# Laskusukset (pohja y = -0,14: pysäköitynä alustan pinnalla, main.gd _drone_pad + 0,16).
+	for sx: float in [-1.0, 1.0]:
+		B.tube(m, Vector3(sx * 0.11, -0.134, -0.2), Vector3(sx * 0.11, -0.134, 0.16), 0.006, musta)
+		B.tube(m, Vector3(sx * 0.11, -0.134, -0.2), Vector3(sx * 0.11, -0.112, -0.24), 0.006, musta)
+		for z: float in [-0.1, 0.08]:
+			B.tube(m, Vector3(sx * 0.03, -0.055, z), Vector3(sx * 0.11, -0.134, z), 0.005, musta)
+	B.tube(m, Vector3(0.03, -0.05, 0.12), Vector3(0.05, -0.1, 0.5), 0.0015, musta)  # antennilanka
+	# Filmikamera keulan alla: runko, objektiivi, salama ja ilmastointiteippi yli.
+	B.mesh(m, B.boxm(Vector3(0.1, 0.052, 0.035)), Vector3(0, -0.113, -0.2), Color(0.14, 0.14, 0.15))
+	B.mesh(m, B.cyl(0.017, 0.017, 0.018, 14), Vector3(0, -0.116, -0.225), Color(0.05, 0.05, 0.06), Vector3(90, 0, 0))
+	B.mesh(m, B.cyl(0.011, 0.011, 0.004, 14), Vector3(0, -0.116, -0.235), Color(0.2, 0.3, 0.5), Vector3(90, 0, 0))
+	B.mesh(m, B.boxm(Vector3(0.022, 0.012, 0.004)), Vector3(0.032, -0.098, -0.219), Color(0.95, 0.95, 0.9))
+	B.mesh(m, B.boxm(Vector3(0.024, 0.075, 0.041)), Vector3(-0.034, -0.103, -0.2), Color(0.62, 0.63, 0.65))
 	return m
 
 
-## Laskeutumisalusta: tumma kiekko, keltainen H ja kantolaukku vieressä. pos = alustan keskipiste maanpinnalla.
+## Laskeutumisalusta: vanerilevy, johon on maalattu H, ja vieressä bensakanisteri ja radio-ohjain. pos = levyn keskipiste maanpinnalla.
 static func make_pad(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	var pad := Node3D.new()
 	pad.position = pos + Vector3(0, 0.01, 0)
 	pad.rotation.y = yaw
 	parent.add_child(pad)
-	B.mesh(pad, B.cyl(0.9, 0.9, 0.02, 24), Vector3.ZERO, Color(0.12, 0.12, 0.13))
-	B.mesh(pad, B.cyl(0.8, 0.8, 0.025, 24), Vector3.ZERO, Color(0.9, 0.75, 0.1))
-	B.mesh(pad, B.cyl(0.74, 0.74, 0.03, 24), Vector3.ZERO, Color(0.12, 0.12, 0.13))
-	for hx in [-0.22, 0.22]:
-		B.mesh(pad, B.boxm(Vector3(0.08, 0.02, 0.6)), Vector3(hx, 0.02, 0), Color(0.9, 0.75, 0.1))
-	B.mesh(pad, B.boxm(Vector3(0.44, 0.02, 0.08)), Vector3(0, 0.02, 0), Color(0.9, 0.75, 0.1))
-	B.mesh(pad, B.boxm(Vector3(0.5, 0.18, 0.35)), Vector3(1.3, 0.09, 0.2), Color(0.1, 0.1, 0.1))  # kantolaukku
+	var maali := Color(0.93, 0.92, 0.86)
+	B.mesh(pad, B.boxm(Vector3(1.7, 0.02, 1.7)), Vector3.ZERO, Color(0.66, 0.5, 0.32))
+	B.mesh(pad, B.cyl(0.78, 0.78, 0.024, 32), Vector3.ZERO, maali)
+	B.mesh(pad, B.cyl(0.71, 0.71, 0.028, 32), Vector3.ZERO, Color(0.66, 0.5, 0.32))
+	for hx: float in [-0.22, 0.22]:
+		B.mesh(pad, B.boxm(Vector3(0.08, 0.006, 0.6)), Vector3(hx, 0.016, 0), maali)
+	B.mesh(pad, B.boxm(Vector3(0.44, 0.006, 0.08)), Vector3(0, 0.016, 0), maali)
+	# Kanisteri: punainen peltikannu, kahva, korkki ja painaumat.
+	var pun := Color(0.72, 0.1, 0.08)
+	B.mesh(pad, B.boxm(Vector3(0.3, 0.34, 0.14)), Vector3(1.3, 0.17, 0.25), pun)
+	for k in 2:
+		B.mesh(pad, B.boxm(Vector3(0.24, 0.025, 0.15)), Vector3(1.3, 0.11 + k * 0.1, 0.25), pun.darkened(0.2))
+	for z: float in [0.21, 0.29]:
+		B.tube(pad, Vector3(1.21, 0.38, z), Vector3(1.35, 0.38, z), 0.009, pun.darkened(0.15))
+		for hx: float in [1.21, 1.35]:
+			B.tube(pad, Vector3(hx, 0.33, z), Vector3(hx, 0.38, z), 0.009, pun.darkened(0.15))
+	B.mesh(pad, B.cyl(0.03, 0.03, 0.04, 12), Vector3(1.42, 0.36, 0.25), Color(0.1, 0.1, 0.1))
+	# Radio-ohjain laatikon päällä: kaksi sauvaa, mittari ja pitkä teleskooppiantenni.
+	B.mesh(pad, B.boxm(Vector3(0.44, 0.24, 0.32)), Vector3(1.3, 0.12, -0.3), Color(0.5, 0.36, 0.22))
+	B.mesh(pad, B.boxm(Vector3(0.22, 0.05, 0.19)), Vector3(1.3, 0.265, -0.3), Color(0.12, 0.12, 0.13))
+	for sx: float in [-1.0, 1.0]:
+		B.mesh(pad, B.cyl(0.024, 0.024, 0.006, 14), Vector3(1.3 + sx * 0.06, 0.292, -0.28), Color(0.3, 0.3, 0.32))
+		B.mesh(pad, B.cyl(0.004, 0.004, 0.035, 8), Vector3(1.3 + sx * 0.06, 0.31, -0.28), Color(0.75, 0.76, 0.78))
+	B.mesh(pad, B.boxm(Vector3(0.05, 0.004, 0.025)), Vector3(1.3, 0.292, -0.235), Color(0.92, 0.9, 0.8))
+	B.tube(pad, Vector3(1.3, 0.28, -0.39), Vector3(1.38, 0.9, -0.62), 0.004, Color(0.78, 0.79, 0.8))
 	return pad
 
 
@@ -179,7 +244,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			take_photo()
 		elif event.is_action("drone_home"):
 			if _mode == "fly" and not _landed:
-				_start_rth("Paluu kotiin.")
+				_start_rth("Santtu otti ohjaimen: kopteri lentää kotiin.")
 		elif event.is_action("mount"):
 			if _landed and _home_dist() < 6.0 and _mode == "fly":
 				_finish("landed")  # vielä alustalla (ei noustu): lento päättyy heti, ei jäädä laskeutumaan maassa
@@ -233,29 +298,29 @@ func _physics_process(delta: float) -> void:
 	# Korkeusraja ja alueen raja.
 	if alt > MAX_ALT and _vel.y > 0.0:
 		_vel.y = 0.0
-		_warn_once("alt", "Korkeusraja 120 m.")
+		_warn_once("alt", "Radio pätkii: ei korkeammalle.")
 	var p2 := Vector2(pos.x, pos.z)
 	if not in_bounds.call(p2):
 		var back := (Vector2(_home.x, _home.z) - p2).normalized() * 6.0
 		_vel.x = back.x
 		_vel.z = back.y
-		_warn_once("edge", "Lentoalueen raja! Ei lupaa lentää pidemmälle.")
+		_warn_once("edge", "Radio-ohjaimen kantama loppuu! Takaisin päin.")
 	var before := _vel.length()
 	body.velocity = _vel + gust
 	body.move_and_slide()
 	for i in body.get_slide_collision_count():
 		if before > CRASH_SPEED:
-			_crash("Drooni osui esteeseen %d km/h vauhdissa!" % roundi(before * 3.6))
+			_crash("Kopteri osui esteeseen %d km/h vauhdissa!" % roundi(before * 3.6))
 			return
 		_vel *= 0.3
 	pos = body.global_position
 	floor_y = ground.call(pos.x, pos.z)
 	if pos.y < floor_y + 0.18:
 		if is_water.call(pos.x, pos.z):
-			_crash("Drooni tipahti järveen!")
+			_crash("Kopteri tipahti järveen!")
 			return
 		if _vel.y < -3.5 or Vector2(_vel.x, _vel.z).length() > CRASH_SPEED:
-			_crash("Drooni iskeytyi maahan!")
+			_crash("Kopteri iskeytyi maahan!")
 			return
 		body.global_position.y = floor_y + 0.18
 		if not _landed and _vel.y <= 0.0:
@@ -267,7 +332,6 @@ func _physics_process(delta: float) -> void:
 	elif pos.y > floor_y + 0.4:
 		_landed = false
 	_tick_battery(delta, sport)
-	_tick_range()
 	_update_visuals(delta)
 
 
@@ -281,20 +345,12 @@ func _tick_battery(delta: float, sport: bool) -> void:
 		return
 	battery -= delta / BATTERY_S * (1.4 if sport else 1.0)
 	if battery < 0.2:
-		_warn_once("bat20", "Akku 20 %! Aika kääntyä kotiin.")
+		_warn_once("bat20", "Bensa vähissä! Aika kääntyä kotiin.")
 	if battery < 0.08 and _mode == "fly":
-		_start_rth("Akku loppumassa: automaattinen paluu kotiin.")
+		_start_rth("Bensa loppuu! Santtu nappasi ohjaimen ja lentää kotiin.")
 	if battery <= 0.0:
 		battery = 0.0
-		_crash("Akku loppui kesken lennon!")
-
-
-func _tick_range() -> void:
-	var d := _home_dist()
-	if d > RANGE_WARN:
-		_warn_once("range", "Signaali heikkenee...")
-	if d > RANGE and _mode == "fly":
-		_start_rth("Signaali katkesi: drooni palaa kotiin.")
+		_crash("Bensa loppui kesken lennon!")
 
 
 func _start_rth(msg: String) -> void:
@@ -318,7 +374,7 @@ func _crash(msg: String) -> void:
 	Sfx.play("glass", -4.0, 1.4)
 	_model.rotation = Vector3(0.9, 0.3, 1.8)
 	body.global_position.y = ground.call(body.global_position.x, body.global_position.z) + 0.1
-	_say(msg + "\nDROONI RIKKI", 3.0)
+	_say(msg + "\nKOPTERI RIKKI", 3.0)
 	await get_tree().create_timer(2.5).timeout
 	finished.emit("crashed")
 
@@ -326,8 +382,7 @@ func _crash(msg: String) -> void:
 func _finish(result: String) -> void:
 	_mode = "done"
 	_buzz.stop()
-	Sfx.play("pickup", -8.0, 0.8)
-	_say("Laskeutunut alustalle.", 1.5)
+	_say("Kopteri alustalla.", 1.5)
 	await get_tree().create_timer(1.0).timeout
 	finished.emit(result)
 
@@ -337,15 +392,17 @@ func _update_visuals(delta: float) -> void:
 	var tilt_x := clampf(local.z / SPORT, -1.0, 1.0) * 0.45
 	var tilt_z := clampf(-local.x / SPORT, -1.0, 1.0) * 0.45
 	_model.rotation = _model.rotation.lerp(Vector3(tilt_x, _yaw, tilt_z), 1.0 - exp(-8.0 * delta))
-	var spin := 0.0 if _landed else 60.0
+	var spin := 14.0 if _landed else 43.0  # tyhjäkäynti alustalla
 	for pr in _props:
-		pr.rotation.y += spin * delta
-	_buzz.pitch_scale = 0.94 + 0.14 * clampf(_vel.length() / SPORT + absf(_vel.y) / VSPEED * 0.3, 0.0, 1.0) \
-		if not _landed else 0.8
-	# Kamera: FPV gimbaalista (vakaa, ei kallistu rungon mukana) tai seuranta takaa.
+		pr.rotation.y = fposmod(pr.rotation.y + spin * delta, TAU)
+	if _pyrsto != null:
+		_pyrsto.rotation.x = fposmod(_pyrsto.rotation.x + spin * 1.7 * delta, TAU)
+	_buzz.pitch_scale = 0.96 + 0.16 * clampf(_vel.length() / SPORT + absf(_vel.y) / VSPEED * 0.3, 0.0, 1.0) \
+		if not _landed else 0.7
+	# Kamera: kameran etsin (vakaa, ei kallistu rungon mukana) tai seuranta takaa.
 	var bp := body.global_position
 	if CamCtl.fps:
-		_cam.global_position = bp + Basis(Vector3.UP, _yaw) * Vector3(0, -0.08, -0.22)
+		_cam.global_position = bp + Basis(Vector3.UP, _yaw) * Vector3(0, -0.116, -0.33)
 		_cam.global_basis = Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, _gimbal)
 	else:
 		var back := Basis(Vector3.UP, _yaw) * Vector3(0, 0.9, 2.6)
@@ -361,7 +418,7 @@ func _update_visuals(delta: float) -> void:
 func take_photo() -> void:
 	if _mode == "done":
 		return
-	Sfx.play("pickup", -6.0, 2.2)
+	Sfx.nappi("valinta", 0.0, 1.4)
 	var fwd := -_cam.global_basis.z
 	var best := ""
 	var best_name := ""
@@ -380,19 +437,20 @@ func take_photo() -> void:
 			best_score = score
 			best = poi.id
 			best_name = poi.name
-	# Pikkukuvaan pelkkä maisema: HUD:t piiloon yhdeksi ruuduksi (näyttää sulkimen räpsäykseltä).
-	_layer.visible = false
-	if hud != null:
-		hud.visible = false
-	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
-	_layer.visible = true
-	if hud != null:
-		hud.visible = true
-	img.resize(img.get_width() / 4, img.get_height() / 4)
-	_flash.color.a = 0.8
-	_thumb.texture = ImageTexture.create_from_image(img)
-	_thumb_t = 3.0
+	if DisplayServer.get_name() != "headless":  # ilman piirtoa ruutua ei tule, ja odotus jäisi jumiin
+		# Pikkukuvaan pelkkä maisema: HUD:t piiloon yhdeksi ruuduksi (näyttää sulkimen räpsäykseltä).
+		_layer.visible = false
+		if hud != null:
+			hud.visible = false
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		_layer.visible = true
+		if hud != null:
+			hud.visible = true
+		img.resize(img.get_width() / 4, img.get_height() / 4)
+		_flash.color.a = 0.8
+		_thumb.texture = ImageTexture.create_from_image(img)
+		_thumb_t = 3.0
 	if best != "":
 		photographed.emit(best)
 		_say("Ilmakuva: %s" % best_name, 2.5)
@@ -418,16 +476,14 @@ func _process(delta: float) -> void:
 	_thumb_t -= delta
 	_thumb.visible = _thumb_t > 0.0
 	_flash.color.a = maxf(_flash.color.a - delta * 3.0, 0.0)
-	_rec.modulate.a = 1.0 if fmod(_t, 1.0) < 0.6 else 0.3
 	var p := body.global_position
 	var alt := p.y - _home_ground
 	var hs := Vector2(_vel.x, _vel.z).length()
-	var heading := wrapf(rad_to_deg(-_yaw), 0.0, 360.0)
-	_tele.text = "KORK %d m   ·   NOPEUS %d km/h   ·   KOTIIN %d m   ·   SUUNTA %03d°   ·   AKKU %d %%%s" % [
-		roundi(alt), roundi(hs * 3.6), roundi(_home_dist()), roundi(heading), roundi(battery * 100.0),
-		"   ·   PALUU" if _mode == "rth" else ""]
+	_tele.text = "Korkeus noin %d m   ·   vauhti %d km/h   ·   alustalle %d m   ·   bensaa %d %%%s" % [
+		roundi(alt), roundi(hs * 3.6), roundi(_home_dist()), roundi(battery * 100.0),
+		"   ·   SANTTU LENTÄÄ" if _mode == "rth" else ""]
 	_tele.add_theme_color_override("font_color", Color(1, 0.35, 0.3) if battery < 0.2 else Color.WHITE)
-	_rec.text = "● REC  kuvia %d/%d" % [photo_count, photo_total]
+	_rec.text = "Filmillä kuvia %d/%d" % [photo_count, photo_total]
 
 
 func _build_hud() -> void:
@@ -439,7 +495,7 @@ func _build_hud() -> void:
 	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_flash)
-	# Kuvausrajaus: kulmat ja keskipiste kuten kuvauskopterin näkymässä.
+	# Kuvausrajaus: filmikameran etsimen kulmat ja tarkennusrengas.
 	var frame := Control.new()
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -468,7 +524,7 @@ func _build_hud() -> void:
 	_help.compact = true
 	_help.centered = true
 	_layer.add_child(_help)
-	_help.set_text("%s ylös   %s alas   %s käänny (tai hiiri)   %s sport\n%s kuva (tai klikkaus)   %s kamera   %s kotiin   %s laskeudu" % [
+	_help.set_text("%s ylös   %s alas   %s käänny (tai hiiri)   %s täysi kaasu\n%s kuva (tai klikkaus)   %s etsin   %s Santtu kotiin   %s laskeudu" % [
 		Settings.cap("jump"), Settings.cap("drone_down"), Settings.pair("bell", "interact"), Settings.cap("sprint"),
 		Settings.cap("drone_photo"), Settings.cap("camera"), Settings.cap("drone_home"), Settings.cap("mount")])
 	_thumb = TextureRect.new()
@@ -499,22 +555,22 @@ func _hud_label(size: int, preset: Control.LayoutPreset, offsets: Rect2) -> Labe
 	return l
 
 
-## Moottorien pieni surina: neljä hieman eri tahtiin pyörivää potkuria (lähes puhtaat siniaallot, jotka huojuvat
-## toisiaan vasten) ja hiljainen ilmavirran kohina. Kokonaislukutaajuudet, jotta 1 s silmukka jatkuu saumatta.
+## Pieni kaksitahtimoottori ja roottorin läpätys: terävä räminä (118 Hz ja kerrannaiset, joka toinen isku heikompi), lapojen lyönti
+## 14 kertaa sekunnissa ja pakoputken kohina. Kokonaislukutaajuudet, jotta 1 s silmukka jatkuu saumatta.
 static func _buzz_stream() -> AudioStreamWAV:
 	var rate := 22050
 	var n := rate  # 1 s
-	var freqs := [236.0, 241.0, 247.0, 252.0]
 	var data := PackedByteArray()
 	data.resize(n * 2)
 	var hiss := 0.0
 	for i in n:
 		var t := float(i) / rate
-		var s := 0.0
-		for f in freqs:
-			s += sin(TAU * f * t) + 0.25 * sin(TAU * f * 2.0 * t) + 0.08 * sin(TAU * f * 3.0 * t)
-		hiss = lerpf(hiss, randf() - 0.5, 0.15)  # pehmennetty kohina
-		s = s / freqs.size() * 0.55 + hiss * 0.08
+		var isku := fposmod(t * 118.0, 1.0)  # yksi työtahti: jyrkkä nousu, nopea lasku
+		var s := exp(-isku * 7.0) * sin(TAU * isku * 3.0) * (1.0 if int(t * 118.0) % 2 == 0 else 0.72)
+		s += 0.22 * sin(TAU * 236.0 * t) + 0.12 * sin(TAU * 590.0 * t)
+		hiss = lerpf(hiss, randf() - 0.5, 0.3)
+		var lapa := pow(0.5 + 0.5 * sin(TAU * 14.0 * t), 3.0)
+		s = s * (0.42 + 0.2 * lapa) + hiss * (0.12 + 0.5 * lapa)
 		data.encode_s16(i * 2, int(clampf(s, -1.0, 1.0) * 20000.0))
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS

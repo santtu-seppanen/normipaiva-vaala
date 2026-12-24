@@ -8,6 +8,7 @@ const Rasva := preload("res://scripts/rasvanappi_game.gd")
 const Looks := preload("res://scripts/looks.gd")
 const B := preload("res://scripts/build.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const WOOD := Color(0.55, 0.38, 0.22)
 
@@ -82,6 +83,7 @@ static func stand(h: Node3D, look: Dictionary, at: Vector3, face: Vector3, anim 
 ## Puhekupla käyttöliittymään: laatikko puhujan pään yläpuolelle (projisoitu), ruudun sisään ja ylhäältä top_min:n
 ## alle; nokka osoittaa puhujan päähän.
 static func bubble(ui: Control, cam: Camera3D, c: Node3D, text: String, top_min := 64.0, bottom_room := 200.0) -> void:
+	Ilmeet.sano_hahmo(c, text)  # päähahmon suu liikkuu, kun sen kupla vaihtuu (ilmeet.gd)
 	if text == "" or c == null or cam == null:
 		return
 	var vs := ui.size

@@ -14,8 +14,9 @@ extends RefCounted
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mopo := preload("res://scripts/mopo.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
-const JANI_LOOK := {"shirt": Color(0.85, 0.2, 0.3), "pants": Color(0.1, 0.35, 0.6), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
+const JANI_LOOK := {"kuka": "jani", "shirt": Color(0.85, 0.2, 0.3), "pants": Color(0.1, 0.35, 0.6), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.55, 0.4, 0.25), "height": 1.72, "bulk": -0.5,
 	"tracksuit": {"a": Color(0.1, 0.35, 0.6), "b": Color(0.85, 0.2, 0.3)}}
 
@@ -42,17 +43,19 @@ const KAASU := 5.2  # kaasun kulmakiihtyvyys (rad/s²)
 const PAINO := 3.6  # painon kulmakiihtyvyys keula vaakatasossa
 const VAIM := 1.2
 const TOYSSY := 0.7  # tien töyssyt heiluttavat keulaa (rad/s²)
-# Mopon malli (mopo.gd build_model).
+# Mopon malli (mopo_malli.gd).
 const AKSELI := Vector3(0, 0.3, 0.6)  # takapyörän akseli; pyörän säde = AKSELI.y
 const ETU_Z := -0.58  # etupyörän akseli
 const TANKO := Vector3(0.35, 1.08, -0.46)  # ohjaustangon kahvan pää
-const RENGAS_X := 0.05  # renkaan puolileveys
-const KAHVA_R := 0.028
+const RENGAS_X := 0.031  # renkaan puolileveys
+const KAHVA_R := 0.021
 
 var t  # temput.gd (rikos-osa): yhteiset apurit ja otto
 var _s := {}  # lavastus: root, vl, rata, cum, maa, jani, kuva {p, puoli}, totsat
 var _botti := ""  # testi: "" = ei kaasua, "pohjassa", "matala" (keula n. 14°), "aja" (säädin pitää 40°)
 var _tauko := false  # testi: ajo seisoo lähikuvien ajan
+var _toisto := {}  # toiston ajan tila (V-159 f): {kuski, kulmat (Vector2 otto-aika, keulan kulma), min, max, kulma_max}
+var _toisto_tulos := {}  # testi: viimeisen toiston nojauksen vaihteluväli {min, max, kulma_max} (jää toiston jälkeen)
 
 
 func _init(temput: Object) -> void:
@@ -356,20 +359,11 @@ func alku() -> bool:
 	var pyorat: Array[Node3D] = Mopo.build_model(malli)  # [etu, taka]
 	var kuski: Node3D = Mopo.make_rider(malli)
 	kuski.name = "Kuski"
-	# Kuski puristaa ohjaustangon kumikahvoja: sormet ja kämmen kiertyvät kahvan ja tangon pään ympäri, joten ne ovat
-	# läpimenotarkistuksessa pehmeitä (tarkoituksellinen sisäkkäisyys, ks. CLAUDE.md). Muu mopo on kiinteä.
-	for c: Node in malli.get_children():
-		if c is MeshInstance3D and (c as MeshInstance3D).mesh is CylinderMesh and absf((c as MeshInstance3D).position.y - TANKO.y) < 0.01 \
-				and absf((c as MeshInstance3D).position.z - TANKO.z) < 0.01:
-			c.set_meta("pehmea", true)
+	# Kuski puristaa ohjaustangon kumikahvoja (solmu Kahvat): sormet ja kämmen kiertyvät niiden ympäri, joten ne ovat
+	# läpimenotarkistuksessa pehmeitä (mopo_malli.gd, tarkoituksellinen sisäkkäisyys, ks. CLAUDE.md). Muu mopo on kiinteä.
 	malli.transform = _mopo_tf(0.0, 0.0)
 	Mopo.pose_rider(kuski)
-	var aani := AudioStreamPlayer.new()
-	aani.stream = Sfx.stream("engine")
-	aani.bus = "SFX"
-	aani.volume_db = -9.0
-	aani.pitch_scale = 1.1
-	malli.add_child(aani)
+	var aani := Moottori.soitin(malli, "mopo", -5.0)
 	aani.play()
 	var jani: Node3D = _s.jani
 	jani.rotation.y = B.yaw_to(_piste(0.0) - jani.position)
@@ -384,6 +378,7 @@ func alku() -> bool:
 	o["s"] = 0.0
 	o["v"] = 0.0
 	o["kulma"] = 0.0
+	o["kulmat"] = []  # keulan kulma otto-ajan mukaan: toistossa kuskin nojaus samasta kaavasta (V-159 f)
 	o["om"] = 0.0
 	o["keula"] = 0.0
 	o["alhaalla"] = 0.0
@@ -406,6 +401,38 @@ func alku() -> bool:
 	(o.vapauta as Array).append(live)
 	o["kohde"] = vl.to_global(_piste(0.4) + Vector3(0, 0.65, 0))  # tähtäys matalalle: mopo jää kuvan yläosaan mittarin yläpuolelle
 	return true
+
+
+## Kuskin nojaus eteen keulan kulmasta (selkärangan kierto spine_01): otossa ja toistossa sama kaava.
+static func _nojaus(kulma: float) -> float:
+	return -float(Mopo.ISTUMA.pappa[1]) - 0.3 * clampf(kulma / VIHREA_B, 0.0, 1.3)
+
+
+## Toiston aikana (temput.gd _toisto_tick, u = otto-aika): nauha tallentaa vain paikat ja animaation, joten kuskin
+## nojaus lasketaan otossa tallennetusta keulan kulmasta (V-159 f).
+func toisto_tick(u: float) -> void:
+	if _toisto.is_empty():
+		return
+	var kuski: Node3D = _toisto.kuski
+	var km: Array = _toisto.kulmat
+	if not is_instance_valid(kuski) or km.is_empty():
+		return
+	var i: int = km.bsearch_custom(Vector2(u, 0.0), func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var kulma: float
+	if i <= 0:
+		kulma = (km[0] as Vector2).y
+	elif i >= km.size():
+		kulma = (km[-1] as Vector2).y
+	else:
+		var a: Vector2 = km[i - 1]
+		var b: Vector2 = km[i]
+		kulma = lerpf(a.y, b.y, clampf((u - a.x) / maxf(b.x - a.x, 0.0001), 0.0, 1.0))
+	var n := _nojaus(kulma)
+	kuski.set_override("spine_01", Vector3.RIGHT, n)
+	_toisto.min = minf(float(_toisto.min), n)
+	_toisto.max = maxf(float(_toisto.max), n)
+	_toisto.kulma_max = maxf(float(_toisto.kulma_max), kulma)
+	_toisto_tulos = {"min": _toisto.min, "max": _toisto.max, "kulma_max": _toisto.kulma_max}
 
 
 static func _luku(x: float) -> String:
@@ -434,7 +461,7 @@ func tick(tt: float, dt: float) -> void:
 		(o.live as Camera3D).global_transform = ct[0]
 		(o.live as Camera3D).fov = ct[1]
 	if tt < 0.0:
-		aani.pitch_scale = 1.1 + 0.25 * absf(sin(tt * 4.0))  # kuski revittelee lähtölaskennan ajan
+		Moottori.kierrokset(aani, 1.2 + 1.6 * absf(sin(tt * 4.0)))  # kuski revittelee lähtölaskennan ajan
 		return
 	if _tauko:
 		return
@@ -474,25 +501,29 @@ func tick(tt: float, dt: float) -> void:
 	(pyorat[0] as Node3D).rotation.x -= float(o.etu_v) * dt / AKSELI.y
 	(pyorat[1] as Node3D).rotation.x -= v * dt / AKSELI.y
 	# Kuski nojaa eteen sitä enemmän, mitä korkeammalla keula on (kädet pysyvät tangolla IK:lla).
-	kuski.set_override("spine_01", Vector3.RIGHT, -0.15 - 0.45 * clampf(kulma / VIHREA_B, 0.0, 1.3))
-	aani.pitch_scale = lerpf(1.1, 2.2, v / V_MAX) + (0.45 if kaasu else 0.0)
-	aani.volume_db = -6.0 if kaasu else -10.0
+	kuski.set_override("spine_01", Vector3.RIGHT, _nojaus(kulma))
+	if tt >= 0.0:
+		(o.kulmat as Array).append(Vector2(tt, kulma))
+	Moottori.kierrokset(aani, lerpf(1.4, 3.6, v / V_MAX) + (0.8 if kaasu else 0.0))
+	aani.volume_db = -2.0 if kaasu else -7.0
 	if not ajo:
 		if v <= 0.05 and kulma <= 0.01:
+			_toisto = {"kuski": kuski, "kulmat": o.kulmat, "min": INF, "max": -INF, "kulma_max": 0.0}
+			_toisto_tulos = {}
 			t._valmis()
 		return
 	var keula0: float = o.keula
 	if kulma >= VIHREA_A and kulma <= VIHREA_B:
 		o.keula = keula0 + dt
 		if int(float(o.keula)) > int(keula0):
-			Sfx.play("pickup", -8.0, 1.0 + 0.1 * int(float(o.keula)))
+			Sfx.nappi("puhe", 2.0)
 	o.alhaalla = float(o.alhaalla) + dt if kulma < ALHAALLA else 0.0
 	o.info = "MOPON KEULINTA   keula ylhäällä %s / %s s" % [_luku(minf(float(o.keula), TAVOITE)), _luku(TAVOITE)]
 	if kulma > KAATUU:
 		_kaadu()
 	elif float(o.keula) >= TAVOITE:
 		o.vaihe = "maali"
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 	elif float(o.alhaalla) > ALHAALLA_AIKA:
 		t._pieleen("Keula pysyi maassa: pelkkää ajelua ei kukaan katso. Uusi otto tötsiltä.")
 	elif float(o.s) >= MATKA:
@@ -556,7 +587,7 @@ func _kaatuu_tick(dt: float) -> void:
 		o.aanet = 2
 		Sfx.play("bike_fall", -3.0, 1.0)
 		(o.aani as AudioStreamPlayer).stop()
-	(o.aani as AudioStreamPlayer).pitch_scale = maxf(0.6, 2.4 - 1.6 * lt)
+	Moottori.kierrokset(o.aani, maxf(0.7, 3.6 - 2.8 * lt))
 	var pyorat: Array = o.pyorat
 	(pyorat[1] as Node3D).rotation.x -= float(o.v) * dt / AKSELI.y
 	# Kuski: lentää kaaressa taakse (mopon vauhtia hitaammin), suoristuu, osuu jaloilleen, liukuu ja kaatuu selälleen.
@@ -586,6 +617,7 @@ func _kaatuu_tick(dt: float) -> void:
 ## Oton jälkeen (pieleen tai toiston loputtua): pelaajan oma mopo näkyviin lähtöön (se ei ole liikkunut) ja liikenne
 ## takaisin.
 func takaisin(_o: Dictionary, paikalla: bool) -> void:
+	_toisto = {}
 	_liikenne(true)
 	var mt: Node = t.game.mopo_trip
 	if mt == null or mt.mopo == null:
@@ -909,6 +941,12 @@ func testi() -> void:
 		t._vika("mopo, kuski tai pyörät puuttuvat toistosta")
 	var k2: Node3D = nay[1].node if nay.size() > 1 else null
 	await t._testi_toisto("_15_t9", func() -> Vector3: return k2.to_global(k2.bone_position("Head")) if is_instance_valid(k2) else Vector3.ZERO, 5.5)
+	# V-159 (f): toistossa kuski nojaa keulan mukana (kulma otosta), ei jää viimeisen ruudun nojaukseen.
+	var tu := _toisto_tulos
+	if tu.is_empty() or float(tu.kulma_max) < VIHREA_A or float(tu.min) > -0.3 or float(tu.max) - float(tu.min) < 0.1:
+		t._vika("toistossa kuski ei nojaa keulinnan mukana (nojaus %s..%s, keula enintään %s rad)" % [tu.get("min"), tu.get("max"), tu.get("kulma_max")])
+	else:
+		print("TEMPUT T9 toiston nojaus %.2f..%.2f rad, keula enintään %.0f°" % [float(tu.min), float(tu.max), rad_to_deg(float(tu.kulma_max))])
 	await t._tf(10)
 	var autot := 0
 	for car: Variant in mt._cars:

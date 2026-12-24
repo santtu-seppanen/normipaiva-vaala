@@ -31,10 +31,13 @@ void fragment() {
 	float t = clamp(n * 0.6 + m * 0.4 + (f - 0.5) * 0.3, 0.0, 1.0);
 	ALBEDO = mix(col_a, col_b.rgb, smoothstep(0.2, 0.8, t));
 	ROUGHNESS = roughness_v;
-	float fs = mix(0.7, 1.4, fine);
+	// Kohoumat kummallakin taajuudella erikseen ja sekoitus vasta kaltevuuksista: jos taajuus vaihtuisi ruudun matkalla,
+	// kaukana origosta p * fs juoksisi tuhansia jaksoja metrillä ja reunaruudut silottuisivat teräväreunaisiksi laikuiksi.
+	// Sora on tallattua: matalat kohoumat, muuten piha näyttää laikukkaalta.
 	float e = 0.4;
-	float fx = texture(noise_tex, (p + vec2(e, 0.0)) * fs).r - texture(noise_tex, p * fs).r;
-	float fz = texture(noise_tex, (p + vec2(0.0, e)) * fs).r - texture(noise_tex, p * fs).r;
-	vec3 nw = normalize(wnorm + vec3(-fx * bump * 6.0, 0.0, -fz * bump * 6.0));
+	vec2 g_nurmi = vec2(texture(noise_tex, (p + vec2(e, 0.0)) * 0.7).r, texture(noise_tex, (p + vec2(0.0, e)) * 0.7).r) - texture(noise_tex, p * 0.7).r;
+	vec2 g_sora = vec2(texture(noise_tex, (p + vec2(e, 0.0)) * 1.4).r, texture(noise_tex, (p + vec2(0.0, e)) * 1.4).r) - texture(noise_tex, p * 1.4).r;
+	vec2 g = mix(g_nurmi * 6.0, g_sora * 1.1, fine) * bump;
+	vec3 nw = normalize(wnorm + vec3(-g.x, 0.0, -g.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 }

@@ -6,7 +6,7 @@ extends Node3D
 ## pallot rivissä (7 numeroa ja 3 lisänumeroa). Ruudun päällä kuponkirivi, jossa osumat syttyvät, ja kerronta.
 ## F lopettaa katselun (kuponki jää tarkistamatta, tuloksen saa myöhemmin Veikkaus-pisteeltä).
 ##
-## finished(result): {"watched": bool (arvonta loppuun), "hits": osumat, "extra": lisänumero-osumat, "prize": €}.
+## finished(result): {"watched": bool (arvonta loppuun), "hits": osumat, "extra": lisänumero-osumat, "prize": mk}.
 
 signal finished(result: Dictionary)
 
@@ -17,7 +17,7 @@ const MG := preload("res://scripts/mg_draw.gd")
 const N := 39
 const BALL_S := 3.2  # sekuntia palloa kohden
 const INTRO_S := 3.5
-## Voittoluokat (1990-luvun Lotto: 7 oikein, 6+1, 6, 5, 4). Summat euroina pelin rahassa ovat arvioita (V-181).
+## Voittoluokat (1990-luvun Lotto: 7 oikein, 6+1, 6, 5, 4). Summat markkoina pelin rahassa ovat arvioita (V-181).
 const PRIZES := {7: 250000.0, 61: 15000.0, 6: 1200.0, 5: 45.0, 4: 6.0}
 
 var room: Node3D  # siitari_interior.gd
@@ -59,7 +59,7 @@ static func draw_numbers(day: int) -> Array:
 	return pool.slice(0, 10)
 
 
-## [osumat, lisänumero-osumat, voitto €].
+## [osumat, lisänumero-osumat, voitto mk].
 static func evaluate(row: Array, nums: Array) -> Array:
 	var hits := 0
 	var extra := 0
@@ -77,7 +77,7 @@ static func evaluate(row: Array, nums: Array) -> Array:
 static func prize_text(hits: int, extra: int, prize: float) -> String:
 	if prize <= 0.0:
 		return "%d oikein. Ei voittoa." % hits
-	return "%s oikein! Voitto %s €." % ["6+1" if hits == 6 and extra > 0 else str(hits), ("%.2f" % prize).replace(".", ",")]
+	return "%s oikein! Voitto %s mk." % ["6+1" if hits == 6 and extra > 0 else str(hits), ("%.2f" % prize).replace(".", ",")]
 
 
 func _ready() -> void:
@@ -192,12 +192,12 @@ func _process(delta: float) -> void:
 		_say = prize_text(ev[0], ev[1], ev[2]) if not rivi.is_empty() else "Siinä tämän viikon oikea rivi."
 		if not rivi.is_empty():
 			if ev[2] >= 40.0:
-				Sfx.play("win", -2.0)
+				Sfx.palaute("voitto")
 				_me.play("Jump", 0.1)
 			elif ev[2] > 0.0:
-				Sfx.play("win_small", -4.0)
+				Sfx.palaute("onnistuminen")
 			else:
-				Sfx.play("lose", -8.0)
+				Sfx.palaute("havio", -4.0)
 	if _end_t >= 0.0 and _t - _end_t > 4.5:
 		_finish(true)
 		return

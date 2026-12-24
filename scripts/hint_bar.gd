@@ -11,7 +11,7 @@ const GAP := 22.0  # toimintojen väli rivillä
 var compact := false  # näppäinohjerivi vasemmassa alakulmassa (aseta ennen add_child)
 var centered := false  # compact keskelle alareunaan (tappelun ohjeet, fight.gd)
 var middle := false  # isona alareunassa keskellä (tappelun alun ohjeet ennen ROUND 1:tä, fight.gd): ei peitä tappelijoita
-var left := 0.0  # vasen raja (lappu auki: main.gd _avoid_note)
+var left := 0.0  # vasen raja (lappu auki: main.gd _avoid_note), myös compact-rivillä
 var right := 0.0  # varattu oikealta (minikartta: main.gd _avoid_note)
 var _text := ""
 var _shown := "-"
@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 	_pill.reset_size()
 	var sz := _pill.get_combined_minimum_size()
 	if compact:
-		_pill.position = Vector2((vs.x - sz.x) / 2.0 if centered else 16.0, vs.y - 12.0 - sz.y)
+		_pill.position = Vector2((vs.x - sz.x) / 2.0 if centered else maxf(left, 16.0), vs.y - 12.0 - sz.y)
 		modulate.a = _a
 		return
 	if middle:
@@ -99,16 +99,41 @@ func _rebuild() -> void:
 			continue
 		var row := _new_row()
 		var w := 0.0
-		for part in _parse(line):
+		var osat := _parse(line)
+		var i := 0
+		while i < osat.size():
+			var part: Array = osat[i]
+			i += 1
 			var chunk := _chunk(part)
 			row.add_child(chunk)  # mitataan puussa (pelin teeman fontti)
 			var cw := chunk.get_combined_minimum_size().x
+			if cw > max_w and part[2] != "" and part[1] != "":  # yksi pitkä vihje: lisätieto omalle rivilleen (V-626)
+				row.remove_child(chunk)
+				chunk.queue_free()
+				osat.insert(i, ["", "", part[2]])
+				chunk = _chunk([part[0], part[1], ""])
+				row.add_child(chunk)
+				cw = chunk.get_combined_minimum_size().x
+			if cw > max_w:
+				_rivita(chunk, max_w, cw)
+				cw = max_w
 			if row.get_child_count() > 1 and w + GAP + cw > max_w:
 				row.remove_child(chunk)
 				row = _new_row()
 				row.add_child(chunk)
 				w = 0.0
 			w += cw + (GAP if row.get_child_count() > 1 else 0.0)
+
+
+## Riviä leveämpi teksti rivittyy: ennen laatan pää jäi minikartan alle ("...riistaa metsästyslavalta", V-626).
+func _rivita(chunk: HBoxContainer, max_w: float, cw: float) -> void:
+	for l in chunk.get_children():
+		if l is Label:
+			var oma: float = (l as Label).get_minimum_size().x
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = maxf(max_w - (cw - oma), 160.0)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			return  # osassa on vain yksi teksti (lisätieto on jo omalla rivillään)
 
 
 ## Vihjeelle vapaa leveys lapun ja minikartan välissä.

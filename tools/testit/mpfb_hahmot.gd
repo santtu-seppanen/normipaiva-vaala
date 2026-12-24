@@ -40,8 +40,7 @@ func _shot(name: String, from: Vector3, to: Vector3, fov := 30.0) -> void:
 	cam.look_at_from_position(from, to)
 	for i in 4:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
+	await load("res://tools/testit/ruutu.gd").kuva(self, out + "/" + name + ".png")
 	print("MPFB kuva " + out + "/" + name + ".png")
 
 
@@ -64,8 +63,9 @@ func _run() -> void:
 				await _shot("pelaaja_" + an, Vector3(2.4, 1.0, -2.4), Vector3(0, 0.9, 0), 32.0)
 	elif mode == "maa":
 		# Jalkapohja vs maa (y = 0): alin jalan pinnan piste, minimi vaiheista, per ruumiintyyppi (mittakaava 1).
-		# Tulos = Character.SOLE-nostot (mpfb_rig.gd SOLE): "" Idle/Walk/Dance/Interact, Jog, Sprint, Crouch.
-		for kind in ["m_norm", "m_heavy", "m_slim", "m_old", "f_norm", "f_slim", "f_heavy", "f_old"]:
+		# Tulos = korjaus nykyiseen Character.SOLE-nostoon (mpfb_rig.gd SOLE; hahmo on jo nostettu): uusi arvo = SOLE + tulos,
+		# 0 = kohdallaan. Ryhmät: "" Idle/Walk/Dance/Interact, Jog, Sprint, Crouch.
+		for kind in preload("res://scripts/mpfb_rig.gd").KINDS:
 			var look := {"mpfb_kind": kind, "height": float(preload("res://scripts/mpfb_rig.gd").HEIGHT[kind]), "shoe": "lenkkari"}
 			var c = Looks.make(self, look)
 			for i in 3:

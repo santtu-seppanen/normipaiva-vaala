@@ -204,7 +204,8 @@ func _rakenna_ottelu(k: Node3D) -> void:
 	B.mesh(huivi, B.boxm(Vector3(0.08, 0.32, 0.02)), Vector3(0.05, -0.17, -0.12), HAKA_PAITA)
 	B.mesh(huivi, B.boxm(Vector3(0.082, 0.05, 0.022)), Vector3(0.05, -0.25, -0.12), Color(0.95, 0.95, 0.95))
 	fani.attach("neck_01", huivi, Vector3(0, -0.02, 0.0))
-	var kupla := B.bubble(fani, Vector3(0, 2.0, 0), Color.WHITE, 0.7)
+	# Kannattaja huutaa kentän yli ("Hae se! Rajamiehelle!", 100+ m): kupla ilman etäisyysrajaa (B.BUBBLE_RANGE).
+	var kupla := B.bubble(fani, Vector3(0, 2.0, 0), Color.WHITE, 0.7, true, 0.0)
 	# Makkarakoju katsomon eteläpäädyssä: koju, katos, kyltti, grilli ja myyjä tiskin takana.
 	var kp := C + Vector2(-TRACK_OUT.x - 4.0, 30.0)
 	var ky := _y(k, kp.x, kp.y)
@@ -504,7 +505,7 @@ func tick_kajaani(e: bool) -> void:
 		return
 	var my: Vector3 = _v.myynti
 	if Vector2(wp.x - my.x, wp.z - my.z).length() < 1.6:
-		game._hint.text = "%s Makkara (%s €)   %s Kahvi (%s €)" % [Settings.cap("interact"), game._eur(MAKKARA_HINTA),
+		game._hint.text = "%s Makkara (%s mk)   %s Kahvi (%s mk)" % [Settings.cap("interact"), game._eur(MAKKARA_HINTA),
 			Settings.cap("eat"), game._eur(KAHVI_HINTA)]
 		game._eat_varattu = Engine.get_process_frames()  # T ostaa kahvin: syömisvalikko ei aukea (main.gd _indoor_eat)
 		if e and Engine.get_process_frames() != game._talk_end_frame:
@@ -520,7 +521,7 @@ func tick_kajaani(e: bool) -> void:
 func nosta() -> void:
 	pallossa_day = game.day
 	(_v.yli as Node3D).visible = false
-	Sfx.play("pickup", -4.0)
+	Sfx.nappi("poiminta")
 	game._show_message("Nahkapallo, märkä nurmesta ja vähän kulunut. Vie se rajamiehelle vaihtopenkin luo.", 3.5)
 	game.kajaani.block_interact()
 
@@ -536,6 +537,7 @@ func palauta() -> void:
 	game.mielihyva = clampf(game.mielihyva + 2.0, 0.0, 100.0)
 	(_v.kupla as Label3D).text = "Hyvä! Kunnon kajaanilainen!"
 	_kupla_t = 3.0
+	Sfx.play("aplodit_sali", -8.0)
 	game._show_message("Rajamies nostaa lippua kiitokseksi. Kuulutus: \"Kiitos pallonhakijalle!\" Katsomosta taputetaan.%s" % info, 4.0)
 	game.kajaani.block_interact()
 
@@ -551,11 +553,11 @@ func osta(mita: String) -> void:
 	if mita == "makkara":
 		game._eat(0.35)
 		game.mielihyva = clampf(game.mielihyva + 1.5, 0.0, 100.0)
-		game._show_message("Grillimakkara sinapilla, pahvialustalla. Katsomossa makkara maistuu aina paremmalta. −%s €." % game._eur(hinta), 3.5)
+		game._show_message("Grillimakkara sinapilla, pahvialustalla. Katsomossa makkara maistuu aina paremmalta. −%s mk." % game._eur(hinta), 3.5)
 	else:
 		game.tilat.add("vireys", 0.08)
 		game.mielihyva = clampf(game.mielihyva + 0.5, 0.0, 100.0)
-		game._show_message("Termarikahvi muovimukista. Kuumaa ja vahvaa. −%s €." % game._eur(hinta), 3.0)
+		game._show_message("Termarikahvi muovimukista. Kuumaa ja vahvaa. −%s mk." % game._eur(hinta), 3.0)
 	game.kajaani.block_interact()
 
 

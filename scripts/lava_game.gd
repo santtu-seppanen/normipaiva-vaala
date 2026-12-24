@@ -18,6 +18,8 @@ signal tv_shot(tex: Texture2D)
 const Looks := preload("res://scripts/looks.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const B := preload("res://scripts/build.gd")
+const ItemMenu := preload("res://scripts/item_menu.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Headphones := preload("res://scripts/headphones.gd")
 const Band := preload("res://scripts/humppa_band.gd")
 const MG := preload("res://scripts/mg_draw.gd")
@@ -30,6 +32,10 @@ const COUPLES := 11
 const YOUTH := 12
 const BAND := "OULUJÄRVEN HUMPPAVEIKOT"
 ## Esiintyjä (main.gd voi vaihtaa: juhannuksena isompi bändi).
+## Tanssiparin väli (lantiot, m): Dance-animaatiossa kädet ja polvet ulottuvat eteen; 0,5 m:llä vartalot menivät
+## päällekkäin (V-257). Mitattu Asento.solids:lla (tarina_helena, valssi).
+var pari_vali := 0.85
+
 var band := BAND
 const JUHANNUS_BAND := "VAALAN TÄHTIORKESTERI"
 ## Juhannustanssit (main.gd): isompi bändi puhaltimineen ja taustalaulajineen, koivunoksat ja tupaten täysi lattia.
@@ -51,6 +57,8 @@ var L := 36.0
 var courage := 0.0  # pontikkahuikka ennen lavaa (main.gd): leveämpi tahti-ikkuna, mutta kompastelee
 ## Seuralainen (Santtu tuli mopon takana): tanssii vieressä omalla parillaan. Tyhjä = yksin.
 var buddy := {}
+## Oma pari (luku 5: Helena tuli mopon takana, main.gd _lava_start): tanssii pelaajan kanssa vieraan naisen sijaan.
+var partner_look := {}
 var _buddy: Node3D
 var door_side := 1.0  # ovi itä- (1) vai länsikyljessä (-1); baari vastakkaiselle seinälle
 ## Baarin tilaus (main.gd): palauttaa [repliikki, tieto], rahat ja humala hoidetaan kutsujan puolella.
@@ -91,7 +99,7 @@ var _ball: Node3D
 var _bartender: Node3D
 var _band: Node3D  # vaala.gd:n lavabändi (humppa_band.gd); null testeissä ilman Vaalaa
 var _menu := -1  # toivelistan valinta (-1 = lista kiinni)
-var _digit_prev := -1  # toivelistan numeronäppäin edellisellä ruudulla (vain painallus laukaisee)
+var _lista: ItemMenu  # toivelista (item_menu.gd)
 var _menu_kind := "band"  # band = bändin iskelmät, dj = DJ:n diskobiisit
 var _menu_items: Array = []  # bändi: kappaleet (repertoire), DJ: tiedostopolut
 var _wish := ""  # pelaajan toivoma kappale (soi seuraavaksi)
@@ -129,7 +137,7 @@ func _ready() -> void:
 
 func _intro_text(extra := "") -> void:
 	var head := "Juhannustanssit" if juhannus else "Illan tanssit"
-	_info.text = "%s%s: %s soittaa \"%s\".%s\nVäliseinän takana diskopuoli nuorisolle.\nTanssi: vuorottele %s ja %s tahtimerkin tahdissa.\n\n%s Hae pari tanssipuolelta\n%s Diskopuolelle\n%s Baaritiskiltä tuoppi (6,50 €)\n%s Toivo bändiltä iskelmää\n%s Toivo DJ:ltä diskobiisi\n%s Lavalta ulos" % [
+	_info.text = "%s%s: %s soittaa \"%s\".%s\nVäliseinän takana diskopuoli nuorisolle.\nTanssi: vuorottele %s ja %s tahtimerkin tahdissa.\n\n%s Hae pari tanssipuolelta\n%s Diskopuolelle\n%s Baaritiskiltä tuoppi (6,50 mk)\n%s Toivo bändiltä iskelmää\n%s Toivo DJ:ltä diskobiisi\n%s Lavalta ulos" % [
 		extra, head, band.capitalize(), _song, "\nTV kuvaa: Kesäillan valssi! Hyvä tanssi pääsee lähetykseen." if tv else "",
 		Settings.action_key("left"), Settings.action_key("right"), Settings.cap("interact"),
 		Settings.cap("mount"), Settings.cap("eat"), Settings.cap("forward"), Settings.cap("back"), Settings.cap("bell")]
@@ -149,9 +157,9 @@ func _build_props() -> void:
 	var shelf_x := -door_side * (W / 2.0 - 0.35)
 	for k in 2:
 		B.mesh(self, B.boxm(Vector3(0.35, 0.05, 6.0)), Vector3(shelf_x, 1.5 + k * 0.55, -4.0), wood)
-		for b in 14:
-			var col: Color = [Color(0.2, 0.45, 0.15), Color(0.5, 0.3, 0.08), Color(0.85, 0.85, 0.9), Color(0.55, 0.1, 0.1)][(b + k) % 4]
-			B.mesh(self, B.cyl(0.04, 0.045, 0.3, 8), Vector3(shelf_x, 1.68 + k * 0.55, -6.6 + b * 0.4), col)
+		# Keskiolutta ja limsaa alahyllyllä, väkevät ylhäällä.
+		Juomat.baaririvi(self, Vector3(shelf_x, 1.525 + k * 0.55, -6.9), Vector3(shelf_x, 1.525 + k * 0.55, -1.1), door_side * PI / 2.0, 31 + k,
+			["pullo:lapin_kuuma", "pullo:koffi", "limu:jaffis", "pullo:kontio", "limu:kolaa", "pullo:olvo"] if k == 0 else Juomat.BAARI, 0.12)
 	var bar_sign := B.sign_plate(self, "BAARI", Color(0.25, 0.12, 0.06), Color(1.0, 0.92, 0.7), 0.45, 56, Color(0.12, 0.06, 0.03))
 	bar_sign.position = Vector3(shelf_x + door_side * 0.12, 2.75, -4.0)
 	bar_sign.rotation.y = door_side * PI / 2.0
@@ -301,24 +309,46 @@ func _build_tv_crew() -> void:
 ## Tanssin keskellä TV-kameran kuva parista: oma näkymä samaan maailmaan (ilman käyttöliittymää) kuvaksi.
 func _capture_tv() -> void:
 	_tv_taken = true
-	var sv := SubViewport.new()
-	sv.size = Vector2i(640, 400)
-	sv.world_3d = get_viewport().world_3d
-	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(sv)
+	# Lyhyt leikkaus TV-kameran kuvaan pelin omassa näkymässä. Toinen SubViewport piirsi koko maailman uudelleen ja käänsi
+	# varjostimet, mikä jähmetti valssin yli 6 sekunniksi (V-630).
+	var oma := get_viewport().get_camera_3d()
 	var cam := Camera3D.new()
 	cam.fov = 38.0
-	sv.add_child(cam)
+	add_child(cam)
 	var focus := to_global((_me.position + _partner.position) / 2.0 + Vector3(0, 1.1, 0))
 	var eye := to_global(_tv_cam_pos)
 	cam.look_at_from_position(eye + (focus - eye).normalized() * 1.0, focus)  # linssin edestä, ei oman kameran läpi
 	cam.current = true
+	_layer.visible = false
+	var edessa: Array[Node3D] = []  # linssin eteen osunut tanssija pois kuvan ajaksi
+	for c in get_children():
+		if c is Node3D and c != _me and c != _partner and c.has_method("bone_position") and c.visible \
+				and (c as Node3D).global_position.distance_to(cam.global_position - Vector3(0, 1.2, 0)) < 3.2:
+			c.visible = false
+			edessa.append(c)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	var img := sv.get_texture().get_image()
-	sv.queue_free()
+	var img := get_viewport().get_texture().get_image()
+	await get_tree().create_timer(0.7).timeout
+	_layer.visible = true
+	for c in edessa:
+		if is_instance_valid(c):
+			c.visible = true
+	if is_instance_valid(oma) and is_instance_valid(cam) and cam.current:
+		oma.current = true
+	if is_instance_valid(cam):
+		cam.queue_free()
 	if img != null:
+		var k := img.get_size()
+		var w := mini(k.x, k.y * 640 / 400)
+		img = img.get_region(Rect2i((k.x - w) / 2, 0, w, k.y))
+		img.resize(640, 400)
 		tv_shot.emit(ImageTexture.create_from_image(img))
+
+
+## Tansseissa oikeita hiusvärejä: arvottu punainen ja vihreä kanava antoi vihreitä tukkia (V-651).
+const HIUKSET := [Color(0.1, 0.08, 0.06), Color(0.24, 0.16, 0.1), Color(0.4, 0.27, 0.15), Color(0.6, 0.45, 0.26), Color(0.8, 0.66, 0.4),
+	Color(0.5, 0.22, 0.1), Color(0.6, 0.58, 0.55)]
 
 
 func _spawn_people() -> void:
@@ -346,7 +376,7 @@ func _spawn_people() -> void:
 	for k in YOUTH:
 		var y := Looks.make(self, {"model": "female" if k % 2 == 1 else "male", "shirt": neon[rng.randi() % neon.size()],
 			"pants": Color(0.15, 0.2, 0.45), "hair": hairs[rng.randi() % hairs.size()],
-			"hair_color": Color(rng.randf_range(0.1, 0.9), rng.randf_range(0.08, 0.7), 0.1), "height": rng.randf_range(1.6, 1.8),
+			"hair_color": HIUKSET[rng.randi() % HIUKSET.size()], "height": rng.randf_range(1.6, 1.8),
 			"shoe": Shoes.random_type(rng, "nuori", k % 2 == 1)})
 		if k % 3 == 0:
 			Looks.add_cap(y)
@@ -362,7 +392,7 @@ func _spawn_people() -> void:
 		for s in 2:
 			var look := {"model": "female" if s == 1 else "male", "shirt": shirts[rng.randi() % shirts.size()],
 				"pants": Color(0.15, 0.15, 0.25) if s == 0 else shirts[rng.randi() % shirts.size()],
-				"hair": hairs[rng.randi() % hairs.size()], "hair_color": Color(rng.randf_range(0.1, 0.8), rng.randf_range(0.08, 0.6), 0.1),
+				"hair": hairs[rng.randi() % hairs.size()], "hair_color": HIUKSET[rng.randi() % HIUKSET.size()],
 				"height": 1.8 if s == 0 else 1.66, "shoe": Shoes.random_type(rng, "aikuinen", s == 1)}
 			var d := Looks.make(self, look)
 			d.position = at + Vector3(0, 0, 0.45 if s == 0 else -0.45)
@@ -375,15 +405,15 @@ func _spawn_people() -> void:
 		_buddy.play("Dance", 0.0, 0.95)
 		var bp := Looks.make(self, {"model": "female", "shirt": Color(0.95, 0.8, 0.3), "pants": Color(0.2, 0.2, 0.3),
 			"hair": "Hair_Long", "hair_color": Color(0.5, 0.3, 0.15), "height": 1.66, "shoe": "sandaali"})
-		bp.position = _buddy.position + Vector3(0, 0, -0.5)
+		bp.position = _buddy.position + Vector3(0, 0, -pari_vali)
 		bp.rotation.y = PI
 		bp.play("Dance", 0.0, 0.95)
 		B.label(self, "Santtu", _buddy.position + Vector3(0, 2.2, 0), 24, Color(0.45, 0.75, 1.0), true).pixel_size = 0.005
 	_me = Looks.make(self, Looks.player())
 	_me.position = Vector3(0, 0.06, 2.0)
 	_me.play("Idle", 0.0)
-	_partner = Looks.make(self, {"model": "female", "shirt": Color(0.9, 0.25, 0.4), "pants": Color(0.12, 0.12, 0.2),
-		"hair": "Hair_Long", "hair_color": Color(0.8, 0.65, 0.35), "height": 1.66, "shoe": "sandaali"})
+	_partner = Looks.make(self, partner_look if not partner_look.is_empty() else {"model": "female", "shirt": Color(0.9, 0.25, 0.4),
+		"pants": Color(0.12, 0.12, 0.2), "hair": "Hair_Long", "hair_color": Color(0.8, 0.65, 0.35), "height": 1.66, "shoe": "sandaali"})
 	_partner.position = Vector3(1.6, 0.06, 0.6)
 	_partner.rotation.y = -0.8
 	_partner.play("Idle", 0.0)
@@ -419,7 +449,7 @@ func _process(delta: float) -> void:
 	match _phase:
 		"intro":
 			if _menu >= 0:
-				_menu_input()
+				pass  # toivelista auki (_lista) lukee näppäimet itse
 			elif Input.is_action_just_pressed("forward") and _band != null:
 				_open_menu("band")
 			elif Input.is_action_just_pressed("back") and not Headphones.disco_tracks().is_empty():
@@ -495,16 +525,17 @@ func _start_dance(mode: String, track := "") -> void:
 		_beat = 60.0 / DISCO_BPM
 		_song = DISCO_SONGS.pick_random()
 		_me.position = Vector3(0, 0.08, (DISCO_Z + L / 2.0) / 2.0)
-		_partner.queue_free()
-		_partner = Looks.make(self, {"model": "female", "shirt": Color(0.1, 0.9, 0.9), "pants": Color(0.15, 0.2, 0.45),
-			"hair": "Hair_Buns", "hair_color": Color(0.85, 0.7, 0.4), "height": 1.65, "shoe": "sandaali"})
+		if partner_look.is_empty():  # oma pari (Helena) tanssii diskossakin
+			_partner.queue_free()
+			_partner = Looks.make(self, {"model": "female", "shirt": Color(0.1, 0.9, 0.9), "pants": Color(0.15, 0.2, 0.45),
+				"hair": "Hair_Buns", "hair_color": Color(0.85, 0.7, 0.4), "height": 1.65, "shoe": "sandaali"})
 		_title.text = "LAVAN DISKO"
 		if track == "":
 			track = Headphones.random_90s_path()  # DJ soittaa 90-luvun eurodancea, ellei toivottu muuta
 		if track != "":
 			Sfx.music_play(0.8, 0.0, track)
 			_song = Headphones.song_title(track)
-	_partner.position = _me.position + Vector3(0, 0, -0.5)
+	_partner.position = _me.position + Vector3(0, 0, -pari_vali)
 	_partner.rotation.y = PI
 	_me.rotation.y = 0.0
 	_me.play("Dance", 0.2, 1.3 if mode == "disco" else 1.0)
@@ -532,46 +563,25 @@ func _open_menu(kind: String) -> void:
 
 
 func _show_menu() -> void:
-	var lines: Array[String] = []
+	var rivit: Array = []
 	for i in _menu_items.size():
 		var it = _menu_items[i]
-		var name: String = Headphones.song_title(it) if _menu_kind == "dj" else (
-			"%s – %s (%d)" % [it.title, it.artist, it.year] if it.has("artist") else it.title)
-		lines.append(("▶ " if i == _menu else "   ") + ("%d. " % ((i + 1) % 10) if i < 10 else "") + name)
-	var head := "Laulaja kumartuu lavan reunalle: \"No, mitäs soitetaan?\"" if _menu_kind == "band" else \
+		rivit.append([str(i), Headphones.song_title(it) if _menu_kind == "dj" else (
+			"%s – %s (%d)" % [it.title, it.artist, it.year] if it.has("artist") else it.title)])
+	if _lista == null:
+		_lista = ItemMenu.new()
+		_layer.add_child(_lista)
+		_lista.chosen.connect(func(id: String) -> void:
+			if _menu_kind == "dj":
+				request_disco(int(id))
+			else:
+				request_song(int(id)))
+		_lista.cancelled.connect(func() -> void:
+			_menu = -1
+			_intro_text())
+	_info.text = "Laulaja kumartuu lavan reunalle: \"No, mitäs soitetaan?\"" if _menu_kind == "band" else \
 		"DJ nostaa kuulokkeen korvalta: \"Mikä biisi? Huuda kovempaa!\""
-	_info.text = "%s\n\n%s\n\nnumero tai %s valitse · %s toivo · %s peruuta" % [
-		head, "\n".join(lines), Settings.pair("forward", "back"), Settings.cap("interact"), Settings.cap("bell")]
-
-
-func _menu_input() -> void:
-	var digit := -1
-	for d in mini(_menu_items.size(), 10):
-		if Input.is_physical_key_pressed(KEY_1 + d if d < 9 else KEY_0):
-			digit = d
-	if digit >= 0 and digit != _digit_prev:
-		_digit_prev = digit
-		_menu = digit
-		if _menu_kind == "dj":
-			request_disco(digit)
-		else:
-			request_song(digit)
-		return
-	_digit_prev = digit
-	if Input.is_action_just_pressed("forward"):
-		_menu = posmod(_menu - 1, _menu_items.size())
-		_show_menu()
-	elif Input.is_action_just_pressed("back"):
-		_menu = posmod(_menu + 1, _menu_items.size())
-		_show_menu()
-	elif Input.is_action_just_pressed("interact"):
-		if _menu_kind == "dj":
-			request_disco(_menu)
-		else:
-			request_song(_menu)
-	elif Input.is_action_just_pressed("bell"):
-		_menu = -1
-		_intro_text()
+	_lista.open(rivit, "Toivo bändiltä" if _menu_kind == "band" else "Toivo DJ:ltä", "toivoo")
 
 
 ## Toive DJ:lle: biisi alkaa heti, ja diskopuolelta haetaan pari sen tahtiin.
@@ -637,7 +647,7 @@ func _dance(_delta: float) -> void:
 			_flash = 1.0
 			Sfx.play("step_wood", -6.0, 1.3 if _next == "left" else 1.1)  # askel lattiaan
 			if _hits % 4 == 0:
-				Sfx.play("pickup", -14.0, 1.4)
+				Sfx.nappi("puhe")
 			var good := near < WINDOW * 0.45
 			_pops.append(["TAHTIIN!" if good else "HYVÄ", Color(0.4, 1.0, 0.5) if good else Color(1.0, 0.9, 0.4), 0.0])
 			MG.sparks_burst(_hearts, Vector2(_pulse.size.x / 2.0, 62.0), Color(1.0, 0.35, 0.6) if _mode == "humppa" else Color(0.3, 1.0, 1.0), 10)
@@ -663,7 +673,8 @@ func _dance(_delta: float) -> void:
 	var turn := _t * 0.35
 	var base := Vector3(0, 0.08, (DISCO_Z + L / 2.0) / 2.0) if _mode == "disco" else Vector3(0, 0.06, 2.0)
 	_me.position = base + Vector3(sin(turn) * 1.2, 0, cos(turn) * 1.2)
-	_partner.position = _me.position + Vector3(0, 0, -0.5).rotated(Vector3.UP, _me.rotation.y)
+	_partner.position = _me.position + Vector3(0, 0, -pari_vali).rotated(Vector3.UP, _me.rotation.y)
+	_partner.rotation.y = _me.rotation.y + PI  # pari kasvokkain myös, kun pelaaja kääntyy
 	_score_bar.value = _score() * 100.0
 	_info.text = "%s · tahtiin %d, hutia %d · seuraavaksi %s" % [_song, _hits, _misses, Settings.action_key(_next)]
 	if _t >= SONG:

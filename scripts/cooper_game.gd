@@ -17,6 +17,7 @@ signal finished(result: Dictionary)
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const TEST_S := 720.0  # 12 min
 const TS := 6.0  # pelisekuntia reaalisekunnissa (12 min = 2 min)
@@ -96,7 +97,8 @@ func _ready() -> void:
 	_vaapeli.rotation.y = B.yaw_to(Vector3(0, 0, -1))
 	_vaapeli.play("Idle_Talking", 0.0)
 	Looks.add_beret(_vaapeli, Color(0.2, 0.31, 0.16))
-	_bubble = B.bubble(self, _vaapeli.position + Vector3(0, 2.25, 0), Color.WHITE, 0.9)
+	# Vääpeli huutaa ajat ja varoitukset radan toiselle puolelle (n. 120 m): kupla ilman etäisyysrajaa (B.BUBBLE_RANGE).
+	_bubble = B.bubble(self, _vaapeli.position + Vector3(0, 2.25, 0), Color.WHITE, 0.9, true, 0.0)
 	_bubble.text = ""
 	_prev_cam = get_viewport().get_camera_3d()
 	_cam = Camera3D.new()
@@ -181,15 +183,40 @@ func _process(delta: float) -> void:
 					pc.ch.play("Idle", 0.4)
 				var g := grade(_s)
 				_vaapeli_say("PILLI! Seis! %d metriä, %s." % [roundi(_s), g.to_lower()], 6.0)
-				Sfx.play("win" if _s >= 2700.0 else "win_small" if _s >= 2200.0 else "lose", -4.0)
+				_loppurivi()
+				if _s >= 2200.0:  # muut juoksijat taputtavat, hyvästä tuloksesta kunnolla
+					Riemu.juhli(self, [_me] + _pacers.map(func(pc: Dictionary) -> Node3D: return pc.ch), 3 if _s >= 2700.0 else 1, 4.0)
+				Sfx.palaute("voitto" if _s >= 2700.0 else "onnistuminen" if _s >= 2200.0 else "havio")
 		"loppu":
 			_end_t += delta
+			_tick_loppurivi()
 			if _end_t > 5.0:
 				_finish(false)
 				return
 	_update_cam(delta)
 	_ui.queue_redraw()
 	_keys.set_text("%s kiristä / hellitä   %s lopeta" % [Settings.pair("forward", "back"), Settings.cap("mount")])
+
+
+## Pillin jälkeen kamera leikkaa juoksijan eteen, ja muut kävelevät hänen viereensä omilta radoiltaan.
+func _loppurivi() -> void:
+	_cam_p = Vector3.INF
+	_me.rotation.y = B.yaw_to(_heading(_s, 1))
+	for i in _pacers.size():
+		_pacers[i].ch.play("Walk", 0.2)
+
+
+func _tick_loppurivi() -> void:
+	var f := _heading(_s, 1)
+	var out := f.cross(Vector3.UP).normalized()
+	for i in _pacers.size():
+		var pc: Dictionary = _pacers[i]
+		var maali: Vector3 = _me.position + out * ([-1.15, 1.05, 1.95][i] as float) - f * ([0.7, 0.5, 1.5][i] as float)
+		var matka := maxf(0.0, 2.6 - _end_t * 1.5)  # kävely 1,5 m/s takaa paikalle
+		pc.ch.position = maali - f * matka
+		pc.ch.rotation.y = B.yaw_to(f)
+		if matka <= 0.0 and pc.ch.current() == "Walk":
+			pc.ch.play("Idle", 0.3)
 
 
 func _run_step(dt: float) -> void:
@@ -283,11 +310,11 @@ func _update_cam(delta: float) -> void:
 	var out := f.cross(Vector3.UP).normalized()  # oikea = radan ulkopuoli (sisäkaarre vasemmalla)
 	var eye := p - f * 4.2 + out * 2.6 + Vector3(0, 2.0, 0)
 	if _phase == "loppu":
-		eye = p - f * 2.5 + out * 3.6 + Vector3(0, 1.7, 0)
+		eye = p + f * (3.9 - minf(_end_t, 3.0) * 0.12) + out * 1.0 + Vector3(0, 1.55, 0)
 	# Juoksun aikana kamera kulkee juoksijan mukana (tiivistetty aika: viive jättäisi juoksijan pieneksi kauas), lopussa liukuu.
 	_cam_p = _cam_p.lerp(eye, minf(delta * 2.0, 1.0)) if _phase == "loppu" and _cam_p != Vector3.INF else eye
 	_cam.global_position = to_global(_cam_p)
-	_cam.look_at(to_global(p + f * 2.5 + out * 0.6 + Vector3(0, 1.05, 0)))
+	_cam.look_at(to_global(p + out * 0.25 + Vector3(0, 1.0, 0) if _phase == "loppu" else p + f * 2.5 + out * 0.6 + Vector3(0, 1.05, 0)))
 
 
 # --- Käyttöliittymä --------------------------------------------------------------------------------------------------
@@ -316,6 +343,17 @@ func _draw_ui() -> void:
 	MG.box(ci, Rect2((sz.x - w) / 2.0, 14, w, 44), Color(0.08, 0.07, 0.06, 0.8), 8)
 	ci.draw_string(font, Vector2((sz.x - w) / 2.0, 44), "COOPERIN TESTI · aikaa %d.%02d · matka %d m · kierros %d" % [
 		int(left / 60.0), int(left) % 60, roundi(_s), _lap + 1], HORIZONTAL_ALIGNMENT_CENTER, w, 21, Color(1, 0.97, 0.9))
+	if _phase != "loppu":
+		_draw_mittarit(ci, sz, font)
+	if _phase == "loppu":
+		var bw := 560.0
+		var bp := Vector2((sz.x - bw) / 2.0, sz.y - 176.0)  # alhaalla: kasvot ja kädet näkyvät
+		MG.box(ci, Rect2(bp, Vector2(bw, 96)), Color(0.96, 0.92, 0.8, 0.95), 8, 0, Color(0.35, 0.25, 0.15), 3)
+		ci.draw_string(font, bp + Vector2(20, 40), "12 minuuttia: %d metriä" % roundi(_s), HORIZONTAL_ALIGNMENT_LEFT, bw - 40, 26, Color(0.12, 0.08, 0.05))
+		ci.draw_string(font, bp + Vector2(20, 76), "Arvosana: %s" % grade(_s), HORIZONTAL_ALIGNMENT_LEFT, bw - 40, 22, Color(0.35, 0.22, 0.1))
+
+
+func _draw_mittarit(ci: Control, sz: Vector2, font: Font) -> void:
 	# Vauhtimittari: tavoite (ohut), oikea vauhti (paksu) ja kestävän vauhdin kaista (vihreä), arvioitu loppumatka.
 	var mr := Rect2(sz.x - 344, sz.y - 190, 320, 120)
 	MG.box(ci, mr, Color(0.08, 0.07, 0.06, 0.8), 8)
@@ -335,12 +373,6 @@ func _draw_ui() -> void:
 	ci.draw_rect(hb, Color(0.25, 0.25, 0.27))
 	var hf := _happi / HAPPI_M
 	ci.draw_rect(Rect2(hb.position, Vector2(hb.size.x * hf, hb.size.y)), Color(0.3, 0.6, 0.95) if hf > 0.25 else Color(0.95, 0.4, 0.3))
-	if _phase == "loppu":
-		var bw := 560.0
-		var bp := Vector2((sz.x - bw) / 2.0, sz.y * 0.36)
-		MG.box(ci, Rect2(bp, Vector2(bw, 96)), Color(0.96, 0.92, 0.8, 0.95), 8, 0, Color(0.35, 0.25, 0.15), 3)
-		ci.draw_string(font, bp + Vector2(20, 40), "12 minuuttia: %d metriä" % roundi(_s), HORIZONTAL_ALIGNMENT_LEFT, bw - 40, 26, Color(0.12, 0.08, 0.05))
-		ci.draw_string(font, bp + Vector2(20, 76), "Arvosana: %s" % grade(_s), HORIZONTAL_ALIGNMENT_LEFT, bw - 40, 22, Color(0.35, 0.22, 0.1))
 
 
 ## Testi.

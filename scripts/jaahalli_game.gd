@@ -22,6 +22,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const HX := 30.0  # kentän puolipituus (m)
 const HZ := 15.0  # kentän puolileveys
@@ -37,11 +38,12 @@ const PAUSE_S := 190.0  # erätauko pelisekunteina (17 min); hyvä ajo n. 150 s 
 const PAUSE_MIN := 17.0
 const GATE_Z := 2.2  # portin puoliaukko
 const BOARD_H := 1.07
+const CAM_SEURANTA := 2.5  # 1/s: kuinka nopeasti kamera kääntyy koneen perään
 const STAND_Z := -17.2  # katsomon etureuna
 const STEP := 0.05  # fysiikan aliaskel (hitaalla koneella ruutu voi kestää sekunnin)
 const FRESH := Color(0.66, 0.76, 0.86)  # märkä uusi jää: tumma, sinertävä, kiiltävä
 const SCRAPED := Color(0.93, 0.94, 0.95)  # luistinten raapima jää: himmeä valkoinen
-const KAUKO := {"shirt": Color(0.2, 0.3, 0.55), "pants": Color(0.18, 0.2, 0.28), "shoes": Color(0.1, 0.08, 0.07), "shoe": "nauhakenka",
+const KAUKO := {"kuka": "kauko", "shirt": Color(0.2, 0.3, 0.55), "pants": Color(0.18, 0.2, 0.28), "shoes": Color(0.1, 0.08, 0.07), "shoe": "nauhakenka",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.55, 0.5, 0.45), "height": 1.74, "belly": 0.6}
 
 var drunk := 0.0
@@ -80,6 +82,7 @@ var _bump_cd := 0.0
 var _pucks: Array = []  # [{node, p: Vector2, alive, fly: t, from, to}]
 var _mist: Array = []  # [node, keskipiste Vector2, nopeus Vector2, säde]
 var _fans: Array = []
+var _katsomo: Array = []  # istuvat katsojat
 var _kids: Array = []  # katsojat, joille kiekko lentää (Vector3)
 var _clock_lbls: Array = []
 
@@ -88,6 +91,8 @@ var _prev_cam: Camera3D
 var _cam_d := 9.0
 var _cam_h := 6.5
 var _cam_yaw := PI / 2.0
+var _cam_y := 6.5  # kameran korkeus liukuu: tulostaulun väistö ei saa hypäyttää kuvaa
+var _cam_vy := 0.0  # liu'un nopeus (m/s): pehmeä lähtö ja pysähdys
 var _shake := 0.0
 
 var _hud: CanvasLayer
@@ -130,7 +135,7 @@ func _ready() -> void:
 	_say = "Jäänhoitaja Kauko: \"Erätauko on %d minuuttia. Kehä laitoja pitkin ja sitten sisemmät kierrokset. Raitaa ei saa jäädä, eikä laitaan.\"" % int(PAUSE_MIN)
 	_say_t = 6.0
 	Sfx.play("horn", -8.0, 0.8)
-	_engine = Sfx.loop_on(_mach, "tractor_engine", -10.0)
+	_engine = Sfx.loop_on(_mach, "jaakone", -6.0)
 
 
 var _engine: AudioStreamPlayer3D
@@ -503,6 +508,7 @@ func _build_stands() -> void:
 		var z := STAND_Z - r * 0.8 - 0.5
 		Pose.seat(c, Vector3(0, 0, 1), Vector3(sp[0], y + 0.45, z))
 		Pose.feet_to_floor(c, y, Vector3(0, 0, 1))
+		_katsomo.append(c)
 		if look.height < 1.6:
 			_kids.append(c.position + Vector3(0, 1.0, 0))
 	# Kannattajat: seisovat ylimmällä rivillä itäpäädyssä, banderolli kaiteessa.
@@ -754,6 +760,7 @@ func _toss(pk: Dictionary) -> void:
 		if is_instance_valid(_driver):
 			_driver.play("Driving", 0.2))
 	Sfx.play("whoosh", -6.0)
+	Sfx.play("aplodit_sali", -6.0)
 	_tell("Heität kiekon katsomoon. Pikkupoika nappaa sen, ja katsomo taputtaa!", 3.0)
 
 
@@ -827,14 +834,37 @@ func _aim_cam(k: float) -> void:
 	# Kamera pysyy hallin sisällä (seinät, katto) ja katsomon yläpuolella.
 	eye.x = clampf(eye.x, -37.0, 53.0)
 	eye.z = clampf(eye.z, -33.5, 28.0)
-	if eye.z < STAND_Z:
-		eye.y = maxf(eye.y, 1.3 + (STAND_Z - eye.z) / 0.8 * 0.42 + 3.0)
-	eye.y = minf(eye.y, 10.0)
-	# Keskellä kattoa roikkuva tulostaulu (y 7,5–9,7) ei saa tulla kameran eteen: kamera alemmas, kunnes näkyy ohi.
+	var katsomo := 1.3 + (STAND_Z - eye.z) / 0.8 * 0.42 + 3.0 if eye.z < STAND_Z else 0.0
+	eye.y = minf(maxf(eye.y, katsomo), 10.0)
+	# Keskellä kattoa roikkuva tulostaulu (y 7,5–9,7) ei saa tulla kameran eteen: korkein paikka, josta näkyy ohi, haetaan
+	# puolittamalla ja kamera liukuu siihen (alas nopeasti, ylös hitaasti). 0,25 m:n portaat ruutu kerrallaan nykivät.
 	var look := c + f3 * 10.0
-	var sb := AABB(Vector3(-2.2, 7.2, -2.2), Vector3(4.4, 2.9, 4.4))
-	while eye.y > 3.0 and (sb.has_point(eye) or sb.intersects_segment(eye, look)):
-		eye.y -= 0.25
+	# Laatikko on taulua 3 m leveämpi joka suuntaan: väistö alkaa ennen kuin taulu ehtii kuvaan.
+	var sb := AABB(Vector3(-5.2, 7.0, -5.2), Vector3(10.4, 3.1, 10.4))
+	var peittaa := func(y: float) -> bool:
+		var e := Vector3(eye.x, y, eye.z)
+		return sb.has_point(e) or sb.intersects_segment(e, look) != null
+	if eye.y > 3.0 and peittaa.call(eye.y):
+		var ala := 3.0
+		var yla := eye.y
+		for i in 9:
+			var puoli := (ala + yla) / 2.0
+			if peittaa.call(puoli):
+				yla = puoli
+			else:
+				ala = puoli
+		eye.y = ala
+	if k >= 1.0:
+		_cam_y = eye.y
+		_cam_vy = 0.0
+	else:  # kriittisesti vaimennettu jousi: nopeus muuttuu tasaisesti, joten kuva ei nykäise väistön alkaessa
+		var w := 6.0 * k / CAM_SEURANTA
+		var e := exp(-w)
+		var ero := _cam_y - eye.y
+		var tmp := (_cam_vy + 6.0 * ero) * k / CAM_SEURANTA
+		_cam_vy = (_cam_vy - 6.0 * tmp) * e
+		_cam_y = eye.y + (ero + tmp) * e
+	eye.y = minf(maxf(_cam_y, katsomo), 10.0)
 	_cam.look_at_from_position(to_global(eye) + sh, to_global(look))
 
 
@@ -932,13 +962,14 @@ func _tick(delta: float) -> void:
 		l.text = txt
 	_beacon.visible = fmod(_t, 0.8) < 0.4
 	if _engine != null:
-		_engine.pitch_scale = 0.8 + absf(_v) / MAX_V * 0.5
+		_engine.pitch_scale = 0.88 + absf(_v) / MAX_V * 0.24
 	_tex_t += delta
 	if _tex_t > 0.12:
 		_tex_t = 0.0
 		_flush_tex()
-	_aim_cam(minf(1.0, delta * 2.5))
+	_aim_cam(minf(1.0, delta * CAM_SEURANTA))
 	if _phase == "ajo":
+		Sfx.aika(PAUSE_S - _t)
 		if _left_garage and _pos.x > HX + 1.6:
 			_finish(false)
 		elif _t >= PAUSE_S:
@@ -965,9 +996,13 @@ func _finish(quit: bool) -> void:
 		("Aukkoja jäi. Pelaajat kompastelevat lumikasoihin." if c >= 0.7 else "Kirjava jää. Tuomari pudistaa päätään."))
 	if _late:
 		grade = "Erätauko loppui kesken! Pelaajat odottavat portilla ja yleisö viheltää. " + grade
-		Sfx.play("lose", -6.0)
+		Sfx.palaute("havio")
 	else:
-		Sfx.play("win_small" if c >= 0.88 else "lose", -6.0)
+		if c >= 0.88:
+			_chant_t = 99.0  # kannatushuuto ei keskeytä
+			Riemu.juhli(self, _fans + _katsomo, 3 if c >= 0.96 else 2, 3.4, false)
+			Sfx.play("aplodit_sali", -6.0)
+		Sfx.palaute("onnistuminen" if c >= 0.88 else "havio")
 		Sfx.play("horn", -8.0, 0.8)
 	_tell("Jäästä hoidettu %d %%. %s" % [roundi(c * 100.0), grade], 99.0)
 	if bot:

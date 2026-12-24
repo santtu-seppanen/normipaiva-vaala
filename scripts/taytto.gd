@@ -1,11 +1,11 @@
 extends RefCounted
-## Maiseman täytetalojen valinta (Vaala world.gd ja Vaala vaala.gd): tyyppi K1–K5 (scripts/rakennukset.gd),
+## Maiseman täytetalojen valinta (vaala.gd: Neittävän ja Vaalan kartat): tyyppi K1–K5 (scripts/rakennukset.gd),
 ## värit ja mitat nimettömän rakennuksen pohjasta, tyypistä ja ympäristöstä. Yhteinen rekisteri molemmille kylille;
-## kutsuja antaa rakennuksesta siemennetyn rng:n (Vaala hash(b.c), Vaala id), joten valinta ei riipu
-## rakennusjärjestyksestä eikä world._rng:stä.
+## kutsuja antaa rakennuksesta siemennetyn rng:n (vaala.gd hash(id)), joten valinta ei riipu
+## rakennusjärjestyksestä eikä yhteisestä rng:stä.
 ##
 ## keep_old(b) -> bool: pohja jää vanhaksi malliksi (koulu, kirkko, hotelli ym. KEEP_T, lv >= 4, L- tai U-muoto
-##   r < 0,75 ja ala >= 260 m²). Kutsuja (world.gd, vaala.gd) tarkistaa tämän ennen plan()ia; plan() itse ei jätä
+##   r < 0,75 ja ala >= 260 m²). Kutsuja (vaala.gd _fill_ok) tarkistaa tämän ennen plan()ia; plan() itse ei jätä
 ##   pohjaa tyhjäksi, vaan täyttää sen taulun seuraavan rivin mukaan.
 ## classify(alue, b, ctx) -> String: tyypitystaulu (02-arkkitehtuuri.md Korjaus 2): "VANHA", "K1"–"K5", "K3_ranta",
 ##   "K6", "K7", "K7_liike", "K8_kone", "K8_teollisuus", "K8_liike", "K8_suoja", "JAKO" (enintään 3 taloa) tai "TALO"
@@ -17,7 +17,7 @@ extends RefCounted
 ##   alue: "vaala".
 ##   b: {l (pitkä sivu, m), d (lyhyt sivu, m), t (OSM building-tyyppi tai Vaalan kind, "" = tuntematon), lv (kerroksia),
 ##      r (monikulmion ala / suunnatun laatikon ala; puuttuu = 1)}.
-##      Pohjan pitkä sivu on paikallisella X:llä ja julkisivu -Z:ssä (world.gd _osm_fit).
+##      Pohjan pitkä sivu on paikallisella X:llä ja julkisivu -Z:ssä (vaala.gd _fill_house).
 ##   ctx: {pelto: bool (pellon laidassa), ranta: bool (rantamökki, julkisivu rantaan), gap: float (etupiha tielle,
 ##        -1 = ei tietä)}; puuttuvat avaimet = false / -1.
 ##   Tulos sovitetaan pohjan sisään: l ja d ovat mallin mitat kehyksessä, joka on kierretty rot verran
@@ -27,7 +27,7 @@ extends RefCounted
 ##   carport ja gate_gap ovat toiveita: kutsuja nollaa ne, jos katos tai aita osuisi tiehen tai toiseen pohjaan.
 
 const TYPES := ["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8"]
-## Jakaumat (01-suunnitelma.md "Täytön säännöt"; K5 2–5 % myös Vaalaan ja Vaalaan, 00-ohjeet.md). Painot valitaan
+## Jakaumat (01-suunnitelma.md "Täytön säännöt"; K5 2–5 % myös Vaalaan, 00-ohjeet.md). Painot valitaan
 ## kelvollisten tyyppien joukosta: K3 ja K4 tulevat pääosin pohjan koosta ja ympäristöstä, painot jakavat päätalot.
 const DIST := {
 	"vaala": {"K1": 35.0, "K2": 30.0, "K3": 20.0, "K4": 10.0, "K5": 1.5},  # K5 1,5 -> noin 3–4 % (dump-mittaus ennen G:tä, pieni otos)
@@ -228,7 +228,7 @@ static func _split(alue: String, b: Dictionary, ctx: Dictionary, rng: RandomNumb
 
 
 ## Talon (ja autokatoksen) kulmat local_xf:llä tontin [x0, x1] ja pohjan (+0,3 m) sisällä; myös dz = 0:lla
-## (world.gd ja vaala.gd ennen local_xf-vaihtoa).
+## (vaala.gd ennen local_xf-vaihtoa).
 static func _fits(o: Dictionary, x0: float, x1: float, fl: float, fd: float) -> bool:
 	var pts: Array[Vector2] = []
 	var hl: float = o.l / 2.0
@@ -390,7 +390,7 @@ static func pick(alue: String, b: Dictionary, ctx: Dictionary, rng: RandomNumber
 
 
 
-## Lokirivi (world.fill_log, vaala.fill_log): testit (maisema_kuvat) laskevat jakaumat, värit ja päällekkäisyydet.
+## Lokirivi (vaala.fill_log): testi vaala_taytto_g laskee siitä jakaumat ja päällekkäisyydet.
 static func entry(t: String, c: Vector2, yaw: float, l: float, d: float, wall: Color, foot: PackedVector2Array, v := "") -> Dictionary:
 	return {"t": t, "c": c, "yaw": yaw, "l": l, "d": d, "wall": wall, "foot": foot, "v": v}
 

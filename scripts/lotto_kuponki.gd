@@ -69,6 +69,7 @@ func _move(dx: int, dy: int) -> void:
 	c = posmod(c, COLS)
 	r = posmod(r, rows)
 	_cur = mini(r * COLS + c, N - 1)
+	Sfx.nappi("liike")
 
 
 ## Rasti numeroon n (1..39) tai pois. Kahdeksatta ei voi rastittaa.
@@ -86,7 +87,7 @@ func toggle(n: int) -> void:
 		Sfx.play("cloth", -6.0, 1.8)  # kynän raapaisu
 	else:
 		_shake = 1.0
-		Sfx.play("alert", -12.0, 0.7)
+		Sfx.palaute("virhe", -4.0)
 
 
 func quick_pick() -> void:
@@ -112,7 +113,7 @@ func confirm() -> void:
 	if _sel.size() == PICK:
 		r = _sel.duplicate()
 		r.sort()
-		Sfx.play("pickup", -4.0, 1.2)
+		Sfx.nappi("valinta")
 	finished.emit(r)
 	queue_free()
 
@@ -203,7 +204,7 @@ func _draw_ui() -> void:
 		MG.ball(ci, bc, 19.0, Color(0.97, 0.97, 0.95), 0.6)
 		ci.draw_arc(bc, 19.0, 0, TAU, 24, Color(0.3, 0.3, 0.35), 1.5)
 		ci.draw_string(_font, bc + Vector2(-19, 7), str(s[k]), HORIZONTAL_ALIGNMENT_CENTER, 38, 20, Color(0.1, 0.1, 0.15))
-	ci.draw_string(_font, Vector2(paper.end.x - 190, by), "Hinta 1,00 €", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.3, 0.3, 0.35))
+	ci.draw_string(_font, Vector2(paper.end.x - 190, by), "Hinta 1,00 mk", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.3, 0.3, 0.35))
 	# Lyijykynä kursorin kohdalla: keltainen runko, kärki ruudussa, kumi ja varjo.
 	var cr := _cell_rect(_cur, L)
 	cr.position += off

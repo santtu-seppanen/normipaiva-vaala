@@ -68,7 +68,7 @@ func toggle() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		size = get_viewport_rect().size
 		refresh()
-		Sfx.play("cloth", -8.0, 1.1)
+		Sfx.play("paperi", -4.0)
 	_keys.set_text("%s selaa   [Klikkaa kulmaa] käännä   %s sulje" % [Settings.pair("left", "right"), Settings.cap("guide", "Esc")] if visible else "")
 	queue_redraw()
 
@@ -88,7 +88,7 @@ func turn(d: int) -> void:
 	if s == _spread:
 		return
 	_spread = s
-	Sfx.play("cloth", -12.0, 1.6)
+	Sfx.play("paperi", -5.0)
 	queue_redraw()
 
 
@@ -128,12 +128,12 @@ func _gui_input(event: InputEvent) -> void:
 				else:
 					for t in _toc:
 						if (t[0] as Rect2).has_point(event.position):
-							Sfx.play("cloth", -12.0, 1.6)
+							Sfx.play("paperi", -5.0)
 							_spread = int(t[1]) / 2
 							queue_redraw()
 					for l in _links:
 						if (l[0] as Rect2).has_point(event.position):
-							Sfx.play("pickup", -10.0, 1.3)
+							Sfx.nappi("valinta")
 							game.show_retki_on_map(l[1])
 							break
 			MOUSE_BUTTON_WHEEL_DOWN:
@@ -317,7 +317,7 @@ func _dest_page(pg: Rect2, p: Dictionary, n: int) -> void:
 		draw_string(font, Vector2(x0, y), l, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, Color(0.2, 0.12, 0.08))
 	y += 16
 	var facts := [["taksi", LAHTO.get(p.lahto, String(p.lahto))], ["kello", "%d min suuntaansa" % int(p.hop_min)],
-		["kolikko", "%s € meno-paluu" % _eur(p.hinta)]]
+		["kolikko", "%s mk meno-paluu" % _eur(p.hinta)]]
 	for f in facts:
 		_icon(f[0], Vector2(x0 + 11, y + 10))
 		draw_string(font, Vector2(x0 + 30, y + 16), f[1], HORIZONTAL_ALIGNMENT_LEFT, tw - 30, 17, INK)
@@ -378,7 +378,7 @@ func _icon(kind: String, c: Vector2) -> void:
 			draw_circle(c, 9.0, Color(0.6, 0.45, 0.1))
 			draw_circle(c, 7.4, Color(0.95, 0.78, 0.25))
 			draw_arc(c, 5.5, PI * 1.05, PI * 1.55, 6, Color(1, 0.97, 0.7), 1.5)
-			draw_string(ThemeDB.fallback_font, c + Vector2(-5, 4.5), "€", HORIZONTAL_ALIGNMENT_CENTER, 10, 12, Color(0.5, 0.35, 0.05))
+			draw_string(ThemeDB.fallback_font, c + Vector2(-ThemeDB.fallback_font.get_string_size("mk", HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x / 2.0, 3.5), "mk", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.5, 0.35, 0.05))
 
 
 ## Pyöreä kumileima "KÄYTY": vino, kaksi rengasta, muste epätasainen (katkoja, ohuempia kohtia ja täpliä kiinteästä siemenestä).

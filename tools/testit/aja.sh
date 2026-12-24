@@ -16,7 +16,9 @@
 #   --video (scene ja tscn: ajaa Movie Maker -tilassa, 30 fps, <nimi>.avi ajokansioon ja tarkistaa sen; aikaraja oletus 900 s),
 #   --kiintea (scene ja tscn ilman videota: --fixed-fps 60, pelin aika kulkee 1/60 s ruudussa koneen nopeudesta riippumatta;
 #   toistettavat luvut, kun testi myös siementää satunnaisuuden)
-# Ympäristö: AJO_KANSIO (oletus ${TMPDIR:-/tmp}/normipaiva_ajot), GODOT_AIKARAJA (oletus 600 s).
+# Ympäristö: AJO_KANSIO (oletus ${TMPDIR:-/tmp}/normipaiva_ajot), GODOT_AIKARAJA (oletus 600 s), AJO_JATKA=1 (jatka
+# edellisen testiajon tallennuksesta, oletus tyhjä tallennus), AJO_RESOLUUTIO (--video, oletus 1280x720),
+# AJO_KUVANOPEUS (--video, oletus 30), AJO_VIDEOMUOTO (--video scene: avi tai ogv; ogv = Godotin oma Theora-kirjoitin).
 set -uo pipefail
 
 LOYDOT='TESTI VIKA|RAKO LÄPI|KONTAKTI JÄÄ|LÄPI .* -> |[^A-ZÄÖ]VIRHE|RISTISSÄ|EI YHTÄÄN ISTUJAA|\[[0-9]+ vikaa\]|[1-9][0-9]* vikaa|✗|JUMI \('
@@ -27,6 +29,9 @@ cd "$dir/../.."
 juuri="${AJO_KANSIO:-${TMPDIR:-${TMP:-/tmp}}/normipaiva_ajot}"
 mkdir -p "$juuri/home"
 export HOME="$juuri/home"  # testi ei koske pelaajan omaan tallennukseen
+# Testi alkaa tyhjästä tallennuksesta, ei edellisen ajon jäljiltä (V-482). Siirron tekee godot_jono.sh jonon lukon alla.
+# JATKA (lapipeluu.gd ja ennakkovalikko.gd: "Jatka peliä") tarvitsee edellisen tallennuksen.
+[[ "${AJO_JATKA:-0}" == 1 || -n "${JATKA:-}" ]] || export AJO_UUSI_TALLENNUS="$HOME"
 leima="$(date +%Y%m%d_%H%M%S)"
 
 headless=0
@@ -61,9 +66,9 @@ case "$laji" in
 		ulos="$juuri/${nimi}_$leima"
 		mkdir -p "$ulos"
 		if [[ $video == 1 ]]; then
-			avi="$ulos/$nimi.avi"
+			avi="$ulos/$nimi.${AJO_VIDEOMUOTO:-avi}"
 			export GODOT_AIKARAJA="${GODOT_AIKARAJA:-900}"
-			args=(${alku[@]+"${alku[@]}"} --path . --resolution 1280x720 --fixed-fps 30 --write-movie "$avi" -- "--shot=$ulos/kuva.png" "--scene=$nimi" --nohud "$@")
+			args=(${alku[@]+"${alku[@]}"} --path . --resolution "${AJO_RESOLUUTIO:-1280x720}" --fixed-fps "${AJO_KUVANOPEUS:-30}" --write-movie "$avi" -- "--shot=$ulos/kuva.png" "--scene=$nimi" --nohud "$@")
 		else
 			args=(${alku[@]+"${alku[@]}"} ${kiintea[@]+"${kiintea[@]}"} --path . --resolution 1280x720 -- "--shot=$ulos/kuva.png" "--scene=$nimi" --nohud "$@")
 		fi
@@ -77,13 +82,13 @@ case "$laji" in
 			# Movie Maker: kiinteä 30 ruudun aika, .avi ajokansioon (kohtauksen tulee päättyä itse quit():iin)
 			avi="$ulos/$(basename "$polku" .tscn).avi"
 			export GODOT_AIKARAJA="${GODOT_AIKARAJA:-900}"
-			args=(${alku[@]+"${alku[@]}"} --path . --resolution 1280x720 --fixed-fps 30 --write-movie "$avi" "$polku" -- "$ulos" "$@")
+			args=(${alku[@]+"${alku[@]}"} --path . --resolution 1280x720 --fixed-fps "${AJO_KUVANOPEUS:-30}" --write-movie "$avi" "$polku" -- "$ulos" "$@")
 		else
 			args=(${alku[@]+"${alku[@]}"} ${kiintea[@]+"${kiintea[@]}"} --path . --resolution 1280x720 "$polku" -- "$ulos" "$@")
 		fi
 		;;
 	*)
-		sed -n '2,23p' "$0"
+		sed -n '2,21p' "$0"
 		exit 2
 		;;
 esac
@@ -92,11 +97,22 @@ loki="$ulos/loki.txt"
 echo "aja: $laji ${nimi:-${polku:-}} -> $ulos (loki $loki)"
 bash "$dir/godot_jono.sh" "${args[@]}" > "$loki" 2>&1 &
 jono=$!
+# Prosessi ja kaikki sen jälkeläiset (lapset ensin). Godot on xvfb-runin lapsi: pelkkä pkill -P jonon lapsille jätti
+# Godotin orvoksi pyörimään tunneiksi ja hidastamaan muita ajoja (2026-12-24).
+lopeta_puu() {
+	local c
+	for c in $(pgrep -P "$1" 2>/dev/null); do
+		lopeta_puu "$c"
+	done
+	kill -TERM "$1" 2>/dev/null
+}
 # Jäsennysvirhe ei korjaudu odottamalla: ajo katkaistaan heti, ettei se odota aikarajaa (10 min).
 while kill -0 "$jono" 2>/dev/null; do
 	if grep -q "Parse Error" "$loki" 2>/dev/null; then
 		sleep 1
-		pkill -TERM -P "$jono" 2>/dev/null
+		for c in $(pgrep -P "$jono" 2>/dev/null); do
+			lopeta_puu "$c"
+		done
 		echo "aja: Parse Error lokissa, ajo katkaistu heti" >> "$loki"
 		break
 	fi

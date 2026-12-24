@@ -1,4 +1,4 @@
-Seuraintalon tanssien biisit (scripts/tanssibiisit.gd, scripts/tanssi_game.gd): Saloisten Saapasjalat soittaa.
+Seuraintalon tanssien biisit (scripts/tanssibiisit.gd, scripts/tanssi_game.gd): Saapasjalat soittaa.
 
 pihalla_tavataan.mp3 ja rasvanappi.mp3: sanat tehty tätä peliä varten, musiikki Sunolla. Sunon alkuperäinen MP3
 (stereo, 48 kHz, noin 180 kbps) ilman uudelleenkoodausta: vain kansikuva ja tiedot pois

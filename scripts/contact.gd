@@ -8,9 +8,11 @@
 static func diag() -> bool:
 	return load("res://scripts/build.gd").diag()
 
+const Lukko := preload("res://scripts/lukko.gd")
 const Seat := preload("res://scripts/seat.gd")
 const Elastic := preload("res://scripts/elastic.gd")
 const Terrain := preload("res://scripts/terrain.gd")
+const Nivelet := preload("res://scripts/nivelet.gd")
 
 ## Kapselit: [luu a, luu b, avain]; kapseli kulkee luun a paikasta luun b paikkaan, säde luetaan verkosta.
 const TORSO := [["pelvis", "spine_01"], ["spine_01", "spine_02"], ["spine_02", "spine_03"], ["spine_03", "neck_01"]]
@@ -31,8 +33,8 @@ static var _cache := {}
 ## luun akseleissa (eteen = lepoasennon -Z, alas = lepoasennon -Y), ei arvata etumerkkejä. limb_points = Pose.limb_points.
 static func profile(ch: Node3D, limb_points: Callable) -> Dictionary:
 	var key: String = ch.profile_key
-	if _cache.has(key):
-		return _cache[key]
+	if Lukko.on(_cache, key):
+		return Lukko.hae(_cache, key)
 	var sc: float = ch.model.scale.x
 	var caps := {}
 	var foot := {}
@@ -80,7 +82,7 @@ static func profile(ch: Node3D, limb_points: Callable) -> Dictionary:
 		ch.refresh_pose()
 	var prof := {"caps": caps, "foot": foot, "measured": measured}
 	if measured:
-		_cache[key] = prof
+		Lukko.aseta(_cache, key, prof)
 	return prof
 
 
@@ -675,21 +677,12 @@ static func fit_body(ch: Node3D, node: Node3D, prof: Dictionary, seat_y: float, 
 	var left := 0.0
 	for rd in 3:
 		ch.refresh_pose()
-		var caps := _caps_world(ch, prof, ["pelvis", "spine_01", "spine_02", "spine_03"])
-		var hip: Vector3 = ch.to_global(ch.bone_position("pelvis"))
-		var pen := 0.0
-		for s in solids:
-			if _top_y(s) < seat_y + 0.03 or (s[0].origin - hip).dot(front) <= 0.0:
-				continue  # istuin, askelmat ja maa eivät ole esteitä; takana oleva ei työnnä eteenpäin
-			for c in caps:
-				for k in 5:
-					var p: Vector3 = (c[0] as Vector3).lerp(c[1], k / 4.0)
-					if p.y < seat_y + 0.04:
-						continue
-					pen = maxf(pen, depth(s, p) + (c[2] as float))
+		var pen := _body_pen(ch, prof, solids, front, seat_y)
 		if pen > 0.003:
 			_shift(ch, -front * (pen + 0.003))
-		left = maxf(pen - 0.003, 0.0) if rd == 2 else 0.0
+			if rd == 2:  # jäännös mitataan viimeisen siirron jälkeen
+				ch.refresh_pose()
+				left = maxf(_body_pen(ch, prof, solids, front, seat_y) - 0.003, 0.0)
 		if back_contact and d.has("back"):
 			var bp: Vector3 = node.to_global(d.back.p)
 			var bn: Vector3 = (node.global_transform.basis * (d.back.n as Vector3)).normalized()
@@ -706,6 +699,23 @@ static func fit_body(ch: Node3D, node: Node3D, prof: Dictionary, seat_y: float, 
 			break
 	ch.refresh_pose()
 	return left
+
+
+## Vartalon kapselien syvin tunkeuma (m) edessä oleviin kappaleisiin (pöytä, kaide).
+static func _body_pen(ch: Node3D, prof: Dictionary, solids: Array, front: Vector3, seat_y: float) -> float:
+	var caps := _caps_world(ch, prof, ["pelvis", "spine_01", "spine_02", "spine_03"])
+	var hip: Vector3 = ch.to_global(ch.bone_position("pelvis"))
+	var pen := 0.0
+	for s in solids:
+		if _top_y(s) < seat_y + 0.03 or (s[0].origin - hip).dot(front) <= 0.0:
+			continue  # istuin, askelmat ja maa eivät ole esteitä; takana oleva ei työnnä eteenpäin
+		for c in caps:
+			for k in 5:
+				var p: Vector3 = (c[0] as Vector3).lerp(c[1], k / 4.0)
+				if p.y < seat_y + 0.04:
+					continue
+				pen = maxf(pen, depth(s, p) + (c[2] as float))
+	return pen
 
 
 ## Jalkaterä tukipinnalle: nilkka vaakapaikkaan xz (maailman avaruus, y ohitetaan), pohja vaakatasoon etusuuntaan front
@@ -785,12 +795,16 @@ static func clear_legs(ch: Node3D, node: Node3D, prof: Dictionary, seat_y: float
 				continue
 			var push := Vector3.ZERO
 			var pen_max := 0.0
-			for c in _caps_world(ch, prof, ["thigh" + lr, "calf" + lr]):
+			for n: String in ["thigh" + lr, "calf" + lr]:
+				var cw := _cap_world(ch, prof.caps[n], n)
+				var c := [cw[1], cw[2], cw[3]]
+				var r0: float = c[2]
 				for k in 6:
 					var p: Vector3 = (c[0] as Vector3).lerp(c[1], k / 5.0)
 					for s in solids:
-						if absf(_top_y(s) - seat_y) < 0.03:
-							continue  # istuinkappale
+						if _istuinta(s, seat_y):
+							continue
+						c[2] = _jalan_sade(cw, r0, k / 5.0, s, p)
 						var dp := depth(s, p)
 						var dd := dp + (c[2] as float)
 						# Matala kappale (askelma): kapselin pinta voi läpäistä yläpinnan, vaikka akseli on vielä ulkopuolella
@@ -802,7 +816,7 @@ static func clear_legs(ch: Node3D, node: Node3D, prof: Dictionary, seat_y: float
 							var h: Vector3 = (s[2] as Vector3) * 0.5 if s[1] == "box" else Vector3(s[2].x, s[2].y * 0.5, s[2].x)
 							var ax := 0
 							var bst := INF
-							for a in 3:
+							for a: int in ([0, 2] if s[1] == "cyl" and h.x <= 0.035 else [0, 1, 2]):  # tuolin jalasta aina sivulle, ei yläpään yli
 								var m: float = h[a] - absf(q[a])
 								if m < bst:
 									bst = m
@@ -986,6 +1000,7 @@ static func fit_back(ch: Node3D, node: Node3D, limb_points: Callable, tilt: floa
 		for b: String in ang:
 			ch.set_override(b, Vector3.RIGHT, ang[b])
 	apply.call()
+	var ylaraja := {}  # nikamien kallistuksen yläraja (_ojennus_raja), mitataan ensimmäisellä kierroksella
 	var gl := INF
 	var gu := INF
 	var moved := false
@@ -994,6 +1009,9 @@ static func fit_back(ch: Node3D, node: Node3D, limb_points: Callable, tilt: floa
 	var head_g := [INF, INF, INF]  # kallon, hiusten ja hatun rako selkänojaan
 	for rd in 24:
 		ch.refresh_pose()
+		if rd == 0:
+			for c: Array in chain:
+				ylaraja[c[0]] = _ojennus_raja(ch, c[0], float(ang[c[0]]))
 		gl = INF
 		for p in world_points(ch, limb_points, ["pelvis"]):
 			gl = minf(gl, (p - bp).dot(bn))
@@ -1010,10 +1028,22 @@ static func fit_back(ch: Node3D, node: Node3D, limb_points: Callable, tilt: floa
 			var g := _foot_min(world_points(ch, limb_points, [c[0]]), bp, bn, bb, 0.15 if c[0] == "neck_01" else 0.02)
 			if c[0] != "neck_01":
 				gu = minf(gu, g)
+			else:
+				# Niska nojaa taakse vain siihen asti, kun takaraivo on nojassa (niskan takapinta ei koske nojaan, kun
+				# niska on luonnollisessa notkossa). Ilman tätä niska kallistui ääriasentoon (+0,3 rad) ja kallo jäi
+				# nojan sisään, vaikka pää taipui eteen rajaansa asti (rantatuoli -42 mm).
+				var gs0 := _foot_min(world_points(ch, limb_points, ["Head"], 1), bp, bn, bb, 0.15)
+				if gs0 < INF:
+					var gh0 := _foot_min(world_points(ch, limb_points, ["Head"], 2), bp, bn, bb, 0.15)
+					g = minf(g, gs0 - _kallo_tavoite(gs0, gh0) + c[2])
 			if g == INF:
 				continue  # alue on nojan yläreunan yli: ei kosketusta
 			if absf(g - c[2]) > 0.003:
-				ang[c[0]] = clampf(ang[c[0]] + atan2(g - c[2], c[1]) * 0.7, ang0[c[0]] - 0.3, ang0[c[0]] + 0.3)
+				var uusi := clampf(ang[c[0]] + atan2(g - c[2], c[1]) * 0.7, ang0[c[0]] - 0.3, ang0[c[0]] + 0.3)
+				uusi = minf(uusi, float(ylaraja[c[0]]))
+				if absf(uusi - float(ang[c[0]])) < 0.0005:
+					continue  # nikama rajallaan (ojennus tai ±0,3 rad): ylemmät nikamat tuovat selän nojaan
+				ang[c[0]] = uusi
 				fixed = true
 				break
 		if fixed:
@@ -1025,7 +1055,7 @@ static func fit_back(ch: Node3D, node: Node3D, limb_points: Callable, tilt: floa
 		var gh := _foot_min(world_points(ch, limb_points, ["Head"], 2), bp, bn, bb, 0.15)
 		head_g = [gs, gh, INF]
 		if gs < INF:
-			var gs_t := 0.001 if gh == INF else 0.1 * maxf(gs - gh, 0.0) + 0.001
+			var gs_t := _kallo_tavoite(gs, gh)
 			if absf(gs - gs_t) > 0.003 and absf(ang["Head"]) < 0.4:
 				ang["Head"] = clampf(ang["Head"] + atan2(gs - gs_t, 0.1) * 0.7, -0.4, 0.4)
 				apply.call()
@@ -1044,6 +1074,27 @@ static func fit_back(ch: Node3D, node: Node3D, limb_points: Callable, tilt: floa
 	ch.set_meta("selka_kulmat", ang)
 	ch.refresh_pose()
 	return [0.0, gu, gl, moved, head_g]
+
+
+## Takaraivon tavoiterako nojaan: litistynyt tukka 10 % paksuudestaan välissä (gs kallon, gh hiusten rako; INF = ei kosketusta).
+static func _kallo_tavoite(gs: float, gh: float) -> float:
+	return 0.001 if gh == INF else 0.1 * maxf(gs - gh, 0.0) + 0.001
+
+
+## Kallistuksen (hahmon x-akseli, + = taakse) yläraja luulle, jolla nikaman ojennus pysyy nivelrajan sisällä
+## (scripts/nivelet.gd, 2° vara): ojennus kasvaa kallistuksen mukana lähes asteen asteelta (mitattu: alaselkä nojatuolissa
+## 0,05 rad = 3°). Ilman rajaa fit_back vei alaselän nojatuolissa n. 6° yli (NIVELRAJA spine_01 koukistus). Ohitus on luun
+## oma (paikallinen) kierto, joten raja pätee, vaikka alemmat nikamat kääntyvät. nyt = luun nykyinen kallistus; INF, jos
+## luuta ei rajata.
+static func _ojennus_raja(ch: Node3D, bone: String, nyt: float) -> float:
+	var sk: Skeleton3D = ch.skeleton
+	var i := sk.find_bone(bone)
+	var frs: Dictionary = Nivelet.frames(ch)
+	if i < 0 or not frs.has(i):
+		return INF
+	var fr: Dictionary = frs[i]
+	var a := Nivelet.angles(fr, sk.get_bone_pose_rotation(i))
+	return nyt + deg_to_rad(a.x - (float(fr.lim[0]) + 2.0))
 
 
 # --- Painuman kontaktilaatikot ------------------------------------------------------------------------------------
@@ -1218,16 +1269,39 @@ static func _tilt_hat(ch: Node3D, bp: Vector3, bn: Vector3, bb: Array, step: flo
 	return [0.0, sign]
 
 
+## Istuimen oma kappale (istuinpinta, pehmusteen alla oleva levy, sarja), jota jalat eivät väistä: levyn yläpinta enintään 10 cm
+## istuinpinnan alla. Vain 3 cm:n raja luki jakkaran levyn (4 cm alla) matalaksi askelmaksi, ja jalat vedettiin 36 cm penkin alle.
+static func _istuinta(s: Array, seat_y: float) -> bool:
+	var y := _top_y(s) - seat_y
+	return absf(y) < 0.03 or (s[1] == "box" and y < 0.0 and y > -0.1 and (s[2] as Vector3).y < 0.12)
+
+
+## Reiden tai säären säde kohdassa t ohutta pystykappaletta (tuolin jalka) kohti: muototaulun arvo, jos se on kapselin sädettä
+## suurempi. Suoran lahkeen suu on nilkassa kapselin keskimääräistä sädettä leveämpi (perusvaate.gd) ja jäi 1,6–1,8 cm
+## jakkaran jalan sisään. Muille kappaleille (askelmat, pöydät) kapselin säde r0.
+static func _jalan_sade(cap: Array, r0: float, t: float, s: Array, p: Vector3) -> float:
+	if s[1] != "cyl" or (s[2] as Vector3).x > 0.035:
+		return r0
+	var xf: Transform3D = s[0]
+	var q := xf.affine_inverse() * p
+	var d := xf.basis * Vector3(-q.x, 0, -q.z)
+	return maxf(r0, _rad(cap, t, d.normalized())) if d.length() > 0.001 else r0
+
+
 ## Jalan (reisi ja sääri) suurin tunkeuma muihin kuin istuinkappaleisiin (m), kuten clear_legs mittaa; 0 jos ei tunkeudu.
 static func leg_pen(ch: Node3D, node: Node3D, prof: Dictionary, seat_y: float, lr: String) -> float:
 	var solids := world_solids(node)
 	var pen_max := 0.0
-	for c in _caps_world(ch, prof, ["thigh" + lr, "calf" + lr]):
+	for n: String in ["thigh" + lr, "calf" + lr]:
+		var cw := _cap_world(ch, prof.caps[n], n)
+		var c := [cw[1], cw[2], cw[3]]
+		var r0: float = c[2]
 		for k in 6:
 			var p: Vector3 = (c[0] as Vector3).lerp(c[1], k / 5.0)
 			for s in solids:
-				if absf(_top_y(s) - seat_y) < 0.03:
+				if _istuinta(s, seat_y):
 					continue
+				c[2] = _jalan_sade(cw, r0, k / 5.0, s, p)
 				var dp := depth(s, p)
 				var low := _top_y(s) < seat_y and k < 5
 				if dp > 0.0 or (low and dp > -(c[2] as float) + 0.005):

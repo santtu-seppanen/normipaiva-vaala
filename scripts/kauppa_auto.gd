@@ -2,14 +2,18 @@ extends Node3D
 ## Kauppa-auto Paapelin mökillä: Neittävän kyläkauppa lopetti laman alla, joten kerran päivässä Kaisuantietä
 ## tulee vanha kauppa-auto (pakettiauto, katolla KAUPPA-AUTO-kyltti). Auto ajaa lännestä mökin pihatien päähän
 ## (STOP_LOCAL, Pekan auton itäpuolelle), tööttää ja odottaa WAIT s, avaa myyntiluukun kyljestä ja myy
-## tavallisia tarvikkeita (main.gd _kauppa_auto_logic, MENU). Pihalta katsottuna auto tulee vasemmalta ja jatkaa
+## tavallisia tarvikkeita (main.gd _kauppa_auto_logic, MENU). Eila ostaa myös vähän marjoja ja sieniä ja leipoo
+## mustikkapiirakan (main.gd _eila_osta, _eila_piirakka). Pihalta katsottuna auto tulee vasemmalta ja jatkaa
 ## oikealle: Kaisuantien päähän ja siitä naapurin pihaan (NEXT_LOCAL) seuraavalle asiakkaalle.
 ## Kaikki mökin paikallisessa kehyksessä (mokki.gd): lapsi mökin solmulle.
 
 const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Mokki := preload("res://scripts/mokki.gd")
+const Moottori := preload("res://scripts/moottori.gd")
+const Muoto := preload("res://scripts/auto_muoto.gd")
 
 const SPEED := 9.0          # m/s soratiellä
 const WAIT := 150.0         # s pihatien päässä (odottaa niin kauan kuin asiakas on luukulla)
@@ -18,8 +22,8 @@ const HATCH_TOP := 1.8  # myyntiluukun saranan korkeus (luukku vyölinjan yläpu
 const HATCH_H := 0.58
 const HATCH_TILT := 0.1726  # Hiacen kyljen kallistus vyölinjan yläpuolella (atan((0,845 - 0,73) / 0,66))
 ## Kauppa-auton Eila: ajaa auton ja myy luukulta.
-const EILA := {"model": "female", "shirt": Color(0.2, 0.35, 0.7), "pants": Color(0.2, 0.2, 0.25),
-	"shoes": Color(0.15, 0.12, 0.1), "shoe": "kavelykenka", "hair": "Hair_Buns", "hair_color": Color(0.55, 0.5, 0.48), "height": 1.62, "belly": 0.3}
+const EILA := {"kuka": "eila", "model": "female", "shirt": Color(0.2, 0.35, 0.7), "pants": Color(0.2, 0.2, 0.25),
+	"shoes": Color(0.15, 0.12, 0.1), "shoe": "kavelykenka", "hair": "Hair_Buns", "iakas": true, "hair_color": Color(0.55, 0.5, 0.48), "height": 1.62, "belly": 0.3}
 const STOP_LOCAL := Vector3(4.0, 0, -39.0)  # Kaisuantiellä n. 13 m Pekan auton itäpuolella
 ## Myytävät: avain -> [nimi, hinta]. Hinnat vähän kauppaa kalliimmat: bensa ja kuljetus.
 const MENU := {
@@ -32,6 +36,8 @@ const MENU := {
 	"turbohiiva": ["Turbohiiva (kotiviiniin)", 5.50],
 	"lehti": ["Iltalehti", 1.50],
 	"madot": ["Matopurkki (onkimadot)", 2.00],
+	"hyttysmyrkky": ["Hyttysmyrkky (5 päivää)", 4.50],
+	"marjapoimuri": ["Marjapoimuri (puolukoille)", 24.90],
 }
 const LINES := [
 	"Neittävän kauppa lopetti keväällä. Nyt mää kierrän nää kylät kahesti viikossa.",
@@ -42,6 +48,10 @@ const LINES := [
 	"Santulle tuon aina suodatinkahvia. Se juo sitä kuin vettä.",
 	"Kunta lopettaa kohta Pelson koulunki. Mihin ne lapset sitte?",
 	"EU:sta ne puhuu, että kaikki halpenee. Mää uskon ku nään.",
+	"Marjoja otan vähän, piirakoihin. Täällä jokainen poimii ite, ni Vaalassa saat paremman hinnan.",
+	"Jos tuot pari litraa mustikoita, leivon sulle piirakan. Puolet Santulle.",
+	"Hyttyset syö marjanpoimijan elävältä. Mulla on myrkkyä, suihkaus riittää päiväks.",
+	"Tatit pitää kattoa jalasta. Tumma verkko on sappitatti, ja se pilaa koko pannun.",
 ]
 const HELLO := ["No niin, kauppa-auto! Mitäs tänään?", "Päivää! Käteisellä, kiitos.", "Kas, Santun vieras. Mitä laitetaan?"]
 ## Iltalehden lööpit (lama ja 90-luku).
@@ -77,7 +87,8 @@ func _ready() -> void:
 	_wheels = Vehicles.van(_model, Color(0.92, 0.9, 0.82), "KAU-412", true)  # korotettu katto
 	# Sininen raita kylkiin (vyölinjan alla, pystykylki) ja katolle KAUPPA-AUTO-kyltti.
 	for sx in [-1.0, 1.0]:
-		B.mesh(_model, B.boxm(Vector3(0.012, 0.22, 4.0)), Vector3(sx * (Vehicles.HIACE_KYLKI + 0.006), 1.0, 0.18), Color(0.1, 0.3, 0.7))
+		Muoto.mukaan(B.mesh(_model, B.boxm(Vector3(0.012, 0.22, 4.0)), Vector3(sx * (Vehicles.HIACE_KYLKI + 0.006), 1.0, 0.18), Color(0.1, 0.3, 0.7)),
+			"hiace/korkea")
 	var sign := B.sign_plate(_model, "KAUPPA-AUTO", Color(0.1, 0.3, 0.7), Color(1.0, 0.95, 0.4), 0.42, 60)
 	sign.position = Vector3(0, 2.55, 0.4)
 	sign.rotation.y = PI / 2.0  # teksti kylkiin päin
@@ -93,8 +104,13 @@ func _ready() -> void:
 	B.mesh(_aukko, B.boxm(Vector3(0.012, HATCH_H - 0.03, 1.56)), Vector3.ZERO, Color(0.12, 0.1, 0.09))  # aukko, pimeä sisus
 	for k in 2:
 		var hy := -0.17 + k * 0.25  # hyllyn korkeus aukon keskeltä
-		B.mesh(_aukko, B.boxm(Vector3(0.04, 0.025, 1.5)), Vector3(0.012, hy, 0), Color(0.55, 0.42, 0.28))  # hylly
+		B.mesh(_aukko, B.boxm(Vector3(0.056, 0.025, 1.5)), Vector3(0.02, hy, 0), Color(0.55, 0.42, 0.28))  # hylly
+		if k == 0:  # kaljatölkit alahyllyn keskellä, takapuoli pimeän aukon sisällä
+			Juomat.rivi(_aukko, "tolkki:kontio", range(6).map(func(q: int) -> Transform3D:
+				return Juomat.pysty(Vector3(0.013, hy + 0.0125, -0.175 + q * 0.07), PI / 2.0)), {"seg": 14, "etaisyys": 40.0})
 		for j in 6:
+			if k == 0 and j in [2, 3]:
+				continue
 			var c: Color = [Color(0.85, 0.2, 0.15), Color(0.95, 0.85, 0.2), Color(0.2, 0.5, 0.85), Color(0.95, 0.95, 0.9),
 				Color(0.3, 0.65, 0.3), Color(0.6, 0.35, 0.15)][(j + k * 2) % 6]
 			var ph := 0.11 + 0.04 * ((j + k) % 3)  # pakkausten korkeus vaihtelee
@@ -102,16 +118,19 @@ func _ready() -> void:
 	_aukko.visible = false
 	seller = Looks.make(_model, EILA)
 	_driver = Vehicles.kuski(_model, "hiace", EILA)  # ajaessa Eila ratissa, pysähtyneenä luukulla (_open)
+	seller.name = "Eila_luukulla"  # nimet NIVELRAJA-riveihin (V-286: sama istuinmitoitus kuin kirjastoautossa)
+	_driver.name = "Eila_ratissa"
 	seller.position = Vector3(1.75, 0, 0.7)
-	seller.rotation.y = PI / 2.0  # kasvot ulos kyljestä (+X)
+	seller.rotation.y = -PI / 2.0  # kasvot ulos kyljestä (+X): hahmon etusuunta on -Z
 	seller.visible = false
 	_bubble = B.bubble(_model, Vector3(1.75, 2.5, 0.7))
 	_body = StaticBody3D.new()
 	_model.add_child(_body)
 	_body.add_child(B.box_shape(Vector3(2.0, 2.2, 5.0), Vector3(0, 1.1, 0)))
 	_set_solid(false)
-	_engine = Sfx.loop_on(self, "engine", -12.0)
-	_engine.stream_paused = true
+	_engine = Moottori.silmukka(self, "auto", -5.0)
+	_engine.set_meta("saato", 0.82)  # Hiacen diesel
+	_engine.stop()  # ei stream_paused: pausen purku nollaa sen ja ääni jatkuisi
 	visible = false
 
 
@@ -150,7 +169,8 @@ func come() -> void:
 	state = "coming"
 	visible = true
 	_open(false)
-	_engine.stream_paused = false
+	if not _engine.playing:
+		_engine.play()
 
 
 ## Ajaa pois: jatkaa oikealle Kaisuantien päähän ja naapurin pihaan.
@@ -162,7 +182,8 @@ func leave() -> void:
 	state = "leaving"
 	_open(false)
 	_set_solid(false)
-	_engine.stream_paused = false
+	if not _engine.playing:
+		_engine.play()
 
 
 func say(text: String, seconds := 3.5) -> void:
@@ -216,6 +237,7 @@ func _process(delta: float) -> void:
 	var step := SPEED * delta
 	if state == "coming" and _i == _path.size() - 1:
 		step *= clampf(position.distance_to(_path[_i]) / 12.0, 0.25, 1.0)  # jarruttaa pysähdyspaikalle
+	var askel := step
 	while step > 0.0 and _i < _path.size():
 		var target := _path[_i]
 		var flat := Vector3(target.x - position.x, 0, target.z - position.z)
@@ -227,10 +249,11 @@ func _process(delta: float) -> void:
 		else:
 			_place(position + flat / d * step, flat)
 			step = 0.0
+	Moottori.aja(_engine, askel / delta, 0.7 if state == "leaving" else 0.2, delta)
 	for w in _wheels:
 		w.rotation.x -= SPEED * delta / 0.31  # Hiacen renkaan säde
 	if _i >= _path.size():
-		_engine.stream_paused = true
+		_engine.stop()
 		if state == "coming":
 			state = "parked"
 			wait_t = WAIT
@@ -238,7 +261,7 @@ func _process(delta: float) -> void:
 				_place(position, _path[-1] - _path[-2])
 			_open(true)
 			_set_solid(true)
-			Sfx.play_on(self, "horn", 2.0, 0.85)
+			Sfx.play_on(self, "torvi", 3.0)
 			arrived.emit()
 		else:
 			state = "away"

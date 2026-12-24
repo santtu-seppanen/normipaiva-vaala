@@ -9,43 +9,193 @@ extends RefCounted
 ## "flag:nimi" (main.gd quest_flag), yhdistettynä "&" (ja) tai "|" (tai). Vihje: "auto" = tiedossa heti kun vaihe
 ## alkaa, "flag:nimi" = kun lippu on tosi, tai "puhuja|repliikki" = puhuja sanoo repliikin keskustelussa (main.gd
 ## _story_hint), jolloin vaihe merkitään kuulluksi.
+##
+## Luvut avautuvat järjestyksessä (Arki, Kaisua, Tynnyrisauna, Vaala). Jokaisella on näytös (tarina_tila.gd): luku on
+## ohitettu, kun peli on jo myöhemmässä näytöksessä eikä lukua ole tehty (vanha tallennus tai etuajassa Vaalaan).
+## Tulossa-luvulla ("tulossa") ei vielä ole vaiheita: se näkyy, mutta ei estä seuraavaa.
+
+const TarinaTila := preload("res://scripts/tarina_tila.gd")
+const Luottamus := preload("res://scripts/luottamus.gd")
+const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
+## Luku 3 valmis (#166 asettaa lipun tynnyrisauna_tehty), joten väliaikaista "tehty"-oletusta ei enää tarvita. Vakio jää
+## parametriksi (tynnyrisauna.gd korjattu, mopo_avaimet_ehto), jotta testit voivat kokeilla vanhaa käytöstä.
+const TYNNYRI_VALIAIKAINEN := false
+## Näytöksen 2 luvun paikalla näytöksessä 1 (mopo lukossa, #160).
+const MOPO_LUKKO_RIVI := "Mopon avaimet on Santulla. Tee hommia, niin hän luottaa."
+## Luku 2 Kaisua (#163): heinäketjun lisäksi yksi muista ketjuista ("|" sitoo löysemmin kuin "&", ks. check).
+const KETJU_TOINEN := "first:maatila_kaisua_puinti&first:maatila_kaisua_kuivuri|first:maatila_kaisua_kynto&first:maatila_kaisua_kivet&first:maatila_kaisua_aestys&first:maatila_kaisua_kylvo"
 
 const CHAPTERS := [
-	{"id": "luku2", "title": "2. Paapelin isäntä", "steps": [
-		{"id": "santtu", "text": "Mökin isäntä Santtu kahvikuppeineen pihalla.", "done": "first:santtu", "hint": "auto"},
-		{"id": "hommat", "text": "Santtu antaa pihahommia: tee Santun hommia.", "done": "firstp:homma_",
+	{"id": "luku2", "title": "1. Arki", "naytos": 1, "steps": [
+		# Ensimmäinen ilta (prologi, arki.gd): Santulle puhuminen, illan askareet ja yö mökillä. Vaihe on tehty myös, kun
+		# ensimmäinen yö on nukuttu (yo_1), vaikka pelaaja ohitti sen.
+		{"id": "santtu", "text": "Puhu Santulle pihalla.", "done": "first:santtu|flag:yo_1", "hint": "auto"},
+		# Luku 1 Arki (#161): ensimmäisen illan ohjeet, kolme ensikertaa, yö ja kolme hommapäivää. ei_esta = vaihe ei
+		# estä seuraavia (saunavihje tulee hommien rinnalla); uusi = piilossa vanhassa tallennuksessa (lippu arki_vanha).
+		{"id": "esittely", "text": "Kuuntele Santun ohjeet illaksi.", "done": "flag:ilta_esitelty|flag:yo_1",
+			"hint": "auto", "uusi": true},
+		{"id": "halko", "text": "Kanna halot pinosta nuotiolle.", "done": "first:arki_halko|flag:arki_vanha",
+			"hint": "flag:ilta_auki", "ei_esta": true, "uusi": true},
+		{"id": "kahvi", "text": "Keitä iltakahvit tuvan keittimellä.", "done": "first:arki_kahvi|flag:arki_vanha",
+			"hint": "flag:ilta_auki", "ei_esta": true, "uusi": true},
+		{"id": "kalja", "text": "Istu vieraan kannolle kalja kädessä.", "done": "first:arki_kalja|flag:arki_vanha",
+			"hint": "flag:ilta_auki", "ei_esta": true, "uusi": true},
+		# Hommapäivät edellyttävät öitä, joten hommat_3pv kattaa yön myös testien omilla ehdoilla.
+		{"id": "yo", "text": "Nuku yö mökillä (kerrossänky tuvassa).", "done": "flag:yo_1|flag:hommat_3pv",
+			"hint": "flag:ilta_auki", "ei_esta": true, "uusi": true},
+		{"id": "hommat", "text": "Tee Santun pihahommia kolmena päivänä, kahtena hyvin (vähintään 3 tähteä).",
+			"done": "flag:hommat_3pv", "ei_esta": true, "progress": "hommat_3pv",
 			"hint": "santtu|Pihalla ois hommia, jos kiinnostaa. Kato lista, mitä tänään pitäis tehdä."},
 		{"id": "sauna", "text": "Savusauna on retuperällä: korjaa se Santun neuvoilla.", "done": "flag:sauna_fixed",
 			"hint": "santtu|Se savusauna on ihan retuperällä. Kiuas, lauteet, terva ja luukku pitäs laittaa kuntoon."},
 		{"id": "loylyt", "text": "Lämmitä korjattu savusauna ja mene löylyihin.", "done": "first:savusauna_loylyt",
 			"hint": "santtu|Nyt ku sauna on kunnossa, lämmitä se. Halot pinosta, ja anna savujen tuulettua ennen löylyä."},
+		{"id": "kuisti", "text": "Syö oma ruoka (savustettu kala tai makkara) illalla klo 18 jälkeen mökillä Santun kanssa.",
+			"done": "flag:ilta_kuisti", "hint": "flag:ilta_esitelty", "optional": true, "ei_esta": true, "uusi": true},
 	]},
-	{"id": "luku3", "title": "3. Mopolla Vaalaan", "steps": [
-		{"id": "siitari", "text": "Pihan mopolla Vaalaan, Hotelli-Ravintola Siitariin.", "done": "first:siitari",
-			"hint": "santtu|Pihan mopolla pääsee Vaalaan. Siitarissa on karaoke ja tanssilattia, kannattaa käydä."},
-		{"id": "lava", "text": "Oulujärven lavalle tansseihin, niemen kärkeen.", "done": "first:lava",
-			"hint": "siitari|Oulujärven lavalla on tanssit, niemen kärjessä Pahalahdentien päässä. Siellä se nuoriso on."},
-		{"id": "kiihdytys", "text": "Voita Zabukin mopopojat kiihdytyksessä.", "done": "first:mopokisa_voitto",
-			"hint": "nuoret|Zabukin pihalla mopopojat haastaa kaikki kiihdytykseen. Pakoputki-Pete on nopein."},
-	]},
-	# Luku 7: maatilan hommat (Kaisuan tila mökin naapurissa, Kaisuantie 38). Rinnakkainen ja aina auki, mutta näkyy vasta,
-	# kun ensimmäinen rivi on kuultu tai tehty: Santtu vinkkaa tilasta. Työt ovat pakollisia ja kuittautuvat, kun pelaaja on
-	# tehnyt ne itse (apumiehen ajama ei käy; kaisua.gd progress -> main.gd tilat.first("maatila_kaisua_<työ>")).
-	{"id": "luku7", "title": "7. Talkoissa", "parallel": true, "open": "always", "steps": [
+	# Luku 2 Kaisua (id luku7, #163): maatilan hommat (Kaisuan tila mökin naapurissa, Kaisuantie 38). Avautuu, kun Arki on
+	# tehty: Santtu vinkkaa tilasta, ja isäntä esittelee työt vasta sitten (kaisua.gd avoinna). Työt kuittautuvat, kun
+	# pelaaja on tehnyt ne itse (apumiehen ajama ei käy; kaisua.gd progress -> main.gd tilat.first("maatila_kaisua_<työ>")).
+	# Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt, m_ketju). Ketjujen yksittäiset työt
+	# ja talkooruoka ovat vapaaehtoisia (optional + ei_esta: näkyvät, mutta eivät estä).
+	{"id": "luku7", "title": "2. Kaisua", "naytos": 1, "steps": [
 		{"id": "m_kaisua", "text": "Kaisuan tilalla Neittävällä, mökiltä vähän länteen, kaivataan talkooapua. Käy isännän puheilla.",
-			"done": "first:maatila_kaisua_isanta", "rinnakkain": true,
+			"done": "first:maatila_kaisua_isanta",
 			"hint": "santtu|Kaisuan isäntä tossa tien varressa kaipais talkooapua. Traktori ja puimuri, kyllä sää pärjäät. Mökiltä länteen, KAISUA-kyltti tien varressa."},
 		{"id": "m_niitto", "text": "Niitä nurmi traktorin sivuniittokoneella.", "tilat": "niitto", "done": "first:maatila_kaisua_niitto", "hint": "auto"},
 		{"id": "m_karhous", "text": "Karhota niitetty heinä karhoille.", "tilat": "karhous", "done": "first:maatila_kaisua_karhous", "hint": "auto"},
 		{"id": "m_paalaus", "text": "Paalaa karhot pyöröpaalaimella.", "tilat": "paalaus", "done": "first:maatila_kaisua_paalaus", "hint": "auto"},
 		{"id": "m_latoon", "text": "Vie paalit etukuormaajan piikillä latoon.", "tilat": "latoon", "done": "first:maatila_kaisua_latoon", "hint": "auto"},
-		{"id": "m_puinti", "text": "Pui kypsä ohra puimurilla.", "tilat": "puinti", "done": "first:maatila_kaisua_puinti", "hint": "auto"},
-		{"id": "m_kuivuri", "text": "Vie vilja kuivurin suppilolle.", "tilat": "kuivuri", "done": "first:maatila_kaisua_kuivuri", "hint": "auto"},
-		{"id": "m_kynto", "text": "Kynnä sänki kääntöauralla.", "tilat": "kynto", "done": "first:maatila_kaisua_kynto", "hint": "auto"},
-		{"id": "m_kivet", "text": "Kerää kynnöstä nousseet kivet kasaan.", "tilat": "kivet", "done": "first:maatila_kaisua_kivet", "hint": "auto"},
-		{"id": "m_aestys", "text": "Äestä kynnös.", "tilat": "aestys", "done": "first:maatila_kaisua_aestys", "hint": "auto"},
-		{"id": "m_kylvo", "text": "Kylvä ohra konevajan siemenillä.", "tilat": "kylvo", "done": "first:maatila_kaisua_kylvo", "hint": "auto"},
-		{"id": "m_paalikauppa", "text": "Vie Kaisuan naapurin Raijan paalitilaus lehmille.", "done": "first:maatila_kaisua_paalikauppa", "hint": "auto"},
+		{"id": "m_paalikauppa", "text": "Vie Kaisuan naapurin Raijan paalitilaus lehmille.", "done": "first:maatila_kaisua_paalikauppa",
+			"hint": "auto", "ei_esta": true},
+		{"id": "m_talkooruoka", "text": "Syö emännän talkooruokaa.", "done": "flag:emanta_totuus|flag:emanta_valhe", "hint": "auto",
+			"optional": true, "ei_esta": true},
+		{"id": "m_puinti", "text": "Vilja: pui kypsä ohra puimurilla.", "tilat": "puinti", "done": "first:maatila_kaisua_puinti", "hint": "auto",
+			"optional": true, "ei_esta": true},
+		{"id": "m_kuivuri", "text": "Vilja: vie vilja kuivurin suppilolle.", "tilat": "kuivuri", "done": "first:maatila_kaisua_kuivuri", "hint": "auto",
+			"optional": true, "ei_esta": true},
+		{"id": "m_kynto", "text": "Kevättyöt: kynnä sänki kääntöauralla.", "tilat": "kynto", "done": "first:maatila_kaisua_kynto", "hint": "auto",
+			"optional": true, "ei_esta": true},
+		{"id": "m_kivet", "text": "Kevättyöt: kerää kynnöstä nousseet kivet kasaan.", "tilat": "kivet", "done": "first:maatila_kaisua_kivet",
+			"hint": "auto", "optional": true, "ei_esta": true},
+		{"id": "m_aestys", "text": "Kevättyöt: äestä kynnös.", "tilat": "aestys", "done": "first:maatila_kaisua_aestys", "hint": "auto",
+			"optional": true, "ei_esta": true},
+		{"id": "m_kylvo", "text": "Kevättyöt: kylvä ohra konevajan siemenillä.", "tilat": "kylvo", "done": "first:maatila_kaisua_kylvo", "hint": "auto",
+			"optional": true, "ei_esta": true},
+		{"id": "m_ketju", "text": "Tee toinenkin ketju loppuun: vilja (puinti ja kuivuri) tai kevättyöt (kyntö, kivet, äestys ja kylvö).",
+			"done": KETJU_TOINEN, "hint": "auto"},
+	]},
+	# Luku 3 Tynnyrisauna (docs/tarinarunko.md, #164–#166). Santun vihje avaa keräyksen (tynnyrisauna.gd): terva, laudat ja
+	# vanteet kerätään missä järjestyksessä tahansa (ei_esta), sitten Kaisuan isäntä vie ne traktorilla laavulle. Korjaus on
+	# #165 (lippu tynnyrisauna_korjattu) ja ensilöylyt #166 (lippu tynnyrisauna_tehty), joka on avainehdon luku 3.
+	# varkaus_jatkuu: avaimet varastettiin kesken luvun, joten se jatkuu näytöksessä 2 ohittamatta (jatkuu, V-242).
+	{"id": "luku_tynnyri", "title": "3. Tynnyrisauna", "naytos": 1, "varkaus_jatkuu": true, "steps": [
+		{"id": "t_alku", "text": "Keskimmäisen laavun tynnyrisauna on lahonnut. Santtu lupasi sen kylälle, mutta selkä ei kestä: korjaa se itse.",
+			"done": "flag:tynnyri_kuultu", "hint": "santtu|" + TynnyriSauna.SANTTU_VIHJE},
+		{"id": "t_terva", "text": "Polta metsän tervahaudassa 20 litraa tervaa saunalle (ei myyntiin). Santtu merkkaa haudan karttaan.", "done": "flag:tynnyri_terva",
+			"hint": "auto", "ei_esta": true, "progress": "tynnyri_terva"},
+		{"id": "t_laudat", "text": "Sahaa mökin sahapukilla 12 lautaa.", "done": "flag:tynnyri_laudat", "hint": "auto", "ei_esta": true,
+			"progress": "tynnyri_laudat"},
+		{"id": "t_vanteet", "text": "Hae tynnyrinvanteet Kaisuan konevajasta isännältä.", "done": "flag:kaisua_vanteet", "hint": "auto",
+			"ei_esta": true},
+		{"id": "t_kuljetus", "text": "Pyydä Kaisuan isäntää viemään tavarat traktorilla Keskimmäisen laavulle.",
+			"done": "flag:tynnyri_kuljetettu", "hint": "auto"},
+		{"id": "t_korjaus", "text": "Korjaa tynnyrisauna laavulla.", "done": "flag:tynnyrisauna_korjattu", "hint": "auto"},
+		{"id": "t_loylyt", "text": "Ensimmäiset löylyt korjatussa tynnyrisaunassa Santun kanssa.", "done": "flag:tynnyrisauna_tehty",
+			"hint": "auto"},
+	]},
+	# Luku 4 Vaala (docs/tarinarunko.md, #169): kaikki olemassa olevaa Vaalan sisältöä. Siitari ensin (Santun vihje), sen
+	# jälkeen muut näkyvät kerralla ja järjestys on vapaa (ei_esta). Työkkärin kortti (rehellisen tien lanka Kajaaniin) ja
+	# elokuvapäivien uusi peli ovat tämän luvun uusia repliikkejä (main.gd _tyokkari_jonota, _start_vvaala). Elokuvapäivät
+	# ovat vain 28 päivän jakson lopussa (main.gd _vvaala_paiva), joten vaihe on valinnainen eikä estä lukua.
+	{"id": "luku3", "title": "4. Vaala", "naytos": 2, "steps": [
+		{"id": "siitari", "text": "Pihan mopolla Vaalaan, Hotelli-Ravintola Siitariin.", "done": "first:siitari",
+			"hint": "santtu|Pihan mopolla pääsee Vaalaan. Siitarissa on karaoke ja tanssilattia, kannattaa käydä."},
+		{"id": "lava", "text": "Oulujärven lavalle tansseihin, niemen kärkeen.", "done": "first:lava", "ei_esta": true,
+			"hint": "siitari|Oulujärven lavalla on tanssit, niemen kärjessä Pahalahdentien päässä. Siellä se nuoriso on."},
+		{"id": "kiihdytys", "text": "Voita Zabukin mopopojat kiihdytyksessä.", "done": "first:mopokisa_voitto", "ei_esta": true,
+			"hint": "nuoret|Zabukin pihalla mopopojat haastaa kaikki kiihdytykseen. Pakoputki-Pete on nopein."},
+		{"id": "v_tyokkari", "text": "Työkkärin jonoon aamulla kahdeksalta. Virkailijalla voi olla jotain muutakin kuin lomakkeita.",
+			"done": "flag:tyokkari_kortti", "hint": "auto", "ei_esta": true},
+		{"id": "v_helena", "text": "Aseman laiturilla seisoo iltaisin joku matkalaukun kanssa.", "done": "first:helena_tavattu",
+			"hint": "auto", "ei_esta": true},
+		{"id": "v_talbot", "text": "Amisten Talbot Horizon Teollisuustiellä: korjaa ja maalaa se poikien kanssa.",
+			"done": "first:talbot_maalattu", "hint": "auto", "ei_esta": true},
+		{"id": "v_turnajaiset", "text": "Pappa-Tunturi-turnajaiset: haasta Vaalan sankkopääritari.", "done": "first:turnajaiset",
+			"hint": "auto", "ei_esta": true},
+		{"id": "v_elokuva", "text": "Valentin Vaalan elokuvapäivät Veturitallilla (kesäkuun lopussa, klo 13–17).",
+			"done": "flag:uusi_peli", "hint": "auto", "ei_esta": true, "optional": true},
+	]},
+	# Luku 5 Helena (docs/tarinarunko.md, #169, rikos/helena.gd): laiturilta seurusteluksi. Saunan jälkeen Helena istuu
+	# Siitarissa iltaisin 18–23; duetto ja lupaus siellä. Lupaus vaatii vaiheet 1–4 ja mittarin helena >= 60.
+	{"id": "luku_helena", "title": "5. Helena", "naytos": 2, "steps": [
+		{"id": "h_laituri", "text": "Helena asemalaiturilla: kylmät ja kyyti Uiton saunalle.", "done": "flag:helena_laituri|first:helena_sauna",
+			"hint": "auto"},
+		{"id": "h_duetto", "text": "Helena istuu iltaisin Siitarissa. Duetto karaokessa?", "done": "flag:helena_duetto",
+			"hint": "auto", "ei_esta": true},
+		{"id": "h_valssi", "text": "Lavalle Helenan kanssa: valssi.", "done": "flag:helena_valssi", "hint": "auto", "ei_esta": true},
+		{"id": "h_paapeli", "text": "Helena mopon takana Paapeliin: Santtu tapaa hänet.", "done": "flag:helena_paapeli",
+			"hint": "auto", "ei_esta": true},
+		{"id": "h_lupaus", "text": "Helena lähtee Kajaaniin. Mitä sää lupaat?", "done": "flag:helena_lupaus", "hint": "auto"},
+	]},
+	# Luku 6 Oma kämppä (docs/tarinarunko.md, #169, rikos/kamppa.gd): kolme kämppää, muuttopäivä, kalusteet ja Helenan
+	# soitto Kajaanista (lippu kajaani_auki = näytös III). Kämpän voi vuokrata jo luvun 5 aikana (luku 4 tehty riittää).
+	{"id": "luku_kamppa", "title": "6. Oma kämppä", "naytos": 2, "steps": [
+		{"id": "k_avain", "text": "Oma kämppä Vaalasta: Santtu tai Kaisuan emäntä suosittelee, Gasthausin emäntä ei kysele, mopopojilla on omansa.",
+			"done": "flag:kamppa_avain", "hint": "auto"},
+		{"id": "k_muutto", "text": "Muuttopäivä: tavarat kämppään ja Santun nojatuoli.", "done": "flag:kamppa_muutto", "hint": "auto"},
+		{"id": "k_kalusteet", "text": "Sänky Santun vintiltä, jääkaappi ja pöytä K-Marketin ilmoitustaululta.", "done": "flag:kamppa_kalusteet",
+			"hint": "auto", "ei_esta": true, "optional": true},
+		{"id": "k_kajaani", "text": "Kämpän puhelin soi. Kajaanista?", "done": "flag:kajaani_auki", "hint": "auto"},
+	]},
+	# Luku 7 Kajaani (docs/tarinarunko.md, #170): näytös III. Neljä tietä vapaassa järjestyksessä: rehellinen (paperitehtaan
+	# sijaisuus, rikos/paperitehdas.gd), harmaa (Korpi-Kallen serkun koju Kauppatorilla, rikos/koju.gd), huume (pomon
+	# kuriirikeikat Vaalan apteekilta Kajaanin linja-autoaseman lokeroon, rikos/kuriiri.gd) ja Helena (kolme iltaa,
+	# rikos/helena.gd). Luku on tehty, kun toimeentulo (yksi teistä) ja asunto (Helenan vuokrailmoitus, Valjuksen
+	# ilmoitustaulu tai pomon kämppä) on löytynyt. Luku 8 Muutto lukee samat liput.
+	{"id": "luku_kajaani", "title": "7. Kajaani", "naytos": 3, "steps": [
+		{"id": "k7_tehdas", "text": "Paperitehdas ottaa sijaisia: kaksi suositusta kolmesta (Santtu, Kaisuan isäntä, työkkärin kortti ja kertausharjoitus), sitten Pitkän Tanelin Tero puhuu työnjohtajalle.",
+			"done": "flag:tehdas_palkattu", "hint": "auto", "ei_esta": true, "optional": true, "progress": "tehdas_suositukset"},
+		{"id": "k7_koju", "text": "Korpi-Kallen serkku pitää kojua Kajaanin Kauppatorilla. Tavaroista ei kysellä.",
+			"done": "flag:koju_paikka", "hint": "flag:serkku_vinkki|flag:serkku_tavattu", "ei_esta": true, "optional": true,
+			"progress": "koju_paivat"},
+		{"id": "k7_kuriiri", "text": "Pomon keikat: paketti Vaalan apteekin takaovelta Kajaanin linja-autoaseman säilytyslokeroon.",
+			"done": "flag:kuriiri_kamppa", "hint": "flag:kuriiri_kuultu", "ei_esta": true, "optional": true, "progress": "kuriiri"},
+		{"id": "k7_helena", "text": "Helena Kajaanissa: pubivisa Pitkässä Tanelissa, Runoviikko Leinon patsaalla ja ilta linnan raunioilla.",
+			"done": "flag:helena_ilmoitus", "hint": "auto", "ei_esta": true, "optional": true, "progress": "helena_illat"},
+		{"id": "k7_toimeentulo", "text": "Toimeentulo Kajaanista: vuoro paperitehtaalla, oma pöytä torilla tai pomon keikat.",
+			"done": "flag:tehdas_vuoro|flag:koju_paikka|flag:kuriiri_kamppa", "hint": "auto", "ei_esta": true},
+		{"id": "k7_asunto", "text": "Asunto Kajaanista: kaks huonetta ja keittiö.",
+			"done": "flag:helena_ilmoitus|flag:kajaani_ilmoitus|flag:kuriiri_kamppa", "hint": "auto"},
+	]},
+	{"id": "luku_muutto", "title": "8. Muutto", "naytos": 3, "steps": [
+		{"id": "m8_raha", "text": "Muuttoraha kokoon: 200 mk takuuseen ja ensimmäiseen vuokraan.", "done": "flag:muuttoraha",
+			"hint": "auto", "ei_esta": true, "progress": "muuttoraha"},
+		{"id": "m8_muutto", "text": "Muuta Kajaanin kämpän ovelta. Tästä ei ole paluuta.", "done": "flag:muutettu|flag:loppu_nahty",
+			"hint": "auto", "progress": "kamppa_osoite"},
+		{"id": "m8_aamu", "text": "Muuttopäivän aamu.", "done": "flag:loppu_nahty", "hint": "auto"},
+	]},
+	# Sivujuoni Laavun porukka (rikos/porukka.gd): rinnakkainen luku ei ole pääpolulla eikä estä muita lukuja. Näkyy, kun
+	# savu laavulta on huomattu tai Joni ja Esa on tavattu (open), ja jää näkyviin tehtynä.
+	{"id": "luku_porukka", "title": "Laavun porukka", "naytos": 2, "parallel": true, "open": "flag:porukka_savu|flag:porukka_tavattu", "steps": [
+		{"id": "p_kohtaaminen", "text": "Keskimmäisen laavulta nousee savua. Katso, kuka tynnyrisaunaa lämmittää.",
+			"done": "flag:porukka_tavattu", "hint": "auto"},
+		{"id": "p_loyly", "text": "Kestä löylykisassa kauemmin tai pyöritä helikopterikisassa paremmin kuin Joni tai Esa.", "done": "flag:porukka_loyly", "hint": "auto"},
+		{"id": "p_haave", "text": "Joni lyö päivisin jotain Kaisuan Kotipellon laidalla. Kysy, mitä.", "done": "flag:golf_haave", "hint": "auto"},
+		{"id": "p_isanta", "text": "Kaisuan isännän niittokone löysi Jonin pallon. Puhu isännälle.", "done": "flag:golf_isanta", "hint": "auto"},
+		{"id": "p_pallot", "text": "Kerää Jonin pallot Kotipellolta. Esa on merkannut ne risuilla ja punaisella nauhalla.", "done": "flag:golf_pallot",
+			"hint": "auto", "progress": "golf_pallot"},
+		{"id": "p_kesanto", "text": "Vie pallot Kaisuan isännälle.", "done": "flag:golf_kesanto", "hint": "auto"},
+		{"id": "p_purkit", "text": "Kysy Santulta kolme tyhjää kahvipurkkia. Ne ovat reikiä.", "done": "flag:golf_purkit", "hint": "auto"},
+		{"id": "p_talkoot", "text": "Vie purkit Jonille päivällä: talkoot kesannolla.", "done": "flag:golf_rata", "hint": "auto"},
+		{"id": "p_kierros", "text": "Pelaa ensimmäinen kierros Neittävä Golfissa Jonin ja Esan kanssa.", "done": "flag:golf_kierros", "hint": "auto"},
+		{"id": "p_yovahti", "text": "Susi kulkee laavun ja Kaisuan väliä. Valvo yö laavulla Esan kanssa (illalla klo 20 alkaen).", "done": "flag:yovahti_tehty",
+			"hint": "auto", "progress": "yovahti"},
+		{"id": "p_open_kutsu", "text": "Jonilla on suunnitelma, jossa on banderolli. Kysy klubitalolla tai odota kutsua.", "done": "flag:open_kutsu", "hint": "auto"},
+		{"id": "p_open", "text": "Pelaa Neittävän Open: ilmoittaudu Jonille klubitalolla klo 9–16.", "done": "flag:open_pelattu", "hint": "auto"},
+		{"id": "p_tuparit_kutsu", "text": "Kun sulla on oma kämppä Vaalassa, kutsu Joni ja Esa tupareihin: soita kämpän puhelimella Kaisualle tai kysy laavulla.",
+			"done": "flag:tuparit_kutsu", "hint": "auto"},
+		{"id": "p_tuparit", "text": "Hae Joni laavulta mopolla kämpälle (klo 15–21) ja pidä tuparit. Esa tulee omia aikojaan.", "done": "flag:tuparit_pidetty", "hint": "auto"},
 	]},
 ]
 
@@ -53,10 +203,10 @@ const CHAPTERS := [
 ## (main.gd quest_progress). Idea: pelaajan ajatus tai huomio, joka näytetään, kun tehtävä tulee tiedoksi, jotta tehtävä
 ## ei ilmesty päiväkirjaan tyhjästä (main.gd _quest_ideas).
 const SIDE := [
-	{"id": "pontikka", "title": "Pontikkaa kuusikossa", "text": "Joku keittää kuusikossa pontikkaa. Kodan tarinat ja ilmakuvat auttaa.",
-		"known": "flag:pontikka_found|first:pontikka|first:juoru_pontikka", "done": "first:pontikka",
-		"idea": "Kuusikosta tuoksahti tuttu haju. Joku keittää siellä! Ilmasta näkis savun."},
-	{"id": "drooni", "title": "Mökki ilmasta", "text": "Kuvauskopterilla ilmakuvat kylän kohteista.",
+	{"id": "pontikka", "title": "Pontikkaa kuusikossa", "text": "Joku keittää mökin metsässä pontikkaa. Pannun savun näkee ilmasta: etsi keittäjä ja osta pullo.",
+		"known": "flag:pontikka_found|first:korpikalle", "done": "first:korpikalle",
+		"idea": "Ilmakuvassa kuusikosta nousi savua. Joku keittää siellä pontikkaa!"},
+	{"id": "drooni", "title": "Mökki ilmasta", "text": "RC-helikopterilla ilmakuvat mökin kohteista.",
 		"known": "first:drooni", "done": "flag:drone_all", "progress": "drooni",
 		"idea": "Kopteri lentää! Tällä sais koko kylän ilmasta. Kuvat talteen."},
 	{"id": "hanhikiven_rajakivi", "title": "Hanhikiven rajakivi", "text": "Pyhäjoen Hanhikivestä sanotaan, että se oli ennen rajamerkki ja joku siirsi sen. Kukaan ei tiedä, kuka.",
@@ -90,9 +240,9 @@ const SIDE := [
 	{"id": "kalalampi", "title": "Teeriniemen kalalampi", "text": "Teeriniemen leirintäalueen lammessa on istutettua kalaa. Lupa tiskiltä, vuokraonki ja madot kuuluvat hintaan.",
 		"known": "first:kalalupa|first:lampi_saalis", "done": "first:lampi_saalis",
 		"idea": "Kalalupa taskussa. Lampi on täynnä istukkaita, kai sieltä joku tarttuu."},
-	{"id": "kranaatinheitin", "title": "Kertausharjoitus", "text": "Hoikankankaan varuskunnassa ammutaan kevyellä kranaatinheittimellä arkisin klo 8–16. Kaksi roolia: heittimenjohtaja ja suuntaaja.",
-		"known": "first:kranaatinheitin_ilmoittautui", "done": "first:kranaatinheitin_johtaja|first:kranaatinheitin_suuntaaja", "progress": "kranaatinheitin",
-		"idea": "Kertaus on kuin luokkakokous, mutta kypärä päässä. Ensi kerralla toinen rooli?"},
+	{"id": "kertausharjoitus", "title": "Kertausharjoitus", "text": "Hoikankankaan varuskunnassa kerrataan arkisin klo 8–16 KASARMI 1:n takakentällä: rynnäkkökivääriammunta (300 m ja 150 m makuulta, 50 m pystystä) ja sulkeiset.",
+		"known": "first:ammunta_ilmoittautui|first:sulkeiset_ilmoittautui", "done": "first:ammunta_lapi", "progress": "kertausharjoitus",
+		"idea": "Kertaus on kuin luokkakokous, mutta kypärä päässä. Ammunta läpi, ja sulkeisissa kantapäät yhteen."},
 	{"id": "pubivisa", "title": "Pitkän Tanelin pubivisa", "text": "Kajaanin Pitkässä Tanelissa illan pubivisa: kolme kysymystä Kajaanista ja Kainuusta. Kaikki oikein, niin visajuoma on talon piikkiin.",
 		"known": "first:pubivisa|first:pubivisa_kaikki", "done": "first:pubivisa_kaikki",
 		"idea": "Pubivisassa kysytään Kajaanista. Ensi kerralla kaikki oikein, niin juoma on talon."},
@@ -103,18 +253,15 @@ const SIDE := [
 		"known": "first:vvaala_ovi|first:valentin_vaala", "done": "first:valentin_vaala",
 		"idea": "Veturitallin ovessa elokuvapäivien aikataulu. Mykkäelokuva ja levymusiikkia, siihen on mentävä."},
 	{"id": "hanttihommat", "title": "Hanttihommat", "text": "Vaalassa: kesäduuni työkkärin kautta aamulla 8–12, pullonkeräys aamulla 6–11 ja hengailu Zabukin kioskilla illalla 18–23.",
-		"known": "first:keikkatyo|first:kesaduuni|first:tyokkari|first:pullonkeraus|first:kioski_hengailu",
-		"done": "first:keikkatyo&first:kesaduuni&first:tyokkari&first:pullonkeraus&first:kioski_hengailu", "progress": "hanttihommat",
+		"known": "first:kesaduuni|first:tyokkari|first:pullonkeraus|first:kioski_hengailu",
+		"done": "first:kesaduuni&first:tyokkari&first:pullonkeraus&first:kioski_hengailu", "progress": "hanttihommat",
 		"idea": "Rahaa saa muutenkin kuin kaupoilla. Hanttihommia riittää, kun herää aamulla."},
 	{"id": "korkit", "title": "Korkkikansio", "text": "Jokaisesta avatusta pullosta jää korkki. Kesäkorkit ja virhepainokset ovat harvinaisia: kansioon kaikki merkit ja tasot.",
 		"known": "first:korkki", "done": "flag:korkit_kaikki", "progress": "korkit",
 		"idea": "Tää korkki on harvinainen... vai onko? Kansio alkaa tästä."},
-	{"id": "mmkorkki", "title": "Kultainen MM-korkki", "text": "Keväällä 1995 panimo teki MM-kullan kunniaksi juhlaerän kultaisilla korkeilla. Korkki-Raimon mukaan viimeinen on pitäjässä, ja Pekka joi sen kaljan.",
-		"known": "first:mmkorkki_legenda", "done": "first:mmkorkki",
-		"idea": "Kultainen korkki pitäjässä? Pekalta voisi kysyä, kun se kerran joi sen kaljan."},
-	{"id": "tekemiset", "title": "Kylän tekemisiä", "text": "lintutorni kodan vieressä, rönttösten leivonta mökin keittiössä. Vaalassa Siitarin hedelmäpeli ja pajatso, muskelivene satamasta ja juhannuskokko.",
-		"known": "first:juoksulenkki|first:lintutorni|first:ronttonen|first:hedelmapeli|first:pajatso|first:muskelivene|first:juhannuskokko",
-		"done": "first:juoksulenkki&first:lintutorni&first:ronttonen&first:hedelmapeli&first:pajatso&first:muskelivene&first:juhannuskokko",
+	{"id": "tekemiset", "title": "Kylän tekemisiä", "text": "Rönttösten leivonta mökin keittiössä. Vaalassa Siitarin hedelmäpeli ja pajatso, muskelivene satamasta, lintubongaus Sahanrannassa ja juhannuskokko.",
+		"known": "first:lintubongaus|first:ronttonen|first:hedelmapeli|first:pajatso|first:muskelivene|first:juhannuskokko",
+		"done": "first:lintubongaus&first:ronttonen&first:hedelmapeli&first:pajatso&first:muskelivene&first:juhannuskokko",
 		"progress": "tekemiset", "idea": "Kylällä on kaikenlaista pientä tekemistä. Kokeilenpa kaikkea kerran."},
 	# Salaiset: tiedoksi vasta, kun on kerran tehty (ei paljasteta etukäteen).
 	{"id": "rasvanappi", "title": "Rasvanappi", "text": "Makasiinin takaovella punainen lamppu. Salasana luukulle, ja pimeässä tökätään peppuun ja arvataan nimi.",
@@ -126,9 +273,9 @@ const SIDE := [
 	{"id": "tappelut", "title": "Nyrkit puhuu", "text": "Juntit, laavun valtaajat, lavan pihan järkkäri ja Siitarin riitapukarit. Joskus asiat ratkaistaan nyrkein.",
 		"known": "firstp:tappelu_", "done": "first:tappelu_voitto",
 		"idea": "Ei tämä ollut viimeinen kerta. Seuraavalla kerralla voitetaan."},
-	{"id": "tervahauta", "title": "Tervahauta", "text": "Mökin pihan reunalla kannot, turpeet ja lapio odottavat. Hauta kasataan, peitetään turpeella, sytytetään ja vahditaan kolme vuorokautta: ei liian kuumaksi eikä sammumaan. Santtu ostaa tervan.",
+	{"id": "tervahauta", "title": "Tervahauta", "text": "Metsässä mökin itäpuolella kannot, turpeet ja lapio odottavat Santun isoisän haudalla. Santtu merkkaa paikan karttaan. Hauta kasataan, peitetään turpeella, sytytetään ja vahditaan kolme vuorokautta: ei liian kuumaksi eikä sammumaan. Santtu ostaa tervan.",
 		"known": "first:tervahauta", "done": "first:tervahauta_valmis",
-		"idea": "Pihan reunassa kasa kantoja ja turpeita. Isoisä poltti tervaa näin. Santtu varmaan neuvoo."},
+		"idea": "Metsässä kasa kantoja ja turpeita. Santun isoisä poltti tervaa näin. Santtu varmaan neuvoo."},
 	{"id": "teatteri", "title": "Ensi-ilta", "text": "Kajaanin kaupunginteatterissa Kauppakatu 14:ssä on ensi-ilta, ja lavamies puuttuu. Inspisientti kuiskaa vihjeet: oikea köysi oikealla hetkellä, rekvisiitta oikeaan kulissiin ja ukkospelti, kun myrsky nousee.",
 		"known": "first:teatteri|first:juoru_teatteri", "done": "first:teatteri_valmis",
 		"idea": "Kauppakadun puuteatterin vitriinissä on ensi-illan juliste. Illalla takaovella tupakoi huolestunut inspisientti."},
@@ -148,7 +295,7 @@ const SIDE := [
 		"known": "first:raahe", "done": "first:tero_voitto",
 		"idea": "Tiskin takana Tero kääntää hihat. Kädenvääntöön ois haastajaa."},
 	{"id": "santtu5", "title": "Viisi tähteä Santulta", "text": "Santtu arvostelee päivän hommat. Täydet tähdet tarvitaan.",
-		"known": "first:santtu", "done": "flag:santtu_5",
+		"known": "firstp:homma_|flag:heippalappu", "done": "flag:santtu_5",
 		"idea": "Santtu kattoo päivän hommat tarkkaan ja antaa tähtiä. Viis tähteä, se ois jotain."},
 	{"id": "viinakatkot", "title": "Mökin viinakätköt", "text": "Mökin metsissä on vanhoja viinakätköjä.",
 		"known": "first:viinakatko", "done": "flag:viina_all", "progress": "viinakatkot",
@@ -169,7 +316,7 @@ const SIDE := [
 		"known": "first:nuoret_kalja|first:pummi_lava", "done": "first:pummi_lava",
 		"idea": "Porukka aidan takana kuiskaa: lavalle pääsee ilman lippua, ku tietää reitin."},
 	{"id": "pentti", "title": "Pentin kyydissä",
-		"text": "Pentti ja tuunattu pakettiauto PENTIN BANGBUS pe–la klo 19–23  Vaalan Zabukin parkissa. Penkit on lämpimät ja musiikki kovalla. Joka kolmas kyyti on Pentin kiertue.",
+		"text": "Pentti ja tuunattu pakettiauto PENTIN BANGBUS pe–la klo 19–23 Vaalan Zabukin parkissa. Penkit on lämpimät ja musiikki kovalla. Joka kolmas kyyti on Pentin kiertue.",
 		"known": "first:pentti_tavattu", "done": "first:pentti_kyyti",
 		"idea": "Viiksimies nahkaliivissä huutelee viikonloppuiltaisin kaupan pihassa pakettiautonsa vierestä. Lämpimät penkit?"},
 	{"id": "pilluralli", "title": "Pilluralli",
@@ -220,13 +367,20 @@ const SIDE := [
 		"text": "Perjantai-iltapäivänä Kajaanin asemalaiturilla odottaa Kainuun prikaatin lomalaisia Oulun junaa (17.20). Alokas Kemppaisen baretti on hukassa, eikä ilman sitä lähdetä lomalle.",
 		"known": "first:lomamies_tavattu", "done": "first:lomamies_palautus",
 		"idea": "Asemalaiturilla vihreitä barettejä ja kantolaukkuja. Yhdeltä puuttuu baretti."},
-	# Iltakivat (main.gd KOLMIO_KIVAT, tilat.first("kiva_<nimi>") aamulla): kaikki kuusi koettu. Sivikki-disko vain Vaalassa.
+	# Iltakivat (main.gd KOLMIO_KIVAT, tilat.first("kiva_<nimi>") aamulla): kaikki seitsemän koettu. Sivikki-disko vain Vaalassa.
 ]
 
 var known := {}  # sivutehtävä -> päivä, jolloin tuli tiedoksi
 var heard := {}  # tarinan vaihe -> true (vihje kuultu)
 var done_day := {}  # tehtävä tai vaihe -> päivä, jolloin valmistui (päiväkirjaan)
+var luvut := {}  # tehdyt luvut (id -> true) update_done:n luku-ääntä varten; ei tallenneta, alkutilanne kirjataan hiljaa
 var primed := false  # alkutilanne kirjattu hiljaa: idea näytetään vain sen jälkeen tiedoksi tulleille
+var tarina := TarinaTila.new()  # näytös, liput ja mittarit (#157)
+
+
+func _init() -> void:
+	tarina.aseta_lippu("arki_161")  # uusi peli: luku 1 Arki uusin vaihein, ei vanhan tallennuksen siirtoa (_siirra_arki)
+	tarina.aseta_lippu("prologi_iv")  # uusi peli: ensimmäinen ilta prologina, ei vanhan tallennuksen siirtoa (siirra_prologi)
 
 
 ## Ehto: firsts = tilat.firsts, flag = Callable(nimi) -> bool.
@@ -258,29 +412,145 @@ static func check(cond: String, firsts: Array, flag: Callable) -> bool:
 	return false
 
 
-## Tarinan nykyinen avoin vaihe: [luku, vaihe] tai [] (luku 1 kulkee story.gd:n kautta).
+## Näytös nousee jo käydyistä paikoista: Kajaani = 3, Vaala (Siitari, lava, kiihdytys) = 2. Ei laske eikä kirjoita levylle,
+## joten sama sääntö hoitaa uudet ja vanhat tallennukset (ajetaan latauksessa, update_done:ssa ja build:ssa).
+func sync(firsts: Array, flag: Callable) -> void:
+	_siirra_arki(firsts)
+	siirra_prologi(firsts, false, false)
+	if check("first:kajaani|flag:kajaani_auki", firsts, flag):  # luku 6 (#169): Helenan soitto avaa Kajaanin
+		tarina.nosta_naytos(3)
+	elif check("first:siitari|first:lava|first:mopokisa_voitto", firsts, flag):
+		tarina.nosta_naytos(2)
+	# Luku 3 ohitettu (vanha tallennus, käyty jo Vaalassa): tynnyrisauna on korjattu ilman pelaajaa, muuten se jäisi rikki eikä
+	# laavun porukka (rikos/porukka.gd) tulisi koskaan. Santtu tarjoaa ensilöylyjä pihavalikossa. Varastetulla mopolla luku jatkuu.
+	if tarina.naytos >= 2 and not tarina.lippu("mopo_varastettu") and not heard.has("t_alku") and not tarina.lippu("tynnyrisauna_korjattu"):
+		tarina.aseta_lippu("tynnyrisauna_korjattu")
+
+
+## Vanhan tallennuksen siirto lukuun 1 Arki (#161), kerran (lippu arki_161 puuttuu; uusi peli asettaa sen _init:ssä):
+## Santun tavannut ei näe esittelyä eikä uusia rivejä (arki_vanha), tehty luku pysyy tehtynä (hommat_ok) ja tehtyjä
+## löylyjä ei keskustella uudelleen (loylyt_juttu). Vanhan luvun ehto: Santtu, homma, sauna korjattu ja löylyt; löylyt
+## vaativat korjatun saunan, joten first:savusauna_loylyt kattaa korjauksen (mökin tila ei ole vielä ladattu).
+func _siirra_arki(firsts: Array) -> void:
+	if tarina.lippu("arki_161"):
+		return
+	tarina.aseta_lippu("arki_161")
+	if "santtu" in firsts or tarina.lippu("santtu_saanto"):
+		tarina.aseta_lippu("arki_vanha")
+		tarina.aseta_lippu("ilta_esitelty")
+	if check("first:santtu&firstp:homma_&first:savusauna_loylyt", firsts, func(_n: String) -> bool: return false):
+		tarina.aseta_lippu("hommat_ok")
+	if "savusauna_loylyt" in firsts:
+		tarina.aseta_lippu("loylyt_juttu")
+
+
+## Prologin (ensimmäinen ilta) kertasiirto vanhalle tallennukselle (lippu prologi_iv puuttuu; uusi peli asettaa sen
+## _init:ssä): Santun tavannut, myöhempi päivä, nukuttu yö tai vanha Arki = ilta jo eletty (yo_1, heippalappu, ohjeet).
+## sync kutsuu ilman päivää (vanha_peli false, lopullinen false), jolloin lippua ei aseteta ennen kuin main.gd:n
+## _load_game on kutsunut tätä päivän ja öiden kanssa. Kesken ensimmäisen illan tallennettu peli jää uudelle polulle.
+func siirra_prologi(firsts: Array, vanha_peli: bool, lopullinen := true) -> void:
+	if tarina.lippu("prologi_iv"):
+		return
+	if vanha_peli or "santtu" in firsts or tarina.lippu("arki_vanha"):
+		for l in ["yo_1", "heippalappu", "ilta_auki", "ilta_esitelty"]:
+			tarina.aseta_lippu(l)
+		tarina.aseta_lippu("prologi_iv")
+	elif lopullinen:
+		tarina.aseta_lippu("prologi_iv")
+
+
+## Hommapäivät (#161 K5): päivä = eri r.day, sen viimeisin arvio; ok = vähintään 3 päivää, joista vähintään 2 hyvää (>= 3★).
+## Häätö (1★) on päivä (K7).
+static func hommat_ehto(reviews: Array) -> Dictionary:
+	var paiva := {}
+	for r in reviews:
+		paiva[int(r.day)] = int(r.stars)
+	var hyvat := 0
+	for d in paiva:
+		if paiva[d] >= 3:
+			hyvat += 1
+	return {"paivat": paiva.size(), "hyvat": hyvat, "ok": paiva.size() >= 3 and hyvat >= 2}
+
+
+## Mopon avainten ehto (#160): luvut 1–3 tehty ja luottamus >= RAJA_MOPO. Palauttaa syyn: "ok", "luvut" tai
+## "luottamus" (main.gd valitsee Santun repliikin syyn mukaan). Tynnyrisauna lasketaan tehdyksi, kun valiaikainen.
+func mopo_avaimet_ehto(firsts: Array, flag: Callable, valiaikainen := TYNNYRI_VALIAIKAINEN) -> String:
+	for ch in CHAPTERS:
+		if ch.id in ["luku2", "luku7"] and not luku_tehty(ch, firsts, flag):
+			return "luvut"
+	if not (valiaikainen or tarina.lippu("tynnyrisauna_tehty")):
+		return "luvut"
+	if tarina.arvo("luottamus") < Luottamus.RAJA_MOPO:
+		return "luottamus"
+	return "ok"
+
+
+## Onko luku tehty: tarina-luku oman ehtonsa mukaan, muuten kaikki pakolliset vaiheet. Tulossa-luku ei ole koskaan tehty.
+func luku_tehty(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
+	if ch.get("tulossa", false):
+		return false
+	if ch.get("story", false):
+		return check(ch.done, firsts, flag)
+	for st in ch.steps:
+		if not st.get("optional", false) and not check(st.done, firsts, flag):
+			return false
+	return true
+
+
+## Ohitettu: peli on jo luvun näytöksen jälkeen, eikä lukua tehty eikä se jatku. Ei tallennettu merkintä.
+func ohitettu(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
+	return int(ch.get("naytos", 1)) < tarina.naytos and not luku_tehty(ch, firsts, flag) and not jatkuu(ch, firsts, flag)
+
+
+## Jatkuu myöhemmän näytöksen rinnalla (V-242, #166): avaimet varastettiin, kun luku oli jo aloitettu (ensimmäisen
+## vaiheen vihje kuultu; luku 3: main.gd _tynnyri_auki). Ei ohitettu, mutta ei pääpolkua eikä estä seuraavia lukuja.
+func jatkuu(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
+	return ch.get("varkaus_jatkuu", false) and tarina.lippu("mopo_varastettu") and heard.has(ch.steps[0].id) \
+		and int(ch.get("naytos", 1)) < tarina.naytos and not luku_tehty(ch, firsts, flag)
+
+
+## Rinnakkainen luku (parallel) näkyy päiväkirjassa: oma ehto (open) ja näytös.
+func rinnakkain_auki(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
+	return int(ch.get("naytos", 1)) <= tarina.naytos and check(ch.open, firsts, flag)
+
+
+## Tarinan nykyinen avoin vaihe: [luku, vaihe] tai [] (story-luku: ei vaihevihjeitä).
 func active_step(firsts: Array, flag: Callable) -> Array:
 	for ch in CHAPTERS:
-		if ch.get("parallel", false):
-			continue
+		if int(ch.get("naytos", 1)) > tarina.naytos:
+			return []  # mopo lukossa (#160): myöhemmän näytöksen vihjeitä ei anneta
+		if ch.get("parallel", false) or ch.get("tulossa", false) or ohitettu(ch, firsts, flag) or jatkuu(ch, firsts, flag):
+			continue  # jatkuva luku (V-242): vaiheet avautuvat omilla ehdoillaan, pääpolku on seuraavassa luvussa
 		if check(ch.get("done", ""), firsts, flag) and ch.get("story", false):
 			continue
 		if ch.get("story", false):
 			return []
 		for st in ch.steps:
-			if not check(st.done, firsts, flag):
+			if not st.get("ei_esta", false) and not check(st.done, firsts, flag):
+				return [ch, st]
+		for st in ch.steps:  # estävät tehty: luku jatkuu pakollisesta ei_esta-vaiheesta (hommat), ei seuraavaan lukuun
+			if not st.get("optional", false) and not check(st.done, firsts, flag):
 				return [ch, st]
 	return []
 
 
 ## Avoimet vaiheet: pääpolun vaihe ja avatun rinnakkaisen luvun ensimmäinen tekemätön pakollinen vaihe.
+## Aktiivisen luvun tekemättömät ei_esta-vaiheet (#161), jotka ovat ennen aktiivista estävää vaihetta, tulevat
+## vaihejärjestyksessä ennen sitä (hommavihje ennen saunavihjettä).
 func open_steps(firsts: Array, flag: Callable) -> Array:
 	var out: Array = []
 	var a := active_step(firsts, flag)
 	if not a.is_empty():
-		out.append(a)
+		var esta: bool = not a[1].get("ei_esta", false)
+		for st in a[0].steps:
+			if esta and st.id == a[1].id:
+				break
+			if st.get("ei_esta", false) and not check(st.done, firsts, flag):
+				out.append([a[0], st])
+		if esta:
+			out.append(a)
 	for ch in CHAPTERS:
-		if not ch.get("parallel", false) or not check(ch.open, firsts, flag):
+		if not ch.get("parallel", false) or not rinnakkain_auki(ch, firsts, flag):
 			continue
 		for st in ch.steps:
 			if st.get("optional", false) or check(st.done, firsts, flag):
@@ -291,14 +561,23 @@ func open_steps(firsts: Array, flag: Callable) -> Array:
 
 
 ## Vihjeen kuuleminen keskustelussa: palauttaa repliikin, jos puhujalla on avoimen vaiheen vihje.
-func hint_for(who: String, firsts: Array, flag: Callable) -> String:
+## Ensin kuulematon vihje (luku 1: hommavihjeen jälkeen saunavihje, V-231), muuten ensimmäinen toistona. ohita = vaiheet,
+## joiden vihje ei nyt sovi (päivän hommat jo tehty).
+func hint_for(who: String, firsts: Array, flag: Callable, ohita: Array = []) -> String:
+	var toisto := ""
 	for a in open_steps(firsts, flag):
+		if a[1].id in ohita:
+			continue
 		var h: String = a[1].get("hint", "")
 		if h.get_slice("|", 0) != who or not "|" in h:
 			continue
+		if heard.has(a[1].id):
+			if toisto == "":
+				toisto = h.get_slice("|", 1)
+			continue
 		heard[a[1].id] = true
 		return h.get_slice("|", 1)
-	return ""
+	return toisto
 
 
 ## Onko puhujalla kertomaton tarinavihje (hint_for ilman kuulluksi merkitsemistä).
@@ -325,17 +604,38 @@ func newly_known(firsts: Array, flag: Callable, day: int) -> Array:
 
 
 ## Valmistumispäivät kirjataan heti (main.gd _quest_ideas puolen sekunnin välein), ei vasta päiväkirjaa avattaessa.
-func update_done(firsts: Array, flag: Callable, day: int, story_rows: Array = []) -> void:
+## Palauttaa palauteäänen nimen: "luku" (luku tuli täyteen), "tehtava" (näkyvän luvun vaihe tai sivutehtävä) tai "".
+## Uuden pelin ja latauksen jälkeinen ensimmäinen kutsu on hiljaa (primed).
+func update_done(firsts: Array, flag: Callable, day: int, story_rows: Array = []) -> String:
+	sync(firsts, flag)
+	var aani := ""
+	var auki := true  # tarina on edennyt tähän lukuun asti (kuten build: prev_done)
 	for r in story_rows:
 		if r[1] and not done_day.has(story_key(r[0])):
 			done_day[story_key(r[0])] = day
 	for ch in CHAPTERS:
+		var rinn: bool = ch.get("parallel", false)
+		auki = auki and (rinn or int(ch.get("naytos", 1)) <= tarina.naytos)
+		var nakyy := rinnakkain_auki(ch, firsts, flag) if rinn else auki
 		for st in ch.get("steps", []):
 			if not done_day.has(st.id) and check(st.done, firsts, flag):
 				done_day[st.id] = day
+				if nakyy and aani == "":
+					aani = "tehtava"
+		var tehty := luku_tehty(ch, firsts, flag)
+		if tehty and not luvut.has(ch.id):
+			luvut[ch.id] = true
+			if nakyy:
+				aani = "luku"
+		if rinn:
+			continue
+		auki = auki and (tehty or ch.get("tulossa", false) or ohitettu(ch, firsts, flag) or jatkuu(ch, firsts, flag))
 	for q in SIDE:
 		if not done_day.has(q.id) and known.has(q.id) and check(q.done, firsts, flag):
 			done_day[q.id] = day
+			if aani == "":
+				aani = "tehtava"
+	return aani if primed else ""
 
 
 ## Luvun 1 rivien avain valmistumispäivälle: teksti ilman lukuja (edistymisluvut vaihtuvat).
@@ -347,51 +647,73 @@ static func story_key(text: String) -> String:
 	return "luku1:" + out.strip_edges()
 
 
-## Päiväkirjan sisältö. story_rows = story.list() (luku 1), progress = Callable(avain) -> String, day = nykyinen päivä.
+## Luvun näkyvät vaiheet riveinä [teksti, tehty, päivä] (build); kirjaa samalla automaattivihjeet kuulluiksi.
+func _vaiherivit(ch: Dictionary, ohi: bool, firsts: Array, flag: Callable, progress: Callable, day: int) -> Array:
+	var rows: Array = []
+	var open := true
+	for st in ch.steps:
+		if st.get("uusi", false) and check("flag:arki_vanha", firsts, flag):
+			continue  # vanha tallennus (#161): luvun 1 uudet vaiheet eivät näy
+		var d := check(st.done, firsts, flag)
+		if d and not done_day.has(st.id):
+			done_day[st.id] = day
+		var h: String = st.get("hint", "")
+		# Lipulla vihjattu vaihe (luvun 5 legendat) näkyy heti kuultuna, vaikka aiempi vaihe olisi kesken.
+		var by_flag := h.begins_with("flag:")
+		if by_flag and not check(h, firsts, flag):
+			continue  # ei näy ennen lippua, ei edes tehtynä (#161 K3)
+		if not d and not ohi and ((open and h == "auto") or by_flag):
+			heard[st.id] = true
+		var rinn: bool = st.get("rinnakkain", false)  # Kaisua: tilan vinkki näkyy kuultuna heti
+		if d or ((open or by_flag or rinn) and heard.has(st.id)):
+			var t: String = st.text
+			if not d and st.has("progress"):
+				t += "  (%s)" % progress.call(st.progress)
+			rows.append([t, d, done_day.get(st.id, 0) if d else 0])
+		if not d and not st.get("optional", false) and not st.get("ei_esta", false):
+			open = false
+	return rows
+
+
+## Päiväkirjan sisältö. story_rows = story-luvun rivit [teksti, tehty] (main.gd antaa tyhjän: story.gd on poistettu), progress = Callable(avain) -> String, day = nykyinen päivä.
 func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable, day: int) -> Dictionary:
+	sync(firsts, flag)
 	var chapters: Array = []
 	var prev_done := true
+	var kesken := ""  # tarinarivin luku: ensimmäinen näkyvä, jota ei ole tehty, ohitettu eikä merkitty tulossa
 	for ch in CHAPTERS:
-		var par: bool = ch.get("parallel", false)
-		if par:
-			if not check(ch.open, firsts, flag):
-				continue
-		elif not prev_done:
+		if not prev_done or ch.get("parallel", false):
 			continue
+		if int(ch.get("naytos", 1)) > tarina.naytos:
+			# Mopo lukossa (#160): luku näkyy otsikkona ja lukkorivinä, myöhempiä ei.
+			chapters.append({"title": ch.title, "rows": [[MOPO_LUKKO_RIVI, false, 0]], "done": false})
+			prev_done = false
+			break
 		var rows: Array = []
-		var ch_done := false
-		if ch.get("story", false):
+		var ch_done := luku_tehty(ch, firsts, flag)
+		var ohi := ohitettu(ch, firsts, flag)
+		var jat := jatkuu(ch, firsts, flag)  # V-242: kesken varastetuilla avaimilla jäänyt luku näkyy, ei estä seuraavaa
+		var tulossa: bool = ch.get("tulossa", false)
+		if tulossa:
+			if not ohi:
+				rows.append(["Tästä lisää myöhemmin.", false, 0])
+		elif ch.get("story", false):
 			for r in story_rows:
 				if r[1] and not done_day.has(story_key(r[0])):
 					done_day[story_key(r[0])] = day
 				rows.append([r[0], r[1], done_day.get(story_key(r[0]), 0) if r[1] else 0])
-			ch_done = check(ch.done, firsts, flag)
 		else:
-			ch_done = true
-			var open := true
-			for st in ch.steps:
-				var d := check(st.done, firsts, flag)
-				ch_done = ch_done and (d or st.get("optional", false))
-				if d and not done_day.has(st.id):
-					done_day[st.id] = day
-				var h: String = st.get("hint", "")
-				# Lipulla vihjattu vaihe (luvun 5 legendat) näkyy heti kuultuna, vaikka aiempi vaihe olisi kesken.
-				var by_flag := h.begins_with("flag:")
-				if not d and ((open and h == "auto") or (by_flag and check(h, firsts, flag))):
-					heard[st.id] = true
-				var rinn: bool = st.get("rinnakkain", false)  # luku 7: tilan vinkki näkyy kuultuna heti
-				if d or ((open or by_flag or rinn) and heard.has(st.id)):
-					rows.append([st.text, d, done_day.get(st.id, 0) if d else 0])
-				if not d and not st.get("optional", false):
-					open = false
-		if par and rows.is_empty():
-			continue  # aina auki oleva rinnakkainen luku (7) näkyy vasta, kun siitä on kuultu
-		var entry := {"title": ch.title, "rows": rows, "done": ch_done}
+			rows = _vaiherivit(ch, ohi, firsts, flag, progress, day)
+		var entry := {"title": ch.title + ("  (ohitettu)" if ohi else ""), "rows": rows, "done": ch_done}
 		if ch.has("ilme"):
 			entry["ilme"] = int(progress.call(ch.ilme))
 		chapters.append(entry)
-		if not par:
-			prev_done = ch_done
+		if kesken == "" and not ch_done and not ohi and not tulossa and not jat:
+			kesken = ch.title
+		prev_done = ch_done or ohi or tulossa or jat
+	for ch in CHAPTERS:  # rinnakkaiset luvut pääpolun jälkeen
+		if ch.get("parallel", false) and rinnakkain_auki(ch, firsts, flag):
+			chapters.append({"title": ch.title, "rows": _vaiherivit(ch, false, firsts, flag, progress, day), "done": luku_tehty(ch, firsts, flag)})
 	var more := prev_done  # kaikki luvut tehty: tarina jatkuu myöhemmin
 	var side: Array = []
 	for q in SIDE:
@@ -405,17 +727,24 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 		var p: String = progress.call(q.progress) if q.has("progress") else ""
 		side.append({"id": q.id, "title": q.title, "text": q.text, "done": d, "progress": p, "day": known[q.id],
 			"done_day": done_day.get(q.id, 0) if d else 0})
-	return {"chapters": chapters, "more": more, "side": side}
+	var rivi := [tarina.naytos_nimi()]
+	if kesken != "":
+		rivi.append(kesken)
+	rivi.append(Luottamus.rivi(tarina.arvo("luottamus")))  # sävy sanoin, ei lukua (#158)
+	return {"chapters": chapters, "more": more, "side": side, "kesken": kesken, "tarina_rivi": " · ".join(PackedStringArray(rivi))}
 
 
 func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value("tehtavat", "tiedossa", known)
 	cfg.set_value("tehtavat", "kuultu", heard)
 	cfg.set_value("tehtavat", "valmis", done_day)
+	tarina.save_to(cfg)
 
 
 func load_from(cfg: ConfigFile) -> void:
 	known = cfg.get_value("tehtavat", "tiedossa", {})
 	heard = cfg.get_value("tehtavat", "kuultu", {})
 	done_day = cfg.get_value("tehtavat", "valmis", {})
+	luvut = {}
 	primed = false
+	tarina.load_from(cfg)  # vanha tallennus: oletukset, näytös johdetaan sync:ssä (main.gd _load_game)

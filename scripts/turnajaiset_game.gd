@@ -14,9 +14,14 @@ signal finished(tulos: Dictionary)
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Ote := preload("res://scripts/ote.gd")
+const Pose := preload("res://scripts/pose.gd")
+const Muoto := preload("res://scripts/muoto.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Moottori := preload("res://scripts/moottori.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const L := 40.0  # radan pituus
 const START := 18.0  # lähtöpaikat z = -START ja +START
@@ -24,8 +29,10 @@ const FENCE := 16.0  # aidan päät
 const FENCE_H := 0.95
 const LANE := 0.65
 const REACH := 1.45  # peitsen kärki mopon keskipisteen edessä
+const VARSI_R := 0.013  # peitsen varren säde
 const GRIP := Vector3(0.30, 1.27, -0.24)  # ote peitsestä mopon kehyksessä (-Z eteen)
-const BAR := Vector3(0.30, 1.08, -0.46)  # mopon oikea kahva (mopo.gd build_model): ajoasennon käden vertailupiste
+const REMMI_LEV := 0.014  # kilven remmin puolileveys
+const KILPI_VALI := 0.105  # kilven levy kyynärvarren akselista
 const BUTT := 0.32  # varren perä otteen takana
 const V_MAX := 10.0  # m/s, turnausmopon huippu (ei 60 km/h)
 const ACC := 2.8
@@ -221,11 +228,7 @@ func _ready() -> void:
 	_cam.fov = 55.0
 	add_child(_cam)
 	_cam.current = true
-	_engine = AudioStreamPlayer.new()
-	_engine.stream = Sfx.stream("engine")
-	_engine.bus = "SFX"
-	_engine.volume_db = -12.0
-	add_child(_engine)
+	_engine = Moottori.soitin(self, "mopo", -7.0)
 	_engine.play()
 	_hud = CanvasLayer.new()
 	_hud.layer = 6
@@ -247,34 +250,18 @@ func _ratsastaja(look: Dictionary, col: Color, hattu: String, me: bool) -> Dicti
 	var root := Node3D.new()
 	root.name = "Ritari_me" if me else "Ritari_opp"
 	add_child(root)
-	Mopo.build_model(root)
-	var peileja := 0
-	for n in root.get_children():
-		var mi := n as MeshInstance3D
-		if mi == null:
-			continue
-		if mi.position.y > 1.15:
-			mi.visible = false  # peilit irrotettu turnajaisiin: peitsi kulkee tangon yli
-			peileja += 1
-		elif col != Color(0.72, 0.08, 0.06) and mi.material_override == B.mat(Color(0.72, 0.08, 0.06)):
-			mi.material_override = B.mat(col)
+	Mopo.build_model(root, "pappa", col, {"peilit": false})  # peilit irrotettu turnajaisiin: peitsi kulkee tangon yli
 	var ch := Looks.make(root, look)
-	ch.play("Driving", 0.0)
-	ch.anim.advance(0.01)
-	ch.position = Vector3(0, 0.92, 0.25) - ch.bone_position("pelvis")
-	ch.set_override("spine_01", Vector3.RIGHT, -0.22)
+	Mopo.istu(ch)
 	var rd := {"root": root, "ch": ch, "me": me, "hattu": hattu, "z": 0.0, "v": 0.0, "aim": Vector2(0, 1.5), "lean": 0.0,
-		"hit": 0.0, "peileja": peileja, "sankko": null, "vaihe": rng.randf() * TAU}
-	# Ajoasennon oikea käsi kahvalla: sama ote siirretään peitsen varteen (kierto kahvan akselilta varren akselille).
-	var sk: Skeleton3D = ch.skeleton
-	var m: Basis = (ch.model.transform * sk.transform).basis.orthonormalized()
-	# Otteen keskikohta nyrkissä: rystysten (index_01, pinky_01) keskeltä kämmenen puolelle (ajoasennossa kämmen alas).
-	var hp: Vector3 = ch.bone_position("hand_r")
-	var rystyset: Vector3 = hp
-	if sk.find_bone("index_01_r") >= 0 and sk.find_bone("pinky_01_r") >= 0:
-		rystyset = (ch.bone_position("index_01_r") + ch.bone_position("pinky_01_r")) / 2.0
-	rd["kasi_off"] = hp - (hp.lerp(rystyset, 0.78) + Vector3(0, -0.048, 0))
-	rd["kasi_b"] = m * sk.get_bone_global_pose(sk.find_bone("hand_r")).basis.orthonormalized()
+		"hit": 0.0, "sankko": null, "vaihe": rng.randf() * TAU}
+	# Jalat tapeille ja vasen käsi ohjaustangon kahvalle (kilpi on remmeillä kyynärvarressa). Oikea käsi pitää peitsestä vinolla
+	# sylinteriotteella (ote.gd).
+	Mopo.pose_rider(ch)
+	var opts := {"oblique": 0.45, "sivuava": true}  # 0,6:lla etusormen kärki painui varteen 11 mm (ote_varret --vinot=0.6)
+	rd["ote"] = Ote.solve(ch, "_r", VARSI_R, opts, Ote.fit(ch, "_r", VARSI_R, opts))
+	ch.set_grip("_r", (rd.ote as Dictionary).rots)
+	ch.refresh_pose()
 	_kilpi(rd)
 	_peitsi(rd)
 	_pue_sankko(rd)
@@ -287,14 +274,14 @@ func _kilpi(rd: Dictionary) -> void:
 	var ch: Node3D = rd.ch
 	var a: Vector3 = ch.position + ch.bone_position("lowerarm_l")
 	var b: Vector3 = ch.position + ch.bone_position("hand_l")
-	var nrm := Vector3(-0.93, 0.12, -0.34).normalized()
+	# Levy kyynärvarren suuntaisena sen ulkopuolella niin kaukana, että kahvasta pitävä käsi mahtuu reunan sisäpuolelle.
+	var u := (b - a).normalized()
+	var nrm := Vector3(-0.93, 0.12, -0.34)
+	nrm = (nrm - u * nrm.dot(u)).normalized()
 	var k := Node3D.new()
 	k.name = "Kilpi"
 	(rd.root as Node3D).add_child(k)
-	var c := a.lerp(b, 0.45) + nrm * 0.085
-	var y := nrm
-	var x := Vector3.UP.cross(y).normalized()
-	k.transform = Transform3D(Basis(x, y, x.cross(y)), c)
+	k.transform = Transform3D(Basis(u, nrm, u.cross(nrm)), a.lerp(b, 0.3) + nrm * KILPI_VALI)
 	var pelti := Color(0.62, 0.65, 0.68)
 	B.mesh(k, B.cyl(0.24, 0.24, 0.012, 28), Vector3.ZERO, pelti)
 	B.mesh(k, B.cyl(0.19, 0.235, 0.03, 28), Vector3(0, 0.02, 0), pelti.lightened(0.08))  # kupu
@@ -307,10 +294,44 @@ func _kilpi(rd: Dictionary) -> void:
 	B.mesh(k, tm, Vector3(0, 0.004, 0), pelti.darkened(0.25))  # taitettu reuna
 	B.mesh(k, B.cyl(0.012, 0.012, 0.03, 8), Vector3(0, 0.065, 0), Color(0.12, 0.12, 0.13))  # nupin varsi
 	B.mesh(k, B.cyl(0.03, 0.03, 0.014, 12), Vector3(0, 0.085, 0), Color(0.12, 0.12, 0.13))  # nuppi
-	for s: float in [-1.0, 1.0]:  # nahkaremmit kyynärvarren yli sisäpuolella
-		B.mesh(k, B.boxm(Vector3(0.03, 0.006, 0.19)), Vector3(s * 0.07, -0.062, 0), Color(0.3, 0.2, 0.12))
-		for e: float in [-1.0, 1.0]:
-			B.mesh(k, B.boxm(Vector3(0.03, 0.06, 0.006)), Vector3(s * 0.07, -0.034, e * 0.093), Color(0.3, 0.2, 0.12))
+	# Nahkaremmit kyynärvarren ympäri: kiristetty kaari levystä mitatun hihan yli ja takaisin levyyn.
+	var iho := PackedVector3Array()
+	for q in Pose.limb_points(ch, k, ["lowerarm_l", "hand_l"], 0, null, null, true):
+		if q.y < 0.0 and absf(q.x) < 0.09:
+			iho.append(q)
+	var nahka := StandardMaterial3D.new()
+	nahka.albedo_color = Color(0.3, 0.2, 0.12)
+	nahka.roughness = 0.75
+	var m := Muoto.new()
+	for s: float in [-1.0, 1.0]:
+		var x := s * 0.06
+		var kuori := PackedVector2Array([Vector2(-0.055, 0.0), Vector2(0.055, 0.0)])
+		for q in iho:
+			if absf(q.x - x) < REMMI_LEV + 0.004:
+				kuori.append(Vector2(q.z, q.y))
+		if kuori.size() < 5:  # ilman paistettua verkkoa (headless): arvio kyynärvarren paksuudesta
+			for t in 9:
+				kuori.append(Vector2.from_angle(-PI * t / 8.0) * 0.045 + Vector2(0, -KILPI_VALI))
+		kuori = Geometry2D.convex_hull(kuori)
+		kuori = Geometry2D.offset_polygon(kuori, 0.003, Geometry2D.JOIN_ROUND)[0]
+		# Kaari järjestyksessä levyn toiselta reunalta toiselle (levyn takana oleva osa pois).
+		var kaari: Array = []
+		for p2 in kuori:
+			if p2.y < -0.002:
+				kaari.append(p2)
+		var kesk := Vector2(0, -KILPI_VALI * 0.5)
+		kaari.sort_custom(func(p: Vector2, r: Vector2) -> bool: return fposmod((p - kesk).angle() - PI * 0.5, TAU) < fposmod((r - kesk).angle() - PI * 0.5, TAU))
+		var rata: Array = [Vector2(signf((kaari[0] as Vector2).x) * 0.062, 0.0)] + kaari + [Vector2(signf((kaari[-1] as Vector2).x) * 0.062, 0.0)]
+		var renkaat := []
+		for n in rata.size():
+			var tan: Vector2 = ((rata[mini(n + 1, rata.size() - 1)] as Vector2) - (rata[maxi(n - 1, 0)] as Vector2)).normalized()
+			var nor := Vector2(-tan.y, tan.x) * 0.0016
+			var pp: Vector2 = rata[n]
+			renkaat.append(Muoto.soikio(Vector3(x, pp.y, pp.x), Vector3(REMMI_LEV, 0, 0), Vector3(0, nor.y, nor.x), 12, 6.0))
+		m.loft(renkaat, nahka)
+		for e: float in [-1.0, 1.0]:  # niitit levyssä
+			B.mesh(k, B.sphere(0.006, 8), Vector3(x, -0.007, e * 0.066), pelti.lightened(0.1))
+	m.solmu(k, "Remmit")
 	rd["kilpi"] = k
 
 
@@ -325,7 +346,7 @@ func _peitsi(rd: Dictionary) -> void:
 	rd["len"] = len0
 	var puu := Color(0.78, 0.63, 0.4)
 	var total := len0 + BUTT - 0.07
-	var varsi := B.mesh(p, B.cyl(0.013, 0.013, total, 10), Vector3(0, 0, BUTT - total / 2.0), puu, Vector3(90, 0, 0))
+	var varsi := B.mesh(p, B.cyl(VARSI_R, VARSI_R, total, 10), Vector3(0, 0, BUTT - total / 2.0), puu, Vector3(90, 0, 0))
 	varsi.name = "Varsi"
 	# Jatkos keskellä: ilmastointiteippiä kolme kierrosta.
 	for i in 3:
@@ -384,7 +405,7 @@ func _yleiso() -> void:
 		{"shirt": Color(0.9, 0.85, 0.3), "pants": Color(0.15, 0.15, 0.18), "hair": "Hair_Long", "hair_color": Color(0.12, 0.1, 0.08), "height": 1.74, "bulk": -0.6, "shoe": "lenkkari",
 			"tracksuit": {"a": Color(0.5, 0.1, 0.5), "b": Color(0.1, 0.6, 0.6)}},
 		{"model": "female", "shirt": Color(0.6, 0.75, 0.9), "pants": Color(0.35, 0.3, 0.25), "hair": "Hair_Long", "hair_color": Color(0.4, 0.25, 0.15), "height": 1.6, "bulk": 0.4, "shoe": "lenkkari"},
-		{"shirt": Color(0.3, 0.3, 0.33), "pants": Color(0.25, 0.3, 0.45), "jeans": true, "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.6), "height": 1.7, "bulk": 0.8, "shoe": "tyokenka", "glasses": true},
+		{"shirt": Color(0.3, 0.3, 0.33), "pants": Color(0.25, 0.3, 0.45), "jeans": true, "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.6, 0.6, 0.6), "height": 1.7, "bulk": 0.8, "shoe": "tyokenka", "glasses": true},
 		{"shirt": Color(0.75, 0.2, 0.15), "pants": Color(0.2, 0.25, 0.4), "jeans": true, "hair": "Hair_Long", "hair_color": Color(0.55, 0.35, 0.15), "height": 1.78, "bulk": -0.3, "shoe": "lenkkari"},
 	]
 	var paikat := [Vector2(-4.3, -3.2), Vector2(-4.6, -1.6), Vector2(-4.2, 0.2), Vector2(-4.7, 2.0), Vector2(4.4, -1.2), Vector2(4.2, 1.4)]
@@ -415,7 +436,7 @@ func _alku() -> void:
 		_pue_sankko(rd)
 		if rd.pomppeli == null or not is_instance_valid(rd.pomppeli) or (rd.pomppeli as Node).get_parent() != rd.peitsi:
 			_pomppeli(rd)
-		(rd.ch as Node3D).set_override("spine_01", Vector3.RIGHT, -0.22)
+		_noja(rd)
 	for f: Dictionary in _lentavat:
 		if is_instance_valid(f.n):
 			(f.n as Node).queue_free()
@@ -479,8 +500,7 @@ func _process(delta: float) -> void:
 	_sijoita(dt)
 	_lenna(dt)
 	_kamera(delta, false)
-	var kaasu: float = float(_me.v) / V_MAX
-	_engine.pitch_scale = 0.75 + kaasu * 0.9
+	Moottori.aja(_engine, float(_me.v), 0.8 if _phase == "ajo" else 0.0, dt)
 	if _phase in ["lahto", "ajo"]:
 		_keys.set_text("%s kaasu   %s tähtää sivulle   %s %s   %s lopeta" % [Settings.cap("forward"), Settings.pair("left", "right"),
 			Settings.cap("jump"), "tähtää kilpeen" if _kohde == 1 else "tähtää sankkoon", Settings.cap("mount")])
@@ -537,7 +557,7 @@ func _sijoita(dt: float) -> void:
 		root.position = Vector3(x, _gy(x, float(rd.z)) + 0.02, float(rd.z))
 		root.rotation = Vector3(0, PI if rd.me else 0.0, float(rd.lean))
 		rd.hit = maxf(float(rd.hit) - dt * 1.4, 0.0)
-		(rd.ch as Node3D).set_override("spine_01", Vector3.RIGHT, -0.22 + 0.5 * float(rd.hit))
+		_noja(rd)
 	# Tähtäykset mopon kehyksessä.
 	var amp := huojunta(float(_me.v), drunk)
 	var w := Vector2(sin(_t * 5.3) * 0.7 + sin(_t * 8.9 + 1.3) * 0.3, sin(_t * 6.1 + 0.7) * 0.7 + sin(_t * 10.3) * 0.3) * amp
@@ -556,7 +576,14 @@ func _sijoita(dt: float) -> void:
 		_peitsi_asento(rd)
 
 
-## Peitsi otteesta kärkeen ja oikea käsi varteen: ajoasennon kahvaote kierrettynä kahvan akselilta varren akselille.
+## Ajoasennon etunoja; osuma heilauttaa ylävartalon taakse sen verran, että vasen käsi yltää yhä kahvaan, ja pään enemmän.
+func _noja(rd: Dictionary) -> void:
+	var a: float = Mopo.ISTUMA.pappa[1]
+	(rd.ch as Node3D).set_override("spine_01", Vector3.RIGHT, -a + 0.17 * float(rd.hit))
+	(rd.ch as Node3D).set_override("Head", Vector3.RIGHT, a * 0.5 + 0.4 * float(rd.hit))
+
+
+## Peitsi otteesta kärkeen ja oikea käsi varteen (rd.ote).
 func _peitsi_asento(rd: Dictionary) -> void:
 	var p: Node3D = rd.peitsi
 	var aim: Vector2 = rd.aim
@@ -564,11 +591,10 @@ func _peitsi_asento(rd: Dictionary) -> void:
 	var d := (tip - GRIP).normalized()
 	p.transform = Transform3D(Basis.looking_at(d, Vector3.UP), GRIP)
 	var ch: Node3D = rd.ch
-	var rot := Basis(Quaternion(Vector3(-1, 0, 0), d))
-	var wrist: Vector3 = GRIP + rot * (rd.kasi_off as Vector3)
-	ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", wrist - ch.position,
-		ch.bone_position("upperarm_r") + Vector3(0.5, -0.4, 0.15))
-	ch.set_ik_orient("arm_r", rot * (rd.kasi_b as Basis), 1.0)
+	# Kämmen varren päältä, peukalo kärkeen päin ja kyynärpää alhaalla kyljen vieressä: ranne taipuu vain noin 10°.
+	var k := Ote.kasi(rd.ote, GRIP - ch.position, d, Vector3(0.24, -0.86, -0.45), Vector3(0.56, 0.5, -0.66))
+	ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", k.origin, ch.bone_position("upperarm_r") + Vector3(0.1, -0.5, 0.5))
+	ch.set_ik_orient("arm_r", k.basis, 1.0)
 
 
 ## Ohituksen hetki: molempien osumat ratkaistaan samalla ruudulla.
@@ -722,9 +748,11 @@ func _seuraava() -> void:
 	var won := _voitin()
 	_say = "VOITTO! Ajot %d–%d, pisteet %d–%d." % [_voitot.x, _voitot.y, _pisteet.x, _pisteet.y] if won \
 		else "%s voitti. Ajot %d–%d, pisteet %d–%d." % [opp.get("nimi", "Sankkopää"), _voitot.x, _voitot.y, _pisteet.x, _pisteet.y]
-	Sfx.play("win" if won else "lose", -4.0)
+	Sfx.palaute("voitto" if won else "havio")
 	for c: Node3D in _katsojat:
-		c.play("Dance" if won else "Idle_Talking", 0.3)
+		c.play("Idle" if won else "Idle_Talking", 0.3)
+	if won:
+		Riemu.juhli(self, _katsojat, 3, 4.5)
 
 
 func _voitin() -> bool:

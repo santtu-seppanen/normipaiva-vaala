@@ -48,6 +48,9 @@ alueen) ja vesistöjen pinnat ("level") mallin tasoitetusta vedenpinnasta.
    - `python tools/kartta/mokki.py --lehdet <kansio> [--osm <map.osm>] [--out <tiedosto>]`
 
    Ilman OSM-otetta nykyiset kohteet säilyvät ja vain korkeudet ja pinnat lasketaan uudelleen.
+3. **Suot**: `python mokki_suot.py --valimuisti <kansio>` (tässä kansiossa) lisää kävelyalueen kolme suota
+   MML:n maastotietokannasta (lehti R4333L, kohdeluokat 35411 ja 35412) kohteiksi "bog". OSM:ssä niitä ei ole. Aja uudestaan,
+   jos vaihe 2 tehdään uudella OSM-otteella: se korvaa kohteet. Hillapaikat (`mokki.gd forage_positions`) ovat näillä soilla.
 
 Mökin ympäristössä OSM:n metsäkartoitus on vajaa (kävelyalue lähes kartoittamatta), joten `mokki.gd` pitää maaston
 metsänä kaikkialla, missä ei ole peltoa, vettä, suota, tietä tai pihaa; metsäalueet ovat datassa tallessa.
@@ -144,7 +147,8 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   menetelmä `kajaani.py laser_heights`; 2026-12: 704 / 829 talolle, katot flat 336, gable 341, hip 12, unknown 15) ja
   `venv/bin/python tools/vaala_katot_varit.py --orto <kansio> --cache <välimuisti>` (ortokuva 2010, Vaalan vanhin
   värikuva Kapsissa (seuraava on 2025), lehdet R4334E ja R4333F `.../mara_v_25000_50/2010/R43/10m/1/<lehti>.jp2`,
-  n. 160 Mt: katon väri `rc` [r, g, b], menetelmä `kajaani_katot.py`; 829 / 829 talolle).
+  n. 160 Mt: katon väri `rc` [r, g, b], menetelmä `kajaani_katot.py`; 829 / 829 talolle). Neittävälle sama ortokuva 2010,
+  lehti R4333D (98 Mt), ja korkeusmallilehti R4333D: `--kartta neittava` (400 / 400 talolle, 2026-12-23).
 - **Laservertailu ja aikakausi** (`tools/kartta/vaala_laservertailu/`, ks. sen LUEMINUT): laser 2022 (Terratec Vaala,
   Harvennettu: R4334E1, R4334E3, R4333F2, R4333F4) ja maastokartta 1996 (342310; georeferointi n. +5 / −8 m sivussa,
   korjataan vertailussa). Tuloksesta: 22 vuoden 1996 jälkeen rakennettua taloa pois (`vaala.gd MYOHEMMAT_IDS`),
@@ -153,7 +157,8 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   `assets/vaala/yksi/tie.json`:n sivuteihin (`_kadut`) ja ajaa `puut_teilta.py --yksi`:n. Aja uuden leivonnan jälkeen.
 - **Puut pois teiltä**: molemmat leivonnat ajavat lopuksi `tools/kartta/puut_teilta.py`:n, joka poistaa valmiista
   `puut.bin`:stä puut piirretyiltä teiltä, kaduilta, poluilta, radoilta ja parkkipaikoilta (rungon etäisyys tien reunasta
-  vähintään 0,8 m). Ajettavissa myös erikseen ilman välimuistia: `venv/bin/python tools/kartta/puut_teilta.py`.
+  vähintään 0,8 m) ja Vaalan ja Neittävän taloista (runko pohjan sisällä tai alle 1 m seinästä: laserin kattokaikuja oli
+  luokiteltu puiksi, 2026-12-23 pois Vaalasta 8433 ja Neittävältä 1231). Ajettavissa myös erikseen ilman välimuistia: `venv/bin/python tools/kartta/puut_teilta.py`.
 
 Lähdeaineisto ladataan välimuistiin (n. 600 Mt: 9 laserlehteä, korkeusmallilehdet, maastotietokanta R4333L, R4333R,
 R4334R). Korkeusmallin lehtijako alkaa idässä 308 000:sta (lehdet 2000 mod 6000), pohjoisessa 6 570 000:sta.
@@ -188,6 +193,11 @@ kartta.json. Ajo (Python 3, numpy, pillow, tifffile, imagecodecs):
    Kajaani.py jakaa nykyisen OSM-pohjan 90-luvun taloiksi taulukolla `SPLITS` (shapely): suorakaiteet seinän kehyksessä
    (s pitkin seinää OSM-solmusta a solmuun b, t sisään), jakopaikat vanhan laserin korkeusprofiileista. Jaetut osat
    ja puretut talot saavat negatiivisen tunnisteen (`kajaani.gd` `BUILDING_LOOKS`, `FACADE_SIGNS`).
+6b. Sillat: `python3 tools/kartta/kajaani_sillat.py <laz-kansio>` (vaiheen 4 jälkeen, sama laser 2020) ->
+   `sillat.json`: siltojen kansien korkeudet keskiviivalta (MML luokittelee kannen maaksi) ja maaston korjaus radan
+   ylittävien siltojen ympärillä (Sotkamontien penger puuttui korkeusmallista, 5–6 m) ja siltojen päissä. Kolme radan
+   ylittävää siltaa (Sotkamontie, kevyen liikenteen silta aseman länsipuolella, Varistie) tarkistettu Kajaanin WMS:n
+   ilmakuvista 1987 ja 2021: samat jo 1987.
 6. Puut: `python3 tools/kartta/kajaani_puut.py --lehdet <kansio> --laser <laz-kansio> --cache <välimuisti>` (vaiheen 4
    jälkeen; riippuvuudet `tools/kartta/requirements.txt`). Tuotos `puut.bin` (ONP3, `scripts/forest.gd`): latvusmallin
    valtapuut ja metsissä aukkojen täydennys `tarkka.py`:n tapaan, lajit VMI 2023:sta (haetaan Funetista välimuistiin),
@@ -212,6 +222,18 @@ tarkistettiin vain kontaktiarkeilta. Vanhan alueen talot, maasto, puut ja kattov
 `kajaani_katot.py --sailyta <katot.json>`), koska nykyiset skriptit eivät toista vanhaa leivosta tarkalleen (lehtisaumat,
 jaettujen talojen laserkorkeudet, puiden täydennys ja kattovärien tasapaino riippuvat alueesta). Uusi alue: 633 taloa,
 n. 42 000 puuta; kartassa 2 332 taloa ja 90 500 puuta.
+
+Harjukuja (Puistola, 2026-12-14): Kajaanin WMS-ilmakuvien "Ilmakuva 2001 keskusta" ja "Ilmakuva2021" vertailussa
+Harjukujan pientaloalueen 20 taloa (OSM 708908032–708908041 sekä 708515421–424 ja 708515436–441) puuttuvat 2001 (pohjalla
+niittyä), joten ne ovat 2010-luvun taloja ja `DROP_BUILDINGS`-listalla (syyteksti ei sisällä sanoja "ilmakuvassa 2001", jottei
+niiden kohdalle tehdä metsää). Talot 708515428, 429, 434 ja 435 näkyvät jo 2001 ja jäivät.
+
+### Omakotitalo: Hakakatu 14 (scripts/rikos/omakotitalo.gd, #130)
+
+Talo on Hakakatu 14 Lehtikankaalla (OSM way 825143739, omakotitalo, harjakatto ja korkeudet laserista 2020 kuten muutkin
+laajennuksen talot). Lehtikankaan pientaloalue on sama ilmakuvissa 1987, 2001 ja 2021 (Kajaanin WMS), joten talo on
+90-luvulla paikallaan. Talon rakennusvuotta, väriä ja sisätilaa ei löytynyt: sisätila on keksitty 70-luvun tupakeittiö
+(`kamppa_interior.gd` "talo"), ja välittäjä ja hinta ovat keksittyjä. Kuvia ei ole repossa.
 
 Tuotos: `maasto.bin` (4 m ruudukko: maanpinta, vedenpinta ja maankäyttö; vesiruuduissa pohja 1,2 m pinnan alla,
 vedenpinta mallin tasoitetusta pinnasta, joten Ämmäkosken ja Koivukosken portaat ovat oikein), `kartta.json` (tiet,
@@ -288,6 +310,17 @@ OSM:n `start_date`-tiedolla (`DROP`), mutta 90-luvun jälkeisiä lisäosia ei vo
 Tuotos: maanpinta 4 m ruudukkona (`h`, metrejä alueen alimmasta kohdasta, N2000-taso `base_n2000`), tiet, rakennukset,
 alueet (kentät, nurmet, metsät), aidat ja portit. 90-luvun tila: `DROP` (Kasarmi 5, 1998) ja `start_date` > 1999 pois.
 
+### Oma auto: Kettukallion vaihtoautopiha (scripts/rikos/oma_auto.gd, #131)
+
+Vaihtoautoliike on Kettukalliontie 11:n liikerakennuksessa (OSM way 265236810, Kajaanin kehyksessä x -1157...-1090,
+z 193...234, TM35 n. E 534680-534747, N 7121490-7121531) ja sen pohjoispuolen asfalttipihalla. Lähteet (2026-12-14):
+Kajaanin WMS (`https://kajaani.asiointi.fi/TeklaOGCWeb/WMS.ashx`, EPSG:3067) taso "Ilmakuva 1987": Kettukalliontie 11:n ja
+13:n pihoilla autorivejä; "Ilmakuva 2001 keskusta": talon 11 pohjoispuolella n. 20 m syvä asfalttikenttä radan suuntaan
+(`PIHA_SYVYYS` 21 m). 90-luvun liikkeen nimeä ei löytynyt: Korpi-Auto Oy oli Lönnrotinkatu 3:ssa vuodesta 1971
+(kainuunmobilistit.fi, keskustan kortteli ilman pihaa) ja No-Pan Auto Kajaanissa vuodesta 1988 (nykyisin Kettukalliontie
+13, fonecta.fi), joten kyltti on yleinen "VAIHTOAUTOT" ja myyjä keksitty. Talo 13 on osin pelialueen länsireunan (x -1210)
+ulkopuolella, joten piha tehtiin talolle 11. Kuvia ei ole repossa, vain nämä mitat.
+
 ## Vaalan patsaat (scripts/vaala_patsaat.gd, mokki.gd _build_rosvo)
 
 Paikat lat/lonina koodissa (muunnos kuten `vaala_lava.py to_xz`): Laskumies Wikidatasta (Q136758712, 64.55889 N
@@ -351,3 +384,19 @@ paluupulsseja) puuttuu 1996 kartalta: pudotettu (`MYOHEMMAT_IDS`). Matkakeskukse
 asfalttikenttä autoineen, 2012 peruskartalla (r4334) sama alue oranssina aukiona. Länsireunan tumma osa on nykyinen
 matkakeskuksen runko. 1980 peruskartan ja 2012 peruskartan (`topografinen_kartta_25k/2006-2017_peruskartta/reunaton/
 map-32866430_551-25000-r4334_peruskartta_2012_karttalehti_r4334_v2.tif`) avulla vertailtu.
+
+## Ralli: Vaala–Jaalanka (ralli.py, assets/ralli)
+
+Kartan jatko Vaalasta Jaalankaan (Ravintola Ihme, OSM 178321884) Vaalan 1:1-kartan kehyksessä. `ralli.py --cache <kansio>` hakee ja
+leipoo kaiken:
+
+| Mitä | Lähde |
+|---|---|
+| Reitti (Asematie, Vaalantie, valtatie 22) | OSM API, bbox 26,82–27,14 E, 64,52–64,60 N; lyhin reitti, 4 m näytteet pyöristettynä |
+| Maasto 5 m (300 m tien ympäriltä) ja 64 m kauko | MML korkeusmalli 2 m, lehdet R4334E, R4334G, R5111B, R5111D, R5112A, R5112C |
+| Pellot, suot, vedet, pihat, rakennukset, sivutiet | MML maastotietokanta R4334R, R5111L, R5112L (shp) |
+| Puut ja talojen korkeudet | MML laserkeilaus 2022 (Terratec Vaala, harvennettu): R4334E3, R4334G1, R4334G3, R5111B4, R5112A1, R5112A3 |
+| Puulajit | Luke VMI 2023 |
+
+`maasto.bin`: otsikko RAL1 ja viisi zlib-osaa (korkeudet 2 cm:n eroina, maankäyttö, tarkan alueen maski, kaukokorkeudet ja -maankäyttö).
+Pelin Vaalantie päättyy reitin näytteeseen 157 (`ralli_maailma.gd VAALAN_TIE_LOPPU`): jos Vaalan kartta leivotaan uudelleen, tarkista se.

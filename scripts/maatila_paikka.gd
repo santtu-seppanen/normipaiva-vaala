@@ -1,8 +1,8 @@
 extends RefCounted
 ## Maatilan paikka (kaisua.gd): pellot, maasto, pihan rakennukset ja koneiden kotipaikat, isäntä, naapuri, apumies,
-## tekstit, sade ja tallennusosio. Kaksi tilaa: Kaisua mökillä (Kaisuantie 38, mökin paikallinen kehys) ja Altaan tila
-## Saloisissa kodin itäpuolella (Altaantie, kylän maailmakehys). Kehys on tilan solmun kehys: solmu on mökin tai
-## Saloisten maailman lapsi origossa.
+## tekstit, sade ja tallennusosio. Pelissä yksi tila: Kaisua mökillä (Kaisuantie 38, mökin paikallinen kehys); Altaan
+## tila (Altaantie, kylän maailmakehys) poistui kylän mukana. Kehys on tilan solmun kehys: solmu on mökin
+## lapsi origossa.
 ##
 ## Paikat [Vector3, yaw]: yaw = rotation.y, rakennuksen etusivu -Z (konevajan avoin sivu, ladon ovet), kuivurin
 ## suppilo +X.
@@ -19,7 +19,7 @@ var field_polys: Array = []
 var height: Callable
 var grid_step := 2.0  # maastoverkon kärkipisteväli
 var grid_origin := Vector2.ZERO  # kärkipisteet grid_origin + (i, j) * grid_step
-var diag_main := true  # kolmion lävistäjä (0,0)-(1,1) (mökki); false = (1,0)-(0,1) (Saloisten terrain.gd)
+var diag_main := true  # kolmion lävistäjä (0,0)-(1,1) (mökki); false = (1,0)-(0,1) (terrain.gd, ei enää käytössä)
 var yard := Vector3.ZERO  # pihan keskipiste (kivikasat lähimpään pellon kulmaan tästä)
 var yard_circles: Array = []  # sora: [[Vector2 keskipiste, säde]]
 ## Päärakennus: {"poly": PackedVector2Array (4 kulmaa), "ridge": harjakorkeus, "door": Vector3 kuistin kohta}.
@@ -43,13 +43,12 @@ var naapuri := {}
 ## Apumies: {"name", "look", "start", "stop", "done", "fuel_out", "none"}; tekstit muodossa "%s" = pellon nimi.
 ## "away" = mökin Santtu piiloon ajon ajaksi (kaisua.gd helper_changed).
 var helper := {}
-var texts := {}  # "hello" (ensimmäinen juttelu), "intro" (viesti), "raining" (isännän repliikki sateella), "toinen" (vinkki
-## toisesta tilasta, luku 7: isäntä kertoo sen, kunnes toisen tilan isäntä on tavattu)
-var toinen := ""  # toisen tilan tallennusosio (luku 7: onko sen isäntä jo tavattu, main.gd)
+var texts := {}  # "hello" (ensimmäinen juttelu), "intro" (viesti), "raining" (isännän repliikki sateella)
+## Pimeä keikka (#163): pelto, jonka heinät ajetaan ilman kuittia (nimi fields-listasta; "" = ei keikkaa).
+var pimea_pelto := ""
 var legends := {}  # työ -> legendaarinen hetki (endings.gd)
 var rain_offset := 0  # sadepäivien siemen: eri tiloilla eri päivät
 var rain_radius := 1500.0  # sade näkyy, kun kamera on näin lähellä pihaa
-var forest_clear := true  # mökin metsä raivataan pihasta (mokki.gd _kaisua_clear); Saloisissa world.gd
 
 
 ## Kaisuan tila mökillä (mökin paikallinen kehys).
@@ -85,14 +84,14 @@ static func kaisua() -> RefCounted:
 	s.diesel = [Vector3(-199.0, 0, 113.0), 0.0]  # polttoainesäiliö konevajan pohjoispäässä
 	s.sign = [Vector3(-233.5, 0, 98.5), PI * 0.1]
 	s.isanta = [Vector3(-207.0, 0, 117.5), PI / 2.0]
-	s.isanta_look = {
+	s.isanta_look = {"kuka": "isanta_kaisua",  # kasvot (ilmeet.gd): puhuu lähikuvissa (cutscene.gd maatila_sato, maatila_kylvot)
 		"shirt": Color(0.22, 0.32, 0.24), "tuck": true, "flannel": true, "pants": Color(0.2, 0.24, 0.32), "workwear": true,
 		"suspenders": true, "shoes": Color(0.1, 0.1, 0.09), "shoe": "kumisaapas", "hair": "Hair_Buzzed",
-		"hair_color": Color(0.62, 0.6, 0.56), "beard": true, "height": 1.84, "skin": Color(1.0, 0.88, 0.8),
+		"old": true, "hair_color": Color(0.62, 0.6, 0.56), "beard": true, "parta": "taysi", "height": 1.84, "skin": Color(1.0, 0.88, 0.8),
 		"belly": 0.8, "bulk": 0.35, "shoulders": 0.3, "shine": 0.3,
 	}
 	s.emanta_name = "Kaisuan emäntä"
-	s.emanta_look = {
+	s.emanta_look = {"kuka": "emanta_kaisua",
 		"model": "female", "shirt": Color(0.78, 0.72, 0.58), "pants": Color(0.25, 0.3, 0.42), "shoes": Color(0.1, 0.1, 0.09),
 		"shoe": "kumisaapas", "hair": "Hair_Buns", "hair_color": Color(0.7, 0.68, 0.66), "height": 1.63, "skin": Color(1.0, 0.9, 0.86), "shine": 0.4,
 		"old": true, "belly": 0.4, "bulk": 0.2,
@@ -114,7 +113,7 @@ static func kaisua() -> RefCounted:
 			"shoe": "kumisaapas", "hair": "Hair_Long", "hair_color": Color(0.55, 0.42, 0.3), "height": 1.62,
 			"skin": Color(0.97, 0.84, 0.76), "model": "female"}}
 	s.helper = {"name": "Santtu", "look": Mokki.SANTTU_LOOK, "away": true,
-		"start": "Santtu polkaisi mökiltä (%d €): – Mää ajan %s, sää voit vaikka kerätä kiviä.",
+		"start": "Santtu polkaisi mökiltä (%d mk): – Mää ajan %s, sää voit vaikka kerätä kiviä.",
 		"stop": "Santtu: – No jätetään kesken. Mää meen mökille.",
 		"done": "Santtu soitti: – %s ajettu! Mää lähin mökille.",
 		"fuel_out": "Santtu soitti: – Diesel loppu kesken, traktori jäi pellolle (%s).",
@@ -159,7 +158,47 @@ static func kaisua() -> RefCounted:
 			"Naapurin Raija kysy, kuka meillä puimuria ajo. Sanoin, että renki, mutta semmonen renki, ettei ennen nähty.",
 			"Myllyltä soitettiin: sanovat, että Kaisuan ohra oli tänä vuonna pitäjän parasta. Arvaa, kenen ansiosta."],
 	}
-	s.toinen = ""  # Altaan tila (Saloinen) ei ole tässä pelissä
+	# Luku 2 Kaisua (#163): portti ennen Santun vinkkiä, isännän ja emännän aikuisen elämän malli, talkooruoan kysymys,
+	# pimeä keikka ja vanteet tynnyrisaunaan (kaisua.gd talk_*, main.gd _emanta_*).
+	s.texts.merge({
+		"portti": "Santun mökiltä? Santtu sano, että sää teet ensin sen pihahommat. Ku Santtu sanoo, että sää kelpaat, tuu takasin.",
+		"portti_kone": "Kaisuan isännän %s. Juttele ensin isännän kanssa.",
+		# Isännän elämänohjeet (kerran päivässä tervehdyksenä, järjestyksessä): aikuisen elämän malli.
+		"elama": [
+			"Velat maksetaan ensin, sitte vasta kalja. Niin isävainaa opetti, ja hyvin on menny.",
+			"Tilaa ei pidetä pystyssä yhellä hyvällä päivällä. Joka aamu navettaan, satoi tai paisto.",
+			"Emäntä sano mulle nelijäkymmentä vuotta sitte: sano mitä teet ja tee mitä sanot. Siinä se on koko viisaus.",
+			"Huonon päivän jälkeen nukutaan, ei juoda. Aamulla näyttää ihan erilaiselta.",
+			"Ku on perhe, ei kysytä, mitä huvittaa, vaan mitä pitää tehä. Sitte vasta huvitus, jos aikaa jää.",
+			"Kone hoidetaan ennen ku se hajoaa. Sama on ihmisten kans.",
+		],
+		# Emännän repliikit talkooruoalla (järjestyksessä, kysymyksen jälkeen).
+		"emanta_elama": [
+			"Syö nyt. Tyhjällä vatsalla ei ajatella mitään järkevää.",
+			"Riita sovitaan ennen ku mennään nukkumaan. Me ollaan isännän kanssa pärjätty niin nelijäkymmentä vuotta.",
+			"Raha on tärkee, mutta ei se kuuntele, ku sulla on paha olla. Ihminen kuuntelee.",
+			"Isäntä ei sano sitä ääneen, mutta se tykkää susta. Se laittaa aamulla kahvia kahelle mukilliselle.",
+		],
+		"emanta_kysyy": "Sää oot Santun mökillä, vai? Onko sulla perhettä jossain? Ku sää näytät siltä, että sulla on joku ikävä.",
+		"emanta_totuus_valinta": "Kerro totuus: vaimo heitti mut ulos pelin takia.",
+		"emanta_valhe_valinta": "Valehtele: oon leski.",
+		"emanta_totuus": "No voi hyvänen aika. Mutta rehellinen sää oot, ja se on enemmän ku monella. Ei se vielä mitään ratkase, mutta siitä se alkaa. Ota lisää keittoa.",
+		"emanta_valhe": "Voi raukkaa... Ottakaa tästä. Ei kenenkään pitäis yksin olla. Ja syökää, syökää.",
+		"emanta_valhe_raha": 10.0,
+		# Pimeä keikka: isäntä tarjoaa kerran heinäketjun jälkeen pellon, joka on oikeasti naapurin.
+		"pimea_tarjous": "Kuule. Ojanvarsi on oikeesti Heikkisen pelto, mää oon vaan ajanu sen. Heikkinen maksaa käteen, ei kuittia, ei verottajaa. Aja sen heinät, niin maksan sulle tuplat. Mitäs sanot?",
+		"pimea_ota_valinta": "Otan. Tuplat käteen.",
+		"pimea_ei_valinta": "En ota pimeitä.",
+		"pimea_ota": "Hyvä. Ojanvarren heinät, niitto latoon asti. Ja tästä ei puhuta kellekään, ei edes emännälle.",
+		"pimea_ei": "No hyvä. Mää kysyin vaan. Kuitti on kuitti, ja sillä pärjää kauemmin.",
+		"pimea_muistutus": "Se Heikkisen juttu: tuplat käteen, ei kuittia.",
+		"pimea_tehty": "Ojanvarren heinät latossa. Isäntä työnsi setelit kouraan pirtin nurkalla: %s mk ilman kuittia.",
+		# Vanteet tynnyrisaunaan (luku 3): luku 2 tehty.
+		"vanteet": "Kuule, Santtu kyseli vanteita siihen laavun tynnyrisaunaan. Konevajan perällä on vanhat tynnyrinvanteet, ota ne. Sää oot ne ansainnu.",
+		"vanteet_valinta": "Otan vanteet.",
+		"vanteet_annettu": "Tässä. Ja kato, että sauna tulee kuntoon. Tuun ite ensimmäisiin löylyihin.",
+	})
+	s.pimea_pelto = "Ojanvarsi"
 	s.legends = {"latoon": "kaisuan_heinatalkoot", "kuivuri": "kaisuan_sato", "kylvo": "kaisuan_kylvot"}
 	s.rain_offset = 0
 	s.rain_radius = 1500.0

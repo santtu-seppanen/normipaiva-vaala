@@ -27,6 +27,54 @@ static func palm_down(fingers: Vector3, left: bool) -> Basis:
 	return b * Basis(Vector3.UP, PI) if left else b
 
 
+## Käden luun paikalliset akselit luuston lepoasennosta (ei oletusta luun rullauksesta: MPFB-luurangon käden luussa
+## kämmenen normaali on n. (-0,6, 0, 0,8) oikealla, ei palm_on:n olettama -X): [sormet keskisormen tyveen
+## (kuten nivelet.gd:n käden kehys), kämmenen normaali kämmenpuolelle]. Rystyslinja r pikkusormen tyvestä etusormen
+## tyveen: oikea käsi n = r x f, vasen f x r. Tyhjä, jos luita ei ole. lr = "_l" tai "_r".
+static func hand_axes(ch: Node3D, lr: String) -> Array:
+	var sk: Skeleton3D = ch.skeleton
+	var ih := sk.find_bone("hand" + lr)
+	var ii := sk.find_bone("index_01" + lr)
+	var im := sk.find_bone("middle_01" + lr)
+	var ip := sk.find_bone("pinky_01" + lr)
+	if ih < 0 or ii < 0 or im < 0 or ip < 0:
+		return []
+	var hi := sk.get_bone_global_rest(ih).affine_inverse()
+	var f := (hi * sk.get_bone_global_rest(im).origin).normalized()
+	var r := hi * sk.get_bone_global_rest(ii).origin - hi * sk.get_bone_global_rest(ip).origin
+	r = (r - f * f.dot(r)).normalized()
+	var n := r.cross(f) if lr == "_r" else f.cross(r)
+	return [f, n.normalized()]
+
+
+## Käden asento hahmon avaruudessa (set_ik_orient): sormet suuntaan fingers ja kämmen suuntaan into käden luun omista
+## akseleista (hand_axes); ilman niitä palm_on.
+static func palm_basis(ch: Node3D, lr: String, fingers: Vector3, into: Vector3) -> Basis:
+	var ax := hand_axes(ch, lr)
+	if ax.is_empty():
+		return palm_on(fingers, into, lr == "_l")
+	var fl: Vector3 = ax[0]
+	var nl: Vector3 = ax[1]
+	nl = (nl - fl * nl.dot(fl)).normalized()
+	var n := into.normalized()
+	var fw := (fingers - n * fingers.dot(n)).normalized()
+	return Basis(fw, n, fw.cross(n)) * Basis(fl, nl, fl.cross(nl)).inverse()
+
+
+## Muunnos solmun a avaruudesta solmun b avaruuteen. Jos b on a:n esivanhempi (ketjussa vain Node3D-solmuja ilman
+## top_leveliä), tulos lasketaan paikallisista muunnoksista: kaukana origosta globaalien muunnosten float32-pyöristys on
+## millimetrejä (Kajaanissa n. 4 mm). Muuten globaalien kautta.
+static func rel_xf(a: Node3D, b: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var k: Node = a
+	while k != b:
+		if k == null or not k is Node3D or (k as Node3D).top_level:
+			return b.global_transform.affine_inverse() * a.global_transform
+		t = (k as Node3D).transform * t
+		k = k.get_parent()
+	return t
+
+
 ## Hahmon pinnan pisteet (space-solmun avaruudessa), joiden pääluu on bones-listassa (esim. reisi ja sääri). Verkko
 ## lasketaan nykyasentoon (luiden asennosta, heti ajan tasalla), ja housujen pöyhennys (pants_puff, varjostin) lisätään, jotta käsi ja jalat
 ## sovitetaan näkyvään pintaan eikä luuhun kiinteällä välillä (tuulipuku on paksumpi kuin farkut).
@@ -84,20 +132,25 @@ static func limb_points(ch: Node3D, space: Node3D, bones: Array, meshes := 0, we
 			if nm in bones and bn >= 0:
 				want[bind] = skel.get_bone_global_pose(bn) * sk.get_bind_pose(bind)
 		# Ihon pinta lasketaan itse luiden nykyasennosta (ei bake_mesh: se päivittyy vasta seuraavassa ruudussa).
-		var xf: Transform3D = skel.global_transform
-		var tb: Transform3D = (mi as MeshInstance3D).global_transform.affine_inverse() * xf  # skeleton -> mesh-avaruus
+		# Paikallisten muunnosten ketju globaalien sijaan: kaukana origosta (Kajaani) float32-pyöristys oli n. 4 mm (V-292 3).
+		var xf: Transform3D = rel_xf(skel, space)  # skeleton -> space
+		var tb: Transform3D = (mi as MeshInstance3D).transform.affine_inverse()  # skeleton -> mesh-avaruus (mi on luurangon lapsi)
 		var tb_inv := tb.affine_inverse()
 		var vmap := PackedInt32Array()  # verkon kärki -> palautetun pisteen indeksi (-1 = ei mukana; tris)
 		if tris != null:
 			vmap.resize(rv.size())
 			vmap.fill(-1)
-		for v in rv.size():
-			var best := 0
-			for k in per:
-				if bw[v * per + k] > bw[v * per + best]:
-					best = k
-			if not want.has(bi[v * per + best]):
-				continue
+		# Vain haluttujen luiden kärjet (luettelo luittain, _luun_karjet): koko verkon läpikäynti vei n. 0,1 s kutsulta, ja sovitukset
+		# kutsuvat tätä kymmeniä kertoja (V-630: mummojen kädet jumittivat Vaalaan saapumisen 5 s). Järjestys = kärkien järjestys.
+		var karjet := PackedInt32Array()
+		var luittain: Dictionary = _luun_karjet(src)
+		for bind: int in want:
+			karjet.append_array(luittain.get(bind, PackedInt32Array()))
+		karjet.sort()
+		var mats: Dictionary = want.duplicate()  # bind -> muunnos; muut luut lisätään ensimmäisestä käytöstä
+		var paaluu: PackedInt32Array = src.paa
+		for v in karjet:
+			var best := paaluu[v]
 			var is_body: bool = mi == ch.body_mi
 			if shoe_on and is_body and cs.size() == rv.size() and roundi(cs[v].r * 4.0) == 3 \
 					and Vector3(shoe_cut.x, shoe_cut.y, shoe_cut.z).dot(rv[v]) < shoe_cut.w:
@@ -109,7 +162,9 @@ static func limb_points(ch: Node3D, space: Node3D, bones: Array, meshes := 0, we
 				if wk <= 0.0:
 					continue
 				var b: int = bi[v * per + k]
-				var m: Transform3D = want[b] if want.has(b) else _bind_mat(skel, sk, b)
+				if not mats.has(b):
+					mats[b] = _bind_mat(skel, sk, b)
+				var m: Transform3D = mats[b]
 				vp += (m * rv[v]) * wk
 				np += (m.basis * rn[v]) * wk
 			np = np.normalized()
@@ -136,7 +191,7 @@ static func limb_points(ch: Node3D, space: Node3D, bones: Array, meshes := 0, we
 						var bn: String = bnames.get(bi[v * per + k], "")
 						wd[bn] = float(wd.get(bn, 0.0)) + wk
 				(weights as Array).append(wd)
-			out.append(space.to_local(xf * vp))
+			out.append(xf * vp)
 		if tris != null:
 			var ix: PackedInt32Array = src.get("ix", PackedInt32Array())
 			if ix.is_empty():  # indeksoimaton verkko: kärjet kolmioittain
@@ -172,6 +227,38 @@ static func _src_arrays(mi: MeshInstance3D) -> Dictionary:
 	return out
 
 
+## Verkon kärjet pääluun (suurin paino) mukaan: bind -> kärkien indeksit nousevassa järjestyksessä. Lasketaan kerran verkkoa
+## kohden; src.paa on jokaisen kärjen pääluun paikka painoissa (0..per-1).
+static func _luun_karjet(src: Dictionary) -> Dictionary:
+	if src.has("luittain"):
+		return src.luittain
+	var bi: PackedInt32Array = src.bi
+	var bw: PackedFloat32Array = src.bw
+	var per: int = src.per
+	var n: int = (src.vs as PackedVector3Array).size()
+	var paa := PackedInt32Array()
+	paa.resize(n)
+	var luittain := {}
+	for v in n:
+		var o := v * per
+		var best := 0
+		var bp := bw[o]
+		for k in range(1, per):
+			if bw[o + k] > bp:
+				bp = bw[o + k]
+				best = k
+		paa[v] = best
+		var b := bi[o + best]
+		if not luittain.has(b):
+			luittain[b] = []
+		(luittain[b] as Array).append(v)
+	for b: int in luittain:
+		luittain[b] = PackedInt32Array(luittain[b])
+	src["paa"] = paa
+	src["luittain"] = luittain
+	return luittain
+
+
 static func _bind_mat(skel: Skeleton3D, sk: Skin, bind: int) -> Transform3D:
 	var nm := str(sk.get_bind_name(bind))
 	var bn: int = sk.get_bind_bone(bind) if nm == "" else skel.find_bone(nm)
@@ -186,6 +273,30 @@ static func top_y(pts: PackedVector3Array, p: Vector3, r := 0.03, max_y := INF, 
 		var rr := r if (q.y <= p.y or r_above < 0.0) else r_above
 		if q.y <= max_y and Vector2(q.x - p.x, q.z - p.z).length() < rr:
 			top = maxf(top, q.y)
+	return top
+
+
+## Pisteet vaakaruutuihin (sivu koko): sama kuin top_y monelle kohdalle, mutta vain viereiset ruudut käydään läpi. Käden satojen
+## pisteiden vertailu reisien tuhansiin pisteisiin vei _fit_hands-kutsulta yli sekunnin (V-630).
+static func _ruudut(pts: PackedVector3Array, koko: float) -> Dictionary:
+	var out := {}
+	for q in pts:
+		var a := Vector2i(floori(q.x / koko), floori(q.z / koko))
+		if not out.has(a):
+			out[a] = []
+		(out[a] as Array).append(q)
+	return out
+
+
+## top_y(pts, p, r) ruuduista _ruudut(pts, r): säde on ruudun sivu.
+static func _top_ruuduista(ruudut: Dictionary, p: Vector3, r: float) -> float:
+	var top := -INF
+	var a := Vector2i(floori(p.x / r), floori(p.z / r))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for q: Vector3 in ruudut.get(a + Vector2i(dx, dz), []):
+				if q.y > top and Vector2(q.x - p.x, q.z - p.z).length() < r:
+					top = q.y
 	return top
 
 
@@ -221,6 +332,27 @@ static func seat(ch: Node3D, front: Vector3, seat_pt: Vector3) -> void:
 	ch.position = seat_pt - pel + Vector3(0, HIP_OVER_SEAT, 0)
 
 
+## Istujan selkä eteenpäin (nuotiolla, lauteilla): suorassa istuvan käsi ei yllä reidelle, joten hands_on_thighs jättäisi
+## kädet vatsan eteen. Kutsu ennen pakarat_pintaan ja hands_on_thighs. spine_03 jää vapaaksi hengitykselle.
+static func nojaa_eteen(ch: Node3D, kulma := 0.34) -> void:
+	ch.set_override("spine_01", Vector3.RIGHT, -kulma * 0.55)
+	ch.set_override("spine_02", Vector3.RIGHT, -kulma * 0.45)
+	ch.set_override("Head", Vector3.RIGHT, kulma * 0.9)  # katse pysyy edessä
+
+
+## Istujan pakarat tarkasti pintaan (pinta = korkeus space-avaruudessa) paistetusta verkosta. Kutsu vasta kolme ruutua
+## hahmon luonnista (ennen sitä verkkoa ei voi paistaa) ja vain, kun hahmo ja space ovat pystyssä.
+static func pakarat_pintaan(ch: Node3D, space: Node3D, pinta: float) -> void:
+	var pel := space.to_local(ch.to_global(ch.bone_position("pelvis")))
+	var lo := INF
+	for q in limb_points(ch, space, ["pelvis", "thigh_l", "thigh_r"]):
+		if Vector2(q.x - pel.x, q.z - pel.z).length() < 0.15:
+			lo = minf(lo, q.y)
+	if lo < INF:
+		ch.global_position.y += pinta - lo
+	ch.refresh_pose()
+
+
 ## Jalat lattialle (floor_y vanhemman avaruudessa) kummankin lonkan kohdalle: sääri suoraan alas, polvi eteen
 ## suuntaan front. Kutsu seat:n jälkeen. Jalat eivät mene ristiin, koska kohde on oman lonkan sivulla.
 static func feet_to_floor(ch: Node3D, floor_y: float, front: Vector3) -> void:
@@ -245,7 +377,8 @@ static func feet_to_floor(ch: Node3D, floor_y: float, front: Vector3) -> void:
 
 ## Kämmenet reisille (lap: sylissä keskellä) pinnasta laskien. Kutsu vasta, kun jalka-IK on ollut voimassa yhden ruudun (limb_points
 ## paistaa nykyasennon). space = solmu, jonka avaruudessa pinta luetaan. Headless: varalla reisiluu.
-static func hands_on_thighs(ch: Node3D, space: Node3D, lap := false) -> void:
+## polvilla = kädet polvien päällä ja käsivarret melkein suorina: kyynärpäät eivät leviä vierustoveriin (nojaa_eteen ensin).
+static func hands_on_thighs(ch: Node3D, space: Node3D, lap := false, polvilla := false) -> void:
 	var pts := limb_points(ch, space, ["thigh_l", "thigh_r"])
 	var inv := ch.global_transform.affine_inverse()
 	for lr: String in ["_l", "_r"]:
@@ -259,7 +392,7 @@ static func hands_on_thighs(ch: Node3D, space: Node3D, lap := false) -> void:
 		# Kohde on aina pinnalla, jonne käsi luontevasti laskeutuu (reisi, sylissä reisien yläpinta); jos käsi ei yllä (polvi korkealla,
 		# pitkä askel), kohde siirretään lonkkaa kohti, kunnes olkapää yltää.
 		var high: bool = knee.y - hip.y > 0.10  # polvi korkealla (matala askelma): kädet polven päälle
-		for fr in ([1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2] if high else [0.6, 0.5, 0.4, 0.3, 0.2]):
+		for fr in ([1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2] if high or polvilla else [0.6, 0.5, 0.4, 0.3, 0.2]):
 			p = hip.lerp(knee, fr)
 			if lap:  # sylissä: reisien yläpinnalla lähellä keskilinjaa, kädet vierekkäin
 				var hip_o: Vector3 = space.to_local(ch.to_global(ch.bone_position("thigh" + ("_r" if lr == "_l" else "_l"))))
@@ -277,6 +410,8 @@ static func hands_on_thighs(ch: Node3D, space: Node3D, lap := false) -> void:
 		# Kyynärpää lantion ulkopuolelle: sisempänä ja alempana (out 0,02, alas 0,15) se painui lantion ja reiden reunan päälle
 		# (asennot 0: kyynärpään rako 7-13 mm, raja 35 mm).
 		var elbow := (sh + p) / 2.0 - fwd * 0.3 + out_dir * 0.26 + Vector3(0, -0.06, 0)  # MPFB:n vatsa ja paita paksumpia: out 0,12 -> 0,26
+		if polvilla:
+			elbow = (sh + p) / 2.0 - fwd * 0.1 + out_dir * 0.08 + Vector3(0, -0.2, 0)
 		if lap:  # kyynärpäät sivulle ja eteen, ei selkänojan sisään
 			elbow = (sh + p) / 2.0 + out_dir * 0.1 + fwd * 0.05 + Vector3(0, -0.05, 0)
 		var fingers := (knee - hip)
@@ -436,7 +571,7 @@ static func _fit_hands(ch: Node3D) -> float:
 	var worst := 0.0
 	for rd in 5:
 		ch.refresh_pose()
-		var leg := limb_points(ch, ch, ["thigh_l", "thigh_r", "calf_l", "calf_r"])
+		var ruudut := _ruudut(limb_points(ch, ch, ["thigh_l", "thigh_r", "calf_l", "calf_r"]), 0.03)
 		var moved := false
 		for lr: String in ["_l", "_r"]:
 			if not ch._ik.has("arm" + lr):
@@ -449,7 +584,7 @@ static func _fit_hands(ch: Node3D) -> float:
 					names.append(bn)
 			var gap := INF
 			for q in limb_points(ch, ch, names):
-				var top := top_y(leg, q, 0.03)
+				var top := _top_ruuduista(ruudut, q, 0.03)
 				if top > -INF:
 					gap = minf(gap, q.y - top)
 			if gap == INF:
@@ -466,14 +601,15 @@ static func _fit_hands(ch: Node3D) -> float:
 
 
 ## Kämmenet kalusteen kohteeseen (käsinoja, ratti): origin = ote, basis.y = pinnan normaali; sormet suuntaan front.
-static func _hands_on_spot(ch: Node3D, node: Node3D, t: Transform3D, front: Vector3) -> void:
-	var g := node.global_transform * t
-	var n := g.basis.y.normalized()
+static func _hands_on_spot(ch: Node3D, node: Node3D, spot: Variant, front: Vector3) -> void:
 	var inv := ch.global_transform.affine_inverse()
 	var gb := ch.global_transform.basis.inverse()
 	var right := front.cross(Vector3.UP).normalized()
 	for lr: String in ["_l", "_r"]:
 		var sgn := -1.0 if lr == "_l" else 1.0
+		var t: Transform3D = (spot as Array)[0 if lr == "_l" else 1] if spot is Array else spot  # [vasen, oikea] tai yhteinen
+		var g := node.global_transform * t
+		var n := g.basis.y.normalized()
 		var p := g.origin + n * 0.03 + right * sgn * 0.0
 		var sh: Vector3 = ch.to_global(ch.bone_position("upperarm" + lr))
 		var elbow := (sh + p) / 2.0 + Vector3(0, -0.15, 0) - front * 0.2 + right * sgn * 0.08

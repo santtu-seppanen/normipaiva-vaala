@@ -3,6 +3,7 @@ extends Node3D
 ## Areena on kaukana kartan ulkopuolella; main.gd käynnistää start()-kutsulla ja kuuntelee finished-signaalia.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Fighter := preload("res://scripts/fighter.gd")
 const Looks := preload("res://scripts/looks.gd")
 
@@ -55,17 +56,11 @@ const FOES := {
 		"win": ["Kaikki mulle, boomer!", "Älä tuu enää kauppaamaan!"],
 		"wave": "RAHAT TÄNNE!", "wave_cry": "KAIKKI TAVARAT MULLE!", "hp": 150.0, "dmg": 1.4, "aggr": 1.45,
 	},
-	"teens": {
-		"look": Looks.TEENS[0], "name": "TEINIJENGIN POMO – Raahe 4ever", "short": "TEINI", "voice": "teini",
-		"intro": ["Mitä sää tuijotat, setä?", "Tää on meiän mesta!", "Ok boomer."],
-		"win": ["Hähää, boomer!", "Mene kotias setä!"],
-		"wave": "TÖLKKI!", "wave_cry": "Ota energiajuomaa!", "hp": 90.0, "dmg": 0.8, "aggr": 1.25,
-	},
 }
 ## Kauppiaan kung fu -vastaiskujen huudot (torjutun lyönnin jälkeen).
 const KUNGFU_LINES := ["HIIII-YAH!", "Varaston takana treenattu!", "Kassakone-isku!", "Hinnoittelupotku!",
 	"Turhaa lyödä, nakkaa kaljaa jos uskallat!", "Kakskymmentä vuotta kung fuuta!"]
-const PLAYER_WIN := ["Takasin Raaheen siitä!", "Normipäivä jatkuu."]
+const PLAYER_WIN := ["Takasin Kajaaniin siitä!", "Normipäivä jatkuu."]
 
 signal finished(player_won: bool, bags_used: int, thrown: int)
 
@@ -242,7 +237,7 @@ func _process(delta: float) -> void:
 				(_p if won else _j).celebrate()
 				_announce.text = "SÄÄ VOITTI!" if won else "%s VOITTI!" % foe.short
 				_say(_bubble_p if won else _bubble_j, _p if won else _j, (PLAYER_WIN if won else foe.win).pick_random())
-				Sfx.play("win" if won else "lose", -4.0)
+				Sfx.palaute("voitto" if won else "havio")
 			if _phase_t > 3.6:
 				_end()
 				return
@@ -420,14 +415,14 @@ func on_hit(attacker: Node3D, target: Node3D, blocked: bool, kind: String) -> vo
 		_effect("KUNG FU -TORJUNTA!" if kf else "TORJUTTU", pos, Color(1.0, 0.5, 0.2) if kf else Color(0.6, 0.85, 1.0),
 			1.1 if kf else 0.8)
 		Sfx.play("cloth", 0.0, 0.8)
-		Sfx.play("punch", -10.0, 0.7)
+		Sfx.play("isku", -8.0, 0.9)
 		_hitstop = 0.04
 		return
 	var big := kind in ["bag", "kick", "spin", "uppercut", "flykick", "throw"]
 	var word: String = {"bag": "KASSI-ISKU!", "spin": "KIERTOPOTKU!", "uppercut": "PYSTYKOUKKU!", "sweep": "PYYHKÄISY!",
 		"flykick": "LENTOPOTKU!", "throw": "TÖLKKI PÄIN NAAMAA!"}.get(kind, HIT_WORDS.pick_random())
 	_effect(word, pos, Color(1, 0.85, 0.1), 1.3 if big else 1.0)
-	Sfx.play("punch_heavy" if big else "punch", 0.0 if big else -2.0, randf_range(0.92, 1.08))
+	Sfx.play("isku", 3.0 if big else 0.0, randf_range(0.84, 0.92) if big else randf_range(0.96, 1.06))
 	if target.state == "ko":
 		Sfx.play("body_fall", 0.0)
 	if kind == "bag":
@@ -621,8 +616,10 @@ func spawn_can(owner: Node3D) -> void:
 	var node := Node3D.new()
 	add_child(node)
 	node.position = owner.position + Vector3(owner.facing * 0.6, 1.6, 0)
-	B.mesh(node, B.cyl(0.05, 0.05, 0.18, 12), Vector3.ZERO, Color(0.85, 0.78, 0.2))
-	B.mesh(node, B.cyl(0.05, 0.05, 0.02, 12), Vector3(0, 0.09, 0), Color(0.75, 0.75, 0.78))
+	var can := Juomat.tee("tolkki:kontio", {"seg": 20})  # hieman oikeaa isompi, jotta lentävä tölkki erottuu
+	can.scale = Vector3.ONE * 1.5
+	can.position.y = -Juomat.korkeus("tolkki") * 0.75  # pyörii keskikohtansa ympäri
+	node.add_child(can)
 	_cans.append({"node": node, "vel": Vector2(owner.facing * 9.0, 2.0), "owner": owner, "dodge": "", "spent": false})
 	Sfx.play("whoosh", -2.0, 1.3)
 
@@ -850,10 +847,11 @@ func _build_siitari_stage(st: Node3D) -> void:
 	bar.position = Vector3(-9.0, 3.3, -13.9)
 	# Mopot ja autot parkissa.
 	var Mopo := load("res://scripts/mopo.gd")
-	for m in [[Vector3(-12, 0, -8.5), 1.4], [Vector3(-10.4, 0, -8.8), 1.7], [Vector3(10.5, 0, -8.6), -1.5]]:
+	for m in [[Vector3(-12, 0, -8.5), 1.4, "pappa", Color(0.1, 0.32, 0.6)], [Vector3(-10.4, 0, -8.8), 1.7, "sportti", Color(0.72, 0.08, 0.06)],
+			[Vector3(10.5, 0, -8.6), -1.5, "krossi", Color(0.3, 0.62, 0.12)]]:
 		var mp := Node3D.new()
 		st.add_child(mp)
-		Mopo.build_model(mp)
+		Mopo.build_model(mp, m[2], m[3], {"tuki": true})
 		mp.position = m[0]
 		mp.rotation.y = m[1]
 	B.box(st, Vector3(1.8, 1.3, 4.3), Vector3(14.5, 0.75, -7.0), Color(0.55, 0.12, 0.1), false)  # Lada

@@ -115,9 +115,9 @@ const LISTA := {
 
 
 ## Kohteiden id:t annetusta lähtöpaikasta rekisterin järjestyksessä.
-## Hinta ja kesto lähtöpaikan mukaan, sama laskutapa molemmista: matka km x 1,05 min (pyöristys 5 min, vähintään 10 min) ja 0,40 €/min,
-## meno-paluu. Vaalan väli 150 min / 60 € on mittapuu. LISTA:n hop_min ja hinta ovat Vaalan tolpan luvut (tämän laskun
-## tulos); Vaalasta lasketaan VAALASTA_KM:stä. Jokaiselle kohteelle otetaan halvempi hinta: LISTA:n luku tai lasku (kesto kulkee hinnan mukana), esim. kalalampi 6 € / 15 min. Kajaanin baari: TANELI_KM (nimi historiallinen).
+## Hinta ja kesto lähtöpaikan mukaan, sama laskutapa molemmista: matka km x 1,05 min (pyöristys 5 min, vähintään 10 min) ja 0,40 mk/min,
+## meno-paluu. Vaalan väli 150 min / 60 mk on mittapuu. LISTA:n hop_min ja hinta ovat Vaalan tolpan luvut (tämän laskun
+## tulos); Vaalasta lasketaan VAALASTA_KM:stä. Jokaiselle kohteelle otetaan halvempi hinta: LISTA:n luku tai lasku (kesto kulkee hinnan mukana), esim. kalalampi 6 mk / 15 min. Kajaanin baari: TANELI_KM (nimi historiallinen).
 const VAALASTA_KM := {"lampi": 145, "hanhikivi": 170, "manamansalo": 25, 
 	"paltaniemi": 65, "kuhmo": 150, "hiidenportti": 110, "pyhakoski": 45, "kajaani": 75,
 	"kalajoki": 210, "raate": 130}

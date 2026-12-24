@@ -421,7 +421,7 @@ func _end() -> void:
 	_phase = "loppu"
 	_t = 0.0
 	var w := _winner()
-	Sfx.play("win" if w == 0 else "lose", -4.0)
+	Sfx.palaute("voitto" if w == 0 else "havio")
 	var tw := create_tween()
 	tw.tween_property(_music, "volume_db", -30.0, 3.0)
 	_chars[3].play("Dance", 0.3)

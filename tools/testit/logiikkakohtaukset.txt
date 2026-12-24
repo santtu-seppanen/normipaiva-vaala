@@ -3,7 +3,7 @@ kainuulista
 karaokesim
 kolmio_juttu
 lavatappelu
-heitinyo
+telttayo
 sotapolku
 mokkibotti
 mokkijarvi_e
@@ -15,3 +15,18 @@ mokkiperf
 mokkisiitariovi
 vaala_ajo
 yhteinenajo
+tarina_tila
+luottamus
+tie
+tarina_mopo
+tarina_arki
+alku_logiikka
+tarina_paapeli
+tarina_kajaani
+mokkimarjat
+vapaat_hommat
+mokkiaanet
+kajaani_aanet
+mokkiaanet_pelit
+tarina_vaala
+santun_neuvot

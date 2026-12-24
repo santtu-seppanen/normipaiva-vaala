@@ -4,7 +4,9 @@ extends RefCounted
 ## - Matkustajakoti, Vaalantie 16 (OSM way 508285462; puuttui 1:1-datasta): punainen kaksikerroksinen puutalo,
 ##   tumma harjakatto tien suuntaan, tienpuoleisella pitkällä sivulla kaksi kärrynpyörää, markiisit ja hyllylista
 ##   (käyttäjän talvikuvat), etelään siipi jonka länsisivulla viisi markiisi-ikkunaa, länsipäädyssä parveke (2022).
-##   Laser 2022: harja 9–10 m. Purettiin 2024 uuden viraston tieltä.
+##   Laser 2022: harja 9–10 m. Purettiin 2024 uuden viraston tieltä. Siiven länsisivun ovesta on Gasthaus (käyttäjä:
+##   90-luvun Gasthaus oli punaisen talon takasiivessä; käyttäjä antoi osoitteeksi Vaalantie 21, OSM:ssä talo on 16):
+##   kyltti lipan yllä, hinnat ja ruokalista oven pielessä, main.gd ovi "gasthaus" (_gasthaus).
 ## - Pohjoispuolella lännestä itään: Osuuspankin talo (Vaalantie 19, 225699564; ruskea tasakattoinen pankkiosa,
 ##   katolla OSUUSPANKKI, markiisit, lipputangot, itäpäässä korkeampi beige tiiliosa OP-merkillä, Otto; Commons
 ##   Vaalantie_19_Vaala_0971-2.jpg 2019 näyttää saman talon apteekkina) ja punatiilinen liiketalo, jossa tumma
@@ -27,6 +29,66 @@ const ROAD := [Vector2(8110.0, -5909.0), Vector2(8140.0, -5932.0), Vector2(8192.
 const WOOD_RED := Color(0.56, 0.15, 0.12)
 const ROOF_DARK := Color(0.2, 0.2, 0.22)
 const FRAME := Color(0.95, 0.95, 0.93)
+
+
+## Vaalantien katulyhdyt kylänraitilla: vuorotellen tien kummallakin puolella pyörätien ulkoreunalla. Paikat ovat
+## arvio (kartta-aineistossa ei ole pylväitä). Yögolfin rata (yogolf_rata.gd) lukee samat paikat ja sytyttää lamput.
+const LYHTY_VALI := 34.0
+const LYHTY_ALKU := 22.0
+const LYHTY_SIVU := 7.5  # pylväs tien keskeltä (pyörätien keskilinja kulkee noin 5,3 metrissä)
+const LYHTY_KORKEUS := 6.6
+const LYHTY_VARSI := 2.2
+
+
+## [{"at": pylvään juuri maassa, "pää": lampun paikka, "tie": suunta tielle}]. Risteyksissä ja talojen kohdalla ei pylvästä.
+static func lyhdyt(v: Node3D) -> Array:
+	var ulos: Array = []
+	var matka := LYHTY_ALKU
+	var puoli := 1.0
+	for i in ROAD.size() - 1:
+		var a: Vector2 = ROAD[i]
+		var b: Vector2 = ROAD[i + 1]
+		var d := (b - a).normalized()
+		while matka < a.distance_to(b):
+			var oikea := Vector2(-d.y, d.x) * puoli
+			for siirto: Vector2 in [Vector2.ZERO, Vector2(0, 1.0), Vector2(4, 0), Vector2(-4, 0), Vector2(8, 0), Vector2(-8, 0), Vector2(0, -2.1)]:  # tieliittymän kohdalla pylväs siirtyy sen viereen
+				var q := a + d * (matka + siirto.x) + oikea * (LYHTY_SIVU + siirto.y)
+				if v._in_building(q, 0.8) or v.wet(q.x, q.y, 1.0) or _liittyma(v, q):
+					continue
+				var at := Vector3(q.x, v.h(q.x, q.y), q.y)
+				var tie := Vector3(-oikea.x, 0, -oikea.y)
+				ulos.append({"at": at, "pää": at + Vector3(0, LYHTY_KORKEUS, 0) + tie * LYHTY_VARSI, "tie": tie})
+				break
+			puoli = -puoli
+			matka += LYHTY_VALI
+		matka -= a.distance_to(b)
+	return ulos
+
+
+static func _liittyma(v: Node3D, q: Vector2) -> bool:
+	for r in v.data.side_roads:
+		if r.kind == "rail" or r.name == "Vaalantie":
+			continue
+		var raja: float = 4.6 if v._ajotie(r) else 1.3  # ajotie tai jalkakäytävä
+		for k in r.pts.size() - 1:
+			if Geometry2D.get_closest_point_to_segment(q, Vector2(r.pts[k][0], r.pts[k][1]), Vector2(r.pts[k + 1][0], r.pts[k + 1][1])).distance_to(q) < raja:
+				return true
+	return false
+
+
+## Pylväät kartalle (vaala.gd _build_lamps: talot ja tiet on silloin jo rakennettu). Paikat talteen yögolfia varten.
+static func rakenna_lyhdyt(v: Node3D) -> void:
+	var metalli := Color(0.5, 0.52, 0.55)
+	var paikat := lyhdyt(v)
+	v.set_meta("raitin_lyhdyt", paikat)
+	for l: Dictionary in paikat:
+		var at: Vector3 = l.at
+		B.mesh(v, B.cyl(0.13, 0.13, 0.5, 10), at + Vector3(0, 0.2, 0), Color(0.42, 0.43, 0.45))
+		B.mesh(v, B.cyl(0.055, 0.09, LYHTY_KORKEUS, 10), at + Vector3(0, LYHTY_KORKEUS / 2.0, 0), metalli)
+		B.tube(v, at + Vector3(0, LYHTY_KORKEUS - 0.03, 0), (l["pää"] as Vector3) + Vector3(0, 0.03, 0), 0.04, metalli)
+		var yaw := rad_to_deg(B.yaw_to(l.tie))
+		B.mesh(v, B.boxm(Vector3(0.26, 0.1, 0.62)), (l["pää"] as Vector3) + Vector3(0, 0.03, 0), Color(0.62, 0.64, 0.66), Vector3(0, yaw, 0))
+		B.mesh(v, B.boxm(Vector3(0.2, 0.04, 0.5)), (l["pää"] as Vector3) + Vector3(0, -0.03, 0), Color(0.88, 0.87, 0.8), Vector3(0, yaw, 0))
 
 
 static func build(v: Node3D) -> Array:
@@ -144,12 +206,27 @@ static func _shop_window(root: Node3D, x: float, z: float, w: float, hh: float, 
 ## sivu, harja tien suuntaan ja päädyt sivuilla.
 ## Pohjoisosa X −6,2–11,3, Z −0,3–7,3: julkisivu tielle; länsipäädyssä parveke (Wikipedia 2022), itäpäädyssä markiisi.
 ## Siipi X 0–11,3, Z 7,3–22,2 etelään: harja Z-suunnassa, länsisivulla viisi markiisi-ikkunaa (2022), pääty etelään.
-static func _matkustajakoti(v: Node3D) -> PackedVector2Array:
+## Matkustajakodin kehys: [origo, paikallinen x maailmassa, paikallinen z maailmassa] (Vaalan xz).
+static func _mk_frame() -> Array:
 	var ka := Vector2(0.992, 0.127)
 	var kb := Vector2(-0.127, 0.992)
-	var a_w: Vector2 = KT.AX * ka.x + KT.AZ * ka.y
-	var b_w: Vector2 = KT.AX * kb.x + KT.AZ * kb.y
-	var o: Vector2 = KT.to_world(74.6, -15.1)
+	return [KT.to_world(74.6, -15.1), KT.AX * ka.x + KT.AZ * ka.y, KT.AX * kb.x + KT.AZ * kb.y]
+
+
+## Gasthausin ovi siiven länsisivulla (paikallinen x 0, z 14,8): Vaalan xz (paperikartta, testit).
+const GASTHAUS_OVI := Vector2(0.0, 14.8)
+
+
+static func gasthaus_xz() -> Vector2:
+	var f := _mk_frame()
+	return (f[0] as Vector2) + (f[1] as Vector2) * GASTHAUS_OVI.x + (f[2] as Vector2) * GASTHAUS_OVI.y
+
+
+static func _matkustajakoti(v: Node3D) -> PackedVector2Array:
+	var f := _mk_frame()
+	var o: Vector2 = f[0]
+	var a_w: Vector2 = f[1]
+	var b_w: Vector2 = f[2]
 	var at := func(x: float, z: float) -> Vector2:
 		return o + a_w * x + b_w * z
 	var corners := [Vector2(-6.2, -0.3), Vector2(11.3, -0.3), Vector2(11.3, 22.2), Vector2(0.0, 22.2), Vector2(0.0, 7.3), Vector2(-6.2, 7.3)]
@@ -233,6 +310,7 @@ static func _matkustajakoti(v: Node3D) -> PackedVector2Array:
 	B.mesh(root, B.boxm(Vector3(0.08, 2.2, 1.1)), Vector3(-0.05, 1.6, 14.8), FRAME)
 	B.mesh(root, B.boxm(Vector3(0.08, 2.0, 0.9)), Vector3(-0.08, 1.55, 14.8), Color(0.45, 0.35, 0.25))
 	B.mesh(root, B.boxm(Vector3(2.0, 0.08, 1.6)), Vector3(-0.8, 2.9, 14.8), ROOF_DARK)  # oven lippa
+	_gasthaus(v, root, at, a_w)
 	# Siiven itäsivu ja eteläpääty.
 	for k in 4:
 		KT._win(root, 9.0 + k * 3.4, 1.9, 11.3, 1.2, 1.3, "x+")
@@ -245,6 +323,34 @@ static func _matkustajakoti(v: Node3D) -> PackedVector2Array:
 		clear.append(at.call(c.x, c.y))
 	v.call("clear_trees_poly", clear)
 	return poly
+
+
+## Gasthaus siiven länsiovella (X = 0, katsoo -X:ään): kyltti lipan yllä, "HUONEET 10 mk" ja ruokalista oven pielessä
+## (hinnat main.gd GASTHAUS_MENU), lamppu, porras ja ovi "gasthaus" Vaalan ovilistaan (herätys oven edessä pihalla).
+static func _gasthaus(v: Node3D, root: Node3D, at: Callable, a_w: Vector2) -> void:
+	var z: float = GASTHAUS_OVI.y
+	var face := -PI / 2.0  # kyltin +Z -> -X
+	var plate := B.sign_plate(root, "GASTHAUS", Color(0.16, 0.24, 0.16), Color(0.98, 0.9, 0.62), 0.6, 90,
+		Color(0.6, 0.5, 0.2), "Georgia")
+	plate.position = Vector3(-0.12, 3.45, z)
+	plate.rotation.y = face
+	var price := B.sign_plate(root, "HUONEET 10 mk", Color(0.95, 0.93, 0.86), Color(0.16, 0.24, 0.16), 0.22, 36,
+		Color(0.16, 0.24, 0.16), "Georgia")
+	# Oven karmi on 1,1 m leveä (z 14,25–15,35): kyltit sen eteläpuolelle (+z), levyn sisäreuna 0,12 m karmista.
+	var pw := float(price.get_meta("width"))
+	price.position = Vector3(-0.1, 2.1, z + 0.67 + pw / 2.0)
+	price.rotation.y = face
+	var menu := B.sign_plate(root, "RUOKALISTA\nKalakeitto 9,50\nKukkoleipä 7,00\nTalkkuna 4,00\nRieska 3,50",
+		Color(0.95, 0.93, 0.86), Color(0.16, 0.24, 0.16), 0.2, 30, Color(0.16, 0.24, 0.16), "Georgia")
+	menu.position = Vector3(-0.1, 1.25, z + 0.67 + float(menu.get_meta("width")) / 2.0)
+	menu.rotation.y = face
+	var lamp := B.mesh(root, B.sphere(0.12, 8), Vector3(-0.35, 2.6, z - 0.75), Color.WHITE)
+	lamp.material_override = B.unshaded(Color(1.0, 0.85, 0.55))
+	B.mesh(root, B.boxm(Vector3(0.7, 0.18, 1.5)), Vector3(-0.4, 0.4, z), Color(0.55, 0.54, 0.52))  # porras
+	var dq: Vector2 = at.call(-0.05, z)
+	var out := Vector3(-a_w.x, 0, -a_w.y)
+	var front := Vector3(dq.x, v.h(dq.x, dq.y), dq.y) + out * 2.2
+	v.doors.append({"id": "gasthaus", "pos": front, "out": out, "hint": "Gasthausiin (huone yöksi 10 mk)"})
 
 
 ## Puuovi valkoisin karmein ja porras (tienpuoleinen julkisivu z = fz).

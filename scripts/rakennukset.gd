@@ -1,5 +1,5 @@
 extends RefCounted
-## Maiseman täytetalot (Vaala): kahdeksan tunnistettavaa tyyppiä esikuvien mukaan
+## Maiseman täytetalot (Neittävä ja Vaala, vaala.gd): kahdeksan tunnistettavaa tyyppiä esikuvien mukaan
 ## (.claude/tyo/rakennukset-maisema/01-esikuvat.md ja 02-arkkitehtuuri.md Korjaus 2; docs/pelin-sisalto.md).
 ##   K1 rintamamiestalo, K2 matala 70–80-luvun omakotitalo, K3 aitta, K4 lato, K5 Raahen keltainen puutalo,
 ##   K6 rivitalo, K7 kerrostalo, K8 halli (kone, teollisuus, liike, suoja). K6–K8 venyvät pohjan pituuteen
@@ -355,7 +355,7 @@ static func _k3(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dict
 ## K4 lato: harja Z:n suuntainen, iso pariovi -Z-päädyssä vinotukineen, pitkät seinät levenevät ylöspäin (4–6°),
 ## harmaantunut pystylauta rimoineen, kivijalka, peltikatto 22–27° ruosteläiskineen. Kaikki kallistuvat seinäosat
 ## (sivuseinät, päätyjen reunakappaleet, rimat) lasketaan samasta nousuvektorista lean; katto _gable. Wikipedia Lato,
-## Paltamon kaava, world.gd _barn (01-esikuvat.md 4).
+## Paltamon kaava ja poistetun world.gd:n _barn (01-esikuvat.md 4).
 static func _k4(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = p.seed
@@ -422,7 +422,7 @@ static func _k4(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dict
 			door_col.darkened(0.25), Basis(Vector3.RIGHT, sz * brace))
 	_box(r, xr, Vector3(0.12, 0.18, dw + 0.4), Vector3(ln / 2.0 + 0.06, base + dh + 0.09, 0), trim.darkened(0.2))
 	_box(r, xr, Vector3(0.9, 0.12, dw + 0.2), Vector3(ln / 2.0 + 0.45, base - 0.06, 0), STONE.lightened(0.05))  # luiska
-	# Ruosteläiskät peltikatossa (world.gd _barn): lappeen pinnassa _on_roof-kannalla.
+	# Ruosteläiskät peltikatossa (kuten poistetun world.gd:n _barn): lappeen pinnassa _on_roof-kannalla.
 	var rust := roof.lerp(Color(0.62, 0.32, 0.14), 0.7)
 	for i in 8:
 		var sg := -1.0 if i % 2 == 0 else 1.0

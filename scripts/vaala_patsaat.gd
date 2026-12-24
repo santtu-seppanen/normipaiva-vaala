@@ -6,6 +6,9 @@ extends RefCounted
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Lakit := preload("res://scripts/lakit.gd")
+const Ote := preload("res://scripts/ote.gd")
+const Pose := preload("res://scripts/pose.gd")
 
 const LAT0 := 64.5054523  # Kaisuantie 62 (sama origo kuin tie.json)
 const LON0 := 26.6672225
@@ -26,6 +29,16 @@ const KAANTOPOYTA_R := 10.1
 const RAIDE_ITA_LL := Vector2(64.557494, 26.837572)
 
 const BRONZE := Color(0.3, 0.33, 0.27)  # vihertävä patinoitunut pronssi (kuvassa)
+# Laskumiehen koskivene (veneen kehys: pohja y = 0, perä -Z).
+const VENE_L := 4.3  # koko veneen pituus, josta patsaassa on peräosa
+const VENE_KATKI := 0.24  # poikkileikkauksen kohta (-1 perä ... 1 keula)
+const VENE_Y := 0.4  # pohja altaan pohjasta, veden pinta 0,43
+const LATTIA_Y := 0.05  # sisälattia pohjan yllä
+const TUHTO_Y := 0.42  # tuhdon yläpinta
+const TUHTO_Z := -0.1  # miehen tuhto
+const MELA_R := 0.02  # varren säde
+const MELA_PAA := Vector3(-0.099, 0.868, 0.38)  # varren yläpää vatsan edessä
+const MELA_LAPA := Vector3(1.105, 0.162, -0.423)  # varren alapää, josta lapa alkaa
 
 
 static func to_xz(ll: Vector2) -> Vector2:
@@ -35,8 +48,8 @@ static func to_xz(ll: Vector2) -> Vector2:
 static func bronze_mat(col := BRONZE) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
-	m.metallic = 0.55
-	m.roughness = 0.45
+	m.metallic = Looks.PATSAS_METALLI
+	m.roughness = Looks.PATSAS_KARHEUS
 	return m
 
 
@@ -176,60 +189,73 @@ static func laskumies(v: Node3D) -> Dictionary:
 	wm.metallic = 0.3
 	wm.roughness = 0.05
 	water.material_override = wm
-	# Vene hieman vinossa altaassa (kuvassa keula katsojaan päin vasemmalle), pohja altaan pohjalla.
+	# Vene hieman vinossa altaassa: patsaassa on vain veneen peräosa, poikki miehen jalkojen edestä, ja pohja on vedenpinnassa.
 	var boat := Node3D.new()
 	boat.name = "Koskivene"
-	boat.position = Vector3(0.15, 0.12, 0.1)
 	boat.rotation.y = deg_to_rad(-18.0)
+	boat.position = Vector3(0, VENE_Y, 0) + boat.basis * Vector3(-0.2, 0, 0.8)
 	root.add_child(boat)
-	var L := 4.3
-	var bm := _boat_hull(L)
 	var hull := MeshInstance3D.new()
-	hull.mesh = bm
+	hull.mesh = _boat_hull(VENE_L, VENE_KATKI)
 	var hm := bronze_mat()
 	hm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	hull.material_override = hm
 	boat.add_child(hull)
-	# Tuhdot ja kölipuu sisäpuolella.
-	for tz in [-1.25, -0.2, 0.9]:
-		var w := _boat_half(tz / (L / 2.0)).x * 2.0
-		_bm(boat, B.boxm(Vector3(w, 0.05, 0.26)), Vector3(0, 0.42, tz))
-	var seat_top := 0.12 + 0.42 + 0.025  # perätuhdon yläpinta altaan pohjasta (root-kehys)
-	# Laskumies: oikea 3D-hahmo pronssina istuen perätuhdolla, katse keulaan (+Z).
+	# Tuhdot, laitojen reunalistat ja pystyyn nouseva perätappi.
+	for tz: float in [-1.3, TUHTO_Z]:
+		_bm(boat, B.boxm(Vector3(_boat_half(tz / (VENE_L / 2.0)).x * 2.0 - 0.03, 0.04, 0.26)), Vector3(0, TUHTO_Y - 0.02, tz))
+	for sx: float in [-1.0, 1.0]:
+		var ed := Vector3.INF
+		for k in 13:
+			var tt := lerpf(-1.0, VENE_KATKI, k / 12.0)
+			var c := Vector3(sx * _boat_half(tt).x, _boat_top(tt), tt * VENE_L / 2.0)
+			if ed != Vector3.INF:
+				B.tube(boat, ed, c, 0.018, BRONZE).material_override = bronze_mat()
+			ed = c
+	_bm(boat, B.boxm(Vector3(0.05, 0.42, 0.07)), Vector3(0, _boat_top(-1.0) + 0.02, -VENE_L / 2.0), Vector3(-14, 0, 0))
+	# Laskumies: oikea 3D-hahmo pronssina tuhdolla, katse veneen katkaistuun päähän (+Z), koppalakki päässä.
 	var fig := Looks.make(boat, {"shirt": BRONZE, "pants": BRONZE, "shoes": BRONZE, "hair_color": BRONZE, "skin": BRONZE,
-		"shine": 0.6, "hair": "Hair_Buzzed", "beard": false, "height": 1.8, "bulk": 0.25})
-	fig.rotation.y = PI  # hahmo katsoo oletuksena -Z:aan
+		"mpfb_shirt": "long", "fit_shirt": 1.6, "shoe": "kumisaapas", "hair": "Hair_Buzzed", "height": 1.8, "bulk": 0.25})
 	fig.play("Sitting_Idle", 0.0)
+	Pose.seat(fig, Vector3(0, 0, 1), Vector3(0, TUHTO_Y, TUHTO_Z))
 	fig.anim.advance(0.4)
 	fig.anim.speed_scale = 0.0
-	var pel: Vector3 = fig.bone_position("pelvis")
-	fig.position = Vector3(0, seat_top - 0.12 - pel.y + 0.14, -1.25 + pel.z)
-	# Lätsä: litteä kupu ja lyhyt lippa.
-	var hp: Vector3 = fig.bone_position("Head")
-	var cap := Node3D.new()
-	cap.position = hp + Vector3(0, 0.12, 0)
-	fig.add_child(cap)
-	var crown := _bm(cap, B.sphere(0.135, 12), Vector3(0, 0.0, 0.01))
-	crown.scale = Vector3(1.05, 0.45, 1.15)
-	_bm(cap, B.boxm(Vector3(0.2, 0.025, 0.09)), Vector3(0, -0.035, -0.15), Vector3(-12, 0, 0))  # lippa (hahmon -Z = eteen)
-	# Vasen käsi melon varrella sylin edessä (IK hahmon kehyksessä), melo kainalosta perän yli veteen oikealle taakse.
-	var sh: Vector3 = fig.bone_position("upperarm_l")
-	var side := Vector3(signf(sh.x), 0, 0)
-	var fwd := Vector3(0, 0, -1)
-	var pv: Vector3 = fig.bone_position("pelvis")
-	var grip := pv + side * 0.1 + fwd * 0.34 + Vector3(0, 0.12, 0)
-	fig.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", grip, sh + side * 0.4 - fwd * 0.15 + Vector3(0, -0.35, 0))
-	var grip_b: Vector3 = fig.transform * grip  # veneen kehyksessä
-	var side_b: Vector3 = fig.transform.basis * side
-	var blade := Vector3(grip_b.x + side_b.x * 0.75, 0.32, -L / 2.0 + 0.1)  # lapa altaan sisällä veden pinnassa
-	var oar := B.tube(boat, grip_b + (grip_b - blade).normalized() * 0.25, blade, 0.035, BRONZE)
-	oar.material_override = bronze_mat()
-	var bl := B.tube(boat, blade, blade + (blade - grip_b).normalized() * 0.55, 0.11, BRONZE)  # lapa: litistetty
-	bl.scale = Vector3(1.0, 1.0, 0.3)
-	bl.material_override = bronze_mat()
-	# Koko hahmo yhtä pronssia (myös kasvot, kädet ja silmät): ihon varjostin näyttäisi kasvot ihonvärisinä.
-	for mi in fig.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = bronze_mat()
+	Lakit.koppalakki(fig, "laskumies", 0.09)
+	fig.set_override("spine_02", Vector3.RIGHT, 0.1)  # selkä suoremmaksi ja katse eteen koskeen, ei syliin
+	fig.set_override("Head", Vector3.RIGHT, 0.3)
+	# Mela: varsi vatsan edestä vasemman kyljen ohi laidan yli viistosti taakse, lapa vedessä (kuvassa).
+	var suunta := (MELA_LAPA - MELA_PAA).normalized()
+	var vasen := MELA_PAA + suunta * 0.36
+	var paa := MELA_PAA
+	var lapa := MELA_LAPA
+	B.tube(boat, paa, lapa, MELA_R, BRONZE).material_override = bronze_mat()
+	var levy := MeshInstance3D.new()
+	levy.mesh = B.boxm(Vector3(0.17, 0.022, 0.6))
+	levy.material_override = bronze_mat()
+	levy.transform = Transform3D(Basis.looking_at(suunta, Vector3.UP), lapa + suunta * 0.24)
+	boat.add_child(levy)
+	Looks.pronssiksi(fig, BRONZE)
+	_laskumies_asento(fig, vasen, suunta, LATTIA_Y)
+	# Asento vasta, kun luusto on päivittynyt puussa (kuten linja_auto.gd): pakarat tuhdon pintaan, jalat pohjaan, kädet varrelle.
+	var settle := func() -> void:
+		for i in 3:
+			await fig.get_tree().process_frame
+		if is_instance_valid(fig):
+			fig.refresh_pose()
+			Pose.pakarat_pintaan(fig, boat, TUHTO_Y)
+			_laskumies_asento(fig, vasen, suunta, LATTIA_Y)
+			fig.refresh_pose()
+			# Pohjan paksuus vaihtelee kengittäin: jalat nostetaan mitatun verran niin, että alin kohta on lattian pinnassa.
+			var alin := INF
+			for q in Pose.limb_points(fig, boat, ["foot_l", "ball_l", "foot_r", "ball_r"]):
+				alin = minf(alin, q.y)
+			if alin < INF:
+				_laskumies_asento(fig, vasen, suunta, LATTIA_Y + (LATTIA_Y + 0.004 - alin))
+				fig.refresh_pose()
+	if fig.is_inside_tree():
+		settle.call()
+	else:
+		fig.tree_entered.connect(settle, CONNECT_ONE_SHOT)
 	_clear_trees(v, p, r_out + 2.5)
 	return {"name": "Laskumies", "pos": Vector3(p.x, g, p.y), "face": face, "r": r_out}
 
@@ -240,31 +266,52 @@ static func _boat_half(t: float) -> Vector2:
 	return Vector2(maxf(0.55 * (1.0 - pow(e, 2.4)), 0.03), maxf(0.3 * (1.0 - pow(e, 1.8)), 0.02))
 
 
-## Kapea, molemmista päistä suippeneva koskivene (laidat leviävät ylös, kokka ja perä nousevat). Pohja y = 0.
-static func _boat_hull(L: float) -> ArrayMesh:
+## Laidan yläreunan korkeus (t = -1 perä, 0 keskellä).
+static func _boat_top(t: float) -> float:
+	return 0.42 + 0.32 * pow(absf(t), 3.0)
+
+
+## Kapea koskivene (laidat leviävät ylös, perä nousee), pohja y = 0 keskellä. loppu < 1: vene on poikki kohdasta t = loppu.
+## Neljäs kaista on sisälattia 5 cm pohjan yllä.
+static func _boat_hull(L: float, loppu := 1.0) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 16
 	var rows: Array = []
 	for k in n + 1:
-		var t := -1.0 + 2.0 * k / n
+		var t := lerpf(-1.0, loppu, float(k) / n)
 		var z := t * L / 2.0
 		var hw := _boat_half(t)
-		var top := 0.5 + 0.28 * pow(absf(t), 3.0)
+		var top := _boat_top(t)
 		var bot := 0.12 * t * t
-		rows.append([Vector3(-hw.x, top, z), Vector3(-hw.y, bot, z), Vector3(hw.y, bot, z), Vector3(hw.x, top, z)])
+		var lat := lerpf(hw.y, hw.x, LATTIA_Y / (top - bot))
+		rows.append([Vector3(-hw.x, top, z), Vector3(-hw.y, bot, z), Vector3(hw.y, bot, z), Vector3(hw.x, top, z),
+			Vector3(-lat, bot + LATTIA_Y, z), Vector3(lat, bot + LATTIA_Y, z)])
 	for k in n:
 		var a: Array = rows[k]
 		var b: Array = rows[k + 1]
-		for s in 3:  # vasen laita, pohja, oikea laita
-			st.add_vertex(a[s])
-			st.add_vertex(b[s])
-			st.add_vertex(b[s + 1])
-			st.add_vertex(a[s])
-			st.add_vertex(b[s + 1])
-			st.add_vertex(a[s + 1])
+		for s: Array in [[0, 1], [1, 2], [2, 3], [4, 5]]:  # vasen laita, pohja, oikea laita, lattia
+			st.add_vertex(a[s[0]])
+			st.add_vertex(b[s[0]])
+			st.add_vertex(b[s[1]])
+			st.add_vertex(a[s[0]])
+			st.add_vertex(b[s[1]])
+			st.add_vertex(a[s[1]])
 	st.generate_normals()
 	return st.commit()
+
+
+## Jalat veneen lattialle ja kummankin käden ote melan varresta: vasen kohdassa vasen, oikea 27 cm lähempänä varren päätä,
+## kämmenet päältä. Kaikki veneen kehyksessä (hahmo katsoo +Z:aan, sen vasen on +X).
+static func _laskumies_asento(fig: Node3D, vasen: Vector3, suunta: Vector3, lattia: float) -> void:
+	Pose.feet_to_floor(fig, lattia, Vector3(0, 0, 1))
+	var inv := fig.transform.affine_inverse()
+	for lr: String in ["_l", "_r"]:
+		var sx := 1.0 if lr == "_l" else -1.0
+		var p := vasen if lr == "_l" else vasen - suunta * 0.27
+		var olka: Vector3 = fig.transform * fig.bone_position("upperarm" + lr)
+		var kyynar := olka + Vector3(sx * 0.22, -0.3, -0.02)
+		Ote.tartu(fig, lr, MELA_R, inv * p, inv.basis * suunta, inv.basis * Vector3(0, -0.85, -0.5), inv.basis * (p - kyynar).normalized(), inv * kyynar)
 
 
 # --- Tk3 1112 ja kääntöpöytä --------------------------------------------------------------------------------------

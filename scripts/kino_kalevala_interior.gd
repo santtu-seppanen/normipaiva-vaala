@@ -33,8 +33,8 @@ const FILMS := [
 	["Pohjoinen tuuli", "dokumentti: poromiehen vuosi tunturissa, kertojana vanha radioääni"],
 ]
 const AUDIENCE := [
-	[0, 1, 3, {"model": "female", "shirt": Color(0.5, 0.2, 0.25), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Buns", "hair_color": Color(0.5, 0.5, 0.48), "height": 1.62}],
-	[0, 1, 4, {"shirt": Color(0.3, 0.32, 0.4), "pants": Color(0.25, 0.22, 0.2), "hair": "Hair_SimpleParted", "hair_color": Color(0.6, 0.6, 0.58), "height": 1.74, "belly": 0.5}],
+	[0, 1, 3, {"model": "female", "shirt": Color(0.5, 0.2, 0.25), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Buns", "iakas": true, "hair_color": Color(0.5, 0.5, 0.48), "height": 1.62}],
+	[0, 1, 4, {"shirt": Color(0.3, 0.32, 0.4), "pants": Color(0.25, 0.22, 0.2), "hair": "Hair_SimpleParted", "iakas": true, "hair_color": Color(0.6, 0.6, 0.58), "height": 1.74, "belly": 0.5}],
 	[1, 2, 2, {"shirt": Color(0.15, 0.15, 0.15), "pants": Color(0.15, 0.2, 0.35), "hair": "Hair_Long", "hair_color": Color(0.15, 0.12, 0.1), "height": 1.8}],
 	[1, 2, 3, {"model": "female", "shirt": Color(0.75, 0.6, 0.3), "pants": Color(0.2, 0.25, 0.4), "hair": "Hair_Long", "hair_color": Color(0.85, 0.72, 0.4), "height": 1.66}],
 	[0, 3, 6, {"shirt": Color(0.4, 0.5, 0.35), "pants": Color(0.3, 0.3, 0.32), "hair": "Hair_SimpleParted", "hair_color": Color(0.35, 0.25, 0.15), "height": 1.78}],
@@ -94,9 +94,8 @@ func ensure_built() -> void:
 	_show_cam.look_at_from_position(to_global(Vector3(2.2, 2.5, 4.6)), to_global(Vector3(-0.3, 1.7, SCREEN_Z)))
 	_proj_snd = AudioStreamPlayer.new()
 	_proj_snd.bus = "SFX"
-	_proj_snd.stream = Sfx.stream("spokes_loop")
-	_proj_snd.pitch_scale = 0.7
-	_proj_snd.volume_db = -16.0
+	_proj_snd.stream = Sfx.stream("projektori")
+	_proj_snd.volume_db = -10.0
 	add_child(_proj_snd)
 
 
@@ -456,7 +455,7 @@ func _build_lobby() -> void:
 	B.mesh(self, B.boxm(Vector3(0.3, 0.01, 0.2)), tc + Vector3(-0.35, 0.885, 0.05), Color(0.6, 0.6, 0.62))
 	B.mesh(self, B.cyl(0.07, 0.07, 0.06, 16), tc + Vector3(0.3, 0.81, 0.05), Color(0.9, 0.75, 0.3), Vector3(90, 0, 0))  # lippurulla
 	B.mesh(self, B.boxm(Vector3(0.06, 0.003, 0.18)), tc + Vector3(0.3, 0.781, 0.18), Color(0.9, 0.75, 0.3))
-	var lk := B.sign_plate(self, "LIPUT 4 €", Color(0.97, 0.96, 0.9), Color(0.15, 0.15, 0.15), 0.14, 24)
+	var lk := B.sign_plate(self, "LIPUT 4 mk", Color(0.97, 0.96, 0.9), Color(0.15, 0.15, 0.15), 0.14, 24)
 	lk.position = tc + Vector3(0, 0.55, 0.36)
 	# Ohjelmataulu seinällä oven vieressä.
 	var pt := B.sign_plate(self, "ELOKUVAKERHO\nKINO KALEVALA\nTÄNÄÄN KLO 19", Color(0.1, 0.1, 0.12), Color(0.98, 0.85, 0.3), 0.2, 26)

@@ -37,8 +37,7 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> void:
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	await load("res://tools/testit/ruutu.gd").kuva(self, _path(suffix))
 	print("kuva ", suffix)
 
 
@@ -229,7 +228,7 @@ func run() -> void:
 	print("MU kävelijä %s (ovi %s), näkyy %s, jalan %s, pelaaja %s, mökillä %s" % [main.walker_out.global_position.round(),
 		vl.to_global(vl.muikku_door).round(), main.walker_out.visible, main.mopo_trip.on_foot != null, main.player.name, main._at_mokki()])
 	var pay := snappedf(r.kg * Game.PRICE_KG, 0.01)
-	_ok(main._muikku_game == null and absf(main.money - money0 - pay) < 0.011 and main._msg.text.contains("Aarne punnitsee"), "Aarne maksoi %.2f €" % pay)
+	_ok(main._muikku_game == null and absf(main.money - money0 - pay) < 0.011 and main._msg.text.contains("Aarne punnitsee"), "Aarne maksoi %.2f mk" % pay)
 	_ok(main.walker_out.visible and main.walker_out.global_position.distance_to(vl.to_global(vl.muikku_door)) < 2.0, "pelaaja laiturilla")
 	await _frames(20)
 	await _snap("lopussa")

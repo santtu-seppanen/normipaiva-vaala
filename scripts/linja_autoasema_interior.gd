@@ -30,12 +30,23 @@ var spots := {
 	"tiski": [Vector3(0.0, 0, -3.6), "[E] Matkahuollon tiski: liput ja aikataulut"],
 	"taulu": [Vector3(5.6, 0, -4.2), "[E] Lähtevät linja-autot"],
 	"kioski": [Vector3(-7.0, 0, -1.6), "[E] Kioski: kahvi, munkki ja Iltalehti"],
+	"lokero": [Vector3(7.55, 0, -2.3), "[E] Säilytyslokerot"],  # luku 7 (#170): kuriirin lokero 14 (rikos/kuriiri.gd)
 }
+## Säilytyslokerot +X-päädyssä: LOKERO_SARAKKEET saraketta (Z) x LOKERO_RIVIT riviä, numerot sarakkeittain ylhäältä alas
+## (pelaaja katsoo +X:ään: 1–4 vasemmalla eli -Z:ssa). Lokero 14 (sarake 3, toinen ylhäältä) on oikea lokero: ovi
+## saranassa (-Z-reuna), sisällä kirjekuori ja toimituksen jälkeen paketti (lokero_nayta, lokero_toimitus).
+const LOKERO_X := HALF.x - 0.35  # lokeroston keskikohta X:ssä (syvyys 0,5, etupinta HALF.x - 0,6)
+const LOKERO_Z0 := -3.95  # ensimmäisen sarakkeen keskikohta
+const LOKERO_W := 0.62  # sarakkeen leveys (Z)
+const LOKERO_H := 0.5  # rivin korkeus
+const LOKERO_SARAKKEET := 4
+const LOKERO_RIVIT := 4
+const LOKERO_14 := Vector2i(3, 1)  # [sarake, rivi ylhäältä]
 ## Odottajat: ulkonäkö, paikka, katse ja asento ("Sitting_Idle" tuolirivillä, "Idle" seisoo).
 const PEOPLE := [
 	{"name": "Mummo", "at": Vector3(-1.0, 0, 0.5), "face": Vector3(0, 0, 1), "pose": "Sitting_Idle",
 		"look": {"model": "female", "shirt": Color(0.55, 0.2, 0.3), "pants": Color(0.25, 0.22, 0.3), "shoes": Color(0.15, 0.12, 0.1),
-			"hair": "Hair_Long", "hair_color": Color(0.82, 0.82, 0.8), "height": 1.58, "belly": 0.4}},
+			"hair": "Hair_Long", "old": true, "hair_color": Color(0.82, 0.82, 0.8), "height": 1.58, "belly": 0.4}},
 	{"name": "Varusmies", "at": Vector3(2.0, 0, -0.5), "face": Vector3(0, 0, -1), "pose": "Sitting_Idle",
 		"look": {"shirt": Color(0.3, 0.34, 0.22), "pants": Color(0.3, 0.34, 0.22), "shoes": Color(0.08, 0.08, 0.08), "shoe": "tyokenka",
 			"hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.25, 0.15), "height": 1.8}},
@@ -64,6 +75,11 @@ var _people: Array[Node3D] = []
 var _bubbles := {}
 var _board: Label3D
 var _chat_t := 6.0
+var lokero_ovi: Node3D  # lokeron 14 oven saranasolmu (rotation.y: 0 kiinni, LOKERO_AUKI auki)
+var _lokero_kuori: Node3D
+var _lokero_paketti: Node3D
+var _lokero_tw: Tween
+const LOKERO_AUKI := -1.75  # ovi kääntyy hallin puolelle (-X)
 
 
 func ensure_built() -> void:
@@ -75,6 +91,7 @@ func ensure_built() -> void:
 	_build_furniture()
 	_build_people()
 	walker = Walker.new()
+	walker.alusta = "tile"
 	walker.position = spots.ovi0[0]
 	walker.bounds = [Rect2(-HALF, HALF * 2.0)]
 	add_child(walker)
@@ -106,6 +123,43 @@ func set_board(text: String) -> void:
 
 func block_interact() -> void:
 	_enter_frame = Engine.get_process_frames()
+
+
+## Osan oma hahmo hallissa (rikos/kuriiri.gd lokeromies): puhekupla kuten odottajilla. poista_puhuja ennen hahmon
+## vapautusta (kuplat käydään läpi _processissa).
+func lisaa_puhuja(who: Node3D) -> void:
+	if not _bubbles.has(who):
+		_bubbles[who] = B.bubble(who, Vector3(0, 1.85, 0), Color.WHITE, 0.7)
+
+
+func poista_puhuja(who: Node3D) -> void:
+	_bubbles.erase(who)
+
+
+## Lokeron 14 tila heti (testikuvat, tallennuksen jatko): ovi auki tai kiinni, kirjekuori ja paketti näkyvissä tai ei.
+func lokero_nayta(auki: bool, kuori: bool, paketti: bool) -> void:
+	ensure_built()
+	if _lokero_tw != null and _lokero_tw.is_valid():
+		_lokero_tw.kill()
+	lokero_ovi.rotation.y = LOKERO_AUKI if auki else 0.0
+	_lokero_kuori.visible = kuori
+	_lokero_paketti.visible = paketti
+
+
+## Toimitus (rikos/kuriiri.gd): ovi aukeaa, kirjekuori lähtee, paketti jää ja ovi painuu kiinni.
+func lokero_toimitus() -> void:
+	lokero_nayta(false, true, false)
+	Sfx.play("rattle", -8.0, 1.3)
+	_lokero_tw = create_tween()
+	_lokero_tw.tween_property(lokero_ovi, "rotation:y", LOKERO_AUKI, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_lokero_tw.tween_interval(0.6)
+	_lokero_tw.tween_callback(func() -> void:
+		_lokero_kuori.visible = false
+		_lokero_paketti.visible = true
+		Sfx.play("cloth", -8.0))
+	_lokero_tw.tween_interval(0.9)
+	_lokero_tw.tween_property(lokero_ovi, "rotation:y", 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_lokero_tw.tween_callback(func() -> void: Sfx.play("door_close", -9.0, 1.4))
 
 
 ## Puhekupla hahmon pään yllä (virkailija, myyjä tai odottaja).
@@ -308,18 +362,7 @@ func _build_furniture() -> void:
 	ks.position = Vector3(-HALF.x + 0.14, 2.5, -1.6)
 	ks.rotation.y = PI / 2.0
 	# Säilytyslokerot ja WC +X-päädyssä.
-	for i in 3:
-		for j in 4:
-			var lz := -3.6 + i * 0.62
-			B.mesh(self, B.boxm(Vector3(0.5, 0.48, 0.6)), Vector3(HALF.x - 0.35, 0.3 + j * 0.5, lz), Color(0.55, 0.58, 0.6))
-			B.mesh(self, B.boxm(Vector3(0.02, 0.04, 0.12)), Vector3(HALF.x - 0.61, 0.42 + j * 0.5, lz + 0.18), Color(0.85, 0.75, 0.3))
-	var lb := StaticBody3D.new()
-	lb.position = Vector3(HALF.x - 0.35, 1.0, -3.0)
-	lb.add_child(B.box_shape(Vector3(0.6, 2.0, 1.9)))
-	add_child(lb)
-	var lk := B.sign_plate(self, "SÄILYTYS", Color(0.3, 0.32, 0.34), Color.WHITE, 0.2, 30)
-	lk.position = Vector3(HALF.x - 0.14, 2.45, -3.0)
-	lk.rotation.y = -PI / 2.0
+	_build_lockers()
 	B.mesh(self, B.boxm(Vector3(0.06, 2.1, 1.0)), Vector3(HALF.x - 0.14, 1.05, 1.2), Color(0.35, 0.45, 0.4))  # WC-ovi
 	B.mesh(self, B.boxm(Vector3(0.04, 0.05, 0.14)), Vector3(HALF.x - 0.2, 1.0, 0.85), Color(0.8, 0.8, 0.82))
 	var wc := B.sign_plate(self, "WC", Color(0.97, 0.97, 0.95), Color(0.1, 0.1, 0.1), 0.22, 36)
@@ -328,6 +371,86 @@ func _build_furniture() -> void:
 	# Matkalaukku ja kassi odottajien vieressä.
 	B.mesh(self, B.boxm(Vector3(0.45, 0.6, 0.22)), Vector3(4.9, 0.3, -2.7), Color(0.45, 0.2, 0.15))
 	B.mesh(self, B.boxm(Vector3(0.4, 0.3, 0.25)), Vector3(-0.3, 0.15, 1.15), Color(0.2, 0.35, 0.25))
+
+
+## Säilytyslokerot (ks. LOKERO_*): tumma runko, harmaat peltiovet raoin, messinkinen numerolaatta, lukko ja vapaissa
+## lokeroissa avain oranssilla nupilla. Lokero 14 on ontto: runko jätetään sen kohdalta pois, ja ovi on saranasolmussa.
+func _build_lockers() -> void:
+	var casing := Color(0.27, 0.29, 0.31)
+	var door := Color(0.6, 0.63, 0.65)
+	var brass := Color(0.8, 0.68, 0.32)
+	var front := LOKERO_X - 0.25  # rungon etupinta
+	var y0 := 0.05  # alimman rivin alareuna (sokkeli)
+	var top := y0 + LOKERO_RIVIT * LOKERO_H
+	var z_lo := LOKERO_Z0 - LOKERO_W / 2.0
+	var z_hi := z_lo + LOKERO_SARAKKEET * LOKERO_W
+	var c14 := LOKERO_14
+	var z14 := LOKERO_Z0 + c14.x * LOKERO_W
+	var y14 := y0 + (LOKERO_RIVIT - 1 - c14.y + 0.5) * LOKERO_H
+	# Runko: sarakkeet ennen lokeron 14 saraketta yhtenä, sen sarake lokeron ala- ja yläpuolelta.
+	var zc := z_lo + c14.x * LOKERO_W
+	B.mesh(self, B.boxm(Vector3(0.5, top, zc - z_lo)), Vector3(LOKERO_X, top / 2.0, (z_lo + zc) / 2.0), casing)
+	var lo_top := y14 - LOKERO_H / 2.0
+	var hi_bot := y14 + LOKERO_H / 2.0
+	B.mesh(self, B.boxm(Vector3(0.5, lo_top, LOKERO_W)), Vector3(LOKERO_X, lo_top / 2.0, z14), casing)
+	B.mesh(self, B.boxm(Vector3(0.5, top - hi_bot, LOKERO_W)), Vector3(LOKERO_X, (top + hi_bot) / 2.0, z14), casing)
+	if c14.x < LOKERO_SARAKKEET - 1:
+		B.mesh(self, B.boxm(Vector3(0.5, top, z_hi - zc - LOKERO_W)), Vector3(LOKERO_X, top / 2.0, (zc + LOKERO_W + z_hi) / 2.0), casing)
+	# Lokeron 14 sisus: takaseinä ja sivuseinä (+Z), pohja ja katto ovat rungon paloja.
+	B.mesh(self, B.boxm(Vector3(0.02, LOKERO_H, LOKERO_W)), Vector3(LOKERO_X + 0.23, y14, z14), casing.darkened(0.45))
+	B.mesh(self, B.boxm(Vector3(0.5, LOKERO_H, 0.02)), Vector3(LOKERO_X, y14, z14 + LOKERO_W / 2.0 - 0.01), casing.darkened(0.2))
+	B.mesh(self, B.boxm(Vector3(0.52, 0.04, z_hi - z_lo + 0.02)), Vector3(LOKERO_X - 0.01, top + 0.02, (z_lo + z_hi) / 2.0), casing.darkened(0.1))
+	B.mesh(self, B.boxm(Vector3(0.04, y0, z_hi - z_lo)), Vector3(front + 0.02, y0 / 2.0, (z_lo + z_hi) / 2.0), Color(0.12, 0.12, 0.13))  # sokkeli
+	var n := 0
+	for c in LOKERO_SARAKKEET:
+		for r in LOKERO_RIVIT:
+			n += 1
+			var z := LOKERO_Z0 + c * LOKERO_W
+			var y := y0 + (LOKERO_RIVIT - 1 - r + 0.5) * LOKERO_H
+			var parent: Node3D = self
+			var at := Vector3(front - 0.012, y, z)
+			if Vector2i(c, r) == c14:
+				lokero_ovi = Node3D.new()
+				lokero_ovi.name = "Lokero14"
+				lokero_ovi.position = Vector3(front - 0.012, y, z - LOKERO_W / 2.0 + 0.02)  # sarana -Z-reunassa
+				add_child(lokero_ovi)
+				parent = lokero_ovi
+				at = Vector3(0, 0, LOKERO_W / 2.0 - 0.02)
+			B.mesh(parent, B.boxm(Vector3(0.02, LOKERO_H - 0.04, LOKERO_W - 0.04)), at, door)
+			B.mesh(parent, B.boxm(Vector3(0.006, 0.012, LOKERO_W - 0.12)), at + Vector3(-0.012, 0.16, 0), door.lightened(0.15))  # prässätty ura
+			B.mesh(parent, B.boxm(Vector3(0.006, 0.012, LOKERO_W - 0.12)), at + Vector3(-0.012, -0.17, 0), door.darkened(0.1))
+			var plate := B.sign_plate(parent, str(n), brass, Color(0.12, 0.1, 0.06), 0.1, 28, brass.darkened(0.3))
+			plate.scale = Vector3.ONE * 0.35
+			plate.rotation.y = -PI / 2.0
+			plate.position = at + Vector3(-0.014, 0.1, -0.12)
+			var lock_at := at + Vector3(-0.016, 0.0, 0.21)
+			B.mesh(parent, B.cyl(0.018, 0.018, 0.012, 12), lock_at, Color(0.7, 0.7, 0.72), Vector3(0, 0, 90))
+			B.mesh(parent, B.boxm(Vector3(0.014, 0.05, 0.016)), lock_at + Vector3(-0.006, -0.06, 0), brass)  # vedin
+			if Vector2i(c, r) != c14:  # vapaan lokeron avain lukossa (lokeron 14 avain on paketin pohjassa)
+				B.mesh(parent, B.boxm(Vector3(0.03, 0.012, 0.004)), lock_at + Vector3(-0.02, 0, 0), Color(0.75, 0.72, 0.6))
+				B.mesh(parent, B.boxm(Vector3(0.012, 0.03, 0.026)), lock_at + Vector3(-0.04, 0, 0), Color(0.95, 0.45, 0.1))
+	# Lokeron 14 sisältö: kirjekuori nojaa takaseinään, paketti pohjalla (näkyvissä vasta toimituksen jälkeen).
+	_lokero_kuori = Node3D.new()
+	_lokero_kuori.position = Vector3(LOKERO_X + 0.17, y14 - LOKERO_H / 2.0 + 0.08, z14)
+	_lokero_kuori.rotation.z = -0.25
+	add_child(_lokero_kuori)
+	B.mesh(_lokero_kuori, B.boxm(Vector3(0.012, 0.12, 0.23)), Vector3.ZERO, Color(0.86, 0.76, 0.55))
+	B.mesh(_lokero_kuori, B.boxm(Vector3(0.004, 0.035, 0.23)), Vector3(-0.007, 0.04, 0), Color(0.78, 0.68, 0.47))  # läppä
+	_lokero_paketti = Node3D.new()
+	_lokero_paketti.position = Vector3(LOKERO_X - 0.03, y14 - LOKERO_H / 2.0 + 0.09, z14 - 0.02)
+	add_child(_lokero_paketti)
+	var kraft := Color(0.62, 0.45, 0.28)
+	B.mesh(_lokero_paketti, B.boxm(Vector3(0.24, 0.14, 0.3)), Vector3.ZERO, kraft)
+	B.mesh(_lokero_paketti, B.boxm(Vector3(0.245, 0.145, 0.05)), Vector3.ZERO, Color(0.7, 0.7, 0.68))  # jeesusteippi
+	B.mesh(_lokero_paketti, B.boxm(Vector3(0.05, 0.145, 0.305)), Vector3.ZERO, Color(0.7, 0.7, 0.68))
+	_lokero_paketti.visible = false
+	var lb := StaticBody3D.new()
+	lb.position = Vector3(LOKERO_X, 1.0, (z_lo + z_hi) / 2.0)
+	lb.add_child(B.box_shape(Vector3(0.6, 2.0, z_hi - z_lo)))
+	add_child(lb)
+	var lk := B.sign_plate(self, "SÄILYTYSLOKEROT", Color(0.3, 0.32, 0.34), Color.WHITE, 0.2, 30)
+	lk.position = Vector3(HALF.x - 0.14, 2.5, (z_lo + z_hi) / 2.0)
+	lk.rotation.y = -PI / 2.0
 
 
 func _build_people() -> void:

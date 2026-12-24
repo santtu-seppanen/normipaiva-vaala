@@ -1,10 +1,11 @@
-## Vanha tavaramakasiini aseman takana (Vaala world.gd, Vaala vaala.gd): punamultalaudoitus haalistunut ja
+## Vanha tavaramakasiini aseman takana (Vaala, vaala.gd): punamultalaudoitus haalistunut ja
 ## lohkeillut, ikkunat lankutettu, huopakatto, kivijalka ja lastauslaituri radan puolella, kadun puolella ketjulla
 ## lukitut liukuovet. Länsipäädyssä portaiden päällä teräksinen takaovi kurkistusluukkuineen ja punainen lamppu
 ## häkissä: siellä pelataan rasvanappia (main.gd _makasiini_logic, rasvanappi_game.gd).
 ## Paikallinen kehys: X radan suuntaan, -Z radan puoli, takaovi -X-päädyssä. Kivijalka ulottuu 1 m maan alle.
 
 const B := preload("res://scripts/build.gd")
+const Kaljakori := preload("res://scripts/kaljakori.gd")
 const StationBuild := preload("res://scripts/station_build.gd")
 
 const L := 13.0
@@ -145,9 +146,10 @@ static func build(root: Node3D) -> void:
 	B.box(root, Vector3(1.0, 1.1, 1.6), Vector3(dx - 0.8, 0.55, -1.6), Color(0.2, 0.38, 0.22))
 	batch.add(Vector3(1.05, 0.08, 1.65), Vector3(dx - 0.8, 1.14, -1.6), Color(0.15, 0.3, 0.17), Basis(Vector3(0, 0, 1), -0.08))
 	for i in 4:
-		var cp := Vector3(dx - 0.6 - (i % 2) * 0.45, 0.16 + (i / 2) * 0.32, 2.6 + (i % 2) * 0.05)
-		batch.add(Vector3(0.4, 0.3, 0.3), cp, Color(0.85, 0.65, 0.12))
-		batch.add(Vector3(0.36, 0.02, 0.26), cp + Vector3(0, 0.15, 0), Color(0.3, 0.22, 0.05))
+		var kori := Kaljakori.rakenna(root, Color(0.78, 0.55, 0.06), "KONTIO")  # keltaiset korit kahdessa pinossa
+		kori.position = Vector3(dx - 0.6 - (i % 2) * 0.45, (i / 2) * (Kaljakori.KOKO.y - 0.002), 2.6 + (i % 2) * 0.05)
+		kori.rotation.y = [0.05, -0.08, -0.04, 0.1][i]
+		kori.visibility_range_end = 90.0
 	batch.add(Vector3(0.12, 1.2, 0.8), Vector3(dx - 0.12, 0.6, 3.0), Color(0.6, 0.5, 0.35), Basis(Vector3(0, 0, 1), 0.12))
 	batch.add(Vector3(0.18, 0.25, 0.18), Vector3(dx - 1.0, 0.12, 0.2), Color(0.5, 0.5, 0.48))
 	batch.commit(root)
@@ -163,7 +165,7 @@ class Parts:
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			_st[key] = [st, color]
-		(_st[key][0] as SurfaceTool).append_from(m, 0, xf)
+		(_st[key][0] as SurfaceTool).append_from(B.Verkot.kuori(m), 0, xf)
 
 	func box(size: Vector3, pos: Vector3, color: Color, basis := Basis()) -> void:
 		add(B.boxm(size), Transform3D(basis, pos), color)

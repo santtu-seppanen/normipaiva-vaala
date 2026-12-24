@@ -6,6 +6,9 @@ extends RefCounted
 const OUTLINE := Color(0.08, 0.06, 0.05, 0.9)
 
 
+const Roiskeet := preload("res://scripts/roiskeet.gd")
+
+
 ## Pyöristetty laatikko varjolla ja valinnaisella reunuksella.
 static func box(ci: CanvasItem, r: Rect2, col: Color, radius := 8, shadow := 0, border := Color(0, 0, 0, 0), bw := 0) -> void:
 	var sb := StyleBoxFlat.new()
@@ -77,11 +80,9 @@ static func wood(ci: CanvasItem, r: Rect2, col: Color, plank := 70.0, seed_i := 
 			ci.draw_line(pr.position, pr.position + Vector2(0, r.size.y), col.darkened(0.45), 2.0)
 
 
-## Valokeila tai lampun hehku: säteittäinen läpikuultava ympyräsarja.
+## Valokeila tai lampun hehku: pehmeä säteittäinen liukuma.
 static func glow(ci: CanvasItem, c: Vector2, rad: float, col: Color) -> void:
-	for k in 8:
-		var t := 1.0 - k / 8.0
-		ci.draw_circle(c, rad * t, Color(col.r, col.g, col.b, col.a * 0.14))
+	Roiskeet.tapla(ci, c, rad, Color(col.r, col.g, col.b, minf(col.a * 0.75, 1.0)))
 
 
 ## Kyltti: levy, reunus, ruuvit kulmissa ja teksti keskellä.
@@ -101,11 +102,15 @@ static func sign(ci: CanvasItem, r: Rect2, text: String, bg: Color, fg: Color, s
 ## Puhekupla: valkoinen pyöristetty laatikko ja nokka kohti puhujaa.
 static func bubble(ci: CanvasItem, r: Rect2, tail: Vector2, text: String, size := 22) -> void:
 	var base := Vector2(clampf(tail.x, r.position.x + 20, r.end.x - 20), r.end.y if tail.y > r.end.y else r.position.y)
-	ci.draw_colored_polygon(PackedVector2Array([base + Vector2(-12, 0), base + Vector2(12, 0), tail]), Color.WHITE)
+	var u := Vector2(1, 0)  # nuolen tyven suunta
+	if tail.y >= r.position.y and tail.y <= r.end.y and (tail.x < r.position.x or tail.x > r.end.x):  # puhuja kuplan sivulla
+		base = Vector2(r.position.x if tail.x < r.position.x else r.end.x, clampf(tail.y, r.position.y + 20, maxf(r.position.y + 20, r.end.y - 20)))
+		u = Vector2(0, 1)
+	ci.draw_colored_polygon(PackedVector2Array([base - u * 12, base + u * 12, tail]), Color.WHITE)
 	box(ci, r, Color.WHITE, 14, 4, OUTLINE, 2)
-	ci.draw_line(base + Vector2(-12, 0), tail, OUTLINE, 2.0)
-	ci.draw_line(base + Vector2(12, 0), tail, OUTLINE, 2.0)
-	ci.draw_line(base + Vector2(-10, 0), base + Vector2(10, 0), Color.WHITE, 3.0)
+	ci.draw_line(base - u * 12, tail, OUTLINE, 2.0)
+	ci.draw_line(base + u * 12, tail, OUTLINE, 2.0)
+	ci.draw_line(base - u * 10, base + u * 10, Color.WHITE, 3.0)
 	ci.draw_string(ThemeDB.fallback_font, r.position + Vector2(0, r.size.y / 2.0 + size * 0.35), text, HORIZONTAL_ALIGNMENT_CENTER,
 		r.size.x, size, Color(0.1, 0.08, 0.06))
 
@@ -207,6 +212,28 @@ const LINE := Color(0.62, 0.72, 0.85, 0.55)
 const MARGIN := Color(0.85, 0.35, 0.35, 0.6)
 const NOTE_INK := Color(0.14, 0.17, 0.4)
 const LEATHER := Color(0.36, 0.2, 0.12)
+
+
+## C-kasetti alueeseen r: kuori, värillinen etiketti nimineen, ikkuna ja kaksi kelaa (kulma = kelojen kiertymä).
+static func kasetti(ci: CanvasItem, r: Rect2, nimi: String, vari: Color, kulma := 0.0, font: Font = null) -> void:
+	var u := r.size.y / 50.0
+	box(ci, r, Color(0.13, 0.13, 0.14), int(4 * u), 0, OUTLINE, 1)
+	var et := Rect2(r.position + Vector2(5, 4) * u, Vector2(r.size.x - 10 * u, 32 * u))
+	box(ci, et, Color(0.96, 0.95, 0.9), int(2 * u))
+	ci.draw_rect(Rect2(et.position + Vector2(0, 13 * u), Vector2(et.size.x, 19 * u)), vari)
+	if nimi != "":
+		var f := font if font != null else ThemeDB.fallback_font
+		ci.draw_string(f, et.position + Vector2(3 * u, 10.5 * u), nimi, HORIZONTAL_ALIGNMENT_LEFT, et.size.x - 6 * u, maxi(6, int(10 * u)), Color(0.1, 0.12, 0.3))
+	var kesk := et.position + Vector2(et.size.x / 2.0, 22.5 * u)
+	box(ci, Rect2(kesk - Vector2(25, 7) * u, Vector2(50, 14) * u), Color(0.09, 0.08, 0.08), int(6 * u))
+	for s: float in [-1.0, 1.0]:
+		var c := kesk + Vector2(s * 16 * u, 0)
+		ci.draw_circle(c, 5.5 * u, Color(0.93, 0.93, 0.9))
+		for k in 3:
+			var d := Vector2.from_angle(kulma + k * TAU / 3.0)
+			ci.draw_line(c + d * 1.5 * u, c + d * 5.0 * u, Color(0.1, 0.1, 0.1), maxf(1.0, 1.4 * u))
+	ci.draw_colored_polygon(PackedVector2Array([r.position + Vector2(r.size.x * 0.24, r.size.y - 1), r.position + Vector2(r.size.x * 0.29, 39 * u),
+		r.position + Vector2(r.size.x * 0.71, 39 * u), r.position + Vector2(r.size.x * 0.76, r.size.y - 1)]), Color(0.22, 0.22, 0.24))
 
 
 static func notebook_rect(size: Vector2) -> Rect2:

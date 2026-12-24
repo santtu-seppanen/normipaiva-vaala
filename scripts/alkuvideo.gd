@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Alkuvideo latauksen aikana (käynnistys ja "Uusi peli"): toistaa alun välianimaatiosta (alkukohtaus.gd) tallennetun
-## videon assets/video/alkuvideo.ogv, kun main.gd _ready rakentaa maailmaa. Alareunassa ohut latauspalkki.
+## videon assets/video/alkuvideo.ogv, kun main.gd _ready rakentaa maailmaa. Latauspalkki näkyy vasta, jos video on
+## päättynyt tai ohitettu ennen kuin lataus on valmis.
 ## Videon loppu (nimiruutu) jää ruutuun, kunnes lataus on valmis (set_loaded); sen jälkeen video päättyy itsestään
 ## tai ohitetaan (interact, Esc, välilyönti, hiiri tai kosketus). Ennen latausta ohitus pysäyttää videon ja jättää
 ## latauspalkin mustalle. Ilman videotiedostoa finished tulee heti latauksen jälkeen.
@@ -11,6 +12,7 @@ signal finished
 const HintBar := preload("res://scripts/hint_bar.gd")
 const VIDEO := "res://assets/video/alkuvideo.ogv"
 const FADE := 0.45
+const MERKKI_VIIVE := 0.6  # s: latausmerkki vasta, kun videon jälkeen on odotettu näin kauan
 
 var loaded := false
 var load_text := "Ladataan"
@@ -25,11 +27,13 @@ var _ending := -1.0  # loppuhäivytyksen alku (s), -1 = ei
 var _t := 0.0
 var _skipped := false
 var _done := false
+var _odotus_alku := -1  # ms: video päättyi tai ohitettiin ennen latausta (latausmerkin viive)
 
 
 func _ready() -> void:
 	layer = 101
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Sfx.music_stop(0.3)  # valikon tunnari (autoload) soisi muuten kentän uudelleenlatauksen yli videon päällä
 	var bg := ColorRect.new()
 	bg.color = Color.BLACK
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -49,10 +53,11 @@ func _ready() -> void:
 	_label = Label.new()
 	_label.add_theme_font_size_override("font_size", 16)
 	_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_label)
 	_fade = _rect(Color(0, 0, 0, 0))
-	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)  # koko ruutu heti (pelkkä anchors-preset puussa jättää koon 0)
 	_keys = HintBar.new()
 	_keys.compact = true
 	_keys.visible = false
@@ -74,6 +79,12 @@ func has_video() -> bool:
 func progress(text: String, frac: float) -> void:
 	load_text = text
 	load_frac = frac
+
+
+## Video on päättynyt (nimiruutu jää ruutuun), ohitettu tai sitä ei ole: pääsäiettä jumittavat latausvaiheet saavat
+## alkaa (main.gd _odota_alkuvideota), eikä latauspalkki enää peitä videota.
+func vapaa() -> bool:
+	return _skipped or not has_video() or not _player.is_playing()
 
 
 func set_loaded() -> void:
@@ -113,14 +124,26 @@ func _process(delta: float) -> void:
 	if loaded and _ending < 0.0 and has_video() and not _player.is_playing():
 		_finish()
 	var sz := get_viewport().get_visible_rect().size
-	_bar_bg.position = Vector2(0, sz.y - 8)
-	_bar_bg.size = Vector2(sz.x, 8)
+	_bar_bg.position = Vector2(0, sz.y - 4)
+	_bar_bg.size = Vector2(sz.x, 4)
 	_bar.position = _bar_bg.position
-	_bar.size = Vector2(sz.x * load_frac, 8)
-	_label.position = Vector2(16, sz.y - 34)
-	_label.text = "" if loaded else load_text + "..."
-	_bar_bg.visible = not loaded
-	_bar.visible = not loaded
+	_bar.size = Vector2(sz.x * load_frac, 4)
+	# Latausmerkki vasta, kun video on päättynyt tai ohitettu eikä lataus ole valmis, ja viiveellä (MERKKI_VIIVE):
+	# videon aikana ja lyhyessä odotuksessa ei näytetä turhaan, että jotain ladataan. Aika seinäkellosta, koska
+	# latausvaiheet voivat pysäyttää ruudun.
+	var odottaa := not loaded and vapaa()
+	if not odottaa:
+		_odotus_alku = -1
+	elif _odotus_alku < 0:
+		_odotus_alku = Time.get_ticks_msec()
+	var merkki := odottaa and Time.get_ticks_msec() - _odotus_alku >= MERKKI_VIIVE * 1000.0
+	_bar_bg.visible = merkki
+	_bar.visible = merkki
+	_label.visible = merkki
+	if merkki:
+		_label.text = "Ladataan" + ".".repeat(1 + (Time.get_ticks_msec() / 400) % 3)
+		_label.size = Vector2(220, 24)
+		_label.position = Vector2(sz.x - 220 - 20, sz.y - 34)
 	_keys.visible = loaded and _ending < 0.0
 	if _keys.visible:
 		_keys.set_text(Settings.cap("interact") + " Ohita")

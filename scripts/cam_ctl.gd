@@ -14,6 +14,9 @@ const RECENTER_AFTER := 1.8
 
 var fps := false
 var yaw := 0.0  # poikkeama suunnasta, jonne pelaaja katsoo
+## Lepokulma, johon yaw palaa (0 = pelaajan takana). Kutsuja asettaa sen ennen jokaista update_camera-kutsua
+## (on_foot.gd: istuessa kannolla viistosti edestä, V-336); kutsu nollaa sen, joten ajoneuvot saavat aina 0.
+var rest_yaw := 0.0
 var pitch := -0.12
 var _idle := 99.0
 var need_mouse := false  # minipeli tähtää hiirellä asetuksesta riippumatta
@@ -107,13 +110,15 @@ func mark_own_body(node: Node) -> void:
 func update_camera(cam: Camera3D, target: Node3D, eye: Vector3, dist: float, height: float, moving: bool,
 		delta: float, snap := false, shake := Vector3.ZERO) -> void:
 	var heading := target.global_rotation.y
+	var rest := rest_yaw
+	rest_yaw = 0.0
 	cam.fov = Settings.get_v("fov")
 	cam.far = Settings.view_far()
 	if not _looking() and not Touch.active:
-		yaw = lerp_angle(yaw, 0.0, 1.0 - exp(-4.0 * delta))
+		yaw = lerp_angle(yaw, rest, 1.0 - exp(-4.0 * delta))
 		pitch = lerpf(pitch, 0.0 if fps else -0.12, 1.0 - exp(-4.0 * delta))
 	elif not fps and moving and not steering() and _idle > RECENTER_AFTER and Settings.get_v("auto_recenter"):
-		yaw = lerp_angle(yaw, 0.0, 1.0 - exp(-2.0 * delta))
+		yaw = lerp_angle(yaw, rest, 1.0 - exp(-2.0 * delta))
 		pitch = lerpf(pitch, -0.12, 1.0 - exp(-2.0 * delta))
 	var full_mask := 0xFFFFF
 	if fps:

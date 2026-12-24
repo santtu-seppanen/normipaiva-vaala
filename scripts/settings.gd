@@ -38,17 +38,17 @@ const KEY_ROWS := [
 	[["journal"], "Päiväkirja (vihkon tarinasivu)", [KEY_O, 0, 0]],
 	[["guide"], "Matkaopas", [KEY_B, 0, 0]],
 	[["camera"], "Kamera (FPS / 3. persoona)", [KEY_V, 0, 0]],
-	[["headphones"], "Kuulokkeet päähän / pois", [KEY_H, 0, 0]],
-	[["next_song"], "Kuulokkeet ja puhelin: seuraava biisi", [KEY_N, 0, 0]],
+	[["headphones"], "Walkman: soita / seis", [KEY_H, 0, 0]],
+	[["next_song"], "Walkman: seuraava kasetti", [KEY_N, 0, 0]],
 	[["phone"], "Puhelin: soita / tauko", [KEY_P, 0, 0]],
 	[["phone_volume"], "Puhelin: voimakkuus", [KEY_U, 0, 0]],
 	[["punch"], "Tappelu: lyönti", [KEY_J, 0, 0]],
 	[["kick"], "Tappelu: potku", [KEY_K, 0, 0]],
 	[["special"], "Tappelu: erikoisisku", [KEY_L, 0, 0]],
 	[["time_fast"], "Kello: kiihdytys päälle / pois", [KEY_G, 0, 0]],
-	[["drone_down"], "Drooni: alas", [KEY_C, KEY_CTRL, 0]],
-	[["drone_home"], "Drooni: kotiin", [KEY_H, 0, 0]],
-	[["drone_photo"], "Drooni: kuva", [KEY_P, KEY_ENTER, 0]],
+	[["drone_down"], "RC-helikopteri: alas", [KEY_C, KEY_CTRL, 0]],
+	[["drone_home"], "RC-helikopteri: Santtu lentää kotiin", [KEY_H, 0, 0]],
+	[["drone_photo"], "RC-helikopteri: kuva", [KEY_P, KEY_ENTER, 0]],
 ]
 const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "Hiiri vasen", MOUSE_BUTTON_RIGHT: "Hiiri oikea", MOUSE_BUTTON_MIDDLE: "Rullan painallus",
 	MOUSE_BUTTON_WHEEL_UP: "Rulla ylös", MOUSE_BUTTON_WHEEL_DOWN: "Rulla alas", MOUSE_BUTTON_XBUTTON1: "Hiiri sivu 1",
@@ -88,12 +88,14 @@ var renderer_auto_saved := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for bus in ["SFX", "Ambience", "Music"]:
+	for bus in ["SFX", "Ambience", "Music", "Palaute"]:  # Palaute = audio.gd palaute(), voimakkuus kuten SFX
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, bus)
 			AudioServer.set_bus_send(i, "Master")
+			if bus == "Music":
+				AudioServer.add_bus_effect(i, _vaisto())
 	var cfg := ConfigFile.new()
 	if cfg.load(PATH) != OK and (OS.has_feature("web") or renderer_current() == 1):
 		# Ensimmäinen käynnistys selaimessa tai yhteensopivuusmoottorilla (vanhat koneet): kevyet oletukset, jotka
@@ -114,6 +116,18 @@ func _ready() -> void:
 		renderer_auto_saved = true
 	apply()
 	apply_keys()
+
+
+## Musiikki väistyy palauteäänen (jinglen) ajaksi (voitto n. 7 dB, onnistuminen 5, virhe 3): molemmat ovat
+## sävelmiä, eri tempossa. Mitattu; Godotin kompressorin vaimennus on noin kaksi kertaa suhdeluvun mukainen.
+func _vaisto() -> AudioEffectCompressor:
+	var c := AudioEffectCompressor.new()
+	c.sidechain = "Palaute"
+	c.threshold = -24.0
+	c.ratio = 1.5
+	c.attack_us = 2000.0
+	c.release_ms = 700.0
+	return c
 
 
 ## Käytössä oleva grafiikkamoottori (RENDERERS-indeksi).
@@ -300,7 +314,8 @@ func apply() -> void:
 	win.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if values.render_scale < 0.99 and renderer_current() == 0 \
 		else Viewport.SCALING_3D_MODE_BILINEAR
 	win.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][values.quality]
-	for b in [["Master", "vol_master"], ["SFX", "vol_sfx"], ["Ambience", "vol_ambience"], ["Music", "vol_music"]]:
+	for b in [["Master", "vol_master"], ["SFX", "vol_sfx"], ["Ambience", "vol_ambience"], ["Music", "vol_music"],
+			["Palaute", "vol_sfx"]]:
 		var i := AudioServer.get_bus_index(b[0])
 		if i >= 0:
 			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(values[b[1]], 0.0001)))

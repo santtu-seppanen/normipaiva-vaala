@@ -305,8 +305,8 @@ func _process(delta: float) -> void:
 		_stamp(_noz, delta)
 		_sfx -= delta
 		if _sfx <= 0.0:
-			_sfx = 0.28
-			Sfx.play("whoosh", -12.0 if _paine > 0.25 else -18.0, 1.6 + randf() * 0.2)
+			_sfx = 1.3  # suihkaus kestää noin 2 s: päällekkäin yhtenäinen suhina
+			Sfx.play("spray", -6.0 if _paine > 0.25 else -12.0)
 	_spray.emitting = on
 	_hilma_tick(delta, on)
 	_tex_t -= delta
@@ -318,7 +318,7 @@ func _process(delta: float) -> void:
 		_ok = true
 		_phase = "loppu"
 		_pt = 0.0
-		Sfx.play("win_small", -4.0)
+		Sfx.palaute("onnistuminen")
 		_say_line("Valmis. Kajaanin linnan muurissa on nyt mulkku. Legendaarinen hetki.", 4.0)
 	_keys.set_text("%s [Hiiri] suutin   %s [Hiiri] suihkuta   %s ravista   %s lopeta" % [Settings.cap("forward") + Settings.pair("left", "right"),
 		Settings.cap("interact"), Settings.cap("jump"), Settings.cap("mount")])
@@ -345,7 +345,7 @@ func _hilma_tick(delta: float, on: bool) -> void:
 				_phase = "loppu"
 				_pt = 0.0
 				_ok = false
-				Sfx.play("alert", -2.0)
+				Sfx.palaute("havio")
 				_say_line("Hilma: \"HEI! Mitä sie siellä teet?! Minä luulin, että sie olit kunnon nuori!\"", 4.0)
 				return
 			if _ht <= 0.0:

@@ -10,6 +10,8 @@ extends RefCounted
 
 const B := preload("res://scripts/build.gd")
 const V := preload("res://scripts/vehicles.gd")
+const Osat := preload("res://scripts/auto_osat.gd")
+const Muoto := preload("res://scripts/auto_muoto.gd")
 
 const RED := Color(0.72, 0.14, 0.06)  # traktori ja työkoneet
 const COMBINE_RED := Color(0.78, 0.2, 0.06)
@@ -100,7 +102,7 @@ static func traktori(parent: Node3D) -> Dictionary:
 	var body := Node3D.new()
 	body.name = "Runko"
 	parent.add_child(body)
-	var red := V.paint(RED)
+	var red := Osat.maali(RED, "traktori", -T_WHEELBASE, T_REAR_R * 0.8, 0.0)
 	var dark := _m(Color(0.14, 0.14, 0.15), 0.6, 0.3)
 	var steel := _m(Color(0.42, 0.42, 0.44), 0.45, 0.6)
 	var engine := _m(Color(0.3, 0.3, 0.32), 0.55, 0.4)
@@ -130,7 +132,8 @@ static func traktori(parent: Node3D) -> Dictionary:
 		var lamp := Vector3(sx * 0.4, 1.28, -1.78)
 		_p(body, B.boxm(Vector3(0.12, 0.05, 0.1)), Vector3(sx * 0.33, 1.28, -1.78), red)
 		_p(body, B.cyl(0.085, 0.085, 0.12, 14), lamp, chrome, Vector3(PI / 2.0, 0, 0))
-		_p(body, B.cyl(0.07, 0.07, 0.02, 14), lamp + Vector3(0, 0, -0.06), V.lamp(Color(1.0, 0.97, 0.85)), Vector3(PI / 2.0, 0, 0))
+		_p(body, B.sphere(0.084, 14), lamp + Vector3(0, 0, 0.055), chrome).scale = Vector3(1, 1, 0.7)  # lyhdyn pyöreä selkä
+		Osat.umpio(body, lamp + Vector3(0, 0, -0.061), Vector2(0.148, 0.148), Vector3.ZERO, true)
 	# Pakoputki äänenvaimentimineen ja sadeläppä, esipuhdistin ja polttoainesäiliön korkki.
 	_p(body, B.cyl(0.045, 0.045, 0.85, 10), Vector3(0.17, 1.86, -1.5), dark)
 	_p(body, B.cyl(0.075, 0.075, 0.34, 12), Vector3(0.17, 1.72, -1.5), dark)
@@ -177,15 +180,11 @@ static func traktori(parent: Node3D) -> Dictionary:
 			_p(body, B.boxm(Vector3(0.26, 0.012, 0.03)), Vector3(sx * 0.44, T_PLATE_Y + 0.006, -0.33 + i * 0.14), dark)
 	# Kaarevat takalokasuojat (kaari taka-akselin ympäri, -Z eteen) ja takavalot.
 	for sx in [-1.0, 1.0]:
-		var prev := Vector3.ZERO
-		for k in 9:
-			var th := lerpf(0.25, PI - 0.4, k / 8.0)
-			var q := Vector3(sx * 0.78, T_REAR_R + sin(th) * 0.8, cos(th) * 0.8)
-			if k > 0:
-				V.slab(body, prev, q, 0.44, 0.035, red)
-			prev = q
+		Osat.kaaripelti(body, sx * 0.78, 0.44, 0.818, 0.035, T_REAR_R, 0.0, 0.25, PI - 0.4, red)
 		_p(body, B.boxm(Vector3(0.03, 0.42, 0.75)), Vector3(sx * 0.56, 1.12, 0.06), red)  # sisäsivu
-		_p(body, B.boxm(Vector3(0.07, 0.07, 0.05)), Vector3(sx * 0.78, 1.15, 0.79), V.lamp(Color(0.8, 0.05, 0.03)))
+		# Takavalo lokasuojan pinnassa: 37 astetta akselin vaakatasosta ylös, kaaren säteen (0,818) päässä.
+		var va := 0.64
+		_p(body, B.boxm(Vector3(0.08, 0.07, 0.05)), Vector3(sx * 0.78, T_REAR_R + sin(va) * 0.833, cos(va) * 0.833), Osat.valolasi(Osat.PUNAINEN), Vector3(-va, 0, 0))
 	# Etuakseli ja keskinivel.
 	_p(body, B.boxm(Vector3(1.32, 0.1, 0.12)), Vector3(0, T_FRONT_R, -T_WHEELBASE), steel)
 	_p(body, B.boxm(Vector3(0.2, 0.2, 0.3)), Vector3(0, T_FRONT_R + 0.12, -T_WHEELBASE), engine)
@@ -202,7 +201,7 @@ static func traktori(parent: Node3D) -> Dictionary:
 	for sx in [-1.0, 1.0]:
 		_p(body, B.boxm(Vector3(0.08, 0.9, 0.16)), Vector3(sx * 0.5, 1.08, -0.38), red)
 		_p(body, B.boxm(Vector3(0.12, 0.12, 0.3)), Vector3(sx * 0.48, 0.66, -0.38), red)
-	_merge(body, "traktori")
+	V._merge_parts(body, 0, "kaisua/traktori", Muoto.pehmea("traktori"))
 	_rim(body, T_WHEEL, T_WHEEL_TILT, 0.17, 0.2, black)
 	# Pyörät: takana kuviopinnat (rivit vinoon), edessä ohjausnivelet.
 	var rim := V.paint(Color(0.82, 0.8, 0.76))
@@ -221,11 +220,11 @@ static func traktori(parent: Node3D) -> Dictionary:
 	loader.name = "Kuormain"
 	loader.position = T_LOADER
 	parent.add_child(loader)
-	var arm_mat := red
+	var arm_mat := Osat.maali(RED, "kuormain", 50.0, 0.3)
 	for sx in [-1.0, 1.0]:
 		var a := Vector3(sx * 0.5, 0, 0)
 		var bend := Vector3(sx * 0.5, -0.28, -1.36)
-		var tip := Vector3(sx * 0.5, T_SPEAR_LOW.y - T_LOADER.y + 0.05, T_SPEAR_LOW.z - T_LOADER.z + 0.45)
+		var tip := Vector3(sx * 0.5, T_SPEAR_LOW.y - T_LOADER.y + 0.05, T_SPEAR_LOW.z - T_LOADER.z + 0.52)  # levyn taakse: pää pisti levystä läpi
 		_beam(loader, a, bend, 0.08, 0.12, arm_mat)
 		_beam(loader, bend, tip, 0.08, 0.12, arm_mat)
 		_tube(loader, Vector3(sx * 0.56, -0.72, -0.18), Vector3(sx * 0.56, -0.2, -0.95), 0.04, _m(Color(0.86, 0.87, 0.89), 0.3, 0.6))
@@ -237,7 +236,7 @@ static func traktori(parent: Node3D) -> Dictionary:
 	loader.add_child(spear)
 	_p(spear, B.boxm(Vector3(1.2, 0.7, 0.06)), Vector3(0, 0.12, 0), _m(Color(0.16, 0.16, 0.17), 0.6, 0.3))
 	for sx in [-0.42, 0.42]:
-		_p(spear, B.boxm(Vector3(0.08, 0.7, 0.1)), Vector3(sx, 0.12, 0.02), arm_mat)
+		_p(spear, B.boxm(Vector3(0.08, 0.72, 0.1)), Vector3(sx, 0.12, 0.035), arm_mat)  # levyn takana: samassa tasossa pinnat välkkyivät
 	_tube(spear, Vector3(0, 0, 0), Vector3(0, 0, -1.05), 0.025, steel)
 	_p(spear, B.cyl(0.0, 0.025, 0.12, 8), Vector3(0, 0, -1.11), steel, Vector3(-PI / 2.0, 0, 0))
 	for sx in [-0.38, 0.38]:
@@ -384,13 +383,13 @@ static func puimuri(parent: Node3D) -> Dictionary:
 ## Työkoneen tiedot: kiinnitys ("nostin" = kolmipiste jäykästi, "aisa" = vetoaisa, perävaunu seuraa), työalue
 ## koneen kehyksessä (keskipiste, puolileveys sivulle, puolipituus ajosuuntaan), akselin etäisyys (aisa) ja nimi.
 const IMPLEMENTS := {
-	"niittokone": {"name": "Niittokone", "mount": "nostin", "work": "niitto", "c": Vector3(2.05, 0, 0.9), "hw": 1.75, "hl": 0.35, "speed": 4.2},
-	"karhotin": {"name": "Karhotin", "mount": "nostin", "work": "karhous", "c": Vector3(0, 0, 1.75), "hw": 3.0, "hl": 1.2, "speed": 4.2},
-	"paalain": {"name": "Paalain", "mount": "aisa", "work": "paalaus", "c": Vector3(0, 0, 1.95), "hw": 0.95, "hl": 0.35, "axle": 2.7, "speed": 3.6},
-	"aura": {"name": "Aura", "mount": "nostin", "work": "kynto", "c": Vector3(0.9, 0, 1.6), "hw": 1.5, "hl": 0.6, "speed": 3.6},
-	"aes": {"name": "Äes", "mount": "nostin", "work": "aestys", "c": Vector3(0, 0, 1.15), "hw": 2.25, "hl": 0.8, "speed": 4.2},
-	"kylvokone": {"name": "Kylvökone", "mount": "nostin", "work": "kylvo", "c": Vector3(0, 0, 1.05), "hw": 2.0, "hl": 0.45, "speed": 3.6},
-	"perakarry": {"name": "Viljakärry", "mount": "aisa", "work": "", "c": Vector3.ZERO, "hw": 0.0, "hl": 0.0, "axle": 4.3, "speed": 7.0},
+	"niittokone": {"name": "Niittokone", "gen": "niittokoneen", "mount": "nostin", "work": "niitto", "c": Vector3(2.05, 0, 0.9), "hw": 1.75, "hl": 0.35, "speed": 4.2},
+	"karhotin": {"name": "Karhotin", "gen": "karhottimen", "mount": "nostin", "work": "karhous", "c": Vector3(0, 0, 1.75), "hw": 3.0, "hl": 1.2, "speed": 4.2},
+	"paalain": {"name": "Paalain", "gen": "paalaimen", "mount": "aisa", "work": "paalaus", "c": Vector3(0, 0, 1.95), "hw": 0.95, "hl": 0.35, "axle": 2.7, "speed": 3.6},
+	"aura": {"name": "Aura", "gen": "auran", "mount": "nostin", "work": "kynto", "c": Vector3(0.9, 0, 1.6), "hw": 1.5, "hl": 0.6, "speed": 3.6},
+	"aes": {"name": "Äes", "gen": "äkeen", "mount": "nostin", "work": "aestys", "c": Vector3(0, 0, 1.15), "hw": 2.25, "hl": 0.8, "speed": 4.2},
+	"kylvokone": {"name": "Kylvökone", "gen": "kylvökoneen", "mount": "nostin", "work": "kylvo", "c": Vector3(0, 0, 1.05), "hw": 2.0, "hl": 0.45, "speed": 3.6},
+	"perakarry": {"name": "Viljakärry", "gen": "viljakärryn", "mount": "aisa", "work": "", "c": Vector3.ZERO, "hw": 0.0, "hl": 0.0, "axle": 4.3, "speed": 7.0},
 }
 
 
@@ -991,6 +990,11 @@ static func konevaja(parent: Node3D) -> Dictionary:
 ## Viljankuivuri: punainen lautarakennus valkoisin nurkkalaudoin, korkea elevaattori kuljetinpäineen, uuni ja
 ## piippu kyljessä, edessä vastaanottosuppilo (betonilaatta ja ritilä). Palauttaa {"root", "pit": suppilon
 ## keskipiste paikallisesti}.
+const KUIVURI_JALKA := 1.5
+## Kuivurin pohja paikallisesti (rakennus, uuni ja vastaanottosuppilo): kaisua.gd sijoittaa ylimmän maan mukaan.
+const KUIVURI_POHJA := [Vector2(-3.1, -2.6), Vector2(6.7, -2.6), Vector2(6.7, 4.0), Vector2(-3.1, 4.0)]
+
+
 static func kuivuri(parent: Node3D) -> Dictionary:
 	var root := Node3D.new()
 	parent.add_child(root)
@@ -999,7 +1003,10 @@ static func kuivuri(parent: Node3D) -> Dictionary:
 	var L := 6.0
 	var W := 5.0
 	var H := 5.2
-	_p(root, B.boxm(Vector3(L + 0.2, 0.35, W + 0.2)), Vector3(0, -0.1, 0), _m(Color(0.55, 0.55, 0.53), 0.95))
+	# Kuivuri on rinteessä ylimmän maan tasossa (kaisua.gd _place_ylin): laatta, elevaattori, uuni ja suppilon
+	# laatta jatkuvat KUIVURI_JALKA verran alas, ettei alarinteen puoli jää ilmaan.
+	var jalka := KUIVURI_JALKA
+	_p(root, B.boxm(Vector3(L + 0.2, 0.35 + jalka, W + 0.2)), Vector3(0, -0.1 - jalka / 2.0, 0), _m(Color(0.55, 0.55, 0.53), 0.95))
 	_board_wall(root, Vector3(-L / 2.0, 0, -W / 2.0), 0.0, L, H, red, Vector2(2.2, 3.4), 2.2)
 	_board_wall(root, Vector3(L / 2.0, 0, W / 2.0), PI, L, H, red)
 	_board_wall(root, Vector3(-L / 2.0, 0, W / 2.0), PI / 2.0, W, H, red)
@@ -1013,18 +1020,22 @@ static func kuivuri(parent: Node3D) -> Dictionary:
 	_gable_roof(root, Vector3(0, H, 0), L, W, 1.6, 0.4, Color(0.18, 0.18, 0.2))
 	# Elevaattori: kaksi kuljetinputkea ja pää, kouru katolle.
 	var ex := L / 2.0 + 0.6
-	_p(root, B.boxm(Vector3(0.5, 9.2, 0.35)), Vector3(ex, 4.6, -1.2), _m(Color(0.7, 0.7, 0.72), 0.4, 0.6))
+	_p(root, B.boxm(Vector3(0.5, 9.2 + jalka, 0.35)), Vector3(ex, 4.6 - jalka / 2.0, -1.2), _m(Color(0.7, 0.7, 0.72), 0.4, 0.6))
 	_p(root, B.boxm(Vector3(0.8, 0.8, 0.6)), Vector3(ex, 9.4, -1.2), _m(Color(0.7, 0.7, 0.72), 0.4, 0.6))
 	_tube(root, Vector3(ex - 0.3, 9.2, -1.2), Vector3(0.5, H + 1.5, -1.2), 0.12, _m(Color(0.7, 0.7, 0.72), 0.4, 0.6))
 	for i in 8:
 		_p(root, B.boxm(Vector3(0.6, 0.04, 0.45)), Vector3(ex, 1.0 + i * 1.1, -1.2), _m(Color(0.5, 0.5, 0.52), 0.4, 0.6))
 	# Uuni ja piippu.
-	_p(root, B.boxm(Vector3(1.4, 1.6, 1.4)), Vector3(0.8, 0.8, W / 2.0 + 0.75), _m(Color(0.35, 0.35, 0.37), 0.5, 0.5))
+	_p(root, B.boxm(Vector3(1.4, 1.6 + jalka, 1.4)), Vector3(0.8, 0.8 - jalka / 2.0, W / 2.0 + 0.75), _m(Color(0.35, 0.35, 0.37), 0.5, 0.5))
 	_p(root, B.cyl(0.16, 0.16, 6.0, 12), Vector3(1.2, 3.8, W / 2.0 + 1.0), _m(Color(0.15, 0.15, 0.16), 0.6, 0.4))
 	# Vastaanottosuppilo: betonilaatta, ritilä ja kehys.
 	var pit := Vector3(ex + 1.8, 0, -1.2)
-	_p(root, B.boxm(Vector3(2.6, 0.12, 2.4)), pit + Vector3(0, 0.0, 0), _m(Color(0.6, 0.6, 0.58), 0.95))
-	_p(root, B.boxm(Vector3(2.0, 0.02, 1.8)), pit + Vector3(0, 0.05, 0), _m(Color(0.05, 0.05, 0.05), 0.9))
+	_p(root, B.boxm(Vector3(2.6, 0.12 + jalka, 2.4)), pit + Vector3(0, -jalka / 2.0, 0), _m(Color(0.6, 0.6, 0.58), 0.95))
+	# Tumma aukko sentin laatan pinnan (0,06) yllä: samalla korkeudella pinnat välkkyivät toistensa läpi.
+	_p(root, B.boxm(Vector3(2.0, 0.02, 1.8)), pit + Vector3(0, 0.06, 0), _m(Color(0.05, 0.05, 0.05), 0.9))
+	for s: float in [-1.0, 1.0]:  # kulmarautakehys
+		_p(root, B.boxm(Vector3(2.12, 0.06, 0.06)), pit + Vector3(0, 0.08, s * 0.93), _m(Color(0.36, 0.34, 0.32), 0.55, 0.6))
+		_p(root, B.boxm(Vector3(0.06, 0.06, 1.8)), pit + Vector3(s * 1.03, 0.08, 0), _m(Color(0.36, 0.34, 0.32), 0.55, 0.6))
 	for i in 12:
 		_p(root, B.boxm(Vector3(0.03, 0.04, 1.8)), pit + Vector3(-0.95 + i * 0.172, 0.07, 0), _m(Color(0.3, 0.3, 0.32), 0.5, 0.6))
 	_p(root, B.boxm(Vector3(0.05, 0.04, 1.8)), pit + Vector3(0, 0.08, 0), _m(Color(0.3, 0.3, 0.32), 0.5, 0.6), Vector3(0, 90, 0))

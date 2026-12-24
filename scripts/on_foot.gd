@@ -5,7 +5,11 @@ extends CharacterBody3D
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Kanto := preload("res://scripts/kanto.gd")
 const DrunkWobble := preload("res://scripts/drunk_wobble.gd")
+const Ote := preload("res://scripts/ote.gd")
+const Alusta := preload("res://scripts/alusta.gd")
+const Askelma := preload("res://scripts/askelma.gd")
 
 const WALK := 2.3
 const RUN := 5.4
@@ -18,6 +22,9 @@ const JUMP_SPEED := 6.5
 var controls_enabled := true
 var world: Node3D
 var surface := "asphalt"
+## Alusta ilman world-kenttää (main.gd: mökki ja Vaala): func(kävelijä) -> alustan nimi. Kysytään askeleella ja joka puoli sekuntia.
+var alusta_fn := Callable()
+var _alusta_t := 0.0
 var speed := 0.0
 var _strafe := 0.0  # sivuttaisvauhti (hiiriohjauksen A/D)
 ## Kestävyys: juoksu kuluttaa, kävely ja seisominen palauttavat. Tyhjänä ei voi juosta ennen kuin palautuu.
@@ -32,9 +39,19 @@ var hurt := false
 var hurt_speed := HURT_SPEED  # karhun haava hidastaa enemmän
 const HURT_SPEED := 0.6
 const HURT_RECOVER := 0.5
-## Humala (main.gd asettaa aina, tilasta riippumatta): yli DrunkWobble.LIMIT kävely heittelee.
+## Humala (main.gd asettaa aina, tilasta riippumatta), portaittain:
+## - yli DrunkWobble.LIMIT (0,5): kävely heittelee ja ohjaus laahaa (käännös tulee viiveellä),
+## - yli DRUNK_LURCH (0,8): juoksu vain hölkkää ja välillä iso horjahdus sivulle (pari askelta väärään suuntaan),
+## - yli DRUNK_FALL (0,95): hölkässä ja rinteessä kaatuilee (maahan ja ylös) ja välillä vasen ja oikea vaihtuvat.
+const DRUNK_LURCH := 0.8
+const DRUNK_FALL := 0.95
+const DRUNK_JOG := 3.6  # kovassa humalassa juoksun yläraja (m/s)
 var drunk := 0.0
 var _drunk_wobble := DrunkWobble.new()
+var _steer_in := 0.0
+var _lurch_t := 5.0
+var _mirror_t := 0.0  # > 0: vasen ja oikea vaihtuneet
+var _mirror_cd := 14.0
 ## Päivän tilojen palkinnot ja haitat (main.gd _stat_effects). Pyörä lukee näistä nopeuden, kulutuksen ja spurtin.
 var speed_mult := 1.0  # nälkä: kävely ja juoksu
 var run_mult := 1.0  # kipu: juoksu
@@ -42,6 +59,9 @@ var jump_mult := 1.0  # kipu: hyppy
 var drain_mult := 1.0  # väsymys: juoksun ja spurtin kulutus
 var recover_mult := 1.0  # väsymys: palautuminen
 var no_sprint := false  # stamina: juoksu ja spurtti eivät toimi
+## Istuu (arki.gd kanto): ei liiku eikä putoa, Sitting_Idle. sit() asettaa ja purkaa.
+var seated := false
+var sit_cam_yaw := 0.0  # kameran lepokulma istuessa (sit(), V-336)
 var _breath_t := 0.0
 var _breath_tail := 0  # toipumisen jälkeiset hengityskierrokset
 
@@ -53,6 +73,7 @@ var _push := Vector3.ZERO
 var _bag: Node3D
 var _kanister: Node3D
 var _step_t := 0.0
+var _nousu := 0.0  # reunan yli astuttu korkeus (askelma.gd), jonka hahmo vielä nousee näkyvissä
 
 
 func _ready() -> void:
@@ -96,16 +117,66 @@ func set_carrying(carrying: bool) -> void:
 	_bag.visible = carrying
 
 
-## Kädessä kannettava esine (huussin sanko, halkosyli, kahvikuppi); null = tyhjät kädet.
+## Kädessä kannettava esine (huussin sanko, halkosyli, kahvikuppi); null = tyhjät kädet. Olalla kannettava kuorma
+## (Kallen säkki, #162) toiseen luuhun: bone ja offset (Character.attach).
 var _held: Node3D
+var _kanto := false  # _held on kanto.gd:n otteessa
 
 
-func set_held(node: Node3D) -> void:
+## Leikkurin aisa käsiin (aisa maailmassa, basis.x = akseli; joka ruutu) ja irti.
+func tyonna(aisa: Transform3D) -> void:
+	Kanto.tyonna(_body, _body.global_transform.affine_inverse() * aisa)
+
+
+func tyonto_irti() -> void:
+	Kanto.irti(_body)
+
+
+
+## grip: sylinterin muotoinen esine (tölkki, kuppi) otetaan sormilla kiinni (scripts/ote.gd): {"r": säde, "at": esineen
+## akselin kohta kämmenen keskelle, "opts": Ote.hold-optiot}. Tyhjä = vanha kiinnitys luuhun (bone, offset) ilman otetta.
+## {"kanto": laji} = sanko tai halkosyli molempien käsien IK:lla (scripts/kanto.gd).
+func set_held(node: Node3D, grip := {}, bone := "hand_r", offset := Vector3(0, -0.05, 0)) -> void:
 	if _held != null:
-		_held.queue_free()
+		if _kanto:
+			Kanto.irti(_body)
+			_kanto = false
+		else:
+			Ote.release(_body, "_r")
+		if is_instance_valid(_held):
+			_held.queue_free()
 		_held = null
 	if node != null:
-		_held = _body.attach("hand_r", node, Vector3(0, -0.05, 0))
+		if grip.has("kanto"):
+			_kanto = true
+			_held = node
+			Kanto.ota(_body, grip.kanto, node)
+		elif grip.is_empty():
+			_held = _body.attach(bone, node, offset)
+		else:
+			_held = Ote.hold(_body, "_r", node, float(grip.r), grip.get("at", Vector3.ZERO), grip.get("opts", {"pysty": 1.0}))
+
+
+## Istu (on) niin, että hahmon juuri on root (maailmassa) ja kasvot yaw-kulmaan (B.yaw_to); on = false nousee
+## paikaltaan (kutsuja siirtää pelaajan istuimen eteen).
+## cam_yaw = kameran lepokulma istuessa (0 = selän takana; cam_ctl.gd rest_yaw).
+func sit(on: bool, root := Vector3.ZERO, yaw := 0.0, cam_yaw := 0.0) -> void:
+	seated = on
+	# Kamera kääntyy kerran lepokulmaan (hiirikatselussa yaw ei palaa itsestään) ja nousten takaisin selän taakse.
+	if on and cam_yaw != 0.0:
+		CamCtl.yaw = cam_yaw
+	elif not on and sit_cam_yaw != 0.0:
+		CamCtl.yaw = 0.0
+	sit_cam_yaw = cam_yaw if on else 0.0
+	speed = 0.0
+	_strafe = 0.0
+	velocity = Vector3.ZERO
+	if on:
+		rotation.y = yaw
+		global_position += root - _body.global_position
+		_body.play("Sitting_Idle", 0.3)
+	else:
+		_body.play("Idle", 0.3)
 
 
 func set_kanister(on: bool) -> void:
@@ -117,8 +188,8 @@ func is_stunned() -> bool:
 
 
 ## Potku tai tönäisy: kaatuu maahan ja nousee hetken päästä.
-func stun(direction: Vector3) -> void:
-	_stun = 1.6
+func stun(direction: Vector3, seconds := 1.6) -> void:
+	_stun = seconds
 	speed = 0.0
 	_push = direction * 5.0
 	_body.play("Death01", 0.05, 2.0)
@@ -159,8 +230,18 @@ func tire(exerting: bool, resting: bool, delta: float, drain := 18.0) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if seated:
+		velocity = Vector3.ZERO
+		_body.play("Sitting_Idle", 0.3)
+		_update_camera(delta)
+		return
 	if world != null:
 		surface = world.surface_at(global_position)
+	elif alusta_fn.is_valid():
+		_alusta_t -= delta
+		if _alusta_t <= 0.0:
+			_alusta_t = 0.5
+			surface = alusta_fn.call(self)
 	if _stun > 0.0:
 		_stun -= delta
 		_push = _push.move_toward(Vector3.ZERO, 10.0 * delta)
@@ -187,6 +268,10 @@ func _physics_process(delta: float) -> void:
 			CamCtl.yaw = 0.0
 			strafe = -steer  # steer on vasemmalle positiivinen, side (basis.x) osoittaa oikealle
 			steer = 0.0
+	if controls_enabled and drunk > DrunkWobble.LIMIT:
+		var st := _drunk_controls(steer, strafe, delta)
+		steer = st.x
+		strafe = st.y
 	tire(running, absf(speed) < 0.2, delta, RUN_DRAIN)
 	var ground: float = world.speed_factor(global_position, "runner") if world != null else 1.0
 	var want := throttle * (RUN * run_mult if running else WALK) * ground * speed_mult
@@ -194,6 +279,8 @@ func _physics_process(delta: float) -> void:
 		want *= 0.6  # peruutuskävely
 	if hurt:
 		want *= hurt_speed  # ontuu
+	if drunk > DRUNK_LURCH:
+		want = minf(want, DRUNK_JOG)  # kännissä ei juosta, hölkätään
 	speed = move_toward(speed, want, 12.0 * delta)
 	if controls_enabled:
 		steer += _drunk_wobble.steer(drunk, clampf(absf(speed) / WALK, 0.0, 1.0), delta) * 0.6
@@ -210,8 +297,20 @@ func _physics_process(delta: float) -> void:
 			Sfx.play("whoosh", -8.0, 1.4)
 	else:
 		velocity.y -= GRAVITY * delta
+	var liike := Vector3(velocity.x, 0, velocity.z)
 	move_and_slide()
+	if is_on_wall() and is_on_floor():
+		var nousu := Askelma.astu(self, liike)
+		if nousu > 0.0:
+			velocity.x = liike.x
+			velocity.z = liike.z
+			_nousu += nousu
+	if _nousu > 0.0:  # hahmo nousee reunalle pehmeästi, vaikka kapseli on jo sen päällä
+		_nousu = move_toward(_nousu, 0.0, 1.4 * delta)
+		_body.position.y = -_nousu
 	speed = Vector2(velocity.x, velocity.z).dot(Vector2(fwd.x, fwd.z))
+	if controls_enabled and drunk > DRUNK_LURCH:
+		_drunk_stumble(fwd, side, delta)
 
 	var s := maxf(absf(speed), absf(_strafe))
 	if not is_on_floor():
@@ -222,19 +321,57 @@ func _physics_process(delta: float) -> void:
 		_body.play("Walk", 0.2, signf(speed) * s / 1.6)
 	else:
 		_body.play("Sprint", 0.2, s / 6.0)
-	# Askeleet: pehmeä töminä, soralla ja metsässä vähän kovempi.
+	# Askeleet alustan mukaan (alusta.gd), juostessa kovempaa.
 	_step_t += s * delta
 	var stride := 0.75 if s < 2.8 else 1.4
 	if _step_t > stride:
 		_step_t = 0.0
-		var step := "step_hard" if surface in ["asphalt", "gravel"] else "step_grass"
-		if surface in ["bog", "water"]:
-			Sfx.play("water", -10.0, randf_range(1.4, 1.8))
-		Sfx.play(step, -8.0 + (3.0 if s > 2.8 else 0.0), randf_range(0.9, 1.1))
+		if world == null and alusta_fn.is_valid():
+			surface = alusta_fn.call(self)
+			_alusta_t = 0.5
+		Alusta.askel(surface, s > 2.8)
 	_update_camera(delta)
+
+
+## Humalan ohjaus: käännös laahaa (viive kasvaa humalan mukaan), ja yli DRUNK_FALL:n puolet vaihtuvat välillä
+## pariksi sekunniksi. Palauttaa (steer, strafe).
+func _drunk_controls(steer: float, strafe: float, delta: float) -> Vector2:
+	var k := clampf((drunk - DrunkWobble.LIMIT) / (1.0 - DrunkWobble.LIMIT), 0.0, 1.0)
+	_steer_in = lerpf(_steer_in, steer, 1.0 - exp(-lerpf(14.0, 3.5, k) * delta))
+	steer = _steer_in
+	if drunk > DRUNK_FALL:
+		_mirror_cd -= delta
+		if _mirror_cd <= 0.0 and absf(speed) > 0.5:
+			_mirror_cd = randf_range(10.0, 20.0)
+			_mirror_t = randf_range(1.5, 2.5)
+	if _mirror_t > 0.0:
+		_mirror_t -= delta
+		return Vector2(-steer, -strafe)
+	return Vector2(steer, strafe)
+
+
+## Horjahdukset (yli DRUNK_LURCH) ja kaatuminen (yli DRUNK_FALL hölkässä tai rinteessä).
+func _drunk_stumble(fwd: Vector3, side: Vector3, delta: float) -> void:
+	if not is_on_floor() or _stun > 0.0:
+		return
+	var moving := absf(speed) > 0.5 or absf(_strafe) > 0.5
+	if not moving:
+		return
+	if drunk > DRUNK_FALL:
+		var slope := get_floor_normal().y < 0.93
+		var jog := absf(speed) > 2.8
+		if (slope or jog) and randf() < (0.1 if jog else 0.06) * delta:
+			stun(fwd * 0.6, 2.6)  # kaatuu kasvoilleen ja nousee hetken päästä
+			return
+	_lurch_t -= delta * drunk
+	if _lurch_t <= 0.0:
+		_lurch_t = randf_range(3.5, 8.0)
+		stagger(side * (1.0 if randf() < 0.5 else -1.0) * randf_range(0.8, 1.2) + fwd * 0.3)
+		Alusta.askel(surface, true, 2.0)
 
 
 func _update_camera(delta: float) -> void:
 	var eye: Vector3 = _body.to_global(_body.bone_position("Head")) + Vector3.UP * 0.08
+	CamCtl.rest_yaw = sit_cam_yaw if seated else 0.0
 	CamCtl.update_camera(_cam, self, eye, 4.2, 2.6, absf(speed) > 0.5, delta, not _cam_ready)
 	_cam_ready = true

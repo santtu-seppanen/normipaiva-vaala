@@ -12,13 +12,15 @@ var nimi := ""  # tiedoston nimi ilman .gd:tä (main.gd asettaa ennen setup()-ku
 ## Osa asettaa listan _init():ssä (vakiota ei voi määritellä aliluokassa uudelleen).
 var talkers: Array = []
 
+var neittavalla := false  # tick pyörii Neittävällä myös ennen kuin Vaalan kartta on rakennettu (main.gd _neittava_logic)
+
 
 ## Kerran pelin alussa ennen tallennuksen latausta (maailma on jo rakennettu).
 func setup() -> void:
 	pass
 
 
-## Joka ruutu ulkona: Vaalassa _vaala_logic. e = E painettu.
+## Joka ruutu ulkona Vaalassa (main.gd _vaala_logic): e = E painettu.
 func tick(_e: bool) -> void:
 	pass
 
@@ -28,7 +30,10 @@ func tick_kajaani(_e: bool) -> void:
 	pass
 
 
-## Kajaanin kohteen E (kajaani.gd acted, main.gd _on_kajaani_acted): true = osa hoiti kohteen.
+## Kajaanin kohteen E (kajaani.gd acted, main.gd _on_kajaani_acted): true = osa hoiti kohteen. Sama koukku saa myös
+## Kajaanin sisätilojen kohdat etuliitteellä: "taneli_<kohta>" (Pitkä Taneli: tero, visa, tiski, ...; main.gd
+## _on_taneli_acted) ja "linja_<kohta>" (linja-autoasema: tiski, kioski, taulu ja osien omat; _on_linja_acted).
+## Kohteet "linna", "asema" ja muut kysytään osilta ennen pelin omaa viestiä.
 func kajaani_acted(_kind: String) -> bool:
 	return false
 
@@ -53,13 +58,21 @@ func choose(_id: String) -> bool:
 	return false
 
 
-## Tapahtuma game._rikos_event(ev, data): "luukkuosto" {}, "myynti" {key, paikka: "vaala"},
-## "otto" {key, pot} sekä osien omat ("hylkasi", "epaluulo" {n}).
+## Tapahtuma game._rikos_event(ev, data): "myynti" {key, paikka: "vaala"},
+## "otto" {key, pot}, "pidatys" {} (_rikos_loppu), "pubivisa" {oikein} (Pitkän Tanelin visa laskettu, main.gd
+## _quiz_answer), "runo" {ok, oikein, quit} (Runoviikon lausunta, rikos/runoviikko.gd) sekä osien omat ("hylkasi",
+## "epaluulo" {n}).
 func on_event(_ev: String, _data: Dictionary) -> void:
 	pass
 
 
-## Uuden päivän alku (_new_day): palauttaa aamulapun lisärivin ("" = ei mitään). at_m = herätys mökillä.
+## Päiväkirjan vaiheen edistyminen (quests.gd "progress", main.gd quest_progress): "" = ei tämän osan avain.
+func progress(_key: String) -> String:
+	return ""
+
+
+## Uuden päivän alku (_new_day): palauttaa aamun ruutuviestin rivin (main.gd _morning_info, ei aamulappuun; "" = ei mitään).
+## at_m = herätys mökillä.
 func aamu(_at_m: bool) -> String:
 	return ""
 
@@ -68,11 +81,6 @@ func aamu(_at_m: bool) -> String:
 ## Ei saa muuttaa tilaa (journal_data kutsuu tallennusta).
 func riskit() -> Dictionary:
 	return {}
-
-
-## Vaalan apteekin luukku kiinni: palauttaa vihjetekstin ("" = luukku auki).
-func luukku_kiinni() -> String:
-	return ""
 
 
 ## Diilitappelu, jonka tämä osa aloitti (game._rikos_fight = self): palauttaa loppuviestin.
@@ -91,6 +99,12 @@ func save_to(_cfg: ConfigFile) -> void:
 
 
 func load_from(_cfg: ConfigFile) -> void:
+	pass
+
+
+## main.gd vapautuu (sulkeminen tai kohtauksen uudelleenlataus): pura viittaussilmukat (apuolio, joka viittaa takaisin
+## osaan), muuten RefCounted-oliot eivät vapaudu ja Godot varoittaa vuodoista sulkiessa.
+func vapauta() -> void:
 	pass
 
 

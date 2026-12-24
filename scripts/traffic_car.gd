@@ -1,20 +1,26 @@
 extends CharacterBody3D
-## Liikenteen auto: ajaa oikeaa kaistaa joko kylän tieverkossa (setup_graph, satunnaiset käännökset risteyksissä)
+## Liikenteen auto: ajaa oikeaa kaistaa joko Kajaanin katuverkossa (setup_graph, satunnaiset käännökset risteyksissä)
 ## tai Vaalan mopomatkan tiellä (setup_line, tien näytteitä pitkin). Jarruttaa, kun pelaaja on edessä, mutta
 ## pysähtymismatka on pitkä: eteen hyppäävä jää alle (hit-signaali, kun auto osuu kovassa vauhdissa).
 ## Hiljaa liikkuva auto vain tönäisee pelaajan kumoon (stun), eikä siihen kuole.
 ## Pitää välimatkan edellä samaan suuntaan ajavaan (ryhmä "liikenne"): jonot eivät ajele
-## toistensa läpi. Kylässä nopeus tien mukaan: maantiellä kovempaa kuin asuinkadulla (setup_graph fast).
+## toistensa läpi. Katuverkossa nopeus tien mukaan: maantiellä kovempaa kuin asuinkadulla (setup_graph fast).
 
 const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Terrain := preload("res://scripts/terrain.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const COLORS := [Color(0.85, 0.85, 0.87), Color(0.08, 0.08, 0.1), Color(0.15, 0.25, 0.5), Color(0.55, 0.56, 0.58),
 	Color(0.5, 0.1, 0.1), Color(0.2, 0.35, 0.25), Color(0.75, 0.7, 0.55), Color(0.9, 0.9, 0.9)]
 const VAN_COLORS := [Color(0.92, 0.92, 0.9), Color(0.85, 0.85, 0.87), Color(0.12, 0.2, 0.42), Color(0.55, 0.12, 0.1)]
-const LOOK := 16.0      # jarrutusetäisyys edessä
+const LOOK := 16.0      # tätä lähempänä edessä oleva pelaaja saa töötin
 const BRAKE := 7.0
+## Kuski näkee tiellä olevan pelaajan ajoissa ja hidastaa tasaisesti (V-621, #376): vauhti pidetään sellaisena, että JARRU_ENNAKKO-
+## hidastuvuudella ehtii pysähtyä VALI_PELAAJA m päähän tai pelaajan omaan vauhtiin. Kiinteä 16 m riitti vain 15 m/s:iin,
+## joten Vaalan autot (15–18,5 m/s) ajoivat pysähtyneen mopon päälle takaa. Juuri eteen hyppäävä jää yhä alle.
+const JARRU_ENNAKKO := 5.0
+const VALI_PELAAJA := 6.0
 const HIT_SPEED := 8.0   # tätä kovempaa osuessa pelaaja kuolee (~29 km/h)
 const BUMP_SPEED := 1.0  # tätä kovempaa (mutta alle HIT_SPEED) auto tönäisee pelaajan kumoon
 const GROUP := "liikenne"
@@ -40,7 +46,7 @@ var _jumi_t := 0.0
 var _ohita_t := 0.0
 var cruise := 11.0
 var lane := 1.7
-var ground_fn: Callable  # (x, z) -> y; oletuksena kylän maasto
+var ground_fn: Callable  # (x, z) -> y; kutsuja antaa kartan maaston, oletuksena Terrain.h (ilman korkeusmallia 0)
 
 var _speed := 0.0
 var _honk_t := 0.0
@@ -81,8 +87,22 @@ func _ready() -> void:
 		malli = Vehicles.MALLIT.pick_random()
 		Vehicles.henkiloauto(self, malli, color)
 		Vehicles.kuski(self, malli)  # kuski ratissa (ISTUIMET, kuten Volvossa)
-	_engine = Sfx.loop_on(self, "engine", -10.0)
-	_engine.pitch_scale = randf_range(0.85, 1.1)
+	_engine = Moottori.silmukka(self, "auto", -5.0)
+	_engine.set_meta("saato", randf_range(0.78, 0.86) if van else randf_range(0.88, 1.1))  # jokainen auto hieman omalla äänellään
+	if not can_process():
+		_engine.stop()
+
+
+## Pois päältä kytketty auto (mopo_trip.gd luo autot valmiiksi PROCESS_MODE_DISABLED-tilaan) ei hurise taustalla:
+## AudioStreamPlayer3D soi muuten, vaikka solmu ei käy. stop/play eikä stream_paused: puun pausen purku
+## (NOTIFICATION_UNPAUSED) nollaa stream_paused-tilan.
+func _notification(what: int) -> void:
+	if _engine == null:
+		return
+	if what == NOTIFICATION_DISABLED:
+		_engine.stop()
+	elif what == NOTIFICATION_ENABLED and not _engine.playing:
+		_engine.play()
 
 
 ## Vaihtaa auton korin toiseksi (#104, rikos/amikset.gd: pelaajan maalaama Talbot Horizon liikenteeseen): vanha kori,
@@ -136,12 +156,15 @@ func _physics_process(delta: float) -> void:
 		to.y = 0.0
 		var ahead := to.dot(fwd)
 		var side := absf(to.dot(fwd.cross(Vector3.UP)))
+		var matka := ahead if ahead > 0.0 and ahead < LOOK and side < 2.2 else _matka_kaistalla(tgt.global_position)
+		if matka < INF:
+			want = minf(want, _turvavauhti(matka, tgt, fwd))
 		if ahead > 0.0 and ahead < LOOK and side < 2.2:
-			want = 0.0  # pelaaja edessä: jarrutus ja tööttäys
 			_honk_t -= delta
 			if _honk_t <= 0.0:
-				Sfx.play_on(self, "horn", 0.0, randf_range(0.9, 1.1))
-				_honk_t = randf_range(1.5, 2.5)
+				# Vauhdilla kohti: torvi pohjassa ohi asti, hiljaa ajava antaa lyhyet töräykset.
+				Sfx.play_on(self, "torvi_ohi" if absf(_speed) > 14.0 else "torvi", 2.0, randf_range(0.95, 1.05))
+				_honk_t = randf_range(2.5, 4.0) if absf(_speed) <= 14.0 else 7.0
 		# Osuma: pelaaja auton ääriviivojen sisällä ja auto liikkuu.
 		# Pelaaja kaapatussa autossa (car): kolarin hoitaa rikos/autovarkaus.gd, ei alle jäämistä.
 		if tgt.get("car") != true and absf(_speed) > BUMP_SPEED and ahead > -2.4 and ahead < 2.6 and side < 1.25:
@@ -149,7 +172,7 @@ func _physics_process(delta: float) -> void:
 				hit.emit()
 			elif tgt.has_method("stun") and not tgt.is_stunned():
 				tgt.stun(to.normalized() if to.length() > 0.1 else fwd)
-				Sfx.play_on(self, "horn", 0.0, 0.8)
+				Sfx.play_on(self, "torvi", 2.0, 0.94)
 			_speed = 0.0
 	var follow := _follow_speed(fwd)
 	if tuunattu >= 0:
@@ -169,7 +192,49 @@ func _physics_process(delta: float) -> void:
 	elif not _nodes.is_empty():
 		_drive_graph(delta)
 	if _engine != null:
-		_engine.pitch_scale = 0.8 + clampf(_speed / 16.0, 0.0, 1.0) * 0.6
+		Moottori.aja(_engine, _speed, 1.0 if want > _speed + 0.2 else (0.3 if want > 0.5 else 0.0), delta)
+
+
+## Vauhti, josta ehtii vielä hidastaa pelaajan taakse (matka m edessä): pelaajan oma vauhti auton suuntaan lasketaan mukaan,
+## joten edellä ajavan mopon perässä hiljennetään eikä pysähdytä.
+func _turvavauhti(matka: float, tgt: Node3D, fwd: Vector3) -> float:
+	var v = tgt.get("velocity")
+	var oma: float = maxf((v as Vector3).dot(fwd), 0.0) if v is Vector3 else 0.0
+	var vara := matka - VALI_PELAAJA
+	if vara <= 0.0:
+		return 0.0 if oma < 1.0 else maxf(oma - 1.5, 0.0)
+	return sqrt(oma * oma + 2.0 * JARRU_ENNAKKO * vara)
+
+
+## Matka (m) kaistaa pitkin pelaajaan, joka on auton kaistalla edessä, tai INF. Viivalla ajava auto katsoo tien muotoa (mutkan takana
+## oleva näkyy ajoissa eikä suoran jatkeella tien vieressä oleva), katuverkossa katsotaan suoraan eteen.
+func _matka_kaistalla(p: Vector3) -> float:
+	var nako := _speed * _speed / (2.0 * JARRU_ENNAKKO) + VALI_PELAAJA + 4.0
+	var to := p - global_position
+	to.y = 0.0
+	if to.length() > nako:
+		return INF
+	if _line.is_empty():
+		var fwd := -global_transform.basis.z
+		var ahead := to.dot(fwd)
+		return ahead if ahead > 0.0 and absf(to.dot(fwd.cross(Vector3.UP))) < 1.8 else INF
+	var juuri := get_parent() as Node3D
+	var q := juuri.to_local(p) if juuri != null and not top_level else p
+	var best := INF
+	var bd := 1.8
+	for k in range(1, int(nako / 2.0) + 1):
+		var i := int(_t) + _dir * k
+		if i < 1 or i > _line.size() - 2:
+			break
+		var c: Vector3 = _line[i]
+		var d: Vector3 = (_line[i + 1] - _line[i - 1]) * _dir
+		d.y = 0.0
+		var r := c + d.normalized().cross(Vector3.UP) * lane
+		var e := Vector2(r.x - q.x, r.z - q.z).length()
+		if e < bd:
+			bd = e
+			best = k * 2.0
+	return best
 
 
 ## Edellä samaan suuntaan ajava ajoneuvo: nopeus, jolla pysähdytään FOLLOW_GAP päähän siitä.
@@ -229,8 +294,15 @@ func _place_on_line(dist: float) -> void:
 	var a: Vector3 = _line[i]
 	var b: Vector3 = _line[i + 1]
 	var p := a.lerp(b, u)
-	var d := (b - a)
+	# Suunta liukuu pisteestä toiseen (pisteen suunta = naapurien väli). Pelkkä välin suunta vaihtui pisteessä kerralla, ja
+	# kaistan verran sivussa kulkeva auto hypähti kadunkulmassa jopa puoli metriä.
+	var ennen: Vector3 = _line[maxi(i - 1, 0)]
+	var jalkeen: Vector3 = _line[mini(i + 2, _line.size() - 1)]
+	var d := (b - ennen).lerp(jalkeen - a, u)
 	d.y = 0.0
+	if d.length() < 0.2:  # viiva kääntyy pisteessä takaisin: välin oma suunta
+		d = b - a
+		d.y = 0.0
 	d = d.normalized() * _dir
 	var right := d.cross(Vector3.UP)
 	position = p + right * lane

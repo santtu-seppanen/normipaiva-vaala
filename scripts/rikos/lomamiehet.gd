@@ -129,8 +129,11 @@ func _rakenna(k: Node3D) -> void:
 	var kemp_baretti: Node3D
 	for i in PORUKKA.size():
 		var d: Array = PORUKKA[i]
-		var ch := Looks.make(root, {"shirt": PAITA, "pants": HOUSUT, "shoes": Color(0.08, 0.08, 0.08), "hair": "Hair_Buzzed",
-			"hair_color": d[2], "height": d[3]})
+		var lk := {"shirt": PAITA, "pants": HOUSUT, "shoes": Color(0.08, 0.08, 0.08), "hair": "Hair_Buzzed",
+			"hair_color": d[2], "height": d[3]}
+		if i == 0:
+			lk["kuka"] = "kemppainen"  # alokas Kemppainen (hahmot[0]) saa kasvot (ilmeet.gd)
+		var ch := Looks.make(root, lk)
 		ch.position = d[0]
 		ch.rotation.y = B.yaw_to(d[1])
 		ch.play("Idle_Talking" if i in [1, 2, 4] else "Idle", 0.0)
@@ -233,10 +236,12 @@ func tick_kajaani(e: bool) -> void:
 	if _paikka_day != d:
 		_paikka_day = d
 		var pt := baretin_paikat(k)
-		_paikka_i = randi() % maxi(pt.size(), 1)
+		# Paikka ja kierto päivästä, ei arpana: tallennuksesta jatkettaessa baretti on samassa kohdassa (V-258).
+		var hv: int = hash("lomamiehet_baretti_%d" % d)
+		_paikka_i = posmod(hv, maxi(pt.size(), 1))
 		if not pt.is_empty():
 			(_v.maassa as Node3D).position = (pt[_paikka_i] as Vector3) + Vector3(0, 0.008, 0)
-			(_v.maassa as Node3D).rotation.y = randf() * TAU
+			(_v.maassa as Node3D).rotation.y = float(posmod(hv / 7, 360)) / 360.0 * TAU
 	var kemp: Node3D = _v.hahmot[0]
 	var to := wp - kemp.global_position
 	to.y = 0.0
@@ -265,7 +270,7 @@ func tick_kajaani(e: bool) -> void:
 func nosta() -> void:
 	loyto_day = game.day
 	(_v.maassa as Node3D).visible = false
-	Sfx.play("pickup", -4.0)
+	Sfx.nappi("poiminta")
 	game.tilat.first("lomamies_baretti", 0.0)
 	game._show_message("Vihreä baretti, tunnus edessä. Kemppaisen nimi on kirjoitettu kuulakärjellä sisäreunaan.", 3.5)
 	if game.kajaani != null:
@@ -498,6 +503,12 @@ func testi(_arg: String) -> void:
 		_vika("baretti ei ole maassa pyynnön jälkeen")
 	var bp: Vector3 = br.global_position
 	print("LM baretti paikassa %d %s" % [_paikka_i, bp.round()])
+	_paikka_day = -1  # kuin tallennuksesta jatkettaessa: sama päivä, sama paikka (V-258)
+	await _tf(4)
+	if br.global_position.distance_to(bp) > 0.01:
+		_vika("baretin paikka vaihtui uudelleen arvottaessa: %s -> %s" % [bp.round(), br.global_position.round()])
+	else:
+		print("LM OK baretin paikka pysyy samana päivänä")
 	await _lahikuva("_07_baretti_maassa", bp + Vector3(1.2, 1.1, 1.2), bp, 40.0)
 	await _siirra(bp + fwd * 0.8, bp)
 	await _tf(4)

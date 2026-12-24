@@ -23,9 +23,9 @@ const KAHVI_HINTA := 2.4  # kaksi kahvia pahvimukeissa
 const MAINE := 2.0
 const LEGENDA := "asemalaiturin_hyvastit"
 
-const TIINA := {"model": "female", "height": 1.66, "shirt": Color(0.34, 0.47, 0.66), "pants": Color(0.14, 0.15, 0.2),
+const TIINA := {"kuka": "tiina", "model": "female", "height": 1.66, "shirt": Color(0.34, 0.47, 0.66), "pants": Color(0.14, 0.15, 0.2),
 	"hair": "Hair_Long", "hair_color": Color(0.62, 0.48, 0.28), "shoes": Color(0.9, 0.9, 0.88)}  # farkkutakki, mustat farkut
-const JUSSI := {"height": 1.8, "shirt": Color(0.55, 0.16, 0.14), "pants": Color(0.2, 0.27, 0.42), "hair": "Hair_SimpleParted",
+const JUSSI := {"kuka": "jussi", "height": 1.8, "shirt": Color(0.55, 0.16, 0.14), "pants": Color(0.2, 0.27, 0.42), "hair": "Hair_SimpleParted",
 	"hair_color": Color(0.3, 0.22, 0.14), "shoes": Color(0.15, 0.13, 0.12)}  # punainen flanellipaita, farkut
 
 const HELLO_EKA := "Jussi: \"Moi. Tiina lähtee Ouluun, opiskelemaan. Juna lähtee 20.35.\"\nTiina katsoo raiteita eikä sano mitään."
@@ -313,13 +313,14 @@ func _tick_loppu(k: Node3D, dt: float) -> void:
 				kupla.text = ""
 
 
-## Vilkutus: oikea käsi pään sivulle ja edestakaisin (IK hahmon omassa kehyksessä, -Z = eteen).
+## Vilkutus: vapaa vasen käsi pään sivulle ja edestakaisin (oikeassa kädessä on kahvimuki, V-121 b; IK hahmon omassa
+## kehyksessä, -Z = eteen).
 func _vilkuta(ch: Node3D, t: float) -> void:
-	var sh: Vector3 = ch.bone_position("upperarm_r")
+	var sh: Vector3 = ch.bone_position("upperarm_l")
 	var side := Vector3(signf(sh.x), 0, 0)
 	var tgt := sh + Vector3(0, 0.5, 0) + side * (0.2 + sin(t * 7.0) * 0.12) + Vector3(0, 0, -0.12)
 	var pole := sh + side * 0.5 + Vector3(0, -0.3, 0.2)
-	ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", tgt, pole)
+	ch.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", tgt, pole)
 
 
 ## Legenda: maine kerran, legendaarinen hetki kokoelmaan. Ei rahaa.
@@ -387,11 +388,11 @@ func choose(id: String) -> bool:
 			game._talk_box.reply(REPPU_KIITOS, game._talk_options(), "")
 		"hyv_kahvi":
 			kahvi_pyynto_day = d
-			game._talk_box.reply(KAHVI_PYYNTO, game._talk_options(), "Kaksi kahvia Asemanbaarista, %s €." % game._eur(KAHVI_HINTA))
+			game._talk_box.reply(KAHVI_PYYNTO, game._talk_options(), "Kaksi kahvia Asemanbaarista, %s mk." % game._eur(KAHVI_HINTA))
 		"hyv_kahvi_anna":
 			kahvi_annettu_day = d
 			game.tilat.add("moraali", 0.05)
-			Sfx.play("pickup", -6.0)
+			Sfx.nappi("poiminta")
 			_nayta_tavarat()
 			game._talk_box.reply(KAHVI_KIITOS, game._talk_options(), "")
 		"hyv_juttu":
@@ -434,16 +435,16 @@ func kajaani_acted(kind: String) -> bool:
 	var rivit: Array = []
 	if pyynto_day == d and reppu_day != d:
 		reppu_day = d
-		Sfx.play("pickup", -4.0)
+		Sfx.nappi("poiminta")
 		rivit.append("Asemanbaarin myyjä nostaa tiskin takaa punaisen repun: \"Tämäkö? Se roikku tuolin selässä. Kerkeekö se vielä junaan?\" Reppu mukaan.")
 	if kahvi_pyynto_day == d and kahvi_day != d:
 		if game.money >= KAHVI_HINTA:
 			game.money -= KAHVI_HINTA
 			kahvi_day = d
 			Sfx.play("coin", -6.0)
-			rivit.append("Kaksi kahvia pahvimukeissa, toiseen maitoa. −%s €." % game._eur(KAHVI_HINTA))
+			rivit.append("Kaksi kahvia pahvimukeissa, toiseen maitoa. −%s mk." % game._eur(KAHVI_HINTA))
 		else:
-			rivit.append("Kahveihin ei riitä rahat (%s €)." % game._eur(KAHVI_HINTA))
+			rivit.append("Kahveihin ei riitä rahat (%s mk)." % game._eur(KAHVI_HINTA))
 	if rivit.is_empty():
 		return false
 	game._show_message("\n".join(rivit), 5.0)
@@ -677,6 +678,15 @@ func testi(_arg: String) -> void:
 			await _lahikuva("_09c_nousu", sw + alo * 4.0 - fwd * 0.8 + Vector3(0, 1.6, 0), sw + Vector3(0, 1.1, 0) - fwd * 1.2, 50.0)
 		if _loppu == "kyydissa" and not kuva_juna and _vilkutus > 0.6:
 			kuva_juna = true
+			# V-121 (b): Jussi vilkuttaa vapaalla vasemmalla kädellä, mukikäsi (oikea) pysyy alhaalla.
+			var ju2: Node3D = _v.jussi
+			var hl: float = ju2.bone_position("hand_l").y
+			var hr: float = ju2.bone_position("hand_r").y
+			var pa: float = ju2.bone_position("Head").y
+			var ur: float = ju2.bone_position("upperarm_r").y
+			print("HY vilkutus: vasen käsi %.2f, pää %.2f, oikea käsi %.2f, oikea olka %.2f" % [hl, pa, hr, ur])
+			if hl < pa - 0.1 or hr > ur:
+				_vika("Jussi ei vilkuta vapaalla kädellä tai mukikäsi nousi (V-121 b)")
 			await _lahikuva("_10_vilkutus", sw + alo * 4.0 - fwd * 0.8 + Vector3(0, 1.6, 0), sw + Vector3(0, 1.4, 0) - fwd * 1.5, 50.0)
 			await _kuva("_11_juna_pelikamera")
 	print("HY loppu %s (%.0f s), maine %.1f -> %.1f, legenda %s, tehtävä %s" % [_loppu, (Time.get_ticks_msec() - t0) / 1000.0,

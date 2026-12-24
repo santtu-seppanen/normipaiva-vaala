@@ -5,12 +5,14 @@ extends CharacterBody3D
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 
 signal caught
 signal gave_up
 
 const LOOK := {
-	"shirt": Color(0.12, 0.16, 0.3), "pants": Color(0.1, 0.12, 0.22), "shoes": Color(0.05, 0.05, 0.05),
+	"shirt": Color(0.52, 0.68, 0.86), "kaulus": true, "tuck": true, "pants": Color(0.05, 0.06, 0.12), "shoes": Color(0.05, 0.05, 0.05),
+	"virkapuku": {"nimi": "NIMISMIES", "arvo": "nimismies"},
 	"shoe": "nauhakenka", "hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.3, 0.25), "height": 1.84, "belly": 0.35,
 }
 const SPEED := 4.2  # pelaaja juoksee 4,9 m/s: juokseva pääsee karkuun, kävelevä tai ontuva ei
@@ -38,11 +40,7 @@ func _ready() -> void:
 	cs.position.y = 1.1
 	add_child(cs)
 	_body = Looks.make(self, LOOK)
-	var cap := Node3D.new()
-	B.mesh(cap, B.cyl(0.13, 0.12, 0.08, 14), Vector3(0, 0.04, 0), Color(0.1, 0.12, 0.22))
-	B.mesh(cap, B.boxm(Vector3(0.2, 0.015, 0.1)), Vector3(0, 0.0, -0.1), Color(0.05, 0.05, 0.06))
-	B.mesh(cap, B.sphere(0.025, 6), Vector3(0, 0.05, -0.13), Color(0.9, 0.75, 0.2))
-	Looks.attach_head(_body, cap, Vector3(0, 0.2, 0))
+	Lakit.koppalakki(_body, "nimismies")
 	_body.play("Sprint", 0.0)
 	_bubble = B.bubble(self, Vector3(0, 2.3, 0))
 	_bubble.text = "Nimismies: SEIS! Poliisi!"

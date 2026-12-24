@@ -12,6 +12,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
+const MAALAUS := preload("res://shaders/maalaus.gdshader")
 
 const HALF := Vector2(7.0, 6.0)
 const WALL_H := 3.6
@@ -49,6 +50,7 @@ var straight := false  # taulut suoristettu (main.gd asettaa)
 var me_seated: Node3D
 var paint_cam: Camera3D
 var me_standing: Node3D  # pelaajan hahmo taulun vieressä minipelissä
+var _paikat := {}  # hahmojen omat paikat loppukuvan ajalta
 var _bubbles := {}
 var _enter_frame := -1
 var _sit_t := 0.0
@@ -65,6 +67,7 @@ func ensure_built() -> void:
 	_build_cell()
 	_build_people()
 	walker = Walker.new()
+	walker.alusta = "tile"
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF, HALF * 2.0)]  # putkan seinät ja kalterit törmäävät
 	add_child(walker)
@@ -129,6 +132,7 @@ func frame_painting(i: int) -> void:
 	walker.controls_enabled = false
 	walker.visible = false
 	var h: Vector3 = HANG[i]
+	paint_cam.fov = 40.0
 	if me_standing == null:
 		me_standing = Looks.make(self, Looks.player())
 		Looks.add_cap(me_standing)
@@ -141,7 +145,27 @@ func frame_painting(i: int) -> void:
 	paint_cam.current = true
 
 
+## Loppukuva: kaikki kolme taulua seinällä, pelaaja, museonjohtaja ja vieraat niiden välissä kasvot kameraan. Paikat on laskettu
+## niin, ettei kukaan ole taulun edessä kamerasta katsoen. Palauttaa hahmot (pelaaja toisena: riemu.gd tuulettaa nyrkillä).
+func loppukuva() -> Array:
+	var kam := Vector3(0, 1.62, -0.9)
+	var rivi: Array = [guests[0], me_standing, guests[2], director]
+	var paikat := [Vector3(-1.72, 0, -4.8), Vector3(-1.0, 0, -4.2), Vector3(1.72, 0, -4.8), Vector3(1.0, 0, -4.3)]
+	for i in rivi.size():
+		var c: Node3D = rivi[i]
+		_paikat[c] = c.transform
+		c.position = paikat[i]
+		c.rotation.y = B.yaw_to(((kam - paikat[i]) * Vector3(0.55, 0, 1)).normalized())
+		c.play("Idle", 0.0)
+	paint_cam.look_at_from_position(to_global(kam), to_global(Vector3(0, 1.42, -HALF.y)))
+	paint_cam.fov = 52.0
+	return rivi
+
+
 func end_painting() -> void:
+	for c: Node3D in _paikat:
+		c.transform = _paikat[c]
+	_paikat.clear()
 	busy = false
 	if me_standing != null:
 		me_standing.visible = false
@@ -339,6 +363,12 @@ func _painting(parent: Node3D, c: Vector3, size: Vector2, style: int, seed: floa
 			[Vector3(size.x / 2.0 + fw / 2.0, 0, 0), Vector3(fw, size.y, 0.05), -0.05]]:
 		var col: Color = fc.lightened(e[2]) if e[2] > 0.0 else fc.darkened(-e[2])
 		B.mesh(parent, B.boxm(e[1]), c + e[0], col)
+		var pysty: bool = e[1].y > e[1].x
+		var sis: Vector3 = e[0] - e[0].normalized() * (fw / 2.0 - 0.006)  # sisäreunan lista ja ulkoreunan pyörölista
+		var ulk: Vector3 = e[0] + e[0].normalized() * (fw / 2.0 - 0.012)
+		B.mesh(parent, B.boxm(Vector3(0.012, size.y, 0.062) if pysty else Vector3(size.x, 0.012, 0.062)), c + sis, Color(0.93, 0.78, 0.42) if gold else Color(0.62, 0.5, 0.28))
+		B.mesh(parent, B.cyl(0.012, 0.012, (size.y if pysty else size.x) + fw * 2.0 - 0.02, 10), c + ulk + Vector3(0, 0, 0.026), col.lightened(0.12),
+			Vector3.ZERO if pysty else Vector3(0, 0, 90))
 	B.mesh(parent, B.boxm(Vector3(size.x, size.y, 0.02)), c + Vector3(0, 0, -0.005), Color(0.95, 0.94, 0.9))
 	var q := QuadMesh.new()
 	q.size = size - Vector2(0.12, 0.12)
@@ -346,7 +376,7 @@ func _painting(parent: Node3D, c: Vector3, size: Vector2, style: int, seed: floa
 	m.mesh = q
 	m.position = c + Vector3(0, 0, 0.007)
 	var sm := ShaderMaterial.new()
-	sm.shader = _paint_shader()
+	sm.shader = MAALAUS
 	sm.set_shader_parameter("style", float(style))
 	sm.set_shader_parameter("seed", seed)
 	m.material_override = sm
@@ -440,7 +470,7 @@ func _build_people() -> void:
 	director.play("Idle", 0.0)
 	_bubbles[director] = B.bubble(director, Vector3(0, 1.95, 0), Color.WHITE, 0.7)
 	var looks := [
-		[Vector3(-4.6, 0, -0.5), Vector3(-1, 0, -0.3), {"shirt": Color(0.4, 0.3, 0.25), "pants": Color(0.25, 0.25, 0.28), "hair": "Hair_SimpleParted", "hair_color": Color(0.75, 0.75, 0.72), "height": 1.75}],
+		[Vector3(-4.6, 0, -0.5), Vector3(-1, 0, -0.3), {"shirt": Color(0.4, 0.3, 0.25), "pants": Color(0.25, 0.25, 0.28), "hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.75, 0.75, 0.72), "height": 1.75}],
 		[Vector3(1.3, 0, 2.9), Vector3(-1, 0, 0.2), {"model": "female", "shirt": Color(0.6, 0.25, 0.35), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Long", "hair_color": Color(0.85, 0.72, 0.4), "height": 1.66}],
 		[Vector3(1.0, 0, -3.6), Vector3(-0.2, 0, -1), {"shirt": Color(0.2, 0.35, 0.3), "pants": Color(0.3, 0.28, 0.25), "hair": "Hair_Long", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.8}],
 	]
@@ -454,68 +484,3 @@ func _build_people() -> void:
 		c.anim.advance(randf() * 2.0)
 		_bubbles[c] = B.bubble(c, Vector3(0, 1.95, 0), Color.WHITE, 0.6)
 		guests.append(c)
-
-
-## Maalausvarjostin: style 0 maisema (vaarat, järvi, ilta-aurinko), 1 abstrakti (värikentät ja siveltimenvedot),
-## 2 talvi (lumi, kuuset ja sininen hämärä), 3 kaupunki (talojen rivi sateessa). Siveltimen jälki kohinana.
-var _pshader: Shader
-
-
-func _paint_shader() -> Shader:
-	if _pshader != null:
-		return _pshader  # yksi varjostin kaikille tauluille (käännös kerran, ei valkoista ensiruutua)
-	var s := Shader.new()
-	_pshader = s
-	s.code = """
-shader_type spatial;
-render_mode unshaded;
-uniform float style = 0.0;
-uniform float seed = 1.0;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-void fragment() {
-	vec2 uv = vec2(UV.x, UV.y);
-	vec3 col;
-	float n = noise(uv * vec2(40.0, 12.0) + seed * 7.0) * 0.5 + noise(uv * 90.0 + seed) * 0.5;
-	if (style < 0.5) {
-		col = mix(vec3(0.98, 0.7, 0.35), vec3(0.35, 0.45, 0.75), clamp(1.0 - uv.y * 2.2, 0.0, 1.0));
-		float hill = 0.45 + 0.08 * sin(uv.x * 5.0 + seed) + 0.04 * sin(uv.x * 13.0 + seed * 2.0);
-		if (uv.y > hill) col = mix(vec3(0.2, 0.3, 0.22), vec3(0.12, 0.2, 0.15), n);
-		if (uv.y > 0.65) col = mix(vec3(0.85, 0.6, 0.35), vec3(0.25, 0.35, 0.55), clamp((uv.y - 0.65) * 4.0 + n * 0.3, 0.0, 1.0));
-		col += vec3(1.0, 0.8, 0.4) * smoothstep(0.08, 0.0, length((uv - vec2(0.65, 0.38)) * vec2(1.4, 1.0)));
-	} else if (style < 1.5) {
-		vec3 a = vec3(0.85, 0.2, 0.15), b = vec3(0.15, 0.25, 0.6), c = vec3(0.95, 0.8, 0.3);
-		if (seed > 5.0) { a = vec3(0.2, 0.35, 0.75); b = vec3(0.9, 0.9, 0.85); c = vec3(0.1, 0.15, 0.3); }
-		col = mix(a, b, step(0.45 + 0.2 * sin(uv.y * 3.0 + seed), uv.x));
-		col = mix(col, c, smoothstep(0.03, 0.0, abs(length(uv - vec2(0.4, 0.55)) - 0.2)));
-		col = mix(col, vec3(0.08), smoothstep(0.012, 0.0, abs(uv.y - 0.3 - 0.3 * uv.x + 0.05 * sin(uv.x * 20.0))));
-	} else if (style < 2.5) {
-		col = mix(vec3(0.75, 0.8, 0.92), vec3(0.45, 0.55, 0.78), uv.y * 0.6);
-		if (uv.y > 0.6 + 0.03 * sin(uv.x * 6.0 + seed)) col = vec3(0.92, 0.93, 0.97) - n * 0.08;
-		for (int k = 0; k < 6; k++) {
-			float x = 0.1 + float(k) * 0.16 + 0.03 * sin(seed + float(k));
-			float hgt = 0.35 + 0.15 * hash(vec2(float(k), seed));
-			float w = (uv.y - (0.62 - hgt)) * 0.18;
-			if (uv.y < 0.64 && uv.y > 0.62 - hgt && abs(uv.x - x) < w) col = vec3(0.12, 0.25, 0.2) + n * 0.05;
-		}
-		if (seed > 6.0 && uv.y > 0.7 && uv.y < 0.8 && fract(uv.x * 4.0) < 0.85) col = vec3(0.45, 0.32, 0.2);
-	} else {
-		col = mix(vec3(0.45, 0.48, 0.55), vec3(0.3, 0.32, 0.38), uv.y);
-		float bx = floor(uv.x * 6.0);
-		float top = 0.25 + 0.2 * hash(vec2(bx, seed));
-		if (uv.y > top) {
-			col = mix(vec3(0.75, 0.55, 0.35), vec3(0.85, 0.8, 0.6), hash(vec2(bx, 2.0)));
-			vec2 w = fract(vec2(uv.x * 18.0, uv.y * 10.0));
-			if (w.x > 0.3 && w.x < 0.7 && w.y > 0.35 && w.y < 0.75 && uv.y < 0.75) col = vec3(0.95, 0.85, 0.5);
-		}
-		if (uv.y > 0.78) col = vec3(0.25, 0.26, 0.28) + n * 0.1;
-		col += 0.12 * smoothstep(0.004, 0.0, abs(fract(uv.x * 30.0 + uv.y * 6.0) - 0.5) - 0.48);
-	}
-	col *= 0.9 + n * 0.2;
-	ALBEDO = col;
-}
-"""
-	return s

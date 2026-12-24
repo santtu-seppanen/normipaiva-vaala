@@ -37,6 +37,7 @@ const BUBBLE_FAR := 4.5
 func _ready() -> void:
 	_build()
 	walker = Walker.new()
+	walker.alusta = "gravel"
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF.x + 0.6, -HALF.y + 3.4, HALF.x * 2.0 - 1.2, HALF.y * 2.0 - 3.8)]
 	add_child(walker)
@@ -139,7 +140,7 @@ func _build() -> void:
 	t3.rotation_degrees.x = TILT
 	# Vanha vierailija (katsoo +Z:aan).
 	_guest = Looks.make(self, {"shirt": Color(0.3, 0.33, 0.38), "tuck": true, "pants": Color(0.22, 0.22, 0.25),
-		"shoes": Color(0.12, 0.1, 0.08), "shoe": "kavelykenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.75, 0.75, 0.77), "height": 1.72})
+		"shoes": Color(0.12, 0.1, 0.08), "shoe": "kavelykenka", "hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.75, 0.75, 0.77), "height": 1.72})
 	_guest.position = Vector3(-3.6, 0, 0.2)
 	_guest.rotation.y = B.yaw_to(Vector3(0, 0, 1))
 	_guest.play("Idle", 0.0)

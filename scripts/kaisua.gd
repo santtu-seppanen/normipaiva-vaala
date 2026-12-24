@@ -19,21 +19,24 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Tila := preload("res://scripts/kaisua_tila.gd")
+const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Pelto := preload("res://scripts/kaisua_pelto.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
 const Ajoneuvo := preload("res://scripts/kaisua_ajoneuvo.gd")
+const EuMittaus := preload("res://scripts/eu_mittaus.gd")
 
 static var mokki_tila: Tila  # Kaisuan pysyvä tila (main.gd asettaa ennen mökin rakentamista)
 var tila: Tila  # tämän tilan pysyvä tila (build ottaa mokki_tila:n Kaisualle, muuten uusi tai annettu)
 var site: RefCounted  # maatila_paikka.gd: pellot, piha, isäntä, tekstit (null = Kaisua)
 
 signal message(text: String, secs: float)
-signal paid(amount: float, why: String)
+signal paid(amount: float, why: String, tie: String)  # tie: tarina_tila.TIET (pimeä keikka = harmaa)
 signal legend(id: String)
 ## Ketjun viimeinen työ -> legendaarisen hetken laji: heinä = talkoopöytä pihalla (cutscene.gd maatila_talkoot),
 ## sato = isäntä haistaa ohraa kuivurilla (maatila_sato), kylvö = rivit pellon laidalta (maatila_kylvot).
 const LEGEND_KIND := {"latoon": "heina", "kuivuri": "sato", "kylvo": "kylvo"}
 signal food_eaten
+signal pirtissa(rivi: String)  # ruoka syötiin pirtissä (ei talkoopöydässä pihalla): emännän repliikki kohtaukseen
 signal beers_given(n: int)
 signal mount(vehicle: Node3D)
 signal dismount(vehicle: Node3D, pos: Vector3)
@@ -45,10 +48,10 @@ signal helper_changed(on: bool)  # Santtu lähti mökiltä ajamaan (true) tai pa
 # --- Piha: paikka-asetukset (maatila_paikka.gd site) -------------------------------------------------------------
 const Paikka := preload("res://scripts/maatila_paikka.gd")
 const BALE_PRICE := 6.0
-## Isännän ja Raijan vartalon mitat ovat samat kuin Saloisten jyväjemmarilla ja laavun akalla (Looks.JEMMARI ja AKKA):
+## Isännän ja Raijan vartalon mitat ovat samat kuin jyväjemmarilla ja laavun akalla (Looks.JEMMARI ja AKKA):
 ## vartaloprofiili (character.gd profile_key) on silloin jo valmiina, eikä mökin rakennus kasva 2,4 s:lla.
 
-## Palkat (€): hehtaarilta tai paalilta, vilja kilolta.
+## Palkat (mk): hehtaarilta tai paalilta, vilja kilolta.
 const PAY := {"niitto": 30.0, "karhous": 18.0, "paalaus": 2.5, "latoon": 2.0, "puinti": 55.0, "kuivuri": 0.012,
 	"kynto": 35.0, "kivet": 0.0, "kivi": 0.6, "aestys": 28.0, "kylvo": 28.0}
 const JOB_NAMES := {"niitto": "niitetty", "karhous": "karhottu", "paalaus": "paalattu", "latoon": "paalit ladossa",
@@ -76,6 +79,7 @@ var puimuri: Ajoneuvo
 var koneet := {}  # id -> {"root": Node3D, "parts": Dictionary}
 var bale_nodes: Array = []  # tila.bales-järjestyksessä
 var isanta: Node3D
+var eu: EuMittaus  # EU-tukihakemuksen lohkojen mittaus (vain Kaisua, #111 idea 2)
 var built := false
 var build_ms := 0  # rakennusaika (testit tulostavat)
 var status := ""  # koneen tilarivi ratissa (main.gd näyttää mopon mittarin paikalla): nopeus, kone, pelto ja työ
@@ -83,8 +87,14 @@ var day := 0
 var house_door := Vector3.ZERO  # talkooruoalle: kuistin portaiden edusta (_build_house)
 var money := 0.0  # pelaajan rahat (main.gd asettaa): apumiehen palkkio
 var helper_field := -1  # pelto, jota Santtu ajaa
-var toinen_vinkki := false  # luku 7 (main.gd): toisen tilan isäntää ei ole tavattu, joten isäntä vinkkaa siitä
-var _toinen_day := -1  # päivä, jona isäntä viimeksi vinkkasi toisesta tilasta
+## Luku 2 (#163, main.gd asettaa joka ruutu): avoinna = isäntä esittelee työt (luku 1 tehty, Santun vinkki kuultu tai
+## tavattu jo); vanteet_tarjolla = luku 2 tehty eikä vanteita annettu; emanta_vastattu = talkooruoan kysymys vastattu.
+var avoinna := true
+var vanteet_tarjolla := false
+## Luku 3 (#164, main asettaa joka ruutu): "" = ei tynnyrisaunan keräystä, "kesken" = tarvikkeita puuttuu, "koossa" = isäntä
+## voi viedä ne traktorilla laavulle (progress "tynnyri_vie", main.gd käynnistää välianimaation keskustelun jälkeen).
+var tynnyri := ""
+var emanta_vastattu := true
 var _helper_checking := false  # apumiehen lopetus tarkistaa työt: valmistunut työ on apumiehen, ei pelaajan
 var helper_rate_override := 0.0  # testit: Santun aikakerroin (0 = pelaajan etäisyyden mukaan)
 var clock_min := 720.0  # kellonaika (main.gd asettaa): sade
@@ -126,6 +136,7 @@ var _tipping := 0.0  # kärryn kippaus: lavan kulma (0 = alhaalla)
 var _tip_on := false
 var _gate_t := 0.0  # paalaimen luukku auki (s)
 var _talk_i := 0
+var _elama_day := -1  # päivä, jona isäntä viimeksi antoi elämänohjeen
 var _nag_t := 0
 var stone_nodes: Array = []  # tila.stones-järjestyksessä
 var _kasat := {}  # pellon indeksi -> kivikasan paikka (paikallinen)
@@ -140,11 +151,40 @@ func _ready() -> void:
 
 
 ## Rakentaa tilan (mokki.gd ensure_built). Pysyvä tila: annettu tila, Kaisualle Kaisua.mokki_tila, muuten tyhjä.
+## Kesken build_vaiheittain-kutsun build() ajaa loput vaiheet heti (built on tosi vasta, kun kaikki on valmista:
+## tilan logiikka ja mökki.gd tarkistavat sen).
 func build() -> void:
 	if built:
 		return
-	built = true
 	var t0 := Time.get_ticks_msec()
+	if _vaiheet.is_empty():
+		_vaiheet = _rakennusvaiheet()
+	while not _vaiheet.is_empty():
+		(_vaiheet.pop_front() as Callable).call()
+	built = true
+	build_ms = Time.get_ticks_msec() - t0
+
+
+var _vaiheet: Array[Callable] = []  # build_vaiheittain: jäljellä olevat vaiheet
+
+
+## Sama vaiheittain (korutiini): ruutu jokaisen vaiheen välissä (mökki.gd finish_farm_vaiheittain, päävalikon takana).
+## Pelaaja voi jo pelata: built pysyy epätotena loppuun asti, joten keskeneräistä tilaa ei käytetä.
+func build_vaiheittain() -> void:
+	if built or not _vaiheet.is_empty():
+		return
+	var t0 := Time.get_ticks_msec()
+	_vaiheet = _rakennusvaiheet()
+	while not _vaiheet.is_empty():
+		(_vaiheet.pop_front() as Callable).call()  # päärakennus ~0,6 s (taustasäikeessä 8 s: piirtopalvelimen kutsut odottavat)
+		await get_tree().process_frame
+		if built:
+			return  # build() rakensi loput
+	built = true
+	build_ms = Time.get_ticks_msec() - t0
+
+
+func _rakennusvaiheet() -> Array[Callable]:
 	_lap_t = Time.get_ticks_usec()
 	if site == null:
 		site = Paikka.kaisua()
@@ -153,26 +193,42 @@ func build() -> void:
 	tila.defs = site.fields
 	tila.section = site.section
 	house_door = site.house_door
+	var v: Array[Callable] = []
 	for i in tila.defs.size():
-		var p := Pelto.new()
-		add_child(p)
-		if p.setup(tila, i, site):
-			pellot.append(p)
-		else:
-			p.queue_free()
-		_lap("pelto%d" % i)
-	_build_yard()
-	_lap("piha")
-	_build_machines()
-	_lap("koneet")
-	_build_bales()
-	_build_stones()
-	_lap("paalit_kivet")
-	_build_isanta()
-	_lap("isanta")
-	_build_naapuri()
-	_lap("naapuri")
-	build_ms = Time.get_ticks_msec() - t0
+		v.append(func() -> void:
+			var p := Pelto.new()
+			add_child(p)
+			if p.setup(tila, i, site):
+				pellot.append(p)
+			else:
+				p.queue_free()
+			_lap("pelto%d" % i))
+	v.append(_build_gravel)
+	v.append(_build_house)
+	v.append(func() -> void:
+		_build_yard_rest()
+		_lap("piha"))
+	v.append(_build_traktori)
+	v.append(_build_puimuri)
+	v.append(func() -> void:
+		_build_machines_rest()
+		_lap("koneet"))
+	v.append(func() -> void:
+		_build_bales()
+		_build_stones()
+		_lap("paalit_kivet"))
+	v.append(func() -> void:
+		_build_isanta()
+		_lap("isanta"))
+	v.append(func() -> void:
+		_build_naapuri()
+		_lap("naapuri"))
+	if site.section == "kaisua":
+		v.append(func() -> void:
+			eu = EuMittaus.new()
+			add_child(eu)
+			_lap("eu"))
+	return v
 
 
 var build_laps := {}  # vaihe -> ms (testit tulostavat)
@@ -197,15 +253,34 @@ func _place(n: Node3D, pos: Vector3, yaw: float) -> void:
 	n.rotation.y = yaw
 
 
+## Kuten _place, mutta korkeus pohjan (paikalliset nurkat ja keskikohta) ylimmän maan mukaan: rinteessä mikään osa
+## ei jää maan alle (kuivurin vastaanottosuppilo oli 0,8 m maassa). Rakennuksen pohja jatkuu alas.
+func _place_ylin(n: Node3D, pos: Vector3, yaw: float, pohja: Array) -> void:
+	var ylin := _gy(pos.x, pos.z)
+	var kierto := Basis(Vector3.UP, yaw)
+	var pts: Array = pohja.duplicate()
+	pts.append(Vector2((pohja[0].x + pohja[1].x) / 2.0, (pohja[0].y + pohja[2].y) / 2.0))
+	for q: Vector2 in pts:
+		for t in [0.0, 0.5]:
+			var w := pos + kierto * Vector3(q.x * (1.0 - t), 0, q.y * (1.0 - t))
+			ylin = maxf(ylin, _gy(w.x, w.z))
+	n.position = Vector3(pos.x, ylin + pos.y, pos.z)
+	n.rotation.y = yaw
+
+
 func _build_yard() -> void:
 	_build_gravel()
 	_build_house()
+	_build_yard_rest()
+
+
+func _build_yard_rest() -> void:
 	_lato = Koneet.lato(self)
 	_place(_lato.root, site.lato[0], site.lato[1])
 	_konevaja = Koneet.konevaja(self)
 	_place(_konevaja.root, site.konevaja[0], site.konevaja[1])
 	_kuivuri = Koneet.kuivuri(self)
-	_place(_kuivuri.root, site.kuivuri[0], site.kuivuri[1])
+	_place_ylin(_kuivuri.root, site.kuivuri[0], site.kuivuri[1], Koneet.KUIVURI_POHJA)
 	_diesel = Koneet.diesel_tank(self)
 	_place(_diesel, site.diesel[0], site.diesel[1])
 	# Kyltti tienvarressa: kaksi tolppaa ja lautakyltti.
@@ -287,6 +362,7 @@ func _build_gravel() -> void:
 	for j in nz + 1:
 		for i in nx + 1:
 			hs[j * (nx + 1) + i] = _gy(lo.x + i * gs, lo.y + j * gs) + 0.03
+	var ruudut := PackedVector2Array()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
@@ -299,6 +375,7 @@ func _build_gravel() -> void:
 					inside = true
 			if not inside:
 				continue
+			ruudut.append(lo + Vector2(i, j) * gs)
 			var v := func(di: int, dj: int) -> Vector3:
 				return Vector3(lo.x + (i + di) * gs, hs[(j + dj) * (nx + 1) + i + di], lo.y + (j + dj) * gs)
 			var corners: Array = [v.call(0, 0), v.call(1, 0), v.call(1, 1), v.call(0, 0), v.call(1, 1), v.call(0, 1)] if site.diag_main \
@@ -306,7 +383,9 @@ func _build_gravel() -> void:
 			for corner in corners:
 				st.add_vertex(corner)
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	# Yhteisessä maailmassa näkyvä maa on Vaalan maastoverkko (4 m:n ruutu eri kulmassa), joten sora leikataan sen ruutuihin.
+	var maassa: Mesh = get_parent().conform_ruudut(ruudut, gs, 0.03) if get_parent() != null and get_parent().has_method("conform_ruudut") else null
+	mi.mesh = maassa if maassa != null else st.commit()
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/kaisua_piha.gdshader")
 	var cv: Array[Vector3] = []
@@ -325,17 +404,29 @@ func _build_gravel() -> void:
 
 ## Traktori, puimuri ja työkoneet tallennetuille paikoille (tai kotipaikoille), kytketty kone traktorin perään.
 func _build_machines() -> void:
+	_build_traktori()
+	_build_puimuri()
+	_build_machines_rest()
+
+
+func _build_traktori() -> void:
 	traktori = Ajoneuvo.new()
 	traktori.kind = "traktori"
 	add_child(traktori)
+
+
+func _build_puimuri() -> void:
 	puimuri = Ajoneuvo.new()
 	puimuri.kind = "puimuri"
 	add_child(puimuri)
+
+
+func _build_machines_rest() -> void:
 	for v in [traktori, puimuri]:
 		var veh: Node3D = v
 		veh.work_fn = _apply_work
 		veh.to_local_fn = to_local
-		veh.height_fn = site.height  # tilan oma maasto (Altaan tilalla Saloisten terrain.gd, ei mökin verkko)
+		veh.height_fn = site.height  # tilan oma maasto (Altaan tilalla terrain.gd, ei mökin verkko)
 		_restore(veh, veh.kind)
 	for id in Koneet.IMPLEMENTS:
 		var k := Koneet.implement(self, id)
@@ -404,11 +495,22 @@ func _stack_xf(slot: int) -> Transform3D:
 	return lr.transform * Transform3D(Basis(Vector3.UP, PI / 2.0), local)
 
 
+## Herätyspaikka häädön jälkeen näytöksessä 1 (#160): ladon oven edessä maassa, face = ulospäin (ovi on ladon -Z-seinässä).
+## 7,5 m ulospäin: 2,5 m:n päässä selkäpuolen kamera jäi ladon katon alle (ruudun yläpuoli pelkkää kattoa).
+func lato_herays() -> Dictionary:
+	var lr: Node3D = _lato.root
+	var p: Vector3 = lr.transform * (_lato.door + Vector3(0, 0, -7.5))
+	p.y = _gy(p.x, p.z)
+	var face: Vector3 = lr.global_basis * Vector3(0, 0, -1)
+	return {"pos": to_global(p), "face": Vector3(face.x, 0, face.z).normalized()}
+
+
 func _build_isanta() -> void:
 	isanta = Looks.make(self, site.isanta_look)
 	_place(isanta, site.isanta[0], site.isanta[1])
 	isanta.play("Idle", 0.0)
-	_bubble = B.bubble(self, isanta.position + Vector3(0, 2.05, 0), Color.WHITE)
+	# Isäntä huutaa pellolle (kutsut, diesel) avoimen pellon yli jopa 400 m: kupla ilman etäisyysrajaa (B.BUBBLE_RANGE).
+	_bubble = B.bubble(self, isanta.position + Vector3(0, 2.05, 0), Color.WHITE, 1.0, true, 0.0)
 	isanta_guide = B.guide(self, site.isanta_name, isanta.position + Vector3(0, 2.25, 0), 34, Color(1, 0.9, 0.6), true)
 
 
@@ -481,6 +583,8 @@ func _rain_tick(delta: float) -> void:
 		pm.initial_velocity_min = 13.0
 		pm.initial_velocity_max = 16.0
 		pm.gravity = Vector3.ZERO
+		pm.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT  # katot (mokki.gd _sadesuoja)
+		_rain.collision_base_size = 0.02
 		_rain.process_material = pm
 		var q := QuadMesh.new()
 		q.size = Vector2(0.012, 0.45)
@@ -497,10 +601,11 @@ func _rain_tick(delta: float) -> void:
 	if _rain != null:
 		_rain.emitting = rain_amount > 0.05
 		_rain.amount_ratio = rain_amount
+		_rain.visible = near  # sisätilat ovat kaukana: hiipuva sade ei seuraa kameraa sisälle (V-634)
 		if cam != null:
 			_rain.global_position = cam.global_position + Vector3(0, 9.0, 0) - cam.global_basis.z * 6.0
 		_rain_snd.stream_paused = rain_amount <= 0.01
-		_rain_snd.volume_db = linear_to_db(maxf(rain_amount, 0.001)) - 6.0
+		_rain_snd.volume_db = linear_to_db(maxf(rain_amount, 0.001)) + 1.0
 	var wet := snappedf(rain_amount, 0.05)
 	if wet != _wet:
 		_wet = wet
@@ -540,11 +645,11 @@ func _helper_logic(walker: Node3D, q: bool) -> String:
 		return ""
 	var pe := _pelto(fi)
 	if money < HELPER_FEE:
-		return "%s ajaisi %s (%d €), mutta rahat ei riitä" % [site.helper.name, pe.field_name(), roundi(HELPER_FEE)]
+		return "%s ajaisi %s (%d mk), mutta rahat ei riitä" % [site.helper.name, pe.field_name(), roundi(HELPER_FEE)]
 	if q:
 		_start_helper(fi, info)
 		return ""
-	return "%s Pyydä %s ajamaan: %s, %s (%d €)" % [Settings.cap("bell"), site.helper.name, pe.field_name(), _job_label(info.work).to_lower(),
+	return "%s Pyydä %s ajamaan: %s, %s (%d mk)" % [Settings.cap("bell"), site.helper.name, pe.field_name(), _job_label(info.work).to_lower(),
 		roundi(HELPER_FEE)]
 
 
@@ -556,6 +661,8 @@ func _helper_field_for(op: String) -> int:
 		for k in (1 if r == 0.0 else 12):
 			var q: Vector2 = p + Vector2(cos(k * TAU / 12.0), sin(k * TAU / 12.0)) * r
 			var fi := _field_at(q)
+			if fi >= 0 and fi == tila.pimea_field and tila.pimea == "kesken":
+				continue  # pimeä keikka on pelaajan ja isännän juttu: apumies ei aja sitä (V-227)
 			if fi >= 0 and String(_next_job(_pelto(fi)).get("id", "")) == op:
 				return fi
 	return -1
@@ -567,7 +674,7 @@ func _start_helper(fi: int, info: Dictionary) -> void:
 	if path.size() < 2:
 		message.emit(site.helper.none, 2.5)
 		return
-	paid.emit(-HELPER_FEE, "")
+	paid.emit(-HELPER_FEE, "", "rehellinen")
 	helper_field = fi
 	traktori.start_helper(path, site.helper.look)
 	if site.helper.get("away", false):
@@ -1110,10 +1217,14 @@ func _logic_body(player: Node3D, walker: Node3D, e: bool, f: bool, q: bool) -> S
 			continue
 		var seat := veh.to_global(Vector3(-1.3, 0, 0.3 if veh == traktori else -0.8))
 		if Vector2(walker.global_position.x - seat.x, walker.global_position.z - seat.z).length() < 2.0:
+			if not tila.talked:  # luku 2 (#163): koneisiin vasta isännän esittelyn jälkeen
+				return site.texts.get("portti_kone", "%s") % ("traktori" if veh == traktori else "puimuri")
 			if f or e:
 				_mount(veh)
 			var line := "%s %s" % [Settings.cap("mount"), "Traktorin rattiin" if veh == traktori else "Puimurin ohjaamoon"]
 			return line if veh != traktori or hh == "" else line + "  ·  " + hh
+	if hh == "" and eu != null:
+		return eu.logic(walker, p, e, q)  # EU-lohkojen mittaus pellon reunalla (eu_mittaus.gd)
 	return hh
 
 
@@ -1391,7 +1502,7 @@ func _bale_to_lato() -> void:
 	Sfx.play_on(traktori, "body_fall", -4.0, 0.5)
 	var fi: int = tila.bales[i].field
 	var pay := PAY.latoon
-	_pay(pay, "Paali latoon")
+	_pay(pay, "Paali latoon", fi)
 	if fi >= 0:
 		var bk := tila.book(fi)
 		bk.stored = int(bk.get("stored", 0)) + 1
@@ -1510,7 +1621,7 @@ func _guide_update(delta: float) -> String:
 		return ""
 	var nm := String(info.name).to_lower()
 	if d >= HITCH_D:
-		return "Peruuta %s kohdalle: %s m (nuoli)" % [nm, String.num(d, 1).replace(".", ",")]
+		return "Peruuta %s kohdalle: %s m (nuoli)" % [info.gen, String.num(d, 1).replace(".", ",")]
 	return "Suorista traktori %s linjaan (viiva maassa)" % nm
 
 
@@ -1751,7 +1862,7 @@ func _deliver_bale() -> void:
 	if tila.order_left <= 0:
 		naapuri_say(["Kiitos! Lehmät kiittää, ja tässä vielä pullaa isännälle.", "Hyvät paalit, tuoksuu kesältä!", "No nyt riittää rehua viikoksi. Kiitos!"][randi() % 3], 5.0)
 		progress.emit("paalikauppa")
-		message.emit("Raijan tilaus toimitettu: %d paalia, %d € taskuun." % [tila.order_total, roundi(BALE_PRICE * tila.order_total)], 4.0)
+		message.emit("Raijan tilaus toimitettu: %d paalia, %d mk taskuun." % [tila.order_total, roundi(BALE_PRICE * tila.order_total)], 4.0)
 	else:
 		naapuri_say(["Sinne vaan!", "Hyvä, vielä %d." % tila.order_left, "Varo aitaa!"][randi() % 3], 2.5)
 
@@ -1765,7 +1876,7 @@ func _fuel_action(v: Ajoneuvo, e: bool) -> String:
 	if Vector2(vp.x - tg.x, vp.z - tg.z).length() < (6.5 if v == puimuri else 4.5) and v.fuel < 0.97:
 		if e:
 			v.fuel = 1.0
-			Sfx.play_on(v, "water", -4.0, 0.45)
+			Sfx.play_on(v, "hana_vesi", -6.0, 0.7, 4.0)
 			message.emit("Tankki täynnä dieseliä. Isäntä kirjaa litrat vihkoon.", 2.5)
 		return "%s Tankkaa diesel täyteen" % Settings.cap("interact")
 	if v.fuel <= 0.0:
@@ -1792,7 +1903,7 @@ func _diesel_walk_logic(walker: Node3D, p: Vector3, e: bool) -> String:
 					veh.fuel = minf(1.0, veh.fuel + 0.35)
 					_kanister = false
 					walker.set_kanister(false)
-					Sfx.play_on(veh, "water", -4.0, 0.6)
+					Sfx.play_on(veh, "hana_vesi", -6.0, 0.8, 3.0)
 					message.emit("Kanisterillinen tankkiin: diesel %d %%." % roundi(veh.fuel * 100.0), 2.5)
 				return "%s Kaada kanisteri %s tankkiin" % [Settings.cap("interact"), "traktorin" if veh == traktori else "puimurin"]
 		if Vector2(p.x - tl.x, p.z - tl.z).length() < 2.5:
@@ -1807,7 +1918,7 @@ func _diesel_walk_logic(walker: Node3D, p: Vector3, e: bool) -> String:
 		if e:
 			_kanister = true
 			walker.set_kanister(true)
-			Sfx.play_on(_diesel, "water", -6.0, 0.7)
+			Sfx.play_on(_diesel, "hana_vesi", -8.0, 0.8, 3.0)
 			return ""
 		return "%s Täytä dieselkanisteri (20 l)" % Settings.cap("interact")
 	return ""
@@ -2082,11 +2193,17 @@ func _job_done(pe: Pelto, id: String, bk: Dictionary) -> void:
 			amount = 0.0  # paalit maksettiin latoon vietäessä, vilja kiloina suppilolle ja kivet kasaan heitettäessä
 		_:
 			amount = float(PAY[id]) * pe.area / 10000.0
-	_pay(amount, "")
+	var maksu := _pay(amount, "", pe.index)
 	tila.food_due = true
-	var msg := "%s %s!" % [pe.field_name(), JOB_NAMES[id]]
-	if amount > 0.0:
-		msg += " Isäntä maksoi %s €." % _eur(amount)
+	var msg := "%s%s %s!" % [pe.field_name(), ":" if id in ["latoon", "kuivuri", "kivet"] else "", JOB_NAMES[id]]
+	if maksu > amount:
+		msg += " Isäntä maksoi %s mk käteen, ei kuittia." % _eur(maksu)
+	elif amount > 0.0:
+		msg += " Isäntä maksoi %s mk." % _eur(amount)
+	if id == "latoon" and tila.pimea == "kesken" and pe.index == tila.pimea_field:
+		tila.pimea = "tehty"  # pimeä keikka (#163): pellon paalit latossa
+		progress.emit("pimea_tehty")
+		msg += " " + site.texts.pimea_tehty % _eur(tila.pimea_eur)
 	if LEGEND_KIND.has(id) and _legend_first(id):
 		# Ensimmäinen kerta: ei ilmoitusta kesken ajon. Isäntä kutsuu, ja hetki koetaan yhdessä kohtauksena
 		# (talk_options -> main.gd _farm_legend -> cutscene.gd maatila_* -> legend_told).
@@ -2201,11 +2318,36 @@ func _repeat_line() -> String:
 	return lines[(int(tila.legends.get(lid, 2)) - 2) % lines.size()]
 
 
-func _pay(amount: float, why: String) -> void:
+## Palkka pelaajalle; palauttaa maksetun. Pimeän keikan pellon (fi) työt tuplana ja harmaana (#163).
+func _pay(amount: float, why: String, fi := -1) -> float:
 	if amount <= 0.0:
-		return
+		return 0.0
+	var tie := "rehellinen"
+	if fi >= 0 and fi == tila.pimea_field and tila.pimea == "kesken":
+		amount *= 2.0
+		tie = "harmaa"
+		tila.pimea_eur += amount
+		why = (why + ", pimeästi") if why != "" else ""
 	tila.earned += amount
-	paid.emit(amount, why)
+	paid.emit(amount, why, tie)
+	return amount
+
+
+## Pimeän keikan pelto (site.pimea_pelto) indeksinä, -1 = ei ole.
+func pimea_index() -> int:
+	for p in pellot:
+		var pe: Pelto = p
+		if site.pimea_pelto != "" and pe.field_name() == site.pimea_pelto:
+			return pe.index
+	return -1
+
+
+## Pimeä keikka tarjolle (kerran): heinäketju kerran tehty (talkoot koettu) ja keikan pellon heinät vielä tekemättä.
+func pimea_tarjolle() -> bool:
+	if tila.pimea != "" or not avoinna or not site.legends.has("latoon"):
+		return false
+	var fi := pimea_index()
+	return fi >= 0 and int(tila.legends.get(site.legends.latoon, 0)) > 0 and not tila.is_paid(fi, "latoon")
 
 
 static func _eur(v: float) -> String:
@@ -2224,15 +2366,27 @@ func isanta_near(walker: Node3D) -> bool:
 ## Keskustelun avaus: ensitapaamisella esittäytyminen (ja ohjeviesti), muuten päivän tervehdys.
 func talk_hello() -> String:
 	say("")  # oma kupla pois: keskustelu on ikkunassa
+	if not tila.talked and not avoinna:
+		return site.texts.get("portti", "Päivää.")  # luku 2 (#163): Santun vinkki ensin
 	if not tila.talked:
 		tila.talked = true
 		progress.emit("isanta")
 		message.emit(site.texts.intro % [Settings.cap("mount"), Settings.cap("bell")], 7.0)
 		return site.texts.hello
+	if eu != null and eu.state() == "jatetty" and day > int(tila.eu.get("paiva", day)):
+		return _eu_kirje()
 	if raining():
 		return "Sataa. Paalaus ja puinti odottaa poutaa (%s), mutta kyntää ja äestää voi." % rain_end_text()
 	if not tila.legend_wait.is_empty():
 		return site.texts[legend_kind(tila.legend_wait[0]) + "_kutsu"]
+	if vanteet_tarjolla and site.texts.has("vanteet"):
+		return site.texts.vanteet
+	if pimea_tarjolle():
+		tila.pimea = "tarjottu"
+		tila.pimea_field = pimea_index()
+		return site.texts.pimea_tarjous
+	if tila.pimea == "tarjottu":
+		return site.texts.pimea_muistutus
 	if tila.legend_react != "":
 		var rl := _repeat_line()
 		if rl != "":
@@ -2241,6 +2395,10 @@ func talk_hello() -> String:
 	if rc != "" and _recalled_day != day:
 		_recalled_day = day
 		return rc
+	if site.texts.has("elama") and _elama_day != day and tila.elama_i < (site.texts.elama as Array).size():
+		_elama_day = day  # aikuisen elämän malli (#163): kerran päivässä, kukin kerran
+		tila.elama_i += 1
+		return site.texts.elama[tila.elama_i - 1]
 	_talk_i += 1
 	return ["Päivää! Mitä asiaa?", "No, renki! Mites hommat?", "Kahvit on termarissa. Mitä kuuluu?"][_talk_i % 3]
 
@@ -2252,7 +2410,28 @@ func talk_info() -> String:
 		parts.append("Talkooruoka odottaa pirtissä.")
 	if tila.order_left > 0:
 		parts.append("Raijalle vielä %d paalia." % tila.order_left)
+	if tila.pimea == "kesken":
+		parts.append("Pimeä keikka: %s, tuplapalkka käteen." % site.pimea_pelto)
+	if eu != null and eu.state() == "mittaus":
+		parts.append("EU-lomake: mitattu %d/%d lohkoa." % [eu.measured().size(), eu.fields().size()])
+	elif eu != null and eu.state() == "jatetty":
+		parts.append("EU-hakemus on jätetty: päätös tulee postissa.")
 	return " ".join(parts)
+
+
+## Maaseutusihteerin kirje EU-hakemuksesta (#111 idea 2): isäntä lukee tuloksen ja maksaa mittauspalkkion.
+func _eu_kirje() -> String:
+	var t: Dictionary = eu.tulos()
+	tila.eu.tila = "valmis"
+	tila.eu.palkka = float(t.palkka)
+	var maksu := _pay(float(t.palkka), "EU-lohkojen mittaus")
+	progress.emit("eu_kirje_ok" if bool(t.kaikki) else "eu_kirje")
+	var alku := "Maaseutusihteeriltä tuli kirje. " + eu.kirje(t)
+	if bool(t.kaikki):
+		return alku + " Joka lohko meni kerralla läpi! Tuossa %d mk, renki on palkkansa ansainnut." % roundi(maksu)
+	if maksu > 0.0:
+		return alku + " No, ensi vuonna tarkemmin. Tuossa %d mk siitä, mikä meni oikein." % roundi(maksu)
+	return alku + " Tästä ei makseta mitään, ja minä selitän virastolle lopun kesää."
 
 
 func _order_possible() -> bool:
@@ -2262,12 +2441,26 @@ func _order_possible() -> bool:
 ## Isännän valinnat: [id, teksti, käytettävissä, syy harmaana, uusi asia].
 func talk_options() -> Array:
 	var o: Array = []
+	if not tila.talked and not avoinna:
+		return o  # luku 2 (#163): ei töitä ennen Santun vinkkiä
+	if tila.pimea == "tarjottu":
+		o.append(["pimea_ota", site.texts.pimea_ota_valinta, true, "", true])
+		o.append(["pimea_ei", site.texts.pimea_ei_valinta, true, "", true])
+	if vanteet_tarjolla and site.texts.has("vanteet"):
+		o.append(["vanteet", site.texts.vanteet_valinta, true, "", true])
+	if tynnyri != "":
+		o.append(["tynnyri_vie", TynnyriSauna.ISANTA_VALINTA, tynnyri == "koossa", "terva, laudat ja vanteet ensin",
+			tynnyri == "koossa"])
 	for lid in tila.legend_wait:
 		var kind := legend_kind(lid)
 		o.append([kind, site.texts[kind + "_valinta"], true, "", true])
+	if eu != null and tila.talked:
+		if eu.state() == "":
+			o.append(["eu", "Mikä lomake tuossa pöydällä on?", true, "", true])
+		elif eu.state() == "mittaus":
+			o.append(["eu_lomake", "Täytetään EU-lomake", not eu.measured().is_empty() and eu.open_field() < 0,
+				"lohko on kesken" if eu.open_field() >= 0 else "yhtään lohkoa ei ole mitattu", eu.measured().size() == eu.fields().size()])
 	o.append(["hommat", "Mitä hommia tänään on?", true, "", false])
-	if toinen_vinkki and site.texts.has("toinen"):
-		o.append(["toinen", "Tarviiko muualla renkiä?", _toinen_day != day, "kysyit jo tänään", _toinen_day != day])
 	if not (site.naapuri as Dictionary).is_empty():
 		var why := "tilaus on jo kesken" if tila.order_left > 0 else ("Raija tilasi jo tänään" if tila.order_day == day else "ladossa alle 2 paalia")
 		o.append(["paalit", "Tarviiko naapuri paaleja?", _order_possible(), why, _order_possible()])
@@ -2278,18 +2471,43 @@ func talk_options() -> Array:
 ## Valinta: isännän vastaus keskusteluikkunaan.
 func talk_choose(id: String) -> String:
 	match id:
-		"toinen":
-			# Luku 7: toinenkin tila tarvitsee renkiä (kerran päivässä, kunnes sen isäntä on tavattu).
-			_toinen_day = day
-			progress.emit("vinkki")
-			return site.texts.toinen
+		"pimea_ota", "pimea_ei":
+			if tila.pimea != "tarjottu":
+				return "Se on jo sovittu."
+			tila.pimea = "kesken" if id == "pimea_ota" else "ei"
+			progress.emit(id)
+			return site.texts[id]
+		"tynnyri_vie":
+			if tynnyri != "koossa":
+				return TynnyriSauna.ISANTA_KESKEN
+			tynnyri = ""
+			progress.emit("tynnyri_vie")
+			return "No viedään. Mää tuun traktorilla mökille, nostetaan kamat kärryyn."
+		"vanteet":
+			if not vanteet_tarjolla:
+				return "Ne on jo sulla."
+			vanteet_tarjolla = false
+			progress.emit("vanteet")
+			return site.texts.vanteet_annettu
 		"paalit":
 			if not _order_possible():
 				return "Ei tänään. Kysy huomenna uudestaan."
 			tila.order_total = mini(4, tila.bales_in_lato())
 			tila.order_left = tila.order_total
 			tila.order_day = day
-			return "Naapurin Raija soitti: tarvitsee %d paalia lehmille. Vie piikillä ladosta, paalipaikka on tien toisella puolella vajan vieressä. Raija maksaa %d € paalilta." % [tila.order_total, roundi(BALE_PRICE)]
+			return "Naapurin Raija soitti: tarvitsee %d paalia lehmille. Vie piikillä ladosta, paalipaikka on tien toisella puolella vajan vieressä. Raija maksaa %d mk paalilta." % [tila.order_total, roundi(BALE_PRICE)]
+		"eu":
+			if eu == null or eu.state() != "":
+				return "Se on jo puhuttu."
+			tila.eu = {"tila": "mittaus", "paalut": {}, "suljettu": {}, "auki": -1}
+			progress.emit("eu_alku")
+			return "EU:n tukihakemus. Suomi meni unioniin, ja nyt joka lohkon ala pitää ilmoittaa aarin tarkkuudella. Meillä on neljä lohkoa: Kotipelto, Tienvarsipelto, Isopelto ja Ojanvarsi. Ota tuosta nippu merkkipaaluja: kierrä pellon reuna ja lyö paalu (%s) joka kulmaan, viimeiseksi takaisin ensimmäiselle. Kun lohkot on mitattu, täytetään lomake yhdessä. Jos ala on väärin tai lohko unohtuu, virastolta tulee kirje." % Settings.cap("interact")
+		"eu_lomake":
+			if eu == null or eu.state() != "mittaus" or eu.measured().is_empty():
+				return "Mitataan ensin."
+			progress.emit("eu_lomake")
+			var puuttuu: int = eu.fields().size() - eu.measured().size()
+			return "Istutaan pirtin pöydän ääreen." if puuttuu == 0 else "Istutaan pirtin pöydän ääreen. Sinähän ne mittasit, sinä tiedät."
 		"koneet":
 			return "Aja traktorilla koneen eteen ja peruuta suoraan sen kohdalle: keltainen nuoli näyttää kytkentäkohdan ja viiva maassa suunnan. Kun merkit muuttuu vihreiksi, %s kytkee. Irti saat samalla napilla, kun traktori seisoo." % Settings.cap("bell")
 	var parts: Array[String] = []
@@ -2309,10 +2527,16 @@ func _eat() -> void:
 	tila.food_day = day
 	tila.food_due = false
 	food_eaten.emit()
+	var rivi := "Syö nyt, ennen ku jäähtyy."
 	var txt := "Talkooruoka pirtissä: emäntä nosti pöytään lihakeittoa, ruisleipää ja voita, ja perään kahvit ja pullat."
+	if emanta_vastattu and site.texts.has("emanta_elama"):  # ensimmäisellä kerralla emäntä kysyy (main.gd _emanta_kysy)
+		var el: Array = site.texts.emanta_elama
+		rivi = el[day % el.size()]
+		txt += " Emäntä: \"%s\"" % rivi
 	if tila.beer_due > 0:
 		var n := tila.beer_due
 		tila.beer_due = 0
 		beers_given.emit(n)
 		txt += " Isäntä kantoi saunakaljat (%d) eteisestä: \"Ne on ansaittu.\"" % n
 	message.emit(txt, 6.0)
+	pirtissa.emit(rivi)

@@ -6,7 +6,7 @@ extends Node3D
 ## Aikataulun mukainen juna (main.gd _train_schedule): call_station tuo matkustajajunan asemalle, joka jarruttaa
 ## junan keskikohta laiturin kohdalle, seisoo STOP_DWELL s (vain silloin pääsee kyytiin, at_station) ja jatkaa
 ## matkaa. arrive_stopped: juna jolla pelaaja juuri tuli, seisoo asemalla ja lähtee. random = false: ei
-## satunnaisia ohikulkujunia (Vaalassa vain aikataulun junat).
+## satunnaisia ohikulkujunia (lipun oston tai junalla tulon jälkeen vain kutsuttu juna; main.gd _juna_reset palauttaa).
 
 const B := preload("res://scripts/build.gd")
 
@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 			if _dwell <= 0.0:
 				_phase = "out"
 				if _units.size() > 0:
-					Sfx.play_on(_units[0][0], "horn", 4.0, 0.48, 2.6)
+					_torvi(_units[0][0], 6.0)
 		"out":
 			_speed = minf(CRUISE, _speed + ACCEL * delta)
 			if _pending >= 0.0 and _s - _stop_s > _train_len + 150.0:
@@ -90,19 +90,28 @@ func _process(delta: float) -> void:
 				return
 	_s += _speed * delta
 	if _rumble != null:
-		_rumble.volume_db = lerpf(-12.0, 6.0, clampf(_speed / CRUISE, 0.0, 1.0))
+		var k := clampf(_speed / CRUISE, 0.0, 1.0)
+		_rumble.volume_db = lerpf(-18.0, 7.0, sqrt(k))
+		_rumble.pitch_scale = lerpf(0.7, 1.0, k)
 	_place()
 	var cam := get_viewport().get_camera_3d()
 	if cam != null and not _honked and _units.size() > 0:
 		var loco: Node3D = _units[0][0]
 		if loco.visible and loco.global_position.distance_to(cam.global_position) < 160.0:
 			_honked = true
-			Sfx.play_on(loco, "horn", 6.0, 0.48, 2.6)
+			_torvi(loco, 8.0)
 	if _s - _train_len > _length + 5.0:
 		var pend := _pending
 		_despawn()
 		if pend >= 0.0:
 			call_station(pend)
+
+
+## Junan pilli kuuluu kauas (tavallinen 3D-ääni vaimenee 120 metriin).
+func _torvi(veturi: Node3D, db: float) -> void:
+	var p: AudioStreamPlayer3D = Sfx.play_on(veturi, "juna_torvi", db)
+	p.unit_size = 30.0
+	p.max_distance = 900.0
 
 
 func _spawn(passenger: bool, from_start := -1) -> void:
@@ -139,8 +148,7 @@ func _spawn(passenger: bool, from_start := -1) -> void:
 	_active = true
 	_honked = false
 	_rumble = AudioStreamPlayer3D.new()
-	_rumble.stream = Sfx.stream("tractor_engine")
-	_rumble.pitch_scale = 0.42
+	_rumble.stream = Sfx.stream("juna")
 	_rumble.volume_db = 6.0
 	_rumble.unit_size = 25.0
 	_rumble.max_distance = 700.0
@@ -442,7 +450,8 @@ static func build_coach(n: Node3D, ln := 26.4, dining := false) -> void:
 	var roof := B.mesh(n, B.cyl(1.55, 1.55, ln - 0.8, 20), Vector3(0, 3.82, 0), COACH_ROOF, Vector3(90, 0, 0))
 	roof.scale = Vector3(1.0, 1.0, 0.36)
 	for k in int((ln - 2.0) / 1.4):
-		B.mesh(n, B.boxm(Vector3(2.6, 0.04, 0.05)), Vector3(0, 4.36, -(ln - 2.0) / 2.0 + k * 1.4), COACH_ROOF.darkened(0.12))  # kattoripa
+		var ripa := B.mesh(n, B.cyl(1.575, 1.575, 0.05, 20), Vector3(0, 3.82, -(ln - 2.0) / 2.0 + k * 1.4), COACH_ROOF.darkened(0.12), Vector3(90, 0, 0))
+		ripa.scale = Vector3(1.0, 1.0, 0.367)  # kattoripa katon kaarta pitkin (suora lista jäi reunoilla ilmaan)
 	for zs: float in [-1.0, 1.0]:
 		B.mesh(n, B.boxm(Vector3(1.6, 2.3, 0.5)), Vector3(0, 2.5, zs * (ln / 2.0 - 0.15)), Color(0.12, 0.12, 0.12))  # palkeet
 		_buffers(n, zs * (ln / 2.0 - 0.3), zs)

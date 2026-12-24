@@ -39,8 +39,7 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> void:
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	await load("res://tools/testit/ruutu.gd").kuva(self, _path(suffix))
 	print("kuva ", suffix)
 
 
@@ -232,10 +231,20 @@ func run() -> void:
 	_ok(int(g.get_meta("solids_koysi", 9)) == 0, "köyden vedossa ei läpimenoja (%d)" % g.get_meta("solids_koysi", 9))
 	_ok(int(g.get_meta("solids_ukkonen", 9)) == 0, "ukkospellillä ei läpimenoja (%d)" % g.get_meta("solids_ukkonen", 9))
 	_ok(float(g.get_meta("prop_px", 0.0)) >= 40.0, "pöydällä pannu näkyy (%.0f px)" % g.get_meta("prop_px", 0.0))
-	for k in 20:
+	for k in 10:
 		g.advance(0.05)
 	await _frames(4)
 	await _snap("loppu")
+	# Loppukumarrus: esirippu auki, näyttelijät rivissä ruudulla, kumarrus ja ruusut lavalla.
+	for vaihe: Array in [[3.2, "kumarrus"], [5.75, "ruusut"]]:
+		while g._t - g._end_t < float(vaihe[0]):
+			g.advance(1.0 / 30.0)
+			await get_tree().process_frame
+		for id: String in g._actors:
+			var p := cam.unproject_position((g._actors[id] as Node3D).global_position + Vector3(0, 1.0, 0))
+			_ok(scr.grow(-40.0).has_point(p), "%s: %s ruudulla %s" % [vaihe[1], id, p.round()])
+		_ok(g._fly[3].position.y > 3.0, "%s: esirippu ylhäällä (%.1f m)" % [vaihe[1], g._fly[3].position.y])
+		await _snap(vaihe[1])
 	g._end(false)
 	await _frames(10)
 	print("TT lopussa: tila %s, raha %.0f -> %.0f, viesti '%s'" % [main.state, money0, main.money, main._msg.text])

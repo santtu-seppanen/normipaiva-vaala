@@ -51,6 +51,28 @@ CODES = {"forest": 0, "grass": 1, "yard": 2, "paved": 3, "water": 4, "rail": 5, 
 # 90-luvun Kajaani: vuoden 1999 jälkeen rakennetut tai muuten väärät rakennukset pois (OSM-tunniste: syy).
 # Täydennetään esikuvien mukaan (docs/pelin-sisalto.md "Kajaani").
 DROP_BUILDINGS = {
+    # 2026-12: Harjukujan 2010-luvun alue (#130), ilmakuvat 2001 ja 2021 päällekkäin pohjien kanssa; Puistolantie
+    # 19–23, Harjukatu 2 ja 8 olivat jo 2001.
+    708908032: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708908033: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708908034: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708908035: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708908036: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708908037: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708908038: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708908039: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708908040: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708908041: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708515421: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708515422: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708515423: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708515424: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708515436: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708515437: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708515438: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708515439: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708515440: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
+    708515441: "Harjukuja (Puistola), 2010-luvun pientaloalue: Kajaanin WMS-ilmakuvassa 2001 pohjalla niittyä, 2021 talo",
     # 2026: ilmakuvavertailu 2001/2021 (scratchpad tyokalut2/kasvi.py ja ilmarivi.py, silmämääräisesti tarkistettu).
     398676290: "Kainuun uusi keskussairaala (Sotkamontie 13), valmistui 2022; ilmakuva 2001: metsää",
     643050650: "Kauppakatu 31: Kajaanin WMS-ilmakuvassa 2001 pohjan kohdalla metsää tai nurmea, 2021 talo (2001 jälkeen rakennettu)",

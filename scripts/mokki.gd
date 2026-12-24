@@ -1,5 +1,5 @@
 extends Node3D
-## Mökki: Santtu-isännän vuokramökki Kaisuantie 62, Uutelanperä, Vaala, mallinnettu Airbnb-ilmoituksen kuvien ja
+## Mökki: Santtu-isännän vuokramökki Kaisuantie 62, Uutelanperä, Vaala, mallinnettu vuokrailmoituksen kuvien ja
 ## drone-kuvan mukaan. Erillinen tasku maailman ulkopuolella, tavoitettavissa vain naapurin Pekan kyydillä kotoa. Ympäristö
 ## 1,9 x 1,9 km oikean kartan mukaan (assets/mokki/kartta.json, tools/mokki_kartta.py: OpenStreetMap, MML:n 2 m
 ## korkeusmalli koko alueella, kauempana 8 m ruudukkona, tools/kartta/mokki.ps1): Likanen, Syväjärvi,
@@ -10,12 +10,20 @@ extends Node3D
 ## Koordinaatit: paikallinen kehys on mökin kehys (mökin pitkä sivu X-akselilla, kuisti +Z eli järvelle päin).
 ## Karttadata on osoitepisteen kehyksessä (x itään, z etelään); mökki on kiertynyt siihen nähden YARD_ROT_DEG.
 
+const Puupinta := preload("res://scripts/puupinta.gd")
 const B := preload("res://scripts/build.gd")
+const Huussi := preload("res://scripts/huussi.gd")
+const Savustin := preload("res://scripts/savustin.gd")
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Ote := preload("res://scripts/ote.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const DroneGame := preload("res://scripts/drone_game.gd")
 const DartsGame := preload("res://scripts/darts_game.gd")
+const TervahautaGame := preload("res://scripts/tervahauta_game.gd")
+const Halkopino := preload("res://scripts/halkopino.gd")
+const MetsanAntimet := preload("res://scripts/metsan_antimet.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const SanttuPuuhat := preload("res://scripts/santtu_puuhat.gd")
 
@@ -24,6 +32,8 @@ const HEIGHTS_PATH := "res://assets/mokki/rakennukset.json"
 const TREES_PATH := "res://assets/mokki/puut.bin"
 const Forest := preload("res://scripts/forest.gd")
 const Kaisua := preload("res://scripts/kaisua.gd")
+const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
+const Soutuvene := preload("res://scripts/soutuvene.gd")
 ## Mökin kehys karttakehyksessä: paikallisen origon paikka (m osoitepisteestä) ja kierto (OSM:n mökin mukaan).
 const YARD_C := Vector2(1.0, 2.35)
 const YARD_ROT_DEG := 17.6
@@ -50,9 +60,12 @@ const WALK_ZONES := [[Vector2(0.0, 90.0), 210.0], [Vector2(-370.0, 40.0), 260.0]
 ## (362, -608), Nuojuankoskentie, Keskimmäisentie ja Taka-Salmisentie sekä Salmiset, Ranta-Rosvo ja Keskimmäisen laavu ja
 ## tynnyrisauna. Suorakulmiot (karttakehys: x itään, z etelään) ovat ympyröiden (WALK_ZONES) lisäksi "oikeaa aluetta".
 ## Neljäs suorakulmio on Neittäväntien itäkäytävä varaviivalle (600, -714) ja 100 m sen yli (vaala.gd RAJA_B_KAYTAVA; raja B on
-## nyt käytävän länsipuolella Keisarintien risteyksen jälkeen, joten tie jatkuu näkyvissä rajan yli).
+## nyt käytävän länsipuolella Keisarintien risteyksen jälkeen, joten tie jatkuu näkyvissä rajan yli). Viides kattaa
+## Keskimmäisentien lenkin Etu-Salmisen kaakkoispuolella: ilman sitä lenkki katkesi 400 m:n matkalta (2026-12-08). Viides
+## ulottuu neljänteen asti (z -800): 10 m:n rako katkaisi paperikartalla metsätien (V-199).
 const REAL_RECTS := [Rect2(-560.0, -1000.0, 680.0, 900.0), Rect2(-560.0, -2200.0, 1460.0, 1200.0), Rect2(-1200.0, -760.0, 640.0, 840.0),
-	Rect2(120.0, -800.0, 600.0, 330.0)]
+	Rect2(120.0, -800.0, 600.0, 330.0),
+	Rect2(80.0, -1070.0, 490.0, 270.0)]  # Keskimmäisentien lenkki Etu-Salmisen kaakkoispuolella (OSM-pisteet 19-30)
 
 
 ## Etumerkillinen etäisyys kävelyalueen reunaan (karttakehys): negatiivinen sisällä, positiivinen ulkona.
@@ -150,15 +163,33 @@ const MTIKKA_LOCAL := MTIKKA_TREE - Vector3(0, 0, 5.32)  # heittoviiva 5 m taulu
 const DOCK_LOCAL := Vector3(8.9, 0, 55.4)      # laiturin pää Likasella
 const KITCHEN_LOCAL := Vector3(-12.6, 0, 16.2) # kesäkeittiön savustimen edessä (katoksen alla)
 const SANTTU_LOCAL := Vector3(-1.5, 0, 6.5)    # pihatuolilla kuistin edessä
+## Vieraan kanto Santun kannon oikealla (#161 kalja kannolla): 2,2 m sivuun, ei Santun puhesäteen (2 m) sisällä.
+const GUEST_LOCAL := SANTTU_LOCAL + Vector3(2.2, 0, 0.3)
+## Kuistin patja (mökin kehyksen x, z; penkin edessä: pää rungon z -3,0, jalkopää kaiteen sisäpuolella -4,8),
+## penkin syvyys ja istuimen korkeus kannesta (#161).
+const PORCH_MATTRESS := Vector2(-2.5, 2.9)
+const PORCH_BENCH_DEPTH := 0.45
+const PORCH_BENCH_GAP := 0.03  # penkin takareunan rako seinään
+## Sitting_Idle: istuinpinta juuren yllä. Mitattu (tools/testit/arki_a_kuvat.gd, Asento.seat_report, pinta 0,53 m): lantio
+## sohvalla 0,065 m ja vieraan kannolla 0,031 m pinnan sisässä. Väli, joka sopii molempiin; Santun oma kanto samoin
+## (0,42 m juuren yllä lantio jäi istuma-asennon asetuttua 0,046 m pinnan yläpuolelle).
+const SEAT_OVER_ROOT := 0.475
+## Juuri istuimen etureunan edessä: polvet ovat 0,15 m juuren takana, sääret roikkuvat niistä (rako 0,04 m).
+const SEAT_ROOT_FWD := 0.19
+const GUEST_SEAT_FWD := 0.45  # vieraan kannon keskeltä juureen (kanto r 0,26 + SEAT_ROOT_FWD)
+## Pihan nuotiopaikka paljun edessä (kivikehä, _build_yard): Santun ja vieraan kannolla istutaan kasvot sitä kohti.
+const NUOTIO_LOCAL := TUB_LOCAL + Vector3(0.2, 0, -3.8)
+const PORCH_DECK_TOP := 0.65  # kuistin kannen pinta maan (h) yllä: perustus 0,62 + laudan yläpinta 0,03
+const PORCH_SEAT_H := 0.05 + SEAT_OVER_ROOT  # penkin istuin kannen yllä (juuri 5 cm kannen yllä kuten kannolla)
 ## Istuessa hahmon juuri kannon keskeltä: Sitting_Idlen lantio on 0,33 m juuren takana ja 0,54 m sen yläpuolella,
-## joten juuri kannon eteen (kohti mökkiä, -Z) ja maan tasalle, niin takapuoli osuu kannon (0,42 m) päälle.
+## joten juuri kannon eteen (kohti mökkiä, -Z) ja maan tasalle, niin takapuoli osuu kannon (SEAT_OVER_ROOT juuren yllä) päälle.
 const SANTTU_SEAT := Vector3(0, 0.05, -0.33)  # y: Sitting_Idle:n jalkaterät ovat juurta 5 cm alempana, joten juuri 5 cm maan päälle (kanto +5 cm)
 const HUNT_LOCAL := Vector3(-30.0, 0, 5.0)     # metsästyslava syvemmällä metsässä, tien ja polun ulkopuolella
 ## Metsästyslavan edessä (lännessä) oleva aukea, jolle riista tulee (hunt_game.gd): metsä ei kasva sille.
 const HUNT_GLADE := Vector2(HUNT_LOCAL.x - 14.0, HUNT_LOCAL.z)
 const HUNT_GLADE_R := 10.0
 const PINGIS_LOCAL := Vector3(-7.5, 0, 9.0)    # pihapingiksen mailat kannolla Santun vasemmalla puolella
-const DRONE_LOCAL := Vector3(-4.5, 0, -7.5)    # droonin laskeutumisalusta pysäköintipaikan vieressä mökin takana
+const DRONE_LOCAL := Vector3(-4.5, 0, -7.5)    # RC-helikopterin alusta pysäköintipaikan vieressä mökin takana
 const MOPO_LOCAL := Vector3(-1.2, 0, -8.0)     # Paapelin mopo parkissa mökin takana: E ajaa Vaalaan Siitariin
 ## Santun hommat (santun_hommat.gd, main.gd _hommat_*): puupaikka, halkopino, huussi, komposti, päädyn nurmikko,
 ## tikkaat räystääseen, ampiaispesä saunan terassilla, laiturin korjauskohta ja paljun pumppu rannassa.
@@ -171,8 +202,11 @@ const KOMPOSTI_LOCAL := Vector3(-18.5, 0, 5.5)
 ## Päädyn nurmikko (paikallinen x/z) ja Santun vanha leikkuri sen kulmassa.
 const LAWN_RECT := Rect2(7.8, -3.5, 3.8, 9.0)
 const LAWN_MOWER_LOCAL := Vector3(8.4, 0, -3.0)
-## Tervahauta (tervahauta_game.gd): pihan lounaisreunassa metsän vieressä (pelaajan silmäpaikka 3,5 m etelään, vielä pihan sisällä, ettei metsän puu osu kameran eteen); pelaaja seisoo haudan +Z-puolella.
-const TERVA_LOCAL := Vector3(-11.0, 0, 22.0)
+## Tervahauta (tervahauta_game.gd) metsässä rannasta katsottuna mökin oikealla puolella, 73 m mökiltä: harjanteen tasainen kohta
+## mäntykankaalla, tynnyrin puoli vähän alempana (etsitty korkeusmallista: ei vettä, suota, teitä eikä kätköjä lähellä). Pelaaja
+## seisoo haudan +Z-puolella. TERVA_AUKIO = puista raivattu säde. Santtu merkkaa paikan karttaan (main.gd terva_kartalla).
+const TERVA_LOCAL := Vector3(72.0, 0, -13.0)
+const TERVA_AUKIO := 6.5
 const LADDER_LOCAL := Vector3(0.4, 0, -4.6)      # tikkaat takaseinän räystääseen (räystäs z = -3.75)
 const GUTTER_Z := -3.85                           # ränni takaräystään alla
 const GUTTER_UP := 2.78                           # rännin korkeus mökin lattiatason maasta
@@ -192,23 +226,28 @@ const BROKEN_SMOKE := 1.8
 ## kätkön suunnan ja matkan (main.gd _viina_logic). Paikat arvotaan kiinteällä siemenellä (viina_positions);
 ## "at" = kiinteä paikka (rosvo: viski Ranta-Rosvon patsaan takana), nämä listan lopussa.
 const VIINA := [
-	{"id": "kossu", "desc": "Koskenkorva 0,5 l", "spot": "kivikasan alla"},
-	{"id": "jallu", "desc": "Jaloviina 0,5 l", "spot": "kaatuneen kuusen juurakossa"},
-	{"id": "minttu", "desc": "Minttu 0,35 l", "spot": "sammalmättään alla"},
-	{"id": "salmari", "desc": "Salmiakkikossu 0,5 l", "spot": "kannon kolossa"},
-	{"id": "lakka", "desc": "Lakkalikööri 0,5 l", "spot": "kiven kupeessa"},
-	{"id": "pontikka", "desc": "Pontikkapullo 0,7 l", "spot": "risukasan alla"},
-	{"id": "viski", "desc": "Viskipullo 0,7 l", "spot": "Ranta-Rosvon takana", "at": "rosvo"},
+	{"id": "kossu", "desc": "Koskenkorva 0,5 l", "spot": "kivikasan alta"},
+	{"id": "jallu", "desc": "Jaloviina 0,5 l", "spot": "kaatuneen kuusen juurakosta"},
+	{"id": "minttu", "desc": "Minttu 0,35 l", "spot": "sammalmättään alta"},
+	{"id": "salmari", "desc": "Salmiakkikossu 0,5 l", "spot": "kannon kolosta"},
+	{"id": "lakka", "desc": "Lakkalikööri 0,5 l", "spot": "kiven kupeesta"},
+	{"id": "pontikka", "desc": "Pontikkapullo 0,7 l", "spot": "risukasan alta"},
+	{"id": "viski", "desc": "Viskipullo 0,7 l", "spot": "Ranta-Rosvon takaa", "at": "rosvo"},
 ]
 const VIINA_R := Vector2(45.0, 220.0)  # etäisyys mökistä (min, max)
 const VIINA_GAP := 45.0                # kätköjen väli vähintään
 
-# Karttageometria (ks. minimap.gd ja paper_map.gd: mökin oma kartta korvaa kyläkartan täällä).
+# Karttageometria (ks. minimap.gd ja paper_map.gd: mökin piha piirretään Neittävä–Vaala-kartalle).
 const YARD_CENTER := Vector2(-2.0, 10.0)
 const YARD_R := Vector2(21.0, 19.0)
 const GRID_STEP := 2.0   # maastoverkon ja törmäyksen ruutu (korkeusmallin tarkkuus)
 const COTTAGE_LOCAL := Vector2(0.0, -1.0)
+## Mopon avainten naula kuistin seinässä penkin yllä (#166): mökin kehyksessä x, z (seinän pinta z 1,5) ja y kivijalan
+## päältä (rungon found_h). Kuistin kannelta käsin; ulko-ovelta (DOOR_LOCAL) 1,5 m, ettei E osu oveen.
+const AVAIN_NAULA := Vector3(2.6, 1.55, 1.5)
+var avaimet_node: Node3D  # naulan avaimet (main.gd piilottaa, kun mopo on auki)
 ## OSM-rakennukset, jotka mallinnetaan käsin (mökki) tai jätetään tyhjäksi tontiksi (käyttämätön vaja purettu).
+const LAAVUN_MAJA := "1555231710"  # OSM: rakennus keskimmäisen laavun rannassa, 23 m nuotiolta
 const OWN_BUILDINGS := ["1074462394", "1555232405"]
 const COTTAGE_SIZE := Vector2(9.4, 5.0)
 
@@ -223,18 +262,18 @@ const SAUNA_COOL := 1.0 / 500.0
 const TUB_HEAT := 30.0
 const TUB_BURN := 320.0
 
-## Santun jutut: poimittu suoraan hänen omasta Airbnb-ilmoituksestaan (Neittävä, Pohjois-Pohjanmaa).
+## Santun jutut: vuokraisännän ylpeydet mökistä (sisältö oikean vuokrailmoituksen mukaan, sanat 90-luvulle).
 const SANTTU_LINES := [
-	"Oon täällä Superhost, viides vuosi menossa!",
-	"Ilmoitus on ihan uus – ei oo vielä yhtään arvostelua.",
-	"Muilla mökeillä on jo 106 arvostelua, keskiarvo 4.86. Kyllä tää vielä nousee.",
+	"Oon ollu vuokraisäntänä kohta viis vuotta. Kukaan ei oo vielä valittanu kirjallisesti!",
+	"Ilmotus oli Tervareitissä viime viikolla. Vieraskirja on vielä tyhjä.",
+	"Muilla mökeillä on vieraskirjat täynnä kehuja. Kyllä tää meijänki vielä täyttyy.",
 	"Parkkipaikka on ilmainen, harvinaista täällä päin.",
 	"Suodatinkahvia on aina tarjolla. Se on listan kohokohtia, usko tai älä.",
 	"Savusauna ja puulämmitteinen palju – kokeile molempia, ennen ku lähet.",
 	"Pihalla on ulkokeittiö ja savustin. Kokkaa jotain, jos on aikaa.",
 	"Lähin kauppa on Vaalassa, viistoista kilsaa. Täällä on rauhallista.",
-	"Synnyin 80-luvulla, opiskelin Oulun yliopistossa. Sitä ei tästä äkkiä arvais.",
-	"Vastausprosentti sata, vastaan yleensä tunnissa. Paitsi kun oon saunassa.",
+	"Opiskelin Oulun yliopistossa. Sitä ei tästä äkkiä arvais.",
+	"Vuokraisäntä vastaa aina puhelimeen. Paitsi kun oon saunassa.",
 ]
 const SANTTU_AMBIENT := [
 	"Löylyä riittää, älä säästele.", "Palju lämpiää hitaasti, mutta kunnolla.",
@@ -268,6 +307,7 @@ var _t := 0.0
 var _sauna_fire: Node3D
 var _tub_fire: Node3D
 ## Offset-savustimen tulipesä ja piipun savu (main.gd säätää lämmön mukaan, set_smoker()).
+var savustin: Node3D  # savustin.gd: malli, mittari ja paistinpannu
 var _smoker_fire: Node3D
 var _smoker_smoke: CPUParticles3D
 
@@ -301,8 +341,15 @@ var _pump_sound: AudioStreamPlayer3D
 var _hose: Node3D
 ## Hommien esineet: huussin kärpäset, kompostin pinta, ampiaispesä, laiturin paikkalaudat, tikkaat.
 var huussi_flies: CPUParticles3D
+var huussi_node: Node3D  # huussin malli (huussi.gd): meta "wc" vessapelille
 var komposti_soil: MeshInstance3D
 var wasp_nest: Node3D
+## Mökin rungon ikkunalasit [mesh, seinä ("etu", "taka", "lovi")]: ikkunoista näkyy sisätila (mokki_ikkunat.gd).
+var window_glass: Array = []
+var cottage_body: Node3D
+## Rungon ikkunaseinien viitepisteet (rungon kehys): vastaavat sisätilan PORTAL_REFS-pisteitä (mokki_interior.gd).
+## Lattia (sisätilan y 0) on rungossa seinän alareunassa found_h = 0,62.
+const PORTAL_REFS := {"etu": Vector3(-1.8, 0.62, -2.5), "pesu": Vector3(1.3, 0.62, -2.5), "taka": Vector3(2.7, 0.62, 2.5), "lovi": Vector3(-4.15, 0.62, -1.2)}
 var terva_props: Node3D  # tervahaudan paikan rekvisiitta (piilotetaan pelin ajaksi)
 var terva_jaannos: Node3D  # poltettu hauta ja tervatynnyri (näkyy poltetun päivän)
 var dock_body: Node3D
@@ -327,34 +374,61 @@ func ensure_built(defer_farm := false) -> void:
 	if built:
 		return
 	built = true
+	for st: Callable in _rakennusvaiheet():
+		st.call()
+	_rakennus_loppuun(defer_farm)
+
+
+## Sama vaiheittain (korutiini, käynnistyksen lataus ennakkovalikon tai alkuvideon takana): ruutu jokaisen vaiheen
+## välissä, ja metsä (Forest.load_data, ~0,8 s) taustasäikeessä ennen puuhun liittämistä.
+var _rakentuu := false  # ensure_built_vaiheittain kesken: piha on vasta osin rakennettu (_process odottaa)
+
+
+func ensure_built_vaiheittain(defer_farm := false) -> void:
+	if built:
+		return
+	built = true
+	_rakentuu = true
+	for st: Callable in _rakennusvaiheet():
+		if st == _build_forest:
+			var f := Forest.new()
+			# Raivausruudukko (~0,6 s) ja metsä samassa taustatehtävässä: kumpikaan ei käytä puuta (vain karttadataa).
+			var rakenna_metsa := func() -> void: f.load_data(TREES_PATH, _forest_maa(_forest_clear() if shared != null else {}))
+			if not await Taustarakennus.saie(get_tree(), rakenna_metsa, "mökin metsä"):
+				f.free()
+				return  # peli suljettiin kesken
+			add_child(f)
+			_forests.append(f)
+		else:
+			st.call()
+		await get_tree().process_frame
+	_rakennus_loppuun(defer_farm)
+	_rakentuu = false
+
+
+func _rakennusvaiheet() -> Array[Callable]:
 	if world_builder.is_valid():
 		shared = world_builder.call()
+	var v: Array[Callable] = []
 	if shared == null:
-		_build_ground()
-	_build_lake_and_dock()
+		v.append(_build_ground)
+	v.append(_build_lake_and_dock)
 	# Yhteisessä maailmassa Vaalan maasto ja vedet ovat jo paikallaan; mökin omat tiet, naapurit ja metsä (laserkeilattu,
 	# kuten ennen) rakennetaan kävelyalueelle, ja Vaalan puut raivataan sieltä pois (vaala.gd _clear_mokki_zone_trees).
 	if shared == null:
-		_build_neighbors()
+		v.append(_build_neighbors)
 	else:
-		_build_shared_roads()
-		_build_neighbors(true)
-	_build_forest()
-	_build_cottage()
-	_build_summer_kitchen()
-	_build_savusauna()
-	_build_hottub()
-	_build_yard_extras()
-	_build_hunt_spot()
-	_build_viina_caches()
-	_build_mopo()
-	_build_pingis_spot()
-	_build_trees()
-	_build_santtu()
-	_build_chore_spots()
-	_build_terva_site()
+		v.append(_build_shared_roads)
+		v.append(_build_neighbors.bind(true))
+	v.append_array([_build_forest, _build_cottage, _build_summer_kitchen, _build_savusauna, _build_hottub, _build_yard_extras,
+		_build_hunt_spot, _build_viina_caches, _build_mopo, _build_pingis_spot, _build_trees, _build_santtu, _build_chore_spots,
+		_build_terva_site])
 	if shared == null:
-		_build_north_sites()
+		v.append(_build_north_sites)
+	return v
+
+
+func _rakennus_loppuun(defer_farm: bool) -> void:
 	# Kaikki pihan rakennukset ja esineet maanpinnalle (maasto ja vesi ovat jo oikealla korkeudella).
 	for c in get_children():
 		if c is Node3D and not c.has_meta("ground"):
@@ -364,6 +438,7 @@ func ensure_built(defer_farm := false) -> void:
 	_build_hose()
 	# Kaisuan tila (kaisua.gd) kaikkien jälkeen: maassa valmiiksi, ei siirretä.
 	rebuild_kaisua(defer_farm)
+	_nav_build()  # Santun reittiruudukko latauksessa, ettei ensimmäinen reitti nykäise peliä
 
 
 # --- Pohjoiset kohteet: Salmisen uimaranta, Ranta-Rosvo ja Keskimmäisen laavu --------------------------------
@@ -373,6 +448,13 @@ func ensure_built(defer_farm := false) -> void:
 ## tien vieressä (Google Mapsin kuvan mukaan). Paikat lasketaan järvien rantaviivasta (map_data), joten laituri
 ## osuu veteen.
 const LAAVU_MAP := Vector2(456.0, -1653.0)
+## Tiet, jotka puuttuvat OSM:stä mutta näkyvät ilmakuvassa (käyttäjän kuva 2026-12-08), karttakehyksessä: Etu-Salmisen
+## eteläpuolella metsätiet 1074864350 (pää -147, -904) ja 662722419 (pää -33, -885) yhdistyvät, joten Etu- ja
+## Taka-Salmisen ympäri pääsee ajamaan (testi mokkimopo_jarviseutu: salmiset).
+const EXTRA_ROADS := [
+	{"type": "track", "name": "", "pts": [Vector2(-147.0, -904.0), Vector2(-118.0, -899.0), Vector2(-88.0, -893.0),
+		Vector2(-60.0, -888.0), Vector2(-33.0, -885.0)]},
+]
 const ROSVO_MAP := Vector2(-340.0, -1256.0)
 const BEACH_MAP := Vector2(-315.0, -1450.0)
 const BEACH_LAKE := "Taka-Salminen"
@@ -441,9 +523,16 @@ func _build_salminen_beach() -> void:
 	add_child(sign)
 	for x in [-1.3, 1.3]:
 		B.mesh(sign, B.cyl(0.06, 0.06, 2.4, 8), Vector3(x, 1.2, 0), Color(0.4, 0.3, 0.2))
+	B.mesh(sign, B.boxm(Vector3(3.3, 1.1, 0.06)), Vector3(0, 2.0, 0), Color(0.93, 0.93, 0.9))  # valkoinen reunus
 	B.mesh(sign, B.boxm(Vector3(3.2, 1.0, 0.08)), Vector3(0, 2.0, 0), Color(0.1, 0.3, 0.6))
-	B.label(sign, "SALMINEN", Vector3(0, 2.25, 0.05), 56, Color(1, 1, 1))
-	B.label(sign, "maailman paras uimaranta", Vector3(0, 1.85, 0.05), 32, Color(1.0, 0.9, 0.4))
+	for puoli: float in [0.0, PI]:  # teksti myös järvelle päin: välianimaatio kuvaa rantaa vedestä
+		var zp := 0.045 if puoli == 0.0 else -0.045
+		var isot := B.label(sign, "SALMINEN", Vector3(0, 2.22, zp), 56, Color(1, 1, 1))
+		var ala := B.label(sign, "maailman paras uimaranta", Vector3(0, 1.8, zp), 21, Color(1.0, 0.9, 0.4))
+		for l: Label3D in [isot, ala]:
+			l.double_sided = false
+			l.rotation.y = puoli
+			l.outline_size = 0
 	# Penkki rannan reunalla.
 	var bp := q - d * 4.0 - side * 1.0
 	var bench := Node3D.new()
@@ -620,10 +709,8 @@ func _build_keskimmainen() -> void:
 	var pit := Node3D.new()
 	pit.position = Vector3(fire.x, 0, fire.y)
 	add_child(pit)
-	for k in 9:
-		var a := k * TAU / 9.0
-		B.mesh(pit, B.sphere(0.16, 6), Vector3(cos(a) * 0.6, 0.08, sin(a) * 0.6), Color(0.5, 0.5, 0.48))
-	B.mesh(pit, B.cyl(0.05, 0.05, 0.7, 6), Vector3(0, 0.1, 0), Color(0.2, 0.15, 0.1), Vector3(0, 30, 90))
+	B.nuotiokivet(pit, Vector3.ZERO, 0.6)
+	B.mesh(pit, B.cyl(0.05, 0.05, 0.7, 14), Vector3(0, 0.1, 0), Color(0.2, 0.15, 0.1), Vector3(0, 30, 90))
 	for sgn: float in [-1.0, 1.0]:
 		var bpos := fire + side * sgn * 1.8
 		B.mesh(self, B.cyl(0.18, 0.18, 1.8, 8), Vector3(bpos.x, 0.2, bpos.y), silver, Vector3(90, rad_to_deg(face), 0))
@@ -635,22 +722,15 @@ func _build_keskimmainen() -> void:
 	sauna.rotation.y = face
 	add_child(sauna)
 	_barrel_body = sauna
-	var r := 1.05
-	var cy := 1.55  # tynnyrin keskiviiva (vaunun päällä)
-	var staves := Color(0.6, 0.58, 0.54)
-	for k in 28:  # laudat ympäri, yläpuolella paanut
-		var a := k * TAU / 28.0
-		var up := sin(a) > 0.25
-		var st := B.mesh(sauna, B.boxm(Vector3(0.24, 0.05, 3.2)), Vector3(cos(a) * (r + (0.04 if up else 0.0)), cy + sin(a) * (r + (0.04 if up else 0.0)), 0),
-			Color(0.13, 0.13, 0.14) if up else staves.darkened(0.06 * (k % 3)))
-		st.rotation.z = a + PI / 2.0
-	for z in [-1.6, 1.6]:  # päädyt ja kehät
-		B.mesh(sauna, B.cyl(r - 0.02, r - 0.02, 0.06, 20), Vector3(0, cy, z), staves.darkened(0.1), Vector3(90, 0, 0))
-		B.mesh(sauna, B.cyl(r + 0.08, r + 0.08, 0.05, 20), Vector3(0, cy, z * 1.01), Color(0.1, 0.1, 0.11), Vector3(90, 0, 0))
-	B.mesh(sauna, B.boxm(Vector3(0.62, 1.6, 0.05)), Vector3(0.05, cy - 0.15, 1.65), Color(0.72, 0.55, 0.35))  # ovi
-	B.mesh(sauna, B.boxm(Vector3(0.08, 1.7, 0.08)), Vector3(-0.32, cy - 0.15, 1.68), staves)
-	B.mesh(sauna, B.boxm(Vector3(0.6, 0.06, 0.06)), Vector3(-0.55, cy + 0.65, 1.68), Color(0.55, 0.45, 0.32))  # naulakko
-	B.mesh(sauna, B.cyl(0.08, 0.08, 1.4, 10), Vector3(0.45, cy + r + 0.5, -1.2), Color(0.78, 0.78, 0.8))  # piippu
+	var r := BARREL_R
+	var cy := BARREL_CY
+	_build_barrel(sauna, false).name = "TynnyriEhja"
+	_build_barrel(sauna, true).name = "TynnyriRikki"
+	var stuff: Node3D = TynnyriSauna.tarvikkeet()
+	stuff.name = "TynnyriTarvikkeet"
+	stuff.position = Vector3(2.6, 0, 0.9)  # saunan +X-kyljessä (laavu ja lautalava ovat -X-puolella), kuistin vieressä
+	sauna.add_child(stuff)
+	set_barrel_state(sauna, true, false)  # oletus: ehjä (main.gd _tynnyri_nakyma asettaa tarinan mukaan)
 	# Perävaunu: punaiset palkit, kaksi pyörää, vetoaisa ja tukijalat; kuistilava oven edessä.
 	var red := Color(0.75, 0.12, 0.1)
 	for x in [-0.75, 0.75]:
@@ -706,7 +786,203 @@ func _build_keskimmainen() -> void:
 	north_boat.position = Vector3(bpos.x, wl + 0.12, bpos.y)
 	north_boat.rotation.y = face + PI
 	add_child(north_boat)
-	load("res://scripts/fish_game.gd").build_boat(north_boat, true)
+	Soutuvene.rakenna(north_boat, {"airot_sisalla": true})
+
+
+const BARREL_R := 1.05
+const BARREL_CY := 1.55  # tynnyrin keskiviiva (vaunun päällä)
+const DOOR_WALL_Z := 1.6  # oven seinä tynnyrin +Z-päädyssä (ei terassia: pukuhuone alkaa heti ovesta)
+const RIKKI_KIUAS_Z := 1.0  # rikkinäisen saunan kylmä kiuas heti oven takana (korjauspeli sytyttää sen)
+
+
+## Tynnyrisaunan näkymä (#164): ehjä tai rikki (lahot laudat, löysät vanteet, kylmä kiuas), ja tarvikekasa rannassa
+## kuljetuksen jälkeen. sauna = _barrel_body (myös vaala.gd:n järviseudun kopio).
+static func set_barrel_state(sauna: Node3D, ehja: bool, tavarat: bool) -> void:
+	if sauna == null:
+		return
+	for n in [["TynnyriEhja", ehja], ["TynnyriRikki", not ehja], ["TynnyriTarvikkeet", tavarat]]:
+		var c := sauna.get_node_or_null(n[0])
+		if c != null:
+			c.visible = n[1]
+
+
+## Tynnyrin kuori päätyineen, vanteineen, ovineen ja piippuineen. Rikki: harmaantuneet ja sammaloituneet laudat, kolme
+## puuttuu ja kaksi on revennyt sisään, paanuja irti, vanteet löysällä (roikkuvat ja yksi maassa), ovi vinossa raollaan
+## (sisällä kylmä, ruosteinen kiuas), piippu ruosteessa ja kallellaan.
+func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
+	var root := Node3D.new()
+	sauna.add_child(root)
+	var r := BARREL_R
+	var cy := BARREL_CY
+	# Harmaa laudoitus ja päädyt (alkuperäinen väri) ja musta kattokaista; sisällä pukuhuone oven takana ja löylyhuone
+	# takapäädyssä (tavallinen tynnyrisauna, tässä 3,2 m, ei terassia). Rikki: tummempi harmaa.
+	var staves := Color(0.6, 0.58, 0.54) if not rikki else Color(0.47, 0.46, 0.43)
+	var moss := Color(0.34, 0.4, 0.22)
+	var shingle := Color(0.11, 0.11, 0.12)
+	# Kulma a = k * 360° / 28 (0 = +X-kylki, 90° = katto): yläpuolen laudat k 3..11 ovat kattokaistan alla.
+	# Rikki: kyljen (+X) lahot kohdat TynnyriSauna.PAIKAT (#165: korjauspeli irrottaa "laho"-palat nimellä
+	# "Laho_k_i" ja naulaa uudet "puuttuu"-reikien päälle); toisella kyljellä yksi puuttuva ja yksi painunut lauta.
+	var missing := [15]
+	var sagged := [16]
+	for k in 28:  # laudat ympäri, yläpuolella paanut
+		if rikki and k in missing:
+			continue
+		var a := k * TAU / 28.0
+		var up := sin(a) > 0.5
+		var rr := r + (0.04 if up else 0.0) - (0.06 if rikki and k in sagged else 0.0)
+		var col := shingle if up else staves.darkened(0.06 * (k % 3))
+		if rikki and up and k % 4 == 1:
+			col = staves.darkened(0.15)  # paanu irronnut, lauta näkyvissä
+		var palat: Array = TynnyriSauna.lauta_palat(k) if rikki else [[-1.6, 1.6, ""]]
+		for i in palat.size():
+			var pl: Array = palat[i]
+			if pl[2] == "puuttuu":
+				continue
+			var laho: bool = pl[2] == "laho"
+			var len: float = pl[1] - pl[0]
+			var zc: float = (pl[0] + pl[1]) / 2.0
+			var rp := rr - (0.035 if laho else 0.0)  # laho pala on painunut sisään
+			var pc := Color(0.27, 0.27, 0.2).lerp(moss, 0.3) if laho else col
+			var st := B.mesh(root, B.boxm(Vector3(0.24, 0.05, len - (0.01 if laho else 0.0))), Vector3(cos(a) * rp, cy + sin(a) * rp, zc), pc)
+			st.rotation.z = a + PI / 2.0
+			if laho:
+				st.name = "Laho_%d_%d" % [k, i]
+				st.rotation.x = 0.04 * (1 if k % 2 == 0 else -1)
+				var mo := B.mesh(st, B.boxm(Vector3(0.2, 0.012, len * 0.7)), Vector3(0, 0.03, 0.03), moss.darkened(0.1))
+				mo.name = "Sammal"
+			elif rikki and k in sagged:
+				st.rotation.x = 0.06 * (1 if k % 2 == 0 else -1)
+		if rikki and not up and k % 2 == 0 and not k in TynnyriSauna.KYLKI:  # sammalta ja lahoa lautojen alareunassa
+			var m := B.mesh(root, B.boxm(Vector3(0.18, 0.012, 1.1 + 0.3 * (k % 3))), Vector3(cos(a) * (rr + 0.028), cy + sin(a) * (rr + 0.028),
+				-0.6 + 0.4 * (k % 3)), moss.darkened(0.08 * (k % 3)))
+			m.rotation.z = a + PI / 2.0
+	if rikki:  # aukkojen takana pimeä sisus (ilman päätyjä: oviaukosta näkyy kiuas), ja irronnut lahonnut lauta maassa
+		var inner := CylinderMesh.new()
+		inner.top_radius = r - 0.12
+		inner.bottom_radius = r - 0.12
+		inner.height = 3.1
+		inner.radial_segments = 16
+		inner.rings = 0
+		inner.cap_top = false
+		inner.cap_bottom = false
+		var im := B.mesh(root, inner, Vector3(0, cy, 0), Color(0.07, 0.06, 0.05), Vector3(90, 0, 0))
+		var imat := StandardMaterial3D.new()
+		imat.albedo_color = Color(0.07, 0.06, 0.05)
+		imat.cull_mode = BaseMaterial3D.CULL_DISABLED  # sisäpinta näkyy oviaukosta
+		im.material_override = imat
+		for j in 2:
+			var piece := B.mesh(root, B.boxm(Vector3(0.24, 0.05, 1.5 - 0.3 * j)), Vector3(r + 0.45 + 0.25 * j, 0.03 + 0.05 * j, 0.6 - 1.4 * j),
+				staves.darkened(0.25))
+			piece.rotation = Vector3(0, 0.35 - 0.8 * j, 0.06 * j)
+	var steel := Color(0.1, 0.1, 0.11)
+	# Päädyt pystylaudoista (leveys 0,124 = oven leveys / 5, saumat oven reunoilla) ja oviaukko +Z-päädyssä oven kohdalla
+	# (ovi: sarana x -0,26, leveys 0,62, y cy - 0,95 .. cy + 0,65); kehä teräsrenkaana laitojen ympäri.
+	var end_col := staves.darkened(0.1)
+	var pw := 0.124
+	for z in [-1.6, DOOR_WALL_Z]:
+		# Laudan päät kaaren jänteinä säteellä r - 0,02 (B.plank_quad): reunalaudat ulottuvat kehään asti ilman porrasta.
+		var re := r - 0.02
+		for n in range(-12, 12):
+			var x0 := maxf(-0.26 + n * pw + 0.003, -re)
+			var x1 := minf(-0.26 + (n + 1) * pw - 0.003, re)
+			if x1 - x0 < 0.01:
+				continue
+			var h0 := sqrt(maxf(re * re - x0 * x0, 0.0))
+			var h1 := sqrt(maxf(re * re - x1 * x1, 0.0))
+			var spans := [[cy - h0, cy - h1, cy + h0, cy + h1]]
+			if z > 0.0 and n >= 0 and n <= 4:
+				spans = [[cy - h0, cy - h1, cy - 0.95, cy - 0.95], [cy + 0.65, cy + 0.65, cy + h0, cy + h1]]
+			for sp: Array in spans:
+				if maxf(sp[2] - sp[0], sp[3] - sp[1]) < 0.02:
+					continue
+				B.plank_quad(root, x0, x1, sp[0], sp[1], sp[2], sp[3], z, 0.06, end_col.darkened(0.05 * (absi(n) % 3)))
+		# Pyöreä tuuletusventtiili päädyn yläosassa (takana löylyhuoneen, edessä pukuhuoneen).
+		var ve := B.mesh(root, B.cyl(0.075, 0.075, 0.03, 14), Vector3(0.05 if z > 0.0 else 0.0, cy + 0.8, z + signf(z) * 0.035),
+			Color(0.16, 0.15, 0.14), Vector3(90, 0, 0))
+		B.mesh(ve, B.cyl(0.055, 0.055, 0.032, 14), Vector3.ZERO, Color(0.05, 0.05, 0.05))
+	for z in [-1.6, 1.6]:
+		var rim := MeshInstance3D.new()
+		var rt := TorusMesh.new()
+		rt.inner_radius = r - 0.01
+		rt.outer_radius = r + 0.07
+		rt.rings = 32
+		rt.ring_segments = 6
+		rim.mesh = rt
+		rim.material_override = B.mat(steel)
+		rim.position = Vector3(0, cy, z * 1.01)
+		rim.rotation.x = PI / 2.0
+		root.add_child(rim)
+	# Teräsvanteet kuoren ympäri: ehjässä tiukalla, rikkinäisessä yksi roikkuu löysänä ja toinen on pudonnut maahan.
+	for i in 2:
+		var hoop := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = r + 0.05
+		tm.outer_radius = r + 0.085
+		tm.rings = 32
+		tm.ring_segments = 6
+		hoop.mesh = tm
+		hoop.material_override = B.mat(steel if not rikki else Color(0.36, 0.2, 0.1))
+		hoop.name = ("Vanne_%d" % i) if not rikki else ("VanneLoysa" if i == 0 else "VannePudonnut")
+		root.add_child(hoop)
+		var z := -0.9 if i == 0 else 0.9
+		if not rikki:
+			hoop.position = Vector3(0, cy, z)
+			hoop.rotation.x = PI / 2.0
+		elif i == 0:
+			tm.inner_radius = r + 0.16  # löysä: roikkuu kuoren alla
+			tm.outer_radius = r + 0.195
+			hoop.position = Vector3(0, cy - 0.14, z)
+			hoop.rotation = Vector3(PI / 2.0 + 0.12, 0, 0.05)
+		else:
+			hoop.position = Vector3(0.3, 0.03, -3.3)  # pudonnut perävaunun taakse nurmikolle (tarvikekasa on +X-kyljessä)
+			hoop.rotation = Vector3(0.0, 0.3, 0.04)
+	# Ovi: ehjässä kiinni, rikkinäisessä vinossa raollaan, ja raosta näkyy kylmä kiuas. Kapea lasi-ikkuna ja kahva.
+	var door := Node3D.new()
+	door.name = "Ovi"  # sarana x -0,26 (korjauspeli avaa)
+	door.position = Vector3(-0.26, cy - 0.15, DOOR_WALL_Z + 0.05)
+	root.add_child(door)
+	var door_col := Color(0.74, 0.56, 0.36) if not rikki else Color(0.5, 0.42, 0.32)
+	B.mesh(door, B.boxm(Vector3(0.62, 1.6, 0.05)), Vector3(0.31, 0, 0), door_col)
+	var glass := B.mesh(door, B.boxm(Vector3(0.2, 0.78, 0.054)), Vector3(0.24, 0.22, 0), Color.WHITE)
+	glass.material_override = B.unshaded(Color(0.5, 0.62, 0.66) if not rikki else Color(0.2, 0.22, 0.22))
+	for gx: float in [0.13, 0.35]:
+		B.mesh(door, B.boxm(Vector3(0.03, 0.84, 0.06)), Vector3(gx, 0.22, 0), door_col.darkened(0.15))
+	for gy: float in [-0.19, 0.63]:
+		B.mesh(door, B.boxm(Vector3(0.25, 0.03, 0.06)), Vector3(0.24, gy, 0), door_col.darkened(0.15))
+	B.mesh(door, B.boxm(Vector3(0.04, 0.14, 0.04)), Vector3(0.54, 0, 0.045), Color(0.62, 0.45, 0.25))  # puukahva
+	if rikki:
+		door.rotation = Vector3(0, -0.55, 0.04)
+		var stove := Node3D.new()  # kylmä kiuas oven takana: ruosteinen pesä, harmaat kivet, ei hehkua
+		stove.name = "Kiuas"
+		stove.position = Vector3(0.1, cy - 0.75, RIKKI_KIUAS_Z)
+		root.add_child(stove)
+		B.mesh(stove, B.boxm(Vector3(0.42, 0.55, 0.42)), Vector3(0, 0.28, 0), Color(0.33, 0.2, 0.12))
+		for j in 7:
+			B.mesh(stove, B.sphere(0.07, 8), Vector3(-0.12 + (j % 3) * 0.12, 0.6, -0.1 + (j / 3) * 0.1), Color(0.45, 0.44, 0.42))
+		B.mesh(stove, B.boxm(Vector3(0.18, 0.12, 0.02)), Vector3(0, 0.2, 0.22), Color(0.05, 0.05, 0.05))  # tyhjä tulipesän luukku
+	B.mesh(root, B.boxm(Vector3(0.08, 1.7, 0.08)), Vector3(-0.32, cy - 0.15, DOOR_WALL_Z + 0.08), end_col.darkened(0.2))  # karmi
+	B.mesh(root, B.boxm(Vector3(0.08, 1.7, 0.08)), Vector3(0.4, cy - 0.15, DOOR_WALL_Z + 0.08), end_col.darkened(0.2))
+	B.mesh(root, B.boxm(Vector3(0.8, 0.08, 0.08)), Vector3(0.04, cy + 0.69, DOOR_WALL_Z + 0.08), end_col.darkened(0.2))
+	B.mesh(root, B.boxm(Vector3(0.36, 0.06, 0.06)), Vector3(-0.62, cy + 0.65, DOOR_WALL_Z + 0.08), Color(0.55, 0.45, 0.32))  # naulakko
+	# Takapäädyssä löylyhuoneen pieni ikkuna (sisältä cutscene.gd _barrel_room).
+	var win := B.mesh(root, B.boxm(Vector3(0.42, 0.3, 0.02)), Vector3(0, 1.85, -1.64), Color.WHITE)
+	win.material_override = B.unshaded(Color(0.34, 0.42, 0.46) if not rikki else Color(0.12, 0.12, 0.12))
+	for wy: float in [1.69, 2.01]:
+		B.mesh(root, B.boxm(Vector3(0.5, 0.04, 0.04)), Vector3(0, wy, -1.645), end_col.darkened(0.25))
+	for wx: float in [-0.23, 0.23]:
+		B.mesh(root, B.boxm(Vector3(0.04, 0.36, 0.04)), Vector3(wx, 1.85, -1.645), end_col.darkened(0.25))
+	# Ruostumaton piippu hattuineen löylyhuoneen kiukaan kohdalla (sisällä kiuas x 0,45 z -1,2).
+	var pipe_col := Color(0.78, 0.78, 0.8) if not rikki else Color(0.48, 0.3, 0.18)
+	var pipe := B.mesh(root, B.cyl(0.08, 0.08, 1.4, 10), Vector3(0.45, cy + r + 0.5, -1.2), pipe_col)  # piippu
+	pipe.name = "Piippu"
+	B.mesh(pipe, B.cyl(0.11, 0.11, 0.05, 12), Vector3(0, -0.62, 0), pipe_col.darkened(0.15))  # läpivientikaulus
+	B.mesh(pipe, B.cyl(0.02, 0.17, 0.09, 12), Vector3(0, 0.83, 0), pipe_col.darkened(0.08))  # sadehattu
+	for hx: float in [-0.06, 0.06]:
+		B.mesh(pipe, B.boxm(Vector3(0.012, 0.09, 0.012)), Vector3(hx, 0.74, 0), pipe_col.darkened(0.2))
+	if rikki:
+		pipe.rotation.z = -0.18
+		pipe.position.x += 0.1
+	return root
 
 
 ## Mökkitikkataulun etupinnan keskipiste mökin koordinaateissa.
@@ -791,6 +1067,7 @@ func set_smoker(temp: float) -> void:
 	if not built:
 		return
 	_smoker_fire.visible = temp > 45.0
+	savustin.lampo(temp)
 	_smoker_smoke.emitting = temp > 40.0
 	# Kuumempi tulipesä = paksumpi savu (CPUParticles3D:llä ei ole amount_ratiota, joten koko kasvaa).
 	var thick := clampf((temp - 40.0) / 120.0, 0.2, 1.0)
@@ -821,31 +1098,33 @@ func set_pa_level(v: float) -> void:
 
 
 func say(text: String, seconds := 3.2) -> void:
-	if not built:
+	if not built or santtu_poissa():
 		return
 	_bubble.text = text
 	_bubble_t = seconds
 
 
 func _process(delta: float) -> void:
-	if not built:
+	if not built or _rakentuu:
 		return
 	_t += delta
 	_sauna_tick(delta)
 	_palju_tick(delta)
 	_santtu_tick(delta)
+	_nuotio_tick(delta)
+	_narina_tick(delta)
 	if tub_fire_on:
 		tub_fire_time -= delta
 		if tub_fire_time <= 0.0:
 			set_tub_fire(false)
 		else:
 			_tub_fire.visible = true
-	for f in [_sauna_fire, _tub_fire, _smoker_fire]:
+	for f in [_sauna_fire, _tub_fire, _smoker_fire, _nuotio_fire]:
 		if f.visible:
 			for k in 4:
 				var fl: Node3D = f.get_node("Flame%d" % k)
 				fl.scale = Vector3(1.0, 0.8 + 0.35 * absf(sin(_t * (5.0 + k) + k)), 1.0)
-			(f.get_node("Glow") as OmniLight3D).light_energy = 2.0 + 0.6 * sin(_t * 13.0) * sin(_t * 7.1)
+			(f.get_node("Glow") as OmniLight3D).light_energy = f.get_meta("teho", 2.0) * (1.0 + 0.3 * sin(_t * 13.0) * sin(_t * 7.1))
 	if _bubble_t > 0.0:
 		_bubble_t -= delta
 		if _bubble_t <= 0.0:
@@ -877,7 +1156,7 @@ static func map_data() -> Dictionary:
 		return _map
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
 	var out := {"water": [], "water_names": [], "water_levels": [], "water_bbox": [], "fields": [], "field_bbox": [], "field_ids": [],
-		"bogs": [], "sands": [], "forests": [], "roads": [], "buildings": [], "streams": [], "dem": d.dem,
+		"bogs": [], "bog_bbox": [], "sands": [], "forests": [], "roads": [], "buildings": [], "streams": [], "dem": d.dem,
 		"dem_far": d.get("dem_far", {})}
 	var keep := Rect2(AREA_MIN, AREA_MAX - AREA_MIN).grow(VIEW_PAD + 400.0)
 	for f in d.features:
@@ -905,6 +1184,7 @@ static func map_data() -> Dictionary:
 				out.field_ids.append(str(f.id))  # OSM-tunniste: Kaisuan tilan pellot (kaisua.gd)
 			"bog":
 				out.bogs.append(pts)
+				out.bog_bbox.append(lb)
 			"forest":
 				out.forests.append(pts)  # OSM:n metsät (vajaa kartoitus mökin ympärillä: maasto on metsää oletuksena)
 			"sand":
@@ -922,6 +1202,14 @@ static func map_data() -> Dictionary:
 	for c in [AREA_MIN, Vector2(AREA_MAX.x, AREA_MIN.y), AREA_MAX, Vector2(AREA_MIN.x, AREA_MAX.y)]:
 		area.append(to_local2(c))
 	out.area = area
+	for er in EXTRA_ROADS:  # OSM:stä puuttuvat tienpätkät (karttakehyksessä)
+		var ep := PackedVector2Array()
+		for q: Vector2 in er.pts:
+			ep.append(to_local2(q))
+		var eb := Rect2(ep[0], Vector2.ZERO)
+		for q in ep:
+			eb = eb.expand(q)
+		out.roads.append({"type": er.type, "name": er.name, "pts": ep, "bbox": eb.grow(6.0)})
 	_add_site_tracks(out)
 	_drop_buildings_on_roads(out)
 	_map = out
@@ -1008,12 +1296,27 @@ static func water_at(x: float, z: float) -> int:
 	return -1
 
 
+## Vedenpinnan y pisteessä (golf_rata.gd), -INF = kuivaa maata.
+static func vesi_y(x: float, z: float) -> float:
+	var i := water_at(x, z)
+	return water_level(i) if i >= 0 else -INF
+
+
 ## Onko piste pellolla.
 static func in_field(p: Vector2) -> bool:
 	var data := map_data()
 	for i in data.fields.size():
 		if data.field_bbox[i].has_point(p) and Geometry2D.is_point_in_polygon(p, data.fields[i]):
 			return true
+	return false
+
+
+## Suo (OSM ja kävelyalueella MML:n maastotietokanta, tools/kartta/mokki_suot.py); järvi suon sisällä ei ole suota.
+static func in_bog(p: Vector2) -> bool:
+	var data := map_data()
+	for i in data.bogs.size():
+		if data.bog_bbox[i].has_point(p) and Geometry2D.is_point_in_polygon(p, data.bogs[i]):
+			return not in_water(p.x, p.y)
 	return false
 
 
@@ -1138,11 +1441,14 @@ static func rosvo_stash() -> Vector2:
 
 
 ## Marja- ja sienipaikat mökin metsässä: [paikallinen x/z, laji]. Metsää kuten viinakätköillä, ei kätköjen eikä
-## Korpi-Kallen pannun päällä. Santtu merkitsee ne karttaan (main.gd).
+## Korpi-Kallen pannun päällä. Santtu merkitsee ne karttaan (main.gd). Hillat kasvavat vain soilla, eikä Santtu kerro
+## niiden paikkoja. Järjestys on tallennuksessa ("peli/poimitut" on indeksejä): uudet paikat vain listan loppuun.
 const FORAGE_N := 12
 const FORAGE_WEIGHTS := {"puolukka": 0.35, "mustikka": 0.3, "kantarelli": 0.2, "herkkutatti": 0.15}
 const FORAGE_COLORS := {"puolukka": Color(0.8, 0.08, 0.1), "mustikka": Color(0.15, 0.2, 0.55),
-	"kantarelli": Color(0.95, 0.65, 0.1), "herkkutatti": Color(0.5, 0.3, 0.15)}
+	"kantarelli": Color(0.95, 0.65, 0.1), "herkkutatti": Color(0.5, 0.3, 0.15), "hilla": Color(1.0, 0.55, 0.08)}
+const TATTI_N := 3  # arvonnan päälle: siemenellä 5150 yksikään 12 paikasta ei ole herkkutatti
+const HILLA_N := 4
 static var _forage_pos: Array = []
 
 
@@ -1183,36 +1489,48 @@ static func forage_positions() -> Array:
 				break
 		taken.append(p)
 		_forage_pos.append([p, kind])
+	_lisaa_paikkoja("herkkutatti", TATTI_N, 5151, avoid + taken)
+	_lisaa_paikkoja("hilla", HILLA_N, 5152, avoid + taken)
 	return _forage_pos
 
 
-## Mättäs varpuineen ja marjoineen tai ryhmä sieniä paikallisessa pisteessä (kuten kylän metsissä).
+## Lajin omat paikat: herkkutatit kankaalla lähempänä mökkiä, hillat suolla vähintään 4 m rannasta.
+static func _lisaa_paikkoja(kind: String, n: int, siemen: int, avoid: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = siemen
+	var suolla := kind == "hilla"
+	var varatut := avoid.duplicate()
+	var loytyi := 0
+	for tries in 12000:
+		if loytyi >= n:
+			return
+		var a := rng.randf() * TAU
+		var p := COTTAGE_LOCAL + Vector2(cos(a), sin(a)) * rng.randf_range(35.0, 330.0 if suolla else 170.0)
+		if _mask(p) != 0 or in_field(p) or in_bog(p) != suolla or not in_area(p.x, p.y, 12.0) or _near_building(p, 8.0):
+			continue
+		if range(8).any(func(k: int) -> bool: return in_water(p.x + cos(k * PI / 4.0) * 4.0, p.y + sin(k * PI / 4.0) * 4.0)):
+			continue
+		if varatut.any(func(q: Vector2) -> bool: return p.distance_to(q) < (45.0 if suolla else 28.0)):
+			continue
+		varatut.append(p)
+		_forage_pos.append([p, kind])
+		loytyi += 1
+
+
+## Mättäs varpuineen ja marjoineen tai ryhmä sieniä paikallisessa pisteessä (Santun marja- ja sienipaikat).
 func forage_visual(kind: String, local: Vector2) -> Node3D:
 	var root := Node3D.new()
-	root.position = Vector3(local.x, h(local.x, local.y), local.y)
+	# Valmiiksi maassa (meta "ground"): main.gd luo paikat mökin taustarakennuksen aikana, ja _rakennus_loppuun lisäsi
+	# maan korkeuden toiseen kertaan, jolloin rinteen marjapaikat jäivät jopa 5 m maan alle (tools/testit/maan_alla.gd).
+	root.position = Vector3(local.x, ground_h(local.x, local.y), local.y)
+	root.set_meta("ground", true)
 	add_child(root)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(local.x * 31.0 + local.y * 17.0)
-	var col: Color = FORAGE_COLORS[kind]
-	if kind in ["puolukka", "mustikka"]:
-		var leaf := Color(0.18, 0.4, 0.16) if kind == "puolukka" else Color(0.25, 0.45, 0.2)
-		for k in 7:
-			var bp := Vector3(rng.randf_range(-1.2, 1.2), 0.1, rng.randf_range(-1.2, 1.2))
-			var bush := B.mesh(root, B.sphere(0.3, 8), bp, leaf.lightened(rng.randf_range(-0.05, 0.1)))
-			bush.scale = Vector3(1.0, 0.5, 1.0)
-			for bb in 5:
-				B.mesh(root, B.sphere(0.035, 6), bp + Vector3(rng.randf_range(-0.22, 0.22), 0.12, rng.randf_range(-0.22, 0.22)), col)
-	else:
-		for k in 6:
-			var mp := Vector3(rng.randf_range(-0.9, 0.9), 0, rng.randf_range(-0.9, 0.9))
-			var sz := rng.randf_range(0.8, 1.3)
-			if kind == "kantarelli":
-				B.mesh(root, B.cyl(0.02 * sz, 0.012 * sz, 0.06 * sz, 6), mp + Vector3(0, 0.03 * sz, 0), col.darkened(0.1))
-				B.mesh(root, B.cyl(0.07 * sz, 0.02 * sz, 0.05 * sz, 10), mp + Vector3(0, 0.08 * sz, 0), col)
-			else:
-				B.mesh(root, B.cyl(0.035 * sz, 0.045 * sz, 0.1 * sz, 8), mp + Vector3(0, 0.05 * sz, 0), Color(0.9, 0.86, 0.75))
-				var cap := B.mesh(root, B.sphere(0.08 * sz, 10), mp + Vector3(0, 0.11 * sz, 0), col)
-				cap.scale = Vector3(1.0, 0.6, 1.0)
+	# Varvikot, sienet sammaleen seassa (piilossa, kunnes löytyvät) ja hillamättäät suolla: metsan_antimet.gd.
+	MetsanAntimet.paikka(root, kind, rng, func(x: float, z: float) -> float:
+		return ground_h(local.x + x, local.y + z) - root.position.y,  # rinteessä jokainen mätäs omalle maalleen
+		func(x: float, z: float) -> bool: return in_bog(local + Vector2(x, z)) and not in_water(local.x + x, local.y + z))
 	return root
 
 
@@ -1342,7 +1660,7 @@ func _is_yard(p: Vector2) -> bool:
 
 ## Maasto korkeusmallin mukaan: pihan ympärillä 2 m verkko, kauempana 8 m verkko horisonttiin asti. Metsä,
 ## pihat, pellot, suo, hiekka ja järvien pohjat omilla materiaaleillaan, törmäys samoista ruudukoista
-## (HeightMapShape3D kuten world.gd:ssä). Karkean verkon sisäosa painetaan tarkan verkon alle.
+## (HeightMapShape3D kuten vaala.gd:ssä ja kajaani.gd:ssä). Karkean verkon sisäosa painetaan tarkan verkon alle.
 func _build_ground() -> void:
 	var mats := {
 		"forest": _ground_mat(Color(0.28, 0.32, 0.17), Color(0.5, 0.48, 0.32), 0.03, 0.6),
@@ -1524,6 +1842,11 @@ func _strip_mesh_conform(pts: PackedVector2Array, half_w: float, lift: float) ->
 				var a1 := TAU * (i + 1) / 8.0
 				Terrain.conform_tri(Vector3(c.x, 0, c.y), Vector3(c.x + cos(a1) * half_w, 0, c.y + sin(a1) * half_w),
 					Vector3(c.x + cos(a0) * half_w, 0, c.y + sin(a0) * half_w), out, org, cell)
+	return _conform_mesh(out, base, lift)
+
+
+## Kartan kehyksen kolmiot (Terrain.conform_tri) mökin kehykseen, lift metriä jaetun maailman maaston yllä.
+func _conform_mesh(out: PackedVector3Array, base: float, lift: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
@@ -1602,7 +1925,7 @@ func _build_waters_and_roads() -> void:
 		mi.material_override = mats[e[1]]
 		mi.set_meta("ground", true)
 		add_child(mi)
-	Sfx.loop_on(self, "water", -14.0).position = Vector3(DOCK_LOCAL.x, water_y(), DOCK_LOCAL.z - 4.0)
+	Sfx.loop_on(self, "tausta_ranta_vene", -6.0).position = Vector3(DOCK_LOCAL.x, water_y(), DOCK_LOCAL.z - 4.0)
 
 
 ## Naapurit OSM-rakennuksina: seinät, harjakatto ja törmäys (oma mökki ja vaja mallinnetaan erikseen).
@@ -1650,6 +1973,20 @@ func _build_neighbors(only_zone := false) -> void:
 		body.set_meta("ground", true)
 		add_child(body)
 		var col: Color = walls[hash(bd.id) % walls.size()]
+		if bd.id == LAAVUN_MAJA:  # rantametsässä leirin vieressä: tervattu lautamaja ikkunoineen, ei maalattu laatikko
+			col = Color(0.27, 0.19, 0.13)
+			for i in 4:
+				for s: float in [-1.0, 1.0]:
+					var q := Vector3(s * (size.x / 2.0 + 0.02), 1.45, (i - 1.5) * size.y * 0.23)
+					if s > 0.0 and i == 1:
+						B.mesh(body, B.boxm(Vector3(0.06, 1.95, 0.95)), Vector3(q.x, 0.95, q.z), Color(0.2, 0.13, 0.08))
+						continue
+					B.mesh(body, B.boxm(Vector3(0.05, 0.82, 0.96)), q, Color(0.5, 0.42, 0.32))
+					B.mesh(body, B.boxm(Vector3(0.07, 0.66, 0.8)), q, Color(0.07, 0.08, 0.1))
+			for i in int(size.y / 0.55):  # peiterimat
+				for s: float in [-1.0, 1.0]:
+					B.mesh(body, B.boxm(Vector3(0.03, wall_h, 0.05)), Vector3(s * (size.x / 2.0 + 0.005), wall_h / 2.0 - 0.2,
+						-size.y / 2.0 + 0.27 + i * 0.55), col.darkened(0.25))
 		B.mesh(body, B.boxm(Vector3(size.x, wall_h, size.y)), Vector3(0, wall_h / 2.0 - 0.2, 0), col)
 		var roof := PrismMesh.new()
 		roof.size = Vector3(size.y + 0.8, rise, size.x + 0.6)
@@ -1693,12 +2030,19 @@ func _neighbor_wanted(bd: Dictionary, vaala_c: Array) -> bool:
 func _build_forest() -> void:
 	var f := Forest.new()
 	add_child(f)
-	f.load_data(TREES_PATH, _forest_clear() if shared != null else {})
+	f.load_data(TREES_PATH, _forest_maa(_forest_clear() if shared != null else {}))
 	_forests.append(f)
 
 
 ## Yhteisessä maailmassa mökin metsä vain kävelyalueella (muualla Vaalan oma metsä) ja ilman Kaisuan pihan soraa: raivausruudukko
 ## mökin paikallisessa kehyksessä (5 m ruudut), 1 = puu pois.
+## Metsän tyvet mökin maaston pintaan (V-247: maaston liukuma ja tiet muuttavat leivottua maanpintaa).
+func _forest_maa(clear: Dictionary) -> Dictionary:
+	clear["maa"] = ground_h
+	clear["aukiot"] = [[Vector2(TERVA_LOCAL.x, TERVA_LOCAL.z), TERVA_AUKIO]]
+	return clear
+
+
 func _forest_clear() -> Dictionary:
 	var lo := Vector2(INF, INF)
 	var hi := -lo
@@ -1855,11 +2199,24 @@ func _build_shared_roads() -> void:
 		add_child(mi)
 
 
+## Vene hankaa laituria silloin tällöin (kuuluu vain laiturin lähellä).
+var _narina_t := 12.0
+func _narina_tick(delta: float) -> void:
+	_narina_t -= delta
+	if _narina_t > 0.0:
+		return
+	_narina_t = randf_range(22.0, 60.0)
+	var cam := get_viewport().get_camera_3d()
+	var paikka := to_global(Vector3(DOCK_LOCAL.x, water_y() + 0.3, DOCK_LOCAL.z - 4.0))
+	if cam != null and cam.global_position.distance_to(paikka) < 40.0:
+		Sfx.play_at(paikka, "narina", -8.0, randf_range(0.93, 1.05))
+
+
 func _build_lake_and_dock() -> void:
 	if shared == null:
 		_build_waters_and_roads()
 	else:
-		Sfx.loop_on(self, "water", -14.0).position = Vector3(DOCK_LOCAL.x, water_y(), DOCK_LOCAL.z - 4.0)
+		Sfx.loop_on(self, "tausta_ranta_vene", -6.0).position = Vector3(DOCK_LOCAL.x, water_y(), DOCK_LOCAL.z - 4.0)
 	# Laituri: pukit ja lankut rannasta Likaselle (+Z). Rantapää maastoverkon kuivan maan pisteeseen: verkko
 	# viettää rantaviivan ruudussa suoraan järven pohjaan, joten sen keskeltä alkava laituri leijuisi ilmassa.
 	# Laituri nostetaan rantaan (ensure_built lisää y:hyn h:n); pukit ulottuvat järven pohjaan asti.
@@ -1925,10 +2282,18 @@ func _build_lake_and_dock() -> void:
 	boat_parked.position = Vector3(DOCK_LOCAL.x + 1.75, 1.12, DOCK_LOCAL.z - 1.6)
 	boat_parked.rotation.y = PI
 	add_child(boat_parked)
-	load("res://scripts/fish_game.gd").build_boat(boat_parked, true)
+	Soutuvene.rakenna(boat_parked, {"airot_sisalla": true})
 
 
 # --- Päärakennus ---------------------------------------------------------------
+
+## Katon alla ei sada (V-634): pisara (kaisua.gd _rain) katoaa osuessaan laatikkoon. c ja koko rungon kehyksessä.
+static func _sadesuoja(runko: Node3D, c: Vector3, koko: Vector3) -> void:
+	var s := GPUParticlesCollisionBox3D.new()
+	s.size = koko
+	s.position = c
+	runko.add_child(s)
+
 
 func _build_cottage() -> void:
 	var l := 9.4
@@ -1983,6 +2348,7 @@ func _build_cottage() -> void:
 		B.mesh(body, gable, Vector3(sxg * (l / 2.0 + 0.02), found_h + wall_h + rise / 2.0, 0), white, Vector3(0, 90, 0))
 	# Kuistin tasainen lippakatto tolppien varassa.
 	B.mesh(body, B.boxm(Vector3(l + 0.4, 0.08, porch_d + 0.4)), Vector3(0, found_h + wall_h + 0.04, deck_z), roof_col)
+	_sadesuoja(body, Vector3(0, 0.95, -porch_d / 2.0), Vector3(l + 0.4, 4.0, d + porch_d + 0.7))
 	# Rännit molempien räystäiden alla (takaräystään ränni putsataan tikkailta, ranni_game.gd).
 	for sz in [-1.0, 1.0]:
 		var gz: float = sz * (d / 2.0 + 0.35)
@@ -1993,27 +2359,31 @@ func _build_cottage() -> void:
 	B.mesh(body, B.boxm(Vector3(0.64, 0.08, 0.64)), Vector3(l / 2.0 - 2.2, found_h + wall_h + rise + 0.94, 0.4), Color(0.15, 0.15, 0.16))
 	# Ikkunat ja ovi julkisivussa (-Z, kuistin puolella).
 	var glass := Color(0.1, 0.14, 0.2)
-	for wx in [-3.4, -0.6, 3.7]:
+	# Vasemman ikkunan (leveys 1,0) reuna jää 0,1 m loven nurkasta (notch_x = -3,6); -3,4:ssä se ulottui 0,3 m nurkan yli.
+	cottage_body = body
+	window_glass.clear()
+	for wx in [notch_x + 0.6, -0.6, 3.7]:
 		B.mesh(body, B.boxm(Vector3(1.0, 1.15, 0.05)), Vector3(wx, found_h + 1.35, -d / 2.0 - 0.02), white)
-		B.mesh(body, B.boxm(Vector3(0.85, 0.98, 0.06)), Vector3(wx, found_h + 1.35, -d / 2.0 - 0.03), glass)
+		window_glass.append([B.mesh(body, B.boxm(Vector3(0.85, 0.98, 0.06)), Vector3(wx, found_h + 1.35, -d / 2.0 - 0.03), glass),
+			"pesu" if wx > 1.0 else "etu"])
 	# Pesuhuoneen puinen ovi ikkunoineen kuistille ja pieni pesuhuoneen ikkuna (sisätilassa pesuhuoneen vasen seinä).
 	var wash_x := -DOOR2_LOCAL.x
 	B.mesh(body, B.boxm(Vector3(0.9, 2.0, 0.05)), Vector3(wash_x, found_h + 1.0, -d / 2.0 - 0.02), Color(0.66, 0.46, 0.27))
-	B.mesh(body, B.boxm(Vector3(0.5, 0.55, 0.06)), Vector3(wash_x, found_h + 1.5, -d / 2.0 - 0.03), glass)
+	window_glass.append([B.mesh(body, B.boxm(Vector3(0.5, 0.55, 0.06)), Vector3(wash_x, found_h + 1.5, -d / 2.0 - 0.03), glass), "pesu"])
 	B.mesh(body, B.boxm(Vector3(0.06, 0.08, 0.08)), Vector3(wash_x - 0.32, found_h + 0.95, -d / 2.0 - 0.06), Color(0.75, 0.72, 0.6))
 	B.mesh(body, B.boxm(Vector3(0.55, 0.45, 0.05)), Vector3(wash_x + 0.95, found_h + 1.6, -d / 2.0 - 0.02), white)
-	B.mesh(body, B.boxm(Vector3(0.45, 0.35, 0.06)), Vector3(wash_x + 0.95, found_h + 1.6, -d / 2.0 - 0.03), glass)
+	window_glass.append([B.mesh(body, B.boxm(Vector3(0.45, 0.35, 0.06)), Vector3(wash_x + 0.95, found_h + 1.6, -d / 2.0 - 0.03), glass), "pesu"])
 	# Ulko-ovi loven sisänurkassa kuistin puolella: lasiovi, edessä kuistin kansi, joka jatkuu loveen.
 	var sx := -l / 2.0 + notch.x / 2.0
 	var door := Node3D.new()
 	door.position = Vector3(sx, found_h, -d / 2.0 + notch.y - 0.02)
 	body.add_child(door)
 	B.mesh(door, B.boxm(Vector3(0.95, 2.05, 0.06)), Vector3(0, 1.02, 0), white)
-	B.mesh(door, B.boxm(Vector3(0.75, 1.8, 0.07)), Vector3(0, 1.05, 0), glass)
+	window_glass.append([B.mesh(door, B.boxm(Vector3(0.75, 1.8, 0.07)), Vector3(0, 1.05, 0), glass), "lovi"])
 	B.mesh(door, B.boxm(Vector3(0.1, 0.1, 0.08)), Vector3(0.36, 1.0, -0.03), Color(0.75, 0.72, 0.6))
 	# Tien puoleisessa takaseinässä vain makuuhuoneen ikkuna (sisätilassa makuuhuone oikealla tien puolella).
 	B.mesh(body, B.boxm(Vector3(1.0, 1.15, 0.05)), Vector3(2.7, found_h + 1.35, d / 2.0 + 0.02), white)
-	B.mesh(body, B.boxm(Vector3(0.85, 0.98, 0.06)), Vector3(2.7, found_h + 1.35, d / 2.0 + 0.03), glass)
+	window_glass.append([B.mesh(body, B.boxm(Vector3(0.85, 0.98, 0.06)), Vector3(2.7, found_h + 1.35, d / 2.0 + 0.03), glass), "taka"])
 	# Maan korkeus rungon koordinaateissa mökin lattiatasoon nähden (rinne).
 	var g := func(bx: float, bz: float) -> float:
 		return h(-bx, -bz - 1.0) - h(0.0, -1.0)
@@ -2023,11 +2393,16 @@ func _build_cottage() -> void:
 		for bz in [d / 2.0, 0.0, -d / 2.0, deck_z, -d / 2.0 - porch_d]:
 			low = minf(low, g.call(bx, bz))
 	low -= 0.15
-	if low < -0.2:
-		B.mesh(body, B.boxm(Vector3(l - 0.04, -low, d - 0.04)), Vector3(0, low / 2.0, 0), dark_wood)
-		B.mesh(body, B.boxm(Vector3(l - 0.1, found_h - 0.07 - low, porch_d - 0.1)), Vector3(0, (found_h - 0.07 + low) / 2.0, deck_z), dark_wood)
-		body.add_child(B.box_shape(Vector3(l, -low, d), Vector3(0, low / 2.0, 0)))
-		body.add_child(B.box_shape(Vector3(l, found_h - low, porch_d), Vector3(0, (found_h + low) / 2.0, deck_z)))
+	# Sokkeli koko pohjan alle maasta seinän alareunaan (found_h): ennen se ulottui vain lattiatasoon (y 0), jolloin
+	# päädyissä ja takana seinän alla oli 0,6 m rako ja mökki näytti leijuvan. Pohjan muoto kuten seinillä (lovi pois).
+	for part in [[Vector3(notch.x / 2.0, 0, 0), Vector3(l - notch.x, 0, d)],
+			[Vector3(-l / 2.0 + notch.x / 2.0, 0, notch.y / 2.0), Vector3(notch.x, 0, d - notch.y)]]:
+		var pc: Vector3 = part[0]
+		var ps: Vector3 = part[1]
+		B.mesh(body, B.boxm(Vector3(ps.x - 0.06, found_h - low, ps.z - 0.06)), Vector3(pc.x, (found_h + low) / 2.0, pc.z), dark_wood)
+	body.add_child(B.box_shape(Vector3(l, -low, d), Vector3(0, low / 2.0, 0)))
+	B.mesh(body, B.boxm(Vector3(l - 0.1, found_h - 0.07 - low, porch_d - 0.1)), Vector3(0, (found_h - 0.07 + low) / 2.0, deck_z), dark_wood)
+	body.add_child(B.box_shape(Vector3(l, found_h - low, porch_d), Vector3(0, (found_h + low) / 2.0, deck_z)))
 	# Kuisti: kansi, valkoinen kaide, tolpat ja portaat länsipäässä.
 	B.mesh(body, B.boxm(Vector3(l, 0.1, porch_d)), Vector3(0, found_h - 0.02, deck_z), Color(0.62, 0.5, 0.36))
 	for x in [-l / 2.0 + 0.3, -l / 2.0 + 1.9, -l / 2.0 + 3.5, -l / 2.0 + 5.1, -l / 2.0 + 6.7, l / 2.0 - 0.3]:
@@ -2061,17 +2436,94 @@ func _build_cottage() -> void:
 	ramp.transform = Transform3D(Basis(Vector3.BACK, atan2(ramp_rise, run)),
 		Vector3(-l / 2.0 - run / 2.0, found_h - ramp_rise / 2.0 - 0.05, deck_z + 0.5))
 	body.add_child(ramp)
-	# Kuistin sohva, tuolit ja pöytä (kuten kuvissa).
-	body.add_child(B.box_shape(Vector3(1.7, 0.6, 0.9), Vector3(-1.5, found_h + 0.3, deck_z + 0.5)))
-	body.add_child(B.box_shape(Vector3(0.6, 0.45, 0.6), Vector3(3.6, found_h + 0.22, deck_z + 0.6)))
-	B.mesh(body, B.boxm(Vector3(1.7, 0.55, 0.75)), Vector3(-1.5, found_h + 0.3, deck_z + 0.55), Color(0.32, 0.26, 0.22))
-	B.mesh(body, B.boxm(Vector3(1.7, 0.5, 0.16)), Vector3(-1.5, found_h + 0.62, deck_z + 0.2), Color(0.36, 0.3, 0.26))
-	B.mesh(body, B.cyl(0.28, 0.3, 0.05, 16), Vector3(3.6, found_h + 0.42, deck_z + 0.6), Color(0.55, 0.42, 0.28))
+	# Pitkä selkänojaton lautapenkki seinää vasten koko julkisivun mitalta (loven nurkasta päätyyn), katkeaa vain
+	# pesuhuoneen oven kohdalta. Istuimen yläpinta PORCH_SEAT_H kannen pinnan yllä ja syvyys PORCH_BENCH_DEPTH
+	# (#161 kuisti_lay: istujat mitattu, SEAT_OVER_ROOT). Rungon -Z on ulospäin (kuistille), seinän pinta z = -d/2.
+	var dt := found_h + PORCH_DECK_TOP - 0.62  # kannen pinta rungossa
+	_build_porch_bench(body, dt, -d / 2.0, [[notch_x + 0.05, wash_x - 0.55], [wash_x + 0.55, l / 2.0 - 0.05]])
+	body.add_child(B.box_shape(Vector3(0.6, 0.45, 0.6), Vector3(3.6, found_h + 0.22, deck_z + 0.4)))
+	# Santun näyttämä patja (#161 esittely): kuistin itäpäässä penkin edessä poikittain, raidallinen päällinen ja tyyny
+	# penkin puoleisessa päässä.
+	var pz := -(PORCH_MATTRESS.y + 1.0)  # mökin kehyksen z -> rungon z (runko käännetty, siirretty -1 z)
+	var px := -PORCH_MATTRESS.x
+	var mat_y := found_h + 0.06
+	B.mesh(body, B.boxm(Vector3(0.8, 0.12, 1.8)), Vector3(px, mat_y, pz), Color(0.86, 0.84, 0.78)).set_meta("pehmea", true)
+	for i in 5:  # sinivalkoiset raidat päälle
+		B.mesh(body, B.boxm(Vector3(0.08, 0.005, 1.78)), Vector3(px - 0.32 + i * 0.16, mat_y + 0.062, pz), Color(0.3, 0.42, 0.66))
+	B.mesh(body, B.boxm(Vector3(0.6, 0.1, 0.36)), Vector3(px, mat_y + 0.11, pz + 0.65), Color(0.95, 0.95, 0.92)).set_meta("pehmea", true)  # tyyny penkin päässä
+	# Pyöreä pöytä penkin edessä: levy (yläpinta 0,445 m kannesta), keskijalka ja ristijalusta kannella.
+	var table := Vector3(3.6, found_h, deck_z + 0.4)
+	var table_col := Color(0.55, 0.42, 0.28)
+	B.mesh(body, B.cyl(0.28, 0.3, 0.05, 16), table + Vector3(0, 0.42, 0), table_col)
+	B.mesh(body, B.cyl(0.035, 0.04, 0.37, 10), table + Vector3(0, 0.215, 0), table_col.darkened(0.15))
+	for ya in [45.0, 135.0]:
+		B.mesh(body, B.boxm(Vector3(0.5, 0.04, 0.06)), table + Vector3(0, 0.05, 0), table_col.darkened(0.2), Vector3(0, ya, 0))
 	# Nimikyltti kuistilla.
 	var plate := B.sign_plate(body, "MÖKKI PAAPELI", Color(0.36, 0.2, 0.1), Color(0.98, 0.95, 0.86), 0.2, 34,
 		Color(0.3, 0.18, 0.1), "Helvetica Neue")
 	plate.position = Vector3(0, found_h + wall_h - 0.15, -d / 2.0 - 0.06)
 	plate.rotation.y = PI
+	# Mopon avaimet kuistin seinän naulassa penkin yllä (#166: näytöksessä 1 yöllä varastettavissa, AVAIN_NAULA).
+	var hook := Node3D.new()
+	hook.position = Vector3(-AVAIN_NAULA.x, found_h + AVAIN_NAULA.y, -(AVAIN_NAULA.z + 1.0))
+	body.add_child(hook)
+	B.mesh(hook, B.cyl(0.006, 0.006, 0.07, 6), Vector3(0, 0, -0.035), Color(0.3, 0.3, 0.32), Vector3(90, 0, 0))  # naula
+	avaimet_node = Node3D.new()
+	avaimet_node.name = "MopoAvaimet"
+	hook.add_child(avaimet_node)
+	var ring := MeshInstance3D.new()
+	var rt := TorusMesh.new()
+	rt.inner_radius = 0.012
+	rt.outer_radius = 0.016
+	rt.rings = 12
+	rt.ring_segments = 6
+	ring.mesh = rt
+	ring.material_override = B.mat(Color(0.78, 0.76, 0.7))
+	ring.position = Vector3(0, -0.016, -0.06)
+	ring.rotation.x = PI / 2.0
+	avaimet_node.add_child(ring)
+	for i in 2:  # kaksi avainta: kanta, varsi ja lovet
+		var k := Node3D.new()
+		k.position = Vector3(-0.008 + i * 0.016, -0.032, -0.06)
+		k.rotation.z = -0.25 + i * 0.5
+		avaimet_node.add_child(k)
+		B.mesh(k, B.boxm(Vector3(0.022, 0.02, 0.004)), Vector3(0, -0.008, 0), Color(0.15, 0.15, 0.16) if i == 0 else Color(0.8, 0.66, 0.3))
+		B.mesh(k, B.boxm(Vector3(0.007, 0.036, 0.003)), Vector3(0, -0.035, 0), Color(0.82, 0.8, 0.74))
+		B.mesh(k, B.boxm(Vector3(0.005, 0.01, 0.003)), Vector3(0.005, -0.045, 0), Color(0.82, 0.8, 0.74))
+	B.mesh(avaimet_node, B.boxm(Vector3(0.03, 0.045, 0.006)), Vector3(0.02, -0.05, -0.058), Color(0.75, 0.2, 0.15))  # nahkalätkä
+
+
+## Kuistin penkki: pätkät [x0, x1] rungon X:llä, kannen pinta deck_y, seinä tasossa z = wall_z ja penkki sen -Z-puolella.
+func _build_porch_bench(body: Node3D, deck_y: float, wall_z: float, parts: Array) -> void:
+	var seat_h := PORCH_SEAT_H
+	var depth := PORCH_BENCH_DEPTH
+	var cz := wall_z - PORCH_BENCH_GAP - depth / 2.0
+	var wood := Color(0.6, 0.45, 0.29)
+	var leg_col := wood.darkened(0.25)
+	for p in parts:
+		var x0: float = p[0]
+		var x1: float = p[1]
+		var seg_l := x1 - x0
+		var cx := (x0 + x1) / 2.0
+		# Istuinlaudat pienin raoin, joka toinen hieman eri sävyä.
+		var bw := (depth - 0.02) / 3.0
+		for k in 3:
+			var bz := cz - depth / 2.0 + bw / 2.0 + k * (bw + 0.01)
+			B.mesh(body, B.boxm(Vector3(seg_l, 0.04, bw)), Vector3(cx, deck_y + seat_h - 0.02, bz),
+				wood.lightened(0.05 * ((k * 5) % 3) - 0.03))
+		# Etureunan otsalauta laudan alla.
+		B.mesh(body, B.boxm(Vector3(seg_l, 0.08, 0.025)), Vector3(cx, deck_y + seat_h - 0.08, cz - depth / 2.0 + 0.015), wood.darkened(0.1))
+		# Jalkapukit noin 1,2 m välein: kaksi jalkaa ja poikkipuu istuimen alla.
+		var n := maxi(2, ceili(seg_l / 1.2) + 1)
+		var leg_h := seat_h - 0.11
+		for i in n:
+			var lx := x0 + 0.08 + i * (seg_l - 0.16) / (n - 1)
+			for zz in [cz - depth / 2.0 + 0.06, cz + depth / 2.0 - 0.06]:
+				B.mesh(body, B.boxm(Vector3(0.07, leg_h, 0.07)), Vector3(lx, deck_y + leg_h / 2.0, zz), leg_col)
+			B.mesh(body, B.boxm(Vector3(0.07, 0.07, depth - 0.04)), Vector3(lx, deck_y + seat_h - 0.075, cz), leg_col)
+		# Pitkä sidelauta jalkojen välissä lähellä kantta.
+		B.mesh(body, B.boxm(Vector3(seg_l - 0.16, 0.06, 0.025)), Vector3(cx, deck_y + 0.12, cz), leg_col)
+		body.add_child(B.box_shape(Vector3(seg_l, seat_h, depth), Vector3(cx, deck_y + seat_h / 2.0, cz)))
 
 
 # --- Kesäkeittiö: avoin katos offset-savustimineen -------------------------------------
@@ -2085,24 +2537,30 @@ func _build_summer_kitchen() -> void:
 	var katos := Node3D.new()
 	katos.position = KITCHEN_LOCAL + Vector3(-0.2, 0, 2.0)
 	add_child(katos)
-	for px in [-1.6, 1.4]:
+	for px: float in [-1.6, 1.4]:
 		for pz in [-1.4, 1.4]:
-			B.mesh(katos, B.cyl(0.07, 0.08, 2.2, 8), Vector3(px, 1.1, pz), post)
+			# Tolppa katon alapintaan: katto on kallellaan (rotation.z 0,12), joten matalan puolen tolpat ovat lyhyempiä.
+			var th: float = 2.25 + (px - 0.07 * signf(px) + 0.1) * tan(0.12) - 0.035 / cos(0.12)
+			B.mesh(katos, B.cyl(0.07, 0.08, th, 12), Vector3(px, th / 2.0, pz), post)
 	var kroof := B.mesh(katos, B.boxm(Vector3(3.6, 0.06, 3.4)), Vector3(-0.1, 2.25, 0), dark_roof)
 	kroof.rotation.z = 0.12
-	var smoker := Node3D.new()
-	smoker.position = Vector3(0.2, 0, -0.9)
-	katos.add_child(smoker)
-	B.mesh(smoker, B.cyl(0.35, 0.4, 1.0, 14), Vector3(0, 0.55, 0), Color(0.15, 0.15, 0.16), Vector3(0, 0, 90))
-	B.mesh(smoker, B.cyl(0.22, 0.24, 0.55, 12), Vector3(-0.55, 0.4, 0), Color(0.15, 0.15, 0.16), Vector3(0, 0, 90))
-	B.mesh(smoker, B.cyl(0.04, 0.04, 0.6, 8), Vector3(-0.55, 0.85, 0), Color(0.15, 0.15, 0.16))
-	for legx in [-0.4, 0.4]:
-		for legz in [-0.28, 0.28]:
-			B.mesh(smoker, B.cyl(0.03, 0.03, 0.5, 6), Vector3(legx, 0.25, legz), Color(0.1, 0.1, 0.1))
-	# Tulipesä (offset-laatikko) hehkuu ja piipusta nousee savu, kun savustin on käytössä.
-	_smoker_fire = _make_fire(smoker, Vector3(-0.55, 0.2, 0), 0.4)
+	_sadesuoja(katos, Vector3(-0.1, 0.2, 0), Vector3(3.6, 4.0, 3.4))
+	# Offset-savustin (savustin.gd): kammio, laatikkotulipesä pannuineen ja piippu katon läpi.
+	savustin = Savustin.new()
+	savustin.position = Vector3(0.2, 0, -0.9)
+	katos.add_child(savustin)
+	savustin.rakenna()
+	var smoker: Node3D = savustin
+	# Tulipesän hehku ja piipun savu näkyvät, kun savustin on käytössä.
+	_smoker_fire = _make_fire(smoker, savustin.tulen_paikka(), 0.5)
+	# Valo tulee luukun aukosta eikä pesän läpi: matala teho ja lyhyt kantama, ei kiiltoa pannun kylkeen.
+	var pesan_valo: OmniLight3D = _smoker_fire.get_node("Glow")
+	pesan_valo.position = Vector3(0, 0.02, -Savustin.PESA_Z - 0.1)
+	pesan_valo.omni_range = 1.7
+	pesan_valo.light_specular = 0.0
+	_smoker_fire.set_meta("teho", 0.8)
 	_smoker_smoke = CPUParticles3D.new()
-	_smoker_smoke.position = Vector3(-0.55, 1.15, 0)
+	_smoker_smoke.position = Savustin.PIIPPU + Vector3(0, 0.06, 0)
 	_smoker_smoke.emitting = false
 	_smoker_smoke.amount = 40
 	_smoker_smoke.lifetime = 3.5
@@ -2125,16 +2583,20 @@ func _build_summer_kitchen() -> void:
 	smoker.add_child(_smoker_smoke)
 	var kbody := StaticBody3D.new()
 	katos.add_child(kbody)
-	kbody.add_child(B.box_shape(Vector3(1.4, 1.0, 0.8), Vector3(0.2, 0.5, -0.9)))
+	# Savustimen törmäys osina, jotta kokki mahtuu pannun eteen: tulipesä, kammio ja etuhylly (savustin.gd).
+	kbody.add_child(B.box_shape(Vector3(0.49, 1.0, 0.38), savustin.position + Vector3(-0.45, 0.5, 0)))  # matala: kokki seisoo lähellä
+	kbody.add_child(B.box_shape(Vector3(0.95, 1.3, 0.54), savustin.position + Vector3(0.26, 0.65, 0)))
+	kbody.add_child(B.box_shape(Vector3(0.6, 0.85, 0.25), savustin.position + Vector3(0.35, 0.42, -0.36)))
 	kbody.add_child(B.box_shape(Vector3(1.6, 0.9, 0.7), Vector3(-0.3, 0.45, 0.8)))
 	B.mesh(katos, B.boxm(Vector3(1.6, 0.9, 0.6)), Vector3(-0.3, 0.45, 0.8), Color(0.32, 0.3, 0.28))  # keittiötaso
 	B.mesh(katos, B.boxm(Vector3(1.6, 0.05, 0.62)), Vector3(-0.3, 0.92, 0.8), Color(0.5, 0.5, 0.5))
-	# Halkopino katoksen vieressä, kuten kuvassa.
-	for row in 5:
-		for col in 8:
-			var log_mi := B.mesh(self, B.cyl(0.07, 0.07, 0.4, 5), Vector3(-16.4 + col * 0.32, 0.12 + row * 0.2, 19.6),
-				Color(0.72, 0.58, 0.38) if (row + col) % 3 else Color(0.62, 0.48, 0.3))
-			log_mi.rotation.x = PI / 2.0
+	# Halkopino katoksen vieressä, kuten kuvassa: tiivis pino halkaistuja koivuhalkoja, päädyt ristiin (halkopino.gd).
+	var pino := Halkopino.pino(2.5, 1.25, {"siemen": 62})
+	pino.position = Vector3(-15.9, 0, 19.6)  # katoksen tolpan (-14,4) vieressä, ei sen läpi
+	add_child(pino)
+	var pbody := StaticBody3D.new()
+	pbody.add_child(B.box_shape(Vector3(2.5, 1.3, 0.4), Vector3(0, 0.65, 0)))
+	pino.add_child(pbody)
 
 
 # --- Savusauna ------------------------------------------------------------------
@@ -2145,12 +2607,46 @@ func sauna_cutaway(player_pos: Vector3) -> void:
 	if _sauna_body == null:
 		return
 	var lp := _sauna_body.to_local(player_pos)
+	_sauna_ovi(lp)
 	var inside := absf(lp.x) < SAUNA_SIZE.x / 2.0 + 0.05 and absf(lp.z) < SAUNA_SIZE.y / 2.0 + 0.05 and lp.y < 2.0
 	if inside == _sauna_cut:
 		return
 	_sauna_cut = inside
 	for m in _sauna_roof:
 		m.visible = not inside
+
+
+## Ovi aukeaa terassille, kun pelaaja tulee oviaukolle tai on saunassa, ja sulkeutuu perässä (V-650: suljetusta ovesta käveltiin läpi).
+var _ovi_auki := 0.0
+
+
+func _sauna_ovi(lp: Vector3) -> void:
+	if _sauna_door == null:
+		return
+	var ovelle := Vector2(lp.x - SAUNA_DOOR_X, lp.z - SAUNA_SIZE.y / 2.0).length()
+	var sisalla := absf(lp.x) < SAUNA_SIZE.x / 2.0 and absf(lp.z) < SAUNA_SIZE.y / 2.0
+	var auki := 1.0 if (ovelle < (2.0 if _ovi_auki > 0.0 else 1.7) or sisalla) and lp.y < 2.0 else 0.0
+	if auki == _ovi_auki and is_equal_approx(_sauna_door.rotation.y, OVI_AUKI if auki > 0.0 else _ovi_kiinni()):
+		return
+	if auki != _ovi_auki:
+		_ovi_auki = auki
+		Sfx.play_on(_sauna_door, "door" if auki > 0.0 else "door_close", -10.0)
+	_sauna_door.rotation.y = move_toward(_sauna_door.rotation.y, OVI_AUKI if auki > 0.0 else _ovi_kiinni(), get_process_delta_time() * 4.0)
+
+
+const OVI_AUKI := 1.75
+
+
+func _ovi_kiinni() -> float:
+	return 0.0 if sauna_fixed else 0.35
+
+
+## Löylyjen välianimaatioon katto takaisin (V-239 a): sauna_cutaway ajetaan vain pihatilassa (main.gd _mokki_logic),
+## joten sisältä aloitetut löylyt jäivät ilman kattoa. Välianimaation jälkeen _mokki_logic leikkaa taas, jos pelaaja on sisällä.
+func sauna_katto_esiin() -> void:
+	_sauna_cut = false
+	for m in _sauna_roof:
+		m.visible = true
 
 
 func _build_savusauna() -> void:
@@ -2192,6 +2688,18 @@ func _build_savusauna() -> void:
 					Vector3(0, 0, 90)))
 		else:
 			_sauna_logs.append(B.mesh(sauna, B.cyl(0.09, 0.09, w + 0.18, 8), Vector3(0, y, fz), col, Vector3(0, 0, 90)))
+		# Savusaunan sisäpinta on noesta musta: tumma hirsi 12 mm sisempänä peittää hirren sisäpuoliskon (ulkoa se jää hirren sisään).
+		var noki := Color(0.075, 0.066, 0.06).lightened(0.025 * (int(y * 100) % 3))
+		var nokiset: Array = [B.mesh(sauna, B.cyl(0.088, 0.088, w, 8), Vector3(0, y, -fz + 0.012), noki, Vector3(0, 0, 90))]
+		for sx in [-1.0, 1.0]:
+			nokiset.append(B.mesh(sauna, B.cyl(0.088, 0.088, d, 8), Vector3(sx * (w / 2.0 - 0.012), y, 0), noki, Vector3(90, 0, 0)))
+		if y < door_top:
+			for seg in [[-w / 2.0, dx - dw / 2.0], [dx + dw / 2.0, w / 2.0]]:
+				nokiset.append(B.mesh(sauna, B.cyl(0.088, 0.088, seg[1] - seg[0], 8), Vector3((seg[0] + seg[1]) / 2.0, y, fz - 0.012), noki, Vector3(0, 0, 90)))
+		else:
+			nokiset.append(B.mesh(sauna, B.cyl(0.088, 0.088, w, 8), Vector3(0, y, fz - 0.012), noki, Vector3(0, 0, 90)))
+		for m in nokiset:
+			(m as MeshInstance3D).visibility_range_end = 15.0  # näkyy vain sisältä tai oviaukosta läheltä
 		y += 0.17
 	# Törmäys: taka- ja sivuseinät kokonaan, etuseinä oviaukon molemmin puolin.
 	sauna.add_child(B.box_shape(Vector3(w + 0.2, wall_h, 0.2), Vector3(0, wall_h / 2.0, -fz)))
@@ -2205,6 +2713,7 @@ func _build_savusauna() -> void:
 	var roof := PrismMesh.new()
 	roof.size = Vector3(w + 1.0, rise, d + ter + 0.7)
 	_sauna_roof.append(B.mesh(sauna, roof, Vector3(0, wall_h + rise / 2.0, ter / 2.0), roof_col))
+	_sadesuoja(sauna, Vector3(0, 0.5, ter / 2.0), Vector3(w + 1.0, 4.0, d + ter + 0.7))
 	# Päätykolmiot: saunan etuseinän yläpuolella (terassin puolelta näkyvä) ja järvenpuoleinen päätylauta.
 	var gable := PrismMesh.new()
 	gable.size = Vector3(w + 0.18, rise - 0.05, 0.14)
@@ -2225,7 +2734,16 @@ func _build_savusauna() -> void:
 	B.mesh(door, B.boxm(Vector3(0.04, 0.04, 0.08)), Vector3(-dw + 0.18, 0.95, 0.05), Color(0.2, 0.2, 0.2))  # kahva
 	B.mesh(sauna, B.boxm(Vector3(0.04, 0.52, 0.62)), Vector3(-w / 2.0 - 0.1, 1.25, -0.3), Color(0.3, 0.22, 0.14))  # karmi
 	B.mesh(sauna, B.boxm(Vector3(0.03, 0.4, 0.5)), Vector3(-w / 2.0 - 0.12, 1.25, -0.3), Color(0.62, 0.7, 0.74))
-	B.mesh(sauna, B.boxm(Vector3(0.04, 0.36, 0.46)), Vector3(-w / 2.0 + 0.07, 1.25, -0.3), Color(0.8, 0.85, 0.9))
+	# Sisäpuolelta: nokinen puite, päivänvaloa hohtava lasi ja ristipuitteet (aukkoa ei ole leikattu hirsiin).
+	var ix := -w / 2.0 + 0.105
+	var lasi := B.mesh(sauna, B.boxm(Vector3(0.012, 0.36, 0.46)), Vector3(ix, 1.25, -0.3), Color.WHITE)
+	lasi.material_override = B.unshaded(Color(0.72, 0.82, 0.9))
+	var puite := Color(0.16, 0.13, 0.11)
+	for sz in [-1.0, 1.0]:
+		B.mesh(sauna, B.boxm(Vector3(0.03, 0.46, 0.05)), Vector3(ix + 0.004, 1.25, -0.3 + sz * 0.255), puite)
+		B.mesh(sauna, B.boxm(Vector3(0.03, 0.05, 0.56)), Vector3(ix + 0.004, 1.25 + sz * 0.205, -0.3), puite)
+	B.mesh(sauna, B.boxm(Vector3(0.02, 0.36, 0.018)), Vector3(ix + 0.004, 1.25, -0.3), puite)
+	B.mesh(sauna, B.boxm(Vector3(0.02, 0.018, 0.46)), Vector3(ix + 0.004, 1.25, -0.3), puite)
 	# Kivijalka, lattia ja terassin lankkukansi (kiinteä, ettei kävellä maata pitkin kannen alla), tolpat ja
 	# rinteen puolelle umpinainen lautahame. Portaat terassilta pihalle paljun puolelle (-X).
 	var low := minf(minf(gnd.call(-w / 2.0, fz + ter), gnd.call(w / 2.0, fz + ter)), gnd.call(0.0, d / 2.0)) - 0.3
@@ -2267,12 +2785,7 @@ func _build_savusauna() -> void:
 	B.mesh(sauna, B.cyl(0.28, 0.3, 0.4, 16), Vector3(1.3, 0.35, fz + ter - 0.45), Color(0.34, 0.24, 0.15))
 	B.mesh(sauna, B.cyl(0.2, 0.22, 0.35, 12), Vector3(0.65, 0.32, fz + ter - 0.35), Color(0.3, 0.22, 0.14))
 	# Sisätila: lauteet takaseinällä, kiviröykkiökiuas oven vieressä pesä sisäänpäin, kiulu ja kauha.
-	var lt := Color(0.5, 0.38, 0.24)
-	B.mesh(sauna, B.boxm(Vector3(w - 0.25, 0.07, 0.95)), Vector3(0, SAUNA_BENCH_Y, -fz + 0.6), lt)  # ylälaude
-	B.mesh(sauna, B.boxm(Vector3(w - 0.25, 0.06, 0.4)), Vector3(0, 0.5, -fz + 1.3), lt.darkened(0.08))  # alalaude
-	for bx in [-1.2, 0.0, 1.2]:
-		B.mesh(sauna, B.boxm(Vector3(0.08, SAUNA_BENCH_Y, 0.08)), Vector3(bx, SAUNA_BENCH_Y / 2.0, -fz + 1.03), lt.darkened(0.3))
-		B.mesh(sauna, B.boxm(Vector3(0.08, 0.5, 0.08)), Vector3(bx, 0.25, -fz + 1.45), lt.darkened(0.3))
+	_build_lauteet(sauna)
 	var kl: Vector3 = SAUNA_LOCAL - SAUNA_C
 	var stone := Color(0.3, 0.29, 0.28)
 	B.mesh(sauna, B.boxm(Vector3(0.95, 0.6, 0.18)), Vector3(kl.x, 0.3, kl.z - 0.36), stone)
@@ -2289,7 +2802,8 @@ func _build_savusauna() -> void:
 	_sauna_fire = _make_fire(sauna, Vector3(kl.x - 0.05, 0.08, kl.z), 0.55)
 	B.mesh(sauna, B.cyl(0.13, 0.1, 0.24, 10), SAUNA_KIULU, Color(0.55, 0.4, 0.25))  # tuohinen kiulu
 	B.mesh(sauna, B.cyl(0.12, 0.12, 0.01, 10), SAUNA_KIULU + Vector3(0, 0.1, 0), Color(0.3, 0.38, 0.42))  # vesi
-	_sauna_roof.append(B.mesh(sauna, B.boxm(Vector3(w - 0.1, 0.03, d - 0.1)), Vector3(0, wall_h - 0.02, 0), Color(0.09, 0.08, 0.07)))  # nokinen sisäkatto
+	# Nokinen sisäkatto ylimmän hirren laella (hirren laki 1,93): seinän ja katon väliin ei jää rakoa, josta taivas näkyy sisään.
+	_sauna_roof.append(B.mesh(sauna, B.boxm(Vector3(w + 0.1, 0.03, d + 0.1)), Vector3(0, 1.94, 0), Color(0.09, 0.08, 0.07)))
 	# Savusaunan savu: lämmittäessä paksua savua ovesta ja räppänästä, tuulettuessa ohenee.
 	_sauna_smoke_fx = _smoke_fx(Vector3(dx, 1.7, fz + 0.3))
 	sauna.add_child(_sauna_smoke_fx)
@@ -2298,22 +2812,282 @@ func _build_savusauna() -> void:
 	wasp_nest.position = WASP_NEST_LOCAL - SAUNA_C
 	wasp_nest.visible = false
 	sauna.add_child(wasp_nest)
-	var paper := Color(0.62, 0.58, 0.5)
-	for k in 5:
-		var ring := B.mesh(wasp_nest, B.sphere(0.13 - absf(k - 2) * 0.025, 12), Vector3(0, -k * 0.055, 0), paper.darkened(0.06 * (k % 2)))
-		ring.scale = Vector3(1.0, 0.6, 1.0)
-	B.mesh(wasp_nest, B.sphere(0.03, 8), Vector3(0, -0.27, 0), Color(0.08, 0.07, 0.06))  # suuaukko
-	B.mesh(wasp_nest, B.cyl(0.015, 0.02, 0.12, 6), Vector3(0, 0.08, 0), paper.darkened(0.2))
+	make_wasp_nest(wasp_nest)
 	# Rannan kivikasa (kiuaskivet) ja korjaamattoman saunan vino ovi.
 	var pile := Node3D.new()
-	pile.position = Vector3(KIVI_LOCAL.x, h(KIVI_LOCAL.x, KIVI_LOCAL.z), KIVI_LOCAL.z)
+	pile.name = "Kiuaskivet"
+	pile.position = Vector3(KIVI_LOCAL.x, 0.0, KIVI_LOCAL.z)  # _rakennus_loppuun nostaa maanpinnalle
 	add_child(pile)
-	for k in 14:
-		var a := k * 2.4
-		var r := 0.12 + (k % 3) * 0.04
-		B.mesh(pile, B.sphere(r, 8), Vector3(cos(a) * (0.2 + k * 0.035), r * 0.7 + (0.12 if k < 4 else 0.0), sin(a) * (0.2 + k * 0.035)),
-			Color(0.36, 0.37, 0.38).lerp(Color(0.5, 0.48, 0.45), (k % 4) / 4.0)).scale = Vector3(1.0, 0.7, 1.0)
+	# Keko nyrkin kokoisia, särmikkäitä kiuaskiviä (peridotiitti ja graniitti: tummanharmaa, vihertävä ja ruskehtava),
+	# kartion muotoon pinottuna (n. 1,2 m leveä, 0,6 m korkea, vaaleat erottuvat hiekasta); isommat pohjalla. Kiinteä siemen: sama keko joka kerta.
+	var krng := RandomNumberGenerator.new()
+	krng.seed = 4242
+	var stone_cols := [Color(0.62, 0.63, 0.64), Color(0.5, 0.53, 0.52), Color(0.7, 0.68, 0.66), Color(0.3, 0.31, 0.33),
+		Color(0.58, 0.52, 0.48), Color(0.45, 0.47, 0.52)]
+	var kmeshes := [B.sphere(0.5, 6), B.sphere(0.5, 5), B.sphere(0.5, 4)]  # matalat monitahokkaat: särmikkäät kivet
+	for k in 80:
+		var f := float(k) / 80.0  # 0 = pohja, 1 = huippu
+		var ring := sqrt(1.0 - f) * 0.6  # kartio: pohjan säde 0,6 m
+		var a := k * 2.39996 + krng.randf() * 0.4
+		var sz := lerpf(0.2, 0.12, f) * krng.randf_range(0.8, 1.2)
+		var pos := Vector3(cos(a) * ring * krng.randf_range(0.6, 1.0), f * 0.5 + sz * 0.3, sin(a) * ring * krng.randf_range(0.6, 1.0))
+		var st := B.mesh(pile, kmeshes[k % 3], pos, (stone_cols[krng.randi() % stone_cols.size()] as Color).lightened(krng.randf() * 0.08))
+		st.scale = Vector3(sz * krng.randf_range(0.9, 1.3), sz * krng.randf_range(0.55, 0.8), sz * krng.randf_range(0.8, 1.1))
+		st.rotation = Vector3(krng.randf_range(-0.5, 0.5), krng.randf() * TAU, krng.randf_range(-0.5, 0.5))
 	set_sauna_fixed(sauna_fixed)
+
+
+## Savusaunan lauteet (rungon kehys): 50 x 150 -lankut pitkittäin kolmessa jänteessä poikkipuiden päällä, kuten itse tehdyissä
+## lauteissa (K-Rauta: lankut kulkevat edestä katsoen pitkittäin, ja kuusi kestää kosteutta parhaiten). Ylälauteen pinta ja
+## ulkomitat ovat samat kuin ennen (istujat: cutscene.gd). Keskijänteen kolme etummaista lankkua piirtää lauteet_laudat
+## tilan mukaan: lahot, kunnes ne on vaihdettu (lauteet_game.gd) tai savusauna on korjattu.
+const LAUDE_PINTA := 1.035  # ylälauteen yläpinta
+const LAUDE_ETU := -0.375  # ylälauteen etureuna (z)
+const LAUDE_JAKO := 0.16
+const LAUDE_LANKKU := Vector3(1.04, 0.045, 0.148)
+const LAUDE_KESKI := -0.175  # korjattavan jänteen keskikohta (x): sivussa kiukaasta, ovea vastapäätä
+## Jänteet [keskikohta x, lankun pituus]: poikkipuut x = -1,54, -0,70, 0,35 ja 1,54.
+const LAUDE_JANTEET := [[-1.1375, 0.865], [LAUDE_KESKI, 1.04], [0.9625, 1.215]]
+const LAUDE_NAULA_X := 0.49  # lankun pään naula jatkoskohdan poikkipuuhun
+const LAUDE_ALA := 0.53  # alalauteen yläpinta
+const LAUDE_VANHA := Color(0.44, 0.34, 0.23)
+const LAUDE_UUSI := Color(0.88, 0.76, 0.54)
+const LAUDE_LAHO := Color(0.27, 0.23, 0.19)
+var sauna_patch: Node3D  # korjattavat lankut pelin kehyksessä (lauteet_game.gd)
+var lauteet: Array = []  # niiden tila (lauteet_game.gd state); tyhjä = sauna_fixed ratkaisee
+
+
+func _build_lauteet(sauna: Node3D) -> void:
+	var runko := LAUDE_VANHA.darkened(0.4)
+	var osat := Node3D.new()
+	osat.name = "Lauteet"
+	sauna.add_child(osat)
+	for jn in LAUDE_JANTEET.size():
+		var jx: float = LAUDE_JANTEET[jn][0]
+		var pit: float = LAUDE_JANTEET[jn][1]
+		for j in 6:
+			if jn == 1 and j < 3:
+				continue  # korjattavat: sauna_patch
+			_laudelankku(osat, Vector3(jx, LAUDE_PINTA - LAUDE_LANKKU.y / 2.0, LAUDE_ETU - LAUDE_LANKKU.z / 2.0 - j * LAUDE_JAKO),
+				Vector3(pit, LAUDE_LANKKU.y, LAUDE_LANKKU.z), jn * 7 + j + 10)
+		for j in 2:  # alalaude: kaksi leveämpää lankkua
+			_laudelankku(osat, Vector3(jx, LAUDE_ALA - 0.0225, -0.25 + j * 0.2), Vector3(pit, 0.045, 0.19), 40 + jn * 3 + j)
+	var ky := LAUDE_PINTA - LAUDE_LANKKU.y  # poikkipuiden yläpinta
+	var lattia := 0.09
+	for bx: float in [-1.54, -0.7, 0.35, 1.54]:
+		var lev := 0.12 if absf(bx) < 1.0 else 0.07  # jatkoskohdassa leveämpi: kummankin lankun pää saa tuen ja naulan
+		B.mesh(osat, B.boxm(Vector3(lev, 0.095, 0.95)), Vector3(bx, ky - 0.0475, LAUDE_ETU - 0.475), runko)  # ylälauteen poikkipuu
+		for bz: float in [LAUDE_ETU - 0.045, LAUDE_ETU - 0.9]:
+			B.mesh(osat, B.boxm(Vector3(0.07, ky - 0.095 - lattia, 0.07)), Vector3(bx, (ky - 0.095 + lattia) / 2.0, bz), runko)  # tolppa lattiasta
+		var ay := LAUDE_ALA - 0.045
+		B.mesh(osat, B.boxm(Vector3(0.07, 0.07, 0.47)), Vector3(bx, ay - 0.035, -0.185), runko.lightened(0.04))  # alalauteen poikkipuu ylätolppaan
+		B.mesh(osat, B.boxm(Vector3(0.07, ay - 0.07 - lattia, 0.07)), Vector3(bx, (ay - 0.07 + lattia) / 2.0, 0.0), runko)
+	for m in osat.find_children("*", "MeshInstance3D", true, false):
+		if (m as MeshInstance3D).visibility_range_end == 0.0:
+			(m as MeshInstance3D).visibility_range_end = 30.0  # sisätilan osat pois kaukaa (pikkuosat jo 8 m:stä, _laudelankku)
+	sauna_patch = Node3D.new()
+	sauna_patch.name = "LaudePaikka"
+	# Pelin kehys (lauteet_game.gd): origo etummaisen lankun keskellä 31 mm pinnan alla, +Z takaseinään päin.
+	sauna_patch.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(LAUDE_KESKI, LAUDE_PINTA - 0.031, LAUDE_ETU - LAUDE_LANKKU.z / 2.0))
+	sauna.add_child(sauna_patch)
+
+
+## Vanha, kulunut laudelankku: tummemmat viisteet, pari syytä ja ruostuneet naulankannat päissä.
+static func _laudelankku(parent: Node3D, pos: Vector3, size: Vector3, siemen: int) -> Node3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = siemen * 131 + 5
+	var col := LAUDE_VANHA.darkened(rng.randf_range(0.0, 0.16))
+	var p := Node3D.new()
+	p.position = pos
+	parent.add_child(p)
+	B.mesh(p, B.boxm(size), Vector3.ZERO, col)
+	var pikku: Array = []
+	for side in [-1.0, 1.0]:
+		pikku.append(B.mesh(p, B.boxm(Vector3(size.x, size.y * 0.7, 0.012)), Vector3(0, 0.002, side * (size.z / 2.0 - 0.004)), col.darkened(0.22)))
+	for k in 2:
+		var ln := size.x * rng.randf_range(0.4, 0.85)
+		pikku.append(B.mesh(p, B.boxm(Vector3(ln, 0.001, rng.randf_range(0.003, 0.006))), Vector3(rng.randf_range(-(size.x - ln) / 2.0, (size.x - ln) / 2.0),
+			size.y / 2.0 + 0.0005, rng.randf_range(-size.z / 2.0 + 0.025, size.z / 2.0 - 0.025)), col.darkened(rng.randf_range(0.15, 0.25))))
+	for sx in [-1.0, 1.0]:
+		pikku.append(B.mesh(p, B.cyl(0.006, 0.006, 0.002, 8), Vector3(sx * (size.x / 2.0 - 0.03), size.y / 2.0 + 0.0005, rng.randf_range(-0.03, 0.03)),
+			Color(0.16, 0.12, 0.1)))
+	for m in pikku:
+		(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(m as GeometryInstance3D).visibility_range_end = 8.0  # syyt ja naulankannat näkyvät vain saunan sisältä
+	return p
+
+
+## Lauteiden korjattavat lankut pelin kehykseen (sauna_patch): tilan st mukaan (lauteet_game.gd: laho / tyhja / uusi / valmis,
+## pry, nails, bent). Tyhjä st = kaikki lahoja tai, kun korjattu, uusia naulattuina.
+static func lauteet_laudat(parent: Node3D, st: Array, korjattu: bool) -> void:
+	for c in parent.get_children():
+		c.free()
+	for i in 3:
+		var sl: Dictionary = st[i] if i < st.size() else {"s": "valmis" if korjattu else "laho", "pry": 0, "nails": [1.0, 1.0], "bent": [false, false]}
+		var at := Vector3(0, 0.031 - LAUDE_LANKKU.y / 2.0, i * LAUDE_JAKO)
+		match sl.s:
+			"laho":
+				laho_lankku(parent, at, i, sl.pry)
+			"tyhja":
+				pass  # aukko: poikkipuut ja lattia näkyvät
+			_:
+				deck_plank(parent, at, LAUDE_UUSI.darkened(0.03 * i), 200 + i, LAUDE_LANKKU)
+				for k in 2:
+					var nail := Node3D.new()
+					nail.position = Vector3((-1 if k == 0 else 1) * LAUDE_NAULA_X, 0.031, i * LAUDE_JAKO)
+					parent.add_child(nail)
+					var up: float = (1.0 - sl.nails[k]) * 0.1  # laituri_game.gd NAULA_H
+					if sl.bent[k]:
+						nail.rotation.z = 1.1 * (-1 if k == 0 else 1)
+					B.mesh(nail, B.cyl(0.0045, 0.0045, up + 0.002, 8), Vector3(0, up / 2.0, 0), Color(0.62, 0.62, 0.64))
+					B.mesh(nail, B.cyl(0.013, 0.012, 0.004, 14), Vector3(0, up + 0.002, 0), Color(0.72, 0.72, 0.74))
+
+
+## Laho laudelankku: nokinen ja tummunut, halkeamia, pehmenneitä kohtia ja tikkuja. Keskimmäinen (i = 1) on katkennut ja
+## notkolla. pry (0–3) = sorkkaraudan vääntöjä: etureuna (pelaajan puoli, -Z) nousee.
+static func laho_lankku(parent: Node3D, at: Vector3, i: int, pry: int) -> Node3D:
+	var s := LAUDE_LANKKU
+	var p := Node3D.new()
+	p.position = at + Vector3(0, 0.012 * pry, 0)
+	p.rotation.x = 0.1 * pry
+	parent.add_child(p)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 991 + i * 17
+	var musta := Color(0.09, 0.08, 0.07)
+	var pinta := s.y / 2.0 + 0.001
+	if i == 1:
+		for sx in [-1.0, 1.0]:
+			var puoli := deck_plank(p, Vector3(sx * s.x / 4.0, -0.006, 0), LAUDE_LAHO.lightened(0.03), 110 + int(sx), Vector3(s.x / 2.0 - 0.006, s.y, s.z))
+			puoli.rotation.z = sx * 0.026
+		for k in 7:  # katkeamakohdan tikut
+			var t := B.mesh(p, B.boxm(Vector3(rng.randf_range(0.02, 0.05), 0.004, 0.006)), Vector3(rng.randf_range(-0.012, 0.012), -0.012 + rng.randf_range(-0.012, 0.012),
+				-s.z / 2.0 + 0.012 + k * 0.02), Color(0.5, 0.42, 0.3).darkened(rng.randf_range(0.0, 0.3)))
+			t.rotation = Vector3(0, rng.randf_range(-0.4, 0.4), rng.randf_range(-0.5, 0.5))
+			t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		deck_plank(p, Vector3.ZERO, LAUDE_LAHO, 100 + i, s)
+		for k in 2 + i:  # pitkittäiset halkeamat
+			var ln := rng.randf_range(0.2, 0.5)
+			var hk := B.mesh(p, B.boxm(Vector3(ln, 0.003, rng.randf_range(0.004, 0.008))), Vector3(rng.randf_range(-0.25, 0.25), pinta,
+				rng.randf_range(-0.045, 0.045)), musta)
+			hk.rotation.y = rng.randf_range(-0.04, 0.04)
+			hk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 3:  # vaalea home pehmenneen puun pinnassa
+		var hm := B.mesh(p, B.cyl(0.02, 0.02, 0.0016, 9), Vector3(-0.33 + k * 0.3 + rng.randf_range(-0.06, 0.06), pinta - (0.006 if i == 1 else 0.0),
+			rng.randf_range(-0.04, 0.04)), Color(0.6, 0.59, 0.5).darkened(rng.randf_range(0.0, 0.2)))
+		hm.scale = Vector3(rng.randf_range(1.0, 2.4), 1.0, rng.randf_range(0.6, 1.2))
+		hm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 5:  # irronneet tikut pystyssä
+		var tk := B.mesh(p, B.boxm(Vector3(rng.randf_range(0.03, 0.07), 0.003, 0.005)), Vector3(rng.randf_range(-0.45, 0.45), pinta + 0.004 - (0.006 if i == 1 else 0.0),
+			rng.randf_range(-0.05, 0.05)), Color(0.42, 0.35, 0.26).darkened(rng.randf_range(0.0, 0.3)))
+		tk.rotation = Vector3(0, rng.randf_range(-0.2, 0.2), rng.randf_range(0.1, 0.35) * (1.0 if k % 2 == 0 else -1.0))
+		tk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 4:  # pehmenneet, tummat kohdat
+		var lp := B.mesh(p, B.cyl(0.03, 0.03, 0.002, 10), Vector3(-0.4 + k * 0.26 + rng.randf_range(-0.05, 0.05), pinta - 0.0005 - (0.006 if i == 1 else 0.0),
+			rng.randf_range(-0.03, 0.03)), musta.lightened(0.05))
+		lp.scale = Vector3(rng.randf_range(1.2, 2.2), 1.0, rng.randf_range(0.7, 1.3))
+		lp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+
+## Korjattavat laudelankut näkyviin tämänhetkisen tilan mukaan.
+func lauteet_piirra() -> void:
+	if sauna_patch != null:
+		lauteet_laudat(sauna_patch, lauteet, sauna_fixed)
+
+
+# --- Pihan nuotio ---------------------------------------------------------------
+
+## Nuotio kivikehässä (NUOTIO_LOCAL): syli halkoja pinosta (main.gd _nuotio_logic) antaa NUOTIO_SYLI s paloaikaa, enintään
+## NUOTIO_MAX. Palaessa liekit, hehku, savu ja rätinä; hiipuessa liekit pienenevät ja halot hiiltyvät. Tallentuu
+## päivän tilanteeseen (main.gd _tilanne_nyt).
+const NUOTIO_SYLI := 300.0
+const NUOTIO_MAX := 900.0
+var nuotio_aika := 0.0  # paloaikaa jäljellä (s)
+var _nuotio: Node3D
+var _nuotio_fire: Node3D
+var _nuotio_savu: CPUParticles3D
+var _nuotio_halot: Array[MeshInstance3D] = []
+var _nuotio_snd: AudioStreamPlayer3D
+
+
+func _build_nuotio() -> void:
+	_nuotio = Node3D.new()
+	_nuotio.name = "Nuotio"
+	_nuotio.position = NUOTIO_LOCAL
+	add_child(_nuotio)
+	# Tuhkapohja ja halot kekona (latva keskellä), näkyvät kun pesässä on puuta.
+	B.mesh(_nuotio, B.cyl(0.36, 0.38, 0.03, 14), Vector3(0, 0.015, 0), Color(0.16, 0.15, 0.14))
+	for k in 5:
+		var a := TAU * k / 5.0 + 0.3
+		var halko := B.mesh(_nuotio, B.cyl(0.045, 0.05, 0.5, 7), Vector3(cos(a) * 0.12, 0.17, sin(a) * 0.12), Color(0.48, 0.33, 0.2))
+		halko.basis = Basis(Vector3.UP, -a) * Basis(Vector3(0, 0, 1), 0.75)  # latva kallistuu keskelle (kota)
+		halko.visible = false
+		_nuotio_halot.append(halko)
+	_nuotio_fire = _make_fire(_nuotio, Vector3(0, 0.08, 0), 1.1)
+	(_nuotio_fire.get_node("Glow") as OmniLight3D).omni_range = 7.0
+	(_nuotio_fire.get_node("Glow") as OmniLight3D).position = Vector3(0, 0.6, 0)
+	_nuotio_savu = CPUParticles3D.new()
+	_nuotio_savu.position = Vector3(0, 0.7, 0)
+	_nuotio_savu.emitting = false
+	_nuotio_savu.amount = 30
+	_nuotio_savu.lifetime = 4.0
+	_nuotio_savu.direction = Vector3(0.1, 1, 0)
+	_nuotio_savu.spread = 10.0
+	_nuotio_savu.gravity = Vector3(0.2, 0.3, 0)
+	_nuotio_savu.initial_velocity_min = 0.5
+	_nuotio_savu.initial_velocity_max = 0.9
+	_nuotio_savu.scale_amount_min = 0.8
+	_nuotio_savu.scale_amount_max = 2.0
+	var puff := SphereMesh.new()
+	puff.radius = 0.12
+	puff.height = 0.24
+	puff.material = B.unshaded(Color(0.72, 0.72, 0.74, 0.22))
+	_nuotio_savu.mesh = puff
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.4))
+	grow.add_point(Vector2(1, 1.8))
+	_nuotio_savu.scale_amount_curve = grow
+	_nuotio.add_child(_nuotio_savu)
+
+
+func nuotio_palaa() -> bool:
+	return nuotio_aika > 0.0
+
+
+## Syli halkoja nuotioon (main.gd): true = syttyi nyt (oli sammunut).
+func nuotio_lisaa() -> bool:
+	var syttyi := nuotio_aika <= 0.0
+	nuotio_aika = minf(nuotio_aika + NUOTIO_SYLI, NUOTIO_MAX)
+	_nuotio_paivita()
+	return syttyi
+
+
+func _nuotio_paivita() -> void:
+	if _nuotio == null:
+		return
+	var on := nuotio_aika > 0.0
+	_nuotio_fire.visible = on
+	_nuotio_savu.emitting = on
+	# Halot: määrä paloajan mukaan, hiiltyvät (tummuvat) kun aikaa on vähän.
+	var n := clampi(ceili(nuotio_aika / NUOTIO_MAX * 5.0), 0, 5)
+	for k in _nuotio_halot.size():
+		_nuotio_halot[k].visible = k < maxi(n, 2 if on else 0)
+	if on and _nuotio_snd == null:
+		_nuotio_snd = Sfx.loop_on(_nuotio, "nuotio", -4.0)
+	elif not on and _nuotio_snd != null:
+		_nuotio_snd.queue_free()
+		_nuotio_snd = null
+
+
+func _nuotio_tick(delta: float) -> void:
+	if nuotio_aika <= 0.0:
+		return
+	nuotio_aika = maxf(nuotio_aika - delta, 0.0)
+	if nuotio_aika <= 0.0 or Engine.get_process_frames() % 30 == 0:
+		_nuotio_paivita()
+	# Hiipuva tuli: viimeisellä minuutilla liekit pienenevät.
+	_nuotio_fire.scale = Vector3.ONE * clampf(0.35 + nuotio_aika / 60.0 * 0.65, 0.35, 1.0)
 
 
 func _make_fire(parent: Node3D, pos: Vector3, sz: float) -> Node3D:
@@ -2397,11 +3171,8 @@ func _build_yard_extras() -> void:
 	for k in 8:
 		var a := TAU * k / 8.0
 		B.mesh(self, B.sphere(0.12, 6), TUB_LOCAL + Vector3(0.2 + cos(a) * 0.45, 0.06, -3.8 + sin(a) * 0.45), Color(0.45, 0.44, 0.42))
-	# Pekan vihreä Volvo pihatien päässä: Pekka on kyyhkyjahdissa ja vie kotiin (main.gd _mokki_ride_logic).
-	B.parked_car(self, RIDE_LOCAL + Vector3(-2.6, 0, 1.0), 12.0, Color(0.22, 0.3, 0.18), "volvo_farmari")
-	B.mesh(self, B.boxm(Vector3(0.55, 0.32, 0.9)), RIDE_LOCAL + Vector3(-2.6, 1.66, 1.0), Color(0.75, 0.3, 0.08),
-		Vector3(0, 12.0, 0))  # kattoboksi farmarin kattokiskojen päällä (yläpinta 1,50)
-	# Droonin alusta: sama drooni kulkee mukana Pekan kyydissä kotoa.
+	_build_nuotio()
+	# Santun RC-helikopterin alusta.
 	DroneGame.make_pad(self, DRONE_LOCAL, 0.0)
 	# Pihatie Pekan autolta pihaan (sora).
 	var road_mat := B.shader_mat("res://shaders/ground.gdshader", {
@@ -2460,8 +3231,7 @@ func _build_mopo() -> void:
 	mopo_parked.position = MOPO_LOCAL
 	mopo_parked.rotation.y = PI * 0.9
 	add_child(mopo_parked)
-	Mopo.build_model(mopo_parked)
-	mopo_parked.rotation.z = 0.08  # seisontatuella
+	Mopo.build_model(mopo_parked, "pappa", Mopo.MopoMalli.PUNAINEN, {"tuki": true, "kori": true})
 
 
 ## Viinakätköt: ruosteinen ammuslaatikko puoliksi kivien ja sammalen alla (kuten geokätkö), vieressä kuivunut
@@ -2548,6 +3318,7 @@ func _build_trees() -> void:
 
 ## Santun ulkonäkö (myös mökin sisällä, mokki_interior.gd).
 const SANTTU_LOOK := {
+	"kuka": "santtu",  # päähahmo: kasvot, joilla on ilmeet ja puhuva suu (character.gd _kasvot, docs/ilmeet.md)
 	"shirt": Color(0.75, 0.55, 0.12), "pants": Color(0.25, 0.24, 0.26), "shoes": Color(0.13, 0.3, 0.14), "shoe": "kumisaapas",
 	"hair": "Hair_SimpleParted", "hair_color": Color(0.4, 0.3, 0.18), "beard": true, "height": 1.78,
 	"belly": 0.35, "bulk": -0.1,
@@ -2565,19 +3336,28 @@ func _build_santtu() -> void:
 	var look := SANTTU_LOOK
 	# Kanto: ensure_built lisää y:hyn h:n, joten korkeuteen lisätään vain istuinmaan ja h:n ero (hiekkapinta on h + 5 cm)
 	var stump_lift := seat_ground(SANTTU_LOCAL.x, SANTTU_LOCAL.z) - h(SANTTU_LOCAL.x, SANTTU_LOCAL.z)
-	B.mesh(self, B.cyl(0.22, 0.26, 0.47, 12), SANTTU_LOCAL + Vector3(0, 0.235 + stump_lift, 0), Color(0.4, 0.28, 0.17))  # pihatuoli (kanto)
+	# Pinta SEAT_OVER_ROOT istujan juuren yllä kuten vieraan kannolla (0,47 m korkeana lantio jäi 4,6 cm pinnan yläpuolelle, #161).
+	var s_top := SANTTU_SEAT.y + SEAT_OVER_ROOT
+	B.mesh(self, B.cyl(0.22, 0.26, s_top, 12), SANTTU_LOCAL + Vector3(0, s_top / 2.0 + stump_lift, 0), Color(0.4, 0.28, 0.17))  # pihatuoli (kanto)
+	# Vieraan kanto (#161): pinta istujan juuren yllä SEAT_OVER_ROOT, tyvi 5 cm maan sisään (y:hyn lisätään h rakennuksen lopussa).
+	var g_top := guest_seat().y + SEAT_OVER_ROOT
+	var g_base := seat_ground(GUEST_LOCAL.x, GUEST_LOCAL.z) - 0.05
+	B.mesh(self, B.cyl(0.22, 0.26, g_top - g_base, 12), Vector3(GUEST_LOCAL.x, (g_top + g_base) / 2.0 - h(GUEST_LOCAL.x, GUEST_LOCAL.z), GUEST_LOCAL.z), Color(0.4, 0.28, 0.17))
 	santtu = Looks.make(self, look)
 	santtu.position = santtu_seat()
 	santtu.set_meta("ground", true)  # korkeus jo kannon maasta (_build ei lisää maata uudestaan)
-	santtu.rotation.y = B.yaw_to(Vector3(0, 0, -1))  # kasvot kohti mökkiä (kuisti järven puolella)
+	santtu.rotation.y = B.yaw_to(kanto_etu(SANTTU_LOCAL))  # kasvot kohti pihan nuotiopaikkaa
 	santtu.play("Sitting_Idle", 0.0)
-	var mug := Node3D.new()
-	B.mesh(mug, B.cyl(0.035, 0.035, 0.08, 10), Vector3(0, -0.02, 0), Color(0.95, 0.95, 0.92))
-	_mug = santtu.attach("hand_r", mug, Vector3(0, -0.02, 0.03))
+	# Kahvimuki sylinteriotteessa (Ote: sormet mukin ympärillä, ranne pitää sen pystyssä).
+	_mug = Node3D.new()
+	B.mesh(_mug, B.cyl(0.035, 0.035, 0.08, 10), Vector3(0, 0.04, 0), Color(0.95, 0.95, 0.92))
+	B.mesh(_mug, B.cyl(0.031, 0.031, 0.004, 10), Vector3(0, 0.07, 0), Color(0.2, 0.11, 0.05))  # kahvi
+	Ote.hold(santtu, "_r", _mug, 0.035, Vector3(0, 0.04, 0), {"pysty": 1.0})
 	puuhat = SanttuPuuhat.new()
 	puuhat.mokki = self
 	add_child(puuhat)
 	_bubble = B.bubble(self, SANTTU_LOCAL + Vector3(0, 1.6, 0), Color.WHITE)
+	_bubble.voice = "santtu"  # puheääni (#161, tools/aanet/puheaani.py ryhmä santtu)
 	_name_label = B.guide(self, "Santtu, isäntä", SANTTU_LOCAL + Vector3(0, 1.3, 0), 12, Color(1, 0.9, 0.6), true)
 	_name_label.no_depth_test = false
 
@@ -2597,30 +3377,35 @@ func _build_terva_site() -> void:
 	root.add_child(props)
 	terva_props = props
 	var wood := Color(0.38, 0.27, 0.17)
-	B.mesh(props, B.cyl(1.75, 1.85, 0.05, 28), Vector3(0, 0.0, 0), Color(0.2, 0.15, 0.1))
-	B.mesh(props, B.cyl(1.35, 1.45, 0.02, 24), Vector3(0, 0.05, 0), Color(0.28, 0.22, 0.1))
+	# Pohja maaston mukaan (root nostetaan keskikohdan maanpinnalle, joten korkeus suhteessa siihen).
+	var h0 := h(TERVA_LOCAL.x, TERVA_LOCAL.z)
+	var gy := func(q: Vector2) -> float: return h(TERVA_LOCAL.x + q.x, TERVA_LOCAL.z + q.y) - h0
+	props.add_child(TervahautaGame.ground_disc(1.85, TervahautaGame.POHJA_LIFT, gy, Color(0.2, 0.15, 0.1)))
+	props.add_child(TervahautaGame.ground_disc(1.45, TervahautaGame.POHJA_LIFT + 0.015, gy, Color(0.28, 0.22, 0.1)))
+	var ty := {"kannot": gy.call(Vector2(-1.76, 0.4)), "turve": gy.call(Vector2(1.7, 1.5)), "lapio": gy.call(Vector2(2.2, 1.3)),
+		"tynnyri": gy.call(Vector2(2.15, -0.1)), "kyltti": gy.call(Vector2(-2.4, 2.6))}  # rinteessä jokainen esine omalle maalleen
 	for i in 9:  # kantopino: kolme pitkää riviä päällekkäin
-		var st := B.mesh(props, B.cyl(0.09, 0.094, 0.62, 10), Vector3(-2.0 + (i % 3) * 0.24, 0.1 + (i / 3) * 0.18, 0.4), wood)
+		var st := B.mesh(props, B.cyl(0.09, 0.094, 0.62, 10), Vector3(-2.0 + (i % 3) * 0.24, ty.kannot + 0.1 + (i / 3) * 0.18, 0.4), wood)
 		st.rotation_degrees = Vector3(90, 0, 0)
-		B.mesh(props, B.cyl(0.088, 0.088, 0.012, 10), Vector3(-2.0 + (i % 3) * 0.24, 0.1 + (i / 3) * 0.18, 0.4 - 0.31), Color(0.82, 0.68, 0.46),
+		B.mesh(props, B.cyl(0.088, 0.088, 0.012, 10), Vector3(-2.0 + (i % 3) * 0.24, ty.kannot + 0.1 + (i / 3) * 0.18, 0.4 - 0.31), Color(0.82, 0.68, 0.46),
 			Vector3(90, 0, 0))
 	for i in 5:  # turvepino
-		B.mesh(props, B.boxm(Vector3(0.62, 0.07, 0.42)), Vector3(1.7, 0.06 + i * 0.1, 1.5), Color(0.3, 0.2, 0.12))
-		B.mesh(props, B.boxm(Vector3(0.63, 0.035, 0.43)), Vector3(1.7, 0.1 + i * 0.1, 1.5), Color(0.3, 0.42, 0.16))
+		B.mesh(props, B.boxm(Vector3(0.62, 0.07, 0.42)), Vector3(1.7, ty.turve + 0.06 + i * 0.1, 1.5), Color(0.3, 0.2, 0.12))
+		B.mesh(props, B.boxm(Vector3(0.63, 0.035, 0.43)), Vector3(1.7, ty.turve + 0.1 + i * 0.1, 1.5), Color(0.3, 0.42, 0.16))
 	var spade := Node3D.new()  # lapio nojaa turvepinoon
-	spade.position = Vector3(2.2, 0.0, 1.3)
+	spade.position = Vector3(2.2, ty.lapio, 1.3)
 	spade.rotation_degrees = Vector3(0, 20, 14)
 	props.add_child(spade)
 	B.mesh(spade, B.cyl(0.018, 0.02, 1.1, 8), Vector3(0, 0.55, 0), Color(0.72, 0.58, 0.36))
 	B.mesh(spade, B.boxm(Vector3(0.2, 0.26, 0.012)), Vector3(0, 0.05, 0), Color(0.6, 0.62, 0.66))
 	# Kaivettu tervatynnyri ja kouru (kuten pelissä: kasan +X-puolella).
-	B.mesh(props, B.cyl(0.45, 0.5, 0.03, 16), Vector3(2.15, 0.02, -0.1), Color(0.15, 0.1, 0.07))
-	B.mesh(props, B.cyl(0.26, 0.26, 0.5, 14), Vector3(2.15, 0.0, -0.1), Color(0.5, 0.34, 0.18))
-	B.mesh(props, B.cyl(0.262, 0.262, 0.03, 14), Vector3(2.15, 0.16, -0.1), Color(0.18, 0.18, 0.2))
-	B.mesh(props, B.cyl(0.22, 0.22, 0.01, 14), Vector3(2.15, 0.255, -0.1), Color(0.04, 0.03, 0.02))
-	var sign_post := B.sign_pole(props, Vector3(-2.4, 0, 2.6), 1.3)
+	B.mesh(props, B.cyl(0.45, 0.5, 0.03, 16), Vector3(2.15, ty.tynnyri + 0.02, -0.1), Color(0.15, 0.1, 0.07))
+	B.mesh(props, B.cyl(0.26, 0.26, 0.5, 14), Vector3(2.15, ty.tynnyri, -0.1), Color(0.5, 0.34, 0.18))
+	B.mesh(props, B.cyl(0.262, 0.262, 0.03, 14), Vector3(2.15, ty.tynnyri + 0.16, -0.1), Color(0.18, 0.18, 0.2))
+	B.mesh(props, B.cyl(0.22, 0.22, 0.01, 14), Vector3(2.15, ty.tynnyri + 0.255, -0.1), Color(0.04, 0.03, 0.02))
+	var sign_post := B.sign_pole(props, Vector3(-2.4, ty.kyltti, 2.6), 1.3)
 	var plate := B.sign_plate(sign_post, "TERVAHAUTA", Color(0.22, 0.16, 0.1), Color(0.95, 0.85, 0.6), 0.16, 32, Color(0.5, 0.36, 0.2))
-	plate.position = Vector3(0, 1.1, 0.04)
+	plate.position = Vector3(0, 1.4, 0)  # tolpan nenässä: tolppa ei ole tekstin edessä kummastakaan suunnasta
 	# Poltettu hauta: painunut musta kasa, hiiltyneitä kantoja ja täysi tynnyri kannella.
 	var rest := Node3D.new()
 	rest.name = "PoltettuHauta"
@@ -2629,7 +3414,7 @@ func _build_terva_site() -> void:
 	terva_jaannos = rest
 	var ash := B.mesh(rest, B.sphere(1.0, 16), Vector3(0, 0.0, 0), Color(0.09, 0.08, 0.07))
 	ash.scale = Vector3(1.45, 0.34, 1.45)
-	B.mesh(rest, B.cyl(1.8, 1.9, 0.04, 26), Vector3(0, 0.0, 0), Color(0.07, 0.06, 0.05))
+	rest.add_child(TervahautaGame.ground_disc(1.9, TervahautaGame.POHJA_LIFT + 0.03, gy, Color(0.07, 0.06, 0.05)))  # havujen päällä
 	for k in 6:
 		var a := k * 1.05
 		var cs := B.mesh(rest, B.cyl(0.07, 0.075, 0.8, 8), Vector3(cos(a) * 1.0, 0.12, sin(a) * 1.0), Color(0.06, 0.05, 0.05))
@@ -2637,9 +3422,9 @@ func _build_terva_site() -> void:
 	for k in 4:  # kasan turvelaatat painuneina
 		B.mesh(rest, B.boxm(Vector3(0.5, 0.07, 0.36)), Vector3(cos(k * 1.6 + 0.4) * 0.95, 0.18, sin(k * 1.6 + 0.4) * 0.95), Color(0.2, 0.18, 0.1),
 			Vector3(0, k * 40.0, 10))
-	B.mesh(rest, B.cyl(0.26, 0.26, 0.5, 14), Vector3(2.15, 0.0, -0.1), Color(0.5, 0.34, 0.18))
-	B.mesh(rest, B.cyl(0.262, 0.262, 0.03, 14), Vector3(2.15, 0.16, -0.1), Color(0.18, 0.18, 0.2))
-	B.mesh(rest, B.cyl(0.24, 0.24, 0.03, 14), Vector3(2.15, 0.265, -0.1), Color(0.3, 0.22, 0.14))
+	B.mesh(rest, B.cyl(0.26, 0.26, 0.5, 14), Vector3(2.15, ty.tynnyri, -0.1), Color(0.5, 0.34, 0.18))
+	B.mesh(rest, B.cyl(0.262, 0.262, 0.03, 14), Vector3(2.15, ty.tynnyri + 0.16, -0.1), Color(0.18, 0.18, 0.2))
+	B.mesh(rest, B.cyl(0.24, 0.24, 0.03, 14), Vector3(2.15, ty.tynnyri + 0.265, -0.1), Color(0.3, 0.22, 0.14))
 	var smoke := CPUParticles3D.new()
 	smoke.position = Vector3(0, 0.5, 0)
 	smoke.amount = 10
@@ -2660,9 +3445,25 @@ func _build_terva_site() -> void:
 	body.position = Vector3(TERVA_LOCAL.x - 1.85, 0.4, TERVA_LOCAL.z + 0.4)
 	body.add_child(B.box_shape(Vector3(0.8, 0.8, 0.7)))
 	add_child(body)
+	var tynnyri := StaticBody3D.new()
+	tynnyri.position = Vector3(TERVA_LOCAL.x + 2.15, 0.15, TERVA_LOCAL.z - 0.1)
+	tynnyri.add_child(B.box_shape(Vector3(0.5, 0.5, 0.5)))
+	add_child(tynnyri)
 
 
 # --- Santun hommat: puupaikka, huussi, komposti, tikkaat, pumppu ja letku ---------------------
+
+## Ampiaisen paperipesä solmuun; origo pesän yläosassa, suuaukko y = -0,27 (ampiais_game.gd).
+static func make_wasp_nest(solmu: Node3D) -> void:
+	var paper := Color(0.62, 0.58, 0.5)
+	var pesa := B.mesh(solmu, B.sphere(0.5, 28), Vector3(0, -0.1, 0), paper)  # paperipesä raitoineen
+	pesa.scale = Vector3(0.27, 0.36, 0.27)
+	pesa.material_override = ShaderMaterial.new()
+	(pesa.material_override as ShaderMaterial).shader = preload("res://shaders/ampiaispesa.gdshader")
+	B.mesh(solmu, B.cyl(0.042, 0.034, 0.03, 14), Vector3(0, -0.274, 0), paper.darkened(0.25))  # aukon kaulus
+	B.mesh(solmu, B.sphere(0.03, 8), Vector3(0, -0.277, 0), Color(0.05, 0.04, 0.035))  # suuaukko
+	B.mesh(solmu, B.cyl(0.015, 0.02, 0.12, 6), Vector3(0, 0.08, 0), paper.darkened(0.2))
+
 
 ## Puupaikka (sahapukki ja pilkkomispölkky kuten kodalla, solmujen nimet samat: saw_game.gd ja chop_game.gd
 ## piilottavat ne pelin ajaksi), huussi, komposti ja tikkaat takaseinällä.
@@ -2676,7 +3477,8 @@ func _build_chore_spots() -> void:
 			var leg := B.mesh(saw, B.boxm(Vector3(0.07, 1.0, 0.07)), Vector3(0, 0.45, z), dark)
 			leg.rotation.z = sgn * 0.5
 	B.mesh(saw, B.boxm(Vector3(0.08, 0.08, 1.0)), Vector3(0, 0.45, 0), dark)
-	var sawlog := B.mesh(saw, B.cyl(0.13, 0.14, 1.6, 10), Vector3(0, 0.88, 0), Color(0.85, 0.83, 0.78))
+	var sawlog := B.mesh(saw, B.cyl(0.13, 0.14, 1.6, 20), Vector3(0, 0.88, 0), Color(0.85, 0.83, 0.78))
+	sawlog.material_override = Puupinta.koivu(0.135, 3)
 	sawlog.rotation.x = PI / 2.0
 	sawlog.name = "SawLog"
 	var bow := Node3D.new()
@@ -2695,12 +3497,13 @@ func _build_chore_spots() -> void:
 	for i in 5:
 		var l := B.mesh(self, B.cyl(0.14, 0.16, 3.0, 10), PUU_SAW_LOCAL + Vector3(-2.3 - (i % 3) * 0.3, 0.16 + (i / 3) * 0.26, 1.0),
 			Color(0.85, 0.83, 0.78))
+		l.material_override = Puupinta.koivu(0.15, i % 3)
 		l.rotation.x = PI / 2.0
 	var chop := Node3D.new()
 	chop.position = PUU_CHOP_LOCAL
 	add_child(chop)
-	B.mesh(chop, B.cyl(0.3, 0.34, 0.5, 12), Vector3(0, 0.25, 0), Color(0.5, 0.36, 0.22))
-	B.mesh(chop, B.cyl(0.29, 0.29, 0.02, 12), Vector3(0, 0.51, 0), Color(0.8, 0.68, 0.48))
+	B.mesh(chop, B.cyl(0.3, 0.34, 0.5, 24), Vector3(0, 0.25, 0), Color(0.5, 0.36, 0.22)).material_override = Puupinta.manty(0.3)
+	B.mesh(chop, B.cyl(0.29, 0.29, 0.02, 24), Vector3(0, 0.51, 0), Color(0.8, 0.68, 0.48)).material_override = Puupinta.manty(0.29)
 	var axe := Node3D.new()
 	axe.position = Vector3(0.05, 0.52, 0)
 	axe.rotation.z = -0.45
@@ -2718,30 +3521,13 @@ func _build_chore_spots() -> void:
 	_build_pump()
 
 
-## Punainen lautahuussi sydänikkunoineen: ovi pihalle (+Z), takana luukku, josta sanko otetaan.
+## Punainen lautahuussi sydämineen (huussi.gd): ovi pihalle (+Z), takana luukku, josta sanko otetaan.
 func _build_huussi() -> void:
-	var red := Color(0.55, 0.18, 0.12)
-	var white := Color(0.92, 0.9, 0.84)
-	var hu := StaticBody3D.new()
+	var hu := Huussi.tee()  # malli sisustoineen: huussi.gd (vessapeli wc_game.gd lisätään huussi_node:n lapseksi)
 	hu.position = HUUSSI_LOCAL
 	add_child(hu)
-	B.mesh(hu, B.boxm(Vector3(1.3, 2.1, 1.3)), Vector3(0, 1.05, 0), red)
-	for k in 6:
-		B.mesh(hu, B.boxm(Vector3(0.02, 2.1, 0.01)), Vector3(-0.55 + k * 0.22, 1.05, 0.655), red.darkened(0.2))
-	var roof := PrismMesh.new()
-	roof.size = Vector3(1.6, 0.45, 1.6)
-	B.mesh(hu, roof, Vector3(0, 2.32, 0), Color(0.2, 0.2, 0.22))
-	B.mesh(hu, B.boxm(Vector3(0.8, 1.85, 0.04)), Vector3(0, 0.95, 0.67), red.lightened(0.08))  # ovi
-	for side in [-1.0, 1.0]:  # sydän: kaksi palloa ja kärki
-		B.mesh(hu, B.sphere(0.055, 8), Vector3(side * 0.045, 1.62, 0.69), Color(0.05, 0.04, 0.04))
-	var tip := B.mesh(hu, B.boxm(Vector3(0.08, 0.08, 0.02)), Vector3(0, 1.56, 0.69), Color(0.05, 0.04, 0.04))
-	tip.rotation.z = PI / 4.0
-	B.mesh(hu, B.boxm(Vector3(0.08, 0.04, 0.05)), Vector3(0.3, 0.95, 0.7), white)  # hakanen
-	B.mesh(hu, B.boxm(Vector3(0.7, 0.45, 0.04)), Vector3(0, 0.3, -0.67), red.darkened(0.15))  # takaluukku
-	B.mesh(hu, B.boxm(Vector3(0.12, 0.04, 0.05)), Vector3(0, 0.45, -0.7), white)
-	hu.add_child(B.box_shape(Vector3(1.3, 2.1, 1.3), Vector3(0, 1.05, 0)))
-	var sign := B.label(hu, "♥", Vector3(0, 2.0, 0.7), 20, Color(0.95, 0.85, 0.7), false)
-	sign.no_depth_test = false
+	huussi_node = hu
+	_sadesuoja(hu, Vector3(0, 0.5, 0), Vector3(1.6, 3.8, 1.6))
 	huussi_flies = CPUParticles3D.new()
 	huussi_flies.position = Vector3(0, 0.6, -0.9)
 	huussi_flies.amount = 14
@@ -2823,10 +3609,9 @@ func _build_pump() -> void:
 	B.mesh(pump, B.cyl(0.11, 0.11, 0.28, 12), Vector3(0.05, 0.47, 0), Color(0.15, 0.15, 0.16))
 	B.mesh(pump, B.cyl(0.03, 0.03, 0.08, 6), Vector3(-0.2, 0.42, 0.12), Color(0.9, 0.75, 0.1))
 	B.tube(pump, Vector3(0.0, 0.15, 0.2), Vector3(0.1, -0.3, 1.8), 0.035, Color(0.12, 0.3, 0.12))  # imuletku järveen
-	_pump_sound = Sfx.loop_on(pump, "tractor_engine", -12.0)
+	_pump_sound = Sfx.loop_on(pump, "pumppu", -8.0)
 	if _pump_sound != null:
 		_pump_sound.stop()
-		_pump_sound.pitch_scale = 1.9
 
 
 ## Täyttöletku pumpulta paljulle maaston myötäisesti (näkyy, kun palju täytetään).
@@ -2847,6 +3632,12 @@ func finish_farm() -> void:
 		kaisua.build()
 
 
+## Sama vaiheittain (korutiini): päävalikon takana ruutu jokaisen vaiheen välissä.
+func finish_farm_vaiheittain() -> void:
+	if kaisua != null and not kaisua.built:
+		await kaisua.build_vaiheittain()
+
+
 ## Maan korkeus mökin paikallisessa kehyksessä (suhteessa mökin tasoon): yhteisessä maailmassa Vaalan maasto (se on leivottu
 ## mökin omaksi kävelyalueella), muuten mökin oma. Kaisuan pellot ja koneet seuraavat tätä.
 func ground_h(x: float, z: float) -> float:
@@ -2854,6 +3645,23 @@ func ground_h(x: float, z: float) -> float:
 		return h(x, z)
 	var m := to_map2(Vector2(x, z))
 	return shared.h(m.x, m.y) - _base()
+
+
+## Neliöruutujen (vasen yläkulma, sivu s, mökin kehys) pinta lift metriä näkyvän maan yllä: leikataan jaetun maailman
+## maastoruudukon viivoilla, joten maa ei tule pinnan läpi ruutujen välissä (Kaisuan pihan sora). null = oma maasto käytössä.
+func conform_ruudut(ruudut: PackedVector2Array, s: float, lift: float) -> ArrayMesh:
+	if shared == null:
+		return null
+	var org := Vector2(shared._x0, shared._z0)
+	var out := PackedVector3Array()
+	for r in ruudut:
+		var q: Array[Vector3] = []
+		for k: Vector2 in [Vector2.ZERO, Vector2(s, 0), Vector2(s, s), Vector2(0, s)]:
+			var m := to_map2(r + k)
+			q.append(Vector3(m.x, 0, m.y))
+		Terrain.conform_tri(q[0], q[1], q[2], out, org, shared._cell)
+		Terrain.conform_tri(q[0], q[2], q[3], out, org, shared._cell)
+	return _conform_mesh(out, _base(), lift)
 
 
 ## Entinen maastoverkon pinta (Kaisuan oletusarvo): nyt sama kuin h.
@@ -2918,8 +3726,11 @@ func set_sauna_fixed(on: bool) -> void:
 			var c0: Color = m.get_meta("c0")
 			mat.albedo_color = c0.darkened(0.35) if on else c0
 			mat.roughness = 0.55 if on else 1.0
+	if on:
+		lauteet = []  # korjattu: uudet lankut pysyvästi
+	lauteet_piirra()
 	if _sauna_door != null:
-		_sauna_door.rotation = Vector3(0, 0.0 if on else 0.35, 0.0 if on else 0.05)
+		_sauna_door.rotation = Vector3(0, _ovi_kiinni(), 0.0 if on else 0.05)
 
 
 func _sauna_tick(delta: float) -> void:
@@ -2985,10 +3796,19 @@ var _santtu_look := Vector3.ZERO
 var _santtu_away := false
 var _santtu_walking := false
 const SANTTU_WALK := 1.6
+## Santun poissaolo (main.gd: arki.santtu_poissa, heippapäivänä asioilla Vaalassa klo 12 asti). Yksi lähde: Santtu,
+## kupla ja nimi pysyvät piilossa joka ruutu (_santtu_tick), vaikka jokin kohta asettaisi santtu.visible = true.
+var poissa_fn := Callable()
+var _poissa := false
+
+
+func santtu_poissa() -> bool:
+	return poissa_fn.is_valid() and poissa_fn.call()
+
 
 ## Santtu nousee kannolta ja kävelee paikan spot viereen (noin 1,8 m päähän) katsomaan kohti look.
 func santtu_visit(spot: Vector3, look := Vector3.INF) -> void:
-	if not built:
+	if not built or santtu_poissa():
 		return
 	var from := Vector2(santtu.position.x, santtu.position.z)
 	var to2 := Vector2(spot.x, spot.z)
@@ -3028,8 +3848,35 @@ func seat_ground(x: float, z: float) -> float:
 	return shared.h(m.x, m.y) - base_y() + 0.05
 
 
+## Kannolla istujan etusuunta (mökin kehys, vaakataso): kannon keskeltä kohti nuotiopaikkaa. Juuri on kannon edessä
+## tähän suuntaan ja kasvot samaan (Santtu, vieras, arki.gd istu/nouse).
+static func kanto_etu(kanto: Vector3) -> Vector3:
+	return Vector3(NUOTIO_LOCAL.x - kanto.x, 0, NUOTIO_LOCAL.z - kanto.z).normalized()
+
+
 func santtu_seat() -> Vector3:
-	return SANTTU_LOCAL + SANTTU_SEAT + Vector3(0, seat_ground(SANTTU_LOCAL.x, SANTTU_LOCAL.z), 0)
+	var r := SANTTU_LOCAL + kanto_etu(SANTTU_LOCAL) * absf(SANTTU_SEAT.z)
+	return Vector3(r.x, seat_ground(SANTTU_LOCAL.x, SANTTU_LOCAL.z) + SANTTU_SEAT.y, r.z)
+
+
+## Vieraan kannon istujan juuri (mökin kehys), kuten santtu_seat: kasvot kohti nuotiota (kanto_etu).
+func guest_seat() -> Vector3:
+	var r := GUEST_LOCAL + kanto_etu(GUEST_LOCAL) * GUEST_SEAT_FWD  # juuri kannon edessä kohti nuotiota
+	return Vector3(r.x, seat_ground(r.x, r.z) + SANTTU_SEAT.y + 0.02, r.z)  # jalkaterät maahan (+2 cm: hiekan kumpu, mitattu 1,4 cm)
+
+
+## Kuistin penkin istujat (#161 cutscene.kuisti_ilta), kaikki maailmassa: frame = mökin muunnos, hero/santtu = hahmon
+## juuri (istuimen keskeltä x -/+ 0,42, etureunasta SEAT_ROOT_FWD eteen), face = kasvojen suunta (yksikkö, kohti pihaa,
+## mökin +Z), deck_y = kuistin kansi, seat_y = istuimen yläpinta. Pelaaja Santun oikealla (Santun kuppikäsi).
+func kuisti_lay() -> Dictionary:
+	var deck := h(COTTAGE_LOCAL.x, COTTAGE_LOCAL.y) + PORCH_DECK_TOP
+	var seat_z := 2.5 + PORCH_BENCH_GAP + PORCH_BENCH_DEPTH / 2.0 - 1.0  # istuimen keskusta: rungon z -(d/2 + rako + syvyys/2), runko käännetty ja -1 z
+	var root_z := seat_z + PORCH_BENCH_DEPTH / 2.0 + SEAT_ROOT_FWD  # juuri istuimen etureunan edessä (pihalle, +Z)
+	var face := (to_global(Vector3(0, 0, 1)) - to_global(Vector3.ZERO)).normalized()
+	return {"frame": global_transform, "face": face,
+		"hero": to_global(Vector3(1.5 - 0.42, deck + SANTTU_SEAT.y, root_z)),
+		"santtu": to_global(Vector3(1.5 + 0.42, deck + SANTTU_SEAT.y, root_z)),
+		"deck_y": to_global(Vector3(1.5, deck, seat_z)).y, "seat_y": to_global(Vector3(1.5, deck + PORCH_SEAT_H, seat_z)).y}
 
 
 func santtu_go_home(via: Array = []) -> void:
@@ -3038,6 +3885,13 @@ func santtu_go_home(via: Array = []) -> void:
 		return
 	_santtu_away = false
 	_santtu_look = Vector3.INF
+	if santtu_poissa():  # asioilla: kannolle hiljaa, näkyviin vasta palatessa
+		_santtu_path.clear()
+		_santtu_walking = false
+		santtu.position = santtu_seat()
+		santtu.rotation.y = B.yaw_to(kanto_etu(SANTTU_LOCAL))
+		santtu.play("Sitting_Idle", 0.0)
+		return
 	santtu.visible = true
 	santtu_prop("")
 	_santtu_path = _route_via(via + [Vector3(SANTTU_LOCAL.x, 0, SANTTU_LOCAL.z + 0.6)])
@@ -3048,7 +3902,7 @@ func santtu_go_home(via: Array = []) -> void:
 ## Santtu kävelee tarkalleen pisteeseen (välipisteiden kautta, esim. laiturille) ja katsoo kohti look.
 func santtu_walk(points: Array, look: Vector3) -> void:
 	santtu.clear_ik()  # istumisen jalka-IK (laituri) pois, kun hän nousee
-	if not built or points.is_empty():
+	if not built or points.is_empty() or santtu_poissa():
 		return
 	_santtu_look = look
 	_santtu_path = _route_via(points)
@@ -3072,7 +3926,14 @@ func santtu_prop(kind: String) -> void:
 		_prop.queue_free()
 		_prop = null
 	if _mug != null:
-		_mug.visible = kind == ""
+		# Muki pois kädestä työkalun ajaksi (sormet vapaiksi), takaisin otteeseen, kun käsi on tyhjä.
+		if kind == "" and not santtu.has_grip("_r"):
+			_mug.visible = true
+			Ote.hold(santtu, "_r", _mug, 0.035, Vector3(0, 0.04, 0), {"pysty": 1.0})
+		elif kind != "" and santtu.has_grip("_r"):
+			Ote.release(santtu, "_r", true)
+			_mug.visible = false
+			santtu.add_child(_mug)
 	if kind in SanttuPuuhat.BODY_PROPS:
 		_prop = SanttuPuuhat.prop_model(kind)  # hahmon kehyksessä (eteen = +Z), ei käden luussa
 		santtu.add_child(_prop)
@@ -3110,6 +3971,19 @@ func _start_walk() -> void:
 
 
 func _santtu_tick(delta: float) -> void:
+	var pois := santtu_poissa()
+	if pois != _poissa:
+		_poissa = pois
+		if not pois:  # palasi asioilta: näkyviin (nimi oppaiden asetuksen mukaan, kuten B.guide)
+			santtu.visible = true
+			_bubble.visible = true
+			_name_label.visible = Settings.get_v("show_guides")
+	if pois:
+		santtu.visible = false
+		_bubble.visible = false
+		_name_label.visible = false
+		_bubble.text = ""
+		return
 	if _santtu_walking:
 		var target: Vector2 = _santtu_path[0]
 		var p := Vector2(santtu.position.x, santtu.position.z)
@@ -3130,7 +4004,7 @@ func _santtu_tick(delta: float) -> void:
 				santtu.play("Idle", 0.3)
 			else:
 				santtu.position = santtu_seat()
-				santtu.rotation.y = B.yaw_to(Vector3(0, 0, -1))
+				santtu.rotation.y = B.yaw_to(kanto_etu(SANTTU_LOCAL))
 				santtu.play("Sitting_Idle", 0.3)
 	# Puhekupla ja nimi seuraavat Santtua (istuessa matalammalla).
 	var sitting: bool = santtu.current().begins_with("Sitting")
@@ -3155,12 +4029,12 @@ func santtu_stop() -> void:
 
 
 # --- Santun reitinhaku ------------------------------------------------------------------------
-# Esteruudukko (NAV_CELL m) pihan ja lähimetsän yltä: rakennukset, pihan esineet, puut (metsä ja pihan männyt) ja
-# vesi ovat esteitä, laituri on kulkukelpoinen. Reitti A*:lla (8 suuntaa) ja suoristetaan näköyhteyksillä.
+# Esteruudukko (NAV_CELL m) pihan ja lähimetsän yltä (idässä tervahaudalle asti): rakennukset, pihan esineet, puut (metsä ja
+# pihan männyt) ja vesi ovat esteitä, laituri on kulkukelpoinen. Reitti A*:lla (8 suuntaa) ja suoristetaan näköyhteyksillä.
 
 const NAV_CELL := 0.5
 const NAV_LO := Vector2(-62.0, -46.0)
-const NAV_HI := Vector2(32.0, 64.0)
+const NAV_HI := Vector2(80.0, 64.0)
 const NAV_BODY := 0.3  # Santun säde esteiden ympärillä
 var _nav := PackedByteArray()  # 1 = este
 var _nav_n := Vector2i.ZERO
@@ -3186,7 +4060,6 @@ func _nav_build() -> void:
 		[Vector2(PUU_SAW_LOCAL.x, PUU_SAW_LOCAL.z), Vector2(0.7, 1.5)],  # sahapukki
 		[Vector2(PUU_SAW_LOCAL.x - 2.6, PUU_SAW_LOCAL.z + 1.0), Vector2(1.1, 3.1)],  # tukkipino
 		[Vector2(HUNT_LOCAL.x, HUNT_LOCAL.z), Vector2(1.2, 1.0)],  # metsästyslava
-		[Vector2(RIDE_LOCAL.x - 2.6, RIDE_LOCAL.z + 1.0), Vector2(2.2, 4.6)],  # Pekan auto
 		[Vector2(TUB_LOCAL.x - 2.2, TUB_LOCAL.z - 2.4), Vector2(1.7, 0.45)], [Vector2(TUB_LOCAL.x + 2.4, TUB_LOCAL.z - 2.4), Vector2(1.7, 0.45)],
 		[Vector2(TUB_LOCAL.x - 2.6, TUB_LOCAL.z + 1.0), Vector2(1.7, 0.45)],  # penkit paljun ympärillä
 	]
@@ -3199,6 +4072,15 @@ func _nav_build() -> void:
 		[KITCHEN_LOCAL + Vector3(-1.8, 0, 3.4), 0.1], [KITCHEN_LOCAL + Vector3(1.2, 0, 3.4), 0.1]]
 	for c in circles:
 		_nav_circle(Vector2(c[0].x, c[0].z), c[1] + NAV_BODY)
+	for b in map_data().buildings:  # itäpuolen naapurit (oman pihan rakennukset ovat yllä omilla mitoillaan)
+		var mid := Vector2.ZERO
+		for v in b.poly:
+			mid += v / float(b.poly.size())
+		if mid.x > 32.0 and mid.x < NAV_HI.x + 10.0 and mid.y > NAV_LO.y - 10.0 and mid.y < NAV_HI.y + 10.0:
+			var r := Rect2(mid, Vector2.ZERO)
+			for v in b.poly:
+				r = r.expand(v)
+			_nav_rect(r.grow(NAV_BODY))
 	# Puut: metsä ja pihan männyt rungon säteellä.
 	for f in _forests:
 		var d: PackedFloat32Array = f.data_a
@@ -3238,6 +4120,14 @@ func _nav_circle(c: Vector2, r: float) -> void:
 			var q := NAV_LO + (Vector2(i, j) + Vector2(0.5, 0.5)) * NAV_CELL
 			if q.distance_to(c) < r:
 				_nav[j * _nav_n.x + i] = 1
+
+
+## Kävelyminipelin (tervahauta_game.gd) askel: vapaa, jos esteruudukossa ei ole estettä. Haudan oma esteympyrä
+## ohitetaan (pelin kävelyrengas rajaa sen).
+func walk_free(x: float, z: float) -> bool:
+	if _nav.is_empty() or Vector2(x, z).distance_to(Vector2(TERVA_LOCAL.x, TERVA_LOCAL.z)) < 2.7:
+		return true
+	return _free(_cell(Vector2(x, z)))
 
 
 func _cell(p: Vector2) -> Vector2i:
@@ -3411,7 +4301,9 @@ static func deck_plank(parent: Node3D, pos: Vector3, col: Color, seed_i: int, si
 		meshes.append(B.mesh(p, B.boxm(Vector3(ln, 0.001, rng.randf_range(0.004, 0.008))), Vector3(gx, size.y / 2.0 + 0.0005, gz),
 			col.darkened(rng.randf_range(0.12, 0.22))))
 	if rng.randf() < 0.6:  # oksankohta
-		var kn := B.mesh(p, B.cyl(0.018, 0.018, 0.002, 10), Vector3(rng.randf_range(-0.6, 0.6), size.y / 2.0 + 0.001, rng.randf_range(-0.12, 0.12)),
+		var kx := minf(0.6, size.x / 2.0 - 0.1)  # kapeassa tai lyhyessäkin lankussa laudan sisällä
+		var kz := minf(0.12, size.z / 2.0 - 0.03)
+		var kn := B.mesh(p, B.cyl(0.018, 0.018, 0.002, 10), Vector3(rng.randf_range(-kx, kx), size.y / 2.0 + 0.001, rng.randf_range(-kz, kz)),
 			col.darkened(0.35))
 		kn.scale = Vector3(1.0, 1.0, 0.7)
 		meshes.append(kn)

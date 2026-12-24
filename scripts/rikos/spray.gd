@@ -25,6 +25,7 @@ const MAINE := 1.0
 const SPRAY_COL := Color(0.95, 0.25, 0.65)
 const MAALAUS_U := -6.5  # salaisen maalauksen kohta muurissa (tasainen kohta tägin vasemmalla)
 const SprayGame := preload("res://scripts/spray_game.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 const HILMA_EKA := "Kahtokee nyt tuota! Ne pentelit töhrii meijän linnaa. Messeniuskin istu siellä vankina kakskymmentä " + \
 	"vuotta, eikä hää kirjottanu seiniin mittään. Kirjotti Ruotsin historian paperille, niinku kunnon ihminen."
 const HILMA_HELLO := ["Päivää päivää. Istu vaikka hetkeksi.", "No, sieltä se nuori tulee. Pullaa on, jos on asiaa.",
@@ -118,9 +119,9 @@ func _rakenna(k: Node3D) -> void:
 	_root.add_child(_decal)
 	# Teinit: Jani maalaa (Interact), Tiina-Mari ravistaa purkkia vieressä.
 	var looks := [
-		{"shirt": Color(0.2, 0.22, 0.3), "pants": Color(0.25, 0.3, 0.45), "jeans": true, "shoes": Color(0.92, 0.92, 0.9),
+		{"kuka": "jani", "shirt": Color(0.2, 0.22, 0.3), "pants": Color(0.25, 0.3, 0.45), "jeans": true, "shoes": Color(0.92, 0.92, 0.9),
 			"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.25, 0.15), "height": 1.72},
-		{"model": "female", "shirt": Color(0.55, 0.2, 0.45), "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.1, 0.1, 0.1),
+		{"kuka": "tiina_mari", "model": "female", "shirt": Color(0.55, 0.2, 0.45), "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.1, 0.1, 0.1),
 			"shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.15, 0.1, 0.08), "height": 1.64},
 	]
 	var spots := [Vector2(TAGI_U - 0.2, SEINA_V - 0.85), Vector2(TAGI_U + 2.3, SEINA_V - 1.8)]
@@ -134,10 +135,7 @@ func _rakenna(k: Node3D) -> void:
 		ch.attach("hand_r", can, Vector3(0, -0.05, 0.03))
 		_cans.append(can)
 		_teinit.append(ch)
-	var pipo := Node3D.new()  # Janin pipo
-	B.mesh(pipo, B.sphere(0.115, 12), Vector3(0, 0.0, 0), Color(0.1, 0.1, 0.12)).scale = Vector3(1.0, 0.85, 1.05)
-	B.mesh(pipo, B.cyl(0.118, 0.118, 0.05, 14), Vector3(0, -0.06, 0), Color(0.85, 0.15, 0.15))
-	Looks.attach_head(_teinit[0], pipo, Vector3(0, 0.13, -0.005))
+	Lakit.pipo(_teinit[0], Color(0.1, 0.1, 0.12), {"kaanne": Color(0.75, 0.13, 0.13), "tupsu": null})  # Janin pipo
 	_tkupla = B.bubble(_teinit[0], Vector3(0, 2.0, 0), Color.WHITE, 0.7)
 	_spray = CPUParticles3D.new()
 	_spray.amount = 40
@@ -195,10 +193,10 @@ func _rakenna(k: Node3D) -> void:
 	bb.add_child(B.box_shape(Vector3(1.8, 0.47, 0.5), Vector3(0, 0.235, -0.05)))
 	var look: Dictionary = (Looks.MUMMOT[1] as Dictionary).duplicate()
 	look["shirt"] = Color(0.42, 0.3, 0.5)  # liila villatakki
-	look.erase("perm")  # add_perm jättää päälaen paljaaksi ylhäältä katsoen: harmaa nuttura (kuten Raija, atk)
-	look["hair"] = "Hair_Buns"
-	look["hair_color"] = Color(0.78, 0.78, 0.8)
+	look["kuka"] = "hilma"  # kasvot (ilmeet.gd)
 	_hilma = Looks.make(bench, look)
+	# Harmaa permanentti kuten kaupan edustan mummoilla (look.perm; kampaus.gd "mummo"). add_perm tekee kiharat vain vanhalle mallille.
+	Looks.add_perm(_hilma, look.perm, float(look.get("height", 1.8)) / 1.8)
 	_hilma.play("Sitting_Idle", 0.0)
 	Pose.seat(_hilma, Vector3(0, 0, 1), Vector3(-0.3, 0.48, 0.0))
 	Pose.feet_to_floor(_hilma, 0.0, Vector3(0, 0, 1))
@@ -327,7 +325,7 @@ func tick_kajaani(e: bool) -> void:
 		_sfx_t -= dt
 		if _sfx_t <= 0.0:
 			_sfx_t = randf_range(1.6, 2.6)
-			Sfx.play_at(_spray.global_position, "whoosh" if randf() < 0.7 else "rattle", -16.0, 1.4)
+			Sfx.play_at(_spray.global_position, "spray" if randf() < 0.7 else "rattle", -8.0)
 	if _lahto >= 0.0:
 		_lahto += dt
 		var away := Vector3(-LINNA_AY.x, 0, -LINNA_AY.y) * 0.4 + Vector3(-LINNA_AX.x, 0, -LINNA_AX.y)
@@ -446,7 +444,7 @@ func choose(id: String) -> bool:
 			if game.tilat.first("spray_pulla", 0.4):
 				game.maine = clampf(game.maine + MAINE, 0.0, 100.0)
 				info += " Maine +1."
-			Sfx.play("win_small", -4.0)
+			Sfx.palaute("onnistuminen")
 			game._talk_box.close()
 			kahvit.call_deferred(info)
 		"sp_asia":
@@ -713,8 +711,7 @@ func _kuva(suffix: String) -> void:
 		if a.begins_with("--shot="):
 			path = a.substr(7).replace(".png", "%s.png" % suffix)
 	await game.get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	game.get_viewport().get_texture().get_image().save_png(path)
+	await load("res://tools/testit/ruutu.gd").kuva(game, path)
 	print("SPRAY kuva " + path)
 
 
@@ -885,7 +882,7 @@ func testi(_arg: String) -> void:
 			if _kahvit_kaynnissa or not hilma_torkkuu():
 				_vika("%s: kahvit eivät päättyneet tai Hilma ei torku" % miten)
 		print("SPRAY %s -> palkittu %s, maine %.0f -> %.0f" % [miten, palkittu, maine0, game.maine])
-		if miten == "kokeilu" and (palkittu or game.maine != maine0 - MAINE):
+		if miten == "kokeilu" and (palkittu or game.maine != maxf(0.0, maine0 - MAINE)):  # uusi peli alkaa maineesta 0
 			_vika("kokeilu: palkinto tai maine väärin")
 		if miten != "kokeilu" and not palkittu:
 			_vika("%s: pullaa ei saatu" % miten)

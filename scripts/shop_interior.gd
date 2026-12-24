@@ -2,9 +2,18 @@ extends Node3D
 ## K-Marketin sisätila: oluthylly, kassajono kolikoita laskevine harmaapäineen ja naapurin Anna-Liisa.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
+const Kaljakori := preload("res://scripts/kaljakori.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Neighbor := preload("res://scripts/neighbor.gd")
+const K := preload("res://scripts/kalusteet.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Myymala := preload("res://scripts/myymala.gd")
+const Tavarat := preload("res://scripts/tavarat.gd")
+
+const HALF := Vector2(11.9, 8.9)  # seinien sisäpinnat
+const WALL_H := 3.5
 
 const DOOR := Vector3(0, 0, 7.6)
 const ENTRY := Vector3(0, 0, 5.6)
@@ -84,7 +93,7 @@ var bag := {}  # (ei käytössä)
 var _sel := {}  # lokeron valittu väri: tuote -> värin indeksi
 var _items := {}  # tuote -> väri -> MeshInstance3D (valittu nostetaan esiin)
 var money := 20.0  # main päivittää ennen sisääntuloa
-## Vaalan K-Market Tervaportti: Alkon hylly näkyvissä, eikä Vaalan naapuri (Anna-Liisa) tule kauppaan.
+## Vaalan K-Market Tervaportti: Alkon hylly näkyvissä, eikä naapurin Anna-Liisa (neighbor.gd) tule kauppaan.
 var vaala := false
 var alko := true  # Vaalassa: Alkon hylly (Tervaportti)
 var _alko: Node3D
@@ -113,6 +122,7 @@ func _ready() -> void:
 	_build_alko()
 	_build_veikkaus()
 	walker = Walker.new()
+	walker.alusta = "tile"
 	walker.position = DOOR
 	walker.bounds = [Rect2(-12.0, -9.0, 24.0, 18.0)]  # myymälän seinät
 	add_child(walker)
@@ -170,7 +180,7 @@ func _process(delta: float) -> void:
 	if _flat(p, DOOR) < 1.4:
 		if has_items and not has_paid:
 			# Maksamatta saa lähteä milloin vain, mutta kauppias tulee perään (main.gd _start_shop_chase).
-			hint = "[E] Lähde maksamatta (%s €) – kauppias tulee perään!%s" % [_eur(_total()),
+			hint = "[E] Lähde maksamatta (%s mk) – kauppias tulee perään!%s" % [_eur(_total()),
 				"" if not broke else "  · Tai vie tavarat takaisin hyllyyn."]
 			if e:
 				_run_out()
@@ -189,11 +199,11 @@ func _process(delta: float) -> void:
 		if next == "":
 			hint = "Makkarat ja tikut kassissa. Kassalle!"
 		else:
-			hint = "[E] Ota %s (%s €)" % [EXTRAS[next][0], _eur(EXTRAS[next][1])]
+			hint = "[E] Ota %s (%s mk)" % [EXTRAS[next][0], _eur(EXTRAS[next][1])]
 			if e:
 				cart[next] = EXTRAS[next][1]
 				walker.set_carrying(true)
-				Sfx.play("pickup", -2.0, 0.8)
+				Sfx.nappi("poiminta")
 		_return_logic(EXTRAS)
 	elif _flat(p, BAKERY_SPOT) < 1.2 and not has_paid:
 		var next := ""
@@ -204,28 +214,28 @@ func _process(delta: float) -> void:
 		if next == "":
 			hint = "Korvapuusti ja lihapiirakka kassissa."
 		else:
-			hint = "[E] Ota %s (%s €)" % [BAKERY[next][0], _eur(BAKERY[next][1])]
+			hint = "[E] Ota %s (%s mk)" % [BAKERY[next][0], _eur(BAKERY[next][1])]
 			if e:
 				cart[next] = BAKERY[next][1]
 				walker.set_carrying(true)
-				Sfx.play("pickup", -4.0, 0.9)
+				Sfx.nappi("poiminta")
 		_return_logic(BAKERY)
 	elif vaala and alko and _flat(p, ALKO_SPOT) < 1.5 and not has_paid:
 		var n := alko_count()
 		if n >= ALKO_MAX:
 			hint = "Kaksi pulloa riittää. Kassalle!"
 		else:
-			hint = "[E] Ota %s Alkon hyllystä (%s €)" % [ALKO[0], _eur(ALKO[1])]
+			hint = "[E] Ota %s Alkon hyllystä (%s mk)" % [ALKO[0], _eur(ALKO[1])]
 			if e:
 				cart["viina%d" % n] = ALKO[1]
 				walker.set_carrying(true)
-				Sfx.play("glass", -6.0, 1.1)
+				Sfx.play("kilahdus", -5.0)
 		if n > 0:
 			hint += "   [Q] palauta pullo hyllyyn"
 			if Input.is_action_just_pressed("bell"):
 				cart.erase("viina%d" % (n - 1))
 				_update_carry()
-				Sfx.play("glass", -8.0, 0.8)
+				Sfx.play("kilahdus", -7.0)
 	elif vaala and _flat(p, LOTTO_SPOT) < 1.3 and not has_paid:
 		if lotto_note != "":
 			hint = lotto_note
@@ -240,7 +250,7 @@ func _process(delta: float) -> void:
 				lotto_rivi = []
 				Sfx.play("cloth", -8.0, 1.2)
 		else:
-			hint = "[E] Lotto: täytä kuponki (%s €, arvonta lauantaina klo 20.45)" % _eur(LOTTO_PRICE)
+			hint = "[E] Lotto: täytä kuponki (%s mk, arvonta lauantaina klo 20.45)" % _eur(LOTTO_PRICE)
 			if e:
 				lotto_requested.emit()
 	elif _flat(p, BREW_SPOT) < 1.2 and not has_paid:
@@ -252,11 +262,11 @@ func _process(delta: float) -> void:
 		if next == "":
 			hint = "Turbohiiva ja sokeri kassissa."
 		else:
-			hint = "[E] Ota %s (%s €)" % [BREW[next][0], _eur(BREW[next][1])]
+			hint = "[E] Ota %s (%s mk)" % [BREW[next][0], _eur(BREW[next][1])]
 			if e:
 				cart[next] = BREW[next][1]
 				walker.set_carrying(true)
-				Sfx.play("pickup", -4.0, 1.0)
+				Sfx.nappi("poiminta")
 		_return_logic(BREW)
 	elif _flat(p, TARVIKE_SPOT) < 1.2 and not has_paid:
 		var next := ""
@@ -267,11 +277,11 @@ func _process(delta: float) -> void:
 		if next == "":
 			hint = "Teipit ja nippusiteet kassissa."
 		else:
-			hint = "[E] Ota %s (%s €)" % [TARVIKE[next][0], _eur(TARVIKE[next][1])]
+			hint = "[E] Ota %s (%s mk)" % [TARVIKE[next][0], _eur(TARVIKE[next][1])]
 			if e:
 				cart[next] = TARVIKE[next][1]
 				walker.set_carrying(true)
-				Sfx.play("pickup", -4.0, 1.2)
+				Sfx.nappi("poiminta")
 		_return_logic(TARVIKE)
 	elif _flat(p, CANDY_SPOT) < 1.2 and not has_paid:
 		if cart.has(CANDY[0]):
@@ -279,19 +289,19 @@ func _process(delta: float) -> void:
 			if e:
 				cart.erase(CANDY[0])
 				_update_carry()
-				Sfx.play("pickup", -8.0, 0.7)
+				Sfx.nappi("poiminta", -3.0, 0.85)
 		else:
-			hint = "[E] Ota %s (%s €)" % [CANDY[1], _eur(CANDY[2])]
+			hint = "[E] Ota %s (%s mk)" % [CANDY[1], _eur(CANDY[2])]
 			if e:
 				cart[CANDY[0]] = CANDY[2]
 				walker.set_carrying(true)
-				Sfx.play("pickup", -4.0, 1.1)
+				Sfx.nappi("poiminta")
 	elif not has_paid and _flat(p, COOLER_SPOT) < 1.5:
 		hint = "[E] Ota kuutonen keskaria" if not has_beer else "[E] Palauta kuutonen kylmiöön"
 		if e:
 			has_beer = not has_beer
 			_update_carry()
-			Sfx.play("pickup", 0.0 if has_beer else -6.0, 1.0 if has_beer else 0.7)
+			Sfx.nappi("poiminta", 0.0, 1.0 if has_beer else 0.85)
 	elif not has_paid and in_queue and _queue.is_empty():
 		at_till = true  # kauppiaan kanssa puhutaan keskusteluikkunassa (main.gd): maksu, ostokset tiskille, neuvot
 	elif not has_paid and in_queue:
@@ -300,7 +310,7 @@ func _process(delta: float) -> void:
 		hint = "Kassajonoon (keltainen ympyrä)%s" % ("" if has_beer else " – tai kaljat takaseinältä")
 		if broke:
 			hint += "
-Rahat ei riitä (%s / %s €): palauta tavaraa samaan hyllyyn, josta otit" % [_eur(money), _eur(_total())]
+Rahat ei riitä (%s / %s mk): palauta tavaraa samaan hyllyyn, josta otit" % [_eur(money), _eur(_total())]
 	elif not has_paid:
 		hint = where_text()
 	else:
@@ -373,42 +383,84 @@ var lotto_rivi: Array = []  # korissa olevan kupongin rivi (cart["lotto"])
 var lotto_note := ""  # main.gd: esim. tarkistamaton vanha kuponki tai jo ostettu kuponki (vihje Veikkaus-pisteellä)
 
 
-## Veikkaus-piste: sininen pöytäteline kupongeille, kynä narussa, VEIKKAUS-kyltti ja LOTTO-juliste seinällä.
+## Veikkaus-piste seinällä: kupongintäyttötaso, kuponkilokerot, viime viikon rivi ja LOTTO-juliste (myymala.gd kuponkipiste).
 func _build_veikkaus() -> void:
 	_veikkaus = Node3D.new()
 	add_child(_veikkaus)
-	var at := LOTTO_SPOT + Vector3(1.0, 0, 0)
-	var blue := Color(0.1, 0.27, 0.62)
-	B.box(_veikkaus, Vector3(0.6, 1.0, 1.1), at + Vector3(0, 0.5, 0), blue, false)
-	B.box(_veikkaus, Vector3(0.68, 0.04, 1.18), at + Vector3(-0.02, 1.02, 0), Color(0.92, 0.92, 0.9), false)
-	# Kuponkiteline: kolme lokeroa täynnä kuponkeja.
-	for k in 3:
-		B.box(_veikkaus, Vector3(0.22, 0.18, 0.28), at + Vector3(0.12, 1.13, -0.35 + k * 0.35), Color(0.85, 0.86, 0.88), false)
-		B.box(_veikkaus, Vector3(0.18, 0.2, 0.24), at + Vector3(0.12, 1.17, -0.35 + k * 0.35), [Color(0.98, 0.9, 0.88), Color(0.9, 0.95, 0.98),
-			Color(0.98, 0.96, 0.85)][k], false)
-	B.mesh(_veikkaus, B.cyl(0.006, 0.006, 0.14, 6), at + Vector3(-0.15, 1.05, 0.25), Color(0.98, 0.78, 0.15), Vector3(0, 0, 80))  # kynä
-	var sign := B.sign_plate(_veikkaus, "VEIKKAUS", blue, Color(1.0, 0.85, 0.15), 0.3, 52, Color.WHITE)
-	sign.position = at + Vector3(0.25, 1.9, 0)
-	sign.rotation.y = PI / 2.0  # kuten KASSA-kyltti: luettava kaupan puolelta (-X)
-	var poster := B.sign_plate(_veikkaus, "LOTTO lauantaina", Color(1.0, 0.85, 0.15), blue, 0.22, 40, blue)
-	poster.position = at + Vector3(0.28, 1.5, 0)
-	poster.rotation.y = PI / 2.0
+	var piste := Myymala.kuponkipiste()
+	piste.position = Vector3(HALF.x - 0.012, 0, LOTTO_SPOT.z)
+	piste.rotation.y = -PI / 2.0  # etu kauppaan päin (-X)
+	_veikkaus.add_child(piste)
+	var juliste := B.sign_plate(_veikkaus, "LOTTO lauantaina", Color(1.0, 0.85, 0.15), Color(0.1, 0.27, 0.62), 0.22, 40, Color(0.1, 0.27, 0.62))
+	juliste.position = Vector3(HALF.x - 0.05, 2.45, LOTTO_SPOT.z)
+	juliste.rotation.y = -PI / 2.0
+	juliste.scale = Vector3.ONE * 0.8
+	S.yhdista(_veikkaus)  # oma juuri: piste piilotetaan muissa kaupoissa
+
+
+## Oluiden kylmäkaappi (8 x 2,3 x 1 m, etu +Z): neljä lasiovea, hyllyillä tölkit kahdessa kerroksessa ja pullot, alla
+## kaljakorit. at = keskikohta lattialla.
+func _olutkaappi(at: Vector3) -> void:
+	var valkoinen := Color(0.85, 0.85, 0.88)
+	var body := StaticBody3D.new()
+	body.position = at + Vector3(0, 1.15, 0)
+	body.add_child(B.box_shape(Vector3(8, 2.3, 1)))
+	add_child(body)
+	B.mesh(self, B.boxm(Vector3(8, 2.3, 0.06)), at + Vector3(0, 1.15, -0.47), Color(0.93, 0.95, 0.97))
+	B.mesh(self, B.boxm(Vector3(8, 0.2, 1)), at + Vector3(0, 0.1, 0), valkoinen)
+	B.mesh(self, B.boxm(Vector3(8, 0.2, 1)), at + Vector3(0, 2.2, 0), valkoinen)
+	for sx: float in [-1.0, 1.0]:
+		B.mesh(self, B.boxm(Vector3(0.1, 1.9, 1)), at + Vector3(sx * 3.95, 1.15, 0), valkoinen)
+	var valo := B.mesh(self, B.boxm(Vector3(7.7, 0.03, 0.08)), at + Vector3(0, 2.08, 0.36), Color.WHITE)
+	valo.material_override = B.unshaded(Color(0.95, 0.98, 1.0))
+	for k in 5:  # ovien karmit ja vetimet
+		var x := -3.8 + k * 1.9
+		B.mesh(self, B.boxm(Vector3(0.07, 1.9, 0.05)), at + Vector3(x, 1.15, 0.5), Color(0.25, 0.26, 0.28))
+		if k < 4:
+			B.mesh(self, B.boxm(Vector3(0.025, 0.5, 0.03)), at + Vector3(x + 0.1, 1.15, 0.545), Color(0.7, 0.71, 0.74))
+			var lasi := B.mesh(self, B.boxm(Vector3(1.83, 1.9, 0.012)), at + Vector3(x + 0.95, 1.15, 0.5), Color.WHITE)
+			var lm := StandardMaterial3D.new()
+			lm.albedo_color = Color(0.72, 0.88, 0.95, 0.1)
+			lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			lm.roughness = 0.05
+			lasi.material_override = lm
+			lasi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for y: float in [0.68, 1.14, 1.6]:
+		B.mesh(self, B.boxm(Vector3(7.8, 0.02, 0.8)), at + Vector3(0, y - 0.01, -0.02), Color(0.8, 0.82, 0.85))
+		B.mesh(self, B.boxm(Vector3(7.8, 0.04, 0.012)), at + Vector3(0, y - 0.015, 0.386), Color(1.0, 0.86, 0.2))  # hintalista
+	for i in 16:  # kaljakorit sokkelin päällä
+		var kori := Kaljakori.rakenna(self, [Color(0.62, 0.05, 0.05), Color(0.12, 0.2, 0.5), Color(0.78, 0.55, 0.06)][(i / 4) % 3], ["KOFFI", "LAPIN KUUMA", "KONTIO"][(i / 4) % 3])
+		kori.position = at + Vector3(-3.55 + i * 0.473, 0.2, 0.2)
+	var tolkit := ["tolkki:kontio", "tolkki:lapin_kuuma", "tolkki:koffi", "tolkki:olvo", "tolkki:karjula", "tolkki:erikoinen", "tolkki:uljas", "tolkki:lonkero"]
+	var pullot := ["pullo:lapin_kuuma", "pullo:koffi", "pullo:kontio", "pullo:sinertava", "pullo:karjula", "pullo:olvo"]
+	for q: Array in [[0.68, 0], [0.68 + 0.116, 0], [1.6, 3], [1.6 + 0.116, 3]]:  # sama siemen: päällekkäiset tölkit ovat samaa merkkiä
+		Juomat.baaririvi(self, at + Vector3(-3.8, q[0], 0.3), at + Vector3(3.8, q[0], 0.3), 0.0, 40 + int(q[1]), tolkit, 0.082, {"sama": [8, 14]})
+	Juomat.baaririvi(self, at + Vector3(-3.8, 1.14, 0.3), at + Vector3(3.8, 1.14, 0.3), 0.0, 44, pullot, 0.09, {"sama": [8, 14], "seg": 10})
 
 
 func _build_alko() -> void:
 	_alko = Node3D.new()
 	add_child(_alko)
 	var at := ALKO_SPOT + Vector3(-1.0, 0, 0)
-	B.box(_alko, Vector3(0.7, 2.2, 3.6), at + Vector3(0, 1.1, 0), Color(0.18, 0.18, 0.2))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for hy in [0.55, 1.05, 1.55]:
-		B.box(_alko, Vector3(0.75, 0.04, 3.5), at + Vector3(0.05, hy - 0.04, 0), Color(0.75, 0.75, 0.78), false)
-		for k in 12:
-			var col: Color = [Color(0.85, 0.92, 0.95, 1), Color(0.45, 0.25, 0.1), Color(0.2, 0.4, 0.2), Color(0.9, 0.9, 0.85)][rng.randi() % 4]
-			var z := -1.6 + k * 0.29
-			B.mesh(_alko, B.cyl(0.035, 0.045, 0.3, 8), at + Vector3(0.2, hy + 0.15, z), col)
-			B.mesh(_alko, B.cyl(0.015, 0.02, 0.08, 6), at + Vector3(0.2, hy + 0.34, z), col.darkened(0.3))
+	# Avohylly: tausta, päädyt, sokkeli ja kolme hyllyä. Törmäys on koko hyllyn kokoinen.
+	var runko := Color(0.18, 0.18, 0.2)
+	var body := StaticBody3D.new()
+	body.position = at + Vector3(0, 1.1, 0)
+	body.add_child(B.box_shape(Vector3(0.75, 2.2, 3.6)))
+	_alko.add_child(body)
+	B.mesh(_alko, B.boxm(Vector3(0.05, 2.2, 3.6)), at + Vector3(-0.325, 1.1, 0), runko)
+	for sz: float in [-1.0, 1.0]:
+		B.mesh(_alko, B.boxm(Vector3(0.7, 2.2, 0.04)), at + Vector3(0, 1.1, sz * 1.78), runko)
+	B.mesh(_alko, B.boxm(Vector3(0.66, 0.42, 3.52)), at + Vector3(0, 0.21, 0), runko)
+	B.mesh(_alko, B.boxm(Vector3(0.7, 0.05, 3.6)), at + Vector3(0, 2.2, 0), runko)
+	var valikoima := [["viini:viini", "kuohu:skumppa"], ["viski:viski", "viini:viini", "viina:rommi"], ["viina:kossu", "viina:jallu", "viina:minttu", "viina:kossu"]]
+	for k in 3:
+		var hy := 0.55 + k * 0.5
+		B.mesh(_alko, B.boxm(Vector3(0.62, 0.04, 3.52)), at + Vector3(0.0, hy - 0.04, 0), Color(0.75, 0.75, 0.78))
+		B.mesh(_alko, B.boxm(Vector3(0.012, 0.045, 3.52)), at + Vector3(0.314, hy - 0.04, 0), Color(0.93, 0.93, 0.9))  # hintalista
+		for rivi in 2:
+			Juomat.baaririvi(_alko, at + Vector3(0.22 - rivi * 0.16, hy - 0.02, -1.68), at + Vector3(0.22 - rivi * 0.16, hy - 0.02, 1.68), PI / 2.0,
+				7 + k * 2, valikoima[k], 0.115, {"sama": [4, 7], "seg": 14 if rivi == 0 else 8})
 	var sign := B.sign_plate(_alko, "ALKO", Color(0.75, 0.05, 0.12), Color.WHITE, 0.45, 80, Color.WHITE)
 	sign.position = at + Vector3(0.3, 2.55, 0)
 	sign.rotation.y = PI / 2.0
@@ -442,11 +494,11 @@ func _shelf_logic(prod: String, e: bool) -> void:
 	if have == col:
 		bag.erase(prod)
 		_update_carry()
-		Sfx.play("pickup", -8.0, 0.7)
+		Sfx.nappi("poiminta", -3.0, 0.85)
 	else:
 		bag[prod] = col
 		walker.set_carrying(true)
-		Sfx.play("pickup", -4.0, 1.2)
+		Sfx.nappi("poiminta")
 
 
 ## Valittu väri nousee lokerossa esiin.
@@ -462,7 +514,7 @@ func _return_logic(items: Dictionary) -> void:
 	if Input.is_action_just_pressed("bell"):
 		cart.erase(last)
 		_update_carry()
-		Sfx.play("pickup", -8.0, 0.7)
+		Sfx.nappi("poiminta", -3.0, 0.85)
 
 
 ## Kassi kädessä vain, jos siinä on jotain.
@@ -582,116 +634,165 @@ func _cashier_say(text: String, t := 2.0) -> void:
 # --- Rakennus ----------------------------------------------------------------
 
 func _build_room() -> void:
-	var wall := Color(0.8, 0.79, 0.75)
+	var kerma := Color(0.86, 0.85, 0.8)
 	var orange := Color(1.0, 0.42, 0.0)
-	B.box(self, Vector3(80, 0.2, 80), Vector3(0, -0.2, 0), Color(0.12, 0.12, 0.14), false)
-	B.box(self, Vector3(24, 0.2, 18), Vector3(0, -0.1, 0), Color(0.62, 0.62, 0.58), false)
-	# Lattialaatat.
-	for x in range(-11, 12, 2):
-		B.box(self, Vector3(0.04, 0.01, 18), Vector3(x, 0.005, 0), Color(0.7, 0.7, 0.66), false)
-	B.box(self, Vector3(24, 3.5, 0.3), Vector3(0, 1.75, -9), wall)
-	B.box(self, Vector3(0.3, 3.5, 18), Vector3(-12, 1.75, 0), wall)
-	B.box(self, Vector3(0.3, 3.5, 18), Vector3(12, 1.75, 0), wall)
-	B.box(self, Vector3(24.2, 0.5, 0.32), Vector3(0, 3.3, -9), orange, false)
-	# Etuseinä matala, ettei peitä kameraa; törmäys täyskorkea.
-	var front := StaticBody3D.new()
-	front.position = Vector3(0, 1.75, 9)
-	front.add_child(B.box_shape(Vector3(24, 3.5, 0.3)))
-	add_child(front)
-	B.box(self, Vector3(24, 0.6, 0.3), Vector3(0, 0.3, 9), wall, false)
-	B.box(self, Vector3(2.4, 0.08, 0.35), Vector3(0, 0.64, 9), orange, false)
-	# Vihreä poistumistiekyltti tolpassa oven vieressä.
-	var exit := B.sign_plate(B.sign_pole(self, Vector3(1.7, 0, 8.6), 2.0), "ULOS", Color(0.05, 0.55, 0.25), Color.WHITE,
+	# Vaalea terrazzolattia, pestävä alaosa seinissä ja oranssi otsalista takaseinällä. Etuseinä on matala kameran takia, törmäys täyskorkea.
+	S.huone(self, HALF, WALL_H, K.lattia(5, Color(0.5, 0.5, 0.46), Color(0.36, 0.35, 0.33), 1.0),
+		K.tapetti(kerma, kerma, kerma, 3, 0.3, 0.12, 1.1, Color(0.62, 0.66, 0.68)), {}, Color(0.3, 0.3, 0.32), S.ETU_H, 0.12)
+	S.laatikko(self, Vector3(HALF.x * 2.0, 0.5, 0.03), Vector3(0, 3.22, -HALF.y + 0.015), K.emali(orange))
+	S.laatikko(self, Vector3(HALF.x * 2.0, 0.05, 0.034), Vector3(0, 2.94, -HALF.y + 0.017), K.emali(Color(0.95, 0.94, 0.9)))
+	S.laatikko(self, Vector3(2.4, 0.05, 0.2), Vector3(0, S.ETU_H + 0.02, HALF.y + 0.07), K.emali(orange))
+	S.aseta(self, S.kuramatto(Vector2(2.2, 1.2)), Vector3(0, 0, 8.2))
+	var exit := B.sign_plate(B.sign_pole(self, Vector3(1.7, 0, 8.6), 1.78), "ULOS", Color(0.05, 0.55, 0.25), Color.WHITE,
 		0.22, 36, Color.WHITE)
 	exit.position.y = 1.9
+	for z: float in [-6.0, -0.5, 5.0]:
+		S.aseta(self, S.loisteputki(1.5), Vector3(-HALF.x, 3.0, z), Vector3(1, 0, 0))
+		S.aseta(self, S.loisteputki(1.5), Vector3(HALF.x, 3.0, z), Vector3(-1, 0, 0))
 
-	# Hyllyt tuotteineen.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 42
-	var products := [Color(0.9, 0.2, 0.2), Color(0.2, 0.5, 0.9), Color(0.95, 0.8, 0.2),
-		Color(0.3, 0.7, 0.3), Color(0.95, 0.95, 0.95), Color(0.6, 0.3, 0.15)]
-	for x in [-9.0, -5.0, -1.0]:
-		B.box(self, Vector3(1.2, 1.9, 9), Vector3(x, 0.95, -1.5), Color(0.55, 0.55, 0.58))
-		for h in [0.45, 0.95, 1.45]:
-			for z in range(-5, 3):
-				var c: Color = products[rng.randi() % products.size()]
-				B.box(self, Vector3(1.26, 0.3, 0.8), Vector3(x, h, z + 0.5), c, false)
+	# Hyllysaarekkeet (1,2 x 1,9 x 9 m, kuten ennenkin): etu +X, tarjouspääty oven puolella.
+	var saarekkeet := [[-9.0, ["pesu", "hygienia", "paperi"], ["elain", "pesu", "paperi"], "limsa", "PESU · PAPERI"],
+		[-5.0, ["keksit", "makeiset", "limsa"], ["murot", "pasta", "mausteet"], "kahvi", "KEKSIT · LIMSAT"],
+		[-1.0, ["kahvi", "sailykkeet", "leipa"], ["sailykkeet", "mausteet", "kahvi"], "keksit", "KAHVI · SÄILYKKEET"]]
+	for i in 3:
+		var q: Array = saarekkeet[i]
+		S.aseta(self, Myymala.gondoli(9.0, 1.9, 1.2, q[1], q[2], q[3], 40 + i), Vector3(q[0], 0, -1.5), Vector3(1, 0, 0))
+		var ky := Myymala.tolppakyltti(q[4], Color(0.1, 0.22, 0.45), 1.74, 2.2, 0.26, 42)
+		ky.position = Vector3(q[0], 0, 2.42)
+		add_child(ky)
+	var kortit := [["LIMSA 1,5 L", "9,90", "+ pantti"], ["KAHVI 500 G", "16,90", "pkt"], ["KEKSIT", "5,95", "pkt"]]
+	for i in 3:
+		var ko := Myymala.tarjouskortti(kortit[i][0], kortit[i][1], kortit[i][2], Vector2(0.62, 0.4))
+		ko.position = Vector3(saarekkeet[i][0], 1.64, 2.56)
+		ko.rotation.x = -0.12
+		add_child(ko)
+
+	# Maitokaappi ja hevi vapaalle seinälle, pakasteallas niiden väliin.
+	S.aseta(self, Myymala.kylmahylly(6.4, 2.1, 0.85, ["jogurtti", "maito", "maito", "juusto"], 21), Vector3(4.4, 0, -HALF.y))
+	var maito := B.sign_plate(self, "MAITO · JUUSTO", Color(0.12, 0.32, 0.65), Color.WHITE, 0.5, 90, Color.WHITE)
+	maito.position = Vector3(4.4, 2.55, -HALF.y + 0.08)
+	S.aseta(self, Myymala.hevihylly(8, 1), Vector3(HALF.x, 0, -5.4), Vector3(-1, 0, 0))
+	var hevi := B.sign_plate(self, "HEDELMÄT · VIHANNEKSET", Color(0.1, 0.42, 0.2), Color.WHITE, 0.36, 62, Color.WHITE)
+	hevi.position = Vector3(HALF.x - 0.04, 2.1, -5.4)
+	hevi.rotation.y = -PI / 2.0
+	S.aseta(self, Myymala.hevivaaka(), Vector3(11.4, 0, -2.5), Vector3(-1, 0, 0))
+	S.aseta(self, Myymala.pakasteallas(3.6, 1.7, 31), Vector3(6.9, 0, -4.6), Vector3(1, 0, 0))
+	var pak := Myymala.tolppakyltti("PAKASTEET", Color(0.12, 0.32, 0.65), 0.88, 1.75, 0.24, 40)
+	pak.position = Vector3(6.9, 0, -4.6)
+	add_child(pak)
+
+	# Pullonpalautus vasemmalla seinällä, ilmoitustaulu ja kello, kärryt ja korit oven vieressä, lehdet kassan jälkeen.
+	S.aseta(self, Myymala.pullonpalautus(), Vector3(-HALF.x, 0, 2.6), Vector3(1, 0, 0))
+	var lava := Kaljakori.rakenna(self, Color(0.62, 0.05, 0.05), "KOFFI")
+	lava.position = Vector3(-11.55, 0, 3.4)
+	S.aseta(self, S.ilmoitustaulu(Vector2(1.3, 0.9), 4, "MYYDÄÄN · OSTETAAN"), Vector3(-HALF.x, 1.75, 3.9), Vector3(1, 0, 0))
+	S.aseta(self, S.kello(0.2, S.kello_min(self)), Vector3(0.0, 2.45, -HALF.y))
+	S.aseta(self, Myymala.ostoskorit(), Vector3(-1.95, 0, 8.45))
+	S.aseta(self, Myymala.ostoskarryt(6), Vector3(9.6, 0, 8.45))
+	S.aseta(self, Myymala.lehtihylly(1.6, 4), Vector3(HALF.x, 0, 7.1), Vector3(-1, 0, 0))
+	S.aseta(self, S.sammutin(), Vector3(HALF.x, 0.9, 3.2), Vector3(-1, 0, 0))
 
 	# Oluthylly takaseinällä.
-	B.box(self, Vector3(8, 2.3, 1), Vector3(-6, 1.15, -8.4), Color(0.85, 0.85, 0.88))
-	var glass := MeshInstance3D.new()
-	glass.mesh = B.boxm(Vector3(7.6, 1.9, 0.05))
-	glass.material_override = B.unshaded(Color(0.6, 0.85, 1.0, 0.5))
-	glass.position = Vector3(-6, 1.15, -7.88)
-	add_child(glass)
-	for x in range(-9, -2):
-		for h in [0.6, 1.2, 1.8]:
-			B.box(self, Vector3(0.7, 0.35, 0.4), Vector3(x + 0.5, h, -8.2), Color(0.95, 0.75, 0.1), false)
+	_olutkaappi(Vector3(-6, 0, -8.4))
 	var beer_sign := B.sign_plate(self, "OLUET", Color(1.0, 0.42, 0.0), Color.WHITE, 0.6, 110, Color.WHITE)
-	beer_sign.position = Vector3(-6, 2.75, -8.8)
+	beer_sign.position = Vector3(-6, 2.6, -8.82)
 
-	# Grillihylly oven vieressä: makkarapaketit ja tulitikut.
-	B.box(self, Vector3(1.2, 1.0, 2.4), GRILL_SPOT + Vector3(-1.3, 0.5, 0), Color(0.85, 0.88, 0.9))
-	B.box(self, Vector3(1.1, 0.06, 2.3), GRILL_SPOT + Vector3(-1.3, 1.02, 0), Color(0.6, 0.8, 0.95), false)
-	for i in 6:
-		B.box(self, Vector3(0.35, 0.08, 0.3), GRILL_SPOT + Vector3(-1.45 + (i % 2) * 0.4, 1.09, -0.8 + (i / 2) * 0.5),
-			Color(0.85, 0.25, 0.2), false)
-	for i in 4:
-		B.box(self, Vector3(0.12, 0.05, 0.08), GRILL_SPOT + Vector3(-0.95, 1.08, 0.7 + i * 0.12), Color(0.95, 0.8, 0.2), false)
-	# Leipähylly karkkitelineen vieressä: korvapuusteja ja lihapiirakoita.
-	B.box(self, Vector3(1.0, 1.1, 0.5), BAKERY_SPOT + Vector3(0, 0.55, 1.2), Color(0.72, 0.55, 0.35))
-	for i in 8:
-		var bun := B.mesh(self, B.sphere(0.07, 8), BAKERY_SPOT + Vector3(-0.33 + (i % 4) * 0.22, 1.15, 1.08 + (i / 4) * 0.16),
-			Color(0.82, 0.55, 0.25) if i < 4 else Color(0.62, 0.38, 0.18))
-		bun.scale = Vector3(1.0, 0.55, 1.0) if i < 4 else Vector3(1.5, 0.5, 0.9)
-	var bake_sign := B.sign_plate(self, "LEIPÄ", Color(0.8, 0.55, 0.2), Color.WHITE, 0.14, 26, Color.WHITE)
-	bake_sign.position = BAKERY_SPOT + Vector3(0, 1.45, 1.4)
-	# Karkkiteline etuseinää vasten kassan lähellä: suklaalevyjä kääreissään.
-	B.box(self, Vector3(1.0, 1.1, 0.5), CANDY_SPOT + Vector3(0, 0.55, 1.2), Color(0.85, 0.88, 0.9))
-	for i in 8:
-		var wrap: Color = [Color(0.1, 0.25, 0.7), Color(0.45, 0.15, 0.5), Color(0.75, 0.1, 0.12)][i % 3]
-		B.box(self, Vector3(0.2, 0.03, 0.1), CANDY_SPOT + Vector3(-0.33 + (i % 4) * 0.22, 1.13, 1.08 + (i / 4) * 0.14), wrap, false)
-	# Kotiviinihylly: turbohiivapussit ja sokeripussit.
-	B.box(self, Vector3(1.0, 1.1, 0.5), BREW_SPOT + Vector3(0, 0.55, 1.2), Color(0.82, 0.84, 0.86))
-	for i in 8:
-		var turbo := i < 4
-		B.box(self, Vector3(0.14, 0.2 if turbo else 0.24, 0.1), BREW_SPOT + Vector3(-0.33 + (i % 4) * 0.22, 1.2, 1.08 + (i / 4) * 0.16),
-			Color(0.15, 0.25, 0.6) if turbo else Color(0.95, 0.95, 0.93), false)
-	# Rautahylly: jeesusteippirullat, nippusidepussit ja siniset sähköteipit.
-	B.box(self, Vector3(1.0, 1.1, 0.5), TARVIKE_SPOT + Vector3(0, 0.55, 1.2), Color(0.55, 0.57, 0.6))
-	for i in 8:
-		var at := TARVIKE_SPOT + Vector3(-0.33 + (i % 4) * 0.22, 1.16, 1.08 + (i / 4) * 0.16)
-		if i % 4 < 2:
-			B.mesh(self, B.cyl(0.07, 0.07, 0.06, 12), at, Color(0.62, 0.63, 0.6) if i % 4 == 0 else Color(0.1, 0.2, 0.7))
-		else:
-			B.box(self, Vector3(0.14, 0.18, 0.04), at + Vector3(0, 0.04, 0), Color(0.95, 0.95, 0.92), false)
-	var rauta_sign := B.sign_plate(self, "RAUTA", Color(0.2, 0.22, 0.25), Color.WHITE, 0.14, 26, Color.WHITE)
-	rauta_sign.position = TARVIKE_SPOT + Vector3(0, 1.5, 1.4)
-	var brew_sign := B.sign_plate(self, "KOTIVIINI", Color(0.45, 0.1, 0.3), Color.WHITE, 0.14, 26, Color.WHITE)
-	brew_sign.position = BREW_SPOT + Vector3(0, 1.5, 1.4)
-	# Hyllynreunakyltti grillihyllyn päällä, käytävän puolelle päin.
-	var grill_sign := B.sign_plate(self, "GRILLI", Color(0.8, 0.15, 0.1), Color.WHITE, 0.2, 36, Color.WHITE)
-	grill_sign.position = GRILL_SPOT + Vector3(-1.3, 1.3, 0)
-	grill_sign.rotation.y = PI / 2.0
+	_build_telineet()
 
 	for p in [Vector3(-8, 3.2, -3), Vector3(0, 3.2, -3), Vector3(8, 3.2, 3), Vector3(-6, 3.2, 5)]:
 		var l := OmniLight3D.new()
 		l.position = p
 		l.omni_range = 12.0
 		l.light_energy = 0.25
+		l.light_specular = 0.15  # kiiltävä lattia: ei valopilkkuja joka lampusta
 		add_child(l)
 
 
+## Toimintopisteiden telineet: grilliallas vasemmalla seinällä sekä rauta-, kotiviini-, leipä- ja karkkiteline etuseinää vasten (hyllyt
+## myymälään päin, myytävä tuote päällisellä, jonka kamera näkee).
+func _build_telineet() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	# Grilliallas: makkarapaketit, päädyssä tulitikut ja hiilisäkit.
+	var ga := GRILL_SPOT + Vector3(-1.3, 0, 0)
+	S.aseta(self, Myymala.pakasteallas(2.4, 1.2, 3, "makkara", false), ga, Vector3(1, 0, 0))
+	S.laatikko(self, Vector3(1.0, 0.03, 0.5), ga + Vector3(0, 0.9, 0.85), K.rosteri())
+	var e := S.Era.new()
+	for i in 8:  # tulitikkurasiat: keltainen etiketti, raapaisupinta kyljessä
+		var p := ga + Vector3(-0.3 + (i % 4) * 0.13, 0.94 + (i / 4) * 0.024, 0.8 + (i % 2) * 0.03)
+		e.laatikko(Vector3(0.1, 0.022, 0.06), p, Color(0.93, 0.9, 0.82), Vector3(0, i * 13.0 - 40.0, 0))
+		e.laatikko(Vector3(0.088, 0.002, 0.05), p + Vector3(0, 0.012, 0), Color(0.95, 0.75, 0.12), Vector3(0, i * 13.0 - 40.0, 0))
+		e.laatikko(Vector3(0.03, 0.002, 0.03), p + Vector3(0, 0.0132, 0), Color(0.75, 0.1, 0.08), Vector3(0, i * 13.0 - 40.0, 0))
+	var t := Tavarat.new()
+	for i in 4:  # grillihiilisäkit lattialla altaan päässä
+		t.lisaa(Tavarat.PUSSI, Transform3D(Basis(Vector3.UP, PI / 2.0 + rng.randf_range(-0.15, 0.15)), Vector3(-11.55 + (i % 2) * 0.32, (i / 2) * 0.02, 4.55 + (i / 2) * 0.3)),
+			Vector3(0.36, 0.55, 0.2), Color(0.32, 0.2, 0.12), 0.72)
+	_kyltti("GRILLI", Color(0.8, 0.15, 0.1), ga + Vector3(-0.35, 0, 0), 0.88, 1.45, 0.2, 36)
+
+	# Leipäteline: korvapuustit ja lihapiirakat vadeilla.
+	S.aseta(self, Myymala.teline(["leipa", "leipa"], Color(0.72, 0.52, 0.32), 12, true), BAKERY_SPOT + Vector3(0, 0, 1.2), Vector3(0, 0, -1))
+	for q: Array in [["pulla", -0.24], ["piirakka", 0.24]]:
+		var vati := BAKERY_SPOT + Vector3(q[1], 1.08, 1.2)
+		e.laatikko(Vector3(0.44, 0.008, 0.4), vati, Color(0.86, 0.87, 0.88))
+		e.laatikko(Vector3(0.4, 0.002, 0.36), vati + Vector3(0, 0.005, 0), Color(0.93, 0.88, 0.76))
+		for i in 9:
+			var p := vati + Vector3((i % 3 - 1) * 0.13, 0.008, (i / 3 - 1) * 0.12)
+			if q[0] == "pulla":
+				Myymala.korvapuusti(e, p, rng.randf_range(-20.0, 20.0))
+			else:
+				Myymala.lihapiirakka(e, p, rng.randf_range(-25.0, 25.0))
+	_kyltti("LEIPÄ", Color(0.8, 0.55, 0.2), BAKERY_SPOT + Vector3(0, 0, 1.4), 1.08, 1.5, 0.14, 26)
+
+	# Karkkiteline: suklaalevyt pinoissa.
+	S.aseta(self, Myymala.teline(["makeiset", "keksit"], Color(0.88, 0.89, 0.9), 14), CANDY_SPOT + Vector3(0, 0, 1.2), Vector3(0, 0, -1))
+	for i in 10:
+		for k in rng.randi_range(2, 6):
+			var b := Basis(Vector3.UP, rng.randf_range(-0.08, 0.08)) * Basis(Vector3.RIGHT, -PI / 2.0)
+			t.lisaa(Tavarat.LAATIKKO, Transform3D(b, CANDY_SPOT + Vector3(-0.37 + (i % 5) * 0.185, 1.072 + k * 0.012, 1.13 + (i / 5) * 0.2 + 0.0)), Vector3(0.155, 0.075, 0.011),
+				[Color(0.1, 0.25, 0.7), Color(0.45, 0.15, 0.5), Color(0.75, 0.1, 0.12), Color(0.9, 0.7, 0.15), Color(0.3, 0.17, 0.1)][i % 5], 0.1 + (i % 5) * 0.17)
+	_kyltti("KARKIT", Color(0.6, 0.12, 0.35), CANDY_SPOT + Vector3(0, 0, 1.4), 1.08, 1.5, 0.14, 26)
+
+	# Kotiviiniteline: turbohiivapussit pystyssä ja sokeripaketit; lasipullo ja vesilukko päädyssä.
+	S.aseta(self, Myymala.teline(["mausteet", "sailykkeet"], Color(0.84, 0.85, 0.86), 16), BREW_SPOT + Vector3(0, 0, 1.2), Vector3(0, 0, -1))
+	for i in 8:
+		var turbo := i < 4
+		t.lisaa(Tavarat.PUSSI if turbo else Tavarat.LAATIKKO, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)),
+			BREW_SPOT + Vector3(-0.38 + (i % 4) * 0.15, 1.066, 1.3 if turbo else 1.1)), Vector3(0.13, 0.19, 0.045) if turbo else Vector3(0.1, 0.17, 0.07),
+			Color(0.15, 0.25, 0.6) if turbo else Color(0.93, 0.94, 0.95), 0.45 if turbo else 0.27)
+	Myymala.lasipullo(self, BREW_SPOT + Vector3(0.33, 1.066, 1.2))
+	_kyltti("KOTIVIINI", Color(0.45, 0.1, 0.3), BREW_SPOT + Vector3(0, 0, 1.4), 1.08, 1.5, 0.14, 26)
+
+	# Rautateline: jeesusteippi- ja sähköteippirullat, nippusidepussit ja lamput.
+	S.aseta(self, Myymala.teline(["hygienia", "elain"], Color(0.5, 0.52, 0.55), 18), TARVIKE_SPOT + Vector3(0, 0, 1.2), Vector3(0, 0, -1))
+	for i in 6:
+		var iso := i < 3
+		Myymala.teippirulla(e, TARVIKE_SPOT + Vector3(-0.36 + (i % 3) * (0.13 if iso else 0.1), 1.066, 1.3 if iso else 1.1), 0.055 if iso else 0.036, 0.05 if iso else 0.02,
+			2 if iso else 4, Color(0.6, 0.62, 0.62) if iso else Color(0.1, 0.22, 0.7))
+	for i in 6:
+		t.lisaa(Tavarat.PUSSI, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)), TARVIKE_SPOT + Vector3(0.1 + (i % 3) * 0.14, 1.066, 1.1 + (i / 3) * 0.2)),
+			Vector3(0.11, 0.2, 0.02), Color(0.93, 0.93, 0.9), 0.62)
+	_kyltti("RAUTA", Color(0.2, 0.22, 0.25), TARVIKE_SPOT + Vector3(0, 0, 1.4), 1.08, 1.5, 0.14, 26)
+	e.valmis(self, "Telineiden tavarat")
+	t.valmis(self)
+
+
+func _kyltti(teksti: String, pohja: Color, at: Vector3, y0: float, y: float, kork: float, fontti: int) -> void:
+	var ky := Myymala.tolppakyltti(teksti, pohja, y0, y, kork, fontti)
+	ky.position = at
+	add_child(ky)
+
+
 func _build_checkout() -> void:
-	B.box(self, Vector3(1.0, 1.0, 2.6), Vector3(9, 0.5, 5.2), Color(0.3, 0.3, 0.32))
-	B.box(self, Vector3(1.04, 0.06, 2.64), Vector3(9, 1.02, 5.2), Color(1.0, 0.42, 0.0), false)
-	B.box(self, Vector3(0.4, 0.3, 0.4), Vector3(9, 1.2, 6.0), Color(0.1, 0.1, 0.1), false)
+	S.aseta(self, Myymala.kassatiski(), Vector3(9, 0, 5.2), Vector3(-1, 0, 0))
+	S.aseta(self, Myymala.tupakkakaappi(), Vector3(HALF.x, 1.05, 5.0), Vector3(-1, 0, 0))
+	S.aseta(self, S.laatikosto(1.5, 0.9, 0.4, 3, 3, Color(0.8, 0.8, 0.78)), Vector3(HALF.x, 0, 5.0), Vector3(-1, 0, 0))
 	# Kassakyltti roikkuu tiskin yllä.
 	var till_sign := B.sign_plate(self, "KASSA", Color(1.0, 0.42, 0.0), Color.WHITE, 0.4, 70, Color.WHITE)
 	till_sign.position = Vector3(9, 2.7, 5.2)
 	till_sign.rotation.y = PI / 2.0
 	for dz in [-0.3, 0.3]:
 		B.mesh(self, B.cyl(0.008, 0.008, 0.8, 4), Vector3(9, 3.1, 5.2 + dz), Color(0.3, 0.3, 0.3))
+	S.yhdista(self)
 	_cashier = Looks.make(self, Looks.CASHIER)
 	_cashier.position = Vector3(10.2, 0, 5.2)
 	_cashier.rotation.y = B.yaw_to(Vector3(-1, 0, 0))

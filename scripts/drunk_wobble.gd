@@ -1,8 +1,10 @@
 extends RefCounted
-## Kova humala pyörällä ja jalan (humala yli LIMIT, myös kun se ei ole päivän tila; main.gd _stat_effects): ohjaus vaeltaa hitaasti
-## sivulta toiselle ja välillä nykäisee. Lievempi kuin mopon känniohjaus (mopo.gd _drunk_steer).
+## Humala jalan (humala yli LIMIT, myös kun se ei ole päivän tila; main.gd _stat_effects): ohjaus vaeltaa hitaasti
+## sivulta toiselle ja välillä nykäisee. Rajalla lievä (FULL_AT:ssa täysi), lievempi kuin mopon känniohjaus
+## (mopo.gd _drunk_steer). Kovemman humalan horjahdukset, kaatuilu ja vaihtuvat puolet ovat on_foot.gd:ssä.
 
-const LIMIT := 0.8
+const LIMIT := 0.5
+const FULL_AT := 0.9
 
 var _t := 0.0
 var _yank := 0.0
@@ -14,7 +16,7 @@ func steer(drunk: float, moving: float, delta: float) -> float:
 	if drunk <= LIMIT:
 		_yank = 0.0
 		return 0.0
-	var d := lerpf(0.5, 1.0, clampf((drunk - LIMIT) / (1.0 - LIMIT), 0.0, 1.0))
+	var d := lerpf(0.2, 1.0, clampf((drunk - LIMIT) / (FULL_AT - LIMIT), 0.0, 1.0))
 	_t += delta
 	_yank_t -= delta
 	if _yank_t <= 0.0:

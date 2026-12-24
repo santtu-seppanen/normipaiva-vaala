@@ -91,15 +91,15 @@ func _input_ui(event: InputEvent) -> void:
 			"inv":
 				if _avail(h[2]) > 0:
 					_held = h[2]
-					Sfx.play("pickup", -14.0, 1.3)
+					Sfx.nappi("liike")
 			"cell":
 				var i: int = h[2]
 				if _cells[i] != "":
 					_cells[i] = ""
-					Sfx.play("pickup", -14.0, 0.9)
+					Sfx.nappi("liike", 0.0, 0.9)
 				elif _held != "" and _avail(_held) > 0:
 					_cells[i] = _held
-					Sfx.play("pickup", -14.0, 1.1)
+					Sfx.nappi("liike", 0.0, 1.1)
 					if _avail(_held) <= 0:
 						_held = ""
 			"result":
@@ -115,7 +115,7 @@ func _craft() -> void:
 	_cells = ["", "", "", "", "", "", "", "", ""]
 	_held = ""
 	game._craft_learn()
-	Sfx.play("pickup", -4.0, 0.7)
+	Sfx.nappi("poiminta")
 
 
 ## Askartelu itse (lääkelaukku ohittaa: laukulla jatkettu erä on puhdas).

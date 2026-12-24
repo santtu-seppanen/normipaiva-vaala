@@ -1,17 +1,28 @@
 extends RefCounted
 ## Santun hommat: kun mökillä on oltu yksi yö, isäntä Santtu alkaa antaa päivän hommia (mökin aamulappu).
 ## Joka aamu arvotaan HOMMIA_N hommaa ja Santun hermot (0–100) alkavat kiristyä sitä nopeammin, mitä enemmän
-## hommia on tekemättä. Tehty homma rauhoittaa. Täysillä hermoilla tulee lähtö: Pekan kyydillä kotiin ja yhden
+## hommia on tekemättä. Tehty homma rauhoittaa. Täysillä hermoilla tulee lähtö: Pekan kyydillä Gasthausiin (näytöksessä 1 latoon) ja yhden
 ## tähden arvostelu. Kaikki tehty: palkinto ja viiden tähden arvostelu. Pelilogiikka main.gd:ssä (_hommat_*).
 ## Santtu tulee paikalle kommentoimaan jokaista hommaa (mokki.gd santtu_visit, minipeleissä katsojana).
+## Vapaat pihahommat (docs/pelin-sisalto.md, Santun hommat): aamulista tarkoittaa "vähintään nämä". Muut pihahommat
+## (lisähommat, lisat) saa tehdä hommapäivänä milloin vain: Santtu maksaa niistä erikseen (LISA_PALKKA) ja luottaa
+## enemmän (luottamus.gd lisahomma), mutta tähdet, hermojen nousu ja HUD:n "n / m" tulevat yhä vain listasta.
+## Tehty homma (listalta tai lisänä) pysyy tehtynä LEPO-päivät (kunnossa), joten piha ei likaannu heti yön yli.
 
 const Mokki := preload("res://scripts/mokki.gd")
 
 ## Arvostelun tähdet hommien mukaan: kaikki tehty 5, vähintään puolet 3, muuten 1.
+## Päivän tähdet tehtyjen hommien osuudesta (luottamus.gd tahti_1..tahti_5): kaikki 5, vähintään kolme neljäsosaa 4,
+## puolet 3, jotain 2, ei mitään 1. Häätö antaa aina yhden (_hommat_evict).
 func stars_now() -> int:
 	if all_done():
 		return 5
-	return 3 if done.size() * 2 >= tasks.size() else 1
+	if tasks.is_empty() or done.is_empty():
+		return 1
+	var f := float(done.size()) / float(tasks.size())
+	if f >= 0.75:
+		return 4
+	return 3 if f >= 0.5 else 2
 
 
 ## Hommat: lappu = rivi Santun aamulapussa, spot = missä homma tehdään (Santtu tulee sinne katsomaan).
@@ -40,13 +51,50 @@ const TASKS := {
 		"spot": Mokki.HUNT_LOCAL},
 	"pa": {"lappu": "PA:n kytkennät on sekaisin, korjaa ne tuvassa", "nimi": "PA-laitteet",
 		"spot": Mokki.COTTAGE_DOOR_SPOT},
-	"saunakorjaus": {"lappu": "Korjaa savusauna: uudet kiuaskivet rannalta, lauteiden laudat, seinät tervaan, savuluukku ja ovi",
+	"saunakorjaus": {"lappu": "Korjaa savusauna: uudet kiuaskivet rannalta, lauteiden lankut, seinät tervaan, savuluukku ja ovi",
 		"nimi": "Savusaunan korjaus", "spot": Mokki.KORJAUS_IN_LOCAL},
 }
 ## Korjattu savusauna ei enää tarvitse korjausta (main.gd asettaa).
 var sauna_fixed := false
-## Hommia päivässä: toisena mökkipäivänä 3, siitä eteenpäin 4.
-const HOMMIA_N := [3, 4]
+## Hommia päivässä: ensimmäisenä hommapäivänä (heippalappu) 2, toisena 3, siitä eteenpäin 4.
+const HOMMIA_N := [2, 3, 4]
+## Ensimmäisen hommapäivän toinen homma (saunakorjauksen rinnalla) näistä helpoista.
+const HELPOT := ["puut", "nurmi", "kahvi", "palju"]
+## Lisähomman palkka (mk): Santtu maksaa heti, Vaalassa ollessaan palatessa (main.gd _paluu_maksut).
+const LISA_PALKKA := 3.0
+## Lisähommista lasketaan luottamukseen (luottamus.gd lisahomma, illan arviossa vähintään 3 tähdellä) enintään näin
+## monta päivässä.
+const LISA_LUOTTAMUS_MAX := 3
+## Lepo päivinä: päivänä d tehty homma (listalta tai lisänä) pysyy tehtynä päivät d+1 … d+LEPO (kahvi 0 = taas
+## huomenna). Levossa oleva homma ei ole lisähommana auki, eikä sitä arvota listalle, jos levossa olemattomia riittää.
+## Saunakorjausta ei ole tässä: korjattu sauna pysyy korjattuna (sauna_fixed).
+const LEPO := {"kahvi": 0, "puut": 1, "savustus": 1, "metsastys": 1, "savusauna": 1, "nurmi": 2, "huussi": 2,
+	"palju": 2, "pa": 2, "ranni": 3, "ampiaiset": 4, "laituri": 4}
+## Santun ehdotus, kun lista on tehty ja lisähommia on auki (ehdotus): "Lista on tehty. Jos vielä jaksat, <tämä> – maksan
+## erikseen."
+const LISA_EHDOTUS := {
+	"puut": "halkopino kaipais lisää saunapuita",
+	"nurmi": "päädyn nurmikko kaipais leikkuuta",
+	"savusauna": "savusaunan vois lämmittää illaksi",
+	"huussi": "huussi kaipais tyhjennystä",
+	"laituri": "laiturin lahot laudat kaipais vaihtoa",
+	"ranni": "rännit kaipais putsausta",
+	"ampiaiset": "saunan räystään ampiaispesän vois hävittää",
+	"kahvi": "mulle maistuis kahvit, ja tiskit odottaa",
+	"palju": "palju kaipais pesua",
+	"savustus": "savustimeen vois laittaa jotain hyvää",
+	"metsastys": "metsästyslavalta vois hakea riistaa",
+	"pa": "PA:n johdot vois kytkeä uusiks tuvassa",
+}
+const LISA_VALMIS := "Piha on kunnossa. Ota rennosti."
+## Aamulapun ja heippalapun rivi listan jälkeen (main.gd _hommat_morning, arki.gd heippa_rivit).
+const LAPPU_LISAT := "Muutki pihahommat käy, niistä maksan erikseen."
+## Arvostelun perään lisähommista (add_review): luku kirjoitettuna kymmeneen asti.
+const LUVUT := ["", "yhden", "kaksi", "kolme", "neljä", "viisi", "kuusi", "seitsemän", "kahdeksan", "yhdeksän", "kymmenen"]
+## Savusaunan korjauksen edistys (progress "korjaus" ja "kivet") säilyy yön yli, kunnes sauna on kunnossa (V-325).
+## Tallennetaan omalla avaimella (main.gd [mokki] sauna_edistys); start_day ja stop eivät hukkaa sitä.
+const SAUNA_AVAIMET := ["korjaus", "kivet"]
+var sauna_edistys := {}
 ## Hermot nousevat sekunnissa tekemätöntä hommaa kohden (4 hommaa = noin 12 min pelivaraa).
 const HERMO_RATE := 0.035
 const HERMO_DONE := 18.0  # tehty homma rauhoittaa
@@ -81,7 +129,7 @@ const LINES := {
 		"tulee": ["Vedä naru kunnolla, se on vanha kone.", "Mää kattelen tästä vierestä."],
 		"kesken": ["Suoria rivejä! Ei mitään kiemuroita.", "Kivistä varo, terä on ainut.", "Jätit raidan väliin. Tuolta!",
 			"Ei se nopeammin leikkaa, vaikka juokset."],
-		"valmis": "Nyt näyttää pihalta. Airbnb-kuviin kelpaa.",
+		"valmis": "Nyt näyttää pihalta. Kelpaa vuokralaisille näyttää.",
 		"huuto": ["Nurmikko ei leikkaa itseään!", "Leikkuri odottaa päädyssä!"],
 	},
 	"savusauna": {
@@ -144,7 +192,7 @@ const LINES := {
 		"tulee": ["Mää tuun haistelemaan.", "Lämpö kohdalleen, ei karrelle!"],
 		"kesken": ["Kahdeksankymmentä–sataankakskymmentä astetta, muista.", "Ei liikaa halkoja, se käristyy!",
 			"Savustin on mun lempilapsi."],
-		"valmis": "Kullankeltaista! Tällä pärjää viikon.",
+		"valmis": "Kullankeltaista! Tästä riittää iltaan.",
 		"huuto": ["Savustin on kylmä!", "Kalaa ja riistaa savustimeen!"],
 	},
 	"metsastys": {
@@ -164,20 +212,30 @@ const LINES := {
 }
 ## Santun hermojen mukaiset huudot kuistilta (hommia tekemättä).
 const HERMO_LINES := [
-	["Joko ne hommat alkaa? Mää kattelen täältä.", "Superhost en oo ilmaseks.", "Hommat ei tee itteään."],
+	["Joko ne hommat alkaa? Mää kattelen täältä.", "Vuokraisäntä en oo ilmaseks.", "Hommat ei tee itteään."],
 	["Kahvikin loppu, ku joku vaan makoilee.", "Tää ei oo mikään hotelli. Hommiin!", "Mää alan kohta hermostua."],
 	["Viimenen varotus: hommat tehdään tai lähetään!", "Pekka on yhen puhelun päässä!", "Mää soitan kohta Pekalle."],
 ]
-## Santun arvostelut (tähdet -> teksti).
+## Santun arvostelut (tähdet -> teksti). Tekstit eivät kerro häädöstä: se tulee perään (HAATO), vain kun häädettiin (V-343).
 const REVIEWS := {
 	1: ["Vieras ei tehnyt mitään. Makoili ja söi jääkaapin tyhjäksi. Ei suositella.",
-		"Laiskin vieras viiteen vuoteen. Pekka tuli hakemaan.", "Hommat jäi tekemättä. Superhost suosittelee kotiin jäämistä."],
-	# Yksi tähti, vaikka jotain tehtiin (alle puolet tai hermot meni kesken): ei "ei tehnyt mitään".
-	-1: ["Teki pari hommaa ja jätti loput. Hermot meni. Ei suositella.",
-		"Aloitti hyvin, mutta loppu jäi kesken. Pekka tuli hakemaan.", "Vähän tehtiin, paljon makoiltiin. Superhost on pettynyt."],
+		"Laiskin vieras viiteen vuoteen.", "Hommat jäi tekemättä. Vuokraisäntä suosittelee kotiin jäämistä."],
+	# Yksi tähti, vaikka jotain tehtiin: ei "ei tehnyt mitään".
+	-1: ["Teki pari hommaa ja jätti loput. Ei suositella.",
+		"Aloitti hyvin, mutta loppu jäi kesken.", "Vähän tehtiin, paljon makoiltiin. Vuokraisäntä on pettynyt."],
+	# Yksi tähti, kun tehtiin vain lisähommia (lista koskematta): %s = lisa_maara ("kaksi lisähommaa").
+	-2: ["Teki %s, mutta lapun hommat jäi. Lappu ensin, sitten muut.",
+		"Ahkera vieras, mutta ei tehnyt sitä mitä pyydettiin (%s). Lue lappu."],
+	2: ["Teki jotain, mutta enimmät jäi. Kahvia sentään keitettiin.", "Pari hommaa tehty, loput odottaa. Kaksi tähteä."],
 	3: ["Teki osan hommista, loput jäi. Ihan kelpo vieras.", "Hommat puolittain tehty. Kahvit juotiin."],
+	4: ["Melkein kaikki tehty! Yks jäi, mutta kelpo vieras.", "Neljä tähteä. Ahkera ku muurahainen, yks homma unohtu."],
 	5: ["Paras vieras ikinä! Teki kaikki hommat ja vielä pyytämättä kehui savustinta.",
 		"Viisi tähteä! Huussi tyhjä, palju puhdas ja laituri kantaa.", "Tervetuloa uudestaan! Mökki on paremmassa kunnossa ku ennen."],
+}
+## Häädön lause arvostelun perään (add_review haato): Pekka hakee Vaalaan tai näytöksessä 1 yö Kaisuan ladossa.
+const HAATO := {
+	"pekka": ["Hermot meni. Pekka tuli hakemaan.", "Pekka haki pois kesken päivän."],
+	"lato": ["Hermot meni. Yö meni naapurin ladossa.", "Loppuyö Kaisuan ladon heinillä."],
 }
 ## Kalja Santulle: Santtu tekee yhden homman (huonosti) ja leppyy.
 const BEER_LINES := [
@@ -189,7 +247,13 @@ const BEER_LINES := [
 const LEAVE_LINES := ["Mihinkäs sitä? Hommat kesken!", "Siitariin, ja hommat tekemättä! Mää en tykkää tästä!",
 	"Ai Vaalaan? No kyllä sää vielä tänne palaat."]
 var tasks: Array = []  # päivän hommat (id:t)
-var done: Array = []
+var done: Array = []  # tehdyt listahommat (vain listalta: HUD, tähdet ja hermot)
+var lisat: Array = []  # tänään tehdyt lisähommat (id:t), tyhjenee päivän alussa
+## Homma pysyy tehtynä: id -> viimeinen päivä, jonka se on levossa (LEPO). Säilyy yön ja stop():n yli, vanhenee päivien mukaan.
+var kunnossa := {}
+## Santun ollessa Vaalassa tehdyt lisähommat odottavat maksua (main.gd _paluu_maksut): {"mk": float, "paiva": int}.
+## Tyhjä = ei odottavaa. Tallentuu.
+var lisa_kertyma := {}
 var hermo := 0.0
 var active := false
 ## Mökillä vietetyt yöt putkeen (kotiinlähtö nollaa). Hommat alkavat ensimmäisen yön jälkeen.
@@ -207,11 +271,34 @@ var carry := 0.0
 var _hermo_level := -1
 
 
-## Uusi päivä mökillä: hommat arvotaan, jos on oltu jo yö.
-func start_day() -> void:
+## Saunakorjauksen edistys talteen päivän välivaiheista (ennen tyhjennystä ja tallennusta).
+func sauna_talteen() -> void:
+	if sauna_fixed:
+		sauna_edistys.clear()
+		return
+	for k in SAUNA_AVAIMET:
+		if progress.has(k):
+			var v = progress[k]
+			sauna_edistys[k] = v.duplicate() if v is Dictionary else v
+
+
+## Talteen otettu saunakorjauksen edistys takaisin päivän välivaiheisiin.
+func _sauna_palauta() -> void:
+	if sauna_fixed:
+		return
+	for k in sauna_edistys:
+		var v = sauna_edistys[k]
+		progress[k] = v.duplicate() if v is Dictionary else v
+
+
+## Uusi päivä mökillä: hommat arvotaan, jos on oltu jo yö. paiva = main.day (lepo); < 0 = lepoa ei katsota.
+func start_day(paiva := -1) -> void:
+	sauna_talteen()
 	tasks.clear()
 	done.clear()
+	lisat.clear()
 	progress.clear()
+	_sauna_palauta()
 	hermo = carry
 	carry = 0.0
 	beer_used = false
@@ -223,17 +310,37 @@ func start_day() -> void:
 	var ids: Array = TASKS.keys()
 	ids.erase("saunakorjaus")
 	ids.shuffle()
+	if nights == 1:  # ensimmäinen hommapäivä: helppo homma saunakorjauksen rinnalle
+		ids = ids.filter(func(t): return t in HELPOT) + ids.filter(func(t): return not t in HELPOT)
+	# Levossa olevat (äskettäin tehdyt) jonon perälle: lista arvotaan ensisijaisesti levossa olemattomista. Korjaamattoman
+	# saunan lämmitys ei voi levätä (ei lisähommana auki, lisa_auki), joten se pidetään arvotussa paikassaan lepojärjestyksen
+	# ulkopuolella: muuten se nousisi listalle lähes joka aamu, kun muut on tehty lisähommina (vapaat_hommat V4).
+	var ss_i: int = -1 if sauna_fixed else ids.find("savusauna")
+	if ss_i >= 0:
+		ids.remove_at(ss_i)
+	ids = ids.filter(func(t): return not levossa(t, paiva)) + ids.filter(func(t): return levossa(t, paiva))
+	if ss_i >= 0:
+		ids.insert(ss_i, "savusauna")
 	if not sauna_fixed:
 		ids.push_front("saunakorjaus")  # tarinan luku 2: korjaus on päivän hommissa joka päivä, kunnes sauna on kunnossa
 	tasks = ids.slice(0, HOMMIA_N[mini(nights - 1, HOMMIA_N.size() - 1)])
+	for t in tasks:
+		kunnossa.erase(t)  # levossa ollut homma täydentää listaa, jos muita ei riittänyt: se on taas tekemättä
+	for k in kunnossa.keys():
+		if paiva >= 0 and int(kunnossa[k]) < paiva:
+			kunnossa.erase(k)  # lepo ohi
 
 
+## Hommat pois (lähtö, aamu muualla). kunnossa ja lisa_kertyma säilyvät: piha pysyy tehtynä ja Santtu maksaa.
 func stop() -> void:
+	sauna_talteen()
 	carry = 0.0
 	active = false
 	tasks.clear()
 	done.clear()
+	lisat.clear()
 	progress.clear()
+	_sauna_palauta()
 	hermo = 0.0
 
 
@@ -250,16 +357,80 @@ func all_done() -> bool:
 	return active and undone().is_empty()
 
 
-## Homma tehty: palauttaa true, jos se oli tekemättä.
-func complete(id: String) -> bool:
-	if not pending(id):
+## Onko homma levossa päivänä paiva (tehty äskettäin, LEPO). paiva < 0: ei lepoa.
+func levossa(id: String, paiva: int) -> bool:
+	return paiva >= 0 and kunnossa.has(id) and paiva <= int(kunnossa[id])
+
+
+## Onko homma tänään tehtävissä lisähommana: hommapäivä, ei listalla, ei jo tehty eikä levossa. Saunakorjaus ei koskaan
+## (vain listalta), savusaunan lämmitys vasta korjatussa saunassa. Ampiaispesä ei lisähommana, kun saunakorjaus on
+## listalla: pesä on savuluukun päällä (main.gd "Hävitä ampiaispesä ensin"), eikä listan tarinahomma saa riippua
+## vapaaehtoisesta. Ehto pysyy samana koko päivän (tasks), joten aamulla piilotettu pesä ei ilmesty kesken päivän.
+func lisa_auki(id: String, paiva: int) -> bool:
+	if not active or not TASKS.has(id) or id == "saunakorjaus" or id in tasks or id in lisat or levossa(id, paiva):
 		return false
-	done.append(id)
-	hermo = maxf(0.0, hermo - HERMO_DONE)
-	return true
+	if id == "ampiaiset" and "saunakorjaus" in tasks:
+		return false
+	return id != "savusauna" or sauna_fixed
+
+
+## Onko homma tänään tehtävissä (listalta tai lisähommana): pihan tila ja vuorovaikutus (main.gd _hommat_prepare,
+## vihjeet, minipelien tulokset). Lista itse (HUD, tähdet, hermot, huudot, tutka) kysyy pending()/undone().
+func avoin(id: String, paiva: int) -> bool:
+	return pending(id) or lisa_auki(id, paiva)
+
+
+## Tänään auki olevat lisähommat (TASKS-järjestyksessä).
+func lisa_avoimet(paiva: int) -> Array:
+	return TASKS.keys().filter(func(t: String) -> bool: return lisa_auki(t, paiva))
+
+
+## Homma tehty: "lista" (listahomma), "lisa" (lisähomma) tai "" (ei ollut auki). Kumpikin jää levolle (kunnossa).
+func complete(id: String, paiva := -1) -> String:
+	if pending(id):
+		done.append(id)
+		hermo = maxf(0.0, hermo - HERMO_DONE)
+		_lepaa(id, paiva)
+		return "lista"
+	if lisa_auki(id, paiva):
+		lisat.append(id)
+		hermo = maxf(0.0, hermo - HERMO_DONE / 2.0)
+		_lepaa(id, paiva)
+		return "lisa"
+	return ""
+
+
+func _lepaa(id: String, paiva: int) -> void:
+	if paiva >= 0 and LEPO.has(id):
+		kunnossa[id] = paiva + int(LEPO[id])
+
+
+## Santun ehdotus "Mitä hommia vielä on?" / "Mitäs nyt tehtäis?" -kysymykseen, kun lista on tehty: yksi auki oleva
+## lisähomma tai "piha on kunnossa". "" = lista kesken tai ei hommapäivä (kysyjä vastaa kuten ennen).
+func ehdotus(paiva: int) -> String:
+	if not all_done():
+		return ""
+	var auki := lisa_avoimet(paiva)
+	if auki.is_empty():
+		return LISA_VALMIS
+	return "Lista on tehty. Jos vielä jaksat, %s – maksan erikseen." % LISA_EHDOTUS[auki[0]]
+
+
+## Repun lapun lisähommarivi: auki olevat (paitsi ohita) ja tänään tehdyt (✔) nimet pilkuin, "" = ei mitään.
+func lisa_rivi(paiva: int, ohita: Array = []) -> String:
+	var auki: Array = lisa_avoimet(paiva).filter(func(t: String) -> bool: return not t in ohita)
+	var nimet: Array = auki.map(func(t: String) -> String: return TASKS[t].nimi)
+	nimet.append_array(lisat.map(func(t: String) -> String: return TASKS[t].nimi + " ✔"))
+	return ", ".join(nimet)
+
+
+## Santun poissaolo (main.gd arki.santtu_poissa): asioilla ollessa hermot eivät nouse mistään (tulva, tiskit, läikkyminen).
+var poissa_fn := Callable()
 
 
 func add_hermo(v: float) -> void:
+	if v > 0.0 and poissa_fn.is_valid() and poissa_fn.call():
+		return
 	hermo = clampf(hermo + v, 0.0, HERMO_MAX)
 
 
@@ -303,8 +474,9 @@ func beer_tasks() -> Array:
 	return undone().filter(func(t: String) -> bool: return t != "saunakorjaus")
 
 
-## Kalja Santulle: Santtu tekee satunnaisen tekemättömän homman (ei saunakorjausta). Palauttaa homman id:n tai "".
-func beer_help() -> String:
+## Kalja Santulle: Santtu tekee satunnaisen tekemättömän listahomman (ei saunakorjausta, ei lisähommia). Palauttaa
+## homman id:n tai "". Sekin jää levolle (kunnossa).
+func beer_help(paiva := -1) -> String:
 	if beer_used or not active:
 		return ""
 	var left := beer_tasks()
@@ -314,13 +486,33 @@ func beer_help() -> String:
 	var id: String = left.pick_random()
 	done.append(id)
 	hermo = maxf(0.0, hermo - HERMO_BEER)
+	_lepaa(id, paiva)
 	return id
 
 
-func add_review(day: int, stars: int) -> String:
-	var text: String = REVIEWS[-1 if stars == 1 and not done.is_empty() else stars].pick_random()
+## Päivän arvostelu: tähdet listasta, lisähommat tekstin perään ("Teki vielä kaksi lisähommaa pyytämättä.").
+## haato = "pekka" tai "lato" (häätö, main.gd _hommat_evict): häädön lause perään; "" = yöuni, ei mainintaa häädöstä.
+func add_review(day: int, stars: int, haato := "") -> String:
+	var text: String
+	if stars == 1 and done.is_empty() and not lisat.is_empty():  # vain lisähommia: ei "ei tehnyt mitään"
+		text = REVIEWS[-2].pick_random() % lisa_maara(lisat.size())
+	else:
+		text = REVIEWS[-1 if stars == 1 and not done.is_empty() else stars].pick_random()
+		if not lisat.is_empty():
+			text += " " + lisa_lause(lisat.size())
+	if HAATO.has(haato):
+		text += " " + HAATO[haato].pick_random()
 	reviews.append({"day": day, "stars": stars, "text": text})
 	return text
+
+
+static func lisa_lause(n: int) -> String:
+	return "Teki vielä %s pyytämättä." % lisa_maara(n)
+
+
+## "yhden lisähomman", "kaksi lisähommaa", "12 lisähommaa".
+static func lisa_maara(n: int) -> String:
+	return "%s %s" % [LUVUT[n] if n < LUVUT.size() else str(n), "lisähomman" if n == 1 else "lisähommaa"]
 
 
 func review_avg() -> float:
@@ -349,6 +541,43 @@ func line(id: String, kind: String) -> String:
 	return v.pick_random() if v is Array else v
 
 
+## Savusaunan kommentit, kun kiuas on jo kuuma: puuta ei enää lisätä (V-625).
+const SAUNA_LAMMIN := ["Älä mene sinne vielä, siellä on häkää!", "Anna savujen mennä. Ei oo kiirettä.",
+	"Kiuas on kuuma. Nyt ootetaan, että savu lähtee."]
+
+
+## Santun muistutukset (huuto) hommasta sen vaiheen mukaan (main.gd _homman_tila): tehdystä osasta ei huudeta. Tyhjä = homma
+## on jo työn alla.
+func huudot(id: String, tila: Dictionary) -> Array:
+	var r: Array = (LINES[id].huuto as Array).duplicate()
+	match id:
+		"kahvi":
+			if tila.get("kahvi", false):
+				r.erase("Kahvit on vielä keittämättä!")
+			if tila.get("tiskit", false):
+				r.erase("Tiskit odottaa!")
+		"savusauna":
+			if tila.get("tuli", false) or tila.get("lammin", false):
+				r.clear()
+		"saunakorjaus":
+			if tila.get("kivet", false):
+				r.erase("Kiuaskivet on rannan kivikasassa!")
+			if tila.get("alku", false):
+				r.erase("Se savusauna ei korjaannu itestään!")
+				r.append("Savusauna on vielä kesken!")
+		_:
+			if tila.get("kesken", false):
+				r.clear()
+	return r
+
+
+## Santun kommentit homman aikana vaiheen mukaan.
+func kommentit(id: String, tila: Dictionary) -> Array:
+	if id == "savusauna" and tila.get("lammin", false):
+		return SAUNA_LAMMIN
+	return LINES[id].kesken
+
+
 # --- Santun kommentit puupaikan minipeleihin (saw_game.gd, chop_game.gd: Raimon ja Veikon tilalla) ----------
 
 const SAW_LINES := {
@@ -364,10 +593,28 @@ const SAW_LINES := {
 	"short": [["santtu", "Lyhyt tuli. No, palaa lyhytkin."], ["santtu", "Tulitikkuja sahaat?"]],
 	"long": [["santtu", "Pitkä pölkky. Ei mahdu pesään."], ["santtu", "Tuo on puolikas tukki."]],
 	"crooked": [["santtu", "Vinoon meni. Muista halkoessa kumpi pää alas."], ["santtu", "Vino pää. Ei se pesässä haittaa."]],
-	"straight": [["santtu", "Suora ku viivotin."], ["santtu", "Suora leikkaus. Airbnb-kuviin kelpais."]],
+	"straight": [["santtu", "Suora ku viivotin."], ["santtu", "Suora leikkaus. Vuokraisäntä on tyytyväinen."]],
 	"new_log": [["santtu", "Tukki loppu. Uus pinosta."], ["santtu", "Seuraava tukki."]],
 	"gust": [["santtu", "Puuska! Pidä saha suorassa."], ["santtu", "Likaselta puhaltaa taas."]],
 	"idle": [["santtu", "Sahaa, sahaa. Ei se itestään katkea."], ["santtu", "Joko kahvitauko? Ei vielä."]],
+}
+## Tynnyrisaunan laudat (#164, saw_game.gd lauta-tila): samat avaimet, mitta tarkoittaa laudan pituutta (42–58 cm).
+const LAUTA_LINES := {
+	"start": [["santtu", "Puolen metrin pätkiä tynnyrin päätyihin. Merkkaa ensin."], ["santtu", "Laudat pukilla, suoraan sahaten."]],
+	"pukki": [["santtu", "Ei pukin välistä! Ulkopuolelta sahataan."]],
+	"sliver": [["santtu", "Se on lastu, ei lauta."]],
+	"bind": [["santtu", "Saha kiilaa! Suoraan, suoraan."], ["santtu", "Vinoon menee. Oiota."]],
+	"frantic": [["santtu", "Rauhassa! Lauta halkeaa, ku riuhot."], ["santtu", "Pitkät vedot."]],
+	"halfway": [["santtu", "Puolivälissä."], ["santtu", "Hyvin menee."]],
+	"perfect_len": [["santtu", "Just puoli metriä. Asettuu päätyyn ku valettu."], ["santtu", "Mittanauhalla ei ois saanu parempaa."]],
+	"good_len": [["santtu", "Kelpaa päätyyn."], ["santtu", "Hyvä lauta. Seuraava."]],
+	"short": [["santtu", "Liian lyhyt päätyyn. Sauna vuotaa, jos tuolla paikkaa."], ["santtu", "Lyhyt tuli. Saunapuiksi."]],
+	"long": [["santtu", "Pitkä. Ei mahdu päätyyn."], ["santtu", "Tuo menee halkopinoon."]],
+	"crooked": [["santtu", "Vino pää. Siitä jää rako, ja löyly karkaa."], ["santtu", "Vinoon meni. Ei kelpaa saunaan."]],
+	"straight": [["santtu", "Suora ku viivotin."], ["santtu", "Siisti pää. Tervaa kestää."]],
+	"new_log": [["santtu", "Lauta loppu. Uus pinosta."], ["santtu", "Seuraava lauta pukille."]],
+	"gust": [["santtu", "Puuska! Pidä saha suorassa."]],
+	"idle": [["santtu", "Sahaa, sahaa. Kakstoista tarvitaan."]],
 }
 const CHOP_LINES := {
 	"start": [["santtu", "Tasainen pää alas, vino ylös."], ["santtu", "Kirves on terävä. Varpaat kauemmas."],
@@ -395,21 +642,25 @@ const CHOP_LINES := {
 const B := preload("res://scripts/build.gd")
 
 
+const Kanto := preload("res://scripts/kanto.gd")
+
+
+## Kantotavan ote on_foot.set_held:lle: kahvikuppi sylinteriotteessa (scripts/ote.gd), sanko ja halot kanto.gd:n otteessa.
+static func held_grip(kind: String) -> Dictionary:
+	if kind == "kahvi":
+		return {"r": 0.0375, "at": Vector3(0, 0.045, 0)}
+	return {"kanto": kind} if kind in ["sanko", "halot"] else {}
+
+
 ## Huussin sanko, halkosyli tai kahvikuppi käteen.
 static func held_model(kind: String) -> Node3D:
-	var n := Node3D.new()
 	match kind:
 		"sanko":
-			B.mesh(n, B.cyl(0.14, 0.11, 0.26, 12), Vector3(0, -0.2, 0), Color(0.55, 0.56, 0.58))
-			B.mesh(n, B.cyl(0.13, 0.13, 0.01, 12), Vector3(0, -0.08, 0), Color(0.3, 0.22, 0.1))
-			B.tube(n, Vector3(-0.13, -0.08, 0), Vector3(0, 0.02, 0), 0.006, Color(0.4, 0.4, 0.42))
-			B.tube(n, Vector3(0, 0.02, 0), Vector3(0.13, -0.08, 0), 0.006, Color(0.4, 0.4, 0.42))
+			return Kanto.sanko()
 		"halot":
-			for k in 5:
-				var h := B.mesh(n, B.cyl(0.06, 0.06, 0.4, 5), Vector3(-0.1 + (k % 3) * 0.1, -0.05 + (k / 3) * 0.1, -0.12),
-					Color(0.72, 0.58, 0.38) if k % 2 else Color(0.62, 0.48, 0.3))
-				h.rotation.z = PI / 2.0
-		"kahvi":
-			B.mesh(n, B.cyl(0.04, 0.035, 0.09, 10), Vector3(0, -0.04, -0.04), Color(0.95, 0.95, 0.92))
-			B.mesh(n, B.cyl(0.036, 0.036, 0.005, 10), Vector3(0, 0.0, -0.04), Color(0.15, 0.08, 0.03))
+			return Kanto.halot()
+	var n := Node3D.new()
+	if kind == "kahvi":  # akseli origossa: otetaan sylinteriotteeseen (held_grip)
+		B.mesh(n, B.cyl(0.04, 0.035, 0.09, 10), Vector3(0, 0.045, 0), Color(0.95, 0.95, 0.92))
+		B.mesh(n, B.cyl(0.036, 0.036, 0.005, 10), Vector3(0, 0.085, 0), Color(0.15, 0.08, 0.03))
 	return n
