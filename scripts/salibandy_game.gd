@@ -16,11 +16,15 @@ extends Node3D
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const K := preload("res://scripts/kalusteet.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Sali := preload("res://scripts/liikuntasali.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 
+const PUU_C := Color(0.45, 0.3, 0.16)
 const RX := 10.0
 const RZ := 5.5
 const GOAL_HALF := 0.8      # maalin suun puolikas (m)
@@ -134,23 +138,23 @@ func _ready() -> void:
 
 # --- Sali -------------------------------------------------------------------------------------------------------------
 
-func _wall(a: Vector3, size: Vector3, col: Color, shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF) -> MeshInstance3D:
-	var m := B.mesh(self, B.boxm(size), a, col)
-	m.cast_shadow = shadow
-	return m
+func _varjo(size: Vector3, at: Vector3) -> void:
+	var m := B.mesh(self, B.boxm(size), at, Color(0.9, 0.86, 0.74))
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
+## Sali on sama kuin nuorisodiskossa (liikuntasali.gd), nyt valot päällä: lamelliparketti kenttäviivoineen, kalkkihiekkatiiliseinät,
+## yläikkunat rimojen takana, puolapuut, korit, tulostaulu, patjat ja penkit.
 func _build_hall() -> void:
-	var hx := RX + 3.0
-	var hz := RZ + 3.0
-	var wood := Color(0.78, 0.6, 0.36)
-	# Lattia: lakattu parketti lankkuina (vaaleat ja tummat kaistat) ja liikuntasalin viivat.
-	B.mesh(self, B.boxm(Vector3(hx * 2.0, 0.1, hz * 2.0)), Vector3(0, -0.05, 0), wood)
-	for i in 28:
-		var z := -hz + (i + 0.5) * hz * 2.0 / 28.0
-		if i % 2 == 0:
-			var st := B.mesh(self, B.boxm(Vector3(hx * 2.0, 0.004, hz * 2.0 / 28.0 - 0.02)), Vector3(0, 0.002, z), wood.darkened(0.06 + 0.03 * (i % 3)))
-			(st as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var hx := Sali.HALF.x
+	var hz := Sali.HALF.y
+	var pinnat := Sali.pinnat()
+	var ikkunat := []
+	for k in 6:
+		ikkunat.append(-hx + 2.6 + k * (hx * 2.0 - 5.2) / 5.0)
+	S.huone(self, Sali.HALF, 6.0, pinnat[0], pinnat[1], {"taka": ikkunat.map(func(x: float) -> Array: return [x + hx - 1.2, x + hx + 1.2, 4.1, 5.3]),
+		"oikea": [[hz + 1.2, hz + 3.6, 0.0, 2.3]]}, Color(0.5, 0.33, 0.17), S.ETU_H, 0.12)
+	Sali.kenttaviivat(self, false, false)
 	var blue := Color(0.15, 0.3, 0.6)
 	_line(Vector2(0, -RZ), Vector2(0, RZ), blue, 0.07)
 	_circle(Vector2.ZERO, 1.5, blue)
@@ -159,20 +163,10 @@ func _build_hall() -> void:
 		_line(Vector2(gx - sx * 2.4, -1.9), Vector2(gx - sx * 2.4, 1.9), blue, 0.06)
 		_line(Vector2(gx - sx * 2.4, -1.9), Vector2(gx, -1.9), blue, 0.06)
 		_line(Vector2(gx - sx * 2.4, 1.9), Vector2(gx, 1.9), blue, 0.06)
-	# Koripallokentän vanhat rajat laitojen ulkopuolella (liikuntasali).
-	for sz: float in [-1.0, 1.0]:
-		_line(Vector2(-hx + 0.8, sz * (RZ + 1.4)), Vector2(hx - 0.8, sz * (RZ + 1.4)), Color(0.75, 0.15, 0.12), 0.05)
-	# Seinät: takaseinä ja päädyt (kameran puoli avoin).
-	var wall := Color(0.9, 0.86, 0.74)
-	var on := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	var only := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	_wall(Vector3(0, 3.0, -hz - 0.1), Vector3(hx * 2.0 + 0.4, 6.0, 0.2), wall, on)
-	_wall(Vector3(-hx - 0.1, 3.0, 0), Vector3(0.2, 6.0, hz * 2.0), wall.darkened(0.06), on)
-	_wall(Vector3(hx + 0.1, 3.0, 0), Vector3(0.2, 6.0, hz * 2.0), wall.darkened(0.06), on)
 	# Katto ja etuseinä ovat vain varjoina: pelin kamera katsoo saliin etuseinän yli ja katon läpi, mutta ilta-aurinko
 	# ei saa paistaa sisään. Valo tulee kattovalaisimista.
-	_wall(Vector3(0, 6.1, 0), Vector3(hx * 2.0 + 0.6, 0.2, hz * 2.0 + 0.6), wall, only)
-	_wall(Vector3(0, 3.0, hz + 0.1), Vector3(hx * 2.0 + 0.4, 6.0, 0.2), wall, only)
+	_varjo(Vector3(hx * 2.0 + 0.6, 0.2, hz * 2.0 + 0.6), Vector3(0, 6.1, 0))
+	_varjo(Vector3(hx * 2.0 + 0.4, 6.0, 0.2), Vector3(0, 3.0, hz + 0.1))
 	for k in 6:
 		var lx := -8.0 + (k % 3) * 8.0
 		var lz := -2.6 + (k / 3) * 5.2
@@ -184,36 +178,45 @@ func _build_hall() -> void:
 		lamp.light_color = Color(1.0, 0.97, 0.9)
 		lamp.shadow_enabled = k % 3 == 1 or k == 0 or k == 5
 		add_child(lamp)
-		# Valaisinkotelo näkyy vain testin sivukuvissa (pelin kamera on sen yläpuolella).
-		_wall(Vector3(lx, 5.85, lz), Vector3(1.4, 0.12, 0.5), Color(0.92, 0.92, 0.9))
-	_wall(Vector3(0, 0.6, -hz + 0.02), Vector3(hx * 2.0, 1.2, 0.04), Color(0.62, 0.45, 0.26))  # puupaneeli alaosassa
-	# Yläikkunat takaseinällä.
-	for k in 6:
-		var x := -hx + 2.6 + k * (hx * 2.0 - 5.2) / 5.0
-		_wall(Vector3(x, 4.7, -hz + 0.03), Vector3(2.6, 1.3, 0.06), Color(0.95, 0.95, 0.92))
-		_wall(Vector3(x, 4.7, -hz + 0.07), Vector3(2.4, 1.1, 0.04), Color(0.62, 0.8, 0.95))
-		_wall(Vector3(x, 4.7, -hz + 0.1), Vector3(0.06, 1.1, 0.03), Color(0.95, 0.95, 0.92))
-	# Puolapuut: kolme lohkoa takaseinällä.
-	for k in 3:
-		var x0 := -7.5 + k * 7.5
-		for sx: float in [-0.6, 0.6]:
-			_wall(Vector3(x0 + sx, 1.4, -hz + 0.12), Vector3(0.07, 2.8, 0.1), Color(0.7, 0.52, 0.3))
-		for r in 11:
-			var bar := B.mesh(self, B.cyl(0.018, 0.018, 1.2, 6), Vector3(x0, 0.3 + r * 0.24, -hz + 0.14), Color(0.8, 0.64, 0.4), Vector3(0, 0, 90))
-			(bar as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Koripallotelineet päätyseinillä.
+		# Valaisin näkyy vain testin sivukuvissa (pelin kamera on sen yläpuolella).
+		S.laatikko(self, Vector3(1.5, 0.1, 0.5), Vector3(lx, 5.88, lz), K.emali(Color(0.92, 0.92, 0.9))).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for q: float in [-0.14, 0.14]:
+			S.osa(self, B.cyl(0.018, 0.018, 1.36, 10), Vector3(lx, 5.81, lz + q), K.hehku(Color(1.0, 0.98, 0.93), 1.8), Vector3(0, 0, 90)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for x: float in ikkunat:
+		S.aseta(self, S.ikkuna(2.4, 1.2, 3, 1), Vector3(x, 4.1, -hz))
+		S.aseta(self, Sali.ikkunan_rimat(2.4, 1.2), Vector3(x, 4.1, -hz))
+	Sali.puolapuut(self, [-11.6, -10.6, -9.6, -8.6, -7.6, -1.5, -0.5, 0.5, 1.5, 7.6, 8.6])
 	for sx: float in [-1.0, 1.0]:
-		_wall(Vector3(sx * (hx - 0.5), 3.4, 0), Vector3(0.06, 1.05, 1.8), Color(0.96, 0.96, 0.94))
-		_wall(Vector3(sx * (hx - 0.53), 3.25, 0), Vector3(0.02, 0.45, 0.6), Color(0.8, 0.15, 0.1))
-		_wall(Vector3(sx * (hx - 0.51), 3.25, 0), Vector3(0.03, 0.37, 0.52), Color(0.96, 0.96, 0.94))
-		var hoop := MeshInstance3D.new()
-		var ht := TorusMesh.new()
-		ht.inner_radius = 0.2
-		ht.outer_radius = 0.225
-		hoop.mesh = ht
-		hoop.material_override = B.mat(Color(0.9, 0.35, 0.1))
-		hoop.position = Vector3(sx * (hx - 0.82), 3.05, 0)
-		add_child(hoop)
+		Sali.kori(self, sx)
+	Sali.patjat(self, Vector3(-11.75, 0, -6.6), false)
+	var taka := Vector3(0, 0, 1)
+	var oik := Vector3(-1, 0, 0)
+	S.aseta(self, S.pariovi(2.4, 2.3, Color(0.35, 0.2, 0.1), Color(0.5, 0.48, 0.42)), Vector3(hx, 0, 2.4), oik)
+	S.aseta(self, S.poistumiskyltti("ULOS"), Vector3(hx, 2.56, 2.4), oik)
+	S.aseta(self, S.kuramatto(Vector2(2.2, 1.0)), Vector3(hx - 0.62, 0, 2.4), oik)
+	S.aseta(self, S.sammutin(), Vector3(hx, 0.55, 0.75), oik)
+	S.aseta(self, K.naulakko(4, TEAM_COL[1].darkened(0.3), PUU_C), Vector3(hx, 1.62, -4.4), oik)
+	S.aseta(self, K.naulakko(4, Color(0.12, 0.2, 0.45), PUU_C), Vector3(hx, 1.62, -5.6), oik)
+	S.aseta(self, S.ilmoitustaulu(Vector2(1.4, 0.9), 91, "VAALAN KARHU"), Vector3(10.6, 1.95, -hz), taka)
+	S.aseta(self, S.kello(0.24, 18.5 * 60.0), Vector3(6.0, 3.35, -hz), taka)
+	# Varakamat penkin vieressä: juomapullot, urheilukassit ja kerätyt mailat patjapinoa vasten.
+	S.aseta(self, K.urheilukassi(Color(0.12, 0.14, 0.2), false), Vector3(-6.4, 0, -hz + 0.7), Vector3(0.3, 0, 1).normalized())
+	S.aseta(self, K.urheilukassi(Color(0.55, 0.1, 0.1), false), Vector3(6.5, 0, -hz + 0.75), Vector3(-0.2, 0, 1).normalized())
+	var e := S.Era.new()
+	for k in 5:
+		var px: float = [-2.0, -1.86, 1.95, 2.1, 5.95][k]
+		var pz: float = -hz + [0.62, 0.8, 0.7, 0.86, 0.95][k]
+		var c: Color = [Color(0.95, 0.8, 0.15), Color(0.9, 0.9, 0.92), Color(0.8, 0.15, 0.12), Color(0.9, 0.9, 0.92), Color(0.2, 0.45, 0.75)][k]
+		e.lierio(0.036, 0.036, 0.19, Vector3(px, 0.095, pz), c, Vector3.ZERO, 14)
+		e.lierio(0.02, 0.034, 0.03, Vector3(px, 0.205, pz), Color(0.12, 0.12, 0.14), Vector3.ZERO, 12)
+		e.lierio(0.009, 0.009, 0.03, Vector3(px, 0.232, pz), Color(0.9, 0.9, 0.9), Vector3.ZERO, 8)
+	for k in 3:  # varamailat nojaavat patjapinoon
+		var ala := Vector3(-10.35 + k * 0.05, 0.02, -6.75 + k * 0.17)
+		var yla := Vector3(-10.79, 0.78, -6.85 + k * 0.17)
+		var d := yla - ala
+		e.b.add(B.cyl(0.013, 0.013, d.length(), 8), Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())), (ala + yla) * 0.5), Color(0.12, 0.12, 0.13))
+		e.laatikko(Vector3(0.24, 0.07, 0.03), ala + Vector3(0.1, 0.03, 0), TEAM_COL[k % 2], Vector3(0, 8.0 * k, 0))
+	e.valmis(self, "Varakamat")
 	# Laidat: valkoiset, puoli metriä, kulmat viistetty; maalien kohdalla aukko.
 	var bcol := Color(0.97, 0.97, 0.95)
 	var cc := CORNER
@@ -223,12 +226,9 @@ func _build_hall() -> void:
 	_boards([Vector2(-RX, -GOAL_HALF - 0.05), Vector2(-RX, -RZ + cc), Vector2(-RX + cc, -RZ)], bcol)
 	for sx: float in [-1.0, 1.0]:
 		_goal(sx)
-	# Penkit ja katsojat takaseinällä, vaihtopenkki ja juomapullot.
+	# Penkit ja katsojat takaseinällä.
 	for k in 2:
-		var bx := -4.0 + k * 8.0
-		B.mesh(self, B.boxm(Vector3(3.6, 0.06, 0.34)), Vector3(bx, 0.44, -hz + 0.75), Color(0.66, 0.48, 0.28))
-		for sx: float in [-1.5, 1.5]:
-			B.mesh(self, B.boxm(Vector3(0.06, 0.42, 0.3)), Vector3(bx + sx, 0.21, -hz + 0.75), Color(0.3, 0.3, 0.32))
+		S.aseta(self, Sali.penkki(3.6, 0.47, Sali.PUU, false), Vector3(-4.0 + k * 8.0, 0, -hz + 0.75))
 	var looks: Array = [{"model": "female", "shirt": Color(0.75, 0.3, 0.5), "pants": Color(0.2, 0.25, 0.45), "hair_color": Color(0.5, 0.3, 0.12)},
 		{"model": "male", "shirt": Color(0.2, 0.45, 0.3), "pants": Color(0.25, 0.25, 0.28), "hair_color": Color(0.2, 0.15, 0.1)},
 		{"model": "male", "shirt": Color(0.5, 0.5, 0.55), "pants": Color(0.15, 0.2, 0.35), "hair_color": Color(0.75, 0.65, 0.4)},
@@ -242,21 +242,25 @@ func _build_hall() -> void:
 		c.position = Vector3(0, 0.02, 0)
 		c.play("Sitting_Idle", 0.0)
 		_crowd.append(c)
-	# Tulostaulu takaseinällä.
-	_board = Node3D.new()
-	_board.position = Vector3(0, 3.2, -hz + 0.16)
-	add_child(_board)
+	_board = Sali.tulostaulu(TEAM[0], TEAM[1], ["0", "0"], "PELI", _kello_teksti())
+	_board.scale = Vector3.ONE * 1.12
+	S.aseta(self, _board, Vector3(0, 3.42, -hz))
 	_update_board()
 	var seura := B.sign_plate(self, "VAALAN KARHU", Color(0.96, 0.78, 0.08), Color(0.08, 0.08, 0.08), 0.3, 44, Color(0.08, 0.08, 0.08))
-	seura.scale = Vector3.ONE * (0.7 / float(seura.get_meta("height")))
-	seura.position = Vector3(-9.5, 3.2, -hz + 0.16)
+	seura.scale = Vector3.ONE * (0.6 / float(seura.get_meta("height")))
+	seura.position = Vector3(-9.6, 3.35, -hz + 0.02)
+	S.yhdista(self)
+
+
+func _kello_teksti() -> String:
+	return "%d:%02d" % [int(ceilf(_t)) / 60, int(ceilf(_t)) % 60]
 
 
 func _update_board() -> void:
-	for c in _board.get_children():
-		c.queue_free()
-	var p := B.sign_plate(_board, "%s  %d – %d  %s" % [TEAM[0], _score[0], _score[1], TEAM[1]], Color(0.08, 0.09, 0.1), Color(1.0, 0.75, 0.2), 0.3, 44, Color(0.5, 0.5, 0.52))
-	p.scale = Vector3.ONE * (0.95 / float(p.get_meta("height")))
+	var t: Dictionary = _board.get_meta("tekstit")
+	(t.oma as Label3D).text = str(_score[0])
+	(t.vieras as Label3D).text = str(_score[1])
+	(t.aika as Label3D).text = _kello_teksti()
 
 
 func _line(a: Vector2, b: Vector2, col: Color, w: float) -> void:
@@ -272,15 +276,34 @@ func _circle(c: Vector2, r: float, col: Color) -> void:
 		_line(c + Vector2(cos(a0), sin(a0)) * r, c + Vector2(cos(a1), sin(a1)) * r, col, 0.06)
 
 
+## Kaukalon laita pisteiden välissä: valkoiset levyt parin metrin paloina, sininen pyöreä yläreuna ja tukijalat ulkopuolella.
 func _boards(pts: Array, col: Color) -> void:
+	var sini := K.emali(Color(0.12, 0.3, 0.6))
+	var valk := K.emali(col)
+	var e := S.Era.new()
 	for i in pts.size() - 1:
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[i + 1]
 		var d := b - a
-		var out := (a + b) * 0.5
-		out += out.normalized() * 0.03
-		B.mesh(self, B.boxm(Vector3(d.length() + 0.04, 0.5, 0.05)), Vector3(out.x, 0.25, out.y), col, Vector3(0, -rad_to_deg(atan2(d.y, d.x)), 0))
-		B.mesh(self, B.boxm(Vector3(d.length() + 0.04, 0.04, 0.07)), Vector3(out.x, 0.5, out.y), Color(0.12, 0.3, 0.6), Vector3(0, -rad_to_deg(atan2(d.y, d.x)), 0))
+		var ulos := Vector2(d.y, -d.x).normalized()
+		if ulos.dot((a + b) * 0.5) < 0.0:
+			ulos = -ulos
+		var kulma := -rad_to_deg(atan2(d.y, d.x))
+		var m := (a + b) * 0.5 + ulos * 0.03
+		S.laatikko(self, Vector3(d.length() + 0.04, 0.48, 0.05), Vector3(m.x, 0.25, m.y), valk, Vector3(0, kulma, 0))
+		S.laatikko(self, Vector3(d.length() + 0.05, 0.035, 0.056), Vector3(m.x, 0.03, m.y), sini, Vector3(0, kulma, 0))
+		K.putki(self, Vector3(a.x + ulos.x * 0.03, 0.495, a.y + ulos.y * 0.03), Vector3(b.x + ulos.x * 0.03, 0.495, b.y + ulos.y * 0.03), 0.036, sini, 12)
+		S.osa(self, B.sphere(0.036, 12), Vector3(b.x + ulos.x * 0.03, 0.495, b.y + ulos.y * 0.03), sini)
+		var kpl := maxi(1, roundi(d.length() / 2.0))
+		for k in kpl + 1:
+			var q := a.lerp(b, float(k) / kpl) + ulos * 0.03
+			if k > 0 and k < kpl:
+				e.laatikko(Vector3(0.012, 0.44, 0.0535), Vector3(q.x, 0.26, q.y), Color(0.62, 0.64, 0.66), Vector3(0, kulma, 0))
+			var t := a.lerp(b, clampf((k + 0.5) / kpl, 0.0, 0.94)) + ulos * 0.16
+			if k < kpl:
+				e.laatikko(Vector3(0.04, 0.03, 0.26), Vector3(t.x, 0.015, t.y), Color(0.25, 0.27, 0.3), Vector3(0, kulma, 0))
+				e.laatikko(Vector3(0.03, 0.4, 0.03), Vector3(t.x - ulos.x * 0.085, 0.21, t.y - ulos.y * 0.085), Color(0.25, 0.27, 0.3), Vector3(0, kulma, 0))
+	e.valmis(self, "Laidan osat")
 
 
 ## Pienpelimaali päätylaidan aukossa: punainen putkikehikko ja valkoinen verkko.
@@ -316,9 +339,13 @@ func _goal(sx: float) -> void:
 	mi.material_override = net
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(mi)
-	for k in 5:  # verkon silmät viivoina
-		var t := (k + 1) / 6.0
-		B.tube(g, a.lerp(e, t), b.lerp(c, t), 0.006, Color(0.9, 0.9, 0.9))
+	var nm := K.emali(Color(0.93, 0.93, 0.9))
+	for k in 9:  # verkon silmät naruina: vaaka- ja pystynarut
+		var t := (k + 1) / 10.0
+		K.putki(g, a.lerp(e, t), b.lerp(c, t), 0.004, nm, 4)
+	for k in 13:
+		var t := (k + 1) / 14.0
+		K.putki(g, a.lerp(b, t), e.lerp(c, t), 0.004, nm, 4)
 
 
 # --- Pelaajat ---------------------------------------------------------------------------------------------------------
@@ -487,6 +514,8 @@ func tick(delta: float) -> void:
 		"peli":
 			_t -= delta
 			Sfx.aika(_t)
+			if ceilf(_t) != ceilf(_t + delta) and not headless_fast:  # seinätaulun kello sekunnin välein
+				_update_board()
 			_step(delta)
 			if _t <= 0.0:
 				_t = 0.0
