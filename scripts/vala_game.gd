@@ -48,7 +48,7 @@ const ESILUKIJA := Vector3(-4.1, 0, 4.7)
 const LIPPU := Vector3(-5.3, 0, -0.8)  # lippuvartio rivistön -X-sivustalla, kasvot rivistöön (+X); marssi lähtee +X:ään
 const TANKO_R := 0.02  # lipputangon säde otteen kohdalla (m)
 const TANKO_ULOTTUMA := 0.66  # otteen etäisyys olkapäästä käsivarren mitasta: kyynärvarsi vaakasuorassa
-const TANKO_OTE := {"oblique": 0.0, "spread": 0.0}  # tanko suoraan kämmenen poikki (pysty tanko, vaakasuora kyynärvarsi), sormet yhdessä
+const TANKO_OTE := {"oblique": 0.0, "sivuava": true}  # tanko suoraan kämmenen poikki (pysty tanko, vaakasuora kyynärvarsi), sormet yhdessä
 const TANKO_KYYNARPAA := Vector3(0.35, 0.6, 0.8)  # IK:n pole hahmon avaruudessa: kyynärpää alas ja taakse kylkeen, ei sivulle
 const STEP := 0.66  # marssin askel (m), koko osastolla sama
 const MARSSI_M := 3.3  # tämän matkan jälkeen osasto pysäytetään (askel vasemmalla, oikea viereen)
@@ -175,7 +175,7 @@ func _build_people() -> void:
 			su.lepo(true)
 			_sul.append(su)
 	# Komentaja (eversti) puhujanpöntössä ja valan esilukija: maastopuku ja baretti, kasvot -Z (rivistöön).
-	_komentaja = _soldier({"kuka": "komentaja", "skin": Color(0.92, 0.75, 0.64), "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "height": 1.82, "belly": 0.45})
+	_komentaja = _soldier({"kuka": "komentaja", "skin": Color(0.92, 0.75, 0.64), "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.6, 0.6, 0.58), "height": 1.82, "belly": 0.45})
 	Looks.add_beret(_komentaja, Color(0.2, 0.31, 0.16))
 	_komentaja.position = KOMENTAJA
 	_esilukija = _soldier({"kuka": "esilukija", "skin": Color(0.95, 0.8, 0.7), "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15), "height": 1.78, "belly": 0.15})

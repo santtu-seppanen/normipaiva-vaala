@@ -33,7 +33,7 @@ func run() -> void:
 		ui._stage.position.y = 300.0
 		for i in 30:
 			await main.get_tree().process_frame
-		await load("res://tools/testit/ruutu.gd").piirra(self)
+		await load("res://tools/testit/ruutu.gd").otos(self)  # piirtää myös --nopea-ajossa (piirra jätti pelin kuvan harmaaksi)
 		ui._vp.get_texture().get_image().save_png(out.path_join("koti_%s_%d.png" % [v[0], v[1]]))
 		var list := []
 		Asento._chars(ui._stage, list)

@@ -2,8 +2,7 @@ extends CanvasLayer
 ## Keisarin kyyti Keisarintiellä (#111 idea 1, main.gd _start_keisarin_kyyti): legenda vuodelta 1819 pelattavana
 ## kohtauksena. Pelaaja on postimestarin apulainen, joka ohjaa keisari Aleksanteri I:n kiesejä metsätietä Oulujärven
 ## rantaan. Oma 3D-lavastus SubViewportissa (CLAUDE.md malli 2): vuoden 1819 tie ilman nykyajan taloja, linjoja ja
-## päällysteitä, ja oma valo (pelin kellonaika ei vaikuta). Hevonen ja kiesit on rakennettu koodilla (pelissä ei ole
-## hevosmallia).
+## päällysteitä, ja oma valo (pelin kellonaika ei vaikuta). Maisema ja esteet: keisarin_maisema.gd, hevonen: hevonen.gd.
 ## Ohjaus: vasen/oikea ohjaa, eteen hoputtaa, taakse pidättää. Kuopat, kannot ja kivet väistetään sivusuunnassa: pyörän
 ## osuma kallistaa kiesejä (kallistus yli rajan = kyyti kaatuu ojaan). Hevonen kiihdyttää itsestään (haistaa järven),
 ## kura hidastaa ja kapulasilta ylitetään hiljaa. Tasainen ravi (3,0–5,5 m/s) pitää keisarin mukavuuden.
@@ -22,12 +21,16 @@ const Lakit := preload("res://scripts/lakit.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Seat := preload("res://scripts/seat.gd")
 const Univormu := preload("res://scripts/univormu.gd")
+const Maisema := preload("res://scripts/keisarin_maisema.gd")
+const Hevonen := preload("res://scripts/hevonen.gd")
 
 const LEN := 420.0             # matka lähtöpaikalta rantaan (m)
 const ROAD_HALF := 2.3
 const WHEEL_X := 0.74
 const WHEEL_R := 0.62
 const HORSE_Z := 3.25          # hevosen keskikohta akselin edellä
+const AISA_ETU := Vector3(0.47, 1.12, -0.74)   # oikea aisa: luokin tyvi hevosen kehyksessä
+const AISA_TAKA := Vector3(0.5, 0.95, -0.7)    # ja kiesien keula kiesien kehyksessä
 const X_MAX := 2.25
 const DITCH_X := 1.7           # tätä sivummalla pyörä on ojan reunalla
 const V_MIN := 0.8
@@ -41,6 +44,8 @@ const MUD_DRAG := 1.3
 const TILT_DECAY := 1.5
 const SEAT_Y := 1.195
 const KEISARIN_VIHREA := Color(0.08, 0.22, 0.14)
+const OHJAS_R := 0.009         # ohjaksen säde (nahkahihna)
+const NYRKKI := 0.05           # nyrkin puolikas ohjaksen suunnassa
 const NOJA := 10.0             # selkänojan kallistus asteina (+ = yläreuna taakse)
 const GRADES := [[0.8, "Kiitettävä"], [0.55, "Hyvä"], [0.3, "Välttävä"], [0.0, "Heikko"]]
 ## Esteet ovat viidellä kaistalla 0,75 m välein ja pyörät 1,48 m erillään: kaistalla j oleva este osuu pyörään, kun
@@ -49,8 +54,6 @@ const GRADES := [[0.8, "Kiitettävä"], [0.55, "Hyvä"], [0.3, "Välttävä"], [
 const KINDS := {"kuoppa": {"r": 0.4, "tilt": Vector2(0.1, 0.07), "comfort": 0.06, "name": "kuoppaan"},
 	"kanto": {"r": 0.3, "tilt": Vector2(0.2, 0.1), "comfort": 0.12, "name": "kantoon"},
 	"kivi": {"r": 0.33, "tilt": Vector2(0.18, 0.09), "comfort": 0.1, "name": "kiveen"}}
-const CHESTNUT := Color(0.5, 0.27, 0.13)
-const FLAXEN := Color(0.86, 0.73, 0.46)
 const LEATHER := Color(0.14, 0.1, 0.07)
 
 var bot := false
@@ -63,6 +66,7 @@ var _stage: Node3D
 var _cam: Camera3D
 var _hud: Control
 var _keys: Control
+var _maisema: Node3D
 var _rig: Node3D               # hevonen + kiesit, paikka (x, 0, -s)
 var _cart: Node3D              # kallistuva osa
 var _horse: Node3D
@@ -75,6 +79,9 @@ var _tsar: Node3D
 var _ajaja_istuu := false      # ajaja sovitettu penkille (_istuta), kädet ohjaksille
 var _dh: Node3D                # ajajan pidike (kiesien kehyksessä)
 var _reins: Array[MeshInstance3D] = []
+var _aisat: Array[MeshInstance3D] = []  # vasen ja oikea
+var _ohjasote: Array[Dictionary] = []  # vasen ja oikea ote ohjaksesta (Ote.solve)
+var _ohjaspaa: Array[Node3D] = []      # ohjaksen osa nyrkin läpi ja peukalon yli roikkuva pää (+Y = peukalon puoli)
 var _obst: Array = []          # {kind, z, x, r, node, hit}
 var _zones: Array = []         # {kind: "kura"/"silta", z0, z1, told}
 var _phase := "alku"           # alku, ajo, kaatui, perilla, loppu
@@ -252,100 +259,9 @@ func _zone_at(s: float) -> String:
 
 
 func _build_scenery() -> void:
-	var bt := B.Batch.new()
-	var box := B.boxm(Vector3.ONE)
-	var cyl := B.cyl(1.0, 1.0, 1.0, 8)
-	var cone := B.cyl(0.0, 1.0, 1.0, 9)
-	var sph := B.sphere(1.0, 8)
-	var slab := func(x0: float, x1: float, z0: float, z1: float, y: float, col: Color) -> void:
-		bt.add(box, Transform3D(Basis.from_scale(Vector3(x1 - x0, 0.2, z1 - z0)), Vector3((x0 + x1) / 2.0, y - 0.1, -(z0 + z1) / 2.0)), col)
-	# Metsänpohja, tie, pyöränurat, keskinurmi ja ojat. Sillan kohdalla tie on poikki (puro).
-	slab.call(-90.0, 90.0, -40.0, LEN - 2.0, 0.0, Color(0.2, 0.3, 0.13))
-	var cuts: Array = [[-40.0, 0.0]]
-	for zn: Dictionary in _zones:
-		if zn.kind == "silta":
-			cuts[cuts.size() - 1][1] = float(zn.z0)
-			cuts.append([float(zn.z1), 0.0])
-	cuts[cuts.size() - 1][1] = LEN + 4.0
-	for c: Array in cuts:
-		slab.call(-ROAD_HALF, ROAD_HALF, c[0], c[1], 0.012, Color(0.62, 0.52, 0.36))
-		for sx: float in [-1.0, 1.0]:
-			slab.call(sx * 0.65 - 0.2, sx * 0.65 + 0.2, c[0], c[1], 0.018, Color(0.5, 0.41, 0.28))
-			slab.call(sx * 2.9 - 0.55, sx * 2.9 + 0.55, c[0], c[1], 0.008, Color(0.13, 0.2, 0.09))
-	var z := -30.0
-	while z < LEN - 6.0:
-		var ln := _rng.randf_range(0.6, 2.2)
-		if _zone_at(z) == "" and _zone_at(z + ln) == "":
-			var gw := _rng.randf_range(0.1, 0.17)
-			slab.call(-gw, gw, z, z + ln, 0.024, Color(0.42, 0.46, 0.24))
-		z += ln + _rng.randf_range(0.3, 1.6)
-	# Tien reunan heinätupot ja kivet.
-	for i in 520:
-		var sz := _rng.randf_range(-30.0, LEN - 4.0)
-		var sx := (1.0 if i % 2 == 0 else -1.0) * _rng.randf_range(ROAD_HALF + 0.05, 4.2)
-		if i % 9 == 0:
-			var r := _rng.randf_range(0.15, 0.4)
-			bt.add(sph, Transform3D(Basis.from_scale(Vector3(r, r * 0.6, r * 0.9)), Vector3(sx * 1.3, r * 0.2, -sz)), Color(0.47, 0.46, 0.44))
-		else:
-			var hh := _rng.randf_range(0.15, 0.4)
-			bt.add(cone, Transform3D(Basis.from_scale(Vector3(0.12, hh, 0.12)), Vector3(sx, hh / 2.0, -sz)), Color(0.34, 0.47, 0.17).lerp(Color(0.5, 0.52, 0.2), _rng.randf()))
-	# Metsä: kuusia, mäntyjä ja koivuja tien molemmin puolin; lähimmät rungot 7,2 m tien keskeltä.
-	for i in 620:
-		var tz := _rng.randf_range(-36.0, LEN + 2.0)
-		var side := 1.0 if i % 2 == 0 else -1.0
-		var tx := side * (7.2 + pow(_rng.randf(), 1.6) * 34.0)  # latvus (säde enintään 2,5 m) ei ulotu tien ja kameran väliin
-		if tz > LEN - 26.0 and absf(tx) < 16.0:
-			continue  # rannan aukea
-		var p := Vector3(tx, 0, -tz)
-		var kind := _rng.randf()
-		var k := _rng.randf_range(0.75, 1.3)
-		if kind < 0.45:  # kuusi
-			var h := 9.0 * k
-			bt.add(cyl, Transform3D(Basis.from_scale(Vector3(0.14 * k, h * 0.3, 0.14 * k)), p + Vector3(0, h * 0.15, 0)), Color(0.3, 0.22, 0.15))
-			for c in 4:
-				var cr := (1.9 - c * 0.4) * k
-				var ch := h * 0.34
-				bt.add(cone, Transform3D(Basis.from_scale(Vector3(cr, ch, cr)), p + Vector3(0, h * (0.26 + c * 0.19) + ch * 0.5 - 1.0, 0)),
-					Color(0.1, 0.24, 0.12).lerp(Color(0.14, 0.3, 0.13), _rng.randf()))
-		elif kind < 0.8:  # mänty
-			var h := 12.0 * k
-			bt.add(cyl, Transform3D(Basis.from_scale(Vector3(0.17 * k, h * 0.5, 0.17 * k)), p + Vector3(0, h * 0.25, 0)), Color(0.36, 0.27, 0.2))
-			bt.add(cyl, Transform3D(Basis.from_scale(Vector3(0.13 * k, h * 0.4, 0.13 * k)), p + Vector3(0, h * 0.7, 0)), Color(0.66, 0.38, 0.2))
-			for c in 3:
-				var cr := _rng.randf_range(1.3, 2.0) * k
-				bt.add(sph, Transform3D(Basis.from_scale(Vector3(cr, cr * 0.55, cr)), p + Vector3(_rng.randf_range(-0.8, 0.8), h * (0.84 + c * 0.07), _rng.randf_range(-0.8, 0.8))),
-					Color(0.16, 0.32, 0.16).lerp(Color(0.2, 0.37, 0.17), _rng.randf()))
-		else:  # koivu
-			var h := 8.0 * k
-			bt.add(cyl, Transform3D(Basis.from_scale(Vector3(0.09 * k, h * 0.8, 0.09 * k)), p + Vector3(0, h * 0.4, 0)), Color(0.9, 0.9, 0.86))
-			for m in 4:
-				bt.add(box, Transform3D(Basis.from_scale(Vector3(0.2 * k, 0.06, 0.2 * k)), p + Vector3(0, 0.6 + m * h * 0.16, 0)), Color(0.15, 0.14, 0.13))
-			for c in 4:
-				var cr := _rng.randf_range(0.9, 1.5) * k
-				bt.add(sph, Transform3D(Basis.from_scale(Vector3(cr, cr * 0.9, cr)), p + Vector3(_rng.randf_range(-0.9, 0.9), h * (0.68 + c * 0.1), _rng.randf_range(-0.9, 0.9))),
-					Color(0.36, 0.55, 0.2).lerp(Color(0.45, 0.62, 0.24), _rng.randf()))
-	# Virstanpylväät (punamullattu tolppa ja valkea pää) 100 m:n välein tien oikealla puolella.
-	for m in 5:
-		var mz := 20.0 + m * 100.0
-		bt.add(box, Transform3D(Basis.from_scale(Vector3(0.16, 1.3, 0.16)), Vector3(3.4, 0.65, -mz)), Color(0.55, 0.16, 0.1))
-		bt.add(box, Transform3D(Basis.from_scale(Vector3(0.2, 0.22, 0.2)), Vector3(3.4, 1.4, -mz)), Color(0.92, 0.9, 0.84))
-	# Riukuaita ja harmaa heinälato aukean laidalla (z 235–265 vasemmalla).
-	for k in 12:
-		var fz := 236.0 + k * 2.5
-		for sd: float in [-0.18, 0.18]:
-			bt.add(cyl, Transform3D(Basis.from_euler(Vector3(0, 0, sd * 0.6)) * Basis.from_scale(Vector3(0.03, 1.5, 0.03)), Vector3(-4.4 + sd, 0.75, -fz)), Color(0.5, 0.48, 0.44))
-		for r in 4:
-			bt.add(cyl, Transform3D(Basis.from_euler(Vector3(deg_to_rad(80.0), 0, 0)) * Basis.from_scale(Vector3(0.028, 3.4, 0.028)), Vector3(-4.4, 0.35 + r * 0.28, -fz - 1.0)), Color(0.55, 0.53, 0.48))
-	for r in 9:
-		bt.add(box, Transform3D(Basis.from_scale(Vector3(5.0, 0.26, 4.0)), Vector3(-12.0, 0.2 + r * 0.27, -252.0)), Color(0.5, 0.47, 0.43) if r % 2 == 0 else Color(0.45, 0.42, 0.38))
-	for sd: float in [-1.0, 1.0]:
-		bt.add(box, Transform3D(Basis.from_euler(Vector3(0, 0, sd * deg_to_rad(32.0))) * Basis.from_scale(Vector3(3.3, 0.1, 4.6)), Vector3(-12.0 + sd * 1.35, 3.35, -252.0)), Color(0.4, 0.38, 0.35))
-	var mi := MeshInstance3D.new()
-	mi.mesh = bt.commit()
-	mi.material_override = B.vcol_srgb_mat()
-	_stage.add_child(mi)
-	# Kansaa tien varressa aukealla: kolme kyläläistä hattu kourassa, kumarassa.
-	var folk := [[Vector3(-3.5, 0, -243.0), Color(0.45, 0.43, 0.4), false], [Vector3(-3.7, 0, -244.4), Color(0.3, 0.33, 0.45), true], [Vector3(3.6, 0, -247.0), Color(0.4, 0.33, 0.25), false]]
+	_maisema = Maisema.luo(_stage, LEN, ROAD_HALF, _zones)
+	# Kansaa tien varressa niityn kohdalla: kolme kyläläistä hattu kourassa, kumarassa.
+	var folk := [[Vector3(-3.9, 0, -243.0), Color(0.45, 0.43, 0.4), false], [Vector3(-4.05, 0, -244.4), Color(0.3, 0.33, 0.45), true], [Vector3(4.0, 0, -247.0), Color(0.4, 0.33, 0.25), false]]
 	for f: Array in folk:
 		_bystander(f[0], f[1], f[2], true)
 
@@ -353,7 +269,7 @@ func _build_scenery() -> void:
 ## Tien varren katsoja: kasvot tielle, kumarrus (selkä eteen) ja hattu kädessä.
 func _bystander(at: Vector3, col: Color, female: bool, bow: bool) -> Node3D:
 	var holder := Node3D.new()
-	holder.position = at
+	holder.position = at + Vector3(0, _maisema.korkeus(at.x, -at.z), 0)
 	holder.rotation.y = B.yaw_to(Vector3(-signf(at.x), 0, 0.35))
 	_stage.add_child(holder)
 	var look := {"model": "female" if female else "male", "shirt": col, "pants": col.darkened(0.25), "shoes": Color(0.2, 0.14, 0.1), "stripes": false,
@@ -377,92 +293,55 @@ func _build_obstacles() -> void:
 		n.rotation.y = _rng.randf() * TAU
 		_stage.add_child(n)
 		o["node"] = n
-		var r := float(o.r)
+		var k := int(float(o.z) * 3.0)
 		match String(o.kind):
 			"kuoppa":
-				# Kuoppa: vaalea reunavalli, tumma monttu ja vesi pohjalla.
-				_ball(n, Vector3(0, 0.0, 0), Vector3(r * 1.35, 0.05, r * 1.2), Color(0.72, 0.62, 0.44))
-				_ball(n, Vector3(0, 0.03, 0), Vector3(r * 1.05, 0.035, r * 0.92), Color(0.2, 0.14, 0.08))
-				var w := _ball(n, Vector3(r * 0.1, 0.05, 0), Vector3(r * 0.62, 0.02, r * 0.5), Color(0.3, 0.4, 0.5))
-				var wm := B.mat(Color(0.33, 0.44, 0.55))
-				wm.roughness = 0.1
-				wm.metallic = 0.3
-				w.material_override = wm
+				Maisema.kuoppa(n, float(o.r), k)
 			"kanto":
-				B.mesh(n, B.cyl(r * 0.86, r, 0.42, 12), Vector3(0, 0.21, 0), Color(0.33, 0.25, 0.17))
-				B.mesh(n, B.cyl(r * 0.84, r * 0.84, 0.02, 12), Vector3(0, 0.425, 0), Color(0.78, 0.64, 0.42))
-				B.mesh(n, B.cyl(r * 0.5, r * 0.5, 0.022, 12), Vector3(0, 0.427, 0), Color(0.66, 0.52, 0.33))
-				B.mesh(n, B.cyl(r * 0.2, r * 0.2, 0.024, 10), Vector3(0, 0.429, 0), Color(0.5, 0.38, 0.24))
-				for k in 4:
-					var a := k * TAU / 4.0 + 0.4
-					_limb(n, Vector3(cos(a) * r * 0.7, 0.16, sin(a) * r * 0.7), Vector3(cos(a) * r * 1.7, 0.0, sin(a) * r * 1.7), 0.08, 0.035, Color(0.3, 0.22, 0.15), 6)
+				Maisema.kanto(n, float(o.r), k)
 			"kivi":
-				_ball(n, Vector3(0, 0.1, 0), Vector3(r, r * 0.72, r * 0.86), Color(0.5, 0.5, 0.48), 10)
-				_ball(n, Vector3(r * 0.7, 0.03, r * 0.4), Vector3(r * 0.4, r * 0.3, r * 0.36), Color(0.44, 0.44, 0.42), 8)
-				_ball(n, Vector3(-r * 0.2, r * 0.6, 0.05), Vector3(r * 0.5, r * 0.2, r * 0.45), Color(0.42, 0.5, 0.3), 8)  # sammal
+				Maisema.kivi(n, float(o.r), k)
+	# Kapulasilta puron yli: kantavat hirret, poikittaiset kuorimattomat kapulat ja matalat reunapuut.
+	var kuori: Array[ShaderMaterial] = []
+	for c: Color in [Color(0.5, 0.41, 0.3), Color(0.43, 0.35, 0.26), Color(0.55, 0.47, 0.36)]:
+		kuori.append(B.shader_mat("res://shaders/lauta.gdshader", {"vari": c, "akseli": Vector3.UP, "karheus": 0.9}))
 	for zn: Dictionary in _zones:
+		if zn.kind != "silta":
+			continue
 		var z0 := float(zn.z0)
 		var z1 := float(zn.z1)
-		var zc := -(z0 + z1) / 2.0
-		if zn.kind == "kura":
-			# Kura: märkä tumma kaistale koko tien leveydeltä, lätäköt ja uponneet pyöränurat.
-			_box(_stage, Vector3(ROAD_HALF * 2.0 + 0.3, 0.03, z1 - z0), Vector3(0, 0.022, zc), Color(0.27, 0.19, 0.11))
-			for k in 7:
-				var pw := _ball(_stage, Vector3(_rng.randf_range(-1.8, 1.8), 0.04, -_rng.randf_range(z0 + 0.6, z1 - 0.6)),
-					Vector3(_rng.randf_range(0.3, 0.7), 0.012, _rng.randf_range(0.25, 0.5)), Color(0.36, 0.33, 0.28))
-				var pm := B.mat(Color(0.4, 0.38, 0.33))
-				pm.roughness = 0.08
-				pm.metallic = 0.25
-				pw.material_override = pm
-			for sx: float in [-0.65, 0.65]:
-				_box(_stage, Vector3(0.26, 0.012, z1 - z0 - 0.4), Vector3(sx, 0.04, zc), Color(0.18, 0.12, 0.07))
-		else:
-			# Kapulasilta puron yli: puro, penkat, kantavat hirret, poikittaiset kapulat ja matalat reunapuut.
-			var water := _box(_stage, Vector3(180.0, 0.05, z1 - z0 - 1.6), Vector3(0, -0.28, zc), Color(0.22, 0.36, 0.48))
-			var wm := B.mat(Color(0.24, 0.38, 0.5))
-			wm.roughness = 0.1
-			wm.metallic = 0.3
-			water.material_override = wm
-			for sz: float in [-1.0, 1.0]:
-				_box(_stage, Vector3(180.0, 0.5, 0.9), Vector3(0, -0.2, zc + sz * (z1 - z0 - 0.7) / 2.0), Color(0.26, 0.3, 0.14), Vector3(sz * -28.0, 0, 0))
-			_box(_stage, Vector3(180.0, 0.4, z1 - z0 + 0.4), Vector3(0, -0.62, zc), Color(0.16, 0.2, 0.12))
-			for sx: float in [-1.6, 0.0, 1.6]:
-				_limb(_stage, Vector3(sx, -0.12, -z0 + 0.5), Vector3(sx, -0.12, -z1 - 0.5), 0.13, 0.13, Color(0.36, 0.28, 0.2), 8)
-			var n := int((z1 - z0) / 0.2)
-			for k in n:
-				var kz := -z0 - 0.1 - k * 0.2
-				var lg := _limb(_stage, Vector3(-ROAD_HALF - 0.1 + (0.08 if k % 3 == 0 else 0.0), 0.0, kz), Vector3(ROAD_HALF + 0.1 - (0.1 if k % 4 == 0 else 0.0), 0.0, kz), 0.095, 0.085,
-					Color(0.56, 0.47, 0.36) if k % 2 == 0 else Color(0.5, 0.42, 0.32), 8)
-				lg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			for sx: float in [-1.0, 1.0]:
-				_limb(_stage, Vector3(sx * (ROAD_HALF - 0.05), 0.14, -z0), Vector3(sx * (ROAD_HALF - 0.05), 0.14, -z1), 0.08, 0.08, Color(0.4, 0.32, 0.23), 8)
+		for sx: float in [-1.6, 0.0, 1.6]:
+			_limb(_stage, Vector3(sx, -0.16, -z0 + 0.6), Vector3(sx, -0.16, -z1 - 0.6), 0.15, 0.14, Color.WHITE, 10).material_override = kuori[1]
+		var m := int((z1 - z0) / 0.2)
+		for k in m:
+			var kz := -z0 - 0.1 - k * 0.2
+			var vino := _rng.randf_range(-0.03, 0.03)
+			var lg := _limb(_stage, Vector3(-ROAD_HALF - _rng.randf_range(0.02, 0.3), _rng.randf_range(-0.015, 0.012), kz - vino), Vector3(ROAD_HALF + _rng.randf_range(0.02, 0.3), _rng.randf_range(-0.015, 0.012), kz + vino),
+				_rng.randf_range(0.09, 0.1), _rng.randf_range(0.08, 0.09), Color.WHITE, 10)
+			lg.material_override = kuori[k % 3]
+		for sx: float in [-1.0, 1.0]:
+			_limb(_stage, Vector3(sx * (ROAD_HALF - 0.05), 0.15, -z0 + 0.1), Vector3(sx * (ROAD_HALF - 0.05), 0.15, -z1 - 0.1), 0.085, 0.075, Color.WHITE, 10).material_override = kuori[1]
 
 
-## Oulujärven ranta: hiekka, vesi, laituri, pitkä tervavene ja vastaanottajat.
+## Oulujärven ranta: laituri, pitkä tervavene ja vastaanottajat (hiekka ja vesi: keisarin_maisema.gd).
 func _build_shore() -> void:
-	_box(_stage, Vector3(180.0, 0.2, 14.0), Vector3(0, -0.085, -(LEN + 3.0)), Color(0.78, 0.7, 0.5))
-	var water := _box(_stage, Vector3(900.0, 0.1, 500.0), Vector3(0, -0.12, -(LEN + 258.0)), Color(0.22, 0.4, 0.58))
-	var wm := B.mat(Color(0.24, 0.42, 0.6))
-	wm.roughness = 0.12
-	wm.metallic = 0.25
-	water.material_override = wm
 	# Laituri tien jatkeena.
-	var z0 := LEN + 6.0
-	for k in 20:
-		_box(_stage, Vector3(2.4, 0.06, 0.42), Vector3(0, 0.32, -(z0 + k * 0.45)), Color(0.6, 0.52, 0.4) if k % 2 == 0 else Color(0.55, 0.47, 0.36))
-	for k in 4:
-		for sx: float in [-1.1, 1.1]:
-			B.mesh(_stage, B.cyl(0.09, 0.09, 1.2, 8), Vector3(sx, -0.1, -(z0 + 0.5 + k * 2.7)), Color(0.36, 0.3, 0.22))
-	# Tervavene laiturin vieressä: pitkä, kapea ja tervattu, keula ja perä nousevat.
-	var boat := Node3D.new()
-	boat.position = Vector3(2.9, 0.0, -(z0 + 4.5))
-	_stage.add_child(boat)
-	_ball(boat, Vector3(0, 0.05, 0), Vector3(0.75, 0.42, 5.2), Color(0.2, 0.13, 0.08), 16)
-	_ball(boat, Vector3(0, 0.2, 0), Vector3(0.62, 0.3, 4.9), Color(0.33, 0.24, 0.15), 16)
+	var lankut: Array[ShaderMaterial] = []
+	for c: Color in [Color(0.58, 0.53, 0.44), Color(0.5, 0.46, 0.39)]:
+		lankut.append(B.shader_mat("res://shaders/lauta.gdshader", {"vari": c, "akseli": Vector3.RIGHT, "karheus": 0.9}))
+	# Alkaa vesirajasta heti pysähtyneen hevosen edestä: luiska hiekalta kannelle, sitten vaakaan veden päällä.
+	var z0 := LEN - 2.4
+	for k in 28:
+		var nousu := minf(k / 4.0, 1.0)
+		var lankku := _box(_stage, Vector3(2.4 + _rng.randf_range(-0.08, 0.08), 0.06, 0.43),
+			Vector3(_rng.randf_range(-0.03, 0.03), lerpf(-0.02, 0.32, nousu), -(z0 + k * 0.45)), Color.WHITE)
+		lankku.material_override = lankut[k % 2]
+		if k < 4:
+			lankku.rotation.x = atan(0.34 / 1.8)
 	for k in 5:
-		_box(boat, Vector3(1.15, 0.04, 0.22), Vector3(0, 0.36, -3.0 + k * 1.5), Color(0.5, 0.4, 0.27))
-	for sd: float in [-1.0, 1.0]:
-		_limb(boat, Vector3(sd * 0.3, 0.42, 1.0), Vector3(sd * 2.3, 0.1, 1.6), 0.03, 0.025, Color(0.55, 0.45, 0.3), 6)  # airot
+		for sx: float in [-1.1, 1.1]:
+			B.mesh(_stage, B.cyl(0.09, 0.09, 1.6, 8), Vector3(sx, -0.3, -(z0 + 1.9 + k * 2.55)), Color(0.36, 0.3, 0.22))
+	Maisema.tervavene(_stage, Vector3(2.15, Maisema.VESI_Y, -(z0 + 9.4)))
 	# Vastaanottajat rannalla: nimismies ja kaksi soutajaa, kumarassa tien molemmin puolin.
 	_bystander(Vector3(-3.0, 0, -(LEN - 6.0)), Color(0.12, 0.14, 0.25), false, true)
 	_bystander(Vector3(3.1, 0, -(LEN - 4.5)), Color(0.5, 0.47, 0.42), false, true)
@@ -471,110 +350,49 @@ func _build_shore() -> void:
 
 # --- Hevonen ----------------------------------------------------------------------------------------------------------
 
-## Suomenhevonen (rautias, liinaharja) umpinaisista paloista; origo maassa rungon keskikohdan alla, katse -Z.
-## Jalat: lonkka- ja polvinivel solmuina (ravi animoidaan _sync:ssä). Valjaat: länget, luokki, aisat, mahavyö ja suitset.
+## Suomenhevonen valjaineen (hevonen.gd); origo maassa rungon keskikohdan alla, katse -Z. Jalat: lonkka- ja polvinivel solmuina
+## (ravi animoidaan _sync:ssä).
 func _build_horse() -> void:
 	_horse = Node3D.new()
 	_horse.position = Vector3(0, 0, -HORSE_Z)
 	_rig.add_child(_horse)
-	var h := _horse
-	_ball(h, Vector3(0, 1.15, 0.0), Vector3(0.31, 0.34, 0.76), CHESTNUT, 16)
-	_ball(h, Vector3(0, 1.17, -0.5), Vector3(0.3, 0.36, 0.34), CHESTNUT, 14)
-	_ball(h, Vector3(0, 1.2, 0.48), Vector3(0.33, 0.36, 0.38), CHESTNUT, 14)
-	_limb(h, Vector3(0, 1.28, -0.66), Vector3(0, 1.86, -1.12), 0.21, 0.13, CHESTNUT, 12)
-	# Pää omana solmunaan (nyökkää ravin tahdissa): kallo, turpa, korvat, silmät, läsi ja otsatukka.
-	_head = Node3D.new()
-	_head.position = Vector3(0, 1.88, -1.1)
-	h.add_child(_head)
-	_limb(_head, Vector3(0, 0.02, 0.0), Vector3(0, -0.3, -0.42), 0.14, 0.085, CHESTNUT, 12)
-	_ball(_head, Vector3(0, 0.02, 0.02), Vector3(0.14, 0.15, 0.16), CHESTNUT, 12)
-	_ball(_head, Vector3(0, -0.31, -0.43), Vector3(0.088, 0.085, 0.1), CHESTNUT.darkened(0.25), 10)
-	_box(_head, Vector3(0.05, 0.02, 0.34), Vector3(0, -0.075, -0.2), Color(0.95, 0.93, 0.88), Vector3(-36.0, 0, 0))  # läsi
+	var osat: Dictionary = Hevonen.rakenna(_horse)
+	_head = osat.paa
+	_tail = osat.hanta
+	_legs = osat.jalat
+	# Aisat kiesien keulasta luokin tyveen: paikka lasketaan joka ruudussa (_aisat_paikoilleen).
+	var aisa := B.shader_mat("res://shaders/lauta.gdshader", {"vari": Color(0.5, 0.36, 0.22), "akseli": Vector3.UP})
 	for sd: float in [-1.0, 1.0]:
-		B.mesh(_head, B.cyl(0.0, 0.04, 0.13, 8), Vector3(sd * 0.075, 0.19, 0.05), CHESTNUT, Vector3(-8.0, 0, sd * -12.0))
-		_ball(_head, Vector3(sd * 0.115, -0.03, -0.12), Vector3(0.026, 0.03, 0.03), Color(0.06, 0.04, 0.03), 8)
-		_ball(_head, Vector3(sd * 0.04, -0.34, -0.5), Vector3(0.016, 0.014, 0.014), Color(0.08, 0.05, 0.04), 6)  # sieraimet
-	_ball(_head, Vector3(0, 0.1, -0.1), Vector3(0.05, 0.05, 0.09), FLAXEN, 8)  # otsatukka
-	# Suitset: turpahihna, poskihihnat ja niskahihna.
-	var nb := MeshInstance3D.new()
-	var nbm := TorusMesh.new()
-	nbm.inner_radius = 0.095
-	nbm.outer_radius = 0.115
-	nb.mesh = nbm
-	nb.material_override = B.mat(LEATHER)
-	nb.position = Vector3(0, -0.2, -0.28)
-	nb.rotation_degrees = Vector3(54.0, 0, 0)
-	_head.add_child(nb)
-	for sd: float in [-1.0, 1.0]:
-		_limb(_head, Vector3(sd * 0.11, -0.2, -0.27), Vector3(sd * 0.14, 0.08, 0.04), 0.012, 0.012, LEATHER, 6)
-	# Harja niskasta säkään ja häntä omana solmunaan.
-	# Harja kaulan yläpintaa pitkin (kaulan akseli nousee 52° eteen; yläpinta on akselista säteen verran ylös-taakse)
-	# ja valuu hieman oikealle.
-	for k in 8:
-		var t := k / 7.0
-		var ax := Vector3(0, 1.28, -0.66).lerp(Vector3(0, 1.86, -1.12), t)
-		var rr := lerpf(0.21, 0.13, t)
-		_box(h, Vector3(0.06, 0.07, 0.13), ax + Vector3(0, 0.62, 0.78) * (rr + 0.02), FLAXEN, Vector3(52.0, 0, 0))
-		_box(h, Vector3(0.03, 0.14, 0.12), ax + Vector3(0, 0.62, 0.78) * (rr - 0.04) + Vector3(0.07, 0, 0), FLAXEN.darkened(0.06), Vector3(52.0, 0, 20.0))
-	_tail = Node3D.new()
-	_tail.position = Vector3(0, 1.4, 0.82)
-	h.add_child(_tail)
-	_limb(_tail, Vector3.ZERO, Vector3(0, -0.34, 0.2), 0.06, 0.075, FLAXEN, 8)
-	_limb(_tail, Vector3(0, -0.34, 0.2), Vector3(0, -0.92, 0.26), 0.075, 0.03, FLAXEN, 8)
-	# Jalat: [x, z, vaihe, etujalka]. Ravi: vastakkaiset parit samassa tahdissa.
-	for l: Array in [[-0.2, -0.5, 0.0, true], [0.2, -0.5, PI, true], [-0.2, 0.52, PI, false], [0.2, 0.52, 0.0, false]]:
-		var front: bool = l[3]
-		var hip := Node3D.new()
-		hip.position = Vector3(l[0], 1.02 if front else 1.06, l[1])
-		h.add_child(hip)
-		_limb(hip, Vector3.ZERO, Vector3(0, -0.5, 0), 0.105 if front else 0.13, 0.065, CHESTNUT, 10)
-		_ball(hip, Vector3(0, 0.02, 0), Vector3(0.12, 0.2, 0.17) if front else Vector3(0.14, 0.24, 0.2), CHESTNUT, 10)
-		var knee := Node3D.new()
-		knee.position = Vector3(0, -0.5, 0)
-		hip.add_child(knee)
-		_ball(knee, Vector3.ZERO, Vector3(0.068, 0.068, 0.068), CHESTNUT, 8)
-		_limb(knee, Vector3.ZERO, Vector3(0, -0.4, 0), 0.058, 0.048, CHESTNUT.darkened(0.12), 8)
-		_ball(knee, Vector3(0, -0.4, 0.02), Vector3(0.06, 0.07, 0.075), FLAXEN, 8)  # vuohiskarvat
-		B.mesh(knee, B.cyl(0.058, 0.072, 0.1, 10), Vector3(0, -0.47, -0.01), Color(0.16, 0.14, 0.12))
-		_legs.append([hip, knee, float(l[2]), front])
-	# Valjaat: länget kaulan tyvellä, mahavyö ja selkäremmi, luokki säkän yli ja aisakello.
-	var col := MeshInstance3D.new()
-	var cm := TorusMesh.new()
-	cm.inner_radius = 0.24
-	cm.outer_radius = 0.33
-	col.mesh = cm
-	col.material_override = B.mat(LEATHER)
-	col.position = Vector3(0, 1.3, -0.68)
-	col.rotation_degrees = Vector3(62.0, 0, 0)
-	col.scale = Vector3(0.95, 1.0, 1.15)
-	h.add_child(col)
-	var girth := MeshInstance3D.new()
-	var gm := TorusMesh.new()
-	gm.inner_radius = 0.325
-	gm.outer_radius = 0.36
-	girth.mesh = gm
-	girth.material_override = B.mat(LEATHER)
-	girth.position = Vector3(0, 1.15, -0.2)
-	girth.rotation_degrees = Vector3(90.0, 0, 0)
-	girth.scale = Vector3(0.95, 1.6, 1.02)
-	h.add_child(girth)
-	_box(h, Vector3(0.3, 0.05, 0.22), Vector3(0, 1.5, -0.2), Color(0.5, 0.12, 0.1))  # selusta
-	var prev := Vector3.ZERO
-	for k in 13:
-		var a := PI * k / 12.0
-		var p := Vector3(cos(a) * 0.47, 1.12 + sin(a) * 0.98, -0.66)
-		if k > 0:
-			_limb(h, prev, p, 0.034, 0.034, Color(0.62, 0.16, 0.1) if k % 2 == 0 else Color(0.8, 0.62, 0.2), 8)
-		prev = p
-	_ball(h, Vector3(0, 1.97, -0.66), Vector3(0.055, 0.065, 0.055), Color(0.78, 0.62, 0.22), 8)  # aisakello
-	# Aisat kiesien keulasta luokin tyveen (hevosen kehyksessä kiesien keula on z = HORSE_Z - 0.75).
-	for sd: float in [-1.0, 1.0]:
-		_limb(h, Vector3(sd * 0.47, 1.12, -0.66), Vector3(sd * 0.5, 0.95, HORSE_Z - 0.7), 0.035, 0.04, Color(0.42, 0.3, 0.18), 8)
-		_limb(h, Vector3(sd * 0.36, 1.2, -0.3), Vector3(sd * 0.48, 1.08, -0.3), 0.015, 0.015, LEATHER, 6)
+		var m := _limb(_rig, Vector3.ZERO, Vector3(0, _aisan_pituus(), 0), 0.032, 0.04, Color.WHITE, 12)
+		m.material_override = aisa
+		_aisat.append(m)
 	for i in 2:
-		var r := B.mesh(_rig, B.cyl(0.008, 0.008, 1.0, 6), Vector3.ZERO, LEATHER)
+		var r := B.mesh(_rig, B.cyl(OHJAS_R, OHJAS_R, 1.0, 8), Vector3.ZERO, LEATHER)
 		r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_reins.append(r)
+
+
+func _aisan_pituus() -> float:
+	return (AISA_ETU + Vector3(0, 0, -HORSE_Z)).distance_to(AISA_TAKA)
+
+
+## Aisa luokin tyvestä (hevosen kehys) kiesien keulaan (kiesien kehys), joten kallistuvat kiesit eivät irtoa aisoista.
+## Kun kiesit kaatuvat, ylös nousevan puolen aisa irtoaa ja sen takapää putoaa maahan hevosen viereen: kiesien mukana se
+## kulkisi hevosen lautasten läpi.
+func _aisat_paikoilleen() -> void:
+	for i in 2:
+		var sd := -1.0 if i == 0 else 1.0
+		var a: Vector3 = _horse.transform * (AISA_ETU * Vector3(sd, 1, 1))
+		var b: Vector3 = _cart.transform * (AISA_TAKA * Vector3(sd, 1, 1))
+		if signf(_roll) == -sd:
+			b.x = sd * maxf(sd * b.x, 0.36)
+			if _phase == "kaatui":
+				var maa := a + Vector3(sd * 0.12, 0.04 - a.y, 0)
+				maa.z += sqrt(maxf(0.0, pow(_aisan_pituus(), 2.0) - (maa - a).length_squared()))
+				b = b.lerp(maa, smoothstep(deg_to_rad(15.0), deg_to_rad(32.0), absf(_roll)))
+		var bs := _basis_y(b - a)
+		bs.y *= a.distance_to(b) / _aisan_pituus()
+		_aisat[i].transform = Transform3D(bs, (a + b) * 0.5)
 
 
 # --- Kiesit ja matkustajat --------------------------------------------------------------------------------------------
@@ -653,9 +471,25 @@ func _build_cart() -> void:
 	_driver.play("Sitting_Idle", 0.0)
 	Looks.add_felt_hat(_driver, Color(0.24, 0.21, 0.18))
 	for lr: String in ["_l", "_r"]:
-		var grip: Dictionary = Ote.solve(_driver, lr, 0.012)
-		if not grip.is_empty():
-			_driver.set_grip(lr, grip.rots)
+		var ote := {"sivuava": true}
+		var grip: Dictionary = Ote.solve(_driver, lr, OHJAS_R, ote, Ote.fit(_driver, lr, OHJAS_R, ote))
+		_driver.set_grip(lr, grip.rots)
+		_ohjasote.append(grip)
+		# Ohjas kulkee nyrkin läpi pikkurillin puolelta peukalon yli, ja pää roikkuu nyrkin edessä.
+		var paa := Node3D.new()
+		_driver.add_child(paa)
+		var sis := -0.02 if lr == "_r" else 0.02
+		var kaari := Curve3D.new()
+		kaari.bake_interval = 0.012
+		kaari.add_point(Vector3(0, NYRKKI - 0.004, 0), Vector3.ZERO, Vector3(0, 0.03, 0))
+		kaari.add_point(Vector3(sis, NYRKKI - 0.004, -0.055), Vector3(0, 0.03, 0.004), Vector3(0, -0.05, -0.006))
+		kaari.add_point(Vector3(sis * 1.6, -0.17, -0.048), Vector3(0, 0.06, -0.012))
+		var prev := Vector3(0, -NYRKKI, 0)
+		for q: Vector3 in kaari.get_baked_points():
+			_limb(paa, prev, q, OHJAS_R, OHJAS_R, LEATHER, 8)
+			_ball(paa, q, Vector3.ONE * OHJAS_R, LEATHER, 8)
+			prev = q
+		_ohjaspaa.append(paa)
 	# Keisari: tummanvihreä univormu (kaulus, epoletit, napit ja olkanauha istumisen jälkeen, _istuta) ja kaksikolkka.
 	var th := Node3D.new()
 	th.position = Vector3(0.28, SEAT_Y - 0.45, 0.28)
@@ -959,24 +793,31 @@ func _sync(delta: float) -> void:
 			hip.rotation.x = 0.42 * k * sin(ph)
 			knee.rotation.x = -0.95 * flex
 		else:
-			hip.rotation.x = -0.12 + 0.4 * k * sin(ph)
-			knee.rotation.x = 0.2 + 0.55 * flex
+			hip.rotation.x = 0.4 * k * sin(ph)
+			knee.rotation.x = 0.6 * flex
 	_horse.position.y = 0.035 * k * absf(sin(_trot))
 	_head.rotation.x = 0.05 * k * sin(_trot * 2.0)
 	_tail.rotation.z = 0.25 * sin(_t * 2.3)
 	_tail.rotation.x = -0.12 * k
+	_aisat_paikoilleen()
 	# Ajajan kädet ohjaksilla (IK hahmon kehyksessä), ohjakset käsistä kuolaimiin. Ohjaus vetää toista ohjasta.
 	var pull := clampf(_xv / 2.5, -1.0, 1.0)
 	for i in 2:
 		var lr: String = ["_l", "_r"][i]
 		var s2 := -1.0 if i == 0 else 1.0
 		# Nyrkit vatsan edessä kyynärpäät koukussa, peukalo ylöspäin: matka olkapäästä jää käsivarren mittaa lyhyemmäksi.
+		# p = ohjaksen kohta nyrkin keskellä, akseli = pikkurillistä peukaloon.
 		var sh: Vector3 = _driver.bone_position("upperarm" + lr)
-		var hp := Vector3(s2 * 0.11 + 0.01, sh.y - 0.2 + (0.04 if s2 * pull > 0.2 else 0.0), sh.z - 0.38 + 0.08 * maxf(0.0, s2 * pull) + (0.04 if _v < 1.0 else 0.0))
+		var p := Vector3(s2 * 0.12, sh.y - 0.19 + (0.04 if s2 * pull > 0.2 else 0.0), sh.z - 0.465 + 0.08 * maxf(0.0, s2 * pull) + (0.04 if _v < 1.0 else 0.0))
+		var akseli := Vector3(-s2 * 0.2, 1.0, -0.15).normalized()
 		if _ajaja_istuu:
-			_driver.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, hp, sh + Vector3(s2 * 0.12, -0.5, 0.15))
-			_driver.set_ik_orient("arm" + lr, Pose.palm_basis(_driver, lr, Vector3(0, -0.2, -1), Vector3(-s2, 0, 0)), 1.0)
-		var a: Vector3 = _cart.transform * (_dh.transform * (_driver.transform * (_driver.bone_position("hand" + lr) + Vector3(-s2 * 0.02, -0.035, -0.07))))
+			var kt := Ote.kasi(_ohjasote[i], p, akseli, Vector3(-s2, 0, 0), Vector3(0, -0.2, -1))
+			_driver.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, kt.origin, sh + Vector3(s2 * 0.35, -0.5, 0.1))
+			_driver.set_ik_orient("arm" + lr, kt.basis, 1.0)
+		_ohjaspaa[i].visible = _ajaja_istuu
+		_ohjaspaa[i].position = p
+		_ohjaspaa[i].quaternion = Quaternion(Vector3.UP, akseli)
+		var a: Vector3 = _cart.transform * (_dh.transform * (_driver.transform * (p - akseli * NYRKKI)))
 		var b: Vector3 = _horse.transform * (_head.transform * Vector3(s2 * 0.1, -0.24, -0.33))
 		var bs := _basis_y(b - a)
 		bs.y *= a.distance_to(b)

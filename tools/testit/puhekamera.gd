@@ -128,6 +128,30 @@ func run() -> void:
 		w.look_at(Vector3(m.santtu.global_position.x, w.global_position.y, m.santtu.global_position.z), Vector3.UP)
 		await _frames(10)
 		await _puhe("santtu_" + k[0], "santtu", m.santtu)
+	# Kaisuan isäntä pihassaan ja Eila kauppa-auton luukulla.
+	m.finish_farm()
+	main.quests.heard["m_kaisua"] = true
+	var kk: Node3D = m.kaisua
+	w.global_position = kk.to_global(kk.site.isanta[0] + Vector3(2.0, 0.2, 0.0))
+	await _frames(20)
+	await _puhe("isanta", "isanta_kaisua", kk.isanta)
+	var ka: Node3D = main.kauppa_auto
+	w.global_position = m.porch_pos(6.0)
+	ka.come()
+	Engine.time_scale = 6.0
+	var t0 := Time.get_ticks_msec()
+	while ka.state != "parked" and Time.get_ticks_msec() - t0 < 60000:
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+	if ka.state == "parked":
+		var hp: Vector3 = m.to_global(ka.hatch_pos())
+		w.global_position = hp + Vector3(0, 0.3, 0)
+		await _frames(30)
+		await _puhe("eila", "kauppa_auto", ka.seller)
+	else:
+		print("PUHEKAMERA ei tarkistettu: kauppa-auto ei tullut (%s)" % ka.state)
+	w.global_position = m.santtu.global_position + Vector3(1.4, 0.1, 0.8)
+	await _frames(10)
 	# Viesti odottaa puheikkunan yli (V-626).
 	main._msg_queue.clear()
 	var pitka := "Ämpäri täyttyi. Vie marjat ostajalle Vaalan K-Marketin pihalle ennen kello viittä, tai anna ne Eilalle kauppa-autoon. Roskat kannattaa perata pois ensin."

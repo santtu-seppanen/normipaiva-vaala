@@ -9,6 +9,7 @@ extends Node3D
 ## Kävely player_walker.gd:llä ylhäältä kuvattuna (kamera +Z:n puolelta, etuseinä matala). Paikallinen -Z = takaseinä
 ## ja baaritiski, ovi +X-etunurkassa (portaat kadulle). Tiski, tanssi ja pajatso -> acted (main.gd), muut täällä.
 
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Baaripelit := preload("res://scripts/baaripelit.gd")
 const B := preload("res://scripts/build.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
@@ -34,6 +35,7 @@ const POLE := Vector3(-5.6, 0, -0.6)
 const STRIPPARI_LOOK := {"model": "female", "mpfb_kind": "f_strippari", "shirt": Color(0.05, 0.03, 0.05), "pants": Color(0.05, 0.03, 0.05),
 	"shoes": Color(0.05, 0.03, 0.05), "string_bikini": true, "shoe": "sandaali", "glam": true, "glam_hat": false, "bust": 1.8, "bulk": -0.15,
 	"skin": Color(1.0, 0.95, 0.9), "hair": "Hair_Long", "hair_color": Color(0.95, 0.84, 0.58), "height": 1.7, "shine": 0.95, "body_hair_amt": 0.0,
+	"kuka": "tiffany",  # kasvot ja ilmeet (ilmeet.gd, docs/ilmeet.md): lavalla, kuristuksessa ja kabinetissa
 	"kampaus": "permis",  # ysärin permanentti lapaluille (kampaus.gd)
 	"kulmat": Color(0.3, 0.2, 0.12), "ripset": Color(0.03, 0.025, 0.025), "silmat": Color(0.2, 0.55, 0.45),
 	# Lavameikki: pinkki huulipuna, sininen luomiväri ja pinkit kynnet.
@@ -146,6 +148,8 @@ func ensure_built() -> void:
 	musiikki = Baarimusiikki.new()
 	musiikki.kind = kind
 	add_child(musiikki)
+	if stage_snake != null:
+		stage_snake.tahti = musiikki.tahti  # koreografia soivan biisin tahtiin (puolitahti)
 	walker = Walker.new()
 	walker.alusta = "tile"
 	walker.position = spots.ovi[0]
@@ -191,6 +195,7 @@ func say(who: Node3D, text: String, t := 3.6) -> void:
 	var b: Label3D = _bubbles[who]
 	b.text = text
 	b.set_meta("t", t)
+	Ilmeet.repliikki(who, text)  # kasvot (tanssija): suu liikkuu ja ilme repliikistä
 	if not _dancers.has(who):
 		who.play("Sitting_Talking" if who.has_meta("sitting") else "Idle_Talking", 0.3)
 
@@ -809,10 +814,10 @@ func _build_people() -> void:
 				_seat(looks[i], seats[i][0], seats[i][1], sofa, seats[i][2] if (seats[i] as Array).size() > 2 else null)
 		"kympin_paikka":
 			bartender = _stand({"model": "female", "shirt": Color(0.5, 0.15, 0.2), "pants": Color(0.2, 0.2, 0.25), "shoes": Color(0.15, 0.12, 0.1),
-				"hair": "Hair_Buns", "hair_color": Color(0.75, 0.72, 0.68), "height": 1.62, "belly": 0.5}, Vector3(0.6, 0, bz), Vector3(0, 0, 1))
+				"hair": "Hair_Buns", "iakas": true, "hair_color": Color(0.75, 0.72, 0.68), "height": 1.62, "belly": 0.5}, Vector3(0.6, 0, bz), Vector3(0, 0, 1))
 			var looks := [Looks.GRANDPAS[0], Looks.GRANDPAS[1],
 				{"shirt": Color(0.4, 0.45, 0.3), "pants": Color(0.25, 0.25, 0.3), "shoes": Color(0.15, 0.1, 0.08), "shoe": "tyokenka",
-					"hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "height": 1.76, "belly": 0.8}]
+					"hair": "Hair_Buzzed", "old": true, "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "height": 1.76, "belly": 0.8}]
 			for i in mini(seats.size(), looks.size()):
 				_seat(looks[i], seats[i][0], seats[i][1], false, seats[i][2] if (seats[i] as Array).size() > 2 else null)
 		"titty_twister":
@@ -828,6 +833,7 @@ func _build_people() -> void:
 			stage_snake = Kaarmetanssi.new()  # käärmetanssi pyyttonin kanssa
 			stage_snake.setup(stage_dancer)
 			stage_snake.land_target = _throw_target()
+			stage_snake.tanko = Vector3(POLE.x, STAGE_Y, POLE.z)  # tankokävely tangon ympäri
 			stage_snake.vaihe.connect(_on_show_vaihe)
 			kuristus = MakenKuristus.new()
 			add_child(kuristus)

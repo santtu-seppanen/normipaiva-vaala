@@ -34,6 +34,7 @@ const VARRET := {
 const PAIDAT := {
 	"t": {"paita": 1, "aukko": Vector2(0.026, 0.012)},
 	"pusero": {"paita": 7, "aukko": Vector2(0.040, 0.016)},
+	"mummo": {"paita": 7, "aukko": Vector2(0.004, 0.004), "pysty": -1.0},  # vanhan naisen pusero: pääntie kaulan juureen (vanhuus.gd)
 	"kaulus": {"paita": 2, "kaulus": true},
 	"ruutu": {"paita": 1, "kaulus": true},
 	"tyotakki": {"paita": 3, "kaulus": true},

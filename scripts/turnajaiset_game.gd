@@ -255,7 +255,7 @@ func _ratsastaja(look: Dictionary, col: Color, hattu: String, me: bool) -> Dicti
 	# Jalat tapeille ja vasen käsi ohjaustangon kahvalle (kilpi on remmeillä kyynärvarressa). Oikea käsi pitää peitsestä vinolla
 	# sylinteriotteella (ote.gd).
 	Mopo.pose_rider(ch)
-	var opts := {"oblique": 0.6}
+	var opts := {"oblique": 0.45, "sivuava": true}  # 0,6:lla etusormen kärki painui varteen 11 mm (ote_varret --vinot=0.6)
 	rd["ote"] = Ote.solve(ch, "_r", VARSI_R, opts, Ote.fit(ch, "_r", VARSI_R, opts))
 	ch.set_grip("_r", (rd.ote as Dictionary).rots)
 	ch.refresh_pose()
@@ -369,7 +369,7 @@ func _yleiso() -> void:
 		{"shirt": Color(0.9, 0.85, 0.3), "pants": Color(0.15, 0.15, 0.18), "hair": "Hair_Long", "hair_color": Color(0.12, 0.1, 0.08), "height": 1.74, "bulk": -0.6, "shoe": "lenkkari",
 			"tracksuit": {"a": Color(0.5, 0.1, 0.5), "b": Color(0.1, 0.6, 0.6)}},
 		{"model": "female", "shirt": Color(0.6, 0.75, 0.9), "pants": Color(0.35, 0.3, 0.25), "hair": "Hair_Long", "hair_color": Color(0.4, 0.25, 0.15), "height": 1.6, "bulk": 0.4, "shoe": "lenkkari"},
-		{"shirt": Color(0.3, 0.3, 0.33), "pants": Color(0.25, 0.3, 0.45), "jeans": true, "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.6), "height": 1.7, "bulk": 0.8, "shoe": "tyokenka", "glasses": true},
+		{"shirt": Color(0.3, 0.3, 0.33), "pants": Color(0.25, 0.3, 0.45), "jeans": true, "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.6, 0.6, 0.6), "height": 1.7, "bulk": 0.8, "shoe": "tyokenka", "glasses": true},
 		{"shirt": Color(0.75, 0.2, 0.15), "pants": Color(0.2, 0.25, 0.4), "jeans": true, "hair": "Hair_Long", "hair_color": Color(0.55, 0.35, 0.15), "height": 1.78, "bulk": -0.3, "shoe": "lenkkari"},
 	]
 	var paikat := [Vector2(-4.3, -3.2), Vector2(-4.6, -1.6), Vector2(-4.2, 0.2), Vector2(-4.7, 2.0), Vector2(4.4, -1.2), Vector2(4.2, 1.4)]

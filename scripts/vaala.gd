@@ -2523,7 +2523,7 @@ func _build_lava_kiosk_people() -> void:
 			"shoe": "lenkkari"},
 		{"model": "female", "shirt": Color(0.85, 0.3, 0.45), "pants": Color(0.2, 0.2, 0.3), "hair": "Hair_Long", "hair_color": Color(0.85, 0.7, 0.4), "height": 1.65,
 			"shoe": "sandaali"},
-		{"shirt": Color(0.3, 0.45, 0.25), "pants": Color(0.15, 0.15, 0.17), "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.6), "height": 1.75, "belly": 0.7,
+		{"shirt": Color(0.3, 0.45, 0.25), "pants": Color(0.15, 0.15, 0.17), "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.6, 0.6, 0.6), "height": 1.75, "belly": 0.7,
 			"shoe": "tyokenka"},
 	]
 	for i in looks.size():
@@ -2546,7 +2546,7 @@ func _build_lava_kiosk_people() -> void:
 			"shoe": "lenkkari"},
 		{"model": "female", "shirt": Color(0.95, 0.85, 0.3), "pants": Color(0.12, 0.12, 0.2), "hair": "Hair_Buns", "hair_color": Color(0.35, 0.2, 0.1), "height": 1.64,
 			"shoe": "lenkkari"},
-		{"shirt": Color(0.6, 0.15, 0.12), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_SimpleParted", "hair_color": Color(0.7, 0.7, 0.7), "height": 1.78, "belly": 0.8,
+		{"shirt": Color(0.6, 0.15, 0.12), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.7, 0.7, 0.7), "height": 1.78, "belly": 0.8,
 			"shoe": "tyokenka"},
 	]
 	for i in smokers.size():
@@ -5410,10 +5410,10 @@ func _build_tyokkari_queue(door: Vector2, out: Vector2) -> void:
 			"hair_color": Color(0.35, 0.25, 0.15), "height": 1.64, "shoe": "kavelykenka"},
 		{"shirt": Color(0.15, 0.2, 0.45), "pants": Color(0.25, 0.25, 0.28), "hair": "Hair_SimpleParted",
 			"hair_color": Color(0.15, 0.12, 0.1), "height": 1.82, "tracksuit": {"a": Color(0.15, 0.2, 0.55), "b": Color(0.9, 0.9, 0.9)}, "shoe": "lenkkari"},
-		{"shirt": Color(0.5, 0.45, 0.35), "pants": Color(0.3, 0.28, 0.22), "hair": "Hair_Buzzed", "beard": true, "hair_color": Color(0.55, 0.5, 0.45),
+		{"shirt": Color(0.5, 0.45, 0.35), "pants": Color(0.3, 0.28, 0.22), "hair": "Hair_Buzzed", "beard": true, "iakas": true, "hair_color": Color(0.55, 0.5, 0.45),
 			"height": 1.72, "belly": 0.5, "shoe": "kavelykenka"},
 		{"model": "female", "shirt": Color(0.75, 0.7, 0.55), "pants": Color(0.2, 0.25, 0.4), "hair": "Hair_Buns",
-			"hair_color": Color(0.6, 0.58, 0.55), "height": 1.6, "belly": 0.2, "shoe": "kavelykenka"},
+			"iakas": true, "hair_color": Color(0.6, 0.58, 0.55), "height": 1.6, "belly": 0.2, "shoe": "kavelykenka"},
 		{"shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.3, 0.35, 0.5), "hair": "Hair_Buzzed", "hair_color": Color(0.8, 0.7, 0.45),
 			"height": 1.76, "bulk": -0.5, "shoe": "lenkkari"},
 	]

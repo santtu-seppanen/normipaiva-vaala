@@ -720,6 +720,12 @@ const RATTI_R := 0.1775  # ratin kehän keskisäde (_cabin: TorusMesh 0,165–0,
 ## Istuimet säädetään kuin oikeassa autossa, jotta kyytiin mahtuu: "p" istuimen pinnan piste (korkeus ja pituussuunta),
 ## "nojaus" selkänojan kallistus taakse (rad, spine_01). Pään rako kattoon, jalat ja ratti: autossa_kuvat.tscn mittaa.
 const ISTUIMET := {
+	"civic": {  # vyö 0,88, katon ala 1,28, tuulilasi WS0 -0,90 (loiva), matala istuin
+		"kuski": {"p": Vector3(-0.34, 0.27, 0.32), "nojaus": 0.3},
+		"etu": {"p": Vector3(0.34, 0.26, 0.36), "nojaus": 0.38},
+		"lattia": 0.22,
+		"ratti": Vector3(-0.34, 0.86, -0.04),
+	},
 	"volvo": {
 		"kuski": {"p": Vector3(-0.36, 0.4, 0.02), "nojaus": 0.1},  # istuin alas (pää ei katon läpi), selkä vähän taakse: kädet yltävät rattiin
 		"etu": {"p": Vector3(0.36, 0.38, 0.06), "nojaus": 0.3},  # Sitting_Idle istuu pystyssä: istuin alas ja taakse, selkänoja taakse
@@ -1365,6 +1371,8 @@ static func henkiloauto(parent: Node3D, malli: String, color: Color, plate := ""
 			return volvo(parent, color, plate, true)
 		"pony":
 			return pony(parent, color, plate)
+		"civic":  # Sivikki-Timon (rallin vastustaja), ei MALLIT-listassa
+			return civic(parent, color, plate)
 		"horizon":  # ei MALLIT-listassa: liikenteeseen vasta, kun amikset ovat saaneet auton valmiiksi (#104, rikos/amikset.gd)
 			return horizon(parent, color, plate)
 	return saab(parent, color, plate)
@@ -1375,6 +1383,9 @@ static func henkiloauto(parent: Node3D, malli: String, color: Color, plate := ""
 ## alareuna) ja korkeus perässä, takalasin alareunan y, hattuhyllyn keskikohta, tuulilasin ala- ja yläreuna,
 ## puskurin keskikorkeus ja korkeus, B-pilari ja lasien leveys.
 const TUUNAUS_MITAT := {
+	"civic": {"side": 0.82, "belt": 0.88, "roof": 1.33, "front": -2.02, "back": 1.88, "deck_z": 1.80, "tail": 0.88, "ht_y": 0.93,
+		"hat_z": 1.42, "ws0": -0.90, "ws1": -0.07, "bump_y": 0.365, "bump_h": 0.35, "bp": 0.52, "glass_w": 1.36,
+		"siipi": Vector2(1.36, 1.5)},  # viistoperä: spoileri katon takareunassa
 	"saab": {"side": 0.81, "belt": 0.93, "roof": 1.42, "front": -2.16, "back": 2.30, "deck_z": 1.58, "tail": 0.97, "ht_y": 1.05,
 		"hat_z": 1.3, "ws0": -0.89, "ws1": -0.46, "bump_y": 0.42, "bump_h": 0.24, "bp": 0.24, "glass_w": 1.2},
 	"lada": {"side": 0.79, "belt": 0.92, "roof": 1.44, "front": -1.806, "back": 2.20, "deck_z": 1.34, "tail": 0.90, "ht_y": 0.98,
@@ -1383,7 +1394,7 @@ const TUUNAUS_MITAT := {
 		"hat_z": 1.32, "ws0": -0.75, "ws1": -0.31, "bump_y": 0.45, "bump_h": 0.22, "bp": 0.24, "glass_w": 1.44},
 }
 ## Tuulilasin tekstinauhat ja kylkiraitojen värit (keksittyjä: ei merkkejä eikä oikeita nimiä).
-const TUUNAUS_NAUHAT := ["KAINUU POWER", "BASSO", "JARNO & SANNA", "TURBO", "KAJAANI CITY"]
+const TUUNAUS_NAUHAT := ["KAINUU POWER", "BASSO", "JARNO & SANNA", "TURBO", "KAJAANI CITY", "VTEC TIMO"]
 const TUUNAUS_RAIDAT := [Color(1.0, 0.78, 0.05), Color(0.95, 0.15, 0.1), Color(0.97, 0.97, 0.97), Color(0.1, 0.65, 0.9)]
 
 
@@ -1440,6 +1451,9 @@ static func tuunaa(parent: Node3D, malli: String, variant := 0) -> Dictionary:
 		return lerpf(float(m.ht_y), float(m.tail), clampf((z - float(m.deck_z)) / maxf(float(m.back) - float(m.deck_z), 0.01), 0.0, 1.0))
 	var wz: float = float(m.back) - 0.2
 	var wy: float = deck_y.call(wz) + 0.16
+	if m.has("siipi"):
+		wy = (m.siipi as Vector2).x + 0.08
+		wz = (m.siipi as Vector2).y
 	for sx in [-1.0, 1.0]:
 		part(parent, B.boxm(Vector3(0.04, 0.18, 0.12)), Vector3(sx * 0.5, wy - 0.08, wz), black)
 	var wing := part(parent, B.boxm(Vector3(minf(side * 2.0 - 0.1, 1.45), 0.035, 0.26)), Vector3(0, wy + 0.01, wz + 0.02), black)
@@ -1515,7 +1529,7 @@ static func tuunaa(parent: Node3D, malli: String, variant := 0) -> Dictionary:
 	var tw: float = ThemeDB.fallback_font.get_string_size(txt.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
 	txt.pixel_size = minf(0.075 / 48.0, (bw - 0.1) / maxf(tw, 1.0))
 	band.add_child(txt)
-	return {"kaiuttimet": cones}
+	return {"kaiuttimet": cones, "nauha": band}
 
 
 ## Lada 2105 (Suomessa Lada 1500 S, 1980–2010) -Z-suuntaan: laatikkomainen 4-ovinen sedan n. 1,62 × 1,45 × 4,15 m
