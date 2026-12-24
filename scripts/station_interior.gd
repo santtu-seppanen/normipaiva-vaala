@@ -302,7 +302,7 @@ func _build_furniture() -> void:
 	S.laatikko(self, Vector3(1.96, 1.06, 0.004), Vector3(bx2, 2.2, -HALF.y + 0.062), K.hehku(Color(0.03, 0.05, 0.16), 0.5))
 	for i in 6:
 		S.laatikko(self, Vector3(1.9, 0.004, 0.002), Vector3(bx2, 2.55 - i * 0.155, -HALF.y + 0.065), B.mat(Color(0.16, 0.2, 0.36)))
-	_board = S.teksti(self, "LÄHTEVÄT JUNAT", Vector3(bx2, 2.2, -HALF.y + 0.068), 22, Color(1.0, 0.85, 0.2))
+	_board = S.teksti(self, "LÄHTEVÄT JUNAT", Vector3(bx2, 2.2, -HALF.y + 0.068), 31, Color(1.0, 0.85, 0.2), "naytto")
 	_board_px = _board.pixel_size
 	S.aseta(self, S.aikataulu("AIKATAULU", Vector2(0.62, 0.86), Color(0.05, 0.42, 0.26), 4), Vector3(-3.35, 1.78, -HALF.y))
 	# Kaakeliuuni takanurkassa viistosti huoneeseen päin.

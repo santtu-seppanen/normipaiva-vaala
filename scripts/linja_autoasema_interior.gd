@@ -352,12 +352,11 @@ func _build_counter() -> void:
 		S.laatikko(self, Vector3(0.05, 1.59, 0.08), Vector3(bx + s * 1.225, 2.08, bz + 0.04), alu)
 	_kyltti("LÄHTEVÄT VUOROT", Vector3(bx, 3.02, bz + 0.03), ETEEN, MH_BLUE, Color.WHITE, 0.2, 30)
 	# Vasen tasaus ankkuroituu sijaintiin (ei rivitystä): teksti alkaa levyn vasemmasta reunasta.
-	_board = B.label(self, "", Vector3(bx - 1.1, 2.08, bz + 0.06), 26, Color(1.0, 0.85, 0.2))
+	_board = B.label(self, "", Vector3(bx - 1.1, 2.08, bz + 0.06), 39, Color(1.0, 0.85, 0.2))
 	_board.pixel_size = 0.0045  # 2,3 m levy: 27 merkin rivi mahtuu
 	_board.outline_size = 0
 	_board.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_board.font = SystemFont.new()
-	(_board.font as SystemFont).font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace"])
+	_board.font = Kyltit.fontti("naytto")
 	# Aikataulut, ilmoitustaulu ja julisteet
 	for q: Array in [[3.45, 1], [3.45 + 4.55, 2]]:
 		S.aseta(self, S.aikataulu("PIKAVUOROT" if q[1] == 1 else "PAIKALLISLIIKENNE", Vector2(0.72, 0.98), MH_BLUE if q[1] == 1 else Color(0.05, 0.42, 0.26), q[1]), Vector3(q[0], 1.9, -SISA.y))
