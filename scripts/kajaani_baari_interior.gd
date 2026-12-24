@@ -347,6 +347,7 @@ func _build_room() -> void:
 		aukot["vasen"] = MARILYN_IKKUNAT.map(_ikkuna_aukko)
 	elif kind == "kympin_paikka":
 		aukot["oikea"] = KYMPPI_IKKUNAT.map(_ikkuna_aukko) + aukot["oikea"]
+		aukot["taka"] = [[SISA.x + 6.4 - 0.425, SISA.x + 6.4 + 0.425, 0.0, 2.05]]
 	S.huone(self, SISA, wh, lattia, seina, aukot, lista)
 	if kind != "domino":  # kattolista
 		for q: Array in [[Vector2(-SISA.x, -SISA.y), Vector2(SISA.x, -SISA.y)], [Vector2(SISA.x, -SISA.y), Vector2(SISA.x, SISA.y)],
@@ -561,7 +562,7 @@ func _build_domino() -> void:
 	var putki := S.loisteputki(1.25, Color(0.9, 0.95, 1.0))
 	putki.set_meta("liikkuu", true)
 	_putket = putki.get_meta("putket")
-	S.aseta(self, putki, Vector3(-SISA.x, 2.2, -0.75), VAS)
+	S.aseta(self, putki, Vector3(-SISA.x, 2.2, -1.4), VAS)
 	S.aseta(self, S.loisteputki(1.25, Color(0.9, 0.95, 1.0)), Vector3(SISA.x, 2.2, 0.2), OIK)
 	_tube = _light(Vector3(0, wh - 0.4, 0.5), Color(0.9, 0.95, 1.0), 0.7, 9.0)
 	_light(Vector3(0, 2.1, -2.6), Color(1.0, 0.75, 0.45), 0.6, 6.0)
@@ -855,7 +856,7 @@ func _build_kympin() -> void:
 	_tv.width = 210.0
 	_tv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_pajatso(Vector3(HALF.x - 0.35, 0, -0.4))
-	S.aseta(self, S.ovi(0.85, 2.05, 0, Color(0.4, 0.24, 0.13), Color(0.3, 0.18, 0.1)), Vector3(6.4, 0, -SISA.y + 0.02))
+	S.aseta(self, S.ovi(0.85, 2.05, 0, Color(0.4, 0.24, 0.13), Color(0.3, 0.18, 0.1)), Vector3(6.4, 0, -SISA.y))
 	_kyltti("WC", Vector3(6.4, 2.28, -SISA.y), 0.35, Color(0.96, 0.9, 0.55), Color(0.6, 0.08, 0.06))
 	# Ikkunat kadulle +X-päädyssä sälekaihtimineen, patterit ja kukka alla.
 	for q: Array in KYMPPI_IKKUNAT:

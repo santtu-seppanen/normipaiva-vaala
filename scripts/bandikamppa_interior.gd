@@ -2,8 +2,8 @@ extends Node3D
 ## Nurmikadun bändikämppä (#52): kaupungin sivistystoimen nuorisotila Nurmikadulla (Lehtikangas), joka oli Kajaanin
 ## bändien päämaja noin kaksi vuosikymmentä (Yle 2012, Kainuun Sanomat 2006). Talo ei selvinnyt: pelissä Nurmikatu 3
 ## (arvaus, V-125). Kaupunki antoi tilat ilmaiseksi, soittimia sai säilyttää ja harjoitusvuorot varattiin listasta.
-## Sisäkuvia ei ole: asu on arvio (kellarimainen harjoitushuone, munakennolevyt seinillä, matot, rumpusetti, vahvistimet,
-## nojatuoli ja sohva, julisteet). Bändi Routasielu on keksitty (ei oikeaa bändiä).
+## Sisäkuvia ei ole: asu on arvio (kellarimainen harjoitushuone: maalattu tiili, munakennolevyt, matot, rumpusetti, vahvistimet,
+## sohva, kaapelikela pöytänä, julisteet). Kalusteet: sisustus.gd, kalusteet.gd, ravintola.gd, soittimet.gd. Bändi Routasielu on keksitty (ei oikeaa bändiä).
 ## Paikallinen +Z = ovi (matala etuseinä kävelykameraa varten), -Z = takaseinä, jonka edessä rumpusetti (soittaja katsoo
 ## +Z). main.gd: tila "in_bandi"; bändi -> keskustelu, lista -> varauslista, rummut -> rumpu_game.gd, ovi -> ulos.
 
@@ -12,10 +12,20 @@ const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
+const K := preload("res://scripts/kalusteet.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Ravintola := preload("res://scripts/ravintola.gd")
+const Soittimet := preload("res://scripts/soittimet.gd")
+const Kaljakori := preload("res://scripts/kaljakori.gd")
+const Ote := preload("res://scripts/ote.gd")
 
 const HALF := Vector2(4.5, 3.6)
 const WALL_H := 2.5
-const WALL_IN := 0.1
+const SISA := Vector2(4.4, 3.5)  # seinien sisäpinnat
+const IKKUNA_Z := 2.95  # kellarin ikkuna vasemmalla seinällä
+const ETEEN := Vector3(0, 0, 1)
+const VAS := Vector3(1, 0, 0)  # vasemman seinän esineiden etu
+const OIK := Vector3(-1, 0, 0)
 const KIT := Vector3(0.0, 0, -2.0)  # rumpusetin keskikohta (bassorumpu); jakkara takana -Z
 const THRONE := Vector3(0.0, 0.5, -2.95)  # rumpujakkaran istuinpinta, soittaja katsoo +Z
 const SNARE := Vector3(0.34, 0.72, -2.58)  # virvelin kalvon keskikohta (soittajan vasemmalla: +X, koska hän katsoo +Z)
@@ -50,7 +60,7 @@ var _shake := {}
 var _bubbles := {}
 var _enter_frame := -1
 var _sticks: Array[Node3D] = []
-var _hands_fit := false
+var _ikkunat: Array = []
 
 
 func ensure_built() -> void:
@@ -59,6 +69,7 @@ func ensure_built() -> void:
 	built = true
 	_build_room()
 	_build_gear()
+	S.yhdista(self)
 	_build_people()
 	walker = Walker.new()
 	walker.alusta = "linoleum"
@@ -74,6 +85,7 @@ func enter() -> void:
 	ensure_built()
 	for who in _bubbles:
 		_bubbles[who].text = ""
+	S.paivita_taivas(_ikkunat, S.kello_min(self))
 	active = true
 	busy = false
 	_enter_frame = Engine.get_process_frames()
@@ -195,8 +207,7 @@ func shake(kind: String) -> void:
 func _process(delta: float) -> void:
 	if not built:
 		return
-	if not _hands_fit:
-		_hands_fit = true
+	if active:
 		_fit_hands()
 	for who in _bubbles:
 		var b: Label3D = _bubbles[who]
@@ -240,45 +251,46 @@ func _process(delta: float) -> void:
 
 # --- Huone -------------------------------------------------------------------------------------------------------
 
+## Kellarihuone: maalattu tiiliseinä kahdessa värissä, maalattu betonilattia, munakennot takana ja sivuilla, putket, pieni kellarin
+## ikkuna ja patteri sohvan jatkona, ovi matalassa etuseinässä.
 func _build_room() -> void:
-	B.mesh(self, B.boxm(Vector3(40, 0.2, 40)), Vector3(0, -0.2, 0), Color(0.05, 0.05, 0.06))
-	# Harmaa betonilattia ja kaksi kulunutta mattoa (rumpumatto punainen, toinen ruskea).
-	B.mesh(self, B.boxm(Vector3(HALF.x * 2.0, 0.1, HALF.y * 2.0)), Vector3(0, -0.05, 0), Color(0.46, 0.45, 0.43))
-	B.mesh(self, B.boxm(Vector3(2.4, 0.012, 2.0)), Vector3(0, 0.006, -2.3), Color(0.5, 0.12, 0.1))
-	B.mesh(self, B.boxm(Vector3(2.4, 0.014, 0.08)), Vector3(0, 0.007, -1.33), Color(0.75, 0.6, 0.3))
-	B.mesh(self, B.boxm(Vector3(2.2, 0.012, 1.6)), Vector3(-2.9, 0.006, 1.4), Color(0.42, 0.3, 0.2))
-	var foam := _foam_material()
-	for w in [[Vector2(-HALF.x, -HALF.y), Vector2(HALF.x, -HALF.y)], [Vector2(-HALF.x, -HALF.y), Vector2(-HALF.x, HALF.y)],
-			[Vector2(HALF.x, -HALF.y), Vector2(HALF.x, HALF.y)]]:
-		B.wall(self, w[0], w[1], WALL_H, Color(0.62, 0.6, 0.56), WALL_H)
-	# Munakennolevyt (vaimennus) taka- ja sivuseinillä: varjostin tekee kuopat ja kohoumat.
-	for pane in [[Vector3(0, 1.3, -HALF.y + WALL_IN + 0.02), Vector3(HALF.x * 2.0 - 0.4, 2.1, 0.04), 0.0],
-			[Vector3(-HALF.x + WALL_IN + 0.02, 1.3, -0.4), Vector3(0.04, 2.1, HALF.y * 2.0 - 1.6), PI / 2.0],
-			[Vector3(HALF.x - WALL_IN - 0.02, 1.3, -1.4), Vector3(0.04, 2.1, 3.6), PI / 2.0]]:
-		var mi := B.mesh(self, B.boxm(pane[1]), pane[0], Color(0.32, 0.32, 0.34))
-		mi.material_override = foam
-	# Matala etuseinä ja ovi (kävelykamera näkee yli).
-	B.wall(self, Vector2(-HALF.x, HALF.y), Vector2(2.6, HALF.y), 0.55, Color(0.58, 0.56, 0.52), 0.55)
-	B.wall(self, Vector2(4.0, HALF.y), Vector2(HALF.x, HALF.y), 0.55, Color(0.58, 0.56, 0.52), 0.55)
-	var out_sign := B.sign_plate(self, "ULOS →", Color(0.1, 0.45, 0.2), Color.WHITE, 0.22, 34)
-	out_sign.position = Vector3(3.3, 0.8, HALF.y - 0.05)
-	out_sign.rotation.x = -0.6
-	# Katto ja loisteputket (kellarin valo, lämmin kohdevalo rumpujen päällä).
+	var tiili := K.tapetti(Color(0.74, 0.71, 0.63), Color(0.66, 0.63, 0.56), Color(0.58, 0.56, 0.5), 5, 0.27, 0.6, 1.02, Color(0.32, 0.41, 0.38))
+	var ik := Vector4(IKKUNA_Z, 0.9, 1.72, 0.46)  # z, leveys, alareuna, korkeus
+	S.huone(self, SISA, WALL_H, K.lattia(0, Color(0.44, 0.44, 0.42), Color(0.33, 0.33, 0.32), 0.5), tiili, {
+		"vasen": [[ik.x + SISA.y - ik.y / 2.0, ik.x + SISA.y + ik.y / 2.0, ik.z, ik.z + ik.w]],
+		"etu": [[2.6 + SISA.x, 4.0 + SISA.x, 0.0, 0.0]]}, Color(0.2, 0.22, 0.22), S.ETU_H, 0.07)
+	S.aseta(self, S.etuovi(1.4, Color(0.3, 0.33, 0.34), "NURMIKADULLE"), Vector3(3.3, 0, SISA.y), Vector3(0, 0, -1))
+	var ikk := S.ikkuna(ik.y, ik.w, 2, 1, Color(0.86, 0.85, 0.8))
+	S.aseta(self, ikk, Vector3(-SISA.x, ik.z, ik.x), VAS)
+	_ikkunat.append(ikk)
+	S.aseta(self, K.patteri(0.9, true), Vector3(-SISA.x, 0, 2.95), VAS)
+	# Katto näkyy vain alhaalta (yksipuolinen), pelikamera katsoo sen läpi.
 	var ceil := MeshInstance3D.new()
 	var cq := QuadMesh.new()
 	cq.size = HALF * 2.0
 	ceil.mesh = cq
 	ceil.position = Vector3(0, WALL_H, 0)
 	ceil.rotation_degrees.x = 90.0
-	ceil.material_override = B.mat(Color(0.7, 0.68, 0.64))
+	ceil.material_override = B.mat(Color(0.62, 0.6, 0.56))
+	ceil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ceil)
-	for lp: Vector3 in [Vector3(-2.2, 2.3, 1.2), Vector3(2.2, 2.3, 1.2), Vector3(0, 2.3, -1.0)]:
-		var l := OmniLight3D.new()
-		l.position = lp
-		l.omni_range = 6.0
-		l.light_energy = 0.6
-		l.light_color = Color(1.0, 0.95, 0.85)
-		add_child(l)
+	_munakennot()
+	# Putket takaseinän yläreunassa ja nurkassa: kaksi lämpöputkea, viemäri ja kannakkeet.
+	var valk := K.emali(Color(0.8, 0.78, 0.71))
+	for q: Array in [[2.42, 0.022, 0.06], [2.345, 0.022, 0.06]]:
+		K.putki(self, Vector3(-SISA.x + 0.05, q[0], -SISA.y + q[2]), Vector3(SISA.x - 0.14, q[0], -SISA.y + q[2]), q[1], valk, 14)
+	K.putki(self, Vector3(SISA.x - 0.09, 0, -SISA.y + 0.09), Vector3(SISA.x - 0.09, WALL_H, -SISA.y + 0.09), 0.055, K.emali(Color(0.5, 0.5, 0.48)), 20)
+	var e := S.Era.new()
+	for k in 5:
+		e.laatikko(Vector3(0.025, 0.14, 0.09), Vector3(-3.8 + k * 1.85, 2.385, -SISA.y + 0.045), Color(0.5, 0.5, 0.48))
+	for y: float in [0.5, 1.9]:
+		e.lierio(0.064, 0.064, 0.06, Vector3(SISA.x - 0.09, y, -SISA.y + 0.09), Color(0.42, 0.42, 0.4), Vector3.ZERO, 20)
+	e.valmis(self, "Putkien kannakkeet")
+	# Loisteputket sivuseinillä, yleisvalo ja lämmin kohdevalo rumpujen päällä.
+	S.aseta(self, S.loisteputki(1.25), Vector3(-SISA.x, 2.38, 0.9), VAS)
+	S.aseta(self, S.loisteputki(1.25), Vector3(SISA.x, 2.38, 1.5), OIK)
+	for lp: Vector3 in [Vector3(-2.2, 2.2, 1.2), Vector3(2.2, 2.2, 1.2), Vector3(0, 2.2, -1.0)]:
+		S.valo(self, lp, Color(1.0, 0.95, 0.85), 0.6, 6.0)
 	var spot_l := SpotLight3D.new()
 	spot_l.position = Vector3(0, 2.4, -0.6)
 	spot_l.rotation_degrees.x = -60.0
@@ -287,175 +299,520 @@ func _build_room() -> void:
 	spot_l.light_energy = 1.0
 	spot_l.light_color = Color(1.0, 0.85, 0.65)
 	add_child(spot_l)
-	# Julisteet takaseinän munakennojen yläpuolelle ei mahdu: sivuseinälle (keksityt keikat ja bändit).
-	var posters := [["ROUTASIELU\nLA Kaukametsä", Color(0.12, 0.1, 0.1), Color(0.95, 0.3, 0.2)],
-		["KAINUUN ROCK\n-KATSELMUS", Color(0.95, 0.85, 0.2), Color(0.1, 0.1, 0.1)],
-		["PAKKASYÖ\nkiertue", Color(0.2, 0.25, 0.5), Color(0.95, 0.95, 0.9)]]
-	for k in posters.size():
-		var ps: Array = posters[k]
-		var pl := B.sign_plate(self, ps[0], ps[1], ps[2], 0.24, 34, Color(0.9, 0.88, 0.82))
-		pl.position = Vector3(-HALF.x + WALL_IN + 0.06, 1.65, -2.6 + k * 1.35)
-		pl.rotation.y = PI / 2.0
-	# Varauslista oven vieressä oikealla seinällä (kaupungin lomake, viikon vuorot).
-	var lista := B.sign_plate(self, "NUORISOTILA · HARJOITUSVUOROT\nMA 17–20 Pakkasyö\nTI 18–21 VARATTU\nKE 17–22 Routasielu\nTO 18–21 Kuolleet Kärpäset\nPE vapaa · LA keikkapäivä",
-		Color(0.95, 0.94, 0.88), Color(0.12, 0.12, 0.15), 0.16, 22, Color(0.4, 0.4, 0.45))
-	lista.position = Vector3(HALF.x - WALL_IN - 0.04, 1.45, 1.6)
-	lista.rotation.y = -PI / 2.0
+	# Rumpumatto (kulunut itämainen) ja räsymatto sohvan edessä.
+	_itamainen(Vector3(0, 0, -2.3), Vector2(2.4, 1.95))
+	S.aseta(self, K.rasymatto(Vector2(2.1, 1.5), Color(0.5, 0.3, 0.2), Color(0.28, 0.36, 0.42), Color(0.76, 0.68, 0.5)), Vector3(-2.75, 0, 1.4))
+	_julisteet()
+	_varauslista(Vector3(SISA.x, 1.5, 1.6))
+	S.aseta(self, S.sahko(0), Vector3(SISA.x, 1.1, 2.62), OIK)
+	S.aseta(self, S.sahko(1), Vector3(SISA.x, 0.3, 0.7), OIK)
+	S.aseta(self, S.sammutin(), Vector3(SISA.x, 0.6, 3.1), OIK)
+	S.aseta(self, S.roskakori(0), Vector3(4.1, 0, 0.35))
+	_jouluvalot()
 
 
-## Munakennolevy: harmaa vaahto, kuoppien ja kohoumien varjo normaalikartasta (sin-kuvio tasossa).
+## Munakennolevyt oikeina 30 × 30 cm:n kennoina: pahvin sävy vaihtelee, muutama on irronnut tai vinossa. Kuopat tekee varjostin.
+func _munakennot() -> void:
+	var e := S.Era.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 52
+	var a := 0.3
+	for q: Array in [[Vector3(-4.2, 0.24, -SISA.y), Vector3(1, 0, 0), 28, 7], [Vector3(-SISA.x, 0.24, -3.45), Vector3(0, 0, 1), 19, 7],
+			[Vector3(SISA.x, 0.24, -3.15), Vector3(0, 0, 1), 11, 7]]:
+		var u: Vector3 = q[1]
+		var n := ETEEN if u.x > 0.5 else (OIK if q[0].x > 0.0 else VAS)
+		for i in int(q[2]):
+			for j in int(q[3]):
+				if rng.randf() < 0.025:
+					continue
+				var c: Color = [Color(0.5, 0.48, 0.44), Color(0.54, 0.5, 0.43), Color(0.45, 0.46, 0.46), Color(0.42, 0.47, 0.42)][rng.randi_range(0, 3) if rng.randf() < 0.5 else 0]
+				c = c.darkened(rng.randf_range(0.0, 0.14))
+				var p: Vector3 = q[0] + u * (i + 0.5) * a + Vector3(0, (j + 0.5) * a, 0) + n * 0.02
+				var kb := Basis(n, deg_to_rad(rng.randf_range(-1.6, 1.6) + (7.0 if rng.randf() < 0.02 else 0.0))) * Basis(Vector3.UP.cross(n), Vector3.UP, n)
+				e.b.add(B.boxm(Vector3(a - 0.006, a - 0.006, 0.036)), Transform3D(kb, p), c)
+	e.valmis(self, "Munakennot", _foam_material())
+
+
+## Munakenno: kohoumat 5 cm:n välein molempiin suuntiin, normaali kallistetaan pinnassa ja kuopat tummennetaan. Väri pisteväreistä.
 func _foam_material() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
 varying vec3 wp;
 varying vec3 wn;
 void vertex() { wp = VERTEX; wn = NORMAL; }
+vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 void fragment() {
-	vec2 q = abs(wn.z) > 0.5 ? wp.xy : wp.zy;
-	float f = 6.2831 / 0.1;
-	float hgt = sin(q.x * f) * sin(q.y * f);
-	vec2 g = vec2(cos(q.x * f) * sin(q.y * f), sin(q.x * f) * cos(q.y * f));
-	NORMAL_MAP = normalize(vec3(-g.x * 0.6, -g.y * 0.6, 1.0)) * 0.5 + 0.5;
-	NORMAL_MAP_DEPTH = 1.6;
-	ALBEDO = vec3(0.3, 0.3, 0.32) * (0.8 + 0.2 * hgt);
+	vec3 an = abs(wn);
+	vec2 q = an.z > 0.7 ? wp.xy : (an.x > 0.7 ? wp.zy : wp.xz);
+	float f = 6.2831 / 0.05;
+	float h = 0.5 + 0.5 * cos(q.x * f) * cos(q.y * f);
+	vec2 g = vec2(-sin(q.x * f) * cos(q.y * f), -cos(q.x * f) * sin(q.y * f)) * 0.75;
+	float kauko = clamp(1.6 - fwidth(q.x) * f * 0.45, 0.0, 1.0);
+	g *= kauko;
+	vec3 n = an.z > 0.7 ? normalize(wn - vec3(g, 0.0)) : (an.x > 0.7 ? normalize(wn - vec3(0.0, g.y, g.x)) : wn);
+	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
+	ALBEDO = lin(COLOR.rgb) * mix(0.72, mix(0.42, 1.05, smoothstep(0.05, 0.75, h)), kauko);
 	ROUGHNESS = 1.0;
+	SPECULAR = 0.1;
 }"""
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	return m
 
 
+## Itämainen matto: kuviollinen pohja, kolme reunanauhaa ja hapsut päissä.
+func _itamainen(at: Vector3, koko: Vector2) -> void:
+	var n := Node3D.new()
+	n.name = "Rumpumatto"
+	S.aseta(self, n, at)
+	var pun := Color(0.42, 0.1, 0.09)
+	S.laatikko(n, Vector3(koko.x, 0.007, koko.y), Vector3(0, 0.0035, 0), K.kangas(pun, 4, Color(0.7, 0.52, 0.3), Color(0.13, 0.16, 0.28), 0.12, 0.5))
+	var y := 0.007
+	for r: Array in [[0.0, 0.05, Color(0.13, 0.13, 0.22)], [0.05, 0.13, Color(0.62, 0.46, 0.27)], [0.18, 0.03, Color(0.13, 0.13, 0.22)]]:
+		var s: float = r[0]
+		var w: float = r[1]
+		var m := K.kangas(r[2], 2 if w > 0.1 else 5, Color(0.42, 0.1, 0.09), Color(0.16, 0.2, 0.3), 0.045, 0.4)
+		for t: float in [-1.0, 1.0]:
+			S.laatikko(n, Vector3(koko.x - 2.0 * s, 0.002, w), Vector3(0, y + 0.001, t * (koko.y / 2.0 - s - w / 2.0)), m)
+			S.laatikko(n, Vector3(w, 0.002, koko.y - 2.0 * s - 2.0 * w), Vector3(t * (koko.x / 2.0 - s - w / 2.0), y + 0.001, 0), m)
+	for t: float in [-1.0, 1.0]:
+		S.laatikko(n, Vector3(0.05, 0.003, koko.y * 0.98), Vector3(t * (koko.x / 2.0 + 0.025), 0.0015, 0), K.pitsi(Color(0.8, 0.74, 0.6), 0.014))
+
+
+## Keikkajulisteet vasemmalla seinällä kennojen päällä (keksityt keikat ja bändit) ja bändin lakana rumpujen takana.
+func _julisteet() -> void:
+	var x := -SISA.x + 0.04
+	for q: Array in [["ROUTASIELU", Color(0.12, 0.1, 0.1), Color(0.95, 0.3, 0.2), 0, Vector2(0.56, 0.8), -2.5, 1.5, 1.5],
+			["KAINUUN ROCK", Color(0.93, 0.78, 0.2), Color(0.97, 0.95, 0.9), 0, Vector2(0.5, 0.7), -1.82, 1.6, -2.0],
+			["PAKKASYÖ", Color(0.16, 0.22, 0.46), Color(0.92, 0.95, 1.0), 0, Vector2(0.5, 0.72), -1.2, 1.5, 1.0],
+			["KUOLLEET KÄRPÄSET", Color(0.2, 0.34, 0.2), Color(0.95, 0.92, 0.5), 0, Vector2(0.52, 0.7), -0.54, 1.62, 2.5]]:
+		var j: Node3D = S.aseta(self, K.juliste(q[0], q[1], q[2], q[3], q[4]), Vector3(x, q[6], q[5]), VAS)
+		j.rotate_object_local(Vector3(0, 0, 1), deg_to_rad(q[7]))
+	# Lakana: maalattu bändin nimi, laskokset ja naulat yläkulmissa.
+	var l := Node3D.new()
+	l.name = "Lakana"
+	S.aseta(self, l, Vector3(0, 1.98, -SISA.y + 0.05))
+	S.laatikko(l, Vector3(2.3, 0.56, 0.006), Vector3(0, 0, 0.004), K.kangas(Color(0.86, 0.83, 0.75), 5, Color.WHITE, Color.BLACK, 0.05, 0.5))
+	S.laatikko(l, Vector3(2.3, 0.02, 0.012), Vector3(0, 0.275, 0.006), K.kangas(Color(0.78, 0.75, 0.67), 5))
+	var t := S.teksti(l, BAND.to_upper(), Vector3(0, -0.01, 0.0085), 40, Color(0.5, 0.07, 0.07))
+	t.font = B.sys_font(PackedStringArray(["Impact", "DejaVu Sans Condensed", "Liberation Sans Narrow", "Arial Black"]), 800)
+	var e := S.Era.new()
+	for s: float in [-1.0, 1.0]:
+		e.lierio(0.012, 0.012, 0.012, Vector3(s * 1.12, 0.26, 0.012), Color(0.55, 0.55, 0.57), Vector3(90, 0, 0), 12)
+		e.laatikko(Vector3(1.9, 0.022, 0.001), Vector3(0, s * 0.215, 0.0076), Color(0.5, 0.07, 0.07), Vector3(0, 0, s * 0.4))
+	e.valmis(l, "Maalaus")
+
+
+## Varauslista korkkitaululla: kaupungin lomake ruudukkoineen, viikon vuorot, avainnauha ja muistilaput.
+func _varauslista(at: Vector3) -> void:
+	var n := Node3D.new()
+	n.name = "Varauslista"
+	S.aseta(self, n, at, OIK)
+	S.laatikko(n, Vector3(1.16, 0.86, 0.016), Vector3(0, 0, 0.008), K.kangas(Color(0.66, 0.47, 0.29), 0, Color(0.55, 0.38, 0.22), Color(0.42, 0.28, 0.16), 0.012))
+	for s: float in [-1.0, 1.0]:
+		S.puu(n, Vector3(1.2, 0.035, 0.026), Vector3(0, s * 0.43, 0.013), Color(0.62, 0.43, 0.25))
+		S.puu(n, Vector3(0.035, 0.825, 0.026), Vector3(s * 0.5825, 0, 0.013), Color(0.62, 0.43, 0.25))
+	var e := S.Era.new()
+	var p := Vector3(-0.14, 0.0, 0.0175)
+	var musta := Color(0.12, 0.13, 0.17)
+	e.laatikko(Vector3(0.66, 0.74, 0.001), p, Color(0.96, 0.95, 0.9))
+	e.laatikko(Vector3(0.6, 0.075, 0.001), p + Vector3(0, 0.255, 0.0006), Color(0.13, 0.32, 0.55))
+	S.teksti(n, "KAJAANI · NUORISOTILA", p + Vector3(0, 0.33, 0.0015), 4, musta)
+	S.teksti(n, "HARJOITUSVUOROT", p + Vector3(0, 0.255, 0.0022), 5, Color.WHITE)
+	var rivit := [["MA", "17–20", "Pakkasyö"], ["TI", "18–21", "VARATTU"], ["KE", "17–22", "Routasielu"], ["TO", "18–21", "Kuolleet Kärpäset"], ["PE", "", "vapaa"],
+		["LA", "", "keikkapäivä"], ["SU", "", "siivous!"]]
+	for i in rivit.size():
+		var y := 0.18 - i * 0.075
+		e.laatikko(Vector3(0.6, 0.0025, 0.001), p + Vector3(0, y - 0.0375, 0.0006), Color(0.45, 0.48, 0.55))
+		var kasin := Color(0.1, 0.16, 0.5) if i != 1 else Color(0.7, 0.12, 0.1)
+		for s in 3:
+			var l := S.teksti(n, rivit[i][s], p + Vector3([-0.285, -0.205, -0.055][s], y, 0.0015), 4, musta if s < 2 else kasin)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for x: float in [-0.3, -0.215, -0.07, 0.3]:
+		e.laatikko(Vector3(0.0025, 0.525, 0.001), p + Vector3(x, -0.045, 0.0006), Color(0.45, 0.48, 0.55))
+	# Muistilaput: "SIIVOA JÄLKESI", vahtimestarin numero ja irrotettavat liuskat ("myydään basso").
+	e.laatikko(Vector3(0.24, 0.17, 0.001), Vector3(0.4, 0.27, 0.0175), Color(0.97, 0.9, 0.45), Vector3(0, 0, -3))
+	S.teksti(n, "SIIVOA\nJÄLKESI!", Vector3(0.4, 0.27, 0.019), 5, Color(0.7, 0.1, 0.08)).rotation.z = deg_to_rad(-3.0)
+	e.laatikko(Vector3(0.22, 0.2, 0.001), Vector3(0.41, 0.02, 0.0175), Color(0.94, 0.94, 0.95), Vector3(0, 0, 2))
+	S.teksti(n, "MYYDÄÄN\nBASSO 800 MK", Vector3(0.41, 0.05, 0.019), 3, musta).rotation.z = deg_to_rad(2.0)
+	for k in 7:
+		if k != 2 and k != 5:
+			e.laatikko(Vector3(0.026, 0.06, 0.001), Vector3(0.32 + k * 0.03, -0.108 + k * 0.001, 0.0177), Color(0.94, 0.94, 0.95))
+	e.laatikko(Vector3(0.18, 0.13, 0.001), Vector3(0.4, -0.27, 0.0175), Color(0.82, 0.92, 0.85), Vector3(0, 0, -4))
+	for k in 4:
+		e.laatikko(Vector3(0.13 - 0.02 * (k % 2), 0.005, 0.001), Vector3(0.4, -0.235 - k * 0.022, 0.0187), Color(0.25, 0.25, 0.4), Vector3(0, 0, -4))
+	for q: Array in [[p + Vector3(-0.3, 0.35, 0), 0], [p + Vector3(0.3, 0.35, 0), 1], [Vector3(0.4, 0.34, 0.0175), 2], [Vector3(0.41, 0.108, 0.0175), 0], [Vector3(0.4, -0.215, 0.0175), 1]]:
+		e.pallo(0.009, q[0] + Vector3(0, 0, 0.004), [Color(0.8, 0.12, 0.1), Color(0.12, 0.3, 0.7), Color(0.1, 0.5, 0.25)][q[1]], Vector3(1, 1, 0.7))
+	e.valmis(n, "Laput")
+
+
+## Jouluvalot takaseinän yläreunassa: roikkuva vihreä johto ja värilliset kynttilälamput.
+func _jouluvalot() -> void:
+	var pts: Array[Vector3] = []
+	var varit := [Color(1.0, 0.25, 0.15), Color(1.0, 0.75, 0.2), Color(0.25, 0.8, 0.35), Color(0.3, 0.5, 1.0)]
+	for i in 49:
+		var u := i / 48.0
+		pts.append(Vector3(-4.1 + u * 7.9, 2.27 - 0.1 * absf(sin(u * PI * 5.0)), -SISA.y + 0.075))
+	K.putkiketju(self, pts, 0.004, B.mat(Color(0.08, 0.22, 0.12)), 6)
+	for k in 4:
+		var m := K.hehku(varit[k], 1.6)
+		for i in range(1 + k * 2, 48, 8):
+			S.osa(self, B.cyl(0.004, 0.011, 0.045, 10), pts[i] + Vector3(0, -0.024, 0.006), m, Vector3(180, 0, 0))
+
+
 # --- Soittimet ------------------------------------------------------------------------------------------------------
 
 func _build_gear() -> void:
-	var shell := Color(0.55, 0.08, 0.1)  # viininpunainen kuori
-	var chrome := Color(0.8, 0.8, 0.82)
-	var head := Color(0.93, 0.92, 0.88)
-	# Bassorumpu kyljellään soittajasta poispäin (+Z), etukalvossa bändin nimi.
+	_rumpusetti()
+	# Vahvistimet: kitaran nuppi ja kaappi vasemmalla, basson iso kaappi oikealla, laulukaiutin nurkassa.
+	S.aseta(self, Soittimet.vahvistin(Vector3(0.62, 0.5, 0.3), "KAJO"), Vector3(-2.3, 0, -2.95))
+	S.aseta(self, Soittimet.vahvistin(Vector3(0.6, 0.9, 0.4), "KAJO"), Vector3(2.2, 0, -2.85))
+	S.aseta(self, Ravintola.kaiutin(Vector3(0.45, 0.85, 0.4)), Vector3(3.75, 0, -2.85), Vector3(-0.35, 0, 1).normalized())
+	S.aseta(self, Ravintola.mikrofoni(1.5, Vector3(0.5, 0, -1.5)), Vector3(1.4, 0, -1.0))
+	# Johdot lattialla: kitara, basso ja jatkojohto pistorasioineen, vyyhti vahvistimen vieressä.
+	var jm := B.mat(Color(0.05, 0.05, 0.055))
+	for j: Array in [[Vector3(-2.2, 0.006, -2.75), Vector3(-1.6, 0.006, -1.45), 0.22], [Vector3(2.15, 0.006, -2.6), Vector3(1.65, 0.006, -1.55), -0.2],
+			[Vector3(3.6, 0.006, -2.6), Vector3(3.95, 0.006, -1.5), 0.12]]:
+		var pts: Array[Vector3] = []
+		var sivu: Vector3 = (j[1] - j[0]).cross(Vector3.UP).normalized()
+		for i in 15:
+			var u := i / 14.0
+			pts.append((j[0] as Vector3).lerp(j[1], u) + sivu * sin(u * TAU) * j[2])
+		K.putkiketju(self, pts, 0.005, jm, 6)
+	for k in 4:
+		var tor := TorusMesh.new()
+		tor.inner_radius = 0.1 + 0.008 * (k % 2)
+		tor.outer_radius = tor.inner_radius + 0.011
+		tor.rings = 32
+		tor.ring_segments = 8
+		S.osa(self, tor, Vector3(-1.72 + 0.006 * k, 0.006 + k * 0.009, -3.05), jm)
+	S.laatikko(self, Vector3(0.3, 0.035, 0.055), Vector3(2.85, 0.018, -2.2), K.emali(Color(0.92, 0.91, 0.86)), Vector3(0, 24, 0))
+	for k in 4:
+		S.osa(self, B.cyl(0.018, 0.018, 0.002, 16), Vector3(2.85, 0.036, -2.2) + Basis(Vector3.UP, deg_to_rad(24.0)) * Vector3(-0.105 + k * 0.07, 0, 0), B.mat(Color(0.55, 0.54, 0.5)))
+	_varakitara(Vector3(-3.55, 0, -2.95))
+	_kitaralaukku(Vector3(-4.22, 0, -1.6))
+	_mikserihylly()
+	_oleskelu()
+
+
+## Rumpusetti: helmiäisviininpunaiset kuoret, vanteet, kiristysruuvit, kalvot, telineet, pedaalit ja jakkara. drums-solmut tärähtävät
+## osumasta (shake), joten ne ja niiden osat jäävät erilleen ryhmityksestä (meta liikkuu).
+func _rumpusetti() -> void:
+	var kuori := StandardMaterial3D.new()
+	kuori.albedo_color = Color(0.42, 0.04, 0.06)
+	kuori.metallic = 0.35
+	kuori.roughness = 0.28
+	kuori.clearcoat_enabled = true
+	kuori.clearcoat = 0.7
+	var kromi := K.kromi()
+	var kalvo := B.mat(Color(0.92, 0.91, 0.87))
 	var kick := Node3D.new()
+	kick.name = "Bassorumpu"
 	add_child(kick)
 	kick.position = KIT + Vector3(0, 0.3, 0)
 	kick.set_meta("base", kick.position)
-	var kb := B.mesh(kick, B.cyl(0.28, 0.28, 0.42, 24), Vector3.ZERO, shell)
-	kb.rotation.x = PI / 2.0
-	for z in [-0.215, 0.215]:
-		var hd := B.mesh(kick, B.cyl(0.285, 0.285, 0.012, 24), Vector3(0, 0, z), head if z > 0 else Color(0.85, 0.85, 0.82))
-		hd.rotation.x = PI / 2.0
-		var ring := B.mesh(kick, B.cyl(0.295, 0.295, 0.03, 24), Vector3(0, 0, z), chrome)
-		ring.rotation.x = PI / 2.0
-		ring.position.z = z * 0.93  # vanne kalvon takana: vain reuna näkyy
-	var logo := Label3D.new()  # bändin nimi painettuna etukalvoon
-	logo.text = BAND.to_upper()
-	logo.font_size = 48
-	logo.pixel_size = 0.0018
-	logo.modulate = Color(0.1, 0.1, 0.1)
-	logo.outline_size = 0
-	logo.position = Vector3(0, 0.0, 0.224)
-	kick.add_child(logo)
-	for sx in [-1.0, 1.0]:
-		B.tube(kick, Vector3(sx * 0.2, -0.1, 0.1), Vector3(sx * 0.32, -0.3, 0.18), 0.012, chrome)  # tukijalat
-	B.mesh(self, B.boxm(Vector3(0.1, 0.05, 0.25)), KIT + Vector3(0, 0.03, -0.35), Color(0.15, 0.15, 0.15))  # poljin
+	kick.set_meta("liikkuu", true)
+	S.osa(kick, B.cyl(0.28, 0.28, 0.4, 48), Vector3.ZERO, kuori, Vector3(90, 0, 0))
+	for s: float in [-1.0, 1.0]:
+		var tor := TorusMesh.new()
+		tor.inner_radius = 0.268
+		tor.outer_radius = 0.3
+		tor.rings = 48
+		tor.ring_segments = 12
+		S.osa(kick, tor, Vector3(0, 0, s * 0.2), K.emali(Color(0.1, 0.03, 0.03)), Vector3(90, 0, 0)).scale = Vector3(1, 1.5, 1)
+		S.osa(kick, B.cyl(0.272, 0.272, 0.008, 48), Vector3(0, 0, s * 0.206), kalvo, Vector3(90, 0, 0))
+		for i in 8:
+			var a := TAU * (i + 0.5) / 8.0
+			var o := Vector3(cos(a), sin(a), 0)
+			S.laatikko(kick, Vector3(0.05, 0.02, 0.03), o * 0.3 + Vector3(0, 0, s * 0.205), kromi, Vector3(0, 0, rad_to_deg(a)))
+			S.laatikko(kick, Vector3(0.022, 0.026, 0.06), o * 0.289 + Vector3(0, 0, s * 0.09), kromi, Vector3(0, 0, rad_to_deg(a)))
+			S.osa(kick, B.cyl(0.0035, 0.0035, 0.1, 8), o * 0.303 + Vector3(0, 0, s * 0.15), kromi, Vector3(90, 0, 0))
+	# Etukalvo: painettu nimi, rengasraita ja mikrofonireikä.
+	var logo := S.teksti(kick, BAND.to_upper(), Vector3(0, 0.035, 0.2115), 48, Color(0.1, 0.1, 0.1))
+	logo.pixel_size = 0.0014
+	S.osa(kick, B.cyl(0.05, 0.05, 0.002, 28), Vector3(0.13, -0.14, 0.2105), B.mat(Color(0.03, 0.03, 0.03)), Vector3(90, 0, 0))
+	var reika := TorusMesh.new()
+	reika.inner_radius = 0.047
+	reika.outer_radius = 0.057
+	S.osa(kick, reika, Vector3(0.13, -0.14, 0.211), kromi, Vector3(90, 0, 0)).scale = Vector3(1, 0.4, 1)
+	for sx: float in [-1.0, 1.0]:
+		K.putki(kick, Vector3(sx * 0.23, -0.14, 0.12), Vector3(sx * 0.36, -0.292, 0.2), 0.008, kromi, 10)
+		S.osa(kick, B.sphere(0.014, 12), Vector3(sx * 0.36, -0.287, 0.2), Ravintola.musta(0.6))
 	drums["kick"] = kick
-	# Virveli telineellä, hi-hat, tom bassorummun päällä, lattiatomi ja ride-lautanen.
-	drums["snare"] = _drum(SNARE, 0.18, 0.14, Color(0.78, 0.78, 0.8), head, chrome)
-	drums["tom"] = _drum(KIT + Vector3(0.15, 0.78, 0.0), 0.14, 0.18, shell, head, chrome, true)
-	drums["floor"] = _drum(Vector3(-0.52, 0.5, -2.55), 0.21, 0.36, shell, head, chrome)
-	drums["hihat"] = _cymbal(HIHAT, 0.17, chrome, true)
-	drums["ride"] = _cymbal(RIDE, 0.25, chrome, false)
-	_cymbal(Vector3(0.35, 1.25, -1.95), 0.21, chrome, false)  # crash
-	# Rumpujakkara.
-	B.mesh(self, B.cyl(0.18, 0.18, 0.08, 16), THRONE - Vector3(0, 0.04, 0), Color(0.08, 0.08, 0.08))
-	B.mesh(self, B.cyl(0.025, 0.025, 0.42, 8), THRONE - Vector3(0, 0.29, 0), chrome)
-	for k in 3:
-		var a := k * TAU / 3.0
-		B.tube(self, THRONE - Vector3(0, 0.4, 0), THRONE + Vector3(sin(a) * 0.3, -0.5, cos(a) * 0.3), 0.012, chrome)
-	# Vahvistimet: kitaracombo vasemmalla, bassokaappi oikealla (kangasverkko, nupit, merkkilaatta).
-	_amp(Vector3(-2.3, 0, -2.9), Vector3(0.62, 0.5, 0.28), "KITARA")
-	_amp(Vector3(2.2, 0, -2.85), Vector3(0.6, 0.9, 0.4), "BASSO")
-	_amp(Vector3(2.2, 0.9, -2.85), Vector3(0.6, 0.28, 0.3), "")
-	# Mikrofoniteline Peten edessä ja johdot lattialla.
-	B.mesh(self, B.cyl(0.13, 0.13, 0.02, 12), Vector3(1.4, 0.01, -1.0), Color(0.08, 0.08, 0.08))
-	B.tube(self, Vector3(1.4, 0.02, -1.0), Vector3(1.4, 1.5, -1.05), 0.01, Color(0.1, 0.1, 0.1))
-	B.mesh(self, B.sphere(0.035, 10), Vector3(1.4, 1.55, -0.98), Color(0.3, 0.3, 0.32))
-	for cab in [[Vector3(-2.3, 0.01, -2.7), Vector3(-1.6, 0.01, -1.4)], [Vector3(2.2, 0.01, -2.6), Vector3(1.6, 0.01, -1.3)],
-			[Vector3(1.4, 0.01, -1.0), Vector3(2.0, 0.01, -2.6)]]:
-		B.tube(self, cab[0], cab[1], 0.008, Color(0.05, 0.05, 0.05))
-	# Sohva ja nojatuoli vasemmalla, kaljatölkit pöydällä.
-	# Sohva vasenta seinää vasten (pitkä sivu Z:n suuntaan, istujan etu +X).
-	_solid(Vector3(0.8, 0.42, 2.0), Vector3(-3.9, 0.21, 1.4), Color(0.35, 0.3, 0.22), true)
-	_solid(Vector3(0.2, 0.5, 2.0), Vector3(-4.2, 0.67, 1.4), Color(0.33, 0.28, 0.2), false)
-	for zz in [0.45, 2.35]:
-		_solid(Vector3(0.8, 0.22, 0.12), Vector3(-3.9, 0.53, zz), Color(0.33, 0.28, 0.2), false)  # käsinojat
-	B.mesh(self, B.boxm(Vector3(0.7, 0.04, 0.5)), Vector3(-2.3, 0.42, 1.5), Color(0.45, 0.32, 0.2))
-	for k in 4:
-		B.mesh(self, B.boxm(Vector3(0.04, 0.4, 0.04)), Vector3(-2.3 + (k % 2 - 0.5) * 0.6, 0.2, 1.5 + (k / 2 - 0.5) * 0.4), Color(0.4, 0.28, 0.18))
-	for k in 3:
-		var can := Juomat.tee("tolkki:" + ["kontio", "lapin_kuuma", "kontio"][k], {"auki": true})
-		can.transform = Juomat.pysty(Vector3(-2.45 + k * 0.14, 0.44, 1.45 + (k % 2) * 0.1), 0.7 - k * 0.9)
-		add_child(can)
+	# Poljin: jalkalevy, ketju, nuija.
+	var pz := KIT.z - 0.24
+	S.laatikko(self, Vector3(0.09, 0.012, 0.27), Vector3(0, 0.055, pz - 0.17), K.rosteri(Color(0.6, 0.61, 0.63)), Vector3(12, 0, 0))
+	S.laatikko(self, Vector3(0.1, 0.012, 0.32), Vector3(0, 0.014, pz - 0.15), K.rosteri(Color(0.45, 0.46, 0.48)))
+	for sx: float in [-1.0, 1.0]:
+		K.putki(self, Vector3(sx * 0.055, 0.02, pz), Vector3(sx * 0.055, 0.17, pz), 0.008, kromi, 10)
+	K.putki(self, Vector3(-0.065, 0.17, pz), Vector3(0.065, 0.17, pz), 0.007, kromi, 10)
+	K.putki(self, Vector3(0, 0.17, pz), Vector3(0, 0.32, pz - 0.03), 0.004, kromi, 8)
+	S.osa(self, B.cyl(0.024, 0.024, 0.045, 18), Vector3(0, 0.32, pz - 0.03), K.kangas(Color(0.85, 0.82, 0.74), 5), Vector3(90, 0, 0))
+	K.putki(self, Vector3(0, 0.17, pz + 0.012), Vector3(0, 0.08, pz - 0.05), 0.004, Ravintola.musta(0.4), 6)
+	# Virveli, tom, lattiatomi.
+	drums["snare"] = _rumpu("Virveli", SNARE, 0.18, 0.14, K.kromi(), kalvo)
+	drums["tom"] = _rumpu("Tomi", KIT + Vector3(0.15, 0.78, 0.0), 0.14, 0.18, kuori, kalvo)
+	drums["floor"] = _rumpu("Lattiatomi", Vector3(-0.52, 0.5, -2.55), 0.21, 0.36, kuori, kalvo)
+	K.putki(self, KIT + Vector3(0.0, 0.56, 0.0), KIT + Vector3(0.0, 0.72, 0.0), 0.013, kromi, 12)
+	K.putki(self, KIT + Vector3(0.0, 0.7, 0.0), KIT + Vector3(0.1, 0.68, 0.0), 0.01, kromi, 12)
+	_kolmijalka(Vector3(SNARE.x, 0, SNARE.z), 0.5, 0.26, 0.4)
+	for k in 3:  # virvelin kori
+		var a := k * TAU / 3.0 + 0.5
+		K.putki(self, Vector3(SNARE.x, 0.5, SNARE.z), SNARE + Vector3(sin(a) * 0.175, -0.145, cos(a) * 0.175), 0.006, kromi, 8)
+		S.osa(self, B.sphere(0.012, 10), SNARE + Vector3(sin(a) * 0.182, -0.14, cos(a) * 0.182), Ravintola.musta(0.7))
+		var b := k * TAU / 3.0 + 0.3
+		var j := Vector3(-0.52 + sin(b) * 0.226, 0, -2.55 + cos(b) * 0.226)
+		K.putki(self, j + Vector3(0, 0.34, 0), j + Vector3(0, 0.012, 0), 0.007, kromi, 10)
+		S.laatikko(self, Vector3(0.028, 0.06, 0.028), j + Vector3(0, 0.3, 0), kromi, Vector3(0, rad_to_deg(b), 0))
+		S.osa(self, B.sphere(0.014, 10), j + Vector3(0, 0.012, 0), Ravintola.musta(0.7))
+	# Lautaset: hi-hat, ride ja crash.
+	drums["hihat"] = _lautanen("Hihat", HIHAT, 0.17, true, 0.0)
+	drums["ride"] = _lautanen("Ride", RIDE, 0.25, false, 7.0)
+	_lautanen("Crash", Vector3(0.35, 1.25, -1.95), 0.21, false, 12.0)
+	S.laatikko(self, Vector3(0.085, 0.012, 0.26), Vector3(HIHAT.x, 0.05, HIHAT.z - 0.15), K.rosteri(Color(0.6, 0.61, 0.63)), Vector3(11, 0, 0))
+	# Jakkara: pyöreä musta istuin ja kolmijalka.
+	S.osa(self, B.cyl(0.165, 0.175, 0.055, 32), THRONE - Vector3(0, 0.045, 0), Ravintola.paallinen(Color(0.07, 0.07, 0.075)))
+	var tyyny := S.osa(self, B.sphere(0.172, 28), THRONE - Vector3(0, 0.022, 0), Ravintola.paallinen(Color(0.07, 0.07, 0.075)))
+	tyyny.scale = Vector3(1, 0.13, 1)
+	_kolmijalka(Vector3(THRONE.x, 0, THRONE.z), THRONE.y - 0.07, 0.24, 0.27, 0.014)
+	# Kapulapussi lattiatomissa ja vesipullo jakkaran vieressä.
+	S.laatikko(self, Vector3(0.012, 0.3, 0.11), Vector3(-0.755, 0.32, -2.55), K.kangas(Color(0.1, 0.1, 0.11), 5))
+	for k in 5:
+		K.putki(self, Vector3(-0.765, 0.3, -2.585 + k * 0.017), Vector3(-0.772, 0.53 + 0.012 * (k % 3), -2.595 + k * 0.022), 0.0065, B.mat(Color(0.86, 0.72, 0.5)), 8)
+		S.osa(self, B.sphere(0.0075, 8), Vector3(-0.772, 0.532 + 0.012 * (k % 3), -2.595 + k * 0.022), B.mat(Color(0.9, 0.78, 0.58)))
 
 
-func _drum(c: Vector3, r: float, depth: float, shell: Color, head: Color, chrome: Color, on_kick := false) -> Node3D:
+## Rumpu: c = yläkalvon keskikohta. Kuori, vanteet, kiristysruuvit ja lyönnistä harmaantunut kalvo.
+func _rumpu(nimi: String, c: Vector3, r: float, syv: float, kuori: Material, kalvo: Material) -> Node3D:
 	var d := Node3D.new()
+	d.name = nimi
 	add_child(d)
 	d.position = c
 	d.set_meta("base", c)
-	B.mesh(d, B.cyl(r, r, depth, 20), Vector3(0, -depth / 2.0, 0), shell)
-	B.mesh(d, B.cyl(r + 0.005, r + 0.005, 0.01, 20), Vector3(0, 0, 0), head)
-	B.mesh(d, B.cyl(r + 0.012, r + 0.012, 0.018, 20), Vector3(0, -0.002, 0), chrome)
-	if not on_kick:
-		var leg := c.y - depth
-		for k in 3:
-			var a := k * TAU / 3.0 + 0.3
-			B.tube(self, c - Vector3(0, depth, 0), Vector3(c.x + sin(a) * (r + 0.08), 0.0, c.z + cos(a) * (r + 0.08)), 0.009, chrome)
-		if leg < 0.0:
-			push_warning("rumpu lattian alla")
+	d.set_meta("liikkuu", true)
+	var kromi := K.kromi()
+	S.osa(d, B.cyl(r, r, syv, 40), Vector3(0, -syv / 2.0 - 0.004, 0), kuori)
+	S.osa(d, B.cyl(r - 0.002, r - 0.002, 0.004, 40), Vector3(0, -0.002, 0), kalvo)
+	S.osa(d, B.cyl(r * 0.42, r * 0.42, 0.0012, 28), Vector3(0.01, 0.0005, 0.012), B.mat(Color(0.8, 0.79, 0.75)))
+	for y: float in [0.0, -syv]:
+		var tor := TorusMesh.new()
+		tor.inner_radius = r - 0.004
+		tor.outer_radius = r + 0.012
+		tor.rings = 40
+		tor.ring_segments = 10
+		S.osa(d, tor, Vector3(0, y, 0), kromi)
+	for i in 8:
+		var a := TAU * i / 8.0
+		var o := Vector3(cos(a), 0, sin(a))
+		S.laatikko(d, Vector3(0.018, minf(syv * 0.4, 0.07), 0.018), o * (r + 0.006) + Vector3(0, -syv / 2.0, 0), kromi, Vector3(0, -rad_to_deg(a), 0))
+		S.osa(d, B.cyl(0.003, 0.003, syv + 0.016, 8), o * (r + 0.012) + Vector3(0, -syv / 2.0 + 0.002, 0), kromi)
+		S.osa(d, B.cyl(0.0055, 0.0055, 0.01, 8), o * (r + 0.012) + Vector3(0, 0.009, 0), kromi)
 	return d
 
 
-func _cymbal(c: Vector3, r: float, chrome: Color, hat: bool) -> Node3D:
+## Lautanen: kartiomainen levy, kupu, huopa ja siipimutteri kallistettuna; teline erikseen.
+func _lautanen(nimi: String, c: Vector3, r: float, hattu: bool, kallistus: float) -> Node3D:
 	var d := Node3D.new()
+	d.name = nimi
 	add_child(d)
 	d.position = c
 	d.set_meta("base", c)
 	d.set_meta("cymbal", true)
-	var bronze := Color(0.82, 0.66, 0.3)
-	B.mesh(d, B.cyl(r * 0.25, r, 0.012, 24), Vector3.ZERO, bronze)
-	if hat:
-		B.mesh(d, B.cyl(r, r * 0.25, 0.012, 24), Vector3(0, -0.025, 0), bronze.darkened(0.1))
-	B.tube(self, c - Vector3(0, 0.02, 0), Vector3(c.x, 0.0, c.z), 0.01, chrome)
-	for k in 3:
-		var a := k * TAU / 3.0
-		B.tube(self, Vector3(c.x, 0.3, c.z), Vector3(c.x + sin(a) * 0.25, 0.0, c.z + cos(a) * 0.25), 0.009, chrome)
+	d.set_meta("liikkuu", true)
+	var k := Node3D.new()
+	k.rotation_degrees.x = -kallistus
+	d.add_child(k)
+	var pronssi := StandardMaterial3D.new()
+	pronssi.albedo_color = Color(0.8, 0.62, 0.27)
+	pronssi.metallic = 0.75
+	pronssi.roughness = 0.3
+	var kromi := K.kromi()
+	S.osa(k, B.cyl(r * 0.27, r, 0.014, 56), Vector3(0, 0.0, 0), pronssi)
+	S.osa(k, B.cyl(r * 0.12, r * 0.27, 0.014, 40), Vector3(0, 0.014, 0), pronssi)
+	for q in 4:  # sorvausurat
+		var tor := TorusMesh.new()
+		var rr := r * (0.4 + q * 0.16)
+		tor.inner_radius = rr - 0.0012
+		tor.outer_radius = rr + 0.0012
+		tor.rings = 48
+		tor.ring_segments = 6
+		S.osa(k, tor, Vector3(0, 0.0075 - 0.014 * (rr / r - 0.27) / 0.73 - 0.0006, 0), B.mat(Color(0.5, 0.36, 0.13)))
+	if hattu:
+		S.osa(k, B.cyl(r, r * 0.27, 0.014, 56), Vector3(0, -0.028, 0), pronssi)
+		S.osa(k, B.cyl(r * 0.27, r * 0.12, 0.014, 40), Vector3(0, -0.042, 0), pronssi)
+	S.osa(k, B.cyl(0.014, 0.014, 0.012, 16), Vector3(0, 0.027, 0), B.mat(Color(0.35, 0.34, 0.33)))
+	S.osa(k, B.cyl(0.005, 0.005, 0.05 if not hattu else 0.12, 10), Vector3(0, 0.045 if not hattu else 0.08, 0), kromi)
+	S.laatikko(k, Vector3(0.034, 0.012, 0.005), Vector3(0, 0.043, 0), kromi)
+	_kolmijalka(Vector3(c.x, 0, c.z), c.y - (0.05 if hattu else 0.02), 0.3, 0.26, 0.011)
 	return d
 
 
-func _amp(base: Vector3, size: Vector3, label: String) -> void:
-	_solid(size, base + Vector3(0, size.y / 2.0, 0), Color(0.08, 0.08, 0.08), true)
-	if size.y > 0.4:
-		B.mesh(self, B.boxm(Vector3(size.x - 0.08, size.y - 0.14, 0.01)), base + Vector3(0, size.y / 2.0 - 0.03, size.z / 2.0 + 0.002), Color(0.18, 0.17, 0.15))
-	else:
-		B.mesh(self, B.boxm(Vector3(size.x - 0.06, 0.08, 0.01)), base + Vector3(0, size.y - 0.07, size.z / 2.0 + 0.002), Color(0.75, 0.72, 0.6))
-		for k in 6:
-			var knob := B.mesh(self, B.cyl(0.012, 0.012, 0.02, 8), base + Vector3(-0.2 + k * 0.08, size.y - 0.07, size.z / 2.0 + 0.012), Color(0.1, 0.1, 0.1))
-			knob.rotation.x = PI / 2.0
-	if label != "":
-		var pl := B.sign_plate(self, label, Color(0.12, 0.12, 0.12), Color(0.92, 0.9, 0.85), 0.07, 18, Color(0.6, 0.6, 0.6))
-		pl.position = base + Vector3(0, size.y - 0.07 if size.y > 0.4 else size.y + 0.05, size.z / 2.0 + 0.015)
-		pl.scale = Vector3.ONE * 0.6
+## Rumputelineen jalusta: kaksiosainen putki siipiruuvilla ja kolme jalkaa kumitassuineen. at lattialla, h = putken yläpää.
+func _kolmijalka(at: Vector3, h: float, jalan_y: float, sade: float, r := 0.011) -> void:
+	var kromi := K.kromi()
+	K.putki(self, at + Vector3(0, 0.09, 0), at + Vector3(0, h * 0.62, 0), r * 1.25, kromi, 14)
+	K.putki(self, at + Vector3(0, h * 0.6, 0), at + Vector3(0, h, 0), r * 0.8, kromi, 12)
+	S.osa(self, B.cyl(r * 1.7, r * 1.7, 0.03, 16), at + Vector3(0, h * 0.62, 0), Ravintola.musta(0.4))
+	S.laatikko(self, Vector3(0.036, 0.012, 0.006), at + Vector3(0.026, h * 0.62, 0), kromi)
+	S.osa(self, B.cyl(r * 1.8, r * 1.8, 0.028, 16), at + Vector3(0, jalan_y, 0), kromi)
+	S.osa(self, B.cyl(r * 1.7, r * 1.7, 0.02, 16), at + Vector3(0, 0.1, 0), kromi)
+	for k in 3:
+		var a := k * TAU / 3.0 + at.x * 3.0
+		var o := Vector3(sin(a), 0, cos(a))
+		K.putki(self, at + o * r + Vector3(0, jalan_y, 0), at + o * sade + Vector3(0, 0.014, 0), r * 0.62, kromi, 10)
+		K.putki(self, at + o * r + Vector3(0, 0.1, 0), at + o * sade * 0.52 + Vector3(0, jalan_y * 0.5 + 0.005, 0), r * 0.42, kromi, 8)
+		S.osa(self, B.sphere(0.013, 10), at + o * sade + Vector3(0, 0.013, 0), Ravintola.musta(0.7))
 
 
-func _solid(size: Vector3, pos: Vector3, col: Color, collide: bool, yaw := 0.0, col_size := Vector3.ZERO) -> void:
-	B.mesh(self, B.boxm(size), pos, col, Vector3(0, rad_to_deg(yaw), 0))
-	if collide:
-		var body := StaticBody3D.new()
-		body.position = pos
-		var cs := CollisionShape3D.new()
-		var bs := BoxShape3D.new()
-		bs.size = col_size if col_size != Vector3.ZERO else size
-		cs.shape = bs
-		body.add_child(cs)
-		add_child(body)
+## Varakitara A-telineessä vahvistimen vieressä.
+func _varakitara(at: Vector3) -> void:
+	var n := Node3D.new()
+	n.name = "Kitarateline"
+	S.aseta(self, n, at, Vector3(0.3, 0, 1).normalized())
+	var g := Soittimet.sahkokitara(1, Color(0.62, 0.32, 0.08), false, Color(0.08, 0.07, 0.06))
+	n.add_child(g)
+	g.position = Vector3(0, 0.37, 0.02)
+	g.rotation_degrees.x = -13.0
+	var m := Ravintola.musta(0.5)
+	K.putki(n, Vector3(0, 0.02, -0.2), Vector3(0, 0.72, -0.1), 0.01, m, 10)
+	K.putki(n, Vector3(0, 0.72, -0.1), Vector3(0, 0.72, -0.075), 0.01, m, 10)
+	for s: float in [-1.0, 1.0]:
+		K.putki(n, Vector3(0, 0.3, -0.16), Vector3(s * 0.2, 0.012, 0.13), 0.009, m, 10)
+		K.putki(n, Vector3(s * 0.09, 0.16, -0.02), Vector3(s * 0.09, 0.16, 0.12), 0.01, m, 10)
+		K.putki(n, Vector3(s * 0.09, 0.16, 0.12), Vector3(s * 0.09, 0.2, 0.13), 0.01, m, 10)
+		K.putki(n, Vector3(0, 0.2, -0.17), Vector3(s * 0.09, 0.16, -0.02), 0.009, m, 10)
+	S.este(n, Vector3(0.4, 1.0, 0.36), Vector3(0, 0.5, -0.02))
+
+
+## Kitaralaukku vasenta seinää vasten: muotoiltu musta kova laukku, reunanauha, lukot, kahva ja tarrat.
+func _kitaralaukku(at: Vector3) -> void:
+	var n := Node3D.new()
+	n.name = "Kitaralaukku"
+	S.aseta(self, n, at, VAS)
+	n.rotate_object_local(Vector3(1, 0, 0), deg_to_rad(-7.0))
+	var rk := Soittimet._sulava([Vector2(0.0, 0.0), Vector2(0.17, 0.02), Vector2(0.215, 0.16), Vector2(0.17, 0.31), Vector2(0.175, 0.42), Vector2(0.1, 0.52), Vector2(0.075, 0.75),
+		Vector2(0.085, 1.0), Vector2(0.05, 1.07), Vector2(-0.05, 1.07), Vector2(-0.085, 1.0), Vector2(-0.075, 0.75), Vector2(-0.1, 0.52), Vector2(-0.175, 0.42), Vector2(-0.17, 0.31),
+		Vector2(-0.215, 0.16), Vector2(-0.17, 0.02)], 4)
+	S.osa(n, Soittimet.levy(rk, 0.1, 0.012), Vector3(0, 0, 0), B.mat(Color(0.07, 0.07, 0.075)))
+	var e := S.Era.new()
+	for i in rk.size():
+		var a: Vector2 = rk[i]
+		var b: Vector2 = rk[(i + 1) % rk.size()]
+		var d := b - a
+		e.laatikko(Vector3(d.length() + 0.004, 0.006, 0.014), Vector3((a.x + b.x) / 2.0, (a.y + b.y) / 2.0, 0.0), Color(0.6, 0.6, 0.62), Vector3(0, 0, rad_to_deg(d.angle())))
+	for q: Array in [[Vector2(0.21, 0.13), 90.0], [Vector2(0.168, 0.4), 80.0], [Vector2(0.078, 0.86), 88.0]]:
+		e.laatikko(Vector3(0.04, 0.02, 0.05), Vector3(q[0].x, q[0].y, 0.012), Color(0.8, 0.68, 0.34), Vector3(0, 0, q[1]))
+	for q: Array in [[Vector3(-0.05, 0.2, 0.0505), Vector3(0.14, 0.09, 0.001), Color(0.9, 0.75, 0.15), 12.0], [Vector3(0.07, 0.33, 0.0505), Vector3(0.1, 0.1, 0.001), Color(0.75, 0.12, 0.1), -9.0],
+			[Vector3(0.01, 0.62, 0.0505), Vector3(0.09, 0.06, 0.001), Color(0.9, 0.9, 0.88), 80.0]]:
+		e.laatikko(q[1], q[0], q[2], Vector3(0, 0, q[3]))
+		e.laatikko((q[1] as Vector3) * Vector3(0.7, 0.24, 1.0), q[0] + Vector3(0, 0, 0.0007), Color(0.1, 0.1, 0.12), Vector3(0, 0, q[3]))
+	e.valmis(n, "Heloja ja tarroja")
+	K.putkiketju(n, [Vector3(0.165, 0.28, 0), Vector3(0.21, 0.29, 0), Vector3(0.215, 0.34, 0), Vector3(0.175, 0.36, 0)], 0.009, Ravintola.musta(0.5), 10)
+	S.este(n, Vector3(0.42, 1.0, 0.12), Vector3(0, 0.5, 0))
+
+
+## Matala hylly oikealla seinällä: mikseri, kasettimankka, kasetteja, johtoja ja kitaran kieliä.
+func _mikserihylly() -> void:
+	var z := -1.25
+	var h := S.aseta(self, S.avohylly(1.15, 0.86, 0.38, 2, Color(0.55, 0.38, 0.22), Color(0.4, 0.26, 0.14), true), Vector3(SISA.x - 0.04, 0, z), OIK)
+	var n := Node3D.new()
+	n.name = "Mikseri ja mankka"
+	S.aseta(self, n, Vector3(SISA.x - 0.04, 0.86, z), OIK)
+	# Mikseri: vino paneeli, kuusi kanavaa säätimineen ja liukuineen.
+	S.laatikko(n, Vector3(0.46, 0.06, 0.32), Vector3(-0.28, 0.035, 0.2), B.mat(Color(0.12, 0.12, 0.13)), Vector3(7, 0, 0))
+	for s: float in [-1.0, 1.0]:
+		S.puu(n, Vector3(0.018, 0.085, 0.33), Vector3(-0.28 + s * 0.238, 0.042, 0.2), Color(0.4, 0.22, 0.1))
+	var e := S.Era.new()
+	var kb := Basis(Vector3(1, 0, 0), deg_to_rad(7.0))
+	var pala := func(koko: Vector3, q: Vector3, c: Color) -> void:
+		e.b.add(B.boxm(koko), Transform3D(kb, Vector3(-0.28, 0.035, 0.2) + kb * q), c)
+	for k in 7:
+		var x := -0.19 + k * 0.062
+		pala.call(Vector3(0.004, 0.001, 0.29), Vector3(x + 0.031, 0.0305, 0), Color(0.3, 0.3, 0.32))
+		pala.call(Vector3(0.005, 0.0012, 0.09), Vector3(x, 0.0306, 0.09), Color(0.02, 0.02, 0.02))
+		pala.call(Vector3(0.024, 0.014, 0.012), Vector3(x, 0.037, 0.06 + 0.012 * ((k * 3) % 5)), Color(0.9, 0.9, 0.88) if k < 6 else Color(0.8, 0.12, 0.1))
+		for r in 4:
+			var c: Color = [Color(0.75, 0.14, 0.12), Color(0.2, 0.4, 0.75), Color(0.2, 0.4, 0.75), Color(0.85, 0.85, 0.8)][r]
+			e.b.add(B.cyl(0.0085, 0.01, 0.014, 12), Transform3D(kb, Vector3(-0.28, 0.035, 0.2) + kb * Vector3(x, 0.037, -0.125 + r * 0.036)), c)
+	# Mankka: kaksi kaiutinta, kasettipesä, asteikko, napit ja kahva.
+	var mk := Vector3(0.28, 0.0, 0.17)
+	S.osa(n, S.pehmuste(Vector3(0.5, 0.2, 0.12), 0.014), mk + Vector3(0, 0.105, 0), K.emali(Color(0.16, 0.165, 0.175)))
+	for s: float in [-1.0, 1.0]:
+		S.osa(n, B.cyl(0.075, 0.075, 0.006, 32), mk + Vector3(s * 0.165, 0.095, 0.061), Ravintola.musta(0.9), Vector3(90, 0, 0))
+		var tor := TorusMesh.new()
+		tor.inner_radius = 0.07
+		tor.outer_radius = 0.08
+		S.osa(n, tor, mk + Vector3(s * 0.165, 0.095, 0.063), K.rosteri(), Vector3(90, 0, 0)).scale = Vector3(1, 0.5, 1)
+		S.osa(n, B.cyl(0.022, 0.03, 0.006, 20), mk + Vector3(s * 0.165, 0.095, 0.066), K.rosteri(Color(0.4, 0.41, 0.43)), Vector3(90, 0, 0))
+		K.putki(n, mk + Vector3(s * 0.21, 0.2, 0), mk + Vector3(s * 0.21, 0.25, -0.01), 0.007, K.kromi(), 10)
+	K.putki(n, mk + Vector3(-0.21, 0.25, -0.01), mk + Vector3(0.21, 0.25, -0.01), 0.009, Ravintola.musta(0.5), 10)
+	e.laatikko(Vector3(0.13, 0.075, 0.004), mk + Vector3(0, 0.075, 0.061), Color(0.32, 0.33, 0.35))
+	e.laatikko(Vector3(0.09, 0.035, 0.002), mk + Vector3(0, 0.078, 0.0635), Color(0.88, 0.86, 0.78))
+	for s: float in [-1.0, 1.0]:
+		e.lierio(0.007, 0.007, 0.003, mk + Vector3(s * 0.02, 0.075, 0.0645), Color(0.1, 0.1, 0.1), Vector3(90, 0, 0), 12)
+	e.laatikko(Vector3(0.16, 0.022, 0.003), mk + Vector3(0, 0.17, 0.0605), Color(0.85, 0.75, 0.45))
+	e.laatikko(Vector3(0.002, 0.022, 0.001), mk + Vector3(0.03, 0.17, 0.0625), Color(0.85, 0.1, 0.05))
+	for k in 6:
+		e.laatikko(Vector3(0.017, 0.01, 0.018), mk + Vector3(-0.055 + k * 0.022, 0.208, 0.03), Color(0.75, 0.76, 0.78) if k != 1 else Color(0.8, 0.15, 0.1))
+	# Kasetit hyllyllä ja pinoissa, kielipussit, pahvilaatikko ja johtovyyhti.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var tasot: Array = h.get_meta("tasot")
+	for t in tasot.size():
+		var y: float = tasot[t] - 0.86
+		var x := -0.5
+		while x < (0.1 if t == 1 else -0.12):
+			var c := Color.from_hsv(rng.randf(), rng.randf_range(0.1, 0.7), rng.randf_range(0.4, 0.9))
+			e.laatikko(Vector3(0.0165, 0.07, 0.108), Vector3(x, y + 0.035, 0.24), Color(0.8, 0.82, 0.84))
+			e.laatikko(Vector3(0.012, 0.062, 0.002), Vector3(x, y + 0.035, 0.2945), c)
+			x += 0.018 + (0.03 if rng.randf() < 0.06 else 0.0)
+	var alin: float = tasot[0] - 0.86
+	e.laatikko(Vector3(0.42, 0.22, 0.26), Vector3(0.28, alin + 0.11, 0.19), Color(0.62, 0.46, 0.29))
+	e.laatikko(Vector3(0.422, 0.222, 0.05), Vector3(0.28, alin + 0.11, 0.19), Color(0.72, 0.58, 0.38))
+	e.laatikko(Vector3(0.13, 0.07, 0.001), Vector3(0.22, alin + 0.13, 0.3215), Color(0.95, 0.94, 0.9))
+	for k in 3:
+		e.laatikko(Vector3(0.11, 0.004, 0.11), Vector3(0.34 + 0.01 * k, tasot[1] - 0.86 + 0.002 + k * 0.004, 0.22), [Color(0.85, 0.2, 0.15), Color(0.95, 0.8, 0.2), Color(0.2, 0.4, 0.7)][k], Vector3(0, k * 14.0, 0))
+	e.valmis(n, "Hyllyn tavarat")
+
+
+## Sohva, kaapelikela pöytänä, tölkit, lehdet, tuhkakuppi ja kaljakori.
+func _oleskelu() -> void:
+	var kv := K.kangas(Color(0.46, 0.3, 0.15), 1, Color(0.62, 0.45, 0.24), Color(0.3, 0.17, 0.09), 0.055, 0.6)
+	var kt := K.kangas(Color(0.36, 0.22, 0.11), 1, Color(0.5, 0.34, 0.18), Color(0.24, 0.13, 0.07), 0.055, 0.6)
+	S.aseta(self, Ravintola.nahkasohva(2.0, 3, Color.WHITE, true, kv, kt), Vector3(-SISA.x + 0.02, 0, 1.4), VAS)
+	S.osa(self, S.pehmuste(Vector3(0.4, 0.38, 0.13), 0.06, 0.03), Vector3(-4.0, 0.62, 2.02), K.kangas(Color(0.2, 0.32, 0.4), 2, Color(0.75, 0.68, 0.5), Color(0.5, 0.16, 0.12), 0.06, 0.3), Vector3(-16, 78, 0))
+	# Kaapelikela: kaksi lautalevyä, tynnyri, pultit ja keskireikä.
+	var c := Vector3(-2.3, 0, 1.5)
+	var puu := K.puu(Color(0.6, 0.45, 0.28), 0)
+	for y: float in [0.03, 0.42]:
+		S.osa(self, B.cyl(0.37, 0.37, 0.04, 40), c + Vector3(0, y, 0), puu)
+	S.osa(self, B.cyl(0.17, 0.17, 0.36, 28), c + Vector3(0, 0.225, 0), K.puu(Color(0.5, 0.36, 0.22), 1))
+	var e := S.Era.new()
+	for k in range(-2, 3):
+		var x := k * 0.125 + 0.03
+		var pit := sqrt(maxf(0.369 * 0.369 - x * x, 0.0)) * 2.0
+		e.laatikko(Vector3(0.004, 0.001, pit), c + Vector3(x, 0.4402, 0), Color(0.16, 0.1, 0.06))
+	e.lierio(0.035, 0.035, 0.002, c + Vector3(0, 0.4405, 0), Color(0.05, 0.04, 0.03), Vector3.ZERO, 20)
+	for k in 4:
+		var a := k * TAU / 4.0 + 0.4
+		e.lierio(0.014, 0.014, 0.008, c + Vector3(cos(a) * 0.14, 0.444, sin(a) * 0.14), Color(0.5, 0.47, 0.44), Vector3.ZERO, 8)
+	Ravintola.tuhkakuppi(e, c + Vector3(0.2, 0.44, 0.13), 7)
+	# Plektroja ja nuottilappu
+	for q: Array in [[Vector3(0.05, 0.442, 0.24), Color(0.8, 0.15, 0.1)], [Vector3(0.09, 0.442, 0.27), Color(0.95, 0.85, 0.3)], [Vector3(-0.24, 0.442, -0.18), Color(0.2, 0.5, 0.3)]]:
+		e.b.add(B.cyl(0.012, 0.012, 0.0016, 3), Transform3D(Basis(Vector3.UP, (q[0] as Vector3).x * 9.0), c + q[0]), q[1])
+	e.laatikko(Vector3(0.15, 0.001, 0.21), c + Vector3(-0.13, 0.4412, -0.17), Color(0.95, 0.94, 0.9), Vector3(0, 21, 0))
+	for k in 7:
+		e.b.add(B.boxm(Vector3(0.1 - 0.02 * (k % 3), 0.001, 0.003)), Transform3D(Basis(Vector3.UP, deg_to_rad(21.0)), c + Vector3(-0.13, 0.4418, -0.17) + Basis(Vector3.UP, deg_to_rad(21.0)) * Vector3(-0.01, 0, -0.08 + k * 0.024)), Color(0.2, 0.25, 0.5))
+	e.valmis(self, "Kelan tavarat")
+	S.este(self, Vector3(0.66, 0.44, 0.66), c + Vector3(0, 0.22, 0))
+	for k in 3:
+		var can := Juomat.tee("tolkki:" + ["kontio", "lapin_kuuma", "kontio"][k], {"auki": true})
+		can.transform = Juomat.pysty(c + Vector3([-0.02, 0.17, 0.24][k], 0.44, [0.13, -0.17, -0.05][k]), 0.7 - k * 0.9)
+		add_child(can)
+	var kori := Node3D.new()
+	S.aseta(self, kori, Vector3(-3.95, 0, 2.72), Vector3(1, 0, 0.15).normalized())
+	Kaljakori.rakenna(kori, Kaljakori.PUNAINEN, "KONTIO")
+	S.este(self, Vector3(0.3, 0.3, 0.42), Vector3(-3.95, 0.15, 2.72))
 
 
 # --- Bändi -----------------------------------------------------------------------------------------------------------
@@ -478,7 +835,7 @@ func _build_people() -> void:
 	make = Looks.make(self, {"kuka": "make_rumpali", "shirt": Color(0.55, 0.12, 0.12), "pants": Color(0.15, 0.15, 0.18), "jeans": true, "shoes": Color(0.1, 0.1, 0.1),
 		"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.25, 0.18, 0.12), "height": 1.78, "belly": 0.3})
 	make.play("Sitting_Idle", 0.0)
-	Pose.seat(make, Vector3(1, 0, 0), Vector3(-3.75, 0.42, 1.2))
+	Pose.seat(make, Vector3(1, 0, 0), Vector3(-3.88, 0.43, 1.2))
 	Pose.feet_to_floor(make, 0.0, Vector3(1, 0, 0))
 	var kipsi := Node3D.new()
 	B.mesh(kipsi, B.cyl(0.045, 0.04, 0.2, 12), Vector3(0, 0.07, 0), Color(0.95, 0.95, 0.93))
@@ -487,38 +844,108 @@ func _build_people() -> void:
 		_bubbles[c] = B.bubble(c, Vector3(0, 1.95 if c != make else 1.45, 0), Color.WHITE, 0.6)
 
 
-## Sähkökitara olkahihnassa lantion edessä: runko kahdesta pyöreästä kaaresta, kaula soittajan vasemmalle ylös
-## (lepoasennossa hahmon vasen = -X, etu -Z), hihna olan yli. Kädet sovitetaan kaulalle ja kielille ensimmäisessä
-## ruudussa (_fit_hands), kun luut ovat paikallaan. Basso pidempi kaula.
+## Sähkökitara olkahihnassa lantion edessä (soittimet.gd): kaula soittajan vasemmalle ylös (lepoasennossa hahmon vasen = -X, etu -Z).
+## Kädet sovitetaan kaulalle ja kielille joka ruutu (_fit_hands), koska kitara liikkuu lantion mukana.
 func _guitar(c: Node3D, col: Color, bass := false) -> void:
+	var juuri := Node3D.new()
+	juuri.name = "Kitara"
 	var g := Node3D.new()
-	g.name = "Kitara"
-	var cyl := func(r: float, p: Vector3, cc: Color) -> void:
-		var m := B.mesh(g, B.cyl(r, r, 0.045, 20), p, cc)
-		m.rotation.x = PI / 2.0
-	cyl.call(0.15, Vector3(0.04, -0.03, 0), col)
-	cyl.call(0.12, Vector3(-0.1, 0.03, 0), col)
-	B.mesh(g, B.boxm(Vector3(0.1, 0.12, 0.008)), Vector3(0.02, 0.0, -0.025), Color(0.95, 0.93, 0.88))  # suojalevy
-	for k in 2:
-		B.mesh(g, B.boxm(Vector3(0.025, 0.075, 0.008)), Vector3(-0.04 + k * 0.08, 0.0, -0.03), Color(0.1, 0.1, 0.1))
-	B.mesh(g, B.boxm(Vector3(0.03, 0.08, 0.01)), Vector3(0.12, -0.02, -0.027), Color(0.15, 0.15, 0.15))  # talla
-	var neck := 0.58 if bass else 0.46
-	B.mesh(g, B.boxm(Vector3(neck, 0.045, 0.025)), Vector3(-0.2 - neck / 2.0, 0.03, -0.008), Color(0.25, 0.15, 0.08))
-	B.mesh(g, B.boxm(Vector3(0.15, 0.06, 0.018)), Vector3(-0.2 - neck - 0.07, 0.03, -0.008), Color(0.1, 0.1, 0.1))
-	B.tube(g, Vector3(-0.22, 0.05, 0.02), Vector3(0.05, 0.42, 0.1), 0.012, Color(0.1, 0.1, 0.1))  # hihna olalle
-	g.rotation.z = deg_to_rad(-22.0)  # kaula (-X) nousee
-	c.attach("pelvis", g, Vector3(0.03, 0.12, -0.2))
-	c.set_meta("kitara", [g, neck])
+	g.rotation_degrees.z = -22.0  # kaula (-X) nousee
+	juuri.add_child(g)
+	var s := Soittimet.sahkokitara(0, col, bass, Color(0.95, 0.93, 0.88) if not bass else Color(0.12, 0.1, 0.1))
+	s.basis = Basis(Vector3(0, -1, 0), Vector3(-1, 0, 0), Vector3(0, 0, -1))
+	g.add_child(s)
+	c.attach("pelvis", juuri, Vector3(0.03, 0.12, -0.2))
+	c.set_meta("kitara", [g, bass])
 
 
-## Kitaristin kädet: vasen kaulalle (otelauta, kolmannes kaulasta), oikea rungon päälle kielille.
+## Kitaristin kädet: vasen kaulan ympäri (kämmen alta, sormet edestä kielille), oikea rungon yli kielille.
 func _fit_hands() -> void:
 	for c: Node3D in [jonna, pete]:
 		var m: Array = c.get_meta("kitara")
 		var g: Node3D = m[0]
-		var neck: float = m[1]
+		if not c.has_meta("hihna"):
+			c.set_meta("hihna", true)
+			_hihna(c, g)
 		var inv := c.global_transform.affine_inverse()
-		var fret := inv * g.to_global(Vector3(-0.2 - neck * 0.45, 0.03, -0.05))
-		var strum := inv * g.to_global(Vector3(0.02, 0.02, -0.07))
-		c.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", fret, inv * g.to_global(Vector3(-0.3, -0.35, 0.1)))
-		c.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", strum, inv * g.to_global(Vector3(0.35, 0.1, 0.2)))
+		var k := inv * g.global_transform
+		var p := k * Vector3(-0.5 if m[1] else -0.41, 0.0, -0.022)
+		var ylos := Vector3(0, 0.92, 0.38).normalized()
+		Ote.tartu(c, "_l", 0.024, p, (k.basis * Vector3(-1, 0, 0)).normalized(), ylos, Vector3(0, 0.38, -0.92).normalized(), p + Vector3(-0.05, -0.4, 0.25))
+		c.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", k * Vector3(0.11, 0.06, -0.075), k * Vector3(0.42, 0.1, 0.22))
+
+
+## Olkahihna kireänä: vartalon leikkaus tasossa, joka kulkee kitaran sarven, vasemman olan ja hihnatapin kautta, ja leikkauksen
+## kupera peite sarvesta olan yli selän takaa tappiin.
+func _hihna(c: Node3D, g: Node3D) -> void:
+	var inv := c.global_transform.affine_inverse()
+	var pts := Pose.limb_points(c, c, ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"], 1, null, null, true)
+	if pts.is_empty():
+		return
+	var k := inv * g.global_transform
+	var a := k * Vector3(-0.205, 0.115, 0)
+	var b := k * Vector3(0.2, 0, 0)
+	var ola: Vector3 = c.bone_position("upperarm_l")
+	var o := Vector3(ola.x * 0.55, ola.y + 0.06, ola.z)
+	var n := (o - a).cross(b - a).normalized()
+	var u := (o - (a + b) * 0.5).normalized()
+	var v := n.cross(u)
+	var taso := PackedVector2Array([Vector2.ZERO, Vector2((b - a).dot(u), (b - a).dot(v))])
+	for q in pts:
+		var d := q - a
+		if absf(d.dot(n)) < 0.028:
+			taso.append(Vector2(d.dot(u), d.dot(v)))
+	var peite := Geometry2D.convex_hull(taso)
+	peite.resize(peite.size() - 1)  # viimeinen piste toistaa ensimmäisen
+	var ia := 0
+	var ib := 0
+	for i in peite.size():
+		if peite[i].distance_to(taso[0]) < peite[ia].distance_to(taso[0]):
+			ia = i
+		if peite[i].distance_to(taso[1]) < peite[ib].distance_to(taso[1]):
+			ib = i
+	var olka := Vector2((o - a).dot(u), (o - a).dot(v))
+	var polku := PackedVector2Array()
+	for suunta: int in [1, -1]:  # se kierto, joka kulkee olan kautta
+		polku = PackedVector2Array([peite[ia]])
+		var lahin := INF
+		var i := ia
+		while i != ib and polku.size() <= peite.size():
+			i = posmod(i + suunta, peite.size())
+			lahin = minf(lahin, Geometry2D.get_closest_point_to_segment(olka, polku[-1], peite[i]).distance_to(olka))
+			polku.append(peite[i])
+		if lahin < 0.08:
+			break
+	var kesk := Vector2.ZERO
+	for q in peite:
+		kesk += q / peite.size()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ed := []
+	for i in polku.size():
+		var d := (polku[mini(i + 1, polku.size() - 1)] - polku[maxi(i - 1, 0)]).normalized()
+		var ulos := Vector2(-d.y, d.x)
+		if ulos.dot(polku[i] - kesk) < 0.0:
+			ulos = -ulos
+		var q := polku[i] + ulos * 0.005
+		var p := a + u * q.x + v * q.y
+		var nn := u * ulos.x + v * ulos.y
+		var nyt := [p - n * 0.024, p + n * 0.024, nn]
+		if i > 0:
+			for t: Array in [[ed[0], ed[2]], [ed[1], ed[2]], [nyt[0], nn], [nyt[0], nn], [ed[1], ed[2]], [nyt[1], nn]]:
+				st.set_normal(t[1])
+				st.add_vertex(t[0])
+		ed = nyt
+	var mi := MeshInstance3D.new()
+	mi.name = "Hihna"
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.07, 0.06, 0.06)
+	mat.roughness = 0.7
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	var kiinni := BoneAttachment3D.new()
+	kiinni.bone_name = "spine_03"
+	c.skeleton.add_child(kiinni)
+	kiinni.add_child(mi)
+	mi.global_transform = c.global_transform
