@@ -36,6 +36,8 @@ var walk_speed := 1.7
 var eye_height := 1.6
 ## Käsien huojunnan ja tuulenpuuskan osuus tähtäyksessä (1 = täysi, seisova pelaaja; laituri_game.gd: polvillaan vähemmän).
 var huojunta := 1.0
+## Tuulenpuuskat päällä (ulkona). Sisällä (savusaunan lauteet) ei tuule: ei puuskia, lehtiä eikä tuulen ääntä.
+var tuuli := true
 var _bob := 0.0
 
 var _cam: Camera3D
@@ -222,6 +224,8 @@ func _add_debris(node: Node3D, ttl: float) -> void:
 
 ## Tuulenpuuskat: satunnaisin välein puuska, joka heittää tähtäystä sivulle (ja vähän pystyyn).
 func _update_wind(delta: float) -> void:
+	if not tuuli:
+		return
 	_gust_said -= delta
 	if _gust_t < 0.0:
 		_gust_next -= delta
