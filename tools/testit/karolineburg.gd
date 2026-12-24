@@ -6,6 +6,8 @@ extends Node
 ## myöhästynyt kutsu, törmäykset (pöytä, seinä, uuni), tekoäly tarjoilee koko illallisen (vähintään hyvä), loppuruno ja
 ## tulos, vaikutukset (legendaarinen hetki, mielihyvä kerran, kello) ja kesken lopettaminen.
 
+const Pose := preload("res://scripts/pose.gd")
+
 var main
 var vikoja := 0
 var g: Node3D
@@ -136,6 +138,7 @@ func run() -> void:
 	await _shot("lahi_poyta0", Vector3(0.3, 1.7, 0.6), Vector3(-0.3, 0.9, -2.5))
 	await _shot("lahi_poyta1", Vector3(-3.0, 1.7, 3.4), Vector3(-3.9, 0.9, 0.5))
 	await _shot("lahi_poyta2", Vector3(2.6, 1.7, 3.4), Vector3(1.9, 0.9, 0.5))
+	_laulaja_istuu()
 	await _shot("lahi_laulaja", Vector3(-3.6, 1.5, -0.2), Vector3(-6.3, 0.9, -1.6))
 	await _shot("lahi_senkki", Vector3(4.2, 1.9, 0.2), Vector3(6.5, 0.9, 0.2))
 	await _shot("lahi_neiti", Vector3(0.9, 1.3, 3.2), Vector3(0.75, 0.6, 0.9))
@@ -315,3 +318,30 @@ func run() -> void:
 	await _frames(5)
 	_ok(main._karo_game == null and main.state == tila0 and String(main._msg.text).contains("katkesi"), "lopetus kesken palauttaa kartanolle")
 	print("KB valmis, vikoja ", vikoja)
+
+
+## Runonlaulaja istuu penkillä: sääret eivät mene penkin läpi, kantele on reisien päällä eikä niiden sisällä.
+func _laulaja_istuu() -> void:
+	var c: Node3D = g._singer
+	var pts := Pose.limb_points(c, c, ["thigh_l", "thigh_r", "calf_l", "calf_r", "pelvis", "spine_01", "spine_02"])
+	if pts.is_empty():
+		print("KB laulaja: ei tarkistettu (headless)")
+		return
+	var penkki := Vector3(-g.HALF.x + 0.62, 0.43, -1.2)  # laudan keskikohta (karolineburg_game.gd _build_singer)
+	var inv: Transform3D = g._kantele.transform.affine_inverse()
+	var maailma: Transform3D = g.global_transform.affine_inverse() * c.global_transform
+	var laudassa := 0
+	var soittimessa := 0
+	var rako := INF
+	for q in pts:
+		var w: Vector3 = maailma * q - penkki
+		if absf(w.x) < 0.205 and absf(w.y) < 0.022 and absf(w.z) < 0.75:
+			laudassa += 1
+		var k: Vector3 = inv * q
+		if absf(k.x) < 0.35 and absf(k.z) < lerpf(0.05, 0.1, (k.x + 0.36) / 0.72):
+			if k.y > 0.004 and k.y < 0.033:
+				soittimessa += 1
+			elif k.y <= 0.004:
+				rako = minf(rako, -k.y)
+	_ok(laudassa == 0 and soittimessa == 0 and rako < 0.015, "laulaja istuu penkillä ja kantele on sylissä (laudassa %d, soittimessa %d pistettä, rako %.0f mm)" % [
+		laudassa, soittimessa, rako * 1000])
