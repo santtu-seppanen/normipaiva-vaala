@@ -29,6 +29,8 @@ var _last_tab := "tarina"  # viimeksi katsottu päiväkirjan (ei repun) sivu, jo
 var _data := {}
 var _book := Rect2()
 var _scroll := 0.0
+var _alkuun := true  # Tarina-sivu avautuu nykyisen luvun kohdalta (_draw_story laskee vierityksen, kun kirjan koko tiedetään)
+var _lisaa := false  # sivulla on vielä vieritettävää alaspäin (rulla ei vie tyhjälle sivulle)
 var _hand: SystemFont
 var _hover_tab := -1
 var _keys: Control  # näppäinohjeet hattuina alareunassa (hint_bar.gd)
@@ -63,6 +65,7 @@ func toggle() -> void:
 		size = get_viewport_rect().size
 		_data = game.journal_data() if game != null else {}
 		_scroll = 0.0
+		_alkuun = true
 		Sfx.play("paperi", -4.0)
 	game._inventory.show_page(visible and _tab in INV_TABS, _tab)
 	_update_keys()
@@ -149,7 +152,8 @@ func _gui_input(event: InputEvent) -> void:
 							queue_redraw()
 							break
 			MOUSE_BUTTON_WHEEL_DOWN:
-				_scroll += 40.0
+				if _lisaa:
+					_scroll += 40.0
 				queue_redraw()
 			MOUSE_BUTTON_WHEEL_UP:
 				_scroll = maxf(0.0, _scroll - 40.0)
@@ -172,6 +176,7 @@ func _set_tab(t: String) -> void:
 	game._inventory.show_page(visible and t in INV_TABS, t)
 	_update_keys()
 	_scroll = 0.0
+	_alkuun = true
 	Sfx.play("paperi", -6.0)
 	queue_redraw()
 
@@ -188,6 +193,7 @@ func _draw() -> void:
 	if not visible:
 		return
 	_book = MG.notebook_rect(size)
+	_lisaa = false
 	MG.notebook(self, _book)
 	# Välilehdet oikeassa reunassa.
 	for i in TABS.size():
@@ -328,6 +334,7 @@ class Writer:
 			if pi < pages.size():
 				y = pages[pi].position.y + 52
 		if pi >= pages.size():
+			j._lisaa = true
 			return false
 		var pg: Rect2 = pages[pi]
 		var f: Font = font if font != null else ThemeDB.fallback_font
@@ -353,20 +360,42 @@ func _wrap(text: String, size: int, width: float, font: Font) -> PackedStringArr
 	return out
 
 
+## Luvun rivin teksti päivineen.
+func _vaihe_rivit(row: Array, width: float) -> PackedStringArray:
+	return _wrap(String(row[0]) + (("  (päivä %d)" % row[2]) if row.size() > 2 and row[2] > 0 else ""), 19, width - 30, _hand)
+
+
+## Vieritys, jolla ensimmäinen kesken oleva luku on vasemman sivun yläreunassa. Pelitesti 24.12.2026: luvussa 8 sinne oli yli
+## 40 rullan askelta. Aiemmat luvut saa rullaamalla ylös.
+func _nykyinen_luku(width: float) -> float:
+	var y := 0.0
+	var nyt: String = _data.get("kesken", "")
+	for ch in _data.get("chapters", []):
+		if String(ch.title) == nyt or (nyt == "" and not ch.done):
+			return y
+		y += 36.0 + 12.0
+		for row in ch.rows:
+			y += 30.0 * _vaihe_rivit(row, width).size()
+	return 0.0  # kaikki tehty: alusta
+
+
 func _draw_story() -> void:
-	var wr := Writer.new(self, [_page(false), _page(true)], _scroll)
 	var width := _page(false).size.x - 90
+	if _alkuun:
+		_alkuun = false
+		_scroll = _nykyinen_luku(width)
+	var wr := Writer.new(self, [_page(false), _page(true)], 0.0)
 	if _data.get("tarina_rivi", "") != "":  # näytös, kesken oleva luku ja Santun luottamus (quests.gd build, #157)
-		# Sama rivinkorkeus kuin lukujen otsikoilla (36): pohjaviiva osuu paperin viivalle, ei tekstin läpi.
+		# Sama rivinkorkeus kuin lukujen otsikoilla (36): pohjaviiva osuu paperin viivalle, ei tekstin läpi. Rivi pysyy
+		# paikallaan vierittäessä.
 		wr.line(_data.tarina_rivi, 18, Color(0.5, 0.45, 0.4), 0.0, 36.0, _hand)
 		wr.line("", 10, INK, 0.0, 6.0)
+	wr.skip = _scroll
 	for ch in _data.get("chapters", []):
 		if not wr.line(ch.title + ("  ✔" if ch.done else ""), 22, Color(0.45, 0.12, 0.08), 0.0, 36.0):
 			return
-		var narrow := 0.0
 		for row in ch.rows:
-			var day_note := ("  (päivä %d)" % row[2]) if row.size() > 2 and row[2] > 0 else ""
-			var lines := _wrap(String(row[0]) + day_note, 19, width - 30 - narrow, _hand)
+			var lines := _vaihe_rivit(row, width)
 			for k in lines.size():
 				var mark := ("✔ " if row[1] else "• ") if k == 0 else "   "
 				if not wr.line(mark + lines[k], 19, Color(0.2, 0.45, 0.2) if row[1] else INK, 16.0, 30.0, _hand):
@@ -421,8 +450,9 @@ func _draw_endings() -> void:
 	var he: Dictionary = _data.get("hetket", {})
 	var rp := _page(true)
 	var rx := rp.position.x + 54
-	draw_string(font, Vector2(rx, rp.position.y + 70 - _scroll), "Legendaariset hetket  %d / %d" % [he.get("distinct", 0), he.get("max", 0)],
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 22, red)
+	if _scroll < 40.0:  # vieritettynä otsikko ei nouse kirjan kannen päälle
+		draw_string(font, Vector2(rx, rp.position.y + 70 - _scroll), "Legendaariset hetket  %d / %d" % [he.get("distinct", 0), he.get("max", 0)],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, red)
 	var mx: int = he.get("max", 0)
 	for i in mx:
 		var c := Vector2(rx + 10 + (i % 10) * 30, rp.position.y + 92 + (i / 10) * 28 - _scroll)
@@ -430,10 +460,13 @@ func _draw_endings() -> void:
 			_star(c, 10.0, Color(1.0, 0.8, 0.15) if i < he.get("distinct", 0) else Color(0.8, 0.78, 0.72))
 	var hl: Array = he.get("list", [])
 	var hw := (rp.size.x - 80) / 2.0
-	var top := rp.position.y + 150 - _scroll
+	var top := rp.position.y + 92 + ceili(mx / 10.0) * 28 - _scroll  # kortit tähtirivien alle
 	for i in hl.size():
 		var r := Rect2(Vector2(rp.position.x + 52 + (i % 2) * (hw + 10), top + (i / 2) * 86), Vector2(hw, 78))
-		if r.end.y > rp.end.y - 6 or r.position.y < rp.position.y:
+		if r.end.y > rp.end.y - 6:
+			_lisaa = true
+			continue
+		if r.position.y < rp.position.y:
 			continue
 		_ending_card(r, hl[i])
 
@@ -462,11 +495,17 @@ func _ending_card(r: Rect2, it) -> void:
 	var fs := 16
 	while fs > 11 and font.get_string_size(it.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > r.size.x - 40:
 		fs -= 1  # pitkä nimi pienemmällä, ettei katkea
-	draw_string(font, r.position + Vector2(34, 26), it.name, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 40, fs, Color(0.35, 0.15, 0.05))
-	draw_string(_hand, r.position + Vector2(12, 50), "× %d" % it.count, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.2, 0.45, 0.2))
-	draw_string(_hand, r.position + Vector2(70, 50), ("ekan kerran päivänä %d" % it.day) if it.day > 0 else "", HORIZONTAL_ALIGNMENT_LEFT,
-		r.size.x - 76, 14, Color(0.45, 0.4, 0.35))
-	draw_string(_hand, r.position + Vector2(12, 68), it.desc, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, 12, INK)
+	draw_string(font, r.position + Vector2(34, 25), it.name, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 40, fs, Color(0.35, 0.15, 0.05))
+	draw_string(_hand, r.position + Vector2(12, 43), "× %d" % it.count, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.2, 0.45, 0.2))
+	var eka := ("ekan kerran päivänä %d" % it.day) if it.day > 0 else ""
+	var es := 14
+	while es > 9 and _hand.get_string_size(eka, HORIZONTAL_ALIGNMENT_LEFT, -1, es).x > r.size.x - 66:
+		es -= 1  # kaksinumeroinen päivä ei katkea ("päivänä 1", kun oli 12)
+	draw_string(_hand, r.position + Vector2(58, 43), eka, HORIZONTAL_ALIGNMENT_LEFT, -1, es, Color(0.45, 0.4, 0.35))
+	var kuvaus := _wrap(it.desc, 12, r.size.x - 22, _hand)
+	for i in mini(kuvaus.size(), 2):
+		draw_string(_hand, r.position + Vector2(12, 58 + i * 14), kuvaus[i] + ("…" if i == 1 and kuvaus.size() > 2 else ""),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
 
 
 ## Riskit-sivu: osiot (main.gd _rikos_riskit) vasemmalta sivulta oikealle; osiolla otsikko, valinnainen mittari 0–1

@@ -172,7 +172,7 @@ const CHAPTERS := [
 		{"id": "m8_raha", "text": "Muuttoraha kokoon: 200 mk takuuseen ja ensimmäiseen vuokraan.", "done": "flag:muuttoraha",
 			"hint": "auto", "ei_esta": true, "progress": "muuttoraha"},
 		{"id": "m8_muutto", "text": "Muuta Kajaanin kämpän ovelta. Tästä ei ole paluuta.", "done": "flag:muutettu|flag:loppu_nahty",
-			"hint": "auto"},
+			"hint": "auto", "progress": "kamppa_osoite"},
 		{"id": "m8_aamu", "text": "Muuttopäivän aamu.", "done": "flag:loppu_nahty", "hint": "auto"},
 	]},
 	# Sivujuoni Laavun porukka (rikos/porukka.gd): rinnakkainen luku ei ole pääpolulla eikä estä muita lukuja. Näkyy, kun
@@ -728,7 +728,7 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 	if kesken != "":
 		rivi.append(kesken)
 	rivi.append(Luottamus.rivi(tarina.arvo("luottamus")))  # sävy sanoin, ei lukua (#158)
-	return {"chapters": chapters, "more": more, "side": side, "tarina_rivi": " · ".join(PackedStringArray(rivi))}
+	return {"chapters": chapters, "more": more, "side": side, "kesken": kesken, "tarina_rivi": " · ".join(PackedStringArray(rivi))}
 
 
 func save_to(cfg: ConfigFile) -> void:
