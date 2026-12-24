@@ -795,12 +795,16 @@ static func clear_legs(ch: Node3D, node: Node3D, prof: Dictionary, seat_y: float
 				continue
 			var push := Vector3.ZERO
 			var pen_max := 0.0
-			for c in _caps_world(ch, prof, ["thigh" + lr, "calf" + lr]):
+			for n: String in ["thigh" + lr, "calf" + lr]:
+				var cw := _cap_world(ch, prof.caps[n], n)
+				var c := [cw[1], cw[2], cw[3]]
+				var r0: float = c[2]
 				for k in 6:
 					var p: Vector3 = (c[0] as Vector3).lerp(c[1], k / 5.0)
 					for s in solids:
-						if absf(_top_y(s) - seat_y) < 0.03:
-							continue  # istuinkappale
+						if _istuinta(s, seat_y):
+							continue
+						c[2] = _jalan_sade(cw, r0, k / 5.0, s, p)
 						var dp := depth(s, p)
 						var dd := dp + (c[2] as float)
 						# Matala kappale (askelma): kapselin pinta voi läpäistä yläpinnan, vaikka akseli on vielä ulkopuolella
@@ -812,7 +816,7 @@ static func clear_legs(ch: Node3D, node: Node3D, prof: Dictionary, seat_y: float
 							var h: Vector3 = (s[2] as Vector3) * 0.5 if s[1] == "box" else Vector3(s[2].x, s[2].y * 0.5, s[2].x)
 							var ax := 0
 							var bst := INF
-							for a in 3:
+							for a: int in ([0, 2] if s[1] == "cyl" and h.x <= 0.035 else [0, 1, 2]):  # tuolin jalasta aina sivulle, ei yläpään yli
 								var m: float = h[a] - absf(q[a])
 								if m < bst:
 									bst = m
@@ -1265,16 +1269,39 @@ static func _tilt_hat(ch: Node3D, bp: Vector3, bn: Vector3, bb: Array, step: flo
 	return [0.0, sign]
 
 
+## Istuimen oma kappale (istuinpinta, pehmusteen alla oleva levy, sarja), jota jalat eivät väistä: levyn yläpinta enintään 10 cm
+## istuinpinnan alla. Vain 3 cm:n raja luki jakkaran levyn (4 cm alla) matalaksi askelmaksi, ja jalat vedettiin 36 cm penkin alle.
+static func _istuinta(s: Array, seat_y: float) -> bool:
+	var y := _top_y(s) - seat_y
+	return absf(y) < 0.03 or (s[1] == "box" and y < 0.0 and y > -0.1 and (s[2] as Vector3).y < 0.12)
+
+
+## Reiden tai säären säde kohdassa t ohutta pystykappaletta (tuolin jalka) kohti: muototaulun arvo, jos se on kapselin sädettä
+## suurempi. Suoran lahkeen suu on nilkassa kapselin keskimääräistä sädettä leveämpi (perusvaate.gd) ja jäi 1,6–1,8 cm
+## jakkaran jalan sisään. Muille kappaleille (askelmat, pöydät) kapselin säde r0.
+static func _jalan_sade(cap: Array, r0: float, t: float, s: Array, p: Vector3) -> float:
+	if s[1] != "cyl" or (s[2] as Vector3).x > 0.035:
+		return r0
+	var xf: Transform3D = s[0]
+	var q := xf.affine_inverse() * p
+	var d := xf.basis * Vector3(-q.x, 0, -q.z)
+	return maxf(r0, _rad(cap, t, d.normalized())) if d.length() > 0.001 else r0
+
+
 ## Jalan (reisi ja sääri) suurin tunkeuma muihin kuin istuinkappaleisiin (m), kuten clear_legs mittaa; 0 jos ei tunkeudu.
 static func leg_pen(ch: Node3D, node: Node3D, prof: Dictionary, seat_y: float, lr: String) -> float:
 	var solids := world_solids(node)
 	var pen_max := 0.0
-	for c in _caps_world(ch, prof, ["thigh" + lr, "calf" + lr]):
+	for n: String in ["thigh" + lr, "calf" + lr]:
+		var cw := _cap_world(ch, prof.caps[n], n)
+		var c := [cw[1], cw[2], cw[3]]
+		var r0: float = c[2]
 		for k in 6:
 			var p: Vector3 = (c[0] as Vector3).lerp(c[1], k / 5.0)
 			for s in solids:
-				if absf(_top_y(s) - seat_y) < 0.03:
+				if _istuinta(s, seat_y):
 					continue
+				c[2] = _jalan_sade(cw, r0, k / 5.0, s, p)
 				var dp := depth(s, p)
 				var low := _top_y(s) < seat_y and k < 5
 				if dp > 0.0 or (low and dp > -(c[2] as float) + 0.005):

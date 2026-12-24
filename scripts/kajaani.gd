@@ -5991,7 +5991,7 @@ func _build_perho() -> void:
 		B.tube(root, chair + Vector3(sx, 0.42, 0.2), chair + Vector3(sx, 0.85, 0.3), 0.01, alu)
 	B.mesh(root, B.boxm(Vector3(0.46, 0.02, 0.42)), chair + Vector3(0, 0.42, 0), Color(0.2, 0.35, 0.25))  # pinta 0,43
 	B.mesh(root, B.boxm(Vector3(0.46, 0.4, 0.02)), chair + Vector3(0, 0.66, 0.26), Color(0.2, 0.35, 0.25), Vector3(-14, 0, 0))
-	var man := Looks.make(root, {"kuka": "reijo", "shirt": Color(0.55, 0.5, 0.35), "pants": Color(0.22, 0.3, 0.2), "hair": "Hair_Buzzed",
+	var man := Looks.make(root, {"kuka": "perho_reijo", "shirt": Color(0.55, 0.5, 0.35), "pants": Color(0.22, 0.3, 0.2), "hair": "Hair_Buzzed",
 		"iakas": true, "hair_color": Color(0.55, 0.55, 0.55), "height": 1.76, "belly": 0.4, "beard": true})
 	Looks.add_cap(man)
 	man.play("Sitting_Idle", 0.0)
@@ -11575,8 +11575,8 @@ func _walker_logic() -> void:
 # --- Pelaajan mopo Kajaanissa ------------------------------------------------------------------------------------
 ## Paapelin mopo (mopo.gd) kulkee junan tavaravaunussa: saapuessa se odottaa aseman edessä kadun reunassa
 ## (park_mopo). F tai E mopon vieressä = selkään, F hiljaa ajaessa = pois. Mopo ajaa kaduilla, jalkakäytävillä,
-## pysäköintialueilla ja torilla (drivable); talojen seinät ovat törmäyspintaa, ja ajoalueen ulkopuolella mopo
-## matelee (mopo.gd _keep_on_road). Autot jarruttavat mopon edessä ja kovaa osuessaan kaatavat sen (car_hit),
+## pysäköintialueilla ja torilla (drivable) sekä hitaammin nurmilla, pihoilla ja puistoissa (maasto_ok); talojen seinät ovat
+## törmäyspintaa, eikä jokeen ajeta (mopo.gd _keep_on_road). Oma auto pysyy ajoalueella. Autot jarruttavat mopon edessä ja kovaa osuessaan kaatavat sen (car_hit),
 ## kännissä mopo kaatuu reunaan tai seinään (mopo.gd crashed). Selässä piilossa oleva kävelijä kulkee mopon
 ## mukana, joten tutka, paperikartta ja laiturin tarkistus (main.gd) lukevat edelleen kävelijän paikan.
 signal mopo_fell(reason: String)  # main.gd: kaatuminen ("wall", "ditch"; auto: car_hit), kipu ja viesti
@@ -11612,6 +11612,15 @@ func drive_code(p: Vector3) -> int:
 ## Ajoalue (mopo.gd _keep_on_road): kadut ja jalkakäytävät (_paved), aukiot ja pysäköintialueet (PAVED) ja sillat.
 func drivable(x: float, z: float) -> bool:
 	return _paved_at(x, z) > 0 or code_at(x, z) == PAVED or on_bridge(Vector3(x, 0, z))
+
+
+## Mopolla ajettava kohta kuten Vaalassa (vaala.gd maasto_ok): kadut ja myös nurmet, pihat ja puistot (vauhti pinnan mukaan,
+## drive_code). Ennen mopo pysähtyi tasaisen nurmikon reunaan kuin seinään (V-623). Ei jokeen, taloihin eikä kartan yli.
+func maasto_ok(x: float, z: float) -> bool:
+	if drivable(x, z):
+		return true
+	var q := Vector2(x, z)
+	return play_rect().has_point(q) and not is_water(x, z) and _no_building(q, 0.4)
 
 
 func _build_mopo() -> void:

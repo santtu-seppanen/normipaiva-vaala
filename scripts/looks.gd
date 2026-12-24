@@ -2,6 +2,7 @@ extends RefCounted
 ## Hahmojen ulkonäöt character.gd:lle ja yhteiset apurit.
 
 const Lukko := preload("res://scripts/lukko.gd")
+const Korvakoru := preload("res://scripts/korvakoru.gd")
 const Character := preload("res://scripts/character.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const B := preload("res://scripts/build.gd")
@@ -634,8 +635,10 @@ static func add_glam(c: Node3D, with_hat := true) -> void:
 		load("res://scripts/lakit.gd").olkihattu(c)
 	var lehdet := korvanlehdet(c)
 	for s in [-1.0, 1.0]:
-		var koru := Node3D.new()
+		var koru := Korvakoru.new()  # origo korvanlehden reiässä: rengas heiluu siitä
 		koru.name = "Korvakoru"
+		koru.puoli = s
+		koru.varsi = KORU_R
 		var ring := MeshInstance3D.new()
 		var tm := TorusMesh.new()
 		tm.inner_radius = KORU_R - KORU_LANKA
@@ -649,16 +652,19 @@ static func add_glam(c: Node3D, with_hat := true) -> void:
 		# TorusMesh on XZ-tasossa (akseli Y): oma X renkaan tason vaakasuuntaan d, oma Z ylös.
 		var d := Vector3(s * sin(KORU_KULMA), 0.0, -cos(KORU_KULMA))
 		ring.basis = Basis(d, Vector3.UP.cross(d), Vector3.UP)
+		ring.position = Vector3(0.0, -KORU_R, 0.0)
 		koru.add_child(ring)
-		c.attach("Head", koru, (lehdet[s] as Vector3) + Vector3(0.0, KORU_REIKA - KORU_R, 0.0))
+		c.attach("Head", koru, (lehdet[s] as Vector3) + Vector3(0.0, KORU_REIKA, 0.0))
+		koru.alusta()
 
 
 ## Korvakorujen vara ihoon lepoasennossa, testeille (hahmotarkistus): {puoli: {"vara": m, "kohta": Vector3}}, vara
 ## negatiivinen = renkaan pinta ihon sisällä. Renkaan keskiviivan pisteistä lähimpään ihon pisteeseen sen normaalin
 ## suuntaan, miinus langan säde (likiarvo: tarkkuus verkon pistevälin luokkaa). Lehden läpi kulkeva yläkaari (alle
 ## KORU_LAPI lehdestä) jätetään pois: se on tarkoituksella lehden sisällä. Tyhjä, jos korvia ei mitata verkosta.
+## kaulaan = heilahdus kaulaa kohti (rad, korvakoru.gd KAULAAN).
 const KORU_LAPI := 0.012
-static func koru_vara(c: Node3D, kulma := KORU_KULMA) -> Dictionary:
+static func koru_vara(c: Node3D, kulma := KORU_KULMA, kaulaan := 0.0) -> Dictionary:
 	var out := {}
 	if c.get("_mpfb_kind") == null or String(c._mpfb_kind) == "" or c.body_mi == null:
 		return out
@@ -680,12 +686,14 @@ static func koru_vara(c: Node3D, kulma := KORU_KULMA) -> Dictionary:
 					ns.append(nb * an[i])
 		var lehti: Vector3 = lehdet[s]
 		var kesk := lehti + Vector3(0.0, KORU_REIKA - KORU_R, 0.0)
+		var reika := lehti + Vector3(0.0, KORU_REIKA, 0.0)
 		var d := Vector3(s * sin(kulma), 0.0, -cos(kulma))
 		var vara := INF
 		var kohta := Vector3.ZERO
 		for i in 48:
 			var a := TAU * i / 48.0
 			var p := kesk + (d * cos(a) + Vector3.UP * sin(a)) * KORU_R
+			p = reika + (p - reika).rotated(Vector3.BACK, -kaulaan * s)
 			if p.distance_to(lehti) < KORU_LAPI:
 				continue
 			var best := INF

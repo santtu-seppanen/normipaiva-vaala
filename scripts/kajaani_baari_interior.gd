@@ -532,8 +532,8 @@ func _build_marilyn() -> void:
 		B.solid(self, Vector3(2.4, 0.45, 0.5), sc + Vector3(0, 0.225, -0.85), velvet)  # sohva taka
 		B.mesh(self, B.boxm(Vector3(2.4, 0.6, 0.18)), sc + Vector3(0, 0.75, -1.14), velvet.darkened(0.2))
 		_table(sc, 0.45, Color(0.12, 0.1, 0.1))
-		seats.append([sc + Vector3(-0.6, 0, -0.88), Vector3(0, 0, 1)])
-		seats.append([sc + Vector3(0.6, 0, -0.88), Vector3(0, 0, 1)])
+		seats.append([sc + Vector3(-0.6, 0, -0.82), Vector3(0, 0, 1)])  # pohkeet irti sohvan etureunasta
+		seats.append([sc + Vector3(0.6, 0, -0.82), Vector3(0, 0, 1)])
 	set_meta("seats", seats)
 	set_meta("sofa", true)
 	# Kehystetty juliste: vaalea kiharapää tähtien keskellä ja nimi (tyylitelty, ei kuva oikeasta ihmisestä).

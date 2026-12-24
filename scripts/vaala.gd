@@ -1162,7 +1162,7 @@ func _drive_ellipse(c: Vector2, rx: float, rz: float) -> void:
 static var _memo := {}
 
 
-const DRIVE_CACHE_VERSION := 8  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
+const DRIVE_CACHE_VERSION := 9  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
 
 
 func _build_drive_mask() -> void:
@@ -1636,7 +1636,7 @@ func _all_build_steps() -> Array:
 		["Pankkiautomaatti", _build_atm], ["K-Market", _build_kmarket_yard], ["Lava", _build_lava], ["Satama", _build_satama],
 		["Uitto", _build_uitto], ["Lintupaikka", _build_lintupaikka], ["Keisarintie", _build_keisarintie], ["Lavan laituri", _build_lava_pier], ["Mökin piha", _build_mokki_yard],
 		["Järviseutu", _build_north], ["Salmisen puut", _build_salminen_trees], ["Ajoalue", _build_drive_mask],
-		["Lavan pihat", _build_lava_grounds], ["Yhdistetään", _merge_static_meshes]]
+		["Puut", _raivaa_ajoalue], ["Lavan pihat", _build_lava_grounds], ["Yhdistetään", _merge_static_meshes]]
 
 
 func ensure_built() -> void:
@@ -4987,7 +4987,7 @@ func _build_buildings() -> void:
 			var plate := B.sign_plate(self, name, bg, fg, (0.9 if name == "K-MARKET TERVAPORTTI" else 0.5) if big_sign else 0.35,
 				60 if big_sign else 44,
 				Color(0.1, 0.12, 0.2), "Helvetica Neue")
-			plate.position.y = minf(top - 0.9, base + 3.4)
+			plate.position.y = minf(top - 0.9, base + (4.3 if id == TYOKKARI_ID else 3.4))  # työkkäri: ovikatoksen yläpuolelle
 			_face_road(plate, obb, Vector2(bd.door_to[0], bd.door_to[1]) if bd.has("door_to") else Vector2.INF)
 	if yksi:
 		Kiertotie.build(self, path_grid, body)
@@ -7268,10 +7268,7 @@ func _build_race_crew(front: Vector3, out: Vector3) -> void:
 		mp.rotation.y = atan2(-out.x, -out.z) + 0.25 - k * 0.5
 		add_child(mp)
 		Mopo.build_model(mp, ["sportti", "krossi"][k], [Color(0.75, 0.1, 0.07), Color(0.85, 0.72, 0.08)][k], {"tuki": true})  # samat kuin kisassa (main.gd)
-	var looks := [{"kuka": "tunturi_jani", "shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "hair": "Hair_Buzzed",
-		"hair_color": Color(0.7, 0.55, 0.3), "height": 1.76, "bulk": -0.6, "shoulders": -0.5, "tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}},
-		{"kuka": "pakoputki_pete", "shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.15, 0.15, 0.15), "shoe": "lenkkari", "hair": "Hair_Long",
-		"hair_color": Color(0.2, 0.15, 0.1), "height": 1.8, "bulk": -0.7}]
+	var looks: Array = (load("res://scripts/mopo_race.gd").VASTUSTAJAT as Dictionary).values()  # Tunturi-Jani, Pakoputki-Pete
 	for k in 2:
 		var ch := Looks.make(self, looks[k])
 		ch.position = c + side * (k * 2.4 - 1.2) - out * 0.4
@@ -8810,6 +8807,7 @@ func _build_trees() -> void:
 	var tt: Dictionary = data.get("town_thin", {"c": [TOWN_THIN_C.x, TOWN_THIN_C.y], "r": TOWN_THIN_R})
 	var clear := {"thin": {"c": Vector2(tt.c[0], tt.c[1]), "r": float(tt.r), "keep": TOWN_THIN_KEEP}}
 	_clear_mokki_zone_trees()
+	_raivaa_ajopinnat()
 	if not _tree_clear.is_empty():
 		clear.merge({"mask": _tree_clear, "x0": _x0, "z0": _z0, "cell": DRIVE_CELL, "nx": _dnx, "nz": _dnz})
 	clear["maa"] = h  # tyvet maaston pintaan (V-247)
@@ -9305,6 +9303,82 @@ func _road_tree_clear() -> void:
 	for i in road.size() - 1:
 		_drive_seg(Vector2(road[i][0], road[i][2]), Vector2(road[i + 1][0], road[i + 1][2]), float(road[i][4]) + 2.0)
 	_tree_clear = _drive
+	_drive = keep
+
+
+## Puut pois sivuteiltä, haaroista ja parkeista reunoineen (V-620, #375): samat pinnat ja leveydet kuin ajoalueessa
+## (_build_drive_mask_calc), koska puut.bin on karsittu teiltä kapeammilla leveyksillä (tools/kartta/puut_teilta.py) eivätkä
+## pelissä lisätyt liittymät ja pihat ole siinä lainkaan. Mopo törmäsi ajoradalla kasvaviin runkoihin. RAIVAUS_VARA on ajoalueen
+## reunan (0,6 m) yli jäävä vara: ruudukon ruutu on 2 m, joten kapeampi raivaus jättäisi puita vinon tien reunaruutuihin.
+const RAIVAUS_VARA := 1.0
+const OVI_RAIVAUS := 4.0  # ovi ja sen kyltti näkyviin edestä
+const JULKISET_OVET := ["tyokkari", "hotelli"]  # jalan käytettävät ovet, joiden leveä kyltti pitää näkyä
+
+
+func _raivaa_ajopinnat() -> void:
+	if _tree_clear.is_empty():
+		return
+	var keep := _drive
+	_drive = _tree_clear  # piirtoapurit kirjoittavat _driveen
+	_surf_val = 0
+	for br in data.branches:
+		for k in br.pts.size() - 1:
+			_drive_seg(Vector2(br.pts[k][0], br.pts[k][2]), Vector2(br.pts[k + 1][0], br.pts[k + 1][2]), float(br.hw) + 1.0 + RAIVAUS_VARA)
+	for r in data.side_roads:
+		if r.kind == "rail" or r.pts.size() < 2:
+			continue
+		var half: float = float(_side_style(r)[1]) + RAIVAUS_VARA
+		var pts := PackedVector2Array()
+		for q in r.pts:
+			pts.append(Vector2(q[0], q[1]))
+		if r.name == "Vaalan tori":
+			_drive_poly(pts, RAIVAUS_VARA)
+			continue
+		for k in pts.size() - 1:
+			_drive_seg(pts[k], pts[k + 1], half)
+	var polys: Array = data.parkings.duplicate()
+	var ks: Dictionary = data.get("keskusta", {})
+	if ks.get("parking") != null:
+		polys.append(ks.parking)
+	for poly in polys:
+		var pts := PackedVector2Array()
+		for q in poly:
+			pts.append(Vector2(q[0], q[1]))
+		_drive_poly(pts, 1.0 + RAIVAUS_VARA)
+	var ast = ks.get("asema")
+	if ast != null and float(ast.roundabout.r) > 0.0:
+		_drive_ellipse(Vector2(ast.roundabout.c[0], ast.roundabout.c[1]), float(ast.roundabout.r) + 2.0, float(ast.roundabout.r) + 2.0)
+	if data.has("lava"):
+		var lr: Array = data.lava.road
+		for k in lr.size() - 1:
+			_drive_seg(Vector2(lr[k][0], lr[k][1]), Vector2(lr[k + 1][0], lr[k + 1][1]), 3.5 + RAIVAUS_VARA)
+	if data.has("satama"):
+		var sd: Dictionary = data.satama
+		_drive_ellipse(Vector2(sd.park[0], sd.park[1]), float(sd.park_r[0]) + RAIVAUS_VARA, float(sd.park_r[1]) + RAIVAUS_VARA)
+	_tree_clear = _drive
+	_drive = keep
+
+
+## Jälkiraivaus valmiin ajoalueen mukaan (V-620): osa pihoista ja ovista syntyy vasta puiden istutuksen jälkeen (K-Marketin
+## piha, lava, marjanostaja, ovien ajourat). Ajettavalta ruudulta ja ovien edustoilta rungot pois.
+func _raivaa_ajoalue() -> void:
+	if forest == null or _drive.is_empty():
+		return
+	var keep := _drive
+	_drive = _drive.duplicate()
+	_surf_val = 0
+	for poly in data.parkings:  # koko parkkiruudukko: pysäköityjen autojen kohta ei ole ajoaluetta
+		var pts := PackedVector2Array()
+		for q in poly:
+			pts.append(Vector2(q[0], q[1]))
+		_drive_poly(pts, 0.5)
+	for d: Dictionary in doors:
+		var julkinen: bool = d.id in JULKISET_OVET
+		if julkinen or not d.get("walk", false):
+			var p := Vector2(d.pos.x, d.pos.z)
+			var o: Vector3 = d.get("out", Vector3.ZERO)
+			_drive_seg(p, p + Vector2(o.x, o.z) * (9.0 if julkinen else 5.0), OVI_RAIVAUS + (1.5 if julkinen else 0.0))
+	forest.raivaa(_drive, _x0, _z0, DRIVE_CELL, _dnx, _dnz)
 	_drive = keep
 
 

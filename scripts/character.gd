@@ -39,6 +39,8 @@ const Asu := preload("res://scripts/asu.gd")
 const Perusvaate := preload("res://scripts/perusvaate.gd")
 const Niitit := preload("res://scripts/niitit.gd")
 const Meikki := preload("res://scripts/meikki.gd")
+const Varpaankynnet := preload("res://scripts/varpaankynnet.gd")
+const Sukka := preload("res://scripts/sukka.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
 const Liiketyyli := preload("res://scripts/liiketyyli.gd")
@@ -52,6 +54,8 @@ const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_RIPSI_SHADER := "res://shaders/mpfb_ripset.gdshader"  # ripset ja kulmakarvat
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
 const MPFB_SKIN_SHADER := "res://shaders/mpfb_skin.gdshader"
+const PAITA_MASKI := "res://assets/characters/mpfb/tex/paita_peitto.png"
+const PAITA_PEITTO := 0.02  # m: olkapään iho sisään paidan alla (mpfb_skin.gdshader peitto_olka)
 const PRESS_MAX := 6  # kontaktilaatikoita enintään (varjostimen press_xf0..5)
 
 static var _lib: AnimationLibrary
@@ -116,6 +120,7 @@ var heilunta: RefCounted = null  # pitkän MPFB-tukan heilunta (heilunta.gd); nu
 var tupsut: Node3D = null  # nännilaput ja tupsut (tupsut.gd, look.tupsut), MPFB-naishahmot
 var ilmeet: Node = null  # päähahmon kasvot (ilmeet.gd, look.kuka): ilmeet, räpytys ja puhuva suu; null muilla
 var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
+var _hihat := false  # MPFB: yläosa on hihallinen paita, joka peittää olkapäät (_paita_peitto)
 
 
 ## look: model, shirt, pants, shoes, skin, hair (tiedoston nimi ilman päätettä tai ""), hair_color,
@@ -293,7 +298,11 @@ func _setup_mpfb(look: Dictionary) -> void:
 	jig_mats.clear()
 	jig_u.clear()
 	tupsut = null  # vanha lähti vanhan mallin mukana (restyle)
+	shoe_mi = null  # samoin: kengättömässä asussa (sauna) viite jäi poistettuun kenkään ja rakennus katkesi
+	_gen_chains = []  # samoin: uudessa luurangossa ei ole vanhan lisäluita
+	_override_base.clear()
 	_top_mi = null
+	_hihat = false
 	born_frame = Engine.get_process_frames()
 	anat_on = false
 	shoe_type = String(look.get("shoe", "lenkkari"))
@@ -318,6 +327,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 	model.scale = Vector3.ONE * (height / float(Mpfb.HEIGHT[kind]))
 	_scale = model.scale.y
 	_sole = (Mpfb.SOLE[kind] as Dictionary).duplicate()
+	if look.get("barefoot", false) and not sandaali:
+		var pudotus: Dictionary = Mpfb.PALJAS_DROP[kind.left(1)]
+		for liike: String in pudotus:
+			_sole[liike] = float(_sole[liike]) - float(pudotus[liike])
 	_sole.merge({"Sitting": 0.0, "Driving": 0.0, "Swim": 0.0})
 	model.position.y = float(_sole[""]) * _scale
 	skeleton = model.find_children("*", "Skeleton3D")[0]
@@ -436,15 +449,15 @@ func _setup_mpfb(look: Dictionary) -> void:
 		skeleton.add_child(emi)
 		emi.skeleton = emi.get_path_to(skeleton)
 		if nm == "Feet" and look.has("sukat"):
-			# Sukkasillaan (tuppi_game.gd rasy_look): jalkaterä sukan värisenä kankaana, MPFB:llä ei ole sukkaverkkoa.
-			var sk := StandardMaterial3D.new()
-			sk.albedo_color = look.sukat
-			sk.roughness = 0.95
-			emi.material_override = sk
+			# Sukkasillaan (tuppi_game.gd rasy_look): sukan verkko jalkaterästä (sukka.gd).
+			Sukka.liita(emi, look.sukat, look.get("sukka_raidat", Color(0, 0, 0, 0)))
 			continue
 		if nm == "Feet" or kind.begins_with("f_"):
 			# Sama verkko ja UV kuin rungolla (jalkaterät, naisen häpy: rungon pinnasta muotoiltu): sama materiaali.
 			emi.material_override = body_mi.material_override
+			if nm == "Feet":  # lakka: look.nails tai meikin kynsiväri, muuten luonnonkynnet (V-562)
+				var kynnet: Color = (look.get("meikki", {}) as Dictionary).get("kynnet", Color(0, 0, 0, 0))
+				Varpaankynnet.liita(emi, skin, look.get("nails", kynnet))
 			if nm == "Feet" and sandaali:
 				shoe_mi = Sandaali.liita(self, emi, parts.get("shoes05"), look.get("shoes", Color(0.95, 0.93, 0.88)))
 				if shoe_mi != null:
@@ -480,6 +493,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 				_mpfb_jiggle_mesh(top_mi, bg)
 				jig_mats.append(top_mi.material_override)
 	_top_mi = top_mi
+	_hihat = top_mi != null and shirt_kind in ["short", "long"] and String(look.get("asu", "")) != "hevari"  # hevarin paita on hihaton
+	_paita_peitto()
 	# Suorat lahkeet kengän päälle ja varrelliset jalkineet (perusvaate.gd). Asuilla on omat housunsa (asu.gd).
 	if not look.has("asu"):
 		Perusvaate.jalat(self, fit_pants_mi, shoe_mi, look)
@@ -504,12 +519,15 @@ func _setup_mpfb(look: Dictionary) -> void:
 			jig_mats[jig_mats.find(vanha)] = top_mi.material_override  # hyllyntä uudelle materiaalille (samat uniformit)
 	if look.get("niitit", false):
 		Niitit.liita(self, fit_pants_mi)
-	if look.has("meikki"):
+	var meikki: Dictionary = look.get("meikki", {})
+	if look.has("nails") and not meikki.has("kynnet"):  # sama lakka sormiin kuin varpaisiin
+		meikki = meikki.merged({"kynnet": look.nails})
+	if not meikki.is_empty():
 		var kulma_mi: MeshInstance3D = null
 		for pn: String in parts:
 			if pn.begins_with("eyebrow"):
 				kulma_mi = parts[pn]
-		Meikki.liita(self, look.meikki, parts.get("low-poly"), kulma_mi)
+		Meikki.liita(self, meikki, parts.get("low-poly"), kulma_mi)
 	# Nännilaput ja tupsut (tupsut.gd, docs/tupsut.md): rungon hyllyntäkopion päälle, samat luut ja hyllyntä.
 	var tv: Variant = look.get("tupsut", false)
 	if kind.begins_with("f_") and tv != null and not (tv is bool and tv == false):
@@ -549,9 +567,19 @@ func set_top_visible(on: bool) -> bool:
 			push_warning("set_top_visible(false): nännilappu ei näy, yläosa jää päälle")
 			return false
 	_top_mi.visible = on
+	_paita_peitto()
 	if tupsut != null:
 		tupsut.set_revealed(not on)
 	return true
+
+
+## Olkapään iho vedetään sisään vain, kun päällä on näkyvä paita, jossa on hihat (mpfb_skin.gdshader peitto_olka).
+func _paita_peitto() -> void:
+	if body_mat == null or body_mat.shader == null or body_mat.shader.resource_path != MPFB_SKIN_SHADER:
+		return
+	var paita: bool = _hihat and _top_mi != null and _top_mi.visible
+	body_mat.set_shader_parameter("paita_maski", load(PAITA_MASKI) if paita else null)
+	body_mat.set_shader_parameter("peitto_olka", PAITA_PEITTO if paita else 0.0)
 
 
 func top_visible() -> bool:

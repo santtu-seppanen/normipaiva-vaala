@@ -561,10 +561,13 @@ func open_steps(firsts: Array, flag: Callable) -> Array:
 
 
 ## Vihjeen kuuleminen keskustelussa: palauttaa repliikin, jos puhujalla on avoimen vaiheen vihje.
-## Ensin kuulematon vihje (luku 1: hommavihjeen jälkeen saunavihje, V-231), muuten ensimmäinen toistona.
-func hint_for(who: String, firsts: Array, flag: Callable) -> String:
+## Ensin kuulematon vihje (luku 1: hommavihjeen jälkeen saunavihje, V-231), muuten ensimmäinen toistona. ohita = vaiheet,
+## joiden vihje ei nyt sovi (päivän hommat jo tehty).
+func hint_for(who: String, firsts: Array, flag: Callable, ohita: Array = []) -> String:
 	var toisto := ""
 	for a in open_steps(firsts, flag):
+		if a[1].id in ohita:
+			continue
 		var h: String = a[1].get("hint", "")
 		if h.get_slice("|", 0) != who or not "|" in h:
 			continue
