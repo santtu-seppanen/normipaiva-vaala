@@ -255,7 +255,7 @@ func _ratsastaja(look: Dictionary, col: Color, hattu: String, me: bool) -> Dicti
 	# Jalat tapeille ja vasen käsi ohjaustangon kahvalle (kilpi on remmeillä kyynärvarressa). Oikea käsi pitää peitsestä vinolla
 	# sylinteriotteella (ote.gd).
 	Mopo.pose_rider(ch)
-	var opts := {"oblique": 0.6}
+	var opts := {"oblique": 0.45, "sivuava": true}  # 0,6:lla etusormen kärki painui varteen 11 mm (ote_varret --vinot=0.6)
 	rd["ote"] = Ote.solve(ch, "_r", VARSI_R, opts, Ote.fit(ch, "_r", VARSI_R, opts))
 	ch.set_grip("_r", (rd.ote as Dictionary).rots)
 	ch.refresh_pose()

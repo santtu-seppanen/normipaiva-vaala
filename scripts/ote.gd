@@ -25,6 +25,10 @@ const PALM_H := 0.017  # kämmenen pinta käden luun linjasta (kämmenen puoli)
 const FINGER_R := 0.0085  # sormen säde (luu sormen keskellä)
 const THUMB_R := 0.010
 const GRIP_BACK := 0.22  # sylinterin akseli rystysten linjasta kohti rannetta (osuus käden pituudesta): kämmenen poimu
+## Sivuava ote ohuesta varresta: varsi on lähempänä sormien tyveä. Kämmenen poimussa tyvijaos ylettyisi juuri varren kohdalle, jolloin
+## keskinivel jäisi suoraksi ja sormet roikkuisivat varren yli. Säteiden välillä paikka siirtyy tasaisesti.
+const GRIP_BACK_OHUT := 0.08
+const OHUT := [0.02, 0.03]
 const MAX_FLEX := [1.75, 1.9, 1.4]  # tyvi-, keski- ja kärkinivelen suurin koukistus (rad)
 ## Sovitus verkkoon (fit): sormen ja kämmenen lähin piste näin kauas esineen pinnasta (m), korjaus enintään.
 const FIT_GAP := 0.001
@@ -33,7 +37,6 @@ const FIT_MAX := 0.03
 const FIT_ROUNDS := 7
 const SUORA := 0.12  # sivuava: keski- ja kärkinivel ojentuu lepoasennosta enintään näin paljon (rad)
 const PEUKALO_KOUKKU := [0.0, 0.7, 0.45]  # sivuava: peukalon nivelten suurin koukistus (rad); enemmän näyttää taittuneelta
-const SIVUAVA_MIN := 0.025  # hold: tätä ohuemmat varret (maila, kauha, keppi) vanhalla mallilla, kunnes ne on katsottu (V-615)
 const TENARI_SOFT := -0.003  # peukalon tyven lihas saa painua esinettä vasten (m)
 static var _fit_cache := {}  # profiili|käsi|säde|vinous -> korjaukset (fit)
 
@@ -45,7 +48,7 @@ static var _fit_cache := {}  # profiili|käsi|säde|vinous -> korjaukset (fit)
 ##   kyynärvarren kierto, ranteen koukistus ja sivutaivutus, tarvittaessa kyynärpään koukistus);
 ##   kyynarpaa (true): saako kyynärpää koukistua (false: vain ranne ja kyynärvarsi, kun käsivarsi on asetettu muuten).
 ##   flip: true = esineen +Y pikkurillin puolelle (esim. pullo suulla alas kaadettaessa);
-##   sivuava (vain hold, oletus true, kun säde on vähintään SIVUAVA_MIN): sormien jaokset sivuavat pintaa (solve); haro (0..1, 0,25): sormien harotuksesta jäävä osa.
+##   sivuava (oletus true holdissa ja tartussa; suorassa solve- ja fit-kutsussa pyydettävä): sormien jaokset sivuavat pintaa (solve); haro (0..1, 0,25): sormien harotuksesta jäävä osa.
 ## Palauttaa BoneAttachment3D:n (vapautus: release).
 static func hold(ch: Node3D, lr: String, node: Node3D, radius: float, at := Vector3.ZERO, opts := {}) -> BoneAttachment3D:
 	var old := release(ch, lr, true)
@@ -53,7 +56,7 @@ static func hold(ch: Node3D, lr: String, node: Node3D, radius: float, at := Vect
 		old.queue_free()
 	if node.get_parent() != null:
 		node.get_parent().remove_child(node)
-	opts = opts.merged({"sivuava": radius >= SIVUAVA_MIN})
+	opts = opts.merged({"sivuava": true})
 	var g := solve(ch, lr, radius, opts, fit(ch, lr, radius, opts))
 	if g.is_empty():
 		push_warning("Ote: hahmolla ei ole käden luita (%s)" % lr)
@@ -132,7 +135,10 @@ static func solve(ch: Node3D, lr: String, radius: float, opts := {}, adj := {}) 
 	var up := (a * cos(ob) + f * sin(ob)).normalized()  # esineen akseli: etusormen pää kauempana ranteesta
 	var knuck: Vector3 = (fr.idx + fr.pk) / 2.0
 	# Kämmenen taso kulkee rystysten ja ranteen kautta: nostetaan keskipiste kämmenen pinnasta säteen verran.
-	var c: Vector3 = knuck - n * n.dot(knuck) - f * (GRIP_BACK * fr.len) + n * (PALM_H * hs + r + float(adj.get("palm", 0.0)) / s)
+	var taakse := GRIP_BACK
+	if bool(opts.get("sivuava", false)):
+		taakse = lerpf(GRIP_BACK_OHUT, GRIP_BACK, smoothstep(OHUT[0], OHUT[1], radius))
+	var c: Vector3 = knuck - n * n.dot(knuck) - f * (taakse * fr.len) + n * (PALM_H * hs + r + float(adj.get("palm", 0.0)) / s)
 	var fin: Dictionary = adj.get("fin", {})
 	# 2D-taso akselia vastaan: e1 (sormien suunta akselia vastaan), e2 = n; koukistus = kierto e1 -> e2.
 	var e1 := (f - up * f.dot(up)).normalized()
@@ -278,6 +284,7 @@ static func tartu(ch: Node3D, lr: String, sade: float, p: Vector3, akseli: Vecto
 		opts := {"oblique": 0.12}) -> void:
 	var avain := "tanko_ote%s_%d" % [lr, roundi(sade * 10000.0)]
 	if not ch.has_meta(avain):
+		opts = opts.merged({"sivuava": true})
 		ch.set_meta(avain, solve(ch, lr, sade, opts, fit(ch, lr, sade, opts)))
 	var g: Dictionary = ch.get_meta(avain)
 	if g.is_empty():

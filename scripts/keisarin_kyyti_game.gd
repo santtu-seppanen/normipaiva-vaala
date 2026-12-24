@@ -41,6 +41,8 @@ const MUD_DRAG := 1.3
 const TILT_DECAY := 1.5
 const SEAT_Y := 1.195
 const KEISARIN_VIHREA := Color(0.08, 0.22, 0.14)
+const OHJAS_R := 0.009         # ohjaksen säde (nahkahihna)
+const NYRKKI := 0.05           # nyrkin puolikas ohjaksen suunnassa
 const NOJA := 10.0             # selkänojan kallistus asteina (+ = yläreuna taakse)
 const GRADES := [[0.8, "Kiitettävä"], [0.55, "Hyvä"], [0.3, "Välttävä"], [0.0, "Heikko"]]
 ## Esteet ovat viidellä kaistalla 0,75 m välein ja pyörät 1,48 m erillään: kaistalla j oleva este osuu pyörään, kun
@@ -75,6 +77,8 @@ var _tsar: Node3D
 var _ajaja_istuu := false      # ajaja sovitettu penkille (_istuta), kädet ohjaksille
 var _dh: Node3D                # ajajan pidike (kiesien kehyksessä)
 var _reins: Array[MeshInstance3D] = []
+var _ohjasote: Array[Dictionary] = []  # vasen ja oikea ote ohjaksesta (Ote.solve)
+var _ohjaspaa: Array[Node3D] = []      # ohjaksen osa nyrkin läpi ja peukalon yli roikkuva pää (+Y = peukalon puoli)
 var _obst: Array = []          # {kind, z, x, r, node, hit}
 var _zones: Array = []         # {kind: "kura"/"silta", z0, z1, told}
 var _phase := "alku"           # alku, ajo, kaatui, perilla, loppu
@@ -572,7 +576,7 @@ func _build_horse() -> void:
 		_limb(h, Vector3(sd * 0.47, 1.12, -0.66), Vector3(sd * 0.5, 0.95, HORSE_Z - 0.7), 0.035, 0.04, Color(0.42, 0.3, 0.18), 8)
 		_limb(h, Vector3(sd * 0.36, 1.2, -0.3), Vector3(sd * 0.48, 1.08, -0.3), 0.015, 0.015, LEATHER, 6)
 	for i in 2:
-		var r := B.mesh(_rig, B.cyl(0.008, 0.008, 1.0, 6), Vector3.ZERO, LEATHER)
+		var r := B.mesh(_rig, B.cyl(OHJAS_R, OHJAS_R, 1.0, 8), Vector3.ZERO, LEATHER)
 		r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_reins.append(r)
 
@@ -653,9 +657,25 @@ func _build_cart() -> void:
 	_driver.play("Sitting_Idle", 0.0)
 	Looks.add_felt_hat(_driver, Color(0.24, 0.21, 0.18))
 	for lr: String in ["_l", "_r"]:
-		var grip: Dictionary = Ote.solve(_driver, lr, 0.012)
-		if not grip.is_empty():
-			_driver.set_grip(lr, grip.rots)
+		var ote := {"sivuava": true}
+		var grip: Dictionary = Ote.solve(_driver, lr, OHJAS_R, ote, Ote.fit(_driver, lr, OHJAS_R, ote))
+		_driver.set_grip(lr, grip.rots)
+		_ohjasote.append(grip)
+		# Ohjas kulkee nyrkin läpi pikkurillin puolelta peukalon yli, ja pää roikkuu nyrkin edessä.
+		var paa := Node3D.new()
+		_driver.add_child(paa)
+		var sis := -0.02 if lr == "_r" else 0.02
+		var kaari := Curve3D.new()
+		kaari.bake_interval = 0.012
+		kaari.add_point(Vector3(0, NYRKKI - 0.004, 0), Vector3.ZERO, Vector3(0, 0.03, 0))
+		kaari.add_point(Vector3(sis, NYRKKI - 0.004, -0.055), Vector3(0, 0.03, 0.004), Vector3(0, -0.05, -0.006))
+		kaari.add_point(Vector3(sis * 1.6, -0.17, -0.048), Vector3(0, 0.06, -0.012))
+		var prev := Vector3(0, -NYRKKI, 0)
+		for q: Vector3 in kaari.get_baked_points():
+			_limb(paa, prev, q, OHJAS_R, OHJAS_R, LEATHER, 8)
+			_ball(paa, q, Vector3.ONE * OHJAS_R, LEATHER, 8)
+			prev = q
+		_ohjaspaa.append(paa)
 	# Keisari: tummanvihreä univormu (kaulus, epoletit, napit ja olkanauha istumisen jälkeen, _istuta) ja kaksikolkka.
 	var th := Node3D.new()
 	th.position = Vector3(0.28, SEAT_Y - 0.45, 0.28)
@@ -971,12 +991,18 @@ func _sync(delta: float) -> void:
 		var lr: String = ["_l", "_r"][i]
 		var s2 := -1.0 if i == 0 else 1.0
 		# Nyrkit vatsan edessä kyynärpäät koukussa, peukalo ylöspäin: matka olkapäästä jää käsivarren mittaa lyhyemmäksi.
+		# p = ohjaksen kohta nyrkin keskellä, akseli = pikkurillistä peukaloon.
 		var sh: Vector3 = _driver.bone_position("upperarm" + lr)
-		var hp := Vector3(s2 * 0.11 + 0.01, sh.y - 0.2 + (0.04 if s2 * pull > 0.2 else 0.0), sh.z - 0.38 + 0.08 * maxf(0.0, s2 * pull) + (0.04 if _v < 1.0 else 0.0))
+		var p := Vector3(s2 * 0.12, sh.y - 0.19 + (0.04 if s2 * pull > 0.2 else 0.0), sh.z - 0.465 + 0.08 * maxf(0.0, s2 * pull) + (0.04 if _v < 1.0 else 0.0))
+		var akseli := Vector3(-s2 * 0.2, 1.0, -0.15).normalized()
 		if _ajaja_istuu:
-			_driver.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, hp, sh + Vector3(s2 * 0.12, -0.5, 0.15))
-			_driver.set_ik_orient("arm" + lr, Pose.palm_basis(_driver, lr, Vector3(0, -0.2, -1), Vector3(-s2, 0, 0)), 1.0)
-		var a: Vector3 = _cart.transform * (_dh.transform * (_driver.transform * (_driver.bone_position("hand" + lr) + Vector3(-s2 * 0.02, -0.035, -0.07))))
+			var kt := Ote.kasi(_ohjasote[i], p, akseli, Vector3(-s2, 0, 0), Vector3(0, -0.2, -1))
+			_driver.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, kt.origin, sh + Vector3(s2 * 0.35, -0.5, 0.1))
+			_driver.set_ik_orient("arm" + lr, kt.basis, 1.0)
+		_ohjaspaa[i].visible = _ajaja_istuu
+		_ohjaspaa[i].position = p
+		_ohjaspaa[i].quaternion = Quaternion(Vector3.UP, akseli)
+		var a: Vector3 = _cart.transform * (_dh.transform * (_driver.transform * (p - akseli * NYRKKI)))
 		var b: Vector3 = _horse.transform * (_head.transform * Vector3(s2 * 0.1, -0.24, -0.33))
 		var bs := _basis_y(b - a)
 		bs.y *= a.distance_to(b)

@@ -78,6 +78,12 @@ rako naulaan alle 2 mm, käsi ei laudan sisällä) ja kuvaa ne viidestä suunnas
 Santun kasvava pino.
 
 `tools/testit/aja.sh tscn tools/testit/ote.tscn`: sylinteriote (`scripts/ote.gd`, [ote.md](ote.md)): kolme hahmoa pitävät tölkkiä ja pulloa; sormien, peukalon, kämmenen ja tenarin rako esineeseen (OTE-rivit), lähikuvat käsistä ja pysty-otteen kallistus kyynärpään kanssa ja ilman.
+`tools/testit/aja.sh tscn tools/testit/ote_varret.tscn [--sateet=12.5,16] [--mallit=vanha,sivuava] [--hahmot=mies,nainen]`: otteet ohuista
+varsista (ratti, kahva, maila): sormien jaosten raot varteen (VARSI-rivit) ja lähikuvat kämmenen ja rystysten puolelta.
+
+`tools/testit/aja.sh tscn tools/testit/ohjakset_kuvat.tscn`: Keisarin kyydin ajajan kädet ohjaksilla ilman pelimaailmaa (OHJAS-rivit:
+kulkeeko ohjas nyrkin läpi levossa ja vedettäessä). `mummo_kuvat.tscn -- --vain=kahvat`: rollaattorimummon kädet kahvoilla.
+`LAPIMENOT_LOKI=1` kertoo, mikä vartalon osa siirtää kättä kohteesta (`scripts/lapimenot.gd`).
 
 `tools/testit/aja.sh tscn tools/testit/juomat_kuvat.tscn`, `juomalasit_kuvat.tscn`, `juomat_paikat.tscn` ja `juomat_pelit.tscn` (`--vain=` rajaa):
 pullot, tölkit ja juomalasit läheltä, paikoillaan baareissa, kaupoissa, kohtauksissa ja käsissä sekä minipeleissä ([juomat.md](juomat.md)).

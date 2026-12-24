@@ -212,7 +212,8 @@ func run() -> void:
 	g.set_drive(cl, 0.0, 1.5)
 	g.test_gas = -1.0
 	var c0: float = g.state().comfort
-	await _until(func() -> bool: return String(g.state().narr).contains("Keisari"), 500)
+	# Repliikki voi olla jäljellä jo edellisestä vaiheesta, joten odotetaan myös mukavuuden laskua.
+	await _until(func() -> bool: return String(g.state().narr).contains("Keisari") and float(g.state().comfort) < c0, 500)
 	g.test_gas = 0.0
 	_ok(float(g.state().comfort) < c0 and String(g.state().narr).contains("Keisari"), "käyntivauhti kyllästyttää keisarin ('%s')" % g.state().narr)
 	# Kuoppa oikean pyörän alle.

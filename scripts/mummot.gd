@@ -12,6 +12,7 @@ const T := preload("res://scripts/terrain.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Hame := preload("res://scripts/hame.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Muoto := preload("res://scripts/muoto.gd")
 
 const ANGER_DIST := 4.0
 const ANGER_SPEED := 5.0  # pyörän vauhti (m/s), jota lujempaa ohi kurvaava suututtaa
@@ -38,7 +39,7 @@ const STAND_POS := Vector3(2.05, 0, 0.2)
 const ROLL_Z := 0.42  # rollaattorin takapyörien akseli mummon edessä
 const GRIP := Vector3(0.25, 0.84, -0.16)  # oikean kahvan kädensija rollaattorin avaruudessa (vasen = -x)
 const GRIP_R := 0.02  # kahvan säde (vaahtomuovi)
-const KAHVA_OTE := {"oblique": 0.8}  # kahva viistosti kämmenen poikki: se kulkee kyynärvarren suuntaan (0,12:lla ranne taittuu)
+const KAHVA_OTE := {"oblique": 0.8, "sivuava": true}  # kahva viistosti kämmenen poikki: se kulkee kyynärvarren suuntaan (0,12:lla ranne taittuu)
 const KAHVA_KYYNAR := Vector3(0.3, 0, 0.4)  # kyynärpää käden luusta ulos ja taakse
 const SWING_DIST := 1.5  # tätä lähempänä mummo tarttuu keppiin
 const SWING_COOLDOWN := 2.2
@@ -47,7 +48,7 @@ const STRIKE := 0.22  # huitaisu
 const BACK := 0.7  # käsi takaisin kahvalle
 const CANE_R := 0.0125  # varren säde
 const CANE_AT := Vector3(0, -0.065, 0)  # ote varresta heti koukun alta
-const CANE_OTE := {"flip": true, "oblique": 0.2}  # koukku pikkurillin puolella, varsi peukalon puolella (vasaraote)
+const CANE_OTE := {"flip": true, "oblique": 0.2, "sivuava": true}  # koukku pikkurillin puolella, varsi peukalon puolella (vasaraote)
 const OTE_T := 0.16  # kahvalta otteeseen (s)
 const CANE_LEN := 0.86  # kädestä kärkeen
 const HEAD_R := 0.15  # pään säde + kepin paksuus
@@ -183,8 +184,9 @@ func _build_stander(g: Node3D) -> void:
 	roll.position = Vector3(0, 0, ROLL_Z)
 	_stand.add_child(roll)
 	_hooked_cane = keppi()
-	_hooked_cane.position = Vector3(-GRIP.x - 0.05, GRIP.y + 0.012, GRIP.z + 0.05)
-	_hooked_cane.rotation.y = -PI / 2.0
+	# Koukku kahvan yli käden etupuolella: varsi ulkona, koukun kaaren (säde 0,045) sisäpinta kahvan päällä.
+	_hooked_cane.position = Vector3(-GRIP.x - 0.045, GRIP.y + 0.009, GRIP.z + 0.073)
+	_hooked_cane.rotation.y = PI / 2.0
 	roll.add_child(_hooked_cane)
 	_hand_cane = keppi()
 	_hand_cane.visible = false
@@ -224,23 +226,36 @@ func _rollator() -> Node3D:
 	var red := Color(0.72, 0.08, 0.1)
 	var black := Color(0.06, 0.06, 0.07)
 	var steel := Color(0.72, 0.73, 0.75)
+	var runko := Muoto.new()
 	for s in [-1.0, 1.0]:
 		var x: float = s * GRIP.x
 		var top := Vector3(x, GRIP.y - 0.03, GRIP.z + 0.1)
 		var join := Vector3(x, 0.58, 0.04)
-		B.tube(r, Vector3(x, 0.11, 0.0), top, 0.014, red)
-		B.tube(r, Vector3(x, 0.15, 0.58), join, 0.014, red)
-		B.tube(r, top, Vector3(x, GRIP.y, GRIP.z + 0.06), 0.014, red)
+		# Runkoputki takapyörältä ylös, taive ja vaakaan kahvan sisään yhtenä putkena.
+		var ala := Vector3(x, 0.11, 0.0)
+		var kulma := ala.lerp(top, (GRIP.y - 0.11) / (top.y - 0.11))
+		var ennen := kulma.move_toward(ala, 0.05)
+		var kahvaan := Vector3(x, GRIP.y, GRIP.z + 0.075)
+		var polku := [ala]
+		for k in 9:
+			var t := k / 8.0
+			polku.append(ennen.lerp(kulma, t).lerp(kulma.lerp(kahvaan, t), t))
+		runko.putki(polku, 0.014, B.mat(red), 10, 1)
+		runko.putki([Vector3(x, 0.15, 0.58), join], 0.014, B.mat(red), 10, 1)
 		# Kahva: musta vaahtomuovi, pää pyöristetty; jarrukahva sen alla ja vaijeri alas takapyörälle.
-		B.tube(r, Vector3(x, GRIP.y, GRIP.z + 0.07), Vector3(x, GRIP.y, GRIP.z - 0.06), 0.02, black)
+		runko.putki([Vector3(x, GRIP.y, GRIP.z + 0.085), Vector3(x, GRIP.y, GRIP.z - 0.06)], 0.02, B.mat(black), 16, 1)
 		B.mesh(r, B.sphere(0.021, 10), Vector3(x, GRIP.y, GRIP.z - 0.06), black)
-		B.tube(r, Vector3(x, GRIP.y - 0.025, GRIP.z + 0.06), Vector3(x, GRIP.y - 0.04, GRIP.z - 0.05), 0.006, steel)
-		B.tube(r, Vector3(x + s * 0.02, GRIP.y - 0.03, GRIP.z + 0.07), Vector3(x + s * 0.03, 0.5, 0.0), 0.004, black)
-		B.tube(r, Vector3(x + s * 0.03, 0.5, 0.0), Vector3(x + s * 0.025, 0.14, 0.01), 0.004, black)
+		# Vipu ja vaijeri lähtevät kahvan etupään pannasta.
+		runko.putki([Vector3(x, GRIP.y, GRIP.z + 0.084), Vector3(x, GRIP.y, GRIP.z + 0.104)], 0.0185, B.mat(black), 16, 1)
+		runko.putki([Vector3(x, GRIP.y - 0.013, GRIP.z + 0.096), Vector3(x, GRIP.y - 0.026, GRIP.z + 0.09), Vector3(x, GRIP.y - 0.029, GRIP.z + 0.07),
+			Vector3(x, GRIP.y - 0.033, GRIP.z), Vector3(x, GRIP.y - 0.042, GRIP.z - 0.056)], 0.0055, B.mat(steel), 8, 1)
+		runko.putki([Vector3(x + s * 0.014, GRIP.y - 0.01, GRIP.z + 0.096), Vector3(x + s * 0.024, GRIP.y - 0.04, GRIP.z + 0.094),
+			Vector3(x + s * 0.026, GRIP.y - 0.1, GRIP.z + 0.09), Vector3(x + s * 0.03, 0.5, 0.0), Vector3(x + s * 0.025, 0.14, 0.01)], 0.0035, B.mat(black), 6, 1)
 		# Pyörät: takana kiinteät, edessä kääntyvä haarukka.
 		_wheel(r, Vector3(x, 0.1, 0.0), black, steel)
 		B.tube(r, Vector3(x, 0.15, 0.58), Vector3(x, 0.1, 0.62), 0.012, steel)
 		_wheel(r, Vector3(x, 0.1, 0.62), black, steel)
+	runko.solmu(r, "Runko")
 	# Poikkiputket, istuinlauta ja selkänojahihna.
 	B.tube(r, Vector3(-GRIP.x, 0.56, 0.06), Vector3(GRIP.x, 0.56, 0.06), 0.012, red)
 	B.tube(r, Vector3(-GRIP.x, 0.3, 0.5), Vector3(GRIP.x, 0.3, 0.5), 0.011, red)
@@ -271,17 +286,21 @@ func _wheel(r: Node3D, at: Vector3, tire: Color, hub: Color) -> void:
 ## varsi -Y:hen, koukku +Z:aan.
 static func keppi() -> Node3D:
 	var c := Node3D.new()
-	var wood := Color(0.3, 0.17, 0.08)
+	var puu := StandardMaterial3D.new()  # lakattu puu
+	puu.albedo_color = Color(0.3, 0.17, 0.08)
+	puu.roughness = 0.45
+	# Varsi ja koukku yhtenä taivutettuna puuna: varsi ylös, puolikaari ja lyhyt pää alas.
 	var r := 0.045
-	var prev := Vector3(0, -0.02, 0)
-	for k in range(1, 9):
-		var a := PI * k / 8.0
-		var p := Vector3(0, r * sin(a) - 0.02, r - r * cos(a))
-		B.tube(c, prev, p, 0.013, wood.lightened(0.1))
-		B.mesh(c, B.sphere(0.013, 8), p, wood.lightened(0.1))
-		prev = p
-	B.tube(c, prev, prev + Vector3(0, -0.035, 0), 0.012, wood.lightened(0.1))
-	B.tube(c, Vector3(0, -0.02, 0), Vector3(0, -CANE_LEN + 0.03, 0), 0.012, wood)
+	var polku := [Vector3(0, -CANE_LEN + 0.03, 0)]
+	for k in 17:
+		var a := PI * k / 16.0
+		polku.append(Vector3(0, r * sin(a) - 0.02, r - r * cos(a)))
+	var paa := Vector3(0, -0.055, 2.0 * r)
+	polku.append(paa)
+	var m := Muoto.new()
+	m.putki(polku, CANE_R, puu, 12, 1)
+	m.solmu(c, "Puu")
+	B.mesh(c, B.sphere(CANE_R, 12), paa, puu.albedo_color).material_override = puu
 	B.mesh(c, B.cyl(0.013, 0.014, 0.012, 10), Vector3(0, -0.12, 0), Color(0.75, 0.65, 0.35))
 	B.mesh(c, B.cyl(0.015, 0.016, 0.04, 10), Vector3(0, -CANE_LEN + 0.02, 0), Color(0.05, 0.05, 0.05))
 	return c
