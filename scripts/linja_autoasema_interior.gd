@@ -349,7 +349,7 @@ func _build_counter() -> void:
 	for s: float in [-1.0, 1.0]:
 		S.laatikko(self, Vector3(2.5, 0.05, 0.08), Vector3(bx, 2.08 + s * 0.77, bz + 0.04), alu)
 		S.laatikko(self, Vector3(0.05, 1.59, 0.08), Vector3(bx + s * 1.225, 2.08, bz + 0.04), alu)
-	_kyltti("LÄHTEVÄT · AVGÅENDE", Vector3(bx, 3.02, bz + 0.03), ETEEN, MH_BLUE, Color.WHITE, 0.2, 30)
+	_kyltti("LÄHTEVÄT VUOROT", Vector3(bx, 3.02, bz + 0.03), ETEEN, MH_BLUE, Color.WHITE, 0.2, 30)
 	# Vasen tasaus ankkuroituu sijaintiin (ei rivitystä): teksti alkaa levyn vasemmasta reunasta.
 	_board = B.label(self, "", Vector3(bx - 1.1, 2.08, bz + 0.06), 26, Color(1.0, 0.85, 0.2))
 	_board.pixel_size = 0.0045  # 2,3 m levy: 27 merkin rivi mahtuu
