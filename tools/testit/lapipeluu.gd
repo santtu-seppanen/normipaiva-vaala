@@ -317,6 +317,34 @@ func _korjauspeli() -> Node:
 	return null
 
 
+## Lauteiden lankut: 3D-peli saunan sisällä (lauteet_game.gd, mökin lapsi) pelin omilla toiminnoilla loppuun ja F.
+func _lauteet() -> void:
+	var g: Node3D = null
+	for c in main.mokki.get_children():
+		if c.get_script() != null and c.get_script().resource_path.ends_with("lauteet_game.gd"):
+			g = c
+	if g == null:
+		print("TESTI VIKA korjaus lauteet: peli ei auennut (vihje '%s')" % main._hint.text)
+		await _kuva("korjaus_lauteet_ei")
+		return
+	await _s(0.5)
+	await _kuva("korjaus_lauteet")
+	var auto: GDScript = load("res://tools/testit/laituri_auto.gd")
+	var iskut: int = await auto.pelaa(g)
+	if iskut < 0:
+		print("TESTI VIKA korjaus lauteet: peli ei valmistunut")
+	print("LP korjaus lauteet: iskuja %d, peukaloon %d" % [iskut, g.thumbs if is_instance_valid(g) else -1])
+	if is_instance_valid(g):
+		await _s(1.0)
+		await _kuva("korjaus_lauteet_lopussa")
+		await _paina("mount")
+		await _s(1.0)
+		if is_instance_valid(g) and not g._done:
+			print("TESTI VIKA korjaus lauteet: peli jäi auki")
+			g._quit()
+			await _s(1.0)
+
+
 ## Savusaunan korjaus pelaten (sama tapa kuin main.gd saunakorjaus_pelaa): paikalle, E ja minipeli hiirellä.
 func _saunakorjaus() -> void:
 	var paikat := {"kivet": Mokki.KIVI_LOCAL, "kiuas": Mokki.KORJAUS_IN_LOCAL, "lauteet": Mokki.KORJAUS_IN_LOCAL,
@@ -337,6 +365,9 @@ func _saunakorjaus() -> void:
 		print("LP korjaus %s: vihje '%s'" % [step, main._hint.text])
 		await _paina("interact")
 		await _f(5)
+		if step == "lauteet":
+			await _lauteet()
+			continue
 		var g: Node = _korjauspeli()
 		if g == null:
 			print("TESTI VIKA korjaus %s: peli ei auennut (vihje '%s')" % [step, main._hint.text])
@@ -361,14 +392,6 @@ func _saunakorjaus() -> void:
 					if g._held != want:
 						await _klikkaa(g._bag_rect(g._bag.find(want)).get_center())
 					await _klikkaa((sl.rect as Rect2).get_center())
-			"lauteet":
-				for i in 3:
-					for k in 4:
-						await _klikkaa(g._plank_rect(i).get_center() + Vector2(0, -12))
-					for k in 2:
-						for h in 3:
-							if is_instance_valid(g) and not g._done:
-								await _klikkaa(g._nail_pos(i, k) + Vector2(8, -6))
 			"terva":
 				var w: Rect2 = g._wall()
 				var lh: float = w.size.y / g.TH

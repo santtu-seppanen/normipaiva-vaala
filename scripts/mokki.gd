@@ -2688,6 +2688,18 @@ func _build_savusauna() -> void:
 					Vector3(0, 0, 90)))
 		else:
 			_sauna_logs.append(B.mesh(sauna, B.cyl(0.09, 0.09, w + 0.18, 8), Vector3(0, y, fz), col, Vector3(0, 0, 90)))
+		# Savusaunan sisäpinta on noesta musta: tumma hirsi 12 mm sisempänä peittää hirren sisäpuoliskon (ulkoa se jää hirren sisään).
+		var noki := Color(0.075, 0.066, 0.06).lightened(0.025 * (int(y * 100) % 3))
+		var nokiset: Array = [B.mesh(sauna, B.cyl(0.088, 0.088, w, 8), Vector3(0, y, -fz + 0.012), noki, Vector3(0, 0, 90))]
+		for sx in [-1.0, 1.0]:
+			nokiset.append(B.mesh(sauna, B.cyl(0.088, 0.088, d, 8), Vector3(sx * (w / 2.0 - 0.012), y, 0), noki, Vector3(90, 0, 0)))
+		if y < door_top:
+			for seg in [[-w / 2.0, dx - dw / 2.0], [dx + dw / 2.0, w / 2.0]]:
+				nokiset.append(B.mesh(sauna, B.cyl(0.088, 0.088, seg[1] - seg[0], 8), Vector3((seg[0] + seg[1]) / 2.0, y, fz - 0.012), noki, Vector3(0, 0, 90)))
+		else:
+			nokiset.append(B.mesh(sauna, B.cyl(0.088, 0.088, w, 8), Vector3(0, y, fz - 0.012), noki, Vector3(0, 0, 90)))
+		for m in nokiset:
+			(m as MeshInstance3D).visibility_range_end = 15.0  # näkyy vain sisältä tai oviaukosta läheltä
 		y += 0.17
 	# Törmäys: taka- ja sivuseinät kokonaan, etuseinä oviaukon molemmin puolin.
 	sauna.add_child(B.box_shape(Vector3(w + 0.2, wall_h, 0.2), Vector3(0, wall_h / 2.0, -fz)))
@@ -2722,7 +2734,16 @@ func _build_savusauna() -> void:
 	B.mesh(door, B.boxm(Vector3(0.04, 0.04, 0.08)), Vector3(-dw + 0.18, 0.95, 0.05), Color(0.2, 0.2, 0.2))  # kahva
 	B.mesh(sauna, B.boxm(Vector3(0.04, 0.52, 0.62)), Vector3(-w / 2.0 - 0.1, 1.25, -0.3), Color(0.3, 0.22, 0.14))  # karmi
 	B.mesh(sauna, B.boxm(Vector3(0.03, 0.4, 0.5)), Vector3(-w / 2.0 - 0.12, 1.25, -0.3), Color(0.62, 0.7, 0.74))
-	B.mesh(sauna, B.boxm(Vector3(0.04, 0.36, 0.46)), Vector3(-w / 2.0 + 0.07, 1.25, -0.3), Color(0.8, 0.85, 0.9))
+	# Sisäpuolelta: nokinen puite, päivänvaloa hohtava lasi ja ristipuitteet (aukkoa ei ole leikattu hirsiin).
+	var ix := -w / 2.0 + 0.105
+	var lasi := B.mesh(sauna, B.boxm(Vector3(0.012, 0.36, 0.46)), Vector3(ix, 1.25, -0.3), Color.WHITE)
+	lasi.material_override = B.unshaded(Color(0.72, 0.82, 0.9))
+	var puite := Color(0.16, 0.13, 0.11)
+	for sz in [-1.0, 1.0]:
+		B.mesh(sauna, B.boxm(Vector3(0.03, 0.46, 0.05)), Vector3(ix + 0.004, 1.25, -0.3 + sz * 0.255), puite)
+		B.mesh(sauna, B.boxm(Vector3(0.03, 0.05, 0.56)), Vector3(ix + 0.004, 1.25 + sz * 0.205, -0.3), puite)
+	B.mesh(sauna, B.boxm(Vector3(0.02, 0.36, 0.018)), Vector3(ix + 0.004, 1.25, -0.3), puite)
+	B.mesh(sauna, B.boxm(Vector3(0.02, 0.018, 0.46)), Vector3(ix + 0.004, 1.25, -0.3), puite)
 	# Kivijalka, lattia ja terassin lankkukansi (kiinteä, ettei kävellä maata pitkin kannen alla), tolpat ja
 	# rinteen puolelle umpinainen lautahame. Portaat terassilta pihalle paljun puolelle (-X).
 	var low := minf(minf(gnd.call(-w / 2.0, fz + ter), gnd.call(w / 2.0, fz + ter)), gnd.call(0.0, d / 2.0)) - 0.3
@@ -2764,12 +2785,7 @@ func _build_savusauna() -> void:
 	B.mesh(sauna, B.cyl(0.28, 0.3, 0.4, 16), Vector3(1.3, 0.35, fz + ter - 0.45), Color(0.34, 0.24, 0.15))
 	B.mesh(sauna, B.cyl(0.2, 0.22, 0.35, 12), Vector3(0.65, 0.32, fz + ter - 0.35), Color(0.3, 0.22, 0.14))
 	# Sisätila: lauteet takaseinällä, kiviröykkiökiuas oven vieressä pesä sisäänpäin, kiulu ja kauha.
-	var lt := Color(0.5, 0.38, 0.24)
-	B.mesh(sauna, B.boxm(Vector3(w - 0.25, 0.07, 0.95)), Vector3(0, SAUNA_BENCH_Y, -fz + 0.6), lt)  # ylälaude
-	B.mesh(sauna, B.boxm(Vector3(w - 0.25, 0.06, 0.4)), Vector3(0, 0.5, -fz + 1.3), lt.darkened(0.08))  # alalaude
-	for bx in [-1.2, 0.0, 1.2]:
-		B.mesh(sauna, B.boxm(Vector3(0.08, SAUNA_BENCH_Y, 0.08)), Vector3(bx, SAUNA_BENCH_Y / 2.0, -fz + 1.03), lt.darkened(0.3))
-		B.mesh(sauna, B.boxm(Vector3(0.08, 0.5, 0.08)), Vector3(bx, 0.25, -fz + 1.45), lt.darkened(0.3))
+	_build_lauteet(sauna)
 	var kl: Vector3 = SAUNA_LOCAL - SAUNA_C
 	var stone := Color(0.3, 0.29, 0.28)
 	B.mesh(sauna, B.boxm(Vector3(0.95, 0.6, 0.18)), Vector3(kl.x, 0.3, kl.z - 0.36), stone)
@@ -2786,7 +2802,8 @@ func _build_savusauna() -> void:
 	_sauna_fire = _make_fire(sauna, Vector3(kl.x - 0.05, 0.08, kl.z), 0.55)
 	B.mesh(sauna, B.cyl(0.13, 0.1, 0.24, 10), SAUNA_KIULU, Color(0.55, 0.4, 0.25))  # tuohinen kiulu
 	B.mesh(sauna, B.cyl(0.12, 0.12, 0.01, 10), SAUNA_KIULU + Vector3(0, 0.1, 0), Color(0.3, 0.38, 0.42))  # vesi
-	_sauna_roof.append(B.mesh(sauna, B.boxm(Vector3(w - 0.1, 0.03, d - 0.1)), Vector3(0, wall_h - 0.02, 0), Color(0.09, 0.08, 0.07)))  # nokinen sisäkatto
+	# Nokinen sisäkatto ylimmän hirren laella (hirren laki 1,93): seinän ja katon väliin ei jää rakoa, josta taivas näkyy sisään.
+	_sauna_roof.append(B.mesh(sauna, B.boxm(Vector3(w + 0.1, 0.03, d + 0.1)), Vector3(0, 1.94, 0), Color(0.09, 0.08, 0.07)))
 	# Savusaunan savu: lämmittäessä paksua savua ovesta ja räppänästä, tuulettuessa ohenee.
 	_sauna_smoke_fx = _smoke_fx(Vector3(dx, 1.7, fz + 0.3))
 	sauna.add_child(_sauna_smoke_fx)
@@ -2818,6 +2835,165 @@ func _build_savusauna() -> void:
 		st.scale = Vector3(sz * krng.randf_range(0.9, 1.3), sz * krng.randf_range(0.55, 0.8), sz * krng.randf_range(0.8, 1.1))
 		st.rotation = Vector3(krng.randf_range(-0.5, 0.5), krng.randf() * TAU, krng.randf_range(-0.5, 0.5))
 	set_sauna_fixed(sauna_fixed)
+
+
+## Savusaunan lauteet (rungon kehys): 50 x 150 -lankut pitkittäin kolmessa jänteessä poikkipuiden päällä, kuten itse tehdyissä
+## lauteissa (K-Rauta: lankut kulkevat edestä katsoen pitkittäin, ja kuusi kestää kosteutta parhaiten). Ylälauteen pinta ja
+## ulkomitat ovat samat kuin ennen (istujat: cutscene.gd). Keskijänteen kolme etummaista lankkua piirtää lauteet_laudat
+## tilan mukaan: lahot, kunnes ne on vaihdettu (lauteet_game.gd) tai savusauna on korjattu.
+const LAUDE_PINTA := 1.035  # ylälauteen yläpinta
+const LAUDE_ETU := -0.375  # ylälauteen etureuna (z)
+const LAUDE_JAKO := 0.16
+const LAUDE_LANKKU := Vector3(1.04, 0.045, 0.148)
+const LAUDE_KESKI := -0.175  # korjattavan jänteen keskikohta (x): sivussa kiukaasta, ovea vastapäätä
+## Jänteet [keskikohta x, lankun pituus]: poikkipuut x = -1,54, -0,70, 0,35 ja 1,54.
+const LAUDE_JANTEET := [[-1.1375, 0.865], [LAUDE_KESKI, 1.04], [0.9625, 1.215]]
+const LAUDE_NAULA_X := 0.49  # lankun pään naula jatkoskohdan poikkipuuhun
+const LAUDE_ALA := 0.53  # alalauteen yläpinta
+const LAUDE_VANHA := Color(0.44, 0.34, 0.23)
+const LAUDE_UUSI := Color(0.88, 0.76, 0.54)
+const LAUDE_LAHO := Color(0.27, 0.23, 0.19)
+var sauna_patch: Node3D  # korjattavat lankut pelin kehyksessä (lauteet_game.gd)
+var lauteet: Array = []  # niiden tila (lauteet_game.gd state); tyhjä = sauna_fixed ratkaisee
+
+
+func _build_lauteet(sauna: Node3D) -> void:
+	var runko := LAUDE_VANHA.darkened(0.4)
+	var osat := Node3D.new()
+	osat.name = "Lauteet"
+	sauna.add_child(osat)
+	for jn in LAUDE_JANTEET.size():
+		var jx: float = LAUDE_JANTEET[jn][0]
+		var pit: float = LAUDE_JANTEET[jn][1]
+		for j in 6:
+			if jn == 1 and j < 3:
+				continue  # korjattavat: sauna_patch
+			_laudelankku(osat, Vector3(jx, LAUDE_PINTA - LAUDE_LANKKU.y / 2.0, LAUDE_ETU - LAUDE_LANKKU.z / 2.0 - j * LAUDE_JAKO),
+				Vector3(pit, LAUDE_LANKKU.y, LAUDE_LANKKU.z), jn * 7 + j + 10)
+		for j in 2:  # alalaude: kaksi leveämpää lankkua
+			_laudelankku(osat, Vector3(jx, LAUDE_ALA - 0.0225, -0.25 + j * 0.2), Vector3(pit, 0.045, 0.19), 40 + jn * 3 + j)
+	var ky := LAUDE_PINTA - LAUDE_LANKKU.y  # poikkipuiden yläpinta
+	var lattia := 0.09
+	for bx: float in [-1.54, -0.7, 0.35, 1.54]:
+		var lev := 0.12 if absf(bx) < 1.0 else 0.07  # jatkoskohdassa leveämpi: kummankin lankun pää saa tuen ja naulan
+		B.mesh(osat, B.boxm(Vector3(lev, 0.095, 0.95)), Vector3(bx, ky - 0.0475, LAUDE_ETU - 0.475), runko)  # ylälauteen poikkipuu
+		for bz: float in [LAUDE_ETU - 0.045, LAUDE_ETU - 0.9]:
+			B.mesh(osat, B.boxm(Vector3(0.07, ky - 0.095 - lattia, 0.07)), Vector3(bx, (ky - 0.095 + lattia) / 2.0, bz), runko)  # tolppa lattiasta
+		var ay := LAUDE_ALA - 0.045
+		B.mesh(osat, B.boxm(Vector3(0.07, 0.07, 0.47)), Vector3(bx, ay - 0.035, -0.185), runko.lightened(0.04))  # alalauteen poikkipuu ylätolppaan
+		B.mesh(osat, B.boxm(Vector3(0.07, ay - 0.07 - lattia, 0.07)), Vector3(bx, (ay - 0.07 + lattia) / 2.0, 0.0), runko)
+	for m in osat.find_children("*", "MeshInstance3D", true, false):
+		if (m as MeshInstance3D).visibility_range_end == 0.0:
+			(m as MeshInstance3D).visibility_range_end = 30.0  # sisätilan osat pois kaukaa (pikkuosat jo 8 m:stä, _laudelankku)
+	sauna_patch = Node3D.new()
+	sauna_patch.name = "LaudePaikka"
+	# Pelin kehys (lauteet_game.gd): origo etummaisen lankun keskellä 31 mm pinnan alla, +Z takaseinään päin.
+	sauna_patch.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(LAUDE_KESKI, LAUDE_PINTA - 0.031, LAUDE_ETU - LAUDE_LANKKU.z / 2.0))
+	sauna.add_child(sauna_patch)
+
+
+## Vanha, kulunut laudelankku: tummemmat viisteet, pari syytä ja ruostuneet naulankannat päissä.
+static func _laudelankku(parent: Node3D, pos: Vector3, size: Vector3, siemen: int) -> Node3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = siemen * 131 + 5
+	var col := LAUDE_VANHA.darkened(rng.randf_range(0.0, 0.16))
+	var p := Node3D.new()
+	p.position = pos
+	parent.add_child(p)
+	B.mesh(p, B.boxm(size), Vector3.ZERO, col)
+	var pikku: Array = []
+	for side in [-1.0, 1.0]:
+		pikku.append(B.mesh(p, B.boxm(Vector3(size.x, size.y * 0.7, 0.012)), Vector3(0, 0.002, side * (size.z / 2.0 - 0.004)), col.darkened(0.22)))
+	for k in 2:
+		var ln := size.x * rng.randf_range(0.4, 0.85)
+		pikku.append(B.mesh(p, B.boxm(Vector3(ln, 0.001, rng.randf_range(0.003, 0.006))), Vector3(rng.randf_range(-(size.x - ln) / 2.0, (size.x - ln) / 2.0),
+			size.y / 2.0 + 0.0005, rng.randf_range(-size.z / 2.0 + 0.025, size.z / 2.0 - 0.025)), col.darkened(rng.randf_range(0.15, 0.25))))
+	for sx in [-1.0, 1.0]:
+		pikku.append(B.mesh(p, B.cyl(0.006, 0.006, 0.002, 8), Vector3(sx * (size.x / 2.0 - 0.03), size.y / 2.0 + 0.0005, rng.randf_range(-0.03, 0.03)),
+			Color(0.16, 0.12, 0.1)))
+	for m in pikku:
+		(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(m as GeometryInstance3D).visibility_range_end = 8.0  # syyt ja naulankannat näkyvät vain saunan sisältä
+	return p
+
+
+## Lauteiden korjattavat lankut pelin kehykseen (sauna_patch): tilan st mukaan (lauteet_game.gd: laho / tyhja / uusi / valmis,
+## pry, nails, bent). Tyhjä st = kaikki lahoja tai, kun korjattu, uusia naulattuina.
+static func lauteet_laudat(parent: Node3D, st: Array, korjattu: bool) -> void:
+	for c in parent.get_children():
+		c.free()
+	for i in 3:
+		var sl: Dictionary = st[i] if i < st.size() else {"s": "valmis" if korjattu else "laho", "pry": 0, "nails": [1.0, 1.0], "bent": [false, false]}
+		var at := Vector3(0, 0.031 - LAUDE_LANKKU.y / 2.0, i * LAUDE_JAKO)
+		match sl.s:
+			"laho":
+				laho_lankku(parent, at, i, sl.pry)
+			"tyhja":
+				pass  # aukko: poikkipuut ja lattia näkyvät
+			_:
+				deck_plank(parent, at, LAUDE_UUSI.darkened(0.03 * i), 200 + i, LAUDE_LANKKU)
+				for k in 2:
+					var nail := Node3D.new()
+					nail.position = Vector3((-1 if k == 0 else 1) * LAUDE_NAULA_X, 0.031, i * LAUDE_JAKO)
+					parent.add_child(nail)
+					var up: float = (1.0 - sl.nails[k]) * 0.1  # laituri_game.gd NAULA_H
+					if sl.bent[k]:
+						nail.rotation.z = 1.1 * (-1 if k == 0 else 1)
+					B.mesh(nail, B.cyl(0.0045, 0.0045, up + 0.002, 8), Vector3(0, up / 2.0, 0), Color(0.62, 0.62, 0.64))
+					B.mesh(nail, B.cyl(0.013, 0.012, 0.004, 14), Vector3(0, up + 0.002, 0), Color(0.72, 0.72, 0.74))
+
+
+## Laho laudelankku: nokinen ja tummunut, halkeamia, pehmenneitä kohtia ja tikkuja. Keskimmäinen (i = 1) on katkennut ja
+## notkolla. pry (0–3) = sorkkaraudan vääntöjä: etureuna (pelaajan puoli, -Z) nousee.
+static func laho_lankku(parent: Node3D, at: Vector3, i: int, pry: int) -> Node3D:
+	var s := LAUDE_LANKKU
+	var p := Node3D.new()
+	p.position = at + Vector3(0, 0.012 * pry, 0)
+	p.rotation.x = 0.1 * pry
+	parent.add_child(p)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 991 + i * 17
+	var musta := Color(0.09, 0.08, 0.07)
+	var pinta := s.y / 2.0 + 0.001
+	if i == 1:
+		for sx in [-1.0, 1.0]:
+			var puoli := deck_plank(p, Vector3(sx * s.x / 4.0, -0.006, 0), LAUDE_LAHO.lightened(0.03), 110 + int(sx), Vector3(s.x / 2.0 - 0.006, s.y, s.z))
+			puoli.rotation.z = sx * 0.026
+		for k in 7:  # katkeamakohdan tikut
+			var t := B.mesh(p, B.boxm(Vector3(rng.randf_range(0.02, 0.05), 0.004, 0.006)), Vector3(rng.randf_range(-0.012, 0.012), -0.012 + rng.randf_range(-0.012, 0.012),
+				-s.z / 2.0 + 0.012 + k * 0.02), Color(0.5, 0.42, 0.3).darkened(rng.randf_range(0.0, 0.3)))
+			t.rotation = Vector3(0, rng.randf_range(-0.4, 0.4), rng.randf_range(-0.5, 0.5))
+			t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		deck_plank(p, Vector3.ZERO, LAUDE_LAHO, 100 + i, s)
+		for k in 2 + i:  # pitkittäiset halkeamat
+			var ln := rng.randf_range(0.2, 0.5)
+			var hk := B.mesh(p, B.boxm(Vector3(ln, 0.003, rng.randf_range(0.004, 0.008))), Vector3(rng.randf_range(-0.25, 0.25), pinta,
+				rng.randf_range(-0.045, 0.045)), musta)
+			hk.rotation.y = rng.randf_range(-0.04, 0.04)
+			hk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 3:  # vaalea home pehmenneen puun pinnassa
+		var hm := B.mesh(p, B.cyl(0.02, 0.02, 0.0016, 9), Vector3(-0.33 + k * 0.3 + rng.randf_range(-0.06, 0.06), pinta - (0.006 if i == 1 else 0.0),
+			rng.randf_range(-0.04, 0.04)), Color(0.6, 0.59, 0.5).darkened(rng.randf_range(0.0, 0.2)))
+		hm.scale = Vector3(rng.randf_range(1.0, 2.4), 1.0, rng.randf_range(0.6, 1.2))
+		hm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 5:  # irronneet tikut pystyssä
+		var tk := B.mesh(p, B.boxm(Vector3(rng.randf_range(0.03, 0.07), 0.003, 0.005)), Vector3(rng.randf_range(-0.45, 0.45), pinta + 0.004 - (0.006 if i == 1 else 0.0),
+			rng.randf_range(-0.05, 0.05)), Color(0.42, 0.35, 0.26).darkened(rng.randf_range(0.0, 0.3)))
+		tk.rotation = Vector3(0, rng.randf_range(-0.2, 0.2), rng.randf_range(0.1, 0.35) * (1.0 if k % 2 == 0 else -1.0))
+		tk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 4:  # pehmenneet, tummat kohdat
+		var lp := B.mesh(p, B.cyl(0.03, 0.03, 0.002, 10), Vector3(-0.4 + k * 0.26 + rng.randf_range(-0.05, 0.05), pinta - 0.0005 - (0.006 if i == 1 else 0.0),
+			rng.randf_range(-0.03, 0.03)), musta.lightened(0.05))
+		lp.scale = Vector3(rng.randf_range(1.2, 2.2), 1.0, rng.randf_range(0.7, 1.3))
+		lp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+
+## Korjattavat laudelankut näkyviin tämänhetkisen tilan mukaan.
+func lauteet_piirra() -> void:
+	if sauna_patch != null:
+		lauteet_laudat(sauna_patch, lauteet, sauna_fixed)
 
 
 # --- Pihan nuotio ---------------------------------------------------------------
@@ -3550,6 +3726,9 @@ func set_sauna_fixed(on: bool) -> void:
 			var c0: Color = m.get_meta("c0")
 			mat.albedo_color = c0.darkened(0.35) if on else c0
 			mat.roughness = 0.55 if on else 1.0
+	if on:
+		lauteet = []  # korjattu: uudet lankut pysyvästi
+	lauteet_piirra()
 	if _sauna_door != null:
 		_sauna_door.rotation = Vector3(0, _ovi_kiinni(), 0.0 if on else 0.05)
 
@@ -4122,7 +4301,9 @@ static func deck_plank(parent: Node3D, pos: Vector3, col: Color, seed_i: int, si
 		meshes.append(B.mesh(p, B.boxm(Vector3(ln, 0.001, rng.randf_range(0.004, 0.008))), Vector3(gx, size.y / 2.0 + 0.0005, gz),
 			col.darkened(rng.randf_range(0.12, 0.22))))
 	if rng.randf() < 0.6:  # oksankohta
-		var kn := B.mesh(p, B.cyl(0.018, 0.018, 0.002, 10), Vector3(rng.randf_range(-0.6, 0.6), size.y / 2.0 + 0.001, rng.randf_range(-0.12, 0.12)),
+		var kx := minf(0.6, size.x / 2.0 - 0.1)  # kapeassa tai lyhyessäkin lankussa laudan sisällä
+		var kz := minf(0.12, size.z / 2.0 - 0.03)
+		var kn := B.mesh(p, B.cyl(0.018, 0.018, 0.002, 10), Vector3(rng.randf_range(-kx, kx), size.y / 2.0 + 0.001, rng.randf_range(-kz, kz)),
 			col.darkened(0.35))
 		kn.scale = Vector3(1.0, 1.0, 0.7)
 		meshes.append(kn)
