@@ -1,0 +1,79 @@
+extends Node
+## Keskustelun kuvakulma (scripts/puhekamera.gd, V-627). Ajo: aja.sh scene puhekamera
+## Santtu mökin pihalla kuistin vieressä kolmessa paikassa, Kaisuan isäntä ja Vili: puhujan pää näkyy ruudulla puhelaatikon
+## yläpuolella, ja kuvan jälkeen kävelijän kamera palaa. Kuvat jokaisesta.
+
+const Ruutu := preload("res://tools/testit/ruutu.gd")
+const PK := preload("res://scripts/puhekamera.gd")
+
+var main
+var vikoja := 0
+
+
+func _ok(cond: bool, t: String) -> void:
+	print(("PUHEKAMERA OK " if cond else "TESTI VIKA ") + t)
+	if not cond:
+		vikoja += 1
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _puhe(nimi: String, who: String, node: Node3D) -> void:
+	main._talk_open(who, node)
+	await _frames(12)
+	var c := get_viewport().get_camera_3d()
+	var laatikko: Rect2 = main._talk_box._panel.get_global_rect()
+	var omassa: bool = main._puhekamera != null and c == main._puhekamera.cam
+	var q := c.unproject_position(PK.paa(node))
+	_ok(omassa, "%s: oma kuvakulma %s" % [nimi, main._puhekamera.tulos if omassa else {}])
+	_ok(not c.is_position_behind(PK.paa(node)) and q.y > 0.0 and q.y < laatikko.position.y and q.x > 0.0 and q.x < 1280.0,
+		"%s: puhujan pää näkyy (%s, laatikko y %.0f)" % [nimi, q.round(), laatikko.position.y])
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			await Ruutu.kuva(self, a.substr(7).replace(".png", "_pk_%s.png" % nimi))
+	main._talk_box.close()
+	await _frames(4)
+	_ok(get_viewport().get_camera_3d() != c, "%s: kävelijän kamera takaisin" % nimi)
+
+
+func run() -> void:
+	await _frames(20)
+	main.clock_min = 13.0 * 60.0
+	main._note.visible = false
+	main.mokki.ensure_built()
+	await _frames(10)
+	var m: Node3D = main.mokki
+	var w: Node3D = main.walker_out
+	var Mokki: GDScript = m.get_script()
+	var maa := func(x: float, z: float) -> Vector3: return m.to_global(Vector3(x, Mokki.h(x, z), z))
+	var s0: Vector3 = m.santtu.position
+	for k: Array in [["kuisti_a", -1.5, 6.5, 0.0], ["kuisti_b", -2.5, 5.4, 1.2], ["piha", s0.x, s0.z, 2.2]]:
+		if k[0] != "piha":
+			m.santtu.global_position = maa.call(k[1], k[2])
+		var suunta := Vector3(sin(k[3]), 0, cos(k[3]))
+		w.global_position = maa.call(float(k[1]) + suunta.x * 1.7, float(k[2]) + suunta.z * 1.7) + Vector3(0, 0.05, 0)
+		w.look_at(Vector3(m.santtu.global_position.x, w.global_position.y, m.santtu.global_position.z), Vector3.UP)
+		await _frames(10)
+		await _puhe("santtu_" + k[0], "santtu", m.santtu)
+	# Viesti odottaa puheikkunan yli (V-626).
+	main._msg_queue.clear()
+	var pitka := "Ämpäri täyttyi. Vie marjat ostajalle Vaalan K-Marketin pihalle ennen kello viittä, tai anna ne Eilalle kauppa-autoon. Roskat kannattaa perata pois ensin."
+	main._show_message(pitka, 3.0)
+	await _frames(6)
+	_ok(main._msg.get_line_count() <= 3 and main._msg_time > 5.0, "pitkä viesti: %d riviä, %.1f s" % [main._msg.get_line_count(), main._msg_time])
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			await Ruutu.kuva(self, a.substr(7).replace(".png", "_pk_viesti.png"))
+	main._talk_open("santtu", m.santtu)
+	await _frames(10)
+	_ok(not main._msg.visible, "viesti piilossa puheen ajan")
+	main._show_message("Uusi viesti kesken puheen.", 2.0)
+	await get_tree().create_timer(2.5).timeout
+	main._talk_box.close()
+	await _frames(4)
+	_ok(main._msg.visible and main._msg.text == "Uusi viesti kesken puheen." and main._msg_time > 1.0, "puheen aikana tullut viesti näkyy sulkemisen jälkeen")
+	_ok(main._msg_queue.any(func(v: Array) -> bool: return v[0] == pitka), "kesken jäänyt viesti palaa")
+	print("PUHEKAMERA %s" % ("%d vikaa" % vikoja if vikoja > 0 else "kaikki kunnossa"))
