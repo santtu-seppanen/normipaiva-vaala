@@ -47,6 +47,25 @@ alla 2 cm sisään (`character.gd _paita_peitto`, `mpfb_skin.gdshader peitto_olk
 lasketaan kaikista vartaloista komennolla `python3 tools/paita_peitto.py`: aja se, jos vartalot tai paidan leikkaus
 (`luo_hahmot.py shirt`) muuttuvat. Ilman paitaa ja hihattomassa paidassa (`asu: "hevari"`) iho on paikallaan.
 
+## Toppatakki ja kintaat
+
+`look.toppa` (`scripts/toppatakki.gd`) tekee pitkähihaisesta paidasta 90-luvun toppatakin: pinta siirtyy täytteen verran ulos
+(kainalossa vähemmän, että käsi mahtuu kyljen viereen), helmassa ja hihansuissa on kireä resori, jonka yli täyte pullistuu, ja
+vaakatikkaus kuristaa täytteen kanaviin. Pystykaulus on oma täytetty rengas. Kaarrokkeen, raidan, vetoketjun, rypyt ja vinot
+taskut piirtää `mpfb_cloth.gdshader` (paita 11). Avaimet (kaikki vapaaehtoisia, `"toppa": {}` = yksivärinen takki):
+
+| Avain | Merkitys |
+|---|---|
+| `paksuus` | täyte (m), oletus 0,024; lapsilla 0,030 |
+| `tikki` | tikkausväli (m), 0 = sileä takki (poliisi) |
+| `kaarroke`, `raita` | hartioiden väri ja sen reunaraita |
+| `kaulus` | pystykauluksen korkeus (m), 0 = ei |
+
+`look.kintaat` = neulesormikkaiden väri: käden oma pinta neuloksen verran ulompana, ranne hihan resorin alla. Käyttäjät: penkkarien
+yleisö (`penkkarit_game.gd _look_for`) ja poliisin talviasu (`Ratsia.talviasu`, paidan kaulus ja virkapuvun osat takin päällä).
+Mummon villakangastakki on työtakin malli ja `Hame.takki(c, vari, true)` (helma polveen). `look.huivi` = neulehuivin väri: rengas
+kaulan ympärillä, päät takin alla. Testi `toppa_kuvat`, ks. `docs/kehitys.md`.
+
 ## Henkselit
 
 Esikuva: vanhat nappihenkselit (Wikimedia Commons, luokka Suspenders). Osat ovat 3D:tä: 34 mm leveä kudottu kuminauha,

@@ -33,6 +33,7 @@ const MpfbParta := preload("res://scripts/mpfb_parta.gd")
 const PentinAsu := preload("res://scripts/pentin_asu.gd")
 const Otsatukka := preload("res://scripts/otsatukka.gd")
 const MpfbKaulus := preload("res://scripts/mpfb_kaulus.gd")
+const Toppatakki := preload("res://scripts/toppatakki.gd")
 const KangasLepo := preload("res://scripts/kangas_lepo.gd")
 const Mekko := preload("res://scripts/mekko.gd")
 const Sandaali := preload("res://scripts/sandaali.gd")
@@ -358,7 +359,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 	var bikini: bool = look.get("string_bikini", false)
 	# Bikinit: naisilla oikeat bikinit (luo_hahmot.py make_bikini: kolmiokupit, olkaimet, matala alaosa), miehillä toppi ja alaosa.
 	var bikini_parts := bikini and kind.begins_with("f_")
-	var shirt_kind := String(look.get("mpfb_shirt", "bikini" if bikini_parts else "tube" if (bikini or look.has("tube_y")) else "long" if (look.has("tracksuit") or look.has("flannel") or look.get("ski_suit", false)) else "short"))
+	var shirt_kind := String(look.get("mpfb_shirt", "bikini" if bikini_parts else "tube" if (bikini or look.has("tube_y")) else "long" if (look.has("tracksuit") or look.has("flannel") or look.has("toppa") or look.get("ski_suit", false)) else "short"))
 	# Avonainen nahkaliivi (pelaajan nahkaliiviasu, Pentti): liivi leikataan rungon pinnasta (amatoori_asu.gd liivi), ei paitaa.
 	var avoliivi: bool = look.get("vest_open", false) and not look.has("mpfb_shirt") and kind.begins_with("m_")
 	if avoliivi:
@@ -489,7 +490,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 	# paidan helman päälle.
 	# Takki ei mene housuihin: verkkatakki, haalari, avoliivi ja takin helma ohittavat avaimen.
 	var tuck: bool = look.get("tuck", look.get("suspenders", false)) and fit_shirt_mi != null and fit_pants_mi != null
-	for jk in ["tracksuit", "ski_suit", "vest_open", "coat_hem"]:
+	for jk in ["tracksuit", "ski_suit", "vest_open", "coat_hem", "toppa"]:
 		var jv: Variant = look.get(jk)
 		if jv != null and not (jv is bool and jv == false):  # avain arvolla false ei ole takki
 			tuck = false
@@ -499,6 +500,14 @@ func _setup_mpfb(look: Dictionary) -> void:
 	elif fit_shirt_mi != null:
 		ClothFit.shirt(fit_shirt_mi, skeleton, float(look.get("fit_shirt", 1.0)), fit_pants_mi,
 			Perusvaate.kavennus(vaatteet.get("paita", ""), kind))
+	if look.has("toppa") and fit_shirt_mi != null and shirt_kind == "long":
+		Toppatakki.muotoile(fit_shirt_mi, skeleton, body_mi, look)
+		if vaatteet.get("paita", "") == "toppa":
+			Toppatakki.kaulus(skeleton, body_mi, fit_shirt_mi, look)
+	if look.has("huivi") and fit_shirt_mi != null:
+		Toppatakki.huivi(skeleton, body_mi, fit_shirt_mi, look.huivi)
+	if look.has("kintaat"):
+		Toppatakki.kintaat(skeleton, body_mi, look.kintaat)
 	# Hyllyntä (V-307): naisilla rintojen painot (CUSTOM1) runkoon ja tiukkaan yläosaan (bikinit, tuubi: rungon pinnan kopio
 	# 6–8 mm irti), jonka materiaali saa samat jiggle_*-uniformit kuin iho (_set_jiggle). Väljän paidan kanssa ei hyllyntää:
 	# paita on 17 mm irti, painot eroavat rinnan reunoilla ja rinta voisi työntyä läpi.

@@ -14,6 +14,7 @@ const ClothFit := preload("res://scripts/cloth_fit.gd")
 const PentinAsu := preload("res://scripts/pentin_asu.gd")
 const KangasLepo := preload("res://scripts/kangas_lepo.gd")
 const Henkselit := preload("res://scripts/henkselit.gd")
+const Toppatakki := preload("res://scripts/toppatakki.gd")
 
 const KULMIA := 36  # mitattavat suunnat jalan ympäri
 const RIVEJA := 6  # lahkeen jatkon vaakarivit
@@ -41,6 +42,8 @@ const PAIDAT := {
 	"verkkatakki": {"paita": 4, "aukko": Vector2(0.004, 0.002), "pysty": 0.022},
 	"verkko": {"paita": 5, "aukko": Vector2(0.036, 0.014)},
 	"haalari": {"paita": 6, "aukko": Vector2(0.004, 0.002), "pysty": 0.022},
+	"toppa": {"paita": 11, "aukko": Vector2(0.004, 0.002), "pysty": 0.022},  # muodon ja kauluksen tekee toppatakki.gd
+	"virkatoppa": {"paita": 11, "kaulus": true},  # poliisin talvitakki: sileä täyte, paidan kaulus ja virkapuvun osat
 	"pikee": {"paita": 8, "kaulus": true},
 	"eraflanelli": {"paita": 9, "kaulus": true},
 	"maasto": {"paita": 0, "kaulus": true},  # kuvion piirtää sotilas.gd; istuvuus kuten ennen (sulkeisten kädet on sovitettu siihen)
@@ -79,7 +82,9 @@ static func malli(look: Dictionary, kind: String) -> Dictionary:
 	if look.get("army", false):
 		paita = ""
 	elif look.has("virkapuku"):
-		paita = "virka"
+		paita = "virkatoppa" if look.has("toppa") else "virka"
+	elif look.has("toppa"):
+		paita = "toppa"
 	elif look.get("ski_suit", false):
 		paita = "haalari"
 	elif look.get("net_shirt", false):
@@ -100,7 +105,7 @@ static func malli(look: Dictionary, kind: String) -> Dictionary:
 static func kavennus(nimi: String, kind: String) -> float:
 	if nimi in ["", "haalari", "maasto"] or not kind.length() > 1:
 		return -1.0
-	return KAVENNUS.takki if nimi in ["verkkatakki", "tyotakki"] else KAVENNUS.f if kind.begins_with("f_") else KAVENNUS.m
+	return KAVENNUS.takki if nimi in ["verkkatakki", "tyotakki", "toppa", "virkatoppa"] else KAVENNUS.f if kind.begins_with("f_") else KAVENNUS.m
 
 
 ## Paidan malli materiaaliin (character.gd _mpfb_cloth on jo asettanut värin). Kutsu ennen kaulusta: se kopioi materiaalin.
@@ -117,6 +122,8 @@ static func paita(mi: MeshInstance3D, sk: Skeleton3D, look: Dictionary, nimi: St
 	if nimi == "verkko":
 		sm.set_shader_parameter("iho", (look.get("skin", Color(1.0, 0.95, 0.92)) as Color) * Color(0.86, 0.66, 0.55))
 	sm.set_shader_parameter("lika", float(look.get("grime", 0.0)) * 0.7)
+	if nimi in ["toppa", "virkatoppa"]:
+		Toppatakki.kuosi(sm, look)
 	if nimi == "haalari":
 		sm.set_shader_parameter("kutistus", -0.010)  # toppaus
 

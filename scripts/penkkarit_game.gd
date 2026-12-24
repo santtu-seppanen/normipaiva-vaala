@@ -26,6 +26,7 @@ const Rekka := preload("res://scripts/rekka.gd")
 const Hatut := preload("res://scripts/hatut.gd")
 const DOG := preload("res://assets/animals/ShibaInu.glb")
 const Lakit := preload("res://scripts/lakit.gd")
+const Hame := preload("res://scripts/hame.gd")
 
 const START_S := -14.0          # pelaajan paikka (lavan takaosa) alussa: ohjaamon keula noin s -5
 const END_S := 330.0            # pysähdys Raatihuoneentorin kohdalla
@@ -681,17 +682,6 @@ func _build_truck() -> void:
 	_build_abis()
 
 
-## Mummon talvitakin helma lantiosta polviin (kartio ja napit, mummot.gd:n hameen mitoin).
-func _coat_hem(c: Node3D, col: Color, k: float) -> void:
-	var sk := Node3D.new()
-	B.mesh(sk, B.cyl(0.175, 0.235, 0.5, 24), Vector3(0, -0.21, 0), col).scale = Vector3(1.0, 1.0, 0.85)
-	B.mesh(sk, B.cyl(0.237, 0.237, 0.035, 24), Vector3(0, -0.445, 0), col.darkened(0.2)).scale = Vector3(1.0, 1.0, 0.85)
-	for b in 3:
-		B.mesh(sk, B.sphere(0.009, 6), Vector3(0, 0.0 - b * 0.11, 0.155 + b * 0.012), col.darkened(0.55))
-	sk.scale = Vector3.ONE * k
-	c.attach("pelvis", sk, Vector3(0, 0.1, -0.01) * k)
-
-
 ## Abit lavalla: kuusi naamiaisasua (keksitty). Tavat: tanssi tai vilkutus (IK).
 func _build_abis() -> void:
 	var looks := [
@@ -705,7 +695,7 @@ func _build_abis() -> void:
 	for i in looks.size():
 		var L: Array = looks[i]
 		var lk: Dictionary = (L[0] as Dictionary).duplicate()
-		lk.merge({"shoes": Color(0.1, 0.1, 0.1), "hair_color": Color(0.3, 0.2, 0.12), "mpfb_shirt": "long", "mpfb_pants": "long", "shirt_puff": 0.02}, false)
+		lk.merge({"shoes": Color(0.1, 0.1, 0.1), "hair_color": Color(0.3, 0.2, 0.12), "mpfb_shirt": "long", "mpfb_pants": "long"}, false)
 		var c: Node3D = Looks.make(_rig, lk)
 		c.position = (L[2] as Vector3) + Vector3(0, BED_Y, 0)
 		c.rotation.y = 0.0 if i % 2 == 0 else PI * 0.15 * (1 if i % 4 == 1 else -1)
@@ -783,9 +773,8 @@ func _build_crowd() -> void:
 			var look := _look_for(kind, gi * 7 + j)
 			if kind == "poliisi":
 				look = cop.duplicate()
-			# Pakkaspäivä: pitkät hihat ja lahkeet, toppavaatteen pullistus (lapsilla toppapuku).
-			look.merge({"mpfb_shirt": "long", "mpfb_pants": "long", "shirt_puff": 0.034 if kind.begins_with("lapsi") else 0.022,
-				"pants_puff": 0.034 if kind.begins_with("lapsi") else 0.012}, true)
+			# Pakkaspäivä: pitkät hihat ja lahkeet; toppatakit ja kintaat tulevat ulkonäöstä (_look_for, toppatakki.gd).
+			look.merge({"mpfb_shirt": "long", "mpfb_pants": "long"}, true)
 			var c: Node3D = Looks.make(_stage, look)
 			c.position = p.pos
 			c.rotation.y = atan2(sd, -0.4)  # kasvot ajoradalle ja tulevaa rekkaa kohti (etu -Z)
@@ -798,7 +787,7 @@ func _build_crowd() -> void:
 					var mk: float = float(p.h) / 1.8
 					Looks.add_perm(c, Color(0.93, 0.92, 0.9), mk, true)
 					Looks.add_felt_hat(c, [Color(0.35, 0.2, 0.25), Color(0.2, 0.22, 0.3), Color(0.4, 0.32, 0.22)][(gi + j) % 3], mk)
-					_coat_hem(c, look.shirt as Color, mk)
+					Hame.takki(c, look.shirt as Color, true)
 				"aikuinen":
 					if (gi + j) % 2 == 0:
 						Lakit.karvalakki(c, Color(0.3, 0.22, 0.15))
@@ -836,21 +825,30 @@ func _look_for(kind: String, seed_i: int) -> Dictionary:
 			return {"model": "female" if girl else "male", "shirt": KID_COLS[seed_i % KID_COLS.size()], "pants": Color(0.12, 0.14, 0.2).lerp(Color(0.3, 0.3, 0.35), r.randf()),
 				"shoes": Color(0.15, 0.15, 0.17), "shoe": "kuukenka", "hair": "Hair_Long" if girl else hairs[r.randi() % 2],
 				"hair_color": Color(r.randf_range(0.2, 0.85), r.randf_range(0.15, 0.7), r.randf_range(0.08, 0.4)),
-				"height": r.randf_range(1.25, 1.4), "bulk": -0.85, "shoulders": -0.8, "pants_puff": 0.03}
+				"height": r.randf_range(1.25, 1.4), "bulk": -0.85, "shoulders": -0.8, "kintaat": KID_COLS[(seed_i * 2 + 5) % KID_COLS.size()].darkened(0.15),
+				"toppa": {"paksuus": 0.030, "kaarroke": KID_COLS[(seed_i + 3) % KID_COLS.size()], "raita": Color(0.93, 0.91, 0.86) if seed_i % 2 == 0 else Color(0.1, 0.1, 0.2)}}
 		"mummo":
 			return {"model": "female", "shirt": [Color(0.45, 0.3, 0.42), Color(0.3, 0.32, 0.4), Color(0.5, 0.38, 0.28)][seed_i % 3], "pants": Color(0.3, 0.25, 0.22),
 				"shoes": Color(0.2, 0.14, 0.1), "shoe": "kavelykenka", "hair": "", "perm": Color(0.93, 0.92, 0.9), "hair_color": Color(0.85, 0.85, 0.83),
-				"height": 1.56, "skin": Color(1.0, 0.9, 0.86), "bulk": 0.35, "belly": 0.3, "shoulders": -0.4, "muscle": -1.0}
+				"height": 1.56, "skin": Color(1.0, 0.9, 0.86), "bulk": 0.35, "belly": 0.3, "shoulders": -0.4, "muscle": -1.0,
+				"paita": "tyotakki", "kintaat": Color(0.13, 0.08, 0.07), "huivi": [Color(0.72, 0.68, 0.6), Color(0.5, 0.1, 0.14), Color(0.24, 0.34, 0.36)][seed_i % 3]}  # villakangastakki, helma Hame.takki
 		"kauppias":
 			return {"model": "male" if seed_i % 2 == 0 else "female", "shirt": Color(0.93, 0.93, 0.9), "pants": Color(0.15, 0.15, 0.18),
 				"shoes": Color(0.1, 0.1, 0.1), "shoe": "nauhakenka", "hair": hairs[seed_i % 3], "hair_color": Color(0.3, 0.22, 0.15), "height": 1.74, "belly": 0.4}
 		"lehtori":
 			return {"model": "male", "shirt": Color(0.45, 0.32, 0.2), "pants": Color(0.35, 0.35, 0.37), "shoes": Color(0.12, 0.1, 0.08), "shoe": "nauhakenka",
-				"hair": "Hair_SimpleParted", "hair_color": Color(0.5, 0.45, 0.4), "beard": true, "height": 1.77, "belly": 0.5}
+				"hair": "Hair_SimpleParted", "hair_color": Color(0.5, 0.45, 0.4), "beard": true, "height": 1.77, "belly": 0.5,
+				"toppa": {"paksuus": 0.013, "tikki": 0.0}, "kintaat": Color(0.1, 0.08, 0.07)}
 	var woman := r.randf() < 0.5
+	# 90-luvun toppatakit: joka toisella erivärinen kaarroke ja raita.
+	var toppa := {}
+	if seed_i % 2 == 0:
+		toppa = [{"kaarroke": Color(0.4, 0.12, 0.42), "raita": Color(0.08, 0.5, 0.52)}, {"kaarroke": Color(0.75, 0.72, 0.62), "raita": Color(0.6, 0.1, 0.12)},
+			{"kaarroke": Color(0.1, 0.12, 0.2), "raita": Color(0.85, 0.62, 0.12)}][seed_i / 2 % 3]
 	return {"model": "female" if woman else "male", "shirt": coats[seed_i % coats.size()], "pants": Color(0.15, 0.16, 0.2), "shoes": Color(0.1, 0.1, 0.1),
 		"shoe": "nauhakenka", "hair": "Hair_Long" if woman else hairs[r.randi() % 2], "hair_color": Color(r.randf_range(0.15, 0.6), r.randf_range(0.1, 0.45), r.randf_range(0.05, 0.3)),
-		"height": r.randf_range(1.62, 1.72) if woman else r.randf_range(1.72, 1.84), "belly": r.randf_range(0.0, 0.6)}
+		"height": r.randf_range(1.62, 1.72) if woman else r.randf_range(1.72, 1.84), "belly": r.randf_range(0.0, 0.6),
+		"toppa": toppa, "kintaat": [Color(0.09, 0.09, 0.11), Color(0.35, 0.33, 0.3), Color(0.3, 0.08, 0.1)][seed_i % 3]}
 
 
 # --- Tähtäin, äänet -----------------------------------------------------------------------------------------------------
