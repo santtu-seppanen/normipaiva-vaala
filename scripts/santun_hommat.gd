@@ -51,7 +51,7 @@ const TASKS := {
 		"spot": Mokki.HUNT_LOCAL},
 	"pa": {"lappu": "PA:n kytkennät on sekaisin, korjaa ne tuvassa", "nimi": "PA-laitteet",
 		"spot": Mokki.COTTAGE_DOOR_SPOT},
-	"saunakorjaus": {"lappu": "Korjaa savusauna: uudet kiuaskivet rannalta, lauteiden laudat, seinät tervaan, savuluukku ja ovi",
+	"saunakorjaus": {"lappu": "Korjaa savusauna: uudet kiuaskivet rannalta, lauteiden lankut, seinät tervaan, savuluukku ja ovi",
 		"nimi": "Savusaunan korjaus", "spot": Mokki.KORJAUS_IN_LOCAL},
 }
 ## Korjattu savusauna ei enää tarvitse korjausta (main.gd asettaa).
