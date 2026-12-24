@@ -1424,7 +1424,10 @@ func _process(delta: float) -> void:
 			tilat.add("humala", -0.002 * delta)
 			tilat.add("stressi", 0.004 * delta)
 			siitari_int.bar_closed = not is_open("siitari")
-			siitari_int.set_helena(rikos_osa("helena").siitarissa() and _pitsa == null, Cutscene.HELENA)  # luku 5
+			# Luku 5. Kesken keskustelun Helena pysyy paikallaan, vaikka valinta veisi hänet pois (lupaus): muuten
+			# _talk_watch sulki keskustelun, eikä vastausta ehtinyt lukea.
+			var helena_puhuu: bool = _talk_box.is_open() and _talk_who == "helena"
+			siitari_int.set_helena((rikos_osa("helena").siitarissa() or helena_puhuu) and _pitsa == null, Cutscene.HELENA)
 			if not siitari_int.in_hotel() and not siitari_int.busy:  # hotellin vastaanotto on aina auki
 				_closing_logic("siitari", "Baarimikko: \"Valomerkki! Viimeiset tilaukset, ja sitten ulos.\"",
 					func() -> void:
@@ -13281,6 +13284,16 @@ func _start_mokki_saw(laudat := false) -> void:
 var _tynnyri_odottaa := false  # isäntä lupasi viedä tavarat (#164), välianimaatio alkaa keskustelun jälkeen
 
 
+## Laavun puut kameran valintaan (cutscene.gd _laavu_kamera): mökin metsä peittää laavun (V-236).
+func _laavun_puut(p: Vector3, r: float) -> PackedVector4Array:
+	var vl: Node3D = mopo_trip.neittava
+	var out := PackedVector4Array()
+	for fo in mokki._forests + ([vl.forest] if vl.get("forest") != null else []):
+		if is_instance_valid(fo) and (fo as Node3D).is_visible_in_tree():
+			out.append_array(fo.trunks_near(p, r, 1.5))  # myös pensaat, jotka peittävät hahmon
+	return out
+
+
 ## Kaisuan isäntä vie tynnyrisaunan tarvikkeet traktorilla laavulle (#164, cutscene.tynnyri_kuljetus): lastaus mökin
 ## pihassa ajotien päässä (traktorin keula Kaisuantielle), purku laavulla rikkinäisen saunan viereen. Pelaaja jää
 ## Kaisualle (laavulle ei näytöksessä 1 pääse jalan), ja lippu tynnyri_kuljetettu kirjataan purussa.
@@ -13303,12 +13316,7 @@ func _tynnyri_kuljetus() -> void:
 		var l: Vector3 = vl.to_local(p)
 		return vl.to_global(Vector3(l.x, vl.h(l.x, l.z), l.z))
 	var cast := {"isanta_look": k.site.isanta_look, "isanta_name": k.site.isanta_name, "santtu_look": Mokki.SANTTU_LOOK,
-		"puut": func(p: Vector3, r: float) -> PackedVector4Array:  # laavun puut: mökin metsä peittää laavun (V-236)
-			var out := PackedVector4Array()
-			for fo in mokki._forests + ([vl.forest] if vl.get("forest") != null else []):
-				if is_instance_valid(fo) and (fo as Node3D).is_visible_in_tree():
-					out.append_array(fo.trunks_near(p, r, 1.5))  # myös pensaat, jotka peittävät hahmon
-			return out}
+		"puut": _laavun_puut}
 	var unload := func() -> void:
 		tynnyri.kuljetettu = true
 		_tynnyri_nakyma()
@@ -13348,7 +13356,7 @@ func _tynnyri_loylyt() -> void:
 	var ground_l := func(p: Vector3) -> Vector3:
 		var l: Vector3 = vl.to_local(p)
 		return vl.to_global(Vector3(l.x, vl.h(l.x, l.z), l.z))
-	var cast := {"santtu_look": Mokki.SANTTU_LOOK, "kalle_look": Korpikeittaja.KALLE}
+	var cast := {"santtu_look": Mokki.SANTTU_LOOK, "kalle_look": Korpikeittaja.KALLE, "puut": _laavun_puut}
 	_tynnyri_vaihe = "saapuu"
 	cutscene.tynnyri_saapuminen(frame, ground_l, cast, TynnyriSauna.SAAPUU_REPLIIKIT, func() -> void:
 		_tynnyri_vaihe = "loylyt"
@@ -13973,7 +13981,7 @@ func _make_mopo_trip() -> void:
 		mopo_trip.maailma_vaihtui.connect(_on_maailma_vaihtui)
 		mopo_trip.raja_kielto = func() -> String:
 			var hosa: Object = rikos_osa("helena")
-			return "Helena haluaa Uiton saunaan, ei Neittävälle: Uitontien päähän." if hosa != null and hosa.kyydissa else ""
+			return hosa.raja_kielto() if hosa != null else ""
 		mopo_trip.raja_esto.connect(func() -> void:
 			var syy: String = mopo_trip.raja_kielto.call() if mopo_trip.on_foot == null else ""
 			_show_message(syy if syy != "" else ("Vaalaan ajetaan mopolla Neittäväntietä ja Vuolijoentietä." if mopo_trip.alue == "neittava"
@@ -15388,7 +15396,7 @@ func _helena_paapeli() -> void:
 		var l: Vector3 = vl.to_local(p)
 		return vl.to_global(Vector3(l.x, vl.h(l.x, l.z), l.z))
 	var cast := {"santtu_look": Mokki.SANTTU_LOOK, "kalle_look": Cutscene.HELENA, "toinen": "Helena", "otsikko": "PAAPELI",
-		"ala": "Helena tapaa Santun."}
+		"ala": "Helena tapaa Santun.", "puut": _laavun_puut}
 	cutscene.tynnyri_saapuminen(frame, ground_l, cast, h.PAAPELI_SAAPUU, func() -> void:
 		cutscene.sauna_relax(frame, false, loppu, Cutscene.SAUNA_TYNNYRI, true))
 
@@ -16465,6 +16473,8 @@ func _on_vaala_door(id: String) -> void:
 			_lava_gate()
 		"kiihdytys":
 			_talk_open("mopopojat", null)
+		"ralli":
+			_start_ralli()
 		"kamppa_kiertotie", "kamppa_asema":
 			_kamppa_ovi()
 		"pummi":
@@ -17616,6 +17626,93 @@ func _on_race_finished(won: bool, my_time: float, opp_time: float) -> void:
 		money -= _race_bet
 		tilat.add("moraali", -0.05)
 		_show_message("Hävisit kiihdytyksen (%s). Panos %s mk meni. \"Hanki parempi mopo, ukko.\"" % [t, _eur(_race_bet)], 4.0)
+
+
+## Vaala–Jaalanka-ralli (ralli_game.gd): ilmoittautuminen torilla (ralli_piste.gd), 14 km Ravintola Ihmeeseen. Kartan jatko
+## rakennetaan pelin ajaksi Vaalan kehykseen, ja kylän liikenne ja kaukomaasto ovat silloin poissa.
+const RalliGame := preload("res://scripts/ralli_game.gd")
+const RALLI_MAKSU := 20.0
+const RALLI_PALKINNOT := [150.0, 80.0, 40.0]
+const RALLI_AUKI := Vector2(9 * 60, 21 * 60)
+var _ralli: Node3D
+var _ralli_paras := 0.0
+
+
+func _start_ralli() -> void:
+	if _ralli != null:
+		return
+	if clock_min < RALLI_AUKI.x or clock_min > RALLI_AUKI.y:
+		_show_message("Rallin toimitsija: \"Lähdöt on klo 9–21. Yöllä tiellä on hirviä. Enemmän hirviä.\"", 3.5)
+		return
+	if money < RALLI_MAKSU:
+		_show_message("Ilmoittautuminen maksaa %s mk. Rahat ei riitä." % _eur(RALLI_MAKSU), 2.5)
+		return
+	var vl: Node3D = mopo_trip.vaala
+	money -= RALLI_MAKSU
+	mopo_trip.stop()
+	_mopo_foot_inside()
+	_vaala_state = state
+	state = "ralli"
+	_hud.visible = false
+	_mopo_label.visible = false
+	_compass.visible = false
+	tilat.first("ralli", 0.3)
+	_ralli_liikenne(false)
+	_ralli = RalliGame.new()
+	_ralli.vaala = vl
+	_ralli.drunk = tilat.value("humala")
+	_ralli.paras = _ralli_paras
+	_ralli.finished.connect(_on_ralli_finished)
+	mopo_trip.add_child(_ralli)
+	_ralli.transform = vl.transform
+
+
+func _ralli_liikenne(on: bool) -> void:
+	for car in mopo_trip._cars:
+		car.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+		car.visible = on
+	for k: Node3D in mopo_trip.vaala.kauko:
+		k.visible = on
+
+
+func _on_ralli_finished(t: Dictionary) -> void:
+	_ralli.queue_free()
+	_ralli = null
+	mopo_trip.vaala.visible = true
+	_ralli_liikenne(true)
+	state = _vaala_state
+	_hud.visible = true
+	_mopo_label.visible = true
+	_compass.visible = true
+	_mopo_resume()
+	mopo_trip._resume_frame = Engine.get_process_frames()
+	if t.is_empty():
+		money += RALLI_MAKSU  # ei ansio: osallistumismaksun palautus
+		_show_message("Peruit lähdön. Osallistumismaksu takaisin.", 2.5)
+		return
+	if t.get("keskeytti", false):
+		_advance_clock(20.0)
+		tilat.add("moraali", -0.05)
+		_show_message("Keskeytit rallin. Huoltoauto haki teidät takaisin torille.", 3.5)
+		return
+	_advance_clock(75.0)  # ajo, muikut Ihmeessä ja paluukyyti
+	var a: float = t.aika
+	var ennatys: bool = _ralli_paras <= 0.0 or a < _ralli_paras
+	if ennatys:
+		_ralli_paras = a
+	mielihyva = clampf(mielihyva + 6.0, 0.0, 100.0)
+	tilat.first("ralli_maali", 0.3)
+	var palkinto: float = RALLI_PALKINNOT[t.sija - 1] if t.sija <= 3 else 0.0
+	if palkinto > 0.0:
+		ansio(palkinto, "rehellinen")
+		maine = clampf(maine + 5.0 - t.sija, 0.0, 100.0)
+		tilat.add("moraali", 0.15)
+	if t.sija == 1:
+		_ending("ralli")
+	Sfx.palaute("voitto" if t.sija <= 3 else "onnistuminen")
+	_show_message("Ralli: %d. sija, %s%s.%s Söitte Santun kanssa muikut Ihmeessä ja tulitte kyydillä takaisin torille." % [t.sija, RalliGame._aika(a),
+		" (uusi ennätys)" if ennatys else "", " Palkinto +%s mk." % _eur(palkinto) if palkinto > 0.0 else ""], 6.0)
+	_save_game()
 
 
 ## Räkäleima (rakaleima_game.gd): pummilla lavan pihalle päässyt kopioi tuoreen leiman pihalla juovan teinin kädestä.
@@ -19483,7 +19580,7 @@ const TILANNE_MUUTTUJAT := ["sausage_done", "_night_coffee", "_humala_peak", "_h
 	"_atm_lama_day", "_lava_courage_day", "_lapsy_day", "_heli_day", "_tanko_day", "_kuristus_day", "_kabinetti_day", "_dingo_nimmari_day", "_dingo_tv_day", "_dingo_huikat",
 	"_dingo_huikka_day", "_nuoret_day", "_nuoret_huikat", "_rosvo_day", "_kauppa_auto_day", "_eila_day", "_eila_litrat",
 	"_pajatso_pot", "_kirja_sivu", "_kirjastoauto_day", "_kirjastoauto_asiointi_day", "_kirjastoauto_laina", "_kirjastoauto_luku_day",
-	"_pummi_tip", "_race_wins"]
+	"_pummi_tip", "_race_wins", "_ralli_paras"]
 ## Rikososien päivän tila, jota osan oma tallennus (save_to) ei kata: tallennus ja palautus nimellä. Lomamiesten baretin
 ## paikka arvotaan jatkossa uudelleen (solmu sijoitetaan vain arvottaessa, lomamiehet.gd).
 const TILANNE_OSAT := {"helena": ["vierailu_day"], "kamppa": ["nojatuoli_day", "jaakaappi_day"], "haka": ["_kuulutus_day"],
@@ -21931,7 +22028,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot":
+				"kajaani_ovet", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -21942,6 +22039,7 @@ func _maybe_screenshot() -> void:
 			# kohtaaminen, löylykisa ja illat (tools/testit/porukka.gd).
 			# Vapaat pihahommat: vapaat_hommat = logiikka V1–V12 (tools/testit/vapaat_hommat.gd), vapaat_kuvat = HUD, reppu,
 			# Santun ehdotus, vihje ja laput kuvina (tools/testit/vapaat_kuvat.gd).
+			# kajaani_ovet = Kajaanin joka kohteelle pääsee kävellen kadulta (tools/testit/kajaani_ovet.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var akt: Node = load("res://tools/testit/%s.gd" % scene).new()
@@ -25262,6 +25360,10 @@ func _maybe_screenshot() -> void:
 					(", end_t %.2f, done %s, result %s, can_quit %s" % [g2._end_t, g2._done, g2.result, g2._can_quit()]) if is_instance_valid(g2) else ""])
 			if not saved.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved)
+			get_tree().quit()
+		"ralli":
+			# Vaala–Jaalanka-ralli (tools/testit/ralli.gd): botti ajaa koko matkan, kuvat matkan varrelta ja mittaukset.
+			await load("res://tools/testit/ralli.gd").aja(self, path)
 			get_tree().quit()
 		"karaokeaito", "karaokesim":
 			# Karaoken laulupeli kaikissa paikoissa ja vaikeuden kalibrointi (tools/testit/laulupaikat.gd).

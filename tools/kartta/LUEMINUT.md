@@ -384,3 +384,19 @@ paluupulsseja) puuttuu 1996 kartalta: pudotettu (`MYOHEMMAT_IDS`). Matkakeskukse
 asfalttikenttä autoineen, 2012 peruskartalla (r4334) sama alue oranssina aukiona. Länsireunan tumma osa on nykyinen
 matkakeskuksen runko. 1980 peruskartan ja 2012 peruskartan (`topografinen_kartta_25k/2006-2017_peruskartta/reunaton/
 map-32866430_551-25000-r4334_peruskartta_2012_karttalehti_r4334_v2.tif`) avulla vertailtu.
+
+## Ralli: Vaala–Jaalanka (ralli.py, assets/ralli)
+
+Kartan jatko Vaalasta Jaalankaan (Ravintola Ihme, OSM 178321884) Vaalan 1:1-kartan kehyksessä. `ralli.py --cache <kansio>` hakee ja
+leipoo kaiken:
+
+| Mitä | Lähde |
+|---|---|
+| Reitti (Asematie, Vaalantie, valtatie 22) | OSM API, bbox 26,82–27,14 E, 64,52–64,60 N; lyhin reitti, 4 m näytteet pyöristettynä |
+| Maasto 5 m (300 m tien ympäriltä) ja 64 m kauko | MML korkeusmalli 2 m, lehdet R4334E, R4334G, R5111B, R5111D, R5112A, R5112C |
+| Pellot, suot, vedet, pihat, rakennukset, sivutiet | MML maastotietokanta R4334R, R5111L, R5112L (shp) |
+| Puut ja talojen korkeudet | MML laserkeilaus 2022 (Terratec Vaala, harvennettu): R4334E3, R4334G1, R4334G3, R5111B4, R5112A1, R5112A3 |
+| Puulajit | Luke VMI 2023 |
+
+`maasto.bin`: otsikko RAL1 ja viisi zlib-osaa (korkeudet 2 cm:n eroina, maankäyttö, tarkan alueen maski, kaukokorkeudet ja -maankäyttö).
+Pelin Vaalantie päättyy reitin näytteeseen 157 (`ralli_maailma.gd VAALAN_TIE_LOPPU`): jos Vaalan kartta leivotaan uudelleen, tarkista se.

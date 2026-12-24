@@ -116,8 +116,12 @@ func avaus(uusinta: bool, done: Callable) -> void:
 			await cs._testikohta("open_pokaali")
 			var kb: Vector3 = Vector3(1.0, 1.65, -5.6)
 			await cs._farm_move(st, kb, kb, Vector3(0.4, 1.4, -1.9), Vector3(0.4, 1.4, -1.9), 0.05)
-		if not uusinta and i == 4:
-			await cs._farm_move(st, laaja, laaja, katse, katse, 0.05)
+		if not uusinta and i >= 4:  # Esa ja isäntä lähikuvassa, ryhmäjako taas laajassa
+			if i < 6:
+				await _lahikuva(st, id)
+			else:
+				var ylos := katse + Vector3(0, 0.6, 0)  # hahmot alemmas: nelirivinen kupla ei peitä puhujan kasvoja
+				await cs._farm_move(st, laaja, laaja, ylos, ylos, 0.05)
 		await _puhu(st, id, rep[i][1])
 		if not uusinta and i == 5:
 			await cs._testikohta("open_ryhma")
@@ -157,12 +161,23 @@ func palkinto(voittaja: String, done: Callable) -> void:
 	await cs._farm_move(st, Vector3(-0.4, 1.8, -5.4), Vector3(-0.7, 1.85, -4.7), paa + Vector3(0.45, -0.1, 0), paa + Vector3(0.35, 0.0, 0), 2.4)
 	await cs._testikohta("open_nosto")
 	for i in range(1, rep.size()):
-		await cs._farm_move(st, Vector3(0.6, 1.7, -7.2), Vector3(0.6, 1.7, -7.2), Vector3(0.1, 1.5, -1.6), Vector3(0.1, 1.5, -1.6), 0.05)
+		if i == 1 and rep[i][0] != voittaja:  # kommentti puhujasta, viimeinen repliikki koko porukasta
+			await _lahikuva(st, rep[i][0])
+		else:
+			await cs._farm_move(st, Vector3(0.6, 1.7, -7.2), Vector3(0.6, 1.7, -7.2), Vector3(0.1, 1.5, -1.6), Vector3(0.1, 1.5, -1.6), 0.05)
 		await _puhu(st, rep[i][0], rep[i][1])
 	await cs._fade_to(1.0, 0.5)
 	st.bubble.queue_free()
 	await cs._end(done)
 	siivoa()
+
+
+## Puolikuva puhujasta: kamera hänen edessään hieman sivussa, kupla mahtuu pään ylle.
+func _lahikuva(st: Dictionary, id: String) -> void:
+	var c: Node3D = hahmot[id]
+	var eteen: Vector3 = c.basis * Vector3(0, 0, -1)
+	var k: Vector3 = c.position + eteen * 2.5 + c.basis * Vector3(0.35, 0, 0) + Vector3(0, 1.62, 0)
+	await cs._farm_move(st, k, k, c.position + Vector3(0, 1.68, 0), c.position + Vector3(0, 1.68, 0), 0.05)
 
 
 ## Oikea käsi pokaaleineen pään viereen koholle: olkanivelestä eteen, ylös ja ulos, kyynärpää alas ja ulos.

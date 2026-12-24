@@ -8,6 +8,7 @@ const Looks := preload("res://scripts/looks.gd")
 const DrunkWobble := preload("res://scripts/drunk_wobble.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Alusta := preload("res://scripts/alusta.gd")
+const Askelma := preload("res://scripts/askelma.gd")
 
 const WALK := 2.3
 const RUN := 5.4
@@ -71,6 +72,7 @@ var _push := Vector3.ZERO
 var _bag: Node3D
 var _kanister: Node3D
 var _step_t := 0.0
+var _nousu := 0.0  # reunan yli astuttu korkeus (askelma.gd), jonka hahmo vielä nousee näkyvissä
 
 
 func _ready() -> void:
@@ -274,7 +276,17 @@ func _physics_process(delta: float) -> void:
 			Sfx.play("whoosh", -8.0, 1.4)
 	else:
 		velocity.y -= GRAVITY * delta
+	var liike := Vector3(velocity.x, 0, velocity.z)
 	move_and_slide()
+	if is_on_wall() and is_on_floor():
+		var nousu := Askelma.astu(self, liike)
+		if nousu > 0.0:
+			velocity.x = liike.x
+			velocity.z = liike.z
+			_nousu += nousu
+	if _nousu > 0.0:  # hahmo nousee reunalle pehmeästi, vaikka kapseli on jo sen päällä
+		_nousu = move_toward(_nousu, 0.0, 1.4 * delta)
+		_body.position.y = -_nousu
 	speed = Vector2(velocity.x, velocity.z).dot(Vector2(fwd.x, fwd.z))
 	if controls_enabled and drunk > DRUNK_LURCH:
 		_drunk_stumble(fwd, side, delta)

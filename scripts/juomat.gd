@@ -6,7 +6,6 @@ extends RefCounted
 ##   Ote.hold(ch, "_r", Juomat.tee("tolkki:kontio"), Juomat.sade(laji), Juomat.ote(laji), {"pysty": 1.0})
 ##   Juomat.rivi(hylly, "viina:kossu", [Transform3D(...), ...])   # MultiMesh: hyllyt ja kylmäkaapit
 const Lukko := preload("res://scripts/lukko.gd")
-const Build := preload("res://scripts/build.gd")
 const Muoto := preload("res://scripts/muoto.gd")
 const Varusteet := preload("res://scripts/porukan_varusteet.gd")
 
@@ -114,6 +113,12 @@ static func aseta_taso(n: Node3D, taso: float) -> void:
 	(mi.material_override as ShaderMaterial).set_shader_parameter("pinta", -1.0 if taso <= 0.0 else lerpf(0.004, float(tie.taysi), taso))
 
 
+## Kuten aseta_taso, kun pullo kallistuu (kulma rad, 0 = pystyssä): vaakatason yli kallistettuna juoma valuu kaulaan, ja sama
+## määrä lasketaan suusta päin.
+static func aseta_kallistettu(n: Node3D, taso: float, kulma: float) -> void:
+	aseta_taso(n, lerpf(taso, 1.0 - taso, smoothstep(1.2, 1.9, kulma)))
+
+
 ## Kyljellään alustalla (tyhjät lattialla, maassa): p = alustan piste pullon keskikohdan alla, yaw = kaulan suunta (rad) ja
 ## vieritys = kierto oman akselin ympäri (PI/2 = etiketti ylöspäin).
 static func maassa(laji: String, p: Vector3, yaw: float, vieritys := 1.2) -> Transform3D:
@@ -189,31 +194,9 @@ static func hylly(parent: Node3D, lajit: Array, paikat: Array, o := {}) -> Node3
 	return n
 
 
-## Olut 0,5 l tuopissa (origo pohjassa, korkeus 0,166 m): lasi, olut (solmu "Olut") ja vaahto ("Vaahto").
+## Olut 0,5 l kahvallisessa tuopissa (origo pohjassa): avoimet lasit ovat tiedostossa juomalasit.gd.
 static func tuoppi() -> Node3D:
-	var n := Node3D.new()
-	n.name = "Tuoppi"
-	var lasi := StandardMaterial3D.new()
-	lasi.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	lasi.albedo_color = Color(0.86, 0.92, 0.95, 0.13)
-	lasi.roughness = 0.05
-	lasi.metallic_specular = 0.9
-	var k := Build.mesh(n, Build.cyl(0.037, 0.031, 0.165, 24), Vector3(0, 0.0835, 0), Color.WHITE)
-	k.material_override = lasi
-	var pohja := Build.mesh(n, Build.cyl(0.0305, 0.0305, 0.012, 24), Vector3(0, 0.007, 0), Color.WHITE)
-	pohja.material_override = lasi
-	var olut := StandardMaterial3D.new()
-	olut.albedo_color = Color(0.86, 0.55, 0.05)
-	olut.roughness = 0.2
-	olut.emission_enabled = true
-	olut.emission = Color(0.9, 0.55, 0.02)
-	olut.emission_energy_multiplier = 0.35
-	var o := Build.mesh(n, Build.cyl(0.0335, 0.0288, 0.118, 24), Vector3(0, 0.072, 0), Color.WHITE)
-	o.material_override = olut
-	o.name = "Olut"
-	var v := Build.mesh(n, Build.cyl(0.0348, 0.0335, 0.018, 24), Vector3(0, 0.14, 0), Color(0.98, 0.96, 0.9))
-	v.name = "Vaahto"
-	return n
+	return preload("res://scripts/juomalasit.gd").tee("tuoppi", {"juoma": "olut"})
 
 
 static func muoto(laji: String) -> String:

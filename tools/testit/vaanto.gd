@@ -3,6 +3,7 @@ extends RefCounted
 ## Paistetun verkon pisteet (Pose.limb_points) pöydän kannen laatikossa: syvyys = matka lähimpään pintaan. Ennen irtoamista
 ## tarkistetaan myös ote: oikeat kädet pari, sormet toisen kämmenselällä ja vasen nyrkki tapin ympärillä.
 
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Asento := preload("res://tools/testit/asento.gd")
 const RAJA := 0.004  # m; tätä syvemmällä oleva piste on läpimeno
@@ -70,7 +71,10 @@ static func lapi(peli: Node3D, vaihe: String) -> int:
 				print("TESTI VIKA vääntö %s: %s %s omassa vartalossa (syvin %.0f mm)" % [vaihe, v[0], osa, syvin * 1000.0])
 		var esineet := [[peli._kulho, 0.05, 0.05]]
 		for tp: Node3D in peli._tuopit:
-			esineet.append([tp.position, 0.036, 0.165])
+			var laji: String = tp.get_meta("lasi")
+			esineet.append([tp.position, Juomalasit._ulko_r(Juomalasit.LASIT[laji].u, 0.15), Juomalasit.korkeus(laji)])
+			if laji == "tuoppi":
+				esineet.append([tp.to_global(Vector3(0, 0, -0.07)) - peli.global_position, 0.014, 0.155])  # kahva
 		for osa: String in ["oikea käsi", "vasen käsi", "oikea varsi", "vasen varsi"]:
 			var osumat := 0
 			for p: Vector3 in Pose.limb_points(v[1], peli, OSAT[osa]):

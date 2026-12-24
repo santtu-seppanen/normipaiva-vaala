@@ -450,7 +450,8 @@ static func build_coach(n: Node3D, ln := 26.4, dining := false) -> void:
 	var roof := B.mesh(n, B.cyl(1.55, 1.55, ln - 0.8, 20), Vector3(0, 3.82, 0), COACH_ROOF, Vector3(90, 0, 0))
 	roof.scale = Vector3(1.0, 1.0, 0.36)
 	for k in int((ln - 2.0) / 1.4):
-		B.mesh(n, B.boxm(Vector3(2.6, 0.04, 0.05)), Vector3(0, 4.36, -(ln - 2.0) / 2.0 + k * 1.4), COACH_ROOF.darkened(0.12))  # kattoripa
+		var ripa := B.mesh(n, B.cyl(1.575, 1.575, 0.05, 20), Vector3(0, 3.82, -(ln - 2.0) / 2.0 + k * 1.4), COACH_ROOF.darkened(0.12), Vector3(90, 0, 0))
+		ripa.scale = Vector3(1.0, 1.0, 0.367)  # kattoripa katon kaarta pitkin (suora lista jäi reunoilla ilmaan)
 	for zs: float in [-1.0, 1.0]:
 		B.mesh(n, B.boxm(Vector3(1.6, 2.3, 0.5)), Vector3(0, 2.5, zs * (ln / 2.0 - 0.15)), Color(0.12, 0.12, 0.12))  # palkeet
 		_buffers(n, zs * (ln / 2.0 - 0.3), zs)

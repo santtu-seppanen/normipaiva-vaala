@@ -5,15 +5,16 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Juomat := preload("res://scripts/juomat.gd")
+const Kupla := preload("res://scripts/bubble.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Ruoka := preload("res://scripts/ruoka_mallit.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
-const Moottori := preload("res://scripts/moottori.gd")
 
 const GARAGE_POS := Vector3(0, 0, -3000)
 ## WASTED-otsikon tilalle syyn mukaan (huumekaupan riskit): teksti ja väri.
@@ -100,6 +101,7 @@ func _text(root: Control, size: int) -> Label:
 	return l
 
 
+var _otsikko_y := 0.36  # otsikon paikka (osuus ruudun korkeudesta); kohtaus nostaa sen, jos hahmot ovat keskellä (_otsikko_nosta)
 var _otsikko_ylos := false  # _layout_bars: otsikko ja alateksti ruudun yläosaan (tarina_loppu)
 
 
@@ -110,6 +112,7 @@ func _layout_bars(amount: float) -> void:
 	_top.size = Vector2(sz.x, h)
 	_bottom.position = Vector2(0, sz.y - h)
 	_bottom.size = Vector2(sz.x, h)
+	Kupla.ylapalkki = 0.11 * amount
 	_layout_titles()
 
 
@@ -117,13 +120,19 @@ func _layout_titles() -> void:
 	var sz := get_viewport().get_visible_rect().size
 	# Otsikko ylhäällä (_otsikko_ylos, luvun 8 lopun otsikkokuva, V-273 2): nauha ja otsikko 0,08:aan ja alateksti heti
 	# niiden alle, jolloin ruudun alaosa (0,46–0,88) jää hahmoille.
-	var ty := 0.08 if _otsikko_ylos else 0.36
+	var ty := 0.08 if _otsikko_ylos else _otsikko_y
 	_band.position = Vector2(0, sz.y * ty)
 	_band.size = Vector2(sz.x, sz.y * 0.2)
 	_title.position = Vector2(0, sz.y * ty)
 	_title.size = Vector2(sz.x, sz.y * 0.2)
 	_sub.position = Vector2(sz.x * 0.05, sz.y * (0.29 if _otsikko_ylos else 0.74))
 	_sub.size = Vector2(sz.x * 0.9, sz.y * (0.16 if _otsikko_ylos else 0.12))
+
+
+## Otsikko yläpalkin alle: ei peitä kuvan keskellä olevia hahmoja (_begin palauttaa keskelle).
+func _otsikko_nosta() -> void:
+	_otsikko_y = 0.11
+	_layout_titles()
 
 
 func _wait(sec: float) -> void:
@@ -145,8 +154,14 @@ func _tween() -> Tween:
 var hide_nodes: Array = []  # pelaajan hahmot piiloon välianimaation ajaksi
 
 
+var _loppuhaive: Tween  # edellisen välianimaation häivytys takaisin peliin
+
+
 func _begin() -> void:
 	busy = true
+	if _loppuhaive != null and _loppuhaive.is_valid():
+		_loppuhaive.custom_step(10.0)  # loppuun heti (finished tulee): ei saa piilottaa uuden kohtauksen palkkeja ja tekstejä
+	_kierto += 1
 	for n in hide_nodes:
 		if is_instance_valid(n):
 			n.set_meta("was_visible", n.visible)
@@ -155,12 +170,19 @@ func _begin() -> void:
 	_title.text = ""
 	_sub.text = ""
 	_band.visible = false
+	_otsikko_y = 0.36
 	_fade.color.a = 0.0
 	_layout_bars(0.0)
 	var tw := _tween()
 	tw.tween_method(_layout_bars, 0.0, 1.0, 0.6)
 	_props = Node3D.new()
 	add_child(_props)
+	if OS.has_environment("CUT_KUVAT"):  # testikuvat: tools/testit/cut_kuvaaja.gd
+		var kuvaaja: Node = load("res://tools/testit/cut_kuvaaja.gd").new()
+		kuvaaja.cs = self
+		var pino := get_stack()
+		kuvaaja.nimi = String(pino[1].function) if pino.size() > 1 else "kohtaus"
+		add_child(kuvaaja)
 
 
 func _end(done: Callable) -> void:
@@ -184,12 +206,16 @@ func _end(done: Callable) -> void:
 	_sub.text = ""
 	_band.visible = false
 	done.call()
+	if busy:  # done aloitti heti uuden välianimaation: kerros, palkit ja häivytys ovat jo sen (muuten tekstit katoavat)
+		return
 	var tw2 := _tween()
+	_loppuhaive = tw2
 	_layer.visible = true
 	tw2.tween_property(_fade, "color:a", 0.0, 0.8)
 	tw2.parallel().tween_method(_layout_bars, 1.0, 0.0, 0.8)
 	await tw2.finished
-	_layer.visible = false
+	if not busy:
+		_layer.visible = false
 
 
 ## Välikohtauksen kehys muille skripteille (kabinetti_show.gd): palkit, busy-lippu (estää sammumisen ja tallennuksen),
@@ -223,10 +249,16 @@ func _fade_to(a: float, t: float) -> void:
 	await tw.finished
 
 
-## Kamera kiertää pistettä sec sekuntia (reaaliajassa).
+## Kamera kiertää pistettä sec sekuntia (reaaliajassa). Kierto loppuu heti, kun seuraava kuva kasvattaa _kierto-lukua: kello
+## (_now_ms) jää odotuksista (_wait) jälkeen, jos ruutu takkuaa, ja kesken jäänyt kierto veisi kameran seuraavalta kuvalta.
+var _kierto := 0
+
+
 func _orbit(center: Vector3, radius: float, height: float, from_a: float, to_a: float, sec: float) -> void:
 	var t0 := _now_ms()
-	while true:
+	_kierto += 1
+	var oma := _kierto
+	while oma == _kierto:
 		var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
 		var a := lerpf(from_a, to_a, u)
 		_cam.global_position = center + Vector3(cos(a) * radius, height, sin(a) * radius)
@@ -259,6 +291,7 @@ func _wasted_intro(at: Vector3, reason: String, cause := "") -> void:
 	_sub.text = reason.replace("\n", " ")
 	await _wait(2.6)
 	await _fade_to(1.0, 0.6)
+	_kierto += 1  # kamerakierto pysähtyy, vaikka kello olisi jäljessä
 	Engine.time_scale = 1.0
 	env.adjustment_saturation = 1.12
 	_band.visible = false
@@ -296,6 +329,23 @@ static func _phone() -> Node3D:
 
 ## WASTED, sitten aamu herätyspaikassa (wake, katse face): puhelin soi, Santtu vastaa pelokkaana ja Santtu motkottaa
 ## puhelimessa. done vaihtaa päivän ja vie pelaajan herätyspaikkaan.
+## Oikea korva pään luun lepokehyksessä: pään leveimmät pisteet (MPFB-pään korvat) hahmon oikealla puolella.
+func _korva(ch: Node3D) -> Vector3:
+	var paa: Vector3 = ch.bone_position("Head")
+	var kohdat: Array = []
+	for q: Vector3 in Pose.limb_points(ch, ch, ["Head"], 1):
+		if q.x > paa.x + 0.04 and q.y < paa.y + 0.16:
+			kohdat.append(q)
+	if kohdat.is_empty():
+		return Vector3(0.09, 0.05, 0.0)
+	kohdat.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x > b.x)
+	var s := Vector3.ZERO
+	var n := mini(12, kohdat.size())
+	for i in n:
+		s += kohdat[i]
+	return (ch.bone_delta("Head") as Basis).inverse() * (s / n - paa)
+
+
 func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, face: Vector3, place: String, done: Callable) -> void:
 	await _wasted_intro(at, reason, cause)
 	for n in hide_nodes:
@@ -308,7 +358,6 @@ func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, fac
 	hero.play("Idle", 0.0)
 	var phone := _phone()
 	hero.add_child(phone)
-	const EAR := Vector3(0.09, 0.09, -0.01)  # oikean korvan kohta pään luusta lepoasennossa (hahmon +X = oikea, -Z = etu)
 	var pocket := Vector3(0.22, 0.95, 0.02)
 	phone.position = pocket
 	var fwd := Vector3(face.x, 0, face.z).normalized()
@@ -316,6 +365,15 @@ func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, fac
 	_cam.global_position = wake + fwd * 1.9 + side * 0.55 + Vector3(0, 1.62, 0)
 	_cam.look_at(wake + Vector3(0, 1.5, 0), Vector3.UP)
 	_sub.text = place
+	var valo := OmniLight3D.new()  # kasvot erottuvat myös yöllä
+	valo.light_color = Color(1.0, 0.9, 0.78)
+	valo.light_energy = 0.55
+	valo.omni_range = 4.0
+	_props.add_child(valo)
+	valo.global_position = wake + fwd * 1.5 - side * 0.9 + Vector3(0, 2.1, 0)
+	for k in 3:
+		await get_tree().process_frame
+	var ear_l := _korva(hero)  # oikean korvan kohta pään luusta lepoasennossa (hahmon +X = oikea, -Z = etu)
 	await _fade_to(0.0, 0.6)
 	# Puhelin soi taskussa: hätkähdys.
 	var phone_bubble := B.bubble(_props, wake + Vector3(0, 1.3, 0) + side * 0.25, Color(1.0, 0.85, 0.85), 0.9, false)
@@ -334,8 +392,8 @@ func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, fac
 	var fingers := Vector3(0.0, 1.0, -0.35).normalized()
 	var shake := hero.create_tween().set_loops()  # sidottu hahmoon: loppuu, jos kohtauksen esineet vapautetaan kesken
 	shake.tween_method(func(v: float) -> void:
-		var ear: Vector3 = hero.bone_position("Head") + hero.bone_delta("Head") * EAR
-		var hold := ear + Vector3(0.04, sin(v * 40.0) * 0.003, 0)
+		var ear: Vector3 = hero.bone_position("Head") + hero.bone_delta("Head") * ear_l
+		var hold := ear + Vector3(0.035, sin(v * 40.0) * 0.003 - 0.03, 0)
 		phone.position = hold
 		phone.basis = Basis(Vector3.RIGHT, -0.25) * Basis(Vector3.UP, -PI / 2.0) * Basis(Vector3.FORWARD, sin(v * 30.0) * 0.03)  # ruutu päätä kohti, yläpää eteen
 		var wrist := hold + Vector3(0.035, 0.0, 0.0) - fingers * 0.07
@@ -388,10 +446,10 @@ static func nuotio(parent: Node3D) -> Node3D:
 	parent.add_child(fire)
 	for k in 5:
 		var a := k * TAU / 5.0
-		var lg := B.mesh(fire, B.cyl(0.05, 0.06, 0.6, 8), Vector3(cos(a) * 0.12, 0.12, sin(a) * 0.12), Color(0.3, 0.2, 0.12))
+		var lg := B.mesh(fire, B.cyl(0.05, 0.06, 0.6, 16), Vector3(cos(a) * 0.12, 0.12, sin(a) * 0.12), Color(0.2, 0.14, 0.1))
 		lg.rotation = Vector3(0.0, -a, deg_to_rad(65.0))
 	for k in 6:
-		B.mesh(fire, B.sphere(0.05, 6), Vector3((k % 3) * 0.08 - 0.08, 0.03, (k / 3) * 0.08 - 0.04), Color.WHITE) \
+		B.mesh(fire, B.sphere(0.05, 14), Vector3((k % 3) * 0.08 - 0.08, 0.03, (k / 3) * 0.08 - 0.04), Color.WHITE) \
 			.material_override = B.unshaded(Color(1.6, 0.5 + (k % 2) * 0.2, 0.1))
 	# Liekit ja savu pehmeäreunaisina kuvina (säteittäinen liukuväri): liekit lisäävällä sekoituksella (ydin hehkuu
 	# keltaisena, reunat oranssina), savu tavallisella. Kovareunaiset laatat ja pallot näyttivät palikoilta.
@@ -471,11 +529,39 @@ static func nuotio(parent: Node3D) -> Node3D:
 	smoke.color_ramp = sg
 	var sq := QuadMesh.new()
 	sq.size = Vector2(0.9, 0.9)
-	sq.material = sprite_mat.call(false)
+	var sm: StandardMaterial3D = sprite_mat.call(false)
+	sm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # savu ohenee kameran edessä: lähikuvan hahmo ei huku siihen
+	sm.distance_fade_min_distance = 2.2
+	sm.distance_fade_max_distance = 7.5
+	sq.material = sm
 	smoke.mesh = sq
 	smoke.preprocess = smoke.lifetime
 	fire.add_child(smoke)
 	smoke.position = Vector3(0, 0.6, 0)
+	# Muutama kipinä nousee savun mukana.
+	var kipinat := CPUParticles3D.new()
+	kipinat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kipinat.amount = 9
+	kipinat.lifetime = 1.5
+	kipinat.randomness = 0.8
+	kipinat.direction = Vector3.UP
+	kipinat.spread = 22.0
+	kipinat.initial_velocity_min = 0.6
+	kipinat.initial_velocity_max = 1.3
+	kipinat.gravity = Vector3(0.15, 0.1, 0.05)
+	kipinat.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	kipinat.emission_sphere_radius = 0.14
+	var kr := Gradient.new()
+	kr.set_color(0, Color(1.0, 0.75, 0.3, 1.0))
+	kr.set_color(1, Color(0.9, 0.2, 0.05, 0.0))
+	kipinat.color_ramp = kr
+	var kq := QuadMesh.new()
+	kq.size = Vector2(0.012, 0.012)
+	kq.material = sprite_mat.call(true)
+	kipinat.mesh = kq
+	kipinat.preprocess = kipinat.lifetime
+	fire.add_child(kipinat)
+	kipinat.position = Vector3(0, 0.2, 0)
 	var glow := OmniLight3D.new()
 	glow.name = "Hehku"
 	glow.light_color = Color(1.0, 0.55, 0.2)
@@ -654,6 +740,7 @@ func makkara(pit: Vector3, lake: Vector3, done: Callable) -> void:
 	_title.add_theme_font_size_override("font_size", 80)
 	# 1. Kiertävä yleiskuva toisen penkin puolelta: laavu, nuotio ja penkillä istuja kasvot kameraan päin.
 	_fade_to(0.0, 0.8)
+	_otsikko_nosta()
 	_title.text = "MAKKARANPAISTO"
 	_sub.text = "Keskimmäisen laavu. Nuotio rätisee, järvi kimaltaa."
 	glide.call("cook", 0.45, 10.0)
@@ -1510,6 +1597,7 @@ func kuisti_ilta(lay: Dictionary, ruoka: String, lines: Array, done: Callable, h
 	# kaksi istujaa penkillä.
 	cam_move.call(Vector3(1.5, 1.55, 1.25), Vector3(1.2, 1.4, 1.15), Vector3(-0.1, 0.8, -0.3), Vector3(-0.15, 0.8, -0.3), 5.0)
 	await _fade_to(0.0, 0.8)
+	_otsikko_nosta()
 	_title.text = "ILTA KUISTILLA"
 	_sub.text = "Oma savustettu kala, ihan itse pyydetty." if ruoka == "kala" else "Makkara, itse ostettu ja itse paistettu."
 	glide.call("look", 1.0, 1.0)
@@ -1845,7 +1933,11 @@ func swim_dive(frame: Transform3D, wl: float, ground: Callable, done: Callable, 
 			await get_tree().process_frame
 	# Roiskeet: valkoiset pisarat pinnalta.
 	var splash := CPUParticles3D.new()
-	splash.amount = 40
+	splash.amount = 110
+	splash.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	splash.emission_sphere_radius = 0.16
+	splash.scale_amount_min = 0.35
+	splash.scale_amount_max = 1.3
 	splash.lifetime = 0.9
 	splash.one_shot = true
 	splash.emitting = false
@@ -1856,8 +1948,10 @@ func swim_dive(frame: Transform3D, wl: float, ground: Callable, done: Callable, 
 	splash.initial_velocity_max = 3.2
 	splash.gravity = Vector3(0, -9.0, 0)
 	var sm := SphereMesh.new()
-	sm.radius = 0.035
-	sm.height = 0.07
+	sm.radius = 0.014
+	sm.height = 0.028
+	sm.radial_segments = 8
+	sm.rings = 4
 	sm.material = B.unshaded(Color(0.9, 0.95, 1.0, 0.85))
 	splash.mesh = sm
 	_props.add_child(splash)
@@ -1867,36 +1961,42 @@ func swim_dive(frame: Transform3D, wl: float, ground: Callable, done: Callable, 
 		Sfx.play("molskahdus", 0.0, randf_range(0.95, 1.05))
 	_title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
 	_title.add_theme_font_size_override("font_size", 80)
-	# 1. Rannalta: kahlaus hiekalta veteen, kamera rannan kyltin puolelta.
+	# 1. Rannalta: ensin sankarin takaa järvelle, sitten vedestä kohti: kasvot ja ranta.
 	hero.play("Walk", 0.0)
-	var cam0: Vector3 = frame * Vector3(-5.0, 0, -7.0)
-	_cam.global_position = Vector3(cam0.x, maxf(ground.call(cam0), wl) + 1.6, cam0.z)
-	_cam.look_at(at.call(0.0, 3.0, 0.4), Vector3.UP)
-	await _fade_to(0.0, 0.8)
+	_otsikko_nosta()
 	_title.text = title
 	_sub.text = sub
-	var wade := glide.call("z", 4.5, 5.0, Tween.TRANS_LINEAR) as Tween
-	await _wait(2.4)
+	_fade_to(0.0, 0.8)
+	var wade := glide.call("z", 4.5, 5.6, Tween.TRANS_LINEAR) as Tween
+	await follow.call(Vector3(-1.9, 1.75, -3.4), Vector3(0, 1.05, 2.4), 2.9)
 	_title.text = ""
 	_sub.text = "Varpaat veteen... ihan lämmintä!"
 	Sfx.play("roiske", -10.0)
-	await wade.finished
+	await follow.call(Vector3(1.5, 1.35, 3.6), Vector3(0, 1.1, 0.0), 2.7)
+	if wade.is_running():
+		await wade.finished
 	# 2. Rintauintia: kamera vedenpinnan tasolla sivusta.
 	st.wade = false
-	st.y = SWIM_Y
+	st.y = 0.05  # leuka juuri pinnan yllä (pään nivel mitattu: 0,07–0,12 m juuresta, piirretty aalto n. 0,08 m)
 	hero.play("Swim_Fwd", 0.3)
+	for luu: String in ["neck_01", "Head"]:
+		hero.set_override(luu, Vector3.RIGHT, 0.45)  # rintauinnissa pää on pystyssä ja kasvot eteenpäin
 	splash_at.call(hero.global_position)
 	_sub.text = "Pari vetoa rintauintia ulapalle."
 	glide.call("z", 13.0, 5.5, Tween.TRANS_LINEAR)
-	await follow.call(Vector3(2.0, 0.45, 0.8), Vector3(0, -0.1, 1.2), 2.8)
+	await follow.call(Vector3(1.5, 0.5, 2.3), Vector3(0, 0.02, 0.4), 2.8)
 	_sub.text = SWIM_LINES.pick_random()
-	await follow.call(Vector3(1.4, 0.4, 2.4), Vector3(0, -0.1, -0.5), 2.7)
+	await follow.call(Vector3(-1.7, 0.75, 2.6), Vector3(0, 0.05, -0.2), 2.7)
 	# 3. Sukellus: henkäys, nokka alas ja pinnan alle.
 	_sub.text = "Syvä henkäys... ja sukellus!"
+	for luu: String in ["neck_01", "Head"]:
+		hero.set_override(luu, Vector3.RIGHT, 0.0)
 	glide.call("pitch", -1.1, 0.7)
 	glide.call("y", SWIM_Y - 1.8, 1.0, Tween.TRANS_QUAD)
 	get_tree().create_timer(0.35, true, false, true).timeout.connect(func() -> void: splash_at.call(hero.global_position))
-	await follow.call(Vector3(1.8, 0.6, 1.2), Vector3(0, -0.4, 0.0), 1.1)
+	_cam.global_position = at.call(st.x + 2.0, st.z + 2.4, 0.8)  # kamera jää pinnan päälle, kun sankari sukeltaa
+	_cam.look_at(at.call(st.x, st.z + 0.4, 0.0), Vector3.UP)
+	await _wait(1.1)
 	await _fade_to(1.0, 0.35)
 	# 4. Pinnan alla: oma tasku, sininen sumu, hiekkapohja ja kalat.
 	var saved := [env.fog_enabled, env.fog_light_color, env.fog_density, env.fog_mode, env.fog_sky_affect, env.fog_sun_scatter,
@@ -1943,23 +2043,25 @@ func swim_dive(frame: Transform3D, wl: float, ground: Callable, done: Callable, 
 	env.fog_sun_scatter = saved[5]
 	env.adjustment_saturation = saved[7]
 	_cam.fov = 55.0
-	# 5. Pinnalle polskimaan, kasvot rannalle: kuva matalalta vedenpinnasta, ranta taustalla.
+	# 5. Pinnalle polskimaan, kasvot järvelle ja kameraan: lähikuva vedenpinnasta, ranta ja kyltti taustalla.
+	bubbles.visible = false
 	st.pocket = false
 	st.x = 0.0
 	st.z = 13.0
 	st.y = TREAD_Y - 1.2
 	st.pitch = 0.0
-	st.yaw = PI
+	st.yaw = 0.0
+	if hero.ilmeet != null:
+		hero.ilmeet.aseta("nauru", 0.9, true)
 	hero.play("Swim_Idle", 0.0)
 	_fade_to(0.0, 0.3)
-	glide.call("y", TREAD_Y, 0.5, Tween.TRANS_BACK)
+	glide.call("y", -0.04, 0.5, Tween.TRANS_BACK)  # hartiat pinnassa, koko kasvot näkyvissä
 	get_tree().create_timer(0.3, true, false, true).timeout.connect(func() -> void: splash_at.call(hero.global_position))
 	Sfx.play("whoosh", -8.0, 1.3)
-	_cam.global_position = at.call(1.2, 16.5, 0.45)
-	_cam.look_at(at.call(0.0, 12.0, 0.2), Vector3.UP)
+	_cam.global_position = at.call(0.45, 14.9, 0.42)
+	_cam.look_at(at.call(0.0, 13.0, 0.3), Vector3.UP)
 	_sub.text = "Pinnalle! Pwaah. Hiukset silmillä, iso virne."
 	await _wait(2.6)
-	bubbles.emitting = false
 	# Kamera nousee ja kääntyy rannalle: kyltti ja hiekkaranta taustalla.
 	var t0 := _now_ms()
 	_title.text = title
@@ -1967,8 +2069,8 @@ func swim_dive(frame: Transform3D, wl: float, ground: Callable, done: Callable, 
 	while busy and _now_ms() - t0 < 4200:
 		var u := clampf((_now_ms() - t0) / 4200.0, 0.0, 1.0)
 		var e := u * u * (3.0 - 2.0 * u)
-		_cam.global_position = at.call(lerpf(1.2, 3.5, e), lerpf(16.5, 19.0, e), lerpf(0.45, 2.6, e))
-		_cam.look_at(at.call(0.0, lerpf(12.0, 4.0, e), lerpf(0.2, 0.6, e)), Vector3.UP)
+		_cam.global_position = at.call(lerpf(0.45, 2.2, e), lerpf(14.9, 16.8, e), lerpf(0.42, 1.5, e))
+		_cam.look_at(at.call(0.0, lerpf(13.0, 8.0, e), lerpf(0.3, 0.6, e)), Vector3.UP)
 		await get_tree().process_frame
 	_title.text = ""
 	_sub.text = ""
@@ -1987,24 +2089,46 @@ func _underwater() -> Node3D:
 	root.global_position = UNDERWATER_POS
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4711
-	var sand := Color(0.78, 0.7, 0.5)
-	B.mesh(root, B.boxm(Vector3(80, 0.2, 80)), Vector3(0, -0.1, 0), sand)
-	for k in 40:  # hiekan aallot (pyykkilauta)
-		B.mesh(root, B.boxm(Vector3(30, 0.06, 0.25)), Vector3(rng.randf_range(-3, 3), 0.01, -20.0 + k * 1.0), sand.darkened(0.12),
-			Vector3(0, rng.randf_range(-4, 4), 0))
-	for k in 14:
+	# Hiekkapohja harjanteineen ja liikkuvine valoverkkoineen (jarvenpohja.gdshader); kaukana sumu peittää reunat.
+	var pohja := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(44, 44)
+	pm.subdivide_width = 60
+	pm.subdivide_depth = 440
+	pohja.mesh = pm
+	pohja.material_override = B.shader_mat("res://shaders/jarvenpohja.gdshader")
+	root.add_child(pohja)
+	for k in 14:  # pyöristyneet luonnonkivet puoliksi hiekassa
 		var r := rng.randf_range(0.15, 0.6)
-		B.mesh(root, B.sphere(r, 10), Vector3(rng.randf_range(-9, 9), r * 0.3, rng.randf_range(-16, 16)),
-			Color(0.42, 0.42, 0.38).darkened(rng.randf_range(0.0, 0.3)))
-	var weed := Color(0.25, 0.42, 0.18)
-	for k in 70:
-		var x := rng.randf_range(-10.0, 10.0)
-		if absf(x) < 1.4:
-			x += signf(x) * 1.6  # uintilinja vapaaksi
-		var hgt := rng.randf_range(0.5, 2.2)
-		var w := B.mesh(root, B.boxm(Vector3(0.05, hgt, 0.02)), Vector3(x, hgt / 2.0, rng.randf_range(-16, 16)),
-			weed.lightened(rng.randf_range(0.0, 0.25)), Vector3(rng.randf_range(-12, 12), rng.randf_range(0, 180), rng.randf_range(-12, 12)))
-		w.set_meta("sway", rng.randf() * TAU)
+		var kivi := B.mesh(root, B.kivi_mesh(k, r), Vector3(rng.randf_range(-9, 9), r * 0.12, rng.randf_range(-16, 16)), Color.WHITE)
+		kivi.scale = Vector3(1.25, 0.6, 1.0)
+		kivi.rotation.y = k * 1.7
+		var harmaa := rng.randf_range(0.36, 0.5)
+		kivi.material_override = B.shader_mat("res://shaders/kallio.gdshader", {"savy": Color(harmaa, harmaa, harmaa * 0.92), "sammal": 0.3})
+	# Kaislat: kaarevat, kärkeä kohti kapenevat lehdet tuppaina. Uintilinja ja kameran reitit (x -2,2, 0,8 ja 1,6) jäävät vapaiksi.
+	var lehdet := [_kaisla(0.18), _kaisla(0.34), _kaisla(0.5)]
+	var vihreat: Array = []
+	for k in 4:
+		var wm := B.mat(Color(0.23, 0.4, 0.16).lerp(Color(0.42, 0.5, 0.2), k / 3.0)).duplicate() as StandardMaterial3D
+		wm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		vihreat.append(wm)
+	for k in 34:
+		var x := rng.randf_range(2.6, 10.0) * (1.0 if k % 2 else -1.0) - (0.3 if k % 2 == 0 else 0.0)
+		var tupas := Vector3(x, 0, rng.randf_range(-16, 16))
+		for m in rng.randi_range(4, 8):
+			var w := MeshInstance3D.new()
+			w.mesh = lehdet[rng.randi() % 3]
+			w.material_override = vihreat[rng.randi() % 4]
+			root.add_child(w)
+			w.position = tupas + Vector3(rng.randf_range(-0.22, 0.22), 0, rng.randf_range(-0.22, 0.22))
+			w.rotation.y = rng.randf() * TAU
+			w.scale = Vector3(1.0, rng.randf_range(0.7, 2.3), 1.0)
+			w.set_meta("sway", k * 0.7 + m * 0.2)
+	# Ulpukat: varsi pohjasta pintaan ja lehti pinnassa.
+	for k in 9:
+		var ux := Vector3(rng.randf_range(2.4, 6.0) * (1.0 if k % 2 else -1.0), 0, rng.randf_range(-11, 7))
+		B.tube(root, ux, ux + Vector3(rng.randf_range(-0.5, 0.5), 4.9, rng.randf_range(-0.5, 0.5)), 0.012, Color(0.36, 0.44, 0.2))
+		B.mesh(root, B.cyl(0.19, 0.19, 0.015, 20), ux + Vector3(0, 4.93, 0), Color(0.24, 0.42, 0.16)).scale = Vector3(1.25, 1.0, 1.0)
 	var shell := B.mesh(root, B.sphere(0.06, 8), Vector3(0.6, 0.02, -2.0), Color(0.95, 0.92, 0.85))
 	shell.scale = Vector3(1.0, 0.35, 0.8)
 	# Vedenpinta alhaalta: kirkas, huojuva taso.
@@ -2015,44 +2139,109 @@ func _underwater() -> Node3D:
 	ray_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ray_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ray_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	ray_mat.albedo_color = Color(0.85, 1.0, 0.9, 0.08)
+	ray_mat.albedo_color = Color(0.85, 1.0, 0.9, 0.2)
+	ray_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	ray_mat.albedo_texture = _pehmea_kiekko()  # reunat häipyvät: terävä suorakaide näytti levyltä
 	ray_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	for k in 9:
 		var ray := MeshInstance3D.new()
 		var q := QuadMesh.new()
-		q.size = Vector2(rng.randf_range(0.4, 1.0), 6.0)
+		q.size = Vector2(rng.randf_range(0.5, 1.3), 7.5)
 		ray.mesh = q
 		ray.material_override = ray_mat
 		root.add_child(ray)
 		ray.position = Vector3(rng.randf_range(-5, 5), 2.6, rng.randf_range(-10, 8))
 		ray.rotation = Vector3(0.25, rng.randf_range(0, PI), 0.15)
+		ray.set_meta("sway", rng.randf() * TAU)
+	# Pinnan läpi siivilöityvä valo: muuten uimari ja kalat ovat mustia siluetteja sumua vasten.
+	var valo := OmniLight3D.new()
+	valo.light_color = Color(0.72, 1.0, 0.9)
+	valo.light_energy = 2.2
+	valo.omni_range = 16.0
+	valo.omni_attenuation = 0.6
+	valo.shadow_enabled = false
+	root.add_child(valo)
+	valo.position = Vector3(1.6, 4.4, -1.5)
+	# Aurinko pinnan läpi: pehmeä hehku ylhäällä.
+	var kehra := MeshInstance3D.new()
+	var kq := QuadMesh.new()
+	kq.size = Vector2(9, 9)
+	kehra.mesh = kq
+	var km := ray_mat.duplicate() as StandardMaterial3D
+	km.albedo_color = Color(1.0, 1.0, 0.86, 0.75)
+	kehra.material_override = km
+	root.add_child(kehra)
+	kehra.position = Vector3(1.2, 4.85, -4.5)
+	kehra.rotation.x = PI / 2.0
 	# Ahvenparvi: raidalliset kalat kiertävät kehää.
 	var school := Node3D.new()
 	root.add_child(school)
 	school.position = Vector3(1.5, 1.6, -3.0)
-	for k in 14:
-		var f := Node3D.new()
+	var mallit: Array = []  # kolme kokoa kalastuksen ahvenmallista (kala3d.gd); parvi jakaa verkot
+	for pit: float in [0.27, 0.32, 0.37]:
+		var pesa := Node3D.new()
+		var kala: Node3D = Kala3D.luo(pesa, "ahven", pit)
+		kala.basis = Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))  # pää (-Y) eteen (+Z), selkä (-Z) ylös
+		kala.position = Vector3(0, 0, -pit / 2.0)
+		mallit.append(pesa)
+	for k in 16:
+		var f: Node3D = mallit[k % 3] if k < 3 else (mallit[k % 3] as Node3D).duplicate()
 		school.add_child(f)
-		var a := k * TAU / 14.0 + rng.randf_range(-0.2, 0.2)
+		var a := k * TAU / 16.0 + rng.randf_range(-0.2, 0.2)
 		var rr := rng.randf_range(1.6, 2.6)
 		f.position = Vector3(cos(a) * rr, rng.randf_range(-0.5, 0.5), sin(a) * rr)
 		f.rotation.y = -a
-		B.mesh(f, B.sphere(0.09, 8), Vector3.ZERO, Color(0.55, 0.6, 0.3)).scale = Vector3(0.6, 0.9, 2.0)
-		B.mesh(f, B.boxm(Vector3(0.01, 0.12, 0.08)), Vector3(0, 0, -0.2), Color(0.85, 0.35, 0.15))
-		for sx in 3:
-			B.mesh(f, B.boxm(Vector3(0.12, 0.13, 0.02)), Vector3(0, 0, -0.06 + sx * 0.07), Color(0.18, 0.2, 0.1)).scale = Vector3(0.62, 1, 1)
+		f.set_meta("uinti", [-a, rng.randf() * TAU])
+	# Hauki väijyy paikallaan kaislikon reunassa.
+	var hauki := Node3D.new()
+	root.add_child(hauki)
+	var hk: Node3D = Kala3D.luo(hauki, "hauki", 0.85)
+	hk.basis = Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
+	hauki.position = Vector3(2.7, 0.55, 0.6)
+	hauki.rotation.y = -2.1
 	var sway := func() -> void:
 		if not is_instance_valid(root):
 			return
 		var t := _now_ms() / 1000.0
 		school.rotation.y = -t * 0.45
 		surf.position.y = 5.0 + sin(t * 1.3) * 0.05
+		for f in school.get_children():
+			var u: Array = f.get_meta("uinti")
+			f.rotation.y = float(u[0]) + sin(t * 7.0 + float(u[1])) * 0.09  # potku pyrstöllä
 		for c in root.get_children():
 			if c.has_meta("sway"):
 				c.rotation.z = sin(t * 0.9 + float(c.get_meta("sway"))) * 0.18
 	get_tree().process_frame.connect(sway)
 	root.tree_exiting.connect(func() -> void: get_tree().process_frame.disconnect(sway))
 	return root
+
+
+## Kaislan lehti (korkeus 1 m, skaalataan): kaartuu kaaren verran ja kapenee kärkeen.
+static func _kaisla(kaari: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 10:
+		var u := i / 9.0
+		var lev := 0.022 * (1.0 - u * u * 0.92)
+		for sx: float in [-1.0, 1.0]:
+			st.set_normal(Vector3(sx * 0.35, -kaari * u, 1.0).normalized())
+			st.add_vertex(Vector3(sx * lev, u, kaari * u * u))
+	return st.commit()
+
+
+## Pehmeä valkoinen kiekko (alfa häipyy reunaan): valokiilat ja hehkut.
+static func _pehmea_kiekko() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var tx := GradientTexture2D.new()
+	tx.gradient = g
+	tx.width = 64
+	tx.height = 64
+	tx.fill = GradientTexture2D.FILL_RADIAL
+	tx.fill_from = Vector2(0.5, 0.5)
+	tx.fill_to = Vector2(0.5, 0.0)
+	return tx
 
 
 ## Kuplat suusta: pienet kirkkaat pallot nousevat huojuen.
@@ -2094,117 +2283,23 @@ func taxi_to_taneli(done: Callable) -> void:
 	taxi_ride("KAJAANIIN", "Taksi kaahaa kohti Kajaanin valoja.", TAXI_OUT_LINES, done)
 
 
+## Matkojen välianimaatiot (mopo, taksi, bussi, oma auto, juna) ovat omassa tiedostossaan: leikatut kuvat ja maisema.
+func _matka() -> RefCounted:
+	return load("res://scripts/matkakohtaus.gd").new(self)
+
+
 ## Taksimatka (title ja sub ruudulla, kuskin repliikit lines): Kajaaniin, Hoikankankaalle, retkelle ja retkeltä takaisin.
 func taxi_ride(title: String, sub: String, lines: Array, done: Callable, truck := false) -> void:
-	_begin()
-	Sfx.music_play(0.8)
-	await _fade_to(1.0, 0.4)
-	var road := _build_taxi_road()
-	var taxi := Node3D.new()
-	road.add_child(taxi)
-	if truck:
-		load("res://scripts/rekka.gd").rakenna(taxi, Color(0.15, 0.3, 0.65))
-		Vehicles.kuski(taxi, "rekka", Looks.TAXI_DRIVER)
-	else:
-		Vehicles.taxi(taxi)
-		Vehicles.kuski(taxi, "mercedes", Looks.TAXI_DRIVER)  # taksikuski ratissa (repliikit hänen)
-	var bubble := B.bubble(_props, Vector3.ZERO, Color.WHITE, 1.0, false)
-	_cam.current = true
-	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
-	_title.add_theme_font_size_override("font_size", 90)
-	var t0 := _now_ms()
-	var faded := false
-	while _now_ms() - t0 < 8000:
-		var t := (_now_ms() - t0) / 1000.0
-		taxi.position.z = -t * 16.0
-		var tp := taxi.global_position
-		if truck:  # iso rekka: kauempaa ja korkeammalta, kupla ohjaamon päällä
-			_cam.global_position = tp + Vector3(lerpf(8.0, 6.0, t / 8.0), 2.6, -17.0)  # edestä viistosti: ohjaamo ja kylki
-			_cam.look_at(tp + Vector3(0, 2.4, -3.0), Vector3.UP)
-			bubble.global_position = tp + Vector3(-0.4, 4.6, -7.0)
-		else:
-			_cam.global_position = tp + Vector3(lerpf(4.0, 2.2, t / 8.0), 1.7, 6.5)
-			_cam.look_at(tp + Vector3(0, 0.8, -3.0), Vector3.UP)
-			bubble.global_position = tp + Vector3(-0.4, 2.3, 0)
-		bubble.text = lines[mini(int(t / 2.6), lines.size() - 1)]
-		if not faded:
-			faded = true
-			_fade_to(0.0, 0.6)
-			_title.text = title
-			_sub.text = sub
-		await get_tree().process_frame
-	await _end(done)
-	_title.add_theme_font_size_override("font_size", 150)
+	await _matka().taksi(title, sub, lines, done, truck)
 
 
 ## Paluumatka Kajaanista mökin pihaan. stats näytetään matkalla.
-func taxi_home(home: Vector3, stats: String, done: Callable) -> void:
-	_begin()
-	Sfx.music_play(0.8, Sfx.MUSIC_CHORUS)
-	await _fade_to(1.0, 0.4)
-	var road := _build_taxi_road()
-	var taxi := Node3D.new()
-	taxi.position.z = -150.0
-	taxi.rotation.y = PI  # takaisin päin
-	road.add_child(taxi)
-	Vehicles.taxi(taxi)
-	var driver := Looks.make(taxi, Looks.TAXI_DRIVER)
-	driver.play("Driving", 0.0)
-	load("res://scripts/vehicles.gd").istuta(driver, "mercedes", "kuski")  # lantio istuimelle, jalat lattialle, kädet ratille
-	_cam.current = true
-	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
-	_title.add_theme_font_size_override("font_size", 80)
-	var t0 := _now_ms()
-	var faded := false
-	while _now_ms() - t0 < 6500:
-		var t := (_now_ms() - t0) / 1000.0
-		taxi.position.z = -150.0 + t * 16.0
-		# Edestä viistosti: kuski ratissa ja Kajaanin valot taustalla.
-		_cam.global_position = taxi.to_global(Vector3(lerpf(2.8, 1.8, t / 6.5), 1.5, -7.5))
-		_cam.look_at(taxi.to_global(Vector3(0.0, 0.9, 0.0)), Vector3.UP)
-		if not faded:
-			faded = true
-			_fade_to(0.0, 0.6)
-			_title.text = "TAKAISIN MÖKILLE"
-			_sub.text = stats
-		_sub.text = stats if t < 4.0 else TAXI_HOME_LINES[mini(int((t - 4.0) / 1.2), TAXI_HOME_LINES.size() - 1)]
-		await get_tree().process_frame
-	await _fade_to(1.0, 0.5)
-	_title.text = ""
-	road.queue_free()
-	# Mökin piha: taksi kaartaa pois.
-	for n in hide_nodes:
-		if is_instance_valid(n):
-			n.visible = false
-	var hero := Looks.make(_props, Looks.player())
-	Looks.add_cap(hero)
-	hero.global_position = home + Vector3(0, 0, 1.0)
-	hero.rotation.y = PI * 0.5
-	hero.play("Idle", 0.0)
-	hero.set_override("neck_01", Vector3.RIGHT, 0.5)
-	var cab := Node3D.new()
-	_props.add_child(cab)
-	cab.global_position = home + Vector3(2.5, 0, -5.0)
-	cab.rotation.y = -PI * 0.5  # keula +X: ajaa pois kuvan oikealle
-	Vehicles.taxi(cab)
-	Vehicles.kuski(cab, "mercedes", Looks.TAXI_DRIVER)  # kuski ajaa takaisin taksitolpalle
-	_cam.global_position = home + Vector3(-0.7, 1.7, 4.6)
-	_cam.look_at(home + Vector3(-0.7, 1.35, 1.0), Vector3.UP)
-	_sub.text = "Taksi jätti sinut Paapelin pihaan."
-	Sfx.music_stop(1.0)
-	await _fade_to(0.0, 0.6)
-	var ct := create_tween().set_ignore_time_scale(true)
-	ct.tween_interval(3.5)  # taksi lähtee takaisin matkakeskuksen taksitolpalle motkotuksen aikana
-	ct.tween_property(cab, "global_position", cab.global_position + Vector3(40, 0, 0), 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await _wait(3.5)
-	await _end(done)
-	_title.add_theme_font_size_override("font_size", 150)
+func taxi_home(_home: Vector3, stats: String, done: Callable) -> void:
+	await _matka().taksi_kotiin(get_parent().mokki, stats, TAXI_HOME_LINES, done)
 
 
 # --- Junamatka Vaalan ja Kajaanin välillä (main.gd _juna_*) --------------------------------------------------------
 
-const TRAIN_STAGE := Vector3(-9000, 0, -3400)
-const TRAIN_RIDE_SEC := 8.5
 ## Konnarin ja matkan repliikit suunnan mukaan (Oulu–Kontiomäki-rataa Kontiomäelle ja siellä suunnanvaihto Kajaaniin).
 const TRAIN_LINES := {
 	"kajaani": ["Konnari: \"Liput, olkaa hyvä. Kajaaniin? Kontiomäellä veturi vaihtaa päätä.\"",
@@ -2216,111 +2311,14 @@ const TRAIN_LINES := {
 }
 
 
-## Junamatka: dieseljuna (Dv12 ja siniset vaunut) kulkee metsän ja järven välissä, kamera seuraa sivulta ja
-## edestä, alarivillä konnarin ja matkan repliikit. kohde = "kajaani" tai "vaala".
+## Junamatka: dieseljuna (Dv12 ja siniset vaunut) järven rantaa, välissä kuva vaunun sisältä (sankari ja konnari).
+## kohde = "kajaani" tai "vaala".
 func train_ride(kohde: String, done: Callable, ready := Callable()) -> void:
-	_begin()
-	Sfx.music_play(0.6)
-	await _fade_to(1.0, 0.4)
-	var stage := Node3D.new()
-	stage.position = TRAIN_STAGE
-	_props.add_child(stage)
-	B.box(stage, Vector3(80, 0.1, 900), Vector3(-20, -0.06, -300), Color(0.25, 0.33, 0.17), false)
-	B.box(stage, Vector3(400, 0.1, 900), Vector3(230, -0.3, -300), Color(0.2, 0.36, 0.5), false)  # Oulujärvi
-	B.box(stage, Vector3(4.2, 0.4, 900), Vector3(0, 0.1, -300), Color(0.42, 0.4, 0.37), false)  # ratapenger
-	for sx: float in [-0.76, 0.76]:
-		B.box(stage, Vector3(0.08, 0.14, 900), Vector3(sx, 0.37, -300), Color(0.45, 0.42, 0.4), false)
-	for k in 300:
-		B.box(stage, Vector3(2.6, 0.1, 0.24), Vector3(0, 0.3, 140.0 - k * 3.0), Color(0.3, 0.24, 0.2), false)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1904
-	for k in 160:
-		var z := 140.0 - k * 5.5
-		var x := -rng.randf_range(9.0, 50.0)
-		var hh := rng.randf_range(9.0, 17.0)
-		if rng.randf() < 0.6:
-			B.mesh(stage, B.cyl(0.0, hh * 0.22, hh, 7), Vector3(x, hh / 2.0, z), Color(0.12, 0.24, 0.13))
-		else:
-			B.mesh(stage, B.cyl(0.12, 0.15, hh * 0.6, 6), Vector3(x, hh * 0.3, z), Color(0.9, 0.9, 0.86))
-			B.mesh(stage, B.sphere(hh * 0.22, 8), Vector3(x, hh * 0.7, z), Color(0.36, 0.52, 0.22))
-	for k in 40:  # puhelinpylväät radan varressa
-		B.box(stage, Vector3(0.18, 7.0, 0.18), Vector3(-4.5, 3.5, 140.0 - k * 22.0), Color(0.35, 0.26, 0.18), false)
-	var tr := Node3D.new()
-	stage.add_child(tr)
-	var specs := [["loco", 14.0], ["coach", 26.4], ["coach", 26.4], ["coach", 26.4]]
-	var off := 0.0
-	for sp: Array in specs:
-		var n := Node3D.new()
-		tr.add_child(n)
-		var ln: float = sp[1]
-		if sp[0] == "loco":
-			Train.build_diesel(n, ln)
-		else:
-			Train.build_coach(n, ln)
-		n.position = Vector3(0, 0.2, off + ln / 2.0)
-		off += ln + 0.8
-	var smoke := CPUParticles3D.new()
-	smoke.position = Vector3(0, 3.9, 3.0)  # Dv12:n pakoputki pitkän konepeiton päällä
-	smoke.amount = 16
-	smoke.lifetime = 1.4
-	smoke.local_coords = false
-	smoke.direction = Vector3(0, 1, 0)
-	smoke.spread = 15.0
-	smoke.initial_velocity_min = 2.0
-	smoke.initial_velocity_max = 3.0
-	smoke.scale_amount_min = 0.3
-	smoke.scale_amount_max = 0.8
-	var sm := SphereMesh.new()
-	sm.radius = 0.5
-	sm.height = 1.0
-	sm.radial_segments = 8
-	sm.rings = 4
-	var smat := StandardMaterial3D.new()
-	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	smat.albedo_color = Color(0.3, 0.3, 0.32, 0.22)
-	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.material = smat
-	smoke.mesh = sm
-	tr.add_child(smoke)
-	var rumble := AudioStreamPlayer.new()
-	rumble.stream = Sfx.stream("juna_sisalla")
-	rumble.volume_db = 0.0
-	rumble.bus = "SFX"
-	_props.add_child(rumble)
-	rumble.play()
-	_cam.current = true
-	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
-	_title.add_theme_font_size_override("font_size", 90)
-	var lines: Array = TRAIN_LINES.get(kohde, TRAIN_LINES.kajaani)
-	var t0 := _now_ms()
-	var faded := false
-	while _now_ms() - t0 < TRAIN_RIDE_SEC * 1000.0:
-		var t := (_now_ms() - t0) / 1000.0
-		tr.position.z = -t * 22.0
-		var tp := tr.global_position
-		if t < TRAIN_RIDE_SEC / 2.0:
-			_cam.global_position = tp + Vector3(lerpf(14.0, 10.0, t / 4.0), 3.0, -30.0)  # edestä viistosti: veturi ja vaunut
-			_cam.look_at(tp + Vector3(0, 2.2, 8.0), Vector3.UP)
-		else:
-			_cam.global_position = tp + Vector3(-12.0, 5.0, 40.0 - (t - TRAIN_RIDE_SEC / 2.0) * 4.0)  # metsän puolelta, järvi takana
-			_cam.look_at(tp + Vector3(0, 2.4, 20.0), Vector3.UP)
-		if not faded:
-			faded = true
-			_fade_to(0.0, 0.6)
-			_title.text = "KAJAANIIN" if kohde == "kajaani" else "VAALAAN"
-		_sub.text = lines[mini(int(t / (TRAIN_RIDE_SEC / lines.size())), lines.size() - 1)]
-		await get_tree().process_frame
-	rumble.stop()
-	await _wait_ready(ready)
-	await _end(done)
-	_title.add_theme_font_size_override("font_size", 150)
+	await _matka().juna(kohde, TRAIN_LINES.get(kohde, TRAIN_LINES.kajaani), done, ready)
 
 
 # --- Bussimatka Kajaanin ja Vaalan välillä (main.gd _bussi_*) ---------------------------------------------------
 
-const BUS_STAGE := Vector3(-12000, 0, -3400)
-const BUS_RIDE_SEC := 9.0
-const LinjaAuto := preload("res://scripts/linja_auto.gd")
 ## Matkan repliikit suunnan mukaan (vt 22 Oulujärven pohjoisrantaa: Paltamo, Kivesjärvi, Mieslahti).
 const BUS_LINES := {
 	"vaala": ["Kuski leimaa lipun ja nyökkää: \"Istu vaan.\"", "Paltamon kirkko vilahtaa. Oulujärvi välkkyy vasemmalla.",
@@ -2330,165 +2328,23 @@ const BUS_LINES := {
 }
 
 
-## Valtatie 22 Oulujärven rannalla (bussi ja oma auto): pelto ja metsä, järvi, asfaltti viivoineen, sähkölinja ja
-## etäisyyskyltti. kohde = "vaala" (järvi vasemmalla) tai "kajaani".
-func _valtatie(kohde: String) -> Node3D:
-	var stage := Node3D.new()
-	stage.position = BUS_STAGE
-	_props.add_child(stage)
-	var lake := -1.0 if kohde == "vaala" else 1.0  # Kajaanista Vaalaan järvi vasemmalla (-X), takaisin oikealla
-	B.box(stage, Vector3(140, 0.1, 900), Vector3(-lake * 50.0, -0.06, -300), Color(0.27, 0.36, 0.18), false)  # pelto ja metsä
-	B.box(stage, Vector3(400, 0.1, 900), Vector3(lake * 215.0, -0.35, -300), Color(0.22, 0.38, 0.52), false)  # Oulujärvi
-	B.box(stage, Vector3(30, 0.1, 900), Vector3(lake * 20.0, -0.08, -300), Color(0.55, 0.5, 0.4), false)  # rantakaistale
-	B.box(stage, Vector3(8.0, 0.08, 900), Vector3(0, -0.02, -300), Color(0.2, 0.2, 0.21), false)  # asfaltti
-	for k in 140:
-		B.box(stage, Vector3(0.14, 0.01, 3.0), Vector3(0, 0.03, 140.0 - k * 6.5), Color(0.92, 0.92, 0.86), false)
-	for sx: float in [-3.8, 3.8]:
-		B.box(stage, Vector3(0.12, 0.01, 900), Vector3(sx, 0.03, -300), Color(0.9, 0.9, 0.85), false)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 22
-	for k in 180:
-		var z := 140.0 - k * 5.0
-		var side := -lake if rng.randf() < 0.8 else lake
-		var x := side * rng.randf_range(9.0, 60.0) if side == -lake else side * rng.randf_range(8.0, 14.0)
-		var hh := rng.randf_range(8.0, 16.0)
-		if rng.randf() < 0.6:
-			B.mesh(stage, B.cyl(0.0, hh * 0.22, hh, 7), Vector3(x, hh / 2.0, z), Color(0.12, 0.24, 0.13))
-		else:
-			B.mesh(stage, B.cyl(0.12, 0.15, hh * 0.6, 6), Vector3(x, hh * 0.3, z), Color(0.9, 0.9, 0.86))
-			B.mesh(stage, B.sphere(hh * 0.22, 8), Vector3(x, hh * 0.7, z), Color(0.36, 0.52, 0.22))
-	for k in 30:  # sähkölinja tien varressa
-		B.box(stage, Vector3(0.2, 8.0, 0.2), Vector3(-lake * 7.5, 4.0, 140.0 - k * 30.0), Color(0.35, 0.26, 0.18), false)
-		B.box(stage, Vector3(1.6, 0.12, 0.12), Vector3(-lake * 7.5, 7.6, 140.0 - k * 30.0), Color(0.35, 0.26, 0.18), false)
-	# Etäisyyskyltti: sininen levy kahdella tolpalla tien oikealla puolella.
-	var sign_z := -210.0
-	for k in 2:
-		B.box(stage, Vector3(0.08, 2.4, 0.08), Vector3(5.2 + k * 1.6, 1.2, sign_z), Color(0.6, 0.6, 0.62), false)
-	var sg := B.sign_plate(stage, "VAALA  35\nOULU  110" if kohde == "vaala" else "KAJAANI  40\nPALTAMO  15", Color(0.1, 0.3, 0.7), Color.WHITE, 0.34, 60)
-	sg.position = Vector3(6.0, 2.6, sign_z)
-	return stage
-
-
-## Bussimatka: 90-luvun pikavuoroauto ajaa valtatietä järven ja metsän välissä, pelaaja istuu ikkunapaikalla (näkyy
-## lasin läpi), kamera seuraa ovikyljen puolelta ja sitten edestä; alarivillä matkan repliikit. kohde = "vaala" tai "kajaani".
+## Bussimatka: 90-luvun pikavuoroauto valtatiellä 22 järven ja metsän välissä, pelaaja ikkunapaikalla järven puolella.
+## kohde = "vaala" tai "kajaani".
 func bus_ride(kohde: String, done: Callable, ready := Callable()) -> void:
-	_begin()
-	Sfx.music_play(0.6)
-	await _fade_to(1.0, 0.4)
-	var stage := _valtatie(kohde)
-	var lake := -1.0 if kohde == "vaala" else 1.0
-	var bus := Node3D.new()
-	stage.add_child(bus)
-	var lv: Array = LinjaAuto.LIVERIES[0]
-	var bn := LinjaAuto.build(bus, lv[0], lv[1], lv[2], "OULU" if kohde == "vaala" else "KAJAANI", "KAJ-412", true)
-	# Pelaaja ikkunapaikalla ovien puolella (+X), kolmannella penkkirivillä.
-	var me := Looks.make(bn, Looks.player())
-	me.name = "Matkustaja"
-	me.play("Sitting_Idle", 0.0)
-	var Pose = load("res://scripts/pose.gd")
-	Pose.seat(me, Vector3(0, 0, -1), Vector3(0.92, LinjaAuto.FLOOR + 0.48, -1.98))
-	Pose.feet_to_floor(me, LinjaAuto.FLOOR, Vector3(0, 0, -1))
-	var rumble := Moottori.soitin(_props, "bussi", -4.0)
-	Moottori.kierrokset(rumble, 1.6)
-	rumble.play()
-	_cam.current = true
-	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
-	_title.add_theme_font_size_override("font_size", 90)
-	var lines: Array = BUS_LINES.get(kohde, BUS_LINES.vaala)
-	var t0 := _now_ms()
-	var faded := false
-	var half := BUS_RIDE_SEC / 2.0
-	while _now_ms() - t0 < BUS_RIDE_SEC * 1000.0:
-		var t := (_now_ms() - t0) / 1000.0
-		var dist := t * 18.0
-		bus.position = Vector3(1.9, 0, -dist)  # oikea kaista
-		LinjaAuto.roll(bn, dist)
-		bn.position.y = sin(t * 7.0) * 0.012  # tien epätasaisuus
-		var bp := bus.global_position
-		if t < half:
-			_cam.global_position = bp + Vector3(lerpf(5.5, 4.2, t / half), 1.9, lerpf(-1.0, -4.0, t / half))  # ovikylki ja ikkunapaikka
-			_cam.look_at(bp + Vector3(0.6, 1.7, -1.5), Vector3.UP)
-		else:
-			_cam.global_position = bp + Vector3(-lake * 3.0 + 2.0, 3.2, -24.0 + (t - half) * 1.5)  # edestä viistosti, järvi taustalla
-			_cam.look_at(bp + Vector3(0, 1.6, 0), Vector3.UP)
-		if not faded:
-			faded = true
-			_fade_to(0.0, 0.6)
-			_title.text = "VAALAAN" if kohde == "vaala" else "KAJAANIIN"
-		_sub.text = lines[mini(int(t / (BUS_RIDE_SEC / lines.size())), lines.size() - 1)]
-		await get_tree().process_frame
-	rumble.stop()
-	await _wait_ready(ready)
-	await _end(done)
-	_title.add_theme_font_size_override("font_size", 150)
+	await _matka().bussi(kohde, BUS_LINES.get(kohde, BUS_LINES.vaala), done, ready)
 
 
 # --- Oma auto (#131, rikos/oma_auto.gd) ---------------------------------------------------------------------------
 
-const AUTO_AJO_SEC := 9.0
-const AUTO_AJO_V := 20.0  # m/s (72 km/h)
 const AUTO_KARRY := 1.1  # peräkärryn keskikohta auton perästä taaksepäin (vetoaisa välissä)
 ## Testikoukku (oma_auto): {"st", "hero", "myyja", "avaimet", "auto", "karry", "mopo"} ja kuvat helena_linna_cast.kuvat.
 var oma_auto_cast := {}
 
 
-## Omalla autolla Kajaanin ja Vaalan väliä (rikos/oma_auto.gd vaalaan/kajaaniin): auto valtatiellä (_valtatie), pelaaja
-## ratissa ja mopo perässä peräkärryssä. Kamera ensin kyljestä (auto ja kärry), sitten edestä viistosti järvi taustalla.
-## auto: {"malli", "vari", "kilpi", "title", "repliikit"}; done pimeässä (saapuminen main.gd:ssä).
+## Omalla autolla Kajaanin ja Vaalan väliä (rikos/oma_auto.gd vaalaan/kajaaniin): pelaaja ratissa ja mopo perässä
+## peräkärryssä. auto: {"malli", "vari", "kilpi", "title", "repliikit"}; done pimeässä (saapuminen main.gd:ssä).
 func oma_auto_ajo(kohde: String, auto: Dictionary, done: Callable, ready := Callable()) -> void:
-	_begin()
-	Sfx.music_play(0.7)
-	await _fade_to(1.0, 0.4)
-	var stage := _valtatie(kohde)
-	var lake := -1.0 if kohde == "vaala" else 1.0
-	var car := Node3D.new()
-	stage.add_child(car)
-	var malli: String = auto.get("malli", "saab")
-	var wheels: Array = Vehicles.henkiloauto(car, malli, auto.get("vari", Color.WHITE), auto.get("kilpi", ""))
-	var kuski := Vehicles.kuski(car, malli, Looks.player())
-	if kuski != null:
-		Looks.add_cap(kuski)
-	var mitat: Dictionary = Vehicles.TUUNAUS_MITAT.get("volvo" if malli == "volvo_farmari" else malli, Vehicles.TUUNAUS_MITAT.saab)
-	var karry := _perakarry(car, float(mitat.back))
-	oma_auto_cast = {"auto": car, "karry": karry}
-	var engine := Moottori.soitin(_props, "auto", -5.0)
-	Moottori.kierrokset(engine, 2.0)  # maantievauhti isolla vaihteella
-	engine.play()
-	_cam.current = true
-	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
-	_title.add_theme_font_size_override("font_size", 90)
-	var lines: Array = auto.get("repliikit", [])
-	var t0 := _now_ms()
-	var faded := false
-	var half := AUTO_AJO_SEC / 2.0
-	while _now_ms() - t0 < AUTO_AJO_SEC * 1000.0:
-		var t := (_now_ms() - t0) / 1000.0
-		var dist := t * AUTO_AJO_V
-		car.position = Vector3(1.9, 0, -dist)
-		for w: Node3D in wheels:
-			w.rotation.x = -dist / 0.32
-		for w: Node3D in karry.get_meta("pyorat"):
-			w.rotation.x = -dist / 0.28
-		var cp := car.global_position
-		if t < half:  # kyljestä matalalta: auto, aisa ja kärry mopoineen
-			_cam.global_position = cp + Vector3(lerpf(7.5, 6.5, t / half), 1.5, lerpf(1.0, 2.5, t / half))
-			_cam.look_at(cp + Vector3(0, 0.9, 1.6), Vector3.UP)
-		else:
-			_cam.global_position = cp + Vector3(-lake * 2.5 + 2.0, 2.6, -15.0 + (t - half) * 1.2)
-			_cam.look_at(cp + Vector3(0, 1.0, 1.0), Vector3.UP)
-		if not faded:
-			faded = true
-			_fade_to(0.0, 0.6)
-			_title.text = auto.get("title", "")
-		if not lines.is_empty():
-			_sub.text = lines[mini(int(t / (AUTO_AJO_SEC / lines.size())), lines.size() - 1)]
-		if t > half - 0.3:
-			await _testikohta("auto_ajo")
-		await get_tree().process_frame
-	engine.stop()
-	await _wait_ready(ready)
-	await _end(done)
-	_title.add_theme_font_size_override("font_size", 150)
+	await _matka().oma_auto(kohde, auto, done, ready)
 
 
 ## Yksiakselinen peräkärry auton perään (vetoaisa, lavan laidat, pyörät lokasuojineen) ja Paapelin mopo lavalla
@@ -2739,9 +2595,6 @@ func talon_avaimet(p: Dictionary, done: Callable) -> void:
 
 # --- Mopomatka Neittävän ja Vaalan välillä (kaksi karttaa, main.gd _on_mopo_raja) --------------------------------
 
-const MOPO_STAGE := Vector3(-3000, 0, -3400)
-const MOPO_RIDE_SEC := 7.0
-const MOPO_RIDE_V := 12.0  # m/s (43 km/h)
 ## [otsikko, alateksti, kyltin teksti] suunnan mukaan.
 const MOPO_RIDE_TEXT := {
 	"vaala": ["VAALAAN", "Neittäväntie ja Vuolijoentie, 9 km. Kypärä on kotona.", "Vaala 9"],
@@ -2749,8 +2602,6 @@ const MOPO_RIDE_TEXT := {
 }
 
 
-## Mopomatka kartalta toiselle: mopo ja kuski (ja kyytiläinen) maantiellä metsän läpi, kamera sivulta ja edestä,
-## tienviitta ohi. done kutsutaan pimeässä (kartan vaihto ja saapuminen main.gd:ssä).
 ## Odottaa, kunnes ready() on tosi (kohdekartta rakentuu välianimaation aikana, V-08); ei tee mitään ilman ready-kutsua.
 func _wait_ready(ready: Callable) -> void:
 	if ready.is_valid() and not ready.call():
@@ -2760,138 +2611,14 @@ func _wait_ready(ready: Callable) -> void:
 		_sub.text = ""
 
 
+## Mopomatka kartalta toiselle (kuski ja kyytiläinen). done kutsutaan pimeässä (kartan vaihto ja saapuminen main.gd:ssä).
 ## ready (valinn.): palauttaa true, kun kohdekartta on rakennettu (Vaala rakentuu animaation aikana, V-08); animaation lopussa
 ## odotetaan sitä tarvittaessa.
 func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := Callable()) -> void:
-	_begin()
-	Sfx.music_play(0.8)
-	await _fade_to(1.0, 0.4)
-	var road := _build_mopo_road(suunta)
-	var Mopo: GDScript = load("res://scripts/mopo.gd")
-	var bike := Node3D.new()
-	road.add_child(bike)
-	bike.position = Vector3(1.6, 0.0, 10.0)
-	var wheels: Array = Mopo.build_model(bike, "pappa", Mopo.MopoMalli.PUNAINEN, {"kori": passenger.is_empty()})  # kyytiläinen istuu korin paikalla
-	var rider: Node3D = Mopo.make_rider(bike)
-	if not passenger.is_empty():
-		Mopo.make_passenger(bike, passenger)
-	var txt: Array = MOPO_RIDE_TEXT.get(suunta, MOPO_RIDE_TEXT.vaala)
-	_cam.current = true
-	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
-	_title.add_theme_font_size_override("font_size", 90)
-	var title_y := _title.position.y
-	_title.position.y = get_viewport().get_visible_rect().size.y * 0.1  # ylös: otsikko ei peitä kuskin yläkehoa (V-04)
-	var engine := Moottori.soitin(_props, "mopo", -5.0)
-	Moottori.kierrokset(engine, 3.7)  # 45 km/h: lähes täydet kierrokset
-	engine.play()
-	var t0 := _now_ms()
-	var faded := false
-	var posed := false
-	while _now_ms() - t0 < MOPO_RIDE_SEC * 1000.0:
-		var t := (_now_ms() - t0) / 1000.0
-		_title.position.y = get_viewport().get_visible_rect().size.y * 0.1  # asettelu voi nollata sijainnin
-		bike.position.z = 10.0 - t * MOPO_RIDE_V
-		bike.rotation.z = sin(t * 1.7) * 0.03  # pieni kallistelu
-		for w: Node3D in wheels:
-			w.rotation.x -= MOPO_RIDE_V / 0.3 * get_process_delta_time()
-		if not posed:
-			posed = true
-			Mopo.pose_rider(rider)  # IK vasta, kun malli on puussa
-		var bp := bike.global_position
-		if t < 3.6:  # sivulta rinnalla: koko mopo ja kuski
-			_cam.global_position = bp + Vector3(lerpf(5.5, 4.2, t / 3.6), 1.5, lerpf(2.0, -1.0, t / 3.6))
-			_cam.look_at(bp + Vector3(0, 0.95, -0.4), Vector3.UP)
-		else:  # edestä viistosti: kasvot, tanko ja tie taakse
-			var u := (t - 3.6) / (MOPO_RIDE_SEC - 3.6)
-			_cam.global_position = bp + Vector3(lerpf(2.4, 1.8, u), 1.6, lerpf(-6.5, -5.0, u))
-			_cam.look_at(bp + Vector3(0, 1.1, 0), Vector3.UP)
-		if not faded:
-			faded = true
-			_fade_to(0.0, 0.6)
-			_title.text = txt[0]
-			_sub.text = txt[1]
-		if t > 2.5:
-			_title.text = ""
-		await get_tree().process_frame
-	engine.stop()
-	_title.text = ""
-	_sub.text = ""
-	if ready.is_valid() and not ready.call():
-		_sub.text = "Ladataan…"
-		while not ready.call():
-			await get_tree().process_frame
-		_sub.text = ""
-	_title.position.y = title_y
-	await _end(done)
-	_title.add_theme_font_size_override("font_size", 150)
+	await _matka().mopo(suunta, passenger, MOPO_RIDE_TEXT.get(suunta, MOPO_RIDE_TEXT.vaala), done, ready)
 
 
-## Kesäinen maantie metsän läpi: asfaltti keskiviivoineen, sorapientareet, kuusia, mäntyjä ja koivuja, pelto ja
-## tienviitta (kyltti levyllä ja reunuksella, kameraan päin). Vaalan suunnassa taustalla Oulujärven selkä.
-func _build_mopo_road(suunta: String) -> Node3D:
-	var r := Node3D.new()
-	r.position = MOPO_STAGE
-	_props.add_child(r)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7 if suunta == "vaala" else 11
-	B.box(r, Vector3(500, 0.1, 500), Vector3(0, -0.06, -150), Color(0.3, 0.38, 0.18), false)
-	B.box(r, Vector3(7.0, 0.02, 400), Vector3(0, 0.0, -150), Color(0.24, 0.24, 0.25), false)
-	for sx in [-4.1, 4.1]:
-		B.box(r, Vector3(1.2, 0.015, 400), Vector3(sx, -0.005, -150), Color(0.55, 0.5, 0.4), false)  # sorapiennar
-		B.box(r, Vector3(0.12, 0.022, 400), Vector3(sx * 0.82, 0.001, -150), Color(0.92, 0.92, 0.88), false)  # reunaviiva
-	for i in 70:
-		B.box(r, Vector3(0.14, 0.022, 3.0), Vector3(0, 0.002, 40.0 - i * 6.0), Color(0.95, 0.85, 0.35), false)
-	# Pelto oikealla tien alkupäässä, metsää muualla.
-	B.box(r, Vector3(120, 0.04, 90), Vector3(70, -0.02, -40), Color(0.55, 0.58, 0.28), false)
-	for i in 420:
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var x := side * (6.5 + pow(rng.randf(), 1.6) * 55.0)  # tiheämpi metsänreuna tien vieressä
-		var z := rng.randf_range(-320.0, 50.0)
-		if side > 0.0 and x > 12.0 and z > -85.0 and z < 5.0:
-			continue  # pelto
-		var kind := rng.randf()
-		if kind < 0.55:
-			_spruce(r, Vector3(x, 0, z), rng.randf_range(9.0, 17.0))
-		elif kind < 0.85:
-			_pine(r, Vector3(x, 0, z), rng.randf_range(12.0, 19.0))
-		else:
-			_birch(r, Vector3(x, 0, z), rng.randf_range(8.0, 13.0))
-	if suunta == "vaala":  # Oulujärven selkä ja vastaranta horisontissa
-		B.box(r, Vector3(600, 0.05, 160), Vector3(0, 0.02, -420), Color(0.35, 0.5, 0.68), false)
-		B.box(r, Vector3(600, 6.0, 20), Vector3(0, 2.0, -510), Color(0.16, 0.26, 0.16), false)
-	# Tienviitta tien oikealla puolella: sininen levy, valkoinen teksti ja reunus, kallistettu kohti tulevaa kameraa.
-	var pole := B.sign_pole(r, Vector3(5.6, 0, -40.0), 2.8)
-	var txt: Array = MOPO_RIDE_TEXT.get(suunta, MOPO_RIDE_TEXT.vaala)
-	var plate := B.sign_plate(pole, txt[2], Color(0.0, 0.3, 0.6), Color.WHITE, 0.55, 96, Color(0.95, 0.95, 0.95), "Helvetica Neue")
-	plate.position.y = 2.5
-	plate.rotation.y = deg_to_rad(-25.0)  # levy kohti tietä ja sivukameraa
-	return r
-
-
-func _spruce(r: Node3D, at: Vector3, hgt: float) -> void:
-	B.mesh(r, B.cyl(0.1, 0.18, hgt * 0.2, 6), at + Vector3(0, hgt * 0.1, 0), Color(0.3, 0.22, 0.15))
-	for k in 4:  # neljä kerrosta maasta latvaan: alin leveä ja tumma, latva kapea ja vaalea
-		var f := float(k) / 4.0
-		var ch := hgt * 0.36
-		B.mesh(r, B.cyl(0.0, hgt * lerpf(0.26, 0.1, f), ch, 8), at + Vector3(0, hgt * (0.06 + f * 0.62) + ch / 2.0, 0),
-			Color(0.06, 0.18, 0.09).lerp(Color(0.15, 0.33, 0.17), f))
-
-
-func _pine(r: Node3D, at: Vector3, hgt: float) -> void:
-	B.mesh(r, B.cyl(0.13, 0.2, hgt * 0.75, 6), at + Vector3(0, hgt * 0.375, 0), Color(0.62, 0.38, 0.22))
-	var crown := B.mesh(r, B.sphere(hgt * 0.17, 10), at + Vector3(0, hgt * 0.84, 0), Color(0.16, 0.3, 0.14))
-	crown.scale = Vector3(1.0, 0.6, 1.0)  # männyn litteä latvus
-
-
-func _birch(r: Node3D, at: Vector3, hgt: float) -> void:
-	B.mesh(r, B.cyl(0.08, 0.13, hgt * 0.7, 6), at + Vector3(0, hgt * 0.35, 0), Color(0.92, 0.92, 0.88))
-	for k in 3:
-		B.mesh(r, B.boxm(Vector3(0.27, 0.06, 0.27)), at + Vector3(0, hgt * (0.15 + k * 0.17), 0), Color(0.12, 0.12, 0.12))
-	var crown := B.mesh(r, B.sphere(hgt * 0.2, 10), at + Vector3(0, hgt * 0.78, 0), Color(0.36, 0.55, 0.2))
-	crown.scale = Vector3(0.9, 1.3, 0.9)  # koivun pystysoikea latvus
-
-
-## Ilta-tie Kajaaniin: asfalttia, katuvaloja, metsänreunaa ja lopussa Kajaanin valot ja paperitehtaan piiput.
+## Ilta-tie Kajaaniin alkukohtauksen taksikuvaan (alkukohtaus.gd _taksi; nauhoitettu alkuvideoon): asfalttia, katuvaloja, metsänreunaa ja lopussa Kajaanin valot ja paperitehtaan piiput.
 func _build_taxi_road() -> Node3D:
 	var r := Node3D.new()
 	r.position = TAXI_ROAD
@@ -3069,7 +2796,7 @@ func pentti_tour(stats: String, done: Callable) -> void:
 
 
 
-const Train := preload("res://scripts/train.gd")
+const Kala3D := preload("res://scripts/kala3d.gd")
 const Pose := preload("res://scripts/pose.gd")  # kämmenen asento ja raajan sovitus pintaan
 
 
@@ -3152,6 +2879,23 @@ const MOKKI_FLASHBACKS := [
 
 
 ## porukka: myös Joni ja Esa (laavun porukka, rikos/porukka.gd): Joni tanssii Sandels kourassa, Esa seisoo ja katsoo tuleen.
+## Pihan valosarja kahden kepin välissä: johto riippuu paraabelina, lamput neljässä värissä.
+func _valosarja(g: Node3D, a: Vector3, b: Vector3) -> void:
+	for p: Vector3 in [a, b]:
+		B.tube(g, Vector3(p.x, -0.1, p.z), p + Vector3(0, 0.05, 0), 0.025, Color(0.42, 0.33, 0.24))
+	var kohta := func(u: float) -> Vector3: return a.lerp(b, u) - Vector3(0, 0.45 * 4.0 * u * (1.0 - u), 0)
+	const N := 15
+	for i in N:
+		B.tube(g, kohta.call(float(i) / N), kohta.call(float(i + 1) / N), 0.006, Color(0.06, 0.08, 0.06))
+	for i in range(1, N):
+		var v: Color = [Color(1.0, 0.72, 0.25), Color(1.0, 0.3, 0.22), Color(0.35, 0.85, 0.4), Color(0.35, 0.6, 1.0)][i % 4]
+		var p: Vector3 = kohta.call(float(i) / N)
+		B.mesh(g, B.cyl(0.014, 0.014, 0.035, 8), p - Vector3(0, 0.02, 0), Color(0.08, 0.08, 0.08))
+		var l := B.mesh(g, B.sphere(0.034, 10), p - Vector3(0, 0.065, 0), v)
+		l.scale.y = 1.25
+		l.material_override = B.unshaded(v * 1.5)
+
+
 func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable, porukka := false) -> void:
 	_begin()
 	Sfx.music_play(0.8, Sfx.MUSIC_CHORUS)
@@ -3163,23 +2907,17 @@ func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable, por
 	var Mokki := load("res://scripts/mokki.gd")
 	var Kalle := load("res://scripts/korpikeittaja.gd")
 	# Kokko, pöytä ja sangot.
-	for k in 8:
-		var a := TAU * k / 8.0
-		B.mesh(g, B.sphere(0.16, 8), Vector3(0.8 + cos(a) * 0.55, 0.1, 1.5 + sin(a) * 0.55), Color(0.45, 0.44, 0.42))
-	var glow := B.unshaded(Color(1.0, 0.5, 0.1))
-	for k in 3:
-		var f := MeshInstance3D.new()
-		f.mesh = B.boxm(Vector3(0.4, 0.5, 0.06))
-		f.material_override = glow
-		f.position = Vector3(0.8, 0.3, 1.5)
-		f.rotation.y = k * PI / 3.0
-		g.add_child(f)
+	B.nuotiokivet(g, Vector3(0.8, 0, 1.5), 0.6)
+	var kokko := nuotio(g)
+	kokko.position = Vector3(0.8, 0.0, 1.5)
+	kokko.scale = Vector3.ONE * 1.35
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.55, 0.2)
 	light.light_energy = 2.0
 	light.omni_range = 8.0
 	light.position = Vector3(0.8, 0.8, 1.5)
 	g.add_child(light)
+	_valosarja(g, Vector3(-3.6, 2.5, -0.9), Vector3(3.4, 2.6, -0.9))
 	B.mesh(g, B.boxm(Vector3(1.4, 0.06, 0.7)), Vector3(-2.0, 0.75, 0.6), Color(0.55, 0.4, 0.25))
 	for k in 5:  # viinipullot pöydällä: kaksi ensimmäistä avattu
 		var vp := Juomat.tee("viini:viini", {"auki": k < 2, "taso": 0.55 if k < 2 else 1.0})
@@ -3196,7 +2934,7 @@ func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable, por
 			Looks.add_cap(ch)
 		ch.position = c[2]
 		ch.play(c[3], 0.0)
-		ch.attach("hand_r", _wine_glass(), Vector3(0, -0.03, 0.04))
+		_wine_glass(ch)
 		_party[c[0]] = ch
 	if porukka:
 		for c: Array in [["joni", Looks.JONI, Vector3(0.45, 0, 0.0), "Dance"], ["esa", Looks.ESA, Vector3(-1.75, 0, 1.75), "Idle"]]:
@@ -3217,6 +2955,7 @@ func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable, por
 	_title.add_theme_color_override("font_color", Color(0.85, 0.3, 0.55))
 	_title.add_theme_font_size_override("font_size", 90)
 	await _fade_to(0.0, 0.8)
+	_otsikko_nosta()
 	_title.text = "MÖKKIBILEET!"
 	_sub.text = stats
 	if test_pysayta.has("bileet"):
@@ -3301,11 +3040,9 @@ func _face(ch: Node3D, at: Vector3) -> void:
 	ch.rotation.y = atan2(-d.x, -d.z)  # malli katsoo -Z:aan
 
 
-func _wine_glass() -> Node3D:
-	var gl := Node3D.new()
-	B.mesh(gl, B.cyl(0.035, 0.02, 0.07, 10), Vector3(0, 0.05, 0), Color(0.5, 0.05, 0.2))
-	B.mesh(gl, B.cyl(0.004, 0.004, 0.07, 6), Vector3(0, -0.02, 0), Color(0.9, 0.9, 0.95))
-	return gl
+## Viinilasi hahmon oikeaan käteen: ote maljan ympäri, jalka jää pikkurillin alle.
+func _wine_glass(ch: Node3D) -> void:
+	Ote.hold(ch, "_r", Juomalasit.tee("viinilasi", {"juoma": "punaviini"}), 0.0385, Vector3(0, 0.112, 0), {"pysty": 1.0})
 
 
 func _build_garage(party := false) -> void:
@@ -3373,7 +3110,7 @@ func _build_wine_party(g: Node3D) -> void:
 			Looks.add_cap(ch)
 		ch.position = c[2]
 		ch.play(c[3], 0.0)
-		ch.attach("hand_r", _wine_glass(), Vector3(0, -0.03, 0.04))
+		_wine_glass(ch)
 		_party[c[0]] = ch
 	_face(_party.hero, _party.sinikka.position)
 	_face(_party.sinikka, _party.hero.position)
@@ -3515,9 +3252,19 @@ func maatila_sato(dryer: Node3D, ground: Callable, isanta_look: Dictionary, spea
 		var up := clampf(s / 0.9, 0.0, 1.0)
 		up = up * up * (3.0 - 2.0 * up)
 		var low := Vector3(0.12, 1.0, -0.28)
-		var nose := head0 + Vector3(0.0, 0.04, -0.13)  # Head-luu on pään tyvellä: nenä hieman ylempänä
-		var tgt := low.lerp(nose, up) + Vector3(0, sin(s * 7.0) * 0.006 * up, 0)
-		isa.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", tgt, tgt + Vector3(0.45, -0.3, 0.2))
+		# Kohde on kämmen: haistaessa koura nenän edessä kämmen kasvoihin päin, puhuessa rinnan edessä kämmen ylöspäin (ennen
+		# nyrkki meni parran läpi vasemmalle olalle). Ranne lasketaan kämmenestä sormien suunnan mukaan.
+		var alas := smoothstep(2.2, 2.9, s)
+		var sormet := Vector3(-0.85, 0.4, -0.15).lerp(Vector3(-0.35, 0.05, -0.93), alas).normalized()
+		var kohti := Vector3(0.1, 0.1, 1.0).lerp(Vector3.UP, alas).normalized()
+		var koura := (head0 + Vector3(0.02, -0.035, -0.23)).lerp(head0 + Vector3(0.08, -0.27, -0.42), alas)
+		var tgt := low.lerp(koura - sormet * 0.09, up) + Vector3(sin(s * 7.0) * 0.008 * alas, sin(s * 7.0) * 0.006 * up, 0)
+		isa.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", tgt, tgt + Vector3(0.3, -0.6, 0.15))  # kyynärpää alas: ei silmien edessä
+		isa.set_ik_orient("arm_r", Pose.palm_basis(isa, "_r", sormet, kohti), up)
+		# Luun kiinnitys ei seuraa IK:ta: jyvät kämmenelle luiden paikoista.
+		var kammen: Vector3 = isa.bone_position("hand_r").lerp(isa.bone_position("middle_01_r"), 0.85) + kohti * 0.03
+		handful.global_transform = Transform3D(isa.global_basis.orthonormalized() * Basis(Quaternion(Vector3.UP, kohti)), isa.to_global(kammen))  # keko kämmenen päällä
+		trickle.global_position = isa.to_global(kammen + Vector3(-0.045, -0.02, 0.0) * alas)
 		# Pää painuu kouraan haistamaan, sitten nyökkäys.
 		var nod := 0.0
 		if s > 1.0 and s < 2.4:
@@ -3525,15 +3272,15 @@ func maatila_sato(dryer: Node3D, ground: Callable, isanta_look: Dictionary, spea
 		elif s > 3.6:
 			nod = 0.18 * absf(sin((s - 3.6) * 5.0)) * clampf(5.6 - s, 0.0, 1.0)
 		_bone_turn(isa, "Head", 0.0, 0.0, nod)
-		if s > 2.2 and not trickle.emitting:
+		if s > 2.8 and not trickle.emitting:
 			trickle.emitting = true
 		if s > 2.6 and not spoke:
 			spoke = true
-			bubble.position = isa.to_global(head0 + Vector3(-0.6, 0.12, 0))  # lähikuvassa pään vierellä, ei ruudun yli
+			bubble.position = isa.to_global(head0 + Vector3(0.6, 0.12, 0))  # lähikuvassa pään vierellä, ei ruudun yli
 			bubble.text = "%s: %s" % [speaker, lines[0]]
-		var cp := isa.to_global(head0 + Vector3(0.6, -0.2, -1.15))  # edestä oikealta: kasvot ja koura
+		var cp := isa.to_global(head0 + Vector3(-0.62, -0.04, -1.12))  # edestä vasemmalta: kasvot vapaana, oikea käsi takana
 		_cam.global_position = cp
-		_cam.look_at(isa.to_global(head0.lerp(tgt, 0.45)), Vector3.UP)
+		_cam.look_at(isa.to_global(head0 + Vector3(0.05, -0.12, -0.14)), Vector3.UP)
 		await get_tree().process_frame
 	trickle.emitting = false
 	handful.visible = false
@@ -3656,7 +3403,13 @@ func _kupla_osuus(text: String) -> float:
 	return ceilf(text.length() / 22.0) * 0.072 + 0.01
 
 
-func _farm_title(title: String, sub: String) -> void:
+## Otsikko ylös, ettei se peitä kasvoja; keskella = kuva on sommiteltu keskiotsikolle (kasvot sen yläpuolella) tai tekstikortti.
+func _farm_title(title: String, sub: String, keskella := false) -> void:
+	if keskella:
+		_otsikko_y = 0.36
+		_layout_titles()
+	elif not _otsikko_ylos:
+		_otsikko_nosta()
 	_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
 	_title.add_theme_font_size_override("font_size", 78)
 	_title.text = title
@@ -3710,13 +3463,14 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	_cam.current = true
 	_cam.fov = 50.0
 	var who: String = cast.get("isanta_name", "Isäntä")
-	# 1) Mökin pihassa: traktori keula tielle päin, kärryn perä pihaan; isäntä kärryn kyljellä, pelaaja perässä.
+	# 1) Mökin pihassa: traktori keula tielle päin, kärryn perä pihaan; isäntä kärryn kyljellä kameran
+	# puolella, pelaaja ja Santtu perässä.
 	var st := _farm_stage(piha, fwd, ground_m)
 	_tynnyri_rig(st)
-	var isa := _farm_person(st, cast.isanta_look, Vector3(-1.6, 0, 3.2), Vector3(0, 0, 4.0))
+	var isa := _farm_person(st, cast.isanta_look, Vector3(1.75, 0, 3.2), Vector3(3.4, 0, 9.0))
 	_farm_person(st, Looks.player(), Vector3(0.7, 0, 8.3), Vector3(0, 0, 6.0), true)
 	if not (cast.get("santtu_look", {}) as Dictionary).is_empty():
-		_farm_person(st, cast.santtu_look, Vector3(3.6, 0, 10.2), Vector3(0, 1, 5.5))
+		_farm_person(st, cast.santtu_look, Vector3(2.3, 0, 8.7), Vector3(1.0, 1, 5.0))
 	var hum := Sfx.loop_on(st.g, "traktori", -12.0)
 	if hum != null:
 		hum.pitch_scale = 0.62  # tyhjäkäynti
@@ -4286,9 +4040,18 @@ func tynnyri_saapuminen(sauna: Transform3D, ground_l: Callable, cast: Dictionary
 	kal.play("Walk", 0.2)
 	_fade_to(0.0, 0.8)
 	var walk_s := 7.0
-	# Lopussa katse pään korkeudelle, jotta puhekupla mahtuu yläpalkin alle.
-	await _farm_move(st, to_l.call(Vector3(7.6, 2.4, 6.4)), to_l.call(Vector3(1.5, 1.95, 9.2)), to_l.call(Vector3(2.4, 1.4, -1.0)),
-		to_l.call(Vector3(1.4, 1.75, 3.6)), walk_s, func(s: float) -> void:
+	# Kamera laskemalla puiden väliin kuten kuljetuksessa (_laavu_kamera): latvat olivat linssin edessä. Kamera kääntyy tulijoiden
+	# mukana ja lähenee.
+	var alku := [Vector3(7.6, 2.4, 6.4), Vector3(2.4, 1.4, -1.0)]
+	var loppu := [Vector3(1.5, 1.95, 9.2), Vector3(1.4, 1.75, 3.6)]
+	if cast.has("puut"):
+		var ka := _laavu_kamera("saapuu", sauna, (cast.puut as Callable).call(sauna.origin, 24.0), ground_l, Vector3(1.4, 1.55, 3.2),
+			[Vector3(0.2, 1.7, 3.6), Vector3(0.2, 0.5, 3.6), Vector3(2.8, 1.8, 3.3), Vector3(2.8, 0.5, 3.3), Vector3(1.7, 1.8, 4.0), Vector3(3.6, 1.5, -2.0)],
+			Vector3(1.5, 2.0, 9.6), 5.4, 10.0, null, 0.86)
+		if tynnyri_kamera.saapuu.ok:
+			alku = [ka.cam, (ka.look as Vector3).lerp(Vector3(3.2, 1.5, -1.0), 0.45)]
+			loppu = [(ka.look as Vector3).lerp(ka.cam, 0.86), ka.look]
+	await _farm_move(st, to_l.call(alku[0]), to_l.call(loppu[0]), to_l.call(alku[1]), to_l.call(loppu[1]), walk_s, func(s: float) -> void:
 			_walk_path(st, san, p_san, s / walk_s)
 			_walk_path(st, kal, p_kal, (s - 0.4) / walk_s))
 	_walk_path(st, san, p_san, 1.0)
@@ -6252,6 +6015,14 @@ func helena_linna(p: Dictionary, pelaaja: Dictionary, done: Callable) -> void:
 			a.append(kupla.to_global(Vector3(0, 2.1, 0)))
 		return a
 	# 1. Yleiskuva ylhäältä lännestä: pari raunioiden keskellä muurien välissä, kasvot iltaan päin.
+	_iltavalo()
+	var kajo := OmniLight3D.new()  # matala aurinko lännestä parin kasvoihin (muurit varjostavat pihan)
+	kajo.light_color = Color(1.0, 0.72, 0.46)
+	kajo.light_energy = 2.2
+	kajo.omni_range = 11.0
+	kajo.omni_attenuation = 0.8
+	_props.add_child(kajo)
+	kajo.global_position = mid + fwd * 4.0 + side * 1.2 + Vector3(0, 3.0, 0)
 	_sub.text = "Kajaanin linnan rauniot, ilta."
 	var k1 := _hl_kuva("linna_alku", mid + Vector3(0, 1.0, 0), _hl_suunnat(-fwd + side * 0.25 + Vector3(0, -0.55, 0), 1.0),
 		pts_pari.call(null), Rect2(0.2, 0.3, 0.6, 0.55), 4.0, 16.0)
@@ -6289,16 +6060,27 @@ func helena_linna(p: Dictionary, pelaaja: Dictionary, done: Callable) -> void:
 	await _testikohta("linna_ilmoitus")
 	he.play("Idle", 0.3)
 	_sub.text = ""
-	# 4. Otsikko: pari edestä (lännestä) nauhan alla; katse parin yläpuolelle, jolloin pari jää ruudun alaosaan.
+	# 4. Otsikko: pari edestä (lännestä) ylös nostetun nauhan alla.
 	_farm_title("LINNAN ILTA", "Kaks huonetta ja keittiö.")
 	_band.visible = true
-	var k4 := _hl_kuva("linna_otsikko", mid + Vector3(0, 2.6, 0), _hl_suunnat(-fwd + side * 0.2 + Vector3(0, -0.05, 0), 1.0),
-		pts_pari.call(null), Rect2(0.08, 0.57, 0.84, 0.31), 2.0, 14.0)
+	var k4 := _hl_kuva("linna_otsikko", mid + Vector3(0, 1.55, 0), _hl_suunnat(-fwd + side * 0.2 + Vector3(0, -0.05, 0), 1.0),
+		pts_pari.call(null), Rect2(0.08, 0.34, 0.84, 0.54), 2.0, 14.0)
 	await _hl_ajo(k4, 0.05, 3.0)
 	await _testikohta("linna_otsikko")
 	st.bubble.queue_free()
 	helena_linna_cast = {}
 	await _end(done)
+
+
+## Matalan auringon väri kohtauksen ajaksi: kello 20–21 pelin aurinko on vielä päivän värinen. main.gd _day_rhythm palauttaa
+## valon ja taivaan, kun välianimaatio on ohi.
+func _iltavalo() -> void:
+	sun.light_color = Color(1.0, 0.68, 0.42)
+	var taivas := env.sky.sky_material as ShaderMaterial if env.sky != null else null
+	if taivas != null:
+		taivas.set_shader_parameter("top_color", Color(0.2, 0.3, 0.56))
+		taivas.set_shader_parameter("horizon_color", Color(0.98, 0.68, 0.46))
+		taivas.set_shader_parameter("cloud_light", Color(1.0, 0.78, 0.62))
 
 
 ## Kamerasuunnat: perussuunta kierrettynä HL_KIERROT-kulmilla pystyakselin ympäri (laaja = osuus kulmista).
@@ -6336,6 +6118,9 @@ func _hl_kuva(nimi: String, look: Vector3, dirs: Array, pts: Array, ala: Rect2, 
 		pp.append(t[0] if t is Array else t)
 		varaus.append(t[1] if t is Array else 0.0)
 	pts = pp
+	if _hl_tolppa != Vector3.INF:  # ensin suunnat, joissa lipputanko ei ole etualalla ruudun poikki
+		var vapaat := dirs.filter(func(dk: Array) -> bool: return not _hl_tolppa_edessa(look, dk[0], d_min))
+		dirs = vapaat + dirs.filter(func(dk: Array) -> bool: return not dk in vapaat)
 	for dk: Array in dirs:
 		var dn: Vector3 = dk[0]
 		var d := d_min
@@ -6398,6 +6183,16 @@ func _hl_etuala_vapaa(pos: Vector3, d: float) -> bool:
 					and (hit.normal as Vector3).y < 0.7:  # maa ja lattiat (pinta ylöspäin) eivät ole etualan esteitä
 				return false
 	return true
+
+
+## Lipputanko kameran ja katsepisteen välissä ruudun alueella, kun kamera katsoo suuntaan dn (vaakakulma alle 40° katseesta).
+func _hl_tolppa_edessa(look: Vector3, dn: Vector3, d_min: float) -> bool:
+	var f := Vector2(dn.x, dn.z).normalized()
+	for k: float in [1.0, 1.7]:  # lähin ja todennäköinen kuvausetäisyys
+		var r := Vector2(_hl_tolppa.x - look.x, _hl_tolppa.z - look.z) + f * d_min * k
+		if r.length() < d_min * k * 1.15 and f.dot(r.normalized()) > cos(deg_to_rad(40.0)):
+			return true
+	return false
 
 
 ## Säde a -> b (lopusta 0,12 m vara) ilman kiinteää estettä; hahmot ja liikkuvat kappaleet ohitetaan.
@@ -6534,7 +6329,7 @@ const LOPPU_KOHTAUS := {
 	5: {"otsikko": "YKSIN KAJAANISSA", "ala": "Yksiö ja työvuoro. Hiljainen, mutta toiveikas: Helena ohitti kadulla ja hymyili.",
 		"hahmot": [["pelaaja", Vector3(0.2, 0, -1.2)]],
 		"repliikit": [[0, "Sankari", "Santtu? Ens lauantaina saunaan?"]]},
-	6: {"otsikko": "NORMIPÄIVÄ", "ala": "Illalla kerrostalon saunassa sankari näytti Helenalle uuden pelinsä, jossa Helena on mukana. Helena: \"No, ihan näytän ittelleni.\"",
+	6: {"otsikko": "NORMIPÄIVÄ", "ala": "Illalla saunan jälkeen sankari näytti Helenalle uuden pelinsä, jossa Helena on mukana. Helena: \"No, ihan näytän ittelleni.\"",
 		"hahmot": [["pelaaja", Vector3(0.35, 0, -1.2)], ["helena", Vector3(-0.55, 0, -1.3)], ["santtu", Vector3(1.4, 0, -2.0)],
 			["masa", Vector3(-1.5, 0, -2.2)]],
 		"repliikit": [[3, "Masa", "Talbot veti kuorman ku juna!"], [2, "Santtu", "Savukalaa tupaantuliaisiksi."],
@@ -6616,6 +6411,12 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 		if kupla != null:
 			a.append(kupla.to_global(Vector3(0, 2.2, 0)))
 		return a
+	var lahi := func(lista: Array) -> Array:  # puolikuva: vyötäröstä päälakeen, kasvot näkyviin
+		var a: Array = []
+		for ch: Node3D in lista:
+			a.append(ch.global_position + Vector3(0, 0.95, 0))
+			a.append(ch.global_position + Vector3(0, 1.85, 0))
+		return a
 	# 1. Yleiskuva kadulta: ovi, laatikot ja hahmot.
 	_sub.text = "Muuttopäivä, Paapeli." if p.get("paapeli", false) else "Muuttopäivän aamu."
 	var yleis: Array = pts.call(hahmot, null)
@@ -6642,10 +6443,16 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 			muut.append(hahmot[1] if int(r[0]) == 0 else hahmot[0])
 		puhuja.play("Idle_Talking", 0.2)
 		_farm_say(st, puhuja, r[1], r[2], KUPLA_YLOS)
-		var look: Vector3 = (puhuja.global_position + (muut[-1] as Node3D).global_position) * 0.5 + Vector3(0, 1.35, 0)
-		var kk := _hl_kuva("loppu_repliikki_%d" % i, look, _hl_suunnat(-fwd + side * (0.35 if i % 2 == 0 else -0.35) + Vector3(0, -0.15, 0), 1.0),
-			pts.call(muut, null) + [[puhuja.to_global(Vector3(0, KUPLA_YLOS, 0)), _kupla_osuus("%s: %s" % [r[1], r[2]])]],
-			Rect2(0.06, 0.12, 0.88, 0.76), 1.8, 12.0)
+		# Hahmot kuplan alle: kupla pysyy itse yläpalkin alla (bubble.gd), joten rajaus varaa sille rivien korkeuden. Katsepiste
+		# lasketaan niin, että vyötärö ja päälaki osuvat alueen reunoille (0,9 m = 95 % alueesta).
+		var yr := minf(0.13 + _kupla_osuus("%s: %s" % [r[1], r[2]]), 0.46)
+		var korkeus := 0.9 / ((0.9 - yr) * 0.95)
+		var look: Vector3 = (puhuja.global_position + (muut[-1] as Node3D).global_position) * 0.5 + Vector3(0, 1.4 + ((yr + 0.9) / 2.0 - 0.5) * korkeus, 0)
+		var suunta := -fwd
+		if puhuja.global_basis.z.normalized().dot(-fwd) < 0.2:  # puhuja selin kadulle: kuvataan kuulijan olan yli
+			suunta = (puhuja.global_basis.z.normalized() * 0.8 - fwd * 0.6).normalized()
+		var kk := _hl_kuva("loppu_repliikki_%d" % i, look, _hl_suunnat(suunta + side * (0.35 if i % 2 == 0 else -0.35) + Vector3(0, -0.08, 0), 1.0),
+			lahi.call(muut), Rect2(0.06, yr, 0.88, 0.9 - yr), 1.8, 12.0)
 		if spec.get("kassi", false) and i == 0:
 			_loppu_kassi(st, hahmot[0])
 		await _hl_ajo(kk, 0.05, maxf(3.6, Sfx.voice_length("muu", r[2]) + VOICE_TAIL))
@@ -6653,35 +6460,36 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 		puhuja.play("Idle", 0.25)
 		_farm_say(st, puhuja, "", "")
 	# 3. Otsikko ja jälkikirjoitus (ei avainten kohtauksessa).
+	var jalki: RefCounted = load("res://scripts/loppukuvat.gd").new(self)
 	if spec.otsikko != "":
 		var ala: String = spec.ala
 		if cast.get("vaimo", false):
 			ala += "\n" + LOPPU_VAIMO
+		# Jälkikuva: jälkikirjoituksen asia omassa lavasteessaan (loppukuvat.gd). Otsikko ja alateksti ylös, hahmot niiden alle
+		# (V-273 2: alateksti oli hahmojen jalkojen päällä).
+		await _fade_to(1.0, 0.5)
 		_farm_title(spec.otsikko, ala)
 		_band.visible = true
-		# Otsikko ja alateksti ylös ja hahmot niiden alle (V-273 2: alateksti oli hahmojen jalkojen päällä); etualan este
-		# (katuvalon tolppa kuvan reunassa, V-273 1) hylätään kuten linnan illassa (_hl_etuala_vapaa).
 		_otsikko_ylos = true
 		_layout_titles()
-		var k3 := _hl_kuva("loppu_otsikko", mid + Vector3(0, 2.6, 0), _hl_suunnat(-fwd + side * 0.2 + Vector3(0, -0.05, 0), 1.0),
-			pts.call(hahmot, null), Rect2(0.08, 0.46, 0.84, 0.42), 2.5, 16.0, null, true)
-		await _hl_ajo(k3, 0.05, 5.0)
-		await _testikohta("loppu_otsikko")
+		await jalki.nayta(n, st, hahmot)
 		if spec.get("kortti", false):
 			await _fade_to(1.0, 0.8)
 			_otsikko_ylos = false  # loppukortti mustalla ruudun keskellä
 			_layout_titles()
 			_band.visible = false
-			_farm_title(LOPPU_KORTTI.replace(". ", ".\n"), "")  # kahdelle riville: yhdellä rivillä 78 px leveämpi kuin ruutu
+			_farm_title(LOPPU_KORTTI.replace(". ", ".\n"), "", true)  # kahdelle riville: yhdellä rivillä 78 px leveämpi kuin ruutu
 			_title.add_theme_font_size_override("font_size", 64)
 			await _wait(3.5)
 			await _testikohta("loppu_kortti")
 	st.bubble.queue_free()
 	helena_linna_cast = {}
 	tarina_loppu_cast = {}
-	_otsikko_ylos = false
-	_layout_titles()
-	await _end(done)
+	await _end(func() -> void:
+		jalki.siivoa()
+		_otsikko_ylos = false
+		_layout_titles()
+		done.call())
 
 
 ## Kolme muuttolaatikkoa pinossa ja yksi vieressä (paikallinen paikka c).
