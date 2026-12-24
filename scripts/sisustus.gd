@@ -464,7 +464,21 @@ static func teksti(p: Node3D, t: String, pos: Vector3, koko: int, c: Color) -> L
 	var l := B.label(p, t, pos, koko, c)
 	l.outline_size = 0
 	l.double_sided = false
+	if koko < 40:  # pieni teksti isolla fontilla ja pienellä pikselillä: sama koko, terävä läheltä
+		var k := ceilf(40.0 / koko)
+		l.font_size = int(koko * k)
+		l.pixel_size /= k
 	return l
+
+
+## Teksti korkeintaan leveyteen lev (m): fontti vaihtelee koneittain, joten mitta lasketaan oikealla fontilla.
+static func sovita(l: Label3D, lev: float) -> void:
+	var f: Font = l.font if l.font != null else ThemeDB.fallback_font
+	var w := 0.0
+	for r: String in l.text.split("\n"):
+		w = maxf(w, f.get_string_size(r, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x * l.pixel_size)
+	if w > lev:
+		l.pixel_size *= lev / w
 
 
 ## Seinäkello (takapinta z = 0): valkoinen taulu, minuuttijako, numerot ja viisarit. aika = minuutteja keskiyöstä.
@@ -751,8 +765,11 @@ static func ilmoitustaulu(koko := Vector2(1.1, 0.8), siemen := 1, otsikko := "IL
 		x += w + rng.randf_range(0.025, 0.06)
 	e.valmis(n, "Laput")
 	if otsikko != "":
-		laatikko(n, Vector3(koko.x * 0.62, 0.075, 0.006), Vector3(0, koko.y / 2.0 - 0.055, 0.014), B.mat(Color(0.14, 0.24, 0.42)))
-		teksti(n, otsikko, Vector3(0, koko.y / 2.0 - 0.055, 0.018), 6, Color(0.96, 0.96, 0.93))
+		var t := teksti(n, otsikko, Vector3(0, koko.y / 2.0 - 0.055, 0.018), 6, Color(0.96, 0.96, 0.93))
+		sovita(t, koko.x - 0.12)
+		var f: Font = t.font if t.font != null else ThemeDB.fallback_font
+		var tw := f.get_string_size(otsikko, HORIZONTAL_ALIGNMENT_LEFT, -1, t.font_size).x * t.pixel_size
+		laatikko(n, Vector3(maxf(koko.x * 0.62, tw + 0.08), 0.075, 0.006), Vector3(0, koko.y / 2.0 - 0.055, 0.014), B.mat(Color(0.14, 0.24, 0.42)))
 	return n
 
 
