@@ -94,7 +94,7 @@ func _kuvaa() -> void:
 	await _kuva("yleis", Vector3(0.1, 3.2, 0), 9.6)
 	for i in _lahi.size():
 		var n: Node3D = _lahi[i]
-		await _kuva("lahi_%02d" % i, n.global_position, float(n.get_meta("width")) * 0.8 + 0.25, 0.35)
+		await _kuva("lahi_%02d" % i, n.global_position, float(n.get_meta("width", 1.2)) * 0.8 + 0.25, 0.35)
 	_sun.light_energy = 0.02
 	_env.ambient_light_energy = 0.12
 	_env.background_color = Color(0.05, 0.07, 0.14)
