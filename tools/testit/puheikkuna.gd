@@ -41,7 +41,8 @@ func _ready() -> void:
 	var kolmetoista := kauppa.slice(0, 13)
 	var tapaukset := [["lyhyt", "Moi.", lyhyt, ""], ["ilman_repliikkia", "", lyhyt, "+17 mk"], ["toivo", "Seis!", toivo, "Rahaa 79,75 mk\n" + tieto],
 		["kauppa", "Kas, Santun vieras.", kauppa, "Rahaa 100,00 mk"], ["kauppa_vastaus", pitka, kauppa, tieto + " · Eila ottaa tänään vielä 3 l"],
-		["kolmetoista", pitka, kolmetoista, ""], ["kaksitoista", pitka, kauppa.slice(0, 12), tieto], ["lyhyt_taas", "No moi.", lyhyt, ""]]
+		["kolmetoista", pitka, kolmetoista, ""], ["kaksitoista", pitka, kauppa.slice(0, 12), tieto], ["pitka_rivi", "Hetkinen.", [_opt("Lainaan tämän kirjan (Pikkukaupungin unelmia ja muita kertomuksia Kainuusta)", false, "ota kirja ensin hyllystä (kotiseutuosasto takaseinällä)"),
+			_opt("Palautan kirjan", false, "sinulla ei ole lainaa"), _opt("Lopeta")], ""], ["lyhyt_taas", "No moi.", lyhyt, ""]]
 	for t: Array in tapaukset:
 		if box.is_open():
 			box.reply(t[1], t[2], t[3])
@@ -83,6 +84,6 @@ func _tarkista(box, nimi: String) -> void:
 			print("TESTI VIKA %s: teksti '%s' (%s, leveys %.0f) ikkunan %s ulkopuolella" % [nimi, l.text.left(40), r, leveys, pr])
 			vikoja += 1
 	print("PI %s: ikkuna %s, valintojen fontti %d, tyhjää alla %.0f px" % [nimi, pr, pienin, pr.end.y - alin])
-	if pr.end.y - alin > 24.0:
+	if pr.end.y - alin > 30.0:  # lankkukehys ja paperin reunus (dialogue_box.gd PAD)
 		print("TESTI VIKA %s: ikkunan alaosa tyhjä (%.0f px)" % [nimi, pr.end.y - alin])
 		vikoja += 1

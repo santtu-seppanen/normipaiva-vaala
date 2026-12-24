@@ -61,6 +61,10 @@ joten nauha ei seuraa rinnan ja ristiselän kuoppia; olkapäällä se on pintaa 
   kantapää, jalkapöytä ja varsi ovat 1,6 mm ihon pinnasta, ja varpaat ovat yhdessä kärkipussissa, joka on varpaiden kupera
   verho (kuin kireä kangas) ja sulautuu jalkapöytään. Neulos, resori ja kärjen sauma tulevat varjostimesta.
   Käytössä Tuppi-pelin sukkasillaan-vaiheessa ja Sivikki-Timolla löylykilpailussa.
+- **Mallin oma sukka ja paljas sääri** (`scripts/nilkka.gd`): MakeHumanin kengissä on musta sukka, ja rungosta on poistettu jalkaterä
+  kenkien alta. Ihon reuna jää 5–13 mm sukan suun yläpuolelle, joten hameen ja shortsien kanssa väliin lisätään jalkaterän
+  lisäosasta (Feet) ihokaista, joka jatkaa säären 5 cm sukan sisään ja painuu sukan alla 2,5 mm sisään. Pitkien housujen kanssa
+  kaistaa ei tehdä. Tarkistus `aja.sh tscn tools/testit/nilkka_kuvat.tscn` (`--ilman`: kaista piilossa, testin pitää löytää rako).
 - **Varpaankynnet** (`scripts/varpaankynnet.gd`): kaikilla, joiden paljas jalkaterä näkyy (paljain jaloin tai sandaaleissa). Lakan
   väri on `look.nails` tai meikin `kynnet`; muuten kynsi on luonnonvärinen. `look.nails` lakkaa myös sormenkynnet, jos meikki ei
   määrää niitä. Kynsi leikataan jalkaterän kolmioista, ja sen raja on merkitty kerran UV-avaruudessa (`RAJAT`), joten sama raja käy

@@ -7100,18 +7100,62 @@ func _build_kokko(c: Vector2, face: Vector2) -> void:
 		var a := TAU * k / 16.0
 		var lg := B.mesh(_kokko, B.cyl(0.08, 0.1, 3.2, 6), Vector3(cos(a) * 0.9, 1.3, sin(a) * 0.9),
 			Color(0.9, 0.88, 0.82) if k % 3 != 0 else Color(0.4, 0.28, 0.18))
-		lg.rotation = Vector3(sin(a) * 0.45, 0, -cos(a) * 0.45)
+		lg.rotation = Vector3(-sin(a) * 0.45, 0, cos(a) * 0.45)  # yläpäät keskelle yhteen
+		if k % 3 != 0:
+			lg.material_override = preload("res://scripts/puupinta.gd").koivu(0.09, k % 4)
 	B.mesh(_kokko, B.cyl(0.0, 1.3, 2.4, 10), Vector3(0, 1.1, 0), Color(0.3, 0.22, 0.12))  # risut sisällä
 	_kokko_fire = Node3D.new()
 	_kokko.add_child(_kokko_fire)
-	var glow := B.unshaded(Color(1.0, 0.5, 0.1))
-	for k in 6:
-		var f := MeshInstance3D.new()
-		f.mesh = B.boxm(Vector3(1.4 - k * 0.15, 1.6 + k * 0.3, 0.1))
-		f.material_override = glow
-		f.position = Vector3(0, 1.4 + k * 0.25, 0)
-		f.rotation.y = k * PI / 6.0
-		_kokko_fire.add_child(f)
+	# Liekki hiukkasista: iso punaoranssi lieska ja kirkas keltainen ydin, pehmeät täplät summautuvat toisiinsa.
+	for o: Array in [[110, 0.85, 1.5, 3.4, Color(1.0, 0.42, 0.08, 0.5), 0.6], [70, 0.45, 1.05, 2.6, Color(1.0, 0.78, 0.3, 0.55), 0.9]]:
+		var fl := CPUParticles3D.new()
+		fl.amount = o[0]
+		fl.lifetime = 1.15
+		fl.preprocess = 1.2
+		fl.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		fl.emission_sphere_radius = o[1]
+		fl.position = Vector3(0, o[5], 0)
+		fl.direction = Vector3.UP
+		fl.spread = 6.0
+		fl.initial_velocity_min = float(o[3]) * 0.6
+		fl.initial_velocity_max = o[3]
+		fl.gravity = Vector3(0, 1.2, 0)
+		fl.linear_accel_min = 0.0
+		fl.radial_accel_min = -1.6  # lieska suippenee ylöspäin
+		fl.radial_accel_max = -0.8
+		var koko := Curve.new()
+		koko.add_point(Vector2(0.0, 0.55))
+		koko.add_point(Vector2(0.2, 1.0))
+		koko.add_point(Vector2(1.0, 0.12))
+		fl.scale_amount_curve = koko
+		fl.scale_amount_min = 0.6
+		fl.scale_amount_max = 1.1
+		var savy := Gradient.new()
+		savy.set_color(0, Color(1.0, 0.9, 0.7, 0.0))
+		savy.add_point(0.12, Color(1, 1, 1, 1))
+		savy.add_point(0.6, Color(1.0, 0.55, 0.4, 0.8))
+		savy.set_color(savy.get_point_count() - 1, Color(0.7, 0.12, 0.05, 0.0))
+		fl.color_ramp = savy
+		var q := QuadMesh.new()
+		q.size = Vector2(o[2], float(o[2]) * 1.35)
+		var fm := StandardMaterial3D.new()
+		fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		fm.vertex_color_use_as_albedo = true
+		fm.albedo_color = o[4]
+		var gt := GradientTexture2D.new()
+		gt.gradient = Gradient.new()
+		gt.gradient.set_color(0, Color.WHITE)
+		gt.gradient.set_color(1, Color(1, 1, 1, 0))
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(0.5, 0.0)
+		fm.albedo_texture = gt
+		q.material = fm
+		fl.mesh = q
+		_kokko_fire.add_child(fl)
 	var li := OmniLight3D.new()
 	li.light_color = Color(1.0, 0.55, 0.2)
 	li.light_energy = 4.0

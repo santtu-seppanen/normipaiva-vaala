@@ -319,7 +319,7 @@ func tick_kajaani(_e: bool) -> void:
 	var pp: Vector3 = k.to_local(_pollanen.global_position)  # Kajaanin koordinaatit kuten kävelijä
 	if on and Vector2(wp.x - pp.x, wp.z - pp.z).length() < PUHE_R:
 		game._talk_hint("tyonjohtaja", _pollanen, not k.riding)
-	elif not on and Vector2(wp.x - g.x, wp.z - g.y).length() < PORTTI_R:
+	elif not on and k.hint == "" and Vector2(wp.x - g.x, wp.z - g.y).length() < PORTTI_R:  # mopon vihje edellä
 		game._hint.text = "Paperitehtaan portti on kiinni. Työnjohtaja on portilla arkisin 6–16."
 
 
@@ -481,8 +481,10 @@ func _vuoro() -> void:
 	var eka := not _lippu("tehdas_vuoro")
 	vuoro_day = game.day
 	vuorot += 1
+	var alkoi: float = game.clock_min
 	game._advance_clock(VUORO_MIN)
 	game.ansio(PALKKA, "rehellinen")
+	var kuuma: bool = float(_t().arvo("kuumuus")) > 0.0
 	game._rikos_event("kuumuus", {"d": KUUMUUS})
 	game.tilat.add("stamina", -0.25)
 	game.tilat.add("nalka", -0.15)
@@ -494,7 +496,32 @@ func _vuoro() -> void:
 	Sfx.play("coin", -4.0)
 	game._save_game()
 	game._talk_box.reply(VUORO_TXT, [game._opt("lopeta", "Lopeta")],
-		"Vuoro %d tehty: +%s mk, kello %s. Kuumuus laskee." % [vuorot, game._eur(PALKKA), game._hhmm(game.clock_min)])
+		"Vuoro %d tehty: +%s mk, kello %s.%s" % [vuorot, game._eur(PALKKA), game._hhmm(game.clock_min), " Kuumuus laskee." if kuuma else ""])
+	_vuoro_pimennys("Päivävuoro rullavarastolla\n%s – %s" % [game._hhmm(alkoi), game._hhmm(game.clock_min)])
+
+
+## Kahdeksan tunnin vuoro mustalla ruudulla: kellonajat näkyvät hetken ja kuva palaa portille (V-628). Vain kuva:
+## vuoron tulos on jo laskettu, ja puhelaatikko odottaa alla.
+func _vuoro_pimennys(teksti: String) -> void:
+	var cl := CanvasLayer.new()
+	cl.layer = 90
+	var musta := ColorRect.new()
+	musta.color = Color.BLACK
+	musta.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cl.add_child(musta)
+	var l := Label.new()
+	l.text = teksti
+	l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 34)
+	l.add_theme_color_override("font_color", Color(0.95, 0.9, 0.78))
+	musta.add_child(l)
+	game.add_child(cl)
+	var tw := cl.create_tween()
+	tw.tween_interval(1.8)
+	tw.tween_property(musta, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(cl.queue_free)
 
 
 func aamu(_at_m: bool) -> String:

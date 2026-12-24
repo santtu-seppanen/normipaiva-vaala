@@ -98,6 +98,9 @@ pelaajan repliikki), ILMEPELI-rivit, kuvat `_1_kupla_peli`, `_1_kupla_lahi`, `_2
 `tools/testit/aja.sh tscn tools/testit/ilmeet_hahmot.tscn`: sivuhahmojen kasvot (49 hahmoa pelin omista ulkonäöistä:
 kasvot avaimesta `kuka`, tunnus, muotoavaimet, hampaat), HAHMO-rivit ja lähikuvien koonnit `koonti_1.png` ja `koonti_2.png`.
 
+`tools/testit/aja.sh tscn tools/testit/nilkka_kuvat.tscn [--ilman]`: paljas sääri jatkuu sukan sisään ilman rakoa kahdeksalla hahmolla
+(mummot, shortsit) seistessä ja kävellessä; NILKKA-rivit kertovat raon pikseleinä.
+
 `tools/testit/aja.sh --kiintea tscn tools/testit/sulkeisasennot.tscn [--vain=hoikka]`: sulkeisjärjestyksen asennot ja liikkeet
 (`scripts/sulkeis.gd`, [sulkeisjarjestys.md](sulkeisjarjestys.md)) kolmella vartalolla (hoikka, pelaaja, portin vartiomies): asento, lepo, käännökset, lähtöaskel,
 tahtimarssi ja pysähdys mitataan verkon pinnasta (kantojen väli, pohjat maassa, nyrkin rako reiteen, peukalo, käsien
@@ -1013,6 +1016,10 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   `load_data`:lle `clear.maa`-funktion (Vaala ja Neittävä `h`, Kajaani `h`, mökki `ground_h`): yli 0,3 m:n ero siirretään
   pintaan ja yli 2,5 m:n ero (rakennettu kohta) raivataan, n. 0,1 s / 200 000 puuta. Tarkistus: `scene mokkikartta`
   (`MOKKIKARTTA metsä`) ja `kajaani_kuvat --vain=pato` (`KAJAANI puut`), kumpikin 0 tyveä irti.
+- Kajaanin maaston tarkkuustasot (`scripts/kajaani.gd _build_terrain`, `_harva_maasto`, 2026-12-24): lohko on tarkka (4 m) alle 360 m:n
+  päässä ja harva (16 m) sen takana. Lohkon molemmilla tasoilla on sama `custom_aabb`, joten taso vaihtuu yhdellä kertaa eivätkä ne
+  piirry päällekkäin. Harvan pinnan kulmat lasketaan tarkan alle (enintään 1 m), muuten se nousee nurmen ja katujen läpi.
+  Jos lohkojen laskenta muuttuu, nosta `CACHE_VERSION`.
 - Puiden tarkkuustasot (`scripts/forest.gd`, 2026-12-01): lohkojen `visibility_range` mitataan kamerasta lohkon AABB:n
   keskipisteeseen, ja AABB oli kiinteästi y -60...140 m (keskipiste 40 m). Kajaanissa (maa 125-175 m, N2000) keskipiste oli
   yli 100 m puiden alla, joten lähitason lohko piiloutui jo n. 85 m:n vaakaetäisyydellä, eikä sen alle 80 m:n puita
@@ -1765,6 +1772,17 @@ kerran), kyyti lavalle Siitarista ja valssi (Helena parina), kunnan rajan esto k
 kutsuttu pääsee yli), Paapelin vierailu (tynnyrisauna, Santtu), huumemyynnin
 varoitus ja lähtö, kirje, lupaus ja tallennus. Kuvat `_siitari`, `_lahella`, `_duetto`, `_kyyti`, `_valssi`, `_paapeli`,
 `_paapeli_sauna`.
+
+`--scene=kartat` (`tools/testit/kartat.gd`): paperikartat avattaessa ja Kajaanin autot ajoradalla. `--scene=sade`
+(`tools/testit/sade.gd`): sade ei tule katon alle.
+
+`--scene=puhekamera` (`tools/testit/puhekamera.gd`): keskustelun kuvakulma ulkona ja viestien odotus puheikkunan yli.
+
+`--scene=vili` (`tools/testit/vili.gd`): Vilin tieverkko, ajo tiellä, pysähtyminen, puhe ja kuvat. `tscn tools/testit/valinnat.tscn`:
+valintaruutujen ulkoasu ja nuolinäppäimet ilman koko peliä.
+
+`--scene=aamut` (`tools/testit/aamut.gd`): Kajaanin aamut (hotellin lappu, eväsviesti), etäisyys Siitariin sivuteiltä,
+tervehdykset kellon mukaan ja juhannuskokon kuvat.
 
 `--scene=tarina_kamppa` (`tools/testit/tarina_kamppa.gd`): luku 6 Oma kämppä. Kajaanin lukko näytöksessä II (juna,
 linja-auto, taksiretki; testin Kajaani-ohitus `_kajaani_testi` pois vain tässä), tarjoukset vasta luvun 4 jälkeen, Santun

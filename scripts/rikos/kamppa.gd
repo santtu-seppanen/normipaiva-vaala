@@ -284,6 +284,7 @@ func jaakaappi() -> String:
 
 
 func hello(who: String) -> String:
+	_pois_kysytty = false
 	match who:
 		"puhelin_helena":
 			return HELENA_SOITTO[0]
@@ -301,6 +302,18 @@ func hello(who: String) -> String:
 	return ""
 
 
+var _pois_kysytty := false  # "muutan pois" valittu: seuraavaksi vahvistus
+
+
+## Poismuuton rivi, tai sen vahvistus (peruminen ensin, jotta valmiiksi valittu rivi ei vie kämppää).
+func _pois_rivit(o: Array, teksti: String) -> void:
+	if _pois_kysytty:
+		o.push_front(game._opt("kamppa_pois_varma", "Joo, muutan pois."))
+		o.push_front(game._opt("kamppa_jaan", "Eiku mää jään."))
+	else:
+		o.append(game._opt("kamppa_pois", teksti))
+
+
 func options(who: String, o: Array) -> void:
 	match who:
 		"santtu":
@@ -314,19 +327,19 @@ func options(who: String, o: Array) -> void:
 			if koti() and not kalusteet.sanky and kamppa != "gasthaus":
 				o.append(game._opt("kamppa_sanky", "Onko vintillä ylimääräistä sänkyä?"))
 			if kamppa == "kiertotie":
-				o.append(game._opt("kamppa_pois", "Muutan pois Kiertotieltä."))
+				_pois_rivit(o, "Muutan pois Kiertotieltä.")
 		"gasthaus":
 			if tarjolla():
 				o.append(game._opt("kamppa_gasthaus", "Huone viikoksi (40 mk käteisellä)", game.money >= float(KAMPAT.gasthaus.vuokra),
 					"%s mk puuttuu" % game._eur(float(KAMPAT.gasthaus.vuokra) - game.money)))
 			if kamppa == "gasthaus":
 				o.append(game._opt("kamppa_huone", "Mene huoneeseen"))
-				o.append(game._opt("kamppa_pois", "Luovutan huoneen."))
+				_pois_rivit(o, "Luovutan huoneen.")
 		"mopopojat":
 			if tarjolla() and asema_ehto():
 				o.append(game._opt("kamppa_asema", "Ota aseman yläkerta (ilmainen, laatikot jää)"))
 			if kamppa == "asema":
-				o.append(game._opt("kamppa_pois", "Muutan pois aseman yläkerrasta."))
+				_pois_rivit(o, "Muutan pois aseman yläkerrasta.")
 		"kauppias":
 			if koti() and _k_market() and (not kalusteet.jaakaappi or not kalusteet.poyta):
 				o.append(game._opt("kamppa_taulu", "Ilmoitustaulun ilmoitukset"))
@@ -347,6 +360,8 @@ func options(who: String, o: Array) -> void:
 
 
 func choose(id: String) -> bool:
+	if id != "kamppa_pois":
+		_pois_kysytty = false  # muu valinta peruu vahvistuksen
 	match id:
 		"kamppa_kysy":
 			if float(_t().arvo("luottamus")) >= SUOSITUS_RAJA:
@@ -378,7 +393,14 @@ func choose(id: String) -> bool:
 			game._talk_box.close()
 			game._kamppa_ovi()
 			return true
-		"kamppa_pois":
+		"kamppa_pois":  # vahvistus: viikon vuokra menee ja peli tallentuu (V-632)
+			_pois_kysytty = true
+			game._talk_box.reply("Oikeesti? Viikon vuokra ei tuu takasin.", game._talk_options(), "Muutto pois: vahvista tai peru.")
+			return true
+		"kamppa_jaan":
+			game._talk_box.reply("No niin. Koti on koti.", game._talk_options())
+			return true
+		"kamppa_pois_varma":
 			var r4 := muuta_pois()
 			game._talk_box.reply(r4, game._talk_options(), "Koti on taas Santun mökki Paapelissa.")
 			return true

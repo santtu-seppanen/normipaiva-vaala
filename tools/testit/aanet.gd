@@ -283,7 +283,15 @@ func _napit() -> void:
 	_ok(laske.call() != ms, "seuraava viesti naputtaa taas")
 	await _s(0.8)
 
-	# Keskusteluikkuna: rivin vaihto, valinta ja numeronäppäin.
+	# Moottorin silmukka solmuun, joka ei ole vielä puussa (Kajaanin rakennus taustalla, V-639): soi, kun solmu liitetään.
+	var irti := Node3D.new()
+	var mo: AudioStreamPlayer3D = preload("res://scripts/moottori.gd").silmukka(irti, "bussi", -40.0)
+	add_child(irti)
+	await _s(0.1)
+	_ok(mo.playing, "puun ulkopuolella luotu moottori soi liitoksen jälkeen")
+	irti.queue_free()
+
+	# Keskusteluikkuna: rivin vaihto, ja valinta.
 	var box: CanvasLayer = preload("res://scripts/dialogue_box.gd").new()
 	add_child(box)
 	box.open("Testi", Color.WHITE, "", [{"id": "a", "text": "Yksi"}, {"id": "b", "text": "Kaksi"}, {"id": "c", "text": "Ei", "enabled": false}])
@@ -302,7 +310,7 @@ func _napit() -> void:
 	box.queue_free()
 	await _s(0.3)
 
-	# Valikko: hiiri rivin päälle, painallus ja numeronäppäin.
+	# Valikko: hiiri rivin päälle, painallus ja E.
 	var menu = preload("res://scripts/menu.gd").new()
 	add_child(menu)
 	menu._clear()
@@ -320,10 +328,12 @@ func _napit() -> void:
 	await _s(0.4)
 	menu.visible = true
 	var ev := InputEventKey.new()
-	ev.physical_keycode = KEY_1
+	ev.physical_keycode = KEY_E
+	(menu._box.get_child(0) as Button).grab_focus()
+	await _s(0.4)
 	ev.pressed = true
 	menu._unhandled_input(ev)
-	_ok(_nappi_soi() == ["valinta"] and painettu == [1, 0], "valikko: numeronäppäin (%s, %s)" % [_nappi_soi(), painettu])
+	_ok(_nappi_soi() == ["valinta"] and painettu == [1, 0], "valikko: E (%s, %s)" % [_nappi_soi(), painettu])
 	menu.queue_free()
 	await _s(0.4)
 

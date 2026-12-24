@@ -79,6 +79,11 @@ func _jumi(now: int) -> void:
 	print("ENNAKKO jumi %d ms (%.1f s), process %d ms, fysiikka %d ms" % [now - t_prev, (now - t0) / 1000.0,
 		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
 
+## Valikon nappi järjestysnumerolla (-1 = viimeinen).
+func _paina(menu: Node, i: int) -> void:
+	var napit: Array = menu._box.get_children().filter(func(c: Node) -> bool: return c is Button and not c.is_queued_for_deletion())
+	(napit[i] as Button).pressed.emit()
+
 func _process(_d: float) -> bool:
 	var now := Time.get_ticks_msec()
 	if not is_instance_valid(main):  # UUSI: kohtaus ladattiin uudelleen
@@ -143,14 +148,14 @@ func _process(_d: float) -> bool:
 		painettu = true
 		t_painettu = now
 		print("ENNAKKO painetaan Jatka, lataa %s, odottaa valintaa %s" % [menu.lataa, menu.odottaa_valintaa])
-		(menu._num_cbs[0] as Callable).call()
+		_paina(menu, 0)
 	# LOPETA=1: "Lopeta" kesken taustarakennuksen (peli sulkeutuu vaiheen jälkeen). UUSI=1: "Uusi peli" ja vahvistus
 	# kesken latauksen (kohtaus ladataan uudelleen vasta, kun lataus on valmis, ja alkuvideo alkaa).
 	if not painettu and t_valikko >= 0 and now - t_valikko > 2500 and t_valmis < 0:
 		if OS.get_environment("LOPETA") != "":
 			painettu = true
 			print("ENNAKKO painetaan Lopeta %d ms, taustarakennuksia %d" % [now - t0, load("res://scripts/taustarakennus.gd").kaynnissa])
-			(menu._num_cbs[menu._num_cbs.size() - 1] as Callable).call()
+			_paina(menu, -1)
 		elif OS.get_environment("UUSI") != "":
 			painettu = true
 			var looks: Variant = load("res://scripts/looks.gd")
@@ -158,7 +163,7 @@ func _process(_d: float) -> bool:
 			looks.hat = "stetson"
 			menu._confirm_new()
 			t_painettu = now
-			(menu._num_cbs[0] as Callable).call()
+			_paina(menu, 0)
 			print("ENNAKKO painettu Uusi peli ja vahvistus %d ms, odottaa %s" % [now - t0, menu._odottava.is_valid()])
 	if painettu and t_valmis < 0 and now - t_valikko > 1600:
 		_kuva("odotus")

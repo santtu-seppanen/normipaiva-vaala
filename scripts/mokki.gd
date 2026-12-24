@@ -2285,6 +2285,14 @@ func _build_lake_and_dock() -> void:
 
 # --- Päärakennus ---------------------------------------------------------------
 
+## Katon alla ei sada (V-634): pisara (kaisua.gd _rain) katoaa osuessaan laatikkoon. c ja koko rungon kehyksessä.
+static func _sadesuoja(runko: Node3D, c: Vector3, koko: Vector3) -> void:
+	var s := GPUParticlesCollisionBox3D.new()
+	s.size = koko
+	s.position = c
+	runko.add_child(s)
+
+
 func _build_cottage() -> void:
 	var l := 9.4
 	var d := 5.0
@@ -2338,6 +2346,7 @@ func _build_cottage() -> void:
 		B.mesh(body, gable, Vector3(sxg * (l / 2.0 + 0.02), found_h + wall_h + rise / 2.0, 0), white, Vector3(0, 90, 0))
 	# Kuistin tasainen lippakatto tolppien varassa.
 	B.mesh(body, B.boxm(Vector3(l + 0.4, 0.08, porch_d + 0.4)), Vector3(0, found_h + wall_h + 0.04, deck_z), roof_col)
+	_sadesuoja(body, Vector3(0, 0.95, -porch_d / 2.0), Vector3(l + 0.4, 4.0, d + porch_d + 0.7))
 	# Rännit molempien räystäiden alla (takaräystään ränni putsataan tikkailta, ranni_game.gd).
 	for sz in [-1.0, 1.0]:
 		var gz: float = sz * (d / 2.0 + 0.35)
@@ -2531,6 +2540,7 @@ func _build_summer_kitchen() -> void:
 			B.mesh(katos, B.cyl(0.07, 0.08, 2.2, 8), Vector3(px, 1.1, pz), post)
 	var kroof := B.mesh(katos, B.boxm(Vector3(3.6, 0.06, 3.4)), Vector3(-0.1, 2.25, 0), dark_roof)
 	kroof.rotation.z = 0.12
+	_sadesuoja(katos, Vector3(-0.1, 0.2, 0), Vector3(3.6, 4.0, 3.4))
 	# Offset-savustin (savustin.gd): kammio, laatikkotulipesä pannuineen ja piippu katon läpi.
 	savustin = Savustin.new()
 	savustin.position = Vector3(0.2, 0, -0.9)
@@ -2661,6 +2671,7 @@ func _build_savusauna() -> void:
 	var roof := PrismMesh.new()
 	roof.size = Vector3(w + 1.0, rise, d + ter + 0.7)
 	_sauna_roof.append(B.mesh(sauna, roof, Vector3(0, wall_h + rise / 2.0, ter / 2.0), roof_col))
+	_sadesuoja(sauna, Vector3(0, 0.5, ter / 2.0), Vector3(w + 1.0, 4.0, d + ter + 0.7))
 	# Päätykolmiot: saunan etuseinän yläpuolella (terassin puolelta näkyvä) ja järvenpuoleinen päätylauta.
 	var gable := PrismMesh.new()
 	gable.size = Vector3(w + 0.18, rise - 0.05, 0.14)
@@ -3317,6 +3328,7 @@ func _build_huussi() -> void:
 	var roof := PrismMesh.new()
 	roof.size = Vector3(1.6, 0.45, 1.6)
 	B.mesh(hu, roof, Vector3(0, 2.32, 0), Color(0.2, 0.2, 0.22))
+	_sadesuoja(hu, Vector3(0, 0.5, 0), Vector3(1.6, 3.8, 1.6))
 	B.mesh(hu, B.boxm(Vector3(0.8, 1.85, 0.04)), Vector3(0, 0.95, 0.67), red.lightened(0.08))  # ovi
 	for side in [-1.0, 1.0]:  # sydän: kaksi palloa ja kärki
 		B.mesh(hu, B.sphere(0.055, 8), Vector3(side * 0.045, 1.62, 0.69), Color(0.05, 0.04, 0.04))
