@@ -1424,7 +1424,10 @@ func _process(delta: float) -> void:
 			tilat.add("humala", -0.002 * delta)
 			tilat.add("stressi", 0.004 * delta)
 			siitari_int.bar_closed = not is_open("siitari")
-			siitari_int.set_helena(rikos_osa("helena").siitarissa() and _pitsa == null, Cutscene.HELENA)  # luku 5
+			# Luku 5. Kesken keskustelun Helena pysyy paikallaan, vaikka valinta veisi hänet pois (lupaus): muuten
+			# _talk_watch sulki keskustelun, eikä vastausta ehtinyt lukea.
+			var helena_puhuu: bool = _talk_box.is_open() and _talk_who == "helena"
+			siitari_int.set_helena((rikos_osa("helena").siitarissa() or helena_puhuu) and _pitsa == null, Cutscene.HELENA)
 			if not siitari_int.in_hotel() and not siitari_int.busy:  # hotellin vastaanotto on aina auki
 				_closing_logic("siitari", "Baarimikko: \"Valomerkki! Viimeiset tilaukset, ja sitten ulos.\"",
 					func() -> void:
