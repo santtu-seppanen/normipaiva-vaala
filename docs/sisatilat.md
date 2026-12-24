@@ -43,7 +43,7 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 
 "Työn alla" -rivin huoneet tulevat mainiin omina PR:inään: niitä ei tarvitse aloittaa.
 
-### Tekemättömät huoneet (V-683)
+### Tekemättömät huoneet (V-685)
 
 Nämä huoneet on rakennettu suoraan minipelin tai kohtauksen skriptiin laatikoista (`B.boxm`) ilman kalustekirjastoja. Kartoitettu 2026-12-24
 koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttävät ruudun koko pelin ajan ja ovat pelkistetyimpiä.
