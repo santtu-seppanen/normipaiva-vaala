@@ -110,22 +110,34 @@ func _fit() -> void:
 			muut += _korkeus(l, w)
 			osia += 1
 	muut += VALI * osia  # listan kanssa osia on yksi enemmän, joten välejä on yhtä monta
-	var riveja := ceili(_rows.size() / float(palstat))
 	var avail := _root.size.y - 16.0 - 16.0 - PAD * 2.0 + 6.0  # 16 px marginaali ylä- ja alareunaan
 	var fs := ROW_FS
 	if not _rows.is_empty():
 		var font := _rows[0].get_theme_font("font")
-		while fs > MIN_FS and muut + riveja * (font.get_height(fs) + RIVIVALI) > avail:
+		var tekstin_l := w / palstat - Tyyli.OSOITIN - 12.0
+		var per := ceili(_rows.size() / float(palstat))
+		var rivit := func(t: String, koko: int) -> int:  # leveämpi rivi (syy mukana) rivittyy kahdelle, ei kutistu lukukelvottomaksi (V-663)
+			return 2 if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, koko).x > tekstin_l else 1
+		var korkein := func(koko: int) -> float:  # korkeimman palstan korkeus
+			var paras := 0.0
+			for p in palstat:
+				var h := 0.0
+				for i in range(p * per, mini((p + 1) * per, _rows.size())):
+					h += float(rivit.call(_rows[i].text, koko)) * font.get_height(koko) + RIVIVALI
+				paras = maxf(paras, h)
+			return paras
+		while fs > MIN_FS and muut + float(korkein.call(fs)) > avail:
 			fs -= 1
-		var rivi := font.get_height(fs)
-		muut += riveja * (rivi + RIVIVALI)
-		for r in _rows:  # palstaa leveämpi rivi yksin pienemmällä
+		muut += korkein.call(fs)
+		for r in _rows:
 			var oma := fs
-			while oma > MIN_FS and font.get_string_size(r.text, HORIZONTAL_ALIGNMENT_LEFT, -1, oma).x > w / palstat - Tyyli.OSOITIN - 12.0:
-				oma -= 1
+			while oma > MIN_FS and font.get_multiline_string_size(r.text, HORIZONTAL_ALIGNMENT_LEFT, tekstin_l, oma).y > font.get_height(oma) * 2.2:
+				oma -= 1  # kahdellekaan riville mahtumaton
 			r.add_theme_font_size_override("font_size", oma)
+			r.add_theme_constant_override("line_spacing", 0)
+			r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			r.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			r.custom_minimum_size = Vector2(w / palstat, rivi)
+			r.custom_minimum_size = Vector2(w / palstat, float(rivit.call(r.text, fs)) * font.get_height(fs))
 	_panel.offset_left = -w / 2.0 - PAD
 	_panel.offset_right = w / 2.0 + PAD
 	_panel.offset_bottom = -64.0 if muut <= avail - 48.0 else -16.0

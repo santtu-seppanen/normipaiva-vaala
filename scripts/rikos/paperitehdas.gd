@@ -319,7 +319,7 @@ func tick_kajaani(_e: bool) -> void:
 	var pp: Vector3 = k.to_local(_pollanen.global_position)  # Kajaanin koordinaatit kuten kävelijä
 	if on and Vector2(wp.x - pp.x, wp.z - pp.z).length() < PUHE_R:
 		game._talk_hint("tyonjohtaja", _pollanen, not k.riding)
-	elif not on and Vector2(wp.x - g.x, wp.z - g.y).length() < PORTTI_R:
+	elif not on and k.hint == "" and Vector2(wp.x - g.x, wp.z - g.y).length() < PORTTI_R:  # mopon vihje edellä
 		game._hint.text = "Paperitehtaan portti on kiinni. Työnjohtaja on portilla arkisin 6–16."
 
 
