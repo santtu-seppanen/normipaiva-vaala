@@ -1,5 +1,5 @@
 extends Node3D
-## Mökin sisätila (Airbnb-ilmoituksen kuvien mukaan, noin 1,5x mitoitettuna pelattavuuden vuoksi): avokeittiö ja
+## Mökin sisätila (vuokrailmoituksen kuvien mukaan, noin 1,5x mitoitettuna pelattavuuden vuoksi): avokeittiö ja
 ## ruokailutila (pitkä pöytä penkkeineen, vuodesohvat, TV, kivitakka), makuuhuone violetteine kerrossänkyineen, kylpyhuone suihkuineen
 ## ja sisäsauna sekä Santun PA-laitteet (kaiuttimet jalustoilla, mikseri pöydän päässä, pääte lattialla). Erillinen tasku kuten kaupan sisätila: kuistin ovelta sisään (main.gd _enter_mokki), kävely
 ## player_walker.gd:llä ylhäältä kuvattuna, katto pois. Toiminnot ilmoitetaan acted-signaalilla (tilavaikutukset
@@ -9,6 +9,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kalusteet.gd")
+const Pontto := preload("res://scripts/pontto.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Mokki := preload("res://scripts/mokki.gd")
@@ -64,7 +65,7 @@ const SANTTU_IN_LINES := [
 	"Sisäsauna on sähköllä... ei kun puulla. Savusauna pihalla on se oikea.",
 	"Takka vetää hyvin, kunhan muistaa avata pellin.",
 	"Vesi ja sähkö on, mitä muuta ihminen tarvii?",
-	"Superhost, viides vuosi. Arvosteluja ei vielä yhtään, mutta tulee, tulee.",
+	"Viides vuosi vuokraisäntänä. Vieraskirja on vielä tyhjä, mutta täyttyy se.",
 	"PA-kamat on vanhoilta keikoilta. Pääte päälle viimeisenä, muista se.",
 ]
 const SANTTU_PA_LINES := [
@@ -117,6 +118,7 @@ var _tv_screen: MeshInstance3D
 ## PA: päällä (onnistunut kytkentä), minipeli käynnissä (busy), kaiuttimien soittimet ja päällä näkyvät osat.
 var pa_on := false
 var busy := false
+var wc_node: Node3D  # pesuhuoneen pönttö (pontto.gd): vessapeli (wc_game.gd) lisätään tämän lapseksi
 var radio_hint := ""  # main.gd: radion vihje (MM-finaali 1995, mm_radio_game.gd)
 var radio: Node3D  # transistoriradio pöydän itäpäässä
 var radio_ant: Node3D  # teleskooppiantennin nivel (kiertyy y-akselin ympäri)
@@ -260,6 +262,8 @@ func _build_portal_view() -> void:
 	portal_extras = Node3D.new()
 	portal_extras.name = "IkkunaNakyma"
 	add_child(portal_extras)
+	if wc_node != null:  # vessapelin kamera on huoneen sisällä silmien korkeudella: katto ja seinien yläosat näkyviin
+		(wc_node.get_meta("wc") as Dictionary)["nayta"] = [portal_extras]
 	var panel := PANEL
 	var depth := HALF.y - BACK
 	# Katto (varjostaa huoneen auringolta): vaalea paneelikatto, ja matalien seinien yläosat seinän korkeuteen.
@@ -1449,41 +1453,29 @@ func _build_bath_sauna() -> void:
 	for b: Array in [[0.0, Color(0.2, 0.45, 0.8), 0.18], [0.1, Color(0.95, 0.85, 0.2), 0.15], [-0.1, Color(0.9, 0.35, 0.5), 0.2]]:
 		_osa(B.cyl(0.026, 0.03, b[2], 12), Vector3(sx - 0.06, 1.156 + b[2] / 2.0, sz - 0.38 + b[0]), K.emali(b[1]))
 	var glass := B.mesh(self, B.boxm(Vector3(1.1, 2.0, 0.03)), Vector3(HALF.x - 0.6, 1.0, SHOWER_Z), Color.WHITE)
+	glass.name = "Suihkulasi"
 	var gm := StandardMaterial3D.new()
 	gm.albedo_color = Color(0.8, 0.9, 0.95, 0.35)
 	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass.material_override = gm
-	_osa(B.boxm(Vector3(0.025, 2.0, 0.04)), Vector3(HALF.x - 1.14, 1.0, SHOWER_Z), K.kromi())
+	var lasin_lista := _osa(B.boxm(Vector3(0.025, 2.0, 0.04)), Vector3(HALF.x - 1.14, 1.0, SHOWER_Z), K.kromi())
 	var gb := StaticBody3D.new()
 	gb.position = Vector3(HALF.x - 0.6, 0, SHOWER_Z)
 	gb.add_child(B.box_shape(Vector3(1.1, WALL_H, 0.05), Vector3(0, WALL_H / 2.0, 0)))
 	add_child(gb)
 	_osa(B.boxm(Vector3(0.7, 0.008, 0.45)), Vector3(5.35, 0.034, -4.15), K.kangas(Color(0.25, 0.45, 0.7), 1, Color(0.9, 0.92, 0.95),
 		Color(0.2, 0.35, 0.6), 0.06))  # kylpymatto
-	# Pönttö suihkuseinän takana, istumasuunta suihkuun päin (-Z): jalka, allas, istuinrengas, nostettu kansi, säiliö
-	# vetonappeineen; paperiteline seinällä, peili ja pyyhkeet.
-	var wc := Node3D.new()
+	# Pönttö suihkuseinän takana, istumasuunta suihkuun päin (-Z): IDO-mallinen lattiapönttö (pontto.gd), paperiteline
+	# seinällä polven kohdalla, vessaharja ja poljinroskis; peili ja pyyhkeet. Minipeli (wc_game.gd) lisätään wc_node:n
+	# lapseksi ja lukee mitat sen metasta "wc".
+	var wc := Pontto.tee_kalustettu(0.445)  # sisäseinän pinta: HALF.x - 0.105
 	wc.position = Vector3(HALF.x - 0.55, 0, SHOWER_Z + 0.9)  # pois päin suihkusta, tilaa saaville takana
+	wc.rotation.y = PI  # mallin etupuoli (+Z) suihkuun päin
 	add_child(wc)
-	var posl := K.emali(Color(0.97, 0.97, 0.96))
-	var jalka := _osa(B.cyl(0.12, 0.15, 0.3, 18), Vector3(0, 0.15, 0.02), posl, Vector3.ZERO, wc)
-	jalka.scale = Vector3(1.0, 1.0, 1.3)
-	var allas := _osa(B.cyl(0.19, 0.15, 0.12, 20), Vector3(0, 0.34, -0.05), posl, Vector3.ZERO, wc)
-	allas.scale = Vector3(1.0, 1.0, 1.25)
-	var rengas := _osa(B.cyl(0.195, 0.195, 0.025, 20), Vector3(0, 0.4125, -0.05), K.emali(Color(0.95, 0.95, 0.93)), Vector3.ZERO, wc)
-	rengas.scale = Vector3(1.0, 1.0, 1.25)
-	var aukko := _osa(B.cyl(0.13, 0.13, 0.004, 18), Vector3(0, 0.427, -0.06), K.emali(Color(0.55, 0.62, 0.65)), Vector3.ZERO, wc)
-	aukko.scale = Vector3(1.0, 1.0, 1.3)
-	_osa(B.boxm(Vector3(0.36, 0.44, 0.025)), Vector3(0, 0.64, 0.16), K.emali(Color(0.95, 0.95, 0.93)), Vector3(3, 0, 0), wc)
-	_osa(B.boxm(Vector3(0.4, 0.38, 0.17)), Vector3(0, 0.6, 0.27), posl, Vector3.ZERO, wc)
-	_osa(B.boxm(Vector3(0.42, 0.03, 0.19)), Vector3(0, 0.805, 0.27), posl, Vector3.ZERO, wc)
-	_osa(B.cyl(0.025, 0.025, 0.012, 12), Vector3(0, 0.826, 0.27), K.kromi(), Vector3.ZERO, wc)
-	var wb := StaticBody3D.new()
-	wb.add_child(B.box_shape(Vector3(0.4, 0.8, 0.6), Vector3(0, 0.4, 0.05)))
-	wc.add_child(wb)
-	var pp := Vector3(HALF.x - 0.105, 0.68, SHOWER_Z + 1.25)
-	_osa(B.boxm(Vector3(0.03, 0.03, 0.14)), pp + Vector3(-0.015, 0.06, 0), K.kromi())
-	B.mesh(self, B.cyl(0.055, 0.055, 0.1, 16), pp + Vector3(-0.08, 0.0, 0), Color(0.97, 0.97, 0.95), Vector3(90, 0, 0))
+	wc_node = wc
+	# Vessapelin kamera: istuessa edestä suihkun puolelta (lasi ja sen lista piiloon pelin ajaksi), seistessä sivulta
+	# pesuhuoneen puolelta saunan seinälinjan etupuolelta.
+	(wc.get_meta("wc") as Dictionary).merge({"edessa": [glass, lasin_lista], "kamera_z": 1.9, "kamera_taka": 0.3}, true)
 	_puu(Vector3(0.015, 0.66, 0.56), Vector3(HALF.x - 0.1125, 1.5, SHOWER_Z + 0.95), Color(0.45, 0.3, 0.18))
 	_osa(B.boxm(Vector3(0.01, 0.6, 0.5)), Vector3(HALF.x - 0.125, 1.5, SHOWER_Z + 0.95), K.peili())
 	# Saunan oven vieressä puupenkki pesuvateineen; pyyhkeet koukuissa saunan päätyseinällä pöntön takana.

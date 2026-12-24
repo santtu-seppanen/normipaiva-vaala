@@ -206,7 +206,7 @@ const SIDE := [
 	{"id": "pontikka", "title": "Pontikkaa kuusikossa", "text": "Joku keittää mökin metsässä pontikkaa. Pannun savun näkee ilmasta: etsi keittäjä ja osta pullo.",
 		"known": "flag:pontikka_found|first:korpikalle", "done": "first:korpikalle",
 		"idea": "Ilmakuvassa kuusikosta nousi savua. Joku keittää siellä pontikkaa!"},
-	{"id": "drooni", "title": "Mökki ilmasta", "text": "Kuvauskopterilla ilmakuvat kylän kohteista.",
+	{"id": "drooni", "title": "Mökki ilmasta", "text": "RC-helikopterilla ilmakuvat mökin kohteista.",
 		"known": "first:drooni", "done": "flag:drone_all", "progress": "drooni",
 		"idea": "Kopteri lentää! Tällä sais koko kylän ilmasta. Kuvat talteen."},
 	{"id": "hanhikiven_rajakivi", "title": "Hanhikiven rajakivi", "text": "Pyhäjoen Hanhikivestä sanotaan, että se oli ennen rajamerkki ja joku siirsi sen. Kukaan ei tiedä, kuka.",

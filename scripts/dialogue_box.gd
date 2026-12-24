@@ -278,7 +278,7 @@ func _refresh() -> void:
 					_refresh())
 			_list.get_child(i / ceili(_options.size() / float(palstat))).add_child(row)
 			_rows.append(row)
-		_help.text = Tyyli.ohje("valitsee", "lopettaa")
+		_help.text = Tyyli.ohje("valitsee", "lopettaa", _options.size())
 	_fit.call_deferred()
 
 

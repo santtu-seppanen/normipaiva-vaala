@@ -190,7 +190,10 @@ func enter() -> void:
 	S.paivita_taivas(_ikkunat, S.kello_min(self))
 	if _kello != null:
 		S.aseta_kello(_kello, S.kello_min(self))
-	say(bartender, ENTER_LINES[kind])
+	var terve: String = ENTER_LINES[kind]
+	if get_parent().has_method("kellon_mukaan"):  # main.gd: "Iltaa" päivällä "Päivää"
+		terve = get_parent().kellon_mukaan(terve)
+	say(bartender, terve)
 	musiikki.aloita()
 	if stage_snake != null:
 		stage_snake.new_show()  # esitys alkaa alusta: yläosa päällä, riisuminen STRIP_AT:n jälkeen

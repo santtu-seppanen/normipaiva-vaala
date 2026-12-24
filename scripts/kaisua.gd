@@ -36,6 +36,7 @@ signal legend(id: String)
 ## sato = isäntä haistaa ohraa kuivurilla (maatila_sato), kylvö = rivit pellon laidalta (maatila_kylvot).
 const LEGEND_KIND := {"latoon": "heina", "kuivuri": "sato", "kylvo": "kylvo"}
 signal food_eaten
+signal pirtissa(rivi: String)  # ruoka syötiin pirtissä (ei talkoopöydässä pihalla): emännän repliikki kohtaukseen
 signal beers_given(n: int)
 signal mount(vehicle: Node3D)
 signal dismount(vehicle: Node3D, pos: Vector3)
@@ -1620,7 +1621,7 @@ func _guide_update(delta: float) -> String:
 		return ""
 	var nm := String(info.name).to_lower()
 	if d >= HITCH_D:
-		return "Peruuta %s kohdalle: %s m (nuoli)" % [nm, String.num(d, 1).replace(".", ",")]
+		return "Peruuta %s kohdalle: %s m (nuoli)" % [info.gen, String.num(d, 1).replace(".", ",")]
 	return "Suorista traktori %s linjaan (viiva maassa)" % nm
 
 
@@ -2194,7 +2195,7 @@ func _job_done(pe: Pelto, id: String, bk: Dictionary) -> void:
 			amount = float(PAY[id]) * pe.area / 10000.0
 	var maksu := _pay(amount, "", pe.index)
 	tila.food_due = true
-	var msg := "%s %s!" % [pe.field_name(), JOB_NAMES[id]]
+	var msg := "%s%s %s!" % [pe.field_name(), ":" if id in ["latoon", "kuivuri", "kivet"] else "", JOB_NAMES[id]]
 	if maksu > amount:
 		msg += " Isäntä maksoi %s mk käteen, ei kuittia." % _eur(maksu)
 	elif amount > 0.0:
@@ -2526,13 +2527,16 @@ func _eat() -> void:
 	tila.food_day = day
 	tila.food_due = false
 	food_eaten.emit()
+	var rivi := "Syö nyt, ennen ku jäähtyy."
 	var txt := "Talkooruoka pirtissä: emäntä nosti pöytään lihakeittoa, ruisleipää ja voita, ja perään kahvit ja pullat."
 	if emanta_vastattu and site.texts.has("emanta_elama"):  # ensimmäisellä kerralla emäntä kysyy (main.gd _emanta_kysy)
 		var el: Array = site.texts.emanta_elama
-		txt += " Emäntä: \"%s\"" % el[day % el.size()]
+		rivi = el[day % el.size()]
+		txt += " Emäntä: \"%s\"" % rivi
 	if tila.beer_due > 0:
 		var n := tila.beer_due
 		tila.beer_due = 0
 		beers_given.emit(n)
 		txt += " Isäntä kantoi saunakaljat (%d) eteisestä: \"Ne on ansaittu.\"" % n
 	message.emit(txt, 6.0)
+	pirtissa.emit(rivi)

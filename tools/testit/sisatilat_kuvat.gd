@@ -380,6 +380,8 @@ func _paikka(id: String) -> void:
 			s.enter("Vaala")
 		else:
 			s.enter()
+	if s.has_method("set_board"):  # linja-autoasema: main.gd täyttää taulun, testissä esimerkkirivit
+		s.set_board("14.10  Oulu (Vaala)       1\n14.35  Sotkamo            3\n15.05  Kuhmo              2\n15.40  Iisalmi            4")
 	for i in 6:
 		await get_tree().process_frame
 	var valot := s.find_children("*", "Light3D", true, false).size()

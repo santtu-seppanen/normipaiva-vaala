@@ -125,6 +125,31 @@ tölkkiä oikeassa ja pulloa vasemmassa kädessä.
 millimetreinä) vanhalla ja sivuavalla mallilla; lähikuvat kämmenen, rystysten ja varren pään suunnasta, jaosten raot (VARSI) ja
 nivelten koukistus (TAIVUTUS). Varteen painunut jaos tai yli 6 mm irti jäänyt sormenpää on TESTI VIKA.
 
+## Kantaminen
+
+`scripts/kanto.gd`: esine, jota animaation käsi veisi vartalon läpi. Esine on hahmon lapsi hahmon avaruudessa, ja kädet viedään siihen IK:lla.
+
+- `Kanto.ota(hahmo, "sanko" | "halot", esine)` ja `Kanto.irti(hahmo)`; pelaajalla `on_foot.set_held(esine, {"kanto": laji})`. Sanko on
+  sangon puukahvasta `Ote.tartu`-otteessa kyljen ulkopuolella. Halkosyli on avoimilla kämmenillä vatsan edessä: etäisyys mitataan vatsan
+  pinnasta ja ranteen korkeus käden pinnasta. Halot ovat 33 cm, jotta ranteet mahtuvat niiden päiden ulkopuolelle.
+- `Kanto.tyonna(hahmo, aisa)` joka ruutu: leikkurin työntöaisa kahdella kädellä (`lawn.gd push_mower`, `AISA`). Kahva pysyy samassa
+  kohdassa pelaajaan nähden ja varret kääntyvät leikkurin kallistuessa rinteessä. Testi oikealla nurmella: `aja.sh scene nurmi_kuvat`.
+- Testi: `tools/testit/aja.sh tscn tools/testit/kanto_kuvat.tscn [--vain=halot] [--asu=farkut]` (läpimenot seistessä ja neljässä kävelyn
+  vaiheessa, kuvat joka suunnasta ja käsistä).
+
+## Omat kädet minipeleissä
+
+`scripts/oma_kadet.gd` (kantaluokka `kota_minigame.gd`, `_omat`): FPS-minipelien työkaluissa näkyvät pelaajan oman hahmon kädet:
+kirves (`chop_game.gd`, oikea käsi liukuu iskussa), saha (`saw_game.gd`), myrkkypurkki (`ampiais_game.gd`), harja (`ranni_game.gd`),
+lapio ja soihtu (`tervahauta_game.gd`). Runko on silmän alla (pää ja jalat piilossa), kädet viedään työkaluun IK:lla ja sormet
+sovitetaan varteen. Laiturin korjauksella (`laituri_game.gd`) on oma toteutuksensa naulan pinsettiotteen takia.
+
+- `ote(käsi, säde, kohta varrella, kierto, kyynär)`: kierto on käden kiertymä varren ympäri. Älä arvaa sitä: lisää työkalun asennot
+  `minipelit_pihatyot.gd _hae`-funktioon ja aja `tools/testit/aja.sh tscn tools/testit/minipelit_pihatyot.tscn --hae --peli=halko`.
+  Haku kokeilee kulmat oikealla hahmolla nivelrajoineen ja tulostaa parhaan `HAKU`-rivinä (hinta 0 = ranne ja paikka tarkalleen).
+- Rungon paikkaa siirtää `siirto` (sahatessa taaemmas, koska kahva käy vatsan edessä).
+- Testi: sama kohtaus ilman `--hae`: käsi saa olla enintään 25 mm otteen paikasta (`KADET`-rivit).
+
 ## Käytössä
 
 - Pelaajan kalja kannolla (`arki.gd istu`) ja kahvikuppi (`santun_hommat.gd held_grip`).

@@ -336,6 +336,7 @@ func _build_players() -> void:
 				# Pelaaja omana itsenään (tukka ja vartalo Looks.PLAYER), mutta Karhun peliasussa ilman lippistä.
 				look.merge({"hair": Looks.PLAYER.hair, "hair_color": Looks.PLAYER_HAIR, "height": Looks.PLAYER.height, "belly": Looks.PLAYER.belly,
 					"sag": Looks.PLAYER.sag, "bulk": Looks.PLAYER.bulk, "shoulders": Looks.PLAYER.shoulders}, true)
+				look.merge(Looks.PLAYER_PARTA, true)
 			var root := Node3D.new()
 			add_child(root)
 			var c: Node3D = Looks.make(root, look)

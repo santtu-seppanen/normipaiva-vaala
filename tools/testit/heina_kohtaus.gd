@@ -52,6 +52,11 @@ func run() -> void:
 		tw += 1
 	var k: Node3D = m.kaisua
 	main.clock_min = 13.0 * 60.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--kello="):  # esim. --kello=0.33: yökohtaus lyhdyn valossa (V-636)
+			main.clock_min = a.substr(8).to_float() * 60.0
+			for i in 10:  # aurinko ja taivas kellon mukaan ennen kohtausta (main.gd _day_rhythm seisoo sen ajan)
+				await get_tree().process_frame
 	var lid := ""
 	for job in k.site.legends:
 		if k.LEGEND_KIND.get(job, "") == laji:

@@ -48,7 +48,7 @@ func open(items: Array, title: String, toiminto := "valitsee") -> void:
 	_items = items
 	_sel = 0
 	_title.text = title
-	_help.text = "↑ ↓ tai rulla selaa   ·   Enter tai %s %s   ·   %s peruu" % [Settings.action_key("interact"), toiminto, Settings.action_key("bell")]
+	_help.text = ("↑ ↓ tai rulla selaa   ·   " if items.size() > 1 else "") + "Enter tai %s %s   ·   %s peruu" % [Settings.action_key("interact"), toiminto, Settings.action_key("bell")]
 	_open_frame = Engine.get_process_frames()
 	visible = true
 	_refresh()
