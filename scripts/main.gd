@@ -1489,7 +1489,11 @@ func _process(delta: float) -> void:
 		_hunger_thought()
 		_mittari_aanet()
 
-	if _msg_time > 0.0:
+	# Puheikkunan aikana viesti odottaa piilossa eikä kulu (V-626): muuten se jäi ikkunan alle ja loppu lukematta.
+	_msg.visible = not _talk_box.is_open()
+	if not _msg.visible:
+		pass
+	elif _msg_time > 0.0:
 		_msg_time -= delta
 		if _msg_time <= 0.0:
 			_msg.text = ""
@@ -10694,11 +10698,14 @@ func _talk_open(who: String, node: Node3D, hello := "") -> void:
 		mokki._bubble_t = 0.0  # pihan kupla (_santtu_chatter, huikkaus) ei jää puheikkunan yläpuolelle
 		mokki._bubble.text = ""
 	CamCtl.free_mouse = true
+	if _msg_time > 1.0 and _msg.text != "":  # kesken jäänyt viesti näytetään loppuun puheen jälkeen
+		_msg_queue.push_front([_msg.text, maxf(_msg_time, 2.0)])
 	_msg.text = ""
 	_msg_time = 0.0
 	if hello == "":
 		hello = kellon_mukaan(_talk_hello(who))
 	_talk_box.open(TALKERS[who][0], TALKERS[who][1], hello, _talk_options(), _talk_open_info(who))
+	_puhekamera_avaa.call_deferred()  # puhelaatikon koko asettuu ensin (dialogue_box.gd _fit)
 	# Santtu huomaa, jos juttelet Sinikan kanssa hänen lähellään.
 
 
@@ -10933,6 +10940,31 @@ func _talk_open_info(who: String) -> String:
 	return ""
 
 
+const Puhekamera := preload("res://scripts/puhekamera.gd")
+var _puhekamera: Puhekamera = null  # keskustelun kuvakulma ulkona (V-627)
+
+
+func _puhekamera_avaa() -> void:
+	await get_tree().process_frame
+	_puhekamera_pois(false)
+	if not _talk_box.is_open() or not is_instance_valid(_talk_node) or not _talk_node.is_inside_tree() or cutscene.busy \
+			or not (state == "ulkona" or state == "in_kajaani" or _in_vaala) or CamCtl.fps or _talk_who == "marjaostaja":
+		return
+	var pk := Puhekamera.new()
+	if pk.avaa(self, _talk_node, _active_walker(), _talk_box._panel.get_global_rect().position.y):
+		_puhekamera = pk
+
+
+func _puhekamera_pois(takaisin := true) -> void:
+	if _puhekamera == null:
+		return
+	_puhekamera.sulje()
+	_puhekamera = null
+	var aw := _active_walker()
+	if takaisin and not cutscene.busy and aw != null and aw.has_method("activate_camera"):
+		aw.activate_camera()
+
+
 ## Keskustelu katkeaa, jos tilanne muuttuu (välianimaatio, tila vaihtui, hahmo meni piiloon tai liian kauas).
 func _talk_watch() -> void:
 	var stop: bool = cutscene.busy or _talk_state_kind() != _talk_kind
@@ -10945,9 +10977,12 @@ func _talk_watch() -> void:
 			stop = Vector2(p.x - q.x, p.z - q.z).length() > 7.0
 	if stop:
 		_talk_box.close()
+	elif _puhekamera != null:
+		_puhekamera.paivita(_talk_box._panel.get_global_rect().position.y)
 
 
 func _talk_end() -> void:
+	_puhekamera_pois()
 	_kalle_pois()
 	_talk_end_frame = Engine.get_process_frames()
 	if _talk_who == "marjaostaja" and _ostaja_vaaka() != null:
@@ -21042,7 +21077,7 @@ func _msg_sovita(left: float) -> void:
 		_msg.offset_top = t
 		_msg.offset_bottom = b
 		_msg_hud_ohi()
-		if not _msg_rect().intersects(oik):
+		if not _msg_rect().intersects(oik) and _msg.get_line_count() <= 3:  # yli kolme riviä peittää pelaajan ja mittarit
 			break
 
 
@@ -21375,7 +21410,7 @@ func _show_message(text: String, seconds: float) -> void:
 	if _hud.visible and text != "" and (text != _msg.text or _msg_time <= 0.0):
 		Sfx.viesti()
 	_msg.text = text
-	_msg_time = seconds
+	_msg_time = maxf(seconds, 1.0 + text.length() * 0.045) if seconds > 0.0 and text.length() > 60 else seconds  # pitkä viesti ehtii lukea
 	Ilmeet.viesti(text)  # 'Nimi: "..."': ruudulla olevan nimetyn hahmon suu liikkuu (ilmeet.gd)
 
 
@@ -22143,7 +22178,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit", "korkkilapsy", "aamut", "vili":
+				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit", "korkkilapsy", "aamut", "vili", "puhekamera":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
