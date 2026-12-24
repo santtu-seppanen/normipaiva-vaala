@@ -400,7 +400,9 @@ func run() -> void:
 	main._on_kamppa_exited()
 	await _frames(10)
 	# Helena soittaa Kajaanista, kun luku 5 on tehty.
-	_t().aseta_lippu("helena_lupaus")
+	main.rikos_osa("helena").lupaa()
+	main._talk_box.close()
+	_ok(not ko.helena_soittaa(), "lupausiltana Helena on vielä Vaalassa, puhelin ei soi")
 	main.day += 1
 	main._kamppa_ovi()
 	await _frames(10)
