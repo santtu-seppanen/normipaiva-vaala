@@ -518,7 +518,7 @@ func _vuode(at: Vector3) -> void:
 	e.laatikko(Vector3(0.2, 0.06, 0.13), Vector3(-1.2, 0.556, 0.33), Color(0.1, 0.1, 0.11))
 	e.laatikko(Vector3(0.1, 0.036, 0.002), Vector3(-1.225, 0.557, 0.3955), Color(0.03, 0.01, 0.01))
 	e.valmis(n, "Vuoteen pikkutavarat")
-	S.teksti(n, "22:14", Vector3(-1.225, 0.557, 0.398), 5, Color(1.0, 0.16, 0.1))
+	S.teksti(n, "22:14", Vector3(-1.225, 0.557, 0.398), 7, Color(1.0, 0.16, 0.1), "naytto")
 	S.aseta(n, K.puhelin(Color(0.8, 0.77, 0.68)), Vector3(1.2, 0.526, 0.33))
 	S.este(n, Vector3(lev, 0.6, pit + 0.1), Vector3(0, 0.3, (pit + 0.1) / 2.0))
 	# Laukkupenkki: puurunko ja satulavyöt
