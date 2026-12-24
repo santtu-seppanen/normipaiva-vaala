@@ -349,7 +349,8 @@ static func _laskokset(w: float, h: float) -> ArrayMesh:
 
 
 ## Ovi aukkoon w x h (juuri aukon keskellä lattialla seinän sisäpinnalla, +Z huoneeseen). laji: 0 sileä laakaovi, 1 peiliovi (kaksi
-## peiliä), 2 lasiovi (ulko-ovi: puitteet, lasi, potkulevy ja vedin), 3 peltiovi. o: "lasi" (ikkuna laakaovessa), "kyltti".
+## peiliä), 2 lasiovi (ulko-ovi: puitteet, lasi, potkulevy ja vedin), 3 peltiovi. o: "lasi" (ikkuna laakaovessa), "kyltti", "maalattu"
+## (false: karmi ja lehti puuta), "puulehti" (puinen lehti maalatuissa karmeissa).
 static func ovi(w: float, h: float, laji := 0, c := Color(0.86, 0.83, 0.76), karmi := Color(0.86, 0.83, 0.76), o := {}) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Ovi"
@@ -363,7 +364,7 @@ static func ovi(w: float, h: float, laji := 0, c := Color(0.86, 0.83, 0.76), kar
 	var lw := w - 0.11
 	var lh := h - 0.08
 	var z := -0.05
-	var lm: Material = K.emali(c) if o.get("maalattu", true) else K.puu(c, 1)
+	var lm: Material = K.emali(c) if o.get("maalattu", true) and not o.get("puulehti", false) else K.puu(c, 1)
 	if laji == 2:
 		for sx: float in [-1.0, 1.0]:
 			laatikko(n, Vector3(0.1, lh, 0.045), Vector3(sx * (lw / 2.0 - 0.05), lh / 2.0 + 0.025, z), lm)
@@ -400,6 +401,24 @@ static func ovi(w: float, h: float, laji := 0, c := Color(0.86, 0.83, 0.76), kar
 	return n
 
 
+## Sälekaihdin ikkunan eteen (juuri yläreunassa, riippuu alas matkan alas): kotelo, säleet, narut ja alalista.
+static func salekaihdin(w: float, alas: float, c := Color(0.88, 0.87, 0.82)) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Kaihdin"
+	var e := Era.new()
+	e.laatikko(Vector3(w, 0.04, 0.045), Vector3(0, -0.02, 0.035), c)
+	var kpl := int((alas - 0.06) / 0.034)
+	for i in kpl:
+		e.laatikko(Vector3(w - 0.03, 0.002, 0.03), Vector3(0, -0.055 - i * 0.034, 0.035), c.darkened(0.03 * float(i % 2)), Vector3(38, 0, 0))
+	var ala := -0.055 - kpl * 0.034
+	e.laatikko(Vector3(w - 0.03, 0.016, 0.022), Vector3(0, ala, 0.035), c.darkened(0.08))
+	for sx: float in [-0.32, 0.32]:
+		e.laatikko(Vector3(0.002, -ala, 0.002), Vector3(sx * w, ala / 2.0, 0.051), c.lightened(0.3))
+	e.laatikko(Vector3(0.003, 0.5, 0.003), Vector3(w / 2.0 - 0.06, -0.28, 0.062), c.lightened(0.3))
+	e.valmis(n, "Säleet")
+	return n
+
+
 ## Matalan etuseinän ulko-oviaukko (kamera katsoo yli): kynnys, pielet, kuramatto ja ULOS-kyltti kallistettuna kameraan.
 static func etuovi(w: float, puun_vari := Color(0.42, 0.28, 0.16), teksti := "ULOS") -> Node3D:
 	var n := Node3D.new()
@@ -418,8 +437,9 @@ static func etuovi(w: float, puun_vari := Color(0.42, 0.28, 0.16), teksti := "UL
 static func poistumiskyltti(teksti := "ULOS") -> Node3D:
 	var n := Node3D.new()
 	n.name = "Poistumiskyltti"
-	laatikko(n, Vector3(0.44, 0.2, 0.07), Vector3(0, 0, 0.035), K.emali(Color(0.92, 0.92, 0.9)))
-	laatikko(n, Vector3(0.41, 0.17, 0.004), Vector3(0, 0, 0.072), K.hehku(Color(0.04, 0.42, 0.2), 0.9))
+	var w := maxf(0.41, ThemeDB.fallback_font.get_string_size(teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x * 0.0025 + 0.07)  # teksti mahtuu levylle
+	laatikko(n, Vector3(w + 0.03, 0.2, 0.07), Vector3(0, 0, 0.035), K.emali(Color(0.92, 0.92, 0.9)))
+	laatikko(n, Vector3(w, 0.17, 0.004), Vector3(0, 0, 0.072), K.hehku(Color(0.04, 0.42, 0.2), 0.9))
 	var l := B.label(n, teksti, Vector3(0, 0, 0.076), 12, Color(0.96, 1.0, 0.96))
 	l.outline_size = 0
 	return n
@@ -444,7 +464,21 @@ static func teksti(p: Node3D, t: String, pos: Vector3, koko: int, c: Color) -> L
 	var l := B.label(p, t, pos, koko, c)
 	l.outline_size = 0
 	l.double_sided = false
+	if koko < 40:  # pieni teksti isolla fontilla ja pienellä pikselillä: sama koko, terävä läheltä
+		var k := ceilf(40.0 / koko)
+		l.font_size = int(koko * k)
+		l.pixel_size /= k
 	return l
+
+
+## Teksti korkeintaan leveyteen lev (m): fontti vaihtelee koneittain, joten mitta lasketaan oikealla fontilla.
+static func sovita(l: Label3D, lev: float) -> void:
+	var f: Font = l.font if l.font != null else ThemeDB.fallback_font
+	var w := 0.0
+	for r: String in l.text.split("\n"):
+		w = maxf(w, f.get_string_size(r, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x * l.pixel_size)
+	if w > lev:
+		l.pixel_size *= lev / w
 
 
 ## Seinäkello (takapinta z = 0): valkoinen taulu, minuuttijako, numerot ja viisarit. aika = minuutteja keskiyöstä.
@@ -1245,8 +1279,9 @@ static func muovikassi(koko := Vector3(0.34, 0.32, 0.18), c := Color(0.93, 0.93,
 	return n
 
 
-## Kuvaputkinäyttöpääte ja näppäimistö (etu +Z = käyttäjä): beige kotelo, kaareva kuvapinta, vihreää tekstiä.
-static func paate(teksti_c := Color(0.35, 1.0, 0.5)) -> Node3D:
+## Kuvaputkinäyttöpääte ja näppäimistö (etu +Z = käyttäjä): beige kotelo, kaareva kuvapinta, vihreää tekstiä. ruutu = luettava
+## näkymä ruudulla; tyhjänä pelkät tekstirivit viivoina.
+static func paate(teksti_c := Color(0.35, 1.0, 0.5), ruutu := "") -> Node3D:
 	var n := Node3D.new()
 	n.name = "Paate"
 	var b := K.emali(Color(0.82, 0.79, 0.7))
@@ -1259,10 +1294,22 @@ static func paate(teksti_c := Color(0.35, 1.0, 0.5)) -> Node3D:
 	var e := Era.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for i in 11:
+	for i in (11 if ruutu == "" else 0):
 		var w := rng.randf_range(0.05, 0.22)
 		e.laatikko(Vector3(w, 0.005, 0.001), Vector3(-0.118 + w / 2.0, 0.298 - i * 0.0155, 0.126), teksti_c)
 	e.valmis(n, "Ruututeksti", K.hehku(teksti_c, 0.7))
+	if ruutu != "":
+		var l := Label3D.new()
+		l.text = ruutu
+		l.font_size = 30
+		l.pixel_size = 0.00045
+		l.modulate = teksti_c
+		l.outline_size = 0
+		l.double_sided = false
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		l.position = Vector3(0, 0.3, 0.1265)
+		n.add_child(l)
 	var e2 := Era.new()
 	e2.laatikko(Vector3(0.42, 0.018, 0.16), Vector3(0, 0.014, 0.27), Color(0.82, 0.79, 0.7), Vector3(4, 0, 0))
 	for r in 5:
@@ -1479,4 +1526,130 @@ static func lehtipino(kpl := 5, siemen := 1) -> Node3D:
 			e.laatikko(Vector3(0.18, 0.0006, 0.05), p + b * Vector3(0, 0.003, -0.105), Color(0.95, 0.94, 0.9), Vector3(0, k, 0))
 			e.laatikko(Vector3(0.12, 0.0006, 0.13), p + b * Vector3(0.01, 0.003, 0.02), Color(0.9, 0.7, 0.58), Vector3(0, k, 0))
 	e.valmis(n)
+	return n
+
+
+# --- Hotelli, odotustila ja muut pehmeät kalusteet --------------------------------------------------------------------
+
+static var _pehmusteet := {}
+
+
+## Pehmuste (tyyny, patja, sohvan osa): pyöristetty laatikko keskellä origoa. r = päätyjen pyöristys, kupu = yläpinnan kohouma
+## keskellä. Pituus X. Verkko välimuistissa mittojen mukaan.
+static func pehmuste(koko: Vector3, r := 0.05, kupu := 0.0) -> Mesh:
+	var avain := "%s|%.3f|%.3f" % [koko, r, kupu]
+	if not _pehmusteet.has(avain):
+		var renkaat: Array = []
+		var py := minf(r, koko.y * 0.49)
+		var pz := minf(r, koko.z * 0.49)
+		var px := minf(r, koko.x * 0.45)
+		var lisaa := func(x: float, sis: float) -> void:
+			var ylos := koko.y / 2.0 - py * sis + kupu * cos(PI * x / koko.x)
+			renkaat.append(Muoto.soikio(Vector3(x, 0, 0), Vector3(0, 0, koko.z / 2.0 - pz * sis), Vector3(0, ylos, 0), 36, 6.0,
+				Vector3(0, -(koko.y / 2.0 - py * sis), 0)))
+		for k in 5:
+			var a := PI / 2.0 * k / 4.0
+			lisaa.call(-koko.x / 2.0 + px * (1.0 - cos(a)), 1.0 - sin(a))
+		if kupu > 0.0:
+			for k in range(1, 6):
+				lisaa.call(lerpf(-koko.x / 2.0 + px, koko.x / 2.0 - px, k / 6.0), 0.0)
+		for k in 5:
+			var a := PI / 2.0 * (4 - k) / 4.0
+			lisaa.call(koko.x / 2.0 - px * (1.0 - cos(a)), 1.0 - sin(a))
+		var m := Muoto.new()
+		m.loft(renkaat, B.mat(Color.WHITE), true, 60.0)
+		var v: ArrayMesh = m.verkko()
+		v.surface_set_material(0, null)
+		_pehmusteet[avain] = v
+	return _pehmusteet[avain]
+
+
+## Lamppu kangasvarjostimella: pöytälamppu (h n. 0,4) tai jalkalamppu (h n. 1,55). r = varjostimen säde, juuri jalustan alla.
+static func varjostinlamppu(h := 0.42, r := 0.14, jalka: Material = null, hehkuva := Color(1.0, 0.84, 0.58)) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Varjostinlamppu"
+	var jm: Material = jalka if jalka != null else K.rosteri(Color(0.78, 0.6, 0.28))
+	var kh := r * 1.25
+	osa(n, B.cyl(r * 0.62, r * 0.7, 0.018, 28), Vector3(0, 0.009, 0), jm)
+	if h < 0.8:  # vaasin muotoinen jalka
+		osa(n, B.sphere(r * 0.42, 20), Vector3(0, 0.018 + r * 0.4, 0), jm)
+		osa(n, B.cyl(r * 0.1, r * 0.2, h - kh - r * 0.6, 16), Vector3(0, r * 0.6 + (h - kh - r * 0.6) / 2.0, 0), jm)
+	else:
+		osa(n, B.cyl(0.013, 0.013, h - kh, 12), Vector3(0, (h - kh) / 2.0, 0), jm)
+		osa(n, B.sphere(0.024, 14), Vector3(0, h - kh - 0.05, 0), jm)
+	osa(n, B.cyl(r * 0.68, r, kh, 32), Vector3(0, h - kh / 2.0, 0), K.hehku(hehkuva, 0.75))
+	osa(n, B.cyl(r * 0.61, r * 0.61, 0.004, 32), Vector3(0, h + 0.001, 0), K.hehku(Color(1.0, 0.95, 0.82), 1.6))
+	for y: float in [h - kh + 0.006, h - 0.006]:
+		var rr := lerpf(r, r * 0.68, (y - h + kh) / kh)
+		osa(n, B.cyl(rr + 0.002, rr + 0.002, 0.012, 32), Vector3(0, y - (0.0 if y < h - 0.05 else 0.002), 0), K.kangas(hehkuva.darkened(0.35), 5))
+	return n
+
+
+## 90-luvun kuvaputkitelevisio (juuri pohjan keskellä, etu +Z, 0,64 x 0,53 x 0,46): kapeneva takaosa, kupera ruutu, kaiuttimet ja napit.
+static func televisio(c := Color(0.11, 0.11, 0.12)) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Televisio"
+	var muovi := StandardMaterial3D.new()
+	muovi.albedo_color = c
+	muovi.roughness = 0.55
+	var m := Muoto.new()
+	var renkaat: Array = []
+	for q: Array in [[0.0, 0.31, 0.26, 0.27], [-0.1, 0.31, 0.26, 0.27], [-0.13, 0.29, 0.24, 0.27], [-0.28, 0.21, 0.17, 0.25], [-0.36, 0.15, 0.12, 0.23], [-0.44, 0.14, 0.11, 0.22]]:
+		renkaat.append(Muoto.soikio(Vector3(0, q[3], q[0]), Vector3(q[1], 0, 0), Vector3(0, q[2], 0), 40, 9.0))
+	m.loft(renkaat, muovi, true, 35.0)
+	m.solmu(n, "Kuori")
+	laatikko(n, Vector3(0.62, 0.075, 0.02), Vector3(0, 0.05, 0.006), muovi)
+	laatikko(n, Vector3(0.62, 0.03, 0.02), Vector3(0, 0.515, 0.006), muovi)
+	for sx: float in [-1.0, 1.0]:
+		laatikko(n, Vector3(0.05, 0.44, 0.02), Vector3(sx * 0.285, 0.3, 0.006), muovi)
+	var kuva := osa(n, B.sphere(0.5, 32), Vector3(0, 0.292, 0.0), K.emali(Color(0.07, 0.1, 0.1)))
+	kuva.scale = Vector3(0.6, 0.49, 0.045)
+	var e := Era.new()
+	for i in 14:
+		for sx: float in [-1.0, 1.0]:
+			e.laatikko(Vector3(0.008, 0.045, 0.002), Vector3(sx * (0.17 + i * 0.009), 0.05, 0.0165), Color(0.03, 0.03, 0.035))
+	for i in 5:
+		e.laatikko(Vector3(0.018, 0.008, 0.004), Vector3(-0.05 + i * 0.026, 0.04, 0.0175), Color(0.3, 0.3, 0.32))
+	e.lierio(0.004, 0.004, 0.004, Vector3(0.1, 0.04, 0.0175), Color(0.95, 0.12, 0.08), Vector3(90, 0, 0))
+	e.laatikko(Vector3(0.07, 0.01, 0.001), Vector3(0, 0.07, 0.0168), Color(0.75, 0.76, 0.78))
+	e.valmis(n, "Napit")
+	return n
+
+
+## Matkalaukku pystyssä (kahva ylhäällä), juuri lattialla. laji 0 kova muovilaukku uurteineen, 1 nahkalaukku remmeineen.
+static func matkalaukku(koko := Vector3(0.62, 0.44, 0.19), c := Color(0.2, 0.24, 0.34), laji := 0, tormays := true) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Matkalaukku"
+	var kuori := StandardMaterial3D.new()
+	kuori.albedo_color = c
+	kuori.roughness = 0.45 if laji == 0 else 0.6
+	var hela: Material = K.kromi() if laji == 0 else K.rosteri(Color(0.78, 0.6, 0.28))
+	var kesk := Vector3(0, koko.y / 2.0 + 0.012, 0)
+	osa(n, pehmuste(koko, 0.045 if laji == 0 else 0.025), kesk, kuori)
+	if laji == 0:
+		laatikko(n, Vector3(koko.x + 0.004, koko.y + 0.004, 0.02), kesk, K.rosteri())
+		var ura := StandardMaterial3D.new()
+		ura.albedo_color = c.lightened(0.07)
+		ura.roughness = 0.45
+		for i in 5:
+			laatikko(n, Vector3(koko.x - 0.12, 0.018, koko.z + 0.008), kesk + Vector3(0, (i - 2) * koko.y * 0.16, 0), ura)
+	else:
+		var remmi := StandardMaterial3D.new()
+		remmi.albedo_color = c.darkened(0.45)
+		remmi.roughness = 0.6
+		for sx: float in [-1.0, 1.0]:
+			laatikko(n, Vector3(0.035, koko.y + 0.012, koko.z + 0.012), kesk + Vector3(sx * koko.x * 0.27, 0, 0), remmi)
+			laatikko(n, Vector3(0.05, 0.035, 0.006), kesk + Vector3(sx * koko.x * 0.27, koko.y * 0.28, koko.z / 2.0 + 0.008), hela)
+			for sy: float in [-1.0, 1.0]:
+				osa(n, pehmuste(Vector3(0.075, 0.075, koko.z + 0.012), 0.02), kesk + Vector3(sx * (koko.x / 2.0 - 0.034), sy * (koko.y / 2.0 - 0.034), 0), remmi)
+	for sx: float in [-1.0, 1.0]:
+		laatikko(n, Vector3(0.045, 0.012, 0.035), kesk + Vector3(sx * koko.x * 0.3, koko.y / 2.0 + 0.007, 0), hela)
+	var y := koko.y + 0.012
+	K.putkiketju(n, [Vector3(-0.07, y, 0), Vector3(-0.06, y + 0.035, 0), Vector3(0.06, y + 0.035, 0), Vector3(0.07, y, 0)], 0.011, B.mat(Color(0.08, 0.08, 0.09)))
+	for sx: float in [-1.0, 1.0]:
+		laatikko(n, Vector3(0.05, 0.014, 0.05), Vector3(sx * koko.x * 0.34, 0.007, 0), B.mat(Color(0.08, 0.08, 0.09)))
+	# Osoitelappu kahvassa
+	laatikko(n, Vector3(0.045, 0.07, 0.003), Vector3(0.085, y - 0.03, koko.z / 2.0 + 0.012), B.mat(Color(0.93, 0.88, 0.7)), Vector3(0, 0, 9))
+	if tormays:
+		este(n, koko, kesk)
 	return n
