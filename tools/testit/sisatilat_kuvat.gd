@@ -3,7 +3,8 @@ extends Node3D
 ## voi verrata toisiinsa ja kämppiin (kamppa_interior.gd), jotka ovat tason mitta (docs/sisatilat.md).
 ## Ajo: tools/testit/aja.sh tscn tools/testit/sisatilat_kuvat.tscn [--vain=siitari,asema] [--lahi]
 ## Kuvat <paikka>_<nimi>.png: yla (koko huone ylhäältä), peli_<n> (pelikamera, kävelijä kohdan vieressä), silma_v, silma_k ja
-## silma_o (etuseinältä silmän korkeudelta vasemmalle, keskelle ja oikealle). --lahi: lisäksi lähikuva jokaisesta kohdasta.
+## silma_o (etuseinältä silmän korkeudelta vasemmalle, keskelle ja oikealle). --lahi: lisäksi lähikuvat (LAHIKUVAT tai jokainen
+## kohta). --erittely: rivit ERITTELY kertovat, missä huoneen osissa meshit ovat.
 ## Rivi KULKU: kävelijän kapselilla täytetään lattia sisääntulopaikasta 15 cm:n ruuduin; jokaisen toimintopisteen (spots tai skriptin
 ## *_SPOT-vakiot, DOOR ja ENTRY) viereen (alle 1 m) pitää päästä. Rivi SISATILA: rakennuksen kesto, solmut, meshit ja valot. Viat: TESTI VIKA (kohtaan ei pääse kävellen, sisätila ei rakennu).
 
@@ -15,6 +16,7 @@ const PAIKAT := {
 	"kiertotie": ["kamppa_interior", Vector2(3.0, 2.6), {"variant": "kiertotie"}],
 	"gasthaus": ["kamppa_interior", Vector2(2.4, 2.4), {"variant": "gasthaus"}],
 	"siitari": ["siitari_interior", Vector2(8.0, 5.5), {}],
+	"hotelli": ["siitari_interior", Vector2(9.0, 6.0), {}, Vector3(0, 0, -30)],  # Siitarin hotelli samassa taskussa
 	"apteekki": ["apteekki_interior", Vector2(6.0, 4.5), {}],
 	"urheilutalo": ["urheilutalo_interior", Vector2(8.0, 6.0), {}],
 	"asema": ["station_interior", Vector2(7.0, 4.5), {}],
@@ -24,7 +26,7 @@ const PAIKAT := {
 	"taidemuseo": ["taidemuseo_interior", Vector2(8.0, 5.0), {}],
 	"valjus": ["hotelli_valjus_interior", Vector2(9.0, 5.5), {}],
 	"linja": ["linja_autoasema_interior", Vector2(9.0, 5.5), {}],
-	"kasarmi": ["kasarmi_interior", Vector2(6.0, 4.5), {}],
+	"kasarmi": ["kasarmi_interior", Vector2(10.0, 4.7), {}, Vector3(0, 0, -3.5)],
 	"sisu": ["kino_sisu_interior", Vector2(9.0, 7.0), {}],
 	"kalevala": ["kino_kalevala_interior", Vector2(8.0, 7.0), {}],
 	"bandi": ["bandikamppa_interior", Vector2(4.5, 3.6), {}],
@@ -34,13 +36,87 @@ const PAIKAT := {
 	"titty": ["kajaani_baari_interior", Vector2(7.5, 4.6), {"kind": "titty_twister"}],
 }
 
+## Omat lähikuvat [mistä, mihin] paikoille, joissa kalusteet peittäisivät oletuskameran (--lahi).
+const LAHIKUVAT := {
+	"siitari": [
+		[Vector3(-1.6, 1.7, -1.2), Vector3(-4.6, 1.2, -4.6)],  # tiski
+		[Vector3(-5.6, 1.75, -4.75), Vector3(-3.4, 1.1, -2.4)],  # tiskin takaa saliin
+		[Vector3(-3.0, 1.7, 1.2), Vector3(-7.4, 1.4, 3.6)],  # lava
+		[Vector3(-4.6, 1.6, -0.6), Vector3(-7.9, 1.7, -1.0)],  # tikkataulu ja ikkunat
+		[Vector3(0.4, 1.7, 4.6), Vector3(3.2, 0.7, 2.4)],  # seurueen pöydät
+		[Vector3(5.4, 1.7, -0.4), Vector3(3.6, 0.75, -1.9)],  # korttipöytä
+		[Vector3(4.6, 1.7, 2.6), Vector3(7.8, 1.1, 0.8)],  # seinäpenkki
+		[Vector3(3.6, 1.6, -1.2), Vector3(4.2, 1.3, -5.3)],  # pelit takaseinällä
+		[Vector3(-0.6, 1.2, 1.1), Vector3(0.6, 0.6, 0.1)],  # tuoli ja pöytä
+	],
+	"hotelli": [
+		[Vector3(4.6, 1.8, -0.4), Vector3(5.8, 1.4, -5.0)],  # vastaanotto
+		[Vector3(5.6, 1.7, -4.9), Vector3(4.9, 1.1, -3.0)],  # tiskin takaa
+		[Vector3(1.2, 1.7, 0.2), Vector3(5.2, 0.5, 2.6)],  # nojatuolit
+		[Vector3(3.4, 1.7, 1.2), Vector3(-0.4, 1.3, 2.6)],  # oviaukko ja puhelin
+		[Vector3(4.2, 1.7, -1.4), Vector3(1.6, 1.2, -5.8)],  # ovet 10 ja 11
+		[Vector3(-3.0, 1.7, -0.4), Vector3(-6.2, 1.1, -5.6)],  # ikkuna ja sänky
+		[Vector3(-4.4, 1.7, -0.6), Vector3(-8.4, 0.9, -0.8)],  # patja
+		[Vector3(-5.4, 1.7, 1.0), Vector3(-8.0, 0.3, 3.8)],  # vahvistin ja kitara
+		[Vector3(-4.4, 1.5, 1.8), Vector3(-2.2, 0.1, 3.6)],  # ovi ja kitara lattialla
+		[Vector3(-3.6, 1.4, -2.6), Vector3(-2.2, 0.4, -4.6)],  # telkkari
+	],
+	"kasarmi": [
+		[Vector3(0.0, 2.3, -1.9), Vector3(0.0, 0.7, -7.0)],  # tupa ovelta
+		[Vector3(0.4, 1.6, -4.4), Vector3(2.2, 0.8, -3.2)],  # kerrossänky
+		[Vector3(0.6, 1.6, -4.0), Vector3(-1.4, 1.1, -1.6)],  # vaatekaapit
+		[Vector3(0.9, 1.55, -5.4), Vector3(0.0, 0.8, -7.3)],  # pöytä
+		[Vector3(0.6, 1.6, -5.6), Vector3(2.9, 0.9, -7.4)],  # varustehylly
+		[Vector3(-0.6, 1.6, -6.0), Vector3(-2.9, 0.8, -7.8)],  # siivousvälineet
+		[Vector3(-3.4, 1.7, 1.0), Vector3(-5.9, 0.9, -1.2)],  # aseteline
+		[Vector3(4.2, 1.7, 0.9), Vector3(2.2, 0.9, -1.2)],  # päivystäjä
+		[Vector3(6.2, 1.7, 0.9), Vector3(9.8, 1.2, -0.4)],  # ulko-ovi
+		[Vector3(-7.4, 1.7, 0.9), Vector3(-9.9, 0.7, 0.0)],  # kenkähuolto
+	],
+	"kauppa": [
+		[Vector3(9.0, 1.7, 1.0), Vector3(11.6, 1.2, 1.7)],  # Veikkaus
+		[Vector3(5.6, 1.9, 7.6), Vector3(8.6, 0.9, 4.6)],  # kassa
+		[Vector3(-3.0, 1.6, 2.6), Vector3(-6.5, 0.9, -1.2)],  # hyllyjen päädyt ja kyljet
+		[Vector3(4.4, 1.6, -4.6), Vector3(3.0, 1.0, -8.6)],  # maitokaappi
+		[Vector3(9.2, 1.7, -3.2), Vector3(11.4, 0.8, -5.6)],  # hedelmät
+		[Vector3(-8.4, 1.6, 4.4), Vector3(-11.6, 1.0, 2.6)],  # pullonpalautus
+		[Vector3(-5.4, 1.6, 5.4), Vector3(-6.0, 0.9, 8.4)],  # tarvikkeet ja viinihylly
+		[Vector3(3.9, 1.6, 5.4), Vector3(4.3, 0.9, 8.4)],  # leivät ja karkit
+		[Vector3(-8.6, 1.6, 5.2), Vector3(-10.4, 0.7, 7.0)],  # grilliallas
+	],
+}
+
 var _out := ""
 var _cam: Camera3D
+var _keskus := Vector3.ZERO  # paikan keskipiste taskussa (PAIKAT-rivin neljäs arvo)
 var _lahi := false
 
 
 var _viat := 0
 var clock_min := 640.0  # huoneiden kellot ja ikkunoiden taivas lukevat tämän kuten main.gd:stä
+
+
+var _erittely_on := false
+
+
+## Mistä meshit tulevat (--erittely): sisätilan suorat lapset, joissa on eniten meshejä, ja erillisten meshien materiaalit.
+func _erittely(s: Node) -> void:
+	var rivit := []
+	var omat := {}
+	for c in s.get_children():
+		var n := c.find_children("*", "MeshInstance3D", true, false).size()
+		if c is MeshInstance3D:
+			n += 1
+		if n > 1:
+			rivit.append([n, String(c.name)])
+		elif c is MeshInstance3D:
+			var mi := c as MeshInstance3D
+			var k := "%s / %s" % [mi.mesh.get_class() if mi.mesh != null else "-", mi.material_override.get_class() if mi.material_override != null else "-"]
+			omat[k] = int(omat.get(k, 0)) + 1
+	rivit.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for r: Array in rivit.slice(0, 40):
+		print("ERITTELY %d %s" % [r[0], r[1]])
+	print("ERITTELY yksittäiset %s" % [omat])
 
 
 func _ready() -> void:
@@ -51,6 +127,8 @@ func _ready() -> void:
 			vain = a.substr(7).split(",")
 		elif a == "--lahi":
 			_lahi = true
+		elif a == "--erittely":
+			_erittely_on = true
 		elif not a.begins_with("--"):
 			_out = a
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -94,8 +172,8 @@ func _env() -> void:
 
 func _snap(nimi: String, pos: Vector3, at: Vector3, fov := 60.0) -> void:
 	_cam.fov = fov
-	_cam.global_position = pos
-	_cam.look_at(at, Vector3.UP)
+	_cam.global_position = pos + _keskus
+	_cam.look_at(at + _keskus, Vector3.UP)
 	_cam.current = true
 	for i in 2:
 		await get_tree().process_frame
@@ -113,7 +191,7 @@ func _aja(vain: PackedStringArray) -> void:
 
 
 ## Toimintopisteet: id -> paikka.
-func _kohdat(s: Node3D) -> Dictionary:
+func _kohdat(s: Node3D, h: Vector2) -> Dictionary:
 	var out := {}
 	var sp: Variant = s.get("spots")
 	if sp is Dictionary:
@@ -126,13 +204,17 @@ func _kohdat(s: Node3D) -> Dictionary:
 		for k: String in vakiot:
 			if vakiot[k] is Vector3 and (k.ends_with("_SPOT") or k in ["DOOR", "ENTRY", "QUEUE_FRONT"]):
 				out[k] = vakiot[k]
+	for k: String in out.keys():  # samassa taskussa voi olla toinen tila (Siitari ja hotelli)
+		out[k] -= _keskus
+		if absf(out[k].x) > h.x + 1.0 or absf(out[k].z) > h.y + 1.0:
+			out.erase(k)
 	return out
 
 
 ## Pääseekö kävelijä jokaiselle toimintopisteelle? Täyttö sisääntulopaikasta törmäyskappaleiden välistä.
 func _kulku(id: String, s: Node3D, h: Vector2) -> void:
 	var w: CharacterBody3D = s.get("walker") as CharacterBody3D
-	var kohdat := _kohdat(s)
+	var kohdat := _kohdat(s, h)
 	if w == null or kohdat.is_empty():
 		print("KULKU %s: ei tarkistettu (ei kävelijää tai kohtia)" % id)
 		return
@@ -148,9 +230,9 @@ func _kulku(id: String, s: Node3D, h: Vector2) -> void:
 	var vapaa := func(c: Vector2i) -> bool:
 		if absf(c.x * R) > h.x + 0.5 or absf(c.y * R) > h.y + 0.5:
 			return false
-		q.transform = Transform3D(Basis.IDENTITY, s.to_global(Vector3(c.x * R, 0.06, c.y * R)) + muoto.position)
+		q.transform = Transform3D(Basis.IDENTITY, s.to_global(_keskus + Vector3(c.x * R, 0.06, c.y * R)) + muoto.position)
 		return tila.intersect_shape(q, 1).is_empty()
-	var alku := Vector2i(roundi(w.position.x / R), roundi(w.position.z / R))
+	var alku := Vector2i(roundi((w.position.x - _keskus.x) / R), roundi((w.position.z - _keskus.z) / R))
 	var nahty := {alku: true}
 	var jono: Array[Vector2i] = [alku]
 	while not jono.is_empty():
@@ -186,8 +268,11 @@ func _paikka(id: String) -> void:
 	if s.has_method("ensure_built"):
 		s.ensure_built()
 	var rak := Time.get_ticks_msec() - t0
+	_keskus = e[3] if e.size() > 3 else Vector3.ZERO
 	if s.has_method("enter"):
-		if id == "asema":
+		if id == "hotelli":
+			s.enter_hotel()
+		elif id == "asema":
 			s.enter("Vaala")
 		else:
 			s.enter()
@@ -196,17 +281,17 @@ func _paikka(id: String) -> void:
 	var valot := s.find_children("*", "Light3D", true, false).size()
 	print("SISATILA %s: rakennus %d ms, kaikkiaan %d ms, solmuja %d, meshejä %d, valoja %d" % [id, rak, Time.get_ticks_msec() - t0,
 		s.find_children("*", "", true, false).size(), s.find_children("*", "MeshInstance3D", true, false).size(), valot])
+	if _erittely_on:
+		_erittely(s)
 	var h: Vector2 = e[1]
 	await _kulku(id, s, h)
 	await _snap(id + "_yla", Vector3(0, maxf(h.x * 1.05, h.y * 1.7) + 2.5, h.y + 3.0), Vector3(0, 0.4, 0.2), 62.0)
 	# Pelikamera: enintään kolme kohtaa mahdollisimman kaukana toisistaan.
 	var kohdat: Array[Vector3] = []
-	var sp: Variant = s.get("spots")
-	if sp is Dictionary:
-		for k: String in sp:
-			var p: Vector3 = sp[k][0] if sp[k] is Array else (sp[k] if sp[k] is Vector3 else Vector3.ZERO)
-			if absf(p.x) > h.x + 1.0 or absf(p.z) > h.y + 1.0:
-				continue
+	if s.get("spots") is Dictionary:
+		var kaikki := _kohdat(s, h)
+		for k: String in kaikki:
+			var p: Vector3 = kaikki[k]
 			var lahella := false
 			for q in kohdat:
 				lahella = lahella or Vector2(q.x - p.x, q.z - p.z).length() < (1.2 if _lahi else h.x * 0.55)
@@ -222,7 +307,11 @@ func _paikka(id: String) -> void:
 		w.visible = false
 	for k: Array in [["silma_v", -0.75, -0.9], ["silma_k", 0.0, 0.0], ["silma_o", 0.75, 0.9]]:
 		await _snap("%s_%s" % [id, k[0]], Vector3(k[1] * h.x * 0.35, 1.75, h.y - 0.35), Vector3(k[2] * h.x, 1.0, -h.y * 0.75), 68.0)
-	if _lahi:
+	if _lahi and LAHIKUVAT.has(id):
+		var omat: Array = LAHIKUVAT[id]
+		for i in omat.size():
+			await _snap("%s_lahi_%d" % [id, i], omat[i][0], omat[i][1], 60.0)
+	elif _lahi:
 		for i in kohdat.size():
 			var p := kohdat[i]
 			await _snap("%s_lahi_%d" % [id, i], Vector3(p.x * 0.8, 1.7, minf(p.z + 2.6, h.y - 0.2)), Vector3(p.x, 0.9, p.z - 0.8), 55.0)

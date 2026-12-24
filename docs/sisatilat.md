@@ -9,8 +9,10 @@ oikea muoto, seinissä ikkunat, ovet ja listat, eikä mikään ole pelkkä yksiv
 |---|---|
 | `scripts/kalusteet.gd` (`K`) | Materiaalit (puu, kangas, tapetti ja seinä, lattia, emali, kromi, lasi, hehku) ja kodin kalusteet |
 | `scripts/sisustus.gd` (`S`) | Julkisten tilojen kuori (huone, seinä aukkoineen, listat), ikkunat, ovet, verhot, myymälän, aseman ja viraston kalusteet |
+| `scripts/myymala.gd` (`Myymala`) | Kaupan kalusteet: hyllygondolit, kylmähylly, pakasteallas, hedelmähylly ja vaaka, kassatiski, telineet, kärryt, korit, tupakkakaappi, lehtihylly, pullonpalautus, Veikkaus-piste |
+| `scripts/tavarat.gd` (`Tavarat`) | Hyllytavarat: tuotteet (purkit, paketit, pussit, pullot, rullat) MultiMeshinä ja etiketit varjostimella (`shaders/tuote.gdshader`), satoja pakkauksia muutamalla piirtokutsulla |
 
-Kummankin sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etupuoli. Seinäesineen takapinta on z = 0.
+Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etupuoli. Seinäesineen takapinta on z = 0.
 `S.aseta(huone, kaluste, paikka, etu)` kääntää etupuolen suuntaan `etu`.
 
 - **Lattiat** `K.lattia(laji, v1, v2, koko)`: 0 linoleum, 1 parketti, 2 maalatut laudat, 3 raakalaudat, 4 laatta (kaksi sävyä), 5 terrazzo,
@@ -30,10 +32,13 @@ Kummankin sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen 
 | Tila | Taso |
 |---|---|
 | Kämpät (Kiertotie, Gasthaus, asema, Kajaani), mökki | valmis (mallitaso) |
-| Apteekki, rautatieaseman odotussali | valmis |
-| K-Market, Siitari ja hotelli, kasarmi, urheilutalo, Pitkä-Taneli, Kajaanin baarit, kirjasto, taidemuseo, hotelli Valjus, linja-autoasema, elokuvateatterit, bändikämppä | tekemättä |
+| Apteekki, rautatieaseman odotussali, K-Market | valmis |
+| Siitari ja hotelli, kasarmi, urheilutalo, Pitkä-Taneli, Kajaanin baarit, kirjasto, taidemuseo, hotelli Valjus, linja-autoasema, elokuvateatterit, bändikämppä | tekemättä |
 
 ## Kuvat
 
 `tools/testit/sisatilat_kuvat.tscn` kuvaa jokaisen sisätilan samoista kulmista: yleiskuva ylhäältä, pelikameran kuva ja kolme kuvaa silmän
-korkeudelta. `--vain=apteekki,asema` rajaa paikat ja `--lahi` lisää lähikuvan jokaisesta toimintopisteestä.
+korkeudelta. `--vain=apteekki,asema` rajaa paikat ja `--lahi` lisää lähikuvat: kamerat ovat testin taulukossa `LAHIKUVAT` (huoneen
+omissa mitoissa), ja ilman taulukkoa kuvataan jokainen toimintopiste. Rivi `KULKU` kertoo, moneenko toimintopisteeseen kävelijä
+pääsee sisääntulopaikasta; tukossa oleva piste on vika. Rivi `SISATILA` antaa rakennuksen keston ja meshien määrän, ja `--erittely`
+kertoo, missä huoneen osissa meshit ovat.
