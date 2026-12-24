@@ -291,7 +291,7 @@ func _suostu() -> void:
 	muutto_day = game.day + 1
 	_t().aseta_lippu("muutettu")
 	_seq = true
-	game._kajaani_morning("", "Muuttopäivän aamu.")  # kohtaus 0,6 s päästä: aamun rivit ja lappu jäisivät sen alle
+	game._kajaani_morning("", "Muuttopäivän aamu.", false)  # kohtaus 0,6 s päästä: aamun rivit ja lappu jäisivät sen alle
 	game._save_game()
 	game.get_tree().create_timer(0.6).timeout.connect(_aamu_kohtaus)
 

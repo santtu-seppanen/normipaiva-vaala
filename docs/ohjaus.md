@@ -17,6 +17,7 @@
 | G | kellon kiihdytys päälle / pois (kello kulkee 8-kertaisella nopeudella; välikuvat ja minipelit sammuttavat) |
 | V | FPS-näkymä / kolmas persoona |
 | Hiiri | kamera (Esc vapauttaa hiiren valikkoon) |
+| Nuolet, Enter | valintaruudut (keskustelu, evästys, lavan toiveet, karaoke, valikot): nuolet, W/S tai rulla selaa, Enter, E tai klikkaus valitsee, Q peruu; pitkässä keskustelussa vasen ja oikea vaihtavat palstaa. Rivejä ei numeroida (`valinta_tyyli.gd`) |
 | Esc | valikko (myös päivän aloitus alusta, tallennus ja lataus) ulkona, sisätiloissa ja Kajaanissa, kun hahmo on vapaana; minipelissä Esc lopettaa pelin kuten F |
 
 | Muskeliveneessä (Vaalan satama) | |

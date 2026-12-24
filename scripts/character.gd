@@ -41,6 +41,7 @@ const Niitit := preload("res://scripts/niitit.gd")
 const Meikki := preload("res://scripts/meikki.gd")
 const Varpaankynnet := preload("res://scripts/varpaankynnet.gd")
 const Sukka := preload("res://scripts/sukka.gd")
+const Nilkka := preload("res://scripts/nilkka.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
 const Liiketyyli := preload("res://scripts/liiketyyli.gd")
@@ -433,6 +434,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja sukuelimet ilman housuja (mpfb_pants "none"):
 	# miehillä perusverkon apugeometria, naisilla rungon pinnasta muotoiltu häpy (luo_hahmot.py make_vulva). Lisäosat samalla luurangolla (Mpfb.extras), iho samalla tekstuurilla ja sävyllä kuin runko.
 	var lisa := Mpfb.extras(kind)
+	if lisa.has("Feet") and shoe_mi != null and (pants_kind != "long" or look.has("asu")):
+		Nilkka.liita(skeleton, lisa.Feet, body_mi.material_override)  # paljas sääri jatkuu sukan sisään
 	for nm: String in ["Feet", "Genitals"]:
 		# look.genitals = false: ei sukuelimiä ilman housujakaan (amatoori_asu.gd: stringin pussi on oma muotonsa).
 		if not lisa.has(nm) or (nm == "Feet" and not look.get("barefoot", false)) or (nm == "Genitals" and (pants_kind != "none" or not look.get("genitals", true))):
