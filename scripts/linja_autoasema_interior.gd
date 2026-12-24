@@ -270,7 +270,9 @@ func _build_room() -> void:
 
 
 func _kyltti(teksti: String, at: Vector3, etu: Vector3, pohja: Color, vari: Color, korkeus: float, koko: int) -> void:
-	S.aseta(self, B.sign_plate(self, teksti, pohja, vari, korkeus, koko, vari, "lihava" if koko >= 40 else "virallinen", {"ruuvit": 0.0, "kuluma": 0.25}), at, etu)
+	var ky := B.sign_plate(self, teksti, pohja, vari, korkeus, koko, vari, "lihava" if koko >= 40 else "virallinen", {"ruuvit": 0.0, "kuluma": 0.25})  # kyltti on jo huoneen lapsi
+	ky.position = at
+	ky.rotation.y = atan2(etu.x, etu.z)
 
 
 ## Matkahuollon tiski takaseinällä: puinen tiski, alumiinikehyksinen lasi kolmella luukulla, kassakone, pakettivaaka ja lippukone,
