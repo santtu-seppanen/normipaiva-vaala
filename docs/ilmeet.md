@@ -8,22 +8,23 @@ tapahtumista (ks. Pelissä). Muilla hahmoilla kasvot ovat liikkumattomat. Avoime
 ## Kenellä on kasvot
 
 Nimetyt hahmot käytiin läpi yksitellen 2026-12-22 (käyttäjä päätti jokaisesta), ja sen jälkeen lisättiin roolihahmot, jotka
-näkyvät lähikuvissa. Kasvot on 68 hahmolla; tunnus suluissa.
+näkyvät lähikuvissa. Kasvot on 76 hahmolla; tunnus suluissa.
 
 - **Päähahmot:** pelaaja, Santtu, Helena, Sinikka, Korpi-Kalle.
-- **Vaala:** Roivainen (`roivainen`, `Ratsia.COP`: myös Kajaanin partion konstaapeli käyttää samaa ulkonäköä ja saa samat
-  kasvot), Janttu, kauppa-auton Eila, marjanostaja Toivo, kirjastoauton Maire, vastaanoton Marjatta, Dingo-yhtye (neljä
-  jäsentä, yhteinen tunnus `dingo`), Aarne, Reiska, Kake, Jere, amikset Masa, Pertza, Make (`make_amis`) ja Jipe, mopopojat
+- **Vaala:** Roivainen (`roivainen`, `Ratsia.COP`), Janttu, kauppa-auton Eila, marjanostaja Toivo, kirjastoauton Maire, vastaanoton Marjatta, Dingo-yhtye (neljä
+  jäsentä, `dingo1`–`dingo4`), Aarne, Reiska, Kake, Jere, amikset Masa, Pertza, Make (`make_amis`) ja Jipe, mopopojat
   Tunturi-Jani ja Pakoputki-Pete, Salmisen Sepi, Hevari-Tero, Sivikki-Timo, Katja, Sari, Joni, Esa, Minttu, Verotoimiston
   Raimo (`vero_raimo`), Pannu-Sulo (`sulo`), Raimo, Arto, Pekka, Pentti.
 - **Kajaani:** Tero, työnjohtaja Pöllänen (`pollanen`), kouluttaja Raija, Routasielun Pete, Jonna ja rumpali Make
   (`make_rumpali`), Video-Kainuun Kimmo, Kirppis-Aili, Hilma-mummo (`hilma`), teinit Jani ja Tiina-Mari, opettaja Hilkka,
   Jarno, Tiina ja Jussi, alokas Kemppainen, jäänhoitaja Kauko, muikkukeiton Aune, jääkäri Heikkinen, perhokalastajien
-  Reijo (`reijo`; sama tunnus on `Looks.REIJO`:lla, vahtimestari Reijolla, jota ei enää ole kartalla), teatterin Hilma
+  Reijo (`perho_reijo`; vahtimestari Reijo, jota ei enää ole kartalla, on `reijo`), partion konstaapeli (`partio_kajaani`,
+  `Ratsia.PARTIO`), teatterin Hilma
   (`hilma_teatteri`) ja Matti, Lönnrot (Karolineburg), reserviläiset Huotari, Pasanen ja Korhonen.
 - **Lähikuvien roolihahmot:** Kaisuan isäntä ja emäntä (`isanta_kaisua`, `emanta_kaisua`; sadonkorjuun, kylvöjen ja
   talkoiden välianimaatiot), vääpeli Kyllönen (`kyllonen`, ammunnan loppuruotu), rasvanapin portsari (`rasva_portsari`,
-  luukku: ilme seuraa katsetta `_eyes`), Megamantan myyjä (`manta_myyja`), paperimies ja opiskelija.
+  luukku: ilme seuraa katsetta `_eyes`), Megamantan myyjä (`manta_myyja`), paperimies ja opiskelija,
+  sulkeisten kersantti ja luutnantti (`kersantti`, `luutnantti`) sekä valan komentaja ja esilukija (`komentaja`, `esilukija`).
 - **Ei kasvoja (päätetty):** kirjastoauton Hilja, Anna-Liisa, Hannu-Matti sekä aseman odotussalin Rane, Make, Nisse ja Jonna.
   Nimettömiltä rooleilta (taksikuski, kauppias, baarimikot ja muut) ei kysytty.
 
@@ -49,7 +50,9 @@ näkyvät lähikuvissa. Kasvot on 68 hahmolla; tunnus suluissa.
 - **Keskusteluikkuna:** `main.gd _talk_open` antaa ikkunalle hahmon (`puhuja`) ja keskusteluavaimen (`avain`), ja
   `Ilmeet.keskustelija` valitsee puhujan riveittäin: repliikin `Nimi: ` (ryhmäkeskustelut: "Timo: Moro!"), muuten hahmon
   omat kasvot, muuten avaimen hahmo taulusta `PUHUJAT`. Avainta tarvitaan, koska moni keskustelu avataan ilman hahmoa
-  (hotellin vastaanotto, kurssiluokka, tutka, mopopojat). Ryhmän rivi ilman nimeä menee ryhmän ensimmäiselle. Pelaajan
+  (hotellin vastaanotto, kurssiluokka, tutka, mopopojat). Ryhmän rivi ilman nimeä kuuluu rivin mukaan
+  jollekin paikalla olevista, sama rivi aina samalle. Nimi voi olla vasta kerrontarivin jälkeen, ja keskusteluissa, joissa
+  kaikki puhe on nimetty (`NIMETYT`: Tiinan ja Jussin hyvästit), rivi ilman nimeä on kerrontaa eikä liikuta kenenkään suuta. Pelaajan
   kasvot eivät koskaan puhu ikkunan rivejä.
 - **HUD-viesti:** `main.gd _show_message` kutsuu `Ilmeet.viesti`: viesti muotoa `Reijo: "Ei se mitään."` liikuttaa sen
   hahmon suuta, jos hahmo on ruudulla. Muut viestit eivät tee mitään.

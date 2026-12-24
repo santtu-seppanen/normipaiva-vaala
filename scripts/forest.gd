@@ -219,6 +219,25 @@ func _setup(raw_a: PackedByteArray, raw_b: PackedByteArray, w: int, h: int) -> v
 	_build_far()
 
 
+## Puut pois ruudukon mask (1 = puu pois) kohdalta latauksen jälkeen (vaala.gd _raivaa_ajoalue): sama piilotus kuin
+## _clear_trees, ja puudatan tekstuuri päivitetään. Kutsutaan ennen kuin lähilohkot on rakennettu.
+func raivaa(mask: PackedByteArray, x0: float, z0: float, cell: float, nx: int, nz: int) -> void:
+	var n := 0
+	for i in data_a.size() / 4:
+		if data_a[i * 4 + 3] <= 0.0:
+			continue
+		var ii := int((data_a[i * 4] - x0) / cell)
+		var jj := int((data_a[i * 4 + 2] - z0) / cell)
+		if ii >= 0 and jj >= 0 and ii < nx and jj < nz and mask[jj * nx + ii] != 0:
+			data_a[i * 4 + 1] = -1000.0
+			data_a[i * 4 + 3] = 0.0
+			n += 1
+	if n > 0 and _tex_a != null:
+		_tex_a.update(Image.create_from_data(_tex_a.get_width(), _tex_a.get_height(), false, Image.FORMAT_RGBAF, data_a.to_byte_array()))
+	if B.diag():
+		print("METSÄ jälkiraivaus: %d puuta pois" % n)
+
+
 func _process(_delta: float) -> void:
 	if count == 0 or not is_visible_in_tree():
 		return

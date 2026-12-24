@@ -42,6 +42,11 @@ pehmennetään, ettei takahelmaan tule porrasta. Housuihin työnnetty paita jä�
 **Verkon kopio pitää CUSTOM-kanavat** (`ClothFit.KANAVAT`): lepoasennon paikka on niissä, ja ilman muotolippuja Godot hylkää koko
 pinnan. Hameellisilta puuttui tästä syystä paita. `vaatteet_kuvat` ilmoittaa tällaisen vaatteen vikana.
 
+Paita on ihon kopio 17 mm irti. Kun käsi nousee, kopio taittuu olkanivelessä ihon sisään, joten olkapään iho vedetään paidan
+alla 2 cm sisään (`character.gd _paita_peitto`, `mpfb_skin.gdshader peitto_olka`). Alue on maskissa `tex/paita_peitto.png`, joka
+lasketaan kaikista vartaloista komennolla `python3 tools/paita_peitto.py`: aja se, jos vartalot tai paidan leikkaus
+(`luo_hahmot.py shirt`) muuttuvat. Ilman paitaa ja hihattomassa paidassa (`asu: "hevari"`) iho on paikallaan.
+
 ## Henkselit
 
 Esikuva: vanhat nappihenkselit (Wikimedia Commons, luokka Suspenders). Osat ovat 3D:tä: 34 mm leveä kudottu kuminauha,
@@ -49,6 +54,21 @@ säätösolki, jonka alla nauha on kaksinkertainen, metallilenkki, kaksi nahkaki
 josta lähtee yksi nauha alas. Kulku mitataan säteillä paidan, kaarrokkeen ja housujen pinnasta ja vedetään kireälle (kupera verho),
 joten nauha ei seuraa rinnan ja ristiselän kuoppia; olkapäällä se on pintaa vasten. `suspenders` pukee paidan housujen sisään.
 
+## Sukat ja varpaankynnet
+
+- **Sukat** (`scripts/sukka.gd`, `shaders/mpfb_sukka.gdshader`): `look.sukat` = väri, `look.sukka_raidat` = kahden raidan väri
+  varren resorissa (alfa 0 = ei raitoja), ja `"shoe": "paljas"`. MakeHumanissa ei ole sukkaa, joten verkko lasketaan jalkaterästä:
+  kantapää, jalkapöytä ja varsi ovat 1,6 mm ihon pinnasta, ja varpaat ovat yhdessä kärkipussissa, joka on varpaiden kupera
+  verho (kuin kireä kangas) ja sulautuu jalkapöytään. Neulos, resori ja kärjen sauma tulevat varjostimesta.
+  Käytössä Tuppi-pelin sukkasillaan-vaiheessa ja Sivikki-Timolla löylykilpailussa.
+- **Varpaankynnet** (`scripts/varpaankynnet.gd`): kaikilla, joiden paljas jalkaterä näkyy (paljain jaloin tai sandaaleissa). Lakan
+  väri on `look.nails` tai meikin `kynnet`; muuten kynsi on luonnonvärinen. `look.nails` lakkaa myös sormenkynnet, jos meikki ei
+  määrää niitä. Kynsi leikataan jalkaterän kolmioista, ja sen raja on merkitty kerran UV-avaruudessa (`RAJAT`), joten sama raja käy
+  kaikille rungoille.
+
 ## Testi
 
 `tools/testit/aja.sh tscn tools/testit/vaatteet_kuvat.tscn`, ks. `docs/kehitys.md`. Jäänteet: V-600.
+
+`tools/testit/aja.sh tscn tools/testit/jalkaterat.tscn`: varpaankynsien määrä ja alat viidellä hahmolla, sukan kärjen peitto (yksikään
+varpaan piste ei saa olla sukan ulkopuolella) ja lähikuvat ylhäältä, edestä, sivulta ja kävelyssä.
