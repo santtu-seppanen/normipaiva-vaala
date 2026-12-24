@@ -1247,7 +1247,8 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
   kerran `HOP_MOPO` (20 min) ja kutsuu `mopo_trip.siirra(alue, paikka, suunta)` (`saapuminen`: Vaalaan päätielle `SAAPUMINEN_VAALA_M` =
   70 m ennen J:tä nokka J:tä kohti, Neittävälle Neittäväntielle (-48, -430) 30 m rajan B länsipuolelle nokka länteen).
   Jäähdytys 5 s (U-käännös saapumisesta työnnetään hiljaa); jalan ja autolla rajalta takaisin (`raja_esto`, viesti), samoin mopolla, kun
-  `mopo_trip.raja_kielto` antaa syyn (Helena kyydissä: "Helena haluaa Uiton saunaan"). Välianimaation aikana auto tai juna ei osu
+  `mopo_trip.raja_kielto` antaa syyn (`rikos/helena.gd raja_kielto`: Helena kyydissä Uittoon, lavalle tai kämpälle; Paapeliin kutsuttu
+  Helena pääsee yli). Välianimaation aikana auto tai juna ei osu
   piilossa olevaan mopoon, ja `siirra` palauttaa matkan (`active`). Gasthaus-aamu (`main.gd _gasthaus_morning`: yöpyminen,
   kuolema, huijauskoodi, Katjan loppu) vaihtaa Vaalan kartan mopon sijoituksen jälkeen; `set_world` nollaa `_sync_prev` ja
   `_raja_prev`. Ratsia, tutka ja Janttu toimivat vain Vaalan kartalla (`_ratsia_logic`, `_poliisi_logic`). Hyppy (juna, kyyti, testit) toisen kartan alueelle vaihtaa
@@ -1750,7 +1751,8 @@ kunnon mukaan), vauhtimallien matkat, palkinnot, ennätys, tallennus, toinen ker
 ja keskeytys. Kuvat `_cooper_paikka`, `_alku`, `_juoksu`, `_kaarre`, `_loppu` ja `_lopussa_kentta`.
 `--scene=tarina_helena` (`tools/testit/tarina_helena.gd`): luku 5 Helena. Luku näkyy luvun 4 jälkeen, sauna (lippu ja
 mittari), Helena ei asemalla vaan Siitarissa illalla (hahmo, puhepiste, vihje), valinnat, duetto (Helena lavalla, mittari
-kerran), kyyti lavalle Siitarista ja valssi (Helena parina), Paapelin vierailu (tynnyrisauna, Santtu), huumemyynnin
+kerran), kyyti lavalle Siitarista ja valssi (Helena parina), kunnan rajan esto kyydin kohteen mukaan (Paapeliin
+kutsuttu pääsee yli), Paapelin vierailu (tynnyrisauna, Santtu), huumemyynnin
 varoitus ja lähtö, kirje, lupaus ja tallennus. Kuvat `_siitari`, `_lahella`, `_duetto`, `_kyyti`, `_valssi`, `_paapeli`,
 `_paapeli_sauna`.
 
