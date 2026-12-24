@@ -38,7 +38,8 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Siitarin sali, hotellin aula ja huone 12 | valmis |
 | Kasarmin tupa 104 ja käytävä, urheilutalon nuorisodisko | valmis |
 | Pitkä-Taneli, Domino, Marilyn, Kympin paikka, Titty Twister | valmis |
-| Kirjasto, taidemuseo, hotelli Valjus, linja-autoasema, elokuvateatterit, bändikämppä | työn alla |
+| Kirjasto, ATK-luokka, taidemuseo ja putkahuone | valmis |
+| Hotelli Valjus, linja-autoasema, elokuvateatterit, bändikämppä | työn alla |
 | Minipelien, retkien ja kohtausten huoneet | tekemättä, lista alla |
 
 "Työn alla" -rivin huoneet tulevat mainiin omina PR:inään: niitä ei tarvitse aloittaa.
@@ -68,6 +69,9 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
 | Mökki ja tiskiallas | `mokki_interior.gd`, `tiski_game.gd` `_build_scene` | `tscn tools/testit/mokki_sisa_kuvat.tscn` | Mökki käyttää kirjastoa osittain, mutta mukana on yhä paljon laatikko-osia: käy huoneet läpi. Tiskipelin allas, taso ja ikkuna ovat kokonaan laatikoista |
 
 Titty Twisterin kabinetti (`kabinetti*.gd`) ei ole listalla: tanssijan kädet ja esitys ovat eri työn alla.
+
+Oma varjostin: laskettu väri muunnetaan ehdolla `OUTPUT_IS_SRGB` ([kehitys.md](kehitys.md), "Värit varjostimessa"), muuten pinta on selaimessa
+lähes musta. Kuvaa huone myös OpenGL:llä.
 
 Jokaisessa huoneessa: pelin vakiot, esteet, istumapaikat, toimintopisteet ja kamera pysyvät ennallaan, sillä testit ja vaikeus nojaavat niihin.
 Lähteeksi oikea esikuva 90-luvulta (tai kohtauksen omalta ajalta), ja kuvat ennen ja jälkeen samasta kulmasta. Kun huone on valmis, poista
