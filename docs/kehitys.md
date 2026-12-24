@@ -98,6 +98,9 @@ pelaajan repliikki), ILMEPELI-rivit, kuvat `_1_kupla_peli`, `_1_kupla_lahi`, `_2
 `tools/testit/aja.sh tscn tools/testit/ilmeet_hahmot.tscn`: sivuhahmojen kasvot (49 hahmoa pelin omista ulkonäöistä:
 kasvot avaimesta `kuka`, tunnus, muotoavaimet, hampaat), HAHMO-rivit ja lähikuvien koonnit `koonti_1.png` ja `koonti_2.png`.
 
+`tools/testit/aja.sh tscn tools/testit/nilkka_kuvat.tscn [--ilman]`: paljas sääri jatkuu sukan sisään ilman rakoa kahdeksalla hahmolla
+(mummot, shortsit) seistessä ja kävellessä; NILKKA-rivit kertovat raon pikseleinä.
+
 `tools/testit/aja.sh --kiintea tscn tools/testit/sulkeisasennot.tscn [--vain=hoikka]`: sulkeisjärjestyksen asennot ja liikkeet
 (`scripts/sulkeis.gd`, [sulkeisjarjestys.md](sulkeisjarjestys.md)) kolmella vartalolla (hoikka, pelaaja, portin vartiomies): asento, lepo, käännökset, lähtöaskel,
 tahtimarssi ja pysähdys mitataan verkon pinnasta (kantojen väli, pohjat maassa, nyrkin rako reiteen, peukalo, käsien
