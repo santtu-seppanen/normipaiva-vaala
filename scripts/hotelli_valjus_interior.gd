@@ -244,7 +244,7 @@ func _ikkuna(q: Array, at: Vector3, etu: Vector3, verho: Color) -> void:
 
 
 func _opaste(teksti: String, at: Vector3, etu: Vector3, pohja: Color, korkeus: float, koko: int, vari := Color.WHITE) -> void:
-	var ky := B.sign_plate(self, teksti, pohja, vari, korkeus, koko)
+	var ky := B.sign_plate(self, teksti, pohja, vari, korkeus, koko, vari, "funkis", {"ruuvit": 0.0, "kuluma": 0.2})
 	S.aseta(self, ky, at, etu)
 
 

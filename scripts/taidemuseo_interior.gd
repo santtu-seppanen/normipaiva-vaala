@@ -9,6 +9,7 @@ extends Node3D
 ## ovi -> ulos. Taulut ovat keksittyjä (ei oikeita teoksia).
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -254,7 +255,10 @@ func _process(delta: float) -> void:
 # --- Rakennus ---------------------------------------------------------------------------------------------------
 
 func _kyltti(p: Node3D, teksti: String, pos: Vector3, etu: Vector3, bg: Color, fg: Color, h := 0.2, koko := 30, mitta := 1.0, reuna := Color.WHITE) -> Node3D:
-	var k := B.sign_plate(p, teksti, bg, fg, h, koko, reuna)
+	# Vaalea pohja on pahvi- tai paperilappu, värillinen maalattu opaste.
+	var lappu := bg.get_luminance() > 0.6 and koko < 30
+	var k := B.sign_plate(p, teksti, bg, fg, h, koko, reuna, "virallinen" if lappu else "funkis",
+		{"laji": Kyltit.PAPERI if lappu else Kyltit.PELTI, "ruuvit": 0.0, "kuluma": 0.2})
 	k.scale = Vector3.ONE * mitta
 	k.rotation.y = atan2(etu.x, etu.z)
 	k.position = pos + etu * 0.017 * mitta

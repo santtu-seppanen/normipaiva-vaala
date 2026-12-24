@@ -10,6 +10,7 @@ extends Node3D
 ## main.gd: tila "in_kirjasto"; tiski -> keskustelu "kirjastonhoitaja", hylly -> kirja käteen, pääte -> haku, ovi -> ulos.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -223,7 +224,10 @@ func set_course(on: bool) -> void:
 
 ## Paikka seinällä kyltille: levyn takapinta seinää vasten. mitta = levyn mittakaava (sign_plate: 1 px = 5 mm).
 func _kyltti(p: Node3D, teksti: String, pos: Vector3, etu: Vector3, bg: Color, fg: Color, h := 0.2, koko := 30, mitta := 1.0, reuna := Color.WHITE) -> Node3D:
-	var k := B.sign_plate(p, teksti, bg, fg, h, koko, reuna)
+	# Vaalea pohja on pahvi- tai paperilappu, värillinen maalattu opaste.
+	var lappu := bg.get_luminance() > 0.6 and koko < 30
+	var k := B.sign_plate(p, teksti, bg, fg, h, koko, reuna, "virallinen",
+		{"laji": Kyltit.PAPERI if lappu else Kyltit.PELTI, "ruuvit": 0.0, "kuluma": 0.2})
 	k.scale = Vector3.ONE * mitta
 	k.rotation.y = atan2(etu.x, etu.z)
 	k.position = pos + etu * 0.017 * mitta
@@ -903,10 +907,10 @@ func _build_local_shelf() -> void:
 	for s: float in [-1.0, 1.0]:  # kultakehys kannessa
 		B.mesh(_book, B.boxm(Vector3(0.178, 0.0018, 0.0008)), Vector3(0.004, 0.1375 + s * 0.122, 0.0284), kulta)
 		B.mesh(_book, B.boxm(Vector3(0.0018, 0.244, 0.0008)), Vector3(0.004 + s * 0.088, 0.1375, 0.0284), kulta)
-	var t := B.sign_plate(_book, "PIKKUKAUPUNGIN\nUNELMIA", green, kulta, 0.05, 13, kulta)
+	var t := B.sign_plate(_book, "PIKKUKAUPUNGIN\nUNELMIA", green, kulta, 0.05, 13, kulta, "antiikva", {"ruuvit": 0.0, "kuluma": 0.15})
 	t.position = Vector3(0.004, 0.19, 0.029)
 	t.scale = Vector3.ONE * 0.2  # sign_plate: 1 px = 5 mm, kansi on vain 20 cm leveä
-	var vol := B.sign_plate(_book, "KAJAANIN HISTORIA 4", green, kulta, 0.025, 8, green)
+	var vol := B.sign_plate(_book, "KAJAANIN HISTORIA 4", green, kulta, 0.025, 8, green, "antiikva", {"ruuvit": 0.0, "kuluma": 0.15})
 	vol.position = Vector3(0.004, 0.07, 0.029)
 	vol.scale = Vector3.ONE * 0.16
 	var tel := K.lasi(Color(0.85, 0.92, 0.95), 0.4)  # pleksiteline
