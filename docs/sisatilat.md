@@ -11,6 +11,8 @@ oikea muoto, seinissä ikkunat, ovet ja listat, eikä mikään ole pelkkä yksiv
 | `scripts/sisustus.gd` (`S`) | Julkisten tilojen kuori (huone, seinä aukkoineen, listat), ikkunat, ovet, verhot, myymälän, aseman ja viraston kalusteet |
 | `scripts/myymala.gd` (`Myymala`) | Kaupan kalusteet: hyllygondolit, kylmähylly, pakasteallas, hedelmähylly ja vaaka, kassatiski, telineet, kärryt, korit, tupakkakaappi, lehtihylly, pullonpalautus, Veikkaus-piste |
 | `scripts/tavarat.gd` (`Tavarat`) | Hyllytavarat: tuotteet (purkit, paketit, pussit, pullot, rullat) MultiMeshinä ja etiketit varjostimella (`shaders/tuote.gdshader`), satoja pakkauksia muutamalla piirtokutsulla |
+| `scripts/ravintola.gd` (`Ravintola`) | Baarien ja ravintoloiden kalusteet: tiski, jakkarat, hanat, pullo- ja kylmähylly, pöydät ja pöytätavarat, tuolit, seinäpenkki, lava, kaiuttimet, mikrofoni, valokisko, peilipallo, liitutaulu, tikkataulu, taulut, neonkyltti |
+| `scripts/soittimet.gd` (`Soittimet`) | Sähkökitara, basso ja vahvistin |
 
 Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etupuoli. Seinäesineen takapinta on z = 0.
 `S.aseta(huone, kaluste, paikka, etu)` kääntää etupuolen suuntaan `etu`.
@@ -33,7 +35,8 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 |---|---|
 | Kämpät (Kiertotie, Gasthaus, asema, Kajaani), mökki | valmis (mallitaso) |
 | Apteekki, rautatieaseman odotussali, K-Market | valmis |
-| Siitari ja hotelli, kasarmi, urheilutalo, Pitkä-Taneli, Kajaanin baarit, kirjasto, taidemuseo, hotelli Valjus, linja-autoasema, elokuvateatterit, bändikämppä | tekemättä |
+| Siitarin sali, hotellin aula ja huone 12 | valmis |
+| Kasarmi, urheilutalo, Pitkä-Taneli, Kajaanin baarit, kirjasto, taidemuseo, hotelli Valjus, linja-autoasema, elokuvateatterit, bändikämppä | tekemättä |
 
 ## Kuvat
 
