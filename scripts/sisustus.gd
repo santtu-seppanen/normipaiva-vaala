@@ -91,7 +91,8 @@ static func pinta(p: Node3D, koko: Vector3, pos: Vector3, mat: ShaderMaterial) -
 
 ## Pienet osat yhteen: saman materiaalin perusmuodot (emali, kromi, B.mat, hehku) yhdeksi verkoksi, jolloin huone piirtyy murto-osalla
 ## kutsuista. Kutsutaan rakentamisen lopuksi ennen hahmoja. Ulkopuolelle jäävät puun ja kankaan varjostimet (syyt osan omassa
-## kehyksessä), läpinäkyvät, skriptilliset solmut lapsineen sekä meta "liikkuu" -solmut lapsineen. Palauttaa poistettujen määrän.
+## kehyksessä), läpinäkyvät, skriptilliset solmut lapsineen sekä meta "liikkuu" -solmut lapsineen. Pehmeät osat (meta "pehmea",
+## läpimenotarkistus) yhdistetään omaksi verkokseen, joka säilyttää merkinnän. Palauttaa poistettujen määrän.
 static func yhdista(juuri: Node3D) -> int:
 	var erat := {}
 	_keraa(juuri, Transform3D.IDENTITY, erat)
@@ -111,6 +112,8 @@ static func yhdista(juuri: Node3D) -> int:
 		mi.mesh = b.commit()
 		mi.material_override = avain[0]
 		mi.cast_shadow = avain[1]
+		if typeof(avain[2]) != TYPE_BOOL or avain[2]:
+			mi.set_meta("pehmea", avain[2])
 		juuri.add_child(mi)
 	return n
 
@@ -123,7 +126,7 @@ static func _keraa(s: Node, xf: Transform3D, erat: Dictionary) -> void:
 		var mi := c as MeshInstance3D
 		var m: StandardMaterial3D = (mi.material_override as StandardMaterial3D) if mi != null else null
 		if m != null and mi.mesh is PrimitiveMesh and mi.get_child_count() == 0 and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
-			var avain := [m, mi.cast_shadow]
+			var avain := [m, mi.cast_shadow, mi.get_meta("pehmea", false)]
 			if not erat.has(avain):
 				erat[avain] = []
 			erat[avain].append([mi, t])
@@ -765,8 +768,11 @@ static func ilmoitustaulu(koko := Vector2(1.1, 0.8), siemen := 1, otsikko := "IL
 		x += w + rng.randf_range(0.025, 0.06)
 	e.valmis(n, "Laput")
 	if otsikko != "":
-		laatikko(n, Vector3(koko.x * 0.62, 0.075, 0.006), Vector3(0, koko.y / 2.0 - 0.055, 0.014), B.mat(Color(0.14, 0.24, 0.42)))
-		teksti(n, otsikko, Vector3(0, koko.y / 2.0 - 0.055, 0.018), 6, Color(0.96, 0.96, 0.93))
+		var t := teksti(n, otsikko, Vector3(0, koko.y / 2.0 - 0.055, 0.018), 6, Color(0.96, 0.96, 0.93))
+		sovita(t, koko.x - 0.12)
+		var f: Font = t.font if t.font != null else ThemeDB.fallback_font
+		var tw := f.get_string_size(otsikko, HORIZONTAL_ALIGNMENT_LEFT, -1, t.font_size).x * t.pixel_size
+		laatikko(n, Vector3(maxf(koko.x * 0.62, tw + 0.08), 0.075, 0.006), Vector3(0, koko.y / 2.0 - 0.055, 0.014), B.mat(Color(0.14, 0.24, 0.42)))
 	return n
 
 
