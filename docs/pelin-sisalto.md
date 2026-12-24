@@ -145,6 +145,24 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   lasiseinä; saunassa lauteet saumoineen, kiuas kivineen, kiulu, kauha, saunavalo ja lämpömittari. Liikkumattomat
   osat yhdistetään rakennuksen lopuksi muutamaksi verkoksi (`_yhdista`, 3 m ruudut). Kuvat: `aja.sh tscn
   tools/testit/mokki_sisa_kuvat.tscn`.
+- **Vessa ja huussi** (`wc_game.gd`, K-18): hätä hoidetaan pelimaailmassa oikealla paikalla, mökin pesuhuoneen pöntöllä
+  (`pontto.gd`, esikuvana IDO Basic) tai pihan punamullatussa huussissa (`huussi.gd`). Pelaaja on oma 3D-hahmonsa omassa
+  asussaan housut ja kalsarit nilkoissa, ja lopuksi taas pukeissa.
+  - **Ykkönen:** hahmo seisoo ja tähtää, suihku lentää heittoliikkeenä. Suunta ja kaari näppäimillä tai hiirellä; tähtäys
+    vaeltaa (humalassa enemmän) ja paine hiipuu loppua kohti, joten kaarta nostetaan. Ohi menneestä jää lammikko
+    lattialle, renkaalle tai penkille. Pöntössä kelluu tumppi, jonka voi upottaa.
+  - **Kakkonen:** hahmo istuu (riittävän takana, penis taittuu kulhon sisään). Ponnistus pidetään pohjassa ja päästetään
+    vihreällä kolme kertaa: liian aikaisin ei tule mitään, punaiselle puskeminen sattuu. Olemus kertoo tilanteen (nojaus,
+    tärinä, hiki, ilme). Sitten paperia: arkki kerrallaan rullasta ja repäisy. 3–7 arkkia on sopiva, 10 tukkii pöntön
+    (huussi ei tukkeudu).
+  - **Loppu:** tuotokset näkyvät kulhossa hetken, sitten vedetään (pyörre; tukkeutunut pönttö jää paperimytyille) tai
+    huussissa lasketaan kansi.
+  - **Huutelu:** jos kuulolla on joku (Santtu tuvassa tai pihalla, tai kuka tahansa lähellä oleva hahmo), hän huutelee
+    ohjeita ja kommentteja oven tai seinän takaa tilanteen mukaan (ohi menee, ponnistat liikaa, paperia liikaa, muista
+    vetää, kansi kiinni) ja koputtaa, jos istunto venyy. Puhekuplan nokka osoittaa äänen suuntaan. Kun ketään ei ole
+    lähellä (Santtu asioilla), on hiljaista.
+  - Tulos: helpotus kerran päivässä, lattialle lorottelu ja tukos laskevat moraalia ja kuluttavat Santun hermoja, liian
+    kova ponnistus lisää kipua.
 - **Santun hommat:** kun mökillä on oltu yksi yö, Santtu kirjoittaa aamulappuun päivän hommat (savusaunan korjaus,
   nurmikko, halot, huussin sanko, kahvit ym.). Santtu seuraa työtä ja kommentoi, hermot kuluvat huonosta työstä, ja päivän
   lopuksi hän arvostelee hommat (1–5 tähteä: kaikki tehty 5, vähintään kolme neljäsosaa 4, puolet 3, jotain 2,
