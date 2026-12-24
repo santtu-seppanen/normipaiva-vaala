@@ -387,7 +387,7 @@ void fragment() {
 		vec2 f = fract(uv / koko);
 		float lista = step(min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * koko, 0.004);
 		col = mix(col, vec3(0.5, 0.42, 0.26), lista);
-		rough = 0.22;
+		rough = 0.42;
 	} else if (laji == 7) {
 		// Kokolattiamatto: nukka ja harva pistekuvio (v2), kulku-ura vaaleampana.
 		col = v1.rgb * (0.78 + 0.34 * vn(uv * 190.0)) * (0.93 + 0.12 * vn(uv * 7.0));
