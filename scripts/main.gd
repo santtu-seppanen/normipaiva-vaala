@@ -653,6 +653,7 @@ var _eat_varattu := -9  # ruutu, jolla paikka käytti syömisnäppäintä omaan 
 ## Puhuttavat hahmot: nimi keskusteluikkunassa ja puhevihjeessä sekä nimen väri.
 const TALKERS := {
 	"vili": ["Vili", Color(1.0, 0.55, 0.2)],
+	"vili_pannu": ["Vili pannulla", Color(1.0, 0.55, 0.2)],
 	"arto": ["Arto", Color(0.55, 0.85, 0.45)],
 	"pekka": ["Pekka", Color(1.0, 0.6, 0.25)],
 	"sinikka": ["Sinikka", Color(1.0, 0.55, 0.75)],
@@ -1542,6 +1543,8 @@ func _outside_logic() -> void:
 			return  # Joni ja Esa päivällä pellolla tai kentällä
 		if rikos_osa("vili").tick_mokki():
 			return  # Vili pysähtyi pihatien päähän juttelemaan
+		if rikos_osa("vilin_pannu").tick_mokki():
+			return  # Vili pannulla tai Roivaisen harhautus
 		_mopo_zone_logic()
 		_drone_logic()
 		_viina_logic()
@@ -17800,7 +17803,7 @@ func _on_race_finished(won: bool, my_time: float, opp_time: float) -> void:
 ## rakennetaan pelin ajaksi Vaalan kehykseen, ja kylän liikenne ja kaukomaasto ovat silloin poissa.
 const RalliGame := preload("res://scripts/ralli_game.gd")
 const RALLI_MAKSU := 20.0
-const RALLI_PALKINNOT := [150.0, 80.0, 40.0]
+const RALLI_PALKINNOT := [150.0]  # kaksintaistelu Timon ja Teron Civiciä vastaan: voittaja vie kaiken
 const RALLI_AUKI := Vector2(9 * 60, 21 * 60)
 var _ralli: Node3D
 var _ralli_paras := 0.0
@@ -17870,15 +17873,15 @@ func _on_ralli_finished(t: Dictionary) -> void:
 		_ralli_paras = a
 	mielihyva = clampf(mielihyva + 6.0, 0.0, 100.0)
 	tilat.first("ralli_maali", 0.3)
-	var palkinto: float = RALLI_PALKINNOT[t.sija - 1] if t.sija <= 3 else 0.0
+	var palkinto: float = RALLI_PALKINNOT[0] if t.sija == 1 else 0.0
 	if palkinto > 0.0:
 		ansio(palkinto, "rehellinen")
 		maine = clampf(maine + 5.0 - t.sija, 0.0, 100.0)
 		tilat.add("moraali", 0.15)
 	if t.sija == 1:
 		_ending("ralli")
-	Sfx.palaute("voitto" if t.sija <= 3 else "onnistuminen")
-	_show_message("Ralli: %d. sija, %s%s.%s Söitte Santun kanssa muikut Ihmeessä ja tulitte kyydillä takaisin torille." % [t.sija, RalliGame._aika(a),
+	Sfx.palaute("voitto" if t.sija == 1 else "onnistuminen")
+	_show_message("%s %s%s.%s Söitte Santun kanssa muikut Ihmeessä ja tulitte kyydillä takaisin torille." % ["Voititte Timon ja Teron Civicin!" if t.sija == 1 else "Timo ja Tero voittivat Civicillä.", RalliGame._aika(a),
 		" (uusi ennätys)" if ennatys else "", " Palkinto +%s mk." % _eur(palkinto) if palkinto > 0.0 else ""], 6.0)
 	_save_game()
 
@@ -18436,7 +18439,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani", "oma_auto", "omakotitalo", "porukka_yo", "porukka_open", "porukka_tuparit", "porukka", "porukka_golf", "vili"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16); oma_auto: auton osto Kajaanista (#131); omakotitalo: Hakakatu 14 (#130)
+const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani", "oma_auto", "omakotitalo", "porukka_yo", "porukka_open", "porukka_tuparit", "porukka", "porukka_golf", "vili", "vilin_pannu"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16); oma_auto: auton osto Kajaanista (#131); omakotitalo: Hakakatu 14 (#130)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -22185,7 +22188,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit", "korkkilapsy", "aamut", "vili", "puhekamera", "kartat", "sade":
+				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit", "korkkilapsy", "aamut", "vili", "puhekamera", "kartat", "sade", "juhannusvalssi", "vilin_pannu":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.

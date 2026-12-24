@@ -309,24 +309,46 @@ func _build_tv_crew() -> void:
 ## Tanssin keskellä TV-kameran kuva parista: oma näkymä samaan maailmaan (ilman käyttöliittymää) kuvaksi.
 func _capture_tv() -> void:
 	_tv_taken = true
-	var sv := SubViewport.new()
-	sv.size = Vector2i(640, 400)
-	sv.world_3d = get_viewport().world_3d
-	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(sv)
+	# Lyhyt leikkaus TV-kameran kuvaan pelin omassa näkymässä. Toinen SubViewport piirsi koko maailman uudelleen ja käänsi
+	# varjostimet, mikä jähmetti valssin yli 6 sekunniksi (V-630).
+	var oma := get_viewport().get_camera_3d()
 	var cam := Camera3D.new()
 	cam.fov = 38.0
-	sv.add_child(cam)
+	add_child(cam)
 	var focus := to_global((_me.position + _partner.position) / 2.0 + Vector3(0, 1.1, 0))
 	var eye := to_global(_tv_cam_pos)
 	cam.look_at_from_position(eye + (focus - eye).normalized() * 1.0, focus)  # linssin edestä, ei oman kameran läpi
 	cam.current = true
+	_layer.visible = false
+	var edessa: Array[Node3D] = []  # linssin eteen osunut tanssija pois kuvan ajaksi
+	for c in get_children():
+		if c is Node3D and c != _me and c != _partner and c.has_method("bone_position") and c.visible \
+				and (c as Node3D).global_position.distance_to(cam.global_position - Vector3(0, 1.2, 0)) < 3.2:
+			c.visible = false
+			edessa.append(c)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	var img := sv.get_texture().get_image()
-	sv.queue_free()
+	var img := get_viewport().get_texture().get_image()
+	await get_tree().create_timer(0.7).timeout
+	_layer.visible = true
+	for c in edessa:
+		if is_instance_valid(c):
+			c.visible = true
+	if is_instance_valid(oma) and is_instance_valid(cam) and cam.current:
+		oma.current = true
+	if is_instance_valid(cam):
+		cam.queue_free()
 	if img != null:
+		var k := img.get_size()
+		var w := mini(k.x, k.y * 640 / 400)
+		img = img.get_region(Rect2i((k.x - w) / 2, 0, w, k.y))
+		img.resize(640, 400)
 		tv_shot.emit(ImageTexture.create_from_image(img))
+
+
+## Tansseissa oikeita hiusvärejä: arvottu punainen ja vihreä kanava antoi vihreitä tukkia (V-651).
+const HIUKSET := [Color(0.1, 0.08, 0.06), Color(0.24, 0.16, 0.1), Color(0.4, 0.27, 0.15), Color(0.6, 0.45, 0.26), Color(0.8, 0.66, 0.4),
+	Color(0.5, 0.22, 0.1), Color(0.6, 0.58, 0.55)]
 
 
 func _spawn_people() -> void:
@@ -354,7 +376,7 @@ func _spawn_people() -> void:
 	for k in YOUTH:
 		var y := Looks.make(self, {"model": "female" if k % 2 == 1 else "male", "shirt": neon[rng.randi() % neon.size()],
 			"pants": Color(0.15, 0.2, 0.45), "hair": hairs[rng.randi() % hairs.size()],
-			"hair_color": Color(rng.randf_range(0.1, 0.9), rng.randf_range(0.08, 0.7), 0.1), "height": rng.randf_range(1.6, 1.8),
+			"hair_color": HIUKSET[rng.randi() % HIUKSET.size()], "height": rng.randf_range(1.6, 1.8),
 			"shoe": Shoes.random_type(rng, "nuori", k % 2 == 1)})
 		if k % 3 == 0:
 			Looks.add_cap(y)
@@ -370,7 +392,7 @@ func _spawn_people() -> void:
 		for s in 2:
 			var look := {"model": "female" if s == 1 else "male", "shirt": shirts[rng.randi() % shirts.size()],
 				"pants": Color(0.15, 0.15, 0.25) if s == 0 else shirts[rng.randi() % shirts.size()],
-				"hair": hairs[rng.randi() % hairs.size()], "hair_color": Color(rng.randf_range(0.1, 0.8), rng.randf_range(0.08, 0.6), 0.1),
+				"hair": hairs[rng.randi() % hairs.size()], "hair_color": HIUKSET[rng.randi() % HIUKSET.size()],
 				"height": 1.8 if s == 0 else 1.66, "shoe": Shoes.random_type(rng, "aikuinen", s == 1)}
 			var d := Looks.make(self, look)
 			d.position = at + Vector3(0, 0, 0.45 if s == 0 else -0.45)
