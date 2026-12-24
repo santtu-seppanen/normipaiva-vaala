@@ -729,50 +729,29 @@ func _piirra_kiikari() -> void:
 	var c1 := Vector2(sz.x * 0.5 - r * 0.38, sz.y * 0.5)
 	var c2 := Vector2(sz.x * 0.5 + r * 0.38, sz.y * 0.5)
 	var musta := Color(0.0, 0.0, 0.0, a)
-	# Musta ruudukko pikseleittäin olisi raskas: piirretään renkaat paksuna viivana ja reunat suorakaiteina.
-	var step := 6.0
-	var y := 0.0
-	while y < sz.y:
-		var yy := y + step * 0.5
-		var spans: Array = []
-		for c in [c1, c2]:
-			var dy: float = yy - c.y
-			if absf(dy) < r:
-				var w := sqrt(r * r - dy * dy)
-				spans.append(Vector2(c.x - w, c.x + w))
-		if spans.is_empty():
-			draw_rect_safe(Rect2(0, y, sz.x, step), musta)
-		else:
-			var x0: float = spans[0].x
-			var x1: float = spans[0].y
-			for s in spans:
-				x0 = minf(x0, s.x)
-				x1 = maxf(x1, s.y)
-			draw_rect_safe(Rect2(0, y, x0, step), musta)
-			draw_rect_safe(Rect2(x1, y, sz.x - x1, step), musta)
-		y += step
-	for ci in 2:
-		var c: Vector2 = [c1, c2][ci]
-		var muu: Vector2 = [c2, c1][ci]
-		for k in 6:
-			var rr := r - k * 5.0
-			var pts := PackedVector2Array()
-			for i in 97:
-				var q := c + Vector2.from_angle(TAU * i / 96.0) * rr
-				if q.distance_to(muu) > r:
-					pts.append(q)
-				elif pts.size() > 1:
-					_vignette.draw_polyline(pts, Color(0, 0, 0, a * (0.5 - k * 0.08)), 6.0)
-					pts = PackedVector2Array()
-				else:
-					pts = PackedVector2Array()
-			if pts.size() > 1:
-				_vignette.draw_polyline(pts, Color(0, 0, 0, a * (0.5 - k * 0.08)), 6.0)
+	# Maski kahden ympyrän ulkopuolelta: ylä- ja alapuolisko omina monikulmioinaan, reuna häipyy renkaittain sisäänpäin.
+	var ylapuoli := _aukko(c1, c2, r)
+	for puoli: float in [1.0, -1.0]:
+		var poly := PackedVector2Array([Vector2(0, c1.y), Vector2(0, c1.y - puoli * sz.y), Vector2(sz.x, c1.y - puoli * sz.y), Vector2(sz.x, c1.y)])
+		for k in range(ylapuoli.size() - 1, -1, -1):
+			poly.append(Vector2(ylapuoli[k].x, c1.y + puoli * (ylapuoli[k].y - c1.y)))
+		_vignette.draw_colored_polygon(poly, musta)
+	for k in 14:
+		var pts := _aukko(c1, c2, r - k * 3.0)
+		for q in range(pts.size() - 1, -1, -1):  # alapuolisko perään: yhtenäinen silmukka
+			pts.append(Vector2(pts[q].x, 2.0 * c1.y - pts[q].y))
+		_vignette.draw_polyline(pts, Color(0, 0, 0, a * 0.8 * pow(1.0 - k / 14.0, 1.6)), 4.0, true)
 
 
-func draw_rect_safe(rc: Rect2, col: Color) -> void:
-	if rc.size.x > 0.5:
-		_vignette.draw_rect(rc, col)
+## Kahden limittäisen ympyrän yhteisen ääriviivan yläpuolisko vasemmalta oikealle.
+func _aukko(c1: Vector2, c2: Vector2, r: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var raja := acos(clampf((c2.x - c1.x) * 0.5 / r, -1.0, 1.0))  # leikkauspisteen kulma keskiviivalta
+	for i in 41:
+		out.append(c1 + Vector2.from_angle(lerpf(PI, TAU - raja, i / 40.0)) * r)
+	for i in range(1, 41):
+		out.append(c2 + Vector2.from_angle(lerpf(PI + raja, TAU, i / 40.0)) * r)
+	return out
 
 
 ## Tarkennusrengas kiikarin keskellä: täyttyy, kun lintu pysyy keskellä.

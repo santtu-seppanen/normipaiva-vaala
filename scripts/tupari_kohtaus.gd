@@ -15,13 +15,13 @@ const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Leiri := preload("res://scripts/laavu_porukka.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Mallit := preload("res://scripts/golf_mallit.gd")
 const Lyonti := preload("res://scripts/golf_lyonti.gd")
 const Ratsia := preload("res://scripts/ratsia.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 
 const NIMET := {"joni": "Joni", "esa": "Esa", "pelaaja": "Sinä", "roivainen": "Roivainen"}
-const TUOPPI_R := 0.037
 const POYTA := Vector3(0.6, 0.775, -0.2)  # siitari_interior.gd _build_tables: vapaa pyöreä pöytä
 const ISTUIN := 0.48
 
@@ -215,41 +215,14 @@ const PAA_NOJA := 0.2 * 0.9  # pose.gd nojaa_eteen(0.2): pään vastakallistus
 var _kaanto := {}  # pään kääntö sivulle (rad), _kaanny
 
 
+## Olut 0,5 l kahvattomassa lasissa, joka mahtuu käteen (juomalasit.gd).
 static func tuoppi() -> Node3D:
-	var n := Node3D.new()
-	var lasi := StandardMaterial3D.new()
-	lasi.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	lasi.albedo_color = Color(0.86, 0.92, 0.95, 0.13)
-	lasi.roughness = 0.05
-	lasi.metallic_specular = 0.9
-	var k := B.mesh(n, B.cyl(TUOPPI_R, 0.031, 0.165, 24), Vector3(0, 0.0835, 0), Color.WHITE)
-	k.material_override = lasi
-	var pohja := B.mesh(n, B.cyl(0.0305, 0.0305, 0.012, 24), Vector3(0, 0.007, 0), Color.WHITE)
-	pohja.material_override = lasi
-	var olut := StandardMaterial3D.new()
-	olut.albedo_color = Color(0.86, 0.55, 0.05)
-	olut.roughness = 0.2
-	olut.emission_enabled = true
-	olut.emission = Color(0.9, 0.55, 0.02)
-	olut.emission_energy_multiplier = 0.35
-	var o := B.mesh(n, B.cyl(0.0335, 0.0288, 0.118, 24), Vector3(0, 0.072, 0), Color.WHITE)
-	o.material_override = olut
-	o.name = "Olut"
-	var v := B.mesh(n, B.cyl(0.0348, 0.0335, 0.018, 24), Vector3(0, 0.14, 0), Color(0.98, 0.96, 0.9))
-	v.name = "Vaahto"
-	return n
+	return Juomalasit.tee("olutlasi", {"juoma": "olut"})
 
 
 ## Pinta tuopissa: 1 = täysi, 0 = tyhjä (pohjalla vaahtorengas).
 static func taytto(n: Node3D, k: float) -> void:
-	var o: Node3D = n.get_node("Olut")
-	var v: Node3D = n.get_node("Vaahto")
-	var h := maxf(0.02, 0.118 * k)
-	o.scale.y = h / 0.118
-	o.position.y = 0.013 + h * 0.5
-	v.position.y = 0.013 + h + 0.007
-	v.scale = Vector3(1, 0.8 if k > 0.1 else 0.12, 1) * Vector3(0.9 + 0.1 * k, 1, 0.9 + 0.1 * k)
-	o.visible = k > 0.03
+	Juomalasit.aseta_taso(n, k)
 
 
 func _tuoli(at: Vector3) -> void:  # sama tuoli kuin salin muut (siitari_interior.gd _build_tables)
@@ -289,7 +262,7 @@ func _lepo(id: String) -> Vector3:
 func _tarjoile(id: String) -> void:
 	var c: Node3D = hahmot[id]
 	var t := tuoppi()
-	Ote.hold(c, "_r", t, 0.034, Vector3(0, 0.075, 0), {"pysty": 1.0})
+	Ote.hold(c, "_r", t, Juomalasit.sade("olutlasi"), Juomalasit.ote("olutlasi"), {"pysty": 1.0})
 	_tuopit[id] = t
 	_sip[id] = 0.0
 
@@ -311,7 +284,7 @@ func _kasi(id: String) -> void:
 	var sk: Skeleton3D = c.skeleton
 	var hi := sk.find_bone("hand_r")
 	var pohja: Vector3 = t.transform * Vector3(0, 0.001, 0)
-	var reuna: Vector3 = t.transform * Vector3(0, 0.165, 0)
+	var reuna: Vector3 = t.transform * Vector3(0, Juomalasit.korkeus("olutlasi"), 0)
 	for _k in 3:
 		var hg: Transform3D = sk.global_transform * sk.get_bone_global_pose(hi)
 		var a: Vector3 = lepo + Vector3(0, 0.002, 0) - (hg * pohja - hg.origin)
@@ -598,7 +571,7 @@ func vieraspeli(rata: Node3D, tie: Vector2, maa: Callable, rep: Dictionary, otsi
 		await _puhu(q[0], q[1], 2.05, "tupa_vieras" if i == 1 else "")
 	ly.vapauta()
 	_kamera(kam, Vector3(0.1, 0.3, -3.4))
-	cs._farm_title(otsikko, ala)
+	cs._farm_title(otsikko, ala, true)  # kamera laskettu: kasvot keskiotsikon yläpuolella
 	cs._band.visible = true
 	Sfx.palaute("onnistuminen")
 	await cs._wait(2.6)
@@ -711,6 +684,22 @@ func aamu(huone: Node3D, variantti: String, ovi: Array, maa: Callable, rep: Dict
 	await _loppu(done)
 
 
+## Ulkovalo oven yllä ja yön sinertävä vastavalo: Esa, makuupussi ja sankari erottuvat pimeästä pihasta.
+func _ulkovalo(paa: Vector3) -> void:
+	var g: Node3D = _st.g
+	var at := Vector3(0.0, 2.32, -0.16)
+	B.mesh(g, B.boxm(Vector3(0.12, 0.16, 0.05)), at + Vector3(0, 0.02, 0.04), Color(0.12, 0.12, 0.12))
+	var kupu := B.mesh(g, B.sphere(0.085, 14), at + Vector3(0, -0.03, -0.09), Color.WHITE)
+	kupu.material_override = B.unshaded(Color(1.6, 1.3, 0.85))
+	for v: Array in [[at + Vector3(0, -0.1, -0.35), Color(1.0, 0.78, 0.5), 2.2, 6.5], [Vector3(paa.x * 1.3, 2.6, paa.z - 2.6), Color(0.55, 0.68, 1.0), 0.9, 6.0]]:
+		var l := OmniLight3D.new()
+		l.light_color = v[1]
+		l.light_energy = v[2]
+		l.omni_range = v[3]
+		g.add_child(l)
+		l.position = v[0]
+
+
 ## Esa makuupussissa pihalla oven vieressä, silmät auki, kuksa pään vieressä. Sankari tulee ulos ovesta.
 func _ulkona(ovi: Array, maa: Callable, rep: Array) -> void:
 	_lava(ovi[0], ovi[1], maa)
@@ -738,6 +727,7 @@ func _ulkona(ovi: Array, maa: Callable, rep: Array) -> void:
 	_hahmo("pelaaja", Vector3(paa.x * 0.45, 0, paa.z - 0.15 if absf(paa.x) > 0.6 else -1.2), paa)
 	var keski := Vector3((paa.x + hahmot.pelaaja.position.x) * 0.5, 0.75, paa.z)
 	var sx := signf(paa.x) if absf(paa.x) > 0.1 else 1.0
+	_ulkovalo(paa)
 	_vapaa_kamera([Vector3(keski.x + sx * 0.5, 1.7, paa.z - 3.6), Vector3(keski.x - sx * 1.6, 1.7, paa.z - 3.4), Vector3(keski.x + sx * 2.4, 1.8, paa.z - 3.0), Vector3(keski.x, 2.4, paa.z - 4.6)],
 		keski, [paa + Vector3(0, 0.4, 0), hahmot.pelaaja.position + Vector3(0, 1.6, 0)], 44.0)
 	await _ruudut(3)

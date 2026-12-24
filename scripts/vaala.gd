@@ -6,6 +6,8 @@ extends Node3D
 ## Paikallinen kehys = leivonnan kehys: origo mökin osoitepisteessä (Kaisuantie 62), x itään, z etelään, y mpy.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
+const Marjavaaka := preload("res://scripts/marjavaaka.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -112,6 +114,7 @@ var _fx0 := 0.0
 var _fz0 := 0.0
 var _fcell := 32.0
 var _far := PackedFloat32Array()
+var kauko: Array = []  # kaukomaaston verkot: ralli piilottaa ne, kun kartan jatko on näkyvissä (ralli_maailma.gd)
 var _road_grid := {}  # ruutu (20 m) -> näytteiden indeksit
 ## Rakennukset yhdistettyinä meshinä (verteksiväreillä) ja ikkunat MultiMeshinä: satoja taloja vähin piirroin.
 var _walls: SurfaceTool
@@ -1159,7 +1162,7 @@ func _drive_ellipse(c: Vector2, rx: float, rz: float) -> void:
 static var _memo := {}
 
 
-const DRIVE_CACHE_VERSION := 8  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
+const DRIVE_CACHE_VERSION := 9  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
 
 
 func _build_drive_mask() -> void:
@@ -1627,13 +1630,13 @@ func _build_steps() -> Array:
 func _all_build_steps() -> Array:
 	return [["Maasto", _plan_north], ["Maasto", _build_terrain], ["Horisontti", _build_far], ["Tiet", _build_road],
 		["Sillat", _build_bridges], ["Sivutiet", _build_side_roads], ["Alikulku", _build_underpass], ["Tori", _tori_prep],
-		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Kunnantalo", _build_kunnantalo], ["Kylänraitti", _build_raitti], ["Julkiset talot", _build_talot], ["Amis", _build_amis], ["Patsaat", _build_patsaat],
+		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Tori", _build_ralli], ["Kunnantalo", _build_kunnantalo], ["Kylänraitti", _build_raitti], ["Julkiset talot", _build_talot], ["Amis", _build_amis], ["Patsaat", _build_patsaat],
 		["Kirkko", _build_kirkko], ["Apteekki", _build_apteekki], ["Urheilutalo", _build_urheilutalo], ["Asema", _build_station], ["Poliisi", _build_poliisi],
 		["Kyltit", _build_signs], ["Puut", _build_trees], ["Katuvalot", _build_lamps], ["Kadun varusteet", _build_street_details],
 		["Pankkiautomaatti", _build_atm], ["K-Market", _build_kmarket_yard], ["Lava", _build_lava], ["Satama", _build_satama],
 		["Uitto", _build_uitto], ["Lintupaikka", _build_lintupaikka], ["Keisarintie", _build_keisarintie], ["Lavan laituri", _build_lava_pier], ["Mökin piha", _build_mokki_yard],
 		["Järviseutu", _build_north], ["Salmisen puut", _build_salminen_trees], ["Ajoalue", _build_drive_mask],
-		["Lavan pihat", _build_lava_grounds], ["Yhdistetään", _merge_static_meshes]]
+		["Puut", _raivaa_ajoalue], ["Lavan pihat", _build_lava_grounds], ["Yhdistetään", _merge_static_meshes]]
 
 
 func ensure_built() -> void:
@@ -2039,6 +2042,7 @@ func _build_far() -> void:
 	mi.mesh = st.commit()
 	mi.material_override = _ground_mat(Color(0.22, 0.27, 0.15), Color(0.34, 0.36, 0.22), 0.01, 0.3)
 	add_child(mi)
+	kauko = [mi]
 	# Oulujärvi ja Oulujoki kaukomaastossa: pohja painettu vedenpinnan alle (tools/vaala_lava.py), vesi ruutuihin,
 	# joiden jokin kulma on pohjaa. Tarkan maaston kokonaan peittämät ruudut ohitetaan (tarkka piirtää oman vetensä).
 	var water_v := PackedVector3Array()
@@ -2067,6 +2071,7 @@ func _build_far() -> void:
 		wm.mesh = ws.commit()
 		wm.material_override = B.shader_mat("res://shaders/water.gdshader")
 		add_child(wm)
+		kauko.append(wm)
 	# Kaukomaaston metsä tulee laserpuista (forest.gd, _build_trees).
 
 
@@ -2854,9 +2859,8 @@ func _build_party(c: Vector2, away: Vector2) -> void:
 		if i == 2:
 			Looks.add_cap(ch)
 	# Pullot ja tölkit.
-	for q in [Vector3(-0.9, 0.12, 1.4), Vector3(0.9, 0.12, 1.3), Vector3(1.3, 0.12, -0.2), Vector3(-1.5, 0.05, 0.6)]:
-		B.mesh(root, B.cyl(0.04, 0.05, 0.25, 8), q, Color(0.25, 0.45, 0.25) if q.y > 0.1 else Color(0.85, 0.85, 0.9))
-	B.mesh(root, B.cyl(0.035, 0.04, 0.12, 8), Vector3(0.2, 0.06, 1.45), Color(0.15, 0.35, 0.75))  # lonkerotölkki
+	_porukan_juomat(root, [["pullo:lapin_kuuma", Vector2(-0.9, 1.4)], ["pullo:koffi", Vector2(0.9, 1.3)], ["pullo:lapin_kuuma", Vector2(1.3, -0.2)],
+		["viina:kossu", Vector2(-1.5, 0.6), true], ["tolkki:lonkero", Vector2(0.2, 1.45)]])
 	# Kasettisoitin tukilla ja musiikki (aidan takaa kuuluva humppa).
 	var bb := B.mesh(root, B.boxm(Vector3(0.5, 0.22, 0.14)), Vector3(-1.0, 0.52, 1.9), Color(0.12, 0.12, 0.14))
 	for sx: float in [-0.15, 0.15]:
@@ -4983,7 +4987,7 @@ func _build_buildings() -> void:
 			var plate := B.sign_plate(self, name, bg, fg, (0.9 if name == "K-MARKET TERVAPORTTI" else 0.5) if big_sign else 0.35,
 				60 if big_sign else 44,
 				Color(0.1, 0.12, 0.2), "Helvetica Neue")
-			plate.position.y = minf(top - 0.9, base + 3.4)
+			plate.position.y = minf(top - 0.9, base + (4.3 if id == TYOKKARI_ID else 3.4))  # työkkäri: ovikatoksen yläpuolelle
 			_face_road(plate, obb, Vector2(bd.door_to[0], bd.door_to[1]) if bd.has("door_to") else Vector2.INF)
 	if yksi:
 		Kiertotie.build(self, path_grid, body)
@@ -6074,6 +6078,12 @@ func _near_rail(p: Vector2, d: float) -> bool:
 			if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < d:
 				return true
 	return false
+
+
+## Vaala–Jaalanka-rallin ilmoittautuminen (ralli_piste.gd), vain Vaalan kartalla.
+func _build_ralli() -> void:
+	if alue == "vaala":
+		load("res://scripts/ralli_piste.gd").rakenna(self)
 
 
 func _build_tori() -> void:
@@ -7180,6 +7190,18 @@ func open_gate(on: bool) -> void:
 		_gate_block.set_deferred("disabled", on)
 
 
+## Porukan juomat maassa: [laji, paikka root-avaruudessa (x, z), kyljellään]. Pohja on maan pinnalla (h), ei rootin tasolla.
+func _porukan_juomat(root: Node3D, lista: Array) -> void:
+	for i in lista.size():
+		var q: Array = lista[i]
+		var kaatunut: bool = q.size() > 2
+		var n := Juomat.tee(q[0], {"auki": true, "taso": 0.0 if kaatunut else 0.7 - 0.15 * (i % 4), "seg": 20, "etaisyys": 45.0})
+		var w: Vector3 = root.position + root.basis * Vector3(q[1].x, 0, q[1].y)
+		var p := Vector3(q[1].x, h(w.x, w.z) - root.position.y, q[1].y)
+		n.transform = Juomat.maassa(Juomat.muoto(q[0]), p, 0.6 + i * 1.7, 1.5) if kaatunut else Juomat.pysty(p, 0.4 + i * 1.3)
+		root.add_child(n)
+
+
 func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 	var root := Node3D.new()
 	root.position = Vector3(c.x, h(c.x, c.y), c.y)
@@ -7211,8 +7233,8 @@ func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 		if i == 2:
 			Looks.add_cap(ch)
 		party_people.append(ch)
-	for q in [Vector3(-0.5, 0.12, 1.0), Vector3(0.9, 0.12, 1.1), Vector3(1.8, 0.05, 0.7), Vector3(-1.3, 0.05, 0.9)]:
-		B.mesh(root, B.cyl(0.04, 0.05, 0.25, 8), q, Color(0.25, 0.45, 0.25) if q.y > 0.1 else Color(0.85, 0.85, 0.9))
+	_porukan_juomat(root, [["pullo:koffi", Vector2(-0.5, 1.0)], ["pullo:kontio", Vector2(0.9, 1.1)], ["viina:kossu", Vector2(1.8, 0.7), true],
+		["tolkki:lonkero", Vector2(-1.3, 0.9), true]])
 	var bb := B.mesh(root, B.boxm(Vector3(0.5, 0.22, 0.14)), Vector3(0.0, 0.11, 1.4), Color(0.12, 0.12, 0.14))  # kasettisoitin
 	var mus := AudioStreamPlayer3D.new()
 	var st90: AudioStream = load("res://scripts/headphones.gd").random_90s()
@@ -7246,10 +7268,7 @@ func _build_race_crew(front: Vector3, out: Vector3) -> void:
 		mp.rotation.y = atan2(-out.x, -out.z) + 0.25 - k * 0.5
 		add_child(mp)
 		Mopo.build_model(mp, ["sportti", "krossi"][k], [Color(0.75, 0.1, 0.07), Color(0.85, 0.72, 0.08)][k], {"tuki": true})  # samat kuin kisassa (main.gd)
-	var looks := [{"kuka": "tunturi_jani", "shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "hair": "Hair_Buzzed",
-		"hair_color": Color(0.7, 0.55, 0.3), "height": 1.76, "bulk": -0.6, "shoulders": -0.5, "tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}},
-		{"kuka": "pakoputki_pete", "shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.15, 0.15, 0.15), "shoe": "lenkkari", "hair": "Hair_Long",
-		"hair_color": Color(0.2, 0.15, 0.1), "height": 1.8, "bulk": -0.7}]
+	var looks: Array = (load("res://scripts/mopo_race.gd").VASTUSTAJAT as Dictionary).values()  # Tunturi-Jani, Pakoputki-Pete
 	for k in 2:
 		var ch := Looks.make(self, looks[k])
 		ch.position = c + side * (k * 2.4 - 1.2) - out * 0.4
@@ -8614,6 +8633,7 @@ func _build_kmarket_yard() -> void:
 ## van_c ja table_c = ruutujen keskipisteet, to_van = rivin suunta pöydältä autolle, front = kaupasta pois.
 var marja_ostaja: Node3D
 var marja_ostaja_door := Vector3.ZERO
+var marja_punnitus: Node3D  # marjavaaka.gd
 var marja_vaaka := Vector3.ZERO  # vaa'an kellotaulun keskipiste (testikuvat)
 const OSTAJA_LOOK := {"kuka": "toivo",
 	"shirt": Color(0.28, 0.4, 0.62), "pants": Color(0.22, 0.24, 0.26), "shoes": Color(0.08, 0.1, 0.08), "shoe": "kumisaapas",
@@ -8677,27 +8697,11 @@ func _build_marjaostaja(van_c: Vector2, table_c: Vector2, to_van: Vector2, front
 	# Lattiavaaka pöydän ajokaistan puoleisella kulmalla: lavetti, pylväs ja kellotaulu ajokaistalle.
 	var vx := sx * -0.95
 	var vz := tz + 0.55
-	var grey := Color(0.4, 0.45, 0.42)
-	B.mesh(st, B.boxm(Vector3(0.55, 0.09, 0.55)), Vector3(vx, 0.045, vz), grey)
-	B.mesh(st, B.boxm(Vector3(0.5, 0.012, 0.5)), Vector3(vx, 0.096, vz), Color(0.25, 0.27, 0.26))
-	B.mesh(st, B.boxm(Vector3(0.06, 0.85, 0.06)), Vector3(vx, 0.52, vz - 0.24), grey)
-	var dial := Vector3(vx, 1.02, vz - 0.24)
-	B.mesh(st, B.cyl(0.17, 0.17, 0.08, 24), dial, Color(0.85, 0.2, 0.15), Vector3(90, 0, 0))
-	B.mesh(st, B.cyl(0.145, 0.145, 0.085, 24), dial, Color(0.97, 0.96, 0.92), Vector3(90, 0, 0))
-	for i in 10:  # asteikon viivat
-		var a := TAU * i / 10.0
-		B.mesh(st, B.boxm(Vector3(0.008, 0.025, 0.004)), dial + Vector3(sin(a) * 0.12, cos(a) * 0.12, 0.044), Color(0.1, 0.1, 0.1),
-			Vector3(0, 0, -rad_to_deg(a)))
-	B.mesh(st, B.boxm(Vector3(0.008, 0.11, 0.004)), dial + Vector3(0.03, 0.045, 0.047), Color(0.8, 0.1, 0.1), Vector3(0, 0, -35.0))
-	# Punnittavana ämpärillinen mustikoita lavetilla: marjapinta keoksi ämpärin suun yläpuolelle (ämpärin kansi y 0,34).
-	var amp := Vector3(vx, 0.22, vz + 0.04)
-	B.mesh(st, B.cyl(0.14, 0.11, 0.24, 16), amp, Color(0.9, 0.9, 0.86))
-	B.mesh(st, B.cyl(0.145, 0.145, 0.012, 16), amp + Vector3(0, 0.122, 0), Color(0.82, 0.82, 0.78))  # reunus
-	B.mesh(st, B.cyl(0.13, 0.13, 0.016, 16), amp + Vector3(0, 0.128, 0), Color(0.14, 0.16, 0.36))
-	for j in 14:
-		var ka := TAU * j / 14.0 * 2.0
-		var kr := 0.03 + 0.085 * fmod(j * 0.37, 1.0)
-		B.mesh(st, B.sphere(0.017, 6), amp + Vector3(cos(ka) * kr, 0.138, sin(ka) * kr), Color(0.2, 0.22, 0.5))
+	marja_punnitus = Marjavaaka.new()  # ämpäri ja osoitin kaupassa (main.gd _ostaja_osta)
+	marja_punnitus.position = Vector3(vx, 0, vz)
+	st.add_child(marja_punnitus)
+	marja_punnitus.rakenna()
+	var dial: Vector3 = marja_punnitus.position + Marjavaaka.TAULU
 	marja_vaaka = st.transform * dial
 	# Marjalaatikot pinoissa pöydän takana auton puolella: muovilaatikot, päällimmäisissä marjoja.
 	var laatikko := func(at: Vector3, col: Color, marja: Color) -> void:
@@ -8803,6 +8807,7 @@ func _build_trees() -> void:
 	var tt: Dictionary = data.get("town_thin", {"c": [TOWN_THIN_C.x, TOWN_THIN_C.y], "r": TOWN_THIN_R})
 	var clear := {"thin": {"c": Vector2(tt.c[0], tt.c[1]), "r": float(tt.r), "keep": TOWN_THIN_KEEP}}
 	_clear_mokki_zone_trees()
+	_raivaa_ajopinnat()
 	if not _tree_clear.is_empty():
 		clear.merge({"mask": _tree_clear, "x0": _x0, "z0": _z0, "cell": DRIVE_CELL, "nx": _dnx, "nz": _dnz})
 	clear["maa"] = h  # tyvet maaston pintaan (V-247)
@@ -9301,6 +9306,82 @@ func _road_tree_clear() -> void:
 	_drive = keep
 
 
+## Puut pois sivuteiltä, haaroista ja parkeista reunoineen (V-620, #375): samat pinnat ja leveydet kuin ajoalueessa
+## (_build_drive_mask_calc), koska puut.bin on karsittu teiltä kapeammilla leveyksillä (tools/kartta/puut_teilta.py) eivätkä
+## pelissä lisätyt liittymät ja pihat ole siinä lainkaan. Mopo törmäsi ajoradalla kasvaviin runkoihin. RAIVAUS_VARA on ajoalueen
+## reunan (0,6 m) yli jäävä vara: ruudukon ruutu on 2 m, joten kapeampi raivaus jättäisi puita vinon tien reunaruutuihin.
+const RAIVAUS_VARA := 1.0
+const OVI_RAIVAUS := 4.0  # ovi ja sen kyltti näkyviin edestä
+const JULKISET_OVET := ["tyokkari", "hotelli"]  # jalan käytettävät ovet, joiden leveä kyltti pitää näkyä
+
+
+func _raivaa_ajopinnat() -> void:
+	if _tree_clear.is_empty():
+		return
+	var keep := _drive
+	_drive = _tree_clear  # piirtoapurit kirjoittavat _driveen
+	_surf_val = 0
+	for br in data.branches:
+		for k in br.pts.size() - 1:
+			_drive_seg(Vector2(br.pts[k][0], br.pts[k][2]), Vector2(br.pts[k + 1][0], br.pts[k + 1][2]), float(br.hw) + 1.0 + RAIVAUS_VARA)
+	for r in data.side_roads:
+		if r.kind == "rail" or r.pts.size() < 2:
+			continue
+		var half: float = float(_side_style(r)[1]) + RAIVAUS_VARA
+		var pts := PackedVector2Array()
+		for q in r.pts:
+			pts.append(Vector2(q[0], q[1]))
+		if r.name == "Vaalan tori":
+			_drive_poly(pts, RAIVAUS_VARA)
+			continue
+		for k in pts.size() - 1:
+			_drive_seg(pts[k], pts[k + 1], half)
+	var polys: Array = data.parkings.duplicate()
+	var ks: Dictionary = data.get("keskusta", {})
+	if ks.get("parking") != null:
+		polys.append(ks.parking)
+	for poly in polys:
+		var pts := PackedVector2Array()
+		for q in poly:
+			pts.append(Vector2(q[0], q[1]))
+		_drive_poly(pts, 1.0 + RAIVAUS_VARA)
+	var ast = ks.get("asema")
+	if ast != null and float(ast.roundabout.r) > 0.0:
+		_drive_ellipse(Vector2(ast.roundabout.c[0], ast.roundabout.c[1]), float(ast.roundabout.r) + 2.0, float(ast.roundabout.r) + 2.0)
+	if data.has("lava"):
+		var lr: Array = data.lava.road
+		for k in lr.size() - 1:
+			_drive_seg(Vector2(lr[k][0], lr[k][1]), Vector2(lr[k + 1][0], lr[k + 1][1]), 3.5 + RAIVAUS_VARA)
+	if data.has("satama"):
+		var sd: Dictionary = data.satama
+		_drive_ellipse(Vector2(sd.park[0], sd.park[1]), float(sd.park_r[0]) + RAIVAUS_VARA, float(sd.park_r[1]) + RAIVAUS_VARA)
+	_tree_clear = _drive
+	_drive = keep
+
+
+## Jälkiraivaus valmiin ajoalueen mukaan (V-620): osa pihoista ja ovista syntyy vasta puiden istutuksen jälkeen (K-Marketin
+## piha, lava, marjanostaja, ovien ajourat). Ajettavalta ruudulta ja ovien edustoilta rungot pois.
+func _raivaa_ajoalue() -> void:
+	if forest == null or _drive.is_empty():
+		return
+	var keep := _drive
+	_drive = _drive.duplicate()
+	_surf_val = 0
+	for poly in data.parkings:  # koko parkkiruudukko: pysäköityjen autojen kohta ei ole ajoaluetta
+		var pts := PackedVector2Array()
+		for q in poly:
+			pts.append(Vector2(q[0], q[1]))
+		_drive_poly(pts, 0.5)
+	for d: Dictionary in doors:
+		var julkinen: bool = d.id in JULKISET_OVET
+		if julkinen or not d.get("walk", false):
+			var p := Vector2(d.pos.x, d.pos.z)
+			var o: Vector3 = d.get("out", Vector3.ZERO)
+			_drive_seg(p, p + Vector2(o.x, o.z) * (9.0 if julkinen else 5.0), OVI_RAIVAUS + (1.5 if julkinen else 0.0))
+	forest.raivaa(_drive, _x0, _z0, DRIVE_CELL, _dnx, _dnz)
+	_drive = keep
+
+
 ## Mökin kävelyalueella metsä on mökin oma (mokki.gd _build_forest, MML:n laserkeilaus mökin kartta-aineiston mukaan: oikeat
 ## tiet, pellot ja pihat auki): Vaalan puut raivataan sieltä, ettei puita ole kahteen kertaan.
 func _clear_mokki_zone_trees() -> void:
@@ -9472,9 +9553,6 @@ func _build_north() -> void:
 	rep.name = "Jarviseutu"
 	rep.set_process(false)
 	add_child(rep)
-	var lakes := {}
-	for nl in data.get("north_lakes", []):
-		lakes[nl.name] = float(nl.level)
 	var put := func(fn: String, key: String, wl_mokki: float, wl_game: float) -> void:
 		var a: Vector2 = _north_anchor[key][0]
 		var n0 := rep.get_child_count()
@@ -9512,7 +9590,9 @@ func _build_north() -> void:
 	if _north_anchor.has("beach"):
 		var bd: Vector2 = _site_dir(rep._beach_dir).normalized()
 		beach_tf = Transform3D(Basis(Vector3.UP, atan2(bd.x, bd.y)), beach_pos)
-		beach_wl = lakes.get(M.BEACH_LAKE, beach_pos.y)
+		# Pinta maastosta kuten Keskimmäisellä: tie.json:n järvitaso (122,74) on Taka-Salmisella 11 m liian matala, ja uimari
+		# ui pohjan alla (välianimaatio swim_dive).
+		beach_wl = water_y(beach_pos.x + bd.x * 6.0, beach_pos.z + bd.y * 6.0)
 		doors.append({"id": "salminen", "pos": beach_pos - Vector3(bd.x, 0, bd.y) * 2.0, "out": Vector3.ZERO,
 			"text": "Uimaan: Salminen, maailman paras uimaranta", "walk": true, "r": 7.0})
 	if _north_anchor.has("laavu"):

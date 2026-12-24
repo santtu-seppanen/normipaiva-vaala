@@ -83,6 +83,7 @@ var _prev_seg: Array = []  # edellisen ruudun [käsi, kärki] (pyyhkäisy ruutuj
 var _stars: Array = []  # {node, vel, age}
 var _aim := Vector3(0, 0, -1)  # lyönnin vaakasuunta hahmon avaruudessa (kohti tulijan päätä), lukittuu lyönnin alkaessa
 var _aim_e := 0.3  # pään korotuskulma olasta
+var _syli := 1.0  # istuvien kädet: 1 = sylissä, 0 = animaation mukana
 var _strike_from := Vector3.ZERO  # käsi lyönnin lopussa (paluun alku)
 
 
@@ -93,8 +94,9 @@ func _ready() -> void:
 		_grans.append(g)
 		_dress(g, Looks.MUMMOT[i])
 	for i in SITTERS.size():
-		_seat(_grans[i], SITTERS[i])
+		_seat(_grans[i], SITTERS[i], Looks.MUMMOT[i].has("skirt"))
 	_build_stander(_grans[2])
+	_kadet_syliin()
 	for i in 3:
 		var head: Vector3 = _grans[i].global_transform * _grans[i].bone_position("Head")
 		_bubbles.append(B.bubble(self, to_local(head) + Vector3(0, 0.5, 0.1), Color.WHITE))
@@ -128,7 +130,8 @@ func _build_bench() -> void:
 
 
 ## Istuva mummo penkille: lantio istuimelle ja jalat maahan lasketaan istuma-animaation luista.
-func _seat(g: Node3D, x: float) -> void:
+## hame = polvet yhdessä.
+func _seat(g: Node3D, x: float, hame := false) -> void:
 	g.rotation.y = PI
 	g.position = Vector3(x, 0, 0)
 	g.play("Sitting_Idle", 0.0)
@@ -138,9 +141,29 @@ func _seat(g: Node3D, x: float) -> void:
 	# Jalkaterät lattiaan siihen kohtaan, mihin animaatio ne vie (hahmon avaruudessa).
 	for side in ["_l", "_r"]:
 		var f: Vector3 = g.bone_position("foot" + side)
-		var foot := Vector3(f.x, FOOT_Y + g.shoe_sole - g.position.y, f.z - 0.06)  # kengänpohja lattialle
+		var foot := Vector3(f.x * (0.58 if hame else 1.0), FOOT_Y + g.shoe_sole - g.position.y, f.z - 0.06)  # kengänpohja lattialle
 		g.set_ik("leg" + side, "thigh" + side, "calf" + side, "foot" + side, foot, foot + Vector3(0, 0.5, -0.6))
-	_lap_skirt(g)
+
+
+## Istuvien kädet syliin hameen tai housujen päälle. Istuma-animaation kädet ovat reiden korkeudella eli hameen sisällä.
+## Jalka-IK:n pitää olla voimassa ruudun ajan ennen kuin pinta luetaan (Pose.hands_on_thighs).
+func _kadet_syliin() -> void:
+	for f in 2:
+		await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	for i in SITTERS.size():
+		Pose.hands_on_thighs(_grans[i], self)
+		if DisplayServer.get_name() != "headless":
+			Pose._fit_hands(_grans[i])  # kämmen kankaan pintaan (rako 3 mm)
+
+
+## Suuttuneena kädet elehtivät ja heittävät (animaatio), muuten ne lepäävät sylissä.
+func _kasien_paino(delta: float) -> void:
+	_syli = move_toward(_syli, 0.0 if _angry > 0.0 else 1.0, delta * 3.0)
+	for i in SITTERS.size():
+		for lr: String in ["_l", "_r"]:
+			_grans[i].set_ik_weight("arm" + lr, _syli)
 
 
 ## Rollaattorimummo: rollaattori edessä, kädet kahvoilla (IK), selkä kumarassa, keppi oikeassa kahvassa.
@@ -272,11 +295,6 @@ func _dress(g: Node3D, look: Dictionary) -> void:
 		Hame.takki(g, look.shirt)
 
 
-## Hameen helmaa ei lisätä polvien eteen: levy näytti irralliselta tummalta laudalta (säärien väri tulee hahmon mallista).
-func _lap_skirt(_g: Node3D) -> void:
-	return
-
-
 # --- Käytös --------------------------------------------------------------------
 
 ## Kello tai muu kiusanteko: suuttuvat varmasti.
@@ -311,6 +329,7 @@ func _process(delta: float) -> void:
 	_update_stander(delta)
 	if target == null:
 		return
+	_kasien_paino(delta)
 	var d := distance_to_target()
 	var on_bike := target.has_method("set_rider_visible")
 	if on_bike and d < ANGER_DIST and absf(float(target.get("speed"))) > anger_speed:

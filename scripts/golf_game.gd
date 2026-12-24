@@ -20,6 +20,7 @@ const Fys := preload("res://scripts/golf_fysiikka.gd")
 const Mallit := preload("res://scripts/golf_mallit.gd")
 const Lyonti := preload("res://scripts/golf_lyonti.gd")
 const Rata := preload("res://scripts/golf_rata.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const MAILAJARJ := ["rauta", "wedge", "putti"]
 const NOUSU := 1.15  # voima 0 -> 1 (s)
@@ -825,6 +826,9 @@ func _tulos(p: Dictionary, r: Dictionary, alku: Vector3) -> void:
 				_iso_teksti(NIMET.get(ero, "+%d" % ero), 1.8)
 				if p.get("ihminen", false):
 					Sfx.palaute("onnistuminen" if ero <= 0 else "mittari_ylos")
+			if ero < 0 or p.lyonnit == 1:  # muut taputtavat birdielle ja tuulettavat holarille; mailat ovat bägissä
+				Riemu.juhli(self, pelaajat.filter(func(q: Dictionary) -> bool: return q != p).map(func(q: Dictionary) -> Node3D: return q.hahmo),
+					3 if p.lyonnit == 1 else 2, 3.4 if p.lyonnit == 1 else 1.8)
 			_kommentti(p, "reika", 0.8)
 			await _odota(1.9 if p.get("ihminen", false) else 1.3)
 		"vesi", "ulkona":

@@ -10,6 +10,7 @@ extends CanvasLayer
 signal finished(ok: bool, result: Dictionary)
 
 const MG := preload("res://scripts/mg_draw.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 const OK_DEG := 0.8
 const PERFECT_DEG := 0.35
 const MAX_VEL := 5.0  # deg/s lukitushetkellä
@@ -103,7 +104,9 @@ func _process(delta: float) -> void:
 			if _pause <= 0.0:
 				if _i >= 2:
 					_phase = "loppu"
-					_pause = 1.5
+					_pause = 3.4
+					var ohi := _results.count("fail")
+					Riemu.juhli(self, museo.loppukuva(), 3 if _results.count("perfect") == 3 else (2 if ohi == 0 else (1 if ohi < 3 else 0)), 3.2)
 					_comment("Museonjohtaja: \"Suorassa kaikki kolme. Nyt kelpaa avata ovet!\"" if not "fail" in _results else
 						"Museonjohtaja: \"No, vähän vinossa, mutta moderni taide antaa anteeksi.\"", 2.5)
 				else:
@@ -184,9 +187,15 @@ func _draw_hud() -> void:
 	var w := 620.0
 	MG.box(ci, Rect2((s.x - w) / 2.0, 14, w, 44), Color(0.08, 0.07, 0.06, 0.82), 8)
 	var title: String = museo.WORKS[_i][0]
-	ci.draw_string(f, Vector2((s.x - w) / 2.0, 44), "TAULUJEN RIPUSTUS · %d/3 · \"%s\"" % [_i + 1, title], HORIZONTAL_ALIGNMENT_CENTER, w, 19, Color(1, 0.97, 0.9))
+	ci.draw_string(f, Vector2((s.x - w) / 2.0, 44), "TAULUJEN RIPUSTUS · %d/3 · \"%s\"" % [_i + 1, title] if _phase != "loppu" else "TAULUJEN RIPUSTUS · avajaiset", HORIZONTAL_ALIGNMENT_CENTER, w, 19, Color(1, 0.97, 0.9))
 	# Kallistusmittari oikeassa reunassa: asteikko ±10°, vihreä alue ±OK_DEG, neula = kulma.
-	var mr := Rect2(s.x - 300, s.y - 150, 260, 70)
+	var mr := Rect2(s.x - 290, s.y * 0.42, 260, 70)  # nimikyltin yläpuolella
+	if _phase != "loppu":
+		_draw_vaaka(ci, f, mr)
+	_draw_tulokset(ci, f, s)
+
+
+func _draw_vaaka(ci: Control, f: Font, mr: Rect2) -> void:
 	MG.box(ci, mr, Color(0.08, 0.07, 0.06, 0.82), 8)
 	var bar := Rect2(mr.position.x + 20, mr.position.y + 34, mr.size.x - 40, 18)
 	ci.draw_rect(bar, Color(0.75, 0.9, 0.45))
@@ -199,7 +208,9 @@ func _draw_hud() -> void:
 	ci.draw_circle(Vector2(nx, bar.position.y + bar.size.y / 2.0), 8, Color(1, 1, 0.95))
 	ci.draw_arc(Vector2(nx, bar.position.y + bar.size.y / 2.0), 8, 0, TAU, 16, Color(0.2, 0.2, 0.2), 1.5)
 	ci.draw_string(f, mr.position + Vector2(0, 24), "VESIVAAKA  %+.1f°" % -_a, HORIZONTAL_ALIGNMENT_CENTER, mr.size.x, 16, Color(1, 0.97, 0.9))
-	# Tulokset.
+
+
+func _draw_tulokset(ci: Control, f: Font, s: Vector2) -> void:
 	var rr := Rect2((s.x - 200) / 2.0, 66, 200, 34)
 	MG.box(ci, rr, Color(0.08, 0.07, 0.06, 0.7), 8)
 	for k in 3:

@@ -19,6 +19,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const RX := 10.0
 const RZ := 5.5
@@ -490,6 +491,8 @@ func tick(delta: float) -> void:
 				_phase = "loppu"
 				_pt = 0.0
 				_sfx("alert", -6.0, 1.2)
+				if _score[0] > _score[1] and not headless_fast:
+					Riemu.juhli(self, _pl.filter(func(q: Dictionary) -> bool: return int(q.team) == 0).map(func(q: Dictionary) -> Node3D: return q.c) + _crowd, 3, 4.0)
 				_palaute("voitto" if _score[0] > _score[1] else ("onnistuminen" if _score[0] == _score[1] else "havio"))
 		"loppu":
 			for pl: Dictionary in _pl:
@@ -868,6 +871,8 @@ func _goal_scored(team: int) -> void:
 				pl.anim = "Jump"
 		for c in _crowd:
 			c.play("Sitting_Talking", 0.2)
+		if team == 0:
+			Riemu.juhli(self, _crowd, 2, 1.9, false)
 
 
 ## Näppäin: toiminto = laukaus tai riisto, hyppy = syöttö tai syötön pyyntö.

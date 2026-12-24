@@ -172,7 +172,7 @@ const CHAPTERS := [
 		{"id": "m8_raha", "text": "Muuttoraha kokoon: 200 mk takuuseen ja ensimmäiseen vuokraan.", "done": "flag:muuttoraha",
 			"hint": "auto", "ei_esta": true, "progress": "muuttoraha"},
 		{"id": "m8_muutto", "text": "Muuta Kajaanin kämpän ovelta. Tästä ei ole paluuta.", "done": "flag:muutettu|flag:loppu_nahty",
-			"hint": "auto"},
+			"hint": "auto", "progress": "kamppa_osoite"},
 		{"id": "m8_aamu", "text": "Muuttopäivän aamu.", "done": "flag:loppu_nahty", "hint": "auto"},
 	]},
 	# Sivujuoni Laavun porukka (rikos/porukka.gd): rinnakkainen luku ei ole pääpolulla eikä estä muita lukuja. Näkyy, kun
@@ -561,10 +561,13 @@ func open_steps(firsts: Array, flag: Callable) -> Array:
 
 
 ## Vihjeen kuuleminen keskustelussa: palauttaa repliikin, jos puhujalla on avoimen vaiheen vihje.
-## Ensin kuulematon vihje (luku 1: hommavihjeen jälkeen saunavihje, V-231), muuten ensimmäinen toistona.
-func hint_for(who: String, firsts: Array, flag: Callable) -> String:
+## Ensin kuulematon vihje (luku 1: hommavihjeen jälkeen saunavihje, V-231), muuten ensimmäinen toistona. ohita = vaiheet,
+## joiden vihje ei nyt sovi (päivän hommat jo tehty).
+func hint_for(who: String, firsts: Array, flag: Callable, ohita: Array = []) -> String:
 	var toisto := ""
 	for a in open_steps(firsts, flag):
+		if a[1].id in ohita:
+			continue
 		var h: String = a[1].get("hint", "")
 		if h.get_slice("|", 0) != who or not "|" in h:
 			continue
@@ -728,7 +731,7 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 	if kesken != "":
 		rivi.append(kesken)
 	rivi.append(Luottamus.rivi(tarina.arvo("luottamus")))  # sävy sanoin, ei lukua (#158)
-	return {"chapters": chapters, "more": more, "side": side, "tarina_rivi": " · ".join(PackedStringArray(rivi))}
+	return {"chapters": chapters, "more": more, "side": side, "kesken": kesken, "tarina_rivi": " · ".join(PackedStringArray(rivi))}
 
 
 func save_to(cfg: ConfigFile) -> void:

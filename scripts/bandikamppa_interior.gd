@@ -8,6 +8,7 @@ extends Node3D
 ## +Z). main.gd: tila "in_bandi"; bändi -> keskustelu, lista -> varauslista, rummut -> rumpu_game.gd, ovi -> ulos.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -389,7 +390,9 @@ func _build_gear() -> void:
 	for k in 4:
 		B.mesh(self, B.boxm(Vector3(0.04, 0.4, 0.04)), Vector3(-2.3 + (k % 2 - 0.5) * 0.6, 0.2, 1.5 + (k / 2 - 0.5) * 0.4), Color(0.4, 0.28, 0.18))
 	for k in 3:
-		B.mesh(self, B.cyl(0.033, 0.033, 0.12, 12), Vector3(-2.45 + k * 0.14, 0.5, 1.45 + (k % 2) * 0.1), [Color(0.85, 0.75, 0.2), Color(0.2, 0.35, 0.7), Color(0.85, 0.75, 0.2)][k])
+		var can := Juomat.tee("tolkki:" + ["kontio", "lapin_kuuma", "kontio"][k], {"auki": true})
+		can.transform = Juomat.pysty(Vector3(-2.45 + k * 0.14, 0.44, 1.45 + (k % 2) * 0.1), 0.7 - k * 0.9)
+		add_child(can)
 
 
 func _drum(c: Vector3, r: float, depth: float, shell: Color, head: Color, chrome: Color, on_kick := false) -> Node3D:

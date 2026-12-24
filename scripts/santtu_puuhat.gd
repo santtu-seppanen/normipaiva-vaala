@@ -194,7 +194,15 @@ func working() -> bool:
 
 
 func chat_line() -> String:
-	return (_spot.lines as Array).pick_random() if working() else ""
+	return _rivi() if working() else ""
+
+
+## Puuhan repliikki: palju "lämpiää" vain, kun kamiina palaa (V-625).
+func _rivi() -> String:
+	var r: Array = _spot.lines
+	if not mokki.tub_fire_on:
+		r = r.filter(func(l: String) -> bool: return not "lämpiää" in l)
+	return r.pick_random() if not r.is_empty() else ""
 
 
 func current_id() -> String:
@@ -315,7 +323,7 @@ func _begin_step() -> void:
 		_effect(st.fx, st)
 	if _step == 0 and _near_player(st.at, 30.0):
 		_line_t = randf_range(4.0, 8.0)
-		mokki.say((_spot.lines as Array).pick_random(), 3.8)
+		mokki.say(_rivi(), 3.8)
 	else:
 		_line_t = randf_range(8.0, 12.0)
 
@@ -349,7 +357,7 @@ func _work(delta: float) -> void:
 	if _line_t <= 0.0:
 		_line_t = randf_range(9.0, 14.0)
 		if _near_player(st.at, 25.0):
-			mokki.say((_spot.lines as Array).pick_random(), 3.8)
+			mokki.say(_rivi(), 3.8)
 	if _t <= 0.0:
 		_end_step(st)
 
@@ -410,7 +418,7 @@ func _huussi_tick(st: Dictionary) -> void:
 		_spot["_pieru"] = true
 		_sound("fart", st.at)
 		if _near_player(st.at, 25.0):
-			mokki.say((_spot.lines as Array).pick_random(), 3.8)
+			mokki.say(_rivi(), 3.8)
 	if _hidden and _work_t >= 12.0:
 		_unhide()
 		_sound("door_close", st.at)

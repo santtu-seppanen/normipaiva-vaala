@@ -1,11 +1,12 @@
 extends "res://scripts/golf_kohtaus.gd"
 ## Neittävän Openin välikohtaukset klubitalon edessä (rikos/porukka_open.gd): avajaiset (banderolli, pokaali kannolla, Joni puhuu
-## Sandels-laatikon päältä ja ryhmät jaetaan) ja palkintojenjako voittajan mukaan. Testikohdat: "open_avaus", "open_pokaali",
+## Sandels-salkuista ladotulta korokkeelta ja ryhmät jaetaan) ja palkintojenjako voittajan mukaan. Testikohdat: "open_avaus", "open_pokaali",
 ## "open_ryhma", "open_palkinto", "open_nosto".
 
+const Salkku := preload("res://scripts/sandels_salkku.gd")
 const KANTO := Vector3(-0.55, 0, -2.35)  # pokaalin kanto
 const KOROKE := Vector3(-1.45, 0, -2.0)
-const KOROKE_H := 0.30
+const KOROKE_H := Salkku.KOROKE_H
 const PUOLET := Vector2(-1.0, -0.1)
 
 const AVAUS := [
@@ -56,7 +57,7 @@ func _juhla(pokaali_kannolla: bool) -> Dictionary:
 	return st
 
 
-## Banderolli, kanto ja Sandels-laatikoista tehty koroke klubitalon kehykseen (myös kisapäivänä paikalla, golf_paikat.gd).
+## Banderolli, kanto ja Sandels-salkuista ladottu koroke klubitalon kehykseen (myös kisapäivänä paikalla, golf_paikat.gd).
 static func juhlapaikka(g: Node3D, on_ground: Callable) -> void:
 	var ba := Mallit.banderolli("NEITTÄVÄN OPEN", 3.6, 4.25)  # katon yläpuolelle, ettei klubitalon kyltti peitä tekstiä
 	g.add_child(ba)
@@ -66,12 +67,9 @@ static func juhlapaikka(g: Node3D, on_ground: Callable) -> void:
 	for i in 6:
 		B.mesh(g, B.boxm(Vector3(0.09, 0.02, 0.02)), k + Vector3(sin(i * 1.9) * 0.182, 0.12 + i * 0.075, -absf(cos(i * 1.9)) * 0.182), Color(0.12, 0.11, 0.1), Vector3(0, rad_to_deg(-atan2(sin(i * 1.9), absf(cos(i * 1.9)))), 0))
 	B.mesh(g, B.cyl(0.165, 0.165, 0.006, 20), k + Vector3(0, 0.617, 0), Color(0.80, 0.66, 0.46))
-	var q: Vector3 = on_ground.call(KOROKE)
-	for x: float in [-0.21, 0.21]:  # kaksi olutlaatikkoa rinnakkain, päällä lauta
-		B.mesh(g, B.boxm(Vector3(0.4, KOROKE_H - 0.03 + 0.12, 0.42)), q + Vector3(x, (KOROKE_H - 0.03) / 2.0 - 0.06, 0), Looks.SANDELS_BOX)
-		B.mesh(g, B.boxm(Vector3(0.404, 0.05, 0.424)), q + Vector3(x, 0.10, 0), Looks.SANDELS_GOLD)
-		B.mesh(g, B.boxm(Vector3(0.12, 0.09, 0.426)), q + Vector3(x, 0.19, 0), Looks.SANDELS_INK)
-	B.mesh(g, B.boxm(Vector3(0.9, 0.03, 0.48)), q + Vector3(0, KOROKE_H - 0.015, 0), Color(0.62, 0.48, 0.32))
+	var koroke := Salkku.koroke()
+	g.add_child(koroke)
+	koroke.position = on_ground.call(KOROKE)
 
 
 ## Osallistujat kaaressa: Joni korokkeella ruudun vasemmassa laidassa, muut oikealla, kasvot Joniin päin ja osin kameraan.
@@ -118,8 +116,12 @@ func avaus(uusinta: bool, done: Callable) -> void:
 			await cs._testikohta("open_pokaali")
 			var kb: Vector3 = Vector3(1.0, 1.65, -5.6)
 			await cs._farm_move(st, kb, kb, Vector3(0.4, 1.4, -1.9), Vector3(0.4, 1.4, -1.9), 0.05)
-		if not uusinta and i == 4:
-			await cs._farm_move(st, laaja, laaja, katse, katse, 0.05)
+		if not uusinta and i >= 4:  # Esa ja isäntä lähikuvassa, ryhmäjako taas laajassa
+			if i < 6:
+				await _lahikuva(st, id)
+			else:
+				var ylos := katse + Vector3(0, 0.6, 0)  # hahmot alemmas: nelirivinen kupla ei peitä puhujan kasvoja
+				await cs._farm_move(st, laaja, laaja, ylos, ylos, 0.05)
 		await _puhu(st, id, rep[i][1])
 		if not uusinta and i == 5:
 			await cs._testikohta("open_ryhma")
@@ -159,12 +161,23 @@ func palkinto(voittaja: String, done: Callable) -> void:
 	await cs._farm_move(st, Vector3(-0.4, 1.8, -5.4), Vector3(-0.7, 1.85, -4.7), paa + Vector3(0.45, -0.1, 0), paa + Vector3(0.35, 0.0, 0), 2.4)
 	await cs._testikohta("open_nosto")
 	for i in range(1, rep.size()):
-		await cs._farm_move(st, Vector3(0.6, 1.7, -7.2), Vector3(0.6, 1.7, -7.2), Vector3(0.1, 1.5, -1.6), Vector3(0.1, 1.5, -1.6), 0.05)
+		if i == 1 and rep[i][0] != voittaja:  # kommentti puhujasta, viimeinen repliikki koko porukasta
+			await _lahikuva(st, rep[i][0])
+		else:
+			await cs._farm_move(st, Vector3(0.6, 1.7, -7.2), Vector3(0.6, 1.7, -7.2), Vector3(0.1, 1.5, -1.6), Vector3(0.1, 1.5, -1.6), 0.05)
 		await _puhu(st, rep[i][0], rep[i][1])
 	await cs._fade_to(1.0, 0.5)
 	st.bubble.queue_free()
 	await cs._end(done)
 	siivoa()
+
+
+## Puolikuva puhujasta: kamera hänen edessään hieman sivussa, kupla mahtuu pään ylle.
+func _lahikuva(st: Dictionary, id: String) -> void:
+	var c: Node3D = hahmot[id]
+	var eteen: Vector3 = c.basis * Vector3(0, 0, -1)
+	var k: Vector3 = c.position + eteen * 2.5 + c.basis * Vector3(0.35, 0, 0) + Vector3(0, 1.62, 0)
+	await cs._farm_move(st, k, k, c.position + Vector3(0, 1.68, 0), c.position + Vector3(0, 1.68, 0), 0.05)
 
 
 ## Oikea käsi pokaaleineen pään viereen koholle: olkanivelestä eteen, ylös ja ulos, kyynärpää alas ja ulos.

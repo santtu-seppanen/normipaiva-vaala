@@ -225,7 +225,12 @@ func run() -> void:
 	print("TH viesti '%s'" % main._msg.text)
 	# Paapeli: vierailu (kyyti Neittävään ohitetaan: suoraan perille).
 	h.kyydissa = true
+	# Kunnan raja päästää Paapeliin kutsutun Helenan läpi, muilla kohteilla ei (pelitesti 24.12.2026: raja pysäytti luvun 5).
+	for kohde: String in ["", "lava", "kamppa"]:
+		h.kyyti_kohde = kohde
+		_ok(main.mopo_trip.raja_kielto.call() != "", "raja: Helena kyydissä, kohde '%s' ei ylitä rajaa" % kohde)
 	h.kyyti_kohde = "paapeli"
+	_ok(main.mopo_trip.raja_kielto.call() == "", "raja: Paapeliin kutsuttu Helena pääsee yli")
 	main._mopo_end()
 	await _frames(20)
 	_t().aseta_lippu("tynnyrisauna_tehty")
@@ -271,7 +276,23 @@ func run() -> void:
 	_ok(h.lupaus_valmis() and h.hello("helena") == h.LUPAUS_HELLO, "lupaus tarjolla")
 	ids = main._talk_options("helena").map(func(o: Dictionary) -> String: return o.id)
 	_ok("helena_lupaa" in ids, "lupausvalinta (%s, tila %s)" % [ids, main.state])
-	h.lupaa()
+	# Lupaus keskustelussa: vastaus jää luettavaksi (pelitesti 24.12.2026: Helena piilotettiin heti ja puhe katkesi).
+	main._talk_box.close()
+	await _frames(4)
+	main.clock_min = 19.0 * 60.0
+	if main.state != "in_siitari":
+		await _to_siitari()
+	si.walker.position = si.spots.helena[0]
+	await _frames(8)
+	main._on_siitari_acted("helena")
+	await _frames(4)
+	main._talk_choose("helena_lupaa")
+	await _frames(60)
+	_ok(main._talk_box.is_open() and main._talk_box._text.text.contains("Asunto, työ") and si.helena.visible,
+		"lupauksen vastaus jää näkyviin (auki %s, '%s')" % [main._talk_box.is_open(), main._talk_box._text.text])
+	main._talk_box.close()
+	await _frames(4)
+	_ok(not si.helena.visible, "lupauksen jälkeen Helena lähti Siitarista")
 	print("TH luku 5 lopussa: %s" % _rivit())
 	_ok(bool(_luku("5. Helena").get("done", false)) and not h.siitarissa(), "luku 5 tehty, Helena Kajaanissa")
 	# Tallennus.
@@ -284,4 +305,11 @@ func run() -> void:
 	h.load_from(cfg)
 	_ok(h.varoitukset == 1 and h.varoitus_kertomatta, "tallennus")
 	main._talk_box.close()
+	# V-621: mopo jäi alle, kun Helena oli kyydissä: aamulla kerrotaan hänestä kerran, ilman kyytiläistä ei mitään.
+	h.kyydissa = true
+	h.kolari()
+	var kolari1: String = h.aamu(false)
+	h.kolari()
+	var kolari2: String = h.aamu(false)
+	_ok(kolari1 == h.KOLARI and not h.kyydissa and kolari2 != h.KOLARI, "kolarin jälkeen aamulla viesti Helenasta ('%s' / '%s')" % [kolari1, kolari2])
 	print("TH valmis, vikoja %d" % vikoja)

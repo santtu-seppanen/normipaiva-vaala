@@ -70,6 +70,37 @@ func _mittaa(ch: Node3D, lr: String, obj: Node3D, nimi: String) -> void:
 			print("TESTI VIKA ote %s %s ei koske esineeseen (%.1f mm)" % [nimi, osa, lo * 1000.0])
 			vika += 1
 	print("OTE %s: %s" % [nimi, ", ".join(rivit)])
+	# Kierto: kuinka pitkälle sormi kulkee esineen ympäri rystysestä kärkeen, ja kärjen luun etäisyys akselista.
+	var sk: Skeleton3D = ch.skeleton
+	var kulmat := []
+	var harot := []
+	for osa in osat:
+		var ka: Array = []
+		for k in ["01", "02", "03", "04_leaf"]:
+			var bi := sk.find_bone("%s_%s%s" % [osat[osa], k, lr])
+			if bi >= 0:
+				var d: Vector3 = sk.global_transform * sk.get_bone_global_pose(bi).origin - o
+				ka.append([(d - ax * d.dot(ax)), d.dot(ax)])
+		var summa := 0.0
+		for k in range(1, ka.size()):
+			summa += rad_to_deg((ka[k - 1][0] as Vector3).angle_to(ka[k][0]))
+		kulmat.append("%s %.0f° (kärki %.0f mm akselista)" % [osa, summa, (ka[-1][0] as Vector3).length() * 1000.0])
+		harot.append("%.0f" % ((ka[-1][1] as float) * 1000.0))
+	# Jokainen jaos erikseen: sormenpää ei saa leijua irti pinnasta, kun tyvi koskee siihen.
+	var jaokset := []
+	for osa in osat:
+		var rivi := []
+		for k in ["01", "02", "03"]:
+			var lo2 := INF
+			for p in Pose.limb_points(ch, self, ["%s_%s%s" % [osat[osa], k, lr]], 1):
+				var d: Vector3 = p - o
+				var t := d.dot(ax)
+				if t > -0.02 and t < h + 0.02:
+					lo2 = minf(lo2, (d - ax * t).length() - r)
+			rivi.append("%.0f" % (lo2 * 1000.0))
+		jaokset.append("%s %s" % [osa, "/".join(rivi)])
+	print("JAOKSET %s (rako mm tyvi/keski/kärki): %s" % [nimi, ", ".join(jaokset)])
+	print("KIERTO %s: %s; kärkien korkeudet %s mm" % [nimi, ", ".join(kulmat), " ".join(harot)])
 
 
 ## Lähikuvat hahmon suhteen (vartalo ei peitä): edestä, takaa, ulkosivulta, ylhäältä ja alaviistosta edestä.
@@ -163,6 +194,18 @@ func _ready() -> void:
 		var kal: float = rad_to_deg((ch.get_meta("t") as Node3D).global_basis.y.normalized().angle_to(Vector3.UP))
 		print("OTE %s tölkin kallistus pystyssä %.0f°" % [hahmot[i][0], kal])
 	await _kuvat(chars[1], chars[1].get_meta("t"), "mpfb_mies_tolkki_pysty")
+	# Paksummat astiat: kuksa (36 mm) ja pokaali (52,5 mm).
+	for sade: float in [0.036, 0.0525]:
+		var nimi := "mpfb_mies_r%d" % roundi(sade * 1000.0)
+		var astia := Node3D.new()
+		B.mesh(astia, B.cyl(sade, sade, 0.12, 32), Vector3(0, 0.06, 0), Color(0.55, 0.35, 0.2))
+		astia.set_meta("r", sade)
+		astia.set_meta("h", 0.12)
+		Ote.hold(chars[1], "_l", astia, sade, Vector3(0, 0.055, 0), {"pysty": 1.0})
+		for i in 6:
+			await get_tree().process_frame
+		_mittaa(chars[1], "_l", astia, nimi)
+		await _kuvat(chars[1], astia, nimi)
 	# Ilman kyynärpäätä: vain kyynärvarren kierto ja ranne rajoissaan (roikkuvalla kädellä tölkki jää vinoon).
 	for ch in chars:
 		Ote.hold(ch, "_r", ch.get_meta("t"), 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0, "kyynarpaa": false})

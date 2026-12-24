@@ -5,6 +5,7 @@ extends Node3D
 ## ratsian jälkeen Kalle piiloutuu loppupäiväksi (set_hiding). Paikallinen -Z = kohti mökkiä.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 
 const KALLE := {
@@ -91,10 +92,10 @@ func _build_still() -> void:
 	for k in 4:
 		B.mesh(self, B.cyl(0.1, 0.1, 0.02, 10), Vector3(1.35, 0.35 + k * 0.06, 0.15), copper)  # kierukka
 	B.tube(self, Vector3(1.6, 0.15, 0.2), Vector3(1.85, 0.14, 0.35), 0.012, copper)
-	for k in 5:  # pullot
-		var bt := B.mesh(self, B.cyl(0.04, 0.045, 0.28, 8), Vector3(1.75 + (k % 3) * 0.12, 0.14, 0.55 + (k / 3) * 0.12),
-			Color(0.85, 0.92, 0.95, 0.75))
-		B.mesh(bt, B.cyl(0.015, 0.015, 0.05, 6), Vector3(0, 0.16, 0), Color(0.4, 0.3, 0.2))
+	for k in 5:  # pontikkapullot: ei etikettiä, puutulppa
+		var bt := Juomat.tee("viina:pontikka", {"seg": 20, "etaisyys": 45.0, "taso": [1.0, 0.95, 1.0, 0.9, 0.55][k]})
+		bt.position = Vector3(1.75 + (k % 3) * 0.12, 0, 0.55 + (k / 3) * 0.12)
+		add_child(bt)
 	# Sokerisäkit, puupino ja risu-pressu-suoja.
 	for k in 3:
 		B.mesh(self, B.boxm(Vector3(0.45, 0.2, 0.3)), Vector3(-1.5, 0.1 + k * 0.2, 0.5), Color(0.93, 0.92, 0.86))

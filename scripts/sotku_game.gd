@@ -24,6 +24,8 @@ signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Riemu := preload("res://scripts/riemu.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const SHIFT := 150.0  # vuoron pituus sekunteina
 const SHIFT_GAME_MIN := 90.0  # pelin kellossa
@@ -298,7 +300,7 @@ func _build_stage() -> void:
 	_me = Looks.make(_stage, Looks.player())
 	_me.position = Vector3(0.5, 0.0, STAFF_Z)
 	_me.play.call_deferred("Idle", 0.0)
-	_sisar = Looks.make(_stage, {"model": "female", "shirt": Color(0.24, 0.4, 0.26), "pants": Color(0.24, 0.4, 0.26),
+	_sisar = Looks.make(_stage, {"kuka": "sotkusisar", "model": "female", "shirt": Color(0.24, 0.4, 0.26), "pants": Color(0.24, 0.4, 0.26),
 		"shoes": Color(0.1, 0.09, 0.08), "shoe": "kavelykenka", "hair": "", "perm_col": Color(0.42, 0.28, 0.18),
 		"hair_color": Color(0.42, 0.28, 0.18), "height": 1.64, "skin": Color(1.0, 0.88, 0.8), "bulk": 0.2, "belly": 0.15,
 		"skirt": Color(0.24, 0.4, 0.26), "shorts_y": 0.62, "bare_skin": Color(0.9, 0.78, 0.7)})
@@ -695,6 +697,7 @@ func _say(text: String, secs: float) -> void:
 func _bubble_say(who: Node3D, text: String, h := 1.9, secs := 3.0) -> void:
 	_bubble_node = who
 	_bubble = text
+	Ilmeet.repliikki(who, text)
 	_bubble_t = secs
 	_bubble_h = h
 
@@ -1107,6 +1110,8 @@ func _finish() -> void:
 	else:
 		_r.arvosana = "Välttävä"
 	_r.pass = s >= 5
+	if _r.pass:
+		Riemu.juhli(self, [_sisar], 2 if _r.arvosana == "Kiitettävä" else 1, 3.0)
 	Sfx.palaute("voitto" if _r.pass else "havio")
 	_bubble_t = 0.0  # sisaren loppurepliikki on loppupaneelissa
 	_msg_t = 0.0
@@ -1271,7 +1276,7 @@ func _draw_hud() -> void:
 				_text(lines2[i], Vector2(brc.position.x + 10, brc.position.y + 20 + i * 22.0), 18, Color(0.1, 0.1, 0.12))
 	if _phase == "loppu":
 		var cw := 460.0
-		var cr := Rect2((sz.x - cw) / 2.0, sz.y * 0.2, cw, 276.0)
+		var cr := Rect2((sz.x - cw) / 2.0, sz.y - 276.0 - 66.0, cw, 276.0)  # tiskin etulevyn päällä: hahmot näkyvät
 		_panel(cr, Color(0.05, 0.06, 0.08, 0.92))
 		_text("VUORO PÄÄTTYI", Vector2(cr.position.x, cr.position.y + 40), 26, Color(1, 0.9, 0.6), cw, HORIZONTAL_ALIGNMENT_CENTER)
 		_text(String(_r.arvosana), Vector2(cr.position.x, cr.position.y + 82), 24, Color(0.5, 1, 0.55) if _r.pass else Color(1, 0.45, 0.4),

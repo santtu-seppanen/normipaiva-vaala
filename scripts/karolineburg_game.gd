@@ -18,9 +18,11 @@ extends Node3D
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const HALF := Vector2(7.0, 4.6)
 const WALL_H := 3.6
@@ -423,10 +425,10 @@ func _item(kind: String) -> Node3D:
 			for k in 3:
 				var gx := (k - 1) * 0.13
 				var gz := 0.04 if k == 1 else -0.03
-				B.mesh(n, B.cyl(0.03, 0.03, 0.006, 10), Vector3(gx, 0.025, gz), Color(0.9, 0.93, 0.96))
-				B.mesh(n, B.cyl(0.005, 0.005, 0.07, 6), Vector3(gx, 0.06, gz), Color(0.9, 0.93, 0.96))
-				B.mesh(n, B.cyl(0.036, 0.016, 0.06, 10), Vector3(gx, 0.125, gz), Color(0.62, 0.08, 0.14))
-				B.mesh(n, B.cyl(0.038, 0.036, 0.012, 10), Vector3(gx, 0.16, gz), Color(0.92, 0.95, 0.98))
+				var malja := Juomalasit.tee("viinilasi", {"juoma": "punaviini"})
+				malja.position = Vector3(gx, 0.022, gz)
+				malja.scale = Vector3.ONE * 0.84
+				n.add_child(malja)
 		"keitto":
 			var white := Color(0.97, 0.97, 0.99)
 			B.mesh(n, B.cyl(0.07, 0.085, 0.03, 14), Vector3(0, 0.035, 0), white)
@@ -618,6 +620,7 @@ func tick(delta: float) -> void:
 				_phase = "loppu"
 				_pt = 0.0
 				_song = 0.0
+				_taputukset(4.0 if _score >= int(GRADES[1][0]) else 2.4)
 				Sfx.palaute("voitto" if _score >= int(GRADES[1][0]) else "onnistuminen")
 		"loppu":
 			if (bot and _pt > 0.8) or (not bot and not auto and _pt > 1.0 and Input.is_action_just_pressed("interact")):
@@ -637,7 +640,7 @@ func _orders_step(delta: float) -> void:
 		_song = maxf(0.0, _song - delta)
 		if _song == 0.0:
 			_say("Runo päättyi. Vieraat taputtavat.", 2.5)
-			Sfx.play("aplodit", -4.0)
+			_taputukset(2.4)
 	_gap -= delta
 	if _gap <= 0.0 and _active.size() < MAX_ACTIVE and not _orders.is_empty():
 		var o: Dictionary = _orders.pop_front()
@@ -655,6 +658,15 @@ func _orders_step(delta: float) -> void:
 			_stats.myohassa += 1
 			_say("%s jäi ilman: %s ei ehtinyt." % [TABLES[int(o.table)].name, String(KIND_NAME[o.kind]).to_lower()], 3.0)
 			Sfx.palaute("virhe")
+
+
+## Vieraat taputtavat runolle paikoiltaan (kartanon väki ei tuuleta).
+func _taputukset(secs: float) -> void:
+	var vaki: Array = []
+	for row: Array in _guests:
+		vaki.append_array(row)
+	Riemu.juhli(self, vaki, 2, secs, false)
+	Sfx.play("aplodit", -4.0)
 
 
 func _allative(t: int) -> String:

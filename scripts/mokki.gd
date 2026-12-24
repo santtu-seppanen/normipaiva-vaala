@@ -10,7 +10,9 @@ extends Node3D
 ## Koordinaatit: paikallinen kehys on mökin kehys (mökin pitkä sivu X-akselilla, kuisti +Z eli järvelle päin).
 ## Karttadata on osoitepisteen kehyksessä (x itään, z etelään); mökki on kiertynyt siihen nähden YARD_ROT_DEG.
 
+const Puupinta := preload("res://scripts/puupinta.gd")
 const B := preload("res://scripts/build.gd")
+const Savustin := preload("res://scripts/savustin.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -304,6 +306,7 @@ var _t := 0.0
 var _sauna_fire: Node3D
 var _tub_fire: Node3D
 ## Offset-savustimen tulipesä ja piipun savu (main.gd säätää lämmön mukaan, set_smoker()).
+var savustin: Node3D  # savustin.gd: malli, mittari ja paistinpannu
 var _smoker_fire: Node3D
 var _smoker_smoke: CPUParticles3D
 
@@ -518,9 +521,16 @@ func _build_salminen_beach() -> void:
 	add_child(sign)
 	for x in [-1.3, 1.3]:
 		B.mesh(sign, B.cyl(0.06, 0.06, 2.4, 8), Vector3(x, 1.2, 0), Color(0.4, 0.3, 0.2))
+	B.mesh(sign, B.boxm(Vector3(3.3, 1.1, 0.06)), Vector3(0, 2.0, 0), Color(0.93, 0.93, 0.9))  # valkoinen reunus
 	B.mesh(sign, B.boxm(Vector3(3.2, 1.0, 0.08)), Vector3(0, 2.0, 0), Color(0.1, 0.3, 0.6))
-	B.label(sign, "SALMINEN", Vector3(0, 2.25, 0.05), 56, Color(1, 1, 1))
-	B.label(sign, "maailman paras uimaranta", Vector3(0, 1.85, 0.05), 32, Color(1.0, 0.9, 0.4))
+	for puoli: float in [0.0, PI]:  # teksti myös järvelle päin: välianimaatio kuvaa rantaa vedestä
+		var zp := 0.045 if puoli == 0.0 else -0.045
+		var isot := B.label(sign, "SALMINEN", Vector3(0, 2.22, zp), 56, Color(1, 1, 1))
+		var ala := B.label(sign, "maailman paras uimaranta", Vector3(0, 1.8, zp), 21, Color(1.0, 0.9, 0.4))
+		for l: Label3D in [isot, ala]:
+			l.double_sided = false
+			l.rotation.y = puoli
+			l.outline_size = 0
 	# Penkki rannan reunalla.
 	var bp := q - d * 4.0 - side * 1.0
 	var bench := Node3D.new()
@@ -697,10 +707,8 @@ func _build_keskimmainen() -> void:
 	var pit := Node3D.new()
 	pit.position = Vector3(fire.x, 0, fire.y)
 	add_child(pit)
-	for k in 9:
-		var a := k * TAU / 9.0
-		B.mesh(pit, B.sphere(0.16, 6), Vector3(cos(a) * 0.6, 0.08, sin(a) * 0.6), Color(0.5, 0.5, 0.48))
-	B.mesh(pit, B.cyl(0.05, 0.05, 0.7, 6), Vector3(0, 0.1, 0), Color(0.2, 0.15, 0.1), Vector3(0, 30, 90))
+	B.nuotiokivet(pit, Vector3.ZERO, 0.6)
+	B.mesh(pit, B.cyl(0.05, 0.05, 0.7, 14), Vector3(0, 0.1, 0), Color(0.2, 0.15, 0.1), Vector3(0, 30, 90))
 	for sgn: float in [-1.0, 1.0]:
 		var bpos := fire + side * sgn * 1.8
 		B.mesh(self, B.cyl(0.18, 0.18, 1.8, 8), Vector3(bpos.x, 0.2, bpos.y), silver, Vector3(90, rad_to_deg(face), 0))
@@ -1057,6 +1065,7 @@ func set_smoker(temp: float) -> void:
 	if not built:
 		return
 	_smoker_fire.visible = temp > 45.0
+	savustin.lampo(temp)
 	_smoker_smoke.emitting = temp > 40.0
 	# Kuumempi tulipesä = paksumpi savu (CPUParticles3D:llä ei ole amount_ratiota, joten koko kasvaa).
 	var thick := clampf((temp - 40.0) / 120.0, 0.2, 1.0)
@@ -1113,7 +1122,7 @@ func _process(delta: float) -> void:
 			for k in 4:
 				var fl: Node3D = f.get_node("Flame%d" % k)
 				fl.scale = Vector3(1.0, 0.8 + 0.35 * absf(sin(_t * (5.0 + k) + k)), 1.0)
-			(f.get_node("Glow") as OmniLight3D).light_energy = 2.0 + 0.6 * sin(_t * 13.0) * sin(_t * 7.1)
+			(f.get_node("Glow") as OmniLight3D).light_energy = f.get_meta("teho", 2.0) * (1.0 + 0.3 * sin(_t * 13.0) * sin(_t * 7.1))
 	if _bubble_t > 0.0:
 		_bubble_t -= delta
 		if _bubble_t <= 0.0:
@@ -2522,19 +2531,22 @@ func _build_summer_kitchen() -> void:
 			B.mesh(katos, B.cyl(0.07, 0.08, 2.2, 8), Vector3(px, 1.1, pz), post)
 	var kroof := B.mesh(katos, B.boxm(Vector3(3.6, 0.06, 3.4)), Vector3(-0.1, 2.25, 0), dark_roof)
 	kroof.rotation.z = 0.12
-	var smoker := Node3D.new()
-	smoker.position = Vector3(0.2, 0, -0.9)
-	katos.add_child(smoker)
-	B.mesh(smoker, B.cyl(0.35, 0.4, 1.0, 14), Vector3(0, 0.55, 0), Color(0.15, 0.15, 0.16), Vector3(0, 0, 90))
-	B.mesh(smoker, B.cyl(0.22, 0.24, 0.55, 12), Vector3(-0.55, 0.4, 0), Color(0.15, 0.15, 0.16), Vector3(0, 0, 90))
-	B.mesh(smoker, B.cyl(0.04, 0.04, 0.6, 8), Vector3(-0.55, 0.85, 0), Color(0.15, 0.15, 0.16))
-	for legx in [-0.4, 0.4]:
-		for legz in [-0.28, 0.28]:
-			B.mesh(smoker, B.cyl(0.03, 0.03, 0.5, 6), Vector3(legx, 0.25, legz), Color(0.1, 0.1, 0.1))
-	# Tulipesä (offset-laatikko) hehkuu ja piipusta nousee savu, kun savustin on käytössä.
-	_smoker_fire = _make_fire(smoker, Vector3(-0.55, 0.2, 0), 0.4)
+	# Offset-savustin (savustin.gd): kammio, laatikkotulipesä pannuineen ja piippu katon läpi.
+	savustin = Savustin.new()
+	savustin.position = Vector3(0.2, 0, -0.9)
+	katos.add_child(savustin)
+	savustin.rakenna()
+	var smoker: Node3D = savustin
+	# Tulipesän hehku ja piipun savu näkyvät, kun savustin on käytössä.
+	_smoker_fire = _make_fire(smoker, savustin.tulen_paikka(), 0.5)
+	# Valo tulee luukun aukosta eikä pesän läpi: matala teho ja lyhyt kantama, ei kiiltoa pannun kylkeen.
+	var pesan_valo: OmniLight3D = _smoker_fire.get_node("Glow")
+	pesan_valo.position = Vector3(0, 0.02, -Savustin.PESA_Z - 0.1)
+	pesan_valo.omni_range = 1.7
+	pesan_valo.light_specular = 0.0
+	_smoker_fire.set_meta("teho", 0.8)
 	_smoker_smoke = CPUParticles3D.new()
-	_smoker_smoke.position = Vector3(-0.55, 1.15, 0)
+	_smoker_smoke.position = Savustin.PIIPPU + Vector3(0, 0.06, 0)
 	_smoker_smoke.emitting = false
 	_smoker_smoke.amount = 40
 	_smoker_smoke.lifetime = 3.5
@@ -2557,7 +2569,10 @@ func _build_summer_kitchen() -> void:
 	smoker.add_child(_smoker_smoke)
 	var kbody := StaticBody3D.new()
 	katos.add_child(kbody)
-	kbody.add_child(B.box_shape(Vector3(1.4, 1.0, 0.8), Vector3(0.2, 0.5, -0.9)))
+	# Savustimen törmäys osina, jotta kokki mahtuu pannun eteen: tulipesä, kammio ja etuhylly (savustin.gd).
+	kbody.add_child(B.box_shape(Vector3(0.49, 1.0, 0.38), savustin.position + Vector3(-0.45, 0.5, 0)))  # matala: kokki seisoo lähellä
+	kbody.add_child(B.box_shape(Vector3(0.95, 1.3, 0.54), savustin.position + Vector3(0.26, 0.65, 0)))
+	kbody.add_child(B.box_shape(Vector3(0.6, 0.85, 0.25), savustin.position + Vector3(0.35, 0.42, -0.36)))
 	kbody.add_child(B.box_shape(Vector3(1.6, 0.9, 0.7), Vector3(-0.3, 0.45, 0.8)))
 	B.mesh(katos, B.boxm(Vector3(1.6, 0.9, 0.6)), Vector3(-0.3, 0.45, 0.8), Color(0.32, 0.3, 0.28))  # keittiötaso
 	B.mesh(katos, B.boxm(Vector3(1.6, 0.05, 0.62)), Vector3(-0.3, 0.92, 0.8), Color(0.5, 0.5, 0.5))
@@ -2739,12 +2754,7 @@ func _build_savusauna() -> void:
 	wasp_nest.position = WASP_NEST_LOCAL - SAUNA_C
 	wasp_nest.visible = false
 	sauna.add_child(wasp_nest)
-	var paper := Color(0.62, 0.58, 0.5)
-	for k in 5:
-		var ring := B.mesh(wasp_nest, B.sphere(0.13 - absf(k - 2) * 0.025, 12), Vector3(0, -k * 0.055, 0), paper.darkened(0.06 * (k % 2)))
-		ring.scale = Vector3(1.0, 0.6, 1.0)
-	B.mesh(wasp_nest, B.sphere(0.03, 8), Vector3(0, -0.27, 0), Color(0.08, 0.07, 0.06))  # suuaukko
-	B.mesh(wasp_nest, B.cyl(0.015, 0.02, 0.12, 6), Vector3(0, 0.08, 0), paper.darkened(0.2))
+	make_wasp_nest(wasp_nest)
 	# Rannan kivikasa (kiuaskivet) ja korjaamattoman saunan vino ovi.
 	var pile := Node3D.new()
 	pile.name = "Kiuaskivet"
@@ -3226,6 +3236,18 @@ func _build_terva_site() -> void:
 
 # --- Santun hommat: puupaikka, huussi, komposti, tikkaat, pumppu ja letku ---------------------
 
+## Ampiaisen paperipesä solmuun; origo pesän yläosassa, suuaukko y = -0,27 (ampiais_game.gd).
+static func make_wasp_nest(solmu: Node3D) -> void:
+	var paper := Color(0.62, 0.58, 0.5)
+	var pesa := B.mesh(solmu, B.sphere(0.5, 28), Vector3(0, -0.1, 0), paper)  # paperipesä raitoineen
+	pesa.scale = Vector3(0.27, 0.36, 0.27)
+	pesa.material_override = ShaderMaterial.new()
+	(pesa.material_override as ShaderMaterial).shader = preload("res://shaders/ampiaispesa.gdshader")
+	B.mesh(solmu, B.cyl(0.042, 0.034, 0.03, 14), Vector3(0, -0.274, 0), paper.darkened(0.25))  # aukon kaulus
+	B.mesh(solmu, B.sphere(0.03, 8), Vector3(0, -0.277, 0), Color(0.05, 0.04, 0.035))  # suuaukko
+	B.mesh(solmu, B.cyl(0.015, 0.02, 0.12, 6), Vector3(0, 0.08, 0), paper.darkened(0.2))
+
+
 ## Puupaikka (sahapukki ja pilkkomispölkky kuten kodalla, solmujen nimet samat: saw_game.gd ja chop_game.gd
 ## piilottavat ne pelin ajaksi), huussi, komposti ja tikkaat takaseinällä.
 func _build_chore_spots() -> void:
@@ -3238,7 +3260,8 @@ func _build_chore_spots() -> void:
 			var leg := B.mesh(saw, B.boxm(Vector3(0.07, 1.0, 0.07)), Vector3(0, 0.45, z), dark)
 			leg.rotation.z = sgn * 0.5
 	B.mesh(saw, B.boxm(Vector3(0.08, 0.08, 1.0)), Vector3(0, 0.45, 0), dark)
-	var sawlog := B.mesh(saw, B.cyl(0.13, 0.14, 1.6, 10), Vector3(0, 0.88, 0), Color(0.85, 0.83, 0.78))
+	var sawlog := B.mesh(saw, B.cyl(0.13, 0.14, 1.6, 20), Vector3(0, 0.88, 0), Color(0.85, 0.83, 0.78))
+	sawlog.material_override = Puupinta.koivu(0.135, 3)
 	sawlog.rotation.x = PI / 2.0
 	sawlog.name = "SawLog"
 	var bow := Node3D.new()
@@ -3257,12 +3280,13 @@ func _build_chore_spots() -> void:
 	for i in 5:
 		var l := B.mesh(self, B.cyl(0.14, 0.16, 3.0, 10), PUU_SAW_LOCAL + Vector3(-2.3 - (i % 3) * 0.3, 0.16 + (i / 3) * 0.26, 1.0),
 			Color(0.85, 0.83, 0.78))
+		l.material_override = Puupinta.koivu(0.15, i % 3)
 		l.rotation.x = PI / 2.0
 	var chop := Node3D.new()
 	chop.position = PUU_CHOP_LOCAL
 	add_child(chop)
-	B.mesh(chop, B.cyl(0.3, 0.34, 0.5, 12), Vector3(0, 0.25, 0), Color(0.5, 0.36, 0.22))
-	B.mesh(chop, B.cyl(0.29, 0.29, 0.02, 12), Vector3(0, 0.51, 0), Color(0.8, 0.68, 0.48))
+	B.mesh(chop, B.cyl(0.3, 0.34, 0.5, 24), Vector3(0, 0.25, 0), Color(0.5, 0.36, 0.22)).material_override = Puupinta.manty(0.3)
+	B.mesh(chop, B.cyl(0.29, 0.29, 0.02, 24), Vector3(0, 0.51, 0), Color(0.8, 0.68, 0.48)).material_override = Puupinta.manty(0.29)
 	var axe := Node3D.new()
 	axe.position = Vector3(0.05, 0.52, 0)
 	axe.rotation.z = -0.45

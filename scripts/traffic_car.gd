@@ -14,8 +14,13 @@ const Moottori := preload("res://scripts/moottori.gd")
 const COLORS := [Color(0.85, 0.85, 0.87), Color(0.08, 0.08, 0.1), Color(0.15, 0.25, 0.5), Color(0.55, 0.56, 0.58),
 	Color(0.5, 0.1, 0.1), Color(0.2, 0.35, 0.25), Color(0.75, 0.7, 0.55), Color(0.9, 0.9, 0.9)]
 const VAN_COLORS := [Color(0.92, 0.92, 0.9), Color(0.85, 0.85, 0.87), Color(0.12, 0.2, 0.42), Color(0.55, 0.12, 0.1)]
-const LOOK := 16.0      # jarrutusetäisyys edessä
+const LOOK := 16.0      # tätä lähempänä edessä oleva pelaaja saa töötin
 const BRAKE := 7.0
+## Kuski näkee tiellä olevan pelaajan ajoissa ja hidastaa tasaisesti (V-621, #376): vauhti pidetään sellaisena, että JARRU_ENNAKKO-
+## hidastuvuudella ehtii pysähtyä VALI_PELAAJA m päähän tai pelaajan omaan vauhtiin. Kiinteä 16 m riitti vain 15 m/s:iin,
+## joten Vaalan autot (15–18,5 m/s) ajoivat pysähtyneen mopon päälle takaa. Juuri eteen hyppäävä jää yhä alle.
+const JARRU_ENNAKKO := 5.0
+const VALI_PELAAJA := 6.0
 const HIT_SPEED := 8.0   # tätä kovempaa osuessa pelaaja kuolee (~29 km/h)
 const BUMP_SPEED := 1.0  # tätä kovempaa (mutta alle HIT_SPEED) auto tönäisee pelaajan kumoon
 const GROUP := "liikenne"
@@ -151,8 +156,10 @@ func _physics_process(delta: float) -> void:
 		to.y = 0.0
 		var ahead := to.dot(fwd)
 		var side := absf(to.dot(fwd.cross(Vector3.UP)))
+		var matka := ahead if ahead > 0.0 and ahead < LOOK and side < 2.2 else _matka_kaistalla(tgt.global_position)
+		if matka < INF:
+			want = minf(want, _turvavauhti(matka, tgt, fwd))
 		if ahead > 0.0 and ahead < LOOK and side < 2.2:
-			want = 0.0  # pelaaja edessä: jarrutus ja tööttäys
 			_honk_t -= delta
 			if _honk_t <= 0.0:
 				# Vauhdilla kohti: torvi pohjassa ohi asti, hiljaa ajava antaa lyhyet töräykset.
@@ -186,6 +193,48 @@ func _physics_process(delta: float) -> void:
 		_drive_graph(delta)
 	if _engine != null:
 		Moottori.aja(_engine, _speed, 1.0 if want > _speed + 0.2 else (0.3 if want > 0.5 else 0.0), delta)
+
+
+## Vauhti, josta ehtii vielä hidastaa pelaajan taakse (matka m edessä): pelaajan oma vauhti auton suuntaan lasketaan mukaan,
+## joten edellä ajavan mopon perässä hiljennetään eikä pysähdytä.
+func _turvavauhti(matka: float, tgt: Node3D, fwd: Vector3) -> float:
+	var v = tgt.get("velocity")
+	var oma: float = maxf((v as Vector3).dot(fwd), 0.0) if v is Vector3 else 0.0
+	var vara := matka - VALI_PELAAJA
+	if vara <= 0.0:
+		return 0.0 if oma < 1.0 else maxf(oma - 1.5, 0.0)
+	return sqrt(oma * oma + 2.0 * JARRU_ENNAKKO * vara)
+
+
+## Matka (m) kaistaa pitkin pelaajaan, joka on auton kaistalla edessä, tai INF. Viivalla ajava auto katsoo tien muotoa (mutkan takana
+## oleva näkyy ajoissa eikä suoran jatkeella tien vieressä oleva), katuverkossa katsotaan suoraan eteen.
+func _matka_kaistalla(p: Vector3) -> float:
+	var nako := _speed * _speed / (2.0 * JARRU_ENNAKKO) + VALI_PELAAJA + 4.0
+	var to := p - global_position
+	to.y = 0.0
+	if to.length() > nako:
+		return INF
+	if _line.is_empty():
+		var fwd := -global_transform.basis.z
+		var ahead := to.dot(fwd)
+		return ahead if ahead > 0.0 and absf(to.dot(fwd.cross(Vector3.UP))) < 1.8 else INF
+	var juuri := get_parent() as Node3D
+	var q := juuri.to_local(p) if juuri != null and not top_level else p
+	var best := INF
+	var bd := 1.8
+	for k in range(1, int(nako / 2.0) + 1):
+		var i := int(_t) + _dir * k
+		if i < 1 or i > _line.size() - 2:
+			break
+		var c: Vector3 = _line[i]
+		var d: Vector3 = (_line[i + 1] - _line[i - 1]) * _dir
+		d.y = 0.0
+		var r := c + d.normalized().cross(Vector3.UP) * lane
+		var e := Vector2(r.x - q.x, r.z - q.z).length()
+		if e < bd:
+			bd = e
+			best = k * 2.0
+	return best
 
 
 ## Edellä samaan suuntaan ajava ajoneuvo: nopeus, jolla pysähdytään FOLLOW_GAP päähän siitä.

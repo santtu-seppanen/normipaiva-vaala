@@ -1,7 +1,8 @@
 extends Node3D
 ## Kuljettajien ote ratista (Vehicles.kadet_rattiin) ilman koria: joka mallin kuljettaja, ratti ja istuinkorkeus. Kuvat vasemmalta
 ## edestä, edestä ja ylhäältä yhteen kuvaan, ratin ja vartalon läpimeno (Asento.solids) sekä kestot.
-## tools/testit/aja.sh tscn tools/testit/ratti_kuvat.tscn [--malli=lada,rekka]
+## tools/testit/aja.sh tscn tools/testit/ratti_kuvat.tscn [--malli=lada,rekka] [--lod=0] (verkkojen kevennyksen raja pikseleinä,
+## 0 = täysi tarkkuus: erottaa kevennyksen aiheuttaman läpitulon asennon viasta)
 
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -35,6 +36,8 @@ func _run() -> void:
 			out = a
 		if a.begins_with("--malli="):
 			mallit = Array(a.trim_prefix("--malli=").split(","))
+		if a.begins_with("--lod="):
+			get_viewport().mesh_lod_threshold = a.trim_prefix("--lod=").to_float()
 	DirAccess.make_dir_recursive_absolute(out)
 	var viat := 0
 	for malli: String in mallit:

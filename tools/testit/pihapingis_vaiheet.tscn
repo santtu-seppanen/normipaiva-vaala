@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://tools/testit/pihapingis_vaiheet.gd" id="1"]
+[node name="PihapingisVaiheet" type="Node3D"]
+script = ExtResource("1")

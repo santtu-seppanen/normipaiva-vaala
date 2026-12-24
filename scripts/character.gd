@@ -39,6 +39,8 @@ const Asu := preload("res://scripts/asu.gd")
 const Perusvaate := preload("res://scripts/perusvaate.gd")
 const Niitit := preload("res://scripts/niitit.gd")
 const Meikki := preload("res://scripts/meikki.gd")
+const Varpaankynnet := preload("res://scripts/varpaankynnet.gd")
+const Sukka := preload("res://scripts/sukka.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
 const Liiketyyli := preload("res://scripts/liiketyyli.gd")
@@ -48,8 +50,11 @@ const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Kampaus := preload("res://scripts/kampaus.gd")
 const Heilunta := preload("res://scripts/heilunta.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
+const MPFB_RIPSI_SHADER := "res://shaders/mpfb_ripset.gdshader"  # ripset ja kulmakarvat
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
 const MPFB_SKIN_SHADER := "res://shaders/mpfb_skin.gdshader"
+const PAITA_MASKI := "res://assets/characters/mpfb/tex/paita_peitto.png"
+const PAITA_PEITTO := 0.02  # m: olkapään iho sisään paidan alla (mpfb_skin.gdshader peitto_olka)
 const PRESS_MAX := 6  # kontaktilaatikoita enintään (varjostimen press_xf0..5)
 
 static var _lib: AnimationLibrary
@@ -123,6 +128,7 @@ var heilunta: RefCounted = null  # pitkän MPFB-tukan heilunta (heilunta.gd); nu
 var tupsut: Node3D = null  # nännilaput ja tupsut (tupsut.gd, look.tupsut), MPFB-naishahmot
 var ilmeet: Node = null  # päähahmon kasvot (ilmeet.gd, look.kuka): ilmeet, räpytys ja puhuva suu; null muilla
 var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
+var _hihat := false  # MPFB: yläosa on hihallinen paita, joka peittää olkapäät (_paita_peitto)
 
 
 ## look: model, shirt, pants, shoes, skin, hair (tiedoston nimi ilman päätettä tai ""), hair_color,
@@ -300,7 +306,11 @@ func _setup_mpfb(look: Dictionary) -> void:
 	jig_mats.clear()
 	jig_u.clear()
 	tupsut = null  # vanha lähti vanhan mallin mukana (restyle)
+	shoe_mi = null  # samoin: kengättömässä asussa (sauna) viite jäi poistettuun kenkään ja rakennus katkesi
+	_gen_chains = []  # samoin: uudessa luurangossa ei ole vanhan lisäluita
+	_override_base.clear()
 	_top_mi = null
+	_hihat = false
 	born_frame = Engine.get_process_frames()
 	anat_on = false
 	shoe_type = String(look.get("shoe", "lenkkari"))
@@ -325,6 +335,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 	model.scale = Vector3.ONE * (height / float(Mpfb.HEIGHT[kind]))
 	_scale = model.scale.y
 	_sole = (Mpfb.SOLE[kind] as Dictionary).duplicate()
+	if look.get("barefoot", false) and not sandaali:
+		var pudotus: Dictionary = Mpfb.PALJAS_DROP[kind.left(1)]
+		for liike: String in pudotus:
+			_sole[liike] = float(_sole[liike]) - float(pudotus[liike])
 	_sole.merge({"Sitting": 0.0, "Driving": 0.0, "Swim": 0.0})
 	model.position.y = float(_sole[""]) * _scale
 	skeleton = model.find_children("*", "Skeleton3D")[0]
@@ -394,18 +408,15 @@ func _setup_mpfb(look: Dictionary) -> void:
 			body_mi = mi
 			_mpfb_skin(mi, skin, look, kind)
 		elif nm.begins_with("eyebrow"):
-			_mpfb_hair(mi, look.get("kulmat", hair_color))  # kulmat: kulmakarvojen väri (vaalennettu tukka, tummat kulmat)
+			_mpfb_hair(mi, look.get("kulmat", hair_color), MPFB_RIPSI_SHADER)  # kulmat: kulmakarvojen väri (vaalennettu tukka, tummat kulmat)
 		elif nm.begins_with("eyelashes"):
-			_mpfb_hair(mi, look.get("ripset", hair_color.darkened(0.5)))  # ripset: ripsiväri
+			_mpfb_hair(mi, look.get("ripset", hair_color.darkened(0.5)), MPFB_RIPSI_SHADER)  # ripset: ripsiväri
 		elif nm == "low-poly":
-			if look.has("silmat"):  # iiriksen väri (mpfb_silma.gdshader); ilman avainta tekstuurin ruskeat silmät
-				var sm := ShaderMaterial.new()
-				sm.shader = load("res://shaders/mpfb_silma.gdshader")
-				sm.set_shader_parameter("tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
-				sm.set_shader_parameter("iiris", look.silmat)
-				mi.material_override = sm
-			else:
-				_mpfb_tint(mi, Color.WHITE, 0.25)
+			var sm := ShaderMaterial.new()
+			sm.shader = load("res://shaders/mpfb_silma.gdshader")
+			sm.set_shader_parameter("tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
+			sm.set_shader_parameter("iiris", look.get("silmat", _iiris(hair_color, skin)))
+			mi.material_override = sm
 		mi.visible = show
 	body_mi.set_meta("body", true)
 	if avoliivi:
@@ -444,15 +455,15 @@ func _setup_mpfb(look: Dictionary) -> void:
 		skeleton.add_child(emi)
 		emi.skeleton = emi.get_path_to(skeleton)
 		if nm == "Feet" and look.has("sukat"):
-			# Sukkasillaan (tuppi_game.gd rasy_look): jalkaterä sukan värisenä kankaana, MPFB:llä ei ole sukkaverkkoa.
-			var sk := StandardMaterial3D.new()
-			sk.albedo_color = look.sukat
-			sk.roughness = 0.95
-			emi.material_override = sk
+			# Sukkasillaan (tuppi_game.gd rasy_look): sukan verkko jalkaterästä (sukka.gd).
+			Sukka.liita(emi, look.sukat, look.get("sukka_raidat", Color(0, 0, 0, 0)))
 			continue
 		if nm == "Feet" or kind.begins_with("f_"):
 			# Sama verkko ja UV kuin rungolla (jalkaterät, naisen häpy: rungon pinnasta muotoiltu): sama materiaali.
 			emi.material_override = body_mi.material_override
+			if nm == "Feet":  # lakka: look.nails tai meikin kynsiväri, muuten luonnonkynnet (V-562)
+				var kynnet: Color = (look.get("meikki", {}) as Dictionary).get("kynnet", Color(0, 0, 0, 0))
+				Varpaankynnet.liita(emi, skin, look.get("nails", kynnet))
 			if nm == "Feet" and sandaali:
 				shoe_mi = Sandaali.liita(self, emi, parts.get("shoes05"), look.get("shoes", Color(0.95, 0.93, 0.88)))
 				if shoe_mi != null:
@@ -488,6 +499,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 				_mpfb_jiggle_mesh(top_mi, bg)
 				jig_mats.append(top_mi.material_override)
 	_top_mi = top_mi
+	_hihat = top_mi != null and shirt_kind in ["short", "long"] and String(look.get("asu", "")) != "hevari"  # hevarin paita on hihaton
+	_paita_peitto()
 	# Suorat lahkeet kengän päälle ja varrelliset jalkineet (perusvaate.gd). Asuilla on omat housunsa (asu.gd).
 	if not look.has("asu"):
 		Perusvaate.jalat(self, fit_pants_mi, shoe_mi, look)
@@ -512,12 +525,15 @@ func _setup_mpfb(look: Dictionary) -> void:
 			jig_mats[jig_mats.find(vanha)] = top_mi.material_override  # hyllyntä uudelle materiaalille (samat uniformit)
 	if look.get("niitit", false):
 		Niitit.liita(self, fit_pants_mi)
-	if look.has("meikki"):
+	var meikki: Dictionary = look.get("meikki", {})
+	if look.has("nails") and not meikki.has("kynnet"):  # sama lakka sormiin kuin varpaisiin
+		meikki = meikki.merged({"kynnet": look.nails})
+	if not meikki.is_empty():
 		var kulma_mi: MeshInstance3D = null
 		for pn: String in parts:
 			if pn.begins_with("eyebrow"):
 				kulma_mi = parts[pn]
-		Meikki.liita(self, look.meikki, parts.get("low-poly"), kulma_mi)
+		Meikki.liita(self, meikki, parts.get("low-poly"), kulma_mi)
 	# Nännilaput ja tupsut (tupsut.gd, docs/tupsut.md): rungon hyllyntäkopion päälle, samat luut ja hyllyntä.
 	var tv: Variant = look.get("tupsut", false)
 	if kind.begins_with("f_") and tv != null and not (tv is bool and tv == false):
@@ -557,9 +573,19 @@ func set_top_visible(on: bool) -> bool:
 			push_warning("set_top_visible(false): nännilappu ei näy, yläosa jää päälle")
 			return false
 	_top_mi.visible = on
+	_paita_peitto()
 	if tupsut != null:
 		tupsut.set_revealed(not on)
 	return true
+
+
+## Olkapään iho vedetään sisään vain, kun päällä on näkyvä paita, jossa on hihat (mpfb_skin.gdshader peitto_olka).
+func _paita_peitto() -> void:
+	if body_mat == null or body_mat.shader == null or body_mat.shader.resource_path != MPFB_SKIN_SHADER:
+		return
+	var paita: bool = _hihat and _top_mi != null and _top_mi.visible
+	body_mat.set_shader_parameter("paita_maski", load(PAITA_MASKI) if paita else null)
+	body_mat.set_shader_parameter("peitto_olka", PAITA_PEITTO if paita else 0.0)
 
 
 func top_visible() -> bool:
@@ -614,9 +640,21 @@ func _mpfb_cloth(mi: MeshInstance3D, color: Color, look: Dictionary) -> void:
 
 
 ## Hiukset ja kulmat: tekstuurin kirkkaus antaa suortuvat, väri tulee look-arvosta (vaalea ei jää tummaksi).
-func _mpfb_hair(mi: MeshInstance3D, color: Color) -> void:
+## Iiriksen väri, kun ulkonäössä ei ole avainta "silmat": MPFB:n silmätekstuurin iiris on tummanpunainen (48, 0, 0).
+## Tummalla iholla ja noin joka toisella tummatukkaisella ruskea, muilla sininen, harmaa tai vihertävä. Väri lasketaan
+## hiusten ja ihon väristä, joten samalla hahmolla se on aina sama vaatteista riippumatta.
+static func _iiris(tukka: Color, iho: Color) -> Color:
+	const VAALEAT := [Color(0.22, 0.32, 0.42), Color(0.24, 0.29, 0.33), Color(0.27, 0.3, 0.31), Color(0.25, 0.29, 0.22)]
+	const RUSKEA := Color(0.26, 0.15, 0.08)
+	var h := hash("%s %s" % [tukka.to_html(false), iho.to_html(false)])
+	if iho.get_luminance() < 0.6 or (tukka.v < 0.3 and h % 2 == 0):
+		return RUSKEA
+	return VAALEAT[(h / 2) % VAALEAT.size()]
+
+
+func _mpfb_hair(mi: MeshInstance3D, color: Color, varjostin := MPFB_HAIR_SHADER) -> void:
 	var sm := ShaderMaterial.new()
-	sm.shader = load(MPFB_HAIR_SHADER)
+	sm.shader = load(varjostin)
 	sm.set_shader_parameter("tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
 	sm.set_shader_parameter("color", color)
 	mi.material_override = sm
@@ -691,25 +729,26 @@ func _mpfb_jiggle_mesh(mi: MeshInstance3D, g: Dictionary) -> void:
 			var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 			var jig := PackedByteArray()
 			jig.resize(vs.size() * 4)  # g, b, a = 0
-			var peitto := PackedByteArray()
+			var peitto := PackedFloat32Array()  # liukulukuina: OpenGL-piirto lukee tavukanavasta vain r:n
 			if not rj.is_empty():
 				peitto.resize(vs.size() * 4)
 			for v in vs.size():
 				jig[v * 4] = roundi(_mpfb_bust_w(to_body * vs[v], g) * 255.0)
 				if not rj.is_empty():
-					peitto[v * 4] = roundi(maxf(Mekko.peitto_w(vs[v].y, rj), Mekko.peitto_reisi(vs[v], rj)) * 255.0)
-					peitto[v * 4 + 1] = roundi(Mekko.peitto_tiukka(vs[v].y, rj) * 255.0)  # testin vuototarkistus
+					peitto[v * 4] = maxf(Mekko.peitto_w(vs[v].y, rj), Mekko.peitto_reisi(vs[v], rj))
+					peitto[v * 4 + 1] = Mekko.peitto_tiukka(vs[v].y, rj)  # testin vuototarkistus
 					if s == 0 and not pm.is_empty():  # pisamat vain ihopinnalla (ei huulet, nännit, korvat, kynnet)
 						var pw := _mpfb_pisama_w(vs[v], ns[v], pm)
-						peitto[v * 4 + 2] = roundi(pw.x * 255.0)
-						peitto[v * 4 + 3] = roundi(pw.y * 255.0)
+						peitto[v * 4 + 2] = pw.x
+						peitto[v * 4 + 3] = pw.y
 			for c in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
 				arr[c] = null
 			if not rj.is_empty():
-				arr[Mesh.ARRAY_CUSTOM2] = peitto  # RGBA8 (muodon bitit 0 kuten CUSTOM1:llä)
+				arr[Mesh.ARRAY_CUSTOM2] = peitto
 			arr[Mesh.ARRAY_CUSTOM1] = jig
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], _source_lods("mpfb|" + key, src, s, vs.size()),
-				(src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+				(src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+				| (0 if rj.is_empty() else Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT))
 			out.surface_set_material(s, src.surface_get_material(s))
 		out.shadow_mesh = src.shadow_mesh
 		out.set_meta("fit_id", key)
@@ -1059,6 +1098,38 @@ func clear_ik_chain(chain: String) -> void:
 	ik_sarana.erase(chain)
 
 
+var _nivelasento := {}  # nimi -> [luu a, luu b, luu c, [kierrot], siirto] (set_joint_pose)
+
+
+## Raaja nivelkulmina: ketjun kolmen luun paikalliset kierrot suoraan (rots, Quaternion). Kun liike lasketaan nivelkulmissa
+## avainasentojen välillä (pingis_pelaaja.gd), käsi kulkee luonnollista kaarta eikä välille osu asentoja, joista nivelraja
+## heittäisi käden sivuun. siirto = pieni korjaus loppuluun paikkaan (hahmon avaruus), loppuluun suunta säilyy.
+func set_joint_pose(chain: String, a: String, b: String, c: String, rots: Array, siirto := Vector3.ZERO) -> void:
+	_nivelasento[chain] = [a, b, c, rots, siirto]
+
+
+func clear_joint_pose(chain: String) -> void:
+	_nivelasento.erase(chain)
+
+
+func _apply_joint_poses() -> void:
+	for chain: String in _nivelasento:
+		var c: Array = _nivelasento[chain]
+		var luut: Array = []
+		for k in 3:
+			var i := skeleton.find_bone(c[k])
+			luut.append(i)
+			skeleton.set_bone_pose_position(i, skeleton.get_bone_rest(i).origin)
+			skeleton.set_bone_pose_scale(i, Vector3.ONE)
+			skeleton.set_bone_pose_rotation(i, c[3][k])
+		if (c[4] as Vector3).length() < 0.0005:
+			continue
+		var to_skel := (model.transform * skeleton.transform).affine_inverse()
+		var kasi := skeleton.get_bone_global_pose(luut[2])
+		ik_ratkaise(luut[0], luut[1], luut[2], kasi.origin + to_skel.basis * (c[4] as Vector3), skeleton.get_bone_global_pose(luut[1]).origin)
+		_set_global_rot(luut[2], kasi.basis)
+
+
 func clear_ik() -> void:
 	_ik.clear()
 	ik_sarana.clear()
@@ -1241,6 +1312,8 @@ func _update_pose(delta: float) -> void:
 		skeleton.set_bone_pose_rotation(i, parent_rot.inverse() * q * parent_rot * base)
 	_open_fingers()
 	_apply_grip_fingers()
+	if not _nivelasento.is_empty():
+		_apply_joint_poses()
 	_apply_ik()
 	_apply_grip_upright()
 	nivel_korjaukset = 0 if vapaat_nivelet or Nivelet.pois else _rajaa_nivelet()
@@ -1600,10 +1673,15 @@ func _gen_reisivoima(c: Dictionary, q: Vector3, k: int, fwd: Vector3) -> Vector3
 ## Nivelrajat (Nivelet) luille, joita koodi on kääntänyt animaation päälle: IK-ketjut, otteet ja ohitukset. Animaatiot
 ## itse on mitattu (tools/testit/nivelet.tscn), joten niitä ei rajata joka ruudulla. Palauttaa korjattujen luiden määrän.
 func _rajaa_nivelet() -> int:
-	if _ik.is_empty() and _grip.is_empty() and _overrides.is_empty():
+	if _ik.is_empty() and _grip.is_empty() and _overrides.is_empty() and _nivelasento.is_empty():
 		return 0
 	var n := 0
 	var done := {}
+	for chain: String in _nivelasento:
+		var c: Array = _nivelasento[chain]
+		n += Nivelet.rajaa_kulmina(self, c[0], c[1], c[2])
+		for k in 3:
+			done[c[k]] = true
 	for chain in _ik:
 		var c: Array = _ik[chain]
 		n += Nivelet.rajaa_ketju(self, c[0], c[1], c[2])
