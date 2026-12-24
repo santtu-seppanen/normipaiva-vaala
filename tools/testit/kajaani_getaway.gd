@@ -630,6 +630,8 @@ func run() -> void:
 	await _frames(40)
 	if "--ga=lod" in OS.get_cmdline_user_args():
 		await _lod_test()
+		print("TESTI valmis")
+		get_tree().quit()
 		return
 	if "--ga=tausta" in OS.get_cmdline_user_args():
 		await _title_backdrops()
@@ -929,6 +931,7 @@ func _lod_test() -> void:
 						var mat := m.surface_get_material(si) as ShaderMaterial
 						if mat != null:
 							mat.set_shader_parameter("color", cols[lvl])
+							mat.set_shader_parameter("savytys", Vector3(cols[lvl].r, cols[lvl].g, cols[lvl].b) * 3.0)  # kaukopuun kortti
 		for sh: Array in spots:
 			var p: Vector3 = sh[1]
 			var t: Vector3 = sh[3]
