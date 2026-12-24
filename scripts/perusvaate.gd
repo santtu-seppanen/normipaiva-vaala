@@ -8,6 +8,7 @@ extends RefCounted
 ##    tai hiihtohaalari. Kuviot, saumat ja laskokset piirtävät varjostimet mpfb_cloth.gdshader ja mpfb_asu.gdshader.
 ## Kaikki lasketaan lepoasennossa (rungon verkon avaruus: +Y ylös, +Z eteen, vasen +X, metrit) vasemmasta jalasta ja
 ## peilataan oikeaan. Tulokset jäävät välimuistiin verkkojen mukaan.
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const Lukko := preload("res://scripts/lukko.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const PentinAsu := preload("res://scripts/pentin_asu.gd")
@@ -171,6 +172,7 @@ static func housut(c: Node3D, mi: MeshInstance3D, look: Dictionary, nimi: String
 	var suorat: bool = mi.mesh.has_meta("suu_uv")
 	Asu._lepo_kopio(mi, siirto)
 	var m := ShaderMaterial.new()
+	Taustarakennus.pida(m)
 	m.shader = Asu.VARJOSTIN
 	m.set_shader_parameter("laji", 1 if nimi == "farkut" else 3)
 	m.set_shader_parameter("color", look.get("pants", Color(0.2, 0.25, 0.4)))
@@ -543,6 +545,7 @@ static func _saappaat(c: Node3D, housut: MeshInstance3D, kenka: MeshInstance3D, 
 	mi.transform = (c.body_mi as MeshInstance3D).transform
 	var d: Dictionary = VARRET[laji]
 	var m := ShaderMaterial.new()
+	Taustarakennus.pida(m)
 	m.shader = load("res://shaders/saapas.gdshader")
 	var vari: Color = look.get("shoes", Color(0.12, 0.1, 0.1))
 	m.set_shader_parameter("vari", vari)

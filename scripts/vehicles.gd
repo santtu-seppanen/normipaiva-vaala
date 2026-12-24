@@ -5,6 +5,7 @@ extends RefCounted
 
 const Lukko := preload("res://scripts/lukko.gd")
 const B := preload("res://scripts/build.gd")
+const Verkot := preload("res://scripts/verkot.gd")
 const Muoto := preload("res://scripts/auto_muoto.gd")  # korin kaarevuus
 const Lasit := preload("res://scripts/auto_lasit.gd")  # tuuli- ja takalasi, katto ja kulmavalot
 const Osat := preload("res://scripts/auto_osat.gd")  # umpiovalot, valolasit, ikkunalasi, pyörät ja pyöränaukot
@@ -18,6 +19,7 @@ static var _mats := {}
 ## Sisusta ilman ohjauspyörää (ralli_game.gd: oma kääntyvä ratti). Aseta vain mallin luonnin ajaksi.
 static var ilman_rattia := false
 static var _merged := {}  # avain -> ArrayMesh (yksi pinta materiaalia kohden)
+static var _mallit := {}  # muodon avain -> ImporterMesh: taivutettu kori ja sen tarkkuudet muita värejä varten
 
 
 ## Solmun suorat MeshInstance3D-lapset indeksistä from alkaen yhdeksi meshiksi, jossa yksi pinta materiaalia
@@ -42,7 +44,7 @@ static func _merge_parts(parent: Node3D, from: int, key: String, muoto := {}, py
 		var by_mat := {}
 		var order: Array = []
 		# Taivutettu kori lasketaan kerran mallia kohti; muut värit saavat saman verkon omilla materiaaleillaan.
-		var malli: ArrayMesh = null if muoto.is_empty() else Lukko.hae(_merged, "muoto/" + str(muoto.avain))
+		var malli: ImporterMesh = null if muoto.is_empty() else Lukko.hae(_mallit, str(muoto.avain))
 		if malli != null:
 			var eri := {}
 			for mi in parts:
@@ -56,7 +58,7 @@ static func _merge_parts(parent: Node3D, from: int, key: String, muoto := {}, py
 				by_mat[m] = st
 				order.append(m)
 			if malli == null:
-				(by_mat[m] as SurfaceTool).append_from(mi.mesh, 0, mi.transform)
+				(by_mat[m] as SurfaceTool).append_from(Verkot.kuori(mi.mesh), 0, mi.transform)
 		# Kaukana ajava auto piirtyy kevyempänä: moottori valitsee verkon tarkkuuden (LOD) koon mukaan ruudulla.
 		var im := ImporterMesh.new()
 		var pinnat := Osat.likaiset(order, pyora)
@@ -65,13 +67,15 @@ static func _merge_parts(parent: Node3D, from: int, key: String, muoto := {}, py
 			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr if muoto.is_empty() else Muoto.pinta(arr, muoto), [], {}, pinnat[i])
 		if malli == null:
 			im.generate_lods(40.0, 0.0, [])
-			am = im.get_mesh()
 			if not muoto.is_empty():
-				Lukko.aseta(_merged, "muoto/" + str(muoto.avain), am)
-		else:
-			am = malli.duplicate()
+				Lukko.aseta(_mallit, str(muoto.avain), im)
+		else:  # ei ArrayMesh.duplicate: se lukisi verkon ja tarkkuudet näytönohjaimelta (verkot.gd)
 			for i in order.size():
-				am.surface_set_material(i, pinnat[i])
+				var tarkkuudet := {}
+				for k in malli.get_surface_lod_count(i):
+					tarkkuudet[malli.get_surface_lod_size(i, k)] = malli.get_surface_lod_indices(i, k)
+				im.add_surface(Mesh.PRIMITIVE_TRIANGLES, malli.get_surface_arrays(i), [], tarkkuudet, pinnat[i])
+		am = im.get_mesh()
 		Lukko.aseta(_merged, key, am)
 	var out := MeshInstance3D.new()
 	out.mesh = am
@@ -234,7 +238,7 @@ static func _side_panel(parent: Node3D, x: float, pts: Array, mat: Material) -> 
 			for p: Vector2 in tri:
 				st.add_vertex(Vector3(side * 0.004, p.y, p.x))
 	st.index()  # _merge_parts: indeksoimaton verkko katoaa, jos se on materiaalinsa ensimmäinen osa
-	var mi := part(parent, st.commit(), Vector3(x, 0, 0), mat)
+	var mi := part(parent, Verkot.valmis(st), Vector3(x, 0, 0), mat)
 	return mi
 
 
@@ -295,7 +299,7 @@ static func _bevel(parent: Node3D, pts: PackedVector2Array, half_w: float, c: fl
 			_tri(st, t[0], t[1], t[2], Vector3(s, 0, 0))
 	st.index()  # _merge_parts yhdistää indeksoituihin BoxMesheihin: indeksoimattomat kärjet jäisivät ilman kolmioita
 	st.generate_tangents()
-	return part(parent, st.commit(), pos, mat)
+	return part(parent, Verkot.valmis(st), pos, mat)
 
 
 ## Pyöränkaaren reunus: poikkileikkaus (säde, ulostulo) pyöräytetään X-akselin ympäri kulmasta a0 kulmaan PI - a0
@@ -323,7 +327,7 @@ static func _arch(parent: Node3D, x0: float, sx: float, center: Vector2, r0: flo
 			_tri(st, q[0], q[3], q[2], n3)
 	st.index()
 	st.generate_tangents()
-	return part(parent, st.commit(), Vector3.ZERO, mat)
+	return part(parent, Verkot.valmis(st), Vector3.ZERO, mat)
 
 
 ## Konepellin ilmaraot: n poikittaista rakoa z:sta keulaan päin, pinta korkeus(z). x = ryhmän keskikohta, w = leveys.
@@ -356,7 +360,7 @@ static func _pellin_prassi(parent: Node3D, korkeus: Callable, z0: float, z1: flo
 			st.add_vertex(q[i])
 	st.index()
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = Verkot.valmis(st)
 	mi.material_override = mat
 	parent.add_child(mi)
 
@@ -470,7 +474,7 @@ static func _round(parent: Node3D, pts: PackedVector2Array, rad: PackedFloat32Ar
 			tri.call(t, [Vector3(s, 0, 0), Vector3(s, 0, 0), Vector3(s, 0, 0)])
 	st.index()
 	st.generate_tangents()
-	return part(parent, st.commit(), pos, mat)
+	return part(parent, Verkot.valmis(st), pos, mat)
 
 
 ## Kaareva lasi (kiertävä tuulilasi): alareuna ja yläreuna ovat tasokäyriä (x, z) korkeuksilla y0 ja y1: keskellä suora
@@ -506,7 +510,7 @@ static func _wrap_glass(parent: Node3D, half0: float, y0: float, zc0: float, r0:
 				_tri(st, q[0], q[2], q[3], nrm * face)
 	st.index()
 	st.generate_tangents()
-	return part(parent, st.commit(), Vector3.ZERO, mat)
+	return part(parent, Verkot.valmis(st), Vector3.ZERO, mat)
 
 
 ## Sisäänpäin kallistuva levy (kiertävä kylki, "tumblehome"): monikulmio pts (z, y), x lasketaan korkeudesta: x0 + off
@@ -530,7 +534,7 @@ static func _lean_panel(parent: Node3D, sx: float, pts: Array, x0: float, x1: fl
 		_tri(st, v[0], v[1], v[2], nrm)
 	st.index()
 	st.generate_tangents()
-	return part(parent, st.commit(), Vector3.ZERO, mat)
+	return part(parent, Verkot.valmis(st), Vector3.ZERO, mat)
 
 
 ## Hyundai Pony (alkuperäisessä Normipäivässä vaimon auto; Pony 2, 1982–90, Giugiaro) -Z-suuntaan: 5-ovinen viistoperä n. 1,6 × 1,38 × 4,0 m
@@ -958,7 +962,7 @@ static func _profiililevy(parent: Node3D, pts: PackedVector2Array, puoli: float,
 		_tri(st, q[0], q[2], q[3], n)
 	st.index()
 	st.generate_tangents()
-	return part(parent, st.commit(), Vector3.ZERO, mat)
+	return part(parent, Verkot.valmis(st), Vector3.ZERO, mat)
 
 
 ## Tasainen monikulmio sivuprofiilina x:n kohdalla (pisteet (z, y), saa olla kovera), molemmin puolin näkyvä:
@@ -975,7 +979,7 @@ static func _flat_panel(parent: Node3D, x: float, pts: PackedVector2Array, mat: 
 			_tri(st, t[0], t[1], t[2], Vector3(s, 0, 0))
 	st.index()
 	st.generate_tangents()
-	return part(parent, st.commit(), Vector3(x, 0, 0), mat)
+	return part(parent, Verkot.valmis(st), Vector3(x, 0, 0), mat)
 
 
 ## Saab 900i (kalteva keula, 1987–93; poliisilla Valmetin autoja 1990-luvulle) -Z-suuntaan: 4-ovinen sedan
@@ -2149,7 +2153,7 @@ static func _loft(parent: Node3D, sec: PackedVector2Array, zf: Vector2, zb: Vect
 		_tri(st, r[0], r[1], r[2], Vector3(0, -zb.y, 1).normalized())
 	st.index()
 	st.generate_tangents()
-	return part(parent, st.commit(), Vector3.ZERO, mat)
+	return part(parent, Verkot.valmis(st), Vector3.ZERO, mat)
 
 
 ## Ohut monikulmio (pisteet (z, y)) Hiacen kyljen pinnalla sx-puolella lift verran ulkona: kallistuvalla kyljellä
@@ -2170,7 +2174,7 @@ static func _hiace_skin(parent: Node3D, sx: float, pts: PackedVector2Array, lift
 		_tri(st, t[0], t[1], t[2], nrm)
 	st.index()
 	st.generate_tangents()
-	return part(parent, st.commit(), Vector3.ZERO, mat)
+	return part(parent, Verkot.valmis(st), Vector3.ZERO, mat)
 
 
 ## Hiacen keulan sivuprofiili tuulilasin alareunasta puskuriin (z, y): pullea kaari, joka jatkaa tuulilasin linjaa (Commons: HiAce H100).
@@ -2216,7 +2220,7 @@ static func _hiace_paneeli(parent: Node3D, sx: float, z0: float, z1: float, y0: 
 		_tri(st, a, c, d, n)
 	st.index()
 	st.generate_tangents()
-	part(parent, st.commit(), Vector3.ZERO, mat)
+	part(parent, Verkot.valmis(st), Vector3.ZERO, mat)
 	_hiace_skin(parent, sx, sisa, NOSTO, mat)
 
 

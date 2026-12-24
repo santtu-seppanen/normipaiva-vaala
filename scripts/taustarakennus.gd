@@ -8,6 +8,9 @@ extends RefCounted
 ##    (Kajaanin liikenne 1,6 s, Vaalan yhdistäminen 0,9 s), joten kutsuja ajaa sen mustassa ruudussa (välianimaation
 ##    done-kutsu) tai alkuvideon jälkeen.
 ##
+## Taustavaihe ei saa lukea verkkoja takaisin näytönohjaimelta (surface_get_arrays, SurfaceTool.append_from, ArrayMesh.duplicate):
+## jokainen luku pysäyttää pääsäikeen piirron. Käytä verkot.gd:tä.
+##
 ## Taustavaihe voi odottaa pääsäiettä (esim. Forest._setup), joten peliä ei voi sulkea kesken vaiheen: ikkunan
 ## sulkeminen (main.gd _notification) asettaa sulje_pyydetty, auto_accept_quit on pois rakennuksen ajan, ja peli
 ## sulkeutuu itse, kun kesken oleva vaihe on valmis. --quit-after kesken vaiheen kaatuu tai jää jumiin (kaantyyko.sh
@@ -22,6 +25,11 @@ static var _auto_quit := true  # auto_accept_quit ennen rakennusta
 ## Taustavaihe odottaa pääsäiettä (RenderingServerin kutsut): puretaan jonoa ruudun aikana enintään tämän verran, jotta
 ## vaihe etenee nopeammin kuin kerran ruudussa (Kajaani 20,3 s -> 16,7 s; ruutu pysyy alle 16 ms).
 const PUMPPU_US := 6000
+static var _pidetyt: Array[Material] = []  # materiaalit, jotka vapautetaan vasta, kun yhtään säiettä ei ole (pida)
+static var _pidetyt_lukko := Mutex.new()
+static var nyt_vaihe := ""  # mittausta varten (tools/testit/taustarakennus.gd)
+static var _ajot := {}  # solmu -> {"vaiheet", "i": seuraava vaihe, "nyt": loput tehtiin jo pääsäikeessä, "th"} (aja, loppuun)
+static var _kierros := 0  # kasvaa lopeta-kutsussa: kesken jääneet korutiinit eivät jatka (kentän uudelleenlataus)
 
 
 ## Onko taustarakennus käytössä (--ei-taustarakennusta: kaikki pääsäikeessä kuten ennen).
@@ -46,13 +54,26 @@ static func aja(solmu: Node, vaiheet: Array, step_cb := Callable()) -> bool:
 	kaynnissa += 1
 	tree.auto_accept_quit = false
 	var kesken := false
+	var kierros := _kierros
+	var tila := {"vaiheet": vaiheet, "i": 0, "nyt": false, "th": null}
+	_ajot[solmu] = tila
 	for i in vaiheet.size():
 		if step_cb.is_valid():
 			await step_cb.call(str(vaiheet[i][0]), float(i) / vaiheet.size())
+			if kierros != _kierros:
+				return false
+		if tila.nyt:
+			break  # loppuun teki loput vaiheet
 		if sulje_pyydetty:
 			kesken = true
 			break
-		await _tehtava(tree, vaiheet[i][1], str(vaiheet[i][0]))
+		tila.i = i + 1
+		await _tehtava(tree, vaiheet[i][1], str(vaiheet[i][0]), tila)
+		if kierros != _kierros:
+			return false  # kenttä ladattiin uudelleen: solmu on vapautettu (lopeta)
+		if tila.nyt:
+			break
+	_ajot.erase(solmu)
 	kaynnissa -= 1
 	if kaynnissa == 0:
 		tree.auto_accept_quit = _auto_quit
@@ -63,22 +84,65 @@ static func aja(solmu: Node, vaiheet: Array, step_cb := Callable()) -> bool:
 	return true
 
 
+## Kesken oleva aja valmiiksi heti (jumittaa): meneillään oleva vaihe odotetaan ja loput ajetaan pääsäikeessä. Kun pelaaja
+## hyppää kartalle, jota rakennetaan vasta ennakkoon (kyyti, testit), solmu on kutsun jälkeen valmis liitettäväksi.
+## Palauttaa false, jos solmua ei ole rakenteilla.
+static func loppuun(solmu: Node) -> bool:
+	if not _ajot.has(solmu):
+		return false
+	var tila: Dictionary = _ajot[solmu]
+	tila.nyt = true
+	var th: Thread = tila.th
+	if th != null and th.is_started():
+		while th.is_alive():
+			_pumppaa(th)
+		th.wait_to_finish()
+	for j in range(int(tila.i), (tila.vaiheet as Array).size()):
+		(tila.vaiheet[j][1] as Callable).call()
+	_ajot.erase(solmu)
+	return true
+
+
+## Rakennuksen aikana luotu materiaali pidetään elossa, kunnes säie on valmis (V-267). Kun säie loi ja vapautti
+## materiaaleja samalla, kun pääsäie piirsi, Godotin piirtopalvelimen lista päivitettävistä materiaaleista meni rikki noin joka
+## kuudennessa Kajaanin rakennuksessa, ja pääsäie jäi ikuiseen silmukkaan ("p_elem->_root"). Todettu kokeella: 6/6 ajoa jumittui
+## ennen (38 rakennusta) ja 0/6 jälkeen (60 rakennusta), tools/testit/taustarakennus.gd TAPAUS=jumi. Kutsu tätä apureissa, joiden materiaali voi vaihtua tai jäädä käyttämättä.
+static func pida(m: Material) -> void:
+	if tehtavia <= 0:
+		return
+	_pidetyt_lukko.lock()
+	_pidetyt.append(m)
+	_pidetyt_lukko.unlock()
+
+
+## Säikeitä ei ole käynnissä: pidetyt materiaalit saavat vapautua.
+static func _paasta() -> void:
+	if tehtavia <= 0:
+		_pidetyt.clear()
+
+
 ## Yksi tehtävä taustasäikeessä (korutiini): pääsäie piirtää ruutuja ja purkaa piirtopalvelimen jonoa odottaessaan.
 ## Oma Thread eikä WorkerThreadPool: Godot 4.7:ssä jokainen WorkerThreadPool-tehtävässä ladattu polku (load, myös
 ## välimuistin .res) jättää ResourceLoaderin sisäisen olion, joka ilmoitetaan vuotona sulkiessa (ObjectDB instances
 ## leaked). Thread-säikeessä ei jää (tools/testit/sulkeminen.gd).
-static func _tehtava(tree: SceneTree, cb: Callable, nimi: String) -> void:
+static func _tehtava(tree: SceneTree, cb: Callable, nimi: String, tila := {}) -> void:
 	var th := Thread.new()
+	nyt_vaihe = nimi
+	tehtavia += 1  # ennen säiettä: pida
 	th.start(cb)
 	_saikeet.append(th)
-	tehtavia += 1
+	tila["th"] = th
+	var kierros := _kierros
 	while th.is_alive():
 		_pumppaa(th)
 		await tree.process_frame
+	if kierros != _kierros:
+		return  # lopeta odotti säikeen ja nollasi laskurit
 	if th.is_started():  # lopeta on voinut jo odottaa säikeen
 		th.wait_to_finish()
 	_saikeet.erase(th)
 	tehtavia -= 1
+	_paasta()
 
 
 ## Puusta irrallisen solmun rakennus taustasäikeessä (korutiini), esim. mökin metsä ennen add_child-kutsua. Solmu ei
@@ -92,7 +156,10 @@ static func saie(tree: SceneTree, cb: Callable, nimi := "") -> bool:
 		_auto_quit = tree.auto_accept_quit
 	kaynnissa += 1
 	tree.auto_accept_quit = false
+	var kierros := _kierros
 	await _tehtava(tree, cb, nimi)
+	if kierros != _kierros:
+		return false
 	kaynnissa -= 1
 	if kaynnissa == 0:
 		tree.auto_accept_quit = _auto_quit
@@ -167,6 +234,13 @@ static func lopeta() -> void:
 			return
 		th.wait_to_finish()
 	_saikeet.clear()
+	_kierros += 1
+	_ajot.clear()
+	if kaynnissa > 0:
+		(Engine.get_main_loop() as SceneTree).auto_accept_quit = _auto_quit
+	kaynnissa = 0
+	tehtavia = 0
+	_paasta()
 	for n in irti:
 		if is_instance_valid(n) and not n.is_inside_tree():
 			n.free()

@@ -6,6 +6,7 @@ extends RefCounted
 
 const Lukko := preload("res://scripts/lukko.gd")
 const B := preload("res://scripts/build.gd")
+const Verkot := preload("res://scripts/verkot.gd")
 const UMPIO := preload("res://shaders/auto_umpio.gdshader")
 const VALOLASI := preload("res://shaders/auto_valolasi.gdshader")
 const LASI := preload("res://shaders/auto_lasi.gdshader")
@@ -164,7 +165,7 @@ static func umpio(parent: Node3D, kesk: Vector3, koko: Vector2, rot := Vector3.Z
 			for i in nx:
 				var a := j * (nx + 1) + i
 				_nelio(st, a, a + 1, a + nx + 1, a + nx + 2)
-	return _osa(parent, st.commit(), _varjostin("umpio", UMPIO, {}), Transform3D(Basis.from_euler(rot), kesk))
+	return _osa(parent, Verkot.valmis(st), _varjostin("umpio", UMPIO, {}), Transform3D(Basis.from_euler(rot), kesk))
 
 
 ## Ruudun kaksi kolmiota, etupinta -Z:aan, kun x kasvaa a -> b ja y kasvaa a -> c.
@@ -238,7 +239,7 @@ static func kehyslevy(parent: Node3D, ulko: PackedVector2Array, sisa: PackedVect
 		nelio.call(Vector3(sisa[i].x, sisa[i].y, z + V), Vector3(sisa[j].x, sisa[j].y, z + V), Vector3(sisa[j].x, sisa[j].y, z + syv), Vector3(sisa[i].x, sisa[i].y, z + syv), -ulos)
 	st.index()
 	st.generate_tangents()
-	_osa(parent, st.commit(), mat, xf)
+	_osa(parent, Verkot.valmis(st), mat, xf)
 
 
 # --- Pyöränaukot ---
@@ -308,7 +309,7 @@ static func kotelo(parent: Node3D, sx: float, side: float, alin: float, wz: floa
 		var kierto: Array = [pohja, pohja + k, pohja + k + 1] if sx > 0.0 else [pohja, pohja + k + 1, pohja + k]
 		for j: int in kierto:
 			st.add_index(j)
-	_osa(parent, st.commit(), alusta())
+	_osa(parent, Verkot.valmis(st), alusta())
 
 
 ## Raita kyljen (x = sx * side) pinnalla z0..z1, y0..y1: katkeaa pyöränkaarien (akselit z, säde r, keskikorkeus yk) kohdalla
@@ -357,7 +358,7 @@ static func raita(parent: Node3D, sx: float, side: float, z0: float, z1: float, 
 					st.set_tangent(Plane(0, 0, 1, 1))
 					st.add_vertex(Vector3(x, q.y, q.x))
 		st.index()  # yhdistettäessä kaikilla saman materiaalin osilla on oltava indeksit, muuten raita katoaa
-		_osa(parent, st.commit(), mat)
+		_osa(parent, Verkot.valmis(st), mat)
 
 
 ## Kaareva pelti (lokasuoja) akselin (y, z) ympäri kulmasta a0 kulmaan a1 (0 = +Z, PI/2 = ylös): keskikohta x, leveys lev, ulkosäde r.
@@ -388,7 +389,7 @@ static func kaaripelti(parent: Node3D, x: float, lev: float, r: float, paksu: fl
 		nelio.call([piste.call(paa[0], -1.0, r), piste.call(paa[0], 1.0, r), piste.call(paa[0], 1.0, r - paksu), piste.call(paa[0], -1.0, r - paksu)], [n, n, n, n])
 	st.index()
 	st.generate_tangents()
-	_osa(parent, st.commit(), mat)
+	_osa(parent, Verkot.valmis(st), mat)
 
 
 # --- Pyörät ---
@@ -426,7 +427,7 @@ static func sorvi(parent: Node3D, prof: PackedVector2Array, n: int, mat: Materia
 			for q: int in kierto:
 				st.add_index(q)
 		alku += (n + 1) * 2
-	return _osa(parent, st.commit(), mat)
+	return _osa(parent, Verkot.valmis(st), mat)
 
 
 ## Profiilin korkeus x säteellä r (prof: säde pienenee ulkoa sisään).
@@ -494,7 +495,7 @@ static func reikarengas(parent: Node3D, sx: float, prof: PackedVector2Array, ra:
 				var kierto: Array = [i0, i0 + 1, i1 + 1, i0, i1 + 1, i1] if sx < 0.0 else [i0, i1 + 1, i0 + 1, i0, i1, i1 + 1]
 				for q: int in kierto:
 					st.add_index(q)
-	_osa(parent, st.commit(), mat)
+	_osa(parent, Verkot.valmis(st), mat)
 
 
 ## Rengas: kylki, olkapää ja kolme kulutuspinnan uraa. r = säde, w = leveys, rv = vanteen säde.

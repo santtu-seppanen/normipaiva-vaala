@@ -529,7 +529,7 @@ func _build_buildings() -> void:
 	for part: Array in [[Vector3(1.3, 2.3, 0.06), Vector3(0, 1.15, 0), Color(0.85, 0.85, 0.82)], [Vector3(1.1, 2.15, 0.1), Vector3(0, 1.08, 0), Color(0.32, 0.22, 0.13)],
 			[Vector3(2.0, 0.12, 1.2), Vector3(0, 2.6, 0.55), Color(0.3, 0.3, 0.31)], [Vector3(1.8, 0.2, 1.1), Vector3(0, -0.1, 0.5), CONCRETE]]:
 		var st := SurfaceTool.new()
-		st.append_from(B.boxm(part[0]), 0, Transform3D(Basis(), part[1]))
+		st.append_from(B.Verkot.kuori(B.boxm(part[0])), 0, Transform3D(Basis(), part[1]))
 		st.commit(dm)
 		dm.surface_set_material(dm.get_surface_count() - 1, B.mat(part[2]))
 	_mm(dm, _doors, Color.WHITE, -1.0)
@@ -1092,7 +1092,7 @@ func _build_fence() -> void:
 	add_child(wi)
 	var pm := ArrayMesh.new()
 	var pst := SurfaceTool.new()
-	pst.append_from(B.cyl(0.035, 0.035, FENCE_H + 0.35, 6), 0, Transform3D(Basis(), Vector3(0, (FENCE_H + 0.35) / 2.0, 0)))
+	pst.append_from(B.Verkot.kuori(B.cyl(0.035, 0.035, FENCE_H + 0.35, 6)), 0, Transform3D(Basis(), Vector3(0, (FENCE_H + 0.35) / 2.0, 0)))
 	pst.commit(pm)
 	pm.surface_set_material(0, B.mat(Color(0.5, 0.52, 0.51)))
 	_mm(pm, posts, Color(), -1.0)  # pinnan oma materiaali (ei kiiltoa)
@@ -1511,7 +1511,7 @@ func _build_trees() -> void:
 		var am := ArrayMesh.new()
 		for part: Array in models[m]:
 			var st := SurfaceTool.new()
-			st.append_from(part[0], 0, Transform3D(Basis(), part[1]))
+			st.append_from(B.Verkot.kuori(part[0]), 0, Transform3D(Basis(), part[1]))
 			st.commit(am)
 			am.surface_set_material(am.get_surface_count() - 1, B.mat(part[2]))
 		var mm := MultiMesh.new()

@@ -165,7 +165,7 @@ class Parts:
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			_st[key] = [st, color]
-		(_st[key][0] as SurfaceTool).append_from(m, 0, xf)
+		(_st[key][0] as SurfaceTool).append_from(B.Verkot.kuori(m), 0, xf)
 
 	func box(size: Vector3, pos: Vector3, color: Color, basis := Basis()) -> void:
 		add(B.boxm(size), Transform3D(basis, pos), color)
