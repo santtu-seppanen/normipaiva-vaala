@@ -139,6 +139,7 @@ const LAHIKUVAT := {
 		[Vector3(2.0, 1.7, -0.6), Vector3(4.2, 1.0, -2.4)],  # mikserihylly
 		[Vector3(-1.4, 1.6, 1.1), Vector3(-0.7, 1.1, -0.9)],  # soittajat edestä
 		[Vector3(1.6, 1.7, 0.6), Vector3(3.3, 1.2, 3.4)],  # ovi
+		[Vector3(-3.0, 1.05, 1.85), Vector3(-3.6, 0.62, 1.45)],  # rumpalin kipsi
 	],
 	"valjus": [
 		[Vector3(-4.0, 1.75, -1.7), Vector3(-4.0, 1.5, -5.0)],  # vastaanotto ja avaintaulu
