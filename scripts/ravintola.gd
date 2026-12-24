@@ -315,6 +315,11 @@ static func poydan_tavarat(e: S.Era, p: Vector3, a_ast: float, siemen: int, kort
 			e.b.add(B.boxm(Vector3(0.05, 0.012, 0.001)), Transform3D(kb, kk + kb * Vector3(0, -0.012, s * 0.001)), Color(0.25, 0.2, 0.15))
 
 
+## Istuimen pehmuste joustaa: istujan pakarat ja reidet painuvat siihen n. 3 cm (Pose.sit), jonka läpimenotarkistus sallii.
+static func _pehmea(mi: MeshInstance3D) -> void:
+	mi.set_meta("pehmea", 0.03)
+
+
 ## Baarituoli: istuimen yläpinta 0,48 (kuten istuvien hahmojen paikat), etu +Z eli istujan katse. laji 0 = pinnaselkä, 1 = pehmustettu
 ## selkä, 2 = selkänojaton jakkara. Selkänoja on istujan takana (-Z), jalat puuta tai (metalli) mustaa putkea.
 static func tuoli(laji := 0, c := Color(0.4, 0.23, 0.13), kangas_c := Color(0.5, 0.1, 0.1), metalli := false) -> Node3D:
@@ -329,8 +334,8 @@ static func tuoli(laji := 0, c := Color(0.4, 0.23, 0.13), kangas_c := Color(0.5,
 	K.putki(n, Vector3(-0.183, 0.22, -0.01), Vector3(0.183, 0.22, -0.01), 0.01, jm, 6)
 	S.puu(n, Vector3(0.4, 0.045, 0.4), Vector3(0, ist - 0.055, 0), c)
 	if laji == 1 or metalli:
-		S.laatikko(n, Vector3(0.41, 0.03, 0.41), Vector3(0, ist - 0.018, 0), paallinen(kangas_c))
-		S.laatikko(n, Vector3(0.36, 0.006, 0.36), Vector3(0, ist - 0.003, 0), paallinen(kangas_c.lightened(0.04)))
+		_pehmea(S.laatikko(n, Vector3(0.41, 0.03, 0.41), Vector3(0, ist - 0.018, 0), paallinen(kangas_c)))
+		_pehmea(S.laatikko(n, Vector3(0.36, 0.006, 0.36), Vector3(0, ist - 0.003, 0), paallinen(kangas_c.lightened(0.04))))
 	else:
 		S.puu(n, Vector3(0.43, 0.03, 0.42), Vector3(0, ist - 0.018, 0), c.lightened(0.05))
 		S.puu(n, Vector3(0.37, 0.006, 0.36), Vector3(0, ist - 0.003, 0), c.lightened(0.05))
@@ -356,9 +361,9 @@ static func seinapenkki(lev: float, c := Color(0.5, 0.1, 0.1), puun_c := Color(0
 	n.name = "Seinapenkki"
 	S.laatikko(n, Vector3(lev - 0.04, 0.1, 0.42), Vector3(0, 0.05, 0.25), musta())
 	S.puu(n, Vector3(lev, 0.26, 0.48), Vector3(0, 0.23, 0.26), puun_c)
-	S.laatikko(n, Vector3(lev - 0.02, 0.1, 0.5), Vector3(0, 0.4, 0.28), paallinen(c))
-	S.osa(n, B.cyl(0.045, 0.045, lev - 0.02, 12), Vector3(0, 0.425, 0.53), paallinen(c), Vector3(0, 0, 90))
-	S.laatikko(n, Vector3(lev - 0.02, 0.03, 0.46), Vector3(0, 0.465, 0.29), paallinen(c.lightened(0.03)))
+	_pehmea(S.laatikko(n, Vector3(lev - 0.02, 0.1, 0.5), Vector3(0, 0.4, 0.28), paallinen(c)))
+	_pehmea(S.osa(n, B.cyl(0.045, 0.045, lev - 0.02, 12), Vector3(0, 0.425, 0.53), paallinen(c), Vector3(0, 0, 90)))
+	_pehmea(S.laatikko(n, Vector3(lev - 0.02, 0.03, 0.46), Vector3(0, 0.465, 0.29), paallinen(c.lightened(0.03))))
 	S.puu(n, Vector3(lev, selka_h, 0.05), Vector3(0, selka_h / 2.0, 0.025), puun_c)
 	S.puu(n, Vector3(lev + 0.02, 0.04, 0.09), Vector3(0, selka_h + 0.01, 0.045), puun_c.darkened(0.15))
 	var kpl := maxi(1, roundi(lev / 0.24))

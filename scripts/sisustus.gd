@@ -92,7 +92,8 @@ static func pinta(p: Node3D, koko: Vector3, pos: Vector3, mat: ShaderMaterial) -
 
 ## Pienet osat yhteen: saman materiaalin perusmuodot (emali, kromi, B.mat, hehku) yhdeksi verkoksi, jolloin huone piirtyy murto-osalla
 ## kutsuista. Kutsutaan rakentamisen lopuksi ennen hahmoja. Ulkopuolelle jäävät puun ja kankaan varjostimet (syyt osan omassa
-## kehyksessä), läpinäkyvät, skriptilliset solmut lapsineen sekä meta "liikkuu" -solmut lapsineen. Palauttaa poistettujen määrän.
+## kehyksessä), läpinäkyvät, skriptilliset solmut lapsineen sekä meta "liikkuu" -solmut lapsineen. Pehmeät osat (meta "pehmea",
+## läpimenotarkistus) yhdistetään omaksi verkokseen, joka säilyttää merkinnän. Palauttaa poistettujen määrän.
 static func yhdista(juuri: Node3D) -> int:
 	var erat := {}
 	_keraa(juuri, Transform3D.IDENTITY, erat)
@@ -112,6 +113,8 @@ static func yhdista(juuri: Node3D) -> int:
 		mi.mesh = b.commit()
 		mi.material_override = avain[0]
 		mi.cast_shadow = avain[1]
+		if typeof(avain[2]) != TYPE_BOOL or avain[2]:
+			mi.set_meta("pehmea", avain[2])
 		juuri.add_child(mi)
 	return n
 
@@ -124,7 +127,7 @@ static func _keraa(s: Node, xf: Transform3D, erat: Dictionary) -> void:
 		var mi := c as MeshInstance3D
 		var m: StandardMaterial3D = (mi.material_override as StandardMaterial3D) if mi != null else null
 		if m != null and mi.mesh is PrimitiveMesh and mi.get_child_count() == 0 and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
-			var avain := [m, mi.cast_shadow]
+			var avain := [m, mi.cast_shadow, mi.get_meta("pehmea", false)]
 			if not erat.has(avain):
 				erat[avain] = []
 			erat[avain].append([mi, t])
