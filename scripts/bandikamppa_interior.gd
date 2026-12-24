@@ -8,6 +8,7 @@ extends Node3D
 ## +Z). main.gd: tila "in_bandi"; bändi -> keskustelu, lista -> varauslista, rummut -> rumpu_game.gd, ovi -> ulos.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Kipsi := preload("res://scripts/kipsi.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -396,7 +397,7 @@ func _julisteet() -> void:
 	S.laatikko(l, Vector3(2.3, 0.56, 0.006), Vector3(0, 0, 0.004), K.kangas(Color(0.86, 0.83, 0.75), 5, Color.WHITE, Color.BLACK, 0.05, 0.5))
 	S.laatikko(l, Vector3(2.3, 0.02, 0.012), Vector3(0, 0.275, 0.006), K.kangas(Color(0.78, 0.75, 0.67), 5))
 	var t := S.teksti(l, BAND.to_upper(), Vector3(0, -0.01, 0.0085), 40, Color(0.5, 0.07, 0.07))
-	t.font = B.sys_font(PackedStringArray(["Impact", "DejaVu Sans Condensed", "Liberation Sans Narrow", "Arial Black"]), 800)
+	t.font = Kyltit.fontti("sivellin")  # pensselillä lakanaan
 	S.sovita(t, 2.05)
 	var e := S.Era.new()
 	for s: float in [-1.0, 1.0]:
