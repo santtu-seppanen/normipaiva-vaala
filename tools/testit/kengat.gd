@@ -5,6 +5,7 @@ extends Node3D
 ## hahmolla (ka ja p95 < 16,7 ms; vertailuksi samat paljain jaloin). Kuvat: edestä, sivulta, ylhäältä, takaa, kävelyn kolme
 ## vaihetta ja varpaillaan seisonta, rajattuna jalkoihin ja koottuna vertailukuviksi (vertailu_*.png). Viat: "TESTI VIKA ...".
 ## aja.sh tscn tools/testit/kengat.tscn
+## Osissa (rinnakkain nopeampi, ei vertailukuvia): -- --osa=kuvat | kavely | saapas | ruutu; mitat kaikissa osissa.
 
 const Pose := preload("res://scripts/pose.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -19,6 +20,7 @@ const SAAPAS_X := 4.0  # kumisaapasrivit muiden jälkeen erillään (muiden kuva
 var out := "user://kengat"
 var cam: Camera3D
 var row: Array = []  # [nimi, hahmo]
+var osa := ""  # --osa=: vain yksi vaihe, tyhjä = kaikki ja vertailukuvat
 
 
 func _ready() -> void:
@@ -84,10 +86,10 @@ func _run_e3() -> void:
 	if row[3][1].shoe_type != "sandaali" or row[5][1].shoe_type != "paljas":
 		print("TESTI VIKA Sinikan kengät: arki %s (odotus sandaali), bikini %s (odotus paljas)" % [row[3][1].shoe_type, row[5][1].shoe_type])
 	_paljas_mpfb(row[5][1], row[5][0])
-	# Tuppi-pelin vaihe 1 (sukkasillaan): miehen paljaan jalan verkko sukan värisenä (tuppi_game.gd rasy_look "sukat").
+	# Tuppi-pelin vaihe 1 (sukkasillaan): miehen sukat (sukka.gd, tuppi_game.gd rasy_look "sukat").
 	var fe: Node = row[6][1].find_child("Feet", true, false)
-	var sukka: bool = fe != null and (fe as MeshInstance3D).is_visible_in_tree() and fe.material_override is StandardMaterial3D \
-		and (fe.material_override as StandardMaterial3D).albedo_color.is_equal_approx(Color(0.93, 0.93, 0.9))
+	var sukka: bool = fe != null and (fe as MeshInstance3D).is_visible_in_tree() and fe.material_override is ShaderMaterial \
+		and String((fe.material_override as ShaderMaterial).shader.resource_path).ends_with("mpfb_sukka.gdshader")
 	print("KENKA tuppi_sukat: Feet %s, sukan värinen %s" % [fe != null, sukka])
 	if not sukka:
 		print("TESTI VIKA tuppi_sukat: miehen sukat eivät näy sukkasillaan-vaiheessa (V-232)")
@@ -242,18 +244,30 @@ func _run() -> void:
 	for i in 6:
 		await get_tree().process_frame
 	_measure()
-	for r in row:
-		await _views(r[0], r[1])
-	await _walk(row[0][1], "lenkkari_m")
-	await _walk(row[1][1], "lenkkari_f")
-	await _tiptoe(row[0][1], "lenkkari_m")
-	for r in row:
-		if NEW.has(r[1].shoe_type):
-			await _walk(r[1], r[0])
-			await _tiptoe(r[1], r[0])
-	for r in row:
-		if r[1].shoe_type == "kumisaapas":
-			await _boot(r[1], r[0])
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--osa="):
+			osa = a.get_slice("=", 1)
+	if osa in ["", "kuvat"]:
+		for r in row:
+			await _views(r[0], r[1])
+	if osa in ["", "kavely"]:
+		await _walk(row[0][1], "lenkkari_m")
+		await _walk(row[1][1], "lenkkari_f")
+		await _tiptoe(row[0][1], "lenkkari_m")
+		for r in row:
+			if NEW.has(r[1].shoe_type):
+				await _walk(r[1], r[0])
+				await _tiptoe(r[1], r[0])
+	if osa in ["", "saapas"]:
+		for r in row:
+			if r[1].shoe_type == "kumisaapas":
+				await _boot(r[1], r[0])
+	if osa != "":
+		if osa == "ruutu":
+			await _ruutu()
+		print("KENKA valmis ", ProjectSettings.globalize_path(out))
+		get_tree().quit()
+		return
 	_sheet("vertailu_tanssijat", ["hilkka_edesta", "hilkka_sivu", "annaliisa_edesta", "annaliisa_sivu",
 		"sinikka_seura_edesta", "sinikka_seura_sivu", "hilkka_ylhaalta", "sinikka_seura_ylhaalta"])
 	_sheet("vertailu_kuvakulmat", ["lenkkari_m_edesta", "lenkkari_m_sivu", "lenkkari_m_ylhaalta", "lenkkari_m_takaa",

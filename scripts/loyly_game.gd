@@ -405,8 +405,12 @@ static func _nude_look(base: Dictionary) -> Dictionary:
 
 
 ## Kisaajan asu (aliluokka voi vaihtaa).
-func _asu(base: Dictionary, _i := -1) -> Dictionary:
-	return _nude_look(base)
+func _asu(base: Dictionary, i := -1) -> Dictionary:
+	var look := _nude_look(base)
+	if i >= 0 and i < people.size() and String(people[i].get("id", "")) == "timo":  # Sivikki-Timo saunoo sukat jalassa
+		look["sukat"] = Color(0.93, 0.93, 0.9)
+		look["sukka_raidat"] = Color(0.75, 0.1, 0.1)
+	return look
 
 
 ## Istujat ylälauteelle: lantio laudepinnan yläpuolelle. Palauttaa alalauteen korkeuden jalkapohjien alle (mitattu

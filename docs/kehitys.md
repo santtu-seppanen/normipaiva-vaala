@@ -86,12 +86,20 @@ pullot, tölkit ja juomalasit läheltä, paikoillaan baareissa, kaupoissa, kohta
 [ilmeet.md](ilmeet.md)): koontikuvat kahdeksasta ilmeestä edestä, vinosta ja sivulta sekä jokainen kanava yksin; tarkistaa, että
 jokainen kanava liikuttaa kasvoja ja että ilmeet palaavat, kun rungon verkko vaihdetaan. `--video ... --esitys` tekee videon
 räpytyksestä, ilmeiden vaihdosta ja puheesta.
+`tools/testit/aja.sh --ei-kuvia tscn tools/testit/asun_vaihto.tscn [-- --vartalot=f_strippari,m_norm]`: hahmon asun vaihto paikallaan (`character.gd restyle`) kengistä paljaisiin
+jalkoihin ja takaisin: hahmolla on vaihdon jälkeen animaatio, vartalo ja oikea kenkäverkko. POHJA-rivit: paljas jalka on
+jokaisella vartalotyypillä yhtä lähellä lattiaa kuin lenkkari (`mpfb_rig.gd PALJAS_DROP`).
+`tools/testit/aja.sh tscn tools/testit/korvakoru_kuvat.tscn`: korvakorut (`scripts/korvakoru.gd`) roikkuvat levossa suoraan alas,
+heilahtavat juostessa ja käännöksissä, asettuvat ja jättävät raon kaulaan (KORU-rivit ja lähikuvat).
 `tools/testit/aja.sh tscn tools/testit/ilmeet_peli.tscn`: ilmeiden kytkentä peliin (päähahmojen kasvot avaimesta `kuka`, puhuja
 kuplasta, keskusteluikkunasta ja ääniryhmästä, sävy repliikistä, ääni, laulu, osuma-animaatio, `restyle`), PELI-rivit ja
 lähikuvat. `tools/testit/aja.sh scene ilmeet_peli`: sama oikeassa pelissä mökin pihalla (Santun kupla ja keskusteluikkuna,
 pelaajan repliikki), ILMEPELI-rivit, kuvat `_1_kupla_peli`, `_1_kupla_lahi`, `_2_ikkuna_peli`, `_2_ikkuna_lahi`, `_3_pelaaja_lahi`.
 `tools/testit/aja.sh tscn tools/testit/ilmeet_hahmot.tscn`: sivuhahmojen kasvot (49 hahmoa pelin omista ulkonäöistä:
 kasvot avaimesta `kuka`, tunnus, muotoavaimet, hampaat), HAHMO-rivit ja lähikuvien koonnit `koonti_1.png` ja `koonti_2.png`.
+
+`tools/testit/aja.sh tscn tools/testit/nilkka_kuvat.tscn [--ilman]`: paljas sääri jatkuu sukan sisään ilman rakoa kahdeksalla hahmolla
+(mummot, shortsit) seistessä ja kävellessä; NILKKA-rivit kertovat raon pikseleinä.
 
 `tools/testit/aja.sh --kiintea tscn tools/testit/sulkeisasennot.tscn [--vain=hoikka]`: sulkeisjärjestyksen asennot ja liikkeet
 (`scripts/sulkeis.gd`, [sulkeisjarjestys.md](sulkeisjarjestys.md)) kolmella vartalolla (hoikka, pelaaja, portin vartiomies): asento, lepo, käännökset, lähtöaskel,
@@ -1008,6 +1016,10 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   `load_data`:lle `clear.maa`-funktion (Vaala ja Neittävä `h`, Kajaani `h`, mökki `ground_h`): yli 0,3 m:n ero siirretään
   pintaan ja yli 2,5 m:n ero (rakennettu kohta) raivataan, n. 0,1 s / 200 000 puuta. Tarkistus: `scene mokkikartta`
   (`MOKKIKARTTA metsä`) ja `kajaani_kuvat --vain=pato` (`KAJAANI puut`), kumpikin 0 tyveä irti.
+- Kajaanin maaston tarkkuustasot (`scripts/kajaani.gd _build_terrain`, `_harva_maasto`, 2026-12-24): lohko on tarkka (4 m) alle 360 m:n
+  päässä ja harva (16 m) sen takana. Lohkon molemmilla tasoilla on sama `custom_aabb`, joten taso vaihtuu yhdellä kertaa eivätkä ne
+  piirry päällekkäin. Harvan pinnan kulmat lasketaan tarkan alle (enintään 1 m), muuten se nousee nurmen ja katujen läpi.
+  Jos lohkojen laskenta muuttuu, nosta `CACHE_VERSION`.
 - Puiden tarkkuustasot (`scripts/forest.gd`, 2026-12-01): lohkojen `visibility_range` mitataan kamerasta lohkon AABB:n
   keskipisteeseen, ja AABB oli kiinteästi y -60...140 m (keskipiste 40 m). Kajaanissa (maa 125-175 m, N2000) keskipiste oli
   yli 100 m puiden alla, joten lähitason lohko piiloutui jo n. 85 m:n vaakaetäisyydellä, eikä sen alle 80 m:n puita
