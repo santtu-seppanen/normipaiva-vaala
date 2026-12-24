@@ -929,7 +929,7 @@ func _build_pitsa_taulu() -> void:
 	_pitsa_taulu = Node3D.new()
 	add_child(_pitsa_taulu)
 	var plate := B.sign_plate(_pitsa_taulu, "PITSAHAASTE\nperhepitsa 1,5 min\nENNÄTYS %s  %s" % _pitsa_text,
-		Color(0.12, 0.1, 0.08), Color(1.0, 0.85, 0.4), 0.1, 18, Color(0.75, 0.2, 0.12))
+		Color(0.12, 0.1, 0.08), Color(1.0, 0.85, 0.4), 0.1, 18, Color(0.75, 0.2, 0.12), "cooper", {"ruuvit": 0.0, "kuluma": 0.25})
 	plate.position = Vector3(3.0, 1.66, -HALF.y + 0.12)  # SIITARI-kyltin alla (kyltti y 2,0..2,7)
 	# Polaroidit sankareista taulun alla (tools/pitsa_polaroidit.gd): neljä vanhaa sankaria ja pelaaja, kun hän on
 	# voittanut haasteen.
