@@ -71,7 +71,7 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
 
 - **Salibandysali:** `scripts/liikuntasali.gd` sisältää urheilutalon salin osat (pinnat, kenttäviivat, puolapuut, korit, tulostaulu, patjat, penkit),
   ja sekä `urheilutalo_interior.gd` (pimennettynä) että `salibandy_game.gd` käyttävät niitä. Laidoissa on saumat ja tukijalat, maaleissa tiheämpi
-  verkko. Tarkista kuvat pelin kamerasta, matala etuseinä kameran edessä, `scene salibandy` ja nuorisodiskon kuvat ennen ja jälkeen.
+  verkko. Kuvatesti ajettu 2026-12-24 (6 kuvaa, ei virheitä). Aja vielä `scene salibandy` ja nuorisodiskon kuvat ennen ja jälkeen.
 - **Karolineburg:** `scripts/kartanosali.gd` (muotokuva, lampetti, kynttelikkö, pöytä liinoineen, empiretuoli, kaappikello, senkki, kattaus, kappa,
   matto) sekä `shaders/muotokuva.gdshader` ja `shaders/matto.gdshader`. Osia ei ole vielä kytketty `karolineburg_game.gd`:hen eikä kuvattu.
 - **Kuvatesti:** `tools/testit/minihuoneet_kuvat.tscn` kuvaa minipelin huoneen ilman muuta maailmaa (`--vain=salibandy,kajaus`). Lisää huoneen
