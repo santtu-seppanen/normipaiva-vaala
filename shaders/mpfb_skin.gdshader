@@ -43,7 +43,7 @@ varying vec3 jig_w;
 // (selainversio) puuttuvan kanavan alfa on 1, Vulkanilla 0 (V-601, testi iho_opengl). Ihotekstuurin punainen sisäpinta tummennetaan, koska
 // suun sisään ei tule varjoa (ilman tätä avoin suu loistaa punaisena).
 varying float suu_sisa;
-const float SUU_TAKSE = 0.006;
+const float SUU_TAKSE = 0.012;  // 0,006 ei riittänyt vanhalle miehelle: naurussa nenä-suupoimussa näkyi tumma läikkä
 
 void vertex() {
 	jig_w = CUSTOM1.rgb;
