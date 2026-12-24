@@ -542,7 +542,15 @@ func aamu(_at_m: bool) -> String:
 func progress(key: String) -> String:
 	if key == "muuttoraha":
 		return "%d / %d mk" % [mini(int(game.money), MUUTTORAHA), MUUTTORAHA]
+	if key == "kamppa_osoite":
+		return osoite()
 	return ""
+
+
+## Asunnon osoite päiväkirjaan ja viesteihin ("" = ei asuntoa vielä). Kartalla merkki "Oma kämppä" (paper_map.gd).
+func osoite() -> String:
+	var nimi := talo if talo != "" else asunnon_talo()
+	return str(TALOT[nimi][2]) if nimi != "" else ""
 
 
 func tavarat() -> Array:

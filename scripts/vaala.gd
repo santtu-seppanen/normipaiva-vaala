@@ -114,6 +114,7 @@ var _fx0 := 0.0
 var _fz0 := 0.0
 var _fcell := 32.0
 var _far := PackedFloat32Array()
+var kauko: Array = []  # kaukomaaston verkot: ralli piilottaa ne, kun kartan jatko on näkyvissä (ralli_maailma.gd)
 var _road_grid := {}  # ruutu (20 m) -> näytteiden indeksit
 ## Rakennukset yhdistettyinä meshinä (verteksiväreillä) ja ikkunat MultiMeshinä: satoja taloja vähin piirroin.
 var _walls: SurfaceTool
@@ -1629,7 +1630,7 @@ func _build_steps() -> Array:
 func _all_build_steps() -> Array:
 	return [["Maasto", _plan_north], ["Maasto", _build_terrain], ["Horisontti", _build_far], ["Tiet", _build_road],
 		["Sillat", _build_bridges], ["Sivutiet", _build_side_roads], ["Alikulku", _build_underpass], ["Tori", _tori_prep],
-		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Kunnantalo", _build_kunnantalo], ["Kylänraitti", _build_raitti], ["Julkiset talot", _build_talot], ["Amis", _build_amis], ["Patsaat", _build_patsaat],
+		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Tori", _build_ralli], ["Kunnantalo", _build_kunnantalo], ["Kylänraitti", _build_raitti], ["Julkiset talot", _build_talot], ["Amis", _build_amis], ["Patsaat", _build_patsaat],
 		["Kirkko", _build_kirkko], ["Apteekki", _build_apteekki], ["Urheilutalo", _build_urheilutalo], ["Asema", _build_station], ["Poliisi", _build_poliisi],
 		["Kyltit", _build_signs], ["Puut", _build_trees], ["Katuvalot", _build_lamps], ["Kadun varusteet", _build_street_details],
 		["Pankkiautomaatti", _build_atm], ["K-Market", _build_kmarket_yard], ["Lava", _build_lava], ["Satama", _build_satama],
@@ -2041,6 +2042,7 @@ func _build_far() -> void:
 	mi.mesh = st.commit()
 	mi.material_override = _ground_mat(Color(0.22, 0.27, 0.15), Color(0.34, 0.36, 0.22), 0.01, 0.3)
 	add_child(mi)
+	kauko = [mi]
 	# Oulujärvi ja Oulujoki kaukomaastossa: pohja painettu vedenpinnan alle (tools/vaala_lava.py), vesi ruutuihin,
 	# joiden jokin kulma on pohjaa. Tarkan maaston kokonaan peittämät ruudut ohitetaan (tarkka piirtää oman vetensä).
 	var water_v := PackedVector3Array()
@@ -2069,6 +2071,7 @@ func _build_far() -> void:
 		wm.mesh = ws.commit()
 		wm.material_override = B.shader_mat("res://shaders/water.gdshader")
 		add_child(wm)
+		kauko.append(wm)
 	# Kaukomaaston metsä tulee laserpuista (forest.gd, _build_trees).
 
 
@@ -6077,6 +6080,12 @@ func _near_rail(p: Vector2, d: float) -> bool:
 	return false
 
 
+## Vaala–Jaalanka-rallin ilmoittautuminen (ralli_piste.gd), vain Vaalan kartalla.
+func _build_ralli() -> void:
+	if alue == "vaala":
+		load("res://scripts/ralli_piste.gd").rakenna(self)
+
+
 func _build_tori() -> void:
 	if _zabuki == Vector3.INF:
 		return
@@ -9470,9 +9479,6 @@ func _build_north() -> void:
 	rep.name = "Jarviseutu"
 	rep.set_process(false)
 	add_child(rep)
-	var lakes := {}
-	for nl in data.get("north_lakes", []):
-		lakes[nl.name] = float(nl.level)
 	var put := func(fn: String, key: String, wl_mokki: float, wl_game: float) -> void:
 		var a: Vector2 = _north_anchor[key][0]
 		var n0 := rep.get_child_count()
@@ -9510,7 +9516,9 @@ func _build_north() -> void:
 	if _north_anchor.has("beach"):
 		var bd: Vector2 = _site_dir(rep._beach_dir).normalized()
 		beach_tf = Transform3D(Basis(Vector3.UP, atan2(bd.x, bd.y)), beach_pos)
-		beach_wl = lakes.get(M.BEACH_LAKE, beach_pos.y)
+		# Pinta maastosta kuten Keskimmäisellä: tie.json:n järvitaso (122,74) on Taka-Salmisella 11 m liian matala, ja uimari
+		# ui pohjan alla (välianimaatio swim_dive).
+		beach_wl = water_y(beach_pos.x + bd.x * 6.0, beach_pos.z + bd.y * 6.0)
 		doors.append({"id": "salminen", "pos": beach_pos - Vector3(bd.x, 0, bd.y) * 2.0, "out": Vector3.ZERO,
 			"text": "Uimaan: Salminen, maailman paras uimaranta", "walk": true, "r": 7.0})
 	if _north_anchor.has("laavu"):

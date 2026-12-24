@@ -583,6 +583,18 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
 - **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 mk, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Vaalantie 13:ssa Siitarin länsipuolella on Antiikki Kirppis (valkoinen peltitalo näyteikkunoineen) ja torin laidalla keltainen puinen hallitalo; matkustajakodin vieressä Vaalan Tekstiili ja sen vieressä Kalevan liiketalo (Tapiola, metsänhoitoyhdistys, parturit; katukuvien 2009 mukaan). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
+- **Vaala–Jaalanka-ralli** (`ralli_game.gd`, `ralli_maailma.gd`, `ralli_ihme.gd`, `ralli_piste.gd`): ilmoittautuminen (20 mk, klo
+  9–21) torin laidalla Asematien varressa. Erikoiskoe on 14 km oikeaa tietä: Asematie, Vaalantie ja valtatie 22 Jaalankaan
+  Ravintola Ihmeen pihaan (OSM, MML:n korkeusmalli ja maastotietokanta, laserkeilattu metsä, 120 oikeaa taloa). Tie on lähes
+  suoraa asfalttia, joten järjestäjä on rakentanut sille heinäpaalihidasteita (nopea, tiukka ja kapeikko). Paaliin osuminen maksaa
+  2 s, tielle palautus 5 s ja kolari 8 s. Ajetaan ohjaamosta (V vaihtaa kameran: ohjaamo, konepelti, takaa), ja Santtu lukee
+  nuotit kartanlukijan paikalta: nuoli ja luku 1 (jyrkin) … 6 (loivin). Autot: Lada 1600 (takaveto, kevyt), Volvo 240 Turbo
+  (takaveto, tehokas, raskas) ja Saab 900 (etuveto, vakaa). Hirvi voi ylittää tien. Kaksi väliaikaa, kuusi kilpailijaa
+  (Sivikki-Timo voittaja-aikana), palkinnot 150, 80 ja 40 mk, voitosta legendaarinen hetki "Jaalangan ihme", oma ennätys
+  tallentuu. Humala heiluttaa rattia. Maalin jälkeen kuva Ihmeen pihasta ja tulostaulu; paluu torille, kello +75 min.
+  - **Ravintola Ihme** (Kajaanintie 1184, perustettu 1989–1990): pohja OSM:stä ja maastotietokannasta, ulkonäkö ravintolan
+    kesäkuvasta: tummansiniharmaa pystylauta, valkoiset listat, IHME-katos, sininen ovi ja iso lasikota piippuineen. Kuva on
+    2020-luvulta, joten 90-luvun väri ja kota ovat arvioita.
 - **Kiihdytys:** Zabukin pihan mopopojat haastavat kiihdytykseen Vaalantien suoralla (Tunturi-Jani 5 mk tai Pakoputki-Pete
   20 mk); kolme punaista, vihreä ja ajo. Janilla on punainen sporttimopo ja Petellä keltainen krossimopo, samat kuin
   Zabukin pihassa. Pelaajan oma mopo on vanha punainen Pappa-mallinen (mallit `docs/muoto.md`).
@@ -994,8 +1006,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     1874 ja opetti perhonsidontaa Kajaanissa; perhokalastajat pitävät Linnanvirralla kesäkahvilaa. Keksittyä: Reijo,
     pöytä, aukiolo ja painot (V-175). Testi `--scene=perho`.
   - **Radio Kajauksen aamun toivekonsertti** (#109 idea 4, `kajaus_game.gd`, `main.gd _start_kajaus`): Kauppakatu 21:n
-    talossa (Radio Kajaus, paikallisradio 1989–2016) siniset kirjaimet RADIO KAJAUS räystään alla ja torin puolella ovi,
-    jossa kyltti RADIO KAJAUS · STUDIO. Arkiaamuisin 7–11 ovelta E: juontaja puuttuu, pelaaja juontaa tunnin
+    talossa (Radio Kajaus, paikallisradio 1989–2016) siniset kirjaimet RADIO KAJAUS räystään alla ja Kauppakadun puolella
+    ovi, jonka yllä kyltti RADIO KAJAUS · STUDIO. Arkiaamuisin 7–11 ovelta E: juontaja puuttuu, pelaaja juontaa tunnin
     toivekonsertin. Studio on oma 3D-lavastus: pöydällä kaksi levysoitinta, mikseri VU-mittareineen, CD- ja
     kasettidekit, punainen puhelin ja mikki puomissa, takana levyhylly, seinällä kello ja ON AIR -valo; pelaaja istuu
     tuolissa (oma hahmo). Viisi toivetta: puhelin soi kappaleen aikana (E vastaa, luuri korvalle), kuuntelija sanoo
@@ -1363,7 +1375,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     julkisivu, lasiseinä, karhunpääkyltti ja terassi kiveyksellä, valkoiset naapuritalot. Käyttäjän mukaan pubi oli
     Linnankadun puolella ja terassi oli jo 90-luvulla. Pelissä (`kajaani.gd _build_pitka_taneli`) korttelin
     kaksikerroksisen liiketalon 232773030 Linnankadun seinällä (viisikerroksinen 232773152 ei ulotu kadulle): lasiseinä, tumma profiilipelti, musta markiisi, nimikyltti, karhunkyltti, Sandels-kiekot ja
-    puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (enintään 12 m) ja paikka seinän keskellä ovat arvio (V-74). Etukaiteessa on aukko oven kohdalla.
+    puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (enintään 12 m) ja paikka seinän keskellä ovat arvio (V-74). Etukaiteessa on aukko oven kohdalla ja aukossa puinen luiska kadulta.
   - **Pitkä Taneli sisältä** (pelin Kajaanin baari, `taneli_interior.gd`, tila `in_taneli`): oven E vie sisään
     (`main.gd _kajaani_baari`, ulos takaisin Linnankadulle); Vaalan taksitolpalta pääsee samaan paikkaan taksilla.
     Auki klo 11–2 (arvio: Ylen mukaan aamuisin vakiokahvittelijat lukivat lehtiä, anniskelu 90-luvulla klo 2 asti;
@@ -1991,7 +2003,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Puhelin:** Santtu soittaa perjantaisin ("halot ei hakkaa ittiään"), ja lauantain sauna Paapelissa antaa luottamusta +2
     kerran viikossa. Helenan voi kutsua kämppään Siitarista ("Tuu kattomaan mun kämppää"): hän nousee mopon taakse ja
     istuu kämpässä, Kiertotiellä +5 (kerran päivässä), aseman yläkerrassa −5.
-  - **Kajaani aukeaa:** kun luku 5 on tehty (lupaus), Helena soittaa kämpän puhelimeen Kajaanista, ja vastaus "Mää tuun."
+  - **Kajaani aukeaa:** kun luku 5 on tehty (lupaus), Helena soittaa kämpän puhelimeen Kajaanista aikaisintaan lupausta
+    seuraavana päivänä (juna lähtee vasta aamulla), ja vastaus "Mää tuun."
     avaa näytöksen III (lippu `kajaani_auki`): juna, linja-auto ja taksiretket Kajaaniin (linnan rauniot, Paltaniemi).
     Ennen sitä Kajaaniin ei pääse ("Kajaaniin on vielä aikaa..."); muut retket ja Vaalan sisäinen juna ovat auki jo
     näytöksessä II. Vanhat tallennukset, joissa Kajaanissa on jo käyty, pysyvät auki.

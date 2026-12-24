@@ -8,6 +8,7 @@ const ENDINGS := [
 	["savusauna", "Savusaunan löylyt", "Korjattu savusauna, pehmeät löylyt ja järvi perään."],
 	["lavatanssit", "Lavatanssit Oulujärvellä", "Humppaveikot soitti, ja jalka nousi kuin nuorena."],
 	["karaoke", "Karaokekuningas", "Yleisö taputti, ja baarimikko tarjosi."],
+	["ralli", "Jaalangan ihme", "Vaala–Jaalanka-rallin voitto. Santtu luki nuotit ja söi molempien muikut."],
 	["kiihdytys", "Kiihdytyksen voittaja", "Vaalantien suoralla mopopojat jäi toiseksi."],
 	["hanhikiven_rajakivi", "Hanhikiven rajakivi", "Pyhäjoen Hanhikivi seisoo rannalla, ja tarina sen siirtämisestä elää. Kukaan ei voi todistaa mitään, ja hyvä niin."],
 	["manamansalon_kirkko", "Manamansalon kivijalka", "Manamansalon hautausmaasaaren kivijalalla paloi kynttilä. Sanotaan, että ensimmäinen kirkko seisoi tässä, ja nimestä saa kiistellä."],

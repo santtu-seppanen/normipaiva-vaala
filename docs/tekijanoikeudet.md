@@ -92,6 +92,9 @@
   kuvien mukaan: Wikipedian Laskumies_1_AB.JPG (käyttäjä AB 2022, sitaattikuva, veistos © Tauno Seppänen) ja
   Rantarosvo_1990.jpg sekä artikkeli Rantarosvo (CC BY-SA 4.0), vaunut.org:n Tk3 1112 -kuvat 2000–2020 (Teemu Vehkaoja,
   Toni Aitta, Olavi Huotari, Ari-Pekka Lanne, Seppo Rahja). Kuvia ei ole repossa, vain niistä tehdyt mallit.
+- Vaala–Jaalanka-rallin kartta (`assets/ralli/`): © OpenStreetMap-tekijät (ODbL); korkeudet, maastotietokanta ja laserkeilaus 2022
+  Maanmittauslaitos (CC BY 4.0, lehdet `tools/kartta/LUEMINUT.md`:ssä, Kapsin peilistä); puulajit Luonnonvarakeskus, monilähteinen VMI
+  2023 (CC BY 4.0). Ravintola Ihmeen malli on tehty itse; esikuvana ravintolan oman sivun kesäkuva (ei käytetty pelissä).
 - Mökin ympäristö (`assets/mokki/kartta.json`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen
   korkeusmalli 2 m (CC BY 4.0, lehti R4333D, 2023; Kapsin peilistä). Kävelyalueen kolme suota (hillapaikat):
   Maanmittauslaitoksen maastotietokanta (CC BY 4.0, lehti R4333L, Kapsin peilistä).
@@ -195,6 +198,12 @@ Pullot ja tölkit (`scripts/juomat.gd`, `assets/juomat/`, `tools/juomat_painatus
 merkit ovat pelin omia. Mitat ja muodot on katsottu museoesineistä ja tuotetiedoista, kuvia ei ole kopioitu: 0,33 l vakiopullo
 (Väinö Paasonen 1953, Karhulan lasitehdas 1968, Kymenlaakson museo KarhE1304:1, Finna, CC BY 4.0), 0,5 l viinapullo (Riihimäen Lasi,
 Keski-Suomen museo, Finna `ksm.158470062728000`) ja 0,33 l juomatölkki (66 × 115 mm, tölkkivalmistajien mitat).
+
+Juomalasit (`scripts/juomalasit.gd`, `assets/juomat/lasi_*.png`): mallit, painatukset ja varjostimet ovat omaa työtä. Mitat ja muodot on
+katsottu museoesineistä Finnassa (kaikki CC BY 4.0, kuvia ei ole kopioitu eikä ladattu): 12-särmäinen puolen litran tuoppi 1990–93
+(Satakunnan museo, `satakunnanmuseo.08B4CBB7-CD48-40F9-AFF2-4F11020585F0`), olutlasi (Turun kaupunginmuseo, `tmk.175213862840000`),
+punaviinilasi (`tmk.175325498650500`), kuohuviinilasi (`tmk.175326347989200`) ja rengaskuvioinen juomalasi (Aino Aalto,
+`ekm.173342255579200`). Kolalasin kellomuoto on tehty yleistiedon mukaan ilman yksittäistä lähdettä.
 
 EU-tukihakemuksen lomake (`eu_lomake_game.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Sen kulmassa on koodilla
 piirretty Euroopan lippu (kaksitoista keltaista tähteä sinisellä pohjalla), jota saa käyttää, kun käyttö ei anna

@@ -19,6 +19,7 @@ const KOPAT := {
 	"nimismies": {"kangas": Color(0.07, 0.085, 0.17), "nauha": Color(0.035, 0.04, 0.07), "tere": Color(0.8, 0.62, 0.2), "punos": Color(0.8, 0.62, 0.2), "merkki": "poliisi"},
 	"soittokunta": {"kangas": Color(0.45, 0.48, 0.47), "nauha": Color(0.3, 0.32, 0.32), "tere": Color(0.72, 0.74, 0.74), "punos": Color(0.75, 0.76, 0.78), "merkki": "kokardi"},
 	"kapteeni": {"kangas": Color(0.93, 0.93, 0.91), "nauha": Color(0.03, 0.035, 0.06), "tere": Color(0.93, 0.93, 0.91), "punos": Color(0.8, 0.62, 0.2), "merkki": "ankkuri"},
+	"konnari": {"kangas": Color(0.06, 0.08, 0.2), "nauha": Color(0.45, 0.07, 0.08), "tere": Color(0.8, 0.62, 0.2), "punos": Color(0.8, 0.62, 0.2), "merkki": "kokardi"},
 	"laskumies": {"kangas": Color(0.1, 0.11, 0.14), "nauha": Color(0.05, 0.055, 0.07), "tere": Color(0.1, 0.11, 0.14), "punos": Color(0.05, 0.05, 0.05), "merkki": "", "pehmea": true},
 }
 

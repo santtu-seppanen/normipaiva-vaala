@@ -125,6 +125,63 @@ static func ikkuna(parent: Node3D, ala: Vector3, yla: Vector3, leveys: Vector2, 
 	_valmis(parent, st, lasi)
 
 
+## Tuulilasin pyyhkimet lepoasennossa ja lasin pyyhityt kaaret. ala ja yla kuten ikkuna(). Nivel on sulan vasemmassa päässä lasin alla,
+## varsi nousee lasin päälle ja painaa sulkaa keskeltä. Lasi (materiaali lasi, etupuoli -Z) saa UV2:een paikan nivelten tasosta, josta
+## auto_lasi.gdshader laskee pyyhkäisykaaret: samat mitat kuin varjostimen parametrissa pyyhin.
+const NIVELET := [-0.61, -0.01]  # x
+const SULKA := Vector2(0.10, 0.52)  # sulan päiden etäisyys nivelestä
+const NIVEL_Y := 0.03  # nivelen tason korkeus lasin alareunasta (varren alapää on tämän alla ilmanottoritilässä)
+
+
+static func pyyhkimet(parent: Node3D, ala: Vector3, yla: Vector3, musta: Material, lasi: Material) -> void:
+	var v := (yla - ala).normalized()
+	var n := _ulos(ala, yla)
+	for c in parent.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null or mi.material_override != lasi:
+			continue
+		# Tuulilasi paikan mukaan, ei normaalien: kiertävässä lasissa (vehicles.gd _wrap_glass) on molemmat puolet samassa verkossa.
+		var keski := mi.transform * mi.mesh.get_aabb().get_center()
+		if absf(keski.x - ala.x) > 0.1 or absf(keski.z - (ala.z + yla.z) / 2.0) > 0.5:
+			continue  # sivu- tai takalasi
+		var arr := mi.mesh.surface_get_arrays(0)
+		var uv2 := PackedVector2Array()
+		for q: Vector3 in arr[Mesh.ARRAY_VERTEX]:
+			var e := mi.transform * q - ala
+			uv2.append(Vector2(e.x, 1.0 + e.dot(v) - NIVEL_Y))
+		arr[Mesh.ARRAY_TEX_UV2] = uv2
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		mi.mesh = am
+	var p := func(x: float, y: float, h: float) -> Vector3: return ala + Vector3.RIGHT * x + v * y + n * (KOHO + h)
+	var kulma := Vector2(cos(0.07), sin(0.07))
+	for nx: float in NIVELET:
+		var a := kulma * SULKA.x + Vector2(nx, NIVEL_Y)
+		var b := kulma * SULKA.y + Vector2(nx, NIVEL_Y)
+		var k := (a + b) / 2.0
+		_palkki(parent, p.call(a.x, a.y, 0.004), p.call(b.x, b.y, 0.004), 0.006, 0.012, n, musta)  # kumisulka
+		_palkki(parent, p.call(lerpf(a.x, b.x, 0.06), lerpf(a.y, b.y, 0.06), 0.013), p.call(lerpf(a.x, b.x, 0.94), lerpf(a.y, b.y, 0.94), 0.013), 0.011, 0.006, n, musta)
+		_palkki(parent, p.call(k.x - 0.045, k.y - 0.002, 0.019), p.call(k.x + 0.045, k.y + 0.002, 0.019), 0.014, 0.008, n, musta)  # kannatin
+		var juuri: Vector3 = p.call(nx, -0.035, 0.004)
+		var polvi: Vector3 = p.call(nx + 0.09, -0.004, 0.026)
+		_palkki(parent, juuri, polvi, 0.02, 0.012, n, musta)
+		_palkki(parent, polvi, p.call(k.x, k.y, 0.026), 0.012, 0.008, n, musta)
+		_palkki(parent, juuri - n * 0.02, juuri + n * 0.012, 0.026, 0.026, v, musta)  # nivelen hattu
+
+
+## Suora palkki pisteestä a pisteeseen b: lev = leveys pinnan suunnassa, kork = paksuus suunnassa n.
+static func _palkki(parent: Node3D, a: Vector3, b: Vector3, lev: float, kork: float, n: Vector3, mat: Material) -> void:
+	var z := (b - a).normalized()
+	var x := n.cross(z).normalized()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(lev, kork, a.distance_to(b))
+	var mi := MeshInstance3D.new()
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.transform = Transform3D(Basis(x, z.cross(x), z), (a + b) / 2.0)
+	parent.add_child(mi)
+
+
 ## Katto tuulilasin tasosta takalasin tasoon: etu- ja takareuna jatkavat lasin suuntaa ja kääntyvät kaarella kattoon, kyljissä on
 ## pyöristetty reuna. tl = tuulilasin ala ja yla, hl = takalasin ala ja yla, puoli = pilarien ulkopinnan x, y = katon pinta.
 static func katto(parent: Node3D, tl0: Vector3, tl1: Vector3, hl0: Vector3, hl1: Vector3, puoli: float, y: float, maali: Material, kaari := 0.11) -> void:
