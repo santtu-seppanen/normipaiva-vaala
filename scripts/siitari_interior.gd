@@ -331,7 +331,7 @@ func _process(delta: float) -> void:
 		if _singing > 0.0:
 			_singing -= delta
 			if _singing <= 0.0:
-				_singer.play("Sitting_Idle", 0.3)
+				_singer.play("Sitting_Idle", 0.0)  # heti: _sit mittaa lantion, ja häivytyksessä se olisi vielä seisojan
 				_sit(_singer)
 				_screen.text = "KARAOKE\nValitse biisi"
 		elif _sing_t <= 0.0:
@@ -830,7 +830,7 @@ func helena_lavalle(on: bool) -> void:
 		helena.rotation.y = B.yaw_to(Vector3(-1, 0, -0.3))  # kuten pelaaja to_stage:ssa
 		helena.play("Idle_Talking", 0.3)
 	else:
-		helena.play("Sitting_Idle", 0.3)
+		helena.play("Sitting_Idle", 0.0)  # heti, kuten laulajalla: _sit mittaa lantion
 		_sit(helena)
 
 

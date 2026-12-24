@@ -214,7 +214,7 @@ func _process(delta: float) -> void:
 		if _singing > 0.0:
 			_singing -= delta
 			if _singing <= 0.0:
-				_singer.play("Sitting_Idle", 0.3)
+				_singer.play("Sitting_Idle", 0.0)  # heti: _sit mittaa lantion, ja häivytyksessä se olisi vielä seisojan
 				_sit(_singer)  # takaisin omalle tuolille (ennen TAKASALI + (2,4; 2,0) = pöydän paikka)
 				_singer.set_meta("sitting", true)
 				_screen.text = SCREEN_IDLE
