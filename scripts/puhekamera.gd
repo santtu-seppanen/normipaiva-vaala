@@ -98,6 +98,10 @@ func _aseta(p: Vector3, ylin: float, vp: Vector2) -> void:
 	var focal := vp.y / 2.0 / tan(deg_to_rad(FOV) / 2.0)
 	var y := YLA + maxf(ylin - YLA, 60.0) * 0.4
 	cam.rotate_object_local(Vector3.RIGHT, -atan((vp.y / 2.0 - y) / focal))
+	# Istuva tai lyhyt puhuja (Kaisuan isäntä penkillä) jäi laatikon alle: hänen leukansa vähintään laatikon yläreunan yläpuolelle.
+	var leuka := cam.unproject_position(_paa - Vector3(0, 0.3, 0)).y
+	if leuka > ylin - 8.0:
+		cam.rotate_object_local(Vector3.RIGHT, -atan((leuka - ylin + 8.0) / focal))
 
 
 ## [estyykö puhujan pää (tai kamera on esteen sisällä), kevyiden esteiden määrä].

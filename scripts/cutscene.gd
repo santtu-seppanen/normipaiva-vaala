@@ -2672,7 +2672,7 @@ func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := C
 	await _matka().mopo(suunta, passenger, MOPO_RIDE_TEXT.get(suunta, MOPO_RIDE_TEXT.vaala), done, ready)
 
 
-## Ilta-tie Kajaaniin alkukohtauksen taksikuvaan (alkukohtaus.gd _taksi; nauhoitettu alkuvideoon): asfalttia, katuvaloja, metsänreunaa ja lopussa Kajaanin valot ja paperitehtaan piiput.
+## Ilta-tie Kajaaniin: asfalttia, katuvaloja, metsänreunaa ja lopussa Kajaanin valot ja paperitehtaan piiput.
 func _build_taxi_road() -> Node3D:
 	var r := Node3D.new()
 	r.position = TAXI_ROAD

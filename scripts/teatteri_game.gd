@@ -142,13 +142,13 @@ const SCRIPT := [
 ]
 const ACTORS := {
 	"hilma": {"name": "Hilma", "look": {"kuka": "hilma_teatteri", "model": "female", "shirt": Color(0.42, 0.18, 0.2), "pants": Color(0.25, 0.14, 0.16), "shoes": Color(0.15, 0.1, 0.08),
-		"shoe": "kavelykenka", "hair": "", "perm_col": Color(0.55, 0.42, 0.3), "hair_color": Color(0.55, 0.42, 0.3), "height": 1.64,
+		"shoe": "kavelykenka", "hair": "", "old": false, "perm_col": Color(0.55, 0.42, 0.3), "hair_color": Color(0.55, 0.42, 0.3), "height": 1.64,
 		"skin": Color(1.0, 0.88, 0.8), "skirt": Color(0.3, 0.16, 0.18), "shorts_y": 0.35, "bare_skin": Color(0.55, 0.42, 0.36), "belly": 0.3}},
 	"matti": {"name": "Matti", "look": {"kuka": "matti", "shirt": Color(0.78, 0.74, 0.62), "pants": Color(0.24, 0.26, 0.32), "shoes": Color(0.2, 0.14, 0.1),
 		"shoe": "saapas", "hair": "Hair_SimpleParted", "hair_color": Color(0.75, 0.6, 0.35), "height": 1.8, "skin": Color(1.0, 0.86, 0.76),
 		"flannel": true, "bulk": -0.2}},
 	"neuvos": {"name": "Kauppaneuvos", "look": {"shirt": Color(0.12, 0.12, 0.15), "pants": Color(0.12, 0.12, 0.15), "shoes": Color(0.05, 0.05, 0.05),
-		"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.8, 0.8, 0.78), "height": 1.72, "skin": Color(0.98, 0.8, 0.72),
+		"shoe": "tyokenka", "hair": "Hair_Buzzed", "old": true, "hair_color": Color(0.8, 0.8, 0.78), "height": 1.72, "skin": Color(0.98, 0.8, 0.72),
 		"belly": 0.95, "beard": true}},
 }
 

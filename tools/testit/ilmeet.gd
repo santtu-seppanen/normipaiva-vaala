@@ -80,6 +80,10 @@ func _look(n: String) -> Dictionary:
 		"pelaaja": l = Looks.player()
 		"tero": l = Looks.TERO.duplicate()
 		"akka": l = Looks.AKKA.duplicate()
+		"tiffany":
+			l = ((load("res://scripts/kajaani_baari_interior.gd") as GDScript).get_script_constant_map()["STRIPPARI_LOOK"] as Dictionary).duplicate()
+			l["cap"] = ""
+			return l
 		_: l = Looks.JUNTTI.duplicate()
 	l["cap"] = ""
 	l.erase("glam")

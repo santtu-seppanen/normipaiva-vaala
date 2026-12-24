@@ -236,7 +236,14 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   (kello +2,5 h, moraali ja stressi paranevat; kaikki neljä Suomen maalia kuultuna maine +1).
 - **Vili**, Kaisuan isännän poika ja Santun pikkuveli, on Neittävän villikko: takatukka, viritetty oranssi krossimopo, avoin putki
   ja ketunhäntä. Hän ajaa kylän teitä (`scripts/vili.gd`), keulii suorilla ja pysähtyy joskus pelaajan kohdalle juttelemaan
-  (`rikos/vili.gd`). Noin 40 muulla hahmolla on oma juttu hänestä, kun pelaaja on tavannut Vilin (isännällä ja emännällä aina).
+  (`rikos/vili.gd`). Hän kuskaa Korpi-Kallen sokeria ja tonkkia (vain puhetta ja tonkka mopossa, ei vaikuta tehtäviin). Noin 40 muulla hahmolla on oma juttu hänestä, kun pelaaja on tavannut Vilin (isännällä ja emännällä aina).
+- **Vili pannulla** (`rikos/vilin_pannu.gd`, `roivainen_metsassa.gd`): klo 15–23 Vili keittää Korpi-Kallen pannulla, ja mopo on
+  parkissa vieressä. Pullon saa 15 markalla, ruoalla (savuriista, savukala, piirakat, pulla, suklaa), kahdella litralla marjoja, kahdella
+  kaljalla tai palveluksella, enintään kaksi päivässä. Haku päällä (kuumuus vähintään 50, tai Roivainen löysi pannun tänään) Vili ei
+  ole paikalla. Palvelus on Roivaisen harhautus kerran päivässä; joskus Roivainen löytää polun kaupan jälkeen muutenkin. Hän kävelee
+  kohti pannua: E huutelee hänet perään, hän seuraa kävelyä nopeammin mutta juoksua hitaammin, ja 75 metrin päässä pannusta hänet
+  voi karistaa. Onnistumisesta saa pullon. Kiinni jäädessä pontikat menevät (sama sakko kuin nimismiehellä), ja jos hän pääsee
+  pannulle, Vili ja Kalle piileskelevät loppupäivän. Kallen kauppa, kantokeikka, tehtävät ja legendaariset hetket ovat ennallaan.
 - **Kauppa-auto:** Neittävän kyläkauppa lopetti laman alla, joten kerran päivässä mökin pihatien päähän tulee vanha
   kauppa-auto (KAUPPA-AUTO-kyltti), josta ostetaan kauppatavaraa. Eila ostaa myös marjoja ja sieniä ja leipoo
   mustikkapiirakan (ks. Marjat ja sienet).
@@ -379,7 +386,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   kulki tätä tietä vuonna 1819"). Taululla (E, selvin päin) pelaaja kuvittelee kyydin: vuosi 1819, ja hän on
   postimestarin apulainen, joka ohjaa keisarin kiesejä 420 m metsätietä Oulujärven rantaan. Oma lavastus (ei
   nykyajan taloja): suomenhevonen luokkivaljaissa, punapyöräiset kiesit, keisari vihreässä univormussa ja
-  kaksikolkkahatussa, kuusikkoa, virstanpylväät, heinälato ja kumartavia kyläläisiä. Vasen/oikea ohjaa, eteen hoputtaa,
+  kaksikolkkahatussa. Tie kulkee sekametsän halki (`keisarin_maisema.gd`): urat ja keskinurmi, ojat, purot kapulasiltojen
+  alla, varvikkoa, kiviä, virstanpylväät, niitty latoineen ja kumartavine kyläläisineen, ja perillä hiekkaranta, laituri ja
+  tervavene tynnyreineen. Vasen/oikea ohjaa, eteen hoputtaa,
   taakse pidättää. Kuopat, kannot ja kivet (26 riviä, viisi kaistaa) väistetään: pyörän osuma kallistaa kiesejä ja vie
   keisarin mukavuutta, kannon tai kiven eteen hevonen pysähtyy, ojan reunalla ajaminen kaataa kyydin. Hevonen
   kiihdyttää itsestään, kolme kurakohtaa hidastaa ja kaksi kapulasiltaa ylitetään hiljaa (yli 3,7 m/s kapulat
@@ -591,15 +600,16 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
 - **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 mk, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Vaalantie 13:ssa Siitarin länsipuolella on Antiikki Kirppis (valkoinen peltitalo näyteikkunoineen) ja torin laidalla keltainen puinen hallitalo; matkustajakodin vieressä Vaalan Tekstiili ja sen vieressä Kalevan liiketalo (Tapiola, metsänhoitoyhdistys, parturit; katukuvien 2009 mukaan). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
-- **Vaala–Jaalanka-ralli** (`ralli_game.gd`, `ralli_maailma.gd`, `ralli_ihme.gd`, `ralli_piste.gd`): ilmoittautuminen (20 mk, klo
-  9–21) torin laidalla Asematien varressa. Erikoiskoe on 14 km oikeaa tietä: Asematie, Vaalantie ja valtatie 22 Jaalankaan
-  Ravintola Ihmeen pihaan (OSM, MML:n korkeusmalli ja maastotietokanta, laserkeilattu metsä, 120 oikeaa taloa). Tie on lähes
-  suoraa asfalttia, joten järjestäjä on rakentanut sille heinäpaalihidasteita (nopea, tiukka ja kapeikko). Paaliin osuminen maksaa
-  2 s, tielle palautus 5 s ja kolari 8 s. Ajetaan ohjaamosta (V vaihtaa kameran: ohjaamo, konepelti, takaa), ja Santtu lukee
-  nuotit kartanlukijan paikalta: nuoli ja luku 1 (jyrkin) … 6 (loivin). Autot: Lada 1600 (takaveto, kevyt), Volvo 240 Turbo
-  (takaveto, tehokas, raskas) ja Saab 900 (etuveto, vakaa). Hirvi voi ylittää tien. Kaksi väliaikaa, kuusi kilpailijaa
-  (Sivikki-Timo voittaja-aikana), palkinnot 150, 80 ja 40 mk, voitosta legendaarinen hetki "Jaalangan ihme", oma ennätys
-  tallentuu. Humala heiluttaa rattia. Maalin jälkeen kuva Ihmeen pihasta ja tulostaulu; paluu torille, kello +75 min.
+- **Vaala–Jaalanka-ralli** (`ralli_game.gd`, `ralli_vastus.gd`, `ralli_maailma.gd`, `ralli_ihme.gd`, `ralli_piste.gd`): torin laidalla
+  Asematien varressa voi haastaa Sivikki-Timon ja Hevari-Teron (20 mk, klo 9–21). Kilpaa ajetaan rinnakkain 14 km oikeaa tietä:
+  Asematie, Vaalantie ja valtatie 22 Jaalankaan Ravintola Ihmeen pihaan (OSM, MML:n korkeusmalli ja maastotietokanta,
+  laserkeilattu metsä, 120 oikeaa taloa). Ensimmäisenä perillä voittaa, eikä aikasakkoja ole: paali hidastaa, ja tielle nostettu
+  auto seisoo 3 s. Vastassa on Timon punainen Honda Civic, joka ajaa hidasteiden porteista, ohittaa ja kolisee kylkeen. Omat autot ovat
+  amis-viritettyjä kuten Kajaanin pillurallissa (`Vehicles.tuunaa`): Lada 1600 (takaveto, kevyt), Volvo 240 Turbo (tehokas,
+  raskas) ja Saab 900 (etuveto, vakaa). Automankassa soivat Timon biisit basso korostettuna (Q vaihtaa), ja Civicistä kuuluu ulos
+  jumputus. Suorilla on heinäpaalihidasteita (nopea, tiukka ja kapeikko). Ajetaan ohjaamosta (V vaihtaa kameran), ja Santtu lukee
+  nuotit: nuoli ja luku 1 (jyrkin) … 6 (loivin). Hirvi voi ylittää tien. Voitosta 150 mk ja legendaarinen hetki "Jaalangan ihme";
+  oma ennätys tallentuu. Humala heiluttaa rattia. Maalin jälkeen kuva Ihmeen pihasta; paluu torille, kello +75 min.
   - **Ravintola Ihme** (Kajaanintie 1184, perustettu 1989–1990): pohja OSM:stä ja maastotietokannasta, ulkonäkö ravintolan
     kesäkuvasta: tummansiniharmaa pystylauta, valkoiset listat, IHME-katos, sininen ovi ja iso lasikota piippuineen. Kuva on
     2020-luvulta, joten 90-luvun väri ja kota ovat arvioita.
@@ -1436,13 +1446,17 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       isot lähekkäiset rinnat, kapea vyötärö, hoikat lanteet, pitkät sääret, täyteläiset huulet; kiiltävät mustat kolmiobikinit,
       sandaalit ja kultaiset korvarenkaat) tanssii tangon vieressä **käärmetanssia** (`kaarmetanssi.gd`, `pyyttoni.gd`): 2,35-metrinen albiinotiikeripyton Make (kermanvalkoinen,
       voinkeltaiset laikut, punaiset silmät) kiertyy hännällään vasempaan kyynärvarteen, makaa harteilla niskan takana
-      ja nousee oikean käden edestä katsomaan yleisöä; kieli lipoo. Tanssija kiertää lantiota hitaasti ja vaihtaa
-      asentoa: käsivarret sivuilla tai vasen käsi pään yllä ja käärmeen pää kasvojen edessä. Esitys kestää 2 min:
+      ja nousee oikean käden edestä katsomaan yleisöä; kieli lipoo. Tanssija tanssii koko vartalolla biisin tahdissa
+      (puolitahtiin, `tanssikeho.gd`, `tanssiliikkeet.gd`, [tanssi.md](tanssi.md)): lantion keinunta ja kahdeksikko,
+      kehoaalto, käärmeen esittely askel yleisöä kohti, kääntö selin ja katse olan yli, lasku kyykkyyn ja nousu pakarat
+      edellä ja hiusheitto; välillä hän tarttuu oikealla kädellä tankoon ja kävelee kierroksen sen ympäri. Käsivarret
+      sivuilla käärme kyynärvarsilla tai vasen käsi pään yllä ja käärmeen pää kasvojen edessä. Esitys kestää 2 min:
       minuutin kohdalla käärmeen kierteet liukuvat olkavarsille, tanssija avaa yläosan solmun selän takana, pyörittää
       yläosaa käsi ylhäällä pään korkeudella ja heittää sen lavan reunalle yleisöä kohti (yleisö huutaa: "Wuuu!", "Heitä mulle!"). Alla on
       kultaiset paljettinännilaput, joiden helmistä roikkuvat tupsut; tupsuliikkeessä hartiat ja rinta shimmyävät ja
       lantio kiertää, ja tupsut pyörivät propelleina vuorotellen vastakkaisiin suuntiin ja samaan suuntaan ("Kato,
-      propellit!"). Esityksen alkaessa yläosa on taas päällä (`tupsut.gd`, `bikini_rekvisiitta.gd`, docs/tupsut.md).
+      propellit!"). Tupsut ovat esityksen loppuosan kohokohta: tupsuttelu vuorottelee tanssiliikkeiden kanssa (myös kädet
+      ylhäällä ja eteen nojaten). Esityksen alkaessa yläosa on taas päällä (`tupsut.gd`, `bikini_rekvisiitta.gd`, docs/tupsut.md).
       **Maken kuristus** (`main.gd _kuristus_*`, `maken_kuristus.gd`, `kuristus_game.gd`): klo 22.00–00.30 Make alkaa kesken
       tanssin kuristaa tanssijaa, kerran päivässä. Ensimmäisellä käynnillä tapahtuma on varma 45–90 sekunnin kuluttua,
       sen jälkeen 30 %:n todennäköisyydellä 1–3 minuutin kuluttua; tiskillä, tankotanssissa ja muissa peleissä aika ei
@@ -1465,7 +1479,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       kabinettiin, niin kiitän kunnolla.", ja salin perän punaisen samettiverhon edessä E aloittaa yksityisesityksen
       (samana iltana, kerran päivässä; `_kabinetti_day` tallentuu). Kabinetissa on punainen samettinen nojatuoli, tupsulamppu ja matto.
       Välikohtaus yhdeksässä vaiheessa (F ohittaa suoraan valintaan): (1) verho aukeaa ja Tiffany kävelee tuolin eteen
-      ("Make kiittää. Ja minä myös."), (2) tanssi kädet pään sivuilla, (3) kierros tuolin ympäri käsi selkänojalla,
+      ("Make kiittää. Ja minä myös."), (2) tanssi tanssikeholla (kädet liukuvat vartaloa pitkin hiuksiin, keinunta kädet hiuksissa, kahdeksikko kädet liukuen
+      vartaloa pitkin, hiusheitto, kehoaalto kädet reisillä; [tanssi.md](tanssi.md)), (3) kierros tuolin ympäri käsi selkänojalla,
       (4) kumarrus kämmenet käsinojilla, (5) yläosan riisuminen kuten lavalla (laput jäävät), (6) yläosa pyörii kädessä ja
       lentää pelaajan päähän ("Sopii sulle."), (7) tupsujen pyöritys pelaajan edessä kädet lanteilla: ensin propellit
       vastakkaisiin suuntiin, sitten samaan suuntaan lantion kiertäessä ympyrää (kuten lavalla, `tupsut.gd`),
@@ -1485,7 +1500,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
       Liike onnistuu, kun hyppy-näppäintä painaa rytmipalkin vihreällä; humala heiluttaa merkkiä. Yleisö heittää
       markan seteleitä lavalle (juomarahat markkoina). Kolme ohilyöntiä: ote pettää ja putoat. Läpi mennyt show nostaa
-      mainetta ja moraalia.
+      mainetta ja moraalia. Amatööri on kömpelö: kävellessä vapaa käsi pyörittää välillä lassoa pään yllä. Ensimmäinen
+      ohilyönti kolmannesta liikkeestä alkaen muuttuu **vahinkotempuksi**: ote lipsahtaa, kädet huitovat, jalat kiertävät
+      kärrynpyöränä yli ja reidet nappaavat tangon: ylösalainen risti ilman käsiä, joka pyörii hidastuen. Sitten
+      kärrynpyörä alas ja kädet V:hen ("Vaalan poika kumartaa kuin olisi treenannut tätä vuosia."). Juomarahat +6,5 mk,
+      ja liike lasketaan onnistuneeksi ([tanssi.md](tanssi.md)).
       **Esiintymisasu** (`amatoori_asu.gd`): lavalle lähtiessä baarimikko sanoo "Esiintymisasu tulee talon puolesta."
       ja ojentaa kassin. Esityksen hahmolla on avoin musta kiiltonahkaliivi paljaan rinnan päällä (painonapit, sivu- ja
       olkasaumat, tikkaus, kapeat olkakappaleet), mustat kiiltonahkaiset munakuppistringit (muotoiltu pussi, kapea kiila
@@ -1598,13 +1617,14 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   jalkakäytävät molemmin puolin, betoninen reunapalkki, betonipylväät 3,5 m välein ja siniset teräspinnakaiteet
   (2004 ja 2010; jo 1985 kuvassa pinnakaide, joten aiempi "umpinainen betonikaide, 1991 kuva" hylättiin) ja korkeat
   valopylväät; linnasaaren kävelysilta (2000-luku) puuttuu.
-  Paperitehtaalla korkea betonipiippu ja kapeampi toinen, vaalea voimalarakennus nauhaikkunoin ja punatiilipiippu
-  (Lusto 1985).
+  Paperitehdas on Tihisenniemellä vuoden 2000 ilmakuvan mukaan (Lentokuva Vallas 28.7.2000, Museovirasto
+  KY157:498.7-9): yksi korkea vaalea betonipiippu ja tumma voimalaitos, valkoiset paperikonehallit, punaruskea varasto,
+  siilot ja höyryä katoilta. Se näkyy Tehdaskadun portilta ja joen yli (`kajaani.gd _build_mill`, `shaders/kaukana.gdshader`).
 - **90-luvun tila:** leivonta (`tools/kartta/kajaani.py`, `DROP_BUILDINGS`) jättää pois Raatikeskuksen ja sen
   parkkihallin (2021), vesiliikuntakeskus Kaukaveden (2013) ja Prisman ja ABC:n (Veturitie, 2000-luku; vuosi
   varmistettava), sekä kaikki rakennukset, joiden OSM:n `start_date` on 2000 tai myöhemmin. Matkakeskus (2019) ei ole
   OSM:ssä erillisenä talona. Nykyisten liikkeiden nimiä ei näytetä. Paperitehdas (UPM, suljettiin 2008) on kartan
-  länsipuolella Renforsin Rannassa: piiput savuineen horisontissa. 2000-luvun muistomerkit (Porapoika 2004,
+  länsipuolella Renforsin Rannassa. 2000-luvun muistomerkit (Porapoika 2004,
   Aurinkokello 2001, Savolainen ja Renfors 2007) puuttuvat.
 - **90-luvun pohjat ja purkuperusteet (2026):** syy on kirjattu kunkin talon kohdalle `DROP_BUILDINGS`iin.
   - Vuosi lähteestä: BioRex, Kauppakatu 38 (avattu 2004, fi.wikipedia; kulttuuriympäristöselvitys 2017 H8; ilmakuvassa

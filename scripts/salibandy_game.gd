@@ -347,7 +347,8 @@ func _build_players() -> void:
 			B.tube(stick, Vector3.ZERO, shaft, 0.013, Color(0.1, 0.1, 0.12) if team == 0 else Color(0.92, 0.92, 0.9))
 			B.tube(stick, Vector3.ZERO, shaft * 0.22, 0.016, Color(0.85, 0.85, 0.8) if team == 0 else Color(0.15, 0.15, 0.18))  # grippi
 			for lr: String in ["_l", "_r"]:
-				var grip: Dictionary = Ote.solve(c, lr, 0.016)
+				var ote := {"sivuava": true}
+				var grip: Dictionary = Ote.solve(c, lr, 0.016, ote, Ote.fit(c, lr, 0.016, ote))
 				if not grip.is_empty():
 					c.set_grip(lr, grip.rots)
 			var blade := B.mesh(stick, B.boxm(Vector3(0.26, 0.075, 0.016)), shaft + Vector3(-0.1, 0.02, -0.03), TEAM_COL[team].lightened(0.1), Vector3(0, 12, 0))

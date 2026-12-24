@@ -54,8 +54,8 @@ const AUDIENCE := [
 ]
 ## Takarivin vanha pariskunta (harmaat hiukset, juhlavaatteet).
 const COUPLE_LOOKS := [
-	{"shirt": Color(0.3, 0.3, 0.33), "pants": Color(0.25, 0.25, 0.28), "hair": "Hair_SimpleParted", "hair_color": Color(0.82, 0.82, 0.8), "height": 1.72, "belly": 0.5},
-	{"model": "female", "shirt": Color(0.45, 0.2, 0.3), "pants": Color(0.2, 0.18, 0.22), "hair": "Hair_Buns", "hair_color": Color(0.88, 0.87, 0.85), "height": 1.6},
+	{"shirt": Color(0.3, 0.3, 0.33), "pants": Color(0.25, 0.25, 0.28), "hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.82, 0.82, 0.8), "height": 1.72, "belly": 0.5},
+	{"model": "female", "shirt": Color(0.45, 0.2, 0.3), "pants": Color(0.2, 0.18, 0.22), "hair": "Hair_Buns", "old": true, "hair_color": Color(0.88, 0.87, 0.85), "height": 1.6},
 ]
 
 var spots := {

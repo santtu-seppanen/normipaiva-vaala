@@ -281,11 +281,23 @@ func _kadet_testi() -> void:
 		_mittaa("rauta x %.2f" % x, g._bar.transform, g._ote_rauta_r, "_r")
 		_mittaa("rauta x %.2f" % x, g._bar.transform, g._ote_rauta_l, "_l")
 	await _kulmat("rauta", Vector3(0.0, 0.2, -0.3))
+	# Vääntö: molemmat kädet pysyvät raudassa koko liikkeen.
+	g.set_process(false)
+	for s: float in [0.25, 0.5, 0.75, 1.0]:
+		for i in 25:
+			g._pose_bar(s)
+		g._kadet()
+		g._hahmo.refresh_pose()
+		_mittaa("vääntö %.2f" % s, g._bar.transform, g._ote_rauta_r, "_r")
+		_mittaa("vääntö %.2f" % s, g._bar.transform, g._ote_rauta_l, "_l")
+	await _kulmat("vaanto", Vector3(0.0, 0.1, -0.4))
+	g.set_process(true)
 	g.state[0].s = "uusi"
 	g._refresh()
 	for k in [1, 0]:
 		var np: Vector3 = g._nail_pos(0, k)
-		_katso(np)
+		g._katse = np  # katse liukuu naulaan kuten pelissä: suora kääntö jäisi yaw_limitin takia laudan reunalle
+		g._hiiri_t = 0.0
 		await _wait(1.8)
 		var nimi := "oikea" if k == 0 else "vasen"
 		_mittaa("naula " + nimi, g._kasi, g._ote_naula, "_l")

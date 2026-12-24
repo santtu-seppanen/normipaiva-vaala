@@ -91,7 +91,7 @@ static func _ajo(m: Node3D, g: Node3D) -> void:
 		var km := int(g.rk[0] * 4.0 / 1000.0) if g.rk[0] > 250.0 else -int(g.rk[0] * 4.0 / 100.0)
 		if km != ed and g._vaihe == "ajo":
 			ed = km
-			print("RALLI %2d km: %.0f s (tavoite %.0f), %.0f km/h, sivu %.1f, osumia %d, palautuksia %d, vauriot %.2f" % [km, g.aika, g._tavoite[int(g.rk[0])], g.u * 3.6, g.rk[1], g.osumat, g.palautuksia, g.vauriot])
+			print("RALLI %2d km: %.0f s (tavoite %.0f), %.0f km/h, sivu %.1f, osumia %d, palautuksia %d, vauriot %.2f, Civic %+.0f m" % [km, g.aika, g._tavoite[int(g.rk[0])], g.u * 3.6, g.rk[1], g.osumat, g.palautuksia, g.vauriot, (g.vastus.s - g.rk[0]) * 4.0])
 	Engine.time_scale = 1.0
 	print("RALLI tulos: %s" % [{"aika": tulos.get("aika"), "sija": tulos.get("sija"), "sakko": tulos.get("sakko"), "paalit": tulos.get("paalit"), "palautuksia": tulos.get("palautuksia"), "huippu": tulos.get("huippu")}])
 	if tulos.get("aika", 0.0) <= 0.0:
@@ -110,6 +110,18 @@ static func _kuvat(m: Node3D, g: Node3D, polku: String) -> void:
 			await t.process_frame
 		await Ruutu.kuva(m, polku.replace(".png", "_%s.png" % nimi))
 	await ota.call("valinta")
+	# Lähtöviiva: molemmat autot, Civic edestä, sivulta ja takaa.
+	g.set_process(false)
+	var c: Node3D = g.vastus
+	for q: Array in [["civic_edesta", Vector3(-2.4, 1.3, -4.6)], ["civic_kylki", Vector3(-4.6, 1.2, -0.4)], ["civic_takaa", Vector3(-1.8, 1.6, 4.4)], ["lahtoviiva", Vector3(1.8, 2.6, -8.5)]]:
+		var cp: Vector3 = c.transform * (q[1] as Vector3)
+		g._cam.transform = Transform3D(Basis.looking_at(c.transform * Vector3(0.0 if q[0] != "lahtoviiva" else 1.7, 0.7, 0) - cp, Vector3.UP), cp)
+		g._cam.fov = 50.0
+		await ota.call(q[0])
+	g.set_process(true)
+	print("RALLI biisi '%s', soi %s, Civicissä soi %s" % [g._biisi_nimi(), g._soitin.playing, c.musiikki.playing])
+	if not g._soitin.playing or not c.musiikki.playing:
+		print("TESTI VIKA automankka ei soi")
 	g._vaihe = "ajo"
 	g._t = 0.0
 	g.autopilotti = true
@@ -118,7 +130,10 @@ static func _kuvat(m: Node3D, g: Node3D, polku: String) -> void:
 	var hd: Dictionary = g.hidasteet[1]
 	for k: Array in [["lahto", 3, 0], ["kyla", 260, 2], ["sauma", mw.oma_alku - 12, 2], ["risteys", 505, 0], ["hidaste", int(hd.i) - 16, 0], ["hidaste_taka", int(hd.i) - 10, 2],
 			["pelto", 1500, 1], ["puolivali", 2100, 0], ["loppu", mw.r.size() - 70, 0], ["maali", mw.r.size() - 48, 2]]:
-		g._paikoilleen(k[1])
+		g._paikoilleen(k[1], 1.2)
+		c.s = float(k[1]) + 3.5
+		c.siv = -1.6
+		c.v = 24.0
 		g._kam = k[2]
 		g.u = 24.0
 		while g._nuotti_i > 0 and g.nuotit[g._nuotti_i - 1].i > k[1]:

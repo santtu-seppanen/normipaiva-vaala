@@ -20,6 +20,8 @@ uniform float laine_varjo = 0.0;  // laineen pohjat tummemmiksi ja harjat vaalea
 // poispäin kamerasta) jää varjoon, muuten taivas heijastuu siitä ja latvat näyttävät sinertäviltä.
 uniform float sisus = 0.0;
 
+// Vanhan miehen harveneva tukka (vanhuus.gd): 1 = CUSTOM0.r on pisteen kaljuus, jonka mukaan suortuvia jätetään pois.
+uniform float kalju = 0.0;
 uniform vec2 katko_ylos = vec2(0.0);  // leikkausreunan nousu ohimoilla (m) ja kallon keskikohdan z
 // Pitkän tukan heilunta (scripts/heilunta.gd, docs/heilunta.md): x = lepokorkeus, josta alaspäin tukka heiluu, y = heiluvan
 // osan pituus (0 = ei heilu), z = vartalon akselin z, w = 1 poninhännässä ja letissä. Siirtymät luurangon avaruudessa.
@@ -75,6 +77,14 @@ void fragment() {
 	if (katko_y > -5.0 && lepo.y < katko_y + katko_aalto * (0.012 * sin(lepo.x * 70.0) + 0.007 * sin(lepo.x * 190.0 + lepo.z * 40.0))
 			+ katko_ripsu * kaista * kaista + katko_kaari * lepo.x * lepo.x + katko_ylos.x * smoothstep(-0.01, 0.06, lepo.z - katko_ylos.y)) {
 		discard;
+	}
+	if (kalju > 0.5 && lepo.x > 0.02) {
+		// Suortuva säilyy, jos sen oma satunnaisluku on kaljuutta suurempi: reuna harvenee vähitellen, ei viivana.
+		float s = 0.55 * juova(UV.x * 170.0) + 0.3 * juova(UV.x * 460.0 + 9.0) + 0.15 * juova(UV.y * 40.0 + UV.x * 90.0);
+		// Takapuoli pois: pään toisen puolen suortuvien sisäpinta näkyisi päälaen yllä tummina hippuina.
+		if (lepo.x > 0.2 + 0.7 * s || !FRONT_FACING) {
+			discard;
+		}
 	}
 	vec4 t = texture(tex, UV);
 	float l = dot(t.rgb, vec3(0.3, 0.59, 0.11));

@@ -46,7 +46,7 @@ const LOKERO_14 := Vector2i(3, 1)  # [sarake, rivi ylhäältä]
 const PEOPLE := [
 	{"name": "Mummo", "at": Vector3(-1.0, 0, 0.5), "face": Vector3(0, 0, 1), "pose": "Sitting_Idle",
 		"look": {"model": "female", "shirt": Color(0.55, 0.2, 0.3), "pants": Color(0.25, 0.22, 0.3), "shoes": Color(0.15, 0.12, 0.1),
-			"hair": "Hair_Long", "hair_color": Color(0.82, 0.82, 0.8), "height": 1.58, "belly": 0.4}},
+			"hair": "Hair_Long", "old": true, "hair_color": Color(0.82, 0.82, 0.8), "height": 1.58, "belly": 0.4}},
 	{"name": "Varusmies", "at": Vector3(2.0, 0, -0.5), "face": Vector3(0, 0, -1), "pose": "Sitting_Idle",
 		"look": {"shirt": Color(0.3, 0.34, 0.22), "pants": Color(0.3, 0.34, 0.22), "shoes": Color(0.08, 0.08, 0.08), "shoe": "tyokenka",
 			"hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.25, 0.15), "height": 1.8}},

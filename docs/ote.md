@@ -39,12 +39,12 @@ pystyssä.
 2. **Esineen paikka:** akseli on rystysten linjasta 22 % käden pituudesta kohti rannetta, ja kämmenen pinnasta säteen
    verran irti. Akseli on 0,2 rad vinossa.
 3. **Sormet**, kaksi mallia:
-   - **Sivuava** (`"sivuava": true`; `Ote.hold`:n oletus, kun säde on vähintään 25 mm: tölkit, pullot, mukit): jokainen sormen jaos on esineen pinnan tangentti. Sormi kiertää
-     esineen ihoa myöten, ja jokaisella jaoksella on oma paksuutensa (tyvi paksu, kärki ohut). Sormet viedään yhteen
+   - **Sivuava** (`"sivuava": true`; `Ote.hold`:n ja `Ote.tartu`:n oletus, suorassa `solve`- ja `fit`-kutsussa pyydettävä):
+     jokainen sormen jaos on esineen pinnan tangentti. Sormi kiertää esineen ihoa myöten, ja jokaisella jaoksella on oma paksuutensa (tyvi paksu, kärki ohut). Sormet viedään yhteen
      (`haro` = harotuksesta jäävä osa, 0,25). Keski- ja kärkinivel ojentuvat enintään `SUORA` verran: jos jaos silti painuisi
      esineeseen, sitä edeltävä nivel väistää. Peukalo taipuu oman koukistusakselinsa ympäri (`Nivelet.frames`), kunnes jaos
      koskee pintaan, enintään `PEUKALO_KOUKKU`.
-   - **Vanha** (suorat `solve`-, `fit`- ja `tartu`-kutsut ilman valintaa sekä `Ote.hold` alle 25 mm:n säteellä): *nivelet* viedään kehälle. Jaoksen keskikohta
+   - **Vanha** (suorat `solve`- ja `fit`-kutsut ilman valintaa): *nivelet* viedään kehälle. Jaoksen keskikohta
      painuisi silloin esineen sisään, joten sovitus työntää koko sormen irti: sormi jää suoraksi ja harottaa, ja kärki leijuu
      jopa sentin irti. Siirtämättä olevat paikat ja siirto-ohje: ks. "Muiden otteiden siirto".
 4. **Peukalo:** tyvi (thumb_01) suunnataan sylinterin tangenttipisteeseen akselin suuntaisen osan verran litistettynä.
@@ -63,16 +63,21 @@ pystyssä.
 
 ## Muiden otteiden siirto sivuavaan malliin
 
-Tölkkien ja pullojen ote korjattiin 2026-12-23 sivuavalla mallilla. Sama korjaus parantaisi muutkin otteet (V-615, V-557).
-Siirto paikka kerrallaan:
+Tölkkien ja pullojen ote korjattiin 2026-12-23 sivuavalla mallilla, ja samana päivänä sen saivat myös ohuet varret: airot,
+mailat, vasara ja sorkkarauta, mummon keppi ja rollaattorin kahvat, ohjakset, peitsi, lipputanko, ratti, mopon kahvat, kauha ja
+tankotanssin tanko. Vanhalla
+mallilla ovat vielä sulkeisten kivääri ja kepit sekä käärmeen otteet (V-615). Siirto paikka kerrallaan:
 
 1. Lisää asetuksiin `"sivuava": true` **sekä** `solve`- **että** `fit`-kutsuun (sama `opts`), esim.
-   `const OTE := {"oblique": 0.45, "sivuava": true}`. `Ote.tartu` ottaa saman `opts`-parametrina.
+   `const OTE := {"oblique": 0.45, "sivuava": true}`. `Ote.hold` ja `Ote.tartu` käyttävät sitä ilman valintaa.
 2. `"spread"` ei vaikuta sivuavassa mallissa samoin: poista se ja säädä tarvittaessa `"haro"` (0 = sormet yhdessä).
 3. Käden kanta (`Ote.kasi`) lasketaan samasta tuloksesta, joten esineen paikka ei siirry, mutta kämmenen etäisyys voi muuttua
    millejä. Tarkista kuvasta, ettei esine mene vartalon läpi.
-4. Ohut varsi (säde alle 15 mm: kahva, ratti, maila): sormen jaokset ovat pidempiä kuin varren säde, joten sormi kiertää nyrkiksi
-   ja kärki tulee kämmentä vasten. Tätä ei ole vielä kokeiltu: katso kuvasta, ettei kärki mene kämmenen sisään.
+4. Ohut varsi (säde alle 20 mm: kahva, ratti, maila): varsi on lähempänä sormien tyveä kuin tölkki (`GRIP_BACK_OHUT`, tölkillä
+   `GRIP_BACK`; säteillä 20–30 mm paikka siirtyy tasaisesti). Kämmenen poimussa sormen tyvijaos ylettyisi juuri varren kohdalle,
+   ja muu sormi roikkuisi suorana varren yli kärki 10–12 mm irti. Säteillä 9–20 mm ja vinouksilla 0–0,75 sormien jaokset ovat
+   noin 1 mm pinnasta (vanhalla mallilla 5–7 mm), kärki enintään 4 mm.
+   Köysi tai hihna (ohjas) ei saa loppua nyrkin eteen: vie se nyrkin läpi otteen akselia pitkin (`keisarin_kyyti_game.gd`).
 5. Todennus: `NIVEL_LOKI=1` (ei `(ote)`-rivejä), paikan oma testi ja suurennettu kuva kädestä ylhäältä ja edestä. Mittaa jaokset
    kuten `tools/testit/ote.gd` (`JAOKSET`-rivit: tyvi/keski/kärki noin 1 mm pinnasta).
 
@@ -116,6 +121,10 @@ tölkkiä oikeassa ja pulloa vasemmassa kädessä.
   (`ote_hahmot_ranne.png`). Tölkin jäävä kallistus tulostetaan.
 - `OTE_DEBUG=1` tulostaa sovituksen kierrokset.
 
+`tools/testit/aja.sh tscn tools/testit/ote_varret.tscn [--sateet=12.5,16] [--mallit=vanha,sivuava] [--hahmot=mies,nainen]`: ohuet varret (säteet
+millimetreinä) vanhalla ja sivuavalla mallilla; lähikuvat kämmenen, rystysten ja varren pään suunnasta, jaosten raot (VARSI) ja
+nivelten koukistus (TAIVUTUS). Varteen painunut jaos tai yli 6 mm irti jäänyt sormenpää on TESTI VIKA.
+
 ## Käytössä
 
 - Pelaajan kalja kannolla (`arki.gd istu`) ja kahvikuppi (`santun_hommat.gd held_grip`).
@@ -130,6 +139,8 @@ tölkkiä oikeassa ja pulloa vasemmassa kädessä.
 - Auton ratti (`vehicles.gd kadet_rattiin`, kaikki kuljettajat `kuski`/`istuta` ja bussi): kädet kello 9 ja 3, sormet eteen ja kehän
   ympäri. Kutsutaan kerran, koska kuljettaja ei liiku autossa. Testi: `tools/testit/aja.sh tscn tools/testit/ratti_kuvat.tscn`
   (kuljettajat ilman koria kolmesta suunnasta, `--malli=lada,rekka` rajaa).
+- Väärän oven mummon keppi (`kolmio_kohtaus.gd _pida_keppi`): sama keppi (`Mummot.keppi`) ja vasaraote. Mummo osoittaa kepillä
+  tulijaa ja nostaa sen päänsä yläpuolelle; ote ei vaihdu nostossa. Kuvat: `--scene=asennot --asento=koti`.
 - Rollaattorimummon keppi (`mummot.gd`): vasaraote varresta (`flip`, varsi peukalon puolella). Käden kanta lasketaan `Ote.kasi`:lla kepin
   suunnasta, joten keppi seuraa kättä ilman viivettä ja osumat luetaan kepin todellisesta paikasta. Vasaraotteessa varsi on kulmassa
   kyynärvarteen, joten lyönti yltää päähän vasta, kun selkä nojaa mukaan (`NOJA`).
