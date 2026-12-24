@@ -257,6 +257,8 @@ const MokkiIkkunat := preload("res://scripts/mokki_ikkunat.gd")
 ## Savusaunan korjaus (Santun homma "saunakorjaus", saunakorjaus_game.gd): kivet rannalta, kiuas ja lauteet sisällä,
 ## tervaus takaseinällä, savuluukku ja ovi terassilla. Korjattu sauna lämpiää normaalisti (mokki.sauna_fixed).
 const SaunaKorjaus := preload("res://scripts/saunakorjaus_game.gd")
+## Vaiheet muutetaan yksi kerrallaan 3D:ksi pelimaailmaan: lauteet (lauteet_game.gd) on jo savusaunan sisällä.
+const LauteetGame := preload("res://scripts/lauteet_game.gd")
 const RonttonenGame := preload("res://scripts/ronttonen_game.gd")
 const HanhikiviLegenda := preload("res://scripts/hanhikivi_legenda.gd")
 const ManamansaloLegenda := preload("res://scripts/manamansalo_legenda.gd")
@@ -284,7 +286,7 @@ const TynnyriLaavu := preload("res://scripts/tynnyri_laavu.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Journal := preload("res://scripts/journal.gd")
 const Matkaopas := preload("res://scripts/matkaopas.gd")
-const KORJAUS_VAIHEET := {"kiuas": "kiuaskivet", "lauteet": "lauteiden laudat", "terva": "seinien tervaus", "luukku": "savuluukku ja ovi"}
+const KORJAUS_VAIHEET := {"kiuas": "kiuaskivet", "lauteet": "lauteiden lankut", "terva": "seinien tervaus", "luukku": "savuluukku ja ovi"}
 const WINE_LOCK_DAYS := 3
 ## Paapelin kotiviini mökin pöntön takana olevassa saavissa: samat ainekset (marjat mökin metsästä, hiiva Santun jääkaapista,
 ## sokeri Santun keittiön kaapista – Santun hermot kiristyvät – tai kaikki Vaalan kaupasta), lisäksi Korpi-Kallen
@@ -12338,6 +12340,12 @@ const SANTTU_POISSA_PELI := "%s Santtua vastaan, kun hän tulee Vaalasta (klo 12
 func _saunakorjaus_logic(near: Callable, e: bool) -> bool:
 	var pr: Dictionary = hommat.progress.get("korjaus", {})
 	hommat.progress["korjaus"] = pr
+	if pr.has("lauteet") and not LauteetGame.is_done(mokki.lauteet):  # ladattu tallennus: lankut vaihdettiin jo aiempana päivänä
+		mokki.lauteet = LauteetGame.new_state()
+		for sl: Dictionary in mokki.lauteet:
+			sl.s = "valmis"
+			sl.nails = [1.0, 1.0]
+		mokki.lauteet_piirra()
 	var stones: bool = hommat.progress.get("kivet", false)
 	if near.call(Mokki.KIVI_LOCAL, 1.8):
 		if pr.has("kiuas") or stones:
@@ -12357,7 +12365,7 @@ func _saunakorjaus_logic(near: Callable, e: bool) -> bool:
 				_hint.text = "Kiukaan kivet on rapautuneet. Hae uudet rannan kivikasasta."
 			return true
 		if not pr.has("lauteet"):
-			_hint.text = "[E] Vaihda lauteiden lahot laudat"
+			_hint.text = "%s Vaihda lauteiden lahot lankut" % Settings.cap("interact")
 			if e:
 				_start_saunakorjaus("lauteet")
 			return true
@@ -12376,6 +12384,9 @@ func _saunakorjaus_logic(near: Callable, e: bool) -> bool:
 
 
 func _start_saunakorjaus(mode: String) -> void:
+	if mode == "lauteet":
+		_start_lauteet()
+		return
 	walker_out.controls_enabled = false
 	walker_out.speed = 0.0
 	_hud.visible = false
@@ -12397,20 +12408,51 @@ func _start_saunakorjaus(mode: String) -> void:
 			hommat.progress["kivet"] = true
 			_show_message("Kiuaskivet mukana. Vie ne savusaunaan ja vaihda kiukaaseen.", 3.0)
 			return
-		var pr: Dictionary = hommat.progress.get("korjaus", {})
-		pr[mode] = true
-		hommat.progress["korjaus"] = pr
-		tilat.first("saunakorjaus_" + mode, 0.15)
-		if pr.size() >= KORJAUS_VAIHEET.size():
-			_hommat_complete("saunakorjaus")
-		else:
-			var left := PackedStringArray()
-			for k in KORJAUS_VAIHEET:
-				if not pr.has(k):
-					left.append(KORJAUS_VAIHEET[k])
-			_show_message("Savusaunan korjaus: %s tehty (%d / %d). Jäljellä: %s." % [KORJAUS_VAIHEET[mode], pr.size(),
-				KORJAUS_VAIHEET.size(), ", ".join(left)], 3.5))
+		var viesti := _saunakorjaus_tehty(mode)
+		if viesti != "":
+			_show_message(viesti, 3.5))
 	add_child(g)
+
+
+## Saunakorjauksen vaihe tehty: edistys, kokemus ja tilanneviesti (tyhjä, kun koko homma valmistui: _hommat_complete kertoo sen).
+func _saunakorjaus_tehty(mode: String) -> String:
+	var pr: Dictionary = hommat.progress.get("korjaus", {})
+	pr[mode] = true
+	hommat.progress["korjaus"] = pr
+	tilat.first("saunakorjaus_" + mode, 0.15)
+	if pr.size() >= KORJAUS_VAIHEET.size():
+		_hommat_complete("saunakorjaus")
+		return ""
+	var left := PackedStringArray()
+	for k in KORJAUS_VAIHEET:
+		if not pr.has(k):
+			left.append(KORJAUS_VAIHEET[k])
+	return "Savusaunan korjaus: %s tehty (%d / %d). Jäljellä: %s." % [KORJAUS_VAIHEET[mode], pr.size(), KORJAUS_VAIHEET.size(), ", ".join(left)]
+
+
+## Lauteiden lahot lankut vaihtoon savusaunan sisällä (lauteet_game.gd: laiturin korjauksen peli ylälauteella). Lankkujen
+## tila on mokki.lauteet: kesken jäänyt työ näkyy lauteilla ja jatkuu siitä.
+func _start_lauteet() -> void:
+	var g := LauteetGame.new()
+	_katsoja(g)
+	if mokki.lauteet.is_empty():
+		mokki.lauteet = LauteetGame.new_state()
+	g.state = mokki.lauteet
+	g.patch = mokki.sauna_patch
+	g.drunk = _hand_shake()
+	g.thumb.connect(func() -> void:
+		tilat.add("kipu", -0.15)
+		tilat.add("stressi", -0.05))
+	var viesti := [""]
+	g.fixed_plank.connect(func() -> void:
+		if LauteetGame.is_done(g.state):
+			viesti[0] = _saunakorjaus_tehty("lauteet"))
+	_start_kota_game(g, mokki.to_local(mokki.sauna_patch.global_position), PI, func() -> String:
+		if viesti[0] != "":
+			return viesti[0]
+		if g.thumbs > 0 and not LauteetGame.is_done(g.state):
+			return "Peukalo sykkii (%d osumaa). Lauteissa on vielä lahoja lankkuja." % g.thumbs
+		return "", mokki)
 
 
 ## Savusauna: sylit halkopinosta pesään, lämpö täyteen, savut tuulettumaan ja sitten löylyihin. Liian aikaisin
@@ -23363,6 +23405,31 @@ func _maybe_screenshot() -> void:
 				for i in 20:
 					await get_tree().process_frame
 				await shot.call("paikka_" + step)  # pelikamerasta: saunan sisällä katon pitää olla poissa
+				if step == "lauteet":
+					# Lauteet on 3D-peli saunan sisällä (lauteet_game.gd): pelataan pelin omilla toiminnoilla loppuun.
+					print("KORJAUS %s: vihje '%s'" % [step, _hint.text])
+					await key.call("interact")
+					await frames.call(5)
+					var lg: Node3D = mokki.get_children().filter(func(c): return c is LauteetGame).front()
+					if lg == null:
+						print("TESTI VIKA lauteet: 3D-peli ei auennut")
+						continue
+					print("KORJAUS lauteet: tila '%s', katto näkyy %s, pelaaja piilossa %s" % [state, (mokki._sauna_roof[0] as Node3D).visible, not player.visible])
+					await shot.call("lauteet_alku")
+					var auto: GDScript = load("res://tools/testit/laituri_auto.gd")  # testityökalu: ei preloadia (tools/ ei kuulu vientiin)
+					var iskut: int = await auto.pelaa(lg, func(li: int) -> void:
+						await shot.call("lauteet_%d_%s" % [li, lg.state[li].s]))
+					print("KORJAUS lauteet: iskuja %d, peukaloon %d" % [iskut, lg.thumbs])
+					if iskut < 0:
+						print("TESTI VIKA lauteet: peli ei valmistunut")
+					await auto.odota(lg, 1.2)
+					await shot.call("lauteet_valmis")
+					lg._quit()
+					await frames.call(5)
+					await shot.call("lauteet_jalkeen")
+					print("KORJAUS lauteet: valmis %s, edistyminen %s, viesti '%s', pelaaja %s" % [LauteetGame.is_done(mokki.lauteet),
+						hommat.progress.get("korjaus", {}).keys(), _msg.text.replace("\n", " | "), mokki.to_local(walker_out.global_position).snapped(Vector3.ONE * 0.01)])
+					continue
 				var g: Node = await open_game.call(step)
 				if g == null:
 					print("KORJAUS %s: peli ei auennut" % step)
@@ -23404,16 +23471,6 @@ func _maybe_screenshot() -> void:
 									continue
 								await click.call(g._bag_rect(bi).get_center())
 							await click.call((sl.rect as Rect2).get_center())
-					"lauteet":
-						for i in 3:
-							for k in 4:
-								await click.call(g._plank_rect(i).get_center() + Vector2(0, -12))
-							for k in 2:
-								for h in 3:
-									if is_instance_valid(g) and not g._done:
-										await click.call(g._nail_pos(i, k) + Vector2(8, -6))  # vähän ohi kannan keskeltä
-							if i == 0:
-								await shot.call("lauteet")
 					"terva":
 						var w: Rect2 = g._wall()
 						var lh: float = w.size.y / g.TH
@@ -23503,6 +23560,38 @@ func _maybe_screenshot() -> void:
 				await go.call(at)
 				print("SAUNA %s: hint '%s'" % [step, _hint.text])
 				await press.call()
+				if step == "lauteet":  # 3D-peli saunan sisällä: kuva, lankut valmiiksi (pelaaminen: saunakorjaus_pelaa) ja ulos
+					var lg: Node3D = mokki.get_children().filter(func(c): return c is LauteetGame).front()
+					if lg == null:
+						print("TESTI VIKA lauteet: 3D-peli ei auennut")
+						continue
+					for i in 30:
+						await get_tree().process_frame
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % step))
+					# Santtu ovella terassilta katsoen: ei oven lehden eikä seinän sisällä, katse sisään.
+					var ovikam := Camera3D.new()
+					add_child(ovikam)
+					ovikam.look_at_from_position(mokki._sauna_body.to_global(Vector3(-2.6, 1.7, 3.6)), mokki._sauna_body.to_global(Vector3(-0.8, 0.9, 1.9)))
+					ovikam.current = true
+					for i in 3:
+						await get_tree().process_frame
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_lauteet_ovi.png"))
+					ovikam.queue_free()
+					lg._cam.current = true
+					var sn: Node3D = mokki.watcher_node("santtu") if mokki.has_method("watcher_node") else null
+					if sn != null:
+						print("SAUNA lauteet: Santtu %s (saunan kehys), ovi %s, kulma %.2f" % [mokki._sauna_body.to_local(sn.global_position).snapped(Vector3.ONE * 0.01),
+							mokki._sauna_door.position.snapped(Vector3.ONE * 0.01), mokki._sauna_door.rotation.y])
+					for sl: Dictionary in lg.state:
+						sl.s = "valmis"
+						sl.nails = [1.0, 1.0]
+					lg._refresh()
+					lg.fixed_plank.emit()
+					lg._quit()
+					for i in 5:
+						await get_tree().process_frame
+					print("SAUNA %s valmis: viesti '%s'" % [step, _msg.text.replace("\n", " | ")])
+					continue
 				var g: Node = get_children().filter(func(c): return c is SaunaKorjaus).front()
 				if g == null:
 					print("SAUNA %s: peli ei auennut" % step)
