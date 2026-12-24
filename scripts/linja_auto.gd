@@ -252,7 +252,7 @@ static func _front(bn: Node3D, paint: Material, stripe_m: Material, glass: Mater
 	var teksti := dest  # tyhjää reunoille: kyltti on aina keulan levyinen
 	while ThemeDB.fallback_font.get_string_size(teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, 42).x * 0.005 < 1.55:
 		teksti = " " + teksti + " "
-	var dp := B.sign_plate(bn, teksti, Color(0.03, 0.03, 0.03), Color(1.0, 0.62, 0.1), 0.2, 42, Color(0.03, 0.03, 0.03))
+	var dp := B.sign_plate(bn, teksti, Color(0.03, 0.03, 0.03), Color(1.0, 0.62, 0.1), 0.2, 42, Color(0.03, 0.03, 0.03), "", {"ruuvit": 0.0, "kuluma": 0.0, "hehku": 1})
 	dp.position = Vector3(0, WIN_TOP + 0.26, zf - 0.075)
 	bn.set_meta("dest", dp)
 	# Maski: säleikkö, nelikulmaiset ajovalot pareittain, vilkut, puskuri ja kilpi.

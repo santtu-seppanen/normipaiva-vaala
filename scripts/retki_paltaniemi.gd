@@ -7,6 +7,7 @@ extends Node3D
 ## Hahmon etu = -Z (basis * -Z); suntio katsoo +Z:aan (kävijöitä kohti).
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const KuvakirkkoGame := preload("res://scripts/kuvakirkko_game.gd")
@@ -184,11 +185,11 @@ func _build() -> void:
 	_painting(Vector3(0.0, 2.35, -HALF.y + 0.28), "arkki")
 	_painting(Vector3(4.6, 2.35, -HALF.y + 0.28), "puutarha")
 	# Kyltti takaseinällä ja oven infokyltti (iso fontti, kallistettu kameraa kohti).
-	var title := B.sign_plate(self, "PALTANIEMEN KUVAKIRKKO", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.3, 60, Color(0.78, 0.6, 0.2))
+	var title := B.sign_plate(self, "PALTANIEMEN KUVAKIRKKO", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.3, 60, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU})
 	title.position = Vector3(0.0, 3.6, -HALF.y + 0.4)
 	title.rotation_degrees.x = -25.0
 	B.sign_pole(self, Vector3(5.9, 0, 5.3), 1.3)
-	var info := B.sign_plate(self, "KUVAKIRKKO\nSeinillä 6 piilokuvaa\nEtsi ne maalauksista", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.36, 64, Color(0.78, 0.6, 0.2))
+	var info := B.sign_plate(self, "KUVAKIRKKO\nSeinillä 6 piilokuvaa\nEtsi ne maalauksista", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.36, 64, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU, "otsikko": true})
 	info.position = Vector3(5.9, 1.5, 5.2)
 	info.rotation_degrees.x = -35.0
 	# Alttari: pöytä, liina, risti ja kynttilät.

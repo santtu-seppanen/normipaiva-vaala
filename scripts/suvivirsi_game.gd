@@ -193,7 +193,7 @@ func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, m: Material, segs :=
 
 
 func _kyltti(text: String, bg: Color, fg: Color, korkeus: float, reuna: Color) -> Node3D:
-	var pl := B.sign_plate(_stage, text, bg, fg, 0.3, 44, reuna)
+	var pl := B.sign_plate(_stage, text, bg, fg, 0.3, 44, reuna, "antiikva", {"laji": 2, "ruuvit": 0.0, "kuluma": 0.2})
 	pl.scale = Vector3.ONE * (korkeus / float(pl.get_meta("height")))
 	return pl
 

@@ -18,6 +18,7 @@ extends RefCounted
 ##   neliötorni, räystäslista, kaari-ikkunat ja aumakatto; laser 17–18 m.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const KT := preload("res://scripts/vaala_kunnantalo.gd")
 
 const TERVEYSKESKUS_ID := 508411673
@@ -277,14 +278,14 @@ static func _terveyskeskus(v: Node3D) -> Array:
 	root.add_child(ent)
 	v.set("terveys_door", Vector3(ep.x, base, ep.y))
 	v.set("terveys_out", en)
-	var sign := B.sign_plate(ent, "VAALAN\nTERVEYSKESKUS", wcol, Color(0.42, 0.24, 0.16), 0.45, 64, wcol, "Helvetica Neue")
+	var sign := B.sign_plate(ent, "VAALAN\nTERVEYSKESKUS", wcol, Color(0.42, 0.24, 0.16), 0.45, 64, wcol, "funkis", {"ruuvit": 0.0})
 	sign.position = Vector3(0, 2.9, 0.06)
 	var crest := B.mesh(ent, B.boxm(Vector3(0.9, 1.1, 0.06)), Vector3(-(sign.get_meta("width") as float) / 2.0 - 0.8, 2.9, 0.06), Color(0.8, 0.12, 0.12))
 	B.mesh(crest, B.boxm(Vector3(0.42, 0.5, 0.04)), Vector3(0, 0.08, 0.03), Color(0.95, 0.95, 0.95))
 	for dz in [-4.0, 4.5]:
 		B.mesh(ent, B.boxm(Vector3(1.8, 2.2, 0.08)), Vector3(dz, 1.1, 0.05), Color(0.22, 0.2, 0.18))
 		B.mesh(ent, B.boxm(Vector3(3.2, 0.3, 2.2)), Vector3(dz, 2.6, 1.1), Color(0.18, 0.17, 0.16))
-	var pl := B.sign_plate(ent, "POLIKLINIKKA", Color(0.15, 0.3, 0.55), Color.WHITE, 0.22, 30, Color(0.15, 0.3, 0.55), "Helvetica Neue")
+	var pl := B.sign_plate(ent, "POLIKLINIKKA", Color(0.15, 0.3, 0.55), Color.WHITE, 0.22, 30, Color.WHITE, "virallinen", {"laji": Kyltit.EMALI})
 	pl.position = Vector3(4.5, 2.85, 2.2)
 	var post := B.mesh(ent, B.boxm(Vector3(0.4, 0.5, 0.3)), Vector3(1.5, 1.0, 1.4), Color(0.85, 0.15, 0.12))  # postilaatikko
 	B.mesh(post, B.boxm(Vector3(0.06, 1.0, 0.06)), Vector3(0, -0.6, 0), Color(0.25, 0.25, 0.25))

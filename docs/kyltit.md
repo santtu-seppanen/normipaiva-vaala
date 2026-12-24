@@ -1,0 +1,58 @@
+# Kyltit
+
+Kaikki pelin kyltit tehdään samalla kirjastolla (`scripts/kyltit.gd`): oikea levy, oikea pinta ja fontti, joka tulee pelin mukana. Aika on 90-luvun
+Suomi: maalattua peltiä, emalia, puuta, opaaliakryylisiä valomainoksia, irtokirjaimia ja käsin kirjoitettuja lappuja. Ei digitulosteita, ei
+nykyajan logoja.
+
+## Kyltin tyyppi
+
+| Tyyppi | Milloin | Kutsu |
+|---|---|---|
+| Kilpi | Tavallinen peltikyltti: aukioloajat, ohjeet, pysäkit, opastaulut | `B.sign_plate(...)` tai `Kyltit.levy(..., {"laji": Kyltit.PELTI})` |
+| Emalikilpi | Vanha kadunnimi, talonumero, rautatien kyltti | `levy(..., {"laji": Kyltit.EMALI})` |
+| Puukyltti | Laavu, sauna, satama, museo, kesäkahvila | `levy(..., {"laji": Kyltit.PUU})` |
+| Valomainos | Kauppa, baari, apteekki, grilli; syttyy katuvalojen mukana (`scripts/valomainos.gd`) | `valolaatikko(...)` |
+| Irtokirjaimet | Asema, virasto, hotelli, teatteri, kivi- ja tiiliseinä | `irtokirjaimet(...)` |
+| Banderolli | Tapahtuma, tanssit, markkinat | `banderolli(...)` |
+| Valokiekko | Pyöreä ulokekyltti (suutari, olut) | `kiekko(...)` |
+| Juliste | Painettu juliste julistepylväässä tai seinällä | `juliste(...)` |
+| Laatta | Muistolaatta, vanha rakennus | `laatta(...)` |
+| Lappu | Oven tai ikkunan käsin kirjoitettu ilmoitus | `lappu(...)` |
+
+- Kilpi on keskeltä paikallaan ja luettavissa molemmin puolin. Muiden takapinta on z = 0 ja etupuoli +Z, joten ne asetetaan suoraan seinän pintaan.
+- Jokaisella juurella on metatiedot `width`, `height` (m) ja `kyltti` (teksti). Paikka lasketaan leveydestä, ei arvata.
+- Fonttikoko on sama kuin ennen: 100 = 0,5 m korkea rivi.
+- Pinta on varjostin `shaders/kyltti.gdshader`: reunaviiva, ruuvit, sateen valumat, emalin lohkeamat, puun saumat ja hilseily, akryylin putkivalo.
+  `kuluma` 0 = uusi, 1 = vanha.
+- Valitsin `hehku` (0,5–1) tekee kilvestä valaistun: tulostaulut, bussin linjanumero, ON AIR ja uloskäynti. Ulkona valolaatikko hoitaa tämän itse illalla.
+- `B.sign_plate(vanhempi, teksti, pohja, väri, rivi, fonttikoko, reuna, fontti, valitsimet)` on sama kuin `levy`; minipelien kyltit tehdään sillä.
+
+## Fontit
+
+Fontit ovat kansiossa `assets/fontit` (vapaat lisenssit, `docs/tekijanoikeudet.md`), ja `Kyltit.fontti(nimi)` antaa ne etäisyyskenttäfonttina: teksti
+on terävä läheltä ja kaukaa, eikä koneen omilla fonteilla ole väliä.
+
+| Nimi | Käyttö |
+|---|---|
+| `virallinen` | Viranomaiset, opasteet, kadunnimet, pysäkit (Helvetican tapainen) |
+| `lihava` | Valomainokset ja hinnat |
+| `funkis` | Asemat, teatterit, 50-luvun talot |
+| `cooper` | Grillit, kahvilat ja kioskit |
+| `kapea` | Pitkät tekstit ja luettelot |
+| `sivellin`, `neon` | Kukkakaupat, kampaamot, baarien neonit |
+| `antiikva` | Apteekki, museo, ravintola, muistolaatat |
+| `sapluuna` | Varuskunta |
+| `tussi`, `kasin` | Laput ja ilmoitukset |
+| `naytto` | Numeronäytöt |
+
+## Liikennemerkit
+
+`scripts/liikennemerkit.gd` piirtää 90-luvun suomalaiset merkit: `merkki(parent, nimi, {"arvo", "koko"})`, `tolpassa(...)` ja `pysakki(...)`.
+Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`, `pysakki` (sininen kaukoliikenne), `paikallispysakki` (keltainen),
+`korkeus`, `nopeus`, `stop`, `kolmio`. Kieltomerkkien pohja on keltainen kuten Suomessa, ja vuodesta 1994 reunassa on kapea keltainen viiva.
+
+## Kuvat
+
+- `tools/testit/kyltit_tyypit.tscn`: jokainen tyyppi seinällä, lähikuvat ja iltakuva.
+- `tools/testit/kyltit_kuvat.tscn --kartta=vaala|kajaani|neittava|mokki`: kartan jokainen kyltti paikallaan numeroituina arkkeina. Loki kertoo tekstin,
+  koon ja solmun sekä irralliset tekstit, joilla ei ole levyä. `--vain=<tekstin osa>` rajaa, `--isot` tallentaa myös täysikokoiset kuvat.
