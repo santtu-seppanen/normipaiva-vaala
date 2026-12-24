@@ -910,7 +910,8 @@ func _add_strips(meshes: Dictionary) -> void:
 
 const TCHUNK := 32
 const TLOD := 360.0
-const CACHE_VERSION := 2  # 2: Tervakanavan ruudut pois verkosta (V-244)
+const HARVA_ALAS := 1.0  # m: enempää harvaa maastoa ei lasketa (jyrkissä rannoissa talot jäisivät kaukaa katsottuna ilmaan)
+const CACHE_VERSION := 3  # 2: Tervakanavan ruudut pois verkosta (V-244), 3: harva maasto tarkan alla (V-144)
 
 
 func _build_terrain() -> void:
@@ -935,14 +936,19 @@ func _build_terrain() -> void:
 		MeshBundle.save_dict("kajaani_maasto", key, {"chunks": chunks})
 	var mat := B.shader_mat("res://shaders/ground_blend.gdshader")
 	var half := TCHUNK * _cell * 0.71
-	for ch: Array in chunks:
+	for k in chunks.size():
+		var ch: Array = chunks[k]
 		var mi := MeshInstance3D.new()
 		mi.mesh = ch[0]
 		mi.material_override = mat
+		# Lohkon tarkka ja harva taso vaihtuvat samalla etäisyydellä: Godot mittaa sen laatikon keskipisteeseen, joten molemmilla on
+		# sama laatikko. Ennen tasot piirtyivät päällekkäin 180 m:n matkalla (V-144).
+		var pari: Array = chunks[k + 1 - 2 * int(ch[1])]
+		mi.custom_aabb = (ch[0] as ArrayMesh).get_aabb().merge((pari[0] as ArrayMesh).get_aabb())
 		if ch[1] == 0:
-			mi.visibility_range_end = TLOD + half
+			mi.visibility_range_end = TLOD
 		else:
-			mi.visibility_range_begin = maxf(TLOD - half, 0.0)
+			mi.visibility_range_begin = TLOD
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 	var patch := MeshInstance3D.new()
@@ -997,11 +1003,44 @@ func _terrain_chunks(lin: Dictionary) -> Array:
 		var cu: Array = tv[3]
 		for m in 4:
 			cust[q * 4 + m] = cu[m]
+	var harva := _harva_maasto(verts, 4)
 	var out: Array = []
 	for cj in range(0, _nz - 1, TCHUNK):
 		for ci in range(0, _nx - 1, TCHUNK):
 			for li in 2:
-				out.append([_terrain_chunk(ci, cj, mini(ci + TCHUNK, _nx - 1), mini(cj + TCHUNK, _nz - 1), 1 + li * 3, verts, norms, cols, cust), li])
+				out.append([_terrain_chunk(ci, cj, mini(ci + TCHUNK, _nx - 1), mini(cj + TCHUNK, _nz - 1), 1 + li * 3,
+					harva if li == 1 else verts, norms, cols, cust), li])
+	return out
+
+
+## Harvan tason (joka st:s piste) pisteet niin alas, ettei harva pinta nouse tarkan yli: harva kolmio oikaisee kuoppien yli, ja
+## maasto tuli laikkuina nurmen ja katujen läpi (V-144). Ylitys lasketaan ruuduittain tarkan ruudukon pisteissä (harvan kolmion lävistäjä kulkee niiden kautta), ja ruudun kulmat
+## laskevat suurimman ylityksen verran.
+func _harva_maasto(verts: PackedVector3Array, st: int) -> PackedVector3Array:
+	var alas := PackedFloat32Array()
+	alas.resize(verts.size())
+	alas.fill(0.02)
+	for j in range(0, _nz - 1, st):
+		var j1 := mini(j + st, _nz - 1)
+		for i in range(0, _nx - 1, st):
+			var i1 := mini(i + st, _nx - 1)
+			var h00 := _h[j * _nx + i]
+			var h10 := _h[j * _nx + i1]
+			var h01 := _h[j1 * _nx + i]
+			var h11 := _h[j1 * _nx + i1]
+			var yli := 0.0
+			for b in range(j, j1 + 1):
+				var fv := float(b - j) / (j1 - j)
+				for a in range(i, i1 + 1):
+					var fu := float(a - i) / (i1 - i)
+					var y := h00 + (h10 - h00) * fu + (h01 - h00) * fv if fu + fv <= 1.0 else h11 + (h01 - h11) * (1.0 - fu) + (h10 - h11) * (1.0 - fv)
+					yli = maxf(yli, y - _h[b * _nx + a])
+			yli = minf(yli + 0.02, HARVA_ALAS)
+			for q: int in [j * _nx + i, j * _nx + i1, j1 * _nx + i, j1 * _nx + i1]:
+				alas[q] = maxf(alas[q], yli)
+	var out := verts.duplicate()
+	for q in out.size():
+		out[q].y -= alas[q]
 	return out
 
 
