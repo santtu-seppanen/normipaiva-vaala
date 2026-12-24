@@ -582,6 +582,8 @@ func _rain_tick(delta: float) -> void:
 		pm.initial_velocity_min = 13.0
 		pm.initial_velocity_max = 16.0
 		pm.gravity = Vector3.ZERO
+		pm.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT  # katot (mokki.gd _sadesuoja)
+		_rain.collision_base_size = 0.02
 		_rain.process_material = pm
 		var q := QuadMesh.new()
 		q.size = Vector2(0.012, 0.45)
@@ -598,6 +600,7 @@ func _rain_tick(delta: float) -> void:
 	if _rain != null:
 		_rain.emitting = rain_amount > 0.05
 		_rain.amount_ratio = rain_amount
+		_rain.visible = near  # sisätilat ovat kaukana: hiipuva sade ei seuraa kameraa sisälle (V-634)
 		if cam != null:
 			_rain.global_position = cam.global_position + Vector3(0, 9.0, 0) - cam.global_basis.z * 6.0
 		_rain_snd.stream_paused = rain_amount <= 0.01
