@@ -9,6 +9,7 @@ signal fell
 
 const Mokki := preload("res://scripts/mokki.gd")
 
+const OTE := [5.236, Vector3(1.0, 0.1, 0.1)]  # [kierto, kyynärpään suunta] (oma_kadet.gd hae)
 const SECTIONS := [-3.2, 0.2, 3.4]  # tikkaiden paikat (mökin x)
 const GUTTER_Z := 0.75  # ränni pelin kehyksessä
 const ROOF_Z := 0.85  # räystään reuna
@@ -51,6 +52,7 @@ var _move_from := 0.0
 var _fall_t := -1.0
 var _ladder: Node3D
 var _brush: Node3D
+var _ote_harja := {}
 var _brush_t := -1.0
 var _idle_t := 0.0
 var _wobble_said := 0.0
@@ -136,15 +138,22 @@ func _cleanup() -> void:
 func _build_brush() -> void:
 	_brush = Node3D.new()
 	_cam.add_child(_brush)
-	B.mesh(_brush, B.cyl(0.015, 0.015, 0.45, 6), Vector3(0, 0.0, -0.2), Color(0.65, 0.5, 0.3), Vector3(90, 0, 0))
-	B.mesh(_brush, B.boxm(Vector3(0.14, 0.05, 0.06)), Vector3(0, -0.02, -0.44), Color(0.45, 0.3, 0.15))
-	B.mesh(_brush, B.boxm(Vector3(0.13, 0.04, 0.05)), Vector3(0, -0.06, -0.44), Color(0.85, 0.75, 0.45))
+	# Käsiharja: varsi +Y:n suuntaan (käsi alapäässä), päässä lauta ja jouhet alaspäin (-Z).
+	var puu := Color(0.65, 0.5, 0.3)
+	B.mesh(_brush, B.cyl(0.013, 0.015, 0.3, 14), Vector3(0, 0.15, 0), puu)
+	B.mesh(_brush, B.sphere(0.0155, 12), Vector3.ZERO, puu)
+	B.mesh(_brush, B.boxm(Vector3(0.05, 0.2, 0.022)), Vector3(0, 0.39, 0), puu.darkened(0.12))
+	for i in 7:
+		for j in 3:
+			B.mesh(_brush, B.cyl(0.0075, 0.006, 0.035, 6), Vector3((j - 1) * 0.015, 0.305 + i * 0.028, -0.027), Color(0.85, 0.75, 0.45).darkened(0.06 * ((i + j) % 3)), Vector3(90, 0, 0))
+	_omat = OmaKadet.new(self)
+	_ote_harja = _omat.ote("_r", 0.0145, Vector3(0, 0.07, 0), OTE[0], OTE[1])
 	_pose_brush(0.0)
 
 
 func _pose_brush(s: float) -> void:
-	_brush.position = Vector3(0.22, -0.2 + 0.05 * s, -0.25 - 0.15 * s)
-	_brush.rotation = Vector3(-0.4 - 0.5 * s, 0.2, 0.0)
+	_brush.position = Vector3(0.24 - 0.12 * s, -0.27 + 0.05 * s, -0.36 - 0.14 * s)
+	_brush.rotation = Vector3(-0.75 - 0.55 * s, 0.15, 0.25)
 
 
 func _rebuild_targets() -> void:
@@ -316,6 +325,7 @@ func _gust_comment_ok() -> bool:
 
 func _tick(delta: float) -> void:
 	_wobble_said -= delta
+	_omat.paivita(0.1, {"_r": [_ote_harja, _cam.transform * _brush.transform]})
 	if _brush_t >= 0.0:
 		_brush_t += delta
 		_pose_brush(sin(clampf(_brush_t / 0.25, 0.0, 1.0) * PI))

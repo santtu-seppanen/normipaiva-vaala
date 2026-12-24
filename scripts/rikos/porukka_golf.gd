@@ -288,7 +288,7 @@ const POIMINNAT := ["Ensimmäinen. Risussa lukee puukolla kaiverrettuna: 1.", "T
 func poimi(e: Array) -> void:
 	keratty[int(e[1])] = true
 	pallot.ota_pallo(e)
-	Sfx.play("poiminta", -4.0)
+	Sfx.nappi("poiminta", -4.0)
 	game._show_message("Palloja %d/%d. %s" % [keratty.size(), PALLOJA, POIMINNAT[mini(keratty.size(), PALLOJA) - 1]], 3.2)
 	if keratty.size() >= PALLOJA:
 		_t().aseta_lippu("golf_pallot")
@@ -557,7 +557,7 @@ func choose(id: String) -> bool:
 			game._save_game()
 		"golf_purkit":
 			_t().aseta_lippu("golf_purkit")
-			Sfx.play("poiminta", -4.0)
+			Sfx.nappi("poiminta", -4.0)
 			_vastaa(SANTTU_PURKIT, "Kahvipurkit +3")
 			game._save_game()
 		_:

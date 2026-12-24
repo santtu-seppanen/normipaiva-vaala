@@ -333,7 +333,7 @@ func volyymi(d: int) -> void:
 	var u := clampi(nuppi + d, 0, PORTAITA)
 	if u != nuppi:
 		nuppi = u
-		Sfx.play("liike", -10.0, 0.8 + 0.05 * nuppi)
+		Sfx.nappi("liike", -10.0, 0.8 + 0.05 * nuppi)
 
 
 func hys() -> void:
@@ -356,7 +356,7 @@ func kiella() -> void:
 	_chip = {"tila": "", "t": 0.0, "seuraava": _rng.randf_range(9.0, 13.0)}
 	_puhu("Sinä", EI.pick_random())
 	_maila_pois()
-	Sfx.play("valinta", -4.0)
+	Sfx.nappi("valinta", -4.0)
 
 
 func _process(delta: float) -> void:
@@ -650,7 +650,8 @@ func _paata(miten: String) -> void:
 		_hahmo.visible = false
 	_maila_pois()
 	_joni.play("Idle_Talking", 0.3)
-	Sfx.palaute("onnistuminen" if miten != "ulos" else "havio")
+	var haadetty := miten == "ulos"
+	Sfx.palaute("havio" if haadetty else "onnistuminen")
 	_puhu("Joni", {"tunnelma": "Tää on paras kämppä Oulujärven tällä puolen! Nyt SIITARIIN!", "kello": "Kello on kymmenen. Siitarissa on karaoke. Lähetään!",
 		"ulos": "No niin. Siitariin sitten. Me ei oltu ees kovaäänisiä!"}[miten])
 

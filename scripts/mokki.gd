@@ -1,5 +1,5 @@
 extends Node3D
-## Mökki: Santtu-isännän vuokramökki Kaisuantie 62, Uutelanperä, Vaala, mallinnettu Airbnb-ilmoituksen kuvien ja
+## Mökki: Santtu-isännän vuokramökki Kaisuantie 62, Uutelanperä, Vaala, mallinnettu vuokrailmoituksen kuvien ja
 ## drone-kuvan mukaan. Erillinen tasku maailman ulkopuolella, tavoitettavissa vain naapurin Pekan kyydillä kotoa. Ympäristö
 ## 1,9 x 1,9 km oikean kartan mukaan (assets/mokki/kartta.json, tools/mokki_kartta.py: OpenStreetMap, MML:n 2 m
 ## korkeusmalli koko alueella, kauempana 8 m ruudukkona, tools/kartta/mokki.ps1): Likanen, Syväjärvi,
@@ -189,7 +189,7 @@ const HUNT_LOCAL := Vector3(-30.0, 0, 5.0)     # metsästyslava syvemmällä met
 const HUNT_GLADE := Vector2(HUNT_LOCAL.x - 14.0, HUNT_LOCAL.z)
 const HUNT_GLADE_R := 10.0
 const PINGIS_LOCAL := Vector3(-7.5, 0, 9.0)    # pihapingiksen mailat kannolla Santun vasemmalla puolella
-const DRONE_LOCAL := Vector3(-4.5, 0, -7.5)    # droonin laskeutumisalusta pysäköintipaikan vieressä mökin takana
+const DRONE_LOCAL := Vector3(-4.5, 0, -7.5)    # RC-helikopterin alusta pysäköintipaikan vieressä mökin takana
 const MOPO_LOCAL := Vector3(-1.2, 0, -8.0)     # Paapelin mopo parkissa mökin takana: E ajaa Vaalaan Siitariin
 ## Santun hommat (santun_hommat.gd, main.gd _hommat_*): puupaikka, halkopino, huussi, komposti, päädyn nurmikko,
 ## tikkaat räystääseen, ampiaispesä saunan terassilla, laiturin korjauskohta ja paljun pumppu rannassa.
@@ -226,13 +226,13 @@ const BROKEN_SMOKE := 1.8
 ## kätkön suunnan ja matkan (main.gd _viina_logic). Paikat arvotaan kiinteällä siemenellä (viina_positions);
 ## "at" = kiinteä paikka (rosvo: viski Ranta-Rosvon patsaan takana), nämä listan lopussa.
 const VIINA := [
-	{"id": "kossu", "desc": "Koskenkorva 0,5 l", "spot": "kivikasan alla"},
-	{"id": "jallu", "desc": "Jaloviina 0,5 l", "spot": "kaatuneen kuusen juurakossa"},
-	{"id": "minttu", "desc": "Minttu 0,35 l", "spot": "sammalmättään alla"},
-	{"id": "salmari", "desc": "Salmiakkikossu 0,5 l", "spot": "kannon kolossa"},
-	{"id": "lakka", "desc": "Lakkalikööri 0,5 l", "spot": "kiven kupeessa"},
-	{"id": "pontikka", "desc": "Pontikkapullo 0,7 l", "spot": "risukasan alla"},
-	{"id": "viski", "desc": "Viskipullo 0,7 l", "spot": "Ranta-Rosvon takana", "at": "rosvo"},
+	{"id": "kossu", "desc": "Koskenkorva 0,5 l", "spot": "kivikasan alta"},
+	{"id": "jallu", "desc": "Jaloviina 0,5 l", "spot": "kaatuneen kuusen juurakosta"},
+	{"id": "minttu", "desc": "Minttu 0,35 l", "spot": "sammalmättään alta"},
+	{"id": "salmari", "desc": "Salmiakkikossu 0,5 l", "spot": "kannon kolosta"},
+	{"id": "lakka", "desc": "Lakkalikööri 0,5 l", "spot": "kiven kupeesta"},
+	{"id": "pontikka", "desc": "Pontikkapullo 0,7 l", "spot": "risukasan alta"},
+	{"id": "viski", "desc": "Viskipullo 0,7 l", "spot": "Ranta-Rosvon takaa", "at": "rosvo"},
 ]
 const VIINA_R := Vector2(45.0, 220.0)  # etäisyys mökistä (min, max)
 const VIINA_GAP := 45.0                # kätköjen väli vähintään
@@ -262,18 +262,18 @@ const SAUNA_COOL := 1.0 / 500.0
 const TUB_HEAT := 30.0
 const TUB_BURN := 320.0
 
-## Santun jutut: poimittu suoraan hänen omasta Airbnb-ilmoituksestaan (Neittävä, Pohjois-Pohjanmaa).
+## Santun jutut: vuokraisännän ylpeydet mökistä (sisältö oikean vuokrailmoituksen mukaan, sanat 90-luvulle).
 const SANTTU_LINES := [
-	"Oon täällä Superhost, viides vuosi menossa!",
-	"Ilmoitus on ihan uus – ei oo vielä yhtään arvostelua.",
-	"Muilla mökeillä on jo 106 arvostelua, keskiarvo 4.86. Kyllä tää vielä nousee.",
+	"Oon ollu vuokraisäntänä kohta viis vuotta. Kukaan ei oo vielä valittanu kirjallisesti!",
+	"Ilmotus oli Tervareitissä viime viikolla. Vieraskirja on vielä tyhjä.",
+	"Muilla mökeillä on vieraskirjat täynnä kehuja. Kyllä tää meijänki vielä täyttyy.",
 	"Parkkipaikka on ilmainen, harvinaista täällä päin.",
 	"Suodatinkahvia on aina tarjolla. Se on listan kohokohtia, usko tai älä.",
 	"Savusauna ja puulämmitteinen palju – kokeile molempia, ennen ku lähet.",
 	"Pihalla on ulkokeittiö ja savustin. Kokkaa jotain, jos on aikaa.",
 	"Lähin kauppa on Vaalassa, viistoista kilsaa. Täällä on rauhallista.",
-	"Synnyin 80-luvulla, opiskelin Oulun yliopistossa. Sitä ei tästä äkkiä arvais.",
-	"Vastausprosentti sata, vastaan yleensä tunnissa. Paitsi kun oon saunassa.",
+	"Opiskelin Oulun yliopistossa. Sitä ei tästä äkkiä arvais.",
+	"Vuokraisäntä vastaa aina puhelimeen. Paitsi kun oon saunassa.",
 ]
 const SANTTU_AMBIENT := [
 	"Löylyä riittää, älä säästele.", "Palju lämpiää hitaasti, mutta kunnolla.",
@@ -2968,7 +2968,7 @@ func _build_yard_extras() -> void:
 		var a := TAU * k / 8.0
 		B.mesh(self, B.sphere(0.12, 6), TUB_LOCAL + Vector3(0.2 + cos(a) * 0.45, 0.06, -3.8 + sin(a) * 0.45), Color(0.45, 0.44, 0.42))
 	_build_nuotio()
-	# Droonin alusta: sama drooni kulkee mukana Pekan kyydissä kotoa.
+	# Santun RC-helikopterin alusta.
 	DroneGame.make_pad(self, DRONE_LOCAL, 0.0)
 	# Pihatie Pekan autolta pihaan (sora).
 	var road_mat := B.shader_mat("res://shaders/ground.gdshader", {

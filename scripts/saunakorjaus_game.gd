@@ -169,7 +169,7 @@ func _status() -> String:
 			if _phase == "ovi":
 				return "Ovi roikkuu: pidä %s pohjassa nostaaksesi, %s kiinnittää kun vihreällä" % [Settings.action_key("forward"),
 					Settings.action_key("interact")]
-			return "Saranaruuvi %d / 3: pyöritä hiirtä myötäpäivään" % (_screw_i + 1)
+			return "Saranaruuvi %d / 3: pyöritä hiirtä myötäpäivään" % mini(_screw_i + 1, 3)
 	return ""
 
 

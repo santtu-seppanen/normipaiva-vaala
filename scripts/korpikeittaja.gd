@@ -113,7 +113,7 @@ func _build_still() -> void:
 	B.mesh(self, B.cyl(0.2, 0.22, 0.42, 10), Vector3(-0.9, 0.21, -0.4), Color(0.5, 0.38, 0.25))  # istumapölkky
 	body.add_child(B.box_shape(Vector3(0.7, 1.2, 0.7), Vector3(0, 0.6, 0)))
 	body.add_child(B.box_shape(Vector3(0.7, 0.6, 0.7), Vector3(1.35, 0.3, 0.15)))
-	# Savu nousee kuusikosta: näkyy kauas (ja droonilla).
+	# Savu nousee kuusikosta: näkyy kauas (ja RC-helikopterilla).
 	var smoke := CPUParticles3D.new()
 	smoke.position = Vector3(0, 1.3, 0)
 	smoke.amount = 26
