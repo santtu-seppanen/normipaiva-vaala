@@ -2515,28 +2515,28 @@ func _start_wc(mode: String) -> void:
 	g.mode = mode
 	g.drunk = _hand_shake()
 	g.kaluste = kaluste
-	g.huutelijat = _wc_huutelijat(kaluste)
+	g.huutelijat = _huutelijat(kaluste.global_position, _wc_where == "mokki")
 	g.finished.connect(_wc_result)
 	_wc_walker().visible = false
 	kaluste.add_child(g)
 	_wc_game = g
 
 
-## Vessapelin huutelijat: kuka tahansa kuulolla oleva huutelee ohjeita oven tai seinän takaa (wc_game.gd huutelijat).
-## Santtu, kun ei ole asioilla: sisällä tuvasta tai pihalta oven läpi, huussilla pihalta. Muut lähellä näkyvät hahmot
-## (Looks.make lisää ryhmään "hahmot") nimellä meta "nimi" tai nimettömänä "Joku"; enintään kolme lähintä.
-const WC_KUULUU := 25.0
-func _wc_huutelijat(kaluste: Node3D) -> Array:
+## Minipelin huutelijat (huutelu.gd; vessa, huussi, rönttöset): kuka tahansa kuulolla oleva huutelee ohjeita oven tai
+## seinän takaa. kohta = pelin paikka maailmassa, sisalla = peli on mökin sisällä. Santtu, kun ei ole asioilla: sisällä
+## tuvasta tai pihalta oven läpi, ulkona pihalta. Muut lähellä näkyvät hahmot (Looks.make lisää ryhmään "hahmot") nimellä
+## meta "nimi" tai nimettömänä "Joku"; enintään kolme lähintä.
+const HUUTO_KUULUU := 25.0
+func _huutelijat(kohta: Vector3, sisalla: bool) -> Array:
 	var out: Array = []
-	var kohta := kaluste.global_position
 	var santut: Array = [mokki.santtu, mokki_int.get("_santtu")]
 	if not arki.santtu_poissa():
-		if _wc_where == "mokki":
+		if sisalla:
 			if mokki_int.santtu_in and is_instance_valid(santut[1]):
 				out.append({"nimi": "Santtu", "paikka": (santut[1] as Node3D).global_position + Vector3(0, 1.5, 0), "mista": "tuvasta"})
 			else:
 				out.append({"nimi": "Santtu", "paikka": mokki_int.to_global(mokki_int.SANTTU_DOOR + Vector3(0, 1.6, 0)), "mista": "pihalta"})
-		elif mokki.santtu != null and mokki.santtu.is_visible_in_tree() and mokki.santtu.global_position.distance_to(kohta) < WC_KUULUU:
+		elif mokki.santtu != null and mokki.santtu.is_visible_in_tree() and mokki.santtu.global_position.distance_to(kohta) < HUUTO_KUULUU:
 			out.append({"nimi": "Santtu", "paikka": mokki.santtu.global_position + Vector3(0, 1.5, 0), "mista": "pihalta"})
 	var muut: Array = []
 	for n: Node in get_tree().get_nodes_in_group("hahmot"):
@@ -2544,7 +2544,7 @@ func _wc_huutelijat(kaluste: Node3D) -> Array:
 		if h == null or h in santut or h.has_meta("player_body") or not h.is_visible_in_tree():
 			continue
 		var d := h.global_position.distance_to(kohta)
-		if d < WC_KUULUU:
+		if d < HUUTO_KUULUU:
 			muut.append([d, h])
 	muut.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for m: Array in muut.slice(0, 3 - out.size()):
@@ -13917,25 +13917,42 @@ func _start_ampiaiset() -> void:
 
 
 ## Tiskaus tuvassa (tiski_game.gd), sisä-Santtu kommentoi.
-## Rönttösten leivonta mökin keittiössä (ronttonen_game.gd): kaulinta, täyte ja nyppy. Valmis erä (3 kpl) viedään Santulle.
+## Rönttösten leivonta mökin keittiössä (ronttonen_game.gd): kaulinta, täyte, rypytys, uuni ja voisula. Peli pelataan
+## pelimaailmassa työtason ääressä: se lisätään sisätilan lapseksi laudan kohdalle (LEIVONTA) ja saa uunin luukun
+## sisätilasta. Kävelijä piiloon pelin ajaksi (pelissä on omat kädet); kuulolla olevat huutelevat ohjeita (_huutelijat).
+var _ronttonen_game: Node3D
 func _start_ronttonen() -> void:
 	mokki_int.busy = true
 	mokki_int.walker.controls_enabled = false
+	mokki_int.walker.visible = false
 	_hud.visible = false
 	var g := RonttonenGame.new()
 	g.drunk = _hand_shake()
+	g.position = mokki_int.LEIVONTA
+	g.uuni = mokki_int.uuni
+	g.huutelijat = _huutelijat(mokki_int.to_global(mokki_int.LEIVONTA), true)
 	g.comment.connect(func(t: String) -> void: mokki_int.say(t, false))
 	g.finished.connect(func(ok: bool) -> void:
 		mokki_int.busy = false
+		mokki_int._enter_frame = Engine.get_process_frames()
 		mokki_int.walker.controls_enabled = true
+		mokki_int.walker.visible = true
 		_hud.visible = true
+		_ronttonen_game = null
 		if not ok:
 			return
+		var laatu: float = g.laatu
 		tilat.first("ronttonen", 0.1)
 		tilat.add("stressi", 0.15)
-		mielihyva = clampf(mielihyva + 10.0, 0.0, 100.0)
-		_show_message("Kolme rönttöstä uunista! Santtu ja sinä syötte ne lämpiminä kahvin kanssa.", 3.5))
-	add_child(g)
+		mielihyva = clampf(mielihyva + lerpf(6.0, 12.0, laatu), 0.0, 100.0)
+		if laatu >= 0.8:
+			_show_message("Kolme komeaa rönttöstä uunista! Santtu ja sinä syötte ne lämpiminä kahvin kanssa.", 3.5)
+		elif laatu >= 0.55:
+			_show_message("Kolme rönttöstä uunista. Vähän vinoja, mutta hyvin maistuvat kahvin kanssa.", 3.5)
+		else:
+			_show_message("Rönttöset repsottavat ja täytettä on pellilläkin. Syödyksi ne silti tulevat.", 3.5))
+	mokki_int.add_child(g)
+	_ronttonen_game = g
 
 
 ## Tiskien jälkeen, kun Santun kahvit ovat vielä viemättä (V-341): listan kahvia hän odottaa pihalla, lisähommana kahvi on
@@ -28040,6 +28057,64 @@ func _maybe_screenshot() -> void:
 			print("VESSA huussi: '%s'" % _hint.text)
 			await press.call("interact")
 			await play.call(2, 12)
+		"ronttonen":
+			# Rönttösten leivonta käyttöliittymän kautta: mökin keittiön tasolta [E], botti pelaa koko erän, tulosviesti ja
+			# palautus (kävelijä, ohjaus, HUD, kamera, uunin luukku). Vaiheet ja kädet tarkemmin: tools/testit/ronttonen.tscn.
+			walker_out.global_position = mokki.porch_pos(0.9)
+			for i in 10:
+				await get_tree().physics_frame
+			_enter_mokki()
+			mokki_int.walker.position = mokki_int.SPOTS.ronttonen[0]
+			for i in 10:  # vihje päivittyy _processissa
+				await get_tree().process_frame
+			print("RONTTONEN vihje: '%s'" % mokki_int.hint)
+			if not mokki_int.hint.contains("rönttösiä"):
+				print("TESTI VIKA rönttösten vihje ei näy tason ääressä: '%s'" % mokki_int.hint)
+			var kamera0 := get_viewport().get_camera_3d()
+			_testi_hud = true  # --nohud piilottaisi HUDin joka ruudulla: palautus tarkistetaan näkyvästä
+			_hud.visible = true
+			var videolla := OS.has_feature("movie")  # --video: keittiö ja tulosviesti näkyvät hetken ennen ja jälkeen
+			for i in (45 if videolla else 1):
+				await get_tree().process_frame
+			Input.action_press("interact")
+			await get_tree().process_frame
+			await get_tree().process_frame
+			Input.action_release("interact")
+			await get_tree().process_frame
+			var rg: Node3D = _ronttonen_game
+			if rg == null:
+				print("TESTI VIKA rönttöspeli ei auennut")
+			else:
+				rg.autopilot = true
+				rg.huuto.connect(func(nimi: String, teksti: String) -> void: print("RONTTONEN huuto %s: %s" % [nimi, teksti]))
+				print("RONTTONEN peli: kävelijä piilossa %s, HUD piilossa %s, uuni %s, huutelijat %s" % [not mokki_int.walker.visible,
+					not _hud.visible, not (rg.uuni as Dictionary).is_empty(), rg.huutelijat])
+				if mokki_int.walker.visible or (rg.uuni as Dictionary).is_empty():
+					print("TESTI VIKA rönttöspeli: kävelijä näkyy tai uuni puuttuu")
+				var kuvattu := {}
+				var guard := 0
+				while is_instance_valid(rg) and guard < 40000:
+					guard += 1
+					await get_tree().process_frame
+					if is_instance_valid(rg) and not kuvattu.has(rg._phase) and rg._t > 0.9 and rg._phase in ["kaulinta", "nypyt", "uunista", "valmis"]:
+						kuvattu[rg._phase] = true
+						await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % rg._phase))
+				for i in 5:
+					await get_tree().process_frame
+				print("RONTTONEN päättyi %s: kävelijä näkyy %s, ohjaus %s, HUD %s, varattu %s, tulos '%s'" % [not is_instance_valid(rg),
+					mokki_int.walker.visible, mokki_int.walker.controls_enabled, _hud.visible, mokki_int.busy, _msg.text.replace("\n", " | ")])
+				if is_instance_valid(rg) or not mokki_int.walker.visible or not mokki_int.walker.controls_enabled or not _hud.visible or mokki_int.busy:
+					print("TESTI VIKA rönttöspelin jälkeen tila ei palautunut")
+				if get_viewport().get_camera_3d() != kamera0:
+					print("TESTI VIKA rönttöspelin jälkeen kamera ei palautunut")
+				if absf((mokki_int.uuni.luukku as Node3D).rotation.x) > 0.01:
+					print("TESTI VIKA rönttöspelin jälkeen uunin luukku jäi auki")
+				if not _msg.text.contains("rönttöstä") and not _msg.text.contains("Rönttöset"):
+					print("TESTI VIKA rönttöspelin tulosviesti puuttuu: '%s'" % _msg.text)
+				if not ("ronttonen" in tilat.firsts):
+					print("TESTI VIKA rönttönen ei kirjautunut tehdyksi")
+				for i in (100 if videolla else 0):
+					await get_tree().process_frame
 		"vessakuvat":
 			# Vessapeli oikeilla paikoillaan (pesuhuoneen pönttö ja pihan huussi): kuva kummastakin tilasta kummallakin paikalla,
 			# jotta rajaus, valo ja seinien piilotus näkyvät oikeassa ympäristössä. Vaiheet tarkemmin: tools/testit/vessa.tscn.
