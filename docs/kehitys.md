@@ -1068,6 +1068,8 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   ne mittaamalla ja tulostaa valmiit vakiot) ja valon suunnan vaikutus `SUUNTA`-arvolla.
   OpenGL-piirrolla (selainversio) lähipuiden lehdet valaistuvat kirkkaammiksi, joten sillä on omat arvot (`SAVYTYS_GL`,
   `SAVYTYS_YLA_GL`, `SUUNTA_GL`); mittaa ne ajamalla sama testi valitsimilla `--rendering-method gl_compatibility --rendering-driver opengl3`.
+  Kuvan reunapisteet jaetaan peitolla ja läpinäkyvä osa täytetään latvuksen värillä (`kaukopuut.gd _otos`, `_levita`): muuten
+  tausta sekoittuu reunaan ja kaukaa katsotun puun ympärille tulee tumma ääriviiva.
   Kortti ei jää omaan varjoonsa: varjoa piirrettäessä se siirtyy valonsäteen suuntaan taaksepäin (`ITSEVARJO`), eikä varjo maassa siirry.
 - Karttadata: mökin ja Vaalan tiet, rakennukset, metsät ja vedet OpenStreetMapista, korkeudet Maanmittauslaitoksen 2 m korkeusmallista (CC BY 4.0). Lähteet ja päivitysohjeet: `tools/kartta/LUEMINUT.md`.
 
