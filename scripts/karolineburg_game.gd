@@ -858,7 +858,8 @@ func _take(kind: String) -> void:
 	_carry_n.scale = Vector3.ONE * ITEM_K
 	_c.add_child(_carry_n)
 	for lr: String in ["_l", "_r"]:
-		var grip: Dictionary = Ote.solve(_c, lr, 0.02)
+		var ote := {"sivuava": true}
+		var grip: Dictionary = Ote.solve(_c, lr, 0.02, ote, Ote.fit(_c, lr, 0.02, ote))
 		if not grip.is_empty():
 			_c.set_grip(lr, grip.rots)
 	Sfx.nappi("poiminta", -2.0)

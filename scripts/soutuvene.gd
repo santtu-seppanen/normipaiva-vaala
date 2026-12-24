@@ -137,7 +137,7 @@ static func tartu(ch: Node3D, airot_: Array[Node3D]) -> void:
 static func ota(ch: Node3D, lr: String, p: Vector3, akseli: Vector3, sade: float, sisaan: Vector3, sormet: Vector3, kyynar: Vector3) -> void:
 	var avain := "soutu_ote%s_%d" % [lr, roundi(sade * 10000.0)]
 	if not ch.has_meta(avain):
-		var opts := {"oblique": 0.12}
+		var opts := {"oblique": 0.12, "sivuava": true}
 		ch.set_meta(avain, Ote.solve(ch, lr, sade, opts, Ote.fit(ch, lr, sade, opts)))
 	var g: Dictionary = ch.get_meta(avain)
 	if g.is_empty():

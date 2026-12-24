@@ -20,7 +20,7 @@ const LAPA_R := 0.185
 const LAPA_KESKI := 0.25  # otteen keskeltä lavan keskelle
 const LAPA_PAKSUUS := 0.014
 const VARSI_R := 0.0165
-const OTE := {"oblique": 0.45}
+const OTE := {"oblique": 0.45, "sivuava": true}
 const PALLO_R := 0.055  # vaahtomuovipallo, vähän oikeaa isompi, jotta se näkyy
 const HZ := 240.0  # pallon radan näytteitä sekunnissa (pingis_game.gd)
 
@@ -139,7 +139,8 @@ func _init(hahmo: Node3D, x: float, katsoo: float, lapavari: Color) -> void:
 	maila = tee_maila(lapavari)
 	Ote.hold(ch, "_r", maila, VARSI_R, Vector3.ZERO, OTE)
 	_ote = Ote.solve(ch, "_r", VARSI_R, OTE, Ote.fit(ch, "_r", VARSI_R, OTE))
-	_pallokasi = Ote.solve(ch, "_l", PALLO_R * 0.9, {"oblique": 0.1}, Ote.fit(ch, "_l", PALLO_R * 0.9, {"oblique": 0.1}))
+	var pallo := {"oblique": 0.1, "sivuava": true}
+	_pallokasi = Ote.solve(ch, "_l", PALLO_R * 0.9, pallo, Ote.fit(ch, "_l", PALLO_R * 0.9, pallo))
 	_tee_avaimet()
 	_nivelavaimet()
 	aseta(x)
