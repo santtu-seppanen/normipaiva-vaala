@@ -132,7 +132,8 @@ func run() -> void:
 	g.auto = true
 	var shot_half := false
 	var t0 := Time.get_ticks_msec()
-	while g._phase == "haaste" and Time.get_ticks_msec() - t0 < 110000:
+	# Raja peliajassa: kuormitetulla koneella 110 s oikeaa aikaa riitti vain 40 s:iin peliä. Haaste päättyy itse 90 s:n kohdalla.
+	while g._phase == "haaste" and g._time < 100.0 and Time.get_ticks_msec() - t0 < 600000:
 		await _frames(4)
 		if not shot_half and g._bites >= 12:
 			shot_half = true

@@ -28,6 +28,8 @@ const MG := preload("res://scripts/mg_draw.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Sulkeis := preload("res://scripts/sulkeis.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Riemu := preload("res://scripts/riemu.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const COLS := 7
 const ROWS := 2
@@ -173,10 +175,10 @@ func _build_people() -> void:
 			su.lepo(true)
 			_sul.append(su)
 	# Komentaja (eversti) puhujanpöntössä ja valan esilukija: maastopuku ja baretti, kasvot -Z (rivistöön).
-	_komentaja = _soldier({"skin": Color(0.92, 0.75, 0.64), "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "height": 1.82, "belly": 0.45})
+	_komentaja = _soldier({"kuka": "komentaja", "skin": Color(0.92, 0.75, 0.64), "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "height": 1.82, "belly": 0.45})
 	Looks.add_beret(_komentaja, Color(0.2, 0.31, 0.16))
 	_komentaja.position = KOMENTAJA
-	_esilukija = _soldier({"skin": Color(0.95, 0.8, 0.7), "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15), "height": 1.78, "belly": 0.15})
+	_esilukija = _soldier({"kuka": "esilukija", "skin": Color(0.95, 0.8, 0.7), "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15), "height": 1.78, "belly": 0.15})
 	Looks.add_beret(_esilukija, Color(0.2, 0.31, 0.16))
 	_esilukija.position = ESILUKIJA
 	for ch: Node3D in [_komentaja, _esilukija]:
@@ -350,6 +352,7 @@ func _speak(who: Node3D, t: String, secs := 2.5) -> void:
 	_say = t
 	_say_t = secs
 	_say_who = who
+	Ilmeet.repliikki(who, t)
 
 
 func _narrate(t: String, secs := 3.0, col := Color(0.95, 0.94, 0.88)) -> void:
@@ -688,6 +691,8 @@ func _begin_loppu() -> void:
 	for k in _katsojat.size():
 		if k % 2 == 0:
 			(_katsojat[k] as Node3D).play("Idle_Talking", 0.3)
+	if g in ["Kiitettävä", "Hyvä"]:  # omaiset taputtavat; ei tuuletusta, tilaisuus on arvokas
+		Riemu.juhli(self, _katsojat, 2, 5.0 if g == "Kiitettävä" else 3.0)
 	Sfx.palaute("voitto" if g == "Kiitettävä" else "onnistuminen")
 	print("VALA loppu: pisteet %d, %s, asento %.2f, vala %.2f, tapahtumat %d/%d, horjahdukset %d" % [pisteet(), g, asento_osuus(), vala_osuus(), ok, tapahtumia,
 		horjahdukset])

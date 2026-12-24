@@ -163,6 +163,7 @@ func _k_rakenna(k: Node3D) -> void:
 	_poyta(root, k, kirppis, fk)
 	var aili_look: Dictionary = (Looks.MUMMOT[0] as Dictionary).duplicate()
 	aili_look.erase("perm")
+	aili_look["old"] = true
 	aili_look["hair"] = "Hair_Buns"
 	aili_look["hair_color"] = Color(0.6, 0.45, 0.35)
 	aili_look["kuka"] = "aili"  # kasvot (ilmeet.gd)
@@ -563,7 +564,7 @@ func aloita(kaupunki: String) -> void:
 	Vehicles.saab(auto, Color(0.95, 0.95, 0.95), "", true)
 	var kp := pp + ps * 3.6 - pd * 2.5
 	kp.y = hfun.call(kp.x, kp.z)
-	var cop := Ratsia.konstaapeli(partio, Ratsia.COP, "kangas")
+	var cop := Ratsia.konstaapeli(partio, Ratsia.PARTIO if kaupunki == "kajaani" else Ratsia.COP, "kangas")
 	cop.position = kp
 	cop.rotation.y = B.yaw_to(-ps)
 	cop.play("Idle", 0.0)

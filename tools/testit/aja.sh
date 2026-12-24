@@ -18,7 +18,7 @@
 #   toistettavat luvut, kun testi myös siementää satunnaisuuden)
 # Ympäristö: AJO_KANSIO (oletus ${TMPDIR:-/tmp}/normipaiva_ajot), GODOT_AIKARAJA (oletus 600 s), AJO_JATKA=1 (jatka
 # edellisen testiajon tallennuksesta, oletus tyhjä tallennus), AJO_RESOLUUTIO (--video, oletus 1280x720),
-# AJO_VIDEOMUOTO (--video scene: avi tai ogv; ogv = Godotin oma Theora-kirjoitin).
+# AJO_KUVANOPEUS (--video, oletus 30), AJO_VIDEOMUOTO (--video scene: avi tai ogv; ogv = Godotin oma Theora-kirjoitin).
 set -uo pipefail
 
 LOYDOT='TESTI VIKA|RAKO LÄPI|KONTAKTI JÄÄ|LÄPI .* -> |[^A-ZÄÖ]VIRHE|RISTISSÄ|EI YHTÄÄN ISTUJAA|\[[0-9]+ vikaa\]|[1-9][0-9]* vikaa|✗|JUMI \('
@@ -68,7 +68,7 @@ case "$laji" in
 		if [[ $video == 1 ]]; then
 			avi="$ulos/$nimi.${AJO_VIDEOMUOTO:-avi}"
 			export GODOT_AIKARAJA="${GODOT_AIKARAJA:-900}"
-			args=(${alku[@]+"${alku[@]}"} --path . --resolution "${AJO_RESOLUUTIO:-1280x720}" --fixed-fps 30 --write-movie "$avi" -- "--shot=$ulos/kuva.png" "--scene=$nimi" --nohud "$@")
+			args=(${alku[@]+"${alku[@]}"} --path . --resolution "${AJO_RESOLUUTIO:-1280x720}" --fixed-fps "${AJO_KUVANOPEUS:-30}" --write-movie "$avi" -- "--shot=$ulos/kuva.png" "--scene=$nimi" --nohud "$@")
 		else
 			args=(${alku[@]+"${alku[@]}"} ${kiintea[@]+"${kiintea[@]}"} --path . --resolution 1280x720 -- "--shot=$ulos/kuva.png" "--scene=$nimi" --nohud "$@")
 		fi
@@ -82,7 +82,7 @@ case "$laji" in
 			# Movie Maker: kiinteä 30 ruudun aika, .avi ajokansioon (kohtauksen tulee päättyä itse quit():iin)
 			avi="$ulos/$(basename "$polku" .tscn).avi"
 			export GODOT_AIKARAJA="${GODOT_AIKARAJA:-900}"
-			args=(${alku[@]+"${alku[@]}"} --path . --resolution 1280x720 --fixed-fps 30 --write-movie "$avi" "$polku" -- "$ulos" "$@")
+			args=(${alku[@]+"${alku[@]}"} --path . --resolution 1280x720 --fixed-fps "${AJO_KUVANOPEUS:-30}" --write-movie "$avi" "$polku" -- "$ulos" "$@")
 		else
 			args=(${alku[@]+"${alku[@]}"} ${kiintea[@]+"${kiintea[@]}"} --path . --resolution 1280x720 "$polku" -- "$ulos" "$@")
 		fi

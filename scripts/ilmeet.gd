@@ -67,6 +67,7 @@ const ILMEET := {
 const SUUN_KANAVAT := ["suu_auki", "hymy", "suu_alas", "suu_ylos", "suu_leve", "suu_irvi", "suu_torvi", "suu_rako", "huulet_auki"]
 
 const Lukko := preload("res://scripts/lukko.gd")
+const Katse := preload("res://scripts/katse.gd")
 ## Välimuistit ovat yhteisiä pääsäikeelle ja taustarakennuksen säikeelle (taustarakennus.gd: Vaalan ja Kajaanin hahmot,
 ## joilla on kasvot, rakennetaan siellä): sanakirjoja käsitellään vain Lukon kautta (lukko.gd, V-188).
 static var _data := {}  # "d" -> ilmedata (_lataa)
@@ -75,6 +76,10 @@ static var _valimuisti := {}  # avain (lähdeverkon id) -> {mesh, src, ...}: vah
 
 ## Kuplan ja puhujan suurin väli vaakasuunnassa (m): kupla on puhujan pään yllä, ja sitä lähin hahmo on puhuja.
 const KUPLA_SADE := 1.0
+const DINGO := ["dingo1", "dingo2", "dingo3", "dingo4"]  # siitari_interior.gd _band
+## Keskustelut, joissa jokaisessa puhutussa rivissä on puhujan nimi: rivi ilman nimeä on kerrontaa ("Tiina puhaltaa
+## kahviin"), eikä se liikuta kenenkään suuta.
+const NIMETYT := ["hyvastit"]
 ## Repliikin "Nimi: " -etuliitteen nimi (pienin kirjaimin) -> kasvojen tunnus tai tunnukset (sama etunimi usealla hahmolla:
 ## se, joka on ruudulla; usean joukosta lähin). Moniosaisesta nimestä kokeillaan myös viimeinen sana ja väliviivan osat
 ## ("Alokas Kemppainen", "Kirppis-Aili", "Hilma-mummo"), ks. tunnukset.
@@ -82,22 +87,22 @@ const NIMET := {
 	"santtu": "santtu", "helena": "helena", "sinikka": "sinikka", "kalle": "kalle", "korpi-kalle": "kalle",
 	"tero": ["tero", "hevari_tero"], "hevari-tero": "hevari_tero", "timo": "sivikki_timo", "sivikki-timo": "sivikki_timo",
 	"pentti": "pentti", "arto": "arto", "pekka": "pekka", "roivainen": "roivainen", "janttu": "janttu", "eila": "eila",
-	"toivo": "toivo", "maire": "maire", "marjatta": "marjatta", "dingo": "dingo", "aarne": "aarne",
+	"toivo": "toivo", "maire": "maire", "marjatta": "marjatta", "dingo": DINGO, "aarne": "aarne",
 	"raimo": ["raimo", "vero_raimo"], "sulo": "sulo", "pannu-sulo": "sulo", "katja": "katja", "sari": "sari", "reiska": "reiska",
 	"sepi": "sepi", "kake": "kake", "jani": ["jani", "tunturi_jani"], "tunturi-jani": "tunturi_jani", "tiina-mari": "tiina_mari",
-	"jere": "jere", "reijo": "reijo", "masa": "masa", "pertza": "pertza", "make": ["make_amis", "make_rumpali"], "jipe": "jipe",
+	"jere": "jere", "reijo": ["reijo", "perho_reijo"], "masa": "masa", "pertza": "pertza", "make": ["make_amis", "make_rumpali"], "jipe": "jipe",
 	"raija": "raija", "pete": ["pete", "pakoputki_pete"], "pakoputki-pete": "pakoputki_pete", "jonna": "jonna", "kimmo": "kimmo",
 	"aili": "aili", "hilma": ["hilma", "hilma_teatteri"], "hilkka": "hilkka", "jarno": "jarno", "tiina": "tiina", "jussi": "jussi",
 	"kemppainen": "kemppainen", "pöllänen": "pollanen", "kauko": "kauko", "aune": "aune", "heikkinen": "heikkinen", "joni": "joni",
 	"esa": "esa", "minttu": "minttu", "matti": "matti", "lönnrot": "lonnrot", "huotari": "huotari", "pasanen": "pasanen",
 	"korhonen": "korhonen", "kyllönen": "kyllonen", "isäntä": "isanta_kaisua", "emäntä": "emanta_kaisua", "tiffany": "tiffany"}
-## Keskusteluavain (main.gd TALKERS) -> kasvojen tunnus tai tunnukset (ryhmässä ensimmäinen puhuu rivit, joissa ei ole
-## nimeä). Tarvitaan, kun keskusteluikkuna avataan ilman hahmoa (sisätilan tiski, tutka) tai hahmoja on monta.
+## Keskusteluavain (main.gd TALKERS) -> kasvojen tunnus tai tunnukset (ryhmässä rivi, jossa ei ole nimeä, kuuluu rivin
+## mukaan jollekin paikalla olevista, ks. keskustelija). Tarvitaan, kun keskusteluikkuna avataan ilman hahmoa (sisätilan tiski, tutka) tai hahmoja on monta.
 const PUHUJAT := {
 	"santtu": "santtu", "santtu_avaimet": "santtu", "sinikka": "sinikka", "siitari_sinikka": "sinikka", "helena": "helena",
 	"kalle": "kalle", "kalle_rosvo": "kalle", "arto": "arto", "pekka": "pekka", "tero": "tero", "pentti": "pentti",
 	"roivainen": "roivainen", "poliisi": "roivainen", "janttu": "janttu", "kauppa_auto": "eila", "marjaostaja": "toivo",
-	"kirjastoauto": "maire", "vastaanotto": "marjatta", "dingo": "dingo", "kouluttaja": "raija", "bandi": "pete",
+	"kirjastoauto": "maire", "vastaanotto": "marjatta", "dingo": DINGO, "kouluttaja": "raija", "bandi": "pete",
 	"make": "make_rumpali", "videokimmo": "kimmo", "kirppisaili": "aili", "hilma": "hilma", "teinit": ["jani", "tiina_mari"],
 	"reiska": "reiska", "reiska_laituri": "reiska", "sepi": "sepi", "amis_masa": "masa", "amis_pertza": "pertza",
 	"amis_make": "make_amis", "amis_jipe": "jipe", "pilluralli": "jarno", "hyvastit": ["tiina", "jussi"], "runoviikko": "hilkka",
@@ -116,6 +121,7 @@ static var _kytketty := false
 var ch: Node3D
 var kuka := ""  # hahmon tunnus (look.kuka, esim. "santtu"): sama kuin repliikkien ääniryhmä, jos hahmolla on oma
 var rapsytys := true
+var katse := Katse.new()  # silmien suunta (katse.gd)
 var nopeus := 10.0  # ilmeen vaihtumisen nopeus (1/s)
 var puhe_t := 0.0  # puhetta jäljellä (s): suu liikkuu
 var _mis: Array = []  # [MeshInstance3D, kartta kanava -> muotoavain]
@@ -279,7 +285,7 @@ static func etuliite(teksti: String) -> String:
 
 ## Keskusteluikkunan repliikin puhuja (dialogue_box.gd): hahmo, jonka kasvot puhuvat, tai solmu sellaisenaan (ei kasvoja).
 ## Järjestys: repliikin "Nimi: " -etuliite (NIMET; ensin solmun alta, sitten kaikista), solmun ainoat kasvot,
-## keskusteluavaimen hahmo (PUHUJAT). Pelaajan kasvot eivät kelpaa: ikkunan repliikit ovat toisen hahmon.
+## keskusteluavaimen hahmo (PUHUJAT; ryhmästä puhuja vaihtuu rivin mukaan, sama rivi aina samalle). null = kerrontaa. Pelaajan kasvot eivät kelpaa: ikkunan repliikit ovat toisen hahmon.
 static func keskustelija(avain: String, solmu: Node, teksti: String) -> Node:
 	var elavat: Array = _nakyvat().filter(func(e: Node) -> bool: return e.kuka != "pelaaja")
 	if elavat.is_empty():
@@ -287,17 +293,26 @@ static func keskustelija(avain: String, solmu: Node, teksti: String) -> Node:
 	var alla: Array = []
 	if solmu != null:
 		alla = elavat.filter(func(e: Node) -> bool: return e.ch == solmu or solmu.is_ancestor_of(e.ch))
-	var nimi := etuliite(teksti)
-	if nimi != "":
-		var tn := tunnukset(nimi)
-		var n := _lahin(alla, tn, solmu)
-		if n == null:
-			n = _lahin(elavat, tn, solmu)
-		if n != null:
-			return n.ch
+	for rivi in teksti.split("\n", false):  # nimi voi olla vasta kerrontarivin jälkeen
+		var nimi := etuliite(rivi)
+		if nimi != "":
+			var tn := tunnukset(nimi)
+			var n := _lahin(alla, tn, solmu)
+			if n == null:
+				n = _lahin(elavat, tn, solmu)
+			if n != null:
+				return n.ch
+	if avain in NIMETYT:
+		return null
 	if alla.size() == 1:
 		return alla[0].ch
-	var k := _lahin(alla if not alla.is_empty() else elavat, _lista(PUHUJAT.get(avain, "")), solmu)
+	var joukko: Array = alla if not alla.is_empty() else elavat
+	var tunn := _lista(PUHUJAT.get(avain, ""))
+	if tunn.size() > 1:
+		var paikalla: Array = tunn.filter(func(id: String) -> bool: return joukko.any(func(e: Node) -> bool: return e.kuka == id))
+		if not paikalla.is_empty():
+			tunn = [paikalla[absi(teksti.strip_edges().hash()) % paikalla.size()]]
+	var k := _lahin(joukko, tunn, solmu)
 	return k.ch if k != null else solmu
 
 
@@ -413,7 +428,6 @@ static func sano_hahmo(c: Node, teksti: String) -> void:
 		ilm.sano(teksti)
 
 
-## Lisää hahmolle ilmeet (tai palauttaa aiemmin lisätyn). null, jos hahmo ei ole MPFB-hahmo.
 ## Minipelin oma kupla, joka asetetaan kerran (_say(hahmo, teksti)): hahmo sanoo repliikin heti. Ei tee mitään, jos
 ## hahmolla ei ole kasvoja tai teksti on äänitehoste (*pirr*).
 static func repliikki(c: Node, teksti: String) -> void:
@@ -424,6 +438,7 @@ static func repliikki(c: Node, teksti: String) -> void:
 		ilm.sano(teksti)
 
 
+## Lisää hahmolle ilmeet (tai palauttaa aiemmin lisätyn). null, jos hahmo ei ole MPFB-hahmo.
 static func liita(c: Node3D) -> Node:
 	var vanha := c.get_node_or_null("Ilmeet")
 	if vanha != null:
@@ -513,6 +528,7 @@ func _alusta() -> void:
 	_mis.clear()
 	_suu = null
 	_runko = ch.get("body_mi")
+	katse.liita(ch.get("skeleton"))
 	var n := KANAVAT.size()
 	if _nyt.size() != n:
 		_nyt.resize(n)
@@ -564,6 +580,23 @@ func _alusta() -> void:
 				(mi as MeshInstance3D).mesh = m
 				_lisaa(mi as MeshInstance3D)
 	_vie()
+
+
+## Hahmo katsoo tätä (hahmo, muu solmu tai paikka maailmassa), kunnes kutsutaan null: silloin se valitsee itse.
+func katso(kohde: Variant) -> void:
+	katse.kohde = kohde
+
+
+func _kaikki_hahmot() -> Array:
+	return get_tree().get_nodes_in_group(RYHMA)
+
+
+static func _puhuvat() -> Array:
+	var out: Array = []
+	for e in _elavat:
+		if is_instance_valid(e) and e.puhe_t > 0.0:
+			out.append(e.ch)
+	return out
 
 
 ## Hahmolle lisättiin tai siltä poistettiin osa, joka seuraa kasvoja (mpfb_parta.gd hahmolle).
@@ -624,9 +657,12 @@ func _process(delta: float) -> void:
 			pohja = _anim_w
 	for i in _nyt.size():
 		_nyt[i] = lerpf(_nyt[i], _hetki_w[i] if hetki_on else pohja[i], k)
+	katse.paivita(ch, delta, _kaikki_hahmot, _puhuvat)
 	if rapsytys:
 		if _rapsy_vaihe < 0.0:
 			_rapsy_odotus -= delta
+			if katse.hyppy and _rapsy_odotus < 2.5 and randf() < 0.5:
+				_rapsy_odotus = 0.0  # iso katseen siirto: silmät räpäytetään samalla
 			if _rapsy_odotus <= 0.0:
 				_rapsy_vaihe = 0.0
 		else:
@@ -660,8 +696,9 @@ func _vie() -> void:
 	var w := _nyt.duplicate()
 	var iv := nimet.find("silma_v")
 	var io := nimet.find("silma_o")
-	w[iv] = maxf(w[iv], _rapsy)
-	w[io] = maxf(w[io], _rapsy)
+	var luomi := maxf(_rapsy, clampf(-katse.suunta.y * 0.9, 0.0, 0.3))  # yläluomi seuraa alas katsovaa silmää
+	w[iv] = maxf(w[iv], luomi)
+	w[io] = maxf(w[io], luomi)
 	if puhe_t > 0.0:
 		# tavut: nopea avaus ja sulku, jonka korkeus vaihtelee hitaammin; välillä leveä, välillä suppu
 		var a := (0.5 + 0.5 * sin(_puhe_vaihe * 31.0)) * (0.55 + 0.45 * sin(_puhe_vaihe * 7.3 + 1.0))
@@ -959,25 +996,22 @@ static func _rungon_verkko(src: ArrayMesh) -> Dictionary:
 	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	for nimi: String in KANAVAT:
 		out.add_blend_shape(nimi)
-	var c1_bitit := Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
-	var c1_maski := ~(Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var c3_bitit := Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT
+	var c3_maski := ~(Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
 	for pi in pinnat.size():
 		var p: Dictionary = pinnat[pi]
 		var arr: Array = p.arr
 		var vs: PackedVector3Array = p.vs
 		var kartta: PackedInt32Array = p.kartta
-		# Suun sisäpinta varjostimelle: CUSTOM1.a (r, g, b = hyllynnän painot, character.gd _mpfb_jiggle_mesh)
-		var c1 := PackedByteArray()
-		if arr[Mesh.ARRAY_CUSTOM1] is PackedByteArray and (arr[Mesh.ARRAY_CUSTOM1] as PackedByteArray).size() == vs.size() * 4:
-			c1 = arr[Mesh.ARRAY_CUSTOM1]
-		else:
-			c1.resize(vs.size() * 4)
+		# Suun sisäpinta varjostimelle: CUSTOM3.r. Ei alfaa: OpenGL-piirto antaa puuttuvalle alfalle arvon 1 (V-601).
+		var c3 := PackedFloat32Array()
+		c3.resize(vs.size())
 		for v in vs.size():
 			if kartta[v] >= 0 and sisa[kartta[v]] == 1:
-				c1[v * 4 + 3] = 255
-		arr[Mesh.ARRAY_CUSTOM1] = c1
+				c3[v] = 1.0
+		arr[Mesh.ARRAY_CUSTOM3] = c3
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, muodot[pi], _lods(src, pi, vs.size()),
-			(src.surface_get_format(pi) & _SAILYTA & c1_maski) | c1_bitit)
+			(src.surface_get_format(pi) & _SAILYTA & c3_maski) | c3_bitit)
 		out.surface_set_material(pi, src.surface_get_material(pi))
 	_kopioi(src, out)
 	Lukko.aseta(_lahteet, out.get_instance_id(), src)

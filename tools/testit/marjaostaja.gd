@@ -48,6 +48,25 @@ func _cam(from: Vector3, at: Vector3, fov := 60.0) -> Camera3D:
 	return cam
 
 
+## Punnitus näkyy (marjavaaka.gd): ämpäri nousee lavetille ja osoitin asettuu kiloihin. Kuva nostosta ja lukemasta läheltä.
+func _punnitus(vaaka: Node3D, laji: String, kg: float) -> void:
+	while vaaka._t >= 0.0 and vaaka._t < 0.3:
+		await get_tree().process_frame
+	await _snap("punnitus_%s_nosto" % laji)
+	while vaaka.is_processing():
+		await get_tree().process_frame
+	print("MO punnitus %s: osoitin %.2f kg (odotus %.2f), ämpäri vaa'alla %s" % [laji, vaaka.naytto, kg, vaaka.ampari_vaalla()])
+	_ok(vaaka.ampari_vaalla() and absf(vaaka.naytto - kg) < 0.01 and absf(vaaka._osoitin.rotation.z + TAU * kg / vaaka.TAYSI) < 0.01, "punnitus näkyy: " + laji)
+	await _snap("punnitus_" + laji)
+	var g := vaaka.global_transform
+	var cam := _cam(g * Vector3(0.45, 1.35, 1.0), g * Vector3(0, 0.62, -0.05), 55.0)
+	await _frames(3)
+	await _snap("punnitus_%s_lahi" % laji)
+	cam.queue_free()
+	if is_instance_valid(main._ostaja_cam):
+		main._ostaja_cam.current = true
+
+
 func run() -> void:
 	var tw := 0
 	while (main.cutscene.busy or main.state != "ulkona") and tw < 600:
@@ -161,6 +180,8 @@ func run() -> void:
 		func(k): return opts.any(func(o): return o.id == "ostaja_" + k)), "valikossa perkaus ja jokainen laji")
 	await _frames(4)
 	_ok(is_instance_valid(main._ostaja_cam) and main._ostaja_cam.current, "puhekamera kojulla")
+	var vaaka: Node3D = vl.marja_punnitus
+	_ok(vaaka._ampari.visible and not vaaka.ampari_vaalla(), "ämpäri odottaa vaa'an vieressä")
 	await _snap("puhe")
 	var odota_mk := func(k: String, roska: float) -> float:
 		return snappedf(int(main.bucket[k]) * float(main.TIHEYS[k]) * main._ostaja_hinta(k) * (1.0 - roska), 0.05)
@@ -169,6 +190,7 @@ func run() -> void:
 	var saatu: float = main.money - money0
 	print("MO mustikat 2 l roskaisena: +%.2f mk (odotus %.2f)" % [saatu, m_must])
 	_ok(absf(saatu - m_must) < 0.001 and not main.bucket.has("mustikka"), "mustikat punnittu, roskat hinnasta pois")
+	await _punnitus(vaaka, "mustikka", 2.0 * float(main.TIHEYS.mustikka))
 	var clock0: float = main.clock_min
 	main._talk_choose("ostaja_perkaa")
 	print("MO perkaus: roskat %.3f, aikaa %.0f min" % [main.marja_roska, main.clock_min - clock0])
@@ -180,8 +202,10 @@ func run() -> void:
 	var m_tatti: float = odota_mk.call("herkkutatti", 0.0)
 	var m1: float = main.money
 	main._talk_choose("ostaja_puolukka")
+	await _punnitus(vaaka, "puolukka", 4.0 * float(main.TIHEYS.puolukka))
 	var m2: float = main.money
 	main._talk_choose("ostaja_kantarelli")
+	await _punnitus(vaaka, "kantarelli", 3.0 * float(main.TIHEYS.kantarelli))
 	var m3: float = main.money
 	main._talk_choose("ostaja_herkkutatti")
 	var m4: float = main.money
@@ -202,6 +226,7 @@ func run() -> void:
 	main._talk_box.close()
 	await _frames(4)
 	_ok(not is_instance_valid(main._ostaja_cam), "puhekamera pois puheen jälkeen")
+	_ok(not vaaka._ampari.visible and vaaka._osoitin.rotation.z == 0.0, "vaaka tyhjä puheen jälkeen")
 	main.bucket = bucket0
 	main.marja_roska = roska0
 	print("MO valmis, vikoja %d" % vikoja)

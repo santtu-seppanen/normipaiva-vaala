@@ -23,6 +23,7 @@ const TYYLIT := {
 	"leukaparta": {"alue": "leuka", "poski": 0.006, "leuka": 0.016, "viikset": 0.007, "karvoja": 700, "lev": 0.0014, "osia": 3},  # pukinparta ilman viiksiä
 	"viikset": {"alue": "viikset", "poski": 0.0, "leuka": 0.0, "viikset": 0.012, "karvoja": 420, "lev": 0.0016, "osia": 3},
 	"mursu": {"alue": "viikset", "poski": 0.0, "leuka": 0.0, "viikset": 0.022, "karvoja": 560, "lev": 0.0020, "osia": 4},
+	"tuuhea mursu": {"alue": "viikset", "poski": 0.0, "leuka": 0.0, "viikset": 0.031, "karvoja": 980, "lev": 0.0021, "osia": 5},  # ylähuuli peitossa (Joni)
 	"chaplin": {"alue": "hammasharja", "poski": 0.0, "leuka": 0.0, "viikset": 0.010, "karvoja": 360, "lev": 0.0012, "osia": 3},
 }
 const POHJA := 0.45  # pohjan korkeus karvan pituudesta

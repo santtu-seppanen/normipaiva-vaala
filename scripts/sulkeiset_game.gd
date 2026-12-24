@@ -29,6 +29,7 @@ const MG := preload("res://scripts/mg_draw.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Sulkeis := preload("res://scripts/sulkeis.gd")
 const Osasto := preload("res://scripts/sulkeis_osasto.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const N := 8
 const ME := 5  # pelaajan paikka rivissä (0 = vasen reuna kouluttajasta katsoen oikealla)
@@ -188,7 +189,7 @@ func _ready() -> void:
 			su.asento(true)
 			su.ota_ase("olalla")
 		su.lepo(true)
-	_kersantti = Looks.make(self, Sotilas.look({"skin": Color(0.92, 0.75, 0.64), "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15),
+	_kersantti = Looks.make(self, Sotilas.look({"kuka": "kersantti", "skin": Color(0.92, 0.75, 0.64), "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15),
 		"height": 1.84, "belly": 0.2}))
 	Sotilas.dress(_kersantti, false, false)
 	Looks.add_beret(_kersantti, Color(0.2, 0.31, 0.16))
@@ -255,6 +256,7 @@ func _after(t: float, f: Callable) -> void:
 func _kersantti_say(t: String, secs := 2.5) -> void:
 	_say = t
 	_say_t = secs
+	Ilmeet.repliikki(_kersantti, t)
 
 
 func _narrate(t: String, secs := 3.0) -> void:
@@ -585,7 +587,7 @@ const LUUTNANTTI_AT := Vector3(-4.6, 0, 3.2)  # rivin oikean sivustan edessä
 func _luutnantti_tulee() -> void:
 	if _luutnantti != null:
 		return
-	_luutnantti = Looks.make(self, Sotilas.look({"skin": Color(0.96, 0.8, 0.7), "hair": "Hair_Buzzed", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.82, "belly": 0.1}))
+	_luutnantti = Looks.make(self, Sotilas.look({"kuka": "luutnantti", "skin": Color(0.96, 0.8, 0.7), "hair": "Hair_Buzzed", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.82, "belly": 0.1}))
 	Sotilas.dress(_luutnantti, false, false)
 	_luutnantti.position = Vector3(-10.5, 0, 5.0)
 	_luutnantti.rotation.y = _yaw_kohti(_luutnantti.position, LUUTNANTTI_AT)
@@ -601,6 +603,7 @@ var _l_say_t := 0.0
 
 func _luutnantin_puhe(t: String) -> void:
 	_l_say = t
+	Ilmeet.repliikki(_luutnantti, _l_say)
 	_l_say_t = 2.4
 
 

@@ -11,6 +11,8 @@ extends Node3D
 ## seinää vasten). Sisään vain hotellin omasta ovesta (main.gd "hotelli"), baarista ei ole käyntiä hotelliin.
 
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -429,6 +431,17 @@ func to_stage() -> void:
 		_singing = 0.01
 
 
+## Laulupelin (laulu_game.gd) näyttämö: laulajan paikka, katto kuvan ajaksi ([koko, paikka, tummennus]), laulajan kuva ja
+## kuva saliin ([kamera, katse, fov]) ja karaokeruutu. Lavalla olevat muut kääntyvät hekin saliin päin.
+func laulu_paikka() -> Dictionary:
+	for c: Node3D in lavalla + ([helena] if _helena_lavalla and helena != null else []):
+		c.rotation.y = B.yaw_to(Vector3(1, 0, -0.15))
+	return {"kohta": Vector3(-6.12, 0.35, 3.0), "mikki": Vector3(-5.5, 0, 3.0), "ruutu": _screen, "huuto": "SIITARI RAIKUU!",
+		"katto": [[Vector3(16.2, 0.1, 11.2), Vector3(0, 3.05, 0), 0.0], [Vector3(16.2, 2.5, 0.1), Vector3(0, 1.8, 5.55), 0.3]],
+		"kuva": [Vector3(-3.6, 1.95, 4.45), Vector3(-5.95, 1.42, 3.05), 40.0],
+		"sali": [Vector3(-7.3, 2.35, 4.35), Vector3(-1.6, 0.35, 0.6), 58.0]}
+
+
 ## Yleisö mukaan karaoken hurmokseen (laulu_game.gd) tai takaisin paikoilleen: Sinikka tanssii, pöydät huutavat.
 func yleiso_mukana(on: bool) -> void:
 	_sinikka.play("Dance" if on else "Idle", 0.3)
@@ -541,9 +554,7 @@ func _build_bar() -> void:
 	for shelf in 2:
 		var y := 1.45 + shelf * 0.55
 		B.mesh(self, B.boxm(Vector3(6.6, 0.04, 0.3)), Vector3(-3.5, y, -HALF.y + 0.25), Color(0.2, 0.12, 0.07))
-		for i in 22:
-			var col: Color = [Color(0.2, 0.45, 0.2), Color(0.55, 0.3, 0.1), Color(0.85, 0.85, 0.9), Color(0.4, 0.1, 0.1), Color(0.8, 0.6, 0.2)][(i * 7 + shelf) % 5]
-			B.mesh(self, B.cyl(0.04, 0.05, 0.3, 8), Vector3(-6.6 + i * 0.29, y + 0.17, -HALF.y + 0.25), col)
+		Juomat.baaririvi(self, Vector3(-6.7, y + 0.02, -HALF.y + 0.27), Vector3(-0.3, y + 0.02, -HALF.y + 0.27), 0.0, 71 + shelf)
 	_solid(Vector3(2.0, 0.9, 0.6), Vector3(-6.8, 0.45, -5.0), Color(0.5, 0.5, 0.52))  # kylmiö
 	# Pajatso ja jukeboksi oven puolella.
 	_build_pajatso(Vector3(6.6, 0, -5.0))
@@ -843,9 +854,11 @@ func lavalle(looks: Array) -> void:
 ## Pitsahaasteen sankaritaulu takaseinällä hedelmäpelin ja jukeboksin välissä (pitsa_game.gd, main.gd päivittää).
 var _pitsa_taulu: Node3D
 var _pitsa_text := ["1.12", "Rane"]
+var _pitsa_kuva := false  # pelaajan polaroid taulun alla (voitettu haaste)
 
 
-func set_pitsa_taulu(aika: float, nimi: String) -> void:
+func set_pitsa_taulu(aika: float, nimi: String, kuva := false) -> void:
+	_pitsa_kuva = kuva
 	_pitsa_text = ["%d.%02d" % [floori(aika / 60.0), floori(fmod(aika, 60.0))], nimi]
 	if built:
 		_build_pitsa_taulu()
@@ -859,12 +872,25 @@ func _build_pitsa_taulu() -> void:
 	var plate := B.sign_plate(_pitsa_taulu, "PITSAHAASTE\nperhepitsa 1,5 min\nENNÄTYS %s  %s" % _pitsa_text,
 		Color(0.12, 0.1, 0.08), Color(1.0, 0.85, 0.4), 0.1, 18, Color(0.75, 0.2, 0.12))
 	plate.position = Vector3(3.0, 1.66, -HALF.y + 0.12)  # SIITARI-kyltin alla (kyltti y 2,0..2,7)
-	# Polaroidit sankareista taulun alla (valkoinen kehys, ruskeasävyinen kuva).
-	for i in 4:
-		var px := 2.6 + i * 0.27
-		B.mesh(_pitsa_taulu, B.boxm(Vector3(0.2, 0.24, 0.01)), Vector3(px, 1.22, -HALF.y + 0.11), Color(0.96, 0.95, 0.92))
-		B.mesh(_pitsa_taulu, B.boxm(Vector3(0.18, 0.17, 0.012)), Vector3(px, 1.25, -HALF.y + 0.118),
-			Color(0.55, 0.4, 0.3).lerp(Color(0.8, 0.55, 0.35), i * 0.25))
+	# Polaroidit sankareista taulun alla (tools/pitsa_polaroidit.gd): neljä vanhaa sankaria ja pelaaja, kun hän on
+	# voittanut haasteen.
+	var kuvat := StandardMaterial3D.new()
+	kuvat.albedo_texture = load("res://assets/pitsa_polaroidit.png")
+	kuvat.roughness = 0.35
+	for i in 5 if _pitsa_kuva else 4:
+		var kehys := B.mesh(_pitsa_taulu, B.boxm(Vector3(0.2, 0.24, 0.006)), Vector3(2.5 + i * 0.25, 1.22, -HALF.y + 0.11), Color(0.96, 0.95, 0.92),
+			Vector3(0, 0, [2.0, -3.0, 1.0, -1.5, 3.5][i]))
+		var kuva := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.18, 0.17)
+		kuva.mesh = q
+		var m := kuvat.duplicate() as StandardMaterial3D
+		m.uv1_scale = Vector3(0.2, 1, 1)
+		m.uv1_offset = Vector3(0.2 * i, 0, 0)
+		kuva.material_override = m
+		kuva.position = Vector3(0, 0.02, 0.004)
+		kehys.add_child(kuva)
+		B.mesh(kehys, B.sphere(0.006), Vector3(0, 0.108, 0.005), [Color(0.8, 0.1, 0.1), Color(0.1, 0.3, 0.8), Color(0.9, 0.75, 0.1), Color(0.1, 0.6, 0.2), Color(0.8, 0.1, 0.1)][i])
 
 
 func _build_tables() -> void:
@@ -883,7 +909,9 @@ func _build_tables() -> void:
 		body.add_child(cs)
 		add_child(body)
 		# Kahvikupit ja tuopit pöydälle.
-		B.mesh(self, B.cyl(0.04, 0.035, 0.14, 8), t + Vector3(0.2, 0.85, 0.1), Color(0.95, 0.8, 0.3))
+		var lasi := Juomalasit.poytaan(roundi(t.x * 3.0 + t.z * 5.0))
+		lasi.position = t + Vector3(0.2, 0.775, 0.1)
+		add_child(lasi)
 		B.mesh(self, B.cyl(0.045, 0.04, 0.08, 8), t + Vector3(-0.2, 0.82, -0.1), Color(0.95, 0.95, 0.95))
 	for ch in [Vector3(2.0, 0, 3.4), Vector3(3.6, 0, 3.4), Vector3(2.0, 0, 1.8), Vector3(3.6, 0, 1.8), Vector3(4.4, 0, 2.6),
 			Vector3(3.6, 0, -1.1), Vector3(3.6, 0, -2.7), Vector3(0.6, 0, 0.6)]:
@@ -1092,10 +1120,14 @@ func _build_room_12() -> void:
 	B.mesh(_tv, B.boxm(Vector3(0.55, 0.42, 0.02)), Vector3(0, 0, 0.26), Color(0.1, 0.2, 0.18))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
-	for k in 9:  # pullot
-		var p := Vector3(rng.randf_range(1.2, 8.4), 0.08, rng.randf_range(-5.4, 5.4))
-		B.mesh(self, B.cyl(0.05, 0.05, 0.28, 8), _hp(p), [Color(0.2, 0.45, 0.2), Color(0.45, 0.3, 0.1), Color(0.85, 0.85, 0.9)][k % 3],
-			Vector3(90, rng.randf() * 360.0, 0))
+	var tyhjat := []
+	var tp := []
+	for k in 9:  # tyhjät pullot lattialla
+		var laji: String = ["pullo:lapin_kuuma", "viina:kossu", "viini:viini", "pullo:koffi", "viski:viski"][k % 5]
+		tyhjat.append(laji)
+		var p := Vector3(rng.randf_range(1.2, 8.4), 0.0, rng.randf_range(-5.4, 5.4))
+		tp.append(Juomat.maassa(laji, _hp(p), rng.randf() * TAU, rng.randf() * TAU))
+	Juomat.hylly(self, tyhjat, tp, {"auki": true, "taso": 0.0, "seg": 24})
 	for k in 30:  # höyhenet
 		_hmesh(Vector3(0.06, 0.01, 0.03), Vector3(rng.randf_range(1.5, 8.5), 0.02, rng.randf_range(-4.5, 4.5)), Color.WHITE,
 			Vector3(0, rng.randf() * 180.0, 0))
@@ -1118,7 +1150,7 @@ func _build_room_12() -> void:
 	var spots_b := [[Vector3(4.6, 0, -0.8), "Dance"], [Vector3(6.6, 0, 1.2), "Punch_Cross"], [Vector3(3.2, 0, 1.0), "Dance"],
 		[Vector3(6.4, 0, -2.0), "Idle_Talking"]]
 	for i in 4:
-		var c := Looks.make(self, {"kuka": "dingo", "shirt": Color(0.06, 0.06, 0.07) if i != 2 else Color(0.95, 0.95, 0.95),
+		var c := Looks.make(self, {"kuka": "dingo%d" % (i + 1), "shirt": Color(0.06, 0.06, 0.07) if i != 2 else Color(0.95, 0.95, 0.95),
 			"pants": Color(0.92, 0.92, 0.9) if i % 2 == 0 else Color(0.25, 0.3, 0.45), "shoes": Color(0.9, 0.9, 0.9),
 			"hair": "Hair_Long", "hair_color": hair[i], "height": 1.76 + i * 0.03, "bulk": -0.4})
 		c.position = _hp(spots_b[i][0])

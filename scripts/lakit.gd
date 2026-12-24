@@ -19,6 +19,7 @@ const KOPAT := {
 	"nimismies": {"kangas": Color(0.07, 0.085, 0.17), "nauha": Color(0.035, 0.04, 0.07), "tere": Color(0.8, 0.62, 0.2), "punos": Color(0.8, 0.62, 0.2), "merkki": "poliisi"},
 	"soittokunta": {"kangas": Color(0.45, 0.48, 0.47), "nauha": Color(0.3, 0.32, 0.32), "tere": Color(0.72, 0.74, 0.74), "punos": Color(0.75, 0.76, 0.78), "merkki": "kokardi"},
 	"kapteeni": {"kangas": Color(0.93, 0.93, 0.91), "nauha": Color(0.03, 0.035, 0.06), "tere": Color(0.93, 0.93, 0.91), "punos": Color(0.8, 0.62, 0.2), "merkki": "ankkuri"},
+	"konnari": {"kangas": Color(0.06, 0.08, 0.2), "nauha": Color(0.45, 0.07, 0.08), "tere": Color(0.8, 0.62, 0.2), "punos": Color(0.8, 0.62, 0.2), "merkki": "kokardi"},
 	"laskumies": {"kangas": Color(0.1, 0.11, 0.14), "nauha": Color(0.05, 0.055, 0.07), "tere": Color(0.1, 0.11, 0.14), "punos": Color(0.05, 0.05, 0.05), "merkki": "", "pehmea": true},
 }
 
@@ -692,6 +693,131 @@ static func huopahattu(c: Node3D, vari: Color, k := 1.0) -> Node3D:
 			u.runko([[0.0, 0.0205, 0.0065, 0.0], [0.004, 0.0215, 0.0055, 0.003], [0.016, 0.0235, 0.0035, 0.0035], [0.019, 0.022, 0.005, 0.0015]].map(func(o: Array) -> Array: return [o[0] * sx + 0.012, o[1], o[2], o[3]]),
 				_kangas(vari.darkened(0.65)), 10, 2.6, rx + 0.0065)
 		return u.verkko())
+
+
+# --- Laavun porukan päähineet (porukan_asu.gd) ---------------------------------------------------------------------------
+
+static func _pinta_aine(laji: int, vari: Color, vari2: Color, karheus: float, raja := 0.0) -> ShaderMaterial:
+	return load("res://scripts/porukan_varusteet.gd")._aine(laji, vari, vari2, karheus, raja)
+
+
+## Jonin tweed-lätsä: kahdeksan kiilaa, laki valuu eteen lyhyen lipan päälle ja nappi keskellä.
+static func latsa(c: Node3D) -> Node3D:
+	var s := _sovita(c, 0.072, 0.0075, 7.0)
+	return _pue(c, "Latsa", "tweed", s, func() -> ArrayMesh:
+		var u := Muoto.new()
+		var rx := float(s.rx)
+		var rz := float(s.rz)
+		var tweed := _pinta_aine(6, Color(0.34, 0.30, 0.20), Color(0.115, 0.115, 0.075), 0.95, 0.012)
+		var laki := float(s.d) + 0.013
+		var k2 := func(th: float) -> float: return pow(0.5 + 0.5 * cos(th), 2.0)
+		# Rengas: lisa = levennys sivuille ja taakse, etu = lisäksi eteen, y sivuilla ja y edessä.
+		var ren := func(q: float, lisa: float, etu: float, y0: float, y1: float) -> PackedVector3Array:
+			return _rengas(func(th: float) -> Vector2: return Vector2(rx + lisa, rz + lisa * 0.8 + etu * float(k2.call(th))) * q,
+				func(th: float) -> float: return lerpf(y0, y1, float(k2.call(th))) + 0.0010 * sin(th * 5.0 + 0.6) * smoothstep(0.0, 0.02, lisa), 48)
+		var osat := [ren.call(1.0, 0.0002, 0.0, 0.0, 0.0), ren.call(1.0, 0.0012, 0.0, 0.0, 0.0), ren.call(1.0, 0.0030, 0.004, 0.006, 0.0050),
+			ren.call(1.0, 0.0110, 0.022, 0.016, 0.0060), ren.call(1.0, 0.0185, 0.038, 0.026, 0.0085), ren.call(1.0, 0.0215, 0.044, 0.034, 0.0125),
+			ren.call(1.0, 0.0205, 0.043, 0.041, 0.0180)]
+		for i in 12:  # laki: reunalta keskelle, edestä loivasti nouseva
+			var t := (i + 1) / 12.0
+			var q := maxf(1.0 - pow(t, 1.35), 0.004)
+			var nousu := sin(t * PI * 0.5)
+			osat.append(ren.call(q, 0.0205, 0.043, lerpf(0.041, laki, pow(nousu, 0.8)), lerpf(0.018, laki, pow(nousu, 1.05))))
+		u.loft(osat, tweed, false, 65.0)
+		_lippa(u, rx + 0.001, rz + 0.001, 0.056, 62.0, 0.24, tweed)
+		u.sorvi(Vector3(0, laki - 0.001, 0), Vector3.UP, [Vector2(0.0092, 0.0), Vector2(0.0096, 0.0022), Vector2(0.0070, 0.0046), Vector2(0.0, 0.0056)], tweed, 14, 60.0)
+		# Vuori ja hikinauha alhaalta katsottuna.
+		u.loft([ren.call(1.0, 0.0002, 0.0, 0.0, 0.0), ren.call(1.0, 0.0018, 0.0, 0.020, 0.018)], _kangas(Color(0.05, 0.045, 0.04)), false)
+		return u.verkko())
+
+
+## Esan erähattu: pehmeä huopahattu, etulaki nipistetty, aaltoileva lieri, punottu nahkanauha, metson sulka ja perho.
+static func erahattu(c: Node3D) -> Node3D:
+	var s := _sovita(c, 0.084, 0.0085, 6.0, 2.0)
+	return _pue(c, "Erahattu", "huopa", s, func() -> ArrayMesh:
+		var u := Muoto.new()
+		var rx := float(s.rx)
+		var rz := float(s.rz)
+		var huopa := _pinta_aine(7, Color(0.215, 0.175, 0.098), Color(0.145, 0.105, 0.055), 0.97, 0.027)
+		var laki := maxf(float(s.d) + 0.030, 0.108)
+		# Lieri: sivut nousevat, etu ja taka laskevat, käytössä syntynyt epätasaisuus.
+		var aalto := func(th: float) -> float: return 0.30 * pow(sin(th), 2.0) - 0.20 * pow(cos(th), 2.0) + 0.05 * sin(3.0 * th + 1.1) + 0.03 * sin(5.0 * th)
+		var ren := func(l: float, y: float) -> PackedVector3Array:
+			return _rengas(func(th: float) -> Vector2: return Vector2.ONE * l * (1.0 + 0.10 * cos(th)) + Vector2(rx, rz),
+				func(th: float) -> float: return y + maxf(l, 0.0) * float(aalto.call(th)) * smoothstep(0.0, 0.03, l), 56)
+		u.loft([ren.call(0.0002, 0.0), ren.call(0.004, 0.0), ren.call(0.016, 0.0002), ren.call(0.030, 0.0005), ren.call(0.044, 0.0010), ren.call(0.054, 0.0016), ren.call(0.0565, 0.0026),
+			ren.call(0.0560, 0.0046), ren.call(0.0535, 0.0052), ren.call(0.044, 0.0044), ren.call(0.030, 0.0038), ren.call(0.016, 0.0042), ren.call(0.007, 0.0062), ren.call(0.0028, 0.0100)], huopa, false, 70.0)
+		var osat := []
+		for i in 20:  # kupu: nipistys edestä ja painuma pituussuuntaan
+			var a := lerpf(0.0, PI * 0.5, i / 19.0)
+			var q := maxf(pow(cos(a), 0.40), 0.003)
+			var nou := pow(sin(a), 0.96)
+			osat.append(_rengas(func(th: float) -> Vector2:
+					var nip := 0.17 * pow(maxf(cos(th * 1.0), 0.0), 1.0) * pow(absf(sin(th)), 0.8) * smoothstep(0.35, 0.95, nou)
+					return Vector2((rx + 0.0025) * (1.0 - nip) * (1.0 - 0.07 * nou), (rz + 0.0025) * (1.0 - 0.05 * nou)) * q,
+				func(th: float) -> float:
+					var x := sin(th) * q
+					var z := cos(th) * q
+					var vako := 0.024 * exp(-pow(x / 0.30, 2.0)) * smoothstep(1.0, 0.72, q) * (0.75 + 0.25 * z)
+					return 0.005 + (laki - 0.005) * nou * (1.0 + 0.035 * z) - vako * smoothstep(0.5, 0.95, nou), 56))
+		u.loft(osat, huopa, false, 70.0)
+		u.loft([ren.call(0.0002, 0.0), ren.call(0.0012, 0.028)], _kangas(Color(0.10, 0.06, 0.035)), false)  # hikinauha
+		# Nahkanauha: kaksi punosta ja solmu vasemmalla.
+		var na: Material = load("res://scripts/porukan_varusteet.gd").nahka(Color(0.20, 0.090, 0.036))
+		for vaihe: float in [0.0, PI]:
+			var pol := []
+			for i in 57:
+				var th := TAU * i / 56.0
+				var pu := sin(th * 14.0 + vaihe)
+				var l := 0.0062 + 0.0012 * cos(th * 14.0 + vaihe)
+				pol.append(Vector3(sin(th) * (rx + l), 0.0190 + 0.0034 * pu, -cos(th) * (rz + l)))
+			u.putki(pol, 0.0031, na, 6, 2, false)
+		var kylki := Vector3(-(rx + 0.0085), 0.0190, 0.006)
+		u.sorvi(kylki + Vector3(0.002, 0, 0), Vector3.LEFT, [Vector2(0.0064, 0.0), Vector2(0.0060, 0.0040), Vector2(0.0, 0.0056)], na, 12)
+		for e: Array in [[-0.010, -0.018], [0.009, -0.020]]:  # nauhan päät
+			u.putki([kylki, kylki + Vector3(-0.004, -0.004, float(e[0]) * 0.6), kylki + Vector3(-0.010, float(e[1]) + 0.012, float(e[0]) * 1.5)], 0.0021, na, 5)
+		# Perho: koukku, punainen runko ja vaalea siipi.
+		var pk := kylki + Vector3(0.0, 0.004, -0.034)
+		var teras := _metalli(Color(0.75, 0.72, 0.62))
+		u.putki([pk + Vector3(-0.002, 0.004, 0.010), pk + Vector3(-0.004, 0.002, -0.004), pk + Vector3(-0.006, -0.006, -0.009), pk + Vector3(-0.005, -0.011, -0.003), pk + Vector3(-0.004, -0.007, 0.002)], 0.0007, teras, 5)
+		u.putki([pk + Vector3(-0.003, 0.0044, 0.009), pk + Vector3(-0.0045, 0.0030, -0.003)], 0.0022, _kangas(Color(0.62, 0.05, 0.04)), 7)
+		for i in 7:
+			var a := lerpf(-0.7, 0.7, i / 6.0)
+			u.tanko(pk + Vector3(-0.004, 0.0044, 0.008), pk + Vector3(-0.008 - 0.004 * cos(a * 2.0), 0.0060 + 0.012 * sin(a), 0.017), 0.0005, _kangas(Color(0.78, 0.70, 0.48)), 0.0003, 4)
+		var m := u.verkko()
+		_sulka(m, kylki + Vector3(-0.0015, -0.002, 0.006), Vector3(-0.16, 0.86, 0.60).normalized(), 0.150, 0.0125)
+		_sulka(m, kylki + Vector3(-0.0030, -0.002, 0.003), Vector3(-0.30, 0.94, 0.30).normalized(), 0.098, 0.0105)
+		return m)
+
+
+## Sulka verkon omaksi pinnaksi: taipuisa lehti, UV.x = -1..1 poikki ja UV.y = 0..1 tyvestä kärkeen.
+static func _sulka(m: ArrayMesh, tyvi: Vector3, suunta: Vector3, pituus: float, puolilev: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var sivu := suunta.cross(Vector3.LEFT).normalized()
+	var ulos := sivu.cross(suunta).normalized()
+	var piste := func(i: int, j: int) -> Array:
+		var f := i / 16.0
+		var x := j / 2.0 - 1.0
+		var lev := puolilev * pow(sin(PI * clampf(0.06 + 0.93 * f, 0.0, 1.0)), 0.55) * smoothstep(0.02, 0.16, f) + 0.0006
+		var taipuma := sivu * (0.10 * pituus * f * f) + ulos * (0.0025 * (1.0 - x * x) - 0.05 * pituus * f * f)
+		return [tyvi + suunta * pituus * f + taipuma + sivu * lev * x, Vector2(x, f)]
+	for puoli in 2:
+		for i in 16:
+			for j in 4:
+				var a: Array = piste.call(i, j)
+				var b: Array = piste.call(i, j + 1)
+				var cc: Array = piste.call(i + 1, j + 1)
+				var d: Array = piste.call(i + 1, j)
+				for p: Array in ([a, b, cc, a, cc, d] if puoli == 0 else [a, cc, b, a, d, cc]):
+					st.set_uv(p[1])
+					st.set_smooth_group(puoli)
+					st.add_vertex((p[0] as Vector3) + ulos * (0.0002 if puoli == 0 else -0.0002))
+	st.generate_normals()
+	var arr := st.commit_to_arrays()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m.surface_set_material(m.get_surface_count() - 1, _pinta_aine(8, Color(0.055, 0.050, 0.050), Color(0.46, 0.40, 0.30), 0.7))
 
 
 # --- Sotilaan päähineet ja kaksikolkka ----------------------------------------------------------------------------------

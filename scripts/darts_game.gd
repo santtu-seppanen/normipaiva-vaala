@@ -14,7 +14,10 @@ extends Node3D
 
 signal finished(total: int, santtu: int)
 
+const Roiskeet := preload("res://scripts/roiskeet.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 
 ## Sektorit ylhäältä myötäpäivään.
 const ORDER := [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]
@@ -62,6 +65,7 @@ var _phase := "aim"  # aim | fly | pause | end
 var _pause_t := 0.0
 var _santtu := 0
 var _saved_cam := []
+var _santtu_ennen := []  # Santun solmu, paikka ja animaatio ennen loppukuvaa
 var beers := 0  # juodut kaljat (main.gd kirjaa tiloihin)
 var _drunk_target := 0.0
 var _drink_t := 0.0
@@ -116,6 +120,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if not _santtu_ennen.is_empty() and is_instance_valid(_santtu_ennen[0]):
+		_santtu_ennen[0].transform = _santtu_ennen[1]
+		_santtu_ennen[0].play(_santtu_ennen[2], 0.0)
 	CamCtl.need_mouse = false
 	if Touch.active:
 		Touch.look.disconnect(_move_aim)
@@ -232,20 +239,13 @@ func _update_cam() -> void:
 		pitch += 0.3 * k
 		_bottle.position = Vector3(0.1 - 0.06 * k, -0.24 + 0.13 * k, -0.34)
 		_bottle.rotation = Vector3(-0.2 + 1.15 * k, 0, -0.3 * (1.0 - k))
+		Juomat.aseta_taso(_bottle, 1.0 - 0.95 * smoothstep(0.25, 0.8, _drink_t / DRINK_TIME))
 	_cam.transform = Transform3D(_cam_base.basis * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.FORWARD, roll), _cam_base.origin)
 
 
-## Ruskea kaljapullo (0,33 l) lähikuvaan: runko, olka, kaula, kultainen korkki ja vaalea etiketti.
+## Avattu kaljapullo lähikuvaan; juoma vähenee juodessa (_update_cam).
 func _bottle_mesh() -> Node3D:
-	var n := Node3D.new()
-	var glass := Color(0.36, 0.2, 0.06)
-	B.mesh(n, B.cyl(0.031, 0.031, 0.13, 20), Vector3(0, 0.065, 0), glass)
-	B.mesh(n, B.cyl(0.013, 0.031, 0.04, 20), Vector3(0, 0.15, 0), glass)
-	B.mesh(n, B.cyl(0.013, 0.013, 0.05, 16), Vector3(0, 0.195, 0), glass.lightened(0.08))
-	B.mesh(n, B.cyl(0.0145, 0.0145, 0.012, 16), Vector3(0, 0.224, 0), Color(0.8, 0.66, 0.2))
-	B.mesh(n, B.cyl(0.0318, 0.0318, 0.06, 20), Vector3(0, 0.07, 0), Color(0.92, 0.88, 0.72))
-	B.mesh(n, B.cyl(0.0322, 0.0322, 0.012, 20), Vector3(0, 0.085, 0), Color(0.75, 0.1, 0.08))
-	return n
+	return Juomat.tee("pullo:kontio", {"auki": true, "taso": 1.0, "seg": 40})
 
 
 ## Huojunta: hengitys ja käden vapina, humalassa moninkertainen, keskittyessä pieni.
@@ -292,6 +292,8 @@ func _update_flight(delta: float) -> void:
 	_rounds[_round] += res[0]
 	Sfx.play("step_wood" if res[0] > 0 else "step_grass", -4.0, 1.6)
 	_say(res[1], 1.6)
+	if res[0] > 0:  # sisalia pölähtää osumakohdasta
+		Roiskeet.polly3d(self, to, Color(0.75, 0.62, 0.42), 7, 0.6, 0.008, false, -3.0, 0.5)
 	_dart += 1
 	if _dart >= _darts():
 		_phase = "pause"
@@ -377,11 +379,36 @@ func _end(quit: bool) -> void:
 	else:
 		_say("Yhteensä %d, Santtu %d. Santtu vei tällä kertaa." % [total, _santtu], 3.0)
 		Sfx.palaute("havio")
-	get_tree().create_timer(2.8 if not quit else 0.8).timeout.connect(func() -> void:
+	if not quit:
+		_santtu_kuvaan(total)
+	get_tree().create_timer(3.8 if not quit else 0.8).timeout.connect(func() -> void:
 		CamCtl.yaw = _saved_cam[0]
 		CamCtl.pitch = _saved_cam[1]
 		finished.emit(-1 if quit else total, _santtu)
 		queue_free())
+
+
+## Loppukuva: Santtu seisoo taulun vieressä, ja kamera loittonee niin, että tikat ja hän mahtuvat kuvaan. Voittanut Santtu
+## tuulettaa, hävinnyt taputtaa.
+func _santtu_kuvaan(total: int) -> void:
+	var talo := get_parent()
+	if talo == null or not talo.has_method("watcher_node"):
+		return
+	var s: Node3D = talo.watcher_node("santtu")
+	if s == null or not s.is_visible_in_tree():
+		return  # Santtu on asioilla
+	_santtu_ennen = [s, s.transform, s.current()]
+	var eye := _cam_base.origin
+	var p := Vector3(board_center.x + 1.0, 0.0, board_center.z - 0.35)
+	var maa: float = talo.call("h", p.x, p.z) if talo.has_method("h") else board_center.y - 1.5
+	p.y = maa
+	s.position = p
+	s.rotation = Vector3(0, B.yaw_to(Vector3(eye.x - p.x, 0, eye.z - p.z)), 0)
+	s.play("Idle", 0.0)
+	_cross.visible = false
+	_cam_base = Transform3D(Basis.looking_at(Vector3(board_center.x + 0.55, maa + 1.15, board_center.z) - eye, Vector3.UP), eye)
+	create_tween().tween_property(self, "_base_fov", rad_to_deg(2.0 * atan(1.12 / absf(board_center.z - eye.z))), 0.5).set_trans(Tween.TRANS_SINE)
+	Riemu.juhli(self, [s], 2 if total > _santtu else (3 if total < _santtu else 1), 3.2)
 
 
 func _dart_mesh() -> Node3D:

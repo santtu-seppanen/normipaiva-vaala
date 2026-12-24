@@ -53,6 +53,7 @@ var _far_end := 1000.0  # kaukotason loppu: usva peittää puut näkyvyysetäisy
 ## Lähi- ja keskitason rajat laatutason mukaan (_setup): matalalla raskaat korttilatvukset vain lähimmille puille.
 ## Asetuksen muutos tulee voimaan, kun metsä rakennetaan seuraavan kerran.
 var near_end := NEAR_END
+var lahi_kerroin := 1.0  # tarkkojen puiden matkan kerroin (matkamaisema.gd: välianimaatiossa tarkat puut kauemmas)
 var mid_end := MID_END
 
 
@@ -209,13 +210,32 @@ func load_list(trees: Array, seed := 1) -> void:
 func _setup(raw_a: PackedByteArray, raw_b: PackedByteArray, w: int, h: int) -> void:
 	_far_end = Settings.view_far() + 100.0
 	var q: int = Settings.get_v("quality")
-	near_end = [45.0, 55.0, 70.0, NEAR_END][q]
+	near_end = float([45.0, 55.0, 70.0, NEAR_END][q]) * lahi_kerroin
 	mid_end = [200.0, 220.0, 240.0, MID_END][q]
 	data_a = raw_a.to_float32_array()
 	_tex_a = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBAF, raw_a))
 	_tex_b = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, raw_b))
 	_make_meshes()
 	_build_far()
+
+
+## Puut pois ruudukon mask (1 = puu pois) kohdalta latauksen jälkeen (vaala.gd _raivaa_ajoalue): sama piilotus kuin
+## _clear_trees, ja puudatan tekstuuri päivitetään. Kutsutaan ennen kuin lähilohkot on rakennettu.
+func raivaa(mask: PackedByteArray, x0: float, z0: float, cell: float, nx: int, nz: int) -> void:
+	var n := 0
+	for i in data_a.size() / 4:
+		if data_a[i * 4 + 3] <= 0.0:
+			continue
+		var ii := int((data_a[i * 4] - x0) / cell)
+		var jj := int((data_a[i * 4 + 2] - z0) / cell)
+		if ii >= 0 and jj >= 0 and ii < nx and jj < nz and mask[jj * nx + ii] != 0:
+			data_a[i * 4 + 1] = -1000.0
+			data_a[i * 4 + 3] = 0.0
+			n += 1
+	if n > 0 and _tex_a != null:
+		_tex_a.update(Image.create_from_data(_tex_a.get_width(), _tex_a.get_height(), false, Image.FORMAT_RGBAF, data_a.to_byte_array()))
+	if B.diag():
+		print("METSÄ jälkiraivaus: %d puuta pois" % n)
 
 
 func _process(_delta: float) -> void:

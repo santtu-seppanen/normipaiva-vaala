@@ -18,6 +18,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Mokki := preload("res://scripts/mokki.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const PERIOD_S := 50.0
 const BREAK_S := 12.0
@@ -83,6 +84,8 @@ var _bubble: Label3D
 var _bubble_t := 0.0
 var _cup: Node3D
 var _cam: Camera3D
+var _me_yaw := 0.0
+var _santtu_y := 0.0
 var _prev_cam: Camera3D
 var _hud: CanvasLayer
 var _ui: Control
@@ -105,7 +108,8 @@ func _ready() -> void:
 	_me = Looks.make(self, Looks.player())
 	_me.position = ME_POS
 	var to_radio := (_ant_base() - ME_POS) * Vector3(1, 0, 1)
-	_me.rotation.y = B.yaw_to(to_radio.normalized())
+	_me_yaw = B.yaw_to(to_radio.normalized())
+	_me.rotation.y = _me_yaw
 	_me.play("Idle", 0.0)
 	_bubble = B.bubble(self, SEAT + Vector3(0, 1.08, 0), Color.WHITE, 0.7)
 	_cup = Node3D.new()
@@ -382,16 +386,28 @@ func _santtu_say(t: String, secs: float) -> void:
 func _cheer(secs: float) -> void:
 	_cheer_t = secs
 	_santtu.position = SEAT + SEAT_FRONT * 0.55 - Vector3(0, SEAT.y, 0)
+	_santtu_y = _santtu.position.y
 	_santtu.rotation.y = B.yaw_to(SEAT_FRONT)
 	_santtu.clear_ik()  # istuma-asennon jalkojen IK pois seisomaan noustessa
-	_santtu.play("Jump", 0.1)
-	_me.play("Jump", 0.1)
+	_santtu.play("Idle", 0.15)
+	_me.play("Idle", 0.2)
+	_me.rotation.y = _me_yaw + wrapf(B.yaw_to((to_local(_cam.global_position) - ME_POS) * Vector3(1, 0, 1)) - _me_yaw, -PI, PI) * 0.75  # kasvot kameraan ja Santtuun
+	for s: String in ["_l", "_r"]:
+		_me.clear_ik_chain("arm" + s)  # käsi irti antennista
+	Riemu.juhli(self, [_santtu, _me], 3, secs, false)
 
 
 func _tick_cheer(delta: float) -> void:
 	if _cheer_t <= 0.0:
 		return
 	_cheer_t -= delta
+	# Hyppy: polvet eivät jousta, joten loikka on matala ja nopea; pelaaja hyppää eri tahtiin.
+	var hyppy := clampf(_cheer_t * 2.0, 0.0, 1.0)
+	_santtu.position.y = _santtu_y + absf(sin(_t * 8.5)) * 0.13 * hyppy
+	_me.position.y = ME_POS.y + absf(sin(_t * 7.3 + 1.0)) * 0.07 * hyppy
+	if _cheer_t <= 0.0:
+		_me.position.y = ME_POS.y
+		_me.rotation.y = _me_yaw
 	if _cheer_t <= 0.0 and not _ended:
 		_seat_santtu()
 		_me.play("Idle", 0.3)
@@ -478,7 +494,10 @@ func _draw_ui() -> void:
 	_ui.draw_string(_font, Vector2(sz.x / 2.0 - tw / 2.0, 46), top, HORIZONTAL_ALIGNMENT_CENTER, tw, 24, Color.WHITE)
 	# Selostus laatikossa.
 	var bw := minf(820.0, sz.x * 0.64)  # vasemmalla: Santun puhekupla mahtuu oikealle
-	var bp := Vector2(24, 70)
+	var bp := Vector2(24, sz.y - 150)  # alhaalla: pelaajan pää ja tuuletus jäävät näkyviin, kärki osoittaa radioon
+	var ra := _cam.unproject_position(to_global(_radio_center())) + Vector2(0, 34)
+	var kx := clampf(ra.x, bp.x + 40, bp.x + bw - 40)
+	_ui.draw_colored_polygon(PackedVector2Array([Vector2(kx - 16, bp.y + 1), Vector2(kx + 16, bp.y + 1), Vector2(ra.x, bp.y - 34)]), Color(0.35, 0.25, 0.15))
 	_ui.draw_rect(Rect2(bp, Vector2(bw, 64)), Color(0.96, 0.92, 0.8, 0.95))
 	_ui.draw_rect(Rect2(bp, Vector2(bw, 64)), Color(0.35, 0.25, 0.15), false, 3.0)
 	var shown := garbled(_line, _q, _line_id * 31 + int(_t * 1.5))

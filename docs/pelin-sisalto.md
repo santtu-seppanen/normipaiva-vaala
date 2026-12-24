@@ -56,8 +56,13 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   Prologin aikana kauppa-auto ei tule (kannon, nälän ja savustimen vihjeet sanovat "huomenna"), sivutehtävien ideaviestit odottavat jonossa (`arki.idea_jono`) heippalappuun asti
   ja tulevat sitten yksi kerrallaan noin 20 s välein, Santun puuhastelu on pois ja avaimia ei voi varastaa ensimmäisenä
   yönä (Santtu valvoo). Santun valinta "Mitäs nyt tehtäis?" (näytös 1, mökillä) kertoo vaiheen mukaan, mitä seuraavaksi;
-  heippapäivänä "Kato lappua. Savusauna ennen kaikkea.", myöhemmin tarinavihjeen tai "Tee mitä huvittaa." Tarinavihje
-  merkitään kuulluksi vain, kun se myös sanotaan (`arki.mitas_vihje`).
+  heippapäivänä "Kato lappua. Savusauna ennen kaikkea.", kunnes sauna on korjattu. Myöhemmin neuvo on ensimmäinen näistä:
+  tarinavihje, luvun avoin pakollinen työ (`arki.tarina_neuvo`, `arki_repliikit.gd MITAS_VAIHE`: Kaisuan työt ja tynnyrisauna;
+  perään "Ja lapun hommat kans.", jos lista on kesken), listan ensimmäinen tekemätön homma, lisähomma tai "Tee mitä huvittaa."
+  Tarinavihje merkitään kuulluksi vain, kun se myös sanotaan (`arki.mitas_vihje`).
+  Santun muistutukset (`main.gd _santtu_huuto`) koskevat vain sitä osaa hommasta, joka on vielä tekemättä: "Tiskit odottaa!" loppuu,
+  kun tiskit on tiskattu, eikä palavasta savusaunasta huudeta. Huuto kuuluu 60 m päähän (`HUUTO_M`). Iltajuttu tulee vasta klo 18
+  jälkeen poudalla ja paljujuttu vain, kun palju lämpiää.
 - **Aamu 2: heippalappu:** ensimmäisenä hommapäivänä aamun lappu on Santun heippalappu (25 s): "Heippa! Lähin aamusta
   Vaalaan asioille. Tuun puolilta päivin. Tänään aletaan rakentaan:", ruskealla kynällä savusaunan korjaus (kiuaskivet
   rannan kivikasasta, kiuas, lauteet, terva, luukku; saa jatkaa huomenna) ja helppo homma (saunapuut, nurmi, kahvi tai
@@ -192,7 +197,9 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   virvelin (pidempi painallus heittää kauemmas), ja väsytyksessä E kelaa: pidä siiman kireys vihreällä. Isommat kalat ovat
   parvien luona ja kauempana rannasta. Humala heiluttaa kättä. Saalis viedään savustimeen.
 - **Offset-savustin:** laiturin kalat ja jahdin riista savustetaan (E, enintään 4 kerralla) halkojen lämmöllä: sopiva lämpö
-  (80–120 °C) savustaa, yli 135 °C saalis palaa karrelle.
+  (80–120 °C) savustaa, yli 135 °C saalis palaa karrelle. Malli (`savustin.gd`): lieriökammio kannella ja puukahvalla,
+  mittari, jonka viisari näyttää oikean lämmön, piippu katoksen läpi, tulipesä, jonka luukku on auki ja hiillos hehkuu, kun
+  pesässä palaa, ja kannella valurautapannu.
 - **Metsästys:** metsän riistapolulla on metsästyslava (E), josta ammutaan haulikolla (FPS) aukealle tulevaa riistaa, kaksi
   piippua ja lataus. Oikea nappi pohjassa tarkentaa.
 - **Pihapelit:** tikanheittotaulun viereen on naulattu mökkitikkataulu (kolme kierrosta, Santtu heittää vastaan; ennätykset
@@ -200,7 +207,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   tarjoaa (tasaisesti heittojen väliin, ensimmäinen ennen ensimmäistä heittoa; humala nousee 6 x 0,12 kuten kaljasta).
   Humala imeytyy pelin aikana: käsi ja kroppa huojuvat enemmän, keskittyminen (oikea nappi) auttaa humalassa vähemmän, ja
   yli 0,3:n humalassa tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja tähtäystä (`darts_game.gd`). Pihapingis Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
-  nähty ottelu; Esc lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
+  nähty ottelu; Esc lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Liikkeet lasketaan pallon radasta
+  ([pihapingis.md](pihapingis.md)). Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
 - **Helikopterikisa** (`helikopteri_game.gd`): saunan jälkeen (savusauna tai sisäsauna samana päivänä) Santulta voi
   pyytää kisaa laiturilla kerran päivässä. Pelaaja ja Santtu seisovat alasti laiturin päässä kasvot Likaselle ja
   pyörittävät kumpikin omaa lantiotaan; löysät sukuelimet heiluvat fysiikalla, ja temppu mitataan peniksen kärjen
@@ -265,6 +273,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   **Käyttö:** marjat syödään ämpäristä (T) tai viedään viinisaaviin. Sieniä ei syödä raakoina:
   kesäkeittiössä ne paistetaan pannulla savustimen tulipesän päällä (E lisää halon, kunnes lämpö on 60 °C, sitten E
   paistaa koko korin, 15 min): litrasta tulee pannullinen kantarelleja voissa tai herkkutatteja (T, eväät häviävät yöllä).
+  Paisto näkyy läheltä muutaman sekunnin: käsi on pannun varressa, sienet ruskistuvat voissa ja pannua ravistetaan.
+  Syömättä olevat annokset jäävät pannulle näkyviin.
   Kun savustimessa on saalis, E hoitaa savustinta (halko, valmiiden otto) ja Q (soittokellon näppäin, vaihdettavissa
   asetuksista) paistaa sienet samalla tulella, kun lämpö on vähintään 60 °C.
   **Myynti:** kauppa-auton Eila ostaa pihatien päässä marjoja ja sieniä noin puolella Vaalan hinnasta (puolukka 0,60,
@@ -274,7 +284,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   K-Market Tervaportin pihan perällä valkoisen pakettiauton vieressä (pöytä, lattiavaaka, laatikkopinot ja kyltti OSTETAAN
   MARJOJA JA SIENIÄ klo 14–20) klo 14–20. Muulloin auto, pöytä ja Toivo ovat poissa ja ruudussa on vain tolpan kyltti;
   kesken kaupan Toivo ei lähde. Puhuessa kamera rajautuu ajokaistalta niin, että Toivo, pöytä ja vaaka näkyvät
-  puhelaatikon yläpuolella (`main.gd _ostaja_kamera`). Hän punnitsee kiloina (litra puolukoita 0,65 kg, mustikoita 0,62, hilloja 0,6, kantarelleja 0,35,
+  puhelaatikon yläpuolella (`main.gd _ostaja_kamera`). Ämpäri nostetaan vaa'alle ja osoitin heilahtaa kiloihin
+  (`marjavaaka.gd`), ja puhelaatikko väistyy punnituksen ajaksi (`dialogue_box.gd vaisty`). Hän punnitsee kiloina (litra puolukoita 0,65 kg, mustikoita 0,62, hilloja 0,6, kantarelleja 0,35,
   herkkutatteja 0,4) ja maksaa päivän hinnan: perushinta puolukka 1,85, mustikka 2,60, hilla 14,00, kantarelli 10,00 ja herkkutatti
   7,50 mk/kg vaihtelee sadon mukaan ±15 % (sama koko päivän), litralta noin kaksi kertaa Eilan hinta, eikä päivärajaa ole.
   Marjoissa on roskia: jokainen poiminnan räpellys tuo lehtiä ja raakoja (3 % pohja, +3 % räpellykseltä, enintään 30 %,
@@ -427,7 +438,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 
 Sivujuoni Vaalan lukujen rinnalla (päiväkirjan luku "Laavun porukka", `quests.gd luku_porukka`; suunnitelma
 [tarinarunko.md](tarinarunko.md)). Avautuu, kun tynnyrisauna on korjattu, näytös II on alkanut ja ensilöylyistä on nukuttu yö.
-**Joni** on golfari (hcp 26, valkoinen pikee, Sandels-laatikosta tehty rinkka), **Esa** vähäpuheinen erämies.
+**Joni** on golfari (hcp 26, mursunviikset, tweed-lätsä, neuleliivi ja Sandels-laatikosta tehty rinkka), **Esa** vähäpuheinen
+erämies (huopahattu, flanelli, puukko ja itse piirretty kartta rintataskussa). Vaatteet ja tarvikkeet:
+[porukan-varusteet.md](porukan-varusteet.md).
 
 **Neittävä** (`rikos/porukka*.gd`):
 
@@ -474,10 +487,10 @@ risteyksen ohi länteen, välianimaatio ja Neittäväntie rajan länsipuolelta, 
 Neittäväntie, Nuojuankoskentie ja järviseutu) ja Vaalan keskusta ovat 1:1. Km-kyltit ja jäljellä oleva matka näyttävät todellisen matkan. Mopolla ajetaan myös teiden ulkopuolella
 (`vaala.gd maasto_ok`): metsässä, pellolla, suolla ja pihoilla, hitaammin pinnan mukaan (metsä noin 20 km/h, pelto 33 km/h,
 suo 15 km/h) ja töyssyissä; puunrunkoihin törmätään. Veteen, rakennuksiin, pieniin esteisiin ja lavan aidatulle pihalle ei
-ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. Kajaanissa mopo pysyy yhä kaduilla. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
+ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. Kajaanissa mopo kulkee kaduilla ja hitaammin nurmilla ja pihoilla. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
 
-- **Liikenne ja rata:** teillä on liikennettä (henkilö- ja pakettiautoja: Saab, Lada, Volvo ja alkuperäisen Normipäivän Hyundai Pony), ja autot jarruttavat pelaajan eteen, mutta
-  pysähtymismatka on pitkä. Radalla kulkee juna (punavalkoinen Sr1 ja sinisiä VR:n vaunuja): radalla ei kannata seistä,
+- **Liikenne ja rata:** teillä on liikennettä (henkilö- ja pakettiautoja: Saab, Lada, Volvo ja alkuperäisen Normipäivän Hyundai Pony), ja autot hiljentävät ajoissa tiellä
+  seisovan tai hitaasti ajavan pelaajan taakse, mutta juuri auton eteen ei kannata hypätä. Radalla kulkee juna (punavalkoinen Sr1 ja sinisiä VR:n vaunuja): radalla ei kannata seistä,
   koska liikkuva juna tappaa. Seisovan junan läpi ei kävellä eikä ajeta. Radan alikulut ovat betonisiltoja.
 - **Poliisin moporatsia:** mopomatkalla poliisi pitää välillä ratsiaa tien varressa (iltaisin useammin). Ratsupoliisi
   Roivainen viittaa mopon sivuun, ja edessä on puhalluskoe ja mopon tarkastus. Vaalan poliisiasema on Oulujoen sillan
@@ -560,22 +573,33 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   kokki tuo 45 cm perhepitsan (kinkku, salami, ananas, tuplajuusto; 8 siivua), ja se on syötävä puolessatoista
   minuutissa. Haukku (E) täyttää suuta, ja suu tyhjenee nielemällä; liian iso suullinen yskittää 2 s. Maha täyttyy
   syödessä, ja yli puolillaan oleva maha hidastaa nielemistä. Kokis (välilyönti, 4 kulausta) huuhtoo suuta. Voittaja syö
-  ilmaiseksi, saa mainetta ja pääsee takaseinän sankaritaululle (paras aika ja nimi tallennetaan; alkuperäinen ennätys
-  Rane 1.12); muuten pitsa maksaa 16 mk ja loput lähtevät foliossa. Kerran päivässä, vain baarin aukioloaikana. Syöty määrä
+  ilmaiseksi, saa mainetta ja pääsee takaseinän sankaritaululle: pelaajan polaroid tulee neljän vanhan sankarin viereen
+  (`tools/pitsa_polaroidit.gd`), ja paras aika ja nimi tallennetaan (alkuperäinen ennätys Rane 1.12); muuten pitsa maksaa 16 mk ja loput lähtevät foliossa. Kerran päivässä, vain baarin aukioloaikana. Syöty määrä
   vie nälkää, ja yli kuusi siivua väsyttää.
-- **Karaoke (Frets on Fire -näppäily):** Siitarin ja Pitkän Tanelin takasalin karaokessa kappale valitaan ennen laulua (W/S ja E);
-  nuotit tulevat A S K L -näppäimillä tai nuolilla. Paikan oman kappaleen (syntetisoitu melodia) lisäksi valittavana ovat
-  "Seppo on kova mies" ja "Kajaanin kaduilla" (`oulujarvibiisit.gd`): oikea säestys ilman laulua ensimmäisen
-  kertosäkeen loppuun ja sanat laulun tahdissa.
-- **Laulupeli (`laulu_game.gd`, kokeilu):** Siitarissa "Seppo on kova mies" lauletaan eikä näppäillä. Sanat kulkevat
-  sävelviivana, hiiri tai W/S nostaa ja laskee ääntä ja välilyönti tai hiiren nappi laulaa. Vireessä kuuluu biisin oma
-  laulu, ohi laulettuna se vääntyy yhtä paljon väärään. Ilmaa riittää noin 7 sekunniksi, joten säkeiden välissä pitää
-  hengittää. Säe arvioidaan ("Vireessä!", "Ihan jees", "Korvat soi..."), ja kolme hyvää peräkkäin saa Siitarin
-  raikumaan: valot, Sinikka tanssii, yleisö huutaa ja säkeistä saa lisäpisteitä. Yksi tuoppi vakauttaa äänen, useampi
-  saa sen vaeltamaan ja nikottelemaan. Muut kappaleet ja Pitkä Taneli ovat vielä näppäilyä.
+- **Karaoke (`karaoke_game.gd`, `laulu_game.gd`):** kaikissa karaokepaikoissa lauletaan samalla tavalla: Siitarissa (myös
+  Helenan duetto ja tuparien ilta), Pitkän Tanelin takasalissa ja karaokeillassa naisen olohuoneessa. Baareissa kappale
+  valitaan ensin (W/S ja E): paikan oma kappale (säestys ja lauluääni syntetisoidaan) tai "Seppo on kova mies" ja "Kajaanin
+  kaduilla" (`oulujarvibiisit.gd`: oikea säestys ensimmäisen kertosäkeen loppuun).
+  Sanat kulkevat sävelviivana, hiiri tai W/S nostaa ja laskee ääntä ja välilyönti tai hiiren nappi laulaa. Vireessä
+  kuuluu biisin oma laulu, ohi laulettuna se vääntyy yhtä paljon väärään. Ilmaa riittää noin 7 sekunniksi, joten säkeiden
+  välissä pitää hengittää. Säe arvioidaan ("Vireessä!", "Ihan jees", "Korvat soi..."), ja kolme hyvää peräkkäin saa salin
+  raikumaan: valot, yleisö huutaa, Siitarissa Sinikka tanssii, ja säkeistä saa lisäpisteitä. Yksi tuoppi vakauttaa äänen,
+  useampi saa sen vaeltamaan ja nikottelemaan. Olohuoneessa kaverit laulavat omat vuoronsa tekoälyllä.
 - **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 mk, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Vaalantie 13:ssa Siitarin länsipuolella on Antiikki Kirppis (valkoinen peltitalo näyteikkunoineen) ja torin laidalla keltainen puinen hallitalo; matkustajakodin vieressä Vaalan Tekstiili ja sen vieressä Kalevan liiketalo (Tapiola, metsänhoitoyhdistys, parturit; katukuvien 2009 mukaan). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
+- **Vaala–Jaalanka-ralli** (`ralli_game.gd`, `ralli_maailma.gd`, `ralli_ihme.gd`, `ralli_piste.gd`): ilmoittautuminen (20 mk, klo
+  9–21) torin laidalla Asematien varressa. Erikoiskoe on 14 km oikeaa tietä: Asematie, Vaalantie ja valtatie 22 Jaalankaan
+  Ravintola Ihmeen pihaan (OSM, MML:n korkeusmalli ja maastotietokanta, laserkeilattu metsä, 120 oikeaa taloa). Tie on lähes
+  suoraa asfalttia, joten järjestäjä on rakentanut sille heinäpaalihidasteita (nopea, tiukka ja kapeikko). Paaliin osuminen maksaa
+  2 s, tielle palautus 5 s ja kolari 8 s. Ajetaan ohjaamosta (V vaihtaa kameran: ohjaamo, konepelti, takaa), ja Santtu lukee
+  nuotit kartanlukijan paikalta: nuoli ja luku 1 (jyrkin) … 6 (loivin). Autot: Lada 1600 (takaveto, kevyt), Volvo 240 Turbo
+  (takaveto, tehokas, raskas) ja Saab 900 (etuveto, vakaa). Hirvi voi ylittää tien. Kaksi väliaikaa, kuusi kilpailijaa
+  (Sivikki-Timo voittaja-aikana), palkinnot 150, 80 ja 40 mk, voitosta legendaarinen hetki "Jaalangan ihme", oma ennätys
+  tallentuu. Humala heiluttaa rattia. Maalin jälkeen kuva Ihmeen pihasta ja tulostaulu; paluu torille, kello +75 min.
+  - **Ravintola Ihme** (Kajaanintie 1184, perustettu 1989–1990): pohja OSM:stä ja maastotietokannasta, ulkonäkö ravintolan
+    kesäkuvasta: tummansiniharmaa pystylauta, valkoiset listat, IHME-katos, sininen ovi ja iso lasikota piippuineen. Kuva on
+    2020-luvulta, joten 90-luvun väri ja kota ovat arvioita.
 - **Kiihdytys:** Zabukin pihan mopopojat haastavat kiihdytykseen Vaalantien suoralla (Tunturi-Jani 5 mk tai Pakoputki-Pete
   20 mk); kolme punaista, vihreä ja ajo. Janilla on punainen sporttimopo ja Petellä keltainen krossimopo, samat kuin
   Zabukin pihassa. Pelaajan oma mopo on vanha punainen Pappa-mallinen (mallit `docs/muoto.md`).
@@ -987,8 +1011,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     1874 ja opetti perhonsidontaa Kajaanissa; perhokalastajat pitävät Linnanvirralla kesäkahvilaa. Keksittyä: Reijo,
     pöytä, aukiolo ja painot (V-175). Testi `--scene=perho`.
   - **Radio Kajauksen aamun toivekonsertti** (#109 idea 4, `kajaus_game.gd`, `main.gd _start_kajaus`): Kauppakatu 21:n
-    talossa (Radio Kajaus, paikallisradio 1989–2016) siniset kirjaimet RADIO KAJAUS räystään alla ja torin puolella ovi,
-    jossa kyltti RADIO KAJAUS · STUDIO. Arkiaamuisin 7–11 ovelta E: juontaja puuttuu, pelaaja juontaa tunnin
+    talossa (Radio Kajaus, paikallisradio 1989–2016) siniset kirjaimet RADIO KAJAUS räystään alla ja Kauppakadun puolella
+    ovi, jonka yllä kyltti RADIO KAJAUS · STUDIO. Arkiaamuisin 7–11 ovelta E: juontaja puuttuu, pelaaja juontaa tunnin
     toivekonsertin. Studio on oma 3D-lavastus: pöydällä kaksi levysoitinta, mikseri VU-mittareineen, CD- ja
     kasettidekit, punainen puhelin ja mikki puomissa, takana levyhylly, seinällä kello ja ON AIR -valo; pelaaja istuu
     tuolissa (oma hahmo). Viisi toivetta: puhelin soi kappaleen aikana (E vastaa, luuri korvalle), kuuntelija sanoo
@@ -1356,7 +1380,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     julkisivu, lasiseinä, karhunpääkyltti ja terassi kiveyksellä, valkoiset naapuritalot. Käyttäjän mukaan pubi oli
     Linnankadun puolella ja terassi oli jo 90-luvulla. Pelissä (`kajaani.gd _build_pitka_taneli`) korttelin
     kaksikerroksisen liiketalon 232773030 Linnankadun seinällä (viisikerroksinen 232773152 ei ulotu kadulle): lasiseinä, tumma profiilipelti, musta markiisi, nimikyltti, karhunkyltti, Sandels-kiekot ja
-    puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (enintään 12 m) ja paikka seinän keskellä ovat arvio (V-74). Etukaiteessa on aukko oven kohdalla.
+    puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (enintään 12 m) ja paikka seinän keskellä ovat arvio (V-74). Etukaiteessa on aukko oven kohdalla ja aukossa puinen luiska kadulta.
   - **Pitkä Taneli sisältä** (pelin Kajaanin baari, `taneli_interior.gd`, tila `in_taneli`): oven E vie sisään
     (`main.gd _kajaani_baari`, ulos takaisin Linnankadulle); Vaalan taksitolpalta pääsee samaan paikkaan taksilla.
     Auki klo 11–2 (arvio: Ylen mukaan aamuisin vakiokahvittelijat lukivat lehtiä, anniskelu 90-luvulla klo 2 asti;
@@ -1733,8 +1757,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   aseman edessä kadun reunassa (taksitolpan vieressä, ei sen kohdalla). Vieressä F tai E nousee selkään, F hiljaa
   ajaessa (alle 11 km/h) pois; kaikki kohteet (laituri, baari, taksi, kirkko) käytetään jalan. Samat säännöt kuin
   Vaalassa: 60 km/h, mäet, kallistus, takaa seuraava kamera, moottorin ääni, piippari Q ja mittari (nopeus ja katu).
-  Ajoalue on kadut, jalkakäytävät ja polut, pysäköintialueet, kauppatori ja sillat; muualla (nurmi, pihat) mopo
-  matelee 9 km/h, talojen, patsaiden ja torikojujen seinät pysäyttävät, joki ja kartan reuna palauttavat viimeiseen
+  Ajoalue on kadut, jalkakäytävät ja polut, pysäköintialueet, kauppatori ja sillat, ja nurmilla, pihoilla ja puistoissa mopo
+  kulkee hitaammin (`kajaani.gd maasto_ok`; oma auto pysyy kaduilla). Talojen, patsaiden ja torikojujen seinät pysäyttävät, joki ja kartan reuna palauttavat viimeiseen
   ajopaikkaan. Autot jarruttavat ja tööttäävät mopon edessä; kovaa osuessaan auto kaataa mopon ja kuski lentää
   kadulle (kipu, viesti, ei kuolemaa). Kännissä mopo kaatuu reunaan tai seinään kuten Vaalassa. Mopo jää Kajaanissa
   siihen, mihin se jätettiin (baari, varuskunnan taksi), ja palaa junan mukana; seuraavalla junamatkalla se on taas
@@ -1993,7 +2017,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Puhelin:** Santtu soittaa perjantaisin ("halot ei hakkaa ittiään"), ja lauantain sauna Paapelissa antaa luottamusta +2
     kerran viikossa. Helenan voi kutsua kämppään Siitarista ("Tuu kattomaan mun kämppää"): hän nousee mopon taakse ja
     istuu kämpässä, Kiertotiellä +5 (kerran päivässä), aseman yläkerrassa −5.
-  - **Kajaani aukeaa:** kun luku 5 on tehty (lupaus), Helena soittaa kämpän puhelimeen Kajaanista, ja vastaus "Mää tuun."
+  - **Kajaani aukeaa:** kun luku 5 on tehty (lupaus), Helena soittaa kämpän puhelimeen Kajaanista aikaisintaan lupausta
+    seuraavana päivänä (juna lähtee vasta aamulla), ja vastaus "Mää tuun."
     avaa näytöksen III (lippu `kajaani_auki`): juna, linja-auto ja taksiretket Kajaaniin (linnan rauniot, Paltaniemi).
     Ennen sitä Kajaaniin ei pääse ("Kajaaniin on vielä aikaa..."); muut retket ja Vaalan sisäinen juna ovat auki jo
     näytöksessä II. Vanhat tallennukset, joissa Kajaanissa on jo käyty, pysyvät auki.

@@ -147,7 +147,8 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   menetelmä `kajaani.py laser_heights`; 2026-12: 704 / 829 talolle, katot flat 336, gable 341, hip 12, unknown 15) ja
   `venv/bin/python tools/vaala_katot_varit.py --orto <kansio> --cache <välimuisti>` (ortokuva 2010, Vaalan vanhin
   värikuva Kapsissa (seuraava on 2025), lehdet R4334E ja R4333F `.../mara_v_25000_50/2010/R43/10m/1/<lehti>.jp2`,
-  n. 160 Mt: katon väri `rc` [r, g, b], menetelmä `kajaani_katot.py`; 829 / 829 talolle).
+  n. 160 Mt: katon väri `rc` [r, g, b], menetelmä `kajaani_katot.py`; 829 / 829 talolle). Neittävälle sama ortokuva 2010,
+  lehti R4333D (98 Mt), ja korkeusmallilehti R4333D: `--kartta neittava` (400 / 400 talolle, 2026-12-23).
 - **Laservertailu ja aikakausi** (`tools/kartta/vaala_laservertailu/`, ks. sen LUEMINUT): laser 2022 (Terratec Vaala,
   Harvennettu: R4334E1, R4334E3, R4333F2, R4333F4) ja maastokartta 1996 (342310; georeferointi n. +5 / −8 m sivussa,
   korjataan vertailussa). Tuloksesta: 22 vuoden 1996 jälkeen rakennettua taloa pois (`vaala.gd MYOHEMMAT_IDS`),
@@ -156,7 +157,8 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   `assets/vaala/yksi/tie.json`:n sivuteihin (`_kadut`) ja ajaa `puut_teilta.py --yksi`:n. Aja uuden leivonnan jälkeen.
 - **Puut pois teiltä**: molemmat leivonnat ajavat lopuksi `tools/kartta/puut_teilta.py`:n, joka poistaa valmiista
   `puut.bin`:stä puut piirretyiltä teiltä, kaduilta, poluilta, radoilta ja parkkipaikoilta (rungon etäisyys tien reunasta
-  vähintään 0,8 m). Ajettavissa myös erikseen ilman välimuistia: `venv/bin/python tools/kartta/puut_teilta.py`.
+  vähintään 0,8 m) ja Vaalan ja Neittävän taloista (runko pohjan sisällä tai alle 1 m seinästä: laserin kattokaikuja oli
+  luokiteltu puiksi, 2026-12-23 pois Vaalasta 8433 ja Neittävältä 1231). Ajettavissa myös erikseen ilman välimuistia: `venv/bin/python tools/kartta/puut_teilta.py`.
 
 Lähdeaineisto ladataan välimuistiin (n. 600 Mt: 9 laserlehteä, korkeusmallilehdet, maastotietokanta R4333L, R4333R,
 R4334R). Korkeusmallin lehtijako alkaa idässä 308 000:sta (lehdet 2000 mod 6000), pohjoisessa 6 570 000:sta.
@@ -382,3 +384,19 @@ paluupulsseja) puuttuu 1996 kartalta: pudotettu (`MYOHEMMAT_IDS`). Matkakeskukse
 asfalttikenttä autoineen, 2012 peruskartalla (r4334) sama alue oranssina aukiona. Länsireunan tumma osa on nykyinen
 matkakeskuksen runko. 1980 peruskartan ja 2012 peruskartan (`topografinen_kartta_25k/2006-2017_peruskartta/reunaton/
 map-32866430_551-25000-r4334_peruskartta_2012_karttalehti_r4334_v2.tif`) avulla vertailtu.
+
+## Ralli: Vaala–Jaalanka (ralli.py, assets/ralli)
+
+Kartan jatko Vaalasta Jaalankaan (Ravintola Ihme, OSM 178321884) Vaalan 1:1-kartan kehyksessä. `ralli.py --cache <kansio>` hakee ja
+leipoo kaiken:
+
+| Mitä | Lähde |
+|---|---|
+| Reitti (Asematie, Vaalantie, valtatie 22) | OSM API, bbox 26,82–27,14 E, 64,52–64,60 N; lyhin reitti, 4 m näytteet pyöristettynä |
+| Maasto 5 m (300 m tien ympäriltä) ja 64 m kauko | MML korkeusmalli 2 m, lehdet R4334E, R4334G, R5111B, R5111D, R5112A, R5112C |
+| Pellot, suot, vedet, pihat, rakennukset, sivutiet | MML maastotietokanta R4334R, R5111L, R5112L (shp) |
+| Puut ja talojen korkeudet | MML laserkeilaus 2022 (Terratec Vaala, harvennettu): R4334E3, R4334G1, R4334G3, R5111B4, R5112A1, R5112A3 |
+| Puulajit | Luke VMI 2023 |
+
+`maasto.bin`: otsikko RAL1 ja viisi zlib-osaa (korkeudet 2 cm:n eroina, maankäyttö, tarkan alueen maski, kaukokorkeudet ja -maankäyttö).
+Pelin Vaalantie päättyy reitin näytteeseen 157 (`ralli_maailma.gd VAALAN_TIE_LOPPU`): jos Vaalan kartta leivotaan uudelleen, tarkista se.
