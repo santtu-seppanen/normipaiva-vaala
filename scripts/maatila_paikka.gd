@@ -87,7 +87,7 @@ static func kaisua() -> RefCounted:
 	s.isanta_look = {"kuka": "isanta_kaisua",  # kasvot (ilmeet.gd): puhuu lähikuvissa (cutscene.gd maatila_sato, maatila_kylvot)
 		"shirt": Color(0.22, 0.32, 0.24), "tuck": true, "flannel": true, "pants": Color(0.2, 0.24, 0.32), "workwear": true,
 		"suspenders": true, "shoes": Color(0.1, 0.1, 0.09), "shoe": "kumisaapas", "hair": "Hair_Buzzed",
-		"hair_color": Color(0.62, 0.6, 0.56), "beard": true, "parta": "taysi", "height": 1.84, "skin": Color(1.0, 0.88, 0.8),
+		"old": true, "hair_color": Color(0.62, 0.6, 0.56), "beard": true, "parta": "taysi", "height": 1.84, "skin": Color(1.0, 0.88, 0.8),
 		"belly": 0.8, "bulk": 0.35, "shoulders": 0.3, "shine": 0.3,
 	}
 	s.emanta_name = "Kaisuan emäntä"

@@ -94,7 +94,13 @@ static func valitse(look: Dictionary, kind: String) -> String:
 		return ""
 	for avain: String in ["mpfb_hair", "curls", "old"]:
 		if look.has(avain):
-			return "otsis" if avain == "old" and hair == "Hair_Buns" else ""  # tukka on tehty muuten tai hahmo on mummo
+			if avain != "old":
+				return ""  # tukka on tehty muuten
+			if not bool(look.old):
+				continue
+			# Mummo: permanentti tai nuttura lookin pysyvistä arvoista; pitkä tukka on nutturalla.
+			var m := posmod(("%.2f|%s" % [float(look.get("height", 0.0)), (look.get("shirt", Color.WHITE) as Color).to_html(false)]).hash(), 4)
+			return "nuttura" if hair == "Hair_Long" else ["mummo", "nuttura", "mummo", "nuttura"][m]
 	var col: Color = look.get("hair_color", Color.BLACK)
 	var lista: Array = VAIHTELU[hair][1 if col.s < 0.14 and col.v > 0.45 else 0]
 	var siemen := "%s|%s|%.2f|%s" % [hair, col.to_html(false), float(look.get("height", 0.0)), (look.get("skin", Color.WHITE) as Color).to_html(false)]

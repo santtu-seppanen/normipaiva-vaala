@@ -38,8 +38,8 @@ const STAND_POS := Vector3(2.05, 0, 0.2)
 const ROLL_Z := 0.42  # rollaattorin takapyörien akseli mummon edessä
 const GRIP := Vector3(0.25, 0.84, -0.16)  # oikean kahvan kädensija rollaattorin avaruudessa (vasen = -x)
 const GRIP_R := 0.02  # kahvan säde (vaahtomuovi)
-const PALM_FWD := 0.06  # kämmenen keskikohta ranteen edessä
-const PALM_GAP := 0.04  # kämmenen pinta ranneluun alapuolella (0,024:llä sormet painuivat kahvaan 1,4 cm)
+const KAHVA_OTE := {"oblique": 0.8}  # kahva viistosti kämmenen poikki: se kulkee kyynärvarren suuntaan (0,12:lla ranne taittuu)
+const KAHVA_KYYNAR := Vector3(0.3, 0, 0.4)  # kyynärpää käden luusta ulos ja taakse
 const SWING_DIST := 1.5  # tätä lähempänä mummo tarttuu keppiin
 const SWING_COOLDOWN := 2.2
 const WIND := 0.6  # keppi nousee
@@ -76,10 +76,12 @@ var _hooked_cane: Node3D  # keppi rollaattorin kahvassa
 var _hand_cane: Node3D  # sama keppi kädessä (Ote)
 var _cane_otteessa := Transform3D()  # kepin paikka käden luussa
 var _ote := {}  # vasaraote varresta (Ote.solve)
+var _kahvaote := {}  # "_l", "_r": ote rollaattorin kahvasta (Ote.solve)
 var _swing_t := 0.0  # > 0: huitaisu käynnissä (aika alusta)
 var _swing_cd := 0.0
 var _swing_done := false  # tämän huitaisun osuma jo käsitelty
 var _prev_seg: Array = []  # edellisen ruudun [käsi, kärki] (pyyhkäisy ruutujen välissä)
+var _nosto_seg := []  # varsi noston viimeisessä ruudussa: lyönnin ensimmäinen pyyhkäisy alkaa siitä
 var _stars: Array = []  # {node, vel, age}
 var _aim := Vector3(0, 0, -1)  # lyönnin vaakasuunta hahmon avaruudessa (kohti tulijan päätä), lukittuu lyönnin alkaessa
 var _aim_e := 0.3  # pään korotuskulma olasta
@@ -180,14 +182,16 @@ func _build_stander(g: Node3D) -> void:
 	var roll := _rollator()
 	roll.position = Vector3(0, 0, ROLL_Z)
 	_stand.add_child(roll)
-	_hooked_cane = _cane()
+	_hooked_cane = keppi()
 	_hooked_cane.position = Vector3(-GRIP.x - 0.05, GRIP.y + 0.012, GRIP.z + 0.05)
 	_hooked_cane.rotation.y = -PI / 2.0
 	roll.add_child(_hooked_cane)
-	_hand_cane = _cane()
+	_hand_cane = keppi()
 	_hand_cane.visible = false
 	add_child(_hand_cane)
 	_ote = Ote.solve(g, "_r", CANE_R, CANE_OTE, Ote.fit(g, "_r", CANE_R, CANE_OTE))
+	for lr: String in ["_l", "_r"]:
+		_kahvaote[lr] = Ote.solve(g, lr, GRIP_R, KAHVA_OTE, Ote.fit(g, lr, GRIP_R, KAHVA_OTE))
 	_grip_hands(1.0)
 
 
@@ -198,19 +202,19 @@ func _grip_hands(right_w: float) -> void:
 		if s[1] == "_r" and right_w < 1.0:
 			continue
 		var k := _kahvalla(s[0], s[1])
-		g.set_ik("arm" + s[1], "upperarm" + s[1], "lowerarm" + s[1], "hand" + s[1], k.origin, k.origin + Vector3(s[0] * 0.5, -0.2, 0.4))
+		g.set_grip(s[1], _kahvaote[s[1]].rots)
+		g.set_ik("arm" + s[1], "upperarm" + s[1], "lowerarm" + s[1], "hand" + s[1], k.origin, k.origin + KAHVA_KYYNAR * Vector3(s[0], 1, 1))
 		g.set_ik_orient("arm" + s[1], k.basis, 1.0)
 
 
 ## Käden luun asento rollaattorin kahvalla mummon avaruudessa. Mummon oikea käsi on rollaattorin -x-puolella (mummo ja
-## rollaattori katsovat +Z:aan). Kämmen kahvan päällä (Pose.palm_on, vasen peilikuvana): sormet eteen kahvaa pitkin, ranne
-## kämmenen mitan takana ja kämmenen paksuuden yläpuolella kahvan pinnasta, joten kämmen ei uppoa kahvaan.
+## rollaattori katsovat +Z:aan). Ote.kasi: kahva kulkee kämmenen poikki etu- ja takasuunnassa, kämmen painaa kahvaa ylhäältä
+## ja vähän ulkoa, ja sormet kiertyvät sen ympäri ulkokautta kyynärvarren jatkeena.
 func _kahvalla(sd: float, lr: String) -> Transform3D:
-	var top := Vector3(-sd * GRIP.x, GRIP.y + GRIP_R, ROLL_Z + GRIP.z)
 	var inv := _grans[2].transform.affine_inverse()
-	var f: Vector3 = (inv.basis * Vector3(0, -0.25, 1)).normalized()  # sormet eteen ja hieman alas kahvan pintaa myöten
-	var into: Vector3 = (inv.basis * Vector3.DOWN).normalized()
-	return Transform3D(Pose.palm_on(f, into, lr == "_l"), inv * top - f * PALM_FWD - into * PALM_GAP)
+	var p: Vector3 = inv * Vector3(-sd * GRIP.x, GRIP.y, ROLL_Z + GRIP.z)
+	return Ote.kasi(_kahvaote[lr], p, inv.basis * Vector3.BACK, inv.basis * Vector3(sd * 0.3, -1, 0).normalized(),
+		inv.basis * Vector3(-sd * 0.3, -0.3, 1))
 
 
 ## Rollaattori +Z:aan: punainen alumiinirunko, mustat kahvat jarrukahvoineen, istuinlauta, ostoskori
@@ -265,7 +269,7 @@ func _wheel(r: Node3D, at: Vector3, tire: Color, hub: Color) -> void:
 
 ## Kävelykeppi: tumma puuvarsi, käyrä koukkukahva ja kumitulppa. Origo kahvan kaaren päällä (kämmen),
 ## varsi -Y:hen, koukku +Z:aan.
-func _cane() -> Node3D:
+static func keppi() -> Node3D:
 	var c := Node3D.new()
 	var wood := Color(0.3, 0.17, 0.08)
 	var r := 0.045
@@ -385,6 +389,7 @@ func _update_stander(delta: float) -> void:
 			_swing_t = 0.001
 			_swing_done = false
 			_prev_seg = []
+			_nosto_seg = []
 			_ota_keppi()
 			_say(2, "Mummo: " + SWING_LINES.pick_random())
 			Sfx.play_at(g.global_position, "grunt", -8.0, 1.6)
@@ -406,7 +411,7 @@ func _update_stander(delta: float) -> void:
 	if t < WIND:
 		hand = grip_r.lerp(sh + _arc_dir(ARM_UP) * ARM_R, smoothstep(0.0, 1.0, t / WIND))
 	elif t < WIND + STRIKE:
-		hand = sh + _arc_dir(_strike_phi(t)) * ARM_R
+		hand = sh + _arc_dir(_strike_phi(t)) * lerpf(ARM_R, ARM_ISKU, _strike_u(t))
 		_strike_from = hand
 		if _prev_seg.is_empty():
 			Sfx.play_at(g.global_position + Vector3(0, 1.4, 0), "whoosh", -2.0, 0.8)
@@ -425,9 +430,9 @@ func _update_stander(delta: float) -> void:
 	var kyyn: Vector3 = hand - g.bone_position("lowerarm_r")
 	var f := (kyyn - dir * kyyn.dot(dir)).normalized()
 	var k := _kahvalla(1.0, "_r").interpolate_with(Ote.kasi(_ote, hand, dir, dir.cross(f), f), w)
-	g.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", k.origin, k.origin + Vector3(0.6, -0.3, 0.2))
+	g.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", k.origin, k.origin + KAHVA_KYYNAR.lerp(Vector3(0.6, -0.3, 0.2), w))
 	g.set_ik_orient("arm_r", k.basis, 1.0)
-	_place_cane(t, w)
+	_place_cane(t, w, delta)
 
 
 ## Keppi kahvasta käteen (Ote.hold: sormet varren ympäri, keppi käden luussa) ja takaisin kahvaan.
@@ -451,12 +456,13 @@ func _laske_keppi() -> void:
 ## varsi pyyhkäistään edellisen ruudun asennosta tähän ja tarkistetaan osumat.
 const CANE_ALKU := Vector3(-0.7, 0.3, -0.65)
 const ARM_R := 0.5  # ote olasta (m)
+const ARM_ISKU := 0.54  # ja lyönnin lopussa: käsi ojentuu, jotta keppi yltää päähän 1,3 metristä (kauempaa osuu kylkeen)
 const ARM_UP := 100.0  # käsivarren kulma tähtäyssuunnasta ylöspäin lyönnin alussa
 const ARM_END := -50.0  # ja lopussa pään korotuskulman alapuolella
 const RANNE_UP := 55.0  # varren kulma käsivarren yläpuolella lyönnin alussa
-const RANNE_END := 28.0  # ja lopussa
+const RANNE_END := 22.0  # ja lopussa
 const SELKA := [-0.22, -0.12]  # selän kumara (spine_01, spine_02)
-const NOJA := 0.3  # selkä nojaa lyöntiin eteen tämän verran lisää (rad)
+const NOJA := 0.52  # selkä nojaa lyöntiin eteen tämän verran lisää (rad)
 
 
 ## Suunta tähtäystasossa: phi asteina vaakasuunnasta ylöspäin.
@@ -484,23 +490,30 @@ func _cane_dir(t: float) -> Vector3:
 
 
 ## Keppi on käden luussa; w < 1 = matkalla kahvan ripustuksesta otteeseen.
-func _place_cane(t: float, w: float) -> void:
+func _place_cane(t: float, w: float, delta: float) -> void:
 	_hand_cane.transform = _cane_otteessa
 	if w < 1.0:
 		_hand_cane.global_transform = _hooked_cane.global_transform.interpolate_with(_hand_cane.global_transform.orthonormalized(), w)
 	var grip := _hand_cane.global_position
 	var dir := -_hand_cane.global_basis.y.normalized()
 	var tip := grip + dir * CANE_LEN
-	if t >= WIND and t < WIND + STRIKE + 0.05 and not _swing_done and target != null:
+	if t < WIND:
+		_nosto_seg = [grip, tip]
+	# Keppi on käden luussa, joten sen paikka on edellisen ruudun asennosta: tarkistus jatkuu ruudun yli lyönnin lopusta.
+	if t >= WIND and t - delta < WIND + STRIKE + 0.05 and not _swing_done and target != null:
 		var seg := [grip, tip]
-		var prev: Array = seg if _prev_seg.is_empty() else _prev_seg
+		var prev: Array = _prev_seg
+		if prev.is_empty():
+			prev = seg if _nosto_seg.is_empty() else _nosto_seg
 		_prev_seg = seg
 		var head := _head_pos()
 		var body := target.global_position + Vector3(0, 1.1, 0)
-		for k in 5:
-			var u := k / 4.0
-			var a: Vector3 = prev[0].lerp(seg[0], u)
-			var b: Vector3 = prev[1].lerp(seg[1], u)
+		# Ruutujen välissä varsi kulkee kaarta olan ympäri: suora oikaisisi pään alta, kun ruutuja on vähän.
+		var olka: Vector3 = _grans[2].global_transform * _grans[2].bone_position("upperarm_r")
+		for k in 13:
+			var u := k / 12.0
+			var a: Vector3 = olka + (prev[0] - olka).slerp(seg[0] - olka, u)
+			var b: Vector3 = olka + (prev[1] - olka).slerp(seg[1] - olka, u)
 			if _seg_dist(head, a, b) < HEAD_R:
 				_on_head_hit(head)
 				return

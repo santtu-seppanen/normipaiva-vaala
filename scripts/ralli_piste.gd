@@ -32,7 +32,7 @@ static func rakenna(vl: Node3D) -> void:
 	var k := B.sign_plate(n, "VAALA–JAALANKA\nHAASTA TIMO JA TERO 20 MK", Color(0.75, 0.08, 0.1), Color.WHITE, 0.5, 50)
 	k.position = Vector3(0, 2.3, 1.36)
 	var c := Looks.make(n, {"shirt": Color(0.95, 0.75, 0.1), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.1, 0.1, 0.1), "shoe": "nauhakenka",
-		"hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.58, 0.55), "height": 1.78, "belly": 0.7, "beard": true})
+		"hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.6, 0.58, 0.55), "height": 1.78, "belly": 0.7, "beard": true})
 	c.position = Vector3(0.1, 0, -0.35)
 	c.rotation.y = B.yaw_to(Vector3(0, 0, 1))
 	c.play("Idle_Talking", 0.0)

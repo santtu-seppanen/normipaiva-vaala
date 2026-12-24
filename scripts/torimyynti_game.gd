@@ -38,7 +38,7 @@ const ASIAKKAAT := {
 	"mummo": {"pitaa": ["puolukka", "mustikka", "hilla"], "avaus": 0.72, "raja": Vector2(0.95, 1.15), "karsiv": 3, "litrat": Vector2i(1, 2),
 		"tarjous": "Ihania %s! Ottasin %s. Annatko %s litralta?",
 		"look": {"model": "female", "shirt": Color(0.55, 0.42, 0.6), "pants": Color(0.3, 0.3, 0.34), "hair": "Hair_Buns",
-			"hair_color": Color(0.82, 0.82, 0.8), "height": 1.56, "belly": 0.4}},
+			"old": true, "hair_color": Color(0.82, 0.82, 0.8), "height": 1.56, "belly": 0.4}},
 	"mokkilainen": {"pitaa": ["mustikka", "kantarelli", "herkkutatti", "puolukka", "hilla"], "avaus": 0.8, "raja": Vector2(1.1, 1.4), "karsiv": 2,
 		"litrat": Vector2i(1, 3), "tarjous": "Mökille %s, %s. Käykö %s litralta?",
 		"look": {"shirt": Color(0.2, 0.55, 0.65), "pants": Color(0.75, 0.7, 0.55), "hair": "Hair_SimpleParted",

@@ -45,6 +45,7 @@ const Nilkka := preload("res://scripts/nilkka.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
 const Liiketyyli := preload("res://scripts/liiketyyli.gd")
+const Vanhuus := preload("res://scripts/vanhuus.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const Tupsut := preload("res://scripts/tupsut.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
@@ -383,6 +384,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 					Otsatukka.sovita(mi, parts.get("eyebrow001"), nm.begins_with("bob"))  # kampaus.gd muotoilee omat mallinsa itse
 				# Mummon permanentti (look.perm, perm_col): valkoinen hieman tummempana, muuten suortuvat palavat puhki auringossa.
 				_mpfb_hair(mi, (look.get("perm", look.get("perm_col", hair_color)) as Color).darkened(0.12) if kampaus == "mummo" else hair_color)
+				if kampaus == "" and String(look.get("kalju", "")) != "":
+					Vanhuus.harvenna(mi, parts.get("eyebrow001"), parts.get("Body"), String(look.kalju))
 		elif nm.begins_with("shoes"):
 			show = nm == "shoes%02d" % shoe_n
 			if show:
@@ -840,10 +843,12 @@ func restart(anim_name: String, blend := 0.1, speed := 1.0) -> void:
 ## Malli kengänpohjan verran ylös animaation mukaan (SOLE).
 func _lift_sole(anim_name: String) -> void:
 	var lift: float = _sole[""]
+	var ryhma := ""
 	for pre: String in _sole:
 		if pre != "" and anim_name.begins_with(pre):
 			lift = _sole[pre]
-	if lift > 0.0:
+			ryhma = pre
+	if lift > 0.0 and ryhma != "Sitting":
 		lift += _shoe_lift  # kengänpohja (istuen, ajaessa ja uidessa kontakti nostaa jalan tukeen ft.sole:lla)
 	model.position.y = lift * _scale
 

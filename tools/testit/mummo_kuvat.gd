@@ -106,7 +106,7 @@ func _run() -> void:
 	for f in 2400:
 		if (killed[0] > 0 or hits[0] > 0) and shots >= marks.size() and m._swing_t <= 0.0:
 			break
-		dummy.position = dummy.position.move_toward(sp + Vector3(0.1, 0, 1.25), 0.03)
+		dummy.position = dummy.position.move_toward(sp + Vector3(0.1, 0, 1.25), 4.0 * get_process_delta_time())  # ajan mukaan: hitaalla koneella ruutuja on vähän
 		if m._swing_t > 0.0 and not placed:
 			placed = true  # kamera sivulle mummon ja tulijan välisestä linjasta
 			var mid: Vector3 = (sp + dummy.position) / 2.0
@@ -134,7 +134,7 @@ func _run() -> void:
 		if m._swing_t > 0.0:
 			fled = true
 		var goal := sp + Vector3(0.1, 0, 4.0) if fled else sp + Vector3(0.1, 0, 1.25)
-		dummy.position = dummy.position.move_toward(goal, 0.06)
+		dummy.position = dummy.position.move_toward(goal, 3.6 * get_process_delta_time())
 		await get_tree().process_frame
 	print("HUITAISU perääntyi: kuoli=%d kylkeen=%d" % [killed[0], hits[0]])
 	if killed[0] + hits[0] > 0:
