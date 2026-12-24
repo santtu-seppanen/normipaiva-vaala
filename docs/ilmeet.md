@@ -115,8 +115,10 @@ Titty Twisterin tanssijalla (`kajaani_baari_interior.gd STRIPPARI_LOOK`, sama ul
   apugeometriaan; paikat ja yksikkösiirrot lasketaan valmiiksi `ilmeet_data.py`:ssä (vain `mouth-open` liikuttaa
   alahampaita ja kieltä), ja peli sovittaa ne hahmon suun seudun mittoihin. Verkko on piilossa, kun suu on levossa.
   Valo himmenee etuhampaista nielua kohti (`shaders/mpfb_suu.gdshader`), ja suuontelon iho tummennetaan
-  (`mpfb_skin.gdshader`, CUSTOM3.r). Sama maski siirtää suuontelon ihon 6 mm taaemmas katselusuunnassa (`SUU_TAKSE`), joten
+  (`mpfb_skin.gdshader`, CUSTOM3.r). Sama maski siirtää suuontelon ihon 12 mm taaemmas katselusuunnassa (`SUU_TAKSE`), joten
   se ei tule ohuen posken läpi, kun hymy, irvistys ja puheen avaus summautuvat.
+  Vanhoilla vartaloilla huulet ovat ohuemmat ja taaempana, joten ylä- ja alahampaat siirtyvät taaksepäin mitatun eron
+  verran (`_suun_verkko`, `taakse`), ja alaikenen piilossa oleva alareuna vedetään 6 mm taaemmas, ettei se tule leuan läpi.
 - Jos rungon verkko vaihdetaan (asu, `restyle`), ilmeet rakennetaan uudelle verkolle seuraavalla ruudulla.
 - Muotoavaimet ovat normalisoidussa tilassa ja taulut absoluuttisia: suhteellisessa tilassa kasvot tummuivat, koska
   Godot pakkaa normaalit yksikkövektoreiksi eikä nollasiirtoa voi tallentaa.

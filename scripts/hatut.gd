@@ -8,6 +8,8 @@ extends RefCounted
 
 const B := preload("res://scripts/build.gd")
 const Juomat := preload("res://scripts/juomat.gd")
+const Kampaus := preload("res://scripts/kampaus.gd")
+const Heilunta := preload("res://scripts/heilunta.gd")
 
 ## id -> nimi, hinta (mk), viesti päähän pantaessa, Ailin repliikki.
 const LISTA := {
@@ -347,62 +349,150 @@ static func _folio(c: Node3D) -> void:
 
 # --- Rambo-peruukki --------------------------------------------------------------------------------------------------
 
-## Musta, pitkä ja pörröinen peruukki (otsa auki, sivuilla ja takana olkapäille) ja punainen otsanauha, jonka solmun
-## päät roikkuvat takana oikealla.
+## Musta, pitkä ja pörröinen peruukki (kampaus.gd tyyli "rambo" hahmon omasta pitkän tukan mallista) ja punainen
+## otsanauha, joka kiristää tukan päätä vasten. Nauhan solmun päät roikkuvat takana oikealla.
+const NAUHA_H := 0.034  # nauhan korkeus
+const NAUHA_ETU := 0.012  # nauhan keskikorkeus otsalla (lippiksen avaruus)
+const NAUHA_TAKA := -0.022
+
+
 static func _rambo(c: Node3D) -> void:
-	var x := _ctx(c, true)
-	var cc: Vector3 = x.c
-	var nt := 48
-	var hair := Color(0.07, 0.055, 0.05)
-	var front := func(th: float) -> float:  # 1 kasvojen kohdalla, 0 sivuilla ja takana
-		return 1.0 - smoothstep(deg_to_rad(42.0), deg_to_rad(78.0), absf(wrapf(th, -PI, PI)))
-	var paksu := func(th: float, v: float) -> float:
-		return 0.024 + 0.008 * sin(th * 9.0 + v * 5.0) * sin(th * 4.0 + 1.3) + 0.004 * sin(th * 23.0)
-	var edge_ps := func(th: float) -> float: return deg_to_rad(lerpf(-22.0, 16.0, front.call(th)))
-	var pos := func(u: float, v: float) -> Vector3:
+	var L := _L()
+	var sk: Skeleton3D = c.skeleton
+	var peruukki: MeshInstance3D = null
+	for n in sk.get_children():  # oma tukka jää peruukin alle piiloon
+		if n is MeshInstance3D:
+			var nm := String(n.name).trim_prefix("Human_")
+			if nm == "long01":
+				peruukki = n
+			elif nm.begins_with("short") or nm.begins_with("bob") or nm.begins_with("ponytail") or nm.begins_with("braid") or nm.begins_with("afro"):
+				n.visible = false
+	if peruukki != null:
+		peruukki.visible = true
+		c._mpfb_hair(peruukki, Color(0.07, 0.055, 0.05))
+		Kampaus.pue(c, "rambo")
+		c.heilunta = Heilunta.liita(c)
+	var rest: Transform3D = L._head_rest(c)
+	var mb: Basis = (c.model.transform * sk.transform).basis
+	var cc: Vector3 = L.CAP_C
+	var ny := func(th: float) -> float: return lerpf(NAUHA_ETU, NAUHA_TAKA, (1.0 - cos(th)) * 0.5)
+	var verkot: Array = [(L.vartalo(c) as MeshInstance3D).mesh]
+	if peruukki != null:
+		verkot.append(peruukki.mesh)
+	# Säde mitataan tukan ja otsan pinnasta viidellä korkeudella: tukka levenee alaspäin ja on kuhmuinen, joten suora rengas
+	# joko jäisi yläreunastaan irti tai painuisi tukan sisään.
+	var tasot: Array = []
+	for k in 5:
+		tasot.append((k / 4.0 - 0.5) * NAUHA_H)
+	var kehat := _kehat(verkot, func(p: Vector3) -> Vector3: return mb * (p - rest.origin) - L.CAP_OFFSET - cc, func(th: float) -> float: return float(ny.call(th)) - cc.y, tasot)
+	var red := Color(0.72, 0.035, 0.04)
+	# Kangas: kiristetty nauha, jossa poimut kulkevat vinosti; reunat painuvat tukkaan.
+	var pinta := func(u: float, v: float) -> Vector3:
 		var th := TAU * u
-		var f: float = front.call(th)
-		if v <= 0.5:  # kupu laelta hiusrajaan
-			var ps := lerpf(PI * 0.5, edge_ps.call(th), v * 2.0)
-			return _sp(x, th, ps, paksu.call(th, v) * (0.75 + 0.25 * sin(ps)))
-		var w := (v - 0.5) * 2.0  # verho hiusrajasta alas
-		var p0 := _sp(x, th, edge_ps.call(th), paksu.call(th, 0.5))
-		var pituus := 0.185 * (1.0 - f) * (0.85 + 0.15 * sin(th * 7.0))
-		var r0 := Vector2(p0.x - cc.x, p0.z - cc.z)
-		var r1 := r0.normalized() * (lerpf(r0.length(), 0.105, smoothstep(0.0, 0.7, w)) + 0.012 * sin(th * 11.0 + w * 6.0) * w)
-		return Vector3(cc.x + r1.x, p0.y - pituus * w, cc.z + r1.y)
-	var st := _st()
-	_surf(st, nt, 22, pos, func(u: float, v: float) -> Color:
-		return hair.lightened(0.05 + 0.07 * _hash(floorf(u * 96.0), 1.0) + 0.03 * v),
-		func(p: Vector3) -> Vector3: return Vector3(p.x - cc.x, 0.25 * (p.y - cc.y), p.z - cc.z))
+		var a := fposmod(u, 1.0) * KEHA_N
+		var h := clampf(v, 0.0, 1.0) * 4.0
+		var i := int(a) % KEHA_N
+		var j := mini(int(h), 3)
+		var ala := lerpf(kehat[j][i], kehat[j][(i + 1) % KEHA_N], a - floorf(a))
+		var yla := lerpf(kehat[j + 1][i], kehat[j + 1][(i + 1) % KEHA_N], a - floorf(a))
+		var reuna := 1.0 - pow(absf(v * 2.0 - 1.0), 4.0)
+		var r := lerpf(ala, yla, h - j) + 0.0012 + 0.0026 * reuna + 0.0007 * sin(v * 14.0 + th * 5.0) * reuna
+		return Vector3(cc.x + sin(th) * r, float(ny.call(th)) + (v - 0.5) * NAUHA_H, cc.z - cos(th) * r)
 	var n := Node3D.new()
-	_mi(n, _commit(st), _mat(0.85))
-	# Otsanauha peruukin päällä.
-	var red := Color(0.78, 0.05, 0.05)
-	var band_y := func(th: float) -> float: return lerpf(0.012, -0.02, (1.0 - cos(th)) * 0.5)
-	var band := func(th: float, dy: float, m: float) -> Vector3:
-		var y: float = float(band_y.call(th)) + dy
-		var ps := asin(clampf((y - cc.y) / (x.rt + 0.02), -0.9, 0.9))
-		var v := clampf((PI * 0.5 - ps) / (PI * 0.5 - float(edge_ps.call(th))), 0.0, 1.0) * 0.5
-		return _sp(x, th, ps, float(paksu.call(th, v)) * (0.75 + 0.25 * sin(ps)) + m)  # peruukin pinta + väli
 	var sb := _st()
-	_surf(sb, 96, 2, func(u: float, v: float) -> Vector3: return band.call(TAU * u, lerpf(-0.015, 0.015, v), 0.009),
-		func(_u: float, v: float) -> Color: return red.darkened(0.12 * (1.0 - v)), func(p: Vector3) -> Vector3: return p - cc)
-	# Solmu ja kaksi roikkuvaa päätä takana oikealla.
-	var kth := deg_to_rad(162.0)
-	var k0: Vector3 = band.call(kth, 0.0, 0.012)
+	_surf(sb, 96, 10, pinta, func(_u: float, v: float) -> Color: return red.darkened(0.1 * absf(v * 2.0 - 1.0)),
+		func(p: Vector3) -> Vector3: return Vector3(p.x - cc.x, 0, p.z - cc.z))
+	# Solmu ja kaksi roikkuvaa päätä: kapeat solmusta, levenevät, latva vinoon leikattu.
+	var kth := deg_to_rad(158.0)
+	var k0: Vector3 = pinta.call(kth / TAU, 0.5)
 	var out := Vector3(sin(kth), 0, -cos(kth))
 	var side := Vector3.UP.cross(out)
 	for s: float in [-1.0, 1.0]:
-		_surf(sb, 1, 6, func(u: float, v: float) -> Vector3:
-			var w := 0.011 * (1.0 + 0.3 * v)
-			var p := k0 + out * (0.004 + 0.03 * sin(v * 2.4)) + side * (s * 0.012 * (1.0 + 2.0 * v) + (u - 0.5) * 2.0 * w)
-			return p + Vector3(0, -0.16 * v - 0.012 * s * v, 0),
-			func(_u: float, v: float) -> Color: return red.darkened(0.1 * v), func(_p: Vector3) -> Vector3: return out)
+		var pit := 0.2 if s < 0.0 else 0.165
+		_surf(sb, 4, 14, func(u: float, v: float) -> Vector3:
+			var w := lerpf(0.006, 0.016, smoothstep(0.0, 0.35, v))
+			var x := (u - 0.5) * 2.0
+			var p := k0 + out * (0.008 + 0.018 * sin(minf(v * 5.0, PI * 0.5)) + 0.004 * sin(v * 7.0 + s) + 0.022 * v * v) + side * (s * (0.006 + 0.03 * v) + x * w)
+			p += out * 0.0035 * cos(x * 2.4 + v * 3.0)  # kangas kaartuu ja aaltoilee
+			return p + Vector3(0, -pit * v * (1.0 + 0.08 * x * s) - 0.004, 0),
+			func(_u: float, v: float) -> Color: return red.darkened(0.12 * v), func(_p: Vector3) -> Vector3: return out)
 	_mi(n, _commit(sb), _mat(0.9))
-	var solmu := B.mesh(n, B.sphere(0.012, 10), k0 + out * 0.004, red.darkened(0.1))
-	solmu.scale = Vector3(1.2, 0.9, 0.8)
+	var solmu := B.mesh(n, B.sphere(0.011, 12), k0 + out * 0.007, red.darkened(0.08))
+	solmu.scale = Vector3(1.25, 1.1, 0.8)
 	_attach(c, n)
+
+
+const KEHA_N := 96
+
+## Verkkojen suurin säde pystyakselin ympäri annetuilla tasoilla: [taso][kulma] (m). Kolmiot leikataan tason kanssa, joten myös
+## harvan tukkaverkon kuhmut pisteiden välissä tulevat mukaan. siirto vie verkon pisteen pään keskikohdan suhteen, y0(kulma) on
+## nauhan keskikorkeus siinä avaruudessa ja tasot sen eroja.
+static func _kehat(verkot: Array, siirto: Callable, y0: Callable, tasot: Array) -> Array:
+	var out: Array = []
+	for t in tasot:
+		var rivi := PackedFloat32Array()
+		rivi.resize(KEHA_N)
+		out.append(rivi)
+	var yla: float = tasot.max() + 0.001
+	var ala: float = tasot.min() - 0.001
+	for m: Mesh in verkot:
+		for si in m.get_surface_count():
+			var arr := m.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			var q := PackedVector3Array()
+			var f := PackedFloat32Array()
+			q.resize(v.size())
+			f.resize(v.size())
+			for i in v.size():
+				q[i] = siirto.call(v[i])
+				f[i] = q[i].y - float(y0.call(atan2(q[i].x, -q[i].z)))
+			for t in range(0, idx.size(), 3):
+				var kolmio := [idx[t], idx[t + 1], idx[t + 2]]
+				var f0 := f[kolmio[0]]
+				var f1 := f[kolmio[1]]
+				var f2 := f[kolmio[2]]
+				if maxf(f0, maxf(f1, f2)) < ala or minf(f0, minf(f1, f2)) > yla:
+					continue
+				for k in tasot.size():
+					var paat: Array[Vector3] = []
+					for e in 3:
+						var i0: int = kolmio[e]
+						var i1: int = kolmio[(e + 1) % 3]
+						var d0 := f[i0] - float(tasot[k])
+						var d1 := f[i1] - float(tasot[k])
+						if (d0 < 0.0) != (d1 < 0.0):
+							paat.append(q[i0].lerp(q[i1], d0 / (d0 - d1)))
+					if paat.size() < 2:
+						continue
+					for n in 5:
+						var p := paat[0].lerp(paat[1], n / 4.0)
+						var r := Vector2(p.x, p.z).length()
+						if r > 0.03 and r < 0.16:
+							var i := int(fposmod(atan2(p.x, -p.z), TAU) / TAU * KEHA_N) % KEHA_N
+							out[k][i] = maxf(out[k][i], r)
+	for k in out.size():
+		var rivi: PackedFloat32Array = out[k]
+		for kierros in 6:  # aukot naapureista
+			for i in KEHA_N:
+				if rivi[i] == 0.0:
+					rivi[i] = maxf(rivi[(i + 1) % KEHA_N], rivi[(i + KEHA_N - 1) % KEHA_N])
+		var iso := PackedFloat32Array()
+		for i in KEHA_N:
+			iso.append(maxf(rivi[i], maxf(rivi[(i + 1) % KEHA_N], rivi[(i + KEHA_N - 1) % KEHA_N])))
+		for i in KEHA_N:
+			rivi[i] = (iso[i] * 2.0 + iso[(i + 1) % KEHA_N] + iso[(i + KEHA_N - 1) % KEHA_N]) / 4.0
+		out[k] = rivi
+	return out
+
+
+## Koko pään peittävä hattu: pitkä tukka ei mahdu sisään vaan tulisi seinien läpi, joten se jää piiloon.
+static func _pitka_piiloon(c: Node3D) -> void:
+	for n in (c.skeleton as Skeleton3D).get_children():
+		if n is MeshInstance3D:
+			var nm := String(n.name).trim_prefix("Human_")
+			if nm.begins_with("long") or nm.begins_with("ponytail") or nm.begins_with("braid") or nm.begins_with("bob") or nm.begins_with("afro"):
+				n.visible = false
 
 
 # --- Sankkokypärä ----------------------------------------------------------------------------------------------------
@@ -411,6 +501,7 @@ static func _rambo(c: Node3D) -> void:
 ## hengitysreiät. Sisäpinta on tummempi oma kuorensa. Kyljessä kaupan nimi painokirjaimin, sangan korvakkeet sivuilla
 ## (sanka on irrotettu: se osuisi rintaan).
 static func _sankko(c: Node3D, col: Color, txt_col: Color, txt: String) -> void:
+	_pitka_piiloon(c)
 	var x := _ctx(c, false)
 	var cc: Vector3 = x.c
 	var ax := Vector3(cc.x, 0, cc.z - 0.014)  # ämpärin akseli hieman edessä (nenä mahtuu)
@@ -500,6 +591,7 @@ static func _sankko(c: Node3D, col: Color, txt_col: Color, txt: String) -> void:
 ## Karhun 12 pullon pahvilaatikko pään yli: musta kartonki kultaisilla ja punaisilla raidoilla, edessä mattoveitsellä
 ## leikattu T-visiiri (silmärako ja nenärako), sisäpinta ruskeaa pahvia. Laella punainen pahvinen harja edestä taakse.
 static func _ritari12(c: Node3D) -> void:
+	_pitka_piiloon(c)
 	var x := _ctx(c, false)
 	var cc: Vector3 = x.c
 	var hw := 0.102
@@ -521,7 +613,7 @@ static func _ritari12(c: Node3D) -> void:
 	for kuori in 2:
 		var m := 0.0 if kuori == 0 else 0.005
 		var sg := 1.0 if kuori == 0 else -1.0
-		var st := _st()
+		var st := _st(true)
 		var ys := [y0, y0 + 0.024, y0 + 0.036, y0 + 0.05, eye - 0.014, eye + 0.016, y0 + 0.189, y0 + 0.203, y1]
 		var xs := [-hw, -0.074, -0.013, 0.013, 0.074, hw]
 		for j in ys.size() - 1:

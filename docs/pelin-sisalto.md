@@ -83,6 +83,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   Paluu kirjataan joka ruutu missä tahansa (`arki.paluu_tick` `_process`issa), joten poissaolo ei ala uudestaan yöllä.
   Hermot alkavat klo 12. Hommapäivinä
   tutkassa on ruskeat "H"-merkit tekemättömien hommien aloituspaikoissa (saunakorjauksessa ensin rannan kivikasa).
+  Mökin pihalla jalan tutka lähentyy (säde 60 m, muualla ja mopolla 220 m; `minimap.gd PIHA_RANGE`), jotta pihan merkit
+  erottuvat toisistaan.
   Hommia on päivässä 2, 3 ja sitten 4 (`santun_hommat.gd HOMMIA_N`), ja kesken jäänyt saunakorjaus jatkuu seuraavana
   päivänä (`sauna_edistys`, tallennetaan).
 - **Mopo Santulla (näytös I, #160):** alussa mopo seisoo pihassa, mutta avaimet ovat Santulla ("Mopo on mun. Ansaitse se.").
@@ -513,7 +515,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   Valmis otto: Vaalan kasetti ja legendaarinen hetki "Getaway Vaalassa" (`getaway_vaala`). Testi `--scene=getaway_vaala`.
 - **Temppuvideot ja paikallinen VHS-kuuluisuus** (#103, `rikos/temput.gd`): kun pelaajalla on Kimmon videokamera, Reiska
   ehdottaa temppuja (ilman kameraa niitä ei tarjota). Temppuasuksi tarvitaan oma hupihattu päähän (Ailin kirppispöytä); tempun
-  oma hattu antaa lisärepliikin. Kuvaaja seisoo paikallaan kamera silmillä ja kääntyy pelaajan perässä (zoom kohteen etäisyyden
+  oma hattu antaa lisärepliikin. Kuvaaja seisoo paikallaan VHS-C-kamera
+  (`videokamera.gd`) silmillä, oikea käsi hihnan alla ja vasen rungon alla, ja kääntyy pelaajan perässä (zoom kohteen etäisyyden
   mukaan), etsimessä STBY, lähtölaskenta, REC ja aikakoodi.
   - **Mummoslalom** (K-marketin piha, sankkokypärä): mopolla tötsiltä niin lujaa penkin editse, että mummot suuttuvat ja kaksi
     kettukarkkia lentää, osumatta ja rollaattorimummon kepin ulottuville menemättä (2 m), ja 22 m:n päähän 15 sekunnissa.
