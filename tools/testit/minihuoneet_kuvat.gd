@@ -1,0 +1,117 @@
+extends Node3D
+## Minipelien omat huoneet (scripts/*_game.gd) kuvina ilman muuta maailmaa: pelin oma kamera ja lisäkuvat huoneen osista
+## (docs/sisatilat.md). Ajo: tools/testit/aja.sh tscn tools/testit/minihuoneet_kuvat.tscn [--vain=salibandy,kajaus]
+## Kuvat <huone>_peli.png (pelin kamera) ja <huone>_<n>.png (HUONEET-taulun kamerat ilman pelin mittareita). Rivi HUONE: rakennuksen
+## kesto, solmut, meshit ja valot.
+
+const B := preload("res://scripts/build.gd")
+const Ruutu := preload("res://tools/testit/ruutu.gd")
+## Huone -> [skripti, kamerat [mistä, mihin]].
+const HUONEET := {
+	"salibandy": ["salibandy_game", [[Vector3(0, 3.2, 12.0), Vector3(0, 1.8, -6.0)], [Vector3(-1.5, 1.8, -3.2), Vector3(-2.5, 1.2, -8.5)],
+		[Vector3(-6.0, 2.2, -2.0), Vector3(-12.0, 1.4, -8.0)], [Vector3(7.0, 2.0, 0.5), Vector3(13.0, 1.4, 0.6)], [Vector3(8.0, 1.3, 2.4), Vector3(10.2, 0.4, 0.0)]]],
+	"karolineburg": ["karolineburg_game", []],
+	"kajaus": ["kajaus_game", []],
+	"teatteri": ["teatteri_game", []],
+	"jaahalli": ["jaahalli_game", []],
+	"baari": ["bar_game", []],
+	"tiski": ["tiski_game", []],
+	"vaalihuone": ["vaalihuone_game", []],
+	"sotku": ["sotku_game", []],
+	"suvivirsi": ["suvivirsi_game", []],
+	"kirjastoauto": ["kirjastoauto_game", []],
+	"kipina": ["kipina_game", []],
+}
+
+var _out := "user://minihuoneet"
+
+
+func _ready() -> void:
+	var vain: PackedStringArray = []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--vain="):
+			vain = a.substr(7).split(",")
+		elif not a.begins_with("--"):
+			_out = a
+	DirAccess.make_dir_recursive_absolute(_out)
+	_env()
+	_aja.call_deferred(vain)
+
+
+## Pelin päivänvalo (main.gd: taivas, iltapäivän aurinko, SSAO), sama kuin sisatilat_kuvat.gd:ssä.
+func _env() -> void:
+	var sky := Sky.new()
+	sky.sky_material = B.shader_mat("res://shaders/sky.gdshader")
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.85
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.05
+	env.ssao_enabled = true
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 1.8
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.05
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-34, 145, 0)
+	sun.light_color = Color(1.0, 0.93, 0.82)
+	sun.light_energy = 1.35
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 60.0
+	add_child(sun)
+
+
+func _aja(vain: PackedStringArray) -> void:
+	for id: String in HUONEET:
+		if not vain.is_empty() and not id in vain:
+			continue
+		var t0 := Time.get_ticks_msec()
+		var g: Node = load("res://scripts/%s.gd" % HUONEET[id][0]).new()
+		add_child(g)
+		var ms := Time.get_ticks_msec() - t0
+		var luvut := [0, 0, 0]
+		_laske(g, luvut)
+		print("HUONE %s: %d ms, solmuja %d, meshejä %d, valoja %d" % [id, ms, luvut[0], luvut[1], luvut[2]])
+		for i in 12:
+			await get_tree().process_frame
+		await Ruutu.kuva(self, "%s/%s_peli.png" % [_out, id])
+		print("kuva ", id, "_peli")
+		var kamerat: Array = HUONEET[id][1]
+		if g is Node3D and not kamerat.is_empty():
+			g.process_mode = Node.PROCESS_MODE_DISABLED
+			for l: Node in g.find_children("*", "CanvasLayer", true, false):
+				(l as CanvasLayer).visible = false
+			var cam := Camera3D.new()
+			cam.fov = 60.0
+			add_child(cam)
+			for k in kamerat.size():
+				cam.look_at_from_position(kamerat[k][0], kamerat[k][1], Vector3.UP)
+				cam.make_current()
+				for i in 2:
+					await get_tree().process_frame
+				await Ruutu.kuva(self, "%s/%s_%d.png" % [_out, id, k])
+				print("kuva ", id, "_", k)
+			cam.queue_free()
+		g.queue_free()
+		for i in 3:
+			await get_tree().process_frame
+	print("VALMIS")
+	get_tree().quit()
+
+
+func _laske(n: Node, luvut: Array) -> void:
+	luvut[0] += 1
+	if n is MeshInstance3D:
+		luvut[1] += 1
+	elif n is Light3D:
+		luvut[2] += 1
+	for c in n.get_children():
+		_laske(c, luvut)
