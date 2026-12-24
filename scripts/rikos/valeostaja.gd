@@ -97,30 +97,32 @@ static func build_model(parent: Node3D, is_vale: bool) -> Node3D:
 
 
 ## Korvanappi oikeaan korvaan (+X) ja läpikuultava kierrejohto korvan takaa alas kauluksen alle. Mitat hahmon avaruudessa
-## pääluun lepopaikasta (kasvot -Z). Paikka on kiinteä mitta (vanha runko); korvanlehden saa verkosta mitattuna
-## Looks.korvanlehdet, jos nappi pitää sovittaa MPFB-rungon korvaan.
+## pääluun lepopaikasta (kasvot -Z). Nappi ja johdon alku sovitetaan verkosta mitattuun korvanlehteen (Looks.korvanlehdet);
+## vanhalla rungolla lehti on LEHTI, josta mitat on otettu.
+const LEHTI := Vector3(0.072, 0.032, 0.005)
 static func add_earpiece(c: Node3D) -> void:
 	var g := Node3D.new()
 	g.name = "Korvanappi"
 	var tube_col := Color(0.86, 0.9, 0.92)
-	B.mesh(g, B.sphere(0.5, 10), Vector3(0.077, 0.07, 0.004), Color(0.12, 0.12, 0.13)).scale = Vector3(0.012, 0.016, 0.016)
+	var ero: Vector3 = (Looks.korvanlehdet(c)[1.0] as Vector3) - LEHTI
+	B.mesh(g, B.sphere(0.5, 10), Vector3(0.073, 0.059, 0.0145) + ero, Color(0.12, 0.12, 0.13)).scale = Vector3(0.012, 0.0125, 0.0125)
 	# Johto: lyhyt suora pätkä napista korvan taakse, sitten kierre alas kaulan sivua kaulukseen.
-	var a := Vector3(0.081, 0.064, 0.01)
-	var b := Vector3(0.08, 0.025, 0.03)
+	var a := Vector3(0.0775, 0.055, 0.016) + ero
+	var b := Vector3(0.08, 0.025, 0.03) + ero
 	var e := Vector3(0.066, -0.13, 0.05)
 	var pts: Array[Vector3] = [a, b]
 	var ax := (e - b).normalized()
 	var u := ax.cross(Vector3.RIGHT).normalized()
 	var v := ax.cross(u).normalized()
-	var turns := 13.0
-	var n := 130
+	var turns := 20.0
+	var n := 200
 	for i in range(1, n + 1):
 		var t := float(i) / n
 		var ang := TAU * turns * t
-		pts.append(b.lerp(e, t) + (u * cos(ang) + v * sin(ang)) * 0.0055)
+		pts.append(b.lerp(e, t) + (u * cos(ang) + v * sin(ang)) * 0.0036)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	Looks._tube_strip(st, pts, 0.0019, tube_col)
+	Looks._tube_strip(st, pts, 0.0012, tube_col)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()

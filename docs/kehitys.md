@@ -89,6 +89,8 @@ räpytyksestä, ilmeiden vaihdosta ja puheesta.
 `tools/testit/aja.sh --ei-kuvia tscn tools/testit/asun_vaihto.tscn [-- --vartalot=f_strippari,m_norm]`: hahmon asun vaihto paikallaan (`character.gd restyle`) kengistä paljaisiin
 jalkoihin ja takaisin: hahmolla on vaihdon jälkeen animaatio, vartalo ja oikea kenkäverkko. POHJA-rivit: paljas jalka on
 jokaisella vartalotyypillä yhtä lähellä lattiaa kuin lenkkari (`mpfb_rig.gd PALJAS_DROP`).
+`tools/testit/aja.sh tscn tools/testit/korvakoru_kuvat.tscn`: korvakorut (`scripts/korvakoru.gd`) roikkuvat levossa suoraan alas,
+heilahtavat juostessa ja käännöksissä, asettuvat ja jättävät raon kaulaan (KORU-rivit ja lähikuvat).
 `tools/testit/aja.sh tscn tools/testit/ilmeet_peli.tscn`: ilmeiden kytkentä peliin (päähahmojen kasvot avaimesta `kuka`, puhuja
 kuplasta, keskusteluikkunasta ja ääniryhmästä, sävy repliikistä, ääni, laulu, osuma-animaatio, `restyle`), PELI-rivit ja
 lähikuvat. `tools/testit/aja.sh scene ilmeet_peli`: sama oikeassa pelissä mökin pihalla (Santun kupla ja keskusteluikkuna,
