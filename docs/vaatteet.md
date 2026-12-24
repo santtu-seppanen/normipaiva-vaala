@@ -42,6 +42,11 @@ pehmennetään, ettei takahelmaan tule porrasta. Housuihin työnnetty paita jä�
 **Verkon kopio pitää CUSTOM-kanavat** (`ClothFit.KANAVAT`): lepoasennon paikka on niissä, ja ilman muotolippuja Godot hylkää koko
 pinnan. Hameellisilta puuttui tästä syystä paita. `vaatteet_kuvat` ilmoittaa tällaisen vaatteen vikana.
 
+Paita on ihon kopio 17 mm irti. Kun käsi nousee, kopio taittuu olkanivelessä ihon sisään, joten olkapään iho vedetään paidan
+alla 2 cm sisään (`character.gd _paita_peitto`, `mpfb_skin.gdshader peitto_olka`). Alue on maskissa `tex/paita_peitto.png`, joka
+lasketaan kaikista vartaloista komennolla `python3 tools/paita_peitto.py`: aja se, jos vartalot tai paidan leikkaus
+(`luo_hahmot.py shirt`) muuttuvat. Ilman paitaa ja hihattomassa paidassa (`asu: "hevari"`) iho on paikallaan.
+
 ## Henkselit
 
 Esikuva: vanhat nappihenkselit (Wikimedia Commons, luokka Suspenders). Osat ovat 3D:tä: 34 mm leveä kudottu kuminauha,
