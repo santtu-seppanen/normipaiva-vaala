@@ -72,11 +72,12 @@ Esitys kestää `SHOW_T` 120 s. Riisuminen alkaa `strip_at` (oletus `STRIP_AT` 6
 | 3,0–4,6 | oikea käsi ylös sivulle pään korkeudelle ja yläosan pyöritys (pieni ympyrä 1,5 kierrosta/s; yläosa riippuu heilurina kädestä) |
 | 4,6–5,1 | heitto eteen yläkautta, irrotus 4,85 s, lentää 0,75 s lavan reunalle 0,25 m sisäpuolelle ja jää sinne (lento 1/60 s:n osa-askelin, ei riipu ruudunpäivityksestä) |
 | 5,1–6,6 | käsi takaisin, kierteet kyynärvarsille |
-| 6,6– | tupsuliike: 2 s rauhallinen, 6 s propellit (vastakkaiset suunnat), 2 s rauhallinen, 6 s samaan suuntaan, toistuu |
+| 6,6– | tupsuohjelma iskuina (`kaarmetanssi.gd ohjelma_tupsut`, [tanssi.md](tanssi.md)): 3 iskua keinunta, 8 propellit (vastakkaiset suunnat), 2 tauko, 8 samaan suuntaan, välissä aalto ja kahdeksikko, propellit kädet ylhäällä ja samaan suuntaan eteen nojaten; toistuu |
 
 Tupsuliikkeessä rinta shimmyää (spine_03:n kierto ja sivutaivutus, solisluut) tupsujen tahdissa. Samaan suuntaan
 pyöritettäessä lantio kiertää ympyrää; propelleissa se heiluu vain sivuttain, koska ympyräliike auttaa vain yhteen
-kiertosuuntaan ja jarruttaisi vastakkaiseen suuntaan pyörivää tupsua. Käsivarret ovat sivuilla (asento A), käärme harteilla. Yleisö huutaa (`vaihe`-signaali: "riisuu", "heitto",
+kiertosuuntaan ja jarruttaisi vastakkaiseen suuntaan pyörivää tupsua. Pyöritettäessä kädet ovat lanteilla tai ylhäällä
+(käärme harteilla ja kyynärvarsilla), eivät rinnan edessä: käärmettä pitelevät kädet toivat sen rungon tupsujen silmukoihin. Yleisö huutaa (`vaihe`-signaali: "riisuu", "heitto",
 "tupsut"; baarin istujat puhekuplin). Esityksen lopussa (`new_show`, myös baariin tultaessa ja amatööri-illan
 alkaessa ja loppuessa) yläosa palaa ja heitetty yläosa katoaa lavalta.
 

@@ -87,6 +87,11 @@ var _shoe_lift := 0.0  # sama mallin mittakaavassa (_lift_sole)
 
 var _overrides := {}  # luu -> [akseli hahmon avaruudessa, kulma]
 var _ik := {}  # nimi -> [luu a, luu b, luu c, kohde, polvi/kyynärpää-suunta, loppuluun lisäkierto] (hahmon avaruudessa)
+## Saranaketjut (tanssikeho.gd): IK kiertää ylemmän luun (reisi, olkavarsi) oman akselinsa ympäri niin, että polvi tai
+## kyynärpää taipuu saranansa suuntaan (ei sivutaivutusta). Ilman tätä ylemmän luun kierto tulee animaatiosta (esim.
+## epäsymmetrinen Idle), ja mutka polen tasossa on sille sivuttainen. Ketjun nimi -> paino 0..1 (true = 1): välipainolla
+## kierto osittain (sulava siirtymä, esim. kaarmetanssi.gd selän taakse kurottaessa).
+var ik_sarana := {}
 var _open := {}  # "_l"/"_r" -> sormien suoristuksen paino 0..1 (set_open_hand)
 var _thumb_flat := {}  # "_l"/"_r" -> true: peukalon kärki kämmenen tasoon (set_open_hand thumb_flat)
 var _grip := {}  # "_l"/"_r" -> [{luu: Quaternion}, esineen akseli käden luun avaruudessa, pysty-paino, pysty-max] (Ote.hold)
@@ -97,6 +102,10 @@ var lapimenot := true  # kehon omat läpimenot korjataan (Lapimenot, docs/lapime
 var lapimeno_korjaukset := 0
 var nivel_korjaukset := 0  # viimeisen asennon rajattujen luiden määrä (testit)
 var _override_base := {}  # luu-indeksi -> animaation kierto ennen ohitusta (Nivelet.rajaa_kohti)
+## Lantion (pelvis-luun) siirto hahmon avaruudessa animaation päälle (tanssikeho.gd: polvien jousto, painonsiirto,
+## kyykky). Jalat pysyvät lattiassa vain, jos jalkaketjuilla on IK; muuten koko vartalo siirtyy jalkoineen.
+var lantio_siirto := Vector3.ZERO
+var _lantio_oli := false
 ## Liiketyyli (set_tyyli, docs/liiketyyli.md): hahmon tapa kävellä ja seistä, laskettuna animaation päälle ennen
 ## ohituksia ja IK:ta. Tyhjä = ei tyyliä (asento tulee suoraan animaatiosta).
 var tyyli := {}
@@ -1089,6 +1098,7 @@ func _upright_wrist(lr: String, p: Dictionary, want: Vector3, w: float, tot: Dic
 ## Yksi IK-ketju pois (muut ja ote jäävät).
 func clear_ik_chain(chain: String) -> void:
 	_ik.erase(chain)
+	ik_sarana.erase(chain)
 
 
 var _nivelasento := {}  # nimi -> [luu a, luu b, luu c, [kierrot], siirto] (set_joint_pose)
@@ -1125,6 +1135,7 @@ func _apply_joint_poses() -> void:
 
 func clear_ik() -> void:
 	_ik.clear()
+	ik_sarana.clear()
 	_open.clear()
 	_thumb_flat.clear()
 	remove_meta("kosketus_luut")  # PariOte.hand_to: tarkoituksellinen kämmenkosketus
@@ -1274,7 +1285,17 @@ func _update_pose(delta: float) -> void:
 			var bj := skeleton.find_bone(bn)
 			skeleton.set_bone_pose_position(bj, skeleton.get_bone_rest(bj).origin)
 			skeleton.set_bone_pose_scale(bj, Vector3.ONE)
+	var pel_i := skeleton.find_bone("pelvis") if lantio_siirto != Vector3.ZERO or _lantio_oli else -1
+	if pel_i >= 0:
+		skeleton.set_bone_pose_position(pel_i, skeleton.get_bone_rest(pel_i).origin)  # siirto ei kerry, jos raitaa ei ole
 	anim.advance(delta)
+	_lantio_oli = lantio_siirto != Vector3.ZERO and pel_i >= 0
+	if _lantio_oli:
+		# Siirto lantion vanhemman (root) avaruuteen: hahmon avaruus -> luuranko -> vanhemman globaali asento.
+		var par := skeleton.get_bone_parent(pel_i)
+		var pb := skeleton.get_bone_global_pose(par).basis if par >= 0 else Basis()
+		var v := pb.inverse() * ((model.transform * skeleton.transform).basis.inverse() * lantio_siirto)
+		skeleton.set_bone_pose_position(pel_i, skeleton.get_bone_pose_position(pel_i) + v)
 	if anat_on:
 		Anatomia.pose(self)  # luiden lepoasentopainot ennen ohituksia, jotta ne pinoutuvat päälle
 	if not tyyli.is_empty():
@@ -1751,7 +1772,7 @@ func _apply_ik() -> void:
 		var ennen: Array = []
 		if paino < 1.0:
 			ennen = [skeleton.get_bone_pose_rotation(ia), skeleton.get_bone_pose_rotation(ib), skeleton.get_bone_pose_rotation(ic)]
-		ik_ratkaise(ia, ib, ic, to_skel * c[3], to_skel * c[4])
+		ik_ratkaise(ia, ib, ic, to_skel * c[3], to_skel * c[4], float(ik_sarana.get(chain, 0.0)))
 		var tw: Basis = c[5]
 		if tw != Basis():
 			var ts := to_skel.basis.orthonormalized()
@@ -1769,7 +1790,7 @@ func _apply_ik() -> void:
 
 ## Kahden luun IK luurangon avaruudessa (_apply_ik, Liiketyyli): ketju ia -> ib -> ic kurottaa ic:n kohteeseen t ja
 ## taipuu pole-pisteen suuntaan. Kiertää vain luita ia ja ib; ic:n asento jää kutsujalle.
-func ik_ratkaise(ia: int, ib: int, ic: int, t: Vector3, pole: Vector3) -> void:
+func ik_ratkaise(ia: int, ib: int, ic: int, t: Vector3, pole: Vector3, sarana := 0.0) -> void:
 	var ga := skeleton.get_bone_global_pose(ia)
 	var gb := skeleton.get_bone_global_pose(ib)
 	var gc := skeleton.get_bone_global_pose(ic)
@@ -1788,10 +1809,44 @@ func ik_ratkaise(ia: int, ib: int, ic: int, t: Vector3, pole: Vector3) -> void:
 	# Kierretään a niin, että b osuu polveen, sitten b niin, että c osuu kohteeseen.
 	var q1 := _arc(gb.origin - a, knee - a)
 	_set_global_rot(ia, Basis(q1) * ga.basis)
+	if sarana > 0.0:
+		_sarana_kierto(ia, ib, a, knee, a + dir * d, minf(sarana, 1.0))
 	gb = skeleton.get_bone_global_pose(ib)
 	gc = skeleton.get_bone_global_pose(ic)
 	var q2 := _arc(gc.origin - gb.origin, (a + dir * d) - gb.origin)
 	_set_global_rot(ib, Basis(q2) * gb.basis)
+
+
+## Saranaketju (ik_sarana): ylempi luu ia kiertyy akselinsa (a -> polvi) ympäri niin, että saranaluun ib taivutussuunta
+## (Nivelet: f0 ylemmän luun avaruudessa) osoittaa sinne, minne kärki polvesta poikkeaa. Suoralla nivelellä suunta ei
+## määräydy: kierto häivytetään pois mutkan mukana.
+func _sarana_kierto(ia: int, ib: int, a: Vector3, knee: Vector3, tip: Vector3, paino := 1.0) -> void:
+	var frs := Nivelet.frames(self)
+	if not frs.has(ib):
+		return
+	var ax := (knee - a).normalized()
+	var ga := skeleton.get_bone_global_pose(ia).basis.orthonormalized()
+	var h: Vector3 = ga * (frs[ib].f0 as Vector3)
+	h -= ax * h.dot(ax)
+	var want := tip - knee
+	var l2 := want.length()
+	want -= ax * want.dot(ax)
+	if h.length() < 0.001 or want.length() < 0.001 or l2 < 0.001:
+		return
+	var w := smoothstep(0.03, 0.12, want.length() / l2)  # mutka 2..7 astetta: suunta vasta määräytyy
+	var kulma := h.signed_angle_to(want, ax) * w * paino
+	if absf(kulma) <= 0.0001:
+		return
+	# Ylemmän luun oma kierto pysyy rajoissaan (1° vara): kierretään vain niin paljon kuin mahtuu, loppu jää mutkaan.
+	var fa: Dictionary = frs.get(ia, {})
+	var vara := 1.0
+	for osuus: float in [1.0, 0.8, 0.6, 0.4, 0.2, 0.0]:
+		_set_global_rot(ia, Basis(ax, kulma * osuus) * ga)
+		if fa.is_empty():
+			break
+		var tw := Nivelet.angles(fa, skeleton.get_bone_pose_rotation(ia)).z
+		if tw >= float(fa.lim[4]) + vara and tw <= float(fa.lim[5]) - vara:
+			break
 
 
 ## Asettaa luun globaalin kierron muuttamalla vain paikallista kiertoa (paikka ja mittakaava ennallaan).
