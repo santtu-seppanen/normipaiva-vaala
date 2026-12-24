@@ -1,7 +1,7 @@
 extends Node3D
 ## Metsän puiden tarkkuustasot (scripts/forest.gd) ilman pelimaailmaa: lähipuu ja kaukopuun kuvakortti samalla etäisyydellä
 ## vierekkäin, metsänreuna kentän takana (100–300 m), siirtymä lähipuusta korttiin ja metsä ylhäältä. VARI-rivit: latvuksen
-## keskiväri lähipuulla ja kortilla lajeittain ja katselukulmittain, keskiarvo neljästä auringon suunnasta (ero yli SALLITTU =
+## keskiväri lähipuulla ja kortilla lajeittain ja katselukulmittain, RUNKO-rivit: rungon sävy samoin, keskiarvo neljästä auringon suunnasta (ero yli SALLITTU =
 ## TESTI VIKA). NOPEUS-rivi: metsän piirtoaika. --osa=saada hakee sävyt mittaamalla ja tulostaa forest.gd:n vakiot (SAVYTYS...).
 ## Ajo: tools/testit/aja.sh tscn tools/testit/puut_kuvat.tscn [-- --osa=vari|metsa|saada] [--laji=pensas]
 
@@ -15,6 +15,7 @@ const KULMAT := [-5.0, 35.0, 60.0]  # katsojan korkeuskulma: maan tasolta, harju
 const VALI := 75.0  # etäisyys, jolla lähipuu vaihtuu kortiksi (forest.gd near_end 45–80 m)
 const SALLITTU := 0.05  # keskivärin ero (0..1) kanavaa kohti
 const SALLITTU_SUUNTA := 0.1  # ero yhdestä auringon suunnasta
+const SALLITTU_RUNKO := 0.1  # rungon kanavien suhteen ero
 
 var out := "user://puut_kuvat"
 var cam: Camera3D
@@ -143,6 +144,7 @@ func _vertailu() -> void:
 			var summa: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]  # lineaarinen
 			var peitto := [0.0, 0.0]
 			var suunnat := [[], []]
+			var rungot: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 			for n in 2:
 				_taso(f, n == 0)
 				for s in AURINKO.size():
@@ -152,6 +154,7 @@ func _vertailu() -> void:
 					suunnat[n].append(l.linear_to_srgb())
 					summa[n] += Vector3(l.r, l.g, l.b) / AURINKO.size()
 					peitto[n] += l.a / AURINKO.size()
+					rungot[n] += _runko(im, sp)
 					im.resize(im.get_width() / 2, im.get_height() / 2, Image.INTERPOLATE_LANCZOS)
 					if koko == null:
 						koko = Image.create(im.get_width() * 2, im.get_height() * 4, false, im.get_format())
@@ -165,6 +168,15 @@ func _vertailu() -> void:
 			if ero > SALLITTU:
 				vikoja += 1
 				print("TESTI VIKA %s: kortin väri poikkeaa lähipuusta" % nimi)
+			if kulma == KULMAT[0] and sp not in [1, 4]:  # kuusen ja pensaan runko on oksien takana
+				# Rungon sävy (kanavien suhde, ei kirkkaus): kortin lehtien sävytys ei saa värjätä runkoa (haapa oli violetti).
+				var ra := rungot[0] / maxf(rungot[0][rungot[0].max_axis_index()], 0.001)
+				var rb := rungot[1] / maxf(rungot[1][rungot[1].max_axis_index()], 0.001)
+				var rero := (ra - rb).abs()
+				print("RUNKO %s: lähipuu %.2f %.2f %.2f, kortti %.2f %.2f %.2f" % [LAJIT[sp], ra.x, ra.y, ra.z, rb.x, rb.y, rb.z])
+				if rero[rero.max_axis_index()] > SALLITTU_RUNKO:
+					vikoja += 1
+					print("TESTI VIKA %s: kortin rungon sävy poikkeaa lähipuusta" % LAJIT[sp])
 			for s in AURINKO.size():
 				var u: Color = suunnat[0][s]
 				var w: Color = suunnat[1][s]
@@ -175,6 +187,19 @@ func _vertailu() -> void:
 					print("TESTI VIKA %s: kortin väri poikkeaa, kun aurinko on suunnassa %d" % [nimi, AURINKO[s]])
 		f.queue_free()
 		await get_tree().process_frame
+
+
+## Rivin runkojen keskiväri (sRGB) metrin korkeudella: 3 × 9 kuvapistettä rungon keskeltä.
+func _runko(im: Image, sp: int) -> Vector3:
+	var v := Vector3.ZERO
+	var sk := Vector2(im.get_size()) / get_viewport().get_visible_rect().size
+	for i in 6:
+		var q := cam.unproject_position(Vector3((i - 2.5) * (2.6 if sp == 4 else 9.0), 1.0, -VALI)) * sk
+		for x in 3:
+			for y in 9:
+				var c := im.get_pixel(clampi(int(q.x) + x - 1, 0, im.get_width() - 1), clampi(int(q.y) + y - 4, 0, im.get_height() - 1))
+				v += Vector3(c.r, c.g, c.b) / 162.0
+	return v
 
 
 func _ero(a: Color, b: Color) -> float:

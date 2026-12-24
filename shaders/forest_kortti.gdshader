@@ -86,7 +86,10 @@ void fragment() {
 	vec2 dy = dFdy(px);
 	float taso = max(0.0, 0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1.0)));
 	float nz = texture(noise_tex, paikka.xz * 0.15 + vec2(ruutu.y * 0.6, ruutu.x * 0.4)).r;
-	float lehti = smoothstep(0.004, 0.02, t.g - max(t.r, t.b));  // latvus on vihreä, runko (kaarna, tuohi) ei
+	// Latvus on vihreä, runko (kaarna, tuohi) ei. Haavan harmaanvihreässä rungossa vihreää on 0,1 osaa, lehdissä yli 0,5: ilman
+	// suhdetta runko sai lehtien sävytyksen ja muuttui violetiksi, ja koivun tuohi sinersi latvuksen aukoissa.
+	float vihrea = t.g - max(t.r, t.b);
+	float lehti = smoothstep(0.004, 0.02, vihrea) * smoothstep(0.2, 0.4, vihrea / max(t.g, 0.001));
 	vec3 c = t.rgb * mix(vec3(1.0), mix(savytys, savytys_yla, yla), lehti) * (1.0 + savy * 0.35) * (0.8 + nz * 0.4);
 	float sivu = (ruutu.x - 0.5) * 2.6;
 	vec3 n;
