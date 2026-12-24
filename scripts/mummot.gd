@@ -456,13 +456,13 @@ func _laske_keppi() -> void:
 ## varsi pyyhkäistään edellisen ruudun asennosta tähän ja tarkistetaan osumat.
 const CANE_ALKU := Vector3(-0.7, 0.3, -0.65)
 const ARM_R := 0.5  # ote olasta (m)
-const ARM_ISKU := 0.54  # ja lyönnin lopussa: käsi ojentuu, jotta keppi yltää päähän 1,25 metristä (kauempaa osuu kylkeen)
+const ARM_ISKU := 0.54  # ja lyönnin lopussa: käsi ojentuu, jotta keppi yltää päähän 1,3 metristä (kauempaa osuu kylkeen)
 const ARM_UP := 100.0  # käsivarren kulma tähtäyssuunnasta ylöspäin lyönnin alussa
 const ARM_END := -50.0  # ja lopussa pään korotuskulman alapuolella
 const RANNE_UP := 55.0  # varren kulma käsivarren yläpuolella lyönnin alussa
-const RANNE_END := 28.0  # ja lopussa
+const RANNE_END := 22.0  # ja lopussa
 const SELKA := [-0.22, -0.12]  # selän kumara (spine_01, spine_02)
-const NOJA := 0.42  # selkä nojaa lyöntiin eteen tämän verran lisää (rad)
+const NOJA := 0.52  # selkä nojaa lyöntiin eteen tämän verran lisää (rad)
 
 
 ## Suunta tähtäystasossa: phi asteina vaakasuunnasta ylöspäin.
