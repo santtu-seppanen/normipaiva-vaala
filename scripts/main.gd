@@ -454,6 +454,7 @@ var _rhythm_t := 0.0
 var valo_ohitus := Callable()  # osan oma valo rytmin päälle, esim. pimeä yö yögolfissa (rikos/porukka_tuparit.gd _yo_valo)
 var _sky_mat: ShaderMaterial
 var _clock_hud: Control
+var _sade_varjo := false  # sade pehmentää auringon varjoja (V-634)
 var _stats: Label
 var _status: Label
 var _hint: Label
@@ -21149,6 +21150,7 @@ func _update_hud() -> void:
 	_stats.reset_size()  # koko tekstin mukaan (myös lyheneminen): kuplien ja viestin väistö käyttää kokoa
 	_stats.position.y = 14 + ClockHud.SIZE.y + 6 + (62 if _mopo_label.visible else 0)  # mopon tilarivit (2 riviä) kellon ja matkatietojen välissä
 	_clock_hud.minutes = clock_min
+	_clock_hud.sade = mokki.kaisua.rain_amount if mokki != null and mokki.kaisua != null else 0.0
 	_clock_hud.day = day
 	_clock_hud.weekday = _weekday()
 	_clock_hud.juhannus = _juhannus()
@@ -21494,9 +21496,14 @@ func _day_rhythm() -> void:
 		if _fog_density0 < 0.0:
 			_fog_density0 = _env.fog_density
 		_env.fog_density = lerpf(_fog_density0, maxf(_fog_density0, 0.55), rain)
+		if rain <= 0.0 and _sade_varjo:
+			_sun.shadow_opacity = 1.0
+			_sade_varjo = false
 		if rain > 0.0:
 			var grey := Color(0.5, 0.53, 0.57) * lerpf(0.5, 1.0, day)
 			_sun.light_energy *= 1.0 - 0.7 * rain
+			_sun.shadow_opacity = 1.0 - 0.8 * rain  # pilvisellä ei teräviä varjoja
+			_sade_varjo = true
 			_sky_mat.set_shader_parameter("top_color", top.lerp(grey * 0.85, rain * 0.9))
 			_sky_mat.set_shader_parameter("horizon_color", hor.lerp(grey, rain * 0.9))
 			_sky_mat.set_shader_parameter("cloud_light", Color(0.62, 0.64, 0.68).lerp(Color(0.35, 0.37, 0.42), 1.0 - day))
@@ -22178,7 +22185,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit", "korkkilapsy", "aamut", "vili", "puhekamera":
+				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit", "korkkilapsy", "aamut", "vili", "puhekamera", "kartat", "sade":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
