@@ -66,6 +66,7 @@ Videon kuvanopeus: `AJO_KUVANOPEUS=60` (`aja.sh --video`, oletus 30). Liikkeen s
 `tools/testit/aja.sh tscn tools/testit/lakit_kuvat.tscn [--laji=suikka]`: päähineet (`lakit.gd`) neljässä päässä neljästä suunnasta ja tukan läpitulon tarkistus (`docs/lakit.md`). `--laji=hupi`: Karhu-koppa, Rambo-peruukki ja 12-päkin kypärä samoissa päissä (vain kuvat).
 `tools/testit/aja.sh tscn tools/testit/videokamera_kuvat.tscn [--osa=kamera|kasi|mopo]`: videokamera (`videokamera.gd`) yksin, kolmen kuvaajan kädessä ja mopon tangossa; vika, jos käsi on yli 6 mm rungon sisällä tai ranne yli 20 mm irti otteesta.
 `tools/testit/aja.sh tscn tools/testit/virkapuku_kuvat.tscn [--vain=nimismies]`: poliisien virkapuku (`virkapuku.gd`) joka suunnasta ja asennossa ja kankaan läpitulon mittaus (`docs/virkapuku.md`).
+`tools/testit/aja.sh tscn tools/testit/walkman.tscn`: Walkman ja kasettikotelo (kaikki biisit kasetteina, vaihto, tauko, klikkaukset, mahtuminen sivulle) ja RC-helikopterin malli; `--headless` ilman kuvia. RC-helikopterin lento: `--scene=mokkidrooni` (vanha nimi).
 `tools/testit/aja.sh tscn tools/testit/toppa_kuvat.tscn [--vain=mies|nainen|poika|tytto|mummo|poliisi]`: toppatakki ja kintaat (`toppatakki.gd`) seistessä, kävellessä, kyykyssä ja vilkuttaessa; vika, jos takki on alle 6 mm ihosta tai verkossa on rikkinäisiä pisteitä (`docs/vaatteet.md`).
 `tools/testit/aja.sh tscn tools/testit/pyora_kuvat.tscn`: polkupyörät (`polkupyora.gd`) joka suunnasta ja mittojen tarkistus (`docs/polkupyorat.md`).
 `tools/testit/aja.sh tscn tools/testit/vene_kuvat.tscn [--osa=vene|soutu|mitta]`: soutuvene ja kalastuspelin soutaja, läpimenot ja otteet koko vedosta (`docs/soutuvene.md`).
@@ -777,14 +778,14 @@ Kylvöissä viljapellot asetetaan ensin kylvetyiksi, kuten pelissä kohtauksen t
 salasanan vihainen tila `03b_viha`) ja portsari luukulla (PORTSARI-rivit): kasvot ja suu liikkuvat kuplan mukana, ilme
 seuraa katsetta, ja kasvojen kohta on luukun keskellä (±2 cm) pää pystyssä (kallistus −10…14°). Joka vaiheesta myös
 sivukuva oven takaa (`<vaihe>_sivu.png`). Lopettaa ennen hallia.
-`--scene=heina_kohtaus` (`tools/testit/heina_kohtaus.gd`, V-238): Kaisuan heinätalkoiden kohtaus alusta loppuun; joka ruudussa
+`--scene=heina_kohtaus` (`tools/testit/heina_kohtaus.gd`, V-238; `--kello=0.33` = yöllä lyhdyn valossa): Kaisuan heinätalkoiden kohtaus alusta loppuun; joka ruudussa
 mitataan hahmojen päälaen paikka ruudulla (`unproject_position`), eikä yksikään pää saa jäädä yläreunan mustan palkin taakse.
 Kuvat sekunnin välein. Kohtauksen pöytäotos rajataan laskemalla (`cutscene.gd _farm_fit`, puhekuplalle varataan tila
 `_kupla_osuus`).
 
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
 kevättyöt), luvun avautuminen luvun 1 jälkeen Santun vinkistä ja päiväkirjan rivit, isännän portti (ei esittelyä eikä koneisiin ennen
-vinkkiä), emännän kysymys talkooruoalla (totuus: luottamus +3; valhe: 10 mk harmaana), emännän repliikki seuraavalla ruoalla, pimeä
+vinkkiä), emännän kysymys talkooruoalla pirtin kohtauksessa (totuus: luottamus +3; valhe: 10 mk harmaana), emännän repliikki seuraavalla ruoalla, pimeä
 keikka (tarjous kerran heinätalkoiden jälkeen, keikan pellon palkat tuplana harmaana ja muut rehellisinä, valmis latoon viennistä,
 kieltäytyminen), isännän elämänohje kerran päivässä, vanteet luvun 2 jälkeen ja tallennus. Kuvat `kl_*` (keskusteluikkunat). Rivit `KL OK`.
 `--scene=tynnyri_tarvikkeet` (`tools/testit/tynnyri_tarvikkeet.gd`, #164): luku 3 tarvikkeet ja kuljetus. Luku avautuu luvun 2
@@ -1341,7 +1342,7 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
   minikartan reunalla, ja mökin tilan tallennus säilyttää sen paikan (`_jatko_ulko` "nakyvissa", `_jatka_mokki` piilottaa
   sen `_mopo_kartalle`lla).
 - **Viittaukset:** `mopo_trip.vaala` = Vaalan kohteet (lava, keskusta, asema, satama, Uitto, rikokset Vaalassa), `mopo_trip.neittava` =
-  mökki ja järviseutu (Salminen, tynnyrisauna, laavu, kalastus, drooni, mökin mopopaikka), `mopo_trip.world` = pelaajan kohdan kyselyt
+  mökki ja järviseutu (Salminen, tynnyrisauna, laavu, kalastus, RC-helikopteri, mökin mopopaikka), `mopo_trip.world` = pelaajan kohdan kyselyt
   (maasto, vesi, kahlaus, autovarkaus, takaa-ajon maa). `main.gd _alue()` palauttaa kartan.
 - **Testikohtaukset:** `_start_mopo()` lähtee aina Neittävän kartalta, joten Vaalan paikkoja kuvaava testi aloittaa
   `main.gd _test_mopo("vaala")`:lla (mopo Siitarin ovelle, Vaalan kartta aktiiviseksi). Pelkkä kameran siirto ei vaihda karttaa:

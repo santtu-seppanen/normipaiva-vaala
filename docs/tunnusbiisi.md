@@ -51,4 +51,4 @@ Kaksi valmista Suno-versiota ovat pelissä:
   josta se näkyy myös lavan toivelistalla, jukeboksissa ja kännykän soittolistassa. Bändin bpm (120) on arvio, ei mitattu.
 - **Normipäivä 90s** (`assets/music/kuulokkeet/00_Normipaiva_90s.mp3`): Oulujärven lavan diskopuoli (DJ soittaa
   oletuksena tämän), Siitarin hotellipuolen musiikki ja kasettisoittimet (`Headphones.random_90s`, `TUNNARI_90S`).
-  Soi myös Valcon kuulokkeissa.
+  Soi myös Walkmanin kasetilta.
