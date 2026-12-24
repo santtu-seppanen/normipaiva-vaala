@@ -53,6 +53,8 @@ const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_RIPSI_SHADER := "res://shaders/mpfb_ripset.gdshader"  # ripset ja kulmakarvat
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
 const MPFB_SKIN_SHADER := "res://shaders/mpfb_skin.gdshader"
+const PAITA_MASKI := "res://assets/characters/mpfb/tex/paita_peitto.png"
+const PAITA_PEITTO := 0.02  # m: olkapään iho sisään paidan alla (mpfb_skin.gdshader peitto_olka)
 const PRESS_MAX := 6  # kontaktilaatikoita enintään (varjostimen press_xf0..5)
 
 static var _lib: AnimationLibrary
@@ -117,6 +119,7 @@ var heilunta: RefCounted = null  # pitkän MPFB-tukan heilunta (heilunta.gd); nu
 var tupsut: Node3D = null  # nännilaput ja tupsut (tupsut.gd, look.tupsut), MPFB-naishahmot
 var ilmeet: Node = null  # päähahmon kasvot (ilmeet.gd, look.kuka): ilmeet, räpytys ja puhuva suu; null muilla
 var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
+var _hihat := false  # MPFB: yläosa on hihallinen paita, joka peittää olkapäät (_paita_peitto)
 
 
 ## look: model, shirt, pants, shoes, skin, hair (tiedoston nimi ilman päätettä tai ""), hair_color,
@@ -298,6 +301,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 	_gen_chains = []  # samoin: uudessa luurangossa ei ole vanhan lisäluita
 	_override_base.clear()
 	_top_mi = null
+	_hihat = false
 	born_frame = Engine.get_process_frames()
 	anat_on = false
 	shoe_type = String(look.get("shoe", "lenkkari"))
@@ -486,6 +490,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 				_mpfb_jiggle_mesh(top_mi, bg)
 				jig_mats.append(top_mi.material_override)
 	_top_mi = top_mi
+	_hihat = top_mi != null and shirt_kind in ["short", "long"] and String(look.get("asu", "")) != "hevari"  # hevarin paita on hihaton
+	_paita_peitto()
 	# Suorat lahkeet kengän päälle ja varrelliset jalkineet (perusvaate.gd). Asuilla on omat housunsa (asu.gd).
 	if not look.has("asu"):
 		Perusvaate.jalat(self, fit_pants_mi, shoe_mi, look)
@@ -558,9 +564,19 @@ func set_top_visible(on: bool) -> bool:
 			push_warning("set_top_visible(false): nännilappu ei näy, yläosa jää päälle")
 			return false
 	_top_mi.visible = on
+	_paita_peitto()
 	if tupsut != null:
 		tupsut.set_revealed(not on)
 	return true
+
+
+## Olkapään iho vedetään sisään vain, kun päällä on näkyvä paita, jossa on hihat (mpfb_skin.gdshader peitto_olka).
+func _paita_peitto() -> void:
+	if body_mat == null or body_mat.shader == null or body_mat.shader.resource_path != MPFB_SKIN_SHADER:
+		return
+	var paita: bool = _hihat and _top_mi != null and _top_mi.visible
+	body_mat.set_shader_parameter("paita_maski", load(PAITA_MASKI) if paita else null)
+	body_mat.set_shader_parameter("peitto_olka", PAITA_PEITTO if paita else 0.0)
 
 
 func top_visible() -> bool:
