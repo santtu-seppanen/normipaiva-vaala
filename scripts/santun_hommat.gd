@@ -192,7 +192,7 @@ const LINES := {
 		"tulee": ["Mää tuun haistelemaan.", "Lämpö kohdalleen, ei karrelle!"],
 		"kesken": ["Kahdeksankymmentä–sataankakskymmentä astetta, muista.", "Ei liikaa halkoja, se käristyy!",
 			"Savustin on mun lempilapsi."],
-		"valmis": "Kullankeltaista! Tällä pärjää viikon.",
+		"valmis": "Kullankeltaista! Tästä riittää iltaan.",
 		"huuto": ["Savustin on kylmä!", "Kalaa ja riistaa savustimeen!"],
 	},
 	"metsastys": {

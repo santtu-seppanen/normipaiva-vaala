@@ -18,6 +18,7 @@ signal tv_shot(tex: Texture2D)
 const Looks := preload("res://scripts/looks.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const B := preload("res://scripts/build.gd")
+const ItemMenu := preload("res://scripts/item_menu.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Headphones := preload("res://scripts/headphones.gd")
 const Band := preload("res://scripts/humppa_band.gd")
@@ -98,7 +99,7 @@ var _ball: Node3D
 var _bartender: Node3D
 var _band: Node3D  # vaala.gd:n lavabändi (humppa_band.gd); null testeissä ilman Vaalaa
 var _menu := -1  # toivelistan valinta (-1 = lista kiinni)
-var _digit_prev := -1  # toivelistan numeronäppäin edellisellä ruudulla (vain painallus laukaisee)
+var _lista: ItemMenu  # toivelista (item_menu.gd)
 var _menu_kind := "band"  # band = bändin iskelmät, dj = DJ:n diskobiisit
 var _menu_items: Array = []  # bändi: kappaleet (repertoire), DJ: tiedostopolut
 var _wish := ""  # pelaajan toivoma kappale (soi seuraavaksi)
@@ -426,7 +427,7 @@ func _process(delta: float) -> void:
 	match _phase:
 		"intro":
 			if _menu >= 0:
-				_menu_input()
+				pass  # toivelista auki (_lista) lukee näppäimet itse
 			elif Input.is_action_just_pressed("forward") and _band != null:
 				_open_menu("band")
 			elif Input.is_action_just_pressed("back") and not Headphones.disco_tracks().is_empty():
@@ -540,46 +541,25 @@ func _open_menu(kind: String) -> void:
 
 
 func _show_menu() -> void:
-	var lines: Array[String] = []
+	var rivit: Array = []
 	for i in _menu_items.size():
 		var it = _menu_items[i]
-		var name: String = Headphones.song_title(it) if _menu_kind == "dj" else (
-			"%s – %s (%d)" % [it.title, it.artist, it.year] if it.has("artist") else it.title)
-		lines.append(("▶ " if i == _menu else "   ") + ("%d. " % ((i + 1) % 10) if i < 10 else "") + name)
-	var head := "Laulaja kumartuu lavan reunalle: \"No, mitäs soitetaan?\"" if _menu_kind == "band" else \
+		rivit.append([str(i), Headphones.song_title(it) if _menu_kind == "dj" else (
+			"%s – %s (%d)" % [it.title, it.artist, it.year] if it.has("artist") else it.title)])
+	if _lista == null:
+		_lista = ItemMenu.new()
+		_layer.add_child(_lista)
+		_lista.chosen.connect(func(id: String) -> void:
+			if _menu_kind == "dj":
+				request_disco(int(id))
+			else:
+				request_song(int(id)))
+		_lista.cancelled.connect(func() -> void:
+			_menu = -1
+			_intro_text())
+	_info.text = "Laulaja kumartuu lavan reunalle: \"No, mitäs soitetaan?\"" if _menu_kind == "band" else \
 		"DJ nostaa kuulokkeen korvalta: \"Mikä biisi? Huuda kovempaa!\""
-	_info.text = "%s\n\n%s\n\nnumero tai %s valitse · %s toivo · %s peruuta" % [
-		head, "\n".join(lines), Settings.pair("forward", "back"), Settings.cap("interact"), Settings.cap("bell")]
-
-
-func _menu_input() -> void:
-	var digit := -1
-	for d in mini(_menu_items.size(), 10):
-		if Input.is_physical_key_pressed(KEY_1 + d if d < 9 else KEY_0):
-			digit = d
-	if digit >= 0 and digit != _digit_prev:
-		_digit_prev = digit
-		_menu = digit
-		if _menu_kind == "dj":
-			request_disco(digit)
-		else:
-			request_song(digit)
-		return
-	_digit_prev = digit
-	if Input.is_action_just_pressed("forward"):
-		_menu = posmod(_menu - 1, _menu_items.size())
-		_show_menu()
-	elif Input.is_action_just_pressed("back"):
-		_menu = posmod(_menu + 1, _menu_items.size())
-		_show_menu()
-	elif Input.is_action_just_pressed("interact"):
-		if _menu_kind == "dj":
-			request_disco(_menu)
-		else:
-			request_song(_menu)
-	elif Input.is_action_just_pressed("bell"):
-		_menu = -1
-		_intro_text()
+	_lista.open(rivit, "Toivo bändiltä" if _menu_kind == "band" else "Toivo DJ:ltä", "toivoo")
 
 
 ## Toive DJ:lle: biisi alkaa heti, ja diskopuolelta haetaan pari sen tahtiin.

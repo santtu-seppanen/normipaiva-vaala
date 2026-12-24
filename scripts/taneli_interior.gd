@@ -214,10 +214,7 @@ func _process(delta: float) -> void:
 		if _singing > 0.0:
 			_singing -= delta
 			if _singing <= 0.0:
-				_singer.play("Sitting_Idle", 0.3)
-				_sit(_singer)  # takaisin omalle tuolille (ennen TAKASALI + (2,4; 2,0) = pöydän paikka)
-				_singer.set_meta("sitting", true)
-				_screen.text = SCREEN_IDLE
+				_laulaja_istumaan()
 		elif _sing_t <= 0.0:
 			_sing_t = randf_range(22.0, 35.0)
 			_singing = 9.0
@@ -346,10 +343,21 @@ func to_stage() -> void:
 	walker.set_physics_process(false)  # kävelyn fysiikka painaisi laulajan lattian tasoon lavan sisään
 	walker.position = TAKASALI + Vector3(-5.4, 0.3, 2.6)
 	walker._update_camera()
-	walker.rotation.y = B.yaw_to(Vector3(-1, 0, -0.3))
+	walker.rotation.y = B.yaw_to(Vector3(1, 0, 0))
 	walker._body.play("Idle", 0.2)
-	if _singing > 0.0:
-		_singing = 0.01
+	_laulaja_istumaan()
+
+
+## Karaokeporukan laulaja heti omalle tuolilleen, ks. siitari_interior.gd _laulaja_istumaan (#384).
+func _laulaja_istumaan() -> void:
+	if not _singer.has_meta("sitting"):
+		if _bubbles.has(_singer):
+			(_bubbles[_singer] as Label3D).text = ""
+		_singer.play("Sitting_Idle", 0.0)
+		_sit(_singer)
+		_singer.set_meta("sitting", true)
+		_screen.text = SCREEN_IDLE
+	_singing = 0.0
 
 
 ## Laulupelin (laulu_game.gd) näyttämö takasalissa, ks. siitari_interior.gd laulu_paikka.

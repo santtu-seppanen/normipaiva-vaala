@@ -168,6 +168,13 @@ func run() -> void:
 	if kg != null:
 		kg._choose(0)  # kappale valittu: laulu alkaa
 	await _frames(90)
+	if kg != null and kg.laulu != null:
+		var hs: Node = si.helena.get("ilmeet")
+		if hs != null:
+			hs.puhe_t = 0.0
+		kg.laulu._laulaa = true
+		kg.laulu._nayta(0.0)
+		_ok(hs != null and hs.puhe_t > 0.0, "Helenan suu liikkuu duetossa (#384)")
 	var uis: Array = []
 	if kg != null:
 		uis = kg.find_children("*", "CanvasLayer", true, false)

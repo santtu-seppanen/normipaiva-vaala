@@ -377,6 +377,8 @@ func run() -> void:
 	_ok(is_equal_approx(float(_t().tie.get("rehellinen", 0.0)), r0 + 60.0), "ansio kirjattu rehelliseksi")
 	_ok(_lippu("tehdas_vuoro") and pt.vuorot == 1, "lippu tehdas_vuoro, vuoroja %d" % pt.vuorot)
 	_ok(main.quest_progress("tehdas_suositukset") == "vuoroja 1", "edistyminen '%s'" % main.quest_progress("tehdas_suositukset"))
+	await _snap("vuoro_pimennys")
+	await get_tree().create_timer(3.0).timeout
 	await _snap("vuoro")
 	main._talk_box.close()
 	await _frames(3)

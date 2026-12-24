@@ -1,19 +1,20 @@
 extends CanvasLayer
-## Keskusteluikkuna ruudun alareunassa: puhujan nimi omalla värillään, hahmon repliikki ja numeroitu valintalista.
+## Keskusteluikkuna ruudun alareunassa: puhujan nimi kyltissä, hahmon repliikki ja valintalista ruutupaperilla (valinta_tyyli.gd).
 ## Kaikki hahmon kanssa tehtävät asiat (myynti, kaupat, tehtävät, juttelu) näkyvät rinnakkain; juuri nyt mahdoton
-## valinta on harmaana ja syy perässä. Valinta: numerot 1–9, W/S tai rulla + E / vasen nappi / klikkaus, Q tai Esc
-## lopettaa. Pidemmät puheet (say_lines) etenevät painalluksella rivi kerrallaan, valinnat piilossa sillä aikaa.
+## valinta on harmaana ja syy perässä. Valinta: nuolet, W/S tai rulla + Enter / E / klikkaus, Q tai Esc
+## lopettaa. Ei numeroita: ne eivät riitä yli yhdeksään valintaan. Pidemmät puheet (say_lines) etenevät painalluksella rivi kerrallaan, valinnat piilossa sillä aikaa.
 ## Käyttäjä (main.gd) antaa vaihtoehdot muodossa [{id, text, enabled, reason}] ja kuuntelee chosen- ja closed-signaaleja.
 
 signal chosen(id: String)
 signal closed
 
+const Tyyli := preload("res://scripts/valinta_tyyli.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const W := 760.0
 const W2 := 1080.0  # ikkunan leveys, kun valinnat ovat kahdessa palstassa
-const PAD := 18.0
-const ROW_FS := 20  # valintarivin fontti; pienenee, jos kaikki rivit eivät muuten mahdu ruutuun
+const PAD := 26.0  # lankkukehys ja paperin reunus
+const ROW_FS := 22  # valintarivin fontti; pienenee, jos kaikki rivit eivät muuten mahdu ruutuun
 const MIN_FS := 12
 const PALSTA_MAX := 12  # tätä pidempi valintalista (kauppa-auto, taksi) jaetaan kahteen palstaan
 const RIVIVALI := 2.0
@@ -57,33 +58,28 @@ func _ready() -> void:
 	_panel.offset_left = -W / 2.0
 	_panel.offset_right = W / 2.0
 	_panel.offset_bottom = -64.0
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.07, 0.09, 0.92)
-	sb.set_corner_radius_all(10)
-	sb.border_color = Color(1.0, 0.85, 0.2)
-	sb.set_border_width_all(2)
-	sb.shadow_color = Color(0, 0, 0, 0.5)
-	sb.shadow_size = 10
-	_panel.add_theme_stylebox_override("panel", sb)
+	_panel.add_theme_stylebox_override("panel", Tyyli.Taulu.new())
 	_root.add_child(_panel)
 	var box := VBoxContainer.new()
 	box.position = Vector2(PAD, PAD - 4.0)
 	box.size = Vector2(W - PAD * 2.0, 10)
 	box.add_theme_constant_override("separation", int(VALI))
 	_panel.add_child(box)
-	_name = _mk_label(22, Color.WHITE)
+	_name = _mk_label(20, Color.WHITE)
+	_name.add_theme_stylebox_override("normal", Tyyli.Kyltti.new())
+	_name.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	box.add_child(_name)
-	_text = _mk_label(22, Color(0.95, 0.95, 0.92))
+	_text = _mk_label(22, Tyyli.TEKSTI)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(W - PAD * 2.0, 0)
 	box.add_child(_text)
-	_info_label = _mk_label(18, Color(1.0, 0.85, 0.35))
+	_info_label = _mk_label(18, Tyyli.PUNAKYNA)
 	_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_info_label)
 	_list = HBoxContainer.new()
 	_list.add_theme_constant_override("separation", 0)
 	box.add_child(_list)
-	_help = _mk_label(14, Color(0.7, 0.7, 0.72))
+	_help = _mk_label(14, Color(0.42, 0.38, 0.33))
 	box.add_child(_help)
 	box.resized.connect(_fit)
 	visible = false
@@ -114,22 +110,34 @@ func _fit() -> void:
 			muut += _korkeus(l, w)
 			osia += 1
 	muut += VALI * osia  # listan kanssa osia on yksi enemmän, joten välejä on yhtä monta
-	var riveja := ceili(_rows.size() / float(palstat))
 	var avail := _root.size.y - 16.0 - 16.0 - PAD * 2.0 + 6.0  # 16 px marginaali ylä- ja alareunaan
 	var fs := ROW_FS
 	if not _rows.is_empty():
 		var font := _rows[0].get_theme_font("font")
-		while fs > MIN_FS and muut + riveja * (font.get_height(fs) + RIVIVALI) > avail:
+		var tekstin_l := w / palstat - Tyyli.OSOITIN - 12.0
+		var per := ceili(_rows.size() / float(palstat))
+		var rivit := func(t: String, koko: int) -> int:  # leveämpi rivi (syy mukana) rivittyy kahdelle, ei kutistu lukukelvottomaksi (V-663)
+			return 2 if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, koko).x > tekstin_l else 1
+		var korkein := func(koko: int) -> float:  # korkeimman palstan korkeus
+			var paras := 0.0
+			for p in palstat:
+				var h := 0.0
+				for i in range(p * per, mini((p + 1) * per, _rows.size())):
+					h += float(rivit.call(_rows[i].text, koko)) * font.get_height(koko) + RIVIVALI
+				paras = maxf(paras, h)
+			return paras
+		while fs > MIN_FS and muut + float(korkein.call(fs)) > avail:
 			fs -= 1
-		var rivi := font.get_height(fs)
-		muut += riveja * (rivi + RIVIVALI)
-		for r in _rows:  # palstaa leveämpi rivi yksin pienemmällä
+		muut += korkein.call(fs)
+		for r in _rows:
 			var oma := fs
-			while oma > MIN_FS and font.get_string_size(r.text, HORIZONTAL_ALIGNMENT_LEFT, -1, oma).x > w / palstat - 4.0:
-				oma -= 1
+			while oma > MIN_FS and font.get_multiline_string_size(r.text, HORIZONTAL_ALIGNMENT_LEFT, tekstin_l, oma).y > font.get_height(oma) * 2.2:
+				oma -= 1  # kahdellekaan riville mahtumaton
 			r.add_theme_font_size_override("font_size", oma)
+			r.add_theme_constant_override("line_spacing", 0)
+			r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			r.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			r.custom_minimum_size = Vector2(w / palstat, rivi)
+			r.custom_minimum_size = Vector2(w / palstat, float(rivit.call(r.text, fs)) * font.get_height(fs))
 	_panel.offset_left = -w / 2.0 - PAD
 	_panel.offset_right = w / 2.0 + PAD
 	_panel.offset_bottom = -64.0 if muut <= avail - 48.0 else -16.0
@@ -145,7 +153,7 @@ func _korkeus(l: Label, w: float) -> float:
 	var n := 1
 	if l.text != "":
 		n = maxi(1, roundi(font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, w, koko).y / h))
-	return n * h + (n - 1) * l.get_theme_constant("line_spacing")
+	return n * h + (n - 1) * l.get_theme_constant("line_spacing") + l.get_theme_stylebox("normal").get_minimum_size().y
 
 
 func is_open() -> bool:
@@ -244,7 +252,7 @@ func _refresh() -> void:
 	_rows.clear()
 	var paging := not _pages.is_empty()
 	if paging:
-		_help.text = "E / vasen nappi / välilyönti: jatka   ·   Q lopeta"
+		_help.text = "Enter, %s tai klikkaus jatkaa   ·   %s tai Esc lopettaa" % [Settings.action_key("interact"), Settings.action_key("bell")]
 	else:
 		var palstat := 2 if _options.size() > PALSTA_MAX else 1
 		for i in palstat:
@@ -255,12 +263,12 @@ func _refresh() -> void:
 			var o: Dictionary = _options[i]
 			var en: bool = o.get("enabled", true)
 			var row := Label.new()
-			var key := str(i + 1) if i < 9 else " "
 			var txt: String = o.text + ("  (%s)" % o.reason if not en and o.get("reason", "") != "" else "")
-			row.text = ("▶ " if i == _sel else "   ") + key + "  " + txt
+			row.text = txt
+			row.add_theme_stylebox_override("normal", Tyyli.Rivi.new(i == _sel))
+			row.add_theme_font_override("font", Tyyli.kasiala())
 			row.add_theme_font_size_override("font_size", ROW_FS)
-			var col := Color(1.0, 0.85, 0.2) if i == _sel else Color.WHITE
-			row.add_theme_color_override("font_color", col if en else Color(0.5, 0.5, 0.52))
+			row.add_theme_color_override("font_color", Tyyli.MUSTE if en else Tyyli.HIMMEA)
 			row.mouse_filter = Control.MOUSE_FILTER_STOP
 			row.gui_input.connect(_row_input.bind(i))
 			row.mouse_entered.connect(func() -> void:
@@ -270,7 +278,7 @@ func _refresh() -> void:
 					_refresh())
 			_list.get_child(i / ceili(_options.size() / float(palstat))).add_child(row)
 			_rows.append(row)
-		_help.text = "1–%d tai W/S + E valitse   ·   hiiri klikkaa   ·   Q / Esc lopeta" % mini(_options.size(), 9)
+		_help.text = Tyyli.ohje("valitsee", "lopettaa")
 	_fit.call_deferred()
 
 
@@ -307,23 +315,24 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_esiin()
 		return
+	if Tyyli.suunta(event) != 0:  # myös pohjassa pidettynä: pitkä lista
+		get_viewport().set_input_as_handled()
+		if _pages.is_empty():
+			_move(Tyyli.suunta(event))
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.physical_keycode
-		if k >= KEY_1 and k <= KEY_9 and _pages.is_empty():
-			var i := k - KEY_1
-			if i < _options.size():
-				_sel = i
-				get_viewport().set_input_as_handled()
-				_choose()
+		if k in [KEY_LEFT, KEY_RIGHT] and _pages.is_empty() and _list.get_child_count() > 1:  # palstasta toiseen
+			var puolet := ceili(_options.size() / 2.0)
+			var uusi := mini(_sel + puolet, _options.size() - 1) if k == KEY_RIGHT else _sel - puolet
+			if uusi >= 0 and (uusi >= puolet) != (_sel >= puolet):
+				_move(uusi - _sel)
+			get_viewport().set_input_as_handled()
 			return
 		if k == KEY_ESCAPE or event.is_action("bell"):
 			get_viewport().set_input_as_handled()
 			close()
-		elif event.is_action("forward") and _pages.is_empty():
-			_move(-1)
-		elif event.is_action("back") and _pages.is_empty():
-			_move(1)
-		elif event.is_action("interact") or (k == KEY_SPACE and not _pages.is_empty()):
+		elif Tyyli.hyvaksy(event) or (k == KEY_SPACE and not _pages.is_empty()):
 			get_viewport().set_input_as_handled()
 			_choose()
 	elif event is InputEventMouseButton and event.pressed:

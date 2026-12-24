@@ -332,6 +332,14 @@ func run() -> void:
 	main._on_kamppa_exited()
 	await _frames(10)
 	ko.choose("kamppa_pois")
+	_ok(ko.kamppa == "gasthaus", "poismuutto kysyy ensin vahvistuksen")
+	var pois_o: Array = []
+	ko._pois_rivit(pois_o, "")
+	_ok(pois_o.size() == 2 and pois_o[0].id == "kamppa_jaan", "peruminen on ensimmäisenä")
+	ko.choose("kamppa_jaan")
+	_ok(ko.kamppa == "gasthaus", "peruttu: huone jää")
+	ko.choose("kamppa_pois")
+	ko.choose("kamppa_pois_varma")
 	main._talk_box.close()
 	_ok(ko.kamppa == "", "huone luovutettu")
 

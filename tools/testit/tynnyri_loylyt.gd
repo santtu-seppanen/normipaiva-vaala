@@ -333,6 +333,8 @@ func _l2() -> void:
 		"L2 lippu tynnyrisauna_tehty ja legendaarinen hetki (%d)" % main.endings.counts.get("tynnyrisauna", 0))
 	_ok(_active() != "t_loylyt" and main.quests.luku_tehty(Quests.CHAPTERS.filter(func(c: Dictionary) -> bool: return c.id == "luku_tynnyri")[0],
 		main.tilat.firsts, main.quest_flag), "L2 luku 3 tehty, aktiivinen %s" % _active())
+	var kp: Node3D = main._kalle_piha
+	_ok(kp != null and kp.visible and kp.global_position.distance_to(main.walker_out.global_position) < 2.6, "L2 Kalle seisoo pelaajan edessä (V-637)")
 	var ids: Array = main._talk_options("kalle_rosvo").map(func(x: Dictionary) -> String: return x.id)
 	_ok(main._talk_who == "kalle_rosvo" and ids == ["rosvo_lahde", "rosvo_ei"], "L2 Kallen kysymys: %s" % [ids])
 	cs.test_pysayta = {"avaimet": true}
