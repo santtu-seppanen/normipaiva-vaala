@@ -15,6 +15,7 @@ extends RefCounted
 ## ne joka ruutu animaation päälle (character.gd set_grip).
 
 const Pose := preload("res://scripts/pose.gd")
+const Nivelet := preload("res://scripts/nivelet.gd")
 
 const FINGERS := ["index", "middle", "ring", "pinky"]
 ## Mitat Quaterniuksen miehen käden mittakaavassa (keskisormen tyvi 0,112 m ranteesta); skaalataan käden pituudella.
@@ -196,6 +197,12 @@ static func solve(ch: Node3D, lr: String, radius: float, opts := {}, adj := {}) 
 			var par: Transform3D = Transform3D() if j == 0 else gs[j - 1]
 			var loc: Transform3D = par.affine_inverse() * (gs[j] as Transform3D)
 			rots[chain[j]] = loc.basis.orthonormalized().get_rotation_quaternion()
+	# Nivelten rajoihin jo ratkaisussa (tangon otteessa keskinivelet ojentuivat 1-6° yli): set_grip ei joudu rajaamaan
+	# (NIVELRAJA), ja sovitus (fit) mittaa samaa otetta, joka näkyy.
+	var frs := Nivelet.frames(ch)
+	for i: int in rots:
+		if frs.has(i):
+			rots[i] = Nivelet.clamp_rot(frs[i], rots[i])
 	var yv := -up if bool(opts.get("flip", false)) else up
 	var zv := (n - yv * n.dot(yv)).normalized()
 	var xv := yv.cross(zv).normalized()
