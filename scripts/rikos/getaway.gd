@@ -564,7 +564,7 @@ func aloita(kaupunki: String) -> void:
 	Vehicles.saab(auto, Color(0.95, 0.95, 0.95), "", true)
 	var kp := pp + ps * 3.6 - pd * 2.5
 	kp.y = hfun.call(kp.x, kp.z)
-	var cop := Ratsia.konstaapeli(partio, Ratsia.COP, "kangas")
+	var cop := Ratsia.konstaapeli(partio, Ratsia.PARTIO if kaupunki == "kajaani" else Ratsia.COP, "kangas")
 	cop.position = kp
 	cop.rotation.y = B.yaw_to(-ps)
 	cop.play("Idle", 0.0)

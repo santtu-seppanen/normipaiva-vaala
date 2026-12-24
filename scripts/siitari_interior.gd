@@ -1150,7 +1150,7 @@ func _build_room_12() -> void:
 	var spots_b := [[Vector3(4.6, 0, -0.8), "Dance"], [Vector3(6.6, 0, 1.2), "Punch_Cross"], [Vector3(3.2, 0, 1.0), "Dance"],
 		[Vector3(6.4, 0, -2.0), "Idle_Talking"]]
 	for i in 4:
-		var c := Looks.make(self, {"kuka": "dingo", "shirt": Color(0.06, 0.06, 0.07) if i != 2 else Color(0.95, 0.95, 0.95),
+		var c := Looks.make(self, {"kuka": "dingo%d" % (i + 1), "shirt": Color(0.06, 0.06, 0.07) if i != 2 else Color(0.95, 0.95, 0.95),
 			"pants": Color(0.92, 0.92, 0.9) if i % 2 == 0 else Color(0.25, 0.3, 0.45), "shoes": Color(0.9, 0.9, 0.9),
 			"hair": "Hair_Long", "hair_color": hair[i], "height": 1.76 + i * 0.03, "bulk": -0.4})
 		c.position = _hp(spots_b[i][0])
