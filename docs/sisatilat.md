@@ -67,6 +67,16 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
 | Naisen sauna | `loyly_game.gd` `_build`, `_build_kiuas` | `tscn tools/testit/loyly_kuvat.tscn` | Tarkistettava: lauteet, paneeli ja kiuas `K.puu`:lla. Vain huone, hahmoihin ei kosketa |
 | Mökki ja tiskiallas | `mokki_interior.gd`, `tiski_game.gd` `_build_scene` | `tscn tools/testit/mokki_sisa_kuvat.tscn` | Mökki käyttää kirjastoa osittain, mutta mukana on yhä paljon laatikko-osia: käy huoneet läpi. Tiskipelin allas, taso ja ikkuna ovat kokonaan laatikoista |
 
+**Luonnokset tässä haarassa (`wip-minihuoneet`), pelaamatta ja viimeistelemättä:**
+
+- **Salibandysali:** `scripts/liikuntasali.gd` sisältää urheilutalon salin osat (pinnat, kenttäviivat, puolapuut, korit, tulostaulu, patjat, penkit),
+  ja sekä `urheilutalo_interior.gd` (pimennettynä) että `salibandy_game.gd` käyttävät niitä. Laidoissa on saumat ja tukijalat, maaleissa tiheämpi
+  verkko. Tarkista kuvat pelin kamerasta, matala etuseinä kameran edessä, `scene salibandy` ja nuorisodiskon kuvat ennen ja jälkeen.
+- **Karolineburg:** `scripts/kartanosali.gd` (muotokuva, lampetti, kynttelikkö, pöytä liinoineen, empiretuoli, kaappikello, senkki, kattaus, kappa,
+  matto) sekä `shaders/muotokuva.gdshader` ja `shaders/matto.gdshader`. Osia ei ole vielä kytketty `karolineburg_game.gd`:hen eikä kuvattu.
+- **Kuvatesti:** `tools/testit/minihuoneet_kuvat.tscn` kuvaa minipelin huoneen ilman muuta maailmaa (`--vain=salibandy,kajaus`). Lisää huoneen
+  kamerat taulukkoon `HUONEET`.
+
 Titty Twisterin kabinetti (`kabinetti*.gd`) ei ole listalla: tanssijan kädet ja esitys ovat eri työn alla.
 
 Jokaisessa huoneessa: pelin vakiot, esteet, istumapaikat, toimintopisteet ja kamera pysyvät ennallaan, sillä testit ja vaikeus nojaavat niihin.
