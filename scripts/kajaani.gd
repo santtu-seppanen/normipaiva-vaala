@@ -51,6 +51,7 @@ const TOWNHALL_ID := 571430612
 ## Paperitehdas (UPM, suljettiin 2008; 90-luvulla käynnissä) on kartan länsipuolella Renforsin Rannassa: piiput
 ## horisonttiin oikeille paikoilleen (Nominatim "Renforsin Ranta" 64.2339 N 27.6868 E).
 const MILL := Vector2(-2503.0, -1545.0)
+const TEHDASKATU_PAA := Vector2(-1207.9, -1071.5)  # portti (paperitehdas.gd TEHDASKATU_LOPPU)
 
 ## Kyltit 90-luvun nimillä (OSM-tunniste tai osoite -> kyltti). Nykyiset liikkeet jätetään nimettömiksi.
 const SIGNS := {
@@ -773,6 +774,8 @@ func _rakennusvaiheet() -> Array:
 func ensure_built() -> void:
 	if built:
 		if not valmis:
+			if not tausta_valmis and not is_inside_tree():
+				tausta_valmis = Taustarakennus.loppuun(self)  # taustarakennus kesken: loput vaiheet heti (V-630)
 			if tausta_valmis:
 				viimeistele()  # taustarakennus valmis mutta liittämättä: liitetään nyt
 			else:
@@ -3468,7 +3471,7 @@ func _parts_mesh(parts: Array) -> ArrayMesh:
 	var am := ArrayMesh.new()
 	for part in parts:
 		var st := SurfaceTool.new()
-		st.append_from(part[0], 0, Transform3D(Basis.from_euler(part[3] if part.size() > 3 else Vector3.ZERO), part[1]))
+		st.append_from(B.Verkot.kuori(part[0]), 0, Transform3D(Basis.from_euler(part[3] if part.size() > 3 else Vector3.ZERO), part[1]))
 		st.commit(am)
 		am.surface_set_material(am.get_surface_count() - 1, B.mat(part[2]))
 	return am
@@ -3476,9 +3479,9 @@ func _parts_mesh(parts: Array) -> ArrayMesh:
 
 func _mullion_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
-	st.append_from(B.boxm(Vector3(0.06, 1.14, 0.1)), 0, Transform3D(Basis(), Vector3.ZERO))
-	st.append_from(B.boxm(Vector3(0.94, 0.06, 0.1)), 0, Transform3D(Basis(), Vector3(0, 0.22, 0)))
-	st.append_from(B.boxm(Vector3(1.2, 0.05, 0.16)), 0, Transform3D(Basis(), Vector3(0, -0.68, 0.05)))
+	st.append_from(B.Verkot.kuori(B.boxm(Vector3(0.06, 1.14, 0.1))), 0, Transform3D(Basis(), Vector3.ZERO))
+	st.append_from(B.Verkot.kuori(B.boxm(Vector3(0.94, 0.06, 0.1))), 0, Transform3D(Basis(), Vector3(0, 0.22, 0)))
+	st.append_from(B.Verkot.kuori(B.boxm(Vector3(1.2, 0.05, 0.16))), 0, Transform3D(Basis(), Vector3(0, -0.68, 0.05)))
 	return st.commit()
 
 
@@ -4465,7 +4468,7 @@ func _build_church() -> void:
 		tris[k] = st2
 	# Laatikko ja kolmio yhteisiin pintoihin (vähän piirtokutsuja): rot = Euler-asteet.
 	var box := func(k: String, size: Vector3, pos: Vector3, rot := Vector3.ZERO) -> void:
-		(sts[k] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(Basis.from_euler(rot * PI / 180.0), pos))
+		(sts[k] as SurfaceTool).append_from(B.Verkot.kuori(B.boxm(size)), 0, Transform3D(Basis.from_euler(rot * PI / 180.0), pos))
 	# Kolmion normaali ulospäin viitepisteestä (vaakatasossa; vaakapinnalla ylös): materiaali on kaksipuolinen, mutta
 	# valaistus käyttää normaalia, ja kehys on peilattu (_frame), joten kiertosuunnasta laskettu normaali osoitti osassa
 	# päätykolmioista sisään ja ne hehkuivat varjossa valkoisina.
@@ -4913,12 +4916,12 @@ func _build_orthodox() -> void:
 		st2.begin(Mesh.PRIMITIVE_TRIANGLES)
 		tris[k] = st2
 	var box := func(k: String, size: Vector3, pos: Vector3, rot := Vector3.ZERO) -> void:
-		(sts[k] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(Basis.from_euler(rot * PI / 180.0), pos))
+		(sts[k] as SurfaceTool).append_from(B.Verkot.kuori(B.boxm(size)), 0, Transform3D(Basis.from_euler(rot * PI / 180.0), pos))
 	# Palkki pisteestä a pisteeseen b: leveys w pinnan tasossa, paksuus t normaalin n suuntaan.
 	var bar := func(k: String, a: Vector3, b: Vector3, w: float, t: float, n: Vector3) -> void:
 		var d := (b - a).normalized()
 		var bs := Basis(d, n.cross(d).normalized(), n.normalized()).orthonormalized()
-		(sts[k] as SurfaceTool).append_from(B.boxm(Vector3(a.distance_to(b), w, t)), 0, Transform3D(bs, (a + b) / 2.0))
+		(sts[k] as SurfaceTool).append_from(B.Verkot.kuori(B.boxm(Vector3(a.distance_to(b), w, t))), 0, Transform3D(bs, (a + b) / 2.0))
 	# Kupera monikulmio normaalilla out: kierto valitaan normaalin mukaan (Godot: etupinta myötäpäivään).
 	var face := func(k: String, poly: Array, out: Vector3) -> void:
 		var st: SurfaceTool = tris[k]
@@ -5436,7 +5439,7 @@ func _build_raatihuone() -> void:
 	roof.begin(Mesh.PRIMITIVE_TRIANGLES)
 	roof.set_color(Color(RH_METAL.r, RH_METAL.g, RH_METAL.b, SEAM_ROOF))
 	var box := func(k: String, size: Vector3, pos: Vector3, rot := Basis()) -> void:
-		(bx[k] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(rot, pos))
+		(bx[k] as SurfaceTool).append_from(B.Verkot.kuori(B.boxm(size)), 0, Transform3D(rot, pos))
 	var hl := L / 2.0
 	var hd := D / 2.0
 	var sok := g + 0.65  # sokkelin yläpinta
@@ -5600,8 +5603,8 @@ func _build_raatihuone() -> void:
 		var p := Vector3(sin(ac), 0, cos(ac)) * 0.74
 		box.call("dark", Vector3(0.14, 0.2, 0.14), p + Vector3(0, hl0 + 0.18, 0), Basis(Vector3.UP, ac))
 		box.call("white", Vector3(0.13, 0.67, 0.13), p + Vector3(0, hl0 + 0.615, 0), Basis(Vector3.UP, ac))
-	(bx["dark"] as SurfaceTool).append_from(B.cyl(0.12, 0.24, 0.32, 12), 0, Transform3D(Basis(), Vector3(0, hl0 + 0.55, 0)))
-	(bx["dark"] as SurfaceTool).append_from(B.cyl(0.05, 0.05, 0.25, 6), 0, Transform3D(Basis(), Vector3(0, hl0 + 0.8, 0)))
+	(bx["dark"] as SurfaceTool).append_from(B.Verkot.kuori(B.cyl(0.12, 0.24, 0.32, 12)), 0, Transform3D(Basis(), Vector3(0, hl0 + 0.55, 0)))
+	(bx["dark"] as SurfaceTool).append_from(B.Verkot.kuori(B.cyl(0.05, 0.05, 0.25, 6)), 0, Transform3D(Basis(), Vector3(0, hl0 + 0.8, 0)))
 	var hs := hl0 + 1.37
 	_rh_lathe(tr["white"], [Vector2(0.8, hl0 + 0.95), Vector2(0.86, hl0 + 0.95), Vector2(0.86, hl0 + 1.02),
 		Vector2(1.04, hl0 + 1.2), Vector2(1.04, hl0 + 1.32), Vector2(0.75, hs)], true)
@@ -5610,7 +5613,7 @@ func _build_raatihuone() -> void:
 	for j in spire.size():
 		spire[j] = spire[j] + Vector2(0, hs)
 	_rh_lathe(tr["metal"], spire, false, true)
-	(bx["dark"] as SurfaceTool).append_from(B.sphere(0.13, 12), 0, Transform3D(Basis(), Vector3(0, hs + 1.15, 0)))
+	(bx["dark"] as SurfaceTool).append_from(B.Verkot.kuori(B.sphere(0.13, 12)), 0, Transform3D(Basis(), Vector3(0, hs + 1.15, 0)))
 	_rh_tube(bx, "dark", Vector3(0, hs + 1.2, 0), Vector3(0, hs + 2.52, 0), 0.022)
 	box.call("dark", Vector3(0.5, 0.2, 0.02), Vector3(0.27, hs + 2.05, 0))
 	for i in 5:
@@ -5695,7 +5698,7 @@ func _rh_tube(bx: Dictionary, k: String, a: Vector3, b: Vector3, r: float) -> vo
 	var ref := Vector3.FORWARD if absf(yv.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT
 	var xv := yv.cross(ref).normalized()
 	var zv := xv.cross(yv)
-	(bx[k] as SurfaceTool).append_from(B.cyl(r, r, a.distance_to(b), 8), 0, Transform3D(Basis(xv, yv, zv), (a + b) / 2.0))
+	(bx[k] as SurfaceTool).append_from(B.Verkot.kuori(B.cyl(r, r, a.distance_to(b), 8)), 0, Transform3D(Basis(xv, yv, zv), (a + b) / 2.0))
 
 
 ## Ikkuna seinään: at = karmin keskikohta seinän pinnassa, n = ulkonormaali (vaaka), w x hh karmin ulkomitat, kaksi
@@ -5704,7 +5707,7 @@ func _rh_tube(bx: Dictionary, k: String, a: Vector3, b: Vector3, r: float) -> vo
 func _rh_window(bx: Dictionary, tr: Dictionary, at: Vector3, n: Vector3, w: float, hh: float, rows: int, kind: int) -> void:
 	var b := Basis(Vector3.UP.cross(n), Vector3.UP, n)
 	var put := func(k: String, size: Vector3, p: Vector3) -> void:
-		(bx[k] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(b, at + b * p))
+		(bx[k] as SurfaceTool).append_from(B.Verkot.kuori(B.boxm(size)), 0, Transform3D(b, at + b * p))
 	var f := 0.12 if kind < 2 else 0.07
 	var dz := 0.08 if kind < 2 else 0.05
 	put.call("white", Vector3(w, f, dz), Vector3(0, hh / 2.0 - f / 2.0, dz / 2.0))
@@ -5756,7 +5759,7 @@ func _rh_lunette(bx: Dictionary, tr: Dictionary, c: Vector3, r: float) -> void:
 		_rh_quad(tr["white"], p.call(a0, r, 0.0), p.call(a1, r, 0.0), p.call(a1, r, 0.07), p.call(a0, r, 0.07),
 			-Vector3(cos(mid), sin(mid), 0))
 	var put := func(size: Vector3, pos: Vector3) -> void:
-		(bx["white"] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(Basis(), c + pos))
+		(bx["white"] as SurfaceTool).append_from(B.Verkot.kuori(B.boxm(size)), 0, Transform3D(Basis(), c + pos))
 	put.call(Vector3(2.0 * (r + fw) + 0.1, 0.08, 0.1), Vector3(0, 0.0, 0.05))
 	put.call(Vector3(0.05, r, 0.04), Vector3(0, r / 2.0, 0.03))
 	for s: float in [-1.0, 1.0]:
@@ -5770,7 +5773,7 @@ func _rh_lunette(bx: Dictionary, tr: Dictionary, c: Vector3, r: float) -> void:
 func _rh_door(bx: Dictionary, tr: Dictionary, at: Vector3, n: Vector3) -> void:
 	var b := Basis(Vector3.UP.cross(n), Vector3.UP, n)
 	var put := func(k: String, size: Vector3, p: Vector3) -> void:
-		(bx[k] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(b, at + b * p))
+		(bx[k] as SurfaceTool).append_from(B.Verkot.kuori(B.boxm(size)), 0, Transform3D(b, at + b * p))
 	var dw := 1.6
 	var dh := 2.3
 	put.call("door", Vector3(dw, dh, 0.04), Vector3(0, dh / 2.0, 0.02))
@@ -5793,11 +5796,11 @@ func _rh_door(bx: Dictionary, tr: Dictionary, at: Vector3, n: Vector3) -> void:
 func _rh_wall_clock(bx: Dictionary, at: Vector3, n: Vector3) -> void:
 	var b := Basis(Vector3.UP.cross(n), Vector3.UP, n)
 	var rot := b * Basis(Vector3.RIGHT, PI / 2.0)  # lieriön akseli (Y) seinän normaaliksi
-	(bx["paint"] as SurfaceTool).append_from(B.cyl(0.24, 0.24, 0.05, 24), 0, Transform3D(rot, at + b * Vector3(0, 0, 0.025)))
-	(bx["white"] as SurfaceTool).append_from(B.cyl(0.2, 0.2, 0.06, 24), 0, Transform3D(rot, at + b * Vector3(0, 0, 0.03)))
+	(bx["paint"] as SurfaceTool).append_from(B.Verkot.kuori(B.cyl(0.24, 0.24, 0.05, 24)), 0, Transform3D(rot, at + b * Vector3(0, 0, 0.025)))
+	(bx["white"] as SurfaceTool).append_from(B.Verkot.kuori(B.cyl(0.2, 0.2, 0.06, 24)), 0, Transform3D(rot, at + b * Vector3(0, 0, 0.03)))
 	for i in 12:
 		var rb := b * Basis(Vector3.BACK, -i * TAU / 12.0)
-		(bx["dark"] as SurfaceTool).append_from(B.boxm(Vector3(0.018, 0.045, 0.01)), 0,
+		(bx["dark"] as SurfaceTool).append_from(B.Verkot.kuori(B.boxm(Vector3(0.018, 0.045, 0.01))), 0,
 			Transform3D(rb, at + rb * Vector3(0, 0.165, 0.062)))
 	_rh_hands(bx, at + b * Vector3(0, 0, 0.065), b, 0.11, 0.16, 0.02)
 
@@ -5806,7 +5809,7 @@ func _rh_wall_clock(bx: Dictionary, at: Vector3, n: Vector3) -> void:
 func _rh_hands(bx: Dictionary, at: Vector3, b: Basis, lh: float, lm: float, w: float) -> void:
 	for hv: Vector2 in [Vector2((10.0 + 10.0 / 60.0) / 12.0, lh), Vector2(10.0 / 60.0, lm)]:
 		var rb := b * Basis(Vector3.BACK, -hv.x * TAU)
-		(bx["dark"] as SurfaceTool).append_from(B.boxm(Vector3(w if hv.y == lm else w * 1.4, hv.y, 0.012)), 0,
+		(bx["dark"] as SurfaceTool).append_from(B.Verkot.kuori(B.boxm(Vector3(w if hv.y == lm else w * 1.4, hv.y, 0.012))), 0,
 			Transform3D(rb, at + rb * Vector3(0, hv.y / 2.0 - 0.03, 0.0)))
 
 
@@ -5820,7 +5823,7 @@ func _rh_painted_clock(bx: Dictionary, at: Vector3, n: Vector3, r: float) -> voi
 		for d in digits:
 			var off := (d - (digits - 1) / 2.0) * 0.055
 			var p := Vector3(sin(a) * r + off, cos(a) * r, 0.006)
-			(bx["paint"] as SurfaceTool).append_from(B.boxm(Vector3(0.028, 0.11, 0.012)), 0, Transform3D(b, at + b * p))
+			(bx["paint"] as SurfaceTool).append_from(B.Verkot.kuori(B.boxm(Vector3(0.028, 0.11, 0.012))), 0, Transform3D(b, at + b * p))
 	_rh_hands(bx, at + b * Vector3(0, 0, 0.012), b, 0.24, 0.36, 0.03)
 
 
@@ -6362,49 +6365,188 @@ func _lk_cobbles(root: Node3D) -> void:
 	root.add_child(mi)
 
 
-## Paperitehtaan piiput ja hallit kartan länsipuolella (näkyvät joen yli ja Linnansillalta), savu nousee.
+## Kajaanin paperitehdas kartan länsipuolella oikealla paikallaan (Tihisenniemi): näkyy Tehdaskadun portilta, joen yli ja
+## Linnansillalta. Esikuva: Lentokuva Vallaksen ilmakuva 28.7.2000 (Museovirasto, KY157:498.7-9, finna.fi): yksi korkea vaalea
+## betonipiippu ja tumma voimalaitos joen puolella, kaksi pitkää valkoista paperikonehallia (etummaisen kyljessä punaiset
+## pystyraidat ja ruskea katto), idässä kaupunkiin päin laaja matala varasto (punaruskea seinä valkoisin pilasterein, musta
+## katto), lännessä punaiset siilot ja kartiokattoinen torni, kuljettimet, hakekasat ja höyryä katoilta.
+## Osat ovat yhdessä meshissä: x = itä, z = etelä, y0 = tontin taso. Portilta on 1,4 km eli kameran kaukorajan ja usvan
+## takana: kaukana.gdshader piirtää tehtaan silti, aina kaiken muun taakse, ja utu tulee ympäristön usvan väristä (_mill_utu).
+## MILL_KOKO suurentaa tehdasta, jotta se hallitsee portin näkymää (oikea koko olisi portilta vain puomin mittainen).
+const MILL_Y := 128.0
+const MILL_KOKO := 1.7
+var _mill: Node3D
+var _mill_mat: ShaderMaterial
+var _mill_savut: Array[ShaderMaterial] = []
+var _mill_t := 0.0
+
+
 func _build_mill() -> void:
-	var y := 128.0
-	var root := Node3D.new()
-	root.position = Vector3(MILL.x, y, MILL.y)
-	add_child(root)
-	# Lusto 1985 -kuvat: vaalea laatikkomainen höyryvoimala nauhaikkunoin, hyvin korkea betonipiippu ja kapeampi
-	# toinen, punatiilinen vanha piippu sekä harmaat hallit ja kuljetinsillat.
-	for b: Array in [[Vector3(120, 22, 60), Vector3(0, 11, 0), Color(0.6, 0.58, 0.55)], [Vector3(55, 34, 40), Vector3(-90, 17, 40), Color(0.9, 0.9, 0.87)],
-			[Vector3(60, 18, 50), Vector3(80, 9, -50), Color(0.55, 0.53, 0.5)]]:
-		B.mesh(root, B.boxm(b[0]), b[1], b[2])
-	for k in 4:
-		B.mesh(root, B.boxm(Vector3(56, 1.6, 41)), Vector3(-90, 8 + k * 7, 40), Color(0.2, 0.25, 0.3))  # nauhaikkunat
-	B.mesh(root, B.boxm(Vector3(40, 2.5, 3)), Vector3(-45, 26, 20), Color(0.65, 0.64, 0.6), Vector3(0, 0, 8))  # kuljetinsilta
-	B.mesh(root, B.cyl(1.6, 2.6, 65.0, 12), Vector3(40, 32.5, -20), Color(0.6, 0.28, 0.22))  # punatiilipiippu
-	for c: Vector3 in [Vector3(-30, 0, -10), Vector3(20, 0, 25)]:
-		var tall := 120.0 if c.x < 0.0 else 80.0
-		B.mesh(root, B.cyl(2.4 if c.x < 0.0 else 1.6, 4.0 if c.x < 0.0 else 2.6, tall, 14), c + Vector3(0, tall / 2.0, 0), Color(0.74, 0.73, 0.7))
-		for k in 2:
-			B.mesh(root, B.cyl(2.7, 2.7, 1.6, 14), c + Vector3(0, tall - 6.0 - k * 8.0, 0), Color(0.8, 0.15, 0.12) if k == 0 else Color(0.95, 0.95, 0.93))
+	_mill = Node3D.new()
+	_mill.name = "Paperitehdas_horisontissa"
+	_mill.position = Vector3(MILL.x, MILL_Y, MILL.y)
+	_mill.scale = Vector3.ONE * MILL_KOKO
+	add_child(_mill)
+	var pts := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var osa := func(m: Mesh, xf: Transform3D, col: Color) -> void:
+		var ar := m.surface_get_arrays(0)
+		var p0 := pts.size()
+		for q: Vector3 in ar[Mesh.ARRAY_VERTEX]:
+			pts.append(xf * q)
+			cols.append(col)
+		for q: Vector3 in ar[Mesh.ARRAY_NORMAL]:
+			nrm.append((xf.basis * q).normalized())
+		for i: int in ar[Mesh.ARRAY_INDEX]:
+			idx.append(p0 + i)
+	var laatikko := func(koko: Vector3, paikka: Vector3, col: Color, kulma := Vector3.ZERO) -> void:
+		osa.call(B.boxm(koko), Transform3D(Basis.from_euler(kulma), paikka), col)
+	var lierio := func(r1: float, r0: float, h: float, paikka: Vector3, col: Color) -> void:
+		osa.call(B.cyl(r1, r0, h, 16), Transform3D(Basis.IDENTITY, paikka + Vector3(0, h / 2.0, 0)), col)
+	var valko := Color(0.9, 0.89, 0.85)
+	var puna := Color(0.52, 0.16, 0.12)
+	var musta := Color(0.13, 0.13, 0.15)
+	var ruskea := Color(0.56, 0.48, 0.38)
+	var tumma := Color(0.2, 0.22, 0.26)
+	# Halli: seinät, katto räystäineen ja pystyraidat (pilasterit) etelä- ja itäseinillä.
+	var halli := func(koko: Vector3, c: Vector3, seina: Color, katto: Color, raita: Color, vali: float, lev: float) -> void:
+		laatikko.call(koko, c + Vector3(0, koko.y / 2.0, 0), seina)
+		laatikko.call(Vector3(koko.x + 1.2, 1.2, koko.z + 1.2), c + Vector3(0, koko.y + 0.6, 0), katto)
+		if vali <= 0.0:
+			return
+		var n := int(koko.x / vali)
+		for i in n + 1:
+			laatikko.call(Vector3(lev, koko.y - 1.0, 0.8), c + Vector3(-koko.x / 2.0 + koko.x * i / n, koko.y / 2.0, koko.z / 2.0), raita)
+		n = maxi(int(koko.z / vali), 1)
+		for i in n + 1:
+			laatikko.call(Vector3(0.8, koko.y - 1.0, lev), c + Vector3(koko.x / 2.0, koko.y / 2.0, -koko.z / 2.0 + koko.z * i / n), raita)
+	halli.call(Vector3(230, 13, 112), Vector3(165, 0, 8), puna, musta, valko, 9.0, 1.6)  # varasto
+	for i in 5:  # lastauskatoksen kaaret varaston itäpäässä
+		osa.call(B.cyl(5.0, 5.0, 16.0, 12), Transform3D(Basis(Vector3(0, 0, 1), PI / 2.0), Vector3(286, 5.0, -28.0 + i * 10.0)), ruskea)
+	for z: float in [-30.0, 25.0]:
+		laatikko.call(Vector3(150, 2.6, 6), Vector3(170, 15.4, z), Color(0.32, 0.33, 0.35))  # kattolyhdyt
+	laatikko.call(Vector3(34, 4.5, 22), Vector3(75, 16.2, -20), valko)  # ilmastointikonehuone katolla
+	halli.call(Vector3(136, 23, 40), Vector3(-8, 0, -22), valko, musta, puna, 0.0, 0.0)  # paperikonehalli, musta katto
+	laatikko.call(Vector3(0.8, 12, 12), Vector3(60.4, 8, -26), tumma)
+	laatikko.call(Vector3(14, 20, 30), Vector3(66, 10, 6), puna)
+	halli.call(Vector3(158, 27, 34), Vector3(-82, 0, 40), valko, ruskea, puna, 14.0, 3.2)  # etummainen halli, punaiset raidat
+	for i in 14:  # ilmanvaihtohormit katolla
+		laatikko.call(Vector3(4, 3.5, 4), Vector3(-150 + i * 11.0, 29.5, 36.0 + (i % 3) * 5.0), Color(0.45, 0.42, 0.38))
+	halli.call(Vector3(66, 15, 40), Vector3(26, 0, 60), Color(0.82, 0.81, 0.78), ruskea, tumma, 11.0, 1.2)  # matala etuosa
+	halli.call(Vector3(74, 18, 44), Vector3(-200, 0, 34), Color(0.8, 0.8, 0.8), ruskea, puna, 18.0, 3.0)  # hiomon pää
+	halli.call(Vector3(60, 9, 24), Vector3(-130, 0, 92), puna, Color(0.45, 0.52, 0.58), valko, 0.0, 0.0)  # verstas
+	# Voimalaitos ja piippu joen puolella.
+	laatikko.call(Vector3(38, 50, 32), Vector3(20, 25, -104), tumma)
+	laatikko.call(Vector3(38.6, 1.6, 32.6), Vector3(20, 40, -104), Color(0.42, 0.45, 0.5))
+	laatikko.call(Vector3(24, 32, 24), Vector3(50, 16, -92), Color(0.27, 0.29, 0.33))
+	laatikko.call(Vector3(30, 22, 24), Vector3(98, 11, -104), musta)
+	lierio.call(3.1, 5.0, 118.0, Vector3(76, 0, -116), Color(0.86, 0.82, 0.76))
+	lierio.call(3.3, 3.3, 1.6, Vector3(76, 117.0, -116), Color(0.4, 0.4, 0.42))
+	# Siilot ja kartiokattoinen torni.
+	lierio.call(9.0, 9.0, 30.0, Vector3(-172, 0, 70), puna)
+	lierio.call(9.0, 9.0, 30.0, Vector3(-190, 0, 74), puna)
+	lierio.call(9.0, 9.0, 26.0, Vector3(-152, 0, 66), Color(0.4, 0.45, 0.5))
+	lierio.call(17.0, 17.0, 28.0, Vector3(-205, 0, -34), puna)
+	lierio.call(2.0, 18.5, 14.0, Vector3(-205, 28, -34), Color(0.62, 0.22, 0.16))
+	# Kuljettimet: vino hakekuljetin voimalaitokselle ja pitkä vaakasuora silta puukentälle, pukit alla.
+	laatikko.call(Vector3(78, 4, 4), Vector3(-18, 26, -88), Color(0.5, 0.52, 0.54), Vector3(0, 0, deg_to_rad(28)))
+	laatikko.call(Vector3(300, 3.6, 4), Vector3(210, 12, -84), ruskea)
+	for i in 13:
+		laatikko.call(Vector3(1.2, 11, 3.4), Vector3(66 + i * 24.0, 5.5, -84), Color(0.4, 0.36, 0.3))
+	# Hake- ja purukasat, pyöreä säiliö ja puupinot.
+	for k: Array in [[Vector3(230, 0, -118), 20.0, 11.0], [Vector3(262, 0, -106), 26.0, 13.0], [Vector3(-60, 0, -150), 22.0, 12.0]]:
+		lierio.call(1.5, k[1], k[2], k[0], Color(0.8, 0.64, 0.36))
+	lierio.call(15.0, 15.0, 17.0, Vector3(338, 0, -40), Color(0.93, 0.93, 0.92))
+	for i in 6:
+		laatikko.call(Vector3(50, 6, 9), Vector3(-270 + (i % 3) * 8.0, 3, -110 + i * 14.0), Color(0.42, 0.32, 0.22), Vector3(0, 0.25, 0))
+	# Metsänreunat tehtaan edessä ja takana, poikittain kaupungista katsoen: kuusien latvat ja tyvi, joka häipyy usvaan.
+	# Ilman niitä tehdas leijuu, koska maa katoaa usvaan jo 700 m:n päässä. [etäisyys kaupunkiin päin, latvan korkeus, väri]
+	var kohti := (TEHDASKATU_PAA - MILL).normalized()
+	var poikki := Vector2(-kohti.y, kohti.x)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1907
+	for m: Array in [[330.0, 7.0, Color(0.14, 0.22, 0.12)], [-420.0, 24.0, Color(0.17, 0.25, 0.17)]]:
+		var u := -620.0
+		while u < 620.0:
+			var lev := rng.randf_range(3.5, 7.0)
+			var reuna := clampf((620.0 - absf(u)) / 160.0, 0.0, 1.0)  # metsä madaltuu ja harvenee päissä
+			var lat := (float(m[1]) + rng.randf_range(-2.0, 3.0) + sin(u * 0.013) * 3.0) * reuna
+			var c2: Vector2 = kohti * (float(m[0]) + rng.randf_range(-12.0, 12.0))
+			var a2 := c2 + poikki * (u - lev * 0.35)
+			var b2 := c2 + poikki * (u + lev * 1.35)
+			var k2 := c2 + poikki * (u + lev * 0.5)
+			var savy: Color = (m[2] as Color).lightened(rng.randf_range(0.0, 0.08))
+			var p0 := pts.size()
+			for q: Array in [[Vector3(a2.x, lat * 0.6, a2.y), reuna * 0.9], [Vector3(k2.x, lat, k2.y), reuna], [Vector3(b2.x, lat * 0.6, b2.y), reuna * 0.9],
+					[Vector3(a2.x, -34.0, a2.y), 0.0], [Vector3(b2.x, -34.0, b2.y), 0.0]]:
+				pts.append(q[0])
+				nrm.append(Vector3(kohti.x, 0.6, kohti.y).normalized())
+				cols.append(Color(savy, q[1]))
+			idx.append_array(PackedInt32Array([p0, p0 + 1, p0 + 2, p0, p0 + 2, p0 + 4, p0, p0 + 4, p0 + 3]))
+			u += lev
+	var ar := []
+	ar.resize(Mesh.ARRAY_MAX)
+	ar[Mesh.ARRAY_VERTEX] = pts
+	ar[Mesh.ARRAY_NORMAL] = nrm
+	ar[Mesh.ARRAY_COLOR] = cols
+	ar[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
+	_mill_mat = B.shader_mat("res://shaders/kaukana.gdshader")
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = _mill_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 4000.0  # kaukorajan takana: karsinta ei saa pudottaa
+	_mill.add_child(mi)
+	# Savu piipusta ja höyry hallien katoilta: [paikka, hiukkasia, koko, elinaika, peittävyys].
+	for h: Array in [[Vector3(76, 119, -116), 40, 1.0, 14.0, 0.4], [Vector3(-60, 28, -10), 16, 0.6, 7.0, 0.5],
+			[Vector3(-22, 26, -14), 16, 0.7, 8.0, 0.5], [Vector3(-190, 30, 0), 14, 0.6, 7.0, 0.45]]:
 		var smoke := CPUParticles3D.new()
-		smoke.position = c + Vector3(0, (121.0 if c.x < 0.0 else 81.0), 0)
-		smoke.amount = 40
-		smoke.lifetime = 14.0
+		smoke.position = h[0]
+		smoke.amount = h[1]
+		smoke.lifetime = h[3]
+		smoke.preprocess = h[3]
+		smoke.extra_cull_margin = 4000.0
 		smoke.direction = Vector3(0.4, 1, 0)
 		smoke.spread = 12.0
 		smoke.initial_velocity_min = 3.0
 		smoke.initial_velocity_max = 5.0
 		smoke.gravity = Vector3(1.2, 0.3, 0)
-		smoke.scale_amount_min = 6.0
-		smoke.scale_amount_max = 14.0
+		smoke.scale_amount_min = 6.0 * float(h[2])
+		smoke.scale_amount_max = 14.0 * float(h[2])
+		smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var haipuu := Gradient.new()
+		haipuu.set_color(0, Color(1, 1, 1, 1))
+		haipuu.set_color(1, Color(1, 1, 1, 0))
+		smoke.color_ramp = haipuu
 		var sm := SphereMesh.new()
 		sm.radius = 1.0
 		sm.height = 2.0
 		sm.radial_segments = 8
 		sm.rings = 4
-		var smat := StandardMaterial3D.new()
-		smat.albedo_color = Color(0.92, 0.92, 0.92, 0.35)
-		smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		smoke.color = Color(0.94, 0.94, 0.95, h[4])
+		var smat := B.shader_mat("res://shaders/kaukana_savu.gdshader")
+		_mill_savut.append(smat)
 		sm.material = smat
 		smoke.mesh = sm
-		root.add_child(smoke)
+		_mill.add_child(smoke)
+
+
+## Tehtaan utu ympäristön usvan väristä ja savun kirkkaus päivänvalosta (kaksi kertaa sekunnissa).
+func _mill_utu(delta: float) -> void:
+	_mill_t -= delta
+	if _mill_mat == null or _mill_t > 0.0:
+		return
+	_mill_t = 0.5
+	var env := get_world_3d().environment
+	if env == null:
+		return
+	_mill_mat.set_shader_parameter("utu_vari", env.fog_light_color)
+	for m in _mill_savut:
+		m.set_shader_parameter("valo", clampf(env.fog_light_color.get_luminance() * 1.25, 0.15, 1.0))
 
 
 # --- Padot ja Tervakanava ---------------------------------------------------------------------------------------
@@ -6805,6 +6947,7 @@ var pato_vaahto_pois := 0  # testi: padon alajuoksun vaahtokiekot, jotka jätett
 
 func _spill(parent: Node3D, p: Vector2, n: Vector2, dir: Vector2, lo: float) -> void:
 	var mat := StandardMaterial3D.new()
+	Taustarakennus.pida(mat)
 	mat.albedo_color = Color(0.93, 0.96, 0.97, 0.8)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for k in 7:
@@ -11507,6 +11650,7 @@ func _place_person(pe: Array) -> void:
 func _process(delta: float) -> void:
 	if not active:
 		return
+	_mill_utu(delta)
 	_cull(delta)
 	_update_signals(delta)
 	for pe: Array in _people:

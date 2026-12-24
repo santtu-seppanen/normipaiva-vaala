@@ -1620,13 +1620,14 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   jalkakäytävät molemmin puolin, betoninen reunapalkki, betonipylväät 3,5 m välein ja siniset teräspinnakaiteet
   (2004 ja 2010; jo 1985 kuvassa pinnakaide, joten aiempi "umpinainen betonikaide, 1991 kuva" hylättiin) ja korkeat
   valopylväät; linnasaaren kävelysilta (2000-luku) puuttuu.
-  Paperitehtaalla korkea betonipiippu ja kapeampi toinen, vaalea voimalarakennus nauhaikkunoin ja punatiilipiippu
-  (Lusto 1985).
+  Paperitehdas on Tihisenniemellä vuoden 2000 ilmakuvan mukaan (Lentokuva Vallas 28.7.2000, Museovirasto
+  KY157:498.7-9): yksi korkea vaalea betonipiippu ja tumma voimalaitos, valkoiset paperikonehallit, punaruskea varasto,
+  siilot ja höyryä katoilta. Se näkyy Tehdaskadun portilta ja joen yli (`kajaani.gd _build_mill`, `shaders/kaukana.gdshader`).
 - **90-luvun tila:** leivonta (`tools/kartta/kajaani.py`, `DROP_BUILDINGS`) jättää pois Raatikeskuksen ja sen
   parkkihallin (2021), vesiliikuntakeskus Kaukaveden (2013) ja Prisman ja ABC:n (Veturitie, 2000-luku; vuosi
   varmistettava), sekä kaikki rakennukset, joiden OSM:n `start_date` on 2000 tai myöhemmin. Matkakeskus (2019) ei ole
   OSM:ssä erillisenä talona. Nykyisten liikkeiden nimiä ei näytetä. Paperitehdas (UPM, suljettiin 2008) on kartan
-  länsipuolella Renforsin Rannassa: piiput savuineen horisontissa. 2000-luvun muistomerkit (Porapoika 2004,
+  länsipuolella Renforsin Rannassa. 2000-luvun muistomerkit (Porapoika 2004,
   Aurinkokello 2001, Savolainen ja Renfors 2007) puuttuvat.
 - **90-luvun pohjat ja purkuperusteet (2026):** syy on kirjattu kunkin talon kohdalle `DROP_BUILDINGS`iin.
   - Vuosi lähteestä: BioRex, Kauppakatu 38 (avattu 2004, fi.wikipedia; kulttuuriympäristöselvitys 2017 H8; ilmakuvassa

@@ -270,7 +270,9 @@ func run() -> void:
 		_ok(ds < da and ds < 460.0, "ratsia apteekin ja aseman välissä")
 	var paiva0: int = main.day
 	_ok(await _ratsiaan(), "ratsia pysäytti (puhuja '%s')" % main._talk_who)
-	_ok(main._talk_box._line == Kuriiri.RATSIA_HELLO, "Roivainen: '%s'" % main._talk_box._line)
+	# Tervehdys vaihtuu kellon mukaan (Iltaa, Päivää, Huomenta), muu repliikki on sama.
+	_ok(main._talk_box._line.get_slice(". ", 1) == "Roivainen" and main._talk_box._line.ends_with(Kuriiri.RATSIA_HELLO.trim_prefix("Iltaa")),
+		"Roivainen: '%s'" % main._talk_box._line)
 	if rat_ok:
 		var cop: Node3D = main._ratsia._cop_wave
 		var mpg: Vector3 = main.mopo_trip.mopo.global_position

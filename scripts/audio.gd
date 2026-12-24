@@ -564,7 +564,10 @@ func play_at(pos: Vector3, sound: String, volume_db := 0.0, pitch := 1.0, loop_s
 func loop_on(node: Node3D, sound: String, volume_db := 0.0) -> AudioStreamPlayer3D:
 	var p := soitin3d(stream(sound), volume_db, 1.0)
 	node.add_child(p)
-	p.play()
+	if p.is_inside_tree():
+		p.play()
+	else:
+		p.autoplay = true  # solmu rakennetaan puun ulkopuolella (taustarakennus.gd): soi, kun se liitetään
 	return p
 
 

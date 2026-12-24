@@ -5,6 +5,7 @@ extends RefCounted
 ## Akselit: auton nokka -Z, oikea +X.
 
 const Muoto := preload("res://scripts/auto_muoto.gd")
+const Verkot := preload("res://scripts/verkot.gd")
 
 const KOHO := 0.02  # kehyksen ulkopinta lasin nimellistason (ala–yla) ulkopuolella: pyyhkimet ja somisteet on mitoitettu tähän
 const JAKO := 5  # aukon kulman jako
@@ -44,7 +45,7 @@ static func _valmis(parent: Node3D, st: SurfaceTool, mat: Material) -> MeshInsta
 	st.index()  # vehicles.gd _merge_parts: joka osassa indeksit
 	st.generate_tangents()
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = Verkot.valmis(st)
 	mi.material_override = mat
 	parent.add_child(mi)
 	return mi
@@ -144,15 +145,13 @@ static func pyyhkimet(parent: Node3D, ala: Vector3, yla: Vector3, musta: Materia
 		var keski := mi.transform * mi.mesh.get_aabb().get_center()
 		if absf(keski.x - ala.x) > 0.1 or absf(keski.z - (ala.z + yla.z) / 2.0) > 0.5:
 			continue  # sivu- tai takalasi
-		var arr := mi.mesh.surface_get_arrays(0)
+		var arr := Verkot.taulukot(mi.mesh).duplicate()
 		var uv2 := PackedVector2Array()
 		for q: Vector3 in arr[Mesh.ARRAY_VERTEX]:
 			var e := mi.transform * q - ala
 			uv2.append(Vector2(e.x, 1.0 + e.dot(v) - NIVEL_Y))
 		arr[Mesh.ARRAY_TEX_UV2] = uv2
-		var am := ArrayMesh.new()
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		mi.mesh = am
+		mi.mesh = Verkot.verkko(arr)
 	var p := func(x: float, y: float, h: float) -> Vector3: return ala + Vector3.RIGHT * x + v * y + n * (KOHO + h)
 	var kulma := Vector2(cos(0.07), sin(0.07))
 	for nx: float in NIVELET:

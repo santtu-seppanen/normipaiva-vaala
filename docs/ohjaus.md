@@ -178,7 +178,7 @@ paikka ja sisätila, sitten näkyvät osat. Vaala tai Kajaani rakennetaan pääs
 päävalikon takana ("Ladataan…" piirtyy vaiheiden välissä), Vaalassa myös turnajaiskentän paikka (`rikos/turnajaiset.gd
 esirakenna`), jonka haku muuten jumittaisi ruudun noin 12 s heti latauksen jälkeen. Mitattu (ennakkovalikko, M1 Pro,
 2026-12-13): Vaalan jatko latautuu noin 45 s, pisin jumi 3,6 s (ennen 14 s); Kajaanin noin 27 s, pisin jumi 5,1 s (ennen
-7,6–7,9 s); V-267. Kello ja muu peli seisovat sen ajan. Alkuteksti näkyy vain uudessa pelissä, ja päivän hommat ja yöputki
+7,6–7,9 s); V-670. Kello ja muu peli seisovat sen ajan. Alkuteksti näkyy vain uudessa pelissä, ja päivän hommat ja yöputki
 säilyvät aina.
 
 **Kesken oleva toiminta alkaa alusta.** Keskustelu, välianimaatio (taksi-, juna- ja bussimatka, mopomatkan rajan kohtaus),

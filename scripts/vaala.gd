@@ -1696,8 +1696,22 @@ func build_stepwise(step_cb: Callable, from_frac: float, to_frac: float, tausta 
 func viimeistele() -> void:
 	if not tausta_valmis or is_inside_tree():
 		return
-	Taustarakennus.liita(self, [_merge_static_meshes])
+	var t0 := Time.get_ticks_msec()
+	Taustarakennus.liita(self)
+	var t1 := Time.get_ticks_msec()
+	_merge_static_meshes()
+	if B.diag():
+		print("VAALA liitos puuhun %d ms, yhdistäminen %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
 	_finish_build(Time.get_ticks_msec(), [])
+
+
+## Kesken oleva taustarakennus valmiiksi heti (jumittaa): kartta pyydettiin, ennen kuin rakennus ehti (V-630).
+func tausta_loppuun() -> void:
+	if tausta_valmis or is_inside_tree():
+		return
+	if B.diag():
+		print("VAALA taustarakennus loppuun pääsäikeessä")
+	tausta_valmis = Taustarakennus.loppuun(self)
 
 
 func _finish_build(t0: int, times: Array[String]) -> void:
@@ -2974,7 +2988,7 @@ func _fence_run(st: SurfaceTool, body: StaticBody3D, a: Vector2, b: Vector2, pos
 		var p := a.lerp(b, float(k) / n)
 		var y0 := h(p.x, p.y) - 0.3
 		var y1: float = top.call(p) + 0.1
-		st.append_from(post, 0, Transform3D(Basis().scaled(Vector3(1, y1 - y0, 1)), Vector3(p.x, (y0 + y1) / 2.0, p.y)))
+		st.append_from(B.Verkot.kuori(post), 0, Transform3D(Basis().scaled(Vector3(1, y1 - y0, 1)), Vector3(p.x, (y0 + y1) / 2.0, p.y)))
 	for k in n:
 		var p0 := a.lerp(b, float(k) / n)
 		var p1 := a.lerp(b, float(k + 1) / n)
@@ -2985,10 +2999,10 @@ func _fence_run(st: SurfaceTool, body: StaticBody3D, a: Vector2, b: Vector2, pos
 		var y1: float = minf(top.call(p0), top.call(p1))
 		var seg_len := p0.distance_to(p1)
 		var xf := Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)), Vector3(m.x, (y0 + y1) / 2.0, m.y))
-		st.append_from(B.boxm(Vector3(0.04, y1 - y0, seg_len)), 0, xf)
+		st.append_from(B.Verkot.kuori(B.boxm(Vector3(0.04, y1 - y0, seg_len))), 0, xf)
 		# Johteet aidan toisella puolella ylhäällä ja alhaalla.
 		for jy in [y0 + 0.25, y1 - 0.25]:
-			st.append_from(B.boxm(Vector3(0.05, 0.1, seg_len)), 0, Transform3D(xf.basis, Vector3(m.x, jy, m.y) + Vector3(dir.y, 0, -dir.x) * 0.045))
+			st.append_from(B.Verkot.kuori(B.boxm(Vector3(0.05, 0.1, seg_len))), 0, Transform3D(xf.basis, Vector3(m.x, jy, m.y) + Vector3(dir.y, 0, -dir.x) * 0.045))
 		var cs := B.box_shape(Vector3(0.2, y1 - y0 + 1.0, seg_len), Vector3(m.x, (y0 + y1) / 2.0, m.y))
 		cs.rotation.y = atan2(dir.x, dir.y)
 		body.add_child(cs)
@@ -5313,7 +5327,7 @@ func _parts_mesh(parts: Array) -> ArrayMesh:
 	var am := ArrayMesh.new()
 	for part in parts:
 		var st := SurfaceTool.new()
-		st.append_from(part[0], 0, Transform3D(Basis.from_euler(part[3] if part.size() > 3 else Vector3.ZERO), part[1]))
+		st.append_from(B.Verkot.kuori(part[0]), 0, Transform3D(Basis.from_euler(part[3] if part.size() > 3 else Vector3.ZERO), part[1]))
 		st.commit(am)
 		am.surface_set_material(am.get_surface_count() - 1, B.mat(part[2]))
 	return am
@@ -5322,9 +5336,9 @@ func _parts_mesh(parts: Array) -> ArrayMesh:
 ## Ikkunan puitteet: pystypuite keskellä ja vaakapuite yläosassa (kuten suomalaisessa kolmiruutuisessa ikkunassa).
 func _mullion_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
-	st.append_from(B.boxm(Vector3(0.06, 1.14, 0.1)), 0, Transform3D(Basis(), Vector3.ZERO))
-	st.append_from(B.boxm(Vector3(0.94, 0.06, 0.1)), 0, Transform3D(Basis(), Vector3(0, 0.22, 0)))
-	st.append_from(B.boxm(Vector3(1.2, 0.05, 0.16)), 0, Transform3D(Basis(), Vector3(0, -0.68, 0.05)))  # vesipelti
+	st.append_from(B.Verkot.kuori(B.boxm(Vector3(0.06, 1.14, 0.1))), 0, Transform3D(Basis(), Vector3.ZERO))
+	st.append_from(B.Verkot.kuori(B.boxm(Vector3(0.94, 0.06, 0.1))), 0, Transform3D(Basis(), Vector3(0, 0.22, 0)))
+	st.append_from(B.Verkot.kuori(B.boxm(Vector3(1.2, 0.05, 0.16))), 0, Transform3D(Basis(), Vector3(0, -0.68, 0.05)))  # vesipelti
 	return st.commit()
 
 

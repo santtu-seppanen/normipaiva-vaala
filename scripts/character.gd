@@ -4,6 +4,7 @@ extends Node3D
 ## Kasvot -Z-suuntaan. Animaatiota edistetään käsin, jotta luiden ohitukset (polkeminen, potku,
 ## kumara) voidaan lisätä animaation päälle samassa ruudussa.
 
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const MODELS := {
 	"male": ["res://assets/characters/Superhero_Male_FullBody.gltf", "res://assets/characters/T_Superhero_Male_Light.png"],
 	"female": ["res://assets/characters/Superhero_Female_FullBody.gltf", "res://assets/characters/T_Superhero_Female_Light.png"],
@@ -177,6 +178,7 @@ func setup(look: Dictionary) -> void:
 	body_shape = shape
 	body.mesh = _clothed_mesh(kind, body.mesh, body.skin, skeleton, bool(look.get("stripes", false)), shape)
 	body_mat = ShaderMaterial.new()
+	Taustarakennus.pida(body_mat)
 	body_mat.shader = load(SHADER)
 	body_mat.set_shader_parameter("albedo_tex", load(MODELS[kind][1]))
 	body_mat.set_shader_parameter("normal_tex", src.normal_texture)
@@ -349,6 +351,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 		"curves": float(look.get("curves", 0.0)), "bust": float(look.get("bust", 0.0)), "sag": float(look.get("sag", 0.0)),
 		"anat": 0.0, "anat_arch": 0.0}
 	body_mat = ShaderMaterial.new()  # varalla: _mpfb_skin vaihtaa ihon materiaaliin (hyllyntä). pose.gd lukee Quaterniuksen parametreja, joita MPFB-ihossa ei ole (null)
+	Taustarakennus.pida(body_mat)
 	var parts := Mpfb.meshes(skeleton)
 	var hair_color: Color = look.get("hair_color", Color(0.25, 0.18, 0.12))
 	var skin: Color = look.get("skin", Color(1.0, 0.95, 0.92))
@@ -417,6 +420,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 			_mpfb_hair(mi, look.get("ripset", hair_color.darkened(0.5)), MPFB_RIPSI_SHADER)  # ripset: ripsiväri
 		elif nm == "low-poly":
 			var sm := ShaderMaterial.new()
+			Taustarakennus.pida(sm)
 			sm.shader = load("res://shaders/mpfb_silma.gdshader")
 			sm.set_shader_parameter("tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
 			sm.set_shader_parameter("iiris", look.get("silmat", _iiris(hair_color, skin)))
@@ -477,6 +481,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 			continue
 		# Sukuelinten iho hieman rungon ihoa tummempi ja punertavampi (apugeometrialla ei ole omaa ihotekstuuria).
 		var d := StandardMaterial3D.new()
+		Taustarakennus.pida(d)
 		d.albedo_color = (skin * Color(0.78, 0.6, 0.55)).lerp(Color(0.62, 0.4, 0.36), 0.25)
 		d.roughness = 0.62
 		emi.material_override = d
@@ -603,6 +608,7 @@ func top_visible() -> bool:
 ## look.body_hair. look.body_hair_amt ohittaa määrän (0 = ei karvoja).
 func _mpfb_skin(mi: MeshInstance3D, color: Color, look: Dictionary, kind: String) -> void:
 	var sm := ShaderMaterial.new()
+	Taustarakennus.pida(sm)
 	sm.shader = load(MPFB_SKIN_SHADER)
 	# look.mpfb_iho: toisen tyypin ihotekstuuri (sama UV kaikilla; esim. f_bust-vartalo nuoremmalla f_sinikka-iholla).
 	var iho := String(look.get("mpfb_iho", _mpfb_kind))
@@ -624,6 +630,7 @@ func _mpfb_skin(mi: MeshInstance3D, color: Color, look: Dictionary, kind: String
 ## Ihon, silmien ja kenkien materiaali: jaettu tekstuuri kerrotaan värillä. rough >= 0 ohittaa karheuden.
 func _mpfb_tint(mi: MeshInstance3D, color: Color, rough: float) -> void:
 	var d := StandardMaterial3D.new()
+	Taustarakennus.pida(d)
 	d.albedo_texture = Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind)
 	d.albedo_color = color
 	d.roughness = rough if rough >= 0.0 else 0.62
@@ -633,6 +640,7 @@ func _mpfb_tint(mi: MeshInstance3D, color: Color, rough: float) -> void:
 ## Paita ja housut: umpinainen kangas (sävy look-värissä), kiilto look.shine mukaan, tuulipuvun raidat varjostimessa.
 func _mpfb_cloth(mi: MeshInstance3D, color: Color, look: Dictionary) -> void:
 	var sm := ShaderMaterial.new()
+	Taustarakennus.pida(sm)
 	sm.shader = load(MPFB_CLOTH_SHADER)
 	sm.set_shader_parameter("color", color)
 	sm.set_shader_parameter("rough", lerpf(0.88, 0.3, clampf(float(look.get("shine", 0.0)), 0.0, 1.0)))
@@ -660,6 +668,7 @@ static func _iiris(tukka: Color, iho: Color) -> Color:
 
 func _mpfb_hair(mi: MeshInstance3D, color: Color, varjostin := MPFB_HAIR_SHADER) -> void:
 	var sm := ShaderMaterial.new()
+	Taustarakennus.pida(sm)
 	sm.shader = load(varjostin)
 	sm.set_shader_parameter("tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
 	sm.set_shader_parameter("color", color)
@@ -1907,6 +1916,7 @@ func _attach_shoes(look: Dictionary, kind: String, body: MeshInstance3D, shape: 
 		Lukko.aseta(_meshes, key, weakref(mesh))
 	var t: Dictionary = Shoes.TYPES[shoe_type]
 	var sm := ShaderMaterial.new()
+	Taustarakennus.pida(sm)
 	sm.shader = load(Shoes.SHADER)
 	sm.set_shader_parameter("main_col", look.get("shoes", Color(0.9, 0.9, 0.9)))
 	sm.set_shader_parameter("sole_col", t.sole_col)
@@ -1993,6 +2003,7 @@ func _attach_hair(path: String, color: Color, kind: String, body_src: Mesh) -> v
 			# Oma varjostin: hiukset painuvat ja heiluvat (hair.gdshader), ulkonäkö kuin gltf:n materiaalissa.
 			var hm := _hair_mesh(path.get_file() + "/" + str(mi.name), kind, mi.mesh, body_src, y_ref)
 			var sm := ShaderMaterial.new()
+			Taustarakennus.pida(sm)
 			sm.shader = load(HAIR_SHADER)
 			sm.set_shader_parameter("albedo_tex", (m as StandardMaterial3D).albedo_texture)
 			sm.set_shader_parameter("normal_tex", (m as StandardMaterial3D).normal_texture)

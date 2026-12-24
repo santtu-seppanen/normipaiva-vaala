@@ -6,6 +6,7 @@ extends RefCounted
 ## ja laskeutuu paidan pinnalle (säteet ihoon ja paitaan), ja levy, jolla on paksuus ja oma reuna. Pisteet saavat luupainonsa
 ## ympäröivästä ihosta, joten kaulus seuraa kaulaa ja hartioita. Pikeellä (look.kaulus_raita) on lisäksi nappilista.
 
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const KangasLepo := preload("res://scripts/kangas_lepo.gd")
 const N := 44  # pisteitä kaulan ympäri
 const RIVIT := 9  # pisteitä lehden pituudella
@@ -49,6 +50,7 @@ static func lisaa(sk: Skeleton3D, body: MeshInstance3D, kind: String, paita_mi: 
 		mi.skin = body.skin
 		mi.transform = body.transform
 		var sm: ShaderMaterial = paita.duplicate()
+		Taustarakennus.pida(sm)
 		if osa == "kaarroke":
 			if aukko == Vector2.ZERO:
 				sm.set_shader_parameter("pt", d.pt)
