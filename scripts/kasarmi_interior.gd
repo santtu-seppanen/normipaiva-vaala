@@ -12,6 +12,7 @@ extends Node3D
 ## Kohteet: "kasarmi_ulos" (porraskäytävän ovi), "punkka" (oma punkka: lepää hetki), "tupalainen" (tuvanvanhin juttelee).
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Sotilas := preload("res://scripts/sotilas.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -198,7 +199,8 @@ func _build_rooms() -> void:
 
 ## Kyltti seinän pintaan (p). Teksti piirretään isolla fontilla ja levy pienennetään, jotta pieni kyltti on terävä.
 func _kyltti(teksti: String, p: Vector3, skaala: float, yaw := 0.0, pohja := Color(0.95, 0.95, 0.92), vari := Color(0.1, 0.1, 0.1)) -> void:
-	var n := B.sign_plate(self, teksti, pohja, vari, 0.0, 48, vari.lerp(pohja, 0.25))
+	var n := B.sign_plate(self, teksti, pohja, vari, 0.0, 48, vari.lerp(pohja, 0.25), "virallinen",
+		{"laji": Kyltit.EMALI if "\n" not in teksti else Kyltit.PAPERI, "otsikko": true, "ruuvit": 1.0 if "\n" not in teksti else 0.0})
 	n.scale = Vector3.ONE * skaala
 	n.rotation.y = yaw
 	n.position = p + Basis(Vector3.UP, yaw) * Vector3(0, 0, 0.02)

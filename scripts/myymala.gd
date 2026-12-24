@@ -341,7 +341,7 @@ static func teline(osastot: Array, c: Color, siemen: int, puinen := false, torma
 static func tolppakyltti(teksti: String, pohja: Color, y0: float, y: float, kork := 0.14, fontti := 26) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Tolppakyltti"
-	var ky := B.sign_plate(n, teksti, pohja, Color.WHITE, kork, fontti, Color.WHITE)
+	var ky := B.sign_plate(n, teksti, pohja, Color.WHITE, kork, fontti, Color.WHITE, "lihava", {"ruuvit": 0.0, "kuluma": 0.15})
 	ky.position.y = y
 	for sx: float in [-1.0, 1.0]:
 		S.osa(n, B.cyl(0.008, 0.008, y - kork / 2.0 - y0, 8), Vector3(sx * 0.16, (y - kork / 2.0 + y0) / 2.0, 0.0), K.kromi())  # kyltin alareunaan: teksti näkyy molemmin puolin

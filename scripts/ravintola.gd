@@ -6,6 +6,7 @@ extends RefCounted
 const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 
 const MESSINKI := Color(0.8, 0.62, 0.28)
 
@@ -632,7 +633,7 @@ static func neon(teksti: String, c: Color, koko := Vector2(0.9, 0.35), kehys := 
 		S.osa(n, B.cyl(0.008, 0.008, y * 2.0, 8), Vector3(s * x, 0, 0.045), hm)
 		for t: float in [-1.0, 1.0]:
 			S.osa(n, B.sphere(0.0085, 8), Vector3(s * x, t * y, 0.045), hm)
-	var l := S.teksti(n, teksti, Vector3(0, 0, 0.05), int(koko.y * 62), c)
+	var l := S.teksti(n, teksti, Vector3(0, 0, 0.05), int(koko.y * 62), c, "neon")
 	l.shaded = false
 	S.sovita(l, koko.x - 0.2)
 	l.outline_size = 6

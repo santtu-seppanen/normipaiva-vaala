@@ -8,6 +8,7 @@ extends Node3D
 ## Paikallinen +X = ulko-ovi, -Z = takaseinä (DJ, kahvio), +Z = kameran puoli (matala etuseinä).
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Shoes := preload("res://scripts/shoes.gd")
@@ -256,7 +257,8 @@ func _build_room() -> void:
 		Vector3(-HALF.x, 1.95, -4.4), Vector3(1, 0, 0))
 	_kello = S.kello(0.24)
 	S.aseta(self, _kello, Vector3(9.4, 3.4, -HALF.y), Vector3(0, 0, 1))
-	var banner := B.sign_plate(self, "VAALAN KARHU ry\nNUORISODISKO", Color(0.1, 0.25, 0.5), Color(1, 0.95, 0.4), 0.5, 70, Color.WHITE, "Helvetica Neue")
+	var banner := B.sign_plate(self, "VAALAN KARHU ry\nNUORISODISKO", Color(0.1, 0.25, 0.5), Color(1, 0.95, 0.4), 0.5, 70, Color.WHITE, "lihava",
+			{"laji": Kyltit.KANGAS, "ruuvit": 0.0})
 	banner.position = Vector3(2.9, 4.0, -HALF.y + 0.04)
 	_viirit()
 
@@ -446,7 +448,7 @@ func _build_stage() -> void:
 		var x := -1.65 + i * 0.15
 		S.osa(self, B.cyl(0.028, 0.05, 0.99, 8), c + Vector3(x, 0.495, 0.515), kangas)
 	S.laatikko(self, Vector3(3.44, 0.035, 1.14), c + Vector3(0, 1.012, 0), kangas)
-	var kyl := B.sign_plate(self, "DISKO KARHU", Color(0.12, 0.05, 0.25), Color(1.0, 0.85, 0.25), 0.34, 60, Color(0.9, 0.3, 0.6), "Helvetica Neue")
+	var kyl := B.sign_plate(self, "DISKO KARHU", Color(0.12, 0.05, 0.25), Color(1.0, 0.85, 0.25), 0.34, 60, Color(0.9, 0.3, 0.6), "cooper", {"ruuvit": 0.0, "hehku": 0.8})
 	kyl.position = c + Vector3(0, 0.6, 0.6)
 	var y := 1.03
 	var e := S.Era.new()
@@ -575,7 +577,7 @@ func _build_kiosk() -> void:
 		["muovi:jaffis", "muovi:kolaa"], 0.15, {"seg": 20, "sama": [2, 4]})
 	Juomat.baaririvi(self, Vector3(HALF.x - 1.3, 1.155, -HALF.y + 3.55), Vector3(HALF.x - 1.3, 1.155, -HALF.y + 5.4), -PI / 2.0, 8,
 		["limu:jaffis", "limu:kolaa", "tolkki:pantteri"], 0.13, {"seg": 20, "sama": [2, 4]})
-	B.sign_plate(self, "KAHVIO", Color(0.65, 0.12, 0.1), Color(1, 0.95, 0.85), 0.45, 60, Color.WHITE, "Helvetica Neue").position = Vector3(HALF.x - 1.35, 2.9, -HALF.y + 0.04)
+	B.sign_plate(self, "KAHVIO", Color(0.65, 0.12, 0.1), Color(1, 0.95, 0.85), 0.45, 60, Color.WHITE, "cooper").position = Vector3(HALF.x - 1.35, 2.9, -HALF.y + 0.04)
 	S.aseta(self, Ravintola.liitutaulu("KAHVIO", [["Limsa", "2,50"], ["Makkara", "3,00"], ["Kahvi", "2,00"], ["Pulla", "2,00"]], Vector2(0.95, 0.95)),
 		Vector3(HALF.x, 2.05, zk), Vector3(-1, 0, 0))
 
