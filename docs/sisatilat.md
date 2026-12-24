@@ -37,7 +37,8 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Apteekki, rautatieaseman odotussali, K-Market | valmis |
 | Siitarin sali, hotellin aula ja huone 12 | valmis |
 | Kasarmin tupa 104 ja käytävä, urheilutalon nuorisodisko | valmis |
-| Pitkä-Taneli, Kajaanin baarit, kirjasto, taidemuseo, hotelli Valjus, linja-autoasema, elokuvateatterit, bändikämppä | tekemättä |
+| Pitkä-Taneli, Domino, Marilyn, Kympin paikka, Titty Twister | valmis |
+| Kirjasto, taidemuseo, hotelli Valjus, linja-autoasema, elokuvateatterit, bändikämppä | tekemättä |
 
 ## Kuvat
 
