@@ -2,7 +2,11 @@ extends Node
 ## Kajaanin kohteille pääsee kävellen (pelitesti 24.12.2026: Pitkän Tanelin terassin 18 cm:n reuna pysäytti kävelijän, eikä
 ## ovelle päässyt kadulta mistään suunnasta). Ajo: aja.sh scene kajaani_ovet. Jokaiseen kohteeseen (kajaani.gd spots, "[E]")
 ## kävellään suoraan 24 suunnasta maan pinnalta samalla kapselilla kuin pelaaja (on_foot.gd); yhden suunnan pitää osua
-## vihjesäteelle. Lähtö korokkeelta ei kelpaa (maan pinta kajaani.gd h ± 6 cm). Rivit KO, viat TESTI VIKA. Kuvat kajaani_ovet_taneli.png ja _kajaus.png.
+## vihjesäteelle. Lähtö korokkeelta ei kelpaa (maan pinta kajaani.gd h ± 6 cm). Lisäksi kaksi päätarinan reittiä: Linnansillan
+## ajoradalta portaille (jalkakäytävän reuna 15 cm) ja aseman pihalta laiturille (0,9 m, luiskat). Rivit KO, viat TESTI
+## VIKA. Kuvat kajaani_ovet_taneli.png, _kajaus.png, _laituri.png ja _silta.png.
+
+const Askelma := preload("res://scripts/askelma.gd")
 
 const SUUNTIA := 24
 const LAHDOT := [6.0, 9.0, 4.0]  # m kohteesta
@@ -36,7 +40,22 @@ func _kavely(b: CharacterBody3D, alku: Vector3, kohde: Vector3, sade: float) -> 
 		var v := d / l * VAUHTI
 		b.velocity = Vector3(v.x, 0.0 if b.is_on_floor() else b.velocity.y - 9.8 / 60.0, v.z)
 		b.move_and_slide()
+		if b.is_on_wall() and b.is_on_floor():
+			Askelma.astu(b, v)  # sama reunan yli astuminen kuin pelaajalla (on_foot.gd)
 	return paras
+
+
+## Reitti pisteestä toiseen (Kajaanin kehyksessä): perillä 0,4 m:n päässä ja korkeudella y ± 0,15 m.
+func _reitti(b: CharacterBody3D, nimi: String, mista: Vector3, minne: Vector3) -> void:
+	var k: Node3D = main.kajaani
+	var d := _kavely(b, k.to_global(mista + Vector3.UP * 0.1), k.to_global(minne), 0.4)
+	var y: float = k.to_local(b.global_position).y
+	var t := "%s: jäi %.2f m, korkeus %.2f, tavoite %.2f" % [nimi, d, y, minne.y]
+	if d < 0.4 and absf(y - minne.y) < 0.15:
+		print("KO OK reitti " + t)
+	else:
+		vikoja += 1
+		print("TESTI VIKA reitti poikki: " + t)
 
 
 func run() -> void:
@@ -98,12 +117,25 @@ func run() -> void:
 		else:
 			vikoja += 1
 			print("TESTI VIKA ovelle ei pääse kävellen: " + t)
+	# Linnansillan ajoradalta jalkakäytävälle portaiden aukossa (Helenan linnailta) ja takaisin.
+	var gm: float = (k._ls_gap.x + k._ls_gap.y) / 2.0
+	_reitti(b, "Linnansilta: ajorata -> portaat", k._ls_pt(gm, -1.0), k._ls_pt(gm, -5.6, 0.15))
+	_reitti(b, "Linnansilta: ajorata -> itäinen jalkakäytävä", k._ls_pt(30.0, 1.0), k._ls_pt(30.0, 4.0, 0.15))
+	# Aseman pihalta kumpaakin luiskaa laiturille (paluujuna Vaalaan).
+	var pois := Vector2(-k.platform_dir.x, -k.platform_dir.z)
+	for du: float in k.LUISKAT:
+		var q := Vector2(k.platform_board.x, k.platform_board.z) + pois.orthogonal() * du
+		var piha := q + pois * 8.0
+		_reitti(b, "asemalaituri, luiska %+.0f m" % du, Vector3(piha.x, k.h(piha.x, piha.y), piha.y), Vector3(q.x, k.platform_board.y, q.y))
 	b.queue_free()
 	if shot_dir != "":
 		var cam := Camera3D.new()
 		k.add_child(cam)
-		for kuva: Array in [["taneli", Vector3(-6.5, 2.6, -3.5)], ["kajaus", Vector3.INF]]:
-			var o: Vector3 = k.spots[kuva[0]][0]
+		var pb: Vector3 = k.platform_board - k.platform_dir * 4.0
+		var pt: Vector3 = k._ls_pt(gm, -3.5)
+		for kuva: Array in [["taneli", Vector3(-6.5, 2.6, -3.5)], ["kajaus", Vector3.INF], ["laituri", -k.platform_dir * 9.0 + Vector3.UP * 3.6, pb],
+				["silta", k._ls_pt(gm + 5.0, 1.5) - pt + Vector3.UP * 2.0, pt]]:
+			var o: Vector3 = kuva[2] if kuva.size() > 2 else k.spots[kuva[0]][0]
 			var mista: Vector3 = kuva[1]
 			if mista == Vector3.INF:  # seinästä ulos ja hieman sivulta
 				var ul: Vector3 = k.get_meta("spot_out_" + str(kuva[0]))

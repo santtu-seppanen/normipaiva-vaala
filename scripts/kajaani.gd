@@ -486,6 +486,7 @@ var platform_board := Vector3.ZERO  # laiturilla junaan nousun kohta (paikalline
 var platform_dir := Vector3.FORWARD  # laiturilta radalle
 var manta_jono: Array = []  # Mantan Grillin jonon jatko [paikka, yaw] (_grill_room)
 var leino_root: Node3D  # Eino Leinon patsaan juuri (+Z = patsaan kasvot kadulle päin), _build_statues
+const LUISKAT := [1.4, -6.0]  # m junaan nousun kohdasta laiturin suuntaan: aseman polun päässä ja pysäköintipihan puolella
 var platform_seg: Array = []  # junaan nousun kohdan laiturilaatan keskiviivan päät [Vector3, Vector3] (paikallinen, y = pinta)
 var arrive_pos := Vector3.ZERO
 var arrive_yaw := 0.0
@@ -2173,6 +2174,62 @@ func _build_platforms() -> void:
 				platform_board = Vector3(bp.x, top, bp.y)
 				platform_dir = Vector3(-off.x, 0, -off.y).normalized()
 				platform_seg = [Vector3(a.x + off.x, top, a.y + off.y), Vector3(b.x + off.x, top, b.y + off.y)]
+	if platform_board != Vector3.ZERO:
+		# Laiturin pinta on 0,9 m aseman pihan yläpuolella: asfalttiluiskat pihalta junaan nousun kohdan kummallekin
+		# puolelle (pelitesti 24.12.2026: paluujunaan pääsi vain hyppäämällä).
+		var pois := Vector2(-platform_dir.x, -platform_dir.z)
+		for du: float in LUISKAT:
+			var q := Vector2(platform_board.x, platform_board.z) + pois.orthogonal() * du + pois * 1.75
+			_laituriluiska(q, pois, platform_board.y, 2.4, 5.0)
+
+
+## Umpinainen asfalttiluiska laiturin reunalta q suuntaan out (pihalle): yläpinta y1:stä maan tasalle, leveys w, pituus l.
+func _laituriluiska(q: Vector2, out: Vector2, y1: float, w: float, l: float) -> void:
+	var al := out.orthogonal() * (w / 2.0)
+	var e := q + out * l
+	var alas := minf(h(q.x, q.y), h(e.x, e.y)) - 0.4
+	var yla: Array[Vector3] = []
+	for sd: float in [-1.0, 1.0]:
+		yla.append(Vector3(q.x + al.x * sd, y1, q.y + al.y * sd))
+	for sd: float in [1.0, -1.0]:
+		var p := e + al * sd
+		yla.append(Vector3(p.x, h(p.x, p.y) + 0.01, p.y))
+	var ala: Array[Vector3] = []
+	for p in yla:
+		ala.append(Vector3(p.x, alas, p.z))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var kesk: Vector3 = (yla[0] + yla[1] + yla[2] + yla[3] + ala[0] + ala[1] + ala[2] + ala[3]) / 8.0
+	for t: Array in [yla, [yla[0], yla[1], ala[1], ala[0]], [yla[1], yla[2], ala[2], ala[1]], [yla[2], yla[3], ala[3], ala[2]],
+			[yla[3], yla[0], ala[0], ala[3]]]:
+		var t0: Vector3 = t[0]
+		var t2: Vector3 = t[2]
+		var n: Vector3 = ((t[1] as Vector3) - t0).cross(t2 - t0).normalized()
+		var kierto := [0, 1, 2, 0, 2, 3]
+		if n.dot((t0 + t2) / 2.0 - kesk) < 0.0:
+			n = -n
+		else:
+			kierto = [0, 2, 1, 0, 3, 2]  # etupuoli ulospäin (Godot: myötäpäivään)
+		for i: int in kierto:
+			st.set_normal(n)
+			st.add_vertex(t[i])
+	var mi := B.mesh(self, st.commit(), Vector3.ZERO, Color(0.34, 0.34, 0.35))
+	mi.name = "Laituriluiska"
+	var body := StaticBody3D.new()
+	add_child(body)
+	var cs := CollisionShape3D.new()
+	var cp := ConvexPolygonShape3D.new()
+	cp.points = PackedVector3Array(yla + ala)
+	cs.shape = cp
+	body.add_child(cs)
+	# Reunaviivat: luiska erottuu tasaisesta pihasta.
+	for sd: float in [0.0, 1.0]:
+		var a := yla[0].lerp(yla[1], 0.03 + sd * 0.94)
+		var b := yla[3].lerp(yla[2], 0.03 + sd * 0.94)
+		var z := (b - a).normalized()
+		var x := Vector3.UP.cross(z).normalized()
+		var viiva := B.mesh(self, B.boxm(Vector3(0.1, 0.012, a.distance_to(b))), Vector3.ZERO, Color(0.95, 0.85, 0.2))
+		viiva.transform = Transform3D(Basis(x, z.cross(x), z), (a + b) / 2.0 + Vector3.UP * 0.004)
 
 
 func _station_center() -> Vector2:

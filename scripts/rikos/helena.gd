@@ -1044,7 +1044,7 @@ func _kajaani_choose(id: String) -> void:
 			t.aseta_lippu("kajaani_ilmoitus")
 			game.tilat.first("kajaani_ilmoitus", 0.3)
 			game._save_game()
-			game._talk_box.reply(VALJUS_VASTAUS, game._talk_options(), "Asunto Kajaanista: Lehtikankaan yksiö.")
+			game._talk_box.reply(VALJUS_VASTAUS, game._talk_options(), "Asunto Kajaanista: Lehtikankaan yksiö, %s." % game.rikos_osa("muutto_kajaani").osoite())
 
 
 ## Pubivisa laskettu (main.gd _quiz_answer): sovittu visa yhdessä ja Helena paikalla = ilta 1. Helena vastaa puhekuplassa
@@ -1201,7 +1201,7 @@ func _linna_ohi() -> void:
 	if game.tilat.first("helena_linna", 0.5):
 		game.tilat.add("moraali", 0.2)
 	game._save_game()
-	game._queue_message("Helena antoi vuokrailmoituksen: kaks huonetta ja keittiö. Asunto Kajaanista löytyi.", 5.0)
+	game._queue_message("Helena antoi vuokrailmoituksen: kaks huonetta ja keittiö, %s. Asunto Kajaanista löytyi." % game.rikos_osa("muutto_kajaani").osoite(), 5.0)
 
 
 # --- Testi: --scene=helena_vaala -------------------------------------------------

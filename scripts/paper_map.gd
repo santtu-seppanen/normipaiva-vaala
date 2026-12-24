@@ -19,6 +19,7 @@ const PAPER := Color(0.93, 0.88, 0.74)
 const VAALA_MAASTO := "res://assets/vaala/neittava/maasto.bin"
 const VAALA_TIE := "res://assets/vaala/neittava/tie.json"
 const Raitti := preload("res://scripts/vaala_raitti.gd")  # Gasthaus matkustajakodin siivessä (Raitti.gasthaus_xz)
+const Paperitehdas := preload("res://scripts/rikos/paperitehdas.gd")  # portin paikka karttamerkille
 const VZOOM_MAX := 4.0  # px/m (Neittävä–Vaala)
 const VZOOM_MAX_KYLA := 2.0  # kyläkartan talot ovat merkkejä, ei pohjia: tätä lähemmäs ei kannata
 ## Mopomatkan tilat (main.gd state), joissa näytetään Neittävä–Vaala-kartta.
@@ -514,7 +515,7 @@ const LEGEND_POIS := {
 		["gasthaus", "Gasthaus (yö 10 mk)"], ["apteekki", "Apteekki"], ["atm", "Pankkiautomaatti"], ["lava", "Oulujärven lava"],
 		["church", "Kirkko"], ["station", "Rautatieasema"], ["harbor", "Vaalan satama (muskelivene)"], ["link", "Toinen kartta (mopolla)"]],
 	"kajaani": [["station", "Rautatieasema"], ["bus", "Linja-autoasema"], ["church", "Kirkko"], ["townhall", "Raatihuone"],
-		["castle", "Linnan rauniot"], ["bar", "Baari (Taneli, Kympin p.)"], ["club", "Yökerho (Domino, Marilyn, TT)"], ["taxi", "Taksi Hoikankankaalle"], ["named", "Muistomerkki, julkinen talo"],
+		["castle", "Linnan rauniot"], ["bar", "Baari (Taneli, Kympin p.)"], ["club", "Yökerho (Domino, Marilyn, TT)"], ["tehdas", "Paperitehdas"], ["taxi", "Taksi Hoikankankaalle"], ["named", "Muistomerkki, julkinen talo"],
 		["link", "Kainuun prikaati (suunta)"]],
 	"varuskunta": [["gate", "Portti ja vartiosto"], ["taxi", "Taksi Kajaaniin"], ["cafe", "Sotilaskoti"], ["food", "Hoikanhovi (ruokala)"],
 		["range", "Ampumarata"], ["drill", "Sulkeiskenttä"], ["named", "Kasarmi, halli"], ["link", "Kajaanin keskusta (suunta)"]],
@@ -1403,7 +1404,7 @@ func _draw_vaala_map() -> void:
 	# verran alas tai ylös, pienet nimet jätetään pois).
 	var taken: Array[Rect2] = []
 	var free_at := func(r: Rect2) -> bool: return not taken.any(func(t: Rect2) -> bool: return t.intersects(r))
-	var order: Array = _vpois.filter(func(q: Array) -> bool: return not q[2] in ["named", "label", "bar", "club"]) + \
+	var order: Array = _tarina_merkit() + _vpois.filter(func(q: Array) -> bool: return not q[2] in ["named", "label", "bar", "club"]) + \
 		_vpois.filter(func(q: Array) -> bool: return q[2] in ["bar", "club"]) + \
 		_vpois.filter(func(q: Array) -> bool: return q[2] in ["named", "label"])
 	for poi in order:
@@ -1430,7 +1431,7 @@ func _draw_vaala_map() -> void:
 		taken.append(Rect2(p - Vector2(10, 9), Vector2(20, 18)))
 		if poi[3] or _vzoom >= 0.9:
 			var col := Color(0.7, 0.3, 0.0) if kind == "shop" else (Color(0.6, 0.08, 0.05) if kind in ["siitari", "lava", "home", "zabuki", "gasthaus",
-				"bar", "club", "taxi", "range", "drill", "cafe", "food"] else INK)
+				"bar", "club", "taxi", "range", "drill", "cafe", "food", "kamppa", "tehdas"] else INK)
 			var tw := font.get_string_size(poi[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 			var at := p + (Vector2(-12 - tw, 5) if p.x + 12 + tw > v.size.x - 4 else Vector2(12, 5))
 			if kind in ["bar", "club"] and not [0.0, 15.0, -15.0].any(func(d: float) -> bool: return free_at.call(Rect2(at + Vector2(0, d - 11), Vector2(tw, 14)))):
@@ -1723,12 +1724,30 @@ func _outlined(v: CanvasItem, p: Vector2, text: String, fs: int, col: Color) -> 
 	v.draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
+## Tarinan paikat Kajaanin kartalle: paperitehtaan portti (luku 7) ja oma kämppä, kun asunto on löytynyt (luku 8,
+## rikos/muutto_kajaani.gd). Haetaan joka piirrolla, koska _vpois lasketaan vain kerran karttaa kohti.
+func _tarina_merkit() -> Array:
+	if city == null:
+		return []
+	var o: Array = [["Paperitehdas", Paperitehdas.portti_xz(), "tehdas", true]]
+	if city.spots.has("muutto_ovi"):
+		var q: Vector3 = city.spots["muutto_ovi"][0]
+		o.push_front(["Oma kämppä", Vector2(q.x, q.z), "kamppa", true])
+	return o
+
+
 ## Neittävä–Vaala-kartan kohteiden merkit.
 func _poi_icon_on(ci: CanvasItem, p: Vector2, kind: String) -> void:
 	var font := ThemeDB.fallback_font
 	match kind:
-		"home":
+		"home", "kamppa":
 			_house_icon_on(ci, p, Color(0.8, 0.15, 0.1))
+		"tehdas":
+			# Paperitehdas: sahalaitakatto ja piippu savuineen.
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-9, 7), p + Vector2(-9, -2), p + Vector2(-4, -6), p + Vector2(-4, -2),
+				p + Vector2(1, -6), p + Vector2(1, -2), p + Vector2(9, -2), p + Vector2(9, 7)]), Color(0.42, 0.24, 0.18))
+			ci.draw_line(p + Vector2(6, -2), p + Vector2(6, -10), Color(0.42, 0.24, 0.18), 2.5)
+			ci.draw_circle(p + Vector2(9, -11), 2.0, INK.lightened(0.45))
 		"siitari":
 			ci.draw_rect(Rect2(p - Vector2(8, 7), Vector2(16, 14)), Color(0.55, 0.05, 0.06))
 			ci.draw_string(font, p + Vector2(-4, 5), "S", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.92, 0.6))
