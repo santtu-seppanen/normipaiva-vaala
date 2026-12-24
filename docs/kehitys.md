@@ -1957,7 +1957,7 @@ kartanolla, humalassa ei, alku (12 kutsua jonossa), kutsu, tyhjät kädet pöyd�
 oikea pöytä (+3), läikkyminen juostessa ja vaihto tarjoilupöydällä, kävely ei läikytä, runonlaulu (kävely ei kolise,
 juoksu −1), myöhästynyt kutsu, törmäykset (pöydät, tarjoilupöytä, uuni, penkki, seinät), tekoäly tarjoilee loput
 (vähintään 10 / 12), loppuruno, tulos ja vaikutukset (legendaarinen hetki, mielihyvä +5 vain kerran, kello +30 min)
-sekä lopetus kesken. Kuvat `_taulu`, `_taulu_kavelija`, `_kartano`, `_taulu_ylta`, `_alku`, `_ylta`, `_sali`,
+sekä lopetus kesken. Runonlaulajan sääret, penkki ja kantele tarkistetaan (ei läpimenoja). Kuvat `_taulu`, `_taulu_kavelija`, `_kartano`, `_taulu_ylta`, `_alku`, `_ylta`, `_sali`,
 `_lahi_poyta0`–`2`, `_lahi_laulaja`, `_lahi_senkki`, `_lahi_neiti`, `_lahi_rouvat_takaa`, `_lahi_uuni`,
 `_lahi_tarjoilija`, `_lahi_tarjoilija_ylta`, `_tarjoiltu`, `_lahi_tarjoiltu`, `_lahi_laikkyi`, `_laulu`,
 `_lahi_laulu`, `_peli`, `_runo`, `_lahi_runo`, `_loppu` ja `_jalkeen`.

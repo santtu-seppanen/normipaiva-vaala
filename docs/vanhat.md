@@ -37,6 +37,11 @@ kumaruutta hahmolle, jolla tämä tyyli jo on.
 Istuma-animaatiossa vanhojen vartaloiden takapuoli ja jalat jäävät muita alemmas. `mpfb_rig.gd SOLE` nostaa ne avaimella
 `"Sitting"` samalle tasolle, joten istuinten korkeuksia ei tarvitse muuttaa.
 
+Kumaran hartia on alempana ja edempänä kuin muilla. Jos hahmo tekee käsillään jotain, mitat lasketaan vartalosta:
+rollaattorimummon keppi osuu päähän 1,25 metriin asti ja kauempaa kylkeen (`mummot.gd _place_cane`, pyyhkäisy kaarena olan
+ympäri, joten tulos ei riipu ruutunopeudesta), ja Karolineburgin runonlaulajan paikka penkillä ja kantele sylissä sovitetaan
+paistetusta verkosta (`karolineburg_game.gd _istuta_laulaja`).
+
 ## Mallit ja iho
 
 1. `tools/blender/luo_hahmot.py -- m_old f_old m_heavy_old f_heavy_old` leipoo vartalot (`HAHMO_ULOS=<kansio>` kirjoittaa muualle).
