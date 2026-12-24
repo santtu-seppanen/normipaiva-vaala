@@ -650,7 +650,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   Jos ajat mopolla lujaa vierestä, mummot heittelevät kettukarkkeja (osuma horjauttaa), ja maahan jääneet karkit voi
   poimia jalan. Rollaattorimummon eteen ei kannata mennä: hän huitaisee kepillä, ja osuma päähän on kuolema.
 - **Rautatieasema:** keltainen puuasema (punainen peltikatto, laituri ja katos). Kadun puoleisesta ovesta (E) pääsee
-  odotussaliin: ruutulattia, puupenkit, suljettu lippuluukku, kahviautomaatti (1 mk). Penkeillä notkuvat juopot ja
+  odotussaliin: ruutulattia, rimapenkit, suljettu lippuluukku, kaakeliuuni, säilytyslokerot, kahviautomaatti (1 mk). Penkeillä notkuvat juopot ja
   narkkarit (Nisse ja Jonna) pyytävät viinahörppyä (kalja, Koskenkorva tai pontikka), ja hörpyn jälkeen kerrotaan
   rahakätkön paikka (merkki minikarttaan; radan varressa pölkkypinon alla on 100 mk). Junat eivät enää vie minnekään
   ("Ei vuoroja"), mutta laiturille pääsee ja siellä voi katsella ohikulkevia junia. Aseman vieressä on vanha
