@@ -305,4 +305,11 @@ func run() -> void:
 	h.load_from(cfg)
 	_ok(h.varoitukset == 1 and h.varoitus_kertomatta, "tallennus")
 	main._talk_box.close()
+	# V-621: mopo jäi alle, kun Helena oli kyydissä: aamulla kerrotaan hänestä kerran, ilman kyytiläistä ei mitään.
+	h.kyydissa = true
+	h.kolari()
+	var kolari1: String = h.aamu(false)
+	h.kolari()
+	var kolari2: String = h.aamu(false)
+	_ok(kolari1 == h.KOLARI and not h.kyydissa and kolari2 != h.KOLARI, "kolarin jälkeen aamulla viesti Helenasta ('%s' / '%s')" % [kolari1, kolari2])
 	print("TH valmis, vikoja %d" % vikoja)

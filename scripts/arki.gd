@@ -204,12 +204,32 @@ func mitas_nyt(vihje := "") -> String:
 			return ArkiRepliikit.MITAS_ASKAREET
 		"nukkumaan":
 			return ArkiRepliikit.MITAS_NUKKUMAAN
-	if game.day == heippa_day:
+	if game.day == heippa_day and game.hommat.pending("saunakorjaus"):
 		return ArkiRepliikit.MITAS_HEIPPA
 	if vihje != "":
 		return vihje
+	var kesken: Array = game.hommat.undone() if game.hommat.active else []
+	var neuvo := tarina_neuvo()
+	if neuvo != "":
+		return neuvo + (ArkiRepliikit.MITAS_LISTA if not kesken.is_empty() else "")
+	if not kesken.is_empty():
+		return game.hommat.line(kesken[0], "anna")
 	var ehdotus: String = game.hommat.ehdotus(game.day)  # lista tehty: lisähomma tai "piha on kunnossa" (vapaat pihahommat)
 	return ehdotus if ehdotus != "" else ArkiRepliikit.MITAS_VAPAA
+
+
+## Santun neuvo tarinan avoimeen pakolliseen vaiheeseen, jolla ei ole omaa vihjettä (V-625): ennen Santtu sanoi "Tee mitä
+## huvittaa", vaikka luku odotti pelaajaa. "" = ei neuvottavaa.
+func tarina_neuvo() -> String:
+	for a in game.quests.open_steps(game.tilat.firsts, game.quest_flag):
+		var id: String = a[1].id
+		if a[1].get("optional", false):
+			continue
+		if id in ["t_terva", "t_laudat", "t_vanteet", "t_kuljetus", "t_korjaus"]:
+			return game.tynnyri.santtu_rivi(_t().lippu("kaisua_vanteet"))
+		if ArkiRepliikit.MITAS_VAIHE.has(id):
+			return ArkiRepliikit.MITAS_VAIHE[id]
+	return ""
 
 
 ## Kysyykö "Mitäs nyt tehtäis?" tarinavihjeen (main.gd: quests.hint_for merkitsee sen kuulluksi, joten vain kun
