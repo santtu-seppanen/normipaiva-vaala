@@ -129,7 +129,7 @@ func run() -> void:
 	if g == null:
 		return
 	g.auto = true
-	await _frames(30)
+	await _frames(2)  # ennen kuin alku (2 s) ehtii kulua hitaalla koneella
 	var st: Dictionary = g.state()
 	_ok(st.phase == "alku" and int(st.queue) == 12 and st.carry == "", "alussa 12 kutsua jonossa ja kädet tyhjät")
 	await _snap("alku")
@@ -280,7 +280,8 @@ func run() -> void:
 	await _frames(40)
 	await _snap("runo")
 	await _shot("lahi_runo", Vector3(-2.3, 1.6, 2.9), Vector3(-4.6, 0.9, 0.2))
-	g.press_end()
+	if g.state().phase == "runo":  # hitaalla koneella runo on jo voinut päättyä itse: toinen painallus sulkisi pelin
+		g.press_end()
 	await _frames(20)
 	_ok(g.state().phase == "loppu", "runon jälkeen tulos")
 	await _snap("loppu")
