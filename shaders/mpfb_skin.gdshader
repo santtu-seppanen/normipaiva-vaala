@@ -25,6 +25,9 @@ uniform float peitto = 0.0;
 // se painuu olkanivelen taitteessa ihon sisään. Paino UV-maskista (tools/paita_peitto.py), koska pistekanavia on vain osalla vartaloista.
 uniform sampler2D paita_maski : hint_default_black, filter_linear, repeat_disable;
 uniform float peitto_olka = 0.0;
+// Kinnas (toppatakki.gd kintaat): käden iho kintaan väriseksi UV-maskista (tools/paita_peitto.py), a = 1 päällä.
+uniform sampler2D kinnas_maski : hint_default_black, filter_linear, repeat_disable;
+uniform vec4 kinnas : source_color = vec4(0.0);
 uniform bool peitto_debug = false;  // testi (hahmotarkistus.gd): vaatteen alle kuuluva iho hohtaa magentana, vuoto näkyy kuvasta
 varying float peitto_w;
 // Pisamat (look.pisamat, character.gd _mpfb_skin): CUSTOM2.b = alueen paino (nenänvarsi, posket, otsa, hartiat;
@@ -194,6 +197,12 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, vec3(0.085, 0.022, 0.022), ss);
 		ROUGHNESS = mix(ROUGHNESS, 0.75, ss);
 		SPECULAR = mix(0.5, 0.1, ss);
+	}
+	if (kinnas.a > 0.0) {
+		float k = texture(kinnas_maski, UV).r * kinnas.a;
+		ALBEDO = mix(ALBEDO, kinnas.rgb * 0.75, k);
+		ROUGHNESS = mix(ROUGHNESS, 0.95, k);
+		SPECULAR = mix(SPECULAR, 0.2, k);
 	}
 	if (jiggle_debug) {
 		ALBEDO = mix(vec3(0.5), vec3(1.0, 0.0, 1.0), jig_w.r) * (1.0 - jig_w.g) + vec3(0.0, 1.0, 1.0) * jig_w.g;
