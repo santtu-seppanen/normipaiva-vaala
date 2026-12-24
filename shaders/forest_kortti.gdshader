@@ -20,6 +20,7 @@ uniform float latvus = 0.6;  // vaakakortin korkeus (osuus pituudesta)
 uniform float suunta = 1.0;  // valon suuntaherkkyys: 1 = umpinainen kartio (kuusi), 0 = itseään varjostava latvus, alle 0 = valo paistaa läpi (mänty)
 uniform vec3 savytys = vec3(1.0);  // kortin lehtien väri lähipuun väriksi maan tasolta katsottuna (mitattu: puut_kuvat.gd)
 uniform vec3 savytys_yla = vec3(1.0);  // sama yläviistosta (yli YLA): latvuksen aurinkoinen päällys näkyy
+uniform vec3 runko = vec3(1.0);  // rungon sävy: lähipuun kaarna heijastaa taivasta, kortti ei kiillä
 uniform vec2 solu = vec2(0.1, 0.5714);  // kuvan sarakkeen leveys ja ylärivin osuus korkeudesta
 
 const float ITSEVARJO = 3.0;  // m
@@ -90,7 +91,11 @@ void fragment() {
 	// suhdetta runko sai lehtien sävytyksen ja muuttui violetiksi, ja koivun tuohi sinersi latvuksen aukoissa.
 	float vihrea = t.g - max(t.r, t.b);
 	float lehti = smoothstep(0.004, 0.02, vihrea) * smoothstep(0.2, 0.4, vihrea / max(t.g, 0.001));
-	vec3 c = t.rgb * mix(vec3(1.0), mix(savytys, savytys_yla, yla), lehti) * (1.0 + savy * 0.35) * (0.8 + nz * 0.4);
+	vec3 c = t.rgb * mix(runko, mix(savytys, savytys_yla, yla), lehti);
+	// Rungon ja lehden rajalla pisteessä on kumpaakin, ja lehtien kerroin värjäsi koivun tuohen siniseksi: lehti tai tuohi ei ole
+	// vihreää sinisempi eikä punaisempi kuin kuvassa.
+	c.rb = min(c.rb, max(vec2(c.g), t.rb * runko.rb));
+	c *= (1.0 + savy * 0.35) * (0.8 + nz * 0.4);
 	float sivu = (ruutu.x - 0.5) * 2.6;
 	vec3 n;
 	if (vaaka > 0.5) {
