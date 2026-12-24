@@ -500,7 +500,7 @@ func _table_set(at: Vector3, dirs: Array, col := Color(0.3, 0.18, 0.1), chair_co
 	_table(at, 0.5, col)
 	var out := []
 	for d: Vector3 in dirs:
-		var cp := at + d * 0.8
+		var cp := at + d * 0.83  # reisillä lepäävät kädet mahtuvat pöydän reunan ja vatsan väliin
 		var face := -d if face_to == Vector3.INF else ((face_to - cp) * Vector3(1, 0, 1)).normalized()
 		out.append([cp, face, _chair(cp, chair_col, face, at)])
 	return out
