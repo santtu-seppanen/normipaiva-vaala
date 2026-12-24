@@ -436,7 +436,7 @@ func _build_bar() -> void:
 
 ## Pyöreä pöytä lasin ja tuhkakupin kanssa. Törmäys säteen r lieriö.
 func _table(at: Vector3, r := 0.5, col := Color(0.3, 0.18, 0.1)) -> void:
-	S.aseta(self, Ravintola.poyta(r, POYTA_Y, col), at)
+	S.aseta(self, Ravintola.poyta(r - 0.02, POYTA_Y, col), at)  # 2 cm väljyyttä: istujan käsivarret pöydän reunalla
 	var lasi := Juomalasit.poytaan(roundi(at.x * 3.0 + at.z * 5.0), kind == "marilyn")
 	lasi.position = at + Vector3(0.15, POYTA_Y, 0.1)
 	add_child(lasi)
@@ -749,7 +749,7 @@ func _build_marilyn() -> void:
 	var seats := []
 	for sz: float in [-0.6, 2.4]:
 		var sc := Vector3(4.6, 0, sz)
-		S.aseta(self, _sohva(2.4, velvet), sc + Vector3(0, 0, -1.18))
+		S.aseta(self, _sohva(2.4, velvet), sc + Vector3(0, -0.03, -1.18))  # istuin 0,45 (_seat: sofa)
 		_table(sc, 0.45, Color(0.13, 0.07, 0.06))
 		seats.append([sc + Vector3(-0.6, 0, -0.82), Vector3(0, 0, 1)])  # pohkeet irti sohvan etureunasta
 		seats.append([sc + Vector3(0.6, 0, -0.82), Vector3(0, 0, 1)])
@@ -995,16 +995,16 @@ func kabinetti_auki(on: bool) -> void:
 func set_show(on: bool) -> void:
 	if stage_dancer == null:
 		return
+	if stage_snake != null:  # ennen siirtoa: kesken jäänyt kävely lavalla palauttaa tanssijan lähtöpaikkaansa
+		stage_snake.dancing = not on
+		stage_snake.new_show()
+	else:
+		stage_dancer.play("Idle" if on else "Dance", 0.3)
 	stage_dancer.position = (Vector3(STAGE.position.x + 0.5, STAGE_Y, STAGE.position.y + 0.6) if on else POLE + Vector3(0.55, STAGE_Y, 0.2))
 	stage_dancer.rotation.y = B.yaw_to(Vector3(1, 0, 0.3))
 	var body: Node3D = stage_dancer.get_meta("tormays", null)
 	if body != null:
 		body.position = stage_dancer.position
-	if stage_snake != null:
-		stage_snake.dancing = not on
-		stage_snake.new_show()
-	else:
-		stage_dancer.play("Idle" if on else "Dance", 0.3)
 
 
 ## Riisutun yläosan heittokohta: lavan etureuna 0,25 m sisäpuolella tanssijan katsesuunnassa (lavan pinnalla).
