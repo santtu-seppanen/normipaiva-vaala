@@ -22,6 +22,7 @@ const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Pose := preload("res://scripts/pose.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 
 const HALF := Vector2(7.0, 4.6)
@@ -108,6 +109,8 @@ var _done := false
 var _obst: Array[Rect2] = []
 var _stove := Vector2(-6.15, -3.75)
 var _guests: Array = []        # [pöytä][paikka] hahmo
+const LAULAJA_ETEEN := 0.28  # laulajan paikka penkin keskeltä eteen ilman näyttöä (muuten lasketaan: _istuta_laulaja)
+const KANTELE_RANNE := -0.45  # soittavan käden kallistus: ranne sormenpäitä ylempänä, kämmen irti kanteleesta (rad)
 var _singer: Node3D
 var _kantele: Node3D
 var _table_items: Array = [[], [], []]
@@ -497,17 +500,15 @@ func _build_singer() -> void:
 	for sz: float in [-0.6, 0.6]:
 		B.mesh(self, B.boxm(Vector3(0.36, 0.4, 0.06)), bp + Vector3(0, 0.2, sz), Color(0.36, 0.23, 0.12))
 	var holder := Node3D.new()
-	holder.position = bp + Vector3(0.02, 0.02, 0)
+	holder.position = bp + Vector3(LAULAJA_ETEEN, 0.02, 0)
 	holder.rotation.y = B.yaw_to(Vector3(1, 0, 0))
 	add_child(holder)
 	_singer = Looks.make(holder, {"model": "male", "shirt": Color(0.45, 0.44, 0.42), "pants": Color(0.38, 0.36, 0.33), "shoes": Color(0.3, 0.2, 0.12),
-		"hair_color": Color(0.85, 0.85, 0.82), "hair": "Hair_SimpleParted", "stripes": false, "mpfb_shirt": "long", "mpfb_pants": "long", "height": 1.7})
+		"old": true, "hair_color": Color(0.85, 0.85, 0.82), "hair": "Hair_SimpleParted", "stripes": false, "mpfb_shirt": "long", "mpfb_pants": "long", "height": 1.7})
 	_singer.play("Sitting_Idle", 0.0)
 	Looks.add_felt_hat(_singer, Color(0.25, 0.22, 0.2))
 	# Kantele sylissä (hahmon kehys: -Z eteen, +X oikealle): kapea puolisuunnikas, viisi kieltä ja virityspuikot.
 	_kantele = Node3D.new()
-	_kantele.position = Vector3(0.0, 0.66, -0.34)
-	_kantele.rotation_degrees = Vector3(8, 0, 0)
 	_singer.add_child(_kantele)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -538,6 +539,7 @@ func _build_singer() -> void:
 		var t := k / 4.0
 		B.tube(_kantele, Vector3(-0.33, 0.042, lerpf(-0.035, 0.035, t)), Vector3(0.33, 0.042, lerpf(-0.08, 0.1, t)), 0.0025, Color(0.85, 0.8, 0.6))
 		B.mesh(_kantele, B.cyl(0.006, 0.006, 0.03, 6), Vector3(0.33, 0.05, lerpf(-0.08, 0.1, t)), Color(0.2, 0.15, 0.1))
+	_istuta_laulaja(bp)
 	var lamp := OmniLight3D.new()
 	lamp.position = bp + Vector3(0.9, 1.6, 0.3)
 	lamp.omni_range = 4.5
@@ -547,6 +549,41 @@ func _build_singer() -> void:
 	_lights.append(lamp)
 	_sconce(Vector3(-HALF.x + 0.08, 1.9, 0.4))
 	(get_child(get_child_count() - 1) as Node3D).position += Vector3.ZERO
+
+
+## Laulaja penkille ja kantele reisille paistetusta vartalosta laskien (hahmon avaruus: -Z eteen). Istuvan lantio on
+## animaatiossa hahmon keskikohdan takana, joten penkin etureuna sovitetaan pohkeiden taakse. Ilman näyttöä (headless)
+## verkkoa ei ole: penkkikohta ja kanteleen paikka jäävät vakioihin.
+func _istuta_laulaja(bp: Vector3) -> void:
+	_kantele.position = Vector3(0.0, 0.64, 0.0)
+	_kantele.rotation.x = -deg_to_rad(9.0)
+	_singer.refresh_pose()
+	var saaret := Pose.limb_points(_singer, _singer, ["calf_l", "calf_r"])
+	var reidet := Pose.limb_points(_singer, _singer, ["thigh_l", "thigh_r"])
+	var vatsa := Pose.limb_points(_singer, _singer, ["pelvis", "spine_01", "spine_02", "spine_03"])
+	if saaret.is_empty() or reidet.is_empty() or vatsa.is_empty():
+		return
+	var takana := -INF
+	for q in saaret:
+		if q.y < 0.46 and q.y > 0.2:
+			takana = maxf(takana, q.z)
+	var holder: Node3D = _singer.get_parent()
+	holder.position.x = bp.x + 0.21 + takana + 0.015
+	# Kanteleen takareuna vatsan eteen ja pohja reisien pinnalle: reisien kaltevuus polvia kohti, korkeus korkeimmasta kohdasta.
+	var edessa := INF
+	for q in vatsa:
+		if q.y > 0.63 and q.y < 0.76:
+			edessa = minf(edessa, q.z)
+	var z := edessa - 0.015 - 0.085
+	var lonkka: Vector3 = (_singer.bone_position("thigh_l") + _singer.bone_position("thigh_r")) / 2.0
+	var polvi: Vector3 = (_singer.bone_position("calf_l") + _singer.bone_position("calf_r")) / 2.0
+	var a := -atan2(lonkka.y - polvi.y, absf(lonkka.z - polvi.z))
+	var y := -INF
+	for q in reidet:
+		if absf(q.z - z) < 0.11 and q.y > polvi.y:
+			y = maxf(y, q.y + tan(a) * (q.z - z))
+	_kantele.position = Vector3(0.0, y + 0.002, z)
+	_kantele.rotation.x = a
 
 
 func _build_player() -> void:
@@ -957,10 +994,20 @@ func _sync(delta: float) -> void:
 		for hk: Array in [["_l", -1.0], ["_r", 1.0]]:
 			var lr: String = hk[0]
 			var sd: float = hk[1]
-			var pluck := sin(_t * 6.0 + sd) * 0.03 if playing else 0.0
-			var hp := Vector3(sd * 0.16 + pluck, 0.74, -0.33 + pluck * 0.5)
+			# Sormenpää kielelle: ranne sormien mitan päähän, sormet eteen ja hieman sisään. Näppäily pitkin kieliä, sormi nousee välillä.
+			var ph := _t * 6.0 + sd * 1.4
+			var pluck := Vector3(sin(ph * 0.5) * 0.03, maxf(0.0, sin(ph)) * 0.014, cos(ph) * 0.02) if playing else Vector3.ZERO
+			var karki: Vector3 = _kantele.transform * (Vector3(sd * 0.13, 0.05, 0.0) + pluck)
+			var into := Vector3(0, -1, 0).rotated(Vector3.RIGHT, KANTELE_RANNE)
+			var asento: Basis = Pose.palm_basis(_singer, lr, Vector3(-sd * 0.35, 0, -1.0), into)
+			var luu: Transform3D = _singer.model.transform * _singer.skeleton.transform \
+				* _singer.skeleton.get_bone_global_pose(_singer.skeleton.find_bone("hand" + lr))
+			var sormi: Vector3 = _singer.bone_position("middle_03" + lr)
+			sormi += (sormi - _singer.bone_position("middle_02" + lr)) * 0.8  # keskisormen viimeisen luun kärki
+			var mitta: Vector3 = luu.basis.orthonormalized().inverse() * (sormi - luu.origin)
 			var sh: Vector3 = _singer.bone_position("upperarm" + lr)
-			_singer.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, hp - (hp - sh).normalized() * 0.05, sh + Vector3(sd * 0.5, -0.4, 0.1))
+			_singer.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, karki - asento * mitta, sh + Vector3(sd * 0.35, -0.5, 0.2))
+			_singer.set_ik_orient("arm" + lr, asento, 1.0)
 	if delta < 0.0:
 		return
 

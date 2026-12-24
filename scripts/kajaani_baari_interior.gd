@@ -814,10 +814,10 @@ func _build_people() -> void:
 				_seat(looks[i], seats[i][0], seats[i][1], sofa, seats[i][2] if (seats[i] as Array).size() > 2 else null)
 		"kympin_paikka":
 			bartender = _stand({"model": "female", "shirt": Color(0.5, 0.15, 0.2), "pants": Color(0.2, 0.2, 0.25), "shoes": Color(0.15, 0.12, 0.1),
-				"hair": "Hair_Buns", "hair_color": Color(0.75, 0.72, 0.68), "height": 1.62, "belly": 0.5}, Vector3(0.6, 0, bz), Vector3(0, 0, 1))
+				"hair": "Hair_Buns", "iakas": true, "hair_color": Color(0.75, 0.72, 0.68), "height": 1.62, "belly": 0.5}, Vector3(0.6, 0, bz), Vector3(0, 0, 1))
 			var looks := [Looks.GRANDPAS[0], Looks.GRANDPAS[1],
 				{"shirt": Color(0.4, 0.45, 0.3), "pants": Color(0.25, 0.25, 0.3), "shoes": Color(0.15, 0.1, 0.08), "shoe": "tyokenka",
-					"hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "height": 1.76, "belly": 0.8}]
+					"hair": "Hair_Buzzed", "old": true, "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "height": 1.76, "belly": 0.8}]
 			for i in mini(seats.size(), looks.size()):
 				_seat(looks[i], seats[i][0], seats[i][1], false, seats[i][2] if (seats[i] as Array).size() > 2 else null)
 		"titty_twister":

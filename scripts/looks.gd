@@ -7,6 +7,7 @@ const Character := preload("res://scripts/character.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const B := preload("res://scripts/build.gd")
 const MpfbRig := preload("res://scripts/mpfb_rig.gd")
+const Vanhuus := preload("res://scripts/vanhuus.gd")
 const MpfbParta := preload("res://scripts/mpfb_parta.gd")
 const PATSAS_METALLI := 0.4  # patsaiden pronssi (pronssiksi, vaala_patsaat.gd bronze_mat)
 const PATSAS_KARHEUS := 0.58
@@ -134,19 +135,19 @@ const CASHIER := {
 }
 const GRANDPAS := [
 	{"shirt": Color(0.6, 0.55, 0.45), "tuck": true, "pants": Color(0.3, 0.3, 0.32), "shoe": "kavelykenka", "hair": "Hair_Buzzed",
-		"hair_color": Color(0.85, 0.85, 0.85), "beard": true, "height": 1.72, "skin": Color(1.0, 0.9, 0.86),
+		"old": true, "hair_color": Color(0.85, 0.85, 0.85), "beard": true, "height": 1.72, "skin": Color(1.0, 0.9, 0.86),
 		"belly": 0.35, "bulk": -0.5, "shoulders": -0.5},
 	{"shirt": Color(0.4, 0.42, 0.45), "tuck": true, "pants": Color(0.25, 0.23, 0.2), "shoe": "kavelykenka", "hair": "Hair_SimpleParted",
-		"hair_color": Color(0.75, 0.75, 0.75), "height": 1.7, "skin": Color(1.0, 0.9, 0.86),
+		"old": true, "hair_color": Color(0.75, 0.75, 0.75), "height": 1.7, "skin": Color(1.0, 0.9, 0.86),
 		"belly": 0.15, "bulk": -0.65, "shoulders": -0.6},
 	{"shirt": Color(0.55, 0.35, 0.3), "tuck": true, "pants": Color(0.3, 0.3, 0.32), "shoe": "kavelykenka", "hair": "Hair_Buzzed",
-		"hair_color": Color(0.9, 0.9, 0.9), "beard": true, "height": 1.74, "skin": Color(1.0, 0.9, 0.86),
+		"old": true, "hair_color": Color(0.9, 0.9, 0.9), "beard": true, "height": 1.74, "skin": Color(1.0, 0.9, 0.86),
 		"belly": 0.55, "bulk": -0.4, "shoulders": -0.4},
 ]
 
 const AKKA := {
 	"model": "female", "shirt": Color(0.72, 0.1, 0.12), "pants": Color(0.18, 0.26, 0.2), "shoes": Color(0.25, 0.2, 0.15), "shoe": "kumisaapas",
-	"hair": "Hair_Buns", "hair_color": Color(0.7, 0.68, 0.66), "height": 1.62, "skin": Color(1.0, 0.9, 0.86), "shine": 0.4,
+	"hair": "Hair_Buns", "old": true, "hair_color": Color(0.7, 0.68, 0.66), "height": 1.62, "skin": Color(1.0, 0.9, 0.86), "shine": 0.4,
 }
 const TEENS := [
 	{"shirt": Color(0.12, 0.12, 0.13), "pants": Color(0.45, 0.55, 0.7), "shoes": Color(0.95, 0.95, 0.95),
@@ -168,7 +169,7 @@ const JEMMARI := {
 ## Taksikuski ja Kajaanin baarin kädenvääntäjä (paperitehtaan duunari).
 const TAXI_DRIVER := {
 	"shirt": Color(0.9, 0.9, 0.88), "tuck": true, "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.08, 0.08, 0.08),
-	"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.6, 0.58, 0.55), "height": 1.76, "belly": 0.5,
+	"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "iakas": true, "hair_color": Color(0.6, 0.58, 0.55), "height": 1.76, "belly": 0.5,
 }
 const TERO := {"kuka": "tero",
 	"shirt": Color(0.95, 0.5, 0.05), "pants": Color(0.15, 0.2, 0.35), "shoes": Color(0.2, 0.15, 0.1),
@@ -257,25 +258,25 @@ const SEPPO := {
 ## Hongan koulun vahtimestari Reijo (koulu poistui kylän mukana; nyt vain kengat.gd-testissä): harmaa työtakki, mustat työkengät.
 const REIJO := {"kuka": "reijo",
 	"model": "male", "shirt": Color(0.45, 0.48, 0.5), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.1, 0.1, 0.1),
-	"shoe": "tyokenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.75, 0.75, 0.75), "height": 1.78,
+	"shoe": "tyokenka", "hair": "Hair_SimpleParted", "iakas": true, "hair_color": Color(0.75, 0.75, 0.75), "height": 1.78,
 	"skin": Color(0.92, 0.74, 0.64), "belly": 0.5, "beard": true, "parta": "taysi",
 }
 ## Aarne, Vaalan sataman muikkukalastaja (keksitty): oranssi paita, kumisaappaat, harmaa tukka ja parta.
 const AARNE := {"kuka": "aarne",
 	"shirt": Color(0.92, 0.45, 0.1), "pants": Color(0.2, 0.22, 0.2), "shoes": Color(0.08, 0.1, 0.08),
-	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "parta": "lyhyt", "height": 1.76,
+	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "parta": "lyhyt", "height": 1.76,
 	"skin": Color(0.95, 0.76, 0.66), "belly": 0.35,
 }
 ## Raimo, vanha kodan isäntä (kota.gd poistettu): vihreä paita, kumisaappaat, harmaa parta (rasvanappi, hahmokuvat).
 const RAIMO := {"kuka": "raimo",
 	"shirt": Color(0.2, 0.32, 0.2), "tuck": true, "pants": Color(0.22, 0.2, 0.18), "shoes": Color(0.2, 0.15, 0.1), "shoe": "kumisaapas",
-	"hair": "Hair_Buzzed", "hair_color": Color(0.8, 0.8, 0.78), "beard": true, "parta": "taysi", "height": 1.76,
+	"hair": "Hair_Buzzed", "old": true, "hair_color": Color(0.8, 0.8, 0.78), "beard": true, "parta": "taysi", "height": 1.76,
 	"skin": Color(1.0, 0.88, 0.82), "belly": 0.6, "bulk": 0.1,
 }
 ## Pannu-Sulo, metsän pontikankeittäjä: ruutupaita, maastohousut, harmaa parta.
 const SULO := {"kuka": "sulo",
 	"shirt": Color(0.55, 0.12, 0.1), "tuck": true, "pants": Color(0.25, 0.3, 0.2), "shoes": Color(0.12, 0.1, 0.08),
-	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.7, 0.7, 0.68), "beard": true, "parta": "taysi", "height": 1.72,
+	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.7, 0.7, 0.68), "beard": true, "parta": "taysi", "height": 1.72,
 	"skin": Color(1.0, 0.84, 0.78), "belly": 0.45, "bulk": -0.2, "shoulders": -0.3,
 }
 
@@ -372,6 +373,7 @@ static func pronssiksi(fig: Node3D, vari: Color) -> void:
 
 
 static func make(parent: Node3D, look: Dictionary) -> Node3D:
+	look = Vanhuus.taydenna(look)  # vanhuksen tukka, silmät, hihat ja ryhti (docs/vanhat.md)
 	var c := Character.new()
 	parent.add_child(c)
 	c.setup(look)
@@ -3403,6 +3405,8 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 
 ## Harmaapään kumara selkä.
 static func hunch(c: Node3D, amount := 0.3) -> void:
+	if c.tyyli.get("nimi", "") == "vanha":  # vanhuksen kumaruus tulee vartalosta ja liiketyylistä (docs/vanhat.md)
+		return
 	c.set_override("spine_01", Vector3.RIGHT, -amount * 0.5)
 	c.set_override("spine_03", Vector3.RIGHT, -amount * 0.5)
 	c.set_override("neck_01", Vector3.RIGHT, amount * 0.6)

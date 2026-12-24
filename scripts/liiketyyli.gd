@@ -53,7 +53,9 @@ const LUUT := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", 
 ## painonsiirtojen väli).
 ## Yhteiset: ryhti (lantion kallistus eteen ja rinnan nosto), paa (osuus, jolla pää pitää animaation suunnan),
 ## kadet (astetta: olkavarret ulos +, vartaloa kohti -; väli vartaloon säilyy tämän lisäksi laskemalla) ja sormet
-## (osuus, jolla sormet aukeavat nyrkistä kohti lepoasentoa).
+## (osuus, jolla sormet aukeavat nyrkistä kohti lepoasentoa). Vapaaehtoiset (vanhukset): kumara (astetta: yläselkä
+## pyöristyy eteen, pää nousee katsomaan eteenpäin), polvet (lantion lasku osuutena jalan pituudesta: polvet koukussa) ja
+## vaimea (osuus, jolla käsien heilunta eteen ja taakse vaimenee kävellessä).
 const TYYLIT := {
 	"viehkea": {
 		"kapeus": 0.8, "keinu": 0.15, "kallistus": 9.0, "kierto": 8.0, "pito": 0.1, "hartiat": 0.6, "hartia_kallistus": 0.25,
@@ -64,6 +66,11 @@ const TYYLIT := {
 		"kapeus": 0.0, "keinu": 0.0, "kallistus": 0.0, "kierto": 0.0, "pito": 0.0, "hartiat": 0.6, "hartia_kallistus": 0.25,
 		"s_keinu": 0.28, "s_kallistus": 2.5, "s_kierto": 3.0, "s_kapeus": 0.6, "s_porras": 0.45, "s_polvi": 0.0, "s_vaihto": 9.0,
 		"ryhti": 0.0, "paa": 0.85, "kadet": -4.0, "sormet": 0.5,
+	},
+	"vanha": {  # vanhukset (vanhuus.gd): kumara yläselkä, polvet hieman koukussa, jalat lähekkäin, paino vaihtuu harvoin
+		"kapeus": 0.0, "keinu": 0.22, "kallistus": 1.5, "kierto": 0.0, "pito": 0.0, "hartiat": 0.3, "hartia_kallistus": 0.1,
+		"s_keinu": 0.12, "s_kallistus": 1.0, "s_kierto": 2.0, "s_kapeus": 0.62, "s_porras": 0.6, "s_polvi": 0.0, "s_vaihto": 14.0,
+		"ryhti": -3.0, "paa": 0.9, "kadet": -3.0, "sormet": 0.75, "kumara": 3.0, "polvet": 0.006, "vaimea": 0.55,
 	},
 }
 
@@ -214,6 +221,7 @@ static func kayta(ch: Node3D, delta: float) -> void:
 		yaw += ws * -s * deg_to_rad(float(p.s_kierto))
 		dy += ws * -hw * sin(skal) * s * s
 	var ryhti := (wk + ws) * deg_to_rad(float(p.ryhti))
+	var kumara := (wk + ws) * deg_to_rad(float(p.get("kumara", 0.0)))
 
 	var gp: Transform3D = g.pelvis
 	var Q := Basis(U, yaw) * Basis(F, list) * Basis(R, -ryhti)
@@ -246,6 +254,8 @@ static func kayta(ch: Node3D, delta: float) -> void:
 		var h2 := (hip - t).length_squared() - v * v
 		if h2 < maxlen * maxlen:
 			lasku = maxf(lasku, v - sqrt(maxlen * maxlen - h2))
+	if p.has("polvet"):
+		lasku += (wk + ws) * float(p.polvet) * ((g.thigh_l.origin as Vector3).distance_to(g.calf_l.origin) + (g.calf_l.origin as Vector3).distance_to(g.foot_l.origin))
 	origin -= U * lasku
 	st.kurotus = lasku
 
@@ -256,7 +266,7 @@ static func kayta(ch: Node3D, delta: float) -> void:
 	_rot(sk, ip, Q * gp.basis)
 	# Selkä: rintakehä kiertyy ja kallistuu lantiota vastaan, ero jaetaan nikamille. Pää pitää animaation suunnan.
 	var qQ := Q.get_rotation_quaternion()
-	var qC := (Basis(U, -yaw * float(p.hartiat)) * Basis(F, -list * float(p.hartia_kallistus)) * Basis(R, ryhti)).get_rotation_quaternion()
+	var qC := (Basis(U, -yaw * float(p.hartiat)) * Basis(F, -list * float(p.hartia_kallistus)) * Basis(R, ryhti - kumara)).get_rotation_quaternion()
 	_rot(sk, l.spine_01, Basis(qQ.slerp(qC, SELKA[0])) * g.spine_01.basis)
 	_rot(sk, l.spine_02, Basis(qQ.slerp(qC, SELKA[1])) * g.spine_02.basis)
 	_rot(sk, l.spine_03, Basis(qC) * g.spine_03.basis)
@@ -280,7 +290,12 @@ static func kayta(ch: Node3D, delta: float) -> void:
 			var d := puoli * ((p1 - ga.origin).dot(R) - (p0 - s0).dot(R))
 			ulos = maxf(ulos, atan2(d, maxf((ga.origin - p1).dot(U), hw)))
 		ulos += (wk + ws) * deg_to_rad(float(p.kadet))
-		_rot(sk, ia, Basis(F, -puoli * ulos) * g["upperarm" + lr].basis)
+		var kasi := Basis(F, -puoli * ulos)
+		if p.has("vaimea"):  # olkavarren kulma pystystä eteen pienenee (+kulma R:n ympäri vie roikkuvan käden eteen)
+			var ov: Vector3 = sk.get_bone_global_rest(ia).affine_inverse() * sk.get_bone_global_rest(sk.find_bone("lowerarm" + lr)).origin
+			ov = (g["upperarm" + lr] as Transform3D).basis * ov
+			kasi = Basis(R, -wk * float(p.vaimea) * clampf(atan2(ov.dot(F), maxf(-ov.dot(U), 0.01)), -1.0, 1.0)) * kasi
+		_rot(sk, ia, kasi * g["upperarm" + lr].basis)
 	var sormet := (wk + ws) * float(p.sormet)
 	if sormet > 0.0:
 		for e: Array in st.sormiluut:
