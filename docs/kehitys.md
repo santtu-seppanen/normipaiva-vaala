@@ -1273,6 +1273,22 @@ Testi `tools/testit/sulkeminen.gd` (tavat otsakkeessa): sulkiessa ei saa tulla r
 Staattiset sanakirjavälimuistit (materiaalit, primitiivit, hahmojen meshit, vaatteiden sovitus, hatut, ajoneuvot), joita molemmat säikeet käyttävät, luetaan ja kirjoitetaan `scripts/lukko.gd`:n kautta (`Lukko.on/hae/aseta`, heikot viittaukset `hae_heikko/aseta_heikko`); lukko on vain sanakirjan käsittelyn ajan, ei arvon laskennan (laskenta voi odottaa pääsäiettä). Uusi jaettu välimuisti tehdään samoin.
 Mittari `tools/testit/matka_tokkiminen.gd` (`MATKA=kajaani|vaala`, `KUVA=`): välianimaation näkyvät jumit ennen/jälkeen Kajaani 12,2 s -> alle 0,1 s ja
 Vaalan raja 19 s -> alle 0,12 s; mustassa ruudussa 2,2 s ja 1,8 s; perillä Kajaani 22 s -> 17,8 s, Vaala 24 s -> 25,6 s. `--ei-taustarakennusta` vertailuun.
+**Matkojen kesto ja jäätyminen (V-630, 24.12.2026):** mopolla Vaalaan ensimmäisellä kerralla 31,9 s -> 18,6 s ja jäätyminen perillä
+5,4 s -> 0,2 s, junalla Kajaaniin 31,1 s -> 26 s ja 2,9 s -> 0,2 s. Syyt olivat turnajaiskenttien haku (`turnajaiset.gd VALMIIT`: paikat
+valmiina, haku vain, jos paikka ei enää kelpaa), käsien sovitus syliin (`pose.gd limb_points` ja `_fit_hands` kävivät koko verkon läpi)
+ja verkkojen luku (alla). Karttaa vaihtava välianimaatio odottaa mustassa, kunnes uusi kartta piirtyy tasaisesti (`cutscene.gd _tasaantuu`).
+Diag-ajossa lokiin tulevat rivit `KARTTA VAIHTUI`.
+
+**Verkkojen luku:** `Mesh.surface_get_arrays`, `SurfaceTool.append_from` ja `ArrayMesh.duplicate` lukevat verkon takaisin näytönohjaimelta,
+myös `BoxMesh`in ja muiden perusmuotojen. Taustasäikeestä jokainen luku pysäyttää pääsäikeen piirron (ruutu 23 ms -> 70 ms). Karttojen
+rakennuksessa käytetään siksi `scripts/verkot.gd`:tä: `st.append_from(Verkot.kuori(m), 0, xf)`, `Verkot.valmis(st)` (kuten `commit`) ja
+`Verkot.taulukot(m)`. Tulos on sama. Vaalan rakennus 25,3 s -> 16,5 s, yli 50 ms:n ruutuja 148 -> 11.
+
+**Materiaalit taustavaiheessa (V-267):** säikeessä luotu materiaali ei saa vapautua kesken rakennuksen (esim. hahmon oletusmateriaali, joka
+vaihdetaan heti): moottorin lista päivitettävistä materiaaleista menee rikki, ja peli jää ikuiseen silmukkaan (`p_elem->_root`). Apuri,
+jonka materiaali voi vaihtua tai jäädä käyttämättä, kutsuu `Taustarakennus.pida(m)`. Testi `tools/testit/taustarakennus.gd` (tapaukset
+`ajo`, `hyppy`, `lataus` ja `jumi`); aja `jumi` usealla rinnakkaisella pelillä, kun taustavaiheisiin tulee uusia materiaaleja.
+
 `mopo_trip.vaala` ei ole muuttuja vaan `_get`, joka rakentaa Vaalan kerralla, jos jokin muu reitti (testi, tallennus, hyppy) koskee siihen:
 se on turvaverkko, ja diag-ajossa lokiin tulee `MOPOTRIP Vaala rakennetaan kerralla` ja pino. Pelin reiteillä sellaista ei pidä tulla:
 `aja.sh scene kaksikarttaa` (raja) ei tulosta riviä. Neittävän kartan koodi saa koskea Vaalaan vain `_vaala_valmis()`-ehdolla (ei `mopo_trip.vaala != null`).
@@ -1822,6 +1838,10 @@ varoitus ja lähtö, kirje, lupaus ja tallennus. Kuvat `_siitari`, `_lahella`, `
 (`tools/testit/sade.gd`): sade ei tule katon alle.
 
 `--scene=puhekamera` (`tools/testit/puhekamera.gd`): keskustelun kuvakulma ulkona ja viestien odotus puheikkunan yli.
+`--osa=muut` kuvaa Kaisuan isännän, Eilan ja airuen, `--osa=helena` Helenan laiturilla.
+
+`--scene=hud_rivit` (`tools/testit/hud_rivit.gd`): ruudun rivit eivät mene toistensa alle (paalaimen tilarivi ja mittarit, pitkä
+vihje ja minikartta, "PURTU" ja viesti, kellon päivä, PA-peli).
 
 `--scene=vilin_pannu` (`tools/testit/vilin_pannu.gd`): Vili pontikkapannulla, maksutavat, haku päällä ja Roivaisen harhautus.
 `--scene=juhannusvalssi`: valssin TV-kuva ilman jumia.

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Hahmojen ulkonäöt character.gd:lle ja yhteiset apurit.
 
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const Lukko := preload("res://scripts/lukko.gd")
 const Korvakoru := preload("res://scripts/korvakoru.gd")
 const Character := preload("res://scripts/character.gd")
@@ -1681,6 +1682,7 @@ static func _nauha_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, na: 
 
 static func _kangas_mat(col: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
+	Taustarakennus.pida(m)
 	m.albedo_color = col
 	m.roughness = 0.85
 	return m
@@ -2000,6 +2002,7 @@ static func _sk_valmis(sk: Dictionary, nimi: String) -> MeshInstance3D:
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if int(sk.n) == 8 else 0)
 	var mat := StandardMaterial3D.new()
+	Taustarakennus.pida(mat)
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.roughness = 0.85

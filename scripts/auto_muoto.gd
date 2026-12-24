@@ -6,6 +6,7 @@ extends RefCounted
 ## käännetään taivutettujen pintojen mukaan.
 ## Akselit: nokka -Z, oikea +X, y = 0 maassa.
 
+const Verkot := preload("res://scripts/verkot.gd")
 const PISIN := 0.26  # pisin särmä (m) jaon jälkeen
 
 ## Auton mitat ja kaarevuudet. Pakolliset: kylki (korin puolileveys), vyo ja katto (y), lasi_x (sivulasin x rakennettaessa),
@@ -83,7 +84,7 @@ static func mukaan(mi: MeshInstance3D, avain: String) -> void:
 	if not _tunnetut.has(avain):
 		return
 	var st := SurfaceTool.new()
-	st.append_from(mi.mesh, 0, mi.transform)
+	st.append_from(Verkot.kuori(mi.mesh), 0, mi.transform)
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pinta(st.commit_to_arrays(), _tunnetut[avain]))
 	if mi.material_override == null:

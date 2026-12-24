@@ -2,6 +2,8 @@ extends RefCounted
 ## Staattiset apurit primitiivimuotojen rakentamiseen (talot, ihmiset, autot, kyltit)
 ## sekä jaetut materiaalit ja kohinatekstuuri.
 const Lukko := preload("res://scripts/lukko.gd")
+const Verkot := preload("res://scripts/verkot.gd")
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 
 static var _mats := {}
 static var _diag := -1
@@ -44,6 +46,7 @@ static func mat(color: Color) -> StandardMaterial3D:
 		m = StandardMaterial3D.new()
 		m.albedo_color = color
 		m.roughness = 0.85
+		Taustarakennus.pida(m)
 		_color_added += 1
 		Lukko.aseta_heikko(_color_mats, key, m, _color_added % 2048 == 0)
 	return m
@@ -72,6 +75,7 @@ static func vcol_srgb_mat() -> StandardMaterial3D:
 
 static func unshaded(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
+	Taustarakennus.pida(m)
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = color
 	if color.a < 1.0:
@@ -99,6 +103,7 @@ static func shader_mat(path: String, params := {}) -> ShaderMaterial:
 	if not Lukko.on(_shaders, path):
 		Lukko.aseta(_shaders, path, load(path))
 	var m := ShaderMaterial.new()
+	Taustarakennus.pida(m)
 	m.shader = Lukko.hae(_shaders, path)
 	m.set_shader_parameter("noise_tex", noise_tex())
 	for k in params:
@@ -720,7 +725,6 @@ static func _collect_refs(v: Variant, refs: Dictionary, depth: int) -> void:
 ## Kerää monta primitiiviä yhdeksi verteksivärilliseksi meshiksi (vähemmän piirtokutsuja).
 ## Lisäykset kirjataan ja kootaan vasta commitissa; jokainen erä kootaan (kylän world.gd:n levyvälimuisti on poistettu).
 class Batch:
-	static var _cache := {}
 	## Testi (tools/testit/maan_alla.gd): koottuun meshiin meta "osat" = osien rajat meshin kehyksessä, jotta yhdistetyt
 	## pienet esineet (pyörät, penkit) voi tarkistaa erikseen. Pelissä pois (muisti).
 	static var osat := false
@@ -738,7 +742,7 @@ class Batch:
 		_ops.append([m, xf, color])
 
 	func _add_now(m: PrimitiveMesh, xf: Transform3D, color: Color) -> void:
-		var arr: Array = _arrays_for(m)
+		var arr: Array = Verkot.taulukot(m)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var ind: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
@@ -788,25 +792,3 @@ class Batch:
 		uvs = PackedVector2Array()
 		idx = PackedInt32Array()
 		return _osat(am)
-
-	static func _arrays_for(m: PrimitiveMesh) -> Array:
-		var key := "%s:%s" % [m.get_class(), _mesh_key(m)]
-		var arr: Variant = Lukko.hae(_cache, key)
-		if arr == null:
-			arr = m.get_mesh_arrays()
-			Lukko.rajaa(_cache, 3000)  # satunnaiset koot eivät kasvata tätä loputtomiin
-			Lukko.aseta(_cache, key, arr)
-		return arr
-
-	static func _mesh_key(m: PrimitiveMesh) -> String:
-		if m is BoxMesh:
-			return str(m.size)
-		if m is PrismMesh:
-			return str(m.size)
-		if m is CylinderMesh:
-			return "%s/%s/%s/%s/%s/%s/%s" % [m.top_radius, m.bottom_radius, m.height, m.radial_segments, m.rings, m.cap_top, m.cap_bottom]
-		if m is SphereMesh:
-			return "%s/%s/%s/%s/%s" % [m.radius, m.height, m.radial_segments, m.rings, m.is_hemisphere]
-		if m is QuadMesh:
-			return str(m.size)
-		return str(m.get_instance_id())

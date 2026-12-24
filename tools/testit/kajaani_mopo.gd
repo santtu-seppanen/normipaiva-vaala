@@ -165,7 +165,52 @@ func run() -> void:
 	if not w.is_on_floor():
 		print("TESTI VIKA kävelijä ei laskeutunut maahan mopon vierestä")
 	await _shot("jalan")
+	await _vihjeet(k, mp, w)
 	print("KM valmis")
+
+
+## Vihjeet (V-623): kaatumisen jälkeen "Mopon selkään" vasta, kun kuski on noussut ja F toimii, ja tehtaan kiinni olevalla
+## portilla mopon vihje näkyy portin vihjeen sijasta, kun mopo on vieressä.
+func _vihjeet(k: Node3D, mp: CharacterBody3D, w: CharacterBody3D) -> void:
+	await _press("mount")
+	await _frames(5)
+	if not k.riding:
+		print("TESTI VIKA mopon selkään ei päästy ennen kaatumista")
+		return
+	k._mopo_fall("ditch")
+	await _frames(3)
+	var aikaisin := 0
+	var maassa := 0
+	for i in 900:
+		if not w.is_stunned():
+			break
+		maassa += 1
+		if k.hint.contains("Mopon selkään"):
+			aikaisin += 1
+		await get_tree().process_frame
+	await _frames(6)
+	print("KM kaatuminen: maassa %d ruutua, vihje liian aikaisin %d ruudussa, sitten '%s'" % [maassa, aikaisin, k.hint])
+	if maassa == 0 or aikaisin > 0 or not k.hint.contains("Mopon selkään"):
+		print("TESTI VIKA mopon vihje kaatumisen jälkeen")
+	await _press("mount")
+	await _frames(5)
+	if not k.riding:
+		print("TESTI VIKA vihjeen näkyessä F ei vienyt mopon selkään")
+	else:
+		await _press("mount")
+		await _frames(5)
+	# Tehtaan portti illalla: työnjohtaja ei ole paikalla.
+	main.clock_min = 20.0 * 60.0
+	var g: Vector2 = main.rikos_osa("paperitehdas").portti_xz()
+	var paikka := g + (Vector2(k.TORI) - g).normalized() * 5.0
+	mp.position = Vector3(paikka.x, k.h(paikka.x, paikka.y) + 0.3, paikka.y)
+	for r: Array in [[1.2, "Mopon selkään", "portilla mopon vihje jää portin vihjeen alle"], [3.2, "portti on kiinni", "portin vihje puuttuu"]]:
+		w.position = mp.position + mp.transform.basis.x * float(r[0]) + Vector3(0, 0.2, 0)
+		w.velocity = Vector3.ZERO
+		await _frames(20)
+		print("KM portilla %.1f m mopolta: '%s'" % [r[0], main._hint.text])
+		if not main._hint.text.contains(r[1]):
+			print("TESTI VIKA " + r[2])
 
 
 ## Autopilotti reittipisteitä pitkin (5 m:n päästä seuraavaan), enintään 33 km/h suoralla ja 15 km/h mutkassa.

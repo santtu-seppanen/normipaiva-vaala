@@ -205,17 +205,67 @@ func _end(done: Callable) -> void:
 	_title.text = ""
 	_sub.text = ""
 	_band.visible = false
+	var kartta := _kartta_vaihtuu
+	_kartta_vaihtuu = false
+	if kartta:  # uuden kartan liitos ja ensimmäinen piirto jumittavat sekunteja: teksti jää näkyviin mustaan (V-630)
+		_layer.visible = true
+		_sub.text = "Ladataan…"
+		await get_tree().process_frame
+		await get_tree().process_frame
+	var t0 := Time.get_ticks_msec()
 	done.call()
+	var t1 := Time.get_ticks_msec()
 	if busy:  # done aloitti heti uuden välianimaation: kerros, palkit ja häivytys ovat jo sen (muuten tekstit katoavat)
 		return
+	_layer.visible = true
+	if kartta:
+		await _tasaantuu()
+		if B.diag():
+			print("KARTTA VAIHTUI: liitos ja saapuminen %d ms, ensimmäiset ruudut %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
+		if busy:
+			return
+		_sub.text = ""
 	var tw2 := _tween()
 	_loppuhaive = tw2
-	_layer.visible = true
 	tw2.tween_property(_fade, "color:a", 0.0, 0.8)
 	tw2.parallel().tween_method(_layout_bars, 1.0, 0.0, 0.8)
 	await tw2.finished
 	if not busy:
 		_layer.visible = false
+
+
+var _kartta_vaihtuu := false  # matka toiselle kartalle: lopussa odotetaan mustassa, kunnes uusi kartta piirtyy tasaisesti
+
+
+## Odottaa mustassa ruudussa, kunnes uuden kartan ensimmäiset, raskaat ruudut (verkkojen vienti, varjostimet) on piirretty:
+## kolme peräkkäistä alle 100 ms:n ruutua, enintään 60 ruutua.
+func _tasaantuu() -> void:
+	if B.diag():
+		_putket()
+	var hyvia := 0
+	var t := Time.get_ticks_msec()
+	for i in 60:
+		await get_tree().process_frame
+		var nyt := Time.get_ticks_msec()
+		if B.diag() and nyt - t >= 100:
+			print("KARTTA VAIHTUI: ruutu %d kesti %d ms, uusia putkia %s" % [i, nyt - t, _putket()])
+		hyvia = hyvia + 1 if nyt - t < 100 else 0
+		t = nyt
+		if hyvia >= 3 and i >= 4:
+			return
+
+
+var _putket0: Array[int] = [0, 0, 0, 0, 0]
+
+
+## Mittaus (B.diag): näytönohjaimen putkien käännökset edellisen kutsun jälkeen [käyttöliittymä, verkko, pinta, piirto, erikois].
+func _putket() -> String:
+	var uudet: Array[int] = []
+	for k in 5:
+		var n := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS + k)
+		uudet.append(n - _putket0[k])
+		_putket0[k] = n
+	return str(uudet)
 
 
 ## Välikohtauksen kehys muille skripteille (kabinetti_show.gd): palkit, busy-lippu (estää sammumisen ja tallennuksen),
@@ -2604,11 +2654,15 @@ const MOPO_RIDE_TEXT := {
 
 ## Odottaa, kunnes ready() on tosi (kohdekartta rakentuu välianimaation aikana, V-08); ei tee mitään ilman ready-kutsua.
 func _wait_ready(ready: Callable) -> void:
+	_kartta_vaihtuu = ready.is_valid()
 	if ready.is_valid() and not ready.call():
+		var t0 := Time.get_ticks_msec()
 		_sub.text = "Ladataan…"
 		while not ready.call():
 			await get_tree().process_frame
 		_sub.text = ""
+		if B.diag():
+			print("KARTTA VAIHTUI: rakennusta odotettiin %d ms" % (Time.get_ticks_msec() - t0))
 
 
 ## Mopomatka kartalta toiselle (kuski ja kyytiläinen). done kutsutaan pimeässä (kartan vaihto ja saapuminen main.gd:ssä).

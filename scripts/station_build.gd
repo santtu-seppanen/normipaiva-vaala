@@ -31,7 +31,7 @@ class Batch:
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			_st[key] = [st, color]
 			_osat[key] = [] as Array[AABB]
-		(_st[key][0] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(basis, pos))
+		(_st[key][0] as SurfaceTool).append_from(B.Verkot.kuori(B.boxm(size)), 0, Transform3D(basis, pos))
 		if osat:
 			(_osat[key] as Array[AABB]).append(Transform3D(basis, pos) * AABB(-size / 2.0, size))
 

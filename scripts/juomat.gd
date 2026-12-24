@@ -5,6 +5,7 @@ extends RefCounted
 ##   Juomat.tee("pullo:koffi", {"auki": true, "taso": 0.6})
 ##   Ote.hold(ch, "_r", Juomat.tee("tolkki:kontio"), Juomat.sade(laji), Juomat.ote(laji), {"pysty": 1.0})
 ##   Juomat.rivi(hylly, "viina:kossu", [Transform3D(...), ...])   # MultiMesh: hyllyt ja kylmäkaapit
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const Lukko := preload("res://scripts/lukko.gd")
 const Muoto := preload("res://scripts/muoto.gd")
 const Varusteet := preload("res://scripts/porukan_varusteet.gd")
@@ -489,6 +490,7 @@ static func _korkit(mu: String, me: String, mt: Dictionary, auki: bool, seg: int
 ## Avatun pullon suu: varjostamaton tumma aukko (kiiltävä levy näkyisi kaulassa harmaana kantena).
 static func _aukko_aine() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
+	Taustarakennus.pida(m)
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = Color(0.030, 0.014, 0.006)
 	return m

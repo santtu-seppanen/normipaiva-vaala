@@ -48,6 +48,8 @@ func _get(property: StringName) -> Variant:
 ## Vaalan kartta rakennettuna (rakentaa kerralla, jos ei vielä ole).
 func vaala_solmu() -> Node3D:
 	if _vaala != null and not _vaala_valmis:
+		if _vaala_rakentuu:
+			_vaala.tausta_loppuun()  # taustarakennus kesken: loput vaiheet heti
 		if _vaala.tausta_valmis:
 			vaala_viimeistele()  # taustarakennus valmis mutta liittämättä: liitetään nyt
 		elif not _vaala_rakentuu:
@@ -150,6 +152,10 @@ func vaala_viimeistele() -> void:
 	_vaala.viimeistele()
 	_vaala_rakentuu = false
 	_vaala_valmistui()
+
+
+func vaala_rakentuu() -> bool:
+	return _vaala_rakentuu
 
 
 func vaala_valmis() -> bool:

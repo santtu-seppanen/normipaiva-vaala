@@ -140,13 +140,17 @@ static func limb_points(ch: Node3D, space: Node3D, bones: Array, meshes := 0, we
 		if tris != null:
 			vmap.resize(rv.size())
 			vmap.fill(-1)
-		for v in rv.size():
-			var best := 0
-			for k in per:
-				if bw[v * per + k] > bw[v * per + best]:
-					best = k
-			if not want.has(bi[v * per + best]):
-				continue
+		# Vain haluttujen luiden kärjet (luettelo luittain, _luun_karjet): koko verkon läpikäynti vei n. 0,1 s kutsulta, ja sovitukset
+		# kutsuvat tätä kymmeniä kertoja (V-630: mummojen kädet jumittivat Vaalaan saapumisen 5 s). Järjestys = kärkien järjestys.
+		var karjet := PackedInt32Array()
+		var luittain: Dictionary = _luun_karjet(src)
+		for bind: int in want:
+			karjet.append_array(luittain.get(bind, PackedInt32Array()))
+		karjet.sort()
+		var mats: Dictionary = want.duplicate()  # bind -> muunnos; muut luut lisätään ensimmäisestä käytöstä
+		var paaluu: PackedInt32Array = src.paa
+		for v in karjet:
+			var best := paaluu[v]
 			var is_body: bool = mi == ch.body_mi
 			if shoe_on and is_body and cs.size() == rv.size() and roundi(cs[v].r * 4.0) == 3 \
 					and Vector3(shoe_cut.x, shoe_cut.y, shoe_cut.z).dot(rv[v]) < shoe_cut.w:
@@ -158,7 +162,9 @@ static func limb_points(ch: Node3D, space: Node3D, bones: Array, meshes := 0, we
 				if wk <= 0.0:
 					continue
 				var b: int = bi[v * per + k]
-				var m: Transform3D = want[b] if want.has(b) else _bind_mat(skel, sk, b)
+				if not mats.has(b):
+					mats[b] = _bind_mat(skel, sk, b)
+				var m: Transform3D = mats[b]
 				vp += (m * rv[v]) * wk
 				np += (m.basis * rn[v]) * wk
 			np = np.normalized()
@@ -221,6 +227,38 @@ static func _src_arrays(mi: MeshInstance3D) -> Dictionary:
 	return out
 
 
+## Verkon kärjet pääluun (suurin paino) mukaan: bind -> kärkien indeksit nousevassa järjestyksessä. Lasketaan kerran verkkoa
+## kohden; src.paa on jokaisen kärjen pääluun paikka painoissa (0..per-1).
+static func _luun_karjet(src: Dictionary) -> Dictionary:
+	if src.has("luittain"):
+		return src.luittain
+	var bi: PackedInt32Array = src.bi
+	var bw: PackedFloat32Array = src.bw
+	var per: int = src.per
+	var n: int = (src.vs as PackedVector3Array).size()
+	var paa := PackedInt32Array()
+	paa.resize(n)
+	var luittain := {}
+	for v in n:
+		var o := v * per
+		var best := 0
+		var bp := bw[o]
+		for k in range(1, per):
+			if bw[o + k] > bp:
+				bp = bw[o + k]
+				best = k
+		paa[v] = best
+		var b := bi[o + best]
+		if not luittain.has(b):
+			luittain[b] = []
+		(luittain[b] as Array).append(v)
+	for b: int in luittain:
+		luittain[b] = PackedInt32Array(luittain[b])
+	src["paa"] = paa
+	src["luittain"] = luittain
+	return luittain
+
+
 static func _bind_mat(skel: Skeleton3D, sk: Skin, bind: int) -> Transform3D:
 	var nm := str(sk.get_bind_name(bind))
 	var bn: int = sk.get_bind_bone(bind) if nm == "" else skel.find_bone(nm)
@@ -235,6 +273,30 @@ static func top_y(pts: PackedVector3Array, p: Vector3, r := 0.03, max_y := INF, 
 		var rr := r if (q.y <= p.y or r_above < 0.0) else r_above
 		if q.y <= max_y and Vector2(q.x - p.x, q.z - p.z).length() < rr:
 			top = maxf(top, q.y)
+	return top
+
+
+## Pisteet vaakaruutuihin (sivu koko): sama kuin top_y monelle kohdalle, mutta vain viereiset ruudut käydään läpi. Käden satojen
+## pisteiden vertailu reisien tuhansiin pisteisiin vei _fit_hands-kutsulta yli sekunnin (V-630).
+static func _ruudut(pts: PackedVector3Array, koko: float) -> Dictionary:
+	var out := {}
+	for q in pts:
+		var a := Vector2i(floori(q.x / koko), floori(q.z / koko))
+		if not out.has(a):
+			out[a] = []
+		(out[a] as Array).append(q)
+	return out
+
+
+## top_y(pts, p, r) ruuduista _ruudut(pts, r): säde on ruudun sivu.
+static func _top_ruuduista(ruudut: Dictionary, p: Vector3, r: float) -> float:
+	var top := -INF
+	var a := Vector2i(floori(p.x / r), floori(p.z / r))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for q: Vector3 in ruudut.get(a + Vector2i(dx, dz), []):
+				if q.y > top and Vector2(q.x - p.x, q.z - p.z).length() < r:
+					top = q.y
 	return top
 
 
@@ -509,7 +571,7 @@ static func _fit_hands(ch: Node3D) -> float:
 	var worst := 0.0
 	for rd in 5:
 		ch.refresh_pose()
-		var leg := limb_points(ch, ch, ["thigh_l", "thigh_r", "calf_l", "calf_r"])
+		var ruudut := _ruudut(limb_points(ch, ch, ["thigh_l", "thigh_r", "calf_l", "calf_r"]), 0.03)
 		var moved := false
 		for lr: String in ["_l", "_r"]:
 			if not ch._ik.has("arm" + lr):
@@ -522,7 +584,7 @@ static func _fit_hands(ch: Node3D) -> float:
 					names.append(bn)
 			var gap := INF
 			for q in limb_points(ch, ch, names):
-				var top := top_y(leg, q, 0.03)
+				var top := _top_ruuduista(ruudut, q, 0.03)
 				if top > -INF:
 					gap = minf(gap, q.y - top)
 			if gap == INF:
