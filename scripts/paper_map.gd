@@ -202,6 +202,10 @@ func _center_on_me() -> void:
 	queue_redraw()
 
 
+func _kohtaus() -> bool:
+	return game != null and game.get("cutscene") != null and game.cutscene.busy
+
+
 func _process(delta: float) -> void:
 	if has_target and _map_now() not in ["", target_map]:
 		_kohde_pois()  # kartalta poistuttiin
@@ -209,7 +213,7 @@ func _process(delta: float) -> void:
 	if visible and _vaala and _vland != null:
 		_vland.queue_redraw()  # maanpeite samassa ruudussa kuin muu kartta (ei yhden ruudun viivettä)
 	if Input.is_action_just_pressed("map") or (visible and Input.is_key_pressed(KEY_ESCAPE)):
-		if visible or not (get_tree().paused or CamCtl.typing):  # ei repun, valikon tai kirjoitustehtävän päälle
+		if visible or not (get_tree().paused or CamCtl.typing or _kohtaus()):  # ei repun, valikon, kirjoitustehtävän tai välianimaation päälle
 			toggle()
 	if not visible:
 		return

@@ -4,7 +4,7 @@ extends Node3D
 ## (naisilla perinteiset samettihameet ja pitsipuserot, miehillä tummat puvut; välillä joku heistä laulaa
 ## karaokea), pari paikallista korttipelissä ja naapurin Sinikka baaritiskillä.
 ## Kävely player_walker.gd:llä ylhäältä kuvattuna. Toiminnot ilmoitetaan acted-signaalilla (valikot, karaoke,
-## Sinikka main.gd:ssä), ulko-ovelta exited (mopolla takaisin Paapeliin).
+## Sinikka main.gd:ssä), ulko-ovelta exited (mopolla, tai jalan, jos mopo jäi muualle).
 ## Paikallinen +X = ulko-ovi ja parkkipaikka, -Z = baaritiski takaseinällä, +Z = tien puoli (kamera).
 ## Hotelli (HOTEL, samassa taskussa, mutta Vaalassa oma rakennus ravintolan takana): vastaanotto, käytävän ovet ja
 ## huone 12, jossa Dingo-yhtye kiertueellaan hajottaa hotellihuonetta (tuoli lentää, telkkari lattialla, patja
@@ -44,7 +44,7 @@ const HEDELMA_AWAY := [[Vector3(0.9, 0, 2.3), Vector3(1, 0, 0.2)], [Vector3(1.0,
 const RAAHE_LINES := ["Perkele, taas meni ohi!", "Tää kone on viritetty, sanon mää!", "Mitä sää siinä tuijotat?",
 	"Ei oo sun vuoro, äijä. Me pelataan tätä koko ilta.", "Kajaanissa on paremmat pajatsot.", "Anna sitä kolikkoa, Make!"]
 var spots := {
-	"ovi": [Vector3(7.2, 0, 3.4), "[E] Ulos ja mopolla takaisin Paapeliin"],
+	"ovi": [Vector3(7.2, 0, 3.4), "[E] Ulos"],
 	"tiski": [Vector3(-4.2, 0, -3.3), "[E] Tilaa baaritiskiltä"],
 	"karaoke": [Vector3(-4.0, 0, 2.2), "[E] Laula karaokea (2 mk)"],
 	"sinikka": [Vector3(-0.6, 0, -3.3), "[E] Sinikka baaritiskillä"],
@@ -55,7 +55,7 @@ var spots := {
 	"pitsa": [Vector3(0.6, 0, -1.25), "[E] Siitarin pitsahaaste: perhepitsa puolessatoista minuutissa (voittaja syö ilmaiseksi, muuten 16 mk)"],
 	"jukeboksi": [Vector3(4.4, 0, -4.2), "[E] Jukeboksi: toivo biisi (50 snt)"],
 	"tv": [Vector3(5.9, 0, -1.4), "[E] Telkkari: lottoarvonta lauantaisin klo 20.45"],
-	"hotelli_ovi": [HOTEL + Vector3(8.2, 0, 3.4), "[E] Ulos ja mopolla takaisin Paapeliin"],
+	"hotelli_ovi": [HOTEL + Vector3(8.2, 0, 3.4), "[E] Ulos"],
 	"vastaanotto": [HOTEL + Vector3(5.6, 0, -2.4), "[E] Vastaanoton tiski"],
 	"dingo": [HOTEL + Vector3(-4.2, 0, 1.6), "[E] Huone 12: Dingo"],
 }

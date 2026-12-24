@@ -3874,7 +3874,7 @@ func _build_station() -> void:
 	var t1_dbg := Time.get_ticks_usec()
 	_st_merge(root)
 	print("ASEMA_DBG rakennus %d us, yhdistys %d us, base %.2f, fl %.2f, gmax %.2f" % [t1_dbg - t0_dbg, Time.get_ticks_usec() - t1_dbg, base, fl, gmax])
-	spots["asema"] = [root.transform * Vector3(-2.8, 0, -9.8), "Kajaanin rautatieasema (1904): odotussali, lipunmyynti ja Asemanbaari", 3.0]
+	spots["asema"] = [root.transform * Vector3(-2.8, 0, -9.8), "Kajaanin rautatieasema (1904): odotussali ja Asemanbaari (junaliput laiturilta)", 3.0]
 	# Laiturikyltti KAJAANI kahdella tolpalla junasta tulijan edessä (saapumiskohta arrive(): laiturilla aseman
 	# puolella), kasvot tulijaan: saapuessa pelikamera näkee sen heti. Sivussa, ei aseman ja kameran välissä.
 	if platform_board != Vector3.ZERO:
@@ -8313,7 +8313,8 @@ var legend_places: Array = []  # [nimi ja kuvaus, paikka (paikallinen, maan taso
 ## Puubaari, Kruunun Grilli, Hesburger (avausvuosi), Sokos (90-luvun paikka).
 const LEGENDS := [
 	{"id": "seurahuone", "bld": 37901713, "nimi": "Seurahuone"},
-	{"id": "valjus", "poi": "Original Sokos Hotel Valjus", "nimi": "Hotelli Valjus"},
+	{"id": "valjus", "poi": "Original Sokos Hotel Valjus", "nimi": "Hotelli Valjus", "kyltti": "HOTELLI VALJUS", "nosto": false, "bg": Color(0.07, 0.2, 0.5),
+		"fg": Color(0.97, 0.97, 0.95)},
 	{"id": "pekkis", "bld": -7, "nimi": "Pekka Heikkisen leipomo"},  # Välikatu 7 palautettu (puretut.json), kyltti FACADE_SIGNS
 	{"id": "domino", "bld": -30, "nimi": "Domino"},
 	{"id": "marilyn", "bld": 232773152, "nimi": "Marilyn"},
@@ -8410,7 +8411,8 @@ func _build_legends() -> void:
 		if lg.has("kyltti"):
 			var plate := B.sign_plate(self, lg.kyltti, lg.bg, lg.fg, 0.8, 130)
 			plate.position = Vector3(m.x, base + 3.9, m.y) + Vector3(out.x, 0, out.y) * 0.14
-			_lift_over_awnings(plate, out, base + 30.0)
+			if lg.get("nosto", true):
+				_lift_over_awnings(plate, out, base + 30.0)
 			plate.rotation.y = atan2(out.x, out.y)
 		m = m + out * 1.8
 		legend_places.append([str(lg.nimi), Vector3(m.x, 0, m.y), Vector3(out.x, 0, out.y)])
