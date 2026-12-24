@@ -10280,7 +10280,7 @@ func _build_manta() -> void:
 			if crng.randf() < 0.15:
 				continue
 			var p: Vector2 = (ob.center as Vector2) + (ob.ax as Vector2) * (-psz.x / 2.0 + (k + 0.5) * psz.x / nxp)
-			if not Geometry2D.is_point_in_polygon(p, poly) or not _no_building(p, 1.5):
+			if not Geometry2D.is_point_in_polygon(p, poly) or not _no_building(p, 1.5) or _ajoradalla(p):
 				continue
 			if (p - c).dot(fwd) < Lz / 2.0 + front_over + 2.5 and absf((p - c).dot(side)) < hw + 3.0:
 				continue  # katoksen eteen tilaa
@@ -10470,6 +10470,29 @@ func _free_spot(p: Vector2, r: float) -> bool:
 
 
 var _bld_grid := {}
+
+
+## Onko pysäköity auto ajoradalla (V-623): OSM:n parkkialue ulottuu paikoin kadun yli, jolloin auto jäi poikittain kadulle.
+## Autokatujen janat 40 m:n ruudukossa, rakennetaan kerran.
+var _katuruudut := {}
+
+
+func _ajoradalla(p: Vector2) -> bool:
+	if _katuruudut.is_empty():
+		for r: Dictionary in data.roads:
+			if not r.type in ["trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link",
+					"unclassified", "residential", "living_street"]:
+				continue
+			var pts := _pts(r.pts)
+			for i in pts.size() - 1:
+				var bb := Rect2(pts[i], Vector2.ZERO).expand(pts[i + 1]).grow(11.0)
+				for gx in range(floori(bb.position.x / 40.0), floori(bb.end.x / 40.0) + 1):
+					for gy in range(floori(bb.position.y / 40.0), floori(bb.end.y / 40.0) + 1):
+						(_katuruudut.get_or_add(Vector2i(gx, gy), []) as Array).append([pts[i], pts[i + 1], float(r.get("w", 7.0)) / 2.0 + 3.9])
+	for s: Array in _katuruudut.get(Vector2i(floori(p.x / 40.0), floori(p.y / 40.0)), []):
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0], s[1])) < float(s[2]):  # ajoradan puolikas, auton keula 2,2 m ja vara
+			return true
+	return false
 
 
 func _no_building(p: Vector2, r: float) -> bool:
@@ -10762,7 +10785,7 @@ func _build_furniture() -> void:
 				if _rng.randf() < 0.45:
 					continue
 				var p: Vector2 = (obb.center as Vector2) + ax * (-sz.x / 2.0 + (k + 0.5) * sz.x / nx) + ay * (row + rr * sz.y / 2.0)
-				if not Geometry2D.is_point_in_polygon(p, poly) or not _no_building(p, 1.5):
+				if not Geometry2D.is_point_in_polygon(p, poly) or not _no_building(p, 1.5) or _ajoradalla(p):
 					continue
 				if pilluralli_spot != Vector3.INF and p.distance_to(Vector2(pilluralli_spot.x, pilluralli_spot.z)) < PILLURALLI_VARAUS:
 					continue  # pillurallin autoille ja porukalle tilaa (rikos/pilluralli.gd)
@@ -11595,10 +11618,10 @@ func _walker_logic() -> void:
 			spot = id
 	if platform_board != Vector3.ZERO and Vector2(p.x - platform_board.x, p.z - platform_board.z).length() < 9.0 and p.y > platform_board.y - 0.3:
 		spot = "laituri"
-	if spot == "" and mopo != null and Vector2(p.x - mopo.position.x, p.z - mopo.position.z).length() < 2.2:
+	if spot == "" and mopo != null and not walker.is_stunned() and Vector2(p.x - mopo.position.x, p.z - mopo.position.z).length() < 2.2:
 		hint = "%s Mopon selkään" % Settings.cap("mount")
 		if (Input.is_action_just_pressed("mount") or Input.is_action_just_pressed("interact")) and walker.controls_enabled \
-				and not walker.is_stunned() and Engine.get_process_frames() != _enter_frame:
+				and Engine.get_process_frames() != _enter_frame:
 			_mopo_on()
 		return
 	if spot == "":
