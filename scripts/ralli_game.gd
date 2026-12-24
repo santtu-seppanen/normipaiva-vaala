@@ -1,5 +1,5 @@
 extends Node3D
-## Vaala–Jaalanka-ralli: tieralli ohjaamosta ajettuna oikeaa tietä Vaalan torilta valtatielle 22 ja Ravintola Ihmeen pihaan
+## Vaala–Jaalanka-ralli: kaksintaistelu Timon ja Teron Civiciä vastaan (ralli_vastus.gd) amis-viritetyllä autolla, ohjaamosta ajettuna oikeaa tietä Vaalan torilta valtatielle 22 ja Ravintola Ihmeen pihaan
 ## (14 km, ralli_maailma.gd). Esikuva: DiRT Rally 2.0:n suomalaiset erikoiskokeet (ohjaamonäkymä, nuottimerkit, sekuntikello).
 ## Valtatie on lähes suora, joten järjestäjä on rakentanut sille heinäpaalihidasteita kuten nopeilla asfalttipätkillä on tapana.
 ## Kartanlukijana Santtu: nuotit lasketaan reitin kaarevuudesta ja hidasteista (_nuotita) ja luetaan ajoissa ääneen.
@@ -18,6 +18,8 @@ const Vehicles := preload("res://scripts/vehicles.gd")
 const Moottori := preload("res://scripts/moottori.gd")
 const Maailma := preload("res://scripts/ralli_maailma.gd")
 const Riista := preload("res://scripts/riista.gd")
+const Vastus := preload("res://scripts/ralli_vastus.gd")
+const Biisit := preload("res://scripts/oulujarvibiisit.gd")
 
 const G := 9.81
 const W := 1280.0
@@ -25,23 +27,19 @@ const H := 720.0
 const DT := 1.0 / 120.0
 ## Autot: nimi, malli, väri, teho (W), massa, vetotapa (etuakselin osuus), huippu m/s, akselit a ja b (m), pidon kerroin, kuvaus.
 const AUTOT := [
-	{"nimi": "Lada 1600", "malli": "lada", "vari": Color(0.72, 0.08, 0.07), "teho": 104000.0, "m": 1010.0, "etu": 0.0, "max": 49.0, "a": 1.2, "b": 1.22, "pito": 1.0,
-		"teksti": "Takaveto, kevyt ja herkkä perästä. Oikea kansanrallin auto."},
+	{"nimi": "Lada 1600", "malli": "lada", "vari": Color(0.86, 0.6, 0.06), "teho": 104000.0, "m": 1010.0, "etu": 0.0, "max": 49.0, "a": 1.2, "b": 1.22, "pito": 1.0,
+		"teksti": "Takaveto, spoileri itse tehty. Kevyt ja herkkä perästä."},
 	{"nimi": "Volvo 240 Turbo", "malli": "volvo", "vari": Color(0.12, 0.2, 0.42), "teho": 140000.0, "m": 1290.0, "etu": 0.0, "max": 55.0, "a": 1.3, "b": 1.35, "pito": 0.97,
-		"teksti": "Takaveto ja turbo. Suoralla nopein, hidasteissa raskas."},
+		"teksti": "Takaveto, turbo ja subbarit. Suoralla nopein, hidasteissa raskas."},
 	{"nimi": "Saab 900", "malli": "saab", "vari": Color(0.85, 0.84, 0.8), "teho": 122000.0, "m": 1160.0, "etu": 1.0, "max": 52.0, "a": 1.12, "b": 1.4, "pito": 1.03,
-		"teksti": "Etuveto, pysyy tiellä. Hyvä ensimmäiseksi autoksi."},
+		"teksti": "Etuveto ja pehmonopat. Pysyy tiellä, hyvä ensimmäiseksi autoksi."},
 ]
 const PIDOT := [1.02, 0.66, 0.48, 0.42, 0.25]  # pinnan lajin mukaan (ralli_maailma.gd pinta)
 const VASTUS := [0.012, 0.03, 0.11, 0.2, 0.7]
 const VAIHTEET := [12.0, 20.0, 29.0, 39.0, 60.0]  # vaihteiden huippunopeudet m/s
 const MAALI_JALKEEN := 2.4
-const PALAUTUS := 5.0  # aikasakko (s)
-const PAALI_SAKKO := 2.0
+const PALAUTUS := 3.0  # s: auto seisoo, kun se nostetaan takaisin tielle (kaksintaistelussa ei aikasakkoja)
 const PAALI_R := 0.75
-## Kilpailijat (pelin hahmoja): nimi, auto ja aika suhteessa tavoiteaikaan.
-const MUUT := [["Sivikki-Timo", "Civic", 0.975], ["Hevari-Tero", "Lada", 1.02], ["Pakoputki-Pete", "Escort", 1.06], ["Tunturi-Jani", "Saab", 1.12], ["Reiska", "Volvo", 1.2],
-	["Isäntä Kaisualta", "Mersu diesel", 1.34]]
 const SANTTU_ALKU := ["Vyö kiinni. Mää luen, sää ajat.", "Nuotit on kirjoitettu Siitarissa. Luota niihin silti."]
 const SANTTU_OSUMA := ["Se oli heinäpaali!", "Elä niitä paaleja kerää!", "Varo vähän!"]
 const SANTTU_ULOS := ["Tie on tuolla!", "Me ollaan metässä!"]
@@ -70,7 +68,10 @@ var rk := [0.0, 0.0]  # reitin kohta ja sivuero
 var laji := 0
 var vauriot := 0.0
 var aika := 0.0
-var sakko := 0.0
+var sakko := 0.0  # ei käytössä kaksintaistelussa: ensimmäisenä maalissa voittaa
+var vastus: Node3D  # Timon ja Teron Civic
+var _seiso := 0.0  # s: palautuksen odotus
+var _johto := 0  # -1 Civic edellä, 1 pelaaja
 var osumat := 0
 var palautuksia := 0
 var huippu := 0.0
@@ -159,6 +160,9 @@ func _rakenna() -> void:
 	_tee_portit()
 	_tee_yleiso()
 	_tee_elaimet()
+	vastus = Vastus.new()
+	vastus.peli = self
+	add_child(vastus)
 	_cam = Camera3D.new()
 	_cam.near = 0.06
 	_cam.far = 2600.0
@@ -169,6 +173,7 @@ func _rakenna() -> void:
 	_sora = _silmukka(_kohina(1.0, 600.0), -60.0)
 	_tee_poly()
 	_vaihda_auto(0)
+	_musiikki_alkuun()
 	_vaihe = "valinta"
 	_t = 0.0
 
@@ -418,58 +423,31 @@ func _vaihda_auto(k: int) -> void:
 	_malli.add_child(_korin)
 	_pyorat = []
 	Vehicles.ilman_rattia = true
-	for p: Node3D in Vehicles.henkiloauto(_korin, _auto.malli, _auto.vari, "RALLI-%d" % (auto_i + 1)):
+	for p: Node3D in Vehicles.henkiloauto(_korin, _auto.malli, _auto.vari, ["LAA-160", "TUR-240", "SAA-900"][auto_i]):
 		_pyorat.append({"solmu": p, "etu": p.position.z < 0.0, "y": p.position.y, "kulma": 0.0, "kanta": p.basis})
 	Vehicles.ilman_rattia = false
-	_teippaa()
+	var tu: Dictionary = Vehicles.tuunaa(_korin, _auto.malli, [1, 3, 4][auto_i])
+	_kaiuttimet = tu.kaiuttimet
+	_nauha = tu.nauha
 	var pel := Looks.player().duplicate()
 	_kuski = Vehicles.kuski(_korin, _auto.malli, pel)
 	_santtu = Looks.make(_korin, load("res://scripts/mokki.gd").SANTTU_LOOK)
 	_santtu.play("Sitting_Idle", 0.0)
 	Vehicles.istuta(_santtu, _auto.malli, "etu")
 	_tee_hytti()
-	_paikoilleen(4)
+	_paikoilleen(4, 1.7)
 	_kamera(0.0, true)
 
 
-## Rallitarrat: numerolevyt oviin, konepeltiin raidat, lisävalot, roiskeläpät ja mainokset.
-func _teippaa() -> void:
-	var m: Dictionary = Vehicles.TUUNAUS_MITAT[_auto.malli]
-	for sg: float in [-1.0, 1.0]:
-		var o := B.sign_plate(_korin, "%d" % [7, 22, 90][auto_i], Color(0.97, 0.97, 0.95), Color(0.05, 0.05, 0.05), 0.34, 90)
-		o.position = Vector3(sg * (float(m.side) + 0.045), 0.64, 0.05)
-		o.rotation.y = PI / 2.0 * sg
-		o.scale = Vector3(0.8, 0.8, 1.0)
-		var q := B.sign_plate(_korin, ["SIITARI", "ZABUKI", "HUMPPAVEIKOT"][auto_i], Color(0.95, 0.78, 0.1), Color(0.1, 0.1, 0.1), 0.13, 40)
-		q.position = Vector3(sg * (float(m.side) + 0.045), 0.5, 1.02)
-		q.rotation.y = PI / 2.0 * sg
-		q.scale = Vector3(0.7, 0.7, 1.0)
-	for x: float in [-0.48, -0.17, 0.17, 0.48]:
-		B.mesh(_korin, B.cyl(0.095, 0.085, 0.07, 18), Vector3(x, 0.66, float(m.front) - 0.06), Color(0.1, 0.1, 0.11), Vector3(90, 0, 0))
-		var l := B.mesh(_korin, B.cyl(0.082, 0.082, 0.012, 18), Vector3(x, 0.66, float(m.front) - 0.1), Color.WHITE, Vector3(90, 0, 0))
-		l.material_override = B.unshaded(Color(1.0, 0.96, 0.75))
-
-
-## Ohjaamon lisäosat: turvakaaret, matkamittari ja sekuntikello kojelaudan päällä.
+## Ohjaamon lisäosat: jälkiasennettu autostereo rullaavalla näytöllä kojelaudan päällä.
 func _tee_hytti() -> void:
 	_hytti = Node3D.new()
 	_korin.add_child(_hytti)
 	var m: Dictionary = Vehicles.TUUNAUS_MITAT[_auto.malli]
 	var ist: Dictionary = Vehicles.ISTUIMET[_auto.malli]
-	var musta := Color(0.07, 0.07, 0.08)
-	var gx: float = float(m.glass_w) / 2.0 - 0.07
-	var kat: float = float(m.roof) - 0.1
-	for sg: float in [-1.0, 1.0]:
-		var ala := Vector3(sg * (gx + 0.01), float(m.belt) + 0.03, float(m.ws0) + 0.3)
-		var yla := Vector3(sg * (gx - 0.08), kat, float(m.ws1) + 0.1)
-		B.tube(_hytti, ala, yla, 0.021, musta)
-		B.tube(_hytti, yla, Vector3(sg * (gx - 0.06), kat, float(m.bp) + 0.25), 0.021, musta)
-		B.tube(_hytti, Vector3(sg * (gx - 0.06), kat, float(m.bp) + 0.25), Vector3(sg * gx, 0.4, float(m.bp) + 0.28), 0.021, musta)
-	B.tube(_hytti, Vector3(-gx + 0.08, kat, float(m.ws1) + 0.1), Vector3(gx - 0.08, kat, float(m.ws1) + 0.1), 0.021, musta)
-	B.tube(_hytti, Vector3(-gx + 0.06, kat, float(m.bp) + 0.25), Vector3(gx - 0.06, kat, float(m.bp) + 0.25), 0.021, musta)
 	var rat: Vector3 = ist.ratti
 	rat.y = maxf(rat.y, float(m.belt) + 0.065)  # Volvon vyölinja on korkealla: ratti kojelaudan yläpuolelle
-	# Matkamittari: aika ja vaihde kojelaudan päällä kuljettajan ja kartanlukijan välissä.
+	# Autostereo: soivan biisin nimi kojelaudan päällä kuljettajan ja kartanlukijan välissä.
 	var koje := Node3D.new()
 	_hytti.add_child(koje)
 	koje.position = Vector3(0.0, rat.y + 0.12, rat.z - 0.2)
@@ -534,9 +512,9 @@ func _sovita_kadet() -> void:
 		(q[1] as Node3D).transform = Transform3D(Basis.looking_at(p - kyy, Vector3.UP), p)
 
 
-func _paikoilleen(i: int) -> void:
-	pos = maailma.kohta(i)
-	rk = [float(i), 0.0]
+func _paikoilleen(i: int, siv := 0.0) -> void:
+	pos = maailma.kohta(i) + maailma.sivu(i) * siv
+	rk = [float(i), siv]
 	pos.y = maailma.pinta(pos, rk)[0]
 	var d: Vector3 = maailma.suunta(i)
 	yaw = atan2(-d.x, -d.z)
@@ -671,13 +649,23 @@ func _tormaykset(dt: float) -> void:
 			kn += (1.0 if pit > 0.0 else -1.0) * _oikealle().dot(Vector3(e.x, 0, e.y).normalized()) * -0.12
 			osumat += 1
 			if _vaihe == "ajo":
-				sakko += PAALI_SAKKO
-				_sano("+%d s paalista" % int(PAALI_SAKKO), 1.4)
 				if osumat % 3 == 1:
 					_puhu(SANTTU_OSUMA.pick_random())
 			vauriot = minf(vauriot + v * 0.0012, 1.0)
 			Sfx.play("bike_fall", -8.0, 0.6)
 			_tarina += Vector3(0, 0.03, 0.05)
+	# Timon ja Teron Civic: kyljet kolisevat ja autot työntyvät erilleen.
+	if vastus != null and _vaihe in ["ajo", "maali"]:
+		var os: Array = vastus.osuma(pos, ete, _oikealle(), u)
+		if not os.is_empty():
+			pos += _oikealle() * float(os[0])
+			u = os[1]
+			if _t > _kolina_t:
+				_kolina_t = _t + 0.7
+				Sfx.play("bike_fall", -7.0, 0.55)
+				vauriot = minf(vauriot + 0.01 + float(os[2]) * 0.002, 1.0)
+				_tarina += Vector3(0.03 * signf(float(os[0])), 0.02, 0)
+				_sano(["Timo: \"Varo maalia!\"", "Tero: \"Valtio maksaa!\"", "Timo: \"Se oli ovi!\""].pick_random(), 1.6)
 	# Hirvet.
 	for e: Dictionary in _elaimet:
 		if e.tila != "poissa" and Vector2(e.solmu.position.x - pos.x, e.solmu.position.z - pos.z).length() < 1.9:
@@ -752,13 +740,13 @@ func _vaala_tormays(_dt: float) -> void:
 func _kolari(vahinko: float, teksti: String) -> void:
 	vauriot = minf(vauriot + vahinko * 0.6, 1.0)
 	Sfx.play("bike_fall", -2.0, 0.4)
-	_palauta(teksti, 8.0)
+	_palauta(teksti, 4.5)
 
 
-## Tielle takaisin: aikasakko ja auto keskelle tietä muutama metri eteenpäin, ei paalien päälle.
+## Tielle takaisin: auto seisoo hetken keskelle tietä muutama metri eteenpäin, ei paalien päälle.
 func _palauta(teksti: String, s: float) -> void:
 	palautuksia += 1
-	sakko += s
+	_seiso = s
 	var i := clampi(int(rk[0]) + 1, 1, maailma.r.size() - 30)
 	for hd: Dictionary in hidasteet:
 		if i > int(hd.i) - 6 and i < int(hd.portit[-1][0]) + 3:
@@ -766,7 +754,7 @@ func _palauta(teksti: String, s: float) -> void:
 	_paikoilleen(i)
 	_ulkona_t = 0.0
 	_seis_t = 0.0
-	_sano("%s +%d s" % [teksti, int(s)], 2.6)
+	_sano(teksti, 2.6)
 
 
 # --- Kulku -----------------------------------------------------------------------------------------------------------
@@ -775,6 +763,8 @@ func _process(delta: float) -> void:
 	_t += delta
 	_viesti_t = maxf(_viesti_t - delta, 0.0)
 	_ui.queue_redraw()
+	if not _vaihe in ["lataus", "valmis"]:
+		_jumputa(delta)
 	match _vaihe:
 		"lataus", "valmis":
 			return
@@ -861,6 +851,10 @@ func _ajo(delta: float) -> void:
 		_maali_kulku(delta)
 		return
 	var s := _syote()
+	if _seiso > 0.0:
+		_seiso -= delta
+		s = [0.0, 1.0, 0.0, false]
+		u = 0.0
 	if _vaihe == "maali":
 		s = [0.0, 1.0 if u > 0.6 else 0.0, clampf(-rk[1] * 0.2, -0.3, 0.3), false]
 	_acc = minf(_acc + delta, 0.25)
@@ -871,6 +865,7 @@ func _ajo(delta: float) -> void:
 			return
 	_sovita(delta)
 	_elaimet_kulku(delta)
+	vastus.aja(delta)
 	if _vaihe == "maali":
 		_maali_kulku(delta)
 		return
@@ -886,16 +881,16 @@ func _ajo(delta: float) -> void:
 	var hw: float = maailma.r[i][3]
 	_ulkona_t = _ulkona_t + delta if absf(rk[1]) > hw + 9.0 else 0.0
 	_seis_t = _seis_t + delta if absf(u) < 1.0 and (s[0] > 0.0 or s[1] > 0.0) else 0.0
-	_keys.set_text("%s takaisin tielle (+%d s)" % [Settings.cap("interact"), int(PALAUTUS)] if _ulkona_t > 0.8 or _seis_t > 1.2 else "")
+	_keys.set_text("%s takaisin tielle" % Settings.cap("interact") if _ulkona_t > 0.8 or _seis_t > 1.2 else "")
 	if (_ulkona_t > 0.8 or _seis_t > 1.2) and Input.is_action_just_pressed("interact") or _ulkona_t > 7.0 or _seis_t > 5.0 or laji == 4:
 		_puhu(SANTTU_ULOS.pick_random())
 		_palauta("Takaisin tielle", PALAUTUS)
 	_lue_nuotit()
+	_johdon_vaihto()
 	for q: Array in _valiajat:
 		if q[1] == 0.0 and i >= int(q[0]):
 			q[1] = aika + sakko
-			var ero: float = q[1] - _tavoite[q[0]] * float(MUUT[0][2])
-			_sano("VÄLIAIKA %s (%s%s s kärkeen)" % [_aika(q[1]), "+" if ero > 0.0 else "−", ("%.1f" % absf(ero)).replace(".", ",")], 3.0)
+			_sano("VÄLIAIKA %s (%s)" % [_aika(q[1]), _ero_teksti()], 3.0)
 			Sfx.play("bell", -10.0, 1.2)
 	if i >= maailma.r.size() - 26:
 		_maaliin()
@@ -953,9 +948,10 @@ func _maaliin() -> void:
 	_t = 0.0
 	var oma := aika + sakko
 	var lista := []
+	# Civicin aika: jo maalissa, tai jäljellä oleva matka sen omalla vauhdilla.
 	var tav: float = _tavoite[maailma.r.size() - 26]
-	for m: Array in MUUT:
-		lista.append([m[0], m[1], tav * float(m[2]), false])
+	var hanen: float = vastus.maalissa if vastus.maalissa > 0.0 else aika + maxf((tav - _tavoite[int(vastus.s)]) / Vastus.PERUS, 0.1)
+	lista.append(["Timo ja Tero", "Honda Civic", hanen, false])
 	lista.append(["Sinä ja Santtu", _auto.nimi, oma, true])
 	lista.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
 	var sija := 1
@@ -965,7 +961,7 @@ func _maaliin() -> void:
 	_tulos = {"aika": oma, "ajo": aika, "sakko": sakko, "sija": sija, "lista": lista, "auto": _auto.nimi, "huippu": huippu * 3.6, "paalit": osumat,
 		"ennatys": paras <= 0.0 or oma < paras, "palautuksia": palautuksia}
 	Sfx.play("aplodit", -4.0)
-	_puhu("Maalissa! Muikkuja ja perunamuusia!" if sija <= 3 else "Maalissa. Auto on ainakin melkein ehjä.")
+	_puhu("Maalissa! Muikkuja ja perunamuusia!" if sija == 1 else "Maalissa. Auto on ainakin melkein ehjä.")
 
 
 ## Maalin jälkeen auto rullaa, sitten kuva Ihmeen pihasta: auto parkissa ravintolan edessä ja tulokset.
@@ -1011,6 +1007,113 @@ func _liikuta_paalit(delta: float) -> void:
 			s.rotate(ax.normalized(), ax.length() / PAALI_R * delta * 0.7)
 
 
+# --- Automankka ------------------------------------------------------------------------------------------------------
+
+## Timon biisit (oulujarvibiisit.gd) stereoista: basso korostettuna ja puristettuna omalla väylällä. Ulkokameroilla ääni kuuluu
+## korin läpi. Civicin kaiuttimista kuuluu ulos lähinnä jumputus. Kartiot pumppaavat ja kuva tärähtää basson tahtiin.
+const VAYLA := "Automankka"
+const VAYLA_C := "Automankka Civic"
+var _soitin: AudioStreamPlayer
+var _biisi := 1
+var _soi_t := 0.0
+var _soi_nimi_t := 0.0
+var _kaiuttimet: Array = []
+var _nauha: Node3D  # tuulilasin tekstinauha: ohjaamosta katsottuna piilossa, ettei se peitä tietä
+var _basso := 0.0
+var _kolina_t := 0.0
+
+
+static func _vayla(nimi: String, basso_db: float, katto_hz: float) -> int:
+	var i := AudioServer.get_bus_index(nimi)
+	if i >= 0:
+		return i
+	AudioServer.add_bus()
+	i = AudioServer.bus_count - 1
+	AudioServer.set_bus_name(i, nimi)
+	AudioServer.set_bus_send(i, "Music" if AudioServer.get_bus_index("Music") >= 0 else "Master")
+	var ls := AudioEffectLowShelfFilter.new()
+	ls.cutoff_hz = 120.0
+	ls.gain = db_to_linear(basso_db)
+	var lp := AudioEffectLowPassFilter.new()
+	lp.cutoff_hz = katto_hz
+	var lim := AudioEffectHardLimiter.new()
+	lim.pre_gain_db = 4.0
+	lim.ceiling_db = -1.0
+	for e: AudioEffect in [ls, lp, lim, AudioEffectSpectrumAnalyzer.new()]:
+		AudioServer.add_bus_effect(i, e)
+	return i
+
+
+func _musiikki_alkuun() -> void:
+	_vayla(VAYLA, 9.0, 18000.0)
+	_vayla(VAYLA_C, 14.0, 260.0)
+	_soitin = AudioStreamPlayer.new()
+	_soitin.bus = VAYLA
+	_soitin.volume_db = -9.0
+	_soitin.finished.connect(func() -> void: _soita(_biisi + 1))
+	add_child(_soitin)
+	vastus.musiikki.bus = VAYLA_C
+	vastus.musiikki.finished.connect(func() -> void: vastus.musiikki.play())
+	_soita(1)
+
+
+func _soita(k: int) -> void:
+	_biisi = posmod(k, Biisit.SONGS.size())
+	_soi_nimi_t = 4.0
+	_soi_t = 0.0
+	if ResourceLoader.exists(Biisit.SONGS[_biisi].file):
+		_soitin.stream = load(Biisit.SONGS[_biisi].file)
+		_soitin.play()
+	var toinen: String = Biisit.SONGS[posmod(_biisi + 1, Biisit.SONGS.size())].file  # Civicissä soi toinen
+	if ResourceLoader.exists(toinen):
+		vastus.musiikki.stream = load(toinen)
+		vastus.musiikki.play()
+
+
+func _biisi_nimi() -> String:
+	return Biisit.SONGS[_biisi].title
+
+
+func _jumputa(delta: float) -> void:
+	_soi_t += delta
+	_soi_nimi_t = maxf(_soi_nimi_t - delta, 0.0)
+	if _soitin == null:
+		return
+	if Input.is_action_just_pressed("bell") and not autopilotti:
+		_soita(_biisi + 1)
+		Sfx.nappi("valinta")
+	var bi := AudioServer.get_bus_index(VAYLA)
+	(AudioServer.get_bus_effect(bi, 1) as AudioEffectLowPassFilter).cutoff_hz = 18000.0 if _kam == 0 or _vaihe == "valinta" else 2400.0
+	var an := AudioServer.get_bus_effect_instance(bi, 3) as AudioEffectSpectrumAnalyzerInstance
+	var voima := an.get_magnitude_for_frequency_range(35.0, 130.0).length() if an != null else 0.0
+	var isku := clampf(inverse_lerp(-34.0, -8.0, linear_to_db(maxf(voima, 0.00001))), 0.0, 1.0)
+	_basso = maxf(isku, _basso - 6.0 * delta)
+	for c in _kaiuttimet + vastus.kaiuttimet:
+		if is_instance_valid(c):
+			(c as Node3D).scale = Vector3(1.0, 1.0 + 0.7 * _basso, 1.0)
+	if _vaihe == "ajo" and _kam == 0:
+		_tarina.y += 0.004 * _basso * _basso * delta * 60.0 * 0.2
+
+
+## Ero Civiciin sekunteina hitaamman vauhdilla.
+func _ero_teksti() -> String:
+	var m: float = (rk[0] - vastus.s) * maailma.step
+	var sek := absf(m) / maxf(minf(absf(u), vastus.v) if minf(absf(u), vastus.v) > 8.0 else 12.0, 8.0)
+	return "%s %s s %s" % ["Civic", ("%.1f" % sek).replace(".", ","), "perässä" if m >= 0.0 else "edellä"]
+
+
+## Ohitukset: kun johto vaihtuu selvästi, jompikumpi auto huutaa.
+func _johdon_vaihto() -> void:
+	var m: float = (rk[0] - vastus.s) * maailma.step
+	var nyt := 1 if m > 5.0 else (-1 if m < -5.0 else _johto)
+	if nyt != _johto and _johto != 0:
+		if nyt < 0:
+			_sano(["Timo: \"VTEC!\"", "Timo: \"Ohitus oikealta!\"", "Tero: \"Moro moro, valtion orjat!\""].pick_random(), 2.2)
+		else:
+			_sano(["Santtu: \"Nyt mentiin ohi!\"", "Tero: \"Timo hei, ne meni ohi!\"", "Timo: \"Mulla on kakkonen päällä!\""].pick_random(), 2.2)
+	_johto = nyt
+
+
 # --- Kuva ja ääni ----------------------------------------------------------------------------------------------------
 
 ## Malli tilan mukaan: kallistukset maastosta ja kiihtyvyyksistä, pyörät.
@@ -1042,7 +1145,9 @@ func _sovita(delta: float) -> void:
 		q.solmu.basis = Basis(Vector3.UP, -ohjaus if q.etu else 0.0) * Basis(Vector3.RIGHT, q.kulma) * (q.kanta as Basis)
 	_sovita_kadet()
 	if _naytto != null:
-		_naytto.text = "%s   %d" % [_aika(aika + sakko), _vaihde()]
+		var nauha := "    ♪ " + _biisi_nimi().to_upper()  # stereon rullaava näyttö
+		var nk := int(_soi_t * 4.0) % nauha.length()
+		_naytto.text = (nauha.substr(nk) + nauha).left(8)
 	if _poly != null:
 		_poly.emitting = _vaihe == "ajo" and not ilmassa and ((laji > 0 and absf(u) > 5.0) or absf(w) > 4.5)
 		_poly.position = pos - ete * 1.6 + Vector3(0, 0.25, 0)
@@ -1058,6 +1163,8 @@ func _vaihde() -> int:
 
 
 func _nayta_hytti(sisalla: bool) -> void:
+	if is_instance_valid(_nauha):
+		_nauha.visible = not sisalla
 	_hytti.visible = sisalla
 	if _kuski != null:
 		_kuski.visible = not sisalla
@@ -1245,8 +1352,8 @@ func _piirra() -> void:
 			_teksti(Vector2(W / 2, 320), "VAALA–JAALANKA-RALLI", 52, Color(1.0, 0.82, 0.25), true)
 			_teksti(Vector2(W / 2, 380), _lataus, 24, Color(0.85, 0.88, 0.95), true)
 		"valinta":
-			_laatta(Rect2(290, 24, 700, 150), Color(0.05, 0.05, 0.08, 0.8))
-			_teksti(Vector2(W / 2, 62), "ERIKOISKOE 1 · VAALAN TORI – JAALANGAN IHME · 14 KM", 21, Color(1.0, 0.85, 0.35), true)
+			_laatta(Rect2(210, 24, 860, 150), Color(0.05, 0.05, 0.08, 0.8))
+			_teksti(Vector2(W / 2, 62), "TIMON JA TERON CIVICIÄ VASTAAN · VAALAN TORI – JAALANGAN IHME · 14 KM", 21, Color(1.0, 0.85, 0.35), true)
 			_teksti(Vector2(W / 2, 108), "‹  %s  ›" % _auto.nimi, 38, Color.WHITE, true)
 			_teksti(Vector2(W / 2, 146), _auto.teksti, 19, Color(0.85, 0.88, 0.95), true)
 			var x := 400.0
@@ -1279,13 +1386,15 @@ func _hud() -> void:
 	_laatta(Rect2(20, 18, 214, 84), Color(0.04, 0.04, 0.06, 0.7))
 	_teksti(Vector2(34, 58), _aika(aika + sakko), 38, Color.WHITE)
 	var i := int(rk[0])
-	var ero := aika + sakko - _tavoite[i] * float(MUUT[0][2])
-	_teksti(Vector2(34, 90), "%s%s s  %s" % ["+" if ero > 0.0 else "−", ("%.1f" % absf(ero)).replace(".", ","), MUUT[0][0]], 17, Color(1.0, 0.55, 0.45) if ero > 0.0 else Color(0.5, 1.0, 0.55))
+	_teksti(Vector2(34, 90), _ero_teksti(), 17, Color(1.0, 0.55, 0.45) if vastus.s > rk[0] else Color(0.5, 1.0, 0.55))
 	var n: int = maailma.r.size() - 26
 	_ui.draw_rect(Rect2(20, 116, 12, 360), Color(0, 0, 0, 0.55))
 	for hd: Dictionary in hidasteet:
 		_ui.draw_rect(Rect2(20, 474 - 356.0 * float(hd.i) / n, 12, 2), Color(1.0, 0.8, 0.1))
-	_ui.draw_circle(Vector2(26, 476 - 360.0 * clampf(rk[0] / n, 0.0, 1.0)), 8.0, Color(1.0, 0.3, 0.2))
+	_ui.draw_circle(Vector2(26, 476 - 360.0 * clampf(vastus.s / n, 0.0, 1.0)), 6.0, Color(0.85, 0.08, 0.1))
+	_ui.draw_circle(Vector2(26, 476 - 360.0 * clampf(rk[0] / n, 0.0, 1.0)), 7.0, Color(0.35, 0.75, 1.0))
+	if _soi_nimi_t > 0.0:
+		_teksti(Vector2(W / 2, H - 44), "♪ %s   (%s vaihtaa biisin)" % [_biisi_nimi(), Settings.action_key("bell")], 20, Color(0.7, 0.95, 1.0, clampf(_soi_nimi_t, 0.0, 1.0)), true)
 	_teksti(Vector2(38, 128), "Ihme %.1f km" % maxf((n - rk[0]) * maailma.step / 1000.0, 0.0), 16, Color(0.9, 0.95, 1.0))
 	# Nopeus ja vaihde.
 	_laatta(Rect2(W - 214, H - 122, 190, 98), Color(0.04, 0.04, 0.06, 0.7))
@@ -1355,7 +1464,7 @@ func _nuottimerkki(r: Rect2, q: Dictionary) -> void:
 
 
 func _tulostaulu() -> void:
-	var r := Rect2(28, 70, 500, 470)
+	var r := Rect2(28, 70, 500, 238)
 	_laatta(r, Color(0.05, 0.06, 0.09, 0.86), Color(1.0, 0.8, 0.3, 0.8))
 	_teksti(Vector2(50, 112), "MAALI · JAALANGAN IHME", 28, Color(1.0, 0.85, 0.35))
 	var y := 156.0
@@ -1368,5 +1477,5 @@ func _tulostaulu() -> void:
 		_teksti(Vector2(428, y), _aika(q[2]), 21, col)
 		y += 34.0
 	y += 14.0
-	_teksti(Vector2(50, y), "Ajoaika %s · sakot %d s · paaleja %d" % [_aika(_tulos.ajo), int(_tulos.sakko), _tulos.paalit], 18, Color(0.85, 0.88, 0.95))
+	_teksti(Vector2(50, y), "%s · paaleja %d · palautuksia %d" % ["VOITIT TIMON JA TERON!" if _tulos.sija == 1 else "Civic oli nopeampi.", _tulos.paalit, _tulos.palautuksia], 18, Color(0.85, 0.88, 0.95))
 	_teksti(Vector2(50, y + 28), "Huippunopeus %d km/h%s" % [roundi(_tulos.huippu), " · UUSI ENNÄTYS" if _tulos.ennatys else ""], 18, Color(1.0, 0.85, 0.4))

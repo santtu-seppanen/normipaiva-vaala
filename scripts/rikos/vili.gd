@@ -15,19 +15,23 @@ const KYLA := ["Kauppa meni kiinni, koulu meni kiinni. Tie on auki. Sitä mää 
 const SANTTU := ["Santtu on mun isoveli. Se lähti kotoa, ku ei jaksanu navettaa. Mää jäin, mutta mulla on mopo.",
 	"Älä kerro Santulle, että mää kävin sen bensakanisterilla. Se luulee, että se haihtuu.",
 	"Santtu opetti mut ajamaan. Nyt se sanoo, ettei tunne koko poikaa."]
+## Vili kuskaa Korpi-Kallen sokeria ja tonkkia. Vain puhetta: ei vaikuta tehtäviin, mittareihin eikä pontikkakauppaan.
+const TONKKA := ["Maitoa. Kirkasta maitoa. Kaisuan lehmät on semmosia.", "Kalle keittää, mää kuskaan. Sokeri mennessä, tonkka tullessa. En oo sanonu mitään.",
+	"Kerran tonkka vuoti ja mopo kulki seittemänkymppiä ilman bensaa. Siitä mää sain idean.",
+	"Isä luulee, että mää vien maitoa meijeriin. Meijeri suljettiin yheksänkytyks."]
 const KISA := ["Sun pappatunturilla? Mää ehin käyä kotona syömässä sillä aikaa.", "Joo, heti ku saat ton kaljakorin irti."]
 
 const MUUT := {  # muiden hahmojen jutut Vilistä: puhuja (main.gd TALKERS) -> repliikit
 	"santtu": ["Pikkuveli. Hyvä poika, mutta se mopo... Mää opetin sen ajamaan, joten vika on kai mun.", "Vili kävi taas mun bensakanisterilla. Se luulee, etten mää huomaa.", "Isä ootti, että jompikumpi meistä jatkaa Kaisuaa. Mää vuokraan mökkiä ja Vili keulii."],
 	"isanta_kaisua": ["Vili on meijän nuorimmainen. Santtu lähti mökkeilemään ja tämä lähti keulimaan. Kumpikaan ei lähe navettaan.", "Jos näät Vilin, niin sano, että heinät on hakematta. Kolomatta viikkoa."],
 	"emanta_kaisua": ["Vili hioi männän mun leivinpöydällä. Leipä maistu öljylle juhannukseen asti.", "Santtu oli rauhallinen lapsi. Vili käveli kaheksan kuukauden ikäsenä ja putos heti rappusista."],
-	"kalle": ["Vili tuo mulle joskus sokeria. Mopon ääni kuuluu kilometrin päähän, ni ehin piilottaa pannun."],
+	"kalle": ["Vili kuskaa mulle sokerit ja vie tonkat. Paras lähetti, mitä mulla on ollu. Ainut kans.", "Mopon ääni kuuluu kilometrin päähän. Tiiän aina, että se on Vili eikä nimismies."],
 	"helena": ["Santun pikkuveli? Se tarjos mulle kyytiä. Sanoin, että otan junan."],
 	"kauppa_auto": ["Vili ohitti mut kerran takapyörällä. Osti silti pullan perillä."],
 	"kirjastoauto": ["Vili lainas mopon korjausoppaan yheksänkytäkolme. Palautuspäivä meni jo."],
 	"marjaostaja": ["Se poika toi kerran hilloja mopolla. Hillo oli valmiiksi soseutettu."],
 	"poliisi": ["Kaisuan Vili? Mopon papereissa lukee viisikymmentä. Mopossa lukee jotain muuta."],
-	"roivainen": ["Vilin mopo on katsastettu kolmasti. Joka kerta eri mopo, sama kilpi."],
+	"roivainen": ["Vilin mopo on katsastettu kolmasti. Joka kerta eri mopo, sama kilpi.", "Se maitotonkka tarakalla haisee kummalle maidolle. En oo ehtiny haistaa läheltä."],
 	"partio": ["Se Neittävän oranssi mopo? Sitä ei oo saatu kiinni. Kuultu kyllä."],
 	"reiska": ["Vili? Kova jätkä. Meiltä haki putken siihen. Putki oli pakettiautosta."],
 	"mopopojat": ["Vili on legenda! Se keuli Neittäväntien päästä päähän. Melkein."],
@@ -181,6 +185,7 @@ func options(who: String, o: Array) -> void:
 		return
 	o.append(game._opt("vili_mopo", "Mitä tuohon mopoon on tehty?"))
 	o.append(game._opt("vili_kyla", "Mitä kylällä?"))
+	o.append(game._opt("vili_tonkka", "Mitä siinä tonkassa on?"))
 	o.append(game._opt("vili_santtu", "Oletko sää Santun veli?"))
 	o.append(game._opt("vili_kisa", "Ajetaanko kisa?"))
 	o.append(game._opt("vili_keuli", "Näytä keuliminen."))
@@ -195,6 +200,8 @@ func choose(id: String) -> bool:
 		"vili_kuka":
 			var w: String = game._talk_who
 			game._talk_box.reply(_vuoro("muut_" + w, MUUT[w]), game._talk_options())
+		"vili_tonkka":
+			game._talk_box.reply(_vuoro("tonkka", TONKKA), game._talk_options())
 		"vili_santtu":
 			game._talk_box.reply(_vuoro("santtu", SANTTU), game._talk_options())
 		"vili_kisa":

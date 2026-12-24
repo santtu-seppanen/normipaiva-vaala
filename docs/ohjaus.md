@@ -77,7 +77,8 @@
 | A / D | ohjaus (autonvalinnassa edellinen / seuraava auto) |
 | Välilyönti | käsijarru |
 | V | kamera: ohjaamo, konepelti, takaa |
-| E | lähtöön; ulkona tieltä takaisin tielle (+5 s) |
+| E | lähtöön; ulkona tieltä takaisin tielle (auto seisoo 3 s) |
+| Q | automankan seuraava biisi |
 | F / Esc | keskeytä |
 
 | Karaokessa (kaikki paikat) | |

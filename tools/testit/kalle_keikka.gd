@@ -271,7 +271,8 @@ func run() -> void:
 	var kuplat := 0
 	var rajatta := 0
 	for kl: Node in main.find_children("*", "Label3D", true, false):
-		if kl.get_script() == preload("res://scripts/bubble.gd") and kl.guard:
+		if kl.get_script() == preload("res://scripts/bubble.gd") and kl.guard \
+				and not (main.mokki.kaisua != null and kl == main.mokki.kaisua._bubble):  # isäntä huutaa pellon yli: tarkoituksella ilman rajaa
 			kuplat += 1
 			if absf((kl as Label3D).visibility_range_end - B.BUBBLE_RANGE) > 0.01:
 				rajatta += 1

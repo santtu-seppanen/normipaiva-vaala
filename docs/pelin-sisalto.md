@@ -236,7 +236,14 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   (kello +2,5 h, moraali ja stressi paranevat; kaikki neljä Suomen maalia kuultuna maine +1).
 - **Vili**, Kaisuan isännän poika ja Santun pikkuveli, on Neittävän villikko: takatukka, viritetty oranssi krossimopo, avoin putki
   ja ketunhäntä. Hän ajaa kylän teitä (`scripts/vili.gd`), keulii suorilla ja pysähtyy joskus pelaajan kohdalle juttelemaan
-  (`rikos/vili.gd`). Noin 40 muulla hahmolla on oma juttu hänestä, kun pelaaja on tavannut Vilin (isännällä ja emännällä aina).
+  (`rikos/vili.gd`). Hän kuskaa Korpi-Kallen sokeria ja tonkkia (vain puhetta ja tonkka mopossa, ei vaikuta tehtäviin). Noin 40 muulla hahmolla on oma juttu hänestä, kun pelaaja on tavannut Vilin (isännällä ja emännällä aina).
+- **Vili pannulla** (`rikos/vilin_pannu.gd`, `roivainen_metsassa.gd`): klo 15–23 Vili keittää Korpi-Kallen pannulla, ja mopo on
+  parkissa vieressä. Pullon saa 15 markalla, ruoalla (savuriista, savukala, piirakat, pulla, suklaa), kahdella litralla marjoja, kahdella
+  kaljalla tai palveluksella, enintään kaksi päivässä. Haku päällä (kuumuus vähintään 50, tai Roivainen löysi pannun tänään) Vili ei
+  ole paikalla. Palvelus on Roivaisen harhautus kerran päivässä; joskus Roivainen löytää polun kaupan jälkeen muutenkin. Hän kävelee
+  kohti pannua: E huutelee hänet perään, hän seuraa kävelyä nopeammin mutta juoksua hitaammin, ja 75 metrin päässä pannusta hänet
+  voi karistaa. Onnistumisesta saa pullon. Kiinni jäädessä pontikat menevät (sama sakko kuin nimismiehellä), ja jos hän pääsee
+  pannulle, Vili ja Kalle piileskelevät loppupäivän. Kallen kauppa, kantokeikka, tehtävät ja legendaariset hetket ovat ennallaan.
 - **Kauppa-auto:** Neittävän kyläkauppa lopetti laman alla, joten kerran päivässä mökin pihatien päähän tulee vanha
   kauppa-auto (KAUPPA-AUTO-kyltti), josta ostetaan kauppatavaraa. Eila ostaa myös marjoja ja sieniä ja leipoo
   mustikkapiirakan (ks. Marjat ja sienet).
@@ -591,15 +598,16 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
 - **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 mk, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Vaalantie 13:ssa Siitarin länsipuolella on Antiikki Kirppis (valkoinen peltitalo näyteikkunoineen) ja torin laidalla keltainen puinen hallitalo; matkustajakodin vieressä Vaalan Tekstiili ja sen vieressä Kalevan liiketalo (Tapiola, metsänhoitoyhdistys, parturit; katukuvien 2009 mukaan). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
-- **Vaala–Jaalanka-ralli** (`ralli_game.gd`, `ralli_maailma.gd`, `ralli_ihme.gd`, `ralli_piste.gd`): ilmoittautuminen (20 mk, klo
-  9–21) torin laidalla Asematien varressa. Erikoiskoe on 14 km oikeaa tietä: Asematie, Vaalantie ja valtatie 22 Jaalankaan
-  Ravintola Ihmeen pihaan (OSM, MML:n korkeusmalli ja maastotietokanta, laserkeilattu metsä, 120 oikeaa taloa). Tie on lähes
-  suoraa asfalttia, joten järjestäjä on rakentanut sille heinäpaalihidasteita (nopea, tiukka ja kapeikko). Paaliin osuminen maksaa
-  2 s, tielle palautus 5 s ja kolari 8 s. Ajetaan ohjaamosta (V vaihtaa kameran: ohjaamo, konepelti, takaa), ja Santtu lukee
-  nuotit kartanlukijan paikalta: nuoli ja luku 1 (jyrkin) … 6 (loivin). Autot: Lada 1600 (takaveto, kevyt), Volvo 240 Turbo
-  (takaveto, tehokas, raskas) ja Saab 900 (etuveto, vakaa). Hirvi voi ylittää tien. Kaksi väliaikaa, kuusi kilpailijaa
-  (Sivikki-Timo voittaja-aikana), palkinnot 150, 80 ja 40 mk, voitosta legendaarinen hetki "Jaalangan ihme", oma ennätys
-  tallentuu. Humala heiluttaa rattia. Maalin jälkeen kuva Ihmeen pihasta ja tulostaulu; paluu torille, kello +75 min.
+- **Vaala–Jaalanka-ralli** (`ralli_game.gd`, `ralli_vastus.gd`, `ralli_maailma.gd`, `ralli_ihme.gd`, `ralli_piste.gd`): torin laidalla
+  Asematien varressa voi haastaa Sivikki-Timon ja Hevari-Teron (20 mk, klo 9–21). Kilpaa ajetaan rinnakkain 14 km oikeaa tietä:
+  Asematie, Vaalantie ja valtatie 22 Jaalankaan Ravintola Ihmeen pihaan (OSM, MML:n korkeusmalli ja maastotietokanta,
+  laserkeilattu metsä, 120 oikeaa taloa). Ensimmäisenä perillä voittaa, eikä aikasakkoja ole: paali hidastaa, ja tielle nostettu
+  auto seisoo 3 s. Vastassa on Timon punainen Honda Civic, joka ajaa hidasteiden porteista, ohittaa ja kolisee kylkeen. Omat autot ovat
+  amis-viritettyjä kuten Kajaanin pillurallissa (`Vehicles.tuunaa`): Lada 1600 (takaveto, kevyt), Volvo 240 Turbo (tehokas,
+  raskas) ja Saab 900 (etuveto, vakaa). Automankassa soivat Timon biisit basso korostettuna (Q vaihtaa), ja Civicistä kuuluu ulos
+  jumputus. Suorilla on heinäpaalihidasteita (nopea, tiukka ja kapeikko). Ajetaan ohjaamosta (V vaihtaa kameran), ja Santtu lukee
+  nuotit: nuoli ja luku 1 (jyrkin) … 6 (loivin). Hirvi voi ylittää tien. Voitosta 150 mk ja legendaarinen hetki "Jaalangan ihme";
+  oma ennätys tallentuu. Humala heiluttaa rattia. Maalin jälkeen kuva Ihmeen pihasta; paluu torille, kello +75 min.
   - **Ravintola Ihme** (Kajaanintie 1184, perustettu 1989–1990): pohja OSM:stä ja maastotietokannasta, ulkonäkö ravintolan
     kesäkuvasta: tummansiniharmaa pystylauta, valkoiset listat, IHME-katos, sininen ovi ja iso lasikota piippuineen. Kuva on
     2020-luvulta, joten 90-luvun väri ja kota ovat arvioita.

@@ -87,6 +87,14 @@ func _viritykset() -> void:
 	for p: Array in [[0.02, 0.045, 0.1, 0.05], [0.045, 0.062, 0.14, 0.17], [0.062, 0.05, 0.13, 0.305], [0.05, 0.004, 0.13, 0.435]]:
 		B.mesh(_hanta, B.cyl(p[0], p[1], p[2], 10), Vector3(0, -float(p[3]), 0),
 			Color(0.8, 0.36, 0.1) if p[3] < 0.4 else Color(0.95, 0.92, 0.86))
+	# Maitotonkka hihnoilla satulan perällä: Vili kuskaa Korpi-Kallen pontikkaa (vain koriste ja puhetta, rikos/vili.gd).
+	var pelti := Color(0.66, 0.67, 0.69)
+	B.mesh(_malli_n, B.boxm(Vector3(0.24, 0.02, 0.26)), Vector3(0, 0.92, 0.8), Color(0.12, 0.12, 0.13))
+	B.mesh(_malli_n, B.cyl(0.115, 0.115, 0.24, 18), Vector3(0, 1.05, 0.8), pelti)
+	B.mesh(_malli_n, B.cyl(0.065, 0.113, 0.07, 18), Vector3(0, 1.205, 0.8), pelti)
+	B.mesh(_malli_n, B.cyl(0.075, 0.07, 0.05, 18), Vector3(0, 1.262, 0.8), pelti.darkened(0.12))
+	for y: float in [0.99, 1.1]:
+		B.mesh(_malli_n, B.cyl(0.118, 0.118, 0.018, 18), Vector3(0, y, 0.8), Color(0.15, 0.13, 0.1))
 	var kilpi := B.sign_plate(_malli_n, "VILI", Color(0.98, 0.84, 0.1), Color(0.08, 0.06, 0.05), 0.13)
 	kilpi.scale = Vector3.ONE * 0.62
 	kilpi.position = Vector3(0, 0.66, 0.99)
