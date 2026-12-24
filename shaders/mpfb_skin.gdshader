@@ -21,6 +21,10 @@ uniform vec3 jiggle_vatsa = vec3(0.0);
 uniform vec3 jiggle_pakara = vec3(0.0);
 // Vaatteen alle jäävä iho sisään (m, scripts/mekko.gd): CUSTOM2.r = paino, 0 = ei vaatetta. Iho ei tule kankaan läpi.
 uniform float peitto = 0.0;
+// Paidan alla iho vedetään olkapäästä sisään (m, character.gd PAITA_PEITTO): paita on ihon kopio 17 mm irti, ja käden noustessa
+// se painuu olkanivelen taitteessa ihon sisään. Paino UV-maskista (tools/paita_peitto.py), koska pistekanavia on vain osalla vartaloista.
+uniform sampler2D paita_maski : hint_default_black, filter_linear, repeat_disable;
+uniform float peitto_olka = 0.0;
 uniform bool peitto_debug = false;  // testi (hahmotarkistus.gd): vaatteen alle kuuluva iho hohtaa magentana, vuoto näkyy kuvasta
 varying float peitto_w;
 // Pisamat (look.pisamat, character.gd _mpfb_skin): CUSTOM2.b = alueen paino (nenänvarsi, posket, otsa, hartiat;
@@ -46,6 +50,9 @@ void vertex() {
 	suu_sisa = CUSTOM3.r;
 	VERTEX += (jiggle_rinta + jiggle_rinta_ero * clamp(dot(VERTEX, jiggle_rinta_taso.xyz) + jiggle_rinta_taso.w, -1.0, 1.0)) * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;
 	VERTEX -= NORMAL * (peitto * CUSTOM2.r);
+	if (peitto_olka > 0.0) {
+		VERTEX -= NORMAL * (peitto_olka * textureLod(paita_maski, UV, 0.0).r);
+	}
 	peitto_w = CUSTOM2.g;  // tiukka alue: ei saa näkyä mistään suunnasta
 	pisama_w = CUSTOM2.ba;
 	// Suun sisäpinta SUU_TAKSE metriä taaemmas katselusuunnassa: paikka ruudulla ei muutu, mutta ohuen posken tai huulen läpi
