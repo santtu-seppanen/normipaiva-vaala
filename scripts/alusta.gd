@@ -37,14 +37,14 @@ static func askel(alusta: String, juoksu := false, db := 0.0) -> void:
 ## Alusta mökin tai Vaalan kartalla (main.gd kävelijä). kartta = mopo_trip.world, rakenteella = seisooko kävelijä muun kuin
 ## maaston päällä (rakenteella()).
 static func ulkona(gp: Vector3, kartta: Node3D, mokki: Node3D, rakenteella: bool) -> String:
-	if mokki != null:
+	if mokki != null and mokki.is_inside_tree():
 		var l := mokki.to_local(gp)
 		if Mokki.in_area(l.x, l.z, -20.0):
 			if mokki._on_dock(Vector2(l.x, l.z)):
 				return "dock"
 			if rakenteella:  # kuisti, saunan terassi, portaat: puuta; veden yllä naapurien laiturit
 				return "dock" if Mokki.in_water(l.x, l.z) else "wood"
-	if kartta == null:
+	if kartta == null or not kartta.is_inside_tree():  # kartta rakentuu vielä taustalla (latausruutu, V-639)
 		return "grass"
 	var p := kartta.to_local(gp)
 	match kartta.drive_code(p):

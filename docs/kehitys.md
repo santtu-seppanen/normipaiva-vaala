@@ -1777,6 +1777,12 @@ kutsuttu pääsee yli), Paapelin vierailu (tynnyrisauna, Santtu), huumemyynnin
 varoitus ja lähtö, kirje, lupaus ja tallennus. Kuvat `_siitari`, `_lahella`, `_duetto`, `_kyyti`, `_valssi`, `_paapeli`,
 `_paapeli_sauna`.
 
+`--scene=vili` (`tools/testit/vili.gd`): Vilin tieverkko, ajo tiellä, pysähtyminen, puhe ja kuvat. `tscn tools/testit/valinnat.tscn`:
+valintaruutujen ulkoasu ja nuolinäppäimet ilman koko peliä.
+
+`--scene=aamut` (`tools/testit/aamut.gd`): Kajaanin aamut (hotellin lappu, eväsviesti), etäisyys Siitariin sivuteiltä,
+tervehdykset kellon mukaan ja juhannuskokon kuvat.
+
 `--scene=tarina_kamppa` (`tools/testit/tarina_kamppa.gd`): luku 6 Oma kämppä. Kajaanin lukko näytöksessä II (juna,
 linja-auto, taksiretki; testin Kajaani-ohitus `_kajaani_testi` pois vain tässä), tarjoukset vasta luvun 4 jälkeen, Santun
 ja Kaisuan emännän suositus, Kiertotien vuokraus (takuu ja viikko, ensimmäinen veloitus), vain oman kämpän ovi näkyy,

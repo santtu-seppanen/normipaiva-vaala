@@ -12,6 +12,7 @@ extends CanvasLayer
 
 signal finished(r: Dictionary)
 
+const Tyyli := preload("res://scripts/valinta_tyyli.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Makasiini := preload("res://scripts/makasiini.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -475,7 +476,7 @@ func _update_texts() -> void:
 					Settings.cap("sprint"), Settings.cap("camera"), Settings.cap("mount")])
 		"nimi":
 			_info.text = "Tökkäsit! Kuka se oli?"
-			_keys.set_text("%s valitse   [%s] huuda   [1–5] suoraan" % [Settings.pair("forward", "back"), Settings.action_key("interact")])
+			_keys.set_text("[↑/↓] valitse   [%s] huuda" % [Settings.action_key("interact")])
 		"vastaus", "nuolu", "sammutus":
 			_info.text = ""
 			_keys.set_text("")
@@ -523,11 +524,6 @@ func _luukku_step(delta: float) -> void:
 		if Input.is_action_just_pressed("back") or Input.is_action_just_pressed("right"):
 			_sel = (_sel + 1) % _opts.size()
 			Sfx.nappi("liike")
-		for k in _opts.size():
-			if Input.is_key_pressed(KEY_1 + k):
-				_sel = k
-				_answer()
-				return
 		if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump"):
 			_answer()
 		return
@@ -1172,9 +1168,6 @@ func _name_step() -> void:
 		_sel = (_sel + 1) % n
 		Sfx.nappi("liike")
 	var pick := -1
-	for k in n:
-		if Input.is_key_pressed(KEY_1 + k):
-			pick = k
 	if _pressed_ok():
 		pick = _sel
 	if pick >= 0:
@@ -1374,14 +1367,14 @@ func _draw_door_ui() -> void:
 		var bw := 360.0 * k
 		var x0 := 40.0 * k
 		var y0 := s.y - 70.0 * k - _opts.size() * 52.0 * k
-		MG.box(_top, Rect2(x0 - 14 * k, y0 - 44 * k, bw + 28 * k, _opts.size() * 52 * k + 54 * k), Color(0.05, 0.04, 0.04, 0.82), 12, 6)
-		_top.draw_string(ThemeDB.fallback_font, Vector2(x0, y0 - 14 * k), "Sano luukulle:", HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * k), Color(0.9, 0.85, 0.7))
+		_top.draw_style_box(Tyyli.Taulu.new(), Rect2(x0 - 26 * k, y0 - 56 * k, bw + 52 * k, _opts.size() * 52 * k + 76 * k))
+		_top.draw_string(ThemeDB.fallback_font, Vector2(x0, y0 - 14 * k), "Sano luukulle:", HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * k), Tyyli.PUNAKYNA)
 		for i in _opts.size():
 			var r := Rect2(x0, y0 + i * 52 * k, bw, 44 * k)
 			var on := i == _sel
-			MG.box(_top, r, Color(0.95, 0.82, 0.35) if on else Color(0.22, 0.2, 0.18), 8, 0, MG.OUTLINE, 2)
-			_top.draw_string(ThemeDB.fallback_font, r.position + Vector2(14 * k, 30 * k), "%d  %s" % [i + 1, PASSWORDS[_opts[i]][0]],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, int(22 * k), Color(0.1, 0.08, 0.05) if on else Color(0.92, 0.9, 0.85))
+			_top.draw_style_box(Tyyli.Rivi.new(on), r)
+			_top.draw_string(Tyyli.kasiala(), r.position + Vector2(Tyyli.OSOITIN + 4, 30 * k), PASSWORDS[_opts[i]][0],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, int(24 * k), Tyyli.MUSTE)
 
 
 # --- Esittely --------------------------------------------------------------------------------------------------
@@ -1743,15 +1736,15 @@ func _draw_name_menu() -> void:
 	var w := 420.0 * k
 	var h := (people.size() * 48.0 + 80.0) * k
 	var r := Rect2((s.x - w) / 2.0, (s.y - h) / 2.0, w, h)
-	MG.box(_top, r, Color(0.06, 0.05, 0.05, 0.92), 14, 8, Color(0.95, 0.8, 0.3), 2)
+	_top.draw_style_box(Tyyli.Taulu.new(), r)
 	_top.draw_string(ThemeDB.fallback_font, r.position + Vector2(0, 40 * k), "\"Rasvanappi, …!\"", HORIZONTAL_ALIGNMENT_CENTER, w, int(28 * k),
-		Color(1.0, 0.9, 0.45))
+		Tyyli.PUNAKYNA)
 	for i in people.size():
 		var rr := Rect2(r.position + Vector2(24, 62 + i * 48) * k, Vector2(w - 48 * k, 40 * k))
 		var on := i == _sel
-		MG.box(_top, rr, Color(0.95, 0.82, 0.35) if on else Color(0.2, 0.18, 0.16), 8, 0, MG.OUTLINE, 2)
-		_top.draw_string(ThemeDB.fallback_font, rr.position + Vector2(16, 28) * k, "%d   %s   · %s" % [i + 1, people[i].name, people[i].desc],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, int(21 * k), Color(0.1, 0.08, 0.05) if on else Color(0.92, 0.9, 0.85))
+		_top.draw_style_box(Tyyli.Rivi.new(on), rr)
+		_top.draw_string(Tyyli.kasiala(), rr.position + Vector2(Tyyli.OSOITIN + 4, 28 * k), "%s   · %s" % [people[i].name, people[i].desc],
+			HORIZONTAL_ALIGNMENT_LEFT, w - 100 * k, int(22 * k), Tyyli.MUSTE)
 
 
 func _draw_lick() -> void:

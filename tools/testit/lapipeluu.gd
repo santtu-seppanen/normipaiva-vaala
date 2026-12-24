@@ -88,6 +88,16 @@ func _nappi(k: Key) -> void:
 	await _f(3)
 
 
+## Keskustelun rivi i nuolilla ja Enterillä (rivejä ei numeroida).
+func _puhevalinta(i: int) -> void:
+	var box = main._talk_box
+	for k in 40:
+		if box._sel == i:
+			break
+		await _nappi(KEY_DOWN)
+	await _nappi(KEY_ENTER)
+
+
 func _sisalla(local: Vector3) -> void:
 	main.mokki_int.walker.position = Vector3(local.x, main.mokki_int.walker.position.y, local.z)
 	main.mokki_int.walker.velocity = Vector3.ZERO
@@ -125,7 +135,7 @@ func _aja() -> void:
 	await _s(1.0)
 	await _kuva("valikko")
 	if OS.get_environment("JATKA") != "":
-		(main.menu._num_cbs[0] as Callable).call()
+		(main.menu._box.find_children("*", "Button", false, false)[0] as Button).pressed.emit()
 		await _odota(func() -> bool: return main.ladattu and not main.menu.visible, 300, "jatka: lataus")
 		await _odota(func() -> bool: return main.state == "ulkona" and not main.cutscene.busy, 60, "jatka: pihalla")
 		await _s(2.0)
@@ -138,7 +148,7 @@ func _aja() -> void:
 		main.lopeta_peli()
 		return
 	var t_uusi := Time.get_ticks_msec()
-	(main.menu._num_cbs[0] as Callable).call()
+	(main.menu._box.find_children("*", "Button", false, false)[0] as Button).pressed.emit()
 	vaihe = "lataus"
 	await _odota(func() -> bool: return not is_instance_valid(main) or current_scene != main, 300, "uusi peli: kohtaus vaihtuu")
 	if Time.get_ticks_msec() - t_uusi > 5000:  # ilman tallennusta valikko ei rakenna maailmaa, joten lataus alkaa heti
@@ -186,7 +196,7 @@ func _aja() -> void:
 	print("LP ensimmäinen puhe: ilta_auki %s" % main.quests.tarina.lippu("ilta_auki"))
 	if not main.quests.tarina.lippu("ilta_auki"):
 		print("TESTI VIKA ensimmäinen puhe ei avannut iltaa")
-	await _nappi(KEY_1)  # Mitäs nyt tehtäis?
+	await _puhevalinta(0)  # Mitäs nyt tehtäis?
 	await _s(1.5)
 	await _kuva("santtu_mitas_nyt")
 	await _paina("ui_cancel")
@@ -224,7 +234,7 @@ func _aja() -> void:
 	await _mene(Mokki.SANTTU_LOCAL + Vector3(0, 0, 1.6))
 	await _paina("interact")
 	await _s(1.0)
-	await _nappi(KEY_1)  # Anna kahvit
+	await _puhevalinta(0)  # Anna kahvit
 	await _s(1.5)
 	await _kuva("kahvit_santulle")
 	await _paina("ui_cancel")
@@ -576,8 +586,8 @@ func _kauppa_auto() -> void:
 			if opts[k].id == "auto_" + tuote:
 				i = k
 		print("LP kauppa-auto: %s vaihtoehto %d / %s" % [tuote, i + 1, opts.map(func(o): return o.id)])
-		if i >= 0 and i < 9:
-			await _nappi(KEY_1 + i)
+		if i >= 0:
+			await _puhevalinta(i)
 			await _s(1.0)
 	await _kuva("kauppa_auto_ostettu")
 	await _paina("ui_cancel")
@@ -703,12 +713,12 @@ func _kaisua() -> void:
 	await _paina("journal")
 
 
-## Keskustelun vaihtoehto id:n mukaan numeronäppäimellä (kuten pelaaja); false, jos ei ole.
+## Keskustelun vaihtoehto id:n mukaan nuolilla (kuten pelaaja); false, jos ei ole.
 func _valitse(who: String, id: String) -> bool:
 	var opts: Array = main._talk_options(who)
 	for k in opts.size():
 		if opts[k].id == id:
-			await _nappi(KEY_1 + k)
+			await _puhevalinta(k)
 			await _s(1.2)
 			return true
 	print("LP valinta %s/%s puuttuu: %s" % [who, id, opts.map(func(o): return o.id)])

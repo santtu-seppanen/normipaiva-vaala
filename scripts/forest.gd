@@ -238,6 +238,12 @@ func raivaa(mask: PackedByteArray, x0: float, z0: float, cell: float, nx: int, n
 		print("METSÄ jälkiraivaus: %d puuta pois" % n)
 
 
+## Puut kameran ympärille myös tauolla: päävalikko pysäyttää pelin heti latauksen jälkeen, ja sen takana kiertävä kamera näki
+## muuten pelkän maaston ilman yhtään puuta. Näkymätön metsä ei tee mitään (alla).
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
 func _process(_delta: float) -> void:
 	if count == 0 or not is_visible_in_tree():
 		return

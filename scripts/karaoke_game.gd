@@ -10,6 +10,7 @@ signal line(text: String)
 const W := 1280.0
 const H := 720.0
 const Biisit := preload("res://scripts/oulujarvibiisit.gd")
+const Tyyli := preload("res://scripts/valinta_tyyli.gd")
 const LauluGame := preload("res://scripts/laulu_game.gd")
 
 ## Kappale "Mopolla Vaalaan" (oma sävellys): rivit tavuina [tavu, sävel (puolisävelaskelia G3:sta), kesto tavuina]; "-" = sana jatkuu.
@@ -52,7 +53,7 @@ func _ready() -> void:
 		return
 	_menu = true
 	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.03, 0.08, 0.86)
+	bg.color = Color(0.03, 0.03, 0.08, 0.5)
 	bg.position = Vector2(0, 60)
 	bg.size = Vector2(W, 580)
 	add_child(bg)
@@ -65,7 +66,7 @@ func _ready() -> void:
 	_keys.compact = true
 	_keys.centered = true
 	add_child(_keys)
-	_keys.set_text("1-%d valitse · %s selaa · %s / Enter / klikkaus aloittaa · %s takaisin" % [menu_titles.size(), Settings.pair("forward", "back"), Settings.cap("interact"), Settings.cap("mount", "Esc")])
+	_keys.set_text("[↑/↓] selaa · %s / Enter / klikkaus aloittaa · %s takaisin" % [Settings.cap("interact"), Settings.cap("mount", "Esc")])
 
 
 ## Kappalevalikko: paikan oma kappale ja äänitteet, joiden tiedosto löytyy.
@@ -108,11 +109,7 @@ func _input(event: InputEvent) -> void:
 	if _done or not _menu:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		var n: int = event.physical_keycode - KEY_1
-		if n >= 0 and n < menu_titles.size():
-			_menu_i = n
-			_choose(n)
-		elif event.is_action("forward") or event.keycode == KEY_UP:
+		if event.is_action("forward") or event.keycode == KEY_UP:
 			_menu_i = (_menu_i + menu_titles.size() - 1) % menu_titles.size()
 		elif event.is_action("back") or event.keycode == KEY_DOWN:
 			_menu_i = (_menu_i + 1) % menu_titles.size()
@@ -140,14 +137,16 @@ func _draw_menu() -> void:
 		return
 	var c := _draw_node
 	var f := ThemeDB.fallback_font
-	c.draw_string(f, Vector2(0, 150), "VALITSE KAPPALE", HORIZONTAL_ALIGNMENT_CENTER, W, 44, Color(1.0, 0.9, 0.5))
+	c.draw_style_box(Tyyli.Taulu.new(), Rect2(W / 2.0 - 470.0, 128.0, 940.0, 62.0 + menu_titles.size() * 118.0))
+	var kr := Rect2(W / 2.0 - 190.0, 98.0, 380.0, 58.0)
+	c.draw_style_box(Tyyli.Kyltti.new(), kr)
+	c.draw_string(f, kr.position + Vector2(0, 42), "VALITSE KAPPALE", HORIZONTAL_ALIGNMENT_CENTER, kr.size.x, 34, Color(1.0, 0.9, 0.5))
 	_menu_rects.clear()
 	for i in menu_titles.size():
-		var r := Rect2(W / 2.0 - 440.0, 190.0 + i * 140.0, 880.0, 124.0)
+		var r := Rect2(W / 2.0 - 440.0, 172.0 + i * 118.0, 880.0, 104.0)
 		_menu_rects.append(r)
 		var sel := i == _menu_i
-		c.draw_rect(r, Color(0.2, 0.28, 0.5, 0.95) if sel else Color(0.1, 0.12, 0.2, 0.9))
-		c.draw_rect(r, Color(1.0, 0.85, 0.3) if sel else Color(0.4, 0.45, 0.6), false, 3.0)
+		c.draw_style_box(Tyyli.Rivi.new(sel), Rect2(r.position, Vector2(r.size.x, 52.0)))
 		var e: Array = menu_titles[i]
-		c.draw_string(f, r.position + Vector2(24, 44), ("▶ " if sel else "") + "%d. %s" % [i + 1, e[1]], HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE if sel else Color(0.85, 0.85, 0.95))
-		c.draw_multiline_string(f, r.position + Vector2(24, 76), str(e[2]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 48.0, 20, 2, Color(0.8, 0.85, 1.0, 0.9))
+		c.draw_string(Tyyli.kasiala(), r.position + Vector2(46, 38), str(e[1]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 60.0, 34, Tyyli.MUSTE)
+		c.draw_multiline_string(f, r.position + Vector2(46, 78), str(e[2]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 48.0, 20, 2, Tyyli.TEKSTI)

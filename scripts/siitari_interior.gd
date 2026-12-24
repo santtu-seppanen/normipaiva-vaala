@@ -131,6 +131,9 @@ func ensure_built() -> void:
 	add_child(walker)
 
 
+var tervehdys := "Iltaa!"  # main.gd antaa kellon mukaan (kellon_mukaan)
+
+
 func enter() -> void:
 	ensure_built()
 	_apply_raahe()
@@ -140,7 +143,7 @@ func enter() -> void:
 	walker.position = spots.ovi[0] + Vector3(-1.2, 0, 0)
 	walker.rotation.y = B.yaw_to(Vector3(1, 0, 0))
 	walker.activate()
-	say(_bartender, "Iltaa! Tervetuloa Siitariin.")
+	say(_bartender, tervehdys + " Tervetuloa Siitariin.")
 
 
 ## Kajaanin jätkät pajatson ääreen tai pois (raahe_on).
@@ -331,9 +334,7 @@ func _process(delta: float) -> void:
 		if _singing > 0.0:
 			_singing -= delta
 			if _singing <= 0.0:
-				_singer.play("Sitting_Idle", 0.0)  # heti: _sit mittaa lantion, ja häivytyksessä se olisi vielä seisojan
-				_sit(_singer)
-				_screen.text = "KARAOKE\nValitse biisi"
+				_laulaja_istumaan()
 		elif _sing_t <= 0.0:
 			_sing_t = randf_range(25.0, 40.0)
 			_singing = 9.0
@@ -425,10 +426,20 @@ func to_stage() -> void:
 	walker.set_physics_process(false)  # kävelyn fysiikka painaisi laulajan lattian tasoon lavan sisään
 	walker.position = Vector3(-6.0, 0.35, 3.0)
 	walker._update_camera()
-	walker.rotation.y = B.yaw_to(Vector3(-1, 0, -0.3))
+	walker.rotation.y = B.yaw_to(Vector3(1, 0, 0))  # mikkiteline on laulajan +X-puolella
 	walker._body.play("Idle", 0.2)
-	if _singing > 0.0:
-		_singing = 0.01
+	_laulaja_istumaan()
+
+
+## Seurueen laulaja heti omalle tuolilleen: laulun aikana busy pysäyttää laskurin, joten hän jäisi pelaajan sisään (#384).
+func _laulaja_istumaan() -> void:
+	if _singer.position.x < STAGE.end.x:
+		if _bubbles.has(_singer):
+			(_bubbles[_singer] as Label3D).text = ""
+		_singer.play("Sitting_Idle", 0.0)
+		_sit(_singer)
+		_screen.text = "KARAOKE\nValitse biisi"
+	_singing = 0.0
 
 
 ## Laulupelin (laulu_game.gd) näyttämö: laulajan paikka, katto kuvan ajaksi ([koko, paikka, tummennus]), laulajan kuva ja
@@ -437,6 +448,7 @@ func laulu_paikka() -> Dictionary:
 	for c: Node3D in lavalla + ([helena] if _helena_lavalla and helena != null else []):
 		c.rotation.y = B.yaw_to(Vector3(1, 0, -0.15))
 	return {"kohta": Vector3(-6.12, 0.35, 3.0), "mikki": Vector3(-5.5, 0, 3.0), "ruutu": _screen, "huuto": "SIITARI RAIKUU!",
+		"kuoro": [helena] if _helena_lavalla and helena != null else [],
 		"katto": [[Vector3(16.2, 0.1, 11.2), Vector3(0, 3.05, 0), 0.0], [Vector3(16.2, 2.5, 0.1), Vector3(0, 1.8, 5.55), 0.3]],
 		"kuva": [Vector3(-3.6, 1.95, 4.45), Vector3(-5.95, 1.42, 3.05), 40.0],
 		"sali": [Vector3(-7.3, 2.35, 4.35), Vector3(-1.6, 0.35, 0.6), 58.0]}

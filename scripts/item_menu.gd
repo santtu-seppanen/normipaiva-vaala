@@ -1,14 +1,19 @@
 extends PanelContainer
-## Esinevalikko (#29): numeroitu lista (rivit 1-9, kymmenes 0). Numeronäppäin valitsee suoraan, W/S selaa, E antaa, Q peruuttaa.
+## Esinevalikko (#29) ja muut lyhyet listat (lavan toiveet): lankkutaulu ja ruutupaperi (valinta_tyyli.gd). Nuolet, W/S tai
+## rulla selaa, Enter, E tai klikkaus valitsee, Q peruuttaa. Rivejä ei numeroida; pitkä lista vierii valinnan mukana.
 ## open(items, title): items = [[id, nimi], ...]; lopuksi chosen(id) tai cancelled.
 
 signal chosen(id: String)
 signal cancelled
 
+const Tyyli := preload("res://scripts/valinta_tyyli.gd")
+const NAKYVIA := 9  # rivejä kerralla
+
 var _items: Array = []
 var _sel := 0
 var _title: Label
 var _list: VBoxContainer
+var _help: Label
 var _open_frame := 0
 
 
@@ -18,35 +23,32 @@ func _ready() -> void:
 	anchor_right = 0.5
 	anchor_top = 0.5
 	anchor_bottom = 0.5
-	offset_left = -220
-	offset_right = 220
+	offset_left = -260
+	offset_right = 260
 	offset_top = 10  # ruudun keskeltä alaspäin: viestit ja vihjeet jäävät näkyviin
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.08, 0.1, 0.88)
-	bg.set_corner_radius_all(8)
-	bg.set_content_margin_all(16)
-	bg.border_color = Color(1.0, 0.85, 0.2)
-	bg.set_border_width_all(2)
-	add_theme_stylebox_override("panel", bg)
+	add_theme_stylebox_override("panel", Tyyli.Taulu.new(true, 24.0))
 	var box := VBoxContainer.new()
 	add_child(box)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 22)
-	_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
+	_title.add_theme_font_size_override("font_size", 20)
+	_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.5))
+	_title.add_theme_stylebox_override("normal", Tyyli.Kyltti.new())
+	_title.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	box.add_child(_title)
 	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 2)
 	box.add_child(_list)
-	var help := Label.new()
-	help.text = "1-9 valitse suoraan · W/S tai rulla selaa · E tai vasen nappi anna · Q peruuta"
-	help.add_theme_font_size_override("font_size", 14)
-	help.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
-	box.add_child(help)
+	_help = Label.new()
+	_help.add_theme_font_size_override("font_size", 14)
+	_help.add_theme_color_override("font_color", Color(0.42, 0.38, 0.33))
+	box.add_child(_help)
 
 
-func open(items: Array, title: String) -> void:
+func open(items: Array, title: String, toiminto := "valitsee") -> void:
 	_items = items
 	_sel = 0
 	_title.text = title
+	_help.text = "↑ ↓ tai rulla selaa   ·   Enter tai %s %s   ·   %s peruu" % [Settings.action_key("interact"), toiminto, Settings.action_key("bell")]
 	_open_frame = Engine.get_process_frames()
 	visible = true
 	_refresh()
@@ -58,65 +60,81 @@ func is_open() -> bool:
 
 func _refresh() -> void:
 	for c in _list.get_children():
+		_list.remove_child(c)
 		c.queue_free()
-	for i in _items.size():
-		var l := Label.new()
-		l.text = ("▶ " if i == _sel else "   ") + ("%d. " % ((i + 1) % 10) if i < 10 else "    ") + _items[i][1]
-		l.add_theme_font_size_override("font_size", 20)
-		l.add_theme_color_override("font_color", Color.WHITE if i == _sel else Color(0.75, 0.75, 0.75))
-		_list.add_child(l)
+	var alku := clampi(_sel - NAKYVIA / 2, 0, maxi(0, _items.size() - NAKYVIA))
+	var loppu := mini(alku + NAKYVIA, _items.size())
+	if alku > 0:
+		_lisaa("…  %d lisää ylempänä" % alku, false, Tyyli.HIMMEA)
+	for i in range(alku, loppu):
+		var l := _lisaa(_items[i][1], i == _sel, Tyyli.MUSTE)
+		l.mouse_filter = Control.MOUSE_FILTER_STOP
+		l.mouse_entered.connect(func() -> void:
+			if i != _sel:
+				_liiku(i - _sel))
+	if loppu < _items.size():
+		_lisaa("…  %d lisää alempana" % (_items.size() - loppu), false, Tyyli.HIMMEA)
+	_sovita.call_deferred()
 
 
-## Hiiren rulla selaa valikkoa (ei toimintona, ettei rulla liikuta hahmoa).
+## Taulu sisällön kokoiseksi; pitkä lista nousee ylemmäs, ettei alareuna jää ruudun ulkopuolelle.
+func _sovita() -> void:
+	var koko := get_combined_minimum_size()
+	var ruutu := get_viewport_rect().size
+	offset_top = minf(10.0, ruutu.y / 2.0 - 28.0 - koko.y)
+	offset_bottom = offset_top + koko.y
+
+
+func _lisaa(t: String, on: bool, vari: Color) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_override("font", Tyyli.kasiala())
+	l.add_theme_font_size_override("font_size", 22)
+	l.add_theme_color_override("font_color", vari)
+	l.add_theme_stylebox_override("normal", Tyyli.Rivi.new(on))
+	_list.add_child(l)
+	return l
+
+
+func _liiku(d: int) -> void:
+	_sel = posmod(_sel + d, _items.size())
+	Sfx.nappi("liike")
+	_refresh()
+
+
+func _valitse() -> void:
+	visible = false
+	Sfx.nappi("valinta")
+	chosen.emit(_items[_sel][0])
+
+
+## Rulla, ja nuolet ja Enter silloinkin, kun ne eivät ole näppäinasetuksissa (asetusten näppäimet luetaan _process:ssa).
 func _input(event: InputEvent) -> void:
-	if visible and event is InputEventKey and event.pressed and not event.echo and not _items.is_empty() \
-			and Engine.get_process_frames() != _open_frame:
-		var i := _digit_index(event.physical_keycode)
-		if i >= 0:
-			get_viewport().set_input_as_handled()
-			if i < _items.size():
-				visible = false
-				Sfx.nappi("valinta")
-				chosen.emit(_items[i][0])
-			return
-	if not visible or not (event is InputEventMouseButton) or not event.pressed or _items.is_empty():
+	if not visible or _items.is_empty() or Engine.get_process_frames() == _open_frame:
 		return
-	if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-		_sel = (_sel - 1 + _items.size()) % _items.size()
-		Sfx.nappi("liike")
-		_refresh()
-	elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-		_sel = (_sel + 1) % _items.size()
-		Sfx.nappi("liike")
-		_refresh()
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_liiku(-1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_liiku(1)
+	elif event is InputEventKey and event.pressed:
+		if (Tyyli.suunta(event) != 0) and (event.echo or not (event.is_action("forward") or event.is_action("back"))):
+			get_viewport().set_input_as_handled()
+			_liiku(Tyyli.suunta(event))
+		elif Tyyli.hyvaksy(event) and not event.is_action("interact"):
+			get_viewport().set_input_as_handled()
+			_valitse()
 
 
 func _process(_delta: float) -> void:
 	if not visible or Engine.get_process_frames() == _open_frame:
 		return  # avaava E-painallus ei saa heti valita
 	if Input.is_action_just_pressed("forward"):
-		_sel = (_sel - 1 + _items.size()) % _items.size()
-		Sfx.nappi("liike")
-		_refresh()
+		_liiku(-1)
 	elif Input.is_action_just_pressed("back"):
-		_sel = (_sel + 1) % _items.size()
-		Sfx.nappi("liike")
-		_refresh()
+		_liiku(1)
 	elif Input.is_action_just_pressed("interact"):
-		visible = false
-		Sfx.nappi("valinta")
-		chosen.emit(_items[_sel][0])
+		_valitse()
 	elif Input.is_action_just_pressed("bell"):
 		visible = false
 		cancelled.emit()
-
-
-## Numeronäppäin riviksi: 1-9 = rivit 0-8, 0 = kymmenes rivi; muu = -1. Myös numeronäppäimistö.
-func _digit_index(k: int) -> int:
-	if k >= KEY_1 and k <= KEY_9:
-		return k - KEY_1
-	if k >= KEY_KP_1 and k <= KEY_KP_9:
-		return k - KEY_KP_1
-	if k == KEY_0 or k == KEY_KP_0:
-		return 9
-	return -1
