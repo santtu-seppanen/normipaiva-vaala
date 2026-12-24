@@ -12245,7 +12245,7 @@ func _mokki_logic() -> void:
 		# Kallen kuormaa ei viedä sisälle (sisähahmolla ei ole kuormaa, V-226): ensin perille.
 		_hint.text = "Kuorma olalla: vie se ensin Kallen pannulle"
 		return
-	if near.call(Mokki.DOOR_LOCAL, 1.2):
+	if near.call(Mokki.DOOR_LOCAL, 1.6):
 		_hint.text = "[E] Mene sisälle mökkiin"
 		if e:
 			_enter_mokki()

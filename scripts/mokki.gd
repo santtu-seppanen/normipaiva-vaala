@@ -2537,9 +2537,11 @@ func _build_summer_kitchen() -> void:
 	var katos := Node3D.new()
 	katos.position = KITCHEN_LOCAL + Vector3(-0.2, 0, 2.0)
 	add_child(katos)
-	for px in [-1.6, 1.4]:
+	for px: float in [-1.6, 1.4]:
 		for pz in [-1.4, 1.4]:
-			B.mesh(katos, B.cyl(0.07, 0.08, 2.2, 8), Vector3(px, 1.1, pz), post)
+			# Tolppa katon alapintaan: katto on kallellaan (rotation.z 0,12), joten matalan puolen tolpat ovat lyhyempiä.
+			var th: float = 2.25 + (px - 0.07 * signf(px) + 0.1) * tan(0.12) - 0.035 / cos(0.12)
+			B.mesh(katos, B.cyl(0.07, 0.08, th, 12), Vector3(px, th / 2.0, pz), post)
 	var kroof := B.mesh(katos, B.boxm(Vector3(3.6, 0.06, 3.4)), Vector3(-0.1, 2.25, 0), dark_roof)
 	kroof.rotation.z = 0.12
 	_sadesuoja(katos, Vector3(-0.1, 0.2, 0), Vector3(3.6, 4.0, 3.4))
@@ -2590,7 +2592,7 @@ func _build_summer_kitchen() -> void:
 	B.mesh(katos, B.boxm(Vector3(1.6, 0.05, 0.62)), Vector3(-0.3, 0.92, 0.8), Color(0.5, 0.5, 0.5))
 	# Halkopino katoksen vieressä, kuten kuvassa: tiivis pino halkaistuja koivuhalkoja, päädyt ristiin (halkopino.gd).
 	var pino := Halkopino.pino(2.5, 1.25, {"siemen": 62})
-	pino.position = Vector3(-15.3, 0, 19.6)
+	pino.position = Vector3(-15.9, 0, 19.6)  # katoksen tolpan (-14,4) vieressä, ei sen läpi
 	add_child(pino)
 	var pbody := StaticBody3D.new()
 	pbody.add_child(B.box_shape(Vector3(2.5, 1.3, 0.4), Vector3(0, 0.65, 0)))
@@ -2605,12 +2607,38 @@ func sauna_cutaway(player_pos: Vector3) -> void:
 	if _sauna_body == null:
 		return
 	var lp := _sauna_body.to_local(player_pos)
+	_sauna_ovi(lp)
 	var inside := absf(lp.x) < SAUNA_SIZE.x / 2.0 + 0.05 and absf(lp.z) < SAUNA_SIZE.y / 2.0 + 0.05 and lp.y < 2.0
 	if inside == _sauna_cut:
 		return
 	_sauna_cut = inside
 	for m in _sauna_roof:
 		m.visible = not inside
+
+
+## Ovi aukeaa terassille, kun pelaaja tulee oviaukolle tai on saunassa, ja sulkeutuu perässä (V-650: suljetusta ovesta käveltiin läpi).
+var _ovi_auki := 0.0
+
+
+func _sauna_ovi(lp: Vector3) -> void:
+	if _sauna_door == null:
+		return
+	var ovelle := Vector2(lp.x - SAUNA_DOOR_X, lp.z - SAUNA_SIZE.y / 2.0).length()
+	var sisalla := absf(lp.x) < SAUNA_SIZE.x / 2.0 and absf(lp.z) < SAUNA_SIZE.y / 2.0
+	var auki := 1.0 if (ovelle < (2.0 if _ovi_auki > 0.0 else 1.7) or sisalla) and lp.y < 2.0 else 0.0
+	if auki == _ovi_auki and is_equal_approx(_sauna_door.rotation.y, OVI_AUKI if auki > 0.0 else _ovi_kiinni()):
+		return
+	if auki != _ovi_auki:
+		_ovi_auki = auki
+		Sfx.play_on(_sauna_door, "door" if auki > 0.0 else "door_close", -10.0)
+	_sauna_door.rotation.y = move_toward(_sauna_door.rotation.y, OVI_AUKI if auki > 0.0 else _ovi_kiinni(), get_process_delta_time() * 4.0)
+
+
+const OVI_AUKI := 1.75
+
+
+func _ovi_kiinni() -> float:
+	return 0.0 if sauna_fixed else 0.35
 
 
 ## Löylyjen välianimaatioon katto takaisin (V-239 a): sauna_cutaway ajetaan vain pihatilassa (main.gd _mokki_logic),
@@ -3201,7 +3229,7 @@ func _build_terva_site() -> void:
 	B.mesh(props, B.cyl(0.22, 0.22, 0.01, 14), Vector3(2.15, ty.tynnyri + 0.255, -0.1), Color(0.04, 0.03, 0.02))
 	var sign_post := B.sign_pole(props, Vector3(-2.4, ty.kyltti, 2.6), 1.3)
 	var plate := B.sign_plate(sign_post, "TERVAHAUTA", Color(0.22, 0.16, 0.1), Color(0.95, 0.85, 0.6), 0.16, 32, Color(0.5, 0.36, 0.2))
-	plate.position = Vector3(0, 1.1, 0.04)
+	plate.position = Vector3(0, 1.4, 0)  # tolpan nenässä: tolppa ei ole tekstin edessä kummastakaan suunnasta
 	# Poltettu hauta: painunut musta kasa, hiiltyneitä kantoja ja täysi tynnyri kannella.
 	var rest := Node3D.new()
 	rest.name = "PoltettuHauta"
@@ -3523,7 +3551,7 @@ func set_sauna_fixed(on: bool) -> void:
 			mat.albedo_color = c0.darkened(0.35) if on else c0
 			mat.roughness = 0.55 if on else 1.0
 	if _sauna_door != null:
-		_sauna_door.rotation = Vector3(0, 0.0 if on else 0.35, 0.0 if on else 0.05)
+		_sauna_door.rotation = Vector3(0, _ovi_kiinni(), 0.0 if on else 0.05)
 
 
 func _sauna_tick(delta: float) -> void:
