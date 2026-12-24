@@ -1444,13 +1444,17 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       isot lähekkäiset rinnat, kapea vyötärö, hoikat lanteet, pitkät sääret, täyteläiset huulet; kiiltävät mustat kolmiobikinit,
       sandaalit ja kultaiset korvarenkaat) tanssii tangon vieressä **käärmetanssia** (`kaarmetanssi.gd`, `pyyttoni.gd`): 2,35-metrinen albiinotiikeripyton Make (kermanvalkoinen,
       voinkeltaiset laikut, punaiset silmät) kiertyy hännällään vasempaan kyynärvarteen, makaa harteilla niskan takana
-      ja nousee oikean käden edestä katsomaan yleisöä; kieli lipoo. Tanssija kiertää lantiota hitaasti ja vaihtaa
-      asentoa: käsivarret sivuilla tai vasen käsi pään yllä ja käärmeen pää kasvojen edessä. Esitys kestää 2 min:
+      ja nousee oikean käden edestä katsomaan yleisöä; kieli lipoo. Tanssija tanssii koko vartalolla biisin tahdissa
+      (puolitahtiin, `tanssikeho.gd`, `tanssiliikkeet.gd`, [tanssi.md](tanssi.md)): lantion keinunta ja kahdeksikko,
+      kehoaalto, käärmeen esittely askel yleisöä kohti, kääntö selin ja katse olan yli, lasku kyykkyyn ja nousu pakarat
+      edellä ja hiusheitto; välillä hän tarttuu oikealla kädellä tankoon ja kävelee kierroksen sen ympäri. Käsivarret
+      sivuilla käärme kyynärvarsilla tai vasen käsi pään yllä ja käärmeen pää kasvojen edessä. Esitys kestää 2 min:
       minuutin kohdalla käärmeen kierteet liukuvat olkavarsille, tanssija avaa yläosan solmun selän takana, pyörittää
       yläosaa käsi ylhäällä pään korkeudella ja heittää sen lavan reunalle yleisöä kohti (yleisö huutaa: "Wuuu!", "Heitä mulle!"). Alla on
       kultaiset paljettinännilaput, joiden helmistä roikkuvat tupsut; tupsuliikkeessä hartiat ja rinta shimmyävät ja
       lantio kiertää, ja tupsut pyörivät propelleina vuorotellen vastakkaisiin suuntiin ja samaan suuntaan ("Kato,
-      propellit!"). Esityksen alkaessa yläosa on taas päällä (`tupsut.gd`, `bikini_rekvisiitta.gd`, docs/tupsut.md).
+      propellit!"). Tupsut ovat esityksen loppuosan kohokohta: tupsuttelu vuorottelee tanssiliikkeiden kanssa (myös kädet
+      ylhäällä ja eteen nojaten). Esityksen alkaessa yläosa on taas päällä (`tupsut.gd`, `bikini_rekvisiitta.gd`, docs/tupsut.md).
       **Maken kuristus** (`main.gd _kuristus_*`, `maken_kuristus.gd`, `kuristus_game.gd`): klo 22.00–00.30 Make alkaa kesken
       tanssin kuristaa tanssijaa, kerran päivässä. Ensimmäisellä käynnillä tapahtuma on varma 45–90 sekunnin kuluttua,
       sen jälkeen 30 %:n todennäköisyydellä 1–3 minuutin kuluttua; tiskillä, tankotanssissa ja muissa peleissä aika ei
@@ -1473,7 +1477,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       kabinettiin, niin kiitän kunnolla.", ja salin perän punaisen samettiverhon edessä E aloittaa yksityisesityksen
       (samana iltana, kerran päivässä; `_kabinetti_day` tallentuu). Kabinetissa on punainen samettinen nojatuoli, tupsulamppu ja matto.
       Välikohtaus yhdeksässä vaiheessa (F ohittaa suoraan valintaan): (1) verho aukeaa ja Tiffany kävelee tuolin eteen
-      ("Make kiittää. Ja minä myös."), (2) tanssi kädet pään sivuilla, (3) kierros tuolin ympäri käsi selkänojalla,
+      ("Make kiittää. Ja minä myös."), (2) tanssi tanssikeholla (kädet liukuvat vartaloa pitkin hiuksiin, keinunta kädet hiuksissa, kahdeksikko kädet liukuen
+      vartaloa pitkin, hiusheitto, kehoaalto kädet reisillä; [tanssi.md](tanssi.md)), (3) kierros tuolin ympäri käsi selkänojalla,
       (4) kumarrus kämmenet käsinojilla, (5) yläosan riisuminen kuten lavalla (laput jäävät), (6) yläosa pyörii kädessä ja
       lentää pelaajan päähän ("Sopii sulle."), (7) tupsujen pyöritys pelaajan edessä kädet lanteilla: ensin propellit
       vastakkaisiin suuntiin, sitten samaan suuntaan lantion kiertäessä ympyrää (kuten lavalla, `tupsut.gd`),
@@ -1493,7 +1498,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
       Liike onnistuu, kun hyppy-näppäintä painaa rytmipalkin vihreällä; humala heiluttaa merkkiä. Yleisö heittää
       markan seteleitä lavalle (juomarahat markkoina). Kolme ohilyöntiä: ote pettää ja putoat. Läpi mennyt show nostaa
-      mainetta ja moraalia.
+      mainetta ja moraalia. Amatööri on kömpelö: kävellessä vapaa käsi pyörittää välillä lassoa pään yllä. Ensimmäinen
+      ohilyönti kolmannesta liikkeestä alkaen muuttuu **vahinkotempuksi**: ote lipsahtaa, kädet huitovat, jalat kiertävät
+      kärrynpyöränä yli ja reidet nappaavat tangon: ylösalainen risti ilman käsiä, joka pyörii hidastuen. Sitten
+      kärrynpyörä alas ja kädet V:hen ("Vaalan poika kumartaa kuin olisi treenannut tätä vuosia."). Juomarahat +6,5 mk,
+      ja liike lasketaan onnistuneeksi ([tanssi.md](tanssi.md)).
       **Esiintymisasu** (`amatoori_asu.gd`): lavalle lähtiessä baarimikko sanoo "Esiintymisasu tulee talon puolesta."
       ja ojentaa kassin. Esityksen hahmolla on avoin musta kiiltonahkaliivi paljaan rinnan päällä (painonapit, sivu- ja
       olkasaumat, tikkaus, kapeat olkakappaleet), mustat kiiltonahkaiset munakuppistringit (muotoiltu pussi, kapea kiila

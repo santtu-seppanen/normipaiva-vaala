@@ -1,7 +1,8 @@
 extends Node
 ## Maken kuristus (Titty Twister, docs/pelin-sisalto.md): main.gd _kuristus_*, scripts/maken_kuristus.gd, kuristus_game.gd,
 ## pyyttoni.gd tila "kurista", kaarmetanssi.gd, kabinetti_show.gd. Ajo: tools/testit/aja.sh scene kaarme_kuristus
-## (kuvat <polku>_kur_*.png), video: KURISTUS_VIDEO=1 tools/testit/aja.sh --video scene kaarme_kuristus.
+## (kuvat <polku>_kur_*.png), video: KURISTUS_VIDEO=1 tools/testit/aja.sh --video scene kaarme_kuristus
+## (KURISTUS_VIDEO=kabinetti: vain kabinetin esitys).
 ## Osat: 1 laukaisuehdot, 2 ennakko ja kierre (läpimeno, venymä, kierrokset, kämmenet), 3 vastaamatta jättäminen (Rami),
 ## 4 poistuminen kesken, 5 pelastus botilla ja ohjaimen säännöt, 6 palkinnot ja tallennus, 7 epäonnistumiset,
 ## 8 kuristus keskeyttää lavaesityksen riisumisen (kaarmetanssi.gd _keskeyta_show, docs/tupsut.md),
@@ -89,6 +90,51 @@ func _lahi(suffix: String, eye: Vector3, look: Vector3, up := Vector3.UP) -> voi
 		prev.current = true
 
 
+## Tanssijan kasvot (ilmeet.gd): kanavan paino vähintään raja (tai enintään, jos raja < 0) ja lähikuva kasvoista
+## edestä (jalkaterien suunta, kuten tools/testit/ilmeet.gd).
+var _kasvo_akseli := Vector3.ZERO  # pään luun paikallinen akseli kasvoista eteen (_kasvot kalibroi)
+var _ylos_akseli := Vector3.ZERO  # pään luun paikallinen akseli päälaelle
+
+
+func _kasvot(d: Node3D, nimi: String, ehdot: Dictionary, kulma := 0.0) -> void:
+	var ilm = d.get("ilmeet")
+	if not _ok(ilm != null, "%s: tanssijalla on kasvot" % nimi):
+		return
+	var rivi := PackedStringArray()
+	var ok := true
+	for k: String in ehdot:
+		var a: float = ilm.arvo(k)
+		var r: float = ehdot[k]
+		rivi.append("%s %.2f (%s %.2f)" % [k, a, ">=" if r >= 0.0 else "<=", absf(r)])
+		ok = ok and (a >= r if r >= 0.0 else a <= -r)
+	_ok(ok, "KUR ilme %s: %s" % [nimi, ", ".join(rivi)])
+	# Kasvojen suunta pään luusta: luun akseli, joka pystyasennossa osoittaa vartalon etusuuntaan (jalkaterät), ja ylös luun
+	# pituusakseli. Kamera lähellä (0,32 m), jotta istujan pää ei jää väliin; poskisuukossa sivulta (kulma).
+	var sk: Skeleton3D = d.skeleton
+	var hx: Transform3D = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head"))
+	var fwd: Vector3 = d.to_global(d.bone_position("ball_l")) - d.to_global(d.bone_position("foot_l"))
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.001 else Vector3.BACK
+	if _kasvo_akseli == Vector3.ZERO:  # kalibrointi pystyasennosta: luun akselit, jotka osoittavat eteen ja ylös
+		var lb := hx.basis.orthonormalized()
+		var akselit := [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]
+		for ax: Vector3 in akselit:
+			if _kasvo_akseli == Vector3.ZERO or (lb * ax).dot(fwd) > (lb * _kasvo_akseli).dot(fwd):
+				_kasvo_akseli = ax
+		for ax: Vector3 in akselit:
+			if absf(ax.dot(_kasvo_akseli)) < 0.5 and (_ylos_akseli == Vector3.ZERO or (lb * ax).y > (lb * _ylos_akseli).y):
+				_ylos_akseli = ax
+		print("KUR kasvojen akselit pään luussa: eteen %s, ylös %s" % [_kasvo_akseli, _ylos_akseli])
+	var paras: Vector3 = (hx.basis.orthonormalized() * _kasvo_akseli).normalized()
+	var ylos: Vector3 = (hx.basis.orthonormalized() * _ylos_akseli).normalized()
+	var etu: Vector3 = paras.rotated(ylos, deg_to_rad(kulma))
+	var kohde: Vector3 = hx.origin + ylos * 0.04 + paras * 0.06
+	var fov := cam.fov
+	cam.fov = 45.0
+	await _lahi("ilme_%s" % nimi, kohde + etu * 0.32, kohde, ylos)
+	cam.fov = fov
+
+
 func _suunnat() -> Array:
 	var b: Basis = kb.stage_dancer.global_basis
 	return [(b * Vector3(0, 0, -1)).normalized(), (b * Vector3(1, 0, 0)).normalized()]
@@ -136,6 +182,9 @@ func run() -> void:
 		await _video()
 		return
 	_ok(main._kuristus_t >= 40.0 and main._kuristus_t <= 90.0, "ensimmäinen käynti ajastaa 45-90 s (%.0f)" % main._kuristus_t)
+	if kb.stage_snake.tila == "tanssi" and kb.stage_snake._strip < 0.0:
+		await _frames(20)
+		await _kasvot(kb.stage_dancer, "lava_tanssi", {"silmat_viiru": 0.35, "hymy": 0.3})
 	if _osa(1):
 		await _logiikka()
 	if _osa(2):
@@ -513,6 +562,7 @@ func _pelastus() -> void:
 	await _odota(func() -> bool: return g._rytmi == "puristus", 8.0, "puristus")
 	await get_tree().create_timer(0.2).timeout
 	await _snap("puristus_peli")
+	await _kasvot(kb.stage_dancer, "kuristus", {"kulmat_sisa": 0.6, "suu_auki": 0.2, "hymy": -0.1})
 	_ok(g._ohje().begins_with("ODOTA"), "puristuksen ohje \"%s\"" % g._ohje())
 	var vp: float = g._vap
 	g.veda(g._odotettu)
@@ -540,6 +590,8 @@ func _pelastus() -> void:
 		await get_tree().create_timer(1.2).timeout
 		await _snap("onnistui")
 		_ok(kb.stage_snake.tila == "toipuu", "tanssija toipuu")
+		# toipuminen: ensin tuska (yskii, kaarmetanssi.gd _ilme), kulmat koholla sisältä myös helpotuksessa
+		await _kasvot(kb.stage_dancer, "toipuu", {"kulmat_sisa": 0.4})
 	await _odota(func() -> bool: return main._kuristus_game == null, 8.0, "pelin loppu")
 	await _frames(5)
 	await _snap("jalkeen_sali")
@@ -747,6 +799,7 @@ func _kabinetti() -> void:
 	for v: String in s.JARJESTYS:
 		s.test_pysayta[v] = true
 	s.test_pysayta["verho"] = true
+	_tanssi_seuranta(s)  # rinnalla, ilman awaitia
 	for v: String in s.JARJESTYS:
 		if not await _odota(func() -> bool: return s.test_odottaa == v, 40.0, "show %s" % v):
 			return
@@ -759,6 +812,11 @@ func _kabinetti() -> void:
 			_show_id[p.get_instance_id()] = "show istuja"
 			_ok(d.get("tupsut") != null and d.tupsut != null and d.top_visible(), "show'n tanssija lappuineen, yläosa päällä")
 		await _snap("show_%s" % v)
+		var ilmeen_ehdot: Dictionary = {"sisaan": {"hymy": 0.6}, "tanssi": {"silmat_viiru": 0.35}, "tuoli": {"silmat_viiru": 0.35},
+			"nojaus": {"silmat_viiru": 0.35}, "yla": {"silmat_viiru": 0.35}, "heitto": {"hymy": 0.7}, "tupsut": {"hymy": 0.6},
+			"lahella": {"suu_torvi": 0.6}, "valinta": {"hymy": 0.6}}[v]
+		await _kasvot(d, "show_" + v, ilmeen_ehdot, 65.0 if v == "lahella" else 0.0)
+		s._cam.current = true
 		var a: int = Asento.solids(d, kb)
 		var b: int = Asento.solids(p, kb)
 		_ok(a == 0 and b == 0, "show %s: ei läpimenoja (tanssija %d, istuja %d)" % [v, a, b])
@@ -829,8 +887,11 @@ func _kabinetti() -> void:
 				var a3: int = Asento.solids(d, kb)
 				_ok(a3 == 0, "tupsut samaan suuntaan: ei läpimenoja (%d)" % a3)
 			"lahella":
-				var rk := _paiden_rako(s)
-				_ok(rk >= 5.0 and rk <= 30.0, "poskisuukko: päiden rako %.1f mm" % rk)
+				# Pinta on ilman muotoavaimia: pusun huulet ulottuvat lähemmäs (kabinetti_show.gd PUSU_ULKONEMA).
+				var ulk: float = s.PUSU_ULKONEMA * 1000.0 * (d.ilmeet.arvo("suu_torvi") if d.ilmeet != null else 0.0)
+				print("KUR pusu: suun etusuunta pään luussa %s (pään kasvoakseli %s)" % [s._suu_eteen, _kasvo_akseli])
+				var rk := _paiden_rako(s) - ulk
+				_ok(rk >= 5.0 and rk <= 30.0, "poskisuukko: päiden rako %.1f mm (pusun ulkonema %.1f mm vähennetty)" % [rk, ulk])
 				await _lahi("show_lahella_ylh", ph + f * 0.45 + Vector3.UP * 0.55, ph + f * 0.05)
 				var po: Vector3 = kb.to_global(s._poski_nyt())
 				var sp := signf((po - ph).dot(sv))
@@ -913,6 +974,53 @@ func _kabinetti() -> void:
 
 ## Kabinetin hahmojen uudet nivelrajan rajaukset vaiheen kohdalla: tulostetaan ja poistetaan lokista, jotta sama luu
 ## raportoidaan myös myöhemmässä vaiheessa (Nivelet tulostaa luun kerran).
+## Kabinetin tanssivaihe (kabinetti_show.gd _tanssi, tanssikeho): koko vaiheen ajan ranteiden kiihtyvyys hahmon
+## avaruudessa ja kiinteiden läpimenot iskun välein (myös pysäytyskohdan jälkeen vaiheen loppuun). Kulkee vaiheiden
+## pysäytyskuvien rinnalla; pysäytettynä (test_odottaa) ei mitata.
+func _tanssi_seuranta(s) -> void:
+	var ed := {}
+	var suurin := 0.0
+	var suurin_kohta := ""
+	var tark := 0
+	var lapi := 0
+	var seur := 0.0
+	var nahty := false
+	while is_instance_valid(s) and s._vaihe in ["", "sisaan", "tanssi"]:
+		await get_tree().process_frame
+		if not is_instance_valid(s) or s._vaihe != "tanssi" or s.test_odottaa != "":
+			ed.clear()
+			continue
+		nahty = true
+		var d: Node3D = s._d
+		var dt := get_process_delta_time()
+		for lr: String in ["_l", "_r"]:
+			var p: Vector3 = d.bone_position("hand" + lr)
+			var e: Array = ed.get(lr, [])
+			if e.size() == 2:
+				var acc := ((p - 2.0 * (e[1] as Vector3) + (e[0] as Vector3)) / (dt * dt)).length()
+				if acc > suurin:
+					suurin = acc
+					suurin_kohta = "%s %s" % [lr, s.tanssin_kohta()]
+				e = [e[1], p]
+			else:
+				e.append(p)
+			ed[lr] = e
+		if s._vt >= seur:
+			seur = s._vt + 60.0 / s.KAB_BPM * 0.5
+			var n: int = Asento.solids(d, kb)
+			tark += 1
+			lapi += n
+			if n > 0:
+				print("KUR tanssi %s: läpimenoja %d" % [s.tanssin_kohta(), n])
+	if not nahty:
+		_vika("kabinetin tanssivaihetta ei nähty")
+		return
+	print("KUR tanssi: suurin ranteen kiihtyvyys hahmon avaruudessa %.0f m/s² (%s), läpimenotarkistuksia %d, läpimenoja %d" % [
+		suurin, suurin_kohta, tark, lapi])
+	_ok(lapi == 0, "kabinetin tanssi: ei läpimenoja %d tarkistuksessa (%d)" % [tark, lapi])
+	_ok(suurin <= 150.0, "kabinetin tanssi: kädet eivät nyki (%.0f m/s², %s)" % [suurin, suurin_kohta])
+
+
 func _nivelvaihe(vaihe: String) -> void:
 	_kellojalki.append("%s %s%s ts %.1f %s" % [vaihe, main._hhmm(main.clock_min), " NOPEA" if main._clock_fast else "", Engine.time_scale, main.state])
 	var uudet := []
@@ -997,23 +1105,11 @@ func _puheaanet() -> void:
 func _video() -> void:
 	print("KUR video alkaa ruudusta %d" % Engine.get_process_frames())
 	main.clock_min = 22.5 * 60.0
-	kb.walker.position = Vector3(-1.0, 0, -0.4)
-	kb.walker.rotation.y = PI / 2.0
-	main._kuristus_t = 12.05
-	await get_tree().create_timer(4.0).timeout
-	main._kuristus_t = 0.01
-	await get_tree().create_timer(5.5).timeout
-	kb.walker.position = kb.spots.pelasta[0]
-	await get_tree().create_timer(1.0).timeout
-	main._on_kbaari_acted("pelasta")
-	var g = main._kuristus_game
-	g._rng.seed = 3
-	await _odota(func() -> bool: return g._vaihe == "tartu" and g._sy == "heilu" and g._syt > 0.6, 8.0, "heilunta")
-	g.tartu()  # ohi: Make nuolaisee
-	await get_tree().create_timer(1.6).timeout
-	g.bot = 0.24
-	await _odota(func() -> bool: return main._kuristus_game == null, 60.0, "pelastus")
-	await get_tree().create_timer(4.0).timeout
+	if OS.get_environment("KURISTUS_VIDEO") == "kabinetti":  # vain kabinetti: pelastus on jo tehty
+		main._kabinetti_day = main.day
+		kb.kabinetti_auki(true)
+	elif not await _video_pelastus():
+		return
 	main.tilat.firsts.erase("kabinetti")  # koko esitys
 	kb.walker.position = kb.spots.kabinetti[0] + Vector3(0.6, 0, 1.2)
 	kb.walker.rotation.y = B.yaw_to(Vector3(-0.4, 0, -1))
@@ -1034,3 +1130,28 @@ func _video() -> void:
 	await _snap("video_loppu")  # aja.sh vaatii ainakin yhden kuvan
 	_ok(_sis_rikkeet == 0, "videon sisältövahti (%d ruutua, %d yläosatta, %d rikettä)" % [_sis_ruutuja, _sis_paljas, _sis_rikkeet])
 	print("KUR video valmis")
+
+
+## Videon alku: hälytys, kuristus ja pelastus botin pelaamana. false, jos pelastus ei alkanut.
+func _video_pelastus() -> bool:
+	kb.walker.position = Vector3(-1.0, 0, -0.4)
+	kb.walker.rotation.y = PI / 2.0
+	main._kuristus_t = 12.05
+	await get_tree().create_timer(4.0).timeout
+	main._kuristus_t = 0.01
+	await get_tree().create_timer(5.5).timeout
+	kb.walker.position = kb.spots.pelasta[0]
+	await get_tree().create_timer(1.0).timeout
+	main._on_kbaari_acted("pelasta")
+	var g = main._kuristus_game
+	if g == null:
+		_vika("pelastus ei alkanut videossa")
+		return false
+	g._rng.seed = 3
+	await _odota(func() -> bool: return g._vaihe == "tartu" and g._sy == "heilu" and g._syt > 0.6, 8.0, "heilunta")
+	g.tartu()  # ohi: Make nuolaisee
+	await get_tree().create_timer(1.6).timeout
+	g.bot = 0.24
+	await _odota(func() -> bool: return main._kuristus_game == null, 60.0, "pelastus")
+	await get_tree().create_timer(4.0).timeout
+	return true

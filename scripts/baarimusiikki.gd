@@ -72,6 +72,19 @@ func soi() -> bool:
 	return _p != null and _p.playing and not _p.stream_paused
 
 
+## Soivan biisin tahti tanssijoille (kaarmetanssi.gd): Vector2(iskua minuutissa, iskut biisin ensimmäisestä iskusta), tai
+## Vector2.ZERO, kun mikään ei soi tai biisin tahtia ei tiedetä (oulujarvibiisit.gd "bpm", "isku").
+func tahti() -> Vector2:
+	if not soi() or _i < 0 or _i >= lista.size():
+		return Vector2.ZERO
+	var tiedosto: String = lista[_i][0]
+	for sg: Dictionary in Biisit.SONGS:
+		if sg.file == tiedosto and sg.has("bpm"):
+			var paikka := _p.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+			return Vector2(float(sg.bpm), (paikka - float(sg.get("isku", 0.0))) * float(sg.bpm) / 60.0)
+	return Vector2.ZERO
+
+
 func _soita() -> void:
 	var st: AudioStream = load(lista[_i][0]).duplicate()  # sama tiedosto voi olla muualla silmukkana
 	if st is AudioStreamMP3 or st is AudioStreamOggVorbis:
