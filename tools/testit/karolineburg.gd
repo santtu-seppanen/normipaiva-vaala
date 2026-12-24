@@ -150,6 +150,7 @@ func run() -> void:
 	# Ensimmäinen kutsu: otto, väärä pöytä, oikea pöytä.
 	var o: Dictionary = await _order()
 	_ok(not o.is_empty() and String(g.state().narr).contains("Isäntä"), "isäntä kutsuu ruokalajin pöytään (%s)" % g.state().narr)
+	g._gap = 1000.0  # hitaalla koneella toinen kutsu ehtisi tulla "väärään" pöytään kuvien aikana
 	var kind := String(o.kind)
 	var ki: int = g.KINDS.find(kind)
 	var t := int(o.table)
@@ -165,6 +166,8 @@ func run() -> void:
 	var pp: Vector2 = g.state().p
 	await _shot("lahi_tarjoilija", Vector3(pp.x - 1.7, 1.45, pp.y + 1.4), Vector3(pp.x + 0.1, 1.0, pp.y))
 	await _shot("lahi_tarjoilija_ylta", Vector3(pp.x, 3.6, pp.y + 0.01), Vector3(pp.x, 0.0, pp.y), false, Vector3(1, 0, 0))
+	if not g._active.is_empty():
+		(g._active.back() as Dictionary).t = float(g.PATIENCE)  # kuvien ottoon kulunut aika takaisin
 	var vaara := (t + 1) % 3
 	g.set_pos(g.serve_pos(vaara), Vector2(0, -1))
 	await _frames(2)
@@ -176,6 +179,7 @@ func run() -> void:
 	g.press("interact")
 	st = g.state()
 	_ok(int(st.stats.tarjoiltu) == 1 and int(st.score) == s0 + 3 and st.carry == "" and int(st.done) == 1, "oikea pöytä: nopea tarjoilu +3")
+	g._gap = 0.0
 	await _frames(20)
 	await _snap("tarjoiltu")
 	var tp: Vector2 = g.TABLES[t].pos
@@ -276,6 +280,7 @@ func run() -> void:
 	st = g.state()
 	print("KB tekoäly: ", st.stats, " pisteet ", st.score, " arvosana ", st.grade)
 	_ok(st.phase == "runo" and int(st.done) == 12, "kaikki 12 kutsua hoidettu, loppuruno alkaa")
+	g.bot = false  # tekoäly sulkisi tulosruudun 0,8 s:ssa kesken kuvan
 	_ok(int(st.stats.tarjoiltu) >= 10 and int(st.stats.laikkyi) == 1, "tekoäly ehtii tarjoilla loput kävellen (%d / 12 tarjoiltu)" % int(st.stats.tarjoiltu))
 	await _frames(40)
 	await _snap("runo")
