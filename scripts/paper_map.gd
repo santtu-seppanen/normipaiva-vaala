@@ -75,7 +75,7 @@ var _vbld_cols := PackedColorArray()
 var _vpois: Array = []  # [nimi, paikka, laji, aina näkyvä]
 var _vzoom := 0.3
 const ZOOM_OPEN := 0.6  # kyläkartta avattaessa (px/m), pelaaja keskellä
-const ZOOM_OPEN_OSM := 0.7  # Kajaanin ja varuskunnan kartta avattaessa, pelaaja keskellä
+const ZOOM_OPEN_OSM := 0.42  # Kajaanin ja varuskunnan kartta avattaessa, pelaaja keskellä
 var _vwater_names: Array = []  # [nimi, paikka] (Kajaani ja varuskunta; Vaalan järvet _draw_vaala_map)
 var _vlabel_order: Array = []  # [pituus m, sivutie] pisin ensin (_draw_road_names)
 ## Rakennukset, jotka piirretään julkisina (tummanpunainen) myös ilman nimeä.
@@ -147,6 +147,7 @@ func toggle() -> void:
 		if _osm_area():
 			_vzoom = ZOOM_OPEN_OSM
 			_center_on_me()
+			_rajaa_paikkoihin()
 		Sfx.play("paperi_taitto", -6.0)
 	queue_redraw()
 	_view.queue_redraw()
@@ -163,6 +164,29 @@ func _clamped(c: Vector2) -> Vector2:
 		else:
 			out[ax] = clampf(c[ax], _vrect.position[ax] + half[ax], _vrect.end[ax] - half[ax])
 	return out
+
+
+## Kajaanin ja varuskunnan kartta avattaessa: pelaaja ja aina nimellä näkyvät paikat (baarit, linna, tarinan kohteet) samaan
+## kuvaan (V-624). Kaukana olevat jäävät pois, jos kuva menisi pienemmäksi kuin ZOOM_VAHIN.
+const ZOOM_VAHIN := 0.22
+
+
+func _rajaa_paikkoihin() -> void:
+	var me := _vaala_me()
+	if me.is_empty():
+		return
+	var r := Rect2(me[0], Vector2.ZERO)
+	var paikat: Array = (_tarina_merkit() + _vpois).filter(func(q: Array) -> bool: return q[3])
+	paikat.sort_custom(func(a: Array, b: Array) -> bool: return (a[1] as Vector2).distance_to(me[0]) < (b[1] as Vector2).distance_to(me[0]))
+	var tila := _view.size - Vector2(230, 70)  # nimille tilaa reunoilla
+	for q: Array in paikat:
+		var uusi := r.expand(q[1])
+		if minf(tila.x / maxf(uusi.size.x, 1.0), tila.y / maxf(uusi.size.y, 1.0)) < ZOOM_VAHIN:
+			continue
+		r = uusi
+	var fit := minf(_view.size.x / _vrect.size.x, _view.size.y / _vrect.size.y)
+	_vzoom = clampf(minf(tila.x / maxf(r.size.x, 1.0), tila.y / maxf(r.size.y, 1.0)), maxf(fit, ZOOM_VAHIN), 0.9)
+	_vcenter = _clamped(r.get_center() + Vector2(60.0 / _vzoom, 0.0))
 
 
 ## Näkymä pelaajan kohdalle (pelaajan paikka kartan kehyksessä, _vaala_me).
@@ -510,7 +534,7 @@ func _scale_bar(p: Vector2, meters: float, k: float) -> void:
 ## Selitteen kohteet kartoittain (merkit _poi_icon_on); viivat ja alueet ovat kaikilla kartoilla samat (LEGEND_LINES).
 const LEGEND_POIS := {
 	"neittava": [["home", "Mökki Paapeli"], ["beach", "Salmisen uimaranta"], ["statue", "Ranta-Rosvo"], ["laavu", "Keskimmäisen laavu"],
-		["barrel", "Tynnyrisauna"], ["dock", "Laituri ja soutuvene"], ["link", "Toinen kartta (mopolla)"]],
+		["barrel", "Tynnyrisauna"], ["dock", "Laituri ja soutuvene"], ["farm", "Kaisuan tila"], ["link", "Toinen kartta (mopolla)"]],
 	"vaala": [["siitari", "Hotelli-Ravintola Siitari"], ["shop", "K-Market Tervaportti"], ["zabuki", "Zabuki (olut, burgerit)"],
 		["gasthaus", "Gasthaus (yö 10 mk)"], ["apteekki", "Apteekki"], ["atm", "Pankkiautomaatti"], ["lava", "Oulujärven lava"],
 		["church", "Kirkko"], ["station", "Rautatieasema"], ["harbor", "Vaalan satama (muskelivene)"], ["link", "Toinen kartta (mopolla)"]],
@@ -520,7 +544,7 @@ const LEGEND_POIS := {
 	"varuskunta": [["gate", "Portti ja vartiosto"], ["taxi", "Taksi Kajaaniin"], ["cafe", "Sotilaskoti"], ["food", "Hoikanhovi (ruokala)"],
 		["range", "Ampumarata"], ["drill", "Sulkeiskenttä"], ["named", "Kasarmi, halli"], ["link", "Kajaanin keskusta (suunta)"]],
 }
-const LEGEND_LINES := [["road", "Päätie"], ["street", "Katu"], ["gravel", "Soratie"], ["rail", "Rautatie"], ["foot", "Polku, kevyt liik."],
+const LEGEND_LINES := [["road", "Päätie"], ["street", "Katu"], ["gravel", "Soratie"], ["rail", "Rautatie"], ["foot", "Polku"],
 	["fence", "Aita"], ["forest", "Metsä"], ["park", "Puisto, nurmi"], ["field", "Pelto"], ["bog", "Suo"], ["water", "Vesi"],
 	["pitch", "Kenttä"], ["building", "Rakennus"], ["public", "Julkinen talo"]]
 
@@ -1056,6 +1080,7 @@ func _nv_pois() -> void:
 	_vpois = []
 	if _v_alue != "vaala":
 		_vpois.append(["Mökki Paapeli", Mokki.to_map2(Mokki.COTTAGE_LOCAL), "home", true])
+		_vpois.append(["Kaisuan tila", _kaisua_paikka(), "farm", true])
 	if _v_alue != "neittava":
 		_vpois.append(["Siitari", Vector2(_vd.siitari[0], _vd.siitari[1]), "siitari", true])
 	if _vd.has("lava"):
@@ -1471,6 +1496,21 @@ func _draw_vaala_map() -> void:
 
 ## Kartan raja (kaksi karttaa): Neittävän kartassa rajan B kohdalla "Vaalaan", Vaalan kartassa paluuviivalla
 ## "Neittävälle". Mopolla rajan yli mennään välianimaation kautta toiselle kartalle (mopo_trip.gd raja).
+func _rajan_vieressa(p: Vector2) -> bool:
+	return mopo_trip != null and _v_alue in ["neittava", "vaala"] and p.distance_to(_vpx(mopo_trip.raja_point())) < 130.0
+
+
+## Kaisuan päärakennus kartan kehyksessä.
+static func _kaisua_paikka() -> Vector2:
+	for b: Dictionary in Mokki.map_data().buildings:
+		if str(b.id) == Mokki.KAISUA_HOUSE:
+			var c := Vector2.ZERO
+			for q: Vector2 in b.poly:
+				c += q
+			return Mokki.to_map2(c / b.poly.size())
+	return Mokki.to_map2(Vector2(-213.0, 121.0))
+
+
 func _draw_raja(v: Control, font: Font) -> void:
 	if mopo_trip == null or _v_alue == "":
 		return
@@ -1702,6 +1742,8 @@ func _draw_mokki_sites(v: Control) -> void:
 
 ## Teksti tien suuntaisesti (luettavaan suuntaan), keskellä pisteiden a ja b välissä, siirrettynä sivulle.
 func _road_label(v: CanvasItem, a: Vector2, b: Vector2, text: String, col: Color, fs: int, side: float) -> void:
+	if _rajan_vieressa((a + b) / 2.0):
+		return  # "Vaalaan (mopolla)" -merkin kohdalla: nimi näkyy tien muilla pätkillä
 	var font := ThemeDB.fallback_font
 	var ang := (b - a).angle()
 	if ang > PI / 2.0 or ang < -PI / 2.0:
@@ -1742,6 +1784,8 @@ func _poi_icon_on(ci: CanvasItem, p: Vector2, kind: String) -> void:
 	match kind:
 		"home", "kamppa":
 			_house_icon_on(ci, p, Color(0.8, 0.15, 0.1))
+		"farm":
+			_house_icon_on(ci, p, Color(0.85, 0.62, 0.15))
 		"tehdas":
 			# Paperitehdas: sahalaitakatto ja piippu savuineen.
 			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-9, 7), p + Vector2(-9, -2), p + Vector2(-4, -6), p + Vector2(-4, -2),

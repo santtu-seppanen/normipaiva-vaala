@@ -454,6 +454,7 @@ var _rhythm_t := 0.0
 var valo_ohitus := Callable()  # osan oma valo rytmin päälle, esim. pimeä yö yögolfissa (rikos/porukka_tuparit.gd _yo_valo)
 var _sky_mat: ShaderMaterial
 var _clock_hud: Control
+var _sade_varjo := false  # sade pehmentää auringon varjoja (V-634)
 var _stats: Label
 var _status: Label
 var _hint: Label
@@ -1489,7 +1490,11 @@ func _process(delta: float) -> void:
 		_hunger_thought()
 		_mittari_aanet()
 
-	if _msg_time > 0.0:
+	# Puheikkunan aikana viesti odottaa piilossa eikä kulu (V-626): muuten se jäi ikkunan alle ja loppu lukematta.
+	_msg.visible = not _talk_box.is_open()
+	if not _msg.visible:
+		pass
+	elif _msg_time > 0.0:
 		_msg_time -= delta
 		if _msg_time <= 0.0:
 			_msg.text = ""
@@ -10694,11 +10699,14 @@ func _talk_open(who: String, node: Node3D, hello := "") -> void:
 		mokki._bubble_t = 0.0  # pihan kupla (_santtu_chatter, huikkaus) ei jää puheikkunan yläpuolelle
 		mokki._bubble.text = ""
 	CamCtl.free_mouse = true
+	if _msg_time > 1.0 and _msg.text != "":  # kesken jäänyt viesti näytetään loppuun puheen jälkeen
+		_msg_queue.push_front([_msg.text, maxf(_msg_time, 2.0)])
 	_msg.text = ""
 	_msg_time = 0.0
 	if hello == "":
 		hello = kellon_mukaan(_talk_hello(who))
 	_talk_box.open(TALKERS[who][0], TALKERS[who][1], hello, _talk_options(), _talk_open_info(who))
+	_puhekamera_avaa.call_deferred()  # puhelaatikon koko asettuu ensin (dialogue_box.gd _fit)
 	# Santtu huomaa, jos juttelet Sinikan kanssa hänen lähellään.
 
 
@@ -10933,6 +10941,31 @@ func _talk_open_info(who: String) -> String:
 	return ""
 
 
+const Puhekamera := preload("res://scripts/puhekamera.gd")
+var _puhekamera: Puhekamera = null  # keskustelun kuvakulma ulkona (V-627)
+
+
+func _puhekamera_avaa() -> void:
+	await get_tree().process_frame
+	_puhekamera_pois(false)
+	if not _talk_box.is_open() or not is_instance_valid(_talk_node) or not _talk_node.is_inside_tree() or cutscene.busy \
+			or not (state == "ulkona" or state == "in_kajaani" or _in_vaala) or CamCtl.fps or _talk_who == "marjaostaja":
+		return
+	var pk := Puhekamera.new()
+	if pk.avaa(self, _talk_node, _active_walker(), _talk_box._panel.get_global_rect().position.y):
+		_puhekamera = pk
+
+
+func _puhekamera_pois(takaisin := true) -> void:
+	if _puhekamera == null:
+		return
+	_puhekamera.sulje()
+	_puhekamera = null
+	var aw := _active_walker()
+	if takaisin and not cutscene.busy and aw != null and aw.has_method("activate_camera"):
+		aw.activate_camera()
+
+
 ## Keskustelu katkeaa, jos tilanne muuttuu (välianimaatio, tila vaihtui, hahmo meni piiloon tai liian kauas).
 func _talk_watch() -> void:
 	var stop: bool = cutscene.busy or _talk_state_kind() != _talk_kind
@@ -10945,9 +10978,12 @@ func _talk_watch() -> void:
 			stop = Vector2(p.x - q.x, p.z - q.z).length() > 7.0
 	if stop:
 		_talk_box.close()
+	elif _puhekamera != null:
+		_puhekamera.paivita(_talk_box._panel.get_global_rect().position.y)
 
 
 func _talk_end() -> void:
+	_puhekamera_pois()
 	_kalle_pois()
 	_talk_end_frame = Engine.get_process_frames()
 	if _talk_who == "marjaostaja" and _ostaja_vaaka() != null:
@@ -21042,7 +21078,7 @@ func _msg_sovita(left: float) -> void:
 		_msg.offset_top = t
 		_msg.offset_bottom = b
 		_msg_hud_ohi()
-		if not _msg_rect().intersects(oik):
+		if not _msg_rect().intersects(oik) and _msg.get_line_count() <= 3:  # yli kolme riviä peittää pelaajan ja mittarit
 			break
 
 
@@ -21114,6 +21150,7 @@ func _update_hud() -> void:
 	_stats.reset_size()  # koko tekstin mukaan (myös lyheneminen): kuplien ja viestin väistö käyttää kokoa
 	_stats.position.y = 14 + ClockHud.SIZE.y + 6 + (62 if _mopo_label.visible else 0)  # mopon tilarivit (2 riviä) kellon ja matkatietojen välissä
 	_clock_hud.minutes = clock_min
+	_clock_hud.sade = mokki.kaisua.rain_amount if mokki != null and mokki.kaisua != null else 0.0
 	_clock_hud.day = day
 	_clock_hud.weekday = _weekday()
 	_clock_hud.juhannus = _juhannus()
@@ -21375,7 +21412,7 @@ func _show_message(text: String, seconds: float) -> void:
 	if _hud.visible and text != "" and (text != _msg.text or _msg_time <= 0.0):
 		Sfx.viesti()
 	_msg.text = text
-	_msg_time = seconds
+	_msg_time = maxf(seconds, 1.0 + text.length() * 0.045) if seconds > 0.0 and text.length() > 60 else seconds  # pitkä viesti ehtii lukea
 	Ilmeet.viesti(text)  # 'Nimi: "..."': ruudulla olevan nimetyn hahmon suu liikkuu (ilmeet.gd)
 
 
@@ -21459,9 +21496,14 @@ func _day_rhythm() -> void:
 		if _fog_density0 < 0.0:
 			_fog_density0 = _env.fog_density
 		_env.fog_density = lerpf(_fog_density0, maxf(_fog_density0, 0.55), rain)
+		if rain <= 0.0 and _sade_varjo:
+			_sun.shadow_opacity = 1.0
+			_sade_varjo = false
 		if rain > 0.0:
 			var grey := Color(0.5, 0.53, 0.57) * lerpf(0.5, 1.0, day)
 			_sun.light_energy *= 1.0 - 0.7 * rain
+			_sun.shadow_opacity = 1.0 - 0.8 * rain  # pilvisellä ei teräviä varjoja
+			_sade_varjo = true
 			_sky_mat.set_shader_parameter("top_color", top.lerp(grey * 0.85, rain * 0.9))
 			_sky_mat.set_shader_parameter("horizon_color", hor.lerp(grey, rain * 0.9))
 			_sky_mat.set_shader_parameter("cloud_light", Color(0.62, 0.64, 0.68).lerp(Color(0.35, 0.37, 0.42), 1.0 - day))
@@ -22143,7 +22185,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit", "korkkilapsy", "aamut", "vili":
+				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit", "korkkilapsy", "aamut", "vili", "puhekamera", "kartat", "sade":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
