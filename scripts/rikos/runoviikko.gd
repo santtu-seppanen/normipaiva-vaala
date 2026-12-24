@@ -21,10 +21,10 @@ const MIELIHYVA := 3.0
 const MAINE := 1.0
 
 const HILKKA := {"kuka": "hilkka", "model": "female", "height": 1.62, "shirt": Color(0.45, 0.3, 0.5), "pants": Color(0.25, 0.25, 0.3),
-	"hair": "Hair_SimpleParted", "hair_color": Color(0.78, 0.78, 0.76), "shoes": Color(0.25, 0.18, 0.12), "belly": 0.3}
+	"hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.78, 0.78, 0.76), "shoes": Color(0.25, 0.18, 0.12), "belly": 0.3}
 ## Kuulijat kaaressa, keskellä käytävä (lausujasta suoraan yleisöön), jotta minipelin kamera näkee lausujan.
 const KUULIJAT := [
-	[Vector3(-2.3, 0, 4.3), {"shirt": Color(0.85, 0.82, 0.7), "pants": Color(0.3, 0.3, 0.32), "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "height": 1.74, "belly": 0.5}],
+	[Vector3(-2.3, 0, 4.3), {"shirt": Color(0.85, 0.82, 0.7), "pants": Color(0.3, 0.3, 0.32), "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.6, 0.6, 0.58), "height": 1.74, "belly": 0.5}],
 	[Vector3(-1.3, 0, 4.9), {"model": "female", "shirt": Color(0.2, 0.45, 0.4), "pants": Color(0.15, 0.2, 0.35), "hair": "Hair_Long", "hair_color": Color(0.25, 0.18, 0.12), "height": 1.66}],
 	[Vector3(1.3, 0, 5.0), {"shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.12, 0.12, 0.14), "hair": "Hair_Long", "hair_color": Color(0.1, 0.08, 0.07), "height": 1.8}],
 	[Vector3(2.3, 0, 4.4), {"model": "female", "shirt": Color(0.9, 0.6, 0.65), "pants": Color(0.55, 0.5, 0.4), "hair": "Hair_SimpleParted", "hair_color": Color(0.75, 0.6, 0.35), "height": 1.6}],

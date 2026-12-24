@@ -7,24 +7,28 @@ const Lukko := preload("res://scripts/lukko.gd")
 const DIR := "res://assets/characters/mpfb/"
 const ANIM_FILE := "res://assets/characters/UAL1_Standard.glb"
 const KINDS := ["m_norm", "m_heavy", "m_slim", "m_old", "f_norm", "f_slim", "f_heavy", "f_old", "f_bust", "f_strippari",
-	"f_sinikka"]
+	"f_sinikka", "m_heavy_old", "f_heavy_old"]
 const TEX := DIR + "tex/"
 ## Runkojen pituudet (m, luo_hahmot.py:n loki); look.height skaalaa niistä.
-const HEIGHT := {"m_norm": 1.793, "m_heavy": 1.781, "m_slim": 1.736, "m_old": 1.724, "f_norm": 1.603, "f_slim": 1.557, "f_heavy": 1.603, "f_old": 1.567, "f_bust": 1.604, "f_strippari": 1.648,
-	"f_sinikka": 1.557}
+const HEIGHT := {"m_norm": 1.793, "m_heavy": 1.781, "m_slim": 1.736, "m_old": 1.715, "f_norm": 1.603, "f_slim": 1.557, "f_heavy": 1.603, "f_old": 1.564, "f_bust": 1.604, "f_strippari": 1.648,
+	"f_sinikka": 1.557, "m_heavy_old": 1.715, "f_heavy_old": 1.564}
 ## Jalkapohjan nosto (m, mallin mittakaava) animaatioryhmittäin, mitattu `mpfb_hahmot.tscn maa` (alin jalan/kengän piste y = 0:n alla).
 ## Avain on animaation nimen alku, "" = muut jaloilla tehtävät. Istuessa, ajaessa ja uidessa ei nostoa (sovitus kontaktilla).
+## Poikkeus "Sitting" vanhoilla vartaloilla: istuma-animaatiossa takapuoli jää 2 cm ja jalat 3 cm muita vartaloita alemmas
+## (kumara selkä ja lyhyt lantio); nosto tuo molemmat 1 cm:n päähän muista, joten istuinten korkeudet sopivat.
 const SOLE := {
 	"m_norm": {"": 0.034, "Walk": 0.043, "Jog": 0.037, "Sprint": 0.012, "Crouch": 0.009},
 	"m_heavy": {"": 0.033, "Walk": 0.041, "Jog": 0.035, "Sprint": 0.010, "Crouch": 0.010},
 	"m_slim": {"": 0.032, "Walk": 0.040, "Jog": 0.036, "Sprint": 0.012, "Crouch": 0.008},
-	"m_old": {"": 0.030, "Walk": 0.035, "Jog": 0.025, "Sprint": 0.002, "Crouch": 0.011},
+	"m_old": {"": 0.030, "Walk": 0.032, "Jog": 0.026, "Sprint": -0.001, "Crouch": 0.016, "Sitting": 0.027},
 	"f_norm": {"": 0.022, "Walk": 0.033, "Jog": 0.025, "Sprint": 0.004, "Crouch": 0.004},
 	"f_slim": {"": 0.020, "Walk": 0.032, "Jog": 0.024, "Sprint": 0.004, "Crouch": 0.004},
 	"f_heavy": {"": 0.021, "Walk": 0.033, "Jog": 0.024, "Sprint": 0.003, "Crouch": 0.004},
 	"f_bust": {"": 0.022, "Walk": 0.033, "Jog": 0.025, "Sprint": 0.004, "Crouch": 0.004},  # mitattu 2026-12-20: sama kuin f_norm
 	"f_strippari": {"": 0.018, "Walk": 0.023, "Jog": 0.017, "Sprint": -0.002, "Crouch": 0.003},  # mitattu 2026-12-22 (malli B, veisto)
-	"f_old": {"": 0.020, "Walk": 0.030, "Jog": 0.022, "Sprint": 0.001, "Crouch": 0.004},
+	"f_old": {"": 0.020, "Walk": 0.029, "Jog": 0.022, "Sprint": 0.001, "Crouch": 0.004, "Sitting": 0.007},
+	"m_heavy_old": {"": 0.029, "Walk": 0.032, "Jog": 0.026, "Sprint": -0.002, "Crouch": 0.020, "Sitting": 0.029},
+	"f_heavy_old": {"": 0.020, "Walk": 0.029, "Jog": 0.022, "Sprint": 0.001, "Crouch": 0.005, "Sitting": 0.007},
 	"f_sinikka": {"": 0.020, "Walk": 0.032, "Jog": 0.024, "Sprint": 0.004, "Crouch": 0.004},  # f_slim isommilla rinnoilla: jalat samat
 }
 ## look.hair (Quaternius-nimi) -> MPFB-hiusverkko (glb:n verkon nimi). "" = kalju.
@@ -71,6 +75,11 @@ static func enabled(look: Dictionary) -> bool:
 	return bool(look.get("mpfb", true))
 
 
+## Vanhus (docs/vanhat.md): look.old, tai mummon permanentti (perm, perm_col), ellei look sano "old": false.
+static func vanha(look: Dictionary) -> bool:
+	return bool(look.get("old", look.has("perm_col") or look.has("perm")))
+
+
 ## Ruumiintyyppi: sukupuoli + vartalo (belly, bulk) ja ikä.
 static func kind_for(look: Dictionary) -> String:
 	if look.has("mpfb_kind"):
@@ -79,8 +88,8 @@ static func kind_for(look: Dictionary) -> String:
 	var belly := float(look.get("belly", 0.0))
 	var bulk := float(look.get("bulk", 0.0))
 	var shape := "norm"
-	if bool(look.get("old", false)) or look.has("perm_col") or look.has("perm"):  # permanentti = mummo (kampaus.gd)
-		shape = "old"
+	if vanha(look):
+		shape = "heavy_old" if belly >= 0.55 or bulk >= (0.3 if sex == "f" else 0.45) else "old"
 	elif belly >= 0.55 or bulk >= 0.45:
 		shape = "heavy"
 	elif belly <= 0.05 and bulk <= -0.2:
@@ -882,7 +891,7 @@ static func meshes(sk: Skeleton3D) -> Dictionary:
 static func texture_for(mesh_name: String, kind: String) -> Texture2D:
 	var f := ""
 	if mesh_name == "Body":
-		f = "skin_%s.jpg" % kind
+		f = "skin_%s.jpg" % kind.replace("_heavy_old", "_old")  # vanhoilla vartaloilla yhteinen iho
 	elif mesh_name.begins_with("eyebrow"):
 		f = "eyebrow001.png"
 	elif mesh_name.begins_with("eyelashes"):

@@ -19,6 +19,11 @@ Toinen tyyli on **`rento`** (miesten arkiseisonta): jalat hartioiden alla, paino
 välein, kävely animaation oma. Se annetaan seisoville hahmoille
 kohtauksessa funktiolla `Liiketyyli.rento(ch)` (laavun porukan kohtaukset ja golf), ei lookissa.
 
+Kolmas tyyli on **`vanha`** ([vanhat.md](vanhat.md)): kumara yläselkä, polvet hieman koukussa, jalat lähekkäin, painonsiirto 14 sekunnin
+välein ja vaimea käsien heilunta. Sen saavat kaikki hahmot, joiden lookissa on `"old": true` tai mummon permanentti. Sillä on
+kolme omaa, vapaaehtoista avainta: `kumara` (yläselkä pyöristyy eteen, astetta), `polvet` (lantion lasku osuutena jalan pituudesta)
+ja `vaimea` (osuus, jolla käsien heilunta eteen ja taakse pienenee kävellessä).
+
 Välimalleja ei ole: jokaisella paino on 1,0 (käyttäjä 2026-12-22).
 
 ## Käyttö
