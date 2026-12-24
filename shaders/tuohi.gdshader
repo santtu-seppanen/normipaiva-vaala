@@ -29,22 +29,45 @@ float kohina(vec2 p) {
 	return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// Vaakajuovat (huulihuokoset): riveittäin eri mittaisia, päistä suippenevia viivoja. vali = rivien väli (m), jakso = viivojen
+// väli kehällä (m), osuus = kuinka moni paikka on tyhjä.
+float juovat(float u, float v, float vali, float jakso, float osuus, float s) {
+	float rivi = floor(v / vali + s);
+	float x = u / jakso + h1(vec2(rivi, 3.7 + s)) * 9.0;
+	float r = h1(vec2(rivi + s, floor(x)));
+	float pit = 0.16 + 0.32 * h1(vec2(floor(x), rivi + 5.0));
+	float k = clamp(1.0 - abs(fract(x) - 0.5) / pit, 0.0, 1.0);
+	float y = abs(fract(v / vali + s) - 0.35 - 0.3 * h1(vec2(rivi, floor(x) + 2.0)));
+	return step(osuus, r) * smoothstep(0.17 * sqrt(k) + 0.02, 0.17 * sqrt(k) - 0.06, y) * step(0.001, k);
+}
+
 vec3 kuori(float u, float v) {
-	// Valkoinen tuohi, jossa pehmeitä harmaita ja punertavia alueita.
-	vec3 c = mix(vec3(0.80, 0.78, 0.73), vec3(0.62, 0.55, 0.48), smoothstep(0.45, 0.9, kohina(vec2(u * 14.0, v * 30.0) + siemen)) * 0.55);
-	c = mix(c, vec3(0.74, 0.52, 0.38), smoothstep(0.72, 0.8, kohina(vec2(u * 9.0, v * 55.0) + siemen + 7.0)) * 0.5);
-	// Tuohijuovat: lyhyitä vaakaviivoja riveittäin.
-	float rivi = floor(v / 0.011 + siemen);
-	float a = h1(vec2(rivi, 3.7));
-	float x = u / 0.075 + a * 9.0;
-	float r = h1(vec2(rivi, floor(x)));
-	float pit = 0.12 + 0.36 * h1(vec2(floor(x), rivi + 5.0));
-	float juova = step(0.45, r) * smoothstep(pit, pit - 0.05, abs(fract(x) - 0.5)) * smoothstep(0.24, 0.12, abs(fract(v / 0.011 + siemen) - 0.5));
-	c = mix(c, vec3(0.16, 0.12, 0.10), juova * 0.85);
-	// Mustat, karheat arvet.
-	float arpi = kohina(vec2(u * 11.0, v * 21.0) + siemen * 3.0) * 0.7 + kohina(vec2(u * 60.0, v * 90.0)) * 0.3;
-	c = mix(c, vec3(0.035, 0.03, 0.028), smoothstep(0.66, 0.72, arpi));
-	return c;
+	// Kermanvalkoinen tuohi, jossa harmaita ja punertavanruskeita alueita (auringossa selvästi puuta, ei maalia).
+	vec3 c = mix(vec3(0.70, 0.66, 0.59), vec3(0.47, 0.41, 0.35), smoothstep(0.40, 0.85, kohina(vec2(u * 12.0, v * 22.0) + siemen)) * 0.7);
+	c = mix(c, vec3(0.60, 0.36, 0.22), smoothstep(0.62, 0.78, kohina(vec2(u * 8.0, v * 34.0) + siemen + 7.0)) * 0.6);
+	c *= 0.9 + 0.16 * kohina(vec2(u * 30.0, v * 400.0));  // ohut vaakasyy
+	c = mix(c, vec3(0.17, 0.12, 0.09), juovat(u, v, 0.009, 0.06, 0.38, siemen) * 0.85);
+	c = mix(c, vec3(0.07, 0.055, 0.05), juovat(u, v, 0.026, 0.13, 0.42, siemen + 2.0) * 0.95);
+	// Hilseilevä tuohi: vaakasuora repeämä, jonka alta näkyy ruosteenruskea nila ja reuna kiertyy vaaleaksi.
+	float rep = kohina(vec2(u * 7.0, v * 46.0) + siemen * 2.0 + 21.0);
+	c = mix(c, vec3(0.45, 0.24, 0.13), smoothstep(0.80, 0.83, rep) * 0.9);
+	c = mix(c, vec3(0.86, 0.80, 0.70), smoothstep(0.775, 0.79, rep) * smoothstep(0.815, 0.80, rep));
+	// Oksanpaikat: musta salmiakki, sen yllä kaartuvat "viikset".
+	float kv = 0.34;
+	float solu = floor(v / kv + siemen);
+	float ou = (h1(vec2(solu, 11.0 + siemen)) - 0.5) * 6.2832 * sade;
+	float du = u - ou;
+	du -= 6.2832 * sade * floor(du / (6.2832 * sade) + 0.5);  // kehän ympäri lyhyempää tietä
+	float dv = (fract(v / kv + siemen) - 0.35 - 0.3 * h1(vec2(solu, 17.0))) * kv;
+	float reuna = (kohina(vec2(u * 90.0, v * 90.0)) - 0.5) * 0.35;
+	float silma = abs(du) / 0.045 + abs(dv) / 0.024 + reuna;
+	c = mix(c, vec3(0.035, 0.03, 0.028), smoothstep(1.05, 0.85, silma));
+	c = mix(c, vec3(0.30, 0.20, 0.13), smoothstep(0.35, 0.2, silma));
+	float viiksi = abs(dv - 0.030 + abs(du) * 0.45) / 0.008 + reuna;
+	c = mix(c, vec3(0.06, 0.05, 0.045), smoothstep(1.0, 0.6, viiksi) * smoothstep(0.10, 0.07, abs(du)));
+	// Mustat, karheat halkeamat: kaarnoittunut tyvi.
+	float arpi = kohina(vec2(u * 11.0, v * 17.0) + siemen * 3.0) * 0.7 + kohina(vec2(u * 60.0, v * 90.0)) * 0.3;
+	return mix(c, vec3(0.04, 0.034, 0.03), smoothstep(0.71, 0.77, arpi));
 }
 
 vec3 kaarna(float u, float v) {

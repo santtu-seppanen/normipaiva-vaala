@@ -83,6 +83,6 @@ func _tarkista(box, nimi: String) -> void:
 			print("TESTI VIKA %s: teksti '%s' (%s, leveys %.0f) ikkunan %s ulkopuolella" % [nimi, l.text.left(40), r, leveys, pr])
 			vikoja += 1
 	print("PI %s: ikkuna %s, valintojen fontti %d, tyhjää alla %.0f px" % [nimi, pr, pienin, pr.end.y - alin])
-	if pr.end.y - alin > 24.0:
+	if pr.end.y - alin > 30.0:  # lankkukehys ja paperin reunus (dialogue_box.gd PAD)
 		print("TESTI VIKA %s: ikkunan alaosa tyhjä (%.0f px)" % [nimi, pr.end.y - alin])
 		vikoja += 1
