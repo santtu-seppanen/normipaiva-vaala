@@ -16,6 +16,10 @@ const COP := {"kuka": "roivainen", "shirt": Color(0.52, 0.68, 0.86), "kaulus": t
 const COP2 := {"shirt": Color(0.52, 0.68, 0.86), "kaulus": true, "tuck": true, "pants": Color(0.05, 0.06, 0.12), "shoes": Color(0.05, 0.05, 0.05),
 	"virkapuku": {"nimi": "VIRTANEN", "arvo": "nuorempi"},
 	"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.55, 0.5, 0.45), "beard": true, "height": 1.78, "belly": 0.6}
+## Kajaanin partion konstaapeli (rikos/getaway.gd, rikos/temppu_patsas.gd): eri mies kuin Vaalan Roivainen. Keksitty.
+const PARTIO := {"kuka": "partio_kajaani", "shirt": Color(0.52, 0.68, 0.86), "kaulus": true, "tuck": true, "pants": Color(0.05, 0.06, 0.12),
+	"shoes": Color(0.05, 0.05, 0.05), "virkapuku": {"nimi": "KOMULAINEN", "arvo": "vanhempi"},
+	"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.16, 0.11, 0.08), "beard": true, "parta": "viikset", "height": 1.8, "belly": 0.1}
 const TEEN := {"shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.3, 0.38, 0.55), "shoes": Color(0.9, 0.9, 0.9),
 	"hair": "Hair_Long", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.74, "bulk": -0.7, "shoulders": -0.6}
 const TEEN_LINES := [
