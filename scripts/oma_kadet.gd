@@ -1,0 +1,149 @@
+extends RefCounted
+## Pelaajan omat kädet FPS-minipelien työkaluissa (kota_minigame.gd: kirves, saha, myrkkypurkki, harja, lapio, soihtu; V-635).
+## Näkyvät kädet ovat pelaajan oman hahmon (Looks.player, sama asu kuin pelissä): runko on silmän alla, pää ja jalat on kutistettu
+## piiloon, ja käsivarret viedään työkaluun IK:lla. Sormet sovitetaan varren pintaan (Ote.solve ja fit). Sama malli kuin
+## laituri_game.gd:ssä, jossa on omat otteensa naulalle ja sorkkaraudalle. docs/ote.md "Omat kädet minipeleissä".
+## Käyttö: var k := OmaKadet.new(self); ote = k.ote("_r", säde, kohta varrella, [työkalun asennot pelin kehyksessä]); joka ruutu
+## k.paivita(kumarrus, {"_r": [ote, työkalun Transform3D pelin kehyksessä]}). Tyhjä sanakirja piilottaa kädet.
+
+const Looks := preload("res://scripts/looks.gd")
+const Ote := preload("res://scripts/ote.gd")
+
+const LEPO := Vector3(0.24, -0.72, -0.1)  # vapaa käsi katseen ulkopuolella (oikea; vasen peilataan)
+const KYYNAR := Vector3(0.6, -0.8, 0.2)  # kyynärpää alas ja hieman ulos
+
+var peli: Node3D
+var hahmo: Node3D
+var _olka0 := Vector3.ZERO  # hartioiden keskikohta hahmon avaruudessa
+var _olat := {}
+var _kasivarsi := 0.5
+var _olkavarsi := 0.27
+var _otteet := {}
+var siirto := Vector3.ZERO  # rungon lisäsiirto katseen kehyksessä (sahatessa taaksepäin: kahva käy vatsan edessä)
+var _tyokalut := {}  # viimeksi annetut (testi)
+
+
+func _init(p: Node3D) -> void:
+	peli = p
+	hahmo = Looks.make(peli, Looks.player())
+	hahmo.set_meta("omat_kadet", true)
+	hahmo.play("Idle", 0.0)
+	hahmo.refresh_pose()
+	peli._cam.near = 0.1  # oma kaulus aivan silmän alla jää pois
+	for lr: String in ["_l", "_r"]:
+		_olat[lr] = hahmo.bone_position("upperarm" + lr)
+	_olka0 = (_olat["_l"] + _olat["_r"]) / 2.0
+	_olkavarsi = hahmo.bone_position("upperarm_r").distance_to(hahmo.bone_position("lowerarm_r"))
+	_kasivarsi = _olkavarsi + hahmo.bone_position("lowerarm_r").distance_to(hahmo.bone_position("hand_r"))
+	hahmo.visible = false
+
+
+## Katseen kehys pelin avaruudessa ilman nyökkäystä: -Z eteen, +X pelaajan oikealle.
+func katse() -> Basis:
+	if peli.walk_ring != Vector2.ZERO:  # kävellen koko vartalo kääntyy katseen mukana
+		return Basis(Vector3.UP, PI + peli._yaw)
+	var keski: float = peli.yaw_center
+	return Basis(Vector3.UP, PI + keski + (peli._yaw - keski) * 0.6)
+
+
+## Ote varresta (akseli työkalun +Y, peukalo sen puolella): r = varren säde, at = kohta varrella, kierto = käden kiertymä varren ympäri
+## (rad) ja kyynar = kyynärpään suunta kyynärvarren puolivälistä katseen kehyksessä (oikea; vasen peilataan). Kierto ja kyynar haetaan
+## kerran testillä (minipelit_pihatyot.tscn --hae, hae()) niin, että ranne ja kyynärpää pysyvät nivelrajoissa koko liikkeen.
+func ote(lr: String, r: float, at: Vector3, kierto: float, kyynar := KYYNAR, vino := 0.4) -> Dictionary:
+	var opts := {"oblique": vino, "sivuava": true}
+	var g := Ote.solve(hahmo, lr, r, opts, Ote.fit(hahmo, lr, r, opts))
+	if g.is_empty():
+		return {}
+	return {"rots": g.rots, "kasi": Transform3D(Basis(Vector3.UP, kierto), at) * Transform3D(g.obj_basis, g.center).affine_inverse(), "kyynar": kyynar}
+
+
+## Paras [hinta, kierto, kyynar] työkalun asennoille (pelin kehyksessä): käden siirtymä ja kiertymä halutusta nivelrajauksen jälkeen.
+## Vain testille: kymmeniä asennon laskentoja.
+func hae(lr: String, r: float, at: Vector3, asennot: Array, kumarrus: float) -> Array:
+	var tulos := [INF, 0.0, KYYNAR]
+	for ky: Vector3 in [Vector3(0.3, -1, 0.1), KYYNAR, Vector3(1, 0.6, 0.1), Vector3(0.6, -0.3, 0.8), Vector3(0.9, -0.4, 0.2), Vector3(1, 0.1, 0.1), Vector3(0.2, -0.8, 0.8)]:
+		for i in 24:
+			var o := ote(lr, r, at, i * TAU / 24.0, ky)
+			var hinta := 0.0
+			for a: Transform3D in asennot:
+				paivita(kumarrus, {lr: [o, a]})
+				hahmo.refresh_pose()
+				var x: Transform3D = hahmo.transform.affine_inverse() * a * (o.kasi as Transform3D)
+				var sk: Skeleton3D = hahmo.skeleton
+				var nyt: Basis = (hahmo.model.transform * sk.transform * sk.get_bone_global_pose(sk.find_bone("hand" + lr))).basis.orthonormalized()
+				hinta += virhe(lr, [o, a]) * 10.0 + nyt.get_rotation_quaternion().angle_to(x.basis.orthonormalized().get_rotation_quaternion()) \
+					+ 0.01 * float(hahmo.nivel_korjaukset)
+			if hinta < tulos[0]:
+				tulos = [hinta, i * TAU / 24.0, ky]
+	return tulos
+
+
+## Runko silmän alle; pää ja jalat piiloon.
+func _asetu(kumarrus: float) -> void:
+	var k := katse()
+	var b := k * Basis(Vector3.RIGHT, -lerpf(0.12, 0.95, kumarrus))
+	var hartiat: Vector3 = peli.eye + k * Vector3(0, lerpf(-0.24, -0.18, kumarrus), lerpf(0.07, 0.09, kumarrus)) + k * siirto
+	hahmo.transform = Transform3D(b, hartiat - b * _olka0)
+	var sk: Skeleton3D = hahmo.skeleton
+	for luu: String in ["neck_01", "thigh_l", "thigh_r"]:
+		var i := sk.find_bone(luu)
+		sk.set_bone_pose_scale(i, Vector3.ONE * 0.001)
+		if luu == "neck_01":  # kaula rintakehän sisään, ettei kauluksen aukko tule katseen eteen
+			sk.set_bone_pose_position(i, sk.get_bone_rest(i).origin * -0.4)
+
+
+## Kyynärpään paikka pelin kehyksessä, kun käden luu on pisteessä p: kahden luun ketju, joka taipuu suuntaan kyynar.
+func _kyynarpaa(lr: String, p: Vector3, kyynar: Vector3) -> Vector3:
+	var olka: Vector3 = hahmo.transform * (_olat[lr] as Vector3)
+	var v := p - olka
+	var d := clampf(v.length(), 0.05, _kasivarsi * 0.96)
+	var u := v.normalized()
+	var l1 := _olkavarsi
+	var l2 := _kasivarsi - _olkavarsi
+	var x := (d * d + l1 * l1 - l2 * l2) / (2.0 * d)
+	var sivu := katse() * (kyynar * Vector3(1.0 if lr == "_r" else -1.0, 1, 1))
+	sivu = (sivu - u * sivu.dot(u)).normalized()
+	return olka + u * x + sivu * sqrt(maxf(l1 * l1 - x * x, 0.0))
+
+
+## Kädet työkaluihin joka ruutu: tyokalut = {"_l"/"_r": [ote, Transform3D pelin kehyksessä]}. kumarrus 0..1.
+func paivita(kumarrus: float, tyokalut: Dictionary) -> void:
+	_tyokalut = tyokalut
+	hahmo.visible = not tyokalut.is_empty()
+	if tyokalut.is_empty():
+		return
+	_asetu(kumarrus)
+	var k := katse()
+	# Vartalo kurkottaa, jos käsi ei muuten yletä.
+	for kierros in 2:
+		for lr: String in tyokalut:
+			if (tyokalut[lr][0] as Dictionary).is_empty():
+				continue
+			var d: Vector3 = ((tyokalut[lr][1] as Transform3D) * (tyokalut[lr][0].kasi as Transform3D)).origin - hahmo.transform * (_olat[lr] as Vector3)
+			var yli := d.length() - _kasivarsi * 0.96
+			if yli > 0.0:
+				hahmo.position += d.normalized() * yli
+	var inv := hahmo.transform.affine_inverse()
+	for lr: String in ["_l", "_r"]:
+		var s := 1.0 if lr == "_r" else -1.0
+		var o: Dictionary = tyokalut[lr][0] if tyokalut.has(lr) else {}
+		if o.is_empty():
+			var p: Vector3 = peli.eye + k * (LEPO * Vector3(s, 1, 1))
+			hahmo.set_ik("kasi" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, inv * p, inv * (p + k * Vector3(s * 0.2, 0.2, 0.3)))
+			if _otteet.has(lr):
+				_otteet.erase(lr)
+				hahmo.clear_grip(lr)
+			continue
+		var x: Transform3D = inv * (tyokalut[lr][1] as Transform3D) * (o.kasi as Transform3D)
+		var kyynar := _kyynarpaa(lr, hahmo.transform * x.origin, o.kyynar)
+		hahmo.set_ik("kasi" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, x.origin, inv * kyynar)
+		hahmo.set_ik_orient("kasi" + lr, x.basis.orthonormalized(), 1.0)
+		if _otteet.get(lr) != o.rots:
+			_otteet[lr] = o.rots
+			hahmo.set_grip(lr, o.rots)
+
+
+## Käden etäisyys varresta (m): kämmenen luun todellinen paikka verrattuna haluttuun. Testille.
+func virhe(lr: String, tyokalu: Array) -> float:
+	var haluttu: Vector3 = ((tyokalu[1] as Transform3D) * (tyokalu[0].kasi as Transform3D)).origin
+	return (hahmo.transform * hahmo.bone_position("hand" + lr)).distance_to(haluttu)
