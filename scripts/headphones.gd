@@ -1,10 +1,12 @@
 extends Node
-## Valcon kuulokkeet (#15): löytyvät autotallin työkalukaapin päältä pölyisestä pahvilaatikosta. Päässä ollessaan
-## ympäristöäänet (linnut, varikset, koirat, tuuli) vaimenevat selvästi ja kaikki muut äänet (poliisi,
-## juntti) kuuluvat heikommin ja tunkkaisemmin: kuulokkeissa on riskinsä. Samalla soi soittolista: Suno-biisit
-## kansiosta MUSIC_DIR (ogg/mp3/wav, lataa omasta Suno-soittolistasta), tai jos kansio on tyhjä, pelin omat biisit.
-## Ruudun vasemmassa alakulmassa näkyy soiva biisi. main.gd: found tallennukseen, toggle() ja next() näppäimistä.
+## Walkman ja kasetit: soitin on aina repussa, ja pelin kaikki biisit ovat kasetteina, yksi biisi kasettia kohden (kasetit()).
+## Kasetin vaihto: repun kasettikotelo (inventory.gd) tai N (seuraava). Kasetti kääntyy lopussa itsestään (auto reverse), eli sama
+## biisi alkaa alusta. Kuulokkeiden ollessa päässä ympäristöäänet (linnut, varikset, koirat, tuuli) vaimenevat selvästi ja muut äänet
+## (poliisi, juntti) kuuluvat heikommin ja tunkkaisemmin: kuulokkeissa on riskinsä. Ruudun vasemmassa alakulmassa näkyy soiva biisi.
+## Kansion MUSIC_DIR 90-luvun biisejä soittavat myös lavan disko, autot ja teinien soittimet (playlist, random_90s, disco_tracks).
 
+const Iskelmat := preload("res://scripts/iskelmat.gd")
+const Oulujarvi := preload("res://scripts/oulujarvibiisit.gd")
 const MUSIC_DIR := "res://assets/music/kuulokkeet"
 const FALLBACK := ["res://assets/music/slow_stride.ogg"]
 ## 90-luvun tyyliset CC BY -biisit (docs/tekijanoikeudet.md: tekijät ja lisenssit). Tiedostonimi -> näytettävä nimi.
@@ -25,12 +27,13 @@ const SFX_DB := -9.0      # vaarat ja muut äänet kuuluvat heikommin
 const SFX_CUTOFF := 2200.0
 const SONG_DB := -6.0
 
-var found := false
+var found := true  # kuuluu aina varusteisiin
 var on := false
 var title := ""  # soiva biisi
 var _player: AudioStreamPlayer
-var _list: Array[String] = []
-var _idx := -1
+var lista: Array = []  # kasetit()
+var _idx := -1  # soittimessa oleva kasetti
+var kuuntelu := false  # kasettikotelo auki repussa: biisi soi, vaikka peli on tauolla
 var _fx := {}  # väylä -> [lowpass-indeksi, amplify-indeksi]
 
 
@@ -39,7 +42,7 @@ func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	_player.bus = "Music"
 	_player.volume_db = SONG_DB
-	_player.finished.connect(next)
+	_player.finished.connect(func() -> void: _player.play())  # auto reverse
 	add_child(_player)
 	for b in [["Ambience", AMB_CUTOFF, AMB_DB], ["SFX", SFX_CUTOFF, SFX_DB]]:
 		var bi := AudioServer.get_bus_index(b[0])
@@ -54,10 +57,10 @@ func _ready() -> void:
 		var n := AudioServer.get_bus_effect_count(bi)
 		_fx[b[0]] = [n - 2, n - 1]
 	_apply()
-	_list = playlist()
+	lista = kasetit()
 
 
-## Soittolista: kansion biisit (vientipaketissa tiedostot näkyvät .import/.remap-päätteisinä), muuten pelin omat.
+## 90-luvun biisit satunnaisessa järjestyksessä: kansion biisit (vientipaketissa tiedostot näkyvät .import/.remap-päätteisinä), muuten pelin omat.
 static func playlist() -> Array[String]:
 	var out: Array[String] = []
 	var d := DirAccess.open(MUSIC_DIR)
@@ -88,43 +91,89 @@ static func song_title(path: String) -> String:
 	return t
 
 
+## Kaikki pelin biisit kasetteina aina samassa järjestyksessä: [{path, nimi, esittaja, vari}]. Etiketin väri kertoo lajin.
+static func kasetit() -> Array:
+	var out: Array = []
+	var lisaa := func(polku: String, nimi: String, esittaja: String, vari: Color) -> void:
+		if polku != "" and ResourceLoader.exists(polku):
+			out.append({"path": polku, "nimi": nimi, "esittaja": esittaja, "vari": vari})
+	for sg: Dictionary in Iskelmat.tunnari():
+		lisaa.call(sg.path, sg.title, sg.artist, Color(0.96, 0.76, 0.2))
+	for p: String in disco_tracks():
+		var osat := song_title(p).split(" – ", true, 1)
+		lisaa.call(p, osat[0], osat[1] if osat.size() > 1 else "", Color(0.92, 0.3, 0.6))
+	for sg: Dictionary in Oulujarvi.SONGS:
+		lisaa.call(sg.file, sg.title, "Children of the Lake Oulujarvi", Color(0.25, 0.6, 0.85))
+	for sg: Dictionary in Iskelmat.saapasjalat():
+		lisaa.call(sg.path, sg.title, sg.artist, Color(0.35, 0.68, 0.35))
+	for f: String in FALLBACK:
+		var osat := song_title(f).split(" – ", true, 1)
+		lisaa.call(f, osat[0], osat[1] if osat.size() > 1 else "", Color(0.6, 0.45, 0.8))
+	for sg: Dictionary in Iskelmat.available():
+		lisaa.call(sg.path, sg.title, "%s (%d)" % [sg.artist, sg.year], Color(0.85, 0.5, 0.28))
+	return out
+
+
+## Soittimessa oleva kasetti ({} = tyhjä).
+func kasetti() -> Dictionary:
+	return lista[_idx] if _idx >= 0 and _idx < lista.size() else {}
+
+
+## Kasetti i soittimeen ja kuulokkeet päähän.
+func vaihda(i: int) -> void:
+	if i < 0 or i >= lista.size():
+		return
+	_idx = i
+	var k: Dictionary = lista[i]
+	_player.stream = Iskelmat.stream(k.path)
+	title = "%s – %s" % [k.nimi, k.esittaja] if k.esittaja != "" else String(k.nimi)
+	on = true
+	_apply()
+	_player.play()
+	_player.stream_paused = _tauolla()
+
+
+## Jatko tallennuksesta: kasetti i soimaan kohdasta s (sekunteina).
+func jatka(i: int, s: float) -> void:
+	vaihda(i)
+	if _idx == i:
+		_player.play(s)
+		_player.stream_paused = _tauolla()
+
+
+## Kasetti valmiiksi soittimeen ilman soittoa (tallennuksesta).
+func aseta(polku: String) -> void:
+	for i in lista.size():
+		if lista[i].path == polku:
+			_idx = i
+
+
 func toggle() -> bool:
-	if not found:
+	if not found or lista.is_empty():
 		return false
+	if not on and _player.stream == null:
+		vaihda(maxi(_idx, 0))
+		return true
 	on = not on
 	_apply()
-	if on:
-		if _player.stream == null:
-			next()
-		else:
-			_player.stream_paused = false
-	else:
-		_player.stream_paused = true
+	_player.stream_paused = _tauolla()
 	return true
 
 
+## Seuraava kasetti kotelosta.
 func next() -> void:
-	if _list.is_empty():
-		title = ""
-		return
-	_idx = (_idx + 1) % _list.size()
-	var st: AudioStream = load(_list[_idx])
-	if st is AudioStreamMP3 or st is AudioStreamOggVorbis:
-		st.loop = false
-	elif st is AudioStreamWAV:
-		st.loop_mode = AudioStreamWAV.LOOP_DISABLED
-	_player.stream = st
-	_player.stream_paused = not on
-	_player.play()
-	title = song_title(_list[_idx])
+	if not lista.is_empty():
+		vaihda((_idx + 1) % lista.size())
 
 
-## Pelin oma musiikki (välikuvat, onnelliset loput, valikko) menee kuulokebiisin edelle.
+## Pelin oma musiikki (välikuvat, onnelliset loput, valikko) menee Walkmanin edelle.
+func _tauolla() -> bool:
+	return not on or (Sfx._music != null and Sfx._music.playing) or (get_tree().paused and not kuuntelu)
+
+
 func _process(_delta: float) -> void:
-	if not on or _player.stream == null:
-		return
-	var theme_on: bool = Sfx._music != null and Sfx._music.playing
-	_player.stream_paused = theme_on or get_tree().paused
+	if _player.stream != null:
+		_player.stream_paused = _tauolla()
 
 
 func _apply() -> void:
@@ -173,4 +222,4 @@ static func disco_tracks() -> Array[String]:
 func hud_text(next_key: String) -> String:
 	if not on:
 		return ""
-	return "Valcot päässä  ♫ %s   [%s] seuraava" % [title if title != "" else "–", next_key]
+	return "Walkman  ♫ %s   [%s] seuraava kasetti" % [title if title != "" else "–", next_key]

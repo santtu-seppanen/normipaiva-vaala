@@ -125,6 +125,18 @@ tölkkiä oikeassa ja pulloa vasemmassa kädessä.
 millimetreinä) vanhalla ja sivuavalla mallilla; lähikuvat kämmenen, rystysten ja varren pään suunnasta, jaosten raot (VARSI) ja
 nivelten koukistus (TAIVUTUS). Varteen painunut jaos tai yli 6 mm irti jäänyt sormenpää on TESTI VIKA.
 
+## Kantaminen
+
+`scripts/kanto.gd`: esine, jota animaation käsi veisi vartalon läpi. Esine on hahmon lapsi hahmon avaruudessa, ja kädet viedään siihen IK:lla.
+
+- `Kanto.ota(hahmo, "sanko" | "halot", esine)` ja `Kanto.irti(hahmo)`; pelaajalla `on_foot.set_held(esine, {"kanto": laji})`. Sanko on
+  sangon puukahvasta `Ote.tartu`-otteessa kyljen ulkopuolella. Halkosyli on avoimilla kämmenillä vatsan edessä: etäisyys mitataan vatsan
+  pinnasta ja ranteen korkeus käden pinnasta. Halot ovat 33 cm, jotta ranteet mahtuvat niiden päiden ulkopuolelle.
+- `Kanto.tyonna(hahmo, aisa)` joka ruutu: leikkurin työntöaisa kahdella kädellä (`lawn.gd push_mower`, `AISA`). Kahva pysyy samassa
+  kohdassa pelaajaan nähden ja varret kääntyvät leikkurin kallistuessa rinteessä. Testi oikealla nurmella: `aja.sh scene nurmi_kuvat`.
+- Testi: `tools/testit/aja.sh tscn tools/testit/kanto_kuvat.tscn [--vain=halot] [--asu=farkut]` (läpimenot seistessä ja neljässä kävelyn
+  vaiheessa, kuvat joka suunnasta ja käsistä).
+
 ## Käytössä
 
 - Pelaajan kalja kannolla (`arki.gd istu`) ja kahvikuppi (`santun_hommat.gd held_grip`).

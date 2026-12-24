@@ -164,7 +164,7 @@ selässä, mopon paikka ja mopomatkan kartta, suunta ja Vaalan tila. Lisäksi p�
 kädessä kannettava (myös Kallen kuorma, pino päivittyy), nuotio, savustin, saunan ja paljun tuli ja lämpö, paljun vesi, pumppu
 ja letku, tiskit, takka ja radio tasoineen, saalis, makkara, humalan huippu ja yön kahvit, puremahaava ja väsymys, kyydissä
 oleva (Santtu tai Helena), juna- ja bussilippu, laiturin ja rännin korjaus, nurmikko, juoksukaljojen kauppias perässä
-(paikka ja etumatka), kuulokkeiden biisi ja kohta, perinnän ajastin, päivän rajat (esim. työkkäri, pajatso, kirjan sivu),
+(paikka ja etumatka), Walkmanin kasetti ja kohta, perinnän ajastin, päivän rajat (esim. työkkäri, pajatso, kirjan sivu),
 rikososien päivän tila (Helenan vierailu, kämpän nojatuoli ja jääkaappi, Hakan kuulutus, autovarkauden kaappaukset) sekä
 Vaalan matkan ratsia (paikka tiellä ja vaihe) ja tutka (Roivainen tien reunassa tai asemalla). Kaljakassi näkyy myös
 sisätilan kävelijällä kuten tallennettaessa.
@@ -214,10 +214,10 @@ Napit syöttävät samat näppäinpainallukset kuin näppäimistö, joten kaikki
 | Kosketus | |
 |---|---|
 | Vasen puoli | tatti ilmestyy sormen kohdalle: polje/kävele ja ohjaa, reunaan asti = spurtti/juoksu |
-| Oikea puoli, veto | kamera (metsästyksessä ja droonilla tähtäys) |
+| Oikea puoli, veto | kamera (metsästyksessä ja RC-helikopterilla tähtäys) |
 | Toiminto / Mopo / Hyppy-Jarru / Syö | E / F / välilyönti / T |
 | Oikea reuna | Valikko (Esc), Kartta, Reppu, Kello, Kamera (V) |
-| Minipeleissä | omat napit: tappelu Lyö/Potkaise/Erikois, pingis Lyönti/Smash, drooni Kuva/Alas/Kotiin, metsästys Tähtää |
+| Minipeleissä | omat napit: tappelu Lyö/Potkaise/Erikois, pingis Lyönti/Smash, RC-helikopteri Kuva/Alas/Kotiin, metsästys Tähtää |
 | Valikot, kartta, sahaus ym. | napautus toimii hiiren klikkauksena |
 
 Työpöydällä ohjaimia voi kokeilla käynnistämällä pelin `godot --path . -- --touch`.

@@ -14,6 +14,9 @@ const Vehicles := preload("res://scripts/vehicles.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Ruoka := preload("res://scripts/ruoka_mallit.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
+const Pirtti := preload("res://scripts/pirtti.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
+const Kalusteet := preload("res://scripts/kalusteet.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 
 const GARAGE_POS := Vector3(0, 0, -3000)
@@ -3731,6 +3734,131 @@ func _tynnyri_rig(st: Dictionary) -> Dictionary:
 	return {"root": root, "load": load}
 
 
+## Talkooruoan kattaus pöydälle (kannen pinta y0): keittokattila höyryineen, lautaset [[paikka, kierto], ...] lusikoineen (lusikka
+## lautasen +X-puolella), reikäleipä, voi, kahvipannu ja pullat. Pihan talkoopöytä ja pirtti (talkooruoka).
+func _talkooruoat(g: Node3D, y0: float, lautaset: Array, wood: Color) -> void:
+	# Keittokattila (alumiini) ja keitto, höyry.
+	B.mesh(g, B.cyl(0.16, 0.15, 0.2, 20), Vector3(0.3, y0 + 0.1, -0.18), Color(0.75, 0.76, 0.78))
+	B.mesh(g, B.cyl(0.15, 0.15, 0.01, 20), Vector3(0.3, y0 + 0.1965, -0.18), Color(0.62, 0.38, 0.18))
+	for k in 6:
+		var a := k * 1.1
+		B.mesh(g, B.boxm(Vector3(0.03, 0.02, 0.03)), Vector3(0.3 + cos(a) * 0.08, y0 + 0.2, -0.18 + sin(a) * 0.08),
+			Color(0.9, 0.55, 0.15) if k % 2 == 0 else Color(0.85, 0.8, 0.6))
+	for sx in [-1.0, 1.0]:
+		B.mesh(g, B.boxm(Vector3(0.05, 0.02, 0.02)), Vector3(0.3 + sx * 0.18, y0 + 0.17, -0.18), Color(0.2, 0.2, 0.2))
+	var steam := _soft_particles(Color(1, 1, 1, 0.5), 0.25)
+	steam.position = Vector3(0.3, y0 + 0.22, -0.18)
+	steam.amount = 18
+	steam.lifetime = 2.2
+	steam.direction = Vector3.UP
+	steam.spread = 15.0
+	steam.initial_velocity_min = 0.15
+	steam.initial_velocity_max = 0.3
+	steam.gravity = Vector3(0, 0.05, 0)
+	steam.scale_amount_min = 0.8
+	steam.scale_amount_max = 1.6
+	g.add_child(steam)
+	# Lautaset keittoineen, reikäleipä, voi, kahvipannu, pullat ja saunakaljat.
+	for l: Array in lautaset:
+		var p: Vector3 = l[0]
+		B.mesh(g, B.cyl(0.11, 0.08, 0.04, 18), p + Vector3(0, y0 + 0.02, 0), Color(0.96, 0.96, 0.94))
+		B.mesh(g, B.cyl(0.09, 0.09, 0.005, 18), p + Vector3(0, y0 + 0.0385, 0), Color(0.62, 0.38, 0.18))
+		B.mesh(g, B.boxm(Vector3(0.015, 0.005, 0.16)), p + Vector3(0.14, 0, 0).rotated(Vector3.UP, l[1]) + Vector3(0, y0 + 0.003, 0),
+			Color(0.7, 0.7, 0.72), Vector3(0, rad_to_deg(l[1]), 0))
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.035
+	ring.outer_radius = 0.14
+	var loaf := B.mesh(g, ring, Vector3(-0.25, y0 + 0.03, -0.2), Color(0.32, 0.2, 0.12))
+	loaf.scale = Vector3(1, 0.5, 1)
+	B.mesh(g, B.boxm(Vector3(0.3, 0.02, 0.2)), Vector3(-0.25, y0 + 0.01, -0.2), wood.lightened(0.15))
+	B.mesh(g, B.boxm(Vector3(0.09, 0.05, 0.06)), Vector3(0.0, y0 + 0.025, -0.25), Color(0.98, 0.9, 0.5))
+	B.mesh(g, B.cyl(0.07, 0.09, 0.18, 14), Vector3(0.75, y0 + 0.09, -0.2), Color(0.85, 0.85, 0.82))
+	B.mesh(g, B.cyl(0.0, 0.07, 0.06, 14), Vector3(0.75, y0 + 0.21, -0.2), Color(0.85, 0.85, 0.82))
+	B.tube(g, Vector3(0.82, y0 + 0.08, -0.2), Vector3(0.9, y0 + 0.17, -0.2), 0.012, Color(0.85, 0.85, 0.82))
+	for k in 5:
+		B.mesh(g, B.sphere(0.035, 8), Vector3(0.05 + k * 0.06, y0 + 0.03, 0.05), Color(0.8, 0.55, 0.25))
+
+
+## Palava myrskylyhty: öljysäiliö, lasi liekkeineen, hattu ja sanka. Valo on lyhdyn yläpuolella, jottei hattu varjosta kasvoja.
+func _myrskylyhty(g: Node3D, at: Vector3) -> void:
+	var pelti := Color(0.5, 0.12, 0.09)
+	B.mesh(g, B.cyl(0.062, 0.068, 0.045, 20), at + Vector3(0, 0.0225, 0), pelti)
+	B.mesh(g, B.cyl(0.035, 0.045, 0.02, 20), at + Vector3(0, 0.055, 0), pelti.lightened(0.15))
+	B.mesh(g, B.sphere(0.016, 10), at + Vector3(0, 0.1, 0), Color.WHITE).material_override = B.unshaded(Color(1.0, 0.8, 0.4) * 1.6)
+	B.mesh(g, B.cyl(0.03, 0.04, 0.09, 20), at + Vector3(0, 0.11, 0), Color.WHITE).material_override = Kalusteet.lasi(Color(1.0, 0.9, 0.7), 0.25)
+	B.mesh(g, B.cyl(0.022, 0.045, 0.035, 20), at + Vector3(0, 0.172, 0), pelti)
+	for sx: float in [-1.0, 1.0]:
+		B.tube(g, at + Vector3(sx * 0.055, 0.04, 0), at + Vector3(sx * 0.055, 0.17, 0), 0.005, pelti)
+		B.tube(g, at + Vector3(sx * 0.055, 0.17, 0), at + Vector3(0, 0.27, 0), 0.003, Color(0.3, 0.3, 0.3))
+	for l: Array in [[at + Vector3(0, 0.75, 0.1), 1.5, 5.0, true], [at + Vector3(1.6, 1.6, 1.9), 0.6, 6.0, false]]:
+		var v := OmniLight3D.new()
+		v.light_color = Color(1.0, 0.78, 0.5)
+		v.light_energy = l[1]
+		v.omni_range = l[2]
+		v.shadow_enabled = l[3]
+		v.position = l[0]
+		g.add_child(v)
+
+
+## Talkooruoka Kaisuan pirtissä (V-636): pelaaja ja isäntä istuvat pöydän päissä, emäntä seisoo pöydän takana ja puhuu. kysy = emännän
+## kysymys (main.gd _emanta_kysy avaa puheikkunan kohtauksen päälle; saa emännän hahmon, odotetaan loppuun), muuten rivi = emännän
+## repliikki kuplana. kello = minuutteja keskiyöstä (ikkunan taivas ja seinäkello).
+func talkooruoka(cast: Dictionary, rivi: String, kysy: Callable, kello: float, done: Callable) -> void:
+	_begin()
+	await _fade_to(1.0, 0.4)
+	var p: Dictionary = Pirtti.rakenna(_props, GARAGE_POS, kello)
+	var g: Node3D = p.root
+	_talkooruoat(g, p.pinta_y, [[Vector3(-0.82, 0, 0.02), -PI / 2.0], [Vector3(0.84, 0, 0.13), PI / 2.0]], Color(0.55, 0.4, 0.25))
+	var hero := Looks.make(g, Looks.player())
+	var isa := Looks.make(g, cast.isanta_look)
+	var em := Looks.make(g, cast.emanta_look)
+	em.position = Vector3(0.12, 0, -0.92)
+	_face(em, Vector3(-0.9, 0, 0.0))
+	em.play("Idle", 0.0)
+	for e: Array in [[hero, p.vasen], [isa, p.oikea]]:
+		var ch: Node3D = e[0]
+		var etu := Vector3(1, 0, 0) if ch == hero else Vector3(-1, 0, 0)
+		ch.play("Sitting_Idle", 0.0)
+		Pose.seat(ch, etu, e[1])
+		Pose.feet_to_floor(ch, 0.0, etu)
+	for i in 3:
+		await get_tree().process_frame
+	for e: Array in [[hero, p.vasen], [isa, p.oikea]]:
+		Pose.pakarat_pintaan(e[0], g, (e[1] as Vector3).y)
+		Pose.feet_to_floor(e[0], 0.0, Vector3(1, 0, 0) if e[0] == hero else Vector3(-1, 0, 0))
+		(e[0] as Node3D).refresh_pose()
+		# Kämmenet pöydälle lautasen kummallekin puolelle (hahmon avaruudessa -Z = pöytään päin).
+		var ch: Node3D = e[0]
+		var lautanen: Vector3 = ch.transform.affine_inverse() * (Vector3(-0.82, 0, 0.02) if ch == hero else Vector3(0.84, 0, 0.13))
+		for lr: String in ["_l", "_r"]:
+			var s := -1.0 if lr == "_l" else 1.0
+			var olka: Vector3 = ch.bone_position("upperarm" + lr)
+			var ranne := Vector3(lautanen.x + s * 0.2, float(p.pinta_y) - ch.position.y + 0.034, lautanen.z + 0.13)
+			ch.set_open_hand(lr, 0.7, true)
+			ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, ranne, Vector3(olka.x + s * 0.3, olka.y - 0.35, olka.z + 0.1))
+			ch.set_ik_orient("arm" + lr, Pose.palm_basis(ch, lr, Vector3(-0.25 * s, 0, -1), Vector3.DOWN), 1.0)
+		ch.refresh_pose()
+	_testikohta("talkooruoka")
+	var st := {"g": g, "tg": func(local: Vector3) -> Vector3: return g.to_global(local)}
+	_cam.current = true
+	_cam.fov = 46.0
+	_fade_to(0.0, 0.7)
+	# 1. Koko pöytä. Kysymyksen aikana puheikkuna peittää kuvan alaosan: katse alemmas, jotta kasvot jäävät sen yläpuolelle.
+	await _farm_move(st, Vector3(0.9, 1.75, 3.1), Vector3(0.45, 1.65, 2.6), Vector3(0, 0.95, -0.3), Vector3(-0.1, 1.0, -0.3), 2.6)
+	em.play("Idle_Talking", 0.3)
+	if kysy.is_valid():
+		await _farm_move(st, Vector3(0.45, 1.65, 2.6), Vector3(0.35, 1.6, 2.3), Vector3(-0.1, 1.0, -0.3), Vector3(-0.25, 0.8, -0.3), 0.9)
+		await kysy.call(em)
+	else:
+		_sub.text = "%s: \"%s\"" % [cast.emanta_name, rivi]  # tekstityksenä: pitkä kupla peittäisi emännän kasvot
+		Ilmeet.repliikki(em, rivi)
+		await _wait(maxf(3.5, rivi.length() * 0.055))
+		_sub.text = ""
+	em.play("Idle", 0.3)
+	await _wait(0.5)
+	await _end(done)
+
+
 ## Kaisuan / Altaan heinätalkoot (kaisua.gd legend kind "heina"): talkoopöytä pihalla pirtin edessä. Emäntä kauhoo
 ## lihakeittoa, pöydässä ruisleipä, voi, kahvipannu ja saunakaljat; isäntä nostaa pullon talkoomiehelle, ja kamera
 ## nousee pihan ja ladon ylle. door/yard maailmassa: pöytä pirtin oven ja pihan väliin, +Z kohti pihaa.
@@ -3758,45 +3886,11 @@ func maatila_talkoot(door: Vector3, yard: Vector3, ground: Callable, cast: Dicti
 		B.mesh(g, B.boxm(Vector3(2.0, 0.05, 0.3)), Vector3(0, 0.44, sz), wood)
 		for sx in [-0.85, 0.85]:
 			B.mesh(g, B.boxm(Vector3(0.06, 0.42, 0.2)), Vector3(sx, 0.21, sz), wood.darkened(0.2))
-	# Keittokattila (alumiini) ja keitto, höyry.
 	var y0 := top + 0.012
-	B.mesh(g, B.cyl(0.16, 0.15, 0.2, 20), Vector3(0.3, y0 + 0.1, -0.18), Color(0.75, 0.76, 0.78))
-	B.mesh(g, B.cyl(0.15, 0.15, 0.01, 20), Vector3(0.3, y0 + 0.18, -0.18), Color(0.62, 0.38, 0.18))
-	for k in 6:
-		var a := k * 1.1
-		B.mesh(g, B.boxm(Vector3(0.03, 0.02, 0.03)), Vector3(0.3 + cos(a) * 0.08, y0 + 0.19, -0.18 + sin(a) * 0.08),
-			Color(0.9, 0.55, 0.15) if k % 2 == 0 else Color(0.85, 0.8, 0.6))
-	for sx in [-1.0, 1.0]:
-		B.mesh(g, B.boxm(Vector3(0.05, 0.02, 0.02)), Vector3(0.3 + sx * 0.18, y0 + 0.17, -0.18), Color(0.2, 0.2, 0.2))
-	var steam := _soft_particles(Color(1, 1, 1, 0.5), 0.25)
-	steam.position = Vector3(0.3, y0 + 0.22, -0.18)
-	steam.amount = 18
-	steam.lifetime = 2.2
-	steam.direction = Vector3.UP
-	steam.spread = 15.0
-	steam.initial_velocity_min = 0.15
-	steam.initial_velocity_max = 0.3
-	steam.gravity = Vector3(0, 0.05, 0)
-	steam.scale_amount_min = 0.8
-	steam.scale_amount_max = 1.6
-	g.add_child(steam)
-	# Lautaset keittoineen, reikäleipä, voi, kahvipannu, pullat ja saunakaljat.
-	for p in [Vector3(-0.6, 0, 0.22), Vector3(-0.15, 0, 0.24), Vector3(0.6, 0, 0.22), Vector3(-0.7, 0, -0.22)]:
-		B.mesh(g, B.cyl(0.11, 0.08, 0.04, 18), p + Vector3(0, y0 + 0.02, 0), Color(0.96, 0.96, 0.94))
-		B.mesh(g, B.cyl(0.09, 0.09, 0.005, 18), p + Vector3(0, y0 + 0.035, 0), Color(0.62, 0.38, 0.18))
-		B.mesh(g, B.boxm(Vector3(0.015, 0.005, 0.16)), p + Vector3(0.14, y0 + 0.003, 0), Color(0.7, 0.7, 0.72))
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.035
-	ring.outer_radius = 0.14
-	var loaf := B.mesh(g, ring, Vector3(-0.25, y0 + 0.03, -0.2), Color(0.32, 0.2, 0.12))
-	loaf.scale = Vector3(1, 0.5, 1)
-	B.mesh(g, B.boxm(Vector3(0.3, 0.02, 0.2)), Vector3(-0.25, y0 + 0.01, -0.2), wood.lightened(0.15))
-	B.mesh(g, B.boxm(Vector3(0.09, 0.05, 0.06)), Vector3(0.0, y0 + 0.025, -0.25), Color(0.98, 0.9, 0.5))
-	B.mesh(g, B.cyl(0.07, 0.09, 0.18, 14), Vector3(0.75, y0 + 0.09, -0.2), Color(0.85, 0.85, 0.82))
-	B.mesh(g, B.cyl(0.0, 0.07, 0.06, 14), Vector3(0.75, y0 + 0.21, -0.2), Color(0.85, 0.85, 0.82))
-	B.tube(g, Vector3(0.82, y0 + 0.08, -0.2), Vector3(0.9, y0 + 0.17, -0.2), 0.012, Color(0.85, 0.85, 0.82))
-	for k in 5:
-		B.mesh(g, B.sphere(0.035, 8), Vector3(0.05 + k * 0.06, y0 + 0.03, 0.05), Color(0.8, 0.55, 0.25))
+	_talkooruoat(g, y0, [[Vector3(-0.6, 0, 0.22), 0.0], [Vector3(-0.15, 0, 0.24), 0.0], [Vector3(0.6, 0, 0.22), 0.0],
+		[Vector3(-0.7, 0, -0.22), 0.0]], wood)
+	if sun.light_energy < 0.35:  # illalla ja yöllä (V-636): myrskylyhty pöydällä ja valo pöydän ylle, muuten kohtaus on pimeä
+		_myrskylyhty(g, Vector3(-0.47, y0, -0.02))
 	# Kaljapullot: kolme korkattua pöydällä, maljan pullot käteen (_props).
 	var bottle := func(parent: Node3D, pos: Vector3) -> Node3D:
 		var bt := Juomat.tee("pullo:olvo", {"auki": true, "taso": 0.9})

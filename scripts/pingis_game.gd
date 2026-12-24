@@ -29,9 +29,9 @@ const X_ULOS := 6.2  # tätä kauemmas maahan lyöty pallo on ulkona
 const X_ALKU := 2.7
 const ROUNDS_TO_WIN := 2
 const HIT_WORDS := ["PLOK!", "PONK!", "TÖK!", "PLÄK!", "KLONK!"]
-const SANTTU_INTRO := ["Pihapingis on mun laji. Superhost mailassakin!", "Tällä nurmella ei oo vielä kukaan voittanu.",
+const SANTTU_INTRO := ["Pihapingis on mun laji. Vuokraisäntä voittaa aina!", "Tällä nurmella ei oo vielä kukaan voittanu.",
 	"Katotaan, mitä kaupunkilainen osaa.", "Häviäjä lämmittää saunan!"]
-const SANTTU_ROUND_WIN := ["Heh, kotikenttäetu!", "Tuo oli Airbnb-tason palvelu.", "Viides vuosi Superhostina, eikä pihapeleissä hävitä.",
+const SANTTU_ROUND_WIN := ["Heh, kotikenttäetu!", "Se kuulu vuokraan!", "Viides vuosi vuokraisäntänä, eikä pihapeleissä hävitä.",
 	"Mitäs nyt?"]
 const SANTTU_ROUND_LOSE := ["Perkele!", "Tuuripallo.", "No huh.", "Aurinko paisto silmiin!", "Mäntyyn osu, eikö?"]
 const SANTTU_WIN := ["Pihapingismestari Neittävältä!", "Tuu uuestaan, harjottelet vähän."]

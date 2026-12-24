@@ -1,5 +1,5 @@
 extends Node3D
-## Mökin sisätila (Airbnb-ilmoituksen kuvien mukaan, noin 1,5x mitoitettuna pelattavuuden vuoksi): avokeittiö ja
+## Mökin sisätila (vuokrailmoituksen kuvien mukaan, noin 1,5x mitoitettuna pelattavuuden vuoksi): avokeittiö ja
 ## ruokailutila (pitkä pöytä penkkeineen, vuodesohvat, TV, kivitakka), makuuhuone violetteine kerrossänkyineen, kylpyhuone suihkuineen
 ## ja sisäsauna sekä Santun PA-laitteet (kaiuttimet jalustoilla, mikseri pöydän päässä, pääte lattialla). Erillinen tasku kuten kaupan sisätila: kuistin ovelta sisään (main.gd _enter_mokki), kävely
 ## player_walker.gd:llä ylhäältä kuvattuna, katto pois. Toiminnot ilmoitetaan acted-signaalilla (tilavaikutukset
@@ -65,7 +65,7 @@ const SANTTU_IN_LINES := [
 	"Sisäsauna on sähköllä... ei kun puulla. Savusauna pihalla on se oikea.",
 	"Takka vetää hyvin, kunhan muistaa avata pellin.",
 	"Vesi ja sähkö on, mitä muuta ihminen tarvii?",
-	"Superhost, viides vuosi. Arvosteluja ei vielä yhtään, mutta tulee, tulee.",
+	"Viides vuosi vuokraisäntänä. Vieraskirja on vielä tyhjä, mutta täyttyy se.",
 	"PA-kamat on vanhoilta keikoilta. Pääte päälle viimeisenä, muista se.",
 ]
 const SANTTU_PA_LINES := [
