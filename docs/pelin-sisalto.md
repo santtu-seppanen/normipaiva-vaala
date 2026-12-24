@@ -386,7 +386,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   kulki tätä tietä vuonna 1819"). Taululla (E, selvin päin) pelaaja kuvittelee kyydin: vuosi 1819, ja hän on
   postimestarin apulainen, joka ohjaa keisarin kiesejä 420 m metsätietä Oulujärven rantaan. Oma lavastus (ei
   nykyajan taloja): suomenhevonen luokkivaljaissa, punapyöräiset kiesit, keisari vihreässä univormussa ja
-  kaksikolkkahatussa, kuusikkoa, virstanpylväät, heinälato ja kumartavia kyläläisiä. Vasen/oikea ohjaa, eteen hoputtaa,
+  kaksikolkkahatussa. Tie kulkee sekametsän halki (`keisarin_maisema.gd`): urat ja keskinurmi, ojat, purot kapulasiltojen
+  alla, varvikkoa, kiviä, virstanpylväät, niitty latoineen ja kumartavine kyläläisineen, ja perillä hiekkaranta, laituri ja
+  tervavene tynnyreineen. Vasen/oikea ohjaa, eteen hoputtaa,
   taakse pidättää. Kuopat, kannot ja kivet (26 riviä, viisi kaistaa) väistetään: pyörän osuma kallistaa kiesejä ja vie
   keisarin mukavuutta, kannon tai kiven eteen hevonen pysähtyy, ojan reunalla ajaminen kaataa kyydin. Hevonen
   kiihdyttää itsestään, kolme kurakohtaa hidastaa ja kaksi kapulasiltaa ylitetään hiljaa (yli 3,7 m/s kapulat

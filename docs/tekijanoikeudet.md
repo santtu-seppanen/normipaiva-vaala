@@ -216,8 +216,8 @@ ei valmiita malleja tai kuvia. Runonlaulun sanoja tai sävelmää ei esitetä (l
 (valmistuminen 1836, juhlien vieraat) ovat tietoja lähteistä (ancient-history-sites.com, Visit Kajaani), ei lainattua
 tekstiä; illallisten kulku ja infotaulu ovat keksittyjä.
 
-Keisarin kyyti (`keisarin_kyyti_game.gd`): hevonen, valjaat, kiesit, asut, metsä, sillat ja ranta on rakennettu
-koodilla, ei valmiita malleja tai kuvia. Tien nimi ja linjaus ovat OpenStreetMapista (© OpenStreetMapin tekijät,
+Keisarin kyyti (`keisarin_kyyti_game.gd`, `keisarin_maisema.gd`, `hevonen.gd`): hevonen, valjaat, kiesit, asut, maasto,
+sillat ja ranta on rakennettu koodilla, puut ovat pelin omia (`forest.gd`), ei valmiita malleja tai kuvia. Tien nimi ja linjaus ovat OpenStreetMapista (© OpenStreetMapin tekijät,
 ODbL). Historiatiedot (1600-luvun yhteystie, Aleksanteri I:n matka 1819) ovat tietoja lähteistä (Pohjois-Pohjanmaan
 liiton kulttuuriympäristöselvitys, Vaalan kunnan Aleksanteri-selostus), ei lainattua tekstiä; kärrypeli, kiesit,
 hahmot ja muistotaulu ovat keksittyjä.
