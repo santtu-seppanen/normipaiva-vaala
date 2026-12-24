@@ -235,6 +235,12 @@ static func solve(ch: Node3D, lr: String, radius: float, opts := {}, adj := {}) 
 			var par: Transform3D = Transform3D() if j == 0 else gs[j - 1]
 			var loc: Transform3D = par.affine_inverse() * (gs[j] as Transform3D)
 			rots[chain[j]] = loc.basis.orthonormalized().get_rotation_quaternion()
+	# Nivelten rajoihin jo ratkaisussa (tangon otteessa keskinivelet ojentuivat 1-6° yli): set_grip ei joudu rajaamaan
+	# (NIVELRAJA), ja sovitus (fit) mittaa samaa otetta, joka näkyy.
+	var nfr: Dictionary = frs if not frs.is_empty() else Nivelet.frames(ch)  # sivuava on jo hakenut kehykset
+	for i: int in rots:
+		if nfr.has(i):
+			rots[i] = Nivelet.clamp_rot(nfr[i], rots[i])
 	var yv := -up if bool(opts.get("flip", false)) else up
 	var zv := (n - yv * n.dot(yv)).normalized()
 	var xv := yv.cross(zv).normalized()

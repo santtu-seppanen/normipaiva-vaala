@@ -539,7 +539,7 @@ alkaen ja joka kuvassa: yläosa piilossa => laput näkyvissä), `TUPSU peitto` (
 irti 0), `TUPSU kiinnitys` (helmi vs. CPU-skinnaus alle 0,2 mm), `TUPSU tila` (propellit: molemmat vähintään
 1,5 kierrosta/s vastakkaisiin suuntiin; samaan suuntaan: sama etumerkki), `TUPSU ruudunpäivitys` (synteettinen säännöllinen
 heilunta 1,2 Hz / 14 mm, vain lapun kartio esteenä, ajettuna 30, 60 ja 144 Hz:n ruuduin: keskikulman ero enintään 15 % tai 1°), `TUPSU rako` (iho ja käärme ei negatiivinen), `TUPSU hyllyntä paikallaan`
-(tanssi pysäytetty: vaihtelu alle 0,5 mm), `RIISU kädet` (ranne 12–70 mm selän pinnasta solmun aikana, ei käden
+(tanssi pysäytetty: vaihtelu alle 0,5 mm), `RIISU kädet` (kämmenen keskikohta lähimmillään 12–70 mm vartalon pinnasta solmun aikana, Lapimenot-kappaleista, ei käden
 läpimenoja `Lapimenot.mittaa`), `RIISU käärme` (keskiosa alle 0,3 m niskasta, runko yli 0,75 m:n korkeudella) ja
 `RIISU rekvisiitta` (yläosa laskeutunut lavalle 0,1–0,5 m etureunasta). Video: `KAARME_VIDEO=1 KAARME_RIISU=3
 GODOT_AIKARAJA=1200 tools/testit/aja.sh --video scene kaarmetanssi` (riisuminen 3 s:n kohdalla, kamera vaiheiden
@@ -554,6 +554,23 @@ ajosta toiseen (30–54 ja 38–88 mm) tanssijan satunnaisen lepoasennon vaiheen
 muutos ei muuttanut tanssia (vanha ja uusi koodi rinnakkain kolmella vaiheella: samat luvut 0,1 mm:n tarkkuudella).
 Kiinteät pisteet lasketaan mukaan, ja syvyys on karkea (V-303): se on regressioraja, ei ihon läpimeno.
 
+`tools/testit/tanssi_studio.tscn` (docs/tanssi.md): lavaesityksen koreografia ilman baaria (Tiffany ja käärme lavalla
+tangon edessä, oma kello). `tools/testit/aja.sh --kiintea tscn tools/testit/tanssi_studio.tscn [--alku=0] [--loppu=50]
+[--vali=0.5] [--kulma=edesta|sivulta|34|takaa] [--riisu=<s>]` ottaa kuvat tasavälein ja mittaa joka ruudusta: ranteen
+kiihtyvyyden huiput (`STUDIO nykiminen`, TESTI VIKA yli rajan), nivelrajat, kehon läpimenokorjaukset, jalkapohjien
+liukuman ja tankokävelyn tukijalan liikkeen (`STUDIO tankokävely: tukijalan suurin liike`). `--video` (ja `aja.sh
+--video`) tekee videon, kamera kiertää. `--ohjelma=kabinetti` tanssii kabinetin tanssivaiheen ohjelman ilman käärmettä.
+Nykäyksistä tulostetaan 12 suurinta. Muuttujat `STUDIO_JALJITA=t0,t1` (ruutukohtainen jälki; lukee luut kesken
+ruudun ja muuttaa tuloksia), `STUDIO_KASI`, `STUDIO_LAPIMITTA`, `LAPIMENOT_LOKI=1`.
+
+`tools/testit/tanko_temppu.tscn` (docs/tanssi.md): amatööri-illan tankoesitys alusta loppuun. Kaksi ensimmäistä liikettä
+ajallaan (kävelyssä lasso kuvaksi: `lasso`, `lasso_edesta`, `lasso_sivulta`, läpimenot), kolmas tahallaan ohi:
+vahinkotemppu kuvina `temppu_<s>` (potku, kärrynpyörä, risti, pudotus, poseeraus) ja rististä `temppu_2.00_*` ja
+`temppu_3.60_*` (edestä, sivulta, takaa, ylhäältä, haara), kiinteät läpimenot (`Asento.solids`) joka kohdassa, ranteiden
+kiihtyvyys hahmon avaruudessa (TESTI VIKA yli 150 m/s²), nivelrajat (`NIVEL_LOKI=1`) ja lopputila (ote, liike,
+juomarahat, pystyssä). Lopuksi loput liikkeet ajallaan kumarrukseen (`TEMPPU jatko`-rivit vaiheittain). `--video`
+tekee koko esityksestä videon. `TEMPPU_JALJ=1` tulostaa käsien paikat tempun alusta.
+
 `--scene=kaarme_kuristus` (moduuli `tools/testit/kaarme_kuristus.gd`): Maken kuristus Titty Twisterissä alusta loppuun:
 1 laukaisuehdot (klo, päivä, busy, tanko, ajastin, sammumissuoja), 2 ennakko ja kierre (`KUR siirtymä`- ja `KUR kierre`
 -rivit: ihon läpimeno enintään 5 mm paistetusta verkosta `pyyttoni.gd syvyys_iho`, kierroksia vähintään 1, venymä,
@@ -564,7 +581,9 @@ riisumisen (`KUR kesken riisumisen` -rivit: solmulla keskeytetty riisuminen peru
 yläosa heitetään lavalle ja laput näkyvät, kädet palaavat alle 2,5 m/s, kierteet takaisin kyynärvarsille, joka ruudussa
 yläosa piilossa => laput näkyvissä; kuvat `_kur_riisu_<solmu|kadessa>_<ennen|paluu|jalkeen>`), 9 kabinetti
 (`kabinetti_show.gd`): kaikki yhdeksän vaihetta pysäytetään (`test_pysayta`), ja joka vaiheessa kuva ja lähikuvat
-(`_kur_show_<vaihe>*`), `Asento.solids` molemmille ja `seat_report` istujalle; kämmenen rako yläpuuhun (`KUR selkänoja`)
+(`_kur_show_<vaihe>*`), `Asento.solids` molemmille ja `seat_report` istujalle; tanssivaiheesta (tanssikeho) koko
+vaiheen ajan ranteiden kiihtyvyys hahmon avaruudessa (enintään 150 m/s²) ja läpimenot puolen iskun välein
+(`KUR tanssi`, `_tanssi_seuranta`); kämmenen rako yläpuuhun (`KUR selkänoja`)
 ja käsinojiin (`KUR käsinoja`) −4…25 mm, yläosa kädessä ja laput näkyvissä, yläosa istujan päässä (`KUR hattu`),
 tupsut (`KUR tupsut`: propelleina vähintään 1,5 kierrosta/s vastakkaisiin suuntiin, sitten samaan suuntaan, lappujen
 peitto `coverage` marginaali vähintään 9,5 mm, läpimenot), poskisuukon ihon rako 5–30 mm, valinnan näppäinohje asetuksista, "jää" (VARATTU, musta alateksti, kello +60, legenda,
@@ -575,7 +594,8 @@ lasketaan myös (vahti korjaa asun joka ruudulla, rikkeeksi lasketaan vain ruutu
 riville `KABINETTI SISÄLTÖVAHTI`). Kabinetin hahmojen nivelrajan rajaus (`Nivelet._logged`) on vika.
 Kuvat `<polku>_kur_*.png` (noin 75). Ympäristö: `KUR_OSAT=2,5` ajaa vain osat,
 `KURISTUS_VIDEO=1 tools/testit/aja.sh --video scene kaarme_kuristus` tekee videon hälytyksestä pelastukseen ja kabinetin
-loppuun ("jää") botin pelaamana; sisältövahti on päällä myös videossa.
+loppuun ("jää") botin pelaamana; sisältövahti on päällä myös videossa. `KURISTUS_VIDEO=kabinetti` videoi vain kabinetin
+esityksen.
 Käärmeen kierre: kaulan, hiusten, hartioiden ja rinnan pinta mitataan kerran paistetusta verkosta kulma- ja korkeustauluihin
 (`pyyttoni.gd _mittaa_kaula`, noin 80 ms), joissa putken säde on mukana; kierre on venymätön spiraali, joka sulkeutuu ja kuoriutuu.
 `KAARME_LOKI=1` tulostaa taulut.
