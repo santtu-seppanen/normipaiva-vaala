@@ -16,6 +16,7 @@ extends Node3D
 ## legendaarisia hetkiä. main.gd kuuntelee signaalit ja vaihtaa pelaajan koneen rattiin ja pois.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Tila := preload("res://scripts/kaisua_tila.gd")
@@ -289,7 +290,7 @@ func _build_yard_rest() -> void:
 	_place(sign_root, site.sign[0], site.sign[1])
 	for sx in [-0.7, 0.7]:
 		B.mesh(sign_root, B.boxm(Vector3(0.1, 1.9, 0.1)), Vector3(sx, 0.95, 0), Color(0.4, 0.3, 0.2))
-	var plate := B.sign_plate(sign_root, site.sign_text, Color(0.16, 0.3, 0.18), Color(0.96, 0.94, 0.86), 0.36, 72, Color(0.9, 0.86, 0.75))
+	var plate := B.sign_plate(sign_root, site.sign_text, Color(0.16, 0.3, 0.18), Color(0.96, 0.94, 0.86), 0.36, 72, Color(0.9, 0.86, 0.75), "funkis", {"laji": Kyltit.PUU})
 	plate.position = Vector3(0, 1.55, 0)
 	var sub := B.sign_plate(sign_root, site.sign_sub, Color(0.95, 0.94, 0.9), Color(0.1, 0.1, 0.1), 0.16, 34, Color(0.3, 0.3, 0.3))
 	sub.position = Vector3(0, 1.12, 0)
@@ -1810,7 +1811,7 @@ func _build_naapuri() -> void:
 	add_child(post)
 	_place(post, (site.naapuri.drop as Vector3) + Vector3(-2.2, 0, -2.0), PI * 0.6)
 	B.mesh(post, B.boxm(Vector3(0.1, 1.5, 0.1)), Vector3(0, 0.75, 0), Color(0.4, 0.3, 0.2))
-	var plate := B.sign_plate(post, "PAALIT TÄHÄN", Color(0.88, 0.84, 0.74), Color(0.25, 0.12, 0.08), 0.2, 36, Color(0.45, 0.35, 0.25))
+	var plate := B.sign_plate(post, "PAALIT TÄHÄN", Color(0.88, 0.84, 0.74), Color(0.25, 0.12, 0.08), 0.2, 36, Color(0.45, 0.35, 0.25), "tussi", {"laji": Kyltit.PUU, "kuluma": 0.8})
 	plate.position = Vector3(0, 1.3, 0.06)
 	var t2 := Time.get_ticks_usec()
 	var old := Koneet.paali(self)

@@ -5,6 +5,7 @@ extends Node3D
 ## Paikallinen -Z = joki ja Hourunkosken kosket (takaseinä), +Z = tie ja parkki (kamera). Kivi on rannalla (x 4).
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -177,7 +178,7 @@ func _build() -> void:
 	add_child(body)
 	# Hanhikiven laatta (kyltti kiven edessä).
 	B.sign_pole(self, Vector3(sx, 0, sz + 1.45), 0.5)
-	var stone_plate := B.sign_plate(self, "HANHIKIVI\nsanotaan: rajakivi", Color(0.88, 0.86, 0.8), Color(0.12, 0.12, 0.16), 0.3, 64, Color(0.4, 0.4, 0.42))
+	var stone_plate := B.sign_plate(self, "HANHIKIVI\nsanotaan: rajakivi", Color(0.88, 0.86, 0.8), Color(0.12, 0.12, 0.16), 0.3, 64, Color(0.4, 0.4, 0.42), "virallinen", {"laji": Kyltit.EMALI, "otsikko": true})
 	stone_plate.position = Vector3(sx, 0.62, sz + 1.5)
 	stone_plate.rotation.x = -0.45  # kallistettu taaksepäin kuin opastaulu: luettavissa ylhäältä
 	# Koskipuiston opaskyltti: huhu rajakivestä (vihje 2).

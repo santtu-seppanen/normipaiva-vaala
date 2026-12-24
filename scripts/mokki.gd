@@ -12,6 +12,7 @@ extends Node3D
 
 const Puupinta := preload("res://scripts/puupinta.gd")
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Huussi := preload("res://scripts/huussi.gd")
 const Savustin := preload("res://scripts/savustin.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
@@ -522,17 +523,10 @@ func _build_salminen_beach() -> void:
 	sign.rotation.y = atan2(-d.x, -d.y)  # teksti maalle päin
 	add_child(sign)
 	for x in [-1.3, 1.3]:
-		B.mesh(sign, B.cyl(0.06, 0.06, 2.4, 8), Vector3(x, 1.2, 0), Color(0.4, 0.3, 0.2))
-	B.mesh(sign, B.boxm(Vector3(3.3, 1.1, 0.06)), Vector3(0, 2.0, 0), Color(0.93, 0.93, 0.9))  # valkoinen reunus
-	B.mesh(sign, B.boxm(Vector3(3.2, 1.0, 0.08)), Vector3(0, 2.0, 0), Color(0.1, 0.3, 0.6))
-	for puoli: float in [0.0, PI]:  # teksti myös järvelle päin: välianimaatio kuvaa rantaa vedestä
-		var zp := 0.045 if puoli == 0.0 else -0.045
-		var isot := B.label(sign, "SALMINEN", Vector3(0, 2.22, zp), 56, Color(1, 1, 1))
-		var ala := B.label(sign, "maailman paras uimaranta", Vector3(0, 1.8, zp), 21, Color(1.0, 0.9, 0.4))
-		for l: Label3D in [isot, ala]:
-			l.double_sided = false
-			l.rotation.y = puoli
-			l.outline_size = 0
+		B.mesh(sign, B.cyl(0.06, 0.06, 2.6, 8), Vector3(x, 1.3, 0), Color(0.4, 0.3, 0.2))
+	# Maalattu puukyltti, teksti myös järvelle päin: välianimaatio kuvaa rantaa vedestä.
+	Kyltit.levy(sign, "SALMINEN\nmaailman paras uimaranta", Color(0.1, 0.3, 0.6), Color(0.97, 0.97, 0.94), {"laji": Kyltit.PUU,
+		"fontti": "cooper", "font": 44, "lev": 3.2, "otsikko": true, "kuluma": 0.6, "paksuus": 0.06}).position = Vector3(0, 2.0, 0)
 	# Penkki rannan reunalla.
 	var bp := q - d * 4.0 - side * 1.0
 	var bench := Node3D.new()
@@ -2460,7 +2454,7 @@ func _build_cottage() -> void:
 		B.mesh(body, B.boxm(Vector3(0.5, 0.04, 0.06)), table + Vector3(0, 0.05, 0), table_col.darkened(0.2), Vector3(0, ya, 0))
 	# Nimikyltti kuistilla.
 	var plate := B.sign_plate(body, "MÖKKI PAAPELI", Color(0.36, 0.2, 0.1), Color(0.98, 0.95, 0.86), 0.2, 34,
-		Color(0.3, 0.18, 0.1), "Helvetica Neue")
+		Color(0.3, 0.18, 0.1), "cooper", {"laji": Kyltit.PUU, "kuluma": 0.6})
 	plate.position = Vector3(0, found_h + wall_h - 0.15, -d / 2.0 - 0.06)
 	plate.rotation.y = PI
 	# Mopon avaimet kuistin seinän naulassa penkin yllä (#166: näytöksessä 1 yöllä varastettavissa, AVAIN_NAULA).
@@ -3042,7 +3036,7 @@ func _build_hunt_spot() -> void:
 	B.mesh(stand, B.boxm(Vector3(1.1, 0.08, 0.9)), Vector3(0, 1.1, 0), wood.lightened(0.08))
 	var sign := B.sign_pole(self, HUNT_LOCAL + Vector3(1.4, 0, 1.0), 1.5)
 	var plate := B.sign_plate(sign, "RIISTAPOLKU", Color(0.32, 0.24, 0.14), Color(0.92, 0.88, 0.78), 0.18, 26,
-		Color(0.3, 0.18, 0.1), "Helvetica Neue")
+		Color(0.3, 0.18, 0.1), "funkis", {"laji": Kyltit.PUU, "kuluma": 0.7})
 	plate.position.y = 1.3
 
 
@@ -3228,7 +3222,7 @@ func _build_terva_site() -> void:
 	B.mesh(props, B.cyl(0.262, 0.262, 0.03, 14), Vector3(2.15, ty.tynnyri + 0.16, -0.1), Color(0.18, 0.18, 0.2))
 	B.mesh(props, B.cyl(0.22, 0.22, 0.01, 14), Vector3(2.15, ty.tynnyri + 0.255, -0.1), Color(0.04, 0.03, 0.02))
 	var sign_post := B.sign_pole(props, Vector3(-2.4, ty.kyltti, 2.6), 1.3)
-	var plate := B.sign_plate(sign_post, "TERVAHAUTA", Color(0.22, 0.16, 0.1), Color(0.95, 0.85, 0.6), 0.16, 32, Color(0.5, 0.36, 0.2))
+	var plate := B.sign_plate(sign_post, "TERVAHAUTA", Color(0.22, 0.16, 0.1), Color(0.95, 0.85, 0.6), 0.16, 32, Color(0.5, 0.36, 0.2), "funkis", {"laji": Kyltit.PUU, "kuluma": 0.8})
 	plate.position = Vector3(0, 1.4, 0)  # tolpan nenässä: tolppa ei ole tekstin edessä kummastakaan suunnasta
 	# Poltettu hauta: painunut musta kasa, hiiltyneitä kantoja ja täysi tynnyri kannella.
 	var rest := Node3D.new()

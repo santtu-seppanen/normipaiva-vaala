@@ -12,6 +12,7 @@ extends RefCounted
 ## julkisivu z = 0 katsoo -z:aan (Vaalantielle ja Laskumieheen). Pohjan länsikulma ORIGIN.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 
 const ORIGIN := Vector2(8171.3, -5918.9)  # OSM-pohjan länsikulma (pelin kehyksessä)
 const AX := Vector2(0.8129, -0.5824)      # x: Vaalantien suunta
@@ -275,7 +276,7 @@ static func _yard(v: Node3D, root: Node3D) -> void:
 	# Kyltti VAALA KUNNANTALO VAALANTIE 14 kunnanvaakunoin (Ylen kuva): valkoinen levy kahdella tolpalla.
 	var sp := Vector3(24.0, gy.call(24.0, -12.5), -12.5)
 	var sign := B.sign_plate(root, "VAALA\nKUNNANTALO\nVAALANTIE 14", Color(0.95, 0.95, 0.93), Color(0.08, 0.08, 0.15), 0.32, 46,
-		Color(0.6, 0.6, 0.62), "Georgia")
+		Color(0.6, 0.6, 0.62), "antiikva", {"laji": Kyltit.EMALI, "otsikko": true})
 	sign.position = sp + Vector3(0, 1.6, 0)
 	sign.rotation.y = PI  # teksti tielle (-z)
 	var sw: float = sign.get_meta("width")

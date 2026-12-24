@@ -5,6 +5,7 @@ extends Node3D
 ## Paikallinen -Z = Oulujärvi (takaseinä), +Z = tie ja parkki (kamera). Kirkko on x -3, hautausmaa x 3..13.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -235,7 +236,7 @@ func _build() -> void:
 		B.mesh(self, B.sphere(0.3, 6), fj + Vector3(-1.6, 0.14, -0.9 + i * 0.45), Color(0.5, 0.5, 0.52)).scale = Vector3(0.8, 0.55, 1.0)
 		B.mesh(self, B.sphere(0.3, 6), fj + Vector3(1.6, 0.14, -0.9 + i * 0.45), Color(0.46, 0.46, 0.5)).scale = Vector3(0.8, 0.55, 1.0)
 	B.sign_pole(self, fj + Vector3(2.4, 0, 1.0), 1.0)
-	var fj_sign := B.sign_plate(self, "KIVIJALKKA\nSanotaan: ensimmäinen kirkko 1559", Color(0.95, 0.93, 0.82), Color(0.1, 0.2, 0.3), 0.22, 26, Color(0.15, 0.25, 0.45))
+	var fj_sign := B.sign_plate(self, "KIVIJALKKA\nSanotaan: ensimmäinen kirkko 1559", Color(0.95, 0.93, 0.82), Color(0.1, 0.2, 0.3), 0.22, 26, Color(0.15, 0.25, 0.45), "funkis", {"laji": Kyltit.EMALI, "otsikko": true})
 	fj_sign.position = fj + Vector3(2.4, 1.0, 1.0)
 	_candle = Node3D.new()
 	_candle.position = fj + Vector3(0, 0.2, 0)

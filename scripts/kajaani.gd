@@ -21,6 +21,8 @@ const Pose := preload("res://scripts/pose.gd")
 const OnFoot := preload("res://scripts/on_foot.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Train := preload("res://scripts/train.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
+const Merkit := preload("res://scripts/liikennemerkit.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Atm := preload("res://scripts/atm.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -316,61 +318,63 @@ const BUILDING_LOOKS := {
 ## oven ja E-paikan siirto kyltistä seinän suunnassa (kyltti oven pielessä), "ovi_vari" ja "ovi_otsa" oven kehys ja nauha,
 ## "vapaa": true = siirtoa ei rajata 1,5 m:iin seinän päästä, tyylit "ovi" (pelkkä ovi, "leveys") ja "ikkuna"
 ## (näyteikkuna kohtaan x, "leveys") sekä "lasiruudukko" (yläkerran lasiseinä betoniruudukossa koko seinälle)}.
+## "tyyppi" (docs/kyltit.md): "valo" valomainoskotelo, "irto" irtokirjaimet suoraan seinässä ("levy": true = pohjalevyn päällä),
+## muuten kilpi, jonka pinta on "laji" (kyltit.gd PELTI, EMALI, PUU ...). "fontti" kyltit.gd FONTIT.
 const FACADE_SIGNS := {
 	# Kaupungintalo: punainen sisäänkäyntikatos, jonka otsassa valkoiset kirjaimet KAUPUNGINTALO (KajaaniTownHall.jpg 2011,
 	# City_Hall_Pohjolankatu_13_Kajaani_20210623.jpg 2021).
-	571430612: [{"text": "KAUPUNGINTALO", "bg": Color(0.72, 0.12, 0.11), "fg": Color(0.97, 0.97, 0.95), "reuna": Color(0.72, 0.12, 0.11),
+	571430612: [{"text": "KAUPUNGINTALO", "tyyppi": "irto", "fontti": "funkis", "bg": Color(0.72, 0.12, 0.11), "fg": Color(0.97, 0.97, 0.95), "reuna": Color(0.72, 0.12, 0.11),
 		"katu": "Pohjolankatu", "y": 3.3, "koko": 0.42, "font": 90, "katos": true}],
-	37901713: [{"text": "SEURAHUONE", "bg": Color(0.55, 0.08, 0.1), "fg": Color(1.0, 0.92, 0.7), "katu": "Kauppakatu", "y": 3.72, "koko": 0.5, "font": 90}],
+	37901713: [{"text": "SEURAHUONE", "tyyppi": "irto", "fontti": "antiikva", "levy": true, "bg": Color(0.55, 0.08, 0.1), "fg": Color(1.0, 0.92, 0.7), "katu": "Kauppakatu", "y": 3.72, "koko": 0.5, "font": 90}],
 	# Valjus 1989 kuvan mukaan: sininen "hotelli VALJUS" räystäällä, pystykyltti APTEEKKI, otsalaudoissa punaiset
 	# "Vaatehuone" ja "APTEEKKI", toisen kerroksen markiiseissa ROSIS CLUB.
 	706391238: [
-		{"text": "hotelli VALJUS", "bg": Color(0.86, 0.87, 0.86), "fg": Color(0.12, 0.25, 0.62), "style": "katto", "katu": "Kauppakatu", "x": 7.0},
-		{"text": "APTEEKKI", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.8, 0.1, 0.1), "style": "pysty", "katu": "Kauppakatu", "x": 3.0},
-		{"text": "Vaatehuone", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.8, 0.1, 0.1), "katu": "Kauppakatu", "x": -9.0, "y": 3.0, "koko": 0.6, "font": 130},
-		{"text": "APTEEKKI", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.8, 0.1, 0.1), "katu": "Kauppakatu", "x": 5.0, "y": 3.0, "koko": 0.55, "font": 110},
+		{"text": "hotelli VALJUS", "tyyppi": "valo", "fontti": "funkis", "bg": Color(0.86, 0.87, 0.86), "fg": Color(0.12, 0.25, 0.62), "style": "katto", "katu": "Kauppakatu", "x": 7.0},
+		{"text": "APTEEKKI", "tyyppi": "valo", "fontti": "funkis", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.8, 0.1, 0.1), "style": "pysty", "katu": "Kauppakatu", "x": 3.0},
+		{"text": "Vaatehuone", "tyyppi": "irto", "fontti": "cooper", "levy": true, "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.8, 0.1, 0.1), "katu": "Kauppakatu", "x": -9.0, "y": 3.0, "koko": 0.6, "font": 130},
+		{"text": "APTEEKKI", "tyyppi": "irto", "fontti": "funkis", "levy": true, "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.8, 0.1, 0.1), "katu": "Kauppakatu", "x": 5.0, "y": 3.0, "koko": 0.55, "font": 110},
 		{"text": "ROSIS CLUB", "bg": Color(0.06, 0.06, 0.07), "fg": Color(0.97, 0.97, 0.97), "katu": "Kauppakatu", "x": -2.0, "y": 6.75, "koko": 0.4, "font": 80},
 	],
-	233176822: [{"text": "WUOREN KIRJAKAUPPA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "y": 3.0, "koko": 0.6, "font": 120}],
+	233176822: [{"text": "WUOREN KIRJAKAUPPA", "tyyppi": "irto", "fontti": "antiikva", "levy": true, "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "y": 3.0, "koko": 0.6, "font": 120}],
 	# Kauppakatu 26 (kuva Suutari 1989): INSTRUMENTARIUM-optiikan punaiset kirjaimet otsassa talon kaakkoispäässä.
 	# Suutari-talon kyltit ovat sen naapurissa (-26).
 	37901712: [
-		{"text": "INSTRUMENTARIUM", "bg": Color(0.95, 0.95, 0.93), "fg": Color(0.8, 0.12, 0.12), "katu": "Kauppakatu", "x": -12.0, "y": 3.4,
+		{"text": "INSTRUMENTARIUM", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.95, 0.95, 0.93), "fg": Color(0.8, 0.12, 0.12), "katu": "Kauppakatu", "x": -12.0, "y": 3.4,
 			"koko": 0.45, "font": 90},
 	],
 	# Anttila (kuvat 2008–2014): punaiset ANTTILA-kirjaimet torin puolella, A-logo katolla. 90-luvun kyltin asu arvio.
 	232553552: [
-		{"text": "ANTTILA", "bg": Color(0.82, 0.84, 0.86), "fg": Color(0.82, 0.08, 0.1), "katu": "Lönnrotinkatu", "y": 5.0, "koko": 1.3, "font": 240},
-		{"text": "A", "bg": Color(0.82, 0.08, 0.1), "fg": Color(0.98, 0.98, 0.98), "style": "katto", "katu": "Lönnrotinkatu", "x": 12.0},
+		{"text": "ANTTILA", "tyyppi": "irto", "fontti": "lihava", "bg": Color(0.82, 0.84, 0.86), "fg": Color(0.82, 0.08, 0.1), "katu": "Lönnrotinkatu", "y": 5.0, "koko": 1.3, "font": 240},
+		{"text": "A", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.82, 0.08, 0.1), "fg": Color(0.98, 0.98, 0.98), "style": "katto", "katu": "Lönnrotinkatu", "x": 12.0},
 	],
 	# Pääkirjasto, jonka salissa toimi Kino Kalevala 1986–1998.
 	121529266: [
-		{"text": "KAJAANIN KAUPUNGINKIRJASTO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.15, 0.15, 0.18), "y": 2.8, "maasta": true, "koko": 0.6, "font": 100},
-		{"text": "KINO KALEVALA", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "x": 6.5, "y": 2.8, "maasta": true, "koko": 0.5, "font": 100,
+		{"text": "KAJAANIN KAUPUNGINKIRJASTO", "tyyppi": "irto", "fontti": "funkis", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.15, 0.15, 0.18), "y": 2.8, "maasta": true, "koko": 0.6, "font": 100},
+		{"text": "KINO KALEVALA", "tyyppi": "valo", "fontti": "funkis", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "x": 6.5, "y": 2.8, "maasta": true, "koko": 0.5, "font": 100,
 			"spot": "kino", "spot_text": "[E] Kino Kalevala: elokuvakerhon ilta (18–23)"},
 	],
 	# Kajaanin jäähalli (1989, Kuntokatu 13): kyltti oven yllä ja E-paikka (jäänhoitaja Hokin erätauolla, #109, jaahalli_game.gd).
-	828196483: [{"text": "KAJAANIN JÄÄHALLI", "bg": Color(0.12, 0.25, 0.6), "fg": Color(0.98, 0.98, 0.96), "y": 3.4, "maasta": true, "koko": 0.6,
+	828196483: [{"text": "KAJAANIN JÄÄHALLI", "tyyppi": "irto", "fontti": "lihava", "levy": true, "bg": Color(0.12, 0.25, 0.6), "fg": Color(0.98, 0.98, 0.96), "y": 3.4, "maasta": true, "koko": 0.6,
 		"font": 110, "spot": "jaahalli", "spot_text": "[E] Jäähalli: Hokin kotiottelu, Kauko etsii erätauolle apukuskia (18–22)"}],
 	# Kansanpirtti on rinteessä: kyltti maanpinnasta (talon alareunasta mitattuna se jäi maan alle).
-	670307938: [{"text": "KINO SISU", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "y": 2.9, "maasta": true, "koko": 0.6,
+	670307938: [{"text": "KINO SISU", "tyyppi": "valo", "fontti": "funkis", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "y": 2.9, "maasta": true, "koko": 0.6,
 		"font": 120, "spot": "kino_sisu", "spot_text": "[E] Kino Sisu: iltanäytös (18–23)"}],
 	# Leipomon kirjaimet markiisin yllä (Yle 2021 kuva: "PEKKA HEIKKINEN & KUMPP.").
-	-7: [{"text": "PEKKA HEIKKINEN & KUMPP.", "bg": Color(0.84, 0.82, 0.77), "fg": Color(0.2, 0.15, 0.12), "katu": "Välikatu", "y": 3.75,
+	-7: [{"text": "PEKKA HEIKKINEN & KUMPP.", "tyyppi": "irto", "fontti": "antiikva", "bg": Color(0.84, 0.82, 0.77), "fg": Color(0.2, 0.15, 0.12), "katu": "Välikatu", "y": 3.75,
 		"koko": 0.5, "font": 90}],
 	# Domino kellarissa: kyltti kellarin oven yllä Kauppakadun puolella (oven paikka arvio).
-	-30: [{"text": "DOMINO", "bg": Color(0.08, 0.08, 0.1), "fg": Color(0.98, 0.85, 0.35), "katu": "Kauppakatu", "x": 6.0, "y": 3.4,  # ikkunarivin yläpuolella (V-94)
+	-30: [{"text": "DOMINO", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.08, 0.08, 0.1), "fg": Color(0.98, 0.85, 0.35), "katu": "Kauppakatu", "x": 6.0, "y": 3.4,  # ikkunarivin yläpuolella (V-94)
 		"koko": 0.5, "font": 100}],
 	# Kauppakatu 21:n yläkerran baari 1999 (Suomi24 2004–2009: Vanha Välskäri "nyk. Rosson yläpuolella, myöh Marilyn").
 	# Kyltin asu ja paikka ovat arvauksia (kuvaa ei löytynyt): baarikerroksen (nauhaikkunat) ikkunoissa portaiden oven yllä.
 	232773152: [
-		{"text": "MARILYN", "bg": Color(0.1, 0.06, 0.1), "fg": Color(1.0, 0.45, 0.75), "katu": "Kauppakatu", "x": -6.0, "y": 6.5, "koko": 0.8, "font": 140},
+		{"text": "MARILYN", "tyyppi": "valo", "fontti": "neon", "bg": Color(0.1, 0.06, 0.1), "fg": Color(1.0, 0.45, 0.75), "katu": "Kauppakatu", "x": -6.0, "y": 6.5, "koko": 0.8, "font": 140},
 		# Radio Kajaus (perustettu 1989, Yle 2016): siniset kirjaimet räystään alla kummallakin sivulla (Kauppakatu_Kajaani_20090116.jpg,
 		# 2009; 90-luvun kyltti ei selvinnyt). Ovi studioon Kauppakadun puolella (paikka arvio; luoteisseinä on kiinni
 		# naapuritalossa 232773030): E-paikka (aamun toivekonsertti, #109, kajaus_game.gd).
-		{"text": "RADIO KAJAUS", "bg": Color(0.93, 0.93, 0.9), "fg": Color(0.15, 0.3, 0.65), "reuna": Color(0.93, 0.93, 0.9), "katu": "Kauppakatu",
+		{"text": "RADIO KAJAUS", "tyyppi": "irto", "fontti": "lihava", "bg": Color(0.93, 0.93, 0.9), "fg": Color(0.15, 0.3, 0.65), "reuna": Color(0.93, 0.93, 0.9), "katu": "Kauppakatu",
 			"x": 4.0, "y": 15.4, "koko": 0.7, "font": 130},
-		{"text": "RADIO KAJAUS", "bg": Color(0.93, 0.93, 0.9), "fg": Color(0.15, 0.3, 0.65), "reuna": Color(0.93, 0.93, 0.9), "suunta": "NW",
+		{"text": "RADIO KAJAUS", "tyyppi": "irto", "fontti": "lihava", "bg": Color(0.93, 0.93, 0.9), "fg": Color(0.15, 0.3, 0.65), "reuna": Color(0.93, 0.93, 0.9), "suunta": "NW",
 			"y": 15.4, "koko": 0.7, "font": 130},
 		{"text": "RADIO KAJAUS · STUDIO", "bg": Color(0.12, 0.3, 0.65), "fg": Color(1, 1, 1), "katu": "Kauppakatu", "x": 4.0, "y": 2.7, "koko": 0.25, "font": 60,
 			"spot": "kajaus", "spot_text": "[E] Radio Kajaus: aamun toivekonsertti, juontaja puuttuu (7–11)"},
@@ -379,19 +383,19 @@ const FACADE_SIGNS := {
 	# laidalla", ei keskustassa; talo arvaus) ja Titty Twister (yrityshakemisto: Hoikankatu 35, Lehtikangas). Hoikankatu 35
 	# on OSM way 825143728 Lehtikankaantien kulmassa (kartta laajennettiin etelään 2026-12; talo näkyy Kajaanin ilmakuvissa
 	# 1974, 1987 ja 2001). Kylttien asu on arvaus.
-	825143817: [{"text": "KYMPIN PAIKKA", "bg": Color(0.96, 0.9, 0.55), "fg": Color(0.6, 0.08, 0.06), "katu": "Hoikankatu", "y": 2.6, "koko": 0.5, "font": 100}],
-	825143728: [{"text": "TITTY TWISTER", "bg": Color(0.08, 0.02, 0.06), "fg": Color(1.0, 0.25, 0.45), "katu": "Hoikankatu", "y": 2.6, "koko": 0.55, "font": 110}],
+	825143817: [{"text": "KYMPIN PAIKKA", "tyyppi": "valo", "fontti": "cooper", "bg": Color(0.96, 0.9, 0.55), "fg": Color(0.6, 0.08, 0.06), "katu": "Hoikankatu", "y": 2.6, "koko": 0.5, "font": 100}],
+	825143728: [{"text": "TITTY TWISTER", "tyyppi": "valo", "fontti": "neon", "bg": Color(0.08, 0.02, 0.06), "fg": Color(1.0, 0.25, 0.45), "katu": "Hoikankatu", "y": 2.6, "koko": 0.55, "font": 110}],
 	# K-kauppa Kauppakatu 10:ssä (iso myymälä jo 1987 ja 2001 ilmakuvissa, nyt K-Citymarket). Ketju ja kyltti 1999 ovat
 	# arvauksia (pelissä K-market kuten Vaalassa).
-	571430607: [{"text": "K-market", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.95, 0.45, 0.05), "katu": "Kauppakatu", "y": 5.2, "koko": 1.5, "font": 200}],
+	571430607: [{"text": "K-market", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.95, 0.45, 0.05), "katu": "Kauppakatu", "y": 5.2, "koko": 1.5, "font": 200}],
 	# 90-luvun pohjat 2026: kyltit 1989 kuvien mukaan (paikat kuvista, x kaakosta luoteeseen kasvaa).
 	# Suutari-talo (kuva Suutari 1989): VAPO-pystykyltti yläkerrassa kaakkoispäässä, Matto-Pekan kiekko ja grilli,
 	# kioskin markiisi, Suutari-Eskon ikkuna ja SUUTARI-pystykyltti luoteispäässä.
 	-26: [
-		{"text": "SUUTARI", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "style": "pysty", "katu": "Kauppakatu", "x": 4.6, "y": 4.3},
-		{"text": "VAPO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.1, 0.5, 0.25), "style": "pysty", "katu": "Kauppakatu", "x": -5.4, "y": 6.0},
-		{"text": "SUUTARI-ESKO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "x": 2.0, "y": 3.72, "koko": 0.5, "font": 80},
-		{"text": "KIOSKI · GRILLI", "bg": Color(0.78, 0.1, 0.1), "fg": Color(0.98, 0.98, 0.98), "katu": "Kauppakatu", "x": -3.2, "y": 3.72, "koko": 0.5, "font": 80},
+		{"text": "SUUTARI", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "style": "pysty", "katu": "Kauppakatu", "x": 4.6, "y": 4.3},
+		{"text": "VAPO", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.1, 0.5, 0.25), "style": "pysty", "katu": "Kauppakatu", "x": -5.4, "y": 6.0},
+		{"text": "SUUTARI-ESKO", "tyyppi": "irto", "fontti": "lihava", "levy": true, "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "x": 2.0, "y": 3.72, "koko": 0.5, "font": 80},
+		{"text": "KIOSKI · GRILLI", "tyyppi": "valo", "fontti": "cooper", "bg": Color(0.78, 0.1, 0.1), "fg": Color(0.98, 0.98, 0.98), "katu": "Kauppakatu", "x": -3.2, "y": 3.72, "koko": 0.5, "font": 80},
 		{"text": "MATTO\nPEKKA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "reuna": Color(0.8, 0.1, 0.1), "style": "kiekko",
 			"katu": "Kauppakatu", "x": -2.4, "y": 4.9, "koko": 0.42, "font": 40},
 	],
@@ -399,13 +403,13 @@ const FACADE_SIGNS := {
 		"font": 56},
 		{"text": "PEPSI", "bg": Color(0.95, 0.95, 0.95), "fg": Color(0.1, 0.2, 0.6), "reuna": Color(0.82, 0.1, 0.12), "style": "kiekko",
 			"katu": "Kauppakatu", "x": 3.0, "y": 3.4, "koko": 0.38, "font": 46}],
-	-241: [{"text": "TEXMAN", "bg": Color(0.15, 0.3, 0.65), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": 6.0, "y": 6.0}],
+	-241: [{"text": "TEXMAN", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.15, 0.3, 0.65), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": 6.0, "y": 6.0}],
 	# Yhdyspankki 1989: YHDYSPANKKI-pystykyltti päätyseinän kulmassa ja kirjaimet otsassa, kultainen SYP valkoisella
 	# päätyseinällä City Bingon katon yllä (Lönnrotinkadun puoli).
 	-201: [
-		{"text": "YHDYSPANKKI", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.1, 0.5, 0.25), "style": "pysty", "katu": "Kauppakatu", "x": -11.8, "y": 7.5},
-		{"text": "YHDYSPANKKI", "bg": Color(0.75, 0.75, 0.73), "fg": Color(0.15, 0.15, 0.15), "katu": "Kauppakatu", "x": -3.0, "y": 3.3, "koko": 0.45, "font": 90},
-		{"text": "SYP", "bg": Color(0.93, 0.93, 0.89), "fg": Color(0.72, 0.58, 0.25), "katu": "Lönnrotinkatu", "x": 5.5, "y": 12.0, "koko": 0.9,
+		{"text": "YHDYSPANKKI", "tyyppi": "valo", "fontti": "funkis", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.1, 0.5, 0.25), "style": "pysty", "katu": "Kauppakatu", "x": -11.8, "y": 7.5},
+		{"text": "YHDYSPANKKI", "tyyppi": "irto", "fontti": "funkis", "bg": Color(0.75, 0.75, 0.73), "fg": Color(0.15, 0.15, 0.15), "katu": "Kauppakatu", "x": -3.0, "y": 3.3, "koko": 0.45, "font": 90},
+		{"text": "SYP", "tyyppi": "irto", "fontti": "antiikva", "bg": Color(0.93, 0.93, 0.89), "fg": Color(0.72, 0.58, 0.25), "katu": "Lönnrotinkatu", "x": 5.5, "y": 12.0, "koko": 0.9,
 			"font": 170},
 	],
 	# City Bingo, Yhdyspankki_Kajaani_1989.jpg (Commons, katsottu 2026-12-19; kuvateksti "Viereisessä talossa Bingohalli").
@@ -417,7 +421,7 @@ const FACADE_SIGNS := {
 	-202: [
 		# Ovet ensin: ovi poistaa kohdaltaan tasajaon näyteikkunat, "ikkuna"-rivit lisäävät omansa vasta sen jälkeen.
 		{"text": "", "style": "ovi", "katu": "Kauppakatu", "x": 5.2, "leveys": 0.95, "ovi_vari": Color(0.8, 0.8, 0.78), "vapaa": true},
-		{"text": "CITY BINGO", "bg": Color(0.2, 0.3, 0.7), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": 0.35, "y": 4.3,
+		{"text": "CITY BINGO", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.2, 0.3, 0.7), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": 0.35, "y": 4.3,
 			"vapaa": true},
 		{"text": "B\nI\nN\nG\nO", "bg": Color(0.95, 0.8, 0.15), "fg": Color(0.15, 0.2, 0.6), "reuna": Color(0.95, 0.8, 0.15), "katu": "Kauppakatu",
 			"x": 1.98, "y": 1.2, "koko": 0.3, "font": 60, "vapaa": true, "ovi_x": -0.98, "ovi_vari": Color(0.95, 0.8, 0.15),
@@ -439,7 +443,7 @@ const FACADE_SIGNS := {
 	# Commons-kuvat 2026. Lisäavaimet: "suunta" seinä ilmansuunnan mukaan (COMPASS), "ulos" siirto seinästä ulos (kuistin
 	# friisi), "reuna" reunuksen väri (seinän värinen = kirjaimet suoraan rappauksessa); "katto"-kyltti käyttää "koko" ja "font".
 	# Kainuun museo: tummat kohokirjaimet KAINUUN MUSEO kuistin friisissä (Kainuun_museo.jpg 2017, 2025 kuva).
-	516817389: [{"text": "KAINUUN MUSEO", "bg": Color(0.79, 0.72, 0.6), "fg": Color(0.24, 0.18, 0.13), "reuna": Color(0.79, 0.72, 0.6),
+	516817389: [{"text": "KAINUUN MUSEO", "tyyppi": "irto", "fontti": "antiikva", "bg": Color(0.79, 0.72, 0.6), "fg": Color(0.24, 0.18, 0.13), "reuna": Color(0.79, 0.72, 0.6),
 		"katu": "Pohjolankatu", "x": -1.5, "ulos": 1.32, "y": 4.15, "maasta": true, "koko": 0.3, "font": 66}],
 	# Kajaanin taidemuseo (museona 1990-luvulta): ruskea laatta vaalein kirjaimin sisäänkäynnin pielessä
 	# (Kajaani_art_museum_2020-07-16.jpg).
@@ -450,7 +454,7 @@ const FACADE_SIGNS := {
 	825143857: [{"text": "NUORISOTILA", "bg": Color(0.95, 0.95, 0.92), "fg": Color(0.1, 0.25, 0.55), "katu": "Nurmikatu",
 		"y": 2.1, "koko": 0.22, "font": 52, "spot": "bandikamppa", "spot_text": "[E] Nurmikadun nuorisotila: bändikämppä (16–22)"}],
 	# Lähetyskoti: KANSANLÄHETYS vaalealla laudalla kuistin friisissä (L_hetyskoti_Sammonkatu_5_Kajaani_20210623_02.jpg).
-	532271490: [{"text": "KANSANLÄHETYS", "bg": Color(0.9, 0.86, 0.72), "fg": Color(0.3, 0.28, 0.25), "reuna": Color(0.92, 0.9, 0.84),
+	532271490: [{"text": "KANSANLÄHETYS", "laji": 2, "fontti": "funkis", "bg": Color(0.9, 0.86, 0.72), "fg": Color(0.3, 0.28, 0.25), "reuna": Color(0.92, 0.9, 0.84),
 		"katu": "Sammonkatu", "ulos": 1.62, "y": 4.45, "maasta": true, "koko": 0.3, "font": 52}],
 	# Kainuun Sanomat: valkoiset kirjaimet tummassa teräskehikossa katolla torin (kaakon) puolella koko julkisivun
 	# levyisenä (Kainuun_Sanomat_20090116.jpg 2009, Old_office_of_newspaper_Kainuun_Sanomat_in_Kajaani.jpg 2014).
@@ -463,7 +467,7 @@ const FACADE_SIGNS := {
 		{"text": "KAINUUN SANOMAT", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.1, 0.1, 0.12), "suunta": "SE", "x": 7.2, "y": 6.35,
 			"koko": 0.26, "font": 50}],
 	# Hotelli Kajaani: keltainen kyltti vihreällä reunuksella sisäänkäynnin katoksen yllä (Hotel_Kajaani_..._Kajaani.jpg 2014).
-	825128390: [{"text": "Hotelli Kajaani", "bg": Color(0.96, 0.78, 0.12), "fg": Color(0.08, 0.08, 0.06), "reuna": Color(0.15, 0.5, 0.2),
+	825128390: [{"text": "Hotelli Kajaani", "tyyppi": "valo", "fontti": "cooper", "bg": Color(0.96, 0.78, 0.12), "fg": Color(0.08, 0.08, 0.06), "reuna": Color(0.15, 0.5, 0.2),
 		"y": 4.0, "koko": 0.7, "font": 120}],
 }
 const POI_SIGNS := {
@@ -3151,7 +3155,7 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 		"pysty":
 			# Pystykyltti seinästä ulospäin: kirjaimet allekkain, molemmin puolin luettava, kiinnikkeet seinään.
 			var vt := "\n".join(str(spec.text).split(""))
-			var plate := B.sign_plate(self, vt, spec.bg, spec.fg, 0.32, 56, reuna)
+			var plate := _kyltti_tyyppi(vt, spec, 0.32, 56, reuna, true)
 			var hgt: float = plate.get_meta("height")
 			var y := clampf(base + float(spec.get("y", 3.0 + hgt / 2.0)), base + 2.6 + hgt / 2.0, top - hgt / 2.0 - 0.2)
 			plate.position = Vector3(m.x, y, m.y) + Vector3(out.x, 0, out.y) * 0.55
@@ -3161,7 +3165,7 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 					Vector3(0, rad_to_deg(yaw), 0))
 		"katto":
 			# Iso kyltti räystäällä tukijaloilla (kuten 1989 kuvan VALJUS).
-			var plate2 := B.sign_plate(self, spec.text, spec.bg, spec.fg, float(spec.get("koko", 1.1)), int(spec.get("font", 190)), reuna)
+			var plate2 := _kyltti_tyyppi(spec.text, spec, float(spec.get("koko", 1.1)), int(spec.get("font", 190)), reuna, true)
 			var h2: float = plate2.get_meta("height")
 			plate2.position = Vector3(m.x, top + 0.3 + h2 / 2.0, m.y) + Vector3(out.x, 0, out.y) * 0.1
 			plate2.rotation.y = yaw
@@ -3175,24 +3179,9 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 			var r5 := float(spec.get("koko", 0.45))
 			var y5 := base + float(spec.get("y", 3.5))
 			var c5 := Vector3(m.x, y5, m.y) + Vector3(out.x, 0, out.y) * (0.35 + r5)
-			# Lieriön akseli (paikallinen Y) kadun suuntaan, eli kiekon pinnat katsovat pitkin katua.
-			var ax5 := Vector3(along.x, 0, along.y)
-			var bx5 := Vector3.UP.cross(ax5).normalized()
-			var disc := B.mesh(self, B.cyl(r5, r5, 0.06, 24), c5, reuna)
-			disc.basis = Basis(bx5, ax5, bx5.cross(ax5))
-			var face5 := B.mesh(self, B.cyl(r5 - 0.05, r5 - 0.05, 0.08, 24), c5, spec.bg)
-			face5.basis = disc.basis
-			for side5: float in [0.0, PI]:
-				var l5 := Label3D.new()
-				l5.text = spec.text
-				l5.font_size = int(spec.get("font", 48))
-				l5.pixel_size = 0.005
-				l5.outline_size = 0
-				l5.modulate = spec.fg
-				l5.double_sided = false
-				l5.rotation.y = atan2(along.x, along.y) + side5
-				l5.position = c5 + Vector3(along.x, 0, along.y) * (0.045 if side5 == 0.0 else -0.045)
-				add_child(l5)
+			var disc := Kyltit.kiekko(self, spec.text, r5, spec.bg, reuna, spec.fg, {"font": int(spec.get("font", 48)), "fontti": str(spec.get("fontti", "lihava"))})
+			disc.position = c5
+			disc.rotation.y = atan2(along.x, along.y)  # kiekon pinnat katsovat pitkin katua
 			B.mesh(self, B.boxm(Vector3(0.05, 0.05, 0.4 + r5)), Vector3(m.x, y5 + r5 + 0.05, m.y) + Vector3(out.x, 0, out.y) * (0.2 + r5 / 2.0),
 				Color(0.2, 0.2, 0.22), Vector3(0, rad_to_deg(yaw), 0))
 			B.mesh(self, B.boxm(Vector3(0.03, r5 * 0.3, 0.03)), Vector3(m.x, y5 + r5 * 0.85, m.y) + Vector3(out.x, 0, out.y) * (0.35 + r5),
@@ -3215,24 +3204,14 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 			B.mesh(pole6, B.boxm(Vector3(0.04, 0.04, 0.22)), Vector3(0, -0.3, -0.13), Color(0.3, 0.3, 0.32))
 		"kirjaimet":
 			# Irtokirjaimet katolla ilman taustalevyä tumman teräskehikon edessä (Kainuun Sanomat 2009 ja 2014):
-			# kirjaimet Label3D:nä, takana tummempi kopio paksuudeksi, kehikko vaakaputkin, pystytolpin ja vinotuin.
+			# kirjaimet kappaleina (kyltit.gd irtokirjaimet), kehikko vaakaputkin, pystytolpin ja vinotuin.
 			var font4 := int(spec.get("font", 300))
-			var sf4: Font = ThemeDB.fallback_font
-			var w4 := sf4.get_string_size(spec.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font4).x * 0.005
-			var h4 := sf4.get_height(font4) * 0.005 * 0.72
+			var h4 := font4 * Kyltit.PX * 0.72
 			var base4 := top + 0.45
-			var c4 := Vector3(m.x, base4 + h4 / 2.0, m.y) + Vector3(out.x, 0, out.y) * 0.25
-			for layer: int in 3:
-				var l4 := Label3D.new()
-				l4.text = spec.text
-				l4.font_size = font4
-				l4.pixel_size = 0.005
-				l4.outline_size = 0
-				l4.double_sided = layer > 0
-				l4.modulate = spec.fg if layer == 0 else Color(spec.fg).darkened(0.35 + layer * 0.1)
-				l4.position = c4 - Vector3(out.x, 0, out.y) * (layer * 0.05)
-				l4.rotation.y = yaw
-				add_child(l4)
+			var n4 := Kyltit.irtokirjaimet(self, spec.text, spec.fg, h4, {"fontti": str(spec.get("fontti", "lihava")), "syv": 0.12, "rako": 0.0, "kisko": false})
+			var w4: float = n4.get_meta("width")
+			n4.position = Vector3(m.x, base4 + h4 / 2.0, m.y) + Vector3(out.x, 0, out.y) * 0.1
+			n4.rotation.y = yaw
 			var steel: Color = spec.get("bg", Color(0.18, 0.18, 0.19))
 			var back := Vector3(m.x, 0, m.y) - Vector3(out.x, 0, out.y) * 0.05
 			var al := Vector3(along.x, 0, along.y)
@@ -3248,9 +3227,10 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 				# Takatuki katolle (kehikko ei kaadu): vino tolppa taaksepäin.
 				B.tube(self, px + Vector3(0, base4 + h4 * 0.8, 0), px - Vector3(out.x, 0, out.y) * 1.6 + Vector3(0, top - 0.1, 0), 0.035, steel)
 		_:
-			var plate3 := B.sign_plate(self, spec.text, spec.bg, spec.fg, float(spec.get("koko", 0.5)), int(spec.get("font", 80)), reuna)
+			var plate3 := _kyltti_tyyppi(spec.text, spec, float(spec.get("koko", 0.5)), int(spec.get("font", 80)), reuna, false)
 			var ref := maxf(base, h(m.x + out.x * 0.5, m.y + out.y * 0.5)) if spec.get("maasta", false) else base
-			plate3.position = Vector3(m.x, minf(ref + float(spec.get("y", 3.6)), top - 0.6), m.y) + Vector3(out.x, 0, out.y) * 0.12
+			plate3.position = Vector3(m.x, minf(ref + float(spec.get("y", 3.6)), top - 0.6), m.y) \
+				+ Vector3(out.x, 0, out.y) * (0.03 if spec.has("tyyppi") else 0.12)  # valomainos ja irtokirjaimet: takapinta seinään
 			plate3.rotation.y = yaw
 			if not spec.get("katos", false):
 				_lift_over_awnings(plate3, out, top)
@@ -3265,6 +3245,27 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 				for sx2: float in [-0.45, 0.45]:
 					var tp := m + along * (wk * sx2) + out * 1.5
 					B.mesh(self, B.cyl(0.05, 0.05, cy - ref, 8), Vector3(tp.x, ref + (cy - ref) / 2.0, tp.y), Color(0.25, 0.25, 0.27))
+
+
+## Julkisivun kyltti "tyyppi"-avaimen mukaan (FACADE_SIGNS). kaksi = luettava molemmilta puolilta (ulokekyltti, kattokyltti: keskeltä paikallaan).
+func _kyltti_tyyppi(t: String, spec: Dictionary, koko: float, font: int, reuna: Color, kaksi: bool) -> Node3D:
+	var fo := str(spec.get("fontti", "virallinen"))
+	match str(spec.get("tyyppi", "")):
+		"valo":
+			return Kyltit.valolaatikko(self, t, spec.bg, spec.fg, {"font": font, "fontti": fo, "kaksi": kaksi, "kork": 0.0 if kaksi else koko})
+		"irto":
+			var n := Node3D.new()
+			add_child(n)
+			var k := Kyltit.irtokirjaimet(n, t, spec.fg, font * Kyltit.PX * 0.72, {"fontti": fo, "kisko": not spec.get("levy", false)})
+			var mitat := Vector2(k.get_meta("width"), k.get_meta("height"))
+			if spec.get("levy", false):
+				mitat = Vector2(mitat.x + 0.5, maxf(koko, font * Kyltit.PX * 1.25))
+				Kyltit.pohjalevy(n, mitat, spec.bg, reuna)
+				k.position.z = 0.05
+			n.set_meta("width", mitat.x)
+			n.set_meta("height", mitat.y)
+			return n
+	return B.sign_plate(self, t, spec.bg, spec.fg, koko, font, reuna, fo, {"laji": int(spec.get("laji", Kyltit.PELTI))})
 
 
 const COMPASS := {"N": Vector2(0, -1), "NE": Vector2(0.707, -0.707), "E": Vector2(1, 0), "SE": Vector2(0.707, 0.707),
@@ -3837,13 +3838,13 @@ func _build_station() -> void:
 	# oven yllä (saapuessa katse aseman keskelle) ja kaksipuolinen laiturikello konsolissa siiven länsinurkassa.
 	var by := (float(band[0]) + float(band[1])) / 2.0
 	_st_clock(root, Vector3(-3.2, by, -6.9), o_n, 0.5, false)
-	var plate := B.sign_plate(root, "KAJAANI", Color(0.95, 0.95, 0.92), Color(0.08, 0.1, 0.2), 0.7, 150, Color(0.2, 0.25, 0.4))
+	var plate := B.sign_plate(root, "KAJAANI", Color(0.95, 0.95, 0.92), Color(0.08, 0.1, 0.2), 0.7, 130, Color(0.08, 0.1, 0.2), "virallinen", {"laji": Kyltit.EMALI})
 	plate.position = Vector3(-2.8, by, 9.3 + 0.1)
-	var plate2 := B.sign_plate(root, "KAJAANI", Color(0.95, 0.95, 0.92), Color(0.08, 0.1, 0.2), 0.6, 120, Color(0.2, 0.25, 0.4))
+	var plate2 := B.sign_plate(root, "KAJAANI", Color(0.95, 0.95, 0.92), Color(0.08, 0.1, 0.2), 0.6, 110, Color(0.08, 0.1, 0.2), "virallinen", {"laji": Kyltit.EMALI})
 	plate2.position = Vector3(-9.7, (float(w_band[0]) + w_top) / 2.0, -6.7 - 0.1)
 	plate2.rotation.y = PI
-	var bar := B.sign_plate(root, "ASEMARAVINTOLA", Color(0.5, 0.12, 0.1), Color(1.0, 0.92, 0.7), 0.38, 64)
-	bar.position = Vector3(-9.3, (float(w_band[0]) + w_top) / 2.0, 7.5 + 0.1)
+	var bar := Kyltit.valolaatikko(root, "ASEMARAVINTOLA", Color(0.5, 0.12, 0.1), Color(1.0, 0.92, 0.7), {"font": 64, "fontti": "funkis", "syv": 0.14})
+	bar.position = Vector3(-9.3, (float(w_band[0]) + w_top) / 2.0, 7.5 + 0.02)
 	var cy: float = ny.call(153.0)
 	B.tube(root, Vector3(-12.0, cy, 7.5), Vector3(-12.0, cy, 8.05), 0.045, Color(0.15, 0.15, 0.15))
 	B.tube(root, Vector3(-12.0, cy - 0.55, 7.5), Vector3(-12.0, cy - 0.05, 7.95), 0.03, Color(0.15, 0.15, 0.15))
@@ -3882,7 +3883,7 @@ func _build_station() -> void:
 		var sc := _station_center()
 		var to_st := Vector2(sc.x - ap.x, sc.y - ap.z).normalized()
 		var at := Vector2(ap.x, ap.z) + to_st * 8.0 + to_st.orthogonal() * 4.5
-		var ps := B.sign_plate(self, "KAJAANI", Color(0.97, 0.97, 0.95), Color(0.08, 0.1, 0.2), 0.8, 160, Color(0.08, 0.1, 0.2))
+		var ps := B.sign_plate(self, "KAJAANI", Color(0.97, 0.97, 0.95), Color(0.08, 0.1, 0.2), 0.8, 140, Color(0.08, 0.1, 0.2), "virallinen", {"laji": Kyltit.EMALI})
 		var yaw := atan2(-to_st.x, -to_st.y)
 		var w: float = float(ps.get_meta("width"))
 		var y := maxf(h(at.x, at.y), platform_board.y - 0.1)
@@ -5946,7 +5947,7 @@ func _build_ruins() -> void:
 	if _ls_built:
 		var sp := _ls_pt(_ls_gap.y + 1.1, -(LS_HALF - LS_BEAM / 2.0), 0.38)
 		B.mesh(root, B.cyl(0.04, 0.04, 1.5, 6), sp + Vector3(0, 0.75, 0), Color(0.3, 0.3, 0.3))
-		var plate := B.sign_plate(root, "KAJAANIN LINNA\n1604–1716", Color(0.25, 0.2, 0.15), Color(0.95, 0.9, 0.75), 0.35, 50)
+		var plate := B.sign_plate(root, "KAJAANIN LINNA\n1604–1716", Color(0.25, 0.2, 0.15), Color(0.95, 0.9, 0.75), 0.35, 50, Color(0.95, 0.9, 0.75), "antiikva", {"laji": Kyltit.PUU})
 		plate.position = sp + Vector3(0, 1.95, 0)
 		plate.rotation.y = atan2(_ls_n.x, _ls_n.y)
 	var cp := _lk_world(-6.5, 0.5)
@@ -7225,11 +7226,11 @@ func _build_canal() -> void:
 	var sp := CANAL_A + d * (CANAL_T0 + 0.06) - nn * (CANAL_HALF + 3.4)
 	var gy := h(sp.x, sp.y)
 	B.sign_pole(root, Vector3(sp.x, gy, sp.y), 1.6)
-	var plate := B.sign_plate(root, "TERVAKANAVA", Color(0.36, 0.22, 0.12), Color(0.96, 0.92, 0.82), 0.34, 52, Color(0.96, 0.92, 0.82))
+	var plate := B.sign_plate(root, "TERVAKANAVA", Color(0.36, 0.22, 0.12), Color(0.96, 0.92, 0.82), 0.34, 52, Color(0.96, 0.92, 0.82), "funkis", {"laji": Kyltit.PUU})
 	plate.position = Vector3(sp.x, gy + 1.75, sp.y)
 	plate.rotation.y = atan2(-nn.x, -nn.y)
 	# Näytöksen kyltti saman tolpan alle ja E-paikka kyltin eteen tien puolelle (#111 idea 12, sulku_game.gd).
-	var plate2 := B.sign_plate(root, "TERVANSOUTUNÄYTÖS KLO 12–16", Color(0.96, 0.92, 0.82), Color(0.2, 0.12, 0.08), 0.3, 44, Color(0.36, 0.22, 0.12))
+	var plate2 := B.sign_plate(root, "TERVANSOUTUNÄYTÖS KLO 12–16", Color(0.96, 0.92, 0.82), Color(0.2, 0.12, 0.08), 0.3, 44, Color(0.36, 0.22, 0.12), "funkis", {"laji": Kyltit.PUU})
 	plate2.scale = Vector3.ONE * (0.2 / float(plate2.get_meta("height")))
 	plate2.position = Vector3(sp.x, gy + 1.42, sp.y)
 	plate2.rotation.y = atan2(-nn.x, -nn.y)
@@ -7770,7 +7771,7 @@ func _market_stall(st: Node3D, goods: String, rng: RandomNumberGenerator) -> voi
 		"peruna": "UUSIA PERUNOITA\n4 mk/kg", "kala": "TUORETTA MUIKKUA\nOulujärveltä", "herne": "HERNETTÄ"}
 	if signs.has(goods):
 		var txt: String = signs[goods]
-		var pl := B.sign_plate(st, txt, Color(0.97, 0.96, 0.92), Color(0.85, 0.1, 0.12), 0.22, 38, Color(0.9, 0.9, 0.88))
+		var pl := B.sign_plate(st, txt, Color(0.97, 0.96, 0.92), Color(0.85, 0.1, 0.12), 0.22, 38, Color(0.9, 0.9, 0.88), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 		pl.position = Vector3(0, 0.55, 0.56)
 		pl.rotation.x = -0.15
 		if goods == "mansikka":
@@ -7788,7 +7789,7 @@ func _tori_kiosk(kn: Node3D, kind: String, sign_text := "GRILLI\nmakkaraperunat 
 		_roof_box(kn, Vector3(2.6, 2.3, 2.2), Vector3(0, 1.15, 0), Color(0.25, 0.25, 0.27), 0.7, Color(0.62, 0.18, 0.12))
 		B.mesh(kn, B.boxm(Vector3(1.6, 0.9, 0.05)), Vector3(0, 1.45, 1.12), Color(0.12, 0.15, 0.18))
 		B.mesh(kn, B.boxm(Vector3(1.8, 0.05, 0.45)), Vector3(0, 1.0, 1.3), Color(0.95, 0.95, 0.92))
-		var kp := B.sign_plate(kn, "KAHVI · PULLA · MUNKKI", Color(0.95, 0.95, 0.92), Color(0.55, 0.12, 0.08), 0.3, 48)
+		var kp := B.sign_plate(kn, "KAHVI · PULLA · MUNKKI", Color(0.95, 0.95, 0.92), Color(0.55, 0.12, 0.08), 0.3, 40, Color(0.55, 0.12, 0.08), "cooper", {"laji": Kyltit.PUU})
 		kp.position = Vector3(0, 2.1, 1.14)
 		var ks := Looks.make(kn, {"shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Long",
 			"hair_color": Color(0.6, 0.45, 0.25), "model": "female", "height": 1.65})
@@ -7804,7 +7805,7 @@ func _tori_kiosk(kn: Node3D, kind: String, sign_text := "GRILLI\nmakkaraperunat 
 	B.mesh(kn, B.boxm(Vector3(2.4, 0.9, 0.05)), Vector3(0, 1.45, 1.22), Color(0.12, 0.15, 0.18))  # myyntiluukku
 	B.mesh(kn, B.boxm(Vector3(2.6, 0.05, 0.5)), Vector3(0, 1.0, 1.42), Color(0.7, 0.7, 0.72))  # tiski
 	B.mesh(kn, B.boxm(Vector3(2.6, 0.05, 0.7)), Vector3(0, 2.05, 1.55), trim, Vector3(-25, 0, 0))  # luukun lippa
-	var pl := B.sign_plate(kn, sign_text, trim, Color(1, 1, 1), 0.35, 52)
+	var pl := B.sign_plate(kn, sign_text, trim, Color(1, 1, 1), 0.35, 52, Color(1, 1, 1), "cooper", {"laji": Kyltit.EMALI, "otsikko": true})
 	pl.position = Vector3(0, 3.0, 1.0)
 	var seller := Looks.make(kn, {"shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Buzzed",
 		"hair_color": Color(0.3, 0.22, 0.15), "height": 1.78, "belly": 0.6})
@@ -7843,19 +7844,8 @@ const BLACK_GRANITE := Color(0.1, 0.1, 0.11)
 
 ## Kaiverrettu teksti jalustaan: mahtuu leveyteen width (m), rivi enintään 0,14 m korkea.
 func _engrave(parent: Node3D, text: String, pos: Vector3, width: float, col: Color) -> Label3D:
-	var l := Label3D.new()
-	l.text = text
-	l.font_size = 48
-	var longest := 1
-	for line in text.split("\n"):
-		longest = maxi(longest, line.length())
-	l.pixel_size = minf(0.14 / 48.0, width / (longest * 48.0 * 0.62))
-	l.modulate = col
-	l.outline_size = 0
-	l.double_sided = false
-	l.position = pos
-	parent.add_child(l)
-	return l
+	# Kapiteelikirjaimet hakattuna kiveen: antiikva, sama valo kuin kivessä, ei ääriviivaa.
+	return Kyltit.teksti(parent, text, pos, 24.0, col, Kyltit.fontti("antiikva"), width)
 
 
 func _poi(name: String) -> Vector2:
@@ -8409,8 +8399,8 @@ func _build_legends() -> void:
 		var m: Vector2 = door[0]
 		var out: Vector2 = door[1]
 		if lg.has("kyltti"):
-			var plate := B.sign_plate(self, lg.kyltti, lg.bg, lg.fg, 0.8, 130)
-			plate.position = Vector3(m.x, base + 3.9, m.y) + Vector3(out.x, 0, out.y) * 0.14
+			var plate := Kyltit.valolaatikko(self, lg.kyltti, lg.bg, lg.fg, {"font": 120, "kork": 0.8, "fontti": str(lg.get("fontti", "lihava"))})
+			plate.position = Vector3(m.x, base + 3.9, m.y) + Vector3(out.x, 0, out.y) * 0.03
 			if lg.get("nosto", true):
 				_lift_over_awnings(plate, out, base + 30.0)
 			plate.rotation.y = atan2(out.x, out.y)
@@ -8944,8 +8934,12 @@ func _build_kirjasto_ovi() -> void:
 	# Alapinnan reunapalkit ja valaisimet.
 	for sx: float in [-2.0, 2.0]:
 		B.mesh(root, B.boxm(Vector3(0.12, 0.25, 5.0)), cc + rb * Vector3(sx, 0.0, 0.0), Color(0.8, 0.74, 0.6), Vector3(0, yaw, 0))
-	var sp := B.sign_plate(root, "KAUPUNGINKIRJASTO", Color(0.86, 0.8, 0.66), Color(0.35, 0.28, 0.2), 0.3, 56, Color(0.86, 0.8, 0.66))
-	sp.position = Vector3(cq.x, gy + 3.3, cq.y) + ay * 2.56
+	var sp := Node3D.new()  # katoksen otsalauta ja irtokirjaimet sen pinnassa
+	root.add_child(sp)
+	var nimi := Kyltit.irtokirjaimet(sp, "KAUPUNGINKIRJASTO", Color(0.35, 0.28, 0.2), 0.22, {"fontti": "funkis", "syv": 0.03, "rako": 0.0, "kisko": false})
+	nimi.position.z = 0.05
+	Kyltit.pohjalevy(sp, Vector2(float(nimi.get_meta("width")) + 0.4, 0.38), Color(0.86, 0.8, 0.66), Color(0.86, 0.8, 0.66))
+	sp.position = Vector3(cq.x, gy + 3.3, cq.y) + ay * 2.51
 	sp.rotation.y = deg_to_rad(yaw)
 	_kirjasto_katot(root, gy)
 	# Punaiset pariovet katoksen alla.
@@ -9006,28 +9000,17 @@ func _build_pitka_taneli() -> void:
 	var vq := f + out * 1.48
 	B.mesh(root, B.boxm(Vector3(w - 1.0, 0.3, 0.04)), Vector3(vq.x, gy + 2.58, vq.y), Color(0.08, 0.08, 0.09), Vector3(0, yaw, 0))
 	# Nimikyltti markiisin otsaan, karhunpää ja Sandels-kiekot.
-	var nm := B.sign_plate(root, "Pitkä Taneli", Color(0.1, 0.09, 0.08), Color(0.93, 0.72, 0.3), 0.36, 64, Color(0.1, 0.09, 0.08))
-	nm.position = Vector3(f.x, gy + 3.75, f.y) + Vector3(out.x, 0, out.y) * 0.1
+	var nm := Kyltit.valolaatikko(root, "Pitkä Taneli", Color(0.1, 0.09, 0.08), Color(0.93, 0.72, 0.3), {"font": 72, "fontti": "cooper", "syv": 0.14, "kehys": Color(0.2, 0.19, 0.18)})
+	nm.position = Vector3(f.x, gy + 3.75, f.y) + Vector3(out.x, 0, out.y) * 0.04
 	nm.rotation.y = deg_to_rad(yaw)
-	var bear := B.sign_plate(root, "ʕ•ᴥ•ʔ", Color(0.9, 0.86, 0.76), Color(0.25, 0.16, 0.1), 0.5, 70, Color(0.2, 0.2, 0.2))
+	var bear := Kyltit.karhukyltti(root, 0.46)
 	bear.position = Vector3(f.x, minf(gy + 5.6, ptop - 0.6), f.y) + Vector3(out.x, 0, out.y) * 0.1
 	bear.rotation.y = deg_to_rad(yaw)
 	for sx: float in [-w / 2.0 + 0.6, w / 2.0 + 0.4]:
 		var q := f + al * sx + out * 0.55
-		var disc := B.mesh(root, B.cyl(0.42, 0.42, 0.06, 20), Vector3(q.x, gy + 3.9, q.y), Color(0.92, 0.88, 0.74))
-		var ax := Vector3(al.x, 0, al.y)
-		disc.basis = Basis(Vector3(out.x, 0, out.y), ax, Vector3(out.x, 0, out.y).cross(ax))
-		for side: float in [0.0, PI]:
-			var l := Label3D.new()
-			l.text = "Sandels"
-			l.font_size = 34
-			l.pixel_size = 0.004
-			l.outline_size = 0
-			l.modulate = Color(0.2, 0.15, 0.1)
-			l.double_sided = false
-			l.rotation.y = atan2(al.x, al.y) + side
-			l.position = Vector3(q.x, gy + 3.9, q.y) + ax * (0.04 if side == 0.0 else -0.04)
-			root.add_child(l)
+		var disc := Kyltit.kiekko(root, "Sandels", 0.42, Color(0.92, 0.88, 0.74), Color(0.45, 0.3, 0.12), Color(0.2, 0.15, 0.1), {"font": 38, "fontti": "antiikva"})
+		disc.position = Vector3(q.x, gy + 3.9, q.y)
+		disc.rotation.y = atan2(al.x, al.y)
 	# Terassi: puulattia 3,6 m syvä, metallikaide, pöydät ja tuolit.
 	var tc := f + out * 2.0
 	_seg_box(root, tc - al * (w / 2.0), tc + al * (w / 2.0), gy, gy + 0.18, 3.6, Color(0.42, 0.33, 0.24))
@@ -9578,10 +9561,10 @@ func _build_teatteri_torni() -> void:
 		di += 1
 	# Osoitekilpi tornin vieressä ikkunoiden alareunan tasolla: valkoinen "14" ja sen alla kadunnimikilpi (kuva).
 	var ap: Vector2 = corner - fdir * 3.2 + fout * 0.06
-	var num := B.sign_plate(root, "14", Color(0.97, 0.97, 0.95), Color(0.08, 0.08, 0.1), 0.22, 48, Color(0.2, 0.2, 0.22))
+	var num := B.sign_plate(root, "14", Color(0.97, 0.97, 0.95), Color(0.08, 0.08, 0.1), 0.22, 48, Color(0.2, 0.2, 0.22), "virallinen", {"laji": Kyltit.EMALI})
 	num.position = Vector3(ap.x, h(ap.x, ap.y) + 2.45, ap.y)
 	num.rotation.y = fyaw
-	var stn := B.sign_plate(root, "Kauppakatu", Color(0.97, 0.97, 0.95), Color(0.08, 0.08, 0.1), 0.14, 30, Color(0.2, 0.2, 0.22))
+	var stn := B.sign_plate(root, "Kauppakatu", Color(0.97, 0.97, 0.95), Color(0.08, 0.08, 0.1), 0.14, 30, Color(0.2, 0.2, 0.22), "virallinen", {"laji": Kyltit.EMALI})
 	stn.position = Vector3(ap.x, h(ap.x, ap.y) + 2.15, ap.y)
 	stn.rotation.y = fyaw
 	var vp: Vector2 = far + fdir * 11.8 + fout * 0.12
@@ -10022,7 +10005,7 @@ func _build_bus_station() -> void:
 		g.position = Vector3(x, yr + 0.08, 0)
 		B.mesh(root, B.boxm(Vector3(0.06, 1.45, 0.07)), Vector3(x, yr + 0.75, z1 + 0.06), fascia)  # välipuite
 	# Kirjaimet katolla kyltissä tukijaloilla (ilmakuva: hallipään etureunassa).
-	var lp := B.sign_plate(root, "LINJA-AUTOASEMA", Color(0.22, 0.26, 0.32), Color(0.97, 0.97, 0.97), 1.5, 260)
+	var lp := Kyltit.valolaatikko(root, "LINJA-AUTOASEMA", Color(0.22, 0.26, 0.32), Color(0.97, 0.97, 0.97), {"font": 230, "kork": 1.5, "kaksi": true, "syv": 0.3})
 	var lh: float = lp.get_meta("height")
 	var lw: float = lp.get_meta("width")
 	lp.position = Vector3(-12.5, yr + 0.45 + lh / 2.0, D / 2.0 + 0.2)
@@ -10034,7 +10017,7 @@ func _build_bus_station() -> void:
 	root.add_child(mh)
 	B.mesh(mh, B.cyl(1.15, 1.15, 0.12, 32), Vector3.ZERO, Color(0.12, 0.25, 0.62), Vector3(90, 0, 0))
 	B.mesh(mh, B.cyl(0.8, 0.8, 0.16, 32), Vector3.ZERO, Color(0.97, 0.97, 0.97), Vector3(90, 0, 0))
-	var mp := B.sign_plate(mh, "MATKAHUOLTO", Color(0.12, 0.25, 0.62), Color(0.97, 0.97, 0.97), 0.42, 66)
+	var mp := B.sign_plate(mh, "MATKAHUOLTO", Color(0.12, 0.25, 0.62), Color(0.97, 0.97, 0.97), 0.42, 66, Color(0.12, 0.25, 0.62), "lihava", {"laji": Kyltit.EMALI, "ruuvit": 0.0})
 	mp.position = Vector3(0, 0, 0.1)
 	for sx: float in [-0.5, 0.5]:
 		B.mesh(root, B.boxm(Vector3(0.08, 1.0, 0.08)), Vector3(10.0 + sx, yr + 0.5, D / 2.0 - 0.8), fascia.darkened(0.3))
@@ -10077,7 +10060,7 @@ func _build_bus_station() -> void:
 		posts.append([str(k + 5), Vector3(-24.0 + k * 10.0, ig + 0.15, zi)])
 	for pp: Array in posts:
 		var pole := B.sign_pole(root, pp[1], 2.4)
-		var pl := B.sign_plate(pole, str(pp[0]), Color(0.1, 0.25, 0.55), Color(0.97, 0.97, 0.97), 0.42, 70)
+		var pl := B.sign_plate(pole, str(pp[0]), Color(0.1, 0.25, 0.55), Color(0.97, 0.97, 0.97), 0.42, 70, Color(0.97, 0.97, 0.97), "lihava", {"laji": Kyltit.EMALI, "lev": 0.45})
 		pl.position = Vector3(0, 2.2, 0)
 	# Linja-autot ajavat pihalle, seisovat laitureissa ja lähtevät (linja_autoliikenne.gd): hallin laiturit ovet halliin
 	# päin (bussi kohti -X), saarekkeen laiturit ovet saarekkeelle (kohti +X).
@@ -10273,17 +10256,17 @@ func _build_manta() -> void:
 		B.mesh(root, B.boxm(Vector3(0.12, H, 0.12)), Vector3(sxs * (hw + 0.05), fy + H / 2.0, ez0 - 0.15), white)
 	B.mesh(root, B.boxm(Vector3(W + 0.3, 0.16, 0.12)), Vector3(0, fy + H - 0.05, ez0 - 0.15), white)  # katoksen palkki
 	# Kyltit räystään alla: Coca-Cola, MANTAN, Coca-Cola.
-	var sp := B.sign_plate(root, "MANTAN", red, Color(1.0, 0.98, 0.95), 0.42, 90, Color(0.95, 0.95, 0.92))
-	sp.position = Vector3(0, fy + H + 0.3, ez0 - 0.1)
+	var sp := Kyltit.valolaatikko(root, "MANTAN", red, Color(1.0, 0.98, 0.95), {"font": 90, "fontti": "cooper", "syv": 0.14})
+	sp.position = Vector3(0, fy + H + 0.3, ez0 - 0.12)
 	var mw: float = sp.get_meta("width")
 	for sxs: float in [-1.0, 1.0]:
-		var cc := B.sign_plate(root, "Coca-Cola", red, Color(1.0, 1.0, 1.0), 0.28, 52, Color(0.95, 0.95, 0.92), "Brush Script MT")
+		var cc := Kyltit.valolaatikko(root, "Coca-Cola", red, Color(1.0, 1.0, 1.0), {"font": 58, "fontti": "sivellin", "syv": 0.14})
 		var cw: float = cc.get_meta("width")
-		cc.position = Vector3(sxs * (mw / 2.0 + 0.2 + cw / 2.0), fy + H + 0.2, ez0 - 0.1)
+		cc.position = Vector3(sxs * (mw / 2.0 + 0.2 + cw / 2.0), fy + H + 0.23, ez0 - 0.12)
 	# Punainen piippu harjalla ja sen etupuolella kyltti.
 	var cy := fy + H + rise
 	B.mesh(root, B.boxm(Vector3(0.7, 0.9, 0.7)), Vector3(0, cy + 0.35, fz - 1.6), red.darkened(0.1))
-	var sp2 := B.sign_plate(root, "MANTAN", red, Color(1.0, 0.98, 0.95), 0.3, 70, Color(0.95, 0.95, 0.92))
+	var sp2 := Kyltit.valolaatikko(root, "MANTAN", red, Color(1.0, 0.98, 0.95), {"font": 70, "fontti": "cooper", "syv": 0.14})
 	sp2.position = Vector3(0, cy + 0.45, fz - 1.24)
 	# Sisällä tiski ja lämmin valo; myyjä luukulla, asiakas luukun edessä.
 	B.mesh(root, B.boxm(Vector3(W - 0.5, 0.95, 0.4)), Vector3(0, fy + 0.48, fz - 0.28), steel)
@@ -10320,7 +10303,7 @@ func _build_manta() -> void:
 	ap.y = gl.call(ap.x, ap.z)
 	for s: float in [-1.0, 1.0]:
 		B.mesh(root, B.boxm(Vector3(0.6, 0.9, 0.03)), ap + Vector3(0, 0.44, s * 0.1), Color(0.15, 0.15, 0.16), Vector3(-s * 12.0, 0, 0))  # yläreunat yhdessä
-	var at := B.sign_plate(root, "MEGA MANTA\nKEBAB\nTULINEN\nKASTIKE", Color(0.15, 0.15, 0.16), Color(1.0, 0.92, 0.5), 0.12, 30, Color(0.15, 0.15, 0.16))
+	var at := B.sign_plate(root, "MEGA MANTA\nKEBAB\nTULINEN\nKASTIKE", Color(0.15, 0.15, 0.16), Color(1.0, 0.92, 0.5), 0.12, 26, Color(0.15, 0.15, 0.16), "tussi", {"ruuvit": 0.0, "paksuus": 0.012})
 	at.position = ap + Vector3(0, 0.5, 0.13)
 	at.rotation_degrees.x = -12.0
 	# Kesäterassi ts-sivulla: puinen kaide, kaksi pöytää penkkeineen, aurinkovarjo. Etukulma jää tyhjäksi pihapöydälle.
@@ -10466,8 +10449,8 @@ func _grill_room(root: Node3D, x0: float, x1: float, gd: float, fz: float, fy: f
 	B.mesh(root, B.boxm(Vector3(ow + 0.2, 0.05, 0.42)), Vector3(cx, oy0 + 0.03, fz + 0.22), steel)
 	for sx: float in [-0.4, 0.4]:
 		B.mesh(root, B.boxm(Vector3(0.04, 0.3, 0.3)), Vector3(cx + sx * ow, oy0 - 0.15, fz + 0.18), steel.darkened(0.3))
-	var sp := B.sign_plate(root, "MANTAN GRILLI", red, Color(1.0, 0.97, 0.9), 0.55, 100)
-	sp.position = Vector3(cx, (oy1 + fy + H - 0.5) / 2.0, fz + 0.08)
+	var sp := Kyltit.valolaatikko(root, "MANTAN GRILLI", red, Color(1.0, 0.97, 0.9), {"font": 100, "fontti": "cooper", "syv": 0.16})
+	sp.position = Vector3(cx, (oy1 + fy + H - 0.5) / 2.0, fz + 0.01)
 	# Sisällä: tiski luukun takana, grilli ja rasvakeitin takaseinällä, huuva, lämmin valo.
 	B.mesh(root, B.boxm(Vector3(ow, 0.95, 0.5)), Vector3(cx, fy + 0.48, fz - 0.35), steel)
 	B.mesh(root, B.boxm(Vector3(w - 0.6, 0.9, 0.65)), Vector3(cx, fy + 0.45, fz - gd + 0.35), steel.darkened(0.1))
@@ -10590,14 +10573,11 @@ func _build_prikaati_taksi() -> void:
 	if not _no_building(at, 1.0):
 		at = q - to_st * 3.0 - along * 14.0
 	var y := h(at.x, at.y)
-	B.mesh(self, B.cyl(0.05, 0.05, 2.8, 8), Vector3(at.x, y + 1.4, at.y), Color(0.6, 0.6, 0.62))
-	var plate := B.sign_plate(self, "TAKSI", Color(0.98, 0.85, 0.15), Color(0.08, 0.08, 0.1), 0.45, 110, Color(0.1, 0.1, 0.1))
-	var fwd := Vector3(-to_st.x, 0, -to_st.y) * 0.08  # levyt tolpan etupuolelle: tolppa ei kulje tekstin läpi
-	plate.position = Vector3(at.x, y + 2.75, at.y) + fwd
-	plate.rotation.y = atan2(-to_st.x, -to_st.y)  # luettava jalkakäytävältä ja asemalta
+	Merkit.tolpassa(self, Vector3(at.x, y, at.y), Vector3(-to_st.x, 0, -to_st.y), ["taksi"], 2.8)  # luettava jalkakäytävältä ja asemalta
+	var fwd := Vector3(-to_st.x, 0, -to_st.y) * 0.05  # levy tolpan etupuolelle: tolppa ei kulje tekstin läpi
 	var sub := B.sign_plate(self, "Hoikankangas · Kainuun prikaati", Color(0.97, 0.97, 0.95), Color(0.1, 0.2, 0.12), 0.28, 60)
 	sub.position = Vector3(at.x, y + 2.05, at.y) + fwd
-	sub.rotation.y = plate.rotation.y
+	sub.rotation.y = atan2(-to_st.x, -to_st.y)
 	var sp := at - to_st * 1.2
 	spots["prikaati"] = [Vector3(sp.x, h(sp.x, sp.y), sp.y), "[E] Taksi Hoikankankaalle, Kainuun prikaatin portille (8 mk meno-paluu)", 2.2]
 
@@ -11243,16 +11223,8 @@ func _a_board(p: Vector2, yaw: float, text: String) -> void:
 		root.add_child(leaf)
 		B.mesh(leaf, B.boxm(Vector3(0.62, 0.95, 0.04)), Vector3(0, -0.47, 0), Color(0.55, 0.12, 0.1))
 		B.mesh(leaf, B.boxm(Vector3(0.52, 0.72, 0.01)), Vector3(0, -0.45, 0.025 * s), Color(0.1, 0.13, 0.11))
-		var l := Label3D.new()
-		l.text = text
-		l.font_size = 36
-		l.pixel_size = 0.004
-		l.outline_size = 0
-		l.modulate = Color(0.95, 0.95, 0.9)
-		l.double_sided = false
-		l.position = Vector3(0, -0.45, 0.035 * s)
+		var l := Kyltit.teksti(leaf, text, Vector3(0, -0.45, 0.032 * s), 30, Color(0.93, 0.93, 0.88), Kyltit.fontti("tussi"), 0.46)
 		l.rotation.y = 0.0 if s > 0.0 else PI
-		leaf.add_child(l)
 
 
 ## Pyöreä julistepylväs (kaupungintalon edessä 1961): tummanvihreä jalka ja kupukatto, kyljessä värikkäitä julisteita.
@@ -11272,18 +11244,11 @@ func _poster_column(p: Vector2) -> void:
 	for k in posters.size():
 		var a := TAU * k / posters.size()
 		var dir := Vector3(sin(a), 0, cos(a))
-		var pnl := B.mesh(root, B.boxm(Vector3(0.5, 0.75, 0.02)), Vector3(0, 1.55, 0) + dir * 0.56, posters[k][1])
+		var pc: Color = posters[k][1]
+		var tc := Color(0.08, 0.08, 0.1) if pc.get_luminance() > 0.5 else Color(0.97, 0.97, 0.95)
+		var pnl := Kyltit.juliste(root, str(posters[k][0]), pc, tc, Vector2(0.5, 0.75), {"fontti": ["cooper", "antiikva", "sivellin", "lihava", "cooper", "neon"][k], "siemen": k})
+		pnl.position = Vector3(0, 1.55, 0) + dir * 0.56
 		pnl.rotation.y = a
-		var l := Label3D.new()
-		l.text = posters[k][0]
-		l.font_size = 34
-		l.pixel_size = 0.004
-		l.outline_size = 0
-		l.modulate = Color(0.08, 0.08, 0.1) if (posters[k][1] as Color).get_luminance() > 0.5 else Color(0.97, 0.97, 0.95)
-		l.double_sided = false
-		l.position = Vector3(0, 1.55, 0) + dir * 0.575
-		l.rotation.y = a
-		root.add_child(l)
 
 
 ## Suojatiemerkki (E1, 90-luvun malli): harmaa pylväs ja sininen neliö, jossa valkoinen kolmio ja musta kävelijä.

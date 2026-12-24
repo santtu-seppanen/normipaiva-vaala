@@ -5,6 +5,7 @@ extends Node3D
 ## yläkamera näkee muuten sisään).
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Kalusteet := preload("res://scripts/kalusteet.gd")
@@ -57,9 +58,10 @@ func rakenna() -> void:
 	var hw := (AUKKO.y - AUKKO.x) / 2.0 + 0.03
 	_laskos(verho, Vector2(-hw, 0), Vector2(hw, 0), 0.02, AUKKO_H + 0.03, Vector2(0, 1), true, 1.35)
 	B.tube(self, Vector3(AUKKO.x - 0.1, AUKKO_H + 0.05, e.y + 0.07), Vector3(AUKKO.y + 0.1, AUKKO_H + 0.05, e.y + 0.07), 0.014, Color(0.8, 0.62, 0.25))
-	var kyltti := B.sign_plate(self, "KABINETTI", Color(0.08, 0.02, 0.06), Color(1.0, 0.75, 0.35), 0.18, 30, Color(0.8, 0.62, 0.25))
+	var kyltti := B.sign_plate(self, "KABINETTI", Color(0.08, 0.02, 0.06), Color(1.0, 0.75, 0.35), 0.18, 30, Color(0.8, 0.62, 0.25), "neon", {"ruuvit": 0.0, "hehku": 1})
 	kyltti.position = Vector3(ak, 2.24, e.y + 0.08)
-	varattu = B.sign_plate(self, "VARATTU", Color(0.97, 0.95, 0.9), Color(0.6, 0.05, 0.1), 0.14, 24)
+	varattu = B.sign_plate(self, "VARATTU", Color(0.97, 0.95, 0.9), Color(0.6, 0.05, 0.1), 0.14,
+			24, Color(0.6, 0.05, 0.1), "virallinen", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 	varattu.position = Vector3(ak, 1.45, e.y + 0.09)
 	varattu.visible = false
 	# Matto, tuoli, pöytä ja kuohari.

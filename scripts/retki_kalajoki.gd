@@ -5,6 +5,7 @@ extends Node3D
 ## Paikallinen -Z = meri (takana), +Z = polku ja kamera. Järjestäjä katsoo +Z:aan. Ei istuvia hahmoja.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 
@@ -169,11 +170,11 @@ func _build() -> void:
 	var bg := Color(0.1, 0.3, 0.45)
 	var fg := Color(0.99, 0.95, 0.8)
 	var edge := Color(0.9, 0.75, 0.35)
-	var t1 := B.sign_plate(self, "HIEKKASÄRKÄT", bg, fg, 0.34, 72, edge)
+	var t1 := B.sign_plate(self, "HIEKKASÄRKÄT", bg, fg, 0.34, 72, edge, "cooper", {"laji": Kyltit.PUU})
 	B.sign_pole(self, Vector3(-4.6, 0, 3.0), 1.4)
 	t1.position = Vector3(-4.6, 1.7, 3.1)
 	t1.rotation_degrees.x = TILT
-	var t2 := B.sign_plate(self, "RANTAJALKAPALLO\nJUHANNUSTURNAUS", Color(0.95, 0.9, 0.8), Color(0.12, 0.3, 0.45), 0.34, 60, Color(0.9, 0.75, 0.35))
+	var t2 := B.sign_plate(self, "RANTAJALKAPALLO\nJUHANNUSTURNAUS", Color(0.95, 0.9, 0.8), Color(0.12, 0.3, 0.45), 0.34, 60, Color(0.9, 0.75, 0.35), "cooper", {"laji": Kyltit.PUU, "otsikko": true})
 	B.sign_pole(self, Vector3(0.0, 0, -3.4), 1.5)
 	t2.position = Vector3(0.0, 1.7, -3.3)
 	t2.rotation_degrees.x = -30.0

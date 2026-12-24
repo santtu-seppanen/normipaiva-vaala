@@ -16,6 +16,7 @@ extends Node3D
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Ote := preload("res://scripts/ote.gd")
@@ -247,7 +248,7 @@ func _build_hall() -> void:
 	_board.position = Vector3(0, 3.2, -hz + 0.16)
 	add_child(_board)
 	_update_board()
-	var seura := B.sign_plate(self, "VAALAN KARHU", Color(0.96, 0.78, 0.08), Color(0.08, 0.08, 0.08), 0.3, 44, Color(0.08, 0.08, 0.08))
+	var seura := B.sign_plate(self, "VAALAN KARHU", Color(0.96, 0.78, 0.08), Color(0.08, 0.08, 0.08), 0.3, 44, Color(0.08, 0.08, 0.08), "lihava", {"laji": Kyltit.EMALI})
 	seura.scale = Vector3.ONE * (0.7 / float(seura.get_meta("height")))
 	seura.position = Vector3(-9.5, 3.2, -hz + 0.16)
 
@@ -255,7 +256,8 @@ func _build_hall() -> void:
 func _update_board() -> void:
 	for c in _board.get_children():
 		c.queue_free()
-	var p := B.sign_plate(_board, "%s  %d – %d  %s" % [TEAM[0], _score[0], _score[1], TEAM[1]], Color(0.08, 0.09, 0.1), Color(1.0, 0.75, 0.2), 0.3, 44, Color(0.5, 0.5, 0.52))
+	var p := B.sign_plate(_board, "%s  %d – %d  %s" % [TEAM[0], _score[0], _score[1], TEAM[1]], Color(0.08, 0.09, 0.1), Color(1.0, 0.75, 0.2), 0.3,
+			44, Color(0.5, 0.5, 0.52), "naytto", {"ruuvit": 0.0, "kuluma": 0.1, "hehku": 1})
 	p.scale = Vector3.ONE * (0.95 / float(p.get_meta("height")))
 
 

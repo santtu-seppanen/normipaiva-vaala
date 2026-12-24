@@ -754,7 +754,7 @@ static func diesel_tank(parent: Node3D) -> Node3D:
 		prev = q
 	_p(root, B.boxm(Vector3(0.08, 0.2, 0.05)), prev + Vector3(0, 0.05, 0), _m(Color(0.75, 0.1, 0.05), 0.5))  # pistooli
 	_p(root, B.boxm(Vector3(0.8, 0.06, 0.6)), Vector3(0, 0.03, -0.1), _m(Color(0.3, 0.3, 0.32), 0.5, 0.5))  # tippa-astia
-	var sign := B.sign_plate(root, "DIESEL", Color(0.95, 0.8, 0.1), Color(0.08, 0.08, 0.08), 0.18, 40, Color(0.1, 0.1, 0.1))
+	var sign := B.sign_plate(root, "DIESEL", Color(0.95, 0.8, 0.1), Color(0.08, 0.08, 0.08), 0.18, 40, Color(0.1, 0.1, 0.1), "lihava")
 	sign.position = Vector3(0, 1.4, -0.6)
 	_merge(root, "dieselsailio")
 	return root
