@@ -8,6 +8,7 @@ extends "res://scripts/kota_minigame.gd"
 const EYE := Vector3(0.0, 1.62, 0.0)
 const PESA_DOSE := 3.2
 const CAN_S := 7.0
+const OTE := [5.498, Vector3(0.9, -0.4, 0.2)]  # [kierto, kyynärpään suunta] (oma_kadet.gd hae)
 const HIT_R := 0.11  # suihku osuu suuaukkoon tätä lähempää
 const STINGS_MAX := 3
 const WASPS := 16
@@ -42,6 +43,7 @@ var _anger := 0.0
 var _wasps: Array[Node3D] = []
 var _spray: CPUParticles3D
 var _canm: Node3D
+var _ote_purkki := {}
 var _buzz: AudioStreamPlayer3D
 var _hiss: AudioStreamPlayer3D
 var _sting_cd := 1.5
@@ -88,7 +90,7 @@ func _start() -> void:
 		_wasps.append(w)
 	_canm = Node3D.new()
 	_cam.add_child(_canm)
-	_canm.position = Vector3(0.2, -0.18, -0.4)
+	_canm.position = Vector3(0.17, -0.17, -0.42)
 	B.mesh(_canm, B.cyl(0.03, 0.03, 0.17, 10), Vector3.ZERO, Color(0.85, 0.85, 0.1))
 	for nauha in [[-0.076, 0.012, Color(0.1, 0.1, 0.1)], [-0.058, 0.006, Color(0.1, 0.1, 0.1)], [0.062, 0.008, Color(0.85, 0.12, 0.08)]]:
 		B.mesh(_canm, B.cyl(0.0304, 0.0304, nauha[1], 20), Vector3(0, nauha[0], 0), nauha[2])
@@ -105,6 +107,8 @@ func _start() -> void:
 		_canm.add_child(l)
 	B.mesh(_canm, B.cyl(0.024, 0.0295, 0.014, 20), Vector3(0, 0.091, 0), Color(0.75, 0.77, 0.8))  # metallinen olake
 	B.mesh(_canm, B.cyl(0.014, 0.017, 0.026, 12), Vector3(0, 0.11, 0), Color(0.9, 0.1, 0.1))
+	_omat = OmaKadet.new(self)
+	_ote_purkki = _omat.ote("_r", 0.0305, Vector3.ZERO, OTE[0], OTE[1])
 	_spray = CPUParticles3D.new()
 	_spray.position = Vector3(0, 0.11, -0.02)
 	_spray.emitting = false
@@ -144,6 +148,7 @@ func _spraying() -> bool:
 
 
 func _tick(delta: float) -> void:
+	_omat.paivita(0.0, {"_r": [_ote_purkki, _cam.transform * _canm.transform]})
 	_angry_said -= delta
 	_hit_said -= delta
 	_flash.color.a = maxf(0.0, _flash.color.a - delta * 1.5)

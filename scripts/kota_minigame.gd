@@ -12,6 +12,7 @@ signal finished
 const B := preload("res://scripts/build.gd")
 const Roiskeet := preload("res://scripts/roiskeet.gd")
 const Riemu := preload("res://scripts/riemu.gd")
+const OmaKadet := preload("res://scripts/oma_kadet.gd")
 const SENS := 0.0028
 
 var kota: Node3D
@@ -38,6 +39,7 @@ var huojunta := 1.0
 var _bob := 0.0
 
 var _cam: Camera3D
+var _omat: OmaKadet  # pelaajan omat kädet työkaluissa (aliluokka luo _start():ssa)
 var _yaw := 0.0  # 0 = katse +Z-suuntaan
 var _pitch := 0.0
 var _t := 0.0

@@ -65,6 +65,10 @@ var _holes: Array = []  # ilmareiät [{pos, node}]
 var _dome: MeshInstance3D
 var _site: Node3D  # mokki.gd:n paikan rekvisiitta (piilotetaan pelin ajaksi)
 var _hand: Node3D
+const OTTEET := {"soihtu_r": [5.236, Vector3(0.3, -1.0, 0.1)], "lapio_r": [0.262, Vector3(1.0, 0.6, 0.1)],
+	"lapio_l": [6.021, Vector3(0.6, -0.3, 0.8)]}  # [kierto, kyynärpään suunta] (oma_kadet.gd hae)
+var _varret: Array = []  # [varsi, kohta varrella, säde]: kädet näihin (_kadet)
+var _otteet := {}
 var _hand_kind := ""
 var _swing := 0.0
 var _place_cd := 0.0
@@ -414,6 +418,7 @@ func _set_hand(kind: String) -> void:
 	_hand_kind = kind
 	_hand = Node3D.new()
 	_cam.add_child(_hand)
+	_varret = []
 	match kind:
 		"kanto":
 			_hand.position = Vector3(0.3, -0.32, -0.55)
@@ -430,7 +435,8 @@ func _set_hand(kind: String) -> void:
 			rod.position = (p0 + p1) / 2.0
 			rod.basis = Basis(Quaternion(Vector3.UP, dir))
 			_hand.add_child(rod)
-			B.mesh(rod, B.cyl(0.018, 0.02, p0.distance_to(p1), 8), Vector3.ZERO, Color(0.72, 0.58, 0.36))
+			B.mesh(rod, B.cyl(0.018, 0.018, p0.distance_to(p1), 14), Vector3.ZERO, Color(0.72, 0.58, 0.36))
+			_varret = [[rod, -0.06, 0.018], [rod, 0.2, 0.018]]
 			B.mesh(rod, B.boxm(Vector3(0.05, 0.05, 0.05)), Vector3(0, -p0.distance_to(p1) / 2.0 + 0.04, 0), Color(0.5, 0.36, 0.2))  # kahva
 			var blade := Node3D.new()
 			blade.position = Vector3(0, p0.distance_to(p1) / 2.0 + 0.1, 0)
@@ -439,12 +445,33 @@ func _set_hand(kind: String) -> void:
 			B.mesh(blade, B.boxm(Vector3(0.23, 0.03, 0.02)), Vector3(0, 0.12, 0), Color(0.82, 0.84, 0.88))
 		"soihtu":
 			_hand.position = Vector3(0.3, -0.3, -0.55)
-			var st := B.mesh(_hand, B.cyl(0.02, 0.025, 0.6, 8), Vector3(0, 0.1, 0), Color(0.5, 0.36, 0.2))
+			var st := B.mesh(_hand, B.cyl(0.02, 0.02, 0.6, 14), Vector3(0, 0.1, 0), Color(0.5, 0.36, 0.2))
 			st.rotation_degrees = Vector3(20, 0, -8)
-			var flame := B.mesh(_hand, B.cyl(0.0, 0.07, 0.22, 8), Vector3(0.0, 0.42, -0.1), Color(1.0, 0.6, 0.15))
+			_varret = [[st, -0.12, 0.02]]
+			B.mesh(st, B.cyl(0.034, 0.028, 0.09, 12), Vector3(0, 0.27, 0), Color(0.16, 0.1, 0.06))  # tervattu tuohi- ja riepukäärö päässä
+			var flame := B.mesh(_hand, B.cyl(0.0, 0.055, 0.22, 10), st.transform * Vector3(0, 0.31, 0) + Vector3(0, 0.1, 0), Color(1.0, 0.6, 0.15))
 			flame.material_override = B.unshaded(Color(1.0, 0.6, 0.15, 0.85))
 			flame.name = "Liekki"
-			flame.rotation_degrees = Vector3(20, 0, -8)
+
+
+## Kädet lapion ja soihdun varressa (oikea lähempänä, vasen lapion varren keskellä). Ote lasketaan kerran työkalua kohden.
+func _kadet() -> void:
+	if _varret.is_empty():
+		if _omat != null:
+			_omat.paivita(0.0, {})
+		return
+	if _omat == null:
+		_omat = OmaKadet.new(self)
+	var t := {}
+	for i in _varret.size():
+		var lr := "_r" if i == 0 else "_l"
+		var v: Node3D = _varret[i][0]
+		var x: Transform3D = _cam.transform * _hand.transform * v.transform
+		var avain := "%s%s" % [_hand_kind, lr]
+		if not _otteet.has(avain):
+			_otteet[avain] = _omat.ote(lr, _varret[i][2], Vector3(0, _varret[i][1], 0), OTTEET[avain][0], OTTEET[avain][1])
+		t[lr] = [_otteet[avain], x]
+	_omat.paivita(0.15, t)
 
 
 func _animate_hand(delta: float) -> void:
@@ -523,6 +550,7 @@ func _tick(delta: float) -> void:
 	_act_cd = maxf(0.0, _act_cd - delta)
 	_flash.color.a = maxf(0.0, _flash.color.a - delta * 1.2)
 	_animate_hand(delta)
+	_kadet()
 	# Käsien huojunta (humala) ja väsynyt tähtäin.
 	_yaw += sin(_t * 1.3) * drunk * 0.0025
 	_pitch += cos(_t * 1.1) * drunk * 0.002

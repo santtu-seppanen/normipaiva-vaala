@@ -944,7 +944,7 @@ const SAUNA_TYNNYRI := {
 const SAUNA_HELENA_IN := ["Täällä on kuuma... ja kylmät kaljat. Mahdutaanko?", "Lämmintä ja kylmää, ihan niinku mää toivoin. Tässä, sun kylmä."]
 const SAUNA_HELENA_SIT := ["Kippis, komistus. Tää on parempaa kuin ravintolavaunu.", "Aaah. Lämmintä on, mutta sun vieressä lämpimämpää."]
 var sauna_guest := ""  # "" = Santtu, "helena" = Helena
-const SAUNA_SANTTU_IN := ["Mahtuuko tänne? Otin kylmät mukaan.", "Löylyä ilman kaljaa? Ei meidän mökillä.",
+const SAUNA_SANTTU_IN := ["Mahtuuko tänne? Otin kylmät mukaan.", "Löylyä ilman kaljaa? Ei tule kysymykseenkään.",
 	"Kuulin ku kiuas sihahti. Tässä, kylmää."]
 const SAUNA_SANTTU_SIT := ["Kippis! Tää on mökin paras hetki.", "Aaah. Tätä varten tää mökki on olemassa.",
 	"Heitä vielä yks, ei se meitä tapa."]

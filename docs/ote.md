@@ -137,6 +137,19 @@ nivelten koukistus (TAIVUTUS). Varteen painunut jaos tai yli 6 mm irti jäänyt 
 - Testi: `tools/testit/aja.sh tscn tools/testit/kanto_kuvat.tscn [--vain=halot] [--asu=farkut]` (läpimenot seistessä ja neljässä kävelyn
   vaiheessa, kuvat joka suunnasta ja käsistä).
 
+## Omat kädet minipeleissä
+
+`scripts/oma_kadet.gd` (kantaluokka `kota_minigame.gd`, `_omat`): FPS-minipelien työkaluissa näkyvät pelaajan oman hahmon kädet:
+kirves (`chop_game.gd`, oikea käsi liukuu iskussa), saha (`saw_game.gd`), myrkkypurkki (`ampiais_game.gd`), harja (`ranni_game.gd`),
+lapio ja soihtu (`tervahauta_game.gd`). Runko on silmän alla (pää ja jalat piilossa), kädet viedään työkaluun IK:lla ja sormet
+sovitetaan varteen. Laiturin korjauksella (`laituri_game.gd`) on oma toteutuksensa naulan pinsettiotteen takia.
+
+- `ote(käsi, säde, kohta varrella, kierto, kyynär)`: kierto on käden kiertymä varren ympäri. Älä arvaa sitä: lisää työkalun asennot
+  `minipelit_pihatyot.gd _hae`-funktioon ja aja `tools/testit/aja.sh tscn tools/testit/minipelit_pihatyot.tscn --hae --peli=halko`.
+  Haku kokeilee kulmat oikealla hahmolla nivelrajoineen ja tulostaa parhaan `HAKU`-rivinä (hinta 0 = ranne ja paikka tarkalleen).
+- Rungon paikkaa siirtää `siirto` (sahatessa taaemmas, koska kahva käy vatsan edessä).
+- Testi: sama kohtaus ilman `--hae`: käsi saa olla enintään 25 mm otteen paikasta (`KADET`-rivit).
+
 ## Käytössä
 
 - Pelaajan kalja kannolla (`arki.gd istu`) ja kahvikuppi (`santun_hommat.gd held_grip`).

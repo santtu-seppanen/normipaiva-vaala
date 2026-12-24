@@ -270,11 +270,14 @@ func run() -> void:
 	# 3) Vaiheet: ensimmäinen kerros ensin (vain kuluvan kerroksen merkit näkyvät).
 	var vis: int = g._stumps.filter(func(s): return s.marker.visible).size()
 	_ok(vis == g.RINGS[0][0], "alussa vain sisimmän kerroksen merkit näkyvät (%d)" % vis)
+	g.huojunta = 0.0  # tuulenpuuska voi muuten heittää tähtäimen sisimmän kerroksen paikalle
+	await _frames(2)
 	g.sim_press = true
 	_aim(g, g._stumps[g._stumps.size() - 1].base)  # uloimman kerroksen paikka: ei saa asettua
 	await _frames(12)
 	_ok(g._stumps.filter(func(s): return s.done).size() == 0, "uloimpaan kerrokseen ei voi pinota ennen sisintä")
 	g.sim_press = false
+	g.huojunta = 1.0
 	await _build_all(g, not OS.get_cmdline_user_args().has("--osa=vahti"))
 	_ok(g.phase == "watch", "kasa, peite ja sytytys läpi: vaihe %s" % g.phase)
 	if OS.get_cmdline_user_args().has("--osa=loppu"):

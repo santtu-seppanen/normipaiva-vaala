@@ -426,7 +426,7 @@ func _draw_hud() -> void:
 		if i > 0:
 			_hud_c.draw_circle(c - Vector2(0, 6), rr * 0.45, VARIT[_vari][1])
 		var nm: String = SUUTTIMET[i][0]
-		_hud_c.draw_string(f, Vector2(r.position.x, r.end.y - 6), nm, HORIZONTAL_ALIGNMENT_CENTER, 60, 12, Color(1, 1, 1, 0.9))
+		_hud_c.draw_string(f, Vector2(r.position.x - 4, r.end.y - 6), nm, HORIZONTAL_ALIGNMENT_CENTER, 68, 11, Color(1, 1, 1, 0.9))
 	for i in VARIT.size():
 		var cx := x0 + i * 62.0 + 31.0
 		var nosto := 10.0 if i == _vari else 0.0

@@ -10685,7 +10685,7 @@ func _talk_hint(who: String, node: Node3D, on_foot := true) -> void:
 	_hint.text = " "
 	var nm: String = TALKERS[who][0]
 	if not on_foot:
-		_talk_prompt.show_for(node, Settings.action_key("mount"), "Nouse pyörältä", nm, TALKERS[who][1], "jutellaksesi")
+		_talk_prompt.show_for(node, Settings.action_key("mount"), "Nouse satulasta:", nm, TALKERS[who][1], "ja juttele")
 		return
 	var can: Array = _talk_options(who).filter(func(o: Dictionary) -> bool:
 		return o.enabled and not o.id in ["juttu", "lopeta"])

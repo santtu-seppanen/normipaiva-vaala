@@ -20,6 +20,8 @@ const CLEAN_R := 0.055  # tästä keskemmältä halki
 const PERFECT_R := 0.022
 const STUCK_R := 0.105  # tästä keskemmältä kirves jää kiinni, ulompaa pölkky lentää
 const HALOT := 4
+const OTE_ALA := [0.262, Vector3(0.6, -0.8, 0.2)]  # [kierto varren ympäri, kyynärpään suunta] (oma_kadet.gd hae)
+const OTE_YLA := [6.021, Vector3(0.9, -0.4, 0.2)]
 
 const BARK := Color(0.88, 0.86, 0.8)
 const BARK_DARK := Color(0.22, 0.2, 0.18)
@@ -83,6 +85,9 @@ var _swing_t := -1.0
 var _swing_hit := false
 var _swing_hold := 0.55  # kuinka kauan kirves on alhaalla iskun jälkeen (kiinni jäädessä pidempään)
 var _axe_vm: Node3D
+var _ote_ala := {}
+var _ote_yla := {}
+var _liuku := 0.4  # oikean käden paikka varrella
 var _pile: Node3D
 var _idle_t := 0.0
 
@@ -216,19 +221,30 @@ func _refresh_pile() -> void:
 func _build_axe() -> void:
 	_axe_vm = Node3D.new()
 	_cam.add_child(_axe_vm)
+	# Halkaisukirves: 0,8 m varsi, joka levenee päästään (kädet varressa: _kirveskadet), ja kiilamainen terä.
 	var handle := Color(0.72, 0.55, 0.32)
-	B.mesh(_axe_vm, B.cyl(0.017, 0.022, 0.66, 10), Vector3(0, 0.33, 0), handle)
-	B.mesh(_axe_vm, B.cyl(0.024, 0.024, 0.05, 10), Vector3(0, 0.02, 0), handle.darkened(0.2))
+	B.mesh(_axe_vm, B.cyl(0.0165, 0.0185, 0.8, 14), Vector3(0, 0.4, 0), handle)
+	B.mesh(_axe_vm, B.cyl(0.0185, 0.024, 0.05, 14), Vector3(0, 0.0, 0), handle.darkened(0.15))
 	var head := Color(0.25, 0.26, 0.28)
-	B.mesh(_axe_vm, B.boxm(Vector3(0.035, 0.11, 0.07)), Vector3(0, 0.63, 0.0), head)
-	B.mesh(_axe_vm, B.boxm(Vector3(0.022, 0.12, 0.09)), Vector3(0, 0.63, -0.075), head)
-	B.mesh(_axe_vm, B.boxm(Vector3(0.012, 0.15, 0.02)), Vector3(0, 0.63, -0.125), Color(0.78, 0.8, 0.83))
-	# Käsi kahvassa (hihansuu ja rukkanen).
-	B.mesh(_axe_vm, B.sphere(0.045, 10), Vector3(0, 0.06, 0), Color(0.35, 0.22, 0.12))
-	B.mesh(_axe_vm, B.cyl(0.055, 0.06, 0.25, 10), Vector3(0.02, -0.08, 0.06), Color(0.2, 0.3, 0.22), Vector3(-30, 0, 0))
+	B.mesh(_axe_vm, B.boxm(Vector3(0.042, 0.1, 0.075)), Vector3(0, 0.76, 0.005), head)
+	B.mesh(_axe_vm, B.boxm(Vector3(0.028, 0.115, 0.09)), Vector3(0, 0.76, -0.07), head)
+	B.mesh(_axe_vm, B.boxm(Vector3(0.012, 0.15, 0.022)), Vector3(0, 0.76, -0.125), Color(0.78, 0.8, 0.83))
+	B.mesh(_axe_vm, B.boxm(Vector3(0.02, 0.004, 0.05)), Vector3(0, 0.812, 0.0), handle.lightened(0.1))  # varren pää silmässä
 	for mi in _axe_vm.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_axe_vm.visible = false
+	_omat = OmaKadet.new(self)
+	_ote_ala = _omat.ote("_l", 0.018, Vector3(0, 0.07, 0), OTE_ALA[0], OTE_ALA[1])
+	_ote_yla = _omat.ote("_r", 0.018, Vector3.ZERO, OTE_YLA[0], OTE_YLA[1])
+
+
+## Kädet kirveen varressa: vasen varren päässä, oikea liukuu iskussa ylhäältä vasemman viereen.
+func _kirveskadet() -> void:
+	if not _axe_vm.visible:
+		_omat.paivita(0.0, {})
+		return
+	var x := _cam.transform * _axe_vm.transform
+	_omat.paivita(0.35, {"_l": [_ote_ala, x], "_r": [_ote_yla, x * Transform3D(Basis.IDENTITY, Vector3(0, _liuku, 0))]})
 
 
 # --- Syöte ja kulku ----------------------------------------------------------------
@@ -255,6 +271,7 @@ func _tick(delta: float) -> void:
 	_axe_vm.visible = _phase in ["chop", "swing"] or (_phase == "wait" and _standing != null)
 	if _swing_t < 0.0:
 		_pose_axe(0.0)
+	_kirveskadet()
 	_count.text = "Pölkkyjä %d · Halottu %d halkoa" % [polkyt, halot_made]
 
 
@@ -387,9 +404,9 @@ func _wait(next: String, t: float) -> void:
 
 ## Kirveen asento: 0 = lepo, 1 = nostettu olan yli, 2 = isku alas tähtäimeen.
 func _pose_axe(s: float) -> void:
-	var rest := [Vector3(0.3, -0.42, -0.5), Vector3(-0.35, 0.0, 0.2)]
-	var up := [Vector3(0.2, -0.18, -0.3), Vector3(1.25, 0.1, 0.35)]
-	var down := [Vector3(0.03, -0.16, -0.55), Vector3(-1.5, 0.0, 0.05)]
+	var rest := [Vector3(0.1, -0.44, -0.36), Vector3(-0.55, 0.0, -0.25)]
+	var up := [Vector3(0.06, -0.1, -0.34), Vector3(0.55, 0.0, -0.12)]
+	var down := [Vector3(0.01, -0.2, -0.42), Vector3(-1.42, 0.0, 0.0)]
 	var a: Array
 	var b: Array
 	var f: float
@@ -404,6 +421,7 @@ func _pose_axe(s: float) -> void:
 	var bob := Vector3(0.006 * sin(_t * 1.3), 0.008 * sin(_t * 2.1), 0) if s == 0.0 else Vector3.ZERO
 	_axe_vm.position = (a[0] as Vector3).lerp(b[0], f) + bob
 	_axe_vm.rotation = (a[1] as Vector3).lerp(b[1], f)
+	_liuku = 0.42 if s <= 1.0 else lerpf(0.42, 0.2, f)
 
 
 func _update_swing(delta: float) -> void:
