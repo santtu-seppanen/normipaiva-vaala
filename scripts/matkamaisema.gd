@@ -9,7 +9,7 @@ extends Node3D
 ## Valinnat v: laji ("tie" | "rata"), jarvi (-1 vasemmalla, 1 oikealla, 0 ei järveä), pellot ([[sivun etumerkki, z0, z1]]),
 ## pituus (m eteenpäin), ilta (katuvalot palavat), valot (katuvalot), kaupunki (tehtaan piiput ja talot edessä), kyltti ([teksti, z]),
 ## lato (z tai null), siemen, aukot ([[sivun etumerkki, z0, z1]]: ei puita 30 metriin, kameran paikka tai reitti),
-## ohiajo ([s, sivu]: ohiajokameran paikka, jonka edestä pientare raivataan).
+## ohiajo ([s, sivu]: ohiajokameran paikka, jonka edestä pientare raivataan), sora (soratie: ei maalauksia eikä reunapaaluja).
 
 const B := preload("res://scripts/build.gd")
 const Forest := preload("res://scripts/forest.gd")
@@ -208,6 +208,9 @@ func _nauha(s0: float, s1: float, y: float, mat: Material, jaksot := []) -> void
 
 
 func _tie_pinta() -> void:
+	if v.get("sora", false):
+		_sora_pinta()
+		return
 	var asfaltti := B.shader_mat("res://shaders/ground.gdshader", {"color_a": Color(0.17, 0.17, 0.18), "color_b": Color(0.27, 0.265, 0.26),
 		"scale": 0.09, "fine_scale": 1.6, "bump": 0.12, "roughness_v": 0.86})
 	_nauha(-3.6, 3.6, 0.0, asfaltti)
@@ -222,6 +225,22 @@ func _tie_pinta() -> void:
 	for s: float in [-3.3, 3.3]:
 		_nauha(s - 0.05, s + 0.05, 0.012, valkea)
 	_nauha(-0.05, 0.05, 0.012, valkea, [3.0, 9.0])
+
+
+## Soratie: vaalea sora, kaksi kovaksi ajettua ajouraa ja irtosoran harjanteet niiden välissä ja reunoilla.
+func _sora_pinta() -> void:
+	_nauha(-3.4, 3.4, 0.0, B.shader_mat("res://shaders/ground.gdshader", {"color_a": Color(0.45, 0.4, 0.33), "color_b": Color(0.62, 0.57, 0.48),
+		"scale": 0.12, "fine_scale": 2.2, "bump": 0.3}))
+	var ura := B.shader_mat("res://shaders/ground.gdshader", {"color_a": Color(0.42, 0.375, 0.315), "color_b": Color(0.56, 0.51, 0.43), "scale": 0.2, "fine_scale": 0.9, "bump": 0.1})
+	for s: float in [-2.4, -1.0, 1.0, 2.4]:
+		_nauha(s - 0.24, s + 0.24, 0.006, ura)
+	var kivet: Array[Transform3D] = []
+	for i in int((pituus + TAKA) * 14.0):
+		var kohta: float = [-3.2, -1.7, 0.0, 1.7, 3.2][_rng.randi() % 5]
+		var z := TAKA - _rng.randf() * (pituus + TAKA)
+		var p := kaari(z) + _oikea(z) * (kohta + _rng.randfn(0.0, 0.16)) + Vector3.UP * 0.008
+		kivet.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(1.0, 0.6, 0.8) * _rng.randf_range(0.012, 0.035)), p))
+	_monta(B.sphere(1.0, 6), kivet, B.mat(Color(0.56, 0.53, 0.48)))
 
 
 func _rata_pinta() -> void:
@@ -388,7 +407,7 @@ func _piennar() -> void:
 				var koko := _rng.randf_range(0.75, 1.2)
 				kohdat.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).rotated(Vector3.RIGHT, _rng.randf_range(-0.12, 0.12)).scaled(Vector3.ONE * koko), p))
 		_monta(_kukka_mesh(laji), kohdat, B.vcol_srgb_mat())
-	if rata:
+	if rata or v.get("sora", false):
 		return
 	# Reunapaalut: valkoinen paalu, musta yläosa ja heijastin.
 	for i in int((pituus + TAKA) / 40.0):
