@@ -101,5 +101,15 @@ func _ready() -> void:
 	_ok(napit == ["Lataa peli", "Uusi peli"], "valikko: ylös ja E (%s)" % [napit])
 	menu._settings("sub_pause")
 	await _kuva("asetukset")
+	menu.queue_free()
+	await get_tree().process_frame
+	# Karaoken kappalevalikko.
+	var kg: CanvasLayer = preload("res://scripts/karaoke_game.gd").new()
+	kg.menu_titles = kg.menu_for("Mopolla Vaalaan")
+	add_child(kg)
+	await _nappi(KEY_DOWN)
+	await _kuva("karaoke")
+	_ok(kg._menu_i == mini(1, kg.menu_titles.size() - 1), "karaoke: nuoli alas")
+	kg.queue_free()
 	print("VALINNAT valmis, vikoja %d" % vikoja)
 	get_tree().quit(1 if vikoja > 0 else 0)
