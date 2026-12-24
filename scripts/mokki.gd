@@ -12,6 +12,7 @@ extends Node3D
 
 const Puupinta := preload("res://scripts/puupinta.gd")
 const B := preload("res://scripts/build.gd")
+const Huussi := preload("res://scripts/huussi.gd")
 const Savustin := preload("res://scripts/savustin.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
@@ -340,6 +341,7 @@ var _pump_sound: AudioStreamPlayer3D
 var _hose: Node3D
 ## Hommien esineet: huussin kärpäset, kompostin pinta, ampiaispesä, laiturin paikkalaudat, tikkaat.
 var huussi_flies: CPUParticles3D
+var huussi_node: Node3D  # huussin malli (huussi.gd): meta "wc" vessapelille
 var komposti_soil: MeshInstance3D
 var wasp_nest: Node3D
 ## Mökin rungon ikkunalasit [mesh, seinä ("etu", "taka", "lovi")]: ikkunoista näkyy sisätila (mokki_ikkunat.gd).
@@ -3315,31 +3317,13 @@ func _build_chore_spots() -> void:
 	_build_pump()
 
 
-## Punainen lautahuussi sydänikkunoineen: ovi pihalle (+Z), takana luukku, josta sanko otetaan.
+## Punainen lautahuussi sydämineen (huussi.gd): ovi pihalle (+Z), takana luukku, josta sanko otetaan.
 func _build_huussi() -> void:
-	var red := Color(0.55, 0.18, 0.12)
-	var white := Color(0.92, 0.9, 0.84)
-	var hu := StaticBody3D.new()
+	var hu := Huussi.tee()  # malli sisustoineen: huussi.gd (vessapeli wc_game.gd lisätään huussi_node:n lapseksi)
 	hu.position = HUUSSI_LOCAL
 	add_child(hu)
-	B.mesh(hu, B.boxm(Vector3(1.3, 2.1, 1.3)), Vector3(0, 1.05, 0), red)
-	for k in 6:
-		B.mesh(hu, B.boxm(Vector3(0.02, 2.1, 0.01)), Vector3(-0.55 + k * 0.22, 1.05, 0.655), red.darkened(0.2))
-	var roof := PrismMesh.new()
-	roof.size = Vector3(1.6, 0.45, 1.6)
-	B.mesh(hu, roof, Vector3(0, 2.32, 0), Color(0.2, 0.2, 0.22))
+	huussi_node = hu
 	_sadesuoja(hu, Vector3(0, 0.5, 0), Vector3(1.6, 3.8, 1.6))
-	B.mesh(hu, B.boxm(Vector3(0.8, 1.85, 0.04)), Vector3(0, 0.95, 0.67), red.lightened(0.08))  # ovi
-	for side in [-1.0, 1.0]:  # sydän: kaksi palloa ja kärki
-		B.mesh(hu, B.sphere(0.055, 8), Vector3(side * 0.045, 1.62, 0.69), Color(0.05, 0.04, 0.04))
-	var tip := B.mesh(hu, B.boxm(Vector3(0.08, 0.08, 0.02)), Vector3(0, 1.56, 0.69), Color(0.05, 0.04, 0.04))
-	tip.rotation.z = PI / 4.0
-	B.mesh(hu, B.boxm(Vector3(0.08, 0.04, 0.05)), Vector3(0.3, 0.95, 0.7), white)  # hakanen
-	B.mesh(hu, B.boxm(Vector3(0.7, 0.45, 0.04)), Vector3(0, 0.3, -0.67), red.darkened(0.15))  # takaluukku
-	B.mesh(hu, B.boxm(Vector3(0.12, 0.04, 0.05)), Vector3(0, 0.45, -0.7), white)
-	hu.add_child(B.box_shape(Vector3(1.3, 2.1, 1.3), Vector3(0, 1.05, 0)))
-	var sign := B.label(hu, "♥", Vector3(0, 2.0, 0.7), 20, Color(0.95, 0.85, 0.7), false)
-	sign.no_depth_test = false
 	huussi_flies = CPUParticles3D.new()
 	huussi_flies.position = Vector3(0, 0.6, -0.9)
 	huussi_flies.amount = 14

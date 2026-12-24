@@ -65,7 +65,7 @@ Tausta:
   (`uinti_game.gd`), rantajalkapallo (`rantapallo_game.gd`) ja räkäleima (`rakaleima_game.gd`). Pelien säännöt ja ohjaus
   ovat ennallaan. Rantajalkapallossa korjattiin samalla vika, jossa maali saatettiin laskea kahdesti.
 - **Tarkemmat esineet ja pinnat:** halonhakkuu ja sahaus (tuohi, vuosirenkaat), rännit (lehdet, sammal), ampiaispesä ja
-  myrkkypullo, kipinävuoron halot, lintubongauksen kiikarinäkymä, vessa ja huussi (koko ruudun huone tavaroineen), pajatso ja
+  myrkkypullo, kipinävuoron halot, lintubongauksen kiikarinäkymä, pajatso ja
   hedelmäpeli (baarin seinä) sekä Suvivirren kirkko (aamuaurinko ikkunanauhasta, lattialaudat, paneeli, koivunoksat).
 - **Pieni irtoava pala osumasta:** halko, saha, rännit, ampiaiset, jahti, onki ja tikka.
 
@@ -76,6 +76,38 @@ Tausta:
 - **Tarkoituksella ennallaan:** pihapingis ja torimyynti (tehty juuri uusiksi), laulupeli, löylykisa, tankotanssi ja
   kabinetin esitys, sekä Horizonin ja tynnyrisaunan korjaus, joiden palkinto näkyi jo (moottori käy ja savuttaa, kiuas
   syttyy).
+
+## Vessa ja huussi pelimaailmassa (2026-12-24)
+
+Ensimmäinen 2D-minipeli, joka muutettiin kokonaan 3D:ksi pelimaailmaan; sama malli on tarkoitus toistaa muille
+2D-peleille yksi kerrallaan.
+
+- **Paikka on kaluste, peli sen lapsi.** `wc_game.gd` lisätään pöntön (`pontto.gd`, `mokki_interior.gd wc_node`) tai
+  huussin (`huussi.gd`, `mokki.gd huussi_node`) lapseksi ja lukee kaikki mitat kalusteen metasta `wc` (aukko, reunat,
+  vedenpinta, nappi, kansi, kameran rajat, esteet). Sama koodi toimii kummassakin paikassa ja testihuoneessa.
+- **Esikuva:** pönttö on IDO:n halvin lattiamalli IDO Basic (korkeus 860, leveys 355, syvyys 650, istuinkorkeus 420 mm;
+  mitat [Netraudan](https://www.netrauta.fi/wc-istuin-ido-basic-piilo-s-lukko-2-huuhtelu-istuinkannella) tuotetiedoista,
+  vertailuna [IDO Seven D 10](https://www.k-rauta.fi/tuote/wc-istuin-ido-seven-d-10-1-t-ilman-kantta-3531001101/6416129164495)
+  ja [IDO Standard](https://www.netrauta.fi/wc-istuin-ido-standard-piilo-s-lukko-2-huuhtelu-istuinkannella)). Huussi on
+  punamullattu lautahuussi: styroksirengas, puukansi, kuivikeämpäri, lehtipino, kalenteri ja kärpäspaperi.
+- **Hahmo:** pelaajan oma look (`Looks.make`), housut ja kalsarit nilkoissa (`_rakenna_housut`: laskospino nilkoissa,
+  vyötärölenkki nilkkojen ympäri, kalsarit pingotettuna säärien väliin; yksiosainen hiihtohaalari on nilkoissa kokonaan
+  ja päälle jää aluspaita). Seistessä jalat rinnakkain jalka-IK:lla (pelin Idle on haara-asento), istuessa `Pose.sit` ja
+  4 cm aukon keskikohdan takana. Kädet: varren ote `Ote.tartu`, muut kämmenet `_kammen`illa (sormet kyynärvarren
+  jatkeena, käden akselit `Pose.palm_basis`ista, ei `palm_on`: MPFB-käden kämmenen normaali ei ole luun -X).
+- **Kamera lasketaan** (`_rajaa`, `_rajaa_loppu`): ehdokaspaikoista valitaan se, jossa kulho, pää ja jalat osuvat
+  tavoitekohtiin ruudulla (`unproject_position`), eikä seinä jää väliin. Kameran ja hahmon välissä olevat seinät ja nurkat
+  piilotetaan pelin ajaksi (meta `edessa`, `seinat`): ykkösessä ja lopun lähikuvassa oikea sivuseinä, kakkosessa vain
+  etuseinä ja ovi, jolloin huussiin katsotaan oviaukosta ja molemmat sivuseinät näkyvät (`kamera_istuen_x` pitää kameran
+  aukon kohdalla). Mökin matalien seinien yläosat näytetään (meta `nayta`).
+- **Ruudulla vain käyttöliittymä:** tila ja mittari, kerronta laatikossa, näppäimet `hint_bar.gd`:llä. Puhekupla on vain
+  huutelijalle (`huutelijat`, `_huuda`, `_piirra_huuto`): nokka osoittaa puhujan suuntaan tai ruudun reunaan, jos puhuja
+  on seinän takana tai kameran takana. Kuplan paikka lasketaan (`_huuto_kuplan_paikka`): ehdokasruudukosta se, joka ei
+  peitä hahmoa, pönttöä eikä mittaria ja on lähinnä äänen suuntaa. Huudot ovat taulukossa `HUUDOT` tilanteittain
+  (huussille omat rivit avaimella `<tilanne>_huussi`); kuka tahansa kuulolla oleva kelpaa (`main.gd _wc_huutelijat`,
+  hahmot ryhmässä `hahmot`, nimi metasta `nimi` tai "Joku").
+- **Tehosteet maltilla:** suihku ja roiskeet, lammikot, pyörre vedossa (`shaders/pontto_vesi.gdshader`), hikipisarat
+  ponnistaessa. Ei ruudun tärinää eikä välähdyksiä.
 
 ## Kädenväännön ote
 
