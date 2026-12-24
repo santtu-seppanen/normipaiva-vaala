@@ -37,6 +37,7 @@ var _t := 0.0
 func _ready() -> void:
 	_build()
 	walker = Walker.new()
+	walker.alusta = "grass"
 	walker.position = spots.ovi[0]
 	# Lampi on aukko lattiassa: länsipuoli ja eteläpenkka (rectit limittyvät, ettei väliin jää juuttumiskohtaa).
 	walker.bounds = [Rect2(-HALF.x, -HALF.y, HALF.x + POND.position.x + 0.3, HALF.y * 2.0),
@@ -198,7 +199,7 @@ func _build() -> void:
 	_solid(Vector3(3.4, 1.0, 0.7), Vector3(-7.0, 0.5, -5.2), wood)
 	B.mesh(self, B.boxm(Vector3(3.5, 0.06, 0.8)), Vector3(-7.0, 1.03, -5.2), Color(0.7, 0.5, 0.3))
 	B.mesh(self, B.boxm(Vector3(0.3, 0.02, 0.4)), Vector3(-6.0, 1.07, -5.2), Color(0.95, 0.95, 0.9))  # kuittilappu
-	var plate := B.sign_plate(self, "TEERINIEMEN LEIRINTÄALUE\nKALALUPA 8 €", Color(0.1, 0.3, 0.2), Color(1, 0.95, 0.8), 0.34, 40)
+	var plate := B.sign_plate(self, "TEERINIEMEN LEIRINTÄALUE\nKALALUPA 8 mk", Color(0.1, 0.3, 0.2), Color(1, 0.95, 0.8), 0.34, 40)
 	plate.position = Vector3(-7.0, 2.35, -5.96)
 	_clerk = Looks.make(self, {"model": "female", "shirt": Color(0.2, 0.45, 0.35), "pants": Color(0.25, 0.25, 0.3),
 		"shoes": Color(0.2, 0.15, 0.12), "shoe": "kavelykenka", "hair": "Hair_Buns", "hair_color": Color(0.6, 0.45, 0.25), "height": 1.66})

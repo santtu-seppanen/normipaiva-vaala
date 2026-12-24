@@ -5,11 +5,13 @@ extends Node3D
 ## ratsian jälkeen Kalle piiloutuu loppupäiväksi (set_hiding). Paikallinen -Z = kohti mökkiä.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 
 const KALLE := {
+	"kuka": "kalle",  # päähahmo: kasvot, joilla on ilmeet ja puhuva suu (character.gd _kasvot, docs/ilmeet.md)
 	"shirt": Color(0.3, 0.32, 0.22), "tuck": true, "pants": Color(0.2, 0.2, 0.24), "shoes": Color(0.1, 0.08, 0.06), "shoe": "kumisaapas",
-	"hair": "Hair_Long", "hair_color": Color(0.6, 0.58, 0.55), "beard": true, "height": 1.7,
+	"hair": "Hair_Long", "iakas": true, "hair_color": Color(0.6, 0.58, 0.55), "beard": true, "parta": "pitka", "height": 1.7,
 	"skin": Color(0.95, 0.8, 0.72), "belly": 0.2, "bulk": -0.3, "shoulders": -0.2,
 }
 const LINES := ["Kuka sut tänne lähetti? Santtu, vai?", "Tonkasta tulee parempaa kuin Alkon hyllystä.",
@@ -90,10 +92,10 @@ func _build_still() -> void:
 	for k in 4:
 		B.mesh(self, B.cyl(0.1, 0.1, 0.02, 10), Vector3(1.35, 0.35 + k * 0.06, 0.15), copper)  # kierukka
 	B.tube(self, Vector3(1.6, 0.15, 0.2), Vector3(1.85, 0.14, 0.35), 0.012, copper)
-	for k in 5:  # pullot
-		var bt := B.mesh(self, B.cyl(0.04, 0.045, 0.28, 8), Vector3(1.75 + (k % 3) * 0.12, 0.14, 0.55 + (k / 3) * 0.12),
-			Color(0.85, 0.92, 0.95, 0.75))
-		B.mesh(bt, B.cyl(0.015, 0.015, 0.05, 6), Vector3(0, 0.16, 0), Color(0.4, 0.3, 0.2))
+	for k in 5:  # pontikkapullot: ei etikettiä, puutulppa
+		var bt := Juomat.tee("viina:pontikka", {"seg": 20, "etaisyys": 45.0, "taso": [1.0, 0.95, 1.0, 0.9, 0.55][k]})
+		bt.position = Vector3(1.75 + (k % 3) * 0.12, 0, 0.55 + (k / 3) * 0.12)
+		add_child(bt)
 	# Sokerisäkit, puupino ja risu-pressu-suoja.
 	for k in 3:
 		B.mesh(self, B.boxm(Vector3(0.45, 0.2, 0.3)), Vector3(-1.5, 0.1 + k * 0.2, 0.5), Color(0.93, 0.92, 0.86))
@@ -111,7 +113,7 @@ func _build_still() -> void:
 	B.mesh(self, B.cyl(0.2, 0.22, 0.42, 10), Vector3(-0.9, 0.21, -0.4), Color(0.5, 0.38, 0.25))  # istumapölkky
 	body.add_child(B.box_shape(Vector3(0.7, 1.2, 0.7), Vector3(0, 0.6, 0)))
 	body.add_child(B.box_shape(Vector3(0.7, 0.6, 0.7), Vector3(1.35, 0.3, 0.15)))
-	# Savu nousee kuusikosta: näkyy kauas (ja droonilla).
+	# Savu nousee kuusikosta: näkyy kauas (ja RC-helikopterilla).
 	var smoke := CPUParticles3D.new()
 	smoke.position = Vector3(0, 1.3, 0)
 	smoke.amount = 26
@@ -123,14 +125,20 @@ func _build_still() -> void:
 	smoke.initial_velocity_max = 1.0
 	smoke.scale_amount_min = 0.6
 	smoke.scale_amount_max = 1.6
-	var sm := SphereMesh.new()
-	sm.radius = 0.35
-	sm.height = 0.7
+	var kasvu := Curve.new()  # pieni pannun suulla, levenee noustessaan
+	kasvu.add_point(Vector2(0.0, 0.18))
+	kasvu.add_point(Vector2(0.35, 0.75))
+	kasvu.add_point(Vector2(1.0, 1.0))
+	smoke.scale_amount_curve = kasvu
+	var sm := QuadMesh.new()  # pehmeä täplä: pallot näyttivät kovareunaisilta kuplilta
+	sm.size = Vector2(1.3, 1.3)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.75, 0.75, 0.78, 0.35)
+	mat.albedo_color = Color(0.8, 0.8, 0.83, 0.28)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.albedo_texture = preload("res://scripts/vili.gd")._pehmea()
 	sm.material = mat
 	smoke.mesh = sm
 	add_child(smoke)
-	Sfx.loop_on(self, "fire", -16.0)
+	Sfx.loop_on(self, "nuotio", -12.0)

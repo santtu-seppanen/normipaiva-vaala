@@ -1,27 +1,31 @@
 extends Node3D
 ## Korkkiläpsy (#290, pog-tyylinen) pelimaailmassa 3D:nä: Vaalan lavan pihalla teinien vieressä (main.gd
-## _start_korkkilapsy lisää tämän vaala-solmun lapseksi ja asettaa paikan). Pino oikeita 3D-korkkeja asfaltilla nurin
+## _start_korkkilapsy lisää tämän vaala-solmun lapseksi ja asettaa paikan). Pino oikeita 3D-korkkeja maassa nurin
 ## päin, vastassa teini Jere kyykyssä ja pelaajan oma hahmo pinon ääressä (Looks-hahmot). Kamera pinon yläviistossa.
 ## Tähtäys A/D tai hiiri, voima ajoituksella (hyppy / klikkaus): kääntyneet korkit lyöjälle, liian kova lyönti lennättää
-## korkit asfaltille. Ruudun päällä vain voimamittari, tilanne ja näppäinhatut (hint_bar.gd, näppäimet asetuksista).
+## korkit ympäriinsä. Ruudun päällä vain voimamittari, tilanne ja näppäinhatut (hint_bar.gd, näppäimet asetuksista).
 ## Akselit: f = face (pihan ulos-suunta, pinosta kameraan päin), r = f:n oikea puoli kamerasta katsottuna.
 ## finished(won: Array, quit: bool) = pelaajan saamat korkit.
 
 signal finished(won: Array, quit: bool)
 
 const Korkit := preload("res://scripts/korkit.gd")
+const KorkkiKuva := preload("res://scripts/korkki_kuva.gd")
 const Looks := preload("res://scripts/looks.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const CAP_R := 0.03  # korkin säde (m): pog-kiekon kokoinen, jotta logo erottuu kamerasta
 const CAP_H := 0.008
 const SWEET := 0.72
 const TOO_HARD := 0.93
-const JERE := {"shirt": Color(0.2, 0.55, 0.45), "pants": Color(0.2, 0.25, 0.42), "shoes": Color(0.92, 0.92, 0.92), "shoe": "lenkkari",
+const JERE := {"kuka": "jere", "shirt": Color(0.2, 0.55, 0.45), "pants": Color(0.2, 0.25, 0.42), "shoes": Color(0.92, 0.92, 0.92), "shoe": "lenkkari",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.85, 0.7, 0.35), "height": 1.62, "skin": Color(0.95, 0.77, 0.66), "belly": 0.0}
 
-var stack: Array = []  # [{key, up}] (main.gd täyttää ennen lisäystä)
+var stack: Array = []  # [{key, up, oma}] (main.gd täyttää ennen lisäystä; oma = pelaajan panos)
 var drunk := 0.0
 var face := Vector3(0, 0, 1)
+## Maan korkeus vanhemman koordinaateissa (x, z) -> y (main.gd: vaala.h). Piha ei ole tasainen: ilman tätä sivulle
+## lentävät korkit ja hahmojen jalat jäävät nurmen sisään tai ilmaan. Tyhjä = tasainen maa.
+var ground := Callable()
 var opp_name := "Jere"  # vastustaja (main.gd: Vaalassa Jere, kaukalolla kaukalon teini)
 var opp_look: Dictionary = JERE
 var _caps: Array = []  # pinon korkit (sama järjestys kuin stack)
@@ -71,11 +75,14 @@ func _ready() -> void:
 	_jere = Looks.make(self, opp_look)
 	_jere.position = -f * 0.95
 	_jere.rotation.y = atan2(f.x, f.z) + PI
+	_jere.position.y = _gy(_jere.position)
 	_jere.play.call_deferred("Crouch_Idle", 0.0)
-	# Pelaaja kyykyssä pinon edessä vasemmalla, kasvot pinoon.
+	# Pelaaja kyykyssä pinon vasemmalla puolella, kasvot pinoon (+r): Looks-hahmon etu on -Z, joten rotation.y =
+	# atan2(-r.x, -r.z). Pinon vasemmalla takaviistossa (kamerasta katsottuna), jottei jalkaterä täytä pelikameran reunaa.
 	_me = Looks.make(self, Looks.PLAYER)
-	_me.position = f * 0.15 - r * 1.0
-	_me.rotation.y = atan2(-r.x, -r.z) + PI  # kasvot pinoon sivulta
+	_me.position = -f * 0.2 - r * 0.55
+	_me.rotation.y = atan2(-r.x, -r.z)
+	_me.position.y = _gy(_me.position)
 	_me.play.call_deferred("Crouch_Idle", 0.0)
 	for i in stack.size():
 		var c := _make_cap(stack[i].key)
@@ -92,6 +99,13 @@ func _ready() -> void:
 
 var _eye := Vector3.ZERO  # kameran paikka ja katsepiste paikallisesti (_frame_cam laskee)
 var _look := Vector3.ZERO
+
+
+## Maan korkeus paikallisessa kohdassa p (x, z) suhteessa pinon kohtaan (solmua ei ole kierretty: vain siirto).
+func _gy(p: Vector3) -> float:
+	if not ground.is_valid():
+		return 0.0
+	return float(ground.call(position.x + p.x, position.z + p.z)) - position.y
 
 
 func _aim_cam() -> void:
@@ -153,8 +167,7 @@ func _make_cap(key: String) -> Node3D:
 	var side := MeshInstance3D.new()
 	side.mesh = st.commit()
 	var sm := StandardMaterial3D.new()
-	var br: Dictionary = Korkit.BRANDS.get(key.split(":")[0], {"vari": Color(0.95, 0.75, 0.2)})
-	sm.albedo_color = (br.vari as Color).darkened(0.25)
+	sm.albedo_color = KorkkiKuva.skirt_color(key)  # helman metalli (kulta tai hopea) kuten kansikuvassa
 	sm.metallic = 0.6
 	sm.roughness = 0.35
 	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -183,13 +196,13 @@ func _face_tex(key: String, up: bool) -> Texture2D:
 	if _tex.has(id):
 		return _tex[id]
 	var vp := SubViewport.new()
-	vp.size = Vector2i(128, 128)
+	vp.size = Vector2i(256, 256)  # kaaritekstit ja tunnus luettavina lähikuvassa
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp)
 	var c := Control.new()
-	c.size = Vector2(128, 128)
-	c.draw.connect(func() -> void: _draw_face(c, Vector2(64, 64), 60.0, key, up))
+	c.size = Vector2(256, 256)
+	c.draw.connect(func() -> void: _draw_face(c, Vector2(128, 128), 120.0, key, up))
 	vp.add_child(c)
 	_tex[id] = vp.get_texture()
 	return _tex[id]
@@ -200,26 +213,12 @@ func _draw_face(ci: CanvasItem, c: Vector2, r: float, key: String, up: bool) -> 
 	var br: Dictionary = Korkit.BRANDS.get(p[0], {"nimi": "MM 95", "vari": Color(0.95, 0.75, 0.2)})
 	var col: Color = br.vari if up else Color(0.72, 0.72, 0.7)
 	ci.draw_circle(c, r, col.darkened(0.3))
-	ci.draw_circle(c, r * 0.92, col)
-	ci.draw_arc(c, r * 0.84, PI * 1.1, PI * 1.9, 16, col.lightened(0.45), r * 0.1, true)
-	ci.draw_arc(c, r * 0.84, PI * 0.1, PI * 0.9, 16, col.darkened(0.3), r * 0.1, true)
 	if not up:
+		ci.draw_circle(c, r * 0.92, col)
 		ci.draw_circle(c, r * 0.68, Color(0.78, 0.66, 0.48))  # korkkitiiviste
 		ci.draw_arc(c, r * 0.68, 0, TAU, 24, Color(0.6, 0.5, 0.35), 3.0)
 		return
-	ci.draw_circle(c + Vector2(-r * 0.35, -r * 0.4), r * 0.16, Color(1, 1, 1, 0.35))
-	var taso := p[1] if p.size() > 1 else ""
-	if taso == "juhla":
-		for i in 12:
-			var a := i * TAU / 12.0
-			ci.draw_line(c + Vector2(cos(a), sin(a)) * r * 0.7, c + Vector2(cos(a), sin(a)) * r * 0.86, Color(1, 0.85, 0.2), 4.0)
-	var txt := String(br.nimi).left(6).to_upper()
-	if taso == "virhe":
-		ci.draw_set_transform(c, PI, Vector2.ONE)
-		ci.draw_string(ThemeDB.fallback_font, Vector2(-r, 8), txt, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 22, Color(0.3, 0.9, 0.4))
-		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	else:
-		ci.draw_string(ThemeDB.fallback_font, c + Vector2(-r, 8), txt, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 22, Color(1, 0.95, 0.85))
+	KorkkiKuva.draw_cap(ci, c, r * 0.92, key, false)  # sama kansikuva kuin päiväkirjan kansiossa
 
 
 ## Lyöjä: vanha tinanappi (kiiltävä metalli, kupera keskusta).
@@ -359,21 +358,25 @@ func _resolve() -> void:
 	for i in range(_caps.size() - 1, -1, -1):
 		var cn: Node3D = _caps[i]
 		if too_hard and randf() < 0.6:
-			var to := r * randf_range(-0.25, 0.25) + f * randf_range(-0.2, 0.2) + Vector3.UP * CAP_H / 2.0
+			var to := r * randf_range(-0.25, 0.25) + f * randf_range(-0.2, 0.2)
+			to.y = _gy(to) + CAP_H / 2.0
 			_flying.append([cn, cn.position, to, 0.0, 2.0, cn.rotation.x])
 		elif not too_hard and randf() < q * 0.8:
 			var won: Array = _won_me if mine else _won_teen
 			won.append(String(cn.get_meta("key")))
 			n_won += 1
-			var to := (f * 0.1 if mine else -f * 0.28) + r * (-0.1 + won.size() * 0.065) + Vector3.UP * CAP_H / 2.0
+			# Voitetut riviin pinon eteen (oma) tai taakse (Jere), keskitettynä 6 paikalle; väli 2,45 R > rihlojen
+			# halkaisija 2,16 R, etteivät vierekkäiset korkit mene toistensa sisään.
+			var to := (f * 0.1 if mine else -f * 0.28) + r * ((won.size() - 3.5) * CAP_R * 2.45)
+			to.y = _gy(to) + CAP_H / 2.0
 			_flying.append([cn, cn.position, to, 0.0, 3.0, cn.rotation.x])
 			_caps.remove_at(i)
 			stack.remove_at(i)
 	if too_hard:
-		_say = "Liian kova! Korkit asfaltilla, ei kenellekään." if mine else "%s löi liian kovaa. Korkit takaisin pinoon." % opp_name
-		Sfx.play("hit", -6.0, 0.8)
+		_say = "Liian kova! Korkit levisi pitkin pihaa, ei kenellekään." if mine else "%s löi liian kovaa. Korkit takaisin pinoon." % opp_name
+		Sfx.play("punch", -6.0, 0.8)
 	else:
-		_say = ("%d korkkia kääntyi! Sun." % n_won if n_won > 0 else "Ei yhtään. Pino pysyi nurin.") if mine else \
+		_say = ("%s kääntyi! Sun." % _kpl(n_won) if n_won > 0 else "Ei yhtään. Pino pysyi nurin.") if mine else \
 			("%s sai %d." % [opp_name, n_won] if n_won > 0 else "%s löi ohi." % opp_name)
 		if n_won > 0:
 			Sfx.play("coin", -6.0, 1.3)
@@ -382,16 +385,21 @@ func _resolve() -> void:
 	_pt = 0.0
 
 
+static func _kpl(n: int) -> String:
+	return "1 korkki" if n == 1 else "%d korkkia" % n
+
+
 func _next_turn() -> void:
-	for i in _caps.size():  # asfaltille lentäneet nurin päin takaisin pinoon
+	for i in _caps.size():  # maahan lentäneet nurin päin takaisin pinoon
 		var cn: Node3D = _caps[i]
 		cn.position = Vector3(randf_range(-0.003, 0.003), CAP_H * (i + 0.5), randf_range(-0.003, 0.003))
 		cn.rotation.x = PI
 	if _caps.is_empty() or _rounds >= 14:
 		_phase = "done"
-		_say = "Pino on tyhjä. Sää voitit %d korkkia, %s %d." % [_won_me.size(), opp_name, _won_teen.size()]
+		_say = "%s Sää voitit %s, %s %d." % ["Pino on tyhjä." if _caps.is_empty() else "Kierrokset loppui, omat panokset takaisin.",
+			_kpl(_won_me.size()), opp_name, _won_teen.size()]
 		_say_t = 99.0
-		Sfx.play("win_small" if _won_me.size() >= _won_teen.size() else "hit", -4.0)
+		Sfx.palaute("onnistuminen" if _won_me.size() >= _won_teen.size() else "havio")
 		get_tree().create_timer(2.6).timeout.connect(_end.bind(false))
 		return
 	_turn = "teini" if _turn == "me" else "me"
@@ -403,11 +411,11 @@ func _next_turn() -> void:
 func _end(quit: bool) -> void:
 	if is_queued_for_deletion():
 		return
+	# Pinoon jääneet omat panokset palaavat (kesken lopetus tai kierrosraja), vastustajan omat jäävät hänelle.
 	var won := _won_me.duplicate()
-	if quit:
-		for i in stack.size():
-			if i % 2 == 0:
-				won.append(stack[i].key)
+	for e in stack:
+		if e.get("oma", false):
+			won.append(e.key)
 	if is_instance_valid(_prev_cam):
 		_prev_cam.current = true
 	finished.emit(won, quit)

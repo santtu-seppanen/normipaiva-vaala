@@ -68,6 +68,14 @@ func shout() -> bool:
 	return true
 
 
+## Rauhallinen puhe (Esan oppi, rikos/porukka_yo.gd): karhu luopuu nopeammin. Palauttaa true, jos karhu kuunteli.
+func puhu() -> bool:
+	if kind != "karhu" or phase != "standoff":
+		return false
+	_calm += 2.6
+	return true
+
+
 func _physics_process(delta: float) -> void:
 	if target == null:
 		return
@@ -130,7 +138,10 @@ func _physics_process(delta: float) -> void:
 func _charge() -> void:
 	phase = "charge"
 	_t = 0.0
-	Sfx.play_on(self, "dog", 6.0, 0.35 if kind == "karhu" else 0.6)
+	if kind == "karhu":
+		Sfx.play_on(self, "karhu", 6.0)
+	else:
+		Sfx.play_on(self, "dog", 6.0, 0.6)  # sudella ei ole omaa äänitettä (V-502): hidastettu koira
 
 
 func _leave(scared: bool, after_attack := false) -> void:
@@ -144,7 +155,7 @@ func _roar() -> void:
 	_roar_t = randf_range(1.6, 2.6)
 	_roar_anim = 1.0
 	if kind == "karhu":
-		Sfx.play_on(self, "dog", 2.0, randf_range(0.28, 0.34))  # matala murina
+		Sfx.play_on(self, "karhu", 2.0, randf_range(0.92, 1.05))  # matala murina
 	else:
 		Sfx.play_on(self, "dog", 0.0, randf_range(0.55, 0.62))
 

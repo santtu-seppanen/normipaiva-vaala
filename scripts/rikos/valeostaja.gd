@@ -25,7 +25,7 @@ const VALE_LOOK := {"shirt": Color(0.17, 0.2, 0.19), "pants": Color(0.16, 0.2, 0
 	"height": 1.84, "shoulders": 0.4, "belly": 0.1, "shine": 0.25}
 ## Aito ostaja: nuhjuinen harmaa huppari, kuluneet farkut ja likaiset tennarit, sänki.
 const AITO_LOOK := {"shirt": Color(0.42, 0.42, 0.4), "pants": Color(0.3, 0.33, 0.42), "jeans": true, "shoes": Color(0.42, 0.38, 0.33), "shoe": "lenkkari",
-	"hair": "Hair_SimpleParted", "hair_color": Color(0.35, 0.27, 0.18), "beard": true, "height": 1.76, "bulk": -0.3, "grime": 0.25}
+	"hair": "Hair_SimpleParted", "hair_color": Color(0.35, 0.27, 0.18), "beard": true, "parta": "sanki", "height": 1.76, "bulk": -0.3, "grime": 0.25}
 
 const VIHJEET := ["Korvanappi, josta kierrejohto kauluksen alle.", "Liian uudet, hohtavan valkoiset lenkkarit.",
 	"\"Mä otan kaikki, paljonko sulla on?\" ja liian hyvä hinta."]
@@ -97,29 +97,32 @@ static func build_model(parent: Node3D, is_vale: bool) -> Node3D:
 
 
 ## Korvanappi oikeaan korvaan (+X) ja läpikuultava kierrejohto korvan takaa alas kauluksen alle. Mitat hahmon avaruudessa
-## pääluun lepopaikasta (kasvot -Z, korvakorujen paikka add_glam: ±0,072, 0,015, 0,005).
+## pääluun lepopaikasta (kasvot -Z). Nappi ja johdon alku sovitetaan verkosta mitattuun korvanlehteen (Looks.korvanlehdet);
+## vanhalla rungolla lehti on LEHTI, josta mitat on otettu.
+const LEHTI := Vector3(0.072, 0.032, 0.005)
 static func add_earpiece(c: Node3D) -> void:
 	var g := Node3D.new()
 	g.name = "Korvanappi"
 	var tube_col := Color(0.86, 0.9, 0.92)
-	B.mesh(g, B.sphere(0.5, 10), Vector3(0.077, 0.07, 0.004), Color(0.12, 0.12, 0.13)).scale = Vector3(0.012, 0.016, 0.016)
+	var ero: Vector3 = (Looks.korvanlehdet(c)[1.0] as Vector3) - LEHTI
+	B.mesh(g, B.sphere(0.5, 10), Vector3(0.073, 0.059, 0.0145) + ero, Color(0.12, 0.12, 0.13)).scale = Vector3(0.012, 0.0125, 0.0125)
 	# Johto: lyhyt suora pätkä napista korvan taakse, sitten kierre alas kaulan sivua kaulukseen.
-	var a := Vector3(0.081, 0.064, 0.01)
-	var b := Vector3(0.08, 0.025, 0.03)
+	var a := Vector3(0.0775, 0.055, 0.016) + ero
+	var b := Vector3(0.08, 0.025, 0.03) + ero
 	var e := Vector3(0.066, -0.13, 0.05)
 	var pts: Array[Vector3] = [a, b]
 	var ax := (e - b).normalized()
 	var u := ax.cross(Vector3.RIGHT).normalized()
 	var v := ax.cross(u).normalized()
-	var turns := 13.0
-	var n := 130
+	var turns := 20.0
+	var n := 200
 	for i in range(1, n + 1):
 		var t := float(i) / n
 		var ang := TAU * turns * t
-		pts.append(b.lerp(e, t) + (u * cos(ang) + v * sin(ang)) * 0.0055)
+		pts.append(b.lerp(e, t) + (u * cos(ang) + v * sin(ang)) * 0.0036)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	Looks._tube_strip(st, pts, 0.0019, tube_col)
+	Looks._tube_strip(st, pts, 0.0012, tube_col)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -209,7 +212,7 @@ func options(who: String, o: Array) -> void:
 		return
 	for r in _myytavaa():
 		var k: String = String(r.id).trim_prefix("myy_")
-		o.append(game._opt("valeostaja_myy_" + k, "Myy %s (%s €)" % [game._laake_label(k), game._eur(_hinta(k))]))
+		o.append(game._opt("valeostaja_myy_" + k, "Myy %s (%s mk)" % [game._laake_label(k), game._eur(_hinta(k))]))
 	o.append(game._opt("valeostaja_kytta", "Sää oot kyttä."))
 	o.append(game._opt("valeostaja_ei", "Ei oo mitään myytävää."))
 
@@ -240,15 +243,14 @@ func _myy(key: String) -> void:
 		game.get_tree().create_timer(1.8).timeout.connect(func() -> void:
 			game._rikos_loppu("pidatys", "Myit siviilipukuiselle poliisille Vaalan torilla."))
 		return
-	game.hs.myyty(key)
 	game.laake[key] -= 1
 	if game.laake[key] <= 0:
 		game.laake.erase(key)
 	var price := _hinta(key)
-	game.money += price
+	game.ansio(price, "huume")
 	Sfx.play("coin", -4.0)
 	game._rikos_event("myynti", {"key": key, "paikka": "vaala"})
-	game._talk_box.reply("Kiitti. Ei nähty.", game._talk_options(), "+%s €. Rahaa %s €." % [game._eur(price), game._eur(game.money)])
+	game._talk_box.reply("Kiitti. Ei nähty.", game._talk_options(), "+%s mk. Rahaa %s mk." % [game._eur(price), game._eur(game.money)])
 
 
 func _kytta() -> void:

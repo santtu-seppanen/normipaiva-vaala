@@ -1,6 +1,9 @@
 extends RefCounted
 ## Staattiset apurit primitiivimuotojen rakentamiseen (talot, ihmiset, autot, kyltit)
 ## sekä jaetut materiaalit ja kohinatekstuuri.
+const Lukko := preload("res://scripts/lukko.gd")
+const Verkot := preload("res://scripts/verkot.gd")
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 
 static var _mats := {}
 static var _diag := -1
@@ -20,12 +23,12 @@ static var _fonts := {}
 ## joten kyltti kohden uusi fontti vei satoja megatavuja.
 static func sys_font(names: PackedStringArray, weight := 400) -> SystemFont:
 	var key := "%s/%d" % [",".join(names), weight]
-	if not _fonts.has(key):
+	if not Lukko.on(_fonts, key):
 		var f := SystemFont.new()
 		f.font_names = names
 		f.font_weight = weight
-		_fonts[key] = f
-	return _fonts[key]
+		Lukko.aseta(_fonts, key, f)
+	return Lukko.hae(_fonts, key)
 static var _noise: NoiseTexture2D
 static var _shaders := {}
 
@@ -38,44 +41,41 @@ static var _color_added := 0
 
 static func mat(color: Color) -> StandardMaterial3D:
 	var key := color.to_html()
-	var wr: WeakRef = _color_mats.get(key)
-	var m: StandardMaterial3D = wr.get_ref() if wr != null else null
+	var m: StandardMaterial3D = Lukko.hae_heikko(_color_mats, key)
 	if m == null:
 		m = StandardMaterial3D.new()
 		m.albedo_color = color
 		m.roughness = 0.85
-		_color_mats[key] = weakref(m)
+		Taustarakennus.pida(m)
 		_color_added += 1
-		if _color_added % 2048 == 0:
-			for k in _color_mats.keys():
-				if (_color_mats[k] as WeakRef).get_ref() == null:
-					_color_mats.erase(k)
+		Lukko.aseta_heikko(_color_mats, key, m, _color_added % 2048 == 0)
 	return m
 
 
 ## Materiaali, joka käyttää verteksiväriä (yhdistetyt meshit, MultiMeshit).
 static func vcol_mat() -> StandardMaterial3D:
-	if not _mats.has("vcol"):
+	if not Lukko.on(_mats, "vcol"):
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
 		m.roughness = 0.85
-		_mats["vcol"] = m
-	return _mats["vcol"]
+		Lukko.aseta(_mats, "vcol", m)
+	return Lukko.hae(_mats, "vcol")
 
 
 ## Verteksiväri sRGB:nä (kuten mat(color):n väri): yhdistetyt koristeet näyttävät samalta kuin erillisinä.
 static func vcol_srgb_mat() -> StandardMaterial3D:
-	if not _mats.has("vcol_srgb"):
+	if not Lukko.on(_mats, "vcol_srgb"):
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
 		m.roughness = 0.85
-		_mats["vcol_srgb"] = m
-	return _mats["vcol_srgb"]
+		Lukko.aseta(_mats, "vcol_srgb", m)
+	return Lukko.hae(_mats, "vcol_srgb")
 
 
 static func unshaded(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
+	Taustarakennus.pida(m)
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = color
 	if color.a < 1.0:
@@ -100,10 +100,11 @@ static func noise_tex() -> NoiseTexture2D:
 
 
 static func shader_mat(path: String, params := {}) -> ShaderMaterial:
-	if not _shaders.has(path):
-		_shaders[path] = load(path)
+	if not Lukko.on(_shaders, path):
+		Lukko.aseta(_shaders, path, load(path))
 	var m := ShaderMaterial.new()
-	m.shader = _shaders[path]
+	Taustarakennus.pida(m)
+	m.shader = Lukko.hae(_shaders, path)
 	m.set_shader_parameter("noise_tex", noise_tex())
 	for k in params:
 		m.set_shader_parameter(k, params[k])
@@ -119,16 +120,11 @@ static var _prims_added := 0
 
 
 static func _prim(key: String, make: Callable) -> PrimitiveMesh:
-	var wr: WeakRef = _prims.get(key)
-	var m: PrimitiveMesh = wr.get_ref() if wr != null else null
+	var m: PrimitiveMesh = Lukko.hae_heikko(_prims, key)
 	if m == null:
 		m = make.call()
-		_prims[key] = weakref(m)
 		_prims_added += 1
-		if _prims_added % 4096 == 0:
-			for k in _prims.keys():
-				if (_prims[k] as WeakRef).get_ref() == null:
-					_prims.erase(k)
+		Lukko.aseta_heikko(_prims, key, m, _prims_added % 4096 == 0)
 	return m
 
 
@@ -180,6 +176,49 @@ static func mesh(parent: Node3D, m: Mesh, pos: Vector3, color: Color, rot := Vec
 	return mi
 
 
+## Pystylauta, jonka ala- ja yläpää ovat vinot: nelikulmio xy-tasossa (x0, b0) (x1, b1) (x1, t1) (x0, t0) paksuutena
+## depth z:n ympärillä. Pyöreän päädyn tai väliseinän laudat (mokki.gd _build_barrel, cutscene.gd _barrel_room):
+## päät ovat kaaren jänteitä, joten reunaan ei jää porrasta kuten suorapäisistä laatikoista.
+static func plank_quad(parent: Node3D, x0: float, x1: float, b0: float, b1: float, t0: float, t1: float, z: float,
+		depth: float, color: Color) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p: Array[Vector2] = [Vector2(x0, b0), Vector2(x1, b1), Vector2(x1, t1), Vector2(x0, t0)]
+	var c: Vector2 = (p[0] + p[1] + p[2] + p[3]) / 4.0
+	var zf := z - depth / 2.0
+	var zb := z + depth / 2.0
+	_face(st, [Vector3(p[0].x, p[0].y, zf), Vector3(p[1].x, p[1].y, zf), Vector3(p[2].x, p[2].y, zf), Vector3(p[3].x, p[3].y, zf)],
+		Vector3(0, 0, -1))
+	_face(st, [Vector3(p[0].x, p[0].y, zb), Vector3(p[1].x, p[1].y, zb), Vector3(p[2].x, p[2].y, zb), Vector3(p[3].x, p[3].y, zb)],
+		Vector3(0, 0, 1))
+	for i in 4:
+		var a: Vector2 = p[i]
+		var b: Vector2 = p[(i + 1) % 4]
+		if a.distance_to(b) < 1e-5:
+			continue
+		var e := b - a
+		var nrm := Vector2(e.y, -e.x).normalized()
+		if nrm.dot((a + b) / 2.0 - c) < 0.0:
+			nrm = -nrm
+		_face(st, [Vector3(a.x, a.y, zf), Vector3(b.x, b.y, zf), Vector3(b.x, b.y, zb), Vector3(a.x, a.y, zb)], Vector3(nrm.x, nrm.y, 0))
+	return mesh(parent, st.commit(), Vector3.ZERO, color)
+
+
+## Tasainen nelikulmio q[0..3] normaalilla out; kiertosuunta valitaan normaalin mukaan (Godotissa etupinta myötäpäivään).
+static func _face(st: SurfaceTool, q: Array, out: Vector3) -> void:
+	var a: Vector3 = q[0]
+	var b: Vector3 = q[1]
+	var cc: Vector3 = q[2]
+	var d: Vector3 = q[3]
+	var n := (b - a).cross(d - a)
+	if n.length_squared() < 1e-14:
+		n = (cc - b).cross(a - b)
+	var order := [q[0], q[2], q[1], q[0], q[3], q[2]] if n.dot(out) >= 0.0 else [q[0], q[1], q[2], q[0], q[2], q[3]]
+	for v: Vector3 in order:
+		st.set_normal(out)
+		st.add_vertex(v)
+
+
 ## Sylinteri kahden pisteen välille (putket, pinnat).
 static func tube(parent: Node3D, a: Vector3, b: Vector3, radius: float, color: Color) -> MeshInstance3D:
 	var mi := mesh(parent, cyl(radius, radius, a.distance_to(b), 6), (a + b) / 2.0, color)
@@ -214,14 +253,15 @@ static func solid(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> 
 
 
 ## Seinä pisteestä a pisteeseen b (x, z), korkeus h; törmäys vain korkeuteen collide_h asti, ohuin paksuus min_t.
-static func wall(parent: Node3D, a: Vector2, b: Vector2, h: float, color: Color, collide_h: float, min_t := 0.2) -> void:
+static func wall(parent: Node3D, a: Vector2, b: Vector2, h: float, color: Color, collide_h: float, min_t := 0.2) -> MeshInstance3D:
 	var c := (a + b) / 2.0
 	var size := Vector3(maxf(absf(b.x - a.x), min_t), h, maxf(absf(b.y - a.y), min_t))
-	mesh(parent, boxm(size), Vector3(c.x, h / 2.0, c.y), color)
+	var mi := mesh(parent, boxm(size), Vector3(c.x, h / 2.0, c.y), color)
 	var body := StaticBody3D.new()
 	body.position = Vector3(c.x, 0, c.y)
 	body.add_child(box_shape(Vector3(size.x, collide_h, size.z), Vector3(0, collide_h / 2.0, 0)))
 	parent.add_child(body)
+	return mi
 
 
 ## Minipelin ruututeksti: keskitetty, mustat reunat, ylä- (y < 0 ei käytössä) tai alareunan mukaan (bottom). Ei hiiren kaappausta.
@@ -289,6 +329,41 @@ static func guide(parent: Node3D, text: String, pos: Vector3, size: int, color: 
 const LABEL_MAX_FONT := 96
 
 
+## Epäsäännöllinen, sileä luonnonkivi (säde r, muoto luvusta k): pinta kallio.gdshader.
+static func kivi_mesh(k: int, r: float) -> ArrayMesh:
+	var pallo := SphereMesh.new()
+	pallo.radius = 1.0
+	pallo.height = 2.0
+	pallo.radial_segments = 22
+	pallo.rings = 12
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var arr := pallo.get_mesh_arrays()
+	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var uvt: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	for i: int in arr[Mesh.ARRAY_INDEX]:
+		var p := pts[i]
+		var muoto := 1.0 + 0.1 * sin(p.x * 2.6 + k * 1.3) * cos(p.z * 2.2 + k) + 0.07 * sin(p.y * 3.4 + p.x * 1.7 + k * 2.1)
+		st.set_uv(uvt[i])
+		st.add_vertex(Vector3(p.x, clampf(p.y, -0.8, 0.82), p.z * (0.8 + 0.12 * sin(k * 2.7))) * muoto * r)
+	st.index()
+	st.generate_normals()
+	return st.commit()
+
+
+## Nuotion kivikehä: epäsäännölliset luonnonkivet (pallo, jota painellaan aalloilla) hieman eri kokoisina, tummemmat noesta, ja
+## tuhka keskellä. Lähikuvaan (makkaranpaisto) riittävän sileät.
+static func nuotiokivet(parent: Node3D, keskus: Vector3, sade: float, maara := 10) -> void:
+	for k in maara:
+		var a := TAU * k / maara + 0.12 * sin(k * 2.3)
+		var r := 0.145 + 0.03 * sin(k * 1.9 + 0.6)
+		var harmaa := 0.5 - 0.055 * (k % 4)
+		var kivi := mesh(parent, kivi_mesh(k, r), keskus + Vector3(cos(a) * sade, r * 0.55, sin(a) * sade), Color.WHITE)
+		kivi.material_override = shader_mat("res://shaders/kallio.gdshader", {"savy": Color(harmaa, harmaa * 0.97, harmaa * 0.93), "sammal": 0.0})
+		kivi.rotation = Vector3(0.12 * sin(k * 3.1), -a + PI / 2.0 + 0.4 * sin(k * 1.4), 0.1 * cos(k * 2.0))
+	mesh(parent, cyl(sade * 0.8, sade * 0.86, 0.03, 24), keskus + Vector3(0, 0.012, 0), Color(0.17, 0.16, 0.155))
+
+
 static func label(parent: Node3D, text: String, pos: Vector3, size: int, color: Color, billboard := false) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
@@ -314,7 +389,11 @@ static func label(parent: Node3D, text: String, pos: Vector3, size: int, color: 
 const BUBBLE_WIDTH := 520.0
 const BUBBLE_FONT := 40
 const BUBBLE_PIXEL := 0.0012
-static func bubble(parent: Node3D, pos: Vector3, color := Color.WHITE, scale := 1.0, guard := true) -> Label3D:
+## Guard-kuplan oletusnäkyvyysetäisyys kamerasta (m): kiinteän kokoinen kupla ilman syvyystestiä näkyisi muuten puiden ja
+## seinien läpi satojen metrien päähän (V-226 d). Kaukaa avoimen kentän yli huutava (Cooperin vääpeli radan toisella
+## puolella) antaa bubble(..., range = 0.0) = ei rajaa. Välianimaatioiden kuplat (guard = false) rajaa ohjaaja itse.
+const BUBBLE_RANGE := 60.0
+static func bubble(parent: Node3D, pos: Vector3, color := Color.WHITE, scale := 1.0, guard := true, range := BUBBLE_RANGE) -> Label3D:
 	var l: Label3D = preload("res://scripts/bubble.gd").new()
 	l.rest = pos
 	l.guard = guard
@@ -334,6 +413,8 @@ static func bubble(parent: Node3D, pos: Vector3, color := Color.WHITE, scale := 
 	l.outline_render_priority = 9
 	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM  # kasvaa ylöspäin, alareuna pysyy hahmon yläpuolella
 	l.offset = Vector2(0, 0)
+	if guard and range > 0.0:
+		l.visibility_range_end = range
 	parent.add_child(l)
 	return l
 
@@ -642,16 +723,11 @@ static func _collect_refs(v: Variant, refs: Dictionary, depth: int) -> void:
 				_collect_refs(e, refs, depth - 1)
 
 ## Kerää monta primitiiviä yhdeksi verteksivärilliseksi meshiksi (vähemmän piirtokutsuja).
-## Lisäykset kirjataan ja kootaan vasta commitissa; valmis mesh haetaan levyvälimuistista (disk, world.gd lataa ja
-## tallentaa), jos samat lisäykset on koottu aiemmin (kokoaminen GDScriptillä verteksi kerrallaan on hidasta).
+## Lisäykset kirjataan ja kootaan vasta commitissa; jokainen erä kootaan (kylän world.gd:n levyvälimuisti on poistettu).
 class Batch:
-	static var _cache := {}
-	static var disk := {}  # lisäysten tiiviste -> ArrayMesh
-	static var disk_new := 0
-	static var used := {}  # tällä käynnistyksellä käytetyt (vain ne tallennetaan: välimuisti ei kasva vanhoista)
-	## true vain kylän rakennuksen ajan (world.gd): muulloin koottuja meshejä ei pidetä tallessa. Ennen Vaalan
-	## jokainen uudelleenrakennus jätti eränsä tänne pysyvästi (muistivuoto).
-	static var record := false
+	## Testi (tools/testit/maan_alla.gd): koottuun meshiin meta "osat" = osien rajat meshin kehyksessä, jotta yhdistetyt
+	## pienet esineet (pyörät, penkit) voi tarkistaa erikseen. Pelissä pois (muisti).
+	static var osat := false
 	const Terrain := preload("res://scripts/terrain.gd")
 
 	var lift := false  # true: jokainen piste nostetaan maaston korkeudelle (maailman rakennukset, aidat)
@@ -661,14 +737,12 @@ class Batch:
 	var uvs := PackedVector2Array()
 	var idx := PackedInt32Array()
 	var _ops: Array = []
-	var _h := 0
 
 	func add(m: PrimitiveMesh, xf: Transform3D, color: Color) -> void:
 		_ops.append([m, xf, color])
-		_h = hash([_h, _mesh_key(m), m.get_class(), xf, color])
 
 	func _add_now(m: PrimitiveMesh, xf: Transform3D, color: Color) -> void:
-		var arr: Array = _arrays_for(m)
+		var arr: Array = Verkot.taulukot(m)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var ind: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
@@ -689,12 +763,18 @@ class Batch:
 	func is_empty() -> bool:
 		return _ops.is_empty()
 
+	func _osat(am: ArrayMesh) -> ArrayMesh:
+		if osat and am != null:
+			var out: Array[AABB] = []
+			for op in _ops:
+				var b: AABB = (op[1] as Transform3D) * (op[0] as PrimitiveMesh).get_aabb()
+				if lift:
+					b.position.y += Terrain.h(b.get_center().x, b.get_center().z)
+				out.append(b)
+			am.set_meta("osat", out)
+		return am
+
 	func commit() -> ArrayMesh:
-		var key := "%d_%d_%s" % [_h, _ops.size(), lift]
-		if disk.has(key):
-			if record:
-				used[key] = disk[key]
-			return disk[key]
 		for op in _ops:
 			_add_now(op[0], op[1], op[2])
 		var arr := []
@@ -706,34 +786,9 @@ class Batch:
 		arr[Mesh.ARRAY_INDEX] = idx
 		var am := ArrayMesh.new()
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		if record:
-			disk[key] = am
-			used[key] = am
-			disk_new += 1
 		verts = PackedVector3Array()  # koottu: välitiedot pois muistista
 		norms = PackedVector3Array()
 		cols = PackedColorArray()
 		uvs = PackedVector2Array()
 		idx = PackedInt32Array()
-		return am
-
-	static func _arrays_for(m: PrimitiveMesh) -> Array:
-		var key := "%s:%s" % [m.get_class(), _mesh_key(m)]
-		if not _cache.has(key):
-			if _cache.size() > 3000:
-				_cache.clear()  # satunnaiset koot eivät kasvata tätä loputtomiin
-			_cache[key] = m.get_mesh_arrays()
-		return _cache[key]
-
-	static func _mesh_key(m: PrimitiveMesh) -> String:
-		if m is BoxMesh:
-			return str(m.size)
-		if m is PrismMesh:
-			return str(m.size)
-		if m is CylinderMesh:
-			return "%s/%s/%s/%s/%s/%s/%s" % [m.top_radius, m.bottom_radius, m.height, m.radial_segments, m.rings, m.cap_top, m.cap_bottom]
-		if m is SphereMesh:
-			return "%s/%s/%s/%s/%s" % [m.radius, m.height, m.radial_segments, m.rings, m.is_hemisphere]
-		if m is QuadMesh:
-			return str(m.size)
-		return str(m.get_instance_id())
+		return _osat(am)

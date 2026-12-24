@@ -10,9 +10,13 @@ extends Node3D
 
 signal finished(catch: Array)
 
+const Roiskeet := preload("res://scripts/roiskeet.gd")
+const Kala := preload("res://scripts/kala3d.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
+const Soutuvene := preload("res://scripts/soutuvene.gd")
+const Vapa := preload("res://scripts/vapa.gd")
 
 const MAX_SPEED := 2.4
 const ROW_ACCEL := 1.8
@@ -49,6 +53,11 @@ var _shoals: Array[Vector3] = []
 var _shoal_nodes: Array[Node3D] = []
 var _bob := Vector3.ZERO
 var _msg_t := 0.0
+var _saalis: Node3D  # juuri saatu kala siiman päässä (_nosta_kala)
+var _saalis_t := 0.0
+var _saalis_pit := 0.3
+var _saalis_alku := Vector3.ZERO
+var _kamera_heti := false  # leikkaus takaisin veneen taakse ilman ajoa
 
 var _boat: Node3D
 var _oars: Array[Node3D] = []
@@ -83,18 +92,16 @@ func _ready() -> void:
 	_yaw = atan2(-dock_dir.x, -dock_dir.y)  # keula järvelle
 	_boat = Node3D.new()
 	add_child(_boat)
-	_oars = build_boat(_boat)
+	_oars = Soutuvene.rakenna(_boat)
 	_rower = Looks.make(_boat, Looks.player())
 	Looks.add_cap(_rower)
-	_rower.play("Sitting_Idle", 0.0)
-	_rower.position = Vector3(0, 0.05, 0.25)
-	_rower.rotation.y = 0.0  # kasvot keulaan päin, jotta pelaaja näkee soutajan selän ja menosuunnan
+	Soutuvene.istu(_rower)  # kasvot keulaan päin, jotta pelaaja näkee soutajan selän ja menosuunnan
 	_rod = Node3D.new()
 	_boat.add_child(_rod)
-	B.mesh(_rod, B.cyl(0.012, 0.025, 2.6, 6), Vector3(0, 1.3, 0), Color(0.12, 0.12, 0.14))
-	B.mesh(_rod, B.cyl(0.05, 0.05, 0.08, 10), Vector3(0.05, 0.35, 0), Color(0.7, 0.7, 0.72), Vector3(0, 0, 90))
-	_rod.position = Vector3(0.5, 0.75, 0.6)
-	_rod.rotation = Vector3(-0.9, 0, -0.5)  # kärki keulaan (-Z), heiton suuntaan
+	Vapa.virveli(_rod)
+	# Tyvi sylissä vatsan edessä ja vapa niin pystyssä, että kyynärvarret tulevat siihen poikittain (ranteet suorina).
+	_rod.position = Vector3(0.0, 0.42, Soutuvene.TUHTO.y - 0.31)
+	_rod.rotation = Vector3(-0.7, 0, 0)  # kärki keulaan (-Z), heiton suuntaan
 	_rod.visible = false
 	_bobber = Node3D.new()
 	add_child(_bobber)
@@ -116,45 +123,6 @@ func _ready() -> void:
 	_build_ui()
 	_say("Soutuvene Likasella. %s/%s airot, %s/%s käännös. Soutele kalaparven kohdalle (renkaat pinnalla)." % [
 		Settings.action_key("forward"), Settings.action_key("back"), Settings.action_key("left"), Settings.action_key("right")], 4.5)
-
-
-## Puinen soutuvene: pohja, laidat, keulan ja perän kaventuvat laudat, tuhdot, hankaimet ja airot.
-## Palauttaa airojen kääntöpisteet [vasen, oikea]. Keula -Z:ssa, vesiraja y = 0. folded = airot veneen sisällä.
-static func build_boat(parent: Node3D, folded := false) -> Array[Node3D]:
-	var hull := Color(0.32, 0.4, 0.3)   # vihreäksi maalattu ulkopinta
-	var wood := Color(0.62, 0.45, 0.26)
-	var dark := Color(0.2, 0.15, 0.1)
-	B.mesh(parent, B.boxm(Vector3(1.0, 0.08, 2.8)), Vector3(0, -0.12, 0.1), hull)
-	for s: float in [-1.0, 1.0]:
-		B.mesh(parent, B.boxm(Vector3(0.06, 0.42, 2.9)), Vector3(s * 0.58, 0.08, 0.1), hull, Vector3(0, 0, -s * 12.0))
-		B.mesh(parent, B.boxm(Vector3(0.07, 0.05, 2.9)), Vector3(s * 0.63, 0.3, 0.1), wood)  # reunalista
-		# Keulan kaventuva osa.
-		B.mesh(parent, B.boxm(Vector3(0.06, 0.42, 1.05)), Vector3(s * 0.33, 0.1, -1.72), hull, Vector3(0, s * 26.0, -s * 12.0))
-		B.mesh(parent, B.boxm(Vector3(0.07, 0.05, 1.05)), Vector3(s * 0.36, 0.32, -1.72), wood, Vector3(0, s * 26.0, 0))
-	B.mesh(parent, B.boxm(Vector3(0.12, 0.5, 0.12)), Vector3(0, 0.12, -2.2), wood)  # keulapuu
-	B.mesh(parent, B.boxm(Vector3(1.12, 0.42, 0.06)), Vector3(0, 0.1, 1.55), hull)  # peräpeili
-	B.mesh(parent, B.boxm(Vector3(0.7, 0.06, 1.2)), Vector3(0, -0.07, -1.5), hull)
-	for z in [-0.3, 0.9, -1.3]:
-		B.mesh(parent, B.boxm(Vector3(1.1, 0.05, 0.3)), Vector3(0, 0.14, z), wood)  # tuhdot
-	for i in 5:
-		B.mesh(parent, B.boxm(Vector3(0.9, 0.02, 0.12)), Vector3(0, -0.07, -0.9 + i * 0.5), dark)  # pohjarimat
-	var oars: Array[Node3D] = []
-	for s: float in [-1.0, 1.0]:
-		B.mesh(parent, B.cyl(0.02, 0.02, 0.12, 6), Vector3(s * 0.64, 0.38, -0.3), Color(0.6, 0.6, 0.62))  # hankain
-		var pivot := Node3D.new()
-		pivot.position = Vector3(s * 0.64, 0.42, -0.3)
-		parent.add_child(pivot)
-		var oar := Node3D.new()
-		oar.rotation = Vector3(0, 0, s * 0.35)
-		pivot.add_child(oar)
-		B.mesh(oar, B.cyl(0.025, 0.025, 2.6, 6), Vector3(s * 0.6, 0, 0), wood, Vector3(0, 0, 90))
-		B.mesh(oar, B.boxm(Vector3(0.5, 0.02, 0.16)), Vector3(s * 1.75, 0, 0), wood)  # lapa
-		if folded:
-			pivot.rotation.y = -s * PI / 2.0
-			oar.rotation = Vector3.ZERO
-			pivot.position.y = 0.3
-		oars.append(pivot)
-	return oars
 
 
 func _spawn_shoals() -> void:
@@ -257,6 +225,7 @@ func _process(delta: float) -> void:
 			var k := fmod(_t * 0.4 + i / 3.0, 1.0)
 			r.scale = Vector3(0.5 + k, 0.05, 0.5 + k)
 	_row(delta)
+	_paivita_saalis(delta)
 	match _state:
 		"row":
 			_hint.set_text("%s soutu   %s käännös   %s heitä virveli (pidä pohjassa)   %s takaisin laiturille" % [
@@ -281,7 +250,8 @@ func _process(delta: float) -> void:
 			elif _t >= _bite_at:
 				_state = "bite"
 				_bite_at = _t + lerpf(0.9, 0.6, drunk)
-				Sfx.play("water", -2.0, 1.6)
+				Sfx.play("airo", -3.0, 1.3)
+				_roiskahdus(0.8)
 				_say("NYKÄISY! %s nyt!" % Settings.action_key("interact"), 1.0)
 			elif fmod(_t, 3.0) < delta and randf() < 0.35:
 				_bobber.position.y -= 0.05  # pikku nypläys
@@ -336,35 +306,49 @@ func _row(delta: float) -> void:
 	else:
 		_pos = next
 	var rowing := absf(fwd_in) > 0.1 or absf(turn_in) > 0.1
+	var vetoja := floorf(_row_t)
 	if rowing:
-		_row_t += delta * 2.4
-	for i in _oars.size():
-		var s := -1.0 if i == 0 else 1.0
-		var pull := sin(_row_t * TAU / 2.4)
-		var active := rowing and (absf(turn_in) < 0.1 or (turn_in > 0.0) == (s > 0.0) or absf(fwd_in) > 0.1)
-		_oars[i].rotation.y = s * (pull * 0.5 if active else 0.1)
-		_oars[i].rotation.z = s * (0.12 * maxf(pull, 0.0) if active else 0.0)
-	if rowing and fmod(_row_t, 2.4) < delta * 2.4:
-		Sfx.play("water", -12.0, randf_range(1.2, 1.5))
+		_row_t += delta * 0.6 * (-1.0 if fwd_in < -0.1 else 1.0)  # 0,6 vetoa sekunnissa; taaksepäin airot kiertävät toisin päin
+	if rowing and floorf(_row_t) != vetoja:
+		Sfx.play("airo", -8.0)
 	_boat.position = _pos + Vector3(0, 0.12 + sin(_t * 1.3) * 0.03, 0)
 	_boat.rotation = Vector3(sin(_t * 0.9) * 0.02, _yaw, sin(_t * 1.1) * 0.03 + _turn_v * 0.04)
-	# Soutajan kädet airojen kahvoille.
-	var inv := _rower.transform.affine_inverse()
-	for side in [["_l", -1.0, 0], ["_r", 1.0, 1]]:
-		var pv: Node3D = _oars[side[2]]
-		var grip := pv.position + Vector3(-side[1] * 0.5, -0.1, 0).rotated(Vector3.UP, pv.rotation.y)
-		if _state in ["charge", "wait", "bite", "reel"]:
-			grip = Vector3(0.35 * side[1], 0.75, 0.6)
-		_rower.set_ik("arm" + side[0], "upperarm" + side[0], "lowerarm" + side[0], "hand" + side[0],
-			inv * grip, inv * Vector3(0.6 * side[1], 0.6, 0.2))
+	# Käännös paikallaan: vain ulompi airo vetää.
+	pose(rowing and (turn_in < 0.1 or absf(fwd_in) > 0.1), rowing and (turn_in > -0.1 or absf(fwd_in) > 0.1))
 	var back := -fwd
 	var cam_to := _pos + fwd * 3.0 + Vector3(0, 0.6, 0)
 	var want := _pos + back * 6.5 + Vector3(0, 3.4, 0)
 	if _state in ["wait", "bite", "reel"]:
 		cam_to = (_pos + _bob) / 2.0
 		want = _pos - (_bob - _pos).normalized() * 5.0 + Vector3(0, 3.0, 0)
-	_cam.position = _cam.position.lerp(want, 1.0 - exp(-3.0 * delta)) if _t > 0.1 else want
+	var leikkaus := _t <= 0.1 or _kamera_heti
+	_kamera_heti = false
+	if is_instance_valid(_saalis):
+		leikkaus = _saalis_t < delta * 2.0
+		var sivu := fwd.cross(Vector3.UP)
+		var karki := to_local(_rod.to_global(Vector3(0, Vapa.PITUUS, 0)))
+		var kala := karki - Vector3(0, 0.42 + _saalis_pit * 0.5, 0)  # kalan keskikohta: katse sen ja soutajan kasvojen väliin
+		cam_to = kala.lerp(_pos + Vector3(0, 1.0, 0) - fwd * 0.3, 0.42)
+		want = kala + fwd * (1.0 + _saalis_pit * 0.9) + sivu * 1.35 - Vector3(0, 0.25, 0)
+	_cam.position = want if leikkaus else _cam.position.lerp(want, 1.0 - exp(-3.0 * delta))
 	_cam.look_at(to_global(cam_to), Vector3.UP)
+
+
+## Airot ja soutaja soudun vaiheeseen _row_t (1 = yksi veto): kädet airoissa tai heiton aikana vavassa.
+func pose(vasen: bool, oikea: bool) -> void:
+	var heittaa := _rod.visible
+	if heittaa:
+		Soutuvene.airot(_oars, 0.5)  # lavat taakse ja kahvat eteen pois vavan tieltä
+	else:
+		Soutuvene.airot(_oars, _row_t, [vasen, oikea])
+	Soutuvene.istu(_rower, 0.5 - 0.5 * cos(_row_t * TAU) if (vasen or oikea) and not heittaa else 0.25)
+	if not heittaa:
+		Soutuvene.tartu(_rower, _oars)
+		return
+	# Virveli: oikea käsi kelan yläpuolella ja vasen vavan tyvessä, peukalot ylöspäin.
+	for o: Array in [["_r", 1.0, Vapa.OIKEA], ["_l", -1.0, Vapa.VASEN]]:
+		var sormet := Vector3(-0.5 * o[1], 0.25, -0.87)  # kyynärvarren suunta: ranteet pysyvät suorina
+		Soutuvene.ota(_rower, o[0], _rod.transform * Vector3(0, o[2].x, 0), _rod.basis.y, o[2].y, _rod.basis.y.cross(sormet) * o[1], sormet, Vector3(0.4 * o[1], 0.3, Soutuvene.TUHTO.y))
 
 
 func _cast() -> void:
@@ -382,7 +366,8 @@ func _cast() -> void:
 	_bobber.position = _bob
 	_bobber.visible = true
 	Sfx.play("whoosh", -6.0, 0.8)
-	Sfx.play("water", -8.0, 1.8)
+	Sfx.play("airo", -8.0, 1.4)
+	_roiskahdus(0.7)
 	# Kalaparven lähellä nappaa nopeasti, muualla odotellaan.
 	var near := 99.0
 	for sh in _shoals:
@@ -435,7 +420,10 @@ func _reel(delta: float) -> void:
 	if _surge_t <= 0.0:
 		_surge_t = randf_range(0.6, 2.2) / (0.5 + p)
 		_surge = randf_range(0.4, 1.0) * p
-		Sfx.play("water", -10.0, randf_range(1.0, 1.4))
+		Sfx.play("airo_kova", -8.0, randf_range(1.0, 1.2))
+		_roiskahdus(0.6 + _surge * 1.4)
+		if _surge > 0.35:
+			Sfx.play("kela", -10.0, randf_range(0.95, 1.1))  # kala vie siimaa: kelan räikkä
 	_surge = move_toward(_surge, 0.0, delta * 1.2)
 	var shake := (sin(_t * 17.0) * 0.5 + sin(_t * 7.3)) * 0.04 * drunk
 	_tension += ((0.55 if reeling else -0.7) + _surge * 0.9 + shake * 10.0) * delta
@@ -469,10 +457,62 @@ func _land() -> void:
 		Sfx.play("rattle", -4.0, 0.9)
 		_end_reel("Vedit ylös %s. Ei syötävää." % Mokki.FISH_JUNK.pick_random())
 		return
-	Sfx.play("win_small", -4.0)
+	_roiskahdus(1.6)
+	Sfx.palaute("onnistuminen")
 	catch.append({"nom": _fish.nom, "name": _fish.name, "kg": _fish.kg})
 	var big := " Komea!" if _fish.nom == "hauki" or _fish.kg > 1.5 else ""
 	_end_reel("Sait %s! %s kg.%s" % [_fish.name, ("%.1f" % _fish.kg).replace(".", ","), big])
+	_nosta_kala()
+
+
+## Saalis nousee vedestä siiman päässä keulan päälle ja sätkii: lähikuva edestä, soutaja vapoineen kalan takana.
+func _nosta_kala() -> void:
+	_saalis_pois()
+	_saalis = Node3D.new()
+	_saalis.position = _bob
+	add_child(_saalis)
+	_saalis_pit = clampf(0.16 + pow(float(_fish.kg), 0.33) * 0.32, 0.2, 0.85)
+	var k := Kala.luo(_saalis, _fish.nom, _saalis_pit)
+	k.rotation.x = PI  # koukku suussa: pää ylös, pyrstö alas; solmun origo suussa
+	k.position.y = -_saalis_pit
+	_saalis_t = 0.0
+	_saalis_alku = _bob
+	_rod.visible = true
+	var ilm := _rower.get_node_or_null("Ilmeet")
+	if ilm != null:
+		ilm.hetki("hymy", 3.4)
+
+
+func _saalis_pois() -> void:
+	if is_instance_valid(_saalis):
+		_saalis.queue_free()
+		_saalis = null
+		if _state == "row":
+			_rod.visible = false
+		_kamera_heti = true
+
+
+func _paivita_saalis(delta: float) -> void:
+	if not is_instance_valid(_saalis):
+		return
+	_saalis_t += delta
+	if _saalis_t > 2.9 or _state != "row" or absf(_speed) > 0.5:  # soutamaan lähtevä pelaaja ei odota
+		_saalis_pois()
+		return
+	var nousu := smoothstep(0.0, 0.5, _saalis_t)
+	var satky := sin(_saalis_t * 19.0) * 0.32 * (1.0 - smoothstep(0.8, 2.0, _saalis_t))
+	var heilu := sin(_saalis_t * 2.6) * 0.1 * (1.0 - 0.3 * _saalis_t)
+	var karki := to_local(_rod.to_global(Vector3(0, Vapa.PITUUS, 0)))
+	_saalis.position = _saalis_alku.lerp(karki + Vector3(heilu, -0.42, 0), nousu)
+	_saalis.rotation = Vector3(satky * 0.5, _yaw + PI / 2.0 - 0.75 + sin(_saalis_t * 1.7) * 0.25, satky + heilu)
+	if fmod(_saalis_t, 0.16) < delta and _saalis_t < 2.2:
+		Roiskeet.polly3d(self, _saalis.position - Vector3(0, _saalis_pit, 0), Color(0.85, 0.93, 1.0), 4, 0.5, 0.022, false, -9.0, 0.5)
+
+
+## Vesiroiske kohon kohdalla (kala, koho tai syöksy).
+func _roiskahdus(voima: float) -> void:
+	Roiskeet.polly3d(self, _bob + Vector3(0, 0.05, 0), Color(0.85, 0.93, 1.0), int(10 + voima * 16), 1.4 + voima, 0.03 + voima * 0.012,
+		false, -9.0, 0.8)
 
 
 func _end_reel(text: String) -> void:
@@ -493,13 +533,14 @@ func _reel_in(text: String) -> void:
 ## Siima vavan kärjestä kohoon (taipuu keskeltä alas).
 func _update_line() -> void:
 	_line_mesh.clear_surfaces()
-	if not _bobber.visible or not _rod.visible:
+	var saalis := is_instance_valid(_saalis)
+	if not (_bobber.visible or saalis) or not _rod.visible:
 		return
-	var tip := _rod.to_global(Vector3(0, 2.6, 0))
+	var tip := _rod.to_global(Vector3(0, Vapa.PITUUS, 0))
 	tip = to_local(tip)
-	var end := _bobber.position + Vector3(0, 0.2, 0)
+	var end := _saalis.position if saalis else _bobber.position + Vector3(0, 0.2, 0)
 	_line_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	var sag := 0.6 if _state != "reel" else 0.1 + (1.0 - _tension) * 0.3
+	var sag := 0.0 if saalis else 0.6 if _state != "reel" else 0.1 + (1.0 - _tension) * 0.3
 	var prev := tip
 	for i in range(1, 11):
 		var t := i / 10.0

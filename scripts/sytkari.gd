@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 		if _swiped > 0.0 and _swiped < 1.0:
 			_swiped = minf(1.0, _swiped + delta * 2.2)
 			if _swiped >= 1.0:
-				Sfx.play("win_small", -4.0, 1.2)
+				Sfx.palaute("onnistuminen")
 				for i in 26:
 					var a := randf() * TAU
 					_hearts.append([Vector2.ZERO, Vector2(cos(a), sin(a) - 0.6) * randf_range(80, 260), 0.0])
@@ -339,7 +339,7 @@ func _photo(look: Dictionary, bg: Color, ground: Color, props: String) -> SubVie
 			bm.emission_energy_multiplier = 4.0
 			B.mesh(st, B.capsule(0.18, 0.7), Vector3(0.75, 0.9, -0.6), Color(0.65, 0.06, 0.08), Vector3(0, 0, 90))
 			B.tube(st, Vector3(0.35, 1.05, -0.6), Vector3(0.45, 1.15, -0.95), 0.015, Color(0.75, 0.75, 0.78))
-		"lava":  # Vaalan tanssilava kesäiltana -96: lautaseinä, lyhtynauha, kaide ja lavan nimi kylttinä
+		"lava":  # tanssilava kesäiltana -96: lautaseinä, lyhtynauha, kaide ja lavan nimi kylttinä (ei käytössä: Kesäheila -96 poistui)
 			for i in 26:
 				B.mesh(st, B.boxm(Vector3(0.21, 4.0, 0.04)), Vector3(-2.7 + i * 0.22, 1.8, -1.52), Color(0.62, 0.42, 0.26).darkened(0.08 * (i % 2)))
 			B.mesh(st, B.boxm(Vector3(6, 0.08, 0.1)), Vector3(0, 0.95, -1.0), Color(0.5, 0.33, 0.2))  # kaiteen johde

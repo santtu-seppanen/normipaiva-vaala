@@ -38,6 +38,16 @@ func _ready() -> void:
 			if v.lava_door == Vector3.ZERO:
 				print("TESTI VIKA vaala: lavan ovi puuttuu")
 				vikoja += 1
+		# V-06: järviseudun kuvaus T (tie.json mokki_map) on 1:1-datassa identiteetti, ja Vaalan kartta ei käytä sitä lainkaan
+		# (sen ainoa lukija nl_t on _plan_northissa, joka ohitetaan Vaalan kartalla).
+		var mm: Dictionary = v.data.mokki_map
+		var identiteetti: bool = Vector2(mm.c[0], mm.c[1]).is_equal_approx(Vector2(mm.ref[0], mm.ref[1])) \
+				and Vector2(mm.s[0], mm.s[1]).is_equal_approx(Vector2.ONE)
+		var pohjoinen: bool = v._build_steps().any(func(st: Array) -> bool: return st[1] == v._plan_north)
+		print("KK V-06 %s: mokki_map identiteetti %s, _plan_north rakennusvaiheissa %s" % [alue, identiteetti, pohjoinen])
+		if not identiteetti or (alue == "vaala" and pohjoinen):
+			print("TESTI VIKA V-06 %s: tiivistetty mokki_map tai Vaalan kartta käyttää sitä" % alue)
+			vikoja += 1
 		v.queue_free()
 		await get_tree().process_frame
 	print("KK valmis, vikoja %d" % vikoja)

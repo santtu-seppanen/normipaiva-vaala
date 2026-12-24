@@ -1,6 +1,6 @@
 extends RefCounted
-## Pankkiautomaatti (Otto.): seinään tai omaan kioskiin. Nosto 20 € kerran päivässä (main.gd _atm_use).
-## Vaalassa K-Market Tervaportin seinällä Siitarin vieressä (vaala.gd), Vaalassa K-Marketin takaseinällä (world.gd / main.gd)
+## Pankkiautomaatti (Otto.): seinään tai omaan kioskiin. Nosto 20 mk kerran päivässä (main.gd _atm_use).
+## Kajaanissa K-marketin seinässä Kauppakadulla (kajaani.gd), Vaalassa omassa kioskissa K-Market Tervaportin päädyssä (vaala.gd)
 ## ja osuuspankin seinässä keltaisena (vaala_raitti.gd, vaala.gd atm_extra).
 
 const B := preload("res://scripts/build.gd")

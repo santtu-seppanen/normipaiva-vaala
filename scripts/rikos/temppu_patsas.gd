@@ -51,7 +51,7 @@ const COP_VAROITUS := 0.6  # s: pysähtyy ja kääntyy ennen katsetta
 const KIMMO_PAIKKA := Vector2(1.9, 5.6)  # kuvaaja patsaan edessä pelaajan vastakkaisella puolella (x kerrotaan -sx:llä)
 
 ## Video-Kainuun Kimmo: sama ulkoasu kuin torikojulla (getaway.gd _k_rakenna).
-const KIMMO := {"shirt": Color(0.15, 0.15, 0.17), "pants": Color(0.25, 0.3, 0.45), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
+const KIMMO := {"kuka": "kimmo", "shirt": Color(0.15, 0.15, 0.17), "pants": Color(0.25, 0.3, 0.45), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
 	"shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.3, 0.22, 0.14), "long_hair": true, "height": 1.8}
 
 const KIMMO_SOVITTU := "Kimmo: \"Lönnrotin patsas Brahenkadun puistikossa. Mää tuun sinne kameran kanssa ja tuon tötsän. " + \
@@ -247,7 +247,7 @@ func alku() -> bool:
 	var totsa := _totsa(root)
 	var ku: Node3D = t._kuvaaja(root, KIMMO, _maahan(-sx * KIMMO_PAIKKA.x, KIMMO_PAIKKA.y), pat.global_position - _maahan(-sx * KIMMO_PAIKKA.x, KIMMO_PAIKKA.y))
 	ku.set_meta("temppu_vain", true)
-	var cop := Looks.make(root, Ratsia.COP)
+	var cop := Ratsia.konstaapeli(root, Ratsia.PARTIO)
 	cop.play("Walk", 0.0)
 	var kupla := B.bubble(cop, Vector3(0, 2.1, 0), Color.WHITE, 0.75)
 	o["kuvaaja"] = ku
@@ -608,7 +608,7 @@ func tick(tt: float, dt: float) -> void:
 				o["irti_t"] = tt
 				o.info = "PATSAAN HATUTUS   tötsä on päässä!"
 				Sfx.play("rattle", -8.0, 1.3)
-				Sfx.play("win_small", -6.0)
+				Sfx.palaute("onnistuminen")
 				liikkuu = false
 	o.liikkuu = liikkuu
 	_hahmo_paikalleen(o)
@@ -643,7 +643,7 @@ func _kiinni(o: Dictionary) -> void:
 	hy.play("Idle", 0.15)
 	(o.hy_a as Dictionary).anim = "Idle"
 	o.info = "PATSAAN HATUTUS   konstaapeli näki!"
-	Sfx.play("alert", -4.0)
+	Sfx.palaute("vaara")
 
 
 ## Oton jälkeen (temput.gd _siivoa): pelaajan kävelijä takaisin näkyviin ja ohjaus päälle.

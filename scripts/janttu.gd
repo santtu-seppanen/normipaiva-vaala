@@ -5,13 +5,15 @@ extends Node3D
 ## kun hänelle tarjotaan (wake, main.gd _talk_janttu). Paikallinen -Z = penkin etupuoli (tielle ja asemalle päin).
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")  # kämmenen asento ja raajan sovitus vartalon pintaan
 const Contact := preload("res://scripts/contact.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 
-const LOOK := {
+const LOOK := {"kuka": "janttu",
 	"shirt": Color(0.33, 0.36, 0.24), "pants": Color(0.2, 0.2, 0.24), "shoes": Color(0.12, 0.1, 0.08), "shoe": "tyokenka",
-	"hair": "Hair_Buzzed", "hair_color": Color(0.42, 0.38, 0.33), "beard": true, "height": 1.76,
+	"hair": "Hair_Buzzed", "hair_color": Color(0.42, 0.38, 0.33), "beard": true, "parta": "sanki", "height": 1.76,
 	"skin": Color(0.93, 0.76, 0.68), "belly": 0.55, "bulk": -0.1, "shoulders": -0.3,
 }
 const POSE := "Death01"  # kaatumisen loppuasento: selällään
@@ -36,7 +38,7 @@ func _ready() -> void:
 	body.play(POSE, 0.0)
 	body.anim.seek(body.anim_length(POSE), true)  # suoraan loppuasentoon ja siihen
 	body.anim.speed_scale = 0.0
-	_add_pipo()
+	Lakit.pipo(body, Color(0.62, 0.12, 0.1))
 	_zzz = Label3D.new()
 	_zzz.font_size = 56
 	_zzz.pixel_size = 0.005
@@ -81,16 +83,6 @@ func wake(text: String, seconds := 5.0) -> void:
 	_bubble.position = head + Vector3(0, 1.0, 0)
 	_bubble.text = "Janttu: " + text
 	_bubble_t = seconds
-
-
-func _add_pipo() -> void:
-	var pipo := Node3D.new()
-	var col := Color(0.62, 0.12, 0.1)
-	var cap := B.mesh(pipo, B.sphere(0.5, 14), Vector3(0, 0, 0), col)
-	cap.scale = Vector3(0.21, 0.16, 0.22)
-	B.mesh(pipo, B.cyl(0.108, 0.11, 0.05, 16), Vector3(0, -0.035, 0), col.darkened(0.25))  # käänne
-	B.mesh(pipo, B.sphere(0.035, 8), Vector3(0, 0.085, 0), Color(0.9, 0.88, 0.8))  # tupsu
-	Looks.attach_head(body, pipo, Vector3(0, 0.13, -0.005))
 
 
 ## Makaava asento penkin suuntaiseksi (pää +X-päähän) ja istuimen päälle; sitten Alkon kassi pään alle tyynyksi
@@ -204,23 +196,14 @@ func _place_props() -> void:
 		var knee: Vector3 = (hip + tgt) / 2.0 + Vector3(0, 0.3, 0)
 		body.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, inv * tgt, inv * knee)
 	_add_bag(Vector3(head.x, SEAT, head.z) + along * 0.05, atan2(along.x, along.z))
-	var glass := B.mat(Color(0.85, 0.92, 0.95)).duplicate() as StandardMaterial3D
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.albedo_color.a = 0.55
-	glass.roughness = 0.1
-	var bottle := Node3D.new()
+	var bottle := Juomat.tee("viina:kossu", {"auki": true, "taso": 0.12})  # kaatunut maahan roikkuvan käden alle, tilkka pohjalla
+	bottle.transform = Juomat.maassa("viina", Vector3(hand.x, 0, -0.35), 0.7, 1.35)
 	add_child(bottle)
-	bottle.position = Vector3(hand.x, 0.04, -0.35)  # maassa roikkuvan käden alla
-	bottle.rotation = Vector3(0, 0.7, PI / 2.0)  # kaatunut kyljelleen
-	B.mesh(bottle, B.cyl(0.04, 0.04, 0.2, 12), Vector3.ZERO, Color.WHITE).material_override = glass
-	B.mesh(bottle, B.cyl(0.014, 0.04, 0.08, 12), Vector3(0, 0.14, 0), Color.WHITE).material_override = glass
-	B.mesh(bottle, B.cyl(0.041, 0.041, 0.07, 12), Vector3.ZERO, Color(0.95, 0.95, 0.93))  # etiketti
-	B.mesh(bottle, B.cyl(0.042, 0.042, 0.015, 12), Vector3.ZERO, Color(0.15, 0.3, 0.7))
 	for k in 3:
 		var p := Vector3(-0.6 + k * 0.45, 0, -0.3 - (k % 2) * 0.25)  # penkin edessä maassa
-		var can := B.mesh(self, B.cyl(0.033, 0.033, 0.12, 12), Vector3(p.x, 0.034, p.z),
-			[Color(0.85, 0.75, 0.2), Color(0.15, 0.35, 0.7), Color(0.85, 0.75, 0.2)][k])
-		can.rotation = Vector3(0, k * 1.1, PI / 2.0)
+		var can := Juomat.tee("tolkki:" + ["kontio", "lapin_kuuma", "kontio"][k], {"auki": true, "tila": 2 if k == 1 else 0})
+		can.transform = Juomat.pysty(p, 1.1) if k == 1 else Juomat.maassa("tolkki", p, k * 1.1, 1.0)
+		add_child(can)
 
 
 ## Vatsalla lepäävän käden sormet rennosti koukkuun (animaation levitetyt sormet pois); ohitukset nollautuvat heräämisen jälkeen.

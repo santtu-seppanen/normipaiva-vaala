@@ -101,7 +101,7 @@ func _run() -> void:
 		cam.global_position = Vector3(0, h * 0.78, -3.6)
 		cam.look_at(Vector3(0, h * 0.78, 0))
 		await get_tree().process_frame
-		await RenderingServer.frame_post_draw
+		await load("res://tools/testit/ruutu.gd").piirra(self)
 		var img := get_viewport().get_texture().get_image()
 		var up := func(v: Vector3) -> Vector2: return cam.unproject_position(v)
 		var cheek: Color = (_px(img, up.call(head + Vector3(-0.045, 0.06, -0.1)), 3) + _px(img, up.call(head + Vector3(0.045, 0.06, -0.1)), 3)) * 0.5
@@ -123,8 +123,7 @@ func _run() -> void:
 					cam.global_position = ch + Vector3(0.0, 0.25, -1.1)
 					cam.look_at(ch + Vector3(0.0, 0.2, 0))
 			await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(out.path_join("%s_%s.png" % [n, v]))
+			await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join("%s_%s.png" % [n, v]))
 		c.queue_free()
 	print("valmis ", out)
 	get_tree().quit()

@@ -16,7 +16,7 @@ const PAIKAT := [
 		"opp": {"nimi": "Sankko-Sakke", "hattu": "sankko_puuilo", "vari": Color(0.2, 0.45, 0.25), "v": 7.4, "sigma": 0.31, "p_sankko": 0.4, "vaisto": 0.04,
 			"look": {"shirt": Color(0.25, 0.4, 0.25), "pants": Color(0.25, 0.3, 0.42), "jeans": true, "shoe": "tyokenka", "hair": "Hair_Buzzed",
 				"hair_color": Color(0.45, 0.3, 0.15), "height": 1.74, "bulk": 0.5}},
-		"airut": {"shirt": Color(0.55, 0.2, 0.2), "pants": Color(0.2, 0.2, 0.22), "shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.7, 0.7, 0.7),
+		"airut": {"shirt": Color(0.55, 0.2, 0.2), "pants": Color(0.2, 0.2, 0.22), "shoe": "tyokenka", "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.7, 0.7, 0.7),
 			"height": 1.72, "bulk": 0.9, "glasses": true}},
 	{"id": "vaala", "nimi": "Vaala", "missa": "Vaalan torilla", "raha": 10.0, "maine": 2.0,
 		"opp": {"nimi": "Tokmannin Tane", "hattu": "sankko_tokmanni", "vari": Color(0.1, 0.12, 0.14), "v": 8.6, "sigma": 0.15, "p_sankko": 0.65, "vaisto": 0.11,
@@ -32,6 +32,12 @@ const PAIKAT := [
 			"height": 1.82, "bulk": -0.2}},
 ]
 const KAISUA_PELLOT := ["1074444652", "1074444653", "1074444678", "1074444679"]  # Kaisuan tilan viljelypellot (maatila_paikka.gd): ei kenttää niille
+const GOLF_PELLOT := ["1074850766", "1074850767"]  # Neittävä Golf (golf_rata.gd NEITTAVA)
+## Kenttien valmiit paikat (hakujen _etsi ja _etsi_pelto tulokset): [keskipiste, kierto] kartan kehyksessä.
+const VALMIIT := {
+	"neittava": [Vector2(-515.3122, 118.4968), -1.354384],
+	"vaala": [Vector2(8199.9219, -6070.1606), 1.832596],
+}
 const AUKI := Vector2(12.0, 22.0)  # kellonajat (h)
 const AIRUT_AT := Vector3(-5.6, 0, -9.0)  # kentän kehyksessä: kyltin vieressä radan sivussa
 
@@ -78,9 +84,12 @@ func _ankkuri(id: String, world: Node3D) -> Vector2:
 
 ## Vapaa, tasainen kaista (pituus Peli.L + 2, leveys 11 m) ankkurin läheltä: [keskipiste, kierto] tai [] jos ei löydy.
 ## Korkeusero enintään 0,7 m, ei vettä, eikä törmäyskappaleita (talot, autot, puut, kojut) 0,45 ja 1,4 m:n korkeudella.
+const HAKU_R := [0.0, 8.0, 16.0, 24.0, 34.0, 46.0, 60.0, 80.0]  # hakurenkaat ankkurista (m)
+
+
 func _etsi(world: Node3D, anchor: Vector2, ohi: Array) -> Array:
 	var tila: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	for r: float in [0.0, 8.0, 16.0, 24.0, 34.0, 46.0, 60.0, 80.0]:
+	for r: float in HAKU_R:
 		for ai in (1 if r == 0.0 else 10):
 			var c := anchor + Vector2.from_angle(ai * TAU / 10.0) * r
 			for yi in 24:  # täysi kierros: kyltti ja airut ovat radan toisella sivulla
@@ -98,7 +107,7 @@ func _etsi_pelto(world: Node3D, ohi: Array) -> Array:
 	var half := Peli.L / 2.0 + 1.0
 	var ehdokkaat: Array = []
 	for i in data.fields.size():
-		if str(data.field_ids[i]) in KAISUA_PELLOT:
+		if str(data.field_ids[i]) in KAISUA_PELLOT or str(data.field_ids[i]) in GOLF_PELLOT:
 			continue
 		var bb: Rect2 = data.field_bbox[i]
 		var poly: PackedVector2Array = data.fields[i]
@@ -176,6 +185,13 @@ func _vapaa(world: Node3D, tila: PhysicsDirectSpaceState3D, c: Vector2, yaw: flo
 				return false
 	# Ei kadun, pyörätien eikä polun päälle (V-155: Vaalan kenttä katkaisi torin pyörätien, mopo jumittui aitaan).
 	# Viimeisenä, koska haku käy kaikki sivutiet läpi: tänne asti pääsee vain muutama ehdokas.
+	# Ei kuvien mukaan tehdyille liikepihoille (Tekstiili, Kaleva, matkustajakoti): ne ovat kauppojen parkkeja.
+	if world.has_method("oma_piha"):
+		for x: float in [-5.5, 0.0, 5.5]:
+			for zf: float in [-1.0, 0.0, 1.0]:
+				var p4 := xf * Vector3(x, 0, zf * half)
+				if world.oma_piha(Vector2(p4.x, p4.z)):
+					return false
 	if world.has_method("_near_side_road"):
 		for x: float in [-5.5, -2.75, 0.0, 2.75, 5.5]:
 			var z3 := -half
@@ -187,10 +203,27 @@ func _vapaa(world: Node3D, tila: PhysicsDirectSpaceState3D, c: Vector2, yaw: flo
 	return true
 
 
-func _rakenna(id: String, world: Node3D, ohi: Array) -> void:
+## Haun tulos valmiina (VALMIIT), jos kaista on yhä vapaa: kartat eivät muutu pelin aikana, ja haku jumitti Vaalaan saapumisen
+## 10 s ja aloituksen 0,8 s (V-630). Tyhjä = kartta on muuttunut: haetaan kuten ennen ja päivitetään taulukko (testi
+## turnajaiset ja --diag-tuloste "VALMIS PAIKKA EI KELPAA").
+func _valmis(id: String, world: Node3D, ohi: Array) -> Array:
+	if not VALMIIT.has(id):
+		return []
+	var v: Array = VALMIIT[id]
+	if _vapaa(world, world.get_world_3d().direct_space_state, v[0], v[1], ohi):
+		return v.duplicate()
+	if B.diag():
+		print("TURNAJAISET kenttä %s: VALMIS PAIKKA EI KELPAA, haetaan uusi" % id)
+	return []
+
+
+## haettu: esirakenna-haun tulos ([keskipiste, kierto] tai []), muuten haetaan nyt.
+func _rakenna(id: String, world: Node3D, ohi: Array, haettu = null) -> void:
 	var p := paikka(id)
 	var anchor := _ankkuri(id, world)
-	var loyto := _etsi_pelto(world, ohi) if id == "neittava" else _etsi(world, anchor, ohi)
+	var loyto: Array = haettu if haettu is Array else _valmis(id, world, ohi)
+	if loyto.is_empty() and not haettu is Array:
+		loyto = _etsi_pelto(world, ohi) if id == "neittava" else _etsi(world, anchor, ohi)
 	var loytyi := not loyto.is_empty()
 	if not loytyi:
 		loyto = [anchor, 0.0]
@@ -222,7 +255,7 @@ func _rakenna(id: String, world: Node3D, ohi: Array) -> void:
 	_kentat[id] = {"root": root, "world": world, "airut": airut, "c": c, "yaw": yaw, "loytyi": loytyi, "nosto": nosto}
 	if B.diag():
 		print("TURNAJAISET kenttä %s: keskipiste (%.0f, %.0f), kierto %.0f°, ankkurista %.0f m%s" % [id, c.x, c.y, rad_to_deg(yaw),
-			c.distance_to(anchor), "" if loytyi else " (VAPAATA KAISTAA EI LÖYTYNYT)"], ", pinnan nosto %.2f m" % nosto)
+			c.distance_to(anchor), "" if loytyi else " (VAPAATA KAISTAA EI LÖYTYNYT)"], ", pinnan nosto %.2f m, tarkka [Vector2(%.4f, %.4f), %.6f]" % [nosto, c.x, c.y, yaw])
 
 
 func _kentta(id: String, world: Node3D, ohi: Array) -> Dictionary:
@@ -231,6 +264,43 @@ func _kentta(id: String, world: Node3D, ohi: Array) -> Dictionary:
 		_rakenna(id, world, ohi)
 		k = _kentat[id]
 	return k
+
+
+## Kenttä valmiiksi vaiheittain (korutiini) ennen ensimmäistä tickiä. Tallennuksen jatko kutsuu tätä latauksen aikana
+## (main.gd _jatko_turnajaiset): Vaalassa haku käy läpi satoja ehdokkaita, ja yhdellä kertaa se jumittaa ruudun noin
+## 12 s. step_cb(teksti, osuus) odottaa ruudunpäivityksen noin 0,1 s:n työn välein. Neittävän peltohaku jää tickille.
+func esirakenna(id: String, world: Node3D, ohi: Array, step_cb: Callable) -> void:
+	var k: Dictionary = _kentat.get(id, {})
+	if id == "neittava" or paikka(id).is_empty() or (not k.is_empty() and is_instance_valid(k.root) and k.world == world):
+		return
+	var loyto: Array = _valmis(id, world, ohi)
+	if loyto.is_empty():
+		loyto = await _etsi_vaiheittain(world, _ankkuri(id, world), ohi, step_cb)
+	if not is_instance_valid(world):
+		return
+	k = _kentat.get(id, {})
+	if k.is_empty() or not is_instance_valid(k.root) or k.world != world:  # tick ei rakentanut sitä välissä
+		_rakenna(id, world, ohi, loyto)
+		_kentat[id].vaiheittain = true  # tallennus_jatko-testi: rakennettu latauksen aikana
+
+
+## Kuten _etsi, mutta ruutu välissä (step_cb) noin 0,1 s:n työn välein.
+func _etsi_vaiheittain(world: Node3D, anchor: Vector2, ohi: Array, step_cb: Callable) -> Array:
+	var t := Time.get_ticks_msec()
+	for ri in HAKU_R.size():
+		var r: float = HAKU_R[ri]
+		for ai in (1 if r == 0.0 else 10):
+			var c := anchor + Vector2.from_angle(ai * TAU / 10.0) * r
+			for yi in 24:
+				if Time.get_ticks_msec() - t > 100:
+					await step_cb.call("Turnajaiskenttä", float(ri) / HAKU_R.size())
+					if not is_instance_valid(world):
+						return []
+					t = Time.get_ticks_msec()
+				var yaw := yi * PI / 12.0
+				if _vapaa(world, world.get_world_3d().direct_space_state, c, yaw, ohi):
+					return [c, yaw]
+	return []
 
 
 # --- Tikit -----------------------------------------------------------------------------------------------------------
@@ -447,7 +517,7 @@ func _loppu(tulos: Dictionary) -> void:
 		game._show_message("Voitit taas: %s kaatui (ajot %d–%d). Mielihyvä +4. Palkinto on jo jaettu." % [o.nimi, ajot.x, ajot.y], 4.0)
 		return
 	voitot[id] = game.day
-	game.money += float(p.raha)
+	game.ansio(float(p.raha), "rehellinen")
 	game.maine = clampf(game.maine + float(p.maine), 0.0, 100.0)
 	game.tilat.first("turnaus_" + id, 0.4)
 	var seur := ""
@@ -455,7 +525,7 @@ func _loppu(tulos: Dictionary) -> void:
 		if not voitot.has(q.id):
 			seur = " Airut: \"Seuraavaksi %s. Siellä odottaa %s.\"" % [q.missa, (q.opp as Dictionary).nimi]
 			break
-	game._show_message("%s TURNAJAISTEN VOITTAJA! %s kaatui (ajot %d–%d). Palkinto %s €, maine +%d, mielihyvä +4. Voitettu %d / %d.%s" % [
+	game._show_message("%s TURNAJAISTEN VOITTAJA! %s kaatui (ajot %d–%d). Palkinto %s mk, maine +%d, mielihyvä +4. Voitettu %d / %d.%s" % [
 		_gen(p.nimi).to_upper(), o.nimi, ajot.x, ajot.y, game._eur(float(p.raha)), int(p.maine), voitot.size(), PAIKAT.size(), seur], 6.0)
 	if voitot.size() >= PAIKAT.size():
 		game._ending("turnajaiskuningas")
@@ -506,8 +576,7 @@ func _kuva(suffix: String) -> void:
 		if a.begins_with("--shot="):
 			path = a.substr(7).replace(".png", "%s.png" % suffix)
 	await game.get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	game.get_viewport().get_texture().get_image().save_png(path)
+	await load("res://tools/testit/ruutu.gd").kuva(game, path)
 	print("TURNAJAISET kuva " + path)
 
 
@@ -760,10 +829,11 @@ func _testi_ottelu(id: String, Asento: GDScript) -> void:
 	var kuppi := _aabb(me.pomppeli)
 	var kilpi := _aabb(me.kilpi)
 	var sk: Vector3 = me.get("sankko_koko", Vector3.ZERO)
-	print("TURNAJAISET mitat: varsi %.2f m, kuppi Ø %.3f m, kilpi Ø %.2f m, sankko %s, peilejä pois %d + %d" % [vl, maxf(kuppi.size.x, kuppi.size.y),
-		maxf(kilpi.size.x, kilpi.size.z), sk.snapped(Vector3.ONE * 0.01), int(me.peileja), int(op.peileja)])
-	if int(me.peileja) != 4 or int(op.peileja) != 4:
-		_vika("peilejä piilotettu %d ja %d, piti olla 4 ja 4" % [int(me.peileja), int(op.peileja)])
+	print("TURNAJAISET mitat: varsi %.2f m, kuppi Ø %.3f m, kilpi Ø %.2f m, sankko %s" % [vl, maxf(kuppi.size.x, kuppi.size.y),
+		maxf(kilpi.size.x, kilpi.size.z), sk.snapped(Vector3.ONE * 0.01)])
+	for r: Dictionary in [me, op]:
+		if (r.root as Node3D).has_node("Keula/PeiliL") or (r.root as Node3D).has_node("Keula/PeiliR") or not (r.root as Node3D).has_node("Keula/Kahvat"):
+			_vika("mopon peilit paikallaan tai kahvat puuttuvat (%s)" % (r.root as Node3D).name)
 	if maxf(kuppi.size.x, kuppi.size.y) < 0.12 or maxf(kuppi.size.x, kuppi.size.y) > 0.15:
 		_vika("kumikupin halkaisija %.3f" % maxf(kuppi.size.x, kuppi.size.y))
 	if maxf(kilpi.size.x, kilpi.size.z) < 0.4 or maxf(kilpi.size.x, kilpi.size.z) > 0.55:

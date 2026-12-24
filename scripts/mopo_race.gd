@@ -14,6 +14,7 @@ signal finished(won: bool, my_time: float, opp_time: float)
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mopo := preload("res://scripts/mopo.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const DIST := 150.0
 const LANE := 1.4
@@ -25,7 +26,17 @@ const ZONE := Vector2(0.72, 0.97)       # vaihtoikkuna kierroksina (0..1)
 var track: Array[Vector3] = []
 var drunk := 0.0
 var opp_skill := 0.5  # 0 aloittelija .. 1 viritetyn mopon kuningas
+## Vastustajat: sama poika samoissa vaatteissa kiihdytyspaikalla (vaala.gd) ja kisassa.
+const VASTUSTAJAT := {
+	"Tunturi-Jani": {"kuka": "tunturi_jani", "shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
+		"hair": "Hair_Buzzed", "hair_color": Color(0.7, 0.55, 0.3), "height": 1.76, "bulk": -0.6, "shoulders": -0.5,
+		"tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}},
+	"Pakoputki-Pete": {"kuka": "pakoputki_pete", "shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.15, 0.15, 0.15),
+		"shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.8, "bulk": -0.7},
+}
 var opp_name := "Tunturi-Jani"
+var opp_mopo := "sportti"  # vastustajan mopon tyyli (mopo_malli.gd) ja väri: samat kuin pojan mopo Zabukin pihassa (vaala.gd)
+var opp_vari := Color(0.75, 0.1, 0.07)
 
 var _cum: Array[float] = []
 var _phase := "lights"  # lights | race | done
@@ -45,6 +56,7 @@ var _rev: ProgressBar
 var _zone_rect: ColorRect
 var _info: Label
 var _big: Label
+var _title: Label  # kisan otsikko vasemmassa yläkulmassa (testit tarkistavat, ettei se jää valojen alle)
 var _engine: AudioStreamPlayer
 var _note := ""  # viimeisimmän vaihdon arvio
 var _note_t := 0.0
@@ -58,9 +70,7 @@ func _ready() -> void:
 		_cum.append(_cum[i - 1] + track[i - 1].distance_to(track[i]))
 	_prev_cam = get_viewport().get_camera_3d()
 	_my_model = _make_mopo(Looks.player(), Color(0.72, 0.08, 0.06), true)
-	_opp_model = _make_mopo({"shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
-		"hair": "Hair_Buzzed", "hair_color": Color(0.7, 0.55, 0.3), "height": 1.76, "bulk": -0.6, "shoulders": -0.5,
-		"tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}}, Color(0.85, 0.72, 0.08), false)
+	_opp_model = _make_mopo(VASTUSTAJAT.get(opp_name, VASTUSTAJAT["Tunturi-Jani"]), opp_vari, false)
 	# Lähtö- ja maaliviiva tiehen, sekä kaverit tien varressa.
 	for at: float in [0.0, DIST]:
 		var p := _at(at)
@@ -85,11 +95,7 @@ func _ready() -> void:
 	_cam.far = 1500.0
 	add_child(_cam)
 	_cam.current = true
-	_engine = AudioStreamPlayer.new()
-	_engine.stream = Sfx.stream("engine")
-	_engine.bus = "SFX"
-	_engine.volume_db = -8.0
-	add_child(_engine)
+	_engine = Moottori.soitin(self, "mopo", -3.0)
 	_engine.play()
 	_opp_react = lerpf(0.45, 0.17, opp_skill) + randf_range(-0.04, 0.06)
 	_opp_shift_at = clampf(lerpf(0.7, 0.92, opp_skill) + randf_range(-0.06, 0.06), 0.6, 1.0)
@@ -100,18 +106,12 @@ func _ready() -> void:
 func _make_mopo(look: Dictionary, col: Color, me: bool) -> Node3D:
 	var root := Node3D.new()
 	add_child(root)
-	Mopo.build_model(root)
-	if col != Color(0.72, 0.08, 0.06):
-		for n in root.find_children("*", "MeshInstance3D", true, false):
-			if (n as MeshInstance3D).material_override == B.mat(Color(0.72, 0.08, 0.06)):
-				(n as MeshInstance3D).material_override = B.mat(col)
+	Mopo.build_model(root, "pappa" if me else opp_mopo, col)
 	var r := Looks.make(root, look)
 	if me:
 		Looks.add_cap(r)
-	r.play("Driving", 0.0)
-	r.anim.advance(0.01)
-	r.position = Vector3(0, 0.92, 0.25) - r.bone_position("pelvis")
-	r.set_override("spine_01", Vector3.RIGHT, -0.35)  # kumarassa tankin päällä
+	Mopo.istu(r, "pappa" if me else opp_mopo)
+	Mopo.pose_rider(r)  # kädet kahvoilla, jalat tapeilla
 	return root
 
 
@@ -289,7 +289,7 @@ func _finish(won: bool, why: String) -> void:
 	var opp_t: float = _opp.time if _opp.time >= 0.0 else 99.0
 	_big.text = why if why != "" else ("VOITIT!" if won else "HÄVISIT!")
 	_info.text = "Sinä %s · %s %s" % ["%.2f s" % my_t if my_t < 90.0 else "–", opp_name, "%.2f s" % opp_t if opp_t < 90.0 else "–"]
-	Sfx.play("win" if won else "lose", -4.0)
+	Sfx.palaute("voitto" if won else "havio")
 	await get_tree().create_timer(2.5).timeout
 	_layer.queue_free()
 	if is_instance_valid(_prev_cam):
@@ -303,14 +303,17 @@ func _build_hud() -> void:
 	_layer = CanvasLayer.new()
 	_layer.layer = 5
 	add_child(_layer)
+	# Otsikko kahdella rivillä vasemmassa yläkulmassa: yksirivisenä se ulottui keskellä oleviin lähtövaloihin, ja temppuoton
+	# REC-kehyksen kulma (temput.gd, 40 px reunasta) kulki sen läpi (V-149 i).
 	var title := Label.new()
-	title.text = "KIIHDYTYS 150 m · %s" % opp_name
-	title.add_theme_font_size_override("font_size", 32)
+	title.text = "KIIHDYTYS 150 m\n%s" % opp_name
+	title.add_theme_font_size_override("font_size", 26)
 	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	title.add_theme_constant_override("outline_size", 10)
 	title.add_theme_color_override("font_outline_color", Color.BLACK)
-	title.position = Vector2(40, 24)
+	title.position = Vector2(64, 52)
 	_layer.add_child(title)
+	_title = title
 	for i in 3:
 		var p := Panel.new()
 		var sb := StyleBoxFlat.new()
@@ -393,4 +396,4 @@ func _update_hud() -> void:
 	var keys := "Pidä [%s / ↑] kaasu pohjassa · [%s] vaihda ylös, kun mittari on vihreällä" % [Settings.action_key("forward"), Settings.action_key("jump")]
 	_info.text = "Vaihde %d · %d km/h · %d / %d m · %s\n%s" % [_me.gear + 1, kmh, mini(roundi(_me.s), int(DIST)), int(DIST), lead,
 		_note if _note_t > 0.0 else keys]
-	_engine.pitch_scale = 0.7 + (_rpm(_me) if _me.go else _idle_rpm) * 1.1
+	Moottori.kierrokset(_engine, 1.0 + (_rpm(_me) if _me.go else _idle_rpm) * 3.8)

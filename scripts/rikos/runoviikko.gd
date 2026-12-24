@@ -11,6 +11,7 @@ extends "res://scripts/rikos/osa.gd"
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const RunoGame := preload("res://scripts/runo_game.gd")
+const Cut := preload("res://scripts/cutscene.gd")
 
 const AUKI := Vector2(17 * 60, 21 * 60)
 const PAIVAT := [3, 4]  # torstai ja perjantai (juhannusaatto)
@@ -19,17 +20,20 @@ const NAKYY_R := 200.0
 const MIELIHYVA := 3.0
 const MAINE := 1.0
 
-const HILKKA := {"model": "female", "height": 1.62, "shirt": Color(0.45, 0.3, 0.5), "pants": Color(0.25, 0.25, 0.3),
-	"hair": "Hair_SimpleParted", "hair_color": Color(0.78, 0.78, 0.76), "shoes": Color(0.25, 0.18, 0.12), "belly": 0.3}
+const HILKKA := {"kuka": "hilkka", "model": "female", "height": 1.62, "shirt": Color(0.45, 0.3, 0.5), "pants": Color(0.25, 0.25, 0.3),
+	"hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.78, 0.78, 0.76), "shoes": Color(0.25, 0.18, 0.12), "belly": 0.3}
 ## Kuulijat kaaressa, keskellä käytävä (lausujasta suoraan yleisöön), jotta minipelin kamera näkee lausujan.
 const KUULIJAT := [
-	[Vector3(-2.3, 0, 4.3), {"shirt": Color(0.85, 0.82, 0.7), "pants": Color(0.3, 0.3, 0.32), "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "height": 1.74, "belly": 0.5}],
+	[Vector3(-2.3, 0, 4.3), {"shirt": Color(0.85, 0.82, 0.7), "pants": Color(0.3, 0.3, 0.32), "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.6, 0.6, 0.58), "height": 1.74, "belly": 0.5}],
 	[Vector3(-1.3, 0, 4.9), {"model": "female", "shirt": Color(0.2, 0.45, 0.4), "pants": Color(0.15, 0.2, 0.35), "hair": "Hair_Long", "hair_color": Color(0.25, 0.18, 0.12), "height": 1.66}],
 	[Vector3(1.3, 0, 5.0), {"shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.12, 0.12, 0.14), "hair": "Hair_Long", "hair_color": Color(0.1, 0.08, 0.07), "height": 1.8}],
 	[Vector3(2.3, 0, 4.4), {"model": "female", "shirt": Color(0.9, 0.6, 0.65), "pants": Color(0.55, 0.5, 0.4), "hair": "Hair_SimpleParted", "hair_color": Color(0.75, 0.6, 0.35), "height": 1.6}],
 	[Vector3(3.0, 0, 3.5), {"shirt": Color(0.35, 0.5, 0.75), "pants": Color(0.2, 0.27, 0.42), "hair": "Hair_SimpleParted", "hair_color": Color(0.45, 0.32, 0.2), "height": 1.5}],  # nuori
 ]
 const HILKKA_PAIKKA := Vector3(1.4, 0, 2.5)
+## Luku 7 (#170): Helena yleisössä pubivisan jälkeen (rikos/helena.gd runoviikossa()). Vasemmassa etukulmassa kuulijoiden
+## edessä, ei keskikäytävällä (minipelin kamera näkee lausujan), kasvot lausujaan. Muuten piilossa.
+const HELENA_PAIKKA := Vector3(-1.5, 0, 3.4)
 const KIVEYS_R := 2.4  # patsaan pyöreä kiveys (kajaani.gd _paving_disc 2,4)
 const KIVEYS_Y := 0.09  # kiveyksen pinta juuresta (laatta 0,08 keskellä y 0,02) + kävelytien verkko sen päällä
 const NOSTO := 0.05  # puiston kävelytiet ovat h():n yläpuolella (yksi iso verkko): Asento.solids löysi 2–4 cm läpimenot
@@ -91,8 +95,11 @@ func _rakenna() -> void:
 	var ps := B.sign_plate(ban, "RUNOVIIKKO\nrunoilta klo 17–21", Color(0.96, 0.93, 0.82), Color(0.45, 0.12, 0.15), 0.5, 72, Color(0.45, 0.12, 0.15))
 	var w: float = float(ps.get_meta("width"))
 	ps.position = Vector3(0, 1.95, 0.03)
+	var ban_body := StaticBody3D.new()  # tolpat törmäävät (V-122 e); kyltti on tolppien välissä 1,7 m:n yläpuolella
+	ban.add_child(ban_body)
 	for sx: float in [-1.0, 1.0]:
 		B.mesh(ban, B.cyl(0.035, 0.035, 2.35, 8), Vector3(sx * (w / 2.0 - 0.08), 1.175, 0), Color(0.35, 0.25, 0.15))
+		ban_body.add_child(B.box_shape(Vector3(0.12, 2.35, 0.12), Vector3(sx * (w / 2.0 - 0.08), 1.175, 0)))
 	# Mikrofoniteline lausujan edessä: musta jalka, varsi ja mikrofoni lausujan suun korkeudella.
 	var mic := Node3D.new()
 	root.add_child(mic)
@@ -101,7 +108,21 @@ func _rakenna() -> void:
 	B.mesh(mic, B.cyl(0.012, 0.012, 1.42, 8), Vector3(0, 0.72, 0), Color(0.12, 0.12, 0.13))
 	B.mesh(mic, B.cyl(0.018, 0.012, 0.16, 8), Vector3(0, 1.47, -0.06), Color(0.1, 0.1, 0.1), Vector3(-60, 0, 0))
 	B.mesh(mic, B.sphere(0.03, 8), Vector3(0, 1.52, -0.13), Color(0.55, 0.56, 0.58))
-	_v = {"root": root, "hilkka": hl, "kupla": kupla, "kuulijat": kuulijat}
+	var mic_body := StaticBody3D.new()  # telineen jalka ja varsi törmäävät (V-122 e)
+	mic.add_child(mic_body)
+	mic_body.add_child(B.box_shape(Vector3(0.3, 1.55, 0.3), Vector3(0, 0.775, 0)))
+	var he := Looks.make(root, Cut.HELENA)
+	_maahan(k, root, he, HELENA_PAIKKA)
+	he.rotation.y = B.yaw_to(Vector3(0, 0, 1.75) - HELENA_PAIKKA)
+	he.play("Idle", 0.0)
+	he.visible = false
+	_v = {"root": root, "hilkka": hl, "kupla": kupla, "kuulijat": kuulijat, "helena": he, "bodies": [ban_body, mic_body],
+		"layer": mic_body.collision_layer}
+
+
+## Yleisön Helena (rikos/helena.gd: puhevihje ja testit) tai null, jos runoiltaa ei ole rakennettu.
+func helena_node() -> Node3D:
+	return _v.get("helena") if not _v.is_empty() and is_instance_valid(_v.root) else null
 
 
 ## Solmu juuren paikkaan p maanpinnan korkeudelle: korkein näyte jalkojen ympäriltä + NOSTO (kävelytien verkko voi olla
@@ -119,6 +140,8 @@ static func _maahan(k: Node3D, root: Node3D, n: Node3D, p: Vector3) -> void:
 func _nayta(on: bool) -> void:
 	if not _v.is_empty() and is_instance_valid(_v.root):
 		(_v.root as Node3D).visible = on
+		for bd: StaticBody3D in _v.bodies:
+			bd.collision_layer = _v.layer if on else 0
 
 
 func tick_kajaani(_e: bool) -> void:
@@ -136,6 +159,9 @@ func tick_kajaani(_e: bool) -> void:
 	var wp: Vector3 = k.mopo.global_position if k.riding else w.global_position
 	var nakyy := on and (_v.root as Node3D).global_position.distance_to(wp) < NAKYY_R
 	_nayta(nakyy)
+	var ho: Object = game.rikos_osa("helena")
+	var he: Node3D = _v.helena
+	he.visible = nakyy and ho != null and (ho.runoviikossa() or (_peli != null and he.visible))  # lausunnan loppuun asti
 	if not nakyy or _peli != null:
 		return
 	var hl: Node3D = _v.hilkka
@@ -195,7 +221,7 @@ func lausu(rounds: Array = []) -> void:
 	g.drunk = game.tilat.value("humala")
 	g.host = _v.hilkka
 	g.host_bubble = _v.kupla
-	g.crowd = _v.kuulijat
+	g.crowd = _v.kuulijat + ([_v.helena] if (_v.helena as Node3D).visible else [])
 	g.rounds = rounds
 	g.finished.connect(_lausuttu)
 	k.walker.controls_enabled = false
@@ -218,6 +244,7 @@ func _lausuttu(ok: bool, r: Dictionary) -> void:
 	game._hud.visible = true
 	CamCtl.free_mouse = false
 	paras = maxi(paras, int(r.oikein))
+	game._rikos_event("runo", {"ok": ok, "oikein": int(r.oikein), "quit": bool(r.quit)})  # luku 7: Helena yleisössä
 	if r.quit:
 		game._show_message("Lausunta jäi kesken. Hilkka: \"Runo odottaa, tule takaisin.\"", 3.0)
 		return
@@ -325,6 +352,21 @@ func _valitse(g: Node3D, sana: String, kuva := "") -> void:
 	await _tf(4)
 
 
+## Testin apu (V-122 e): montako törmäyskappaleesta (banderolli, teline) vaakasäde 1 m:n korkeudella osuu 1,5 m:n päästä.
+func _tormays_osumat() -> int:
+	var n := 0
+	for bd: StaticBody3D in _v.bodies:
+		var shp: CollisionShape3D = bd.get_child(0)
+		var tgt: Vector3 = shp.global_position
+		tgt.y = bd.global_position.y + 1.0
+		var a0: Vector3 = tgt + bd.global_basis.z * 1.5
+		var q := PhysicsRayQueryParameters3D.create(a0, tgt - bd.global_basis.z * 0.5)
+		var hit: Dictionary = bd.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() and hit.collider == bd:
+			n += 1
+	return n
+
+
 func testi(_arg: String) -> void:
 	_vikoja = 0
 	game.tilat.firsts.erase("runoviikko_lausunta")
@@ -367,6 +409,17 @@ func testi(_arg: String) -> void:
 	print("RV läpimenot %d" % lapi)
 	if lapi > 0:
 		_vika("läpimenoja %d" % lapi)
+	# V-122 (e): mikrofoniteline ja banderollin tolpat törmäävät, kun runoilta näkyy, eivät muuten.
+	# Piilotus tarkistetaan synkronisesti: tick_kajaani asettaa näkyvyyden joka ruutu pelaajan etäisyydestä.
+	var osumat := _tormays_osumat()
+	_nayta(false)
+	var piilossa := 0
+	for bd: StaticBody3D in _v.bodies:
+		piilossa += 1 if bd.collision_layer != 0 else 0
+	_nayta(true)
+	print("RV törmäys: näkyvissä %d/2 kappaletta osuu, piilossa törmäävät %d" % [osumat, piilossa])
+	if osumat != 2 or piilossa != 0:
+		_vika("mikrofonitelineen ja banderollin törmäys: näkyvissä %d/2, piilossa %d (V-122 e)" % [osumat, piilossa])
 	await _lahikuva("_01_ylhaalta", c + fz * 9.0 + Vector3(0, 9.0, 0), c + fz * 2.5, 55.0)
 	await _lahikuva("_02_yleiso", c + fz * 9.5 + fx * 1.5 + Vector3(0, 2.0, 0), c + fz * 2.0 + Vector3(0, 1.4, 0), 50.0)
 	await _lahikuva("_03_banderolli", c + fz * 5.0 - fx * 3.5 + Vector3(0, 1.8, 0), c + fz * 1.2 - fx * 2.7 + Vector3(0, 1.6, 0), 45.0)

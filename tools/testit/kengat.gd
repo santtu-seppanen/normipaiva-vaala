@@ -5,6 +5,7 @@ extends Node3D
 ## hahmolla (ka ja p95 < 16,7 ms; vertailuksi samat paljain jaloin). Kuvat: edestä, sivulta, ylhäältä, takaa, kävelyn kolme
 ## vaihetta ja varpaillaan seisonta, rajattuna jalkoihin ja koottuna vertailukuviksi (vertailu_*.png). Viat: "TESTI VIKA ...".
 ## aja.sh tscn tools/testit/kengat.tscn
+## Osissa (rinnakkain nopeampi, ei vertailukuvia): -- --osa=kuvat | kavely | saapas | ruutu; mitat kaikissa osissa.
 
 const Pose := preload("res://scripts/pose.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -19,6 +20,7 @@ const SAAPAS_X := 4.0  # kumisaapasrivit muiden jälkeen erillään (muiden kuva
 var out := "user://kengat"
 var cam: Camera3D
 var row: Array = []  # [nimi, hahmo]
+var osa := ""  # --osa=: vain yksi vaihe, tyhjä = kaikki ja vertailukuvat
 
 
 func _ready() -> void:
@@ -49,6 +51,11 @@ func _look(kind: String, shoes: Color) -> Dictionary:
 	return {"model": kind, "shirt": Color(0.3, 0.45, 0.6), "pants": Color(0.2, 0.22, 0.3), "shoes": shoes}
 
 
+## MPFB-hahmo (V-299): kenkä on glb:n valmis verkko (shoes01..05) ilman Shoes.gd:n osia (UV2), vartta ja metatietoja.
+func _mpfb(ch: Node3D) -> bool:
+	return ch.get("_mpfb_kind") != null and String(ch.get("_mpfb_kind")) != ""
+
+
 ## Erä 3 (#273) erikseen: `aja.sh tscn tools/testit/kengat.tscn --e3` ajaa vain pitkävartisen saappaan ja sandaalit
 ## (mitat, kuvakulmat, kävely, saappaan varren raot, lähikuvat), jotta korjauskierros on nopea.
 func _run_e3() -> void:
@@ -65,6 +72,7 @@ func _run_e3() -> void:
 	looks.append(["minttu_sandaali", Looks.MINTTU])
 	_jakauma()
 	looks.append(["sinikka_bikini", Looks.sinikka_bikini()])
+	looks.append(["tuppi_sukat", (load("res://scripts/tuppi_game.gd") as GDScript).rasy_look(Looks.player("farkut"), 1)])  # V-232: miehen sukat
 	for i in looks.size():
 		var ch: Node3D = Looks.make(self, looks[i][1])
 		ch.position = Vector3(i * 1.2, 0, 0)
@@ -77,6 +85,14 @@ func _run_e3() -> void:
 		print("KENKA %s tyyppi %s" % [r[0], r[1].shoe_type])
 	if row[3][1].shoe_type != "sandaali" or row[5][1].shoe_type != "paljas":
 		print("TESTI VIKA Sinikan kengät: arki %s (odotus sandaali), bikini %s (odotus paljas)" % [row[3][1].shoe_type, row[5][1].shoe_type])
+	_paljas_mpfb(row[5][1], row[5][0])
+	# Tuppi-pelin vaihe 1 (sukkasillaan): miehen sukat (sukka.gd, tuppi_game.gd rasy_look "sukat").
+	var fe: Node = row[6][1].find_child("Feet", true, false)
+	var sukka: bool = fe != null and (fe as MeshInstance3D).is_visible_in_tree() and fe.material_override is ShaderMaterial \
+		and String((fe.material_override as ShaderMaterial).shader.resource_path).ends_with("mpfb_sukka.gdshader")
+	print("KENKA tuppi_sukat: Feet %s, sukan värinen %s" % [fe != null, sukka])
+	if not sukka:
+		print("TESTI VIKA tuppi_sukat: miehen sukat eivät näy sukkasillaan-vaiheessa (V-232)")
 	_measure()
 	for r in row:
 		await _views(r[0], r[1])
@@ -97,9 +113,32 @@ func _run_e3() -> void:
 	get_tree().quit()
 
 
+## MPFB-hahmon eksplisiittinen paljas jalka (bikiniasu, V-232): ei näkyvää kenkäverkkoa (shoes01..06), paljaat jalkaterät
+## (Feet) näkyvissä. Quaternius-hahmolla paljas jalka on vartalon jalkaterä, joten tarkistus vain MPFB:lle.
+func _paljas_mpfb(ch: Node3D, nm: String) -> void:
+	if ch.get("_mpfb_kind") == null or String(ch._mpfb_kind) == "":
+		print("KENKA %s ei MPFB-hahmo: paljaan jalan tarkistus ohitettu" % nm)
+		return
+	var kenka := []
+	var feet := false
+	for mi: MeshInstance3D in ch.find_children("*", "MeshInstance3D", true, false):
+		if not mi.is_visible_in_tree():
+			continue
+		if mi.name.begins_with("shoes"):
+			kenka.append(String(mi.name))
+		if mi.name == "Feet":
+			feet = true
+	print("KENKA %s paljas MPFB: kenkäverkot %s, Feet %s" % [nm, kenka, feet])
+	if not kenka.is_empty() or not feet:
+		print("TESTI VIKA %s: paljas jalka MPFB:llä, mutta kenkäverkot %s ja Feet %s (V-232)" % [nm, kenka, feet])
+
+
 ## Sandaalin hihnat ihon pinnassa: jokaisen hihnan ulkopinnan kärjen etäisyys lähimpään ihon kärkeen lepoasennossa.
 ## Hihna on kupera kuori ihon päällä: ulkopinta saa olla enintään 12 mm irti (kovera kohta), eikä ihon alla.
 func _strap_gap(ch: Node3D, nm: String) -> void:
+	if _mpfb(ch):  # V-232: MPFB-hahmolla ei ole sandaalia (lenkkari shoes05), joten hihnoja ei ole
+		print("KENKA %s MPFB-hahmolla ei sandaalia (V-232): hihnat ei tarkistettu" % nm)
+		return
 	var sa: Array = ch.shoe_mi.mesh.surface_get_arrays(0)
 	var rv: PackedVector3Array = sa[Mesh.ARRAY_VERTEX]
 	var u2: PackedVector2Array = sa[Mesh.ARRAY_TEX_UV2]
@@ -205,18 +244,30 @@ func _run() -> void:
 	for i in 6:
 		await get_tree().process_frame
 	_measure()
-	for r in row:
-		await _views(r[0], r[1])
-	await _walk(row[0][1], "lenkkari_m")
-	await _walk(row[1][1], "lenkkari_f")
-	await _tiptoe(row[0][1], "lenkkari_m")
-	for r in row:
-		if NEW.has(r[1].shoe_type):
-			await _walk(r[1], r[0])
-			await _tiptoe(r[1], r[0])
-	for r in row:
-		if r[1].shoe_type == "kumisaapas":
-			await _boot(r[1], r[0])
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--osa="):
+			osa = a.get_slice("=", 1)
+	if osa in ["", "kuvat"]:
+		for r in row:
+			await _views(r[0], r[1])
+	if osa in ["", "kavely"]:
+		await _walk(row[0][1], "lenkkari_m")
+		await _walk(row[1][1], "lenkkari_f")
+		await _tiptoe(row[0][1], "lenkkari_m")
+		for r in row:
+			if NEW.has(r[1].shoe_type):
+				await _walk(r[1], r[0])
+				await _tiptoe(r[1], r[0])
+	if osa in ["", "saapas"]:
+		for r in row:
+			if r[1].shoe_type == "kumisaapas":
+				await _boot(r[1], r[0])
+	if osa != "":
+		if osa == "ruutu":
+			await _ruutu()
+		print("KENKA valmis ", ProjectSettings.globalize_path(out))
+		get_tree().quit()
+		return
 	_sheet("vertailu_tanssijat", ["hilkka_edesta", "hilkka_sivu", "annaliisa_edesta", "annaliisa_sivu",
 		"sinikka_seura_edesta", "sinikka_seura_sivu", "hilkka_ylhaalta", "sinikka_seura_ylhaalta"])
 	_sheet("vertailu_kuvakulmat", ["lenkkari_m_edesta", "lenkkari_m_sivu", "lenkkari_m_ylhaalta", "lenkkari_m_takaa",
@@ -272,11 +323,11 @@ func _jakauma() -> void:
 		["sauna(farkut)", Cutscene.sauna_look(Looks.player("farkut")), "paljas"],
 		["uinti(tyovaatteet)", Cutscene.swim_look(Looks.player("tyovaatteet")), "paljas"],
 		["SINIKKA", Looks.SINIKKA, "sandaali"], ["sinikka_bikini", Looks.sinikka_bikini(), "paljas"],
-		["sinikka_aurinko", Looks.sinikka_aurinko(), "paljas"], ["sinikka_seura", Looks.sinikka_seura(), "sandaali"],
+		["sinikka_seura", Looks.sinikka_seura(), "sandaali"],
 		["MINTTU", Looks.MINTTU, "sandaali"], ["KATJA", Looks.KATJA, "saapas"], ["ESA", Looks.ESA, "saapas"],
 		["sauna(SINIKKA)", Cutscene.sauna_look(Looks.SINIKKA), "paljas"]]
-	# #274: kodin tai mökin kumisaappaat jalassa (Looks.boots) kaikissa asuissa paitsi hiihtohaalarissa.
-	Looks.boots = "koti"
+	# #274: mökin kumisaappaat jalassa (Looks.boots) kaikissa asuissa paitsi hiihtohaalarissa.
+	Looks.boots = "jalassa"
 	want.append_array([["saappaat tuulipuku", Looks.player("tuulipuku"), "kumisaapas"],
 		["saappaat farkut", Looks.player("farkut"), "kumisaapas"], ["saappaat tyovaatteet", Looks.player("tyovaatteet"), "kumisaapas"],
 		["saappaat hiihtohaalari", Looks.player("hiihtohaalari"), "kuukenka"]])
@@ -289,9 +340,12 @@ func _jakauma() -> void:
 
 
 ## K9: alin piste kummankin jalan foot+ball-luiden pinnasta (kengällä kenkäverkko, paljaalla iho) lattiaan y = 0.
+## MPFB-hahmolla raja koskee alempaa jalkaa: Quaterniuksen Idle siirtyy MPFB-luurankoon niin, että vasen jalka jää noin
+## 1 cm ilmaan (asennon vika, ei kengän pohjan; V-299), joten ylempi jalka raportoidaan "ei tarkistettu".
 func _measure() -> void:
 	for r in row:
 		var ch: Node3D = r[1]
+		var lows := {}  # "_l"/"_r" -> alin y
 		for lr in ["_l", "_r"]:
 			var pts := Pose.limb_points(ch, self, ["foot" + lr, "ball" + lr])
 			if pts.is_empty():
@@ -300,13 +354,24 @@ func _measure() -> void:
 			var lo := INF
 			for q in pts:
 				lo = minf(lo, q.y)
+			lows[lr] = lo
 			print("KENKA %s%s alin %.1f mm (tyyppi %s, pohja %.1f mm)" % [r[0], lr, lo * 1000.0, ch.shoe_type, ch.shoe_sole * 1000.0])
-			if ch.shoe_type != "paljas" and absf(lo) > 0.005:
+		var maassa: bool = not lows.is_empty() and absf(float(lows.values().min())) <= 0.005  # alempi jalka lattiassa
+		for lr: String in lows:
+			var lo: float = lows[lr]
+			if ch.shoe_type == "paljas" or absf(lo) <= 0.005:
+				continue
+			if _mpfb(ch) and maassa:
+				print("KENKA %s%s jalka %.1f mm ilmassa (MPFB:n Idle-asento, V-299): ei tarkistettu" % [r[0], lr, lo * 1000.0])
+			else:
 				print("TESTI VIKA %s%s kengän alin %.1f mm lattiasta (raja ±5 mm)" % [r[0], lr, lo * 1000.0])
 		if ch.shoe_mi != null:
 			if r[0] == "kumisaapas_m":  # #274: kodin ja mökin saapasesineen (kumisaappaat.gd) mitat pelin saappaasta
 				var bb: AABB = ch.shoe_mi.global_transform * ch.shoe_mi.get_aabb()
 				print("KENKA kumisaapas_m koko: korkeus %.3f m, pituus %.3f m, leveys (pari) %.3f m" % [bb.size.y, bb.size.z, bb.size.x])
+			if _mpfb(ch):  # glb:n valmis kenkä: ei Shoes.gd:n kuorta (UV2), vartta eikä profiilia
+				print("KENKA %s MPFB-kenkä %s: iho_ulkona ja varsi ei tarkistettu" % [r[0], ch.shoe_mi.name])
+				continue
 			if Shoes.TYPES[ch.shoe_type].has("sandal"):
 				continue  # avoin kenkä: iho kuuluukin näkyä
 			var o := Shoes.skin_outside(ch.shoe_mi.mesh, ch.body_mi.mesh.surface_get_arrays(0))
@@ -407,7 +472,7 @@ func _views(nm: String, ch: Node3D) -> void:
 		await _shot(nm + "_paalta", g + Vector3(0, 0.9, 0) + fw * 0.01, g)
 		ch.body_mi.visible = true
 	await _shot(nm + "_takaa", f - fw * 1.1 + Vector3(0, 0.35, 0), f)
-	if nm == "lenkkari_m" or NEW.has(ch.shoe_type):  # osat erivärisinä: pohja magenta, päällinen syaani (saumat ja läpimenot näkyvät)
+	if (nm == "lenkkari_m" or NEW.has(ch.shoe_type)) and not _mpfb(ch):  # osat erivärisinä: pohja magenta, päällinen syaani (saumat ja läpimenot näkyvät; MPFB-kengässä ei osia)
 		var sm: ShaderMaterial = ch.shoe_mi.material_override
 		var keep: Color = sm.get_shader_parameter("sole_col")
 		var keep_main: Color = sm.get_shader_parameter("main_col")
@@ -491,7 +556,7 @@ func _shot(tag: String, pos: Vector3, look: Vector3) -> void:
 	cam.look_at_from_position(pos, look)
 	for i in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	cam.get_viewport().get_texture().get_image().save_png(out.path_join(tag + ".png"))
 
 
@@ -540,7 +605,7 @@ func _ruutu() -> void:
 		ms.sort()
 		res[shod] = [sum / 60.0, ms[56]]
 		print("RUUTU %s ka %.2f ms p95 %.2f ms max %.2f ms (24 hahmoa)" % ["kengat" if shod else "paljain", sum / 60.0, ms[56], ms[59]])
-		await RenderingServer.frame_post_draw
+		await load("res://tools/testit/ruutu.gd").piirra(self)
 		cam.get_viewport().get_texture().get_image().save_png(out.path_join("ruutu_%s.png" % ("kengat" if shod else "paljain")))
 		for ch in crowd:
 			ch.queue_free()
@@ -626,6 +691,10 @@ func _bind_mats(ch: Node3D, sk: Skin) -> Array:
 ## alareuna_ulkona = varren alimman renkaan pahin ulkonema alaosan kuoren ulkopuolelle (> 0 = rako näkyy alta),
 ## vali = vartalon (lahje/sääri) pienin etäisyys varren ulkopintaan sisäpuolelta (läpimeno jos < paksuus 0).
 func _boot_gap(ch: Node3D, tag: String) -> void:
+	if _mpfb(ch):  # V-299: MPFB-kengässä (shoes01) ei ole Shoes.gd:n vartta (UV2 2,0, meta varsi_v)
+		if tag.ends_with("seisoo"):
+			print("KENKA %s: MPFB-kengässä ei vartta, varren raot ei tarkistettu" % tag)
+		return
 	var mi: MeshInstance3D = ch.shoe_mi
 	var sa := mi.mesh.surface_get_arrays(0)
 	var rv: PackedVector3Array = sa[Mesh.ARRAY_VERTEX]

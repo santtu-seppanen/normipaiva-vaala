@@ -1,63 +1,72 @@
 extends Node3D
-## Pihapingis Santtua vastaan mökin nurmella, Street Fighter -tyyliin sivulta kuvattuna. Ei pöytää: isoilla
-## puumailoilla lyödään palloa ilmassa pelaajalta toiselle, ja se, jonka puolelle pallo putoaa maahan,
-## häviää erän (ROUND). Kaksi erävoittoa voittaa ottelun. Pallo kiihtyy rallin pidetessä.
-## A/D liiku, W hyppy, J lyönti, K smash (kova ja matala, vain korkeasta pallosta), eteen/taakse lyödessä
-## pitkä/lyhyt pallo. Ohi vastustajan ulottuvilta (ULOS!) lyönyt häviää erän itse.
+## Pihapingis Santtua vastaan mökin nurmella sivulta kuvattuna. Ei pöytää: isoilla puumailoilla lyödään palloa ilmassa
+## pelaajalta toiselle, ja se, jonka puolelle pallo putoaa maahan, häviää erän (ROUND). Kaksi erävoittoa voittaa ottelun.
+## Pallo nopeutuu rallin pidetessä. Liikkeet laskee pingis_pelaaja.gd pallon oikeasta radasta (docs/pihapingis.md): lyönti
+## valitaan pallon paikan mukaan (kämmen, rysty, kauhaisu matalalta, lyönti pään yltä), ja maila osuu palloon oikeasti.
+## A/D liiku, W hyppy, J lyönti, K smash (kova, vain korkeasta pallosta), eteen/taakse lyödessä pitkä/lyhyt pallo.
+## Ohi vastustajan ulottuvilta (ULOS!) lyönyt häviää erän itse.
 ## main.gd luo solmun kaukana kartan ulkopuolella ja kuuntelee finished(won, me, santtu); kutsuja poistaa solmun.
+## Esc lopettaa kesken (V-345): luovutti = true ja finished(false, ...), tila palautuu kutsujan käsittelijässä.
 
 signal finished(won: bool, my_rounds: int, santtu_rounds: int)
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
+const Pelaaja := preload("res://scripts/pingis_pelaaja.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
-const R := 0.045  # pallo on näkyvyyden vuoksi vähän oikeaa isompi
-const G := 9.0
-const PADDLE_R := 0.2  # iso puumaila
-const REACH := 0.8  # mailan ulottuma pallosta
-const HIT_Y := 1.15  # mailan korkeus maassa seistessä
-const SWING_FROM := 0.03
-const SWING_TO := 0.26
-const SWING_LEN := 0.45
-const WALK := 3.6
-const JUMP := 4.4
-const X_MIN := 0.6  # kummankin pelaajan etäisyys keskilinjasta vähintään
-const X_MAX := 6.0  # ja enintään (kauemmas lyöty pallo on ulkona)
+const R := Pelaaja.PALLO_R  # pallo on näkyvyyden vuoksi vähän oikeaa isompi
+const G := Pelaaja.G
+const VASTUS := 0.02  # ilmanvastus (1/m): kova lyönti hidastuu lennossa
+const HZ := Pelaaja.HZ  # radan näytteitä sekunnissa
+const HIT_Y := 1.12  # korkeus, jolle tavallinen lyönti tähdätään
+const WALK := Pelaaja.NOPEUS
+const X_MIN := 0.8  # kummankin pelaajan etäisyys keskilinjasta vähintään
+const X_MAX := 5.6  # ja enintään
+const KUPLA_LEV := 0.165  # puhekuplan leveyden puolikas ja vara (osuus kameran etäisyydestä, build.gd BUBBLE_WIDTH)
+const X_ULOS := 6.2  # tätä kauemmas maahan lyöty pallo on ulkona
+const X_ALKU := 2.7
 const ROUNDS_TO_WIN := 2
 const HIT_WORDS := ["PLOK!", "PONK!", "TÖK!", "PLÄK!", "KLONK!"]
-const SANTTU_INTRO := ["Pihapingis on mun laji. Superhost mailassakin!", "Tällä nurmella ei oo vielä kukaan voittanu.",
+const SANTTU_INTRO := ["Pihapingis on mun laji. Vuokraisäntä voittaa aina!", "Tällä nurmella ei oo vielä kukaan voittanu.",
 	"Katotaan, mitä kaupunkilainen osaa.", "Häviäjä lämmittää saunan!"]
-const SANTTU_ROUND_WIN := ["Heh, kotikenttäetu!", "Tuo oli Airbnb-tason palvelu.", "Viides vuosi Superhostina, eikä pihapeleissä hävitä.",
+const SANTTU_ROUND_WIN := ["Heh, kotikenttäetu!", "Se kuulu vuokraan!", "Viides vuosi vuokraisäntänä, eikä pihapeleissä hävitä.",
 	"Mitäs nyt?"]
 const SANTTU_ROUND_LOSE := ["Perkele!", "Tuuripallo.", "No huh.", "Aurinko paisto silmiin!", "Mäntyyn osu, eikö?"]
 const SANTTU_WIN := ["Pihapingismestari Neittävältä!", "Tuu uuestaan, harjottelet vähän."]
 const SANTTU_LOSE := ["Hyvä peli. Sää saat kahvit.", "Ensi kerralla mää voitan, oikeesti."]
 
-## Vastustaja ja paikka (oletuksena Santtu mökin pihalla; #143: kylän nuoret koulun pihalla).
+## Vastustaja ja paikka (Santtu mökin pihalla; #143:n koulun piha jäi poistetusta kylästä, venue = "koulu" ei käytössä).
 var opp_name := "SANTTU"
 var opp_title := "pihapingismestari"
 var opp_look := {}  # tyhjä = Mokki.SANTTU_LOOK
 var opp_skill := 1.0  # 1 = Santtu; pienempi = hitaampi ja virheherkempi
 var opp_lines := {}  # intro / round_win / round_lose / win / lose -> repliikkilista (tyhjä = Santun omat)
 var venue := "mokki"  # "mokki" | "koulu"
-var _phase := "intro"  # intro | serve | rally | point | over | done
+var _phase := "intro"  # intro | serve | syotto | rally | point | over | done
+var luovutti := false  # Esc kesken ottelun (main.gd ei anna tuloksen tiloja)
 var _t := 0.0
 var _rounds := [0, 0]  # erävoitot [pelaaja, Santtu]
 var _round := 1
 var _server := 0  # 0 = pelaaja, 1 = Santtu (erän hävinnyt syöttää seuraavaksi)
 
 ## Pelaajat: 0 = pelaaja vasemmalla (katse +X), 1 = Santtu oikealla (katse -X).
-var _pl: Array = []  # {body, x, y, vy, facing, swing_t, kind, aim, hit_done, moving, bubble, say_t}
-var _ball := Vector2.ZERO
-var _vel := Vector2.ZERO
+var _pl: Array = []  # {pel (pingis_pelaaja.gd), body, bubble, say_t}
+var _ball := Vector3(0, 1.3, 0)
+var _vel := Vector3.ZERO
+var _rata := PackedVector3Array()  # pallon lento maahan asti, HZ näytettä sekunnissa
+var _rata_t := 0.0
 var _held := true  # syöttäjä pitää palloa
 var _last := -1  # viimeksi lyönyt
 var _rally := 0
+var _serve_t := 0.0
 var _serve_ai_t := 0.0
-var _ai_target := 2.6
-var _ai_reaction := 0.0
-var _ai_miss := false  # Santtu huitaisee tämän pallon ohi (päätetään kerran per pallo)
+var _heitto := Vector3.ZERO  # syötön pallon irtoamispaikka
+var _serve_v := Vector3.ZERO
+var botti := false  # testit: tietokone pelaa myös pelaajan puolesta
+## Tietokoneen (Santtu ja testibotti) päätökset pallosta: {x, tapa, huti, reaktio, hetki}
+var _ai := [{}, {}]
 var _trail: Array[MeshInstance3D] = []
 var _trail_i := 0
 
@@ -76,13 +85,14 @@ var _shake := 0.0
 
 
 func _ready() -> void:
+	add_to_group("esc_lopettaa")  # menu.gd: Esc lopettaa pelin eikä avaa taukovalikkoa
 	Touch.set_extra([[KEY_J, "Lyönti"], [KEY_K, "Smash"]])
 	_build_stage()
-	_pl.append(_make_player(Looks.player(), -2.6, 1.0, true))
-	_pl.append(_make_player(Mokki.SANTTU_LOOK if opp_look.is_empty() else opp_look, 2.6, -1.0, false))
+	_pl.append(_make_player(Looks.player(), -X_ALKU, 1.0, true))
+	_pl.append(_make_player(Mokki.SANTTU_LOOK if opp_look.is_empty() else opp_look, X_ALKU, -1.0, false))
 	_ball_node = MeshInstance3D.new()
 	_ball_node.mesh = B.sphere(R, 12)
-	_ball_node.material_override = B.unshaded(Color(1.6, 1.25, 0.7))
+	_ball_node.material_override = B.unshaded(Color(1.0, 0.40, 0.06))  # oranssi erottuu taivaasta, ikkunoista, nurmesta ja kummankin paidasta
 	add_child(_ball_node)
 	_shadow = MeshInstance3D.new()
 	_shadow.mesh = B.cyl(R * 1.3, R * 1.3, 0.002, 12)
@@ -91,15 +101,15 @@ func _ready() -> void:
 	for i in 6:
 		var tr := MeshInstance3D.new()
 		tr.mesh = B.sphere(R * (0.9 - i * 0.1), 8)
-		tr.material_override = B.unshaded(Color(1.0, 0.75, 0.4, 0.35 - i * 0.05))
+		tr.material_override = B.unshaded(Color(1.0, 0.55, 0.2, 0.40 - i * 0.06))
 		tr.visible = false
 		add_child(tr)
 		_trail.append(tr)
 	_prev_cam = get_viewport().get_camera_3d()
 	_cam = Camera3D.new()
-	_cam.fov = 50.0
+	_cam.fov = 40.0
 	add_child(_cam)
-	_cam.position = Vector3(0, 1.9, 8.0)
+	_cam.position = Vector3(0, 1.7, 7.4)
 	_cam.look_at(global_position + Vector3(0, 1.3, 0), Vector3.UP)
 	_cam.current = true
 	_build_hud()
@@ -111,17 +121,13 @@ func _make_player(look: Dictionary, x: float, facing: float, cap: bool) -> Dicti
 	var body := Looks.make(self, look)
 	if cap:
 		Looks.add_cap(body)
-	body.rotation.y = B.yaw_to(Vector3(facing, 0, 0))
-	body.play("Idle", 0.0)
-	# Iso puumaila oikeaan käteen: vaneriläpä ja kahva.
-	var paddle := Node3D.new()
-	B.mesh(paddle, B.cyl(0.018, 0.018, 0.16, 6), Vector3(0, -0.08, 0), Color(0.5, 0.34, 0.18))
-	B.mesh(paddle, B.cyl(PADDLE_R, PADDLE_R, 0.015, 20), Vector3(0, -0.16 - PADDLE_R, 0),
-		Color(0.85, 0.72, 0.5) if facing > 0.0 else Color(0.2, 0.45, 0.75), Vector3(90, 0, 0))
-	body.attach("hand_r", paddle, Vector3(0, -0.02, 0.02))
-	var bubble := B.bubble(self, Vector3(x, 2.3, 0), Color.WHITE)
-	return {"body": body, "x": x, "y": 0.0, "vy": 0.0, "facing": facing, "swing_t": -1.0, "kind": "", "aim": 0.0,
-		"hit_done": false, "moving": false, "bubble": bubble, "say_t": 0.0}
+	var pel: RefCounted = Pelaaja.new(body, x, facing, Color(0.85, 0.72, 0.5) if facing > 0.0 else Color(0.2, 0.45, 0.75))
+	pel.x_raja = Vector2(-X_MAX, -X_MIN) if facing > 0.0 else Vector2(X_MIN, X_MAX)
+	pel.askel_cb = func(kovuus: float) -> void:
+		Sfx.play("askel_nurmi", lerpf(-24.0, -9.0, clampf(kovuus, 0.0, 1.0)), randf_range(0.95, 1.08))
+	# Kapea kuvakulma (fov 40) suurentaa vakiokokoista kuplaa: pienennetään samaan kokoon kuin muualla pelissä.
+	var bubble := B.bubble(self, Vector3(x, 2.2, 0), Color.WHITE, 0.5)
+	return {"pel": pel, "body": body, "bubble": bubble, "say_t": 0.0}
 
 
 # --- Kulku ----------------------------------------------------------------------------
@@ -130,20 +136,23 @@ func _process(delta: float) -> void:
 	_t += delta
 	match _phase:
 		"intro":
+			_kavele_paikoille()
 			if _t > 1.3 and (_announce.text.begins_with("ROUND") or _announce.text.begins_with("FINAL")):
 				_announce.text = "SERVE!"
 				Sfx.play("alert", 0.0, 1.2)
 			if _t > 2.0:
 				_announce.text = ""
 				_start_serve()
-		"serve", "rally":
-			_control_player(delta)
-			_control_santtu(delta)
-			if _phase == "rally":
-				_step_ball(delta)
+		"serve", "syotto", "rally":
+			if botti:
+				_ohjaa_kone(0, delta)
+			else:
+				_control_player()
+			_ohjaa_kone(1, delta)
 		"point":
-			_step_ball(delta)
-			if _t > 2.2:
+			for i in 2:
+				_pl[i].pel.kohde_v = 0.0
+			if _t > 2.4:
 				if _rounds.max() >= ROUNDS_TO_WIN:
 					_end_game()
 				else:
@@ -151,22 +160,39 @@ func _process(delta: float) -> void:
 					_start_round_intro()
 		"over":
 			if _t > 3.6:
-				_phase = "done"
-				if _prev_cam != null and is_instance_valid(_prev_cam):
-					_prev_cam.current = true
-				_layer.visible = false
-				Touch.set_extra([])
-				finished.emit(_rounds[0] > _rounds[1], _rounds[0], _rounds[1])
+				_finish()
+	if _phase == "syotto":
+		_step_serve(delta)
+	elif not _held:
+		_step_ball(delta)
 	for i in 2:
 		_update_player(i, delta)
 	if _held:
-		var s: Dictionary = _pl[_server]
-		_ball = Vector2(s.x + s.facing * 0.5, 1.5 + 0.1 * sin(_t * 5.0))
-	_ball_node.position = Vector3(_ball.x, _ball.y, 0.15)
-	_shadow.position = Vector3(_ball.x, 0.004, 0.15)
+		_ball = _pl[_server].pel.pallon_paikka()
+	_ball_node.position = _ball
+	_shadow.position = Vector3(_ball.x, 0.006, _ball.z)
 	_update_trail()
 	_update_effects(delta)
 	_update_camera(delta)
+
+
+## Esc: kesken ottelun luovutus, lopputuloksen aikana tuloksen ohitus.
+func _input(ev: InputEvent) -> void:
+	if _phase == "done" or not (ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_ESCAPE):
+		return
+	get_viewport().set_input_as_handled()
+	luovutti = _phase != "over"
+	_finish()
+
+
+func _finish() -> void:
+	_phase = "done"
+	remove_from_group("esc_lopettaa")
+	if _prev_cam != null and is_instance_valid(_prev_cam):
+		_prev_cam.current = true
+	_layer.visible = false
+	Touch.set_extra([])
+	finished.emit(not luovutti and _rounds[0] > _rounds[1], _rounds[0], _rounds[1])
 
 
 func _start_round_intro() -> void:
@@ -177,25 +203,34 @@ func _start_round_intro() -> void:
 	_rally_label.text = ""
 	_held = true
 	_last = -1
-	_pl[0].x = -2.6
-	_pl[1].x = 2.6
-	_ai_target = 2.6
+	_rata = PackedVector3Array()
+	_vel = Vector3.ZERO
 	for i in 2:
-		(_pl[i].body as Node3D).play("Idle", 0.3)
+		_pl[i].pel.vaihda_tila("valmis")
+		_pl[i].pel.ei_odota()
+		_pl[i].pel.ota_pallo(i == _server)
 	Sfx.play("alert", -2.0, 0.8)
+
+
+## Erien välissä pelaajat palaavat omin jaloin paikoilleen.
+func _kavele_paikoille() -> void:
+	for i in 2:
+		var p: RefCounted = _pl[i].pel
+		p.kohde_v = clampf((-X_ALKU if i == 0 else X_ALKU) - p.juuri.x, -0.45, 0.45) * 5.0
 
 
 func _start_serve() -> void:
 	_phase = "serve"
 	_t = 0.0
 	_rally = 0
+	_ai = [{}, {}]
 	_serve_ai_t = randf_range(0.9, 1.6)
-	_help.set_text(_help_text() + ("\n%s syötä" % Settings.cap("punch") if _server == 0 else ""))
+	_help.set_text(_help_text(_server == 0))
 
 
-func _help_text() -> String:
-	return "%s lyönti   %s smash (korkeasta pallosta)   %s hyppy   eteen/taakse + lyönti: pitkä/lyhyt" % [
-		Settings.cap("punch"), Settings.cap("kick"), Settings.cap("forward")]
+func _help_text(syotto := false) -> String:
+	return "%s %s   %s smash (korkeasta pallosta)   %s hyppy   eteen/taakse + lyönti: pitkä/lyhyt   [Esc] lopeta" % [
+		Settings.cap("punch"), "syötä" if syotto else "lyönti", Settings.cap("kick"), Settings.cap("forward")]
 
 
 func _line(key: String, fallback: Array) -> String:
@@ -209,198 +244,286 @@ func _end_game() -> void:
 	var won: bool = _rounds[0] > _rounds[1]
 	_announce.text = "SÄÄ VOITTI!" if won else "%s VOITTI!" % opp_name
 	_say(1, _line("lose" if won else "win", SANTTU_LOSE if won else SANTTU_WIN))
-	(_pl[0 if won else 1].body as Node3D).play("Dance", 0.3)
-	(_pl[1 if won else 0].body as Node3D).play("Idle_Talking", 0.3)
-	Sfx.play("win" if won else "lose", -4.0)
+	_pl[0 if won else 1].pel.vaihda_tila("voitto")
+	_pl[1 if won else 0].pel.vaihda_tila("suru")
+	_ilme(0 if won else 1, "nauru", 3.4)
+	_ilme(1 if won else 0, "surullinen", 3.4)
+	Sfx.palaute("voitto" if won else "havio")
 	_help.set_text("")
 
 
 # --- Ohjaus ---------------------------------------------------------------------------
 
-func _control_player(delta: float) -> void:
-	var p: Dictionary = _pl[0]
+func _control_player() -> void:
+	var p: RefCounted = _pl[0].pel
 	var move := Input.get_axis("left", "right")
-	p.x = clampf(p.x + move * WALK * delta, -X_MAX, -X_MIN)
-	p.moving = absf(move) > 0.1
-	if Input.is_action_just_pressed("forward") and p.y <= 0.0:
-		p.vy = JUMP
-	if p.swing_t < 0.0:
-		var kind := ""
-		if Input.is_action_just_pressed("punch"):
-			kind = "normal"
-		elif Input.is_action_just_pressed("kick"):
-			kind = "smash"
-		if kind != "":
-			if _phase == "serve" and _server == 0 and _held:
-				_serve(0)
-			elif _phase == "rally":
-				_swing(0, kind, move)
+	p.kohde_v = move * WALK
+	if _phase == "serve" and _server == 0:
+		p.kohde_v *= 0.5  # pallo kädessä kävellään
+	if Input.is_action_just_pressed("forward") and _phase == "rally":
+		p.hyppaa()
+	if p.lyomassa():
+		return
+	var kind := ""
+	if Input.is_action_just_pressed("punch"):
+		kind = "normal"
+	elif Input.is_action_just_pressed("kick"):
+		kind = "smash"
+	if kind != "":
+		if _phase == "serve" and _server == 0 and _held:
+			_serve(0)
+		elif _phase == "rally":
+			_swing(0, kind, move)
 
 
-## Santtu: laskee, mihin pallo laskeutuu mailan korkeudelle, juoksee sinne ja lyö (joskus huitaisten ohi).
-## Syöttää itse vuorollaan.
-func _control_santtu(delta: float) -> void:
-	var s: Dictionary = _pl[1]
-	if _phase == "serve" and _server == 1 and _held:
+## Tietokone (Santtu): laskee, missä pallo on lyöntikorkeudella, juoksee sinne ja lyö oikealla hetkellä (joskus huitaisten ohi).
+## Korkeasta pallosta joskus smash. Syöttää itse vuorollaan.
+func _ohjaa_kone(i: int, delta: float) -> void:
+	var p: RefCounted = _pl[i].pel
+	var dir: float = p.suunta
+	p.kohde_v = 0.0
+	if _phase == "serve" and _server == i and _held:
 		_serve_ai_t -= delta
 		if _serve_ai_t <= 0.0:
-			_serve(1)
+			_serve(i)
 		return
-	if _phase == "rally" and _last == 0:
-		_ai_reaction -= delta
-		if _ai_reaction <= 0.0:
-			_ai_reaction = 0.12
-			_ai_target = _land_x(HIT_Y) + 0.45
-	elif _last == 1 or _phase != "rally":
-		_ai_target = lerpf(_ai_target, 2.6, delta)
-	var dx: float = _ai_target - s.x
-	var speed := WALK * 0.92 * opp_skill
-	s.x = clampf(s.x + clampf(dx, -speed * delta, speed * delta), X_MIN, X_MAX)
-	s.moving = absf(dx) > 0.05
-	if _phase == "rally" and _last == 0 and s.swing_t < 0.0:
-		var d := _ball.distance_to(_paddle(1))
-		if d < REACH * 0.9:
-			if _ai_miss:
-				s.swing_t = 0.0  # huitaisu ohi
-				s.hit_done = true
-				(s.body as Node3D).play("Punch_Jab", 0.05, 1.6)
-				_ai_miss = false
-			else:
-				var smash := _ball.y > HIT_Y + 0.6 and randf() < 0.6
-				_swing(1, "smash" if smash else "normal", randf_range(-1.0, 1.0))
+	var taito := opp_skill if i == 1 else 1.0
+	if _phase == "rally" and _last == 1 - i and not _ai[i].is_empty():
+		var a: Dictionary = _ai[i]
+		a.reaktio = float(a.reaktio) - delta
+		if a.reaktio > 0.0:
+			return
+		if not p.lyomassa():
+			var dx: float = float(a.x) - p.juuri.x
+			p.kohde_v = clampf(dx * 7.0, -WALK, WALK) * 0.97 * taito
+			var plan: Dictionary = p.suunnittele(a.tapa == "smash", _rata, _rata_t)
+			if plan.osuu and float(plan.aika) <= float(a.hetki):
+				if a.huti:
+					# Huti: maila ohittaa pallon ylä- tai alapuolelta.
+					plan.piste += Vector3(0, 0.34 if float(plan.h) < 1.2 else -0.36, 0)
+					plan.osuu = false
+					p.lyo(plan, Vector3(dir, 0.15, 0), 0.2)
+					Sfx.play("whoosh", -8.0, 1.2)
+				else:
+					_swing(i, a.tapa, randf_range(-1.0, 1.0) * dir, plan)
+	elif _phase in ["serve", "syotto", "rally"] and not p.lyomassa():
+		# Lyönnin jälkeen takaisin keskelle omaa puolta.
+		p.kohde_v = clampf((-dir * (X_ALKU + 0.2) - p.juuri.x) * 2.0, -2.0, 2.0) * taito
 
 
-## Pallon x, kun se laskeutuu korkeudelle y (laskevalla kaarella).
-func _land_x(y: float) -> float:
-	# by + vy t - G t² / 2 = y  ->  suurempi juuri
-	var a := -0.5 * G
-	var b := _vel.y
-	var c := _ball.y - y
-	var disc := b * b - 4.0 * a * c
-	if disc < 0.0:
-		return _ball.x
-	var t := (-b - sqrt(disc)) / (2.0 * a)
-	return _ball.x + _vel.x * maxf(t, 0.0)
+## Mitä tietokone tekee tälle pallolle (päätetään kerran, kun vastustaja on lyönyt).
+func _paata(i: int) -> void:
+	var p: RefCounted = _pl[i].pel
+	var taito := opp_skill if i == 1 else 1.0
+	var huippu := 0.0
+	for k in range(0, _rata.size(), 8):
+		huippu = maxf(huippu, _rata[k].y)
+	var tapa := "normal"
+	var x: float = _land_x(HIT_Y) - p.suunta * 0.48
+	if huippu > 2.0 and randf() < 0.4 * taito:
+		var xs: float = _land_x(1.98) - p.suunta * 0.34
+		if absf(xs) > X_MIN + 0.3 and absf(xs - p.juuri.x) < 1.6:
+			tapa = "smash"
+			x = xs
+	# Pitkä ralli, kova pallo ja pitkät juoksut lisäävät huteja.
+	var lento := _rata.size() / HZ
+	var matka: float = absf(x - p.juuri.x)
+	var huti := randf() < 0.04 + _rally * 0.011 + (0.18 if lento < 0.68 else 0.0) + maxf(0.0, matka - 1.8) * 0.08 + (1.0 - taito) * 0.6
+	_ai[i] = {"x": x, "tapa": tapa, "huti": huti and not (botti and i == 0), "reaktio": randf_range(0.10, 0.18), "hetki": randf_range(0.24, 0.30)}
 
 
-func _paddle(i: int) -> Vector2:
-	var p: Dictionary = _pl[i]
-	return Vector2(p.x + p.facing * 0.45, HIT_Y + p.y)
+## Pallon x, kun se laskeutuu korkeudelle h (laskevalla kaarella).
+func _land_x(h: float) -> float:
+	for k in range(int(_rata_t * HZ) + 1, _rata.size()):
+		if _rata[k].y <= h and _rata[k].y < _rata[k - 1].y:
+			return _rata[k].x
+	return _ball.x
 
 
-func _swing(i: int, kind: String, aim: float) -> void:
-	var p: Dictionary = _pl[i]
-	p.swing_t = 0.0
-	p.kind = kind
-	p.aim = aim * p.facing  # eteen = +1 (pitkä), taakse = -1 (lyhyt)
-	p.hit_done = false
-	(p.body as Node3D).play("Punch_Cross" if kind == "smash" else "Punch_Jab", 0.05, 1.7)
-	Sfx.play("whoosh", -10.0 if kind == "normal" else -4.0, 1.4 if kind == "normal" else 1.0)
+# --- Lyönnit --------------------------------------------------------------------------
+
+## Lyönti: pelaaja valitsee kohtaamispisteen pallon radalta, ja pallon menosuunta päätetään heti, jotta lavan voi kääntää
+## siihen. aim: liikesuunta maailmassa (eteen = pitkä, taakse = lyhyt).
+func _swing(i: int, kind: String, aim: float, valmis := {}) -> void:
+	var p: RefCounted = _pl[i].pel
+	var plan: Dictionary = valmis if not valmis.is_empty() else p.suunnittele(kind == "smash", _rata, _rata_t)
+	var isku: bool = kind == "smash"
+	var ylhaalta: bool = plan.laji == "yla"
+	Sfx.play("whoosh", -4.0 if isku else -10.0, 1.0 if isku else 1.4)
+	if not plan.osuu or _last == i or _phase != "rally":
+		plan.osuu = false
+		p.lyo(plan, Vector3(p.suunta, 0.12, 0), 0.6 if isku else 0.1)
+		return
+	var eteen: float = clampf(aim * p.suunta, -1.0, 1.0)
+	var laatu := float(plan.laatu)
+	var dist := 2.9 + eteen * 1.2
+	# Pallo nopeutuu rallin pidetessä.
+	var lento := maxf(0.64, 1.02 - _rally * 0.025) * randf_range(0.94, 1.05)
+	var err := 0.05 + laatu * laatu * 0.45
+	var korkeus := HIT_Y
+	if isku:
+		dist += 0.7
+		lento = 0.50
+		korkeus = 0.85
+		err = (0.10 + laatu * 0.35) * (1.0 if ylhaalta else 2.8)
+	plan["ulos"] = _tahtaa(i, plan.piste, dist, lento, korkeus, err)
+	plan["isku"] = isku
+	p.lyo(plan, _lavan_suunta(p.suunta, plan.ulos, _tulonopeus(float(plan.aika)), ylhaalta), 1.0 if isku else 0.15)
+
+
+## Lapa puolittaa tulevan ja lähtevän pallon suunnan; ei kuitenkaan käänny yli 50° menosuunnasta.
+func _lavan_suunta(dir: float, ulos: Vector3, sisaan: Vector3, ylhaalta: bool) -> Vector3:
+	var n := (ulos * 1.25 - sisaan).normalized()
+	n.y = clampf(n.y, -0.55, 0.35 if ylhaalta else 0.72)
+	n.x = dir * maxf(absf(n.x), 0.6)
+	return n.normalized()
+
+
+func _tulonopeus(aika: float) -> Vector3:
+	var k := clampi(roundi((_rata_t + aika) * HZ), 1, _rata.size() - 1)
+	return (_rata[k] - _rata[k - 1]) * HZ
+
+
+## Lähtönopeus, jolla pallo on vastustajan puolella etäisyydellä dist keskilinjasta korkeudella h ajassa lento; err heittää
+## kohdetta ja kaarta. Sivusuunnassa vuoroin vastustajan kämmenelle ja rystylle.
+func _tahtaa(i: int, mista: Vector3, dist: float, lento: float, h: float, err: float) -> Vector3:
+	var dir: float = _pl[i].pel.suunta
+	var vast: RefCounted = _pl[1 - i].pel
+	var sivu := randf_range(0.28, 0.5) if randf() < 0.6 else randf_range(-0.42, -0.24)
+	var kohde := Vector3(dir * (dist + randf_range(-1.0, 1.0) * err * 2.5), h, vast.suunta * sivu)
+	var v := (kohde - mista) / lento + Vector3(0, G * lento / 2.0, 0)
+	for k in 4:  # ilmanvastus: haarukoidaan
+		var r := _lenna(mista, v, lento)
+		v += (kohde - r[r.size() - 1]) / lento
+	return v + Vector3(0, randf_range(-1.0, 1.0) * err * 1.2, 0)
+
+
+## Pallon lento pisteestä p nopeudella v0 maahan asti (tai ajan kesto).
+func _lenna(p: Vector3, v0: Vector3, kesto := 4.0) -> PackedVector3Array:
+	var out := PackedVector3Array([p])
+	var dt := 1.0 / HZ
+	for k in roundi(kesto * HZ):
+		v0 += (Vector3(0, -G, 0) - v0 * v0.length() * VASTUS) * dt
+		p += v0 * dt
+		out.append(p)
+		if kesto > 3.0 and p.y <= R:
+			break
+	return out
 
 
 func _serve(i: int) -> void:
-	_held = false
-	_phase = "rally"
+	if _phase != "serve":
+		return
+	_phase = "syotto"
 	_t = 0.0
-	var p: Dictionary = _pl[i]
-	p.swing_t = SWING_FROM
-	p.kind = "normal"
-	p.hit_done = true
-	(p.body as Node3D).play("Punch_Jab", 0.05, 1.7)
-	_launch(i, randf_range(2.2, 3.4), 1.25, 0.05)
+	_serve_t = 0.0
+	_last = -1
+	var p: RefCounted = _pl[i].pel
+	p.kohde_v = 0.0
+	_serve_v = _tahtaa(i, p.syottopiste(), randf_range(2.5, 3.2), 1.05, HIT_Y, 0.05)
+	p.syota(_lavan_suunta(p.suunta, _serve_v, Vector3(0, -1.5, 0), false))
+	p._l["ulos"] = _serve_v
+	p._l["isku"] = false
 	_help.set_text(_help_text())
 
 
-## Lyö pallon vastustajan puolelle etäisyydelle dist keskilinjasta, niin että se laskeutuu mailan korkeudelle
-## ajassa flight; err heittää kohdetta ja kaarta.
-func _launch(i: int, dist: float, flight: float, err: float) -> void:
-	var dir: float = _pl[i].facing
-	var target_x := dir * (dist + randf_range(-1.0, 1.0) * err * 2.5)
-	_vel.x = (target_x - _ball.x) / flight
-	_vel.y = (HIT_Y - _ball.y + 0.5 * G * flight * flight) / flight + randf_range(-1.0, 1.0) * err * 1.2
+## Syötön heitto: pallo irtoaa kädestä ja nousee osumapisteen kautta.
+func _step_serve(delta: float) -> void:
+	_serve_t += delta
+	var p: RefCounted = _pl[_server].pel
+	if _serve_t < Pelaaja.HEITTO_T:
+		return
+	if _held:
+		_held = false
+		_heitto = p.pallon_paikka()
+		p.ota_pallo(false)
+	var kesto := Pelaaja.SYOTTO_T - Pelaaja.HEITTO_T
+	var t := minf(_serve_t - Pelaaja.HEITTO_T, kesto)
+	var v0: Vector3 = (p.syottopiste_l() - _heitto) / kesto + Vector3(0, G * kesto / 2.0, 0)
+	_ball = _heitto + v0 * t - Vector3(0, G * t * t / 2.0, 0)
+	_vel = v0 - Vector3(0, G * t, 0)
+
+
+## Maila kohtaa pallon: pallo lähtee kohtaamispisteestä suunniteltuun suuntaan.
+func _osuma(i: int, yli: float) -> void:
+	var p: RefCounted = _pl[i].pel
+	var plan: Dictionary = p._l
+	_phase = "rally"
+	_held = false
 	_last = i
 	_rally += 1
-	# Santtu päättää heti, huitaiseeko ohi: pitkä ralli, smash ja pitkät juoksut lisäävät virheitä.
-	if i == 0:
-		var run := absf(target_x + 0.45 - _pl[1].x)
-		_ai_miss = randf() < 0.05 + _rally * 0.012 + (0.25 if flight < 0.8 else 0.0) + maxf(0.0, run - 2.0) * 0.08 + (1.0 - opp_skill) * 0.6
+	_vel = plan.ulos
+	_rata = _lenna(plan.piste, _vel)
+	_rata_t = yli
+	_ball = _rata[mini(int(yli * HZ), _rata.size() - 1)]
 	_rally_label.text = "RALLI %d" % _rally if _rally >= 2 else ""
-	Sfx.play("step_hard", -2.0, 2.0)
+	Sfx.play("pingis", 2.0 if plan.isku else 0.0, randf_range(0.97, 1.03) * (1.12 if plan.isku else 1.0))
+	if plan.isku:
+		_effect("SMASH!", _ball + Vector3(0, 0.75, 0.2), Color(1.0, 0.45, 0.1), 0.95)
+		Sfx.play("punch_heavy", -6.0, 1.5)
+		_shake = 0.25
+		_ilme(i, "vihainen", 0.7)
+	elif randf() < 0.35:
+		_effect(HIT_WORDS.pick_random(), Vector3(_ball.x, maxf(_ball.y + 0.35, 2.15), 0.2), Color(1, 0.9, 0.3), 0.7)
+	p.ei_odota()
+	_pl[1 - i].pel.havahdu()
+	_paata(1 - i)
 
 
 func _update_player(i: int, delta: float) -> void:
 	var p: Dictionary = _pl[i]
-	var body: Node3D = p.body
-	p.vy -= G * 1.6 * delta
-	p.y = maxf(0.0, p.y + p.vy * delta)
-	if p.y <= 0.0:
-		p.vy = 0.0
-	body.position = Vector3(p.x, p.y, 0.0)
-	(p.bubble as Label3D).position = Vector3(p.x, 2.3 + p.y, 0)
+	var pel: RefCounted = p.pel
+	if _phase == "rally" and _last == 1 - i and not _rata.is_empty():
+		pel.odota(_rata, _rata_t)
+	elif _phase != "rally" or _last == i:
+		pel.ei_odota()
+	pel.katse = _ball if _phase in ["rally", "point", "syotto"] or _server == i else _pl[1 - i].pel.juuri + Vector3(0, 1.55, 0)
+	pel.paivita(delta)
+	var yli: float = pel.osuma_nyt()
+	if yli >= 0.0 and _phase in ["rally", "syotto"]:
+		_osuma(i, yli)
+	# Kupla puhujan yllä, mutta niin, ettei se rajaudu ruudun reunaan.
+	var reuna := _cam.position.z * (tan(deg_to_rad(_cam.fov / 2.0)) * get_viewport().get_visible_rect().size.aspect() - KUPLA_LEV)
+	(p.bubble as Label3D).position = Vector3(clampf(pel.juuri.x, _cam.position.x - reuna, _cam.position.x + reuna), 2.2 + pel.y, 0)
 	if p.say_t > 0.0:
 		p.say_t -= delta
 		if p.say_t <= 0.0:
 			(p.bubble as Label3D).text = ""
-	if p.swing_t >= 0.0:
-		p.swing_t += delta
-		if not p.hit_done and p.swing_t >= SWING_FROM and p.swing_t <= SWING_TO and _phase == "rally":
-			_try_hit(i)
-		if p.swing_t > SWING_LEN:
-			p.swing_t = -1.0
-	elif _phase in ["serve", "rally"]:
-		if p.y > 0.0:
-			body.play("Jump", 0.1)
-		elif p.moving:
-			body.play("Walk", 0.15, 1.4)
-		else:
-			body.play("Idle", 0.2)
-
-
-func _try_hit(i: int) -> void:
-	var p: Dictionary = _pl[i]
-	if _last == i:
-		return  # oma lyönti: pallo on menossa vastustajalle
-	var d := _ball.distance_to(_paddle(i))
-	if d > REACH:
-		return
-	p.hit_done = true
-	var q := d / REACH  # 0 = keskeltä mailaa, 1 = reunalta
-	var dist: float = 2.9 + p.aim * 1.3
-	# Pallo nopeutuu rallin pidetessä.
-	var flight := maxf(0.75, 1.3 - _rally * 0.035)
-	if p.kind == "smash":
-		var high := _ball.y > HIT_Y + 0.5
-		_launch(i, dist + 0.8, 0.5, (0.12 + q * 0.4) * (1.0 if high else 3.0))
-		_effect("SMASH!", Vector3(_ball.x, _ball.y + 0.4, 0.3), Color(1.0, 0.45, 0.1), 1.3)
-		Sfx.play("punch_heavy", -6.0, 1.5)
-		_shake = 0.25
-	else:
-		_launch(i, dist, flight * randf_range(0.92, 1.05), 0.06 + q * q * 0.45)
-		if randf() < 0.35:
-			_effect(HIT_WORDS.pick_random(), Vector3(_ball.x, _ball.y + 0.35, 0.3), Color(1, 0.9, 0.3), 0.8)
 
 
 # --- Pallo ja erät -------------------------------------------------------------------
 
 func _step_ball(delta: float) -> void:
-	_vel.y -= G * delta
-	_ball += _vel * delta
+	if not _rata.is_empty():
+		_rata_t += delta
+		var k := int(_rata_t * HZ)
+		if k < _rata.size() - 1:
+			_ball = _rata[k].lerp(_rata[k + 1], _rata_t * HZ - k)
+			_vel = (_rata[k + 1] - _rata[k]) * HZ
+			return
+		_ball = _rata[_rata.size() - 1]
+		_rata = PackedVector3Array()
+	else:
+		_vel.y -= G * delta
+		_ball += _vel * delta
 	if _ball.y - R > 0.0:
 		return
-	# Maahan: pieni pomppu ja vieritys.
+	# Nurmelle: vaimea pomppu ja vieritys.
 	_ball.y = R
-	var first := absf(_vel.y) > 1.0
-	_vel.y = -_vel.y * 0.35
-	_vel.x *= 0.5
-	if first:
-		Sfx.play("step_grass", -2.0, 1.6)
+	var isku := absf(_vel.y)
+	_vel.y = -_vel.y * 0.42 if isku > 0.5 else 0.0
+	var kitka := 0.6 if isku > 0.5 else exp(-2.2 * delta)
+	_vel.x *= kitka
+	_vel.z *= kitka
+	if isku > 1.0:
+		Sfx.play("pingis", -10.0, 0.7)
 	if _phase != "rally":
 		return
 	# Erän häviää se, jonka puolelle pallo putosi; ulos (kauas yli) tai omalle puolelle lyönyt häviää itse.
 	var side := 0 if _ball.x < 0.0 else 1
 	var why := "PUDOTUS!"
 	var loser := side
-	if absf(_ball.x) > X_MAX + 0.6 and side != _last:
+	if absf(_ball.x) > X_ULOS and side != _last:
 		loser = _last
 		why = "ULOS!"
 	elif side == _last:
@@ -414,15 +537,22 @@ func _round_over(winner: int, why: String) -> void:
 	_t = 0.0
 	_server = 1 - winner
 	_stars[winner].text = "★".repeat(_rounds[winner])
-	_effect(why, Vector3(_ball.x, 1.2, 0.3), Color(1.0, 0.5, 0.45), 1.2)
-	_announce.text = "%s\n%s VOITTAA ERÄN" % [why, "SÄÄ" if winner == 0 else opp_name]
+	_announce.text = "%s  %s VOITTAA ERÄN" % [why, "SÄÄ" if winner == 0 else opp_name]
 	Sfx.play("punch_heavy", -4.0, 0.8)
-	Sfx.play("win_small" if winner == 0 else "lose", -8.0)
-	(_pl[winner].body as Node3D).play("Dance", 0.3)
-	(_pl[1 - winner].body as Node3D).play("Idle_Talking", 0.3)
+	Sfx.palaute("onnistuminen" if winner == 0 else "virhe")
+	_pl[winner].pel.vaihda_tila("ilo")
+	_pl[1 - winner].pel.vaihda_tila("suru")
+	_ilme(winner, "nauru", 2.2)
+	_ilme(1 - winner, ["surullinen", "vihainen"].pick_random(), 2.2)
 	_say(1, _line("round_lose" if winner == 0 else "round_win", SANTTU_ROUND_LOSE if winner == 0 else SANTTU_ROUND_WIN))
 	if _rally >= 8:
-		_effect("%d LYÖNNIN RALLI!" % _rally, Vector3(0, 2.6, 0.3), Color(1.0, 0.8, 0.2), 1.2)
+		_effect("%d LYÖNNIN RALLI!" % _rally, Vector3(0, 1.3, 0.3), Color(1.0, 0.8, 0.2), 1.2)
+
+
+func _ilme(i: int, nimi: String, kesto: float) -> void:
+	var n: Node = (_pl[i].body as Node3D).get_node_or_null("Ilmeet")
+	if n != null:
+		n.call("hetki", nimi, kesto)
 
 
 func _say(i: int, text: String) -> void:
@@ -447,8 +577,8 @@ func _update_trail() -> void:
 
 
 func _effect(text: String, pos: Vector3, col: Color, size: float) -> void:
-	var l := B.label(self, text, pos, int(80 * size), col, true)
-	l.outline_size = 20
+	var l := B.label(self, text, pos, int(44 * size), col, true)
+	l.outline_size = 12
 	_effects.append([l, 0.0])
 
 
@@ -458,25 +588,27 @@ func _update_effects(delta: float) -> void:
 		e[1] += delta
 		var t: float = e[1]
 		l.position.y += delta * 1.0
-		l.scale = Vector3.ONE * (1.0 + t * 1.2)
-		l.modulate.a = 1.0 - t / 0.8
+		l.scale = Vector3.ONE * (1.0 + t * 0.4)
+		l.modulate.a = 1.0 - smoothstep(0.25, 0.7, t)
 		l.outline_modulate.a = l.modulate.a
-		if t > 0.8:
+		if t > 0.7:
 			l.queue_free()
 			_effects.erase(e)
 
 
-## Kamera sivulta kuten tappelussa: seuraa pelaajien väliä ja loitontaa, kun he ovat kaukana toisistaan.
+## Kamera sivulta: rajaus lasketaan niin, että molemmat pelaajat mahtuvat juuri kuvaan, joten liikkeet näkyvät isoina.
 func _update_camera(delta: float) -> void:
-	var a: float = _pl[0].x
-	var b: float = _pl[1].x
-	var mid := (a + b) / 2.0
-	var target := Vector3(mid, 2.0, 7.0 + clampf(b - a - 5.0, 0.0, 7.0) * 0.6)
-	_cam.position = _cam.position.lerp(target, 1.0 - exp(-3.0 * delta))
+	var a: float = _pl[0].pel.juuri.x
+	var b: float = _pl[1].pel.juuri.x
+	var koko := get_viewport().get_visible_rect().size
+	var puoli := (b - a) / 2.0 + 1.55
+	var z := clampf(puoli / (tan(deg_to_rad(_cam.fov / 2.0)) * koko.x / maxf(koko.y, 1.0)), 5.6, 11.0)
+	var target := Vector3((a + b) / 2.0, 1.75, z)
+	_cam.position = _cam.position.lerp(target, 1.0 - exp(-4.0 * delta))
 	_shake = maxf(0.0, _shake - delta)
-	var off := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.15
+	var off := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.12
 	_cam.position += off
-	_cam.look_at(global_position + Vector3(_cam.position.x, 1.35, 0) + off, Vector3.UP)
+	_cam.look_at(global_position + Vector3(_cam.position.x, 1.42, 0) + off, Vector3.UP)
 
 
 # --- Näyttämö ja HUD ------------------------------------------------------------------------
@@ -489,7 +621,7 @@ func _build_stage() -> void:
 	lawn.material_override = grass
 	# Keskiraja: valkoinen köysi maassa ja reunatapit.
 	B.box(self, Vector3(0.04, 0.02, 3.0), Vector3(0, 0.01, 0), Color(0.95, 0.95, 0.9), false)
-	for sx in [-X_MAX - 0.6, X_MAX + 0.6]:
+	for sx in [-X_ULOS, X_ULOS]:
 		B.mesh(self, B.cyl(0.03, 0.03, 0.35, 6), Vector3(sx, 0.17, -0.8), Color(0.9, 0.5, 0.1))
 	if venue == "koulu":
 		_build_school_backdrop()
@@ -585,12 +717,12 @@ func _build_hud() -> void:
 	_rally_label.offset_right = 110
 	_rally_label.offset_top = 66
 	_rally_label.offset_bottom = 100
-	_announce = _big_label(root, 84)
+	_announce = _big_label(root, 56)  # ylhäällä: pelaajat ja puhekupla jäävät näkyviin
 	_announce.anchor_right = 1.0
-	_announce.anchor_top = 0.35
-	_announce.anchor_bottom = 0.35
-	_announce.offset_top = -110
-	_announce.offset_bottom = 110
+	_announce.anchor_top = 0.0
+	_announce.anchor_bottom = 0.0
+	_announce.offset_top = 104
+	_announce.offset_bottom = 176
 	_announce.add_theme_color_override("font_color", Color(1.0, 0.85, 0.1))
 	_announce.add_theme_color_override("font_outline_color", Color(0.5, 0.05, 0.0))
 	_announce.add_theme_constant_override("outline_size", 20)

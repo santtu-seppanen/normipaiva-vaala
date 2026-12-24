@@ -1,5 +1,5 @@
 extends "res://scripts/kota_minigame.gd"
-## Tervahauta (issue #109, idea 5), FPS-minipeli mökin pihan reunalla (mokki.gd TERVA_LOCAL). Neljä vaihetta:
+## Tervahauta (issue #109, idea 5), FPS-minipeli metsässä mökin itäpuolella (mokki.gd TERVA_LOCAL). Neljä vaihetta:
 ## 1) kasaa pilkotut kannot ympyrään keskeltä ulospäin, 2) peitä kasa havuilla ja turpeella (savuaukko ylös),
 ## 3) sytytä ylhäältä (nappi pohjassa), 4) vahdi: hauta ei saa kuumeta eikä sammua. Savun väri ja mittari
 ## kertovat lämmön; turve (vasen nappi) jäähdyttää, ilmareikä (oikea nappi) kuumentaa. Roihuava kohta ja
@@ -9,6 +9,8 @@ extends "res://scripts/kota_minigame.gd"
 ## kouru ja tynnyri ovat +X-puolella (kameran oikealla).
 
 const EYE := Vector3(0.25, 1.6, 3.5)
+const POHJA_LIFT := 0.035  # haudan pohjan paksuus maan päällä
+const WALK_RING := Vector2(2.2, 5.0)  # kävelyalue haudan keskeltä (m)
 const DOME_R := 1.45  # kasan peitteen (puolipallo) vaakasäde ja korkeus
 const DOME_H := 1.4
 const WATCH_S := 64.0  # vahdin pituus (s), vastaa 72 tuntia
@@ -63,6 +65,10 @@ var _holes: Array = []  # ilmareiät [{pos, node}]
 var _dome: MeshInstance3D
 var _site: Node3D  # mokki.gd:n paikan rekvisiitta (piilotetaan pelin ajaksi)
 var _hand: Node3D
+const OTTEET := {"soihtu_r": [5.236, Vector3(0.3, -1.0, 0.1)], "lapio_r": [0.262, Vector3(1.0, 0.6, 0.1)],
+	"lapio_l": [6.021, Vector3(0.6, -0.3, 0.8)]}  # [kierto, kyynärpään suunta] (oma_kadet.gd hae)
+var _varret: Array = []  # [varsi, kohta varrella, säde]: kädet näihin (_kadet)
+var _otteet := {}
 var _hand_kind := ""
 var _swing := 0.0
 var _place_cd := 0.0
@@ -96,8 +102,9 @@ func _init() -> void:
 	eye = EYE
 	lines = LINES
 	watcher_spots = {"santtu": SANTTU_SPOT}
-	help_text = "%s kasaa, peitä, sytytä, jäähdytä (turve)   %s ilmareikä (kuumentaa)   %s lopeta" % [
-		Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), Settings.cap("mount")]
+	help_text = "%s %s kävele   %s kasaa, peitä, sytytä, jäähdytä (turve)   %s ilmareikä (kuumentaa)   %s lopeta" % [
+		Settings.pair("forward", "back"), Settings.pair("left", "right"), Settings.cap("interact", "Hiiri vasen"),
+		Settings.cap("bell", "Hiiri oikea"), Settings.cap("mount")]
 
 
 # --- Rakennus ---------------------------------------------------------------------------------------------------
@@ -112,6 +119,11 @@ func _start() -> void:
 	pitch_max = 0.5
 	watch_at = Vector3(0, 0.5, 0)
 	mouse_aims = true
+	# Haudan ympäri saa kävellä koko pelin ajan (kauempien kantopaikkojen ja ilmareikien luo). Esteet: kanto- ja
+	# turvepino, tynnyri ja Santtu.
+	walk_ring = WALK_RING
+	walk_block = [[Vector3(-1.76, 0, 0.4), 0.55], [Vector3(1.7, 0, 1.5), 0.55], [BARREL_POS, 0.55], [SANTTU_SPOT, 0.55]]
+	eye_height = EYE.y
 	var santtu: Node3D = _watcher("santtu")
 	santtu.position.y = kota.h(position.x + santtu.position.x, position.z + santtu.position.z) - position.y
 	_site = kota.get("terva_props")
@@ -125,7 +137,7 @@ func _start() -> void:
 	_build_gutter()
 	_build_effects()
 	_set_hand("kanto")
-	_fire_snd = Sfx.loop_on(self, "fire", -60.0)
+	_fire_snd = Sfx.loop_on(self, "nuotio", -60.0)
 	if _fire_snd != null:
 		_fire_snd.position = Vector3(0, 0.6, 0)
 	_build_game_hud()
@@ -133,11 +145,14 @@ func _start() -> void:
 
 
 func _build_ground() -> void:
-	# Haudan pohja: tumma multa ja havut, ympärillä aukea (kuoppa maan tasalla, ei erillistä lattiaa).
-	var soil := B.mesh(self, B.cyl(1.75, 1.85, 0.05, 28), Vector3(0, 0.0, 0), Color(0.2, 0.15, 0.1))
+	# Haudan pohja: tumma multa ja havut maaston muodon mukaan (rinteessä tasainen levy jäi osin maan alle).
+	var gy := func(q: Vector2) -> float: return ground_y(q)
+	var soil := ground_disc(1.85, POHJA_LIFT, gy, Color(0.2, 0.15, 0.1))
 	soil.name = "Pohja"
-	var needles := B.mesh(self, B.cyl(1.35, 1.45, 0.02, 24), Vector3(0, 0.05, 0), Color(0.28, 0.22, 0.1))
+	add_child(soil)
+	var needles := ground_disc(1.45, POHJA_LIFT + 0.015, gy, Color(0.28, 0.22, 0.1))
 	needles.name = "Havut"
+	add_child(needles)
 	# Kanto-, turve- ja lapiopino pelaajan vasemmalla (näkyvät pelin ajan, rekvisiitta piilossa).
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4711
@@ -145,17 +160,54 @@ func _build_ground() -> void:
 		var s := _make_stump(0.62 + rng.randf_range(-0.1, 0.1), 0.09)
 		add_child(s)
 		s.position = Vector3(-2.0 + (i % 3) * 0.24, 0.1 + (i / 3) * 0.18, 0.4 + rng.randf_range(-0.05, 0.05))
+		s.position.y += ground_y(Vector2(s.position.x, s.position.z))
 		s.rotation = Vector3(PI / 2.0, 0, 0.0)
 		s.rotation.y = rng.randf_range(-0.12, 0.12)
 	for i in 5:
 		var t := _make_turf(Vector3(0.62, 0.1, 0.42))
 		add_child(t)
-		t.position = Vector3(1.7 + rng.randf_range(-0.04, 0.04), 0.06 + i * 0.1, 1.5)
+		t.position = Vector3(1.7 + rng.randf_range(-0.04, 0.04), 0.06 + i * 0.1 + ground_y(Vector2(1.7, 1.5)), 1.5)
 		t.rotation.y = rng.randf_range(-0.15, 0.15)
 
 
 ## Pilkottu kanto: umpinainen sylinteri, tyvi- ja latvapinnoilla oma vaalea pää, kuori ympärillä. Mallinnettu
 ## pystyyn (y = pituus), origo keskellä.
+## Haudan pohjan pinta tässä kehyksessä (maasto + POHJA_LIFT).
+func pohja_y(q: Vector2) -> float:
+	return ground_y(q) + POHJA_LIFT
+
+
+## Pyöreä levy maaston muodon mukaan (gy: (x, z) -> maan korkeus kehyksessä): pinta lift metrin korkeudella maasta ja
+## reuna viistää maahan. Käytössä myös mökin pihan rekvisiitassa (mokki.gd _build_terva_site).
+static func ground_disc(r: float, lift: float, gy: Callable, col: Color) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := 8
+	var segs := 36
+	var pt := func(ri: int, k: int) -> Vector3:
+		var a := TAU * k / segs
+		if ri > rings:  # viiste maahan
+			var q2 := Vector2(cos(a), sin(a)) * r * 1.04
+			return Vector3(q2.x, float(gy.call(q2)) - 0.04, q2.y)
+		var q := Vector2(cos(a), sin(a)) * r * ri / rings
+		return Vector3(q.x, float(gy.call(q)) + lift, q.y)
+	st.set_normal(Vector3.UP)
+	for ri in rings + 1:
+		for k in segs:
+			var a0: Vector3 = pt.call(ri, k)
+			var a1: Vector3 = pt.call(ri, k + 1)
+			var b0: Vector3 = pt.call(ri + 1, k)
+			var b1: Vector3 = pt.call(ri + 1, k + 1)
+			for v in [a0, a1, b1, a0, b1, b0]:
+				st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := B.mat(col).duplicate() as StandardMaterial3D
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	return mi
+
+
 func _make_stump(length: float, radius: float) -> Node3D:
 	var n := Node3D.new()
 	B.mesh(n, B.cyl(radius, radius * 1.04, length, 10), Vector3.ZERO, Color(0.38, 0.27, 0.17))
@@ -181,7 +233,8 @@ func _build_slots() -> void:
 		var rg: Array = RINGS[ri]
 		for k in int(rg[0]):
 			var a: float = TAU * k / float(rg[0]) + float(rg[4])
-			var base := Vector3(cos(a) * rg[1], 0.06, sin(a) * rg[1])
+			var base := Vector3(cos(a) * rg[1], 0.0, sin(a) * rg[1])
+			base.y = pohja_y(Vector2(base.x, base.z)) + 0.04
 			var top := Vector3(cos(a) * rg[2], rg[3], sin(a) * rg[2])
 			var mk := B.mesh(self, B.cyl(0.2, 0.2, 0.012, 16), base + Vector3(0, 0.012, 0), Color(1, 0.9, 0.3))
 			mk.material_override = B.unshaded(Color(1, 0.9, 0.3, 0.7))
@@ -247,7 +300,7 @@ func _build_gutter() -> void:
 	B.mesh(self, B.boxm(Vector3(0.06, GUTTER_TO.y, 0.06)), Vector3(GUTTER_TO.x - 0.1, GUTTER_TO.y / 2.0, GUTTER_TO.z), wood.darkened(0.25))
 	# Tynnyri: vanerinen tervatynnyri vanteineen, osin maassa; sisällä musta terva.
 	var barrel := Node3D.new()
-	barrel.position = BARREL_POS
+	barrel.position = BARREL_POS + Vector3(0, ground_y(Vector2(BARREL_POS.x, BARREL_POS.z)), 0)
 	barrel.name = "Tynnyri"
 	add_child(barrel)
 	B.mesh(barrel, B.cyl(0.26, 0.26, 0.5, 14), Vector3(0, 0.0, 0), Color(0.5, 0.34, 0.18))
@@ -256,7 +309,7 @@ func _build_gutter() -> void:
 		B.mesh(barrel, B.cyl(0.262, 0.262, 0.03, 14), Vector3(0, hy, 0), Color(0.18, 0.18, 0.2))
 	var mouth := B.mesh(barrel, B.cyl(0.22, 0.22, 0.01, 14), Vector3(0, 0.255, 0), Color(0.04, 0.03, 0.02))
 	mouth.name = "TervaPinta"
-	B.mesh(self, B.cyl(0.45, 0.5, 0.03, 16), BARREL_POS + Vector3(0, 0.02, 0), Color(0.15, 0.1, 0.07))  # kaivettu kuoppa
+	B.mesh(self, B.cyl(0.45, 0.5, 0.03, 16), barrel.position + Vector3(0, 0.02, 0), Color(0.15, 0.1, 0.07))  # kaivettu kuoppa
 	_stream = B.mesh(self, B.cyl(0.012, 0.012, 1.0, 6), Vector3(GUTTER_TO.x + len * 0.0 + 0.2, 0.2, GUTTER_TO.z), Color(0.08, 0.05, 0.03))
 	_stream.visible = false
 
@@ -365,6 +418,7 @@ func _set_hand(kind: String) -> void:
 	_hand_kind = kind
 	_hand = Node3D.new()
 	_cam.add_child(_hand)
+	_varret = []
 	match kind:
 		"kanto":
 			_hand.position = Vector3(0.3, -0.32, -0.55)
@@ -381,7 +435,8 @@ func _set_hand(kind: String) -> void:
 			rod.position = (p0 + p1) / 2.0
 			rod.basis = Basis(Quaternion(Vector3.UP, dir))
 			_hand.add_child(rod)
-			B.mesh(rod, B.cyl(0.018, 0.02, p0.distance_to(p1), 8), Vector3.ZERO, Color(0.72, 0.58, 0.36))
+			B.mesh(rod, B.cyl(0.018, 0.018, p0.distance_to(p1), 14), Vector3.ZERO, Color(0.72, 0.58, 0.36))
+			_varret = [[rod, -0.06, 0.018], [rod, 0.2, 0.018]]
 			B.mesh(rod, B.boxm(Vector3(0.05, 0.05, 0.05)), Vector3(0, -p0.distance_to(p1) / 2.0 + 0.04, 0), Color(0.5, 0.36, 0.2))  # kahva
 			var blade := Node3D.new()
 			blade.position = Vector3(0, p0.distance_to(p1) / 2.0 + 0.1, 0)
@@ -390,12 +445,33 @@ func _set_hand(kind: String) -> void:
 			B.mesh(blade, B.boxm(Vector3(0.23, 0.03, 0.02)), Vector3(0, 0.12, 0), Color(0.82, 0.84, 0.88))
 		"soihtu":
 			_hand.position = Vector3(0.3, -0.3, -0.55)
-			var st := B.mesh(_hand, B.cyl(0.02, 0.025, 0.6, 8), Vector3(0, 0.1, 0), Color(0.5, 0.36, 0.2))
+			var st := B.mesh(_hand, B.cyl(0.02, 0.02, 0.6, 14), Vector3(0, 0.1, 0), Color(0.5, 0.36, 0.2))
 			st.rotation_degrees = Vector3(20, 0, -8)
-			var flame := B.mesh(_hand, B.cyl(0.0, 0.07, 0.22, 8), Vector3(0.0, 0.42, -0.1), Color(1.0, 0.6, 0.15))
+			_varret = [[st, -0.12, 0.02]]
+			B.mesh(st, B.cyl(0.034, 0.028, 0.09, 12), Vector3(0, 0.27, 0), Color(0.16, 0.1, 0.06))  # tervattu tuohi- ja riepukäärö päässä
+			var flame := B.mesh(_hand, B.cyl(0.0, 0.055, 0.22, 10), st.transform * Vector3(0, 0.31, 0) + Vector3(0, 0.1, 0), Color(1.0, 0.6, 0.15))
 			flame.material_override = B.unshaded(Color(1.0, 0.6, 0.15, 0.85))
 			flame.name = "Liekki"
-			flame.rotation_degrees = Vector3(20, 0, -8)
+
+
+## Kädet lapion ja soihdun varressa (oikea lähempänä, vasen lapion varren keskellä). Ote lasketaan kerran työkalua kohden.
+func _kadet() -> void:
+	if _varret.is_empty():
+		if _omat != null:
+			_omat.paivita(0.0, {})
+		return
+	if _omat == null:
+		_omat = OmaKadet.new(self)
+	var t := {}
+	for i in _varret.size():
+		var lr := "_r" if i == 0 else "_l"
+		var v: Node3D = _varret[i][0]
+		var x: Transform3D = _cam.transform * _hand.transform * v.transform
+		var avain := "%s%s" % [_hand_kind, lr]
+		if not _otteet.has(avain):
+			_otteet[avain] = _omat.ote(lr, _varret[i][2], Vector3(0, _varret[i][1], 0), OTTEET[avain][0], OTTEET[avain][1])
+		t[lr] = [_otteet[avain], x]
+	_omat.paivita(0.15, t)
 
 
 func _animate_hand(delta: float) -> void:
@@ -474,6 +550,7 @@ func _tick(delta: float) -> void:
 	_act_cd = maxf(0.0, _act_cd - delta)
 	_flash.color.a = maxf(0.0, _flash.color.a - delta * 1.2)
 	_animate_hand(delta)
+	_kadet()
 	# Käsien huojunta (humala) ja väsynyt tähtäin.
 	_yaw += sin(_t * 1.3) * drunk * 0.0025
 	_pitch += cos(_t * 1.1) * drunk * 0.002
@@ -591,10 +668,10 @@ func _next_phase(p: String) -> void:
 			_build_dome()
 			_set_hand("lapio")
 			_say_kind("turf")
-			Sfx.play("pickup", -4.0, 0.7)
+			Sfx.nappi("poiminta")
 		"light":
 			_set_hand("soihtu")
-			Sfx.play("pickup", -4.0, 1.1)
+			Sfx.nappi("poiminta")
 		"watch":
 			_set_hand("lapio")
 			for h in _holes:
@@ -687,7 +764,7 @@ func _use_turf() -> void:
 			f.node.queue_free()
 			_flares.erase(f)
 		_say_kind("flare_ok")
-		Sfx.play("win_small", -8.0, 1.2)
+		Sfx.palaute("onnistuminen")
 	elif _ray_dist(Vector3(0, 0.7, 0)) > 1.4:
 		return
 	heat -= amt
@@ -704,7 +781,7 @@ func _use_poke() -> void:
 		amt = 0.26
 		_hole_i = -1
 		_say_kind("hole_ok")
-		Sfx.play("win_small", -8.0, 1.2)
+		Sfx.palaute("onnistuminen")
 	elif _ray_dist(Vector3(0, 0.5, 0)) > 1.6:
 		return
 	heat += amt
@@ -752,7 +829,7 @@ func _update_watch_visuals(delta: float, rate: float) -> void:
 	_smoke.initial_velocity_max = 0.8 + heat * 1.2
 	_glow.light_energy = 0.5 + heat * 2.4 + 0.2 * sin(_t * 13.0)
 	if _fire_snd != null:
-		_fire_snd.volume_db = lerpf(-38.0, -8.0, heat)
+		_fire_snd.volume_db = lerpf(-36.0, -6.0, heat)
 	for f in _flares:
 		f.node.scale = Vector3(1.0 + 0.2 * sin(_t * 17.0), 1.0 + 0.3 * sin(_t * 11.0), 1.0 + 0.2 * sin(_t * 14.0))
 	for i in _holes.size():
@@ -799,15 +876,15 @@ func _finish(res: String) -> void:
 	if res == "paloi":
 		_flash.color = Color(1.0, 0.4, 0.05, 0.7)
 		_shake = 1.0
-		Sfx.play("alert", -4.0, 1.3)
+		Sfx.palaute("vaara")
 		_say_kind("burn")
 		for k in 3:
 			_add_flare()
 	elif res == "sammui":
-		Sfx.play("lose", -6.0)
+		Sfx.palaute("havio")
 		_say_kind("out")
 	else:
-		Sfx.play("win_small", -3.0)
+		Sfx.palaute("onnistuminen")
 		_say_kind("done")
 	_stream.visible = false
 

@@ -296,7 +296,7 @@ func _herays(raha: float) -> void:
 	if game.endings.counts.get("pentin_kyyti", 0) == 0:
 		game._ending("pentin_kyyti")  # vain ensimmäinen kyyti on legendaarinen hetki
 	if raha > 0.0:
-		game._queue_message("Lompakosta puuttuu %s €. Tilalla on lappu: \"Bensarahat. T: Pentti\"." % game._eur(raha), 4.0)
+		game._queue_message("Lompakosta puuttuu %s mk. Tilalla on lappu: \"Bensarahat. T: Pentti\"." % game._eur(raha), 4.0)
 	game._save_game()
 
 
@@ -318,7 +318,7 @@ func _kiertue_aamu(raha: float) -> void:
 		game.has_liivi = true
 		game._queue_message("Kassissa on Pentin nahkaliivi ja lappu: \"Pidä tää. Sää oot nyt kiertuemiehiä. T: Pentti\" (Paapelin vaatekaapissa.)", 5.0)
 	if raha > 0.0:
-		game._queue_message("Lompakosta puuttuu %s €. Lappu: \"Kiertuekulut. Bensa, makkarat ja yks motelli. T: Pentti\"." % game._eur(raha), 4.5)
+		game._queue_message("Lompakosta puuttuu %s mk. Lappu: \"Kiertuekulut. Bensa, makkarat ja yks motelli. T: Pentti\"." % game._eur(raha), 4.5)
 	game._save_game()
 
 
@@ -512,7 +512,7 @@ func testi(_arg: String) -> void:
 	kantelu_day = -1
 	if aamu(false) != "":
 		_vika("aamurivi ilman kantelua")
-	# Toinen kyyti: tavallinen, ei uutta legendaarista hetkeä. Kolmas: kiertue (onnellinen loppu), herätys kotipihalta.
+	# Toinen kyyti: tavallinen, ei uutta legendaarista hetkeä. Kolmas: kiertue (onnellinen loppu), herätys Gasthausin pihalta.
 	todistaja_pakko = 0
 	for nro in [2, 3]:
 		while not (game._weekday() in PAIVAT):

@@ -17,17 +17,24 @@ void vertex() {
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
+// Jaksollisen sauman (leveys a) peitto pikselin kokoiselta alueelta: saumat eivät katkeile eivätkä aaltoile kaukaa.
+float sauma(float x, float a, float w) {
+	float x0 = x - w * 0.5;
+	float x1 = x + w * 0.5;
+	return clamp((floor(x1) * a + min(fract(x1), a) - floor(x0) * a - min(fract(x0), a)) / w, 0.0, 1.0);
+}
+
 void fragment() {
 	float u = abs(wnrm.x) > abs(wnrm.z) ? wpos.z : wpos.x;
 	vec2 p = vec2(u / brick_w, wpos.y / brick_h);
+	vec2 w = max(fwidth(p), vec2(0.0001));
 	float row = floor(p.y);
 	p.x += mod(row, 2.0) * 0.5;
 	vec2 cell = floor(p);
-	vec2 f = fract(p);
-	float joint = clamp(step(f.x, 0.04) + step(f.y, 0.12), 0.0, 1.0);
+	float joint = clamp(sauma(p.x, 0.04, w.x) + sauma(p.y, 0.12, w.y), 0.0, 1.0);
 	float tone = hash(cell) * 0.25 - 0.1;
 	// Kaukaa katsottuna saumat ja sävyvaihtelu häivytetään keskiväriin (ei aaltoilevaa moiréa).
-	float fw = max(fwidth(p.x), fwidth(p.y));
+	float fw = max(w.x, w.y);
 	float detail = 1.0 - smoothstep(0.25, 0.7, fw);
 	vec3 avg = mix(brick, mortar, 0.18);
 	vec3 col = mix(brick * (1.0 + tone), mortar, joint);

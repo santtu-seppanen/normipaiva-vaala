@@ -11,6 +11,7 @@ signal finished(washed: int, broken: int)
 signal comment(text: String)
 
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const DISHES := [["lautanen", Color(0.95, 0.95, 0.92)], ["muki", Color(0.85, 0.3, 0.2)], ["lautanen", Color(0.95, 0.95, 0.92)],
 	["kattila", Color(0.6, 0.62, 0.65)], ["lasi", Color(0.75, 0.88, 0.95)], ["mummon kukkalautanen", Color(0.92, 0.88, 0.95)]]
 const SCRUB := 0.09  # yksi veto puhdistaa
@@ -54,6 +55,7 @@ var _wobble := 0.0
 var _shake := 0.0
 var _busy_t := -1.0  # nosto tai särkyminen käynnissä
 var _t := 0.0
+var _kiilsi := false  # puhtaan astian kiilto kerran astiaa kohti
 var _done := false
 var _layer: CanvasLayer
 var _info: Label
@@ -242,6 +244,7 @@ func _build_scene() -> void:
 
 ## Pestävä astia altaassa: muodot astiatyypin mukaan, likaläiskät omilla materiaaleillaan (haalistuvat hangatessa).
 func _new_dish() -> void:
+	_kiilsi = false
 	_dirt = 1.0
 	if _dish != null:
 		_dish.queue_free()
@@ -257,8 +260,9 @@ func _new_dish() -> void:
 		var d := sqrt(randf()) * r * 0.65
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.36, 0.24, 0.1).lerp(Color(0.55, 0.38, 0.15), randf())
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var s := _mesh(_dish, B.sphere(randf_range(0.016, 0.032), 8), Vector3(cos(a) * d, top + 0.002, sin(a) * d), Color.WHITE)
+		# Lasin läpi näkyy vain peittävä: lasin lika haalistuu rakeina.
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH if _cur()[0] == "lasi" else BaseMaterial3D.TRANSPARENCY_ALPHA
+		var s := _mesh(_dish, B.sphere(randf_range(0.016, 0.032) * clampf(r / 0.036, 0.4, 1.0), 8), Vector3(cos(a) * d, top + 0.002, sin(a) * d), Color.WHITE)
 		s.scale = Vector3(1.0, 0.15, randf_range(0.6, 1.0))
 		s.material_override = m
 		_spots.append(m)
@@ -285,16 +289,12 @@ func _make_dish(kind: String, col: Color) -> Node3D:
 			d.set_meta("r", 0.036)
 			d.set_meta("top", 0.092)
 		"lasi":
-			var g := _mesh(d, B.cyl(0.038, 0.032, 0.11, 20), Vector3(0, 0.055, 0), Color.WHITE)
-			var gm := StandardMaterial3D.new()
-			gm.albedo_color = Color(col, 0.45)
-			gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			gm.roughness = 0.05
-			gm.metallic_specular = 1.0
-			g.material_override = gm
-			_mesh(d, B.cyl(0.033, 0.033, 0.006, 20), Vector3(0, 0.003, 0), col.darkened(0.1))
-			d.set_meta("r", 0.03)
-			d.set_meta("top", 0.006)
+			var g := Juomalasit.tee("juomalasi")
+			for osa: VisualInstance3D in g.find_children("*", "VisualInstance3D", true, false):
+				osa.layers = LAYER
+			d.add_child(g)
+			d.set_meta("r", 0.014)  # lika mahtuu lasin sisäpohjalle
+			d.set_meta("top", 0.009)
 		"kattila":
 			_mesh(d, B.cyl(0.11, 0.105, 0.1, 28), Vector3(0, 0.05, 0), col)
 			_mesh(d, B.cyl(0.1, 0.1, 0.002, 28), Vector3(0, 0.101, 0), col.darkened(0.3))  # sisus
@@ -399,9 +399,9 @@ func _rebuild_rack() -> Node3D:
 			n.position = Vector3(0.24, 0.03 + 0.1, 0.0)
 			n.rotation = Vector3(PI, 0, 0)
 		else:
-			n.position = Vector3(cup_x, UPPER_Y + (0.092 if kind == "muki" else 0.11) + 0.004, -0.04)
+			n.position = Vector3(cup_x, UPPER_Y + (0.092 if kind == "muki" else Juomalasit.korkeus("juomalasi")) + 0.004, -0.04)
 			n.rotation = Vector3(PI, 0, 0)  # alassuin valumaan
-			cup_x += 0.11
+			cup_x += 0.145 if kind == "muki" else 0.11  # mukin korva vie tilaa
 	for n in _rack_items:
 		for c in (n as Node3D).find_children("*", "VisualInstance3D", true, false):
 			(c as VisualInstance3D).layers = LAYER
@@ -434,7 +434,7 @@ func _build_hud() -> void:
 	_layer.layer = 6
 	add_child(_layer)
 	_info = _label(24, 40.0)
-	_sub = _label(22, -130.0)
+	_sub = _label(22, -146.0)
 	_sub.add_theme_color_override("font_color", Color(1.0, 0.9, 0.55))
 	_krash = _label(72, 0.0)
 	_krash.anchor_top = 0.42
@@ -554,10 +554,48 @@ func _scrub(dir: int) -> void:
 	_last_dir = dir
 	_dirt = maxf(0.0, _dirt - SCRUB * randf_range(0.7, 1.2))
 	_wobble = 1.0
-	Sfx.play("water", -14.0, randf_range(1.3, 1.7))
+	Sfx.play("airo", -12.0, randf_range(1.2, 1.5))
 	_splash(DISH_AT + Vector3(dir * 0.06, 0.03, 0.0), 4)
+	if _dirt <= 0.0 and not _kiilsi:
+		_kiilsi = true
+		_kiilto()
 	if _dirt <= 0.0 and randf() < 0.5:
 		_say(LINES.clean.pick_random())
+
+
+## Puhdas astia välähtää kerran: nelisakarainen kiilto reunassa merkkinä siitä, että sen voi nostaa.
+func _kiilto() -> void:
+	var n := Node3D.new()
+	n.position = DISH_AT + Vector3(-0.075, float(_dish.get_meta("top")) + 0.012, -0.03)
+	n.scale = Vector3.ONE * 0.01
+	add_child(n)
+	n.look_at(_cam.global_position, Vector3.UP)
+	for k in 2:
+		var pm := PrismMesh.new()
+		for s: float in [-1.0, 1.0]:
+			pm.size = Vector3(0.008, 0.045, 0.0005)
+			var sakara := _mesh(n, pm, Vector3(0, s * 0.0225, 0).rotated(Vector3.BACK, k * PI / 2.0), Color.WHITE)
+			sakara.rotation = Vector3(0, 0, k * PI / 2.0 + (PI if s < 0.0 else 0.0))
+			var kirkas := B.unshaded(Color(1.0, 1.0, 0.94))
+			kirkas.no_depth_test = true  # kiilto on heijastus: lautanen ei peitä sen sakaroita
+			kirkas.render_priority = 2
+			sakara.material_override = kirkas
+	var tw := create_tween()
+	tw.tween_property(n, "scale", Vector3.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "scale", Vector3.ONE * 0.01, 0.26).set_ease(Tween.EASE_IN)
+	tw.tween_callback(n.queue_free)
+
+
+## Nostettavasta astiasta tippuu vettä altaaseen.
+func _tippuu() -> void:
+	for k in 7:
+		await get_tree().create_timer(0.05).timeout
+		if _done or not is_instance_valid(_dish) or not _dish.visible:
+			return
+		var d := _mesh(self, B.sphere(randf_range(0.003, 0.0055), 6), _dish.position + Vector3(randf_range(-0.05, 0.05), -0.02, randf_range(-0.02, 0.03)), Color(0.8, 0.9, 0.98))
+		var tw := create_tween()
+		tw.tween_property(d, "position:y", WATER_Y, 0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_callback(d.queue_free)
 
 
 ## Vaahtoa ja vesipisaroita lentää harjan kohdalta.
@@ -578,7 +616,7 @@ func _splash(at: Vector3, n: int) -> void:
 func _lift() -> void:
 	if _dirt > 0.15:
 		_say(LINES.lazy.pick_random())
-		Sfx.play("alert", -12.0, 1.6)
+		Sfx.palaute("virhe", -4.0)
 		return
 	# Märkä astia lipsahtaa humalassa (ja mummon kukkalautanen aina vähän helpommin): särkyy altaan reunaan.
 	var slip := drunk * 0.45 + (0.08 if _cur()[0].begins_with("mummon") else 0.02)
@@ -593,11 +631,12 @@ func _lift() -> void:
 		return
 	# Kamera kääntyy kaappiin, astia nousee paikalleen ritilälle ja katse palaa altaaseen.
 	washed += 1
-	Sfx.play("pickup", -8.0, 1.2)
+	Sfx.play("kilahdus", -12.0, 1.2)
 	_busy_t = 1.4
 	_rack_list.append(_cur())
 	var slot := _rebuild_rack()
 	slot.visible = false
+	_tippuu()
 	var tw := create_tween()
 	tw.tween_property(self, "_look_up", 1.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.parallel().tween_property(_dish, "position", CABINET_AT + slot.position + Vector3(0, 0.04, 0.12), 0.35)
@@ -606,7 +645,7 @@ func _lift() -> void:
 	tw.tween_callback(func() -> void:
 		slot.visible = true
 		_dish.visible = false
-		Sfx.play("glass", -14.0, 1.6))
+		Sfx.play("kilahdus", -13.0, 1.15))
 	tw.tween_interval(0.3)
 	tw.tween_property(self, "_look_up", 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
@@ -645,5 +684,7 @@ func _finish() -> void:
 	_done = true
 	if is_instance_valid(_prev_cam):
 		_prev_cam.current = true
+	if dishes_left <= 0:
+		Sfx.palaute("onnistuminen" if washed > broken else "virhe")
 	finished.emit(washed, broken)
 	queue_free()

@@ -13,7 +13,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 
-const KAKE_LOOK := {"shirt": Color(0.78, 0.1, 0.1), "pants": Color(0.2, 0.25, 0.4), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
+const KAKE_LOOK := {"kuka": "kake", "shirt": Color(0.78, 0.1, 0.1), "pants": Color(0.2, 0.25, 0.4), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
 	"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.75, 0.6, 0.3), "height": 1.76, "bulk": -0.4}
 
 # Linja ja portit.
@@ -627,10 +627,10 @@ func tick(tt: float, dt: float) -> void:
 		if absf(d) <= IKKUNA:
 			o.portti = i + 1
 			o.info = "OSTOSKÄRRYRALLI   portit %d/%d" % [i + 1, PORTTI_S.size()]
-			Sfx.play("pickup", -6.0, 1.0 + 0.12 * i)
+			Sfx.palaute("mittari_ylos")
 			if i + 1 >= PORTTI_S.size():
 				o.vaihe = "maali"
-				Sfx.play("win_small", -6.0)
+				Sfx.palaute("onnistuminen")
 		elif absf(d) < PORTTI_PUOLI + KARRY_PUOLI + TOTSA_R:
 			_kaadu(signf(d), "Tötsä kaatui portilla %d, ja kärry meni nurin." % (i + 1), i * 2 + (1 if d > 0.0 else 0))
 		else:

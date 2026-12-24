@@ -1,12 +1,12 @@
 extends CanvasLayer
 ## Siitarin pajatso RAY:n 50 pennin pajatson (1966) mukaan (siitari_interior.gd "pajatso"): tiikkikehyksinen kaappi,
-## lasin takana tummanpunainen lauta. Pelataan euron kolikoilla: taskussa on yleensä yksi, oikean kehyksen
-## vaihtokone (D) vaihtaa kahden euron kolikon kahdeksi euroksi kahvaa vääntämällä, ja voittokourun kolikot käyvät
-## suoraan peliin. Euro syötetään (E) yläkehyksen kiinnikkeen rakoon, josta se putoaa oikean reunan kanavaa alas
+## lasin takana tummanpunainen lauta. Pelataan markan kolikoilla: taskussa on yleensä yksi, oikean kehyksen
+## vaihtokone (D) vaihtaa kahden markan kolikon kahdeksi markaksi kahvaa vääntämällä, ja voittokourun kolikot käyvät
+## suoraan peliin. Markka syötetään (E) yläkehyksen kiinnikkeen rakoon, josta se putoaa oikean reunan kanavaa alas
 ## lyöntipaikalle rakonauhan tasolle. Kolikkoa lyödään koneen kyljen laukaisimesta (puoliksi esiin työntyvä kiekko, prikkajono ja
 ## heittoliuska): lyönnin voima on ainoa, mitä pelaaja hallitsee, ja kolikko lähtee aina vasemmalle ja hieman ylös.
 ## Se lentää rakojen yli (laskettu lentorata, kimpoaa vasemmasta seinästä ja katosta) ja putoaa harmaalle nauhalle,
-## jossa on yhdeksän rakoa: R (panos takaisin), 2, 3, 3, 14, 3, 3, 2, R euroa (oikean koneen 1:00, 1:50 ja 7:00
+## jossa on yhdeksän rakoa: R (panos takaisin), 2, 3, 3, 14, 3, 3, 2, R markkaa (oikean koneen 1:00, 1:50 ja 7:00
 ## viidenkymmenen pennin panoksella). Jokaisen raon portissa on kaksi jousitappia: hiljainen ja vino osuma kuoleutuu
 ## jouseen ja kolikko putoaa porttiin, kova osuma kimpoaa (seiskan jousi on jäykin). Ohi mennyt kolikko valuu
 ## suppiloa pitkin porttien kolikkoputkiin (näkyvä varanto, pot = putkien summa). Rakoon mennyt kolikko pinoutuu
@@ -23,6 +23,8 @@ signal finished(money: float, pot: int)
 signal comment(text: String)
 
 const MG := preload("res://scripts/mg_draw.gd")
+const Kolikkokasa := preload("res://scripts/kolikkokasa.gd")
+const Baariseina := preload("res://scripts/baariseina.gd")
 const B := preload("res://scripts/build.gd")
 
 const PRICE := 1.0
@@ -47,7 +49,7 @@ const GATE := 4.0          # kolikon keskikohdan suurin poikkeama raon keskeltä
 const GATE_SEVEN := 1.5    # seiskan portti on ahtaampi
 const PIN_DX := 14.0       # tappiparin puoliväli
 const SLOTS := [40.0, 105.0, 170.0, 235.0, 300.0, 365.0, 430.0, 495.0, 560.0]
-## Raon voitto euroina: 0 = R (panos takaisin).
+## Raon voitto markkoina: 0 = R (panos takaisin).
 const PRIZES := [0, 2, 3, 3, 14, 3, 3, 2, 0]
 ## Porttien jousien jäykkyys 0..1 (RAY säätää): seiskassa jäykin, R-raoissa löysin.
 const STIFF := [0.25, 0.25, 0.72, 0.7, 0.95, 0.75, 0.8, 0.8, 0.25]
@@ -76,7 +78,7 @@ const LINES := ["Kolikko pesään ja sormella liipaisimesta. Pajatso ei tykkää
 	"Kuulemma Kajaanissa joku osui seiskaan kolme kertaa samana iltana."]
 
 var money := 10.0
-var coins := -1            # euron kolikot (tasku, voittokouru ja vaihtokoneen kuppi; osa rahoista); -1 = alussa rahoista
+var coins := -1            # markan kolikot (tasku, voittokouru ja vaihtokoneen kuppi; osa rahoista); -1 = alussa rahoista
 ## Varanto porttien kolikkoputkissa; pot on niiden summa (main.gd antaa ja saa takaisin luvun, joka jaetaan tasan).
 var tubes: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 var pot: int:
@@ -129,7 +131,8 @@ var _hit_t := 0.0
 var _shake := 0.0
 var _sparks: Array = []
 var _payout: Array = []    # putoavat kolikot: [paikka, nopeus, viive, "win" (voittokouruun) tai "change" (vaihtokupiin)]
-var _tray := 0             # voittokourun kolikot (näkyvä kasa)
+var _tray := 0             # voittokourun kolikot
+var _kasa := Kolikkokasa.new()  # samat kolikot näkyvänä kasana
 var _cup_coins := 0        # vaihtokoneen kupin kolikot
 var _change_t := -1.0      # kahvan vääntö käynnissä (s), -1 = ei
 var _change_paid := false
@@ -158,6 +161,7 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("esc_lopettaa")  # Esc lopettaa pelin: taukovalikko ei aukea (menu.gd)
 	layer = 6
+	Baariseina.luo(self)
 	_root = Control.new()
 	_root.anchor_right = 1.0
 	_root.anchor_bottom = 1.0
@@ -174,7 +178,7 @@ func _ready() -> void:
 	comment.connect(func(t: String) -> void: _tip.text = t)
 	comment.emit(LINES.pick_random())
 	if coins < 0:
-		coins = mini(int(money), 1)  # taskussa yksi euron kolikko
+		coins = mini(int(money), 1)  # taskussa yksi markan kolikko
 
 
 func _label(size: int, y: float, bottom: bool) -> Label:
@@ -212,15 +216,15 @@ func _process(delta: float) -> void:
 	_striker(delta)
 	for i in 4:
 		_coin_step(delta / 4.0)
-	_info.text = "PAJATSO · Rahaa %s € (euron kolikoita %d) · Varannossa %d kolikkoa" % [_eur(money), coins, pot]
+	_info.text = "PAJATSO · Rahaa %s mk (markan kolikoita %d) · Varannossa %d kolikkoa" % [_eur(money), coins, pot]
 	var q := Settings.cap("bell")
 	var e := Settings.cap("interact")
 	var tie := ("   %s siima kolikkoon" % q) if siima and not siima_used and not _tied else ""
 	if _coin_state == "" and _yank_cup >= 0:
-		_keys.set_text("%s nykäise siimasta   %s uusi kolikko (1 €)   %s lopeta" % [q, e, Settings.cap("mount")])
+		_keys.set_text("%s nykäise siimasta   %s uusi kolikko (1 mk)   %s lopeta" % [q, e, Settings.cap("mount")])
 	elif _coin_state == "":
 		var pay := ("%s MAKSUVIPU (%d)   " % [Settings.cap("forward"), _pending_total()]) if _pending_total() > 0 else ""
-		_keys.set_text("%s%s syötä kolikko (1 €)   %s vaihtokone%s   %s lopeta" % [pay, e, Settings.cap("right"), tie,
+		_keys.set_text("%s%s syötä kolikko (1 mk)   %s vaihtokone%s   %s lopeta" % [pay, e, Settings.cap("right"), tie,
 			Settings.cap("mount")])
 	elif _coin_state == "ready":
 		_keys.set_text("%s pidä = kerää sormeen voimaa, päästä = napsauta laukaisinta   %s peukalotuki   %s saatto%s   %s lopeta" % [e,
@@ -285,9 +289,9 @@ func _striker(delta: float) -> void:
 		return
 	if coins < 1 or money < PRICE:
 		if money - coins >= 2.0 - 0.001:
-			comment.emit("Ei euron kolikoita. Kahden euron kolikko vaihtokoneeseen (%s) ja kahvasta väännetään." % Settings.cap("right"))
+			comment.emit("Ei markan kolikoita. Kahden markan kolikko vaihtokoneeseen (%s) ja kahvasta väännetään." % Settings.cap("right"))
 		elif money >= PRICE:
-			comment.emit("Ei euron kolikkoa, ja vaihtokone ottaa vain kahden euron kolikoita.")
+			comment.emit("Ei markan kolikkoa, ja vaihtokone ottaa vain kahden markan kolikoita.")
 		else:
 			comment.emit("Rahat loppu. Pajatso ei anna velaksi.")
 		return
@@ -317,18 +321,18 @@ func _tech(id: String, text: String) -> void:
 		comment.emit(text)
 
 
-## Vaihtokone: kahden euron kolikko rakoon ja kahvasta väännetään; kaksi euron kolikkoa kilahtaa kahvan alla olevaan
+## Vaihtokone: kahden markan kolikko rakoon ja kahvasta väännetään; kaksi markan kolikkoa kilahtaa kahvan alla olevaan
 ## kuppiin (rahat eivät muutu, vain kolikoiksi).
 func _change() -> void:
 	if _change_t >= 0.0:
 		return
 	if money - coins < 2.0 - 0.001:
-		comment.emit("Kukkarossa ei ole kahden euron kolikkoa vaihdettavaksi.")
+		comment.emit("Kukkarossa ei ole kahden markan kolikkoa vaihdettavaksi.")
 		return
 	_change_t = 0.0
 	_change_paid = false
 	Sfx.play("coin", -8.0, 0.9)
-	_tech("vaihto", "Kahden euron kolikko vaihtokoneeseen ja kahvasta väännetään: kaksi euron kolikkoa kuppiin.")
+	_tech("vaihto", "Kahden markan kolikko vaihtokoneeseen ja kahvasta väännetään: kaksi markan kolikkoa kuppiin.")
 
 
 func _change_step(delta: float) -> void:
@@ -356,7 +360,7 @@ func _nudge() -> void:
 		_coin_state = ""
 		_tied = false
 		_to_tube(_cp.x)
-		Sfx.play("alert", -6.0)
+		Sfx.palaute("virhe")
 		_pop = "TILT"
 		_pop_t = 1.6
 		if _tilts >= 3:
@@ -371,7 +375,7 @@ func _nudge() -> void:
 	comment.emit("Tönäisy kylkeen: portin jousi vaimeni hetkeksi.")
 
 
-## Euron kolikko voittokourusta, vaihtokupista tai taskusta kiinnikkeen rakoon.
+## Markan kolikko voittokourusta, vaihtokupista tai taskusta kiinnikkeen rakoon.
 func _insert() -> void:
 	money -= PRICE
 	if coins > 0:
@@ -438,7 +442,7 @@ func _yank() -> void:
 		_pop = "KIINNI!"
 		_pop_t = 2.0
 		_end_t = 2.2
-		Sfx.play("lose", -4.0)
+		Sfx.palaute("havio")
 		comment.emit("Isäntä: \"Siima pajatsossa?! Ulos, ja heti!\"")
 		return
 	if r < seen + SIIMA_CUT:
@@ -552,11 +556,11 @@ func _cup(i: int) -> void:
 		Sfx.play("coin", -6.0, 1.1)
 		comment.emit("R-portti aukesi: maksuvivusta (%s) panos takaisin." % Settings.cap("forward"))
 	elif PRIZES[i] >= 14:
-		Sfx.play("win", -4.0)
+		Sfx.palaute("voitto")
 		comment.emit("SEISKA! Pääportti aukesi. Maksuvipua (%s), niin putki tyhjenee kouruun. Koko baari katsoo." %
 			Settings.cap("forward"))
 	else:
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 		comment.emit("Portti aukesi: maksuvipua (%s), niin luisti pyyhkäisee voiton kouruun." % Settings.cap("forward"))
 	if _tied:
 		_yank_cup = i
@@ -594,7 +598,7 @@ func _collect() -> void:
 		_pending[i] = 0
 	_won += paid
 	_star = 0.0
-	_pop = "+%d €" % paid if paid > 0 else "TYHJÄÄ!"
+	_pop = "+%d mk" % paid if paid > 0 else "TYHJÄÄ!"
 	_pop_t = 1.6
 	if paid == 0:
 		comment.emit("Putki oli tyhjä: kone maksoi tyhjää.")
@@ -617,7 +621,7 @@ func _to_tube(x: float) -> void:
 func _lost() -> void:
 	_coin_state = ""
 	if _tied:
-		money += PRICE
+		money += PRICE  # ei ansio: uhkapeli (pelin oma kassa)
 		coins += 1
 		_shots -= 1
 		Sfx.play("cloth", -10.0, 1.8)
@@ -652,9 +656,12 @@ func _payout_step(delta: float) -> void:
 		elif p[3] == "win" and p[0].y > tray_y:
 			_payout.remove_at(i)
 			_tray += 1
+			_kasa.osuma(p[0], p[1])
 			coins += 1
-			money += 1.0
+			money += 1.0  # ei ansio: uhkapeli (pelin oma kassa)
 			Sfx.play("coin", -10.0, randf_range(0.9, 1.3))
+	_kasa.maara(_tray)
+	_kasa.askel(delta)
 	for d in _drops:
 		d[0] += delta
 	_drops = _drops.filter(func(d): return d[0] < 0.7)
@@ -663,15 +670,15 @@ func _payout_step(delta: float) -> void:
 func _finish() -> void:
 	for p in _payout:
 		if p[3] == "win":
-			money += 1.0  # kouruun matkalla olevat voitot taskuun
+			money += 1.0  # ei ansio: uhkapeli (pelin oma kassa); kouruun matkalla olevat voitot taskuun
 	_payout.clear()
 	for i in tubes.size():  # maksamatta jääneet portit: pelaaja muistaa vetää vipua lähtiessään
 		var n := mini(_pending[i], tubes[i])
 		tubes[i] -= n
-		money += n
+		money += n  # ei ansio: uhkapeli (pelin oma kassa)
 		_pending[i] = 0
 	if _coin_state == "ready" or _coin_state == "insert":
-		money += PRICE  # lyömätön kolikko takaisin
+		money += PRICE  # ei ansio: uhkapeli (pelin oma kassa); lyömätön kolikko takaisin
 	elif _coin_state != "":
 		_to_tube(_cp.x)
 	_done = true
@@ -683,7 +690,6 @@ func _finish() -> void:
 
 func _draw_root() -> void:
 	var font := ThemeDB.fallback_font
-	_draw_bar_wall(_root.size)
 	_root.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_scale, _scale))  # kone virtuaalipikseleinä
 	var shake := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 5.0
 	var o := _board.position + shake
@@ -716,7 +722,7 @@ func _draw_root() -> void:
 	_draw_changer(o, font)
 	for p in _payout:
 		if p[2] >= 0.0:
-			_draw_coin(p[0], COIN_R)
+			Kolikkokasa.kolikko(_root, p[0], COIN_R, sin(p[2] * 17.0 + p[0].x), 0.2)
 	MG.sparks_draw(_root, _sparks)
 	_draw_meter(cab, o, font)
 	if _pop_t > 0.0:
@@ -737,21 +743,6 @@ func _drop_pos(d: Array) -> Vector2:
 		return funnel
 	var g := (t - 0.6) / 0.4
 	return Vector2(lerpf(BW / 2.0, TUBE_X[d[2]], g), funnel.y + g * 30.0)
-
-
-## Siitarin seinä pajatson takana: tumma puupaneeli, jukeboksin violetti hehku ja kattolampun valokeila.
-func _draw_bar_wall(sz: Vector2) -> void:
-	MG.wood(_root, Rect2(Vector2.ZERO, sz), Color(0.3, 0.18, 0.1), 90.0, 3, false)
-	MG.grad_rect(_root, Rect2(Vector2(0, sz.y * 0.82), Vector2(sz.x, sz.y * 0.18)), Color(0.22, 0.14, 0.09), Color(0.12, 0.08, 0.05))
-	_root.draw_line(Vector2(0, sz.y * 0.82), Vector2(sz.x, sz.y * 0.82), Color(0.1, 0.06, 0.03), 4.0)
-	MG.glow(_root, Vector2(sz.x * 0.08, sz.y * 0.5), 260.0, Color(0.7, 0.3, 0.9, 0.7))
-	MG.glow(_root, Vector2(sz.x * 0.5, -40), 520.0, Color(1.0, 0.85, 0.55, 0.5))
-	var jb := Rect2(Vector2(sz.x * 0.02, sz.y * 0.3), Vector2(sz.x * 0.11, sz.y * 0.55))
-	MG.box(_root, jb, Color(0.3, 0.12, 0.35), 40, 8, MG.OUTLINE, 3)
-	MG.box(_root, jb.grow(-14), Color(0.75, 0.45, 0.85), 30)
-	for k in 5:
-		_root.draw_line(jb.position + Vector2(18, 30 + k * 26), jb.position + Vector2(jb.size.x - 18, 30 + k * 26), Color(1, 0.9, 0.5, 0.7), 3.0)
-	_root.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.0, 0.0, 0.05, 0.25))
 
 
 ## Kaappi: tiikkijäljitelmäkehys (hieno syykuvio), harmaa metallikylki oikealla, RAY:n apilakyltti vasemmalla ylhäällä,
@@ -799,14 +790,14 @@ func _draw_cabinet(cab: Rect2, o: Vector2, font: Font) -> void:
 		Color(0.92, 0.92, 0.92))
 	_root.draw_string(font, plate.position + Vector2(46, 36), "PENNINGAUTOMATFÖRENINGEN", HORIZONTAL_ALIGNMENT_LEFT, -1, 11,
 		Color(0.92, 0.92, 0.92))
-	# Kolikkoaukon kiinnike yläkehyksessä: kromilevy, pystyrako ja euron merkki.
+	# Kolikkoaukon kiinnike yläkehyksessä: kromilevy, pystyrako ja markan merkki.
 	var bracket := Rect2(o + SLOT_IN - Vector2(17, 30), Vector2(34, 72))
 	MG.box(_root, bracket, Color(0.8, 0.81, 0.85), 4, 2, MG.OUTLINE, 2)
 	_root.draw_line(bracket.position + Vector2(4, 4), bracket.position + Vector2(4, bracket.size.y - 4), Color(1, 1, 1, 0.7), 2.0)
 	_root.draw_rect(Rect2(o + SLOT_IN - Vector2(2.5, 18), Vector2(5, 30)), Color(0.04, 0.04, 0.05))
 	for yy in [-24.0, 36.0]:
 		_root.draw_circle(o + SLOT_IN + Vector2(0, yy), 2.5, Color(0.4, 0.4, 0.42))
-	_root.draw_string(font, o + SLOT_IN + Vector2(-17, 28), "1 €", HORIZONTAL_ALIGNMENT_CENTER, 34, 12, Color(0.15, 0.15, 0.17))
+	_root.draw_string(font, o + SLOT_IN + Vector2(-17, 28), "1 mk", HORIZONTAL_ALIGNMENT_CENTER, 34, 12, Color(0.15, 0.15, 0.17))
 
 
 ## Lauta: tummanpunainen yläosa (kolikon lentoalue), pieni ohjelaatta oikealla ylhäällä, nauhan alla harmaa suppilo,
@@ -1024,7 +1015,7 @@ func _draw_inserting(o: Vector2) -> void:
 	_draw_coin(o + Vector2(LAUNCH.x, lerpf(-COIN_R, LAUNCH.y, f)), COIN_R)
 
 
-## Oikean kehyksen kyltti kuten oikeassa koneessa: ikärajateksti ja vaihtokone (2 € → 2 × 1 €), sen alla musta
+## Oikean kehyksen kyltti kuten oikeassa koneessa: ikärajateksti ja vaihtokone (2 mk → 2 × 1 mk), sen alla musta
 ## väännettävä kahva ja kuppi, johon vaihtorahat kilahtavat.
 func _draw_changer(o: Vector2, font: Font) -> void:
 	var lab := Rect2(o + Vector2(BW + 12, 190), Vector2(FRAME_RIGHT - 24, 240))
@@ -1041,11 +1032,11 @@ func _draw_changer(o: Vector2, font: Font) -> void:
 	var w := lab.size.x
 	_root.draw_polyline(PackedVector2Array([Vector2(cx + 10, lab.position.y + 136), Vector2(cx + w / 2.0, lab.position.y + 128),
 		Vector2(cx + w - 10, lab.position.y + 136)]), white, 2.0)
-	_root.draw_string(font, Vector2(cx, lab.position.y + 158), "2 €", HORIZONTAL_ALIGNMENT_CENTER, w, 20, white)
+	_root.draw_string(font, Vector2(cx, lab.position.y + 158), "2 mk", HORIZONTAL_ALIGNMENT_CENTER, w, 20, white)
 	_root.draw_string(font, Vector2(cx, lab.position.y + 176), "VAIHTO-", HORIZONTAL_ALIGNMENT_CENTER, w, 10, white)
 	_root.draw_string(font, Vector2(cx, lab.position.y + 188), "KONE", HORIZONTAL_ALIGNMENT_CENTER, w, 10, white)
 	_root.draw_string(font, Vector2(cx, lab.position.y + 201), "väännä kahvasta", HORIZONTAL_ALIGNMENT_CENTER, w, 8, white)
-	_root.draw_string(font, Vector2(cx, lab.position.y + 220), "2 × 1 €", HORIZONTAL_ALIGNMENT_CENTER, w, 12, white)
+	_root.draw_string(font, Vector2(cx, lab.position.y + 220), "2 × 1 mk", HORIZONTAL_ALIGNMENT_CENTER, w, 12, white)
 	_root.draw_polyline(PackedVector2Array([Vector2(cx + 10, lab.position.y + 226), Vector2(cx + w / 2.0, lab.position.y + 234),
 		Vector2(cx + w - 10, lab.position.y + 226)]), white, 2.0)
 	# Kahva: musta nuppi ja poikkikahva, joka kääntyy väännettäessä.
@@ -1072,15 +1063,15 @@ func _draw_changer(o: Vector2, font: Font) -> void:
 func _draw_tray(o: Vector2, font: Font) -> void:
 	var r := Rect2(Vector2(o.x + BW / 2.0 - 120, o.y + BH + FRAME_BOTTOM - 54), Vector2(240, 34))
 	MG.grad_rect(_root, r, Color(0.12, 0.12, 0.13), Color(0.04, 0.04, 0.05))
-	for k in mini(_tray, 40):
-		_coin_flat(r.position + Vector2(r.size.x / 2.0 + ((k * 37) % 150 - 75) * 1.2, r.size.y - 8 - (k / 10) * 4))
+	_kasa.kouru = Rect2(r.position, r.size - Vector2(0, 7))
+	_kasa.piirra(_root)
 	var handle := Rect2(r.position + Vector2(-10, r.size.y - 6), Vector2(r.size.x + 20, 18))
 	MG.box(_root, handle, Color(0.82, 0.83, 0.87), 4, 3, MG.OUTLINE, 2)
 	_root.draw_line(handle.position + Vector2(8, 5), handle.position + Vector2(handle.size.x - 8, 5), Color(1, 1, 1, 0.8), 2.0)
 	for s in [0.0, 1.0]:
 		_root.draw_rect(Rect2(handle.position + Vector2(s * (handle.size.x - 16), -10), Vector2(16, 28)), Color(0.08, 0.08, 0.09))
 	if _tray > 0:
-		_root.draw_string(font, r.position + Vector2(0, -8), "Voitot kourussa: %d €" % _tray, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18,
+		_root.draw_string(font, r.position + Vector2(r.size.x + 24, 22), "Voitot kourussa: %d mk" % _tray, HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
 			Color(1, 0.92, 0.6))
 
 

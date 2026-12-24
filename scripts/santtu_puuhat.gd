@@ -7,6 +7,7 @@ extends Node
 
 const B := preload("res://scripts/build.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Halkopino := preload("res://scripts/halkopino.gd")
 ## Esineet hahmon kehyksessä (eivät käden luussa): onki osoittaa järvelle istuessa.
 const BODY_PROPS := ["onki"]
 
@@ -94,18 +95,18 @@ func _build_spots() -> void:
 				"Tikka on keskittymislaji. Ja kaljalaji."]},
 		{"id": "onki", "use": [dock, 2.2], "weight": 1.2,
 			"steps": [{"via": dock_in, "at": dock + Vector3(0.45, 0, 0.75), "look": dock + Vector3(0.45, 0, 6.0), "anim": "Sitting_Idle",
-				"sit_deck": true, "beat": 7.0, "sound": "water", "fx": "kala", "prop": "onki"}],
+				"sit_deck": true, "beat": 7.0, "sound": "airo", "fx": "kala", "prop": "onki"}],
 			"back": dock_out,
 			"lines": ["Tärppää, tärppää... ei tärppää.", "Ahvenet on syvällä tänään.", "Onkiminen on meditaatiota.",
 				"Täällä on hauki, jonka nimi on Pertti. Ei oo vielä saatu."]},
 		{"id": "naputus", "task": "laituri", "use": [Vector3(dock.x, 0, fix_z - 0.6), 1.4],
 			"steps": [{"via": dock_in, "at": Vector3(dock.x - 0.4, 0, fix_z + 0.3), "look": Vector3(dock.x + 0.5, 0, fix_z + 0.3),
-				"anim": "Fixing_Kneeling", "beat": 1.3, "sound": "punch", "prop": "vasara"}],
+				"anim": "Fixing_Kneeling", "beat": 1.3, "sound": "vasara_metalli", "prop": "vasara"}],
 			"back": dock_out,
 			"lines": ["Naula päähän, ei peukaloon.", "Laituri on mun ylpeys.", "Tää lauta narisee. Naputellaan."]},
 		{"id": "pingis", "use": [M.PINGIS_LOCAL, 1.8],
 			"steps": [{"at": M.PINGIS_LOCAL + Vector3(1.4, 0, 0.0), "look": M.PINGIS_LOCAL + Vector3(4.0, 0, 0.0), "anim": "Idle",
-				"beat": 0.55, "sound": "punch", "fx": "pallo", "prop": "maila"}],
+				"beat": 0.55, "sound": "pingis", "fx": "pallo", "prop": "maila"}],
 			"lines": ["Pompotellaan. Syöttö on mun vahvuus.", "Kakskymmentä kertaa putkeen! Ei kun yheksäntoista.",
 				"Haasta mut, jos uskallat."]},
 		{"id": "huussi", "task": "huussi", "use": [M.HUUSSI_HATCH_LOCAL, 1.3], "weight": 0.6,
@@ -193,7 +194,15 @@ func working() -> bool:
 
 
 func chat_line() -> String:
-	return (_spot.lines as Array).pick_random() if working() else ""
+	return _rivi() if working() else ""
+
+
+## Puuhan repliikki: palju "lämpiää" vain, kun kamiina palaa (V-625).
+func _rivi() -> String:
+	var r: Array = _spot.lines
+	if not mokki.tub_fire_on:
+		r = r.filter(func(l: String) -> bool: return not "lämpiää" in l)
+	return r.pick_random() if not r.is_empty() else ""
 
 
 func current_id() -> String:
@@ -314,7 +323,7 @@ func _begin_step() -> void:
 		_effect(st.fx, st)
 	if _step == 0 and _near_player(st.at, 30.0):
 		_line_t = randf_range(4.0, 8.0)
-		mokki.say((_spot.lines as Array).pick_random(), 3.8)
+		mokki.say(_rivi(), 3.8)
 	else:
 		_line_t = randf_range(8.0, 12.0)
 
@@ -348,7 +357,7 @@ func _work(delta: float) -> void:
 	if _line_t <= 0.0:
 		_line_t = randf_range(9.0, 14.0)
 		if _near_player(st.at, 25.0):
-			mokki.say((_spot.lines as Array).pick_random(), 3.8)
+			mokki.say(_rivi(), 3.8)
 	if _t <= 0.0:
 		_end_step(st)
 
@@ -409,7 +418,7 @@ func _huussi_tick(st: Dictionary) -> void:
 		_spot["_pieru"] = true
 		_sound("fart", st.at)
 		if _near_player(st.at, 25.0):
-			mokki.say((_spot.lines as Array).pick_random(), 3.8)
+			mokki.say(_rivi(), 3.8)
 	if _hidden and _work_t >= 12.0:
 		_unhide()
 		_sound("door_close", st.at)
@@ -424,7 +433,7 @@ func _sound(name: String, at: Vector3) -> void:
 	if Vector2(player_local.x - at.x, player_local.z - at.z).length() > 30.0:
 		return
 	var g: Vector3 = mokki.to_global(Vector3(at.x, mokki.h(at.x, at.z) + 1.0, at.z))
-	Sfx.play_at(g, name, -4.0, randf_range(0.9, 1.1) * (1.6 if name == "punch" else 1.0))
+	Sfx.play_at(g, name, -4.0, randf_range(0.95, 1.05))
 
 
 func _effect(kind: String, st: Dictionary) -> void:
@@ -477,12 +486,12 @@ func _effect(kind: String, st: Dictionary) -> void:
 				_woodpile = Node3D.new()
 				M.add_child(_woodpile)
 				_woodpile.position = Vector3(5.2, M.h(5.2, 17.5), 17.5)
-			if _woodpile_n < 15:
-				for k in 3:
+			if _woodpile_n < 40:
+				for k in 5:
 					var i := _woodpile_n
-					var lg := B.mesh(_woodpile, B.cyl(0.07, 0.07, 0.4, 5), Vector3(-0.8 + (i % 6) * 0.32, 0.08 + (i / 6) * 0.15, 0),
-						Color(0.72, 0.58, 0.38) if i % 2 else Color(0.62, 0.48, 0.3))
-					lg.rotation.x = PI / 2.0
+					var lg := Halkopino.halko(i)  # tiiviisti riveihin (10 vierekkäin)
+					lg.position = Vector3(-0.55 + (i % 10) * 0.122, 0.01 + (i / 10) * Halkopino.RIVI, 0)
+					_woodpile.add_child(lg)
 					_woodpile_n += 1
 		"mopo":
 			if randf() < 0.25:

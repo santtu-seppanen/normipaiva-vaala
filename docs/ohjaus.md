@@ -8,16 +8,17 @@
 | Shift | juokse (jalan) |
 | E | toiminto (puhu, osta, ovet, poimi, aloita minipeli) |
 | F | nouse mopon selästä / takaisin mopolle (mopo jää parkkiin); mökin pihalla ja Kajaanissa mopon luona F tai E nousee selkään |
-| Q | piippari (mopolla) |
-| T | syö ja juo: valikko mukana olevista eväistä (korvapuusti, lihapiirakka, suklaa, marjat ämpäristä) ja kaljoista |
+| Q | piippari (mopolla); metsässä: tutki tatit läheltä / poimi puolukat käsin poimurin sijasta |
+| T | syö ja juo: valikko mukana olevista eväistä (korvapuusti, lihapiirakka, suklaa, marjat ämpäristä, paistetut sienet) ja kaljoista |
 | E (kolmiomittauksen aikana) | Sytkäri: lue etäisyys tästä paikasta (vihje näkyy, kun muuta toimintoa ei ole) |
-| M | kartta: sen kartan alue, jolla olet (Neittävä tai Vaala; rajalla merkki "Vaalaan"/"Neittävälle"; rulla tai Q/E zoomaa, WASD tai vetäminen siirtää) |
+| M | kartta: sen kartan alue, jolla olet (Neittävä tai Vaala; rajalla merkki "Vaalaan"/"Neittävälle"; rulla tai Q/E zoomaa, WASD tai vetäminen siirtää; klikkaus asettaa oman kohteen kompassiin, oikea painike tai klikkaus kohteen päälle poistaa, ja se poistuu kartalta lähdettäessä) |
 | B | matkaopas (kun sen on saanut taksikuskilta): retkikohteet, hinnat, kestot ja leimat; A/D tai nuolet selaavat, Esc / B sulkee |
-| I / Tab, O | reppu ja Normipäiväkirja ovat yksi vihko: I avaa sen reppusivulta, O päiväkirjan sivulta. Auki ollessa I / O vaihtaa sivua, saman sivun näppäin ja Esc sulkevat. Välilehti: klikkaus, 1–7 tai ←/→ (5 = Korkit, korkkikansio; 7 = Riskit, huumekaupan riskit) |
+| I / Tab, O | reppu ja Normipäiväkirja ovat yksi vihko: I avaa sen reppusivulta, O päiväkirjan sivulta. Auki ollessa I / O vaihtaa sivua, saman sivun näppäin ja Esc sulkevat. Välilehti: klikkaus, 1–6 tai ←/→ (4 = Korkit, korkkikansio; 6 = Riskit, huumekaupan riskit) |
 | G | kellon kiihdytys päälle / pois (kello kulkee 8-kertaisella nopeudella; välikuvat ja minipelit sammuttavat) |
 | V | FPS-näkymä / kolmas persoona |
 | Hiiri | kamera (Esc vapauttaa hiiren valikkoon) |
-| Esc | valikko (myös päivän aloitus alusta, tallennus ja lataus); minipelissä Esc lopettaa pelin kuten F |
+| Nuolet, Enter | valintaruudut (keskustelu, evästys, lavan toiveet, karaoke, valikot): nuolet, W/S tai rulla selaa, Enter, E tai klikkaus valitsee, Q peruu; pitkässä keskustelussa vasen ja oikea vaihtavat palstaa. Rivejä ei numeroida (`valinta_tyyli.gd`) |
+| Esc | valikko (myös päivän aloitus alusta, tallennus ja lataus) ulkona, sisätiloissa ja Kajaanissa, kun hahmo on vapaana; minipelissä Esc lopettaa pelin kuten F |
 
 | Muskeliveneessä (Vaalan satama) | |
 |---|---|
@@ -34,7 +35,7 @@
 | E | laske työkone töihin / nosta; paali piikkiin, latoon tai maahan; täytä kylvökone säkeistä; kippaa kärry suppiloon tai kivet kivikasaan; puimurilla leikkuupöytä alas / ylös tai purku kärryyn tai suppiloon |
 | E (jalan pellolla) | nosta kivi / heitä kärryyn tai kivikasaan / laske maahan |
 | E (jalan dieselsäiliöllä tai koneen vieressä) | täytä kanisteri / kaada kanisteri koneen tankkiin |
-| Q (jalan traktorin vieressä) | pyydä Santtu apumieheksi ajamaan pellon työ (15 €) / keskeytä |
+| Q (jalan traktorin vieressä) | pyydä Santtu apumieheksi ajamaan pellon työ (15 mk) / keskeytä |
 
 | Sahauksessa | |
 |---|---|
@@ -43,6 +44,14 @@
 | Hiiri sivulle / A-D | pidä saha suorassa |
 | Oikea nappi | nosta saha pois |
 | F | lopeta sahaus |
+
+| Tynnyrisaunan korjauksessa (laavu) | |
+|---|---|
+| Hiiri | tähtää |
+| Vasen nappi / E | väännä laho pala, nosta lauta, lyö naula, nosta vanne, kiristä pultti, tervaa (pidä pohjassa), piippu / ovi / kiuas |
+| Oikea nappi / Q | lukitse vanne |
+| Välilyönti | kysy Santulta neuvoa (laskee tähtiä) |
+| F / Esc | keskeytä (korjaus alkaa alusta) |
 
 | Halonhakkuussa | |
 |---|---|
@@ -55,6 +64,34 @@
 |---|---|
 | E | tartu Teron kättä |
 | A / D | vuorotellen tasaiseen, reippaaseen tahtiin |
+
+| Maken pelastuksessa (Titty Twister) | |
+|---|---|
+| E / hiiren vasen | tartu Makea niskasta, kun pää pysähtyy (vihreä rengas) |
+| A / D | kierrä auki vuorokäsin; odota puristuksen yli |
+| F / Esc | anna Ramin hoitaa |
+
+| Vaala–Jaalanka-rallissa | |
+|---|---|
+| W / S | kaasu / jarru (paikallaan peruutus) |
+| A / D | ohjaus (autonvalinnassa edellinen / seuraava auto) |
+| Välilyönti | käsijarru |
+| V | kamera: ohjaamo, konepelti, takaa |
+| E | lähtöön; ulkona tieltä takaisin tielle (auto seisoo 3 s) |
+| Q | automankan seuraava biisi |
+| F / Esc | keskeytä |
+
+| Karaokessa (kaikki paikat) | |
+|---|---|
+| Hiiri tai W / S | ääni ylös ja alas |
+| Välilyönti tai hiiren nappi (pohjassa) | laula; päästä irti ja hengitä |
+| F / Esc | lopeta |
+
+| Titty Twisterin kabinetissa | |
+|---|---|
+| F | ohita suoraan valintaan |
+| E (valinnassa) | jää vielä hetkeksi |
+| F (valinnassa) | kiitä ja lähde |
 
 Tappelun alussa peli pysähtyy: alareunan paneelissa on liikkuminen (napit näppäimistön järjestyksessä, oletuksena W / A S D;
 asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (ohjaus on eri kuin muualla pelissä; yhdistelmät näkyvät ottelun aikana alareunan palkissa), ja tappelu alkaa lyöntinapista (J), jonka jälkeen ROUND 1 ja FIGHT! (`fight.gd` vaihe `ohjeet`).
@@ -73,15 +110,27 @@ asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (oh
 | eteen + K | kiertopotku |
 | K ilmassa | lentopotku |
 
-| Kertausharjoituksessa (kranaatinheitin) | |
+| Kertausharjoituksen ammunnassa | |
 |---|---|
-| E | jatka, toista komento (suuntaaja), anna valittu komento (johtaja), VALMIS (suuntaaja), ohita sarjan cutscene |
+| E | jatka, lataa, laukaise; ohita taulu ja ruotu |
 | Q | kuulosuojaimet päähän / pois |
-| W / S, 1–0 | roolin tai komennon valinta (numerot suoraan) / suuntaajana korotusruuvi |
-| A / D | johtajana valitun luvun muutos: panos ±1, sivuttaissuunnan loppuosa ±10, koro ±10; suuntaajana suuntaruuvi |
-| J / K | johtajana sivuttaissuunnan satojen osa ±1 (12-20 → 13-20); suuntaajana kallistus (sivukupla) |
-| Hiiri (suuntaaja) | 1 vedä suuntaimen nuppeja (SATOJA, TARKKA, KORO) ympyrää, kunnes luvut ovat käskyn mukaiset; 2 vedä sivu- ja korokampea ympyrää (60 piirua / kierros), kunnes ristikko ja apukeppi ovat laatan keskustasta yhtä kaukana; 3 kuplat; VALMIS-painike. Rulla nupin tai kammen päällä hienosäätää, Shift hidastaa |
-| Shift | tarkka säätö (±1, ruuvit hitaasti) |
+| Nuolet / WASD | tähtää (Shift hitaasti) |
+| Välilyönti (pidä) | pidätä hengitystä |
+| F / Esc | lopeta |
+
+| Sulkeisissa | |
+|---|---|
+| E | ASENTO ja OSASTO – SEIS |
+| Välilyönti | LEPO |
+| ← / → | KÄÄNNÖS VASEMPAAN / OIKEAAN – PÄIN |
+| ↓ | TÄYSKÄÄNNÖS VASEMPAAN – PÄIN |
+| ↑ | TAHDISSA – MARS |
+| Ohjelma 2: → / ↑ | OJENNUS tai KATSE OIKEAAN / KATSE ETEEN – PÄIN |
+| Ohjelma 2: ↓ / ← | LAKKI – PÄÄSTÄ ja PÄÄHÄN / RUKOILKAAMME ja AAMEN |
+| Ohjelma 3: ↑ / → / ↓ / ← | ETEEN – VIE / OLALLE – VIE / SELKÄÄN – VIE / KAKS |
+| Ohjelma 4: ← / → | KAARTO VASEMPAAN / OIKEAAN – MARS |
+| Ohjelma 4: ↑ / ↓ | JUOKSUUN – MARS ja ETEEN – PÄIN / KÄYNTIIN – MARS |
+| Ohjelma 5: ↑ / ↓ | muodot ja JÄRJESTY / POISTU |
 | Välilyönti pohjassa | kiikari (johtaja) |
 | Esc | ohita sarjan cutscene; muulloin lopeta kesken (ei palkintoa) |
 | F | lopeta kesken (ei palkintoa) |
@@ -109,6 +158,54 @@ Peli tallentuu automaattisesti (päävalikon **Jatka peliä**). Lisäksi on viis
 jatkuu automaattitallennuksena; oma paikka muuttuu vain, kun siihen tallennetaan uudelleen. Tiedostot:
 `user://normipaiva.cfg` (automaattinen) ja `user://tallennus_1.cfg` … `_5.cfg`. Testi: `tools/testit/aja.sh scene tallennuspaikat`.
 
+**Jatko on kuin tauolta** (V-258, `main.gd` "Tallennuksen jatko"). Tallennukseen menee pelaajan paikka (osio `paikka`):
+maailma (mökin piha, Vaalan mopomatka, Kajaani, retki tai Pitkä Taneli), sisätila, kohta ja suunta, kamera, jalan vai mopon
+selässä, mopon paikka ja mopomatkan kartta, suunta ja Vaalan tila. Lisäksi päivän tilanne (osio `tilanne`, vain samana päivänä):
+kädessä kannettava (myös Kallen kuorma, pino päivittyy), nuotio, savustin, saunan ja paljun tuli ja lämpö, paljun vesi, pumppu
+ja letku, tiskit, takka ja radio tasoineen, saalis, makkara, humalan huippu ja yön kahvit, puremahaava ja väsymys, kyydissä
+oleva (Santtu tai Helena), juna- ja bussilippu, laiturin ja rännin korjaus, nurmikko, juoksukaljojen kauppias perässä
+(paikka ja etumatka), Walkmanin kasetti ja kohta, perinnän ajastin, päivän rajat (esim. työkkäri, pajatso, kirjan sivu),
+rikososien päivän tila (Helenan vierailu, kämpän nojatuoli ja jääkaappi, Hakan kuulutus, autovarkauden kaappaukset) sekä
+Vaalan matkan ratsia (paikka tiellä ja vaihe) ja tutka (Roivainen tien reunassa tai asemalla). Kaljakassi näkyy myös
+sisätilan kävelijällä kuten tallennettaessa.
+Rahat, kello, mittarit, päivän hommat, mökin yöputki ja tarinat tallentuivat jo ennestään; nyt myös legendat, korkit ja
+loppujen kokoelma. Paikka kirjataan tallennushetkeltä, kun pelaajalla on ohjaus; muuten (esim. välianimaation lopussa,
+keskustelussa) peli tallentaa uudelleen ensimmäisellä vapaalla hetkellä, joten paikka, kello ja rahat ovat samalta hetkeltä.
+Kesken jäänyt minipeli ei palaa jatkettaessa, joten sen alkaessa käytetyt päivän rajat (esim. ammunta, megamanta) ja maksu
+(bingo, megamanta) kirjoitetaan tallennukseen viimeisen vapaan hetken arvoina (`main.gd _minipeli_kesken`, `MINIPELI_RAJAT`).
+Jatkettaessa paikka ja tilanne rakennetaan uudelleen: päivän kaljat, kertakirjaukset ja tilanteen muuttujat ensin, sitten
+paikka ja sisätila, sitten näkyvät osat. Vaala tai Kajaani rakennetaan pääsäikeessä vaihe kerrallaan latausruudun tai
+päävalikon takana ("Ladataan…" piirtyy vaiheiden välissä), Vaalassa myös turnajaiskentän paikka (`rikos/turnajaiset.gd
+esirakenna`), jonka haku muuten jumittaisi ruudun noin 12 s heti latauksen jälkeen. Mitattu (ennakkovalikko, M1 Pro,
+2026-12-13): Vaalan jatko latautuu noin 45 s, pisin jumi 3,6 s (ennen 14 s); Kajaanin noin 27 s, pisin jumi 5,1 s (ennen
+7,6–7,9 s); V-670. Kello ja muu peli seisovat sen ajan. Alkuteksti näkyy vain uudessa pelissä, ja päivän hommat ja yöputki
+säilyvät aina.
+
+**Kesken oleva toiminta alkaa alusta.** Keskustelu, välianimaatio (taksi-, juna- ja bussimatka, mopomatkan rajan kohtaus),
+minipeli, valikko ja päivän loppu eivät palaa: paikaksi jää viimeisin vapaa hetki ennen niitä (pelaajalla oli ohjaus), ja
+kello on tallennushetken. Kesken jäänyt maksettu matka (ikkuna suljettu kyydissä) ei vie rahoja: käytetty juna- tai
+bussilippu palaa ja taksin tai Kajaanin-bussin maksu hyvitetään (`_matka_kesken`; Pitkän Tanelin taksin maksu vain, kun sen
+kyyti on käynnissä). Mökin pihalla pysähtynyt tai tulossa oleva kauppa-auto tai kirjastoauto saa tulla jatkossa uudelleen
+samana päivänä (kirjastoauto vain, ellei siinä ehditty asioida). Minipelin maksu ja päivän raja jäävät
+sen sijaan käytetyiksi, koska peli tallentaa ne tarkoituksella minipelin alkaessa, ja keskustelun ostokset ja palkkiot
+pysyvät. Sisätila (kaupat, Siitari ja hotelli, apteekki, urheilutalo, Vaalan asema, mökin tupa, kämppä, Kajaanin sisätilat,
+Pitkä Taneli) avataan uudelleen kuten ovelta, ja kävelijä siirretään tallennettuun kohtaan; sisätilan henkilöt, jonot ja
+puheet alkavat alusta. Kaupan kori ja maksu säilyvät (maksetut tavarat tulevat mukaan ulos tultaessa). Mopomatka jatkuu
+tallennetusta kohdasta pysähtyneenä (vauhti nolla, liikenne arvotaan uudelleen; ratsia ja tutka pysyvät, kesken jäänyt
+puhalluskoe tai tutkan pysäytys alkaa alusta ja jo maksettu sakko ei toistu). Retkellä kohde avautuu
+ilman uutta matka-aikaa ja paluu vie lähtöpaikkaan. Kajaanissa Vaalan puoli odottaa kuten junalla lähdettäessä (mopo jää
+paikalleen, paluujuna tai -bussi jatkaa siitä). Kaisuan traktorin tai puimurin ratista jatketaan jalan koneen vierestä,
+ja kone on siinä, mihin se jäi. Lomamiesten baretin paikka arvotaan uudelleen.
+
+**Vanha tallennus** ilman paikkaa jatkuu kotoa: Paapelin pihasta ("Jatkat Paapelista.") tai luvusta 6 kämpästä, kun se on
+koti ("Jatkat kämpästä"). Samoin, jos tallennettua paikkaa ei voi palauttaa (tarkistus ennen muutoksia).
+
+**Aloita päivä alusta** (taukovalikko) lataa päivän aamun tallennuksen. Uuden päivän ensimmäisellä vapaalla hetkellä
+(herätys valmis) koko tallennus otetaan talteen pakattuna (osio `aamu`, kulkee myös tallennuspaikkoihin), ja valinta jatkaa
+siitä kuten tallennuspaikan lataus: kello, paikka, kaljat ja tilanne ovat aamun. Ilman aamun tallennusta (vanha tallennus)
+valinta jatkaa kotoa. **Päävalikkoon** tallentaa ensin, joten päävalikon "Jatka peliä" jatkaa siitä. Testi:
+`GODOT_AIKARAJA=2400 tools/testit/aja.sh scene tallennus_jatko`.
+
 ## Puhelin ja tabletti (selainversio)
 
 Kosketusnäytöllä peliin tulevat ruudulle omat ohjaimet (`scripts/touch_controls.gd`, autoload `Touch`).
@@ -117,10 +214,10 @@ Napit syöttävät samat näppäinpainallukset kuin näppäimistö, joten kaikki
 | Kosketus | |
 |---|---|
 | Vasen puoli | tatti ilmestyy sormen kohdalle: polje/kävele ja ohjaa, reunaan asti = spurtti/juoksu |
-| Oikea puoli, veto | kamera (metsästyksessä ja droonilla tähtäys) |
+| Oikea puoli, veto | kamera (metsästyksessä ja RC-helikopterilla tähtäys) |
 | Toiminto / Mopo / Hyppy-Jarru / Syö | E / F / välilyönti / T |
 | Oikea reuna | Valikko (Esc), Kartta, Reppu, Kello, Kamera (V) |
-| Minipeleissä | omat napit: tappelu Lyö/Potkaise/Erikois, pingis Lyönti/Smash, drooni Kuva/Alas/Kotiin, metsästys Tähtää |
+| Minipeleissä | omat napit: tappelu Lyö/Potkaise/Erikois, pingis Lyönti/Smash, RC-helikopteri Kuva/Alas/Kotiin, metsästys Tähtää |
 | Valikot, kartta, sahaus ym. | napautus toimii hiiren klikkauksena |
 
 Työpöydällä ohjaimia voi kokeilla käynnistämällä pelin `godot --path . -- --touch`.
@@ -131,7 +228,7 @@ Työpöydällä ohjaimia voi kokeilla käynnistämällä pelin `godot --path . -
 
 ## Huijauskoodit
 
-Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun, `rahaa` antaa 20 €, `sota` vie varuskunnan heitinpaikalle ja käynnistää kranaatinheittimen kertausharjoituksen heti (myös mökin sisältä; hahmo jää heitinpaikalle, paluu bussipysäkiltä; ei kello-, päivä- eikä humalarajaa; testi `scene sotakoodi`). Selainversiossa osoite ajaa koodin ilman näppäimistöä: `<sivu>/normipaiva-vaala/vaala` ja `/rahaa` ohjautuvat `404.html`:n kautta osoitteeseen `?koodi=<koodi>`, ja koodi ajetaan, kun pelaaja on ulkona (toimii puhelimella; testi `scene urlkoodi`).
+Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun ja avaa mopon (tarinan näytös 2, #160), `rahaa` antaa 20 mk, `sota` vie varuskunnan ampumaradalle ja käynnistää kertausharjoituksen ammunnan heti (myös mökin sisältä; hahmo jää ampumapaikalle, paluu bussipysäkiltä; ei kello-, päivä- eikä humalarajaa; testi `scene sotakoodi`). Selainversiossa osoite ajaa koodin ilman näppäimistöä: `<sivu>/normipaiva-vaala/vaala` ja `/rahaa` ohjautuvat `404.html`:n kautta osoitteeseen `?koodi=<koodi>`, ja koodi ajetaan, kun pelaaja on ulkona (toimii puhelimella; testi `scene urlkoodi`).
 
 Polku `/sota` on eri asia kuin näppäinkoodi: se avaa pelkän kertausharjoituksen esittelynä. Pelimaailmaa ei rakenneta
 (sivu aukeaa heti harjoitukseen) eikä peliä tallenneta, joten linkki ei siirrä pelaajan omaa tallennusta minnekään.

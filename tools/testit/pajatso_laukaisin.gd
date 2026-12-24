@@ -22,7 +22,6 @@ func _ready() -> void:
 		g._root.queue_redraw()
 		for i in 3:
 			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(out.path_join(st[0] + ".png"))
+		await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(st[0] + ".png"))
 		print("kuva ", st[0])
 	get_tree().quit()

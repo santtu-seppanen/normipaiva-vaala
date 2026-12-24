@@ -8,25 +8,29 @@ extends Control
 ## "Riskit": kuudes välilehti, huumekaupan riskit (main.gd _rikos_riskit: velka, kyttävihjeet, epäluulo, olo...).
 ## "Reppu": viides välilehti, jonka sivut piirtää lapsi inventory.gd. R avaa vihkon reppusivulta, O päiväkirjan sivulta
 ## (viimeksi katsotulta); jo auki ollessa R / O vaihtaa sivua ja saman sivun näppäin sulkee. Vihko, tauko ja Esc ovat tässä.
-## Mikään ei paljastu etukäteen. Peli on tauolla auki ollessa. Hiiri: välilehdet ja rulla, näppäimet 1–7, Esc / O sulkee.
+## Mikään ei paljastu etukäteen. Peli on tauolla auki ollessa. Hiiri: välilehdet ja rulla, näppäimet 1–6, Esc / O sulkee.
 
 const MG := preload("res://scripts/mg_draw.gd")
 const Korkit := preload("res://scripts/korkit.gd")
+const KorkkiKuva := preload("res://scripts/korkki_kuva.gd")
 const INK := Color(0.14, 0.17, 0.4)
 const TABS := [["tarina", "Tarina", Color(0.85, 0.35, 0.25)], ["tehtavat", "Tehtävät", Color(0.25, 0.55, 0.75)],
-	["loput", "Loput", Color(0.9, 0.7, 0.15)], ["jemmat", "Jemmat", Color(0.3, 0.6, 0.3)],
+	["loput", "Loput", Color(0.9, 0.7, 0.15)],
 	["korkit", "Korkit", Color(0.75, 0.5, 0.2)], ["reppu", "Reppu", Color(0.5, 0.3, 0.7)],
 	["riskit", "Riskit", Color(0.6, 0.15, 0.15)]]
 const INV_TABS := ["reppu"]  # reppusivun piirtää inventory.gd
 
 var game: Node
-var _links: Array = []  # [Rect2, tehtävän id] "Näytä kartalla" -linkit, piirretty tällä ruudulla
+var _zoom_cap := ""  # korkkikansiossa suurennettu korkki ("merkki:taso"), tyhjä = ei suurennosta
+var _links: Array = []  # [Rect2, id] korkkisivun linkit (korkki:… ja jemman piilotus), piirretty tällä ruudulla
 
 var _tab := "tarina"
 var _last_tab := "tarina"  # viimeksi katsottu päiväkirjan (ei repun) sivu, jonka O avaa
 var _data := {}
 var _book := Rect2()
 var _scroll := 0.0
+var _alkuun := true  # Tarina-sivu avautuu nykyisen luvun kohdalta (_draw_story laskee vierityksen, kun kirjan koko tiedetään)
+var _lisaa := false  # sivulla on vielä vieritettävää alaspäin (rulla ei vie tyhjälle sivulle)
 var _hand: SystemFont
 var _hover_tab := -1
 var _keys: Control  # näppäinohjeet hattuina alareunassa (hint_bar.gd)
@@ -61,7 +65,8 @@ func toggle() -> void:
 		size = get_viewport_rect().size
 		_data = game.journal_data() if game != null else {}
 		_scroll = 0.0
-		Sfx.play("cloth", -8.0, 0.9)
+		_alkuun = true
+		Sfx.play("paperi", -4.0)
 	game._inventory.show_page(visible and _tab in INV_TABS, _tab)
 	_update_keys()
 	queue_redraw()
@@ -71,16 +76,16 @@ func _update_keys() -> void:
 	if not visible:
 		_keys.set_text("")
 	elif _tab in INV_TABS:
-		_keys.set_text("[Klikkaus] syö tai juo evästä (T)   [1–7] tai [←][→] välilehdet   %s päiväkirja   %s sulje"
+		_keys.set_text("[Klikkaus] syö tai juo evästä (T)   [←][→] välilehdet   %s päiväkirja   %s sulje"
 			% [Settings.cap("journal"), Settings.cap("inventory", "Esc")])
 	else:
-		_keys.set_text("[1–7] tai [←][→] välilehdet   [Rulla] selaa   %s reppu   %s sulje"
+		_keys.set_text("[←][→] välilehdet   [Rulla] selaa   %s reppu   %s sulje"
 			% [Settings.cap("inventory"), Settings.cap("journal", "Esc")])
 
 
 func _process(_d: float) -> void:
 	var open_ok := visible or not (get_tree().paused or CamCtl.typing)
-	if visible and Input.is_key_pressed(KEY_ESCAPE):
+	if visible and (Input.is_key_pressed(KEY_ESCAPE) or Input.is_action_just_pressed("bell")):  # Q sulkee kuten muutkin valikot
 		toggle()
 	elif Input.is_action_just_pressed("inventory") and open_ok:
 		if visible and _tab == "reppu":
@@ -129,20 +134,26 @@ func _gui_input(event: InputEvent) -> void:
 				if _tab in INV_TABS:
 					game._inventory._gui_input(event)
 				if _tab == "korkit":
+					if _zoom_cap != "":
+						_zoom_cap = ""  # suurennos kiinni mistä tahansa
+						Sfx.play("paperi", -8.0)
+						queue_redraw()
+						accept_event()
+						return
 					for l in _links:
 						if (l[0] as Rect2).has_point(event.position):
-							Sfx.play("cloth", -8.0, 1.2)
-							game.korkit.piilossa = not game.korkit.piilossa
-							_data["korkit_piilossa"] = game.korkit.piilossa
+							if String(l[1]).begins_with("korkki:"):
+								_zoom_cap = String(l[1]).trim_prefix("korkki:")
+								Sfx.play("coin", -10.0, 1.6)
+							else:
+								Sfx.play("paperi", -6.0)
+								game.korkit.piilossa = not game.korkit.piilossa
+								_data["korkit_piilossa"] = game.korkit.piilossa
 							queue_redraw()
-				if _tab == "tehtavat":
-					for l in _links:
-						if (l[0] as Rect2).has_point(event.position):
-							Sfx.play("pickup", -10.0, 1.3)
-							game.show_quest_on_map(l[1])
 							break
 			MOUSE_BUTTON_WHEEL_DOWN:
-				_scroll += 40.0
+				if _lisaa:
+					_scroll += 40.0
 				queue_redraw()
 			MOUSE_BUTTON_WHEEL_UP:
 				_scroll = maxf(0.0, _scroll - 40.0)
@@ -159,12 +170,14 @@ func _tab_index() -> int:
 
 func _set_tab(t: String) -> void:
 	_tab = t
+	_zoom_cap = ""
 	if not t in INV_TABS:
 		_last_tab = t
 	game._inventory.show_page(visible and t in INV_TABS, t)
 	_update_keys()
 	_scroll = 0.0
-	Sfx.play("cloth", -12.0, 1.4)
+	_alkuun = true
+	Sfx.play("paperi", -6.0)
 	queue_redraw()
 
 
@@ -180,6 +193,7 @@ func _draw() -> void:
 	if not visible:
 		return
 	_book = MG.notebook_rect(size)
+	_lisaa = false
 	MG.notebook(self, _book)
 	# Välilehdet oikeassa reunassa.
 	for i in TABS.size():
@@ -196,8 +210,6 @@ func _draw() -> void:
 			_draw_side()
 		"loput":
 			_draw_endings()
-		"jemmat":
-			_draw_stashes()
 		"riskit":
 			_draw_risks()
 		"korkit":
@@ -217,38 +229,54 @@ func _draw_caps() -> void:
 	if owned.has("mmkorkki"):
 		# Kansilehti: kultainen MM-korkki (1995) vasemman sivun yläkulmassa.
 		var gc := _page(false).position + Vector2(_page(false).size.x - 70, 40)
-		_cap(gc, 26.0, Color(0.95, 0.75, 0.2), "MM 95", "tavallinen")
+		_cap(gc, 28.0, "mmkorkki")
+		_links.append([Rect2(gc - Vector2(32, 32), Vector2(64, 64)), "korkki:mmkorkki"])
 		_star(gc + Vector2(30, -18), 9.0, Color(1.0, 0.85, 0.3))
-	var hints := {"tavallinen": "kaupasta", "juhla": "vain juhannuksena", "virhe": "tosi harvinainen"}
+	var hints := {"tavallinen": "kaupasta", "juhla": "juhannuksena", "virhe": "harvinainen"}
+	var heads := {"tavallinen": "tavallinen", "juhla": "juhannus", "virhe": "virhepainos"}
+	# Merkki riviinsä: nimi vasemmalla, kolme tasoa vierekkäin; sarakkeiden otsikot ylhäällä. Rivikorkeus jaetaan sivun
+	# mukaan (kaljoja on yhdeksän), ja korkki on vähintään n. 40 px.
+	var most := 0
+	for laji in ["kalja", "limu"]:
+		most = maxi(most, Korkit.BRANDS.keys().filter(func(q): return Korkit.BRANDS[q].laji == laji).size())
+	var top := 104.0
+	var rh := minf(80.0, (_page(false).size.y - top - 34.0) / most)
+	var cr := minf(28.0, rh * 0.4)
 	for side in 2:
 		var pg := _page(side == 1)
 		var laji := "kalja" if side == 0 else "limu"
-		draw_string(_hand, pg.position + Vector2(54, 48), "Kaljakorkit" if side == 0 else "Limukorkit",
+		draw_string(_hand, pg.position + Vector2(40, 44), "Kaljakorkit" if side == 0 else "Limukorkit",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.45, 0.12, 0.08))
-		var y := pg.position.y + 70.0
+		var cx := func(i: int) -> float: return pg.position.x + 236.0 + i * minf(90.0, (pg.size.x - 290.0) / 2.0)
+		for i in Korkit.TASOT.size():
+			var t: String = Korkit.TASOT[i]
+			draw_string(_hand, Vector2(cx.call(i) - 44, pg.position.y + 74), heads[t], HORIZONTAL_ALIGNMENT_CENTER, 88, 13, INK)
+			draw_string(_hand, Vector2(cx.call(i) - 44, pg.position.y + 89), hints[t], HORIZONTAL_ALIGNMENT_CENTER, 88, 11,
+				Color(0.45, 0.45, 0.5))
+		var y := pg.position.y + top + rh / 2.0
 		for b in Korkit.BRANDS:
 			var br: Dictionary = Korkit.BRANDS[b]
 			if br.laji != laji:
 				continue
-			draw_string(_hand, Vector2(pg.position.x + 54, y + 22), br.nimi, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
+			draw_string(_hand, Vector2(pg.position.x + 40, y + 6), br.nimi, HORIZONTAL_ALIGNMENT_LEFT, 150, 17, INK)
 			var full := true
 			for i in Korkit.TASOT.size():
 				var t: String = Korkit.TASOT[i]
-				var c := Vector2(pg.position.x + 92 + i * ((pg.size.x - 140) / 3.0), y + 78)
+				var c := Vector2(cx.call(i), y)
 				var n := int(owned.get("%s:%s" % [b, t], 0))
 				if n > 0:
-					_cap(c, 30.0, br.vari, br.nimi, t)
+					_cap(c, cr, "%s:%s" % [b, t])
+					_links.append([Rect2(c - Vector2(cr, cr) * 1.15, Vector2(cr, cr) * 2.3), "korkki:%s:%s" % [b, t]])
 					if n > 1:
-						draw_string(ThemeDB.fallback_font, c + Vector2(24, 30), "×%d" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
+						draw_string(ThemeDB.fallback_font, c + Vector2(cr * 0.9, cr), "×%d" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
 				else:
 					full = false
-					_dashed_circle(c, 30.0, Color(0.5, 0.5, 0.5, 0.7))
-					draw_string(_hand, c + Vector2(-60, 50), hints[t], HORIZONTAL_ALIGNMENT_CENTER, 120, 12, Color(0.45, 0.45, 0.5))
-				if n > 0:
-					draw_string(_hand, c + Vector2(-40, 50), Korkit.TASO_NIMI[t], HORIZONTAL_ALIGNMENT_CENTER, 80, 12, INK)
+					_dashed_circle(c, cr * 0.95, Color(0.5, 0.5, 0.5, 0.7))
 			if full:
-				_star(Vector2(pg.end.x - 40, y + 16), 12.0, Color(0.95, 0.75, 0.15))
-			y += 140.0
+				_star(Vector2(pg.end.x - 26, y), 10.0, Color(0.95, 0.75, 0.15))
+			y += rh
+	if _zoom_cap != "":
+		_draw_cap_zoom(owned)
 
 
 func _dashed_circle(c: Vector2, r: float, col: Color) -> void:
@@ -257,33 +285,28 @@ func _dashed_circle(c: Vector2, r: float, col: Color) -> void:
 			draw_arc(c, r, i * TAU / 24.0, (i + 1) * TAU / 24.0, 4, col, 2.0)
 
 
-## Kruunukorkki: varjo, rihlareuna (21 hammasta), sävytys (vaalea yläreuna, tumma alareuna), kiilto ja logo.
-## Kesäkorkissa kultainen aurinkorengas, virhepainoksessa logo ylösalaisin ja väärän värinen.
-func _cap(c: Vector2, r: float, col: Color, logo: String, taso: String) -> void:
-	draw_circle(c + Vector2(3, 4), r + 2, Color(0, 0, 0, 0.25))
-	var pts := PackedVector2Array()
-	for i in 42:
-		var a := i * TAU / 42.0
-		pts.append(c + Vector2(cos(a), sin(a)) * (r + (3.0 if i % 2 == 0 else 0.0)))
-	draw_colored_polygon(pts, col.darkened(0.35))
-	draw_polyline(pts + PackedVector2Array([pts[0]]), col.darkened(0.6), 1.2, true)
-	draw_circle(c, r - 2, col)
-	draw_arc(c, r - 4, PI * 1.1, PI * 1.9, 16, col.lightened(0.45), 3.0, true)  # yläreunan valo
-	draw_arc(c, r - 4, PI * 0.1, PI * 0.9, 16, col.darkened(0.3), 3.0, true)  # alareunan varjo
-	draw_circle(c + Vector2(-r * 0.35, -r * 0.4), r * 0.18, Color(1, 1, 1, 0.35))  # metallin kiilto
-	if taso == "juhla":
-		for i in 12:
-			var a := i * TAU / 12.0
-			draw_line(c + Vector2(cos(a), sin(a)) * (r * 0.74), c + Vector2(cos(a), sin(a)) * (r * 0.9), Color(1.0, 0.85, 0.2), 2.0)
-	var f := ThemeDB.fallback_font
-	var txt := logo.left(6 if taso != "juhla" else 5).to_upper()
-	var tc := Color(1.0, 0.95, 0.85) if taso != "virhe" else Color(0.3, 0.9, 0.4)
-	if taso == "virhe":
-		draw_set_transform(c, PI, Vector2.ONE)
-		draw_string(f, Vector2(-r * 0.8, 5), txt, HORIZONTAL_ALIGNMENT_CENTER, r * 1.6, 12, tc)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	else:
-		draw_string(f, c + Vector2(-r * 0.8, 5), txt, HORIZONTAL_ALIGNMENT_CENTER, r * 1.6, 12, tc)
+## Kruunukorkki (korkki_kuva.gd: rihlahelma, maalattu kansi, kaaritekstit, tunnus, kiilto ja kulumat).
+func _cap(c: Vector2, r: float, key: String) -> void:
+	KorkkiKuva.draw_cap(self, c, r, key)
+
+
+## Suurennettu korkki kirjan päällä: iso kuva, nimi, taso ja montako on (klikkaus sulkee).
+func _draw_cap_zoom(owned: Dictionary) -> void:
+	draw_rect(_book, Color(0.05, 0.04, 0.03, 0.55))
+	var c := _book.get_center() + Vector2(0, -20)
+	var r := minf(_book.size.y * 0.3, 170.0)
+	draw_circle(c, r * 1.35, Color(0.96, 0.92, 0.82))
+	draw_arc(c, r * 1.35, 0, TAU, 64, Color(0.45, 0.35, 0.25), 3.0, true)
+	_cap(c, r, _zoom_cap)
+	var nimi := "Kultainen MM-korkki 1995" if _zoom_cap == "mmkorkki" else Korkit.nimi(_zoom_cap)
+	var n := int(owned.get(_zoom_cap, 0))
+	var line := nimi + ("   ×%d" % n if n > 1 else "")
+	var f := _hand
+	var w := f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	draw_string(f, Vector2(c.x - w / 2.0, c.y + r * 1.35 + 40), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.96, 0.86))
+	var hint := "(klikkaa sulkeaksesi)"
+	var hw := f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	draw_string(f, Vector2(c.x - hw / 2.0, c.y + r * 1.35 + 64), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.9, 0.86, 0.78))
 
 
 ## Kirjoittaa rivejä sivuille: vasen sivu ensin, sitten oikea. Palauttaa false, kun tila loppui.
@@ -311,6 +334,7 @@ class Writer:
 			if pi < pages.size():
 				y = pages[pi].position.y + 52
 		if pi >= pages.size():
+			j._lisaa = true
 			return false
 		var pg: Rect2 = pages[pi]
 		var f: Font = font if font != null else ThemeDB.fallback_font
@@ -336,16 +360,42 @@ func _wrap(text: String, size: int, width: float, font: Font) -> PackedStringArr
 	return out
 
 
+## Luvun rivin teksti päivineen.
+func _vaihe_rivit(row: Array, width: float) -> PackedStringArray:
+	return _wrap(String(row[0]) + (("  (päivä %d)" % row[2]) if row.size() > 2 and row[2] > 0 else ""), 19, width - 30, _hand)
+
+
+## Vieritys, jolla ensimmäinen kesken oleva luku on vasemman sivun yläreunassa. Pelitesti 24.12.2026: luvussa 8 sinne oli yli
+## 40 rullan askelta. Aiemmat luvut saa rullaamalla ylös.
+func _nykyinen_luku(width: float) -> float:
+	var y := 0.0
+	var nyt: String = _data.get("kesken", "")
+	for ch in _data.get("chapters", []):
+		if String(ch.title) == nyt or (nyt == "" and not ch.done):
+			return y
+		y += 36.0 + 12.0
+		for row in ch.rows:
+			y += 30.0 * _vaihe_rivit(row, width).size()
+	return 0.0  # kaikki tehty: alusta
+
+
 func _draw_story() -> void:
-	var wr := Writer.new(self, [_page(false), _page(true)], _scroll)
 	var width := _page(false).size.x - 90
+	if _alkuun:
+		_alkuun = false
+		_scroll = _nykyinen_luku(width)
+	var wr := Writer.new(self, [_page(false), _page(true)], 0.0)
+	if _data.get("tarina_rivi", "") != "":  # näytös, kesken oleva luku ja Santun luottamus (quests.gd build, #157)
+		# Sama rivinkorkeus kuin lukujen otsikoilla (36): pohjaviiva osuu paperin viivalle, ei tekstin läpi. Rivi pysyy
+		# paikallaan vierittäessä.
+		wr.line(_data.tarina_rivi, 18, Color(0.5, 0.45, 0.4), 0.0, 36.0, _hand)
+		wr.line("", 10, INK, 0.0, 6.0)
+	wr.skip = _scroll
 	for ch in _data.get("chapters", []):
 		if not wr.line(ch.title + ("  ✔" if ch.done else ""), 22, Color(0.45, 0.12, 0.08), 0.0, 36.0):
 			return
-		var narrow := 0.0
 		for row in ch.rows:
-			var day_note := ("  (päivä %d)" % row[2]) if row.size() > 2 and row[2] > 0 else ""
-			var lines := _wrap(String(row[0]) + day_note, 19, width - 30 - narrow, _hand)
+			var lines := _vaihe_rivit(row, width)
 			for k in lines.size():
 				var mark := ("✔ " if row[1] else "• ") if k == 0 else "   "
 				if not wr.line(mark + lines[k], 19, Color(0.2, 0.45, 0.2) if row[1] else INK, 16.0, 30.0, _hand):
@@ -376,17 +426,6 @@ func _draw_side() -> void:
 		for l in _wrap(String(q.text), 17, width - 20, _hand):
 			if not wr.line(l, 17, INK, 14.0, 26.0, _hand):
 				return
-		if q.get("spot", false):
-			# Lyijykynällä tekstin alle: klikkaus asettaa kompassin (main.gd show_quest_on_map).
-			if not wr.line("", 16, INK, 14.0, 26.0):
-				return
-			if wr.last.size.x > 0.0:
-				var lt := "→ näytä kartalla"
-				var lw := _hand.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-				var lr := Rect2(wr.last.position + Vector2(-4, 2), Vector2(lw + 8, wr.last.size.y - 2))
-				draw_string(_hand, Vector2(wr.last.position.x, wr.last.end.y - 8), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.18, 0.12))
-				draw_line(Vector2(wr.last.position.x, wr.last.end.y - 5), Vector2(wr.last.position.x + lw, wr.last.end.y - 5), Color(0.6, 0.18, 0.12, 0.6), 1.0)
-				_links.append([lr, q.id])
 		wr.line("", 10, INK, 0.0, 10.0)
 
 
@@ -397,7 +436,7 @@ func _draw_endings() -> void:
 	var lo: Dictionary = _data.get("loput", {})
 	var lp := _page(false)
 	var x0 := lp.position.x + 54
-	draw_string(font, Vector2(x0, lp.position.y + 70), "Onnelliset loput", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, red)
+	draw_string(font, Vector2(x0, lp.position.y + 70), "Loput", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, red)
 	draw_string(font, Vector2(x0, lp.position.y + 124), "%d / %d" % [lo.get("distinct", 0), lo.get("max", 0)], HORIZONTAL_ALIGNMENT_LEFT,
 		-1, 48, Color(0.85, 0.55, 0.05))
 	draw_string(_hand, Vector2(x0 + 140, lp.position.y + 118), "kertaa yhteensä %d" % lo.get("total", 0), HORIZONTAL_ALIGNMENT_LEFT,
@@ -411,8 +450,9 @@ func _draw_endings() -> void:
 	var he: Dictionary = _data.get("hetket", {})
 	var rp := _page(true)
 	var rx := rp.position.x + 54
-	draw_string(font, Vector2(rx, rp.position.y + 70 - _scroll), "Legendaariset hetket  %d / %d" % [he.get("distinct", 0), he.get("max", 0)],
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 22, red)
+	if _scroll < 40.0:  # vieritettynä otsikko ei nouse kirjan kannen päälle
+		draw_string(font, Vector2(rx, rp.position.y + 70 - _scroll), "Legendaariset hetket  %d / %d" % [he.get("distinct", 0), he.get("max", 0)],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, red)
 	var mx: int = he.get("max", 0)
 	for i in mx:
 		var c := Vector2(rx + 10 + (i % 10) * 30, rp.position.y + 92 + (i / 10) * 28 - _scroll)
@@ -420,10 +460,13 @@ func _draw_endings() -> void:
 			_star(c, 10.0, Color(1.0, 0.8, 0.15) if i < he.get("distinct", 0) else Color(0.8, 0.78, 0.72))
 	var hl: Array = he.get("list", [])
 	var hw := (rp.size.x - 80) / 2.0
-	var top := rp.position.y + 150 - _scroll
+	var top := rp.position.y + 92 + ceili(mx / 10.0) * 28 - _scroll  # kortit tähtirivien alle
 	for i in hl.size():
 		var r := Rect2(Vector2(rp.position.x + 52 + (i % 2) * (hw + 10), top + (i / 2) * 86), Vector2(hw, 78))
-		if r.end.y > rp.end.y - 6 or r.position.y < rp.position.y:
+		if r.end.y > rp.end.y - 6:
+			_lisaa = true
+			continue
+		if r.position.y < rp.position.y:
 			continue
 		_ending_card(r, hl[i])
 
@@ -452,73 +495,17 @@ func _ending_card(r: Rect2, it) -> void:
 	var fs := 16
 	while fs > 11 and font.get_string_size(it.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > r.size.x - 40:
 		fs -= 1  # pitkä nimi pienemmällä, ettei katkea
-	draw_string(font, r.position + Vector2(34, 26), it.name, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 40, fs, Color(0.35, 0.15, 0.05))
-	draw_string(_hand, r.position + Vector2(12, 50), "× %d" % it.count, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.2, 0.45, 0.2))
-	draw_string(_hand, r.position + Vector2(70, 50), ("ekan kerran päivänä %d" % it.day) if it.day > 0 else "", HORIZONTAL_ALIGNMENT_LEFT,
-		r.size.x - 76, 14, Color(0.45, 0.4, 0.35))
-	draw_string(_hand, r.position + Vector2(12, 68), it.desc, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, 12, INK)
-
-
-## Jemmat: kotijemma tavoitteeseen nähden, ulkojemmat ja yhteensä vasemmalla, löydetyt jemmapaikat palkkeineen
-## oikealla (kalja / tila ja riski).
-func _draw_stashes() -> void:
-	var s: Dictionary = _data.get("stashes", {})
-	var lp := _page(false)
-	var font := ThemeDB.fallback_font
-	var x0 := lp.position.x + 54
-	var red := Color(0.45, 0.12, 0.08)
-	draw_string(font, Vector2(x0, lp.position.y + 70), "Kotijemma", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, red)
-	var home: int = s.get("home", 0)
-	var goal: int = s.get("goal", 24)
-	draw_string(font, Vector2(x0, lp.position.y + 128), "%d / %d" % [home, goal], HORIZONTAL_ALIGNMENT_LEFT, -1, 50,
-		Color(0.2, 0.45, 0.2) if home >= goal else Color(0.85, 0.55, 0.05))
-	for i in goal:  # tölkkirivi: täynnä = kalja
-		var c := Vector2(x0 + 6 + (i % 12) * 26, lp.position.y + 152 + (i / 12) * 40)
-		var got := i < home
-		MG.box(self, Rect2(c, Vector2(18, 32)), Color(0.85, 0.7, 0.15) if got else Color(0.85, 0.83, 0.78), 5, 0,
-			Color(0.55, 0.4, 0.1) if got else Color(0.7, 0.68, 0.62), 1)
-		if got:
-			draw_rect(Rect2(c + Vector2(2, 9), Vector2(14, 8)), Color(0.15, 0.3, 0.6))
-	var y := lp.position.y + 262
-	draw_string(font, Vector2(x0, y), "Ulkojemmoissa %d" % s.get("out", 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, red)
-	y += 34
-	draw_string(font, Vector2(x0, y), "Jemmoissa yhteensä %d kaljaa" % (home + int(s.get("out", 0))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, red)
-	y += 34
-	draw_string(_hand, Vector2(x0, y), "Jemmapaikkoja löydetty %d / %d" % [s.get("found", 0), s.get("all", 0)], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
-	y += 40
-	for l in s.get("extra", []):
-		draw_string(_hand, Vector2(x0, y), "• " + str(l), HORIZONTAL_ALIGNMENT_LEFT, lp.size.x - 90, 18, INK)
-		y += 30
-	var note := "Kotijemma täyteen, niin kaverit tulee juhlimaan. Liian täysi kaappi on kuitenkin riski."
-	for l in _wrap(note, 16, lp.size.x - 90, _hand):
-		if y > lp.end.y - 20:
-			break
-		draw_string(_hand, Vector2(x0, y), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.4, 0.35, 0.3))
-		y += 24
-	# Oikea sivu: jemmapaikat.
-	var rp := _page(true)
-	var rows: Array = s.get("rows", [])
-	if rows.is_empty():
-		draw_string(_hand, rp.position + Vector2(54, 80), "Ei vielä yhtään jemmaa. Piilota kalja jonnekin!", HORIZONTAL_ALIGNMENT_LEFT,
-			rp.size.x - 80, 18, INK)
-		return
-	var ry := rp.position.y + 40 - _scroll
-	for r in rows:
-		if ry > rp.end.y - 70:
-			break
-		if ry >= rp.position.y + 10:
-			var title: String = str(r.name)
-			draw_string(font, Vector2(rp.position.x + 54, ry + 20), title, HORIZONTAL_ALIGNMENT_LEFT, rp.size.x - 150, 18,
-				red if r.home else Color(0.2, 0.35, 0.15))
-			draw_string(font, Vector2(rp.position.x + 54, ry + 20), "%d / %d" % [r.n, r.cap], HORIZONTAL_ALIGNMENT_RIGHT, rp.size.x - 80, 18, INK)
-			var bar := Rect2(Vector2(rp.position.x + 54, ry + 28), Vector2(rp.size.x - 80, 12))
-			MG.box(self, bar, Color(0.85, 0.83, 0.78), 6)
-			var f := clampf(float(r.n) / maxf(r.cap, 1.0), 0.0, 1.0)
-			if f > 0.0:
-				MG.box(self, Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), Color(0.85, 0.3, 0.2) if r.warn else Color(0.85, 0.65, 0.15), 6)
-			draw_string(_hand, Vector2(rp.position.x + 54, ry + 60), ("Koti · " if r.home else "Ulkona · ") + str(r.note), HORIZONTAL_ALIGNMENT_LEFT,
-				rp.size.x - 80, 15, Color(0.75, 0.2, 0.15) if r.warn else Color(0.4, 0.38, 0.33))
-		ry += 76
+	draw_string(font, r.position + Vector2(34, 25), it.name, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 40, fs, Color(0.35, 0.15, 0.05))
+	draw_string(_hand, r.position + Vector2(12, 43), "× %d" % it.count, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.2, 0.45, 0.2))
+	var eka := ("ekan kerran päivänä %d" % it.day) if it.day > 0 else ""
+	var es := 14
+	while es > 9 and _hand.get_string_size(eka, HORIZONTAL_ALIGNMENT_LEFT, -1, es).x > r.size.x - 66:
+		es -= 1  # kaksinumeroinen päivä ei katkea ("päivänä 1", kun oli 12)
+	draw_string(_hand, r.position + Vector2(58, 43), eka, HORIZONTAL_ALIGNMENT_LEFT, -1, es, Color(0.45, 0.4, 0.35))
+	var kuvaus := _wrap(it.desc, 12, r.size.x - 22, _hand)
+	for i in mini(kuvaus.size(), 2):
+		draw_string(_hand, r.position + Vector2(12, 58 + i * 14), kuvaus[i] + ("…" if i == 1 and kuvaus.size() > 2 else ""),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
 
 
 ## Riskit-sivu: osiot (main.gd _rikos_riskit) vasemmalta sivulta oikealle; osiolla otsikko, valinnainen mittari 0–1

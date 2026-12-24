@@ -9,6 +9,7 @@ signal finished(pos: Vector3)
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const L := 7.0              # rungon pituus
 const W := 2.4              # leveys
@@ -28,6 +29,8 @@ static var _hull_mat: StandardMaterial3D
 
 var vaala: Object
 var drunk := 0.0
+var _yank := 0.0
+var _yank_t := 4.0
 var start := Transform3D.IDENTITY
 var berths: Array[Transform3D] = []  # kaikki laiturit (myös lähtölaituri): E-laituroituminen mihin tahansa; tyhjä = vain start
 var docked := -1                     # finished-hetkellä laiturin indeksi berths-listassa
@@ -71,13 +74,11 @@ func _ready() -> void:
 	_cam.far = 1500.0
 	add_child(_cam)
 	_cam.current = true
-	_engine = AudioStreamPlayer.new()
-	_engine.stream = Sfx.stream("engine")
-	_engine.bus = "SFX"
-	_engine.volume_db = -8.0
-	_engine.pitch_scale = 0.5
-	add_child(_engine)
+	# Starttimoottori ja V8 käyntiin; tyhjäkäynti häivytetään sen alta esiin.
+	Sfx.play("muskelivene_kaynnistys", -2.0)
+	_engine = Moottori.soitin(self, "vene", -30.0)
 	_engine.play()
+	create_tween().tween_property(_engine, "volume_db", -4.0, 1.2).set_delay(0.8)
 	_build_ui()
 	_apply_pose(0.0)
 	_cam.position = _cam_target()
@@ -384,7 +385,14 @@ func _drive(delta: float) -> void:
 		return
 	var fwd_in := Input.get_axis("back", "forward")
 	var turn_in := Input.get_axis("right", "left")
-	var wob := sin(_t * 0.8) * 0.4 * drunk
+	# Humala: ohjaus vaeltaa (kaksi aaltoa) ja välillä ratti nykäisee, kuten mopolla (mopo.gd _drunk_steer).
+	var dd := clampf(drunk * 1.3, 0.0, 1.0)
+	_yank_t -= delta
+	if _yank_t <= 0.0:
+		_yank_t = randf_range(2.0, 6.0) / (0.4 + dd)
+		_yank = randf_range(0.6, 1.1) * (1.0 if randf() < 0.5 else -1.0) * dd if drunk > 0.3 else 0.0
+	_yank = move_toward(_yank, 0.0, 1.6 * delta)
+	var wob := (sin(_t * 0.8) * 0.6 + sin(_t * 1.9 + 1.1) * 0.4) * 0.6 * dd + _yank
 	var target := fwd_in * (MAX_SPEED if fwd_in > 0.0 else REVERSE_SPEED)
 	var rate := ACCEL if absf(fwd_in) > 0.1 else DRAG
 	if fwd_in > 0.1 and _speed > MAX_SPEED * 0.75:
@@ -436,7 +444,7 @@ func _drive(delta: float) -> void:
 	_pitch = lerpf(_pitch, tp, 1.0 - exp(-4.0 * delta))
 	var troll := clampf(_turn_v * _speed * 0.045, -0.35, 0.35) + sin(_t * 1.3) * 0.015 * drunk
 	_roll = lerpf(_roll, troll, 1.0 - exp(-4.0 * delta))
-	_engine.pitch_scale = lerpf(_engine.pitch_scale, 0.5 + 0.9 * frac + 0.15 * absf(fwd_in), 1.0 - exp(-5.0 * delta))
+	Moottori.kierrokset(_engine, lerpf(_engine.pitch_scale, 1.0 + 2.1 * frac + 0.45 * absf(fwd_in), 1.0 - exp(-4.0 * delta)))
 	_spd_label.text = "%d km/h" % roundi(absf(_speed) * 3.6)
 	var near := _near_dock()
 	if near and absf(_speed) < 1.5:
@@ -539,4 +547,4 @@ func _update_fx(delta: float) -> void:
 	_splash_t -= delta
 	if sp > 6.0 and _splash_t <= 0.0:
 		_splash_t = lerpf(0.9, 0.35, clampf(sp / MAX_SPEED, 0.0, 1.0))
-		Sfx.play("water", -14.0, randf_range(1.0, 1.4))
+		Sfx.play("airo_kova", -11.0, randf_range(0.9, 1.15))

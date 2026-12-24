@@ -63,7 +63,7 @@ var baler_hay := 0.0  # paalaimen kammiossa (yksikköä)
 var paid := {}
 ## Työkierroksen kirjanpito: kenttä -> {"karho_max": int, "baled": int, "harvested": float}
 var books := {}
-var earned := 0.0  # isännän maksamat palkat yhteensä (€)
+var earned := 0.0  # isännän maksamat palkat yhteensä (mk)
 var food_day := -1  # päivä, jona talkooruoka on syöty
 var food_due := false  # isäntä kutsuu pirttiin (työ tehty tänään, ruoka syömättä)
 var beer_due := 0  # isännän saunakaljoja odottamassa (koko ketju tehty)
@@ -72,11 +72,20 @@ var legend_wait: Array = []  # legendaariset hetket odottamassa kohtausta (esim.
 var legend_day := {}  # legendaarinen hetki -> päivä, jona se koettiin (isännän muistelut seuraavina päivinä)
 var legend_react := ""  # toistettu ketju: isäntä kommentoi sitä seuraavalla juttelulla (kaisua.gd talk_hello)
 var talked := false  # isäntä on esitellyt hommat
+## EU-tukihakemus (#111 idea 2, eu_mittaus.gd): {"tila": "" | "mittaus" | "jatetty" | "valmis", "paalut": {pelto: [Vector2]},
+## "suljettu": {pelto: true}, "auki": pelto tai -1, "ilmoitus": {pelto: {"kasvi", "ha"}}, "paiva": jättöpäivä, "palkka": mk}.
+var eu := {}
 var order_total := 0  # naapurin paalitilaus: paaleja yhteensä
 var order_left := 0  # toimittamatta
 var order_day := -1  # päivä, jona tilaus tuli (yksi tilaus päivässä)
 var last_day := -1  # päivä, johon kasvu on laskettu
-## Tilan pellot (maatila_paikka.gd fields) ja tallennusosio: Kaisua oletuksena, Altaan tila Saloisissa omansa.
+## Pimeä keikka (#163): "" = ei tarjottu, "tarjottu" (isäntä kysyi, vastaus puuttuu), "kesken" (otettu: pellon heinätyöt
+## tuplapalkalla harmaana), "tehty" (pellon paalit latossa), "ei" (kieltäytyi). Pelto = pellon indeksi, markat = maksettu.
+var pimea := ""
+var pimea_field := -1
+var pimea_eur := 0.0
+var elama_i := 0  # isännän seuraava elämänohje (kaisua.gd talk_hello, kerran päivässä)
+## Tilan pellot (maatila_paikka.gd fields) ja tallennusosio: Kaisua oletuksena, Altaan tila omansa.
 var defs: Array = FIELDS
 var section := "kaisua"
 
@@ -223,6 +232,9 @@ func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value(section, "esitelty", talked)
 	cfg.set_value(section, "tilaus", [order_total, order_left, order_day])
 	cfg.set_value(section, "paiva", last_day)
+	cfg.set_value(section, "pimea", [pimea, pimea_field, pimea_eur])
+	cfg.set_value(section, "elama", elama_i)
+	cfg.set_value(section, "eu", eu)
 
 
 func load_from(cfg: ConfigFile) -> void:
@@ -265,3 +277,9 @@ func load_from(cfg: ConfigFile) -> void:
 	order_left = o[1]
 	order_day = o[2]
 	last_day = cfg.get_value(section, "paiva", -1)
+	var pk: Array = cfg.get_value(section, "pimea", ["", -1, 0.0])
+	pimea = str(pk[0])
+	pimea_field = int(pk[1])
+	pimea_eur = float(pk[2])
+	elama_i = int(cfg.get_value(section, "elama", 0))
+	eu = cfg.get_value(section, "eu", {})

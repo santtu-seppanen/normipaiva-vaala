@@ -19,16 +19,16 @@ const KILPI := "VAA-104"
 const HAALARI := Color(0.13, 0.2, 0.42)
 const LOOKS := {
 	# Masa: porukan pomo, haalarin yläosa vyötäröllä (valkoinen t-paita), siilitukka.
-	"masa": {"shirt": Color(0.9, 0.9, 0.86), "pants": HAALARI, "shoes": Color(0.08, 0.07, 0.06), "shoe": "saapas", "hair": "Hair_Buzzed",
+	"masa": {"kuka": "masa", "shirt": Color(0.9, 0.9, 0.86), "pants": HAALARI, "shoes": Color(0.08, 0.07, 0.06), "shoe": "saapas", "hair": "Hair_Buzzed",
 		"hair_color": Color(0.35, 0.25, 0.14), "height": 1.8, "belly": 0.25, "bulk": 0.25, "skin": Color(0.97, 0.82, 0.72)},
 	# Pertza: pitkä ja laiha, pitkä tukka, koko haalari.
-	"pertza": {"shirt": HAALARI, "pants": HAALARI, "shoes": Color(0.08, 0.07, 0.06), "shoe": "saapas", "hair": "Hair_Long",
+	"pertza": {"kuka": "pertza", "shirt": HAALARI, "pants": HAALARI, "shoes": Color(0.08, 0.07, 0.06), "shoe": "saapas", "hair": "Hair_Long",
 		"hair_color": Color(0.16, 0.11, 0.07), "long_hair": true, "height": 1.86, "belly": 0.0, "bulk": -0.25, "skin": Color(0.98, 0.85, 0.76)},
 	# Make: lyhyt ja tanakka, punainen flanelli haalarin alla.
-	"make": {"shirt": Color(0.6, 0.12, 0.1), "flannel": true, "pants": HAALARI, "shoes": Color(0.1, 0.08, 0.06), "shoe": "saapas",
+	"make": {"kuka": "make_amis", "shirt": Color(0.6, 0.12, 0.1), "flannel": true, "pants": HAALARI, "shoes": Color(0.1, 0.08, 0.06), "shoe": "saapas",
 		"hair": "Hair_SimpleParted", "hair_color": Color(0.55, 0.42, 0.22), "height": 1.7, "belly": 0.55, "bulk": 0.3, "skin": Color(0.98, 0.83, 0.74)},
 	# Jipe: nuorin, vaalea tukka, haalari ja lenkkarit.
-	"jipe": {"shirt": HAALARI, "pants": HAALARI, "shoes": Color(0.9, 0.9, 0.88), "shoe": "lenkkari", "hair": "Hair_SimpleParted",
+	"jipe": {"kuka": "jipe", "shirt": HAALARI, "pants": HAALARI, "shoes": Color(0.9, 0.9, 0.88), "shoe": "lenkkari", "hair": "Hair_SimpleParted",
 		"hair_color": Color(0.82, 0.7, 0.4), "height": 1.74, "belly": 0.1, "bulk": -0.1, "skin": Color(0.99, 0.86, 0.78)},
 }
 const JUTUT := {
@@ -39,6 +39,12 @@ const JUTUT := {
 }
 
 var vaihe := 0
+## Akku (#169 luku 4: "löytynyt" vai ostettu): ennen korjausta valitaan, mistä uusi akku tulee. "loytynyt" = Pertzan akku
+## halvalla, ei kysellä mistä (harmaa: kuumuus +5, lippu akku_loytynyt); "ostettu" = uusi K-Marketista (rehellinen).
+## Korjaus aukeaa vasta valinnan jälkeen.
+const AKKU_LOYTYNYT := 22.0  # puoleen hintaan (tarinarunko luku 4)
+const AKKU_UUSI := 45.0
+var akku := ""
 var korjattu := 0  # tehdyt korjausvaiheet (0–3)
 var maali: Image  # maalikuva (vaiheesta 2 alkaen)
 var maalauksia := 0  # montako kertaa maalaus on viety valmiiksi
@@ -206,8 +212,11 @@ func hello(who: String) -> String:
 		return j[game.day % j.size()]
 	match vaihe:
 		0:
+			if akku != "":
+				return "Akku on. Nyt konepellin alle: tulpanjohdot ja hihna."
 			return "Morjens. Mä oon Masa, tuo on Pertza, tuolla Make ja Jipe. Tää Talbot Horizon pitäis saada käyntiin ja maaliin, " + \
-				"ennen kuin ope palaa. Akku on kuollut, tulpanjohdot sekasin ja hihna vinkuu. Osaatko sä mitään?"
+				"ennen kuin ope palaa. Akku on kuollut, tulpanjohdot sekasin ja hihna vinkuu. Uus akku pitäis ensin saada. " + \
+				"Pertzalla ois yks... löytynyt."
 		1:
 			return "Jatketaanko? Vielä on hommaa konepellin alla."
 		2:
@@ -222,7 +231,14 @@ func options(who: String, o: Array) -> void:
 	if who == "masa" or who == "pertza":
 		match vaihe:
 			0:
-				o.append(game._opt("amikset_korjaa", "Auta korjaamaan Talbot (akku, tulpanjohdot, kiilahihna)", true, "", true))
+				if akku == "":
+					var m: float = game.money
+					o.append(game._opt("amikset_akku_loytynyt", "Ota Pertzan \"löytynyt\" akku (%d mk, ei kysellä mistä)" % int(AKKU_LOYTYNYT),
+						m >= AKKU_LOYTYNYT, "Rahat ei riitä", true))
+					o.append(game._opt("amikset_akku_ostettu", "Osta uusi akku K-Marketista (%d mk)" % int(AKKU_UUSI),
+						m >= AKKU_UUSI, "Rahat ei riitä", true))
+				else:
+					o.append(game._opt("amikset_korjaa", "Auta korjaamaan Talbot (akku, tulpanjohdot, kiilahihna)", true, "", true))
 			1:
 				o.append(game._opt("amikset_korjaa", "Jatka korjausta (%d / 3 tehty)" % korjattu, true, "", true))
 			2:
@@ -237,6 +253,9 @@ func choose(id: String) -> bool:
 	if not id.begins_with("amikset_"):
 		return false
 	match id:
+		"amikset_akku_loytynyt", "amikset_akku_ostettu":
+			valitse_akku(id.trim_prefix("amikset_akku_"))
+			game._talk_box.reply(hello("amis_masa"), game._talk_options())
 		"amikset_korjaa":
 			game._talk_box.close()
 			_aloita_korjaus()
@@ -275,8 +294,29 @@ func _jatka() -> void:
 	game._talk_end_frame = Engine.get_process_frames()
 
 
+## Akun valinta: maksu ja tarinan seuraus. Pertzan akku on harmaata (kuumuus), K-Marketin akku rehellinen.
+func valitse_akku(mista: String) -> void:
+	if akku != "" or vaihe > 0:
+		return
+	var t = game.quests.tarina
+	if mista == "loytynyt":
+		game.money -= AKKU_LOYTYNYT
+		akku = "loytynyt"
+		t.aseta_lippu("akku_loytynyt")
+		t.muuta("kuumuus", 5.0)
+		game._show_message("Pertza kaivaa akun takakontista. Kyljessä on raaputettu tarra: \"SAHAN TYÖMAA\". Pertza: \"Älä kysy.\" (%d mk)" %
+			int(AKKU_LOYTYNYT), 5.0)
+	else:
+		game.money -= AKKU_UUSI
+		akku = "ostettu"
+		t.aseta_lippu("akku_ostettu")
+		game._show_message("Haet K-Marketista uuden akun, kuitti taskussa. Masa: \"Tää on niinku virallinen auto nyt.\" (%d mk)" %
+			int(AKKU_UUSI), 5.0)
+	game._save_game()
+
+
 func _aloita_korjaus(bot := false) -> void:
-	if kaynnissa() or _piha.is_empty() or vaihe >= 2:
+	if kaynnissa() or _piha.is_empty() or vaihe >= 2 or akku == "":
 		return
 	vaihe = 1
 	_pysayta()
@@ -306,7 +346,8 @@ func _korjaus_loppu(ok: bool) -> void:
 	_paivita_auto()
 	_paikoilleen(false)
 	game.maine = clampf(game.maine + 1.0, 0.0, 100.0)
-	game._show_message("Talbot käy! Amikset hioivat korin ja vetivät pohjamaalin. Maine +1. Masa: \"Nyt se pitää vielä maalata. Sä saat kunnian.\"", 6.0)
+	var sivu := " Pertza: \"Ja se akku... se on aina ollu tässä autossa, eiks nii?\"" if akku == "loytynyt" else ""
+	game._show_message("Talbot käy! Amikset hioivat korin ja vetivät pohjamaalin. Maine +1. Masa: \"Nyt se pitää vielä maalata. Sä saat kunnian.\"" + sivu, 6.0)
 	game._save_game()
 
 
@@ -349,8 +390,8 @@ func _maalaus_loppu(valmis: bool) -> void:
 	maalauksia += 1
 	_paivita_auto()
 	_paikoilleen(false)
-	Sfx.play("engine", -4.0, 1.1)
-	Sfx.play("win", -4.0)
+	Sfx.play("auto_lahto", -2.0)
+	Sfx.palaute("voitto")
 	if eka:
 		game.maine = clampf(game.maine + 2.0, 0.0, 100.0)
 		game.mielihyva = clampf(game.mielihyva + 6.0, 0.0, 100.0)
@@ -369,13 +410,14 @@ func _maalaus_loppu(valmis: bool) -> void:
 func riskit() -> Dictionary:
 	if vaihe == 0:
 		return {}
-	var rivit: Array = ["Korjaus: %d / 3 (akku, tulpanjohdot, kiilahihna)" % korjattu]
+	var rivit: Array = ["Akku: " + {"loytynyt": "Pertzan \"löytynyt\"", "ostettu": "uusi K-Marketista", "": "valitsematta"}[akku],
+		"Korjaus: %d / 3 (akku, tulpanjohdot, kiilahihna)" % korjattu]
 	rivit.append("Maalaus: " + ("valmis, Masa ajaa sillä Vaalassa ja Kajaanissa" if vaihe >= 3 else ("kesken" if vaihe == 2 else "odottaa korjausta")))
 	return {"otsikko": "Amisten Talbot Horizon", "rivit": rivit}
 
 
 func save_to(cfg: ConfigFile) -> void:
-	cfg.set_value("rikos_amikset", "tila", {"vaihe": vaihe, "korjattu": korjattu, "maalauksia": maalauksia})
+	cfg.set_value("rikos_amikset", "tila", {"vaihe": vaihe, "korjattu": korjattu, "maalauksia": maalauksia, "akku": akku})
 	cfg.set_value("rikos_amikset", "maali", Maali.pakkaa(maali) if vaihe >= 2 else "")
 
 
@@ -383,6 +425,7 @@ func load_from(cfg: ConfigFile) -> void:
 	var d: Dictionary = cfg.get_value("rikos_amikset", "tila", {})
 	vaihe = int(d.get("vaihe", 0))
 	korjattu = int(d.get("korjattu", 0))
+	akku = str(d.get("akku", "ostettu" if vaihe > 0 else ""))  # vanha tallennus: korjaus aloitettu = akku hankittu
 	maalauksia = int(d.get("maalauksia", 0))
 	var img := Maali.pura(str(cfg.get_value("rikos_amikset", "maali", "")))
 	if vaihe >= 2:
@@ -620,6 +663,20 @@ func testi(arg: String) -> void:
 	if _lahella != "masa":
 		_vika("Masan puhevihje ei auennut (lähellä '%s')" % _lahella)
 	_lahella = "masa"
+	# K6b: akku valitaan ennen korjausta (luku 4: "löytynyt" vai ostettu).
+	akku = ""
+	var ids: Array = game._talk_options("amis_masa").map(func(o: Dictionary) -> String: return o.id)
+	if not ("amikset_akku_loytynyt" in ids and "amikset_akku_ostettu" in ids) or "amikset_korjaa" in ids:
+		_vika("akun valinta ei tarjolla ennen korjausta (%s)" % [ids])
+	game.money = maxf(game.money, 100.0)
+	var r0: float = game.money
+	var k0kuum: float = game.quests.tarina.arvo("kuumuus")
+	valitse_akku("loytynyt")
+	if akku != "loytynyt" or not is_equal_approx(game.money, r0 - AKKU_LOYTYNYT) or game.quests.tarina.arvo("kuumuus") < k0kuum + 4.9 \
+			or not game.quests.tarina.lippu("akku_loytynyt"):
+		_vika("löytynyt akku: akku '%s', raha %.0f, kuumuus %.0f" % [akku, game.money, game.quests.tarina.arvo("kuumuus")])
+	print("AMIKSET akku '%s', viesti '%s'" % [akku, game._msg.text])
+	raha0 = game.money
 	var loytyi := false
 	for o: Dictionary in game._talk_options("amis_masa"):
 		if o.id == "amikset_korjaa" and o.enabled:

@@ -82,6 +82,7 @@ func ensure_built() -> void:
 	_build_people()
 	_build_classroom()
 	walker = Walker.new()
+	walker.alusta = "carpet"
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF, HALF * 2.0), Rect2(Vector2(CLS.x, CLS.z) - CLS_HALF, CLS_HALF * 2.0)]
 	add_child(walker)
@@ -526,7 +527,7 @@ func _build_reading() -> void:
 
 func _build_people() -> void:
 	librarian = Looks.make(self, {"model": "female", "shirt": Color(0.55, 0.38, 0.45), "pants": Color(0.25, 0.22, 0.24),
-		"shoes": Color(0.2, 0.15, 0.12), "hair": "Hair_Buns", "hair_color": Color(0.72, 0.72, 0.7), "height": 1.63, "belly": 0.2})
+		"shoes": Color(0.2, 0.15, 0.12), "hair": "Hair_Buns", "iakas": true, "hair_color": Color(0.72, 0.72, 0.7), "height": 1.63, "belly": 0.2})
 	librarian.position = Vector3(-3.4, 0, 0.75)
 	librarian.rotation.y = B.yaw_to(Vector3(0, 0, 1))  # tiskin takana kohti lainaajaa
 	librarian.play("Idle", 0.0)
@@ -624,7 +625,7 @@ func _build_classroom() -> void:
 		light.light_color = Color(0.95, 0.97, 1.0)
 		_cls.add_child(light)
 	# Kouluttaja Raija taulun edessä ja kolme oppilasta koneilla (istuvat, kasvot näyttöä kohti -Z).
-	raija = Looks.make(_cls, {"model": "female", "shirt": Color(0.45, 0.25, 0.5), "pants": Color(0.18, 0.18, 0.22),
+	raija = Looks.make(_cls, {"kuka": "raija", "model": "female", "shirt": Color(0.45, 0.25, 0.5), "pants": Color(0.18, 0.18, 0.22),
 		"shoes": Color(0.15, 0.12, 0.1), "hair": "Hair_Buns", "hair_color": Color(0.55, 0.32, 0.2),
 		"height": 1.66, "belly": 0.2})
 	raija.position = Vector3(-1.4, 0, -2.4)
@@ -633,7 +634,7 @@ func _build_classroom() -> void:
 	_bubbles[raija] = B.bubble(raija, Vector3(0, 1.8, 0), Color.WHITE, 0.7)
 	var looks := [
 		{"shirt": Color(0.35, 0.3, 0.25), "pants": Color(0.2, 0.22, 0.3), "jeans": true, "shoes": Color(0.2, 0.15, 0.1),
-			"hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "belly": 0.6, "height": 1.78},  # Eino, sahalta
+			"hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "belly": 0.6, "height": 1.78},  # Eino, sahalta
 		{"model": "female", "shirt": Color(0.85, 0.55, 0.6), "pants": Color(0.22, 0.24, 0.35), "shoes": Color(0.25, 0.2, 0.15),
 			"hair": "Hair_Long", "hair_color": Color(0.35, 0.25, 0.15), "height": 1.64},
 		{"shirt": Color(0.2, 0.35, 0.6), "pants": Color(0.15, 0.15, 0.18), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),

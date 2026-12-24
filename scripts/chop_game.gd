@@ -3,10 +3,11 @@ extends "res://scripts/kota_minigame.gd"
 ## (tasainen pää alas, vino pää ylös) ja aseta keskelle halkaisupölliä: väärin päin tai reunalle asetettu
 ## pölkky pyörähtää pois. Sitten tähtää kirveellä hiirellä ja iske (hiiren vasen tai E). Kädet huojuvat
 ## ja tuulenpuuskat heittävät tähtäystä. Kodan vakiovieraat Raimo ja Veikko tulevat ulos kommentoimaan.
-## kota.gd:n lapsi: paikallinen origo = pilkkomispölkyn keskipiste maan tasalla, pelaaja seisoo -Z-puolella.
+## Isännän (mökki) lapsi: paikallinen origo = pilkkomispölkyn keskipiste maan tasalla, pelaaja seisoo -Z-puolella.
 
 signal split(halot: int)
 
+const Puupinta := preload("res://scripts/puupinta.gd")
 const BLOCK_TOP := 0.52
 const BLOCK_R := 0.29
 const LOG_R := 0.14
@@ -19,6 +20,8 @@ const CLEAN_R := 0.055  # tästä keskemmältä halki
 const PERFECT_R := 0.022
 const STUCK_R := 0.105  # tästä keskemmältä kirves jää kiinni, ulompaa pölkky lentää
 const HALOT := 4
+const OTE_ALA := [0.262, Vector3(0.6, -0.8, 0.2)]  # [kierto varren ympäri, kyynärpään suunta] (oma_kadet.gd hae)
+const OTE_YLA := [6.021, Vector3(0.9, -0.4, 0.2)]
 
 const BARK := Color(0.88, 0.86, 0.8)
 const BARK_DARK := Color(0.22, 0.2, 0.18)
@@ -82,6 +85,9 @@ var _swing_t := -1.0
 var _swing_hit := false
 var _swing_hold := 0.55  # kuinka kauan kirves on alhaalla iskun jälkeen (kiinni jäädessä pidempään)
 var _axe_vm: Node3D
+var _ote_ala := {}
+var _ote_yla := {}
+var _liuku := 0.4  # oikean käden paikka varrella
 var _pile: Node3D
 var _idle_t := 0.0
 
@@ -113,14 +119,6 @@ func _start() -> void:
 
 static func _top_y(x: float) -> float:
 	return LOG_L + TANS * x
-
-
-static func _wood_mat() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.9
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m
 
 
 static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color, n := Vector3.ZERO) -> void:
@@ -185,7 +183,7 @@ static func log_piece(a0: float, a1: float, seg: int) -> Array:
 		pts.append(Vector3.ZERO)
 		pts.append(Vector3(0, LOG_L, 0))
 	var mesh := st.commit()
-	mesh.surface_set_material(0, _wood_mat())
+	mesh.surface_set_material(0, Puupinta.koivu(LOG_R))
 	return [mesh, pts]
 
 
@@ -223,19 +221,30 @@ func _refresh_pile() -> void:
 func _build_axe() -> void:
 	_axe_vm = Node3D.new()
 	_cam.add_child(_axe_vm)
+	# Halkaisukirves: 0,8 m varsi, joka levenee päästään (kädet varressa: _kirveskadet), ja kiilamainen terä.
 	var handle := Color(0.72, 0.55, 0.32)
-	B.mesh(_axe_vm, B.cyl(0.017, 0.022, 0.66, 10), Vector3(0, 0.33, 0), handle)
-	B.mesh(_axe_vm, B.cyl(0.024, 0.024, 0.05, 10), Vector3(0, 0.02, 0), handle.darkened(0.2))
+	B.mesh(_axe_vm, B.cyl(0.0165, 0.0185, 0.8, 14), Vector3(0, 0.4, 0), handle)
+	B.mesh(_axe_vm, B.cyl(0.0185, 0.024, 0.05, 14), Vector3(0, 0.0, 0), handle.darkened(0.15))
 	var head := Color(0.25, 0.26, 0.28)
-	B.mesh(_axe_vm, B.boxm(Vector3(0.035, 0.11, 0.07)), Vector3(0, 0.63, 0.0), head)
-	B.mesh(_axe_vm, B.boxm(Vector3(0.022, 0.12, 0.09)), Vector3(0, 0.63, -0.075), head)
-	B.mesh(_axe_vm, B.boxm(Vector3(0.012, 0.15, 0.02)), Vector3(0, 0.63, -0.125), Color(0.78, 0.8, 0.83))
-	# Käsi kahvassa (hihansuu ja rukkanen).
-	B.mesh(_axe_vm, B.sphere(0.045, 10), Vector3(0, 0.06, 0), Color(0.35, 0.22, 0.12))
-	B.mesh(_axe_vm, B.cyl(0.055, 0.06, 0.25, 10), Vector3(0.02, -0.08, 0.06), Color(0.2, 0.3, 0.22), Vector3(-30, 0, 0))
+	B.mesh(_axe_vm, B.boxm(Vector3(0.042, 0.1, 0.075)), Vector3(0, 0.76, 0.005), head)
+	B.mesh(_axe_vm, B.boxm(Vector3(0.028, 0.115, 0.09)), Vector3(0, 0.76, -0.07), head)
+	B.mesh(_axe_vm, B.boxm(Vector3(0.012, 0.15, 0.022)), Vector3(0, 0.76, -0.125), Color(0.78, 0.8, 0.83))
+	B.mesh(_axe_vm, B.boxm(Vector3(0.02, 0.004, 0.05)), Vector3(0, 0.812, 0.0), handle.lightened(0.1))  # varren pää silmässä
 	for mi in _axe_vm.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_axe_vm.visible = false
+	_omat = OmaKadet.new(self)
+	_ote_ala = _omat.ote("_l", 0.018, Vector3(0, 0.07, 0), OTE_ALA[0], OTE_ALA[1])
+	_ote_yla = _omat.ote("_r", 0.018, Vector3.ZERO, OTE_YLA[0], OTE_YLA[1])
+
+
+## Kädet kirveen varressa: vasen varren päässä, oikea liukuu iskussa ylhäältä vasemman viereen.
+func _kirveskadet() -> void:
+	if not _axe_vm.visible:
+		_omat.paivita(0.0, {})
+		return
+	var x := _cam.transform * _axe_vm.transform
+	_omat.paivita(0.35, {"_l": [_ote_ala, x], "_r": [_ote_yla, x * Transform3D(Basis.IDENTITY, Vector3(0, _liuku, 0))]})
 
 
 # --- Syöte ja kulku ----------------------------------------------------------------
@@ -262,6 +271,7 @@ func _tick(delta: float) -> void:
 	_axe_vm.visible = _phase in ["chop", "swing"] or (_phase == "wait" and _standing != null)
 	if _swing_t < 0.0:
 		_pose_axe(0.0)
+	_kirveskadet()
 	_count.text = "Pölkkyjä %d · Halottu %d halkoa" % [polkyt, halot_made]
 
 
@@ -332,7 +342,7 @@ func _pick_up() -> void:
 	_flip_a = _flip_to
 	_phase = "hold"
 	_refresh_pile()
-	Sfx.play("pickup", -6.0, 0.8)
+	Sfx.nappi("poiminta")
 	_update_task()
 
 
@@ -394,9 +404,9 @@ func _wait(next: String, t: float) -> void:
 
 ## Kirveen asento: 0 = lepo, 1 = nostettu olan yli, 2 = isku alas tähtäimeen.
 func _pose_axe(s: float) -> void:
-	var rest := [Vector3(0.3, -0.42, -0.5), Vector3(-0.35, 0.0, 0.2)]
-	var up := [Vector3(0.2, -0.18, -0.3), Vector3(1.25, 0.1, 0.35)]
-	var down := [Vector3(0.03, -0.16, -0.55), Vector3(-1.5, 0.0, 0.05)]
+	var rest := [Vector3(0.1, -0.44, -0.36), Vector3(-0.55, 0.0, -0.25)]
+	var up := [Vector3(0.06, -0.1, -0.34), Vector3(0.55, 0.0, -0.12)]
+	var down := [Vector3(0.01, -0.2, -0.42), Vector3(-1.42, 0.0, 0.0)]
 	var a: Array
 	var b: Array
 	var f: float
@@ -411,6 +421,7 @@ func _pose_axe(s: float) -> void:
 	var bob := Vector3(0.006 * sin(_t * 1.3), 0.008 * sin(_t * 2.1), 0) if s == 0.0 else Vector3.ZERO
 	_axe_vm.position = (a[0] as Vector3).lerp(b[0], f) + bob
 	_axe_vm.rotation = (a[1] as Vector3).lerp(b[1], f)
+	_liuku = 0.42 if s <= 1.0 else lerpf(0.42, 0.2, f)
 
 
 func _update_swing(delta: float) -> void:
@@ -442,6 +453,8 @@ func _resolve_hit() -> void:
 	var d := Vector2(top.x - _log_pos.x, top.z - _log_pos.z).length()
 	_shake = 1.0
 	if d > LOG_R + 0.01:
+		var maa := _ray_plane(BLOCK_TOP) if Vector2(_ray_plane(BLOCK_TOP).x, _ray_plane(BLOCK_TOP).z).length() < BLOCK_R else _ray_plane(0.0)
+		Roiskeet.palat3d(self, maa, WOOD_B if maa.y > 0.1 else Color(0.45, 0.36, 0.22), 14, 2.0, Vector3(0.022, 0.012, 0.018))
 		var low := _ray_plane(BLOCK_TOP)
 		if Vector2(low.x, low.z).length() < BLOCK_R:
 			Sfx.play("axe", -2.0, 0.6)
@@ -456,6 +469,7 @@ func _resolve_hit() -> void:
 		_split(d < PERFECT_R, _cracks >= 1 and d >= CLEAN_R)
 	elif d < STUCK_R:
 		_cracks += 1
+		Roiskeet.palat3d(self, top, FRESH, 10, 1.8)
 		_swing_hold = 0.9  # kirves jää hetkeksi kiinni
 		_say_kind("stuck")
 	else:
@@ -466,6 +480,7 @@ func _resolve_hit() -> void:
 		body.angular_velocity = Vector3.UP.cross(away) * 7.0
 		_standing.queue_free()
 		_standing = null
+		Roiskeet.palat3d(self, top, BARK, 12, 2.4)
 		Sfx.play("rattle_hard", -3.0, 0.9)
 		_say_kind("knock")
 		_wait("pick", 1.0)
@@ -489,8 +504,10 @@ func _split(perfect: bool, after_stuck: bool) -> void:
 	_standing = null
 	polkyt -= 1
 	halot_made += HALOT
+	var keski := xf.origin + Vector3(0, LOG_L * 0.8, 0)
+	Roiskeet.palat3d(self, keski, FRESH, 16, 3.0)
 	split.emit(HALOT)
-	Sfx.play("rattle", -2.0, 1.1)
+	Sfx.play("halko", 1.0)
 	_say_kind("perfect" if perfect else ("stuck_split" if after_stuck else "clean"))
 	_refresh_pile()
 	if polkyt > 0:

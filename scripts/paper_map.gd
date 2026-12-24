@@ -1,9 +1,9 @@
 extends Control
 ## Paperikarttanäkymä (M): kellertävä paperi taitoksineen, maastokartan värit ja merkit,
 ## paikannimet, tienimet, kompassiruusu, mittakaava ja selite. Peli on pysäytettynä kun kartta on auki.
-## Molemmat kartat zoomataan ja siirretään samalla tavalla: rulla zoomaa hiiren kohtaan, kello/toiminto (Q/E) tai
+## Kaikki kartat zoomataan ja siirretään samalla tavalla: rulla zoomaa hiiren kohtaan, kello/toiminto (Q/E) tai
 ## kahden sormen nipistys zoomaa, W/A/S/D tai vetäminen siirtää, hyppy (välilyönti) keskittää pelaajaan, M tai Esc
-## sulkee. Kyläkartalla klikkaus asettaa kompassin kohteen (tarttuu lähimpään merkkiin), klikkaus kohteen päälle tai
+## sulkee. Klikkaus asettaa kompassin kohteen (tarttuu lähimpään merkkiin), klikkaus kohteen päälle tai
 ## oikea nappi poistaa sen.
 ## Mökillä ja Vaalan mopomatkalla kartta on yksi iso Neittävä–Vaala-kartta mopomatkan kehyksessä (vaala.gd:
 ## origo mökin osoitepisteessä, x itään, z etelään): mökin piha, tie Vaalaan ja Vaalan keskusta kohteineen.
@@ -18,7 +18,8 @@ const INK := Color(0.22, 0.16, 0.1)
 const PAPER := Color(0.93, 0.88, 0.74)
 const VAALA_MAASTO := "res://assets/vaala/neittava/maasto.bin"
 const VAALA_TIE := "res://assets/vaala/neittava/tie.json"
-const GASTHAUS_ID := 508285446  # vaala.gd
+const Raitti := preload("res://scripts/vaala_raitti.gd")  # Gasthaus matkustajakodin siivessä (Raitti.gasthaus_xz)
+const Paperitehdas := preload("res://scripts/rikos/paperitehdas.gd")  # portin paikka karttamerkille
 const VZOOM_MAX := 4.0  # px/m (Neittävä–Vaala)
 const VZOOM_MAX_KYLA := 2.0  # kyläkartan talot ovat merkkejä, ei pohjia: tätä lähemmäs ei kannata
 ## Mopomatkan tilat (main.gd state), joissa näytetään Neittävä–Vaala-kartta.
@@ -33,12 +34,23 @@ var city: Node3D  # Kajaani (main.gd, tila in_kajaani): leivottu kartta (kajaani
 var _view: Control
 var _paper_tex: ImageTexture
 var _tree_pts: PackedVector2Array = []
-## Kompassin kohde maailman x/z-koordinaatteina.
+## Oma kohde (alkuperäisen Normipäivän tapaan): klikkaus kartalla asettaa kompassin kohteen, oikea painike tai klikkaus
+## kohteen päälle poistaa sen, ja perillä (compass.gd ARRIVE) se poistuu itsestään. Kohde kuuluu kartalle, jolta se
+## asetettiin (target_map: neittava, vaala, kajaani tai varuskunta), ja poistuu, kun pelaaja siirtyy toisen kartan
+## alueelle (_map_now). target on kartan kehyksessä; target_world() muuntaa maailmaan kompassia varten.
 var has_target := false
 var target := Vector2.ZERO
+var target_map := ""
+
+## Ohjattu kohde (matkaoppaan taksilinkki, main.gd show_retki_on_map): fn(kartta) -> piste kartan kehyksessä tai null. Kohde
+## vaihtuu pelaajan kartan mukana (Neittävällä raja, Vaalassa tolppa), kunnes ollaan perillä kartalla _ohjaus_loppu.
+## Pelaajan oma klikkaus tai poisto kartalla peruu ohjauksen.
+var _ohjaus := Callable()
+var _ohjaus_loppu := ""
+var _ohjaus_kartta := ""  # kartta, jolle ohjattu kohde on jo asetettu
 
 const SNAP_PX := 14.0
-var _vaala := false  # avattaessa: mökki tai Vaalan matka -> Neittävä–Vaala-kartta kyläkartan sijaan
+var _vaala := false  # true ensimmäisestä avauksesta lähtien: kaikki kartat piirretään _vaala_load-koodilla (ei kyläkarttaa)
 var _vd := {}  # tie.json
 ## Kaksi karttaa: paperikartta piirtää pelaajan kartan (mopo_trip.world: "neittava" tai "vaala"), ladattu alue.
 var _v_alue := "-"
@@ -46,7 +58,7 @@ var _vtex: ImageTexture  # tarkan maaston maankäyttökoodit (R8), piirretään 
 var _vland: Control  # maanpeite kartan alla (show_behind_parent), oma materiaali
 var _vgrid := {}  # maastoruudukon nx, nz, x0, z0, cell
 var _vcodes := PackedByteArray()
-var _vtree_pts := PackedVector2Array()  # puumerkit metsään (Vaalan tapaan)
+var _vtree_pts := PackedVector2Array()  # puumerkit metsään
 var _vaala_rect := Rect2()  # Neittävä–Vaala-kartan alue (kahden kartan rajaus, _vaala_load)
 var _vgrid_rect := Rect2()  # maastoruudukon koko alue (maanpeitteen tekstuuri piirretään tähän)
 const VROAD_HALF := 4.0  # Vaalan asfalttitien puolileveys (vaala.gd ROAD_HALF)
@@ -54,7 +66,7 @@ const VROAD_STREET_HALF := 2.75  # kapea asfalttikatu (vaala.gd STREET_HALF)
 const VROAD_GRAVEL_HALF := 2.6
 const VROAD_OUT := Color(0.45, 0.25, 0.1)
 const VROAD_FILL := Color(0.98, 0.86, 0.4)
-## Näkymä (molemmat kartat): _vrect = kartan alue (kyläkartalla maailman x/z, Vaalassa kehyksen x/z), _vcenter
+## Näkymä (kaikki kartat): _vrect = kartan alue kartan kehyksessä (_frame_id: Vaalan kehys tai Kajaanin kartta), _vcenter
 ## keskipiste samassa kehyksessä, _vzoom pikseliä metrille.
 var _vrect := Rect2()
 var _vbld_pts := PackedVector2Array()  # rakennusten kolmiot (kehyksen x/z), yksi piirtokutsu
@@ -63,7 +75,7 @@ var _vbld_cols := PackedColorArray()
 var _vpois: Array = []  # [nimi, paikka, laji, aina näkyvä]
 var _vzoom := 0.3
 const ZOOM_OPEN := 0.6  # kyläkartta avattaessa (px/m), pelaaja keskellä
-const ZOOM_OPEN_OSM := 0.7  # Kajaanin ja varuskunnan kartta avattaessa, pelaaja keskellä
+const ZOOM_OPEN_OSM := 0.42  # Kajaanin ja varuskunnan kartta avattaessa, pelaaja keskellä
 var _vwater_names: Array = []  # [nimi, paikka] (Kajaani ja varuskunta; Vaalan järvet _draw_vaala_map)
 var _vlabel_order: Array = []  # [pituus m, sivutie] pisin ensin (_draw_road_names)
 ## Rakennukset, jotka piirretään julkisina (tummanpunainen) myös ilman nimeä.
@@ -135,7 +147,8 @@ func toggle() -> void:
 		if _osm_area():
 			_vzoom = ZOOM_OPEN_OSM
 			_center_on_me()
-		Sfx.play("whoosh", -8.0, 1.6)
+			_rajaa_paikkoihin()
+		Sfx.play("paperi_taitto", -6.0)
 	queue_redraw()
 	_view.queue_redraw()
 
@@ -153,7 +166,30 @@ func _clamped(c: Vector2) -> Vector2:
 	return out
 
 
-## Näkymä pelaajan kohdalle (kyläkartalla maailman x/z, Vaalassa mökin tai mopon paikka kehyksessä).
+## Kajaanin ja varuskunnan kartta avattaessa: pelaaja ja aina nimellä näkyvät paikat (baarit, linna, tarinan kohteet) samaan
+## kuvaan (V-624). Kaukana olevat jäävät pois, jos kuva menisi pienemmäksi kuin ZOOM_VAHIN.
+const ZOOM_VAHIN := 0.22
+
+
+func _rajaa_paikkoihin() -> void:
+	var me := _vaala_me()
+	if me.is_empty():
+		return
+	var r := Rect2(me[0], Vector2.ZERO)
+	var paikat: Array = (_tarina_merkit() + _vpois).filter(func(q: Array) -> bool: return q[3])
+	paikat.sort_custom(func(a: Array, b: Array) -> bool: return (a[1] as Vector2).distance_to(me[0]) < (b[1] as Vector2).distance_to(me[0]))
+	var tila := _view.size - Vector2(230, 70)  # nimille tilaa reunoilla
+	for q: Array in paikat:
+		var uusi := r.expand(q[1])
+		if minf(tila.x / maxf(uusi.size.x, 1.0), tila.y / maxf(uusi.size.y, 1.0)) < ZOOM_VAHIN:
+			continue
+		r = uusi
+	var fit := minf(_view.size.x / _vrect.size.x, _view.size.y / _vrect.size.y)
+	_vzoom = clampf(minf(tila.x / maxf(r.size.x, 1.0), tila.y / maxf(r.size.y, 1.0)), maxf(fit, ZOOM_VAHIN), 0.9)
+	_vcenter = _clamped(r.get_center() + Vector2(60.0 / _vzoom, 0.0))
+
+
+## Näkymä pelaajan kohdalle (pelaajan paikka kartan kehyksessä, _vaala_me).
 func _center_on_me() -> void:
 	if _vaala:
 		var me := _vaala_me()
@@ -166,11 +202,18 @@ func _center_on_me() -> void:
 	queue_redraw()
 
 
+func _kohtaus() -> bool:
+	return game != null and game.get("cutscene") != null and game.cutscene.busy
+
+
 func _process(delta: float) -> void:
+	if has_target and _map_now() not in ["", target_map]:
+		_kohde_pois()  # kartalta poistuttiin
+	_ohjaa_kartalla()
 	if visible and _vaala and _vland != null:
 		_vland.queue_redraw()  # maanpeite samassa ruudussa kuin muu kartta (ei yhden ruudun viivettä)
 	if Input.is_action_just_pressed("map") or (visible and Input.is_key_pressed(KEY_ESCAPE)):
-		if visible or not (get_tree().paused or CamCtl.typing):  # ei repun, valikon tai kirjoitustehtävän päälle
+		if visible or not (get_tree().paused or CamCtl.typing or _kohtaus()):  # ei repun, valikon, kirjoitustehtävän tai välianimaation päälle
 			toggle()
 	if not visible:
 		return
@@ -239,10 +282,12 @@ func _gui_input(event: InputEvent) -> void:
 					_drag_on = true
 					_dragged = 0.0
 				else:
+					if _drag_on and _dragged < DRAG_CLICK:
+						_click(local)  # napautus: kompassin kohde
 					_drag_on = false
 			MOUSE_BUTTON_RIGHT:
 				if event.pressed:
-					pass
+					clear_target()
 			MOUSE_BUTTON_WHEEL_UP:
 				if event.pressed:
 					_vzoom_by(1.2, local)
@@ -258,7 +303,124 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func clear_target() -> void:
+	_ohjaus = Callable()
+	_kohde_pois()
+
+
+func _kohde_pois() -> void:
 	has_target = false
+	if _view != null:
+		_view.queue_redraw()
+
+
+## Kohde ohjelmasta (_ohjaus): asetetaan heti, jos pelaaja on kartalla, muuten kun hän tulee sellaiselle.
+func ohjaa(fn: Callable, loppu: String) -> void:
+	clear_target()
+	_ohjaus = fn
+	_ohjaus_loppu = loppu
+	_ohjaus_kartta = ""
+	_ohjaa_kartalla()
+
+
+func _ohjaa_kartalla() -> void:
+	var nyt := _map_now() if _ohjaus.is_valid() else ""
+	if nyt == "" or nyt == _ohjaus_kartta:
+		return
+	_ohjaus_kartta = ""
+	var p: Variant = _ohjaus.call(nyt)
+	if p == null:
+		return  # ei kohdetta tällä kartalla (tai Vaala rakentuu vielä): yritetään uudestaan
+	_ohjaus_kartta = nyt
+	target = p
+	target_map = nyt
+	has_target = true
+	if _view != null:
+		_view.queue_redraw()
+
+
+## Kompassi (compass.gd ARRIVE): kohteen luona. Ohjaus jatkuu, jos tämä oli vasta välikohde (raja Neittävällä).
+func perilla() -> void:
+	if target_map == _ohjaus_loppu:
+		_ohjaus = Callable()
+	_kohde_pois()
+
+
+## Kartan kehys, jossa pelaaja nyt on: Kajaanin kartat (kaupunki, varuskunta) tai Vaalan kehys (mökki, Neittävä, Vaala).
+func _frame_id() -> String:
+	if city != null or _varuskunta() != null:
+		return "kajaani"
+	return "vaala" if mopo_trip != null or mokki != null else ""
+
+
+## Kartta, jonka alueella pelaaja on (sama valinta kuin _vaala_load), tai "" kun sitä ei voi sanoa: sisätiloissa,
+## välianimaatioissa ja minipeleissä kohde säilyy. Muu retki kuin varuskunta on oma alueensa ilman karttaa.
+func _map_now() -> String:
+	match game.get("state") if game != null else "":
+		"ulkona":
+			return mopo_trip.alue if mopo_trip != null else ""
+		"in_kajaani":
+			return "kajaani"
+		"in_retki":
+			return "varuskunta" if _varuskunta() != null else "retki"
+	return ""
+
+
+## Kartan kehyksen piste maailmaan (x/z), samat kehykset kuin _vaala_me. null, jos kehystä ei ole nyt pelissä.
+func _frame_to_world(p: Vector2) -> Variant:
+	var at: Vector3
+	if city != null:
+		at = city.to_global(Vector3(p.x, 0.0, p.y))
+	elif _varuskunta() != null:
+		var c := p - RetkiVK.CENTER
+		at = _varuskunta().to_global(Vector3(c.x, 0.0, c.y))
+	elif mopo_trip != null and (_vaala_trip() or mopo_trip.vaala_valmis()):
+		at = mopo_trip.vaala.to_global(Vector3(p.x, 0.0, p.y))
+	elif mokki != null:
+		# Mökillä ennen kuin Vaala on rakennettu: Mokki.to_map2 käänteisenä mökin omaan kehykseen.
+		var b := deg_to_rad(Mokki.YARD_ROT_DEG)
+		var l := (p - Mokki.YARD_C).rotated(-b)
+		at = mokki.to_global(Vector3(l.x, 0.0, l.y))
+	else:
+		return null
+	return Vector2(at.x, at.z)
+
+
+## Kompassille: oma kohde maailman x/z:na tai null (ei kohdetta tai kohde on toisella kartalla).
+func target_world() -> Variant:
+	if not has_target or ("kajaani" if target_map in ["kajaani", "varuskunta"] else "vaala") != _frame_id():
+		return null
+	return _frame_to_world(target)
+
+
+## Kompassille: pelaaja maailman x/z:na kartan "olet tässä" -kohdasta (Kajaanissa ja varuskunnassa niiden kävelijä,
+## Vaalan matkalla jalan kävelijä tai mopo) tai null.
+func me_world() -> Variant:
+	var me := _vaala_me()
+	return null if me.is_empty() else _frame_to_world(me[0])
+
+
+## Klikkaus kartalla: kohde klikattuun kohtaan tai lähimpään merkkiin (alle SNAP_PX); klikkaus kohteen päälle poistaa.
+func _click(local: Vector2) -> void:
+	if not Rect2(Vector2.ZERO, _view.size).has_point(local):
+		return
+	if _frame_id() == "":
+		return
+	if has_target and target_map == _v_alue and _vpx(target).distance_to(local) < SNAP_PX:
+		clear_target()
+		Sfx.play("paperi", -12.0)
+		return
+	var best := (local - _view.size / 2.0) / _vzoom + _vcenter
+	var bd := SNAP_PX
+	for poi in _vpois:
+		var d := _vpx(poi[1]).distance_to(local)
+		if d < bd:
+			bd = d
+			best = poi[1]
+	_ohjaus = Callable()
+	target = best
+	target_map = _v_alue
+	has_target = true
+	Sfx.play("paperi", -10.0)
 	_view.queue_redraw()
 
 
@@ -340,7 +502,8 @@ func _draw() -> void:
 	var k := func(a: String) -> String: return Settings.action_key(a)
 	var help := ["Rulla / %s %s: zoomaa · %s%s%s%s / vedä: siirrä" % [k.call("bell"), k.call("interact"), k.call("forward"),
 		k.call("left"), k.call("back"), k.call("right")],
-		"%s: keskitä itseesi · %s sulje" % [k.call("jump"), k.call("map")]]
+		"%s: keskitä itseesi · %s sulje" % [k.call("jump"), k.call("map")],
+		"Klikkaa: oma kohde · oikea: poista"]
 	var hy := maxf(end_y + 24.0, r.end.y - 12.0 - help.size() * 16.0)
 	for line in help:
 		draw_string(font, Vector2(side.x + 10, hy), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK.lightened(0.3))
@@ -375,17 +538,17 @@ func _scale_bar(p: Vector2, meters: float, k: float) -> void:
 ## Selitteen kohteet kartoittain (merkit _poi_icon_on); viivat ja alueet ovat kaikilla kartoilla samat (LEGEND_LINES).
 const LEGEND_POIS := {
 	"neittava": [["home", "Mökki Paapeli"], ["beach", "Salmisen uimaranta"], ["statue", "Ranta-Rosvo"], ["laavu", "Keskimmäisen laavu"],
-		["barrel", "Tynnyrisauna"], ["dock", "Laituri ja soutuvene"], ["link", "Toinen kartta (mopolla)"]],
+		["barrel", "Tynnyrisauna"], ["dock", "Laituri ja soutuvene"], ["farm", "Kaisuan tila"], ["link", "Toinen kartta (mopolla)"]],
 	"vaala": [["siitari", "Hotelli-Ravintola Siitari"], ["shop", "K-Market Tervaportti"], ["zabuki", "Zabuki (olut, burgerit)"],
-		["gasthaus", "Gasthaus (yö 10 €)"], ["apteekki", "Apteekki"], ["atm", "Pankkiautomaatti"], ["lava", "Oulujärven lava"],
+		["gasthaus", "Gasthaus (yö 10 mk)"], ["apteekki", "Apteekki"], ["atm", "Pankkiautomaatti"], ["lava", "Oulujärven lava"],
 		["church", "Kirkko"], ["station", "Rautatieasema"], ["harbor", "Vaalan satama (muskelivene)"], ["link", "Toinen kartta (mopolla)"]],
 	"kajaani": [["station", "Rautatieasema"], ["bus", "Linja-autoasema"], ["church", "Kirkko"], ["townhall", "Raatihuone"],
-		["castle", "Linnan rauniot"], ["bar", "Pitkä Taneli (pubi)"], ["taxi", "Taksi Hoikankankaalle"], ["named", "Muistomerkki, julkinen talo"],
+		["castle", "Linnan rauniot"], ["bar", "Baari (Taneli, Kympin p.)"], ["club", "Yökerho (Domino, Marilyn, TT)"], ["tehdas", "Paperitehdas"], ["taxi", "Taksi Hoikankankaalle"], ["named", "Muistomerkki, julkinen talo"],
 		["link", "Kainuun prikaati (suunta)"]],
 	"varuskunta": [["gate", "Portti ja vartiosto"], ["taxi", "Taksi Kajaaniin"], ["cafe", "Sotilaskoti"], ["food", "Hoikanhovi (ruokala)"],
-		["mortar", "Heitinpaikka"], ["named", "Kasarmi, halli"], ["link", "Kajaanin keskusta (suunta)"]],
+		["range", "Ampumarata"], ["drill", "Sulkeiskenttä"], ["named", "Kasarmi, halli"], ["link", "Kajaanin keskusta (suunta)"]],
 }
-const LEGEND_LINES := [["road", "Päätie"], ["street", "Katu"], ["gravel", "Soratie"], ["rail", "Rautatie"], ["foot", "Polku, kevyt liik."],
+const LEGEND_LINES := [["road", "Päätie"], ["street", "Katu"], ["gravel", "Soratie"], ["rail", "Rautatie"], ["foot", "Polku"],
 	["fence", "Aita"], ["forest", "Metsä"], ["park", "Puisto, nurmi"], ["field", "Pelto"], ["bog", "Suo"], ["water", "Vesi"],
 	["pitch", "Kenttä"], ["building", "Rakennus"], ["public", "Julkinen talo"]]
 
@@ -522,6 +685,12 @@ func _vaala_me() -> Array:
 		var lp: Vector3 = mopo_trip.vaala.to_local(player.global_position)
 		var f: Vector3 = mopo_trip.vaala.global_transform.basis.inverse() * (-player.global_transform.basis.z)
 		return [Vector2(lp.x, lp.z), atan2(f.z, f.x) + PI / 2.0]
+	if mokki != null and player != null:
+		# Mökillä ennen kuin Vaala on rakennettu: mökin kehys Vaalan kehykseen (Mokki.to_map2).
+		var lp: Vector3 = mokki.to_local(player.global_position)
+		var f: Vector3 = mokki.global_transform.basis.inverse() * (-player.global_transform.basis.z)
+		var fm := Vector2(f.x, f.z).rotated(deg_to_rad(Mokki.YARD_ROT_DEG))
+		return [Mokki.to_map2(Vector2(lp.x, lp.z)), atan2(fm.y, fm.x) + PI / 2.0]
 	return []
 
 
@@ -596,7 +765,7 @@ func _vaala_load() -> void:
 		var tris := Geometry2D.triangulate_polygon(pts)
 		if tris.is_empty():
 			continue
-		var col := INK  # tavalliset talot mustina kuten Vaalan kartalla
+		var col := INK  # tavalliset talot mustina kuten selitteessä (_legend_vaala)
 		if bd.name != "" or bd.type in PUBLIC_TYPES:
 			col = Color(0.55, 0.22, 0.16)
 		var base := _vbld_pts.size()
@@ -758,7 +927,8 @@ func _osm_pois(vk: Node3D) -> void:
 					sc += Vector2(q[0], q[1])
 				_vpois.append(["Rautatieasema", sc / float(bd.pts.size()), "station", true])
 		for sp: Array in [["kirkko", "Kajaanin kirkko", "church"], ["raatihuone", "Raatihuone", "townhall"],
-				["linna", "Linnan rauniot", "castle"], ["taneli", "Pitkä Taneli", "bar"], ["prikaati", "Taksi Hoikankankaalle", "taxi"]]:
+				["linna", "Linnan rauniot", "castle"], ["taneli", "Pitkä Taneli", "bar"], ["domino", "Domino", "club"],
+				["marilyn", "Marilyn", "club"], ["titty_twister", "Titty Twister", "club"], ["kympin_paikka", "Kympin paikka", "bar"], ["prikaati", "Taksi Hoikankankaalle", "taxi"]]:
 			if city.spots.has(sp[0]):
 				var q: Vector3 = city.spots[sp[0]][0]
 				_vpois.append([sp[1], Vector2(q.x, q.z), sp[2], true])
@@ -790,7 +960,7 @@ func _osm_pois(vk: Node3D) -> void:
 				_vwater_names.append(["Kajaaninjoki", best])
 		return
 	var cen := RetkiVK.CENTER
-	for sp: Array in [["sotilaskoti", "Sotilaskoti", "cafe"], ["hoikanhovi", "Hoikanhovi", "food"], ["kranaatinheitin", "Heitinpaikka", "mortar"],
+	for sp: Array in [["sotilaskoti", "Sotilaskoti", "cafe"], ["hoikanhovi", "Hoikanhovi", "food"], ["ammunta", "Ampumarata", "range"], ["sulkeiset", "Sulkeiset", "drill"],
 			["bussi", "Taksi Kajaaniin", "taxi"]]:
 		if vk.spots.has(sp[0]):
 			var q: Vector3 = vk.spots[sp[0]][0]
@@ -914,6 +1084,7 @@ func _nv_pois() -> void:
 	_vpois = []
 	if _v_alue != "vaala":
 		_vpois.append(["Mökki Paapeli", Mokki.to_map2(Mokki.COTTAGE_LOCAL), "home", true])
+		_vpois.append(["Kaisuan tila", _kaisua_paikka(), "farm", true])
 	if _v_alue != "neittava":
 		_vpois.append(["Siitari", Vector2(_vd.siitari[0], _vd.siitari[1]), "siitari", true])
 	if _vd.has("lava"):
@@ -922,7 +1093,7 @@ func _nv_pois() -> void:
 		_vpois.append(["Satama", Vector2(_vd.satama.x, _vd.satama.z), "harbor", true])
 	for bd in _vd.buildings:
 		var nm: String = bd.name
-		if nm == "" and bd.type != "train_station" and int(bd.id) != GASTHAUS_ID:
+		if nm == "" and bd.type != "train_station":
 			continue
 		var cen := Vector2.ZERO
 		for q in bd.pts:
@@ -930,14 +1101,13 @@ func _nv_pois() -> void:
 		cen /= float(bd.pts.size())
 		if nm.contains("K-Market"):
 			_vpois.append(["K-Market Tervaportti", cen, "shop", true])
-		elif int(bd.id) == GASTHAUS_ID:
-			_vpois.append(["Gasthaus", cen, "gasthaus", false])
 		elif bd.type == "train_station":
 			_vpois.append([nm if nm != "" else "Rautatieasema", cen, "station", false])
 		elif bd.type == "church" or nm.ends_with("kirkko"):
 			_vpois.append([nm, cen, "church", nm.ends_with("kirkko")])
 		else:
 			_vpois.append([nm, cen, "named", false])
+	_vpois.append(["Gasthaus", Raitti.gasthaus_xz(), "gasthaus", false])
 	if kes.has("kirkko"):
 		_vpois.append(["Vaalan kirkko", Vector2(kes.kirkko.c[0], kes.kirkko.c[1]), "church", true])
 	var tori := _vaala_tori()
@@ -1158,7 +1328,7 @@ func _vaala_tori() -> Array:
 	return [c, at if at != Vector2.INF else c + Vector2(0, -12.0)]
 
 
-## Vaalan maanpeite (kartan alla): ruutukoodit shaderilla Vaalan kartan väreihin ja reunaviivoihin.
+## Vaalan maanpeite (kartan alla): ruutukoodit shaderilla (vaala_kartta.gdshader) maastokartan väreihin ja reunaviivoihin.
 func _draw_vaala_land() -> void:
 	if _vtex == null or not _vaala or _vland.material == null:
 		return
@@ -1169,7 +1339,7 @@ func _draw_vaala_land() -> void:
 func _draw_vaala_map() -> void:
 	var v := _view
 	var font := ThemeDB.fallback_font
-	v.draw_rect(Rect2(Vector2.ZERO, v.size), Color(0.95, 0.92, 0.82, 0.55))  # paperi, kuten Vaalan kartalla
+	v.draw_rect(Rect2(Vector2.ZERO, v.size), Color(0.95, 0.92, 0.82, 0.55))  # paperin sävy maanpeitteen (_vland) päälle
 	if _vtex == null:
 		return
 	# Maanpeite piirretään _vland-lapsella (show_behind_parent, shaders/vaala_kartta.gdshader) tämän alle.
@@ -1183,7 +1353,7 @@ func _draw_vaala_map() -> void:
 	if _nv_neittava():
 		_draw_mokki_overlay(v)
 
-	# Tiet kuten Vaalan kartalla (ruskea reunus, keltainen täyttö), mutta leveys metreinä (_draw_vaala_roads).
+	# Tiet ruskealla reunuksella ja keltaisella täytöllä, leveys metreinä (_draw_vaala_roads).
 	var rw := clampf(_vzoom / 0.4, 1.0, 3.0)
 	_draw_vaala_ground(v)
 	if _vd.has("satama"):
@@ -1240,6 +1410,31 @@ func _draw_vaala_map() -> void:
 
 	if _v_alue != "":
 		_mask_outside(v)  # toisen kartan alue paperiksi (nimet ja merkit saavat jatkua reunan yli)
+	# Nimien tila varataan tärkeysjärjestyksessä (V-624): oma paikka, suuntamerkit, kaikki merkit, kylän ja vesien nimet ja
+	# lopuksi kohteiden nimet, jotka etsivät merkin ympäriltä vapaan paikan (_nimi).
+	_nimet.clear()
+	_merkit.clear()
+	var me := _vaala_me()
+	if not me.is_empty():
+		var mp := _vpx(me[0]).clamp(Vector2(YOU_R, YOU_R), v.size - Vector2(YOU_R, YOU_R))
+		_nimet.append(Rect2(mp - Vector2(YOU_R, YOU_R), Vector2(YOU_R, YOU_R) * 2.0))
+	if _osm_area():
+		_draw_link(v)
+	else:
+		_draw_raja(v, font)
+	if _nv_neittava():
+		_draw_terva(v)
+	var order: Array = _tarina_merkit() + _vpois.filter(func(q: Array) -> bool: return not q[2] in ["named", "label", "bar", "club"]) + \
+		_vpois.filter(func(q: Array) -> bool: return q[2] in ["bar", "club"]) + \
+		_vpois.filter(func(q: Array) -> bool: return q[2] in ["named", "label"])
+	var kohdat := {}  # indeksi -> merkin paikka
+	for i in order.size():
+		var kind: String = order[i][2]
+		var p := _vpx(order[i][1])
+		if kind in ["named", "label"] or (kind == "home" and _vzoom >= 1.2) or not Rect2(Vector2(-60, -20), v.size + Vector2(120, 40)).has_point(p):
+			continue  # (mökin pihan omat merkit näkyvät lähempää)
+		kohdat[i] = _merkki(v, p, kind)
+	var sites := _mokki_sites(v) if _nv_neittava() else []
 	# Paikannimet.
 	if _nv_vaala():
 		_place(v, "VAALA", _vpx(Vector2(float(_vd.siitari[0]) + 150.0, float(_vd.siitari[1]) - 260.0)), 26)
@@ -1259,46 +1454,29 @@ func _draw_vaala_map() -> void:
 			var q: Array = road[sg.i]
 			_place(v, "Oulujoki", _vpx(Vector2(q[0] - 140.0, q[2] + 40.0)), 15, Color(0.15, 0.3, 0.55))
 
-	# Kohteet: tärkeät aina nimellä, muut zoomatessa. Merkilliset ensin; nimi ei mene toisen nimen päälle (siirretään rivin
-	# verran alas tai ylös, pienet nimet jätetään pois).
-	var taken: Array[Rect2] = []
-	var free_at := func(r: Rect2) -> bool: return not taken.any(func(t: Rect2) -> bool: return t.intersects(r))
-	var order: Array = _vpois.filter(func(q: Array) -> bool: return not q[2] in ["named", "label"]) + \
-		_vpois.filter(func(q: Array) -> bool: return q[2] in ["named", "label"])
-	for poi in order:
-		var p := _vpx(poi[1])
-		if not Rect2(Vector2(-60, -20), v.size + Vector2(120, 40)).has_point(p):
-			continue
+	# Kohteiden nimet: tärkeät aina, muut zoomatessa ja vain, jos nimelle on tilaa.
+	for i in order.size():
+		var poi: Array = order[i]
 		var kind: String = poi[2]
-		if kind == "home" and _vzoom >= 1.2:
-			continue  # mökin pihan omat merkit näkyvät
 		if kind == "named" or kind == "label":
-			if _vzoom < (0.9 if kind == "named" else 0.7):
+			var p := _vpx(poi[1])
+			if _vzoom < (0.9 if kind == "named" else 0.7) or not Rect2(Vector2(-60, -20), v.size + Vector2(120, 40)).has_point(p):
 				continue
 			var tw := font.get_string_size(poi[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 			var at := p + ((Vector2(-6 - tw, 4) if p.x + 6 + tw > v.size.x - 4 else Vector2(6, 4)) if kind == "named" else Vector2(10, 14))
 			var box := Rect2(at - Vector2(0, 10), Vector2(tw, 13))
-			if not free_at.call(box):
+			if _paallekkain(box) > 0.0:
 				continue
-			taken.append(box)
+			_nimet.append(box)
 			if kind == "named":
 				v.draw_circle(p, 2.5, Color(0.55, 0.22, 0.16))
 			v.draw_string(font, at, poi[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK.lightened(0.1))
-			continue
-		_poi_icon_on(v, p, kind)
-		taken.append(Rect2(p - Vector2(10, 9), Vector2(20, 18)))
-		if poi[3] or _vzoom >= 0.9:
+		elif kohdat.has(i) and (poi[3] or _vzoom >= 0.9):
 			var col := Color(0.7, 0.3, 0.0) if kind == "shop" else (Color(0.6, 0.08, 0.05) if kind in ["siitari", "lava", "home", "zabuki", "gasthaus",
-				"bar", "taxi", "mortar", "cafe", "food"] else INK)
-			var tw := font.get_string_size(poi[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			var at := p + (Vector2(-12 - tw, 5) if p.x + 12 + tw > v.size.x - 4 else Vector2(12, 5))
-			for dy in [0.0, 15.0, -15.0]:
-				var box := Rect2(at + Vector2(0, dy - 11), Vector2(tw, 14))
-				if free_at.call(box) or dy == -15.0:
-					at.y += dy if free_at.call(box) else 0.0
-					taken.append(Rect2(at - Vector2(0, 11), Vector2(tw, 14)))
-					break
-			_outlined(v, at, poi[0], 13, col)
+				"bar", "club", "taxi", "range", "drill", "cafe", "food", "kamppa", "tehdas"] else INK)
+			_nimi(v, kohdat[i], poi[0], 13, col, not kind in ["bar", "club"])  # vierekkäiset baarit: nimi kun mahtuu
+	for st: Array in sites:
+		_nimi(v, st[1], st[0], 12, Color(0.12, 0.25, 0.5))
 	if not _osm_area() and mopo_trip != null and mopo_trip.world.atm_pos != Vector3.ZERO:
 		var ap: Vector3 = mopo_trip.world.atm_pos
 		_poi_icon_on(v, _vpx(Vector2(ap.x, ap.z)) + Vector2(0, 14), "atm")
@@ -1308,23 +1486,33 @@ func _draw_vaala_map() -> void:
 			if m[0] == "vaala" and _v_alue != "neittava":
 				_cache_icon_on(v, _vpx(m[1]))
 		_kolmio_rings_on(v, game.kolmio_rings("vaala"), _vpx)
-	if _nv_neittava():
-		_draw_mokki_sites(v)
-	if _osm_area():
-		_draw_link(v)
-	else:
-		_draw_raja(v, font)
 	# Mopo: mökin pihassa tai Vaalassa parkissa; pelaaja.
-	var me := _vaala_me()
 	if not _osm_area() and mokki != null and not _vaala_trip() and mokki.mopo_parked != null and mokki.mopo_parked.visible:
 		var lp: Vector3 = mokki.to_local(mokki.mopo_parked.global_position)
 		_mopo_icon_on(v, _pxl(Vector2(lp.x, lp.z)))
+	if has_target and target_map == _v_alue:
+		_target_icon_on(v, _vpx(target))
 	if not me.is_empty():
 		_you_icon_on(v, _vpx(me[0]), me[1])
 
 
 ## Kartan raja (kaksi karttaa): Neittävän kartassa rajan B kohdalla "Vaalaan", Vaalan kartassa paluuviivalla
 ## "Neittävälle". Mopolla rajan yli mennään välianimaation kautta toiselle kartalle (mopo_trip.gd raja).
+func _rajan_vieressa(p: Vector2) -> bool:
+	return mopo_trip != null and _v_alue in ["neittava", "vaala"] and p.distance_to(_vpx(mopo_trip.raja_point())) < 130.0
+
+
+## Kaisuan päärakennus kartan kehyksessä.
+static func _kaisua_paikka() -> Vector2:
+	for b: Dictionary in Mokki.map_data().buildings:
+		if str(b.id) == Mokki.KAISUA_HOUSE:
+			var c := Vector2.ZERO
+			for q: Vector2 in b.poly:
+				c += q
+			return Mokki.to_map2(c / b.poly.size())
+	return Mokki.to_map2(Vector2(-213.0, 121.0))
+
+
 func _draw_raja(v: Control, font: Font) -> void:
 	if mopo_trip == null or _v_alue == "":
 		return
@@ -1339,7 +1527,10 @@ func _draw_raja(v: Control, font: Font) -> void:
 		p + dir * 12.0 - dir.orthogonal() * 6.0]), col)
 	var text := "Vaalaan (mopolla)" if to_vaala else "Neittävälle (mopolla)"
 	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	_outlined(v, p + (Vector2(-tw - 8, -12) if p.x + 12 + tw > v.size.x - 4 else Vector2(8, -12)), text, 13, col)
+	var at := p + (Vector2(-tw - 8, -12) if p.x + 12 + tw > v.size.x - 4 else Vector2(8, -12))
+	_outlined(v, at, text, 13, col)
+	_nimet.append(_nimen_ala(at, tw, 13))
+	_nimet.append(Rect2(p - Vector2(12, 12), Vector2(24, 24)))
 
 
 ## Sivuteiden ja katujen nimet tien suuntaisesti, pisin pätkä ensin (_vlabel_order). Sama nimi toistuu vasta 320 px:n päässä
@@ -1418,6 +1609,8 @@ func _draw_link(v: Control) -> void:
 	at.y = clampf(at.y + (-14.0 if dir.y > 0.0 else 8.0), 16.0, v.size.y - 22.0)
 	_outlined(v, at, lines[0], 13, col)
 	_outlined(v, at + Vector2(0, 15), lines[1], 12, col)
+	_nimet.append(_nimen_ala(at, tw, 13).merge(_nimen_ala(at + Vector2(0, 15), tw, 12)))
+	_nimet.append(Rect2(p - Vector2(14, 14), Vector2(28, 28)))
 
 
 ## Paapelin ja Kaisuan sora- ja metsätiet, polut ja purot mökin kartta-aineistosta (OSM) kävelyalueella: Vaalan siistitty
@@ -1475,7 +1668,7 @@ func _draw_mokki_overlay(v: Control) -> void:
 	_draw_mokki_tracks(v)
 	if _vzoom < 1.2:
 		return
-	# Piha lähempää: mökki, savusauna, palju, kesäkeittiö, tikkataulu, laituri, Pekan auto, Santtu ja riistapolku.
+	# Piha lähempää: mökki, savusauna, palju, kesäkeittiö, tikkataulu, laituri, Santtu ja riistapolku.
 	var labels := _vzoom >= 2.0
 	_ellipse_on(v, Mokki.YARD_CENTER, Mokki.YARD_R.x, Mokki.YARD_R.y, Color(0.9, 0.88, 0.74, 0.9))
 	var half := Mokki.COTTAGE_SIZE / 2.0
@@ -1497,15 +1690,12 @@ func _draw_mokki_overlay(v: Control) -> void:
 	var dock_a := _pxl(Vector2(Mokki.DOCK_LOCAL.x, Mokki.DOCK_LOCAL.z - 12.0))
 	var dock_b: Vector2 = at.call(Mokki.DOCK_LOCAL)
 	v.draw_line(dock_a, dock_b, Color(0.5, 0.38, 0.24), 4.0)
-	var ride_p: Vector2 = at.call(Mokki.RIDE_LOCAL)
-	v.draw_circle(ride_p, 6.0, Color(0.3, 0.42, 0.24))
-	v.draw_string(font, ride_p + Vector2(-4, 5), "P", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.95, 0.95, 0.9))
 	v.draw_circle(at.call(Mokki.SANTTU_LOCAL), 3.5, Color(0.75, 0.55, 0.12))
 	var hunt_p: Vector2 = at.call(Mokki.HUNT_LOCAL)
 	v.draw_circle(hunt_p, 4.5, Color(0.3, 0.24, 0.15))
-	# Santun kertomat marja- ja sienipaikat.
-	if game != null and game.mokki_forage_revealed:
-		for f in game.mokki_forage:
+	# Santun kertomat marja- ja sienipaikat ja itse löydetyt hillasuot.
+	if game != null:
+		for f in game._kartan_marjat():
 			var fp := _pxl(f.local)
 			var col: Color = Mokki.FORAGE_COLORS[f.kind]
 			if f.taken:
@@ -1517,24 +1707,45 @@ func _draw_mokki_overlay(v: Control) -> void:
 	if labels:
 		v.draw_string(font, at.call(Mokki.SAUNA_LOCAL) + Vector2(10, 4), "Savusauna", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
 		v.draw_string(font, dock_b + Vector2(8, 4), "Laituri", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
-		v.draw_string(font, ride_p + Vector2(10, 4), "Pekan auto", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
 		v.draw_string(font, hunt_p + Vector2(8, 4), "Riistapolku", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
 
 
-## Järviseudun kohteet (vaala.gd _build_north, Vaalan kehys) aina näkyviin: Salmisen uimaranta, Ranta-Rosvo, Keskimmäisen
-## laavu, tynnyrisauna ja laituri soutuveneineen. Kaukaa laavu ja sauna yhtenä merkkinä.
-func _draw_mokki_sites(v: Control) -> void:
-	if mopo_trip == null or not mopo_trip.neittava.built:
+## Santun merkkaama tervahauta: punakynän rasti ja ympyrä käsin vedettynä. Näkyy myös koko Neittävän kartalla (V-624).
+func _draw_terva(v: Control) -> void:
+	if game == null or not game.terva_merkitty:
 		return
+	var tp := _pxl(Vector2(Mokki.TERVA_LOCAL.x, Mokki.TERVA_LOCAL.z))
+	if not Rect2(Vector2(-20, -20), v.size + Vector2(40, 40)).has_point(tp):
+		return
+	var pen := Color(0.75, 0.1, 0.06)
+	v.draw_line(tp + Vector2(-5, -5.5), tp + Vector2(5.5, 5), pen, 2.2, true)
+	v.draw_line(tp + Vector2(5, -5), tp + Vector2(-5.5, 5.5), pen, 2.2, true)
+	var rengas := PackedVector2Array()
+	for k in 25:
+		var a := -0.6 + k * (TAU + 0.5) / 24.0
+		rengas.append(tp + Vector2(cos(a) * 11.5, sin(a) * 9.5) * (1.0 + 0.012 * k))
+	v.draw_polyline(rengas, pen, 1.8, true)
+	_merkit.append(Rect2(tp - Vector2(11, 10), Vector2(22, 20)))
+	_nimet.append(_merkit[-1])
+	_nimi(v, tp, "Tervahauta", 12, pen)
+
+
+## Järviseudun kohteet (vaala.gd _build_north, Vaalan kehys) aina näkyviin: Salmisen uimaranta, Ranta-Rosvo, Keskimmäisen
+## laavu, tynnyrisauna ja laituri soutuveneineen. Kaukaa laavu ja sauna yhtenä merkkinä. Piirtää merkit ja palauttaa
+## [nimi, merkin paikka] nimiä varten.
+func _mokki_sites(v: Control) -> Array:
+	var out: Array = []
+	if mopo_trip == null or not mopo_trip.neittava.built:
+		return out
 	var vl: Node3D = mopo_trip.neittava
 	var apart := _vzoom >= 0.8
-	var sites := [["Salmisen uimaranta", vl.beach_pos, "beach", Vector2(10, 5)], ["Ranta-Rosvo", vl.rosvo_pos, "statue", Vector2(10, 5)],
-		["Keskimmäisen laavu" if apart else "Laavu ja tynnyrisauna", vl.laavu_fire, "laavu", Vector2(10, 5)]]
+	var sites := [["Salmisen uimaranta", vl.beach_pos, "beach"], ["Ranta-Rosvo", vl.rosvo_pos, "statue"],
+		["Keskimmäisen laavu" if apart else "Laavu ja tynnyrisauna", vl.laavu_fire, "laavu"]]
 	if apart:
-		sites.append(["Tynnyrisauna", vl.barrel_door, "barrel", Vector2(10, 16)])
+		sites.append(["Tynnyrisauna", vl.barrel_door, "barrel"])
 		var dk: Array = vl.north_dock_local()
 		var dp: Vector3 = vl.north_frame * (dk[0] as Vector3)
-		sites.append(["Laituri ja soutuvene", dp, "dock", Vector2(10, -6)])
+		sites.append(["Laituri ja soutuvene", dp, "dock"])
 	for st in sites:
 		var p3: Vector3 = st[1]
 		if p3 == Vector3.ZERO:
@@ -1542,12 +1753,14 @@ func _draw_mokki_sites(v: Control) -> void:
 		var sp := _vpx(Vector2(p3.x, p3.z))
 		if not Rect2(Vector2(-60, -20), v.size + Vector2(120, 40)).has_point(sp):
 			continue
-		_poi_icon_on(v, sp, st[2])
-		_outlined(v, sp + st[3], st[0], 12, Color(0.12, 0.25, 0.5))
+		out.append([st[0], _merkki(v, sp, st[2])])
+	return out
 
 
 ## Teksti tien suuntaisesti (luettavaan suuntaan), keskellä pisteiden a ja b välissä, siirrettynä sivulle.
 func _road_label(v: CanvasItem, a: Vector2, b: Vector2, text: String, col: Color, fs: int, side: float) -> void:
+	if _rajan_vieressa((a + b) / 2.0):
+		return  # "Vaalaan (mopolla)" -merkin kohdalla: nimi näkyy tien muilla pätkillä
 	var font := ThemeDB.fallback_font
 	var ang := (b - a).angle()
 	if ang > PI / 2.0 or ang < -PI / 2.0:
@@ -1559,9 +1772,97 @@ func _road_label(v: CanvasItem, a: Vector2, b: Vector2, text: String, col: Color
 	v.draw_set_transform(Vector2.ZERO)
 
 
-func _place(v: CanvasItem, text: String, p: Vector2, fs: int, col := INK) -> void:
+# --- Merkkien ja nimien väistö (V-624) ---
+
+var _nimet: Array[Rect2] = []  # tällä piirrolla varatut alueet: merkit, nimet ja oma paikka (näkymän pikselit)
+var _merkit: Array[Rect2] = []  # näistä pelkät merkit
+## Siirrot, joita kylän ja veden nimelle kokeillaan, kun oma paikka on varattu.
+const NIMEN_SIIRROT := [Vector2.ZERO, Vector2(0, 18), Vector2(0, -18), Vector2(0, 34), Vector2(0, -34), Vector2(40, 0), Vector2(-40, 0),
+	Vector2(40, 24), Vector2(-40, 24), Vector2(40, -24), Vector2(-40, -24), Vector2(0, 52), Vector2(0, -52), Vector2(80, 0), Vector2(-80, 0),
+	Vector2(-80, 30), Vector2(80, 30)]
+
+
+func _nimen_ala(at: Vector2, tw: float, fs: int) -> Rect2:
+	return Rect2(at - Vector2(0, fs * 0.85), Vector2(tw, fs * 1.1))
+
+
+## Varattujen alueiden päälle menevä ala (px²).
+func _paallekkain(r: Rect2) -> float:
+	var ala := 0.0
+	for t in _nimet:
+		ala += r.intersection(t).get_area()
+	return ala
+
+
+## Nimen paikan hinta: päällekkäisyys, näkymän yli leikkautuva osa ja kartan reunaviivan yli menevä osa.
+func _nimen_hinta(r: Rect2, v: Control) -> float:
+	var h := _paallekkain(r) * 10.0
+	h += (r.get_area() - r.intersection(Rect2(Vector2.ZERO, v.size).grow(-3.0)).get_area()) * 20.0
+	if _v_alue != "":
+		h += r.get_area() - r.intersection(Rect2(_vpx(_vrect.position), _vrect.size * _vzoom)).get_area()
+	return h
+
+
+## Kohteen merkki. Jos toinen merkki on jo samassa kohdassa (Kajaanin keskusta kaukaa), merkki siirtyy viereen ja ohut
+## viiva osoittaa oikean paikan. Palauttaa merkin paikan.
+func _merkki(v: Control, p: Vector2, kind: String) -> Vector2:
+	var koko := Vector2(18, 17)
+	var at := p
+	var vapaa := func(q: Vector2) -> bool: return not _merkit.any(func(t: Rect2) -> bool: return t.intersects(Rect2(q - koko / 2.0, koko)))
+	if not vapaa.call(at):
+		var loytyi := false
+		for sade: float in [12.0, 18.0, 24.0, 32.0]:
+			for k in 12:
+				var q := p + Vector2(sade, 0).rotated(k * TAU / 12.0)
+				if not loytyi and vapaa.call(q):
+					at = q
+					loytyi = true
+	if at.distance_to(p) > 1.0:
+		v.draw_line(p, at, Color(INK, 0.7), 1.0, true)
+		v.draw_circle(p, 1.8, INK)
+	_poi_icon_on(v, at, kind)
+	_merkit.append(Rect2(at - koko / 2.0, koko))
+	_nimet.append(_merkit[-1])
+	return at
+
+
+## Kohteen nimi merkin viereen: oikealle, vasemmalle, ylä- tai alapuolelle sinne, missä se ei mene muiden nimien, merkkien
+## tai kartan reunan yli. pakko = false: nimi jää pois, jos vapaata paikkaa ei ole.
+func _nimi(v: Control, p: Vector2, text: String, fs: int, col: Color, pakko := true) -> void:
 	var tw := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	_outlined(v, p - Vector2(tw / 2.0, 0), text, fs, col)
+	var paras := Vector2.ZERO
+	var hinta := INF
+	var k := 0
+	for d: Vector2 in [Vector2(12, 5), Vector2(-12 - tw, 5), Vector2(12, 18), Vector2(12, -9), Vector2(-12 - tw, 18), Vector2(-12 - tw, -9),
+			Vector2(-tw / 2.0, -13), Vector2(-tw / 2.0, 22), Vector2(12, 31), Vector2(12, -22), Vector2(-12 - tw, 31), Vector2(-12 - tw, -22),
+			Vector2(-tw / 2.0, -27), Vector2(-tw / 2.0, 36)]:
+		var h := _nimen_hinta(_nimen_ala(p + d, tw, fs), v) + k * 4.0
+		k += 1
+		if h < hinta:
+			hinta = h
+			paras = p + d
+	var ala := _nimen_ala(paras, tw, fs)
+	if not pakko and _paallekkain(ala) > 0.0:
+		return
+	_nimet.append(ala)
+	_outlined(v, paras, text, fs, col)
+
+
+## Kylän tai veden nimi keskitettynä pisteeseen p, tarvittaessa hieman sivummalle merkkien alta.
+func _place(v: Control, text: String, p: Vector2, fs: int, col := INK) -> void:
+	var tw := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if not Rect2(Vector2(-tw, -40), v.size + Vector2(2.0 * tw, 80)).has_point(p):
+		return
+	var paras := p - Vector2(tw / 2.0, 0)
+	var hinta := INF
+	for d: Vector2 in NIMEN_SIIRROT:
+		var at := p - Vector2(tw / 2.0, 0) + d
+		var h := _paallekkain(_nimen_ala(at, tw, fs)) * 10.0 + d.length() * 4.0
+		if h < hinta:
+			hinta = h
+			paras = at
+	_nimet.append(_nimen_ala(paras, tw, fs))
+	_outlined(v, paras, text, fs, col)
 
 
 func _outlined(v: CanvasItem, p: Vector2, text: String, fs: int, col: Color) -> void:
@@ -1570,12 +1871,32 @@ func _outlined(v: CanvasItem, p: Vector2, text: String, fs: int, col: Color) -> 
 	v.draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
+## Tarinan paikat Kajaanin kartalle: paperitehtaan portti (luku 7) ja oma kämppä, kun asunto on löytynyt (luku 8,
+## rikos/muutto_kajaani.gd). Haetaan joka piirrolla, koska _vpois lasketaan vain kerran karttaa kohti.
+func _tarina_merkit() -> Array:
+	if city == null:
+		return []
+	var o: Array = [["Paperitehdas", Paperitehdas.portti_xz(), "tehdas", true]]
+	if city.spots.has("muutto_ovi"):
+		var q: Vector3 = city.spots["muutto_ovi"][0]
+		o.push_front(["Oma kämppä", Vector2(q.x, q.z), "kamppa", true])
+	return o
+
+
 ## Neittävä–Vaala-kartan kohteiden merkit.
 func _poi_icon_on(ci: CanvasItem, p: Vector2, kind: String) -> void:
 	var font := ThemeDB.fallback_font
 	match kind:
-		"home":
+		"home", "kamppa":
 			_house_icon_on(ci, p, Color(0.8, 0.15, 0.1))
+		"farm":
+			_house_icon_on(ci, p, Color(0.85, 0.62, 0.15))
+		"tehdas":
+			# Paperitehdas: sahalaitakatto ja piippu savuineen.
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-9, 7), p + Vector2(-9, -2), p + Vector2(-4, -6), p + Vector2(-4, -2),
+				p + Vector2(1, -6), p + Vector2(1, -2), p + Vector2(9, -2), p + Vector2(9, 7)]), Color(0.42, 0.24, 0.18))
+			ci.draw_line(p + Vector2(6, -2), p + Vector2(6, -10), Color(0.42, 0.24, 0.18), 2.5)
+			ci.draw_circle(p + Vector2(9, -11), 2.0, INK.lightened(0.45))
 		"siitari":
 			ci.draw_rect(Rect2(p - Vector2(8, 7), Vector2(16, 14)), Color(0.55, 0.05, 0.06))
 			ci.draw_string(font, p + Vector2(-4, 5), "S", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.92, 0.6))
@@ -1633,7 +1954,7 @@ func _poi_icon_on(ci: CanvasItem, p: Vector2, kind: String) -> void:
 			ci.draw_rect(Rect2(p - Vector2(6, 2), Vector2(12, 4)), Color(0.1, 0.55, 0.25))
 		"atm":
 			ci.draw_rect(Rect2(p - Vector2(6, 5), Vector2(12, 10)), Color(0.1, 0.45, 0.25))
-			ci.draw_string(font, p + Vector2(-4, 4), "€", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+			ci.draw_string(font, p + Vector2(-font.get_string_size("mk", HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x / 2.0, 3.5), "mk", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.WHITE)
 		"lava":
 			# Punamullattu tanssilava: pitkä runko ja matala harjakatto.
 			ci.draw_rect(Rect2(p + Vector2(-9, -3), Vector2(18, 9)), Color(0.55, 0.16, 0.11))
@@ -1669,11 +1990,21 @@ func _poi_icon_on(ci: CanvasItem, p: Vector2, kind: String) -> void:
 				ci.draw_rect(Rect2(p + Vector2(x + 1.5, -10), Vector2(2, 2)), stone)
 			ci.draw_rect(Rect2(p + Vector2(-2, 2), Vector2(4, 5)), PAPER)
 		"bar":
-			# Viinilasi tummanpunaisella pohjalla (Pitkä Taneli).
+			# Viinilasi tummanpunaisella pohjalla (Pitkä Taneli, Kympin paikka).
 			ci.draw_circle(p, 8.0, Color(0.55, 0.05, 0.06))
 			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-4, -5), p + Vector2(4, -5), p + Vector2(0, 0)]), Color(1.0, 0.92, 0.6))
 			ci.draw_line(p + Vector2(0, 0), p + Vector2(0, 4), Color(1.0, 0.92, 0.6), 1.5)
 			ci.draw_line(p + Vector2(-3, 4), p + Vector2(3, 4), Color(1.0, 0.92, 0.6), 1.5)
+		"club":
+			# Peilipallo tummalla pohjalla: ripustus, ruudut ja kiilto (yökerhot).
+			ci.draw_circle(p, 9.0, Color(0.2, 0.08, 0.32))
+			ci.draw_line(p + Vector2(0, -9), p + Vector2(0, -5), Color(0.9, 0.9, 0.95), 1.5)
+			ci.draw_circle(p + Vector2(0, 1), 5.5, Color(0.8, 0.84, 0.92))
+			for k in [-2.0, 1.0, 4.0]:
+				ci.draw_line(p + Vector2(-5, k), p + Vector2(5, k), Color(0.35, 0.3, 0.5), 1.0)
+			for k in [-2.5, 0.0, 2.5]:
+				ci.draw_line(p + Vector2(k, -4), p + Vector2(k, 6), Color(0.35, 0.3, 0.5), 1.0)
+			ci.draw_circle(p + Vector2(-2, -1), 1.5, Color.WHITE)
 		"taxi":
 			# Taksikyltti: keltainen laatta, musta reunus ja TAKSI.
 			ci.draw_rect(Rect2(p - Vector2(10, 7), Vector2(20, 14)), Color(1.0, 0.82, 0.1))
@@ -1701,12 +2032,18 @@ func _poi_icon_on(ci: CanvasItem, p: Vector2, kind: String) -> void:
 			ci.draw_line(p + Vector2(9, -6), p + Vector2(9, 7), INK, 1.5)
 			ci.draw_line(p + Vector2(-10.5, -6), p + Vector2(-10.5, -2), INK, 1.0)
 			ci.draw_line(p + Vector2(-7.5, -6), p + Vector2(-7.5, -2), INK, 1.0)
-		"mortar":
-			# Kranaatinheitin: vinoputki jalustalla ja pohjalevy.
+		"range":
+			# Ampumarata: rengastaulu (musta keskiö, valkoiset renkaat).
+			ci.draw_circle(p, 8.0, Color(0.97, 0.96, 0.92))
+			ci.draw_arc(p, 8.0, 0, TAU, 20, INK, 1.0)
+			ci.draw_arc(p, 5.5, 0, TAU, 18, INK, 1.0)
+			ci.draw_circle(p, 3.2, INK)
+		"drill":
+			# Sulkeiset: kolme pientä hahmoa rivissä.
 			var olive := Color(0.3, 0.36, 0.2)
-			ci.draw_line(p + Vector2(-5, 6), p + Vector2(4, -8), olive, 3.5)
-			ci.draw_line(p + Vector2(1, -2), p + Vector2(7, 6), olive, 1.5)
-			ci.draw_rect(Rect2(p + Vector2(-9, 5), Vector2(8, 3)), olive.darkened(0.3))
+			for x in [-6.0, 0.0, 6.0]:
+				ci.draw_circle(p + Vector2(x, -5), 2.0, olive)
+				ci.draw_line(p + Vector2(x, -3), p + Vector2(x, 6), olive, 2.5)
 
 
 ## Rautatie: musta viiva valkoisin välein.
@@ -1778,7 +2115,7 @@ func _you_icon_on(ci: CanvasItem, p: Vector2, ang: float) -> void:
 
 ## Kolmiomittauksen (#255) harppiympyrät: pyöristyksen vyöhyke haaleana punakynävarjostuksena (päällekkäin tummuu,
 ## joten leikkausalue erottuu), harpin viiva näytetyllä etäisyydellä, harpin kärjen jälki ja mittaajan nimi.
-## to_view: kartan koordinaatit (kylässä maailman x/z, Vaalassa kehys) näkymän pikseleiksi.
+## to_view: kartan koordinaatit (Vaalan kehys) näkymän pikseleiksi.
 func _kolmio_rings_on(ci: CanvasItem, rings: Array, to_view: Callable) -> void:
 	var col := Color(0.6, 0.1, 0.12)
 	for r: Dictionary in rings:
@@ -1791,11 +2128,11 @@ func _kolmio_rings_on(ci: CanvasItem, rings: Array, to_view: Callable) -> void:
 		ci.draw_arc(c, 5.0, 0, TAU, 12, col, 1.2, true)
 		_outlined(ci, c + Vector2(7, -6), "%s %s" % [r.who, Kolmio.dist_text(r.m)], 12, col)
 
-## Juopon kertoma rahakätkö: käsin piirretty rasti ympyrässä ja €.
+## Juopon kertoma rahakätkö: käsin piirretty rasti ympyrässä ja mk.
 func _cache_icon_on(ci: CanvasItem, p: Vector2) -> void:
 	var col := Color(0.75, 0.5, 0.0)
 	ci.draw_arc(p, 10.0, 0, TAU, 20, col, 2.0)
 	ci.draw_line(p - Vector2(5, 5), p + Vector2(5, 5), Color(0.6, 0.1, 0.05), 2.2)
 	ci.draw_line(p + Vector2(-5, 5), p + Vector2(5, -5), Color(0.6, 0.1, 0.05), 2.2)
-	_outlined(ci, p + Vector2(13, 5), "Kätkö 100 €", 13, col)
+	_outlined(ci, p + Vector2(13, 5), "Kätkö 100 mk", 13, col)
 

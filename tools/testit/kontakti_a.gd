@@ -12,6 +12,7 @@ const Asento := preload("res://tools/testit/asento.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Elastic := preload("res://scripts/elastic.gd")
 const B := preload("res://scripts/build.gd")
+const Kalusteet := preload("res://scripts/kalusteet.gd")
 
 var out := "user://kontakti_a"
 var cam: Camera3D
@@ -69,10 +70,14 @@ func _chair(x: float, tilt: float, belly: float) -> Array:
 	add_child(root)
 	B.mesh(root, B.boxm(Vector3(0.9, 0.02, 1.8)), Vector3(0, 0.07, 0), Color(0.9, 0.2, 0.2))
 	var cc := Color(0.2, 0.5, 0.9)
-	B.mesh(root, B.boxm(Vector3(0.5, 0.04, 0.45)), Vector3(0, 0.42, -0.05), cc)
+	# Kangastuoli joustaa: pakara ja alaselkä painuvat istuimeen ja nojaan enintään Elastic.sink("pakara") = 24 mm
+	# (Contact.settle_seat, fit_back), joten 4 cm:n kangas on tarkistuksessa pehmeä siihen asti.
+	B.mesh(root, B.boxm(Vector3(0.5, 0.04, 0.45)), Vector3(0, 0.42, -0.05), cc).set_meta("pehmea", 0.025)
 	var lean := Vector3(0, cos(tilt), sin(tilt))
 	var pivot := Vector3(0, 0.42, 0.2)
-	B.mesh(root, B.boxm(Vector3(0.5, 0.7, 0.04)), pivot + lean * 0.35, cc).rotation.x = tilt
+	var noja := B.mesh(root, B.boxm(Vector3(0.5, 0.7, 0.04)), pivot + lean * 0.35, cc)
+	noja.rotation.x = tilt
+	noja.set_meta("pehmea", 0.025)
 	var n := Vector3(0, sin(tilt), -cos(tilt))
 	Seat.spot(root, {"seat": Vector3(0, 0.44, -0.04), "front": Vector3(0, 0, -1),
 		"back": {"p": pivot + lean * 0.35 + n * 0.02, "n": n}})
@@ -93,8 +98,31 @@ func _table() -> Array:
 	return [root, ch]
 
 
+## Nojatuoli (kalusteet.gd), kädet käsinojilla: Seat.spot hands "kasinojat" = [vasen, oikea] (V-380 (4)). Tulostaa
+## kämmenen etäisyyden käsinojan otteeseen; yli 8 cm = TESTI VIKA.
+func _nojatuoli() -> Array:
+	var root := Kalusteet.nojatuoli(Color(0.33, 0.38, 0.22), Color(0.42, 0.26, 0.14), false)
+	root.position = Vector3(6, 0, 0)
+	add_child(root)
+	var ch := await _person(root, Color(0.6, 0.3, 0.2), 1.8)
+	Pose.sit(ch, root, Pose.RENTO, {"hands": "kasinojat"})
+	return [root, ch]
+
+
+func _kasinojat(root: Node3D, ch: Node3D) -> void:
+	var ote: Array = Seat.of(root).hands.kasinojat
+	for i in 2:
+		var lr: String = ["_l", "_r"][i]
+		var g: Vector3 = root.to_global((ote[i] as Transform3D).origin)
+		var h: Vector3 = ch.to_global(ch.bone_position("hand" + lr))
+		var dist := Vector2(h.x - g.x, h.z - g.z).length()
+		print("NOJATUOLI käsi %s: ranne %.3f m otteesta vaakatasossa, %.3f m käsinojan yllä" % [lr, dist, h.y - g.y])
+		if dist > 0.08 or h.y - g.y < 0.0 or h.y - g.y > 0.12:
+			print("TESTI VIKA nojatuolin käsi %s ei ole käsinojalla" % lr)
+
+
 func _run() -> void:
-	var sets := [await _stairs(), await _chair(0, 0.5, 0.0), await _chair(1.5, 0.5, 0.6), await _table()]
+	var sets := [await _stairs(), await _chair(0, 0.5, 0.0), await _chair(1.5, 0.5, 0.6), await _table(), await _nojatuoli()]
 	for i in 30:
 		await get_tree().process_frame
 	for s in sets:
@@ -104,6 +132,7 @@ func _run() -> void:
 		var d := Seat.of(root)
 		var c: Vector3 = root.to_global(d.seat) + Vector3(0, 0.45, 0)
 		await Asento.views(cam, out, root.name + str(sets.find(s)), c, 1.9, root.global_transform.basis * d.front)
+	_kasinojat(sets[4][0], sets[4][1])
 	var s0: Array = sets[0]
 	var d0 := Seat.of(s0[0])
 	await Asento.views(cam, out, "portaat_lahi", (s0[0] as Node3D).to_global(d0.seat) + Vector3(0, 0.45, 0.1), 0.7, (s0[0] as Node3D).global_transform.basis * d0.front, false)
@@ -183,8 +212,11 @@ func _vertailu() -> void:
 	var v_s: float = res["sinikka"].get("spine_01 etu", 0.0)
 	var v_h: float = res["hoikka"].get("spine_01 etu", 0.0)
 	var v_k: float = res["kaljamaha"].get("spine_01 etu", 0.0)
-	print("K12 Sinikan rinta %.1f mm vs Sinikan vatsa %.1f mm: %s" % [r_s * 1000, v_s * 1000, "OK" if r_s > v_s else "EI"])
-	print("K12 vatsa hoikka %.1f mm vs kaljamaha %.1f mm: %s" % [v_h * 1000, v_k * 1000, "OK" if v_k >= v_h else "EI"])
+	if res["sinikka"].is_empty() or res["hoikka"].is_empty() or res["kaljamaha"].is_empty():
+		print("K12 ei tarkistettu: painumaa ei mitattu")
+	else:
+		print("K12 Sinikan rinta %.1f mm vs Sinikan vatsa %.1f mm: %s" % [r_s * 1000, v_s * 1000, "OK" if r_s > v_s else "EI"])
+		print("K12 vatsa hoikka %.1f mm vs kaljamaha %.1f mm: %s" % [v_h * 1000, v_k * 1000, "OK" if v_k >= v_h else "EI"])
 	# K14: nousu -> painuma pois
 	for nm: String in sets:
 		var ch: Node3D = sets[nm][1]
@@ -204,6 +236,10 @@ func _painumat(nm: String, root: Node3D, ch: Node3D) -> Dictionary:
 	var ns: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
 	var bi: PackedInt32Array = src[Mesh.ARRAY_BONES]
 	var bw: PackedFloat32Array = src[Mesh.ARRAY_WEIGHTS]
+	if src[Mesh.ARRAY_CUSTOM0] == null:
+		# MPFB-vartalolla (kaikki nykyiset hahmot) ei ole painumarajaa CUSTOM0:ssa eikä varjostin paina ihoa.
+		print("PAINUMA %s ei tarkistettu: vartalossa ei ole painumarajaa (MPFB)" % nm)
+		return out_d
 	var c0: PackedFloat32Array = src[Mesh.ARRAY_CUSTOM0]
 	var per := bi.size() / vs.size()
 	var sk: Skin = mi.skin

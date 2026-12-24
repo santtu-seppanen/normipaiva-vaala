@@ -1,23 +1,22 @@
 extends RefCounted
 ## Kolmiomittaus (#255): Sytkäri-sovelluksen mätsi ei kerro osoitettaan, vain etäisyyden ("350 m päässä"). Pelaaja ja
-## kaksi kaveria mittaavat etäisyyden eri paikoista, Esa (tai Timo) piirtää ympyrät paperikarttaan, ja ympyröiden
+## kaksi kaveria mittaavat etäisyyden eri paikoista, Timo piirtää ympyrät paperikarttaan, ja ympyröiden
 ## leikkauksessa on naisen talo. Sovellus pyöristää etäisyyden (lähempänä tarkemmin), joten yksi kierros antaa vain
 ## alueen: lisämittaukset lähempää tarkentavat sitä. Väärällä ovella avaa joku muu. Kolme kolmiomittaajaa tuovat
 ## kukin yhden lahjan (mansikat, kermavaahto, ruusut) kuin itämaan tietäjät; ilman kaikkia kolmea ovi ei aukea.
 ## Ilta päättyy erikoissääntöiseen Rasvanappiin (rasvanappi_game.gd rules) ja aamu onnelliseen loppuun.
-## Kaksi kohdetta: Vaala (Joni ja Esa, Minttu) ja Vaala (Hevari-Tero ja Sivikki-Timo, Katja). Luvun 6 kolmas kohde
-## "koti" (Kesäheila -96) johtaa pelaajan omalle ovelle, jossa odottaa Santtu.
+## Kohde: Vaala (Hevari-Tero ja Sivikki-Timo, Katja); SITES on avattu useammalle kohteelle, mutta muita ei nyt ole.
 ## Tämä tiedosto on tehtävän tila ja data; main.gd kytkee sen maailmaan (_kolmio_*), Sytkäri on sytkari.gd ja
 ## ovi- ja aamukohtaukset kolmio_kohtaus.gd.
 ##
-## Koordinaatit: Vaalassa maailman x/z (main.gd world), Vaalassa Vaalan paikallinen x/z (vaala.gd, sama kuin
+## Koordinaatit: Vaalan paikallinen x/z (vaala.gd, sama kuin
 ## paperikartan Neittävä–Vaala-kehys).
 
 ## Mittauspisteiden vähimmäisväli: samasta paikasta mitattu ympyrä ei kerro mitään uutta.
 const MIN_GAP := 35.0
-## Kaverin etämittaus (Esa kirkolta, Timo Veturitallilta) tulee tekstiviestinä tämän ajan päästä (s).
+## Kaverin etämittaus (Timo Vaalantien varresta, SITES remote_place) tulee tekstiviestinä tämän ajan päästä (s).
 const REMOTE_DELAY := 40.0
-## Oma lahja kaupan tiskiltä (Vaalassa ruusut, Vaalassa mansikat).
+## Oma lahja kaupan tiskiltä (Vaalassa mansikat).
 const GIFT_PRICE := 9.0
 ## Onnellinen loppu tiloihin (day_stats.gd: suurempi on parempi): maine = moraali, stressi helpottaa, mielihyvä = vireys.
 const END_MORAALI := 0.25
@@ -50,7 +49,7 @@ const WRONG_DOORS := {
 	],
 }
 
-## Kaverien jutut (puhekuplat ja Mitä kuuluu?). Vaalassa Joni ja Esa, Vaalassa Tero ja Timo.
+## Kaverien jutut (puhekuplat ja Mitä kuuluu?): Tero ja Timo.
 const LINES := {
 	"vaala": [
 		"Tero: Etäisyys pyöristetään ylöspäin. Ihan ku verot. Valtio varmaan kolmiomittaa mua koko ajan.",
@@ -87,7 +86,7 @@ const MEASURE_LINES := {
 
 ## Erikoissääntöinen Rasvanappi naisen pimennetyssä olohuoneessa (rasvanappi_game.gd people ja rules): viisi pelaajaa
 ## (pelaaja, nainen, kaksi kaveria ja naisen ystävätär), kermavaahto margariinin tilalla, mansikka oikeasta arvauksesta.
-## Tunnusäänet: naisen kikatus tai matala nauru, Esan hyräily, Jonin golfjutut, Teron valitus ja Timon VTEC.
+## Tunnusäänet: Katjan matala nauru, Teron valitus ja Timon VTEC (ystävättären oma).
 const RASVA_PEOPLE := {
 	"vaala": [
 		{"id": "katja", "name": "Katja", "gen": "Katjan", "desc": "nauraa matalalla", "bulk": 0.92, "col": Color(0.85, 0.85, 0.95),
@@ -103,7 +102,7 @@ const RASVA_PEOPLE := {
 			"tics": ["Vrrrrr… VTEC!", "Nyt kytkeytyy!", "Iiiiihhh-VTEC!", "Seittemäntuhatta…"],
 			"snd": ["grunt", 1.25], "lick": "Kakkosvaihde.", "towel": Color(0.85, 0.1, 0.12),
 			"look": {"hair": "short", "hair_col": Color(0.55, 0.42, 0.25), "skin": Color(0.98, 0.84, 0.74)}},
-		{"id": "sari", "name": "Sari", "gen": "Sarin", "desc": "kikattaa", "bulk": 0.9, "col": Color(1.0, 0.8, 0.4),
+		{"id": "sari", "kuka": "sari", "name": "Sari", "gen": "Sarin", "desc": "kikattaa", "bulk": 0.9, "col": Color(1.0, 0.8, 0.4),
 			"tics": ["Hihii!", "Katja, sää lupasit!", "Hihihii, kuka siellä?", "Ihan kuin piirakkaa…"],
 			"snd": ["grunt", 1.7], "lick": "Hihii! Lisää!", "towel": Color(0.95, 0.7, 0.2), "woman": true,
 			"look": {"hair": "long", "hair_col": Color(0.95, 0.85, 0.55), "skin": Color(0.98, 0.82, 0.72), "bust": 2.0, "curves": 0.6}},
@@ -162,17 +161,38 @@ const LETTU_LINES := {
 ## Löylykisan repliikit (loyly_game.gd, vain aikuisille). "%s" havio-rivissä = voittajan nimi.
 const LOYLY_LINES := {
 	"vaala": {
-		"alku": ["Löylykisa! Rekkakuskin sauna lämpiää sataan kahteenkymppiin. Pyyhkeet tiukalle.",
+		"alku": ["Löylykisa! Rekkakuskin sauna lämpiää sataan kahteenkymppiin. Pyyhkeet alle.",
 			"Mää heitän, te kestätte. Timo, ota ne sukat pois."],
 		"heitto": ["Lisää löylyä! Tää on ku rekan pakoputki.", "Sihisee! Tero, verottaja ei pääse tänne.",
 			"Toinen kauhallinen. Kuka on vielä hengissä?", "Kuuma? Tää on vasta tyhjäkäyntiä."],
 		"pakenee": {"tero": ["Valtio pakottaa mut lähtemään!", "Pyyhe jäi! Se on nyt valtion omaisuutta."],
-			"timo": ["Mää lähen! Sukat syttyy!", "VTEC ylikuumeni! Pyyhe jäi, älkää kattoko!"]},
-		"pakenee_sina": ["Hehe! Pyyhe jäi lauteille, ja Katja näki kaiken.", "Sää lähdit ekana. Ilman pyyhettä. Mää näin."],
+			"timo": ["Mää lähen! Sukat syttyy!", "VTEC ylikuumeni! Pyyhe jäi lauteille!"]},
+		"pakenee_sina": ["Hehe! Pyyhe jäi lauteille, ja sää menit ovesta ku tykin suusta.", "Sää lähdit ekana. Pyyhekin jäi. Mää näin."],
 		"kommentti": {"tero": ["Kiukaan kivistä ei makseta veroa. Vielä.", "Mun tatuoinnit sulaa."],
 			"timo": ["Mun sukat on aerodynaamiset.", "Tää on kuumempi ku Sivikin moottoritila."]},
 		"voitto": ["Sää kestit! Rekkakuskit arvostaa kestäviä miehiä.", "Viimeinen lauteilla. Tuu, mää heitän vielä yhen."],
 		"havio": ["%s voitti! Sun pyyhe on vielä lauteilla.", "%s kesti pisimpään. Hehe, sun takapuoli on ku jarruvalo."],
+	},
+}
+
+## Klonkun repliikit (klonkku_game.gd, Katjan sauna, vain aikuisille): Katja johtaa, pojat ovat soittimina. Avaimet
+## suoraan pelin _line-kutsuista (vaara_<id> = väärä pallo, kommentti_<id> = osuman jälkeen).
+const KLONKKU_LINES := {
+	"vaala": {
+		"alku": ["Klonkku! Pojat, klonkkuraon päälle istumaan. Kulkuset roikkuu lauteen alla ku kirkonkellot.",
+			"Rekkakuskin saunassa soitetaan kulkusilla. Sää lauteen alle kapuloiden kanssa, ja tahdissa! Mää lyön kauhalla."],
+		"huti": ["Tahtiin, tahtiin! Kulkunen ei soi itsestään.", "Myöhässä ku Sivikki pakkasaamuna.",
+			"Nopeempaa! Ukko Nooa ei odota."],
+		"kierros": ["Uudestaan ja nopeammin! Pojat, pitäkää kulkuset paikallaan.", "Hyvin menee. Nyt rekan vauhdilla!"],
+		"vaara_tero": ["Väärä pallo! Se on valtion omaisuutta!", "Hei! Toi oli D, ei C. Verottajakin osuu paremmin."],
+		"vaara_timo": ["Hei! Toi oli mun F-pallo, ei E!", "Varovasti, ne on VTEC-kulkuset!"],
+		"osuma": ["Kling klong! Kuulostaa ku joulu.", "Puhdas! Tero, sulla on hyvä viritys."],
+		"kommentti_tero": ["Mun kulkuset on bassoa. Aina ollu.", "Kulkusten soitosta ei makseta veroa. Vielä."],
+		"kommentti_timo": ["Mun pallot on diskanttia. Kevyttä metallia.", "Tää on ku Sivikin äänitorvi, mutta pehmeempi."],
+		"voitto": ["Ukko Nooa oli kunnon mies, ja niin oot säkin! Pojat, kulkuset lepoon.",
+			"Puhdas klonkku! Rekkakuskit taputtaa."],
+		"havio": ["Ukko Nooa itkee. Pojat, peittäkää kulkuset ennen ku ne vilustuu.",
+			"Väärät pallot ja väärä tahti. Ens kerralla harjotellaan kellopelillä."],
 	},
 }
 
@@ -229,7 +249,9 @@ func _fresh() -> Dictionary:
 
 
 ## Iltakivat Rasvanapin jälkeen kiertävässä järjestyksessä (kohde -> lista); Sivikki-disko vain Vaalassa (Timon auto).
-const KIVAT := {"vaala": ["tuppi", "disko", "loyly", "lettu", "karaoke"]}
+## Uusi kiva lisätään loppuun. Kierto lasketaan illat modulo listan pituus, joten vanhan tallennuksen seuraava kiva voi
+## vaihtua (esim. sama kiva kahtena iltana peräkkäin); hyväksytty, koska kierto on vain vaihtelua.
+const KIVAT := {"vaala": ["tuppi", "disko", "loyly", "lettu", "karaoke", "klonkku"]}
 
 
 ## Seuraavan illan iltakiva: ensimmäinen ilta on aina Rasvanappi, sen jälkeen KIVAT kiertäen.

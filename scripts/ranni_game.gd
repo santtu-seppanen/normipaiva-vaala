@@ -9,6 +9,7 @@ signal fell
 
 const Mokki := preload("res://scripts/mokki.gd")
 
+const OTE := [5.236, Vector3(1.0, 0.1, 0.1)]  # [kierto, kyynärpään suunta] (oma_kadet.gd hae)
 const SECTIONS := [-3.2, 0.2, 3.4]  # tikkaiden paikat (mökin x)
 const GUTTER_Z := 0.75  # ränni pelin kehyksessä
 const ROOF_Z := 0.85  # räystään reuna
@@ -51,6 +52,7 @@ var _move_from := 0.0
 var _fall_t := -1.0
 var _ladder: Node3D
 var _brush: Node3D
+var _ote_harja := {}
 var _brush_t := -1.0
 var _idle_t := 0.0
 var _wobble_said := 0.0
@@ -136,15 +138,22 @@ func _cleanup() -> void:
 func _build_brush() -> void:
 	_brush = Node3D.new()
 	_cam.add_child(_brush)
-	B.mesh(_brush, B.cyl(0.015, 0.015, 0.45, 6), Vector3(0, 0.0, -0.2), Color(0.65, 0.5, 0.3), Vector3(90, 0, 0))
-	B.mesh(_brush, B.boxm(Vector3(0.14, 0.05, 0.06)), Vector3(0, -0.02, -0.44), Color(0.45, 0.3, 0.15))
-	B.mesh(_brush, B.boxm(Vector3(0.13, 0.04, 0.05)), Vector3(0, -0.06, -0.44), Color(0.85, 0.75, 0.45))
+	# Käsiharja: varsi +Y:n suuntaan (käsi alapäässä), päässä lauta ja jouhet alaspäin (-Z).
+	var puu := Color(0.65, 0.5, 0.3)
+	B.mesh(_brush, B.cyl(0.013, 0.015, 0.3, 14), Vector3(0, 0.15, 0), puu)
+	B.mesh(_brush, B.sphere(0.0155, 12), Vector3.ZERO, puu)
+	B.mesh(_brush, B.boxm(Vector3(0.05, 0.2, 0.022)), Vector3(0, 0.39, 0), puu.darkened(0.12))
+	for i in 7:
+		for j in 3:
+			B.mesh(_brush, B.cyl(0.0075, 0.006, 0.035, 6), Vector3((j - 1) * 0.015, 0.305 + i * 0.028, -0.027), Color(0.85, 0.75, 0.45).darkened(0.06 * ((i + j) % 3)), Vector3(90, 0, 0))
+	_omat = OmaKadet.new(self)
+	_ote_harja = _omat.ote("_r", 0.0145, Vector3(0, 0.07, 0), OTE[0], OTE[1])
 	_pose_brush(0.0)
 
 
 func _pose_brush(s: float) -> void:
-	_brush.position = Vector3(0.22, -0.2 + 0.05 * s, -0.25 - 0.15 * s)
-	_brush.rotation = Vector3(-0.4 - 0.5 * s, 0.2, 0.0)
+	_brush.position = Vector3(0.24 - 0.12 * s, -0.27 + 0.05 * s, -0.36 - 0.14 * s)
+	_brush.rotation = Vector3(-0.75 - 0.55 * s, 0.15, 0.25)
 
 
 func _rebuild_targets() -> void:
@@ -161,16 +170,49 @@ func _rebuild_targets() -> void:
 				n.visible = false
 				continue
 			if t.kind == "lehti":
-				for k in 5:
-					var m := B.mesh(n, B.sphere(0.05, 6), Vector3(randf_range(-0.07, 0.07), randf_range(0.0, 0.03), randf_range(-0.03, 0.03)),
-						[Color(0.55, 0.32, 0.1), Color(0.7, 0.5, 0.15), Color(0.4, 0.28, 0.12)][k % 3])
-					m.scale = Vector3(1.3, 0.5, 1.0)
+				for k in 3:  # maatunut kerros lehtien alla
+					var m := B.mesh(n, B.sphere(0.05, 8), Vector3(-0.06 + k * 0.06, -0.005, randf_range(-0.02, 0.02)), Color(0.2, 0.13, 0.07))
+					m.scale = Vector3(1.2, 0.45, 1.0)
+				for k in 22:  # koivun ja haavan syyslehtiä sikin sokin
+					var m := B.mesh(n, _lehtimesh(), Vector3(randf_range(-0.12, 0.12), randf_range(0.012, 0.05), randf_range(-0.05, 0.05)),
+						LEHDET[randi() % LEHDET.size()], Vector3(randf_range(-50, 50), randf_range(0, 360), randf_range(-50, 50)))
+					m.scale = Vector3.ONE * randf_range(0.8, 1.35)
 			else:
 				var r := 0.09 if t.hp >= 2 else 0.06
 				for k in 3:
-					var m := B.mesh(n, B.sphere(r, 8), Vector3(-0.06 + k * 0.06, 0.0, (k % 2) * 0.04), Color(0.25, 0.38, 0.12).lightened(0.05 * k))
+					var m := B.mesh(n, B.sphere(r, 12), Vector3(-0.06 + k * 0.06, 0.0, (k % 2) * 0.04), Color(0.16, 0.26, 0.08).lightened(0.05 * k))
 					m.scale = Vector3(1.3, 0.3, 1.1)
+				for k in 26 if t.hp >= 2 else 12:  # sammaleen tupsut
+					var a := randf() * TAU
+					var e := sqrt(randf()) * (r + 0.05)
+					var m := B.mesh(n, B.sphere(0.018, 6), Vector3(cos(a) * e * 1.2, 0.028 * (1.0 - e / 0.16) + 0.004, 0.02 + sin(a) * e * 0.8),
+						Color(0.3, 0.45, 0.12).lerp(Color(0.52, 0.6, 0.2), randf()))
+					m.scale = Vector3.ONE * randf_range(0.6, 1.25)
 				n.rotation.x = -atan(ROOF_RISE)
+
+
+const LEHDET := [Color(0.86, 0.62, 0.12), Color(0.75, 0.42, 0.1), Color(0.55, 0.3, 0.1), Color(0.8, 0.7, 0.2), Color(0.42, 0.26, 0.12)]
+static var _lehti: ArrayMesh
+
+
+## Yksi lehti: suippo vinoneliö, joka on taittunut keskisuonesta.
+static func _lehtimesh() -> ArrayMesh:
+	if _lehti == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var kanta := Vector3(-0.026, 0, 0)
+		var karki := Vector3(0.032, 0, 0)
+		for sivu in [-1.0, 1.0]:
+			var a := Vector3(-0.012, 0.007, 0.019 * sivu)
+			var b := Vector3(0.008, 0.006, 0.016 * sivu)
+			for kolmio in [[kanta, a, b], [kanta, b, karki]]:
+				var n: Vector3 = (kolmio[1] - kolmio[0]).cross(kolmio[2] - kolmio[0]).normalized()
+				for puoli in 2:  # molemmat puolet näkyvät
+					for i in ([0, 1, 2] if puoli == 0 else [0, 2, 1]):
+						st.set_normal(n if n.y > 0.0 else -n)
+						st.add_vertex(kolmio[i])
+		_lehti = st.commit()
+	return _lehti
 
 
 ## Kohde tähtäimen alla: [osio, indeksi] tai [] (lähin säteen läheltä kulkeva).
@@ -213,20 +255,24 @@ func _action() -> void:
 	var node := _targets[_index(pk)]
 	if t.kind == "lehti":
 		Sfx.play("cloth", -4.0, 0.9)
+		for v in [LEHDET[0], LEHDET[2]]:
+			Roiskeet.palat3d(self, t.pos, v, 12, 2.0, Vector3(0.045, 0.002, 0.03), Vector3(0, 1, -0.7))
 		_drop(node)
 		if randf() < 0.4:
 			_say_kind("leaf")
 	elif t.hp > 0:
 		Sfx.play("whoosh", -6.0, 0.7)
 		node.scale = Vector3(0.65, 1.0, 0.65)
+		Roiskeet.palat3d(self, t.pos, Color(0.34, 0.48, 0.14), 12, 1.6, Vector3(0.025, 0.014, 0.02), Vector3(0, 1, -0.7))
 		_say_kind("moss")
 	else:
 		Sfx.play("whoosh", -6.0, 0.6)
+		Roiskeet.palat3d(self, t.pos, Color(0.34, 0.48, 0.14), 24, 2.2, Vector3(0.028, 0.016, 0.022), Vector3(0, 1, -0.7))
 		_drop(node)
 		_say_kind("moss_done")
 	if is_done(state):
 		all_done = true
-		Sfx.play("win_small", -4.0)
+		Sfx.palaute("onnistuminen")
 		_say_kind("done")
 	elif state[_sec].all(func(x): return x.hp <= 0):
 		_say_kind("section_done")
@@ -279,6 +325,7 @@ func _gust_comment_ok() -> bool:
 
 func _tick(delta: float) -> void:
 	_wobble_said -= delta
+	_omat.paivita(0.1, {"_r": [_ote_harja, _cam.transform * _brush.transform]})
 	if _brush_t >= 0.0:
 		_brush_t += delta
 		_pose_brush(sin(clampf(_brush_t / 0.25, 0.0, 1.0) * PI))

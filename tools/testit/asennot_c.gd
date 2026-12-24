@@ -54,5 +54,5 @@ func run() -> void:
 	await _node(main.siitari_int, "siitari")
 	main.asema_int.ensure_built()
 	await _node(main.asema_int, "asema")
-	# Kirppis ja kota olivat Saloisissa (pois a04b905/3d30b56); mökin ja Vaalan ulkoistujat: asennot_f.
+	# Kirppis ja kota olivat vanhalla kartalla (pois a04b905/3d30b56); mökin ja Vaalan ulkoistujat: asennot_f.
 	print("ASENTO osa C kuvat: ", ProjectSettings.globalize_path(_out))

@@ -1,6 +1,6 @@
 extends Node
 ## Matkaopas (B, scripts/matkaopas.gd): kaikki tilat kuvina ja mittauksina. main.gd palauttaa tallennuksen.
-## Ajo: tools/testit/aja.sh scene matkaopas
+## Ajo: tools/testit/aja.sh scene matkaopas [--nopea] [--osa=taksi] (taksi = vain kohta 9; nopea = piirto vain kuvia varten)
 ## 1 ei opasta (B ei avaa, taksivalikossa valinta), 2 saaminen (kerran, tallentuu), 3 tyhjä opas (nimi, hinta ja kesto
 ## näkyvät, kuvaus ???), 4 osa kuultu (legenda + yksi käynti), 5 kaikki käyty (hinnat = taksivalikko, 15 leimaa, tallentuu),
 ## 6 uusi rekisteririvi ilman opas/kuultu, 7 Esc ja muut näkymät (päiväkirja O, kartta M), 8 vertailukuva ja rajaus.
@@ -31,9 +31,14 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> Image:
+	var piirto := RenderingServer.render_loop_enabled  # --nopea (main.gd): piirto päällä vain kuvan ajan
+	RenderingServer.render_loop_enabled = true
+	get_viewport().disable_3d = false
 	await _frames(4)
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	var img := get_viewport().get_texture().get_image()
+	RenderingServer.render_loop_enabled = piirto
+	get_viewport().disable_3d = not piirto
 	img.save_png(_shot_path(suffix))
 	return img
 
@@ -88,6 +93,13 @@ func run() -> void:
 	var firsts: Array = main.tilat.firsts
 	main.money = 80.0
 	main.clock_min = 12 * 60.0
+	if "--osa=taksi" in OS.get_cmdline_user_args():
+		if not "matkaopas" in firsts:
+			firsts.append("matkaopas")
+		mo.refresh()
+		await _taksilinkki(mo)
+		print("MO valmis, vikoja %d" % vikoja)
+		return
 	# Puhdas lähtö: ei opasta, ei käyntejä, ei legendoja.
 	for f in firsts.duplicate():
 		if f == "matkaopas" or String(f).begins_with("retki_") or String(f).ends_with("_legenda"):
@@ -158,7 +170,7 @@ func run() -> void:
 	var bad_price: Array = []
 	for p in pages:
 		var o: Array = opts.filter(func(x): return x.id == "retki_" + p.id)
-		var price: String = "%s €" % main._eur(p.hinta)
+		var price: String = "%s mk" % main._eur(p.hinta)
 		if Retket.LISTA[p.id].lahto == "taksi" and (o.is_empty() or not price in String(o[0].text) or not String(p.nimi) in String(o[0].text)):
 			bad_price.append(p.id)
 		if p.hop_min != Retket.tarjous(p.id).hop_min:
@@ -243,4 +255,90 @@ func run() -> void:
 	toc.resize(int(pg.size.x * 1.6), int(pg.size.y * 1.6), Image.INTERPOLATE_BILINEAR)
 	toc.save_png(_shot_path("_rajaus_sisallys"))
 	mo.toggle()
+	await _taksilinkki(mo)
 	print("MO valmis, vikoja %d" % vikoja)
+
+
+## 9 (V-400): "→ taksitolppa kartalle" klikkauksella: Neittävällä kohde rajalle (kartta aukeaa), Vaalassa tolpalle, perillä pois;
+## oma klikkaus tai poisto peruu ohjauksen.
+func _taksilinkki(mo: Control) -> void:
+	main._ensure_mopo_trip()  # herätyksessä (_new_day) valmiina, testin alussa ei
+	# Pelaaja mökin pihalle HUDin kanssa, jotta kartan "olet tässä" ja kompassi näkyvät kuvissa.
+	main.mokki.ensure_built()
+	var piha := Vector3(-1.5, 0.0, -14.0)
+	main.player.global_position = main.mokki.to_global(Vector3(piha.x, main.mokki.h(piha.x, piha.z) + 0.4, piha.z))
+	main._testi_hud = true
+	main._hud.visible = true
+	await _frames(8)
+	var pm: Control = main._paper
+	var mt: Node3D = main.mopo_trip
+	pm.clear_target()
+	mo._spread = 1
+	mo.toggle()
+	await _frames(4)
+	if mo._links.is_empty():
+		_vika("9: aukeamalla ei taksilinkkiä")
+		mo.toggle()
+		return
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	e.position = (mo._links[0][0] as Rect2).get_center()
+	mo._gui_input(e)
+	await _frames(4)
+	var raja: Vector2 = mt.raja_point()
+	print("MO 9 linkki Neittävällä: opas %s, kartta %s, kohde %s kartalla '%s' (raja %s), viesti '%s'" % [mo.visible, pm.visible, pm.target,
+		pm.target_map, raja, main._msg.text])
+	if mo.visible or not pm.visible or not pm.has_target or pm.target_map != "neittava" or pm.target.distance_to(raja) > 1.0 \
+			or not "Vaalan tielle" in main._msg.text:
+		_vika("9: linkki ei merkinnyt Vaalan tietä kartalle")
+	await _snap("_taksi_neittava")
+	if pm.visible:
+		pm.toggle()
+	await _frames(4)
+	var suunta: Variant = pm.target_world()
+	await _snap("_taksi_kompassi")
+	if suunta == null or not main._compass.visible:
+		_vika("9: kompassi ei näytä kohdetta Neittävällä")
+	# Rajalla väliin jäänyt kohde poistuu, mutta ohjaus jatkuu Vaalassa.
+	pm.perilla()
+	await _frames(2)
+	if pm.has_target:
+		_vika("9: rajan kohde palasi heti perillä")
+	var tolppa: Vector3 = mt.vaala.vtaxi_pos  # rakentaa Vaalan kerralla
+	# Mopolla Siitarille ja jalan: pelkkä siirto ei käy (jalan matka on rajattu, reach_clamp).
+	main._test_mopo("vaala")
+	await _frames(8)
+	main._mopo_dismount()
+	await _frames(6)
+	var w: Node3D = main.walker_out
+	print("MO 9 Vaalassa: tila %s, alue %s, kohde %s %s kartalla '%s' (tolppa %s)" % [main.state, mt.alue, pm.has_target, pm.target, pm.target_map,
+		Vector2(tolppa.x, tolppa.z)])
+	if mt.alue != "vaala" or not pm.has_target or pm.target_map != "vaala" or pm.target.distance_to(Vector2(tolppa.x, tolppa.z)) > 1.0:
+		_vika("9: Vaalassa kohde ei ole taksitolpalla")
+	main.show_retki_on_map("lampi")
+	await _frames(4)
+	if not pm.visible or not "Kompassi näyttää sinne" in main._msg.text:
+		_vika("9: Vaalassa linkki ei avannut karttaa tolpalla ('%s')" % main._msg.text)
+	await _snap("_taksi_vaala")
+	if pm.visible:
+		pm.toggle()
+	await _frames(3)
+	var alku: Vector3 = w.global_position
+	w.global_position = mt.vaala.to_global(tolppa + Vector3(3.0, 0.5, 0.0))
+	await _frames(6)
+	print("MO 9 tolpalla: kohde %s, ohjaus %s" % [pm.has_target, pm._ohjaus.is_valid()])
+	if pm.has_target or pm._ohjaus.is_valid():
+		_vika("9: kohde ei poistunut tolpalla")
+	# Poisto peruu ohjauksen.
+	w.global_position = alku
+	await _frames(3)
+	main.show_retki_on_map("lampi")
+	await _frames(2)
+	if pm.visible:
+		pm.toggle()
+	pm.clear_target()
+	await _frames(4)
+	if pm.has_target:
+		_vika("9: poistettu kohde palasi")
+	main._testi_hud = false

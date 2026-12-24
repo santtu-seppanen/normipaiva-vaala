@@ -8,6 +8,7 @@ extends Node3D
 ## +Z). main.gd: tila "in_bandi"; bändi -> keskustelu, lista -> varauslista, rummut -> rumpu_game.gd, ovi -> ulos.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -60,6 +61,7 @@ func ensure_built() -> void:
 	_build_gear()
 	_build_people()
 	walker = Walker.new()
+	walker.alusta = "linoleum"
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF + Vector2(0.3, 0.3), HALF * 2.0 - Vector2(0.6, 0.6))]
 	add_child(walker)
@@ -388,7 +390,9 @@ func _build_gear() -> void:
 	for k in 4:
 		B.mesh(self, B.boxm(Vector3(0.04, 0.4, 0.04)), Vector3(-2.3 + (k % 2 - 0.5) * 0.6, 0.2, 1.5 + (k / 2 - 0.5) * 0.4), Color(0.4, 0.28, 0.18))
 	for k in 3:
-		B.mesh(self, B.cyl(0.033, 0.033, 0.12, 12), Vector3(-2.45 + k * 0.14, 0.5, 1.45 + (k % 2) * 0.1), [Color(0.85, 0.75, 0.2), Color(0.2, 0.35, 0.7), Color(0.85, 0.75, 0.2)][k])
+		var can := Juomat.tee("tolkki:" + ["kontio", "lapin_kuuma", "kontio"][k], {"auki": true})
+		can.transform = Juomat.pysty(Vector3(-2.45 + k * 0.14, 0.44, 1.45 + (k % 2) * 0.1), 0.7 - k * 0.9)
+		add_child(can)
 
 
 func _drum(c: Vector3, r: float, depth: float, shell: Color, head: Color, chrome: Color, on_kick := false) -> Node3D:
@@ -457,13 +461,13 @@ func _solid(size: Vector3, pos: Vector3, col: Color, collide: bool, yaw := 0.0, 
 # --- Bändi -----------------------------------------------------------------------------------------------------------
 
 func _build_people() -> void:
-	jonna = Looks.make(self, {"model": "female", "shirt": Color(0.08, 0.08, 0.09), "pants": Color(0.12, 0.14, 0.25), "jeans": true,
+	jonna = Looks.make(self, {"kuka": "jonna", "model": "female", "shirt": Color(0.08, 0.08, 0.09), "pants": Color(0.12, 0.14, 0.25), "jeans": true,
 		"shoes": Color(0.06, 0.06, 0.06), "shoe": "saapas", "hair": "Hair_Long", "hair_color": Color(0.12, 0.08, 0.06), "height": 1.7})
 	jonna.position = Vector3(-1.6, 0, -1.5)
 	jonna.rotation.y = B.yaw_to(Vector3(0.5, 0, 1))
 	jonna.play("Idle", 0.0)
 	_guitar(jonna, Color(0.75, 0.1, 0.1))
-	pete = Looks.make(self, {"shirt": Color(0.3, 0.32, 0.36), "pants": Color(0.1, 0.1, 0.12), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
+	pete = Looks.make(self, {"kuka": "pete", "shirt": Color(0.3, 0.32, 0.36), "pants": Color(0.1, 0.1, 0.12), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
 		"shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.55, 0.4, 0.22), "long_hair": true, "beard": true, "height": 1.83})
 	pete.position = Vector3(1.6, 0, -1.6)
 	pete.rotation.y = B.yaw_to(Vector3(-0.4, 0, 1))
@@ -471,7 +475,7 @@ func _build_people() -> void:
 	pete.anim.advance(1.3)
 	_guitar(pete, Color(0.2, 0.15, 0.1), true)
 	# Rumpali Make sohvalla, oikea ranne kipsissä (lumityöt): siksi bändi tarvitsee lainarumpalin.
-	make = Looks.make(self, {"shirt": Color(0.55, 0.12, 0.12), "pants": Color(0.15, 0.15, 0.18), "jeans": true, "shoes": Color(0.1, 0.1, 0.1),
+	make = Looks.make(self, {"kuka": "make_rumpali", "shirt": Color(0.55, 0.12, 0.12), "pants": Color(0.15, 0.15, 0.18), "jeans": true, "shoes": Color(0.1, 0.1, 0.1),
 		"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.25, 0.18, 0.12), "height": 1.78, "belly": 0.3})
 	make.play("Sitting_Idle", 0.0)
 	Pose.seat(make, Vector3(1, 0, 0), Vector3(-3.75, 0.42, 1.2))

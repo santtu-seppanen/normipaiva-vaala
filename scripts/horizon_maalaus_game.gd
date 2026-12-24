@@ -241,7 +241,7 @@ func _nappi(id: String) -> void:
 		_valitse_vari(int(id.substr(4)))
 	elif id.begins_with("suutin"):
 		_suutin = int(id.substr(6))
-		Sfx.play("pickup", -10.0)
+		Sfx.nappi("valinta")
 	elif id == "vasen":
 		_vaihda_nakyma(-1)
 	elif id == "oikea":
@@ -258,7 +258,7 @@ func _kumoa_veto() -> void:
 	img.copy_from(_kumoa)
 	_kumoa = null
 	_likainen = true
-	Sfx.play("pickup", -8.0, 0.8)
+	Sfx.nappi("valinta", 0.0, 0.85)
 
 
 func _laske_osuus() -> float:
@@ -278,6 +278,7 @@ func _yrita_valmis() -> void:
 		_sano("Pertza: Ei tuota voi vielä sanoa maalatuksi. Vedä nyt edes raita kylkeen.")
 		_valmis_varoitus = 2.0
 		Sfx.play("groan", -10.0, 1.2)
+		Sfx.palaute("virhe", -4.0)
 		return
 	_lopeta(true)
 
@@ -289,6 +290,8 @@ func _lopeta(valmis: bool) -> void:
 	if _likainen:
 		tex.update(img)
 	maalattu_osuus = _laske_osuus()
+	if valmis:
+		Sfx.palaute("onnistuminen")
 	finished.emit(valmis)
 
 
@@ -371,8 +374,8 @@ func _process(delta: float) -> void:
 	if maalaa:
 		_suhina_t -= delta
 		if _suhina_t <= 0.0:
-			Sfx.play("whoosh", -14.0, 1.6 + randf() * 0.2)
-			_suhina_t = 0.16
+			Sfx.play("spray", -10.0)
+			_suhina_t = 1.3  # suihkaus kestää noin 2 s: päällekkäin yhtenäinen suhina
 	if _likainen:
 		tex.update(img)
 		_likainen = false
@@ -423,7 +426,7 @@ func _draw_hud() -> void:
 		if i > 0:
 			_hud_c.draw_circle(c - Vector2(0, 6), rr * 0.45, VARIT[_vari][1])
 		var nm: String = SUUTTIMET[i][0]
-		_hud_c.draw_string(f, Vector2(r.position.x, r.end.y - 6), nm, HORIZONTAL_ALIGNMENT_CENTER, 60, 12, Color(1, 1, 1, 0.9))
+		_hud_c.draw_string(f, Vector2(r.position.x - 4, r.end.y - 6), nm, HORIZONTAL_ALIGNMENT_CENTER, 68, 11, Color(1, 1, 1, 0.9))
 	for i in VARIT.size():
 		var cx := x0 + i * 62.0 + 31.0
 		var nosto := 10.0 if i == _vari else 0.0

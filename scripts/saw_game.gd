@@ -3,16 +3,24 @@ extends "res://scripts/kota_minigame.gd"
 ## mitta), ja sahaa pokasahalla hiiren eteen-taakse-liikkeellä (tai W/S). Kädet ja tuulenpuuskat
 ## kallistavat sahaa: pidä se suorassa hiiren sivuliikkeellä (tai A/D), muuten saha kiilaa. Liian kiivas
 ## riuhtominen saa sahan hyppäämään uralta. Raimo ja Veikko kommentoivat mittaa ja sahausta.
-## kota.gd:n lapsi sahapukin kohdalla ja kierrossa: tukki on paikallisen Z-akselin suuntainen, pelaaja -X-puolella.
+## Isännän (mökki) lapsi sahapukin kohdalla ja kierrossa: tukki on paikallisen Z-akselin suuntainen, pelaaja -X-puolella.
+## Lauta-tila (lauta = true, tynnyrisaunan laudat #164): tukin tilalla pukilla lappeellaan oleva lauta (LAUTA_W x LAUTA_T),
+## ja mitta on laudan pituus (lauta_min..lauta_max). last_len = viimeisen katkaistun palan pituus, last_ok = kelpaako
+## se (mitta ja suora pää).
 
 signal sawn
 
+const Puupinta := preload("res://scripts/puupinta.gd")
 const LOG_Y := 0.88
 const R := 0.135
 const TUKKI_LEN := 1.6
 const END_Z := 1.05  # tukin pää pukin ulkopuolella
 const MIN_CUT_Z := 0.5  # pukin jalat z = ±0.4: tätä lähempää ei sahata
 const EYE := Vector3(-0.62, 1.6, 0.74)
+const KAHVA_R := Vector3(-0.39, 0.09, 0)  # käsien paikat sahan pystyputkessa
+const KAHVA_L := Vector3(-0.39, 0.205, 0)
+const OTE_R := [4.189, Vector3(0.2, -0.8, 0.8)]  # [kierto, kyynärpään suunta] (oma_kadet.gd hae)
+const OTE_L := [4.451, Vector3(0.6, -0.3, 0.8)]
 const STROKE := 0.22  # sahan liike uralla ±
 const BIND_TILT := 0.14  # tätä vinommassa saha kiilaa
 const RATE := 0.028  # uran syveneminen sahan kulkemaa metriä kohden
@@ -22,6 +30,10 @@ const BARK := Color(0.86, 0.84, 0.79)
 const WOOD_A := Color(0.86, 0.74, 0.54)
 const WOOD_B := Color(0.77, 0.63, 0.43)
 const HEART := Color(0.66, 0.5, 0.32)
+const LAUTA_W := 0.14
+const LAUTA_T := 0.045
+const LAUTA := Color(0.9, 0.79, 0.6)  # höylätty mänty
+const CROOKED := 0.06  # vinouden raja (kiilaus / matka)
 
 const LINES := {
 	"start": [["raimo", "Saha on terävä. Viime kesänä teroitettu."],
@@ -50,6 +62,14 @@ const LINES := {
 }
 
 var polkyt_made := 0
+var lauta := false
+var lauta_min := 0.42
+var lauta_max := 0.58
+var last_len := 0.0
+var last_ok := false
+var kelpaa := 0  # lauta-tila: kelvolliset laudat tässä pelissä
+var lauta_alku := 0  # lauta-tila: saunalle jo sahatut (laskuri)
+var lauta_tavoite := 0  # lauta-tila: tarvittava määrä (0 = ei laskuria)
 
 var _phase := "mark"  # mark | saw | slide
 var _back_z := END_Z - TUKKI_LEN
@@ -58,6 +78,8 @@ var _tukki: Node3D
 var _mark: MeshInstance3D
 var _kerf: MeshInstance3D
 var _saw: Node3D
+var _ote_r := {}
+var _ote_l := {}
 var _dust: CPUParticles3D
 var _cut_z := 0.0
 var _depth := 0.0
@@ -102,7 +124,7 @@ func _start() -> void:
 	_tukki = Node3D.new()
 	add_child(_tukki)
 	_rebuild_tukki()
-	_mark = B.mesh(self, B.boxm(Vector3(2.0 * R + 0.02, 0.006, 0.006)), Vector3.ZERO, Color(0.95, 0.95, 0.9))
+	_mark = B.mesh(self, B.boxm(Vector3(2.0 * _half_w() + 0.02, 0.006, 0.006)), Vector3.ZERO, Color(0.95, 0.95, 0.9))
 	_mark.material_override = B.unshaded(Color(0.95, 0.95, 0.9))
 	_kerf = B.mesh(self, B.boxm(Vector3(1, 1, 1)), Vector3.ZERO, Color(0.12, 0.08, 0.05))
 	_kerf.visible = false
@@ -117,21 +139,60 @@ func _start() -> void:
 
 ## Koivutukki Z-akselin suuntaisena: kuori ja päädyissä vuosirenkaat. Origo tukin keskellä.
 static func tukki_mesh(parent: Node3D, length: float) -> void:
-	B.mesh(parent, B.cyl(R, R, length, 16), Vector3.ZERO, BARK, Vector3(90, 0, 0))
-	for sz in [-1.0, 1.0]:
-		var rings := [[0.97, WOOD_A], [0.62, WOOD_B], [0.3, HEART]]
-		for i in rings.size():
-			var d := B.mesh(parent, B.cyl(R * rings[i][0], R * rings[i][0], 0.004, 16),
-				Vector3(0, 0, sz * (length / 2.0 + 0.001 + i * 0.001)), rings[i][1], Vector3(90, 0, 0))
-			d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var tukki := B.mesh(parent, B.cyl(R, R, length, 28), Vector3.ZERO, BARK, Vector3(90, 0, 0))
+	tukki.material_override = Puupinta.koivu(R, 3)
+
+
+## Lauta Z-akselin suuntaisena lappeellaan: höylätty pinta, syyt pinnassa, oksa ja tummempi päätypuu vuosirenkaineen.
+## Origo laudan keskellä.
+static func lauta_mesh(parent: Node3D, length: float) -> void:
+	B.mesh(parent, B.boxm(Vector3(LAUTA_W, LAUTA_T, length)), Vector3.ZERO, LAUTA)
+	for i in 5:  # syyt yläpinnassa
+		var x := -LAUTA_W * 0.4 + i * LAUTA_W * 0.2 + 0.006 * sin(i * 2.3)
+		var g := B.mesh(parent, B.boxm(Vector3(0.0025, 0.0012, length - 0.004)), Vector3(x, LAUTA_T / 2.0, 0),
+			LAUTA.darkened(0.12 + 0.05 * (i % 2)))
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if length > 0.3:
+		var k := B.mesh(parent, B.cyl(0.011, 0.011, 0.002, 10), Vector3(0.02, LAUTA_T / 2.0 + 0.0008, length * 0.18),
+			Color(0.55, 0.38, 0.22))
+		k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for sz in [-1.0, 1.0]:  # päätypuu: tummempi, vuosirenkaiden kaaret
+		var e := B.mesh(parent, B.boxm(Vector3(LAUTA_W - 0.002, LAUTA_T - 0.002, 0.003)), Vector3(0, 0, sz * (length / 2.0 + 0.0005)),
+			WOOD_B)
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for j in 3:
+			var r := B.mesh(parent, B.boxm(Vector3(LAUTA_W * (0.3 + 0.25 * j), 0.0025, 0.002)),
+				Vector3(0, -LAUTA_T * 0.25 + j * 0.012, sz * (length / 2.0 + 0.0018)), HEART)
+			r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Työstettävän kappaleen mitat: yläpinta, puolileveys ja paksuus (sahattava syvyys). Lauta lepää pukilla samalla
+## tasolla kuin tukin alapinta.
+func _top() -> float:
+	return LOG_Y - R + LAUTA_T if lauta else LOG_Y + R
+
+
+func _half_w() -> float:
+	return LAUTA_W / 2.0 if lauta else R
+
+
+func _full() -> float:
+	return LAUTA_T if lauta else 2.0 * R
+
+
+func _piece_y() -> float:
+	return LOG_Y - R + LAUTA_T / 2.0 if lauta else LOG_Y
 
 
 func _rebuild_tukki() -> void:
 	for ch in _tukki.get_children():
 		ch.queue_free()
 	var len := _end_z - _back_z
-	_tukki.position = Vector3(0, LOG_Y, (_back_z + _end_z) / 2.0)
-	tukki_mesh(_tukki, len)
+	_tukki.position = Vector3(0, _piece_y(), (_back_z + _end_z) / 2.0)
+	if lauta:
+		lauta_mesh(_tukki, len)
+	else:
+		tukki_mesh(_tukki, len)
 
 
 ## Pokasaha: terä X-akselin suuntainen, terän alareuna origossa. Kahva pelaajan puolella (-X).
@@ -141,22 +202,27 @@ func _build_saw() -> void:
 	var orange := Color(0.95, 0.45, 0.05)
 	B.mesh(_saw, B.boxm(Vector3(0.78, 0.035, 0.004)), Vector3(0, 0.0175, 0), Color(0.78, 0.8, 0.83))
 	for x in [-0.39, 0.39]:
-		B.mesh(_saw, B.cyl(0.017, 0.017, 0.32, 8), Vector3(x, 0.16, 0), orange)
-	B.mesh(_saw, B.cyl(0.02, 0.02, 0.8, 8), Vector3(0, 0.32, 0), orange, Vector3(0, 0, 90))
-	B.mesh(_saw, B.cyl(0.024, 0.024, 0.16, 10), Vector3(-0.45, 0.08, 0), Color(0.2, 0.2, 0.22), Vector3(0, 0, 90))
-	B.mesh(_saw, B.sphere(0.045, 10), Vector3(-0.47, 0.1, 0), Color(0.35, 0.22, 0.12))
+		B.mesh(_saw, B.cyl(0.0135, 0.0135, 0.3, 14), Vector3(x, 0.15, 0), orange)
+		B.mesh(_saw, B.sphere(0.0145, 12), Vector3(x, 0.3, 0), orange)
+		B.mesh(_saw, B.cyl(0.006, 0.006, 0.02, 8), Vector3(x, 0.0175, 0), Color(0.3, 0.3, 0.32), Vector3(90, 0, 0))  # terän tappi
+	B.mesh(_saw, B.cyl(0.0135, 0.0135, 0.78, 14), Vector3(0, 0.3, 0), orange, Vector3(0, 0, 90))
 	for mi in _saw.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_saw.visible = false
+	# Molemmat kädet sahan lähimmässä pystyputkessa, vasen ylempänä.
+	_omat = OmaKadet.new(self)
+	_omat.siirto = Vector3(-0.25, 0.02, 0.36)
+	_ote_r = _omat.ote("_r", 0.0135, KAHVA_R, OTE_R[0], OTE_R[1])
+	_ote_l = _omat.ote("_l", 0.0135, KAHVA_L, OTE_L[0], OTE_L[1])
 
 
 func _build_dust() -> void:
 	_dust = CPUParticles3D.new()
-	_dust.amount = 60
+	_dust.amount = 110
 	_dust.lifetime = 0.9
 	_dust.emitting = false
 	_dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_dust.emission_box_extents = Vector3(R, 0.01, 0.01)
+	_dust.emission_box_extents = Vector3(_half_w(), 0.01, 0.01)
 	_dust.direction = Vector3.DOWN
 	_dust.spread = 30.0
 	_dust.initial_velocity_min = 0.2
@@ -165,7 +231,7 @@ func _build_dust() -> void:
 	_dust.scale_amount_min = 0.5
 	_dust.scale_amount_max = 1.2
 	var q := QuadMesh.new()
-	q.size = Vector2(0.012, 0.012)
+	q.size = Vector2(0.015, 0.015)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.92, 0.84, 0.66)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -233,7 +299,7 @@ func _build_meters() -> void:
 func _update_task() -> void:
 	match _phase:
 		"mark":
-			_task.text = "Tähtää tukkiin ja merkkaa, mistä katkaistaan (pölkyn mitta)"
+			_task.text = _mark_task()
 		"saw":
 			_task.text = "Sahaa pitkin vedoin ja pidä saha suorassa"
 		_:
@@ -248,8 +314,8 @@ func _update_task() -> void:
 func _action() -> void:
 	if _phase != "mark":
 		return
-	var p := _ray_plane(LOG_Y + R)
-	if absf(p.x) > R * 1.5 or p.z < _back_z or p.z > _end_z:
+	var p := _ray_plane(_top())
+	if absf(p.x) > _half_w() * 1.5 or p.z < _back_z or p.z > _end_z:
 		return
 	if p.z < MIN_CUT_Z:
 		_say_kind("pukki")
@@ -269,7 +335,7 @@ func _action() -> void:
 	_idle_t = 0.0
 	_mark.visible = false
 	_phase = "saw"
-	Sfx.play("pickup", -8.0, 0.6)
+	Sfx.nappi("poiminta", -2.0)
 	_update_task()
 
 
@@ -302,7 +368,11 @@ func _cleanup() -> void:
 func _tick(delta: float) -> void:
 	_bind_cd -= delta
 	_frantic_cd -= delta
-	_count.text = "Sahattu %d pölkkyä" % polkyt_made
+	if lauta:
+		_count.text = "Lautoja saunalle %d / %d" % [mini(lauta_alku + kelpaa, lauta_tavoite), lauta_tavoite] if lauta_tavoite > 0 \
+			else "Sahattu %d lautaa" % kelpaa
+	else:
+		_count.text = "Sahattu %d pölkkyä" % polkyt_made
 	match _phase:
 		"mark":
 			_update_mark()
@@ -328,25 +398,36 @@ func _tick(delta: float) -> void:
 				_rebuild_tukki()
 				_phase = "mark"
 				_update_task()
+	_omat.paivita(0.3, {"_r": [_ote_r, _saw.transform], "_l": [_ote_l, _saw.transform]} if _saw.visible else {})
 	# Kamera katsoo sahatessa uraa, merkatessa hiiri tähtää vapaasti.
 	if _phase == "saw":
-		var want := _aim_to(Vector3(0.05, LOG_Y + R, _cut_z))
+		var want := _aim_to(Vector3(0.05, _top(), _cut_z))
 		_yaw = lerp_angle(_yaw, want.x, 1.0 - exp(-6.0 * delta))
 		_pitch = lerpf(_pitch, want.y, 1.0 - exp(-6.0 * delta))
 
 
+func _mark_task() -> String:
+	if lauta:
+		return "Tähtää lautaan ja merkkaa laudan pituus (%d–%d cm)" % [roundi(lauta_min * 100.0), roundi(lauta_max * 100.0)]
+	return "Tähtää tukkiin ja merkkaa, mistä katkaistaan (pölkyn mitta)"
+
+
 func _update_mark() -> void:
-	var p := _ray_plane(LOG_Y + R)
-	var on_log := absf(p.x) < R * 1.5 and p.z > _back_z and p.z < _end_z
+	var p := _ray_plane(_top())
+	var on_log := absf(p.x) < _half_w() * 1.5 and p.z > _back_z and p.z < _end_z
 	_mark.visible = on_log
 	if not on_log:
-		_task.text = "Tähtää tukkiin ja merkkaa, mistä katkaistaan (pölkyn mitta)"
+		_task.text = _mark_task()
 		return
-	_mark.position = Vector3(0, LOG_Y + R + 0.004, p.z)
+	_mark.position = Vector3(0, _top() + 0.004, p.z)
 	var ok := p.z >= MIN_CUT_Z and _end_z - p.z >= 0.1
-	(_mark.material_override as StandardMaterial3D).albedo_color = Color(0.95, 0.95, 0.9) if ok else Color(1, 0.3, 0.2)
-	_task.text = "Pölkyn pituus %d cm  ·  %s tai hiiri: aloita sahaus" % [roundi((_end_z - p.z) * 100.0), Settings.action_key("interact")] if ok \
-		else "Pukin välistä ei sahata" if p.z < MIN_CUT_Z else "Liian lyhyt"
+	var len := _end_z - p.z
+	var col := Color(0.95, 0.95, 0.9) if ok else Color(1, 0.3, 0.2)
+	if ok and lauta and (len < lauta_min or len > lauta_max):
+		col = Color(1, 0.8, 0.25)  # sahattavissa, mutta ei kelpaa saunaan
+	(_mark.material_override as StandardMaterial3D).albedo_color = col
+	_task.text = "%s %d cm  ·  %s tai hiiri: aloita sahaus" % ["Laudan pituus" if lauta else "Pölkyn pituus", roundi(len * 100.0),
+		Settings.action_key("interact")] if ok else "Pukin välistä ei sahata" if p.z < MIN_CUT_Z else "Liian lyhyt"
 
 
 ## Sahan liike uralla: syventää uraa, jos saha on suorassa eikä liike ole liian kiivas.
@@ -378,7 +459,7 @@ func _stroke(ds: float) -> void:
 			_say_kind("bind")
 		return
 	var straight := 1.0 - pow(absf(_tilt) / BIND_TILT, 2.0) * 0.6
-	_depth += moved * RATE * straight
+	_depth += moved * RATE * straight * (0.35 if lauta else 1.0)
 	_crook += absf(_tilt) * moved
 	_travel += moved
 	_dust.emitting = true
@@ -405,16 +486,17 @@ func _update_saw(delta: float) -> void:
 	_dust.set_meta("t", dt)
 	if dt <= 0.0:
 		_dust.emitting = false
-	_dust.position = Vector3(0, LOG_Y - R, _cut_z)
+	_dust.position = Vector3(0, LOG_Y - R, _cut_z)  # kappaleen alapinta (tukki ja lauta)
 	# Terä: alareuna uran pohjassa, kallistus X-akselin ympäri. Hypätessä terä nousee uralta.
 	var hop_y := 0.04 * sin(PI * _hop / 0.5) if _hop > 0.0 else 0.0
-	_saw.position = Vector3(_s, LOG_Y + R - _depth + hop_y, _cut_z)
+	_saw.position = Vector3(_s, _top() - _depth + hop_y, _cut_z)
 	_saw.rotation = Vector3(_tilt, 0, 0)
 	_kerf.visible = _depth > 0.002
 	var dc := minf(_depth, R)
-	_kerf.scale = Vector3(2.0 * sqrt(dc * (2.0 * R - dc)) + 0.004, _depth, 0.005)  # uran leveys = jänne syvyydellä
-	_kerf.position = Vector3(0, LOG_Y + R - _depth / 2.0, _cut_z)
-	_depth_bar.value = _depth / (2.0 * R) * 100.0
+	var kw := LAUTA_W + 0.004 if lauta else 2.0 * sqrt(dc * (2.0 * R - dc)) + 0.004  # tukissa jänne syvyydellä
+	_kerf.scale = Vector3(kw, _depth, 0.005)
+	_kerf.position = Vector3(0, _top() - _depth / 2.0, _cut_z)
+	_depth_bar.value = _depth / _full() * 100.0
 	var dot := clampf(_tilt / (BIND_TILT * 2.0), -1.0, 1.0)
 	_level_dot.position.x = 156.0 + dot * 156.0
 	_level_dot.color = Color.WHITE if absf(_tilt) < BIND_TILT * 0.5 else (Color(1, 0.85, 0.2) if absf(_tilt) < BIND_TILT else Color(1, 0.3, 0.2))
@@ -422,11 +504,11 @@ func _update_saw(delta: float) -> void:
 	if _idle_t > 12.0:
 		_idle_t = 0.0
 		_say_kind("idle")
-	if not _said_half and _depth > R:
+	if not _said_half and _depth > _full() / 2.0:
 		_said_half = true
 		if randf() < 0.4:
 			_say_kind("halfway")
-	if _depth >= 2.0 * R * 0.97:
+	if _depth >= _full() * 0.97:
 		_cut_through()
 
 
@@ -439,16 +521,24 @@ func _cut_through() -> void:
 	body.mass = 6.0
 	body.continuous_cd = true
 	var cs := CollisionShape3D.new()
-	var shape := CylinderShape3D.new()
-	shape.radius = R
-	shape.height = len
-	cs.shape = shape
-	cs.rotation.x = PI / 2.0
+	if lauta:
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(LAUTA_W, LAUTA_T, len)
+		cs.shape = bs
+	else:
+		var shape := CylinderShape3D.new()
+		shape.radius = R
+		shape.height = len
+		cs.shape = shape
+		cs.rotation.x = PI / 2.0
 	body.add_child(cs)
 	var vis := Node3D.new()
 	body.add_child(vis)
-	tukki_mesh(vis, len)
-	body.position = Vector3(0, LOG_Y, _cut_z + len / 2.0)
+	if lauta:
+		lauta_mesh(vis, len)
+	else:
+		tukki_mesh(vis, len)
+	body.position = Vector3(0, _piece_y(), _cut_z + len / 2.0)
 	add_child(body)
 	body.linear_velocity = Vector3(randf_range(-0.2, 0.2), -0.3, 0.4)
 	body.angular_velocity = Vector3(randf_range(1.5, 3.0), 0, randf_range(-1.0, 1.0))
@@ -457,10 +547,20 @@ func _cut_through() -> void:
 	_kerf.visible = false
 	_dust.emitting = false
 	polkyt_made += 1
+	var crooked := _crook / maxf(_travel, 0.001) > CROOKED
+	last_len = len
+	last_ok = not crooked and len >= lauta_min and len <= lauta_max if lauta else not crooked
+	if lauta and last_ok:
+		kelpaa += 1
 	sawn.emit()
-	var crooked := _crook / maxf(_travel, 0.001) > 0.06
+	Roiskeet.palat3d(self, Vector3(0, _top(), _cut_z), WOOD_A, 12, 1.4, Vector3(0.02, 0.006, 0.012))
+	if not last_ok:  # vino, tai lauta väärän mittainen
+		Sfx.palaute("virhe", -4.0)
 	if crooked:
 		_say_kind("crooked")
+	elif lauta:
+		var mid := (lauta_min + lauta_max) / 2.0
+		_say_kind("perfect_len" if absf(len - mid) < 0.03 else "good_len" if last_ok else "short" if len < lauta_min else "long")
 	elif len >= 0.33 and len <= 0.39:
 		_say_kind("perfect_len")
 	elif len < 0.25:

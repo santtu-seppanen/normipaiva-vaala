@@ -1,5 +1,5 @@
 extends Node3D
-## Mantan Grillin Mega Manta -haaste (Kajaani, Sudenpolku 15; pohja Saloisten Reipparin lihapiirakkahaaste). Pelataan
+## Mantan Grillin Mega Manta -haaste (Kajaani, Sudenpolku 15; pohja lihapiirakkahaaste). Pelataan
 ## FPS-näkymässä Mantan terassin etukulman pihapöydässä (kajaani.gd _build_manta, manta_frame): kädessä kameran edessä
 ## Mega Manta (pitkä paahdettu sämpylä paperissa, kansi nojaa taakse; täytteinä pihvi, kebab, makkaraviipaleet,
 ## salaatti, tomaatti, kurkku, kurkkusalaatti, raastettu juusto, oranssi ja punainen tulinen kastike ja valkoinen
@@ -20,7 +20,9 @@ const MG := preload("res://scripts/mg_draw.gd")
 const Room := preload("res://scripts/ilta_room.gd")
 const Legenda := preload("res://scripts/megamanta_legenda.gd")
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 const TIME := 60.0
 const BITES := 8  # haukkua (paloja) Mega Mantaa kohti
 const CHEWS := 2  # pureskeluja haukun jälkeen (vasen ja oikea vuorotellen)
@@ -66,14 +68,14 @@ const WHITE := Color(0.97, 0.96, 0.9)  # valkosipulikastike
 const PAPER := Color(0.97, 0.96, 0.92)
 ## Katsojat: myyjä (sama asu kuin luukulla, kajaani.gd), jääkäri Heikkinen (lomalla palvelusasussa, kuten
 ## lomamiehet.gd), paperitehtaan vuoromies ja opiskelija jonosta.
-const MYYJA := {"model": "female", "shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Long",
+const MYYJA := {"kuka": "manta_myyja", "model": "female", "shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Long",
 	"hair_color": Color(0.25, 0.17, 0.12), "height": 1.66, "belly": 0.3}
-const HEIKKINEN := {"shirt": Color(0.42, 0.44, 0.34), "pants": Color(0.29, 0.31, 0.23), "shoes": Color(0.08, 0.08, 0.08),
+const HEIKKINEN := {"kuka": "heikkinen", "shirt": Color(0.42, 0.44, 0.34), "pants": Color(0.29, 0.31, 0.23), "shoes": Color(0.08, 0.08, 0.08),
 	"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.4, 0.3, 0.18), "height": 1.84, "bulk": 0.3}
 const BARETTI := Color(0.2, 0.31, 0.16)
-const PAPERIMIES := {"shirt": Color(0.2, 0.32, 0.55), "pants": Color(0.22, 0.24, 0.3), "shoes": Color(0.2, 0.15, 0.1),
+const PAPERIMIES := {"kuka": "paperimies", "shirt": Color(0.2, 0.32, 0.55), "pants": Color(0.22, 0.24, 0.3), "shoes": Color(0.2, 0.15, 0.1),
 	"shoe": "tyokenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.45, 0.35, 0.22), "height": 1.8, "belly": 0.8, "beard": true}
-const OPISKELIJA := {"model": "female", "shirt": Color(0.75, 0.25, 0.3), "pants": Color(0.15, 0.18, 0.32), "shoes": Color(0.9, 0.9, 0.88),
+const OPISKELIJA := {"kuka": "opiskelija", "model": "female", "shirt": Color(0.75, 0.25, 0.3), "pants": Color(0.15, 0.18, 0.32), "shoes": Color(0.9, 0.9, 0.88),
 	"shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.75, 0.6, 0.35), "height": 1.66}
 const NAMES := {"myyja": "Myyjä", "heikkinen": "Jääkäri Heikkinen", "paperimies": "Paperimies", "opiskelija": "Opiskelija"}
 ## Repliikit tilanteittain: [puhuja, repliikki].
@@ -439,15 +441,8 @@ func _build_hand() -> void:
 		_manta.add_child(s)
 		manta_slice(s, k)
 		_slices.append(s)
-	_bottle = Node3D.new()
+	_bottle = Juomat.tee("limu:jaffis", {"auki": true, "taso": 0.85, "seg": 40})
 	_cam.add_child(_bottle)
-	var gc := Color(0.55, 0.3, 0.08)
-	var glass := B.mesh(_bottle, B.cyl(0.026, 0.028, 0.16, 14), Vector3(0, 0.08, 0), gc)
-	glass.material_override = _gloss(gc, 0.1)
-	glass.transparency = 0.2
-	B.mesh(_bottle, B.cyl(0.01, 0.024, 0.06, 12), Vector3(0, 0.19, 0), gc).material_override = _gloss(gc, 0.1)
-	B.mesh(_bottle, B.cyl(0.011, 0.011, 0.012, 10), Vector3(0, 0.225, 0), Color(0.85, 0.82, 0.2))  # korkki
-	B.mesh(_bottle, B.cyl(0.029, 0.029, 0.06, 14), Vector3(0, 0.075, 0), Color(0.98, 0.55, 0.1))  # oranssi etiketti
 	_crumbs = _particles(Vector3(0.0, -0.09, -0.22), 14, 0.6, Vector3(0, -0.3, -1), Vector3(0, -3, 0), CRUST.darkened(0.1), 0.008)
 	_steam = _particles(Vector3(0.0, -0.1, -0.18), 10, 1.2, Vector3(0, 1, -0.4), Vector3(0, 0.25, 0), Color(1, 1, 1, 0.35), 0.03)
 	_steam.initial_velocity_min = 0.08
@@ -588,7 +583,7 @@ func bite() -> bool:
 	_crumbs.restart()
 	if _heat > 0.5:
 		_steam.restart()
-	Sfx.play("pickup", -14.0, 0.6)
+	Sfx.play("paperi", -14.0, 1.2)
 	if _bite >= BITES:
 		_bite = 0
 		_new_one = 1.0
@@ -597,11 +592,12 @@ func bite() -> bool:
 		var eaten := _bites / BITES
 		if eaten <= _tray_mantas.size():
 			_tray_mantas[_tray_mantas.size() - eaten].visible = false
-		Sfx.play("win_small", -10.0, 1.3)
+		Sfx.palaute("onnistuminen", -5.0)
 		if _bites != record and _bites != record + 1:
 			_say("paperimies", COUNT[mini(eaten - 1, COUNT.size() - 1)], 1.8)
 	if _bites == record + 1:
 		_story = "UUSI ENNÄTYS! Myyjä hakee tussin."
+		Riemu.juhli(self, _people.values(), 3, 3.0)  # Heikkisen kädet ovat puuskassa: hän vain nyökkää
 		_event("record")
 	elif _bites == record:
 		_event("tie")
@@ -628,7 +624,7 @@ func soda() -> bool:
 	_soda_t = SODA_T
 	_belly = maxf(0.0, _belly - SODA)
 	_heat = maxf(0.0, _heat - SODA_COOL)
-	Sfx.play("glass", -10.0, 1.5)
+	Sfx.play("tolkki", -8.0)
 	if randf() < 0.6:
 		_event("soda")
 	return true
@@ -637,6 +633,7 @@ func soda() -> bool:
 func _check_end() -> void:
 	if _done:
 		return
+	Sfx.aika(TIME - _t)
 	if _heat >= 1.0:
 		_say("myyja", "Suu palaa! Haaste ohi, limua!")
 		_finish("poltto", "SUU PALAA! Mantan tulinen voitti. %s." % mantas_text(_bites))
@@ -659,6 +656,13 @@ func _finish(reason: String, text: String) -> void:
 	get_tree().create_timer(2.4).timeout.connect(func() -> void:
 		finished.emit(_bites, _reason)
 		queue_free())
+
+
+## Limsapullo levossa vasemmalla (u = 0) ja suulla (u = 1): pohja nousee eteen ylös, ja suu jää juuri ruudun alareunan alle.
+func _pullon_paikka(u: float) -> void:
+	_bottle.position = Vector3(-0.24, -0.27, -0.42).lerp(Vector3(-0.03, 0.004, -0.29), u)
+	_bottle.rotation = Vector3(u * 2.2, 0, 0.1 * (1.0 - u))
+	Juomat.aseta_kallistettu(_bottle, 0.85 - 0.25 * u, _bottle.rotation.x)
 
 
 ## Mega Mantan kuninkaan lavastettu hetki (megamanta_legenda.gd): FPS-käsi ja HUD piiloon, kuplat tyhjiksi ja tarjotin
@@ -704,8 +708,7 @@ func _animate(delta: float) -> void:
 	var mouth := Vector3(-front - 0.03, -0.075, -0.17)
 	_manta.position = rest.lerp(mouth, bite_u)
 	_manta.rotation = Vector3(0.62 - bite_u * 0.2, 0.08 + bite_u * 0.35, 0.0)
-	_bottle.position = Vector3(-0.24, -0.27, -0.42).lerp(Vector3(-0.05, -0.1, -0.2), drink)
-	_bottle.rotation = Vector3(-drink * 1.7, 0, 0.1)
+	_pullon_paikka(drink)
 	for k in _bub.keys():
 		_bub[k][1] -= delta
 		if _bub[k][1] <= 0.0:

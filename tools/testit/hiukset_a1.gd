@@ -50,7 +50,7 @@ func _shot(tag: String, view: String) -> void:
 	cam.look_at_from_position(pos, hp)
 	for i in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	cam.get_viewport().get_texture().get_image().save_png(out.path_join("%s_%s.png" % [tag, view]))
 
 

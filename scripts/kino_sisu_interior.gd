@@ -54,8 +54,8 @@ const AUDIENCE := [
 ]
 ## Takarivin vanha pariskunta (harmaat hiukset, juhlavaatteet).
 const COUPLE_LOOKS := [
-	{"shirt": Color(0.3, 0.3, 0.33), "pants": Color(0.25, 0.25, 0.28), "hair": "Hair_SimpleParted", "hair_color": Color(0.82, 0.82, 0.8), "height": 1.72, "belly": 0.5},
-	{"model": "female", "shirt": Color(0.45, 0.2, 0.3), "pants": Color(0.2, 0.18, 0.22), "hair": "Hair_Buns", "hair_color": Color(0.88, 0.87, 0.85), "height": 1.6},
+	{"shirt": Color(0.3, 0.3, 0.33), "pants": Color(0.25, 0.25, 0.28), "hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.82, 0.82, 0.8), "height": 1.72, "belly": 0.5},
+	{"model": "female", "shirt": Color(0.45, 0.2, 0.3), "pants": Color(0.2, 0.18, 0.22), "hair": "Hair_Buns", "old": true, "hair_color": Color(0.88, 0.87, 0.85), "height": 1.6},
 ]
 
 var spots := {
@@ -122,9 +122,8 @@ func ensure_built() -> void:
 	booth_cam.look_at_from_position(to_global(Vector3(HALF.x - 0.45, PORT_Y + 0.12, 0)), to_global(SCREEN_C))
 	_proj_snd = AudioStreamPlayer.new()
 	_proj_snd.bus = "SFX"
-	_proj_snd.stream = Sfx.stream("spokes_loop")
-	_proj_snd.pitch_scale = 0.55
-	_proj_snd.volume_db = -18.0
+	_proj_snd.stream = Sfx.stream("projektori")
+	_proj_snd.volume_db = -14.0
 	add_child(_proj_snd)
 
 
@@ -628,7 +627,7 @@ func _build_lobby() -> void:
 	B.mesh(self, B.boxm(Vector3(0.36, 0.2, 0.3)), tc + Vector3(-0.45, 1.09, 0), Color(0.25, 0.25, 0.27))  # kassakone
 	B.mesh(self, B.boxm(Vector3(0.3, 0.06, 0.18)), tc + Vector3(-0.45, 1.21, -0.05), Color(0.6, 0.6, 0.6), Vector3(-25, 0, 0))
 	B.mesh(self, B.cyl(0.07, 0.07, 0.06, 16), tc + Vector3(0.4, 1.06, 0), Color(0.95, 0.55, 0.3), Vector3(90, 0, 0))  # lippurulla
-	var lk := B.sign_plate(self, "LIPUT 5 €", Color(0.97, 0.96, 0.9), Color(0.15, 0.15, 0.15), 0.14, 24)
+	var lk := B.sign_plate(self, "LIPUT 5 mk", Color(0.97, 0.96, 0.9), Color(0.15, 0.15, 0.15), 0.14, 24)
 	lk.position = tc + Vector3(0, 0.7, -0.31)
 	lk.rotation.y = PI
 	var pt := B.sign_plate(self, "KINO SISU\nTÄNÄÄN KLO 19\nLAATUA JA VAUHTIA", Color(0.1, 0.1, 0.12), Color(0.98, 0.85, 0.3), 0.2, 26)

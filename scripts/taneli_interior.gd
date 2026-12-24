@@ -26,9 +26,12 @@ extends Node3D
 ## Paikallinen -Z = takaseinä (tiski), +Z = Linnankadun ikkunat (kamera). Takasali on taskussa sivussa (TAKASALI).
 
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 
 const HALF := Vector2(9.0, 5.5)
 const WALL_H := 3.0
@@ -52,7 +55,7 @@ var spots := {
 	"lasikaappi": [Vector3(-6.6, 0, -3.4), "[E] Katso lasikaappia: Pitkä Taneli"],
 	"takasaliin": [Vector3(7.8, 0, 4.0), "[E] Takasaliin (karaoke)"],
 	"saliin": [TAKASALI + Vector3(6.0, 0, 3.4), "[E] Takaisin saliin"],
-	"karaoke": [TAKASALI + Vector3(-2.9, 0, 2.2), "[E] Laula karaokea (2 €)"],
+	"karaoke": [TAKASALI + Vector3(-2.9, 0, 2.2), "[E] Laula karaokea (2 mk)"],
 	"takasali_tiski": [TAKASALI + Vector3(1.5, 0, -2.9), "[E] Tilaa takasalin tiskiltä"],
 	"takasali_porukka": [TAKASALI + Vector3(2.4, 0, 1.0), "[E] Juttele karaokeporukan kanssa"],
 }
@@ -117,6 +120,7 @@ var _screen: Label3D
 var _lights: Array[OmniLight3D] = []
 var _sing_t := 10.0
 var _singing := 0.0
+var hurma := 0.0  # karaoken hurmos 0..1 (laulu_game.gd): lavavalot
 var _chat_t := 5.0
 var _t := 0.0
 func _ready() -> void:
@@ -190,7 +194,6 @@ func tero_say(text: String) -> void:
 	say(_tero, text)
 
 
-
 func _process(delta: float) -> void:
 	_t += delta
 	for who in _bubbles:
@@ -204,17 +207,14 @@ func _process(delta: float) -> void:
 			if not (who == _singer and _singing > 0.0):
 				who.play("Sitting_Idle" if who.has_meta("sitting") else "Idle", 0.3)
 	for i in _lights.size():
-		_lights[i].light_energy = 0.8 + 0.6 * maxf(sin(_t * 2.6 + i * 2.1), 0.0)
+		_lights[i].light_energy = 0.8 + 0.6 * maxf(sin(_t * 2.6 + i * 2.1), 0.0) + 2.0 * hurma * maxf(sin(_t * 8.5 + i * 2.1), 0.0)
 	# Takasalin vakiolaulaja käy lavalla, kun pelaaja ei laula.
 	if not busy:
 		_sing_t -= delta
 		if _singing > 0.0:
 			_singing -= delta
 			if _singing <= 0.0:
-				_singer.play("Sitting_Idle", 0.3)
-				_sit(_singer)  # takaisin omalle tuolille (ennen TAKASALI + (2,4; 2,0) = pöydän paikka)
-				_singer.set_meta("sitting", true)
-				_screen.text = SCREEN_IDLE
+				_laulaja_istumaan()
 		elif _sing_t <= 0.0:
 			_sing_t = randf_range(22.0, 35.0)
 			_singing = 9.0
@@ -300,19 +300,86 @@ func set_screen(text: String) -> void:
 	_screen.text = text
 
 
+## Luku 7 (#170): Helena illalla visapöydässä (main.gd _taneli_helena, rikos/helena.gd tanelissa()). Tuoli visapöydän
+## länsipuolella, katse pöytään (+X); visamestari seisoo pöydän pohjoispuolella, joten Helena ei istu hänen edessään.
+## Juttelupiste tuolin lounaispuolella ikkunoiden suunnasta, 1,7 m visapisteestä (lähin piste voittaa, säde 1,4 m).
+## Piilossa törmäyskapseli pois (kävelijä ei törmää näkymättömään).
+const HELENA_TUOLI := Vector3(-2.4, 0, 1.4)
+const HELENA_KATSE := Vector3(1, 0, 0)
+const HELENA_SPOT := Vector3(-3.2, 0, 1.9)
+var helena: Node3D
+var _helena_body: StaticBody3D
+
+
+func set_helena(on: bool, look: Dictionary) -> void:
+	if on and helena == null:
+		helena = Looks.make(self, look)
+		helena.play("Sitting_Idle", 0.0)
+		helena.set_meta("sitting", true)
+		helena.set_meta("seat", [HELENA_TUOLI, HELENA_KATSE])
+		_sit(helena)
+		_helena_body = StaticBody3D.new()
+		_helena_body.position = HELENA_TUOLI
+		_helena_body.add_child(B.capsule_shape(0.3, 1.4))
+		add_child(_helena_body)
+		_add_bubble(helena)
+	if helena != null and helena.visible != on:
+		helena.visible = on
+		helena.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+		_helena_body.process_mode = helena.process_mode
+		_helena_body.collision_layer = 1 if on else 0
+		if not on:
+			_bubbles[helena].text = ""
+	if on and not spots.has("helena"):
+		spots["helena"] = [HELENA_SPOT, "[E] Juttele Helenan kanssa"]
+	elif not on and spots.has("helena"):
+		spots.erase("helena")
+
+
 ## Pelaaja takasalin lavalle mikin taakse (karaoke).
 func to_stage() -> void:
 	busy = true
 	walker.controls_enabled = false
+	walker.set_physics_process(false)  # kävelyn fysiikka painaisi laulajan lattian tasoon lavan sisään
 	walker.position = TAKASALI + Vector3(-5.4, 0.3, 2.6)
-	walker.rotation.y = B.yaw_to(Vector3(-1, 0, -0.3))
+	walker._update_camera()
+	walker.rotation.y = B.yaw_to(Vector3(1, 0, 0))
 	walker._body.play("Idle", 0.2)
-	if _singing > 0.0:
-		_singing = 0.01
+	_laulaja_istumaan()
+
+
+## Karaokeporukan laulaja heti omalle tuolilleen, ks. siitari_interior.gd _laulaja_istumaan (#384).
+func _laulaja_istumaan() -> void:
+	if not _singer.has_meta("sitting"):
+		if _bubbles.has(_singer):
+			(_bubbles[_singer] as Label3D).text = ""
+		_singer.play("Sitting_Idle", 0.0)
+		_sit(_singer)
+		_singer.set_meta("sitting", true)
+		_screen.text = SCREEN_IDLE
+	_singing = 0.0
+
+
+## Laulupelin (laulu_game.gd) näyttämö takasalissa, ks. siitari_interior.gd laulu_paikka.
+func laulu_paikka() -> Dictionary:
+	var c := TAKASALI
+	return {"kohta": c + Vector3(-5.52, 0.3, 2.6), "mikki": c + Vector3(-4.9, 0, 2.6), "ruutu": _screen, "huuto": "TAKASALI RAIKUU!",
+		"katto": [[Vector3(14.2, 0.1, 9.2), c + Vector3(0, 2.63, 0), 0.0], [Vector3(14.2, 2.1, 0.1), c + Vector3(0, 1.62, 4.55), 0.3]],
+		"kuva": [c + Vector3(-3.55, 1.9, 4.2), c + Vector3(-5.6, 1.4, 2.72), 42.0],
+		"sali": [c + Vector3(-6.7, 2.25, 3.9), c + Vector3(-0.6, 0.35, 0.4), 58.0]}
+
+
+## Yleisö mukaan karaoken hurmokseen.
+func yleiso_mukana(on: bool) -> void:
+	if on:
+		say(_takasali[0], "Anna mennä!")
+		say(_takasali[1], "Tää on parempi ku radio!")
 
 
 func from_stage(cheer: bool, quiet := false) -> void:
 	busy = false
+	hurma = 0.0
+	walker.set_physics_process(true)
 	walker.position = spots.karaoke[0]
 	walker.controls_enabled = active
 	_screen.text = SCREEN_IDLE
@@ -349,7 +416,9 @@ func _table(at: Vector3, r := 0.5, col := Color(0.3, 0.18, 0.1)) -> void:
 	cs.position.y = 0.5
 	body.add_child(cs)
 	add_child(body)
-	B.mesh(self, B.cyl(0.045, 0.04, 0.15, 8), at + Vector3(0.15, 0.85, 0.1), Color(0.95, 0.75, 0.25))  # tuoppi
+	var lasi := Juomalasit.poytaan(roundi(at.x * 3.0 + at.z * 5.0))
+	lasi.position = at + Vector3(0.15, 0.775, 0.1)
+	add_child(lasi)
 
 
 func _chair(at: Vector3) -> void:
@@ -543,7 +612,7 @@ func _build_sali() -> void:
 	since.position = Vector3(0.2, 2.1, -HALF.y + 0.13)
 	_bear_head(Vector3(5.3, 2.05, -HALF.y + 0.13))
 	var poster := B.sign_plate(self, "LAUANTAINA\nELÄVÄÄ MUSIIKKIA\n& KARAOKE", Color(0.75, 0.15, 0.1), Color(1.0, 0.92, 0.6), 0.14, 24, Color(0.95, 0.9, 0.8))
-	poster.position = Vector3(-3.0, 2.0, -HALF.y + 0.13)
+	poster.position = Vector3(4.2, 2.0, -HALF.y + 0.13)  # pullohyllyn oikealla puolella
 	# Lasikaappi: Pitkä Taneli itse vasemmassa takanurkassa.
 	_taneli_case(Vector3(-7.9, 0, -4.4))
 	# Baaritiski takaseinällä: tumma puutiski messinkitangolla, hanat, jakkarat ja pullohylly.
@@ -565,9 +634,9 @@ func _build_sali() -> void:
 	for shelf in 2:
 		var y := 1.45 + shelf * 0.5
 		B.mesh(self, B.boxm(Vector3(6.6, 0.04, 0.3)), Vector3(0.2, y, -HALF.y + 0.25), DARK_WOOD)
-		for i in 22:
-			var col: Color = [Color(0.2, 0.45, 0.2), Color(0.55, 0.3, 0.1), Color(0.85, 0.85, 0.9), Color(0.4, 0.1, 0.1), Color(0.8, 0.6, 0.2)][(i * 7 + shelf) % 5]
-			B.mesh(self, B.cyl(0.04, 0.05, 0.3, 8), Vector3(-3.0 + i * 0.29, y + 0.17, -HALF.y + 0.25), col)
+		# Ylähyllyllä aukko "jo vuodesta 1968" -kyltin kohdalla.
+		for vali: Vector2 in ([Vector2(-3.0, 3.4)] if shelf == 0 else [Vector2(-3.0, -0.75), Vector2(1.15, 3.4)]):
+			Juomat.baaririvi(self, Vector3(vali.x, y + 0.02, -HALF.y + 0.27), Vector3(vali.y, y + 0.02, -HALF.y + 0.27), 0.0, 91 + shelf + int(vali.x > 0.0))
 	# Seinävalaisimet: messinkijalka ja kellertävä lasikupu (vuoden 1968 valaistus, muoto arvio).
 	for lp: Vector3 in [Vector3(-2.4, 2.4, -HALF.y + 0.3), Vector3(2.8, 2.4, -HALF.y + 0.3), Vector3(-HALF.x + 0.3, 2.4, -0.1),
 			Vector3(-HALF.x + 0.3, 2.4, 2.6), Vector3(HALF.x - 0.3, 2.4, 2.2)]:
@@ -693,17 +762,6 @@ func _add_bubble(c: Node3D) -> void:
 	_bubbles[c] = b
 
 
-## Kapteenin lakki: tummansininen kupu, valkoinen yläosa, musta lippa ja kultainen ankkurimerkki.
-func _captain_cap(c: Node3D) -> void:
-	var cap := Node3D.new()
-	B.mesh(cap, B.cyl(0.115, 0.1, 0.08, 16), Vector3(0, 0.0, 0), Color(0.06, 0.08, 0.18))
-	# Kasvot ovat pääluun -Z-puolella (parta looks.gd z -0,088): lippa ja merkki eteen.
-	B.mesh(cap, B.cyl(0.13, 0.115, 0.04, 16), Vector3(0, 0.06, 0.01), Color(0.95, 0.95, 0.93))
-	B.mesh(cap, B.boxm(Vector3(0.18, 0.015, 0.08)), Vector3(0, -0.03, -0.12), Color(0.04, 0.04, 0.04), Vector3(15, 0, 0))
-	B.mesh(cap, B.sphere(0.02, 6), Vector3(0, 0.01, -0.11), Color(0.95, 0.75, 0.25))
-	Looks.attach_head(c, cap, Vector3(0, 0.15, 0.0))
-
-
 func _build_people() -> void:
 	var hivis := {"shirt": Color(1.0, 0.45, 0.05), "pants": Color(0.1, 0.12, 0.2), "shoes": Color(0.1, 0.08, 0.06), "shoe": "tyokenka",
 		"stripes": true, "stripe_color": Color(0.85, 0.85, 0.8)}
@@ -721,10 +779,10 @@ func _build_people() -> void:
 	set_upm(false)
 	# Kapteeni vakiopöydässään vinoruutuikkunan alla: tummansininen kapteenin takki ja lakki, valkoinen parta.
 	_kapteeni = _seat({"shirt": Color(0.06, 0.08, 0.2), "pants": Color(0.06, 0.08, 0.2), "shoes": Color(0.05, 0.05, 0.05),
-		"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.92, 0.92, 0.9), "beard": true, "height": 1.74,
+		"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.92, 0.92, 0.9), "beard": true, "height": 1.74,
 		"skin": Color(1.0, 0.86, 0.8), "belly": 0.4, "stripes": true, "stripe_color": Color(0.9, 0.75, 0.3)},
 		Vector3(-7.8, 0, 1.4), Vector3(1, 0, 0))
-	_captain_cap(_kapteeni)
+	Lakit.koppalakki(_kapteeni, "kapteeni")
 	# Visamestari visapöydän luona kysymyspapereineen.
 	_quizmaster = _stand({"shirt": Color(0.55, 0.12, 0.12), "pants": Color(0.25, 0.25, 0.3), "shoes": Color(0.2, 0.15, 0.1),
 		"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.76}, Vector3(-1.6, 0, 0.0), Vector3(0, 0, 1))

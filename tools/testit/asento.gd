@@ -6,7 +6,9 @@
 ##   Asento.report(hahmo, self, [["upperarm_l", "lowerarm_l", "hand_l"]], ["pelvis", "spine_01", "spine_02", "spine_03"])
 
 const Pose := preload("res://scripts/pose.gd")
+const Lapimenot := preload("res://scripts/lapimenot.gd")
 const Terrain := preload("res://scripts/terrain.gd")
+const Ruutu := preload("res://tools/testit/ruutu.gd")
 
 const RAJA := 0.035  # luun keskilinjan pienin sallittu rako pintaan (raajan puolipaksuus hihan kanssa)
 
@@ -33,8 +35,7 @@ static func views(cam: Camera3D, out: String, prefix: String, center: Vector3, s
 		cam.look_at_from_position(k[1], center, Vector3.UP if k[0] != "ylhaalta" else -front)
 		for i in 3:
 			await cam.get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		imgs.append(cam.get_viewport().get_texture().get_image())
+		imgs.append(await Ruutu.otos(cam))
 	var w: int = imgs[0].get_width() / 2
 	var h: int = imgs[0].get_height() / 2
 	var sheet := Image.create(w * 3, h * 2, false, imgs[0].get_format())
@@ -193,6 +194,28 @@ static func _depth_local(m: Mesh, p: Vector3, upl: Vector3, tol: float) -> float
 	return -1.0
 
 
+## Verkko säteitä varten. TriangleMesh.intersect_ray ei näe kolmiota, jonka sivujen ristitulo on alle 1e-5 (sivut n. 3 mm), joten
+## ohuet putket ja tiheät pinnat jäivät huomaamatta tai laskettiin väärin: kolmiot suurennetaan, ja osuma() ottaa sen huomioon.
+const SUURENNOS := 50.0
+static func kolmiot(m: Mesh) -> TriangleMesh:
+	if m.has_meta("kolmiot"):
+		return m.get_meta("kolmiot")
+	var f := m.get_faces()
+	if f.is_empty():
+		return null
+	var t := TriangleMesh.new()
+	t.create_from_faces(Transform3D(Basis.from_scale(Vector3.ONE * SUURENNOS), Vector3.ZERO) * f)
+	m.set_meta("kolmiot", t)
+	return t
+
+
+static func osuma(t: TriangleMesh, o: Vector3, d: Vector3) -> Dictionary:
+	var h := t.intersect_ray(o * SUURENNOS, d)
+	if not h.is_empty():
+		h["position"] = (h["position"] as Vector3) / SUURENNOS
+	return h
+
+
 ## Hahmon (ch) läpimenotarkistus: paistaa koko verkon, etsii radius-säteeltä kiinteät kappaleet (kalusteet, muiden
 ## hahmojen paistetut pinnat, maa ja lattia) ja ilmoittaa jokaisen, jonka sisällä on vähintään SOLID_MIN_PTS pistettä
 ## (SOLID_DEPTH sisempänä pintaa; ylöspäin osoittava pinta +SOLID_TOP). Hahmon omat lapset (pipo, kassi) ohitetaan.
@@ -239,8 +262,10 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 	var found := 0
 	var tested := 0
 	for mi: MeshInstance3D in all:
-		if ch.is_ancestor_of(mi) or mi.has_meta("pehmea") or mi.has_meta("draped"):
-			continue  # oma kiinnitys (pipo, kassi), oma iho, pehmeät kappaleet (meta "pehmea") ja maaston laatat ("draped": maa tarkistetaan säteellä)
+		# Joustava pinta (meta "pehmea" lukuna, esim. nojatuolin selkätyyny 0,03): pisteet saavat painua näin syvälle.
+		var jousto := float(mi.get_meta("pehmea")) if mi.has_meta("pehmea") and typeof(mi.get_meta("pehmea")) == TYPE_FLOAT else 0.0
+		if ch.is_ancestor_of(mi) or (mi.has_meta("pehmea") and jousto <= 0.0) or mi.has_meta("draped"):
+			continue  # oma kiinnitys (pipo, kassi), oma iho, pehmeät kappaleet (meta "pehmea" = true) ja maaston laatat ("draped": maa tarkistetaan säteellä)
 		var m: Mesh = mi.mesh
 		var xf: Transform3D = mi.global_transform
 		var tri: TriangleMesh = null
@@ -250,13 +275,15 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 		if not lbox.intersects(box):
 			continue
 		var prim := m is BoxMesh or m is CylinderMesh or m is SphereMesh or m is CapsuleMesh
-		if not prim:
+		var rengas := m as TorusMesh  # ratti: ohut kehä, syvyys kehän akselista (pystysäde liioittelee pystyssä kehässä)
+		if not prim and rengas == null:
 			if m is PlaneMesh or m is QuadMesh:
 				continue
-			tri = m.generate_triangle_mesh()
+			tri = kolmiot(m)
 			if tri == null:
 				continue
 		tested += 1
+		var raja := maxf(SOLID_DEPTH, jousto) if rengas == null else (rengas.outer_radius - rengas.inner_radius) * 0.2
 		var inv := xf.affine_inverse()
 		var scl := xf.basis.get_scale().abs().min_axis_index()
 		var k: float = xf.basis.get_scale().abs()[scl]
@@ -274,14 +301,16 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 			var dep := 0.0
 			if prim:
 				dep = _depth_local(m, lp, upl, SOLID_TOP / k) * k
+			elif rengas != null:
+				var puoli := (rengas.outer_radius - rengas.inner_radius) / 2.0
+				dep = (puoli - Vector2(Vector2(lp.x, lp.z).length() - rengas.inner_radius - puoli, lp.y).length()) * k
 			else:
 				var hits := 0
-				var dir := Vector3.UP
 				var o := lp
 				var first := INF
 				var first_up := false
 				for _i in 8:
-					var h := tri.intersect_ray(o, inv.basis * dir)
+					var h := osuma(tri, o, inv.basis * Vector3.UP)
 					if h.is_empty():
 						break
 					hits += 1
@@ -289,10 +318,10 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 					if hits == 1:
 						first = dist * k
 						first_up = (xf.basis * (h["normal"] as Vector3)).normalized().y > 0.7
-					o = h["position"] + inv.basis * dir * 0.0005
+					o = h["position"] + inv.basis * Vector3.UP * 0.0005
 				if hits % 2 == 1:
 					dep = first - (SOLID_TOP if first_up else 0.0)
-			if dep > SOLID_DEPTH:
+			if dep > raja:
 				n += 1
 				gcount[grp_of[gi]] = int(gcount.get(grp_of[gi], 0)) + 1
 				vlo = vlo.min(g)
@@ -305,6 +334,257 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 	found += _chars_touch(ch, space, gp, bones, root)
 	print("LÄPI %s: %d kappaletta tarkistettu, %d läpimenoa" % [ch.name, tested, found])
 	return found
+
+
+## Miehen sukuelimet (Genitals-osa, mpfb_rig.gd _genitals_drape) kiinteiden kappaleiden (lauteet, penkit) sisällä: syvin
+## kohta metreinä (0 = ei läpimenoa tai osaa ei näy). Ei istuimen sietorajaa (SOLID_TOP): pakarat painuvat laudetta vasten,
+## mutta sukuelin lepää lauteen pinnalla eikä mene sen läpi. Tulostaa SUKUELIN-rivin.
+static func sukuelimet(ch: Node3D, space: Node3D) -> float:
+	var skel: Skeleton3D = ch.skeleton
+	var gm := skel.get_node_or_null("Genitals") as MeshInstance3D
+	if gm == null or not gm.is_visible_in_tree():
+		return 0.0
+	var piilo := []
+	for c in skel.get_children():
+		if c is MeshInstance3D and c != gm and (c as MeshInstance3D).visible:
+			(c as MeshInstance3D).visible = false
+			piilo.append(c)
+	var bones := []
+	for i in skel.get_bone_count():
+		bones.append(skel.get_bone_name(i))
+	var pts := Pose.limb_points(ch, space, bones)
+	for c in piilo:
+		(c as MeshInstance3D).visible = true
+	if pts.is_empty():
+		return 0.0
+	var gp := PackedVector3Array()
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for q in pts:
+		var g := space.to_global(q)
+		gp.append(g)
+		lo = lo.min(g)
+		hi = hi.max(g)
+	var box := AABB(lo, hi - lo).grow(0.05)
+	var all := []
+	_meshes(ch.get_tree().current_scene, all)
+	var syvin := 0.0
+	var missa := ""
+	var n_sis := 0
+	for mi: MeshInstance3D in all:
+		if ch.is_ancestor_of(mi) or mi.skin != null or mi.has_meta("pehmea") or mi.has_meta("draped"):
+			continue
+		var m: Mesh = mi.mesh
+		var xf: Transform3D = mi.global_transform
+		if not (xf * m.get_aabb()).intersects(box) or m is PlaneMesh or m is QuadMesh:
+			continue
+		var prim := m is BoxMesh or m is CylinderMesh or m is SphereMesh or m is CapsuleMesh
+		var tri: TriangleMesh = null if prim else kolmiot(m)
+		if not prim and tri == null:
+			continue
+		var inv := xf.affine_inverse()
+		var k: float = xf.basis.get_scale().abs()[xf.basis.get_scale().abs().min_axis_index()]
+		var upl := (inv.basis * Vector3.UP).normalized()
+		for g in gp:
+			var lp := inv * g
+			var dep := 0.0
+			if prim:
+				dep = _depth_local(m, lp, upl, 0.0) * k
+			else:
+				var hits := 0
+				var first := INF
+				var o := lp
+				for _i in 8:
+					var h := osuma(tri, o, inv.basis * Vector3.UP)
+					if h.is_empty():
+						break
+					hits += 1
+					if hits == 1:
+						first = (h["position"] - lp).length() * k
+					o = h["position"] + inv.basis * Vector3.UP * 0.0005
+				if hits % 2 == 1:
+					dep = first
+			if dep > 0.002:
+				n_sis += 1
+			if dep > syvin:
+				syvin = dep
+				missa = str(ch.get_tree().current_scene.get_path_to(mi))
+	# Alin piste ja lähin sen alla oleva ylöspäin osoittava pinta (säde alas): rako lauteeseen.
+	var alin := gp[0]
+	for g in gp:
+		if g.y < alin.y:
+			alin = g
+	var rq := PhysicsRayQueryParameters3D.create(alin + Vector3(0, 0.25, 0), alin - Vector3(0, 0.6, 0))
+	var osu := ch.get_world_3d().direct_space_state.intersect_ray(rq)
+	var pinta := "ei törmäyspintaa alla" if osu.is_empty() else "törmäyspinta %.3f (%s)" % [(osu.position as Vector3).y, (osu.collider as Node).name]
+	var kansi := -INF  # verkkojen rajauslaatikoiden yläreunat alimman pisteen kohdalla (lauteet ovat laatikoita)
+	var kansi_nimi := ""
+	for mi: MeshInstance3D in all:
+		if ch.is_ancestor_of(mi) or mi.skin != null:
+			continue
+		var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		if bb.size.y > 1.5 or maxf(bb.size.x, bb.size.z) > 6.0:
+			continue
+		if alin.x >= bb.position.x and alin.x <= bb.end.x and alin.z >= bb.position.z and alin.z <= bb.end.z \
+				and bb.end.y > alin.y - 0.25 and bb.end.y < alin.y + 0.25 and bb.end.y > kansi:
+			kansi = bb.end.y
+			kansi_nimi = str(mi.name)
+	pinta += ", verkon kansi %.3f (%s)" % [kansi, kansi_nimi] if kansi > -INF else ", ei verkkoa alla"
+	for c in ch.get("_gen_chains"):
+		var ys := []
+		for q: Vector3 in c.p:
+			ys.append("%.3f" % q.y)
+		print("SUKUKETJU %s: istuin %.3f, nivelet y %s, säde %s" % [ch.name, float(c.get("seat", -INF)), ys, c.rad])
+	if OS.get_environment("SUKU_DEBUG") != "":
+		var bk: ArrayMesh = gm.bake_mesh_from_current_skeleton_pose()
+		var bmin := Vector3(INF, INF, INF)
+		var bmax := -bmin
+		for v in bk.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var gv: Vector3 = gm.global_transform * v
+			bmin = bmin.min(gv)
+			bmax = bmax.max(gv)
+		print("SUKU_DEBUG paistettu (Godot) %s..%s, laskettu %s..%s, Genitals.transform %s, body.transform %s" % [
+			bmin.snapped(Vector3.ONE * 0.001), bmax.snapped(Vector3.ONE * 0.001), lo.snapped(Vector3.ONE * 0.001),
+			hi.snapped(Vector3.ONE * 0.001), gm.transform, ch.body_mi.transform])
+		for mi: MeshInstance3D in all:
+			if ch.is_ancestor_of(mi) or mi.skin != null:
+				continue
+			var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+			if alin.x >= bb.position.x and alin.x <= bb.end.x and alin.z >= bb.position.z and alin.z <= bb.end.z \
+					and bb.end.y > alin.y - 0.1 and bb.position.y < alin.y + 0.4:
+				var sis := 0
+				for g in gp:
+					if bb.has_point(g):
+						sis += 1
+				print("SUKU_DEBUG %s (%s, isä %s) %s aabb %s..%s pehmea %s draped %s pisteitä aabb:ssa %d" % [mi.name, mi.mesh.get_class(),
+					mi.get_parent().name, str(ch.get_tree().current_scene.get_path_to(mi)).right(60), bb.position.snapped(Vector3.ONE * 0.01),
+					bb.end.snapped(Vector3.ONE * 0.01), mi.has_meta("pehmea"), mi.has_meta("draped"), sis])
+	print("SUKUELIN %s: %d pistettä, %d kappaleen sisällä, syvin %.3f m %s; alin %.3f, %s" % [ch.name, gp.size(), n_sis, syvin, missa,
+		alin.y, pinta])
+	if sauma(ch) > 0.003:
+		print("TESTI VIKA sukuelinten sauma aukeaa (SAUMA-rivi, %s)" % ch.name)
+	if reidet(ch) > 0.005:
+		print("TESTI VIKA sukuelimet reiden sisällä (REISI-rivi, %s)" % ch.name)
+	return syvin
+
+
+## Sukuelinten sauma rungon ihoon ja peniksen ja pussin välillä (mpfb_rig.gd _genitals_drape): kiinnitysrenkaan pisteelle
+## (verkon ylin 6 %) lähin rungon piste lepoasennossa, ja asennossa näiden etäisyyden muutos; osien yhteisten pisteiden
+## (sauma) etäisyys asennossa. Palauttaa suurimman raon metreinä ja tulostaa SAUMA-rivin. Ilman puristuslaatikoita
+## (press_boxes) rungon piste ilman painumaa.
+static func sauma(ch: Node3D) -> float:
+	var skel: Skeleton3D = ch.skeleton
+	var gm := skel.get_node_or_null("Genitals") as MeshInstance3D
+	if gm == null or not gm.is_visible_in_tree() or ch.body_mi == null:
+		return 0.0
+	var gs: Dictionary = Pose._src_arrays(gm)
+	var bs: Dictionary = Pose._src_arrays(ch.body_mi)
+	if gs.is_empty() or bs.is_empty():
+		return 0.0
+	var gv: PackedVector3Array = gs.vs
+	var bv: PackedVector3Array = bs.vs
+	var top := -INF
+	var bot := INF
+	for q in gv:
+		top = maxf(top, q.y)
+		bot = minf(bot, q.y)
+	var rengas := 0.0
+	for i in gv.size():
+		if top - gv[i].y >= (top - bot) * 0.06:
+			continue
+		var best := -1
+		var bd := INF
+		for j in bv.size():
+			var dd := gv[i].distance_squared_to(bv[j])
+			if dd < bd:
+				bd = dd
+				best = j
+		var d0 := sqrt(bd)
+		var d1 := _skinned(skel, gm, gs, i).distance_to(_skinned(skel, ch.body_mi, bs, best))
+		rengas = maxf(rengas, absf(d1 - d0))
+	var sauma_osat := 0.0
+	for i in gv.size():
+		for j in range(i + 1, gv.size()):
+			if gv[i].distance_squared_to(gv[j]) < 1e-10:
+				sauma_osat = maxf(sauma_osat, _skinned(skel, gm, gs, i).distance_to(_skinned(skel, gm, gs, j)))
+	print("SAUMA %s: kiinnitysrengas rungosta enintään %.4f m (muutos lepoasennosta), osien saumat enintään %.4f m" % [
+		ch.name, rengas, sauma_osat])
+	return maxf(rengas, sauma_osat)
+
+
+## Sukuelinten verkon pisteiden syvyys reisien sisällä (Lapimenot.parts: säde lihan sisällä, + REISI_PINTA = arvioitu
+## iho); reiden yläpäässä säde kapenee kuten character.gd _gen_reisivoima (pussi painuu reisien väliin). Palauttaa syvimmän (m) ja tulostaa REISI-rivin, jos tulosta.
+const REISI_PINTA := 0.008
+## Kiinnityskohtien (tyven rengas ja osien sauma) ympäristö jää pois reisimittauksesta: se on haaran ihossa, ja reiden
+## kappaleen arvio (sylinteri) leikkaa haaraa jo seistessä levossa (2,5 cm:n rajauksella 1,9 cm syvyys tyven sivuilla).
+## Saunan haarakuvissa (SUKU_LAHI=1, ylhäältä) näissä kohdissa ei näy läpimenoa, joten mitataan vapaat osat.
+const REISI_KIINNITYS := 0.04
+static func reidet(ch: Node3D, tulosta := true) -> float:
+	var skel: Skeleton3D = ch.skeleton
+	var gm := skel.get_node_or_null("Genitals") as MeshInstance3D
+	if gm == null or not gm.is_visible_in_tree() or ch.body_mi == null:
+		return 0.0
+	var gs: Dictionary = Pose._src_arrays(gm)
+	var ps: Dictionary = Lapimenot.parts(ch)
+	if gs.is_empty() or ps.is_empty():
+		return 0.0
+	# Kiinnityskohdat (tyven rengas ja osien sauma, REISI_KIINNITYS säteellä) ovat haaran ihossa: ne eivät ole läpimenoja.
+	var gv: PackedVector3Array = gs.vs
+	var top := -INF
+	var bot := INF
+	for q in gv:
+		top = maxf(top, q.y)
+		bot = minf(bot, q.y)
+	var att := PackedVector3Array()
+	for i in gv.size():
+		if top - gv[i].y < (top - bot) * 0.06:
+			att.append(gv[i])
+		for j in range(i + 1, gv.size()):
+			if gv[i].distance_squared_to(gv[j]) < 1e-10:
+				att.append(gv[i])
+	var vapaa := []
+	for i in gv.size():
+		var ok := true
+		for q in att:
+			if gv[i].distance_to(q) < REISI_KIINNITYS:
+				ok = false
+				break
+		if ok:
+			vapaa.append(i)
+	var syvin := 0.0
+	var missa := ""
+	for nm in ["thigh_l", "thigh_r"]:
+		if not ps.has(nm):
+			continue
+		var pt: Dictionary = ps[nm]
+		var gi := skel.get_bone_global_pose(pt.bi).affine_inverse()
+		var ax: Vector3 = pt.a
+		var t0: float = pt.t0
+		var t1: float = pt.t1
+		for i: int in vapaa:
+			var d: Vector3 = gi * _skinned(skel, gm, gs, i) - (pt.c as Vector3)
+			var tt := d.dot(ax)
+			if tt < t0 or tt > t1:
+				continue
+			var kap := lerpf(0.75, 1.0, smoothstep(t0, t0 + (t1 - t0) * 0.15, tt))  # = character.gd GEN_THIGH_TOP, _FROM
+			var syv := Lapimenot._radius(pt, tt, d) * kap + REISI_PINTA - (d - ax * tt).length()
+			if syv > syvin:
+				syvin = syv
+				missa = "%s (lepo %s, t %.2f / %.2f..%.2f)" % [nm, gv[i], tt, t0, t1]
+	if tulosta:
+		print("REISI %s: sukuelimet reiden sisällä syvimmillään %.3f m %s" % [ch.name, syvin, missa])
+	return syvin
+
+
+## Verkon pisteen vi paikka luurangon avaruudessa nykyasennossa (skinnaus kuten Pose.limb_points, ilman painumaa).
+static func _skinned(skel: Skeleton3D, mi: MeshInstance3D, src: Dictionary, vi: int) -> Vector3:
+	var per: int = src.per
+	var out := Vector3.ZERO
+	for k in per:
+		var wk: float = (src.bw as PackedFloat32Array)[vi * per + k]
+		if wk > 0.0:
+			out += (Pose._bind_mat(skel, mi.skin, (src.bi as PackedInt32Array)[vi * per + k]) * (src.vs as PackedVector3Array)[vi]) * wk
+	return out
 
 
 ## Tarkistaa kaikki hahmot, jotka ovat center-pisteen lähellä (size/2 + 0.5 m). Kutsutaan views-kuvauksen yhteydessä.

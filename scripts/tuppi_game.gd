@@ -15,8 +15,11 @@ const Hall := preload("res://scripts/rasvanappi_hall.gd")
 const Rasva := preload("res://scripts/rasvanappi_game.gd")
 const Looks := preload("res://scripts/looks.gd")
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Riemu := preload("res://scripts/riemu.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const CENTER := Vector3(6.0, 0.0, 3.6)  # pöydän keskipiste olohuoneessa (maton keskellä)
 const TABLE_H := 0.72
@@ -104,8 +107,10 @@ func _build_room() -> void:
 			B.mesh(_hall, B.boxm(Vector3(0.05, TABLE_H - 0.04, 0.05)), CENTER + Vector3(sx * (TABLE_W / 2.0 - 0.06), (TABLE_H - 0.04) / 2.0,
 				sz * (TABLE_W / 2.0 - 0.06)), wood.darkened(0.15))
 	# Pöydällä: kaljat ja tuhkakuppi (lämmin iltavalo pöydän yllä).
-	B.mesh(_hall, B.cyl(0.033, 0.033, 0.12, 10), CENTER + Vector3(0.36, TABLE_H + 0.06, -0.34), Color(0.25, 0.4, 0.18))
-	B.mesh(_hall, B.cyl(0.033, 0.033, 0.12, 10), CENTER + Vector3(-0.35, TABLE_H + 0.06, 0.33), Color(0.45, 0.25, 0.1))
+	for q: Array in [["tolkki:erikoinen", Vector3(0.36, TABLE_H + 0.005, -0.34), 0.6], ["tolkki:kontio", Vector3(-0.35, TABLE_H + 0.005, 0.33), -0.5]]:
+		var can := Juomat.tee(q[0], {"auki": true})
+		can.transform = Juomat.pysty(CENTER + q[1], q[2])
+		_hall.add_child(can)
 	B.mesh(_hall, B.cyl(0.06, 0.05, 0.025, 12), CENTER + Vector3(-0.34, TABLE_H + 0.013, -0.33), Color(0.75, 0.75, 0.78))
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.86, 0.62)
@@ -187,6 +192,8 @@ static func rasy_look(base: Dictionary, stage: int) -> Dictionary:
 	var k: float = float(look.get("height", 1.76)) / 1.76  # lepoasennon korkeudet suhteessa pituuteen
 	look["shoe"] = "paljas"
 	look["shoes"] = Color(0.93, 0.93, 0.9) if not woman else skin  # miehillä valkoiset tennissukat
+	if not woman:
+		look["sukat"] = Color(0.93, 0.93, 0.9)  # MPFB: paljaan jalan verkko sukan värisenä (character.gd _setup_mpfb)
 	look.erase("shoe_rough")
 	if stage >= 2:
 		for key in ["tracksuit", "net_shirt", "suspenders", "flannel", "chain", "shirt_puff", "vest_open", "ski_suit", "glam",
@@ -293,8 +300,10 @@ func _playing() -> void:
 		_sel = clampi(_sel, 0, hand.size() - 1)
 		if Input.is_action_just_pressed("left"):
 			_sel = maxi(0, _sel - 1)
+			Sfx.nappi("liike")
 		if Input.is_action_just_pressed("right"):
 			_sel = mini(hand.size() - 1, _sel + 1)
+			Sfx.nappi("liike")
 		if _pressed() and hand[_sel] in game.legal(0):
 			_play(0, hand[_sel])
 		return
@@ -345,7 +354,8 @@ func _end_hand() -> void:
 		"  %s: %s." % [who, Tuppi.RASY[game.rasy[lt]]]]
 	if _result.tuppeen:
 		_story = "%s %s PANTU TUPPEEN!" % [_story, who.to_upper()]
-		Sfx.play("lose" if lt == 0 else "win", -4.0)
+		Sfx.palaute("havio" if lt == 0 else "voitto")
+		Riemu.juhli(self, [_chars[1 - lt], _chars[3 - lt]].filter(func(c: Variant) -> bool: return c != null), 3, 3.0, false)  # tuppeen pannut
 		return
 	# Hävinnyt pari riisuu: hahmot uudelleen riisuttuina ja kummallekin oma repliikki.
 	Sfx.play("cloth", -2.0, 0.9)
@@ -439,6 +449,7 @@ func _say(s: int, text: String) -> void:
 		return
 	_bubbles[s] = "%s: %s" % [seats[s].name, text]
 	_bubble_t[s] = 3.2
+	Ilmeet.repliikki(_chars[s], text)
 	if _ui != null:
 		_ui.queue_redraw()
 

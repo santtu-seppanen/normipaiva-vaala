@@ -5,19 +5,40 @@
 - Kylän kartta (`scripts/map_osm.gd`): © OpenStreetMap-tekijät (ODbL); korkeudet © Maanmittauslaitos
   (korkeusmalli 2 m, CC BY 4.0).
 - Äänet: CC0- ja public domain -äänitteitä OpenGameArtista, Kenneyltä ja Wikimedia Commonsista (lähteet:
-  `assets/sounds/LICENSE.md`). Poikkeus: pyörän räminä ja kolahdukset (`bike_ride.ogg`, `bike_clunk_*.ogg`) – Frick &
+  `assets/sounds/LICENSE.md`). Moottorit, askeleet, taustat, eläimet ja esineet ovat vapaita äänitteitä Internet Archivesta
+  (radio aporee, Sunset Editorial / USC), Wikimedia Commonsista: CC0, public domain, **CC BY 3.0** ja **CC BY-SA
+  3.0/4.0**, tiedostokohtaisesti tekijöineen `assets/sounds/LICENSE_efektit.md`. Poikkeus: pyörän räminä ja kolahdukset (`bike_ride.ogg`, `bike_clunk_*.ogg`) – Frick &
   Traa, Wikimedia Commons (**CC BY-SA 4.0**, muokatut tiedostot samalla lisenssillä).
+- Palauteäänet (`assets/sounds/palaute_*.ogg`): tehty tätä peliä varten (`tools/aanet/rakenna_humppa.py`): itse laskettuja ääniä, pätkiä
+  pelin omista kappaleista ja vapaita soitinäänitteitä: FreePats General MIDI (piano ja urut CC0, sähköbasso FlameStudios GPLv3+
+  sävellyspoikkeuksella), MuseScore General (Frank Wen, Michael Cowgill, S. Christian Collins; MIT), Hydrogen
+  ColomboAcousticDrumkit (Marcos Guglielmetti; GPLv2+ sävellyspoikkeuksella) ja rumpf_kit_z01_h2 (Emanuel Rumpf; **CC BY 3.0**).
+  Tarkemmin: `assets/sounds/LICENSE.md`.
+- Käyttöliittymän äänet (`assets/sounds/nappi_*.ogg`): leikattu CC0-äänitteistä (OpenGameArt: Spring Spring, unicaegames,
+  Cassie-OrbitGames, rubberduck; Kenney). Taulukko: `assets/sounds/LICENSE.md`.
 - Kaisuan työkoneäänet (`assets/sounds/kone_*.ogg`, `sade.ogg`): syntetisoitu itse (`tools/aanet/rakenna_tyokoneet.py`), ei ulkoisia äänitteitä.
+- Golfin äänet (`assets/sounds/golf_*.ogg`): mallinnettu itse (`tools/aanet/rakenna_golf.py`), ei ulkoisia äänitteitä.
+- Suden ulvonta (`assets/sounds/susi_ulvonta_*.ogg`): "Wolf howls", U.S. Fish and Wildlife Service, Wikimedia Commons, **public
+  domain**; leikattu ja kaiutettu (`tools/aanet/rakenna_susi.py`).
+- Lintubongauksen telkän huuto (`assets/sounds/lintu_telkka.ogg`): syntetisoitu itse (`tools/aanet/rakenna_linnut.py`) lintuoppaiden sanallisten kuvausten mukaan, ei ulkoisia äänitteitä.
+- Suvivirren sävelmä (`scripts/suvivirsi_game.gd`, kevätjuhla Vaalan kirkossa): ruotsalainen koraalisävelmä vuodelta 1697 (tekijä tuntematon, tekijänoikeudesta vapaa), nuotit luettu Wikimedia Commonsin nuottikuvasta `Den blomstertid nu kommer.png` ja 1. säkeen lopun suomalainen toisinto fi.wikipedian Suvivirsi-artikkelin kuvauksesta. Peli soittaa sävelmän itse syntetisoiduilla äänillä (ei äänitteitä) eikä näytä virren sanoja.
+- Tervakanavan sulkupelin lavastus (`scripts/sulku_game.gd`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): `Ämmäkoski_tar_canal_01.jpg`–`03.jpg`, `Kajaani_tar_boat_canal.JPG`, `Kajaani_tar_boat_canal_2.JPG` ja `Tar_boat_in_Kajaani.JPG`. Taustatiedot (sulun kunnostus 1984, kesän tervansoutunäytökset): visitkajaani.fi, arcticlakeland.com ja nationalparks.fi/kajaani/history.
 - 90-luvun tyyliset biisit (`assets/music/kuulokkeet/`, kuulokkeet, lavan disko ja teinien kasettisoittimet),
   uudelleenkoodattu pienemmiksi (MP3 128 kbps, Ogg Vorbis q4):
   - "Robotertanz" – Shane Ivers, https://www.silvermansound.com (CC BY 4.0)
   - "90s Racer Techno" ja "Acid Action" – Bogart VGM, OpenGameArt (CC BY 4.0)
   - "I´m Free", "It´s Love" ja "Dance and Jump" – Snabisch, OpenGameArt (CC BY 3.0)
   - "Bitten by the Rave Spider" – Woolly Jammoth, OpenGameArt (CC BY 4.0)
-- Junamatkan taustabiisi (`assets/music/slow_stride.ogg`, ravintolavaunun välikuva ja kuulokkeiden varasoittolista):
+- Taustabiisi (`assets/music/slow_stride.ogg`): Titty Twisterin kabinetti (`kabinetti_show.gd`) ja kuulokkeiden varasoittolista:
   "Slow Stride" – isaiah658, [OpenGameArt](https://opengameart.org/content/slow-stride) (CC0; maininta ei pakollinen).
-- Alkuvideon tunnari (`assets/music/normipaiva_saloisissa.mp3`): alkuperäisen Normipäivän (DesmondX80/normipaiva,
-  `assets/music/normipaiva.mp3`) tunnusmusiikki "Normipäivä Saloisissa", sama tekijä; 32 s kertosäkeestä (25 s alusta, sama kohta kuin alkuperäisen pelin välianimaatioissa) ilman
+- Oulujärven biisit (`assets/music/oulujarvi/`, Kajaanin yökerhot ja karaoke): "Seppo on kova mies (2026)" ja "Kajaanin
+  Kaduilla" – Children of the Lake Oulujarvi (Suno, @oulujarviofficial), tehty Sunolla. Käytetään tekijän
+  luvalla (pelin tekijä vahvisti luvan 2026-12-23). Uudelleenkoodattu (MP3 128 kbps), kansikuva ja tiedot
+  poistettu. `*_karaoke.mp3`: laulu erotettu Demucsilla (htdemucs), leikattu ensimmäisen kertosäkeen loppuun (`*_laulu.mp3`: samalta
+  kohdalta erotettu laulu laulupeliin, sävelet mitattu librosan pyin-menetelmällä); sanojen ajat
+  (`scripts/oulujarvibiisit.gd`) kohdistettu wav2vec2-suomi-mallilla.
+- Alkuvideon tunnari (`assets/music/normipaiva_alkuperainen.mp3`): alkuperäisen Normipäivän (DesmondX80/normipaiva,
+  `assets/music/normipaiva.mp3`) tunnusmusiikki "Normipäivä", sama tekijä; 27 s soitinosuudesta (112 s alusta, ei laulua) ilman
   uudelleenkoodausta, tiedot poistettu. Soi alun välianimaatiossa koneelta (`scripts/alkukohtaus.gd`).
 - Iskelmät ja lavamusiikki (`assets/music/iskelma/`, vanha kännykkä ja Oulujärven lavan bändi): Kansalliskirjaston
   [Raita](https://www.doria.fi/handle/10024/66373) – musiikkia vanhoilta äänilevyiltä, Public Domain. Uudelleenkoodattu
@@ -32,13 +53,15 @@
 - Kajaanin keskusta (`assets/kajaani/`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen korkeusmalli
   2 m (CC BY 4.0, lehdet Q5214D, Q5214F, Q5223C, Q5223E; Kapsin peilistä). Talojen räystäs- ja harjakorkeudet ja
   kattotyypit Maanmittauslaitoksen laserkeilausaineistosta (CC BY 4.0, Kajaani kesä 2020, harvennettu; ruudut Q5214D4,
-  Q5214F2, Q5223C3, Q5223E1; Kapsin peilistä). Pistepilviä ei ole repossa, vain niistä lasketut luvut `kartta.json`:ssa.
+  Q5214F2, Q5223C3, Q5223E1; Kapsin peilistä). Pistepilviä ei ole repossa, vain niistä lasketut luvut `kartta.json`:ssa
+  ja siltojen kannet ja korjattu maasto `sillat.json`:ssa (samasta 2020 aineistosta).
   Puretut talot (`assets/kajaani/puretut.json`) MML:n laserkeilauksesta 2016 (CC BY 4.0, Kajaani Finavia kesä 2016,
   ruutu Q5223C3; Kapsin peilistä); ortodoksisen kirkon ja Raatihuoneen mitat myös laserkeilauksesta 2011 (CC BY 4.0,
   Kajaani pohjoinen 2011, ruutu Q5223C3). 90-luvun pohjat (talojaot, purettujen talojen paikat ja pudotetut uudet talot)
   tarkistettiin lisäksi MML:n laserkeilauksesta 2011 (CC BY 4.0, BLOM Kajaani pohjoinen 2011, ruutu Q5223C3; Kapsin
   peilistä) ja Kajaanin kaupungin karttapalvelun ilmakuvista 1974, 1987, 2001 ja 2021 (WMS; myös eteläinen laajennus
-  Lehtikankaalle 2026-12); niistä on repossa vain
+  Lehtikankaalle 2026-12, Kettukallion vaihtoautopiha ja Harjukujan 2010-luvun talot, `tools/kartta/LUEMINUT.md` "Oma auto"
+  ja "Harjukuja"); niistä on repossa vain
   koodin kommenteissa kirjatut mitat, ei kuvia eikä pisteitä. Puut (`assets/kajaani/puut.bin`) vuoden 2020 laserkeilauksesta ja puulajit Luonnonvarakeskuksen monilähteisestä
   valtakunnan metsien inventoinnista (VMI 2023, CC BY 4.0; Funetin peilistä). Kattojen värit
   (`assets/kajaani/katot.json`) Maanmittauslaitoksen ortokuvasta (värikuva 0,5 m 2023, puretuille taloille 2015,
@@ -47,7 +70,8 @@
 - Vaalan talojen räystäät, harjat ja kattotyypit (`assets/vaala/yksi/tie.json` "ez", "rz", "lroof", "lrd";
   `tools/vaala_katot.py`) Maanmittauslaitoksen laserkeilauksesta 2011 (CC BY 4.0, ruudut R4334E1, R4334E3, R4333F2,
   R4333F4; Funetin ja Kapsin peilistä) ja kattojen värit ("rc"; `tools/vaala_katot_varit.py`) MML:n ortokuvasta
-  (värikuva 0,5 m 2010, lehdet R4334E ja R4333F, CC BY 4.0; Kapsin peilistä).
+  (värikuva 0,5 m 2010, lehdet R4334E ja R4333F, Neittävä (`assets/vaala/neittava/tie.json`) R4333D, CC BY 4.0;
+  Kapsin peilistä).
 - Vaalan vanha kunnantalo (`scripts/vaala_kunnantalo.gd`): pohja © OpenStreetMap-tekijät (ODbL, way 225699563),
   korkeudet Maanmittauslaitoksen laserkeilauksesta (CC BY 4.0, Terratec Vaala kesä 2022, harvennettu, ruutu R4334E3;
   Kapsin peilistä; repossa vain mitat koodissa). Ulkoasu mallinnettu Ylen kuvan (yle.fi/a/3-7440522, 2014) ja
@@ -68,8 +92,12 @@
   kuvien mukaan: Wikipedian Laskumies_1_AB.JPG (käyttäjä AB 2022, sitaattikuva, veistos © Tauno Seppänen) ja
   Rantarosvo_1990.jpg sekä artikkeli Rantarosvo (CC BY-SA 4.0), vaunut.org:n Tk3 1112 -kuvat 2000–2020 (Teemu Vehkaoja,
   Toni Aitta, Olavi Huotari, Ari-Pekka Lanne, Seppo Rahja). Kuvia ei ole repossa, vain niistä tehdyt mallit.
+- Vaala–Jaalanka-rallin kartta (`assets/ralli/`): © OpenStreetMap-tekijät (ODbL); korkeudet, maastotietokanta ja laserkeilaus 2022
+  Maanmittauslaitos (CC BY 4.0, lehdet `tools/kartta/LUEMINUT.md`:ssä, Kapsin peilistä); puulajit Luonnonvarakeskus, monilähteinen VMI
+  2023 (CC BY 4.0). Ravintola Ihmeen malli on tehty itse; esikuvana ravintolan oman sivun kesäkuva (ei käytetty pelissä).
 - Mökin ympäristö (`assets/mokki/kartta.json`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen
-  korkeusmalli 2 m (CC BY 4.0, lehti R4333D, 2023; Kapsin peilistä).
+  korkeusmalli 2 m (CC BY 4.0, lehti R4333D, 2023; Kapsin peilistä). Kävelyalueen kolme suota (hillapaikat):
+  Maanmittauslaitoksen maastotietokanta (CC BY 4.0, lehti R4333L, Kapsin peilistä).
   (`assets/music/normipaiva.mp3`; voimakkuus Asetukset → Ääni → Musiikki).
   Karaokeversion soittoraita (`assets/music/normipaiva_lyhyt.mp3`: lyhennetty ja ristiinhäivytetty
   `normipaiva_soitto.mp3`, laulu erotettu Demucsilla) ja ajoitetut sanat (`assets/music/normipaiva_sanat_lyhyt.json`,
@@ -88,9 +116,15 @@
 - Hahmot: [MakeHuman](https://makehumancommunity.org) ja MPFB 2 (Blender-laajennus, koodi GPL, käytössä vain työkaluna
   `tools/blender/luo_hahmot.py`, ei kuulu peliin). Rungot, vaatteiden pohjat, hiukset, kengät, silmät ja tekstuurit
   (`assets/characters/mpfb/`) ovat MakeHuman system assets -paketista, lisenssi **CC0** (base mesh, targetit ja assetit), ja ne on
-  muokattu (pienennetyt tekstuurit, rungosta leikatut paidat ja housut).
+  muokattu (pienennetyt tekstuurit, rungosta leikatut paidat, housut ja bikinit; saunan jalkaterät ja perusverkon apugeometriasta
+  `helper-genital` tehdyt miesten sukuelimet ja rungon haaran pinnasta muotoiltu naisen häpy, `*_lisa.glb`; MPFB:n omia ihotekstuureja ei käytetä).
+  Kasvojen ilmeet (`scripts/ilmeet.gd`, `assets/characters/mpfb/ilmeet.bin`): MakeHumanin ilmeyksiköt (`targets/expression/units`),
+  hampaat (`teeth_base`, `tex/teeth.png`) ja kieli (`tongue01`, `tex/tongue01_diffuse.png`) samasta paketista, **CC0**; tekstuurit pienennetty.
 - Animaatiot (ja vanhat Superhero-hahmomallit): [Quaternius](https://quaternius.com) — Universal Base Characters ja
   Universal Animation Library, **CC0** (lisenssit kansiossa `assets/characters/`).
+- Stripparin vartalon koeleivonnan kuva (`docs/kuvat/strippari_koeleivonta.png`), voimakkuusvertailu
+  (`docs/kuvat/strippari_voimakkuus.png`) ja bikinikuva (`docs/kuvat/bikinit.png`): MakeHuman-rungoista (CC0) Blenderin
+  Workbenchillä renderöidyt vertailukuvat. Mallin B vertailu (`docs/kuvat/strippari_malli_b.png`): kuvat pelistä.
 - Pentin BangBus -mainosjuliste (`docs/kuvat/pentin_bangbus_juliste.png`): pelin omista 3D-malleista renderöity kuva,
   tekstit [Inter](https://rsms.me/inter/)-fontilla (**SIL Open Font License 1.1**; kuvaan piirretty teksti, fonttia ei
   jaeta). Kansiossa on `.gdignore`, joten kuva ei tule pelin mukaan.
@@ -101,6 +135,47 @@
   2006, Suomi24 2009 ja 2016 sekä Sluurpy 2025 (vain annosnimet ja kuvaukset, ei tekstiä sellaisenaan).
 
 - **Hoikankankaan varuskunnan talojen korkeudet, kattomuodot ja puut:** Maanmittauslaitoksen laserkeilausaineisto 2020 (Swissphoto Kajaani, harvennettu, ruutu Q5214D4), CC BY 4.0, Kapsin peili `kartat.kapsi.fi/files/laser/`. Työkalut `tools/kartta/varuskunta_laser.py` ja `varuskunta_puut.py`.
+
+## Mopot
+
+Alkuvideon puhelinkoppi (`alkulavaste.gd koppi`) on mallinnettu itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): `Hervanta telephone booth 2.JPG` ja sen rajattu versio.
+
+Mopojen mallit (`mopo_malli.gd`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): luokka
+Category:Tunturi mopeds, tiedostot `Tunturi_mopes_1972.jpg`, `Pappa-Tunturi_(01).jpg`, `Pappa-Tunturi_(02).jpg`,
+`Tunturi_Sport_50cc.jpg`, `Tunturi82.JPG`, `Tunturi-tiger-8547721076fabbaa-large.jpg` ja `Tiger_aqua.jpg` sekä
+`Puch_Monza_4-speed_1986.jpg` ja `Helkama_Raisu.jpg`. Malleissa ei ole valmistajien merkkejä.
+Tarakan kaljakori (`kaljakori.gd`) on samoin tehty itse; muotoa katsottu luokasta Category:Beer crates
+(`BIB_-_Bierkasten.jpg`, `Bierkasten_001.jpg`, `Bierkasten_in_der_Düne.JPG`).
+
+Poliisien päähineet (`lakit.gd`) on tehty itse. Koppalakin esikuvina katsottu Wikimedia Commonsin luokkaa Category:Police uniforms
+of Finland (ei käytetty pelissä): `HKMS000005_km002ezb.jpg` ja `Mobile_police_in_action_1966_(JOKAVN4A2G58-1).tif`. Suikat on tehty
+käyttäjän kahdesta valokuvasta (2026-12-22), jotka eivät ole repossa. Leijonakilpi ja seppele on piirretty itse yksinkertaistettuina.
+
+Poliisin virkapuku (`virkapuku.gd`) on tehty itse. Lähteinä käytetty Poliisimuseon sivustoa Virkapukuhistoria (sisäasiainministeriön
+päätös 1057/1993, `https://www.virkapukuhistoria.fi/1990/1993-1057/`, ja paidat, `https://www.virkapukuhistoria.fi/paidat/`).
+Museon kuvia ei ole pelissä eikä repossa. Hihamerkki, laatat ja olkalaatat on piirretty itse yksinkertaistettuina.
+
+Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
+`Pajatso.JPG` (CC BY 4.0) ja `Payazzo.jpg` (CC BY-SA 4.0, molemmat Santeri Viinamäki), `Pajatso_Forum_Marinum.JPG`,
+`NSM_Prestige_2_Jukebox.jpg` ja `NSM_Prestige_2_Jukebox_2.jpg` (public domain). Malleissa ei ole valmistajien merkkejä.
+
+Muut päähineet (`lakit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): pipot
+`2018-01-01_(215)_Bobble_hat.jpg`, `Beanie_1.jpg`, `2016-10-22_Addison_Russell_Cubs_knit_hat_tuque.jpg` ja `2_st_röda_toppluvor,_A-B._A_-_Nordiska_museet_-_NM.0026010A_(1).jpg`,
+karvalakki `Blue_fox_cap_(1).jpg`, `Brown_leather_cap_with_ear_flaps,_lined_with_fur,_1920.jpg` ja `Шапка-ушанка,_сшита_из_собачьего_меха.JPG` ja kokinhattu
+`Chef_Hat.JPG`. Lakeissa ei ole oikeiden joukko-osastojen tai varustamojen merkkejä.
+
+Polkupyörien mallit (`polkupyora.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin luokkaa Category:Helkama bicycles (ei käytetty pelissä):
+`Helkama_Ainotar_Finnish_bike.jpg`, `Helkama_Kulkuri.jpg` ja `14-08-12-Helsinki-Helkama-RalfR-029.jpg`. Malleissa ei ole valmistajien merkkejä.
+
+Soutuvene (`soutuvene.gd`) ja virveli (`vapa.gd`) on tehty itse. Veneen esikuvina katsottu Wikimedia Commonsin luokkaa Category:Rowboats in Finland (ei käytetty
+pelissä): `A_rowboat_on_the_Eerolanlahti_beach_of_lake_Tuomiojärvi.jpg`, `Boat_Pikisaari_Oulu_20151011.jpg`, `Old_rowboat.JPG`,
+`Jarvikalastusmuseo_kerimaki_04.jpg` ja `BoatInari1.jpg`.
+
+Riistaeläimet (`riista.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): riekko `Willow_Ptarmigan_male_(14072667851).jpg`,
+`Willow_Ptarmigan_male_(14075863555).jpg` ja `Willow_ptarmigan_(6560251961).jpg`; metsäjänis `Hare_Lepus_timidus.jpg`, `Lepus_timidus_Oulu_20120428.JPG`,
+`Skogshare,_Hörnefors,_Västerbotten,_May_2018_(29631076217).jpg` ja `Mountain_hare_-_Lepus_timidus.jpg`; metso `Auerhahn_Balz.JPG`, `Metso-Capercaillie.jpg` ja
+`Capercaillie,_Hossa,_may_2008_-_panoramio.jpg`; sepelkyyhky `Columba_palumbus_Oulu_Finland_2021-05-15.jpg`, `Columba_palumbus_Sepelkyyhky_IM5373_C.JPG` ja
+`Columba_palumbus_landing.jpg`; hirvi `Eurasian_Elk.jpg`, `Cervidae_Alces_alces_alces_3.1.jpg`, `2021-07-21_Tierpark_Berlin_184.jpg` ja `Weilburg_-_Tiergarten_-_Elch.jpg`.
 
 ## Talbot Horizon ja amiksen piha (#104)
 
@@ -116,3 +191,41 @@ Mallit on tehty koodilla; esikuvina käyttäjän lähettämät tuotekuvat (kalja
 Kaljakypärän kuosi on yleinen sinivalkoinen vinoruutu ilman vaakunaa. Sankoissa ja laatikossa on kauppojen ja oluen
 nimet (Puuilo, Tokmanni, Karhu) pelkkänä tekstinä järjestelmäfontilla; logoja ei ole käytetty. Nimet ovat omistajiensa
 tavaramerkkejä.
+
+Laavun porukan vaatteet ja tarvikkeet (`scripts/porukan_varusteet.gd`, `porukan_asu.gd`, `lakit.gd`): kaikki mallit ja kuosit on tehty
+koodilla. Sandels-laatikon, -salkun ja -tölkin painokuva (`assets/porukka/`, `tools/porukka_painatus.py`) on oma kaiverrustyylinen piirros
+(kenraali, kuusimetsä ja kirkko), ei jäljennös etiketistä. Sandels on omistajansa tavaramerkki. Esan kartta on keksitty.
+
+Pullot ja tölkit (`scripts/juomat.gd`, `assets/juomat/`, `tools/juomat_painatus.py`): mallit, etiketit ja varjostimet ovat omaa työtä, ja
+merkit ovat pelin omia. Mitat ja muodot on katsottu museoesineistä ja tuotetiedoista, kuvia ei ole kopioitu: 0,33 l vakiopullo
+(Väinö Paasonen 1953, Karhulan lasitehdas 1968, Kymenlaakson museo KarhE1304:1, Finna, CC BY 4.0), 0,5 l viinapullo (Riihimäen Lasi,
+Keski-Suomen museo, Finna `ksm.158470062728000`) ja 0,33 l juomatölkki (66 × 115 mm, tölkkivalmistajien mitat).
+
+Juomalasit (`scripts/juomalasit.gd`, `assets/juomat/lasi_*.png`): mallit, painatukset ja varjostimet ovat omaa työtä. Mitat ja muodot on
+katsottu museoesineistä Finnassa (kaikki CC BY 4.0, kuvia ei ole kopioitu eikä ladattu): 12-särmäinen puolen litran tuoppi 1990–93
+(Satakunnan museo, `satakunnanmuseo.08B4CBB7-CD48-40F9-AFF2-4F11020585F0`), olutlasi (Turun kaupunginmuseo, `tmk.175213862840000`),
+punaviinilasi (`tmk.175325498650500`), kuohuviinilasi (`tmk.175326347989200`) ja rengaskuvioinen juomalasi (Aino Aalto,
+`ekm.173342255579200`). Kolalasin kellomuoto on tehty yleistiedon mukaan ilman yksittäistä lähdettä.
+
+EU-tukihakemuksen lomake (`eu_lomake_game.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Sen kulmassa on koodilla
+piirretty Euroopan lippu (kaksitoista keltaista tähteä sinisellä pohjalla), jota saa käyttää, kun käyttö ei anna
+kuvaa EU:n tuesta tai hyväksynnästä.
+
+Karolineburgin illalliset (`karolineburg_game.gd`): sali, kalusteet, astiat, kantele ja asut on rakennettu koodilla,
+ei valmiita malleja tai kuvia. Runonlaulun sanoja tai sävelmää ei esitetä (laulu on vain kerrontaa). Historiatiedot
+(valmistuminen 1836, juhlien vieraat) ovat tietoja lähteistä (ancient-history-sites.com, Visit Kajaani), ei lainattua
+tekstiä; illallisten kulku ja infotaulu ovat keksittyjä.
+
+Keisarin kyyti (`keisarin_kyyti_game.gd`, `keisarin_maisema.gd`, `hevonen.gd`): hevonen, valjaat, kiesit, asut, maasto,
+sillat ja ranta on rakennettu koodilla, puut ovat pelin omia (`forest.gd`), ei valmiita malleja tai kuvia. Tien nimi ja linjaus ovat OpenStreetMapista (© OpenStreetMapin tekijät,
+ODbL). Historiatiedot (1600-luvun yhteystie, Aleksanteri I:n matka 1819) ovat tietoja lähteistä (Pohjois-Pohjanmaan
+liiton kulttuuriympäristöselvitys, Vaalan kunnan Aleksanteri-selostus), ei lainattua tekstiä; kärrypeli, kiesit,
+hahmot ja muistotaulu ovat keksittyjä.
+
+Penkkarit Kauppakadulla (`penkkarit_game.gd`): katu, talot, rekka, asut, yleisö ja karkit on rakennettu koodilla, ja
+äänet (pilli, aplodit ja puheensorina) on syntetisoitu koodissa, ei valmiita kuvia tai äänitteitä. Koira on pelin oma
+ShibaInu-malli. Julkisivujen paikat, värit ja kyltit ovat pelin Kajaanin kartasta (MML:n maastotietokanta ja
+laserkeilaus, CC BY 4.0; OpenStreetMap, © OpenStreetMapin tekijät, ODbL) ja pelin aiemmista kuvavertailuista.
+Penkkari- ja koulutiedot ovat tietoja lähteistä, ei lainattua tekstiä: suomenkielinen Wikipedia (Penkkarit), Yle
+(penkkarit 2016 ja 2026), Kaleva 2015 (poliisin ohje katsojille) ja Kajaanin kaupungin Kajaanin lyseon historiikki
+(2020). Penkkaripäivä, reitti, rekka, kankaiden tekstit, asut, yleisö ja kyltin ilmoitus ovat keksittyjä.

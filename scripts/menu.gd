@@ -5,6 +5,9 @@ extends CanvasLayer
 const SAVE_PATH := "user://normipaiva.cfg"  # automaattitallennus (Jatka peliä)
 const SLOTS_N := 5  # omat tallennuspaikat automaattitallennuksen lisäksi: user://tallennus_<n>.cfg
 const YELLOW := Color(1.0, 0.8, 0.1)
+const Tyyli := preload("res://scripts/valinta_tyyli.gd")
+const Looks := preload("res://scripts/looks.gd")
+const Saappaat := preload("res://scripts/kumisaappaat.gd")
 
 var game: Node3D
 var _root: Control
@@ -16,7 +19,15 @@ var _cam_t := 0.0
 var _capture := {}  # näppäinasetus odottaa painallusta: {row, slot}
 var _key_buttons := []  # [row, slot, Button]
 var _key_note: Label
-var _num_cbs: Array[Callable] = []  # painikkeet järjestyksessä: numeronäppäin 1-9 painaa vastaavaa (numeroita ei näytetä)
+## Ennakkovalikko (main.gd _ready): valikko on auki, mutta maailma rakentuu vielä sen takana. Tausta on peittävä,
+## peliä ei pysäytetä (lataus jatkuu), ja latausta vaativat valinnat odottavat (kun_valmis).
+var lataa := false
+var _odottava := Callable()  # valinta, joka toteutetaan, kun maailma on valmis
+## Selain (ei säikeitä): maailma rakennetaan vasta valinnan jälkeen latausruudussa, koska rakennus valikon takana
+## jumittaisi valikon. Samoin työpöydällä ilman tallennusta, koska silloin kaikki valinnat lataavat kentän uudelleen
+## (V-229). main.gd odottaa signaalia valittu. Kentän uudelleen lataavat valinnat toteutuvat heti.
+var odottaa_valintaa := false
+signal valittu
 
 
 func _ready() -> void:
@@ -52,12 +63,23 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and _capture.is_empty() and event is InputEventKey and event.pressed and not event.echo:
-		var k: int = event.physical_keycode
-		var n := k - KEY_1 if k >= KEY_1 and k <= KEY_9 else (k - KEY_KP_1 if k >= KEY_KP_1 and k <= KEY_KP_9 else -1)
-		if n >= 0 and n < _num_cbs.size():
+	# Nuolet ja Enter liikuttavat kohdistusta itsestään (Godotin ui_up, ui_down, ui_accept); asetusten näppäimet (W/S, E) samoin.
+	if visible and _capture.is_empty() and event is InputEventKey and event.pressed:
+		var nyt := get_viewport().gui_get_focus_owner()
+		if Tyyli.suunta(event) != 0:
 			get_viewport().set_input_as_handled()
-			_num_cbs[n].call()
+			if nyt == null:
+				_eka_nappi()
+			else:
+				var uusi := nyt.find_prev_valid_focus() if Tyyli.suunta(event) < 0 else nyt.find_next_valid_focus()
+				if uusi != null:
+					uusi.grab_focus()
+			return
+		if Tyyli.hyvaksy(event) and not event.is_action("ui_accept") and nyt is BaseButton:  # Enterin hoitaa nappi itse
+			get_viewport().set_input_as_handled()
+			if (nyt as BaseButton).toggle_mode:
+				(nyt as BaseButton).button_pressed = not (nyt as BaseButton).button_pressed
+			(nyt as BaseButton).pressed.emit()
 			return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
 		if visible:
@@ -68,7 +90,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif _mode == "sub_pause":
 				open_pause()
 			get_viewport().set_input_as_handled()
-		elif game != null and game.state in ["ulkona", "in_shop", "in_mokki", "minigame"] and not game._paper.visible \
+		elif game != null and game.esc_valikko_ok() and not game._paper.visible \
 				and not game._inventory.visible and not game._journal.visible and not game._matkaopas.visible \
 				and get_tree().get_nodes_in_group("esc_lopettaa").is_empty():  # minipelin Esc lopettaa pelin
 			open_pause()
@@ -76,11 +98,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if _menu_cam != null and _menu_cam.current:
+	if _menu_cam != null and _menu_cam.current and game.mokki != null:
 		_cam_t += delta
-		var c: Vector3 = game.mokki.global_position + Vector3(0, 0, 0)
+		# Mökin yllä, tai jatkettaessa muualta (Vaala, Kajaani) pelaajan yllä (main.gd valikon_kierto).
+		var k: Array = game.valikon_kierto()
+		if k.is_empty():
+			return
+		var c: Vector3 = k[0]
 		var a := _cam_t * 0.08
-		_menu_cam.global_position = c + Vector3(cos(a) * 28.0, 9.0, sin(a) * 28.0)
+		_menu_cam.global_position = c + Vector3(cos(a) * float(k[1]), float(k[2]), sin(a) * float(k[1]))
 		_menu_cam.look_at(c + Vector3(0, 2.0, 0), Vector3.UP)
 
 
@@ -88,51 +114,96 @@ func _process(delta: float) -> void:
 
 func open_main() -> void:
 	_mode = "main"
+	Sfx.music_play(1.0)  # tunnari soi päävalikossa: biisi ensin, valikko heti perään
 	_show()
-	if _menu_cam == null:
-		_menu_cam = Camera3D.new()
-		_menu_cam.fov = 55.0
-		_menu_cam.far = 1500.0
-		game.add_child(_menu_cam)
-	_menu_cam.current = true
-	game._hud.visible = false
-	Sfx.music_play(1.0)  # tunnari soi päävalikossa
+	if not lataa:
+		_tausta()
 	var has_save := FileAccess.file_exists(SAVE_PATH)
 	_title("NORMIPÄIVÄ", "V A A L A S S A")
-	_button("Jatka peliä" if has_save else "Aloita peli", close)
+	# Ilman tallennusta "Aloita peli" kuten "Uusi peli": alkuvideo latauksen aikana (video vain pelin aloituksesta).
+	_button("Jatka peliä" if has_save else "Aloita peli", func() -> void: kun_valmis(close if has_save else _aloita_alusta, not has_save))
 	if has_save:
 		_button("Uusi peli", _confirm_new)
 	if _any_slot():
 		_button("Lataa peli", func() -> void: _slots("load", "sub_main"))
 	_button("Asetukset", func() -> void: _settings("sub_main"))
 	_button("Tekijät", func() -> void: _credits("sub_main"))
-	_button("Lopeta", func() -> void:
-		game._save_game()
-		get_tree().quit())
+	_button("Lopeta", game.lopeta_peli)
+	if lataa and not odottaa_valintaa:
+		_box.add_child(_label("Maailma latautuu taustalla…", 16, Color(0.75, 0.75, 0.75)))
+
+
+## Kiertävä kamera mökin yllä, HUD piiloon ja peli tauolle (maailma on olemassa).
+func _tausta() -> void:
+	if _menu_cam == null:
+		_menu_cam = Camera3D.new()
+		_menu_cam.fov = 55.0
+		_menu_cam.far = 1500.0
+		game.add_child(_menu_cam)
+	if game.mokki != null and game.valikon_kierto().is_empty():
+		game.aktivoi_kamera()  # sisätilassa (jatko tallennuksesta) sisätilan oma kamera: kiertävä menisi seinien läpi
+	else:
+		_menu_cam.current = true
+	game._hud.visible = false
+	get_tree().paused = true
+
+
+## Toteuttaa valinnan heti tai, jos maailma vielä latautuu, kun se on valmis (ruudulla "Ladataan…").
+## uudelleen = valinta lataa kentän uudelleen: selaimessa ja ilman tallennusta (odottaa_valintaa) heti, koska mitään
+## ei ole vielä rakennettu.
+func kun_valmis(cb: Callable, uudelleen := false) -> void:
+	if not lataa or (odottaa_valintaa and uudelleen):
+		cb.call()
+		return
+	_odottava = cb
+	_mode = "sub_main"
+	_clear()
+	_title("NORMIPÄIVÄ", "Ladataan…")
+	if odottaa_valintaa:
+		odottaa_valintaa = false
+		valittu.emit()  # main.gd aloittaa rakennuksen latausruudussa
+
+
+## Ennakkovalikko: maailma on rakennettu. Kamera kiertämään ja peli tauolle; valikko pysyy peittävänä loppuun asti.
+func maailma_tausta() -> void:
+	if visible:
+		_tausta()
+
+
+## Ennakkovalikko: lataus on kokonaan valmis. Odottanut valinta toteutuu; muuten päävalikon tausta vaihtuu maisemaan.
+func maailma_valmis() -> void:
+	lataa = false
+	layer = 40
+	if _odottava.is_valid():
+		var cb := _odottava
+		_odottava = Callable()
+		cb.call_deferred()  # vasta main.gd _ready:n jälkeen: valinta voi ladata kohtauksen uudelleen
+	elif _mode == "main":
+		open_main()
+	else:
+		(_root.get_child(0) as ColorRect).color.a = 0.35  # alavalikko (asetukset, tekijät) jää auki, tausta näkyviin
 
 
 func open_pause(saved := false) -> void:
 	_mode = "pause"
 	_show()
 	_title("TAUKO", "Peli tallennettu · päivä %d" % game.day if saved
-		else "Päivä %d · jemmassa %d kaljaa" % [game.day, game.jemma])
+		else "Päivä %d · rahaa %s mk" % [game.day, game._eur(game.money)])  # kotijemmat jäivät poistettuun kylään
 	_button("Jatka", close)
-	# Tallennus omaan paikkaan (1–5) tai automaattitallennukseen; myös pelaajan paikka tallentuu.
+	# Tallennus omaan paikkaan (1–5) tai automaattitallennukseen. Paikka ja tilanne tallentuvat (main.gd _jatko_tallenna):
+	# jatko on kuin tauolta, kesken oleva toiminta alkaa alusta.
 	_button("Tallenna peli", func() -> void: _slots("save", "sub_pause"))
 	if _any_slot():
 		_button("Lataa peli", func() -> void: _slots("load", "sub_pause"))
 	_button("Asetukset", func() -> void: _settings("sub_pause"))
-	_button("Aloita päivä alusta", func() -> void:
-		get_tree().paused = false
-		game.get_script().skip_menu = true
-		game.get_script().no_resume = true  # kotoa, ei tallennetusta paikasta
-		get_tree().reload_current_scene())
+	# Päivän aamun tallennuksesta (main.gd aloita_paiva_alusta): kello, paikka ja tilanne kuten aamulla.
+	_button("Aloita päivä alusta", game.aloita_paiva_alusta)
 	_button("Päävalikkoon", func() -> void:
 		get_tree().paused = false
+		if game.ladattu:
+			game._save_game()  # päävalikon "Jatka peliä" jatkaa tästä
 		get_tree().reload_current_scene())
-	_button("Lopeta peli", func() -> void:
-		game._save_game()
-		get_tree().quit())
+	_button("Lopeta peli", game.lopeta_peli)
 
 
 func close() -> void:
@@ -141,7 +212,7 @@ func close() -> void:
 	if _mode == "main" or _mode == "sub_main":
 		Sfx.music_stop()
 		game._hud.visible = true
-		game.player.activate_camera()
+		game.aktivoi_kamera()  # Kajaanissa ja sisätiloissa niiden oma kävelijä (jatko tallennuksesta)
 	_mode = ""
 
 
@@ -156,13 +227,23 @@ func _confirm_new() -> void:
 	_mode = "sub_main"
 	_clear()
 	_title("UUSI PELI?", "Jemma, rahat, päivät ja laavun valtaus nollataan.")
-	_button("Kyllä, aloita alusta", func() -> void:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
-		get_tree().paused = false
-		game.get_script().skip_menu = true
-		game.get_script().new_game_intro = true  # alkuvideo latauksen aikana
-		get_tree().reload_current_scene())
+	_button("Kyllä, aloita alusta", func() -> void: kun_valmis(_aloita_alusta, true))
 	_button("Takaisin", open_main)
+
+
+## Uusi peli: tallennus pois ja kenttä uudelleen alkuvideon kanssa (main.gd new_game_intro).
+func _aloita_alusta() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	get_tree().paused = false
+	game.get_script().skip_menu = true
+	game.get_script().new_game_intro = true  # alkuvideo latauksen aikana
+	# Asu, hattu ja saappaat ovat staattisia (säilyvät uudelleenlatauksen yli), eikä uusi peli lue tallennusta.
+	Looks.outfit = "tuulipuku"
+	Looks.hat = ""
+	Looks.boots = ""
+	Saappaat.bag = ""
+	Sfx.music_stop(0.3)  # valikon tunnari ei jää soimaan videon päälle
+	get_tree().reload_current_scene()
 
 
 # --- Tallennuspaikat ------------------------------------------------------------
@@ -182,9 +263,9 @@ func _any_slot() -> bool:
 func _slot_info(i: int) -> String:
 	var cfg := ConfigFile.new()
 	if not FileAccess.file_exists(slot_path(i)) or cfg.load(slot_path(i)) != OK:
-		return "%d: tyhjä" % i
+		return "Paikka %d: tyhjä" % i
 	var mins := int(cfg.get_value("peli", "kello", 0.0))
-	return "%d: Päivä %d, klo %02d:%02d  (%s)" % [i, int(cfg.get_value("peli", "paiva", 1)), mins / 60 % 24, mins % 60,
+	return "Paikka %d: Päivä %d, klo %02d:%02d  (%s)" % [i, int(cfg.get_value("peli", "paiva", 1)), mins / 60 % 24, mins % 60,
 		String(cfg.get_value("tallennuspaikka", "aika", ""))]
 
 
@@ -196,7 +277,6 @@ func _slots(kind: String, from: String) -> void:
 		_title("TALLENNA", "Valitse paikka. Automaattitallennus jatkuu omana paikkanaan.")
 		_button("Automaattitallennus (Jatka peliä)", func() -> void:
 			game._save_game()
-			Sfx.play("pickup")
 			open_pause(true))
 	else:
 		_title("LATAA", "Ladattu peli jatkuu automaattitallennuksena.")
@@ -228,7 +308,6 @@ func _save_slot(i: int) -> void:
 	var t := Time.get_datetime_dict_from_system()
 	cfg.set_value("tallennuspaikka", "aika", "%d.%d. klo %02d:%02d" % [t.day, t.month, t.hour, t.minute])
 	cfg.save(slot_path(i))
-	Sfx.play("pickup")
 	open_pause(true)
 
 
@@ -240,18 +319,19 @@ func _load_slot(i: int) -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_buffer(bytes)
 	f.close()
-	get_tree().paused = false
-	game.get_script().skip_menu = true
-	get_tree().reload_current_scene()
+	kun_valmis(func() -> void:
+		get_tree().paused = false
+		game.get_script().skip_menu = true
+		get_tree().reload_current_scene(), true)
 
 
 func _credits(from: String) -> void:
 	_mode = from
 	_clear()
 	_title("TEKIJÄT", "")
-	for t in ["Normipäivä Vaalassa – tehty Godot 4 -pelimoottorilla", "Kartta: Neittävä, Vaala",
+	for t in ["Normipäivä Vaalassa – tehty Godot 4 -pelimoottorilla", "Kartta: Neittävä, Vaala ja Kajaani",
+			"© OpenStreetMap-tekijät (ODbL), Maanmittauslaitos (CC BY 4.0)",
 			"Hahmot ja animaatiot: Quaternius (CC0)", "Äänet: OpenGameArt ja Kenney (CC0)",
-
 			"Kiitos Santulle, Pirjolle ja Pekalle"]:
 		_box.add_child(_label(t, 18, Color.WHITE))
 	_button("Takaisin", func() -> void: _back(from))
@@ -269,14 +349,8 @@ func _settings(from: String) -> void:
 	weak.text = "Heikko kone: valitse kevyimmät asetukset"
 	weak.tooltip_text = "Erittäin matala laatu, renderöintiskaala 70 % ja lyhyt näkyvyysetäisyys."
 	weak.custom_minimum_size = Vector2(0, 40)
-	for st in ["normal", "hover", "pressed", "focus"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = {"normal": Color(0.18, 0.16, 0.2), "hover": Color(0.85, 0.35, 0.05), "pressed": Color(1.0, 0.45, 0.1),
-			"focus": Color(0.18, 0.16, 0.2)}[st]
-		sb.border_color = YELLOW if st == "focus" else Color(0.4, 0.35, 0.3)
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(4)
-		weak.add_theme_stylebox_override(st, sb)
+	Tyyli.nappi(weak, false, 12.0)
+	_napin_aanet(weak)
 	weak.pressed.connect(func() -> void:
 		Settings.set_v("quality", 0)
 		Settings.set_v("render_scale", 0.7)
@@ -329,6 +403,7 @@ func _keys_tab(tabs: TabContainer) -> void:
 	k.add_child(_key_note)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.follow_focus = true  # nuolilla selattu näppäin vierii näkyviin
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	k.add_child(sc)
 	var list := VBoxContainer.new()
@@ -340,9 +415,9 @@ func _keys_tab(tabs: TabContainer) -> void:
 		for slot in Settings.SLOTS:
 			var b := Button.new()
 			b.custom_minimum_size = Vector2(120, 30)
-			b.focus_mode = Control.FOCUS_NONE
 			b.clip_text = true
 			_key_style(b)
+			_napin_aanet(b)
 			b.pressed.connect(func() -> void:
 				_capture = {"row": r, "slot": slot}
 				_key_note.text = "Paina uutta näppäintä tai hiiren nappia kohtaan %s… (Esc peruu)" % Settings.KEY_ROWS[r][1]
@@ -356,9 +431,9 @@ func _keys_tab(tabs: TabContainer) -> void:
 			_key_buttons.append([r, slot, b])
 	var reset := Button.new()
 	reset.text = "Palauta oletusnäppäimet"
-	reset.focus_mode = Control.FOCUS_NONE
 	reset.custom_minimum_size = Vector2(0, 34)
 	_key_style(reset)
+	_napin_aanet(reset)
 	reset.pressed.connect(func() -> void:
 		Settings.reset_keys()
 		_capture = {}
@@ -370,10 +445,10 @@ func _keys_tab(tabs: TabContainer) -> void:
 
 ## Näppäinnappi näyttää näppäimeltä: tumma laatikko reunuksella, hover oranssi.
 func _key_style(b: Button) -> void:
-	for st in ["normal", "hover", "pressed"]:
+	for st in ["normal", "hover", "pressed", "focus"]:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = {"normal": Color(0.16, 0.15, 0.18), "hover": Color(0.85, 0.35, 0.05), "pressed": Color(1.0, 0.45, 0.1)}[st]
-		sb.border_color = Color(0.5, 0.45, 0.4)
+		sb.bg_color = {"normal": Color(0.16, 0.15, 0.18), "hover": Color(0.85, 0.35, 0.05), "pressed": Color(1.0, 0.45, 0.1), "focus": Color(1, 1, 1, 0.0)}[st]
+		sb.border_color = YELLOW if st == "focus" else Color(0.5, 0.45, 0.4)
 		sb.set_border_width_all(2)
 		sb.border_width_bottom = 4
 		sb.set_corner_radius_all(5)
@@ -394,29 +469,28 @@ func _refresh_keys() -> void:
 
 func _show() -> void:
 	visible = true
-	get_tree().paused = true
+	layer = 99 if lataa else 40  # ennakkovalikko peittää myös rakentuvan HUDin
+	get_tree().paused = not lataa  # ennakkovalikon takana lataus jatkuu
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_clear()
 
 
 func _clear() -> void:
 	_capture = {}
-	_num_cbs.clear()
 	for ch in _root.get_children():
 		ch.queue_free()
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0, 0, 0, 0.35 if _mode.begins_with("main") or _mode == "sub_main" else 0.55)
+	if lataa:
+		dim.color = Color(0.05, 0.06, 0.08)  # maailma rakentuu takana: peittävä tausta kuten latausruudussa
 	_root.add_child(dim)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 	_panel = PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.07, 0.09, 0.88)
-	sb.border_color = YELLOW
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(6)
+	var sb := Tyyli.Taulu.new(false)
+	sb.vari = Color(0.24, 0.15, 0.09)  # tervattu lankku
 	sb.content_margin_left = 40
 	sb.content_margin_right = 40
 	sb.content_margin_top = 26
@@ -454,23 +528,30 @@ func _label(text: String, size: int, col: Color) -> Label:
 
 func _button(text: String, cb: Callable) -> void:
 	var b := Button.new()
-	if _num_cbs.size() < 9:
-		_num_cbs.append(cb)
 	b.text = text
-	b.custom_minimum_size = Vector2(320, 46)
-	b.add_theme_font_size_override("font_size", 22)
-	for st in ["normal", "hover", "pressed", "focus"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = {"normal": Color(0.18, 0.16, 0.2), "hover": Color(0.85, 0.35, 0.05), "pressed": Color(1.0, 0.45, 0.1),
-			"focus": Color(0.18, 0.16, 0.2)}[st]
-		sb.border_color = YELLOW if st == "focus" else Color(0.4, 0.35, 0.3)
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(4)
-		b.add_theme_stylebox_override(st, sb)
+	b.custom_minimum_size = Vector2(360, 46)
+	b.add_theme_font_size_override("font_size", 24)
+	Tyyli.nappi(b, true, 60.0)
+	_napin_aanet(b)
 	b.pressed.connect(cb)
 	_box.add_child(b)
+	b.mouse_entered.connect(b.grab_focus)  # yksi valinta kerrallaan: hiiri siirtää saman korostuksen
 	if _box.get_child_count() <= 3:
 		b.call_deferred("grab_focus")
+
+
+func _eka_nappi() -> void:
+	for c in _box.find_children("*", "Button", true, false):
+		if (c as Button).is_visible_in_tree() and (c as Button).focus_mode == Control.FOCUS_ALL:
+			(c as Button).grab_focus()
+			return
+
+
+## Kohdistimen ja valinnan ääni. Ennen painikkeen omaa toimintoa: toiminto voi vaihtaa koko valikon.
+func _napin_aanet(b: BaseButton) -> void:
+	b.mouse_entered.connect(Sfx.nappi.bind("liike"))
+	b.focus_entered.connect(Sfx.nappi.bind("liike"))
+	b.pressed.connect(Sfx.nappi.bind("valinta"))
 
 
 func _tab(tabs: TabContainer, name: String) -> VBoxContainer:
@@ -500,6 +581,7 @@ func _check(parent: Control, text: String, key: String) -> void:
 	var h := _row(parent, text)
 	var c := CheckButton.new()
 	c.button_pressed = Settings.get_v(key)
+	_napin_aanet(c)
 	c.toggled.connect(func(on: bool) -> void: Settings.set_v(key, on))
 	h.add_child(c)
 
@@ -510,7 +592,9 @@ func _option(parent: Control, text: String, items: Array, sel: int, cb: Callable
 	for it in items:
 		o.add_item(it)
 	o.selected = sel
+	_napin_aanet(o)
 	o.item_selected.connect(cb)
+	o.item_selected.connect(func(_i: int) -> void: Sfx.nappi("valinta"))
 	o.custom_minimum_size = Vector2(200, 0)
 	h.add_child(o)
 
@@ -528,5 +612,6 @@ func _slider(parent: Control, text: String, key: String, lo: float, hi: float, s
 	v.custom_minimum_size = Vector2(70, 0)
 	h.add_child(v)
 	s.value_changed.connect(func(x: float) -> void:
+		Sfx.nappi("liike")
 		v.text = fmt % (x * mul)
 		Settings.set_v(key, x))

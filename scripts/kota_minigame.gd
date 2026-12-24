@@ -4,13 +4,15 @@ extends Node3D
 ## vakiovieraat Raimo ja Veikko, jotka tulevat ulos katsomaan ja kommentoivat.
 ## Aliluokka asettaa _init():ssä eye, watcher_spots, watch_at, help_text ja lines ja toteuttaa koukut
 ## _start, _tick, _action, _alt_action, _mouse_moved, _can_quit, _gust_comment_ok ja _cleanup.
-## kota.gd:n lapsi: kaikki koordinaatit ovat tämän solmun paikallisia. Isäntä (kota) voi olla myös mökki
-## (mokki.gd), jolloin katsojana on Santtu: isäntä tarjoaa silloin watcher_node(), watcher_bubble() ja
-## watcher_say() (kodalla raimo/veikko, _bubbles ja say()).
+## Isännän (mökki tai laavu; vanha kota.gd on poistettu) lapsi: kaikki koordinaatit ovat tämän solmun paikallisia.
+## Mökillä (mokki.gd) katsojana on Santtu: isäntä tarjoaa watcher_node(), watcher_bubble() ja watcher_say().
 
 signal finished
 
 const B := preload("res://scripts/build.gd")
+const Roiskeet := preload("res://scripts/roiskeet.gd")
+const Riemu := preload("res://scripts/riemu.gd")
+const OmaKadet := preload("res://scripts/oma_kadet.gd")
 const SENS := 0.0028
 
 var kota: Node3D
@@ -25,8 +27,21 @@ var yaw_center := 0.0  # katseen keskisuunta (0 = +Z)
 var yaw_limit := 1.2
 var pitch_min := -1.35
 var pitch_max := 0.2
+## Kävely pelin aikana (tervahauta): walk_ring = sallittu etäisyys origosta (min, max), Vector2.ZERO = paikallaan.
+## Liikenäppäimet siirtävät silmää katseen suuntaan; korkeus seuraa isännän maastoa (kota.h), ja walk_block-ympyrät
+## ([paikka, säde]) estävät kulun (pinot, tynnyri, katsoja). Katsetta saa silloin kääntää vapaasti.
+var walk_ring := Vector2.ZERO
+var walk_block: Array = []
+var walk_speed := 1.7
+var eye_height := 1.6
+## Käsien huojunnan ja tuulenpuuskan osuus tähtäyksessä (1 = täysi, seisova pelaaja; laituri_game.gd: polvillaan vähemmän).
+var huojunta := 1.0
+## Tuulenpuuskat päällä (ulkona). Sisällä (savusaunan lauteet) ei tuule: ei puuskia, lehtiä eikä tuulen ääntä.
+var tuuli := true
+var _bob := 0.0
 
 var _cam: Camera3D
+var _omat: OmaKadet  # pelaajan omat kädet työkaluissa (aliluokka luo _start():ssa)
 var _yaw := 0.0  # 0 = katse +Z-suuntaan
 var _pitch := 0.0
 var _t := 0.0
@@ -52,6 +67,7 @@ var _wind_label: Label
 var _sub: Label
 var _sub_t := 0.0
 var _count: Label
+var _keys: Control  # näppäinohjeen palkki (hint_bar.gd); set_help vaihtaa tekstin (esim. loppuruutu)
 var _talk_t := {}
 var _last_line := ""
 
@@ -123,7 +139,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		var sens: float = SENS * Settings.get_v("mouse_sens")
 		var inv := -1.0 if Settings.get_v("invert_y") else 1.0
 		var rel := Vector2(event.relative.x, event.relative.y * inv) * sens
-		if mouse_aims:
+		if mouse_aims and walk_ring != Vector2.ZERO:
+			_yaw = wrapf(_yaw - rel.x, -PI, PI)
+			_pitch = clampf(_pitch - rel.y, pitch_min, pitch_max)
+		elif mouse_aims:
 			_yaw = clampf(_yaw - rel.x, yaw_center - yaw_limit, yaw_center + yaw_limit)
 			_pitch = clampf(_pitch - rel.y, pitch_min, pitch_max)
 		else:
@@ -153,6 +172,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("bell"):
 		_alt_action()
 	_update_wind(delta)
+	_walk(delta)
 	_update_camera(delta)
 	_tick(delta)
 	if _done:
@@ -204,6 +224,8 @@ func _add_debris(node: Node3D, ttl: float) -> void:
 
 ## Tuulenpuuskat: satunnaisin välein puuska, joka heittää tähtäystä sivulle (ja vähän pystyyn).
 func _update_wind(delta: float) -> void:
+	if not tuuli:
+		return
 	_gust_said -= delta
 	if _gust_t < 0.0:
 		_gust_next -= delta
@@ -257,8 +279,8 @@ func _update_camera(delta: float) -> void:
 	var sway_y := 0.0085 * sin(_t * 1.1) + 0.005 * sin(_t * 2.7 + 1.3) + 0.0025 * sin(_t * 6.1)
 	var sway_p := 0.0065 * sin(_t * 1.6 + 0.4) + 0.004 * sin(_t * 0.7) + 0.002 * sin(_t * 5.3 + 2.0)
 	var g := _gust_offset()
-	sway_y += g.x
-	sway_p += g.y
+	sway_y = (sway_y + g.x) * huojunta
+	sway_p = (sway_p + g.y) * huojunta
 	_shake = maxf(0.0, _shake - delta * 4.0)
 	var sh := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.02
 	var roll := 0.012 * sin(_t * 0.9) + 0.02 * _gust_env() * signf(_gust_dir.x)
@@ -266,6 +288,61 @@ func _update_camera(delta: float) -> void:
 		* Basis(Vector3.BACK, roll)
 	_cam.transform = Transform3D(bs, eye + Vector3(0.01 * sin(_t * 0.8), 0.008 * sin(_t * 1.6), 0))
 	_cam.fov = Settings.get_v("fov") * 0.95
+
+
+## Kävely (walk_ring): eteen/taakse katseen suuntaan, sivuttain A/D; rajat ja esteet työntävät takaisin.
+func _walk(delta: float) -> void:
+	if walk_ring == Vector2.ZERO:
+		return
+	var mv := Vector2(Input.get_axis("left", "right"), Input.get_axis("back", "forward"))
+	var fwd := Vector2(sin(_yaw), cos(_yaw))  # katse (x, z); _yaw 0 = +Z
+	var right := Vector2(-fwd.y, fwd.x)
+	var p := Vector2(eye.x, eye.z)
+	if mv.length() > 0.05:
+		mv = mv.limit_length(1.0)
+		var step := (fwd * mv.y + right * mv.x) * walk_speed * delta
+		# Isännän esteet (puut, rakennukset): askel tai sen x- tai z-osa, joka ei osu esteeseen (liukuminen).
+		for cand in [step, Vector2(step.x, 0.0), Vector2(0.0, step.y)]:
+			if _free_at(p + cand):
+				p += cand
+				break
+		_bob += delta * 9.0 * mv.length()
+	p = walk_clamp(p)
+	eye.x = p.x
+	eye.z = p.y
+	eye.y = ground_y(p) + eye_height + 0.02 * sin(_bob)
+	if _wind != null:
+		_wind.position = eye
+
+
+## Kävelyalueen rajaus: rengas origon ympäri ja estympyrät.
+func walk_clamp(p: Vector2) -> Vector2:
+	var r := p.length()
+	if r < walk_ring.x:
+		p = (p / maxf(r, 0.001)) * walk_ring.x if r > 0.001 else Vector2(0, walk_ring.x)
+	elif r > walk_ring.y:
+		p = p / r * walk_ring.y
+	for b in walk_block:
+		var c := Vector2(b[0].x, b[0].z)
+		var d := p - c
+		if d.length() < float(b[1]):
+			p = c + (d / maxf(d.length(), 0.001)) * float(b[1])
+	return p
+
+
+func _free_at(p: Vector2) -> bool:
+	if kota == null or not kota.has_method("walk_free"):
+		return true
+	var w := transform * Vector3(p.x, 0.0, p.y)
+	return kota.walk_free(w.x, w.z)
+
+
+## Maan korkeus tämän solmun kehyksessä kohdassa p (x, z); isännän h() on sen omassa kehyksessä.
+func ground_y(p: Vector2) -> float:
+	if kota == null or not kota.has_method("h"):
+		return 0.0
+	var w := transform * Vector3(p.x, 0.0, p.y)
+	return float(kota.h(w.x, w.z)) - position.y
 
 
 ## Suunta (yaw, pitch), jolla kamera katsoo silmistä pisteeseen p.
@@ -365,7 +442,15 @@ func _restore_watchers() -> void:
 		_watcher_say(who, "", 0.0)
 
 
+## Katsojien riemu tilanteen mukaan (riemu.gd taso): täydellinen isku tai mitta = pieni taputus, valmis työ = kunnon taputukset.
+const RIEMUT := {"perfect": 1, "perfect_len": 1, "section_done": 1, "done": 2}
+
+
 func _say_kind(kind: String) -> void:
+	if watcher_spots.is_empty() or not lines.has(kind):
+		return  # ei katsojaa (esim. Santtu asioilla Vaalassa, main.gd _katsoja)
+	if RIEMUT.has(kind):
+		Riemu.juhli(self, watcher_spots.keys().map(func(k: String) -> Node3D: return _watcher(k)), RIEMUT[kind], 2.6)
 	var opts: Array = lines[kind].filter(func(l): return l[1] != _last_line)
 	if opts.is_empty():
 		opts = lines[kind]
@@ -417,6 +502,14 @@ func _build_hud() -> void:
 	keys.centered = true
 	_layer.add_child(keys)
 	keys.set_text(help_text)
+	_keys = keys
+
+
+## Näppäinohje vaihtuu pelin aikana (loppuruutu: vain jatko, ei pelin toimintoja).
+func set_help(t: String) -> void:
+	help_text = t
+	if _keys != null:
+		_keys.set_text(t)
 
 
 func _set_crosshair(v: bool) -> void:

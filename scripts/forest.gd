@@ -5,7 +5,7 @@ extends Node3D
 ## Piirto kuten Oulujärven norpissa: MultiMeshien instanssit ovat identiteettejä ja varjostin lukee puun paikan,
 ## pituuden, latvuksen ja lajin datatekstuurista (forest_tree.gdshaderinc), joten GDScript ei käy puita läpi.
 ## Tarkkuustaso valitaan puukohtaisesti etäisyydestä katsojaan (globaali lod_eye): lähellä korttilatvukset
-## (foliage.gd), keskellä umpimuodot, kaukana perusmuodot. Lähi- ja keskitason lohkot (64 m) tehdään kameran
+## (foliage.gd), keskellä ja kaukana lähipuusta otettu kuva kortilla (forest_kortti.gdshader, tools/kaukopuut.gd). Lähi- ja keskitason lohkot (64 m) tehdään kameran
 ## ympärille sitä mukaa kuin se liikkuu, kaukotaso (256 m) kerralla. Rungot törmäävät kameran lähilohkoissa.
 ## Suorituskyky: jokaisen lohkon kaikki puut kulkevat varjostimen läpi (väärän tason puut litistetään), joten
 ## tasojen lohkot karsitaan näkyvyysetäisyydellä, kaukotaso loppuu usvan taakse (näkyvyysasetus) ja keskitaso
@@ -23,6 +23,30 @@ const BUSH_END := 140.0  # pensaat (alle 3 m) eivät erotu kauempaa: ei keski- e
 const SHADOW_END := 45.0  # keskitason (yli 80 m) puiden varjot vain lähimmistä lohkoista: kauempana ne eivät erotu, ja ne maksoivat mökillä 2,5 M kolmiota
 const COLLIDE_RADIUS := 1
 const MIN_COLLIDE_H := 2.5
+## Kaukopuiden kuvat: lajin viitepuun pituus ja latvuksen säde (m), kuvan korkeus pituuteen nähden, kuvia (laji x 2 muunnelmaa).
+const MITAT := [Vector2(10.5, 2.0), Vector2(8.6, 2.2), Vector2(8.2, 1.9), Vector2(8.2, 1.9), Vector2(8.2, 1.9)]
+const KORTTI_K := 1.06
+const KORTTI_SUHDE := 0.75  # leveys / korkeus
+const KORTTEJA := 10
+const KORTIT := "res://assets/puut/kaukopuut.png"
+## Kortin lehtien sävytys lajeittain: lähipuu varjostaa itseään, kortti ei (tools/testit/puut_kuvat.gd VARI-rivien suhde).
+const SAVYTYS := [Vector3(2.58, 1.19, 5.49), Vector3(1.78, 1.06, 2.08), Vector3(0.72, 0.52, 2.30), Vector3(1.08, 0.69, 3.38), Vector3(0.86, 0.59, 2.45)]
+## Sama yläviistosta (35 astetta ja yli): RC-helikopteri, harju, torni.
+const SAVYTYS_YLA := [Vector3(1.46, 0.92, 2.29), Vector3(1.60, 0.90, 1.92), Vector3(0.62, 0.50, 1.55), Vector3(0.83, 0.58, 2.32), Vector3(0.68, 0.48, 1.62)]
+## Kuinka paljon kortin kirkkaus riippuu auringon suunnasta: lähipuun latvus varjostaa itseään ja päästää valoa läpi, kuusi on umpinainen.
+const SUUNTA := [-0.4, 1.0, 0.0, 0.0, -0.3]
+## Samat OpenGL-piirrolle (selainversio): lähipuun läpikuultavat lehdet valaistuvat siellä kirkkaammiksi (puut_kuvat.gd OpenGL:llä).
+const SAVYTYS_GL := [Vector3(1.73, 1.02, 2.69), Vector3(1.35, 0.96, 1.37), Vector3(0.91, 0.81, 1.10), Vector3(0.91, 0.84, 0.76), Vector3(0.97, 0.84, 1.32)]
+const SAVYTYS_YLA_GL := [Vector3(1.33, 0.95, 1.54), Vector3(1.32, 0.91, 1.28), Vector3(0.90, 0.81, 0.98), Vector3(0.85, 0.82, 0.31), Vector3(0.94, 0.84, 1.17)]
+const SUUNTA_GL := [-0.4, 1.0, 0.5, 0.5, -0.3]
+## Männyn rungon sävy (muilla 1): RUNKO-rivit (puut_kuvat.gd --osa=vari). Lähipuun kaarna heijastaa taivasta, joten kortti jäi oranssimmaksi.
+const RUNKO := Vector3(1.0, 1.10, 1.20)
+const RUNKO_GL := Vector3(1.0, 1.07, 1.15)
+const LATVUS := [0.84, 0.35, 0.62, 0.62, 0.62]  # vaakakortin korkeus lajeittain (osuus pituudesta)
+## Tyvien sovitus maastoon (V-247, load_data clear.maa): yli TYVI_SIIRTO m:n ero siirretään pintaan, yli TYVI_RAIVAUS m:n
+## ero on rakennettu kohta (penger, pato, tieleikkaus), josta puu raivataan.
+const TYVI_SIIRTO := 0.3
+const TYVI_RAIVAUS := 2.5
 
 var count := 0
 var far_chunk := 256.0
@@ -35,6 +59,8 @@ var nnz := 0
 var far_tab := PackedInt32Array()
 var near_tab := PackedInt32Array()
 var data_a := PackedFloat32Array()
+var tyvi_siirretty := 0  # load_data clear.maa: maaston pintaan siirretyt puut
+var tyvi_raivattu := 0  # ja raivatut (testi, diag)
 
 var _tex_a: ImageTexture
 var _tex_b: ImageTexture
@@ -47,12 +73,14 @@ var _far_end := 1000.0  # kaukotason loppu: usva peittää puut näkyvyysetäisy
 ## Lähi- ja keskitason rajat laatutason mukaan (_setup): matalalla raskaat korttilatvukset vain lähimmille puille.
 ## Asetuksen muutos tulee voimaan, kun metsä rakennetaan seuraavan kerran.
 var near_end := NEAR_END
+var lahi_kerroin := 1.0  # tarkkojen puiden matkan kerroin (matkamaisema.gd: välianimaatiossa tarkat puut kauemmas)
 var mid_end := MID_END
 
 
 ## Lataa puut tiedostosta ja rakentaa kaukotason. Palauttaa false, jos dataa ei ole.
 ## clear (valinnainen): raivausruudukko {mask: PackedByteArray, x0, z0, cell, nx, nz}, jonka 1-ruuduista puut
-## jätetään pois (esim. käsin lisätyt tiet).
+## jätetään pois (esim. käsin lisätyt tiet), ja maa: Callable(x, z) -> maan korkeus solmun kehyksessä, jonka mukaan
+## tyvet sovitetaan (_ground_trees). maa kutsutaan myös taustasäikeestä (mökin metsä): vain luku karttadatasta.
 func load_data(path: String, clear := {}) -> bool:
 	set_meta("ground", true)
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -73,15 +101,18 @@ func load_data(path: String, clear := {}) -> bool:
 	near_tab = f.get_buffer(nnx * nnz * SPECIES * 8).to_int32_array()
 	var raw_a := f.get_buffer(w * h * 16)
 	var raw_b := f.get_buffer(w * h * 4)
-	if not clear.is_empty():
+	if clear.has("mask") or clear.has("thin") or clear.has("aukiot"):
 		raw_a = _clear_trees(raw_a, clear)
+	if clear.has("maa"):
+		raw_a = _ground_trees(raw_a, clear.maa)
 	_setup(raw_a, raw_b, w, h)
 	return true
 
 
 ## Raivausruudukon kohdalla puut piiloon: pituus nollaan ja maan alle (lohkojen indeksit säilyvät). Valinnainen
 ## harvennus thin = {c: Vector2, r: float, keep: float}: ympyrän keskellä puista jää osuus keep, ja osuus kasvaa
-## reunaa kohti täyteen metsään (puun paikasta laskettu tiiviste: sama puu jää joka kerta).
+## reunaa kohti täyteen metsään (puun paikasta laskettu tiiviste: sama puu jää joka kerta). aukiot = [[keskipiste, säde]]:
+## tarkat pyöreät aukiot (raivausruudukko on liian karkea pienelle aukiolle).
 static func _clear_trees(raw_a: PackedByteArray, clear: Dictionary) -> PackedByteArray:
 	var a := raw_a.to_float32_array()
 	var mask: PackedByteArray = clear.get("mask", PackedByteArray())
@@ -91,6 +122,7 @@ static func _clear_trees(raw_a: PackedByteArray, clear: Dictionary) -> PackedByt
 	var nx: int = clear.get("nx", 0)
 	var nz: int = clear.get("nz", 0)
 	var thin: Dictionary = clear.get("thin", {})
+	var aukiot: Array = clear.get("aukiot", [])
 	for i in a.size() / 4:
 		var x := a[i * 4]
 		var z := a[i * 4 + 2]
@@ -107,10 +139,51 @@ static func _clear_trees(raw_a: PackedByteArray, clear: Dictionary) -> PackedByt
 			if d < 1.0:
 				var keep: float = lerpf(float(thin.keep), 1.0, d * d)
 				gone = float(absi(hash(Vector2i(roundi(x * 10.0), roundi(z * 10.0)))) % 1000) / 1000.0 >= keep
+		for au in aukiot:
+			if Vector2(x, z).distance_squared_to(au[0]) < float(au[1]) * float(au[1]):
+				gone = true
 		if gone:
 			a[i * 4 + 1] = -1000.0
 			a[i * 4 + 3] = 0.0
 	return a.to_byte_array()
+
+
+## Tyvet maaston pintaan (V-247): puut on leivottu laserkeilauksen maanpinnasta ennen pelin maastomuokkauksia
+## (tieleikkaukset, penkereet, padot, mökin maaston liukuma, tarkan ja kaukomaaston saumat), joten muokatussa kohdassa
+## tyvi oli maan alla tai ilmassa. Pieni ero siirretään, iso raivataan (TYVI_RAIVAUS). n. 0,1 s / 200 000 puuta.
+func _ground_trees(raw_a: PackedByteArray, maa: Callable) -> PackedByteArray:
+	var a := raw_a.to_float32_array()
+	tyvi_siirretty = 0
+	tyvi_raivattu = 0
+	for i in a.size() / 4:
+		if a[i * 4 + 3] <= 0.0:
+			continue
+		var g: float = maa.call(a[i * 4], a[i * 4 + 2])
+		var d := absf(a[i * 4 + 1] - g)
+		if d > TYVI_RAIVAUS:
+			a[i * 4 + 1] = -1000.0
+			a[i * 4 + 3] = 0.0
+			tyvi_raivattu += 1
+		elif d > TYVI_SIIRTO:
+			a[i * 4 + 1] = g
+			tyvi_siirretty += 1
+	if B.diag():
+		print("METSÄ tyvet maastoon: siirretty %d, raivattu %d / %d" % [tyvi_siirretty, tyvi_raivattu, a.size() / 4])
+	return a.to_byte_array()
+
+
+## Testi: puut, joiden tyvi on yli raja m maan alla (x) tai ilmassa (y) maa(x, z):n mukaan (raivatut ohitetaan).
+func tyvet_irti(maa: Callable, raja := 0.5) -> Vector2i:
+	var n := Vector2i.ZERO
+	for i in data_a.size() / 4:
+		if data_a[i * 4 + 3] <= 0.0:
+			continue
+		var d: float = data_a[i * 4 + 1] - float(maa.call(data_a[i * 4], data_a[i * 4 + 2]))
+		if d < -raja:
+			n.x += 1
+		elif d > raja:
+			n.y += 1
+	return n
 
 
 ## Käsin sijoitetut puut (esim. mökin pihan männyt) samoilla malleilla kuin laserkeilattu metsä:
@@ -157,13 +230,38 @@ func load_list(trees: Array, seed := 1) -> void:
 func _setup(raw_a: PackedByteArray, raw_b: PackedByteArray, w: int, h: int) -> void:
 	_far_end = Settings.view_far() + 100.0
 	var q: int = Settings.get_v("quality")
-	near_end = [45.0, 55.0, 70.0, NEAR_END][q]
+	near_end = float([45.0, 55.0, 70.0, NEAR_END][q]) * lahi_kerroin
 	mid_end = [200.0, 220.0, 240.0, MID_END][q]
 	data_a = raw_a.to_float32_array()
 	_tex_a = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBAF, raw_a))
 	_tex_b = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, raw_b))
 	_make_meshes()
 	_build_far()
+
+
+## Puut pois ruudukon mask (1 = puu pois) kohdalta latauksen jälkeen (vaala.gd _raivaa_ajoalue): sama piilotus kuin
+## _clear_trees, ja puudatan tekstuuri päivitetään. Kutsutaan ennen kuin lähilohkot on rakennettu.
+func raivaa(mask: PackedByteArray, x0: float, z0: float, cell: float, nx: int, nz: int) -> void:
+	var n := 0
+	for i in data_a.size() / 4:
+		if data_a[i * 4 + 3] <= 0.0:
+			continue
+		var ii := int((data_a[i * 4] - x0) / cell)
+		var jj := int((data_a[i * 4 + 2] - z0) / cell)
+		if ii >= 0 and jj >= 0 and ii < nx and jj < nz and mask[jj * nx + ii] != 0:
+			data_a[i * 4 + 1] = -1000.0
+			data_a[i * 4 + 3] = 0.0
+			n += 1
+	if n > 0 and _tex_a != null:
+		_tex_a.update(Image.create_from_data(_tex_a.get_width(), _tex_a.get_height(), false, Image.FORMAT_RGBAF, data_a.to_byte_array()))
+	if B.diag():
+		print("METSÄ jälkiraivaus: %d puuta pois" % n)
+
+
+## Puut kameran ympärille myös tauolla: päävalikko pysäyttää pelin heti latauksen jälkeen, ja sen takana kiertävä kamera näki
+## muuten pelkän maaston ilman yhtään puuta. Näkymätön metsä ei tee mitään (alla).
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
 func _process(_delta: float) -> void:
@@ -326,6 +424,31 @@ func _update_bodies(c: Vector2i) -> void:
 		_bodies[k] = body
 
 
+## Runkojen tyvet (globaali xyz, w = pituus) säteellä r pisteestä gp: puut ja pensaat, jotka ovat vähintään min_h.
+## Kameran rajaus laskee näistä, osuuko puu kuvaan (cutscene.gd _laavu_kamera, V-236); data ei riipu kameran lähilohkoista.
+func trunks_near(gp: Vector3, r: float, min_h := MIN_COLLIDE_H) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	if count == 0 or near_tab.is_empty() or data_a.is_empty():
+		return out
+	var p := to_local(gp)
+	var i0 := floori((p.x - r - origin.x) / near_chunk)
+	var i1 := floori((p.x + r - origin.x) / near_chunk)
+	var j0 := floori((p.z - r - origin.y) / near_chunk)
+	var j1 := floori((p.z + r - origin.y) / near_chunk)
+	for j in range(maxi(j0, 0), mini(j1, nnz - 1) + 1):
+		for i in range(maxi(i0, 0), mini(i1, nnx - 1) + 1):
+			for sp in SPECIES:
+				var rr := _range(near_tab, j * nnx + i, sp)
+				for t in range(rr.x, rr.x + rr.y):
+					if data_a[t * 4 + 3] < min_h:
+						continue
+					var q := Vector3(data_a[t * 4], data_a[t * 4 + 1], data_a[t * 4 + 2])
+					if Vector2(q.x - p.x, q.z - p.z).length() <= r:
+						var g := to_global(q)
+						out.append(Vector4(g.x, g.y, g.z, data_a[t * 4 + 3]))
+	return out
+
+
 # --- Puiden mallit --------------------------------------------------------------------------------------------
 
 func _mat(shader: String, params: Dictionary, ref_h: float, ref_r: float) -> ShaderMaterial:
@@ -354,90 +477,77 @@ static func _combine(parts: Array) -> ArrayMesh:
 			var st := SurfaceTool.new()
 			by_mat[part[2]] = st
 			order.append(part[2])
-		(by_mat[part[2]] as SurfaceTool).append_from(part[0], 0, Transform3D(Basis(), part[1]))
+		(by_mat[part[2]] as SurfaceTool).append_from(B.Verkot.kuori(part[0]), 0, Transform3D(Basis(), part[1]))
 	for m in order:
 		(by_mat[m] as SurfaceTool).commit(am)
 		am.surface_set_material(am.get_surface_count() - 1, m)
 	return am
 
 
-## Kaukopuun latvus: viisikulmainen kaksoispyramidi (10 kolmiota) pallon sijaan.
-static func _bipyramid(r: float, hgt: float) -> ArrayMesh:
+## Kaukopuun kortit (forest_kortti.gdshader sijoittaa ne): pystykortti ja ylhäältä näkyvä vaakakortti (VERTEX.z = 1).
+static func _kortti() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var top := Vector3(0, hgt, 0)
-	var bot := Vector3(0, -hgt * 0.8, 0)
-	for k in 5:
-		var a := Vector3(cos(k * TAU / 5.0) * r, 0, sin(k * TAU / 5.0) * r)
-		var b := Vector3(cos((k + 1) * TAU / 5.0) * r, 0, sin((k + 1) * TAU / 5.0) * r)
-		for v in [top, b, a, bot, a, b]:
-			st.add_vertex(v)
-	st.generate_normals()
+	for z in 2:
+		for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(q.x, 1.0 - q.y))
+			st.add_vertex(Vector3(q.x - 0.5, q.y, z))
 	return st.commit()
 
 
-static func _flat_sphere(r: float, hgt: float, seg := 8, rings := -1) -> SphereMesh:
-	var s := SphereMesh.new()
-	s.radius = r
-	s.height = hgt * 2.0
-	s.radial_segments = seg
-	s.rings = rings if rings > 0 else maxi(3, seg / 2)
-	return s
+## Yksi lähipuu viitemitoissaan origossa kaukopuiden kuvausta varten (tools/kaukopuut.gd).
+func lahipuu(sp: int, muunnelma: int) -> void:
+	set_process(false)
+	count = 1
+	near_end = 100000.0
+	var m: Vector2 = MITAT[sp]
+	data_a = PackedFloat32Array([0, 0, 0, m.x])
+	_tex_a = ImageTexture.create_from_image(Image.create_from_data(1, 1, false, Image.FORMAT_RGBAF, data_a.to_byte_array()))
+	_tex_b = ImageTexture.create_from_image(Image.create_from_data(1, 1, false, Image.FORMAT_RGBA8,
+		PackedByteArray([roundi(m.y * 40.0), sp, 0, 128])))
+	_make_meshes(muunnelma)
+	add_child(_mmi(_meshes.near[sp], Vector2i(0, 1), AABB(Vector3(-10, -2, -10), Vector3(20, 20, 20))))
 
 
-func _make_meshes() -> void:
+func _make_meshes(muunnelma := 0) -> void:
 	var solid := "res://shaders/forest_solid.gdshader"
 	var card := "res://shaders/forest_card.gdshader"
 	var spec := {
-		PINE: {"h": 10.5, "r": 2.0, "crown": Color(0.24, 0.38, 0.18), "trunk": Color(0.4, 0.3, 0.22)},
-		SPRUCE: {"h": 8.6, "r": 2.2, "crown": Color(0.16, 0.3, 0.16), "trunk": Color(0.32, 0.24, 0.17)},
-		BIRCH: {"h": 8.2, "r": 1.9, "crown": Color(0.42, 0.6, 0.25), "trunk": Color.WHITE},
-		ASPEN: {"h": 8.2, "r": 1.9, "crown": Color(0.36, 0.52, 0.22), "trunk": Color(0.55, 0.58, 0.5)},
-		BUSH: {"h": 8.2, "r": 1.9, "crown": Color(0.34, 0.48, 0.22), "trunk": Color(0.35, 0.3, 0.22)},
+		PINE: {"crown": Color(0.24, 0.38, 0.18), "trunk": Color(0.4, 0.3, 0.22)},
+		SPRUCE: {"crown": Color(0.16, 0.3, 0.16), "trunk": Color(0.32, 0.24, 0.17)},
+		BIRCH: {"crown": Color(0.42, 0.6, 0.25), "trunk": Color.WHITE},
+		ASPEN: {"crown": Color(0.36, 0.52, 0.22), "trunk": Color(0.55, 0.58, 0.5)},
+		BUSH: {"crown": Color(0.34, 0.48, 0.22), "trunk": Color(0.35, 0.3, 0.22)},
 	}
 	_meshes = {"near": [], "mid": [], "far": []}
 	for sp in SPECIES:
 		var s: Dictionary = spec[sp]
-		var H: float = s.h
-		var R: float = s.r
-		var crown_m := _mat(solid, {"color": s.crown}, H, R)
-		var crown_far := _mat(solid, {"color": Color(s.crown).darkened(0.1)}, H, R)
+		var H: float = MITAT[sp].x
+		var R: float = MITAT[sp].y
 		var trunk_m := _mat(solid, {"bark": sp == BIRCH, "color": s.trunk, "foliage": false, "trunk": true}, H, R)
 		var near := []
-		var mid := []
-		var far := []
 		match sp:
 			PINE:
 				var upper := _mat(solid, {"color": Color(0.72, 0.42, 0.24), "foliage": false, "trunk": true}, H, R)
-				var trunk := [B.cyl(0.13, 0.22, 5.0, 7), Vector3(0, 2.5, 0), trunk_m]
-				var top := [B.cyl(0.07, 0.13, 4.6, 6), Vector3(0, 7.3, 0), upper]
-				near = [trunk, top, [Foliage.pine_crown(3), Vector3.ZERO,
+				near = [[B.cyl(0.13, 0.22, 5.0, 7), Vector3(0, 2.5, 0), trunk_m], [B.cyl(0.07, 0.13, 4.6, 6), Vector3(0, 7.3, 0), upper],
+					[Foliage.pine_crown(3 + muunnelma * 20), Vector3.ZERO,
 					_mat(card, {"leaf_tex": Foliage.pine_texture(), "color": s.crown, "sway": 0.05}, H, R)]]
-				mid = [[B.cyl(0.1, 0.22, 9.6, 5), Vector3(0, 4.8, 0), trunk_m],
-					[_flat_sphere(1.7, 0.9, 5, 2), Vector3(0.2, 9.1, 0), crown_m],
-					[_flat_sphere(1.3, 0.8, 5, 2), Vector3(-0.8, 8.3, 0.4), crown_m],
-					[_flat_sphere(1.2, 0.7, 5, 2), Vector3(0.7, 8.0, -0.6), crown_m]]
-				far = [[B.cyl(0.1, 0.2, 7.0, 3), Vector3(0, 3.5, 0), trunk_m], [_bipyramid(1.9, 1.3), Vector3(0, 8.9, 0), crown_far]]
 			SPRUCE:
-				var trunk := [B.cyl(0.15, 0.24, 2.2, 6), Vector3(0, 1.1, 0), trunk_m]
 				var inner := _mat(solid, {"color": Color(0.1, 0.2, 0.1)}, H, R)
-				near = [trunk, [Foliage.spruce_crown(5), Vector3.ZERO,
+				near = [[B.cyl(0.15, 0.24, 2.2, 6), Vector3(0, 1.1, 0), trunk_m], [Foliage.spruce_crown(5 + muunnelma * 20), Vector3.ZERO,
 					_mat(card, {"leaf_tex": Foliage.spruce_texture(), "color": s.crown, "sway": 0.04}, H, R)],
 					[B.cyl(0.0, 1.3, 7.6, 7), Vector3(0, 4.6, 0), inner]]
-				mid = [[B.cyl(0.15, 0.24, 2.2, 5), Vector3(0, 1.1, 0), trunk_m],
-					[B.cyl(0.0, 2.1, 3.4, 7), Vector3(0, 2.9, 0), crown_m],
-					[B.cyl(0.0, 1.55, 3.4, 7), Vector3(0, 5.0, 0), crown_m],
-					[B.cyl(0.0, 0.9, 2.6, 6), Vector3(0, 7.0, 0), crown_m]]
-				far = [[B.cyl(0.0, 2.1, 8.0, 4), Vector3(0, 4.6, 0), crown_far]]  # 4 sivua, ei pohjaa näkyviin
 			_:
-				var trunk := [B.cyl(0.11, 0.2, 6.0, 7), Vector3(0, 3.0, 0), trunk_m]
-				near = [trunk, [Foliage.birch_crown(1 + sp), Vector3.ZERO,
+				near = [[B.cyl(0.11, 0.2, 6.0, 7), Vector3(0, 3.0, 0), trunk_m], [Foliage.birch_crown(1 + sp + muunnelma * 20), Vector3.ZERO,
 					_mat(card, {"leaf_tex": Foliage.leaf_texture(), "color": s.crown, "sway": 0.08}, H, R)]]
-				mid = [[B.cyl(0.11, 0.2, 6.0, 5), Vector3(0, 3.0, 0), trunk_m],
-					[_flat_sphere(1.6, 1.6, 5, 2), Vector3(0, 5.9, 0), crown_m],
-					[_flat_sphere(1.3, 1.3, 5, 2), Vector3(0.9, 5.1, 0.35), crown_m],
-					[_flat_sphere(1.25, 1.25, 5, 2), Vector3(-0.75, 6.7, -0.35), crown_m]]
-				far = [[B.cyl(0.08, 0.18, 4.5, 3), Vector3(0, 2.25, 0), trunk_m], [_bipyramid(1.9, 2.2), Vector3(0, 5.9, 0), crown_far]]
 		_meshes.near.append(_lod(_combine(near), 0.0, near_end))
-		_meshes.mid.append(_lod(_combine(mid), near_end, BUSH_END if sp == BUSH else mid_end))
-		_meshes.far.append(_lod(_combine(far), mid_end, _far_end))
+		if not ResourceLoader.exists(KORTIT):  # kuvia vasta tehdään (tools/kaukopuut.gd)
+			continue
+		var kortti := _kortti()
+		var gl := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+		kortti.surface_set_material(0, _mat("res://shaders/forest_kortti.gdshader", {"kuva": load(KORTIT), "laji": float(sp), "latvus": LATVUS[sp], "savytys": SAVYTYS_GL[sp] if gl else SAVYTYS[sp],
+			"savytys_yla": SAVYTYS_YLA_GL[sp] if gl else SAVYTYS_YLA[sp], "suunta": SUUNTA_GL[sp] if gl else SUUNTA[sp], "runko": Vector3.ONE if sp > 0 else RUNKO_GL if gl else RUNKO,
+			"koko": Vector2(H * KORTTI_K * KORTTI_SUHDE, H * KORTTI_K)}, H, R))
+		_meshes.mid.append(_lod(kortti, near_end, BUSH_END if sp == BUSH else mid_end))
+		_meshes.far.append(_lod(kortti.duplicate(), mid_end, _far_end))

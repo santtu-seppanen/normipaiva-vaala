@@ -6,7 +6,7 @@ extends Control
 ## lukien, T syö; ylimenevät näkyvät viimeisessä taskussa "+N"), esineet 16 x 16 pikselikuvakkeina lukumäärineen. Hiiren alla
 ## olevan tavaran nimi ja kuvaus kirjoitetaan ruudukon alle. Peli pysähtyy, kun reppu on auki.
 ## Sisältö kysytään pelistä: game.inventory_items() -> [{icon, name, count, desc, tint?, food?, use?}] ja
-## game.inventory_info() -> {money, lines: [], list: [], stashes: [], tasks?: []}.
+## game.inventory_info() -> {money, lines: [], list: [], tasks?: [], list_title?, lisa_title?, lisa_list?: []}.
 
 const MG := preload("res://scripts/mg_draw.gd")
 const SLOTS := 16
@@ -28,6 +28,9 @@ var _info := {}
 var _book := Rect2()  # koko vihko
 var _slots: Array[Rect2] = []
 var _hover := -1
+var _kotelo := false  # oikealla sivulla kasettikotelo taskujen tilalla (Walkman, headphones.gd)
+var _kasetit: Array[Rect2] = []  # kasettien paikat sivulla
+var _t := 0.0  # kelojen pyöriminen
 var _icons := {}
 var _pv: SubViewport  # hahmon muotokuva, rakennetaan ensimmäisellä avauksella
 var _pchar: Node3D
@@ -50,9 +53,18 @@ func _ready() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if not visible or game == null:
 		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _kotelo:
+		_kotelo_klikkaus(get_local_mouse_position())
+		accept_event()
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _hover >= 0:
 		var it = _slot_item(_hover)
 		if it != null and it.get("use", "") != "":
+			Sfx.nappi("valinta")
+			if it.use == "kasetit":
+				avaa_kotelo(true)
+				accept_event()
+				return
 			game.use_item(it.use)
 			_refresh()
 			queue_redraw()
@@ -62,6 +74,7 @@ func _gui_input(event: InputEvent) -> void:
 ## Päiväkirja näyttää tai piilottaa sivun (vihkon avaus ja tauko ovat päiväkirjan).
 func show_page(on: bool, _page := "reppu") -> void:
 	visible = on
+	avaa_kotelo(false)
 	if _pv != null:
 		_pv.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 		_pchar.process_mode = Node.PROCESS_MODE_ALWAYS if on else Node.PROCESS_MODE_DISABLED
@@ -84,12 +97,18 @@ func _process(_delta: float) -> void:
 	if visible:
 		var h := -1
 		var m := get_local_mouse_position()
-		for i in _slots.size():
-			if _slots[i].has_point(m):
+		var ruudut := _kasetit if _kotelo else _slots
+		for i in ruudut.size():
+			if ruudut[i].has_point(m):
 				h = i
 		_look_at_mouse(m, _delta)
+		if _kotelo and game.headphones.on:
+			_t += _delta
+			queue_redraw()
 		if h != _hover:
 			_hover = h
+			if h >= 0 and (_kotelo or _slot_item(h) != null):
+				Sfx.nappi("liike")
 			queue_redraw()
 
 
@@ -131,7 +150,10 @@ func _draw() -> void:
 		return
 	_refresh()
 	_draw_left()
-	_draw_right()
+	if _kotelo:
+		_draw_kotelo()
+	else:
+		_draw_right()
 
 
 ## Vasen sivu: polaroid ja käsin kirjoitetut tiedot (rahat, kauppalista, jemmat, tehtävät) viivojen päälle.
@@ -143,7 +165,36 @@ func _draw_left() -> void:
 	_draw_portrait(port)
 	draw_string(_hand, Vector2(port.position.x + 4, port.end.y + 32), "Minä", HORIZONTAL_ALIGNMENT_LEFT, port.size.x, 20, INK)
 	_tape(Vector2(port.get_center().x, port.position.y - 10), -4.0)
-	var entries: Array = [["Rahaa %s €" % _info.get("money", "0,00"), 22, RED]]
+	var entries := _left_entries()
+	var pg := MG.notebook_page(_book, false)
+	var lay := left_layout(entries)
+	var rh: float = lay.rh
+	var max_rows: int = lay.max_rows
+	for k: Dictionary in _left_kohdat(entries, rh):
+		var e: Array = k.kohta
+		var fs := _fs(e[1], rh)
+		var x: float = k.x
+		var row: int = k.rivi
+		for l in k.rivit:
+			if row >= max_rows:
+				return
+			var y0 := pg.position.y + 52.0 + row * rh
+			if row == max_rows - 1 and int(lay.rows) > max_rows:  # loppu ei mahdu: kerrotaan se, ei katkaista hiljaa (V-344)
+				draw_string(_hand, Vector2(pg.position.x + 54.0, y0 + 21.0 * rh / 30.0), loppu_teksti(int(lay.rows) - row),
+					HORIZONTAL_ALIGNMENT_LEFT, pg.size.x - 70.0, fs, RED)
+				return
+			draw_string(_hand, Vector2(x if y0 >= port.end.y + 52.0 else maxf(x, port.end.x + 40.0), y0 + 21.0 * rh / 30.0), l,
+				HORIZONTAL_ALIGNMENT_LEFT, pg.end.x - 16.0 - x, fs, e[2])
+			row += 1
+
+
+func loppu_teksti(rivit: int) -> String:
+	return "… ja vielä %d riviä, ei mahdu tähän" % rivit
+
+
+## Vasemman sivun kohdat [teksti, koko, väri].
+func _left_entries() -> Array:
+	var entries: Array = [["Rahaa %s mk" % _info.get("money", "0,00"), 22, RED]]
 	for l in _info.get("lines", []):
 		entries.append([str(l), 19, INK])
 	var list: Array = _info.get("list", [])
@@ -152,11 +203,11 @@ func _draw_left() -> void:
 		entries.append([str(_info.get("list_title", "Kauppalista")) + ":", 20, RED])
 		for l in list:
 			entries.append([str(l), 19, INK])
-	var stashes: Array = _info.get("stashes", [])
-	if not stashes.is_empty():
-		entries.append(["", 19, INK])
-		entries.append(["Jemmat:", 20, RED])
-		for l in stashes:
+	# Santun lisähommat (main.gd inventory_info, vapaat pihahommat): oma punainen otsikko listan alla.
+	var lisa: Array = _info.get("lisa_list", [])
+	if not lisa.is_empty():
+		entries.append([str(_info.get("lisa_title", "Lisähommat")) + ":", 20, RED])
+		for l in lisa:
 			entries.append([str(l), 19, INK])
 	var tasks: Array = _info.get("tasks", [])
 	if not tasks.is_empty():
@@ -164,22 +215,151 @@ func _draw_left() -> void:
 		entries.append(["Tehtävät", 20, RED])
 		for t in tasks:
 			entries.append([("✔ " if t[1] else "• ") + t[0], 19, GREEN if t[1] else INK])
+	return entries
+
+
+## Fonttikoko tiivistetylle riville: pienenee rivikorkeuden mukana, enintään 15 %.
+func _fs(base: int, rh: float) -> int:
+	return roundi(base * clampf(rh / 30.0, 0.85, 1.0))
+
+
+## Vasemman sivun rivitys: {rh, rows, max_rows}. Rivikorkeus on 30 px, mutta jos kohdat eivät mahdu (Santun pitkä
+## hommalista lisähommineen, arvostelut ja hermot), rivit tiivistetään (vähintään 22 px), ettei loppu katkea
+## näkymättömiin. Jos sivu täyttyy silti, viimeinen rivi kertoo, montako riviä jäi pois (_draw_left). Testit
+## (tools/testit/vapaat_kuvat.gd) tarkistavat, että tavalliset sisällöt mahtuvat: rows <= max_rows.
+func left_layout(entries: Array = []) -> Dictionary:
+	if entries.is_empty():
+		entries = _left_entries()
 	var pg := MG.notebook_page(_book, false)
-	var max_rows := int((pg.size.y - 60.0) / 30.0)
+	var tila := pg.size.y - 60.0
+	var rh := 30.0
+	var rows := _left_rows(entries, rh)
+	for i in 4:
+		var fit := tila / float(maxi(rows, 1))
+		if fit >= rh or rh <= 22.0:
+			break
+		rh = maxf(22.0, floorf(fit * 10.0) / 10.0)
+		rows = _left_rows(entries, rh)
+	return {"rh": rh, "rows": rows, "max_rows": int(tila / rh)}
+
+
+## Rivien määrä rivikorkeudella rh (polaroidin vieressä kapeampi kuten _draw_left).
+func _left_rows(entries: Array, rh: float) -> int:
+	var kohdat := _left_kohdat(entries, rh)
+	return 0 if kohdat.is_empty() else int(kohdat[-1].rivi) + (kohdat[-1].rivit as Array).size()
+
+
+## Vasemman sivun kohtien paikat: {kohta, rivi (ensimmäinen rivi), x, rivit (rivitetty teksti)}. Polaroidin vieressä teksti on
+## kapeampi. Otsikko (punainen), jonka ensimmäinen kohta jäisi vasta kuvan alle, siirtyy sinne kohtiensa kanssa (V-344).
+func _left_kohdat(entries: Array, rh: float) -> Array:
+	var port := _portrait_rect()
+	var pg := MG.notebook_page(_book, false)
+	var alla := ceili((port.end.y - pg.position.y) / rh)  # ensimmäinen rivi kuvan alla
+	var out := []
 	var row := 0
-	for e in entries:
-		var y0 := pg.position.y + 52.0 + row * 30.0
+	for i in entries.size():
+		var e: Array = entries[i]
 		var x := pg.position.x + 54.0
-		if y0 < port.end.y + 52.0:
-			x = port.end.x + 40.0  # polaroidin vieressä kapeampi
-		var lines := _wrap(e[0], pg.end.x - 16.0 - x, e[1]) if e[0] != "" else [""]
-		for l in lines:
-			if row >= max_rows:
-				return
-			y0 = pg.position.y + 52.0 + row * 30.0
-			draw_string(_hand, Vector2(x if y0 >= port.end.y + 52.0 else maxf(x, port.end.x + 40.0), y0 + 21.0), l,
-				HORIZONTAL_ALIGNMENT_LEFT, pg.end.x - 16.0 - x, e[1], e[2])
-			row += 1
+		if row < alla:
+			var ots: bool = i > 0 and e[2] == RED and e[0] != "" and i + 1 < entries.size()
+			if ots and row + _wrap(e[0], pg.end.x - 16.0 - port.end.x - 40.0, _fs(e[1], rh)).size() >= alla:
+				row = alla
+			else:
+				x = port.end.x + 40.0
+		var rivit: Array = [""]
+		if e[0] != "":
+			rivit = Array(_wrap(e[0], pg.end.x - 16.0 - x, _fs(e[1], rh)))
+		out.append({"kohta": e, "rivi": row, "x": x, "rivit": rivit})
+		row += rivit.size()
+	return out
+
+
+## Kasettikotelo auki tai takaisin taskuihin. Kotelon ollessa auki Walkman soi, vaikka peli on tauolla: biisin kuulee heti.
+func avaa_kotelo(on: bool) -> void:
+	_kotelo = on
+	_hover = -1
+	if game != null and game.headphones != null:
+		game.headphones.kuuntelu = on
+	queue_redraw()
+
+
+## Kotelosivun paikat: soitin ylhäällä, kasetit kahdessa palstassa ja paluu alhaalla.
+func kotelo_paikat() -> Dictionary:
+	var pg := MG.notebook_page(MG.notebook_rect(size), true)
+	var x := pg.position.x + 54.0
+	var w := pg.size.x - 70.0
+	var y0 := pg.position.y + 182.0
+	var alas := pg.end.y - 40.0
+	var n: int = game.headphones.lista.size()
+	var riveja := maxi(1, ceili(n / 2.0))
+	var rh := minf(34.0, (alas - y0) / riveja)
+	var out: Array[Rect2] = []
+	for i in n:
+		out.append(Rect2(Vector2(x + floorf(i / float(riveja)) * (w / 2.0 + 3.0), y0 + (i % riveja) * rh), Vector2(w / 2.0 - 3.0, rh - 3.0)))
+	return {"kasetit": out, "soitin": Rect2(Vector2(x, pg.position.y + 84.0), Vector2(150.0, 88.0)),
+		"takaisin": Rect2(Vector2(x, pg.end.y - 36.0), Vector2(230.0, 28.0))}
+
+
+func _kotelo_klikkaus(m: Vector2) -> void:
+	var k := kotelo_paikat()
+	var hp: Node = game.headphones
+	if (k.takaisin as Rect2).has_point(m):
+		Sfx.nappi("valinta")
+		avaa_kotelo(false)
+		return
+	if (k.soitin as Rect2).has_point(m):
+		Sfx.nappi("valinta")
+		hp.toggle()
+	for i in k.kasetit.size():
+		if (k.kasetit[i] as Rect2).has_point(m):
+			Sfx.nappi("valinta")
+			hp.vaihda(i)
+	queue_redraw()
+
+
+## Kasettikotelo oikealla sivulla: Walkman kasetteineen, sen vieressä biisi, alla kaikki kasetit etiketteineen.
+func _draw_kotelo() -> void:
+	var pg := MG.notebook_page(_book, true)
+	var k := kotelo_paikat()
+	_kasetit = k.kasetit
+	var hp: Node = game.headphones
+	var x := pg.position.x + 54.0
+	draw_string(_hand, Vector2(x, pg.position.y + 73.0), "Kasettikotelo, %d kasettia" % hp.lista.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, RED)
+	var s: Rect2 = k.soitin
+	MG.box(self, s, Color(0.16, 0.27, 0.5), 9, 5, MG.OUTLINE, 2)
+	MG.grad_rect(self, Rect2(s.position + Vector2(5, 4), Vector2(s.size.x - 10, 13)), Color(0.82, 0.84, 0.87), Color(0.6, 0.62, 0.66))
+	draw_string(ThemeDB.fallback_font, s.position + Vector2(9, 14.5), "WALKMAN", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.12, 0.16, 0.3))
+	draw_circle(s.position + Vector2(s.size.x - 12, 10), 2.5, Color(1.0, 0.25, 0.2) if hp.on else Color(0.35, 0.1, 0.1))
+	var ikkuna := Rect2(s.position + Vector2(21, 23), Vector2(108, 58))
+	draw_rect(ikkuna.grow(3), Color(0.05, 0.07, 0.12))
+	var nyt: Dictionary = hp.kasetti()
+	var tx := s.end.x + 16.0
+	var tw := pg.end.x - 16.0 - tx
+	if nyt.is_empty():
+		draw_string(_hand, Vector2(tx, s.position.y + 24.0), "Soitin on tyhjä.", HORIZONTAL_ALIGNMENT_LEFT, tw, 19, INK)
+		draw_string(_hand, Vector2(tx, s.position.y + 50.0), "Valitse kasetti.", HORIZONTAL_ALIGNMENT_LEFT, tw, 19, INK)
+	else:
+		MG.kasetti(self, ikkuna, nyt.nimi, nyt.vari, _t * 2.4, _hand)
+		var y := s.position.y + 20.0
+		for l: String in _wrap(nyt.nimi, tw, 20).slice(0, 2):
+			draw_string(_hand, Vector2(tx, y), l, HORIZONTAL_ALIGNMENT_LEFT, tw, 20, RED)
+			y += 23.0
+		draw_string(_hand, Vector2(tx, y), nyt.esittaja, HORIZONTAL_ALIGNMENT_LEFT, tw, 16, INK)
+		draw_string(_hand, Vector2(tx, s.end.y - 2.0), "Soi. Klikkaa soitinta: seis" if hp.on else "Seis. Klikkaa soitinta: soita", HORIZONTAL_ALIGNMENT_LEFT, tw, 16, GREEN)
+	for i in _kasetit.size():
+		var r := _kasetit[i]
+		var kas: Dictionary = hp.lista[i]
+		var valittu: bool = i == hp._idx
+		draw_colored_polygon(_round_poly(r, 5.0), Color(1.0, 0.92, 0.45, 0.75) if i == _hover else (Color(0.85, 0.93, 0.75) if valittu else SLOT_PAPER))
+		var h := r.size.y - 4.0
+		MG.kasetti(self, Rect2(r.position + Vector2(3, 2), Vector2(h * 1.6, h)), "", kas.vari)
+		var fs := 16
+		var lev := r.size.x - h * 1.6 - 12.0
+		while fs > 10 and _hand.get_string_size(kas.nimi, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > lev:
+			fs -= 1
+		draw_string(_hand, r.position + Vector2(h * 1.6 + 9.0, r.size.y / 2.0 + fs * 0.35), kas.nimi, HORIZONTAL_ALIGNMENT_LEFT, lev, fs, GREEN if valittu else INK)
+	var tk: Rect2 = k.takaisin
+	draw_string(_hand, tk.position + Vector2(0, 20), "← Takaisin reppuun", HORIZONTAL_ALIGNMENT_LEFT, tk.size.x, 19, GREEN)
 
 
 ## Oikea sivu: taskut ruudukossa ja hiiren alla olevan tavaran selitys käsialalla ruudukon alla.
@@ -392,6 +572,19 @@ static func _outline(img: Image) -> void:
 
 static func _paint(img: Image, id: String, tint: Color) -> void:
 	match id:
+		"walkman":  # sinihopeinen soitin, ikkunassa kasetin kelat, oranssit kuulokkeet ja johto
+			_r(img, 3, 0, 8, 1, Color(0.7, 0.72, 0.75))
+			_r(img, 2, 1, 1, 2, Color(0.7, 0.72, 0.75))
+			_r(img, 11, 1, 1, 2, Color(0.7, 0.72, 0.75))
+			_r(img, 1, 2, 3, 3, Color(0.95, 0.45, 0.12))
+			_r(img, 10, 2, 3, 3, Color(0.95, 0.45, 0.12))
+			_r(img, 13, 3, 1, 4, Color(0.12, 0.12, 0.14))
+			_r(img, 3, 6, 11, 9, Color(0.16, 0.27, 0.5))
+			_r(img, 3, 6, 11, 2, Color(0.8, 0.82, 0.86))
+			_r(img, 5, 9, 7, 4, Color(0.08, 0.09, 0.12))
+			_r(img, 6, 10, 2, 2, Color(0.92, 0.92, 0.88))
+			_r(img, 9, 10, 2, 2, Color(0.92, 0.92, 0.88))
+			_r(img, 12, 13, 1, 1, Color(1.0, 0.3, 0.2))
 		"kuulokkeet":  # Valcon kuulokkeet: musta panta ja punaiset kupit
 			_r(img, 4, 2, 8, 1, Color(0.12, 0.12, 0.14))
 			_r(img, 3, 3, 1, 2, Color(0.12, 0.12, 0.14))
@@ -420,6 +613,27 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			_r(img, 6, 6, 4, 1, Color(0.92, 0.78, 0.35))
 			_r(img, 5, 9, 6, 2, Color(0.92, 0.78, 0.35))
 			_r(img, 3, 12, 2, 2, Color(0.98, 0.98, 0.95))
+		"tt_kortti":  # Titty Twisterin kanta-asiakaskortti: pinkki kortti, käärme kiemurana ja punainen huulijälki
+			_r(img, 1, 3, 14, 10, Color(0.55, 0.05, 0.25))
+			_r(img, 2, 4, 12, 8, Color(0.95, 0.35, 0.6))
+			_r(img, 2, 4, 12, 1, Color(1.0, 0.6, 0.78))
+			_r(img, 3, 6, 4, 1, Color(0.98, 0.94, 0.8))
+			_r(img, 3, 7, 1, 2, Color(0.98, 0.94, 0.8))
+			_r(img, 3, 9, 4, 1, Color(0.98, 0.94, 0.8))
+			_r(img, 6, 8, 1, 1, Color(0.98, 0.94, 0.8))
+			_r(img, 9, 7, 2, 1, Color(0.8, 0.02, 0.08))
+			_r(img, 12, 7, 1, 1, Color(0.8, 0.02, 0.08))
+			_r(img, 8, 8, 6, 1, Color(0.8, 0.02, 0.08))
+			_r(img, 9, 9, 4, 1, Color(0.65, 0.0, 0.06))
+		"lappu":  # Santun heippalappu: keltainen muistilappu, teippi ja ruskeat kynärivit (note.gd)
+			_r(img, 2, 3, 12, 12, Color(1.0, 0.93, 0.5))
+			_r(img, 2, 14, 12, 1, Color(0.85, 0.75, 0.32))
+			_r(img, 13, 3, 1, 12, Color(0.88, 0.78, 0.36))
+			_r(img, 6, 1, 4, 3, Color(0.93, 0.93, 0.88, 0.85))
+			_r(img, 4, 5, 5, 1, Color(0.16, 0.18, 0.42))
+			for k in 3:
+				_r(img, 4, 8 + k * 2, 8 - k * 2, 1, Color(0.5, 0.26, 0.08))
+			_r(img, 8, 13, 4, 1, Color(0.16, 0.18, 0.42))
 		"esite":  # työvoimatoimiston kurssiesite: taitettu valkoinen paperi, sininen otsake ja pieni näyttöpääte
 			_r(img, 3, 2, 10, 13, Color(0.96, 0.96, 0.93))
 			_r(img, 8, 2, 1, 13, Color(0.8, 0.8, 0.76))
@@ -629,6 +843,17 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			_r(img, 4, 5, 8, 3, Color(0.95, 0.95, 0.9))
 			_c(img, 6, 10, 1.3, Color(0.7, 0.7, 0.7))
 			_c(img, 10, 10, 1.3, Color(0.7, 0.7, 0.7))
+		"paketti":  # kuriirin paketti (rikos/kuriiri.gd): ruskea voimapaperi, jeesusteippi ristiin, ei osoitetta
+			var kraft := Color(0.66, 0.48, 0.3)
+			_r(img, 2, 4, 12, 10, kraft)
+			_r(img, 2, 4, 12, 1, kraft.lightened(0.2))  # yläreunan valo
+			_r(img, 2, 13, 12, 1, kraft.darkened(0.25))
+			_r(img, 3, 6, 1, 6, kraft.darkened(0.12))  # paperin taite
+			_r(img, 7, 4, 2, 10, Color(0.72, 0.72, 0.7))  # teippi pystyyn
+			_r(img, 2, 8, 12, 2, Color(0.72, 0.72, 0.7))  # ja vaakaan
+			_r(img, 7, 4, 1, 10, Color(0.84, 0.84, 0.82))
+			_r(img, 2, 8, 12, 1, Color(0.84, 0.84, 0.82))
+			_r(img, 10, 11, 3, 1, Color(0.25, 0.18, 0.1))  # tussilla raapustettu numero
 		"spray":
 			_r(img, 5, 4, 6, 11, Color(0.86, 0.87, 0.9))
 			_r(img, 5, 7, 6, 5, Color(0.95, 0.25, 0.65))
@@ -662,6 +887,30 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			for c in [Vector2(5.5, 8.5), Vector2(10.5, 8.5), Vector2(8, 12), Vector2(4.5, 12.5), Vector2(11.5, 12.5)]:
 				_c(img, c.x, c.y, 2.2, bc)
 				_r(img, int(c.x) - 1, int(c.y) - 1, 1, 1, bc.lightened(0.5))
+		"hilla":  # kerrannaismarja kahden lehden päällä
+			_r(img, 7, 11, 2, 4, Color(0.5, 0.35, 0.18))
+			_c(img, 4, 11, 2.6, Color(0.35, 0.5, 0.2))
+			_c(img, 12, 11, 2.6, Color(0.4, 0.55, 0.22))
+			for c in [Vector2(5.5, 7), Vector2(10.5, 7), Vector2(8, 8.5), Vector2(6.5, 4.5), Vector2(9.5, 4.5), Vector2(8, 3)]:
+				_c(img, c.x, c.y, 2.0, Color(1.0, 0.56, 0.1))
+				_r(img, int(c.x) - 1, int(c.y) - 1, 1, 1, Color(1.0, 0.82, 0.5))
+		"hyttysmyrkky":  # suihkepullo: vihreä pullo, valkoinen korkki ja etiketissä hyttynen
+			_r(img, 4, 5, 8, 10, Color(0.16, 0.5, 0.24))
+			_r(img, 4, 5, 2, 10, Color(0.3, 0.66, 0.38))
+			_r(img, 6, 2, 4, 3, Color(0.93, 0.93, 0.9))
+			_r(img, 10, 2, 2, 1, Color(0.75, 0.75, 0.72))
+			_r(img, 5, 8, 6, 4, Color(0.95, 0.9, 0.5))
+			_r(img, 7, 9, 2, 2, Color(0.15, 0.12, 0.1))
+			_r(img, 6, 9, 1, 1, Color(0.4, 0.36, 0.3))
+			_r(img, 9, 9, 1, 1, Color(0.4, 0.36, 0.3))
+		"marjapoimuri":  # punainen kouru, musta kahva ja piikit
+			_r(img, 4, 2, 8, 2, Color(0.13, 0.13, 0.14))
+			_r(img, 5, 4, 1, 2, Color(0.6, 0.08, 0.06))
+			_r(img, 10, 4, 1, 2, Color(0.6, 0.08, 0.06))
+			_r(img, 3, 6, 10, 5, Color(0.8, 0.1, 0.08))
+			_r(img, 3, 6, 10, 1, Color(0.95, 0.35, 0.3))
+			for x in [3, 5, 7, 9, 11]:
+				_r(img, x, 11, 1, 4, Color(0.8, 0.81, 0.82))
 		"kantarelli":
 			_r(img, 7, 9, 3, 5, Color(0.95, 0.72, 0.2))
 			_r(img, 3, 5, 10, 2, Color(0.98, 0.68, 0.12))
@@ -673,6 +922,15 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			_r(img, 2, 8, 13, 8, Color(0, 0, 0, 0))
 			_r(img, 6, 8, 5, 6, Color(0.92, 0.88, 0.78))
 			_r(img, 5, 3, 2, 1, Color(0.65, 0.42, 0.22))
+		"sienipannu":
+			# Valurautapannu varrellisena, paistetut sienet (kantarellit ja tatit) erillisinä paloina voissa.
+			_r(img, 11, 8, 5, 2, Color(0.1, 0.1, 0.11))
+			_c(img, 7, 9, 6.2, Color(0.14, 0.14, 0.15))
+			_c(img, 7, 9, 4.9, Color(0.36, 0.3, 0.2))
+			for d in [Vector2i(4, 6), Vector2i(8, 5), Vector2i(4, 10), Vector2i(8, 10), Vector2i(6, 8)]:
+				_r(img, d.x, d.y, 2, 2, Color(0.93, 0.6, 0.14))
+				_r(img, d.x, d.y, 1, 1, Color(1.0, 0.8, 0.35))
+			_r(img, 10, 7, 1, 2, Color(0.55, 0.36, 0.18))
 		"kala", "savukala", "karrella":
 			var fc := Color(0.45, 0.55, 0.45)
 			if id == "savukala":

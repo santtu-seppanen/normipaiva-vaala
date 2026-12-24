@@ -1,6 +1,6 @@
 extends CharacterBody3D
 ## K-Marketin kauppias juoksukaljojen perässä (main.gd _start_shop_chase). Seisoo ensin ovella huutamassa (delay:
-## etumatka, jolla taksille ehtii juuri ja juuri), sitten juoksee pelaajan perään nopeammin kuin pyörä kulkee.
+## etumatka sekunteina; taksipakoa ei enää ole), sitten juoksee pelaajan perään nopeammin kuin pyörä kulkee.
 ## Kiinni saatuaan aloittaa tappelun (caught); tappelussa nyrkit ja potkut eivät tehoa, vain kaljojen heitto.
 
 const B := preload("res://scripts/build.gd")
@@ -16,7 +16,7 @@ const RUN_LINES := ["Mää oon juossu Raahen maratonin!", "Seis tai tulee kung f
 signal caught(direction: Vector3)
 
 var target_fn: Callable  # palauttaa pelaajan solmun
-var ground_fn: Callable  # (x, z) -> y maailmassa; oletuksena Vaalan maasto (Vaalassa Vaalan maasto)
+var ground_fn: Callable  # (x, z) -> y maailmassa; main.gd antaa Vaalan maaston, oletuksena Terrain.h
 var delay := 3.0  # etumatka sekunteina
 var mode := "wait"  # wait, chase, done
 

@@ -11,7 +11,7 @@ signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
-const FishGame := preload("res://scripts/fish_game.gd")
+const Soutuvene := preload("res://scripts/soutuvene.gd")
 
 const MAX_SPEED := 2.8
 const ROW_ACCEL := 1.7
@@ -20,11 +20,12 @@ const TURN := 0.85
 const NETS := 3
 const NET_LEN := 12.0       # verkon pituus pelissä (oikea muikkuverkko 30–60 m; lyhennetty)
 const PULL := 0.42          # yhden vedon matka
+const VETO_LIUKU := 11.0     # 1/s: veto näkyy noin neljännessekunnin liukuna (oli 42 cm:n hyppy yhdessä ruudussa)
 const U_GUN := 1.9          # verkon matka vedestä laidan yli (polun pituus)
 const MUIKKU_KG := 0.025
 const AHVEN_KG := 0.15
-const PRICE_KG := 3.4       # € / kg Aarnelle (n. 20 mk/kg, arvio)
-const BOAT_HW := 0.62       # laidan puoliväli (fish_game.build_boat)
+const PRICE_KG := 3.4       # mk / kg Aarnelle (90-luvulla n. 20 mk/kg, arvio; pelin hintataso on euroajan)
+const BOAT_HW := 0.64       # laidan puoliväli (soutuvene.gd)
 const START_SLIDE := 1.2
 
 var vaala: Object
@@ -49,6 +50,7 @@ var _state := "row"          # row | lift | dock | end
 var _nets: Array = []        # {a, b, dir, buoys: [Node3D, Node3D], floats: [[Node3D, f]], fish: [{f, kind, node}], snag, done}
 var _cur := -1
 var _s := 0.0                # nostettu matka nykyisessä verkossa
+var _s_nak := 0.0            # sama ruudulla: vene, verkko ja kamera liukuvat vedon perässä, eivät hyppää
 var _last_hand := 0          # -1 vasen, 1 oikea, 0 ei vielä
 var _hand_t := 0.0           # käden vedon animaatio 0..1
 var _hand_side := 1
@@ -91,12 +93,11 @@ func _ready() -> void:
 	_net_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_boat = Node3D.new()
 	add_child(_boat)
-	_oars = FishGame.build_boat(_boat)
+	_oars = Soutuvene.rakenna(_boat)
 	_build_box()
 	_me = Looks.make(_boat, Looks.player())
 	Looks.add_cap(_me)
-	_me.play("Sitting_Idle", 0.0)
-	_me.position = Vector3(0, 0.05, 0.25)
+	Soutuvene.istu(_me)
 	_yaw = start.basis.get_euler().y
 	_pos = start.origin
 	_pos.y = _wy(_pos.x, _pos.z)
@@ -105,7 +106,7 @@ func _ready() -> void:
 	_net_strip.material_override = _net_mat
 	_net_strip.visible = false
 	_boat.add_child(_net_strip)
-	_pile = B.mesh(_boat, B.sphere(0.5, 10), Vector3(0.22, -0.06, 0.45), Color(0.82, 0.8, 0.72))
+	_pile = B.mesh(_boat, B.sphere(0.5, 10), Vector3(0.22, -0.05, 0.45), Color(0.82, 0.8, 0.72))
 	_pile.material_override = _net_mat
 	_pile.scale = Vector3.ZERO
 	_drip = CPUParticles3D.new()
@@ -319,7 +320,7 @@ func _net_texture() -> ImageTexture:
 ## Kalalaatikko perätuhdon takana: puulaatikko, jäämurskaa pohjalla.
 func _build_box() -> void:
 	var wood := Color(0.55, 0.38, 0.22)
-	var at := Vector3(-0.15, -0.02, 1.15)
+	var at := Vector3(-0.15, Soutuvene.LATTIA + 0.022, 0.98)  # soutu- ja perätuhdon välissä
 	B.mesh(_boat, B.boxm(Vector3(0.6, 0.04, 0.42)), at, wood.darkened(0.2))
 	for s in [-1.0, 1.0]:
 		B.mesh(_boat, B.boxm(Vector3(0.6, 0.2, 0.03)), at + Vector3(0, 0.1, s * 0.2), wood)
@@ -435,22 +436,14 @@ func _row(delta: float) -> void:
 		_speed = -_speed * 0.3
 	_pos.y = _wy(_pos.x, _pos.z)
 	var rowing := absf(fwd_in) > 0.1 or absf(turn_in) > 0.1
+	var vetoja := floorf(_row_t)
 	if rowing:
-		_row_t += delta * 2.4
-	for i in _oars.size():
-		var s := -1.0 if i == 0 else 1.0
-		var pull := sin(_row_t * TAU / 2.4)
-		var active := rowing and (absf(turn_in) < 0.1 or (turn_in > 0.0) == (s > 0.0) or absf(fwd_in) > 0.1)
-		_oars[i].rotation.y = s * (pull * 0.5 if active else 0.1)
-		_oars[i].rotation.z = s * (0.12 * maxf(pull, 0.0) if active else 0.0)
-	if rowing and fmod(_row_t, 2.4) < delta * 2.4:
-		Sfx.play("water", -12.0, randf_range(1.2, 1.5))
-	var inv := _me.transform.affine_inverse()
-	for side in [["_l", -1.0, 0], ["_r", 1.0, 1]]:
-		var pv: Node3D = _oars[side[2]]
-		var grip := pv.position + Vector3(-side[1] * 0.5, -0.1, 0).rotated(Vector3.UP, pv.rotation.y)
-		_me.set_ik("arm" + side[0], "upperarm" + side[0], "lowerarm" + side[0], "hand" + side[0],
-			inv * grip, inv * Vector3(0.6 * side[1], 0.6, 0.2))
+		_row_t += delta * 0.6 * (-1.0 if fwd_in < -0.1 else 1.0)  # 0,6 vetoa sekunnissa; taaksepäin airot kiertävät toisin päin
+	if rowing and floorf(_row_t) != vetoja:
+		Sfx.play("airo", -8.0)
+	Soutuvene.airot(_oars, _row_t, [rowing and (turn_in < 0.1 or absf(fwd_in) > 0.1), rowing and (turn_in > -0.1 or absf(fwd_in) > 0.1)])
+	Soutuvene.istu(_me, 0.5 - 0.5 * cos(_row_t * TAU) if rowing else 0.25)
+	Soutuvene.tartu(_me, _oars)
 	_cam_row(delta)
 	# Lähin nostamaton verkon pää ja laituri.
 	var ni := _near_net()
@@ -512,6 +505,7 @@ func start_lift(i: int) -> void:
 		n.buoys.reverse()
 	_cur = i
 	_s = 0.0
+	_s_nak = 0.0
 	_last_hand = 0
 	_tension = 0.0
 	_snagged = false
@@ -522,8 +516,9 @@ func start_lift(i: int) -> void:
 	_pos = _lift_pos()
 	n.buoys[0].visible = false  # poiju veneeseen
 	Sfx.play("cloth", -6.0, 0.9)
-	_fold_oars(true)
-	_me.position = Vector3(0.12, -0.02, 0.3)
+	Soutuvene.taita(_oars, true, true)  # airot vasemmalle laidalle, verkko nousee oikealta
+	Soutuvene.irrota(_me)
+	_me.position = Vector3(0.12, Soutuvene.LATTIA, 0.3)
 	_me.rotation.y = B.yaw_to(Vector3(1, 0, -0.25).normalized())
 	_me.play("Crouch_Idle", 0.15)
 	_net_strip.visible = true
@@ -531,20 +526,10 @@ func start_lift(i: int) -> void:
 	_say("Verkko nousee. %s ja %s vuorotellen: vedä käsi kerrallaan." % [Settings.cap("left"), Settings.cap("right")], 3.0)
 
 
-## Airot veneen sisään laitoja pitkin (nosto) tai takaisin hankaimiin (soutu); kuten FishGame.build_boat(folded).
-func _fold_oars(folded: bool) -> void:
-	for o in _oars:
-		var sgn := signf(o.position.x)
-		var oar: Node3D = o.get_child(0)
-		o.position.y = 0.3 if folded else 0.42
-		o.rotation = Vector3(0, -sgn * PI / 2.0, 0) if folded else Vector3.ZERO
-		oar.rotation = Vector3.ZERO if folded else Vector3(0, 0, sgn * 0.35)
-
-
 func _lift_pos() -> Vector3:
 	var n: Dictionary = _nets[_cur]
 	var side: Vector3 = n.dir.cross(Vector3.UP)  # veneen oikea puoli = verkon puoli, kun keula on verkon suuntaan
-	var p: Vector3 = n.a + n.dir * (_s - 0.1) - side * 1.05
+	var p: Vector3 = n.a + n.dir * (_s_nak - 0.1) - side * 1.05
 	p.y = _wy(p.x, p.z)
 	return p
 
@@ -585,8 +570,10 @@ func _lift(delta: float) -> void:
 		if _slack_t <= 0.0 and _snagged:
 			_snagged = false
 			_say("Verkko irtosi pohjasta.", 1.5)
-			Sfx.play("water", -8.0, 0.8)
+			Sfx.play("airo_kova", -6.0)
 	_hand_t = maxf(0.0, _hand_t - delta * 4.0)
+	_s_nak = lerpf(_s_nak, _s, 1.0 - exp(-VETO_LIUKU * delta))
+	_pos = _lift_pos()
 	_update_net_visual()
 	_pose_lift()
 	var at = _fish_at_gunwale()
@@ -642,7 +629,7 @@ func pull(hand: int) -> void:
 			tw.tween_property(nd, "position", from + Vector3(0.5, -0.8, 0), 0.4)
 			tw.tween_callback(nd.queue_free)
 			at.node = null
-		Sfx.play("water", -6.0, 1.6)
+		Sfx.play("airo", -7.0, 1.3)
 		_say("Plumps! %s putosi järveen." % ("Muikku" if at.kind == "muikku" else at.kind.capitalize()), 1.4)
 	var ns := minf(_s + PULL, NET_LEN)
 	if n.snag >= 0.0 and _s < n.snag and ns >= n.snag:
@@ -657,7 +644,6 @@ func pull(hand: int) -> void:
 			ns = f.f
 			break
 	_s = ns
-	_pos = _lift_pos()
 	Sfx.play("cloth", -9.0, randf_range(0.8, 1.1))
 	_drip.position = _path(U_GUN * 0.55)
 	_drip.restart()
@@ -687,7 +673,7 @@ func pick() -> void:
 		"kiiski":
 			_r.kiisket += 1
 			_say("Kiiski! Piikit sormiin ja limaa joka paikkaan.", 1.6)
-	Sfx.play("pickup", -6.0, randf_range(1.2, 1.5))
+	Sfx.nappi("poiminta", -2.0, randf_range(0.95, 1.1))
 	if at.node != null:
 		var nd: Node3D = at.node
 		at.node = null
@@ -709,7 +695,6 @@ func loosen() -> void:
 	_slack_t = 0.8
 	_tension = 0.0
 	_s = maxf(0.0, _s - 0.2)
-	_pos = _lift_pos()
 	Sfx.play("cloth", -10.0, 0.7)
 
 
@@ -726,7 +711,7 @@ func _tear() -> void:
 			if f.node != null:
 				f.node.queue_free()
 				f.node = null
-	Sfx.play("lose", -8.0)
+	Sfx.palaute("virhe")
 	_say("Ritsch! Verkko repesi, ja muikut karkasivat reiästä. Aarne ei tykkää.", 2.4)
 
 
@@ -741,13 +726,11 @@ func _net_done() -> void:
 	_net_strip.visible = false
 	for fo in _strip_floats:
 		fo.visible = false
-	_fold_oars(false)
+	Soutuvene.taita(_oars, false)
 	_state = "row"
 	_cur = -1
-	_me.position = Vector3(0, 0.05, 0.25)
-	_me.rotation.y = 0.0
-	_me.play("Sitting_Idle", 0.15)
-	Sfx.play("win_small", -6.0)
+	Soutuvene.istu(_me)
+	Sfx.palaute("onnistuminen")
 	_say("Verkko nostettu. %s" % ("Seuraavan verkon lippu näkyy järvellä." if _r.nets < _nets.size() else "Kaikki verkot veneessä: takaisin laituriin."), 3.0)
 
 
@@ -766,8 +749,8 @@ func _update_net_visual() -> void:
 		var p0 := _path(u0)
 		var p1 := _path(u1)
 		var w0 := Vector3(0, 0, half).rotated(Vector3.UP, 0.0)
-		for q in [[p0 - w0, Vector2(0, (u0 + _s) * 2.0)], [p1 - w0, Vector2(0, (u1 + _s) * 2.0)], [p1 + w0, Vector2(1, (u1 + _s) * 2.0)],
-				[p0 - w0, Vector2(0, (u0 + _s) * 2.0)], [p1 + w0, Vector2(1, (u1 + _s) * 2.0)], [p0 + w0, Vector2(1, (u0 + _s) * 2.0)]]:
+		for q in [[p0 - w0, Vector2(0, (u0 + _s_nak) * 2.0)], [p1 - w0, Vector2(0, (u1 + _s_nak) * 2.0)], [p1 + w0, Vector2(1, (u1 + _s_nak) * 2.0)],
+				[p0 - w0, Vector2(0, (u0 + _s_nak) * 2.0)], [p1 + w0, Vector2(1, (u1 + _s_nak) * 2.0)], [p0 + w0, Vector2(1, (u0 + _s_nak) * 2.0)]]:
 			am.surface_set_uv(q[1])
 			am.surface_add_vertex(q[0])
 	# Laidalta kasaan.
@@ -785,7 +768,7 @@ func _update_net_visual() -> void:
 			var fo := B.mesh(_boat, B.cyl(0.045, 0.045, 0.11, 8), Vector3.ZERO, Color(0.95, 0.55, 0.15), Vector3(90, 0, 0))
 			_strip_floats.append(fo)
 	for i in _strip_floats.size():
-		var fu := fmod(_s + i * 0.7, 0.7 * _strip_floats.size())
+		var fu := fmod(_s_nak + i * 0.7, 0.7 * _strip_floats.size())
 		var fo: Node3D = _strip_floats[i]
 		fo.visible = fu <= U_GUN + 0.3
 		fo.position = _path(minf(fu, U_GUN)) + Vector3(0, 0.03, -half) if fu <= U_GUN else _path(U_GUN).lerp(Vector3(0.3, 0.05, 0.4), (fu - U_GUN) / 0.3) + Vector3(0, 0.03, -half)
@@ -798,7 +781,7 @@ func _update_net_visual() -> void:
 	for f in n.fish:
 		if f.state != "net":
 			continue
-		var u: float = U_GUN - (f.f - _s)
+		var u: float = U_GUN - (f.f - _s_nak)
 		if u < -0.1:
 			continue
 		if f.node == null:

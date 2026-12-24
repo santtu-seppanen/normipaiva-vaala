@@ -15,14 +15,16 @@ extends "res://scripts/rikos/osa.gd"
 ## suuntaan, perät kohti liiketaloa, porukka perien takana.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Ote := preload("res://scripts/ote.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const TrafficCar := preload("res://scripts/traffic_car.gd")
 const Headphones := preload("res://scripts/headphones.gd")
 
 const AUKI := Vector2(18 * 60, 0)  # 18–24 (loppu ennen alkua = puoleenyöhön)
 const VIIKONLOPPU := [4, 5]  # pe ja la: enemmän autoja kierroksella
-const KASSI_HINTA := 19.9  # kymppikassi keskiolutta (kutonen 12,90 €, BEER_PRICE)
+const KASSI_HINTA := 19.9  # kymppikassi keskiolutta (kutonen 12,90 mk, BEER_PRICE)
 const KASSI_RAHAT := 20.0  # porukka antaa kaksikymppisen
 const PALKKA_PULLOT := 2
 const KYYTI_MIN := 40.0
@@ -48,7 +50,7 @@ const RISTEILIJAT := [
 ]
 
 ## Porukka: 90-luvun nuoriso (tuulipuvut, farkut, jakkupuku-takit, lippikset), keksityt nimet. Jarno on johtaja.
-const JARNO := {"shirt": Color(0.1, 0.1, 0.12), "pants": Color(0.22, 0.3, 0.5), "jeans": true, "shoes": Color(0.92, 0.92, 0.9),
+const JARNO := {"kuka": "jarno", "shirt": Color(0.1, 0.1, 0.12), "pants": Color(0.22, 0.3, 0.5), "jeans": true, "shoes": Color(0.92, 0.92, 0.9),
 	"shoe": "lenkkari", "hair": "Hair_SimpleParted", "hair_color": Color(0.32, 0.22, 0.12), "height": 1.78, "bulk": -0.6}
 const PORUKKA := [
 	{"model": "female", "shirt": Color(0.85, 0.2, 0.5), "pants": Color(0.12, 0.12, 0.15), "shoes": Color(0.95, 0.95, 0.95), "shoe": "lenkkari",
@@ -122,6 +124,8 @@ var _kyyti_auto: Node3D  # testin lähikuvat
 var _on := false
 var _on_kierros := false
 var _on_vkl := false
+var _kam_suunta := Quaternion.IDENTITY  # kyydin kameran pehmennetty suunta ja korkeus
+var _kam_y := 0.0
 var _deck: Array = []
 var _last := -1
 
@@ -174,7 +178,7 @@ func _rakenna() -> void:
 		if LIPPIS[i]:
 			Looks.add_cap(ch)
 		if PULLO[i]:
-			ch.attach("hand_r", _pullo(), Vector3(0, -0.06, 0.02))
+			Ote.hold(ch, "_r", _pullo(i), 0.033, Juomat.ote("pullo"), {"pysty": 1.0})  # sylinteriote, pullo pystyssä
 		_porukka.append(ch)
 	_kupla = B.bubble(_porukka[0], Vector3(0, 2.1, 0))
 	# Musiikki Volvon takahyllyltä: kauas kuuluu vain basso (vaimennuksen alipäästö), lähellä koko biisi.
@@ -238,16 +242,9 @@ func _kohde() -> Node3D:
 	return _k.walker if _k.walker != null and _k.walker.visible else null
 
 
-## Ruskea olutpullo (0,33 l) käteen: lieriö, olkapää, kaula ja kultainen korkki, keltainen etiketti.
-func _pullo() -> Node3D:
-	var n := Node3D.new()
-	var brown := Color(0.32, 0.17, 0.05)
-	B.mesh(n, B.cyl(0.031, 0.031, 0.13, 12), Vector3(0, -0.02, 0), brown)
-	B.mesh(n, B.cyl(0.014, 0.031, 0.04, 12), Vector3(0, 0.065, 0), brown)
-	B.mesh(n, B.cyl(0.013, 0.013, 0.05, 10), Vector3(0, 0.11, 0), brown)
-	B.mesh(n, B.cyl(0.015, 0.015, 0.008, 10), Vector3(0, 0.138, 0), Color(0.85, 0.7, 0.2))
-	B.mesh(n, B.cyl(0.0315, 0.0315, 0.06, 12), Vector3(0, -0.02, 0), Color(0.95, 0.85, 0.3))
-	return n
+## Avattu olutpullo (0,33 l) käteen, jokaisella omaa merkkiään.
+func _pullo(i: int) -> Node3D:
+	return Juomat.tee("pullo:" + ["lapin_kuuma", "koffi", "kontio", "karjula"][i % 4], {"auki": true, "taso": 0.8 - 0.2 * (i % 3)})
 
 
 ## Oma väylä basson mittaukseen (spektrianalysaattori): kaiuttimien kartiot pumppaavat soivan biisin bassoa.
@@ -370,7 +367,7 @@ func hello(who: String) -> String:
 func options(who: String, o: Array) -> void:
 	if who == "pk_kassa":
 		var on: bool = game.is_open("kauppa30")
-		o.append(game._opt("pk_osta_kassi", "Kymppikassi keskiolutta (%s €)" % game._eur(KASSI_HINTA),
+		o.append(game._opt("pk_osta_kassi", "Kymppikassi keskiolutta (%s mk)" % game._eur(KASSI_HINTA),
 			on and not kassi and game.money >= KASSI_HINTA,
 			"kassi on jo kädessä" if kassi else ("kauppa sulkeutuu" if not on else "rahat ei riitä"), rahat))
 		return
@@ -396,9 +393,9 @@ func choose(id: String) -> bool:
 				game._talk_box.reply(PYYNTO_KIINNI, game._talk_options(), "Kauppa on auki 9–21.")
 			else:
 				rahat = true
-				game.money += KASSI_RAHAT
+				game.money += KASSI_RAHAT  # ei ansio: ostoon annettu raha
 				Sfx.play("coin", -6.0)
-				game._talk_box.reply(PYYNTO, game._talk_options(), "Jarno antoi %s €. Rahaa %s €. Kauppa: Kauppakatu 30, ovi parkin puolella." % [
+				game._talk_box.reply(PYYNTO, game._talk_options(), "Jarno antoi %s mk. Rahaa %s mk. Kauppa: Kauppakatu 30, ovi parkin puolella." % [
 					game._eur(KASSI_RAHAT), game._eur(game.money)])
 		"pk_anna":
 			kassi = false
@@ -407,7 +404,7 @@ func choose(id: String) -> bool:
 			game.beers += PALKKA_PULLOT
 			game.tilat.add("moraali", 0.1)
 			game.tilat.first("pilluralli_kassi", 0.3)
-			Sfx.play("pickup", -4.0)
+			Sfx.nappi("poiminta")
 			if game.kajaani != null:
 				game.kajaani.walker.set_carrying(false)
 			game._talk_box.reply(KIITOS, game._talk_options(), "Palkka: %d pulloa olutta (kannossa %d). T juo." % [PALKKA_PULLOT, game.beers])
@@ -416,15 +413,15 @@ func choose(id: String) -> bool:
 			kyyti()
 		"pk_osta_kassi":
 			if game.money < KASSI_HINTA or kassi:
-				game._talk_box.reply("Ei riitä, valitettavasti.", game._talk_options(), "Rahaa %s €." % game._eur(game.money))
+				game._talk_box.reply("Ei riitä, valitettavasti.", game._talk_options(), "Rahaa %s mk." % game._eur(game.money))
 			else:
 				game.money -= KASSI_HINTA
 				kassi = true
-				Sfx.play("pickup", -4.0)
+				Sfx.nappi("poiminta")
 				if game.kajaani != null:
 					game.kajaani.walker.set_carrying(true)
 				game._talk_box.reply("Kymppikassi, %s. Painava on, kanna alhaalta." % game._eur(KASSI_HINTA), game._talk_options(),
-					"Kymppikassi −%s €. Rahaa %s €. Vie se Jarnolle parkkiin." % [game._eur(KASSI_HINTA), game._eur(game.money)])
+					"Kymppikassi −%s mk. Rahaa %s mk. Vie se Jarnolle parkkiin." % [game._eur(KASSI_HINTA), game._eur(game.money)])
 	return true
 
 
@@ -611,9 +608,15 @@ func _kyytilaiset(car: Node3D) -> Array:
 
 ## Kuvakulmat vuorotellen (8 s kukin): takaa yläviistosta, kyljestä takaikkunan kohdalta (pelaaja takapenkillä),
 ## edestä (tuulilasin nauha ja kuski) ja takaa matalalta (spoileri ja hattuhyllyn kaiuttimet).
+## Suunta ja korkeus seuraavat autoa pehmeästi: auto kääntyy reitin pisteissä kerralla useita asteita, eikä kuva saa nykäistä.
 func _kamera(cam: Camera3D, car: Node3D, t: float, dt: float) -> void:
-	var b: Basis = car.global_transform.basis
 	var p: Vector3 = car.global_position
+	var vaihto := fmod(t, 8.0) < dt * 1.5 or t < dt * 1.5  # kuvakulma vaihtuu: suoraan uuteen paikkaan
+	var suunta := car.global_basis.get_rotation_quaternion()
+	_kam_suunta = suunta if vaihto else _kam_suunta.slerp(suunta, 1.0 - exp(-5.0 * dt)).normalized()
+	_kam_y = p.y if vaihto else lerpf(_kam_y, p.y, 1.0 - exp(-8.0 * dt))
+	p.y = _kam_y
+	var b := Basis(_kam_suunta)
 	var from: Vector3
 	var at: Vector3
 	match int(t / 8.0) % 4:
@@ -629,10 +632,7 @@ func _kamera(cam: Camera3D, car: Node3D, t: float, dt: float) -> void:
 		_:
 			from = p + b * Vector3(-0.9, 0.8, 5.2)
 			at = p + b * Vector3(0, 1.0, 1.0)
-	# Kuvan vaihtuessa hyppy, sen jälkeen pehmeä seuranta (ruudunpäivityksestä riippumaton).
-	var vaihto := fmod(t, 8.0) < dt * 1.5 or t < dt * 1.5
-	cam.global_position = from if vaihto else cam.global_position.lerp(from, 1.0 - exp(-8.0 * dt))
-	cam.look_at(at, Vector3.UP)
+	cam.look_at_from_position(from, at, Vector3.UP)
 
 
 ## Kyydin ruutu: pimennys, otsikko ja näppäinohje (oma kerros: kyyti on Kajaanin maailmassa, ei välianimaation lavalla).

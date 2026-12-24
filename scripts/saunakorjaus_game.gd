@@ -169,7 +169,7 @@ func _status() -> String:
 			if _phase == "ovi":
 				return "Ovi roikkuu: pidä %s pohjassa nostaaksesi, %s kiinnittää kun vihreällä" % [Settings.action_key("forward"),
 					Settings.action_key("interact")]
-			return "Saranaruuvi %d / 3: pyöritä hiirtä myötäpäivään" % (_screw_i + 1)
+			return "Saranaruuvi %d / 3: pyöritä hiirtä myötäpäivään" % mini(_screw_i + 1, 3)
 	return ""
 
 
@@ -211,6 +211,8 @@ func _finish(ok: bool) -> void:
 	if _done:
 		return
 	_done = true
+	if ok:
+		Sfx.palaute("onnistuminen")
 	finished.emit(ok)
 	queue_free()
 
@@ -301,7 +303,7 @@ func _hammer() -> void:
 			return
 		if pl.s == "tyhja" and r.has_point(_mouse):
 			pl.s = "uusi"
-			Sfx.play("pickup", -6.0, 0.8)
+			Sfx.play("step_wood", -6.0)
 			return
 		if pl.s == "uusi":
 			for k in 2:
@@ -311,7 +313,7 @@ func _hammer() -> void:
 					continue
 				if d < HIT_R:
 					pl.nails[k] = minf(1.0, pl.nails[k] + 0.34)
-					Sfx.play("punch", -6.0, 1.4)
+					Sfx.play("vasara_metalli", -2.0)
 					if pl.nails[0] >= 1.0 and pl.nails[1] >= 1.0:
 						pl.s = "valmis"
 						if _planks.filter(func(p): return p.s != "valmis").is_empty():
@@ -320,7 +322,7 @@ func _hammer() -> void:
 					return
 				if d < BENT_R:
 					pl.bent[k] = true
-					Sfx.play("punch", -8.0, 0.9)
+					Sfx.play("vasara_metalli", -4.0, 0.88)
 					comment.emit((LINES.vino as Array).pick_random())
 					return
 				if _mouse.distance_to(np + Vector2(0, 26)) < 16.0:
@@ -329,7 +331,7 @@ func _hammer() -> void:
 					Sfx.play("grunt", -2.0, 1.1)
 					comment.emit((LINES.peukalo as Array).pick_random())
 					return
-	Sfx.play("punch", -12.0, 0.8)
+	Sfx.play("vasara", -6.0)
 
 
 func _pull_nail() -> void:
@@ -414,7 +416,7 @@ func _luukku_tick(delta: float) -> void:
 			if Input.is_action_just_pressed("interact"):
 				if _lift > 0.62 and _lift < 0.82:
 					_phase = "ruuvit"
-					Sfx.play("pickup", -6.0, 0.7)
+					Sfx.play("step_wood", -4.0, 0.8)
 					comment.emit("Ovi suorassa. Saranaruuvit kiinni.")
 				else:
 					comment.emit("Liian %s! Nosta vihreälle." % ("alhaalla" if _lift <= 0.62 else "ylhäällä"))

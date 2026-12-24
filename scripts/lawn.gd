@@ -1,11 +1,11 @@
 extends Node3D
-## Kotipihan nurmikko: kasvaa joka päivä ja leikataan ruohonleikkurilla (main.gd: _lawn_logic).
+## Mökin nurmikko: kasvaa joka päivä ja leikataan ruohonleikkurilla (main.gd: _start_mowing, _mow).
 ## Pituus tallentuu ruuduittain (CELL m), joten puoliksi leikattu nurmikko jää seuraavaksi päiväksi kesken.
-## Siilit ja kivet arvotaan aamulla nurmikolle. Pitkässä ruohossa ne jäävät korsien alle piiloon, ja
-## leikkaamaton nurmikko houkuttelee niitä lisää.
+## Kivet arvotaan aamulla nurmikolle. Pitkässä ruohossa ne jäävät korsien alle piiloon.
 
 const B := preload("res://scripts/build.gd")
 const T := preload("res://scripts/terrain.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const CELL := 0.5
 const MAX_LEN := 0.8
@@ -14,7 +14,8 @@ const GROW := 0.1  # kasvu päivässä (m)
 const CUT_LEN := 0.04
 const SHORT := 0.1  # tätä lyhyempi lasketaan leikatuksi
 const SPACING := 0.13  # ruohotupsujen väli
-const HEAD := 0.8  # leikkurin keskipiste pelaajan edessä
+const HEAD := 1.0  # leikkurin keskipiste pelaajan edessä
+const AISA := Vector3(0, 1.02, 0.64)  # työntöaisan keskikohta leikkurin kehyksessä (kädet: on_foot.gd tyonna)
 const BLADE_R := 0.5  # terän säde
 
 ## Nurmikko omassa kehyksessään: rect on paikallinen (keskipiste origossa), pivot = keskipiste maailmassa ja
@@ -27,12 +28,12 @@ var lengths := PackedFloat32Array()
 var cols := 0
 var rows := 0
 var mower: Node3D
-## Nurmikon yllätykset: {kind: "siili" | "kivi", pos: Vector2, r: float, node: Node3D}.
+var _varret: Array[MeshInstance3D] = []  # työntöaisan varret
+var _kahva: MeshInstance3D
+## Nurmikon kivet: {kind: "kivi", pos: Vector2, r: float, node: Node3D}.
 var objects: Array = []
-## Maan korkeus maailman x/z:ssä: tyhjä = Vaalan maasto (terrain.gd). Mökin nurmikolla mökin oma maasto.
+## Maan korkeus maailman x/z:ssä: tyhjä = terrain.gd (korkeusmalli poistettu, tasainen 0). Mökin nurmikolla mökin oma maasto.
 var height_fn: Callable
-## Aamulla arvottavat yllätykset (mökillä vain kiviä).
-var kinds: Array = ["siili", "kivi"]
 
 var _img: Image
 var _tex: ImageTexture
@@ -60,15 +61,20 @@ func _gh(x: float, z: float) -> float:
 	return height_fn.call(x, z) if height_fn.is_valid() else T.h(x, z)
 
 
+var _kuorma := 0.0  # leikkurin moottorin kuorma 0..1 (ääni)
+
+
 func _process(delta: float) -> void:
 	if _dirty:
 		_dirty = false
 		_refresh()
 	if _cough > 0.0:
 		_cough -= delta
-		_engine.pitch_scale = 1.1 + sin(_cough * 40.0) * 0.4
+		_engine.pitch_scale = 0.72 + sin(_cough * 40.0) * 0.22
 	elif _engine.playing:
-		_engine.pitch_scale = move_toward(_engine.pitch_scale, 1.6, delta)
+		_kuorma = maxf(0.0, _kuorma - delta * 1.6)  # cut() nostaa: terä jarruttaa moottoria pitkässä ruohossa
+		Moottori.kuorma(_engine, _kuorma)
+		_engine.pitch_scale = move_toward(_engine.pitch_scale, 1.0 - 0.05 * _kuorma, delta)
 
 
 # --- Tila ------------------------------------------------------------------------
@@ -150,6 +156,7 @@ func cut(pw: Vector2, r: float) -> float:
 				lengths[k] = CUT_LEN
 	if removed > 0.0:
 		_dirty = true
+		_kuorma = minf(1.0, _kuorma + 0.35)
 	return removed
 
 
@@ -158,7 +165,7 @@ func head_pos() -> Vector2:
 	return Vector2(mower.global_position.x, mower.global_position.z)
 
 
-## Osuuko terä siiliin tai kiveen? Palauttaa osuman tai tyhjän.
+## Osuuko terä kiveen? Palauttaa osuman tai tyhjän.
 func hit_test(p: Vector2) -> Dictionary:
 	for o in objects:
 		if o.pos.distance_to(p) < BLADE_R + o.r:
@@ -171,19 +178,15 @@ func remove_object(o: Dictionary) -> void:
 	objects.erase(o)
 
 
-## Aamulla siilit ja kivet uusiin paikkoihin. Pitkä ruoho houkuttelee siilejä ja kätkee kiviä.
+## Aamulla kivet uusiin paikkoihin. Pitkä ruoho kätkee kiviä.
 func spawn_objects() -> void:
 	for o in objects:
 		o.node.queue_free()
 	objects.clear()
 	var avg := avg_len()
 	var want: Array[String] = []
-	if "siili" in kinds:
-		for i in 1 + int(avg / 0.25):
-			want.append("siili")
-	if "kivi" in kinds:
-		for i in 2 + int(avg / 0.2):
-			want.append("kivi")
+	for i in 2 + int(avg / 0.2):
+		want.append("kivi")
 	var inner := rect.grow(-0.6)
 	var park := Vector2(mower_park.x, mower_park.z)
 	for kind in want:
@@ -191,11 +194,11 @@ func spawn_objects() -> void:
 			var p := to_world(inner.position + Vector2(randf() * inner.size.x, randf() * inner.size.y))
 			if p.distance_to(park) < 2.5 or objects.any(func(o: Dictionary) -> bool: return o.pos.distance_to(p) < 1.4):
 				continue
-			var node := _hedgehog() if kind == "siili" else _rock()
+			var node := _rock()
 			node.position = Vector3(p.x, _gh(p.x, p.y), p.y)
 			node.rotation.y = randf() * TAU
 			add_child(node)
-			objects.append({"kind": kind, "pos": p, "r": 0.16 if kind == "siili" else 0.18, "node": node})
+			objects.append({"kind": kind, "pos": p, "r": 0.18, "node": node})
 			break
 
 
@@ -203,23 +206,45 @@ func spawn_objects() -> void:
 
 func park_mower() -> void:
 	mower.global_position = mower_park
-	mower.rotation.y = 0.0
+	mower.rotation = Vector3.ZERO
+	_aisa(AISA)
+	_kahva.rotation = Vector3(0, 0, PI / 2.0)
 	set_running(false)
 
 
-## Leikkuri pelaajan edessä: kahva käsissä, terä HEAD metrin päässä.
+## Aisan kahva kohtaan p (leikkurin kehys): varret kääntyvät saranoistaan ja venyvät siihen.
+func _aisa(p: Vector3) -> void:
+	_kahva.position = p
+	for i in 2:
+		var sx := -0.24 if i == 0 else 0.24
+		var a := Vector3(sx, 0.24, 0.3)
+		var d := p + Vector3(sx, 0, 0) - a
+		var b := Basis(Quaternion(Vector3.UP, d.normalized()))
+		_varret[i].transform = Transform3D(b * Basis.from_scale(Vector3(1, d.length(), 1)), a + d / 2.0)
+
+
+## Leikkuri pelaajan edessä: kahva käsissä, terä HEAD metrin päässä. Leikkuri kallistuu maaston mukaan, mutta kahva pysyy samassa
+## kohdassa pelaajaan nähden: rinteessä se ei karkaa käsien alta eikä nouse rinnalle (V-635).
 func push_mower(walker: Node3D) -> void:
 	var fwd := -walker.global_transform.basis.z
 	fwd.y = 0.0
 	var p := walker.global_position + fwd.normalized() * HEAD
 	mower.global_position = Vector3(p.x, _gh(p.x, p.z), p.z)
-	mower.rotation.y = walker.rotation.y
+	fwd = fwd.normalized()
+	var ylos := Vector3(-(_gh(p.x + 0.3, p.z) - _gh(p.x - 0.3, p.z)), 0.6, -(_gh(p.x, p.z + 0.3) - _gh(p.x, p.z - 0.3))).normalized()
+	var x := fwd.cross(ylos).normalized()
+	mower.global_basis = Basis(x, ylos, x.cross(ylos))
+	if walker.has_method("tyonna"):
+		var kahva := Transform3D(Basis.looking_at(fwd, Vector3.UP), walker.global_position + fwd * (HEAD - AISA.z) + Vector3(0, AISA.y, 0))
+		_aisa(mower.global_transform.affine_inverse() * kahva.origin)
+		_kahva.global_basis = kahva.basis * Basis(Vector3.BACK, PI / 2.0)
+		walker.tyonna(kahva)
 
 
 func set_running(on: bool) -> void:
 	if on and not _engine.playing:
 		_engine.play()
-		_engine.pitch_scale = 0.8
+		_engine.pitch_scale = 0.55  # käynnistyy ja nousee kierroksille
 	elif not on:
 		_engine.stop()
 		_cough = 0.0
@@ -244,9 +269,10 @@ func _build_mower() -> void:
 	for x in [-0.3, 0.3]:
 		for z in [-0.24, 0.24]:
 			B.mesh(mower, B.cyl(0.09, 0.09, 0.05, 12), Vector3(x, 0.09, z), black, Vector3(0, 0, 90))
-		B.tube(mower, Vector3(x * 0.75, 0.24, 0.3), Vector3(x * 0.75, 0.9, 0.62), 0.014, steel)
-	B.tube(mower, Vector3(-0.24, 0.9, 0.62), Vector3(0.24, 0.9, 0.62), 0.018, black)
-	_engine = Sfx.loop_on(mower, "tractor_engine", -9.0)
+		_varret.append(B.mesh(mower, B.cyl(0.014, 0.014, 1.0, 8), Vector3.ZERO, steel))
+	_kahva = B.mesh(mower, B.cyl(0.018, 0.018, 0.52, 14), AISA, black, Vector3(0, 0, 90))  # säde = kanto.gd AISA_R
+	_aisa(AISA)
+	_engine = Moottori.silmukka(mower, "leikkuri", -6.0)
 	_engine.stop()
 
 
@@ -329,25 +355,6 @@ func _own_heights(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("terrain_origin", lo)
 	m.set_shader_parameter("terrain_cells", Vector2(n))
 	m.set_shader_parameter("terrain_cell", cell)
-
-
-## Siili: piikikäs ruskea kumpu, vaalea kuono ja musta nenä (-Z eteen).
-func _hedgehog() -> Node3D:
-	var n := Node3D.new()
-	var spines := Color(0.3, 0.24, 0.17)
-	var body := B.mesh(n, B.sphere(0.13, 12), Vector3(0, 0.07, 0.02), spines)
-	body.scale = Vector3(1.0, 0.7, 1.25)
-	for i in 22:
-		var a := randf() * TAU
-		var up := randf_range(0.25, 1.0)
-		var dir := Vector3(cos(a) * (1.0 - up * 0.6), up, sin(a) * (1.0 - up * 0.6) + 0.25).normalized()
-		var base := Vector3(0, 0.07, 0.03) + Vector3(dir.x * 0.11, dir.y * 0.07, dir.z * 0.14)
-		B.tube(n, base, base + dir * 0.07, 0.008, spines.lightened(randf_range(0.0, 0.4)))
-	B.mesh(n, B.sphere(0.055, 10), Vector3(0, 0.05, -0.13), Color(0.62, 0.5, 0.38))
-	B.mesh(n, B.sphere(0.015, 6), Vector3(0, 0.05, -0.185), Color(0.03, 0.03, 0.03))
-	for x in [-0.03, 0.03]:
-		B.mesh(n, B.sphere(0.009, 6), Vector3(x, 0.08, -0.15), Color(0.02, 0.02, 0.02))
-	return n
 
 
 func _rock() -> Node3D:
