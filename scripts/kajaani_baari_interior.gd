@@ -28,6 +28,10 @@ const Ravintola := preload("res://scripts/ravintola.gd")
 
 const HALF := Vector2(7.5, 4.6)
 const SISA := HALF - Vector2(0.1, 0.1)  # seinien sisäpinta
+# Päätyseinien ikkunat [z, leveys, korkeus, alareuna]: Dominon kellari-ikkuna ja Marilyn vasemmalla, Kympin paikka oikealla.
+const DOMINO_IKKUNA := [0.2, 1.0, 0.42, 1.75]
+const MARILYN_IKKUNAT := [[0.2, 1.2, 1.35, 1.05], [2.6, 1.2, 1.35, 1.05]]
+const KYMPPI_IKKUNAT := [[-2.6, 1.5, 1.3, 1.2], [1.2, 1.4, 1.3, 1.2]]
 const SEAT_Y := 0.48  # _chair: istuimen yläpinta
 const POYTA_Y := 0.775  # pöydän pinta
 const TISKI_Y := 1.155  # tiskin pinta
@@ -303,6 +307,11 @@ func _wall_h() -> float:
 	return 2.5 if kind == "domino" else 3.0
 
 
+## Päätyseinän ikkunan [z, leveys, korkeus, alareuna] aukko S.huone-muodossa.
+func _ikkuna_aukko(q: Array) -> Array:
+	return [SISA.y + q[0] - q[1] / 2.0, SISA.y + q[0] + q[1] / 2.0, q[3], q[3] + q[2]]
+
+
 ## Kuori: lattia, seinät, listat ja ovi portaisiin +X-etunurkassa. Etuseinä matala (kamera). Dominossa lisäksi vessan ovi.
 func _build_room() -> void:
 	var wh := _wall_h()
@@ -333,6 +342,11 @@ func _build_room() -> void:
 	var aukot := {"oikea": [[SISA.y + oz - 0.5, SISA.y + oz + 0.5, 0.0, 2.1]]}
 	if kind == "domino":
 		aukot["taka"] = [[SISA.x + WC_X - 0.45, SISA.x + WC_X + 0.45, 0.0, 2.0]]
+		aukot["vasen"] = [_ikkuna_aukko(DOMINO_IKKUNA)]
+	elif kind == "marilyn":
+		aukot["vasen"] = MARILYN_IKKUNAT.map(_ikkuna_aukko)
+	elif kind == "kympin_paikka":
+		aukot["oikea"] = KYMPPI_IKKUNAT.map(_ikkuna_aukko) + aukot["oikea"]
 	S.huone(self, SISA, wh, lattia, seina, aukot, lista)
 	if kind != "domino":  # kattolista
 		for q: Array in [[Vector2(-SISA.x, -SISA.y), Vector2(SISA.x, -SISA.y)], [Vector2(SISA.x, -SISA.y), Vector2(SISA.x, SISA.y)],
@@ -523,7 +537,7 @@ func _build_domino() -> void:
 	# Kellarin ikkuna katutasossa (pieni ja korkealla), seinäpenkki teipattuine vinyyleineen, julisteita ja tikkataulu.
 	var ikk := S.ikkuna(1.0, 0.42, 2, 1, Color(0.62, 0.6, 0.55))
 	_ikkunat.append(ikk)
-	S.aseta(self, ikk, Vector3(-SISA.x + 0.005, 1.75, 0.2), VAS)
+	S.aseta(self, ikk, Vector3(-SISA.x, 1.75, 0.2), VAS)
 	S.aseta(self, Ravintola.seinapenkki(2.4, Color(0.1, 0.1, 0.11), Color(0.17, 0.11, 0.08), 1.0), Vector3(-SISA.x, 0, 2.6), VAS)
 	S.laatikko(self, Vector3(0.1, 0.003, 0.3), Vector3(-SISA.x + 0.34, 0.4815, 2.2), K.emali(Color(0.5, 0.5, 0.51)), Vector3(0, 14, 0))
 	S.aseta(self, K.juliste("DISKO JOKA ILTA", Color(0.1, 0.07, 0.22), Color(1.0, 0.85, 0.3), 0), Vector3(-SISA.x, 1.55, 1.75), VAS)
@@ -724,7 +738,7 @@ func _build_marilyn() -> void:
 	for wz: float in [0.2, 2.6]:
 		var ikk := S.ikkuna(1.2, 1.35, 2, 1, Color(0.2, 0.1, 0.08), {"lauta_c": Color(0.2, 0.1, 0.08)})
 		_ikkunat.append(ikk)
-		S.aseta(self, ikk, Vector3(-SISA.x + 0.005, 1.05, wz), VAS)
+		S.aseta(self, ikk, Vector3(-SISA.x, 1.05, wz), VAS)
 		S.aseta(self, S.verhot(1.2, 1.35, Ravintola.paallinen(Color(0.5, 0.05, 0.1)), 0.3, 0.42, Color(0.6, 0.45, 0.2)), Vector3(-SISA.x + 0.005, 1.05, wz), VAS)
 	# Sohvaryhmät +X-puolella: punainen sametti, matala pöytä.
 	var velvet := Color(0.55, 0.05, 0.11)
@@ -844,18 +858,12 @@ func _build_kympin() -> void:
 	S.aseta(self, S.ovi(0.85, 2.05, 0, Color(0.4, 0.24, 0.13), Color(0.3, 0.18, 0.1)), Vector3(6.4, 0, -SISA.y + 0.02))
 	_kyltti("WC", Vector3(6.4, 2.28, -SISA.y), 0.35, Color(0.96, 0.9, 0.55), Color(0.6, 0.08, 0.06))
 	# Ikkunat kadulle +X-päädyssä sälekaihtimineen, patterit ja kukka alla.
-	for q: Array in [[-2.6, 1.5], [1.2, 1.4]]:
+	for q: Array in KYMPPI_IKKUNAT:
 		var w: float = q[1]
 		var ikk := S.ikkuna(w, 1.3, 2, 1, Color(0.9, 0.88, 0.8))
 		_ikkunat.append(ikk)
-		S.aseta(self, ikk, Vector3(SISA.x - 0.005, 1.2, q[0]), OIK)
-		var kaihdin := Node3D.new()
-		S.aseta(self, kaihdin, Vector3(SISA.x - 0.005, 1.2, q[0]), OIK)
-		S.laatikko(kaihdin, Vector3(w - 0.1, 0.04, 0.04), Vector3(0, 1.22, 0.035), K.emali(Color(0.88, 0.86, 0.78)))
-		for i in 13:  # yläosa laskettuna
-			S.laatikko(kaihdin, Vector3(w - 0.13, 0.0025, 0.03), Vector3(0, 1.18 - i * 0.042, 0.035), K.emali(Color(0.88, 0.86, 0.78)), Vector3(28, 0, 0))
-		for sx: float in [-1.0, 1.0]:
-			S.laatikko(kaihdin, Vector3(0.003, 0.55, 0.003), Vector3(sx * (w / 2.0 - 0.25), 0.93, 0.035), K.emali(Color(0.95, 0.95, 0.92)))
+		S.aseta(self, ikk, Vector3(SISA.x, 1.2, q[0]), OIK)
+		S.aseta(self, S.salekaihdin(w, 0.74, Color(0.88, 0.86, 0.78)), Vector3(SISA.x, 1.2 + 1.3, q[0]), OIK)
 		S.aseta(self, K.patteri(1.1, true), Vector3(SISA.x, 0, q[0]), OIK)
 	var kukka := K.kasvi(true)
 	kukka.position = Vector3(SISA.x - 0.1, 1.2, 0.85)
