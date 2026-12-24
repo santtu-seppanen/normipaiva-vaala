@@ -47,7 +47,7 @@ Toimintojen vaikutukset tiloihin:
 
 | Toiminto | Vaikutus |
 |---|---|
-| Aika ulkona | nälkä −, kipu + (hellittää), humala − |
+| Aika ulkona, myös Kajaanin kaduilla jalan ja mopolla | nälkä −, kipu + (hellittää), humala − |
 | Liikkuminen | nälkä − (enemmän kuin paikallaan) |
 | Sprintti (juoksu) | väsymys −, stamina − |
 | Tauko (paikallaan yli 3 s) | väsymys +, stamina + |

@@ -541,6 +541,43 @@ func line(id: String, kind: String) -> String:
 	return v.pick_random() if v is Array else v
 
 
+## Savusaunan kommentit, kun kiuas on jo kuuma: puuta ei enää lisätä (V-625).
+const SAUNA_LAMMIN := ["Älä mene sinne vielä, siellä on häkää!", "Anna savujen mennä. Ei oo kiirettä.",
+	"Kiuas on kuuma. Nyt ootetaan, että savu lähtee."]
+
+
+## Santun muistutukset (huuto) hommasta sen vaiheen mukaan (main.gd _homman_tila): tehdystä osasta ei huudeta. Tyhjä = homma
+## on jo työn alla.
+func huudot(id: String, tila: Dictionary) -> Array:
+	var r: Array = (LINES[id].huuto as Array).duplicate()
+	match id:
+		"kahvi":
+			if tila.get("kahvi", false):
+				r.erase("Kahvit on vielä keittämättä!")
+			if tila.get("tiskit", false):
+				r.erase("Tiskit odottaa!")
+		"savusauna":
+			if tila.get("tuli", false) or tila.get("lammin", false):
+				r.clear()
+		"saunakorjaus":
+			if tila.get("kivet", false):
+				r.erase("Kiuaskivet on rannan kivikasassa!")
+			if tila.get("alku", false):
+				r.erase("Se savusauna ei korjaannu itestään!")
+				r.append("Savusauna on vielä kesken!")
+		_:
+			if tila.get("kesken", false):
+				r.clear()
+	return r
+
+
+## Santun kommentit homman aikana vaiheen mukaan.
+func kommentit(id: String, tila: Dictionary) -> Array:
+	if id == "savusauna" and tila.get("lammin", false):
+		return SAUNA_LAMMIN
+	return LINES[id].kesken
+
+
 # --- Santun kommentit puupaikan minipeleihin (saw_game.gd, chop_game.gd: Raimon ja Veikon tilalla) ----------
 
 const SAW_LINES := {

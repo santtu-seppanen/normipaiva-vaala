@@ -56,8 +56,13 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   Prologin aikana kauppa-auto ei tule (kannon, nälän ja savustimen vihjeet sanovat "huomenna"), sivutehtävien ideaviestit odottavat jonossa (`arki.idea_jono`) heippalappuun asti
   ja tulevat sitten yksi kerrallaan noin 20 s välein, Santun puuhastelu on pois ja avaimia ei voi varastaa ensimmäisenä
   yönä (Santtu valvoo). Santun valinta "Mitäs nyt tehtäis?" (näytös 1, mökillä) kertoo vaiheen mukaan, mitä seuraavaksi;
-  heippapäivänä "Kato lappua. Savusauna ennen kaikkea.", myöhemmin tarinavihjeen tai "Tee mitä huvittaa." Tarinavihje
-  merkitään kuulluksi vain, kun se myös sanotaan (`arki.mitas_vihje`).
+  heippapäivänä "Kato lappua. Savusauna ennen kaikkea.", kunnes sauna on korjattu. Myöhemmin neuvo on ensimmäinen näistä:
+  tarinavihje, luvun avoin pakollinen työ (`arki.tarina_neuvo`, `arki_repliikit.gd MITAS_VAIHE`: Kaisuan työt ja tynnyrisauna;
+  perään "Ja lapun hommat kans.", jos lista on kesken), listan ensimmäinen tekemätön homma, lisähomma tai "Tee mitä huvittaa."
+  Tarinavihje merkitään kuulluksi vain, kun se myös sanotaan (`arki.mitas_vihje`).
+  Santun muistutukset (`main.gd _santtu_huuto`) koskevat vain sitä osaa hommasta, joka on vielä tekemättä: "Tiskit odottaa!" loppuu,
+  kun tiskit on tiskattu, eikä palavasta savusaunasta huudeta. Huuto kuuluu 60 m päähän (`HUUTO_M`). Iltajuttu tulee vasta klo 18
+  jälkeen poudalla ja paljujuttu vain, kun palju lämpiää.
 - **Aamu 2: heippalappu:** ensimmäisenä hommapäivänä aamun lappu on Santun heippalappu (25 s): "Heippa! Lähin aamusta
   Vaalaan asioille. Tuun puolilta päivin. Tänään aletaan rakentaan:", ruskealla kynällä savusaunan korjaus (kiuaskivet
   rannan kivikasasta, kiuas, lauteet, terva, luukku; saa jatkaa huomenna) ja helppo homma (saunapuut, nurmi, kahvi tai
@@ -482,10 +487,10 @@ risteyksen ohi länteen, välianimaatio ja Neittäväntie rajan länsipuolelta, 
 Neittäväntie, Nuojuankoskentie ja järviseutu) ja Vaalan keskusta ovat 1:1. Km-kyltit ja jäljellä oleva matka näyttävät todellisen matkan. Mopolla ajetaan myös teiden ulkopuolella
 (`vaala.gd maasto_ok`): metsässä, pellolla, suolla ja pihoilla, hitaammin pinnan mukaan (metsä noin 20 km/h, pelto 33 km/h,
 suo 15 km/h) ja töyssyissä; puunrunkoihin törmätään. Veteen, rakennuksiin, pieniin esteisiin ja lavan aidatulle pihalle ei
-ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. Kajaanissa mopo pysyy yhä kaduilla. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
+ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. Kajaanissa mopo kulkee kaduilla ja hitaammin nurmilla ja pihoilla. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
 
-- **Liikenne ja rata:** teillä on liikennettä (henkilö- ja pakettiautoja: Saab, Lada, Volvo ja alkuperäisen Normipäivän Hyundai Pony), ja autot jarruttavat pelaajan eteen, mutta
-  pysähtymismatka on pitkä. Radalla kulkee juna (punavalkoinen Sr1 ja sinisiä VR:n vaunuja): radalla ei kannata seistä,
+- **Liikenne ja rata:** teillä on liikennettä (henkilö- ja pakettiautoja: Saab, Lada, Volvo ja alkuperäisen Normipäivän Hyundai Pony), ja autot hiljentävät ajoissa tiellä
+  seisovan tai hitaasti ajavan pelaajan taakse, mutta juuri auton eteen ei kannata hypätä. Radalla kulkee juna (punavalkoinen Sr1 ja sinisiä VR:n vaunuja): radalla ei kannata seistä,
   koska liikkuva juna tappaa. Seisovan junan läpi ei kävellä eikä ajeta. Radan alikulut ovat betonisiltoja.
 - **Poliisin moporatsia:** mopomatkalla poliisi pitää välillä ratsiaa tien varressa (iltaisin useammin). Ratsupoliisi
   Roivainen viittaa mopon sivuun, ja edessä on puhalluskoe ja mopon tarkastus. Vaalan poliisiasema on Oulujoen sillan
@@ -1743,8 +1748,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   aseman edessä kadun reunassa (taksitolpan vieressä, ei sen kohdalla). Vieressä F tai E nousee selkään, F hiljaa
   ajaessa (alle 11 km/h) pois; kaikki kohteet (laituri, baari, taksi, kirkko) käytetään jalan. Samat säännöt kuin
   Vaalassa: 60 km/h, mäet, kallistus, takaa seuraava kamera, moottorin ääni, piippari Q ja mittari (nopeus ja katu).
-  Ajoalue on kadut, jalkakäytävät ja polut, pysäköintialueet, kauppatori ja sillat; muualla (nurmi, pihat) mopo
-  matelee 9 km/h, talojen, patsaiden ja torikojujen seinät pysäyttävät, joki ja kartan reuna palauttavat viimeiseen
+  Ajoalue on kadut, jalkakäytävät ja polut, pysäköintialueet, kauppatori ja sillat, ja nurmilla, pihoilla ja puistoissa mopo
+  kulkee hitaammin (`kajaani.gd maasto_ok`; oma auto pysyy kaduilla). Talojen, patsaiden ja torikojujen seinät pysäyttävät, joki ja kartan reuna palauttavat viimeiseen
   ajopaikkaan. Autot jarruttavat ja tööttäävät mopon edessä; kovaa osuessaan auto kaataa mopon ja kuski lentää
   kadulle (kipu, viesti, ei kuolemaa). Kännissä mopo kaatuu reunaan tai seinään kuten Vaalassa. Mopo jää Kajaanissa
   siihen, mihin se jätettiin (baari, varuskunnan taksi), ja palaa junan mukana; seuraavalla junamatkalla se on taas
