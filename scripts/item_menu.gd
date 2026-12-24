@@ -54,6 +54,11 @@ func open(items: Array, title: String, toiminto := "valitsee") -> void:
 	_refresh()
 
 
+func otsikko(t: String) -> void:
+	if _title.text != t:
+		_title.text = t
+
+
 func is_open() -> bool:
 	return visible
 

@@ -6170,6 +6170,7 @@ const JUNA_MIN := 65.0  # matka-aika Kontiomäen suunnanvaihtoineen
 ## Lähtöajat (minuutteja keskiyöstä): Vaalasta Kajaaniin ja Kajaanista Vaalaan.
 const JUNAT := {"kajaani": [400.0, 590.0, 785.0, 985.0, 1180.0, 1335.0], "vaala": [450.0, 645.0, 840.0, 1040.0, 1235.0, 1385.0]}
 var kajaani: Node3D
+var _juna_perilla := -1.0  # ostetun lipun vuoron saapumisaika (min keskiyöstä, voi olla yli 1440), -1 = ei tiedossa
 var _juna_lippu := ""  # "kajaani" tai "vaala": lippu ostettu, juna kutsuttu laiturille
 var _taneli_kadulta := false  # Pitkään Taneliin tultiin Linnankadulta (ulos kadulle, ei taksia)
 
@@ -6196,8 +6197,6 @@ func _juna_laituri(kohde: String) -> void:
 	if _juna_lippu == kohde:
 		_show_message("Lippu on jo taskussa. Juna tulee laiturille, odota.", 2.5)
 		return
-	var dep := _juna_seuraava(kohde, clock_min)
-	var title := "Juna %s (Kontiomäen kautta), lähtee klo %s" % ["Kajaaniin" if kohde == "kajaani" else "Vaalaan", _hhmm(dep)]
 	_menu_mode = "juna"
 	_juna_menu_kohde = kohde
 	if state == "in_kajaani":
@@ -6208,7 +6207,7 @@ func _juna_laituri(kohde: String) -> void:
 		walker_out.controls_enabled = false
 	var buy := ["osta", "Osta lippu (%s mk) ja odota junaa" % _eur(JUNA_HINTA)] if money >= JUNA_HINTA \
 		else ["pummi", "Rahat ei riitä (%s mk): odota junaa ja hyppää kyytiin pummilla" % _eur(JUNA_HINTA)]
-	_item_menu.open([buy, ["ei", "Ei nyt"]], title)
+	_item_menu.open([buy, ["ei", "Ei nyt"]], _juna_otsikko(kohde))
 
 
 var _juna_menu_kohde := ""
@@ -6237,6 +6236,7 @@ func _on_juna_menu(id: String) -> void:
 	if wait > 2.0:
 		_advance_clock(wait - 2.0)  # odotus laiturilla
 	_juna_lippu = kohde
+	_juna_perilla = dep + JUNA_MIN
 	var tr: Node3D = kajaani.train if kohde == "vaala" else mopo_trip.vaala.train
 	var stop_t: float = kajaani.station_t if kohde == "vaala" else mopo_trip.vaala.station_t
 	if tr != null:
@@ -6259,8 +6259,23 @@ func _juna_reset() -> void:
 			tr._pending = -1.0
 
 
+## Matkan kesto kellosta: perillä ollaan vuoron aikataulun mukaan, vaikka junaa odotettiin laiturilla kellon käydessä (V-653).
+func _juna_matka_min() -> float:
+	var p := _juna_perilla
+	_juna_perilla = -1.0
+	if p < 0.0:
+		return JUNA_MIN
+	return clampf(fposmod(p - clock_min, 1440.0), 20.0, JUNA_MIN)
+
+
+func _juna_otsikko(kohde: String) -> String:
+	return "Juna %s (Kontiomäen kautta), lähtee klo %s" % ["Kajaaniin" if kohde == "kajaani" else "Vaalaan", _hhmm(_juna_seuraava(kohde, clock_min))]
+
+
 ## Joka ruutu: lippu ostettu ja juna seisoo laiturilla -> pelaaja nousee kyytiin, jos on laiturilla.
 func _juna_tick() -> void:
+	if _menu_mode == "juna" and _item_menu.is_open():  # kello käy valikon ollessa auki: otsikossa aina seuraava vuoro
+		_item_menu.otsikko(_juna_otsikko(_juna_menu_kohde))
 	if _juna_lippu == "" or cutscene.busy:
 		return
 	if _juna_lippu == "kajaani":
@@ -6317,7 +6332,7 @@ func _juna_kajaaniin(auto := {}) -> void:
 	Sfx.play("door_close", -3.0)
 	tilat.first("juna", 0.3)
 	cutscene.train_ride("kajaani", func() -> void:
-		_advance_clock(JUNA_MIN)
+		_advance_clock(_juna_matka_min())
 		_enter_kajaani(), ready)
 
 
@@ -6352,7 +6367,7 @@ func _juna_vaalaan(auto := {}) -> void:
 	var perilla := func() -> void:
 		kajaani.visible = false
 		kajaani.process_mode = Node.PROCESS_MODE_DISABLED
-		_advance_clock(float(auto.get("min", JUNA_MIN)))
+		_advance_clock(float(auto.min) if auto.has("min") else _juna_matka_min())
 		var vl: Node3D = mopo_trip.vaala
 		walker_out.global_position = mopo_trip.to_global(vl.station_board + Vector3(0, 0.4, 0))
 		if not auto.is_empty():
@@ -14445,8 +14460,11 @@ func _mopo_foot_inside() -> void:
 ## Siitarin ovella: mopo parkkiin ja sisälle baariin (siitari_interior.gd). Ulko-ovelta takaisin mopolle.
 ## Matka Neittävältä Vaalaan kuluttaa kellosta HOP_MOPO rajan välianimaatiossa (_on_mopo_raja), ei täällä.
 func _on_mopo_arrived() -> void:
-	if mopo_trip.on_foot != null:
+	if mopo_trip.on_foot != null and mopo_trip.mopo_siitarin_pihassa():
 		_mopo_remount()  # mopo parkissa Siitarin pihassa, kotimatka alkaa sen selästä
+	elif mopo_trip.on_foot != null:
+		mopo_trip.stop()
+		_mopo_foot_inside()  # mopo jäi muualle (V-645): ulos tullaan jalan, eikä mopo hyppää pihaan
 	_hint.text = ""
 	_show_message("Hotelli-Ravintola Siitari, Vaalantie 12. Baaritiski, karaoke ja tanssilattia!", 3.0)
 	Sfx.play("door", -3.0)
@@ -14750,6 +14768,10 @@ func _on_siitari(id: String) -> Array:
 			_mopo_label.visible = true
 			_compass.visible = true
 		var drunk: float = tilat.value("humala")
+		if mopo_trip.on_foot != null:  # tultiin jalan, mopo on muualla
+			_mopo_resume()
+			_show_message("Takaisin ulos. Mopo odottaa siellä, mihin sen jätit.", 2.5)
+			return ["", ""]
 		if drunk > 0.1:
 			# Omalla kylällä saa ajaa kännissä, mutta helppoa se ei ole: tanko vaeltaa ja ojaan on lyhyt matka.
 			_show_message("Omalla kylällä saa ajaa kännissä, mutta varo Ratsupoliisi Roivaista! Tanko vaeltaa ja käsi laahaa: pidä mopo tiellä ja vauhti maltillisena.", 4.5)
@@ -21918,7 +21940,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "vapaat_hommat", "vapaat_kuvat"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 func _maybe_screenshot() -> void:
@@ -22291,7 +22313,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
