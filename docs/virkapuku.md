@@ -17,7 +17,8 @@ värien kanssa (`ratsia.gd COP` ja `COP2`, `nimismies.gd LOOK`). `Looks.make` pu
   piirretään koodissa pelin fontilla.
 - **Oikaisu:** paidan verkko on lepoasennossa kädet sivuilla vaakatasossa. Kun kädet laskeutuvat, rinnan ulkoreuna nousee noin
   10°. Taskut ja laatat tehdään saman verran vinoon (`oikaisu`), joten ne ovat pelissä suorassa.
-- **Talvi:** `Ratsia.talviasu()` (`"talvi": true`) on tummansininen talvitakki: kaulus, samat taskut ja merkit, etulista
+- **Talvi:** `Ratsia.talviasu()` (`"talvi": true`) on tummansininen talvitakki, jossa on sileä täyte ja resorit helmassa ja hihansuissa
+  (`toppatakki.gd`, `docs/vaatteet.md`), ja mustat sormikkaat: kaulus, samat taskut ja merkit, etulista
   vetoketjun päällä ilman nappeja, helma housujen päällä ja ei vyötä (penkkarit helmikuussa).
 - **Perusvaatteet** (`docs/vaatteet.md`): paidan malli on `virka` eli pelkkä kangas ja kaulus, ja perusvaatteiden oma vyö jää
   pois. Muuten poliisilla olisi kaksi nappilistaa ja kaksi vyötä.
