@@ -9,10 +9,16 @@ const B := preload("res://scripts/build.gd")
 const LaituriGame := preload("res://scripts/laituri_game.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Nivelet := preload("res://scripts/nivelet.gd")
+const Auto := preload("res://tools/testit/laituri_auto.gd")
 
 var vikoja := 0
 var out := "user://laituri_peli"
 var g: Node3D
+## Kuinka kauas etummaisen laudan etureunasta laudoitus jatkuu pelaajan puolelle (laituri: koko matkan; lauteet: 0).
+var etuvara := 100.0
+## Lisäkuvien kamerat kohteesta katsoen (_kulmat). lauteet_peli.gd perii tämän testin ja vaihtaa paikan, pelin ja kamerat.
+var kulmat := [["2vasen", Vector3(0.75, 0.3, 0.1)], ["3edesta", Vector3(0.05, 0.3, 0.8)], ["4ylhaalta", Vector3(0.0, 0.85, -0.05)], ["5kaukaa", Vector3(1.6, 0.9, 0.4)]]
 
 
 class Isanta extends Node3D:
@@ -65,6 +71,16 @@ func _ready() -> void:
 	if args.size() > 0:
 		out = args[0]
 	DirAccess.make_dir_recursive_absolute(out)
+	_rakenna()
+	await _frames(20)
+	if args.has("--osa=kadet"):
+		await _kadet_testi()
+		return
+	await _pelaa()
+
+
+## Paikka ja peli (g) valmiiksi.
+func _rakenna() -> void:
 	_ymparisto()
 	var isanta := Isanta.new()
 	add_child(isanta)
@@ -82,10 +98,10 @@ func _ready() -> void:
 	g.patch = patch
 	g.position = Vector3(0, LaituriGame.DECK_Y, 0)
 	isanta.add_child(g)
-	await _frames(20)
-	if args.has("--osa=kadet"):
-		await _kadet_testi()
-		return
+
+
+## Koko peli läpi: vaiheet, naulauksen säännöt ja kuvat.
+func _pelaa() -> void:
 	await _snap("01_alku")
 	# Laho lauta irti ja uusi tilalle.
 	_katso(Vector3(0.15, 0.03, 0.0))
@@ -110,7 +126,7 @@ func _ready() -> void:
 	var kanta_px: float = g._cam.unproject_position(g.to_global(np)).distance_to(g._cam.unproject_position(g.to_global(g._kanta(0, 1))))
 	_ok(kanta_px >= 40.0, "naula ruudulla %.0f px" % kanta_px)
 	# Magneetti: tähtäin 20 cm sivussa hakeutuu naulaan.
-	_katso(np + Vector3(-0.17, 0, 0.1))
+	_katso(np + Vector3(-0.17, 0, 0.1 * g.jako / LaituriGame.PITCH))  # sama lauta kapeammallakin jaolla
 	await _frames(2)
 	var d1: float = (g._aim()[0] as Vector3).distance_to(np)
 	await _wait(1.2)
@@ -167,7 +183,7 @@ func _ready() -> void:
 	_ok(g.state[0].s == "valmis" and iskut <= 7 and g.thumbs == 1, "pelkkä naputtelu upotti naulan %d iskulla" % iskut)
 	# Vino naula: tähtäin 15 cm sivussa ja kova isku voi taivuttaa; irtoaa kummallakin napilla.
 	await _wait(1.0)
-	_katso(Vector3(0.1, 0.03, LaituriGame.PITCH))
+	_katso(Vector3(0.1, 0.03, g.jako))
 	await _frames(3)
 	for i in LaituriGame.PRY_CLICKS + 1:
 		g._action()
@@ -199,31 +215,8 @@ func _ready() -> void:
 	_ok(pahin < LaituriGame.NAIL_HIT, "puuskassa tähtäin enintään %.3f m naulasta" % pahin)
 	# Loput laudat: täydet iskut, lasketaan iskut ja aika.
 	var t1: float = g._t
-	var n := 0
-	var guard := 0
-	while not g.all_done and guard < 60:
-		guard += 1
-		var a: Array = g._aim()
-		var i: int = a[1]
-		if i < 0 or g.state[i].s == "valmis":
-			for j in LaituriGame.SLOTS:
-				if g.state[j].s != "valmis":
-					_katso(Vector3(0.2, 0.03, j * LaituriGame.PITCH))
-					break
-			await _frames(3)
-			continue
-		match g.state[i].s:
-			"laho", "tyhja":
-				g._action()
-				await _wait(0.3)
-			"uusi":
-				await _wait(0.55)
-				var kn: Array = g._kohde_naula(g._aim())
-				if kn.is_empty():
-					continue
-				await _lyo(0.02 if g.state[kn[0]].nails[kn[1]] < LaituriGame.PIDOSSA else 0.6)
-				n += 1
-	_ok(g.all_done and LaituriGame.is_done(g.state), "laituri valmis: %d iskua, %.0f s kahdelle laudalle" % [n, g._t - t1])
+	var n: int = await Auto.pelaa(g)
+	_ok(g.all_done and LaituriGame.is_done(g.state), "%s %d iskua, %.0f s kahdelle laudalle" % [g.sanat.valmis, n, g._t - t1])
 	await _wait(0.6)
 	await _snap("12_valmis")
 	print("LG valmis, vikoja %d, kuvat %s" % [vikoja, out])
@@ -239,7 +232,7 @@ func _kulmat(nimi: String, p: Vector3) -> void:
 	add_child(cam)
 	cam.current = true
 	g._layer.visible = false
-	for v in [["2vasen", Vector3(0.75, 0.3, 0.1)], ["3edesta", Vector3(0.05, 0.3, 0.8)], ["4ylhaalta", Vector3(0.0, 0.85, -0.05)], ["5kaukaa", Vector3(1.6, 0.9, 0.4)]]:
+	for v in kulmat:
 		var q: Vector3 = g.to_global(p)
 		cam.look_at_from_position(q + v[1], q)
 		await _frames(1)
@@ -268,9 +261,23 @@ func _mittaa(nimi: String, esine: Transform3D, ote: Dictionary, lr: String) -> v
 	var kulma := rad_to_deg(kasi.basis.orthonormalized().get_rotation_quaternion().angle_to(toivottu.basis.orthonormalized().get_rotation_quaternion()))
 	var alin := INF
 	for q in _iho(lr, ["hand", "index", "middle", "ring", "pinky", "thumb"]):
-		alin = minf(alin, q.y - 0.031)
+		if q.z > -g.lauta.z / 2.0 - etuvara:  # laudoituksen päällä (lauteiden etureunan edessä on ilmaa: läpimenot erikseen)
+			alin = minf(alin, q.y - 0.031)
 	var ero := kasi.origin.distance_to(toivottu.origin)
 	_ok(ero < 0.003 and kulma < 5.0 and alin > -0.001, "käsi %s %s: siirtymä otteesta %.1f mm, kierto %.1f°, alin kohta laudasta %.1f mm" % [nimi, lr, ero * 1000.0, kulma, alin * 1000.0])
+
+
+## Nivelrajaloki asennoittain (NIVEL_LOKI=1): "jo kirjattu" -muisti tyhjäksi ja asento ratkaistaan uudelleen, jolloin tämän rivin
+## jälkeen tulostuvat NIVELRAJA-rivit kuuluvat juuri tähän asentoon eivätkä sitä edeltäneeseen siirtymään.
+func _asento(nimi: String) -> void:
+	if not Nivelet.loki:
+		return
+	print("LG asento ", nimi)
+	Nivelet._logged.clear()
+	g._kadet()
+	g._hahmo.refresh_pose()
+	print("LG asento loppu")
+	Nivelet._logged.clear()
 
 
 ## Pelaajan hahmon kädet: naulan pito, nosto, osuma ja sorkkarauta neljästä suunnasta sekä mitat paistetusta verkosta.
@@ -278,6 +285,7 @@ func _kadet_testi() -> void:
 	for x in [-0.4, 0.45, 0.15]:
 		_katso(Vector3(x, 0.03, 0.0))
 		await _wait(1.2)
+		_asento("rauta x %.2f" % x)
 		_mittaa("rauta x %.2f" % x, g._bar.transform, g._ote_rauta_r, "_r")
 		_mittaa("rauta x %.2f" % x, g._bar.transform, g._ote_rauta_l, "_l")
 	await _kulmat("rauta", Vector3(0.0, 0.2, -0.3))
@@ -288,6 +296,7 @@ func _kadet_testi() -> void:
 			g._pose_bar(s)
 		g._kadet()
 		g._hahmo.refresh_pose()
+		_asento("vääntö %.2f" % s)
 		_mittaa("vääntö %.2f" % s, g._bar.transform, g._ote_rauta_r, "_r")
 		_mittaa("vääntö %.2f" % s, g._bar.transform, g._ote_rauta_l, "_l")
 	await _kulmat("vaanto", Vector3(0.0, 0.1, -0.4))
@@ -300,6 +309,7 @@ func _kadet_testi() -> void:
 		g._hiiri_t = 0.0
 		await _wait(1.8)
 		var nimi := "oikea" if k == 0 else "vasen"
+		_asento("pito " + nimi)
 		_mittaa("naula " + nimi, g._kasi, g._ote_naula, "_l")
 		_mittaa("vasara " + nimi, g._hammer.transform, g._ote_vasara, "_r")
 		for fn in ["index", "thumb", "middle", "ring", "pinky", "hand"]:
@@ -309,9 +319,24 @@ func _kadet_testi() -> void:
 					rako = minf(rako, Vector2(q.x - np.x, q.z - np.z).length() - LaituriGame.NAULA_R)
 			_ok(absf(rako) < 0.002 if fn in ["index", "thumb"] else rako > 0.004, "rako naulaan %s %.1f mm" % [fn, rako * 1000.0])
 		await _kulmat("pito_" + nimi, np + Vector3(0, 0.05, 0))
+		# Käsi irtoaa naulasta: välivaiheet pelin kamerasta (käsi häipyy lepoon, ei kulje kameran tai vasaran läpi).
+		g.set_process(false)
+		for e: float in [0.3, 0.55, 0.8]:
+			g._kasi_pois = e
+			g._update_tools(0.0)
+			g._kadet()
+			g._hahmo.refresh_pose()
+			await _frames(2)
+			await _snap("k_irti_%s_%d" % [nimi, roundi(e * 100.0)])
+		g._kasi_pois = 0.0
+		g._update_tools(0.0)
+		g._kadet()
+		g.set_process(true)
+		await _wait(0.4)
 		g.sim_press = true
 		g._action()
 		await _wait(0.6)
+		_asento("nosto " + nimi)
 		_mittaa("nosto " + nimi, g._hammer.transform, g._ote_vasara, "_r")
 		await _kulmat("nosto_" + nimi, np + Vector3(0, 0.12, 0))
 		g._nosto = -1.0
@@ -321,6 +346,7 @@ func _kadet_testi() -> void:
 		g._pose_hammer(0.0)
 		g._kadet()
 		g._hahmo.refresh_pose()
+		_asento("osuma " + nimi)
 		_mittaa("osuma " + nimi, g._hammer.transform, g._ote_vasara, "_r")
 		g.set_process(false)
 		await _kulmat("osuma_" + nimi, np + Vector3(0, 0.05, 0))
