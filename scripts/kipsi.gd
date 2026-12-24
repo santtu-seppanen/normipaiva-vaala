@@ -1,5 +1,5 @@
 extends Object
-## Kipsi ranteeseen: kyynärvarresta kämmeneen. Muoto otetaan hahmon ihon pinnasta (pose.gd limb_points), joten se kulkee käsivarren mukana eikä
+## Kipsi ranteeseen: kyynärvarresta kämmeneen. Muoto lasketaan hahmon ihon pinnasta (pose.gd limb_points), joten se kulkee käsivarren mukana eikä
 ## iho tule läpi. Peukalo ja sormet jäävät vapaiksi. Pinnassa kipsisiteen kierteet, päissä pehmuste ja kavereiden tussikirjoitukset.
 ## Käyttö (hahmo lopullisessa asennossa): Kipsi.ranne(hahmo, "r", ["PETE", "Jonna"]).
 
@@ -22,7 +22,9 @@ static func ranne(c: Node3D, puoli := "r", nimet := []) -> void:
 	var ry := sk.find_bone("middle_01_" + puoli)
 	if kv < 0 or ka < 0 or ry < 0:
 		return
-	var iho := Pose.limb_points(c, sk, ["lowerarm_" + puoli, "hand_" + puoli], 1)
+	var luut := ["lowerarm_", "hand_", "thumb_01_", "index_01_", "middle_01_", "ring_01_", "pinky_01_"].map(func(l: String) -> String: return l + puoli)
+	var kolmiot := []
+	var iho := Pose.limb_points(c, sk, luut, 1, null, kolmiot)
 	if iho.size() < 30:
 		return  # ilman näyttöä verkkoa ei lasketa
 	var e := sk.get_bone_global_pose(kv).origin
@@ -50,15 +52,23 @@ static func ranne(c: Node3D, puoli := "r", nimet := []) -> void:
 		var x := sivu.cross(tan).normalized()
 		var y := tan.cross(x)
 		akselit.append([p, tan, x, y])
-		# Tukifunktio: pinnan kupera ulkokehä tason lähellä.
+		# Ihon kolmioiden leikkaus renkaan tasossa (kärkirivit ovat harvassa) ja sen kupera ulkokehä tukifunktiona.
 		var h := PackedFloat32Array()
 		h.resize(SIVUT)
-		for q in iho:
-			var d := q - p
-			if absf(d.dot(tan)) > 0.011 or d.length() > 0.09:
+		for t in range(0, kolmiot.size() - 2, 3):
+			var et := [(iho[kolmiot[t]] - p).dot(tan), (iho[kolmiot[t + 1]] - p).dot(tan), (iho[kolmiot[t + 2]] - p).dot(tan)]
+			if (et[0] > 0.0) == (et[1] > 0.0) and (et[1] > 0.0) == (et[2] > 0.0):
 				continue
-			for j in SIVUT:
-				h[j] = maxf(h[j], d.dot(x) * cos(TAU * j / SIVUT) + d.dot(y) * sin(TAU * j / SIVUT))
+			for m in 3:
+				var u: float = et[m]
+				var v: float = et[(m + 1) % 3]
+				if (u > 0.0) == (v > 0.0):
+					continue
+				var d := iho[kolmiot[t + m]].lerp(iho[kolmiot[t + (m + 1) % 3]], u / (u - v)) - p
+				if d.length() > 0.075:
+					continue
+				for j in SIVUT:
+					h[j] = maxf(h[j], d.dot(x) * cos(TAU * j / SIVUT) + d.dot(y) * sin(TAU * j / SIVUT))
 		var r := PackedFloat32Array()
 		r.resize(SIVUT)
 		for j in SIVUT:
