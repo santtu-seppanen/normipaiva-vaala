@@ -842,17 +842,7 @@ func _build_stage() -> void:
 	S.este(self, Vector3(STAGE.size.x, 0.35, STAGE.size.y), Vector3(c.x, 0.175, c.y))
 	S.aseta(self, Ravintola.mikrofoni(1.5, Vector3(0.9, 0, -0.5)), Vector3(-5.5, 0.35, 3.0), Vector3(-1, 0, 0))
 	# Ruutu vasemmalla päätyseinällä lavan vieressä, sanat keltaisella.
-	var r := Node3D.new()
-	S.aseta(self, r, Vector3(-SISA.x, 2.0, 3.4), Vector3(1, 0, 0))
-	S.laatikko(r, Vector3(2.2, 1.3, 0.06), Vector3(0, 0, 0.03), Ravintola.musta(0.5))
-	for sy: float in [-1.0, 1.0]:
-		S.laatikko(r, Vector3(2.22, 0.06, 0.085), Vector3(0, sy * 0.62, 0.0425), Ravintola.musta(0.35))
-	for sx: float in [-1.0, 1.0]:
-		S.laatikko(r, Vector3(0.09, 1.3, 0.085), Vector3(sx * 1.065, 0, 0.0425), Ravintola.musta(0.35))
-	S.laatikko(r, Vector3(0.02, 0.012, 0.004), Vector3(0.98, -0.62, 0.087), K.hehku(Color(1.0, 0.2, 0.1), 2.0))
-	S.teksti(r, "KARAOKE PRO", Vector3(-0.8, -0.62, 0.087), 4, Color(0.75, 0.76, 0.78))
-	var scr := S.laatikko(r, Vector3(2.04, 1.18, 0.004), Vector3(0, 0, 0.064), B.unshaded(Color(0.08, 0.12, 0.35)))
-	scr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	S.aseta(self, Ravintola.karaokeruutu(), Vector3(-SISA.x, 2.0, 3.4), Vector3(1, 0, 0))
 	_screen = B.label(self, "KARAOKE\nValitse biisi", Vector3(-HALF.x + 0.2, 2.0, 3.4), 30, Color(1.0, 0.9, 0.2))
 	_screen.rotation.y = PI / 2.0
 	_screen.width = 380.0

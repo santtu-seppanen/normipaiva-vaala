@@ -5,7 +5,8 @@ extends Node3D
 ## pedattu (harmaa villahuopa kireällä, lakanan valkoinen käänne pääpuolessa), jokaisen punkan jalkopäässä pinkka (taiteltu
 ## M/62-takki, housut, verkkari, valkoinen pyyhe päällimmäisenä, reunat suorassa), oven seinällä peltiset vaatekaapit (kaksi
 ## auki: hyllyillä pinkat, naulassa maastopuku), keskellä pöytä ja jakkarat, ikkuna takaseinällä, lattiassa linoleum.
-## Käytävällä muiden tupien ovet numerokyltein, ilmoitustaulu ja sammutin. Tilan mitat ja kalusteet ovat arvio (ei kuvaa
+## Kaappien päällä reput ja kypärät, takaseinällä hylly pakkeineen ja kenttäpulloineen. Käytävällä muiden tupien ovet
+## numerokyltein, päivystäjän pöytä avaintauluineen, asetelineet, kenkähuollon penkki, ilmoitustaulu ja sammutin. Tilan mitat ja kalusteet ovat arvio (ei kuvaa
 ## tämän kasarmin tuvasta; yleinen puolustusvoimien tupa 1960–90-luvuilla).
 ## Paikallinen: käytävä x-akselin suuntaan (porraskäytävän ovi +X-päässä), tupa käytävästä -Z:aan, kamera +Z-puolelta.
 ## Kohteet: "kasarmi_ulos" (porraskäytävän ovi), "punkka" (oma punkka: lepää hetki), "tupalainen" (tuvanvanhin juttelee).
@@ -149,7 +150,7 @@ func _build_rooms() -> void:
 	var etu := kz + S.T
 	S.pinta(self, Vector3(kx * 2.0 + 2.0 * S.T, 0.1, etu - saumaz), Vector3(0, -0.05, (etu + saumaz) * 0.5), kaytava)
 	var taka := tz - S.T
-	S.pinta(self, Vector3(tx * 2.0 + 2.0 * S.T, 0.1, saumaz - taka), Vector3(0, -0.05, (saumaz + taka) * 0.5), K.lattia(0, LINO, LINO.darkened(0.25), 0.7))
+	S.pinta(self, Vector3(tx * 2.0 + 2.0 * S.T, 0.1, saumaz - taka), Vector3(0, -0.05, (saumaz + taka) * 0.5), K.lattia(0, LINO, LINO.darkened(0.07), 0.7))
 	S.puu(self, Vector3(OVI_W, 0.022, S.T + 0.03), Vector3(0, 0.011, -kz - S.T * 0.5), Color(0.4, 0.27, 0.16))
 	B.mesh(self, B.boxm(Vector3(80, 0.2, 80)), Vector3(0, -0.4, -3.0), Color(0.03, 0.03, 0.035))
 	# [a, b, korkeus, aukot]: huone jää kulkusuunnasta oikealle.

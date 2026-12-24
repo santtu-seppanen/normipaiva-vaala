@@ -418,8 +418,9 @@ static func etuovi(w: float, puun_vari := Color(0.42, 0.28, 0.16), teksti := "UL
 static func poistumiskyltti(teksti := "ULOS") -> Node3D:
 	var n := Node3D.new()
 	n.name = "Poistumiskyltti"
-	laatikko(n, Vector3(0.44, 0.2, 0.07), Vector3(0, 0, 0.035), K.emali(Color(0.92, 0.92, 0.9)))
-	laatikko(n, Vector3(0.41, 0.17, 0.004), Vector3(0, 0, 0.072), K.hehku(Color(0.04, 0.42, 0.2), 0.9))
+	var w := maxf(0.41, ThemeDB.fallback_font.get_string_size(teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x * 0.0025 + 0.07)  # teksti mahtuu levylle
+	laatikko(n, Vector3(w + 0.03, 0.2, 0.07), Vector3(0, 0, 0.035), K.emali(Color(0.92, 0.92, 0.9)))
+	laatikko(n, Vector3(w, 0.17, 0.004), Vector3(0, 0, 0.072), K.hehku(Color(0.04, 0.42, 0.2), 0.9))
 	var l := B.label(n, teksti, Vector3(0, 0, 0.076), 12, Color(0.96, 1.0, 0.96))
 	l.outline_size = 0
 	return n

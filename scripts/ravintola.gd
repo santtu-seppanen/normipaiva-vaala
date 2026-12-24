@@ -144,20 +144,20 @@ static func hanat(varit: Array, vali := 0.16) -> Node3D:
 
 
 ## Takahylly seinällä: peili puukehyksessä, kaksi tai useampia hyllyjä (y = tasot lattiasta), päätypylväät ja lista. Pullot kutsuja asettaa.
-static func takahylly(lev: float, tasot: Array, y0: float, y1: float, c := Color(0.32, 0.18, 0.1)) -> Node3D:
+static func takahylly(lev: float, tasot: Array, y0: float, y1: float, c := Color(0.32, 0.18, 0.1), syv := 0.3) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Takahylly"
 	S.laatikko(n, Vector3(lev - 0.04, y1 - y0, 0.012), Vector3(0, (y0 + y1) / 2.0, 0.012), tummapeili())
 	for sx: float in [-1.0, 1.0]:
-		S.puu(n, Vector3(0.07, y1 - y0 + 0.06, 0.3), Vector3(sx * lev / 2.0, (y0 + y1) / 2.0, 0.15), c)
-	S.puu(n, Vector3(lev + 0.16, 0.08, 0.36), Vector3(0, y1 + 0.05, 0.17), c.darkened(0.1))
-	S.puu(n, Vector3(lev + 0.1, 0.03, 0.33), Vector3(0, y1 + 0.0, 0.165), c.lightened(0.08))
+		S.puu(n, Vector3(0.07, y1 - y0 + 0.06, syv), Vector3(sx * lev / 2.0, (y0 + y1) / 2.0, syv / 2.0), c)
+	S.puu(n, Vector3(lev + 0.16, 0.08, syv + 0.06), Vector3(0, y1 + 0.05, syv / 2.0 + 0.02), c.darkened(0.1))
+	S.puu(n, Vector3(lev + 0.1, 0.03, syv + 0.03), Vector3(0, y1 + 0.0, syv / 2.0 + 0.015), c.lightened(0.08))
 	for x: float in [-lev / 4.0, 0.0, lev / 4.0]:
 		S.puu(n, Vector3(0.035, y1 - y0, 0.03), Vector3(x, (y0 + y1) / 2.0, 0.025), c)
 	for y: float in tasot:
-		S.puu(n, Vector3(lev - 0.06, 0.03, 0.27), Vector3(0, y - 0.015, 0.155), c.lightened(0.05))
-		S.laatikko(n, Vector3(lev - 0.08, 0.012, 0.006), Vector3(0, y - 0.015, 0.293), messinki())
-	S.laatikko(n, Vector3(lev - 0.2, 0.02, 0.03), Vector3(0, y1 - 0.03, 0.26), K.hehku(Color(1.0, 0.86, 0.62), 1.6))
+		S.puu(n, Vector3(lev - 0.06, 0.03, syv - 0.03), Vector3(0, y - 0.015, syv / 2.0 + 0.005), c.lightened(0.05))
+		S.laatikko(n, Vector3(lev - 0.08, 0.012, 0.006), Vector3(0, y - 0.015, syv - 0.007), messinki())
+	S.laatikko(n, Vector3(lev - 0.2, 0.02, 0.03), Vector3(0, y1 - 0.03, syv - 0.04), K.hehku(Color(1.0, 0.86, 0.62), 1.6))
 	return n
 
 
@@ -636,4 +636,100 @@ static func neon(teksti: String, c: Color, koko := Vector2(0.9, 0.35), kehys := 
 	l.shaded = false
 	l.outline_size = 6
 	l.outline_modulate = Color(c.r, c.g, c.b, 0.35)
+	return n
+
+
+## Karaoken näyttö seinällä: musta kotelo paksuine reunuksineen, sininen kuva ja merkkivalo. Sanat kutsuja piirtää omalla Label3D:llään
+## n. 0,2 m seinästä. Seinän pinta z = 0, juuri keskellä.
+static func karaokeruutu(koko := Vector2(2.2, 1.3)) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Karaokeruutu"
+	var x := koko.x / 2.0
+	var y := koko.y / 2.0
+	S.laatikko(n, Vector3(koko.x, koko.y, 0.06), Vector3(0, 0, 0.03), musta(0.5))
+	for s: float in [-1.0, 1.0]:
+		S.laatikko(n, Vector3(koko.x + 0.02, 0.06, 0.085), Vector3(0, s * (y - 0.03), 0.0425), musta(0.35))
+		S.laatikko(n, Vector3(0.09, koko.y, 0.085), Vector3(s * (x - 0.035), 0, 0.0425), musta(0.35))
+	S.laatikko(n, Vector3(0.02, 0.012, 0.004), Vector3(x - 0.12, 0.03 - y, 0.087), K.hehku(Color(1.0, 0.2, 0.1), 2.0))
+	S.teksti(n, "KARAOKE PRO", Vector3(0.3 - x, 0.03 - y, 0.087), 4, Color(0.75, 0.76, 0.78))
+	var kuva := S.laatikko(n, Vector3(koko.x - 0.16, koko.y - 0.12, 0.004), Vector3(0, 0, 0.064), B.unshaded(Color(0.08, 0.12, 0.35)))
+	kuva.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
+
+## Lyijypuitteinen vinoruutuikkuna, jonka takana palaa valo: puukarmi ja keskipuite, erisävyiset lasiruudut ja lyijylistat.
+## Seinän pinta z = 0, juuri lasin keskellä.
+static func vinoruutu(w: float, h: float, c := Color(0.12, 0.08, 0.05), lasi_c := Color(0.86, 0.7, 0.4)) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Vinoruutu"
+	for s: float in [-1.0, 1.0]:
+		S.puu(n, Vector3(w + 0.16, 0.08, 0.07), Vector3(0, s * (h / 2.0 + 0.04), 0.035), c)
+		S.puu(n, Vector3(0.08, h, 0.07), Vector3(s * (w / 2.0 + 0.04), 0, 0.035), c)
+	S.puu(n, Vector3(0.045, h, 0.06), Vector3(0, 0, 0.03), c)
+	var rajat := PackedVector2Array([Vector2(-w, -h) / 2.0, Vector2(w, -h) / 2.0, Vector2(w, h) / 2.0, Vector2(-w, h) / 2.0])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector2(w, h))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var e := S.Era.new()
+	var ax := 0.085
+	var ay := 0.11
+	var nx := int(w / ax / 2.0) + 2
+	var ny := int(h / ay / 2.0) + 2
+	for i in range(-nx, nx + 1):
+		for j in range(-ny, ny + 1):
+			if posmod(i + j, 2) == 1:
+				continue
+			var k := Vector2(i * ax, j * ay)
+			var kulmat := PackedVector2Array([k + Vector2(ax, 0), k + Vector2(0, ay), k - Vector2(ax, 0), k - Vector2(0, ay)])
+			var savy := lasi_c.lerp(Color(0.95, 0.52, 0.2) if rng.randf() < 0.5 else Color(0.98, 0.9, 0.68), rng.randf() * 0.3)
+			savy = savy.darkened(rng.randf_range(0.0, 0.25))
+			for pala: PackedVector2Array in Geometry2D.intersect_polygons(kulmat, rajat):
+				for q in range(1, pala.size() - 1):
+					for v: Vector2 in [pala[0], pala[q], pala[q + 1]]:
+						st.set_color(savy.lightened(0.18 * maxf(0.0, 1.0 - v.length() / (w * 0.5))))
+						st.add_vertex(Vector3(v.x, v.y, 0.012))
+			for q: Array in [[kulmat[0], kulmat[1]], [kulmat[1], kulmat[2]]]:
+				for osa: PackedVector2Array in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array(q), rajat):
+					var d := osa[osa.size() - 1] - osa[0]
+					var keski := (osa[osa.size() - 1] + osa[0]) / 2.0
+					e.laatikko(Vector3(d.length() + 0.006, 0.009, 0.009), Vector3(keski.x, keski.y, 0.016), Color(0.13, 0.13, 0.13), Vector3(0, 0, rad_to_deg(d.angle())))
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	S.osa(n, st.commit(), Vector3.ZERO, m).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	e.valmis(n, "Lyijyt")
+	return n
+
+
+## Kuvaputkitelkkari seinätelineessä: kotelo, etukehys, nappipaneeli ja kannatin. Seinän pinta z = 0, juuri kotelon korkeudella;
+## ruutu on n. 0,56 m seinästä. Meta "ruutu" = kuvapinnan solmu (0,56 x 0,42).
+static func telkkari() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Telkkari"
+	var m := musta(0.55)
+	var teras := K.rosteri(Color(0.5, 0.51, 0.53))
+	var z := 0.44
+	S.laatikko(n, Vector3(0.72, 0.56, 0.32), Vector3(0, 0, z - 0.08), m)
+	S.laatikko(n, Vector3(0.5, 0.4, 0.16), Vector3(0, 0.01, z - 0.32), m)
+	S.laatikko(n, Vector3(0.74, 0.58, 0.03), Vector3(0, 0, z + 0.1), K.emali(Color(0.22, 0.22, 0.24)))
+	for i in 7:
+		S.laatikko(n, Vector3(0.4, 0.006, 0.006), Vector3(0, 0.282, z - 0.2 + i * 0.035), K.emali(Color(0.2, 0.2, 0.21)))
+	S.laatikko(n, Vector3(0.58, 0.44, 0.012), Vector3(-0.04, 0.02, z + 0.112), musta(0.3))
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.56, 0.42)
+	var ruutu := S.osa(n, quad, Vector3(-0.04, 0.02, z + 0.1195), B.unshaded(Color(0.16, 0.2, 0.32)))
+	ruutu.set_meta("liikkuu", true)
+	S.laatikko(n, Vector3(0.06, 0.42, 0.01), Vector3(0.31, 0.0, z + 0.118), K.emali(Color(0.16, 0.16, 0.18)))
+	for k in 3:
+		S.osa(n, B.cyl(0.012, 0.012, 0.01, 10), Vector3(0.31, 0.12 - k * 0.06, z + 0.125), K.kromi(), Vector3(90, 0, 0))
+	S.osa(n, B.sphere(0.007, 8), Vector3(0.31, -0.16, z + 0.124), K.hehku(Color(1.0, 0.15, 0.1), 2.0))
+	S.laatikko(n, Vector3(0.6, 0.02, 0.5), Vector3(0, -0.29, z - 0.12), teras)
+	S.laatikko(n, Vector3(0.56, 0.08, 0.012), Vector3(0, -0.3, 0.006), teras)
+	for sx: float in [-1.0, 1.0]:
+		K.putki(n, Vector3(sx * 0.22, -0.58, 0.012), Vector3(sx * 0.22, -0.3, z), 0.012, teras)
+		S.laatikko(n, Vector3(0.07, 0.14, 0.012), Vector3(sx * 0.22, -0.58, 0.006), teras)
+	n.set_meta("ruutu", ruutu)
 	return n

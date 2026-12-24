@@ -18,7 +18,7 @@ const PAIKAT := {
 	"siitari": ["siitari_interior", Vector2(8.0, 5.5), {}],
 	"hotelli": ["siitari_interior", Vector2(9.0, 6.0), {}, Vector3(0, 0, -30)],  # Siitarin hotelli samassa taskussa
 	"apteekki": ["apteekki_interior", Vector2(6.0, 4.5), {}],
-	"urheilutalo": ["urheilutalo_interior", Vector2(8.0, 6.0), {}],
+	"urheilutalo": ["urheilutalo_interior", Vector2(13.0, 8.5), {}],
 	"asema": ["station_interior", Vector2(7.0, 4.5), {}],
 	"kauppa": ["shop_interior", Vector2(12.0, 9.0), {"vaala": true}],
 	"taneli": ["taneli_interior", Vector2(8.0, 5.0), {}],
@@ -60,6 +60,16 @@ const LAHIKUVAT := {
 		[Vector3(-5.4, 1.7, 1.0), Vector3(-8.0, 0.3, 3.8)],  # vahvistin ja kitara
 		[Vector3(-4.4, 1.5, 1.8), Vector3(-2.2, 0.1, 3.6)],  # ovi ja kitara lattialla
 		[Vector3(-3.6, 1.4, -2.6), Vector3(-2.2, 0.4, -4.6)],  # telkkari
+	],
+	"urheilutalo": [
+		[Vector3(-6.2, 2.1, -5.2), Vector3(-6.2, 1.0, -7.3)],  # DJ-pöytä
+		[Vector3(-8.6, 1.7, -4.6), Vector3(-11.6, 1.6, -8.4)],  # puolapuut ja kaiutin
+		[Vector3(9.6, 1.9, -4.4), Vector3(11.8, 1.1, -5.6)],  # kahvion tiski
+		[Vector3(10.0, 1.9, -2.2), Vector3(12.8, 1.4, -5.0)],  # kahvion hinnasto ja termos
+		[Vector3(-9.2, 1.8, 1.6), Vector3(-12.6, 2.7, -0.3)],  # kori ja ilmoitustaulu
+		[Vector3(9.4, 1.8, 4.6), Vector3(12.9, 1.3, 3.2)],  # ovi ja naulakot
+		[Vector3(-9.0, 1.9, 5.2), Vector3(-12.2, 0.5, 7.2)],  # patjat ja penkki
+		[Vector3(-3.4, 2.2, 5.0), Vector3(-1.0, 3.6, -6.0)],  # peilipallo, valot ja tulostaulu
 	],
 	"kasarmi": [
 		[Vector3(0.0, 2.3, 1.6), Vector3(0.0, 0.7, -3.5)],  # tupa ovelta
