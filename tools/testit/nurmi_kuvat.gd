@@ -55,3 +55,34 @@ func run() -> void:
 	print("NURMI aisa %.2f–%.2f m jaloista, käsi enintään %.3f m aisasta" % [nahty[0], nahty[1], pahin])
 	main.set_process(true)
 	main._stop_mowing()
+	await _piha(cam)
+
+
+## Pihan yksityiskohdat (V-650): savusaunan ovi aukeaa oviaukolle tultaessa, kesäkeittiön tolpat katon alla ja tervahaudan kyltti.
+func _piha(cam: Camera3D) -> void:
+	var m: Node3D = main.mokki
+	var w: Node3D = main.walker_out
+	var sauna: Node3D = m._sauna_body
+	w.controls_enabled = false
+	for koh: Array in [[3.6, "kiinni"], [1.2, "auki"], [-0.3, "sisalla"]]:
+		w.global_position = sauna.to_global(Vector3(m.SAUNA_DOOR_X, 0.35, m.SAUNA_SIZE.y / 2.0 + koh[0]))
+		w.velocity = Vector3.ZERO
+		await get_tree().create_timer(0.9).timeout
+		var kulma: float = m._sauna_door.rotation.y
+		var auki: bool = kulma > 1.5
+		if auki != (koh[1] != "kiinni"):
+			vikoja += 1
+			print("TESTI VIKA savusaunan ovi %s: kulma %.2f" % [koh[1], kulma])
+		cam.current = true
+		cam.look_at_from_position(sauna.to_global(Vector3(-2.4, 2.0, 5.2)), sauna.to_global(Vector3(-0.6, 0.9, 1.5)), Vector3.UP)
+		await load("res://tools/testit/ruutu.gd").kuva(self, shot_dir.path_join("ovi_%s.png" % koh[1]))
+	var katos: Vector3 = m.gpos(m.KITCHEN_LOCAL + Vector3(-0.2, 0, 2.0))
+	cam.look_at_from_position(katos + m.global_basis * Vector3(3.2, 3.1, 4.6), katos + Vector3(0, 1.6, 0), Vector3.UP)
+	await load("res://tools/testit/ruutu.gd").kuva(self, shot_dir.path_join("keittio.png"))
+	for n: Node in m.find_children("*", "Label3D", true, false):
+		if (n as Label3D).text == "TERVAHAUTA":
+			var p: Vector3 = (n as Node3D).global_position
+			for s: float in [1.0, -1.0]:
+				cam.look_at_from_position(p + (n as Node3D).global_basis.z.normalized() * 2.2 * s + Vector3(0.3, 0.3, 0), p - Vector3(0, 0.3, 0), Vector3.UP)
+				await load("res://tools/testit/ruutu.gd").kuva(self, shot_dir.path_join("kyltti_%s.png" % ("a" if s > 0.0 else "b")))
+			break
