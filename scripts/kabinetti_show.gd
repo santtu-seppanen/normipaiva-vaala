@@ -5,7 +5,7 @@ extends Node3D
 ## Yläosa lähtee kuten lavaesityksessä (kaarmetanssi.gd): kädet sivukautta selän taakse solmulle, solmu auki ja yläosa
 ## oikeaan käteen (character.gd set_top_visible: nännilaput näkyviin, ilman lappuja ei riisuta), pyöritys pään yllä ja heitto.
 ## Yläosa (bikini_rekvisiitta.gd) lentää istujan päähän ja jää sinne loppuun asti. Sen jälkeen tupsuliike kuten lavalla
-## (kaarmetanssi.gd TASSEL_BLOCKS): kädet lanteilla, hartioiden shimmy ja lantion ympyrät, tupsut (tupsut.gd) pyörivät ensin
+## (kaarmetanssi.gd ohjelma_tupsut): kädet lanteilla, hartioiden shimmy ja lantion ympyrät, tupsut (tupsut.gd) pyörivät ensin
 ## vastakkaisiin suuntiin (propellit) ja sitten samaan suuntaan. Valinta "jää vielä hetkeksi": lamppu sammuu, verho
 ## sulkeutuu, ruutu mustaksi ja alateksti.
 ## Sisältövahti (_vahti, testi tools/testit/kaarme_kuristus.gd osa 9): alaosa aina näkyvissä, ei Genitals-verkkoa, ja kun
@@ -27,12 +27,40 @@ const Contact := preload("res://scripts/contact.gd")
 const Kalusteet := preload("res://scripts/kalusteet.gd")
 const Kaarmetanssi := preload("res://scripts/kaarmetanssi.gd")
 const Rekvisiitta := preload("res://scripts/bikini_rekvisiitta.gd")
+const Tanssikeho := preload("res://scripts/tanssikeho.gd")
+const L := preload("res://scripts/tanssiliikkeet.gd")
 
 ## Vaiheen kesto (s) ja kohta, johon testi pysähtyy (test_pysayta).
 const VAIHEET := {"sisaan": [5.5, 4.6], "tanssi": [12.0, 7.5], "tuoli": [10.5, 4.5], "nojaus": [7.5, 5.0], "yla": [8.0, 5.8],
 	"heitto": [5.0, 3.7], "tupsut": [12.5, 5.5], "lahella": [7.0, 4.4], "valinta": [10.0, 2.5]}
 const JARJESTYS := ["sisaan", "tanssi", "tuoli", "nojaus", "yla", "heitto", "tupsut", "lahella", "valinta"]
-## Tupsuliikkeen jaksot [kesto s, tila] (0 rauhallinen, 1 propellit, 2 samaan suuntaan), lavan TASSEL_BLOCKS lyhennettynä.
+## Tanssijan perusilme vaiheittain (ilmeet.gd ILMEET, docs/ilmeet.md). Lisäksi: kumarruksessa silmänisku (NISKU_T s
+## vaiheen alusta), poskisuukossa pusu (_w.suukko) ja lähtiessä silmänisku repliikin perään.
+const ILME := {"sisaan": "hymy", "tanssi": "vietteleva", "tuoli": "vietteleva", "nojaus": "vietteleva", "yla": "vietteleva",
+	"heitto": "nauru", "tupsut": "hymy", "lahella": "hymy", "valinta": "hymy"}
+const NISKU_T := 2.2
+## Tanssivaihe tanssikeholla (tanssikeho.gd, docs/tanssi.md) kuten lavalla mutta ilman käärmettä: kädet ovat vapaat.
+## 16 iskua = vaiheen 12 s. Alussa ja lopussa seisonta kädet sivuilla: keho häivytetään animaatiosta (Idle) sisään ja
+## ulos (KAB_HAIVYTYS s) ennen kierrosta tuolin ympäri (Walk_Formal), ja liikkeiden välissä kädet kulkevat kaarena
+## olkapään ympäri (tanssiliikkeet.gd sekoita). Hahmo pysyy kasvot istujaan (pohja_kierto), liikkeet kiertävät sitä.
+const KAB_BPM := 80.0
+const KAB_HAIVYTYS := 0.7
+
+
+static func ohjelma_kabinetti() -> Array:
+	return [
+		# Kädet liukuvat vyötäröltä rinnan ja kasvojen sivuja pitkin hiuksiin (riippuvista käsistä suoraan hiuksiin
+		# käsivarret nousivat siipinä sivujen kautta).
+		[L.seisonta, 2.0, L.vartalolla, {"nimi": "alku", "voima": 0.3, "mista": 2.0, "mihin": 0.0, "kesto": 2.0}],
+		[L.keinunta, 3.0, L.hiuksissa, {"nimi": "keinunta"}],  # kädet hiuksissa, lantio keinuu
+		[L.kahdeksikko, 4.0, L.vartalolla, {"nimi": "kahdeksikko", "mista": 0.0, "mihin": 3.0, "kesto": 3.5}],  # kädet pään sivuilta lanteille
+		[L.hiusheitto, 2.0, L.lanteilla, {"nimi": "hiusheitto", "voima": 0.8}],
+		[L.aalto, 3.0, L.reisilla, {"nimi": "aalto", "jakso": 3.0, "u": 0.25, "u2": 0.5, "kesto": 2.5}],  # kehoaalto istujaa kohti
+		[L.seisonta, 2.0, L.lanteilla, {"nimi": "lepo", "voima": 0.3}],  # kädet lanteilla (riippuvat kädet osuivat reisiin)
+	]
+
+
+## Tupsuliikkeen jaksot [kesto s, tila] (0 rauhallinen, 1 propellit, 2 samaan suuntaan), lavan tupsuohjelman tapaan.
 const TUPSU_JAKSOT := [[1.5, 0], [5.0, 1], [1.0, 0], [5.0, 2]]
 const EDESSA := 1.2  # m tuolin keskeltä tanssijan paikkaan tuolin edessä
 const NOJA_Z := 0.68  # m tuolin keskeltä jalkoihin, kun tanssija nojaa käsinojiin
@@ -84,10 +112,16 @@ var _s := Vector3(0, 0, 1)  # tuolin sivu (paikallinen +X)
 var _eye := Vector3.ZERO
 var _look := Vector3.ZERO
 var _suu := Vector3.ZERO  # tanssijan huulet pään luun avaruudessa
+var _suu_eteen := Vector3.ZERO  # kasvojen etusuunta pään luun avaruudessa (huulten vaakasuunta luusta, _mittaa_suu)
+## Pusun (ilmeet.gd suu_torvi) huulten ulkonema täydellä painolla (m): ilmetestin suurin siirto 15 mm, huulten keskellä
+## noin 12 mm. Mitattu pinta (Pose.limb_points) on ilman muotoavaimia, joten suukon kohde lasketaan ulkoneman kanssa.
+const PUSU_ULKONEMA := 0.012
 var _poski := Vector3.ZERO  # istujan poski pään luun avaruudessa
 var _juuri := Vector3.ZERO  # nojauksen vartalon siirto (säätö suusta poskeen)
 var _jalat := {}  # lr -> [alku, kohde] jalkaterän paikka baarin avaruudessa (nojaus)
-var _w := {"kadet": 0.0, "noja": 0.0, "suukko": 0.0, "lantio": 0.0, "reaktio": 0.0}
+var _w := {"noja": 0.0, "suukko": 0.0, "lantio": 0.0, "reaktio": 0.0}
+var _keho: Tanssikeho  # tanssivaihe (ohjelma_kabinetti)
+var _kab_pohja := 0.0  # tanssivaiheen kasvojen suunta (rad), kohti istujaa
 var _repliikki := ""
 var _valo := 1.0  # lampun teho 0..1 (_kab.himmennys)
 var _laskeutui := -1.0  # s heiton alusta, kun yläosa osui päähän (< 0 = ei vielä)
@@ -178,8 +212,12 @@ func _edessa() -> Vector3:
 
 
 func _vaihda(v: String) -> void:
+	if _vaihe == "tanssi" and _keho != null:
+		_keho.vapauta()
+		_keho = null
 	_vaihe = v
 	_vt = 0.0
+	_ilme(ILME.get(v, "neutraali"))
 	if v != "tupsut":
 		_tupsut_lepo()
 	match v:
@@ -237,6 +275,7 @@ func _process(delta: float) -> void:
 				valitse("kiitos")
 				return
 	_koreografia(delta)
+	_ilmeet_nyt(delta)
 	_istujan_katse(delta)
 	_kamera(delta)
 	_vahti()
@@ -259,11 +298,14 @@ func ohita() -> void:
 	_sano("")
 	if _prop.state == Rekvisiitta.HELD or _prop.state == Rekvisiitta.FLYING:
 		_kiinnita_hattu()
+	if _keho != null:  # ohitus kesken tanssin: lantion siirto ja kierto pois ennen kuin hahmo asetetaan
+		_keho.vapauta()
+		_keho = null
 	_d.clear_ik()
 	_d.clear_overrides()
 	_d.position = _edessa()
 	_d.rotation.y = B.yaw_to(-_f)
-	for k: String in ["kadet", "noja", "suukko", "reaktio"]:
+	for k: String in ["noja", "suukko", "reaktio"]:
 		_w[k] = 0.0
 	_juuri = Vector3.ZERO
 	_vaihda("valinta")
@@ -279,6 +321,7 @@ func valitse(v: String) -> void:
 	_keys.set_text("")
 	if v == "jaa":
 		# Tanssija ojentaa kätensä, lamppu sammuu, kuva siirtyy verhon ulkopuolelle, verho sulkeutuu ja ruutu pimenee.
+		_ilme("vietteleva")
 		var tk := create_tween()
 		tk.tween_method(_ojenna, 0.0, 1.0, 0.7)
 		tk.tween_interval(0.5)
@@ -308,7 +351,10 @@ func valitse(v: String) -> void:
 		_teksti.text = ""
 	else:
 		_sano("Tule toistekin. Make muistaa sut.")
-		await get_tree().create_timer(2.6).timeout
+		await get_tree().create_timer(1.9).timeout
+		if _d.ilmeet != null:
+			_d.ilmeet.hetki("silmanisku", 0.9)
+		await get_tree().create_timer(0.7).timeout
 	cs.kehys_loppu(_valmis.bind(v))
 
 
@@ -347,14 +393,29 @@ func _valmis(v: String) -> void:
 	queue_free()
 
 
-## Tanssijan repliikki tekstityksenä palkin yläpuolella (kupla leikkautuisi yläpalkkiin).
+## Tanssijan repliikki tekstityksenä palkin yläpuolella (kupla leikkautuisi yläpalkkiin). Suu liikkuu tanssijalla.
 func _sano(t: String) -> void:
 	if t == _repliikki:
 		return
 	_repliikki = t
 	cs._sub.text = "Tiffany: \"%s\"" % t if t != "" else ""
 	if t != "":
-		Sfx.speak("muu", t)
+		Sfx.speak("muu", t, _d)
+
+
+func _ilme(i: String) -> void:
+	if _d != null and is_instance_valid(_d) and _d.ilmeet != null:
+		_d.ilmeet.aseta(i)
+
+
+## Vaiheen sisäiset ilmeet: silmänisku kumarruksen pohjalla ja pusu poskisuukon ajan.
+func _ilmeet_nyt(delta: float) -> void:
+	if _d == null or _d.ilmeet == null:
+		return
+	if _vaihe == "nojaus" and _vt >= NISKU_T and _vt - delta < NISKU_T:
+		_d.ilmeet.hetki("silmanisku", 1.1)
+	elif _vaihe == "lahella":
+		_ilme("pusu" if _w.suukko > 0.35 else "hymy")
 
 
 # --- Sisältövahti ------------------------------------------------------------------
@@ -410,7 +471,6 @@ static func _kaanna(ch: Node3D, bone: String, yaw: float, pitch: float, roll := 
 func _koreografia(delta: float) -> void:
 	var t := _vt
 	var lyo := func(nimi: String, tavoite: float, kesto: float) -> void: _w[nimi] = move_toward(_w[nimi], tavoite, delta / kesto)
-	lyo.call("kadet", 1.0 if _vaihe == "tanssi" and t < 10.8 else 0.0, 0.9)
 	lyo.call("noja", 1.0 if _vaihe == "nojaus" and t > 0.5 or _vaihe == "lahella" and t < 5.6 else 0.0, 1.4)
 	lyo.call("suukko", 1.0 if _vaihe == "lahella" and t > 1.2 and t < 5.0 else 0.0, 1.8)
 	lyo.call("lantio", 1.0 if _vaihe == "valinta" else 0.0, 0.7)
@@ -440,7 +500,7 @@ func _koreografia(delta: float) -> void:
 		"tanssi":
 			if t > 3.0:
 				_sano("")
-			_d.rotation.y = lerp_angle(_d.rotation.y, katse + 0.35 * sin(t * 0.7) * smoothstep(0.0, 1.5, t), minf(1.0, delta * 5.0))
+			_kab_pohja = lerp_angle(_kab_pohja, katse, minf(1.0, delta * 5.0))
 			_d.position = _d.position.lerp(_edessa(), minf(1.0, delta * 4.0))
 		"tuoli":
 			_sano("")
@@ -463,7 +523,9 @@ func _koreografia(delta: float) -> void:
 	# Lantion kahdeksikko: täysi tanssissa, pieni muualla. Hiusheitto kahdesti tanssin aikana.
 	var hip: float = {"tanssi": 1.0, "valinta": 0.45, "yla": 0.3, "heitto": 0.25, "tupsut": 0.3}.get(_vaihe, 0.0) * minf(t / 1.2, 1.0)
 	var noja: float = smoothstep(0.0, 1.0, _w.noja)
-	if noja > 0.0 or _vaihe in ["nojaus", "lahella"]:
+	if _vaihe == "tanssi":
+		_tanssi(t, delta)
+	elif noja > 0.0 or _vaihe in ["nojaus", "lahella"]:
 		_nojaa(noja, delta)
 	else:
 		_d.clear_ik_chain("leg_l")
@@ -472,11 +534,7 @@ func _koreografia(delta: float) -> void:
 		_kaanna(_d, "spine_03", 0.0, 0.0)
 		var heitto := 0.0
 		var vino := 0.0
-		if _vaihe == "tanssi":
-			for t0: float in [4.2, 8.6]:
-				heitto += _kf(t - t0, [[0.0, 0.0], [0.45, -0.42], [0.95, 0.38], [1.6, 0.0]])
-				vino += _kf(t - t0, [[0.0, 0.0], [0.45, 0.25], [0.95, -0.2], [1.6, 0.0]])
-		elif _vaihe == "yla":  # katse olan yli kohti istujaa, kun yläosa lähtee
+		if _vaihe == "yla":  # katse olan yli kohti istujaa, kun yläosa lähtee
 			vino = 0.12 * smoothstep(Y_ALKU + 2.6, Y_ALKU + 3.4, t)
 		_kaanna(_d, "neck_01", 0.0, heitto * 0.55, vino * 0.4)
 		_kaanna(_d, "Head", 0.0, heitto * 0.6 - 0.04, vino * 0.6)
@@ -485,8 +543,31 @@ func _koreografia(delta: float) -> void:
 		_kadet(delta)
 
 
-## Kädet: pään yllä (tanssi), selkänojalla (tuolin kierros), riisuminen ja heitto, vasen lanteella (valinta), muuten
-## animaation mukaan.
+## Tanssivaihe (t vaiheen alusta): ohjelma_kabinetti tanssikeholla omassa tahdissa (KAB_BPM). Keho häivytetään sisään
+## ja ulos (paino ja IK-ketjujen paino), ja vaiheen lopussa keho vapautetaan (_vaihda).
+func _tanssi(t: float, delta: float) -> void:
+	if _keho == null:
+		_keho = Tanssikeho.new()
+		_keho.setup(_d)
+		_kab_pohja = _d.rotation.y
+	var kesto: float = VAIHEET.tanssi[0]
+	var fw := smoothstep(0.0, KAB_HAIVYTYS, t) * (1.0 - smoothstep(kesto - KAB_HAIVYTYS - 0.05, kesto - 0.05, t))
+	_keho.paino = fw
+	_keho.pohja_kierto = _kab_pohja
+	_keho.aseta(L.soita(_keho, ohjelma_kabinetti(), t * KAB_BPM / 60.0), delta)
+	for ketju: String in ["arm_l", "arm_r", "leg_l", "leg_r"]:
+		_d.set_ik_weight(ketju, fw)
+
+
+## Tanssivaiheen liike ja isku sen alusta (testit ja kuvat).
+func tanssin_kohta() -> String:
+	var o := ohjelma_kabinetti()
+	var k := L.kohta(o, _vt * KAB_BPM / 60.0)
+	return "%s %.1f" % [o[k[0]][3].nimi, k[1]]
+
+
+## Kädet: selkänojalla (tuolin kierros), riisuminen ja heitto, vasen lanteella (valinta), muuten animaation mukaan
+## (tanssivaiheessa tanssikeho, _tanssi).
 func _kadet(_delta: float) -> void:
 	if _vaihe == "tupsut":  # molemmat kämmenet lanteilla; oikea tulee heiton lepoasennosta
 		var wr := smoothstep(0.0, 0.9, _vt)
@@ -505,25 +586,8 @@ func _kadet(_delta: float) -> void:
 	if _vaihe == "heitto":
 		_aseta_kadet(_heitto_kadet(_vt))
 		return
-	var U := Vector3.UP
-	var F := Vector3(0, 0, -1)
-	var w: float = smoothstep(0.0, 1.0, _w.kadet)
-	var hd: Vector3 = _d.bone_position("Head")
 	for lr: String in ["_l", "_r"]:
-		var sx := -1.0 if lr == "_l" else 1.0
-		var S := Vector3(sx, 0, 0)
-		if w > 0.0:
-			var aalto := 0.05 * sin(_t * 1.7 + (0.0 if sx > 0.0 else 1.6))
-			# Kädet pään sivuilla ohimon korkeudella, kyynärpäät koukussa ja ulospäin (ranne n. 0,19 m pään keskeltä).
-			var yl := hd + U * (0.08 + aalto) + S * (0.18 + 0.03 * sin(_t * 1.1)) + F * 0.12
-			var al: Vector3 = _d.bone_position("upperarm" + lr) + S * 0.2 - U * 0.42 + F * 0.08
-			# Kaari sivun kautta: käsi ei kulje kasvojen eikä rinnan läpi.
-			var kaari := S * 0.28 * sin(w * PI)
-			var p := al.lerp(yl, w) + kaari
-			# Kyynärpää alussa taakse (käsi sivulla), ylhäällä ulos ja eteen: ei nivelrajan ylityksiä koko nousun ajan.
-			_d.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, p, p + S * lerpf(0.3, 0.5, w) - U * 0.1 + F * lerpf(-0.6, 0.3, w))
-			_d.set_open_hand(lr, 0.8)  # sormet väljästi auki (0,5:llä koukussa kuin kynnet)
-		elif (lr == "_l" or _vaihe == "yla") and (_w.lantio > 0.0 or _vaihe == "yla"):
+		if (lr == "_l" or _vaihe == "yla") and (_w.lantio > 0.0 or _vaihe == "yla"):
 			# Vasen käsi lanteella (valinta); yläosan alussa molemmat kädet sivuilla nojauksen jäljiltä.
 			if lr == "_l" and _vaihe != "yla":
 				var kl := _lantio_kasi()
@@ -576,7 +640,7 @@ func _lantio_kasi(lr := "_l") -> Array:
 	return [p, p + pole, Pose.palm_basis(_d, lr, sormet.normalized(), Vector3(-sx, 0, 0.35).normalized())]
 
 
-## Tupsuliike (t vaiheen alusta) kuten lavalla (kaarmetanssi.gd _tassel_update ja _tassels): jaksot TUPSU_JAKSOT,
+## Tupsuliike (t vaiheen alusta) kuten lavalla (kaarmetanssi.gd _tupsu_tila ja _tassels): jaksot TUPSU_JAKSOT,
 ## tupsujen tavoitepyöritys ja pumppausavun yläraja (tupsut.gd spin_hz, assist_max), hartioiden shimmy samassa
 ## tahdissa ja lantion ympyrä samaan suuntaan pyöritettäessä (propelleissa vain sivuttain). Hahmon avaruudessa.
 func _tupsuliike(t: float) -> void:
@@ -1045,11 +1109,18 @@ func _mittaa_suu() -> void:
 			bz = q.z
 			best = q
 	_suu = (to_ch * hb).affine_inverse() * best
+	# Etusuunta huulista: huulet ovat pään luun (kallon tyvi) edessä, joten luun avaruudessa huulten vaakasuunta on eteen
+	# (luun y = ylös). Ei hahmon -Z:sta, joka käännettiin väärin päin mallin kierron takia (V-654).
+	_suu_eteen = Vector3(_suu.x, 0.0, _suu.z).normalized()
 
 
 func _suu_nyt() -> Vector3:
 	var sk: Skeleton3D = _d.skeleton
-	return _d.transform * (_d.model.transform * sk.transform) * sk.get_bone_global_pose(sk.find_bone("Head")) * _suu
+	var hx: Transform3D = _d.transform * (_d.model.transform * sk.transform) * sk.get_bone_global_pose(sk.find_bone("Head"))
+	var p: Vector3 = hx * _suu
+	if _d.ilmeet != null:
+		p += (hx.basis * _suu_eteen).normalized() * PUSU_ULKONEMA * _d.ilmeet.arvo("suu_torvi")
+	return p
 
 
 ## Istujan oikea poski: pinnan uloin piste suun korkeudella, 14 mm irti. Talteen pään kehyksessä, koska istuja kääntää
