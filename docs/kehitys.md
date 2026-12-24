@@ -1016,6 +1016,10 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   `load_data`:lle `clear.maa`-funktion (Vaala ja Neittävä `h`, Kajaani `h`, mökki `ground_h`): yli 0,3 m:n ero siirretään
   pintaan ja yli 2,5 m:n ero (rakennettu kohta) raivataan, n. 0,1 s / 200 000 puuta. Tarkistus: `scene mokkikartta`
   (`MOKKIKARTTA metsä`) ja `kajaani_kuvat --vain=pato` (`KAJAANI puut`), kumpikin 0 tyveä irti.
+- Kajaanin maaston tarkkuustasot (`scripts/kajaani.gd _build_terrain`, `_harva_maasto`, 2026-12-24): lohko on tarkka (4 m) alle 360 m:n
+  päässä ja harva (16 m) sen takana. Lohkon molemmilla tasoilla on sama `custom_aabb`, joten taso vaihtuu yhdellä kertaa eivätkä ne
+  piirry päällekkäin. Harvan pinnan kulmat lasketaan tarkan alle (enintään 1 m), muuten se nousee nurmen ja katujen läpi.
+  Jos lohkojen laskenta muuttuu, nosta `CACHE_VERSION`.
 - Puiden tarkkuustasot (`scripts/forest.gd`, 2026-12-01): lohkojen `visibility_range` mitataan kamerasta lohkon AABB:n
   keskipisteeseen, ja AABB oli kiinteästi y -60...140 m (keskipiste 40 m). Kajaanissa (maa 125-175 m, N2000) keskipiste oli
   yli 100 m puiden alla, joten lähitason lohko piiloutui jo n. 85 m:n vaakaetäisyydellä, eikä sen alle 80 m:n puita
