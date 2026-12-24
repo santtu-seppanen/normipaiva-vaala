@@ -90,6 +90,7 @@ const LAHTO_HUUME := "Kylällä kerrotaan, että Helena lähti aamujunalla Kajaa
 const KIRJE := "Postissa on kirje Kajaanista. Helena: \"Kuulin serkulta, että sää oot lopettanu sen touhun ja velatkin on maksettu. Mää en lupaa mitään. Mut tuu sitte ku sulla on jotaki.\""
 const LUPAUS_HELLO := "Mää lähen huomenna Kajaaniin. Sisko soitti, kampaamo ottaa mut jo elokuussa. ... Tuutko sää perästä?"
 const LUPAUS_VASTAUS := "Helena hymyilee: \"Tuu sitte ku sulla on jotaki. Asunto, työ, jotain. Mää ootan, mut en ikuisesti.\""
+const LUPAUS_LAHTO := "Helena halaa pitkään ja lähtee serkulle pakkaamaan. Aamulla juna Kajaaniin."
 
 const H_VALSSI := 15.0
 const H_PAAPELI := 10.0
@@ -210,6 +211,7 @@ var kylmat_day := -1  # päivä, jona kylmät ostettiin K-Marketista pyynnön j�
 var kylmat_laji := ""  # "kalja" (kuutonen) tai "kossu" (Koskenkorva)
 var sauna_day := -1  # päivä, jona käytiin saunassa: ei enää asemalla
 var lahti_day := -1  # päivä, jona Helena lähti junalla
+var lupaus_day := -1  # lupauksen päivä: juna Kajaaniin lähtee vasta seuraavana aamuna (kamppa.gd helena_soittaa)
 var kyydissa := false  # mopon takapenkillä
 var _v: Dictionary = {}  # laiturin Helena ja laukku (mopo_trip.vaala:n lapsi) ja vaala-solmu "vl"
 var _huuto_t := 0.0
@@ -568,6 +570,19 @@ func kyydissa_kohde(k: String) -> bool:
 	return kyydissa and kyyti_kohde == k
 
 
+## Kunnan raja (mopo_trip.raja_kielto): Helenan kanssa Neittävälle pääsee vain, kun hänet on kutsuttu Paapeliin (luvun 5
+## vaihe h_paapeli). "" = saa ylittää.
+func raja_kielto() -> String:
+	if not kyydissa or kyyti_kohde == "paapeli":
+		return ""
+	match kyyti_kohde:
+		"lava":
+			return "Helena haluaa lavalle, ei Neittävälle: Pahalahdentien päähän."
+		"kamppa":
+			return "Helena haluaa nähdä sun kämpän, ei Neittävälle."
+	return "Helena haluaa Uiton saunaan, ei Neittävälle: Uitontien päähän."
+
+
 func _pois_kyydista() -> void:
 	kyydissa = false
 	kyyti_kohde = ""
@@ -757,6 +772,7 @@ func choose(id: String) -> bool:
 		"helena_lupaa":
 			lupaa()
 			game._talk_box.reply(LUPAUS_VASTAUS, [game._opt("lopeta", "Lopeta")], "Helena odottaa Kajaanissa.")
+			game._talk_box.closed.connect(func() -> void: game._queue_message(LUPAUS_LAHTO, 4.0), CONNECT_ONE_SHOT)
 	return true
 
 
@@ -816,6 +832,7 @@ func sauna_ohi() -> void:
 
 ## Lupaus: seurustelu virallista, Helena lähtee Kajaaniin ja odottaa siellä (päiväkirja, Kajaanin avautuminen).
 func lupaa() -> void:
+	lupaus_day = game.day
 	_t().aseta_lippu("helena_lupaus")
 	game.tilat.first("helena_lupaus", 0.5)
 	game._save_game()
@@ -894,6 +911,7 @@ func aamu(_at_m: bool) -> String:
 func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value("rikos_helena", "tila", {"tavattu": 1 if tavattu else 0, "saunat": saunat, "pyynto_day": pyynto_day,
 		"kylmat_day": kylmat_day, "kalja": 1 if kylmat_laji == "kalja" else 0, "sauna_day": sauna_day, "lahti_day": lahti_day,
+		"lupaus_day": lupaus_day,
 		"varoitukset": varoitukset, "varoitus_kertomatta": 1 if varoitus_kertomatta else 0, "lahtenyt": 1 if lahtenyt else 0,
 		"huume_day": huume_day})
 	# Luku 7 (Kajaani): omat avaimet, vanhoissa tallennuksissa oletukset (load_from).
@@ -911,6 +929,7 @@ func load_from(cfg: ConfigFile) -> void:
 	kylmat_laji = "kalja" if d.get("kalja", 1) == 1 else "kossu"
 	sauna_day = d.get("sauna_day", -1)
 	lahti_day = d.get("lahti_day", -1)
+	lupaus_day = d.get("lupaus_day", -1)
 	varoitukset = d.get("varoitukset", 0)
 	varoitus_kertomatta = d.get("varoitus_kertomatta", 0) == 1
 	lahtenyt = d.get("lahtenyt", 0) == 1
@@ -1025,7 +1044,7 @@ func _kajaani_choose(id: String) -> void:
 			t.aseta_lippu("kajaani_ilmoitus")
 			game.tilat.first("kajaani_ilmoitus", 0.3)
 			game._save_game()
-			game._talk_box.reply(VALJUS_VASTAUS, game._talk_options(), "Asunto Kajaanista: Lehtikankaan yksiö.")
+			game._talk_box.reply(VALJUS_VASTAUS, game._talk_options(), "Asunto Kajaanista: Lehtikankaan yksiö, %s." % game.rikos_osa("muutto_kajaani").osoite())
 
 
 ## Pubivisa laskettu (main.gd _quiz_answer): sovittu visa yhdessä ja Helena paikalla = ilta 1. Helena vastaa puhekuplassa
@@ -1182,7 +1201,7 @@ func _linna_ohi() -> void:
 	if game.tilat.first("helena_linna", 0.5):
 		game.tilat.add("moraali", 0.2)
 	game._save_game()
-	game._queue_message("Helena antoi vuokrailmoituksen: kaks huonetta ja keittiö. Asunto Kajaanista löytyi.", 5.0)
+	game._queue_message("Helena antoi vuokrailmoituksen: kaks huonetta ja keittiö, %s. Asunto Kajaanista löytyi." % game.rikos_osa("muutto_kajaani").osoite(), 5.0)
 
 
 # --- Testi: --scene=helena_vaala -------------------------------------------------
