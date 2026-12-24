@@ -375,7 +375,7 @@ func _klubikuva() -> void:
 	await _puhu(st, "isanta", "Tuo on mun kuormalavoja.")
 	# Otsikon nauha on ruudun keskellä: kuva laskeutuu niin, että kasvot ja kyltti jäävät sen yläpuolelle.
 	await cs._farm_move(st, loppu, Vector3(0.2, 1.5, -8.6), kl, Vector3(-0.3, 0.1, -1.0), 1.2)
-	cs._farm_title("NEITTÄVÄ GOLF", "Kolme väylää, par 11. Pukukoodi: housut.")
+	cs._farm_title("NEITTÄVÄ GOLF", "Kolme väylää, par 11. Pukukoodi: housut.", true)
 	cs._band.visible = true
 	Sfx.palaute("voitto")
 	await cs._testikohta("golf_klubi")

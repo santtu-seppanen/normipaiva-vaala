@@ -849,6 +849,45 @@ gitissä). Nopea tarkistus: `tools/testit/aja.sh scene traileri --tr=kuvat` (kuv
 `--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`. Koko kuva-ajo kestää tässä
 ympäristössä n. 1,7 h (`GODOT_AIKARAJA=7000`), yksi osa 10–25 min.
 
+### Välianimaatioiden kuvat
+
+`tools/testit/aja.sh scene cutscenet` ajaa välianimaatiot peräkkäin oikeissa paikoissaan (`--cut=` nimet tai ryhmät
+`matkat`, `mokki`, `neittava`, `vaala`, `kajaani`). Kun ympäristömuuttuja `CUT_KUVAT` on kansio, jokaisesta välianimaatiosta tallentuu
+kuva `CUT_VALI` sekunnin välein (oletus 2,5; `tools/testit/cut_kuvaaja.gd`, kytketty `cutscene.gd _begin`:iin), myös muissa testeissä
+(`porukka`, `tuparit`, `yovahti`...). `tools/testit/cut_arkki.sh ulos.png kuvat...` kokoaa ne arkiksi. Saunomista ei kuvata.
+
+Puhekuplat pysyvät yläpalkin alla ja ruudun sivujen sisällä (`bubble.gd _palkin_alle`), eivätkä ne kasva kaukopolttovälillä, joten
+kohtauksen koodin ei tarvitse varoa pitkää repliikkiä lähikuvassa.
+
+Otsikko on ruudun keskellä, ellei kohtaus nosta sitä yläpalkin alle (`cutscene.gd _otsikko_nosta`; `_farm_title` nostaa aina). Nosta se,
+kun hahmot ovat kuvan keskellä. `_begin` palauttaa keskelle. Kohtauksen aikana valo ei seuraa kelloa: testissä kutsutaan `main._day_rhythm()`
+ennen aloitusta, ja `_iltavalo()` antaa matalan auringon värin (linnan ilta).
+
+### Matkojen välianimaatiot
+
+Mopo, taksi, rekka, bussi, oma auto ja juna ajetaan samassa kehyksessä (`scripts/matkakohtaus.gd`; kutsut `cutscene.gd mopo_ride`, `taxi_ride`,
+`bus_ride`...). Matka on lista kuvia (`_aja`): kesto, kamera ajoneuvon kehyksessä, alateksti ja kupla. Tavallinen järjestys on ohiajo
+pientareelta (`_ohiajo`, pitkä polttoväli), lähikuva (tuulilasi tai vaunun sisus) ja lähtevä laaja kuva. [E] ohittaa. Jos
+kohdekartta rakentuu taustalla, viimeinen kuva jatkuu, kunnes `ready` on tosi.
+
+Maisema on `scripts/matkamaisema.gd` (`Matkamaisema.luo(isa, paikka, valinnat)`): kaarteleva tie tai rata, metsä pelin puilla
+(`forest.gd`, `lahi_kerroin` pitää yksityiskohdat kauempana), piennar kukkineen, pellot, järvi saarineen, lato, sähkölinja, kyltti, katuvalot ja
+Kajaanin tehtaan piiput. Valinnat ovat tiedoston alussa. `aukot` jättää puut pois kameran reitiltä ja `ohiajo` raivaa pientareen
+ohiajokameran edestä.
+
+### Uinti (Salminen)
+
+`cutscene.gd swim_dive`: ranta, rintauinti, sukellus ja pinnalle. Vedenpinta on `vaala.gd beach_wl` (`water_y` rannan edestä, ei `tie.json`:n
+järvitaso), ja `cutscenet`-testi (`--cut=uinti`) tarkistaa, että se on sama koko uintimatkalla. Vedenalainen lavaste `_underwater`: hiekkapohja ja valoverkko
+`shaders/jarvenpohja.gdshader`, ahvenparvi ja hauki kalastuksen malleista (`kala3d.gd`), kaislat, ulpukat ja valokiilat.
+
+### Loppujen jälkikuvat
+
+Tarinan jokaisella lopulla on oma jälkikuva otsikon ja jälkikirjoituksen alla (`scripts/loppukuvat.gd`, kutsu `cutscene.gd tarina_loppu`): 1 putka,
+2 Paapelin piha ja kassi, 3 yksin pelaava kuriiri, 4 kahvit, jotka Santtu jätti kesken, 5 Helena kadulla, 6 peli-ilta, 7 kanto ja
+kahvikuppi. Huoneet ovat omia lavasteita kaukana kartasta, ja niillä on oma valo (kameran ympäristö). Kuvat 2 ja 7 kuvataan oikealla mökillä,
+joka tuodaan näkyviin kuvan ajaksi. `tarina_muutto` tarkistaa, että päät ovat tekstien alapuolella.
+
 ## Ääniefektit
 
 Mikä ääni kuuluu mihinkin, tasot, rakennusskripti ja testit (`aanet.tscn`, `mokkiaanet`, `kajaani_aanet`): `docs/aanet.md`.
@@ -1213,7 +1252,8 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
   kerran `HOP_MOPO` (20 min) ja kutsuu `mopo_trip.siirra(alue, paikka, suunta)` (`saapuminen`: Vaalaan päätielle `SAAPUMINEN_VAALA_M` =
   70 m ennen J:tä nokka J:tä kohti, Neittävälle Neittäväntielle (-48, -430) 30 m rajan B länsipuolelle nokka länteen).
   Jäähdytys 5 s (U-käännös saapumisesta työnnetään hiljaa); jalan ja autolla rajalta takaisin (`raja_esto`, viesti), samoin mopolla, kun
-  `mopo_trip.raja_kielto` antaa syyn (Helena kyydissä: "Helena haluaa Uiton saunaan"). Välianimaation aikana auto tai juna ei osu
+  `mopo_trip.raja_kielto` antaa syyn (`rikos/helena.gd raja_kielto`: Helena kyydissä Uittoon, lavalle tai kämpälle; Paapeliin kutsuttu
+  Helena pääsee yli). Välianimaation aikana auto tai juna ei osu
   piilossa olevaan mopoon, ja `siirra` palauttaa matkan (`active`). Gasthaus-aamu (`main.gd _gasthaus_morning`: yöpyminen,
   kuolema, huijauskoodi, Katjan loppu) vaihtaa Vaalan kartan mopon sijoituksen jälkeen; `set_world` nollaa `_sync_prev` ja
   `_raja_prev`. Ratsia, tutka ja Janttu toimivat vain Vaalan kartalla (`_ratsia_logic`, `_poliisi_logic`). Hyppy (juna, kyyti, testit) toisen kartan alueelle vaihtaa
@@ -1716,7 +1756,8 @@ kunnon mukaan), vauhtimallien matkat, palkinnot, ennätys, tallennus, toinen ker
 ja keskeytys. Kuvat `_cooper_paikka`, `_alku`, `_juoksu`, `_kaarre`, `_loppu` ja `_lopussa_kentta`.
 `--scene=tarina_helena` (`tools/testit/tarina_helena.gd`): luku 5 Helena. Luku näkyy luvun 4 jälkeen, sauna (lippu ja
 mittari), Helena ei asemalla vaan Siitarissa illalla (hahmo, puhepiste, vihje), valinnat, duetto (Helena lavalla, mittari
-kerran), kyyti lavalle Siitarista ja valssi (Helena parina), Paapelin vierailu (tynnyrisauna, Santtu), huumemyynnin
+kerran), kyyti lavalle Siitarista ja valssi (Helena parina), kunnan rajan esto kyydin kohteen mukaan (Paapeliin
+kutsuttu pääsee yli), Paapelin vierailu (tynnyrisauna, Santtu), huumemyynnin
 varoitus ja lähtö, kirje, lupaus ja tallennus. Kuvat `_siitari`, `_lahella`, `_duetto`, `_kyyti`, `_valssi`, `_paapeli`,
 `_paapeli_sauna`.
 
@@ -1758,6 +1799,13 @@ tapahtuma ja tallennus. Teiden omat testit:
   jälkeen illalla (asento ilman läpimenoja, kulmakuvat), ensitapaaminen, visa ja Runoviikko Helenan kanssa ja ilman,
   linnan kutsu ja rikkoutuminen, välianimaatio `helena_linna` (vaiheet kuvina, done kerran, siivous), huumetien
   reaktio, Valjuksen varapolku, edistymisrivit, tallennus ja lataus (myös vanha tallennus).
+- `--scene=kajaani_ovet` (rivit KO, kuvat `kajaani_ovet_taneli.png`, `_kajaus.png`, `_laituri.png` ja `_silta.png`): Kajaanin
+  joka E-paikkaan pääsee kävellen kadulta. Pelaajan kapseli kävelee kohti paikkaa 24 suunnasta; yhden pitää päästä
+  vihjesäteelle. Lisäksi reitit Linnansillan ajoradalta portaille ja aseman pihalta laiturille. Aja, kun Kajaaniin
+  lisätään kohde, terassi, aita tai rakennus.
+- Matalan reunan yli astuminen (`scripts/askelma.gd`, käytössä `on_foot.gd`:ssä): kävelijän kapseli nousee itse vain noin
+  9 cm:n reunan, joten enintään 20 cm:n reunakivi, laatta tai porras astutaan yli `move_and_slide()`:n jälkeen. Korkeampi
+  ero (asemalaituri 0,9 m) tarvitsee luiskan (`kajaani.gd _laituriluiska`, `_luiska`) tai portaat.
 
 `--scene=tarina_muutto` (`tools/testit/tarina_muutto.gd`, rivit TM, kuvat `_tm_*`, myös `NIVEL_LOKI=1`; `TM_LOPUT=1,2,3,4,5,7k,7p`
 rajaa ajettavat loput): luku 8 Muutto ja loput. Lopun valinta mittaritaulukosta (myös V-263 (2) aukko ja jäähtynyt

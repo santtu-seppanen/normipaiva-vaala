@@ -1006,8 +1006,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     1874 ja opetti perhonsidontaa Kajaanissa; perhokalastajat pitävät Linnanvirralla kesäkahvilaa. Keksittyä: Reijo,
     pöytä, aukiolo ja painot (V-175). Testi `--scene=perho`.
   - **Radio Kajauksen aamun toivekonsertti** (#109 idea 4, `kajaus_game.gd`, `main.gd _start_kajaus`): Kauppakatu 21:n
-    talossa (Radio Kajaus, paikallisradio 1989–2016) siniset kirjaimet RADIO KAJAUS räystään alla ja torin puolella ovi,
-    jossa kyltti RADIO KAJAUS · STUDIO. Arkiaamuisin 7–11 ovelta E: juontaja puuttuu, pelaaja juontaa tunnin
+    talossa (Radio Kajaus, paikallisradio 1989–2016) siniset kirjaimet RADIO KAJAUS räystään alla ja Kauppakadun puolella
+    ovi, jonka yllä kyltti RADIO KAJAUS · STUDIO. Arkiaamuisin 7–11 ovelta E: juontaja puuttuu, pelaaja juontaa tunnin
     toivekonsertin. Studio on oma 3D-lavastus: pöydällä kaksi levysoitinta, mikseri VU-mittareineen, CD- ja
     kasettidekit, punainen puhelin ja mikki puomissa, takana levyhylly, seinällä kello ja ON AIR -valo; pelaaja istuu
     tuolissa (oma hahmo). Viisi toivetta: puhelin soi kappaleen aikana (E vastaa, luuri korvalle), kuuntelija sanoo
@@ -1375,7 +1375,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     julkisivu, lasiseinä, karhunpääkyltti ja terassi kiveyksellä, valkoiset naapuritalot. Käyttäjän mukaan pubi oli
     Linnankadun puolella ja terassi oli jo 90-luvulla. Pelissä (`kajaani.gd _build_pitka_taneli`) korttelin
     kaksikerroksisen liiketalon 232773030 Linnankadun seinällä (viisikerroksinen 232773152 ei ulotu kadulle): lasiseinä, tumma profiilipelti, musta markiisi, nimikyltti, karhunkyltti, Sandels-kiekot ja
-    puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (enintään 12 m) ja paikka seinän keskellä ovat arvio (V-74). Etukaiteessa on aukko oven kohdalla.
+    puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (enintään 12 m) ja paikka seinän keskellä ovat arvio (V-74). Etukaiteessa on aukko oven kohdalla ja aukossa puinen luiska kadulta.
   - **Pitkä Taneli sisältä** (pelin Kajaanin baari, `taneli_interior.gd`, tila `in_taneli`): oven E vie sisään
     (`main.gd _kajaani_baari`, ulos takaisin Linnankadulle); Vaalan taksitolpalta pääsee samaan paikkaan taksilla.
     Auki klo 11–2 (arvio: Ylen mukaan aamuisin vakiokahvittelijat lukivat lehtiä, anniskelu 90-luvulla klo 2 asti;
@@ -2003,7 +2003,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Puhelin:** Santtu soittaa perjantaisin ("halot ei hakkaa ittiään"), ja lauantain sauna Paapelissa antaa luottamusta +2
     kerran viikossa. Helenan voi kutsua kämppään Siitarista ("Tuu kattomaan mun kämppää"): hän nousee mopon taakse ja
     istuu kämpässä, Kiertotiellä +5 (kerran päivässä), aseman yläkerrassa −5.
-  - **Kajaani aukeaa:** kun luku 5 on tehty (lupaus), Helena soittaa kämpän puhelimeen Kajaanista, ja vastaus "Mää tuun."
+  - **Kajaani aukeaa:** kun luku 5 on tehty (lupaus), Helena soittaa kämpän puhelimeen Kajaanista aikaisintaan lupausta
+    seuraavana päivänä (juna lähtee vasta aamulla), ja vastaus "Mää tuun."
     avaa näytöksen III (lippu `kajaani_auki`): juna, linja-auto ja taksiretket Kajaaniin (linnan rauniot, Paltaniemi).
     Ennen sitä Kajaaniin ei pääse ("Kajaaniin on vielä aikaa..."); muut retket ja Vaalan sisäinen juna ovat auki jo
     näytöksessä II. Vanhat tallennukset, joissa Kajaanissa on jo käyty, pysyvät auki.

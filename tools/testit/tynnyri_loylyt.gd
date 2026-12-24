@@ -78,13 +78,15 @@ func _kuva_luvut(nimi: String) -> Dictionary:
 	var s2 := 0.0
 	var tumma := 0
 	var yla := 0
-	for y in range(0, im.get_height(), 4):
+	# Välianimaation mustat palkit (0,11 korkeudesta, cutscene.gd _layout_bars) eivät kuulu mittaukseen.
+	var palkki := ceili(im.get_height() * 0.115)
+	for y in range(palkki, im.get_height() - palkki, 4):
 		for x in range(0, im.get_width(), 4):
 			var l := im.get_pixel(x, y).get_luminance()
 			n += 1
 			s += l
 			s2 += l * l
-			if y < im.get_height() / 4:
+			if y < palkki + im.get_height() / 4:
 				yla += 1
 				if l < 0.05:
 					tumma += 1
