@@ -22,6 +22,9 @@ var fast := false  # kellon kiihdytys päällä (main.gd time_fast)
 const WEEKDAY_ABBR := ["MA", "TI", "KE", "TO", "PE", "LA", "SU"]
 
 
+var sade := 0.0  # sateen voimakkuus 0…1 (main.gd): kuvakkeena pilvi
+
+
 func _ready() -> void:
 	custom_minimum_size = SIZE
 	size = SIZE
@@ -50,14 +53,21 @@ func _draw() -> void:
 	var h := int(minutes) / 60
 	var m := int(minutes) % 60
 	draw_string(font, lcd.position + Vector2(5, 15), WEEKDAY_ABBR[clampi(weekday, 0, 6)], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
-	draw_string(font, lcd.position + Vector2(6, 36), "PV" + str(day), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
+	draw_string(font, lcd.position + Vector2(6, 36), "PV" + str(day), HORIZONTAL_ALIGNMENT_LEFT, -1, 13 if day < 10 else (11 if day < 100 else 9), INK)  # ei auringon päälle
 	if juhannus:
 		# Kokko: pieni liekki viikonpäivän oikealla puolella.
 		var f := lcd.position + Vector2(29, 12)
 		draw_colored_polygon(PackedVector2Array([f + Vector2(-3, 3), f + Vector2(0, -6), f + Vector2(3, 3)]), INK)
 		draw_line(f + Vector2(-4, 4), f + Vector2(4, 4), INK, 1.5)
 	var icon := lcd.position + Vector2(46, 21)
-	if h >= 5 and h < 22:
+	if sade > 0.4:  # sadepilvi ja pisarat
+		draw_circle(icon + Vector2(-4, -1), 4.5, INK)
+		draw_circle(icon + Vector2(1.5, -4), 5.5, INK)
+		draw_circle(icon + Vector2(6, -0.5), 4.0, INK)
+		draw_rect(Rect2(icon + Vector2(-4, -1), Vector2(10, 4.5)), INK)
+		for dx in [-4.0, 1.0, 6.0]:
+			draw_line(icon + Vector2(dx, 5.5), icon + Vector2(dx - 2.0, 10.0), INK, 1.5)
+	elif h >= 5 and h < 22:
 		draw_circle(icon, 5.0, INK)
 		for k in 8:
 			var a := k * TAU / 8.0
