@@ -2,6 +2,7 @@ extends Node3D
 ## Vaalan Karhun urheilutalo diskona (erillinen tasku kuten apteekki ja Siitarin baari): hämärä sali, jonka keskellä tytöt
 ## tanssivat ryhmässä ja jonka ympärillä pojat kiertävät rinkiä kävellen (välillä pysähtyen juttelemaan); seinillä teinejä,
 ## takaseinällä DJ-pöytä kaiuttimineen, oikeassa takanurkassa kahvio (limsaa ja makkaraa) ja ovella kaksi Karhun valvojaa.
+## Sali on sama liikuntasali kuin päivällä: kenttäviivat, korit, puolapuut, tulostaulu, patjapino ja penkit (sisustus arvio).
 ## Valot: pyörivä peilipallo kohdevaloineen ja värivalot, jotka vaihtavat väriä biisin tahdissa. Kävely player_walker.gd:llä
 ## ylhäältä kuvattuna. Ulko-ovelta exited (main.gd palauttaa Vaalaan), kahviolta ja DJ:ltä acted.
 ## Paikallinen +X = ulko-ovi, -Z = takaseinä (DJ, kahvio), +Z = kameran puoli (matala etuseinä).
@@ -189,10 +190,12 @@ func _teen(parent: Node3D, female: bool, pos: Vector3, face: Vector3, anim: Stri
 	var shirts := [Color(0.85, 0.2, 0.3), Color(0.2, 0.35, 0.75), Color(0.95, 0.85, 0.3), Color(0.25, 0.55, 0.3), Color(0.95, 0.95, 0.95),
 		Color(0.5, 0.2, 0.55), Color(0.12, 0.12, 0.14), Color(0.85, 0.5, 0.2), Color(0.9, 0.45, 0.65), Color(0.3, 0.7, 0.8)]
 	var hairs := ["Hair_SimpleParted", "Hair_Buzzed", "Hair_Long", "Hair_Buns"]
+	var hiukset := [Color(0.9, 0.8, 0.52), Color(0.78, 0.63, 0.38), Color(0.55, 0.4, 0.24), Color(0.36, 0.24, 0.14), Color(0.2, 0.13, 0.08),
+		Color(0.09, 0.07, 0.07), Color(0.62, 0.28, 0.1), Color(0.55, 0.12, 0.16)]  # viimeinen: henna
 	var look := {"model": "female" if female else "male", "shirt": shirts[_rng.randi() % shirts.size()],
 		"pants": (Color(0.16, 0.18, 0.3) if _rng.randf() < 0.6 else Color(0.1, 0.1, 0.12)) if not female else Color(0.12, 0.12, 0.16),
 		"hair": hairs[_rng.randi() % hairs.size()] if female else hairs[_rng.randi() % 2],
-		"hair_color": Color(_rng.randf_range(0.1, 0.85), _rng.randf_range(0.08, 0.65), 0.1),
+		"hair_color": hiukset[_rng.randi() % hiukset.size()],
 		"height": _rng.randf_range(1.55, 1.66) if female else _rng.randf_range(1.62, 1.78), "belly": 0.0}
 	look["shoe"] = Shoes.random_type(_rng, "nuori", female)
 	var c := Looks.make(parent, look)
@@ -217,7 +220,7 @@ func _build_room() -> void:
 	var seina := K.tapetti(Color(0.1, 0.1, 0.12), Color(0.2, 0.2, 0.23), Color(0.24, 0.24, 0.27), 5, 0.26, 0.15, 1.3, Color(0.2, 0.125, 0.07))
 	var ikkunat := [-5.6, 3.6, 6.6]
 	var aukot := ikkunat.map(func(z: float) -> Array: return [z + HALF.y - 1.0, z + HALF.y + 1.0, 3.1, 4.4])
-	S.huone(self, HALF, WALL_H, K.lattia(1, Color(0.27, 0.175, 0.1), Color(0.2, 0.125, 0.07), 0.16), seina, {
+	S.huone(self, HALF, WALL_H, K.lattia(1, Color(0.4, 0.225, 0.1), Color(0.31, 0.165, 0.07), 0.16), seina, {
 		"oikea": [[HALF.y + 1.2, HALF.y + 3.6, 0.0, 2.3]], "vasen": aukot}, Color(0.12, 0.08, 0.05), S.ETU_H, 0.12)
 	for z: float in ikkunat:
 		var ik := S.ikkuna(2.0, 1.3, 2, 1, Color(0.5, 0.5, 0.48))
