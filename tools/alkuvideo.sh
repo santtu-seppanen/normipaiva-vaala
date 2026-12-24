@@ -15,7 +15,7 @@ theora=0
 ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libtheora && theora=1
 if [[ $theora == 0 && "${1:-}" != "--vain-aani" ]]; then
 	[[ -e override.cfg ]] && { echo "alkuvideo: override.cfg on jo olemassa, poista se ensin"; exit 1; }
-	printf '[display]\n\nwindow/size/window_width_override=960\nwindow/size/window_height_override=540\n\n[editor]\n\nmovie_writer/ogv/keyframe_interval=30\nmovie_writer/video_quality=0.55\n' > override.cfg
+	printf '[display]\n\nwindow/size/window_width_override=960\nwindow/size/window_height_override=540\n\n[editor]\n\nmovie_writer/ogv/keyframe_interval=30\nmovie_writer/video_quality=%s\n' "${ALKUVIDEO_LAATU:-0.55}" > override.cfg
 	trap 'rm -f override.cfg' EXIT
 	export AJO_VIDEOMUOTO=ogv AJO_RESOLUUTIO=960x540
 fi
