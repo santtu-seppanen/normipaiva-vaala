@@ -71,27 +71,59 @@ func _otos(vp: SubViewport, koko: Vector2i) -> Image:
 	var im := vp.get_texture().get_image()
 	im.convert(Image.FORMAT_RGBA8)
 	im.resize(koko.x, koko.y, Image.INTERPOLATE_LANCZOS)
+	# Tausta on musta, joten pienennys tummensi reunan peiton suhteessa (latvuksen ympärillä oli tumma ääriviiva): väri takaisin.
+	for y in koko.y:
+		for x in koko.x:
+			var c := im.get_pixel(x, y)
+			if c.a > 0.02 and c.a < 1.0:
+				im.set_pixel(x, y, Color(minf(c.r / c.a, 1.0), minf(c.g / c.a, 1.0), minf(c.b / c.a, 1.0), c.a))
 	return im
 
 
-## Läpinäkyvien pisteiden väri lähimmästä lehdestä: muuten pienennetty kuva (mipmap) saa mustan reunan.
+## Läpinäkyvien pisteiden väri: 10 pisteen verran lähimmästä lehdestä ja siitä ulospäin solun keskiväri. Muuten pienennetty kuva
+## (mipmap) saa mustan reunan: kaukana yksi piste kattaa yli 10 pistettä.
 func _levita(im: Image) -> void:
 	var w := im.get_width()
 	var h := im.get_height()
+	var vari: Array[Vector3] = []
+	var tehty := PackedByteArray()
+	vari.resize(w * h)
+	tehty.resize(w * h)
+	var reuna: Array[int] = []
+	var summa := {}  # solu -> [väri, määrä]
+	for y in h:
+		for x in w:
+			var c := im.get_pixel(x, y)
+			if c.a > 0.02:
+				var i := y * w + x
+				vari[i] = Vector3(c.r, c.g, c.b)
+				tehty[i] = 1
+				reuna.append(i)
+				var so := Vector2i(x / LEV, 0 if y < KORK else 1)
+				if not summa.has(so):
+					summa[so] = [Vector3.ZERO, 0]
+				summa[so][0] += vari[i]
+				summa[so][1] += 1
 	for k in 10:
-		var vanha := im.duplicate() as Image
-		for y in h:
-			for x in w:
-				if vanha.get_pixel(x, y).a > 0.02 or vanha.get_pixel(x, y).r > 0.0:
+		var uudet := {}
+		for i in reuna:
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var x := i % w + d.x
+				var y := i / w + d.y
+				if x < 0 or y < 0 or x >= w or y >= h or tehty[y * w + x] == 1 or x / LEV != (i % w) / LEV or (y < KORK) != (i / w < KORK):
 					continue
-				var s := Vector3.ZERO
-				var n := 0
-				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-					var q := Vector2i(x, y) + d
-					if q.x >= 0 and q.y >= 0 and q.x < w and q.y < h:
-						var c := vanha.get_pixelv(q)
-						if c.a > 0.02 or c.r > 0.0:
-							s += Vector3(c.r, c.g, c.b)
-							n += 1
-				if n > 0:
-					im.set_pixel(x, y, Color(s.x / n, s.y / n, s.z / n, 0.0))
+				var u: Array = uudet.get_or_add(y * w + x, [Vector3.ZERO, 0])
+				u[0] += vari[i]
+				u[1] += 1
+		reuna.clear()
+		for i: int in uudet:
+			vari[i] = uudet[i][0] / float(uudet[i][1])
+			tehty[i] = 1
+			reuna.append(i)
+	for y in h:
+		for x in w:
+			if im.get_pixel(x, y).a > 0.02:
+				continue
+			var ka: Array = summa[Vector2i(x / LEV, 0 if y < KORK else 1)]
+			var v: Vector3 = vari[y * w + x] if tehty[y * w + x] == 1 else ka[0] / float(ka[1])
+			im.set_pixel(x, y, Color(v.x, v.y, v.z, 0.0))

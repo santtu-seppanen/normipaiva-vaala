@@ -30,15 +30,18 @@ const KORTTI_SUHDE := 0.75  # leveys / korkeus
 const KORTTEJA := 10
 const KORTIT := "res://assets/puut/kaukopuut.png"
 ## Kortin lehtien sävytys lajeittain: lähipuu varjostaa itseään, kortti ei (tools/testit/puut_kuvat.gd VARI-rivien suhde).
-const SAVYTYS := [Vector3(3.13, 1.46, 6.95), Vector3(1.97, 1.27, 2.3), Vector3(0.74, 0.54, 2.52), Vector3(1.13, 0.71, 3.78), Vector3(0.91, 0.62, 2.77)]
+const SAVYTYS := [Vector3(2.58, 1.19, 5.49), Vector3(1.78, 1.06, 2.08), Vector3(0.72, 0.52, 2.30), Vector3(1.08, 0.69, 3.38), Vector3(0.86, 0.59, 2.45)]
 ## Sama yläviistosta (35 astetta ja yli): drooni, harju, torni.
-const SAVYTYS_YLA := [Vector3(2, 1.26, 3.06), Vector3(1.76, 1.08, 2.04), Vector3(0.65, 0.52, 1.71), Vector3(0.87, 0.61, 2.35), Vector3(0.73, 0.51, 1.71)]
+const SAVYTYS_YLA := [Vector3(1.46, 0.92, 2.29), Vector3(1.60, 0.90, 1.92), Vector3(0.62, 0.50, 1.55), Vector3(0.83, 0.58, 2.32), Vector3(0.68, 0.48, 1.62)]
 ## Kuinka paljon kortin kirkkaus riippuu auringon suunnasta: lähipuun latvus varjostaa itseään ja päästää valoa läpi, kuusi on umpinainen.
 const SUUNTA := [-0.4, 1.0, 0.0, 0.0, -0.3]
 ## Samat OpenGL-piirrolle (selainversio): lähipuun läpikuultavat lehdet valaistuvat siellä kirkkaammiksi (puut_kuvat.gd OpenGL:llä).
-const SAVYTYS_GL := [Vector3(2.03, 1.2, 3.18), Vector3(1.41, 1.05, 1.42), Vector3(0.96, 0.84, 1.27), Vector3(1.14, 0.91, 1.81), Vector3(1.02, 0.87, 1.41)]
-const SAVYTYS_YLA_GL := [Vector3(1.72, 1.17, 2.04), Vector3(1.41, 1, 1.32), Vector3(0.94, 0.84, 1.11), Vector3(1.08, 0.88, 1.61), Vector3(0.99, 0.87, 1.24)]
+const SAVYTYS_GL := [Vector3(1.73, 1.02, 2.69), Vector3(1.35, 0.96, 1.37), Vector3(0.91, 0.81, 1.10), Vector3(0.91, 0.84, 0.76), Vector3(0.97, 0.84, 1.32)]
+const SAVYTYS_YLA_GL := [Vector3(1.33, 0.95, 1.54), Vector3(1.32, 0.91, 1.28), Vector3(0.90, 0.81, 0.98), Vector3(0.85, 0.82, 0.31), Vector3(0.94, 0.84, 1.17)]
 const SUUNTA_GL := [-0.4, 1.0, 0.5, 0.5, -0.3]
+## Männyn rungon sävy (muilla 1): RUNKO-rivit (puut_kuvat.gd --osa=vari). Lähipuun kaarna heijastaa taivasta, joten kortti jäi oranssimmaksi.
+const RUNKO := Vector3(1.0, 1.10, 1.20)
+const RUNKO_GL := Vector3(1.0, 1.07, 1.15)
 const LATVUS := [0.84, 0.35, 0.62, 0.62, 0.62]  # vaakakortin korkeus lajeittain (osuus pituudesta)
 ## Tyvien sovitus maastoon (V-247, load_data clear.maa): yli TYVI_SIIRTO m:n ero siirretään pintaan, yli TYVI_RAIVAUS m:n
 ## ero on rakennettu kohta (penger, pato, tieleikkaus), josta puu raivataan.
@@ -544,7 +547,7 @@ func _make_meshes(muunnelma := 0) -> void:
 		var kortti := _kortti()
 		var gl := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 		kortti.surface_set_material(0, _mat("res://shaders/forest_kortti.gdshader", {"kuva": load(KORTIT), "laji": float(sp), "latvus": LATVUS[sp], "savytys": SAVYTYS_GL[sp] if gl else SAVYTYS[sp],
-			"savytys_yla": SAVYTYS_YLA_GL[sp] if gl else SAVYTYS_YLA[sp], "suunta": SUUNTA_GL[sp] if gl else SUUNTA[sp],
+			"savytys_yla": SAVYTYS_YLA_GL[sp] if gl else SAVYTYS_YLA[sp], "suunta": SUUNTA_GL[sp] if gl else SUUNTA[sp], "runko": Vector3.ONE if sp > 0 else RUNKO_GL if gl else RUNKO,
 			"koko": Vector2(H * KORTTI_K * KORTTI_SUHDE, H * KORTTI_K)}, H, R))
 		_meshes.mid.append(_lod(kortti, near_end, BUSH_END if sp == BUSH else mid_end))
 		_meshes.far.append(_lod(kortti.duplicate(), mid_end, _far_end))
