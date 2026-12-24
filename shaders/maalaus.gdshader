@@ -1,8 +1,12 @@
 shader_type spatial;
 // Taidemuseon öljymaalaukset (taidemuseo_interior.gd): aihe lasketaan teos()-funktiossa ja maalataan siveltimenvedoiksi.
 // Jokainen veto ottaa värin yhdestä pisteestä, ja vedon harjanjälki kohottaa pintaa, joten valo tarttuu maaliin.
-// style 0 maisema (siemen > 4: järvenselkä ja purjevene), 1 abstrakti (> 5: sininen), 2 pakkasaamu (> 6: uittotukit), 3 katu sateessa.
-uniform float style = 0.0;
+// AIHE valitaan käännösaikana (taidemuseo_interior.gd _maalausvarjostin), ei uniformilla: kortti laskee vain yhden aiheen, ja
+// lavapipe (testien ohjelmistopiirturi) kaatui uniformilla haarautuvaan valintaan.
+// AIHE 0 maisema (siemen > 4: järvenselkä ja purjevene), 1 abstrakti (> 5: sininen), 2 pakkasaamu (> 6: uittotukit), 3 katu sateessa.
+#ifndef AIHE
+#define AIHE 0
+#endif
 uniform float seed = 1.0;
 
 float hash(vec2 p) {
@@ -210,15 +214,23 @@ vec3 katu(vec2 uv) {
 }
 
 vec3 teos(vec2 uv) {
-	if (style < 0.5) {
-		return maisema(uv);
-	} else if (style < 1.5) {
-		return abstrakti(uv);
-	} else if (style < 2.5) {
-		return talvi(uv);
-	}
+#if AIHE == 0
+	return maisema(uv);
+#elif AIHE == 1
+	return abstrakti(uv);
+#elif AIHE == 2
+	return talvi(uv);
+#else
 	return katu(uv);
+#endif
 }
+
+// Vetojen suunnan vaihtelu: abstraktissa isompi.
+#if AIHE == 1
+#define KAANTO 3.6
+#else
+#define KAANTO 1.3
+#endif
 
 // Yksi vetokerros: jokaisessa ruudussa yksi veto, jonka väri tulee vedon keskeltä. rgb = väri, a = maalin paksuus.
 void vedot(vec2 uv, vec2 tiheys, float siemen, inout vec4 maali) {
@@ -229,7 +241,7 @@ void vedot(vec2 uv, vec2 tiheys, float siemen, inout vec4 maali) {
 			vec2 i = i0 + vec2(float(x), float(y));
 			float h = hash(i + siemen);
 			vec2 c = i + 0.5 + 0.7 * (vec2(h, hash(i.yx + siemen + 7.0)) - 0.5);
-			float kulma = (noise(c * 0.23 + siemen) - 0.5) * (style > 0.5 && style < 1.5 ? 3.6 : 1.3);
+			float kulma = (noise(c * 0.23 + siemen) - 0.5) * KAANTO;
 			vec2 d = g - c;
 			d = vec2(d.x * cos(kulma) + d.y * sin(kulma), -d.x * sin(kulma) + d.y * cos(kulma));
 			float harjakset = noise(vec2(d.x * 1.3 + h * 40.0, d.y * 13.0 + h * 90.0));
