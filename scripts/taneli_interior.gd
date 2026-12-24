@@ -779,7 +779,7 @@ func _build_people() -> void:
 	set_upm(false)
 	# Kapteeni vakiopöydässään vinoruutuikkunan alla: tummansininen kapteenin takki ja lakki, valkoinen parta.
 	_kapteeni = _seat({"shirt": Color(0.06, 0.08, 0.2), "pants": Color(0.06, 0.08, 0.2), "shoes": Color(0.05, 0.05, 0.05),
-		"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.92, 0.92, 0.9), "beard": true, "height": 1.74,
+		"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.92, 0.92, 0.9), "beard": true, "height": 1.74,
 		"skin": Color(1.0, 0.86, 0.8), "belly": 0.4, "stripes": true, "stripe_color": Color(0.9, 0.75, 0.3)},
 		Vector3(-7.8, 0, 1.4), Vector3(1, 0, 0))
 	Lakit.koppalakki(_kapteeni, "kapteeni")
