@@ -27,6 +27,8 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 - **Paljon pieniä esineitä** (pakkaukset, laput, esitteet) kootaan `S.Era`:lla yhteen verkkoon.
 - **`S.yhdista(huone)`** rakentamisen lopuksi, ennen hahmoja: saman materiaalin perusmuodot yhdeksi verkoksi. Osa, joka liikkuu tai piilotetaan,
   merkitään `set_meta("liikkuu", true)`.
+- **Kerrosten väli vähintään 5 mm.** Huoneet ovat pelissä n. 20 km:n päässä origosta, jossa sijainti pyöristyy 2 mm:iin: eri solmuissa olevat
+  ohuet kerrokset (taulu rungon päällä, tarra kyljessä) jäävät muuten toistensa taakse tai välkkyvät. Kuvatesti kuvaa huoneet samalla etäisyydellä.
 - **Ikkunoiden taivas ja kellot** seuraavat pelin kelloa: `S.paivita_taivas(ikkunat, S.kello_min(self))` huoneeseen tultaessa.
 
 ## Tehdyt ja tekemättömät
