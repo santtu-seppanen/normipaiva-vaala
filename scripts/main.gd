@@ -21939,7 +21939,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"kajaani_ovet", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -21950,6 +21950,7 @@ func _maybe_screenshot() -> void:
 			# kohtaaminen, löylykisa ja illat (tools/testit/porukka.gd).
 			# Vapaat pihahommat: vapaat_hommat = logiikka V1–V12 (tools/testit/vapaat_hommat.gd), vapaat_kuvat = HUD, reppu,
 			# Santun ehdotus, vihje ja laput kuvina (tools/testit/vapaat_kuvat.gd).
+			# kajaani_ovet = Kajaanin joka kohteelle pääsee kävellen kadulta (tools/testit/kajaani_ovet.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var akt: Node = load("res://tools/testit/%s.gd" % scene).new()

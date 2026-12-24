@@ -365,12 +365,13 @@ const FACADE_SIGNS := {
 	232773152: [
 		{"text": "MARILYN", "bg": Color(0.1, 0.06, 0.1), "fg": Color(1.0, 0.45, 0.75), "katu": "Kauppakatu", "x": -6.0, "y": 6.5, "koko": 0.8, "font": 140},
 		# Radio Kajaus (perustettu 1989, Yle 2016): siniset kirjaimet räystään alla kummallakin sivulla (Kauppakatu_Kajaani_20090116.jpg,
-		# 2009; 90-luvun kyltti ei selvinnyt). Ovi studioon torin puolelta: E-paikka (aamun toivekonsertti, #109, kajaus_game.gd).
+		# 2009; 90-luvun kyltti ei selvinnyt). Ovi studioon Kauppakadun puolella (paikka arvio; luoteisseinä on kiinni
+		# naapuritalossa 232773030): E-paikka (aamun toivekonsertti, #109, kajaus_game.gd).
 		{"text": "RADIO KAJAUS", "bg": Color(0.93, 0.93, 0.9), "fg": Color(0.15, 0.3, 0.65), "reuna": Color(0.93, 0.93, 0.9), "katu": "Kauppakatu",
 			"x": 4.0, "y": 15.4, "koko": 0.7, "font": 130},
 		{"text": "RADIO KAJAUS", "bg": Color(0.93, 0.93, 0.9), "fg": Color(0.15, 0.3, 0.65), "reuna": Color(0.93, 0.93, 0.9), "suunta": "NW",
 			"y": 15.4, "koko": 0.7, "font": 130},
-		{"text": "RADIO KAJAUS · STUDIO", "bg": Color(0.12, 0.3, 0.65), "fg": Color(1, 1, 1), "suunta": "NW", "x": 2.5, "y": 2.7, "koko": 0.25, "font": 60,
+		{"text": "RADIO KAJAUS · STUDIO", "bg": Color(0.12, 0.3, 0.65), "fg": Color(1, 1, 1), "katu": "Kauppakatu", "x": 4.0, "y": 2.7, "koko": 0.25, "font": 60,
 			"spot": "kajaus", "spot_text": "[E] Radio Kajaus: aamun toivekonsertti, juontaja puuttuu (7–11)"},
 	],
 	# Kaupungin laidan baarit Hoikankadun eteläpäässä (Lehtikankaan suunta): Kympin paikka (käyttäjän muisti: "kaupungin
@@ -8795,6 +8796,7 @@ func _build_pitka_taneli() -> void:
 	_seg_box(root, f + out * 0.2 + al * (w / 2.0), rp[1], gy + 1.0, gy + 1.05, 0.05, rail, false)
 	# Etukaiteessa 1,2 m aukko oven kohdalla (pelaaja kulkee terassin läpi ovelle; aukon paikka arvio).
 	var gap := w * 0.5 / 6.0
+	_luiska(root, f + out * 3.8 + al * gap, out, gy + 0.18, 1.2)
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	for part: Vector2 in [Vector2(-w / 2.0, gap - 0.6), Vector2(gap + 0.6, w / 2.0)]:
@@ -8824,6 +8826,23 @@ func _build_pitka_taneli() -> void:
 			B.mesh(root, B.boxm(Vector3(0.42, 0.05, 0.42)), Vector3(c.x, gy + 0.62, c.y), Color(0.75, 0.45, 0.25), Vector3(0, yaw, 0))
 			var bk := c + al * (0.2 * signf(side))
 			B.mesh(root, B.boxm(Vector3(0.42, 0.45, 0.04)), Vector3(bk.x, gy + 0.86, bk.y), Color(0.75, 0.45, 0.25), Vector3(0, rad_to_deg(atan2(al.x, al.y)), 0))
+
+
+## Puinen luiska kadulta korokkeen reunalle: kävelijä (on_foot.gd, kapseli 0,3 m) ei nouse yli noin 9 cm:n pystyreunaa.
+## q = korokkeen reuna kulkuaukon keskellä, out = kadulle päin, y1 = korokkeen pinta, w = leveys.
+func _luiska(parent: Node3D, q: Vector2, out: Vector2, y1: float, w: float, l := 0.9) -> void:
+	var e := q + out * l
+	var a := Vector3(q.x, y1, q.y)
+	var b := Vector3(e.x, h(e.x, e.y) - 0.02, e.y)
+	var z := (b - a).normalized()
+	var x := Vector3.UP.cross(z).normalized()
+	var bs := Basis(x, z.cross(x), z)
+	var puu := Color(0.5, 0.4, 0.29)
+	var lev := B.box(parent, Vector3(w, 0.05, a.distance_to(b)), Vector3.ZERO, puu)
+	lev.transform = Transform3D(bs, (a + b) / 2.0 - bs.y * 0.025)
+	for k in 4:  # liukuesterimat
+		var r := B.mesh(parent, B.boxm(Vector3(w - 0.1, 0.012, 0.035)), Vector3.ZERO, puu.darkened(0.35))
+		r.transform = Transform3D(bs, a.lerp(b, 0.16 + k * 0.22) + bs.y * 0.006)
 
 
 ## Kauppakatu 17:n pyöristetty kulma (Kauppakadun ja Kirkkokadun pohjoiskulma, OSM-solmu (-386,5, -793,3)): 2. kerroksessa
