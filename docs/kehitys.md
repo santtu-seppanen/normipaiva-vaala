@@ -2160,9 +2160,18 @@ ohi, loppu, kello, ei palkkaa, päiväraja, toinen kerta estetty, keskeytys ja b
 kiitettävä). Kello siirretään `set_clock`:lla. Kuvat `_ovi`, `_nuotit`, `_vaara_vihko`, `_savel`, `_kuoro`, `_urut`,
 `_urut_sivu`, `_urut_ylta`, `_sali`, `_ylta` (lähikuvat ilman käyttöliittymää), `_vaara_savel`, `_alkusoitto`, `_virsi`,
 `_ohi`, `_loppu`, `_botti`.
-`tscn tools/testit/minipelit_3d.tscn [--peli=rotko,karhu,uinti,rantapallo,rakaleima,wc,pajatso,hedelma,tiski]`: 3D-lavastetut ja
+`tscn tools/testit/minipelit_3d.tscn [--peli=rotko,karhu,uinti,rantapallo,rakaleima,pajatso,hedelma,tiski]`: 3D-lavastetut ja
 taustaltaan uusitut minipelit yksinään ilman pelimaailmaa (noin minuutti kaikki). Kuva jokaisesta vaiheesta, ja tarkistaa, että
 peli etenee (otteet, kuvat, maali vain kerran, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+`tscn tools/testit/vessa.tscn [-- --osa=mallit,pontto,huussi,asut]`: vessa ja huussi (`wc_game.gd`) ilman koko peliä.
+`mallit` kuvaa pöntön ja huussin eri suunnista (huussi myös leikattuna), `pontto` ja `huussi` pelaavat ykkösen ja kakkosen
+botilla pelin omalla kameralla ja kuvaavat joka vaiheen (tähtäys, ohi, hiipuva paine, ponnistus, liian kova, paperi,
+pyyhintä, tuotokset kulhossa, veto tai kansi, tukos), ja `asut` käy asut läpi. Tarkistaa tuloksen (tarkkuus, lammikot,
+ponnistukset, arkit, tukos), suihkun lähtöpaikan, jalat rinnakkain, peniksen kulhon sisällä istuessa, läpimenot
+(`Asento.solids`), istuma-asennon ja sen, että oven takana oleva huutelee (`VESSA huuto` -rivit).
+`scene vessakuvat`: sama peli oikeilla paikoillaan (mökin pesuhuone ja pihan huussi), kuvat `kuva_<paikka>_<tila>.png`.
+`scene mokkivessa`: pöntön käyttö mökin sisällä käyttöliittymän kautta. `--video scene vessavideo -- --paikka=mokki|huussi`:
+video, jossa ykkönen ja kakkonen pelataan peräkkäin.
 `tscn tools/testit/minipelit_pihatyot.tscn [--peli=halko,saha,ranni,ampiaiset]`: pihatöiden osumat, huti ja kiinni jäänyt kirves
 ilman mökkiä; kuvista näkyvät lastut, puru, lehdet ja pesän palat (`mokkihommat` kuvaa vain alkutilanteet).
 `tscn tools/testit/riemu.tscn`: juhlinnan tasot 1–3 (`riemu.gd`) seisovalla, istuvalla ja lapsella edestä, sivusta ja läheltä;

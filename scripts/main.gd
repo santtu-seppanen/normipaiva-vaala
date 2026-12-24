@@ -2466,7 +2466,7 @@ var _wc_where := ""
 var _shop_chaser: Node3D = null
 var _chase_viina := 0  # Vaalassa juostut Koskenkorvat (kauppias ottaa takaisin, jos voittaa)
 var _chase_loot := {}  # maksamatta viedyt: {"kalja": bool, "cart": [...], "bag": {...}} (kauppias ottaa takaisin)
-var _wc_game: CanvasLayer  # käynnissä oleva minipeli (testit)
+var _wc_game: Node3D  # käynnissä oleva minipeli (testit)
 
 
 func _wc_walker() -> CharacterBody3D:
@@ -2497,19 +2497,61 @@ func _open_wc_menu(where: String) -> void:
 func _wc_release() -> void:
 	_wc_busy(false)
 	_wc_walker().controls_enabled = true
+	_wc_walker().visible = true
 	_hud.visible = true
 
 
+## Peli pelataan pelimaailmassa oikealla paikalla: se lisätään pöntön tai huussin lapseksi ja lukee mitat sen metasta.
+## Kävelijä piiloon pelin ajaksi (pelissä on oma hahmo housut nilkoissa).
 func _start_wc(mode: String) -> void:
 	_menu_mode = "give"
 	_hud.visible = false
+	var kaluste: Node3D = mokki_int.wc_node if _wc_where == "mokki" else mokki.huussi_node
+	if kaluste == null:  # piha on vielä rakentumassa: ei peliä ilman paikkaa
+		_hud.visible = true
+		_wc_release()
+		return
 	var g := WcGame.new()
 	g.mode = mode
 	g.drunk = _hand_shake()
-	g.flush = _wc_where != "huussi"
+	g.kaluste = kaluste
+	g.huutelijat = _wc_huutelijat(kaluste)
 	g.finished.connect(_wc_result)
-	add_child(g)
+	_wc_walker().visible = false
+	kaluste.add_child(g)
 	_wc_game = g
+
+
+## Vessapelin huutelijat: kuka tahansa kuulolla oleva huutelee ohjeita oven tai seinän takaa (wc_game.gd huutelijat).
+## Santtu, kun ei ole asioilla: sisällä tuvasta tai pihalta oven läpi, huussilla pihalta. Muut lähellä näkyvät hahmot
+## (Looks.make lisää ryhmään "hahmot") nimellä meta "nimi" tai nimettömänä "Joku"; enintään kolme lähintä.
+const WC_KUULUU := 25.0
+func _wc_huutelijat(kaluste: Node3D) -> Array:
+	var out: Array = []
+	var kohta := kaluste.global_position
+	var santut: Array = [mokki.santtu, mokki_int.get("_santtu")]
+	if not arki.santtu_poissa():
+		if _wc_where == "mokki":
+			if mokki_int.santtu_in and is_instance_valid(santut[1]):
+				out.append({"nimi": "Santtu", "paikka": (santut[1] as Node3D).global_position + Vector3(0, 1.5, 0), "mista": "tuvasta"})
+			else:
+				out.append({"nimi": "Santtu", "paikka": mokki_int.to_global(mokki_int.SANTTU_DOOR + Vector3(0, 1.6, 0)), "mista": "pihalta"})
+		elif mokki.santtu != null and mokki.santtu.is_visible_in_tree() and mokki.santtu.global_position.distance_to(kohta) < WC_KUULUU:
+			out.append({"nimi": "Santtu", "paikka": mokki.santtu.global_position + Vector3(0, 1.5, 0), "mista": "pihalta"})
+	var muut: Array = []
+	for n: Node in get_tree().get_nodes_in_group("hahmot"):
+		var h := n as Node3D
+		if h == null or h in santut or h.has_meta("player_body") or not h.is_visible_in_tree():
+			continue
+		var d := h.global_position.distance_to(kohta)
+		if d < WC_KUULUU:
+			muut.append([d, h])
+	muut.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for m: Array in muut.slice(0, 3 - out.size()):
+		var h: Node3D = m[1]
+		out.append({"nimi": str(h.get_meta("nimi", "Joku")), "paikka": h.global_position + Vector3(0, 1.5, 0),
+			"mista": "oven takaa" if float(m[0]) < 6.0 else "pihalta"})
+	return out
 
 
 ## Minipelin tulos: helpotus (kerran päivässä), ja sotku tai tukos saa Santun huomauttamaan (pönttö on vain mökillä:
@@ -2526,13 +2568,14 @@ func _wc_result(mode: String, r: Dictionary) -> void:
 		var acc: float = r.accuracy
 		if _once_today("wc_ykkonen"):
 			tilat.add("stressi", 0.05)
-		if acc >= 0.85:
-			_show_message("Napakymppi! Ei tippaakaan ohi.", 2.5)
+		if acc >= 0.85 and int(r.get("puddles", 0)) == 0:
+			_show_message("Napakymppi! Ei tippaakaan ohi." + (" Tumppikin upposi." if r.get("tumppi", false) else ""), 2.5)
 		elif acc >= 0.6:
-			_show_message("Melkein kaikki pönttöön. Pari tippaa reunalle.", 2.5)
+			_show_message("Melkein kaikki %s. Pari tippaa ohi." % ("reikään" if where == "huussi" else "pönttöön"), 2.5)
 		else:
 			tilat.add("moraali", -0.05)
-			_show_message("Lattia lainehtii! %s: \"Superhost huomaa kaiken. Lattia pyyhitään!\"" % who, 4.0)
+			var pinta := "Penkki" if where == "huussi" else "Lattia"
+			_show_message("%s lainehtii! %s: \"Superhost huomaa kaiken. %s pyyhitään!\"" % [pinta, who, pinta], 4.0)
 			if hommat.active:
 				hommat.add_hermo(3.0)
 		return
@@ -27964,42 +28007,19 @@ func _maybe_screenshot() -> void:
 				if choice == 2:
 					await press.call("back")
 				await press.call("interact")
-				var g: CanvasLayer = _wc_game
+				var g: Node3D = _wc_game
 				if g == null:
 					print("VESSA minipeli ei auennut")
 					return
-				if g.mode == "ykkonen":
-					var guard := 0
-					while is_instance_valid(g) and guard < 3000:
-						guard += 1
-						var aim: Vector2 = g._aim
-						Input.action_release("left")
-						Input.action_release("right")
-						Input.action_release("forward")
-						Input.action_release("back")
-						if aim.x > 8.0:
-							Input.action_press("left", clampf(aim.x / 60.0, 0.2, 1.0))
-						elif aim.x < -8.0:
-							Input.action_press("right", clampf(-aim.x / 60.0, 0.2, 1.0))
-						if aim.y > 8.0:
-							Input.action_press("forward", clampf(aim.y / 60.0, 0.2, 1.0))
-						elif aim.y < -8.0:
-							Input.action_press("back", clampf(-aim.y / 60.0, 0.2, 1.0))
-						await get_tree().process_frame
-					for a2 in ["left", "right", "forward", "back"]:
-						Input.action_release(a2)
-				else:
-					# Testi tarkistaa kulun (ponnistukset, arkit, tukos), ei ajoitusta: neula pysäytetään vihreälle ennen
-					# painallusta. Neulaa odottamalla hidas kone (iso delta) hyppäsi vihreän yli ja ajo jumittui aikarajaan.
-					var guard := 0
-					while is_instance_valid(g) and g._phase == "push" and guard < 50:
-						guard += 1
-						g._needle = (WcGame.GREEN.x + WcGame.GREEN.y) / 2.0
-						g._needle_speed = 0.0
-						await press.call("interact")
-					for k in sheets:
-						await press.call("interact")
-					await press.call("brake")
+				# Peli pelaa itsensä (autopilot): testi tarkistaa kulun (ponnistukset, arkit, tukos), ei ajoitusta.
+				g.autopilot = true
+				g.autopilot_arkit = sheets
+				print("VESSA peli: %s, kaluste %s, kävelijä piilossa %s" % [g.mode, g.kaluste.name, not _wc_walker().visible])
+				var guard := 0
+				while is_instance_valid(g) and guard < 6000:
+					guard += 1
+					await get_tree().process_frame
+				print("VESSA peli päättyi: %s, kävelijä näkyy %s" % [not is_instance_valid(g), _wc_walker().visible])
 				for i in 5:
 					await get_tree().process_frame
 				print("VESSA tulos: '%s'" % _msg.text.replace("\n", " | "))
@@ -28020,6 +28040,98 @@ func _maybe_screenshot() -> void:
 			print("VESSA huussi: '%s'" % _hint.text)
 			await press.call("interact")
 			await play.call(2, 12)
+		"vessakuvat":
+			# Vessapeli oikeilla paikoillaan (pesuhuoneen pönttö ja pihan huussi): kuva kummastakin tilasta kummallakin paikalla,
+			# jotta rajaus, valo ja seinien piilotus näkyvät oikeassa ympäristössä. Vaiheet tarkemmin: tools/testit/vessa.tscn.
+			mokki.ensure_built()  # huussi on pihan osa (mokki.gd _build_chore_spots)
+			_hud.visible = false
+			var kuvaa := func(nimi: String) -> void:
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % nimi))
+			var odota := func(s: float) -> void:
+				var t0 := Time.get_ticks_msec()
+				while Time.get_ticks_msec() - t0 < s * 1000.0:
+					await get_tree().process_frame
+			for paikka: String in ["mokki", "huussi"]:
+				if paikka == "mokki":
+					_enter_mokki()
+				else:
+					_on_mokki_exited()
+					walker_out.global_position = mokki.to_global(Mokki.HUUSSI_LOCAL + Vector3(0, 0.3, 1.3))
+				for i in 20:
+					await get_tree().process_frame
+				for tila: String in ["ykkonen", "kakkonen"]:
+					_wc_where = paikka
+					_wc_busy(true)
+					_start_wc(tila)
+					var g: Node3D = _wc_game
+					g.autopilot = true
+					await odota.call(3.2)
+					await kuvaa.call("%s_%s" % [paikka, tila])
+					if tila == "kakkonen":
+						g._pushes = 3
+						g._vaihe("paperi")
+						g.autopilot = false
+						g._sheets = 4
+						await odota.call(0.8)
+						await kuvaa.call("%s_paperi" % paikka)
+					g._valmis()
+					for i in 5:
+						await get_tree().process_frame
+				print("VESSAKUVAT %s: kävelijä näkyy %s" % [paikka, _wc_walker().visible])
+		"vessavideo":
+			# Vessapeli videolle oikealla paikallaan: --paikka=mokki|huussi (oletus mokki), ensin ykkönen ja sitten kakkonen.
+			# Botti pelaa; ykkösessä hetken ohi (lammikko) ja kakkosessa ensimmäinen ponnistus liian kovaa. Ajetaan --video.
+			mokki.ensure_built()  # huussi on pihan osa (mokki.gd _build_chore_spots)
+			_hud.visible = false
+			var paikka := "mokki"
+			for a2 in OS.get_cmdline_user_args():
+				if a2.begins_with("--paikka="):
+					paikka = a2.substr(9)
+			var aika := func(sek: float) -> void:
+				var t := 0.0
+				while t < sek:
+					await get_tree().process_frame
+					t += get_process_delta_time()
+			if paikka == "mokki":
+				walker_out.global_position = mokki.porch_pos(0.9)
+				for i in 10:
+					await get_tree().physics_frame
+				_enter_mokki()
+				mokki_int.walker.position = mokki_int.SPOTS.wc[0]
+			else:
+				walker_out.global_position = mokki.to_global(Mokki.HUUSSI_LOCAL + Vector3(0, 0.3, 1.3))
+			await aika.call(0.6)
+			for tila: String in ["ykkonen", "kakkonen"]:
+				_wc_where = paikka
+				_wc_busy(true)
+				_start_wc(tila)
+				var g: Node3D = _wc_game
+				g.autopilot = true
+				print("VESSAVIDEO %s %s huutelijat: %s" % [paikka, tila, g.huutelijat])
+				g.huuto.connect(func(nimi: String, teksti: String) -> void: print("VESSAVIDEO huuto %s: %s" % [nimi, teksti]))
+				if tila == "ykkonen":
+					await aika.call(3.4)
+					if is_instance_valid(g):
+						g.autopilot_ohi = 0.5
+					await aika.call(0.7)
+					if is_instance_valid(g):
+						g.autopilot_ohi = 0.0
+				else:
+					g.autopilot = false
+					Input.action_press("interact")
+					var vahti := 0
+					while is_instance_valid(g) and g._hard == 0 and vahti < 600:
+						vahti += 1
+						await get_tree().process_frame
+					Input.action_release("interact")
+					if is_instance_valid(g):
+						g.autopilot = true
+				var guard := 0
+				while is_instance_valid(g) and guard < 6000:
+					guard += 1
+					await get_tree().process_frame
+				print("VESSAVIDEO %s %s: '%s'" % [paikka, tila, _msg.text.replace("\n", " | ")])
+				await aika.call(1.6)
 		"mokkijuoksu":
 			# Juoksukaljat Vaalan Tervaportissa: ei taksia, kauppias saa mopon kiinni, tappio vie kaljat ja Koskenkorvat.
 			walker_out.global_position = mokki.gpos(Mokki.MOPO_LOCAL + Vector3(1.0, 0.5, 0.0))
@@ -29512,32 +29624,10 @@ func _maybe_screenshot() -> void:
 			for k in keep:
 				Settings.set_v(k, keep[k])
 		"minipelikuvat":
-			# Kuvat WC- ja tiskausminipeleistä: ykkönen (lätäköitä), kakkonen (paperivaihe), huussi ja tiskaus.
+			# Kuva tiskausminipelistä (vessa ja huussi: kohtaus vessakuvat ja tools/testit/vessa.tscn).
 			_hud.visible = false
 			var shot := func(name: String) -> void:
 				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % name))
-			for cfg in [["ykkonen", true], ["kakkonen", true], ["kakkonen", false]]:
-				var g := WcGame.new()
-				g.mode = cfg[0]
-				g.flush = cfg[1]
-				add_child(g)
-				for i in 30:
-					await get_tree().process_frame
-				if g.mode == "ykkonen":
-					g._aim = Vector2(40, -20)
-					for k in 6:
-						g._puddles.append(Vector2(200 + k * 12, 60 + (k % 3) * 10))
-					g._inside = 3.0
-					g._total = 4.0
-				else:
-					g._pushes = 3
-					g._phase = "paper"
-					g._sheets = 5
-				for i in 5:
-					await get_tree().process_frame
-				await shot.call("%s_%s" % [cfg[0], "vesi" if cfg[1] else "huussi"])
-				g._done = true
-				g.queue_free()
 			var tg := TiskiGame.new()
 			tg.dishes_left = 1  # mummon kukkalautanen esille
 			add_child(tg)
