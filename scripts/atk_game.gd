@@ -655,17 +655,20 @@ func _icon(c: CanvasItem, kind: String, ic: Vector2) -> void:
 
 func _draw_todistus(c: CanvasItem, f: Font, vp: Vector2) -> void:
 	c.draw_rect(Rect2(Vector2.ZERO, vp), Color(0, 0, 0, 0.45))
-	var r := Rect2(vp.x / 2.0 - 260, vp.y / 2.0 - 190, 520, 380)
+	var r := Rect2(vp.x / 2.0 - 280, vp.y / 2.0 - 220, 560, 440)
 	MG.box(c, r, Color(0.98, 0.97, 0.92), 6, 16, Color(0.6, 0.5, 0.3), 3)
 	c.draw_rect(r.grow(-12), Color(0.6, 0.5, 0.3), false, 1.5)
-	var lines := ["TODISTUS", "", "on osallistunut kurssille", "ATK-ALKEET", "hiiren käyttö · ikkunat · tekstinkäsittely · DOS", "",
+	var nimi := _text.strip_edges() if _text.strip_edges() != "" else "Kurssilainen"
+	var lines := ["TODISTUS", nimi, "on osallistunut kurssille", "ATK-ALKEET", "hiiren käyttö · ikkunat · tekstinkäsittely · DOS", "",
 		"Kajaanin pääkirjasto, kurssiluokka", "Virheitä %d · aika %d:%02d" % [_mistakes, int(_t) / 60, int(_t) % 60]]
-	var sizes := [34, 10, 18, 28, 15, 10, 15, 15]
+	var sizes := [34, 26, 18, 28, 15, 6, 15, 15]
 	var y := r.position.y + 62
 	for i in lines.size():
 		var w := f.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, sizes[i]).x
 		c.draw_string(f, Vector2(r.get_center().x - w / 2.0, y), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, sizes[i],
-			Color(0.45, 0.1, 0.08) if i in [0, 3] else Color(0.2, 0.17, 0.12))
+			Color(0.45, 0.1, 0.08) if i in [0, 3] else Color(0.1, 0.15, 0.5) if i == 1 else Color(0.2, 0.17, 0.12))
+		if i == 1:  # nimi viivan päällä kuten täytetyssä lomakkeessa
+			c.draw_line(Vector2(r.get_center().x - 170, y + 7), Vector2(r.get_center().x + 170, y + 7), Color(0.6, 0.5, 0.3), 1.0)
 		y += sizes[i] + 16
 	c.draw_line(Vector2(r.end.x - 200, r.end.y - 50), Vector2(r.end.x - 40, r.end.y - 50), Color(0.2, 0.17, 0.12), 1.0)
 	c.draw_string(f, Vector2(r.end.x - 196, r.end.y - 56), "Raija K.", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.1, 0.15, 0.5))

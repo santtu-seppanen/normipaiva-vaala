@@ -11,6 +11,7 @@ const MARGIN := 24.0  # väli ruudun alareunaan lapun mahduttamisessa
 const MIN_SCALE := 0.45  # pienin kutistus: sitä pidempi lappu leikkaantuu mieluummin kuin muuttuu lukukelvottomaksi
 const GOOD_SCALE := 0.85  # tätä pienemmäksi kutistuva lappu leveämmäksi: leveällä rivit eivät rivity niin paljon
 const WIDTHS := [400.0, 540.0, 680.0]
+const LUKUAIKA := 9.0  # vähintään näin kauan, vaikka pelaaja kävelisi
 
 var _holder: Control  # lappu ja teippi yhdessä (vinossa)
 var _paper: PanelContainer
@@ -89,6 +90,8 @@ func show_note(lines: Array, sign := "– Santtu", seconds := 12.0) -> void:
 		var s := _line(sign, 26)
 		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_box.add_child(s)
+	_nakyi = 0.0
+	_liikkui = 0.0
 	if _tw != null:
 		_tw.kill()
 	_tw = create_tween()
@@ -154,7 +157,26 @@ func _set_width(w: float) -> void:
 
 
 func is_showing() -> bool:
-	return _holder.modulate.a > 0.01
+	return visible and _holder.modulate.a > 0.01
+
+
+var _nakyi := 0.0  # kuinka kauan lappu on ollut näkyvissä (s)
+var _liikkui := 0.0
+
+
+## Lappu pois tieltä, kun pelaaja on ehtinyt lukea sen ja lähtee liikkeelle (V-751: 25 s lappu peitti kävellessä vasemman
+## puolen ruudusta). Repun "Santun lappu" näyttää sen uudelleen.
+func liike(delta: float, liikkuu: bool) -> void:
+	if not is_showing():
+		return
+	_nakyi += delta
+	_liikkui = _liikkui + delta if liikkuu else 0.0
+	if _nakyi > LUKUAIKA and _liikkui > 1.2:
+		if _tw != null:
+			_tw.kill()
+		_tw = create_tween()
+		_tw.tween_property(_holder, "modulate:a", 0.0, 0.6)
+		_nakyi = -INF
 
 
 func _line(text: String, size: int) -> Label:

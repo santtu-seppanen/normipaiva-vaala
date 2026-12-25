@@ -41,6 +41,26 @@ func _ready() -> void:
 	_run.call_deferred()
 
 
+## Väistön laskenta (V-751): kupla ei osu yhteenkään esteeseen eikä karkaa ruudulta.
+func _vaisto_testi() -> void:
+	var ruutu := Rect2(0, 0, 1280, 720)
+	var viesti := Rect2(200, 140, 900, 200)  # iso viesti ylhäällä
+	var vihje := Rect2(500, 545, 300, 45)
+	var kello := Rect2(20, 10, 210, 80)
+	var taulu := Rect2(1036, 16, 226, 95)  # golfin tulokset oikeassa yläkulmassa
+	for t: Array in [["viesti ja vihje", Rect2(350, 250, 300, 150), [viesti, vihje]], ["kello", Rect2(60, 30, 240, 90), [kello]],
+			["tulostaulu", Rect2(1000, 40, 260, 80), [taulu]], ["vihje", Rect2(520, 500, 260, 70), [vihje]], ["vapaa", Rect2(600, 400, 200, 60), [kello, vihje]]]:
+		var esteet: Array[Rect2] = []
+		esteet.assign(t[2])
+		var r: Rect2 = t[1]
+		var osui := esteet.any(func(h: Rect2) -> bool: return r.intersects(h))
+		var q := Rect2(r.position + (Bubble.vaisto(r, esteet, ruutu) if osui else Vector2.ZERO), r.size)
+		if not ruutu.encloses(q) or esteet.any(func(h: Rect2) -> bool: return q.intersects(h)):
+			_vika("väistö %s: kupla %s" % [t[0], q])
+		else:
+			print("KUPLAT väistö %s: siirto %s" % [t[0], q.position - r.position])
+
+
 func _shot(name: String) -> void:
 	await load("res://tools/testit/ruutu.gd").kuva(self, out + "/" + name + ".png")
 	print("KUPLAT kuva " + out + "/" + name + ".png")
@@ -120,5 +140,22 @@ func _run() -> void:
 			_vika("kupla leikkautuu reunaan (%.2f)" % px)
 		await _shot("reuna_%d" % roundi(px * 100.0))
 		k.queue_free()
+	_vaisto_testi()
+	# Kupla toimintovihjeen kohdalla oikeassa ruudussa: siirtyy vihjeen viereen tai päälle.
+	var vihje := Rect2(vp.size.x * 0.4, vp.size.y * 0.72, vp.size.x * 0.2, 44.0)
+	Bubble.hud_rects = [vihje]
+	var v := B.bubble(self, cam.project_position(Vector2(vp.size.x * 0.5, vp.size.y * 0.8), 7.0), Color.WHITE)
+	v.text = "Etsimeen kannattaa saada karhu keskelle."
+	var odotti := 0.0
+	while v.text == "" and odotti < 8.0:
+		await get_tree().process_frame
+		odotti += get_process_delta_time()
+	for i in 5:
+		await get_tree().process_frame
+	var va: Rect2 = v._alue(cam, ceilf(v.text.length() / 17.0))
+	print("KUPLAT vihje %s, kupla %s" % [vihje, va])
+	if v.text == "" or va.intersects(vihje):
+		_vika("kupla jäi toimintovihjeen päälle")
+	Bubble.hud_rects = []
 	print("KUPLAT valmis, %d vikaa" % vikoja)
 	get_tree().quit()
