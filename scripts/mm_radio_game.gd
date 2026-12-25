@@ -125,6 +125,8 @@ func _ready() -> void:
 	add_child(_cam)
 	_cam.current = true
 	_frame_cam()
+	if room != null and room.get("portal_extras") != null:
+		room.portal_extras.visible = true  # katto ja seinien yläosat: kamera on tuvassa, ei nukkekodin ulkopuolella (V-756)
 	_build_hud()
 	_say_line("Radio Suomi, Globen, Tukholma. MM-finaali: Suomi–Ruotsi. Kiekko on irti!")
 	_santtu_say("Nyt hiljaa! Leijonat finaalissa. Pidä se antenni kohallaan.", 3.0)
@@ -385,10 +387,16 @@ func _santtu_say(t: String, secs: float) -> void:
 	_bubble_t = secs
 
 
+func _kupla_kohtaan(p: Vector3) -> void:
+	_bubble.rest = p
+	_bubble.position = p
+
+
 ## Tuuletus: Santtu nousee sohvalta ja hyppää, pelaaja hyppää radion edessä; sitten takaisin.
 func _cheer(secs: float) -> void:
 	_cheer_t = secs
-	_santtu.position = SEAT + SEAT_FRONT * 0.55 - Vector3(0, SEAT.y, 0)
+	_santtu.position = SEAT + SEAT_FRONT * 0.75 - Vector3(0, SEAT.y, 0)
+	_kupla_kohtaan(_santtu.position + Vector3(0, 2.12, 0))  # seisovan pään yllä (istujan korkeus peitti kasvot)
 	_santtu_y = _santtu.position.y
 	_santtu.rotation.y = B.yaw_to(SEAT_FRONT)
 	_santtu.clear_ik()  # istuma-asennon jalkojen IK pois seisomaan noustessa
@@ -413,6 +421,7 @@ func _tick_cheer(delta: float) -> void:
 		_me.rotation.y = _me_yaw
 	if _cheer_t <= 0.0 and not _ended:
 		_seat_santtu()
+		_kupla_kohtaan(SEAT + Vector3(0, 1.08, 0))
 		_me.play("Idle", 0.3)
 
 
@@ -437,6 +446,8 @@ func _finish(quit: bool) -> void:
 	_ended = true
 	if room != null and room.radio_dial != null:
 		(room.radio_dial.material_override as StandardMaterial3D).albedo_color = Color(0.55, 0.4, 0.15)
+	if room != null and room.get("portal_extras") != null:
+		room.portal_extras.visible = false
 	if _prev_cam != null and is_instance_valid(_prev_cam):
 		_prev_cam.current = true
 	finished.emit({"heard": _heard, "coffee": _coffee, "quit": quit, "goal_q": _goal_q})

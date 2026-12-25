@@ -1976,6 +1976,13 @@ Taksitolppa on Vaalan matkakeskuksen Zabukin parkin ensimmäisessä ruudussa (`v
 
 Gasthausin talo on matkustajakodin malli (`vaala_raitti.gd`, kärrynpyörät tienpuoleisella sivulla); mopo herää siiven oven edessä ja pääsee tielle (testi tarkistaa). Torin talon ja kirppiksen edessä asfalttinauha päätielle (`_gasthaus_yard`). Testi `tools/testit/aja.sh tscn tools/testit/vaala_gasthaus.tscn` (kuvat Gasthausista ja kirppiksestä, ajoyhteyden tarkistus ajomaskin tulvalla). Taksi on matkakeskuksen parkin toisessa ruudussa ja ensimmäinen ruutu jää tolpalle.
 
+`tools/testit/aja.sh tscn tools/testit/tanssipari.tscn`: tanssi Sinikan kanssa Siitarissa: pari kasvokkain tanssiotteen päässä,
+molemmat tanssivat eikä kumpikaan mene toisen läpi. Kuvat edestä, vinosti ja ylhäältä.
+
+`tools/testit/aja.sh --ei-kuvia tscn tools/testit/golf_sovitus.tscn [--putti]`: golflyönnin avainasentojen sovitus nivelrajoihin yhtä
+aikaa pelaajan, Jonin ja Esan mitoille (noin minuutti). Tulostaa rivit `golf_lyonti.gd`:n taulukkoon ja jokaisen golfarin suurimman
+raon käden ja mailan välillä. `golf_kuvat.tscn --pelaaja` kuvaa lyönnin pelaajan hahmolla (oletus Joni).
+
 `--scene=mm_finaali` (`tools/testit/mm_finaali.gd`): MM-finaali tuvan radiossa. Radio ja vihje, päivällä ei finaalia, rajaus
 (radio ruudulla, Santun pää ruudulla), Santun istuma-asento (`Asento.seat_report`, `solids`, kuvasarja `_mm2_santtu_koottu`),
 ohjelmoitu antennin kääntäjä nelinkertaisella ajalla (kuuluvuus seuraa suuntaa, 2–0 tahallaan kohinaan), erätauon kahvit,
@@ -2000,6 +2007,13 @@ varoitus ja lähtö, kirje, lupaus ja tallennus. Kuvat `_siitari`, `_lahella`, `
 `--osa=muut` kuvaa Kaisuan isännän, Eilan ja airuen, `--osa=helena` Helenan laiturilla. `--osa=kasvot` puhuttelee selän takaa
 (Santtu, Kaisuan isäntä, laavun Joni ja Esa) ja `--osa=ratsia` mopon selästä: puhujan kasvot ovat kameraan päin.
 `--osa=sisalla`: Pitkän Tanelin visa ja tiski, Siitari, apteekki ja kirjasto (kamera viistosti ylhäältä, päät laatikon yllä).
+
+`--scene=kamerat` (`tools/testit/kamerat.gd`): seurantakamera ahtaissa paikoissa: mopo sataman rannassa penkereen alla, kävelijä
+juhannuskokon vieressä (kokko tasaisella maalla, kamera sen ulkopuolella) ja traktori ladon ovella ja ladossa. Rinteessä kamera
+nousee ylemmäs (`cam_ctl.gd NOSTOT`), ja seinän vieressä se kiertää vapaaseen suuntaan (`min_dist`).
+
+`--scene=jarkkari_piha` (`tools/testit/jarkkari_piha.gd`): järkkäritappelu lavan pihalla (`vaala.gd lava_keha`): kehä tasaisella ja
+vapaalla maalla, ei läpimenoja, ja paluu samaan kohtaan.
 
 `--scene=kamera_nakyma` (`tools/testit/kamera_nakyma.gd`): seurantakamera näkee pelaajan jokaisessa E-paikassa kahdeksasta
 suunnasta (mökki, Kajaani, Vaala; `--alue=mokki|kajaani|vaala`, kuvat `--kuvat`). Ohut katos, lippa tai markiisi ei ole

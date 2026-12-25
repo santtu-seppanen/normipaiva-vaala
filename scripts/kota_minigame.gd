@@ -461,8 +461,21 @@ func _say_kind(kind: String) -> void:
 	_watcher_say(who, line[1], dur)
 	_watcher(who).play("Idle_Talking", 0.2)
 	_talk_t[who] = dur
-	_sub.text = "%s: %s" % [who.capitalize(), line[1]]
+	# Sama repliikki vain kerran (V-756): kupla, jos se mahtuu kuvaan, muuten teksti alalaidassa.
+	if _kupla_mahtuu(_watcher_bubble(who)):
+		_sub.text = ""
+	else:
+		_watcher_bubble(who).text = ""
+		_sub.text = "%s: %s" % [who.capitalize(), line[1]]
 	_sub_t = dur
+
+
+func _kupla_mahtuu(b: Label3D) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.is_position_behind(b.global_position):
+		return false
+	var p := cam.unproject_position(b.global_position)
+	return get_viewport().get_visible_rect().grow_individual(0.0, -60.0, 0.0, -90.0).has_point(p)  # sivureunat: bubble.gd
 
 
 # --- HUD --------------------------------------------------------------------------------
