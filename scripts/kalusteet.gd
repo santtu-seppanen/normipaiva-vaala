@@ -7,6 +7,7 @@
 ## JK_HAJONTA), ei erikseen arvatuista etumerkeistä.
 ## Käyttö: const K := preload("res://scripts/kalusteet.gd"); var tuoli := K.nojatuoli(); add_child(tuoli)
 
+const Kyltit := preload("res://scripts/kyltit.gd")
 const B := preload("res://scripts/build.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Seat := preload("res://scripts/seat.gd")
@@ -1253,7 +1254,7 @@ static func juliste(otsikko: String, pohja: Color, teksti: Color, kuvio := 0, ko
 		var plate := B.sign_plate(root, otsikko, otsikko_tausta, teksti, 0.1, 30, reunus)
 		var pw: float = plate.get_meta("width")
 		var sc := minf(1.0, w * 0.86 / pw)
-		plate.scale = Vector3(sc, sc, sc)
+		Kyltit.skaalaa(plate, sc)
 		plate.position = Vector3(0, h * 0.36, 0.0075 - 0.015 * sc)  # levyn etupinta 7,5 mm seinästä, takaosa seinässä
 	if kuvio != 3:
 		for sx in [-1.0, 1.0]:

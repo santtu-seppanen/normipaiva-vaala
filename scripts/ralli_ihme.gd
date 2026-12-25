@@ -6,6 +6,7 @@ extends RefCounted
 ## antenni katolla. Akselit: +X itään julkisivun suuntaan, +Z julkisivun puolelle (tielle), origo kartta.json "ihme".
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const SEINA := Color(0.17, 0.2, 0.26)
 const RIMA := Color(0.23, 0.27, 0.34)
 const LISTA := Color(0.92, 0.93, 0.92)
@@ -63,7 +64,7 @@ static func rakenna(parent: Node3D, paikka: Vector2, maa: Callable) -> Node3D:
 	_kota(n)
 	_lasit(n)
 	# Kirjaimet katoksen päädyssä.
-	var k := B.sign_plate(n, "IHME", SEINA, Color(0.96, 0.96, 0.94), 0.62, 90, SEINA, "Helvetica Neue")
+	var k := Kyltit.irtokirjaimet(n, "IHME", Color(0.96, 0.96, 0.94), 0.36, {"fontti": "lihava", "kisko": false})
 	k.position = Vector3(-10.5, 3.42, 22.5)
 	var sp := OmniLight3D.new()
 	sp.position = Vector3(-10.5, 2.4, 20.6)
