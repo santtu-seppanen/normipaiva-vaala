@@ -8,7 +8,7 @@ extends Node
 ## Näkymät: Kajaanissa toimintopisteet ja paikat, autot ja hahmot lähikuvina; Vaalassa ovet ja kyltit (doors).
 ## Ajo: tools/testit/aja.sh tscn tools/testit/tarkkuus_kartta.tscn [--kartta=kajaani|vaala] [--vain=<nimen osa>[,...]] [--kaanna]
 
-const UUSI := {"kajaani": Vector3(3000, 0, 3000), "vaala": Vector3(-3925, 0, 2800)}  # ehdotus (docs/kehitys.md "Karttojen paikat")
+const UUSI := {"kajaani": Vector3(3900, 0, 2300), "vaala": Vector3(-4000, 0, 3300)}  # ehdotus (docs/kehitys.md "Karttojen paikat")
 const ORIGO := {"kajaani": Vector3.ZERO, "vaala": Vector3(-7850, 0, 5600)}  # Vaalan keskusta on kartan pisteessä (7850, -5600)
 const KUVIA := 3
 const ASETU := 12  # enintään näin monta odotuskuvaa
