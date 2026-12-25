@@ -312,7 +312,10 @@ func _physics_process(delta: float) -> void:
 		if before > CRASH_SPEED:
 			_crash("Kopteri osui esteeseen %d km/h vauhdissa!" % roundi(before * 3.6))
 			return
-		_vel *= 0.3
+		if body.get_slide_collision(i).get_collider() is CharacterBody3D:
+			_vel = _vel.slide(body.get_slide_collision(i).get_normal())  # N13: pelaajaa vasten liukuu ohi, ei pysähdy
+		else:
+			_vel *= 0.3
 	pos = body.global_position
 	floor_y = ground.call(pos.x, pos.z)
 	if pos.y < floor_y + 0.18:
