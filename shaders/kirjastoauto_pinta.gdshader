@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley;
 // Kirjastoauton pinnat (scripts/kirjastoauto_osat.gd). laji: 0 seinäpaneeli (nahkakuvioitu muovilaminaatti, kolhuja alhaalla),
 // 1 urakumimatto (urat auton pituussuuntaan x, kulunut käytävän keskeltä), 2 reiällinen kattopaneeli, 3 maisema ikkunan takana
-// (taivas ja kuusikko, oma valo). Kuviot suodatetaan pikselin koon mukaan (fwidth). VERTEX on auton kehyksessä (sisustus.gd Era).
+// (taivas ja kuusikko, oma valo), 4 kupera peili (auton sisätila litistettynä pinnan normaalin mukaan). Kuviot suodatetaan pikselin koon mukaan (fwidth). VERTEX on auton kehyksessä (sisustus.gd Era).
 // Värit tulevat source_color-uniformeista ja kertoimista, joten sRGB-muunnosta ei tarvita (docs/kehitys.md).
 
 uniform int laji = 0;
@@ -85,6 +85,24 @@ void fragment() {
 		float reika = clamp((0.16 - length(c)) / max(w, 0.02) + 0.5, 0.0, 1.0);
 		col *= 1.0 - mix(0.05, 0.6 * reika, d);
 		col *= 0.97 + 0.04 * vn(uv * 2.0);
+	} else if (laji == 4) {
+		// Heijastussuunta kuperasta pinnasta: keskellä käytävä ja vastakkaisen kyljen hylly, ylhäällä katto valaisimineen, alhaalla matto.
+		vec3 n = normalize(ln);
+		float korko = n.y * 2.0 + 0.1;
+		float sivu = n.x * 2.4 - n.z * 0.5;
+		float w = max(fwidth(korko), 0.004);
+		vec3 k = v1 * 0.85;
+		vec2 h = vec2(sivu * 14.0, korko * 7.0);
+		vec3 kirja = mix(vec3(0.3, 0.14, 0.1), vec3(0.2, 0.3, 0.42), h21(floor(h))) * (0.6 + 0.8 * h21(floor(h) + 3.0));
+		k = mix(k, mix(kirja, vec3(0.5, 0.5, 0.5), sauma(h.y, 0.16, w * 7.0)), step(-0.45, korko) * step(korko, 0.42) * step(-0.75, sivu) * step(sivu, 0.35));
+		k = mix(k, vec3(0.62, 0.72, 0.8), step(-0.25, korko) * step(korko, 0.3) * step(0.5, sivu) * step(sivu, 0.85));  // ovi
+		k = mix(v2, k, smoothstep(-0.55 - w, -0.55 + w, korko));
+		float kattoa = smoothstep(0.55 - w, 0.55 + w, korko);
+		k = mix(k, vec3(0.7, 0.69, 0.66), kattoa);
+		k = mix(k, vec3(1.0, 0.97, 0.9), kattoa * step(abs(abs(sivu + 0.2) - 0.35), 0.07));
+		col = k * 0.15;
+		EMISSION = k * 0.62;
+		rough = karheus;
 	} else {
 		float y = uv.y - raja;
 		vec3 taivas = mix(v1, v2, clamp(y / 1.2, 0.0, 1.0));
@@ -93,6 +111,7 @@ void fragment() {
 		vec3 lahella = vec3(0.04, 0.085, 0.045);
 		vec3 k = mix(taivas, kaukana, kuuset(uv.x, y, 0.11, 3.0, puut * 0.72, px));
 		k = mix(k, lahella * (0.8 + 0.6 * vn(uv * vec2(40.0, 18.0))), kuuset(uv.x, y, 0.23, 8.0, puut, px));
+		k = mix(k, lahella * 1.5, step(y, puut * (0.1 + 0.16 * vn(vec2(uv.x * 9.0, 2.0)))));  // pensaikko puiden juurella
 		k = mix(k, vec3(0.24, 0.32, 0.12) * (0.85 + 0.3 * vn(uv * vec2(14.0, 40.0))), step(y, 0.0));  // piha ja pellon reuna
 		col = vec3(0.0);
 		EMISSION = k * 0.85;
