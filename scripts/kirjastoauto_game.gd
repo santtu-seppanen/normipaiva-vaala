@@ -7,7 +7,8 @@ extends CanvasLayer
 ## väärä kirja vie WRONG_COST s ja tuo seuraavan vihjeen), (3) ehdi lainata itsellesi kirja ennen kuin auto lähtee
 ## (TIME s). Valittu kirja vedetään hyllystä ulos ja sen tiedot näkyvät lapussa. Hiljan takana olevaa kirjaa ei saa:
 ## odota tai pyydä väistämään. Kirjat ovat oikeita 90-luvun kirjastokirjoja (tekijä ja nimi); tietokirjojen ja
-## eräkirjojen nimet ovat yleisnimiä. Keksittyä: auton sisustus, Maire, Hilja ja Santun varaukset.
+## eräkirjojen nimet ovat yleisnimiä. Auton sisätila on tiedostossa kirjastoauto_osat.gd (esikuvat siellä).
+## Keksittyä: Maire, Hilja ja Santun varaukset.
 
 signal finished(r: Dictionary)
 
@@ -16,6 +17,8 @@ const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Kirjastoauto := preload("res://scripts/kirjastoauto.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Osat := preload("res://scripts/kirjastoauto_osat.gd")
 
 const TIME := 70.0
 const COLS := 16
@@ -178,20 +181,6 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, m: Material, rot := Vecto
 	return mi
 
 
-func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, m: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = r
-	cm.bottom_radius = r
-	cm.height = h
-	cm.radial_segments = 16
-	mi.mesh = cm
-	mi.material_override = m
-	mi.position = pos
-	parent.add_child(mi)
-	return mi
-
-
 ## Kyltti (B.sign_plate) skaalattuna haluttuun korkeuteen: levyn koko tulee fontista (1 px = 5 mm), joten pieni
 ## sisäkyltti tehdään isona ja pienennetään. Meta "leveys" = lopullinen leveys (m).
 func _kyltti(text: String, bg: Color, fg: Color, korkeus: float, reuna: Color, fontti := "virallinen", opts := {}) -> Node3D:
@@ -208,47 +197,32 @@ func _build_stage() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.08, 0.08, 0.09)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(1.0, 0.95, 0.86)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(1.0, 0.97, 0.91)
+	env.ambient_light_energy = 0.42
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = env
 	_stage.add_child(we)
 	for p: Vector3 in [Vector3(0.5, 1.98, 0.75), Vector3(-0.8, 1.98, 0.6)]:  # kattovalot käytävän yllä
 		var l := OmniLight3D.new()
 		l.position = p
-		l.light_color = Color(1.0, 0.94, 0.82)
-		l.light_energy = 1.0
+		l.light_color = Color(1.0, 0.95, 0.86)
+		l.light_energy = 0.32
 		l.omni_range = 3.2
 		l.shadow_enabled = p.x > 0.0
+		if l.shadow_enabled and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+			l.light_energy = 0.13  # OpenGL lisää varjostavan valon omalla kierroksellaan sRGB-arvoina: sama voimakkuus palaisi puhki
 		_stage.add_child(l)
 	_cam = Camera3D.new()
 	_cam.fov = CAM_FOV
 	_stage.add_child(_cam)
 	_cam.look_at_from_position(CAM_POS, Vector3(CAM_POS.x, CAM_POS.y, 0.0))
 	_cam.current = true
-	var wall := _mat(Color(0.86, 0.85, 0.8))
-	var wood := _mat(Color(0.62, 0.47, 0.3), 0.7)
-	var wood_d := _mat(Color(0.5, 0.37, 0.23), 0.7)
-	# Lattia (kulunut harmaa muovimatto), hyllyn takainen kylki, katon reuna ja kapeat yläikkunat hyllyn yllä.
-	_box(_stage, Vector3(4.6, 0.04, 2.6), Vector3(0.2, -0.02, 0.9), _mat(Color(0.42, 0.42, 0.4), 0.6))
-	_box(_stage, Vector3(4.6, 2.3, 0.05), Vector3(0.2, 1.1, -0.26), wall)
-	_box(_stage, Vector3(4.6, 0.06, 2.6), Vector3(0.2, 2.12, 0.9), _mat(Color(0.9, 0.89, 0.85)))
-	for wx: float in [-0.75, 0.48, 1.7]:
-		var win := _box(_stage, Vector3(1.1, 0.13, 0.02), Vector3(wx, 2.0, -0.22), B.unshaded(Color(0.8, 0.9, 1.0)))
-		win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_box(_stage, Vector3(1.16, 0.19, 0.015), Vector3(wx, 2.0, -0.228), _mat(Color(0.25, 0.25, 0.27)))
-	# Hyllyn runko: päädyt, takalevy, sokkeli ja rivien levyt.
-	var sx0 := X0 - 0.03
-	var sx1 := X0 + COLS * BOOK_W + 0.03
-	var smid := (sx0 + sx1) / 2.0
-	var sw := sx1 - sx0
-	for sx: float in [sx0, sx1]:
-		_box(_stage, Vector3(0.03, 1.42, 0.25), Vector3(sx, 1.19, -0.085), wood_d)
-	_box(_stage, Vector3(sw, 1.42, 0.02), Vector3(smid, 1.19, -0.2), wood_d)
-	_box(_stage, Vector3(sw + 0.03, 0.48, 0.24), Vector3(smid, 0.24, -0.09), _mat(Color(0.35, 0.34, 0.33)))
-	_box(_stage, Vector3(sw + 0.03, 0.04, 0.25), Vector3(smid, 1.9, -0.085), wood)
-	for r in ROWS:
-		_box(_stage, Vector3(sw, 0.05, 0.25), Vector3(smid, ROW_Y[r] - 0.025, -0.085), wood)
+	# Auton sisätila (kirjastoauto_osat.gd): seinät, katto, hyllyn runko, tiski, ovikylki ja ohjaamo.
+	var sisus := Node3D.new()
+	sisus.name = "Sisatila"
+	_stage.add_child(sisus)
+	Osat.rakenna(sisus, [X0 - 0.03, X0 + COLS * BOOK_W + 0.03, ROW_Y], DESK_AT.x)
+	S.yhdista(sisus)
 	# Hyllyopasteet levyn etureunassa: rivin alku, alahyllyllä kaksi osastoa.
 	var opaste := [[0, 0, HYLLYT[0]], [1, 0, HYLLYT[1]], [2, 0, HYLLYT[2]], [3, 0, HYLLYT[3]], [3, 8, HYLLYT[4]]]
 	for o: Array in opaste:
@@ -271,39 +245,21 @@ func _build_stage() -> void:
 			pulls.append(0.0)
 		_books.append(row)
 		_pull.append(pulls)
-	# Hyllyn oikea pää: auton takaseinä ja julistetaulu.
-	_box(_stage, Vector3(0.05, 2.3, 2.6), Vector3(2.2, 1.1, 0.9), wall)
+	# Hyllyn oikealla puolella julistetaulu.
+	var sx1 := X0 + COLS * BOOK_W + 0.03
 	var jul := _kyltti("SATUTUNTI\nNeittävän koululla\nti klo 10", Color(0.97, 0.93, 0.6), Color(0.2, 0.2, 0.25), 0.16, Color(0.2, 0.2, 0.25), "cooper",
 		{"laji": 6, "ruuvit": 0.0, "otsikko": true})
 	# Hyllyn pääty (etureuna z 0,04) peittää seinää kameran suunnasta: vasen reuna 2 cm näkölinjan oikealle puolelle.
 	var nakyy := CAM_POS.x + (sx1 + 0.03 - CAM_POS.x) * (CAM_POS.z + 0.22) / (CAM_POS.z - 0.04)
 	jul.position = Vector3(nakyy + 0.02 + float(jul.get_meta("leveys")) / 2.0, 1.45, -0.22)
-	# Lainaustiski vasemmalla: runko, kansi, etulevyn kyltti, korttilaatikko, leimasintyyny ja eräpäiväleimasin.
-	_box(_stage, Vector3(0.9, 0.76, 0.5), Vector3(-0.8, 0.38, 0.18), wood_d)
-	_box(_stage, Vector3(0.96, 0.04, 0.56), Vector3(-0.8, 0.78, 0.18), wood)
+	# Lainaustiskin etulevyn kyltti ja eräpäiväleimasin.
 	var tk := _kyltti("LAINAUS · PALAUTUS", Color(0.12, 0.33, 0.62), Color(0.97, 0.97, 0.95), 0.09, Color(0.97, 0.97, 0.95))
 	tk.position = Vector3(-0.8, 0.6, 0.435)
-	_box(_stage, Vector3(0.24, 0.1, 0.14), Vector3(-1.08, 0.85, 0.05), wood)  # korttilaatikko
-	for k in 7:
-		_box(_stage, Vector3(0.2, 0.07, 0.004), Vector3(-1.08, 0.9, 0.0 + k * 0.016), _mat(Color(0.95, 0.94, 0.88)))
-	_box(_stage, Vector3(0.12, 0.02, 0.08), Vector3(-0.52, 0.81, 0.02), _mat(Color(0.2, 0.2, 0.5), 0.4, 0.5))  # leimasintyyny
-	_box(_stage, Vector3(0.1, 0.006, 0.06), Vector3(-0.52, 0.822, 0.02), _mat(Color(0.25, 0.12, 0.4)))
 	_stamp = Node3D.new()
-	_stamp.position = Vector3(-0.66, 0.8, 0.02)
+	_stamp.position = Vector3(-0.9, 0.8, 0.03)  # palautettujen kirjojen pinon (x -0,69..-0,5) vieressä, ei sen sisällä
 	_stage.add_child(_stamp)
-	_cyl(_stamp, 0.022, 0.05, Vector3(0, 0.025, 0), _mat(Color(0.2, 0.2, 0.22), 0.4, 0.6))
-	_cyl(_stamp, 0.012, 0.05, Vector3(0, 0.075, 0), wood_d)
-	var knob := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.02
-	sm.height = 0.04
-	knob.mesh = sm
-	knob.material_override = wood_d
-	knob.position = Vector3(0, 0.11, 0)
-	_stamp.add_child(knob)
-	# Tiskin takana väliseinä ohjaamoon: ilmoitustaulu ja laina-aikakyltti.
-	_box(_stage, Vector3(1.6, 2.3, 0.05), Vector3(-1.1, 1.1, -0.5), wall)
-	_box(_stage, Vector3(0.05, 2.3, 2.6), Vector3(-1.75, 1.1, 0.9), wall)
+	Osat.leimasin(_stamp)
+	# Laina-aikakyltti tiskin takana olevan yläkaapin ovessa.
 	var la := _kyltti("LAINA-AIKA 4 VIIKKOA", Color(0.97, 0.97, 0.95), Color(0.12, 0.33, 0.62), 0.075, Color(0.12, 0.33, 0.62))
 	la.position = Vector3(-1.22, 1.78, -0.47)
 	# Hahmot: Maire tiskin takana (kasvot käytävälle, +Z) ja Hilja hyllyn edessä (kasvot hyllyyn, -Z).

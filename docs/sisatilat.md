@@ -27,6 +27,8 @@ oikea muoto, seinissä ikkunat, ovet ja listat, eikä mikään ole pelkkä yksiv
 | `shaders/kirkkopuu.gdshader`, `kirkkolaatta.gdshader`, `kirkkomatto.gdshader` | Suodatetut pinnat isoon saliin: lankku ja maalattu hirsi, vahattu laatta laskettuine salin heijastuksineen, neulehuopa ja kalanruotomatto |
 | `tools/kuvakirkko_maalaukset.py` | Piirtää kuvakirkon maalaukset (taivas, arkki, puutarha), neljä soikiota ja friisin: siveltimenvedot, valo, lakka, halkeamat ja lautasaumat. Piilokuvat ovat osa kuvaa `kuvakirkko_game.gd` `ITEMS`-paikoissa: aja uudelleen, jos `FRAMES` tai `ITEMS` muuttuu |
 | `scripts/teatterilava.gd` (`Lava`) | Näyttämön osat: laskostettu verho ja esirippu (`verho`, `esirippu`), hirsitupa- ja metsäkulissit kehikkoineen (`tupa`, `metsa`, `kuu`), tuvan irtolavasteet (uuni, pirtinpöytä, keinutuoli, rukki), köysirivi vyyhteineen, inspisientin pöytä, rekvisiittapöytä ja -esineet, ukkospelti, pukurekki, valonheitin ja katsomo. Varjostimet `shaders/nayttamo_lattia`, `nayttamo_verho`, `tupakulissi`, `metsafondi`, `kuukulissi`, `koysi` ja `ukkospelti` |
+| `scripts/jaahalli_osat.gd` (`Osat`), `jaahalli_katsomo.gd` (`Katsomo`), `jaahalli_kone.gd` (`Kone`) | Jäähallin kuori pelti- ja harkkoseinineen, pilarit, ristikkokatto, ilmastointiputket ja lamput, konetalli, jään materiaali (`shaders/jaahalli_jaa`: merkinnät, luistimen jäljet, hoidettu jää ja valaisinten heijastus), suodatetut pinnat (`shaders/jaahalli_pinta`), sumulautat (`shaders/jaahalli_sumu`), laidat vedettynä profiilina, pleksit, laitaovet, maali, tulostaulun kehys, 12 keksittyä mainosta (`mainosrivi` jakaa ne vapaisiin väleihin), taittoistuin, betonikatsomo kaiteineen, vaihto- ja toimitsija-aitiot, yläparvi, kahvio ja jäänhoitokone |
+| `scripts/kirjastoauto_osat.gd` (`Osat`) | Kirjastoauton sisätila kirjahyllypeliin: laminaattiseinät ja huopa-alaosa alumiinilistoineen, reikäpaneelikatto, kattoluukku, valaisinkotelot, urakumimatto, puinen hylly viistoin päädyin ja alakaappeineen, lainaustiski esitelokeroineen ja avoimine jalkatiloineen, korttilaatikko, leimasin ja leimasintyyny, yläkaappi, villatakki, kupera peili, vinyylipenkki, lehtihyllyt, takaikkuna, taitto-ovi porraskuoppineen, kaidetangot, teräksinen kirjahylly ja ohjaamo. Pinnat ja maisemakulissi `shaders/kirjastoauto_pinta` |
 | `scripts/sotilasteltta.gd` (`Teltta`) | Kahdeksankulmaisen puolijoukkueteltan sisus (Ø 5 m, räystäs 1,05 m, huippu 2,85 m, samat mitat ja sävy kuin `retki_varuskunta.gd _build_teltta`): kangas laskoksineen, saumoineen, vahvikkeineen ja liepeineen (`shaders/telttakangas.gdshader`), nauhoin suljettu oviaukko, keskisalko ja seinätolpat, maapohja (`shaders/telttamaa.gdshader`) ja havut, kuivausnarut vaatteineen, rynkyt, reput, kypärät, maiharit, pakit ja kenttäpullot; `kamina`, `kaminapinta`, `hormi`, `luukun_kansi`, `venttiili`, `hiillos` (väri ja hehku pelin ohjauksessa), `makuupaikka` (alusta ja makuupussi mitatun vartalon mukaan), `lyhty`, `halko`, `halkopino`, `ammuslaatikko`, `sytyke` |
 | `scripts/tiskipoyta.gd` (`Tiskipoyta`) | Mökin tiskipöytä lähikuvaan: rosterinen allas pyöristetyin kulmin, ylivuoto, tulppa ja helmiketju, uritettu valutustaso, puutaso ja alakaapit, yksiotehana, vesi ja vaahto (`shaders/tiskivesi.gdshader`), laatoitus ja paneeli (`shaders/tiskiseina.gdshader`), ikkuna järvimaisemalla (`shaders/tiskimaisema.gdshader`), kappa, pelargonia, yläkaappi, kuivauskaappi ritilöineen, tiskiainepullo (keksitty SÄIHKY), sieni, pyyhe, patalappu ja harjapurkki; `astia` (ontto lautanen, muki, kattila, lasi), `tahra`, `harja` ja `heijastus` (huoneen heijastus metalleihin) |
 
@@ -67,6 +69,10 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
   sijoitetaan kyltin `width`- ja `height`-metatiedoista laskien (malli `kajaus_game.gd _build_room`).
 - **Esteet ja kalusteet.** Kun pelin törmäykset tulevat suorakaiteista (`OBST`), kalusteet rakennetaan niiden sisään ja kuvatesti mittaa sen:
   `minihuoneet_kuvat --vain=olohuone --lapi` tulostaa rivin `ESTEET olohuone: 0 ylitystä` (yli 3 cm:n ylitys on `TESTI VIKA`).
+- **Umpinainen halli kartan vieressä.** Pelin aurinko paistaa katon läpi läikkinä, kun varjon kaskadit loppuvat: sammuta se pelin ajaksi
+  (`jaahalli_game.gd _auringot`, palautus `_exit_tree`ssä) ja anna kameralle oma ympäristö (`_env`), jota myös kuvatesti käyttää.
+  Compatibility-piirto ottaa kappaletta kohti enintään kahdeksan valoa, joten isossa hallissa valoja on samassa kerroksessa enintään niin monta.
+- **`Muoto.levy`:** reunan pyöristys ei saa olla suurempi kuin kulman säde, muuten päädyn kehä leikkaa itsensä ja pääty jää auki.
 - **Lavastus omassa maailmassaan (SubViewport).** `minihuoneet_kuvat --vain=keittio --lapi` ajaa kolmiomittauksen kaikki seitsemän tilannetta
   (keittiö, kuisti, ovi kiinni, lahjat pöydällä ja kolme väärää ovea) pelin kamerasta tekstien kanssa ja ilman sekä lisäkameroista, jotka
   asetetaan lavastuksen (`_stage`) lapsiksi.
@@ -75,7 +81,11 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 - **Varjot ilman aurinkoa.** Kattovalo on `DirectionalLight3D` suoraan alas, eikä katto heitä varjoa: kalusteiden alle tulee pehmeä varjo, mutta
   listat ja kyltit eivät piirrä seiniin viiruja. OpenGL lisää varjostavan valon sRGB-arvoina, joten voimakkuus valitaan piirtotavan mukaan.
 - **Tiskin takana seisovat.** `Idle`-asennon jalkaterät ovat 0,7 m erillään, joten sotilaskodin linjastossa on henkilökunnan puolella
-  sokkelisyvennys, ja linjaston runko on `S.yhdista`:n ulkopuolella, jotta läpimenotarkistus toimii.
+  sokkelisyvennys.
+- **Yhdistetty verkko läpimenotarkistuksessa.** `Asento.solids` antaa samalle kalusteelle saman tuloksen perusmuotoina ja `S.yhdista`:lla
+  yhdistettynä: verkko jaetaan yhtenäisiin osiin, ja piste on sisällä, kun siitä mennään pinnasta ulos vähintään viidessä kuudesta
+  suunnasta. Syvyys on lyhin matka ulos. Ontto kappale (teltta, huoneen kuori) ei ole läpimeno. Kalusteita ei tarvitse enää
+  pitää erillään tarkistuksen takia. Yksikkötesti: `aja.sh --headless tscn tools/testit/asento_verkko.tscn`.
 - **`S.ovi`:n vuorilauta.** Karmin ja vuorilaudan välinen sentin porras piirtyy parin metrin päästä katkoviivana oven yläreunaan; olohuoneen
   omassa ovessa vuorilauta ulottuu aukon reunaan asti (`olohuone.gd`).
 - **Aurinko ja pelialue.** Kun minipelin huoneeseen avataan oikeita ikkuna-aukkoja, aurinko piirtää lattiaan valolaikkuja. Jos ne osuvat
@@ -100,6 +110,8 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Vaalan kirkon sali, kevätjuhla ja Suvivirsi (`suvivirsi_game.gd` `_build_stage`, `_pew`; huoneen osat `kirkkosali.gd`) | valmis |
 | Paltaniemen kuvakirkko, retkikohde (`retki_paltaniemi.gd` `_build`, `_painting`, `_pew`; huoneen osat `kirkkosali.gd`, maalaukset `assets/paltaniemi/`) | valmis |
 | Kaupunginteatterin näyttämö, katsomo ja sivunäyttämöt (`teatteri_game.gd`, osat `teatterilava.gd`) | valmis |
+| Jäähalli (jäänhoitaja, `jaahalli_game.gd`; hallin osat `jaahalli_osat.gd`, katsomo ja aitiot `jaahalli_katsomo.gd`, kone `jaahalli_kone.gd`) | valmis |
+| Kirjastoauton sisätila (`kirjastoauto_game.gd`; auton osat `kirjastoauto_osat.gd`) | valmis |
 | Puolijoukkueteltta, kipinävuoro (`kipina_game.gd` `_build_tent`, `_build_stove`, `_build_logs`, `_build_crate`, `_build_sleepers`; osat `sotilasteltta.gd`) | valmis |
 | Mökin tiskiallas, tiskipelin lähikuva (`tiski_game.gd` `_build_scene`, `_make_dish`, `_build_brush`; osat `tiskipoyta.gd`) | valmis |
 | Kirjasto, ATK-luokka, taidemuseo ja putkahuone | valmis |
@@ -115,8 +127,6 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
 
 | Huone | Koodi | Testi (`aja.sh scene …`) | Mitä puuttuu |
 |---|---|---|---|
-| Jäähalli | `jaahalli_game.gd` `_build_hall`, `_build_boards`, `_build_stands`, `_build_benches` | `jaahalli` | Seinäpelti, katsomon penkit, laidat ja vaihtoaitiot laatikoista (ks. V-176: hallin kuvaa ei ole löytynyt) |
-| Kirjastoauton sisätila | `kirjastoauto_game.gd` `_build_stage` | `kirjastoauto` | Kirjat ovat kunnossa. Seinät, tiski, hyllyn puu ja ikkunat sileitä |
 | Naisen sauna | `loyly_game.gd` `_build`, `_build_kiuas` | `tscn tools/testit/loyly_kuvat.tscn` | Tarkistettava: lauteet, paneeli ja kiuas `K.puu`:lla. Vain huone, hahmoihin ei kosketa |
 | Mökin sisätila | `mokki_interior.gd` | `tscn tools/testit/mokki_sisa_kuvat.tscn` | Käyttää kirjastoa osittain, mutta mukana on yhä paljon laatikko-osia: käy huoneet läpi |
 
