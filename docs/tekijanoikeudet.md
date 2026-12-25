@@ -87,6 +87,9 @@
   Inside_Netti-Nysse_bus.JPG ja Savonlinjat_Volvo_B10M.jpg. Kuvia ei ole repossa.
 - Vaalan laservertailu (`tools/kartta/vaala_laservertailu/`): MML:n laserkeilaus 2022 (CC BY 4.0, Terratec Vaala kesä 2022,
   harvennettu, ruudut R4334E1, R4334E3, R4333F2, R4333F4) ja maastokartta 1996 (lehti 342310).
+- Vaalan ja Neittävän talojen valmistumisvuodet, julkisivut ja kerrokset (`vaala.gd` MYOHEMMAT_IDS ja PURETUT, V-99):
+  rakennetun ympäristön tietojärjestelmä Ryhti, avoimet rakennukset, Suomen ympäristökeskus (CC BY 4.0, haettu 25.12.2026).
+  Lisättyjen talojen mitat ja kattojen värit MML:n laserkeilauksesta 2011 ja ortokuvasta 2010 (CC BY 4.0).
 - 90-luvun tilan tarkistus: MML:n vanhat painetut kartat (CC BY 4.0; maastokartta 1996 ja peruskartta 1980, lehti 342310,
   peruskartta 2012, lehti r4334; puretut talot V-105 myös laserkeilaus 2011 R4334E3 ja ortokuva 2010 R4334E, CC BY 4.0;
   Paitulin aineisto Funetin peilistä, haku vanhatkartat.fi:n kautta); repossa vain niistä luetut mitat koodin kommenteissa.
