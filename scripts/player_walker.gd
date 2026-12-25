@@ -40,6 +40,11 @@ func _ready() -> void:
 
 func activate() -> void:
 	controls_enabled = true
+	activate_camera()
+
+
+## Oma kamera takaisin (puhekameran jälkeen, main.gd _puhekamera_pois).
+func activate_camera() -> void:
 	_cam.current = true
 	_update_camera()
 
