@@ -141,13 +141,15 @@ nivelten koukistus (TAIVUTUS). Varteen painunut jaos tai yli 6 mm irti jäänyt 
 
 `scripts/oma_kadet.gd` (kantaluokka `kota_minigame.gd`, `_omat`): FPS-minipelien työkaluissa näkyvät pelaajan oman hahmon kädet:
 kirves (`chop_game.gd`, oikea käsi liukuu iskussa), saha (`saw_game.gd`), myrkkypurkki (`ampiais_game.gd`), harja (`ranni_game.gd`),
-lapio ja soihtu (`tervahauta_game.gd`), tervaharja ja -sanko (`terva_game.gd`), sorkkarauta, vasara, jakoavain ja pensseli (`tynnyri_korjaus_game.gd`, `tyokalu()`). Rännillä vasen
+lapio ja soihtu (`tervahauta_game.gd`), tervaharja ja -sanko (`terva_game.gd`), vasara, öljykannu, räikkä, vetimet ja tukikeppi (`rappana_game.gd`, `ovi_game.gd`), sorkkarauta, vasara, jakoavain ja pensseli (`tynnyri_korjaus_game.gd`, `tyokalu()`). Rännillä vasen
 käsi kouraisee lehdet. Runko on silmän alla (pää ja jalat piilossa), kädet viedään työkaluun IK:lla ja sormet
 sovitetaan varteen. Laiturin korjauksella (`laituri_game.gd`) on oma toteutuksensa naulan pinsettiotteen takia.
 
 - `ote(käsi, säde, kohta varrella, kierto, kyynär)`: kierto on käden kiertymä varren ympäri. Älä arvaa sitä: lisää työkalun asennot
   `minipelit_pihatyot.gd _hae`-funktioon ja aja `tools/testit/aja.sh tscn tools/testit/minipelit_pihatyot.tscn --hae --peli=halko`.
   Haku kokeilee kulmat oikealla hahmolla nivelrajoineen ja tulostaa parhaan `HAKU`-rivinä (hinta 0 = ranne ja paikka tarkalleen).
+- `nojaa(silmä, kumarrus, kädet)` siirtää silmää ja vartaloa sen verran, että kädet yltävät työkaluihin 88 %:lla käsivarren
+  mitasta. Kun peli asettaa silmän sen mukaan, käsi pysyy liikkuvassakin vetimessä ja otteen haku onnistuu (`ovi_game.gd _silma_nyt`).
 - Rungon paikkaa siirtää `siirto` (sahatessa taaemmas, koska kahva käy vatsan edessä).
 - `kadessa(käsi)` antaa työkalun paikan todellisessa kädessä. Peli, jonka työkalu liikkuu nopeasti ilmassa, asettaa työkalun siihen
   eikä pyydettyyn paikkaan, joten se ei irtoa kädestä, kun nivelraja tai käsivarren mitta tulee vastaan (`terva_game.gd` harja).

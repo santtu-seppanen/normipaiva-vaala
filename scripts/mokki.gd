@@ -27,6 +27,7 @@ const Halkopino := preload("res://scripts/halkopino.gd")
 const Kiuaskivi := preload("res://scripts/kiuaskivi.gd")
 const Kiuas := preload("res://scripts/kiuas.gd")
 const Hirsi := preload("res://scripts/hirsi.gd")
+const Saunaovi := preload("res://scripts/saunaovi.gd")
 const Tervakalvo := preload("res://scripts/tervakalvo.gd")
 const Tervavalineet := preload("res://scripts/tervavalineet.gd")
 const Kaivonrengas := preload("res://scripts/kaivonrengas.gd")
@@ -224,8 +225,8 @@ const WASP_STAND_LOCAL := Vector3(5.2, 0, 21.35)  # ampiaispesän edessä saunan
 const WASP_NEST_LOCAL := Vector3(4.6, 1.95, 22.75)  # pesä terassin katon alla järvenpuoleisessa kulmassa
 const DOCK_FIX_LOCAL := Vector3(8.9, 0, 49.0)    # laiturin lahot laudat
 const DOCK_WOOD := Color(0.5, 0.38, 0.24)  # laiturin lankut
-## Savusaunan korjaus (Santun homma): rannan kivikasa, sisällä kiuas ja lauteet, takaseinä tervaukseen, terassilla
-## savuluukku ja ovi. Korjaamaton sauna lämpiää hitaasti ja savuttaa pitkään (sauna_fixed).
+## Savusaunan korjaus (Santun homma): rannan kivikasa, sisällä kiuas ja lauteet, itäseinä tervaukseen, takaseinällä
+## räppänä ja terassilla ovi. Korjaamaton sauna lämpiää hitaasti ja savuttaa pitkään (sauna_fixed).
 const KIVI_LOCAL := Vector3(5.0, 0, 42.0)
 ## Kivien keruupeli (kivet_game.gd): kyykkypaikka kasan maan puolella, katse kasaan ja järvelle (+Z), ja sinkkisanko oikealla edessä.
 const KIVI_PELI_LOCAL := KIVI_LOCAL - Vector3(0, 0, 1.85)
@@ -237,6 +238,8 @@ const KIVIHIEKKA_R := 2.9
 const KORJAUS_IN_LOCAL := Vector3(5.75, 0, 19.75)
 const KORJAUS_TERVA_LOCAL := Vector3(9.45, 0, 19.1)
 const KORJAUS_OVI_LOCAL := Vector3(5.1, 0, 21.3)
+const RAPPANA := Vector2(0.9, 1.755)  # räppänän aukon keskikohta takaseinässä (rungon kehys: x ja korkeus lattiasta)
+const KORJAUS_RAPPANA_LOCAL := Vector3(6.8, 0, 16.75)
 const BROKEN_HEAT := 0.55
 const BROKEN_SMOKE := 1.8
 ## Viinakätköt mökin ympäröivässä metsässä geokätköjen tapaan: kompassi ja HUD näyttävät lähimmän löytämättömän
@@ -361,6 +364,10 @@ var _terva_valineet: Node3D  # sanko, harja ja kansi telineellä
 var _sauna_roof: Array[MeshInstance3D] = []  # katto, päätykolmiot ja sisäkatto (piilotetaan, kun pelaaja on sisällä)
 var _sauna_cut := false
 var _sauna_door: Node3D
+var ovi := {}  # saunan lautaovi (saunaovi.gd ovi): kehys, sarana, vino, koukku, ruuvit
+var rappana := {}  # takaseinän räppänä (saunaovi.gd rappana)
+var ovi_tehty := false  # korjauksen vaihe: ovi on nostettu suoraan ja ruuvattu, muu voi olla kesken
+var rappana_auki := false  # räppänä on auki tukikepin varassa
 var _sauna_body: StaticBody3D
 signal sauna_event(kind: String)  # "sammui", "kuuma", "valmis"
 var _sauna_smoke_fx: CPUParticles3D
@@ -2661,13 +2668,15 @@ func _sauna_ovi(lp: Vector3) -> void:
 		_ovi_auki = auki
 		Sfx.play_on(_sauna_door, "door" if auki > 0.0 else "door_close", -10.0)
 	_sauna_door.rotation.y = move_toward(_sauna_door.rotation.y, OVI_AUKI if auki > 0.0 else _ovi_kiinni(), get_process_delta_time() * 4.0)
+	if not sauna_fixed and not ovi_tehty:  # irronnut yläkoukku riippuu ovessa ja liikkuu sen mukana
+		Saunaovi.aseta_ovi(ovi, _sauna_door.rotation.y, Saunaovi.VINO, false)
 
 
 const OVI_AUKI := 1.75
 
 
 func _ovi_kiinni() -> float:
-	return 0.0 if sauna_fixed else 0.35
+	return 0.0 if sauna_fixed or ovi_tehty else Saunaovi.RAOLLAAN
 
 
 ## Löylyjen välianimaatioon katto takaisin (V-239 a): sauna_cutaway ajetaan vain pihatilassa (main.gd _mokki_logic),
@@ -2717,8 +2726,16 @@ func _build_savusauna() -> void:
 	var y := 0.14
 	var rivi := 0
 	while y < wall_h:
-		hirsi.call(x1 - x0, Vector3(0, y, -fz), Vector3(0, 0, 90), 300 + rivi, Hirsi.R, _hirsi_mat)
-		nokinen.call(w, Hirsi.R, Vector3(0, y, -fz + 0.012), Vector3(0, 0, 90), rivi)
+		# Takaseinä: räppänän aukko on sahattu kahden ylimmän hirren läpi (saunaovi.gd).
+		var ra := RAPPANA.x - Saunaovi.AUKKO.x / 2.0
+		var takana: Array = [[x0, ra], [ra + Saunaovi.AUKKO.x, x1]] if absf(y - RAPPANA.y) < Saunaovi.AUKKO.y / 2.0 else [[x0, x1]]
+		for i in takana.size():
+			var a: float = takana[i][0]
+			var b: float = takana[i][1]
+			hirsi.call(b - a, Vector3((a + b) / 2.0, y, -fz), Vector3(0, 0, 90), 300 + rivi + i * 40, Hirsi.R, _hirsi_mat)
+			a = maxf(a, -w / 2.0)
+			b = minf(b, w / 2.0)
+			nokinen.call(b - a, Hirsi.R + 0.004, Vector3((a + b) / 2.0, y, -fz + 0.012), Vector3(0, 0, 90), rivi)
 		var osat: Array = [[x0, dx - dw / 2.0], [dx + dw / 2.0, x1]] if y < door_top else [[x0, x1]]
 		for i in osat.size():
 			var a: float = osat[i][0]
@@ -2726,7 +2743,7 @@ func _build_savusauna() -> void:
 			hirsi.call(b - a, Vector3((a + b) / 2.0, y, fz), Vector3(0, 0, 90), 400 + rivi * 2 + i, Hirsi.R, _hirsi_mat)
 			a = maxf(a, -w / 2.0)
 			b = minf(b, w / 2.0)
-			nokinen.call(b - a, Hirsi.R, Vector3((a + b) / 2.0, y, fz - 0.012), Vector3(0, 0, 90), rivi)
+			nokinen.call(b - a, Hirsi.R + 0.004, Vector3((a + b) / 2.0, y, fz - 0.012), Vector3(0, 0, 90), rivi)
 		y += Hirsi.JAKO
 		rivi += 1
 	itahirret = Hirsi.sivuhirret(wall_h, 100)
@@ -2738,7 +2755,19 @@ func _build_savusauna() -> void:
 			var kartta := func(p: Vector3) -> Vector2: return Tervakalvo.uv(Vector2(p.y, hy - p.z))
 			hirsi.call(Hirsi.SIVU_PITUUS, Vector3(sx * w / 2.0, hy, 0), Vector3(90, 0, 0), hirret[k][2], hr, _itahirsi_mat if sx > 0.0 else _hirsi_mat,
 				kartta if sx > 0.0 else Callable())
-			nokinen.call(d, hr, Vector3(sx * (w / 2.0 - 0.012), hy, 0), Vector3(90, 0, 0), k)
+			nokinen.call(d, hr + 0.004, Vector3(sx * (w / 2.0 - 0.012), hy, 0), Vector3(90, 0, 0), k)
+	# Hirrenvälien nokinen tilke sisäpuolella: ilman sitä pyöreiden hirsien väleistä paistaa vaalea puu.
+	var noki := Color(0.05, 0.045, 0.042)
+	var tilke := func(a: float, b: float, y0: float, y1: float, z: float) -> void:
+		B.mesh(sauna, B.boxm(Vector3(b - a, y1 - y0, 0.05)), Vector3((a + b) / 2.0, (y0 + y1) / 2.0, z - signf(z) * 0.03), noki).visibility_range_end = 15.0
+	var rx := RAPPANA.x
+	var rl := Saunaovi.AUKKO / 2.0
+	for osa: Array in [[-w / 2.0, w / 2.0, 0.09, RAPPANA.y - rl.y], [-w / 2.0, rx - rl.x, RAPPANA.y - rl.y, 1.93], [rx + rl.x, w / 2.0, RAPPANA.y - rl.y, 1.93]]:
+		tilke.call(osa[0], osa[1], osa[2], osa[3], -fz)
+	for osa: Array in [[-w / 2.0, dx - dw / 2.0, 0.09, 1.93], [dx + dw / 2.0, w / 2.0, 0.09, 1.93], [dx - dw / 2.0, dx + dw / 2.0, 1.75, 1.93]]:
+		tilke.call(osa[0], osa[1], osa[2], osa[3], fz)
+	for sx: float in [-1.0, 1.0]:
+		B.mesh(sauna, B.boxm(Vector3(0.05, 1.84, d)), Vector3(sx * (w / 2.0 - 0.03), 1.01, 0), noki).visibility_range_end = 15.0
 	# Törmäys: taka- ja sivuseinät kokonaan, etuseinä oviaukon molemmin puolin; nurkkien hirrenpäät mukana.
 	sauna.add_child(B.box_shape(Vector3(w + 2.0 * Hirsi.NURKKA, wall_h, 0.2), Vector3(0, wall_h / 2.0, -fz)))
 	for sx in [-1.0, 1.0]:
@@ -2762,14 +2791,10 @@ func _build_savusauna() -> void:
 	B.mesh(sauna, B.boxm(Vector3(w + 0.4, 0.16, 0.16)), Vector3(0, wall_h - 0.06, fz + ter + 0.1), log_col.darkened(0.15))  # päätyorsi
 	for sx in [-1.0, 1.0]:
 		B.mesh(sauna, B.boxm(Vector3(0.14, 0.14, ter + 0.2)), Vector3(sx * w / 2.0, wall_h - 0.06, fz + ter / 2.0), log_col.darkened(0.15))
-	B.mesh(sauna, B.boxm(Vector3(0.45, 0.3, 0.06)), Vector3(0.9, 1.75, -fz - 0.11), Color(0.2, 0.15, 0.1))  # räppänä
-	# Ovi (saranat oviaukon +X-reunassa) ja pieni ikkuna paljun puoleisessa sivuseinässä.
-	var door := Node3D.new()
-	door.position = Vector3(dx + dw / 2.0, 0.08, fz + 0.04)
-	sauna.add_child(door)
-	_sauna_door = door
-	B.mesh(door, B.boxm(Vector3(dw - 0.06, door_top - 0.1, 0.06)), Vector3(-(dw - 0.06) / 2.0, (door_top - 0.1) / 2.0, 0), Color(0.35, 0.24, 0.14))
-	B.mesh(door, B.boxm(Vector3(0.04, 0.04, 0.08)), Vector3(-dw + 0.18, 0.95, 0.05), Color(0.2, 0.2, 0.2))  # kahva
+	# Räppänä takaseinässä ja lautaovi (saranat oviaukon +X-reunassa), saunaovi.gd. Pieni ikkuna paljun puoleisessa sivuseinässä.
+	rappana = Saunaovi.rappana(sauna, Transform3D(Basis(Vector3.UP, PI), Vector3(RAPPANA.x, RAPPANA.y, -fz - Hirsi.R)))
+	ovi = Saunaovi.ovi(sauna, Vector3(dx + dw / 2.0 - Saunaovi.PIELI, 0, fz + 0.125), dw, 1.75)
+	_sauna_door = ovi.sarana
 	B.mesh(sauna, B.boxm(Vector3(0.04, 0.52, 0.62)), Vector3(-w / 2.0 - 0.1, 1.25, -0.3), Color(0.3, 0.22, 0.14))  # karmi
 	B.mesh(sauna, B.boxm(Vector3(0.03, 0.4, 0.5)), Vector3(-w / 2.0 - 0.12, 1.25, -0.3), Color(0.62, 0.7, 0.74))
 	# Sisäpuolelta: nokinen puite, päivänvaloa hohtava lasi ja ristipuitteet (aukkoa ei ole leikattu hirsiin).
@@ -3805,8 +3830,22 @@ func set_sauna_fixed(on: bool) -> void:
 		kiuas = []  # ja uudet kiuaskivet
 	lauteet_piirra()
 	kiuas_piirra()
-	if _sauna_door != null:
-		_sauna_door.rotation = Vector3(0, _ovi_kiinni(), 0.0 if on else 0.05)
+	ovi_tehty = false
+	rappana_auki = on
+	ovet_piirra()
+
+
+## Räppänä ja ovi näkyviin tilan mukaan (rappana_auki, ovi_tehty, sauna_fixed).
+func ovet_piirra() -> void:
+	if ovi.is_empty():
+		return
+	var kunnossa := sauna_fixed or ovi_tehty
+	Saunaovi.aseta_ovi(ovi, _ovi_kiinni(), 0.0 if kunnossa else Saunaovi.VINO, kunnossa)
+	for r: Node3D in ovi.ruuvit:
+		r.visible = kunnossa
+	Saunaovi.aseta_rappana(rappana, Saunaovi.LUUKKU_AUKI if rappana_auki else 0.0, rappana_auki, rappana_auki)
+	for i in 2:
+		Saunaovi.aseta_ruoste(rappana.ruoste[i], 0.25 if rappana_auki or sauna_fixed else 1.0)
 
 
 ## Seinien terva näkyviin tilan mukaan (terva_muut, terva_tehty, tervakalvo, sauna_fixed).
@@ -3830,6 +3869,16 @@ func terva_piirra() -> void:
 ## Itäseinä pelille (terva_game.gd): origo seinän uloimmassa pinnassa lattian tasossa, +Z seinään päin.
 func tervaseinan_kehys() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, -PI / 2.0), _sauna_body.position + Vector3(SAUNA_SIZE.x / 2.0 + Hirsi.R, 0, 0))
+
+
+## Räppänän korjauksen kehys (rappana_game.gd): origo aukon kohdalla hirsien ulkopinnassa saunan lattian tasossa, +Z seinään.
+func rappanan_kehys() -> Transform3D:
+	return Transform3D(Basis.IDENTITY, _sauna_body.position + Vector3(RAPPANA.x, 0, -SAUNA_SIZE.y / 2.0 - Hirsi.R))
+
+
+## Oven korjauksen kehys (ovi_game.gd): origo saranatapin akselilla saunan lattian tasossa, +Z seinään.
+func oven_kehys() -> Transform3D:
+	return _sauna_body.transform * Transform3D(Basis(Vector3.UP, PI), (ovi.kehys as Node3D).position)
 
 
 ## Itäseinän aine pelille: valmiin seinän viimeistely (umpeen) liukuu pelissä.
