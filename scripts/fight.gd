@@ -791,8 +791,7 @@ func _build_stage(st: Node3D) -> void:
 		B.box(st, Vector3(1.0, 2.1, 0.1), Vector3(x, 1.05, -11.45), Color(0.35, 0.22, 0.14), false)
 	# K-Marketin kyltti taustalla.
 	B.box(st, Vector3(9, 4, 4), Vector3(26, 2, -12), Color(0.95, 0.95, 0.93), false)
-	B.box(st, Vector3(9.2, 1.0, 4.2), Vector3(26, 3.6, -12), Color(1.0, 0.42, 0.0), false)
-	Kyltit.teksti(st, "K-Market", Vector3(26, 3.6, -9.85), 200, Color.WHITE, Kyltit.fontti("lihava"), 8.4)
+	Kyltit.kk_market(st, 1.1).position = Vector3(26, 3.1, -10.0 + 0.005)
 	for x in [-14.0, -6.0, 4.0, 12.0, 20.0]:
 		B.mesh(st, B.cyl(0.11, 0.2, 6.0, 7), Vector3(x, 3.0, -9), Color(0.92, 0.92, 0.88))
 		B.mesh(st, B.sphere(1.7, 8), Vector3(x, 6.0, -9), Color(0.36, 0.58, 0.22))

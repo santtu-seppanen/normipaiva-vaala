@@ -12,6 +12,7 @@ nykyajan logoja.
 | Emalikilpi | Vanha kadunnimi, talonumero, rautatien kyltti | `levy(..., {"laji": Kyltit.EMALI})` |
 | Puukyltti | Laavu, sauna, satama, museo, kesäkahvila | `levy(..., {"laji": Kyltit.PUU})` |
 | Valomainos | Kauppa, baari, apteekki, grilli; syttyy katuvalojen mukana (`scripts/valomainos.gd`) | `valolaatikko(...)` |
+| K-marketin merkki | Kajaanin ja Vaalan K-market: keltainen kotelo, punainen MARKET, kaksi K-ruutua (ketjun merkki 1993–2002) | `kk_market(parent, korkeus, nimi)` |
 | Irtokirjaimet | Asema, virasto, hotelli, teatteri, kivi- ja tiiliseinä | `irtokirjaimet(...)` |
 | Banderolli | Tapahtuma, tanssit, markkinat | `banderolli(...)` |
 | Valokiekko | Pyöreä ulokekyltti (suutari, olut) | `kiekko(...)` |
@@ -111,6 +112,10 @@ Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`,
 - Kadunnimet ja osoitenumerot: [Kunnan osoitteistamisohje](https://sulkava.fi/wp-content/uploads/2019/02/Kunnan-osoitteistamisohje.pdf)
 - Liikennemerkit: [Suomen liikennemerkit](https://fi.wikipedia.org/wiki/Suomen_liikennemerkit), [Road signs in Finland](https://en.wikipedia.org/wiki/Road_signs_in_Finland),
   [tieliikenneasetus 182/1982](https://www.edilex.fi/smur/19820182)
+- K-ryhmän ketjujen merkit: [Keskon vuosikertomus 1995](https://web.lib.aalto.fi/fi/old/yrityspalvelin/pdf/1995/fkesko.pdf), s. 9, ja
+  [K-Market, Logot](https://fi.wikipedia.org/wiki/K-Market). Vuosina 1993–2002 ketju oli KK Market; "K-market" ilman K-ruutuja on vuodelta 2002.
+  Merkki on piirretty itse, kuvatiedostoa ei ole kopioitu. Sisätilan värit (otsalista, hyllynreunat, KASSA, OLUET, myyjän paita) ovat arvio
+  ketjun väreistä, sisäkuvaa ei löytynyt.
 - Katukuva ja mainoskyltit: Kalevan kuvagalleriat [90-luvun Oulu](https://www.kaleva.fi/galleriat/90-luvun-oulu-naytti-toisenlaiselta-viinijuhlia-po/2501065) ja
   [Oulun Isokatu 90-luvulla](https://www.kaleva.fi/galleriat/vanhat-kuvat-tallainen-oli-oulun-isokatu-90-luvull/3449470),
   [Signs in Finland](https://commons.wikimedia.org/wiki/Category:Signs_in_Finland) (kuvia ei kopioida peliin)
