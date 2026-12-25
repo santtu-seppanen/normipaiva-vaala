@@ -258,6 +258,7 @@ func _lavasta() -> void:
 		else:
 			_kivet[i] = _tee_ote(i)
 	_me = Looks.make(_lava.stage, Looks.player())
+	Looks.add_cap(_me)  # sama päähine kuin ulkona (V-756)
 	_me.play("Idle", 0.0)
 	_juuri = _juuren_paikka()
 	for lr: String in _kasi:

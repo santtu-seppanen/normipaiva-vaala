@@ -1,7 +1,7 @@
 extends Node3D
 ## Golflyönnin (golf_lyonti.gd) ja esineiden (golf_mallit.gd) kuvat ilman peliä: vaiheet edestä, takaa ja kohteen suunnasta,
 ## kädet läheltä, mailat ja pallo läheltä sekä läpimenot. Mittaa lavan matkan palloon osumassa ja käsien raot otteeseen.
-## Ajo: tools/testit/aja.sh tscn tools/testit/golf_kuvat.tscn
+## Ajo: tools/testit/aja.sh tscn tools/testit/golf_kuvat.tscn [--pelaaja]  (oletus Joni)
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -37,7 +37,7 @@ func _ready() -> void:
 	cam.fov = 34.0
 	add_child(cam)
 	cam.current = true
-	var ch := Looks.make(self, Looks.JONI)
+	var ch := Looks.make(self, Looks.player() if OS.get_cmdline_user_args().has("--pelaaja") else Looks.JONI)
 	for k in 4:
 		await get_tree().process_frame
 	var ly := Lyonti.new(ch, "rauta")

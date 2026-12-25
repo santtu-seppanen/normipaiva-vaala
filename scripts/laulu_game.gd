@@ -550,10 +550,15 @@ func _piirra() -> void:
 	c.draw_string(f, Vector2(44.0, 498.0), "ILMA", HORIZONTAL_ALIGNMENT_CENTER, 60.0, 16, Color(1, 1, 1, 0.85))
 	c.draw_string(f, Vector2(34.0, 640.0), "HENGITÄ!" if _haukkoo else "%d s" % ceili(_ilma * ILMA_S), HORIZONTAL_ALIGNMENT_CENTER, 90.0, 16, ic)
 	# Tilanne ylhäällä ja säkeen arvio kaistan yllä.
-	c.draw_string_outline(f, Vector2(24.0, 40.0), "KARAOKE · %s    %d %%" % [biisi.title, roundi(score * 100.0)], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 8, Color.BLACK)
-	c.draw_string(f, Vector2(24.0, 40.0), "KARAOKE · %s    %d %%" % [biisi.title, roundi(score * 100.0)], HORIZONTAL_ALIGNMENT_LEFT, -1, 26)
+	# Oikealla laatassa: vasemmalla ylhäällä on karaokeruudun sanat (V-751).
+	var tila := "KARAOKE · %s    %d %%" % [biisi.title, roundi(score * 100.0)]
+	var tw := f.get_string_size(tila, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var tr := Rect2(W - tw - 48.0, 16.0, tw + 32.0, 72.0)
+	c.draw_rect(tr, Color(0.05, 0.05, 0.1, 0.72))
+	c.draw_rect(tr, Color(1.0, 0.82, 0.25, 0.6), false, 1.5)
+	c.draw_string(f, tr.position + Vector2(16.0, 28.0), tila, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
 	for k in 3:
-		var pp := Vector2(38.0 + k * 30.0, 66.0)
+		var pp := Vector2(tr.get_center().x - 30.0 + k * 30.0, tr.position.y + 52.0)
 		c.draw_circle(pp, 11.0, Color(0, 0, 0, 0.6))
 		c.draw_circle(pp, 8.0, Color(1.0, 0.82, 0.25) if _putki > k else Color(0.3, 0.3, 0.38))
 	if _arvio_t > 0.0:

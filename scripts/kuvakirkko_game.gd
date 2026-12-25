@@ -193,7 +193,7 @@ func _draw_root() -> void:
 	for id in found:
 		_draw_found_ring(id)
 	# Nimikyltti kuvien alla.
-	MG.sign(c, Rect2(430, 520, 420, 56), "PALTANIEMEN KUVAKIRKKO\nsanotaan: seinät on maalattu 1700-luvulla", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 20, GOLD)
+	MG.sign(c, Rect2(390, 518, 500, 60), "PALTANIEMEN KUVAKIRKKO\nsanotaan: seinät on maalattu 1700-luvulla", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 20, GOLD)
 	_draw_tray()
 	for m in _misses:
 		var k: float = 1.0 - m[1] / 0.6
@@ -210,8 +210,9 @@ func _draw_root() -> void:
 	if _all_t >= 0.0:
 		var a := minf(_all_t / 0.6, 1.0)
 		c.draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.45 * a))
-		MG.sign(c, Rect2(340, 250, 600, 190), "KAIKKI LÖYTYI!\n%d/%d piilokuvaa\n[Väli] Jatka" % [ITEMS.size(), ITEMS.size()], Color(0.2, 0.14, 0.09), Color(1, 0.93, 0.6), 46, GOLD)
-	_draw_lens(_mouse)
+		MG.sign(c, Rect2(340, 270, 600, 150), "KAIKKI LÖYTYI!\n%d/%d piilokuvaa" % [ITEMS.size(), ITEMS.size()], Color(0.2, 0.14, 0.09), Color(1, 0.93, 0.6), 46, GOLD)
+	else:
+		_draw_lens(_mouse)  # lopputaulun päälle ei suurennuslasia (V-751)
 
 
 ## Katon maalattu kaista: syvänsininen, kultatähtiä ja köynnös.

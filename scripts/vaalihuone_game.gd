@@ -256,7 +256,7 @@ func _build_room() -> void:
 	S.aseta(_stage, Ravintola.taulu(3, Vector2(0.8, 0.55)), Vector3(-4.9, 1.85, Sali.ZE), etu)
 	S.aseta(_stage, Ravintola.taulu(0, Vector2(0.8, 0.55)), Vector3(4.6, 1.85, Sali.ZE), etu)
 	_plate("ULOS", Vector3(-6.58, 2.48, -2.7), PI / 2.0, 0.16, Color(0.15, 0.45, 0.2), Color(0.97, 0.97, 0.95))
-	_plate("VAALIHUONE  ·  VAALAN ÄÄNESTYSALUE", Vector3(-2.4, 2.98, -5.88), 0.0, 0.34, Color(0.12, 0.2, 0.4), Color(0.97, 0.97, 0.95))
+	_plate("VAALIHUONE  ·  VAALAN ÄÄNESTYSALUE", Vector3(-1.0, 2.98, -5.88), 0.0, 0.34, Color(0.12, 0.2, 0.4), Color(0.97, 0.97, 0.95))
 	_plate("KANSANÄÄNESTYS 16.10.1994", Vector3(-3.5, 0.62, -5.84), 0.0, 0.26, Color(0.97, 0.97, 0.95), Color(0.1, 0.12, 0.2))
 
 
@@ -766,6 +766,9 @@ func _wrap(s: String, size: int, width: float) -> Array[String]:
 	return out
 
 
+var _kuplat: Array[Rect2] = []  # tällä ruudulla jo piirretyt puhekuplat
+
+
 func _bubble_at(who: Node3D, text: String, fill: Color, min_y: float) -> void:
 	var sz := _hud_c.size
 	var head := who.global_position + Vector3(0, 1.95, 0)
@@ -779,6 +782,16 @@ func _bubble_at(who: Node3D, text: String, fill: Color, min_y: float) -> void:
 	w += 28.0
 	var hgt := 14.0 + lines.size() * 23.0
 	var br := Rect2(clampf(tip.x - w * 0.5, 10.0, sz.x - w - 10.0), maxf(min_y, tip.y - hgt - 26.0), w, hgt)
+	for o: Rect2 in _kuplat:  # kaksi puhujaa yhtä aikaa: toinen kupla edellisen yläpuolelle tai viereen (V-751)
+		if not br.grow(6.0).intersects(o):
+			continue
+		if o.position.y - hgt - 10.0 >= min_y:
+			br.position.y = o.position.y - hgt - 10.0
+		elif o.position.x - w - 10.0 >= 10.0 and tip.x < o.get_center().x:
+			br.position.x = o.position.x - w - 10.0
+		else:
+			br.position.x = minf(o.end.x + 10.0, sz.x - w - 10.0)
+	_kuplat.append(br)
 	var base := Vector2(clampf(tip.x, br.position.x + 16.0, br.end.x - 16.0), br.end.y)
 	_hud_c.draw_colored_polygon(PackedVector2Array([base + Vector2(-9, -1), base + Vector2(9, -1), Vector2(tip.x, maxf(tip.y, base.y + 6.0))]), fill)
 	_panel(br, fill, 12, Color(0.1, 0.1, 0.12))
@@ -797,6 +810,7 @@ func _luettelo_rows(d: Dictionary) -> Array:
 
 
 func _draw_hud() -> void:
+	_kuplat.clear()
 	var sz := _hud_c.size
 	var cream := Color(0.95, 0.94, 0.88)
 	_panel(Rect2(12, 6, sz.x - 24, 38), Color(0.06, 0.07, 0.09, 0.88), 8)
