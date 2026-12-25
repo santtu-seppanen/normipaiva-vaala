@@ -26,6 +26,7 @@ oikea muoto, seinissä ikkunat, ovet ja listat, eikä mikään ole pelkkä yksiv
 | `scripts/kirkkosali.gd` (`Kirkko`) | Kahden kirkkosalin osat. Yhteiset: kirkkopuu-pinta (`puu`, `maalattu`, `hirsipinta`: lauta, syyt, oksat, kulunut maali, halkeamat, roiskemaalattu seinän alaosa), `kudos`, `Kooste` (osat materiaaleittain yhteen verkkoon huoneen mitoissa), `kynttila`, `avoin_kirja`. Vaala: `vaala_kuori` (tiiliseinät, paneelikatto, ristikot, kattoikkunanauha, sivukäytävä, auringon rajaus), `teraspenkki`, `alttaripoyta`, `liimapuuristi`, `alttarikaide`, `lukupulpetti`, `pallokynttelikko`, `virsitaulun_kehys`, `urkujulkisivu`, `soittopoyta`, `urkupenkki`, `nuottikaappi`, `seinaryijy`, `koivunoksa`. Paltaniemi: `kuvakirkon_kuori`, `maalausseina`, `kaari_ikkuna`, `kuvakirkon_penkki`, `kuvakirkon_alttari`, `obeliski`, `kuoriaita`, `saarnastuoli`, `rokokookehys`, `seinasoikio`, `rautalampetti`, `lankkuovi`; veistokset `akantus`, `kierukka`, `simpukka`, `uurna` |
 | `shaders/kirkkopuu.gdshader`, `kirkkolaatta.gdshader`, `kirkkomatto.gdshader` | Suodatetut pinnat isoon saliin: lankku ja maalattu hirsi, vahattu laatta laskettuine salin heijastuksineen, neulehuopa ja kalanruotomatto |
 | `tools/kuvakirkko_maalaukset.py` | Piirtää kuvakirkon maalaukset (taivas, arkki, puutarha), neljä soikiota ja friisin: siveltimenvedot, valo, lakka, halkeamat ja lautasaumat. Piilokuvat ovat osa kuvaa `kuvakirkko_game.gd` `ITEMS`-paikoissa: aja uudelleen, jos `FRAMES` tai `ITEMS` muuttuu |
+| `scripts/teatterilava.gd` (`Lava`) | Näyttämön osat: laskostettu verho ja esirippu (`verho`, `esirippu`), hirsitupa- ja metsäkulissit kehikkoineen (`tupa`, `metsa`, `kuu`), tuvan irtolavasteet (uuni, pirtinpöytä, keinutuoli, rukki), köysirivi vyyhteineen, inspisientin pöytä, rekvisiittapöytä ja -esineet, ukkospelti, pukurekki, valonheitin ja katsomo. Varjostimet `shaders/nayttamo_lattia`, `nayttamo_verho`, `tupakulissi`, `metsafondi`, `kuukulissi`, `koysi` ja `ukkospelti` |
 
 Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etupuoli. Seinäesineen takapinta on z = 0.
 `S.aseta(huone, kaluste, paikka, etu)` kääntää etupuolen suuntaan `etu`.
@@ -96,6 +97,7 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Vaalihuone, kunnantalon sali (vaalihuoneen vahtimestari, `vaalihuone_game.gd`; huoneen osat `vaalisali.gd`) | valmis |
 | Vaalan kirkon sali, kevätjuhla ja Suvivirsi (`suvivirsi_game.gd` `_build_stage`, `_pew`; huoneen osat `kirkkosali.gd`) | valmis |
 | Paltaniemen kuvakirkko, retkikohde (`retki_paltaniemi.gd` `_build`, `_painting`, `_pew`; huoneen osat `kirkkosali.gd`, maalaukset `assets/paltaniemi/`) | valmis |
+| Kaupunginteatterin näyttämö, katsomo ja sivunäyttämöt (`teatteri_game.gd`, osat `teatterilava.gd`) | valmis |
 | Kirjasto, ATK-luokka, taidemuseo ja putkahuone | valmis |
 | Karolineburgin sali (illalliset 1830-luvulla, `karolineburg_game.gd` ja `kartanosali.gd`) | valmis |
 | Hotelli Valjus (aula ja huone 214), linja-autoasema | valmis |
@@ -109,7 +111,6 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
 
 | Huone | Koodi | Testi (`aja.sh scene …`) | Mitä puuttuu |
 |---|---|---|---|
-| Kaupunginteatterin lava ja sivunäyttämöt | `teatteri_game.gd` `_build_stage`, `_build_house`, `_build_wings` | `teatteri` | Lavastetuvan hirsiseinä, uuni, pöytä ja tuolit pelkistettyjä, ukkospelti ja tarvikepöytä laatikoita, köysirivi ja ohjauspöytä niukkoja |
 | Jäähalli | `jaahalli_game.gd` `_build_hall`, `_build_boards`, `_build_stands`, `_build_benches` | `jaahalli` | Seinäpelti, katsomon penkit, laidat ja vaihtoaitiot laatikoista (ks. V-176: hallin kuvaa ei ole löytynyt) |
 | Kirjastoauton sisätila | `kirjastoauto_game.gd` `_build_stage` | `kirjastoauto` | Kirjat ovat kunnossa. Seinät, tiski, hyllyn puu ja ikkunat sileitä |
 | Puolijoukkueteltta | `kipina_game.gd` `_build_tent`, `_build_stove` | `kipina` | Tarkistettava: telttakankaan, kaminan ja makuualustojen pinnat |
@@ -136,4 +137,5 @@ kertoo, missä huoneen osissa meshit ovat.
 Minipelien ja kohtausten huoneet kuvaa `tools/testit/minihuoneet_kuvat.tscn` ilman muuta maailmaa: pelin oma kamera (`<huone>_peli.png`) ja
 taulukon `HUONEET` lisäkamerat (`<huone>_<n>.png`, ilman pelin mittareita). `--vain=salibandy,karolineburg` rajaa huoneet ja `--lapi` ajaa
 jokaiselle huoneen hahmolle läpimenotarkistuksen aloitusasennossa (`Asento.solids`; rivi `LAPIMENOT`, läpimeno on vika). Kun huonetta
-muutetaan, kuvat otetaan samoilla kameroilla ennen (main) ja jälkeen.
+muutetaan, kuvat otetaan samoilla kameroilla ennen (main) ja jälkeen. Kuvat piirretään OpenGL:llä, jos Vulkan-ajuria ei löydy;
+Forward+ toimii ohjelmistopiirrolla, kun ajon eteen lisätään `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json VK_DRIVER_FILES=/opt/lavapipe/lvp_icd.json`.
