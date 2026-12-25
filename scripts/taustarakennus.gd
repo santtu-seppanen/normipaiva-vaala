@@ -32,9 +32,12 @@ static var _ajot := {}  # solmu -> {"vaiheet", "i": seuraava vaihe, "nyt": loput
 static var _kierros := 0  # kasvaa lopeta-kutsussa: kesken jääneet korutiinit eivät jatka (kentän uudelleenlataus)
 
 
-## Onko taustarakennus käytössä (--ei-taustarakennusta: kaikki pääsäikeessä kuten ennen).
+## Onko taustarakennus käytössä (--ei-taustarakennusta: kaikki pääsäikeessä kuten ennen). Selainversiossa ei ole säikeitä:
+## Thread.start palauttaa OK, mutta säie ei koskaan käynnisty ja is_alive jää todeksi, joten sen odotus ei pääty ikinä.
+## --selaintapa kokeilee samaa työpöydällä.
 static func kaytossa() -> bool:
-	return not "--ei-taustarakennusta" in OS.get_cmdline_user_args()
+	var a := OS.get_cmdline_user_args()
+	return OS.has_feature("threads") and not "--ei-taustarakennusta" in a and not "--selaintapa" in a
 
 
 ## Irrottaa solmun puusta ja rakentaa vaiheet ([nimi, Callable]) taustasäikeessä. step_cb(nimi, osuus 0..1) odotetaan
