@@ -34,7 +34,14 @@ const HUONEET := {
 		[Vector3(-2.9, 2.3, -2.95), Vector3(1.8, 0.8, 2.6)], [Vector3(2.3, 2.3, -1.75), Vector3(-2.0, 0.9, 1.5)], [Vector3(-1.1, 1.6, -1.5), Vector3(-1.1, 1.5, -3.4)],
 		[Vector3(1.25, 1.75, -3.0), Vector3(-2.6, 0.8, -3.02)], [Vector3(1.05, 1.3, 0.05), Vector3(0.0, 0.86, 0.0)], [Vector3(-1.15, 0.5, 0.9), Vector3(0.0, 0.42, 0.0)],
 		[Vector3(0.75, 1.5, -0.6), Vector3(3.4, 1.05, -0.55)], [Vector3(-0.6, 1.5, 1.3), Vector3(-2.0, 1.25, 3.4)]]],
-	"tiski": ["tiski_game", []],
+	# Mökin tiskiallas (tiski_game.gd; origo = altaan keskikohta työtason pinnassa, pelaaja +Z:ssa, laattaseinä z -0,37, kuivauskaappi
+	# y 0,5..1,12): 0 pelin katse kuivauskaappiin, 1 koko työtaso kauempaa, 2 vasen pää (pullo ja sieni), 3 oikea pää (likaiset astiat),
+	# 4 hana, 5 allas ylhäältä, 6 välitila ja kaapin alaosa vasemmalta, 7 tason etureuna, 8 oikea seinä kaapin vieressä, 9 vasen seinä.
+	"tiski": ["tiski_game", [[Vector3(0.06, 0.46, 0.86), Vector3(0.0, 0.78, -0.215)], [Vector3(0.05, 0.75, 1.25), Vector3(0.05, 0.25, -0.3)],
+		[Vector3(-0.15, 0.36, 0.34), Vector3(-0.58, 0.06, -0.18)], [Vector3(0.2, 0.42, 0.42), Vector3(0.66, 0.05, -0.16)],
+		[Vector3(0.24, 0.3, 0.14), Vector3(0.0, 0.14, -0.24)], [Vector3(0.02, 0.42, 0.12), Vector3(0.0, -0.1, -0.01)],
+		[Vector3(-0.1, 0.32, 0.42), Vector3(-0.62, 0.34, -0.37)], [Vector3(0.5, 0.18, 0.85), Vector3(0.05, -0.08, 0.2)],
+		[Vector3(0.45, 0.55, 0.75), Vector3(1.05, 0.55, -0.37)], [Vector3(-0.2, 0.6, 0.75), Vector3(-0.95, 0.6, -0.37)]]],
 	# Vaalihuone (kunnantalon sali x -6,6..6,0, z -5,9..2,8, katto 3,2; CanvasLayer-peli omassa SubViewportissa, kuvat pelin omalla
 	# kameralla): 0–1 yleiskuvat etunurkista, 2 ikkunaseinä, 3 ikkuna läheltä, 4 oviseinä, 5 oikea seinä, 6 etuseinä lautakunnan
 	# takana, 7 lautakunnan pöytä, 8 pöydän tavarat, 9 kopit, 10 uurna, 11 katto ja valaisimet, 12 lippu ja takanurkka.
@@ -80,6 +87,20 @@ const HUONEET := {
 	"suvivirsi": ["suvivirsi_game", []],
 	"kirjastoauto": ["kirjastoauto_game", []],
 	"kipina": ["kipina_game", []],
+	# Puolijoukkueteltta tuli kaminassa (kipina_game.gd, oma lavastus _stage; keskisalko origossa, ovi +Z, kulmat r 2,5, seinä 1,05 m, huippu
+	# 2,85 m, kamina (0, 0, 0,36), pelaaja (-0,5, 0, 0,78), nukkujat 95..275 astetta). Kolmas alkio = pelin muuttujat ennen kuvia (tasainen
+	# tuli). 0 yleiskuva ovelta, 1 perältä ovelle, 2 katto ja huippu, 3 kamina edestä, 4 kamina oikealta, 5 sytytyslaatikko, 6 halkopino,
+	# 7 vasemman puolen ja 8 oikean puolen nukkujat, 9 vasen seinä ja räystäs, 10 lyhty ja salko, 11 oikea etuseinä ja helma, 12 vasen
+	# etuseinä, 13 piippu ja katon läpivienti, 14 ylhäältä.
+	"teltta": ["kipina_game", [[Vector3(0.0, 1.6, 2.1), Vector3(0.0, 0.7, -1.4)], [Vector3(0.25, 1.65, -1.75), Vector3(0.0, 0.7, 1.7)],
+		[Vector3(0.9, 0.7, 1.1), Vector3(0.0, 2.6, -0.2)], [Vector3(0.45, 0.95, 1.4), Vector3(0.0, 0.5, 0.36)],
+		[Vector3(1.15, 0.8, 0.05), Vector3(0.0, 0.48, 0.32)], [Vector3(-0.55, 1.0, 1.75), Vector3(-0.95, 0.3, 0.95)],
+		[Vector3(1.15, 0.9, 1.6), Vector3(0.8, 0.15, 0.62)], [Vector3(0.1, 1.35, -0.2), Vector3(-1.9, 0.2, -0.7)],
+		[Vector3(-0.1, 1.45, -0.2), Vector3(1.45, 0.15, -1.2)], [Vector3(-0.5, 1.2, -0.7), Vector3(-2.3, 1.0, -0.9)],
+		[Vector3(-0.6, 1.5, -0.95), Vector3(-0.05, 1.7, -0.03)], [Vector3(1.1, 0.75, 0.9), Vector3(2.1, 0.35, 1.2)],
+		[Vector3(-0.5, 1.1, 1.0), Vector3(-1.9, 0.6, 1.3)], [Vector3(0.7, 1.7, 1.2), Vector3(0.0, 2.35, 0.2)],
+		[Vector3(0.05, 2.35, 0.9), Vector3(0.0, 0.0, -0.3)]],
+		{"auto_rumors": false, "_phase": "tend", "_lit": true, "_fuel": 0.6, "_temp": 55.0, "_air": 0.6}],
 	# Naisen olohuone (rasvanappi_hall.gd _build_living) ja sitä käyttävät pelit sekä makasiinin takahuone (sama skripti, ei saa muuttua):
 	# rakennetaan _olohuone():ssa, kamerat hallin omissa mitoissa (x 0..12, z 0..7, seinä 2,6 m).
 	"olohuone": ["", [[Vector3(6.0, 1.7, 6.6), Vector3(6.0, 1.2, 0.0)], [Vector3(3.2, 1.5, 3.6), Vector3(1.4, 0.9, 0.0)],
@@ -163,6 +184,9 @@ func _aja(vain: PackedStringArray) -> void:
 		var t0 := Time.get_ticks_msec()
 		var g: Node = load("res://scripts/%s.gd" % HUONEET[id][0]).new()
 		add_child(g)
+		if HUONEET[id].size() > 2:  # pelin tila kuviin (esim. teltan kaminassa tuli)
+			for k: String in HUONEET[id][2]:
+				g.set(k, HUONEET[id][2][k])
 		var ms := Time.get_ticks_msec() - t0
 		var luvut := [0, 0, 0]
 		_laske(g, luvut)
@@ -191,6 +215,9 @@ func _aja(vain: PackedStringArray) -> void:
 				(l as CanvasLayer).visible = false
 			var cam := Camera3D.new()
 			cam.fov = 60.0
+			if id == "tiski":  # peli käyttää omaa ympäristöään ja näkyvyyskerrostaan
+				cam.environment = g._cam.environment
+				cam.cull_mask = g.LAYER
 			if g is Node3D:
 				add_child(cam)
 			else:
