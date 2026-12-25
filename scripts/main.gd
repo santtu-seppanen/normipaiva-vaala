@@ -21669,9 +21669,15 @@ func _build_hud() -> void:
 ## oikealle puolelle, etteivät ne jää lapun alle. Pitkät viestit rivittyvät jäljelle jäävään tilaan.
 func _avoid_note() -> void:
 	var left := 0.0
+	if _note != null:
+		# Lappu ei jää keskusteluikkunan taakse (V-751), ja se väistyy, kun sen lukenut pelaaja lähtee liikkeelle.
+		_note.visible = _talk_box == null or not _talk_box.is_open()
+		_note.liike(get_process_delta_time(), state == "ulkona" and _liikkeessa())
 	if _note != null and _note.is_showing():
 		left = _note._paper.get_global_rect().end.x + 40.0  # lappu on vinossa: vähän väljyyttä
 	_msg.offset_left = maxf(60.0, left)
+	_msg.offset_right = -60.0
+	_msg_reunoista()
 	# Keskusteluikkuna ruudun alalaidassa: viesti sen yläpuolelle, ettei iso teksti jää laatikon taakse (V-237).
 	var mt := -80.0
 	var mb := 120.0
@@ -21679,6 +21685,10 @@ func _avoid_note() -> void:
 		var y0: float = get_viewport().get_visible_rect().size.y * 0.3
 		mb = minf(mb, _talk_box._panel.get_global_rect().position.y - y0 - 12.0)
 		mt = maxf(minf(mt, mb - 200.0), 8.0 - y0)
+	# Sisätilat kuvataan ylhäältä, ja pelaaja on ruudun keskellä: viesti ylemmäs ja pienempänä, ettei se peitä huonetta (V-751).
+	if state.begins_with("in_") and state != "in_kajaani" and state != "in_retki":
+		mt -= SISALLA_YLOS
+		mb -= SISALLA_YLOS
 	_msg.offset_top = mt
 	_msg.offset_bottom = mb
 	_hint.offset_left = left
@@ -21698,6 +21708,30 @@ func _avoid_note() -> void:
 			_mopo_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_mopo_label.size = Vector2(maxf(vapaa, 200.0), 0.0)
 		_msg_sovita(left)
+
+
+const SISALLA_YLOS := 110.0
+
+
+## Pelaaja kävelee tai ajaa (heippalapun väistyminen).
+func _liikkeessa() -> bool:
+	var v: Variant = player.get("velocity") if player != null else null
+	return v is Vector3 and Vector2(v.x, v.z).length() > 0.6
+
+
+## Reunojen laatikot (solmut ryhmässä "viestin_este", funktio viestin_este() -> Rect2, tyhjä = piilossa): droonin pikkukuva,
+## EU-mittauksen lohkolista ja poliisin tähdet. Ruutuviesti mahdutetaan niiden väliin (V-751).
+func _msg_reunoista() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var kaista := Rect2(0.0, vp.y * 0.3 - 80.0, vp.x, 200.0)  # viestin rivien korkeus
+	for n in get_tree().get_nodes_in_group("viestin_este"):
+		var r: Rect2 = n.viestin_este()
+		if r.size.x <= 0.0 or not r.intersects(kaista):
+			continue
+		if r.get_center().x > vp.x * 0.5:
+			_msg.offset_right = minf(_msg.offset_right, r.position.x - 24.0 - vp.x)
+		else:
+			_msg.offset_left = maxf(_msg.offset_left, r.end.x + 24.0)
 
 
 ## Ruutuviestin tekstin alue ruudulla (keskitetty, rivitetty Label ankkurissa 0,3): HUD-rivien ja puhekuplien väistöön.
@@ -21726,7 +21760,7 @@ func _msg_sovita(left: float) -> void:
 		_msg_avain = []
 		return
 	var oik := _tutka_rect()
-	var avain := [_msg.text, left, _stats.text, _stats.position, _msg.offset_bottom, oik]
+	var avain := [_msg.text, left, _msg.offset_left, _msg.offset_right, _stats.text, _stats.position, _msg.offset_bottom, oik]
 	if avain == _msg_avain:
 		_msg_hud_ohi()
 		return
@@ -21734,7 +21768,7 @@ func _msg_sovita(left: float) -> void:
 	var l := _msg.offset_left
 	var t := _msg.offset_top
 	var b := _msg.offset_bottom
-	for koko: int in MSG_KOOT:
+	for koko: int in (MSG_KOOT.slice(1) if state.begins_with("in_") and state != "in_kajaani" and state != "in_retki" else MSG_KOOT):
 		_msg.add_theme_font_size_override("font_size", koko)
 		_msg.offset_left = l
 		_msg.offset_top = t
@@ -21825,7 +21859,8 @@ func _update_hud() -> void:
 	_clock_hud.juhannus = _juhannus()
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
-	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_taneli", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_talo", "lava", "mopokisa", "rakaleima", "cutscene"])
+	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_taneli", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_talo", "in_urheilutalo", "in_kamppa",
+		"lava", "mopokisa", "rakaleima", "cutscene"])
 	_minimap.vaala_on = (_in_vaala or _at_mokki()) and mopo_trip != null and state != "in_kajaani"  # mökki on osa Vaalan maailmaa: sama tutka
 	_minimap.city = kajaani if state == "in_kajaani" else null
 	_paper.city = _minimap.city
@@ -21846,6 +21881,8 @@ func _update_hud() -> void:
 			kupla_hud.append(_stat_bars.get_global_rect())
 		if _msg.visible and _msg.text != "":  # ruutuviesti (kupla ei viestin alle, V-331)
 			kupla_hud.append(_msg_rect().grow(8.0))
+	if _hint_bar != null and _hint_bar.is_visible_in_tree() and _hint_bar._pill.size.x > 1.0:  # toimintovihje (V-751)
+		kupla_hud.append(_hint_bar._pill.get_global_rect().grow(4.0))
 	preload("res://scripts/bubble.gd").hud_rects = kupla_hud
 	if _minimap.vaala_on:
 		_minimap.vaala = mopo_trip.world  # kartta pelaajan alueen mukaan (Neittävä tai Vaala)
@@ -28296,9 +28333,10 @@ func _maybe_screenshot() -> void:
 			_on_vaala_door("veturitalli")
 			var vg: Node = get_children().filter(func(c: Node) -> bool: return c.get_script() == VaalaEsitys)[0]
 			print("VV esitys auki, tila %s, musiikki '%s'" % [state, vg.music_path])
-			vg._t = 9.0
-			await get_tree().create_timer(0.3).timeout
-			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys.png"))
+			for hetki: float in [1.5, 6.0, 9.5, 12.5, 16.0, 19.5, 26.0, 30.0, 35.0]:  # välitekstit ja kohtaukset (V-751)
+				vg._t = hetki
+				await get_tree().create_timer(0.2).timeout
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys_%02d.png" % int(hetki)))
 			var c0 := clock_min
 			vg._t = VaalaEsitys.LENGTH
 			await get_tree().create_timer(0.3).timeout

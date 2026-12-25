@@ -41,6 +41,7 @@ func _ready() -> void:
 	_hud.draw.connect(_draw_hud)
 	_hud.visible = false
 	layer.add_child(_hud)
+	add_to_group("viestin_este")
 	for fi in fields():
 		_rebuild(fi)
 
@@ -303,12 +304,22 @@ func _panel(r: Rect2) -> void:
 	_hud.draw_style_box(sb, r)
 
 
+## Lohkolistan paikka: päivän tilapalkkien alla (stat_bars.gd: y 36–126).
+func _lista_rect() -> Rect2:
+	return Rect2(_hud.size.x - 364.0, 136.0, 350.0, 62.0 + fields().size() * 23.0)
+
+
+## Ruutuviesti väistää listaa (main.gd _msg_reunoista, V-751).
+func viestin_este() -> Rect2:
+	return _lista_rect() if _hud != null and _hud.is_visible_in_tree() else Rect2()
+
+
 func _draw_hud() -> void:
 	var f: Font = ThemeDB.fallback_font
 	var cream := Color(0.95, 0.94, 0.88)
 	var gold := Color(1.0, 0.9, 0.6)
 	var fl := fields()
-	var r := Rect2(_hud.size.x - 364.0, 96.0, 350.0, 62.0 + fl.size() * 23.0)
+	var r := _lista_rect()
 	_panel(r)
 	_hud.draw_string(f, r.position + Vector2(12, 23), "EU-TUKIHAKEMUS · LOHKOJEN MITTAUS", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, gold)
 	for i in fl.size():
