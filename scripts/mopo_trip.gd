@@ -25,6 +25,7 @@ signal lava    # Oulujärven lavan ovella E (lavatanssit)
 
 const LAVA_TICKET := 12.0
 signal reach_blocked  # pelaaja yritti reitin vyöhykkeen (VAALA_RAJA_M) ulkopuolelle: näytetään ilmoitus (enintään 8 s välein)
+signal mopo_vedesta  # järveen valunut mopo nostettiin takaisin rantaan (V-690)
 signal crashed(reason: String)  # kännissä kumoon: "ditch" tai "wall"; mopo nostetaan tielle
 
 ## Kaksi karttaa (docs/kehitys.md "Kaksi karttaa: Neittävä ja Vaala"): kaksi vaala.gd-instanssia samassa kehyksessä,
@@ -635,6 +636,28 @@ func _get_up() -> void:
 	mopo.set_engine(true)
 
 
+## Onko paikka (kartan omat koordinaatit) veden pinnan alla: ei sillalla, laiturilla eikä rannan matalikossa.
+func vedessa(p: Vector3, syvyys := 0.5) -> bool:
+	return world.wet(p.x, p.z, 0.25) and p.y < world.water_y(p.x, p.z) - syvyys
+
+
+## Jalan kuljettava kuiva paikka: p sellaisenaan, jos se ei ole veden alla, muuten lähin kuiva kohta rannalla (V-690).
+func kuivalle(p: Vector3) -> Vector3:
+	var l: Vector3 = to_local(p)
+	if l.y > maxf(world.water_level, world.lake_level_at(l.x, l.z)) - 0.3 or _ranta_ok(l.x, l.z):
+		return p
+	for r in range(1, 80):
+		for k in 24:
+			var q := l + Vector3(cos(TAU * k / 24.0), 0, sin(TAU * k / 24.0)) * float(r)
+			if _ranta_ok(q.x, q.z) and world.maasto_ok(q.x, q.z):
+				return to_global(Vector3(q.x, world.h(q.x, q.z) + 0.3, q.z))
+	return p
+
+
+func _ranta_ok(x: float, z: float) -> bool:
+	return maxf(world.water_level, world.lake_level_at(x, z)) - world.h(x, z) < 0.2 and not world.wet(x, z, 0.05)
+
+
 ## Mopo kuivalle: vedessä tai ajoalueen ulkopuolella seisova mopo siirretään viimeisimpään ajopaikkaan (tai
 ## päätielle), ettei se jää järveen, kun pelaaja lähtee siltä esim. uimaan.
 func park_safe() -> void:
@@ -842,6 +865,9 @@ func _process(delta: float) -> void:
 			_get_up()
 		hint = ""
 		return
+	if on_foot == null and vedessa(mopo.position):
+		park_safe()  # rantapenkalta järveen valunut mopo takaisin viimeiseen kuivaan ajopaikkaan (V-690)
+		mopo_vedesta.emit()
 	var pos := _actor_pos()
 	_reach_msg_t -= delta
 	if _raja_check(pos, delta):

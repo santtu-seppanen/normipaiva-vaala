@@ -6375,6 +6375,7 @@ func _enter_kajaani(auto := {}) -> void:
 ## Kajaanin laiturilta junaan Vaalaan: perillä Vaalan laiturilla jalan, mopo odottaa aseman edessä.
 ## auto (rikos/oma_auto.gd vaalaan): omalla autolla, perillä aseman pihassa auton vieressä.
 func _juna_vaalaan(auto := {}) -> void:
+	_vaala_tauolle()  # varmistus: perillä _act_end jatkaa Vaalan tilaa (V-686)
 	state = "cutscene"
 	_hud.visible = false
 	kajaani.leave()
@@ -7544,14 +7545,22 @@ func _varuskunta_kajaani_valmiiksi() -> void:
 		await _loading_step.call("Kajaani 1990-luvulla", 0.3)
 		kajaani.ensure_built()
 		_loading_hide()
-	if not _in_vaala:
-		state = "ulkona"
-		_start_mopo(false)
-		_santtu_home()  # Santtu ei hyppää mopon taakse
-		_act_begin("cutscene")
+	_vaala_tauolle()
 	state = "cutscene"
 	_varuskunta_kajaanista = true
 	_varuskunta_from = kajaani.platform_board
+
+
+## Vaalan puoli tauolle Kajaanin ajaksi kuten junalla lähdettäessä: Vaalan tila alkaa ja jää heti tauolle, paluujuna tai
+## -bussi jatkaa siitä. Yö varuskunnassa nollaa tilan (_mopo_end_quiet), ja ilman tätä paluujunan matkustaja jäi Vaalaan
+## ilman karttaa ja putosi (V-686). Ei tee mitään, jos Vaalan tila on jo.
+func _vaala_tauolle() -> void:
+	if _in_vaala:
+		return
+	state = "ulkona"
+	_start_mopo(false)
+	_santtu_home()  # Santtu ei hyppää mopon taakse
+	_act_begin("cutscene")
 
 
 ## Takaisin Kajaanin aseman taksitolpalle (ruutu pimeänä).
@@ -8220,6 +8229,7 @@ func _bussi_reset() -> void:
 
 ## Kajaanin laiturilta 1 bussiin: välianimaatio ja perillä Vaalan matkakeskuksen pysäkillä jalan.
 func _bussi_vaalaan() -> void:
+	_vaala_tauolle()  # varmistus kuten junassa (V-686)
 	state = "cutscene"
 	_hud.visible = false
 	kajaani.leave()
@@ -10248,6 +10258,7 @@ func _on_retki_exited() -> void:
 	if _retki_id == "varuskunta":  # pysäkin taksi vie aina Kajaanin asemalle, myös `sota`-koodilla tultaessa
 		if not _varuskunta_kajaanista:
 			await _varuskunta_kajaani_valmiiksi()
+		_vaala_tauolle()  # teltassa yöpyneellä Vaalan tila on nollattu
 		cutscene.taxi_ride("KAJAANIIN", "Taksi vie takaisin Kajaanin asemalle. Paluu oli jo maksettu.", Cutscene.TAXI_BACK_LINES, _varuskunta_return)
 		return
 	cutscene.taxi_ride("TAKAISIN", "Taksi vie takaisin lähtöpaikkaan. Paluu oli jo maksettu.", Cutscene.TAXI_BACK_LINES, _retki_return)
@@ -14306,6 +14317,7 @@ func _make_mopo_trip() -> void:
 			var syy: String = mopo_trip.raja_kielto.call() if mopo_trip.on_foot == null else ""
 			_show_message(syy if syy != "" else ("Vaalaan ajetaan mopolla Neittäväntietä ja Vuolijoentietä." if mopo_trip.alue == "neittava"
 				else "Neittävälle ajetaan mopolla Vuolijoentietä takaisin."), 3.0))
+		mopo_trip.mopo_vedesta.connect(func() -> void: _show_message("Mopo ei ui. Se nousi takaisin rantaan.", 2.5))
 		mopo_trip.reach_blocked.connect(func() -> void:
 			if _msg_time <= 0.0:
 				_show_message("Vaalan metsään ei ulkopuolisen kannata vaeltaa. Tulee puukosta.", 4.5))
@@ -14466,16 +14478,22 @@ func _mopo_mount_logic() -> void:
 	# Järveen tai jokeen ei kahlata: rantaviivalta takaisin kuivalle.
 	var vl: Node3D = mopo_trip.world
 	var lp: Vector3 = mopo_trip.to_local(walker_out.global_position)
-	var on_deck: bool = lp.y > vl.h(lp.x, lp.z) + 0.4  # laiturilla
-	var depth: float = maxf(vl.water_level, vl.lake_level_at(lp.x, lp.z)) - vl.h(lp.x, lp.z)
+	var pinta: float = maxf(vl.water_level, vl.lake_level_at(lp.x, lp.z))
+	var depth: float = pinta - vl.h(lp.x, lp.z)
+	# Laiturilla, sillalla tai ilmassa pinnan yllä. Laiturilta veteen vajoava ei ole laiturilla, vaikka on pohjan
+	# yläpuolella: muuten kuiva paikka tallentui veden alle, ja pelaaja palautettiin sinne joka ruudussa (V-690).
+	var on_deck: bool = lp.y > vl.h(lp.x, lp.z) + 0.4 and (walker_out.is_on_floor() or lp.y > pinta)
 	var wade: bool = vl.can_wade(lp.x, lp.z)
-	if not on_deck and depth > (vl.WADE_DEPTH if wade else 0.3):
+	var syva: bool = depth > (vl.WADE_DEPTH if wade else 0.3)
+	if not on_deck and syva:
+		_mopo_dry = mopo_trip.kuivalle(_mopo_dry)
 		walker_out.global_position = _mopo_dry
 		walker_out.velocity = Vector3.ZERO
 		if _hint.text == "":
 			_hint.text = "Liian syvää kahlata." if wade else "Vesi on kylmää. Ei uimaan."
 	else:
-		_mopo_dry = walker_out.global_position
+		if walker_out.is_on_floor():
+			_mopo_dry = walker_out.global_position
 		if wade:
 			_pummi_wading(not on_deck and depth > 0.3)
 	var d := walker_out.global_position.distance_to(mp.global_position)
@@ -14491,6 +14509,8 @@ func _mopo_mount_logic() -> void:
 ## Moposta jalan mopon viereen (mopo jää parkkiin).
 func _mopo_dismount() -> void:
 	var mp: CharacterBody3D = mopo_trip.mopo
+	if mopo_trip.vedessa(mp.position):
+		mopo_trip.park_safe()
 	walker_out.global_position = mp.global_position + mp.global_transform.basis.x * 1.1 + Vector3(0, 0.3, 0)
 	walker_out.global_rotation.y = mp.global_rotation.y
 	walker_out.velocity = Vector3.ZERO
@@ -20378,10 +20398,7 @@ func _jatka_kajaani(p: Dictionary, vaiheittain: bool) -> void:
 ## heti tauolle, mopo ja kulkija tallennettuun paikkaan. Paluujuna tai -bussi jatkaa siitä (Vaalan kartta rakentuu paluun
 ## välianimaatiossa ja vaihtuu, kun pelaaja on siellä).
 func _jatko_vaala_tauolle(p: Dictionary) -> void:
-	state = "ulkona"
-	_start_mopo(false)
-	_santtu_home()  # Santtu ei hyppää kyytiin palautuksessa
-	_act_begin("cutscene")
+	_vaala_tauolle()
 	var mo = p.get("mopo", {})
 	if bool(p.get("vaala_tila", false)) and mo is Dictionary and mo.get("pos") is Vector3:
 		mopo_trip.mopo.position = mo.pos
