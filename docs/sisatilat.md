@@ -29,8 +29,10 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 - **Paljon pieniä esineitä** (pakkaukset, laput, esitteet) kootaan `S.Era`:lla yhteen verkkoon.
 - **`S.yhdista(huone)`** rakentamisen lopuksi, ennen hahmoja: saman materiaalin perusmuodot yhdeksi verkoksi. Osa, joka liikkuu tai piilotetaan,
   merkitään `set_meta("liikkuu", true)`.
-- **Kerrosten väli vähintään 5 mm.** Huoneet ovat pelissä n. 20 km:n päässä origosta, jossa sijainti pyöristyy 2 mm:iin: eri solmuissa olevat
-  ohuet kerrokset (taulu rungon päällä, tarra kyljessä) jäävät muuten toistensa taakse tai välkkyvät. Kuvatesti kuvaa huoneet samalla etäisyydellä.
+- **Paikka pelissä.** Huoneet ovat omina taskuinaan 800 m:n ruudukossa lähellä origoa (`main.gd` `*_INT_POS`, x -2000…2000, z 1200…3600). Kaukana
+  sijainti pyöristyy: 20 km:n päässä 2 mm:iin, jolloin kylttien tekstit, kellotaulut ja ovien lasit katosivat alustansa sisään. Alle 4 km:n päässä
+  pyöristys on 0,2 mm. Eri solmuissa olevien kerrosten väliin jätetään silti vähintään 2 mm.
+- **Huoneet eivät näy toisistaan:** `S.vain_lahelta(huone)` piirtää huoneen vain alle 300 m:n päästä. `S.yhdista` kutsuu sitä itse.
 - **Ikkunoiden taivas ja kellot** seuraavat pelin kelloa: `S.paivita_taivas(ikkunat, S.kello_min(self))` huoneeseen tultaessa.
 - **Iso tila tarvitsee suodatetun pinnan.** `K.lattia`- ja `K.tapetti`-varjostimien kuvioita ei suodateta, joten yli 15 metrin päästä ne
   väreilevät ja puupaneelin syyt piirtyvät renkaiksi (moiré). Malli: `shaders/sali_seina.gdshader` ja `sali_lattia.gdshader` (sauman peitto
