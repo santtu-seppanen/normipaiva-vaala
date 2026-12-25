@@ -115,6 +115,7 @@ func _start() -> void:
 	_aim_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
 	if testi:
 		_gust_next = 1.0e9
+	_omat = OmaKadet.new(self)
 	_santtu_line(TS.KORJAUS_ALKU, 5.0)
 	_update_task()
 
@@ -373,6 +374,7 @@ func _update_task() -> void:
 func _action() -> void:
 	if _done or vaihe == "loppu" or _eye_t >= 0.0:
 		return
+	_omat.heilauta()
 	match vaihe:
 		"irti":
 			_irti()
@@ -588,6 +590,9 @@ func _tick(delta: float) -> void:
 	if Input.is_action_just_pressed("jump"):
 		_kysy()
 	_aim_hint()
+	# Työkalu vaiheen mukaan: vanne nostetaan ja kiuas kootaan tyhjin käsin.
+	_omat.tyokalu({"irti": "sorkkarauta", "laudat": "vasara", "vanteet": "avain" if _vanne_paalla else "", "terva": "pensseli"}.get(vaihe, ""))
+	_omat.paivita_tyokalu(delta, vaihe == "terva" and _pensseli_solu != Vector2i(-1, -1))
 	if _eye_t >= 0.0:
 		_eye_t = minf(_eye_t + delta / 1.2, 1.0)
 		var u := smoothstep(0.0, 1.0, _eye_t)
