@@ -34,7 +34,8 @@ Tee tässä järjestyksessä:
 1. Aja huoneen testi ja katso kaikki yhdeksän kuvaa suurennettuina. Vertaa niitä mainin versioon (vaihe "Testit", kohta 5).
    Korjaa, mikä näyttää väärältä: leijuvat osat, raot, välkkyvät pinnat, liian tumma tai puhki palanut kohta.
 2. Tee oikeaan seinään oikea oviaukko. Pakenevat hahmot kävelevät ulos suoraa linjaa z = 1,17 (`_pako_reitti`: `BENCH_D + 0.55`), mutta
-   seinä on umpinainen, ja oven karmi on kohdassa z 1,02…1,08. Testi antaa siksi pakovaiheessa 4 läpimenoa (jalat seinään ja karmiin).
+   seinä on umpinainen, ja oven karmi on kohdassa z 1,02…1,08. Testi antaa siksi pakovaiheessa 4 läpimenoa (jalat seinään ja karmiin). Mainin
+   vanhassa huoneessa sama vika on lievempi (1 läpimeno, 1,3 cm).
    - Aukko: `Saunahuone.seina(h, a, b, seina, [[z0, z1, 0.0, 1.95]])`. Hahmo tarvitsee tilaa noin 0,3 m linjan molemmin puolin, joten
      aukon pitää kattaa vähintään z 0,87…1,47. Lähtökohta: aukko z 0,86…1,58 eli `OVI_Z := 1.22`.
    - Alalaude ulottuu kohtaan z 1,04 ja x 2,76, joten sen pää jää aukon reunan eteen. Upota siksi karmi seinän paksuuteen (x yli 2,8).
