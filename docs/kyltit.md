@@ -13,6 +13,7 @@ nykyajan logoja.
 | Puukyltti | Laavu, sauna, satama, museo, kesäkahvila | `levy(..., {"laji": Kyltit.PUU})` |
 | Valomainos | Kauppa, baari, apteekki, grilli; syttyy katuvalojen mukana (`scripts/valomainos.gd`) | `valolaatikko(...)` |
 | K-marketin merkki | Kajaanin ja Vaalan K-market: keltainen kotelo, punainen MARKET, kaksi K-ruutua (ketjun merkki 1993–2002) | `kk_market(parent, korkeus, nimi)` |
+| Ketjun oma merkki | S-market, K-rauta, Anttila, Osuuspankki, Alko, Veikkaus, VR … (`scripts/ketjumerkit.gd`) | `Ketjumerkit.kotelo`, `kilpi` tai `merkki` |
 | Irtokirjaimet | Asema, virasto, hotelli, teatteri, kivi- ja tiiliseinä | `irtokirjaimet(...)` |
 | Banderolli | Tapahtuma, tanssit, markkinat | `banderolli(...)` |
 | Valokiekko | Pyöreä ulokekyltti (suutari, olut) | `kiekko(...)` |
@@ -119,6 +120,29 @@ Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`,
 - Katukuva ja mainoskyltit: Kalevan kuvagalleriat [90-luvun Oulu](https://www.kaleva.fi/galleriat/90-luvun-oulu-naytti-toisenlaiselta-viinijuhlia-po/2501065) ja
   [Oulun Isokatu 90-luvulla](https://www.kaleva.fi/galleriat/vanhat-kuvat-tallainen-oli-oulun-isokatu-90-luvull/3449470),
   [Signs in Finland](https://commons.wikimedia.org/wiki/Category:Signs_in_Finland) (kuvia ei kopioida peliin)
+
+## Ketjujen ja yritysten merkit
+
+Oikean ketjun kyltissä on ketjun oma merkki 90-luvun asussa, ei nimeä pelin fontilla. Merkit piirretään itse monikulmioista (`scripts/ketjumerkit.gd`,
+mitat lähteen kuvasta), kuvatiedostoja ei kopioida. `Ketjumerkit.kotelo` on valomainos, `kilpi` pelti- tai emalikilpi ja `merkki` pelkkä merkki
+(`syv` = kohokirjainten syvyys, `vari` = yksivärinen). Kaikki merkit vierekkäin: `tools/testit/aja.sh tscn tools/testit/ketjumerkit_kuvat.tscn`.
+
+| Merkki | Asu 90-luvulla | Missä pelissä | Lähde |
+|---|---|---|---|
+| S-market | sininen kaksiraitainen vino S ja vino MARKET | Vaala, katto ja ovi | [SOK 1994](https://web.lib.aalto.fi/fi/old/yrityspalvelin/pdf/1994/fsok.pdf), s. 30, ja [SOK 1996](https://web.lib.aalto.fi/fi/old/yrityspalvelin/pdf/1996/fsok.pdf), s. 4 ja 47 |
+| K-rauta | keltainen, sininen ja valkoinen vino ruutu, musta K-RAUTA | Vaalan K-raudan pylväs | [Kesko 1996](https://web.lib.aalto.fi/fi/old/yrityspalvelin/pdf/1996/fkesko.pdf), s. 7, ja [K-Rauta](https://fi.wikipedia.org/wiki/K-Rauta) |
+| K-ruutu | sininen ruutu, punainen yläraita, vihreä alaraita | pylväs, muovikassit | [Kesko 1995](https://web.lib.aalto.fi/fi/old/yrityspalvelin/pdf/1995/fkesko.pdf), s. 9 |
+| Anttila | taiteltu punavalkoinen A turkoosissa ruudussa, pyöreät punaiset kirjaimet | Kajaani, seinä ja katto | [Kesko 1996](https://web.lib.aalto.fi/fi/old/yrityspalvelin/pdf/1996/fkesko.pdf), s. 21 |
+| Osuuspankki | oranssi ympyrä, valkoiset o ja p samassa varressa | Vaalan osuuspankki | [Osuuspankkiryhmä 1997](https://web.lib.aalto.fi/fi/old/yrityspalvelin/pdf/1997/fokoryhm.pdf), kansi |
+| Veikkaus | punainen kolmio sinisen pallon päällä, musta varjo | kaupan kuponkipiste | [Veikkaus 1996](https://web.lib.aalto.fi/fi/old/yrityspalvelin/pdf/1996/fveikkau.pdf), kansi |
+| Tapiola | valkoinen puu vihreässä ympyrässä | Kalevan talo, Vaala | [Tapiola 1996](https://web.lib.aalto.fi/fi/old/yrityspalvelin/pdf/1996/ftapiola.pdf) |
+| Enso | vihreä EG-merkki (Stora Enso syntyi vasta 1998) | Kalevan talo, Vaala | [Enso-Gutzeit 1995](https://web.lib.aalto.fi/fi/old/yrityspalvelin/pdf/1995/fenso_gu.pdf), [Enso 1996](https://web.lib.aalto.fi/fi/old/yrityspalvelin/pdf/1996/fenso.pdf) |
+| RAY | punainen apila | pajatsojen kyltit | [RAY 1996](https://web.lib.aalto.fi/fi/old/yrityspalvelin/pdf/1996/fraha_au.pdf), s. 34 |
+| VR | kaksiviivainen yhteen kirjoitettu VR (1985–2009) | junat, aseman juliste | [VR-Yhtymä](https://fi.wikipedia.org/wiki/VR-Yhtymä) |
+| Alko | tummanpunainen kaunokirjoitus ja pikari ympyrässä (1990-luvulta vuoteen 2007) | kaupan Alko-hylly | [Alko](https://fi.wikipedia.org/wiki/Alko) |
+
+- Ennallaan, koska asu tulee 1989 kuvasta: Vaatehuone, Instrumentarium, Yhdyspankki, Pepsi, Hotelli Valjus.
+- Lähdettä ei löytynyt (V-738): Otto-automaatti, Matkahuolto ja puhelinkopit.
 
 ## Tilanne
 

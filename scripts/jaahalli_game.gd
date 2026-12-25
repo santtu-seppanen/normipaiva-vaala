@@ -364,7 +364,7 @@ func _build_hall() -> void:
 	add_child(sl)
 	# Koneen kaista portilta talliin: matala kaiteellinen kuja ja portaali JÄÄNHOITO-kyltteineen (ei kattoa, jotta
 	# koneen takana oleva kamera näkee koneen); talli itäseinässä (nostoovi auki).
-	B.mesh(self, B.boxm(Vector3(22.0, 0.2, 7.0)), Vector3(HX + 11.0, -0.02, 0), Color(0.42, 0.42, 0.44))
+	B.mesh(self, B.boxm(Vector3(22.0, 0.2, 7.0)), Vector3(HX + 11.0, -0.095, 0), Color(0.42, 0.42, 0.44))  # pinta jään tasossa: kone ja Kauko
 	for s: float in [-1.0, 1.0]:
 		B.mesh(self, B.boxm(Vector3(8.0, 1.1, 0.2)), Vector3(HX + 4.5, 0.55, s * 3.6), Color(0.55, 0.58, 0.6))
 		B.mesh(self, B.boxm(Vector3(0.25, 3.4, 0.25)), Vector3(HX + 0.9, 1.7, s * 2.9), Color(0.15, 0.3, 0.65))
@@ -519,7 +519,7 @@ func _build_stands() -> void:
 		var y := 1.3 + r * 0.42
 		var c := Looks.make(self, {"shirt": Color(0.12, 0.25, 0.6) if k % 2 == 0 else Color(0.95, 0.95, 0.95), "pants": Color(0.15, 0.17, 0.25),
 			"shoes": Color(0.95, 0.95, 0.95), "shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.35, 0.2), "height": 1.75})
-		c.position = Vector3(18.5 + k * 0.9, y, STAND_Z - r * 0.8 - 0.25)
+		c.position = Vector3(18.5 + k * 0.9, y, STAND_Z - r * 0.8 - 0.11)  # pohkeet irti penkin reunasta
 		c.rotation.y = PI  # kasvot +Z
 		c.play("Idle", 0.0)
 		c.anim.advance(k * 0.4)
@@ -541,9 +541,12 @@ func _build_benches() -> void:
 	var tm := B.sign_plate(self, "TOIMITSIJAT", Color(0.15, 0.15, 0.17), Color(0.98, 0.9, 0.3), 0.35, 60, Color(0.98, 0.9, 0.3), "virallinen", {"laji": Kyltit.EMALI})
 	tm.position = Vector3(0, 2.0, HZ + 3.0)
 	tm.rotation.y = PI
+	var tolppa_x: float = float(tm.get_meta("width")) * 0.5 - 0.12
+	for s: float in [-1.0, 1.0]:  # tolpat matolta kyltin yläreunaan, kyltin selkä niissä kiinni
+		B.mesh(self, B.boxm(Vector3(0.05, 2.0, 0.05)), Vector3(s * tolppa_x, 1.17, HZ + 3.05), Color(0.3, 0.31, 0.34))
 	B.mesh(self, B.boxm(Vector3(4.0, 1.1, 1.2)), Vector3(0, 0.55, HZ + 2.3), Color(0.8, 0.8, 0.78))
 	var kauko := Looks.make(self, KAUKO)
-	kauko.position = Vector3(HX + 1.6, 0, GATE_Z + 1.4)
+	kauko.position = Vector3(HX + 1.6, 0, GATE_Z + 0.85)  # kujan kaiteen (z 3,5) sisäpuolella
 	kauko.rotation.y = B.yaw_to(Vector3(-1, 0, -0.6))
 	kauko.play("Idle", 0.0)
 
@@ -581,7 +584,10 @@ func _build_machine() -> void:
 	B.mesh(_mach, B.boxm(Vector3(2.04, 1.1, 2.3)), Vector3(0, 1.3, 0.55), white)  # lumisäiliö
 	B.mesh(_mach, B.boxm(Vector3(2.08, 0.16, 2.34)), Vector3(0, 1.45, 0.55), blue)
 	B.mesh(_mach, B.boxm(Vector3(2.08, 0.06, 2.34)), Vector3(0, 1.85, 0.55), blue.darkened(0.2))
-	B.mesh(_mach, B.boxm(Vector3(2.0, 0.55, 0.9)), Vector3(0, 0.95, -1.5), white)  # keula
+	# Keula: vasemmalla avoin jalkatila (x -0,9…-0,1), sen edessä etulevy ja reunassa matala kylki; oikea puoli umpinainen.
+	B.mesh(_mach, B.boxm(Vector3(1.1, 0.55, 0.9)), Vector3(0.45, 0.95, -1.5), white)
+	B.mesh(_mach, B.boxm(Vector3(0.9, 0.55, 0.28)), Vector3(-0.55, 0.95, -1.81), white)
+	B.mesh(_mach, B.boxm(Vector3(0.06, 0.3, 0.62)), Vector3(-0.97, 0.825, -1.36), white)
 	B.mesh(_mach, B.boxm(Vector3(1.9, 0.08, 0.4)), Vector3(0, 0.72, -1.98), Color(0.2, 0.2, 0.22))  # puskuri
 	for s: float in [-0.7, 0.7]:
 		var hl := MeshInstance3D.new()
@@ -591,11 +597,11 @@ func _build_machine() -> void:
 		hl.rotation.x = PI / 2.0
 		_mach.add_child(hl)
 	# Istuin (+ selkänoja) vasemmalla edessä keulan takana.
-	var seat_c := Vector3(-0.5, 1.22, -0.75)
+	var seat_c := Vector3(-0.5, 1.22, -0.93)  # selkänojan takapinta lumisäiliön etuseinässä (z -0,6)
 	B.mesh(_mach, B.boxm(Vector3(0.5, 0.12, 0.48)), seat_c, Color(0.12, 0.12, 0.14))
 	B.mesh(_mach, B.boxm(Vector3(0.5, 0.55, 0.1)), seat_c + Vector3(0, 0.33, 0.27), Color(0.12, 0.12, 0.14))
-	B.mesh(_mach, B.boxm(Vector3(0.6, 0.5, 0.5)), Vector3(-0.5, 0.95, -0.75), Color(0.3, 0.3, 0.32))  # istuimen jalka
-	B.mesh(_mach, B.boxm(Vector3(0.9, 0.1, 0.6)), Vector3(-0.5, 0.78, -1.25), Color(0.25, 0.25, 0.27))  # jalkatila
+	B.mesh(_mach, B.boxm(Vector3(0.6, 0.5, 0.5)), Vector3(-0.5, 0.95, -0.85), Color(0.3, 0.3, 0.32))  # istuimen jalka
+	B.mesh(_mach, B.boxm(Vector3(0.84, 0.1, 0.62)), Vector3(-0.52, 0.78, -1.36), Color(0.25, 0.25, 0.27))  # jalkatilan lattia
 	for wx: float in [-1.02, 1.02]:
 		for wz: float in [-1.25, 1.2]:
 			var w := B.mesh(_mach, B.cyl(0.32, 0.32, 0.22, 16), Vector3(wx, 0.32, wz), Color(0.08, 0.08, 0.08), Vector3(0, 0, 90))
@@ -631,8 +637,9 @@ func _build_machine() -> void:
 	wheel.material_override = B.mat(Color(0.1, 0.1, 0.1))
 	wheel.position = wc + Vector3(0, -0.03, -0.04)
 	wheel.rotation.x = deg_to_rad(55.0)
+	wheel.set_meta("pehmea", true)  # kädet puristavat rattia: kehä on tarkoituksella kourassa
 	_mach.add_child(wheel)
-	B.tube(_mach, wheel.position, Vector3(wc.x, 0.95, -1.35), 0.03, Color(0.2, 0.2, 0.22))
+	B.tube(_mach, wheel.position, Vector3(wc.x, 1.0, -1.68), 0.03, Color(0.2, 0.2, 0.22))
 
 
 func _fwd() -> Vector2:
