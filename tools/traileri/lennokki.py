@@ -26,16 +26,17 @@ def b(n):
     return T1 + n * B1
 
 
-T2 = b(69)  # nimi
-T3 = T2 + 5.6
-T4 = T3 + 3.8
+T2 = b(89)  # nimi
+T3 = T2 + 5.2
+T35 = T3 + 6.4  # lehtinen luettavana
+T4 = T35 + 3.8
 OTOS, TAPAHTUMA = {}, {}
 for osa in ("lennokki", "lennokki_peli", "lennokki_vaala"):
     for r in open(f"{RAAKA}/{osa}.txt", encoding="utf-8", errors="replace"):
         m = re.match(r"OTOS (l_\w+) (\d+) (\d+)", r)
         if m:
             OTOS[m[1]] = (osa, int(m[2]), int(m[3]))
-        m = re.match(r"(PAMAUS|LAUKAUS|MAAHAN) (l_\w+) ([\d.]+)", r)
+        m = re.match(r"(PAMAUS|LAUKAUS|MAAHAN|RYPISTYS|VAIHE_\w+) (l_\w+) ([\d.]+)", r)
         if m:
             TAPAHTUMA.setdefault(m[2], []).append((m[1], float(m[3])))
 J.O.clear()
@@ -56,16 +57,24 @@ def ot(loppu, nimi, viive=0, /, **v):
     if not v.pop("hiljaa", False):
         pam = []
         for laji, t in TAPAHTUMA.get(nimi, []):
+            if laji.startswith("VAIHE") and laji != "VAIHE_LUISU":
+                continue
             q = round((t * FPS - viive) / nop)
             if 0 <= q < n:
                 ISKUT.append((round(alku * FPS) / FPS + q / FPS, laji, nimi))
-                if laji == "MAAHAN" or (laji == "PAMAUS" and nimi in ("l_osuma", "l_isku", "l_juhla")):
+                if laji == "MAAHAN" or (laji == "PAMAUS" and nimi in ("l_osuma", "l_isku") or laji == "VAIHE_LUISU"):
                     pam.append(q)
         if pam:
             v["pam"] = pam
     J.O.append((loppu, osa, a + viive, v.pop("z", 1.0), v.pop("cy", 540), v))
 
 
+def hetki(nimi, laji, n=0):
+    """Tapahtuman ruutu otoksen alusta."""
+    return round([t for q, t in TAPAHTUMA[nimi] if q == laji][n] * FPS)
+
+
+ISKU = hetki("l_isku", "PAMAUS")
 ot(3.5, "l_taivas", 2)
 ot(6.3, "l_rakkarit", 6)
 ot(9.1, "l_isanta", 4)
@@ -73,19 +82,23 @@ ot(T1, "l_tykki", 16)
 ot(b(6), "l_tulitus", 2)
 ot(b(13), "l_rinnalla", 1, isku=1)
 ot(b(20), "l_osuma", 9, isku=1)
-ot(b(24), "l_syoksy", 0)
-ot(b(34), "l_isku", 6)
+ot(b(24), "l_syoksy", 6)
+ot(b(34), "l_isku", max(0, ISKU - 48))
 ot(b(36), "", kortti="YKS ALHAALLA.")
-ot(b(47), "l_peli", 248, isku=1)
-ot(b(53), "l_peli", 402, isku=1)
-ot(b(60), "l_juhla", 7, isku=1)
-ot(b(63), "", kortti="MUUTEN NE LENTÄVÄT\nVAALAAN.")
-ot(T2, "l_vaala", 112, isku=1, z=1.25, cy=560)
-ot(T3, "l_isku", 76, nopeus=0.3, nimi=1, hiljaa=True)
+ot(b(42), "l_peli", hetki("l_peli", "PAMAUS") - 12, isku=1)
+ot(b(50), "l_karkaa", 4, isku=1)
+ot(b(53), "", kortti="TOINEN PÄÄSI\nVAALAAN.")
+ot(b(64), "l_vaala", max(0, hetki("l_vaala", "VAIHE_LUISU") - 52), isku=1)
+ot(b(71), "l_keula", max(0, hetki("l_keula", "PAMAUS") - 8), isku=1)
+ot(T2, "l_mummot", 8, isku=1)
+ot(T3, "l_isku", ISKU + 22, nopeus=0.3, nimi=1, hiljaa=True)
+ot(T35, "l_lehtinen", 14, haivy=8)
 ot(T4, "", tekijat=1)
-J.SUB += [(0.4, 3.4, "Kaisuan tila, Neittävä. Taivaalla pörisee."), (3.6, 6.2, "Utajärven rakkarit lennättää taas."),
+J.SUB += [(0.4, 3.4, "Kaisuan tila, Neittävä. Taivaalla suhisee."), (3.6, 6.2, "Utajärven rakkarit lennättää taas."),
           (6.5, 9.0, "Isäntä: Mää kaivoin ladon alta isävainaan tykin."), (9.4, 12.3, "Isäntä: Ammu nokan ETTEEN!"),
-          (b(53.5), b(59.5), "Isäntä: Molemmat alhaalla! Nyt on taas taivas hiljaa.")]
+          (b(42.4), b(49.6), "Isäntä: Toinen karkas! Vaalaan päin!"),
+          (b(71) + .1, b(71) + 2.0, "Mummo: Mikä ihimeen lentoposti tämä on?"), (b(71) + 2.1, b(71) + 3.7, "Mummo: Niska takasin?!"),
+          (b(71) + 4.0, b(71) + 5.1, "Mummo: Ei ikinä!"), (b(71) + 5.3, T2 - .1, "Mummo: Kyllä mää niille niskat näytän!")]
 
 
 def pala(arg):
@@ -116,7 +129,7 @@ def aani(ulos):
     def ulvonta(t0, t1, d, p0, p1):
         """Putoavan koneen moottori: korkeus nousee vauhdin mukana."""
         n = int((t1 - t0) * SR)
-        x = np.tile(J.lataa("sounds/leikkuri.ogg"), (8, 1))
+        x = np.tile(J.lataa("sounds/suihku.wav"), (4, 1))
         idx = np.cumsum(np.linspace(p0, p1, n)) % (len(x) - 2)
         i = idx.astype(int)
         f = (idx - i)[:, None]
@@ -124,35 +137,53 @@ def aani(ulos):
 
     racer = J.lataa("music/kuulokkeet/02_90s_Racer_Techno.mp3")
     lis(mus, racer, T1 - 7.0, -1.5, alku=20.65 - 7.0, kesto=7.0, fi=1.5, fo=.01)
-    lis(mus, racer, T1, -1.5, alku=20.65, kesto=T3 - T1 + .6, fo=2.2)
-    # Alku: kesäilta ja pörinä, joka lähestyy
+    lis(mus, racer, T1, -1.5, alku=20.65, kesto=T3 - T1 + .4, fo=2.0)
+    # Alku: kesäilta ja suhina, joka lähestyy
     silmukka("sounds/tausta_kesailta_1.ogg", 0, 9.4, 1, fi=.5, fo=1.0)
-    silmukka("sounds/leikkuri.ogg", 0, 3.5, -5, 1.45, fi=2.0)
-    silmukka("sounds/leikkuri.ogg", 3.5, 9.1, -14, 1.5)
+    silmukka("sounds/suihku.wav", 0, 3.5, -4, 1.0, fi=2.0)
+    silmukka("sounds/suihku.wav", 3.5, 9.1, -15, 1.0)
     lis(teh, J.lataa("sounds/lintu_lokki.ogg"), 1.2, -12, kesto=2.0, fo=.4)
     for k in range(7):
         lis(teh, J.lataa(f"sounds/rattle_{k % 5}.ogg", .8), 9.5 + k * .36, -9, pan=.3)
     lis(teh, J.lataa("sounds/haulikko_lataus_0.ogg", .75), 11.3, 1)
     lis(teh, J.nousu(3.0, rng), T1 - 3.02, -13)
     # Lennot
-    silmukka("sounds/leikkuri.ogg", b(6), b(13), 0, 1.5)
+    silmukka("sounds/suihku.wav", b(6), b(13), 1, 1.0)
     osuma = next(t for t, l, o in ISKUT if o == "l_osuma")
-    silmukka("sounds/leikkuri.ogg", b(13), osuma, 0, 1.5)
-    ulvonta(osuma, b(20), -2, 1.2, 1.0)
+    silmukka("sounds/suihku.wav", b(13), osuma, 1, 1.0)
+    ulvonta(osuma, b(20), -1, .8, .7)
     isku = next(t for t, l, o in ISKUT if o == "l_isku")
-    ulvonta(b(20), isku, 1, 1.5, 3.0)
-    ulvonta(b(36), b(47), -7, 1.4, 2.6)
-    silmukka("sounds/leikkuri.ogg", b(63), T2, -1, 1.5)
-    silmukka("sounds/tausta_kyla.ogg", b(63), T2, 0)
+    ulvonta(b(20), isku, 2, 1.0, 1.9)
+    ulvonta(b(36), b(42), -6, 1.0, 1.4)
+    silmukka("sounds/suihku.wav", b(42), b(50), -2, 1.0, fo=.8)
+    luisu = next(t for t, l, o in ISKUT if l == "VAIHE_LUISU")
+    ulvonta(b(53), luisu, 2, 1.0, .45)
+    silmukka("sounds/tausta_kyla.ogg", b(53), T2, 0)
+    for n in range(14):  # luisu asfaltilla
+        lis(teh, J.lataa(f"sounds/rattle_hard_{n % 3}.ogg", .7), luisu + n * .085, -3 - n * .8)
+    for t, d in ((T3 + .3, 0), (T3 + 1.45, 2)):
+        lis(teh, J.lataa("sounds/paperi_1.ogg"), t, d)
+    for n, (t, tempo) in enumerate(((b(71) + 2.1, 1.5), (b(71) + 4.0, 1.35), (b(71) + 5.4, 1.6))):  # mummojen tuhahdukset
+        lis(teh, J.lataa(f"sounds/grunt_{n % 3}.wav", tempo), t, 0)
+    silmukka("sounds/tausta_kesailta_2.ogg", T3, T35, -4, fi=.4, fo=.8)
     # Laukaukset, ilmapamaukset ja maahanisut lokin hetkinä
     for t, laji, o in ISKUT:
         if laji == "LAUKAUS":
             lis(teh, J.lataa("sounds/haulikko.ogg", .62), t, 0)
             lis(teh, J.jyrahdys(1.1, .5, rng), t, -4)
-        elif o == "l_vaala":
-            lis(teh, J.lataa("sounds/body_fall.ogg", .9), t, 4)
-            lis(teh, J.lataa("sounds/cloth.ogg", .7), t, 2)
-        elif o == "l_juhla" or o == "l_isku" or laji == "MAAHAN":
+        elif laji == "RYPISTYS":
+            lis(teh, J.lataa("sounds/paperi_taitto.ogg", .8), t, 6)
+            lis(teh, J.lataa("sounds/grunt_1.wav", 1.45), t - .1, 2)
+            lis(teh, J.lataa("sounds/swish_3.wav"), t + .1, 0)
+        elif laji == "VAIHE_LUISU":
+            lis(teh, J.jyrahdys(1.6, .6, rng), t, -1)
+            lis(teh, J.lataa("sounds/punch_heavy_1.ogg", .55), t, 6)
+        elif o in ("l_vaala", "l_keula"):  # keula ponnahtaa, paperit lentävät
+            lis(teh, J.lataa("sounds/autonovi.ogg", .7), t - .1, 6)
+            lis(teh, J.humahdus(rng, .9), t, -6)
+            for n in range(12):
+                lis(teh, J.lataa(f"sounds/paperi_{n % 4}.ogg", .8 + rng.random() * .5), t + n * .12 + rng.random() * .1, -3, pan=rng.uniform(-.8, .8))
+        elif o == "l_isku" or laji == "MAAHAN":
             lis(teh, J.jyrahdys(3.8, 1.6, rng), t, 0)
             lis(teh, J.lataa("sounds/shotgun.wav", .5), t, -5)
             for k in range(8):
@@ -169,7 +200,7 @@ def aani(ulos):
         t0 = loppu
     lis(teh, J.jyrahdys(3.6, 1.5, rng), T2, 0)
     lis(teh, J.jyrahdys(1.8, .8, rng), T2 + round(4 * J.B2 * FPS) / FPS, -3)
-    lis(teh, J.lataa("sounds/korppi_0.ogg"), T3 + .9, -9)
+    lis(teh, J.lataa("sounds/korppi_0.ogg"), T35 - 1.6, -7)
 
     k = 240
 
