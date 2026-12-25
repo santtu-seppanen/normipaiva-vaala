@@ -19,7 +19,7 @@ const Kartanosali := preload("res://scripts/kartanosali.gd")
 const Ravintola := preload("res://scripts/ravintola.gd")
 
 const DROP_Z := -4.7
-const PUNA := Color(0.46, 0.07, 0.075)  # esiripun sametti
+const PUNA := Color(0.37, 0.095, 0.1)  # esiripun sametti
 const KULTA := Color(0.76, 0.58, 0.25)
 const NORSU := Color(0.8, 0.75, 0.63)  # näyttämöaukon öljymaali
 const SEINA := Color(0.25, 0.19, 0.155)  # tummaksi petsattu ponttilauta
