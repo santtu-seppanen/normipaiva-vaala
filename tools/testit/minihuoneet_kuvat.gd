@@ -2,17 +2,22 @@ extends Node3D
 ## Minipelien omat huoneet (scripts/*_game.gd) kuvina ilman muuta maailmaa: pelin oma kamera ja lisäkuvat huoneen osista
 ## (docs/sisatilat.md). Ajo: tools/testit/aja.sh tscn tools/testit/minihuoneet_kuvat.tscn [--vain=salibandy,kajaus]
 ## Kuvat <huone>_peli.png (pelin kamera) ja <huone>_<n>.png (HUONEET-taulun kamerat ilman pelin mittareita). Rivi HUONE: rakennuksen
-## kesto, solmut, meshit ja valot.
+## kesto, solmut, meshit ja valot. --lapi ajaa lisäksi jokaiselle huoneen hahmolle läpimenotarkistuksen (Asento.solids: hahmo vastaan
+## kalusteet, lattia ja muut hahmot aloitusasennossa); rivi LAPIMENOT kertoo määrän ja jokainen läpimeno on rivillä "LÄPI ... -> ...".
 
 const B := preload("res://scripts/build.gd")
 const Ruutu := preload("res://tools/testit/ruutu.gd")
+const Asento := preload("res://tools/testit/asento.gd")
 ## Huone -> [skripti, kamerat [mistä, mihin]].
 const HUONEET := {
 	"salibandy": ["salibandy_game", [[Vector3(0, 3.2, 12.0), Vector3(0, 1.8, -6.0)], [Vector3(-1.5, 1.8, -3.2), Vector3(-2.5, 1.2, -8.5)],
 		[Vector3(-6.0, 2.2, -2.0), Vector3(-12.0, 1.4, -8.0)], [Vector3(7.0, 2.0, 0.5), Vector3(13.0, 1.4, 0.6)], [Vector3(8.0, 1.3, 2.4), Vector3(10.2, 0.4, 0.0)],
 		[Vector3(4.6, 1.9, -3.8), Vector3(9.4, 1.1, -8.5)], [Vector3(-7.0, 2.1, 2.6), Vector3(-13.0, 0.9, 0.2)], [Vector3(-3.0, 1.1, 8.0), Vector3(0.6, 0.25, 5.5)],
 		[Vector3(-12.2, 5.2, 7.8), Vector3(5.0, 0.8, -6.5)], [Vector3(2.5, 2.4, -1.0), Vector3(0.0, 3.6, -8.5)]]],
-	"karolineburg": ["karolineburg_game", []],
+	"karolineburg": ["karolineburg_game", [[Vector3(0, 2.6, 4.3), Vector3(0, 1.3, -4.6)], [Vector3(-1.0, 1.9, -1.4), Vector3(-2.2, 2.0, -4.6)],
+		[Vector3(-3.2, 1.8, -0.6), Vector3(-6.3, 1.4, -3.6)], [Vector3(-2.3, 1.7, 2.7), Vector3(-3.6, 0.75, 0.7)], [Vector3(3.9, 1.75, -1.2), Vector3(6.6, 0.95, 0.3)],
+		[Vector3(3.2, 1.8, -0.4), Vector3(7.0, 1.4, -3.5)], [Vector3(-2.0, 1.9, 3.0), Vector3(-7.0, 1.4, 1.2)], [Vector3(-6.2, 1.25, 2.3), Vector3(-5.15, 0.55, 0.9)],
+		[Vector3(1.2, 1.3, -1.0), Vector3(0.3, 0.8, -2.2)], [Vector3(3.6, 1.7, -2.4), Vector3(4.4, 2.0, -4.6)], [Vector3(-1.3, 0.6, 3.6), Vector3(-3.0, 0.3, 0.9)]]],
 	# Radio Kajauksen studio 5,0 x 4,2 x 2,7 m (x -2,5..2,5, z -2,1..2,1; pöytä takaseinällä z < -1,36, hylly oikealla x > 2,1, juontaja
 	# tuolissa (0,1, -0,85)). Kamerat vähintään 0,3 m seinistä ja kalusteista: yleiskuvat oven ja ikkunan puolelta, pöydän vasen ja
 	# oikea pää, mikseri, ikkunaseinä ja torinäkymä, levyhylly kaukaa ja läheltä sekä oviseinä.
@@ -33,6 +38,7 @@ const HUONEET := {
 }
 
 var _out := "user://minihuoneet"
+var _lapi := false
 
 
 func _ready() -> void:
@@ -40,6 +46,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--vain="):
 			vain = a.substr(7).split(",")
+		elif a == "--lapi":
+			_lapi = true
 		elif not a.begins_with("--"):
 			_out = a
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -93,6 +101,16 @@ func _aja(vain: PackedStringArray) -> void:
 			await get_tree().process_frame
 		await Ruutu.kuva(self, "%s/%s_peli.png" % [_out, id])
 		print("kuva ", id, "_peli")
+		if _lapi:
+			var hahmot := []
+			Asento._chars(g, hahmot)
+			var lapi := 0
+			var tarkistettu := 0
+			for c: Node3D in hahmot:
+				if c.is_visible_in_tree():
+					lapi += Asento.solids(c, self, 2.0)
+					tarkistettu += 1
+			print("LAPIMENOT %s: %d läpimenoa, hahmoja %d" % [id, lapi, tarkistettu])
 		var kamerat: Array = HUONEET[id][1]
 		if g is Node3D and not kamerat.is_empty():
 			g.process_mode = Node.PROCESS_MODE_DISABLED
