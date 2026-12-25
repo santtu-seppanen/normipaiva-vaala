@@ -93,7 +93,9 @@ const LAPPU_LISAT := "Muutki pihahommat käy, niistä maksan erikseen."
 const LUVUT := ["", "yhden", "kaksi", "kolme", "neljä", "viisi", "kuusi", "seitsemän", "kahdeksan", "yhdeksän", "kymmenen"]
 ## Savusaunan korjauksen edistys (progress "korjaus" ja "kivet") säilyy yön yli, kunnes sauna on kunnossa (V-325).
 ## Tallennetaan omalla avaimella (main.gd [mokki] sauna_edistys); start_day ja stop eivät hukkaa sitä.
-const SAUNA_AVAIMET := ["korjaus", "kivet"]
+## "kivisanko" = kesken jääneen keruun sanko rannalla [isot, pienet]; "kiuas_tila" = kesken jäänyt kivien vaihto (kiuas.gd),
+## "terva_kartta" = kesken jääneen seinän tervakalvo (tervakalvo.gd tallenne).
+const SAUNA_AVAIMET := ["korjaus", "kivet", "kivisanko", "kiuas_tila", "terva_kartta"]
 var sauna_edistys := {}
 ## Hermot nousevat sekunnissa tekemätöntä hommaa kohden (4 hommaa = noin 12 min pelivaraa).
 const HERMO_RATE := 0.035
@@ -279,7 +281,7 @@ func sauna_talteen() -> void:
 	for k in SAUNA_AVAIMET:
 		if progress.has(k):
 			var v = progress[k]
-			sauna_edistys[k] = v.duplicate() if v is Dictionary else v
+			sauna_edistys[k] = v.duplicate() if v is Dictionary or v is Array else v
 
 
 ## Talteen otettu saunakorjauksen edistys takaisin päivän välivaiheisiin.
@@ -288,7 +290,7 @@ func _sauna_palauta() -> void:
 		return
 	for k in sauna_edistys:
 		var v = sauna_edistys[k]
-		progress[k] = v.duplicate() if v is Dictionary else v
+		progress[k] = v.duplicate() if v is Dictionary or v is Array else v
 
 
 ## Uusi päivä mökillä: hommat arvotaan, jos on oltu jo yö. paiva = main.day (lepo); < 0 = lepoa ei katsota.
@@ -643,12 +645,16 @@ const B := preload("res://scripts/build.gd")
 
 
 const Kanto := preload("res://scripts/kanto.gd")
+const Kiuaskivi := preload("res://scripts/kiuaskivi.gd")
 
 
 ## Kantotavan ote on_foot.set_held:lle: kahvikuppi sylinteriotteessa (scripts/ote.gd), sanko ja halot kanto.gd:n otteessa.
+## Kiuaskivien sinkkisanko ("kivet") kannetaan kahvasta kuten huussin sanko.
 static func held_grip(kind: String) -> Dictionary:
 	if kind == "kahvi":
 		return {"r": 0.0375, "at": Vector3(0, 0.045, 0)}
+	if kind == "kivet":
+		return {"kanto": "sanko"}
 	return {"kanto": kind} if kind in ["sanko", "halot"] else {}
 
 
@@ -659,6 +665,13 @@ static func held_model(kind: String) -> Node3D:
 			return Kanto.sanko()
 		"halot":
 			return Kanto.halot()
+		"kivet":  # rannalta kerätyt kiuaskivet sinkkisangossa (kivet_game.gd): origo kahvassa kuten Kanto.sanko
+			var kanto := Node3D.new()
+			var sanko := Kiuaskivi.sanko(true)
+			sanko.position.y = -float(sanko.get_meta("kahva_y"))
+			kanto.add_child(sanko)
+			Kiuaskivi.sangon_kivet(sanko, 3, 3)
+			return kanto
 	var n := Node3D.new()
 	if kind == "kahvi":  # akseli origossa: otetaan sylinteriotteeseen (held_grip)
 		B.mesh(n, B.cyl(0.04, 0.035, 0.09, 10), Vector3(0, 0.045, 0), Color(0.95, 0.95, 0.92))

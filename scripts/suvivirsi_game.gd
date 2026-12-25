@@ -12,6 +12,7 @@ extends CanvasLayer
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Riemu := preload("res://scripts/riemu.gd")
@@ -193,8 +194,8 @@ func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, m: Material, segs :=
 
 
 func _kyltti(text: String, bg: Color, fg: Color, korkeus: float, reuna: Color) -> Node3D:
-	var pl := B.sign_plate(_stage, text, bg, fg, 0.3, 44, reuna)
-	pl.scale = Vector3.ONE * (korkeus / float(pl.get_meta("height")))
+	var pl := B.sign_plate(_stage, text, bg, fg, 0.3, 44, reuna, "antiikva", {"laji": 2, "ruuvit": 0.0, "kuluma": 0.2})
+	Kyltit.skaalaa(pl, korkeus / float(pl.get_meta("height")))
 	return pl
 
 

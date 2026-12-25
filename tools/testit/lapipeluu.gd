@@ -345,6 +345,39 @@ func _lauteet() -> void:
 			await _s(1.0)
 
 
+## Kiuaskivien keruu (kivet_game.gd), vaihto (kiuas_game.gd) tai seinän tervaus (terva_game.gd): 3D-peli mökin lapsena, pelin
+## omilla toiminnoilla loppuun.
+func _kivipeli(step: String) -> void:
+	var g: Node3D = null
+	for c in main.mokki.get_children():
+		if c.get_script() != null and c.get_script().resource_path.ends_with(step + "_game.gd"):
+			g = c
+	if g == null:
+		print("TESTI VIKA korjaus %s: peli ei auennut (vihje '%s')" % [step, main._hint.text])
+		await _kuva("korjaus_%s_ei" % step)
+		return
+	await _s(0.5)
+	await _kuva("korjaus_%s" % step)
+	var valmis := false
+	if step == "kivet":
+		valmis = await load("res://tools/testit/kivet_auto.gd").pelaa(g) >= 0
+	else:
+		valmis = await load("res://tools/testit/%s_auto.gd" % step).pelaa(g)
+	if not valmis:
+		print("TESTI VIKA korjaus %s: peli ei valmistunut" % step)
+	if is_instance_valid(g):
+		await _kuva("korjaus_%s_lopussa" % step)
+	for i in 600:  # peli sulkeutuu itse, kun työ on valmis
+		if not is_instance_valid(g) or g._done:
+			break
+		await process_frame
+	if is_instance_valid(g) and not g._done:
+		print("TESTI VIKA korjaus %s: peli jäi auki" % step)
+		g._quit()
+	await _s(1.0)
+	print("LP korjaus %s: kädessä '%s', kiuas %s" % [step, main._carry, main.mokki.kiuas])
+
+
 ## Savusaunan korjaus pelaten (sama tapa kuin main.gd saunakorjaus_pelaa): paikalle, E ja minipeli hiirellä.
 func _saunakorjaus() -> void:
 	var paikat := {"kivet": Mokki.KIVI_LOCAL, "kiuas": Mokki.KORJAUS_IN_LOCAL, "lauteet": Mokki.KORJAUS_IN_LOCAL,
@@ -360,6 +393,14 @@ func _saunakorjaus() -> void:
 			# vihje "Hävitä ampiaispesä ensin" neuvoo.
 			print("LP korjaus luukku: ampiaispesä ensin")
 			await _homma_avaa("ampiaiset")
+		if step == "kiuas" and main._carry != "kivet" and main.mokki.kiuas.size() != 6:
+			# Kivisanko jäi rantaan (yön yli tai kädet tyhjenivät välillä): pelaaja hakee sen ensin, kuten vihje neuvoo.
+			await _mene(Mokki.KIVI_LOCAL)
+			await _s(0.5)
+			print("LP korjaus kiuas: sanko rannasta, vihje '%s'" % main._hint.text)
+			await _paina("interact")
+			await _f(5)
+			print("LP korjaus kiuas: kädessä '%s'" % main._carry)
 		await _mene(paikat[step])
 		await _s(0.5)
 		print("LP korjaus %s: vihje '%s'" % [step, main._hint.text])
@@ -367,6 +408,9 @@ func _saunakorjaus() -> void:
 		await _f(5)
 		if step == "lauteet":
 			await _lauteet()
+			continue
+		if step in ["kivet", "kiuas", "terva"]:
+			await _kivipeli(step)
 			continue
 		var g: Node = _korjauspeli()
 		if g == null:
@@ -376,42 +420,6 @@ func _saunakorjaus() -> void:
 		await _s(0.5)
 		await _kuva("korjaus_%s" % step)
 		match step:
-			"kivet":
-				for st in g._stones.duplicate():
-					if st.good and is_instance_valid(g) and not g._done:
-						await _klikkaa(st.p)
-			"kiuas":
-				for sl in g._slots:
-					await _klikkaa((sl.rect as Rect2).get_center())
-					await _klikkaa((sl.rect as Rect2).get_center())
-				await _klikkaa(g._bag_rect(g._bag.find("pieni")).get_center())
-				for sl in g._slots:
-					if not is_instance_valid(g) or g._done:
-						break
-					var want := "iso" if sl.row == 0 else "pieni"
-					if g._held != want:
-						await _klikkaa(g._bag_rect(g._bag.find(want)).get_center())
-					await _klikkaa((sl.rect as Rect2).get_center())
-			"terva":
-				var w: Rect2 = g._wall()
-				var lh: float = w.size.y / g.TH
-				for row in g.TH * 2:  # toinen kierros paikkaa ohueksi jääneet kohdat (peitto 92 %)
-					if not is_instance_valid(g) or g._done:
-						break
-					var y: float = w.position.y + (row % g.TH + 0.5) * lh
-					var x: float = w.position.x + 2.0
-					await _nappain(Vector2(x, y), true)
-					while x < w.end.x - 2.0 and is_instance_valid(g) and not g._done:
-						await _hiiri(Vector2(x, y), MOUSE_BUTTON_MASK_LEFT)
-						x += 5.0  # ~300 px/s
-					await _nappain(Vector2(x, y), false)
-					await _f(2)
-					if is_instance_valid(g):
-						for dr in g._drips.duplicate():
-							await _klikkaa(dr.p + Vector2(0, 6), MOUSE_BUTTON_RIGHT)
-				if is_instance_valid(g):
-					for dr in g._drips.duplicate():
-						await _klikkaa(dr.p + Vector2(0, 6), MOUSE_BUTTON_RIGHT)
 			"luukku":
 				for i in 16:
 					await _paina("left" if i % 2 == 0 else "right")

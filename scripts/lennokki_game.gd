@@ -26,14 +26,14 @@ const B := preload("res://scripts/build.gd")
 
 ## Kaksi konetta joka kerralla: [korkeus maasta, etäisyys tykistä linjan keskellä, nopeus m/s, linjan vinous rad, lähtöviive s].
 ## Päivä valitsee linjat (siemen): eri korkeudet ja suunta eri päivinä.
-const LINJAT := [[[54.0, 98.0, 23.0, 0.06, 0.0], [66.0, 112.0, 24.0, 0.02, 2.6]],
-	[[68.0, 106.0, 25.0, -0.08, 0.0], [58.0, 96.0, 25.0, -0.08, 2.0]],
-	[[60.0, 100.0, 27.0, 0.1, 0.0], [78.0, 118.0, 26.0, 0.04, 3.0]],
-	[[74.0, 114.0, 28.0, -0.04, 0.0], [62.0, 102.0, 28.0, -0.1, 1.6]]]
+const LINJAT := [[[100.0, 96.0, 25.0, 0.06, 0.0], [116.0, 108.0, 26.0, 0.02, 2.6]],
+	[[118.0, 104.0, 27.0, -0.08, 0.0], [104.0, 94.0, 27.0, -0.08, 2.0]],
+	[[108.0, 98.0, 29.0, 0.1, 0.0], [130.0, 112.0, 28.0, 0.04, 3.0]],
+	[[126.0, 110.0, 30.0, -0.04, 0.0], [110.0, 98.0, 30.0, -0.1, 1.6]]]
 const LINJA := 215.0  # m: linjan puolikas (näkyviin ja pois)
 const AMMUKSIA := 14
 const LATAUS := 0.75  # s laukausten väli
-const LAHTO := 125.0  # m/s
+const LAHTO := 150.0  # m/s
 const PUTOAMA := 9.8
 const TUHO_R := 6.0  # m räjähdyksestä lennokkiin: kone hajoaa
 const VAURIO_R := 12.0  # m: vaurio (toinen vaurio pudottaa)
@@ -42,8 +42,8 @@ const ITSETUHO := 1.9  # s: ohi mennyt ammus räjähtää taivaalla
 const AANI := 343.0
 const FOV := 50.0
 const KULMA_MAX := 1.15  # rad kierto kummallekin puolelle
-const NOUSU := Vector2(0.0, 1.2)
-const KOKO := 2.2  # lennokin mittakaava pelissä (näkyy 130 m:n päästä)
+const NOUSU := Vector2(0.0, 1.3)
+const KOKO := 2.6  # lennokin mittakaava pelissä (näkyy 170 m:n päästä)
 const ISANTA := Vector3(3.35, 0, -1.3)  # tykin kehyksessä kierron mukana: ruudun oikeassa reunassa, ei tähtäyksen edessä
 const RAKKARIT := [
 	{"shirt": Color(0.95, 0.75, 0.1), "pants": Color(0.2, 0.25, 0.4), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
@@ -53,7 +53,7 @@ const RAKKARIT := [
 const HARMI := ["Ei! Kolme kuukautta liimattu!", "Se oli uus servo!", "Siipi! Siipi irtos!", "Vetäkää ylös! Ei oo siipeä!",
 	"Tästä tulee kerhossa kokous!", "Kuka siellä ampuu?!", "Utajärvellä ei ikinä tehä näin!"]
 const KEHU := ["Osu! Siipi lähti!", "Siinä se tullee, nokka eellä!", "Alas tuli! Isävainaa ois tykänny.",
-	"Pellolle meni! Nyt on kaskettu.", "Hä hä! Ei pörise enää."]
+	"Pellolle meni! Nyt on kaskettu.", "Hä hä! Ei suhise enää."]
 
 var tykki: Dictionary  # kaisua_lennokit.gd antaa pihan tykin (tyhjä = oma)
 var ground := Callable()
@@ -71,6 +71,7 @@ var _me: Node3D
 var _isanta: Node3D
 var _kupla: Label3D
 var _kupla_t := 0.0
+var _puhe := ""
 var _rakkarit: Array = []  # [hahmo, kupla]
 var _rk_t := 0.0
 var _rk_jono: Array = []  # [hetki, rakkari, repliikki]: vastaus vasta isännän repliikin jälkeen (kuplat eivät mene päällekkäin)
@@ -576,6 +577,7 @@ func _aanet_tick() -> void:
 
 func _sano(t: String, s: float) -> void:
 	_kupla.text = "Isäntä: " + t
+	_puhe = "Isäntä: " + t
 	_kupla_t = s
 
 
@@ -613,10 +615,10 @@ func _uusi(l: Array, i: int) -> void:
 
 
 func _kone_aani(n: Node3D, i: int) -> AudioStreamPlayer3D:
-	var a: AudioStreamPlayer3D = Sfx.loop_on(n, "leikkuri", 4.0)
-	a.pitch_scale = 1.45 + 0.1 * i
-	a.unit_size = 36.0
-	a.max_distance = 500.0
+	var a: AudioStreamPlayer3D = Sfx.loop_on(n, "suihku", 3.0)
+	a.pitch_scale = 1.0 + 0.06 * i
+	a.unit_size = 48.0
+	a.max_distance = 650.0
 	return a
 
 
@@ -677,7 +679,7 @@ func _putoa(k: Dictionary, delta: float) -> void:
 	var suunta: Vector3 = (k.akseli as Vector3).slerp(v.normalized(), smoothstep(0.0, 1.6, a)).normalized()
 	var b := Basis.looking_at(suunta, Vector3.UP if absf(suunta.y) < 0.98 else Vector3.RIGHT)
 	r.basis = (b * Basis(Vector3.FORWARD, k.kiert) * Basis(Vector3.RIGHT, sin(a * 5.0) * 0.12)).scaled(Vector3.ONE * KOKO)
-	k.aani.pitch_scale = clampf(1.5 + a * 0.32, 0.4, 2.6)
+	k.aani.pitch_scale = clampf(1.0 + a * 0.16, 0.4, 1.9)
 	if k.paikka.y <= _gy(k.paikka.x, k.paikka.z) + 0.8:
 		_maahan(k)
 
@@ -768,7 +770,7 @@ func _loppu() -> void:
 			_rk_jono = [[_t + 3.4, 0, "Me tullaan vielä takasin!"]]
 	else:
 		Sfx.palaute("havio" if pudotetut == 0 else "virhe")
-		_sano("Voi hyvänen aika, ne mennee Vaalaan kiusaamaan!", 6.0)
+		_sano("Voi hyvänen aika, ne vie ne lehtiset Vaalaan!", 6.0)
 	get_tree().create_timer(7.0).timeout.connect(func() -> void:
 		if is_inside_tree():
 			_lopeta(false))
@@ -790,6 +792,22 @@ func _lopeta(quit: bool) -> void:
 
 
 # --- Käyttöliittymä --------------------------------------------------------------------------------------------------
+
+## Isäntä jää kuvan alle, kun tähdätään korkealle: silloin repliikki näkyy laatikossa oikeassa alakulmassa, nokka häneen päin.
+func _puhe_ruutuun(ci: Control, s: Vector2, f: Font) -> void:
+	var p := _kupla.global_position
+	var c := _cam.unproject_position(p) * s / Vector2(get_viewport().get_visible_rect().size)
+	var kuvassa := not _cam.is_position_behind(p) and Rect2(150.0, 90.0, s.x - 300.0, s.y - 175.0).has_point(c)
+	_kupla.visible = kuvassa
+	if kuvassa or _kupla_t <= 0.0:
+		return
+	var w := f.get_string_size(_puhe, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 44.0
+	var r := Rect2(s.x - w - 30.0, s.y - 122.0, w, 46.0)
+	var x := r.end.x - 60.0
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 12, r.end.y - 2), Vector2(x + 12, r.end.y - 2), Vector2(x + 10, r.end.y + 20)]), Color(0.98, 0.94, 0.82, 0.96))
+	MG.box(ci, r, Color(0.98, 0.94, 0.82, 0.96), 10, 4, Color(0.35, 0.25, 0.15), 2)
+	ci.draw_string(f, r.position + Vector2(0, 30), _puhe, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(0.2, 0.14, 0.08))
+
 
 ## Kuvan ulkopuolella lentävät koneet: nuoli ruudun reunassa.
 func _reunanuolet(ci: Control, s: Vector2) -> void:
@@ -827,12 +845,13 @@ func _draw_hud() -> void:
 		ci.draw_string(f, r.position + Vector2(0, 78), "Torjunta: %s" % a if a != "" else "Lennokit pääsi Vaalaan.", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(0.35, 0.22, 0.1))
 		ci.draw_string(f, r.position + Vector2(0, 106), ("Ammuksia jäi %d" % _jaljella) if pudotetut >= yht else ("Vaalan keskustaan pääsi %d" % (yht - pudotetut)), HORIZONTAL_ALIGNMENT_CENTER, w, 16, Color(0.4, 0.32, 0.22))
 		return
-	# Tähtäin: ammuksen paikka 120 m:n päässä (kaari mukana); rengas näyttää latauksen.
+	# Tähtäin: ammuksen paikka 155 m:n päässä (kaari mukana); rengas näyttää latauksen.
+	_puhe_ruutuun(ci, s, f)
 	if not _seuraa.is_empty():
 		return
 	_reunanuolet(ci, s)
-	var lentoaika := 120.0 / LAHTO
-	var kohta := to_global(suu() + _suunta() * 120.0 + Vector3.DOWN * 0.5 * PUTOAMA * lentoaika * lentoaika)
+	var lentoaika := 155.0 / LAHTO
+	var kohta := to_global(suu() + _suunta() * 155.0 + Vector3.DOWN * 0.5 * PUTOAMA * lentoaika * lentoaika)
 	if not _cam.is_position_behind(kohta):
 		var c := _cam.unproject_position(kohta) * s / Vector2(get_viewport().get_visible_rect().size)
 		var vari := Color(1, 1, 1, 0.9) if _lataus <= 0.0 else Color(1.0, 0.7, 0.25, 0.9)
