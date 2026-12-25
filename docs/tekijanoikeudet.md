@@ -191,7 +191,8 @@ Riistaeläimet (`riista.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commons
 Auton malli (`vehicles.gd horizon`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 "1983 Talbot Horizon GLS 1.4 Front" ja "Rear", "Talbot Horizon Lahti" ja "Lahti3" sekä "Talbot Horizon profile
 Chamartin" (luokka Category:Talbot Horizon). Talbot ja Horizon ovat valmistajan nimiä: pelissä ne näkyvät vain auton
-takaluukun teksteinä. Pihan aineisto: Maanmittauslaitoksen maastotietokanta, laserkeilaus 2011 ja 2022, ortokuva 2010
+takaluukun teksteinä. Moottoritila (`horizon_moottori.gd`) on mallinnettu itse kuvista, joita ei ole pelissä (lähteet:
+[minipelien-grafiikka.md](minipelien-grafiikka.md#talbot-horizonin-korjaus-2026-12-25)); akkujen merkki on keksitty. Pihan aineisto: Maanmittauslaitoksen maastotietokanta, laserkeilaus 2011 ja 2022, ortokuva 2010
 sekä peruskartta 1980 ja maastokartta 1996 (CC BY 4.0) ja OpenStreetMap (ODbL), ks. `tools/kartta/LUEMINUT.md`.
 
 ## Ketjujen ja yritysten merkit (`scripts/ketjumerkit.gd`, `kyltit.gd kk_market`)
