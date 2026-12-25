@@ -50,7 +50,7 @@ kuvat kunnossa, 2026-12-01).
 
 **Istumajärjestelmä (päätös 2026-12-01, entiset V-50 ja V-51):** `Seat`/`Contact`/`Pose.sit` jätetään koodiin: mikään pelin istumapaikka ei käytä `Pose.sit`:iä (istujat käyttävät `Pose.seat`:ia), mutta `Contact.foot_basis` ja `Seat.of` ovat jalkojen asettelun (`Pose.feet_to_floor`) käytössä, joten poisto ei kannata. Poistettujen vanhojen asennot-testien (`h`, `lapimenot`) ominaisuudet (junan riisunta, vanhan kartan istumapaikat) on poistettu pelistä; istujien läpimenot kattavat `asennot c` ja `f`.
 
-`tools/testit/aja.sh scene saunakorjaus_pelaa --nopea`: savusaunan korjaus pelattuna alusta loppuun (kivet, kiuas, lauteet, terva, luukku) oikeilla näppäimillä. Kävelijä hakee reitin törmäysmuodoista; kun se juuttuu puuhun tai seinään, se tulostaa esteen (`KORJAUS …: este`), merkitsee kohdan tukkoon ja kiertää (enintään 6 kertaa).
+`tools/testit/aja.sh scene saunakorjaus_pelaa --nopea`: savusaunan korjaus pelattuna alusta loppuun (kivet, kiuas, lauteet, terva, luukku) oikeilla näppäimillä. Lauteet ovat 3D-peli saunan sisällä: ne pelaa `tools/testit/laituri_auto.gd` pelin omilla toiminnoilla (tähtäys, vääntö, uusi lankku, napautus ja täydet iskut; kuvat `lauteet_*`), ja sama apuri pelaa ne läpipeluussa (`lapipeluu.gd _lauteet`). Kävelijä hakee reitin törmäysmuodoista; kun se juuttuu puuhun tai seinään, se tulostaa esteen (`KORJAUS …: este`), merkitsee kohdan tukkoon ja kiertää (enintään 6 kertaa).
 
 `tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
 
@@ -73,6 +73,12 @@ Videon kuvanopeus: `AJO_KUVANOPEUS=60` (`aja.sh --video`, oletus 30). Liikkeen s
 `tools/testit/aja.sh tscn tools/testit/kyyti_kuvat.tscn [--osa=hevonen|tie|esteet|kaato]`: Keisarin kyydin hevonen joka suunnasta ja ravin vaiheissa (`hevonen.gd`), tie kohdittain, purot, kura, niitty ja ranta (`keisarin_maisema.gd`), esteet läheltä ja kiesien kallistuminen ja kaatuminen, ilman pelimaailmaa.
 `tools/testit/aja.sh tscn tools/testit/riista_kuvat.tscn [--laji=metso]`: metsästyksen eläimet joka tilassa ja jalkojen korkeus maasta (`docs/riista.md`).
 
+`tools/testit/aja.sh tscn tools/testit/lauteet_peli.tscn [-- --osa=kadet]`: savusaunan lauteiden lankut (`lauteet_game.gd`) ilman koko peliä. Testi perii
+laiturin testin (`laituri_peli.gd`) ja vaihtaa paikan: oikea savusauna (`mokki.gd _build_savusauna`) omassa huoneessaan, Santtu ovella. Samat säännöt ja
+mittaukset kuin laiturilla, lisäksi saunan sisäkuvat ennen ja jälkeen (`lg_s_a_*`, `lg_s_b_*`) ja läpimenotarkistus (`Asento.solids`) aina, kun
+kädet näkyvät. `--osa=kadet`: käsien tarkkuus työkaluissa ja kuvat viidestä suunnasta sekä naulakäden irrotuksen välivaiheet (`lg_k_irti_*`).
+`NIVEL_LOKI=1`: testi tulostaa `LG asento <nimi>` … `LG asento loppu` jokaisen mitatun asennon ympärille, joten näiden välissä olevat
+NIVELRAJA-rivit kuuluvat pysyvään asentoon ja muut asentojen väliseen siirtymään.
 `tools/testit/aja.sh tscn tools/testit/laituri_peli.tscn`: laiturin korjaus (`laituri_game.gd`) ilman koko peliä, noin minuutti: vääntö, uusi
 lauta, magneetti, napautus, peukalo, täydet iskut, pelkkä naputtelu, vino naula, puuska ja lyöntipinnan osuma kantaan; 12 kuvaa. Rivit `LG OK`.
 Osa `--osa=kadet` (n. 40 s) mittaa pelaajan hahmon otteet naulasta, vasarasta ja sorkkaraudasta (siirtymä alle 3 mm, kierto alle 5°, sormenpäiden
@@ -136,6 +142,12 @@ muodot, kaarto, juoksu, poistuminen). Osat ovat toisistaan riippumattomia: aja n
 OpenGL-piirrolla, jota selainversio käyttää (ajetaan aina, kun hahmojen varjostimiin tai verkon kanaviin kosketaan; muut testit
 piirtävät Vulkanilla eivätkä näe eroa). OpenGL lukee kanavista `CUSTOM0–3` oikein vain liukulukumuodot (`R_FLOAT`–`RGBA_FLOAT`):
 tavumuodosta (`RGBA8_UNORM`) saa vain r:n, puolitarkasta (`RGBA_HALF`) vain x:n ja y:n, ja puuttuva alfa on 1 (Vulkanilla 0).
+
+**Värit varjostimessa:** Vulkan ottaa `ALBEDO`n ja `EMISSION`in lineaarisina, OpenGL (selain) sRGB:nä. `source_color`-uniformit ja
+`vertex_color_is_srgb` muuntuvat itsestään. Varjostimessa laskettu tai pisteväristä luettu väri muunnetaan itse, mutta vain Vulkanilla:
+`ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));`. Pelkkä `pow` tekee pinnasta selaimessa lähes mustan (arvo 84 näkyi arvona 25).
+Uuden varjostimen huone kuvataan myös OpenGL:llä: `godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --fixed-fps 60
+tools/testit/sisatilat_kuvat.tscn -- <kansio> --vain=<huone>`.
 
 `tools/testit/aja.sh tscn tools/testit/kankaat_kuvat.tscn [--vain=tuulipuku|raita|flanelli|kaulus]`: kankaan kuosi seisten, istuen, kyykyssä ja kävellen (raidat ja ruudut pysyvät samassa kohdassa kangasta, `scripts/kangas_lepo.gd`) ja pikeen kauluksen raidat läheltä.
 
@@ -2175,6 +2187,14 @@ ponnistukset, arkit, tukos), suihkun lähtöpaikan, jalat rinnakkain, peniksen k
 `scene vessakuvat`: sama peli oikeilla paikoillaan (mökin pesuhuone ja pihan huussi), kuvat `kuva_<paikka>_<tila>.png`.
 `scene mokkivessa`: pöntön käyttö mökin sisällä käyttöliittymän kautta. `--video scene vessavideo -- --paikka=mokki|huussi`:
 video, jossa ykkönen ja kakkonen pelataan peräkkäin.
+`tscn tools/testit/ronttonen.tscn [-- --osa=keittio,uuni,peli,hiiri,huono]`: rönttösten leivonta (`ronttonen_game.gd`)
+oikeassa mökin sisätilassa ilman koko peliä. `keittio` kuvaa tason ja uunin, `uuni` luukun sulkemisen ja avaamisen eri
+kulmilla (käsi kahvalla: ranteen etäisyys otekohdasta), `peli` pelaa botilla koko erän ja kuvaa joka vaiheen pelin
+kameralla sekä kädet sivuilta ja ylhäältä, `hiiri` syöttää oikeaa hiiren liikettä (kaulinta, repeämä, keskeytys) ja
+`huono` tarkistaa, että huolimaton botti saa selvästi heikomman laadun. Tarkistaa läpimenot (`Asento.solids`), käden
+osumisen IK-kohteeseen (yli 25 mm = vika), kuoren koon ruudulla ja palautuksen (kamera, luukku, hiiri). `NIVEL_LOKI=1`
+tulostaa vaiheittain rajatut nivelet ja saman asennon kulmat ilman rajausta.
+`scene ronttonen`: sama peli käyttöliittymän kautta mökin tasolta (vihje, [E], tulosviesti, palautus); `--video` kelpaa.
 `tscn tools/testit/minipelit_pihatyot.tscn [--peli=halko,saha,ranni,ampiaiset]`: pihatöiden osumat, huti ja kiinni jäänyt kirves
 ilman mökkiä; kuvista näkyvät lastut, puru, lehdet ja pesän palat (`mokkihommat` kuvaa vain alkutilanteet).
 `tscn tools/testit/riemu.tscn`: juhlinnan tasot 1–3 (`riemu.gd`) seisovalla, istuvalla ja lapsella edestä, sivusta ja läheltä;

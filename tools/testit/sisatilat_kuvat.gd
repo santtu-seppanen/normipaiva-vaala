@@ -11,6 +11,9 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Ruutu := preload("res://tools/testit/ruutu.gd")
 const CAM_OFFSET := Vector3(0, 10, 5.5)  # player_walker.gd
+## Huoneet ovat pelissä 16–28 km:n päässä origosta (main.gd *_INT_POS), jossa sijainti pyöristyy 2 mm:iin: alle 5 mm:n kerrokset voivat jäädä
+## toistensa taakse. Kuvataan siksi samalla etäisyydellä. --origo: samat kuvat origossa; kuvien ero näyttää liian ohuet kerrokset.
+const PELIPAIKKA := Vector3(-20000, 0, 20000)
 ## Paikka -> [skripti, puolikas (x, z), asetukset ennen puuhun lisäämistä]. Puolikas = kuvattavan alueen koko.
 const PAIKAT := {
 	"kiertotie": ["kamppa_interior", Vector2(3.0, 2.6), {"variant": "kiertotie"}],
@@ -18,11 +21,13 @@ const PAIKAT := {
 	"siitari": ["siitari_interior", Vector2(8.0, 5.5), {}],
 	"hotelli": ["siitari_interior", Vector2(9.0, 6.0), {}, Vector3(0, 0, -30)],  # Siitarin hotelli samassa taskussa
 	"apteekki": ["apteekki_interior", Vector2(6.0, 4.5), {}],
-	"urheilutalo": ["urheilutalo_interior", Vector2(8.0, 6.0), {}],
+	"urheilutalo": ["urheilutalo_interior", Vector2(13.0, 8.5), {}],
 	"asema": ["station_interior", Vector2(7.0, 4.5), {}],
 	"kauppa": ["shop_interior", Vector2(12.0, 9.0), {"vaala": true}],
 	"taneli": ["taneli_interior", Vector2(8.0, 5.0), {}],
+	"takasali": ["taneli_interior", Vector2(7.0, 4.5), {}, Vector3(30, 0, 0)],  # Tanelin karaokepuoli samassa taskussa
 	"kirjasto": ["kirjasto_interior", Vector2(10.0, 6.5), {}],
+	"atkluokka": ["kirjasto_interior", Vector2(4.5, 3.2), {}, Vector3(0, 0, -30)],  # kirjaston ATK-luokka samassa taskussa
 	"taidemuseo": ["taidemuseo_interior", Vector2(8.0, 5.0), {}],
 	"valjus": ["hotelli_valjus_interior", Vector2(9.0, 5.5), {}],
 	"linja": ["linja_autoasema_interior", Vector2(9.0, 5.5), {}],
@@ -38,6 +43,136 @@ const PAIKAT := {
 
 ## Omat lähikuvat [mistä, mihin] paikoille, joissa kalusteet peittäisivät oletuskameran (--lahi).
 const LAHIKUVAT := {
+	"kirjasto": [[Vector3(-4.6, 1.9, 4.2), Vector3(-3.0, 1.0, 1.4)], [Vector3(-3.4, 1.9, -0.6), Vector3(-3.3, 1.0, 1.6)], [Vector3(-6.6, 1.7, -1.4), Vector3(-9.8, 1.1, -2.2)],
+		[Vector3(1.6, 1.6, 0.95), Vector3(3.2, 1.1, -0.4)], [Vector3(-0.6, 1.5, -4.6), Vector3(-6.4, 0.9, -5.9)], [Vector3(-7.2, 1.7, -3.9), Vector3(-10.0, 0.9, -5.2)], [Vector3(6.6, 1.6, -4.2), Vector3(6.6, 1.1, -6.4)],
+		[Vector3(7.2, 1.7, -2.0), Vector3(9.8, 0.8, -3.7)], [Vector3(2.6, 1.9, 6.3), Vector3(3.4, 0.4, 4.4)], [Vector3(7.0, 1.5, 6.1), Vector3(8.4, 0.7, 4.2)], [Vector3(5.7, 1.45, -5.65), Vector3(5.6, 1.33, -6.3)]],
+	"atkluokka": [[Vector3(0.0, 1.7, 0.2), Vector3(0.2, 1.4, -3.0)], [Vector3(1.5, 1.35, 1.2), Vector3(0.7, 0.95, 0.0)], [Vector3(-1.9, 1.6, -0.9), Vector3(-4.3, 1.0, -1.5)], [Vector3(-3.4, 1.8, 2.8), Vector3(0.0, 0.8, 0.0)]],
+	"taneli": [
+		[Vector3(0.4, 1.8, -1.6), Vector3(0.2, 1.2, -5.0)],  # tiski
+		[Vector3(-3.4, 1.8, -5.0), Vector3(1.5, 1.1, -3.4)],  # tiskin takaa
+		[Vector3(-5.2, 1.7, -2.4), Vector3(-8.2, 1.3, -4.6)],  # lasikaappi
+		[Vector3(-5.4, 1.7, 2.6), Vector3(-9.0, 1.4, 4.4)],  # ulko-ovi
+		[Vector3(-0.4, 1.8, 4.6), Vector3(-2.0, 0.8, 1.8)],  # visapöytä
+		[Vector3(3.0, 1.7, 3.4), Vector3(4.8, 0.8, 1.2)],  # kädenväännön pöytä
+		[Vector3(4.9, 1.7, -0.6), Vector3(8.8, 1.5, -2.6)],  # oikea seinä
+		[Vector3(-4.4, 1.7, 0.2), Vector3(-8.9, 1.6, -0.8)],  # vasen seinä
+	],
+	"takasali": [
+		[Vector3(-1.8, 1.7, 0.6), Vector3(-6.4, 1.3, 2.8)],  # lava
+		[Vector3(-0.8, 1.7, -0.8), Vector3(1.5, 1.2, -4.0)],  # tiski
+		[Vector3(3.6, 1.7, -0.8), Vector3(6.9, 1.6, 0.4)],  # oikea seinä
+		[Vector3(4.6, 1.7, 3.2), Vector3(2.2, 0.8, 1.0)],  # pöytä
+	],
+	"domino": [
+		[Vector3(0.2, 1.7, -1.2), Vector3(-0.2, 1.3, -4.4)],  # tiski
+		[Vector3(-3.0, 1.8, -4.2), Vector3(1.2, 1.0, -2.0)],  # tiskin takaa
+		[Vector3(-4.8, 1.6, -0.6), Vector3(-7.3, 1.1, -1.8)],  # jukeboksi
+		[Vector3(-4.4, 1.6, 0.6), Vector3(-7.4, 1.4, 1.6)],  # ikkuna ja penkki
+		[Vector3(4.6, 1.6, 0.6), Vector3(7.4, 1.5, -1.0)],  # pajatso ja tikkataulu
+		[Vector3(4.6, 1.6, -1.8), Vector3(6.6, 1.2, -4.5)],  # vessan ovi
+	],
+	"marilyn": [
+		[Vector3(0.2, 1.7, -1.2), Vector3(-0.2, 1.3, -4.4)],  # tiski
+		[Vector3(-4.2, 1.7, -0.9), Vector3(-6.9, 1.2, -2.5)],  # DJ
+		[Vector3(-3.6, 1.6, 1.4), Vector3(-7.4, 1.6, 1.4)],  # ikkunat
+		[Vector3(2.6, 1.6, 1.2), Vector3(4.8, 0.8, -0.7)],  # sohva
+		[Vector3(4.4, 1.7, 0.6), Vector3(7.4, 1.4, 1.6)],  # narikka
+	],
+	"kymppi": [
+		[Vector3(0.2, 1.7, -1.2), Vector3(-0.2, 1.3, -4.4)],  # tiski
+		[Vector3(3.2, 1.7, -1.4), Vector3(4.6, 2.1, -4.4)],  # telkkari
+		[Vector3(4.4, 1.6, -0.6), Vector3(7.4, 1.5, -2.6)],  # ikkuna ja pajatso
+		[Vector3(4.2, 1.6, 2.6), Vector3(7.4, 1.4, 1.6)],  # ikkuna ja naulakko
+		[Vector3(-3.6, 1.6, 2.8), Vector3(-7.2, 1.0, 1.4)],  # seinäpenkki
+		[Vector3(-1.2, 1.7, 2.6), Vector3(-2.6, 0.8, 0.2)],  # kantapöytä
+	],
+	"titty": [
+		[Vector3(0.2, 1.7, -1.2), Vector3(-0.2, 1.3, -4.4)],  # tiski
+		[Vector3(4.2, 1.6, 2.6), Vector3(6.6, 0.8, 0.9)],  # pöytä seinällä
+		[Vector3(2.6, 1.7, 3.8), Vector3(0.8, 0.8, 1.6)],  # porukan pöytä
+	],
+	"taidemuseo": [
+		[Vector3(-0.4, 1.7, -2.2), Vector3(0.0, 1.6, -6.0)],  # pääseinän taulut
+		[Vector3(-4.0, 1.7, -3.2), Vector3(-6.0, 1.1, -5.2)],  # pronssiveistos
+		[Vector3(3.8, 1.7, -3.4), Vector3(5.6, 1.2, -5.2)],  # kipsiveistos ja piirturi
+		[Vector3(-3.6, 1.7, -0.2), Vector3(-7.0, 1.4, -0.4)],  # sivuseinän taulut ja ikkunat
+		[Vector3(-3.3, 1.8, 5.6), Vector3(-3.6, 0.95, 3.9)],  # tiskin takaa
+		[Vector3(-4.0, 1.7, 2.2), Vector3(-6.2, 1.2, 4.2)],  # korttiteline ja aulan seinä
+		[Vector3(0.7, 1.55, 4.5), Vector3(0.6, 0.8, 3.3)],  # avajaiskahvit
+		[Vector3(3.2, 1.7, -0.3), Vector3(6.4, 1.1, -1.4)],  # putka
+		[Vector3(5.3, 1.6, 0.0), Vector3(6.6, 0.8, -1.6)],  # putkan penkki
+		[Vector3(4.4, 1.6, 2.9), Vector3(7.0, 1.5, 2.6)],  # oikean seinän taulut
+	],
+	"sisu": [
+		[Vector3(5.6, 1.75, 0.0), Vector3(-6.0, 2.4, 0.0)],  # sali takaa kankaalle
+		[Vector3(-3.0, 1.7, 0.9), Vector3(-6.6, 1.6, 3.6)],  # lava, kaiutin ja sivuverho
+		[Vector3(0.0, 1.5, 0.0), Vector3(1.6, 0.5, 2.4)],  # riviistuimet läheltä
+		[Vector3(1.2, 1.7, 0.2), Vector3(-2.2, 2.2, -6.9)],  # ikkunat, vitriinit ja pilasterit
+		[Vector3(0.5, 1.7, 4.4), Vector3(0.4, 0.9, 6.3)],  # lipputiski
+		[Vector3(1.0, 1.75, 6.75), Vector3(0.2, 0.95, 6.0)],  # lipputiskin takaa
+		[Vector3(0.5, 1.7, -4.6), Vector3(0.6, 1.2, -6.8)],  # kahvio
+		[Vector3(0.9, 1.45, -5.5), Vector3(0.75, 1.1, -6.4)],  # kahvion tiski läheltä
+		[Vector3(3.6, 1.7, 1.4), Vector3(6.4, 1.6, 1.5)],  # narikka ja ovi
+		[Vector3(3.8, 1.7, -2.2), Vector3(6.4, 1.8, -2.4)],  # julisteet parven alla
+		[Vector3(1.0, 2.0, -3.4), Vector3(4.4, 1.6, -6.6)],  # portaat
+		[Vector3(1.5, 3.4, 3.2), Vector3(7.2, 3.4, 0.6)],  # parvi ja koppi salista
+		[Vector3(7.0, 4.75, 5.8), Vector3(7.8, 3.4, 3.0)],  # parven istuimet
+		[Vector3(8.6, 4.75, 0.1), Vector3(7.6, 4.2, 1.2)],  # projektori A
+		[Vector3(8.65, 4.6, 0.6), Vector3(7.4, 4.3, -0.9)],  # projektori B ja kytkimet
+	],
+	"kalevala": [
+		[Vector3(0.0, 1.8, 6.2), Vector3(0.0, 1.8, -6.0)],  # sali takaa kankaalle
+		[Vector3(2.6, 1.7, -3.2), Vector3(6.6, 0.9, -5.0)],  # piano ja sivuverho
+		[Vector3(0.0, 1.5, 0.8), Vector3(1.8, 0.4, -0.6)],  # tuolit läheltä
+		[Vector3(1.25, 1.65, 3.0), Vector3(0.0, 1.15, 3.4)],  # projektori filmin puolelta
+		[Vector3(-1.2, 1.7, 4.4), Vector3(0.0, 1.2, 3.4)],  # projektori takaa
+		[Vector3(1.0, 1.0, 4.4), Vector3(0.0, 0.4, 3.4)],  # kärryn alahylly
+		[Vector3(-4.6, 1.7, 6.6), Vector3(-5.2, 0.8, 5.3)],  # lippupöytä
+		[Vector3(-5.9, 1.4, 4.7), Vector3(-5.2, 0.85, 5.35)],  # lippupöydän tavarat
+		[Vector3(-4.4, 1.7, 3.4), Vector3(-7.9, 1.5, 4.6)],  # julisteet
+		[Vector3(-4.8, 1.7, 0.6), Vector3(-7.9, 1.6, 1.6)],  # ilmoitustaulu ja naulakot
+		[Vector3(4.4, 1.7, 2.0), Vector3(7.9, 1.4, 3.6)],  # käytävän ovi
+	],
+	"bandi": [
+		[Vector3(0.6, 1.7, 1.0), Vector3(0.0, 0.8, -2.2)],  # rummut
+		[Vector3(1.5, 1.6, -1.5), Vector3(0.2, 0.8, -2.5)],  # rummut sivulta
+		[Vector3(-0.4, 1.7, 0.4), Vector3(-2.6, 0.7, -2.8)],  # vahvistimet
+		[Vector3(-1.2, 1.7, 2.4), Vector3(-3.4, 0.6, 0.6)],  # sohva
+		[Vector3(2.2, 1.7, 1.6), Vector3(4.4, 1.4, 1.6)],  # varauslista
+		[Vector3(2.0, 1.7, -0.6), Vector3(4.2, 1.0, -2.4)],  # mikserihylly
+		[Vector3(-1.4, 1.6, 1.1), Vector3(-0.7, 1.1, -0.9)],  # soittajat edestä
+		[Vector3(1.6, 1.7, 0.6), Vector3(3.3, 1.2, 3.4)],  # ovi
+		[Vector3(-3.0, 1.05, 1.85), Vector3(-3.6, 0.62, 1.45)],  # rumpalin kipsi
+	],
+	"valjus": [
+		[Vector3(-4.0, 1.75, -1.7), Vector3(-4.0, 1.5, -5.0)],  # vastaanotto ja avaintaulu
+		[Vector3(-2.7, 1.6, -2.9), Vector3(-4.0, 1.1, -3.9)],  # tiskin tavarat
+		[Vector3(-3.6, 1.8, -2.9), Vector3(-6.4, 0.4, 0.4)],  # sohvaryhmä
+		[Vector3(-6.4, 1.6, -2.6), Vector3(-8.2, 0.7, -4.7)],  # matkatavarakärry
+		[Vector3(-5.6, 1.7, 2.8), Vector3(-8.9, 1.3, 1.6)],  # ikkuna, naulakko ja sateenvarjot
+		[Vector3(-0.6, 1.7, -1.4), Vector3(2.4, 1.3, -1.6)],  # puhelin ja senkki
+		[Vector3(-0.3, 1.7, 2.6), Vector3(2.5, 1.4, 1.6)],  # oviaukko huoneeseen
+		[Vector3(5.6, 1.8, -1.2), Vector3(6.1, 0.6, -4.9)],  # vuode
+		[Vector3(6.4, 1.5, -3.1), Vector3(7.4, 0.8, -5.2)],  # yöpöytä
+		[Vector3(5.2, 1.7, -2.9), Vector3(3.2, 1.0, -4.6)],  # vaatekaappi
+		[Vector3(5.0, 1.5, -1.2), Vector3(2.7, 0.8, -1.4)],  # televisio
+		[Vector3(6.6, 1.7, -0.3), Vector3(8.8, 1.1, -0.9)],  # kirjoituspöytä
+		[Vector3(5.6, 1.7, 2.6), Vector3(8.4, 0.6, 4.4)],  # lukunurkka
+	],
+	"linja": [
+		[Vector3(0.0, 1.7, -2.0), Vector3(0.0, 1.5, -5.0)],  # Matkahuollon tiski
+		[Vector3(-1.2, 1.75, -4.75), Vector3(0.4, 1.0, -4.2)],  # tiskin takaa
+		[Vector3(5.6, 1.7, -2.6), Vector3(5.6, 1.9, -5.3)],  # lähtevien taulu
+		[Vector3(-5.6, 1.7, -1.4), Vector3(-7.6, 1.3, -1.7)],  # kioski
+		[Vector3(-6.7, 1.6, -0.6), Vector3(-7.5, 1.05, -1.4)],  # kioskin tiski läheltä
+		[Vector3(-6.6, 1.7, 0.2), Vector3(-8.6, 0.6, 0.8)],  # jäätelöarkku
+		[Vector3(-6.0, 1.7, 3.6), Vector3(-8.8, 1.1, 3.4)],  # passikuvat
+		[Vector3(1.0, 1.7, 2.6), Vector3(-0.8, 0.5, 0.2)],  # tuolirivi ja mummo
+		[Vector3(0.8, 1.7, -2.6), Vector3(2.4, 0.5, -0.4)],  # tuolirivi ja varusmies
+		[Vector3(6.4, 1.7, -2.9), Vector3(8.6, 1.1, -3.0)],  # lokerot
+		[Vector3(6.4, 1.7, 2.2), Vector3(8.8, 1.3, 2.8)],  # WC, puhelimet ja vaaka
+		[Vector3(-4.6, 1.7, -3.2), Vector3(-5.2, 1.7, -5.3)],  # ilmoitustaulu
+	],
 	"siitari": [
 		[Vector3(-1.6, 1.7, -1.2), Vector3(-4.6, 1.2, -4.6)],  # tiski
 		[Vector3(-5.6, 1.75, -4.75), Vector3(-3.4, 1.1, -2.4)],  # tiskin takaa saliin
@@ -61,17 +196,27 @@ const LAHIKUVAT := {
 		[Vector3(-4.4, 1.5, 1.8), Vector3(-2.2, 0.1, 3.6)],  # ovi ja kitara lattialla
 		[Vector3(-3.6, 1.4, -2.6), Vector3(-2.2, 0.4, -4.6)],  # telkkari
 	],
+	"urheilutalo": [
+		[Vector3(-6.2, 2.1, -5.2), Vector3(-6.2, 1.0, -7.3)],  # DJ-pöytä
+		[Vector3(-8.6, 1.7, -4.6), Vector3(-11.6, 1.6, -8.4)],  # puolapuut ja kaiutin
+		[Vector3(9.6, 1.9, -4.4), Vector3(11.8, 1.1, -5.6)],  # kahvion tiski
+		[Vector3(10.0, 1.9, -2.2), Vector3(12.8, 1.4, -5.0)],  # kahvion hinnasto ja termos
+		[Vector3(-9.2, 1.8, 1.6), Vector3(-12.6, 2.7, -0.3)],  # kori ja ilmoitustaulu
+		[Vector3(9.4, 1.8, 4.6), Vector3(12.9, 1.3, 3.2)],  # ovi ja naulakot
+		[Vector3(-9.0, 1.9, 5.2), Vector3(-12.2, 0.5, 7.2)],  # patjat ja penkki
+		[Vector3(-3.4, 2.2, 5.0), Vector3(-1.0, 3.6, -6.0)],  # peilipallo, valot ja tulostaulu
+	],
 	"kasarmi": [
-		[Vector3(0.0, 2.3, -1.9), Vector3(0.0, 0.7, -7.0)],  # tupa ovelta
-		[Vector3(0.4, 1.6, -4.4), Vector3(2.2, 0.8, -3.2)],  # kerrossänky
-		[Vector3(0.6, 1.6, -4.0), Vector3(-1.4, 1.1, -1.6)],  # vaatekaapit
-		[Vector3(0.9, 1.55, -5.4), Vector3(0.0, 0.8, -7.3)],  # pöytä
-		[Vector3(0.6, 1.6, -5.6), Vector3(2.9, 0.9, -7.4)],  # varustehylly
-		[Vector3(-0.6, 1.6, -6.0), Vector3(-2.9, 0.8, -7.8)],  # siivousvälineet
-		[Vector3(-3.4, 1.7, 1.0), Vector3(-5.9, 0.9, -1.2)],  # aseteline
-		[Vector3(4.2, 1.7, 0.9), Vector3(2.2, 0.9, -1.2)],  # päivystäjä
-		[Vector3(6.2, 1.7, 0.9), Vector3(9.8, 1.2, -0.4)],  # ulko-ovi
-		[Vector3(-7.4, 1.7, 0.9), Vector3(-9.9, 0.7, 0.0)],  # kenkähuolto
+		[Vector3(0.0, 2.3, 1.6), Vector3(0.0, 0.7, -3.5)],  # tupa ovelta
+		[Vector3(0.4, 1.6, -0.9), Vector3(2.2, 0.8, 0.3)],  # kerrossänky
+		[Vector3(0.6, 1.6, -0.5), Vector3(-1.4, 1.1, 1.9)],  # vaatekaapit
+		[Vector3(0.9, 1.55, -1.9), Vector3(0.0, 0.8, -3.8)],  # pöytä
+		[Vector3(0.6, 1.6, -2.1), Vector3(2.9, 0.9, -3.9)],  # varustehylly
+		[Vector3(-0.6, 1.6, -2.5), Vector3(-2.9, 0.8, -4.3)],  # siivousvälineet
+		[Vector3(-3.4, 1.7, 4.5), Vector3(-5.9, 0.9, 2.3)],  # aseteline
+		[Vector3(4.2, 1.7, 4.4), Vector3(2.2, 0.9, 2.3)],  # päivystäjä
+		[Vector3(6.2, 1.7, 4.4), Vector3(9.8, 1.2, 3.1)],  # ulko-ovi
+		[Vector3(-7.4, 1.7, 4.4), Vector3(-9.9, 0.7, 3.5)],  # kenkähuolto
 	],
 	"kauppa": [
 		[Vector3(9.0, 1.7, 1.0), Vector3(11.6, 1.2, 1.7)],  # Veikkaus
@@ -132,6 +277,7 @@ func _ready() -> void:
 		elif not a.begins_with("--"):
 			_out = a
 	DirAccess.make_dir_recursive_absolute(_out)
+	position = Vector3.ZERO if "--origo" in OS.get_cmdline_user_args() else PELIPAIKKA
 	_env()
 	_cam = Camera3D.new()
 	_cam.top_level = true
@@ -172,8 +318,8 @@ func _env() -> void:
 
 func _snap(nimi: String, pos: Vector3, at: Vector3, fov := 60.0) -> void:
 	_cam.fov = fov
-	_cam.global_position = pos + _keskus
-	_cam.look_at(at + _keskus, Vector3.UP)
+	_cam.global_position = position + pos + _keskus
+	_cam.look_at(position + at + _keskus, Vector3.UP)
 	_cam.current = true
 	for i in 2:
 		await get_tree().process_frame
@@ -233,6 +379,9 @@ func _kulku(id: String, s: Node3D, h: Vector2) -> void:
 		q.transform = Transform3D(Basis.IDENTITY, s.to_global(_keskus + Vector3(c.x * R, 0.06, c.y * R)) + muoto.position)
 		return tila.intersect_shape(q, 1).is_empty()
 	var alku := Vector2i(roundi((w.position.x - _keskus.x) / R), roundi((w.position.z - _keskus.z) / R))
+	if absf(alku.x * R) > h.x + 0.5 or absf(alku.y * R) > h.y + 0.5:  # sivuhuone samassa taskussa: aloitetaan sen ovelta
+		var ovi: Vector3 = kohdat.values()[0]
+		alku = Vector2i(roundi(ovi.x / R), roundi(ovi.z / R))
 	var nahty := {alku: true}
 	var jono: Array[Vector2i] = [alku]
 	while not jono.is_empty():
@@ -276,6 +425,10 @@ func _paikka(id: String) -> void:
 			s.enter("Vaala")
 		else:
 			s.enter()
+	if id == "asema":  # lähtötaulut täyttää pelissä main.gd (_asema_board, _linja_board): testissä samanlaiset rivit
+		s.set_board("LÄHTEVÄT JUNAT\n11.42  Kajaani (Kontiomäki)  1\n15.05  Kajaani (Kontiomäki)  1\n21.18  Kajaani (Kontiomäki)  1")
+	elif s.has_method("set_board"):
+		s.set_board("14.10  Oulu (Vaala)       1\n14.35  Sotkamo            3\n15.05  Kuhmo              2\n15.40  Iisalmi            4\n16.20  Suomussalmi        3\n17.00  Oulu (Vaala)       1\n18.15  Sotkamo            2")
 	for i in 6:
 		await get_tree().process_frame
 	var valot := s.find_children("*", "Light3D", true, false).size()

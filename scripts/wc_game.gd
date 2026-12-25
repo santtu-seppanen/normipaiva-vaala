@@ -19,6 +19,7 @@ const Ote := preload("res://scripts/ote.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const B := preload("res://scripts/build.gd")
 const Pontto := preload("res://scripts/pontto.gd")
+const Huutelu := preload("res://scripts/huutelu.gd")
 
 signal finished(mode: String, result: Dictionary)
 signal comment(text: String)
@@ -40,7 +41,6 @@ const ALAS := Vector3(0, -0.985, -0.17)  # istuessa penis alas ja hieman taakse 
 const TAKANA := 0.04  # istutaan näin paljon aukon keskikohdan takana: penis taittuu alas kulhon sisään etureunan taakse
 ## Huudot: tilanne -> [[puhuja pienellä ("" = kuka tahansa kuulolla oleva), repliikki]]. Ohje kertoo, mitä pelaajan
 ## kannattaa tehdä; kehu ja moite tulevat siitä, mitä oven läpi kuuluu.
-const NOKKA := 64.0  # huutokuplan nokan pituus ruudun reunaan (px)
 const HUUDOT := {
 	"yk_alku": [["", "Tähtää keskelle, ettei roisku!"], ["", "Veteen, ei reunalle! Kuulen kyllä eron."],
 		["santtu", "Jos lattia kastuu, mää tiiän kuka sen teki."]],
@@ -92,7 +92,7 @@ var drunk := 0.0
 var flush := true  # vesivessa; huussissa ei huuhdella eikä tukkeudu (kalusteen meta "huuhtelu" määrää)
 var kaluste: Node3D  # pönttö tai huussi (oletus: vanhempi)
 var player_look: Dictionary = {}  # oletus: Looks.player()
-## Kuulolla olevat ihmiset (sijoittaja antaa, main.gd _wc_huutelijat): huutelevat ohjeita oven tai seinän takaa pelin
+## Kuulolla olevat ihmiset (sijoittaja antaa, main.gd _huutelijat): huutelevat ohjeita oven tai seinän takaa pelin
 ## tilanteen mukaan kuten katsojat pihatöissä (kota_minigame.gd _say_kind). Ei sidottu kehenkään: kuka tahansa lähellä oleva.
 ## [{"nimi": "Santtu", "paikka": maailman piste, josta ääni tulee, "mista": "pihalta"}]; tyhjä = ei ketään, ei huutoja.
 var huutelijat: Array = []
@@ -123,15 +123,7 @@ var _t := 0.0  # vaiheen aika
 var _done := false
 var _ended := false
 var _say := ""
-var _huuto := ""  # näkyvä huuto (repliikki)
-var _huuto_kuka := ""  # "Nimi (mistä)"
-var _huuto_r := Rect2()  # kuplan paikka ruudulla (lasketaan vaiheen alussa: _huuto_paikka_ruudulla)
-var _huuto_r_vaihe := ""
-var _huuto_t := 0.0
-var _huuto_ika := 99.0  # aikaa edellisen huudon alusta
-var _huuto_kesto := 0.0
-var _huuto_paikka := Vector3.ZERO  # maailman piste, josta ääni tulee
-var _huuto_viime := ""
+var _huutelu := Huutelu.new()  # kuulolla olevien huutelu ja sen kupla (huutelu.gd)
 var _odotus_t := 9.0  # seuraava kärsimätön huuto istujalle
 var _say_t := 0.0
 var _piilotetut: Array = []
@@ -229,6 +221,8 @@ func _ready() -> void:
 	_look_base = (player_look if not player_look.is_empty() else Looks.player()).duplicate(true)
 	_ch = Looks.make(_piv, _housut_alas(_look_base))
 	_build_hud()
+	_huutelu.rivit = HUUDOT
+	_huutelu.huudettu.connect(func(nimi: String, rivi: String) -> void: huuto.emit(nimi, rivi))
 	Sfx.play("cloth", -6.0, 1.6)  # vetoketju / housut alas
 	if mode == "ykkonen":
 		_alusta_ykkonen()
@@ -451,125 +445,44 @@ func _sano(s: String, t := 2.4) -> void:
 	comment.emit(s)
 
 
-## Kuulolla oleva huutaa tilanteeseen sopivan ohjeen (HUUDOT). Ei huutelijoita = ei mitään. Huutojen välissä on tauko
-## (edellinen kupla ja 2,5 s), ja vähemmän tärkeät (tod < 1) jäävät joskus sanomatta, jottei huutelu ole jatkuvaa.
-## Tärkeä ohje (virheen korjaus) saa katkaista edellisen, kun se on näkynyt 1,6 s. Huussissa ja muualla ilman
-## vesihuuhtelua käytetään avainta "<laji>_huussi", jos sellainen on.
+## Kuulolla oleva huutaa tilanteeseen sopivan ohjeen (HUUDOT, huutelu.gd). Huussissa ja muualla ilman vesihuuhtelua
+## käytetään avainta "<laji>_huussi", jos sellainen on.
 func _huuda(laji: String, tod := 1.0, koputus := false, tarkea := false) -> void:
-	if huutelijat.is_empty() or randf() > tod or _huuto_ika < (1.6 if tarkea else _huuto_kesto + 2.5):
-		return
 	if not flush and HUUDOT.has(laji + "_huussi"):
 		laji += "_huussi"
-	if not HUUDOT.has(laji):
-		return
-	var kuka: Dictionary = huutelijat.pick_random()
-	var nimi := str(kuka.get("nimi", "Joku"))
-	var sopivat: Array = (HUUDOT[laji] as Array).filter(func(l: Array) -> bool:
-		return (l[0] == "" or l[0] == nimi.to_lower()) and l[1] != _huuto_viime)
-	if sopivat.is_empty():
-		return
-	var rivi: String = (sopivat.pick_random() as Array)[1]
-	_huuto_viime = rivi
-	var mista := str(kuka.get("mista", ""))
-	_huuto = rivi
-	_huuto_kuka = "%s%s" % [nimi, " (%s)" % mista if mista != "" else ""]
-	_huuto_r_vaihe = ""
-	_huuto_t = clampf(1.8 + rivi.length() * 0.05, 2.6, 4.6)
-	_huuto_kesto = _huuto_t
-	_huuto_ika = 0.0
-	_huuto_paikka = kuka.get("paikka", global_position)
-	if koputus:
+	_huutelu.huutelijat = huutelijat
+	if _huutelu.huuda(laji, tod, tarkea) and koputus:
 		Sfx.play("koputus", -6.0)
-	huuto.emit(nimi, rivi)
 
 
-## Huuto kuplana, jonka nokka osoittaa äänen suuntaan: puhujan paikka ruudulla tai, kun puhuja on ruudun ulkopuolella
-## (oven tai seinän takana, kameran takana), ruudun reuna siihen suuntaan. Kuplan paikka lasketaan (_huuto_kuplan_paikka):
-## se ei peitä hahmoa, pönttöä eikä käyttöliittymää. Ylärivillä puhuja pienellä, alla repliikki enintään kolmella rivillä.
-const HUUTO_LEVEYS := 300.0
+## Huutokuplan esteet ruudulla: kupla ei peitä hahmoa, kulhoa, kurotuksen kohdetta eikä mittaria.
 const MITTARI := Rect2(0, 200, 150, 345)  # painemittarin alue oikeassa reunassa (leveys reunasta, y ja korkeus; px, 720p)
-func _piirra_huuto(ci: Control, s: Vector2) -> void:
-	var f := ThemeDB.fallback_font
-	var tw := minf(maxf(f.get_string_size(_huuto, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x, f.get_string_size(_huuto_kuka, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x), HUUTO_LEVEYS)
-	var th := f.get_multiline_string_size(_huuto, HORIZONTAL_ALIGNMENT_LEFT, tw + 2.0, 19).y
-	var koko := Vector2(tw + 36.0, th + 40.0)
-	var keski := s / 2.0
-	var loc: Vector3 = _cam.global_transform.affine_inverse() * _huuto_paikka  # kameran avaruus: -Z eteen
-	var sp: Vector2
-	if loc.z < -0.05:
-		sp = _cam.unproject_position(_huuto_paikka)
-	else:
-		var d := Vector2(loc.x, -loc.y)
-		sp = keski + (d.normalized() if d.length() > 0.001 else Vector2.RIGHT) * s.length()
-	var raja := Rect2(Vector2(14, 70), s - Vector2(28, 140))  # ei tilarivin eikä ohjepalkin päälle
-	var karki := sp
-	if not raja.has_point(sp):
-		var v := sp - keski
-		var k := INF
-		if absf(v.x) > 0.001:
-			k = minf(k, raja.size.x / 2.0 / absf(v.x))
-		if absf(v.y) > 0.001:
-			k = minf(k, raja.size.y / 2.0 / absf(v.y))
-		karki = keski + v * k
-	if _phase == "ponnistus" and karki.x > s.x - 150.0 and karki.y > MITTARI.position.y - 10.0:
-		karki.y = MITTARI.position.y - 22.0  # ääni oikealta: nokka painemittarin yläpuolelle, ei sen yli
-	if _huuto_r_vaihe != _phase or _huuto_r.size != koko:
-		_huuto_r_vaihe = _phase
-		_huuto_r = _huuto_kuplan_paikka(s, koko, karki)
-	var r := _huuto_r
-	MG.bubble(ci, r, karki, "", 19)
-	ci.draw_string(f, r.position + Vector2(18, 21), _huuto_kuka, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.5, 0.34, 0.16))
-	ci.draw_multiline_string(f, r.position + Vector2(18, 26 + f.get_ascent(19)), _huuto, HORIZONTAL_ALIGNMENT_LEFT, tw + 2.0, 19, 3, Color(0.1, 0.08, 0.06))
-
-
-## Kuplan paikka: ehdokasruudukosta se, joka ei peitä hahmoa, kulhoa, kurotuksen kohdetta eikä mittaria ja on lähinnä
-## äänen suuntaa (karki). Nokalle jää vähintään NOKKA pikseliä.
-func _huuto_kuplan_paikka(s: Vector2, koko: Vector2, karki: Vector2) -> Rect2:
+func _huuto_esteet(s: Vector2) -> Array:
 	var esteet: Array = []
-	var laatikko := func(pisteet: Array, vara: float) -> void:
-		var r := Rect2()
-		var eka := true
-		for g: Vector3 in pisteet:
-			if _cam.is_position_behind(g):
-				continue
-			var p := _cam.unproject_position(g)
-			r = Rect2(p, Vector2.ZERO) if eka else r.expand(p)
-			eka = false
-		if not eka:
-			esteet.append(r.grow(vara).intersection(Rect2(Vector2.ZERO, s)))
 	if _phase != "loppu" and is_instance_valid(_ch):  # loppukuvassa hahmosta näkyvät vain jalat: tärkeää on kulho
 		var luut: Array = []
 		for b: String in ["Head", "upperarm_l", "upperarm_r", "hand_l", "hand_r", "pelvis", "calf_l", "calf_r", "foot_l", "foot_r"]:
 			luut.append(_ch.to_global(_ch.bone_position(b)))
-		laatikko.call(luut, 48.0)
+		esteet.append(Huutelu.este(_cam, luut, 48.0, s))
 	var kulho := Vector3(_o.x, _reuna_y, _o.z)
 	var a := float(_d.get("ulko_a", 0.19))
 	var bb := float(_d.get("ulko_b", 0.24))
 	var jalka := Vector3(_o.x, _o.y, _o.z)  # pöntön jalka lattiaan asti (huussissa penkin etulauta)
-	laatikko.call([to_global(kulho + Vector3(a, 0, 0)), to_global(kulho - Vector3(a, 0, 0)), to_global(kulho + Vector3(0, 0, bb)),
-		to_global(kulho - Vector3(0, 0, bb)), to_global(jalka + Vector3(a, 0, 0)), to_global(jalka - Vector3(a, 0, 0)),
-		to_global(jalka + Vector3(0, 0, bb))], 24.0)
+	esteet.append(Huutelu.este(_cam, [to_global(kulho + Vector3(a, 0, 0)), to_global(kulho - Vector3(a, 0, 0)),
+		to_global(kulho + Vector3(0, 0, bb)), to_global(kulho - Vector3(0, 0, bb)), to_global(jalka + Vector3(a, 0, 0)),
+		to_global(jalka - Vector3(a, 0, 0)), to_global(jalka + Vector3(0, 0, bb))], 24.0, s))
 	if _phase == "loppu":
-		laatikko.call([to_global(_kohde_loppu)], 70.0)
+		esteet.append(Huutelu.este(_cam, [to_global(_kohde_loppu)], 70.0, s))
 	if _phase == "ponnistus":
 		esteet.append(Rect2(s.x - MITTARI.size.x, MITTARI.position.y, MITTARI.size.x, MITTARI.size.y))  # painemittari
-	var paras := Rect2(Vector2(NOKKA, 124.0), koko)
-	var paras_v := INF
-	var x1 := maxf(NOKKA, s.x - NOKKA - koko.x)
-	var y1 := maxf(124.0, s.y - 76.0 - koko.y)
-	for xi in 13:
-		for yi in 9:
-			var r := Rect2(Vector2(lerpf(NOKKA, x1, xi / 12.0), lerpf(124.0, y1, yi / 8.0)), koko)
-			var v := (r.get_center() - karki).length()
-			for e: Rect2 in esteet:
-				var yht := r.intersection(e)
-				v += yht.get_area() / 12.0
-			if r.grow(NOKKA * 0.6).has_point(karki):  # nokka jäisi tyngäksi
-				v += 400.0
-			if v < paras_v:
-				paras_v = v
-				paras = r
-	return paras
+	return esteet
+
+
+## Ääni oikealta ponnistuksen aikana: nokka painemittarin yläpuolelle, ei sen yli.
+func _huuto_karki(karki: Vector2) -> Vector2:
+	if _phase == "ponnistus" and karki.x > _hud_c.size.x - 150.0 and karki.y > MITTARI.position.y - 10.0:
+		karki.y = MITTARI.position.y - 22.0
+	return karki
 
 
 func _draw_hud() -> void:
@@ -617,8 +530,8 @@ func _draw_hud() -> void:
 		var w := 560.0
 		MG.box(ci, Rect2(370, 14, w, 50), Color(0.98, 0.94, 0.82, 0.95), 10, 4, Color(0.35, 0.25, 0.15), 2)
 		ci.draw_string(f, Vector2(370, 46), _say, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(0.2, 0.14, 0.08))
-	if _huuto_t > 0.0:
-		_piirra_huuto(ci, s)
+	if _huutelu.nakyy():
+		_huutelu.piirra(ci, _cam, _huuto_esteet(s), _phase, _huuto_karki)
 
 
 func _input(ev: InputEvent) -> void:
@@ -1276,7 +1189,7 @@ func _ponnistus(delta: float) -> void:
 			if _pushes >= PUSHES:
 				_vaihe("paperi")
 				_sano(LINES.paper.pick_random(), 2.4)
-				_huuto_ika = 99.0
+				_huutelu.ika = 99.0
 				_huuda("paperi")
 			else:
 				_sano(LINES.poo_push.pick_random(), 1.5)
@@ -1369,7 +1282,7 @@ func _paperi(delta: float) -> void:
 		if _sheets == PAPER_CLOG and flush:
 			_ch.ilmeet.hetki("epaluulo", 1.2, 0.8)
 		if _sheets == PAPER_OK.y + 1:
-			_huuto_ika = 99.0
+			_huutelu.ika = 99.0
 			_huuda("paperi_liikaa")
 	elif valmis and _sheets > 0:
 		Sfx.play("cloth", -10.0, 1.8)
@@ -1480,8 +1393,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_say_t = maxf(0.0, _say_t - delta)
-	_huuto_t = maxf(0.0, _huuto_t - delta)
-	_huuto_ika += delta
+	_huutelu.askel(delta)
 	_hud_c.queue_redraw()
 	if _phase != "loppu" and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
 		_valmis()
@@ -1670,7 +1582,7 @@ func _pue() -> void:
 				avain = "poo_done_clog" if _sheets >= PAPER_CLOG else "poo_done_hard" if _hard > 0 else "poo_done"
 			_sano((LINES[avain] as Array).pick_random(), 2.2)
 		# Kuulolla oleva: ykkösen jälki kuului oven läpi; kakkosen jälkeen muistutus vedosta tai kannesta.
-		_huuto_ika = 99.0
+		_huutelu.ika = 99.0
 		if mode == "ykkonen":
 			_huuda("yk_hyva" if _siisti() else "yk_huono", 0.8)
 		else:
