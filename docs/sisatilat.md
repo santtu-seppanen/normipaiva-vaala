@@ -36,7 +36,42 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Kämpät (Kiertotie, Gasthaus, asema, Kajaani), mökki | valmis (mallitaso) |
 | Apteekki, rautatieaseman odotussali, K-Market | valmis |
 | Siitarin sali, hotellin aula ja huone 12 | valmis |
-| Kasarmi, urheilutalo, Pitkä-Taneli, Kajaanin baarit, kirjasto, taidemuseo, hotelli Valjus, linja-autoasema, elokuvateatterit, bändikämppä | tekemättä |
+| Kasarmin tupa 104 ja käytävä, urheilutalon nuorisodisko | valmis |
+| Pitkä-Taneli, Domino, Marilyn, Kympin paikka, Titty Twister | valmis |
+| Kirjasto, taidemuseo, hotelli Valjus, linja-autoasema, elokuvateatterit, bändikämppä | työn alla |
+| Minipelien, retkien ja kohtausten huoneet | tekemättä, lista alla |
+
+"Työn alla" -rivin huoneet tulevat mainiin omina PR:inään: niitä ei tarvitse aloittaa.
+
+### Tekemättömät huoneet (V-685)
+
+Nämä huoneet on rakennettu suoraan minipelin tai kohtauksen skriptiin laatikoista (`B.boxm`) ilman kalustekirjastoja. Kartoitettu 2026-12-24
+koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttävät ruudun koko pelin ajan ja ovat pelkistetyimpiä.
+
+| Huone | Koodi | Testi (`aja.sh scene …`) | Mitä puuttuu |
+|---|---|---|---|
+| Karolineburgin sali (1830-luku) | `karolineburg_game.gd` `_build_room`, `_build_tables`, `_chair`, `_build_sideboard` | `karolineburg` | Seinät ja paneeli yksivärisiä, ikkunat sinisiä levyjä, muotokuvat palloista, uuni ilman kaakeleita, matto ja lankut raitoina, liina laatikko, pöydän jalat ja tuolit suoraa rimaa, senkki sileä |
+| Radio Kajauksen studio | `kajaus_game.gd` `_build_room`, `_build_desk`, `_build_shelf` | `kajaus` | Kokolattiamatto, seinät, akustiikkalevyt ja ikkuna yksivärisiä laatikoita, torin talot ikkunassa neljä suorakaidetta |
+| Salibandysali | `salibandy_game.gd` `_build_hall`, `_boards`, `_goal` | `salibandy` | Sama sali kuin nuorisodiskossa (`urheilutalo_interior.gd`: puolapuut, korit, tiiliseinä, kenttäviivat), mutta seinät ovat sileitä, ikkunat levyjä ja puolapuut harvoja. Diskon osat kannattaa siirtää yhteiseen tiedostoon |
+| Naisen olohuone (Rasvanappi, lettukisa, räsytuppi) | `rasvanappi_hall.gd` `_build_living` | `tscn tools/testit/rasvanappi_kuvat.tscn` | Raitatapetti rimoina, matto ja sohva laatikoista, verhot, ikkunat ja kalusteet kirjaston tasolle. Esteet (`OBST`) eivät saa siirtyä |
+| Naisen keittiö ja eteinen (kolmiomittaus) | `kolmio_kohtaus.gd` `_build_kitchen`, `_build_porch` | ei omaa huonetestiä | Seinät, ikkuna ja kattaus laatikoita |
+| Kädenväännön baari | `bar_game.gd` `_build_room`, `_tiski` | `vaanto` | Paneeli ja tapetti rimoina, tiski ja hyllyt omasta koodista. `ravintola.gd`:ssä on samat valmiina (tiski, hanat, pullohylly, jakkarat) |
+| Sotilaskodin linjasto | `sotku_game.gd` `_build_room`, `_build_counter` | `sotku` | Tarvikkeet ja vitriini ovat kunnossa. Takaseinä on tyhjä ja sileä, laatoitus viivoina, hyllyt ja lattia pelkistettyjä |
+| Vaalihuone, kunnantalon sali | `vaalihuone_game.gd` `_build_room`, `_build_props` | `vaalihuone` | Lattia, paneeli, ikkunat ja ovi laatikoista, ruska ikkunan takana levyinä |
+| Kaupunginteatterin lava ja sivunäyttämöt | `teatteri_game.gd` `_build_stage`, `_build_house`, `_build_wings` | `teatteri` | Lavastetuvan hirsiseinä, uuni, pöytä ja tuolit pelkistettyjä, ukkospelti ja tarvikepöytä laatikoita, köysirivi ja ohjauspöytä niukkoja |
+| Vaalan kirkon sali (Suvivirsi) | `suvivirsi_game.gd` `_build_stage` | `suvivirsi` | Lattia- ja paneelilaudat viivoina, alttari, penkit, urut ja ikkunat laatikoista |
+| Paltaniemen kuvakirkko | `retki_paltaniemi.gd` `_build`, `_painting` | ei omaa huonetestiä | Lankut viivoina, kalkkiseinä ja lambri sileitä, ikkunat levyjä, alttari, saarnastuoli ja penkit laatikoista |
+| Jäähalli | `jaahalli_game.gd` `_build_hall`, `_build_boards`, `_build_stands`, `_build_benches` | `jaahalli` | Seinäpelti, katsomon penkit, laidat ja vaihtoaitiot laatikoista (ks. V-176: hallin kuvaa ei ole löytynyt) |
+| Kirjastoauton sisätila | `kirjastoauto_game.gd` `_build_stage` | `kirjastoauto` | Kirjat ovat kunnossa. Seinät, tiski, hyllyn puu ja ikkunat sileitä |
+| Puolijoukkueteltta | `kipina_game.gd` `_build_tent`, `_build_stove` | `kipina` | Tarkistettava: telttakankaan, kaminan ja makuualustojen pinnat |
+| Naisen sauna | `loyly_game.gd` `_build`, `_build_kiuas` | `tscn tools/testit/loyly_kuvat.tscn` | Tarkistettava: lauteet, paneeli ja kiuas `K.puu`:lla. Vain huone, hahmoihin ei kosketa |
+| Mökki ja tiskiallas | `mokki_interior.gd`, `tiski_game.gd` `_build_scene` | `tscn tools/testit/mokki_sisa_kuvat.tscn` | Mökki käyttää kirjastoa osittain, mutta mukana on yhä paljon laatikko-osia: käy huoneet läpi. Tiskipelin allas, taso ja ikkuna ovat kokonaan laatikoista |
+
+Titty Twisterin kabinetti (`kabinetti*.gd`) ei ole listalla: tanssijan kädet ja esitys ovat eri työn alla.
+
+Jokaisessa huoneessa: pelin vakiot, esteet, istumapaikat, toimintopisteet ja kamera pysyvät ennallaan, sillä testit ja vaikeus nojaavat niihin.
+Lähteeksi oikea esikuva 90-luvulta (tai kohtauksen omalta ajalta), ja kuvat ennen ja jälkeen samasta kulmasta. Kun huone on valmis, poista
+sen rivi tästä ja lisää huone ylempään taulukkoon.
 
 ## Kuvat
 
