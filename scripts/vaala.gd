@@ -891,7 +891,8 @@ func _drop_ylaaste_paths() -> void:
 		var z0: float = YLAASTE_O.y + p[2] - 9.0
 		var z1: float = YLAASTE_O.y + p[3] + 9.0
 		rects.append(PackedVector2Array([Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]))
-	# Vuoden 2012 koulun pihatie kulkee koulukeskuksen toisen talon (PURETUT -900104 ja -900105) läpi: vain huoltotiet poikki.
+	# Vuoden 2012 koulun pihatie kulkee koulukeskuksen toisen talon (PURETUT -900104 ja -900105) läpi: huoltotie poikki, ja
+	# talon nurkkaa hipova kävelytie väistää 3 m:n päähän seinästä.
 	var huolto: Array[PackedVector2Array] = []
 	for pb: Dictionary in PURETUT:
 		if pb.type == "school":
@@ -901,6 +902,18 @@ func _drop_ylaaste_paths() -> void:
 		if r.get("kind", "") != "road" or not str(r.get("hw", "")) in YLAASTE_PATHS:
 			out.append(r)
 			continue
+		if r.hw != "service":
+			for hp in huolto:
+				for i in r.pts.size():
+					var q := Vector2(r.pts[i][0], r.pts[i][1])
+					if Geometry2D.is_point_in_polygon(q, hp):
+						var paras := Vector2.INF
+						for k in hp.size():
+							var e := Geometry2D.get_closest_point_to_segment(q, hp[k], hp[(k + 1) % hp.size()])
+							if e.distance_to(q) < paras.distance_to(q):
+								paras = e
+						r.pts[i][0] = paras.x
+						r.pts[i][1] = paras.y
 		var pieces: Array = [PackedVector2Array(_pts_v2(r.pts))]
 		for rc: PackedVector2Array in rects + (huolto if r.hw == "service" else ([] as Array[PackedVector2Array])):
 			var next: Array = []
