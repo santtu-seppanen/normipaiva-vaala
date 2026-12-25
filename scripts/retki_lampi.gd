@@ -8,8 +8,13 @@ const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
+const RetkiMaasto := preload("res://scripts/retki_maasto.gd")
+const E := preload("res://scripts/retki_esineet.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 
+const S := preload("res://scripts/sisustus.gd")
+const K := preload("res://scripts/kalusteet.gd")
+const Forest := preload("res://scripts/forest.gd")
 const HALF := Vector2(15.0, 10.0)
 const POND := Rect2(0.0, -8.0, 14.0, 10.0)  # lampi (paikallinen xz): x 0..14, z -8..2
 const WATER_Y := -0.1  # veden pinta (penkat y = 0)
@@ -44,12 +49,13 @@ func _ready() -> void:
 	walker.bounds = [Rect2(-HALF.x, -HALF.y, HALF.x + POND.position.x + 0.3, HALF.y * 2.0),
 		Rect2(-1.0, POND.end.y + 0.3, HALF.x + 1.0, HALF.y - POND.end.y - 0.3)]
 	add_child(walker)
+	RetkiMaasto.kamera(walker)
 
 
 func enter() -> void:
 	active = true
 	_enter_frame = Engine.get_process_frames()
-	walker.position = spots.ovi[0] + Vector3(1.6, 0, -1.0)
+	walker.position = spots.ovi[0] + Vector3(2.7, 0, -1.6)  # puomin tolppien (x -10,5 ja -8,2) välistä sisään
 	walker.rotation.y = B.yaw_to(Vector3(1, 0, -1))
 	walker.visible = true
 	walker.activate()
@@ -136,47 +142,32 @@ func _solid(size: Vector3, pos: Vector3, col: Color) -> MeshInstance3D:
 	return B.solid(self, size, pos, col)
 
 
-func _spruce(at: Vector3, s := 1.0) -> void:
-	B.mesh(self, B.cyl(0.12 * s, 0.17 * s, 1.2 * s), at + Vector3(0, 0.6 * s, 0), Color(0.32, 0.2, 0.12))
-	for i in 3:
-		var r := (1.25 - i * 0.3) * s
-		B.mesh(self, B.cyl(0.0, r, 1.5 * s, 8), at + Vector3(0, (1.6 + i * 0.85) * s, 0), Color(0.1, 0.3 + i * 0.04, 0.16))
-
-
 func _build() -> void:
-	var grass := Color(0.35, 0.55, 0.25)
-	var sand := Color(0.78, 0.68, 0.45)
-	var wood := Color(0.55, 0.36, 0.2)
-	B.mesh(self, B.boxm(Vector3(140, 0.2, 80)), Vector3(0, -0.4, 0), Color(0.2, 0.4, 0.18))
-	# Penkat lammen ympärillä (lampi jää aukoksi), ruohoa ja hiekkapolku tiskiltä lammelle.
-	var gy := -0.05
-	B.mesh(self, B.boxm(Vector3(HALF.x, 0.1, HALF.y * 2.0)), Vector3(-HALF.x / 2.0, gy, 0), grass)  # x -15..0
-	B.mesh(self, B.boxm(Vector3(1.0, 0.1, HALF.y * 2.0)), Vector3(14.5, gy, 0), grass)
-	B.mesh(self, B.boxm(Vector3(POND.size.x, 0.1, HALF.y + POND.position.y)), Vector3(7.0, gy, (-HALF.y + POND.position.y) / 2.0), grass)
-	B.mesh(self, B.boxm(Vector3(POND.size.x, 0.1, HALF.y - POND.end.y)), Vector3(7.0, gy, (HALF.y + POND.end.y) / 2.0), grass)
-	B.mesh(self, B.boxm(Vector3(9.0, 0.02, 1.4)), Vector3(-3.5, 0.005, -2.8), sand)
-	B.mesh(self, B.boxm(Vector3(1.4, 0.02, 7.0)), Vector3(-7.0, 0.005, 0.5), sand)
-	B.mesh(self, B.boxm(Vector3(1.4, 0.02, 3.0)), Vector3(5.5, 0.005, 3.8), sand)
-	# Lampi: tumma pohja ja vesi, vaalea reunus, ruovikko ja lummeita.
-	B.mesh(self, B.boxm(Vector3(POND.size.x, 0.6, POND.size.y)), Vector3(POND.get_center().x, -0.6, POND.get_center().y), Color(0.12, 0.2, 0.18))
-	var water := B.mesh(self, B.boxm(Vector3(POND.size.x, 0.02, POND.size.y)), Vector3(POND.get_center().x, WATER_Y, POND.get_center().y), Color(0.2, 0.45, 0.55))
-	water.material_override.roughness = 0.15
-	water.material_override.metallic = 0.3
-	# Ruovikko lammen länsi- ja pohjoisreunalla sekä eteläreunan päissä (kalastuspaikka jää auki).
+	# Leirintäalue: nurmi, hiekkapolut tiskiltä lammelle ja tielle, asfalttitie, kalalampi ja ympärillä mäntykangas.
+	RetkiMaasto.luo(self, HALF, {"siemen": 3, "polut": [[[Vector2(-7, 9), Vector2(-7, 4), Vector2(-7, -3.4)], 1.5, RetkiMaasto.HIEKKA],
+			[[Vector2(-9.4, 9), Vector2(-9.4, 5.2), Vector2(-8.6, 3.2), Vector2(-7, 2.0)], 1.7, RetkiMaasto.HIEKKA],
+			[[Vector2(-7, -3.0), Vector2(-3.5, -2.9), Vector2(-1.2, -1.2), Vector2(1.6, 3.2), Vector2(6.0, 3.4)], 1.3, RetkiMaasto.HIEKKA],
+			[[Vector2(-70, 8.9), Vector2(-15, 8.8), Vector2(15, 8.8), Vector2(70, 9.6)], 3.2, RetkiMaasto.ASFALTTI]],
+		"laikut": [[Vector2(-7.0, -4.6), Vector2(3.4, 1.3), RetkiMaasto.HIEKKA], [Vector2(-3.0, 5.0), Vector2(1.7, 1.4), RetkiMaasto.HIEKKA],
+			[Vector2(-12.0, -2.6), Vector2(2.2, 3.1), RetkiMaasto.SORA]],
+		"vedet": [{"alue": POND.grow(-0.15), "y": WATER_Y, "syv": 0.75, "ranta": 1.1, "mutka": 0.3, "syva": Color(0.07, 0.17, 0.16), "lapi": 0.55, "aalto": 0.4, "aallokko": 0.45}],
+		"tyhjat": [Rect2(-10.8, -9.6, 7.6, 5.0), Rect2(-13.4, -5.2, 2.8, 6.4), Rect2(-13.2, -0.3, 2.8, 3.4), Rect2(-3.2, -1.2, 2.4, 2.4), Rect2(-19.4, 7.2, 5.2, 2.4)],
+		"metsa": {"n": 150, "osuudet": Vector3(0.55, 0.3, 0.15), "h": Vector2(8, 14)},
+		"puut": [[-14.3, 4.4, 9.0, Forest.PINE], [-13.6, -7.4, 11.0, Forest.PINE], [-1.6, -8.8, 10.0, Forest.SPRUCE], [1.0, -9.5, 9.0, Forest.BIRCH], [14.7, -9.2, 10.0, Forest.PINE],
+			[14.8, 3.8, 8.0, Forest.BIRCH], [-2.2, -6.2, 8.5, Forest.PINE]],
+		"ruoho": 16.0, "ruoho_h": 0.085, "kukat": [["kakkara", Rect2(-14, -9, 28, 16), 60], ["kakkara", Rect2(-14, -9, 28, 16), 60]], "kivet": 36, "varvut": 1300})
+	RetkiMaasto.tieviivat(self, -36.0, 36.0, 8.8, 3.2)
+	# Ruovikko lammen länsi- ja pohjoisreunalla sekä eteläreunan päissä (kalastuspaikka jää auki), lumpeita selällä.
 	var reeds: Array[Vector2] = []
-	for i in 10:
-		reeds.append(Vector2(POND.position.x + 0.35, POND.position.y + 0.5 + i * 0.9))
-	for i in 14:
-		reeds.append(Vector2(POND.position.x + 0.8 + i * 0.95, POND.position.y + 0.35))
-	for i in 3:
-		reeds.append(Vector2(POND.position.x + 0.8 + i * 0.9, POND.end.y - 0.35))
-		reeds.append(Vector2(POND.end.x - 0.8 - i * 0.9, POND.end.y - 0.35))
-	for r in reeds:
-		for j in 3:
-			B.mesh(self, B.cyl(0.012, 0.02, 1.1 + j * 0.15, 4), Vector3(r.x + j * 0.08, 0.5, r.y + j * 0.05), Color(0.45, 0.5, 0.2), Vector3(j * 3.0 - 3.0, 0, j * 4.0 - 4.0))
-	for p in [Vector3(9.5, 0, -5.5), Vector3(11.5, 0, -2.0), Vector3(3.5, 0, -6.2), Vector3(12.8, 0, -6.4)]:
-		B.mesh(self, B.cyl(0.35, 0.35, 0.012, 14), Vector3(p.x, WATER_Y + 0.016, p.z), Color(0.22, 0.5, 0.25))
-		B.mesh(self, B.sphere(0.07, 6), Vector3(p.x + 0.1, WATER_Y + 0.03, p.z), Color(0.98, 0.95, 0.9))
+	for i in 16:
+		reeds.append(Vector2(POND.position.x + 0.45 + 0.12 * sin(i * 2.1), POND.position.y + 0.7 + i * 0.55))
+	for i in 26:
+		reeds.append(Vector2(POND.position.x + 0.8 + i * 0.5, POND.position.y + 0.5 + 0.15 * sin(i * 1.7)))
+	for i in 5:
+		reeds.append(Vector2(POND.position.x + 0.6 + i * 0.5, POND.end.y - 0.45))
+		reeds.append(Vector2(POND.end.x - 0.6 - i * 0.5, POND.end.y - 0.45))
+	E.ruovikko(self, reeds, WATER_Y - 0.25)
+	E.lumpeet(self, [Vector2(9.5, -5.5), Vector2(11.5, -2.0), Vector2(3.5, -6.2), Vector2(12.8, -6.4), Vector2(2.2, -3.0)], WATER_Y)
 	# Istutetut kalat: vaaleanpunertava kirjolohi ja ruskea taimen kiertävät lammessa (varjot veden alla).
 	for i in 7:
 		var f := Node3D.new()
@@ -189,19 +180,24 @@ func _build() -> void:
 		f.position.y = WATER_Y - 0.12
 		var cen := Vector3(POND.get_center().x + sin(i * 2.1) * 2.5, WATER_Y - 0.12, POND.get_center().y + cos(i * 1.7) * 1.6)
 		_fish.append([f, i * 0.9, 1.0 + (i % 3) * 0.55, 0.45 + (i % 4) * 0.12, cen])
-	# Konttori: tukkimökki, katto, ikkuna, tiski ja kyltti.
-	var log_c := Color(0.5, 0.31, 0.16)
-	_solid(Vector3(7.0, 2.7, 3.2), Vector3(-7.0, 1.35, -7.6), log_c)
-	for k in 9:
-		B.mesh(self, B.cyl(0.14, 0.14, 7.0, 8), Vector3(-7.0, 0.15 + k * 0.3, -5.95), log_c.darkened(0.08 * (k % 2)), Vector3(0, 0, 90))
-	B.mesh(self, B.boxm(Vector3(7.8, 0.2, 4.2)), Vector3(-7.0, 2.8, -7.4), Color(0.25, 0.18, 0.14))
-	B.mesh(self, B.boxm(Vector3(2.8, 1.0, 0.06)), Vector3(-7.0, 1.4, -5.8), Color(0.65, 0.82, 0.9))  # luukku
-	B.mesh(self, B.boxm(Vector3(3.0, 0.08, 0.12)), Vector3(-7.0, 0.88, -5.78), Color(0.9, 0.88, 0.8))
-	_solid(Vector3(3.4, 1.0, 0.7), Vector3(-7.0, 0.5, -5.2), wood)
-	B.mesh(self, B.boxm(Vector3(3.5, 0.06, 0.8)), Vector3(-7.0, 1.03, -5.2), Color(0.7, 0.5, 0.3))
-	B.mesh(self, B.boxm(Vector3(0.3, 0.02, 0.4)), Vector3(-6.0, 1.07, -5.2), Color(0.95, 0.95, 0.9))  # kuittilappu
+	# Konttori: hirsimökki, palveluluukku tiskeineen ja kyltti räystään alla.
+	E.hirsimokki(self, Vector3(-7.0, 0, -7.6), Vector3(7.0, 2.6, 3.2), {"etu": [[2.0, 5.0, 0.95, 1.95]]}, Color(0.17, 0.15, 0.14), 0.42)
+	E.este(self, Vector3(7.0, 2.7, 3.2), Vector3(-7.0, 1.35, -7.6))
+	S.laatikko(self, Vector3(3.4, 1.4, 0.02), Vector3(-7.0, 1.45, -8.4), B.mat(Color(0.16, 0.12, 0.09)))  # hämärä sisätila luukun takana
+	for sx: float in [-1.0, 1.0]:
+		S.puu(self, Vector3(0.1, 1.2, 0.26), Vector3(-7.0 + sx * 1.52, 1.45, -5.98), Color(0.86, 0.84, 0.76))
+	S.puu(self, Vector3(3.24, 0.1, 0.26), Vector3(-7.0, 2.0, -5.98), Color(0.86, 0.84, 0.76))
+	S.puu(self, Vector3(3.24, 0.05, 0.34), Vector3(-7.0, 0.92, -5.95), Color(0.7, 0.55, 0.36))
+	for i in 24:
+		S.puu(self, Vector3(0.135, 0.95, 0.03), Vector3(-8.63 + i * 0.1417, 0.5, -4.87), Color(0.55, 0.38, 0.22).darkened(0.05 * (i % 3)))
+	S.puu(self, Vector3(3.55, 0.05, 0.78), Vector3(-7.0, 1.03, -5.2), Color(0.68, 0.5, 0.31))
+	for sx: float in [-1.0, 1.0]:
+		S.puu(self, Vector3(0.05, 0.98, 0.66), Vector3(-7.0 + sx * 1.68, 0.5, -5.2), Color(0.5, 0.35, 0.2))
+	E.este(self, Vector3(3.4, 1.0, 0.7), Vector3(-7.0, 0.5, -5.2))
+	S.laatikko(self, Vector3(0.21, 0.012, 0.3), Vector3(-6.0, 1.062, -5.15), B.mat(Color(0.95, 0.95, 0.9)), Vector3(0, 12, 0))  # lupavihko
+	S.osa(self, B.cyl(0.05, 0.045, 0.1, 14), Vector3(-7.9, 1.1, -5.25), K.emali(Color(0.75, 0.12, 0.1)))  # matopurkki
 	var plate := B.sign_plate(self, "TEERINIEMEN LEIRINTÄALUE\nKALALUPA 8 mk", Color(0.1, 0.3, 0.2), Color(1, 0.95, 0.8), 0.34, 40, Color(1, 0.95, 0.8), "funkis", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
-	plate.position = Vector3(-7.0, 2.72 + float(plate.get_meta("height")) / 2.0, -5.28)  # katon (yläpinta 2,9, etureuna z -5,3) otsalaudassa
+	plate.position = Vector3(-7.0, 2.66 + float(plate.get_meta("height")) / 2.0, -5.36)  # räystäslaudan (etupinta z -5,42) edessä
 	_clerk = Looks.make(self, {"model": "female", "shirt": Color(0.2, 0.45, 0.35), "pants": Color(0.25, 0.25, 0.3),
 		"shoes": Color(0.2, 0.15, 0.12), "shoe": "kavelykenka", "hair": "Hair_Buns", "hair_color": Color(0.6, 0.45, 0.25), "height": 1.66})
 	_clerk.position = Vector3(-7.0, 0, -5.75)
@@ -212,40 +208,14 @@ func _build() -> void:
 	var info := B.sign_plate(self, "ISTUTETTU KALALAMPI\nTaimen · Kirjolohi\nLupa tiskiltä · Onki 8 matoa", Color(0.95, 0.93, 0.82), Color(0.1, 0.2, 0.3), 0.26, 32, Color(0.1, 0.3, 0.2), "funkis", {"laji": Kyltit.EMALI, "yksi": true, "otsikko": true})
 	info.position = Vector3(1.4, 1.55, 3.64)
 	Kyltit.jaloille(info, 0.0, false)
-	# Portti ja taksi: puomi, leirintäaluekyltti ja odottava taksi tien reunassa.
-	B.mesh(self, B.boxm(Vector3(30.0, 0.02, 3.0)), Vector3(0, 0.003, 8.8), Color(0.3, 0.3, 0.32))  # tie
-	B.mesh(self, B.boxm(Vector3(30.0, 0.025, 0.12)), Vector3(0, 0.01, 8.8), Color(0.9, 0.8, 0.3))
-	for px in [-10.4, -8.4]:
-		B.mesh(self, B.cyl(0.07, 0.07, 1.5, 8), Vector3(px, 0.75, 5.8), Color(0.35, 0.22, 0.12))
-	B.mesh(self, B.boxm(Vector3(2.0, 0.1, 0.1)), Vector3(-9.4, 1.2, 5.8), Color(0.9, 0.9, 0.9))
-	var taxi := Node3D.new()
-	taxi.position = Vector3(-12.0, 0, 8.3)
-	taxi.rotation.y = PI / 2.0
-	add_child(taxi)
-	Vehicles.taxi(taxi)
-	Vehicles.kuski(taxi, "mercedes", load("res://scripts/looks.gd").TAXI_DRIVER)  # kuski odottaa paluukyytiä
-	# Asuntovaunu, teltta, nuotiopaikka ja piknikpöytä; kuuset reunoilla.
-	_solid(Vector3(4.2, 2.0, 2.0), Vector3(-12.0, 1.0, -3.0), Color(0.93, 0.93, 0.9))
-	B.mesh(self, B.boxm(Vector3(4.24, 0.3, 2.04)), Vector3(-12.0, 0.5, -3.0), Color(0.3, 0.45, 0.7))
-	B.mesh(self, B.boxm(Vector3(1.0, 0.7, 0.04)), Vector3(-12.0, 1.3, -1.98), Color(0.6, 0.78, 0.9))
-	B.mesh(self, B.boxm(Vector3(0.6, 0.08, 0.1)), Vector3(-9.6, 0.4, -3.0), Color(0.3, 0.3, 0.3))  # vetotanko
-	var tent := B.mesh(self, B.cyl(0.0, 1.5, 1.3, 4), Vector3(-11.8, 0.65, 1.2), Color(0.85, 0.45, 0.15), Vector3(0, 45, 0))
-	tent.scale = Vector3(1.0, 1.0, 1.3)
-	B.mesh(self, B.boxm(Vector3(0.5, 0.9, 0.04)), Vector3(-11.8, 0.4, 2.15), Color(0.2, 0.15, 0.1))
-	for k in 6:
-		B.mesh(self, B.sphere(0.13, 6), Vector3(-3.0 + cos(k * 1.05) * 0.5, 0.1, 5.0 + sin(k * 1.05) * 0.5), Color(0.5, 0.5, 0.52))
-	B.mesh(self, B.cyl(0.04, 0.06, 0.5, 6), Vector3(-3.1, 0.18, 5.0), Color(0.3, 0.2, 0.12), Vector3(0, 0, 25))
-	_solid(Vector3(2.0, 0.08, 0.8), Vector3(-2.0, 0.78, 0.0), Color(0.6, 0.42, 0.24))
-	B.mesh(self, B.boxm(Vector3(2.0, 0.06, 0.3)), Vector3(-2.0, 0.45, -0.7), Color(0.55, 0.38, 0.2))
-	B.mesh(self, B.boxm(Vector3(2.0, 0.06, 0.3)), Vector3(-2.0, 0.45, 0.7), Color(0.55, 0.38, 0.2))
-	for lx in [-2.8, -1.2]:
-		B.mesh(self, B.boxm(Vector3(0.08, 0.75, 1.5)), Vector3(lx, 0.38, 0.0), Color(0.5, 0.34, 0.18))
-	for k in 9:
-		_spruce(Vector3(-14.0 + k * 3.4, 0, -9.3), 0.9 + (k % 3) * 0.2)
-	for k in 3:
-		_spruce(Vector3(14.2, 0, -7.0 + k * 5.5), 1.0 + (k % 2) * 0.2)
-	for p in [Vector3(-14.2, 0, 3.8), Vector3(-9.0, 0, 3.4)]:
-		_spruce(p, 1.1)
+	E.kyltti_este(self, info)
+	# Portti (puomi ylhäällä, joten tulija kävelee läpi), odottava taksi, asuntovaunu, teltta, nuotiopaikka ja piknikpöytä.
+	E.puomi(self, Vector3(-10.5, 0, 5.8), 2.3, true)
+	E.taksi(self, Vector3(-16.8, 0, 8.3))  # tulopaikan vasemmalla puolella, ei pelaajan ja kameran välissä
+	E.asuntovaunu(self, Vector3(-12.0, 0, -2.9))
+	E.teltta(self, Vector3(-11.8, 0, 1.4))
+	E.nuotiopaikka(self, Vector3(-3.0, 0, 5.0))
+	E.piknikpoyta(self, Vector3(-2.0, 0, 0.0))
 	# Aurinkoinen kesäpäivä: lämmin valo mökin kohdalle.
 	var lamp := OmniLight3D.new()
 	lamp.position = Vector3(-7.0, 3.5, -3.0)
