@@ -7,16 +7,19 @@ extends RefCounted
 
 
 static func kuva(n: Node, polku: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return  # ei piirtoa: ei kuvaa
 	(await otos(n)).save_png(polku)
 
 
-## Odottaa, että ruutu on piirretty (await RenderingServer.frame_post_draw), tai piirtää sen itse, kun ikkuna on peitossa.
+## Odottaa, että ruutu on piirretty (await RenderingServer.frame_post_draw), tai piirtää sen itse, kun ikkuna on peitossa tai
+## piirto on pois (--nopea): pelkkä frame_post_draw-odotus jäisi silloin jumiin.
 static func piirra(n: Node) -> void:
 	var piirretty := [false]
 	RenderingServer.frame_post_draw.connect(func() -> void: piirretty[0] = true, CONNECT_ONE_SHOT)
 	await n.get_tree().process_frame
 	while not piirretty[0]:
-		if DisplayServer.window_can_draw():
+		if DisplayServer.window_can_draw() and RenderingServer.render_loop_enabled:
 			await n.get_tree().process_frame
 		else:
 			RenderingServer.force_draw(false)  # antaa myös frame_post_draw-merkin

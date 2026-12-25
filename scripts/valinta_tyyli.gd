@@ -129,8 +129,8 @@ static func nappi(b: Button, kala := true, sivut := 44.0) -> void:
 
 
 ## Vihjeteksti valikon alareunaan näppäinasetusten mukaan.
-static func ohje(toiminto: String, peru: String) -> String:
-	return "↑ ↓ tai hiiri selaa   ·   Enter tai %s %s   ·   %s tai Esc %s" % [
+static func ohje(toiminto: String, peru: String, riveja := 2) -> String:
+	return ("↑ ↓ tai hiiri selaa   ·   " if riveja > 1 else "") + "Enter tai %s %s   ·   %s tai Esc %s" % [
 		Settings.action_key("interact"), toiminto, Settings.action_key("bell"), peru]
 
 

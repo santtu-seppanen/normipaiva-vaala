@@ -313,7 +313,7 @@ func _apply(delta: float) -> void:
 	if _cane != null:
 		_pida_keppi(_people["Mummo kepin kanssa"], delta)
 	if _pancake != null:
-		_pancake.position.y = 0.04 + absf(sin(_t * 3.0)) * 0.35
+		_pancake.position.y = 0.02 + absf(sin(_t * 3.0)) * 0.35
 		_pancake.rotation.x = fmod(_t * 3.0, PI) * 2.0
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.03
 	_cam.transform = _cam_base.translated_local(jolt)
@@ -544,6 +544,9 @@ func _gift_prop(what: String) -> Node3D:
 	return n
 
 
+const PANNU_R := 0.012  # kahvi- ja lettupannun kahvan säde
+
+
 ## Naisen keittiö aamulla: aurinkoinen ikkuna, tapetti, puulattia, pöytä kahvikuppeineen, lettupino mansikoineen ja
 ## kermavaahtoineen, ruusut maljakossa. Nainen kaataa kahvia, toinen kaveri paistaa lettuja pannulla.
 func _build_kitchen() -> void:
@@ -614,26 +617,39 @@ func _build_kitchen() -> void:
 	_person(friends[0], Vector3(-1.0, 0, -0.1), PI - 0.15)
 	var w := _person(woman, Vector3(0.0, 0, -0.15), PI)
 	var cook := _person(friends[1], Vector3(1.0, 0, -0.1), PI + 0.15)
+	# Pannut ovat hahmon lapsia hahmon avaruudessa (-Z = pöytään päin), ja kädet ovat kahvoissa sylinteriotteella (V-667). Naisen vapaa
+	# käsi lepää kyljellä: puhuessa se elehti kahvipannun läpi.
 	var wp: Vector3 = w.get_meta("pelvis")
-	var pot_at := wp + Vector3(0.14, 0.32, -0.42)
-	w.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", pot_at, wp + Vector3(0.5, 0.1, 0.0))
 	var pot := Node3D.new()
-	_stage.add_child(pot)
-	pot.global_position = w.to_global(pot_at)
-	B.mesh(pot, B.cyl(0.06, 0.08, 0.2, 14), Vector3(0, -0.12, 0), Color(0.78, 0.78, 0.8))
-	B.mesh(pot, B.cyl(0.04, 0.06, 0.04, 14), Vector3(0, -0.005, 0), Color(0.15, 0.15, 0.16))
-	B.tube(pot, Vector3(0.05, -0.08, 0), Vector3(0.14, -0.04, 0), 0.012, Color(0.78, 0.78, 0.8))  # nokka
+	w.add_child(pot)
+	pot.position = wp + Vector3(0.12, 0.3, -0.36)  # kahvan keskikohta, pannu sen edessä
+	var alu := Color(0.78, 0.78, 0.8)
+	B.mesh(pot, B.cyl(0.062, 0.085, 0.2, 28), Vector3(0, -0.02, -0.135), alu)
+	B.mesh(pot, B.cyl(0.064, 0.064, 0.008, 28), Vector3(0, 0.082, -0.135), alu.lightened(0.15))
+	B.mesh(pot, B.cyl(0.02, 0.06, 0.035, 28), Vector3(0, 0.102, -0.135), alu)
+	B.mesh(pot, B.sphere(0.013, 12), Vector3(0, 0.127, -0.135), Color(0.12, 0.1, 0.09))
+	B.tube(pot, Vector3(0, -0.03, -0.205), Vector3(0, 0.07, -0.275), 0.013, alu)  # nokka eteen
+	var puu := Color(0.16, 0.1, 0.07)
+	B.mesh(pot, B.cyl(PANNU_R, PANNU_R, 0.13, 16), Vector3.ZERO, puu)
+	for y: float in [-0.06, 0.06]:
+		B.tube(pot, Vector3(0, y, 0), Vector3(0, y, -0.075), 0.008, alu.darkened(0.2))
+	var olka: Vector3 = w.bone_position("upperarm_r")
+	Ote.tartu(w, "_r", PANNU_R, pot.position, Vector3.UP, Vector3(-1, 0, 0), Vector3(0, 0, -1), olka + Vector3(0.18, -0.4, 0.2))
+	var olka_l: Vector3 = w.bone_position("upperarm_l")
+	w.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", olka_l + Vector3(-0.1, -0.47, -0.06), olka_l + Vector3(-0.25, -0.25, 0.25))
 	var cp: Vector3 = cook.get_meta("pelvis")
-	var pan_at := cp + Vector3(0.16, 0.35, -0.42)
-	cook.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", pan_at, cp + Vector3(0.5, 0.1, 0.0))
 	var pan := Node3D.new()
-	_stage.add_child(pan)
-	pan.global_position = cook.to_global(pan_at)
-	pan.rotation.y = cook.rotation.y
-	B.tube(pan, Vector3.ZERO, Vector3(0, 0.02, -0.2), 0.012, Color(0.12, 0.1, 0.08))  # varsi kädestä pannulle
-	B.mesh(pan, B.cyl(0.13, 0.11, 0.035, 20), Vector3(0, 0.03, -0.32), Color(0.18, 0.18, 0.2))
+	cook.add_child(pan)
+	pan.position = cp + Vector3(0.14, 0.3, -0.34)
+	pan.basis = Basis(Vector3.UP, 0.75)  # varsi (-Z) kädestä eteen ja vatsan editse vasemmalle
+	var varsi := B.mesh(pan, B.cyl(PANNU_R, PANNU_R, 0.17, 16), Vector3(0, 0, -0.03), puu, Vector3(90, 0, 0))
+	varsi.name = "Varsi"
+	B.tube(pan, Vector3(0, 0, -0.11), Vector3(0, -0.005, -0.2), 0.008, Color(0.2, 0.2, 0.22))
+	B.mesh(pan, B.cyl(0.135, 0.115, 0.035, 28), Vector3(0, -0.005, -0.32), Color(0.18, 0.18, 0.2))
+	var kolka: Vector3 = cook.bone_position("upperarm_r")
+	Ote.tartu(cook, "_r", PANNU_R, pan.position, pan.basis * Vector3(0, 0, -1), Vector3(0, -1, 0), pan.basis * Vector3(1, 0, 0), kolka + Vector3(0.3, -0.35, 0.1))
 	_pancake = Node3D.new()
-	_pancake.position = Vector3(0, 0.05, -0.32)
+	_pancake.position = Vector3(0, 0.02, -0.32)
 	pan.add_child(_pancake)
 	B.mesh(_pancake, B.cyl(0.1, 0.1, 0.012, 18), Vector3.ZERO, Color(0.95, 0.72, 0.38))
 

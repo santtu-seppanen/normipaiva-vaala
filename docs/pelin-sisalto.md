@@ -145,6 +145,24 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   lasiseinä; saunassa lauteet saumoineen, kiuas kivineen, kiulu, kauha, saunavalo ja lämpömittari. Liikkumattomat
   osat yhdistetään rakennuksen lopuksi muutamaksi verkoksi (`_yhdista`, 3 m ruudut). Kuvat: `aja.sh tscn
   tools/testit/mokki_sisa_kuvat.tscn`.
+- **Vessa ja huussi** (`wc_game.gd`, K-18): hätä hoidetaan pelimaailmassa oikealla paikalla, mökin pesuhuoneen pöntöllä
+  (`pontto.gd`, esikuvana IDO Basic) tai pihan punamullatussa huussissa (`huussi.gd`). Pelaaja on oma 3D-hahmonsa omassa
+  asussaan housut ja kalsarit nilkoissa, ja lopuksi taas pukeissa.
+  - **Ykkönen:** hahmo seisoo ja tähtää, suihku lentää heittoliikkeenä. Suunta ja kaari näppäimillä tai hiirellä; tähtäys
+    vaeltaa (humalassa enemmän) ja paine hiipuu loppua kohti, joten kaarta nostetaan. Ohi menneestä jää lammikko
+    lattialle, renkaalle tai penkille. Pöntössä kelluu tumppi, jonka voi upottaa.
+  - **Kakkonen:** hahmo istuu (riittävän takana, penis taittuu kulhon sisään). Ponnistus pidetään pohjassa ja päästetään
+    vihreällä kolme kertaa: liian aikaisin ei tule mitään, punaiselle puskeminen sattuu. Olemus kertoo tilanteen (nojaus,
+    tärinä, hiki, ilme). Sitten paperia: arkki kerrallaan rullasta ja repäisy. 3–7 arkkia on sopiva, 10 tukkii pöntön
+    (huussi ei tukkeudu).
+  - **Loppu:** tuotokset näkyvät kulhossa hetken, sitten vedetään (pyörre; tukkeutunut pönttö jää paperimytyille) tai
+    huussissa lasketaan kansi.
+  - **Huutelu:** jos kuulolla on joku (Santtu tuvassa tai pihalla, tai kuka tahansa lähellä oleva hahmo), hän huutelee
+    ohjeita ja kommentteja oven tai seinän takaa tilanteen mukaan (ohi menee, ponnistat liikaa, paperia liikaa, muista
+    vetää, kansi kiinni) ja koputtaa, jos istunto venyy. Puhekuplan nokka osoittaa äänen suuntaan. Kun ketään ei ole
+    lähellä (Santtu asioilla), on hiljaista.
+  - Tulos: helpotus kerran päivässä, lattialle lorottelu ja tukos laskevat moraalia ja kuluttavat Santun hermoja, liian
+    kova ponnistus lisää kipua.
 - **Santun hommat:** kun mökillä on oltu yksi yö, Santtu kirjoittaa aamulappuun päivän hommat (savusaunan korjaus,
   nurmikko, halot, huussin sanko, kahvit ym.). Santtu seuraa työtä ja kommentoi, hermot kuluvat huonosta työstä, ja päivän
   lopuksi hän arvostelee hommat (1–5 tähteä: kaikki tehty 5, vähintään kolme neljäsosaa 4, puolet 3, jotain 2,
@@ -173,7 +191,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   ensisijaisesti levossa olemattomista; jos niitä ei riitä, levossa olevia otetaan listalle (ne ovat taas tekemättä).
   Korjaamattoman saunan lämmitys pysyy lepojärjestyksen ulkopuolella arvotussa paikassaan (se ei voi levätä, koska se ei
   ole lisähommana auki), joten sen todennäköisyys listalle on sama kuin ennen lepoa eikä se nouse listalle joka aamu.
-- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi), jonka jälkeen se
+- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi; lauteet 3D:nä saunan
+  sisällä, ks. Savusaunan lauteet), jonka jälkeen se
   lämmitetään halkopinosta tuoduilla halolla. Löylyt ovat välianimaatio, jossa Santtu tulee kylmien kaljojen kanssa
   (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu. Kaikissa löylyissä
   (savusauna, mökin sisäsauna, tynnyrisauna, Uiton sauna) ilmassa leijuu höyryä, heitetty löyly nousee kivistä pilvenä ja
@@ -192,6 +211,14 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   protesti Holkerin hallituksen rantojensuojeluohjelmaa vastaan (fi.wikipedia Rantarosvo): romuraudasta hitsattu peikko
   (painesäiliövartalo, putkijalat, puukasvot ja kesäparta, suojalasit, korvalevyt, silinterihattu), kädessä kahvikuppi ja
   silakan ruoto, rinnassa laatta "RANTAROSVO 1990". Se katsoo Pikku-Salmiselle (`mokki.gd rosvo_face`).
+- **Savusaunan lauteet** (savusaunan korjauksen vaihe, `lauteet_game.gd`): pelataan saunan sisällä 3D:nä, minäkuvassa
+  omin käsin, samoilla säännöillä kuin laiturin korjaus (alla). Ylälauteen keskijänteen kolme etummaista lankkua ovat
+  lahot (nokiset, homeläikkäiset, keskimmäinen katkennut): ne väännetään sorkkaraudalla irti lattialta käsin ja
+  lentävät olan yli kasaan lattialle, uudet kuusilankut otetaan pinosta viereiseltä jänteeltä ja naulataan kahdella
+  naulalla (naulat kahvipurkissa). Sisällä on hämärää: valo tulee myrskylyhdystä lauteilla, ikkunasta ja oviaukosta. Santtu
+  neuvoo ovelta. Lahot lankut ja korjatut vaaleat lankut näkyvät saunassa myös pelin ulkopuolella, ja kesken jäänyt työ
+  jatkuu samasta kohdasta. Sauna sai samalla lauteet erillisistä lankuista (kannattajat, tolpat, alalaude), nokiset
+  sisäseinät ja ristikkoikkunan.
 - **Laiturin korjaus** (pihahomma, `laituri_game.gd`): kolme lahoa lautaa väännetään irti sorkkaraudalla ja uudet naulataan
   polvillaan laiturilla, pelaajan omin käsin. Tähtäin hakeutuu itse lähimpään naulaan (keltainen rengas) ja kamera kumartuu sen luo. Vasen käsi pitää
   naulaa peukalon ja etusormen välissä: ensin **kevyt napautus** kiinnittää sen. Sitten **nappi pohjassa** vasara nousee (kaari naulan ympärillä) ja irrottaessa
@@ -213,7 +240,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   Humala imeytyy pelin aikana: käsi ja kroppa huojuvat enemmän, keskittyminen (oikea nappi) auttaa humalassa vähemmän, ja
   yli 0,3:n humalassa tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja tähtäystä (`darts_game.gd`). Pihapingis Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
   nähty ottelu; Esc lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Liikkeet lasketaan pallon radasta
-  ([pihapingis.md](pihapingis.md)). Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
+  ([pihapingis.md](pihapingis.md)). Kainuun rönttöset leivotaan mökin keittiön työtasolla omin käsin (kolme kappaletta: kaulinta, täyte, rypytys, uuni ja
+  voisula; tuvassa tai pihalla oleva huutelee ohjeita, ks. [minipelien-grafiikka.md](minipelien-grafiikka.md)).
 - **Helikopterikisa** (`helikopteri_game.gd`): saunan jälkeen (savusauna tai sisäsauna samana päivänä) Santulta voi
   pyytää kisaa laiturilla kerran päivässä. Pelaaja ja Santtu seisovat alasti laiturin päässä kasvot Likaselle ja
   pyörittävät kumpikin omaa lantiotaan; löysät sukuelimet heiluvat fysiikalla, ja temppu mitataan peniksen kärjen
@@ -311,11 +339,15 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
 - **Viiniä ja viinakätköjä:** pihan saaviin tehdään kotiviiniä (marjat ämpäristä, hiiva, sokeri); valmis viini on mökkibileet
   (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Mökin metsissä on vanhoja viinakätköjä (seitsemäs
   Ranta-Rosvolla), joiden paikat näkyvät minikartalla löydettyään.
-- **Drooni:** mökin takana pysäköintipaikan vieressä on droonin laskeutumisalusta (jalan E). W/S/A/D liikkuu, hiiri tai Q/E
-  kääntää, Space nousee, C laskee, Shift = sport-tila, V vaihtaa FPV- ja seurantakameran. Vasen nappi ottaa ilmakuvan:
-  kuvattavia on mökki, savusauna, palju, kesäkeittiö, laituri, metsästyslava, Santtu, Korpi-Kallen pannu ja lähijärvet.
-  Akku kestää 5 min ja latautuu alustalla, korkeusraja on 120 m ja lentoalue noin 600 m; heikolla akulla drooni palaa
-  itse (H palaa, F laskeutuu). Kova törmäys rikkoo droonin päiväksi, ja järveen tipahtanut drooni on mennyttä.
+- **RC-helikopteri:** mökin takana pysäköintipaikan vieressä on Santun bensamoottorisen radio-ohjattavan helikopterin alusta
+  (jalan E): vanerilevy, kanisteri ja radio-ohjain. W/S/A/D liikkuu, hiiri tai Q/E kääntää, Space nousee, C laskee, Shift = täysi
+  kaasu, V vaihtaa keulaan teipatun filmikameran etsimen ja seurantakameran. Vasen nappi ottaa ilmakuvan: kuvattavia on mökki,
+  savusauna, palju, kesäkeittiö, laituri, metsästyslava, Santtu, Korpi-Kallen pannu ja lähijärvet. Bensa kestää 5 min, ja Santtu
+  tankkaa alustalla. Radio-ohjain kantaa noin 600 m sivulle ja 120 m ylös. Kun bensa on lopussa tai pelaaja painaa H, Santtu ottaa
+  ohjaimen ja lentää kopterin kotiin; F laskeutuu. Kova törmäys rikkoo kopterin päiväksi, ja järveen tipahtanut on mennyttä.
+- **Walkman ja kasetit:** repussa on aina Walkman ja kasettikotelo, jossa ovat pelin kaikki biisit kasetteina (yksi biisi kasettia
+  kohden, `headphones.gd kasetit`). Klikkaa Walkmania repussa: kotelo aukeaa sivulle, ja kasetti vaihtuu klikkaamalla (biisi soi heti).
+  H soittaa tai pysäyttää ja N vaihtaa seuraavan kasetin. Kuulokkeet päässä vaaran äänet kuuluvat heikommin.
 
 ### Tervahauta (issue #109, idea 5)
 
@@ -408,7 +440,8 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   Isäntä esittelee työt vasta Santun vinkin jälkeen (sitä ennen "tee ensin Santun pihahommat", eikä koneisiin pääse).
   Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt ja talkooruoka ovat
   vapaaehtoisia. Työ kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
-- **Talkooruoka ja emäntä:** ensimmäisellä talkooruoalla (pirtissä tai heinätalkoiden pöydässä) emäntä kysyy perheestä.
+- **Talkooruoka ja emäntä:** ensimmäisellä talkooruoalla (pirtissä tai heinätalkoiden jälkeen) emäntä kysyy perheestä.
+  Ruoka syödään pirtin pöydässä kohtauksena (`pirtti.gd`, `cutscene.gd talkooruoka`), ja emäntä puhuu pöydän takaa.
   Totuus (vaimo heitti ulos pelin takia): Santun luottamus +3 ja lippu `emanta_totuus` (emäntä puolustaa sankaria myöhemmin).
   Valhe (leski): emäntä antaa 10 mk harmaana ja lippu `emanta_valhe` (emäntä saa myöhemmin tietää). Myöhemmillä ruoilla emäntä
   sanoo elämänohjeen; isäntä antaa omansa kerran päivässä tervehdyksenä (kuusi ohjetta järjestyksessä).
@@ -635,7 +668,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   Jos ajat mopolla lujaa vierestä, mummot heittelevät kettukarkkeja (osuma horjauttaa), ja maahan jääneet karkit voi
   poimia jalan. Rollaattorimummon eteen ei kannata mennä: hän huitaisee kepillä, ja osuma päähän on kuolema.
 - **Rautatieasema:** keltainen puuasema (punainen peltikatto, laituri ja katos). Kadun puoleisesta ovesta (E) pääsee
-  odotussaliin: ruutulattia, puupenkit, suljettu lippuluukku, kahviautomaatti (1 mk). Penkeillä notkuvat juopot ja
+  odotussaliin: ruutulattia, rimapenkit, suljettu lippuluukku, kaakeliuuni, säilytyslokerot, kahviautomaatti (1 mk). Penkeillä notkuvat juopot ja
   narkkarit (Nisse ja Jonna) pyytävät viinahörppyä (kalja, Koskenkorva tai pontikka), ja hörpyn jälkeen kerrotaan
   rahakätkön paikka (merkki minikarttaan; radan varressa pölkkypinon alla on 100 mk). Junat eivät enää vie minnekään
   ("Ei vuoroja"), mutta laiturille pääsee ja siellä voi katsella ohikulkevia junia. Aseman vieressä on vanha

@@ -91,6 +91,7 @@ var real_total := 11583.0
 ## V-58: Neittävän ajossa laskettu s (uusi pihatie, _mokki_yard_road) miinus leivottu s rajalla B (noin 16 m). Leivottu s on
 ## sama reittimatka kuin Vaalan 1:1-datassa (vanha pihatie), joten Vaalan s + pihatie_ero = matka mökiltä (mopo_trip.gd).
 var pihatie_ero := 0.0
+var _lava_kyltti: Node3D  # testikuva
 var siitari := Vector2.ZERO  # ravintolan keskipiste (paikallinen)
 var siitari_door := Vector3.ZERO
 var siitari_park := Vector3.ZERO
@@ -2972,9 +2973,12 @@ func _build_lava_fence(lv: Dictionary) -> void:
 		leaf.rotation.y = atan2(inward.x, inward.y)
 	var plate := B.sign_plate(self, "OULUJÄRVEN LAVA", Color(0.95, 0.92, 0.82), Color(0.5, 0.1, 0.08), 0.45, 64, Color(0.5, 0.1, 0.08))
 	var outward := (gate - Vector2(lv.x, lv.z)).normalized()
-	var sp: Vector2 = gate + gd * (gw / 2.0 + 1.6) + outward * 0.2
+	# Kyltti aidan ulkopinnassa: suunta on aidan normaali, ei lavan keskeltä portille (vinossa kyltti jäi aidan sisään, V-650).
+	var normaali := Vector2(-gd.y, gd.x) if Vector2(-gd.y, gd.x).dot(outward) > 0.0 else Vector2(gd.y, -gd.x)
+	var sp: Vector2 = gate + gd * (gw / 2.0 + 1.6) + normaali * 0.22
 	plate.position = Vector3(sp.x, h(sp.x, sp.y) + 1.6, sp.y)
-	plate.rotation.y = atan2(outward.x, outward.y)
+	plate.rotation.y = atan2(normaali.x, normaali.y)
+	_lava_kyltti = plate
 
 
 

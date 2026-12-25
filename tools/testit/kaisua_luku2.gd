@@ -82,10 +82,22 @@ func _sulje() -> void:
 	main._talk_box.close()
 	main._talk_end()
 	await _frames(3)
+	await _kohtaus_ohi()
+
+
+## Talkooruoan kohtaus (cutscene.gd talkooruoka) loppuun: seuraava vaihe alkaa pihalta.
+func _kohtaus_ohi() -> void:
+	var s := 0.0
+	while (main.cutscene.busy or main.state != "ulkona") and s < 40.0:
+		await get_tree().process_frame
+		s += get_process_delta_time()
+	if s >= 40.0:
+		_vika("talkooruoan kohtaus ei päättynyt")
+	await _frames(6)  # main.gd _farm_logic päivittää tilan (emanta_vastattu) vasta pihalla
 
 
 func _shot(nimi: String) -> void:
-	if shot_dir == "":
+	if shot_dir == "" or DisplayServer.get_name() == "headless":
 		return
 	await _frames(4)
 	await load("res://tools/testit/ruutu.gd").kuva(self, shot_dir.path_join(nimi + ".png"))
@@ -126,7 +138,7 @@ func run() -> void:
 	await _l7_l8()
 	await _l9()
 	await _l10()
-	_l11()
+	await _l11()
 
 	main.quests = q0
 	k.rain_force = -1.0
@@ -234,12 +246,22 @@ func _l4_l6() -> void:
 		var cf := ConfigFile.new()
 		cf.load(main.SAVE_PATH)
 		_ok(cf.get_value("peli", "emanta_odottaa", false) == true, "L6 kysymyksen odotus tallentui ruoan jälkeen (V-227)")
+		var s := 0.0
+		while not main._talk_box.is_open() and s < 15.0:  # kysymys tulee pirtin kohtauksessa (V-636)
+			await get_tree().process_frame
+			s += get_process_delta_time()
+		_ok(main.cutscene.busy and is_instance_valid(main._talk_box.puhuja), "L4 kysymys pirtissä, puhuja on emännän hahmo")
 		var auki: bool = main._talk_box.is_open() and main._talk_who == "emanta_kaisua"
 		var ids := _ids("emanta_kaisua")
 		_ok(auki and ids == ["emanta_totuus", "emanta_valhe"] and main._talk_hello("emanta_kaisua") == k.site.texts.emanta_kysyy,
 			"L4 emäntä kysyy (%s): auki %s, valinnat %s" % [vastaus, auki, ids])
 		if vastaus == "emanta_totuus":
 			await _shot("kl_emanta_kysyy")
+			if DisplayServer.get_name() != "headless":
+				var pirtti: Node3D = main.cutscene._props.find_child("Pirtti", true, false)
+				for ch in pirtti.get_children():
+					if ch.has_method("bone_position"):
+						_ok(load("res://tools/testit/asento.gd").solids(ch, pirtti) == 0, "L4 pirtti: hahmo ei mene kalusteiden sisään (%s)" % ch.position.snapped(Vector3.ONE * 0.1))
 		main._talk_choose(vastaus)
 		if vastaus == "emanta_valhe":
 			await _shot("kl_emanta_valhe")
@@ -263,8 +285,12 @@ func _l4_l6() -> void:
 	var ei_kysy: bool = not (main._talk_box.is_open() and main._talk_who == "emanta_kaisua")
 	_ok(ei_kysy and _viestit.size() == 1 and String(_viestit[0]).contains("Emäntä: \""), "L6 toinen ruoka: ei kysymystä %s, viesti '%s'" % [
 		ei_kysy, String(_viestit[0]).right(70) if not _viestit.is_empty() else "-"])
-	if main._talk_box.is_open():
-		await _sulje()
+	_ok(main.cutscene.busy, "L6 ruoka syödään pirtin kohtauksessa")
+	if shot_dir != "" and DisplayServer.get_name() != "headless":
+		await _frames(260)
+		await _shot("kl_pirtti_toinen")
+	await _kohtaus_ohi()
+	_ok(main.walker_out.controls_enabled, "L6 ohjaus palaa ruoan jälkeen")
 
 
 ## L7–L8: pimeä keikka.
@@ -383,3 +409,25 @@ func _l11() -> void:
 	var c := KaisuaTila.new()
 	c.load_from(cfg)
 	_ok(c.pimea == "" and c.pimea_field == -1 and c.elama_i == 0, "L11 vanha tallennus")
+	# Walkmanin kasetti: seis = kasetti jää soittimeen, soi = biisi jatkuu samasta kohdasta.
+	var hp: Node = main.headphones
+	hp.vaihda(4)
+	await _frames(20)
+	hp.jatka(4, 30.0)
+	await _frames(20)
+	var tila: Dictionary = main._tilanne_nyt()
+	print("KL Walkman: tilanne %s, tauolla %s" % [tila.get("kuulokkeet", []), hp._player.stream_paused])
+	hp.toggle()
+	main._save_game()
+	var s := ConfigFile.new()
+	s.load(main.SAVE_PATH)
+	hp._idx = -1
+	hp._player.stream = null
+	hp.aseta(s.get_value("kuulokkeet", "kasetti", ""))
+	_ok(hp._idx == 4 and not hp.on, "L11 kasetti tallentuu soittimeen (%d)" % hp._idx)
+	hp._idx = -1
+	main._tilanne_palauta({"paiva": main.day, "kuulokkeet": tila.get("kuulokkeet", [])})
+	await _frames(20)  # toiston kohta päivittyy vasta seuraavasta miksauksesta
+	_ok(hp._idx == 4 and hp.on and hp._player.get_playback_position() > 25.0,
+		"L11 soiva kasetti jatkuu kohdasta %.0f s" % hp._player.get_playback_position())
+	hp.toggle()
