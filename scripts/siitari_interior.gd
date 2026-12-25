@@ -229,20 +229,22 @@ func in_hotel() -> bool:
 	return walker != null and walker.position.z < HOTEL.z + HOTEL_HALF.y + 2.0
 
 
+## Telkkari huoneessa (on) tai jo pihalla (main.gd _dingo_tv_day).
+func tv_huoneessa(on: bool) -> void:
+	_tv.visible = on
 
 
-## Pelaajan apu bändille: telkkari ikkunasta (lentää ikkunasta ulos, lasinsirpaleet).
+## Pelaajan apu bändille: telkkari ikkunasta kaksin Dingon kanssa (telkkarin_heitto.gd). Odota (await) loppuun.
 func throw_tv() -> void:
+	heitto = Heitto.new()
+	add_child(heitto)
 	_tv.visible = true
-	var tw := create_tween()
-	var a := _tv.position
-	var b := _hp(Vector3(6.5, 2.4, -HOTEL_HALF.y - 1.5))
-	tw.tween_method(func(t: float) -> void:
-		_tv.position = a.lerp(b, t) + Vector3(0, sin(t * PI) * 1.2, 0)
-		_tv.rotation = Vector3(t * 5.0, t * 3.0, 0), 0.0, 1.0, 0.9)
-	tw.tween_callback(func() -> void:
-		Sfx.play("glass", -2.0, 0.8)
-		_tv.visible = false)
+	_band_t = 9.0  # tuoli ei lennä samaan aikaan
+	var alku := _tv.transform
+	await heitto.heita(_tv, walker._body, _band[0], _hp(Vector3(6.0, 1.75, -HUONE.y)), func(t: String) -> void:
+		say(_band[0], t, 0.7))
+	_band[0].play("Dance", 0.3)
+	_tv.transform = alku
 
 
 func leave() -> void:
@@ -1058,6 +1060,8 @@ func _build_people() -> void:
 
 # --- Hotellin puoli ---------------------------------------------------------------
 
+const Heitto := preload("res://scripts/telkkarin_heitto.gd")
+var heitto: Node3D  # käynnissä oleva telkkarin heitto (testi)
 var _receptionist: Node3D
 var _band: Array[Node3D] = []
 var _chair: Node3D
@@ -1097,6 +1101,7 @@ func _build_hotel() -> void:
 	_receptionist.play("Idle", 0.0)
 	_add_bubble(_receptionist)
 	_build_room_12()
+	S.katto(self, HUONE, HOTEL + Vector3(HUONE_X, WALL_H, 0))
 
 
 ## Vastaanotto: puupaneeli ja 80-luvun tapetti, kokolattiamatto, tiski kelloineen, avaintaulu, nojatuolit, lehdet, palmu ja huoneiden 10 ja 11

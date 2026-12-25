@@ -644,6 +644,7 @@ var mummot: Node3D
 const ItemMenu := preload("res://scripts/item_menu.gd")
 const Saappaat := preload("res://scripts/kumisaappaat.gd")
 const DialogueBox := preload("res://scripts/dialogue_box.gd")
+const TvKuva := preload("res://scripts/tv_kuva.gd")
 const TalkPrompt := preload("res://scripts/talk_prompt.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 var ball: Node3D
@@ -12960,6 +12961,7 @@ func _palju_logic(e: bool) -> void:
 					_lisa_vihje("palju")]
 				if Input.is_action_pressed("interact"):
 					var dt := get_process_delta_time()
+					_harjaa_paljua(dt)
 					mokki.palju_dirt = maxf(0.0, mokki.palju_dirt - dt / 6.0)
 					if Engine.get_process_frames() % 20 == 0:
 						Sfx.play("whoosh", -10.0, 1.6)  # harjan suihkaus
@@ -12991,15 +12993,36 @@ func _palju_logic(e: bool) -> void:
 	else:
 		_hint.text = "[E] Mene paljuun"
 		if e:
-			walker_out.stamina = 100.0
-			walker_out.exhausted = false
-			Sfx.play("roiske", -8.0)
-			_show_message("Palju lämmittää. Kunto palautui.", 2.5)
-			tilat.first("poreamme", 0.3)
-			if _once_today("amme"):
-				tilat.add("stressi", 0.3)
-				tilat.add("kipu", 0.2)
-				tilat.add("stamina", 0.2)
+			_palju_lepo()
+
+
+## Harjaus: pelaaja astuu reunan viereen kasvot altaaseen ja hankaa varsiharjalla (palju.gd harjaa).
+func _harjaa_paljua(dt: float) -> void:
+	var p: Node3D = mokki.palju
+	var paikka: Vector3 = p.to_global(Mokki.Palju.seisomapaikka(p.to_local(walker_out.global_position)))
+	var ero := Vector3(paikka.x - walker_out.global_position.x, 0, paikka.z - walker_out.global_position.z)
+	walker_out.global_position += ero.limit_length(1.6 * dt)
+	var kohti := p.global_position - walker_out.global_position
+	walker_out.rotation.y = lerp_angle(walker_out.rotation.y, B.yaw_to(Vector3(kohti.x, 0, kohti.z)) - Mokki.Palju.SIVUTTAIN, 1.0 - exp(-10.0 * dt))
+	p.harjaa(walker_out._body, mokki.palju_dirt, dt)
+
+
+## Paljuun: pelaaja istuu hetken kuumassa vedessä (cutscene.gd palju_lepo), sitten kunto palautuu.
+func _palju_lepo() -> void:
+	_act_begin()
+	Sfx.play("roiske", -8.0)
+	cutscene.hide_nodes.append(walker_out)
+	cutscene.palju_lepo(mokki.palju, mokki.global_basis.z, func() -> void:
+		cutscene.hide_nodes.erase(walker_out)
+		walker_out.stamina = 100.0
+		walker_out.exhausted = false
+		tilat.first("poreamme", 0.3)
+		if _once_today("amme"):
+			tilat.add("stressi", 0.3)
+			tilat.add("kipu", 0.2)
+			tilat.add("stamina", 0.2)
+		_act_end()
+		_show_message("Palju lämmittää. Kunto palautui.", 2.5))
 
 
 ## Lähin löytämätön viinakätkö (indeksi Mokki.VIINA:ssa, -1 = kaikki löydetty) ja sen paikka maailmassa. Ilman mopon
@@ -14957,6 +14980,7 @@ func _enter_hotel() -> void:
 	_on_mopo_arrived(true)
 	_show_message("Hotelli Siitari. Käytävän perältä kuuluu rämpytystä ja lasin helinää...", 3.0)
 	siitari_int.enter_hotel()
+	siitari_int.tv_huoneessa(_dingo_tv_day != day)
 
 
 func _pitsa_start() -> void:
@@ -15423,7 +15447,13 @@ func _talk_hotel(id: String) -> void:
 				"Tuo on kiertueen viimenen pullo. Tai ensimmäinen."].pick_random(), _talk_options(), "Huikka Koskenkorvaa.")
 		"telkkari":
 			_dingo_tv_day = day
-			siitari_int.throw_tv()
+			_talk_box.vaisty(20.0)  # ikkuna pois heiton ajaksi (heitto näytetään omalla kameralla, V-755)
+			_talk_box.set_process_input(false)
+			await siitari_int.throw_tv()
+			_talk_box.set_process_input(true)
+			if not _talk_box.is_open() or _talk_who != "dingo":
+				return
+			_talk_box._esiin()
 			tilat.add("moraali", 0.15)
 			maine = clampf(maine + 3.0, 0.0, 100.0)
 			tilat.first("dingo_telkkari", 0.5)
@@ -15666,12 +15696,14 @@ func _on_talo_acted(kind: String) -> void:
 		"puhelin":
 			_show_message("Puhelin tuuttaa. Kenelle sää soittaisit? Kaikki tärkeät soittaa itte.", 2.5)
 		"nojatuoli":
+			talo_int.istu_nojatuoliin()
 			tilat.add("vireys", 0.05)
 			_show_message("Nojatuoli on vielä uuden tuoksuinen. Hetki hiljaisuutta omassa talossa." if talo_int.variant == "talo"
 				else "Mummon nojatuoli muutti mukana. Hetki hiljaisuutta omassa kämpässä.", 3.0)
 		"jaakaappi":
 			_show_message("Jääkaapissa on maitoa, leipää ja kaljaa. Ja kaikki on omaa.", 3.0)
 		"tv":
+			talo_int.istu_nojatuoliin(TvKuva.laji_ajasta(clock_min))
 			_show_message("Telkkarista tulee Ylen uutiset ja sitten Kotikatu. Ihan normipäivää." if _between(clock_min, Vector2(17 * 60, 22 * 60))
 				else "Telkkarista tulee myöhäisuutiset ja vanha dekkari." if _between(clock_min, Vector2(22 * 60, 24 * 60))
 				else "Telkkarissa on pelkkä virityskuva. Lähetykset on loppunu tältä yöltä." if clock_min < 6.0 * 60.0
@@ -15834,6 +15866,7 @@ func _on_kamppa_acted(kind: String) -> void:
 			else:
 				_talk_open(who, null)
 		"nojatuoli":
+			kamppa_int.istu_nojatuoliin()
 			_show_message(ko.nojatuoli(), 3.0)
 		"jaakaappi":
 			_show_message(ko.jaakaappi(), 3.0)
@@ -16735,7 +16768,11 @@ func _laavu_rest() -> void:
 		return
 	if _once_today("laavu"):
 		tilat.add("stressi", 0.15)
-	_show_message("Istahdit laavulle. Nuotio rätisee, ja Keskimmäisen pinta kimaltaa. Makkaraa ei ole mukana (K-Marketista saa).", 3.5)
+	_act_begin()
+	var laavu: Node3D = mopo_trip.neittava
+	cutscene.laavu_lepo(laavu.to_global(laavu.laavu_fire), laavu.global_basis * Vector3(laavu.laavu_lake.x, 0, laavu.laavu_lake.y), func() -> void:
+		_act_end()
+		_show_message("Istahdit laavulle. Makkaraa ei ole mukana (K-Marketista saa).", 3.5))
 
 
 ## Kalastus Keskimmäisellä mopomatkalla: sama minipeli kuin mökillä, mökin kehys kuvattuna pelin rannalle.
@@ -22933,13 +22970,14 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
 			# ja kuvat (tools/testit/kalle_keikka.gd). Luku 2 Kaisua (#163): kaisua_luku2 (tools/testit/kaisua_luku2.gd).
 			# Luku 3 tarvikkeet ja kuljetus (#164): tynnyri_tarvikkeet (tools/testit/tynnyri_tarvikkeet.gd); korjauspeli
 			# laavulla (#165): tynnyri_korjaus (tools/testit/tynnyri_korjaus.gd); ensilöylyt ja avaimet (#166): tynnyri_loylyt.
+			# teot = ennen vain tekstinä kerrotut teot näkyvät: palju, istuminen, telkkari (V-755, tools/testit/teot.gd).
 			# laavu_makkara = laavun makkaranpaisto (V-204, tools/testit/laavu_makkara.gd). porukka = Joni ja Esa laavulla:
 			# kohtaaminen, löylykisa ja illat (tools/testit/porukka.gd).
 			# Vapaat pihahommat: vapaat_hommat = logiikka V1–V12 (tools/testit/vapaat_hommat.gd), vapaat_kuvat = HUD, reppu,

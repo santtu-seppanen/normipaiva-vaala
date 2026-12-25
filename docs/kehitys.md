@@ -864,6 +864,12 @@ pedon varoitukseen (V-758, V-764).
 kaukana tiestä, HUD vaihtuu heti jalan kuljettaessa, juoksija ehtii pysähtyä suden ja karhun varoituksesta, savustimeen saa
 riistaa, vaikka korissa on sieniä, ja MM-finaalin jälkeen lopetus ei ole kesken lähtö (V-753, V-763).
 
+`--scene=teot` (`tools/testit/teot.gd`, V-755): teot, jotka ennen vain kerrottiin tekstinä. Osat ympäristömuuttujalla
+`TEOT=palju,tuvantv,talontv,laavu,heitto,kantapoyta` (oletus kaikki): paljun vesi, levät, harjaus molemmin käsin (ranteiden etäisyys varresta,
+varsi reunan yli) ja istuminen vedessä, telkkarin katselu mökillä ja kodeissa, telkkarin heitto hotellin ikkunasta (ranteiden etäisyys telkkarista),
+istuminen laavulla ja Kympin paikan kantapöydässä. Läpimenot `Asento.solids`, kuvat `<osa>_<vaihe>`. Pelaajan istuttaminen huoneessa:
+`player_walker.gd istu(istuin, etu, [kameran paikka, katse])` ja `nouse()`; lähikameran huoneisiin tulee yksipuolinen katto (`sisustus.gd katto`).
+
 `--scene=pidatys` (`tools/testit/pidatys.gd`, n. 2 min): pidätys torilla, mopon selässä ja kämpässä (konstaapeli, kädet ylhäällä, läpimenot),
 Santun puhelu syyn mukaan, aamu poliisiaseman pihasta ja kolarin kuva Neittävällä (V-760).
 

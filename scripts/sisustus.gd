@@ -201,6 +201,22 @@ static func lista(p: Node3D, a: Vector2, b: Vector2, y: float, korkeus: float, s
 		u = w[1]
 
 
+## Katto, joka näkyy vain alhaalta (yksipuolinen): yläkamera katsoo sen läpi, mutta huoneen sisällä käyvä lähikamera ei näe
+## taivasta seinien yläpuolella (V-755). keski = katon keskikohta sisäpinnan korkeudella.
+static func katto(p: Node3D, half: Vector2, keski: Vector3, c := Color(0.86, 0.84, 0.78)) -> MeshInstance3D:
+	var q := QuadMesh.new()
+	q.size = half * 2.0
+	var mi := MeshInstance3D.new()
+	mi.name = "Katto"
+	mi.mesh = q
+	mi.material_override = B.mat(c)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.rotation_degrees.x = 90.0
+	mi.position = keski
+	p.add_child(mi)
+	return mi
+
+
 ## Suorakaiteen muotoinen huone: lattia, taka- ja sivuseinät, matala etuseinä ja jalkalistat. aukot = {"taka": [...], "vasen": [...],
 ## "oikea": [...], "etu": [...]}, u mitataan: taka ja etu x:n suuntaan vasemmasta nurkasta, vasen ja oikea takaseinästä (-Z) eteen.
 static func huone(p: Node3D, half: Vector2, h: float, lattia_mat: ShaderMaterial, seina_mat: ShaderMaterial, aukot := {},

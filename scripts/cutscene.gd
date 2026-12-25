@@ -922,6 +922,155 @@ func makkara(pit: Vector3, lake: Vector3, done: Callable) -> void:
 	_title.add_theme_font_size_override("font_size", 150)
 
 
+## Istahdus Keskimmäisen laavun nuotiolle ilman makkaraa (main.gd _laavu_rest, V-755): sama penkki ja nuotio kuin
+## makkaranpaistossa, kädet reisillä, yksi hidas kamera-ajo. Ei kirjoita pelin tilaa.
+func laavu_lepo(pit: Vector3, lake: Vector3, done: Callable) -> void:
+	_begin()
+	await _fade_to(1.0, 0.4)
+	_cam.current = true
+	_cam.fov = 50.0
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	var d := Vector3(lake.x, 0, lake.z).normalized()
+	var side := d.cross(Vector3.UP)
+	var front := -side
+	var bench := pit + side * MAKKARA_PENKKI
+	var ground := _maa(bench, pit.y)
+	var fire := nuotio(_props)
+	fire.global_position = pit
+	var hehku: OmniLight3D = fire.get_node("Hehku")
+	var crackle := Sfx.loop_on(fire, "nuotio", -4.0)
+	var hero: Node3D = Looks.make(_props, Looks.player())
+	Looks.add_cap(hero)
+	hero.play("Sitting_Idle", 0.0)
+	var seat_y := ground + MAKKARA_ISTUIN
+	Pose.seat(hero, front, Vector3(bench.x, seat_y, bench.z))
+	var floor_y := _maa(bench + front * 0.5, ground)
+	Pose.feet_to_floor(hero, floor_y, front)
+	for i in 3:
+		await get_tree().process_frame
+	Pose.nojaa_eteen(hero, 0.22)
+	Pose.pakarat_pintaan(hero, _props, seat_y)
+	Pose.feet_to_floor(hero, floor_y, front)
+	await get_tree().process_frame
+	Pose.hands_on_thighs(hero, _props)
+	laavu_cast = {"hero": hero, "seat_y": seat_y}
+	var t0 := _now_ms()
+	var aja := func() -> void:
+		if not is_instance_valid(hehku):
+			return
+		var t := (_now_ms() - t0) / 1000.0
+		hehku.light_energy = 1.8 + 0.35 * sin(t * 9.0) + 0.2 * sin(t * 23.0)
+		var a := atan2(d.z, d.x) - 0.35 - 0.055 * t
+		_cam.global_position = pit + Vector3(cos(a) * 3.7, 1.45, sin(a) * 3.7)
+		_cam.look_at(pit.lerp(bench, 0.45) + Vector3.UP * 0.75, Vector3.UP)
+	aja.call()
+	get_tree().process_frame.connect(aja)
+	_fade_to(0.0, 0.8)
+	_sub.text = "Istahdit laavulle. Nuotio rätisee, ja Keskimmäisen pinta kimaltaa."
+	await _testikohta("istuu")
+	await _wait(3.2)
+	_sub.text = "Ei kiire minnekään."
+	await _wait(2.4)
+	_sub.text = ""
+	await _end(func() -> void:
+		get_tree().process_frame.disconnect(aja)
+		if is_instance_valid(crackle):
+			crackle.stop()
+		laavu_cast = {}
+		done.call())
+
+
+var laavu_cast := {}  # testille
+
+
+# --- Palju ----------------------------------------------------------------------------
+
+const Palju := preload("res://scripts/palju.gd")
+const PALJU_LINES := ["Kamiina hehkuu, vesi höyryää. Hartiat antavat periksi.", "Kuuma vesi ja viileä ilma. Tähän vois jäädä.",
+	"Tuolla on järvi, ja täällä on lämmin."]
+const PALJU_KASIKULMA := 0.92  # käsivarret reunalla: kulma istujan selän suunnasta sivulle (rad)
+var palju_cast := {}  # testille
+
+
+## Paljussa istuminen (main.gd _palju_lepo, V-755): pelaaja uimahousuissa penkillä selkä seinää vasten, käsivarret
+## reunalla ja kasvot järvelle. palju = palju.gd:n solmu, lake = suunta järvelle maailmassa. Ei kirjoita pelin tilaa.
+func palju_lepo(palju: Node3D, lake: Vector3, done: Callable) -> void:
+	_begin()
+	await _fade_to(1.0, 0.4)
+	_cam.current = true
+	_cam.fov = 50.0
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	var d := Vector3(lake.x, 0, lake.z).normalized()
+	var c := palju.global_position
+	var up := Vector3.UP
+	var hero: Node3D = Looks.make(_props, swim_look(Looks.player()))
+	hero.play("Sitting_Idle", 0.0)
+	var seat := c - d * Palju.ISTUIN_R + up * Palju.PENKKI_Y
+	Pose.seat(hero, d, seat)
+	Pose.feet_to_floor(hero, c.y + Palju.POHJA_Y, d)
+	for i in 3:
+		await get_tree().process_frame
+	Pose.pakarat_pintaan(hero, _props, seat.y)
+	Pose.feet_to_floor(hero, c.y + Palju.POHJA_Y, d)
+	var right := hero.global_basis.x
+	for q: Array in [["_r", 1.0], ["_l", -1.0]]:
+		var lr: String = q[0]
+		var ulos := (-d * cos(PALJU_KASIKULMA) + right * float(q[1]) * sin(PALJU_KASIKULMA)).normalized()
+		var tangentti := (d * sin(PALJU_KASIKULMA) + right * float(q[1]) * cos(PALJU_KASIKULMA)).normalized()
+		var ranne := c + ulos * 0.95 + up * (Palju.REUNA_Y + 0.035)
+		var olka: Vector3 = hero.to_global(hero.bone_position("upperarm" + lr))
+		var inv := hero.global_transform.affine_inverse()
+		hero.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, inv * ranne, inv * ((olka + ranne) * 0.5 - d * 0.35 + up * 0.12))
+		hero.set_ik_orient("arm" + lr, Pose.palm_down(inv.basis * tangentti, lr == "_l"), 1.0)
+		hero.set_open_hand(lr, 0.6)
+	hero.set_override("neck_01", Vector3.RIGHT, 0.06)
+	var hoyry: Node3D = palju.hoyrya(_props, 26)
+	hoyry.global_position = c + up * Palju.VESI_YLA
+	palju_cast = {"hero": hero, "seat": seat, "front": d}
+	var paa: Vector3 = hero.to_global(hero.bone_position("Head"))
+	var kuva := func(a: Vector3, b: Vector3, katse: Vector3, sec: float) -> void:
+		var t0 := _now_ms()
+		while busy:
+			var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
+			_cam.global_position = a.lerp(b, smoothstep(0.0, 1.0, u))
+			_cam.look_at(katse, up)
+			if u >= 1.0:
+				return
+			await get_tree().process_frame
+	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.45))
+	_title.add_theme_font_size_override("font_size", 80)
+	_cam.global_position = c + d * 3.3 + right * 1.7 + up * 2.0
+	_cam.look_at(c + up * 0.75, up)
+	_fade_to(0.0, 0.8)
+	_otsikko_nosta()
+	_title.text = "PALJU"
+	_sub.text = PALJU_LINES[0]
+	await _testikohta("yleis")
+	await kuva.call(c + d * 3.3 + right * 1.7 + up * 2.0, c + d * 2.7 + right * 1.2 + up * 1.85, c + up * 0.75, 3.6)
+	_title.text = ""
+	_sub.text = PALJU_LINES[1]
+	Sfx.play("roiske", -16.0, 0.8)
+	_cam.global_position = paa + d * 1.05 + right * 0.55 + up * 0.18
+	_cam.look_at(paa - up * 0.12, up)
+	await _testikohta("lahi")
+	await kuva.call(paa + d * 1.05 + right * 0.55 + up * 0.18, paa + d * 1.0 + right * 0.3 + up * 0.16, paa - up * 0.12, 3.6)
+	_sub.text = PALJU_LINES[2]
+	_cam.global_position = c - d * 2.3 + right * 1.0 + up * 1.95
+	_cam.look_at(c + d * 6.0 - up * 0.9, up)  # pää ja altaan reuna alatekstin yläpuolella
+	await _testikohta("jarvi")
+	await kuva.call(c - d * 2.3 + right * 1.0 + up * 1.95, c - d * 2.6 + right * 1.1 + up * 2.2, c + d * 6.0 - up * 0.9, 3.8)
+	_sub.text = ""
+	await _end(func() -> void:
+		palju_cast = {}
+		_cam.fov = 50.0
+		done.call())
+	_title.add_theme_font_size_override("font_size", 150)
+
+
 ## Maan korkeus pisteen kohdalla säteellä ylhäältä (ohittaa hahmot ja muut liikkuvat kappaleet); varalla fallback.
 func _maa(p: Vector3, fallback: float) -> float:
 	var space := get_world_3d().direct_space_state
