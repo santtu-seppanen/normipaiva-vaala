@@ -109,7 +109,7 @@ const RASVA_PEOPLE := {
 	],
 }
 const RASVA_RULES := {
-	"vaala": {"end_quote": "Tero: \"Tästäkin menee vero.\"",
+	"vaala": {"host": "Katja", "end_quote": "Tero: \"Tästäkin menee vero.\"",
 		"end_lines": ["Katja vetää verhot auki. Kaikki jähmettyvät.", "Timo: \"Sivikki lämpiää jo.\""],
 		"style": {"olohuone": true, "floor": Color(0.5, 0.38, 0.27), "wall": Color(0.42, 0.48, 0.58),
 			"sofa": Color(0.62, 0.5, 0.25), "rug": Color(0.22, 0.3, 0.5)}},
