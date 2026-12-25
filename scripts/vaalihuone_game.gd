@@ -20,6 +20,7 @@ extends CanvasLayer
 
 signal finished(r: Dictionary)
 
+const Kyltit := preload("res://scripts/kyltit.gd")
 const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
@@ -185,8 +186,8 @@ func _ready() -> void:
 # --- Lavastus -------------------------------------------------------------------------------------------------------
 
 func _plate(text: String, pos: Vector3, yaw: float, hgt: float, bg: Color, fg: Color) -> void:
-	var p := B.sign_plate(_stage, text, bg, fg, 0.3, 44, fg)
-	p.scale = Vector3.ONE * (hgt / float(p.get_meta("height")))
+	var p := B.sign_plate(_stage, text, bg, fg, 0.3, 44, fg, "virallinen", {"ruuvit": 0.0})
+	Kyltit.skaalaa(p, hgt / float(p.get_meta("height")))
 	p.position = pos
 	p.rotation.y = yaw
 	p.set_meta("liikkuu", true)  # kyltti jää omaksi solmukseen, kun lavastus yhdistetään (S.yhdista)

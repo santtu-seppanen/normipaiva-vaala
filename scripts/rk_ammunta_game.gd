@@ -222,8 +222,8 @@ func _build_world() -> void:
 	var pole := Vector3(-w * 0.5 - 2.5, 0, 4.0)
 	B.mesh(_stage, B.cyl(0.04, 0.05, 6.0, 8), pole + Vector3(0, 3.0, 0), Color(0.85, 0.85, 0.82))
 	B.mesh(_stage, B.boxm(Vector3(1.2, 0.8, 0.02)), pole + Vector3(0.62, 5.5, 0), Color(0.85, 0.08, 0.06))
-	var kyltti := B.sign_plate(_stage, "AMPUMARATA\nAMMUNTA KÄYNNISSÄ, PUNAINEN LIPPU", Color(0.85, 0.08, 0.06), Color(0.98, 0.97, 0.94), 0.3, 54,
-		Color(0.97, 0.96, 0.93))
+	var kyltti := B.sign_plate(_stage, "AMPUMARATA\nAMMUNTA KÄYNNISSÄ, PUNAINEN LIPPU", Color(0.85, 0.08, 0.06), Color(0.98, 0.97, 0.94), 0.3,
+			54, Color(0.97, 0.96, 0.93), "lihava", {"otsikko": true})
 	kyltti.position = Vector3(w * 0.5 + 2.0, 1.4, 3.0)
 	kyltti.rotation.y = -0.5
 	for sx in [-0.5, 0.5]:

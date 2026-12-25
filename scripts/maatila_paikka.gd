@@ -102,7 +102,7 @@ static func kaisua() -> RefCounted:
 		"niittokone": [Vector3(-197.5, 0, 131.8), PI / 2.0],
 		"karhotin": [Vector3(-197.5, 0, 125.5), PI / 2.0],
 		"aes": [Vector3(-197.5, 0, 120.0), PI / 2.0],
-		"aura": [Vector3(-204.0, 0, 142.5), PI / 2.0],
+		"aura": [Vector3(-199.0, 0, 141.0), PI / 2.0],  # ladon seinään 10 m: traktori mahtuu eteen suoraan (V-747)
 		"kylvokone": [Vector3(-203.5, 0, 136.5), PI / 2.0],
 		"paalain": [Vector3(-226.0, 0, 134.0), PI / 2.0],
 		"perakarry": [Vector3(-229.0, 0, 116.5), PI / 2.0],

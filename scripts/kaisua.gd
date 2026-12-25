@@ -82,7 +82,7 @@ var koneet := {}  # id -> {"root": Node3D, "parts": Dictionary}
 var bale_nodes: Array = []  # tila.bales-järjestyksessä
 var isanta: Node3D
 var eu: EuMittaus  # EU-tukihakemuksen lohkojen mittaus (vain Kaisua, #111 idea 2)
-var lennokit: Lennokit  # Utajärven rakkareiden lennokit ja tykki (vain Kaisua)
+var lennokit: Lennokit  # Utajärvisten lennokit ja tykki (vain Kaisua)
 var built := false
 var build_ms := 0  # rakennusaika (testit tulostavat)
 var status := ""  # koneen tilarivi ratissa (main.gd näyttää mopon mittarin paikalla): nopeus, kone, pelto ja työ
@@ -1268,7 +1268,7 @@ func _tractor_logic(e: bool, f: bool, q: bool) -> String:
 			_dismount(t)
 			return ""
 	var lines: Array[String] = []
-	var st: Array[String] = ["Traktori %d km/h  ·  diesel %d %%" % [roundi(absf(t.speed) * 3.6), roundi(t.fuel * 100.0)]]
+	var st: Array[String] = ["Traktori %d km/h  ·  diesel %d %%" % [roundi(absf(t.speed) * 3.6), ceili(t.fuel * 100.0)]]
 	var action := ""
 	var fa := _fuel_action(t, e)
 	if fa != "":
@@ -1386,7 +1386,7 @@ func _combine_logic(e: bool, f: bool) -> String:
 			return ""
 	var lines: Array[String] = []
 	var st: Array[String] = ["Puimuri %d km/h  ·  säiliö %d / %d kg  ·  diesel %d %%" % [roundi(absf(c.speed) * 3.6), roundi(c.tank),
-		roundi(Ajoneuvo.TANK_MAX), roundi(c.fuel * 100.0)]]
+		roundi(Ajoneuvo.TANK_MAX), ceili(c.fuel * 100.0)]]
 	var fa := _fuel_action(c, e)
 	if fa != "":
 		lines.append(fa)
@@ -2508,7 +2508,7 @@ func talk_options() -> Array:
 ## Valinta: isännän vastaus keskusteluikkunaan.
 func talk_choose(id: String) -> String:
 	match id:
-		"lennokki_kysy", "lennokki":
+		"lennokki_kysy", "lennokki_tytti", "lennokki":
 			return lennokit.talk_choose(id) if lennokit != null else ""
 		"pimea_ota", "pimea_ei":
 			if tila.pimea != "tarjottu":
