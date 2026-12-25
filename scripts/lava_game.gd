@@ -652,15 +652,17 @@ func _dance(_delta: float) -> void:
 			if _hits % 4 == 0:
 				Sfx.nappi("puhe")
 			var good := near < WINDOW * 0.45
+			_pops.clear()  # yksi palaute kerrallaan: edellinen ei jää alle puoliksi näkyviin (V-756)
 			_pops.append(["TAHTIIN!" if good else "HYVÄ", Color(0.4, 1.0, 0.5) if good else Color(1.0, 0.9, 0.4), 0.0])
 			MG.sparks_burst(_hearts, Vector2(_pulse.size.x / 2.0, 62.0), Color(1.0, 0.35, 0.6) if _mode == "humppa" else Color(0.3, 1.0, 1.0), 10)
 			if _hits % 12 == 0:
-				_say((DISCO_LINES if _mode == "disco" else PARTNER_LINES).pick_random())
+				_say((DISCO_LINES if _mode == "disco" else PARTNER_LINES).slice(1).pick_random())  # [0] = pyyntö ennen tanssia
 		else:
 			_misses += 1
 			_flash = -1.0
 			_shake = 1.0 if stumble else 0.6
 			Sfx.play("step_hard", -4.0, 0.7)  # kompastus
+			_pops.clear()  # yksi palaute kerrallaan: edellinen ei jää alle puoliksi näkyviin (V-756)
 			_pops.append(["HUPS!" if stumble else ("VÄÄRÄ JALKA" if not ok else ("LIIAN AIKAISIN" if hasty else "OHI TAHDIN")),
 				Color(1.0, 0.35, 0.3), 0.0])
 			_me.rotation.y += randf_range(-0.3, 0.3) * (2.0 if stumble else 1.0)

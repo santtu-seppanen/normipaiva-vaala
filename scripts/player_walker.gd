@@ -11,6 +11,7 @@ const SPEED := 4.5
 const CAM_OFFSET := Vector3(0, 10, 5.5)
 
 var controls_enabled := false
+var liike := ""  # paikallaan tehtävä liike ohjauksen ollessa poissa (tanssi); tyhjä = seisoo
 
 var _body: Node3D
 var _cam: Camera3D
@@ -107,7 +108,7 @@ func _physics_process(delta: float) -> void:
 			rotation.y = lerp_angle(rotation.y, B.yaw_to(dir), 1.0 - exp(-12.0 * delta))
 		_body.play("Jog_Fwd", 0.15, 1.1 if v.y <= 0.0 else -0.8)
 	else:
-		_body.play("Idle", 0.2)
+		_body.play("Idle" if liike == "" or controls_enabled else liike, 0.2)
 	_update_camera()
 
 

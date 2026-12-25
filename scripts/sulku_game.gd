@@ -469,6 +469,7 @@ func _build_boat(dir: float, x: float, z: float) -> Dictionary:
 
 func _build_people() -> void:
 	_me = Looks.make(_stage, Looks.player())
+	Looks.add_cap(_me)  # sama päähine kuin ulkona (V-756)
 	_me.position = Vector3(6.0, 0, Z_RUN)
 	_me.rotation.y = PI / 2.0
 	_me.play("Idle", 0.0)
