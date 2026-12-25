@@ -35,3 +35,4 @@ kamera_nakyma
 getaway_ajo
 paikkaviestit
 viestit_kello
+ajoneuvot

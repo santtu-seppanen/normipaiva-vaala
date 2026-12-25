@@ -5453,6 +5453,7 @@ func _spawn_beast(kind: String) -> bool:
 		add_child(b)
 		b.place(q)
 		b.warned.connect(func() -> void:
+			_clock_fast = false  # N45: nopeutettu kello ei jää päälle pedon edessä
 			if kind == "karhu":
 				_show_message("KARHU! Iso kontio murisee puiden välissä.\nÄlä juokse – seiso paikallasi tai peräänny hitaasti.", 4.5)
 			else:
@@ -6431,6 +6432,7 @@ func _juna_vaalaan(auto := {}) -> void:
 	_vaala_tauolle()  # varmistus: perillä _act_end jatkaa Vaalan tilaa (V-686)
 	state = "cutscene"
 	_hud.visible = false
+	var mopo_asemalla: bool = kajaani.mopo == null or kajaani.mopo.position.distance_to(kajaani.mopo_park) < 60.0
 	kajaani.leave()
 	Sfx.play("door_close", -3.0 if auto.is_empty() else -6.0)
 	_vaala_rakenna_taustalla()
@@ -6456,7 +6458,9 @@ func _juna_vaalaan(auto := {}) -> void:
 		mopo_trip.mopo.velocity = Vector3.ZERO
 		mopo_trip.mopo.speed = 0.0
 		if auto.is_empty():
-			_show_message("Vaalan asema, kello %s. Mopo odottaa aseman edessä." % _hhmm(clock_min), 4.0)
+			# Kajaanissa muualle jätetty mopo ei ehtinyt samaan junaan pelaajan mukana (N47): kerrotaan, miten se tuli.
+			_show_message("Vaalan asema, kello %s. %s" % [_hhmm(clock_min), "Mopo odottaa aseman edessä." if mopo_asemalla
+				else "Kajaanin asemamies haki mopon ja pani sen tavaravaunuun: se odottaa aseman edessä."], 4.0)
 		else:
 			_show_message("Vaalan asema, kello %s. Auto aseman pihassa, mopo kärrystä aseman eteen." % _hhmm(clock_min), 4.0)
 		_save_game()
@@ -7433,8 +7437,8 @@ func _kajaani_mopo_hud() -> void:
 		mp.drunk = tilat.value("humala")
 		var katu: String = kajaani.street_name(mp.global_position)
 		_mopo_label.visible = true
-		_mopo_label.text = "Mopo %d km/h%s\n%s Pois selästä" % [roundi(absf(mp.speed) * 3.6), (" · " + katu) if katu != "" else "",
-			Settings.cap("mount")]
+		_mopo_label.text = "%s %d km/h%s\n%s %s" % ["Auto" if mp.car else "Mopo", roundi(absf(mp.speed) * 3.6), (" · " + katu) if katu != "" else "",
+			Settings.cap("mount"), "Ulos autosta" if mp.car else "Pois selästä"]
 	elif _kajaani_mopo_shown:
 		_mopo_label.visible = false
 	_kajaani_mopo_shown = on
@@ -10308,10 +10312,26 @@ func _retki_close() -> void:
 	retki_int = null
 
 
+## Retken kohtaus pois vasta, kun välianimaatio on pimentänyt ruudun: muuten kamera hyppää mökin pelaajaan ja kuisti
+## välähtää taksimatkan alussa (N53).
+func _retki_close_pimeassa() -> void:
+	if retki_int == null:
+		return
+	var r: Node3D = retki_int
+	retki_int = null
+	r.leave()
+	var t := 0.0
+	while is_instance_valid(r) and cutscene._fade.color.a < 0.99 and t < 20.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	if is_instance_valid(r):
+		r.queue_free()
+
+
 func _on_retki_exited() -> void:
 	if state != "in_retki":
 		return
-	_retki_close()
+	_retki_close_pimeassa()
 	Sfx.play("door_close", -3.0)
 	state = "cutscene"
 	_hud.visible = false
@@ -14538,7 +14558,7 @@ func _mopo_zone_logic() -> void:
 	if player == mp:
 		_mopo_zone_label = true
 		_mopo_label.visible = true
-		_mopo_label.text = "Mopo %d km/h" % roundi(absf(mp.speed) * 3.6)
+		_mopo_label.text = "%s %d km/h" % ["Auto" if mp.car else "Mopo", roundi(absf(mp.speed) * 3.6)]
 		if f and not mp.fallen and mp.controls_enabled:
 			if absf(mp.speed) > 3.0:
 				_show_message("Hidasta ensin!", 1.2)
@@ -22878,7 +22898,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"mokki_raja", "paikkaviestit", "viestit_kello", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -22891,6 +22911,7 @@ func _maybe_screenshot() -> void:
 			# Santun ehdotus, vihje ja laput kuvina (tools/testit/vapaat_kuvat.gd).
 			# kamera_nakyma = näkeekö seurantakamera pelaajan jokaisessa E-paikassa (V-741, tools/testit/kamera_nakyma.gd).
 			# mokki_raja = kävelyalueen rajan viesti ja kätkökompassi ilman mopon avaimia (V-743).
+			# ajoneuvot = mittari autossa, kiihtyvyys, laiturin säde, tönäisy, taksin alku ja nopeutettu kello (V-758, V-764).
 			# viestit_kello = vanhentuneet viestit, aukiolot ja kellonaikaan sidotut tekstit (V-752, V-754, V-757, V-693).
 			# paikkaviestit = viestit ja mittarit kuuluvat siihen paikkaan, jossa ollaan, ja petojen varoitusaika (V-753, V-763).
 			# kajaani_ovet = Kajaanin joka kohteelle pääsee kävellen kadulta (tools/testit/kajaani_ovet.gd).

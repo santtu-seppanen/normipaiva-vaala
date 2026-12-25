@@ -856,6 +856,10 @@ saapumisaika, päähine junassa, bussissa ja Kajaanissa sekä lavan ja Valjuksen
 (`VIESTI_JATKO`), tehdyn tehtävän idea ei tule, kauppa-auto ajaa vain klo 8–20, lavan portsari on töissä klo 18–02
 (`PORTSARI_TYO`), suljetun paikan vihje, radio ja kinolippu, lotto kerran illassa ja hotellin ovesta ulos jalan.
 
+`--headless scene ajoneuvot` (`tools/testit/ajoneuvot.gd`, n. 1 min): mittari sanoo autossa "Auto", Ladan ja Saabin kiihtyvyys 0–80 km/h, muskeliveneen
+laiturin säde, pysähtyvä auto ei kaada jalankulkijaa, taksin alussa kamera pysyy retkellä pimeään asti ja nopeutettu kello loppuu
+pedon varoitukseen (V-758, V-764).
+
 `--scene=paikkaviestit` (`tools/testit/paikkaviestit.gd`): mökin viestit eivät tule Kajaanissa, matka Siitariin on oikein myös
 kaukana tiestä, HUD vaihtuu heti jalan kuljettaessa, juoksija ehtii pysähtyä suden ja karhun varoituksesta, savustimeen saa
 riistaa, vaikka korissa on sieniä, ja MM-finaalin jälkeen lopetus ei ole kesken lähtö (V-753, V-763).
