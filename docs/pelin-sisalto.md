@@ -420,6 +420,23 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   lomakkeen ulkoasu ja numero, mittaustapa paaluilla ja nauhalla, sallitut poikkeamat, kirjeen sisältö ja palkkio.
   Vuonna 1995 viljelijät ilmoittivat lohkojen alat ja kasvit itse ja hakemus jätettiin kunnan maaseutuviranomaiselle,
   mutta menettelyn yksityiskohtia ei ole tarkistettu lähteestä.
+- **Utajärven rakkareiden lennokit** (`kaisua_lennokit.gd`, `lennokki_game.gd`, `lennokkitykki_malli.gd`, `lennokki_malli.gd`,
+  `rajahdys.gd`): päivisin (klo 9–21, poudalla) kaksi kerhon kauko-ohjattavaa lennokkia lentää suoraa linjaa pihan yli
+  70–85 m:n korkeudella. Kun isäntä on esitellyt työt, häneltä voi kysyä "Mikä tuolla taivaalla pörrää?". Hän on kaivanut ladon
+  alta isävainaan kaksiputkisen **tykin** ja rakentanut sille alustan romuista (kuorma-auton vanne, traktorin istuin, maitotonkka,
+  lypsykoneen kompressori, mopon tanko ja polkupyörän vanne tähtäimenä). Tykki ilmestyy Kotipellon lounaislaitaan, ja torjunta
+  alkaa siitä (E) tai isännän valinnasta kerran päivässä. Koneita tulee aina **kaksi** (54–78 m, linjat vaihtuvat päivittäin), ja
+  **vähintään toinen pitää saada alas**. Ammuksia on 14 (125 m/s, lataus 0,75 s), ja niissä on lähisytytin: ammus räjähtää
+  lähimmässä kohdassa lennokkia. Alle 6 m tuhoaa koneen, alle 12 m vaurioittaa (savuvana, toinen vaurio pudottaa). Ohi menneestä
+  isäntä huutaa neuvon, ja nuolet reunassa näyttävät kuvan ulkopuolella lentävät. Osumasta siipi irtoaa, moottori palaa, kone
+  kiertyy syöksyyn ja räjähtää Kotipeltoon (kraatteri, palava hylky, vierivä moottori); viimeistä konetta kamera seuraa maahan.
+  Kaksi rakkaria seisoo tien takana ohjaimineen ja valittaa. Palkkio 14 mk koneelta ja 12 mk lisää molemmista (rehellinen),
+  kello +20 min. Yksikin pudotus kuittaa päiväkirjan vapaaehtoisen rivin (luku 2, `m_lennokki`). Ensimmäisen torjunnan jälkeen yksi
+  lennokki riippuu konevajan päädyssä, ja seuraavana päivänä isäntä kertoo rakkareiden laskusta.
+  **Läpi päässeet lentävät Vaalan keskustaan** (`lennokit_vaalassa.gd`): saman päivän klo 21 asti ne lentävät K-Marketin ja torin
+  yli 31 m:n korkeudella ja pudottavat jokaisella ylilennolla jauhopussin, pelaajan lähelle, kun hän on keskustassa (osuma lisää
+  stressiä). Mummot huutelevat, ja jos molemmat pääsivät läpi, isäntä moittii seuraavana päivänä.
+  **Keksittyä:** kerho, tykki ja tapahtumat; lennokin muoto on käyttäjän kuvasta.
 - **Keisarin kyyti Keisarintiellä** (#111 idea 1, `keisarin_kyyti_game.gd`, `vaala.gd _build_keisarintie`, `main.gd
   _start_keisarin_kyyti`): Neittäväntien ja Keisarintien risteyksessä (heti rajan B länsipuolella, noin 0,5 km mökiltä)
   vanhan kärrytien urat lähtevät länteen, ja niiden varressa on muistotaulu ("Kerrotaan, että keisari Aleksanteri I
@@ -441,8 +458,8 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   1819.
 - **Luku 2 Kaisua** (`quests.gd luku7`, #163): Paapelin toinen luku, joka näkyy päiväkirjassa, kun luku 1 Arki on tehty.
   Isäntä esittelee työt vasta Santun vinkin jälkeen (sitä ennen "tee ensin Santun pihahommat", eikä koneisiin pääse).
-  Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt ja talkooruoka ovat
-  vapaaehtoisia. Työ kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
+  Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt, talkooruoka ja lennokkien
+  torjunta ovat vapaaehtoisia. Työ kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
 - **Talkooruoka ja emäntä:** ensimmäisellä talkooruoalla (pirtissä tai heinätalkoiden jälkeen) emäntä kysyy perheestä.
   Ruoka syödään pirtin pöydässä kohtauksena (`pirtti.gd`, `cutscene.gd talkooruoka`), ja emäntä puhuu pöydän takaa.
   Totuus (vaimo heitti ulos pelin takia): Santun luottamus +3 ja lippu `emanta_totuus` (emäntä puolustaa sankaria myöhemmin).

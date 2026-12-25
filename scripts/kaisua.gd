@@ -24,6 +24,7 @@ const Pelto := preload("res://scripts/kaisua_pelto.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
 const Ajoneuvo := preload("res://scripts/kaisua_ajoneuvo.gd")
 const EuMittaus := preload("res://scripts/eu_mittaus.gd")
+const Lennokit := preload("res://scripts/kaisua_lennokit.gd")
 
 static var mokki_tila: Tila  # Kaisuan pysyvä tila (main.gd asettaa ennen mökin rakentamista)
 var tila: Tila  # tämän tilan pysyvä tila (build ottaa mokki_tila:n Kaisualle, muuten uusi tai annettu)
@@ -80,6 +81,7 @@ var koneet := {}  # id -> {"root": Node3D, "parts": Dictionary}
 var bale_nodes: Array = []  # tila.bales-järjestyksessä
 var isanta: Node3D
 var eu: EuMittaus  # EU-tukihakemuksen lohkojen mittaus (vain Kaisua, #111 idea 2)
+var lennokit: Lennokit  # Utajärven rakkareiden lennokit ja tykki (vain Kaisua)
 var built := false
 var build_ms := 0  # rakennusaika (testit tulostavat)
 var status := ""  # koneen tilarivi ratissa (main.gd näyttää mopon mittarin paikalla): nopeus, kone, pelto ja työ
@@ -228,6 +230,11 @@ func _rakennusvaiheet() -> Array[Callable]:
 			eu = EuMittaus.new()
 			add_child(eu)
 			_lap("eu"))
+		v.append(func() -> void:
+			lennokit = Lennokit.new()
+			add_child(lennokit)
+			lennokit.setup(self)
+			_lap("lennokit"))
 	return v
 
 
@@ -1210,6 +1217,10 @@ func _logic_body(player: Node3D, walker: Node3D, e: bool, f: bool, q: bool) -> S
 	var sh := _stone_logic(walker, p, e)
 	if sh != "":
 		return sh
+	if lennokit != null:
+		var lh := lennokit.logic(p, e)
+		if lh != "":
+			return lh
 	var hh := _helper_logic(walker, q)  # Santun pyyntö tai ajon tila traktorin vieressä
 	for v in [traktori, puimuri]:
 		var veh: Node3D = v
@@ -2398,6 +2409,10 @@ func talk_hello() -> String:
 		return site.texts[legend_kind(tila.legend_wait[0]) + "_kutsu"]
 	if vanteet_tarjolla and site.texts.has("vanteet"):
 		return site.texts.vanteet
+	if lennokit != null:
+		var lh := lennokit.talk_hello()
+		if lh != "":
+			return lh
 	if pimea_tarjolle():
 		tila.pimea = "tarjottu"
 		tila.pimea_field = pimea_index()
@@ -2477,6 +2492,8 @@ func talk_options() -> Array:
 		elif eu.state() == "mittaus":
 			o.append(["eu_lomake", "Täytetään EU-lomake", not eu.measured().is_empty() and eu.open_field() < 0,
 				"lohko on kesken" if eu.open_field() >= 0 else "yhtään lohkoa ei ole mitattu", eu.measured().size() == eu.fields().size()])
+	if lennokit != null:
+		lennokit.talk_options(o)
 	o.append(["hommat", "Mitä hommia tänään on?", true, "", false])
 	if not (site.naapuri as Dictionary).is_empty():
 		var why := "tilaus on jo kesken" if tila.order_left > 0 else ("Raija tilasi jo tänään" if tila.order_day == day else "ladossa alle 2 paalia")
@@ -2488,6 +2505,8 @@ func talk_options() -> Array:
 ## Valinta: isännän vastaus keskusteluikkunaan.
 func talk_choose(id: String) -> String:
 	match id:
+		"lennokki_kysy", "lennokki":
+			return lennokit.talk_choose(id) if lennokit != null else ""
 		"pimea_ota", "pimea_ei":
 			if tila.pimea != "tarjottu":
 				return "Se on jo sovittu."
