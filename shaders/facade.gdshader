@@ -19,7 +19,7 @@ void vertex() {
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
 void fragment() {
-	vec3 base = pow(COLOR.rgb, vec3(2.2));  // verteksivärit sRGB:nä
+	vec3 base = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));  // verteksivärit sRGB:nä, kuten OpenGL ne ottaa
 	float kind = COLOR.a;
 	vec2 t = normalize(vec2(-wnrm.z, wnrm.x) + vec2(1e-4, 0.0));
 	float u = dot(wpos.xz, t);

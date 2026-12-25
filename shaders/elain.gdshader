@@ -46,7 +46,7 @@ void fragment() {
 	float kaari = length(vec2(f.x, (f.y - 1.0) * 0.55)) * 2.0;
 	float reuna = smoothstep(0.62, 0.95, kaari);
 	c *= mix(1.0, mix(1.18, 0.42, reuna), (1.0 - sileys) * (1.0 - smoothstep(0.35, 0.9, px / ruutu)));
-	ALBEDO = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+	ALBEDO = OUTPUT_IS_SRGB ? c : mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));  // OpenGL (selain) ottaa värin sRGB:nä
 	ROUGHNESS = 0.82;
 	SPECULAR = 0.25;
 }

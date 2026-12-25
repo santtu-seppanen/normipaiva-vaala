@@ -14,7 +14,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 base = pow(COLOR.rgb, vec3(2.2));  // verteksivärit sRGB:nä
+	vec3 base = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));  // verteksivärit sRGB:nä, kuten OpenGL ne ottaa
 	float kind = COLOR.a;
 	vec2 slope = wnrm.xz;
 	float sl = length(slope);
