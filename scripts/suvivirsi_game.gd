@@ -1,8 +1,9 @@
 extends CanvasLayer
 ## Kevätjuhla ja Suvivirsi Vaalan kirkossa (#111 idea 20, main.gd _start_suvivirsi): pelaaja on kanttorin ja
-## lapsikuoron apuri. Oma 3D-lavastus SubViewportissa: kirkkosali (valkoiset seinät, itään nouseva pulpettikatto ja
-## kattoikkunanauha kuten ulkoa, vaala_talot.gd kirkko), alttari, urut ja kanttori, lapsikuoro korokkeella, opettaja,
-## seurakunta penkeissä ja pelaajan hahmo kuoron päässä. Sisätilasta ei ole kuvaa: sisustus on keksitty.
+## lapsikuoron apuri. Oma 3D-lavastus SubViewportissa: kirkkosali (kirkkosali.gd: valkoiset tiiliseinät, vasemmalle nouseva paneelikatto
+## ristikoineen, kattoikkunanauha, sivukäytävä, tumma laatta ja teräsrunkoiset penkit), alttari, urut ja kanttori, lapsikuoro korokkeella,
+## opettaja, seurakunta penkeissä ja pelaajan hahmo kuoron päässä. Esikuva: Vaalan kirkon sisäkuva Muhoksen seurakunnan sivulla
+## (muhoksenseurakunta.fi, kirkot ja kappelit); urut ja kalusteiden paikat ovat pelin omat.
 ## Vaiheet: (1) nuotit: hae nuottikaapista virsitaulun numeron nuotit (kolme vihkoa), (2) alkusävel: puhalla äänipillistä
 ## kuorolle oikea sävel, (3) virsi: urkujen alkusoitto ja kolme säkeistöä; nuotit liukuvat viivastolla vasemmalle ja
 ## laulajan merkki pidetään nuotin korkeudella (ylös/alas) soittoviivalla. Sävelmä: ruotsalainen 1697 (tekijä tuntematon,
@@ -15,6 +16,9 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Riemu := preload("res://scripts/riemu.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Muoto := preload("res://scripts/muoto.gd")
+const Kirkko := preload("res://scripts/kirkkosali.gd")
 
 const VIRSI := "571"
 const VIHKOT: Array[String] = ["517", "571", "577"]
@@ -178,35 +182,15 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, m: Material, rot := Vecto
 	return mi
 
 
-func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, m: Material, segs := 12) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = r
-	cm.bottom_radius = r
-	cm.height = h
-	cm.radial_segments = segs
-	mi.mesh = cm
-	mi.material_override = m
-	mi.position = pos
-	parent.add_child(mi)
-	return mi
-
-
 func _kyltti(text: String, bg: Color, fg: Color, korkeus: float, reuna: Color) -> Node3D:
 	var pl := B.sign_plate(_stage, text, bg, fg, 0.3, 44, reuna)
 	pl.scale = Vector3.ONE * (korkeus / float(pl.get_meta("height")))
 	return pl
 
 
-## Kirkon penkki: istuinlauta, selkänoja (+Z-puolella, istujat katsovat alttarille -Z) ja päädyt.
-func _pew(x0: float, x1: float, z: float, m: Material) -> void:
-	var w := x1 - x0
-	var cx := (x0 + x1) / 2.0
-	_box(_stage, Vector3(w, 0.05, 0.42), Vector3(cx, 0.45, z), m)
-	_box(_stage, Vector3(w, 0.52, 0.04), Vector3(cx, 0.72, z + 0.23), m)
-	_box(_stage, Vector3(w, 0.1, 0.03), Vector3(cx, 0.28, z - 0.18), m)
-	for ex: float in [x0, x1]:
-		_box(_stage, Vector3(0.05, 0.98, 0.52), Vector3(ex, 0.49, z + 0.02), m)
+## Kirkon penkki: istuinlauta (yläpinta 0,475), selkänoja (+Z-puolella, istujat katsovat alttarille -Z) ja teräsrunko (kirkkosali.gd).
+func _pew(x0: float, x1: float, z: float, rungot: Kirkko.Kooste) -> void:
+	Kirkko.teraspenkki(_stage, rungot, x0, x1, z)
 
 
 func _sit(look: Dictionary, x: float, z: float, anim := "Sitting_Idle") -> Node3D:
@@ -226,108 +210,99 @@ func _build_stage() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.75, 0.8, 0.86)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.86, 0.88, 0.96)
+	env.ambient_light_color = Color(0.9, 0.9, 0.94)
 	env.ambient_light_energy = 0.46
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ssao_enabled = int(Settings.get_v("quality")) >= 2
+	env.ssao_radius = 0.7
+	env.ssao_intensity = 1.6
 	we.environment = env
 	_stage.add_child(we)
-	var sun := DirectionalLight3D.new()  # kevätaamun valo kattoikkunanauhasta (itä = +X)
-	sun.rotation_degrees = Vector3(-33, 62, 0)
-	sun.light_energy = 1.05
-	sun.light_color = Color(1.0, 0.91, 0.74)
-	sun.directional_shadow_max_distance = 30.0
+	var sun := DirectionalLight3D.new()  # aamun valo vasemman seinän kattoikkunanauhasta (kirkkosali.gd _auringon_rajaus)
+	sun.rotation_degrees = Vector3(-33, -49, 0)
+	sun.light_energy = 1.15
+	sun.light_color = Color(1.0, 0.93, 0.78)
+	sun.directional_shadow_max_distance = 34.0
 	sun.shadow_enabled = true
 	_stage.add_child(sun)
-	var white := _m(Color(0.93, 0.92, 0.88))
-	var wood := _m(Color(0.66, 0.5, 0.32), 0.7)
-	var wood_d := _m(Color(0.45, 0.32, 0.2), 0.7)
-	var floor_m := _m(Color(0.55, 0.47, 0.38), 0.6)
-	# Sali: x -6…6, z -9 (alttaripääty) … 9; pulpettikatto 5,0 m (länsi, -X) → 7,4 m (itä, +X).
-	_box(_stage, Vector3(12.4, 0.1, 18.4), Vector3(0, -0.05, 0), floor_m)
-	_box(_stage, Vector3(1.8, 0.012, 18.0), Vector3(0, 0.006, 0), _m(Color(0.5, 0.16, 0.16), 0.95))  # käytävämatto
-	_box(_stage, Vector3(0.2, 5.0, 18.4), Vector3(-6.1, 2.5, 0), white)
-	_box(_stage, Vector3(0.2, 7.4, 18.4), Vector3(6.1, 3.7, 0), white).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_box(_stage, Vector3(12.4, 7.4, 0.2), Vector3(0, 3.7, -9.1), white)
-	_box(_stage, Vector3(12.4, 7.4, 0.2), Vector3(0, 3.7, 9.1), white).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var katto := _box(_stage, Vector3(12.6, 0.12, 18.4), Vector3(0, 6.26, 0), _m(Color(0.78, 0.64, 0.44), 0.7))
-	katto.rotation.z = atan2(2.4, 12.0)
-	# Aurinko paistaa vain ikkunanauhasta: seinän umpiosat ja ikkunoiden välit varjostavat, itse seinä ei.
-	for v: Array in [[Vector3(0.1, 5.25, 26), Vector3(6.1, 2.62, 3.0)], [Vector3(0.1, 1.2, 26), Vector3(6.1, 7.15, 3.0)]]:
-		_box(_stage, v[0], v[1], white).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	for k in 11:
-		_box(_stage, Vector3(0.1, 1.4, 0.5), Vector3(6.1, 5.9, -9.1 + k * 2.2), white).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	var tayte := OmniLight3D.new()  # kynttilöiden ja kattolamppujen lämmin täyte alttarilla
-	tayte.position = Vector3(0, 4.2, -5.6)
-	tayte.light_color = Color(1.0, 0.86, 0.66)
-	tayte.light_energy = 0.7
-	tayte.omni_range = 8.0
-	_stage.add_child(tayte)
-	for k in 48:  # lattialautojen saumat ja seinien paneeliraot
-		_box(_stage, Vector3(0.012, 0.004, 18.0), Vector3(-5.9 + k * 0.25, 0.003, 0), wood_d)
-	for k in 40:
-		_box(_stage, Vector3(0.012, 1.1, 0.012), Vector3(-5.85 + k * 0.3, 0.55, -8.995), wood_d)
-	_box(_stage, Vector3(12.0, 1.1, 0.02), Vector3(0, 0.55, -9.0), wood)
-	_box(_stage, Vector3(12.0, 0.06, 0.05), Vector3(0, 1.12, -8.98), wood_d)
-	for k in 7:  # kattopalkit
-		var pk := _box(_stage, Vector3(12.5, 0.26, 0.16), Vector3(0, 6.08, -7.8 + k * 2.6), wood_d)
-		pk.rotation.z = atan2(2.4, 12.0)
-	# Kattoikkunanauha idän korkealla seinällä ja lännen kapeat ikkunat.
-	var lasi := B.unshaded(Color(0.93, 0.96, 1.0))
-	for k in 8:
-		_box(_stage, Vector3(0.04, 1.3, 1.7), Vector3(5.98, 5.9, -8.0 + k * 2.2), lasi).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for k in 5:
-		_box(_stage, Vector3(0.04, 2.2, 0.6), Vector3(-5.98, 2.3, -7.0 + k * 3.2), lasi)
-	# Alttarikoroke, alttaripöytä, kynttilät, risti ja alttarikaide.
-	_box(_stage, Vector3(7.0, 0.16, 2.6), Vector3(0, 0.08, -7.7), _m(Color(0.6, 0.52, 0.42), 0.6))
-	_box(_stage, Vector3(6.4, 0.16, 2.1), Vector3(0, 0.24, -7.95), _m(Color(0.62, 0.54, 0.44), 0.6))
-	_box(_stage, Vector3(2.2, 0.9, 0.9), Vector3(0, 0.77, -8.3), wood)
-	_box(_stage, Vector3(2.4, 0.03, 1.0), Vector3(0, 1.235, -8.3), _m(Color(0.97, 0.97, 0.95), 0.9))
-	_box(_stage, Vector3(0.7, 0.5, 0.012), Vector3(0, 0.98, -7.79), _m(Color(0.2, 0.5, 0.3), 0.9))  # vihreä antependium
+	# Pehmeä päivänvalo ikkunanauhan ja sivukäytävän puolelta (vasen) ja lämmin täyte loisteputkista alttarilla.
+	for v: Array in [[Vector3(-4.6, 5.0, -5.0), Color(0.93, 0.96, 1.0), 0.9, 9.0], [Vector3(-4.6, 5.0, 1.5), Color(0.93, 0.96, 1.0), 0.85, 9.0], [Vector3(1.6, 4.1, -5.4), Color(1.0, 0.9, 0.74), 0.8, 8.0]]:
+		var ol := OmniLight3D.new()
+		ol.position = v[0]
+		ol.light_color = v[1]
+		ol.light_energy = v[2]
+		ol.omni_range = v[3]
+		ol.light_specular = 0.2
+		_stage.add_child(ol)
+	var huone := Node3D.new()  # staattinen lavastus: pienet osat yhdistetään lopuksi (sisustus.gd yhdista)
+	huone.name = "Kirkkosali"
+	_stage.add_child(huone)
+	Kirkko.vaala_kuori(huone)
+	# Alttarikoroke, alttaripöytä, kynttilät, risti ja alttarikaide. Koroke loppuu urkujen viereen (x 2,66).
+	var kivi := Kirkko.varjostin(Kirkko.LAATTA, {"tumma": Color(0.3, 0.25, 0.21), "vaalea": Color(0.42, 0.36, 0.3), "laasti": Color(0.17, 0.14, 0.12), "kiilto": 0.6})
+	S.pinta(huone, Vector3(6.16, 0.16, 2.6), Vector3(-0.42, 0.08, -7.7), kivi)
+	S.pinta(huone, Vector3(5.8, 0.16, 2.1), Vector3(-0.3, 0.24, -7.95), kivi)
+	S.aseta(huone, Kirkko.alttaripoyta(), Vector3(0, 0.32, -8.3))
 	for sx: float in [-0.8, 0.8]:
-		_cyl(_stage, 0.035, 0.22, Vector3(sx, 1.36, -8.3), _m(Color(0.8, 0.68, 0.3), 0.3, 0.8))
-		_cyl(_stage, 0.018, 0.26, Vector3(sx, 1.6, -8.3), _m(Color(0.97, 0.95, 0.88), 0.6))
-		var liekki := _cyl(_stage, 0.014, 0.05, Vector3(sx, 1.755, -8.3), B.unshaded(Color(1.0, 0.8, 0.35)), 6)
-		liekki.scale = Vector3(1, 1, 1)
-	_box(_stage, Vector3(0.14, 1.9, 0.08), Vector3(0, 3.05, -8.95), wood_d)  # risti alttariseinällä
-	_box(_stage, Vector3(1.0, 0.14, 0.08), Vector3(0, 3.45, -8.95), wood_d)
+		Kirkko.kynttilanjalka(huone, Vector3(sx, 1.256, -8.3), 0.13, 0.075)
+		Kirkko.kynttila(huone, Vector3(sx, 1.38, -8.3), 0.26, 0.018)
+	Kirkko.poytaristi(huone, Vector3(0, 1.256, -8.5))
+	var raamattu := Kirkko.avoin_kirja(0.4, 0.28)
+	raamattu.position = Vector3(-0.32, 1.3, -8.24)
+	raamattu.rotation = Vector3(0.38, 0.16, 0)
+	huone.add_child(raamattu)
+	S.laatikko(huone, Vector3(0.34, 0.09, 0.02), Vector3(-0.34, 1.3, -8.35), Kirkko.messinki())
+	S.aseta(huone, Kirkko.liimapuuristi(), Vector3(0, 1.9, -9.0))
+	var runko := Kirkko.Kooste.new()
 	for sx: float in [-1.0, 1.0]:
-		_box(_stage, Vector3(1.9, 0.06, 0.1), Vector3(sx * 1.75, 0.92, -6.55), wood)
-		for k in 4:
-			_box(_stage, Vector3(0.05, 0.6, 0.05), Vector3(sx * (0.9 + k * 0.57), 0.62, -6.55), wood)
-	# Kukkamaljakot (koivunoksat) alttarin sivuilla: kevätjuhla.
+		Kirkko.alttarikaide(huone, runko, minf(sx * 0.8, sx * 2.7), maxf(sx * 0.8, sx * 2.7), -6.55, 0.16)
+	runko.valmis(huone, "Kaide")
+	# Kukkamaljakot (koivunoksat) alttarin sivuilla: kevätjuhla. Lehdet samasta satunnaissarjasta kuin ennen (rng siementää myös hahmot).
+	var lehdet := S.Era.new()
+	var oksat := Muoto.new()
 	for sx: float in [-1.5, 1.5]:
-		_cyl(_stage, 0.12, 0.4, Vector3(sx, 0.52, -8.5), _m(Color(0.85, 0.85, 0.8), 0.4))
+		S.aseta(huone, Kirkko.lattiamaljakko(0.46), Vector3(sx, 0.32, -8.5))
 		for k in 5:
-			var oksa := _box(_stage, Vector3(0.02, 1.0, 0.02), Vector3(sx + 0.06 * (k - 2), 1.2, -8.5), _m(Color(0.9, 0.9, 0.86)))
-			oksa.rotation.z = 0.12 * (k - 2)
+			var tyvi := Vector3(sx + 0.012 * (k - 2), 0.66, -8.5 + 0.03 * ((k * 2) % 3 - 1))
+			var karki := Vector3(sx + 0.17 * (k - 2), 1.86 - 0.05 * absf(k - 2.0), -8.5 + 0.12 * ((k * 2) % 3 - 1))
+			Kirkko.koivunoksa(oksat, tyvi, karki, k + int(sx * 10.0))
 			for i in 26:  # koivun pienet lehdet oksan yläosassa
 				var u := rng.randf()
-				var lehti := _box(_stage, Vector3(0.055, 0.004, 0.04), Vector3(sx + 0.06 * (k - 2) - 0.13 * (k - 2) * (u - 0.4) * -1.0, 1.25 + u * 0.55, -8.5)
-					+ Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.05, _m(Color(0.33, 0.55, 0.2).lerp(Color(0.62, 0.8, 0.36), rng.randf())))
-				lehti.rotation = Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)
-	# Saarnatuoli vasemmalla ja virsitaulu sen yläpuolella seinällä.
-	_box(_stage, Vector3(1.1, 1.25, 1.1), Vector3(-4.6, 0.62, -7.9), wood)
-	_box(_stage, Vector3(0.6, 0.04, 0.4), Vector3(-4.6, 1.33, -7.5), wood_d, Vector3(0.4, 0, 0))
-	_box(_stage, Vector3(0.9, 1.3, 0.05), Vector3(-3.1, 3.0, -8.96), wood_d)
+				var hu := Vector3(rng.randfn(), rng.randfn(), rng.randfn())
+				var vihrea := Color(0.33, 0.55, 0.2).lerp(Color(0.62, 0.8, 0.36), rng.randf())
+				var kul := Vector3(rng.randf() * 360.0, rng.randf() * 360.0, rng.randf() * 360.0)
+				for j in 2:
+					var kj := kul + Vector3(0, 90, 40) * j
+					var q := tyvi.lerp(karki, 0.42 + 0.6 * u) + hu * (0.055 if j == 0 else -0.075) - Vector3(0, 0.02 * j, 0)
+					lehdet.laatikko(Vector3(0.042, 0.0025, 0.034), q, vihrea.darkened(0.12 * j), kj)
+					lehdet.laatikko(Vector3(0.026, 0.0024, 0.026), q + Basis.from_euler(kj * PI / 180.0) * Vector3(0.02, 0, 0), vihrea.darkened(0.12 * j), kj)
+	oksat.solmu(huone, "Oksat")
+	lehdet.valmis(huone, "Lehdet")
+	# Lukupulpetti vasemmalla ja virsitaulu sen yläpuolella seinällä.
+	S.aseta(huone, Kirkko.lukupulpetti(), Vector3(-4.6, 0, -7.9))
+	S.aseta(huone, Kirkko.virsitaulun_kehys(), Vector3(-3.1, 3.0, -9.0))
 	var otsikko := _kyltti("VIRRET", Color(0.45, 0.32, 0.2), Color(0.95, 0.9, 0.75), 0.16, Color(0.45, 0.32, 0.2))
 	otsikko.position = Vector3(-3.1, 3.48, -8.92)
 	var numero := _kyltti(VIRSI, Color(0.97, 0.97, 0.94), Color(0.08, 0.08, 0.1), 0.42, Color(0.2, 0.2, 0.22))
 	numero.position = Vector3(-3.1, 3.02, -8.92)
+	# Sivujen kalusteet: ovi sakastiin, pallokynttelikkö, viherkasvit, seinätekstiili, lampetit, nuottikaappi ja takaovi.
+	S.aseta(huone, Kirkko.laakaovi(), Vector3(-5.55, 0, -9.0))
+	S.aseta(huone, Kirkko.pallokynttelikko(), Vector3(-5.62, 0, -7.35))
+	S.aseta(huone, S.lattiakasvi(0, 1.15, 3, Color(0.62, 0.35, 0.22)), Vector3(-3.72, 0, -8.5))
+	S.aseta(huone, S.lattiakasvi(1, 1.5, 8), Vector3(-7.4, 0, -7.9))
+	S.aseta(huone, S.lattiakasvi(0, 1.3, 5), Vector3(-7.9, 0, -1.5))
+	S.aseta(huone, Kirkko.seinaryijy(), Vector3(6.0, 2.75, -3.1), Vector3(-1, 0, 0))
+	for z: float in [-4.5, -1.7, 2.2, 6.0]:
+		S.aseta(huone, Kirkko.pallolampetti(), Vector3(6.0, 1.95, z), Vector3(-1, 0, 0))
+	S.aseta(huone, Kirkko.nuottikaappi(), Vector3(6.0, 0, -5.75), Vector3(-1, 0, 0))
+	S.aseta(huone, S.pariovi(1.8, 2.15, Color(0.74, 0.49, 0.24), Color(0.74, 0.49, 0.24)), Vector3(0, 0, 9.0), Vector3(0, 0, -1))
 	# Urut oikealla edessä: pillikaappi seinää vasten, soittopöytä, nuottiteline, penkki ja kanttori selin seurakuntaan.
 	var ox := 4.0
-	_box(_stage, Vector3(2.6, 2.0, 0.9), Vector3(ox, 1.0, -8.4), wood)
-	_box(_stage, Vector3(2.7, 0.12, 1.0), Vector3(ox, 3.75, -8.4), wood_d)
-	var tina := _m(Color(0.78, 0.79, 0.8), 0.3, 0.8)
-	for k in 13:
-		var ph := 1.0 + 0.62 * (1.0 - absf(k - 6.0) / 6.0)
-		_cyl(_stage, 0.075, ph, Vector3(ox - 1.14 + k * 0.19, 2.0 + ph / 2.0, -8.0), tina, 10)
-		_box(_stage, Vector3(0.09, 0.03, 0.02), Vector3(ox - 1.14 + k * 0.19, 2.22, -7.925), _m(Color(0.1, 0.1, 0.1)))  # pillin suu
-	for sx: float in [-1.3, 1.3]:
-		_box(_stage, Vector3(0.1, 1.75, 0.9), Vector3(ox + sx, 2.87, -8.4), wood)
+	var kaappi_z := -7.95  # pillikaapin etupinta
+	S.aseta(huone, Kirkko.urkujulkisivu(2.6, 2.0, 3.8, 9.0 + kaappi_z), Vector3(ox, 0, -9.0))
+	S.yhdista(huone)
 	# Kanttori ensin (kädet edessä, Driving-asento), ja soittopöytä sovitetaan käsiin: koskettimisto ranteiden alle.
-	_box(_stage, Vector3(1.1, 0.06, 0.36), Vector3(ox, 0.56, -6.75), wood)  # urkupenkki
-	for sx: float in [-0.5, 0.5]:
-		_box(_stage, Vector3(0.06, 0.56, 0.34), Vector3(ox + sx, 0.28, -6.75), wood)
+	S.aseta(_stage, Kirkko.urkupenkki(), Vector3(ox, 0, -6.75))
 	_kanttori = Looks.make(_stage, KANTTORI)
 	_kanttori.play("Driving", 0.0)
 	Pose.seat(_kanttori, Vector3(0, 0, -1), Vector3(ox, 0.59, -6.75))
@@ -339,26 +314,18 @@ func _build_stage() -> void:
 	_hands = [hl, hr]
 	var ky := _keys_y
 	var kz := _keys_z
-	var kaappi_z := -7.95  # pillikaapin etupinta
-	_box(_stage, Vector3(1.5, ky - 0.05, (kz - 0.1) - kaappi_z), Vector3(ox, (ky - 0.05) / 2.0, (kz - 0.1 + kaappi_z) / 2.0), wood)  # soittopöydän runko
-	_box(_stage, Vector3(1.5, 0.05, 0.3), Vector3(ox, ky - 0.045, kz + 0.01), wood)  # koskettimiston alusta (polvet mahtuvat alle)
-	_box(_stage, Vector3(1.3, 0.03, 0.2), Vector3(ox, ky - 0.015, kz), _m(Color(0.96, 0.95, 0.9), 0.4))  # koskettimisto
-	for k in 18:
-		if k % 7 != 2 and k % 7 != 6:
-			_box(_stage, Vector3(0.035, 0.02, 0.11), Vector3(ox - 0.6 + k * 0.07, ky + 0.01, kz - 0.04), _m(Color(0.08, 0.08, 0.08), 0.4))
-	_box(_stage, Vector3(1.5, 0.55, (kz - 0.21) - kaappi_z), Vector3(ox, ky + 0.225, (kz - 0.21 + kaappi_z) / 2.0), wood)  # äänikertalauta koskettimien takana
-	_box(_stage, Vector3(0.7, 0.42, 0.02), Vector3(ox, ky + 0.3, kz - 0.155), wood_d, Vector3(-0.2, 0, 0))  # nuottiteline (nojaa äänikertalautaan)
+	Kirkko.soittopoyta(_stage, ox, ky, kz, kaappi_z)
 	_vihko3d = Node3D.new()
 	_vihko3d.position = Vector3(ox, ky + 0.31, kz - 0.14)
 	_vihko3d.rotation.x = -0.2
 	_vihko3d.visible = false
 	_stage.add_child(_vihko3d)
-	for sx: float in [-0.16, 0.16]:
-		_box(_vihko3d, Vector3(0.3, 0.38, 0.006), Vector3(sx, 0, 0.012), _m(Color(0.97, 0.96, 0.9), 0.9))
-		for k in 5:
-			_box(_vihko3d, Vector3(0.24, 0.004, 0.002), Vector3(sx, 0.14 - k * 0.065, 0.017), _m(Color(0.15, 0.15, 0.15)))
+	var nuotit := Kirkko.avoin_kirja(0.56, 0.34, Color(0.5, 0.13, 0.15), true)
+	nuotit.rotation.x = PI / 2.0  # kirja pystyyn telineelle, sivut soittajaan
+	nuotit.position = Vector3(0, 0.0, -0.008)
+	_vihko3d.add_child(nuotit)
 	# Lapsikuoro vasemmalla alttarikaiteen edessä: eturivi lattialla, takarivi korokkeella. Kasvot seurakuntaan (+Z).
-	_box(_stage, Vector3(3.4, 0.24, 0.6), Vector3(-2.85, 0.12, -6.05), wood)
+	S.osa(_stage, B.boxm(Vector3(3.4, 0.24, 0.6)), Vector3(-2.85, 0.12, -6.05), Kirkko.puu(Color(0.7, 0.48, 0.27), 0, {"lauta": 0.12, "rako": 0.004, "oksia": 0.35}))
 	var paidat := [Color(0.97, 0.97, 0.95), Color(0.9, 0.93, 0.98), Color(0.98, 0.92, 0.85), Color(0.85, 0.9, 0.8), Color(0.95, 0.85, 0.85)]
 	var tukat := [Color(0.85, 0.75, 0.45), Color(0.6, 0.45, 0.25), Color(0.35, 0.22, 0.12), Color(0.9, 0.82, 0.55)]
 	for k in 9:
@@ -384,9 +351,11 @@ func _build_stage() -> void:
 	_me.rotation.y = PI
 	_me.play("Idle", 0.0)
 	# Penkit ja seurakunta: vanhempia ja isovanhempia eturiveissä (selin kameraan).
+	var rungot := Kirkko.Kooste.new()
 	for z: float in [-3.4, -2.0, -0.6, 0.8]:
-		_pew(-5.3, -1.0, z, wood)
-		_pew(1.0, 5.3, z, wood)
+		_pew(-5.3, -1.0, z, rungot)
+		_pew(1.0, 5.3, z, rungot)
+	rungot.valmis(_stage, "Penkkirungot")
 	var vaki := [[-4.4, -3.4], [-3.2, -3.4], [-1.8, -3.4], [1.7, -3.4], [3.0, -3.4], [4.6, -3.4], [-4.8, -2.0], [-2.6, -2.0], [2.2, -2.0], [3.8, -2.0],
 		[-3.8, -0.6], [-1.7, -0.6], [1.6, -0.6], [4.4, -0.6]]
 	var juhla := [Color(0.9, 0.9, 0.92), Color(0.3, 0.35, 0.5), Color(0.75, 0.6, 0.7), Color(0.5, 0.6, 0.5), Color(0.85, 0.8, 0.65), Color(0.25, 0.25, 0.3)]
