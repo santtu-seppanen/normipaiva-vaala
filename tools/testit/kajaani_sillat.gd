@@ -1,6 +1,6 @@
 extends Node3D
 ## Kajaanin sillat (kajaani.gd _bridge, _bridge_laser, _silta_ramppi): ajopinnan portaat kaistoittain 10 m ennen siltaa,
-## kannella ja 10 m sen jälkeen. Porras yli RAJA pysäyttää mopon (V-691). Pinta mitataan säteellä törmäyskappaleista.
+## kannella ja 10 m sen jälkeen (kävelysilta: 5 m polkua pitkin). Porras yli RAJA pysäyttää mopon (V-691). Pinta mitataan säteellä törmäyskappaleista.
 ## Ajo: tools/testit/aja.sh --headless tscn tools/testit/kajaani_sillat.tscn
 
 const Kajaani := preload("res://scripts/kajaani.gd")
@@ -35,12 +35,18 @@ func _run() -> void:
 		if k._on_linnansilta(pts, ra.type in Kajaani.CAR_TYPES) and not ra.type in Kajaani.CAR_TYPES:
 			continue  # linnasaaren kävelysiltaa ei tehdä (Linnansillan jalkakäytävä)
 		siltoja += 1
-		var alku := pts[0] + (pts[0] - pts[1]).normalized() * 10.0
-		var loppu := pts[-1] + (pts[-1] - pts[-2]).normalized() * 10.0
+		var car: bool = ra.type in Kajaani.CAR_TYPES
+		var d0 := (pts[0] - pts[1]).normalized()
+		var d1 := (pts[-1] - pts[-2]).normalized()
+		if not car:  # kävellään sillalta polkua pitkin, ei suoraan penkan yli (V-766)
+			d0 = k.polun_jatko(pts[0], d0) if _ramppi(pts[0]) else d0
+			d1 = k.polun_jatko(pts[-1], d1) if _ramppi(pts[-1]) else d1
+		var ulos := 10.0 if car else 5.0  # kävelysillan ramppi on 4 m, ja polku voi kääntyä heti sen jälkeen
+		var alku := pts[0] + d0 * ulos
+		var loppu := pts[-1] + d1 * ulos
 		var linja := PackedVector2Array([alku])
 		linja.append_array(pts)
 		linja.append(loppu)
-		var car: bool = ra.type in Kajaani.CAR_TYPES
 		var rivit: Array[String] = []
 		for sivu: float in ([-2.0, 0.0, 2.0] if float(ra.w) > 5.0 else [0.0]):
 			var ed := INF
@@ -71,10 +77,15 @@ func _run() -> void:
 				if "--profiili" in OS.get_cmdline_user_args():
 					rivit.append(_profiili(sp, linja, kohta))
 		if not rivit.is_empty():
-			vikoja += 1 if car else 0
-			print("%s %s %d %s: %s" % ["TESTI VIKA" if car else "KAVELYSILTA", ra.get("name", "?"), int(ra.id), ra.type, ", ".join(rivit)])
-	print("KAJAANIN SILLAT %s: %d siltaa, portaita ajosilloilla %d" % ["OK" if vikoja == 0 else "TESTI VIKA", siltoja, vikoja])
+			vikoja += 1
+			print("TESTI VIKA %s %d %s: %s" % [ra.get("name", "?"), int(ra.id), ra.type, ", ".join(rivit)])
+	print("KAJAANIN SILLAT %s: %d siltaa, portaita %d" % ["OK" if vikoja == 0 else "TESTI VIKA", siltoja, vikoja])
 	get_tree().quit()
+
+
+## Alkaako ramppi tien päästä p (pidennetyn kannen ramppi alkaa kauempaa, kajaani.gd _kannen_jatko).
+func _ramppi(p: Vector2) -> bool:
+	return k._bridges.any(func(b: Array) -> bool: return Vector2(b[0].x, b[0].z).distance_to(p) < 0.1)
 
 
 ## Pinta, maasto ja drive_y 1 m:n välein kohdan ympärillä (--profiili).
