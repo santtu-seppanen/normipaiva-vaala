@@ -156,6 +156,37 @@ käsillä. Mallina oikeat kuvat ja ohjeet (haettu 2026-12-24; kuvia ei ole pelis
   kohdat renkaina, voitelun edistyminen ja näppäimet `hint_bar.gd`:llä. Huutelu: ks. yllä.
 - **Tehosteet maltilla:** jauhopöly kaulittaessa, höyry uunista (pehmeät läpikuultavat levyt), ei tärinää.
 
+## Savusaunan lauteet (2026-12-25)
+
+Savusaunan korjaus (`saunakorjaus_game.gd`, viisi 2D-vaihetta) muutetaan 3D:ksi vaihe kerrallaan. Ensimmäisenä lauteet:
+`lauteet_game.gd` pelataan oikeassa savusaunassa. Esikuvat ja mitat (haettu 2026-12-25; kuvia ei ole pelissä):
+[K-Rauta: saunan lauteiden rakentaminen ja mitoitus](https://www.k-rauta.fi/inspiraatio-ja-ohjeet/kylpyhuoneremontti/saunan-lauteiden-rakentaminen-ja-mitoitus),
+[Netrauta: laudelauta, kuusi, "savusauna"](https://www.netrauta.fi/laudelauta-aureskoski-aure-phl-28x145x2400mm-ok-kuusi-saunasuojattu-harjattu-savusauna)
+ja [Wikipedia: Smoke sauna](https://wikipedia.com/wiki/Smoke_sauna).
+
+- **Esikuva:** savusaunassa ei ole piippua, joten seinät, katto ja lauteet nokeentuvat mustiksi. Laudelankut kulkevat
+  lauteen pituussuuntaan, ovat 28–45 mm paksuja ja 90–160 mm leveitä, ja kuusi kestää kosteutta parhaiten. Uusi lankku
+  on vaalea ja erottuu vanhoista selvästi.
+- **Sama peli kuin laiturilla:** `lauteet_game.gd` perii `laituri_game.gd`:n. Laiturin mitat, värit, silmän paikat ja
+  sanat ovat nyt muuttujia (`jako`, `lauta`, `naula_x`, `polvi`, `kumarrus`, `perus_y`, `rauta_kulma`, `sanat`) ja
+  lautojen piirto on koukku (`_piirra_laudat`, `_uusi_lauta`), joten säännöt, kädet, magneetti ja voimakaari ovat yhteiset.
+- **Paikka:** `mokki.gd _build_lauteet` rakentaa lauteet erillisistä lankuista (ylälaude 6 lankkua kolmessa jänteessä,
+  alalaude, kannattajat, tolpat). Korjattava kohta on keskijänteen kolme etummaista lankkua (`sauna_patch`,
+  `lauteet_laudat`, `laho_lankku`): nokiset, homeläikät ja tikut, keskimmäinen katkennut. Keskijänne on siirretty
+  kiukaasta sivuun (`LAUDE_KESKI`), ettei pelaaja kumarru kiukaan päälle. Sisäseinät saivat nokivuorauksen, sisäkatto
+  ulottuu seinästä seinään (ennen rako näytti taivaan) ja ikkunassa on puitteet ja ristikko.
+- **Valo:** sisällä tuuli ei käy (`kota_minigame.gd tuuli = false`). Lämmin valo tulee myrskylyhdystä lauteilla
+  (`savusauna_tyo.gd lyhty`, liekki lepattaa) ja viileä kajo oviaukosta ja ikkunasta (`paivanvalo`). Katto on pelin ajan
+  paikallaan (`sauna_katto_esiin`).
+- **Rekvisiitta:** uusien lankkujen pino viereisellä jänteellä (pienenee, kun lankku otetaan), kahvipurkki nauloineen,
+  ja irti väännetyt lahot lankut lentävät olan yli kasaan lattialle ja jäävät sinne pelin ajaksi.
+- **Kädet:** väännössä seistään lattialla alalauteen edessä ja rauta on loivemmassa kulmassa kuin laiturilla
+  (`rauta_kulma`), jotta kahva jää hartioiden alle ja ranteet pysyvät rajoissa. Tyhjä käsi päästetään lepoon rungon
+  viereen (`_kasi_lepoon`; ennen se pakotettiin silmän alle, mikä väänsi olkapään ja ranteen yli rajojen), naulaa pitävä
+  käsi häipyy lepoon ja tulee takaisin IK-painolla, ja se tulee naulalle vasta, kun on kumarruttu naulan luo
+  (`_naulan_luona`). Muutokset koskevat myös laituria. Pysyvissä asennoissa NIVELRAJA-rivejä on 0 kummassakin pelissä.
+- **Huutelu:** Santtu seisoo terassilla oviaukossa ja neuvoo sieltä (`RIVIT`), jos hän on paikalla.
+
 ## Kädenväännön ote
 
 `bar_game.gd`, mallina oikeat kuvat ja säännöt (haettu 2026-12-23; kuvia ei ole pelissä):

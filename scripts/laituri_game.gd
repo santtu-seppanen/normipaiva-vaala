@@ -83,6 +83,18 @@ var patch_z := 0.0  # paikkalautojen alku laiturin kehyksessä
 var drunk := 0.0
 var all_done := false
 var thumbs := 0
+## Laudoituksen mitat ja ulkoasu ovat muuttujia, jotta sama peli käy toisellekin laudoitukselle (savusaunan lauteet:
+## lauteet_game.gd asettaa nämä _init:ssä). Oletukset = laituri.
+var jako := PITCH  # lautojen jako
+var lauta := Vector3(1.48, 0.05, 0.44)  # paikkalaudan koko
+var naula_x := NAIL_X
+var vari_laho := LAHO
+var vari_uusi := FRESH
+var polvi := Vector2(0.86, -0.8)  # silmä vääntäessä ja lautaa asettaessa: korkeus ja z laudan keskeltä
+var kumarrus := KUMARRUS  # silmä naulaan nähden
+var perus_y := EYE.y  # silmän korkeus selkä suorana: rungon kumarrus lasketaan tästä kumarrus.y:hyn
+var rauta_kulma := 0.85  # sorkkaraudan varren kulma vaakatasosta levossa (rad); vääntö laskee sitä 0,4
+var sanat := {"laudat": "Laudat", "lauta": "lauta", "valmis": "Laituri korjattu!", "tahtaa": "Tähtää laiturin lautaan"}
 
 var _hammer: Node3D
 var _bar: Node3D  # sorkkarauta: kädessä, kun tähtäin on lahossa laudassa
@@ -217,7 +229,7 @@ func _start() -> void:
 	_rengas.scale.y = 0.35
 	_rengas.visible = false
 	add_child(_rengas)
-	_haamu = Mokki.deck_plank(self, Vector3(0, 0.006, 0), FRESH, 200, Vector3(1.48, 0.05, 0.44))
+	_haamu = _uusi_lauta(self, Vector3(0, 0.031 - lauta.y / 2.0, 0), 200)
 	for m in _haamu.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).transparency = 0.55
 		(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -336,9 +348,18 @@ func _kasi_esineeseen(lr: String, ote: Dictionary, esine: Transform3D, kyynar: V
 		_hahmo.set_grip(lr, ote.rots)
 
 
+## Tyhjä käsi lepoon: IK ja ote pois, jolloin käsivarsi roikkuu kumartuneen rungon vieressä lepoanimaation mukaan (katseen
+## ulkopuolella). Pakotettu lepopaikka silmän alla väänsi olkapään ja ranteen yli nivelrajojen.
+func _kasi_lepoon(lr: String) -> void:
+	if _otteet.has(lr):
+		_otteet.erase(lr)
+		_hahmo.clear_ik_chain("kasi" + lr)
+		_hahmo.clear_grip(lr)
+
+
 ## Runko silmän alle: hartiat hieman silmän taakse, kumarrus kasvaa, kun kasvot ovat lähellä lautaa.
 func _aseta_hahmo() -> void:
-	var k := clampf(inverse_lerp(EYE.y, KUMARRUS.y, eye.y), 0.0, 1.0)
+	var k := clampf(inverse_lerp(perus_y, kumarrus.y, eye.y), 0.0, 1.0)
 	var b := Basis(Vector3.UP, _yaw * 0.4) * Basis(Vector3.RIGHT, lerpf(0.35, 1.05, k)) * Basis(Vector3.UP, PI)
 	var hartiat := eye + Basis(Vector3.UP, _yaw * 0.4) * Vector3(0, lerpf(-0.2, -0.17, k), lerpf(-0.04, -0.1, k))
 	_hahmo.transform = Transform3D(b, hartiat - b * _olka0)
@@ -359,13 +380,13 @@ func _kurkota(esine: Transform3D, otteet: Dictionary) -> void:
 				continue
 			var olka: Vector3 = _hahmo.transform * _hahmo.bone_position("upperarm" + lr)
 			var d: Vector3 = (esine * (otteet[lr].kasi as Transform3D)).origin - olka
-			var yli := d.length() - _kasivarsi * 0.97
+			var yli := d.length() - _kasivarsi * 0.95  # ei aivan suoraksi: ojennuksen rajalla ratkaisu jäi millejä vajaaksi
 			if yli > 0.0:
 				_hahmo.position += d.normalized() * yli
 
 
-## Kädet esineisiin joka ruutu: oikea vasaraan tai sorkkarautaan, vasen naulaan tai sorkkarautaan. Tyhjät kädet lepäävät
-## reisien vieressä katseen ulkopuolella.
+## Kädet esineisiin joka ruutu: oikea vasaraan tai sorkkarautaan, vasen naulaan tai sorkkarautaan. Tyhjä käsi roikkuu
+## rungon vieressä katseen ulkopuolella (_kasi_lepoon).
 func _kadet() -> void:
 	_aseta_hahmo()
 	_hahmo.visible = _bar.visible or _hammer.visible or _kasi_pois < 0.99  # tyhjät kädet eivät jää ruudun reunaan
@@ -375,15 +396,17 @@ func _kadet() -> void:
 		_kasi_esineeseen("_r", _ote_rauta_r, _bar.transform, ulos * 0.4 + Vector3(0, 0.05, -0.25))
 		_kasi_esineeseen("_l", _ote_rauta_l, _bar.transform, -ulos * 0.4 + Vector3(0, 0.3, -0.1))
 		return
-	var lepo := Transform3D(Basis(Vector3.UP, 0.0), eye + Vector3(-0.32, -0.55, -0.12))
 	if _hammer.visible:
 		_kasi_esineeseen("_r", _ote_vasara, _hammer.transform, ulos * 0.3 + Vector3(0, 0.22, -0.2))
 	else:
-		_kasi_esineeseen("_r", _ote_vasara, lepo, ulos * 0.2 + Vector3(0, 0.1, -0.3))
+		_kasi_lepoon("_r")
 	if _kasi_pois < 0.99:
 		_kasi_esineeseen("_l", _ote_naula, _kasi, -ulos * 0.35 + NAULA_POLE)
+		# Irrotessaan käsi häipyy lepoasentoon rungon viereen (ja tullessaan sieltä): kohde pysyy lähellä naulaa, jossa olkapää ja
+		# ranne ovat rajoissaan. Suoraan taakse vedetty kohde ajautui olkapään viereen, minne käsi ei taivu.
+		_hahmo.set_ik_weight("kasi_l", 1.0 - smoothstep(0.2, 0.99, _kasi_pois))
 	else:
-		_kasi_esineeseen("_l", _ote_naula, Transform3D(lepo.basis, eye + Vector3(0.32, -0.55, -0.12)), -ulos * 0.2 + Vector3(0, 0.1, -0.3))
+		_kasi_lepoon("_l")
 	_turvotus.visible = _peukalo_t > 0.0
 	_turvotus.get_child(0).scale = Vector3(1.0, 1.35, 1.0) * (0.75 + 0.35 * minf(1.0, _peukalo_t) + 0.06 * sin(_t * 16.0))
 
@@ -409,10 +432,10 @@ func _pose_bar(s: float) -> void:
 	var a := _aim()
 	var p: Vector3 = a[0]
 	var i := clampi(a[1], 0, SLOTS - 1)
-	var kynsi := Vector3(clampf(p.x, -0.45, 0.45), 0.02 + 0.03 * s, i * PITCH - 0.225)
+	var kynsi := Vector3(clampf(p.x, -_reuna(), _reuna()), 0.02 + 0.03 * s, i * jako - lauta.z / 2.0 - 0.005)
 	_rauta_at = kynsi if _rauta_at == Vector3.INF or not _bar.visible else _rauta_at.lerp(kynsi, 0.35)
 	var taakse := Vector3((eye.x - _rauta_at.x) * 0.5, 0.0, eye.z - 0.1 - _rauta_at.z).normalized()
-	var varsi := (taakse * cos(0.85 - 0.4 * s) + Vector3.UP * sin(0.85 - 0.4 * s)).normalized()  # kynnestä kahvaan
+	var varsi := (taakse * cos(rauta_kulma - 0.4 * s) + Vector3.UP * sin(rauta_kulma - 0.4 * s)).normalized()  # kynnestä kahvaan
 	var y := -varsi  # varren +Y osoittaa kynteen
 	var z := (-taakse - y * (-taakse).dot(y)).normalized()  # kynsi kaartuu +Z:aan: laudan alle, pelaajasta poispäin
 	var b := Basis(y.cross(z), y, z)
@@ -491,11 +514,11 @@ func _kohdista(delta: float) -> void:
 	var piste := _katsepiste()
 	# Silmä: naulan luokse, kun lautaa naulataan, muuten polvillaan perusasentoon. Katse pysyy samassa pisteessä.
 	if a[1] >= 0 and n.is_empty() and state[a[1]].s != "valmis":  # sorkkarauta ja uusi lauta: polvillaan laudan edessä
-		_silma = Vector3(clampf((a[0] as Vector3).x, -0.45, 0.45) * 0.85, 0.86, int(a[1]) * PITCH - 0.8)
+		_silma = Vector3(clampf((a[0] as Vector3).x, -_reuna(), _reuna()) * 0.85, polvi.x, int(a[1]) * jako + polvi.y)
 	var goal := _silma
 	if not n.is_empty():
 		var np := _nail_pos(n[0], n[1])
-		goal = np + Vector3(KUMARRUS.x * signf(np.x), KUMARRUS.y, KUMARRUS.z)
+		goal = np + Vector3(kumarrus.x * signf(np.x), kumarrus.y, kumarrus.z)
 	eye = eye.lerp(goal, 1.0 - exp(-delta * 4.5))
 	var tahti := 1.0 - exp(-delta * 7.0)
 	if _katse != Vector3.INF:
@@ -574,6 +597,11 @@ func _vasara_tick(delta: float) -> void:
 		_swing_t = -1.0
 
 
+## Onko silmä jo naulan luona (kumarruttu sen ääreen): vasara ja naulaa pitävä käsi näytetään vasta silloin.
+func _naulan_luona(np: Vector3, sade := 0.3) -> bool:
+	return Vector2(eye.x - np.x, eye.y).distance_to(Vector2(kumarrus.x * signf(np.x), kumarrus.y)) < sade
+
+
 ## Sorkkarauta lahon laudan kohdalla, muuten vasara. Käsi pitää naulaa, kunnes se pysyy itse; rengas näyttää naulan.
 func _update_tools(delta: float) -> void:
 	var a := _aim()
@@ -584,10 +612,10 @@ func _update_tools(delta: float) -> void:
 		_bar.visible = on_laho
 		# Vasara vain naulan luona: kauempaa käsivarren pää näkyisi irrallisena.
 		var kn := _kohde_naula(a)
-		_hammer.visible = not kn.is_empty() and Vector2(eye.x - _nail_pos(kn[0], kn[1]).x, eye.y).distance_to(Vector2(KUMARRUS.x * signf(_nail_pos(kn[0], kn[1]).x), KUMARRUS.y)) < 0.3
+		_hammer.visible = not kn.is_empty() and _naulan_luona(_nail_pos(kn[0], kn[1]))
 	_haamu.visible = on_tyhja
 	if on_tyhja:
-		_haamu.position.z = i * PITCH
+		_haamu.position.z = i * jako
 	var n := _kohde_naula(a)
 	var pitaa := false
 	_rengas.visible = not n.is_empty()
@@ -596,7 +624,8 @@ func _update_tools(delta: float) -> void:
 		_rengas.position = np + Vector3(0, 0.003, 0)
 		var r := 1.0 + 0.1 * sin(_t * 5.0)
 		_rengas.scale = Vector3(r, 0.35, r)
-		pitaa = state[n[0]].nails[n[1]] < PIDOSSA and not state[n[0]].bent[n[1]]
+		# Käsi tulee naulalle vasta, kun on kumarruttu sen luo (kuten vasara): kauempaa käsivarsi venyisi suoraksi ja ranne vääntyisi.
+		pitaa = state[n[0]].nails[n[1]] < PIDOSSA and not state[n[0]].bent[n[1]] and (_kasi_pois < 0.98 or _naulan_luona(np, 0.1))
 		if pitaa and (_kasi_pois > 0.98 or _kasi_kohta.distance_to(np) < 0.01):
 			_kasi_kohta = np
 		elif pitaa:
@@ -604,7 +633,7 @@ func _update_tools(delta: float) -> void:
 	_kasi_pois = move_toward(_kasi_pois, 0.0 if pitaa and _peukalo_t < 1.4 else 1.0, delta * 4.5)
 	var e := smoothstep(0.0, 1.0, _kasi_pois)
 	var suunta := Vector3.BACK.rotated(Vector3.UP, NAULA_KULMA)  # ranteesta sormiin
-	_kasi = Transform3D(Basis(Vector3.UP.cross(suunta), Vector3.UP, suunta), _kasi_kohta + Vector3(0, NAULA_OTE_Y, 0) - suunta * 0.42 * e + Vector3(0, 0.12 * e, 0))
+	_kasi = Transform3D(Basis(Vector3.UP.cross(suunta), Vector3.UP, suunta), _kasi_kohta + Vector3(0, NAULA_OTE_Y, 0) - suunta * 0.16 * e + Vector3(0, 0.08 * e, 0))
 
 
 ## Iskun voima kaarena tähdätyn naulan ympärillä: kiinni pideltävä naula haluaa napautuksen (punainen = peukalo vaarassa),
@@ -643,14 +672,14 @@ func _gust_comment_ok() -> bool:
 ## Tähtäimen kohta kannella (pelin kehys) ja sen kohdalla oleva lauta (-1 = ei mikään).
 func _aim() -> Array:
 	var p := _ray_plane(0.03)
-	var i := roundi(p.z / PITCH)
-	if i < 0 or i >= SLOTS or absf(p.x) > 0.78 or absf(p.z - i * PITCH) > 0.24:
+	var i := roundi(p.z / jako)
+	if i < 0 or i >= SLOTS or absf(p.x) > lauta.x / 2.0 + 0.04 or absf(p.z - i * jako) > lauta.z / 2.0 + 0.02:
 		return [p, -1]
 	return [p, i]
 
 
 func _nail_pos(i: int, k: int) -> Vector3:
-	return Vector3((-1 if k == 0 else 1) * NAIL_X, 0.03, i * PITCH)
+	return Vector3((-1 if k == 0 else 1) * naula_x, 0.03, i * jako)
 
 
 func _action() -> void:
@@ -667,7 +696,7 @@ func _action() -> void:
 			sl.pry += 1
 			_shake = 0.35
 			_bar_t = 0.0
-			_chips(p, LAHO, 6)
+			_chips(p, vari_laho, 6)
 			Sfx.play("rattle_hard", -4.0, 0.8 + 0.1 * sl.pry)
 			if sl.pry >= PRY_CLICKS:
 				sl.s = "tyhja"
@@ -708,7 +737,7 @@ func _isku() -> void:
 	if n.is_empty() or (a[0] as Vector3).distance_to(_nail_pos(n[0], n[1])) > NAIL_GLANCE:
 		Sfx.play("vasara", -6.0)
 		if a[1] >= 0:
-			_chips(a[0], FRESH, 3)
+			_chips(a[0], vari_uusi, 3)
 			if randf() < 0.4 and not n.is_empty():
 				_say_kind("miss")
 		return
@@ -725,7 +754,7 @@ func _hammer_hit(i: int, k: int, d: float) -> void:
 			return
 		sl.nails[k] = PIDOSSA
 		Sfx.play("vasara_metalli", -10.0)
-		_chips(np, FRESH, 2)
+		_chips(np, vari_uusi, 2)
 		_say_kind("set")
 		return
 	var teho := _voima * (1.0 - 0.45 * drunk)
@@ -742,7 +771,7 @@ func _hammer_hit(i: int, k: int, d: float) -> void:
 		sl.nails[k] = 1.0
 	Sfx.play("vasara_metalli", lerpf(-8.0, 0.0, _voima), 0.94 + 0.14 * float(sl.nails[k]))  # ääni nousee, kun naula uppoaa
 	_shake = 0.06 + 0.16 * _voima
-	_chips(np, FRESH, 2 + roundi(3.0 * _voima))
+	_chips(np, vari_uusi, 2 + roundi(3.0 * _voima))
 	if sl.nails[k] < 1.0:
 		if randf() < 0.25 and d <= NAIL_HIT:
 			_say_kind("nail")
@@ -761,7 +790,7 @@ func _hammer_hit(i: int, k: int, d: float) -> void:
 	_say_kind("plank_done")
 	for j in SLOTS:
 		if state[j].s != "valmis":
-			_katse = Vector3(0, 0.03, j * PITCH)
+			_katse = Vector3(0, 0.03, j * jako)
 			break
 
 
@@ -799,12 +828,12 @@ func _alt_action() -> void:
 
 ## Lahon laudan kappale lentää sivuun.
 func _fly_plank(i: int) -> void:
-	var m := Mokki.deck_plank(self, Vector3(0, 0.05, i * PITCH), LAHO, 100 + i, Vector3(1.48, 0.05, 0.44))
+	var m := Mokki.deck_plank(self, Vector3(0, 0.05, i * jako), vari_laho, 100 + i, lauta)
 	_add_debris(m, 1.4)
 	var tw := create_tween().set_parallel()
-	tw.tween_property(m, "position", Vector3(1.6, 0.9, i * PITCH + 0.3), 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "position", Vector3(1.6, 0.9, i * jako + 0.3), 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(m, "rotation", Vector3(0.8, 0.4, 1.6), 0.6)
-	tw.chain().tween_property(m, "position", Vector3(2.2, -0.6, i * PITCH + 0.5), 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.chain().tween_property(m, "position", Vector3(2.2, -0.6, i * jako + 0.5), 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 func _show_sub(t: String) -> void:
@@ -812,10 +841,25 @@ func _show_sub(t: String) -> void:
 	_sub_t = 2.5
 
 
-func _refresh() -> void:
+## Paikkalaudat tilan mukaan (lauteet_game.gd piirtää omansa).
+func _piirra_laudat() -> void:
 	build_patch(patch, state, patch_z)
+
+
+## Uusi lauta (haamu tyhjän kohdan päällä).
+func _uusi_lauta(parent: Node3D, pos: Vector3, siemen: int) -> Node3D:
+	return Mokki.deck_plank(parent, pos, vari_uusi, siemen, lauta)
+
+
+## Kuinka kaukana laudan keskeltä sivusuunnassa sorkkarauta ja polvistuva pelaaja enintään ovat.
+func _reuna() -> float:
+	return lauta.x / 2.0 - 0.29
+
+
+func _refresh() -> void:
+	_piirra_laudat()
 	var ready := state.filter(func(sl): return sl.s == "valmis").size()
-	_count.text = "Laudat %d / %d%s" % [ready, SLOTS, "   · peukalo %d" % thumbs if thumbs > 0 else ""]
+	_count.text = "%s %d / %d%s" % [sanat.laudat, ready, SLOTS, "   · peukalo %d" % thumbs if thumbs > 0 else ""]
 	_refresh_task()
 
 
@@ -827,19 +871,19 @@ func _process(delta: float) -> void:
 
 func _refresh_task() -> void:
 	if all_done:
-		_task.text = "Laituri korjattu! %s lopettaa." % Settings.action_key("mount")
+		_task.text = "%s %s lopettaa." % [sanat.valmis, Settings.action_key("mount")]
 		return
 	var a := _aim()
 	var i: int = a[1]
 	if i < 0:
-		_task.text = "Tähtää laiturin lautaan"
+		_task.text = sanat.tahtaa
 		return
 	var sl: Dictionary = state[i]
 	match sl.s:
 		"laho":
-			_task.text = "Laho lauta: väännä irti (%d / %d)" % [sl.pry, PRY_CLICKS]
+			_task.text = "Laho %s: väännä irti (%d / %d)" % [sanat.lauta, sl.pry, PRY_CLICKS]
 		"tyhja":
-			_task.text = "Tyhjä kohta: aseta uusi lauta"
+			_task.text = "Tyhjä kohta: aseta uusi %s" % sanat.lauta
 		"uusi":
 			var valmiit := int(sl.nails[0] >= 1.0) + int(sl.nails[1] >= 1.0)
 			var n := _kohde_naula(a)
@@ -852,4 +896,4 @@ func _refresh_task() -> void:
 				ohje = "pidä pohjassa, vasara ylös ja irti: kova isku"
 			_task.text = "Naulat %d / 2 · %s" % [valmiit, ohje]
 		_:
-			_task.text = "Valmis lauta"
+			_task.text = "Valmis %s" % sanat.lauta
