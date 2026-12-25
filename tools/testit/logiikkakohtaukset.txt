@@ -30,3 +30,4 @@ kajaani_aanet
 mokkiaanet_pelit
 tarina_vaala
 santun_neuvot
+valikko_peru
