@@ -68,6 +68,8 @@ var _fre := PackedByteArray()  # uuden jään väri ruuduittain
 var _img: Image
 var _tex: ImageTexture
 var _peite: ImageTexture  # _cov kuvana (R8) jään varjostimelle
+var _env: Environment  # hallin oma valaistus kameralle (jaahalli_osat.gd ilma)
+var _auringot: Array[Node3D] = []  # pelin aurinko sammuksissa hallissa: muuten se paistaa katon läpi läikkinä jäälle
 var _halli: Node3D  # rakennuksen ja kalustuksen osat (ei hahmoja eikä pelin kylttejä)
 var _dirty := false
 var _tex_t := 0.0
@@ -124,6 +126,11 @@ func _ready() -> void:
 	_halli = Node3D.new()
 	_halli.name = "Halli"
 	add_child(_halli)
+	for n in get_parent().get_children():
+		if n is DirectionalLight3D and n.visible:
+			n.visible = false
+			_auringot.append(n)
+	_env = Osat.ilma(get_world_3d().environment)
 	_build_ice()
 	_build_hall()
 	_build_boards()
@@ -138,6 +145,7 @@ func _ready() -> void:
 	_cam = Camera3D.new()
 	_cam.fov = 62.0
 	_cam.far = 400.0
+	_cam.environment = _env
 	add_child(_cam)
 	_cam.current = true
 	_place_machine()
@@ -152,6 +160,12 @@ func _ready() -> void:
 
 
 var _engine: AudioStreamPlayer3D
+
+
+func _exit_tree() -> void:
+	for n in _auringot:
+		if is_instance_valid(n):
+			n.visible = true
 
 
 # --- Jää -----------------------------------------------------------------------------------------------------------
@@ -327,19 +341,19 @@ func _build_hall() -> void:
 	Osat.kuori(_halli, HX, HZ)
 	Osat.katto(_halli, LAMPPU_Y)
 	Osat.portti(_halli, HX, BOARD_H)
-	for gx in 4:
+	for gx in 3:  # valoja on kerroksessa enintään kahdeksan: Compatibility-piirto ottaa kappaletta kohti vain niin monta
 		for gz in 2:
 			var l := OmniLight3D.new()
-			l.position = Vector3(-24.0 + gx * 16.0, 9.0, -6.0 + gz * 12.0)
-			l.omni_range = 34.0
-			l.light_energy = 1.3
+			l.position = Vector3(-20.0 + gx * 20.0, 9.0, -6.5 + gz * 13.0)
+			l.omni_range = 40.0
+			l.light_energy = 2.4
 			l.light_color = Color(1.0, 0.97, 0.9)
 			l.light_cull_mask = 0xFFFFFFFF & ~Osat.KATTO_KERROS  # katolla on oma valonsa
 			add_child(l)
 	var sl := OmniLight3D.new()  # katsomon valo
 	sl.position = Vector3(0, 9.0, -25.0)
 	sl.omni_range = 26.0
-	sl.light_energy = 0.8
+	sl.light_energy = 1.1
 	sl.light_cull_mask = 0xFFFFFFFF & ~Osat.KATTO_KERROS
 	add_child(sl)
 	var gs := B.sign_plate(self, "JÄÄNHOITO", Color(0.15, 0.25, 0.55), Color(0.97, 0.97, 0.95), 0.4, 70, Color(0.97, 0.97, 0.95), "virallinen", {"laji": Kyltit.EMALI})
@@ -545,7 +559,7 @@ func _build_machine() -> void:
 	var hl0: Vector3 = _driver.transform * _driver.bone_position("hand_l")
 	var hr0: Vector3 = _driver.transform * _driver.bone_position("hand_r")
 	var wc := (hl0 + hr0) / 2.0
-	Kone.ratti(_mach, wc + Vector3(0, -0.03, -0.04), deg_to_rad(55.0))
+	Kone.ratti(_mach, wc + Vector3(-0.01, 0.059, -0.213), deg_to_rad(40.0))  # sovitettu sormien pintaan: kehä kulkee nyrkkien läpi
 
 
 func _fwd() -> Vector2:
@@ -682,20 +696,8 @@ func _toss(pk: Dictionary) -> void:
 
 
 func _build_mist() -> void:
-	var grad := Gradient.new()
-	grad.set_color(0, Color(1, 1, 1, 0.75))
-	grad.set_color(1, Color(1, 1, 1, 0.0))
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.0, 0.5)
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = gt
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.93, 0.95, 0.97, 0.85)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/jaahalli_sumu.gdshader")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_i + 5
 	for k in 3:

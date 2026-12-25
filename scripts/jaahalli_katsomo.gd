@@ -45,13 +45,13 @@ static func istuin(auki: bool) -> ArrayMesh:
 	var teras := K.emali(Color(0.42, 0.44, 0.47))
 	# Selkäosa: hieman kaareva levy, sivukuva (z, y).
 	m.levy(Muoto.pyorista([Vector2(0.06, 0.47), Vector2(0.092, 0.47), Vector2(0.075, 0.66), Vector2(0.05, 0.815), Vector2(0.022, 0.815), Vector2(0.042, 0.66)], 0.008, 1),
-		0.215, 0.012, muovi, 0.0, 1)
+		0.215, 0.007, muovi, 0.0, 1)
 	if auki:
 		m.levy(Muoto.pyorista([Vector2(0.12, 0.412), Vector2(0.47, 0.405), Vector2(0.505, 0.418), Vector2(0.49, 0.44), Vector2(0.42, 0.448), Vector2(0.2, 0.44), Vector2(0.12, 0.446)],
-			0.008, 1), 0.215, 0.012, muovi, 0.0, 1)
+			0.008, 1), 0.215, 0.007, muovi, 0.0, 1)
 	else:
 		m.levy(Muoto.pyorista([Vector2(0.112, 0.43), Vector2(0.15, 0.43), Vector2(0.148, 0.6), Vector2(0.135, 0.76), Vector2(0.108, 0.775), Vector2(0.1, 0.76), Vector2(0.115, 0.6)],
-			0.008, 1), 0.21, 0.012, muovi, 0.0, 1)
+			0.008, 1), 0.21, 0.007, muovi, 0.0, 1)
 	# Teräskannake nousuun, sarana-akseli ja numerolaatta selkäosan yläreunassa.
 	m.tanko(Vector3(-0.2, 0.42, 0.1), Vector3(0.2, 0.42, 0.1), 0.012, teras, -1.0, 6)
 	for x: float in [-0.15, 0.15]:
@@ -113,7 +113,8 @@ static func _istuinpaikat(a: float, b: float, ankkurit: Array) -> Array[float]:
 static func katsomo(p: Node3D, etu: float, katsojat: Array) -> void:
 	var e := S.Era.new()
 	for r in RIVEJA:
-		O.pala(e, Vector2(-PUOLI, PUOLI), Vector2(0, RIVI_Y + r * RIVI_H), Vector2(etu - (r + 1) * RIVI_S, etu - r * RIVI_S))
+		# Pinta 4 mm istujien jalkatasoa alempana: kengänkärki saa painua sentin.
+		O.pala(e, Vector2(-PUOLI, PUOLI), Vector2(0, RIVI_Y + r * RIVI_H - 0.004), Vector2(etu - (r + 1) * RIVI_S, etu - r * RIVI_S))
 	e.valmis(p, "Portaat", O.pinta(3, Color(0.6, 0.6, 0.59), Color(0.42, 0.41, 0.4), 0.85))
 	e = S.Era.new()
 	O.pala(e, Vector2(-PUOLI, PUOLI), Vector2(0.0, RIVI_Y - 0.1), Vector2(etu, etu + 0.03))
@@ -164,7 +165,7 @@ static func katsomo(p: Node3D, etu: float, katsojat: Array) -> void:
 		for r in range(1, RIVEJA):
 			O.putki(e, Vector3(x, RIVI_Y + r * RIVI_H, etu - r * RIVI_S - 0.1), Vector3(x, RIVI_Y + r * RIVI_H + 1.0, etu - r * RIVI_S - 0.1), 0.02, O.PUNA, 8)
 		_sivuportaat(e, s, etu)
-	# Etukaide: tummanpunaiset putket, välissä harmaat levyt.
+	# Etukaide: tummanpunaiset putket, välissä harmaat levyt; yläputken alla rako eturivin käsille.
 	var zk := etu + 0.06
 	O.putki(e, Vector3(-PUOLI, 2.3, zk), Vector3(PUOLI, 2.3, zk), 0.03, O.PUNA, 10)
 	O.putki(e, Vector3(-PUOLI, 1.52, zk), Vector3(PUOLI, 1.52, zk), 0.02, O.PUNA, 8)
@@ -174,7 +175,7 @@ static func katsomo(p: Node3D, etu: float, katsojat: Array) -> void:
 		O.putki(e, Vector3(x, RIVI_Y - 0.25, zk), Vector3(x, 2.3, zk), 0.024, O.PUNA, 8)
 		O.pala(e, Vector2(x - 0.05, x + 0.05), Vector2(RIVI_Y - 0.3, RIVI_Y - 0.12), Vector2(etu + 0.03, etu + 0.042), O.PUNA)
 		if k < 28:
-			O.pala(lv, Vector2(x + 0.07, x + 1.92), Vector2(1.58, 2.23), Vector2(zk - 0.005, zk + 0.005))
+			O.pala(lv, Vector2(x + 0.07, x + 1.92), Vector2(1.58, 2.04), Vector2(zk - 0.005, zk + 0.005))
 	# Seisomakatsomon nojakaide kannattajien edessä.
 	var ys := RIVI_Y + (SEISOMA + 1) * RIVI_H
 	var zs := etu - (SEISOMA + 1) * RIVI_S + 0.1
@@ -531,12 +532,13 @@ static func paadyt(p: Node3D, verkko_maali: Callable) -> void:
 		_tupla_ovi(p, Vector3(q[0], 0, q[1]), etu)
 		S.aseta(p, S.poistumiskyltti("ULOS"), Vector3(q[0], 2.62, q[1]), etu)
 		S.aseta(p, S.sammutin(), Vector3(q[0] + q[2] * 0.06, 0.7, q[1] + 1.9), etu)
-	# Isot mainostaulut päätyseinissä kentän suuntaan.
+	# Isot mainostaulut päätyseinissä kentän suuntaan, pilarien välien keskellä. q[4] = suurin leveys.
 	var m := O.MAINOKSET
-	for q: Array in [[xw, -5.6, 1.0, 0], [xw, 5.6, 1.0, 8], [xe, -11.6, -1.0, 6], [xe, 18.0, -1.0, 3]]:
+	for q: Array in [[xw, -4.4, 1.0, 8, 7.4], [xw, 4.4, 1.0, 0, 7.4], [xe, -11.75, -1.0, 6, 5.5], [xe, 18.25, -1.0, 3, 5.5]]:
 		var a: Array = m[q[3]]
 		var k := O.kyltti(p, a[0], Vector3(q[0] + q[2] * 0.045, 5.6, q[1]), q[2] * PI / 2.0, a[1], a[2], 1.7, 180, a[2])
 		k.name = "Mainostaulu"
+		Kyltit.skaalaa(k, minf(1.0, float(q[4]) / float(k.get_meta("width"))))  # mahtuu pilarien väliin
 	S.aseta(p, S.kello(0.42, 1140.0), Vector3(xw, 7.6, 0), Vector3(1, 0, 0))
 	verkko_maali.call(Vector3(-36.4, 0, -2.4), PI / 2.0)
 	var e := S.Era.new()

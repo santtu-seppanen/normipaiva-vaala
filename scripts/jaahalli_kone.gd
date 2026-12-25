@@ -1,7 +1,7 @@
 ## Jäänhoitokoneen kori (jaahalli_game.gd _build_machine): vain grafiikkaa. Eteenpäin -Z, maa y = 0, leveys n. 2,3 m.
 ## Muodot tehdään sivukuvina (muoto.gd levy): lumisäiliö, keula ja jalkatila ovat eri kappaleita, joten kuljettajan jalat ja selkä
-## mahtuvat ohjaamoon. Esikuva: 80–90-luvun ajettava jäänhoitokone (valkoinen kori, etuviistoon kallistuva lumisäiliö edessä istuvan
-## kuljettajan takana, hydraulisylinterien varassa laskettava hoitolaite takana).
+## mahtuvat ohjaamoon. Esikuva: 80–90-luvun ajettava jäänhoitokone (valkoinen kori, kuljettaja edessä, hänen takanaan lumisäiliö
+## ja koneen perässä hydraulisylintereillä laskettava hoitolaite).
 
 const B := preload("res://scripts/build.gd")
 const S := preload("res://scripts/sisustus.gd")
@@ -17,10 +17,10 @@ static func kori(p: Node3D, istuin: Vector3, lev: float) -> void:
 	var tumma := K.emali(Color(0.14, 0.14, 0.16))
 	var m := Muoto.new()
 	# Lumisäiliö: etuseinä kuljettajan selän takana, kansi viettää eteen, takakulma pyöreä.
-	m.levy(Muoto.pyorista([Vector2(-0.38, 0.72), Vector2(1.72, 0.72), [Vector2(1.72, 1.86), 0.14], [Vector2(-0.38, 1.9), 0.06]], 0.03), 1.02, 0.04, val, 0.0, 2)
+	m.levy(Muoto.pyorista([Vector2(-0.38, 0.72), Vector2(1.72, 0.72), [Vector2(1.72, 1.86), 0.14], [Vector2(-0.38, 1.9), 0.06]], 0.045), 1.02, 0.04, val, 0.0, 2)
 	# Keula: viisto nokka valoineen, takana jalkatila vasemmalla ja konepelti oikealla.
-	m.levy(Muoto.pyorista([[Vector2(-1.97, 0.55), 0.06], [Vector2(-1.97, 1.02), 0.1], [Vector2(-1.8, 1.23), 0.1], [Vector2(-1.5, 1.25), 0.03], Vector2(-1.46, 0.55)], 0.03), 1.0, 0.04, val, 0.0, 2)
-	m.levy(Muoto.pyorista([Vector2(-1.5, 0.6), [Vector2(-1.5, 1.25), 0.02], [Vector2(-0.36, 1.34), 0.05], Vector2(-0.36, 0.6)], 0.03), 0.47, 0.035, val, 0.5, 2)
+	m.levy(Muoto.pyorista([[Vector2(-1.97, 0.55), 0.06], [Vector2(-1.97, 1.02), 0.1], [Vector2(-1.8, 1.23), 0.1], [Vector2(-1.5, 1.25), 0.045], Vector2(-1.46, 0.55)], 0.045), 1.0, 0.035, val, 0.0, 2)
+	m.levy(Muoto.pyorista([Vector2(-1.5, 0.6), [Vector2(-1.5, 1.25), 0.03], [Vector2(-0.36, 1.34), 0.05], Vector2(-0.36, 0.6)], 0.03), 0.47, 0.025, val, 0.5, 2)
 	# Vasemman kyljen matala helma jalkatilan vieressä.
 	m.levy(Muoto.pyorista([Vector2(-1.5, 0.55), [Vector2(-1.5, 1.02), 0.05], [Vector2(-1.1, 0.92), 0.08], [Vector2(-0.36, 0.95), 0.05], Vector2(-0.36, 0.55)], 0.03), 0.02, 0.008, val, -0.97, 2)
 	# Alusta ja puskuri.
@@ -32,12 +32,12 @@ static func kori(p: Node3D, istuin: Vector3, lev: float) -> void:
 	# Istuin: tyyny ja selkänoja, jalusta alla.
 	var musta := K.emali(Color(0.11, 0.11, 0.13))
 	var ty := Muoto.new()
-	ty.levy(Muoto.pyorista([Vector2(istuin.z - 0.25, istuin.y - 0.06), [Vector2(istuin.z - 0.25, istuin.y + 0.05), 0.04], Vector2(istuin.z + 0.2, istuin.y + 0.055), Vector2(istuin.z + 0.2, istuin.y - 0.06)], 0.02),
-		0.25, 0.03, musta, istuin.x, 2)
+	ty.levy(Muoto.pyorista([Vector2(istuin.z - 0.25, istuin.y - 0.06), [Vector2(istuin.z - 0.25, istuin.y + 0.05), 0.04], Vector2(istuin.z + 0.2, istuin.y + 0.055), Vector2(istuin.z + 0.2, istuin.y - 0.06)], 0.03),
+		0.25, 0.025, musta, istuin.x, 2)
 	ty.levy(Muoto.pyorista([Vector2(istuin.z + 0.25, istuin.y + 0.0), Vector2(istuin.z + 0.33, istuin.y), [Vector2(istuin.z + 0.35, istuin.y + 0.58), 0.03], [Vector2(istuin.z + 0.285, istuin.y + 0.58), 0.03]], 0.02),
-		0.24, 0.02, musta, istuin.x, 2)
+		0.24, 0.016, musta, istuin.x, 2)
 	ty.solmu(p, "Istuin").set_meta("pehmea", 0.03)  # vaahtomuovityyny: istuja painuu siihen
-	m.levy(Muoto.pyorista([Vector2(istuin.z - 0.2, 0.7), Vector2(istuin.z + 0.3, 0.7), Vector2(istuin.z + 0.24, istuin.y - 0.05), Vector2(istuin.z - 0.16, istuin.y - 0.05)], 0.02), 0.2, 0.02, tumma, istuin.x, 1)
+	m.levy(Muoto.pyorista([Vector2(istuin.z - 0.2, 0.7), Vector2(istuin.z + 0.3, 0.7), Vector2(istuin.z + 0.24, istuin.y - 0.05), Vector2(istuin.z - 0.16, istuin.y - 0.05)], 0.025), 0.2, 0.02, tumma, istuin.x, 1)
 	m.solmu(p, "Kori")
 	var e := S.Era.new()
 	var ter := Color(0.62, 0.64, 0.67)
@@ -138,7 +138,7 @@ static func _varjo(p: Node3D) -> void:
 	p.add_child(mi)
 
 
-## Ratti kuljettajan käsien kohdalle: ohut pehmustettu kehä, kolme puolaa, napa ja ohjauspylväs jalkatilan lattiaan.
+## Ratti kuljettajan käsien kohdalle: ohut kehä (säde 0,19), kolme puolaa, napa ja ohjauspylväs jalkatilan lattiaan.
 static func ratti(p: Node3D, kesk: Vector3, kallistus: float) -> void:
 	var n := Node3D.new()
 	n.name = "Ratti"
@@ -146,19 +146,21 @@ static func ratti(p: Node3D, kesk: Vector3, kallistus: float) -> void:
 	n.rotation.x = kallistus
 	p.add_child(n)
 	var kumi := K.emali(Color(0.1, 0.1, 0.11))
-	var m := Muoto.new()
-	var pts := []
-	for k in 24:
-		var a := k * TAU / 24.0
-		pts.append(Vector3(0.17 * cos(a), 0, 0.17 * sin(a)))
-	m.putki(pts, 0.013, kumi, 8, 1, true)
-	var kh := m.solmu(n, "Kehä")
-	kh.set_meta("pehmea", 0.03)  # vaahtokumipäällyste: sormien puristus painuu siihen
+	var tm := TorusMesh.new()  # perusmuoto: läpimenotarkistus mittaa ohuen kehän syvyyden akselista
+	tm.inner_radius = 0.177
+	tm.outer_radius = 0.203
+	tm.rings = 40
+	tm.ring_segments = 10
+	var kh := MeshInstance3D.new()
+	kh.name = "Kehä"
+	kh.mesh = tm
+	kh.material_override = kumi
+	kh.set_meta("liikkuu", true)
+	n.add_child(kh)
 	var ter := K.emali(Color(0.55, 0.57, 0.6))
 	var o := Muoto.new()
-	for k in 3:
-		var a := k * TAU / 3.0 + PI / 2.0
-		o.tanko(Vector3.ZERO, Vector3(0.16 * cos(a), 0, 0.16 * sin(a)), 0.009, ter, -1.0, 6)
+	for a: float in [0.0, PI, PI * 1.5]:  # puolat käsien (45 ja 135 astetta) ohi
+		o.tanko(Vector3.ZERO, Vector3(0.18 * cos(a), 0, 0.18 * sin(a)), 0.009, ter, -1.0, 6)
 	o.tanko(Vector3(0, -0.03, 0), Vector3(0, 0.015, 0), 0.035, kumi, -1.0, 12)
 	o.solmu(n, "Puolat")
 	var pv := Muoto.new()
