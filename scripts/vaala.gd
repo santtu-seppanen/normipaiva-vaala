@@ -2372,9 +2372,9 @@ func _build_atm() -> void:
 
 
 # --- Oulujärven lava ------------------------------------------------------------------------------------------
-## Oulujärven lava (1977-2010) niemellä, jossa Oulujoki alkaa Oulujärvestä (todellisuudessa niemen kärjessä
-## Pahalahdentien päässä, 64.550921 N, 26.822649 E; pelissä vähän lähempänä Vuolijoentietä, tools/vaala_lava.py)
-## 90-luvun asussaan: 1 500 m² suurlava (34 x 44 m), punamullatut lautaseinät, ikkunaluukut auki, matala peltinen
+## Oulujärven lava (1977-2010) niemen kärjessä, jossa Oulujoki alkaa Oulujärvestä (64.55047 N, 26.82250 E: ortokuva 2010 ja
+## kartta 1996, tools/vaala_lavan_paikka.py). Oikea katto oli n. 1 830 m² ja monta siipeä; pelissä yksi 28 x 36 m sali (issue 440).
+## 90-luvun asussaan: punamullatut lautaseinät (arvio, kuvaa ei ole), ikkunaluukut auki, matala vaalea peltinen
 ## harjakatto, lautalattia, esiintymislava pohjoispäädyssä, lipunmyyntikoju ja kyltti oven puolella, parkkipaikka,
 ## asfaltoitu ajotie Pahalahdentieltä ja lautatarha-aita joelta Pahalahteen (päät vedessä, portti tiellä;
 ## tie.json "lava").
@@ -2434,10 +2434,58 @@ func set_lava_live(on: bool, in_game := false) -> void:
 ## Lavan piha pienemmäksi ja eläväksi: niityn paljaat laidat koivikoksi, katajiksi ja männiköksi (aukio jää
 ## vain lavan ympärille, ajoteille ja kohteiden ympärille), grillikioski parkin laitaan ja tupakkapaikka oven
 ## pieleen. Puut kasvavat vain ajoalueen ulkopuolelle (ajetaan _build_drive_maskin jälkeen).
+const LAVA_PIHA := 6.0  # puuton reuna seinistä
+
+
+## Lavan pohja (karttakehys), reunat grow metriä ulompana.
+func lavan_pohja(grow := 0.0) -> Rect2:
+	var lv: Dictionary = data.lava
+	var koko := Vector2(lv.w, lv.l)
+	return Rect2(Vector2(lv.x, lv.z) - koko / 2.0, koko).grow(grow)
+
+
+## Kävelytie portilta niemen kärkeen lavan oven eteen, seinän nurkan ympäri.
+func lava_polku() -> PackedVector2Array:
+	var lv: Dictionary = data.get("lava", {})
+	if lv.is_empty() or lv.get("gate") == null:
+		return PackedVector2Array()
+	var g := Vector2(lv.gate[0], lv.gate[1])
+	var side: float = lv.get("door_side", 1.0)
+	var c := Vector2(lv.x, lv.z)
+	var ovi := c + Vector2(side * (float(lv.w) / 2.0 + 5.5), 0.0)
+	var nurkka := Vector2(ovi.x, c.y - float(lv.l) / 2.0 - 5.0)
+	var mutka := Vector2(g.x + side * 2.0, lerpf(g.y, nurkka.y, 0.55))
+	var pts := PackedVector2Array([g + (g - nurkka) * Vector2(0.0, 1.0) / absf(g.y - nurkka.y) * 3.5, g])  # parkin reunasta
+	for k in range(1, 9):  # loiva mutka suoran kulman sijaan
+		var t := k / 8.0
+		pts.append(g.lerp(mutka, t).lerp(mutka.lerp(nurkka, t), t))
+	pts.append(ovi)
+	pts.append(c + Vector2(side * (float(lv.w) / 2.0 + 2.0), 0.0))
+	return pts
+
+
+## Kävelytien sorapinta (ei ajoaluetta: piha on kävelyaluetta).
+func _lava_polku_nauha(polku: PackedVector2Array) -> void:
+	if polku.size() < 2:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ribbon(st, polku, 1.7, LIFT_GRAVEL, true)
+	var mi := MeshInstance3D.new()
+	mi.name = "LavanPolku"
+	mi.mesh = st.commit()
+	mi.material_override = _surf_mat("path")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("ground", true)
+	add_child(mi)
+
+
 func _build_lava_grounds() -> void:
 	var lv: Dictionary = data.get("lava", {})
 	if lv.is_empty():
 		return
+	var polku := lava_polku()
+	_lava_polku_nauha(polku)
 	var c := Vector2(lv.x, lv.z)
 	var hw: float = float(lv.w) / 2.0
 	var hl: float = float(lv.l) / 2.0
@@ -2489,6 +2537,10 @@ func _build_lava_grounds() -> void:
 					break
 			for k in fence.size() - 1:
 				if blocked or Geometry2D.get_closest_point_to_segment(p, fence[k], fence[k + 1]).distance_to(p) < 3.0:
+					blocked = true
+					break
+			for k in polku.size() - 1:
+				if blocked or Geometry2D.get_closest_point_to_segment(p, polku[k], polku[k + 1]).distance_to(p) < 4.5:
 					blocked = true
 					break
 			if blocked:
@@ -2706,7 +2758,7 @@ func _build_lava() -> void:
 	lava_door.y = h(lava_door.x, lava_door.z)
 	var red := Color(0.55, 0.16, 0.11)
 	var trim := Color(0.93, 0.91, 0.85)
-	var roof := Color(0.36, 0.12, 0.1)
+	var roof := Color(0.66, 0.7, 0.74)  # vaalea pelti (ortokuva 2010)
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	# Sokkeli ja lattia.
@@ -2741,7 +2793,7 @@ func _build_lava() -> void:
 			B.mesh(root, B.boxm(Vector3(0.18, 3.2, 0.18)), mid + along * t + Vector3(0, 1.6, 0), trim)
 		var top := Vector3(length, 0.55, 0.16) if along.x != 0.0 else Vector3(0.16, 0.55, length)
 		B.mesh(root, B.boxm(top), mid + Vector3(0, 3.0, 0), red)
-		B.mesh(root, B.boxm(top * Vector3(1, 0.2, 1.2) + Vector3(0, 0, 0)), mid + Vector3(0, 1.22, 0), trim)
+		B.mesh(root, B.boxm(top * (Vector3(1, 0.2, 1.2) if along.x != 0.0 else Vector3(1.2, 0.2, 1))), mid + Vector3(0, 1.22, 0), trim)
 	# Matala harjakatto pituussuunnassa (peltiä), räystäät yli.
 	var pm := PrismMesh.new()
 	pm.size = Vector3(w + 2.0, 3.2, l + 2.0)
@@ -2788,7 +2840,7 @@ func _build_lava() -> void:
 	tick.position = booth + Vector3(side * 1.05, 1.75, 0)
 	tick.rotation.y = side * PI / 2.0
 	body.add_child(B.box_shape(Vector3(2.0, 2.3, 2.0), booth + Vector3(0, 0.85, 0)))
-	var poster := B.sign_plate(root, "LA KLO 21-02", Color(0.2, 0.25, 0.55), Color(1, 0.95, 0.6), 0.35, 44, Color(1, 0.95, 0.6), "lihava", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
+	var poster := B.sign_plate(root, "TANSSIT 20–01", Color(0.2, 0.25, 0.55), Color(1, 0.95, 0.6), 0.35, 44, Color(1, 0.95, 0.6), "lihava", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 	poster.position = Vector3(face, 1.6, -3.6)
 	poster.rotation.y = side * PI / 2.0
 	# Portaat ovelta maahan.
@@ -9635,6 +9687,12 @@ func _raivaa_ajopinnat() -> void:
 		var lr: Array = data.lava.road
 		for k in lr.size() - 1:
 			_drive_seg(Vector2(lr[k][0], lr[k][1]), Vector2(lr[k + 1][0], lr[k + 1][1]), 3.5 + RAIVAUS_VARA)
+		# Lava pihoineen niemen kärjessä: puut.binissä on siellä metsää (V-104).
+		var lp := lavan_pohja(LAVA_PIHA)
+		_drive_poly(PackedVector2Array([lp.position, Vector2(lp.end.x, lp.position.y), lp.end, Vector2(lp.position.x, lp.end.y)]), 0.0)
+		var polku := lava_polku()
+		for k in polku.size() - 1:
+			_drive_seg(polku[k], polku[k + 1], 3.0)
 	if data.has("satama"):
 		var sd: Dictionary = data.satama
 		_drive_ellipse(Vector2(sd.park[0], sd.park[1]), float(sd.park_r[0]) + RAIVAUS_VARA, float(sd.park_r[1]) + RAIVAUS_VARA)
