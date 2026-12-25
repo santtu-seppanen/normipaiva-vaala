@@ -345,11 +345,12 @@ func _lauteet() -> void:
 			await _s(1.0)
 
 
-## Kiuaskivien keruu (kivet_game.gd) tai vaihto (kiuas_game.gd): 3D-peli mökin lapsena, pelin omilla toiminnoilla loppuun.
+## Kiuaskivien keruu (kivet_game.gd), vaihto (kiuas_game.gd) tai seinän tervaus (terva_game.gd): 3D-peli mökin lapsena, pelin
+## omilla toiminnoilla loppuun.
 func _kivipeli(step: String) -> void:
 	var g: Node3D = null
 	for c in main.mokki.get_children():
-		if c.get_script() != null and c.get_script().resource_path.ends_with("kivet_game.gd" if step == "kivet" else "kiuas_game.gd"):
+		if c.get_script() != null and c.get_script().resource_path.ends_with(step + "_game.gd"):
 			g = c
 	if g == null:
 		print("TESTI VIKA korjaus %s: peli ei auennut (vihje '%s')" % [step, main._hint.text])
@@ -361,7 +362,7 @@ func _kivipeli(step: String) -> void:
 	if step == "kivet":
 		valmis = await load("res://tools/testit/kivet_auto.gd").pelaa(g) >= 0
 	else:
-		valmis = await load("res://tools/testit/kiuas_auto.gd").pelaa(g)
+		valmis = await load("res://tools/testit/%s_auto.gd" % step).pelaa(g)
 	if not valmis:
 		print("TESTI VIKA korjaus %s: peli ei valmistunut" % step)
 	if is_instance_valid(g):
@@ -408,7 +409,7 @@ func _saunakorjaus() -> void:
 		if step == "lauteet":
 			await _lauteet()
 			continue
-		if step in ["kivet", "kiuas"]:
+		if step in ["kivet", "kiuas", "terva"]:
 			await _kivipeli(step)
 			continue
 		var g: Node = _korjauspeli()
@@ -419,26 +420,6 @@ func _saunakorjaus() -> void:
 		await _s(0.5)
 		await _kuva("korjaus_%s" % step)
 		match step:
-			"terva":
-				var w: Rect2 = g._wall()
-				var lh: float = w.size.y / g.TH
-				for row in g.TH * 2:  # toinen kierros paikkaa ohueksi jääneet kohdat (peitto 92 %)
-					if not is_instance_valid(g) or g._done:
-						break
-					var y: float = w.position.y + (row % g.TH + 0.5) * lh
-					var x: float = w.position.x + 2.0
-					await _nappain(Vector2(x, y), true)
-					while x < w.end.x - 2.0 and is_instance_valid(g) and not g._done:
-						await _hiiri(Vector2(x, y), MOUSE_BUTTON_MASK_LEFT)
-						x += 5.0  # ~300 px/s
-					await _nappain(Vector2(x, y), false)
-					await _f(2)
-					if is_instance_valid(g):
-						for dr in g._drips.duplicate():
-							await _klikkaa(dr.p + Vector2(0, 6), MOUSE_BUTTON_RIGHT)
-				if is_instance_valid(g):
-					for dr in g._drips.duplicate():
-						await _klikkaa(dr.p + Vector2(0, 6), MOUSE_BUTTON_RIGHT)
 			"luukku":
 				for i in 16:
 					await _paina("left" if i % 2 == 0 else "right")
