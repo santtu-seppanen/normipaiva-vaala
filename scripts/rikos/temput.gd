@@ -30,6 +30,7 @@ extends "res://scripts/rikos/osa.gd"
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Getaway := preload("res://scripts/rikos/getaway.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Videokamera := preload("res://scripts/videokamera.gd")
 const MopoRace := preload("res://scripts/mopo_race.gd")
@@ -104,7 +105,7 @@ const HANNU_HELLO := ["Hannu-Matti, Vaalan videokerho. Kopioin nauhoja kahella n
 const POJAT_ASKEL3 := "Se sun kasetti! Hannu-Matti näytti sen Zabukissa. Pete katto sen kolme kertaa ja sano, että hän olis hypänny pitemmälle."
 const AILI_ASKEL3 := "Hei, sinähän se olet! Lapsenlapsi toi Vaalasta kasetin, jossa sinä hyppäät laiturilta kalja päässä. Nauroin, että tekarit lensi."
 const KIMMO_KOPIO := "Kimmo: \"Temppuja? Anna tänne. Kopioin pari kymmentä ja myyn kojulla. Se on mennyt Seinäjoellekin, kuulin.\""
-const KIMMO_T4 := "Nyt sulla on kysyntää. Yks juttu vielä: torilta Kauppakatua kirjastolle sankko päässä. Mää ajan perässä ja kuvaan."
+const KIMMO_T4 := "Nyt sulla on kysyntää. Yks juttu vielä: torilta Raatihuoneen ja Koskikaran kautta kirjastolle sankko päässä. Mää ajan perässä ja kuvaan."
 const MUIJA_RIVIT := [["Tuo on se kasetin poika!", "Kato, se laiturihyppääjä!", "Meiän Erkkikin katto sen nauhan."],
 	["Hullu mutta komia.", "Ilmanen elokuva, sanoi Kimmo.", "Tekeekö se tänäänkin jotain?"]]
 
@@ -150,6 +151,11 @@ func vapauta() -> void:
 
 func _gw() -> Object:
 	return game.rikos_osa("getaway")
+
+
+## Pienoiskartalle sankkorallin seuraava rengas (getaway.gd kartalle); muissa tempuissa ei reittiä.
+func kartalle() -> Array:
+	return _gw().kartalle(_otto) if str(_otto.get("id", "")) == "t4" else []
 
 
 func kuvaamassa() -> bool:
@@ -1398,12 +1404,12 @@ func _t4_alku() -> bool:
 	_otto["pisteet"] = pisteet
 	_otto["renkaat"] = renkaat
 	_otto["seuraava"] = 0
-	_otto["raja"] = matka / 14.5 + 12.0
+	_otto["raja"] = matka / 14.5 + 12.0 + Getaway.mutkat(reitti) * Getaway.MUTKA_S
 	_otto["keski"] = k.to_global(reitti[int(reitti.size() / 2)])
 	_nayttelija(k.mopo)
 	_otto["kamera_tf"] = k.mopo.global_transform * Transform3D(Basis.IDENTITY, Vector3(2.5, 1.8, 7.0))
 	_otto["kamera_fov"] = 55.0
-	game._show_message("Kimmo hyppää mopon selkään kamera kädessä: \"Mää tuun perässä. Kauppakatua kirjastolle, %d tarkastuspistettä.\"" %
+	game._show_message("Kimmo hyppää mopon selkään kamera kädessä: \"Mää tuun perässä. Raatihuone, Koskikara, kirjasto: %d tarkastuspistettä.\"" %
 		pisteet.size(), 3.5)
 	return true
 
@@ -1465,6 +1471,7 @@ func _ui_rakenna() -> void:
 	_ui.add_child(_ui_c)
 	_keys = HintBar.new()
 	_keys.compact = true
+	_keys.centered = true  # etsimen kulmien väliin
 	_ui.add_child(_keys)
 	match _otto.id:
 		"t2":
@@ -1496,13 +1503,8 @@ func _ui_draw() -> void:
 	var t: float = _otto.t
 	var white := Color(1, 1, 1, 0.92)
 	var m := 40.0
-	var l := 60.0
 	var rx := s.x - m - 260.0 if _otto.id == "t3" else m  # kisassa REC oikealle: vasemmalla on kisan otsikko
-	for c: Vector2 in [Vector2(m, m), Vector2(s.x - m, m), Vector2(m, s.y - m), Vector2(s.x - m, s.y - m)]:
-		var sx := 1.0 if c.x < s.x / 2.0 else -1.0
-		var sy := 1.0 if c.y < s.y / 2.0 else -1.0
-		ci.draw_line(c, c + Vector2(sx * l, 0), white, 3.0)
-		ci.draw_line(c, c + Vector2(0, sy * l), white, 3.0)
+	Getaway.etsimen_kulmat(ci, m, _otto.id == "t4")
 	if t < 0.0:
 		var n := int(ceil(-t))
 		ci.draw_string_outline(f, Vector2(0, s.y * 0.8), str(n), HORIZONTAL_ALIGNMENT_CENTER, s.x, 90, 10, Color(0, 0, 0, 0.6))
@@ -1539,8 +1541,7 @@ func _ui_draw() -> void:
 	if _otto.id == "t10":
 		_t10().ui_draw(ci, s, m)
 	if str(_otto.info) != "" and _otto.id != "t3":
-		ci.draw_string_outline(f, Vector2(m + 20, s.y - m - 70), str(_otto.info), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.6))
-		ci.draw_string(f, Vector2(m + 20, s.y - m - 70), str(_otto.info), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, white)
+		Getaway.etsimen_tieto(ci, m, str(_otto.info))
 
 
 # --- Puhe ----------------------------------------------------------------------------------------------------------
@@ -1745,8 +1746,14 @@ func _kuva(suffix: String) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			path = a.substr(7).replace(".png", "%s.png" % suffix)
+	var otossa := kuvaamassa()  # etsin kuvataan HUDin kanssa (--nohud): päällekkäisyydet näkyvät (V-745)
+	game._testi_hud = otossa
+	if otossa:
+		game._hud.visible = true
+		await game.get_tree().process_frame
 	await game.get_tree().process_frame
 	await load("res://tools/testit/ruutu.gd").kuva(game, path)
+	game._testi_hud = false
 	print("TEMPUT kuva " + path)
 
 

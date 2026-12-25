@@ -711,6 +711,8 @@ func testi() -> void:
 	while (not game._vaala_valmis() or _s.is_empty()) and n < 9000:
 		await t._tf(1)
 		n += 1
+		if mt.vaala_tausta_valmis():
+			mt.vaala_viimeistele()  # pelissä rajan välianimaatio liittää taustalla rakennetun kartan
 	t._eristys()
 	if _s.is_empty() or not _s.has("sepi"):
 		t._vika("tynnyrimäkeä ei rakennettu (Vaala valmis %s, alue %s)" % [game._vaala_valmis(), mt.alue])

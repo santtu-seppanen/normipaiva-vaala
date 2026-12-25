@@ -5,6 +5,7 @@ uniform vec3 vari : source_color = vec3(0.5, 0.36, 0.22);
 uniform vec3 akseli = vec3(0.0, 0.0, 1.0);
 uniform float maali = 0.0;
 uniform float karheus = 0.75;
+uniform float siemen = 0.0;  // eri laudoille eri kohta kuviosta
 varying vec3 p;
 
 float hajonta(vec3 v) {
@@ -20,7 +21,7 @@ float kohina(vec3 v) {
 }
 
 void vertex() {
-	p = VERTEX;
+	p = VERTEX + siemen * vec3(1.37, 2.11, 0.73);
 }
 
 void fragment() {

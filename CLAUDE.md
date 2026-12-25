@@ -61,7 +61,7 @@ Ei `class_name`-luokkia: skriptit ladataan `preload`:lla (`const MeshBundle := p
 
 ## Minipelien grafiikka
 
-Minipeleihin (CanvasLayer-piirretyt kuten `carb_game.gd`, `saunakorjaus_game.gd`, `ebike_game.gd`,
+Minipeleihin (CanvasLayer-piirretyt kuten `carb_game.gd`, `ebike_game.gd`,
 `auction_game.gd`) tehdään kunnolliset grafiikat, ei pelkkiä värilaatikoita ja ympyröitä:
 
 - Esineet piirretään tunnistettaviksi: muodot, sävytys (vaalea yläreuna, tumma alareuna), ääriviivat, varjot ja

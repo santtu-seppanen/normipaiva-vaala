@@ -1,5 +1,6 @@
 extends CanvasLayer
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Lavastus := preload("res://scripts/minilavastus.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -379,7 +380,7 @@ func _piha(st: Node3D) -> void:
 		B.mesh(lava, B.boxm(Vector3(0.12, 2.2, 0.1)), Vector3(x, 1.3, 0.07), Color(0.93, 0.91, 0.86))
 	B.mesh(lava, B.boxm(Vector3(12.2, 0.12, 3.2)), Vector3(0, 3.55, -0.75), Color(0.2, 0.19, 0.21), Vector3(24, 0, 0))
 	B.mesh(lava, B.boxm(Vector3(12.2, 0.2, 0.06)), Vector3(0, 2.95, 0.72), Color(0.9, 0.88, 0.82))
-	var kyltti := B.sign_plate(lava, "TANSSIT", Color(0.95, 0.9, 0.72), Color(0.45, 0.08, 0.06), 0.5, 60)
+	var kyltti := B.sign_plate(lava, "TANSSIT", Color(0.95, 0.9, 0.72), Color(0.45, 0.08, 0.06), 0.5, 60, Color(0.45, 0.08, 0.06), "sivellin", {"laji": Kyltit.PUU})
 	kyltti.position = Vector3(0, 2.68, 0.35)
 	# Lautaaita ja valonauha pylväiden välissä.
 	for k in 34:
