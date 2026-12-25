@@ -234,6 +234,37 @@ kivet, koko pienenee ylöspäin, katto ja seinät noesta mustat).
 - **Huutelu:** Santtu neuvoo rannalla kasan vierestä ja saunassa ovelta (`RIVIT`), jos hän on paikalla; muuten ohjeet
   tulevat kerrontana (`KERRONTA`).
 
+## Savusaunan tervaus (2026-12-25)
+
+Savusaunan korjauksen neljäs vaihe 3D:nä oikealla seinällä (`terva_game.gd`). Esikuvat (haettu 2026-12-25; kuvia ei ole
+pelissä): [K-Rauta: tervaharja 200 x 100](https://www.k-rauta.fi/tuote/tervaharja-sokeva-32015017-200x100-valkofiiberi/6414860150173),
+[Prisma: tervasivellin](https://www.prisma.fi/tuotteet/100060641/cel-tervasivellin-100060641) ja
+[Virtasen terva, tuoteseloste](https://www.virtasenmaalitehdas.fi/app/uploads/2025/10/Tuoteseloste_Virtasen-TERVA.pdf)
+(ohut kerros, puun syiden suuntaan). Sangon etiketti on keksitty, ei oikea merkki.
+
+- **Hirret** (`hirsi.gd`, `shaders/hirsi.gdshader`): savusaunan seinät on ladottu oikeista pyöröhirsistä (ennen lieriöitä
+  seinän pinnassa). Jokaisella hirrellä on oma siemenensä: mutkat, oksat, kuivumishalkeamat ja harmaantuneet laikut;
+  päissä vuosirenkaat ja säteittäiset halkeamat, nurkissa ristikkäiset päät. Sama varjostin piirtää tervan: puun syyt
+  kuultavat läpi, tuore kalvo kiiltää, ja paksu kohta on lähes musta. Pikseliä kapeampi halkeama haalenee eikä kohoa
+  (muuten kiiltävä terva välkkyi pisteinä sen kohdalla).
+- **Tervakalvo** (`tervakalvo.gd`): seinällä on oma karttansa, johon harja jättää kalvon paksuuden, vedon suuntaiset
+  raidat, reunat, läiskät ja valumat. Kartta talletetaan (`terva_kartta`), joten kesken jäänyt seinä näyttää pelin
+  ulkopuolellakin siltä, miltä se jäi. Terva ei enää piirry hirrenpäiden ulkopuolelle.
+- **Välineet** (`tervavalineet.gd`, `shaders/tervaharja.gdshader`): leveä harja, jonka karvat painuvat hirren muotoon ja
+  taipuvat vetoa vastaan (kuiva karva on vaalea, kastettu tumma ja märkä), 9 litran peltisanko etiketteineen, sanka
+  puurullalla, kylkeen valunutta tervaa ja reunalla pyyhkäisyn jälki; kansi telineellä. Teline seuraa rinnettä: pukkien
+  jalat ja pölkky ulottuvat maahan.
+- **Omat kädet:** harjan runko on vinossa varressa (`VINO`), jotta karvat ovat seinää vasten ilman, että ranne vääntyy.
+  Vartalo nojaa katseen suuntaan juuri sen verran, että käsi yltää. Nopeassa liikkeessä harja pysyy kädessä
+  (`oma_kadet.gd kadessa`), vaikka käsi jäisi tähtäyksestä. Kasto on haettu testillä koko liikkeen matkalta
+  (`--osa=kastohaku`): harjan kärki, molemmat kädet, sangan ja sangon läpimenot, oma vartalo ja hengitys. Kyykyssä sanko
+  lasketaan telineelle.
+- **Ruudulla vain käyttöliittymä:** edistyminen ja valumien määrä, harjan kuormamittari (harjan kuva, jonka karvat ovat
+  tervassa) ja näppäimet `hint_bar.gd`:llä asetusten mukaan.
+- **Tehosteet maltilla:** valuman kärjessä roikkuu pisara, hutaisusta lentää muutama pisara, tervan pinta sangossa
+  heilahtaa kastettaessa. Ei tärinää.
+- **Huutelu:** Santtu seisoo ylärinteessä ja neuvoo sieltä (`RIVIT`), jos hän on paikalla.
+
 ## Kädenväännön ote
 
 `bar_game.gd`, mallina oikeat kuvat ja säännöt (haettu 2026-12-23; kuvia ei ole pelissä):
