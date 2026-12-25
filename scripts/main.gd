@@ -1343,6 +1343,7 @@ func _process(delta: float) -> void:
 	if hy != null:
 		hy.vahti()
 	_bussi_tick()
+	_lennokit_vaalassa_tick()
 	_headphones_keys()
 	_phone_keys()
 	match state:
@@ -11983,6 +11984,11 @@ func _farm_logic(k: Node3D) -> bool:
 			if id == "eu_lomake":  # EU-tukihakemus (#111 idea 2): lomake, kun keskustelu on suljettu
 				_eu_odottaa = true
 				return
+			if id == "lennokki_peli":  # rakkareiden lennokit (kaisua_lennokit.gd): peli, kun keskustelu on suljettu
+				_lennokki_odottaa = true
+				return
+			if id == "lennokki_alku":
+				quests.tarina.aseta_lippu("kaisua_lennokit")
 			if id == "eu_kirje_ok":
 				_luottamus("kaisua", "eu_hakemus")
 			tilat.first("maatila_" + id, 0.2)
@@ -12023,6 +12029,10 @@ func _farm_logic(k: Node3D) -> bool:
 	if _eu_odottaa and not driving and player == walker_out and walker_out.controls_enabled and not cutscene.busy \
 			and not _talk_box.is_open():
 		_eu_lomake(k)
+		return true
+	if _lennokki_odottaa and not driving and player == walker_out and walker_out.controls_enabled and not cutscene.busy \
+			and not _talk_box.is_open():
+		_lennokki_peli(k)
 		return true
 	if not driving and (player != walker_out or _hint.text != "" or player.is_stunned() or not walker_out.controls_enabled):
 		return false
@@ -12081,6 +12091,71 @@ func _eu_lomake(k: Node3D) -> void:
 			(res.ilmoitus as Dictionary).size(), "" if puuttuu == 0 else ", %d jäi pois" % puuttuu], 6.0)
 		_save_game())
 	add_child(g)
+
+
+## Rakkareiden lennokkien torjunta Kaisuan lennokkitykillä (kaisua_lennokit.gd, lennokki_game.gd): kävelijä ja pihan isäntä
+## piiloon (pelissä omat hahmot tykin luona), palkkio lennokeittain rehellisenä ansiona, kello +20 min.
+var _lennokki_odottaa := false
+const LennokitVaalassa := preload("res://scripts/lennokit_vaalassa.gd")
+var _lennokit_vaalassa: Node3D
+
+
+## Torjunnasta läpi päässeet lennokit Vaalan keskustan yllä samana päivänä (lennokit_vaalassa.gd).
+func _lennokit_vaalassa_tick() -> void:
+	var st: Dictionary = kaisua_tila.lennokki
+	var n := int(st.get("vaalassa", 0)) if int(st.get("paiva", -1)) == day else 0
+	var paalla: bool = n > 0 and _in_vaala and state == "ulkona" and clock_min >= 9 * 60 and clock_min < 21 * 60 and _vaala_valmis()
+	if not paalla:
+		if _lennokit_vaalassa != null and state == "ulkona":
+			_lennokit_vaalassa.queue_free()
+			_lennokit_vaalassa = null
+		return
+	if _lennokit_vaalassa == null:
+		_lennokit_vaalassa = LennokitVaalassa.new()
+		_lennokit_vaalassa.maara = n
+		_lennokit_vaalassa.viesti.connect(func(t: String) -> void: _queue_message(t, 4.5, 20.0))
+		_lennokit_vaalassa.osuma.connect(func() -> void: tilat.add("stressi", -0.06))
+		mopo_trip.vaala.add_child(_lennokit_vaalassa)
+	_lennokit_vaalassa.kohde = player
+
+
+var _lennokki_game: Node3D
+
+
+func _lennokki_peli(k: Node3D) -> void:
+	_lennokki_odottaa = false
+	if _lennokki_game != null or k.lennokit == null or not k.lennokit.auki() or k.lennokit.este_nyt() != "":
+		return
+	_act_begin()
+	var nakyi: bool = k.isanta.visible
+	k.isanta.visible = false
+	k.isanta_guide.visible = false
+	walker_out.visible = false
+	var g: Node3D = k.lennokit.aloita(Looks.player(), tilat.value("humala"))
+	_lennokki_game = g
+	g.finished.connect(func(res: Dictionary) -> void:
+		_lennokki_game = null
+		k.isanta.visible = nakyi
+		k.isanta_guide.visible = nakyi
+		var palkka: float = k.lennokit.tulos(res)
+		# Kävelijä tykin viereen (takaoikealle, laatikon taakse), katse pellolle.
+		var tr: Transform3D = (k.lennokit.tykki.root as Node3D).global_transform
+		var p: Vector3 = k.to_local(tr * Vector3(0.6, 0, 2.3))
+		p.y = k._gy(p.x, p.z) + 0.1
+		walker_out.global_position = k.to_global(p)
+		walker_out.global_rotation.y = tr.basis.get_euler().y
+		walker_out.visible = true
+		_act_end()
+		if palkka > 0.0:
+			_kaisua_paid(palkka, "", "rehellinen")
+			k.tila.earned += palkka
+			tilat.add("stressi", 0.15)
+			_advance_clock(20.0)
+			_show_message("Lennokkeja alhaalla %d / %d. Isäntä maksoi %s mk ja lähti sammuttamaan peltoa." % [res.pudotetut, res.yht, _eur(palkka)], 4.5)
+		elif not res.quit:
+			_advance_clock(20.0)
+			_show_message("Lennokit pääsivät läpi ja lensivät Vaalan keskustaan kiusaamaan. Huomenna uudestaan.", 4.5)
+		_save_game())
 
 
 ## Maatilan legendaarinen hetki lavastettuna (kaisua.gd legend_wait): "heina" = talkoopöytä pihalla, "sato" = isäntä
@@ -22419,7 +22494,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka

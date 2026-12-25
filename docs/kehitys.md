@@ -922,13 +922,19 @@ kahdessa vaiheessa:
 1. **Raakaotokset** Movie Makerilla projektin kloonista (`<raakakansio>/peli`), kolme ajoa rinnakkain, jokaisella oma HOME ja TMPDIR.
    Omat otokset kuvaa `--scene=jytina --tr-osa=<pako|mopopako|saunapommi|pannu|autopommi|hylky|tarina_*>` (`tools/traileri/jytina.gd`,
    perii `traileri.gd`:n): takaa-ajot ajavat pelin autoilla, mopolla ja poliisi-Saabilla tien näytteitä pitkin, ja räjähdykset
-   (`tools/traileri/rajahdys.gd`) on tehty **vain traileriin**, pelissä niitä ei ole. Muut ovat pelin testikohtauksia (turnajaiset,
+   (`scripts/rajahdys.gd`) on lavastettu traileriin; pelissä samaa tehostetta käyttää vain Kaisuan lennokintorjunta. Muut ovat pelin testikohtauksia (turnajaiset,
    ralli, autovarkaus, penkkarit, Keisarin kyyti, alkuvideo...). Olemassa olevaa otosta ei kuvata uudelleen: poista `<tunnus>.avi`.
 2. **Leikkaus** `tools/traileri/jytina.py` (n. 1 min): leikkauslista (`ot(...)`), jossa ajat tulevat biisien iskuista, tekstit ja tekstitys,
    ja äänet (pelin musiikki, puheet ja tehosteet; vain räjähdysten jyrähdys, nousut ja humahdukset lasketaan). `--aani` tekee vain äänen uusiksi.
 
 Kloonin `override.cfg` ottaa V-Syncin pois: peitetty ikkuna odottaa muuten näyttöä, ja ajo on 2–5 kertaa hitaampi. Koko kuvaus kestää M4 Prolla
 noin 15 min. Leikkauslistan ruutunumerot osuvat vain samoilla kohtauksilla: kun testikohtaus muuttuu, katso sen ruudut uudelleen.
+
+### Pudotustraileri
+
+`tools/traileri/lennokki.sh [ulos.mp4] [raakakansio]` tekee Kaisuan lennokintorjunnasta trailerin (51 s, `traileri_pudotus.mp4`, ei gitissä).
+Otokset ovat `jytina.gd`:n osat `lennokki` (elokuvakamerat), `lennokki_peli` (pelikuva) ja `lennokki_vaala`; `lennokki.py` lukee otosten ja
+pamausten hetket ajojen lokeista ja käyttää `jytina.py`:n kuvakoneistoa.
 
 ### Välianimaatioiden kuvat
 

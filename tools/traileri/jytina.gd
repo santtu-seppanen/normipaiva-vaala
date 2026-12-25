@@ -1,10 +1,10 @@
 extends "res://tools/traileri/traileri.gd"
 ## Jytinätraileri 2027: toimintaotokset ilman tekstejä (tekstit, leikkaus ja ääni: tools/traileri/jytina.py). Yksi osa
-## kerrallaan: --tr-osa=<pako|saunapommi|pannu|mopopako|autopommi|tarina_*>. Jokaisen otoksen ruudut tulostuvat riville
+## kerrallaan: --tr-osa=<pako|saunapommi|pannu|mopopako|autopommi|hylky|lennokki|lennokki_peli|lennokki_vaala|tarina_*>. Jokaisen otoksen ruudut tulostuvat riville
 ## "OTOS <nimi> <alku> <loppu>" (Movie Makerin ruutuina). Autot, mopo ja ajajat ovat pelin omia malleja, jotka kulkevat
-## tien näytteitä pitkin; räjähdykset (rajahdys.gd) on tehty vain traileriin.
+## tien näytteitä pitkin; räjähdykset ovat scripts/rajahdys.gd:stä.
 
-const Rajahdys := preload("res://tools/traileri/rajahdys.gd")
+const Rajahdys := preload("res://scripts/rajahdys.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const MopoMalli := preload("res://scripts/mopo_malli.gd")
@@ -560,6 +560,230 @@ func _hylky() -> void:
 		cam.global_position = c + e * (7.4 - t * 0.12) - si * 0.35 + Vector3(0, 1.35, 0)
 		cam.look_at(c + Vector3(0, 1.0, 0), Vector3.UP)
 		_tarahda(t, 0.1 * exp(-(t - 5.2) * 3.0) if tila.pam else 0.0), 48.0)
+
+
+# --- Lennokin pudotus (tools/traileri/lennokki.py) ---------------------------------------------------------------
+
+func _lennokki_pohja() -> Node3D:
+	_ilta(20.0 * 60.0 + 10.0)
+	var k: Node3D = main.mokki.kaisua
+	while not k.built:
+		await get_tree().process_frame
+	k.rain_force = 0.0
+	k.clock_min = main.clock_min
+	k.tila.talked = true
+	k.tila.lennokki = {"tila": "auki"}
+	k.lennokit.paivita()
+	main.walker_out.global_position = k.to_global(Vector3(-190, k._gy(-190, 66) + 0.3, 66))
+	main.walker_out.visible = false
+	await _frames(20)
+	return k
+
+
+## Peli tykin luona ilman omaa kameraa, kuplia ja mittareita: koneet ja laukaukset ohjataan otoksista.
+func _lennokki_uusi(k: Node3D) -> Node3D:
+	k.isanta.visible = false
+	var g: Node3D = k.lennokit.aloita(Looks.player(), 0.0)
+	g._pt = -9999.0
+	g._hud.visible = false
+	g._kupla.visible = false
+	for r in g._rakkarit:
+		r[1].visible = false
+	await _frames(14)
+	return g
+
+
+func _lennokki() -> void:
+	var k: Node3D = await _lennokki_pohja()
+	var L: Node3D = k.lennokit
+	var talo: Vector3 = k.to_global(Vector3(-196.0, k._gy(-196.0, 139.0) + 1.5, 139.0))
+	L._t = 12.6
+	await _otos("l_taivas", 4.2, func(t: float, _i: int) -> void:
+		cam.global_position = talo + Vector3(t * 0.25, 0, 0)
+		var kone: Vector3 = L.to_global(L.rata(0, L._t))
+		cam.look_at(kone + Vector3(0, -20.0, 0), Vector3.UP), 58.0)
+	var g: Node3D = await _lennokki_uusi(k)
+	var tr: Transform3D = (L.tykki.root as Node3D).global_transform
+	var ra: Vector3 = g._rakkarit[0][0].global_position
+	await _otos("l_rakkarit", 3.6, func(t: float, _i: int) -> void:
+		cam.global_position = ra + tr.basis * Vector3(1.9 - t * 0.12, 1.25, 3.0 - t * 0.1)
+		cam.look_at(ra + tr.basis * Vector3(0.8, 1.35, 0), Vector3.UP), 42.0)
+	g._yaw = 0.0
+	g._pitch = 0.45
+	await _otos("l_isanta", 3.4, func(t: float, _i: int) -> void:
+		cam.global_position = tr * Vector3(4.6 - t * 0.15, 1.5, -4.0)
+		cam.look_at(tr * Vector3(2.5, 1.55, -0.6), Vector3.UP), 42.0)
+	await _otos("l_tykki", 4.2, func(t: float, _i: int) -> void:
+		g._yaw = lerpf(0.55, 0.0, smoothstep(0.0, 3.4, t))
+		g._pitch = lerpf(0.05, 0.62, smoothstep(0.4, 3.8, t))
+		cam.global_position = tr * Vector3(-3.3 + t * 0.2, 0.75, -2.6)
+		cam.look_at(tr * Vector3(0.1, 1.25 + t * 0.06, -0.5), Vector3.UP), 52.0)
+	var tila := {"n": 0, "pam": -9.0}
+	await _otos("l_tulitus", 3.2, func(t: float, _i: int) -> void:
+		g._yaw = -0.12 + t * 0.05
+		g._pitch = 0.5
+		if t >= 0.1 + tila.n * 0.62 and tila.n < 5:
+			tila.n += 1
+			tila.pam = t
+			g._lataus = 0.0
+			g._ammu()
+			print("LAUKAUS l_tulitus %.2f" % t)
+		cam.global_position = tr * Vector3(-2.7, 1.25, -5.0)
+		cam.look_at(tr * Vector3(0.0, 1.75, -1.4), Vector3.UP)
+		_tarahda(t, 0.07 * exp(-(t - tila.pam) * 9.0)), 50.0)
+	# Lennokin rinnalla kranaattien keskellä, osuma, syöksy ja isku samasta koneesta.
+	g._uusi([70.0, 100.0, 24.0, 0.05, 0.0], 0)
+	var q: Dictionary = g._koneet[0]
+	q.t = 4.4
+	var sivulla := func(off: Vector3) -> void:
+		var d: Vector3 = (tr.basis * (q.nopeus as Vector3)).normalized()
+		var b := Basis.looking_at(Vector3(d.x, d.y * 0.2, d.z), Vector3.UP)
+		cam.global_position = g.to_global(q.paikka) + b * off
+		cam.look_at(g.to_global(q.paikka), Vector3.UP)
+	var pom := {"n": 0, "t": -9.0}
+	await _otos("l_rinnalla", 3.6, func(t: float, _i: int) -> void:
+		var ajat := [0.45, 1.0, 1.7, 2.25, 2.9]
+		var paikat := [Vector3(12, 6, -9), Vector3(-9, -8, -12), Vector3(15, -3, 4), Vector3(-4, 11, -13), Vector3(9, -9, -9)]
+		if pom.n < 5 and t >= ajat[pom.n]:
+			g.pamaus((q.paikka as Vector3) + paikat[pom.n])
+			q.vaurio = false
+			print("PAMAUS l_rinnalla %.2f" % t)
+			pom.t = t
+			pom.n += 1
+		sivulla.call(Vector3(-8.5 + t * 0.6, 1.6, -6.5 + t * 1.2))
+		_tarahda(t, 0.22 * exp(-(t - pom.t) * 5.0)), 50.0)
+	var os := {"n": false}
+	await _otos("l_osuma", 3.4, func(t: float, _i: int) -> void:
+		if not os.n and t >= 0.7:
+			os.n = true
+			g.pamaus((q.paikka as Vector3) + Vector3(1.0, -2.6, 0.6))
+			print("PAMAUS l_osuma %.2f" % t)
+		Engine.time_scale = 1.0 if t < 0.72 else 0.3
+		sivulla.call(Vector3(7.5, 2.4, -8.5 - t * 0.5))
+		_tarahda(t, 0.3 * exp(-(t - 0.7) * 3.0) if os.n else 0.0), 52.0)
+	Engine.time_scale = 1.0
+	await _otos("l_syoksy", 1.7, func(t: float, _i: int) -> void:
+		var v: Vector3 = tr.basis * (q.nopeus as Vector3)
+		cam.global_position = g.to_global(q.paikka) - v.normalized() * 13.0 + Vector3(2.5, 4.5, 0)
+		cam.look_at(g.to_global(q.paikka) + v.normalized() * 6.0, Vector3.UP)
+		_tarahda(t, 0.05), 58.0)
+	var isku := {"t": -1.0, "suunta": Vector3.ZERO}
+	var koh: Vector3 = g.to_global(Vector3(q.kohde.x, g._gy(q.kohde.x, q.kohde.z), q.kohde.z))
+	var cp: Vector3 = koh + tr.basis * Vector3(-13.0, 0, 27.0)
+	cp.y = koh.y + 2.6
+	await _otos("l_isku", 5.0, func(t: float, _i: int) -> void:
+		if isku.t < 0.0 and q.tila == "maassa":
+			isku.t = t
+			print("PAMAUS l_isku %.2f" % t)
+		Engine.time_scale = 0.42 if isku.t >= 0.0 else 0.8
+		cam.global_position = cp
+		var kone: Vector3 = g.to_global(q.paikka) + (Vector3(0, 6.0, 0) if isku.t >= 0.0 else Vector3.ZERO)
+		if isku.t < 0.0:
+			isku.suunta = kone
+		elif t - isku.t > 0.0:
+			isku.suunta = (isku.suunta as Vector3).lerp(kone, 0.12)
+		cam.look_at(isku.suunta, Vector3.UP)
+		_tarahda(t, 0.45 * exp(-(t - isku.t) * 2.0) if isku.t >= 0.0 else 0.03), 58.0)
+	Engine.time_scale = 1.0
+	# Pelto räjähtää tykin takaa katsottuna, isäntä juhlii.
+	var ju := {"n": 0, "t": -9.0}
+	await _otos("l_juhla", 6.0, func(t: float, _i: int) -> void:
+		var ajat := [0.35, 0.8, 1.5]
+		if ju.n < 3 and t >= ajat[ju.n]:
+			var xz: Vector2 = [Vector2(4, -52), Vector2(24, -60), Vector2(-9, -56)][ju.n]
+			Rajahdys.rajayta(g, tr * Vector3(xz.x, g._gy(xz.x, xz.y) + 0.8, xz.y), 3.0)
+			print("PAMAUS l_juhla %.2f" % t)
+			if ju.n == 0:
+				g.Riemu.juhli(g, [g._isanta], 3, 5.0, false)
+			ju.t = t
+			ju.n += 1
+		Engine.time_scale = 1.0 if t < 1.6 else 0.45
+		g._pitch = 0.4
+		cam.global_position = tr * Vector3(1.9, 1.55, 5.4 + t * 0.1)
+		cam.look_at(tr * Vector3(2.0, 3.4, -30.0), Vector3.UP)
+		_tarahda(t, 0.12 * exp(-(t - ju.t) * 2.5)), 50.0)
+	Engine.time_scale = 1.0
+
+
+## Sama pelikuvana: pelin oma kamera ja mittarit, ohjelmallinen tähtäys.
+func _lennokki_peli() -> void:
+	var k: Node3D = await _lennokki_pohja()
+	k.isanta.visible = false
+	var g: Node3D = k.lennokit.aloita(Looks.player(), 0.0)
+	g.autopilot = func() -> Vector2:
+		var paras := {}
+		for q: Dictionary in g._koneet:
+			if q.tila == "lento" and absf(q.paikka.x) < 95.0 and g._ammukset.is_empty() and paras.is_empty():
+				paras = q
+		if paras.is_empty() or not g._seuraa.is_empty():
+			return Vector2(g._yaw, g._pitch)
+		var s: Vector3 = g.suu()
+		var tt := 1.0
+		var kohta := Vector3.ZERO
+		for i in 6:
+			kohta = g.reitti(paras, paras.t + tt)
+			tt = s.distance_to(kohta) / g.LAHTO
+		kohta += Vector3.UP * 0.5 * g.PUTOAMA * tt * tt
+		var d := (kohta - s).normalized()
+		var tav := Vector2(atan2(-d.x, -d.z), asin(d.y))
+		if tav.distance_to(Vector2(g._yaw, g._pitch)) < 0.012 and g._lataus <= 0.0:
+			g.laukaise = true
+		return tav
+	black.visible = false
+	g._cam.current = true
+	var r0 := _ruutu() + 1
+	var n := 0
+	var l0 := 14
+	while is_instance_valid(g) and g._phase != "loppu" and n < int(24 * FPS):
+		await get_tree().process_frame
+		n += 1
+		if g._jaljella < l0:
+			l0 = g._jaljella
+			print("LAUKAUS l_peli %.2f" % (n * DT))
+		for q: Dictionary in g._koneet:
+			if q.tila != "lento" and not q.has("lk"):
+				q.lk = true
+				print("PAMAUS l_peli %.2f" % (n * DT))
+			if q.tila == "maassa" and not q.has("lm"):
+				q.lm = true
+				print("MAAHAN l_peli %.2f" % (n * DT))
+	print("OTOS l_peli %d %d" % [r0, _ruutu()])
+
+
+## Läpi päässeet Vaalan keskustan yllä: jauhopussi K-Marketin pihaan.
+func _lennokki_vaala() -> void:
+	_ilta(20.0 * 60.0 + 10.0)
+	main._start_mopo()
+	await _frames(30)
+	main._test_mopo()
+	await _frames(30)
+	var vl: Node3D = main.mopo_trip.vaala_solmu()
+	var ulos: Vector3 = vl.mummot.basis.z.normalized()
+	var si := ulos.cross(Vector3.UP)
+	var c: Vector3 = vl.mummot.position
+	main.mopo_trip.mopo.position = c + ulos * 13.0 + si * 4.0 + Vector3(0, 0.6, 0)
+	main.mopo_trip.mopo.rotation.y = atan2(ulos.x, ulos.z)
+	main.kaisua_tila.lennokki = {"tila": "auki", "paiva": main.day, "vaalassa": 2}
+	await _frames(20)
+	var lv: Node3D = main._lennokit_vaalassa
+	if lv == null:
+		print("TESTI VIKA lennokit eivät tulleet Vaalaan")
+		return
+	lv._kupla.visible = false
+	for i in 2:  # linja kohti kaupan seinää, pussi pihaan
+		lv._koneet[i][2] = atan2(-ulos.x, -ulos.z) + 2.9 + i * 0.2
+		lv._koneet[i][3] = c + ulos * (10.0 + i * 5.0) + si * (-2.0 + i * 5.0)
+		lv._koneet[i][1] = -105.0 - i * 16.0
+	var pp := {"n": 0, "t": -9.0}
+	var cg: Vector3 = vl.to_global(c)
+	await _otos("l_vaala", 7.0, func(t: float, _i: int) -> void:
+		var nyt: int = lv.pusseja - lv._pussit.size()
+		if nyt > pp.n:
+			pp.n = nyt
+			pp.t = t
+			print("PAMAUS l_vaala %.2f" % t)
+		cam.global_position = cg + ulos * 31.0 + si * 7.0 + Vector3(0, 1.6, 0)
+		cam.look_at(cg + ulos * 8.0 + Vector3(0, 13.0 - 7.5 * smoothstep(2.6, 5.2, t), 0), Vector3.UP), 62.0)
 
 
 func _kohtaus(aloita: Callable, alku: String, loppu: String, katso: float, enint: float, tag: String, piilota: Array = []) -> void:
