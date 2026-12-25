@@ -637,16 +637,16 @@ func _cashier_say(text: String, t := 2.0) -> void:
 
 func _build_room() -> void:
 	var kerma := Color(0.86, 0.85, 0.8)
-	var orange := Color(1.0, 0.42, 0.0)
-	# Vaalea terrazzolattia, pestävä alaosa seinissä ja oranssi otsalista takaseinällä. Etuseinä on matala kameran takia, törmäys täyskorkea.
+	# Vaalea terrazzolattia, pestävä alaosa seinissä ja takaseinällä ketjun keltainen otsalista sinisin raidoin (Kyltit.kk_market). Etuseinä on matala kameran takia, törmäys täyskorkea.
 	S.huone(self, HALF, WALL_H, K.lattia(5, Color(0.5, 0.5, 0.46), Color(0.36, 0.35, 0.33), 1.0),
 		K.tapetti(kerma, kerma, kerma, 3, 0.3, 0.12, 1.1, Color(0.62, 0.66, 0.68)), {}, Color(0.3, 0.3, 0.32), S.ETU_H, 0.12)
-	S.laatikko(self, Vector3(HALF.x * 2.0, 0.5, 0.03), Vector3(0, 3.22, -HALF.y + 0.015), K.emali(orange))
-	S.laatikko(self, Vector3(HALF.x * 2.0, 0.05, 0.034), Vector3(0, 2.94, -HALF.y + 0.017), K.emali(Color(0.95, 0.94, 0.9)))
-	S.laatikko(self, Vector3(2.4, 0.05, 0.2), Vector3(0, S.ETU_H + 0.02, HALF.y + 0.07), K.emali(orange))
+	S.laatikko(self, Vector3(HALF.x * 2.0, 0.5, 0.03), Vector3(0, 3.22, -HALF.y + 0.015), K.emali(Kyltit.KK_KELTA))
+	S.laatikko(self, Vector3(HALF.x * 2.0, 0.05, 0.034), Vector3(0, 2.94, -HALF.y + 0.017), K.emali(Kyltit.KK_SINI))
+	S.laatikko(self, Vector3(2.4, 0.05, 0.2), Vector3(0, S.ETU_H + 0.02, HALF.y + 0.07), K.emali(Kyltit.KK_SINI))
 	S.aseta(self, S.kuramatto(Vector2(2.2, 1.2)), Vector3(0, 0, 8.2))
 	var exit := B.sign_plate(B.sign_pole(self, Vector3(1.7, 0, 8.6), 1.78), "ULOS", Color(0.05, 0.55, 0.25), Color.WHITE, 0.22, 36, Color.WHITE, "lihava")
 	exit.position.y = 1.9
+	Kyltit.tolppaan(exit)
 	for z: float in [-6.0, -0.5, 5.0]:
 		S.aseta(self, S.loisteputki(1.5), Vector3(-HALF.x, 3.0, z), Vector3(1, 0, 0))
 		S.aseta(self, S.loisteputki(1.5), Vector3(HALF.x, 3.0, z), Vector3(-1, 0, 0))
@@ -695,8 +695,8 @@ func _build_room() -> void:
 
 	# Oluthylly takaseinällä.
 	_olutkaappi(Vector3(-6, 0, -8.4))
-	var beer_sign := B.sign_plate(self, "OLUET", Color(1.0, 0.42, 0.0), Color.WHITE, 0.6, 110, Color.WHITE, "lihava", {"ruuvit": 0.0, "kuluma": 0.1})
-	beer_sign.position = Vector3(-6, 2.6, -8.82)
+	var beer_sign := B.sign_plate(self, "OLUET", Kyltit.KK_PUNA, Color.WHITE, 0.46, 72, Color.WHITE, "lihava", {"ruuvit": 0.0, "kuluma": 0.1})
+	beer_sign.position = Vector3(-6, 2.605, -8.82)  # kaapin katon (2,3 m) ja otsalistan (2,915 m) väliin
 
 	_build_telineet()
 
@@ -788,7 +788,7 @@ func _build_checkout() -> void:
 	S.aseta(self, Myymala.tupakkakaappi(), Vector3(HALF.x, 1.05, 5.0), Vector3(-1, 0, 0))
 	S.aseta(self, S.laatikosto(1.5, 0.9, 0.4, 3, 3, Color(0.8, 0.8, 0.78)), Vector3(HALF.x, 0, 5.0), Vector3(-1, 0, 0))
 	# Kassakyltti roikkuu tiskin yllä.
-	var till_sign := B.sign_plate(self, "KASSA", Color(1.0, 0.42, 0.0), Color.WHITE, 0.4, 70, Color.WHITE, "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 0.7})
+	var till_sign := B.sign_plate(self, "KASSA", Kyltit.KK_KELTA, Kyltit.KK_PUNA, 0.4, 70, Kyltit.KK_SINI, "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 0.7})
 	till_sign.position = Vector3(9, 2.7, 5.2)
 	till_sign.rotation.y = PI / 2.0
 	for dz in [-0.3, 0.3]:

@@ -6,6 +6,7 @@ const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Tavarat := preload("res://scripts/tavarat.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 
 const HYLLY := Color(0.9, 0.9, 0.87)
 
@@ -31,7 +32,7 @@ static func hintalaput(e: S.Era, kanta: Transform3D, lev: float, rng: RandomNumb
 ## Hyllysaareke (gondoli): pituus X:n suuntaan, hyllyt molemmin puolin, sokkeli, selkälevy, pylväät ja hintalistat; -X-päässä tarjouspääty.
 ## osastot_etu ja osastot_taka = Tavarat.OSASTOT-avaimia vasemmalta oikealle asiakkaan suunnasta. Mitat mahtuvat laatikkoon pit x h x lev.
 static func gondoli(pit: float, h: float, lev: float, osastot_etu: Array, osastot_taka: Array, paaty: String, siemen: int,
-		lista := Color(1.0, 0.42, 0.0), tormays := true) -> Node3D:
+		lista := Kyltit.KK_PUNA, tormays := true) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Gondoli"
 	var rng := _rng(siemen)
@@ -257,7 +258,7 @@ static func hevivaaka() -> Node3D:
 
 
 ## Kassatiski: pituus X (hihna -X-päässä, pakkauspää +X), asiakas +Z:n puolella, kassa -Z:n puolella. Mitat lev 2,6, syv 1,0, h 1,0.
-static func kassatiski(vari := Color(1.0, 0.42, 0.0), tormays := true) -> Node3D:
+static func kassatiski(vari := Kyltit.KK_PUNA, tormays := true) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Kassatiski"
 	var lev := 2.6
@@ -321,7 +322,7 @@ static func teline(osastot: Array, c: Color, siemen: int, puinen := false, torma
 	for i in 2:
 		var y := 0.1 + i * 0.46
 		S.laatikko(n, Vector3(0.95, 0.02, 0.46), Vector3(0, y, 0), vaaka)
-		S.laatikko(n, Vector3(0.95, 0.034, 0.008), Vector3(0, y, 0.236), K.emali(Color(1.0, 0.42, 0.0)))
+		S.laatikko(n, Vector3(0.95, 0.034, 0.008), Vector3(0, y, 0.236), K.emali(Kyltit.KK_PUNA))
 		var kanta := Transform3D(Basis.IDENTITY, Vector3(-0.465, y + 0.01, 0.23))
 		hintalaput(e, kanta * Transform3D(Basis.IDENTITY, Vector3(0, -0.01, 0.01)), 0.93, rng)
 		t.rivi(kanta, 0.93, 0.36, 0.4, osastot[i % osastot.size()], rng, {"syvia": 3})
@@ -385,7 +386,7 @@ static func ostoskarryt(kpl := 5, tormays := true) -> Node3D:
 		for i in 4:
 			var f := i / 3.0
 			lanka.call(Vector3(0.42, 0.58 + f * 0.3, -0.18 - 0.03 * f), Vector3(0.42, 0.58 + f * 0.3, 0.18 + 0.03 * f), 0.003 if i < 3 else 0.007, tan)
-		lanka.call(Vector3(-0.56, 1.02, -0.28), Vector3(-0.56, 1.02, 0.28), 0.014, Color(1.0, 0.42, 0.0))
+		lanka.call(Vector3(-0.56, 1.02, -0.28), Vector3(-0.56, 1.02, 0.28), 0.014, Kyltit.KK_PUNA)
 		_karry = e.b.commit()
 	for i in kpl:
 		var mi := MeshInstance3D.new()
