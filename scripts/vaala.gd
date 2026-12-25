@@ -59,17 +59,33 @@ const OUTSIDE := 255
 ## Siitarin rakennukset (OSM): ravintola Vaalantie 12 ja hotellisiipi.
 const SIITARI_ID := 225699578
 const VETURITALLI_ID := 692940281  # OSM:n "Vanha veturitalli": Veturitalli (elokuvapäivät) rakennetaan sen paikalle
-## 90-luvun jälkeiset talot (laservertailu 2026-12, docs/avoimet-viat.md V-103): laserissa 2022, mutta 1996 peruskartalla
-## (lehti 342310, siirto +5/-8 m) paikalla on tyhjää. Jokainen tarkistettu kartasta; onttona symbolina kartalla olevat
-## (veturitalli, -101712, -100973) jäävät. Mm. halli 827476058 (1326 m²), kerrostalo 534430533 ja uusi omakotialue
-## Vaalantien pohjoispuolella (-101687…-101722).
-const MYOHEMMAT_IDS := [827476058, -101787, 534430533, -101534, 827476057, -101691, -101689, -101722, -101789, -101668,
-	-101539, -101690, -101788, -101687, -101506, 827456095, -101576, 827456032, -101698, 827456077, -101519, -101518,
-	474357983]  # Vaalan Rengas ja Tarvike (Vaalantie 6): 1996 kartalla paikalla toinen talo (PURETUT), laserissa 2011 jo uusi
-## 90-luvun talot, jotka on sittemmin purettu (V-105): pohjat MML:n maastokartasta 1996 (lehti 342310, siirto +5/-8 m kuten
-## V-103; suorakaide kartan tumman täytön momenteista, reunaviivan verran pienennettynä). Laserissa 2011 ja 2022 paikalla
-## maata tai puustoa, ortokuvassa 2010 ei taloa. Kuvia ei löytynyt: tyyppi, kerrokset ja katto ovat arvioita
-## (docs/avoimet-viat.md V-105). Lisätään data.buildingsiin (_init), joten ne rakentuvat kuten muut talot.
+## Pelin aikaa (noin 1990–2010) myöhemmät talot pois kartalta (V-99, V-103). Peruste joka talolle on rakennusrekisterin
+## valmistumispäivä (Ryhti, SYKE: avoimet rakennukset) ja se, ettei taloa näy ortokuvassa 2010, laserissa 2011 eikä
+## kartoissa 1996 ja 2012. Pelkkä puuttuminen 1996 kartalta ei riitä: siitä puuttuu mm. 1970-luvun rivi- ja kerrostaloja
+## (rekisterin mukaan 1970–1998), joten 16 aiemmin pudotettua taloa on palautettu 2026-12. Vuosiluvut ja lähteet talo
+## kerrallaan: tools/kartta/LUEMINUT.md "Rakennusrekisteri".
+const MYOHEMMAT_IDS := {
+	"vaala": [1555230365,  # iso halli urheilukentällä 2024
+		827456015,  # halli radan vieressä: ortokuvassa 2010 metsää, laserissa 2011 uusi
+		827476058,  # halli 2018
+		827476059,  # sen vieressä oleva vaja: ortokuvassa 2010 metsää
+		-101668,  # 2024
+		827456077,  # 2021
+		-101693,  # 2016, paikalla oli vuoden 1947 talo (PURETUT -900103)
+		827456091,  # 2014
+		-101854,  # sauna 2022
+		1009304921,  # vuoden 2012 koulun katos
+		-101191,  # torin vaja: ortokuvassa 2010 ja laserissa 2011 pelkkää asfalttia
+		-101698,  # ei näy missään lähteessä 1996–2012
+		827456032, 827456095,  # 2008, uudet omakotitalot Vaalantien pohjoispuolella
+		474357983],  # Vaalan Rengas ja Tarvike 12/2008: paikalla 1996 kartan vanha talo (PURETUT -900101)
+	"neittava": [-100398, -100338, -100186, -100339, -100340, -100232, -100089, -100095, -100202, -100183],  # 2015–2025
+}
+## Talot, jotka on sittemmin purettu ja jotka siksi puuttuvat OSM:stä (V-105, V-99). Lisätään data.buildingsiin (_init),
+## joten ne rakentuvat kuten muut talot. Kaksi ensimmäistä ovat vain MML:n kartalla 1996 (lehti 342310, siirto +5/-8 m;
+## suorakaide kartan tumman täytön momenteista): niiden ulkoasu on arvio. Muut näkyvät ortokuvassa 2010 ja laserissa 2011:
+## pohja, räystäs (ez), harja (rz), kattomuoto ja harjan suunta ovat laserista ja katon väri (rc) ortokuvasta kuten
+## tie.jsonin taloilla (tools/kartta/LUEMINUT.md "Rakennusrekisteri").
 const PURETUT := [
 	# Vaalantie 6:n vanha talo (n. 20 × 16 m), Vaalan Rengas ja Tarvikkeen (OSM 474357983) länsipuolella ja osin alla.
 	{"id": -900101, "type": "commercial", "kind": "big", "levels": 1, "name": "", "h": 0.0,
@@ -77,7 +93,41 @@ const PURETUT := [
 	# Pieni omakotitalo (n. 10 × 10 m) Käpytien mutkassa, nykyään metsää.
 	{"id": -900102, "type": "house", "kind": "house", "levels": 1, "name": "", "h": 0.0,
 		"pts": [[7989.4, -5954.0], [7996.1, -5946.1], [7988.8, -5939.8], [7982.1, -5947.7]]},
+	# Vuoden 1947 talo (rekisteri: 2 kerrosta, 60 m²), punertava harjakatto; kartat 1996 ja 2012.
+	{"id": -900103, "type": "house", "kind": "house", "levels": 1, "name": "", "h": 7.1, "ez": 130.6, "rz": 133.5,
+		"lroof": "gable", "lrd": [0.454, 0.891], "rc": [0.592, 0.363, 0.289],
+		"pts": [[7598.8, -5541.8], [7607.0, -5546.0], [7610.8, -5538.6], [7602.5, -5534.4]]},
+	# Koulukeskuksen toinen talo (V-83), purettu vuoden 2012 koulun tieltä: kaksikerroksinen pohjoissiipi ja matala
+	# eteläsiipi, vaaleat peltiset harjakatot; kartat 1996 ja 2012 (julkinen rakennus).
+	{"id": -900104, "type": "school", "kind": "big", "levels": 2, "name": "", "h": 7.3, "ez": 136.7, "rz": 137.5,
+		"lroof": "gable", "lrd": [-0.113, 0.994], "rc": [0.67, 0.738, 0.78],
+		"pts": [[8009.9, -6305.6], [8022.8, -6304.2], [8019.5, -6275.2], [8006.6, -6276.6]]},
+	{"id": -900105, "type": "school", "kind": "big", "levels": 1, "name": "", "h": 5.2, "ez": 134.2, "rz": 135.4,
+		"lroof": "gable", "lrd": [-0.113, 0.994], "rc": [0.344, 0.425, 0.476],
+		"pts": [[8002.1, -6288.4], [8014.9, -6287.0], [8010.2, -6246.3], [7997.4, -6247.8]]},
+	# Ammattikoulun pihan varasto (L-muoto) ja sen pohjoispuolen vaja; kartta 1996 (ontto symboli = talousrakennus).
+	{"id": -900106, "type": "warehouse", "kind": "big", "levels": 1, "name": "", "h": 3.9, "ez": 135.3, "rz": 136.4,
+		"lroof": "gable", "lrd": [0.438, 0.899], "rc": [0.183, 0.205, 0.173],
+		"pts": [[8759.9, -6145.6], [8767.9, -6149.5], [8775.8, -6133.3], [8767.8, -6129.4]]},
+	{"id": -900107, "type": "warehouse", "kind": "big", "levels": 1, "name": "", "h": 4.9, "ez": 135.5, "rz": 137.4,
+		"lroof": "gable", "lrd": [0.899, -0.438], "rc": [0.246, 0.285, 0.272],
+		"pts": [[8771.3, -6142.4], [8793.0, -6153.0], [8797.0, -6144.7], [8775.4, -6134.2]]},
+	{"id": -900108, "type": "shed", "kind": "shed", "levels": 1, "name": "", "h": 3.2, "ez": 134.9, "rz": 135.5,
+		"lroof": "gable", "lrd": [0.899, -0.438], "rc": [0.255, 0.311, 0.216],
+		"pts": [[8782.6, -6163.2], [8793.4, -6168.4], [8796.0, -6163.0], [8785.2, -6157.8]]},
+	# Rantavaja Uiton lahden itärannalla; kartat 1996 ja 2012 (ontto symboli).
+	{"id": -900109, "type": "shed", "kind": "shed", "levels": 1, "name": "", "h": 5.3, "ez": 127.2, "rz": 129.7,
+		"lroof": "gable", "lrd": [0.891, -0.454], "rc": [0.186, 0.259, 0.229],
+		"pts": [[7554.4, -5511.9], [7562.6, -5516.1], [7566.0, -5509.3], [7557.8, -5505.2]]},
+	# Iso vanha talo mäntyjen keskellä torin eteläpuolella, tumma harjakatto; kartta 2012 (liike- tai julkinen rakennus).
+	{"id": -900110, "type": "house", "kind": "house", "levels": 2, "name": "", "h": 8.0, "ez": 137.6, "rz": 140.3,
+		"lroof": "gable", "lrd": [0.819, -0.574], "rc": [0.165, 0.137, 0.091],
+		"pts": [[8143.0, -6044.1], [8156.9, -6053.8], [8163.1, -6044.7], [8149.2, -6035.0]]},
 ]
+## OSM:n talo 827456101 on enää eteläosa: pohjoisosa (20 m) näkyy ortokuvassa 2010, laserissa 2011 ja kartoissa 1996 ja 2012
+## (2012: harmaa = tuotanto- tai varastorakennus). Pohja jatketaan pohjoiseen samassa linjassa (V-99).
+const TALO_101 := 827456101
+const TALO_101_PTS := [[8143.74, -6244.4], [8157.18, -6243.0], [8151.83, -6191.41], [8138.38, -6192.8]]
 const HOTEL_ID := 225699572
 ## Pinnat ajettaessa: nopeuskerroin ja töyssyt.
 const SURF := {
@@ -171,6 +221,9 @@ func _init(p_alue := "") -> void:
 		trees_path = YKSI_DIR + "puut.bin"
 	data = JSON.parse_string(FileAccess.get_file_as_string(tie_path))
 	yksi = data.get("yksi_kohteet", false)
+	if MYOHEMMAT_IDS.has(alue):  # pois datasta, jotta ne puuttuvat myös minikartalta
+		var pois: Array = MYOHEMMAT_IDS[alue]
+		data.buildings = data.buildings.filter(func(bd: Dictionary) -> bool: return not int(bd.id) in pois)
 	if yksi:
 		_drop_ylaaste_paths()
 		_drop_kaleva_aisle()
@@ -179,6 +232,10 @@ func _init(p_alue := "") -> void:
 	if yksi and alue == "vaala":
 		# Ammattikoulun auto-osaston piha (#104, vaala_amis.gd): Teollisuustien pätkä ja sorakenttä pajan edessä.
 		VaalaAmis.lisaa_tie(data)
+		for bd in data.buildings:
+			if int(bd.id) == TALO_101:
+				bd.pts = TALO_101_PTS.duplicate(true)
+				bd.type = "industrial"
 		for bd in data.buildings:  # paja on laserissa 2011 ja 2022 harjakattoinen (räystäs 3,9 m, harja 5,4 m), tie.json sanoi tasakatto (V-154)
 			if int(bd.id) == VaalaAmis.TALO_B:
 				bd.lroof = "gable"
@@ -834,13 +891,31 @@ func _drop_ylaaste_paths() -> void:
 		var z0: float = YLAASTE_O.y + p[2] - 9.0
 		var z1: float = YLAASTE_O.y + p[3] + 9.0
 		rects.append(PackedVector2Array([Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]))
+	# Vuoden 2012 koulun pihatie kulkee koulukeskuksen toisen talon (PURETUT -900104 ja -900105) läpi: huoltotie poikki, ja
+	# talon nurkkaa hipova kävelytie väistää 3 m:n päähän seinästä.
+	var huolto: Array[PackedVector2Array] = []
+	for pb: Dictionary in PURETUT:
+		if pb.type == "school":
+			huolto.append(Geometry2D.offset_polygon(PackedVector2Array(_pts_v2(pb.pts)), 3.0)[0])
 	var out: Array = []
 	for r in data.side_roads:
 		if r.get("kind", "") != "road" or not str(r.get("hw", "")) in YLAASTE_PATHS:
 			out.append(r)
 			continue
+		if r.hw != "service":
+			for hp in huolto:
+				for i in r.pts.size():
+					var q := Vector2(r.pts[i][0], r.pts[i][1])
+					if Geometry2D.is_point_in_polygon(q, hp):
+						var paras := Vector2.INF
+						for k in hp.size():
+							var e := Geometry2D.get_closest_point_to_segment(q, hp[k], hp[(k + 1) % hp.size()])
+							if e.distance_to(q) < paras.distance_to(q):
+								paras = e
+						r.pts[i][0] = paras.x
+						r.pts[i][1] = paras.y
 		var pieces: Array = [PackedVector2Array(_pts_v2(r.pts))]
-		for rc in rects:
+		for rc: PackedVector2Array in rects + (huolto if r.hw == "service" else ([] as Array[PackedVector2Array])):
 			var next: Array = []
 			for pl: PackedVector2Array in pieces:
 				next.append_array(Geometry2D.clip_polyline_with_polygon(pl, rc))
@@ -4687,8 +4762,6 @@ func _build_buildings() -> void:
 			continue  # Ahmalan pihapiiri omalla mallillaan (vaala_ahmala.gd)
 		if yksi and id in Talot.IDS:
 			continue
-		if yksi and id in MYOHEMMAT_IDS:
-			continue  # rakennettu 90-luvun jälkeen (ei 1996 kartalla)
 		if yksi and Kiertotie.IDS.has(id):
 			continue  # Kiertotien 70-luvun talot kuvan ja laserin mukaan (vaala_kiertotie.gd)  # terveyskeskus ja Alatalo omilla malleillaan, vuoden 2012 koulu ei 90-luvulla (vaala_talot.gd)
 		if bd.kind == "shed" and _on_side_road(pts, path_grid):
@@ -5572,8 +5645,9 @@ func _hotel_signs(obb: Dictionary, base: float, top: float, door: Vector2, out: 
 		B.mesh(self, B.cyl(0.08, 0.08, ala - ridge + 0.61, 8), Vector3(pq.x, (ala + ridge - 0.6) / 2.0, pq.y), Color(0.2, 0.2, 0.22))
 	var small := B.sign_plate(self, "HOTELLI SIITARI\nVASTAANOTTO", Color(0.12, 0.1, 0.08), Color(0.98, 0.95, 0.85), 0.35, 48,
 		Color(0.55, 0.05, 0.06), "funkis", {"laji": Kyltit.EMALI, "otsikko": true})
-	# Lipan etureunan päällä: seinällä lippa (2,55 m, 1,1 m ulos) peitti ylärivin.
-	small.position = Vector3(door.x, maxf(h(door.x, door.y) + 0.1, base + 0.2) + 2.6 + float(small.get_meta("height")) / 2.0, door.y) + Vector3(out.x, 0, out.y) * 1.05
+	# Lipan etureunan päällä: seinällä lippa (2,55 m, 1,1 m ulos) peitti ylärivin. Pienennetty, ettei yläkerran ikkuna jää taakse.
+	Kyltit.skaalaa(small, 0.78)
+	small.position = Vector3(door.x, maxf(h(door.x, door.y) + 0.1, base + 0.2) + 2.6 + float(small.get_meta("height")) * small.scale.y / 2.0, door.y) + Vector3(out.x, 0, out.y) * 1.05
 	small.rotation.y = atan2(out.x, out.y)
 
 
@@ -6425,8 +6499,9 @@ func _build_talot() -> void:
 		return
 	for poly: PackedVector2Array in Talot.build(self):
 		_bld_polys.append(poly)
-	# Puretut 90-luvun talot (PURETUT): paikalla kasvaa nyt laserin puustoa, puut pois talon ja pihan kohdalta.
+	# Puretut talot (PURETUT): paikalla kasvaa nyt laserin puustoa, puut pois talon ja pihan kohdalta.
 	var pur_ids := PURETUT.map(func(pb: Dictionary) -> int: return int(pb.id))
+	pur_ids.append(TALO_101)  # jatkettu pohjoisosa
 	for bd in data.buildings:
 		if int(bd.id) in pur_ids:
 			var poly := PackedVector2Array()
@@ -8534,7 +8609,7 @@ func _sovita_kyltit() -> void:
 				n.position += Vector3(sivu.x, 0, sivu.y) * q.x + Vector3(0, q.y, 0)
 			else:  # näyteikkuna: kokonaan yhden ruudun eteen, ei puoliksi seinälle tai kahden ikkunan väliin
 				var nayte: Array[Rect2] = []
-				Kyltit.esteet(n, _shop_frames, Rect2(-1.45, -1.2, 2.9, 2.4), nayte)
+				Kyltit.esteet(n, _shop_frames, Rect2(-1.34, -1.2, 2.68, 2.4), nayte)  # lasi, ei karmin päälle
 				for q: Rect2 in nayte:
 					if q.intersects(oma):
 						n.position += Vector3(sivu.x, 0, sivu.y) * clampf(0.0, minf(q.position.x + w / 2.0, q.get_center().x), maxf(q.end.x - w / 2.0, q.get_center().x))
