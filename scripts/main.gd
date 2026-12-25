@@ -22440,6 +22440,14 @@ func _maybe_screenshot() -> void:
 			await trl.run()
 			get_tree().quit()
 			return
+		"jytina":
+			# Jytinätrailerin 2027 otokset, yksi osa kerrallaan (tools/traileri/jytina.gd): tools/traileri/jytina.sh
+			var jyt: Node = load("res://tools/traileri/jytina.gd").new()
+			jyt.main = self
+			add_child(jyt)
+			await jyt.run()
+			get_tree().quit()
+			return
 		"kajaani_mopovideo":
 			# Mopokierros Kajaanissa, esittelyvideo (tools/testit/kajaani_mopovideo.gd): aja.sh --video scene kajaani_mopovideo
 			var kmv: Node = load("res://tools/testit/kajaani_mopovideo.gd").new()
