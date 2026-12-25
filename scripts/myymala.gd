@@ -6,6 +6,7 @@ const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Tavarat := preload("res://scripts/tavarat.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 
 const HYLLY := Color(0.9, 0.9, 0.87)
 
@@ -31,7 +32,7 @@ static func hintalaput(e: S.Era, kanta: Transform3D, lev: float, rng: RandomNumb
 ## Hyllysaareke (gondoli): pituus X:n suuntaan, hyllyt molemmin puolin, sokkeli, selkälevy, pylväät ja hintalistat; -X-päässä tarjouspääty.
 ## osastot_etu ja osastot_taka = Tavarat.OSASTOT-avaimia vasemmalta oikealle asiakkaan suunnasta. Mitat mahtuvat laatikkoon pit x h x lev.
 static func gondoli(pit: float, h: float, lev: float, osastot_etu: Array, osastot_taka: Array, paaty: String, siemen: int,
-		lista := Color(1.0, 0.42, 0.0), tormays := true) -> Node3D:
+		lista := Kyltit.KK_PUNA, tormays := true) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Gondoli"
 	var rng := _rng(siemen)
@@ -91,8 +92,8 @@ static func tarjouskortti(tuote: String, hinta: String, yks := "kpl", koko := Ve
 	S.laatikko(n, Vector3(koko.x + 0.02, koko.y + 0.02, 0.006), Vector3(0, 0, -0.003), B.mat(Color(0.8, 0.1, 0.08)))
 	S.laatikko(n, Vector3(koko.x, koko.y, 0.006), Vector3(0, 0, 0.001), B.mat(Color(1.0, 0.87, 0.15)))
 	S.laatikko(n, Vector3(koko.x, koko.y * 0.24, 0.004), Vector3(0, koko.y * 0.38, 0.004), B.mat(Color(0.8, 0.1, 0.08)))
-	S.teksti(n, tuote, Vector3(0, koko.y * 0.375, 0.008), int(koko.y * 20), Color(1, 0.97, 0.9))
-	S.teksti(n, hinta, Vector3(0, -koko.y * 0.04, 0.008), int(koko.y * 52), Color(0.1, 0.08, 0.08), "lihava")
+	S.sovita(S.teksti(n, tuote, Vector3(0, koko.y * 0.375, 0.008), int(koko.y * 20), Color(1, 0.97, 0.9)), koko.x * 0.9)
+	S.sovita(S.teksti(n, hinta, Vector3(0, -koko.y * 0.04, 0.008), int(koko.y * 52), Color(0.1, 0.08, 0.08), "lihava"), koko.x * 0.86)
 	S.teksti(n, yks, Vector3(koko.x * 0.3, -koko.y * 0.38, 0.008), int(koko.y * 15), Color(0.1, 0.08, 0.08))
 	return n
 
@@ -225,7 +226,7 @@ static func hevihylly(sarakkeita: int, siemen := 1, tormays := true) -> Node3D:
 			S.laatikko(kortti, Vector3(0.2, 0.11, 0.004), Vector3.ZERO, B.mat(Color(0.98, 0.97, 0.9)))
 			S.laatikko(kortti, Vector3(0.2, 0.034, 0.002), Vector3(0, 0.038, 0.003), B.mat(Color(0.1, 0.42, 0.2)))
 			S.teksti(kortti, laji[5], Vector3(0, 0.038, 0.005), 4, Color.WHITE)
-			S.teksti(kortti, laji[6], Vector3(0, -0.016, 0.004), 9, Color(0.75, 0.08, 0.06), "lihava")
+			S.sovita(S.teksti(kortti, laji[6], Vector3(0, -0.016, 0.004), 9, Color(0.75, 0.08, 0.06), "lihava"), 0.18)  # lappu 20 cm
 	e.valmis(n, "Laatikot")
 	t.valmis(n)
 	if tormays:
@@ -257,7 +258,7 @@ static func hevivaaka() -> Node3D:
 
 
 ## Kassatiski: pituus X (hihna -X-päässä, pakkauspää +X), asiakas +Z:n puolella, kassa -Z:n puolella. Mitat lev 2,6, syv 1,0, h 1,0.
-static func kassatiski(vari := Color(1.0, 0.42, 0.0), tormays := true) -> Node3D:
+static func kassatiski(vari := Kyltit.KK_PUNA, tormays := true) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Kassatiski"
 	var lev := 2.6
@@ -321,7 +322,7 @@ static func teline(osastot: Array, c: Color, siemen: int, puinen := false, torma
 	for i in 2:
 		var y := 0.1 + i * 0.46
 		S.laatikko(n, Vector3(0.95, 0.02, 0.46), Vector3(0, y, 0), vaaka)
-		S.laatikko(n, Vector3(0.95, 0.034, 0.008), Vector3(0, y, 0.236), K.emali(Color(1.0, 0.42, 0.0)))
+		S.laatikko(n, Vector3(0.95, 0.034, 0.008), Vector3(0, y, 0.236), K.emali(Kyltit.KK_PUNA))
 		var kanta := Transform3D(Basis.IDENTITY, Vector3(-0.465, y + 0.01, 0.23))
 		hintalaput(e, kanta * Transform3D(Basis.IDENTITY, Vector3(0, -0.01, 0.01)), 0.93, rng)
 		t.rivi(kanta, 0.93, 0.36, 0.4, osastot[i % osastot.size()], rng, {"syvia": 3})
@@ -385,7 +386,7 @@ static func ostoskarryt(kpl := 5, tormays := true) -> Node3D:
 		for i in 4:
 			var f := i / 3.0
 			lanka.call(Vector3(0.42, 0.58 + f * 0.3, -0.18 - 0.03 * f), Vector3(0.42, 0.58 + f * 0.3, 0.18 + 0.03 * f), 0.003 if i < 3 else 0.007, tan)
-		lanka.call(Vector3(-0.56, 1.02, -0.28), Vector3(-0.56, 1.02, 0.28), 0.014, Color(1.0, 0.42, 0.0))
+		lanka.call(Vector3(-0.56, 1.02, -0.28), Vector3(-0.56, 1.02, 0.28), 0.014, Kyltit.KK_PUNA)
 		_karry = e.b.commit()
 	for i in kpl:
 		var mi := MeshInstance3D.new()
@@ -486,13 +487,13 @@ static func pullonpalautus(tormays := true) -> Node3D:
 	var run := K.emali(Color(0.8, 0.81, 0.8))
 	S.laatikko(n, Vector3(0.95, 1.85, 0.45), Vector3(0, 0.925, 0.225), run)
 	S.laatikko(n, Vector3(0.95, 0.3, 0.02), Vector3(0, 1.68, 0.46), K.emali(Color(0.1, 0.45, 0.25)))
-	S.teksti(n, "PULLOT JA KORIT", Vector3(0, 1.72, 0.473), 12, Color.WHITE)
+	S.sovita(S.teksti(n, "PULLOT JA KORIT", Vector3(0, 1.72, 0.473), 12, Color.WHITE), 0.86)
 	S.teksti(n, "pantti takaisin", Vector3(0, 1.61, 0.473), 7, Color(0.9, 0.95, 0.85))
 	S.laatikko(n, Vector3(0.6, 0.42, 0.012), Vector3(-0.08, 1.24, 0.455), K.rosteri())
 	S.osa(n, B.cyl(0.095, 0.095, 0.03, 24), Vector3(-0.16, 1.24, 0.462), K.emali(Color(0.15, 0.4, 0.22)), Vector3(90, 0, 0))
 	S.osa(n, B.cyl(0.075, 0.075, 0.034, 24), Vector3(-0.16, 1.24, 0.462), B.mat(Color(0.03, 0.03, 0.04)), Vector3(90, 0, 0))
 	S.laatikko(n, Vector3(0.16, 0.06, 0.006), Vector3(0.1, 1.34, 0.463), B.mat(Color(0.03, 0.06, 0.05)))
-	S.teksti(n, "0,00 mk", Vector3(0.1, 1.34, 0.468), 7, Color(0.4, 1.0, 0.55), "naytto")
+	S.sovita(S.teksti(n, "0,00 mk", Vector3(0.1, 1.34, 0.468), 7, Color(0.4, 1.0, 0.55), "naytto"), 0.145)
 	S.osa(n, B.cyl(0.02, 0.02, 0.02, 14), Vector3(0.06, 1.2, 0.463), K.hehku(Color(0.2, 0.9, 0.35), 1.4), Vector3(90, 0, 0))
 	S.laatikko(n, Vector3(0.08, 0.012, 0.012), Vector3(0.14, 1.2, 0.463), B.mat(Color(0.04, 0.04, 0.05)))
 	S.laatikko(n, Vector3(0.62, 0.46, 0.012), Vector3(0, 0.45, 0.452), B.mat(Color(0.05, 0.05, 0.06)))
@@ -606,7 +607,7 @@ static func kuponkipiste(sin_c := Color(0.1, 0.27, 0.62), kelta := Color(1.0, 0.
 		var la := S.laatikko(n, Vector3(0.29, 0.1, 0.004), Vector3(x, 1.255, 0.113), K.lasi(Color(0.9, 0.95, 1.0), 0.15))
 		la.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		S.laatikko(n, Vector3(0.26, 0.045, 0.004), Vector3(x, 1.235, 0.117), K.emali(lajit[i][1]))
-		S.teksti(n, lajit[i][0], Vector3(x, 1.235, 0.12), 6, Color.WHITE)
+		S.sovita(S.teksti(n, lajit[i][0], Vector3(x, 1.235, 0.12), 6, Color.WHITE), 0.24)
 	# Tulosilmoitus: valkoinen paperi, otsikko ja numeropallot.
 	S.laatikko(n, Vector3(0.98, 0.3, 0.003), Vector3(0, 1.62, 0.027), B.mat(Color(0.97, 0.96, 0.92)))
 	S.teksti(n, "VIIME VIIKON OIKEA RIVI", Vector3(0, 1.725, 0.03), 7, sin_c)

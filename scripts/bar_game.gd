@@ -8,6 +8,7 @@ extends Node3D
 signal finished(won: bool)
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const MG := preload("res://scripts/mg_draw.gd")
@@ -417,8 +418,8 @@ func _build_room() -> void:
 	# Seinän kyltit tummilla taustalaudoilla (levyt olivat ennen 3 cm irti seinästä).
 	for s: Array in [["VÄÄNTÖKISA\nLA KLO 20", Color(0.95, 0.85, 0.3), Color(0.2, 0.08, 0.05), Vector3(-3.36, 1.95, -2.35)],
 			["TAPPARA–HOKKI\nTV:STÄ PE", Color(0.93, 0.92, 0.86), Color(0.1, 0.2, 0.5), Vector3(-3.36, 1.8, 0.75)]]:
-		var k := B.sign_plate(self, s[0], s[1], s[2], 0.4, 56)
-		k.scale = Vector3.ONE * 0.4
+		var k := B.sign_plate(self, s[0], s[1], s[2], 0.4, 56, s[2], "cooper", {"laji": Kyltit.PAPERI, "ruuvit": 0.0, "otsikko": true})
+		Kyltit.skaalaa(k, 0.4)
 		k.position = s[3]
 		k.rotation.y = PI / 2.0
 		var paikka: Vector3 = s[3]
@@ -545,8 +546,8 @@ func _tiski(h: Node3D) -> void:
 	for rivi in 2:
 		var y := 1.575 + rivi * 0.42
 		Juomat.baaririvi(self, Vector3(-2.8, y, -3.27), Vector3(1.2, y, -3.27), 0.0, 41 + rivi, Juomat.BAARI, 0.118)
-	var nimi := B.sign_plate(h, "Pitkä Taneli", Vaantobaari.DARK_WOOD, Vaantobaari.GOLD, 0.0, 60, Vaantobaari.GOLD.darkened(0.35), "Georgia")
-	nimi.scale = Vector3.ONE * 0.5
+	var nimi := B.sign_plate(h, "Pitkä Taneli", Vaantobaari.DARK_WOOD, Vaantobaari.GOLD, 0.0, 60, Vaantobaari.GOLD.darkened(0.35), "antiikva", {"laji": Kyltit.PUU, "ruuvit": 0.0})
+	Kyltit.skaalaa(nimi, 0.5)
 	nimi.position = Vector3(-0.8, 2.6, sz + 0.008)
 	# Puhtaat tuopit nurin valutusritilällä (paikat ennallaan).
 	var ritila := Vector3(-1.812, taso, -2.574)

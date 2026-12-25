@@ -16,6 +16,7 @@ signal finished(r: Dictionary)
 
 const MG := preload("res://scripts/mg_draw.gd")
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Mummot := preload("res://scripts/mummot.gd")
@@ -406,7 +407,7 @@ func _build_porch() -> void:
 	var tc := Vector3(-1.45, 0, 0.75)
 	_table_top = tc + Vector3(0, 0.76, 0)
 	# Talon numero kylttinä. Lavastus saa kyltin tilan (leveys ja korkeus kyltin metatiedoista), jotta sen osat väistävät kylttiä.
-	var plate := B.sign_plate(_stage, "B 3", Color(0.1, 0.25, 0.5), Color.WHITE, 0.22, 60)
+	var plate := B.sign_plate(_stage, "B 3", Color(0.1, 0.25, 0.5), Color.WHITE, 0.22, 60, Color.WHITE, "virallinen", {"laji": Kyltit.EMALI})
 	plate.position = Vector3(-0.95, 2.3, 0.04)
 	var kyltti := Vector3(float(plate.get_meta("width")), float(plate.get_meta("height")), 0.03)
 	_leaf = Koti.kuisti(_stage, _table_top, Vector3(-0.53, 0.52, 0.0), AABB(plate.position - kyltti / 2.0, kyltti))
