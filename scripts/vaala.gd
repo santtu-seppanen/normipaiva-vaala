@@ -3805,6 +3805,7 @@ func _build_uitto() -> void:
 	var roof := PrismMesh.new()
 	roof.size = Vector3(w + 1.0, rise, dd + ter + 0.7)
 	B.mesh(sbody, roof, Vector3(0, wall_h + rise / 2.0, ter / 2.0), roof_col)
+	B.kamerakatto(sbody, Vector3(w + 1.0, rise + 0.14, dd + ter + 0.7), Vector3(0, wall_h + rise / 2.0 - 0.07, ter / 2.0))  # myös etupalkki
 	var gable := PrismMesh.new()
 	gable.size = Vector3(w + 0.18, rise - 0.05, 0.14)
 	B.mesh(sbody, gable, Vector3(0, wall_h + (rise - 0.05) / 2.0, fz), log_col.darkened(0.2))
@@ -6308,7 +6309,7 @@ func _build_bus_stop() -> void:
 	add_child(sh)
 	var steel := Color(0.25, 0.32, 0.4)
 	var glass := Color(0.62, 0.72, 0.78)
-	B.mesh(sh, B.boxm(Vector3(3.4, 0.08, 1.7)), Vector3(0, 2.35, 0.05), steel)
+	B.kamerakatto_verkosta(B.mesh(sh, B.boxm(Vector3(3.4, 0.08, 1.7)), Vector3(0, 2.35, 0.05), steel))
 	B.mesh(sh, B.boxm(Vector3(3.3, 0.02, 1.6)), Vector3(0, 2.4, 0.05), Color(0.85, 0.88, 0.9))
 	for sx: float in [-1.65, 1.65]:
 		for sz: float in [-0.75, 0.75]:
@@ -6391,8 +6392,8 @@ func _build_matkakeskus() -> void:
 	# Katos tornista oikealle: valkoinen aaltopelti ja siniset tolpat.
 	var cl := 24.5
 	var cu := tu - 3.0 - cl / 2.0
-	B.mesh(self, B.boxm(Vector3(cl, 0.14, 2.6)), at.call(cu, front + 1.3, 3.1), Color(0.88, 0.92, 0.96), rot)
-	B.mesh(self, B.boxm(Vector3(cl, 0.22, 0.08)), at.call(cu, front + 2.6, 3.04), blue, rot)
+	B.kamerakatto_verkosta(B.mesh(self, B.boxm(Vector3(cl, 0.14, 2.6)), at.call(cu, front + 1.3, 3.1), Color(0.88, 0.92, 0.96), rot))
+	B.kamerakatto_verkosta(B.mesh(self, B.boxm(Vector3(cl, 0.22, 0.08)), at.call(cu, front + 2.6, 3.04), blue, rot))
 	var pu := tu - 3.0
 	while pu > tu - 3.0 - cl:
 		B.mesh(self, B.cyl(0.07, 0.07, 3.1, 8), at.call(pu, front + 2.5, 1.55), blue)
@@ -6409,7 +6410,7 @@ func _build_matkakeskus() -> void:
 	doors.append({"id": "bussi", "pos": bus_stop, "out": bus_stop_out, "r": 5.0, "walk": true, "hint": "pysäkille",
 		"text": "Linja-autopysäkki: bussi Kajaaniin"})
 	# Vasen pää: pieni katos Zabukin viereen ja valkoinen kaide (kuten kuvassa).
-	B.mesh(self, B.boxm(Vector3(4.0, 0.12, 1.8)), at.call(bl / 2.0 - 1.0, front + 0.9, 3.0), Color(0.88, 0.92, 0.96), rot)
+	B.kamerakatto_verkosta(B.mesh(self, B.boxm(Vector3(4.0, 0.12, 1.8)), at.call(bl / 2.0 - 1.0, front + 0.9, 3.0), Color(0.88, 0.92, 0.96), rot))
 	var body := StaticBody3D.new()
 	add_child(body)
 	var cs := B.box_shape(Vector3(bl, 4.4, bd), Vector3.ZERO)
@@ -6640,7 +6641,7 @@ func _build_apteekki() -> void:
 	B.mesh(self, B.boxm(Vector3(2.1, 2.3, 0.1)), at.call(0, front + 0.05, 1.3), glass, rot)
 	B.mesh(self, B.boxm(Vector3(0.06, 2.3, 0.11)), at.call(0, front + 0.06, 1.3), frame, rot)
 	# Sisäänkäynnin katos ja kynnys.
-	B.mesh(self, B.boxm(Vector3(5.0, 0.16, 1.8)), at.call(0, front + 0.9, 3.05), green, rot)
+	B.kamerakatto_verkosta(B.mesh(self, B.boxm(Vector3(5.0, 0.16, 1.8)), at.call(0, front + 0.9, 3.05), green, rot))
 	B.mesh(self, B.boxm(Vector3(3.0, 0.12, 1.2)), at.call(0, front + 0.6, 0.06), Color(0.6, 0.6, 0.6), rot)
 	# Kyltit: APTEEKKI kattoreunuksen yläpuolella ja vihreä risti seinässä.
 	var sign_p := Kyltit.valolaatikko(self, "APTEEKKI", green, Color.WHITE, {"font": 104, "fontti": "funkis", "syv": 0.16})
@@ -6838,7 +6839,7 @@ func _build_urheilutalo() -> void:
 		for r2 in 7:
 			B.mesh(self, B.boxm(Vector3(0.5, 0.04, 0.04)), at.call(lu, hall_v + hall_d / 2.0 + 0.15, low_h + r2 * 0.4), Color(0.6, 0.6, 0.62), rot)
 	# Katos sisäänkäyntien edessä punaisin pilarein (kuvissa).
-	B.mesh(self, B.boxm(Vector3(16.0, 0.25, 2.4)), at.call(6.0, front + 1.2, 3.2), red, rot)
+	B.kamerakatto_verkosta(B.mesh(self, B.boxm(Vector3(16.0, 0.25, 2.4)), at.call(6.0, front + 1.2, 3.2), red, rot))
 	for k in 5:
 		B.mesh(self, B.boxm(Vector3(0.14, 3.1, 0.14)), at.call(-1.5 + k * 3.75, front + 2.3, 1.55), red, rot)
 	# Julkisivu: lasiovet katoksen alla ja kaksi ikkunaa kummallakin puolella, tummat karmit.
@@ -6990,6 +6991,7 @@ func _build_stalls() -> void:
 		for u in [-1.4, 1.4]:
 			for v in [-0.65, 0.65]:
 				B.mesh(self, B.cyl(0.04, 0.04, 2.3, 6), at.call(u, v, 1.15), Color(0.85, 0.85, 0.82))
+		B.kamerakatto(self, Vector3(3.12, 0.05, 1.7), at.call(0, 0, 2.32), Vector3(0, deg_to_rad(deg), 0))
 		for s in 6:
 			B.mesh(self, B.boxm(Vector3(0.52, 0.05, 1.7)), at.call(-1.3 + s * 0.52, 0, 2.32),
 				cols[k] if s % 2 == 0 else Color(0.97, 0.96, 0.92), Vector3(0, deg, 0))
@@ -7136,6 +7138,7 @@ func _build_zabuki() -> void:
 	for k in 6:
 		B.mesh(self, B.boxm(Vector3(1.0, 0.08, 1.4)), at.call(-3.1 + k, 2.7, 2.9), red if k % 2 == 0 else yel,
 			Vector3(-18.0, deg, 0))
+	B.kamerakatto(self, Vector3(6.0, 0.08, 1.4), at.call(-0.6, 2.7, 2.9), Vector3(deg_to_rad(-18.0), deg_to_rad(deg), 0))
 	var menu := B.sign_plate(self, "BURGERIT · OLUT", Color(0.08, 0.08, 0.08), yel, 0.32, 40, Color(0.9, 0.7, 0.1), "cooper", {"yksi": true})
 	menu.position = at.call(3.82, 2.09, 2.1)
 	menu.rotation.y = yaw
@@ -8415,7 +8418,7 @@ func _flat_details(pts: PackedVector2Array, y0: float, top: float, obb: Dictiona
 	var out := ay if ay.dot(door - (obb.center as Vector2)) > 0.0 else -ay
 	var yaw_o := rad_to_deg(atan2(out.x, out.y))
 	var cq := door + out * 1.0
-	B.mesh(self, B.boxm(Vector3(3.6, 0.18, 2.0)), Vector3(cq.x, y0 + 3.0, cq.y), band, Vector3(0, yaw_o, 0))
+	B.kamerakatto_verkosta(B.mesh(self, B.boxm(Vector3(3.6, 0.18, 2.0)), Vector3(cq.x, y0 + 3.0, cq.y), band, Vector3(0, yaw_o, 0)))
 	var sd := Vector2(-out.y, out.x)
 	for sx: float in [-1.5, 1.5]:
 		var pp := door + out * 1.85 + sd * sx

@@ -1,5 +1,6 @@
 extends Node3D
-## Lennokintorjunta Kaisualla (kaisua_lennokit.gd, main.gd _lennokki_peli): Utajärven rakkarit lennättävät kerhon lennokkeja
+## Lennokintorjunta Kaisualla (kaisua_lennokit.gd, main.gd _lennokki_peli): utajärviset lähettävät lennokkeja omalta
+## lentokentältään ja ohjaavat niitä lennonjohdosta käsin (heitä ei näytetä). Koneet lentävät
 ## tilan yli korkealla suoraa linjaa, ja isännällä on tykki (lennokkitykki_malli.gd). Pelimaailmassa 3D:nä Kotipellon
 ## laidassa. Pelaaja istuu tykin istuimella: hiiri tai A/D kiertää, W/S nostaa, toiminto, hyppy tai hiiren vasen laukaisee.
 ## Ammuksessa on lähisytytin: se räjähtää lähimmässä kohdassa lennokkia (SYTYTIN), jos se lentää tarpeeksi läheltä.
@@ -45,13 +46,6 @@ const KULMA_MAX := 1.15  # rad kierto kummallekin puolelle
 const NOUSU := Vector2(0.0, 1.3)
 const KOKO := 2.6  # lennokin mittakaava pelissä (näkyy 170 m:n päästä)
 const ISANTA := Vector3(3.35, 0, -1.3)  # tykin kehyksessä kierron mukana: ruudun oikeassa reunassa, ei tähtäyksen edessä
-const RAKKARIT := [
-	{"shirt": Color(0.95, 0.75, 0.1), "pants": Color(0.2, 0.25, 0.4), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
-		"hair": "Hair_SimpleParted", "hair_color": Color(0.35, 0.22, 0.12), "height": 1.8, "belly": 0.4},
-	{"shirt": Color(0.95, 0.75, 0.1), "pants": Color(0.35, 0.33, 0.28), "shoes": Color(0.15, 0.13, 0.12), "shoe": "lenkkari",
-		"hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.5, 0.35), "beard": true, "height": 1.74, "belly": 0.1}]
-const HARMI := ["Ei! Kolme kuukautta liimattu!", "Se oli uus servo!", "Siipi! Siipi irtos!", "Vetäkää ylös! Ei oo siipeä!",
-	"Tästä tulee kerhossa kokous!", "Kuka siellä ampuu?!", "Utajärvellä ei ikinä tehä näin!"]
 const KEHU := ["Osu! Siipi lähti!", "Siinä se tullee, nokka eellä!", "Alas tuli! Isävainaa ois tykänny.",
 	"Pellolle meni! Nyt on kaskettu.", "Hä hä! Ei suhise enää."]
 
@@ -72,9 +66,6 @@ var _isanta: Node3D
 var _kupla: Label3D
 var _kupla_t := 0.0
 var _puhe := ""
-var _rakkarit: Array = []  # [hahmo, kupla]
-var _rk_t := 0.0
-var _rk_jono: Array = []  # [hetki, rakkari, repliikki]: vastaus vasta isännän repliikin jälkeen (kuplat eivät mene päällekkäin)
 var _isanta_kavelee := false
 var _yaw := 0.0
 var _pitch := 0.25
@@ -127,21 +118,12 @@ func _ready() -> void:
 	_me = Looks.make(tykki.kierto, player_look if not player_look.is_empty() else Looks.player())
 	Looks.add_cap(_me)
 	_me.play("Sitting_Idle", 0.0)
-	_isanta = Looks.make(self, isanta_look) if not isanta_look.is_empty() else Looks.make(self, RAKKARIT[0])
+	_isanta = Looks.make(self, isanta_look) if not isanta_look.is_empty() else Looks.make(self, Looks.GRANDPAS[0])
 	_isanta.position = ISANTA
 	_isanta.position.y = _gy(_isanta.position.x, _isanta.position.z)
 	_isanta.rotation.y = 0.35  # katsoo pellolle ja hieman tykkiin päin
 	_isanta.play("Idle", 0.0)
 	_kupla = B.bubble(self, _isanta.position + Vector3(0, 2.1, 0), Color.WHITE, 0.8)
-	for i in 2:
-		var r := Looks.make(self, RAKKARIT[i])
-		var p := Vector3(-15.0 + i * 1.7, 0, -27.0 - i * 0.6)
-		p.y = _gy(p.x, p.z)
-		r.position = p
-		r.rotation.y = PI + 0.5 - i * 0.25  # kasvot tykille päin
-		r.play("Idle", 0.0)
-		_ohjain(r)
-		_rakkarit.append([r, B.bubble(self, p + Vector3(0, 2.3, 0), Color(1.0, 0.93, 0.6), 0.95)])
 	Rajahdys.lammita()
 	_build_hud()
 	_istuta()
@@ -164,25 +146,6 @@ func _istuta() -> void:
 		var inv := _me.transform.affine_inverse()
 		Ote.tartu(_me, lr, Tykki.KAHVA_R, inv * (Tykki.KAHVA * Vector3(s, 1, 1)), inv.basis * Vector3.RIGHT,
 			inv.basis * Vector3(0, -0.8, -0.6), inv.basis * Vector3(0, -0.35, -0.94).normalized(), inv * Vector3(0.55 * s, 0.62, 0.55))
-
-
-## Kauko-ohjain rintakehän edessä hihnassa, kädet kotelon kyljissä.
-func _ohjain(r: Node3D) -> void:
-	var n := Node3D.new()
-	r.add_child(n)
-	n.position = Vector3(0, 1.08, -0.3)
-	n.rotation.x = 0.5
-	var V := Tykki.V
-	V.part(n, B.boxm(Vector3(0.21, 0.05, 0.17)), Vector3.ZERO, V._mat("rk_ohjain", Color(0.13, 0.13, 0.15), 0.1, 0.5))
-	V.part(n, B.boxm(Vector3(0.18, 0.004, 0.06)), Vector3(0, 0.027, 0.045), V._mat("rk_levy", Color(0.75, 0.76, 0.78), 0.5, 0.4))
-	for sx: float in [-0.055, 0.055]:
-		V.part(n, B.cyl(0.004, 0.006, 0.035, 8), Vector3(sx, 0.04, -0.025), V._mat("rk_tikku", Color(0.8, 0.8, 0.82), 0.7, 0.3))
-	V.part(n, B.cyl(0.003, 0.004, 0.75, 6), Vector3(0.0, 0.2, -0.33), V._mat("rk_antenni", Color(0.8, 0.8, 0.82), 0.7, 0.3), Vector3(-1.05, 0, 0))
-	for lr: String in ["_l", "_r"]:
-		var s := -1.0 if lr == "_l" else 1.0
-		var ranne := n.position + Vector3(0.125 * s, -0.015, 0.09)
-		r.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, ranne, ranne + Vector3(0.3 * s, -0.4, 0.35))
-		r.set_ik_orient("arm" + lr, Pose.palm_on(Vector3(-0.12 * s, 0.25, -0.95).normalized(), Vector3(-s, 0, 0), lr == "_l"), 1.0)
 
 
 func _build_hud() -> void:
@@ -227,16 +190,6 @@ func _process(delta: float) -> void:
 	_kupla_t -= delta
 	if _kupla_t <= 0.0:
 		_kupla.text = ""
-	if not _rk_jono.is_empty() and _t >= float(_rk_jono[0][0]):
-		var j: Array = _rk_jono.pop_front()
-		for r: Array in _rakkarit:
-			(r[1] as Label3D).text = ""
-		(_rakkarit[j[1]][1] as Label3D).text = j[2]
-		_rk_t = 2.6
-	_rk_t -= delta
-	if _rk_t <= 0.0:
-		for r: Array in _rakkarit:
-			(r[1] as Label3D).text = ""
 	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
 		_lopeta(_phase != "loppu")
 		return
@@ -464,7 +417,7 @@ func _neuvo(k: Dictionary, p: Vector3) -> void:
 func _vaurio(k: Dictionary, p: Vector3) -> void:
 	k.vaurio = true
 	k.sysays = 1.0
-	k.vana = Rajahdys.vana(k.root, Vector3(0, 0.05, 1.7), 0.55)
+	k.vana = Rajahdys.vana(k.root, Malli.SUUTIN, 0.55)
 	_irtopaloja(k.paikka, k.nopeus, 5)
 	Sfx.palaute("mittari_ylos", -6.0)
 	_sano("Savuaa! Vielä yks lähemmäs!", 2.0)
@@ -480,8 +433,8 @@ func _tuho(k: Dictionary, p: Vector3) -> void:
 	k.root = m.root
 	Malli.nokea(k.root, 0.35)
 	k.aani = _kone_aani(k.root, k.i)
-	k.vana = Rajahdys.vana(k.root, Vector3(0.0, 0.05, 1.55), 1.0)
-	k.vana2 = Rajahdys.vana(k.root, Vector3(0.28, -0.13, 0.05), 0.55)  # siiven tynkä
+	k.vana = Rajahdys.vana(k.root, Malli.SUUTIN, 1.0)
+	k.vana2 = Rajahdys.vana(k.root, Vector3(0.22, Malli.SIIPI.y, -0.2), 0.55)  # siiven tynkä
 	k.tila = "putoaa"
 	k.aika = 0.0
 	k.akseli = (k.nopeus as Vector3).normalized()
@@ -499,8 +452,6 @@ func _tuho(k: Dictionary, p: Vector3) -> void:
 	_tarina = maxf(_tarina, 0.5)
 	_sano(KEHU[(pudotetut - 1) % KEHU.size()], 1.7)
 	Sfx.palaute("onnistuminen", -4.0)
-	if not _rakkarit.is_empty():
-		_rk_jono = [[_t + 1.9, pudotetut % 2, HARMI[(pudotetut - 1) % HARMI.size()]]]
 	if not _koneet.any(func(q: Dictionary) -> bool: return q.tila == "lento"):
 		_seuraa = k
 		_seuraa_t = 14.0
@@ -766,8 +717,6 @@ func _loppu() -> void:
 		Sfx.palaute("voitto" if pudotetut >= yht else "onnistuminen")
 		Riemu.juhli(self, [_isanta], 3 if pudotetut >= yht else 2, 4.0)
 		_sano("Molemmat alhaalla! Nyt on taas taivas hiljaa." if pudotetut >= yht else "Yks alhaalla! Toinen karkas Vaalaan päin.", 3.2)
-		if not _rakkarit.is_empty():
-			_rk_jono = [[_t + 3.4, 0, "Me tullaan vielä takasin!"]]
 	else:
 		Sfx.palaute("havio" if pudotetut == 0 else "virhe")
 		_sano("Voi hyvänen aika, ne vie ne lehtiset Vaalaan!", 6.0)
