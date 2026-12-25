@@ -645,7 +645,7 @@ func _build_room() -> void:
 	S.laatikko(self, Vector3(HALF.x * 2.0, 0.05, 0.034), Vector3(0, 2.94, -HALF.y + 0.017), K.emali(Kyltit.KK_SINI))
 	S.laatikko(self, Vector3(2.4, 0.05, 0.2), Vector3(0, S.ETU_H + 0.02, HALF.y + 0.07), K.emali(Kyltit.KK_SINI))
 	S.aseta(self, S.kuramatto(Vector2(2.2, 1.2)), Vector3(0, 0, 8.2))
-	var exit := B.sign_plate(B.sign_pole(self, Vector3(1.7, 0, 8.6), 1.78), "ULOS", Color(0.05, 0.55, 0.25), Color.WHITE, 0.22, 36, Color.WHITE, "lihava")
+	var exit := B.sign_plate(B.sign_pole(self, Vector3(1.7, 0, 8.6), 1.78), "ULOS", Color(0.05, 0.55, 0.25), Color.WHITE, 0.22, 36, Color.WHITE, "lihava", {"yksi": true})  # teksti kameraan päin, takana kiinnikkeet
 	exit.position.y = 1.9
 	Kyltit.tolppaan(exit)
 	for z: float in [-6.0, -0.5, 5.0]:
