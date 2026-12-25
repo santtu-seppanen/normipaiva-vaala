@@ -1636,7 +1636,7 @@ const PA_PAIKAT := {
 }
 const PA_RASIA := Vector3(0.925, 0.28, 2.86)  # pistorasia makuuhuoneen seinässä oviaukon vieressä
 ## Mikin johdon vapaa pää pöydän kulmalla, kun sitä ei ole kytketty (johto lähtee +X:ään pöydän reunan yli).
-const PA_MIKKI_VAPAA := Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(-1.53, 0.7625, 1.2))
+const PA_MIKKI_VAPAA := Transform3D(Basis(Vector3(0, 1, 0), 2.61799) * Basis(Vector3(1, 0, 0), -0.261799), Vector3(-1.56, 0.7632, 1.27))
 
 
 func _build_pa() -> void:
@@ -1706,7 +1706,7 @@ func pa_mikki_vapaaksi(heti := false) -> void:
 	pa_mikkijohto.paat[1] = ""
 	pa_mikkijohto.pistokkeet[1].transform = PA_MIKKI_VAPAA
 	var h: Array = pa_mikkijohto.hanta(1)
-	pa_mikkijohto.reitita(pa, {"solmu": "k_mix", "pisteet": [Vector3(-1.384, 0.72, 1.18), h[0] + Vector3(0.035, 0.001, 0)]})
+	pa_mikkijohto.reitita(pa, {"solmu": "k_mix", "pisteet": [Vector3(-1.37, 0.7, 1.176), Vector3(-1.39, 0.774, 1.156), Vector3(-1.45, 0.766, 1.135), h[0] + h[1] * 0.035]})
 	if heti:
 		pa_mikkijohto.heti()
 

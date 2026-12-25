@@ -16405,7 +16405,7 @@ func _start_pa() -> void:
 			return
 		mokki_int.set_pa(won, v)
 		if not won:
-			_show_message("PA jäi kytkemättä. Santtu pakkasi kamat. Yritä uudestaan rauhassa.", 3.0)
+			_show_message("PA jäi kytkemättä. %s. Yritä uudestaan rauhassa." % ("Santtu pakkasi kamat" if game.santtu_paikalla else "Sulake paloi"), 3.0)
 			return
 		tilat.first("pa", 0.3)
 		_hommat_complete("pa")

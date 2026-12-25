@@ -3,6 +3,8 @@ extends Node3D
 ## aja.sh tscn tools/testit/pa_peli.tscn -- --osa=malli
 ##   malli: laitteet, liittimet ja pistokkeet läheltä studiovalossa.
 ##   peli: botti pelaa pelin tähtäämällä ja klikkaamalla; kuvat jokaisesta liittimestä. --kuvat=0: ei kuvia (video).
+##   viat: väärä liitin, johto pois, irrotus, paukahdus, kierto ja häviö.   kesken: lopetus kesken ja jatko samoista johdoista.
+##   yksin: kukaan ei ole kuulolla (kerronta laatikossa).   kytkimet: kytkimen painallus ruutu kerrallaan.
 ##   mahtuu: otteen haku niin, ettei käden pinta mene laitteen paneelin tai räkin kehyksen läpi.
 ##   lepo: ehdokkaita käden lepoasennoksi (pistoke kädessä, ruudun alareunassa).
 ##   hae: käden otteiden haku (kierto, kallistus, kyynärpää) liittimille.
@@ -58,6 +60,12 @@ func _ready() -> void:
 			await _mahtuu()
 		"kytkimet":
 			await _kytkimet()
+		"viat":
+			await _viat()
+		"kesken":
+			await _kesken()
+		"yksin":
+			await _yksin()
 	print("KG valmis, vikoja %d, kuvat %s" % [vikoja, out])
 	get_tree().quit()
 
@@ -468,7 +476,7 @@ func _teko_loppuun(kuva_t := -1.0, nimi := "") -> void:
 			_g._omat.hahmo.refresh_pose()
 			_ote_virhe = _g._omat.virhe("_r", _g._omat._tyokalut["_r"]) if _g._omat._tyokalut.has("_r") else 9.0
 			var id: String = _g._teko.id
-			var laite: String = Johto.PORTS[id][0] if Johto.PORTS.has(id) else id
+			var laite: String = "mikki" if _g._teko.laji == "mikki" else (Johto.PORTS[id][0] if Johto.PORTS.has(id) else id)
 			var tf: Transform3D = _g._portilla(id, 0.0) if Johto.PORTS.has(id) else _g._paikka(_int.pa[id].get_meta("kytkin")).orthonormalized()
 			_syvin = 0.0
 			var lapi := _sisalla(laite, tf)
@@ -619,7 +627,7 @@ func _sisalla(laite: String, tf: Transform3D, v := 0.0) -> int:
 			var a := am * q
 			if (a.z < 0.232 + v and a.y > 0.397 - v and a.y < 0.423 + v) or (a.z < 0.171 and a.y < 0.42) or (a.z < 0.232 + v and absf(a.x) > 0.257 - v and absf(a.x) < 0.281 and a.y < 0.42):
 				n += 1
-		elif laite == "puh":
+		elif laite in ["puh", "mikki"]:
 			if q.y < 0.749:
 				n += 1
 				_syvin = minf(_syvin, q.y - 0.749)
@@ -650,6 +658,11 @@ func _mahtuu() -> void:
 		if not ryhmat.has(k):
 			ryhmat[k] = []
 		ryhmat[k].append([x[0], laite, x[2], x[3]])
+	var mk: PackedFloat64Array = _arg("--mikki", "").split_floats(",")  # suunta, kallistus (astetta), x, z
+	var mtf: Transform3D = _int.PA_MIKKI_VAPAA
+	if mk.size() == 4:
+		mtf = Transform3D(Basis(Vector3.UP, PI / 2.0 + deg_to_rad(mk[0])) * Basis(Vector3.RIGHT, -deg_to_rad(mk[1])), Vector3(mk[2], 0.767 + 0.012 * sin(deg_to_rad(mk[1])), mk[3]))
+	ryhmat["poyta xlr"] = [[2, "mikki", mtf, "mikki"]]
 	var haluttu := _arg("--ryhma", "")
 	var kallistukset := Array(_arg("--kall", "0.2,0.4,0.7").split(",")).map(func(q: String) -> float: return float(q))
 	for k: String in ryhmat:
@@ -662,7 +675,7 @@ func _mahtuu() -> void:
 				var pohja: Dictionary = _g.tee_ote(malli, 0.0, kall, Vector3.UP, _g.SORMI if malli == "kytkin" else _g.NYRKKI)
 				h.set_grip("_r", pohja.rots)
 				_g._omat._otteet.erase("_r")
-				for ky: Vector3 in ([_g.ALAS, _g.SIVU] if malli != "mini" else [_g.ALAS, _g.SIVU, Vector3(1.0, 0.6, 0.1), Vector3(0.6, -0.3, 0.8), Vector3(0.9, -0.4, 0.2), Vector3(0.2, -1.0, 0.3)]):
+				for ky: Vector3 in ([_g.ALAS, _g.SIVU] if not k in ["vaaka mini", "poyta xlr"] else [_g.ALAS, _g.SIVU, Vector3(1.0, 0.6, 0.1), Vector3(0.6, -0.3, 0.8), Vector3(0.9, -0.4, 0.2), Vector3(0.2, -1.0, 0.3)]):
 					for i in 24:
 						var o := {"rots": pohja.rots, "kyynar": ky, "kasi": Transform3D(Basis(Vector3.BACK, i * TAU / 24.0), Vector3(0, 0, ylos)) * (pohja.kasi as Transform3D)}
 						var pahin := 0.0
@@ -764,3 +777,146 @@ func _erittele() -> void:
 	_g._kum = talteen[3]
 	_g._omat.paivita(_g._kumarrus(), {"_r": tk})
 	tila.call("palautettu")
+
+func _odota(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _tapit() -> void:  # loput johdot suoraan paikoilleen
+	for tulo: String in Johto.VALMIS:
+		if Johto.VALMIS[tulo] != "mic_out" and not _g.conns.has(tulo) and _g._connected_to(Johto.VALMIS[tulo]) == "":
+			_g.connect_ports(Johto.VALMIS[tulo], tulo)
+
+
+func _kunnes(ehto: Callable, enint: float) -> void:
+	var t := 0.0
+	while is_instance_valid(_g) and not ehto.call() and t < enint:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+
+
+func _viat() -> void:
+	_tee_tupa()
+	_tee_peli()
+	var loppu := [false, true]
+	var g := _g
+	g.finished.connect(func() -> void:
+		loppu[0] = true
+		loppu[1] = g.kesken)
+	await _odota(0.6)
+	# Väärä liitin: viesti, ei kytkentää eikä virhettä.
+	await _klikkaa("puh_out")
+	await _tahtaa(_g._portti("mix_mic1").origin)
+	_g._action()
+	await _odota(0.5)
+	await _otos("vaara_liitin")
+	_ok(_g._viesti == "Jakki ei sovi XLR-liittimeen." and _g._viesti_t > 0.0, "väärän liittimen viesti: " + _g._viesti)
+	await _odota(0.5)
+	_ok(_g.conns.is_empty() and _g._held == "puh_out" and _g.strikes == 0, "väärä liitin ei kytke, johto jää käteen")
+	# Johto pois.
+	_g._alt_action()
+	await _teko_loppuun()
+	_ok(_g._held == "" and _g._kj == null, "johto pois kädestä")
+	await _odota(0.2)
+	await _otos("johto_pois")
+	# Kytkentä ja irrotus: johto jää käteen ja kytkeytyy uudelleen.
+	await _klikkaa("puh_out")
+	await _klikkaa("mix_li2")
+	_ok(_g.conns.get("mix_li2", "") == "puh_out", "kytketty kanavaan 2")
+	await _klikkaa("mix_li2", 0.34, "irrotus")
+	_ok(not _g.conns.has("mix_li2") and _g._held == "puh_out", "irrotettu, johto kädessä (%s)" % _g._held)
+	await _klikkaa("mix_li2")
+	_ok(_g.conns.get("mix_li2", "") == "puh_out", "kytketty uudelleen")
+	_tapit()
+	_ok(_g.path_ok(), "signaalitie valmis")
+	await _odota(0.4)
+	# Pääte ensin: paukahdus.
+	await _kytkin("amp")
+	_ok(_g.strikes == 1, "pääte ensin: paukahdus (%d)" % _g.strikes)
+	await _otos("paukahdus")
+	await _kytkin("amp")
+	await _kytkin("mix")
+	await _kytkin("amp")
+	_ok(_g.strikes == 1 and _g._mix_live and _g._amp_live, "oikea järjestys ei paukahda (%d)" % _g.strikes)
+	# Mikki kanavaan 1 ja liuku ylös: kierto, joka loppuu, kun kanava vedetään alas.
+	await _asemalle(2)
+	await _tahtaa((_int.PA_MIKKI_VAPAA as Transform3D).origin)
+	_ok(_g._kohde.get("laji", "") == "mikki", "tähtäin osuu mikin johtoon (%s)" % _g._kohde.get("laji", "-"))
+	_g._action()
+	await _teko_loppuun(0.36, "mikki")
+	_ok(_g._held == "mic_out", "mikin johto kädessä")
+	await _klikkaa("mix_mic1", 0.36, "mix_mic1")
+	_ok(_g.conns.get("mix_mic1", "") == "mic_out", "mikki kytketty")
+	await _liuku("master", 0.6)
+	await _liuku("ch1", 0.8)
+	await _odota(0.3)
+	await _otos("kierto")
+	_ok(_g._fb > 0.0, "mikki kiertää (%.2f)" % _g._fb)
+	await _kunnes(func() -> bool: return _g.strikes >= 2, 3.0)
+	_ok(_g.strikes == 2, "kierto vie hermon (%d)" % _g.strikes)
+	await _liuku("ch1", 0.0)
+	await _odota(0.6)
+	_ok(_g._fb <= 0.0 and _g.strikes == 2, "kierto loppui")
+	# Irrotus tason ollessa ylhäällä: kolmas virhe, peli loppuu.
+	await _klikkaa("mix_main_l")
+	_ok(_g.strikes == 3 and not _g.won, "kolmas virhe: häviö (%d)" % _g.strikes)
+	await _odota(0.9)
+	await _otos("havio")
+	await _kunnes(func() -> bool: return loppu[0], 4.0)
+	_ok(loppu[0] and not loppu[1], "peli päättyi häviöön")
+
+
+func _kesken() -> void:
+	_tee_tupa()
+	var g := _tee_peli()
+	var loppu := [false]
+	g.finished.connect(func() -> void: loppu[0] = g.kesken and not g.won)
+	await _odota(0.5)
+	await _klikkaa("puh_out")
+	await _klikkaa("mix_li2")
+	await _klikkaa("mix_main_l")
+	await _klikkaa("amp_in_a")
+	await _klikkaa("mix_main_r")  # johto jää käteen
+	_ok(g._held == "mix_main_r", "johto kädessä lähtiessä")
+	g._quit()
+	await _frames(6)
+	_ok(loppu[0], "lopetus kesken")
+	_ok(_int.pa_johdot.size() == 2 and _int.pa_kytkennat.size() == 2, "kaksi johtoa jäi tupaan (%d, %d)" % [_int.pa_johdot.size(), _int.pa_kytkennat.size()])
+	var johtoja := _int.get_children().filter(func(n: Node) -> bool: return n.get_script() == Johto and not n.is_queued_for_deletion()).size()
+	_ok(johtoja == 3, "ei irrallisia johtoja: kaksi ja mikin johto (%d)" % johtoja)
+	_tee_peli()
+	await _odota(0.6)
+	await _otos("jatko")
+	_ok(_g.conns.size() == 2 and _g._puuttuu().size() == 3, "jatko samoista johdoista (%d)" % _g.conns.size())
+	_tapit()
+	await _kytkin("mix")
+	await _kytkin("amp")
+	await _asemalle(2)
+	await _liuku("ch2", 1.0)
+	await _liuku("master", 0.95)  # liian kovaa: rätinä vie hermon
+	await _kunnes(func() -> bool: return _g.strikes >= 1, 4.0)
+	await _otos("saro")
+	_ok(_g.strikes == 1, "särö vie hermon (%d)" % _g.strikes)
+	await _liuku("master", 0.5)
+	await _kunnes(func() -> bool: return _g.won, 5.0)
+	_ok(_g.won, "voitto jatketusta pelistä")
+
+
+func _yksin() -> void:
+	_tee_tupa()
+	_g = (load("res://scripts/pa_game.gd") as GDScript).new()
+	_g.tupa = _int
+	_g.santtu_paikalla = false
+	_int.add_child(_g)
+	await _odota(0.8)
+	await _otos("yksin_alku")
+	_ok(_g._santtu == null and _g._viesti != "", "kerronta laatikossa: " + _g._viesti)
+	_tapit()
+	await _kytkin("amp")
+	await _odota(0.2)
+	await _otos("yksin_paukahdus")
+	_ok(_g._viesti.begins_with("PAM!"), "paukahdus kerrotaan laatikossa: " + _g._viesti)
+	_g._strike("pop")
+	_g._strike("pop")
+	await _odota(0.8)
+	await _otos("yksin_havio")

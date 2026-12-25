@@ -106,6 +106,7 @@ var ohjaus := PackedVector3Array()  # reitin ohjauspisteet (testi)
 var _p := PackedVector3Array()
 var _v := PackedVector3Array()
 var _kohde := PackedVector3Array()
+var _vaisto := []
 var _naytto := PackedVector3Array()  # piirrettävä käyrä: kohde + viive, joka kasvaa pistokkeista poispäin
 var _am := ArrayMesh.new()
 var _r := 0.004
@@ -364,8 +365,15 @@ func pisteet() -> PackedVector3Array:
 	return _naytto
 
 
-func askel(delta: float) -> void:
-	if nukkuu or _p.is_empty():
+## vaisto: [alku, loppu, säde] = käsi, jonka tieltä johto taipuu.
+func askel(delta: float, vaisto := []) -> void:
+	var oli := not _vaisto.is_empty()
+	_vaisto = vaisto if not vaisto.is_empty() and not _p.is_empty() and _lahella(vaisto) else []
+	if _p.is_empty() or (nukkuu and _vaisto.is_empty() and not oli):
+		return
+	if nukkuu:
+		_viive()
+		_piirra()
 		return
 	var dt := minf(delta, 1.0 / 20.0) / 2.0
 	var liike := 0.0
@@ -386,6 +394,13 @@ func askel(delta: float) -> void:
 	_piirra()
 
 
+func _lahella(v: Array) -> bool:
+	for i in range(0, N, 2):
+		if Geometry3D.get_closest_point_to_segment(_kohde[i], v[0], v[1]).distance_to(_kohde[i]) < float(v[2]) + 0.03:
+			return true
+	return false
+
+
 ## Pistokkeen kohdalla johto on aina kiinni kohteessaan, ja viive kasvaa vasta matkan mukana (puoli metriä): pään ja keskiosan väliin
 ## ei synny kulmaa.
 func _viive() -> void:
@@ -404,6 +419,12 @@ func _viive() -> void:
 	_naytto = PackedVector3Array()
 	for i in N:
 		var p := _kohde[i] + ero[i]
+		if not _vaisto.is_empty():  # johto taipuu käden pinnan yli, ei sen läpi
+			var c := Geometry3D.get_closest_point_to_segment(p, _vaisto[0], _vaisto[1])
+			var d := p - c
+			var yli: float = float(_vaisto[2]) - d.length()
+			if yli > 0.0:
+				p += (d + Vector3(0, 0.015, 0)).normalized() * yli * smoothstep(0.0, 0.07, minf(s[i], pit - s[i]))
 		p.y = maxf(p.y, minf(_pinta(p.x, p.y, p.z), _kohde[i].y))
 		_naytto.append(p)
 
