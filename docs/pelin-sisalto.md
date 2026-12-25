@@ -65,7 +65,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   jälkeen poudalla ja paljujuttu vain, kun palju lämpiää.
 - **Aamu 2: heippalappu:** ensimmäisenä hommapäivänä aamun lappu on Santun heippalappu (25 s): "Heippa! Lähin aamusta
   Vaalaan asioille. Tuun puolilta päivin. Tänään aletaan rakentaan:", ruskealla kynällä savusaunan korjaus (kiuaskivet
-  rannan kivikasasta, kiuas, lauteet, terva, luukku; saa jatkaa huomenna) ja helppo homma (saunapuut, nurmi, kahvi tai
+  rannan kivikasasta, kiuas, lauteet, terva, räppänä, ovi; saa jatkaa huomenna) ja helppo homma (saunapuut, nurmi, kahvi tai
   palju), "Jos ehit:" enintään kaksi tekemätöntä koukkua (soutuvene ja savustin, marjapaikat, kauppa-auto, tervahauta,
   Korpi-Kalle) ja "Ku tuun, kahon mitä on tehty." Lapun saa luettua uudelleen repusta ("Santun lappu", koko päivän).
   Lapun ollessa ruudulla kellon alla olevat HUD-rivit siirtyvät lapun oikealle puolelle.
@@ -175,7 +175,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   kuin listahommat: piha on niiden osalta tekemättä (pesä räystäässä, pitkä nurmi, likainen palju, tiskit, PA sekaisin,
   `avoin`), vihjeen perässä lukee "· lisähomma", ja Santtu tulee katsomaan. Saunakorjaus on vain listalla ja savusaunan
   lämmitys lisähommana vasta korjatussa saunassa. Ampiaispesä ei ole lisähomma niinä päivinä, kun saunakorjaus on
-  listalla (pesä on savuluukun päällä, joten listan tarinahomma ei saa riippua vapaaehtoisesta): silloin pesä näkyy vain,
+  listalla (pesä on korjattavan oven vieressä, joten listan tarinahomma ei saa riippua vapaaehtoisesta): silloin pesä näkyy vain,
   jos ampiaiset on listalla. Kahvi lisähommana: ensimmäinen keitto on pelaajan oma (vireys, "Keitä toinen kupillinen, niin
   voit viedä Santullekin"), ja Santun kuppi tulee käteen vasta toisella keitolla. Lisähommasta Santtu maksaa heti 3 mk
   (`LISA_PALKKA`), hermot laskevat puolet listahomman verran, ja illan arviossa luottamus nousee 1,5 lisähommaa kohden
@@ -193,8 +193,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   ensisijaisesti levossa olemattomista; jos niitä ei riitä, levossa olevia otetaan listalle (ne ovat taas tekemättä).
   Korjaamattoman saunan lämmitys pysyy lepojärjestyksen ulkopuolella arvotussa paikassaan (se ei voi levätä, koska se ei
   ole lisähommana auki), joten sen todennäköisyys listalle on sama kuin ennen lepoa eikä se nouse listalle joka aamu.
-- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi; neljä ensimmäistä 3D:nä
-  paikallaan, ks. alla), jonka jälkeen se
+- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, räppänä ja ovi, kaikki 3D:nä
+  omalla paikallaan, ks. alla), jonka jälkeen se
   lämmitetään halkopinosta tuoduilla halolla. Löylyt ovat välianimaatio, jossa Santtu tulee kylmien kaljojen kanssa
   (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu. Kaikissa löylyissä
   (savusauna, mökin sisäsauna, tynnyrisauna, Uiton sauna) ilmassa leijuu höyryä, heitetty löyly nousee kivistä pilvenä ja
@@ -237,6 +237,16 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   puuttuu kivi, ja kiven voi viedä takaisin lauteelle. Valo tulee myrskylyhdystä ja oviaukosta. Santtu neuvoo ovelta.
   Kesken jäänyt vaihto näkyy saunassa (uudet kivet lauteella, murskasanko lattialla) ja jatkuu siitä, myös seuraavana
   päivänä ja ladatussa tallennuksessa. Kiuas näkyy saunassa aina: rapautuneet kivet ennen korjausta, uudet sen jälkeen.
+- **Savusaunan räppänä** (savusaunan korjauksen vaihe, `rappana_game.gd`): takaseinän savuluukku on ruostunut kiinni.
+  Pelaaja seisoo hakkuupölkyllä, naputtaa kääntösalvan auki vasaralla (kolme iskua), tähtää öljykannun nokan kumpaankin
+  saranatappiin ja pumppaa (4 tippaa kumpaankin, ohi mennyt valuu lautaa pitkin) ja nykii luukkua samaan tahtiin, kun se
+  heilahtaa kohti (vastatahti pysäyttää heilunnan). Lopuksi luukku nostetaan auki ja jätetään naulasta otetun kepin varaan.
+  Korjatussa saunassa räppänä on auki.
+- **Savusaunan ovi** (savusaunan korjauksen vaihe, `ovi_game.gd`): yläsarana on irronnut ja ovi roikkuu vinossa terassin
+  kannessa. Koivukiila lyödään vasaralla oven alle (nappi pohjassa nostaa vasaran, päästö lyö: mitä pidempään, sitä
+  kovempi isku), kunnes oven vatupassin kupla on keskellä; liian syvälle lyötyä kiilaa löysätään toisella napilla. Sitten
+  kiristetään saranan kolme kansiruuvia räikällä: veto päästetään irti vihreällä, ja väkisin vedetty kierre pyörähtää.
+  Lopuksi kokeillaan, meneekö ovi kiinni. Kesken jätetty räppänä tai ovi alkaa seuraavalla kerralla alusta.
 - **Savusaunan tervaus** (savusaunan korjauksen vaihe, `terva_game.gd`): pelataan savusaunan itäseinällä, minäkuvassa omin
   käsin. Muut seinät Santtu on tervannut jo valmiiksi; tämä on harmaantunutta, halkeillutta hirttä. Rinteessä seinän
   edessä on teline (kaksi lankkua pölkyn ja pukkien päällä), jolla kävellään sivulle (vasen/oikea). Vasemmassa kädessä on
@@ -1392,7 +1402,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Temppukasetti Kajaanissa** (#103, `rikos/temput.gd`): kun nauha kiertää Vaalassa (askel 2), Kimmo kopioi sen kojulleen
     ("Se on mennyt Seinäjoellekin"), ja sen jälkeen kaksi torin mummoa Ailin pöydän vieressä tunnistaa pelaajan (kupla, kun
     ollaan alle 8 m:n päässä). Aili muistaa laiturihypyn, kun Zabukin pojat ovat nähneet nauhan. Silloin Kimmo tarjoaa
-    **Torin sankkorallin**: getaway-reitti torilta kirjastolle tarkastuspisteineen, aikaraja pituus/14,5 + 12 s, ei partiota;
+    **Torin sankkorallin**: getaway-reitti torilta Raatihuoneen ja Koskikaran kautta kirjastolle tarkastuspisteineen (seuraava rengas ja reitti sille näkyvät pienoiskartassa), aikaraja pituus/14,5 + 12 s + 3 s jokaisesta jyrkästä kulmasta, ei partiota;
     Kimmo kuvaa mopolla perästä. Valmis: Temppukasetti (Kajaani), maine +2 ja legendaarinen hetki "Paikallinen
     VHS-kuuluisuus" (`vhs_kuuluisuus`).
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
