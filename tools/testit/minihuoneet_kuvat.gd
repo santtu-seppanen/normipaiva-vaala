@@ -30,6 +30,28 @@ const HUONEET := {
 	"tiski": ["tiski_game", []],
 	"vaalihuone": ["vaalihuone_game", []],
 	"sotku": ["sotku_game", []],
+	# Naisen keittiö ja kuisti (kolmio_kohtaus.gd: oma 3D-maailma SubViewportissa, rakennetaan _kolmio():ssa). --vain=keittio ajaa kaikki
+	# nämä rivit. Kolmas alkio = [tila, rivi, ojennettuja lahjoja, väärän oven asukas, ovi auki 0..1]. Kamerat lavastuksen omissa mitoissa
+	# [mistä, mihin] ilman hahmoja tai [mistä, mihin, true] hahmojen kanssa. Keittiö (x ±2,5, z -1,55..3,5, katto 2,6): 0 yleiskuva,
+	# 1–2 takanurkat, 3 liesi ja työtaso, 4 ikkuna ja allas, 5 jääkaappi, 6 kattaus, 7 ruusut ja kupit, 8 etuseinä, 9 oikea ja 10 vasen
+	# seinä, 11 tuolit ja matto, 12 katto ja boordi, 13 puuhella. Kuisti (julkisivu z = 0, kynnys y = 0,5): 0 koko julkisivu, 1 ovi,
+	# 2 lahjapöytä, 3 vasen ja 4 oikea ikkuna, 5 lamppu ja numero, 6 portaat ja kaide, 7 eteinen ovelta, 8 eteisen takaseinä,
+	# 9 eteisen oikea seinä, 10 piha viistosta, 11 polku ja nurmi, 12 katos ja amppeli.
+	"keittio": ["kolmio_kohtaus", [[Vector3(0, 2.3, 3.2), Vector3(0, 0.9, -0.6), true], [Vector3(-2.1, 1.6, 2.4), Vector3(2.0, 1.0, -1.4)],
+		[Vector3(2.1, 1.6, 2.4), Vector3(-2.0, 1.0, -1.4)], [Vector3(1.3, 1.5, 0.15), Vector3(1.55, 1.15, -1.55)], [Vector3(0.0, 1.5, 0.1), Vector3(0.0, 1.35, -1.55)],
+		[Vector3(-1.3, 1.5, 0.2), Vector3(-1.9, 1.05, -1.55)], [Vector3(0.0, 1.45, 1.95), Vector3(0.0, 0.8, 0.7)], [Vector3(-0.85, 1.08, 1.5), Vector3(-0.95, 0.9, 0.65)],
+		[Vector3(0, 1.6, -0.5), Vector3(0, 1.0, 3.5)], [Vector3(-1.2, 1.5, 0.9), Vector3(2.5, 1.1, 1.0)], [Vector3(1.2, 1.5, 0.9), Vector3(-2.5, 1.1, 0.6)],
+		[Vector3(2.0, 0.9, 2.6), Vector3(0.6, 0.4, 1.1)], [Vector3(0, 1.2, 2.6), Vector3(1.6, 2.6, -1.5)], [Vector3(0.6, 1.4, 2.6), Vector3(2.5, 0.9, 2.2)]], ["aamu", 3, 0, 0, 1.0]],
+	"kuisti": ["kolmio_kohtaus", [[Vector3(0, 1.7, 6.8), Vector3(0, 1.6, 0), true], [Vector3(0.1, 1.6, 2.7), Vector3(0.0, 1.55, 0.0)],
+		[Vector3(-2.5, 1.5, 2.5), Vector3(-1.45, 0.7, 0.75)], [Vector3(-3.3, 1.7, 2.6), Vector3(-2.3, 1.75, 0.0)], [Vector3(3.3, 1.7, 2.6), Vector3(2.3, 1.75, 0.0)],
+		[Vector3(0.2, 2.2, 1.9), Vector3(0.0, 2.4, 0.0)], [Vector3(2.7, 1.0, 2.3), Vector3(0.3, 0.45, 0.5)], [Vector3(0.05, 2.0, 0.6), Vector3(0.0, 1.4, -2.7)],
+		[Vector3(0.5, 1.9, -0.35), Vector3(-0.5, 1.35, -2.65)], [Vector3(-0.85, 1.9, -0.4), Vector3(1.15, 1.3, -1.9)], [Vector3(-4.6, 2.4, 6.2), Vector3(0, 1.2, 0.5), true],
+		[Vector3(1.6, 1.3, 4.6), Vector3(0.0, 0.0, 2.4)], [Vector3(-1.9, 1.5, 2.6), Vector3(0.0, 2.9, 0.4)]], ["ovi", 1, 0, 0, 1.0]],
+	"kuisti_kiinni": ["kolmio_kohtaus", [[Vector3(0.1, 1.6, 2.7), Vector3(0.0, 1.55, 0.0)]], ["ovi", 0, 0, 0, 0.0]],
+	"kuisti_lahjat": ["kolmio_kohtaus", [[Vector3(-2.5, 1.5, 2.5), Vector3(-1.45, 0.7, 0.75), true]], ["ovi", 5, 3, 0, 1.0]],
+	"kuisti_vaara": ["kolmio_kohtaus", [[Vector3(0.1, 1.6, 2.7), Vector3(0.0, 1.55, 0.0), true]], ["vaara", 2, 0, 0, 1.0]],
+	"kuisti_vaara1": ["kolmio_kohtaus", [], ["vaara", 1, 0, 1, 1.0]],
+	"kuisti_vaara2": ["kolmio_kohtaus", [], ["vaara", 1, 0, 2, 1.0]],
 	"suvivirsi": ["suvivirsi_game", []],
 	"kirjastoauto": ["kirjastoauto_game", []],
 	"kipina": ["kipina_game", []],
@@ -86,6 +108,10 @@ func _env() -> void:
 
 func _aja(vain: PackedStringArray) -> void:
 	for id: String in HUONEET:
+		if HUONEET[id][0] == "kolmio_kohtaus":
+			if vain.is_empty() or id in vain or "keittio" in vain:
+				await _kolmio(id)
+			continue
 		if not vain.is_empty() and not id in vain:
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -130,6 +156,67 @@ func _aja(vain: PackedStringArray) -> void:
 			await get_tree().process_frame
 	print("VALMIS")
 	get_tree().quit()
+
+
+## Naisen keittiö ja kuisti (kolmio_kohtaus.gd, Vaalan kohde kuten pelissä). Lavastus on CanvasLayerin SubViewportissa omassa
+## 3D-maailmassaan, joten lisäkamerat asetetaan lavastuksen (_stage) lapsiksi. Kuvat: <id>_peli.png (pelin kamera ja tekstilaatikko),
+## <id>_peli_ilman.png (ilman tekstejä) ja <id>_<n>.png (HUONEET-taulun kamerat; hahmot piilossa, ellei kamerassa ole true).
+func _kolmio(id: String) -> void:
+	var kolmio: GDScript = load("res://scripts/kolmiomittaus.gd")
+	var info: Dictionary = kolmio.SITES["vaala"]
+	var v: Array = HUONEET[id][2]
+	var t0 := Time.get_ticks_msec()
+	var ui: Node = load("res://scripts/kolmio_kohtaus.gd").new()
+	ui.mode = v[0]
+	ui.site = "vaala"
+	ui.woman = info.woman
+	ui.friends = info.friends
+	ui.gifts = info.gifts
+	ui.resident = kolmio.WRONG_DOORS["vaala"][v[3]]
+	ui.stats = "Mittauksia 3  ·  Ympyröitä 3  ·  Vääriä ovia 1"
+	ui.auto = false
+	add_child(ui)
+	ui._line = v[1]; ui._given = v[2]; ui._door = v[4]; ui._door_to = v[4]; ui._line_t = 9.0
+	var ms := Time.get_ticks_msec() - t0
+	var luvut := [0, 0, 0]
+	_laske(ui._stage, luvut)
+	print("HUONE %s: %d ms, solmuja %d, meshejä %d, valoja %d" % [id, ms, luvut[0], luvut[1], luvut[2]])
+	for i in 30:
+		await get_tree().process_frame
+	await Ruutu.kuva(self, "%s/%s_peli.png" % [_out, id])
+	print("kuva ", id, "_peli")
+	ui._view.visible = false
+	for i in 2:
+		await get_tree().process_frame
+	await Ruutu.kuva(self, "%s/%s_peli_ilman.png" % [_out, id])
+	print("kuva ", id, "_peli_ilman")
+	if _lapi:
+		var lapi := 0
+		for nimi: String in ui._people:
+			lapi += Asento.solids(ui._people[nimi], ui._stage, 2.0)
+		print("LAPIMENOT %s: %d läpimenoa, hahmoja %d" % [id, lapi, ui._people.size()])
+	var kamerat: Array = HUONEET[id][1]
+	if not kamerat.is_empty():
+		var cam := Camera3D.new()
+		cam.fov = 60.0
+		ui._stage.add_child(cam)
+		for k in kamerat.size():
+			var mista: Vector3 = kamerat[k][0]
+			cam.transform = Transform3D(Basis.looking_at(kamerat[k][1] - mista, Vector3.UP), mista)  # lavastuksen kehyksessä
+			cam.make_current()
+			var hahmot: bool = kamerat[k].size() > 2 and kamerat[k][2]
+			for nimi: String in ui._people:
+				(ui._people[nimi] as Node3D).visible = hahmot
+			for nimi: String in ui._props:  # käsissä pidettävät lahjat hahmojen mukana; pöydälle lasketut jäävät näkyviin
+				(ui._props[nimi] as Node3D).visible = hahmot or v[2] > 0
+			for i in 3:
+				await get_tree().process_frame
+			await Ruutu.kuva(self, "%s/%s_%d.png" % [_out, id, k])
+			print("kuva ", id, "_", k)
+		cam.queue_free()
+	ui.queue_free()
+	for i in 3:
+		await get_tree().process_frame
 
 
 func _laske(n: Node, luvut: Array) -> void:
