@@ -41,7 +41,8 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Kasarmin tupa 104 ja käytävä, urheilutalon nuorisodisko | valmis |
 | Pitkä-Taneli, Domino, Marilyn, Kympin paikka, Titty Twister | valmis |
 | Kirjasto, ATK-luokka, taidemuseo ja putkahuone | valmis |
-| Hotelli Valjus, linja-autoasema, elokuvateatterit, bändikämppä | työn alla |
+| Hotelli Valjus (aula ja huone 214), linja-autoasema | valmis |
+| Elokuvateatterit, bändikämppä | työn alla |
 | Minipelien, retkien ja kohtausten huoneet | tekemättä, lista alla |
 
 "Työn alla" -rivin huoneet tulevat mainiin omina PR:inään: niitä ei tarvitse aloittaa.
