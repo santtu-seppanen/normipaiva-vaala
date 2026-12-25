@@ -123,6 +123,10 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   2 km pohjoiseen Salmisten ja Ranta-Rosvon ohi Keskimmäisen laavulle). Jalan mökillä kävelyalue on 210 m mökin ympärillä (Kaisuantie,
   piha, Likanen ja metsä) sekä Kaisuan tila ja Neittävän kylätie: Neittäväntie (asfaltti) kulkee poikittain Kaisuantien
   päässä 300 m Kaisuan takana, ja siitä lähtee Mökkiperäntie; kauemmas mennään mopolla. Maisema jatkuu horisonttiin.
+- **Palju** (`palju.gd`): likainen vesi on vihreää, ja tyhjässä altaassa näkyvät levät ja lehdet, jotka pelaaja harjaa pois pitkävartisella
+  allasharjalla. Kun kamiina on lämmittänyt veden, pelaaja istuu paljussa oikeasti (`cutscene.gd palju_lepo`). Samoin istuminen näkyy
+  telkkarin ääressä mökillä ja kodeissa (`tv_kuva.gd`: ohjelma kellonajan mukaan), laavulla ja Kympin paikan kantapöydässä, ja Dingon telkkari
+  heitetään ikkunasta kaksin (`telkkarin_heitto.gd`).
 - **Pihan nuotio** (`mokki.gd _build_nuotio`, `main.gd _nuotio_logic`): paljun edessä kaivonrengasnuotio, jota Santun ja vieraan
   kannot katsovat: betoninen kaivonrengas (0,98 m leveä, 0,38 m korkea; nokinen, lohkeillut ja halkeillut reuna), ympärillä
   harmaa sorakehä, kyljessä kääntöritilä puukahvalla ja sisällä tuhkaa ja hiiliä (`kaivonrengas.gd`,
