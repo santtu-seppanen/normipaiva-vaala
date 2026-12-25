@@ -2082,6 +2082,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Vaalassa), **Valeostaja** (V2: torille tulee joskus poliisi valeostajan hahmossa, ja siitä seuraa PIDÄTETTY) ja **Yliannos**
   (S2: lääkkeen otot kerryttävät kuormaa; liika johtaa yliannokseen, ELVYTETTY, jolloin Santtu elvyttää).
   Yliannos on vakava eikä vitsi: pelin loppuruudussa lukee "HUUMEET ON VAARALLISIA. OIKEASTI."
+- **Pidätys (`cutscene.gd` `_pidatys_intro`):** konstaapeli seisoo edessä ja pelaaja nostaa kädet paikassa, jossa kiinnijäänti
+  tapahtui. Santtu soittaa ja tietää syyn (tori, varastettu auto, paketti, kämpän ratsia). Vaalassa yö menee Roivaisen
+  putkassa ja aamu alkaa poliisiaseman pihasta; omasta kodista, jos kämppä tai talo on.
 - **Kuumuus (`rikos/kuumuus.gd`, #169):** poliisin kiinnostus 0–100. Huumemyynti Vaalassa nostaa (+4), pidätys (+15),
   avainten varastus Santun naulasta (+10) ja Pertzan "löytynyt" akku (+5); jokainen hiljainen päivä ilman myyntiä tai
   pidätystä laskee (−3 aamulla). Riskit-sivulla on mittari ja tilanne sanoin. Yli 70 aseman yläkerran kämppä ratsataan
