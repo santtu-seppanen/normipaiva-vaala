@@ -35,7 +35,14 @@ const HUONEET := {
 		[Vector3(1.25, 1.75, -3.0), Vector3(-2.6, 0.8, -3.02)], [Vector3(1.05, 1.3, 0.05), Vector3(0.0, 0.86, 0.0)], [Vector3(-1.15, 0.5, 0.9), Vector3(0.0, 0.42, 0.0)],
 		[Vector3(0.75, 1.5, -0.6), Vector3(3.4, 1.05, -0.55)], [Vector3(-0.6, 1.5, 1.3), Vector3(-2.0, 1.25, 3.4)]]],
 	"tiski": ["tiski_game", []],
-	"vaalihuone": ["vaalihuone_game", []],
+	# Vaalihuone (kunnantalon sali x -6,6..6,0, z -5,9..2,8, katto 3,2; CanvasLayer-peli omassa SubViewportissa, kuvat pelin omalla
+	# kameralla): 0–1 yleiskuvat etunurkista, 2 ikkunaseinä, 3 ikkuna läheltä, 4 oviseinä, 5 oikea seinä, 6 etuseinä lautakunnan
+	# takana, 7 lautakunnan pöytä, 8 pöydän tavarat, 9 kopit, 10 uurna, 11 katto ja valaisimet, 12 lippu ja takanurkka.
+	"vaalihuone": ["vaalihuone_game", [[Vector3(-5.9, 2.7, 2.3), Vector3(1.5, 0.8, -3.2)], [Vector3(5.4, 2.6, 2.2), Vector3(-2.0, 0.9, -3.5)],
+		[Vector3(-2.4, 1.7, -1.8), Vector3(-2.4, 1.9, -5.9)], [Vector3(-1.3, 1.6, -4.4), Vector3(-0.3, 1.9, -5.9)], [Vector3(-2.5, 1.7, -2.4), Vector3(-6.6, 1.2, -2.7)],
+		[Vector3(1.0, 1.7, -2.3), Vector3(6.0, 1.3, -2.3)], [Vector3(-0.3, 1.7, -3.2), Vector3(-0.3, 1.2, 2.8)], [Vector3(2.1, 1.75, -1.5), Vector3(-0.2, 0.9, 0.2)],
+		[Vector3(0.6, 1.45, -0.9), Vector3(0.5, 0.8, 0.05)], [Vector3(1.0, 1.8, -2.4), Vector3(2.7, 1.2, -5.2)], [Vector3(2.3, 1.5, -2.2), Vector3(3.45, 0.95, -0.95)],
+		[Vector3(-4.5, 1.2, 1.8), Vector3(2.0, 3.2, -4.0)], [Vector3(3.6, 1.7, -2.6), Vector3(5.4, 1.4, -5.5)]]],
 	# Sotilaskodin linjasto ja sali (x -6,15..2,65, z -7,4..1,55, katto 2,9; linjasto z -0,36..0,36, henkilökunta z 0,66, jono tiskin
 	# edestä ovelle (-5,6, -2,6)). 0 koko huone salin nurkasta, 1 linjasto edestä, 2 linjasto takaa (henkilökunnan puoli), 3 takaseinä,
 	# 4 vitriini, 5 kahvisäiliö, 6 ikkunaseinä (+X), 7 oviseinä (-X), 8 sali, 9 kioskinurkka takaseinän oikeassa päässä, 10 tiskin
