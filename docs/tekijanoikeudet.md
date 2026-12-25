@@ -166,9 +166,13 @@ Poliisin virkapuku (`virkapuku.gd`) on tehty itse. Lähteinä käytetty Poliisim
 päätös 1057/1993, `https://www.virkapukuhistoria.fi/1990/1993-1057/`, ja paidat, `https://www.virkapukuhistoria.fi/paidat/`).
 Museon kuvia ei ole pelissä eikä repossa. Hihamerkki, laatat ja olkalaatat on piirretty itse yksinkertaistettuina.
 
-Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
+Baarien jukeboksi ja pajatso (`baaripelit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 `Pajatso.JPG` (CC BY 4.0) ja `Payazzo.jpg` (CC BY-SA 4.0, molemmat Santeri Viinamäki), `Pajatso_Forum_Marinum.JPG`,
 `NSM_Prestige_2_Jukebox.jpg` ja `NSM_Prestige_2_Jukebox_2.jpg` (public domain). Malleissa ei ole valmistajien merkkejä.
+Pajatson (`pajatso_kone.gd`) mitat, laudan jako, vaihtokone ja kilvet on katsottu museoiden esineistä Finnassa (kuvat eivät ole pelissä
+eikä repossa): Satakunnan Museo, RAY:n markan pajatso 1982 (`satakunnanmuseo.27414DEC-EC4F-45BE-93A4-C58C8DD0425A`), Helsingin
+kaupunginmuseo 1976 (`hkm.E611FCC0-23DC-442B-A657-11A8064CF7EE`) ja Lappeenrannan museot n. 1960 (`lmm.25287`). Kilpien tekstit on
+kirjoitettu itse, ja äänet on laskettu koodissa.
 
 Muut päähineet (`lakit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): pipot
 `2018-01-01_(215)_Bobble_hat.jpg`, `Beanie_1.jpg`, `2016-10-22_Addison_Russell_Cubs_knit_hat_tuque.jpg` ja `2_st_röda_toppluvor,_A-B._A_-_Nordiska_museet_-_NM.0026010A_(1).jpg`,

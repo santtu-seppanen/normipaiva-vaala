@@ -2577,19 +2577,24 @@ func _huutelijat(kohta: Vector3, sisalla: bool) -> Array:
 				out.append({"nimi": "Santtu", "paikka": mokki_int.to_global(mokki_int.SANTTU_DOOR + Vector3(0, 1.6, 0)), "mista": "pihalta"})
 		elif mokki.santtu != null and mokki.santtu.is_visible_in_tree() and mokki.santtu.global_position.distance_to(kohta) < HUUTO_KUULUU:
 			out.append({"nimi": "Santtu", "paikka": mokki.santtu.global_position + Vector3(0, 1.5, 0), "mista": "pihalta"})
-	var muut: Array = []
-	for n: Node in get_tree().get_nodes_in_group("hahmot"):
-		var h := n as Node3D
-		if h == null or h in santut or h.has_meta("player_body") or not h.is_visible_in_tree():
-			continue
-		var d := h.global_position.distance_to(kohta)
-		if d < HUUTO_KUULUU:
-			muut.append([d, h])
-	muut.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	for m: Array in muut.slice(0, 3 - out.size()):
+	for m: Array in _lahella_olevat(kohta, HUUTO_KUULUU, santut).slice(0, 3 - out.size()):
 		var h: Node3D = m[1]
 		out.append({"nimi": str(h.get_meta("nimi", "Joku")), "paikka": h.global_position + Vector3(0, 1.5, 0),
 			"mista": "oven takaa" if float(m[0]) < 6.0 else "pihalta"})
+	return out
+
+
+## Näkyvät hahmot (Looks.make lisää ryhmään "hahmot") enintään raja metrin päässä, lähin ensin: [[etäisyys, hahmo], ...].
+func _lahella_olevat(kohta: Vector3, raja: float, ilman: Array) -> Array:
+	var out: Array = []
+	for n: Node in get_tree().get_nodes_in_group("hahmot"):
+		var h := n as Node3D
+		if h == null or h in ilman or h.has_meta("player_body") or not h.is_visible_in_tree():
+			continue
+		var d := h.global_position.distance_to(kohta)
+		if d < raja:
+			out.append([d, h])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return out
 
 
@@ -7894,30 +7899,14 @@ func _on_kbaari_acted(kind: String) -> void:
 			if _kabinetti_day == day:
 				_start_kabinetti()
 		"pajatso":
-			var g := PajatsoGame.new()
-			g.pot = _pajatso_pot
-			tilat.first("pajatso", 0.1)
-			kbaari_int.busy = true
-			kbaari_int.walker.controls_enabled = false
-			_hud.visible = false
-			g.drunk = _hand_shake()
-			g.money = money
-			g.finished.connect(func(m: float, pot: int) -> void:
-				_pajatso_pot = pot
-				kbaari_int.busy = false
-				kbaari_int.walker.controls_enabled = true
-				kbaari_int.block_interact()
-				_hud.visible = true
-				var net := m - money
-				money = m  # ei ansio: uhkapeli (pajatson kassa)
-				_gamble_result("Pajatso", net)
-				if g.caught:  # kolmas tilt: baarimikko heittää ulos
-					kbaari_int.bartender_say("Ei potkita pajatsoa! Ulos!")
-					maine = clampf(maine - 4.0, 0.0, 100.0)
-					tilat.first("baarista_ulos", 0.3)
-					_on_kbaari_exited()
-					_show_message("Kolmas tilt: sinut heitettiin ulos kadulle.", 3.0))
-			add_child(g)
+			_pajatso_koneella(kbaari_int, kbaari_int.bartender, "Baarimikko", func(syy: String) -> void:
+				# Kiinni jäi: baarimikko heittää ulos.
+				var tilt := syy == "tilt"
+				kbaari_int.bartender_say("Ei potkita pajatsoa! Ulos!" if tilt else "Siima pajatsossa! Ulos!")
+				maine = clampf(maine - (4.0 if tilt else 6.0), 0.0, 100.0)
+				tilat.first("baarista_ulos", 0.3)
+				_on_kbaari_exited()
+				_show_message("%s: sinut heitettiin ulos kadulle." % ("Kolmas tilt" if tilt else "Siima pajatsossa"), 3.0))
 
 
 ## Titty Twisterin amatööri-ilta (tanko_game.gd): kerran illassa lavalle, esitys vie 20 min. Juomarahat esityksestä,
@@ -15117,19 +15106,46 @@ func _siitari_game_end(what: String, money_after: float) -> void:
 
 
 func _start_pajatso() -> void:
+	_pajatso_koneella(siitari_int, siitari_int._bartender, "Isäntä", _pajatso_caught)
+
+
+## Pajatso baarin omassa koneessa (pajatso_game.gd): sama peli Siitarissa ja Kajaanin baareissa. sisa = interiööri (pajatso, walker,
+## busy), isanta vahtii siimaa ja lähellä olevat huutelevat. kiinni(syy) kutsutaan, jos pelaaja heitetään ulos ("tilt" tai "siima").
+var _pajatso_peli: Node3D
+func _pajatso_koneella(sisa: Node3D, isanta: Node3D, isannan_nimi: String, kiinni: Callable) -> void:
 	var g := PajatsoGame.new()
+	g.kone = sisa.pajatso.get_meta("kone")
 	g.pot = _pajatso_pot
+	g.money = money
+	g.drunk = _hand_shake()
 	g.siima = (has_virveli or has_onki) and _siima_day != day
+	g.isanta = {"nimi": isannan_nimi, "solmu": isanta}
+	for m: Array in _lahella_olevat(sisa.pajatso.global_position, 9.0, [isanta]).slice(0, 4):
+		g.huutelijat.append({"nimi": str((m[1] as Node3D).get_meta("nimi", "Kanta-asiakas")), "paikka": (m[1] as Node3D).global_position + Vector3(0, 1.5, 0), "mista": ""})
 	tilat.first("pajatso", 0.1)
-	g.finished.connect(func(m: float, pot: int) -> void:
-		_pajatso_pot = pot
+	sisa.busy = true
+	sisa.walker.controls_enabled = false
+	sisa.walker.visible = false
+	_hud.visible = false
+	g.finished.connect(func() -> void:
+		_pajatso_peli = null
+		_pajatso_pot = g.pot
 		if g.siima_used:
 			_siima_day = day
 			tilat.first("pajatso_siima", 0.2)
-		_siitari_game_end("Pajatso", m)
+		sisa.walker.visible = true
+		sisa.walker.activate()
+		sisa.walker.controls_enabled = true
+		sisa.busy = false
+		sisa.block_interact()
+		_hud.visible = true
+		var net: float = g.money - money
+		money = g.money  # ei ansio: uhkapeli (pajatson kassa)
+		_gamble_result("Pajatso", net)
 		if g.caught:
-			_pajatso_caught(g.caught_reason))
-	_siitari_game(g)
+			kiinni.call(g.caught_reason))
+	_pajatso_peli = g
+	sisa.pajatso.add_child(g)
 
 
 ## Siimasta kiinni tai kolmas tilt: isäntä heittää ulos (kuten omista juomista), maine laskee.
@@ -22417,6 +22433,8 @@ func _minigame_open() -> bool:
 	var pk = rikos_osa("porukka")  # porukan helikopterikisa on Keskimmäisen laiturin lapsi
 	if pk != null and pk.heli_peli != null and is_instance_valid(pk.heli_peli):
 		return true
+	if _pajatso_peli != null and is_instance_valid(_pajatso_peli):  # baarin koneen lapsi
+		return true
 	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
 		return true
 	for c in get_children():
@@ -23402,25 +23420,9 @@ func _maybe_screenshot() -> void:
 			cam.look_at_from_position(player.global_position + Vector3(3.2, 1.1, 0.1), player.global_position + Vector3(0, 0.9, 0), Vector3.UP)
 			cam.current = true
 			player.speed = 3.0
-		"pajatsokuva":
-			# Pajatson asettelu (vihjepalkki ei saa peittää tarjotinta): kuva alkutilasta ja kolikon ollessa matkalla.
-			_note.visible = false
-			var pg2 := PajatsoGame.new()
-			pg2.money = 20.0
-			add_child(pg2)
-			await get_tree().create_timer(1.0).timeout
-			if DisplayServer.get_name() != "headless":
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_a_alku.png"))
-			pg2._tray = 7
-			pg2._launch(0.6)
-			await get_tree().create_timer(0.5).timeout
-			if DisplayServer.get_name() != "headless":
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_b_kolikko.png"))
-			get_tree().quit()
 		"pajatso":
-			# Pajatso RAY:n 50 pennin pajatson tapaan: Siitarissa kone 1280x720-ikkunassa, kolikko pidikkeessä ja
-			# voimamittari, renkaan lyönti ja lento; voimien jakauma raoille (simuloitu); seiska ja varanto;
-			# siimahuijaus (solmu, nykäisyt, leikkuri tai kiinni) ja ulosheitto. Tallennus palautetaan.
+			# Pajatso baarien omissa koneissa (pajatso_game.gd): Siitarissa peli, voitto, siima isännän vahtiessa ja ulosheitto,
+			# sitten Domino ja Kympin paikka. Itse pelin kokeet: tools/testit/pajatso_kuvat.tscn. Tallennus palautetaan.
 			var saved_p := FileAccess.get_file_as_bytes(SAVE_PATH)
 			clock_min = 20.0 * 60.0
 			_start_mopo()
@@ -23430,143 +23432,112 @@ func _maybe_screenshot() -> void:
 				await get_tree().physics_frame
 			mopo_trip.stop()
 			_on_mopo_arrived()
-			money = 30.0
+			money = 33.0
 			has_virveli = true
 			_siima_day = -1
-			var snap := func(name: String, frames := 6) -> void:
-				for i in frames:
+			var snap := func(nimi: String) -> void:
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", nimi))
+			var odota := func(ehto: Callable, raja: float, mika: String) -> void:
+				var kulunut := 0.0  # pelin aika: videon tallennus on oikeaa aikaa hitaampi
+				while not ehto.call():
+					if kulunut > raja:
+						print("TESTI VIKA pajatso: %s" % mika)
+						return
 					await get_tree().process_frame
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
+					kulunut += get_process_delta_time()
+			var tarkista := func(ok: bool, mika: String) -> void:
+				print(("PJ OK " if ok else "TESTI VIKA pajatso: ") + mika)
 			siitari_int.walker.position = siitari_int.spots.pajatso[0]
+			await get_tree().create_timer(1.0).timeout
+			await snap.call("_sali.png")
 			_on_siitari_acted("pajatso")
-			var pg: Node = get_children().filter(func(c): return c is PajatsoGame).front()
-			print("PJ ikkuna %s, skaala %.2f, siima %s, kolikoita %d" % [get_viewport().get_visible_rect().size, pg._scale, pg.siima,
-				pg.coins])
+			var pg: Node3D = _pajatso_peli
+			tarkista.call(pg != null and _minigame_open() and not siitari_int.walker.visible, "peli auki koneella, oma hahmo piilossa")
+			print("PJ huutelijat %s, isäntä %s, siima %s, kolikoita %d" % [pg.huutelijat.map(func(h: Dictionary) -> String: return h.nimi), pg.isanta.nimi, pg.siima, pg.coins])
+			tarkista.call(not pg.huutelijat.is_empty() and pg.siima and pg.coins == 3, "huutelijat, siima ja markan kolikot")
+			pg.testi_alas = 0
+			await get_tree().create_timer(1.0).timeout
 			await snap.call("_alku.png")
-			# Vaihtokone: 2 mk -> kaksi markan kolikkoa kuppiin; syöttö kiinnikkeen raosta pidikkeeseen.
-			pg._change()
-			await snap.call("_vaihto.png", 8)
-			var tc := Time.get_ticks_msec()
-			while pg._cup_coins < 2 and Time.get_ticks_msec() - tc < 4000:
-				await get_tree().process_frame
-			print("PJ vaihto: kolikoita %d, kupissa %d, rahaa %.0f" % [pg.coins, pg._cup_coins, pg.money])
-			pg._insert()
-			await snap.call("_syotto.png", 3)
-			tc = Time.get_ticks_msec()
-			while pg._coin_state == "insert" and Time.get_ticks_msec() - tc < 3000:
-				await get_tree().process_frame
-			print("PJ syöttö: tila %s, kolikoita %d, kupissa %d, rahaa %.0f" % [pg._coin_state, pg.coins, pg._cup_coins, pg.money])
-			# Lyönti kyljen lenkistä: E pohjassa kerää sormeen voimaa, välilyönti peukalotueksi, irrotus napauttaa.
-			# (Xvfb-ajossa näppäinsimulaatio ei mene peliin: jännitystila asetetaan suoraan ja kuvataan pysäytettynä.)
-			pg._insert()
-			await get_tree().process_frame
-			pg.set_process(false)
-			pg._coin_state = "ready"
-			pg._cp = pg.LAUNCH
-			pg._armed = true
-			pg._drawing = true
-			pg._thumb = true
-			pg._tension = 0.55
-			pg._power = 0.55
-			pg._root.queue_redraw()
-			await snap.call("_valmis.png", 4)
-			pg.set_process(true)
-			pg._flick()
-			print("PJ napautus: tila %s, tekniikat %s" % [pg._coin_state, pg._techs])
-			await snap.call("_lyonti.png", 2)
-			await snap.call("_lentaa.png", 14)
-			# Voimien jakauma: 25 lyöntiä kullakin voimalla 0..1 (fysiikka askelittain, ei piirtoa).
-			var rows := []
-			for pi_ in 11:
-				var hits := {}
-				for k in 25:
-					pg._launch(pi_ / 10.0)
-					var guard := 0
-					while pg._coin_state != "" and guard < 4000:
-						pg._coin_step(1.0 / 240.0)
-						guard += 1
-					var key: String = ("r%s" % pg.PRIZES[pg._hit_cup]) if pg._hit_t > 1.19 else "ohi"
-					hits[key] = hits.get(key, 0) + 1
-					pg._hit_t = 0.0
-					pg._hit_cup = -1
-				rows.append("%.1f: %s" % [pi_ / 10.0, hits])
-			print("PJ jakauma\n  " + "\n  ".join(rows))
-			pg._payout.clear()
-			pg._tray = 0
-			# Seiska ja varanto.
-			pg.pot = 80
-			pg._pending.fill(0)  # jakaumasimulaation avaamat portit pois
+			pg._action()
+			await odota.call(func() -> bool: return pg._insert_t > 0.55, 5.0, "syöttö ei edennyt")
+			await snap.call("_syotto.png")
+			await odota.call(func() -> bool: return pg._coin_state == "ready", 5.0, "kolikko ei tullut lyöntipaikalle")
+			await get_tree().create_timer(0.3).timeout
+			pg.testi_alas = 1
+			await odota.call(func() -> bool: return pg._tension > 0.5, 5.0, "sormi ei jännity")
+			await snap.call("_lyonti.png")
+			pg.testi_alas = 0
+			await odota.call(func() -> bool: return pg._coin_state == "", 15.0, "kolikko ei pudonnut perille")
 			pg._cup(4)
-			print("PJ seiska: portti auki %d, putki %d" % [pg._pending[4], pg.tubes[4]])
-			await snap.call("_seiska_auki.png", 6)
+			await get_tree().create_timer(1.4).timeout
+			await snap.call("_voitto.png")
+			var ennen: float = pg.money
 			pg._collect()
-			print("PJ maksuvipu: varanto %d, matkalla %d, putki %d" % [pg.pot, pg._payout.size(), pg.tubes[4]])
-			pg.tubes[2] = 0
-			pg._cup(1)
-			pg.tubes[1] = 0
-			pg._collect()
-			print("PJ tyhjä putki: matkalla %d, '%s'" % [pg._payout.size(), pg._tip.text])
-			await snap.call("_seiska.png", 12)
-			await snap.call("_seiska_kouru.png", 60)
-			# Tönäisy lennon aikana: jousi vaimenee tai tilt (kolmas heittäisi ulos; tässä kaksi).
-			seed(7)
-			var tl := []
-			for k in 6:
-				if pg._tilts >= 2:
-					break
-				pg._launch(0.6)
-				pg._nudge()
-				tl.append("tönäisy %d: tilt %d, vaimennus %.2f, tila '%s'" % [k + 1, pg._tilts, pg._nudge_t, pg._coin_state])
-				var guard := 0
-				while pg._coin_state != "" and guard < 2000:
-					pg._coin_step(1.0 / 240.0)
-					guard += 1
-			print("PJ " + "\n   ".join(tl))
-			await snap.call("_tilt.png", 4)
-			# Siimahuijaus: solmu, siimakolikko rakoon, nykäisyt kunnes leikkuri tai kiinni.
-			pg._hit_t = 0.0
+			await get_tree().create_timer(0.7).timeout
+			await snap.call("_maksu.png")
+			await odota.call(func() -> bool: return pg._lever_t < 0.0 and pg._kouru.matkalla() == 0, 8.0, "voitto ei tullut kouruun")
+			tarkista.call(pg.money >= ennen + 12.0, "voitto kourussa (%s -> %s)" % [ennen, pg.money])
 			pg._siima_key()
-			print("PJ siima: solmittu %s, käytetty %s" % [pg._tied, pg.siima_used])
-			pg._insert()
-			await snap.call("_siima.png", 2)
-			pg._coin_state = ""
-			pg.pot = 25
 			pg._cup(2)
-			print("PJ siimakolikko raossa %d, potti %d" % [pg._yank_cup, pg.pot])
-			await snap.call("_siima_raossa.png", 20)
-			seed(4)
-			var log := []
-			for k in 8:
-				if pg._yank_cup < 0 or pg.caught:
+			pg._katsoo = true
+			pg._katse_t = 9.0
+			pg._vapaa = Vector2(1.35, 0.0)
+			pg._vapaa_t = 3.0
+			await get_tree().create_timer(1.6).timeout
+			await snap.call("_isanta_katsoo.png")
+			for k in 40:
+				if pg.caught:
 					break
-				var before: int = pg.pot
+				pg._yank_cup = 2
+				pg._tied = true
+				pg._coin_state = ""
 				pg._yank()
-				var guard := 0
-				while pg._coin_state != "" and guard < 2000:
-					pg._coin_step(1.0 / 240.0)
-					guard += 1
-				log.append("nykäisy %d: raossa %d, solmu %s, kiinni %s, potti %d -> %d" % [k + 1, pg._yank_cup, pg._tied, pg.caught, before, pg.pot])
-			print("PJ " + "\n   ".join(log))
-			# Kiinni jääminen: pakotetaan ja katsotaan ulosheitto.
-			pg._tied = true
-			pg._yank_cup = 2
-			pg._yanks = 50
-			pg._yank()
-			await snap.call("_kiinni.png", 10)
-			var tk := Time.get_ticks_msec()
-			while is_instance_valid(pg) and Time.get_ticks_msec() - tk < 4000:
+			tarkista.call(pg.caught and pg.caught_reason == "siima", "nykäisy isännän katsoessa: kiinni")
+			await get_tree().create_timer(1.6).timeout
+			await snap.call("_kiinni.png")
+			await odota.call(func() -> bool: return _pajatso_peli == null, 6.0, "peli ei loppunut")
+			tarkista.call(_siima_day == day and siitari_int.walker.visible and not _minigame_open(), "siimapäivä kirjattu ja oma hahmo takaisin")
+			await odota.call(func() -> bool: return state != "in_siitari", 6.0, "isäntä ei heittänyt ulos")
+			print("PJ ulos: tila %s, rahaa %s, varanto %d, viesti '%s'" % [state, money, _pajatso_pot, _msg.text])
+			# Kajaanin baarit: sama peli niiden koneilla.
+			var tw := 0
+			while (cutscene.busy or not state in ["ulkona", "mopo"]) and tw < 300:
 				await get_tree().process_frame
-			print("PJ kiinni: peli loppu %s, siimapäivä %s, maine %.0f, tila %s" % [not is_instance_valid(pg), _siima_day == day, maine, state])
-			for i in 200:
+				tw += 1
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_kajaani()
+			for i in 30:
 				await get_tree().process_frame
-				if state != "in_siitari":
-					break
-			print("PJ ulos: tila %s, viesti '%s'" % [state, _msg.text])
+			for bk: String in ["domino", "kympin_paikka"]:
+				kajaani.enter_at(kajaani.spots[bk][0], 0.0)
+				_on_kajaani_acted(bk)
+				await get_tree().create_timer(1.0).timeout
+				tarkista.call(state == "in_kbaari" and kbaari_int.kind == bk, "baarissa %s" % bk)
+				kbaari_int.walker.position = kbaari_int.spots.pajatso[0]
+				await get_tree().create_timer(0.8).timeout
+				await snap.call("_%s_sali.png" % bk)
+				_on_kbaari_acted("pajatso")
+				pg = _pajatso_peli
+				pg.testi_alas = 0
+				var raha0: float = money
+				await get_tree().create_timer(1.0).timeout
+				await snap.call("_%s_alku.png" % bk)
+				pg._coin_state = "ready"
+				pg.money -= 1.0
+				await get_tree().create_timer(0.9).timeout
+				await snap.call("_%s_lyonti.png" % bk)
+				print("PJ %s huutelijat %s, siima %s" % [bk, pg.huutelijat.map(func(h: Dictionary) -> String: return h.nimi), pg.siima])
+				pg._quit()
+				await get_tree().process_frame
+				tarkista.call(_pajatso_peli == null and is_equal_approx(money, raha0) and kbaari_int.walker.visible and not kbaari_int.busy, "%s: lopetus, lyömätön kolikko takaisin" % bk)
+				_on_kbaari_exited()
+				await get_tree().create_timer(0.5).timeout
 			FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_p)
 			get_tree().quit()
 		"siitaripelit":
 			# Pajatso ja hedelmäpeli Siitarissa: _sali (seurue koneella), _vapaa (vuoro saatu), pajatson tilat
-			# (_p_veto, _p_kaari, _p_putoaa, _p_kuppi) ja hedelmäpelin tilat (_h_pyorii, _h_voitto, _h_tupla, _h_lukko).
+			# (_p_kuppi, _p_maksu) ja hedelmäpelin tilat (_h_pyorii, _h_voitto, _h_tupla, _h_lukko).
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			clock_min = 20.0 * 60.0
 			_start_mopo()
@@ -23627,28 +23598,12 @@ func _maybe_screenshot() -> void:
 			await snap.call("_vapaa.png", 30)
 			# Pajatso.
 			_on_siitari_acted("pajatso")
-			var pg: Node = get_children().filter(func(c): return c is PajatsoGame).front()
-			pg._insert()
-			await snap.call("_p_veto.png", 3)
-			pg._launch(0.45)
-			await snap.call("_p_lentaa.png", 10)
-			# Tehdään sata laukausta eri voimilla ja tulostetaan, mihin ne päätyvät.
-			var hits := {}
-			for k in 60:
-				pg._launch(k / 59.0)
-				var guard := 0
-				while pg._coin_state != "" and guard < 4000:
-					pg._coin_step(1.0 / 240.0)
-					guard += 1
-				var key := "kuppi%d" % pg._hit_cup if pg._hit_t > 1.19 else "ohi"
-				hits[key] = hits.get(key, 0) + 1
-				pg._hit_t = 0.0
-				pg._hit_cup = -1
-			print("PAJATSO laukaukset: %s, potti %d" % [hits, pg.pot])
+			var pg: Node3D = _pajatso_peli
 			pg.pot = 14
 			pg._cup(2)
-			pg._collect()
 			await snap.call("_p_kuppi.png", 25)
+			pg._collect()
+			await snap.call("_p_maksu.png", 40)
 			pg._finish()
 			print("PAJATSO rahat %s, potti %d" % [money, _pajatso_pot])
 			await snap.call("_jalkeen.png", 5)

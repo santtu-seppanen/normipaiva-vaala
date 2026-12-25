@@ -11,6 +11,7 @@ extends Node3D
 ## seinää vasten). Sisään vain hotellin omasta ovesta (main.gd "hotelli"), baarista ei ole käyntiä hotelliin.
 
 const B := preload("res://scripts/build.gd")
+const Baaripelit := preload("res://scripts/baaripelit.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
@@ -99,6 +100,7 @@ var bar_closed := false  # aukioloajat (main.gd): hotellin puolelta ei pääse k
 var _enter_frame := -1
 
 var _bartender: Node3D
+var pajatso: Node3D  # kone, jonka lapseksi pajatso_game.gd lisätään (main.gd)
 var _sinikka: Node3D
 var _seurue: Array[Node3D] = []
 var _singer: Node3D
@@ -510,6 +512,7 @@ func _build_room() -> void:
 	S.huone(self, SISA, WALL_H, K.lattia(6, Color(0.47, 0.29, 0.16), Color(0.35, 0.2, 0.11), 0.16), seina, {
 		"vasen": [[SISA.y - 3.3, SISA.y - 1.7, 1.1, 2.3], [SISA.y - 0.3, SISA.y + 1.3, 1.1, 2.3]],
 		"oikea": [[SISA.y + 2.65, SISA.y + 4.15, 0.0, 2.2]]}, puu.darkened(0.25))
+	S.katto(self, SISA, Vector3(0, WALL_H, 0), Color(0.62, 0.55, 0.45))  # näkyy vain alhaalta (pajatson ja muiden lähikuvien kamerat)
 	for q: Array in [[Vector2(-SISA.x, -SISA.y), Vector2(SISA.x, -SISA.y)], [Vector2(SISA.x, -SISA.y), Vector2(SISA.x, SISA.y)], [Vector2(-SISA.x, SISA.y), Vector2(-SISA.x, -SISA.y)]]:
 		S.lista(self, q[0], q[1], 1.13, 0.06, 0.03, puu.lightened(0.05), [[SISA.y + 2.55, SISA.y + 4.25]] if q[0].x > 0.0 else ([[SISA.y - 1.42, SISA.y + 0.42], [SISA.y + 1.58, SISA.y + 3.42]] if q[1].x < 0.0 else []))
 		S.lista(self, q[0], q[1], WALL_H - 0.07, 0.07, 0.04, puu)
@@ -624,67 +627,11 @@ func _build_bar() -> void:
 	S.aseta(self, Ravintola.alakaappi(2.0, 0.9, 0.6, true, puu), Vector3(-6.85, 0, -SISA.y))
 	S.aseta(self, Ravintola.alakaappi(5.6, 0.9, 0.34, false, puu), Vector3(-3.0, 0, -SISA.y))
 	# Pajatso ja jukeboksi oven puolella.
-	_build_pajatso(Vector3(6.6, 0, -5.0))
+	pajatso = Baaripelit.pajatso(self)
+	Kyltit.skaalaa(pajatso.get_node("Kyltti"), 0.78)
+	pajatso.position = Vector3(6.6, 0, -SISA.y)  # selkä seinässä, etupuoli saliin
 	_build_hedelmapeli(Vector3(1.4, 0, -5.0))
 	_build_jukeboksi(Vector3(4.6, 0, -5.0))
-
-
-## Pajatso minipelin koneen mukaan (pajatso_game.gd, RAY 1966): tiikkikaappi jalustalla, lasin takana tummanpunainen lauta,
-## harmaa nauha yhdeksällä raolla, kolikkoputket, voittokouru ja kyljessä laukaisin.
-func _build_pajatso(at: Vector3) -> void:
-	var n := Node3D.new()
-	n.position = at
-	add_child(n)
-	var body := StaticBody3D.new()
-	n.add_child(body)
-	body.add_child(B.box_shape(Vector3(0.84, 1.75, 0.6), Vector3(0, 0.875, 0)))
-	var tiikki := Color(0.5, 0.29, 0.14)
-	var metalli := Color(0.74, 0.75, 0.77)
-	B.mesh(n, B.boxm(Vector3(0.7, 0.06, 0.46)), Vector3(0, 0.03, 0), Color(0.09, 0.07, 0.06))
-	B.mesh(n, B.boxm(Vector3(0.74, 0.64, 0.5)), Vector3(0, 0.38, 0), tiikki.darkened(0.35))  # jalusta: kassan luukku ja lukko
-	B.mesh(n, B.boxm(Vector3(0.56, 0.44, 0.012)), Vector3(0, 0.38, 0.254), tiikki.darkened(0.2))
-	B.mesh(n, B.cyl(0.018, 0.018, 0.012, 16), Vector3(0.22, 0.42, 0.264), metalli, Vector3(90, 0, 0))
-	B.mesh(n, B.boxm(Vector3(0.84, 1.02, 0.4)), Vector3(0, 1.21, 0.02), tiikki.darkened(0.12))
-	# Kehys lasin ympärillä: oikea reuna leveämpi (vaihtokone).
-	var etu := 0.235
-	for q: Array in [[Vector3(0.84, 0.09, 0.05), Vector3(0, 1.675, etu)], [Vector3(0.84, 0.15, 0.05), Vector3(0, 0.775, etu)],
-			[Vector3(0.07, 0.76, 0.05), Vector3(-0.385, 1.24, etu)], [Vector3(0.12, 0.76, 0.05), Vector3(0.36, 1.24, etu)]]:
-		B.mesh(n, B.boxm(q[0]), q[1], tiikki)
-	var x0 := -0.35
-	var lev := 0.65
-	B.mesh(n, B.boxm(Vector3(lev, 0.76, 0.01)), Vector3(x0 + lev * 0.5, 1.24, 0.222), Color(0.36, 0.06, 0.08))
-	B.mesh(n, B.boxm(Vector3(lev, 0.075, 0.012)), Vector3(x0 + lev * 0.5, 1.3, 0.226), Color(0.6, 0.6, 0.58))  # rakonauha
-	for i in 9:
-		var x := x0 + lev * (0.067 + i * 0.1083)
-		B.mesh(n, B.boxm(Vector3(0.02, 0.05, 0.006)), Vector3(x, 1.3, 0.232), Color(0.05, 0.04, 0.04))
-		var korkea := 0.07 + 0.035 * ((i * 5) % 7)  # kolikkoputki ja varanto
-		B.mesh(n, B.boxm(Vector3(0.03, 0.3, 0.006)), Vector3(x, 1.06, 0.229), Color(0.2, 0.05, 0.06))
-		B.mesh(n, B.boxm(Vector3(0.024, korkea, 0.006)), Vector3(x, 0.915 + korkea * 0.5, 0.234), Color(0.82, 0.82, 0.8))
-		B.mesh(n, B.sphere(0.006, 8), Vector3(x - 0.016, 1.352, 0.234), metalli)
-		B.mesh(n, B.sphere(0.006, 8), Vector3(x + 0.016, 1.352, 0.234), metalli)
-	var seiska := B.sign_plate(n, "7:00", Color(0.95, 0.86, 0.5), Color(0.5, 0.06, 0.08), 0.06, 40, Color(0.7, 0.5, 0.2), "naytto", {"ruuvit": 0.0, "kuluma": 0.1})
-	Kyltit.skaalaa(seiska, 0.3)
-	seiska.position = Vector3(x0 + lev * 0.5, 1.48, 0.232)
-	var lasi := B.mesh(n, B.boxm(Vector3(lev, 0.76, 0.004)), Vector3(x0 + lev * 0.5, 1.24, 0.25), Color.WHITE)
-	var lm := StandardMaterial3D.new()
-	lm.albedo_color = Color(0.85, 0.92, 0.95, 0.1)
-	lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	lm.roughness = 0.05
-	lasi.material_override = lm
-	lasi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Vaihtokone, kolikkoaukko, voittokouru, maksuvipu ja laukaisin.
-	B.mesh(n, B.boxm(Vector3(0.085, 0.2, 0.03)), Vector3(0.36, 1.36, 0.27), metalli)
-	B.mesh(n, B.boxm(Vector3(0.012, 0.04, 0.01)), Vector3(0.36, 1.41, 0.288), Color(0.05, 0.05, 0.05))
-	B.mesh(n, B.cyl(0.012, 0.012, 0.07, 10), Vector3(0.36, 1.31, 0.3), metalli.darkened(0.3), Vector3(0, 0, 60))
-	B.mesh(n, B.boxm(Vector3(0.06, 0.03, 0.04)), Vector3(0.27, 1.68, 0.265), metalli)
-	B.mesh(n, B.boxm(Vector3(0.4, 0.07, 0.02)), Vector3(-0.05, 0.775, 0.262), Color(0.08, 0.07, 0.07))
-	B.mesh(n, B.boxm(Vector3(0.44, 0.025, 0.09)), Vector3(-0.05, 0.735, 0.295), metalli)
-	B.mesh(n, B.cyl(0.014, 0.014, 0.12, 10), Vector3(0.3, 0.79, 0.31), metalli, Vector3(90, 0, 0))
-	B.mesh(n, B.sphere(0.026, 14), Vector3(0.3, 0.79, 0.375), Color(0.08, 0.08, 0.09))
-	B.mesh(n, B.cyl(0.022, 0.022, 0.05, 16), Vector3(0.435, 1.3, 0.14), metalli, Vector3(0, 0, 90))
-	var ps := B.sign_plate(n, "PAJATSO", Color(0.12, 0.1, 0.3), Color(1.0, 0.82, 0.15), 0.14, 40, Color(0.95, 0.8, 0.3), "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0})
-	Kyltit.skaalaa(ps, 0.7)
-	ps.position = Vector3(0, 1.85, 0.2)
 
 
 ## Lohitaulu: täytetty lohi puukilvessä ja messinkilaatta.
