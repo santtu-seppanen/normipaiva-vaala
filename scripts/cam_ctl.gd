@@ -8,6 +8,7 @@ extends Node
 ## Kolmannessa persoonassa kamera palaa itsestään taakse, kun hiirtä ei liikuteta ja liikutaan.
 ## FPS:ssä pelaajan oma vartalo piilotetaan kerroksella 2.
 
+const B := preload("res://scripts/build.gd")
 const SENS := 0.0032
 const HIDE_LAYER := 2  # pelaajan oma vartalo (bitti 2)
 const RECENTER_AFTER := 1.8
@@ -106,6 +107,25 @@ func mark_own_body(node: Node) -> void:
 		node.layers = 1 << (HIDE_LAYER - 1)
 
 
+## Kameran paikka: haluttu paikka tai lähempänä, jos matkalla on seinä, puu tai katto. Katokset, lipat ja räystäät ovat
+## törmäyksettömiä, joten ne merkitään kameralle erikseen (build.gd kamerakatto): muuten kamera nousee niiden päälle, eikä
+## pelaajaa näy (V-741).
+func paikka(maailma: World3D, kohde: Vector3, want: Vector3, pois: Array[RID]) -> Vector3:
+	var tila := maailma.direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(kohde, want)
+	q.exclude = pois
+	var hit := tila.intersect_ray(q)
+	if not hit.is_empty():
+		want = hit.position + (kohde - want).normalized() * 0.3
+	q = PhysicsRayQueryParameters3D.create(kohde, want, B.KAMERAKATTO)
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	hit = tila.intersect_ray(q)
+	if not hit.is_empty():
+		want = hit.position + (kohde - want).normalized() * 0.25
+	return want
+
+
 ## Päivittää kameran. target = pelaajan juuri, eye = silmien paikka maailmassa, dist/height = 3. persoonan etäisyys.
 func update_camera(cam: Camera3D, target: Node3D, eye: Vector3, dist: float, height: float, moving: bool,
 		delta: float, snap := false, shake := Vector3.ZERO) -> void:
@@ -133,13 +153,10 @@ func update_camera(cam: Camera3D, target: Node3D, eye: Vector3, dist: float, hei
 	var look_at_pt := target.global_position + Vector3.UP * (height * 0.5)
 	var orbit := Basis(Vector3.UP, heading + yaw) * Basis(Vector3.RIGHT, pitch)
 	var want := look_at_pt + orbit * Vector3(0, height * 0.35, dist)
-	# Estä kameraa menemästä seinän tai puun sisään.
-	var q := PhysicsRayQueryParameters3D.create(look_at_pt, want)
+	var pois: Array[RID] = []
 	if target is CollisionObject3D:
-		q.exclude = [target.get_rid()]
-	var hit := target.get_world_3d().direct_space_state.intersect_ray(q)
-	if not hit.is_empty():
-		want = hit.position + (look_at_pt - want).normalized() * 0.3
+		pois.append(target.get_rid())
+	want = paikka(target.get_world_3d(), look_at_pt, want, pois)
 	if snap:
 		cam.global_position = want
 	else:
