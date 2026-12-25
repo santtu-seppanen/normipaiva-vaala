@@ -1392,7 +1392,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Temppukasetti Kajaanissa** (#103, `rikos/temput.gd`): kun nauha kiertää Vaalassa (askel 2), Kimmo kopioi sen kojulleen
     ("Se on mennyt Seinäjoellekin"), ja sen jälkeen kaksi torin mummoa Ailin pöydän vieressä tunnistaa pelaajan (kupla, kun
     ollaan alle 8 m:n päässä). Aili muistaa laiturihypyn, kun Zabukin pojat ovat nähneet nauhan. Silloin Kimmo tarjoaa
-    **Torin sankkorallin**: getaway-reitti torilta kirjastolle tarkastuspisteineen, aikaraja pituus/14,5 + 12 s, ei partiota;
+    **Torin sankkorallin**: getaway-reitti torilta Raatihuoneen ja Koskikaran kautta kirjastolle tarkastuspisteineen (seuraava rengas ja reitti sille näkyvät pienoiskartassa), aikaraja pituus/14,5 + 12 s + 3 s jokaisesta jyrkästä kulmasta, ei partiota;
     Kimmo kuvaa mopolla perästä. Valmis: Temppukasetti (Kajaani), maine +2 ja legendaarinen hetki "Paikallinen
     VHS-kuuluisuus" (`vhs_kuuluisuus`).
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.

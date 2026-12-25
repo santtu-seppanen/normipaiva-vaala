@@ -652,6 +652,7 @@ var _item_menu: PanelContainer
 ## _talk_node = hahmo, jonka luota poistuminen katkaisee keskustelun (null: ei etäisyystarkistusta).
 var _talk_box: CanvasLayer
 var _talk_prompt: Control  # puhevihje ruudun alaosassa (talk_prompt.gd)
+var _etsin_paalla := false  # kameran etsin ruudulla: muu HUD piilossa (_etsin_hud)
 var _hint_bar: Control  # toimintovihjeet näppäinhattuina (hint_bar.gd); _hint on sen lähdeteksti, itse ei näy
 var _help_bar: Control  # näppäinohjerivi vasemmassa alakulmassa (hint_bar.gd, compact)
 var _talk_who := ""
@@ -1582,6 +1583,20 @@ func _mokki_zone_clamp() -> void:
 	if vout > 0.0:
 		walker_out.velocity.x -= out.x * vout
 		walker_out.velocity.z -= out.y * vout
+		_raja_viesti()
+
+
+## Kävelyalueen raja ei ole mykkä seinä (V-743): kerrotaan, miten pääsee kauemmas. Kerran rajalle tultaessa, uudelleen vasta
+## RAJA_VIESTI_S:n päästä; toinen viesti ruudulla ei katkea.
+const RAJA_VIESTI_S := 20.0
+var _raja_viesti_ms := -100000
+
+func _raja_viesti() -> void:
+	if _msg_time > 0.0 or Time.get_ticks_msec() - _raja_viesti_ms < int(RAJA_VIESTI_S * 1000.0):
+		return
+	_raja_viesti_ms = Time.get_ticks_msec()
+	_show_message("Tästä eteenpäin on korpea monta kilometriä. Kauemmas mennään mopolla." if _mopo_auki() else
+		"Tästä eteenpäin on korpea monta kilometriä. Kauemmas mennään mopolla, ja sen avaimet on vielä Santulla.", 4.0)
 
 
 func _mwine_ready() -> bool:
@@ -3296,8 +3311,8 @@ func esc_valikko_ok() -> bool:
 		return true
 	if not state in VAPAAT_SISATILAT or cutscene.busy or _talk_box.is_open() or _item_menu.is_open():
 		return false
-	var w := _active_walker()
-	return w != null and w.controls_enabled
+	var w := _kamera_hahmo()  # Kajaanissa kävelijä tai mopo
+	return w != null and w.get("controls_enabled") == true
 
 
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
@@ -12910,7 +12925,8 @@ func _palju_logic(e: bool) -> void:
 				tilat.add("stamina", 0.2)
 
 
-## Lähin löytämätön viinakätkö (indeksi Mokki.VIINA:ssa, -1 = kaikki löydetty) ja sen paikka maailmassa.
+## Lähin löytämätön viinakätkö (indeksi Mokki.VIINA:ssa, -1 = kaikki löydetty) ja sen paikka maailmassa. Ilman mopon
+## avaimia vain kävelyalueen kätköt: kompassi ei ohjaa rajaa päin (V-743).
 func _viina_nearest() -> Array:
 	var p := player.global_position
 	var best := -1
@@ -12918,7 +12934,7 @@ func _viina_nearest() -> Array:
 	var best_d := INF
 	var pos: Array[Vector2] = Mokki.viina_positions()
 	for i in pos.size():
-		if Mokki.VIINA[i].id in viina_found:
+		if Mokki.VIINA[i].id in viina_found or (Mokki.zone_sd(Mokki.to_map2(pos[i])) > -1.0 and not _mopo_auki()):
 			continue
 		var g: Vector3 = mokki.to_global(Vector3(pos[i].x, 0, pos[i].y))
 		var d := Vector2(p.x - g.x, p.z - g.z).length()
@@ -21164,9 +21180,27 @@ func _fix_hint_keys() -> void:
 		_hint_shown = Settings.key_hint(_hint.text)
 		_hint.text = _hint_shown
 	if _hint_bar != null:
-		_hint_bar.set_text(_hint.text if _hint.visible and _hint.is_visible_in_tree() else "")
+		_hint_bar.set_text(_hint.text if _hint.visible and _hint.is_visible_in_tree() and not _etsin_paalla else "")
 	if _help_bar != null:
-		_help_bar.set_text(_help_text())
+		_help_bar.set_text(_help_text() if not _etsin_paalla else "")
+
+
+## Kuvausoton ajaksi (rikos/getaway.gd, temput.gd) etsimen alta pois muu HUD: jäljelle jäävät viestit ja puhe, ja reitillä
+## ajettaessa pienoiskartta (V-745). Näkyvyydet asetetaan joka ruutu tilan mukaan, joten piilotus on läpinäkyvyys.
+func _etsin_hud() -> void:
+	var gw: Object = rikos_osa("getaway")
+	var tp: Object = rikos_osa("temput")
+	var on: bool = gw != null and tp != null and (gw.kuvaamassa() or tp.kuvaamassa())
+	if not on and not _etsin_paalla:
+		return
+	_etsin_paalla = on
+	var jaa: Array = [_msg, _talk_box, _item_menu, _hint_bar, _help_bar]  # näppäinrivit tyhjennetään (_fix_hint_keys)
+	if on and not (gw.kartalle() + tp.kartalle()).is_empty():
+		jaa.append(_minimap)
+	for c in _hud.get_children():
+		if c is CanvasItem and c not in jaa:
+			(c as CanvasItem).modulate.a = 0.0 if on else 1.0
+	_minimap.modulate.a = 1.0 if not on or _minimap in jaa else 0.0
 
 
 func _setup_environment() -> void:
@@ -21630,7 +21664,7 @@ func _update_hud() -> void:
 	preload("res://scripts/bubble.gd").far_limit = 30.0 if _in_vaala and _minimap.vaala_on else 0.0
 	# Puhekuplat väistävät kelloa ja sen alla olevaa tilariviä (bubble.gd hud_rects, V-240).
 	var kupla_hud: Array[Rect2] = []
-	if _hud.visible and _clock_hud.visible:
+	if _hud.visible and _clock_hud.visible and not _etsin_paalla:
 		kupla_hud.append(Rect2(_clock_hud.position - Vector2(0, 6), ClockHud.SIZE + Vector2(0, 12)))
 		if _stats.visible and _stats.text != "":
 			kupla_hud.append(Rect2(_stats.position, _stats.size))
@@ -21655,6 +21689,7 @@ func _update_hud() -> void:
 		if is_instance_valid(mummot) and mummot.is_angry():
 			status.append("MUMMOT HEITTELEE KETTUKARKKEJA!")
 	_status.text = "\n".join(status)
+	_etsin_hud()
 
 	var nb: CharacterBody3D = interior.neighbor
 	_sus_box.visible = state == "in_shop" and nb != null
@@ -22693,7 +22728,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"mokki_raja", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -22704,6 +22739,7 @@ func _maybe_screenshot() -> void:
 			# kohtaaminen, löylykisa ja illat (tools/testit/porukka.gd).
 			# Vapaat pihahommat: vapaat_hommat = logiikka V1–V12 (tools/testit/vapaat_hommat.gd), vapaat_kuvat = HUD, reppu,
 			# Santun ehdotus, vihje ja laput kuvina (tools/testit/vapaat_kuvat.gd).
+			# mokki_raja = kävelyalueen rajan viesti ja kätkökompassi ilman mopon avaimia (V-743).
 			# kajaani_ovet = Kajaanin joka kohteelle pääsee kävellen kadulta (tools/testit/kajaani_ovet.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)
