@@ -31,7 +31,7 @@ const HUONEET := {
 	# 2 pöytä, 3 ikkuna ja ovi, 4 ryijy ja kello, 5 kulissin takapuoli, 6 köysirivi, 7 köydet läheltä, 8 inspisientin pöytä, 9 rekvisiittapöytä,
 	# 10 ukkospelti, 11 vasen ja 12 oikea sivunäyttämö, 13 näyttämön lattia, 14 katsomo näyttämöltä, 15 metsä katsomosta, 16 metsä läheltä,
 	# 17 esirippu, 18 vasen sivunäyttämö polulta, 19 näyttämön etureuna katsomosta, 20 kädet köydellä, 21 käsi ukkospellin kahvassa,
-	# 22 kahvipannu kädessä.
+	# 22 kahvipannu kädessä, 23 näyttämöaukon yläosa ja teatterin kyltti.
 	"teatteri": ["teatteri_game", [[Vector3(0, 2.2, 5.6), Vector3(0, 1.9, -4.5), "tupa"], [Vector3(-1.7, 1.7, -1.2), Vector3(-3.4, 1.2, -4.2), "tupa"],
 		[Vector3(1.1, 1.6, -1.1), Vector3(0.1, 0.65, -3.1), "tupa"], [Vector3(1.7, 1.7, -1.0), Vector3(3.3, 1.6, -4.7), "tupa"],
 		[Vector3(-0.6, 1.9, -1.6), Vector3(-0.6, 2.2, -4.7), "tupa"], [Vector3(-4.4, 2.2, -7.0), Vector3(1.2, 2.1, -4.8), "tupa"],
@@ -43,7 +43,8 @@ const HUONEET := {
 		[Vector3(-1.6, 1.6, -1.6), Vector3(-3.6, 1.7, -4.9), "metsa"], [Vector3(-1.6, 1.8, 3.6), Vector3(-0.4, 2.2, 0.4), "esirippu"],
 		[Vector3(-6.4, 1.7, -2.4), Vector3(-9.4, 1.1, -5.6), "tupa"], [Vector3(0.0, 0.6, 6.0), Vector3(-0.6, -0.2, 2.4), "tupa"],
 		[Vector3(7.9, 1.6, -1.9), Vector3(8.8, 1.4, -3.05), "veto"], [Vector3(-7.9, 1.1, -1.5), Vector3(-9.0, 0.85, -2.2), "ravistus"],
-		[Vector3(-6.3, 1.2, -0.7), Vector3(-6.3, 0.85, -2.2), "kanto"]]],
+		[Vector3(-6.3, 1.2, -0.7), Vector3(-6.3, 0.85, -2.2), "kanto"],
+		[Vector3(0.6, 4.6, 6.6), Vector3(0, 5.15, 1.2), "tupa"]]],
 	"jaahalli": ["jaahalli_game", []],
 	# Baari (sisämitat x, z = ±3,4, katto 2,9; palkit y > 2,74): 0–3 nurkista (jokainen seinä), 4 hyllyt ja hanat, 5 tiskin takaa,
 	# 6 vääntöpöytä läheltä, 7 pöydän jalka ja jakkarat, 8 pelikoneiden seinä, 9 katuikkuna ja tikkanurkka.
@@ -402,6 +403,20 @@ func _teatteri_lapi(g: Node3D, id: String) -> void:
 			for i in 3:
 				await get_tree().process_frame
 			tarkista.call(g._pl, "köyden %d veto %.2f" % [koysi + 1, vaihe])
+			var valit := []  # ranteen vaakaetäisyys köyden keskilinjasta: ei vielä yllä köyteen
+			for luu: String in ["hand_r", "hand_l"]:
+				var r: Vector3 = g.to_local(g._pl.to_global(g._pl.bone_position(luu)))
+				valit.append(Vector2(r.x - g.ROPE_X[koysi], r.z - (g.RAIL_Z - 0.1)).length())
+			print("OTE köysi %d vaihe %.2f: oikea ranne %.2f m, vasen %.2f m köydestä" % [koysi + 1, vaihe, valit[0], valit[1]])
+	g._s = g.station_s("ukkonen")
+	g._place_player(0.0)
+	g._busy_kind = "ukkonen"
+	g._busy = 0.6
+	g._animate(0.5)
+	for i in 3:
+		await get_tree().process_frame
+	var ranne: Vector3 = g.to_local(g._pl.to_global(g._pl.bone_position("hand_r")))
+	print("OTE ukkospelti: ranne %s, tavoite %s, väli %.2f m" % [ranne, g.SHEET + Vector3(0.12, 0.75, 0), ranne.distance_to(g.SHEET + Vector3(0.12, 0.75, 0))])
 	g._busy_kind = ""
 	g._pl.clear_ik()
 	# Juoksu takakautta: polku 0,45 metrin välein molempiin suuntiin.
