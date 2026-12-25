@@ -484,7 +484,6 @@ tien kaupat (huume, kuriiri) ja suurin osa sivutehtävistä. PA-peliä ohjattiin
 | Tunnus | Vak. | Oire | Syy tai arvaus | Toisto |
 |---|---|---|---|---|
 | V-733 | pieni | Kylttien fonteissa jokunen merkki piirtyy pienin virhein: neon (B, D, G, L, &), kasin (å), tussi (%) ja naytto (kulmittain koskettavat pisteet yhdistyvät tai irtoavat). G:n silmukassa on tumma läiskä, muut ovat muutaman pikselin reikiä. | Godotin etäisyyskenttä (`multichannel_signed_distance_field`) pyöristää ohuet silmukat ja terävät kulmat. Kentän koko 64–96 ja leveys 8 eivät auttaneet, eikä lyhyiden osien poisto (`tools/kyltti_fontit.py`), joka korjasi funkiksen, antiikvan ja lihavan. | `tools/testit/kyltit_fontit.tscn` (punainen näistä neljästä) |
-| V-734 | pieni | Kuristuspelin lappu Maken luukulla (`maken_kuristus.gd`): kirjainten rako korjattu 2026-12-25 (`Kyltit.skaalaa`), mutta lappua ei ole katsottu kuvasta. (Retkikohteiden, varuskunnan ja golfradan kyltit katsottu ja korjattu.) | Kuva puuttuu. | `maken_kuristus.gd` |
 | V-735 | pieni | Varuskunnan HEIKINHALLIn (150785231) ovi jää rinteessä maan yläpuolelle, eikä sen edessä ole portaita (nähty kylttikuvissa 2026-12-25). | Arvaus: ovi on talon pohjan tasossa, joka otetaan rinteen ylälaidasta. | `kyltit_kuvat.tscn --kartta=varuskunta --paikat --vain=heikinhalli` |
 
 ## Pelitesti 2 (kaikki sivuhommat)
