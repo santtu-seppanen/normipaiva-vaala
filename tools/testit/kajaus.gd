@@ -270,6 +270,20 @@ func run() -> void:
 	if not hp.found:
 		hp_p.stop()
 		hp_p.stream = null
+	# Mopon selässä (N144): ehto katsoi ennen vain kävelijää.
+	main.kajaani._mopo_on()
+	await _frames(6)
+	_ok(main.kajaani.riding and main.esc_valikko_ok(), "Esc sallittu Kajaanissa mopon selässä")
+	get_viewport().push_input(esc)
+	await _frames(4)
+	_ok(main.menu.visible and main.menu._mode == "pause" and get_tree().paused, "Esc avasi taukovalikon mopon selässä")
+	await _snap("mopo_esc")
+	get_viewport().push_input(esc)
+	await _frames(4)
+	_ok(not main.menu.visible and not get_tree().paused and main.kajaani.riding and main.kajaani.mopo.controls_enabled,
+		"toinen Esc sulki valikon, ajo jatkuu")
+	main.kajaani._mopo_off()
+	await _frames(6)
 	# Sama Kajaanin sisätilassa (pääkirjasto, auki 10–20).
 	main.clock_min = 12.0 * 60.0
 	main._enter_kirjasto()

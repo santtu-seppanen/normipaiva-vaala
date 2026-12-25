@@ -736,6 +736,22 @@ func testi(arg: String) -> void:
 	if _lahella != id:
 		_vika("airuen puhevihje ei auennut (%s)" % id)
 	_lahella = id
+	if id == "neittava":  # mopo airuen vieressä (V-697): F nousee selkään ja pois, vaikka puhevihje on esillä
+		var mp: CharacterBody3D = game.mopo_trip.mopo
+		mp.visible = true
+		mp.global_position = edessa + airut.global_basis.x.normalized() * 1.3
+		for selassa: bool in [true, false]:
+			await _tf(5)
+			Input.action_press("mount")
+			await _tf(1)
+			Input.action_release("mount")
+			await _tf(5)
+			print("TURNAJAISET mopo airuen vieressä: %s, vihje '%s'" % ["selässä" if game.player == mp else "jalan", game._hint.text])
+			if (game.player == mp) != selassa:
+				_vika("F airuen vieressä: %s" % ("mopon selkään ei päässyt" if selassa else "mopon selästä ei päässyt"))
+		game.walker_out.global_position = edessa
+		mp.global_position = edessa + airut.global_basis.x.normalized() * 6.0
+		await _tf(5)
 	var opt: Dictionary = {}
 	for o: Dictionary in game._talk_options("airut"):
 		if o.id == "turnajaiset_aja":

@@ -11,6 +11,7 @@ extends Node3D
 ## seinää vasten). Sisään vain hotellin omasta ovesta (main.gd "hotelli"), baarista ei ole käyntiä hotelliin.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -28,7 +29,7 @@ const STAGE := Rect2(-8.0, 1.2, 3.6, 4.3)  # karaokelava vasemmassa etunurkassa
 const DANCE := Vector3(-2.6, 0, 3.2)       # tanssilattian keskikohta lavan edessä
 ## Toimintopisteet: id -> [paikka, vihje]. Sinikan paikka päivittyy (tanssilattialla eri kohdassa).
 var spot := ""  # lähin toimintopiste (main.gd näyttää puhuttaville puhevihjeen)
-## Lauantaina pajatsolla Kajaanin jätkät (main.gd asettaa ennen enter-kutsua): pelaavat, kiroilevat ja haastavat
+## Lauantaina pajatsolla Utajärviset (main.gd asettaa ennen enter-kutsua): pelaavat, kiroilevat ja haastavat
 ## riitaa; pajatsolla E avaa riidan (main.gd), tappelu Siitarin pihalla (fight.gd).
 var raahe_on := false
 var _raahe: Array[Node3D] = []
@@ -42,7 +43,8 @@ const HEDELMA_LINES := ["Kirsikka, kirsikka... ja sitruuna. Voi että!", "Lukits
 const HEDELMA_AT := [[Vector3(1.4, 0, -4.35), Vector3(0, 0, -1)], [Vector3(2.15, 0, -4.05), Vector3(-0.8, 0, -0.6)]]
 const HEDELMA_AWAY := [[Vector3(0.9, 0, 2.3), Vector3(1, 0, 0.2)], [Vector3(1.0, 0, 3.2), Vector3(1, 0, -0.2)]]
 const RAAHE_LINES := ["Perkele, taas meni ohi!", "Tää kone on viritetty, sanon mää!", "Mitä sää siinä tuijotat?",
-	"Ei oo sun vuoro, äijä. Me pelataan tätä koko ilta.", "Kajaanissa on paremmat pajatsot.", "Anna sitä kolikkoa, Make!"]
+	"Ei oo sun vuoro, äijä. Me pelataan tätä koko ilta.", "Utajärvellä on paremmat pajatsot.", "Anna sitä kolikkoa, Make!",
+	"Sata vuotta on soittu Vaalaa vastaan, eikä lopu tähän iltaan!", "Niska veitte, pajatsoa ette vie!"]
 var spots := {
 	"ovi": [Vector3(7.2, 0, 3.4), "[E] Ulos"],
 	"tiski": [Vector3(-4.2, 0, -3.3), "[E] Tilaa baaritiskiltä"],
@@ -154,7 +156,7 @@ func enter() -> void:
 	say(_bartender, tervehdys + " Tervetuloa Siitariin.")
 
 
-## Kajaanin jätkät pajatson ääreen tai pois (raahe_on).
+## Utajärviset pajatson ääreen tai pois (raahe_on).
 func _apply_raahe() -> void:
 	if raahe_on and _raahe.is_empty():
 		var spots_r := [[Vector3(6.6, 0, -4.05), Vector3(0, 0, -1)], [Vector3(7.6, 0, -3.5), Vector3(-0.8, 0, -0.6)]]
@@ -182,7 +184,7 @@ func raahe_say(text: String, who := 0) -> void:
 		say(_raahe[who], text, 3.5)
 
 
-## Tappelun jälkeen jätkät lähtevät (hävisivät) tai jäävät pelaamaan (voittivat).
+## Tappelun jälkeen utajärviset lähtevät (hävisivät) tai jäävät pelaamaan (voittivat).
 func raahe_leave() -> void:
 	raahe_on = false
 	_apply_raahe()
@@ -324,7 +326,7 @@ func _process(delta: float) -> void:
 				who.play("Sitting_Idle", 0.3)
 			elif not (who == _singer and _singing > 0.0):
 				who.play("Idle", 0.3)
-	# Kajaanin jätkät kiroilevat pajatsolle ja huutelevat (lauantaisin).
+	# Utajärviset kiroilevat pajatsolle ja huutelevat (lauantaisin).
 	if not _raahe.is_empty():
 		_raahe_t -= delta
 		if _raahe_t <= 0.0:
@@ -398,7 +400,7 @@ func _process(delta: float) -> void:
 	if best == "tv" and tv_hint != "":
 		hint = tv_hint
 	if best == "pajatso" and raahe_on:
-		hint = "[E] Kajaanin jätkät pajatsolla: \"Ei oo sun vuoro, äijä!\""
+		hint = "[E] Utajärviset pajatsolla: \"Ei oo sun vuoro, äijä!\""
 	if best == "hedelmapeli" and hedelma_busy:
 		hint = "[E] Seurue pelaa hedelmäpeliä: kysy vuoroa"
 	if not Input.is_action_just_pressed("interact") or Engine.get_process_frames() == _enter_frame:
@@ -525,7 +527,8 @@ func _build_room() -> void:
 	S.aseta(self, S.kuramatto(Vector2(1.5, 0.9)), Vector3(SISA.x - 0.55, 0, 3.4), Vector3(-1, 0, 0))
 	for wx: float in [-4.5, -0.5, 3.5]:  # tien puolen isojen ikkunoiden laudat matalan seinän päällä
 		S.puu(self, Vector3(3.0, 0.035, 0.24), Vector3(wx, 0.618, SISA.y + 0.05), Color(0.5, 0.31, 0.18))
-	var sign := B.sign_plate(self, "SIITARI", Color(0.55, 0.05, 0.06), Color(1.0, 0.92, 0.6), 0.7, 90, Color(0.3, 0.02, 0.03), "Helvetica Neue")
+	var sign := B.sign_plate(self, "SIITARI", Color(0.55, 0.05, 0.06), Color(1.0, 0.92, 0.6), 0.7, 90, Color(0.3, 0.02, 0.03), "cooper",
+			{"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 0.6})
 	sign.position = Vector3(2.5, 2.35, -HALF.y + 0.12)
 	_build_lohitaulu(Vector3(5.6, 1.95, -HALF.y + 0.12))
 	_build_seinat()
@@ -654,8 +657,8 @@ func _build_pajatso(at: Vector3) -> void:
 		B.mesh(n, B.boxm(Vector3(0.024, korkea, 0.006)), Vector3(x, 0.915 + korkea * 0.5, 0.234), Color(0.82, 0.82, 0.8))
 		B.mesh(n, B.sphere(0.006, 8), Vector3(x - 0.016, 1.352, 0.234), metalli)
 		B.mesh(n, B.sphere(0.006, 8), Vector3(x + 0.016, 1.352, 0.234), metalli)
-	var seiska := B.sign_plate(n, "7:00", Color(0.95, 0.86, 0.5), Color(0.5, 0.06, 0.08), 0.06, 40, Color(0.7, 0.5, 0.2))
-	seiska.scale = Vector3.ONE * 0.3
+	var seiska := B.sign_plate(n, "7:00", Color(0.95, 0.86, 0.5), Color(0.5, 0.06, 0.08), 0.06, 40, Color(0.7, 0.5, 0.2), "naytto", {"ruuvit": 0.0, "kuluma": 0.1})
+	Kyltit.skaalaa(seiska, 0.3)
 	seiska.position = Vector3(x0 + lev * 0.5, 1.48, 0.232)
 	var lasi := B.mesh(n, B.boxm(Vector3(lev, 0.76, 0.004)), Vector3(x0 + lev * 0.5, 1.24, 0.25), Color.WHITE)
 	var lm := StandardMaterial3D.new()
@@ -674,8 +677,8 @@ func _build_pajatso(at: Vector3) -> void:
 	B.mesh(n, B.cyl(0.014, 0.014, 0.12, 10), Vector3(0.3, 0.79, 0.31), metalli, Vector3(90, 0, 0))
 	B.mesh(n, B.sphere(0.026, 14), Vector3(0.3, 0.79, 0.375), Color(0.08, 0.08, 0.09))
 	B.mesh(n, B.cyl(0.022, 0.022, 0.05, 16), Vector3(0.435, 1.3, 0.14), metalli, Vector3(0, 0, 90))
-	var ps := B.sign_plate(n, "PAJATSO", Color(0.12, 0.1, 0.3), Color(1.0, 0.82, 0.15), 0.14, 40, Color(0.95, 0.8, 0.3))
-	ps.scale = Vector3.ONE * 0.7
+	var ps := B.sign_plate(n, "PAJATSO", Color(0.12, 0.1, 0.3), Color(1.0, 0.82, 0.15), 0.14, 40, Color(0.95, 0.8, 0.3), "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0})
+	Kyltit.skaalaa(ps, 0.7)
 	ps.position = Vector3(0, 1.85, 0.2)
 
 
@@ -700,8 +703,9 @@ func _build_lohitaulu(at: Vector3) -> void:
 		B.mesh(n, B.boxm(Vector3(0.08, 0.03, 0.01)), Vector3(x, -0.025, 0.06), selka, Vector3(0, 0, -28))
 	B.mesh(n, B.sphere(0.012, 10), Vector3(-0.265, 0.078, 0.082), Color(0.05, 0.05, 0.04))
 	B.mesh(n, B.boxm(Vector3(0.09, 0.006, 0.01)), Vector3(-0.3, 0.045, 0.078), Color(0.2, 0.12, 0.12), Vector3(0, 0, 6))
-	var laatta := B.sign_plate(n, "OULUJOEN LOHI 1978", Color(0.78, 0.62, 0.28), Color(0.2, 0.12, 0.05), 0.07, 40, Color(0.5, 0.36, 0.12))
-	laatta.scale = Vector3.ONE * 0.26  # levyn koko tulee fontista (B.sign_plate)
+	var laatta := B.sign_plate(n, "OULUJOEN LOHI 1978", Color(0.88, 0.70, 0.36), Color(0.12, 0.07, 0.03), 0.07,
+			40, Color(0.5, 0.36, 0.12), "antiikva", {"laji": Kyltit.MESSINKI})
+	Kyltit.skaalaa(laatta, 0.26)  # levyn koko tulee fontista (B.sign_plate)
 	laatta.position = Vector3(0, -0.145, 0.03)
 
 
@@ -759,8 +763,9 @@ func _build_jukeboksi(at: Vector3) -> void:
 		B.mesh(n, B.boxm(Vector3(0.014, 0.56, 0.02)), Vector3(-0.27 + i * 0.09, 0.45, 0.297), kromi)
 	for y: float in [0.17, 0.45, 0.73]:
 		B.mesh(n, B.boxm(Vector3(0.64, 0.02, 0.024)), Vector3(0, y, 0.3), kromi)
-	var kyltti := B.sign_plate(n, "JUKEBOKSI", Color(0.45, 0.07, 0.09), Color(1.0, 0.88, 0.5), 0.13, 40, Color(0.95, 0.8, 0.3))
-	kyltti.scale = Vector3.ONE * 0.66
+	var kyltti := B.sign_plate(n, "JUKEBOKSI", Color(0.45, 0.07, 0.09), Color(1.0, 0.88, 0.5), 0.13,
+			40, Color(0.95, 0.8, 0.3), "neon", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0})
+	Kyltit.skaalaa(kyltti, 0.66)
 	kyltti.position = Vector3(0, 1.73, 0.2)
 	var valo := OmniLight3D.new()
 	valo.light_color = Color(1.0, 0.66, 0.36)
@@ -808,7 +813,8 @@ func _build_hedelmapeli(at: Vector3) -> void:
 		B.mesh(self, B.boxm(Vector3(0.04, 1.6, 0.62)), at + Vector3(sx, 0.8, 0), Color(0.75, 0.1, 0.1))
 	var top := B.mesh(self, B.boxm(Vector3(0.72, 0.32, 0.5)), at + Vector3(0, 1.72, -0.04), Color(1.0, 0.5, 0.15))
 	top.material_override = B.unshaded(Color(1.0, 0.55, 0.2))
-	var hs := B.sign_plate(self, "HEDELMÄPELI", Color(0.6, 0.05, 0.15), Color(1.0, 0.92, 0.3), 0.12, 34, Color(0.95, 0.8, 0.3))
+	var hs := B.sign_plate(self, "HEDELMÄPELI", Color(0.6, 0.05, 0.15), Color(1.0, 0.92, 0.3), 0.12,
+			34, Color(0.95, 0.8, 0.3), "cooper", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0})
 	hs.position = Vector3(at.x, 1.74, front - 0.05)
 	# Rullaikkuna: kromikehys ja kolme valkoista rullaa, punainen voittolinja.
 	B.mesh(self, B.boxm(Vector3(0.6, 0.3, 0.02)), Vector3(at.x, 1.28, front + 0.005), Color(0.75, 0.76, 0.8))
@@ -924,7 +930,7 @@ func _build_pitsa_taulu() -> void:
 	_pitsa_taulu = Node3D.new()
 	add_child(_pitsa_taulu)
 	var plate := B.sign_plate(_pitsa_taulu, "PITSAHAASTE\nperhepitsa 1,5 min\nENNÄTYS %s  %s" % _pitsa_text,
-		Color(0.12, 0.1, 0.08), Color(1.0, 0.85, 0.4), 0.1, 18, Color(0.75, 0.2, 0.12))
+		Color(0.12, 0.1, 0.08), Color(1.0, 0.85, 0.4), 0.1, 18, Color(0.75, 0.2, 0.12), "cooper", {"ruuvit": 0.0, "kuluma": 0.25})
 	plate.position = Vector3(3.0, 1.66, -HALF.y + 0.12)  # SIITARI-kyltin alla (kyltti y 2,0..2,7)
 	# Polaroidit sankareista taulun alla (tools/pitsa_polaroidit.gd): neljä vanhaa sankaria ja pelaaja, kun hän on
 	# voittanut haasteen.
@@ -1206,7 +1212,8 @@ func _build_vastaanottotiski(h: Node3D, puu: Color) -> void:
 	e.valmis(h, "Vastaanotto")
 	S.aseta(h, K.puhelin(Color(0.55, 0.1, 0.1)), Vector3(tx - 0.95, kansi, -3.35), Vector3(0, 0, -1))
 	S.aseta(h, S.paate(Color(1.0, 0.7, 0.25)), Vector3(tx + 1.45, 0.86, -hy + 0.2))
-	var rs := B.sign_plate(h, "HOTELLI SIITARI · VASTAANOTTO", Color(0.12, 0.1, 0.08), Color(0.98, 0.95, 0.85), 0.18, 34, Color(0.95, 0.8, 0.3))
+	var rs := B.sign_plate(h, "HOTELLI SIITARI · VASTAANOTTO", Color(0.12, 0.1, 0.08), Color(0.98, 0.95, 0.85), 0.18,
+			34, Color(0.95, 0.8, 0.3), "funkis", {"laji": Kyltit.PUU})
 	rs.position = Vector3(tx, 2.65, -hy + 0.04)
 	# Aikavyöhykkeet kuten maailmankaupungeissa: Vaala ja New York.
 	_kello_vaala = S.kello(0.14)
@@ -1369,7 +1376,7 @@ func _build_room_12() -> void:
 	var taulu := Ravintola.taulu(3, Vector2(0.7, 0.5))
 	S.aseta(h, taulu, Vector3(-3.4 - HUONE_X, 1.8, -hy))
 	taulu.rotation.z = deg_to_rad(-17.0)
-	var tervehdys_t := S.teksti(h, "DINGO oli täällä", Vector3(-2.0 - HUONE_X, 1.75, -hy + 0.012), 26, Color(0.75, 0.08, 0.2))
+	var tervehdys_t := S.teksti(h, "DINGO oli täällä", Vector3(-2.0 - HUONE_X, 1.75, -hy + 0.012), 34, Color(0.75, 0.08, 0.2), "tussi")
 	tervehdys_t.rotation.z = deg_to_rad(5.0)
 	S.aseta(h, K.seinalamppu(1), Vector3(-HUONE.x, 1.9, 0.6), Vector3(1, 0, 0))
 	S.aseta(h, K.patteri(1.5), Vector3(ikx, 0, -hy))

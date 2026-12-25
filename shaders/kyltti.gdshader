@@ -46,6 +46,7 @@ void fragment() {
 	vec3 c = pohja;
 	float ro = 0.45;
 	float me = 0.0;
+	float sp = 0.5;
 	vec3 kall = vec3(0.0, 0.0, 1.0);                  // pinnan kallistus levyn tasossa
 	float hieno = 1.0 - smoothstep(0.002, 0.012, fwidth(p.x)); // yksityiskohdat vain läheltä
 	if (reuna_lev > 0.0) {
@@ -80,7 +81,8 @@ void fragment() {
 		c *= 1.0 - kuluma * 0.12 * laik;
 		ro = 0.72;
 	} else if (laji == 3) {                                                     // akryyli: putkien valo ja lika
-		ro = 0.2;
+		ro = 0.38;                                                              // opaaliakryyli on puolimattaa: peilikiilto valkaisi kattovalon alla puoli kylttiä
+		sp = 0.25;
 		c = mix(c, c * vec3(0.78, 0.74, 0.66), kuluma * 0.45 * (0.5 * laik + 0.5 * smoothstep(0.08, 0.0, -d)));
 		float putki = 0.82 + 0.18 * cos(p.y / max(puoli.y, 0.05) * 6.2832);
 		EMISSION = c * hehku * putki * (0.75 + 0.25 * smoothstep(0.0, 0.10, -d));
@@ -92,7 +94,7 @@ void fragment() {
 		ro = 0.85;
 	} else if (laji == 5) {                                                     // messinki: harjaus ja patina
 		float harj = kohina(vec2(s.x * 6.0, s.y * 700.0)) * hieno;
-		me = 1.0;
+		me = 0.55;                                                              // täysi metalli jäi hämärässä huoneessa mustaksi ja teksti katosi
 		ro = 0.30 + 0.18 * harj + 0.25 * kuluma * laik;
 		c *= 0.92 + 0.10 * harj;
 		c = mix(c, c * vec3(0.45, 0.42, 0.36), kuluma * smoothstep(0.03, 0.0, -d) * 0.8);
@@ -144,5 +146,5 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = clamp(ro, 0.05, 1.0);
 	METALLIC = me;
-	SPECULAR = 0.5;
+	SPECULAR = sp;
 }

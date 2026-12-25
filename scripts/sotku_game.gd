@@ -27,6 +27,7 @@ signal finished(r: Dictionary)
 const B := preload("res://scripts/build.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Sotilaskoti := preload("res://scripts/sotilaskoti.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
@@ -340,11 +341,11 @@ func _build_room() -> void:
 	var luukku := [-1.12, 0.42, 1.07, 1.85]  # keittiön luukun aukko takaseinässä: x0, x1, y0, y1
 	Sotilaskoti.kuori(_huone, luukku, COUNTER_X0, COUNTER_X1)
 	# SOTILASKOTI-kyltti ja hinnasto takaseinällä (kyltit katsovat -Z:aan: kääntö PI).
-	var sign_n := B.sign_plate(_stage, "SOTILASKOTI", Color(0.16, 0.3, 0.19), Color(0.98, 0.96, 0.88), 0.2, 52, Color(0.85, 0.75, 0.42))
+	var sign_n := B.sign_plate(_stage, "SOTILASKOTI", Color(0.16, 0.3, 0.19), Color(0.98, 0.96, 0.88), 0.2, 52, Color(0.85, 0.75, 0.42), "funkis", {"laji": Kyltit.PUU})
 	sign_n.position = Vector3(-0.15, 2.32, 1.53)
 	sign_n.rotation.y = PI
 	var hinnat := "HINNASTO\nMunkkikahvit  2,00\nKahvi  1,00\nMunkki  1,00\nKinuskimunkki  1,50\nMunkkipossu  1,50\nVoileipä  2,00"
-	var board := B.sign_plate(_stage, hinnat, Color(0.12, 0.13, 0.12), Color(0.97, 0.95, 0.85), 0.07, 16, Color(0.45, 0.3, 0.16))
+	var board := B.sign_plate(_stage, hinnat, Color(0.12, 0.13, 0.12), Color(0.97, 0.95, 0.85), 0.07, 16, Color(0.45, 0.3, 0.16), "kapea", {"ruuvit": 0.0})
 	board.position = Vector3(-1.72, 2.12, 1.53)
 	board.rotation.y = PI
 	# Hyllyt ja kello sovitetaan kylttien ohi niiden todellisen koon mukaan.
