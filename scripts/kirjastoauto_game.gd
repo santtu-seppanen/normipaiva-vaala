@@ -197,18 +197,20 @@ func _build_stage() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.08, 0.08, 0.09)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(1.0, 0.95, 0.86)
-	env.ambient_light_energy = 0.4
+	env.ambient_light_color = Color(1.0, 0.97, 0.91)
+	env.ambient_light_energy = 0.42
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = env
 	_stage.add_child(we)
 	for p: Vector3 in [Vector3(0.5, 1.98, 0.75), Vector3(-0.8, 1.98, 0.6)]:  # kattovalot käytävän yllä
 		var l := OmniLight3D.new()
 		l.position = p
-		l.light_color = Color(1.0, 0.94, 0.82)
-		l.light_energy = 0.42
+		l.light_color = Color(1.0, 0.95, 0.86)
+		l.light_energy = 0.32
 		l.omni_range = 3.2
 		l.shadow_enabled = p.x > 0.0
+		if l.shadow_enabled and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+			l.light_energy = 0.13  # OpenGL lisää varjostavan valon omalla kierroksellaan sRGB-arvoina: sama voimakkuus palaisi puhki
 		_stage.add_child(l)
 	_cam = Camera3D.new()
 	_cam.fov = CAM_FOV

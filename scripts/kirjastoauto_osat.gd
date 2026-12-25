@@ -25,6 +25,9 @@ const RUSKEA := Color(0.27, 0.17, 0.1)
 const ALU := Color(0.68, 0.69, 0.7)
 const MUSTA := Color(0.09, 0.09, 0.1)
 const VINYYLI := Color(0.36, 0.2, 0.16)
+## Kirjojen ja lehtien kannet: 70–90-luvun kangasselkien ja paperikansien sävyjä.
+const KANNET := [Color(0.5, 0.13, 0.11), Color(0.13, 0.22, 0.42), Color(0.16, 0.32, 0.22), Color(0.36, 0.23, 0.13), Color(0.72, 0.64, 0.48), Color(0.44, 0.45, 0.47),
+	Color(0.7, 0.5, 0.14), Color(0.11, 0.11, 0.13), Color(0.62, 0.3, 0.14), Color(0.25, 0.4, 0.52), Color(0.8, 0.77, 0.68), Color(0.34, 0.14, 0.22)]
 
 
 static func pinta(laji: int, v1: Color, v2: Color, karheus := 0.6) -> ShaderMaterial:
@@ -67,7 +70,7 @@ static func rakenna(p: Node3D, hylly: Array, tiski: float) -> void:
 # --- Kuori ----------------------------------------------------------------------------------------------------------
 
 static func _kuori(p: Node3D) -> void:
-	var seina := pinta(0, Color(0.8, 0.77, 0.68), Color(0.5, 0.47, 0.42), 0.5)
+	var seina := pinta(0, Color(0.74, 0.72, 0.66), Color(0.47, 0.45, 0.41), 0.55)
 	var ala := pinta(0, Color(0.42, 0.44, 0.47), Color(0.3, 0.29, 0.28), 0.9)  # alaosan harmaa huopapinta
 	# Lattia: urakumimatto; oven kohdalla porraskuoppa.
 	var e := S.Era.new()
@@ -180,7 +183,7 @@ static func _katto(p: Node3D) -> void:
 	pala(e, Vector2(a.y, X1), y, Vector2(ZN, Z1))
 	pala(e, a, y, Vector2(ZN, b.x))
 	pala(e, a, y, Vector2(b.y, Z1))
-	e.valmis(p, "Kattopaneelit", pinta(2, Color(0.8, 0.78, 0.71), Color(0.5, 0.5, 0.5), 0.8))
+	e.valmis(p, "Kattopaneelit", pinta(2, Color(0.75, 0.74, 0.7), Color(0.5, 0.5, 0.5), 0.8))
 	e = S.Era.new()
 	for x: float in [-1.0, -0.2, 1.1, 1.75]:
 		pala(e, Vector2(x - 0.012, x + 0.012), Vector2(H - 0.006, H), Vector2(ZN, Z1), ALU)
@@ -235,7 +238,7 @@ static func _hylly(p: Node3D, x0: float, x1: float, y: Array) -> void:
 		_levy(p, Vector2(a, b), Vector2(r - 0.05, r), Vector2(-0.192, 0.034), KOIVU)
 		pala(e, Vector2(a, b), Vector2(r - 0.05, r - 0.001), Vector2(0.034, 0.038), KOIVU_T.darkened(0.25))  # reunanauha
 		for x: float in [a + 0.004, b - 0.004]:  # kannakkeet
-			pala(e, Vector2(x - 0.004, x + 0.004), Vector2(r - 0.075, r - 0.05), Vector2(-0.12, 0.0), ALU)
+			pala(e, Vector2(x - 0.004, x + 0.004), Vector2(r - 0.062, r - 0.05), Vector2(-0.1, -0.02), KOIVU_T.darkened(0.4))
 	pala(e, Vector2(a, b), Vector2(1.88, 1.92), Vector2(0.036, 0.04), KOIVU_T.darkened(0.25))
 	# Alakaappi: musta sokkeli, kolme laminaattiovea sormiurineen, lämmityksen säleikkö.
 	pala(e, Vector2(a, b), Vector2(0.0, 0.07), Vector2(-0.2, 0.0), MUSTA)
@@ -255,7 +258,7 @@ static func _hylly(p: Node3D, x0: float, x1: float, y: Array) -> void:
 
 ## Hyllyn oikea puoli ja takaseinä: esiteteline julisteen alla, kupera peili, vinyylipenkki, lehtiteline ja sammutin.
 static func _paaty(p: Node3D, x: float) -> void:
-	S.aseta(p, S.esiteteline(2, 3, 5), Vector3(x + 0.27, 0.98, Z0), Vector3(0, 0, 1))
+	S.aseta(p, S.esiteteline(2, 3, 280), Vector3(x + 0.27, 0.98, Z0), Vector3(0, 0, 1))
 	var e := S.Era.new()
 	# Kupera valvontapeili kulmassa varren päässä.
 	var kp := Vector3(1.88, 1.72, -0.06)
@@ -267,7 +270,7 @@ static func _paaty(p: Node3D, x: float) -> void:
 	pe.rotation.x = 0.2
 	var m := Muoto.new()
 	m.sorvi(Vector3(0, 0, -0.012), Vector3(0, 0, 1), [Vector2(0, 0), Vector2(0.125, 0), Vector2(0.133, 0.008), Vector2(0.133, 0.02), Vector2(0.122, 0.022)], K.emali(MUSTA), 28)
-	m.sorvi(Vector3(0, 0, 0.0), Vector3(0, 0, 1), [Vector2(0.122, 0.006), Vector2(0.1, 0.02), Vector2(0.07, 0.031), Vector2(0.035, 0.037), Vector2(0, 0.039)], K.peili(), 28)
+	m.sorvi(Vector3(0, 0, 0.0), Vector3(0, 0, 1), [Vector2(0.122, 0.006), Vector2(0.1, 0.02), Vector2(0.07, 0.031), Vector2(0.035, 0.037), Vector2(0, 0.039)], pinta(4, Color(0.74, 0.72, 0.66), Color(0.2, 0.2, 0.22), 0.1), 28)
 	m.solmu(pe)
 	# Vinyylipenkki takaseinällä: pehmuste ja laatikko.
 	e = S.Era.new()
@@ -283,7 +286,7 @@ static func _paaty(p: Node3D, x: float) -> void:
 		pala(e, Vector2(X1 - 0.09, X1), Vector2(y - 0.012, y), Vector2(0.42, 1.62), KOIVU_T)
 		pala(e, Vector2(X1 - 0.095, X1 - 0.088), Vector2(y, y + 0.035), Vector2(0.42, 1.62), KOIVU_T.darkened(0.2))
 		for k in 7:
-			var c := Color.from_hsv(rng.randf(), rng.randf_range(0.4, 0.8), rng.randf_range(0.45, 0.9))
+			var c: Color = (KANNET[(k * 5 + r * 3) % KANNET.size()] as Color).lightened(rng.randf_range(0.05, 0.2))
 			var z := 0.52 + k * 0.165
 			e.laatikko(Vector3(0.004, 0.19, 0.142), Vector3(X1 - 0.05, y + 0.093, z), c, Vector3(0, 0, -14))
 			e.laatikko(Vector3(0.002, 0.03, 0.12), Vector3(X1 - 0.036, y + 0.163, z), Color(0.97, 0.96, 0.92), Vector3(0, 0, -14))
@@ -325,11 +328,14 @@ static func _syvennys(p: Node3D) -> void:
 	pala(e, Vector2(-0.525, -0.485), Vector2(1.195, 1.245), Vector2(ZN + 0.024, ZN + 0.031), Color(0.97, 0.96, 0.93))
 	e.valmis(p, "Syvennyksen_osat")
 	S.aseta(p, S.ilmoitustaulu(Vector2(0.5, 0.36), 6, "REITTI 3"), Vector3(-1.16, 1.24, ZN), Vector3(0, 0, 1))
+	var villa := StandardMaterial3D.new()
+	villa.albedo_color = Color(0.24, 0.33, 0.36)
+	villa.roughness = 1.0
 	var tk := Muoto.new()
 	tk.loft([Muoto.soikio(Vector3(-1.57, 1.45, ZN + 0.04), Vector3(0.05, 0, 0), Vector3(0, 0, 0.02), 16, 2.5),
 		Muoto.soikio(Vector3(-1.57, 1.38, ZN + 0.055), Vector3(0.13, 0, 0), Vector3(0, 0, 0.045), 16, 2.5),
 		Muoto.soikio(Vector3(-1.575, 1.1, ZN + 0.06), Vector3(0.145, 0, 0), Vector3(0, 0, 0.055), 16, 2.5),
-		Muoto.soikio(Vector3(-1.57, 0.82, ZN + 0.06), Vector3(0.155, 0, 0), Vector3(0, 0, 0.05), 16, 2.5)], K.kangas(Color(0.3, 0.42, 0.38)))
+		Muoto.soikio(Vector3(-1.57, 0.82, ZN + 0.06), Vector3(0.155, 0, 0), Vector3(0, 0, 0.05), 16, 2.5)], villa)
 	tk.solmu(p, "Villatakki")
 
 
@@ -368,10 +374,10 @@ static func _tiski(p: Node3D, x: float) -> void:
 		var kork := 0.095 if vali else 0.082 + 0.003 * ((k * 7) % 3)
 		e.laatikko(Vector3(0.2, kork, 0.0022), Vector3(kx, 0.808 + kork / 2.0, -0.006 + k * 0.0047), [Color(0.35, 0.55, 0.75), Color(0.85, 0.5, 0.3), Color(0.5, 0.7, 0.45), Color(0.85, 0.75, 0.35)][k / 6] if vali
 			else Color(0.95, 0.94, 0.88), Vector3(-7, 0, 0))
-	# Leimasintyyny peltirasiassa, kynäkuppi, vihko ja pieni kirjapino reunassa.
+	# Leimasintyyny peltirasiassa ja kynäkuppi. Palautuspaikka (peli) jää tyhjäksi.
 	var ty := Vector3(x + 0.28, 0.8, 0.02)
 	e.laatikko(Vector3(0.125, 0.014, 0.085), ty + Vector3(0, 0.007, 0), Color(0.24, 0.27, 0.34))
-	e.laatikko(Vector3(0.105, 0.006, 0.065), ty + Vector3(0, 0.0165, 0), Color(0.2, 0.1, 0.34))
+	e.laatikko(Vector3(0.105, 0.009, 0.065), ty + Vector3(0, 0.0155, 0), Color(0.2, 0.1, 0.34))
 	e.laatikko(Vector3(0.125, 0.085, 0.006), ty + Vector3(0, 0.05, -0.052), Color(0.24, 0.27, 0.34), Vector3(-12, 0, 0))
 	var ku := Vector3(x - 0.41, 0.8, 0.3)
 	e.lierio(0.036, 0.032, 0.09, ku + Vector3(0, 0.045, 0), Color(0.62, 0.2, 0.14), Vector3.ZERO, 18)
@@ -379,13 +385,8 @@ static func _tiski(p: Node3D, x: float) -> void:
 	for k in 4:
 		var q := k * TAU / 4.0 + 0.4
 		putki(e, ku + Vector3(0.008 * cos(q), 0.06, 0.008 * sin(q)), ku + Vector3(0.034 * cos(q), 0.165 + 0.01 * k, 0.034 * sin(q)), 0.004, [Color(0.1, 0.2, 0.6), Color(0.85, 0.65, 0.15), Color(0.75, 0.12, 0.1), Color(0.12, 0.12, 0.13)][k], 6)
-	for k in 3:
-		var c := varit[(k * 2 + 1) % 5] as Color
-		var q := Vector3(x + 0.38, 0.8125 + k * 0.026, 0.33)
-		e.laatikko(Vector3(0.13, 0.024, 0.19), q, c, Vector3(0, 7.0 * k - 6.0, 0))
-		e.laatikko(Vector3(0.126, 0.018, 0.193), q + Vector3(0.004, 0, 0), Color(0.92, 0.9, 0.83), Vector3(0, 7.0 * k - 6.0, 0))
 	e.valmis(p, "Tiskin_osat")
-	S.aseta(p, S.esiteteline(1, 5, 9), Vector3(x, 0.32, 0.43), Vector3(0, 0, 1))
+	S.aseta(p, S.esiteteline(1, 5, 221), Vector3(x, 0.32, 0.43), Vector3(0, 0, 1))
 
 
 ## Leimasin origoon (peli liikuttaa solmua): metallinen päiväysleimasin ja sorvattu puukahva, korkeus 0,13 m.
@@ -411,7 +412,7 @@ static func _ovikylki(p: Node3D) -> void:
 		pala(e, Vector2(v.x + 0.048, v.x + 0.056), Vector2(0.1, 1.92), Vector2(Z1 + 0.005, Z1 + 0.055), MUSTA)
 	for x: float in [-1.46, -0.54]:
 		putki(e, Vector3(x, 0.0, 1.76), Vector3(x, 1.0, 1.76), 0.016, Color(0.95, 0.72, 0.1), 12)
-		putki(e, Vector3(x, 1.0, 1.76), Vector3(x, 1.0, 2.13), 0.016, Color(0.95, 0.72, 0.1), 12)
+		putki(e, Vector3(x, 1.0, 1.76), Vector3(x, 1.0, Z1), 0.016, Color(0.95, 0.72, 0.1), 12)
 	# Hylly: teräspäädyt, viisi vinoa tasoa ja kirjarivit.
 	var a := -0.42
 	var b := 1.7
@@ -433,11 +434,11 @@ static func _ovikylki(p: Node3D) -> void:
 			while x < lo.y - 0.12:
 				var w := rng.randf_range(0.018, 0.042)
 				var h := rng.randf_range(0.19, 0.27)
-				var c := Color.from_hsv(rng.randf(), rng.randf_range(0.25, 0.7), rng.randf_range(0.25, 0.75))
+				var c: Color = (KANNET[rng.randi() % KANNET.size()] as Color).lightened(rng.randf_range(0.0, 0.12))
 				var z := 1.95 + rng.randf_range(0.0, 0.012)
 				pala(e, Vector2(x, x + w - 0.002), Vector2(y + 0.018, y + 0.018 + h), Vector2(z, z + 0.14), c)
 				if w > 0.022:
-					pala(e, Vector2(x + 0.004, x + w - 0.006), Vector2(y + 0.1, y + 0.06 + h * 0.75), Vector2(z - 0.0012, z), c.lightened(0.5) if c.get_luminance() < 0.4 else c.darkened(0.6))
+					pala(e, Vector2(x + 0.004, x + w - 0.006), Vector2(y + 0.13, y + 0.02 + h * 0.8), Vector2(z - 0.0012, z), c.lightened(0.35) if c.get_luminance() < 0.3 else c.darkened(0.45))
 				pala(e, Vector2(x + 0.002, x + w - 0.004), Vector2(y + 0.035, y + 0.06), Vector2(z - 0.0012, z), Color(0.96, 0.96, 0.93))
 				x += w
 	e.valmis(p, "Ovikyljen_osat")
