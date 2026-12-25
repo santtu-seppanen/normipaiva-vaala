@@ -8525,6 +8525,13 @@ func _sovita_kyltit() -> void:
 		Kyltit.esteet(n, _balconies, Rect2(-1.4, -0.1, 2.8, 1.2), e)
 		if sk.size() > 3:  # lappu silmän korkeudella: ikkunassa puitteen edessä, muuten seinässä
 			var oma := Rect2(-w / 2.0, -float(n.get_meta("height")) / 2.0, w, n.get_meta("height"))
+			var ikk: Array[Rect2] = []
+			Kyltit.esteet(n, _win_frames, Rect2(-0.5, -0.6, 1.0, 1.2), ikk)
+			ikk = ikk.filter(func(q: Rect2) -> bool: return q.intersects(oma))
+			if not ikk.is_empty():  # tavallinen ikkuna: lappu sen levyiseksi ja keskelle ruutua, ei ikkunan reunan yli seinälle
+				Kyltit.skaalaa(n, minf(0.92 / float(n.get_meta("width")), 1.0))
+				var q := ikk[0].get_center()
+				n.position += Vector3(sivu.x, 0, sivu.y) * q.x + Vector3(0, q.y, 0)
 			if e.any(func(q: Rect2) -> bool: return q.intersects(oma)):
 				n.position += Vector3(ulos.x, 0, ulos.y) * 0.12
 			continue

@@ -5,6 +5,7 @@ extends RefCounted
 ## Kehys julkisivuissa: Z ulos seinästä, X oikealle ulkoa katsottuna, y = 0 lattia.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 
 const VALKO := Color(0.93, 0.93, 0.9)
 const TUMMA := Color(0.13, 0.14, 0.15)
@@ -238,9 +239,9 @@ static func siitari(v: Node3D, ovi_p: Vector3, yaw: float) -> void:
 	hehku.add(B.sphere(0.13, 10), Transform3D(Basis.IDENTITY, Vector3(0, harja - 0.28, 1.3)), Color.WHITE)
 	_solmu(n, hehku).material_override = B.unshaded(Color(1.0, 0.86, 0.6))
 	var kyltti := B.sign_plate(n, "BAARI · RAVINTOLA", Color(0.55, 0.05, 0.06), Color(1.0, 0.92, 0.6), 0.34, 40, Color(0.9, 0.72, 0.3), "funkis", {"yksi": true})
-	kyltti.position = Vector3(0, ps + 0.12, zp + 0.11)
+	kyltti.position = Vector3(0, ps + 0.01 + float(kyltti.get_meta("height")) / 2.0, zp + 0.08 + Kyltit.seinasta(kyltti))  # palkin etupinnassa
 	var auki := B.sign_plate(n, "AVOINNA 11–02\nPizza · Karaoke · Tanssit", Color(0.13, 0.1, 0.08), Color(0.98, 0.9, 0.7), 0.17, 24, Color(0.83, 0.64, 0.26), "cooper", {"yksi": true})
-	auki.position = Vector3(2.75, 1.65, 0.06)
+	auki.position = Vector3(1.99 + float(auki.get_meta("width")) / 2.0, 1.65, 0.02 + Kyltit.seinasta(auki))  # lyhdyn vieressä
 	# Katoksen tolpat ja tynnyrit: ei läpi kävelyä. Tasanteelle noustaan loivia reunoja (katkaistu pyramidi, ei porrasta).
 	var body := StaticBody3D.new()
 	n.add_child(body)
@@ -391,14 +392,16 @@ static func smarket(v: Node3D, a: Vector2, b: Vector2, base: float, hh: float) -
 			_putki(bt, Vector3(qx + 0.03, ky + y, 2.95), Vector3(qx + 0.03, ky + y, 3.45), 0.008, TERAS, 4)
 		_putki(bt, Vector3(qx + 0.12, ky + 0.99, 2.9), Vector3(qx + 0.12, ky + 0.99, 3.5), 0.02, sini, 6)
 	body.add_child(B.box_shape(Vector3(4.1, 1.2, 1.7), Vector3(kx, ky + 0.6, 3.2)))
-	# Kattomainos telineellä ja pieni kyltti lasinauhassa.
+	# Kattomainos telineellä.
 	var my2: float = ka.call(-hl + 5.5) + 1.9
 	for k in 5:
 		_putki(bt, Vector3(-hl + 2.4 + k * 1.6, my2 - 1.7, 1.6), Vector3(-hl + 2.4 + k * 1.6, my2 + 0.2, 1.6), 0.03, TERAS)
 	_solmu(n, bt)
-	var iso := B.sign_plate(n, "S-MARKET", Color(0.96, 0.96, 0.97), sini, 2.3, 280, sini, "Helvetica Neue")
-	iso.position = Vector3(-hl + 5.5, my2, 1.7)
-	var pieni := B.sign_plate(n, "S-MARKET", Color(0.98, 0.84, 0.1), sini, 0.95, 130, sini, "Helvetica Neue")
-	pieni.position = Vector3(g1 - 1.9, 2.15, 0.2)
-	var ajat := B.sign_plate(n, "MA–PE 9–20\nLA 9–18", Color(0.98, 0.84, 0.1), sini, 0.42, 58, sini, "Helvetica Neue")
-	ajat.position = Vector3(g0 + 0.95, 2.15, 0.2)
+	var iso := B.sign_plate(n, "S-MARKET", Color(0.96, 0.96, 0.97), sini, 2.3, 280, sini, "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0})
+	iso.position = Vector3(-hl + 5.6, my2, 1.6)
+	Kyltit.tolppaan(iso, 0.03, [-3.2, -1.6, 0.0, 1.6, 3.2])  # telineen tolpat
+	# Keltainen kyltti pääoven puukatoksen otsaan ja aukioloajat pääovien väliin seinään: lasinauha jää vapaaksi.
+	var pieni := B.sign_plate(n, "S-MARKET", Color(0.98, 0.84, 0.1), sini, 0.34, 50, sini, "lihava", {"ruuvit": 0.0})
+	pieni.position = Vector3((px[0] + px[1]) / 2.0, 3.0, 1.8 + Kyltit.seinasta(pieni))
+	var ajat := B.sign_plate(n, "MA–PE\n9–20\nLA\n9–18", Color(0.98, 0.84, 0.1), sini, 0.13, 20, sini, "lihava", {"laji": Kyltit.EMALI})
+	ajat.position = Vector3(px[0] + 2.8, 1.65, 0.09 + Kyltit.seinasta(ajat))
