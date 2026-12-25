@@ -21881,6 +21881,8 @@ func _update_hud() -> void:
 			kupla_hud.append(_stat_bars.get_global_rect())
 		if _msg.visible and _msg.text != "":  # ruutuviesti (kupla ei viestin alle, V-331)
 			kupla_hud.append(_msg_rect().grow(8.0))
+	if _hint_bar != null and _hint_bar.is_visible_in_tree() and _hint_bar._pill.size.x > 1.0:  # toimintovihje (V-751)
+		kupla_hud.append(_hint_bar._pill.get_global_rect().grow(4.0))
 	preload("res://scripts/bubble.gd").hud_rects = kupla_hud
 	if _minimap.vaala_on:
 		_minimap.vaala = mopo_trip.world  # kartta pelaajan alueen mukaan (Neittävä tai Vaala)
