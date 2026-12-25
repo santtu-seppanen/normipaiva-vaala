@@ -4,6 +4,7 @@ extends Node
 ## numeron, tekstin, koon, solmun ja sen, onko teksti irrallinen (ei kylttilevyä) tai seinän sisällä.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/kyltit_kuvat.tscn [--kartta=vaala|kajaani|neittava|mokki|retket] [--vain=<tekstin osa>[,…]] [--isot]
 ## [--osa=1/3] [--kaikki] [--peittaja]
+## --kartta=huoneet [--huone=siitari,asema]: sisätilat (sisatilat_kuvat.gd PAIKAT) vierekkäin ilman muuta maailmaa, myös --tarkista.
 ## --kartta=retket: taksimatkojen kohteet (RETKET) vierekkäin ilman muuta maailmaa, valmis alle minuutissa. --kartta=varuskunta samoin.
 ## Rekisterikilvet, automerkit ja tikkataulujen numerot jäävät pois (--kaikki ottaa nekin).
 ## Vapaasti seisovasta kaksipuolisesta kyltistä tulee kaksi kuvaa: edestä ja takaa (TAKAA), koska tolpat voivat peittää takapuolen tekstin.
@@ -23,6 +24,7 @@ var _out := "user://kyltit"
 var _kartta := "vaala"
 var _kohteet := []  # retket ja varuskunta: retki_<nimi>.gd ilman muuta maailmaa
 var _vain := PackedStringArray()
+var _huone := PackedStringArray()  # --huone
 var _isot := false
 var _toistot := false  # --kaikki
 var _peitto := false  # --peittaja
@@ -43,6 +45,8 @@ func _ready() -> void:
 			_kartta = a.trim_prefix("--kartta=")
 		elif a.begins_with("--vain="):
 			_vain = a.trim_prefix("--vain=").to_lower().split(",", false)
+		elif a.begins_with("--huone="):
+			_huone = a.trim_prefix("--huone=").split(",", false)
 		elif a == "--tarkista":
 			_tarkistus = load("res://tools/testit/kyltti_tarkistus.gd").new()
 		elif a == "--paikat":
@@ -61,6 +65,8 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
 	if _kartta == "varuskunta":
 		_kohteet = ["varuskunta"]
+	if _kartta == "huoneet":
+		_kohteet = ["huoneet"]
 	if not _kohteet.is_empty() or _kartta == "retket":
 		_retket()
 		_aja.call_deferred()
@@ -91,11 +97,39 @@ func _retket() -> void:
 	_main.add_child(_w)
 	if _kohteet.is_empty():
 		_kohteet = RETKET
+	if _kartta == "huoneet":
+		_huoneet()
+		return
 	for i in _kohteet.size():
 		var k: Node3D = load("res://scripts/retki_%s.gd" % _kohteet[i]).new()
 		k.name = _kohteet[i]
 		k.position.x = i * 300.0
 		_w.add_child(k)
+
+
+## Sisätilat 150 m:n välein, kukin kerran (samassa taskussa olevat paikat ovat samaa skriptiä samoin asetuksin).
+func _huoneet() -> void:
+	var paikat: Dictionary = load("res://tools/testit/sisatilat_kuvat.gd").PAIKAT
+	var tehdyt := {}
+	for nimi: String in paikat:
+		var d: Array = paikat[nimi]
+		var avain := "%s %s" % [d[0], d[2]]
+		if tehdyt.has(avain) or (_huone.size() > 0 and not nimi in _huone):
+			continue
+		tehdyt[avain] = true
+		var k: Node3D = load("res://scripts/%s.gd" % d[0]).new()
+		for a: String in d[2]:
+			k.set(a, d[2][a])
+		k.name = nimi
+		k.position.x = tehdyt.size() * 150.0
+		_w.add_child(k)
+		if k.has_method("ensure_built"):
+			k.ensure_built()
+		if nimi == "asema":
+			k.enter("Vaala")
+			k.set_board("LÄHTEVÄT JUNAT\n11.42  Kajaani (Kontiomäki)  1\n15.05  Kajaani (Kontiomäki)  1")
+		elif k.has_method("enter"):  # huone rakentuu vasta sisään mentäessä
+			k.enter()
 
 
 func _aja() -> void:

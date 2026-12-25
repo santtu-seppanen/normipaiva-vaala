@@ -9,6 +9,7 @@ signal finished(place: int, time: float)
 
 const MG := preload("res://scripts/mg_draw.gd")
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Lavastus := preload("res://scripts/minilavastus.gd")
 const Roiskeet := preload("res://scripts/roiskeet.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -280,7 +281,7 @@ func _laituri(st: Node3D) -> void:
 		var z := -i * RATA
 		B.mesh(st, B.boxm(Vector3(1.5, 0.05, 0.5)), Vector3(-0.75, LAITURI_Y + 0.03, z), Color(0.9, 0.92, 0.94))
 		B.mesh(st, B.boxm(Vector3(0.28, 0.052, 0.5)), Vector3(-0.14, LAITURI_Y + 0.031, z), CAPS[i])
-		var l := B.sign_plate(st, str(i + 1), Color(0.97, 0.97, 0.95), INK, 0.26, 46, CAPS[i])
+		var l := B.sign_plate(st, str(i + 1), Color(0.97, 0.97, 0.95), INK, 0.26, 46, CAPS[i], "lihava", {"laji": Kyltit.EMALI})
 		l.position = Vector3(-0.44, LAITURI_Y - 0.16, z)
 		l.rotation.y = PI / 2.0
 	# Tikkaat, pyyhkeet ja kassi laiturilla.
@@ -324,7 +325,7 @@ func _koydet(st: Node3D) -> void:
 		var p := Vector3((k + 1) * 25.0 * M, 0, -RATA * 2.5 - 0.6)
 		B.mesh(st, B.sphere(0.26, 18), p + Vector3(0, 0.05, 0), Color(1.0, 0.5, 0.1))
 		B.mesh(st, B.cyl(0.02, 0.02, 0.8), p + Vector3(0, 0.6, 0), Color(0.9, 0.9, 0.9))
-		B.sign_plate(st, "%d m" % ((k + 1) * 25), Color(0.98, 0.96, 0.9), INK, 0.3, 50, Color(1.0, 0.5, 0.1)).position = p + Vector3(0, 1.1, 0)
+		B.sign_plate(st, "%d m" % ((k + 1) * 25), Color(0.98, 0.96, 0.9), INK, 0.3, 50, Color(1.0, 0.5, 0.1), "lihava").position = p + Vector3(0, 1.1, 0)
 
 
 ## Maalilaituri, portti ja MAALI-banderolli.
@@ -336,7 +337,8 @@ func _maali(st: Node3D) -> void:
 	for z: float in [1.2, -5.0]:
 		B.mesh(st, B.boxm(Vector3(3.0, 0.14, 0.12)), Vector3(x + 1.5, 0.32, z), puu.darkened(0.3))
 		B.mesh(st, B.cyl(0.06, 0.07, 3.6), Vector3(x + 2.6, 1.5, z), Color(0.93, 0.93, 0.9))
-	var b := B.sign_plate(st, "M A A L I", Color(0.8, 0.12, 0.12), Color(0.99, 0.97, 0.9), 0.62, 130, Color(0.99, 0.97, 0.9))
+	var b := B.sign_plate(st, "M A A L I", Color(0.8, 0.12, 0.12), Color(0.99, 0.97, 0.9), 0.62,
+			130, Color(0.99, 0.97, 0.9), "lihava", {"laji": Kyltit.KANGAS, "ruuvit": 0.0})
 	b.position = Vector3(x + 2.58, 2.75, -1.9)
 	b.rotation.y = -PI / 2.0
 	for k in 13:  # lippusiima portin yllä

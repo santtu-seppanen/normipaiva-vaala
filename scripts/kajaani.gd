@@ -386,8 +386,8 @@ const FACADE_SIGNS := {
 	825143817: [{"text": "KYMPIN PAIKKA", "tyyppi": "valo", "fontti": "cooper", "bg": Color(0.96, 0.9, 0.55), "fg": Color(0.6, 0.08, 0.06), "katu": "Hoikankatu", "y": 2.6, "koko": 0.5, "font": 100}],
 	825143728: [{"text": "TITTY TWISTER", "tyyppi": "valo", "fontti": "neon", "bg": Color(0.08, 0.02, 0.06), "fg": Color(1.0, 0.25, 0.45), "katu": "Hoikankatu", "y": 2.6, "koko": 0.55, "font": 110}],
 	# K-kauppa Kauppakatu 10:ssä (iso myymälä jo 1987 ja 2001 ilmakuvissa, nyt K-Citymarket). Ketju ja kyltti 1999 ovat
-	# arvauksia (pelissä K-market kuten Vaalassa).
-	571430607: [{"text": "K-market", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.95, 0.45, 0.05), "katu": "Kauppakatu", "y": 5.2, "koko": 1.5, "font": 200}],
+	# arvauksia (pelissä K-market kuten Vaalassa), merkki on ketjun oma vuosilta 1993–2002 (Kyltit.kk_market).
+	571430607: [{"text": "KK MARKET", "tyyppi": "kk", "bg": Kyltit.KK_KELTA, "fg": Kyltit.KK_PUNA, "katu": "Kauppakatu", "y": 5.2, "koko": 1.3}],
 	# 90-luvun pohjat 2026: kyltit 1989 kuvien mukaan (paikat kuvista, x kaakosta luoteeseen kasvaa).
 	# Suutari-talo (kuva Suutari 1989): VAPO-pystykyltti yläkerrassa kaakkoispäässä, Matto-Pekan kiekko ja grilli,
 	# kioskin markiisi, Suutari-Eskon ikkuna ja SUUTARI-pystykyltti luoteispäässä.
@@ -3393,6 +3393,8 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 func _kyltti_tyyppi(t: String, spec: Dictionary, koko: float, font: int, reuna: Color, kaksi: bool) -> Node3D:
 	var fo := str(spec.get("fontti", "virallinen"))
 	match str(spec.get("tyyppi", "")):
+		"kk":  # K-marketin merkki 1993–2002, koko = kotelon korkeus
+			return Kyltit.kk_market(self, koko)
 		"valo":
 			return Kyltit.valolaatikko(self, t, spec.bg, spec.fg, {"font": font, "fontti": fo, "kaksi": kaksi, "kork": 0.0 if kaksi else koko})
 		"irto":
