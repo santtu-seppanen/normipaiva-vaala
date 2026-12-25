@@ -246,6 +246,105 @@ static func sahkokiuas(koko := Vector3(0.46, 0.8, 0.46), kivi_y := 0.88, c := Co
 	return n
 
 
+## Puukiuas savupiippuineen (mökin sauna): musta vasaralakkavaippa pyöristetyin kulmin jaloillaan, edessä (+Z) valurautainen
+## tulipesän luukku kierrejousikahvoineen ja hehkuvine rakoineen, tuhkalaatikko ja ilmaraot; päällä kivitila pystytankoineen ja kivet
+## kekona; savupiippu kivien läpi ylös, pellin vipu ja liitoskaulus. koko = leveys, korkeus kivitilan yläreunaan, syvyys; piippu = piipun
+## keskikohta (x, z) ja pään korkeus (y); kivi_y = keon huippu. Juuri lattiassa.
+static func puukiuas(koko := Vector3(0.6, 0.72, 0.55), piippu := Vector3(-0.2, 2.2, -0.15), kivi_y := 0.86) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Puukiuas"
+	var w := koko.x
+	var h := koko.y
+	var d := koko.z
+	var vaippa := StandardMaterial3D.new()  # vasaralakka
+	vaippa.albedo_color = Color(0.09, 0.09, 0.095)
+	vaippa.metallic = 0.35
+	vaippa.roughness = 0.5
+	var rauta := StandardMaterial3D.new()  # valurauta
+	rauta.albedo_color = Color(0.06, 0.06, 0.065)
+	rauta.metallic = 0.45
+	rauta.roughness = 0.75
+	var kromi := K.kromi()
+	var jalka := 0.09
+	var vy := h - 0.14  # vaipan yläreuna: kivitila sen yllä
+	var m := Muoto.new()
+	m.loft([_kehys(jalka, w - 0.02, d - 0.02), _kehys(jalka + 0.01, w, d), _kehys(vy - 0.01, w, d), _kehys(vy, w - 0.02, d - 0.02)], vaippa, true, 30.0)
+	# Kivitila: reunus vaipan päällä, yläkehä ja pystytangot 5 cm välein.
+	m.loft([_kehys(vy - 0.004, w + 0.014, d + 0.014), _kehys(vy + 0.022, w + 0.014, d + 0.014), _kehys(vy + 0.022, w - 0.03, d - 0.03),
+		_kehys(vy - 0.004, w - 0.03, d - 0.03)], rauta, false, 30.0)
+	m.loft([_kehys(h - 0.016, w + 0.006, d + 0.006), _kehys(h, w + 0.006, d + 0.006), _kehys(h, w - 0.014, d - 0.014),
+		_kehys(h - 0.016, w - 0.014, d - 0.014)], rauta, false, 30.0)
+	var kehp := _kehys(0.0, w - 0.004, d - 0.004, 12.0)
+	var pit := 0.0
+	for i in kehp.size():
+		pit += kehp[i].distance_to(kehp[(i + 1) % kehp.size()])
+	var tankoja := int(pit / 0.05)
+	var kertynyt := 0.0
+	var seuraava := 0.0
+	for i in kehp.size():
+		var a := kehp[i]
+		var b := kehp[(i + 1) % kehp.size()]
+		var l := a.distance_to(b)
+		while seuraava <= kertynyt + l and tankoja > 0:
+			var q := a.lerp(b, (seuraava - kertynyt) / l)
+			m.tanko(Vector3(q.x, vy + 0.02, q.z), Vector3(q.x, h - 0.014, q.z), 0.006, rauta, -1.0, 6)
+			seuraava += pit / tankoja
+		kertynyt += l
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var j := Vector3(sx * (w / 2.0 - 0.06), 0, sz * (d / 2.0 - 0.06))
+			m.tanko(j, j + Vector3(0, jalka + 0.005, 0), 0.016, rauta, 0.013)
+			m.tanko(j, j + Vector3(0, 0.008, 0), 0.026, rauta)
+	# Savupiippu: kaulus kivien yllä, pellin vipu puunupilla ja pään reunus.
+	var pp := Vector3(piippu.x, 0, piippu.z)
+	m.tanko(pp + Vector3(0, vy, 0), pp + Vector3(0, piippu.y, 0), 0.06, vaippa, -1.0, 20)
+	m.tanko(pp + Vector3(0, kivi_y - 0.02, 0), pp + Vector3(0, kivi_y + 0.03, 0), 0.068, rauta, -1.0, 20)
+	m.tanko(pp + Vector3(0, 1.3, 0), pp + Vector3(0, 1.33, 0), 0.066, rauta, -1.0, 20)
+	m.tanko(pp + Vector3(0, piippu.y - 0.03, 0), pp + Vector3(0, piippu.y, 0), 0.065, rauta, -1.0, 20)
+	m.tanko(pp + Vector3(0, 1.18, 0.0), pp + Vector3(0, 1.18, 0.15), 0.006, rauta, -1.0, 6)
+	m.sorvi(pp + Vector3(0, 1.18, 0.14), Vector3(0, 0, 1), [Vector2(0, 0), Vector2(0.012, 0), Vector2(0.015, 0.03), Vector2(0.01, 0.045),
+		Vector2(0, 0.046)], K.puu(Color(0.35, 0.2, 0.1), 2), 12)
+	# Etupuoli: luukku kehyksineen, tuhkalaatikko ja ilmaraot.
+	var ez := d / 2.0
+	var ly := jalka + (vy - jalka) * 0.52  # luukun keskikohta
+	m.loft([Muoto.soikio(Vector3(0, ly, ez - 0.004), Vector3(0.17, 0, 0), Vector3(0, 0.13, 0), 24, 8.0),
+		Muoto.soikio(Vector3(0, ly, ez + 0.012), Vector3(0.17, 0, 0), Vector3(0, 0.13, 0), 24, 8.0),
+		Muoto.soikio(Vector3(0, ly, ez + 0.012), Vector3(0.145, 0, 0), Vector3(0, 0.105, 0), 24, 8.0),
+		Muoto.soikio(Vector3(0, ly, ez + 0.006), Vector3(0.145, 0, 0), Vector3(0, 0.105, 0), 24, 8.0)], rauta, false)
+	m.loft([Muoto.soikio(Vector3(0, ly, ez + 0.008), Vector3(0.14, 0, 0), Vector3(0, 0.1, 0), 24, 8.0),
+		Muoto.soikio(Vector3(0, ly, ez + 0.024), Vector3(0.138, 0, 0), Vector3(0, 0.098, 0), 24, 8.0),
+		Muoto.soikio(Vector3(0, ly, ez + 0.026), Vector3(0.125, 0, 0), Vector3(0, 0.085, 0), 24, 8.0)], rauta, true, 40.0)
+	for s: float in [-1.0, 1.0]:  # luukun valetut rivat ja saranatapit
+		m.tanko(Vector3(-0.09, ly + s * 0.045, ez + 0.026), Vector3(0.09, ly + s * 0.045, ez + 0.026), 0.005, rauta, -1.0, 6)
+		m.tanko(Vector3(-0.148, ly + s * 0.07, ez + 0.012), Vector3(-0.148, ly + s * 0.07 + 0.03 * s, ez + 0.012), 0.008, rauta, -1.0, 8)
+	m.tanko(Vector3(0.1, ly, ez + 0.026), Vector3(0.1, ly, ez + 0.06), 0.006, rauta, -1.0, 6)
+	m.tanko(Vector3(0.1, ly, ez + 0.06), Vector3(0.17, ly, ez + 0.06), 0.006, rauta, -1.0, 6)
+	var kierre := []
+	for i in 61:
+		var t := i / 60.0
+		kierre.append(Vector3(0.11 + 0.06 * t, ly + 0.013 * cos(t * TAU * 9.0), ez + 0.06 + 0.013 * sin(t * TAU * 9.0)))
+	m.putki(kierre, 0.0032, kromi, 6, 1)
+	var ty := jalka + 0.055  # tuhkalaatikko
+	m.loft([Muoto.soikio(Vector3(0, ty, ez + 0.002), Vector3(0.15, 0, 0), Vector3(0, 0.032, 0), 20, 10.0),
+		Muoto.soikio(Vector3(0, ty, ez + 0.012), Vector3(0.15, 0, 0), Vector3(0, 0.032, 0), 20, 10.0),
+		Muoto.soikio(Vector3(0, ty, ez + 0.014), Vector3(0.14, 0, 0), Vector3(0, 0.024, 0), 20, 10.0)], rauta, true)
+	m.tanko(Vector3(-0.04, ty, ez + 0.014), Vector3(-0.04, ty, ez + 0.035), 0.005, kromi, -1.0, 6)
+	m.tanko(Vector3(0.04, ty, ez + 0.014), Vector3(0.04, ty, ez + 0.035), 0.005, kromi, -1.0, 6)
+	m.tanko(Vector3(-0.045, ty, ez + 0.035), Vector3(0.045, ty, ez + 0.035), 0.006, kromi, -1.0, 6)
+	m.solmu(n, "Runko")
+	var e := S.Era.new()
+	for i in 6:  # ilmaraot luukun yllä
+		e.laatikko(Vector3(0.03, 0.01, 0.003), Vector3(-0.1 + i * 0.04, vy - 0.045, ez + 0.0005), Color(0.015, 0.015, 0.015))
+	e.valmis(n, "Ilmaraot")
+	# Tulen kajo luukun raoista ja ilmansäätimen raosta (hehku ei heitä varjoa).
+	var kajo := Muoto.new()
+	kajo.loft([Muoto.soikio(Vector3(0, ly, ez + 0.0065), Vector3(0.143, 0, 0), Vector3(0, 0.103, 0), 24, 8.0),
+		Muoto.soikio(Vector3(0, ly, ez + 0.0065), Vector3(0.139, 0, 0), Vector3(0, 0.099, 0), 24, 8.0)], K.hehku(Color(1.0, 0.36, 0.08), 1.2), false)
+	kajo.solmu(n, "Kajo").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kivikeko(n, Vector3.ZERO, Vector2(w / 2.0 - 0.03, d / 2.0 - 0.03), vy + 0.004, kivi_y, 7, 70, 0.045)
+	return n
+
+
 ## Matala suojakaide kiukaan ympärille: tolpat pisteissä, kaksi vaakajuoksua ja pystyrimat. pisteet = Vector2(x, z) järjestyksessä;
 ## ensimmäinen ja viimeinen ovat seinässä (ei tolppaa).
 static func kaide(p: Node3D, pisteet: Array, h := 0.56, c := KUUSI) -> void:
