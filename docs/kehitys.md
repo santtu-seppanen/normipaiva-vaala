@@ -846,6 +846,9 @@ saapumisaika, päähine junassa, bussissa ja Kajaanissa sekä lavan ja Valjuksen
 kaukana tiestä, HUD vaihtuu heti jalan kuljettaessa, juoksija ehtii pysähtyä suden ja karhun varoituksesta, savustimeen saa
 riistaa, vaikka korissa on sieniä, ja MM-finaalin jälkeen lopetus ei ole kesken lähtö (V-753, V-763).
 
+`--scene=pidatys` (`tools/testit/pidatys.gd`, n. 2 min): pidätys torilla, mopon selässä ja kämpässä (konstaapeli, kädet ylhäällä, läpimenot),
+Santun puhelu syyn mukaan, aamu poliisiaseman pihasta ja kolarin kuva Neittävällä (V-760).
+
 `--scene=mokki_raja` (`tools/testit/mokki_raja.gd`): mökin kävelyalueen rajalla viesti "kauemmas mennään mopolla", ja ilman avaimia kätkökompassi vain kävelyalueen kätköihin.
 `tscn tools/testit/kaisua_koneet.tscn`: Kaisuan traktori pysähtyy, kun diesel loppuu (tasainen ja alamäki), ja jokaisen työkoneen eteen mahtuu suoraan (9 m vapaata).
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai

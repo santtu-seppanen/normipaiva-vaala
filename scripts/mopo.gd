@@ -169,6 +169,11 @@ func set_valeasu(on: bool) -> void:
 		_valeasu = Looks.add_valeasu(_rider)
 
 
+## Pelaajan hahmo satulassa (välianimaatio piilottaa sen, kun kohtauksessa on oma kopio).
+func kuski() -> Node3D:
+	return _rider
+
+
 ## Jalan noustessa kuski pois selästä (mopo jää parkkiin tyhjänä), selkään noustessa takaisin.
 func set_rider_visible(v: bool) -> void:
 	_rider.visible = v and not car
