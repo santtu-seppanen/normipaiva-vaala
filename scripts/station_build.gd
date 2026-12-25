@@ -223,8 +223,12 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 	var sp := B.sign_plate(root, name, Color(0.97, 0.97, 0.97), Color(0.08, 0.08, 0.1), 0.6, 80, Color(0.1, 0.25, 0.55), "virallinen", {"laji": Kyltit.EMALI})
 	sp.position = Vector3(sign_x, top - 0.55, D / 2.0 + 0.1)
 	var sp2 := B.sign_plate(root, name, Color(0.97, 0.97, 0.97), Color(0.08, 0.08, 0.1), 0.6, 80, Color(0.1, 0.25, 0.55), "virallinen", {"laji": Kyltit.EMALI})
-	sp2.position = Vector3((cl - 1.0) / 4.0, top - 0.85, -D / 2.0 - 3.75)  # katoksen pilarien väliin: keskipilari peitti tekstin
+	# Riippuu katoksesta pilarien välissä (keskipilari peitti tekstin) otsalaudan alapuolella.
+	sp2.position = Vector3((cl - 1.0) / 4.0, top - 1.02, -D / 2.0 - 3.6)
 	sp2.rotation.y = PI
+	for e: float in [-0.4, 0.4]:
+		var ylh := sp2.position + Vector3(float(sp2.get_meta("width")) * e, float(sp2.get_meta("height")) / 2.0, 0)
+		bt.add(Vector3(0.02, top - 0.4 - ylh.y, 0.02), Vector3(ylh.x, (ylh.y + top - 0.4) / 2.0, ylh.z), Color(0.2, 0.2, 0.22))
 	bt.commit(root)
 	return {"street_door": Vector3(door_x, 0, D / 2.0 + 2.2), "plat_door": Vector3(plat_door_x, 0, -D / 2.0 - 1.4)}
 

@@ -31,7 +31,7 @@ static func rakenna(vl: Node3D) -> void:
 	B.mesh(n, B.cyl(0.12, 0.1, 0.26, 14), Vector3(0.75, 0.91, 0.4), Color(0.75, 0.6, 0.15))  # pokaali
 	B.mesh(n, B.cyl(0.06, 0.09, 0.05, 14), Vector3(0.75, 0.79, 0.4), Color(0.2, 0.14, 0.1))
 	var k := B.sign_plate(n, "VAALA–JAALANKA\nHAASTA TIMO JA TERO 20 MK", Color(0.75, 0.08, 0.1), Color.WHITE, 0.5, 50, Color.WHITE, "lihava", {"laji": Kyltit.PUU, "otsikko": true})
-	k.position = Vector3(0, 2.3, 1.36)
+	k.position = Vector3(0, 2.3, 1.285)  # katoksen etureunassa (z 1,265)
 	var c := Looks.make(n, {"shirt": Color(0.95, 0.75, 0.1), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.1, 0.1, 0.1), "shoe": "nauhakenka",
 		"hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.6, 0.58, 0.55), "height": 1.78, "belly": 0.7, "beard": true})
 	c.position = Vector3(0.1, 0, -0.35)

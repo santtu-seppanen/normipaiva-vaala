@@ -185,13 +185,12 @@ func _build() -> void:
 	_painting(Vector3(0.0, 2.35, -HALF.y + 0.28), "arkki")
 	_painting(Vector3(4.6, 2.35, -HALF.y + 0.28), "puutarha")
 	# Kyltti takaseinällä ja oven infokyltti (iso fontti, kallistettu kameraa kohti).
-	var title := B.sign_plate(self, "PALTANIEMEN KUVAKIRKKO", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.3, 60, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU})
-	title.position = Vector3(0.0, 3.6, -HALF.y + 0.4)
-	title.rotation_degrees.x = -25.0
-	B.sign_pole(self, Vector3(5.9, 0, 5.3), 1.3)
-	var info := B.sign_plate(self, "KUVAKIRKKO\nSeinillä 6 piilokuvaa\nEtsi ne maalauksista", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.36, 64, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU, "otsikko": true})
+	var title := B.sign_plate(self, "PALTANIEMEN KUVAKIRKKO", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.3, 60, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU, "yksi": true})
+	title.position = Vector3(0.0, 3.6, -HALF.y + 0.15 + 0.02)  # seinän pinnassa
+	var info := B.sign_plate(self, "KUVAKIRKKO\nSeinillä 6 piilokuvaa\nEtsi ne maalauksista", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.36, 64, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
 	info.position = Vector3(5.9, 1.5, 5.2)
 	info.rotation_degrees.x = -35.0
+	Kyltit.jaloille(info)
 	# Alttari: pöytä, liina, risti ja kynttilät.
 	_solid(Vector3(2.0, 0.9, 0.7), Vector3(0, 0.45, -HALF.y + 0.8), Color(0.45, 0.3, 0.17))
 	B.mesh(self, B.boxm(Vector3(2.1, 0.03, 0.8)), Vector3(0, 0.92, -HALF.y + 0.8), Color(0.95, 0.94, 0.9))

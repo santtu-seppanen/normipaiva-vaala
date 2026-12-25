@@ -57,6 +57,32 @@ on terävä läheltä ja kaukaa, eikä koneen omilla fonteilla ole väliä.
 | `tussi`, `kasin` | Laput ja ilmoitukset |
 | `naytto` | Numeronäytöt |
 
+## Kiinnitys
+
+Kyltti ei leiju eikä tolppa mene tekstin edestä:
+
+- **Seinä, otsalauta, muistokivi:** takapinta 5 mm pinnasta. Etäisyyden laskee `Kyltit.seinasta(n)` (levyn origo on keskellä, valolaatikon ja
+  irtokirjainten takana), ei kiinteä 6–12 cm: silloin kyltti leijuu varjoineen seinän edessä. Listan tai ikkunan eteen Kajaanissa valinta `"irti"` (m).
+  Pienennys aina `Kyltit.skaalaa`, ei `scale`.
+- **Yksi tolppa** (kilpi, merkki): `Kyltit.tolppaan(n, säde)` siirtää levyn tolpan eteen kiinnikkeineen.
+- **Kaksi jalkaa** (opastaulu, myös kallistettu): `Kyltit.jaloille(n, maan korkeus, puu)` paikan ja kierron asettamisen jälkeen. Yksipuolinen taulu
+  tehdään valinnalla `"yksi": true`, jolloin takana ei ole tekstiä jalkojen takana.
+- **Tasakatto:** kattokyltti jalkoineen reunakaiteen (0,6 m) päälle (`kajaani.gd _facade_sign` "katto").
+
+Paikka valitaan niin kuin oikea kyltinasentaja:
+
+- Kyltti mahtuu omalle seinälleen eikä ulkone kulman yli, ja se on umpinaisella seinällä: ei ikkunan, vesipellin, ovilipan tai pilarin päällä. Poikkeus
+  on ikkunaan teipattu lappu (Vaalan LOPPUUNMYYNTI, PAPILLA), joka on puitteen edessä.
+- Tolppa seisoo jalkakäytävän reunassa tai nurmella, ei ajoradalla, kävelyreittien risteyksessä eikä näyteikkunan edessä. Liikkeen oman ilmoituksen paikka on
+  A-teline (`kajaani.gd _a_board`), ei pysyvä tolppa.
+- Kyltin edessä ei ole puuta, pysäköityä autoa eikä katoksen pilaria.
+- Koko on ihmisen mittakaavassa: polun opaste 1–2,5 m, ei neljää metriä.
+
+Tarkistus: `--tarkista` ja `--paikat` (kohta Kuvat).
+
+Kyltin teksti on sellainen, jonka paikan pitäjä olisi oikeasti maalannut: ei tekijän muistiinpanoja ("tarkistettava"). Legendat (Hanhikivi, Manamansalo)
+kerrotaan yhä "sanotaan"-muodossa.
+
 ## Liikennemerkit
 
 `scripts/liikennemerkit.gd` piirtää 90-luvun suomalaiset merkit: `merkki(parent, nimi, {"arvo", "koko"})`, `tolpassa(...)` ja `pysakki(...)`.
@@ -68,10 +94,15 @@ Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`,
 - `tools/testit/kyltit_tyypit.tscn`: jokainen tyyppi seinällä, lähikuvat ja iltakuva.
 - `tools/testit/kyltit_fontit.tscn`: kaikkien fonttien merkit etäisyyskentästä ja tavallisena. Uusi fontti ajetaan tästä läpi; rikkinäinen merkki
   (reikä, läiskä) korjataan `tools/kyltti_fontit.py`:llä, ja muutos kirjataan tiedostoon `assets/fontit/LISENSSIT.txt`.
-- `tools/testit/kyltit_kuvat.tscn --kartta=vaala|kajaani|neittava|mokki`: kartan jokainen kyltti paikallaan numeroituina arkkeina. Loki kertoo tekstin,
+- `tools/testit/kyltit_kuvat.tscn --kartta=vaala|kajaani|neittava|mokki|retket|varuskunta`: kartan jokainen kyltti paikallaan numeroituina arkkeina. Loki kertoo tekstin,
   koon ja solmun sekä irralliset tekstit, joilla ei ole levyä. `--vain=<tekstin osa>[,...]` rajaa, `--isot` tallentaa myös täysikokoiset kuvat,
   `--osa=1/3` kuvaa joka kolmannen (osat voi ajaa rinnakkain, enintään kolme Godotia kerralla), `--kaikki` ottaa mukaan myös rekisterikilvet ja toistot ja
   `--peittaja` kertoo, mikä verkko on kyltin ja kameran välissä.
+- `... --tarkista --ei-yhdistelya`: mittaa kiinnityksen kolmioista ilman kuvia (`tools/testit/kyltti_tarkistus.gd`) ja tulostaa vain löydökset: LÄPI (jokin
+  kulkee levyn etupuoliskon läpi), PEITTÄÄ (jokin tekstin edessä alle 1,2 m), IRTI (yli 3,5 cm lähimmästä pinnasta), IKKUNA (levyn takana lasi), OSIN TYHJÄN
+  PÄÄLLÄ (seinäkyltti ulkonee seinän yli) ja YLI REUNAN (teksti ei mahdu). `--ei-yhdistelya` pitää kylttien osat erillään, muuten kartta yhdistää ne
+  yhteiseen verkkoon ja mittaus hälyttää turhaan. Räystäässä tai katoksen reunassa riippuva kyltti saa ulota tyhjän päälle.
+- `... --paikat`: yleiskuva silmän korkeudelta 5–14 m:n päästä ja mitat (alareunan korkeus, vapaa matka edessä, ajoradalla, maassa).
 
 ## Esikuvat
 
@@ -86,5 +117,8 @@ Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`,
 
 - Karttojen (vaala, kajaani, neittava, mokki) kyltit on kuvattu, katsottu ja korjattu 2026-12-25. Kauppa-auton ja kirjastoauton kyltit
   katsotaan niiden omista testeistä (`--scene=mokkikauppaauto`, `--scene=kirjastoauto`): auto on piilossa, kun se ei ole paikalla.
-- Retkikohteiden ja golfradan kyltit ovat katsomatta (V-734).
+- Retkikohteiden, varuskunnan ja golfradan kyltit on kuvattu ja korjattu 2026-12-25 (`--kartta=retket`, `--kartta=varuskunta`, `golf_rata.tscn`).
+- Kaikkien karttojen kiinnitys ja paikat on mitattu 2026-12-25 (`--tarkista`, `--paikat`). Hyväksytyt löydökset: Vaalan LOPPUUNMYYNTI-laput ikkunassa,
+  räystäästä riippuvat OULUJÄRVEN LAVA ja UITON SAUNA, K-RAUTA-pylvään tolpat mainoksen sisällä, MATKAHUOLTO-merkin rengasta leveämpi palkki,
+  ROSIS CLUB markiisin helmassa ja MARILYN-neon tummalla pellillä.
 - Sisätilojen kyltit on katsottu Siitarista, Dominosta, Kino Sisusta ja bändikämpästä. Muut huoneet ovat katsomatta.

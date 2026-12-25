@@ -2008,7 +2008,7 @@ func _messenius_acted(kind: String) -> void:
 				h.tervavene = true
 				tilat.first("messenius_tervavene", 0.2)
 		"messenius":
-			_show_message("Messenius oli vankina Kajaanin linnassa 1616 alkaen ja kuoli siellä 1636, sanotaan. Vankeudessa hän kirjoitti historiaa. Muistotaulu kertoo sen hiljaa.", 6.0)
+			_show_message("Messenius oli vankina Kajaanin linnassa 1616–1635 ja kuoli Oulussa 1636. Vankeudessa hän kirjoitti historiaa. Muistotaulu kertoo sen hiljaa.", 6.0)
 			if not h.messenius:
 				h.messenius = true
 				tilat.first("messenius_tarina", 0.2)

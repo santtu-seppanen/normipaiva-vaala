@@ -200,8 +200,8 @@ func _build() -> void:
 	_solid(Vector3(3.4, 1.0, 0.7), Vector3(-7.0, 0.5, -5.2), wood)
 	B.mesh(self, B.boxm(Vector3(3.5, 0.06, 0.8)), Vector3(-7.0, 1.03, -5.2), Color(0.7, 0.5, 0.3))
 	B.mesh(self, B.boxm(Vector3(0.3, 0.02, 0.4)), Vector3(-6.0, 1.07, -5.2), Color(0.95, 0.95, 0.9))  # kuittilappu
-	var plate := B.sign_plate(self, "TEERINIEMEN LEIRINTÄALUE\nKALALUPA 8 mk", Color(0.1, 0.3, 0.2), Color(1, 0.95, 0.8), 0.34, 40, Color(1, 0.95, 0.8), "funkis", {"laji": Kyltit.PUU, "otsikko": true})
-	plate.position = Vector3(-7.0, 2.35, -5.96)
+	var plate := B.sign_plate(self, "TEERINIEMEN LEIRINTÄALUE\nKALALUPA 8 mk", Color(0.1, 0.3, 0.2), Color(1, 0.95, 0.8), 0.34, 40, Color(1, 0.95, 0.8), "funkis", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
+	plate.position = Vector3(-7.0, 2.72 + float(plate.get_meta("height")) / 2.0, -5.28)  # katon (yläpinta 2,9, etureuna z -5,3) otsalaudassa
 	_clerk = Looks.make(self, {"model": "female", "shirt": Color(0.2, 0.45, 0.35), "pants": Color(0.25, 0.25, 0.3),
 		"shoes": Color(0.2, 0.15, 0.12), "shoe": "kavelykenka", "hair": "Hair_Buns", "hair_color": Color(0.6, 0.45, 0.25), "height": 1.66})
 	_clerk.position = Vector3(-7.0, 0, -5.75)
@@ -209,9 +209,9 @@ func _build() -> void:
 	_clerk.play("Idle", 0.0)
 	_bubble = B.bubble(_clerk, Vector3(0, 1.85, 0), Color.WHITE, 0.7)
 	# Lampun ohjetaulu penkalla.
-	B.sign_pole(self, Vector3(1.4, 0, 3.6), 1.9)
-	var info := B.sign_plate(self, "ISTUTETTU KALALAMPI\nTaimen · Kirjolohi\nLupa tiskiltä · Onki 8 matoa", Color(0.95, 0.93, 0.82), Color(0.1, 0.2, 0.3), 0.26, 32, Color(0.1, 0.3, 0.2), "funkis", {"laji": Kyltit.EMALI, "otsikko": true})
+	var info := B.sign_plate(self, "ISTUTETTU KALALAMPI\nTaimen · Kirjolohi\nLupa tiskiltä · Onki 8 matoa", Color(0.95, 0.93, 0.82), Color(0.1, 0.2, 0.3), 0.26, 32, Color(0.1, 0.3, 0.2), "funkis", {"laji": Kyltit.EMALI, "yksi": true, "otsikko": true})
 	info.position = Vector3(1.4, 1.55, 3.64)
+	Kyltit.jaloille(info, 0.0, false)
 	# Portti ja taksi: puomi, leirintäaluekyltti ja odottava taksi tien reunassa.
 	B.mesh(self, B.boxm(Vector3(30.0, 0.02, 3.0)), Vector3(0, 0.003, 8.8), Color(0.3, 0.3, 0.32))  # tie
 	B.mesh(self, B.boxm(Vector3(30.0, 0.025, 0.12)), Vector3(0, 0.01, 8.8), Color(0.9, 0.8, 0.3))

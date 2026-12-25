@@ -162,6 +162,11 @@ static func teksti(p: Node3D, t: String, pos: Vector3, koko: float, vari: Color,
 	return l
 
 
+## Seinäkyltin origon etäisyys seinästä: takapinta 5 mm irti. Tavallisen levyn origo on levyn keskellä, valolaatikon ja irtokirjainten takana.
+static func seinasta(n: Node3D) -> float:
+	return (float(n.get_meta("paksuus")) * n.scale.z / 2.0 if n.has_meta("paksuus") else 0.0) + 0.005
+
+
 static func _merkitse(n: Node3D, t: String, koko: Vector2) -> Node3D:
 	n.set_meta("width", koko.x)
 	n.set_meta("height", koko.y)
@@ -230,6 +235,44 @@ static func tolppaan(n: Node3D, r := 0.03, x := [0.0]) -> void:
 			_osa(n, b, _alumiini(), Vector3(tx / k, y, -(p / 2.0 + r + 0.006) / k))
 
 
+## Kyltti kahdelle jalalle: pystytolpat maasta (y = maa vanhemman kehyksessä) levyn takapintaan ja kiinnikkeet levyn alaosaan. Kallistettu taulu
+## (opastaulu) ei mene tolppien läpi, koska tolpan etureuna lasketaan levyn takapinnasta. Kutsutaan, kun paikka ja kierto on asetettu.
+## PUU-taululla puutolpat, muilla putki. Ei törmäystä.
+static func jaloille(n: Node3D, maa := 0.0, puu := true, x := 0.36, vari := Color(0.33, 0.23, 0.14)) -> void:
+	var p := n.get_parent() as Node3D
+	var ux := n.basis.x.normalized()
+	var uy := n.basis.y.normalized()
+	var uz := n.basis.z.normalized()
+	var taakse := -Vector3(uz.x, 0.0, uz.z).normalized()
+	var suunta := Vector3(0, rad_to_deg(atan2(uz.x, uz.z)), 0)
+	var koko := Vector2(n.get_meta("width"), n.get_meta("height")) * n.scale.x
+	var takana: float = float(n.get_meta("paksuus", 0.03)) * n.scale.x / 2.0
+	var r := 0.045 if puu else 0.03
+	var aine := _aine("tolppa", vari, 0.0, 0.85) if puu else _alumiini()
+	for s: float in [-1.0, 1.0]:
+		var yla := n.position + ux * s * koko.x * x + uy * koko.y * 0.3 - uz * takana  # tolpan pään etureuna koskettaa levyä tässä
+		var h := yla.y - maa
+		var jalka := Vector3(yla.x, maa + h / 2.0, yla.z) + taakse * (r + 0.004)
+		if puu:
+			var b := BoxMesh.new()
+			b.size = Vector3(r * 2.0, h, r * 2.0)
+			_osa(p, b, aine, jalka, suunta)
+		else:
+			var c := CylinderMesh.new()
+			c.top_radius = r
+			c.bottom_radius = r
+			c.height = h
+			c.radial_segments = 12
+			_osa(p, c, aine, jalka)
+		# Kiinnike levyn alaosasta tolppaan (kallistetun taulun alareuna on irti tolpasta).
+		var ala := n.position + ux * s * koko.x * x - uy * koko.y * 0.3 - uz * takana
+		var vali := absf((ala - jalka).dot(taakse)) - r
+		if vali > 0.01:
+			var k := BoxMesh.new()
+			k.size = Vector3(0.05, 0.05, vali)
+			_osa(p, k, aine, ala + taakse * vali / 2.0, suunta)
+
+
 ## Kyltin koko kertoimella k niin, että kirjainten väli levyyn pysyy RAKO:n mittaisena (pelkkä scale kutistaisi senkin).
 static func skaalaa(n: Node3D, k: float) -> void:
 	var k0 := n.scale.x
@@ -246,7 +289,7 @@ static func esteet(n: Node3D, xfs: Array, laatikko: Rect2, ulos: Array[Rect2]) -
 	var bz := n.basis.z.normalized()
 	for xf: Transform3D in xfs:
 		var d := xf.origin - n.position
-		if d.length_squared() > 144.0 or xf.basis.z.normalized().dot(bz) < 0.95 or absf(d.dot(bz)) > 0.7:
+		if d.length_squared() > 484.0 or xf.basis.z.normalized().dot(bz) < 0.95 or absf(d.dot(bz)) > 0.7:
 			continue
 		var k := Vector2(xf.basis.x.length(), xf.basis.y.length())
 		ulos.append(Rect2(Vector2(d.dot(bx), d.y) + laatikko.position * k, laatikko.size * k))
@@ -354,12 +397,65 @@ static func irtokirjaimet(parent: Node3D, t: String, vari: Color, kork: float, o
 	tm.curve_step = 1.0
 	var bb := tm.get_aabb()
 	_osa(n, tm, _aine("kirjain", vari, 0.7 if opts.get("metalli", false) else 0.0, 0.35), Vector3(0, 0, rako + syv / 2.0))
+	var kehys: Color = opts.get("kehys", Color.TRANSPARENT)
+	if kehys.a > 0.0:  # lihavampi kirjain takana: metallireunus värillisen etupinnan ympärillä
+		var ff := FontVariation.new()
+		ff.base_font = f
+		ff.variation_embolden = 0.5
+		var tk := tm.duplicate() as TextMesh
+		tk.font = ff
+		tk.depth = syv * 0.8
+		var kb := tk.get_aabb()
+		_osa(n, tk, _aine("kirjainkehys", kehys, 0.6, 0.35), Vector3(bb.get_center().x - kb.get_center().x, bb.get_center().y - kb.get_center().y, rako + syv * 0.4))
 	if opts.get("kisko", true):
 		for y: float in [0.22, -0.22]:
 			var b := BoxMesh.new()
 			b.size = Vector3(bb.size.x * 0.99, 0.018, rako)
 			_osa(n, b, _aine("kisko", Color(0.2, 0.19, 0.18), 0.0, 0.8), Vector3(bb.get_center().x, y * kork, rako / 2.0))  # tumma: vaalea kisko erottui viivoina kirjainten välissä
 	return _merkitse(n, t, Vector2(bb.size.x, bb.size.y))
+
+
+## Suomen Yhdyspankin merkki seinällä (kuva Yhdyspankki_Kajaani_1989.jpg): maapallo pituus- ja leveyspiireineen, edessä pystyssä kultainen avain
+## (lenkki alhaalla, lehti ylhäällä). Keskipiste origossa, takapinta z = 0, korkeus kork.
+static func pankin_merkki(parent: Node3D, vihrea: Color, kulta: Color, kork: float) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Pankin merkki"
+	parent.add_child(n)
+	var vi := _aine("kirjain", vihrea, 0.0, 0.35)
+	var ku := _aine("kirjainkehys", kulta, 0.6, 0.35)
+	var r := kork * 0.36
+	var paksu := kork * 0.018
+	for lev: float in [1.0, 0.55]:  # kehä ja pituuspiirit
+		var t := TorusMesh.new()
+		t.inner_radius = r - paksu
+		t.outer_radius = r + paksu
+		t.rings = 40
+		t.ring_segments = 8
+		_osa(n, t, ku if lev == 1.0 else vi, Vector3(0, 0, 0.04), Vector3(90, 0, 0)).scale = Vector3(lev, 1.0, 1.0)
+	for y: float in [-0.6, -0.2, 0.2, 0.6]:  # leveyspiirit
+		var b := BoxMesh.new()
+		b.size = Vector3(2.0 * r * sqrt(1.0 - y * y), paksu * 2.0, 0.03)
+		_osa(n, b, vi, Vector3(0, y * r, 0.04))
+	var varsi := CylinderMesh.new()
+	varsi.top_radius = paksu * 1.6
+	varsi.bottom_radius = paksu * 1.6
+	varsi.height = kork * 0.72
+	varsi.radial_segments = 10
+	_osa(n, varsi, ku, Vector3(0, kork * 0.08, 0.075))
+	var lenkki := TorusMesh.new()
+	lenkki.inner_radius = kork * 0.075
+	lenkki.outer_radius = kork * 0.125
+	lenkki.rings = 28
+	lenkki.ring_segments = 8
+	_osa(n, lenkki, ku, Vector3(0, -kork * 0.38, 0.075), Vector3(90, 0, 0)).scale = Vector3(1.35, 1.0, 1.0)
+	for x: float in [-1.0, 0.0, 1.0]:  # avaimen lehti: poikkipuu ja kolme hammasta
+		var h := BoxMesh.new()
+		h.size = Vector3(kork * 0.055, kork * 0.13, 0.04)
+		_osa(n, h, ku, Vector3(x * kork * 0.075, kork * 0.435, 0.075))
+	var pp := BoxMesh.new()
+	pp.size = Vector3(kork * 0.205, kork * 0.05, 0.04)
+	_osa(n, pp, ku, Vector3(0, kork * 0.375, 0.075))
+	return n
 
 
 ## Tyhjä pohjalevy irtokirjaimille: takapinta z = 0, etupinta 5 cm (kirjaimet sen päälle, position.z = 0.05).

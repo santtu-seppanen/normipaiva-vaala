@@ -10,7 +10,6 @@ const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 
 const HALF := Vector2(8.0, 6.0)
-const TILT := -25.0
 
 signal exited
 signal acted(kind: String)
@@ -129,16 +128,15 @@ func _build() -> void:
 	var bg := Color(0.16, 0.18, 0.2)
 	var fg := Color(0.95, 0.93, 0.85)
 	var edge := Color(0.55, 0.55, 0.52)
-	var t1 := B.sign_plate(self, "RAATTEEN PORTTI", bg, fg, 0.34, 72, edge, "antiikva", {"laji": Kyltit.PUU})
-	t1.position = Vector3(0.0, 2.6, -0.4)
-	t1.rotation_degrees.x = TILT
-	B.sign_pole(self, Vector3(2.4, 0, 4.0), 1.3)
-	var info := B.sign_plate(self, "RAATTEENTIE\nSuomussalmi\ntalvisota, sanotaan", bg, fg, 0.34, 60, edge, "antiikva", {"laji": Kyltit.PUU, "otsikko": true})
+	var t1 := B.sign_plate(self, "RAATTEEN PORTTI", bg, fg, 0.34, 72, edge, "antiikva", {"laji": Kyltit.PUU, "yksi": true})
+	t1.position = Vector3(0.0, 3.45, -0.63)  # kivipalkin (etupinta z -0,65) edessä kiinni
+	var info := B.sign_plate(self, "RAATTEENTIE\nSuomussalmi\ntalvisota 1939–1940", bg, fg, 0.34, 60, edge, "antiikva", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
 	info.position = Vector3(2.4, 1.5, 3.9)
 	info.rotation_degrees.x = -35.0
-	var t3 := B.sign_plate(self, "TALVISODAN\nUHREILLE", bg, fg, 0.34, 60, edge, "antiikva", {"laji": Kyltit.PUU})
-	t3.position = Vector3(4.6, 2.3, -0.9)
-	t3.rotation_degrees.x = TILT
+	Kyltit.jaloille(info)
+	var t3 := B.sign_plate(self, "TALVISODAN\nUHREILLE", bg, fg, 0.34, 60, edge, "antiikva", {"laji": Kyltit.PUU, "yksi": true})
+	Kyltit.skaalaa(t3, 0.5)  # laatta muistokiven etupinnassa (z -1,35, leveys 1,4)
+	t3.position = Vector3(4.6, 1.05, -1.34)
 	# Vanha vierailija (katsoo +Z:aan).
 	_guest = Looks.make(self, {"shirt": Color(0.3, 0.33, 0.38), "tuck": true, "pants": Color(0.22, 0.22, 0.25),
 		"shoes": Color(0.12, 0.1, 0.08), "shoe": "kavelykenka", "hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.75, 0.75, 0.77), "height": 1.72})

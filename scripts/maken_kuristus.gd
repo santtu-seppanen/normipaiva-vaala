@@ -227,5 +227,5 @@ func _tee_sakki() -> void:
 			16, Color(0.35, 0.24, 0.12), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 	lappu.position = Vector3(0.0, 0.16, 0.2)
 	lappu.rotation = Vector3(-0.15, 0, 0.06)
-	lappu.scale = Vector3.ONE * 0.62
+	Kyltit.skaalaa(lappu, 0.62)
 	_sakki.visible = false

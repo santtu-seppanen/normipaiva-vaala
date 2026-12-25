@@ -278,9 +278,9 @@ static func _terveyskeskus(v: Node3D) -> Array:
 	root.add_child(ent)
 	v.set("terveys_door", Vector3(ep.x, base, ep.y))
 	v.set("terveys_out", en)
-	var sign := B.sign_plate(ent, "VAALAN\nTERVEYSKESKUS", wcol, Color(0.42, 0.24, 0.16), 0.45, 64, wcol, "funkis", {"ruuvit": 0.0})
-	sign.position = Vector3(0, 2.9, 0.06)
-	var crest := B.mesh(ent, B.boxm(Vector3(0.9, 1.1, 0.06)), Vector3(-(sign.get_meta("width") as float) / 2.0 - 0.8, 2.9, 0.06), Color(0.8, 0.12, 0.12))
+	var sign := B.sign_plate(ent, "VAALAN\nTERVEYSKESKUS", wcol, Color(0.42, 0.24, 0.16), 0.45, 64, wcol, "funkis", {"ruuvit": 0.0, "yksi": true})
+	sign.position = Vector3(0, 2.9, 0.0)
+	var crest := B.mesh(ent, B.boxm(Vector3(0.9, 1.1, 0.06)), Vector3(-(sign.get_meta("width") as float) / 2.0 - 0.8, 2.9, 0.01), Color(0.8, 0.12, 0.12))
 	B.mesh(crest, B.boxm(Vector3(0.42, 0.5, 0.04)), Vector3(0, 0.08, 0.03), Color(0.95, 0.95, 0.95))
 	for dz in [-4.0, 4.5]:
 		B.mesh(ent, B.boxm(Vector3(1.8, 2.2, 0.08)), Vector3(dz, 1.1, 0.05), Color(0.22, 0.2, 0.18))

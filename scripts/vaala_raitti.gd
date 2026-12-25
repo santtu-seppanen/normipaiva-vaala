@@ -334,7 +334,7 @@ static func _gasthaus(v: Node3D, root: Node3D, at: Callable, a_w: Vector2) -> vo
 	var face := -PI / 2.0  # kyltin +Z -> -X
 	var plate := B.sign_plate(root, "GASTHAUS", Color(0.16, 0.24, 0.16), Color(0.98, 0.9, 0.62), 0.6, 90,
 		Color(0.6, 0.5, 0.2), "cooper", {"laji": Kyltit.PUU})
-	plate.position = Vector3(-0.12, 3.45, z)
+	plate.position = Vector3(-0.052, 3.45, z)
 	plate.rotation.y = face
 	var price := B.sign_plate(root, "HUONEET 10 mk", Color(0.95, 0.93, 0.86), Color(0.16, 0.24, 0.16), 0.22, 36,
 		Color(0.16, 0.24, 0.16), "Georgia")
@@ -507,7 +507,7 @@ static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 	clock.position = Vector3(bx + 3.1, 3.15, z - 1.22)  # katoksen otsalaudassa
 	clock.rotation.y = PI
 	var ds := B.sign_plate(root, "OSUUSPANKKI", Color(0.95, 0.96, 0.98), blue, 0.22, 28, blue, "lihava", {"laji": Kyltit.EMALI})
-	ds.position = Vector3(dx, 2.73, zr - 0.05)  # oven karmin ja katoksen väliin, ei ovipuitteen päälle
+	ds.position = Vector3(dx, 2.73, zr - 0.02)  # oven karmin ja katoksen väliin, ei ovipuitteen päälle
 	ds.rotation.y = PI
 	# Otto-automaatti syvennyksen seinässä oven itäpuolella: keltainen kotelo, harmaa lippa.
 	var ap := Vector3(bx + 1.05, 0.0, zr + 0.3)
@@ -580,6 +580,7 @@ static func _info(v: Node3D, fr: Dictionary) -> void:
 	var ib := Kyltit.valolaatikko(root, "i", Color(0.1, 0.55, 0.3), Color.WHITE, {"font": 150, "fontti": "antiikva", "kaksi": true, "lev": 1.0, "kork": 1.0})
 	ib.position = Vector3(-L / 2.0 + 1.5, 8.2, z + 0.6)
 	ib.rotation.y = PI
+	B.mesh(root, B.cyl(0.06, 0.06, 1.4, 10), ib.position - Vector3(0, float(ib.get_meta("height")) / 2.0 + 0.68, 0), Color(0.3, 0.3, 0.32))  # tolppa katolle: ennen kyltti leijui
 
 
 # --- Vaalantien länsipää: Vaalantie 3 ja K-Rauta (Vaalantie 4) ------------------------------------------------------
@@ -668,7 +669,7 @@ static func _krauta(v: Node3D) -> Array:
 	for x in [39.0, 43.0, 47.0]:
 		_shop_window(root, x, 24.0, 2.6, 1.8, 1.3)
 	var pal := B.sign_plate(root, "Palvelemme\n8-17  9-14", Color(0.12, 0.2, 0.45), Color.WHITE, 0.25, 30, Color(0.95, 0.95, 0.95), "virallinen", {"laji": Kyltit.EMALI})
-	pal.position = Vector3(41.0, 2.8, 23.9)
+	pal.position = Vector3(41.0, 2.8, 23.98)
 	pal.rotation.y = PI
 	for k in 5:
 		_shop_window(root, 22.0 + k * 2.8, 24.0, 2.4, 1.6, 1.3)

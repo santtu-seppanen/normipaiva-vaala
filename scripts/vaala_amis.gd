@@ -118,7 +118,8 @@ static func build(v: Node3D) -> Dictionary:
 	B.mesh(root, B.boxm(Vector3(0.06, 0.12, 0.05)), Vector3(-2.95, 1.05, 0.1), Color(0.75, 0.75, 0.72))
 	B.mesh(root, B.boxm(Vector3(0.5, 0.12, 0.25)), Vector3(0, ovi_h + 0.32, 0.16), Color(0.85, 0.85, 0.8))
 	var kyltti := B.sign_plate(root, "VAALAN AMMATTIKOULU\nAUTO-OSASTO", Color(0.1, 0.25, 0.5), Color.WHITE, 0.3, 44, Color.WHITE, "virallinen", {"laji": Kyltit.EMALI, "otsikko": true})
-	kyltti.position = Vector3(3.6, 2.45, 0.08)
+	Kyltit.skaalaa(kyltti, 2.6 / float(kyltti.get_meta("width")))  # nosto-oven karmin (1,85 m) ja seinän pään (4,7 m) väliin
+	kyltti.position = Vector3(3.25, 2.5, -0.06)  # seinä on tässä 8 cm nosto-oven tason takana
 	# Pihan tavarat: rengaspino, öljytynnyrit, työpöytä ruuvipenkkeineen, työkalupakki, kompressori ja pukit.
 	var kumi := Color(0.06, 0.06, 0.06)
 	for k in 4:

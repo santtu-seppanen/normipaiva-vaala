@@ -234,13 +234,14 @@ func _build() -> void:
 	var bg := Color(0.2, 0.14, 0.09)
 	var fg := Color(0.98, 0.92, 0.75)
 	var edge := Color(0.7, 0.55, 0.35)
-	var t1 := B.sign_plate(self, "HIIDENPORTTI", bg, fg, 0.34, 72, edge, "funkis", {"laji": Kyltit.PUU})
-	t1.position = Vector3(0, 3.4, -2.8)
+	var t1 := B.sign_plate(self, "HIIDENPORTTI", bg, fg, 0.34, 72, edge, "funkis", {"laji": Kyltit.PUU, "yksi": true})
+	t1.position = Vector3(0, 3.0, -2.6)  # portti polun yllä, tolpat lepolavan (x ±1,0) sivuilla
 	t1.rotation_degrees.x = TILT
-	B.sign_pole(self, Vector3(3.6, 0, 4.3), 1.3)
-	var info := B.sign_plate(self, "SOTKAMO\nRotkolaakso\njyrkät seinät, sanotaan", bg, fg, 0.34, 62, edge, "funkis", {"laji": Kyltit.PUU, "otsikko": true})
+	Kyltit.jaloille(t1, 0.0, true, 0.44)
+	var info := B.sign_plate(self, "SOTKAMO\nRotkolaakso\njyrkät seinämät", bg, fg, 0.34, 62, edge, "funkis", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
 	info.position = Vector3(3.6, 1.5, 4.2)
 	info.rotation_degrees.x = -35.0
+	Kyltit.jaloille(info)
 	# Retkeilijä (katsoo +Z:aan).
 	_guide = Looks.make(self, {"shirt": Color(0.75, 0.3, 0.2), "pants": Color(0.22, 0.25, 0.35),
 		"shoes": Color(0.12, 0.1, 0.08), "shoe": "saapas", "hair": "Hair_SimpleParted", "hair_color": Color(0.55, 0.4, 0.2), "height": 1.74})
