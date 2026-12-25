@@ -158,6 +158,7 @@ static func kirkko(v: Node3D) -> Vector3:
 		B.mesh(root, B.boxm(Vector3(0.12, 0.25, 3.9)), Vector3(x, 2.9, 0.6), WHITE)
 	for vz in [-1.2, 0.4]:
 		B.mesh(root, B.boxm(Vector3(27.0, 0.22, 0.14)), Vector3(16.2, 2.75, vz), WHITE)
+	B.kamerakatto(root, Vector3(27.0, 0.36, 3.9), Vector3(16.2, 2.83, 0.6))  # pergolan palkit
 	# Pääovi kirkkosalin ja siiven kulmassa.
 	B.mesh(root, B.boxm(Vector3(2.0, 2.4, 0.1)), Vector3(27.8, 1.2, 0.42), Color(0.45, 0.32, 0.2))
 	# Kellotorni tien varressa: neliörunko, kaariaukko ja ristikko alhaalla, säleiköt ylhäällä, jyrkkä peltihuippu, risti.
