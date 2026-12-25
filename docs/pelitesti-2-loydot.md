@@ -1,10 +1,13 @@
-# Pelitesti 2: raakalöydökset (N1–N153)
+# Pelitesti 2: raakalöydökset (N1–N173)
 
-Pelattu mainista 8866f2ab oikeilla näppäimillä, sivuhommat rinnakkaisissa peleissä. Isoimmat ovat vikalistassa
-(`avoimet-viat.md`, V-686–V-699); loput on vielä vietävä sinne tästä tiedostosta. Kuvaviitteet (esim. e/0088) ovat
-testikoneen väliaikaiskansiossa, eivät gitissä.
+Pelattu mainista 8866f2ab ja lopuksi 2389003f oikeilla näppäimillä, sivuhommat rinnakkaisissa peleissä. Löydökset on
+viety vikalistaan (`avoimet-viat.md`, V-686–V-698 ja V-710 alkaen): siellä suluissa oleva N-numero viittaa tämän
+tiedoston kohtaan. Kuvaviitteet (esim. e/0088) ovat testikoneen väliaikaiskansiossa, eivät gitissä.
 
-# Uuden läpipeluun löydöt (raakalista). Tarkista ennen kirjausta: onko jo vikalistassa.
+Pelaamatta jätettiin tarkoituksella: Rasvanappi, Titty Twister ja amatöörilava, helikopterikisa, kuristuspeli, Pentin
+BangBus, Kolmiomittauksen ilta (lettukisa, klonkku, disko, tuppi ja löylyt), linnan yöllinen maalaus sekä
+Mopopoikien luotto ja siitä seuraava kuriiri- ja velkahaara.
+
 N1 (pieni) Santtu: "No? Halot nuotiolle ja iltakahvit, niin päästään istumaan.", vaikka halot on jo tehty ja kuppi kädessä (kuva 0041)
 N2 (pieni) alku: kävelijä putoaa ensimmäisessä kuvassa ilmasta kädet levällään; alkuteksti "kassi jäi jalkoihin", kassia ei ole pihalla (kuva 0031); alkuvideossa kassi on
 N3 (tarkista) uuden pelin lataus videon jälkeen jäi 47 s ruutuun kuormitettuna (kolme muuta peliä samaan aikaan)
@@ -183,3 +186,32 @@ N151 (ISO, VARMA) Oulujärven lavan venelaituri: laiturilta rannan puolella puto
 - N152 (keski, VARMA) mopokiihdytys: kamera seuraa johtajaa (mopo_race.gd:150–153 `lead = maxf(_me.s, _opp.s)`): kun jää yli n. 9 m, oma mopo ei näy enää lainkaan, ja kun vastustaja on maalissa radan lopussa (_at rajautuu radan päähän), kamera katsoo suoraan alas vastustajan mopoon, kunnes itse pääsee maaliin (e/0086–0088). Liittyy N105:een.
 - Laiturihyppy (t2), keulinta (t9), kasetin kopiointi, Helenan kylmät + Uiton sauna, koskirannan kyltti: toimivat (e/0065–0083, a/6231–6245, c/4267).
 - N153 (pieni, VARMA) Ritarikiihdytys: häviön ja levityksen teksti puhuu ritarikypärästä ("Ritarikypärä ei paljon auttanu", "visiiri alhaalla"), vaikka pelaajalla on foliohattu (mikä tahansa hupihattu kelpaa, temput.gd `_asu()`; 1356 ja 59) (e/0089, 0096).
+- Uusin main 2389003f, tästä eteenpäin (N154–). Toimivat: runonlausunta 3/3 (c/4823–4830), Getaway-video Vaala (e/0573–0586).
+- N154 (pieni, VARMA) Getaway Vaala: Roivaisen ratsia voi pysäyttää mopon kesken oton (valeasu päällä, 20 mk rikesakko, otto jatkuu), ja loppuviesti sanoo silti "poliisi ei tunnistanut" (e/0578–0585).
+- Toimivat (uusin main): korkkiläpsy 4–2 (a/6761–6764), lomamiehet + baretti, maine +1 (c/4833–4836), tynnyrimäki 1. otolla (e/0590–0594).
+- N143/N149 lisä: tynnyrimäessä myös KENGÄNPOHJAT-mittari piirtyy minikartan päälle, REC kellon päälle, aikakoodi stressimittarien päälle ja näppäinvihjeet tavallisen vihjerivin päälle (e/0593).
+- N155 (pieni): auton kaappauksen viesti "AUTO KAAPATTU! … poliisille" ja viiden tähden mittari piirtyvät päällekkäin ruudun oikeaan yläreunaan (sana "poliisille" jää tähtien alle), ja HUD sanoo ajettaessa "Mopo 0 km/h", vaikka alla on auto (a/6774–6775).
+- N156 (pieni, havainto): paikallaan tiellä seisova jalankulkija saa auton eteensä pysähtymään (jono risteyksessä), mutta kerran auto tönäisi kumoon juuri pysähtyessään (a/6770–6771); normaalia vauhtia tulevat autot kerääntyivät 6 auton jonoon n. 40 s ajaksi (a/6769).
+- N157 (pieni): Roivaisen pidätys kaapatun auton vieressä Vaalassa päättää päivän kolarin kuvilla: hahmo lentää ilmassa auton vieressä (a/6776), herätys "Heräsit Gasthausin huoneesta. Joku oli kantanut sut sinne." ja lapulla "Kiitos yöpymisestä" (main.gd _rikos_loppu → _on_mopo_killed → wasted_phone). Pidätetylle sopisi putka tai oma teksti.
+- Toimii: Asemalaiturin hyvästit (c/4839–4849), legenda 13/36, maine +2.
+- N158 (pieni): hyvästeissä Tiina ja Jussi sanovat junan lähtevän 20.35, mutta juna tulee ja lähtee heti repun jälkeen klo 19.27–19.32 (c/4845–4847); kello ei siirry.
+- Uusi Walkman (H, N): soi, kasetti vaihtuu, pois päältä; pelissä ei näy kuulokkeita päässä, vaikka viesti sanoo "kuulokkeet pois" (c/4851–4852).
+- N159 (pieni): repun Minä-sivu Kajaanissa (luku 7, koti Pohjolankatu 12): "Päivä 35 · mökillä" ja osoite "Kaisuantie 62, Neittävä, Vaala"; kuvassa hahmolla ei ole foliohattua, vaikka se on päässä (c/4853).
+- N160 (pieni): Reiskan valikossa on "Mistä saisin videokameran?" vielä silloin, kun pelaajalla on kamera ja temppuja on jo kuvattu (e/0598).
+- N161 (pieni): lavan portsari neuvoo rahattomalle "aidan pää on järvessä, kahlaa ympäri", mutta portin läheinen aidan pää järvessä (7478,-5110) ei ole kahlausaluetta: siinä lukee "Vesi on kylmää. Ei uimaan." (a/6756, 6782). Kahlauspaikka on aidan toisessa päässä (7406,-4989); teksti ei kerro kumpi pää.
+- N162 (pieni): lavan pihan teinien (vihje "Teinit lavan pihalla") keskustelun otsikko on "Porukka aidan takana" ja teksti "Lavalta kuuluu humppa aidan yli", vaikka ollaan aidan sisäpuolella ja kello on 10 aamulla, kun lava on kiinni (a/6786).
+- Toimii: pummilla lavalle järven kautta E:llä (a/6785, e/0600).
+- Toimii: pullonkeräys lavan pihalla, 14 pulloa 2,10 mk (a/6787); kaljakorikeinu 7/7 ensimmäisellä otolla (e/0603–0606).
+- N163 (pieni): pummilla sisään päässyt pelaaja juttelee teinien kanssa klo 10 aamulla: portsari taluttaa ulos kesken keskustelun, laatikko jää auki portin eteen ja viesti tulee vasta, kun laatikon sulkee (a/6787–6789). Portsari on töissä, vaikka lava on kiinni.
+- N52 TILANNE uusimmalla mainilla (pv 16): Siitarin baarin ovesta tullaan nyt ulos jalan ja mopo pysyy paikallaan (58 m, a/6792): KORJATTU. Hotelli Siitarin vastaanoton ovesta tullaan YHÄ mopon selkään baarin oven eteen (a/6793, mopo oli 28 m hotellin ovesta).
+- N164 (pieni) Torin videokoju: Kimmolle voi puhua kojun takaa, eikä Kimmo käänny: puhekamera kuvaa koko keskustelun Kimmon selkää, ja humalamittarit piirtyvät kojun kyltin päälle (e/0611, 0613). Kimmon repliikissä nimi toistuu otsikossa ja tekstissä (sama kuin N123).
+- Patsaan hatutus (t8) TOIMII, 1. otto, 17 s (e/0615–0621). N143/N149 lisä: REC kellon ja päivän päällä, aikakoodi mittareiden päällä, näppäinohje tavallisen ohjerivin päällä. N165 (pieni): Elias Lönnrotin patsaan takin helma on suora laatikko sylissä, säärimuodot sen edessä: näyttää laatikosta nousevalta ihmiseltä (e/0620).
+- Rullalautailu (t10) TOIMII, 1. otto, 5/5 estettä (e/0627–0633). N166 (pieni): Linnansillan jalkakäytävän reunakiven kylki on venytettyjä pystyraitoja, ja raunioiden päällä nurmi on kulmikkaita vihreitä laatikoita (e/0628–0632, näkyy lähikuvassa). N167 (pieni): Linnansillalle jalkakäytävän päästä tultaessa kaiteen ulkopuolelta pääsee livahtamaan rantaan: pitää lähteä ajoradalta (e klo 15.4–15.8).
+- N168 (pieni, VARMA) Torin sankkoralli: lähtölaskennan aikana ruudulla on väärä vihje "[E] REC: aloita getaway-kuvaus (valeasu päälle)" numeron päällä (e/0636; getaway.gd:n vihje ei tiedä, että temppu on käynnissä). Kimmo puhuu sankosta päässä, mutta mikä tahansa hattu kelpaa (foliohattu, e/0638).
+- N169 (pieni/keski, VARMA) Kajaanin getaway- ja sankkorallireitti menee umpihaaroihin: reitti kulkee Kauppakatua (-421,-733) asti, kääntyy takaisin (-393,-706), kiertää (-534,-736) → (-492,-775) → takaisin (-534,-736), samoin (-425,-952). Renkaat osuvat haarojen päihin, joten pelaaja joutuu tekemään U-käännöksiä kesken ajan. "Kauppakatua kirjastolle" ei pidä paikkaansa.
+- Torin sankkoralli (t4) TOIMII, 3. otto (2 ottoa aika loppui: 1. U-käännökset, 2. Pohjolankadun kaistalle pysäköidyt autot (-598,-788)). N169 lisä: seuraavaa rengasta ei näy pienoiskartassa, ja haaran taakse jäävä rengas ei näy ajosuuntaan (e/0647, 0648).
+- KAIKKI 10 TEMPPUA pelattu (t1–t10).
+- N170 (pieni) Kajaanin kadut mopolla: mopo jää kiinni torin kukkapenkin reunaan (-175,4, -527,7) ja kadun varren autoon (-129, -464,8); Pohjolankadulla (-598,-788) kaksi autoa on pysäköity ajokaistalle; autokaupan pihalla mänty kasvaa asfaltin läpi.
+- N171 (epävarma) vuokra: Kiertotie 3:n vuokraa voi mennä maanantaisin vielä Kajaaniin muuton jälkeen (rikos/kamppa.gd aamu(): ei tarkista muuttoa). Koodista luettu, ei pelattu.
+- N172 (pieni) turnajaisten säännöissä lukee "Paras kolmesta ajosta", mutta ajoja voi tulla viisi (turnajaiset_game.gd:5); Raatteen retken kartta on hyvin pieni; sadejuovat ovat paksuja viivoja lähellä kameraa.
+- N173 (epävarma) mökin piilotettu kävelijä putoaa loputtomasti, kun pelaaja on Kajaanissa: ei näy pelaajalle, mutta fysiikka laskee turhaan ja _at_mokki() (N38) lukee sen paikkaa.
