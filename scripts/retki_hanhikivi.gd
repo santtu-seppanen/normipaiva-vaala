@@ -135,8 +135,9 @@ func _build() -> void:
 	B.mesh(self, B.boxm(Vector3(1.4, 0.02, 2.0)), Vector3(4.0, 0.005, -1.2), path_c)
 	# Joki ja Hourunkosken kosket: tumma vesi, vaahtoa ja kiviä virrassa, vastarannan metsä.
 	var water := B.mesh(self, B.boxm(Vector3(80, 0.02, 9.0)), Vector3(0, -0.12, -9.2), Color(0.2, 0.4, 0.5))
-	water.material_override.roughness = 0.12
-	water.material_override.metallic = 0.3
+	water.material_override.roughness = 0.4  # sileämpänä auringon heijastus sokaisi kalastajan puhekuplan (V-751)
+	water.material_override.metallic = 0.1
+	water.material_override.metallic_specular = 0.3
 	B.mesh(self, B.boxm(Vector3(80, 0.4, 0.3)), Vector3(0, -0.25, SHORE_Z - 0.1), Color(0.35, 0.3, 0.22))
 	for i in 16:
 		var x := -13.0 + i * 1.75 + sin(i * 2.7) * 0.5

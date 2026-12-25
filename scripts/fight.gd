@@ -708,9 +708,22 @@ func _update_waves(delta: float) -> void:
 			_waves.erase(w)
 
 
+const EFEKTI_KASVU := 2.05  # 1 + 0,7 s * 1,5 (_update_effects)
+
+
 func _effect(text: String, pos: Vector3, col: Color, size: float) -> void:
 	var l := B.label(self, text, pos, int(96 * size), col, true)
 	l.outline_size = 24
+	# Teksti kasvaa näkyessään (_update_effects): pitkä sana ("KIERTOPOTKU") mahtuu silti ruutuun (V-751).
+	var cam := get_viewport().get_camera_3d()
+	if cam != null and not cam.is_position_behind(l.global_position):
+		var vp := get_viewport().get_visible_rect().size
+		var nakyva := 2.0 * cam.global_position.distance_to(l.global_position) * tan(deg_to_rad(cam.fov) / 2.0) * vp.x / vp.y
+		var leveys := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x * l.pixel_size * EFEKTI_KASVU
+		var x := cam.unproject_position(l.global_position).x / vp.x
+		var tila := nakyva * 0.92 * 2.0 * clampf(minf(x, 1.0 - x), 0.2, 0.5)  # keskitetty teksti: tilaa lähempään reunaan
+		if leveys > tila:
+			l.pixel_size *= tila / leveys
 	_effects.append([l, 0.0])
 
 

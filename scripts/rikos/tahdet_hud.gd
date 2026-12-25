@@ -15,7 +15,14 @@ var game: Node  # main.gd: tähdet vain ulkona (ei sisätiloissa, minipeleissä 
 var _c: Control
 
 
+## Ruutuviesti väistää tähtilaatikkoa (main.gd _msg_reunoista, V-751).
+func viestin_este() -> Rect2:
+	var bw := STEP * N + 24.0
+	return Rect2(_c.size.x - 26.0 - bw, TOP - 8.0, bw + 26.0, R * 2.0 + 44.0) if visible else Rect2()
+
+
 func _ready() -> void:
+	add_to_group("viestin_este")
 	layer = 6
 	visible = false  # piilossa, kunnes _process näkee tähtiä: pysäytetyssä pelissä (aloitusruutu) _process ei aja
 	_c = Control.new()

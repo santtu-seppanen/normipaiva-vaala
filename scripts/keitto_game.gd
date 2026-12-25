@@ -285,6 +285,7 @@ func _ready() -> void:
 	_surface_mat = _m(Color(0.9, 0.86, 0.7), 0.3)
 	_surface.material_override = _surface_mat
 	_me = Looks.make(self, Looks.player())
+	Looks.add_cap(_me)  # sama päähine kuin ulkona (V-756)
 	_me.position = COOK
 	_me.rotation.y = PI  # kasvot asiakkaisiin (+Z)
 	_me.play.call_deferred("Idle", 0.0)

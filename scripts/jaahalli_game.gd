@@ -954,7 +954,7 @@ func _draw_hud() -> void:
 		int(rem / 60.0), int(rem) % 60, roundi(cover() * 100.0), _bumps + _hits], HORIZONTAL_ALIGNMENT_CENTER, w, 19, Color(1, 0.97, 0.9))
 	# Pienoiskartta: hoidettu jää tummana, kone ja kiekot (käyttöliittymä, ei pelimaailmaa).
 	var mr := _map_rect()
-	MG.box(ci, mr.grow(8), Color(0.08, 0.07, 0.06, 0.8), 8)
+	MG.box(ci, Rect2(mr.position - Vector2(8, 34), mr.size + Vector2(16, 42)), Color(0.08, 0.07, 0.06, 0.8), 8)  # otsikko samassa laatikossa
 	var mp := mr.position + Vector2((_pos.x + HX) / (2.0 * HX), (_pos.y + HZ) / (2.0 * HZ)) * mr.size
 	var f := _fwd()
 	ci.draw_line(mp, mp + Vector2(f.x, f.y) * 12.0, Color(1, 0.6, 0.1), 3.0)
@@ -976,6 +976,7 @@ func _draw_hud() -> void:
 			ci.draw_arc(sp, 16.0, 0, TAU, 20, Color(1, 0.85, 0.2, 0.9), 2.5)
 	if _say_t > 0.0:
 		var bw := 760.0
-		MG.box(ci, Rect2((s.x - bw) / 2.0, 72, bw, 56), Color(0.98, 0.94, 0.82, 0.95), 10, 4, Color(0.35, 0.25, 0.15), 2)
-		ci.draw_string(ThemeDB.fallback_font, Vector2((s.x - bw) / 2.0 + 14, 106), _say, HORIZONTAL_ALIGNMENT_CENTER, bw - 28, 18,
+		var teksti_h := ThemeDB.fallback_font.get_multiline_string_size(_say, HORIZONTAL_ALIGNMENT_CENTER, bw - 28, 18).y
+		MG.box(ci, Rect2((s.x - bw) / 2.0, 72, bw, teksti_h + 30.0), Color(0.98, 0.94, 0.82, 0.95), 10, 4, Color(0.35, 0.25, 0.15), 2)
+		ci.draw_multiline_string(ThemeDB.fallback_font, Vector2((s.x - bw) / 2.0 + 14, 106), _say, HORIZONTAL_ALIGNMENT_CENTER, bw - 28, 18, -1,
 			Color(0.2, 0.14, 0.08))

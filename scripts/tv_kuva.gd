@@ -13,6 +13,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled;
 uniform int laji = 1;
 uniform float kirkkaus = 1.15;
+uniform vec4 alue = vec4(0.0);  // ruutu verkon omissa mitoissa (keskikohta xy, puolikkaat zw), kun verkossa ei ole UV:tä
 
 float boksi(vec2 p, vec2 c, vec2 h) {
 	vec2 d = abs(p - c) - h;
@@ -102,6 +103,11 @@ vec3 ostos(vec2 p, float t) {
 	c = mix(c, vec3(0.8, 0.05, 0.05), boksi(p, vec2(0.7, 0.8), vec2(0.15, 0.03)) * step(0.35, fract(p.x * 16.0)));
 	return mix(c, vec3(0.1, 0.12, 0.5), boksi(p, vec2(0.5, 0.05), vec2(0.5, 0.05)));
 }
+void vertex() {
+	if (alue.z > 0.0) {
+		UV = vec2(0.5) + (VERTEX.xy - alue.xy) / alue.zw * vec2(0.5, -0.5);
+	}
+}
 void fragment() {
 	vec2 p = vec2(UV.x, 1.0 - UV.y);
 	float t = TIME;
@@ -119,13 +125,14 @@ void fragment() {
 static var _varjostin: Shader
 
 
-static func materiaali(laji: int) -> ShaderMaterial:
+static func materiaali(laji: int, alue := Vector4.ZERO) -> ShaderMaterial:
 	if _varjostin == null:
 		_varjostin = Shader.new()
 		_varjostin.code = KOODI
 	var m := ShaderMaterial.new()
 	m.shader = _varjostin
 	m.set_shader_parameter("laji", laji)
+	m.set_shader_parameter("alue", alue)
 	return m
 
 
