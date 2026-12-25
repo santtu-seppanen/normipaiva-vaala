@@ -78,7 +78,7 @@ func _ready() -> void:
 	_aja.call_deferred()
 
 
-## Retkikohteet 300 m:n välein, taivas ja aurinko kuten päivällä.
+## Retkikohteet 3 km:n välein, taivas ja aurinko kuten päivällä.
 func _retket() -> void:
 	_main = Node3D.new()
 	add_child(_main)
@@ -104,7 +104,7 @@ func _retket() -> void:
 	for i in _kohteet.size():
 		var k: Node3D = load("res://scripts/retki_%s.gd" % _kohteet[i]).new()
 		k.name = _kohteet[i]
-		k.position.x = i * 300.0
+		k.position.x = i * 3000.0  # vesi ja taivaanranta ulottuvat satoja metrejä: naapurit eivät saa näkyä
 		_w.add_child(k)
 
 
