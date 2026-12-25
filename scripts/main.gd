@@ -1809,7 +1809,7 @@ func _karhut_acted(kind: String) -> void:
 				_save_game()
 			retki_int.say(retki_int.next_line(), 5.0)
 		"kyltti":
-			_show_message("Karhukätkö, Kuhmo. Karhut tulevat niitylle hämärässä, sanotaan (tarkistettava). Pysy hiljaa ja pidä kamera vakaana.", 5.0)
+			_show_message("Karhukätkö, Kuhmo. Karhut tulevat niitylle hämärässä, sanotaan. Pysy hiljaa ja pidä kamera vakaana.", 5.0)
 		"ikkuna":
 			_start_karhut()
 
@@ -2016,7 +2016,7 @@ func _messenius_acted(kind: String) -> void:
 				h.tervavene = true
 				tilat.first("messenius_tervavene", 0.2)
 		"messenius":
-			_show_message("Messenius oli vankina Kajaanin linnassa 1616 alkaen ja kuoli siellä 1636, sanotaan. Vankeudessa hän kirjoitti historiaa. Muistotaulu kertoo sen hiljaa.", 6.0)
+			_show_message("Messenius oli vankina Kajaanin linnassa 1616–1635 ja kuoli Oulussa 1636. Vankeudessa hän kirjoitti historiaa. Muistotaulu kertoo sen hiljaa.", 6.0)
 			if not h.messenius:
 				h.messenius = true
 				tilat.first("messenius_tarina", 0.2)
@@ -2046,7 +2046,7 @@ func _hiidenportti_acted(kind: String) -> void:
 				hiidenportti.kyltti = true
 				tilat.first("hiidenportti_kyltti", 0.2)
 				_save_game()
-			_show_message("Hiidenportti, Sotkamo. Rotkolaakson seinät ovat jyrkät, sanotaan (tarkistettava). Kiipeä lavalta lavalle ja lepää lavoilla.", 5.0)
+			_show_message("Hiidenportti, Sotkamo. Rotkolaakson seinät ovat jyrkät. Kiipeä lavalta lavalle ja lepää lavoilla.", 5.0)
 		"kiipea":
 			_start_hiidenportti()
 
