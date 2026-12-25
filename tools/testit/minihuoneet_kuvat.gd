@@ -18,10 +18,22 @@ const HUONEET := {
 		[Vector3(-3.2, 1.8, -0.6), Vector3(-6.3, 1.4, -3.6)], [Vector3(-2.3, 1.7, 2.7), Vector3(-3.6, 0.75, 0.7)], [Vector3(3.9, 1.75, -1.2), Vector3(6.6, 0.95, 0.3)],
 		[Vector3(3.2, 1.8, -0.4), Vector3(7.0, 1.4, -3.5)], [Vector3(-2.0, 1.9, 3.0), Vector3(-7.0, 1.4, 1.2)], [Vector3(-6.2, 1.25, 2.3), Vector3(-5.15, 0.55, 0.9)],
 		[Vector3(1.2, 1.3, -1.0), Vector3(0.3, 0.8, -2.2)], [Vector3(3.6, 1.7, -2.4), Vector3(4.4, 2.0, -4.6)], [Vector3(-1.3, 0.6, 3.6), Vector3(-3.0, 0.3, 0.9)]]],
-	"kajaus": ["kajaus_game", []],
+	# Radio Kajauksen studio 5,0 x 4,2 x 2,7 m (x -2,5..2,5, z -2,1..2,1; pöytä takaseinällä z < -1,36, hylly oikealla x > 2,1, juontaja
+	# tuolissa (0,1, -0,85)). Kamerat vähintään 0,3 m seinistä ja kalusteista: yleiskuvat oven ja ikkunan puolelta, pöydän vasen ja
+	# oikea pää, mikseri, ikkunaseinä ja torinäkymä, levyhylly kaukaa ja läheltä sekä oviseinä.
+	"kajaus": ["kajaus_game", [[Vector3(2.0, 1.9, 1.7), Vector3(-0.8, 0.9, -1.5)], [Vector3(-1.9, 1.0, 1.2), Vector3(0.9, 1.5, -1.3)],
+		[Vector3(-0.95, 1.7, -0.45), Vector3(-0.9, 0.82, -1.75)], [Vector3(1.25, 1.65, -0.5), Vector3(1.0, 0.85, -1.75)],
+		[Vector3(-0.55, 1.35, -0.9), Vector3(-0.12, 0.82, -1.68)], [Vector3(1.6, 1.5, 0.5), Vector3(-2.5, 1.35, -0.1)],
+		[Vector3(-1.0, 1.6, 0.9), Vector3(-2.5, 1.5, -0.5)], [Vector3(0.5, 1.35, 0.9), Vector3(2.5, 0.95, -0.15)],
+		[Vector3(1.45, 1.2, 0.25), Vector3(2.4, 0.9, -0.2)], [Vector3(-1.2, 1.55, -0.9), Vector3(0.3, 1.1, 2.1)]]],
 	"teatteri": ["teatteri_game", []],
 	"jaahalli": ["jaahalli_game", []],
-	"baari": ["bar_game", []],
+	# Baari (sisämitat x, z = ±3,4, katto 2,9; palkit y > 2,74): 0–3 nurkista (jokainen seinä), 4 hyllyt ja hanat, 5 tiskin takaa,
+	# 6 vääntöpöytä läheltä, 7 pöydän jalka ja jakkarat, 8 pelikoneiden seinä, 9 katuikkuna ja tikkanurkka.
+	"baari": ["bar_game", [[Vector3(2.9, 2.25, 2.9), Vector3(-1.2, 0.9, -1.6)], [Vector3(-2.8, 2.25, 3.0), Vector3(1.4, 0.9, -1.4)],
+		[Vector3(-2.9, 2.3, -2.95), Vector3(1.8, 0.8, 2.6)], [Vector3(2.3, 2.3, -1.75), Vector3(-2.0, 0.9, 1.5)], [Vector3(-1.1, 1.6, -1.5), Vector3(-1.1, 1.5, -3.4)],
+		[Vector3(1.25, 1.75, -3.0), Vector3(-2.6, 0.8, -3.02)], [Vector3(1.05, 1.3, 0.05), Vector3(0.0, 0.86, 0.0)], [Vector3(-1.15, 0.5, 0.9), Vector3(0.0, 0.42, 0.0)],
+		[Vector3(0.75, 1.5, -0.6), Vector3(3.4, 1.05, -0.55)], [Vector3(-0.6, 1.5, 1.3), Vector3(-2.0, 1.25, 3.4)]]],
 	"tiski": ["tiski_game", []],
 	"vaalihuone": ["vaalihuone_game", []],
 	"sotku": ["sotku_game", []],
