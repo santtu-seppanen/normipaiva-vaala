@@ -7,6 +7,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const Merkit := preload("res://scripts/liikennemerkit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Marjavaaka := preload("res://scripts/marjavaaka.gd")
@@ -7943,10 +7944,10 @@ func _tekstiili_front(obb: Dictionary, base: float) -> void:
 ## Kalevan liiketalo (KALEVA_ID, katukuva 2009). Osat vasemmalta (tieltä katsoen) julkisivun pituuden osuuksina:
 ## valkoinen, tiili 0,15–0,24, valkoinen, tiili 0,75–0,84, valkoinen.
 const KALEVA_TIILI := [[0.15, 0.24], [0.75, 0.84]]
-const KALEVA_KYLTIT := [[0.07, "STORA ENSO", Color(0.3, 0.3, 0.32), Color(1, 1, 1), "lihava"],
+const KALEVA_KYLTIT := [[0.07, "enso"],  # Stora Enso syntyi vasta 1998: 90-luvulla Enso
 	[0.3, "METSÄNHOITOYHDISTYS", Color(1, 1, 1), Color(0.1, 0.5, 0.2), "virallinen"],
 	[0.44, "VAALAN VIESTINTÄ JA OMPELIMO", Color(0.15, 0.55, 0.3), Color(1, 1, 1), "virallinen"],
-	[0.585, "TAPIOLA", Color(0.35, 0.36, 0.38), Color(1, 1, 1), "funkis"],
+	[0.585, "tapiola_vaaka"],
 	[0.69, "PARTURI-KAMPAAMO", Color(1, 1, 1), Color(0.75, 0.1, 0.15), "sivellin"],
 	[0.92, "PARTURI-KAMPAAMO SEIJA", Color(1, 1, 1), Color(0.15, 0.25, 0.6), "sivellin"]]
 
@@ -8003,7 +8004,8 @@ func _kaleva_front(obb: Dictionary, base: float, top: float) -> void:
 		B.mesh(self, B.boxm(Vector3(1.0, 2.2, 0.08)), at.call(f, 1.1, 0.12), white, rot)
 		B.mesh(self, B.boxm(Vector3(0.75, 1.9, 0.06)), at.call(f, 1.15, 0.16), glass.lightened(0.15), rot)
 	for ky: Array in KALEVA_KYLTIT:
-		var pl := Kyltit.valolaatikko(self, ky[1], ky[2], ky[3], {"font": 44, "fontti": ky[4], "syv": 0.1, "kork": 0.32})
+		var pl := Ketjumerkit.kotelo(self, ky[1], 0.32, {"merkki": 0.68, "syv": 0.1}) if ky.size() == 2 \
+			else Kyltit.valolaatikko(self, ky[1], ky[2], ky[3], {"font": 44, "fontti": ky[4], "syv": 0.1, "kork": 0.32})
 		pl.position = at.call(ky[0], 3.115 - float(pl.get_meta("height")) / 2.0, 0.183)  # valkoisen nauhan pintaan, parvekelaatan (alapinta 3,125 m) alle
 		pl.rotation.y = yaw
 	# KALEVA katolla: kaksi tolppaa etulappeella harjan alla

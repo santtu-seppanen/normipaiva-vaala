@@ -6,6 +6,7 @@ extends RefCounted
 
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 
 const VALKO := Color(0.93, 0.93, 0.9)
 const TUMMA := Color(0.13, 0.14, 0.15)
@@ -398,11 +399,11 @@ static func smarket(v: Node3D, a: Vector2, b: Vector2, base: float, hh: float) -
 	for k in 5:
 		_putki(bt, Vector3(-hl + 2.4 + k * 1.6, my2 - 1.7, 1.6), Vector3(-hl + 2.4 + k * 1.6, my2 + 0.2, 1.6), 0.03, TERAS)
 	_solmu(n, bt)
-	var iso := B.sign_plate(n, "S-MARKET", Color(0.96, 0.96, 0.97), sini, 2.3, 280, sini, "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0})
-	iso.position = Vector3(-hl + 5.6, my2, 1.6)
+	var iso := Ketjumerkit.kotelo(n, "s-market", 2.0, {"merkki": 0.6, "syv": 0.2})
+	iso.position = Vector3(-hl + 5.6, my2 - 0.15, 1.6)
 	Kyltit.tolppaan(iso, 0.03, [-3.2, -1.6, 0.0, 1.6, 3.2])  # telineen tolpat
 	# Keltainen kyltti pääoven puukatoksen otsaan ja aukioloajat pääovien väliin seinään: lasinauha jää vapaaksi.
-	var pieni := B.sign_plate(n, "S-MARKET", Color(0.98, 0.84, 0.1), sini, 0.34, 50, sini, "lihava", {"ruuvit": 0.0})
+	var pieni := Ketjumerkit.kilpi(n, "s-market", 0.38, {"pohja": Color(0.98, 0.84, 0.1), "ruuvit": 0.0})
 	pieni.position = Vector3((px[0] + px[1]) / 2.0, 3.0, 1.8 + Kyltit.seinasta(pieni))
 	var ajat := B.sign_plate(n, "MA–PE\n9–20\nLA\n9–18", Color(0.98, 0.84, 0.1), sini, 0.13, 20, sini, "lihava", {"laji": Kyltit.EMALI})
 	Kyltit.skaalaa(ajat, 0.4 / float(ajat.get_meta("width")))  # ovien väli 0,45 m

@@ -9,6 +9,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -310,8 +311,9 @@ func _build_furniture() -> void:
 	S.este(self, Vector3(1.0, 2.8, 1.0), Vector3(HALF.x - 0.55, 1.4, -HALF.y + 0.55))
 	# Oikea seinä: lokerot, juliste, puhelin, roskis ja kahviautomaatti.
 	S.aseta(self, S.lokerot(3, 3), Vector3(HALF.x, 0, -1.75), Vector3(-1, 0, 0))
-	S.aseta(self, S.tietojuliste("JUNALLA KOTIIN", 2, Color(0.02, 0.42, 0.24), Color(0.75, 0.12, 0.1), Vector2(0.7, 1.0), {"kehys": Color(0.75, 0.75, 0.73), "alateksti": "VR"}),
-		Vector3(HALF.x, 2.1, -0.4), Vector3(-1, 0, 0))
+	var juliste := S.tietojuliste("JUNALLA KOTIIN", 2, Color(0.02, 0.42, 0.24), Color(0.75, 0.12, 0.1), Vector2(0.7, 1.0), {"kehys": Color(0.75, 0.75, 0.73)})
+	S.aseta(self, juliste, Vector3(HALF.x, 2.1, -0.4), Vector3(-1, 0, 0))
+	Ketjumerkit.merkki(juliste, "vr", 0.075, {"vari": Color(0.97, 0.97, 0.95)}).position = Vector3(0, -0.41, 0.006)
 	S.aseta(self, S.kolikkopuhelin(), Vector3(HALF.x, 1.35, 0.72), Vector3(-1, 0, 0))
 	S.aseta(self, S.roskakori(2, Color(0.24, 0.36, 0.3)), Vector3(HALF.x - 0.32, 0, 1.6))
 	S.este(self, Vector3(0.4, 0.7, 0.4), Vector3(HALF.x - 0.32, 0.35, 1.6))

@@ -4,6 +4,7 @@ extends Node
 ## numeron, tekstin, koon, solmun ja sen, onko teksti irrallinen (ei kylttilevyä) tai seinän sisällä.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/kyltit_kuvat.tscn [--kartta=vaala|kajaani|neittava|mokki|retket] [--vain=<tekstin osa>[,…]] [--isot]
 ## [--osa=1/3] [--kaikki] [--peittaja]
+## --vain="=op": tarkalleen tämä teksti eikä tekstin osa.
 ## --kartta=huoneet [--huone=siitari,asema]: sisätilat (sisatilat_kuvat.gd PAIKAT) vierekkäin ilman muuta maailmaa, myös --tarkista.
 ## --kartta=retket: taksimatkojen kohteet (RETKET) vierekkäin ilman muuta maailmaa, valmis alle minuutissa. --kartta=varuskunta samoin.
 ## Rekisterikilvet, automerkit ja tikkataulujen numerot jäävät pois (--kaikki ottaa nekin).
@@ -243,7 +244,7 @@ func _kyltit() -> Array[Dictionary]:
 			continue  # piilossa oleva (kauppa-auto, toinen vuodenaika) kuvataan omassa testikohtauksessaan
 		nahdyt[n] = true
 		var teksti: String = str(n.get_meta("kyltti")) if n.has_meta("kyltti") else ((l as Label3D).text if l is Label3D else "")
-		if teksti.strip_edges() == "" or (_vain.size() > 0 and not Array(_vain).any(func(v: String) -> bool: return v in teksti.to_lower())):
+		if teksti.strip_edges() == "" or (_vain.size() > 0 and not Array(_vain).any(func(v: String) -> bool: return teksti.to_lower() == v.substr(1) if v.begins_with("=") else v in teksti.to_lower())):
 			continue
 		if irti and not _toistot and _autot.search(teksti) != null:
 			continue
