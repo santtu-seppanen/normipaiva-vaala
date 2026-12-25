@@ -11943,18 +11943,23 @@ func _walker_logic() -> void:
 			spot = id
 	if platform_board != Vector3.ZERO and Vector2(p.x - platform_board.x, p.z - platform_board.z).length() < 9.0 and p.y > platform_board.y - 0.3:
 		spot = "laituri"
-	if spot == "" and mopo != null and not walker.is_stunned() and Vector2(p.x - mopo.position.x, p.z - mopo.position.z).length() < 2.2:
-		hint = "%s Mopon selkään" % Settings.cap("mount")
-		if (Input.is_action_just_pressed("mount") or Input.is_action_just_pressed("interact")) and walker.controls_enabled \
-				and Engine.get_process_frames() != _enter_frame:
-			_mopo_on()
+	# Mopon selkään F:llä myös oven tai muun kohdan vieressä (V-697); E kuuluu silloin kohdalle.
+	var mopo_vieressa: bool = mopo != null and not walker.is_stunned() \
+			and Vector2(p.x - mopo.position.x, p.z - mopo.position.z).length() < 2.2
+	var mopo_vihje := "%s Mopon selkään" % Settings.cap("mount") if mopo_vieressa else ""
+	if mopo_vieressa and (Input.is_action_just_pressed("mount") or (spot == "" and Input.is_action_just_pressed("interact"))) \
+			and walker.controls_enabled and Engine.get_process_frames() != _enter_frame:
+		hint = mopo_vihje
+		spot = ""
+		_mopo_on()
 		return
 	if spot == "":
+		hint = mopo_vihje
 		return
 	var text: String = "[E] Laituri: juna Vaalaan" if spot == "laituri" else str(spots[spot][1])
 	if not text.begins_with("["):
 		text = "[E] " + text
-	hint = text
+	hint = text if mopo_vihje == "" else text + "   " + mopo_vihje
 	if Input.is_action_just_pressed("interact") and Engine.get_process_frames() != _enter_frame:
 		acted.emit(spot)
 
