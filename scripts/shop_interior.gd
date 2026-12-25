@@ -3,6 +3,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Kaljakori := preload("res://scripts/kaljakori.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -463,8 +464,8 @@ func _build_alko() -> void:
 		for rivi in 2:
 			Juomat.baaririvi(_alko, at + Vector3(0.22 - rivi * 0.16, hy - 0.02, -1.68), at + Vector3(0.22 - rivi * 0.16, hy - 0.02, 1.68), PI / 2.0,
 				7 + k * 2, valikoima[k], 0.115, {"sama": [4, 7], "seg": 14 if rivi == 0 else 8})
-	var sign := B.sign_plate(_alko, "ALKO", Color(0.75, 0.05, 0.12), Color.WHITE, 0.45, 80, Color.WHITE, "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 0.7})
-	sign.position = at + Vector3(0.3, 2.55, 0)
+	var sign := Ketjumerkit.kotelo(_alko, "alko", 0.48, {"merkki": 0.72, "syv": 0.1, "aina": 0.1})
+	sign.position = at + Vector3(0.24, 2.53, 0)
 	sign.rotation.y = PI / 2.0
 
 

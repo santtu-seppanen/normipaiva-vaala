@@ -758,7 +758,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   tummanruskea pankkiosa ikkunanauhoineen, kolme sinistä markiisia, katolla OSUUSPANKKI ja antenni, kolme lipputankoa,
   sisäänkäyntisyvennyksessä lasiovet, digitaalinen kello ja keltainen Otto-automaatti, itäpäässä beige tiiliosa
   OP-merkillä, länsipäädyssä tiiliseinä khakivöin ja rinteeseen paljastuva kellari; automaatista voi nostaa kuten K-Marketin Otosta, sama 20 mk päivässä), punatiilinen liiketalo (i-kyltti), Vaalantie 3 (tiilitorninen toimistotalo pyöreine
-  ikkunoineen) ja K-Rauta (Vaalantie 4, keltainen halli ja myymäläosa, K RAUTA -pylväs). Testi `--scene=vaalan_kunnantalo`.
+  ikkunoineen) ja K-Rauta (Vaalantie 4, keltainen halli ja myymäläosa, K-RAUTA-pylväs). Testi `--scene=vaalan_kunnantalo`.
 - **S-market, Kolehmaisentie 1 (`vaala_liikkeet.gd smarket`):** Commons-kuvan 2019 mukaan: valkoinen levyseinä, vino katto
   punaruskeiden liimapuupilarien varassa, siniset ristisiteet, lasinauha, puukatokset ovien yllä, S-MARKET katolla,
   kärrykatos ja penkit. Sisälle ei pääse. Muiden nimettömien liiketalojen näyteikkunoista näkyy myymälä hyllyineen
@@ -1391,7 +1391,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
     kyltti, SUUTARI-ESKO, KIOSKI · GRILLI ja MATTO-PEKKA (talon pohja on OSM:n nykyinen).
   - Anttila, Kauppakatu 5 (Heps 1978 -> Anttila, suljettiin 2016; kuvat 2008–2014): harmaa 2-kerroksinen
-    metallikasettitalo, lasinauha, punainen ANTTILA torin puolella ja A-logo katolla (90-luvun kyltin asu arvio).
+    metallikasettitalo, lasinauha, punainen ANTTILA torin puolella ja A-merkki katolla (merkki 90-luvun asussa).
   - Kauppakatu 21 (Aulanko 1939, hotelli-ravintola ja SOK Maakunnan liiketalo): valkoinen funkis.
   - Hotelli Kajanus, Koskikatu 3 (1986): beige tiili, 4 kerrosta.
   - Kino Sisu Kansanpirtissä, Linnankatu 2 (elokuvateatteri 1981–2003 nimillä Bio Linna ja Kino Sisu, fi.wikipedia

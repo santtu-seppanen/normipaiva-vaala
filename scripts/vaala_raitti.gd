@@ -14,6 +14,7 @@ extends RefCounted
 ## Nämä OSM-talot jätetään yleiseltä rakentajalta pois (vaala.gd _build_buildings, IDS).
 
 const Kyltit := preload("res://scripts/kyltit.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const B := preload("res://scripts/build.gd")
 const KT := preload("res://scripts/vaala_kunnantalo.gd")
 
@@ -517,12 +518,12 @@ static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 	for sx in [-0.55, 0.55]:
 		B.mesh(root, B.boxm(Vector3(0.04, 0.5, 0.5)), Vector3(ap.x + sx, 2.15, zr - 0.25), Color(0.55, 0.56, 0.58))
 	v.atm_extra.append(root.transform * (ap + Vector3(0, 0, -1.3)))  # v:n kehyksessä kuten atm_pos
-	# Tiiliosa: OP-merkki (oranssi pyöreä, valkoinen rengas ja pystyviiva), keltainen Otto-kyltti, ikkuna, säleikkö.
+	# Tiiliosa: OP-merkki (oranssi pyöreä, valkoiset o ja p yhteisellä varrella, ketjumerkit.gd), keltainen Otto-kyltti, ikkuna, säleikkö.
 	var lx := bx - 2.2  # kuvassa merkki tiiliosan sisäänkäynnin puoleisessa reunassa
-	var logo := B.mesh(root, B.cyl(0.6, 0.6, 0.08, 28), Vector3(lx, 4.8, z - 0.05), Color(0.97, 0.38, 0.1), Vector3(90, 0, 0))
-	B.mesh(logo, B.cyl(0.32, 0.32, 0.1, 24), Vector3.ZERO, Color.WHITE)
-	B.mesh(logo, B.cyl(0.2, 0.2, 0.12, 24), Vector3.ZERO, Color(0.97, 0.38, 0.1))
-	B.mesh(logo, B.boxm(Vector3(0.1, 0.14, 0.9)), Vector3.ZERO, Color.WHITE)
+	B.mesh(root, B.cyl(0.62, 0.62, 0.09, 36), Vector3(lx, 4.8, z - 0.045), Color(0.70, 0.71, 0.72), Vector3(90, 0, 0))  # kotelon kehys
+	var logo := Ketjumerkit.merkki(root, "op", 1.2)
+	logo.position = Vector3(lx, 4.8, z - 0.088)
+	logo.rotation.y = PI
 	var otto := Kyltit.valolaatikko(root, "Otto.", Color(0.97, 0.78, 0.1), Color(0.05, 0.2, 0.55), {"font": 40, "syv": 0.12})
 	otto.position = Vector3(lx, 3.7, z - 0.01)
 	otto.rotation.y = PI
@@ -681,10 +682,10 @@ static func _krauta(v: Node3D) -> Array:
 	var pp := Vector3(33.0, 0.0, 14.0)
 	for sx in [-0.3, 0.3]:
 		B.mesh(root, B.boxm(Vector3(0.18, 7.0, 0.18)), pp + Vector3(sx, 3.5, 0), Color(0.15, 0.3, 0.75))
-	var ks := Kyltit.valolaatikko(root, "K RAUTA", Color(0.15, 0.2, 0.55), Color.WHITE, {"font": 78, "kork": 0.7, "kaksi": true, "syv": 0.24})
+	var ks := Ketjumerkit.kotelo(root, "k-rauta", 0.62, {"merkki": 0.56, "kaksi": true, "syv": 0.24})
 	ks.position = pp + Vector3(0, 5.6, 0)
 	ks.rotation.y = PI
-	var kk := Kyltit.valolaatikko(root, "K", Color(0.95, 0.55, 0.1), Color(0.15, 0.2, 0.55), {"font": 150, "lev": 1.1, "kork": 1.1, "kaksi": true, "syv": 0.24})
+	var kk := Ketjumerkit.kotelo(root, "k", 1.15, {"merkki": 0.96, "kaksi": true, "syv": 0.24})
 	kk.position = pp + Vector3(0, 7.4, 0)
 	kk.rotation.y = PI
 	var rng := RandomNumberGenerator.new()

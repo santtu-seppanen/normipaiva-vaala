@@ -191,6 +191,12 @@ Chamartin" (luokka Category:Talbot Horizon). Talbot ja Horizon ovat valmistajan 
 takaluukun teksteinä. Pihan aineisto: Maanmittauslaitoksen maastotietokanta, laserkeilaus 2011 ja 2022, ortokuva 2010
 sekä peruskartta 1980 ja maastokartta 1996 (CC BY 4.0) ja OpenStreetMap (ODbL), ks. `tools/kartta/LUEMINUT.md`.
 
+## Ketjujen ja yritysten merkit (`scripts/ketjumerkit.gd`, `kyltit.gd kk_market`)
+
+K-marketin, S-marketin, K-raudan, Anttilan, Osuuspankin, Veikkauksen, Tapiolan, Enson, RAY:n, VR:n ja Alkon 90-luvun merkit on piirretty koodilla
+vuosikertomusten ja Wikipedian kuvista mitattuina; kuvatiedostoja ei ole kopioitu peliin eikä repoon. Merkit ovat omistajiensa tavaramerkkejä, ja ne
+kuvaavat ajan katukuvaa. Lähteet: `docs/kyltit.md`, Ketjujen ja yritysten merkit.
+
 ## Hupihatut (`scripts/hatut.gd`)
 
 Mallit on tehty koodilla; esikuvina käyttäjän lähettämät tuotekuvat (kaljakypärä, kalalippis), ei kopioitua aineistoa.
