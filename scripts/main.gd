@@ -23722,6 +23722,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 		"mokkilava":
 			# Oulujärven lava: mopo ovelle (vihje), ulkokuva, lavatanssit (kuva), lopetus ja takaisin mopolle.
+			clock_min = 21.0 * 60.0  # portsari on töissä: lippu portilta
 			_start_mopo()
 			var vl2: Node3D = mopo_trip.vaala
 			var mpl: CharacterBody3D = mopo_trip.mopo
