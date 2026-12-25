@@ -263,7 +263,7 @@ void fragment() {
 	vec2 dk = vec2(dFdx(maali.a), dFdy(maali.a));
 	NORMAL = normalize(NORMAL - vec3(dk.x, -dk.y, 0.0) * 0.55 * lahella);
 	float kangas = 0.97 + 0.03 * sin(UV.x * 900.0) * sin(UV.y * 700.0) * lahella;
-	vec3 lin = pow(maali.rgb * kangas, vec3(2.2));
+	vec3 lin = OUTPUT_IS_SRGB ? maali.rgb * kangas : pow(maali.rgb * kangas, vec3(2.2));  // OpenGL (selain) ottaa värin sRGB:nä
 	ALBEDO = lin * 0.75;
 	EMISSION = lin * 0.38;  // taulun oma valo: aihe erottuu myös hämärällä seinällä
 	ROUGHNESS = 0.42;
