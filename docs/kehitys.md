@@ -1233,6 +1233,56 @@ loppupää liukuu pinnalle ja alkupää kiertää polea) -> `pair_contacts` (pai
 `overlap_pairs` mittaa kapseliparien päällekkäisyyden ja `surface_point` antaa IK-kohteen kapselin pinnalta. Mittari:
 `tools/testit/aja.sh --ei-kuvia --kiintea tscn tools/testit/lataus.tscn <kansio> --ajastus` mittaa Vaalan latauksen (`LATAUS Vaala`, jaettuna rakennukseen, `_start_mopo`:on ja viiteen ensimmäiseen ruutuun) ja vaihekohtaiset ajat (`VAALA vaiheet`). Testi tallentaa yhden kuvan (`lataus.png`, Vaalan ensiruutu) tulostekansioon, joten `--ei-kuvia` ei ole pakollinen (se käy silti, jos kuvaa ei tarvita). Kylmä mittaus: poista ajon `HOME`:n `.local/share/godot/app_userdata/Normipäivä/cache`. Lisävalitsimet: `--avaintesti` (ajoalueen välimuistiavaimen kattavuus: syötteen muutos muuttaa maskin ja avaimen), `--tarkista-ajomaski` (välimuistista ladattu maski vs. laskettu), `--ei-valimuistia` (ohita ajomaskin levyvälimuisti `vaala_ajo`). Luvut ennen/jälkeen: työkansion `03-baseline.md`.
 
+## Karttojen paikat ja sijainnin tarkkuus
+
+Pelin sijainnit ovat 32-bittisiä liukulukuja, joten askel kasvaa etäisyyden mukana: alle 4 km origosta 0,2–0,5 mm, 8–16 km 1 mm ja 16–32 km 2 mm.
+Kajaani on kohdassa (−26000, 26000) eli 37 km origosta ja Vaalan keskusta noin kohdassa (20650, 730).
+
+**Mittaus (2026-12-25).** `tools/testit/tarkkuus_kerrokset.tscn` piirtää kaksi levyä eri rakojen päähän toisistaan ja laskee, kuinka usein takimmainen
+näkyy läpi:
+
+| Paikka | Rako, jolla katoaa tai välkkyy | Turvallinen rako |
+|---|---|---|
+| Kajaani (37 km) | 0,5–1 mm katoaa noin puolet, 1,5–3 mm välkkyy | 4 mm |
+| Vaala (21 km) | 0,5–1 mm välkkyy | 1,5 mm |
+| 8 km | 0,5 mm välkkyy | 1 mm |
+| alle 4 km | ei mikään mitatuista | 0,5 mm |
+
+OpenGL:llä (selainversio) katoavat myös saman verkon sisäiset kerrokset (Kajaanissa 1 mm:n rako 15 %), Vulkanilla eivät.
+
+`tools/testit/tarkkuus_kartta.tscn` kuvaa samat näkymät nykyisessä paikassa, ehdotetussa paikassa ja origossa, ja `tarkkuus_vertaa.py` laskee pikselit,
+jotka vaihtuvat selvästi, kun kamera siirtyy 1 mm (1280 x 720 kuva, 921 600 pikseliä, OpenGL). Mediaani näkymää kohti:
+
+| Näkymät | Nykypaikka | Ehdotettu (alle 5 km) | Origo |
+|---|---|---|---|
+| Kajaani, 46 paikkaa | 1 460 | 75 | 112 |
+| Kajaani, 16 lähikuvaa autoista ja hahmoista | 4 563 | 692 | 598 |
+| Vaala, 25 ovea | 2 346 | 496 | 29 |
+| Kajaani, 8 näkymää työpöytäversion piirrolla (Vulkan) | 4 574 | 240 | 233 |
+
+Nykypaikassa näkyvät: varjojen reunat hyppivät (Vaala), ohuet oven ja ikkunan karmit vilkkuvat (työvoimatoimiston ovi), kylttien ja rekisterikilpien
+kirjaimista katoaa osia, ja etäpuiden latvukset, autojen saumat ja vaatteiden reunat välkkyvät.
+
+Mittauksen ehdot (ilman näitä tulos oli väärä: ensimmäisenä kuvattu paikka näytti aina välkkyvän eniten): piirto saa asettua ennen kuvia, paikkojen
+järjestys kiertää, aika on pysäytetty, ja jokaisesta paikasta on kontrollikuva ilman kameran liikettä (kohina 0 lähes kaikissa). Kolme näkymää
+(Valjus, Taneli, jäähalli) jää pois: testikamera on niissä talon sisällä ja katsoo oven takapintaa.
+
+Mitatut ehdotuspaikat olivat Kajaani (3000, 0, 3000) ja Vaala (−3925, 0, 2800).
+
+**Ehdotus (ei tehty, odottaa käyttäjän päätöstä):** `KAJAANI_POS` = (3000, 0, 3000) ja `VAALA_POS` = (−4000, 0, 3300). Kajaanin keskusta olisi 4,2 km:n ja
+Vaalan 4,5 km:n päässä origosta, ja askel putoaa 2 mm:stä 0,2–0,5 mm:iin. Väliä lähimpiin muihin näyttämöihin jää vähintään 630 m (Neittävä ja
+tappelun näyttämö (−3000, 0, 0); Vaala ja `INTERIOR_POS` 1,2 km; Kajaani ja `INTERIOR_POS` 1,4 km). Siirrossa huomioitava:
+
+- `main.gd _jatko_ulko` tallentaa Vaalan ja mökin ulkopaikan maailman koordinaatteina: vanhat tallennukset muunnetaan (paikka miinus vanha `VAALA_POS`).
+  Kajaanin paikat tallentuvat jo kartan omassa kehyksessä.
+- Seinien, katon ja maan kuviot lasketaan maailman koordinaateista (`facade`, `ground`, `bricks` ym.), joten laudat ja tiilet siirtyvät hieman. Kuvat ennen ja jälkeen.
+- Paikat sovitetaan yhteen huoneiden siirron (`*_INT_POS`) kanssa: huoneet eivät saa jäädä siirrettyjen karttojen päälle.
+- Hylätyt vaihtoehdot: kaksoistarkkuus (oma Godot-käännös, ei selainversiota), kerrosten paksunnus (ei auta varjojen reunoihin) ja origon siirto pelaajan
+  mukana (koskee kaikkea koodia, joka käyttää maailman koordinaatteja).
+
+**Sääntö ulkona ja sisällä:** eri solmuissa olevien kerrosten väli on vähintään 5 mm. Pienennettävään kylttiin käytetään `Kyltit.skaalaa`-funktiota, koska
+pelkkä `scale` kutistaa myös raon.
+
 ## Kaksi karttaa: Neittävä ja Vaala
 
 **Käynnistyksen nopeutus (2026-12-02):** lämpimällä välimuistilla latausruutu päättyy n. 8,2 s kohdalla (ennen n. 12,0 s; mittaus
