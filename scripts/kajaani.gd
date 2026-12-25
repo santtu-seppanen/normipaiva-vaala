@@ -2274,6 +2274,12 @@ func _laituriluiska(q: Vector2, out: Vector2, y1: float, w: float, l: float) -> 
 		viiva.transform = Transform3D(Basis(x, z.cross(x), z), (a + b) / 2.0 + Vector3.UP * 0.004)
 
 
+## Asemarakennuksen keskikohta (paikallinen): saapumiskuvan aseman puoli (matkakohtaus.gd).
+func station_keski() -> Vector3:
+	var c := _station_center()
+	return Vector3(c.x, h(c.x, c.y), c.y)
+
+
 func _station_center() -> Vector2:
 	for b: Dictionary in data.buildings:
 		if int(b.id) == STATION_ID:

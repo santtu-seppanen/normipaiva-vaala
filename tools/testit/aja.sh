@@ -15,9 +15,9 @@
 # Valinnat: --headless (ei ikkunaa, ei kuvia), --ei-kuvia (logiikkatesti ikkunalla),
 #   --video (scene ja tscn: ajaa Movie Maker -tilassa, 30 fps, <nimi>.avi ajokansioon ja tarkistaa sen; aikaraja oletus 900 s),
 #   --kiintea (scene ja tscn ilman videota: --fixed-fps 60, pelin aika kulkee 1/60 s ruudussa koneen nopeudesta riippumatta;
-#   toistettavat luvut, kun testi myös siementää satunnaisuuden)
+#   toistettavat luvut, kun testi myös siementää satunnaisuuden; AJO_KIINTEA_FPS=<n> muuttaa tahdin, esim. 6 kuvasarjoihin)
 # Ympäristö: AJO_KANSIO (oletus ${TMPDIR:-/tmp}/normipaiva_ajot), GODOT_AIKARAJA (oletus 600 s), AJO_JATKA=1 (jatka
-# edellisen testiajon tallennuksesta, oletus tyhjä tallennus), AJO_RESOLUUTIO (--video, oletus 1280x720),
+# edellisen testiajon tallennuksesta, oletus tyhjä tallennus), AJO_RESOLUUTIO (oletus 1280x720),
 # AJO_KUVANOPEUS (--video, oletus 30), AJO_VIDEOMUOTO (--video scene: avi tai ogv; ogv = Godotin oma Theora-kirjoitin).
 set -uo pipefail
 
@@ -43,7 +43,7 @@ while [[ "${1:-}" == --* ]]; do
 		--headless) headless=1; kuvat=0 ;;
 		--ei-kuvia) kuvat=0 ;;
 		--video) video=1 ;;
-		--kiintea) kiintea=(--fixed-fps 60) ;;
+		--kiintea) kiintea=(--fixed-fps "${AJO_KIINTEA_FPS:-60}") ;;
 		*) echo "aja: tuntematon valinta $1"; exit 2 ;;
 	esac
 	shift
@@ -70,7 +70,7 @@ case "$laji" in
 			export GODOT_AIKARAJA="${GODOT_AIKARAJA:-900}"
 			args=(${alku[@]+"${alku[@]}"} --path . --resolution "${AJO_RESOLUUTIO:-1280x720}" --fixed-fps "${AJO_KUVANOPEUS:-30}" --write-movie "$avi" -- "--shot=$ulos/kuva.png" "--scene=$nimi" --nohud "$@")
 		else
-			args=(${alku[@]+"${alku[@]}"} ${kiintea[@]+"${kiintea[@]}"} --path . --resolution 1280x720 -- "--shot=$ulos/kuva.png" "--scene=$nimi" --nohud "$@")
+			args=(${alku[@]+"${alku[@]}"} ${kiintea[@]+"${kiintea[@]}"} --path . --resolution "${AJO_RESOLUUTIO:-1280x720}" -- "--shot=$ulos/kuva.png" "--scene=$nimi" --nohud "$@")
 		fi
 		;;
 	tscn)
@@ -84,7 +84,7 @@ case "$laji" in
 			export GODOT_AIKARAJA="${GODOT_AIKARAJA:-900}"
 			args=(${alku[@]+"${alku[@]}"} --path . --resolution 1280x720 --fixed-fps "${AJO_KUVANOPEUS:-30}" --write-movie "$avi" "$polku" -- "$ulos" "$@")
 		else
-			args=(${alku[@]+"${alku[@]}"} ${kiintea[@]+"${kiintea[@]}"} --path . --resolution 1280x720 "$polku" -- "$ulos" "$@")
+			args=(${alku[@]+"${alku[@]}"} ${kiintea[@]+"${kiintea[@]}"} --path . --resolution "${AJO_RESOLUUTIO:-1280x720}" "$polku" -- "$ulos" "$@")
 		fi
 		;;
 	*)

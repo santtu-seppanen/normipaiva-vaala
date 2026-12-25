@@ -88,7 +88,7 @@ func _build_spots() -> void:
 				"sound": "door_close", "fx": "savu"}],
 			"lines": ["Savustin on mun lempilapsi.", "Kahdeksankymmentä–sataankakskymmentä astetta, muista.",
 				"Lepällä ja koivulla tulee parhaat maut."]},
-		{"id": "tikka", "use": [M.DART_LOCAL, 1.8],
+		{"id": "tikka", "use": [M.DART_LOCAL + Vector3(0, 0, 1.5), 2.8],  # heittopaikka, lentorata ja taulu, josta kisa alkaa
 			"steps": [{"at": M.DART_LOCAL, "look": board, "anim": "Idle", "beat_anim": "Punch_Jab", "beat": 2.1,
 				"sound": "whoosh", "fx": "tikka", "prop": "tikat"}],
 			"lines": ["Melkein! Kakskymppi on tuolla ylhäällä.", "Harjottelen, ettet sää voita mua.", "Bullseye! No ei ihan.",
