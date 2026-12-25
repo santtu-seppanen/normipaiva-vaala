@@ -10,7 +10,10 @@ const Ruutu := preload("res://tools/testit/ruutu.gd")
 const HUONEET := {
 	"salibandy": ["salibandy_game", [[Vector3(0, 3.2, 12.0), Vector3(0, 1.8, -6.0)], [Vector3(-1.5, 1.8, -3.2), Vector3(-2.5, 1.2, -8.5)],
 		[Vector3(-6.0, 2.2, -2.0), Vector3(-12.0, 1.4, -8.0)], [Vector3(7.0, 2.0, 0.5), Vector3(13.0, 1.4, 0.6)], [Vector3(8.0, 1.3, 2.4), Vector3(10.2, 0.4, 0.0)]]],
-	"karolineburg": ["karolineburg_game", []],
+	"karolineburg": ["karolineburg_game", [[Vector3(0, 2.6, 4.3), Vector3(0, 1.3, -4.6)], [Vector3(-1.0, 1.9, -1.4), Vector3(-2.2, 2.0, -4.6)],
+		[Vector3(-3.2, 1.8, -0.6), Vector3(-6.3, 1.4, -3.6)], [Vector3(-2.3, 1.7, 2.7), Vector3(-3.6, 0.75, 0.7)], [Vector3(3.9, 1.75, -1.2), Vector3(6.6, 0.95, 0.3)],
+		[Vector3(3.2, 1.8, -0.4), Vector3(7.0, 1.4, -3.5)], [Vector3(-2.0, 1.9, 3.0), Vector3(-7.0, 1.4, 1.2)], [Vector3(-6.2, 1.25, 2.3), Vector3(-5.15, 0.55, 0.9)],
+		[Vector3(1.2, 1.3, -1.0), Vector3(0.3, 0.8, -2.2)], [Vector3(3.6, 1.7, -2.4), Vector3(4.4, 2.0, -4.6)], [Vector3(-1.3, 0.6, 3.6), Vector3(-3.0, 0.3, 0.9)]]],
 	"kajaus": ["kajaus_game", []],
 	"teatteri": ["teatteri_game", []],
 	"jaahalli": ["jaahalli_game", []],
