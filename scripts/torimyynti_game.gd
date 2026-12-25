@@ -850,7 +850,7 @@ class Pussi extends Node3D:
 	var _sivu := Vector3.RIGHT  # pussin suun suunta vaakatasossa
 
 	func tee(paperi: Material, taite: Material) -> void:
-		process_priority = 10  # luurangon jälkeen
+		set_notify_transform(true)
 		var rulla := MeshInstance3D.new()
 		var c := CylinderMesh.new()
 		c.top_radius = R
@@ -889,7 +889,13 @@ class Pussi extends Node3D:
 		for v: Vector3 in [a, c, b, a, d, c]:
 			st.add_vertex(v)
 
-	func _process(_delta: float) -> void:
+	# Käsi liikkuu vasta ruudun lopussa, kun luuranko päivittyy: _process:ssa suoristettu pussi kallistui ruudun
+	# jäljessä nopeassa ojennuksessa (V-737), joten pussi suoristetaan heti, kun käsi on siirtänyt sitä.
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_TRANSFORM_CHANGED and _riippu != null and is_inside_tree():
+			_suorista()
+
+	func _suorista() -> void:
 		var g := global_basis
 		var s := g.get_scale().x
 		var a := g.y.normalized()
