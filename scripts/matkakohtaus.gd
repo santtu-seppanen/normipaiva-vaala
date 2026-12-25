@@ -144,6 +144,93 @@ func _lopeta(done: Callable, ready := Callable()) -> void:
 		done.call())
 
 
+## Matkan viimeinen kuva oikealla kartalla: juna jarruttaa rautatieaseman laituriin tai bussi ajaa linja-autoasemalle (Kajaani) tai
+## matkakeskukseen (Vaala). nayta (main.gd _saapumiskartta) liittää kohdekartan mustassa ruudussa ja palauttaa sen solmun.
+## Ohitettu matka menee suoraan perille.
+func _saapuminen(laji: String, kohde: String, rivi: String, ready: Callable, nayta: Callable) -> void:
+	if _ohi or not nayta.is_valid():
+		return
+	await cs._fade_to(1.0, 0.4)
+	cs._title.text = ""
+	cs._sub.text = "Ladataan…"
+	await cs._wait_ready(ready)
+	cs._sub.text = "Ladataan…"
+	for i in 2:
+		await cs.get_tree().process_frame
+	var w: Node3D = nayta.call()  # liitos jumittaa hetken
+	m.visible = false
+	var cam: Array = _juna_asemalle(w) if laji == "juna" else _bussi_asemalle(w, kohde)
+	var aja: Callable = cam[4]
+	cs._cam.global_position = cam[0]
+	cs._cam.look_at(cam[2], Vector3.UP)
+	cs._cam.fov = cam[3]
+	aja.call(0.0)
+	if w.has_method("_cull"):  # Kajaanin väki näkyviin kameran ympäriltä (kartta ei ole vielä aktiivinen)
+		w._cull(1.0)
+	await cs._tasaantuu()
+	cs._sub.text = rivi
+	cs._fade_to(0.0, 0.5)
+	var aika := 0.0
+	const KESTO := 5.0
+	while aika < KESTO and not _ohitus():
+		var u := smoothstep(0.0, 1.0, aika / KESTO)
+		aja.call(aika)
+		cs._cam.global_position = (cam[0] as Vector3).lerp(cam[1], u)
+		cs._cam.look_at(cam[2], Vector3.UP)
+		await cs.get_tree().process_frame
+		aika += cs.get_process_delta_time()
+	cs._sub.text = ""
+
+
+## [kameran alku, loppu, kohde, polttoväli, askel(aika)]: kamera aseman puolella laiturin päässä, juna tulee sitä kohti.
+func _juna_asemalle(w: Node3D) -> Array:
+	var tr: Node3D = w.train
+	tr.random = false
+	# Vaalassa laituri on 180 m pitkä ja asema sen toisessa päässä: juna tulee siitä suunnasta, että veturi pysähtyy aseman
+	# kohdalle, ja kamera rajataan aseman eikä laiturin keskikohdan mukaan.
+	var asema: Vector3 = w.station_keski()
+	var ta: float = tr.nearest_t(asema)
+	var ero: float = ta - float(w.station_t)
+	tr.saavu(w.station_t, 42.0 if absf(ero) < 15.0 else 28.0, 1 if ero > 15.0 else 0)
+	var p: Vector3 = tr.point_t(ta)
+	var d: Vector3 = tr.dir_t(w.station_t) * float(tr._dir)  # ajosuunta: veturi tulee kameraa kohti ja ohi
+	var c := 50.0 if absf(ero) < 15.0 else 34.0
+	var s := asema - p
+	s = (s - d * s.dot(d)) * Vector3(1, 0, 1)
+	s = s.normalized()
+	var g := func(q: Vector3) -> Vector3: return w.to_global(q)
+	return [g.call(p + d * c + s * 3.4 + Vector3(0, 4.6, 0)), g.call(p + d * (c - 3.0) + s * 3.8 + Vector3(0, 3.8, 0)), g.call(p + s * 8.0 + Vector3(0, 3.0, 0)), 52.0,
+		func(_a: float) -> void: pass]
+
+
+func _bussi_asemalle(w: Node3D, kohde: String) -> Array:
+	if kohde == "kajaani":  # aseman oma liikenne ajaa bussin laituriin 1
+		var bt: Node3D = w.bus_traffic
+		var q: Vector2 = bt.saavu("L1", "KAJAANI", 24.0)
+		var y: float = bt.ground.call(q.x, q.y)
+		var p := Vector3(q.x, y, q.y)
+		return [bt.to_global(p + Vector3(-15.0, 2.9, 4.4)), bt.to_global(p + Vector3(-13.5, 2.5, 4.0)), bt.to_global(p + Vector3(4.0, 2.1, -1.6)), 54.0,
+			func(_a: float) -> void: pass]
+	# Vaala: matkakeskuksen edusta torin puolella, ovet rakennukseen päin ja etuovi pysäkin kohdalla.
+	var f: Vector3 = w.bus_stop_out
+	var ax := Vector3(-f.z, 0, f.x)
+	var stop: Vector3 = w.bus_stop + f * 2.0 + ax * LinjaAuto.DOOR_FRONT
+	var lv: Array = LinjaAuto.LIVERIES[0]
+	var bn := LinjaAuto.build(cs._props, lv[0], lv[1], lv[2], "OULU", "KAJ-412", true)
+	var aja := func(aika: float) -> void:
+		const JARRU := 1.6
+		const PYS := 4.2  # pysähdys tässä kohdassa kuvaa
+		var j := maxf(PYS - aika, 0.0)
+		var s := 0.5 * JARRU * j * j
+		var p := stop - ax * s
+		p.y = w.h(p.x, p.z) + 0.06
+		bn.global_transform = w.global_transform * Transform3D(Basis.looking_at(ax, Vector3.UP), p)
+		LinjaAuto.roll(bn, -s)
+		LinjaAuto.set_doors(bn, clampf((aika - PYS) / 0.8, 0.0, 1.0))
+	var yl := func(q: Vector3, k: float) -> Vector3: return w.to_global(Vector3(q.x, w.h(q.x, q.z) + k, q.z))
+	return [yl.call(stop + ax * 23.0 + f * 17.0, 3.6), yl.call(stop + ax * 21.0 + f * 15.5, 3.1), yl.call(stop - f * 4.0 + ax * 3.0, 2.8), 52.0, aja]
+
+
 ## Kamera pientareella matkan kohdassa s, sivu m keskiviivasta, ylos m maasta.
 func _pientareella(s: float, sivu: float, ylos: float) -> Vector3:
 	return m.global_transform * m.maassa(sivu, -s, ylos)
@@ -266,7 +353,7 @@ func _tuulilasista(u: float, t: Transform3D, _t0: float) -> Array:
 
 
 func taksi(otsikko: String, ala: String, rivit: Array, done: Callable, rekka: bool) -> void:
-	await _aloita(otsikko, ala, {"siemen": 41, "valot": true, "kaupunki": true, "pellot": [[1.0, -120.0, -10.0]], "lato": -70.0, "pituus": 300.0,
+	await _aloita(otsikko, ala, {"siemen": 41, "valot": true, "kaupunki": true, "piiput": true, "pellot": [[1.0, -120.0, -10.0]], "lato": -70.0, "pituus": 300.0,
 		"ohiajo": [2.8 * 17.0 + 5.0, 6.6]}, 0.8)
 	var auto := Node3D.new()
 	m.add_child(auto)
@@ -391,10 +478,10 @@ func _valtatie(kohde: String) -> Dictionary:
 	var vaalaan := kohde == "vaala"
 	var jarvi := -1.0 if vaalaan else 1.0  # Kajaanista Vaalaan järvi vasemmalla, takaisin oikealla
 	return {"siemen": 22 if vaalaan else 23, "jarvi": jarvi, "kyltti": ["VAALA  35\nOULU  110" if vaalaan else "KAJAANI  40\nPALTAMO  15", -128.0],
-		"pellot": [[-jarvi, -190.0, -70.0]], "lato": -120.0, "pituus": 300.0}
+		"pellot": [[-jarvi, -190.0, -70.0]], "lato": -120.0, "pituus": 300.0, "piiput": not vaalaan}
 
 
-func bussi(kohde: String, rivit: Array, done: Callable, ready: Callable) -> void:
+func bussi(kohde: String, rivit: Array, done: Callable, ready: Callable, nayta := Callable()) -> void:
 	var vaalaan := kohde == "vaala"
 	var jarvi := -1.0 if vaalaan else 1.0
 	await _aloita("VAALAAN" if vaalaan else "KAJAANIIN", "", _valtatie(kohde).merged({"ohiajo": [2.9 * 18.0 + 5.0, 7.6]}), 0.6)
@@ -407,7 +494,7 @@ func bussi(kohde: String, rivit: Array, done: Callable, ready: Callable) -> void
 	Looks.add_cap(me)
 	me.name = "Matkustaja"
 	me.play("Sitting_Idle", 0.0)
-	Pose.seat(me, Vector3(0, 0, -1), Vector3(jarvi * 0.88, LinjaAuto.FLOOR + 0.48, -1.98))
+	Pose.seat(me, Vector3(0, 0, -1), Vector3(jarvi * LinjaAuto.ISTUIN_X[0], LinjaAuto.FLOOR + 0.48, -1.98))
 	Pose.feet_to_floor(me, LinjaAuto.FLOOR, Vector3(0, 0, -1))
 	me.set_override("neck_01", Vector3.UP, -jarvi * 0.35)  # katse ikkunasta järvelle
 	var sisavalo := OmniLight3D.new()
@@ -422,8 +509,8 @@ func bussi(kohde: String, rivit: Array, done: Callable, ready: Callable) -> void
 	var f := LinjaAuto.FLOOR
 	await _aja([
 		_ohiajo(2.9, 18.0, 7.6, 0.8, 1.6, 26.0, 50.0).merged({"ala": [rivit[0]]}),
-		{"s": 3.4, "ala": [rivit[1]], "kam": func(u: float, t: Transform3D, _t0: float) -> Array:  # käytävän yli: sankari ja järvi ikkunassa
-			return [t * Vector3(-jarvi * lerpf(0.85, 0.7, u), f + 1.24, lerpf(-2.5, -2.42, u)), t * Vector3(jarvi * 0.9, f + 1.04, -1.9), 44.0]},
+		{"s": 3.6, "ala": [rivit[1]], "kam": func(u: float, t: Transform3D, _t0: float) -> Array:  # käytävän yli: sankari ja järvi ikkunassa
+			return [t * Vector3(-jarvi * lerpf(0.5, 0.36, u), f + 1.42, lerpf(-3.12, -3.0, u)), t * Vector3(jarvi * 0.86, f + 1.12, -1.75), 52.0]},
 		{"s": 2.7, "ala": [rivit[2]], "kam": func(u: float, t: Transform3D, _t0: float) -> Array:
 			return [t * Vector3(-jarvi * lerpf(7.5, 6.0, u), lerpf(2.6, 5.0, u), lerpf(-15.0, -12.5, u)), t * Vector3(jarvi * 2.0, 1.4, 2.0), 48.0]},
 		{"s": 2.7, "ala": [rivit[3]], "kam": func(u: float, t: Transform3D, _t0: float) -> Array:
@@ -433,6 +520,7 @@ func bussi(kohde: String, rivit: Array, done: Callable, ready: Callable) -> void
 		LinjaAuto.roll(bn, matka)
 		bn.position.y = sin(aika * 7.0) * 0.012)
 	kone.stop()
+	await _saapuminen("bussi", kohde, rivit[4], ready, nayta)
 	await _lopeta(done, ready)
 
 
@@ -473,10 +561,10 @@ func oma_auto(kohde: String, tiedot: Dictionary, done: Callable, ready: Callable
 
 # --- Juna ------------------------------------------------------------------------------------------------------------
 
-func juna(kohde: String, rivit: Array, done: Callable, ready: Callable) -> void:
+func juna(kohde: String, rivit: Array, done: Callable, ready: Callable, nayta := Callable()) -> void:
 	var vaalaan := kohde == "vaala"
 	await _aloita("VAALAAN" if vaalaan else "KAJAANIIN", "", {"laji": "rata", "siemen": 4 if vaalaan else 19, "jarvi": 1.0, "pituus": 420.0,
-		"pellot": [[-1.0, -330.0, -210.0]], "lato": -262.0, "aukot": [[1.0, -275.0, -165.0]], "kaupunki": not vaalaan}, 0.6)
+		"pellot": [[-1.0, -330.0, -210.0]], "lato": -262.0, "aukot": [[1.0, -275.0, -165.0]], "piiput": not vaalaan}, 0.6)
 	var vaunut: Array = []  # [solmu, keskikohta veturin keulasta]
 	var off := 0.0
 	for sp: Array in [["veturi", 14.0], ["vaunu", 26.4], ["vaunu", 26.4], ["vaunu", 26.4]]:
@@ -521,6 +609,7 @@ func juna(kohde: String, rivit: Array, done: Callable, ready: Callable) -> void:
 			vn[0].position.y += 0.22
 		sisus.transform = (vaunut[1][0] as Node3D).transform, 0.0, 30.0)
 	jyly.stop()
+	await _saapuminen("juna", kohde, rivit[4], ready, nayta)
 	await _lopeta(done, ready)
 
 
