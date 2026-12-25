@@ -35,7 +35,9 @@ const LATTIA_Y := 0.015  # laattalattian pinta seinien vieressä (viettää kaiv
 const KAIVO := Vector2(1.55, 1.6)  # lattiakaivo (x, z)
 const IKKUNA := Vector2(0.45, 1.85)  # takaseinän ikkunan keskikohta (x, y)
 const IKKUNA_KOKO := Vector2(0.5, 0.3)
-const OVI_Z := 1.44  # ovi oikealla seinällä: pakoreitti (_pako_reitti) kulkee siitä
+const OVI_Z := 1.22  # oviaukon keskikohta oikealla seinällä: pakoreitti (_pako_reitti, z = BENCH_D + 0,55) kulkee siitä
+const OVI_W := 0.78  # oviaukko seinässä; karmi (3 cm) seinän paksuudessa, vapaa leveys 0,72 (hahmolle 0,3 m reitin molemmin puolin)
+const OVI_H := 1.95
 const THROW_EVERY := 6.5
 const BREATH := 2.2  # hengityksen jakso (s)
 const EXHALE := Vector2(0.55, 0.85)  # uloshengitys jakson osuutena (vihreä kaari)
@@ -246,7 +248,8 @@ func _build_huone(h: Node3D) -> void:
 	Saunahuone.seina(h, Vector3(-0.1, 0, -t), Vector3(ROOM.x + 0.1, ROOM.y, 0), seina,
 		[[IKKUNA.x - IKKUNA_KOKO.x / 2.0, IKKUNA.x + IKKUNA_KOKO.x / 2.0, IKKUNA.y - IKKUNA_KOKO.y / 2.0, IKKUNA.y + IKKUNA_KOKO.y / 2.0]])
 	Saunahuone.seina(h, Vector3(-0.1, 0, 0), Vector3(0, ROOM.y, ROOM.z), seina)
-	Saunahuone.seina(h, Vector3(ROOM.x, 0, 0), Vector3(ROOM.x + 0.1, ROOM.y, ROOM.z), seina)
+	Saunahuone.seina(h, Vector3(ROOM.x, 0, 0), Vector3(ROOM.x + 0.1, ROOM.y, ROOM.z), seina,
+		[[OVI_Z - OVI_W / 2.0, OVI_Z + OVI_W / 2.0, 0.0, OVI_H]])
 	Sisustus.pinta(h, Vector3(ROOM.x, 0.04, ROOM.z), Vector3(ROOM.x / 2.0, ROOM.y + 0.02, ROOM.z / 2.0),
 		Saunahuone.paneeli(0, {"siemen": 3.0, "v1": Saunahuone.KUUSI.darkened(0.1)}))
 	# Katto-, nurkka- ja jalkalistat (laatta 10 cm). Lauteiden takana ei ole tilaa listoille istujien kohdalla: jalkalista jää alas.
@@ -255,7 +258,14 @@ func _build_huone(h: Node3D) -> void:
 		var x := lerpf(0.011, ROOM.x - 0.011, s)
 		Saunahuone.lauta(h, Vector3(0.022, 0.035, ROOM.z), Vector3(x, ROOM.y - 0.0175, ROOM.z / 2.0), Saunahuone.KUUSI, 2.0 + s)
 		Saunahuone.lauta(h, Vector3(0.022, ROOM.y - 0.1, 0.022), Vector3(x, ROOM.y / 2.0 + 0.05, 0.011), Saunahuone.KUUSI, 4.0 + s)
-		Sisustus.pinta(h, Vector3(0.01, 0.1, ROOM.z), Vector3(lerpf(0.005, ROOM.x - 0.005, s), 0.05, ROOM.z / 2.0), laatta)
+		var lx := lerpf(0.005, ROOM.x - 0.005, s)
+		if s == 0.0:
+			Sisustus.pinta(h, Vector3(0.01, 0.1, ROOM.z), Vector3(lx, 0.05, ROOM.z / 2.0), laatta)
+		else:  # oikealla jalkalista katkeaa oviaukkoon
+			var z0 := OVI_Z - OVI_W / 2.0
+			var z1 := OVI_Z + OVI_W / 2.0
+			Sisustus.pinta(h, Vector3(0.01, 0.1, z0), Vector3(lx, 0.05, z0 / 2.0), laatta)
+			Sisustus.pinta(h, Vector3(0.01, 0.1, ROOM.z - z1), Vector3(lx, 0.05, (z1 + ROOM.z) / 2.0), laatta)
 	Saunahuone.lauta(h, Vector3(ROOM.x, 0.035, 0.022), Vector3(ROOM.x / 2.0, ROOM.y - 0.0175, 0.011), Saunahuone.KUUSI, 6.0)
 	Sisustus.pinta(h, Vector3(ROOM.x, 0.1, 0.01), Vector3(ROOM.x / 2.0, 0.05, 0.005), laatta)
 	Saunahuone.kaatolattia(h, Rect2(0, 0, ROOM.x, ROOM.z), KAIVO, LATTIA_Y, LATTIA_Y - 0.018, laatta)
@@ -263,7 +273,7 @@ func _build_huone(h: Node3D) -> void:
 	var ikkuna := Saunahuone.ikkuna(IKKUNA_KOKO.x, IKKUNA_KOKO.y)
 	Sisustus.aseta(h, ikkuna, Vector3(IKKUNA.x, IKKUNA.y - IKKUNA_KOKO.y / 2.0, 0))
 	Sisustus.paivita_taivas([ikkuna], 1350.0)  # kesäyö
-	Sisustus.aseta(h, Saunahuone.lasiovi(), Vector3(ROOM.x, LATTIA_Y, OVI_Z), Vector3(-1, 0, 0))
+	_build_ovi(h, laatta)
 	# Selkänoja: kaksi rimaa korokkeilla takaseinässä istujien selkien takana.
 	for y: float in [1.33, 1.46]:
 		Saunahuone.lauta(h, Vector3(ROOM.x - 0.1, 0.085, 0.02), Vector3(ROOM.x / 2.0, y, 0.03), Saunahuone.HAAPA, y * 9.0, Vector3.ZERO, Saunahuone.HAAPA_SYY)
@@ -274,6 +284,58 @@ func _build_huone(h: Node3D) -> void:
 	Sisustus.aseta(h, Saunahuone.valaisin(), Vector3(ROOM.x / 2.0, ROOM.y, 1.4))
 	Sisustus.aseta(h, Saunahuone.venttiili(), Vector3(2.05, 2.08, 0))
 	Sisustus.aseta(h, Saunahuone.selkaharja(), Vector3(ROOM.x, 1.7, 2.05), Vector3(-1, 0, 0))
+
+
+## Oviaukko oikealla seinällä (V-685): karmi seinän paksuudessa (x ROOM.x … ROOM.x + 0,1), joten mikään ei työnny huoneeseen
+## alalauteen pään eteen; ovilehti on auki ulospäin pesuhuoneeseen saranapuolelle (z suurempi reuna) pois pakoreitiltä. Aukon
+## takana pesuhuoneen nurkka: laattalattia, laatoitettu seinä ja katto, jotta aukosta ei näy tyhjää.
+func _build_ovi(h: Node3D, laatta: ShaderMaterial) -> void:
+	var t := 0.1  # seinän paksuus
+	var z0 := OVI_Z - OVI_W / 2.0
+	var z1 := OVI_Z + OVI_W / 2.0
+	var k := 0.03  # karmin paksuus
+	var c := Color(0.72, 0.53, 0.33)
+	for z: float in [z0 + k / 2.0, z1 - k / 2.0]:
+		Saunahuone.lauta(h, Vector3(t, OVI_H, k), Vector3(ROOM.x + t / 2.0, OVI_H / 2.0, z), c.darkened(0.08), z * 3.0)
+	Saunahuone.lauta(h, Vector3(t, k, OVI_W), Vector3(ROOM.x + t / 2.0, OVI_H - k / 2.0, OVI_Z), c.darkened(0.08), 7.0)
+	# Kynnys lattian tasossa (ei kohoumaa jaloille) ja vuorilistat huoneen puolella aukon ympärillä, 1,5 cm seinästä.
+	Saunahuone.lauta(h, Vector3(t, 0.012, OVI_W - 2.0 * k), Vector3(ROOM.x + t / 2.0, LATTIA_Y - 0.006, OVI_Z), c.darkened(0.2), 9.0)
+	for z: float in [z0 - 0.025, z1 + 0.025]:
+		Saunahuone.lauta(h, Vector3(0.015, OVI_H + 0.05, 0.05), Vector3(ROOM.x - 0.0075, (OVI_H + 0.05) / 2.0, z), c, z * 5.0)
+	Saunahuone.lauta(h, Vector3(0.015, 0.05, OVI_W + 0.1), Vector3(ROOM.x - 0.0075, OVI_H + 0.025, OVI_Z), c, 11.0)
+	# Ovilehti: saranat aukon z1-reunassa seinän ulkopinnalla, auki 100° ulospäin (lehti kohti +X).
+	var sarana := Node3D.new()
+	sarana.name = "Saunanovi"
+	h.add_child(sarana)
+	sarana.position = Vector3(ROOM.x + t + 0.02, LATTIA_Y, z1 - k)
+	sarana.rotation.y = deg_to_rad(-100.0)
+	var lw := OVI_W - 2.0 * k
+	var lh := OVI_H - k - 0.02
+	for z: float in [-0.0375, -(lw - 0.0375)]:
+		Saunahuone.lauta(sarana, Vector3(0.04, lh, 0.075), Vector3(0, lh / 2.0 + 0.01, z), c, 5.0 + z)
+	for y: float in [0.1, lh - 0.045]:
+		Saunahuone.lauta(sarana, Vector3(0.04, 0.09, lw - 0.15), Vector3(0, y + 0.01, -lw / 2.0), c, 8.0 + y)
+	Sisustus.laatikko(sarana, Vector3(0.006, lh - 0.2, lw - 0.15), Vector3(0, lh / 2.0 + 0.03, -lw / 2.0), Kalusteet.lasi(Color(0.34, 0.2, 0.1), 0.6))
+	for sx: float in [-1.0, 1.0]:  # vedin molemmin puolin
+		Sisustus.osa(sarana, B.cyl(0.014, 0.014, 0.28, 12), Vector3(sx * 0.055, 1.05, -(lw - 0.045)), Kalusteet.puu(c.darkened(0.2), 1))
+		for sy: float in [-1.0, 1.0]:
+			Sisustus.osa(sarana, B.cyl(0.011, 0.011, 0.035, 10), Vector3(sx * 0.0375, 1.05 + sy * 0.1, -(lw - 0.045)), Kalusteet.puu(c.darkened(0.25), 1), Vector3(0, 0, 90))
+	for sy: float in [0.12, 0.88]:
+		Sisustus.osa(sarana, B.cyl(0.009, 0.009, 0.09, 10), Vector3(0, lh * sy, 0.005), Kalusteet.kromi())
+	# Pesuhuoneen nurkka aukon takana: laattalattia, vaalea laattaseinä vastapäätä ja sivuilla, tumma katto.
+	var px := ROOM.x + t
+	var pw := 1.3
+	# Nurkka kattaa aukon ja auki olevan ovilehden (z 0,4 … 2,1), muttei ylety huoneen etureunaan asti, ettei se näy ulkokuvissa.
+	var pz0 := 0.4
+	var pz1 := 2.1
+	var pd := pz1 - pz0
+	var pm := (pz0 + pz1) / 2.0
+	var seina_l := Saunahuone.laatta(Color(0.82, 0.83, 0.8), Color(0.55, 0.56, 0.54), 0.15)
+	Sisustus.pinta(h, Vector3(pw, 0.02, pd), Vector3(px + pw / 2.0, LATTIA_Y - 0.01, pm), laatta)
+	Sisustus.pinta(h, Vector3(0.02, ROOM.y, pd), Vector3(px + pw + 0.01, ROOM.y / 2.0, pm), seina_l)
+	for z: float in [pz0 - 0.01, pz1 + 0.01]:
+		Sisustus.pinta(h, Vector3(pw, ROOM.y, 0.02), Vector3(px + pw / 2.0, ROOM.y / 2.0, z), seina_l)
+	Sisustus.laatikko(h, Vector3(pw, 0.02, pd), Vector3(px + pw / 2.0, ROOM.y + 0.01, pm), B.mat(Color(0.72, 0.72, 0.7)))
 
 
 ## Laude: rimat (6 cm, 1 cm raot) syvyyssuunnassa z0..z0+depth korkeudella y.
