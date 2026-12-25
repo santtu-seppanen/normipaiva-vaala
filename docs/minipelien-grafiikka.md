@@ -314,6 +314,27 @@ laitteissa ole oikeita merkkejä):
 - **Huutelu:** Santtu istuu sohvalla ja neuvoo (`HUUDOT`), samoin muut lähellä olevat. Jos ketään ei ole, sama tieto tulee
   laatikkoon (`KERRONTA`), ja hermojen tilalla ovat sulakkeet.
 
+## Talbot Horizonin korjaus (2026-12-25)
+
+Korjaus on 3D-peli ammattikoulun pihalla ensimmäisestä persoonasta (`horizon_korjaus_game.gd`): sama romu, joka seisoo pihassa.
+Moottoritila on `horizon_moottori.gd`:ssä, ja sen näkee myös pelin ulkopuolella (osat piirretään alle 30 metristä). Esikuvat
+(haettu 2026-12-25; kuvia ei ole pelissä):
+[Horizonin konetila (News d'Anciennes)](https://newsdanciennes.com/content/uploads/2022/11/Talbot-Horizon-par-News-dAnciennes-34.jpg),
+[Horizon 1984](https://img.ukcardata.co.uk/w:1200/h:1200/q:85/ae/99/396125627448/396125627448-2.jpg),
+[Horizon GL](https://www.clicacoches.com/wp-content/uploads/2018/12/talbot-motor-1-1024x681.jpg),
+[Talbot Solara SX 1981](https://www.balsanencheres.com/uploads/auctions/311/1646131919-6.jpg) ja
+[Simcan Poissy-moottori](https://en.wikipedia.org/wiki/Simca_Poissy_engine).
+
+- **Osat oikeilla paikoillaan:** poikittainen moottori taaksepäin kallellaan, tulpat ja jakaja keulan puolella, hihna ja laturi
+  ruudun vasemmalla, akku oikealla, pyöreä ilmanputsari takana ja jäähdytin edessä. Sytytysjärjestys 1-3-4-2 on oikea; se, että
+  ykkönen on vauhtipyörän päässä, on oletus.
+- **Osat liikkuvat oikeasti:** kengät ja johdot ovat taipuvia kaapeleita, laturi kääntyy nivelensä ympäri ja hihna oikenee
+  kireyden mukaan (`kireys`), ja käydessä hihna pyörii.
+- **Omat kädet:** räikkä, harja, akun kahva, kaapelikenkä, tulpanhattu ja kanki ovat kukin oma otteensa (`TANGOT`, `PINSETIT`), haettu
+  testillä nivelrajoissa. Vartalo nojaa työkalun ääriasentojen mukaan, ja selkä suoristuu akkua nostettaessa.
+- **Ruudulla vain käyttöliittymä:** vaiheet, mokat, tehtävä, osan nimi ja rengas, kireysmittari ja näppäimet `hint_bar.gd`:llä.
+- **Huutelu:** Masa, Pertza, Make ja Jipe seisovat auton ympärillä ja neuvovat (`HUUDOT`). Jipe valaisee hallilampulla.
+
 ## Kädenväännön ote
 
 `bar_game.gd`, mallina oikeat kuvat ja säännöt (haettu 2026-12-23; kuvia ei ole pelissä):

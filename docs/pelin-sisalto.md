@@ -2383,11 +2383,17 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
 0. **Akku** (luku 4, #169): ennen korjausta Masa kertoo, että uusi akku pitää ensin saada. Pertzan "löytynyt" akku maksaa
    22 mk eikä kysellä mistä (kyljessä raaputettu tarra "SAHAN TYÖMAA"; harmaa: kuumuus +5, lippu `akku_loytynyt`), uusi
    K-Marketista 45 mk (rehellinen, lippu `akku_ostettu`). Korjaus aukeaa vasta valinnan jälkeen.
-1. **Korjaus** (puhu Masalle tai Pertzalle): moottoritilan lähikuva (`horizon_korjaus_game.gd`), kolme vaihetta hiirellä.
-   Akku: kengät irti miinus ensin, vanha akku pois, uusi tilalle, plus ensin kiinni. Tulpanjohdot: jakajan navoista
-   sylintereihin sytytysjärjestyksessä 1-3-4-2. Kiilahihna: kiristä ja päästä irti, kun mittarin osoitin on vihreällä.
-   Kolmas virhe aloittaa vaiheen alusta. Keskeytys (F tai Esc) säilyttää valmiit vaiheet. Lopuksi kone käy, maine +1,
-   ja amikset hiovat korin ja vetävät pohjamaalin.
+1. **Korjaus** (puhu Masalle tai Pertzalle): 3D-peli pelaajan silmin pihalla seisovan romun konepellin alla
+   (`horizon_korjaus_game.gd`), kolme vaihetta. Tähtää hiirellä, tartu E:llä tai vasemmalla napilla ja pidä pohjassa.
+   **Akku:** kengät auki räikällä miinus ensin, vanha akku maahan, hapettuneet kengät puhtaaksi teräsharjalla, uusi akku
+   laatikon päältä telineeseen ja kengät kiinni plus ensin; väärä järjestys kipinöi. **Tulpanjohdot:** neljä irrallista
+   johtoa jakajan navoista tulppiin sytytysjärjestyksessä 1-3-4-2 (navat myötäpäivään merkitystä ykkösestä); Q tai oikea
+   nappi näyttää jakajan kannen läheltä ja laskee kädessä olevan johdon, väärällä tulpalla kone yskii. **Laturin hihna:**
+   väännä laturia kangella ulospäin vetämällä hiirtä, ja kiristyspultti menee kiinni, kun kireys on vihreällä; liian
+   kireästä tulee moka, liian löysä vain luistaa. Kolmas moka aloittaa vaiheen alusta. Keskeytys (F tai Esc) säilyttää
+   valmiit vaiheet, ja ne näkyvät autossa myös pelin ulkopuolella (uusi akku, johdot paikoillaan). Amikset seisovat auton
+   ympärillä ja huutelevat neuvoja, ja Jipe näyttää hallilamppua. Lopuksi Make starttaa ja kone käy, maine +1, ja amikset
+   hiovat korin ja vetävät pohjamaalin.
 2. **Maalaus** (`horizon_maalaus_game.gd`): pelaaja maalaa auton pihalla vapaalla kädellä. Hiiri osoittaa auton pintaa
    ja maali tulee kursorin alle; näkymiä on viisi (vasen kylki, keula, katto ja konepelti, oikea kylki, perä; A/D tai
    nuolinapit), värejä yhdeksän (klikkaa purkkia tai rulla) ja suuttimia kolme (tussi, spray, maaliruisku; W/S).

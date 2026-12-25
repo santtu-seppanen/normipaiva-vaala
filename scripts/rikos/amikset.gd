@@ -13,6 +13,7 @@ const Vehicles := preload("res://scripts/vehicles.gd")
 const Maali := preload("res://scripts/horizon_maali.gd")
 const VaalaAmis := preload("res://scripts/vaala_amis.gd")
 const MaalausPeli := preload("res://scripts/horizon_maalaus_game.gd")
+const Moottori := preload("res://scripts/horizon_moottori.gd")
 const KORJAUS_POLKU := "res://scripts/horizon_korjaus_game.gd"
 
 const KILPI := "VAA-104"
@@ -136,6 +137,10 @@ func _paivita_auto() -> void:
 	_auto.rotation.y = VaalaAmis.AUTO_YAW
 	if tila == "romu":
 		Vehicles.horizon(_auto, Color.WHITE, KILPI, Maali.materiaali(ImageTexture.create_from_image(Maali.romu())), true)
+		var d: Dictionary = _auto.get_meta("moottoritila")
+		if akku != "":
+			Moottori.vaihda_uusi(d, akku)
+		Moottori.aseta(d, korjattu)
 	else:
 		_tekstuuri()
 		Vehicles.horizon(_auto, Color.WHITE, KILPI, _mat)
@@ -323,10 +328,20 @@ func _aloita_korjaus(bot := false) -> void:
 	_peli = (load(KORJAUS_POLKU) as GDScript).new()
 	_peli.aloitus = korjattu
 	_peli.bot = bot
+	_peli.akku_laji = akku
+	_peli.amikset = _piha.npc
+	_peli.maa = _maa_autossa
 	_peli.vaihe_valmis.connect(func(n: int) -> void: korjattu = maxi(korjattu, n + 1))
-	_peli.finished.connect(_korjaus_loppu)
-	game.add_child(_peli)
+	var p := _peli
+	_peli.finished.connect(func() -> void: _korjaus_loppu(p.valmis))
+	_auto.add_child(_peli)
 	game.tilat.first("amikset", 0.2)
+
+
+## Maan korkeus auton kehyksessä (korjauspelin laatikko, vanha akku ja amisten jalat).
+func _maa_autossa(x: float, z: float) -> float:
+	var p := _auto.transform * Vector3(x, 0, z)
+	return float((_piha.gy as Callable).call(p.x, p.z)) - _auto.position.y
 
 
 func _korjaus_loppu(ok: bool) -> void:
@@ -335,6 +350,7 @@ func _korjaus_loppu(ok: bool) -> void:
 	_peli = null
 	_jatka()
 	if not ok:
+		_paikoilleen(false)
 		game._show_message("Jätit korjauksen kesken (%d / 3 tehty). Masa: \"Tuu jatkaan, ei tää itsestään korjaannu.\"" % korjattu, 4.0)
 		game._save_game()
 		return
@@ -692,7 +708,7 @@ func testi(arg: String) -> void:
 	if not kaynnissa():
 		_vika("korjaus ei käynnistynyt")
 	await _kuva("_10_korjaus_akku")
-	await _odota(func() -> bool: return korjattu >= 1, 2400)
+	await _odota(func() -> bool: return korjattu >= 1, 9000)
 	await _tf(30)
 	await _kuva("_11_korjaus_tulpat")
 	var ev := InputEventAction.new()  # minipeli lukee keskeytyksen _input:ssa: tapahtuma, ei Input.action_press
@@ -711,10 +727,10 @@ func testi(arg: String) -> void:
 	await _tf(20)
 	if kaynnissa() and int(_peli.vaihe) != k0:
 		_vika("korjaus ei jatkunut vaiheesta %d (vaihe %d)" % [k0, int(_peli.vaihe)])
-	await _odota(func() -> bool: return korjattu >= 2, 2400)
+	await _odota(func() -> bool: return korjattu >= 2, 9000)
 	await _tf(30)
 	await _kuva("_12_korjaus_hihna")
-	await _odota(func() -> bool: return not kaynnissa(), 3600)
+	await _odota(func() -> bool: return not kaynnissa(), 9000)
 	await _tf(10)
 	print("AMIKSET korjaus valmis: vaihe %d, korjattu %d, auto '%s', viesti '%s'" % [vaihe, korjattu, _auto_tila, game._msg.text])
 	if vaihe != 2 or korjattu != 3 or _auto_tila != "pohja" or maali == null:
