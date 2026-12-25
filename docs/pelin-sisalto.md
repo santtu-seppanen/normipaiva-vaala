@@ -1108,7 +1108,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     katoksellisen oven edessä E-paikka. Illalla 18–22 pelaaja on ensi-illassa lavamiehenä, koska lavamies on sairaana.
     Näyttämö on oma 3D-lavastus parvelta nähtynä, ja kulissit ovat auki. Vasemmassa kulississa ovat rekvisiittapöytä
     (kahvipannu, kirje, lyhty, sateenvarjo) ja ukkospelti, oikeassa köysiteline (1 TUPA, 2 METSÄ, 3 KUU, 4 ESIRIPPU)
-    ja inspisientin pulpetti. A/D juostaan, ja kulissista toiseen kuljetaan takakautta taustakankaan takaa. Näytelmässä
+    ja inspisientin pulpetti. Ulkonäkö on tiedostossa `teatterilava.gd`: seuranäyttämöiden malliin maalattu hirsitupa kangaslohkoista
+    (kehikot näkyvät takaa), uuni irtolavasteena, järvimaisema ja leikatut puut, köysivyyhdit ja -tapit, valomerkkitaulu, pukurekki ja katsomo. A/D juostaan, ja kulissista toiseen kuljetaan takakautta taustakankaan takaa. Näytelmässä
     on kolme näyttelijää (Hilma, Matti ja kauppaneuvos), ja inspisientti kuiskaa vihjeet puhekuplissa. Köysi- ja
     ukkosvihje tehdään avainrepliikissä ("myrsky nousee", "kuu nousee", "Tulen!"), ei aikaisemmin. Esine viedään
     oikeaan kulissiin ennen näyttelijän sisääntuloa. Väliajan vaihto tehdään pimeässä: tupa ylös ja metsä alas.

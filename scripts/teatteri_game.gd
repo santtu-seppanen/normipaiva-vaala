@@ -25,6 +25,8 @@ const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
+const Sisustus := preload("res://scripts/sisustus.gd")
+const Lava := preload("res://scripts/teatterilava.gd")
 
 const RUN := 4.0  # lavamiehen juoksuvauhti kulisseissa (m/s)
 const WALK := 1.3  # näyttelijät
@@ -215,6 +217,10 @@ var _fly_base: Array = [0.0, 0.0, 3.5, 0.0]  # alas laskettuna (kuun korkeus)
 var _ropes: Array = []  # köysien merkit (vetokohta)
 var _sheet: Node3D
 var _furniture: Node3D
+var _lava: Node3D  # kiinteät osat (teatterilava.gd)
+var _lahi: Node3D  # köydet, pöydän reunat ja muut hahmoja lähellä olevat ohuet osat
+var _kanto: Node3D  # metsän irtokappaleet näyttämöllä
+var _kello: Node3D  # inspisientin seinäkello
 var _stage_lights: Array = []
 var _blue_lights: Array = []
 var _house_light: OmniLight3D
@@ -231,6 +237,7 @@ func _ready() -> void:
 	seed(seed_i if seed_i != 0 else int(Time.get_ticks_usec()))
 	_build_path()
 	_build_stage()
+	_build_house()
 	_build_drops()
 	_build_wings()
 	_build_people()
@@ -788,8 +795,12 @@ func _end(quit: bool) -> void:
 	queue_free()
 
 
+func _kello_min() -> float:
+	return start_min + 15.0 + _t / 2.0  # näytös alkaa vartin yli; tiivistetty
+
+
 func clock_text() -> String:
-	var m := start_min + 15.0 + _t / 2.0  # näytös alkaa vartin yli; tiivistetty
+	var m := _kello_min()
 	return "%d.%02d" % [int(m / 60.0) % 24, int(m) % 60]
 
 
@@ -850,38 +861,19 @@ func _place_player(delta: float) -> void:
 
 # --- Näyttämö --------------------------------------------------------------------------------------------------------
 
+## Näyttämön ulkonäkö on teatterilava.gd:ssä; täällä ovat paikat, valot ja liikkuvat solmut. _lava = kiinteät osat (yhdistetään),
+## _lahi = hahmoja lähellä olevat ohuet osat perusmuotoina (köydet, tapit, pöydän reunat), joita ei yhdistetä.
 func _build_stage() -> void:
-	# Lattia: tummat lankut koko näyttämölle ja kulisseihin, etureunassa esinäyttämö (apron).
-	B.mesh(self, B.boxm(Vector3(20.0, 0.1, 8.4)), Vector3(0, -0.05, -3.2), Color(0.22, 0.17, 0.13))
-	for k in 40:
-		B.mesh(self, B.boxm(Vector3(0.02, 0.005, 8.4)), Vector3(-9.75 + k * 0.5, 0.002, -3.2), Color(0.15, 0.11, 0.08))
-	B.mesh(self, B.boxm(Vector3(11.0, 0.1, 1.4)), Vector3(0, -0.05, 1.7), Color(0.25, 0.19, 0.14))
-	B.mesh(self, B.boxm(Vector3(11.0, 1.1, 0.1)), Vector3(0, -0.6, 2.4), Color(0.12, 0.09, 0.08))  # näyttämön etureuna
-	B.mesh(self, B.boxm(Vector3(24.0, 0.1, 14.0)), Vector3(0, -1.2, 7.0), Color(0.06, 0.05, 0.05))  # katsomon pimeä lattia
-	B.mesh(self, B.boxm(Vector3(4.5, 1.2, 1.6)), Vector3(-7.75, -0.6, 1.8), Color(0.1, 0.08, 0.07))  # kulissien etureuna
-	B.mesh(self, B.boxm(Vector3(4.5, 1.2, 1.6)), Vector3(7.75, -0.6, 1.8), Color(0.1, 0.08, 0.07))
-	for x: float in [-4.5, -2.0, 0.5, 3.0]:  # ramppivalot
-		B.mesh(self, B.boxm(Vector3(1.6, 0.12, 0.18)), Vector3(x + 0.75, 0.06, 2.2), Color(0.1, 0.1, 0.1))
-	# Takaseinä (tiili) ja kulissien sivuseinät.
-	B.mesh(self, B.boxm(Vector3(20.0, 9.0, 0.3)), Vector3(0, 4.5, -7.5), Color(0.3, 0.2, 0.17))
-	for k in 18:
-		B.mesh(self, B.boxm(Vector3(20.0, 0.02, 0.05)), Vector3(0, 0.3 + k * 0.5, -7.33), Color(0.22, 0.14, 0.12))
-	for sx: float in [-1.0, 1.0]:
-		B.mesh(self, B.boxm(Vector3(0.3, 9.0, 8.4)), Vector3(sx * 10.0, 4.5, -3.2), Color(0.28, 0.24, 0.22))
+	_lava = _solmu("Lava")
+	_lahi = _solmu("Lahi")
+	Lava.nayttamo(_lava)
 	# Näyttämöaukko leikkauskuvana: aukon sivuseinät on jätetty pois, jotta kulissit näkyvät parvelle (pilasterit
-	# peittäisivät köysitelineen ja pöydän). Katosta roikkuva musta yläverho peittää nostetut kankaat, sivuverhot (legit).
-	var red := Color(0.45, 0.06, 0.07)
-	for sx: float in [-1.0, 1.0]:
-		for z: float in [-1.4, -3.6]:
-			_curtain(Vector3(sx * 5.6, 0, z), 0.9, 5.6, Color(0.06, 0.06, 0.07), 5)
-	B.mesh(self, B.boxm(Vector3(20.0, 6.0, 0.3)), Vector3(0, 8.0, 1.0), Color(0.07, 0.07, 0.08))
-	B.mesh(self, B.boxm(Vector3(11.4, 0.18, 0.6)), Vector3(0, 5.05, 1.0), Color(0.7, 0.55, 0.25))
+	# peittäisivät köysitelineen ja pöydän). Katosta roikkuva yläseinä peittää nostetut kankaat, sivuverhot (legit) aukon sivut.
 	var plate := B.sign_plate(self, "KAJAANIN KAUPUNGINTEATTERI", Color(0.36, 0.22, 0.12), Color(0.95, 0.85, 0.55), 0.3, 60, Color(0.7, 0.55, 0.25))
 	plate.position = Vector3(0, 5.5, 1.2)
 	# Esirippu (köysi 4): punainen sametti poimuina.
-	var cur := Node3D.new()
-	add_child(cur)
-	_curtain_on(cur, Vector3(0, 0, CURTAIN_Z), 10.8, 5.2, red, 26)
+	var cur := _solmu("Esirippu")
+	Lava.esirippu(cur, CURTAIN_Z)
 	_fly.resize(4)
 	_fly[3] = cur
 	# Valot: näyttämön yläpuolelta etuviistosta, sininen työvalo kulisseissa, katsomossa himmeä.
@@ -919,145 +911,59 @@ func _build_stage() -> void:
 	_env.ambient_light_energy = 0.35
 	we.environment = _env
 	add_child(we)
-	# Huonekalut (1. näytös): pöytä, kaksi tuolia, kahvihella; vaihdossa muut lavamiehet kantavat ne pois.
-	_furniture = Node3D.new()
-	add_child(_furniture)
-	var wood := Color(0.5, 0.34, 0.2)
-	B.mesh(_furniture, B.boxm(Vector3(1.5, 0.06, 0.8)), Vector3(0.0, 0.76, -3.0), wood)
-	for dx: float in [-0.68, 0.68]:
-		for dz: float in [-0.33, 0.33]:
-			B.mesh(_furniture, B.boxm(Vector3(0.06, 0.73, 0.06)), Vector3(dx, 0.365, -3.0 + dz), wood.darkened(0.2))
-	B.mesh(_furniture, B.boxm(Vector3(1.55, 0.02, 0.85)), Vector3(0.0, 0.8, -3.0), Color(0.9, 0.9, 0.85))  # liina
-	for cx: float in [-1.2, 1.2]:
-		B.mesh(_furniture, B.boxm(Vector3(0.45, 0.05, 0.45)), Vector3(cx, 0.46, -3.1), wood)
-		B.mesh(_furniture, B.boxm(Vector3(0.45, 0.6, 0.05)), Vector3(cx, 0.78, -3.33), wood)
-		for dx: float in [-0.19, 0.19]:
-			for dz: float in [-0.19, 0.19]:
-				B.mesh(_furniture, B.boxm(Vector3(0.04, 0.46, 0.04)), Vector3(cx + dx, 0.23, -3.1 + dz), wood.darkened(0.2))
-	B.mesh(_furniture, B.boxm(Vector3(0.9, 0.8, 0.6)), Vector3(-3.3, 0.4, -3.9), Color(0.85, 0.83, 0.78))  # hella
-	B.mesh(_furniture, B.boxm(Vector3(0.92, 0.05, 0.62)), Vector3(-3.3, 0.82, -3.9), Color(0.15, 0.15, 0.16))
-	B.mesh(_furniture, B.cyl(0.1, 0.1, 2.6, 10), Vector3(-3.3, 2.1, -4.1), Color(0.2, 0.2, 0.22))
+	# Tuvan kalusteet (1. näytös): vaihdossa muut lavamiehet kantavat ne pois.
+	_furniture = _solmu("Kalusteet")
+	Lava.tupakalusteet(_furniture)
+	Sisustus.yhdista(_furniture)
 
 
-## Poimutettu verho (sivuverhot ja esirippu): vuorotellen vaaleampia ja tummempia pystypoimuja.
-func _curtain(c: Vector3, w: float, h: float, col: Color, folds: int) -> void:
+## Pelin alle solmu, jota liikutetaan tai piilotetaan erikseen (ei yhdistetä muihin osiin).
+func _solmu(nimi: String) -> Node3D:
 	var n := Node3D.new()
+	n.name = nimi
+	n.set_meta("liikkuu", true)
 	add_child(n)
-	_curtain_on(n, c, w, h, col, folds)
+	return n
 
 
-func _curtain_on(n: Node3D, c: Vector3, w: float, h: float, col: Color, folds: int) -> void:
-	var fw := w / folds
-	for k in folds:
-		var x := c.x - w / 2.0 + fw * (k + 0.5)
-		var shade := col.lightened(0.12) if k % 2 == 0 else col.darkened(0.25)
-		B.mesh(n, B.cyl(fw * 0.55, fw * 0.55, h, 8), Vector3(x, h / 2.0, c.z + (0.05 if k % 2 == 0 else -0.05)), shade).scale = Vector3(1, 1, 0.5)
-	B.mesh(n, B.boxm(Vector3(w, 0.14, 0.2)), Vector3(c.x, h - 0.07, c.z), col.darkened(0.4))
-
-
-## Katsomo (ei käytössä: parvikamera ei näe sitä): penkkirivit ja yleisön päät (tummia, ramppivalon kajossa) parven alla.
+## Katsomo parven alla (pelin kamera ei näe istuimia, mutta näyttämöltä saliin katsottaessa ne ovat paikallaan).
 func _build_house() -> void:
-	for row in 5:
-		var z := 3.4 + row * 1.0
-		var y := -1.1 + row * 0.32
-		B.mesh(self, B.boxm(Vector3(14.0, 0.5, 0.12)), Vector3(0, y + 0.25, z + 0.35), Color(0.32, 0.06, 0.08))
-		for k in 22:
-			if (k * 7 + row * 3) % 9 == 0:
-				continue
-			var x := -6.6 + k * 0.62 + (0.3 if row % 2 == 1 else 0.0)
-			var sh := Color.from_hsv(fposmod(k * 0.17 + row * 0.31, 1.0), 0.35, 0.18)
-			B.mesh(self, B.boxm(Vector3(0.42, 0.34, 0.22)), Vector3(x, y + 0.62, z + 0.25), sh)
-			var hc: Color = [Color(0.08, 0.06, 0.05), Color(0.35, 0.25, 0.15), Color(0.6, 0.6, 0.58), Color(0.45, 0.3, 0.15)][(k + row) % 4]
-			B.mesh(self, B.sphere(0.12, 10), Vector3(x, y + 0.92, z + 0.25), hc)
+	Lava.katsomo(_lava)
 
 
 ## Nostettavat kankaat (köydet 1–3): tupa, metsä ja kuu.
 func _build_drops() -> void:
-	# 1 TUPA: hirsiseinä, ikkuna ja ryijy.
-	var tupa := Node3D.new()
-	add_child(tupa)
-	var log := Color(0.55, 0.38, 0.22)
-	B.mesh(tupa, B.boxm(Vector3(11.2, 5.0, 0.05)), Vector3(0, 2.5, DROP_Z), log)
-	for k in 16:
-		B.mesh(tupa, B.cyl(0.03, 0.03, 11.2, 6), Vector3(0, 0.3 + k * 0.31, DROP_Z + 0.03), log.darkened(0.35), Vector3(0, 0, 90))
-	B.mesh(tupa, B.boxm(Vector3(1.6, 1.4, 0.04)), Vector3(2.4, 2.4, DROP_Z + 0.05), Color(0.92, 0.9, 0.82))
-	B.mesh(tupa, B.boxm(Vector3(1.4, 1.2, 0.04)), Vector3(2.4, 2.4, DROP_Z + 0.07), Color(0.45, 0.6, 0.78))
-	B.mesh(tupa, B.boxm(Vector3(0.06, 1.2, 0.04)), Vector3(2.4, 2.4, DROP_Z + 0.09), Color(0.92, 0.9, 0.82))
-	B.mesh(tupa, B.boxm(Vector3(1.4, 0.06, 0.04)), Vector3(2.4, 2.4, DROP_Z + 0.09), Color(0.92, 0.9, 0.82))
-	B.mesh(tupa, B.boxm(Vector3(1.3, 1.7, 0.04)), Vector3(-1.4, 2.6, DROP_Z + 0.05), Color(0.7, 0.15, 0.12))  # ryijy
-	for k in 5:
-		B.mesh(tupa, B.boxm(Vector3(1.1, 0.12, 0.03)), Vector3(-1.4, 1.95 + k * 0.32, DROP_Z + 0.08),
-			[Color(0.9, 0.7, 0.2), Color(0.15, 0.3, 0.5), Color(0.9, 0.85, 0.7), Color(0.2, 0.45, 0.25), Color(0.9, 0.7, 0.2)][k])
-	B.mesh(tupa, B.boxm(Vector3(0.8, 0.5, 0.04)), Vector3(-4.0, 3.2, DROP_Z + 0.05), Color(0.85, 0.75, 0.5))  # taulu
+	var tupa := _solmu("Tupa")
+	Lava.tupa(tupa)
 	_fly[0] = tupa
-	# 2 METSÄ: yötaivas ja kuusien siluetit kahdessa kerroksessa.
-	var mets := Node3D.new()
-	add_child(mets)
-	B.mesh(mets, B.boxm(Vector3(11.2, 5.0, 0.05)), Vector3(0, 2.5, DROP_Z - 0.2), Color(0.1, 0.15, 0.3))
-	for k in 30:
-		var fx := -5.4 + k * 0.37 + sin(k * 3.1) * 0.12
-		var hh := 2.0 + fposmod(k * 0.73, 1.0) * 2.0 + (0.6 if k % 3 == 0 else 0.0)
-		var col := Color(0.05, 0.14, 0.09) if k % 2 == 0 else Color(0.08, 0.2, 0.12)
-		var tri := B.mesh(mets, B.cyl(0.0, 0.55 + hh * 0.12, hh, 4), Vector3(fx, hh / 2.0, DROP_Z - 0.12 + (k % 2) * 0.04), col)
-		tri.scale = Vector3(1, 1, 0.08)
-	for k in 3:  # matalat mättäät
-		B.mesh(mets, B.sphere(1.2, 12), Vector3(-3.5 + k * 3.4, 0.0, DROP_Z + 0.1), Color(0.12, 0.2, 0.1)).scale = Vector3(1.4, 0.4, 0.3)
-	B.mesh(mets, B.cyl(0.35, 0.4, 0.45, 10), Vector3(-0.2, 0.22, -2.6), Color(0.35, 0.25, 0.15))  # kanto (näkyy kun metsä alhaalla)
+	var mets := _solmu("Metsa")
+	Lava.metsa(mets)
 	_fly[1] = mets
-	# 3 KUU: vaalea kiekko vaijerissa.
-	var kuu := Node3D.new()
-	add_child(kuu)
-	var disc := MeshInstance3D.new()
-	disc.mesh = B.cyl(0.55, 0.55, 0.04, 28)
-	disc.rotation_degrees = Vector3(90, 0, 0)
-	disc.position = Vector3(2.6, 0, DROP_Z + 0.35)
-	disc.material_override = B.unshaded(Color(1.0, 0.95, 0.7))
-	kuu.add_child(disc)
-	B.mesh(kuu, B.cyl(0.006, 0.006, 6.0, 4), Vector3(2.6, 3.0, DROP_Z + 0.35), Color(0.3, 0.3, 0.32))
+	var kuu := _solmu("Kuu")
+	Lava.kuu(kuu, Vector3(2.6, 0, DROP_Z + 0.35))
 	_fly[2] = kuu
 	for i in 4:
+		Sisustus.yhdista(_fly[i])
 		_fly_y[i] = float(_fly_base[i]) + (0.0 if _fly_down[i] else FLY_OUT)
 		(_fly[i] as Node3D).position.y = _fly_y[i]
-	(_fly[1] as Node3D).get_child((_fly[1] as Node3D).get_child_count() - 1).visible = false
+	# Kanto ja irtopuut seisovat näyttämöllä: näkyvissä vain, kun metsä on alhaalla (_animate).
+	_kanto = Lava.kanto()
+	Sisustus.yhdista(_kanto)
+	mets.add_child(_kanto)
+	_kanto.visible = false
 
 
-## Kulissit: köysiteline oikealla (köydet, naulapuut ja numerokyltit), inspisientin pulpetti, rekvisiittapöytä ja
+## Kulissit: köysirivi oikealla (köydet, köysitapit ja numerokyltit), inspisientin pöytä, rekvisiittapöytä ja
 ## ukkospelti vasemmalla.
 func _build_wings() -> void:
-	var dark := Color(0.12, 0.1, 0.09)
-	# Köysiteline: vaakapalkki naulapuineen, köydet ylös vetopyörille.
-	B.mesh(self, B.boxm(Vector3(2.6, 0.14, 0.18)), Vector3(7.9, 1.0, RAIL_Z), Color(0.45, 0.3, 0.18))
+	_ropes = Lava.koysirivi(_lava, _lahi, ROPE_X, RAIL_Z, [Color(0.9, 0.85, 0.2), Color(0.2, 0.7, 0.3), Color(0.9, 0.9, 0.95), Color(0.85, 0.15, 0.15)])
 	for i in 4:
 		var x: float = ROPE_X[i]
-		B.mesh(self, B.cyl(0.018, 0.018, 7.4, 6), Vector3(x, 4.7, RAIL_Z - 0.1), Color(0.75, 0.65, 0.45))
-		B.mesh(self, B.cyl(0.018, 0.018, 7.4, 6), Vector3(x + 0.12, 4.7, RAIL_Z - 0.1), Color(0.75, 0.65, 0.45))
-		B.mesh(self, B.cyl(0.02, 0.02, 0.35, 6), Vector3(x, 1.05, RAIL_Z + 0.05), Color(0.55, 0.4, 0.25))  # naulapuu
-		var grip := Node3D.new()
-		grip.position = Vector3(x, 1.6, RAIL_Z - 0.1)
-		add_child(grip)
-		B.mesh(grip, B.cyl(0.04, 0.04, 0.12, 8), Vector3.ZERO, [Color(0.9, 0.85, 0.2), Color(0.2, 0.7, 0.3), Color(0.9, 0.9, 0.95), Color(0.85, 0.15, 0.15)][i])
-		_ropes.append(grip)
 		var pl := B.sign_plate(self, ROPE_NAMES[i], Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16, 30, Color(0.2, 0.15, 0.1))
 		pl.position = Vector3(x + 0.06, 0.72, RAIL_Z + 0.12)
-	B.mesh(self, B.boxm(Vector3(2.8, 7.0, 0.1)), Vector3(7.9, 3.5, RAIL_Z - 0.3), dark)
-	# Inspisientin pulpetti: kalteva kansi, käsikirjoitus ja sininen lamppu.
-	var dp := DIRECTOR + Vector3(0.55, 0, -0.1)
-	B.mesh(self, B.boxm(Vector3(0.6, 1.1, 0.5)), dp + Vector3(0, 0.55, 0), Color(0.18, 0.16, 0.15))
-	B.mesh(self, B.boxm(Vector3(0.65, 0.04, 0.55)), dp + Vector3(0, 1.14, 0), Color(0.25, 0.22, 0.2), Vector3(0, 0, 15))
-	B.mesh(self, B.boxm(Vector3(0.3, 0.03, 0.4)), dp + Vector3(-0.02, 1.17, 0), Color(0.95, 0.93, 0.85), Vector3(0, 0, 15))
-	var lamp := MeshInstance3D.new()
-	lamp.mesh = B.sphere(0.06, 8)
-	lamp.position = dp + Vector3(0.15, 1.45, 0)
-	lamp.material_override = B.unshaded(Color(0.5, 0.6, 1.0))
-	add_child(lamp)
+	_kello = Lava.inspisientti(_lava, _lahi, DIRECTOR + Vector3(0.55, 0, -0.1))
 	# Rekvisiittapöytä: valkoinen paperi ja ääriviivat esineiden paikoista (kuten oikeissa teattereissa).
-	B.mesh(self, B.boxm(Vector3(1.9, 0.05, 0.8)), TABLE + Vector3(0, TABLE_H - 0.025, 0), Color(0.4, 0.3, 0.2))
-	B.mesh(self, B.boxm(Vector3(1.85, 0.01, 0.75)), TABLE + Vector3(0, TABLE_H + 0.005, 0), Color(0.95, 0.95, 0.92))
-	for dx: float in [-0.88, 0.88]:
-		for dz: float in [-0.35, 0.35]:
-			B.mesh(self, B.boxm(Vector3(0.05, TABLE_H - 0.05, 0.05)), TABLE + Vector3(dx, (TABLE_H - 0.05) / 2.0, dz), Color(0.3, 0.22, 0.15))
-	var lab := B.sign_plate(self, "REKVISIITTA", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16, 30, Color(0.2, 0.15, 0.1))
-	lab.position = TABLE + Vector3(0, TABLE_H - 0.12, 0.42)
+	var paikat := []
 	for i in PROPS.size():
 		var p: String = PROPS[i]
 		var n := _make_prop(p)
@@ -1065,59 +971,27 @@ func _build_wings() -> void:
 		n.position = home
 		_props[p] = n
 		_prop_home[p] = home
-		B.mesh(self, B.boxm(Vector3(0.36, 0.004, 0.36)), home + Vector3(0, 0.0, 0), Color(0.75, 0.75, 0.72))
+		paikat.append(home)
+	Lava.rekvisiittapoyta(_lava, _lahi, TABLE, TABLE_H, paikat)
+	var lab := B.sign_plate(self, "REKVISIITTA", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16, 30, Color(0.2, 0.15, 0.1))
+	lab.position = TABLE + Vector3(0, TABLE_H - 0.12, 0.42)
 	# Ukkospelti: iso ohut peltilevy roikkuu ketjuista, alareunassa kahva.
-	_sheet = Node3D.new()
+	_sheet = _solmu("Ukkospelti")
 	_sheet.position = SHEET + Vector3(0, 3.0, 0)
-	add_child(_sheet)
-	B.mesh(_sheet, B.boxm(Vector3(0.02, 2.2, 1.1)), Vector3(0, -1.2, 0), Color(0.62, 0.64, 0.66))
-	B.mesh(_sheet, B.cyl(0.025, 0.025, 0.4, 6), Vector3(0.05, -2.25, 0), Color(0.2, 0.15, 0.1), Vector3(90, 0, 0))
-	for dz: float in [-0.45, 0.45]:
-		B.mesh(_sheet, B.cyl(0.006, 0.006, 1.6, 4), Vector3(0, 0.7, dz), Color(0.3, 0.3, 0.32))
+	Lava.ukkospelti(_sheet)
+	Lava.ukkosteline(_lava, SHEET)
 	var ul := B.sign_plate(self, "UKKOSPELTI", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16, 30, Color(0.2, 0.15, 0.1))
 	ul.position = SHEET + Vector3(0.1, 2.5, -0.75)
 	ul.rotation.y = PI / 2.0
+	Lava.vasen_sivu(_lava)
+	Lava.oikea_sivu(_lava)
+	Sisustus.yhdista(_lava)
 
 
 ## Rekvisiitta hieman oikeaa isompana, jotta se näkyy pöydällä (CLAUDE.md: kohde vähintään n. 40 px).
 func _make_prop(p: String) -> Node3D:
-	var n := Node3D.new()
-	add_child(n)
-	match p:
-		"pannu":
-			var cu := Color(0.72, 0.42, 0.22)
-			B.mesh(n, B.cyl(0.09, 0.13, 0.2, 16), Vector3(0, 0.1, 0), cu)
-			B.mesh(n, B.cyl(0.06, 0.09, 0.05, 14), Vector3(0, 0.225, 0), cu.lightened(0.15))
-			B.mesh(n, B.sphere(0.025, 8), Vector3(0, 0.26, 0), Color(0.15, 0.12, 0.1))
-			B.tube(n, Vector3(0.1, 0.08, 0), Vector3(0.2, 0.2, 0), 0.02, cu.darkened(0.1))
-			B.tube(n, Vector3(-0.08, 0.2, 0), Vector3(-0.16, 0.12, 0), 0.012, Color(0.12, 0.1, 0.08))
-			B.tube(n, Vector3(-0.16, 0.12, 0), Vector3(-0.11, 0.04, 0), 0.012, Color(0.12, 0.1, 0.08))
-		"kirje":
-			# Kirjekuori nojaa pieneen telineeseen, jotta se näkyy edestä.
-			var env := B.mesh(n, B.boxm(Vector3(0.3, 0.19, 0.012)), Vector3(0, 0.11, 0), Color(0.96, 0.94, 0.86), Vector3(-20, 0, 0))
-			B.mesh(env, B.sphere(0.025, 8), Vector3(0, 0.0, 0.008), Color(0.75, 0.1, 0.1)).scale = Vector3(1, 1, 0.3)
-			B.mesh(env, B.boxm(Vector3(0.3, 0.012, 0.004)), Vector3(0, 0.045, 0.007), Color(0.8, 0.78, 0.7), Vector3(0, 0, 16))
-			B.mesh(env, B.boxm(Vector3(0.3, 0.012, 0.004)), Vector3(0, 0.045, 0.007), Color(0.8, 0.78, 0.7), Vector3(0, 0, -16))
-		"lyhty":
-			var blk := Color(0.12, 0.12, 0.13)
-			B.mesh(n, B.boxm(Vector3(0.15, 0.025, 0.15)), Vector3(0, 0.012, 0), blk)
-			var glass := MeshInstance3D.new()
-			glass.mesh = B.boxm(Vector3(0.12, 0.17, 0.12))
-			glass.position = Vector3(0, 0.11, 0)
-			glass.material_override = B.unshaded(Color(1.0, 0.8, 0.4))
-			n.add_child(glass)
-			for dx: float in [-0.065, 0.065]:
-				for dz: float in [-0.065, 0.065]:
-					B.mesh(n, B.boxm(Vector3(0.015, 0.19, 0.015)), Vector3(dx, 0.11, dz), blk)
-			B.mesh(n, B.cyl(0.02, 0.1, 0.06, 4), Vector3(0, 0.23, 0), blk, Vector3(0, 45, 0))
-			B.mesh(n, B.cyl(0.04, 0.04, 0.01, 12), Vector3(0, 0.3, 0), blk, Vector3(90, 0, 0))
-		"sateenvarjo":
-			var cl := Color(0.1, 0.2, 0.45)
-			B.tube(n, Vector3(-0.32, 0.04, 0), Vector3(0.22, 0.06, 0), 0.008, Color(0.3, 0.3, 0.32))
-			var can := B.mesh(n, B.cyl(0.01, 0.045, 0.42, 10), Vector3(-0.02, 0.05, 0), cl, Vector3(0, 0, 88))
-			can.scale = Vector3(1, 1, 1)
-			B.tube(n, Vector3(0.22, 0.06, 0), Vector3(0.3, 0.1, 0), 0.016, Color(0.4, 0.25, 0.12))
-			B.tube(n, Vector3(0.3, 0.1, 0), Vector3(0.34, 0.05, 0), 0.016, Color(0.4, 0.25, 0.12))
+	var n := _solmu(p.capitalize())
+	Lava.esine(n, p)
 	return n
 
 
@@ -1185,7 +1059,8 @@ func _animate(delta: float) -> void:
 		y = move_toward(y, want, delta * 3.2)
 		_fly_y[i] = y
 		(_fly[i] as Node3D).position.y = y
-	(_fly[1] as Node3D).get_child((_fly[1] as Node3D).get_child_count() - 1).visible = _fly_down[1] and _fly_y[1] < 0.5
+	_kanto.visible = _fly_down[1] and _fly_y[1] < 0.5
+	Sisustus.aseta_kello(_kello, _kello_min())
 	# Köyden vetokohdat: punainen merkki liikkuu vedossa.
 	for i in 4:
 		var g: Node3D = _ropes[i]
