@@ -379,7 +379,7 @@ func _tyokohta() -> Array:
 		return []
 	match _teko.laji:
 		"mikki":
-			return [tupa.PA_MIKKI_VAPAA, "ylos"]
+			return [tupa.PA_MIKKI_VAPAA, "poyta"]
 		"kytkin":
 			var tf := _paikka(tupa.pa[_teko.id].get_meta("kytkin"))
 			return [Transform3D(tf.basis.orthonormalized(), tf.origin), _luokka(_teko.id)]
@@ -666,10 +666,11 @@ func _tick(delta: float) -> void:
 		mouse_aims = true
 		_teko = {"laji": "vetäydy", "id": "", "t": 0.0, "alku": _kt, "p": _kt.origin}
 	_kasi(delta)
+	var kasi := _kaden_kapseli()
 	for j: Node3D in tupa.pa_johdot.values():
-		j.askel(delta)
+		j.askel(delta, kasi)
 	if not tupa.pa_johdot.values().has(tupa.pa_mikkijohto):
-		tupa.pa_mikkijohto.askel(delta)
+		tupa.pa_mikkijohto.askel(delta, kasi if _kj != tupa.pa_mikkijohto else [])
 	if _kj != null and _kj != tupa.pa_mikkijohto:
 		_kj.askel(delta)
 	if _loppu_t >= 0.0:
@@ -739,7 +740,7 @@ func _aani(delta: float) -> void:
 	if _loppu_t >= 0.0:
 		return
 	_task.text = _task_text(live, music)
-	_strike_label.text = "Santun hermot: " + "●".repeat(MAX_STRIKES - strikes) + "○".repeat(strikes)
+	_strike_label.text = ("Santun hermot: " if _santtu != null else "Sulakkeet: ") + "●".repeat(MAX_STRIKES - strikes) + "○".repeat(strikes)
 
 
 ## Seuraava puuttuva kytkentä: [avain, teksti].
@@ -803,7 +804,12 @@ func _finish(voitto: bool) -> void:
 	if not won:
 		out_level = 0.0
 		level.emit(0.0)
-	_otsikko = "PA TOIMII!" if won else "SANTTU OTTI KAMAT POIS"
+		mix_sw = false
+		amp_sw = false
+		_mix_live = false
+		_amp_live = false
+		_nayta()
+	_otsikko = "PA TOIMII!" if won else ("SANTTU OTTI KAMAT POIS" if _santtu != null else "SULAKE PALOI")
 	_task.text = ""
 	_strike_label.text = ""
 	set_help("%s jatka" % Settings.cap("interact", "Hiiri vasen") if won else "")
@@ -868,7 +874,8 @@ const SIVU := Vector3(1.0, 0.1, 0.1)
 const OTTEET := {  # luokka tai luokka + malli: [kierto, kyynärpää, kallistus, ote ylempänä (m)]
 	"ylos": [15, ALAS, 0.4, 0.0], "ylos jakki": [13, ALAS, 0.4, 0.0], "ylos virta": [12, ALAS, 0.4, 0.0], "ylos kytkin": [12, ALAS, 0.4, 0.0],
 	"ylos liuku": [13, ALAS, 0.2, 0.008], "vaaka": [15, ALAS, 0.4, 0.0], "vaaka speakon": [17, ALAS, 0.0, 0.0], "vaaka virta": [7, ALAS, 0.4, 0.0],
-	"vaaka kytkin": [8, ALAS, 0.2, 0.0], "vaaka mini": [0, ALAS, 0.4, 0.0], "kaiutin": [17, SIVU, 0.4, 0.0], "jj": [1, ALAS, 0.4, 0.0],
+	"vaaka kytkin": [8, ALAS, 0.2, 0.0], "vaaka mini": [1, ALAS, 0.4, 0.0], "poyta": [18, SIVU, 0.7, 0.008],  # poyta: mikin pistoke lappeellaan pöydällä
+	"kaiutin": [17, SIVU, 0.4, 0.0], "jj": [1, ALAS, 0.4, 0.0],
 	"lepo": [8, ALAS, 0.4, 0.0], "lepo schuko": [8, ALAS, 0.4, 0.0],
 }
 const OTE_KOHTA := {"xlr": 0.026, "xlr_n": 0.026, "jakki": 0.02, "mini": 0.015, "speakon": 0.036, "virta": 0.02, "schuko": 0.026, "liuku": 0.004, "kytkin": 0.012}
@@ -876,7 +883,7 @@ const OTE_KOHTA := {"xlr": 0.026, "xlr_n": 0.026, "jakki": 0.02, "mini": 0.015, 
 
 ## Otteen suunta laitteen mukaan.
 static func _luokka(laite: String) -> String:
-	return {"mix": "ylos", "liuku": "ylos", "jj": "jj", "spk_l": "kaiutin", "spk_r": "kaiutin"}.get(laite, "vaaka")
+	return {"mix": "ylos", "liuku": "ylos", "mikki": "poyta", "jj": "jj", "spk_l": "kaiutin", "spk_r": "kaiutin"}.get(laite, "vaaka")
 
 
 ## Ote pistokkeesta: esineen kehyksessä +Z = johdon puoli (sormenpäät osoittavat -Z:aan). Jatkojohdon pistoke on 45° kierrossa.
@@ -1109,6 +1116,12 @@ func _irrota(id: String) -> void:
 	if j == tupa.pa_mikkijohto and paa == 0:  # mikin pää pysyy mikissä
 		return
 	j.paat[paa] = ""
+	if _loppu_t >= 0.0:  # irrotus vei viimeisen hermon: johto putoaa kädestä
+		if j == tupa.pa_mikkijohto:
+			tupa.pa_mikki_vapaaksi()
+		else:
+			j.queue_free()
+		return
 	_kj = j
 	_kpaa = paa
 	_held = toinen
@@ -1121,7 +1134,7 @@ func _kasi(delta: float) -> void:
 	if not _teko.is_empty() and (Johto.PORTS.has(_teko.id) or _teko.laji == "kytkin"):
 		_suunta = _luokka(Johto.PORTS[_teko.id][0] if Johto.PORTS.has(_teko.id) else _teko.id)
 		if _teko.laji == "mikki":
-			_suunta = "ylos"
+			_suunta = "poyta"
 	elif _veto != "":
 		_suunta = "ylos"
 	if _teko.is_empty() and _held != "" and _kj != null:
@@ -1158,8 +1171,8 @@ func _kasi(delta: float) -> void:
 
 ## Selän kumarrus kohteen mukaan. Pöydällä ja päätteellä selkä on melkein pystyssä: syvässä kumarruksessa käsi pitäisi nostaa pään yli,
 ## ja olkapään raja jättäisi sen 5-10 cm vajaaksi. Lattian jatkojohto ja hartioiden korkeudella oleva kaiutin vaativat enemmän.
-const KUMARRUS := {"ylos": 0.2, "vaaka": 0.2, "jj": 0.4, "kaiutin": 0.6}
-const NOJA := {"ylos": 0.85, "jj": 0.9}  # käsivarren ojennus enintään (osuus mitasta): kyynärpäähän jää varaa hengitysliikkeelle
+const KUMARRUS := {"ylos": 0.2, "poyta": 0.2, "vaaka": 0.2, "jj": 0.4, "kaiutin": 0.6}
+const NOJA := {"ylos": 0.85, "poyta": 0.85, "jj": 0.9}  # käsivarren ojennus enintään (osuus mitasta): kyynärpäähän jää varaa hengitysliikkeelle
 
 
 func _kumarrus() -> float:
@@ -1172,6 +1185,15 @@ func _kumarruksen_kohde() -> float:
 
 func _kumarra(delta: float) -> void:
 	_kum = lerpf(_kum, _kumarruksen_kohde(), _seuranta(delta))
+
+
+## Kämmen ja kyynärvarsi kapselina [alku, loppu, säde], jota muut johdot väistävät ([] = käsi ei ole esillä).
+func _kaden_kapseli() -> Array:
+	if _kt_malli == "":
+		return []
+	var h: Node3D = _omat.hahmo
+	var ranne: Vector3 = h.transform * h.bone_position("hand_r")
+	return [h.transform * h.bone_position("middle_01_r"), ranne.lerp(h.transform * h.bone_position("lowerarm_r"), 0.6), 0.05]
 
 
 ## Vartalo seuraa kättä pehmeästi, mutta on aina perillä ennen kuin käsi koskee liittimeen (myös hitaalla ruudunpäivityksellä).
