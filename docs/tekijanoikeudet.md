@@ -225,6 +225,12 @@ ei valmiita malleja tai kuvia. Runonlaulun sanoja tai sävelmää ei esitetä (l
 (valmistuminen 1836, juhlien vieraat) ovat tietoja lähteistä (ancient-history-sites.com, Visit Kajaani), ei lainattua
 tekstiä; illallisten kulku ja infotaulu ovat keksittyjä.
 
+Kirkkosalit (`scripts/kirkkosali.gd`, `suvivirsi_game.gd`, `retki_paltaniemi.gd`): salit, penkit, alttarit, urut ja kehykset on rakennettu
+koodilla ja pinnat ovat laskettuja varjostimia. Paltaniemen kuvakirkon maalaukset, soikiot ja friisi (`assets/paltaniemi/`) ovat itse
+tehtyjä (`tools/kuvakirkko_maalaukset.py`): aiheet ovat yleisiä raamatunaiheita, eivät kopioita Emanuel Granbergin maalauksista
+(1778–1781), eikä valokuvia ole käytetty. Vain malliksi katsotut sisäkuvat (ei avointa lisenssiä): Vaalan kirkko Muhoksen seurakunnan
+sivulla ja Paltaniemen kuvakirkko Visit Kajaanin sivulla.
+
 Keisarin kyyti (`keisarin_kyyti_game.gd`, `keisarin_maisema.gd`, `hevonen.gd`): hevonen, valjaat, kiesit, asut, maasto,
 sillat ja ranta on rakennettu koodilla, puut ovat pelin omia (`forest.gd`), ei valmiita malleja tai kuvia. Tien nimi ja linjaus ovat OpenStreetMapista (© OpenStreetMapin tekijät,
 ODbL). Historiatiedot (1600-luvun yhteystie, Aleksanteri I:n matka 1819) ovat tietoja lähteistä (Pohjois-Pohjanmaan
