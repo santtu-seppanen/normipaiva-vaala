@@ -546,7 +546,7 @@ func _tiski(h: Node3D) -> void:
 	for rivi in 2:
 		var y := 1.575 + rivi * 0.42
 		Juomat.baaririvi(self, Vector3(-2.8, y, -3.27), Vector3(1.2, y, -3.27), 0.0, 41 + rivi, Juomat.BAARI, 0.118)
-	var nimi := B.sign_plate(h, "Pitkä Taneli", Vaantobaari.DARK_WOOD, Vaantobaari.GOLD, 0.0, 60, Vaantobaari.GOLD.darkened(0.35), "Georgia")
+	var nimi := B.sign_plate(h, "Pitkä Taneli", Vaantobaari.DARK_WOOD, Vaantobaari.GOLD, 0.0, 60, Vaantobaari.GOLD.darkened(0.35), "antiikva", {"laji": Kyltit.PUU, "ruuvit": 0.0})
 	Kyltit.skaalaa(nimi, 0.5)
 	nimi.position = Vector3(-0.8, 2.6, sz + 0.008)
 	# Puhtaat tuopit nurin valutusritilällä (paikat ennallaan).
