@@ -39,7 +39,7 @@ const ASEMAT := [
 ]
 const MATKAT := [  # asemien väliset kulkupisteet: [i, i+1]
 	[Vector3(-0.25, 1.35, 1.75)],
-	[Vector3(-1.4, 1.15, 1.02)],
+	[Vector3(-1.12, 1.3, 0.92)],  # pöydän kulman ulkopuolelta: kannettu pistoke ei osu kanteen
 	[Vector3(-2.4, 1.52, 0.42), Vector3(-4.3, 1.55, 0.42), Vector3(-5.12, 1.54, 1.25)],
 ]
 const LAITTEET := {"mix": ["Mikseri", Vector3(0, 0.08, 0), 0.24], "puh": ["Walkman", Vector3(0, 0.03, 0), 0.08], "amp": ["Pääte", Vector3(0, 0.25, 0.1), 0.26],
@@ -81,6 +81,7 @@ const KERRONTA := {
 
 var tupa: Node3D  # mokki_interior.gd
 var santtu_paikalla := true
+var drunk := 0.0  # humala: tähtäin huojuu enemmän
 var huutelijat: Array = []  # muut kuulolla olevat (main.gd _huutelijat)
 var won := false
 var kesken := false  # pelaaja lähti: kytkennät jäävät tupaan
@@ -93,6 +94,7 @@ var out_level := 0.0
 var testi_alas := -1  # testi: hiiren painike (1 = pohjassa, 0 = ylhäällä, -1 = oikea hiiri)
 
 var _asema := 2
+var _kam_ed := Transform3D()  # kamera edellisessä ruudussa: kannettu pistoke kulkee katseen mukana
 var _matka := {}  # {"kayra": Curve3D, "t", "kesto", "kohde", "y0", "p0"}
 var _silma := Vector3.ZERO
 var _nojaus := Vector3.ZERO
@@ -141,6 +143,7 @@ func _init() -> void:
 
 
 func _start() -> void:
+	huojunta += drunk * 0.6
 	help_text = "%s kytke, irrota, vedä liukua   %s johto pois   %s siirry   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"),
 		Settings.pair("left", "right"), Settings.cap("mount")]
 	set_help(help_text)
@@ -320,7 +323,7 @@ func _mene(i: int) -> void:
 	for q in pts.size():
 		var t := Vector3.ZERO if q == 0 or q == pts.size() - 1 else ((pts[q + 1] as Vector3) - (pts[q - 1] as Vector3)) * 0.17
 		c.add_point(pts[q], -t, t)
-	_matka = {"kayra": c, "t": 0.0, "kesto": 0.45 + c.get_baked_length() / 2.5, "mista": _asema, "kohde": i, "y0": _yaw, "p0": _pitch, "askel": 0.0}
+	_matka = {"kayra": c, "t": 0.0, "kesto": 0.45 + c.get_baked_length() / 2.5, "mista": _asema, "kohde": i, "y0": _yaw, "k0": yaw_center, "p0": _pitch, "askel": 0.0}
 	_asema = i
 
 
@@ -341,8 +344,8 @@ func _walk(delta: float) -> void:
 		_silma = c.sample_baked(pit * u) + Vector3(0, 0.012 * absf(sin(pit * u * 4.2)), 0)
 		eye = ASEMAT[_asema].silma
 		var a := _aim_to(ASEMAT[_asema].katse)
-		yaw_center = lerpf(_matka.y0, a.x, u)
-		_yaw = yaw_center
+		yaw_center = _matka.k0 + wrapf(a.x - _matka.k0, -PI, PI) * u  # vartalo kääntyy samaa tahtia: ei hyppää lähtiessä
+		_yaw = _matka.y0 + wrapf(a.x - _matka.y0, -PI, PI) * u
 		_pitch = lerpf(_matka.p0, a.y, u)
 		if pit * u - float(_matka.askel) > 0.62:
 			_matka.askel = pit * u
@@ -350,6 +353,7 @@ func _walk(delta: float) -> void:
 		if _matka.t >= 1.0:
 			_matka = {}
 			yaw_center = a.x
+			_yaw = a.x
 	# Nojaus: pää ja hartiat tulevat käden mukana sen verran, että käsi yltää; tähtäin pysyy kohteessa.
 	var noj := Vector3.ZERO
 	var kohde := _tyokohta()
@@ -666,6 +670,7 @@ func _tick(delta: float) -> void:
 		mouse_aims = true
 		_teko = {"laji": "vetäydy", "id": "", "t": 0.0, "alku": _kt, "p": _kt.origin}
 	_kasi(delta)
+	_kam_ed = _cam.transform
 	var kasi := _kaden_kapseli()
 	for j: Node3D in tupa.pa_johdot.values():
 		j.askel(delta, kasi)
@@ -933,7 +938,8 @@ func _pois(a: Transform3D, u: float, d := 0.09) -> Transform3D:
 
 ## Pistoke kädessä odottamassa: ruudun oikeassa alaosassa kärki eteenpäin.
 func _lepoasento() -> Transform3D:
-	return _cam.transform * Transform3D(Basis.from_euler(Vector3(0.3, 1.0, 0.0)), Vector3(0.12, -0.108, -0.42))
+	var suora := smoothstep(-0.65, -0.2, _pitch)  # eteenpäin katsoessa pistoke on hieman alempana ja vaakasuorempi: muuten ranne ei taivu (pa_peli.gd --osa=lepohaku)
+	return _cam.transform * Transform3D(Basis.from_euler(Vector3(lerpf(0.3, -0.3, suora), 1.0, 0.0)), Vector3(0.12, -0.108 - 0.03 * suora, -0.42 + 0.02 * suora))
 
 
 ## Pistokkeen asento portin edessä etäisyydellä d.
@@ -1144,6 +1150,8 @@ func _kasi(delta: float) -> void:
 			var luo := _portilla(_kohde.id, PISTO + 0.035)
 			tav = _vali(tav, luo, 0.72 * clampf(0.62 / luo.origin.distance_to(eye), 0.0, 1.0))
 			_suunta = _luokka(Johto.PORTS[_kohde.id][0])
+		if not _matka.is_empty():  # siirtyessä käsi ja pistoke tulevat vartalon mukana, eivät jää jälkeen
+			_kt = _cam.transform * _kam_ed.affine_inverse() * _kt
 		_kt = _vali(_kt, tav, 1.0 - exp(-13.0 * delta))
 	elif _veto != "":
 		_kt = _vali(_kt, _liukuasento(_veto), 1.0 - exp(-24.0 * delta))
@@ -1180,11 +1188,15 @@ func _kumarrus() -> float:
 
 
 func _kumarruksen_kohde() -> float:
+	if _teko.is_empty() and _veto == "" and _suunta == "lepo":  # kannettu pistoke on silmien edessä: selkä pystyssä
+		return clampf((-_pitch - 0.2) * 0.5, 0.0, 0.3)
 	return KUMARRUS.get("kaiutin" if _asema in [0, 3] else _suunta, 0.3)
 
 
 func _kumarra(delta: float) -> void:
 	_kum = lerpf(_kum, _kumarruksen_kohde(), _seuranta(delta))
+	# Pistoketta kantaessa koko vartalo kääntyy katseen mukana, laitteella työskennellessä vain osittain.
+	_omat.kaanto = lerpf(_omat.kaanto, 1.0 if _teko.is_empty() and _veto == "" and _suunta == "lepo" else 0.6, _seuranta(delta))
 
 
 ## Kämmen ja kyynärvarsi kapselina [alku, loppu, säde], jota muut johdot väistävät ([] = käsi ei ole esillä).
@@ -1281,6 +1293,13 @@ func _piirra_hud() -> void:
 		MG.box(ci, r, Color(0.98, 0.94, 0.82, 0.95), 10, 4, Color(0.35, 0.25, 0.15), 2)
 		ci.draw_string(f, r.position + Vector2(0, 28), _viesti, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(0.2, 0.14, 0.08))
 		esteet.append(r)
+	if _loppu_t >= 0.0:
+		esteet.append(Rect2(s.x / 2.0 - 310.0, 56.0, 620.0, 90.0))  # loppuotsikko
+		if won and _santtu != null:  # taputtava Santtu näkyy kokonaan, kupla viereen
+			var hp: Array = ["Head", "upperarm_l", "upperarm_r", "hand_l", "hand_r", "calf_l", "calf_r"].map(func(l: String) -> Vector3:
+				return _santtu.global_transform * (_santtu.bone_position(l) as Vector3))
+			hp.append(hp[0] + Vector3(0, 0.22, 0))
+			esteet.append(Huutelu.este(_cam, hp, 14.0, s))
 	if _huutelu.nakyy():
 		_huutelu.piirra(ci, _cam, esteet, "%d%s" % [_asema, _loppu_t >= 0.0])
 

@@ -30826,6 +30826,8 @@ func _maybe_screenshot() -> void:
 				if not pg.connect_ports(pr[0], pr[1]):
 					print("PA kytkentä epäonnistui ", pr, " ", pg._viesti)
 			print("PA path_ok=", pg.path_ok(), " task=", pg._task.text)
+			if not pg.path_ok():
+				print("TESTI VIKA PA: oikeat johdot eivät kelpaa")
 			pg.amp_sw = true
 			for i in 3:
 				await get_tree().process_frame
@@ -30837,6 +30839,8 @@ func _maybe_screenshot() -> void:
 			pg.amp_sw = true
 			await get_tree().process_frame
 			print("PA oikea järjestys: strikes=", pg.strikes, " task=", pg._task.text)
+			if pg.strikes != 1:
+				print("TESTI VIKA PA: paukahduksia %d, piti olla 1" % pg.strikes)
 			pg.faders.ch1 = 0.8
 			pg.faders.master = 0.8
 			for i in 60:
@@ -30853,6 +30857,8 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			print("PA valmis: pa_on=%s strikes? msg=%s soi=%s db=%.1f" % [mokki_int.pa_on, _msg.text,
 				mokki_int._pa_players[0].playing, mokki_int._pa_players[0].volume_db])
+			if not mokki_int.pa_on or not mokki_int._pa_players[0].playing:
+				print("TESTI VIKA PA: peli voitettu, mutta PA ei soi tuvassa")
 			mokki_int.walker.position = Vector3(-2.0, 0, 0.5)
 			for i in 20:
 				await get_tree().process_frame

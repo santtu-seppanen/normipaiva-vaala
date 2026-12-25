@@ -66,6 +66,10 @@ func _ready() -> void:
 			await _kesken()
 		"yksin":
 			await _yksin()
+		"matka":
+			await _matka()
+		"lepohaku":
+			await _lepohaku()
 	print("KG valmis, vikoja %d, kuvat %s" % [vikoja, out])
 	get_tree().quit()
 
@@ -920,3 +924,83 @@ func _yksin() -> void:
 	_g._strike("pop")
 	await _odota(0.8)
 	await _otos("yksin_havio")
+
+
+## Käsi pitää pistokkeesta kiinni myös siirtyessä laitteelta toiselle (kämmenen ja pistokkeen väli joka ruudussa).
+func _matka() -> void:
+	_tee_tupa()
+	_tee_peli()
+	await _odota(0.6)
+	var n := 0
+	for reitti: Array in [["puh_out", 0], ["amp_out_a", 3], ["spk_r_in", 1], ["mix_main_l", 1], ["spk_l_in", 2]]:
+		if _g._held != "":
+			_g._alt_action()
+			await _teko_loppuun()
+		if not _g._connected_to(reitti[0]) == "":
+			continue
+		await _klikkaa(reitti[0])
+		await _odota(0.4)
+		_g._mene(int(reitti[1]))
+		var suurin := 0.0
+		var piilossa := 0
+		var poydassa := 0
+		var ruutuja := 0
+		while not _g._matka.is_empty():
+			await get_tree().process_frame
+			ruutuja += 1
+			var h: Node3D = _g._omat.hahmo
+			h.refresh_pose()
+			var v: float = _g._omat.virhe("_r", _g._omat._tyokalut["_r"]) if _g._omat._tyokalut.has("_r") else 9.0
+			suurin = maxf(suurin, v)
+			var kp: Vector3 = _g.to_global(h.transform * h.bone_position("middle_01_r"))
+			var ruudulla: bool = not _g._cam.is_position_behind(kp) and Rect2(0, 0, 1280, 790).has_point(_g._cam.unproject_position(kp))  # rystyset saavat jäädä hieman reunan alle
+			if not h.visible or not ruudulla:
+				piilossa += 1
+			var silma: Vector3 = _g._cam.transform.origin
+			var pk: Vector3 = _g._kt.origin
+			if silma.y > 0.757 and pk.y < 0.757:  # katse pistokkeeseen ei saa kulkea pöydän kannen läpi
+				var l := silma.lerp(pk, (silma.y - 0.757) / (silma.y - pk.y))
+				if Johto.POYTA.has_point(Vector2(l.x, l.z)):
+					poydassa += 1
+			if v > 0.02:
+				print("KG   yli %s t %.3f virhe %.0f mm kum %.2f pitch %.2f yaw %.2f keski %.2f kt %s suunta %s siirto %s" % [reitti[0], float(_g._matka.get("t", 1.0)), v * 1000.0, _g._kum, _g._pitch, _g._yaw, _g.yaw_center, _g._cam.transform.affine_inverse() * _g._kt.origin, _g._suunta, _g._nojaus])
+			if ruutuja % 12 == 6:
+				print("KG   %s t %.2f virhe %.0f mm käsi %s pistoke %s näkyy %s" % [reitti[0], float(_g._matka.get("t", 1.0)), v * 1000.0, _g._cam.unproject_position(kp), _g._cam.unproject_position(_g.to_global(_g._kt.origin)), h.visible])
+				n += 1
+				if n % 2 == 0:
+					_g.set_process(false)
+					await _otos("matka_%s" % reitti[0])
+					_g.set_process(true)
+		_ok(suurin < 0.03 and piilossa == 0 and poydassa == 0, "käsi pitää kiinni matkalla: %s (%.0f mm, piilossa %d, pöydän läpi %d / %d ruutua)" % [reitti[0], suurin * 1000.0, piilossa, poydassa, ruutuja])
+		await _odota(1.0)
+		await _otos("perilla_%s" % reitti[0])
+
+
+## Kannetun pistokkeen paikka ja kumarrus vaakasuoralla katseella: käden virhe usealla liittimellä ja animaation vaiheella.
+func _lepohaku() -> void:
+	_tee_tupa()
+	_tee_peli()
+	await _odota(0.6)
+	await _klikkaa("amp_out_a")
+	await _asemalle(3)
+	_g.set_process(false)
+	var h: Node3D = _g._omat.hahmo
+	var tulos := []
+	for kum: float in [0.0, 0.15, 0.3]:
+		for dy: float in [0.0, -0.03, -0.06]:
+			for dz: float in [0.06, 0.0, -0.06]:
+				for rx: float in [0.3, 0.0, -0.3, 0.6]:
+					for ry: float in [1.0, 0.6, 1.4]:
+						var pahin := 0.0
+						for malli: String in ["speakon", "xlr", "schuko"]:
+							var tf: Transform3D = _g._cam.transform * Transform3D(Basis.from_euler(Vector3(rx, ry, 0.0)), Vector3(0.12, -0.108 + dy, -0.42 + dz))
+							var o: Dictionary = _g._ote(malli, "lepo")
+							_g._omat.paivita(kum, {"_r": [o, tf]})
+							h.refresh_pose()
+							pahin = maxf(pahin, _g._omat.virhe("_r", [o, tf]))
+						tulos.append([pahin, kum, dy, dz, rx, ry])
+		await get_tree().process_frame
+	tulos.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in 14:
+		print("KG   lepo virhe %.0f mm kum %.2f dy %.2f dz %.2f rx %.1f ry %.1f" % [tulos[i][0] * 1000.0, tulos[i][1], tulos[i][2], tulos[i][3], tulos[i][4], tulos[i][5]])
+	print("KG   pitch %.2f" % _g._pitch)
