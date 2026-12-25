@@ -202,6 +202,9 @@ kartta.json. Ajo (Python 3, numpy, pillow, tifffile, imagecodecs):
    ylittävien siltojen ympärillä (Sotkamontien penger puuttui korkeusmallista, 5–6 m) ja siltojen päissä. Kolme radan
    ylittävää siltaa (Sotkamontie, kevyen liikenteen silta aseman länsipuolella, Varistie) tarkistettu Kajaanin WMS:n
    ilmakuvista 1987 ja 2021: samat jo 1987.
+   Sen jälkeen `python3 tools/kartta/kajaani_sillat_polut.py` (ei tarvitse laseria): kahden sillan välinen kävelytie
+   nostetaan siltojen laserista mitattujen kansien väliselle suoralle, jos maasto on sen alla kuopassa (OSM 120533658:
+   syvin kohta 5,8 m, V-766).
 6. Puut: `python3 tools/kartta/kajaani_puut.py --lehdet <kansio> --laser <laz-kansio> --cache <välimuisti>` (vaiheen 4
    jälkeen; riippuvuudet `tools/kartta/requirements.txt`). Tuotos `puut.bin` (ONP3, `scripts/forest.gd`): latvusmallin
    valtapuut ja metsissä aukkojen täydennys `tarkka.py`:n tapaan, lajit VMI 2023:sta (haetaan Funetista välimuistiin),
