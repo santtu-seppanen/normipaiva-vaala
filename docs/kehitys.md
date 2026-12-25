@@ -196,7 +196,7 @@ tools/testit/sisatilat_kuvat.tscn -- <kansio> --vain=<huone>`.
 
 `tools/testit/aja.sh tscn tools/testit/vaatteet_kuvat.tscn [--osa=0/4] [--vain=arto,pelaaja] [--rajaus=jalat|yla] [--anim=Walk --hetki=0.3] [--suunta=0,90,180]`: 80 hahmon vaatteet edestä ja takaa sekä VAATE-rivit (malli, kenkä). Vaate, joka jää piirtymättä, on vika (`docs/vaatteet.md`).
 
-`tools/testit/aja.sh tscn tools/testit/baaripelit_kuvat.tscn`: Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) joka suunnasta, rajat seinään ja lattiaan sekä törmäyslaatikko (`docs/muoto.md`).
+`tools/testit/aja.sh tscn tools/testit/baaripelit_kuvat.tscn`: baarien jukeboksi ja pajatso (`baaripelit.gd`, `pajatso_kone.gd`) joka suunnasta, rajat seinään ja lattiaan sekä törmäyslaatikko (`docs/muoto.md`).
 
 `tools/testit/aja.sh tscn tools/testit/lapimenot.tscn`: kehon omat läpimenot (`scripts/lapimenot.gd`, [lapimenot.md](lapimenot.md)): kaikki animaatiot neljällä saunahahmolla, läpimenot ennen korjausta ja sen jälkeen (LAPIMENO-rivit, yhteenveto yli 10 mm:n jäänteistä), korjauksen hinta istuessa ja seistessä sekä kuvat kuudesta pahimmasta ennen ja jälkeen (`lapimeno_<n>_ennen/_jalkeen`). `LAPIMENOT_LOKI=1` missä tahansa ajossa tulostaa korjaukset, `LAPIMENOT_POIS=1` ohittaa ne.
 
@@ -2355,9 +2355,14 @@ ohi, loppu, kello, ei palkkaa, päiväraja, toinen kerta estetty, keskeytys ja b
 kiitettävä). Kello siirretään `set_clock`:lla. Kuvat `_ovi`, `_nuotit`, `_vaara_vihko`, `_savel`, `_kuoro`, `_urut`,
 `_urut_sivu`, `_urut_ylta`, `_sali`, `_ylta` (lähikuvat ilman käyttöliittymää), `_vaara_savel`, `_alkusoitto`, `_virsi`,
 `_ohi`, `_loppu`, `_botti`.
-`tscn tools/testit/minipelit_3d.tscn [--peli=rotko,karhu,uinti,rantapallo,rakaleima,pajatso,hedelma,tiski]`: 3D-lavastetut ja
+`tscn tools/testit/minipelit_3d.tscn [--peli=rotko,karhu,uinti,rantapallo,rakaleima,hedelma,tiski]`: 3D-lavastetut ja
 taustaltaan uusitut minipelit yksinään ilman pelimaailmaa (noin minuutti kaikki). Kuva jokaisesta vaiheesta, ja tarkistaa, että
 peli etenee (otteet, kuvat, maali vain kerran, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+`tscn tools/testit/pajatso_kuvat.tscn [--osa=malli|vaiheet|viat|tilasto|hae]`: pajatso (`pajatso_game.gd`) ilman koko peliä. `malli` kuvaa
+koneen, `vaiheet` pelaa kierroksen (syöttö, jännitys, lento, putki, voitto, vipu, kouru, vaihto) ja mittaa käden virheen
+kohteesta, `viat` käy rajatapaukset (siima, isäntä, kolmas tilt, tyhjät putket, rahat loppu, lopetus, rahojen täsmääminen) ja
+`tilasto` lyö 3000 kolikkoa eri voimilla (palautus ja jumit, `--voima= --hajonta= --n=`). `hae` etsii käsille otteen.
+`scene pajatso`: sama peli Siitarissa, Dominossa ja Kympin paikassa (huutelijat, voitto, siima, ulosheitto).
 `tscn tools/testit/vessa.tscn [-- --osa=mallit,pontto,huussi,asut]`: vessa ja huussi (`wc_game.gd`) ilman koko peliä.
 `mallit` kuvaa pöntön ja huussin eri suunnista (huussi myös leikattuna), `pontto` ja `huussi` pelaavat ykkösen ja kakkosen
 botilla pelin omalla kameralla ja kuvaavat joka vaiheen (tähtäys, ohi, hiipuva paine, ponnistus, liian kova, paperi,

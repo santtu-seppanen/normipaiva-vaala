@@ -603,10 +603,11 @@ func _seinat(h: Node3D) -> void:
 	S.aseta(h, S.kuramatto(Vector2(1.1, 0.75)), Vector3(hx - 0.48, 0, Vaantobaari.ULKO_OVI.x), oik)
 	S.aseta(h, K.naulakko(4, Color(0.16, 0.2, 0.18), tumma.lightened(0.12)), Vector3(hx, 1.62, 1.33), oik)
 	S.aseta(h, S.sahko(1), Vector3(hx, 1.2, 1.82), oik)
-	var pajatso := Baaripelit.pajatso(h, "PAJATSO · 1 MK")
+	var pajatso := Baaripelit.pajatso(h)
 	pajatso.position = Vector3(hx, 0, 0.25)
 	pajatso.rotation.y = -PI / 2.0
-	S.aseta(h, Ravintola.taulu(0, Vector2(0.5, 0.36), tumma), Vector3(hx, 1.75, -0.47), oik)
+	Kyltit.skaalaa(pajatso.get_node("Kyltti"), 0.68)  # taulun ja naulakon väliin
+	S.aseta(h, Ravintola.taulu(0, Vector2(0.5, 0.36), tumma), Vector3(hx, 1.75, -0.57), oik)
 	var juke := Baaripelit.jukeboksi(h, "JUKEBOX")
 	juke.position = Vector3(hx, 0, -1.3)
 	juke.rotation.y = -PI / 2.0
