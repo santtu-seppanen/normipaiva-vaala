@@ -391,7 +391,7 @@ static func tk3(v: Node3D) -> Dictionary:
 		B.tube(root, Vector3(x, 2.62, -0.7), Vector3(x, 2.62, -7.4), 0.025, white)
 	B.tube(root, Vector3(-0.5, 2.6, -0.43), Vector3(0.5, 2.6, -0.43), 0.025, white)
 	var num := B.sign_plate(root, "1112", Color(0.05, 0.05, 0.05), Color(0.85, 0.72, 0.4), 0.16, 40, Color(0.75, 0.62, 0.35))
-	num.position = Vector3(0, 2.35, -0.44)
+	num.position = Vector3(0, 2.35, -0.428)  # savukaapin luukun pintaan
 	# Kipinänsieppaajapiippu (pallopiippu), domet, varoventtiilit, pilli ja otsalyhdyt.
 	B.mesh(root, B.cyl(0.24, 0.27, 0.45, 14), Vector3(0, 3.25, -1.25), black)
 	B.mesh(root, B.cyl(0.56, 0.25, 0.6, 18), Vector3(0, 3.77, -1.25), black)
