@@ -4917,7 +4917,7 @@ func _build_buildings() -> void:
 			_smarket(pts, obb, base + 0.3, wall_h)
 			name = ""  # kyltit julkisivussa
 		elif kind != "shed":
-			var shop := type in ["retail", "commercial"] or name.contains("market") or name.contains("Market")
+			var shop: bool = id != TYOKKARI_ID and (type in ["retail", "commercial"] or name.contains("market") or name.contains("Market"))
 			var door := _hotel_door_q(obb, base + 0.3) if id == HOTEL_ID else (_door(obb, base + 0.3) if not id in [GASTHAUS_ID] + RAITTI_KUVAT else \
 				((obb.center as Vector2) + _gasthaus_side(obb) * ((obb.size as Vector2).y / 2.0 + 0.05) if id == GASTHAUS_ID else \
 				(_kirppis_door(obb) if id == KIRPPIS_ID else (_raitti_axes(obb)[2] as Vector2))))
@@ -4982,6 +4982,7 @@ func _build_buildings() -> void:
 		if id == TYOKKARI_ID:
 			name = "TYÖVOIMATOIMISTO"
 			var td := _door(obb, base + 0.3)
+			_doors.pop_back()  # vain paikka: ovi on jo tehty yllä
 			var tay: Vector2 = obb.ay
 			var tout := tay if tay.dot(td - (obb.center as Vector2)) > 0.0 else -tay  # seinän normaali ulos
 			tyokkari_door = Vector3(td.x, h(td.x, td.y), td.y)

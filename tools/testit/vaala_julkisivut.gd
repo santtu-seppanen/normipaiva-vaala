@@ -75,7 +75,7 @@ func _talo(b: Dictionary) -> void:
 	if OS.get_cmdline_user_args().has("--lahi"):  # talon ovi läheltä (house_doors tai lähin _doors-ovi)
 		var paras := Transform3D()
 		var de := 1e9
-		for o: Transform3D in _vl._doors:
+		for o: Transform3D in _vl._doors + _vl._shop_doors + _vl._doors_katos:
 			if Vector2(o.origin.x, o.origin.z).distance_to(c) < de:
 				de = Vector2(o.origin.x, o.origin.z).distance_to(c)
 				paras = o
