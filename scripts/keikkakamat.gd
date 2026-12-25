@@ -37,7 +37,7 @@ const KAIUTIN := Vector3(0.48, 0.72, 0.4)
 const KAIUTIN_Y := 1.16  # kotelon pohja
 const BASSO_Y := 0.27
 # Pistokkeen rungon säde ja kohta (z), josta käsi pitää.
-const OTE_R := {"xlr": 0.0115, "jakki": 0.0085, "mini": 0.0065, "speakon": 0.015, "virta": 0.0165, "schuko": 0.018}
+const OTE_R := {"xlr": 0.0115, "xlr_n": 0.0115, "jakki": 0.0085, "mini": 0.0065, "speakon": 0.015, "virta": 0.0165, "schuko": 0.018}
 const JOHTO_R := {"xlr": 0.0036, "jakki": 0.003, "speakon": 0.0046, "virta": 0.0042}
 const JOHTO_VARI := {"xlr": Color(0.1, 0.17, 0.36), "jakki": Color(0.55, 0.07, 0.06), "speakon": Color(0.85, 0.36, 0.05), "virta": Color(0.03, 0.03, 0.035)}
 
@@ -78,7 +78,7 @@ static func merkinta(p: Node3D, t: String, pos: Vector3, kork: float, c := VALKO
 	var l := Label3D.new()
 	l.text = t
 	l.font = Kyltit.fontti(fontti)
-	l.visibility_range_end = 6.0
+	l.visibility_range_end = 3.2  # painatus näkyy vain läheltä: ei piirtokutsuja yläkamerasta
 	l.font_size = 48
 	l.outline_size = 0
 	l.pixel_size = kork / 35.0
@@ -770,9 +770,9 @@ static func walkman() -> Node3D:
 	led.emission_energy_multiplier = 1.5
 	S.osa(n, B.sphere(0.002, 10), Vector3(0.062, y + 0.0018, 0.036), led)
 	S.osa(n, B.cyl(0.0105, 0.0105, 0.004, 28), Vector3(0.0695, y - 0.013, -0.012), hopea)
-	var tf := Transform3D(Basis.IDENTITY, Vector3(0.045, y * 0.52, k.z / 2.0 - 0.0002))
+	var tf := Transform3D(Basis.IDENTITY, Vector3(0.045, y * 0.72, k.z / 2.0 - 0.0002))
 	liitin(n, "mini", tf)
-	merkinta(n, "PHONES", Vector3(0.02, y * 0.52, k.z / 2.0 + 0.0005), 0.0042)
+	merkinta(n, "PHONES", Vector3(0.02, y * 0.72, k.z / 2.0 + 0.0005), 0.0042)
 	n.set_meta("portit", {"ulos": tf})
 	n.set_meta("kelat", kelat)
 	return n
@@ -817,6 +817,53 @@ static func jatkojohto() -> Node3D:
 	S.osa(n, B.cyl(0.0052, 0.0085, 0.03, 14), Vector3(0.148, 0.0125, 0), valk, Vector3(0, 0, -90))
 	n.set_meta("portit", portit)
 	n.set_meta("johto", Vector3(0.162, 0.0125, 0))
+	return n
+
+
+## Rullalle kieritty johto (vara päätteen kannella): viisi kierrosta ja pistokkeet päällä. Makaa tasolla y = 0.
+static func kieppi(laji: String, siemen := 1) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Kieppi_" + laji
+	n.set_meta("laji", laji)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = siemen
+	var r: float = JOHTO_R[laji]
+	var ph := rng.randf() * TAU
+	var pts := PackedVector3Array()
+	for i in 5 * 26 + 8:
+		var a := TAU * i / 26.0 + ph
+		var kierros := i / 26.0
+		var sade := 0.083 + 0.007 * sin(kierros * 2.6 + ph) + 0.005 * sin(a * 2.0 + kierros * 0.9)
+		pts.append(Vector3(cos(a) * sade, r + kierros * r * 1.05 + 0.0015 * sin(a * 3.0 + kierros), sin(a) * sade * 0.94))
+	var am := ArrayMesh.new()
+	johtoverkko(am, pts, r, 7)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = aine(JOHTO_VARI[laji], 0.55)
+	n.add_child(mi)
+	var mallit: Array = {"xlr": ["xlr_n", "xlr"], "jakki": ["mini", "jakki"], "speakon": ["speakon", "speakon"], "virta": ["schuko", "virta"]}[laji]
+	for q in 2:
+		var p := pts[0] if q == 0 else pts[pts.size() - 1]
+		var t := (pts[0] - pts[1]).normalized() if q == 0 else (pts[pts.size() - 1] - pts[pts.size() - 2]).normalized()
+		t = (t * Vector3(1, 0, 1)).normalized()
+		var pi := pistoke(mallit[q])
+		var bz := -t
+		pi.transform = Transform3D(Basis(Vector3.UP.cross(bz), Vector3.UP, bz), Vector3(p.x, maxf(p.y, OTE_R[mallit[q]] + 0.001), p.z) + t * pistokkeen_pituus(mallit[q]))
+		n.add_child(pi)
+	S.osa(n, B.boxm(Vector3(0.03, 0.03, 0.016)), Vector3(cos(ph + 2.0) * 0.083, 0.0125, sin(ph + 2.0) * 0.079), aine(Color(0.02, 0.02, 0.022), 0.9), Vector3(0, -rad_to_deg(ph + 2.0), 0))  # tarranauha
+	return n
+
+
+## Suojamaadoitettu pistorasia seinällä (+Z ulos seinästä, origo seinän pinnassa). Meta "portit" = {"a"}.
+static func seinarasia() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Seinarasia"
+	var valk := aine(Color(0.93, 0.92, 0.88), 0.4)
+	S.osa(n, S.pehmuste(Vector3(0.082, 0.082, 0.011), 0.004), Vector3(0, 0, 0.005), valk)
+	S.osa(n, Kivi.sorvi([Vector2(0.0275, 0.0), Vector2(0.0265, 0.018), Vector2(0.0255, 0.0205), Vector2(0.0222, 0.0205), Vector2(0.0208, 0.0088), Vector2(0.0, 0.0088)], 36), Vector3.ZERO, valk, Vector3(90, 0, 0))
+	var tf := Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.0195))
+	liitin(n, "schuko", tf)
+	n.set_meta("portit", {"a": tf})
 	return n
 
 
