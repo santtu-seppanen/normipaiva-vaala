@@ -354,10 +354,15 @@ static func juliste(nimi: String, aihe: int, koko := Vector2(0.64, 0.93), otsikk
 	q.size = koko
 	S.osa(n, q, Vector3(0, 0, 0.0135), _julisteet[aihe])
 	var rivit := nimi.split("\n")
-	var l := S.teksti(n, nimi, Vector3(0, -h * 0.355, 0.0155), 64, Color(0.97, 0.86, 0.45), "cooper")
-	l.pixel_size = h * 0.13 / (rivit.size() * 66.0)
-	S.sovita(l, w * 0.88)
+	var l := S.teksti(n, nimi, Vector3.ZERO, 64, Color(0.97, 0.86, 0.45), "cooper")
 	l.line_spacing = -14.0
+	# Nimi mahtuu tumman palkin yläreunan (-0.289 h) ja tekijärivien (-0.417 h) väliin: korkeus lasketaan kirjaimista.
+	var f: Font = l.font
+	var kirjain := 64.0 * 0.72
+	var korkeus := kirjain + (rivit.size() - 1) * (f.get_height(64) + l.line_spacing)
+	l.pixel_size = h * (0.104 if rivit.size() > 1 else 0.07) / korkeus
+	S.sovita(l, w * 0.88)
+	l.position = Vector3(0, -h * 0.354 + l.pixel_size * ((f.get_ascent(64) - f.get_descent(64)) / 2.0 - kirjain / 2.0), 0.0155)
 	if otsikko != "":
 		S.laatikko(n, Vector3(w + 0.07, 0.11, 0.02), Vector3(0, h / 2.0 + 0.1, 0.01), Ravintola.messinki())
 		S.laatikko(n, Vector3(w + 0.05, 0.09, 0.006), Vector3(0, h / 2.0 + 0.1, 0.021), K.emali(Color(0.42, 0.06, 0.08)))

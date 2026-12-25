@@ -17,6 +17,7 @@ extends CanvasLayer
 
 signal finished(r: Dictionary)
 
+const Kyltit := preload("res://scripts/kyltit.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
@@ -251,7 +252,7 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rot := Vector
 func _plate(parent: Node3D, text: String, bg: Color, fg: Color, want_h: float, pos: Vector3, rot_y: float, font := 64, fontti := "lihava", opts := {}) -> Node3D:
 	var p := B.sign_plate(parent, text, bg, fg, 0.3, font, fg.lerp(bg, 0.5), fontti, opts)
 	var k := want_h / float(p.get_meta("height"))
-	p.scale = Vector3.ONE * k
+	Kyltit.skaalaa(p, k)
 	p.position = pos
 	p.rotation.y = rot_y
 	return p

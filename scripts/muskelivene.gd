@@ -7,6 +7,7 @@ extends Node3D
 
 signal finished(pos: Vector3)
 
+const Kyltit := preload("res://scripts/kyltit.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Moottori := preload("res://scripts/moottori.gd")
@@ -250,7 +251,7 @@ static func build(parent: Node3D, with_driver := false) -> Dictionary:
 		var decal := B.sign_plate(motor, "300", Color(0.9, 0.1, 0.1), Color.WHITE, 0.2, 40, Color.WHITE, "sivellin", {"ruuvit": 0.0})
 		decal.position = Vector3(s * 0.32, 0.45, 0.0)
 		decal.rotation.y = s * PI * 0.5
-		decal.scale = Vector3.ONE * 0.8
+		Kyltit.skaalaa(decal, 0.8)
 	# Potkuri kääntyy omassa nivelessään jalan perässä.
 	var prop := Node3D.new()
 	prop.position = Vector3(0, -TRANSOM_H - 0.7, 0.3)

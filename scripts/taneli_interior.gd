@@ -437,7 +437,7 @@ func _light(at: Vector3, col: Color, energy := 0.8, rng := 9.0) -> OmniLight3D:
 func _kyltti(teksti: String, p: Vector3, skaala: float, yaw := 0.0, pohja := DARK_WOOD, vari := GOLD) -> void:
 	var n := B.sign_plate(self, teksti, pohja, vari, 0.0, 60, vari.darkened(0.35), "antiikva",
 		{"laji": Kyltit.PUU if pohja == DARK_WOOD else Kyltit.MESSINKI, "kuluma": 0.25, "ruuvit": 0.0})
-	n.scale = Vector3.ONE * skaala
+	Kyltit.skaalaa(n, skaala)
 	n.rotation.y = yaw
 	n.position = p + Basis(Vector3.UP, yaw) * Vector3(0, 0, 0.02)
 
@@ -492,7 +492,7 @@ func _bear_head(c: Vector3) -> void:
 	S.osa(self, kilpi, c + Vector3(0, 0, 0.035), K.puu(Color(0.46, 0.29, 0.15), 1), Vector3(90, 0, 0)).scale = Vector3(1, 1, 1.15)
 	S.osa(self, B.cyl(0.4, 0.4, 0.03, 6), c + Vector3(0, 0, 0.015), K.puu(DARK_WOOD, 1), Vector3(90, 0, 0)).scale = Vector3(1, 1, 1.15)
 	Riista.karhunpaa(self).position = c + Vector3(0, 0.02, 0.05)
-	_kyltti("OULUJÄRVI 1967", c + Vector3(0, -0.36, 0.05), 0.12, 0.0, Color(0.62, 0.48, 0.22), Color(0.1, 0.07, 0.04))
+	_kyltti("OULUJÄRVI 1967", c + Vector3(0, -0.265, 0.036), 0.11, 0.0, Color(0.72, 0.58, 0.3), Color(0.1, 0.07, 0.04))
 
 
 ## Lasikaappi ja Pitkä Taneli: Daniel Cajanuksen (1704–1749, Paltamo, n. 2,2 m) näköisnukke oikeassa koossa (Yle 2015:

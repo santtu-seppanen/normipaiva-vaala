@@ -98,6 +98,8 @@ Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`,
   koon ja solmun sekä irralliset tekstit, joilla ei ole levyä. `--vain=<tekstin osa>[,...]` rajaa, `--isot` tallentaa myös täysikokoiset kuvat,
   `--osa=1/3` kuvaa joka kolmannen (osat voi ajaa rinnakkain, enintään kolme Godotia kerralla), `--kaikki` ottaa mukaan myös rekisterikilvet ja toistot ja
   `--peittaja` kertoo, mikä verkko on kyltin ja kameran välissä.
+- `... --kartta=huoneet [--huone=siitari,kirjasto]`: sisätilojen kyltit huone kerrallaan (paikat `sisatilat_kuvat.gd`:stä). Kuvaa kolme huonetta
+  kerrallaan, muuten muisti loppuu. Osa kuvista on kyltin takaa seinän sisältä: ne kuuluvat kaksipuolisille kylteille ja ovat muuten turhia.
 - `... --tarkista --ei-yhdistelya`: mittaa kiinnityksen kolmioista ilman kuvia (`tools/testit/kyltti_tarkistus.gd`) ja tulostaa vain löydökset: LÄPI (jokin
   kulkee levyn etupuoliskon läpi), PEITTÄÄ (jokin tekstin edessä alle 1,2 m), IRTI (yli 3,5 cm lähimmästä pinnasta), IKKUNA (levyn takana lasi), OSIN TYHJÄN
   PÄÄLLÄ (seinäkyltti ulkonee seinän yli) ja YLI REUNAN (teksti ei mahdu). `--ei-yhdistelya` pitää kylttien osat erillään, muuten kartta yhdistää ne

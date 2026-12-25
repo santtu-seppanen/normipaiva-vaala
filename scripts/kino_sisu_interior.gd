@@ -390,7 +390,7 @@ func _build_room() -> void:
 	# Ulko-ovi matalassa etuseinässä, matto ja sammutin.
 	S.aseta(self, S.etuovi(2.0, PANEELI, "ULOS"), Vector3(OVI_X, 0, SISA.y), ETEEN)
 	S.aseta(self, S.kuramatto(Vector2(1.8, 1.0)), Vector3(OVI_X, 0, SISA.y - 0.62))
-	S.aseta(self, S.sammutin(), Vector3(1.85, 0.55, -SISA.y))
+	S.aseta(self, S.sammutin(), Vector3(1.85, 0.66, -SISA.y))  # kyltti panelin listan (1,31 m) yläpuolelle
 	# Katto: maalatut laudat ja palkit näkyvät vain alhaalta (kävelykamera katsoo katon läpi).
 	Osat.alakatto(self, SISA * 2.0, Vector3(0, WALL_H, 0), K.lattia(2, Color(0.8, 0.74, 0.6), Color(0.72, 0.63, 0.46), 0.14))
 	for k in 4:

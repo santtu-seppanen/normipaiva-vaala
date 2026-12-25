@@ -369,7 +369,7 @@ func _kyltti(teksti: String, p: Vector3, skaala: float, pohja: Color, vari: Colo
 	var n := B.sign_plate(self, teksti, pohja, vari, 0.0, 60, vari.darkened(0.35) if reuna.r < 0.0 else reuna,
 		{"domino": "lihava", "marilyn": "neon", "kympin_paikka": "cooper", "titty_twister": "neon"}[kind] if teksti == NAMES[kind] else "virallinen",
 		{"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 0.8} if teksti == NAMES[kind] else {"ruuvit": 0.0, "kuluma": 0.4})
-	n.scale = Vector3.ONE * skaala
+	Kyltit.skaalaa(n, skaala)
 	n.rotation.y = atan2(etu.x, etu.z)
 	n.position = p + etu * 0.018 * skaala
 	return n
@@ -640,6 +640,7 @@ func _sanko(p: Vector3) -> void:
 
 func _pajatso(at: Vector3) -> void:
 	var kone := Baaripelit.pajatso(self, "RAY · PAJATSO", Color(0.75, 0.1, 0.1), Color(1.0, 0.95, 0.8))
+	Kyltit.skaalaa(kone.get_node("Kyltti"), 0.78)  # mahtuu ikkunan viereen
 	kone.position = at + Vector3(0.25, 0, 0)  # at = kaapin entinen keskikohta 35 cm seinästä, selkä seinän sisäpinnassa
 	kone.rotation.y = -PI / 2.0
 
@@ -942,7 +943,7 @@ func _build_titty() -> void:
 	# Samettiverhot lavan sivuilla.
 	for z: float in [STAGE.position.y + 0.02, STAGE.end.y - 0.18]:
 		S.aseta(self, S.verhot(STAGE.size.x - 0.5, 2.28, Ravintola.paallinen(Color(0.42, 0.02, 0.09)), -0.1, STAGE.size.x / 2.0 - 0.1, Color(0.6, 0.45, 0.2)), Vector3(sc.x, STAGE_Y + 0.02, z))
-	_kyltti("EI KOSKETA ESIINTYJÄÄ", Vector3(STAGE.end.x - 0.6, STAGE_Y + 1.55, STAGE.end.y + 0.02), 0.3, Color(0.97, 0.95, 0.9), Color(0.6, 0.05, 0.1))
+	_kyltti("EI KOSKETA ESIINTYJÄÄ", Vector3(STAGE.end.x - 0.95, STAGE_Y + 1.55, STAGE.end.y + 0.02), 0.3, Color(0.97, 0.95, 0.9), Color(0.6, 0.05, 0.1))
 	# Neonit: esityksen aika ja cocktaillasi.
 	S.aseta(self, Ravintola.neon("SHOW 22.00", Color(1.0, 0.3, 0.55), Vector2(1.5, 0.4), Color(1.0, 0.75, 0.35)), Vector3(SISA.x, 2.15, 1.2), OIK)
 	_neonlasi(Vector3(3.55, 2.15, -SISA.y))

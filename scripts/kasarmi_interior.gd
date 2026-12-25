@@ -201,7 +201,7 @@ func _build_rooms() -> void:
 func _kyltti(teksti: String, p: Vector3, skaala: float, yaw := 0.0, pohja := Color(0.95, 0.95, 0.92), vari := Color(0.1, 0.1, 0.1)) -> void:
 	var n := B.sign_plate(self, teksti, pohja, vari, 0.0, 48, vari.lerp(pohja, 0.25), "virallinen",
 		{"laji": Kyltit.EMALI if "\n" not in teksti else Kyltit.PAPERI, "otsikko": true, "ruuvit": 1.0 if "\n" not in teksti else 0.0})
-	n.scale = Vector3.ONE * skaala
+	Kyltit.skaalaa(n, skaala)
 	n.rotation.y = yaw
 	n.position = p + Basis(Vector3.UP, yaw) * Vector3(0, 0, 0.02)
 

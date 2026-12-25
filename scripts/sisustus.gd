@@ -1181,7 +1181,7 @@ static func kahviautomaatti(tormays := true) -> Node3D:
 	osa(n, B.cyl(0.085, 0.085, 0.01, 24), Vector3(-0.08, 1.455, 0.667), B.mat(Color(0.25, 0.13, 0.06))).scale.z = 0.12
 	for i in 3:
 		laatikko(n, Vector3(0.012, 0.07, 0.002), Vector3(-0.12 + i * 0.04, 1.52 + 0.012 * (i % 2), 0.665), B.mat(Color(1.0, 0.95, 0.88)), Vector3(0, 0, 14 if i % 2 == 0 else -14))
-	teksti(n, "1 mk", Vector3(0.2, 1.42, 0.668), 12, Color(0.35, 0.08, 0.05))
+	teksti(n, "1 mk", Vector3(0.185, 1.42, 0.668), 10, Color(0.35, 0.08, 0.05))
 	# Valintanapit
 	var e := Era.new()
 	for i in 6:

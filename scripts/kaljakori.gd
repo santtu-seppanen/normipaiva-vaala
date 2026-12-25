@@ -36,7 +36,7 @@ static func rakenna(parent: Node3D, vari := PUNAINEN, teksti := "KARHU") -> Mesh
 		l.text = teksti
 		l.font = Kyltit.fontti("lihava")
 		l.font_size = 72
-		l.pixel_size = 0.00095
+		l.pixel_size = minf(0.00095, 0.285 / l.font.get_string_size(teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x)  # kehyksen (0,31 m) sisään
 		l.modulate = Color(0.95, 0.88, 0.62)
 		l.outline_size = 0
 		l.position = Vector3(0, 0.092, s * (KOKO.z * 0.5 + 0.0012))

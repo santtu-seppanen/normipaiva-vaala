@@ -204,7 +204,7 @@ static func build_stall(n: Node3D) -> void:
 	_box(n, Vector3(2.9, 0.5, 0.02), Vector3(0.1, 0.6, 1.2), _m(Color(0.18, 0.36, 0.66), 0.85))
 	var hinta := B.sign_plate(n, "Annos ja ruisleipä %d mk" % int(PRICE), Color(0.97, 0.96, 0.9), Color(0.1, 0.1, 0.12), 0.3,
 			44, Color(0.1, 0.1, 0.12), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
-	hinta.scale = Vector3.ONE * 0.55
+	Kyltit.skaalaa(hinta, 0.55)
 	hinta.position = Vector3(0.1, 0.6, 1.225)
 	for k in 5:
 		_kulho(n, Vector3(1.27, 0.9 + k * 0.022, 0.8))

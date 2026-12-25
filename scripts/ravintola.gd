@@ -505,13 +505,19 @@ static func liitutaulu(otsikko: String, rivit: Array, koko := Vector2(0.8, 1.0),
 		S.puu(n, Vector3(0.05, koko.y + 0.09, 0.035), Vector3(s * (koko.x / 2.0 + 0.02), 0, 0.018), c)
 	S.puu(n, Vector3(koko.x * 0.7, 0.015, 0.05), Vector3(0, -koko.y / 2.0 + 0.005, 0.05), c)
 	S.laatikko(n, Vector3(0.06, 0.009, 0.009), Vector3(-0.1, -koko.y / 2.0 + 0.018, 0.055), B.mat(Color(0.95, 0.95, 0.92)), Vector3(0, 20, 0))
-	S.sovita(S.teksti(n, otsikko, Vector3(0, koko.y / 2.0 - 0.1, 0.02), int(koko.x * 21), Color(1.0, 0.92, 0.6), "kasin"), koko.x - 0.08)
-	var vali := (koko.y - 0.28) / maxi(rivit.size(), 1)
+	# Otsikko ylös ja rivit tasavälein sen alle: korkeudet lasketaan teksteistä, joten leveäkään taulu ei mene päällekkäin.
+	var mitta := minf(koko.x, koko.y)
+	var o := S.teksti(n, otsikko, Vector3.ZERO, int(mitta * 21), Color(1.0, 0.92, 0.6), "kasin")
+	S.sovita(o, koko.x - 0.08)
+	var ok := o.font_size * o.pixel_size
+	o.position = Vector3(0, koko.y / 2.0 - 0.02 - ok / 2.0, 0.02)
+	var yla := koko.y / 2.0 - 0.03 - ok
+	var vali := (yla + koko.y / 2.0 - 0.05) / maxi(rivit.size(), 1)
 	for i in rivit.size():
-		var y := koko.y / 2.0 - 0.22 - i * vali
-		var a := S.teksti(n, rivit[i][0], Vector3(-koko.x / 2.0 + 0.05, y, 0.02), int(koko.x * 10.5), Color(0.93, 0.94, 0.9), "kasin")
+		var y := yla - (i + 0.5) * vali
+		var a := S.teksti(n, rivit[i][0], Vector3(-koko.x / 2.0 + 0.05, y, 0.02), int(mitta * 10.5), Color(0.93, 0.94, 0.9), "kasin")
 		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var h := S.teksti(n, rivit[i][1], Vector3(koko.x / 2.0 - 0.05, y, 0.02), int(koko.x * 10.5), Color(1.0, 0.85, 0.5), "kasin")
+		var h := S.teksti(n, rivit[i][1], Vector3(koko.x / 2.0 - 0.05, y, 0.02), int(mitta * 10.5), Color(1.0, 0.85, 0.5), "kasin")
 		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return n
 

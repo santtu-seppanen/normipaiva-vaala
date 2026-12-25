@@ -657,7 +657,7 @@ func _build_pajatso(at: Vector3) -> void:
 		B.mesh(n, B.sphere(0.006, 8), Vector3(x - 0.016, 1.352, 0.234), metalli)
 		B.mesh(n, B.sphere(0.006, 8), Vector3(x + 0.016, 1.352, 0.234), metalli)
 	var seiska := B.sign_plate(n, "7:00", Color(0.95, 0.86, 0.5), Color(0.5, 0.06, 0.08), 0.06, 40, Color(0.7, 0.5, 0.2), "naytto", {"ruuvit": 0.0, "kuluma": 0.1})
-	seiska.scale = Vector3.ONE * 0.3
+	Kyltit.skaalaa(seiska, 0.3)
 	seiska.position = Vector3(x0 + lev * 0.5, 1.48, 0.232)
 	var lasi := B.mesh(n, B.boxm(Vector3(lev, 0.76, 0.004)), Vector3(x0 + lev * 0.5, 1.24, 0.25), Color.WHITE)
 	var lm := StandardMaterial3D.new()
@@ -677,7 +677,7 @@ func _build_pajatso(at: Vector3) -> void:
 	B.mesh(n, B.sphere(0.026, 14), Vector3(0.3, 0.79, 0.375), Color(0.08, 0.08, 0.09))
 	B.mesh(n, B.cyl(0.022, 0.022, 0.05, 16), Vector3(0.435, 1.3, 0.14), metalli, Vector3(0, 0, 90))
 	var ps := B.sign_plate(n, "PAJATSO", Color(0.12, 0.1, 0.3), Color(1.0, 0.82, 0.15), 0.14, 40, Color(0.95, 0.8, 0.3), "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0})
-	ps.scale = Vector3.ONE * 0.7
+	Kyltit.skaalaa(ps, 0.7)
 	ps.position = Vector3(0, 1.85, 0.2)
 
 
@@ -764,7 +764,7 @@ func _build_jukeboksi(at: Vector3) -> void:
 		B.mesh(n, B.boxm(Vector3(0.64, 0.02, 0.024)), Vector3(0, y, 0.3), kromi)
 	var kyltti := B.sign_plate(n, "JUKEBOKSI", Color(0.45, 0.07, 0.09), Color(1.0, 0.88, 0.5), 0.13,
 			40, Color(0.95, 0.8, 0.3), "neon", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0})
-	kyltti.scale = Vector3.ONE * 0.66
+	Kyltit.skaalaa(kyltti, 0.66)
 	kyltti.position = Vector3(0, 1.73, 0.2)
 	var valo := OmniLight3D.new()
 	valo.light_color = Color(1.0, 0.66, 0.36)

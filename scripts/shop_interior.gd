@@ -396,7 +396,7 @@ func _build_veikkaus() -> void:
 			40, Color(0.1, 0.27, 0.62), "lihava", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 	juliste.position = Vector3(HALF.x - 0.05, 2.45, LOTTO_SPOT.z)
 	juliste.rotation.y = -PI / 2.0
-	juliste.scale = Vector3.ONE * 0.8
+	Kyltit.skaalaa(juliste, 0.8)
 	S.yhdista(_veikkaus)  # oma juuri: piste piilotetaan muissa kaupoissa
 
 
