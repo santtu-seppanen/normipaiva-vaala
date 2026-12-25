@@ -1,6 +1,6 @@
 extends "res://tools/traileri/traileri.gd"
 ## Jytinätraileri 2027: toimintaotokset ilman tekstejä (tekstit, leikkaus ja ääni: tools/traileri/jytina.py). Yksi osa
-## kerrallaan: --tr-osa=<pako|saunapommi|pannu|mopopako|autopommi|hylky|lennokki|lennokki_peli|lennokki_vaala|tarina_*>. Jokaisen otoksen ruudut tulostuvat riville
+## kerrallaan: --tr-osa=<pako|saunapommi|pannu|mopopako|autopommi|hylky|lennokki|lennokki_peli|lennokki_vaala|sota_kentta|sota_tappelu|tarina_*>. Jokaisen otoksen ruudut tulostuvat riville
 ## "OTOS <nimi> <alku> <loppu>" (Movie Makerin ruutuina). Autot, mopo ja ajajat ovat pelin omia malleja, jotka kulkevat
 ## tien näytteitä pitkin; räjähdykset ovat scripts/rajahdys.gd:stä.
 
@@ -10,6 +10,8 @@ const Mopo := preload("res://scripts/mopo.gd")
 const MopoMalli := preload("res://scripts/mopo_malli.gd")
 const Ratsia := preload("res://scripts/ratsia.gd")
 const Lennokki := preload("res://scripts/lennokki_malli.gd")
+const Roiskeet := preload("res://scripts/roiskeet.gd")
+const Lennonjohto := preload("res://tools/traileri/lennonjohto.gd")
 const DT := 1.0 / FPS
 
 var _tarina := false
@@ -597,8 +599,6 @@ func _lennokki_uusi(k: Node3D) -> Node3D:
 	g._pt = -9999.0
 	g._hud.visible = false
 	g._kupla.visible = false
-	for r in g._rakkarit:
-		r[1].visible = false
 	await _frames(14)
 	return g
 
@@ -614,10 +614,6 @@ func _lennokki() -> void:
 		cam.look_at(kone + Vector3(0, -38.0, 0), Vector3.UP), 58.0)
 	var g: Node3D = await _lennokki_uusi(k)
 	var tr: Transform3D = (L.tykki.root as Node3D).global_transform
-	var ra: Vector3 = g._rakkarit[0][0].global_position
-	await _otos("l_rakkarit", 3.6, func(t: float, _i: int) -> void:
-		cam.global_position = ra + tr.basis * Vector3(1.9 - t * 0.12, 1.25, 3.0 - t * 0.1)
-		cam.look_at(ra + tr.basis * Vector3(0.8, 1.35, 0), Vector3.UP), 42.0)
 	g._yaw = 0.0
 	g._pitch = 0.45
 	await _otos("l_isanta", 3.4, func(t: float, _i: int) -> void:
@@ -695,21 +691,104 @@ func _lennokki() -> void:
 		cam.look_at(isku.suunta, Vector3.UP)
 		_tarahda(t, 0.45 * exp(-(t - isku.t) * 2.0) if isku.t >= 0.0 else 0.03), 58.0)
 	Engine.time_scale = 1.0
-	# Toinen kone jatkaa kohti Vaalaa: uusi peli (ei edellisen hylyn savua), rakkarit juhlivat ja kone lentää taivaanrantaan.
 	g._lopeta(true)
-	await _frames(6)
-	g = await _lennokki_uusi(k)
-	var kone := Lennokki.luo(k, 2)
-	(kone.root as Node3D).scale = Vector3.ONE * 2.6
-	var rk: Vector3 = g._rakkarit[1][0].global_position
+
+
+## Utajärven lentokenttä (lennonjohto.gd) korkealla kartan yläpuolella, jotta näkyy vain sen oma maisema: ohjaajat tornissa,
+## lennokit lähtevät kiitotieltä yksi toisensa jälkeen ja juhlat, kun toinen kone pääsee läpi.
+func _sota_kentta() -> void:
+	_ilta(20.0 * 60.0 + 10.0)
+	main.walker_out.visible = false
+	var torni := Node3D.new()
+	main.add_child(torni)
+	torni.global_position = main.mokki.global_position + Vector3(0, 900, 0)
+	var lj: Dictionary = Lennonjohto.lavasta(torni)
+	await _frames(8)
+	Lennonjohto.istuta(lj)
+	await _frames(12)
+	await _otos("l_torni", 4.2, func(t: float, _i: int) -> void:
+		cam.global_position = torni.to_global(Vector3(-2.6 + t * 0.1, 1.68, 0.45 - t * 0.03))
+		cam.look_at(torni.to_global(Vector3(0.6, 1.18, -0.75)), Vector3.UP), 46.0)
+	# Liennytys: Tytti kättelee utajärvistä, ja kesken kättelyn takana laukaistaan lennokki.
+	var kat: Array = Lennonjohto.kattelijat(torni)
+	await _frames(8)
+	var ty := {}
+	await _otos("l_tytti", 7.2, func(t: float, i: int) -> void:
+		Lennonjohto.kattele(kat, t)
+		var u := maxf(0.0, t - 4.7)
+		(lj.koneet[0] as Node3D).transform = Lennonjohto.kiskolla(0, 6.0 * u * u)
+		if u > 0.0 and i > 0 and ty.is_empty():
+			ty.n = true
+			print("LAUKAUS l_tytti %.2f" % t)
+			var takana: Vector3 = Lennonjohto.kiskolla(0, 0.0) * Vector3(0, -0.3, 2.0)
+			Roiskeet.polly3d(torni, takana, Color(0.8, 0.8, 0.78, 0.6), 34, 5.0, 1.3, false, 0.4, 2.2)
+			Roiskeet.polly3d(torni, takana, Color(1.0, 0.7, 0.3), 26, 7.0, 0.16, true, -4.0, 0.5)
+		cam.global_position = torni.to_global(Lennonjohto.KATTELY + Vector3(0.35 - t * 0.05, 1.35, -3.3 + t * 0.03))
+		cam.look_at(torni.to_global(Lennonjohto.KATTELY + Vector3(-0.1, 1.38, 0)), Vector3.UP)
+		_tarahda(t, 0.03 * exp(-(t - 4.7) * 2.0) if u > 0.0 else 0.0), 48.0)
+	for r: Node3D in kat:
+		r.visible = false
+	# Kamera kentän laidassa torniin päin: lennokit laukaistaan omilta kiskoiltaan yksi kerrallaan ja lentävät yli.
+	var koneet: Array = lj.koneet
+	var lahti := {}
+	await _otos("l_lahto", 5.6, func(t: float, i: int) -> void:
+		for n in 3:
+			var u := t - 0.35 - n * 1.15
+			var r: Node3D = koneet[n]
+			r.transform = Lennonjohto.kiskolla(n, 5.5 * maxf(0.0, u) * maxf(0.0, u))
+			if u >= 0.0 and i > 0 and not lahti.has(n):
+				lahti[n] = true
+				print("LAUKAUS l_lahto %.2f" % t)
+				Roiskeet.polly3d(torni, r.transform * Vector3(0, -0.3, 2.0), Color(0.8, 0.8, 0.78, 0.6), 34, 5.0, 1.3, false, 0.4, 2.2)
+				Roiskeet.polly3d(torni, r.transform * Vector3(0, -0.35, 1.8), Color(1.0, 0.7, 0.3), 26, 7.0, 0.16, true, -4.0, 0.5)
+		cam.global_position = torni.to_global(Vector3(5.0, -4.2, -43.0))
+		cam.look_at(torni.to_global(Vector3(-4.0, -1.6 + t * 0.3, -8.0)), Vector3.UP)
+		_tarahda(t, 0.03), 48.0)
+	for n in [1, 2]:  # aiemmin laukaistut eivät jää leijumaan ikkunan taakse
+		(koneet[n] as Node3D).transform = Lennonjohto.kiskolla(n, 0.0)
 	await _otos("l_karkaa", 4.6, func(t: float, i: int) -> void:
 		if i == 6:
-			g.Riemu.juhli(g, [g._rakkarit[0][0], g._rakkarit[1][0]], 3, 5.0, false)
-		var kp: Vector3 = rk + tr.basis * Vector3(7.0 - t * 3.0, 24.0 + t * 1.5, -14.0 - t * 30.0)
-		(kone.root as Node3D).global_position = kp
-		(kone.root as Node3D).global_basis = Basis.looking_at(tr.basis * Vector3(-3.0, 1.5, -30.0), Vector3.UP).scaled(Vector3.ONE * 2.6)
-		cam.global_position = rk + tr.basis * Vector3(1.6, 0.5, 6.2)
-		cam.look_at(rk + tr.basis * Vector3(-0.6, 2.9 - t * 0.12, 0), Vector3.UP), 60.0)
+			load("res://scripts/riemu.gd").juhli(torni, lj.miehet.slice(2), 3, 5.0, false)
+		var u := maxf(0.0, t - 0.2)
+		(koneet[0] as Node3D).transform = Lennonjohto.kiskolla(0, 7.0 * u * u, 0.22)
+		cam.global_position = torni.to_global(Vector3(-1.5 + t * 0.05, 1.7, 2.5 - t * 0.06))
+		cam.look_at(torni.to_global(Vector3(0.1, 1.5, -1.2)), Vector3.UP), 50.0)
+
+
+## Siitarin pihan tappelu (fight.gd) elokuvakameralla: pelaaja lyö ja potkii itse, vastustaja pelin omalla tekoälyllä.
+func _sota_tappelu() -> void:
+	var f: Node3D = main.fight
+	f.set_stage("siitari")
+	f.start(0, "raahelainen", 400.0, 0.6)
+	f._layer.visible = false
+	f._bubble_j.visible = false
+	f._bubble_p.visible = false
+	f._phase = "fight"
+	f._p.position.x = -1.3
+	f._j.position.x = 1.3
+	await _frames(4)
+	var ed := {"p": f._p.hp, "j": f._j.hp}
+	await _otos("l_tappelu", 9.0, func(t: float, i: int) -> void:
+		var vali: float = f._j.position.x - f._p.position.x
+		for a in ["punch", "kick", "right", "left"]:
+			Input.action_release(a)
+		if absf(vali) > 1.35:
+			Input.action_press("right" if vali > 0.0 else "left")
+		elif i % 17 == 3:
+			Input.action_press("punch" if (i / 17) % 3 != 2 else "kick")
+		if f._p.hp < ed.p - 0.01 or f._j.hp < ed.j - 0.01:
+			print("LYONTI l_tappelu %.2f" % t)
+		ed.p = f._p.hp
+		ed.j = f._j.hp
+		for l in f.find_children("*", "Label3D", true, false):  # lyöntien tekstit on mitoitettu pelin kameralle
+			if l.get_parent() == f or f._p.is_ancestor_of(l) or f._j.is_ancestor_of(l):
+				l.transparency = 1.0
+				l.visible = false
+		var mid: float = (f._p.position.x + f._j.position.x) / 2.0
+		cam.global_position = f.to_global(Vector3(mid - 1.4 + t * 0.3, 1.35, 4.3))
+		cam.look_at(f.to_global(Vector3(mid, 1.15, 0)), Vector3.UP), 46.0)
+	for a in ["punch", "kick", "right", "left"]:
+		Input.action_release(a)
 
 
 ## Sama pelikuvana: pelin oma kamera ja mittarit, ohjelmallinen tähtäys.
@@ -899,6 +978,11 @@ func run() -> void:
 	print("TRAILERI valmis: %d ruutua" % frame_n)
 
 
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventKey or ev is InputEventMouse:
+		get_viewport().set_input_as_handled()
+
+
 func _pohja() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
@@ -907,6 +991,10 @@ func _pohja() -> void:
 	get_tree().process_frame.connect(_piirra_peitossa)
 	get_tree().process_frame.connect(_count)
 	main.trailer_safe = true
+	# Koneen käyttäjä voi kirjoittaa kuvauksen aikana: oikeat näppäimet eivät saa avata reppua otokseen (Input.action_press toimii yhä).
+	for a in InputMap.get_actions():
+		InputMap.action_erase_events(a)
+	set_process_input(true)
 	main._msg.visible = false
 	main._env.fog_depth_begin = 300.0
 	main._env.fog_depth_end = 2000.0

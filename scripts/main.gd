@@ -11989,7 +11989,7 @@ func _farm_logic(k: Node3D) -> bool:
 			if id == "eu_lomake":  # EU-tukihakemus (#111 idea 2): lomake, kun keskustelu on suljettu
 				_eu_odottaa = true
 				return
-			if id == "lennokki_peli":  # rakkareiden lennokit (kaisua_lennokit.gd): peli, kun keskustelu on suljettu
+			if id == "lennokki_peli":  # utajärvisten lennokit (kaisua_lennokit.gd): peli, kun keskustelu on suljettu
 				_lennokki_odottaa = true
 				return
 			if id == "lennokki_alku":
@@ -12098,7 +12098,7 @@ func _eu_lomake(k: Node3D) -> void:
 	add_child(g)
 
 
-## Rakkareiden lennokkien torjunta Kaisuan lennokkitykillä (kaisua_lennokit.gd, lennokki_game.gd): kävelijä ja pihan isäntä
+## Utajärvisten lennokkien torjunta Kaisuan lennokkitykillä (kaisua_lennokit.gd, lennokki_game.gd): kävelijä ja pihan isäntä
 ## piiloon (pelissä omat hahmot tykin luona), palkkio lennokeittain rehellisenä ansiona, kello +20 min.
 var _lennokki_odottaa := false
 const LennokitVaalassa := preload("res://scripts/lennokit_vaalassa.gd")
@@ -14790,7 +14790,7 @@ func _on_mopo_arrived() -> void:
 	_own_drink_warned = false
 	_mopo_label.visible = false
 	_compass.visible = false
-	# Lauantaina Kajaanin jätkät pelaavat pajatsoa ja haastavat riitaa (kerran päivässä tappelu pihalla).
+	# Lauantaina Utajärviset pelaavat pajatsoa ja haastavat riitaa (kerran päivässä tappelu pihalla).
 	siitari_int.raahe_on = _weekday() == 5 and not ("siitari_tappelu" in _today)
 	siitari_int.tv_hint = _lotto_tv_hint()
 	siitari_int.tervehdys = kellon_mukaan("Iltaa!")
@@ -18518,14 +18518,14 @@ func _start_fight(foe_key: String, source: String, direction: Vector3) -> void:
 	fight.start(beers, foe_key, hp, dmg)
 
 
-## Lauantain pajatsoriita Siitarissa: Kajaanin jätkät eivät anna pelivuoroa. Valikosta pihalle tai antaa olla.
+## Lauantain pajatsoriita Siitarissa: Utajärviset eivät anna pelivuoroa. Valikosta pihalle tai antaa olla.
 func _raahe_quarrel() -> void:
 	siitari_int.raahe_say("Ei oo sun vuoro, äijä. Painu muualle!", 0)
 	siitari_int.raahe_say("Vai haluutko pihalle?", 1)
 	_quarrel_foe = "raahelainen"
 	_quarrel_cause = "pajatso"
 	_quarrel_menu([["tappele", "\"Pihalle siitä, ni katotaan kenen pajatso on!\""],
-		["anna", "Anna pojille pelivuoro"]], "Kajaanin jätkät pajatsolla haastaa riitaa")
+		["anna", "Anna pojille pelivuoro"]], "Utajärviset pajatsolla haastaa riitaa")
 
 
 ## Riita Siitarissa: kuka haastaa (fight.gd vastustaja) ja mistä (pajatso tai jukeboksin biisi).
@@ -18554,7 +18554,7 @@ func _on_taneli_choice(id: String) -> void:
 	_active_walker().controls_enabled = true
 	if _quarrel_cause == "pajatso":
 		siitari_int.raahe_say("Niin sitä pitää. Mene istumaan.", 1)
-		_show_message("Annoit jätkien pelata. Pajatso kilkattaa, ja ne nauraa makealla.", 3.0)
+		_show_message("Annoit utajärvisten pelata. Pajatso kilkattaa, ja ne nauraa makealla.", 3.0)
 		return
 	# Jukeboksiriita: periksi antaessa biisi loppuu.
 	_jukebox_stop()
@@ -18566,7 +18566,7 @@ func _on_taneli_choice(id: String) -> void:
 
 
 ## Jukeboksi (siitari_interior.gd "jukeboksi"): iskelmät (iskelmat.gd), Saapasjalat (tanssibiisit.gd) ja
-## ysärit (kuulokkeiden soittolista, headphones.gd). Lauantaina iskelmä suututtaa Kajaanin jätkät, ja ysäri suututtaa aina hedelmäpelin miehen:
+## ysärit (kuulokkeiden soittolista, headphones.gd). Lauantaina iskelmä suututtaa Utajärviset, ja ysäri suututtaa aina hedelmäpelin miehen:
 ## riita ratkaistaan Street Fighter -tappelulla pihalla (kerran päivässä). Häviäjä maksaa vitosen, voittaja saa kaljan.
 const JUKEBOX_PRICE := 0.5
 var _jukebox_songs := {}  # valikon id -> [polku, nimi, laji]
@@ -18633,7 +18633,7 @@ func _on_jukebox(id: String) -> void:
 		await get_tree().create_timer(1.2).timeout
 		if state == "in_siitari" and not siitari_int.busy:
 			_quarrel_menu([["tappele", "\"Pihalle siitä, ni katotaan kuka valitsee biisit!\""],
-				["anna", "Pysäytä polkka"]], "Kajaanin jätkät suuttui iskelmästä")
+				["anna", "Pysäytä polkka"]], "Utajärviset suuttui iskelmästä")
 	elif sg[2] == "ysari":
 		siitari_int.hedelma_say("Mitä tümpsytystä tää on? Tää on iskelmäilta!", 1)
 		if fought:
@@ -18992,7 +18992,7 @@ func _siitari_fight_end(won: bool, bags_used: int, thrown: int) -> void:
 		maine = clampf(maine + 3.0, 0.0, 100.0)
 		Sfx.play("kaato", -5.0)
 		siitari_int.bartender_say("Tuosta hyvästä talo tarjoaa! Kalja voittajalle.")
-		_show_message(("K.O.! Kajaanin jätkät häipyi pihalta. Baarimikko tarjoaa voittajalle kaljan, ja pajatso on vapaa." if raahe
+		_show_message(("K.O.! Utajärviset häipyi pihalta. Baarimikko tarjoaa voittajalle kaljan, ja pajatso on vapaa." if raahe
 			else "K.O.! Hedelmäpelin mies istui seurueen pöytään nuolemaan haavojaan. Baarimikko tarjoaa voittajalle kaljan."), 4.0)
 	else:
 		var took := minf(5.0, money)
@@ -19003,7 +19003,7 @@ func _siitari_fight_end(won: bool, bags_used: int, thrown: int) -> void:
 		var lost := "%s mk" % _eur(took) if took > 0.0 else "ylpeyden"
 		if raahe:
 			siitari_int.raahe_say("Pajatso on meiän, sanoin mää!", 0)
-			_show_message("Hävisit! Kajaanin jätkät vei %s ja jatkaa pajatsoa." % lost, 3.5)
+			_show_message("Hävisit! Utajärviset vei %s ja jatkaa pajatsoa." % lost, 3.5)
 		else:
 			siitari_int.hedelma_say("Ja nyt soi iskelmä. Kiitos vitosesta!", 1)
 			_show_message("Hävisit! Hedelmäpelin mies vei %s ja jatkaa peliä." % lost, 3.5)
@@ -23315,7 +23315,7 @@ func _maybe_screenshot() -> void:
 			_sf.close()
 			get_tree().quit()
 		"mokkisiitaritappelu":
-			# Lauantai Siitarissa: Kajaanin jätkät pajatsolla, riita, Street Fighter -tappelu pihalla ja voittajan kalja.
+			# Lauantai Siitarissa: Utajärviset pajatsolla, riita, Street Fighter -tappelu pihalla ja voittajan kalja.
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			day = 6  # lauantai
 			clock_min = 20.0 * 60.0
@@ -23356,7 +23356,7 @@ func _maybe_screenshot() -> void:
 			_sf.close()
 			get_tree().quit()
 		"siitarijukeboksi":
-			# Jukeboksi lauantaina: _valikko, iskelmä -> Kajaanin jätkien riita (_riita_r) ja tappelu (_tappelu_r),
+			# Jukeboksi lauantaina: _valikko, iskelmä -> Utajärvisten riita (_riita_r) ja tappelu (_tappelu_r),
 			# sitten ysäri -> hedelmäpelin miehen riita (_riita_h), tappelu (_tappelu_h) ja häviö (_jalkeen_h).
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			day = 6

@@ -1,5 +1,5 @@
 extends Node
-## Rakkareiden lennokit Kaisualla (kaisua_lennokit.gd, lennokki_game.gd, lennokkitykki_malli.gd, lennokki_malli.gd).
+## Utajärvisten lennokit Kaisualla (kaisua_lennokit.gd, lennokki_game.gd, lennokkitykki_malli.gd, lennokki_malli.gd).
 ## Ajo: aja.sh [--kiintea] scene lennokit. Tarkistaa: E1 esittely isännältä, lippu, päiväkirjan rivi ja laite; E2 vihje
 ## laitteella ja peli; E3 ennakoiva tähtäys pudottaa molemmat (automaattinen pelaaja); E4 palkkio, kerran päivässä,
 ## ohjaus takaisin; E5 lasku seuraavana päivänä; E6 tallennus; E7 ampumatta molemmat pääsevät Vaalaan, jossa ne tipahtavat K-Marketin pihaan ja levittävät lehtisiä, jotka voi lukea; asento kahvoissa ja läpimenot (Asento.solids).
@@ -96,13 +96,19 @@ func run() -> void:
 		# Lennokki lähikuvina esikuvan kulmasta (vasen kylki, hieman ylhäältä), alta ja edestä.
 		var m := Malli.luo(k, 1)
 		var c: Vector3 = k.to_global(Vector3(-213, 0, 121)) + Vector3(0, 0, 0)
-		c.y = k.to_global(Vector3(0, k._gy(-213, 121), 0)).y + 1.0
+		c.y = k.to_global(Vector3(0, k._gy(-213, 121), 0)).y + 3.0
 		m.root.global_position = c
 		m.root.rotation.y = 0.0
-		await _kamerasta("malli_1_esikuva", c + Vector3(-2.5, 1.7, -3.1), c + Vector3(0, 0, 0.1), 46.0)
-		await _kamerasta("malli_2_alta", c + Vector3(2.4, -0.7, -3.4), c, 46.0)
-		await _kamerasta("malli_3_ylhaalta", c + Vector3(0.1, 5.4, 0.3), c, 48.0)
-		await _kamerasta("malli_4_perasta", c + Vector3(1.8, 1.0, 3.8), c + Vector3(0, 0, 0.3), 45.0)
+		var laat := AABB()
+		for mi: MeshInstance3D in m.root.find_children("*", "MeshInstance3D", true, false):
+			laat = laat.merge(mi.get_aabb())
+		_ok(laat.size.z > 3.9 and laat.size.x > 3.0, "malli: runko ja siivet mukana (%s)" % laat.size)
+		await _kamerasta("malli_1_esikuva", c + Vector3(-2.3, 1.3, -2.9), c + Vector3(0, -0.05, 0.1), 52.0)
+		await _kamerasta("malli_2_alta", c + Vector3(1.7, -1.7, -2.4), c, 60.0)
+		await _kamerasta("malli_3_sivu", c + Vector3(3.2, 0.15, 0.0), c, 66.0)
+		await _kamerasta("malli_5_nokka", c + Vector3(-0.9, 0.35, -2.7), c + Vector3(0, 0, -1.3), 50.0)
+		await _kamerasta("malli_6_moottori", c + Vector3(-1.3, -0.45, 2.0), c + Vector3(0, -0.15, 1.35), 50.0)
+		await _kamerasta("malli_4_perasta", c + Vector3(1.6, 1.0, 3.3), c + Vector3(0, 0, 0.3), 50.0)
 		m.root.queue_free()
 	# E1: isännän esittely.
 	main._talk_open("isanta_kaisua", k.isanta)
@@ -116,6 +122,9 @@ func run() -> void:
 	main._talk_box.close()
 	main._talk_end()
 	await _f(5)
+	var tytti: Array = []
+	L.talk_options(tytti)
+	_ok(tytti.any(func(o): return o[0] == "lennokki_tytti") and "Tytti" in k.talk_choose("lennokki_tytti"), "E1 isäntä kertoo Tytistä")
 	_ok(L.auki() and not L.tykki.is_empty() and main.quests.tarina.lippu("kaisua_lennokit"), "E1 laite pellon laidassa ja lippu")
 	var rivit := []
 	for ch: Dictionary in main.quests.build(main.tilat.firsts, main.quest_flag, [], func(_a): return "", main.day).chapters:
@@ -125,7 +134,7 @@ func run() -> void:
 		if ch.id == "luku7":
 			for r: Array in main.quests._vaiherivit(ch, false, main.tilat.firsts, main.quest_flag, func(_a): return "", main.day):
 				rivit.append(r[0])
-	_ok(rivit.any(func(t): return "rakkarit" in str(t)), "E1 päiväkirjan rivi")
+	_ok(rivit.any(func(t): return "Utajärviset lähettää" in str(t)), "E1 päiväkirjan rivi")
 	var tr: Transform3D = (L.tykki.root as Node3D).global_transform
 	await _kamerasta("paikka_1", tr * Vector3(3.6, 2.2, 4.2), tr * Vector3(0, 0.9, -0.4))
 	await _kamerasta("paikka_2", tr * Vector3(-4.0, 1.6, -3.6), tr * Vector3(0, 0.8, 0))
@@ -155,8 +164,6 @@ func run() -> void:
 	await _kamerasta("a1_sivu", kt * Vector3(-2.6, 1.3, 0.3), kt * Vector3(0, 0.9, 0.1), 42.0)
 	await _kamerasta("a2_edesta", kt * Vector3(1.3, 1.6, -1.9), kt * Vector3(0, 0.9, 0.3), 45.0)
 	await _kamerasta("a3_ylhaalta", kt * Vector3(0.05, 3.6, 0.5), kt * Vector3(0, 0.6, 0.0), 45.0)
-	var ra: Vector3 = (g._rakkarit[0][0] as Node3D).global_position
-	await _kamerasta("a4_rakkarit", ra + tr.basis * Vector3(1.4, 1.5, 3.2), ra + tr.basis * Vector3(0.7, 1.1, 0), 45.0)
 	g._cam.current = true
 	# E3: automaattinen pelaaja.
 	g.autopilot = _tahtays
