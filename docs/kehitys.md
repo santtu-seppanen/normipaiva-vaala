@@ -848,6 +848,11 @@ Kuvat sekunnin välein. Kohtauksen pöytäotos rajataan laskemalla (`cutscene.gd
 
 `--scene=siirtymat [--osa=helena]` (`tools/testit/siirtymat.gd`, V-645, V-646, V-653): Helena lähtee kävellen (lava, Siitari, asema), Siitariin ja ulos jalan, kun mopo on muualla, junan otsikko ja
 saapumisaika, päähine junassa, bussissa ja Kajaanissa sekä lavan ja Valjuksen kylttien kuvat.
+
+`--headless scene viestit_kello` (`tools/testit/viestit_kello.gd`, n. 1 min): keskeytynyt viesti palaa vain, jos se on vielä tuore
+(`VIESTI_JATKO`), tehdyn tehtävän idea ei tule, kauppa-auto ajaa vain klo 8–20, lavan portsari on töissä klo 18–02
+(`PORTSARI_TYO`), suljetun paikan vihje, radio ja kinolippu, lotto kerran illassa ja hotellin ovesta ulos jalan.
+
 `--scene=paikkaviestit` (`tools/testit/paikkaviestit.gd`): mökin viestit eivät tule Kajaanissa, matka Siitariin on oikein myös
 kaukana tiestä, HUD vaihtuu heti jalan kuljettaessa, juoksija ehtii pysähtyä suden ja karhun varoituksesta, savustimeen saa
 riistaa, vaikka korissa on sieniä, ja MM-finaalin jälkeen lopetus ei ole kesken lähtö (V-753, V-763).
@@ -2047,8 +2052,8 @@ tapahtuma ja tallennus. Teiden omat testit:
   lisätään kohde, terassi, aita tai rakennus. `--osa=ranta` ajaa vain Kajaaninjoen rannan: kadun reuna ei taitu veteen,
   rantapolku Linnansillan alta, sulun kävelysilta, sillan eteläpään siipikaide ja laituri 1 (kuvat `_ranta_*.png`).
 - `aja.sh --headless tscn tools/testit/kajaani_sillat.tscn [-- --profiili]`: Kajaanin siltojen portaat. Ajopinta mitataan
-  0,25 m:n välein kolmella kaistalla 10 m ennen siltaa, kannella ja 10 m sen jälkeen; yli 0,14 m:n porras ajosillalla on
-  `TESTI VIKA` (se pysäyttää mopon), kävelysillalla rivi `KAVELYSILTA`. Aja, kun siltoja, maastoa tai teitä muutetaan.
+  0,25 m:n välein kolmella kaistalla 10 m ennen siltaa, kannella ja 10 m sen jälkeen (kävelysilta: 5 m polkua pitkin); yli 0,14 m:n porras on
+  `TESTI VIKA` (se pysäyttää mopon). Aja, kun siltoja, maastoa tai teitä muutetaan.
 - `--scene=kajaani_tilat` (rivit KT, kuva `kajaani_tilat_nurmi.png`): päivän tilat kulkevat Kajaanissa jalan ja mopolla
   (`main.gd _stats_tick`, `_tila_kulkija`), haitat ja humala tulevat Kajaanin kävelijälle, ja mopo ajaa nurmelle.
 - `--scene=puut_tiella` (rivit PT, kuvat `puut_tiella_<paikka>.png`): Vaalan ajettavalla pinnalla ei kasva puita eikä ovien
