@@ -34,3 +34,4 @@ valikko_peru
 kamera_nakyma
 getaway_ajo
 paikkaviestit
+viestit_kello

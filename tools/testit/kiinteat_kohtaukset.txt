@@ -1,0 +1,3 @@
+# Testikohtaukset, jotka aja.sh ajaa aina kiinteällä peliajalla (--fixed-fps 60, sama kuin aja.sh --kiintea): testi laskee
+# ruutuja, ja hitaalla piirrolla (ohjelmistopiirto, kuormitettu kone) peli ehtisi muuten tarkistuksen ohi (V-700).
+salibandy

@@ -104,7 +104,7 @@ func aloita() -> String:
 
 
 func ohje() -> String:
-	return "Tavarat tienvarressa kuusen alla (Ta kartalla), n. %d m pannulta itään. Kanna %d kuormaa pannulle, yksi kerrallaan. Pysy Santun näkyvistä." % [
+	return "Tavarat tienvarressa kuusen alla (Ta kartalla), n. %d m pannulta länteen. Kanna %d kuormaa pannulle, yksi kerrallaan. Pysy Santun näkyvistä." % [
 		roundi(Vector2(PINO_LOCAL.x, PINO_LOCAL.z).distance_to(Mokki.still_position())), KUORMAT.size()]
 
 

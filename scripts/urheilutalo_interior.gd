@@ -1,7 +1,7 @@
 extends Node3D
 ## Vaalan Karhun urheilutalo diskona (erillinen tasku kuten apteekki ja Siitarin baari): hämärä sali, jonka keskellä tytöt
 ## tanssivat ryhmässä ja jonka ympärillä pojat kiertävät rinkiä kävellen (välillä pysähtyen juttelemaan); seinillä teinejä,
-## takaseinällä DJ-pöytä kaiuttimineen, oikeassa takanurkassa kahvio (limsaa ja makkaraa) ja ovella kaksi Karhun valvojaa.
+## takaseinällä DJ-pöytä kaiuttimineen, oikeassa takanurkassa kahvio (limsaa) ja ovella kaksi Karhun valvojaa.
 ## Sali on sama liikuntasali kuin päivällä: kenttäviivat, korit, puolapuut, tulostaulu, patjapino ja penkit (sisustus arvio).
 ## Valot: pyörivä peilipallo kohdevaloineen ja värivalot, jotka vaihtavat väriä biisin tahdissa. Kävely player_walker.gd:llä
 ## ylhäältä kuvattuna. Ulko-ovelta exited (main.gd palauttaa Vaalaan), kahviolta ja DJ:ltä acted.
@@ -40,7 +40,7 @@ signal acted(kind: String)
 ## Toimintopisteet: id -> [paikka, vihje].
 var spots := {
 	"ovi": [Vector3(12.2, 0, 2.4), "[E] Ulos pihalle"],
-	"kahvio": [Vector3(9.9, 0, -5.8), "[E] Kahvio: limsaa ja makkaraa"],
+	"kahvio": [Vector3(9.9, 0, -5.8), "[E] Kahvio: limsaa"],
 	"dj": [Vector3(-6.2, 0, -6.4), "[E] DJ: toivebiisi"],
 }
 var spot := ""

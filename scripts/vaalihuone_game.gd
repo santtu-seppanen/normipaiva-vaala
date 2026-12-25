@@ -899,8 +899,8 @@ func _draw_hud() -> void:
 		_text("VAALIPÄIVÄ: %s" % String(res.arvosana).to_upper(), er.position + Vector2(0, 42), 24, Color(1, 0.9, 0.6), cw, HORIZONTAL_ALIGNMENT_CENTER)
 		var rows2: Array[String] = ["Oikeat päätökset %d/%d, vaalivirheitä %d, valituksia %d, lähti jonosta %d" % [_oikein, VAKI.size(), _vaalivirheet, _valitukset,
 			_menetetyt], "Leimat: siistejä %d, suttuisia %d" % [_siistit, _sutut], "Pisteet %d / %d · vahtimestarin päiväpalkkio %d mk" % [pisteet(), max_pisteet(),
-			int(res.palkka)], "", "Puheenjohtaja: Kello on kahdeksan, vaalihuone suljetaan. Kiitos avusta.",
-			"Illan radiouutiset: koko maassa kyllä 56,9 %, Kainuun läänissä ei 64,45 %."]
+			int(res.palkka)], "", "Puheenjohtaja: Kiitos avusta, sun vuoro on tehty. Ovet on auki kahdeksaan.",
+			"Illalla radiossa: koko maassa kyllä 56,9 %, Kainuun läänissä ei 64,45 %."]
 		for i in rows2.size():
 			_text(rows2[i], er.position + Vector2(0, 84 + i * 30.0), 17, Color(0.9, 0.9, 0.9) if i < 3 else Color(0.75, 0.85, 1.0), cw, HORIZONTAL_ALIGNMENT_CENTER)
 
