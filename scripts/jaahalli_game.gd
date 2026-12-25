@@ -541,6 +541,9 @@ func _build_benches() -> void:
 	var tm := B.sign_plate(self, "TOIMITSIJAT", Color(0.15, 0.15, 0.17), Color(0.98, 0.9, 0.3), 0.35, 60, Color(0.98, 0.9, 0.3), "virallinen", {"laji": Kyltit.EMALI})
 	tm.position = Vector3(0, 2.0, HZ + 3.0)
 	tm.rotation.y = PI
+	var tolppa_x: float = float(tm.get_meta("width")) * 0.5 - 0.12
+	for s: float in [-1.0, 1.0]:  # tolpat matolta kyltin yläreunaan, kyltin selkä niissä kiinni
+		B.mesh(self, B.boxm(Vector3(0.05, 2.0, 0.05)), Vector3(s * tolppa_x, 1.17, HZ + 3.05), Color(0.3, 0.31, 0.34))
 	B.mesh(self, B.boxm(Vector3(4.0, 1.1, 1.2)), Vector3(0, 0.55, HZ + 2.3), Color(0.8, 0.8, 0.78))
 	var kauko := Looks.make(self, KAUKO)
 	kauko.position = Vector3(HX + 1.6, 0, GATE_Z + 1.4)
