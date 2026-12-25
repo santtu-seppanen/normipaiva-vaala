@@ -72,6 +72,7 @@ var _keys: Control
 
 func _ready() -> void:
 	_me = Looks.make(self, Looks.player())
+	Looks.add_cap(_me)  # sama päähine kuin ulkona (V-756)
 	_place(_me, 0.0, 1, Vector3.ZERO)
 	_me.play("Idle", 0.0)
 	var green := {"shirt": Color(0.4, 0.42, 0.32), "pants": Color(0.29, 0.31, 0.23), "shoes": Color(0.92, 0.92, 0.9),

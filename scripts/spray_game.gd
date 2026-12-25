@@ -81,6 +81,7 @@ func _ready() -> void:
 	_cam.current = true
 	_place_cam(0.0)
 	_me = Looks.make(self, Looks.player())
+	Looks.add_cap(_me)  # sama päähine kuin ulkona (V-756)
 	_me.play.call_deferred("Idle", 0.0)
 	_can = Node3D.new()
 	MG_can(_can)
