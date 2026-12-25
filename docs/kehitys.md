@@ -565,6 +565,8 @@ oikeissa tiloissa), palkan, sivutehtävän, tallennuksen ja kerran päivässä. 
 aikainen ukkonen, väärä esine ja tuomatta jäänyt kirje (tulos < 0,6). Kuvat `_tt_talo`, `_ovi`, `_aloitus`,
 `_esirippu`, `_poyta`, `_poyta_valinta`, `_ukko_vihje`, `_ukkonen`, `_koysi`, `_pimea`, `_kuu`, `_alas`, `_loppu`,
 `_kumarrus` ja `_ruusut` (loppukumarrus: näyttelijät ruudulla, esirippu auki), `_huono_kuu` ja `_huono_loppu`. Peli etenee testissä `advance`-askelin (`bot`).
+Lavan ulkonäkö: `aja.sh tscn tools/testit/minihuoneet_kuvat.tscn --vain=teatteri --lapi` kuvaa pelin kameran viidessä tilassa (esirippu,
+tupa, pöytä, metsä, kumarrus) ja 24 lisäkuvaa sekä tarkistaa läpimenot asemilla, polulla juosten, köysien vedossa ja odotuspaikoilla.
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
 Nopeasti: `aja.sh scene tervahauta --nopea` piirtää ruudun vain kuvia varten (`main.gd`, `RenderingServer.render_loop_enabled`; testin `_snap`
 tai apuri `tools/testit/ruutu.gd` (`kuva`, `otos`) kytkee piirron ja 3D-maailman hetkeksi. Kaikki pelin sisällä ajettavat testit
