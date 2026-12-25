@@ -237,6 +237,9 @@ karvoituksesta ja Helenan häpystä. `tools/testit/aja.sh tscn tools/testit/hapy
 edestä, viistosti, alhaalta ja istuen, osa myös magentana ja yksinään (rajat ja keskiviiva näkyviin).
 `tools/testit/aja.sh tscn tools/testit/jalat.tscn`: paljaat jalkaterät neljällä hahmolla (tyypit ja ihonsävyt) edestä,
 sivulta, ylhäältä, takaa ja läheltä sekä sauma magentana.
+`tools/testit/aja.sh tscn tools/testit/saunahuone_kuvat.tscn`: löylykisan huone ilman hahmoja (yhdeksän kuvaa samoista kulmista) ja
+hahmojen läpimenot huoneen osiin alussa, löylynheitossa ja paossa (LAPIMENOT-rivit).
+
 `tools/testit/aja.sh tscn tools/testit/loyly_kuvat.tscn`: löylykisa (kaikki alasti
 istuinpyyhkeillä, pako: pyyhe jää lauteelle), ASU-rivit. Sisäsaunan testi Helenan kanssa: `SISASAUNA_VIERAS=helena`.
 `tools/testit/aja.sh tscn tools/testit/klonkku_kuvat.tscn`: klonkku (`klonkku_game.gd`): yleiskuva, pelikamera, poikien

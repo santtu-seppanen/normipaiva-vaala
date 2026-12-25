@@ -22,6 +22,7 @@ const HUONEET := {
 	"keittio": ["peli_keittio", "keittio", "keittio2", "keittio3", "paalla_tiskit"],
 	"eteinen": ["peli_ovi", "ovi_uuni", "eteinen"],
 	"makuu": ["peli_makuu", "makuu", "makuu2", "vaatekaappi"],
+	"sauna": ["peli_pesu", "pesu", "pesu2", "sauna", "kiuas", "wc", "sauna_ovelta", "kiuas_lahi", "lauteet", "suihku_lahi", "penkki"],
 	"ikkunat": ["ikkuna_keittio", "ikkuna_keittio2", "ikkuna_makuu", "ikkuna_lovi", "ulko_katto"],
 }
 const OHITA_LAPI := ["ovi2", "suihku", "wc", "sauna", "sangot"]
@@ -237,6 +238,11 @@ func _aja() -> void:
 	await _snap("sauna", Vector3(2.8, 1.6, -2.4), Vector3(3.6, 0.8, -1.0), 70.0)
 	await _snap("kiuas", Vector3(3.6, 1.5, -1.9), Vector3(1.5, 0.8, -1.0), 66.0)
 	await _snap("wc", Vector3(4.6, 1.5, -3.4), Vector3(6.6, 0.7, -2.6), 66.0)
+	await _snap("sauna_ovelta", Vector3(2.85, 1.55, -2.95), Vector3(4.2, 0.6, -1.0), 72.0)
+	await _snap("kiuas_lahi", Vector3(2.35, 1.25, -1.45), Vector3(1.4, 0.55, -1.0), 50.0)
+	await _snap("lauteet", Vector3(1.8, 1.7, -2.2), Vector3(4.4, 0.6, -1.0), 62.0)
+	await _snap("suihku_lahi", Vector3(5.5, 1.5, -3.85), Vector3(6.9, 1.35, -4.35), 58.0)
+	await _snap("penkki", Vector3(3.4, 1.2, -3.8), Vector3(4.2, 0.4, -2.9), 55.0)
 	# Päällä olevat: TV, takan tuli ja likaiset astiat tiskipöydällä.
 	_int._tv_screen.visible = true
 	_int._takka_fire.visible = true
