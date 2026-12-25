@@ -185,7 +185,7 @@ func _hinnasto(r: Rect2) -> void:
 	draw_string(_fontti, r.position + Vector2(0, 30), "HINNASTO", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Color(1.0, 0.88, 0.5))
 	draw_line(r.position + Vector2(18, 37), r.position + Vector2(r.size.x - 18, 37), liitu, 1.5)
 	var y := 58.0
-	for v: Array in [["Tuoppi", "18"], ["Lonkero", "20"], ["Kahvi", "6"], ["Pulla", "5"], ["Lihis", "12"]]:
+	for v: Array in [["Tuoppi", "6,90"], ["Lonkero", "7,20"], ["Jallu", "6,50"], ["Kahvi", "3,50"], ["Munkki", "2,00"]]:
 		draw_string(_fontti, r.position + Vector2(13, y), v[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, liitu)
 		draw_string(_fontti, r.position + Vector2(0, y), v[1] + " mk", HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 13, 13, liitu)
 		y += 23

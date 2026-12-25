@@ -519,6 +519,9 @@ static func liitutaulu(otsikko: String, rivit: Array, koko := Vector2(0.8, 1.0),
 		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var h := S.teksti(n, rivit[i][1], Vector3(koko.x / 2.0 - 0.05, y, 0.02), int(mitta * 10.5), Color(1.0, 0.85, 0.5), "kasin")
 		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var lev := koko.x - 0.1  # rivi mahtuu taululle: tuote vasemmalle, hinta oikealle
+		S.sovita(h, lev * 0.34)
+		S.sovita(a, lev if String(rivit[i][1]).is_empty() else lev * 0.62)
 	return n
 
 
