@@ -465,11 +465,12 @@ func _near_dock() -> bool:
 	return _nearest_berth() >= 0
 
 
-## Lähin laituri (alle 6 m paikasta) tai -1.
+const LAITURI_R := 10.5  # N77: myös T-pään kyljessä (8,7 m) ja keula laiturissa (9,8 m) pääsee ylös
+## Lähin laituri (alle LAITURI_R paikasta) tai -1.
 func _nearest_berth() -> int:
 	var list: Array[Transform3D] = berths if not berths.is_empty() else [start]
 	var best := -1
-	var bd := 6.0
+	var bd := LAITURI_R
 	for i in list.size():
 		var d := Vector2(_pos.x - list[i].origin.x, _pos.z - list[i].origin.z).length()
 		if d < bd:
