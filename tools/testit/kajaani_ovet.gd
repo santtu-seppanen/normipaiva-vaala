@@ -159,6 +159,34 @@ func _ranta(b: CharacterBody3D) -> void:
 		_reitti(b, "laituri 1 %+.0f m" % du, k.platform_board, Vector3(e.x, y, e.z))
 
 
+## Linnansillan jalkakäytäviltä ei saa vihjettä sillan alla olevista kohteista (V-761).
+func _sillan_vihjeet() -> void:
+	var k: Node3D = main.kajaani
+	var vanha: Vector3 = k.walker.position
+	var alla := 0
+	var vaarat := {}
+	for t in range(2, int(k._ls_len) - 2):
+		for s: float in [-5.5, -4.0, 4.0, 5.5]:
+			var q: Vector3 = k._ls_pt(t, s, 0.15)
+			var osuu := false
+			for id: String in k.spots:
+				var sp: Array = k.spots[id]
+				osuu = osuu or (Vector2(q.x - sp[0].x, q.z - sp[0].z).length() < float(sp[2]) and q.y - sp[0].y > k.VIHJE_DY)
+			if not osuu:
+				continue
+			alla += 1
+			k.walker.position = q
+			k._walker_logic()
+			if k.spot != "":
+				vaarat[k.spot] = int(vaarat.get(k.spot, 0)) + 1
+	k.walker.position = vanha
+	if alla > 0 and vaarat.is_empty():
+		print("KO OK sillalta ei vihjeitä alempaa: %d kohtaa" % alla)
+	else:
+		vikoja += 1
+		print("TESTI VIKA sillan vihjeet: %d kohtaa, vihje alempaa %s" % [alla, vaarat])
+
+
 func run() -> void:
 	main.clock_min = 12.0 * 60.0
 	main._ensure_kajaani()
@@ -232,6 +260,7 @@ func run() -> void:
 		var piha := q + pois * 8.0
 		_reitti(b, "asemalaituri, luiska %+.0f m" % du, Vector3(piha.x, k.h(piha.x, piha.y), piha.y), Vector3(q.x, k.platform_board.y, q.y))
 	_ranta(b)
+	_sillan_vihjeet()
 	b.queue_free()
 	if shot_dir != "":
 		var cam := Camera3D.new()
