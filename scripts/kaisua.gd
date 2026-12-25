@@ -603,6 +603,9 @@ func _rain_tick(delta: float) -> void:
 		m.albedo_color = Color(0.78, 0.82, 0.88, 0.32)
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # aivan kameran edessä juova olisi paksu viiva: häivytetään
+		m.distance_fade_min_distance = 1.6
+		m.distance_fade_max_distance = 6.0
 		q.material = m
 		_rain.draw_pass_1 = q
 		add_child(_rain)

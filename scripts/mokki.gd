@@ -3405,6 +3405,8 @@ func _build_trees() -> void:
 		add_child(body)
 	var dart := DART_TREE
 	trees.append({"pos": Vector3(dart.x, h(dart.x, dart.z), dart.z), "h": 12.0, "sp": Forest.PINE})
+	var mt := MTIKKA_TREE  # mökkitikan taulun puu: sama metsän mänty paksun tyven päällä
+	trees.append({"pos": Vector3(mt.x, h(mt.x, mt.z), mt.z), "h": 11.0, "sp": Forest.PINE})
 	var hunt := HUNT_LOCAL + Vector3(0.6, 0, -0.4)
 	trees.append({"pos": Vector3(hunt.x, h(hunt.x, hunt.z), hunt.z), "h": 11.0, "sp": Forest.PINE})
 	var f := Forest.new()
