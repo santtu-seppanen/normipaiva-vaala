@@ -205,21 +205,26 @@ func _build_room() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = env
 	_stage.add_child(we)
-	# Aurinko tulee takaseinän takaa ja paistaa ikkunoista lattiaan ikkunaseinän eteen (z -5,1…-3,8), ei lautakunnan pöydälle.
-	# Salilla on nyt katto (varjolevy, Sali.kuori), joten aurinko näkyy vain ikkunoiden laikkuina: voimakkuus 0,4 (ennen 0,75
-	# koko saliin), ettei parketti pala laikuissa valkoiseksi.
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -150, 0)
-	sun.light_energy = 0.4
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 30.0
-	_stage.add_child(sun)
-	# Yleisvalo: kaksi näkymätöntä valoa kuten ennen; näkyvät valaisimet ovat alakaton upotetut loisteputkivalaisimet (Sali.kuori).
+	# Kattovalo: loisteputkivalaisimien yhteisvalo suoraan alas (auringon tilalla, joka olisi piirtänyt ikkunoista kirkkaat läikät
+	# parkettiin). Siitä tulevat varjot pöydän, tuolien ja hahmojen alle. Suoraan alas osoittava valo ei osu seiniin, joten listat,
+	# kyltit ja verhotanko eivät piirrä seiniin viiruja. Katto ja valaisimet eivät heitä varjoa (Sali.kuori).
+	var kattovalo := DirectionalLight3D.new()
+	kattovalo.rotation_degrees = Vector3(-90, 0, 0)
+	# OpenGL-piirto lisää varjostavan valon omalla kierroksellaan sRGB-arvoina, joten sama voimakkuus näkyy siinä paljon kirkkaampana
+	# (0,35 poltti parketin keltaiseksi): pienempi arvo antaa suunnilleen saman varjon kuin Vulkan.
+	kattovalo.light_energy = 0.1 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.35
+	kattovalo.light_color = Color(1.0, 0.97, 0.9)
+	kattovalo.shadow_enabled = true
+	kattovalo.shadow_blur = 2.0
+	kattovalo.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	kattovalo.directional_shadow_max_distance = 18.0
+	_stage.add_child(kattovalo)
+	# Yleisvalo: kaksi näkymätöntä valoa kuten ennen; näkyvät valaisimet ovat alakaton loisteputkivalaisimet (Sali.kuori).
 	for lp: Vector3 in [Vector3(-3.0, 3.0, -2.5), Vector3(2.5, 3.0, -2.5)]:
 		var ol := OmniLight3D.new()
 		ol.position = lp
 		ol.omni_range = 9.0
-		ol.light_energy = 0.9
+		ol.light_energy = 0.8
 		ol.light_color = Color(1.0, 0.95, 0.85)
 		_stage.add_child(ol)
 	Sali.kuori(_stage)
@@ -271,23 +276,24 @@ func _build_props() -> void:
 	e.laatikko(Vector3(0.17, 0.006, 0.1), Vector3(1.45, py + 0.021, 0.12), Color(0.2, 0.1, 0.42))     # tyyny
 	e.laatikko(Vector3(0.2, 0.008, 0.13), Vector3(1.45, py + 0.004, -0.04), Color(0.26, 0.28, 0.31), Vector3(0, 6, 0))  # kansi vieressä
 	e.laatikko(Vector3(0.14, 0.001, 0.07), Vector3(1.45, py + 0.0085, -0.04), Color(0.9, 0.88, 0.8), Vector3(0, 6, 0))
-	# Kynät, puheenjohtajan paperit ja mappi, kahvit sekä sinetöintitarvikkeet.
+	# Kynät, puheenjohtajan paperit ja mappi, kahvit sekä sinetöintitarvikkeet. Pöydän kansi on x -2,0…2,6 ja z -0,425…0,425: termos
+	# (säde 0,076, kahva z +0,093, nokka z -0,125) ja lautaset (säde 0,072) kokonaan sen päällä ja irti mapista (x -1,72…-1,38).
 	for k: Array in [[Vector3(0.22, 0, 0.2), 70.0, Color(0.1, 0.2, 0.55)], [Vector3(-0.72, 0, 0.14), 110.0, Color(0.7, 0.1, 0.1)], [Vector3(1.12, 0, 0.22), 95.0, Color(0.1, 0.1, 0.12)]]:
 		e.lierio(0.004, 0.004, 0.14, Vector3(k[0].x, py + 0.004, k[0].z), k[2], Vector3(90, k[1], 0), 6)
-	e.laatikko(Vector3(0.3, 0.055, 0.27), Vector3(-1.72, py + 0.0275, -0.1), Color(0.12, 0.12, 0.14), Vector3(0, 8, 0))        # mappi
-	e.laatikko(Vector3(0.3, 0.05, 0.004), Vector3(-1.72 + 0.019, py + 0.0275, -0.1 + 0.136), Color(0.9, 0.89, 0.84), Vector3(0, 8, 0))
+	e.laatikko(Vector3(0.3, 0.055, 0.27), Vector3(-1.55, py + 0.0275, -0.14), Color(0.12, 0.12, 0.14), Vector3(0, 8, 0))        # mappi
+	e.laatikko(Vector3(0.3, 0.05, 0.004), Vector3(-1.55 + 0.019, py + 0.0275, -0.14 + 0.136), Color(0.9, 0.89, 0.84), Vector3(0, 8, 0))
 	e.laatikko(Vector3(0.21, 0.004, 0.297), Vector3(-1.08, py + 0.002, 0.08), Color(0.97, 0.97, 0.94), Vector3(0, -5, 0))      # pöytäkirjalomake
 	for i in 9:
 		e.laatikko(Vector3(0.16, 0.001, 0.006), Vector3(-1.08 + 0.0022 * (i - 4), py + 0.0045, -0.03 + i * 0.026), Color(0.3, 0.3, 0.36), Vector3(0, -5, 0))
-	Sali.termos(e, Vector3(-2.05, py, 0.12))
-	Ravintola.kahvikuppi(e, Vector3(-1.42, py, 0.24), 200.0)
-	Ravintola.kahvikuppi(e, Vector3(-1.9, py, -0.2), 130.0, Color(0.96, 0.95, 0.92), false)
+	Sali.termos(e, Vector3(-1.86, py, 0.2))
+	Ravintola.kahvikuppi(e, Vector3(-1.45, py, 0.22), 200.0)
+	Ravintola.kahvikuppi(e, Vector3(-1.86, py, -0.12), 130.0, Color(0.96, 0.95, 0.92), false)
 	e.lierio(0.03, 0.03, 0.045, Vector3(2.1, py + 0.0225, -0.12), Color(0.9, 0.88, 0.8), Vector3.ZERO, 12)       # sinettinarun rulla
 	e.lierio(0.036, 0.036, 0.004, Vector3(2.1, py + 0.002, -0.12), Color(0.55, 0.4, 0.25), Vector3.ZERO, 12)
 	e.lierio(0.036, 0.036, 0.004, Vector3(2.1, py + 0.047, -0.12), Color(0.55, 0.4, 0.25), Vector3.ZERO, 12)
 	e.laatikko(Vector3(0.1, 0.014, 0.016), Vector3(2.22, py + 0.007, 0.02), Color(0.68, 0.08, 0.08), Vector3(0, 25, 0))  # sinettilakka
 	e.valmis(_stage, "PoydanTavarat")
-	S.aseta(_stage, S.lehtipino(4, 5), Vector3(-0.72, py, -0.2))
+	S.aseta(_stage, S.lehtipino(4, 5), Vector3(-0.78, py, -0.2))  # luettelon vasen reuna on x -0,57
 	S.aseta(_stage, Sali.poytalippu(), Vector3(2.4, py, 0.12))
 	_stamp_prop = Node3D.new()
 	_stamp_prop.position = Vector3(1.75, 0.79, 0.05)

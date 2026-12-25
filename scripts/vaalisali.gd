@@ -2,7 +2,7 @@ extends RefCounted
 ## Vaalan kunnantalon sali vaalihuoneena (vaalihuone_game.gd, docs/sisatilat.md): huoneen kuori ja vaalikalusteet. Pelin vakiot,
 ## pysähdyspaikat ja kyltit ovat pelin skriptissä; täällä on vain rakentajia. Sisäkuvaa Vaalan kunnantalosta ei löytynyt, joten sali on
 ## 1960–80-luvun virastotalon kokoushuone yleisesti: mosaiikkiparketti, maalattu lasikuitutapetti ja lakattu mäntypaneeli, alakatto
-## reikälevyistä ja upotetuista loisteputkivalaisimista, isot ikkunat tuuletusikkunoineen, matalat patterit ja verhot.
+## reikälevyistä ja loisteputkivalaisimista, isot ikkunat tuuletusikkunoineen, matalat patterit ja verhot.
 ## Esikuvat (Wikimedia Commons, Category:Polling stations in Finland, haettu 25.12.2026; kuvat scratchpadin lahteet-kansiossa):
 ## - "Municipal elections 1968 (JOKAÖN3A E03-5).tif": lautakunta pitkän liinoitetun pöydän takana, leimasin ja leimasintyyny pöydällä,
 ##   seinässä paneeli ja lista.
@@ -110,23 +110,21 @@ static func seina(p: Node3D, a: Vector2, b: Vector2, h: float, mat: ShaderMateri
 static func kuori(p: Node3D) -> void:
 	var lattia := ShaderMaterial.new()
 	lattia.shader = LATTIA
-	lattia.set_shader_parameter("v1", Color(0.78, 0.58, 0.33))
-	lattia.set_shader_parameter("v2", Color(0.66, 0.46, 0.25))
+	lattia.set_shader_parameter("v1", Color(0.68, 0.5, 0.3))
+	lattia.set_shader_parameter("v2", Color(0.57, 0.4, 0.23))
 	lattia.set_shader_parameter("koko", 0.16)
 	S.pinta(p, Vector3(13.0, 0.1, 9.0), Vector3(-0.3, -0.05, -1.7), lattia)
 	# Alakatto: 60 cm:n reikälevyt, jako alkaa vasemmasta takanurkasta, joten valaisimet (1,2 x 0,6) osuvat ruutuihin.
 	var katto := R.levy_mat(Color(0.9, 0.89, 0.84), Color(0.28, 0.27, 0.25))
 	katto.set_shader_parameter("ofs", Vector3(-0.3 - XV, 0.0, -1.7 - ZT))
-	S.laatikko(p, Vector3(13.0, 0.1, 9.0), Vector3(-0.3, H + 0.05, -1.7), katto)
+	S.laatikko(p, Vector3(13.0, 0.1, 9.0), Vector3(-0.3, H + 0.05, -1.7), katto).cast_shadow = EI_VARJOA  # kattovalo tulee läpi
+	# Sileä otsalevy katon etureunassa: pelin kamera (z = 4,3) näkisi muuten katon päädyn reiät ja sen yli pihan latvat.
+	S.laatikko(p, Vector3(16.0, 1.6, 0.02), Vector3(-0.3, H + 0.8, ZE + 0.012), B.mat(Color(0.86, 0.84, 0.78))).cast_shadow = EI_VARJOA
 	for lx: float in [-4.8, -1.8, 1.2, 4.2]:
-		for lz: float in [-4.4, -2.0, 0.4, 2.2]:
+		for lz: float in [-4.4, -2.0, 0.4]:  # ei etummaista riviä: se olisi pelin kameran edessä laattana
 			var v := R.kattovalaisin(1.2, 0.6)
 			v.position = Vector3(lx, H, lz)
 			p.add_child(v)
-	# Vesikatto: näkymätön varjolevy, jonka räystäs päättyy takaseinään. Aurinko tulee takaseinän takaa ja pääsee sisään vain ikkunoista
-	# (läiskät lattiassa z -5,1…-3,8, lautakunnan pöytä on z = 0:ssa), ei käytävän yli eikä seinän ja katon saumasta.
-	var vesikatto := S.laatikko(p, Vector3(20.0, 0.05, 10.2), Vector3(-2.0, H + 0.2, -1.1), B.mat(Color.WHITE))
-	vesikatto.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	var sm := seinamat(0.0)
 	var aukot := []
 	for wx: float in IKKUNAT:
@@ -288,7 +286,6 @@ static func ovi(p: Node3D) -> void:
 
 
 ## Käytävän pätkä oven takana (äänestäjät tulevat sieltä): linoleumi, vaaleanvihreät seinät, katto, plafondi ja naulakot takkeineen.
-## Katto pitää myös auringon poissa oviaukosta.
 static func kaytava(p: Node3D) -> void:
 	var x0 := KAYTAVA_X
 	var x1 := XV - T
@@ -655,7 +652,7 @@ static func lautakunnan_poyta() -> Node3D:
 			S.puu(n, Vector3(0.06, 0.725, 0.06), Vector3(sx, 0.3625, sz), PUU.darkened(0.2))
 		S.puu(n, Vector3(0.025, 0.08, 0.58), Vector3(sx, 0.685, 0), PUU.darkened(0.12))
 	S.puu(n, Vector3(4.34, 0.08, 0.025), Vector3(0, 0.685, 0.32), PUU.darkened(0.12))
-	var verka := K.kangas(VERKA, 0, VERKA.lightened(0.12), VERKA.darkened(0.2), 0.05)
+	var verka := K.kangas(VERKA, 0, VERKA.lightened(0.05), VERKA.darkened(0.1), 0.05)
 	S.laatikko(n, Vector3(lev + 0.03, 0.012, syv + 0.03), Vector3(0, 0.781, 0), verka).name = "Verka"
 	n.add_child(helma(Vector2(lev + 0.03, syv + 0.03), 0.787, 0.2, verka))
 	n.set_meta("pinta_y", 0.787)
