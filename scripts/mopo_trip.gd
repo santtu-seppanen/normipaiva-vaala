@@ -68,6 +68,9 @@ var raja_kielto := Callable()
 signal maailma_vaihtui(alue: String)
 const RAJA_JAAHDYTYS := 5.0
 const SAAPUMINEN_VAALA_M := 70.0  # Vaalaan saavutaan päätielle näin monta metriä ennen lavan risteystä
+## Paluuviivan puolipituus: vain Vuolijoentien kohdalla. Pidempi viiva (260 m) leikkasi lavan metsän ja Rimpitien talot:
+## jalan näkymätön seinä, mopolla matka Neittävälle keskeltä metsää (V-695). Viivan kiertänyt pysähtyy tiellä: _paluu_takana.
+const PALUU_HALF := 25.0
 const PALUU_VAALA_M := 110.0      # paluun laukaisuviiva lavan risteyksen länsipuolella
 const SAAPUMINEN_NEITTAVA := Vector2(-48.0, -430.0)  # Neittäväntie 30 m rajan B länsipuolella (Keisarintien risteyksen itäpuolella)
 var _raja_t := 0.0
@@ -342,7 +345,7 @@ func _raja_line() -> Array:
 	var i := _vaala_before_j(PALUU_VAALA_M)
 	var p: Vector3 = _vaala.road_pos(i)
 	var d: Vector3 = _vaala.road_pos(i - 1) - _vaala.road_pos(i + 1)
-	return [Vector2(p.x, p.z), Vector2(d.x, d.z).normalized(), 260.0]
+	return [Vector2(p.x, p.z), Vector2(d.x, d.z).normalized(), PALUU_HALF]
 
 
 ## Rajaviivan keskipiste aktiivisessa kartassa (kartat: paluun merkki).
@@ -379,6 +382,13 @@ func _b_takana(p: Vector3) -> bool:
 	return _b_polku_i >= 0 and int(ni[0]) >= _b_polku_i and float(ni[1]) < Vaala.RAJA_B_TIE_M
 
 
+## Vaalan kartassa Vuolijoentiellä paluuviivan takana (Neittävän suunnassa): tielle metsän kautta tulo on rajan ylitys
+## kuten viivalla, mutta metsä tien ja lavan välissä ja Rimpitien talot ovat Vaalaa.
+func _paluu_takana(p: Vector3) -> bool:
+	var ni: Array = _vaala.nearest(p)
+	return int(ni[0]) >= 0 and int(ni[0]) <= _vaala_before_j(PALUU_VAALA_M) and float(ni[1]) < Vaala.RAJA_B_TIE_M
+
+
 ## Suunnattu ylitys: edellisellä ruudulla viivan sisäpuolella, nyt ulkopuolella ja viivan pituuden sisällä. Mopolla
 ## raja-signaali (kerran, jäähdytys), jalan tai autolla takaisin edelliseen paikkaan.
 func _raja_check(pos: Vector3, delta: float) -> bool:
@@ -399,6 +409,8 @@ func _raja_check(pos: Vector3, delta: float) -> bool:
 			break
 	if not over and alue == "neittava" and on_foot == null:
 		over = _b_takana(pos) and not _b_takana(prev)  # V-57: päätielle B:n taakse polkua tai metsän kautta
+	if not over and alue == "vaala":
+		over = _paluu_takana(pos) and not _paluu_takana(prev)
 	if not over:
 		return false
 	var kielto: String = raja_kielto.call() if on_foot == null and raja_kielto.is_valid() else ""
