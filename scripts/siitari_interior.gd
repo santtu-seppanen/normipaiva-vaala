@@ -101,6 +101,7 @@ var _enter_frame := -1
 
 var _bartender: Node3D
 var pajatso: Node3D  # kone, jonka lapseksi pajatso_game.gd lisätään (main.gd)
+var hedelmapeli: Node3D  # Potti, jonka lapseksi hedelmapeli_game.gd lisätään (main.gd)
 var _sinikka: Node3D
 var _seurue: Array[Node3D] = []
 var _singer: Node3D
@@ -630,7 +631,8 @@ func _build_bar() -> void:
 	pajatso = Baaripelit.pajatso(self)
 	Kyltit.skaalaa(pajatso.get_node("Kyltti"), 0.78)
 	pajatso.position = Vector3(6.6, 0, -SISA.y)  # selkä seinässä, etupuoli saliin
-	_build_hedelmapeli(Vector3(1.4, 0, -5.0))
+	hedelmapeli = Baaripelit.hedelmapeli(self)
+	hedelmapeli.position = Vector3(1.4, 0, -SISA.y)
 	_build_jukeboksi(Vector3(4.6, 0, -5.0))
 
 
@@ -762,43 +764,6 @@ func _build_tv() -> void:
 	B.mesh(self, B.boxm(Vector3(0.03, 0.08, 0.08)), Vector3(HALF.x - 0.015, TV_POS.y - 1.02, TV_POS.z + 0.3), Color(0.92, 0.91, 0.86))
 	B.mesh(self, B.cyl(0.02, 0.02, 0.03, 12), Vector3(HALF.x - 0.04, TV_POS.y - 1.02, TV_POS.z + 0.3), Color(0.1, 0.1, 0.1), Vector3(0, 0, 90))
 	B.mesh(self, B.boxm(Vector3(0.02, 0.08, 0.56)), Vector3(HALF.x - 0.012, TV_POS.y - 0.3, TV_POS.z), steel.darkened(0.2))  # hyllyn seinäkisko
-
-
-## Hedelmäpeli takaseinällä baaritiskin päädyssä: musta kaappi punaisin kyljin, valaistu yläpaneeli, kolme
-## rullaa voittolinjoineen, nappirivi ja kolikkotarjotin (minipeli hedelmapeli_game.gd).
-func _build_hedelmapeli(at: Vector3) -> void:
-	var front := at.z + 0.3
-	B.solid(self, Vector3(0.75, 1.55, 0.6), at + Vector3(0, 0.775, 0), Color(0.06, 0.06, 0.08))
-	for sx in [-0.39, 0.39]:
-		B.mesh(self, B.boxm(Vector3(0.04, 1.6, 0.62)), at + Vector3(sx, 0.8, 0), Color(0.75, 0.1, 0.1))
-	var top := B.mesh(self, B.boxm(Vector3(0.72, 0.32, 0.5)), at + Vector3(0, 1.72, -0.04), Color(1.0, 0.5, 0.15))
-	top.material_override = B.unshaded(Color(1.0, 0.55, 0.2))
-	var hs := B.sign_plate(self, "HEDELMÄPELI", Color(0.6, 0.05, 0.15), Color(1.0, 0.92, 0.3), 0.12,
-			34, Color(0.95, 0.8, 0.3), "cooper", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0})
-	hs.position = Vector3(at.x, 1.74, front - 0.05)
-	# Rullaikkuna: kromikehys ja kolme valkoista rullaa, punainen voittolinja.
-	B.mesh(self, B.boxm(Vector3(0.6, 0.3, 0.02)), Vector3(at.x, 1.28, front + 0.005), Color(0.75, 0.76, 0.8))
-	for k in 3:
-		var reel := B.mesh(self, B.boxm(Vector3(0.16, 0.24, 0.02)), Vector3(at.x - 0.19 + k * 0.19, 1.28, front + 0.012), Color(0.97, 0.96, 0.92))
-		reel.material_override = B.unshaded(Color(0.95, 0.94, 0.9))
-		B.mesh(self, B.sphere(0.03, 8), Vector3(at.x - 0.19 + k * 0.19, 1.28, front + 0.02), [Color(0.9, 0.1, 0.1), Color(1.0, 0.85, 0.1),
-			Color(0.5, 0.15, 0.55)][k])
-	B.mesh(self, B.boxm(Vector3(0.6, 0.012, 0.01)), Vector3(at.x, 1.28, front + 0.03), Color(0.95, 0.15, 0.1))
-	# Voittotaulukko rullien yllä ja nappihylly alla.
-	var pt := B.mesh(self, B.boxm(Vector3(0.6, 0.16, 0.02)), Vector3(at.x, 1.5, front + 0.005), Color(0.08, 0.1, 0.3))
-	pt.material_override = B.unshaded(Color(0.12, 0.15, 0.4))
-	B.mesh(self, B.boxm(Vector3(0.72, 0.05, 0.2)), Vector3(at.x, 1.02, front + 0.08), Color(0.2, 0.2, 0.22))
-	for k in 5:
-		var bcol: Color = [Color(0.95, 0.95, 0.9), Color(0.95, 0.95, 0.9), Color(0.95, 0.95, 0.9), Color(0.95, 0.8, 0.2), Color(0.25, 0.8, 0.3)][k]
-		var b := B.mesh(self, B.sphere(0.025, 8), Vector3(at.x - 0.26 + k * 0.13, 1.055, front + 0.1), bcol)
-		b.material_override = B.unshaded(bcol)
-	B.mesh(self, B.boxm(Vector3(0.4, 0.08, 0.14)), Vector3(at.x, 0.3, front + 0.05), Color(0.7, 0.72, 0.76))
-	var glow := OmniLight3D.new()
-	glow.position = Vector3(at.x, 1.6, front + 0.5)
-	glow.omni_range = 2.2
-	glow.light_energy = 0.6
-	glow.light_color = Color(1.0, 0.55, 0.35)
-	add_child(glow)
 
 
 ## Karaokelava: mattopintainen koroke, mikkiteline (laulaja sen -X-puolella), ruutu seinällä sanoille, valokisko ja PA-kaiuttimet.
@@ -1003,6 +968,7 @@ func _build_people() -> void:
 	var hl := Looks.HEDELMA_PELAAJAT
 	for i in hl.size():
 		var c := Looks.make(self, hl[i])
+		c.set_meta("nimi", ["Elsa", "Elsan mies"][i])  # huutelijana peleissä (main.gd _baarikoneella)
 		_add_bubble(c)
 		var body := StaticBody3D.new()
 		body.add_child(B.capsule_shape(0.3, 1.8))
