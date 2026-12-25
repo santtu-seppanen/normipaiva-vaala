@@ -152,7 +152,12 @@ func _rakenna(k: Node3D) -> void:
 	var vp := m + out * 3.0 - sivu * 1.2
 	var va := Looks.make(root, VALITTAJA_LOOK)
 	va.name = "Valittaja"
-	va.position = Vector3(vp.x, k.h(vp.x, vp.y), vp.y)
+	# Maa viettää kenkien välillä: korkeus ylimmästä kohdasta kenkien alta, muuten toinen kenkä painuu maahan (V-619).
+	var vy := -INF
+	for dx: float in [-0.16, 0.0, 0.16]:
+		for dz: float in [-0.16, 0.0, 0.16]:
+			vy = maxf(vy, k.h(vp.x + dx, vp.y + dz))
+	va.position = Vector3(vp.x, vy, vp.y)
 	va.rotation.y = atan2(-(out.x + sivu.x * 0.4), -(out.y + sivu.y * 0.4))  # malli katsoo -Z:aan: kasvot kadulle
 	va.play("Idle", 0.0)
 	_k["valittaja"] = va
