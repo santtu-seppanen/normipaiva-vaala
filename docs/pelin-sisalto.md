@@ -865,8 +865,11 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   (nälkä laskee, moraalia ja mainetta arvosanan mukaan, kello +1 h, ei rahaa). Virren sanoja ei näytetä; sävelmä on
   vanha ruotsalainen (1697) ja urut ja laulu syntetisoidaan. Esikuva: Suvivirsi (virsi 571 vuoden 1986 virsikirjassa)
   lauletaan koulujen kevätjuhlissa, tavallisesti kolme ensimmäistä säkeistöä. Keksittyä: että Vaalan koulun kevätjuhla
-  pidettiin kirkossa, juhlan toistuminen joka lauantai (pelin viikko, kuten juhannus), kanttori, opettaja, kuoro ja
-  koko kirkkosalin sisustus (sisäkuvaa ei ollut: vain ulkoa tiedetty pulpettikatto ja kattoikkunanauha ovat oikeat).
+  pidettiin kirkossa, juhlan toistuminen joka lauantai (pelin viikko, kuten juhannus), kanttori, opettaja ja kuoro.
+  Kirkkosali (`kirkkosali.gd`) on Muhoksen seurakunnan sivun sisäkuvan mukainen: valkoiset tiiliseinät, vasemmalle
+  nouseva paneelikatto ristikoineen, kattoikkunanauha, matala sivukäytävä pylväineen, tumma laatta, punainen matto,
+  teräsrunkoiset mäntypenkit, liimapuuristi ja pallokynttelikkö. Salin koko, alttarikoroke, kaide, saarnatuoli,
+  virsitaulu ja urkujen paikka ovat pelin omat.
 - **Sulkuvahdin apulaisena Tervakanavalla** (#111 idea 12, `sulku_game.gd`, `main.gd _start_sulku`): Kajaanissa
   Kalkkisillantien TERVAKANAVA-kyltiltä klo 12–16, kerran päivässä (kyltin alla lappu TERVANSOUTUNÄYTÖS KLO 12–16).
   Kesän tervansoutunäytöksessä Santtu on sulkuvahdin apulainen ja suluttaa kaksi tervavenettä Ämmäkosken sulusta: ensin
@@ -2240,7 +2243,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   `retki_paltaniemi.gd`). Kirkon sisällä on penkkirivit, alttari, saarnastuoli ja takaseinällä kolme maalausta; suntio kertoo kirkosta (sanotaan: seinät maalattu 1700-luvulla).
   Maalauksille E avaa minipelin `kuvakirkko_game.gd`: taivas ja maa, arkki ja puutarha -maalauksissa on kuusi piilokuvaa (tähti, kala, kissa, lintu, avain, etana). Hiirellä
   (suurennuslasi) klikataan löydetty, alareunan lokerikko ja laskuri n/6 näyttävät tilan, huti värähdyttää ja 20 s ilman löytöä kimaltaa lähin. Löydöt säilyvät käyntien välillä
-  (Esc kesken); kaikki kuusi: maine +2 (kerran). Näkyy päiväkirjassa. Kirkon 3D-seinämaalaukset piirretään samalla koodilla kuin minipeli (SubViewport-tekstuuri, `painting_viewport`); suntion kupla on maailmassa vasemmalla (ei maalauksen päällä). Maalaukset ovat tyyliteltyjä, eivät kopioita kirkon maalauksista. Tila `kuvakirkko_legenda.gd`. Testi `--scene=kuvakirkko`.
+  (Esc kesken); kaikki kuusi: maine +2 (kerran). Näkyy päiväkirjassa. Maalaukset ovat samat kuvat seinällä ja minipelissä (`assets/paltaniemi/`, tekee `tools/kuvakirkko_maalaukset.py`; piilokuvat ovat osa kuvaa, joten kuvat tehdään uudelleen, jos `FRAMES` tai `ITEMS` muuttuu). Sali (`kirkkosali.gd`) on kirkon sisäkuvien mukainen: valkoiset hirret, okranvärinen lista, roiskemaalattu seinän alaosa, kaari-ikkunat, siniharmaat penkit, alttari kaiteineen, köynnösobeliskit ja sinivihreä saarnastuoli; suntion kupla on maailmassa vasemmalla (ei maalauksen päällä). Maalaukset ovat tyyliteltyjä, eivät kopioita kirkon maalauksista. Tila `kuvakirkko_legenda.gd`. Testi `--scene=kuvakirkko`.
 - **Retki: Kuhmon karhukätkö (#250 P12, tarkistettava):** taksilla Kuhmoon (valinta "Kuhmon karhukätköön", 45 mk, 90 min, `retki_kuhmo.gd`). Puinen kätkö, penkki, infokyltti ja opas puhekuplineen
   (paikka ja aikataulut "sanotaan"). Ikkunasta alkaa minipeli `karhu_game.gd`: hämärä niitty, odotus, karhu kävelee tai nousee pystyyn; etsin hiirellä, kuva klikkauksella/Välilyönnillä,
   kuusi ruutua. Karhu keskellä, iso ja pystyssä = paras kuva. Humala (`tilat` humala) heiluttaa etsintä. Hyvä kuva (60+/100): mielihyvä +6 ja maine +1 kerran (`karhut_legenda.gd`),

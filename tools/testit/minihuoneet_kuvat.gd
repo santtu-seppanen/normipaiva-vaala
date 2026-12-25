@@ -95,7 +95,25 @@ const HUONEET := {
 	"kuisti_vaara": ["kolmio_kohtaus", [[Vector3(0.1, 1.6, 2.7), Vector3(0.0, 1.55, 0.0), true]], ["vaara", 2, 0, 0, 1.0]],
 	"kuisti_vaara1": ["kolmio_kohtaus", [], ["vaara", 1, 0, 1, 1.0]],
 	"kuisti_vaara2": ["kolmio_kohtaus", [], ["vaara", 1, 0, 2, 1.0]],
-	"suvivirsi": ["suvivirsi_game", []],
+	# Vaalan kirkon sali (suvivirsi_game.gd: oma 3D-maailma SubViewportissa, kamerat _lavastus():ssa pelin kameralla ilman mittareita). Sali
+	# x ±6, z ±9, alttari z -8,3: 0 sali takaa, 1 alttariseinä, 2 urut, 3 saarnatuoli, kuoro ja virsitaulu, 4 penkit viistosta, 5 vasen sivu
+	# ja ikkunanauha, 6 oikea seinä, 7 katto, 8 takaseinä, 9 kaide ja lattia, 10 tyhjä penkki läheltä, 11 alttaripöytä läheltä,
+	# 12 soittopöytä, 13 penkit ylhäältä, 14 seurakunta takaa läheltä.
+	"suvivirsi": ["suvivirsi_game", [[Vector3(0.0, 2.6, 8.2), Vector3(0.0, 2.1, -9.0)], [Vector3(0.3, 1.8, -3.9), Vector3(0.1, 1.75, -9.0)],
+		[Vector3(1.9, 1.8, -4.0), Vector3(4.1, 1.75, -8.4)], [Vector3(-1.2, 1.7, -3.2), Vector3(-3.9, 1.35, -8.6)], [Vector3(0.0, 1.7, 2.8), Vector3(-3.6, 0.45, -1.0)],
+		[Vector3(3.4, 1.8, 1.6), Vector3(-6.0, 3.1, -3.4)], [Vector3(-3.4, 2.0, 1.6), Vector3(6.0, 2.4, -3.2)], [Vector3(0.0, 1.5, 4.4), Vector3(0.0, 5.7, -3.2)],
+		[Vector3(-1.5, 2.2, -4.0), Vector3(0.8, 1.9, 9.0)], [Vector3(0.0, 1.5, -3.4), Vector3(0.0, 0.3, -6.9)], [Vector3(0.1, 1.15, 2.1), Vector3(2.2, 0.45, 0.8)],
+		[Vector3(0.9, 1.75, -6.9), Vector3(0.0, 1.25, -8.35)], [Vector3(2.7, 1.55, -6.3), Vector3(4.1, 1.0, -7.5)], [Vector3(0.2, 4.2, 1.2), Vector3(-1.6, 0.3, -2.2)],
+		[Vector3(2.4, 1.25, 1.75), Vector3(3.0, 0.75, -0.6)]]],
+	# Paltaniemen kuvakirkko (retki_paltaniemi.gd), rakennetaan _paltaniemi():ssa: ensin pelin kamera kuudessa kävelypaikassa (peli_<paikka>),
+	# sitten 0 yleiskuva ovelta, 1 alttari, 2–4 maalaukset, 5 saarnastuoli, 6 penkki päädystä, 7 penkit käytävältä, 8 vasen ja 9 oikea
+	# sivuseinä, 10 kuoriaita, 11 ikkuna, 12 ylhäältä, 13 lattia ja matto, 14 penkin hylly takaa.
+	"paltaniemi": ["retki_paltaniemi", [[Vector3(2.6, 3.4, 6.4), Vector3(-0.6, 1.0, -4.5)], [Vector3(0.0, 1.7, -2.2), Vector3(0.0, 1.35, -5.9)],
+		[Vector3(-4.6, 3.2, -2.6), Vector3(-4.6, 2.35, -5.7)], [Vector3(0.0, 3.2, -2.4), Vector3(0.0, 2.35, -5.7)], [Vector3(4.6, 3.2, -2.6), Vector3(4.6, 2.35, -5.7)],
+		[Vector3(4.6, 2.2, -0.9), Vector3(7.2, 1.7, -2.9)], [Vector3(-1.0, 1.3, 2.6), Vector3(-3.0, 0.55, 1.9)], [Vector3(0.0, 1.4, 5.0), Vector3(0.0, 0.7, -3.0)],
+		[Vector3(1.0, 3.2, 1.6), Vector3(-8.0, 1.9, -0.6)], [Vector3(-1.0, 3.2, 1.6), Vector3(8.0, 1.9, 0.2)], [Vector3(-0.6, 1.9, -1.8), Vector3(-1.7, 1.4, -4.3)],
+		[Vector3(-5.6, 2.2, -3.4), Vector3(-6.6, 2.2, -5.9)], [Vector3(0.0, 13.0, 2.0), Vector3(0.0, 0.0, -0.4)], [Vector3(0.4, 1.7, 3.6), Vector3(0.0, 0.0, 1.0)],
+		[Vector3(3.2, 1.5, 4.0), Vector3(3.6, 0.7, 2.1)]]],
 	"kirjastoauto": ["kirjastoauto_game", []],
 	"kipina": ["kipina_game", []],
 	# Naisen olohuone (rasvanappi_hall.gd _build_living) ja sitä käyttävät pelit sekä makasiinin takahuone (sama skripti, ei saa muuttua):
@@ -181,6 +199,9 @@ func _aja(vain: PackedStringArray) -> void:
 		if id.begins_with("olohuone") or id == "makasiini":
 			await _olohuone(id)
 			continue
+		if id == "paltaniemi":
+			await _paltaniemi(id)
+			continue
 		var t0 := Time.get_ticks_msec()
 		var g: Node = load("res://scripts/%s.gd" % HUONEET[id][0]).new()
 		add_child(g)
@@ -206,7 +227,9 @@ func _aja(vain: PackedStringArray) -> void:
 		# Peli, joka on itse CanvasLayer ja piirtää huoneen omaan SubViewportiinsa (own_world_3d, esim. sotku_game.gd): lisäkamera
 		# pelin omaan 3D-maailmaan (_stage); pelin oma taso jää näkyviin (siinä on SubViewport), mittarit piiloon.
 		var lava: Node3D = g if g is Node3D else (g.get("_stage") as Node3D)
-		if lava != null and not kamerat.is_empty():
+		if id == "suvivirsi":  # pelin omalla kameralla (sama kuvakulma ja valotus kuin pelissä)
+			await _lavastus(id, g, kamerat)
+		elif lava != null and not kamerat.is_empty():
 			g.process_mode = Node.PROCESS_MODE_DISABLED
 			for l: Node in g.find_children("*", "CanvasLayer", true, false):
 				(l as CanvasLayer).visible = false
@@ -288,6 +311,65 @@ func _kolmio(id: String) -> void:
 			print("kuva ", id, "_", k)
 		cam.queue_free()
 	ui.queue_free()
+	for i in 3:
+		await get_tree().process_frame
+
+
+## Vaalan kirkon sali: lavastus on pelin SubViewportissa omassa maailmassaan, joten lisäkuvat otetaan pelin omalla kameralla (cam())
+## mittarit piilotettuina. Kuvat <id>_peli_ilman.png ja <id>_<n>.png.
+func _lavastus(id: String, g: Node, kamerat: Array) -> void:
+	g.set_hud(false)
+	g.set_process(false)
+	for k in range(-1, kamerat.size()):
+		if k >= 0:
+			(g.cam() as Camera3D).look_at_from_position(kamerat[k][0], kamerat[k][1])
+		for i in 3:
+			await get_tree().process_frame
+		var nimi := "%s_%s" % [id, "peli_ilman" if k < 0 else str(k)]
+		await Ruutu.kuva(self, "%s/%s.png" % [_out, nimi])
+		print("kuva ", nimi)
+
+
+## Paltaniemen kuvakirkko (retkikohde): sama paikka kuin pelissä (main.gd RETKI_INT_POS), sisään enter():illä. Pelin kamera seuraa
+## kävelijää, joten pelikuvat otetaan kuudesta kävelypaikasta; lisäkamerat huoneen omissa mitoissa ilman kävelijää.
+func _paltaniemi(id: String) -> void:
+	var t0 := Time.get_ticks_msec()
+	var g: Node3D = load("res://scripts/%s.gd" % HUONEET[id][0]).new()
+	g.position = Vector3(0, 0, -8000)
+	add_child(g)
+	g.enter()
+	var ms := Time.get_ticks_msec() - t0
+	var luvut := [0, 0, 0]
+	_laske(g, luvut)
+	print("HUONE %s: %d ms, solmuja %d, meshejä %d, valoja %d" % [id, ms, luvut[0], luvut[1], luvut[2]])
+	for i in 12:
+		await get_tree().process_frame
+	for paikka: Array in [["ovi", g.walker.position], ["maalaukset", g.spots.maalaukset[0]], ["suntio", g.spots.suntio[0] + Vector3(0.6, 0, 0.3)],
+			["puutarha", Vector3(4.6, 0, -3.2)], ["kaytava", Vector3(0, 0, 1.1)], ["takana", Vector3(-3.0, 0, 3.6)]]:
+		g.walker.position = paikka[1]
+		for i in 4:
+			await get_tree().process_frame
+		await Ruutu.kuva(self, "%s/%s_peli_%s.png" % [_out, id, paikka[0]])
+		print("kuva ", id, "_peli_", paikka[0])
+		if _lapi:
+			print("LAPIMENOT %s (kävelijä, %s): %d läpimenoa" % [id, paikka[0], Asento.solids(g.walker._body, self, 2.0)])
+	if _lapi:
+		print("LAPIMENOT %s (suntio): %d läpimenoa" % [id, Asento.solids(g._verger, self, 2.0)])
+	g.walker.visible = false
+	g.process_mode = Node.PROCESS_MODE_DISABLED
+	var cam := Camera3D.new()
+	cam.fov = 60.0
+	g.add_child(cam)
+	var kamerat: Array = HUONEET[id][1]
+	for k in kamerat.size():
+		var mista: Vector3 = kamerat[k][0]
+		cam.transform = Transform3D(Basis.looking_at(kamerat[k][1] - mista, Vector3.UP), mista)
+		cam.make_current()
+		for i in 2:
+			await get_tree().process_frame
+		await Ruutu.kuva(self, "%s/%s_%d.png" % [_out, id, k])
+		print("kuva ", id, "_", k)
+	g.queue_free()
 	for i in 3:
 		await get_tree().process_frame
 
