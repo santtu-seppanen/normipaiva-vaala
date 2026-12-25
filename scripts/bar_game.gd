@@ -3,6 +3,7 @@ extends Node3D
 ## kättä omalle puolelle, Tero vääntää vastaan kasvavin aalloin. Liian hätäinen räpellys ja väärä nappi
 ## eivät auta. Voittaja on se, jonka puolelle käsi kaatuu (tai joka johtaa ajan loppuessa).
 ## Häviäjä tarjoaa kierroksen. finished(won) lopuksi; kutsuja poistaa solmun.
+## Huone on nurkka Pitkästä Tanelista: osat, esikuvat ja lähteet ovat tiedostossa vaantobaari.gd (docs/sisatilat.md).
 
 signal finished(won: bool)
 
@@ -17,6 +18,11 @@ const Riemu := preload("res://scripts/riemu.gd")
 const Roiskeet := preload("res://scripts/roiskeet.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
+const K := preload("res://scripts/kalusteet.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Ravintola := preload("res://scripts/ravintola.gd")
+const Baaripelit := preload("res://scripts/baaripelit.gd")
+const Vaantobaari := preload("res://scripts/vaantobaari.gd")
 
 const TIME := 20.0  # s
 const PUSH := 0.07  # oikea painallus oikeaan tahtiin
@@ -398,92 +404,32 @@ func kansi() -> AABB:
 	return AABB(Vector3(-POYTA.x / 2.0, TABLE_Y - 0.03, -POYTA.y / 2.0), Vector3(POYTA.x, 0.06, POYTA.y))
 
 
-## Kajaanilainen kulmabaari iltavalossa: puupaneeli ja punainen tapetti, tiski, pullohylly peilin edessä, vääntöpöytä
-## vihreän lampun alla ja kolme katsojaa.
+## Nurkka Pitkästä Tanelista iltavalossa (osat ja lähteet: vaantobaari.gd): ruskeat lautaseinät ja tumma paneelikatto, tiski hanoineen
+## ja pullohylly peilin edessä, seinäpenkki ja vinoruutuikkuna, katuikkunat, pelikoneet, vääntöpöytä vihreän lampun alla ja kolme
+## katsojaa. Pelin kamerassa näkyvät vasen seinä ja takaseinän vasen puoli; oviseinä ja katuikkunat jäävät kameran taakse.
 func _build_room() -> void:
 	var wood := Color(0.38, 0.23, 0.12)
 	var h := Node3D.new()  # paikallaan pysyvä sisustus: yhdistetään lopuksi
 	add_child(h)
-	for k in 27:  # lattialankut
-		B.mesh(h, B.boxm(Vector3(0.292, 0.1, 8.0)), Vector3(-3.9 + k * 0.3, -0.05, 0), Color(0.27, 0.18, 0.11).lightened(0.03 * (k * 7 % 4)))
-	# Myös kameran takana on seinä: ilman sitä ulkomaailman aurinko paistoi sisään ja piirsi takaseinään kovan viivan.
-	for s: Array in [[Vector3(8, 3, 0.2), Vector3(0, 1.5, -3.5)], [Vector3(8, 3, 0.2), Vector3(0, 1.5, 3.5)], [Vector3(0.2, 3, 8), Vector3(-3.5, 1.5, 0)], [Vector3(0.2, 3, 8), Vector3(3.5, 1.5, 0)]]:
-		B.mesh(h, B.boxm(s[0]), s[1], Color(0.42, 0.16, 0.12))
-	B.mesh(h, B.boxm(Vector3(8, 0.2, 8)), Vector3(0, 3.0, 0), Color(0.16, 0.12, 0.09))
-	for k in 4:
-		B.mesh(h, B.boxm(Vector3(7.0, 0.16, 0.14)), Vector3(0, 2.84, -2.7 + k * 1.6), wood.darkened(0.35))
-	for k in 36:  # paneeli rintakorkeuteen, tapetin raidat ja listat
-		var v := wood.lightened(0.03 * (k * 5 % 3))
-		var u := -3.4 + k * 0.194
-		B.mesh(h, B.boxm(Vector3(0.186, 1.05, 0.03)), Vector3(u, 0.52, -3.385), v)
-		B.mesh(h, B.boxm(Vector3(0.03, 1.05, 0.186)), Vector3(-3.385, 0.52, u), v)
-		if k % 2 == 0:
-			B.mesh(h, B.boxm(Vector3(0.03, 1.75, 0.012)), Vector3(-3.392, 1.98, u), Color(0.5, 0.21, 0.15))
-			B.mesh(h, B.boxm(Vector3(0.03, 1.75, 0.012)), Vector3(u, 1.98, -3.392), Color(0.5, 0.21, 0.15), Vector3(0, 90, 0))
-	B.mesh(h, B.boxm(Vector3(7.0, 0.07, 0.07)), Vector3(0, 1.08, -3.37), wood.lightened(0.12))
-	B.mesh(h, B.boxm(Vector3(0.07, 0.07, 7.0)), Vector3(-3.37, 1.08, 0), wood.lightened(0.12))
-	_tiski(h, wood)
-	# Seinän kuvat ja kyltit.
+	Vaantobaari.kuori(h)
+	_tiski(h)
+	_seinat(h)
+	_sali(h)
+	# Seinän kyltit tummilla taustalaudoilla (levyt olivat ennen 3 cm irti seinästä).
 	for s: Array in [["VÄÄNTÖKISA\nLA KLO 20", Color(0.95, 0.85, 0.3), Color(0.2, 0.08, 0.05), Vector3(-3.36, 1.95, -2.35)],
 			["TAPPARA–HOKKI\nTV:STÄ PE", Color(0.93, 0.92, 0.86), Color(0.1, 0.2, 0.5), Vector3(-3.36, 1.8, 0.75)]]:
 		var k := B.sign_plate(self, s[0], s[1], s[2], 0.4, 56, s[2], "cooper", {"laji": Kyltit.PAPERI, "ruuvit": 0.0, "otsikko": true})
 		k.scale = Vector3.ONE * 0.4
 		k.position = s[3]
 		k.rotation.y = PI / 2.0
-	# Vääntöpöytä: paksu kansi, vaalea reuna, kyynärpää- ja kosketustyynyt, valurautajalka ja olutaluset.
-	B.mesh(h, B.boxm(Vector3(POYTA.x - 0.03, 0.045, POYTA.y - 0.03)), Vector3(0, TABLE_Y + 0.0075, 0), wood.lightened(0.1))
-	for k in 5:
-		B.mesh(h, B.boxm(Vector3(POYTA.x - 0.03, 0.0012, 0.004)), Vector3(0, TABLE_Y + 0.0305, (k - 2) * 0.1), wood.darkened(0.3))
-	for sz: float in [-1.0, 1.0]:
-		B.mesh(h, B.boxm(Vector3(POYTA.x - 0.01, 0.06, 0.02)), Vector3(0, TABLE_Y, sz * (POYTA.y / 2.0 - 0.01)), wood.darkened(0.15))
-	for sx: float in [-1.0, 1.0]:
-		B.mesh(h, B.boxm(Vector3(0.02, 0.06, POYTA.y)), Vector3(sx * (POYTA.x / 2.0 - 0.01), TABLE_Y, 0), wood.darkened(0.15))
-	var nahka := Color(0.36, 0.07, 0.06)
-	for s: float in [-1.0, 1.0]:  # pehmeät tyynyt: kyynärpää ja kaatuva käsi saavat painua niihin
-		for v: Array in [[Vector3(0.16, 0.022, 0.15), Vector3(0, KANSI_Y + 0.011, s * 0.19)], [Vector3(0.09, 0.07, 0.22), Vector3(s * 0.305, KANSI_Y + 0.035, 0)]]:
-			var koko: Vector3 = v[0]
-			var pohja: Vector3 = (v[1] as Vector3) - Vector3(0, koko.y / 2.0, 0)
-			B.mesh(h, B.boxm(Vector3(koko.x + 0.012, 0.006, koko.z + 0.012)), pohja + Vector3(0, 0.003, 0), wood.darkened(0.45))  # pohjalevy
-			# Nahkatyyny: pyöristyvä yläreuna kahdessa portaassa ja kaksi nappia.
-			for k in 3:
-				var kav := [0.0, 0.006, 0.016][k] as float
-				var kor := koko.y * ([0.8, 0.92, 1.0][k] as float)
-				B.mesh(h, B.boxm(Vector3(koko.x - kav, kor, koko.z - kav)), pohja + Vector3(0, kor / 2.0, 0), nahka.lightened(0.05 * k)).set_meta("pehmea", true)
-			for z: float in [-0.25, 0.25]:
-				B.mesh(h, B.cyl(0.004, 0.005, 0.003, 10), pohja + Vector3(0, koko.y + 0.0005, z * koko.z), nahka.darkened(0.4))
-		# Tappi vasemmalle kädelle: laippa, teräsvarsi ja nuppi.
-		var tp0 := Vector3(-TAPPI.x * s, KANSI_Y, TAPPI.z * s)
-		var teras := Color(0.72, 0.73, 0.76)
-		B.mesh(h, B.cyl(0.026, 0.028, 0.006, 20), tp0 + Vector3(0, 0.003, 0), teras.darkened(0.25))
-		B.mesh(h, B.cyl(TAPPI_R, TAPPI_R, TAPPI_H, 18), tp0 + Vector3(0, TAPPI_H / 2.0, 0), teras)
-		B.mesh(h, B.sphere(TAPPI_R * 1.25, 16), tp0 + Vector3(0, TAPPI_H, 0), teras.lightened(0.15))
-	var rauta := Color(0.12, 0.12, 0.13)
-	B.mesh(h, B.cyl(0.035, 0.045, TABLE_Y - 0.05, 14), Vector3(0, TABLE_Y / 2.0, 0), rauta)
-	for k in 4:
-		B.mesh(h, B.boxm(Vector3(0.36, 0.035, 0.06)), Vector3(0, 0.02, 0), rauta, Vector3(0, 45.0 * k, 0))
-	for tk: Vector2 in [Vector2(-0.45, -0.1), Vector2(0.45, 0.1)]:  # tuopit pöydän päässä, ei kameran, otteen eikä käsien tiellä
-		B.mesh(h, B.cyl(0.05, 0.05, 0.004, 20), Vector3(tk.x, TABLE_Y + 0.033, tk.y), Color(0.9, 0.87, 0.75))
-		# Teron lasissa ei ole kahvaa: hänen vasen kätensä kulkee siitä läheltä, kun hän häviää.
-		var tp := Juomalasit.tee("tuoppi" if tk.x < 0.0 else "olutlasi", {"juoma": "olut", "taso": 0.9 if tk.x < 0.0 else 0.7})
-		tp.position = Vector3(tk.x, TABLE_Y + 0.035, tk.y)
-		tp.rotation.y = -signf(tk.x) * 0.5  # kahva pöydän reunalle, painatus kameraan
-		add_child(tp)
-		_tuopit.append(tp)
-	var kulho := Vector3(0.2, TABLE_Y + 0.05, -0.21)  # sivussa käsien ja kaatuvan otteen reiteiltä
-	_kulho = kulho
-	B.mesh(h, B.cyl(0.055, 0.035, 0.035, 18), kulho, Color(0.85, 0.83, 0.78))
-	for k in 16:  # suolapähkinät
-		var a := k * 2.4
-		B.mesh(h, B.sphere(0.0075, 6), kulho + Vector3(cos(a) * 0.012 * sqrt(k), 0.018, sin(a) * 0.012 * sqrt(k)), Color(0.86, 0.66, 0.36))
+		var paikka: Vector3 = s[3]
+		var tausta := Vaantobaari.kyltin_tausta(Vector2(float(k.get_meta("width")), float(k.get_meta("height"))) * 0.4, Vaantobaari.HALF.x + paikka.x - 0.006)
+		S.aseta(h, tausta, Vector3(-Vaantobaari.HALF.x, paikka.y, paikka.z), Vector3(1, 0, 0))
+	_vaantopoyta(h, wood)
+	_valot()
+	S.yhdista(h)
 	# Tero ja pelaaja jakkaroillaan vastakkain; istuma-animaatio vie lantion origon taakse, joten hahmo
 	# asetetaan lantion mukaan (kuten bingossa).
-	for s: float in [-1.0, 1.0]:
-		var o := Vector3(0, 0, s * (SEAT_Z + 0.05))
-		B.mesh(h, B.boxm(Vector3(0.44, 0.06, 0.4)), o + Vector3(0, 0.42, 0), wood.lightened(0.05))
-		for dx: float in [-0.17, 0.17]:
-			for dz: float in [-0.15, 0.15]:
-				B.mesh(h, B.boxm(Vector3(0.045, 0.4, 0.045)), o + Vector3(dx, 0.2, dz), wood.darkened(0.2))
-			B.mesh(h, B.boxm(Vector3(0.03, 0.03, 0.3)), o + Vector3(dx, 0.14, 0), wood.darkened(0.2))
 	_tero = _seat(Looks.TERO, -1.0)
 	_bubble = B.bubble(self, Vector3(0.35, 1.5, -SEAT_Z), Color.WHITE)
 	_me = _seat(Looks.player(), 1.0)
@@ -500,47 +446,232 @@ func _build_room() -> void:
 		c.play("Idle", 0.0)
 		c.anim.advance(_katsojat.size() * 0.7)
 		_katsojat.append(c)
-	_valot(h)
-	B.merge_static(h, 0.0)
 
 
-## Tiski hanoineen ja takahylly: peili, kaksi riviä pulloja ja lasit.
-func _tiski(h: Node3D, wood: Color) -> void:
-	B.mesh(h, B.boxm(Vector3(4.5, 1.08, 0.5)), Vector3(-0.8, 0.54, -2.55), wood.darkened(0.1))
-	for k in 6:
-		B.mesh(h, B.boxm(Vector3(0.62, 0.72, 0.02)), Vector3(-2.65 + k * 0.74, 0.56, -2.295), wood.lightened(0.06))
-		B.mesh(h, B.boxm(Vector3(0.5, 0.6, 0.012)), Vector3(-2.65 + k * 0.74, 0.56, -2.282), wood.darkened(0.05))
-	B.mesh(h, B.boxm(Vector3(4.6, 0.06, 0.66)), Vector3(-0.8, 1.11, -2.55), Color(0.24, 0.13, 0.07))
-	B.mesh(h, B.cyl(0.02, 0.02, 4.5, 10), Vector3(-0.8, 0.2, -2.2), Color(0.8, 0.62, 0.28), Vector3(0, 0, 90))  # jalkatanko
-	var kromi := Color(0.82, 0.83, 0.86)
-	B.mesh(h, B.cyl(0.03, 0.035, 0.3, 14), Vector3(0.55, 1.29, -2.55), kromi)  # hana
-	B.mesh(h, B.cyl(0.028, 0.028, 0.34, 12), Vector3(0.55, 1.45, -2.55), kromi, Vector3(0, 0, 90))
-	for sx: float in [-0.1, 0.1]:
-		B.mesh(h, B.cyl(0.009, 0.007, 0.08, 8), Vector3(0.55 + sx, 1.4, -2.49), kromi)
-		B.mesh(h, B.cyl(0.013, 0.009, 0.13, 10), Vector3(0.55 + sx, 1.54, -2.55), Color(0.1, 0.1, 0.12) if sx < 0.0 else Color(0.7, 0.12, 0.1))
-	B.mesh(h, B.boxm(Vector3(4.3, 1.0, 0.02)), Vector3(-0.8, 1.95, -3.385), wood.darkened(0.3))
-	var peili := StandardMaterial3D.new()
-	peili.albedo_color = Color(0.5, 0.46, 0.42)
-	peili.metallic = 0.85
-	peili.roughness = 0.18
-	B.mesh(self, B.boxm(Vector3(4.1, 0.82, 0.012)), Vector3(-0.8, 1.97, -3.37), Color.WHITE).material_override = peili
+## Vääntöpöytä (kannen, tyynyjen ja tappien mitat ja paikat ennallaan): lankkukansi reunalistoineen, nahkaiset kyynärpää- ja
+## kosketustyynyt, tapit vasemmalle kädelle, kaksi valurautaista T-jalkaa, tuopit, pähkinäkulho ja vääntäjien puujakkarat.
+func _vaantopoyta(h: Node3D, wood: Color) -> void:
+	S.puu(h, Vector3(POYTA.x - 0.04, 0.045, POYTA.y - 0.04), Vector3(0, TABLE_Y + 0.0075, 0), wood.lightened(0.1), Vector3.ZERO, 0.35)
+	for k in 5:  # lankkujen saumat
+		S.laatikko(h, Vector3(POYTA.x - 0.04, 0.0012, 0.004), Vector3(0, TABLE_Y + 0.0305, (k - 2) * 0.1), B.mat(wood.darkened(0.5)))
+	for sz: float in [-1.0, 1.0]:
+		S.puu(h, Vector3(POYTA.x - 0.04, 0.06, 0.02), Vector3(0, TABLE_Y, sz * (POYTA.y / 2.0 - 0.01)), wood.darkened(0.15))
+	for sx: float in [-1.0, 1.0]:
+		S.puu(h, Vector3(0.02, 0.06, POYTA.y), Vector3(sx * (POYTA.x / 2.0 - 0.01), TABLE_Y, 0), wood.darkened(0.15))
+	var nahka := Vaantobaari.NAHKA
+	var teras := K.kromi()
+	var jalka := Node3D.new()  # tapit ja jalka: perusmuotoina huoneen yhdistämisen ulkopuolella
+	jalka.name = "Vaantopoyta"
+	add_child(jalka)
+	for s: float in [-1.0, 1.0]:  # pehmeät tyynyt: kyynärpää ja kaatuva käsi saavat painua niihin
+		for v: Array in [[Vector3(0.16, 0.022, 0.15), Vector3(0, KANSI_Y + 0.011, s * 0.19), 0.01], [Vector3(0.09, 0.07, 0.22), Vector3(s * 0.305, KANSI_Y + 0.035, 0), 0.02]]:
+			var koko: Vector3 = v[0]
+			var pohja: Vector3 = (v[1] as Vector3) - Vector3(0, koko.y / 2.0, 0)
+			S.laatikko(h, Vector3(koko.x + 0.012, 0.006, koko.z + 0.012), pohja + Vector3(0, 0.003, 0), Ravintola.musta(0.5))  # pohjalevy
+			# Nahkatyyny pyöristetyin reunoin ja kaksi nappia.
+			S.osa(h, S.pehmuste(koko, v[2]), v[1], Ravintola.paallinen(nahka)).set_meta("pehmea", true)
+			for z: float in [-0.25, 0.25]:
+				S.osa(h, B.cyl(0.004, 0.005, 0.003, 10), pohja + Vector3(0, koko.y + 0.0005, z * koko.z), B.mat(nahka.darkened(0.4)))
+		# Tappi vasemmalle kädelle: laippa, teräsvarsi ja nuppi. Omina kappaleinaan (ei yhdistetä): läpimenotarkistus mittaa otteen
+		# lieriön pinnasta, ja yhdistetyssä verkossa jokainen varren sisään painuva kämmenen piste laskettaisiin varren korkeudelta.
+		var tp0 := Vector3(-TAPPI.x * s, KANSI_Y, TAPPI.z * s)
+		S.osa(jalka, B.cyl(0.026, 0.028, 0.006, 20), tp0 + Vector3(0, 0.003, 0), K.rosteri(Color(0.5, 0.51, 0.53)))
+		S.osa(jalka, B.cyl(TAPPI_R, TAPPI_R, TAPPI_H, 18), tp0 + Vector3(0, TAPPI_H / 2.0, 0), teras)
+		S.osa(jalka, B.sphere(TAPPI_R * 1.25, 16), tp0 + Vector3(0, TAPPI_H, 0), teras)
+	# Valurautajalka: kaksi T-jalkaa (pylväs, lattiapalkki ja kannake kannen alla) kohdissa x = ±jalka_x. Vääntäjien sisemmät sääret
+	# ja jalkaterät täyttävät pöydän keskikohdan (mitattu paistetusta verkosta: Tero x -0,17...0,06, pelaaja -0,06...0,16) ja ulommat
+	# ovat kohdissa |x| = 0,27...0,43, joten entinen keskipylväs kulki kummankin säären läpi. Pylväät ovat säärten välissä (väli
+	# |x| = 0,16...0,27), ja istuja liukuu vain z-suunnassa (_reach), joten rako pysyy.
+	var jalka_x := 0.22
+	var rauta := K.emali(Color(0.09, 0.09, 0.1))
+	var ala := TABLE_Y - 0.015  # kannen alapinta
+	for sx: float in [-1.0, 1.0]:
+		var x := sx * jalka_x
+		S.laatikko(jalka, Vector3(0.06, 0.035, 0.46), Vector3(x, 0.0195, 0), rauta)  # lattiapalkki
+		for sz: float in [-1.0, 1.0]:
+			S.osa(jalka, B.cyl(0.03, 0.038, 0.012, 14), Vector3(x, 0.006, sz * 0.2), rauta)  # tassut
+			S.laatikko(jalka, Vector3(0.05, 0.02, 0.1), Vector3(x, 0.042, sz * 0.07), rauta, Vector3(sz * 12.0, 0, 0))  # viisteet pylvään juureen
+		S.osa(jalka, B.cyl(0.03, 0.036, 0.04, 16), Vector3(x, 0.057, 0), rauta)  # pylvään juuri
+		S.osa(jalka, B.cyl(0.024, 0.028, ala - 0.105, 16), Vector3(x, (ala - 0.03 + 0.075) / 2.0, 0), rauta)  # pylväs
+		for y: float in [0.16, 0.6]:
+			S.osa(jalka, B.cyl(0.031, 0.031, 0.016, 16), Vector3(x, y, 0), rauta)  # sorvatut renkaat
+		S.osa(jalka, B.cyl(0.04, 0.026, 0.02, 16), Vector3(x, ala - 0.02, 0), rauta)  # kaulus
+		S.laatikko(jalka, Vector3(0.07, 0.01, 0.42), Vector3(x, ala - 0.005, 0), rauta)  # kannake kannen alla
+		for sz: float in [-1.0, 1.0]:
+			S.osa(jalka, B.cyl(0.006, 0.006, 0.004, 8), Vector3(x, ala - 0.012, sz * 0.17), K.rosteri(Color(0.5, 0.51, 0.53)))  # ruuvit
+	for tk: Vector2 in [Vector2(-0.45, -0.1), Vector2(0.45, 0.1)]:  # tuopit pöydän päässä, ei kameran, otteen eikä käsien tiellä
+		S.osa(h, B.cyl(0.05, 0.05, 0.004, 20), Vector3(tk.x, TABLE_Y + 0.033, tk.y), B.mat(Color(0.9, 0.87, 0.75)))
+		# Teron lasissa ei ole kahvaa: hänen vasen kätensä kulkee siitä läheltä, kun hän häviää.
+		var tp := Juomalasit.tee("tuoppi" if tk.x < 0.0 else "olutlasi", {"juoma": "olut", "taso": 0.9 if tk.x < 0.0 else 0.7})
+		tp.position = Vector3(tk.x, TABLE_Y + 0.035, tk.y)
+		tp.rotation.y = -signf(tk.x) * 0.5  # kahva pöydän reunalle, painatus kameraan
+		add_child(tp)
+		_tuopit.append(tp)
+	var kulho := Vector3(0.2, TABLE_Y + 0.05, -0.21)  # sivussa käsien ja kaatuvan otteen reiteiltä
+	_kulho = kulho
+	S.osa(h, B.cyl(0.055, 0.035, 0.035, 18), kulho, K.emali(Color(0.85, 0.83, 0.78)))
+	var e := S.Era.new()
+	for k in 16:  # suolapähkinät
+		var a := k * 2.4
+		e.pallo(0.0075, kulho + Vector3(cos(a) * 0.012 * sqrt(k), 0.018, sin(a) * 0.012 * sqrt(k)), Color(0.86, 0.66, 0.36).darkened(0.12 * (k % 3)))
+	e.valmis(h, "Pahkinat")
+	for s: float in [-1.0, 1.0]:  # jakkarat: istuin 0,44 x 0,4, yläpinta 0,45 (ennallaan)
+		S.aseta(h, Vaantobaari.puujakkara(Vector2(0.44, 0.4), 0.45, wood.lightened(0.05)), Vector3(0, 0, s * (SEAT_Z + 0.05)))
+
+
+## Tiski hanoineen ja kassoineen, baarijakkarat ja takahylly: peili, kaksi riviä pulloja, alakaapit ja nurin käännetyt lasit.
+func _tiski(h: Node3D) -> void:
+	var puu := Vaantobaari.TISKI
+	var taso := 1.14  # kannen yläpinta (ennallaan)
+	# Tiskin runko on 0,34 m syvä: asiakkaan puoli (z = -2,34), jalkatanko ja kannen etureuna ovat ennallaan, mutta baarimikon puolella
+	# runko ja sokkeli päättyvät kohtaan z = -2,68. Baarimikko seisoo käyntiasennossa (Idle): vasen jalkaterä ulottuu kohtaan z = -2,70
+	# ja oikea kantapää takaseinään (mitattu paistetusta verkosta), joten 0,46 m syvän rungon sokkeli oli varpaiden kohdalla.
+	var tz := -2.51  # rungon keskilinja, asiakas +Z
+	var kz := -2.57  # kannen tavaroiden linja (ennallaan)
+	var sz := -Vaantobaari.HALF.y
+	S.aseta(h, Ravintola.tiski(4.5, 0.34, taso - 0.055, puu, Color(0.15, 0.085, 0.05), true, false), Vector3(-0.8, 0, tz))
+	S.aseta(h, Ravintola.hanat([Color(0.05, 0.05, 0.05), Color(0.85, 0.7, 0.2), Color(0.1, 0.3, 0.6), Color(0.7, 0.1, 0.1), Color(0.9, 0.9, 0.88)]),
+		Vector3(-1.05, taso, kz + 0.07))
+	S.aseta(h, Vaantobaari.kassakone(), Vector3(0.75, taso, kz + 0.07), Vector3(0, 0, -1))
+	for x: float in [-2.55, -1.85, -1.15, -0.45, 0.25, 0.95]:
+		S.aseta(h, Ravintola.jakkara(Color(0.38, 0.09, 0.07)), Vector3(x, 0, -1.9))
+	# Takahylly: savupeili, kaksi hyllyä (pullojen pohjat samoilla korkeuksilla kuin ennen) ja alla kapeat kaapit (käytävä on 0,5 m).
+	# Baarimikon kohdalla (Vaantobaari.MIKKO) kaappeja ei ole: oikea sääri ja kantapää ulottuvat seinään asti.
+	S.aseta(h, Ravintola.takahylly(4.3, [1.575, 1.995], 0.95, 2.36, puu, 0.2), Vector3(-0.8, 0, sz))
+	var mikko := Vaantobaari.MIKKO
+	var vas := mikko.x + 2.95  # puuovinen kaappi hyllyn vasemmasta päästä baarimikkoon
+	S.aseta(h, Ravintola.alakaappi(vas, 0.95, 0.2, false, puu, false), Vector3(-2.95 + vas / 2.0, 0, sz))
+	var oik := 1.35 - mikko.y  # lasiovinen kylmäkaappi baarimikosta hyllyn oikeaan päähän
+	S.aseta(h, Ravintola.alakaappi(oik, 0.95, 0.2, true, puu, false), Vector3(1.35 - oik / 2.0, 0, sz))
 	for rivi in 2:
-		var y := 1.56 + rivi * 0.42
-		B.mesh(h, B.boxm(Vector3(4.2, 0.03, 0.2)), Vector3(-0.8, y, -3.27), wood.lightened(0.08))
-		Juomat.baaririvi(self, Vector3(-2.8, y + 0.015, -3.26), Vector3(1.2, y + 0.015, -3.26), 0.0, 41 + rivi, Juomat.BAARI, 0.118)
-	for k in 6:  # puhtaat tuopit tiskillä nurin
+		var y := 1.575 + rivi * 0.42
+		Juomat.baaririvi(self, Vector3(-2.8, y, -3.27), Vector3(1.2, y, -3.27), 0.0, 41 + rivi, Juomat.BAARI, 0.118)
+	var nimi := B.sign_plate(h, "Pitkä Taneli", Vaantobaari.DARK_WOOD, Vaantobaari.GOLD, 0.0, 60, Vaantobaari.GOLD.darkened(0.35), "Georgia")
+	nimi.scale = Vector3.ONE * 0.5
+	nimi.position = Vector3(-0.8, 2.6, sz + 0.008)
+	# Puhtaat tuopit nurin valutusritilällä (paikat ennallaan).
+	var ritila := Vector3(-1.812, taso, -2.574)
+	S.laatikko(h, Vector3(0.34, 0.003, 0.26), ritila + Vector3(0, 0.0015, 0), K.rosteri())
+	for s: float in [-1.0, 1.0]:
+		S.laatikko(h, Vector3(0.34, 0.01, 0.006), ritila + Vector3(0, 0.005, s * 0.127), K.rosteri())
+		S.laatikko(h, Vector3(0.006, 0.01, 0.26), ritila + Vector3(s * 0.167, 0.005, 0), K.rosteri())
+	for k in 6:
 		var g := Juomalasit.tee("olutlasi")
-		g.position = Vector3(-1.9 + (k % 3) * 0.088, 1.14 + Juomalasit.korkeus("olutlasi"), -2.62 + (k / 3) * 0.092)
+		g.position = Vector3(-1.9 + (k % 3) * 0.088, taso + 0.003 + Juomalasit.korkeus("olutlasi"), -2.62 + (k / 3) * 0.092)
 		g.rotation = Vector3(PI, 0.4 * k, 0)
 		add_child(g)
+	# Tiskin pikkutavarat: tuhkakupit, lasinaluspino ja kanta-asiakkaan puolillaan oleva tuoppi.
+	var e := S.Era.new()
+	for q: Array in [[-2.66, 5], [-0.15, 9], [1.25, 12]]:
+		Ravintola.tuhkakuppi(e, Vector3(q[0], taso, kz + 0.18), q[1])
+	for i in 6:
+		e.lierio(0.047, 0.047, 0.0028, Vector3(-0.55 + i * 0.001, taso + 0.0014 + i * 0.003, kz + 0.2),
+			[Color(0.85, 0.8, 0.65), Color(0.75, 0.14, 0.1), Color(0.12, 0.25, 0.5)][i % 3], Vector3(0, i * 40, 0), 20)
+	e.lierio(0.05, 0.05, 0.004, Vector3(-2.4, taso + 0.002, kz + 0.2), Color(0.9, 0.87, 0.75), Vector3.ZERO, 20)
+	e.valmis(h, "TiskinTavarat")
+	var tuoppi := Juomalasit.tee("tuoppi", {"juoma": "olut", "taso": 0.45})
+	tuoppi.position = Vector3(-2.4, taso + 0.004, kz + 0.2)
+	tuoppi.rotation.y = 2.2
+	h.add_child(tuoppi)
 
 
-## Vihreä emalilamppu pöydän yllä (varjot), hyllyn hehku ja huoneen himmeä täyte.
-func _valot(h: Node3D) -> void:
+## Seinät: penkki, vinoruutuikkuna ja pokaalihylly, taulut, tikkataulu, ovet, katuikkunat pattereineen, kello, pelikoneet, telkkari ja
+## messinkiset seinävalaisimet. Vinoruutuikkuna on otsikkotekstin alapuolella ja hylly sen yläpuolella, jotta otsikon takana on tumma seinä.
+func _seinat(h: Node3D) -> void:
+	var hx := Vaantobaari.HALF.x
+	var hz := Vaantobaari.HALF.y
+	var vas := Vector3(1, 0, 0)  # esineen etusuunta vasemmalla seinällä (x = -hx)
+	var oik := Vector3(-1, 0, 0)  # oikealla seinällä (x = hx)
+	var taka := Vector3(0, 0, 1)  # takaseinällä (z = -hz)
+	var katu := Vector3(0, 0, -1)  # kadun puolen seinällä (z = hz)
+	var tumma := Vaantobaari.DARK_WOOD
+	var ovipuu := Color(0.24, 0.14, 0.08)
+	var kello_min := S.kello_min(self)
+	# Vasen seinä (pelin kamerassa): penkki, sisäikkuna, pokaalit, vääntökisan kuva ja tikkanurkka.
+	S.aseta(h, Vaantobaari.seinapenkki(3.5), Vector3(-hx, 0, -0.15), vas)
+	S.aseta(h, Ravintola.vinoruutu(1.3, 0.5, tumma, Color(0.78, 0.6, 0.32)), Vector3(-hx, 1.56, -0.85), vas)
+	S.aseta(h, Vaantobaari.pokaalihylly(1.4), Vector3(-hx, 2.36, -0.85), vas)
+	S.aseta(h, Ravintola.taulu(2, Vector2(0.56, 0.42), tumma), Vector3(-hx, 1.8, 1.78), vas)
+	S.aseta(h, Ravintola.tikkataulu(), Vector3(-hx, 1.73, 2.55), vas)
+	S.aseta(h, Ravintola.liitutaulu("TIKKA", [["Koti", "141"], ["Vieraat", "96"]], Vector2(0.36, 0.46), Vaantobaari.PANEL.lightened(0.15)), Vector3(-hx, 1.62, 3.1), vas)
+	# Oikea seinä: lasiovi Linnankadulle, naulakko, pajatso, maisemataulu, jukeboksi ja telkkari sen yllä, mainospeili.
+	var ovi := S.ovi(Vaantobaari.ULKO_OVI.y, Vaantobaari.ULKO_OVI.z, 2, ovipuu, tumma.lightened(0.05))
+	S.aseta(h, ovi, Vector3(hx, 0, Vaantobaari.ULKO_OVI.x), oik)
+	if ovi.has_meta("taivas"):
+		S.paivita_taivas([ovi], kello_min)
+	S.aseta(h, S.poistumiskyltti("ULOS · LINNANKATU"), Vector3(hx, 2.42, Vaantobaari.ULKO_OVI.x), oik)
+	S.aseta(h, S.kuramatto(Vector2(1.1, 0.75)), Vector3(hx - 0.48, 0, Vaantobaari.ULKO_OVI.x), oik)
+	S.aseta(h, K.naulakko(4, Color(0.16, 0.2, 0.18), tumma.lightened(0.12)), Vector3(hx, 1.62, 1.33), oik)
+	S.aseta(h, S.sahko(1), Vector3(hx, 1.2, 1.82), oik)
+	var pajatso := Baaripelit.pajatso(h, "PAJATSO · 1 MK", Color(0.75, 0.1, 0.1), Color(1.0, 0.95, 0.8))
+	pajatso.position = Vector3(hx, 0, 0.25)
+	pajatso.rotation.y = -PI / 2.0
+	S.aseta(h, Ravintola.taulu(0, Vector2(0.5, 0.36), tumma), Vector3(hx, 1.75, -0.47), oik)
+	var juke := Baaripelit.jukeboksi(h, "JUKEBOX")
+	juke.position = Vector3(hx, 0, -1.3)
+	juke.rotation.y = -PI / 2.0
+	S.aseta(h, Ravintola.telkkari(), Vector3(hx, 2.3, -1.3), oik)
+	S.aseta(h, Vaantobaari.mainospeili("KONTIO", "kylmänä hanasta"), Vector3(hx, 1.75, -2.55), oik)
+	# Takaseinä tiskin oikealla puolella: WC:n ovi, kello ja sammutin.
+	S.aseta(h, S.ovi(Vaantobaari.TAKAOVI.y, Vaantobaari.TAKAOVI.z, 1, ovipuu, tumma.lightened(0.05),
+		{"maalattu": false, "kyltti": "WC", "kyltti_bg": Color(0.96, 0.9, 0.55), "kyltti_fg": Color(0.3, 0.1, 0.05)}), Vector3(Vaantobaari.TAKAOVI.x, 0, -hz), taka)
+	S.aseta(h, S.kello(0.17, kello_min, Color(0.6, 0.46, 0.2)), Vector3(1.86, 2.15, -hz), taka)
+	S.aseta(h, S.sammutin(), Vector3(1.86, 0.55, -hz), taka)
+	# Kadun puolen seinä: kaksi ruutuikkunaa huurrelasein, patterit konsolien välissä, lyhdyt ja ruukkukasvi ikkunalaudalla, pylväs välissä.
+	var paiva := Vaantobaari.paiva(kello_min)
+	for i in 2:
+		var x: float = Vaantobaari.IKKUNA_X[i]
+		var s := 1.0 if i == 0 else -1.0
+		S.aseta(h, Vaantobaari.katuikkuna(Vaantobaari.IKKUNA.x, Vaantobaari.IKKUNA.z, paiva), Vector3(x, Vaantobaari.IKKUNA.y, hz), katu)
+		for dx: float in [-0.625, 0.625]:
+			S.aseta(h, K.patteri(0.95), Vector3(x + dx, 0, hz), katu)
+		for dx: float in [-0.9, 0.35]:
+			S.aseta(h, Vaantobaari.lyhty(), Vector3(x + s * dx, Vaantobaari.IKKUNA.y, hz - 0.13))
+		S.aseta(h, K.kasvi(i == 1), Vector3(x + s * 0.95, Vaantobaari.IKKUNA.y, hz - 0.12))
+	S.aseta(h, Vaantobaari.pylvas(), Vector3(0, 0, hz - 0.16))
+	for q: Array in [[Vector3(-hx, 2.3, -2.35), vas], [Vector3(-hx, 2.15, 0.75), vas], [Vector3(-hx, 2.3, 2.55), vas], [Vector3(hx, 2.25, 1.33), oik],
+			[Vector3(hx, 2.3, -2.55), oik], [Vector3(0, 2.25, hz - 0.32), katu]]:
+		S.aseta(h, K.seinalamppu(1), q[0], q[1])
+
+
+## Salin kalusteet pelin kameran reunoilla ja takana: pylväs ja liitutaulu tiskin päässä, penkin pöydät, ikkunapöytä tuoleineen ja
+## pöytien tavarat. Vääntäjien ja katsojien ympärillä lattia on vapaa.
+func _sali(h: Node3D) -> void:
+	var pp := Color(0.27, 0.16, 0.09)
+	var taso := 0.775
+	S.aseta(h, Vaantobaari.pylvas(), Vector3(1.75, 0, -2.57))
+	S.aseta(h, Ravintola.liitutaulu("TÄNÄÄN", [["Tuoppi", "12 mk"], ["Lonkero", "14 mk"], ["Paukku", "10 mk"], ["Kahvi + pulla", "8 mk"]], Vector2(0.52, 0.72),
+		Vaantobaari.PANEL.lightened(0.15)), Vector3(1.75, 1.55, -2.57 + 0.16))
+	S.aseta(h, K.seinalamppu(1), Vector3(1.75, 2.35, -2.57 + 0.16))
+	var p1 := Vector3(-2.48, taso, -0.45)  # penkin pöytä katsojien takana
+	var p2 := Vector3(-2.48, taso, 1.15)
+	var p3 := Vector3(1.35, taso, 2.5)  # ikkunapöytä kameran takana
+	for q: Array in [[p1, 0.38], [p2, 0.38], [p3, 0.45]]:
+		S.aseta(h, Ravintola.poyta(q[1], taso, pp, false), Vector3((q[0] as Vector3).x, 0, (q[0] as Vector3).z))
+	S.aseta(h, Ravintola.tuoli(1, Color(0.25, 0.14, 0.08), Color(0.4, 0.08, 0.07)), Vector3(p2.x + 0.68, 0, p2.z), Vector3(-1, 0, 0))
+	S.aseta(h, Ravintola.tuoli(1, Color(0.25, 0.14, 0.08), Color(0.4, 0.08, 0.07)), Vector3(p3.x - 0.7, 0, p3.z), Vector3(1, 0, 0))
+	S.aseta(h, Ravintola.tuoli(1, Color(0.25, 0.14, 0.08), Color(0.4, 0.08, 0.07)), Vector3(p3.x, 0, p3.z - 0.7), Vector3(0, 0, 1))
+	var e := S.Era.new()
+	Ravintola.tuhkakuppi(e, p1 + Vector3(0.1, 0, 0.15), 3)
+	Ravintola.tuhkakuppi(e, p2 + Vector3(-0.12, 0, -0.14), 8)
+	Ravintola.kahvikuppi(e, p2 + Vector3(0.14, 0, 0.02), 200.0)
+	Ravintola.poydan_tavarat(e, p3, 200.0, 7)
+	e.valmis(h, "PoytienTavarat")
+	var lasit := [[p1 + Vector3(-0.16, 0, 0.05), 0], [p1 + Vector3(0.02, 0, -0.2), 1], [p2 + Vector3(-0.1, 0, 0.18), 2], [p3 + Vector3(-0.09, 0, 0.24), 3],
+		[p3 + Vector3(0.17, 0, -0.19), 4]]
+	for q: Array in lasit:
+		var g := Juomalasit.poytaan(q[1])
+		g.position = q[0]
+		h.add_child(g)
+
+
+## Vihreä emalilamppu pöydän yllä (varjot), hyllyn hehku ja huoneen himmeä täyte. Valot ovat ennallaan; seinien messinkilamput ovat
+## täytevalojen näkyvät lähteet.
+func _valot() -> void:
 	var y := 2.2
-	B.mesh(h, B.cyl(0.006, 0.006, 0.75, 6), Vector3(0, y + 0.45, 0), Color(0.08, 0.08, 0.08))
-	B.mesh(h, B.cyl(0.045, 0.2, 0.13, 24), Vector3(0, y + 0.03, 0), Color(0.08, 0.3, 0.18))
-	B.mesh(self, B.cyl(0.19, 0.19, 0.006, 24), Vector3(0, y - 0.034, 0), Color.WHITE).material_override = B.unshaded(Color(1.0, 0.93, 0.74))
+	var lamppu := Vaantobaari.riippuvalaisin(Vaantobaari.KATTO - (y - 0.035))  # kuvun alareuna y - 0,035 kuten ennen
+	lamppu.position = Vector3(0, y - 0.035, 0)
+	add_child(lamppu)
 	var sp := SpotLight3D.new()
 	sp.position = Vector3(0, y - 0.06, 0)
 	sp.rotation_degrees.x = -90.0

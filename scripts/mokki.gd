@@ -24,6 +24,8 @@ const DroneGame := preload("res://scripts/drone_game.gd")
 const DartsGame := preload("res://scripts/darts_game.gd")
 const TervahautaGame := preload("res://scripts/tervahauta_game.gd")
 const Halkopino := preload("res://scripts/halkopino.gd")
+const Kaivonrengas := preload("res://scripts/kaivonrengas.gd")
+const Tuli := preload("res://scripts/tuli.gd")
 const MetsanAntimet := preload("res://scripts/metsan_antimet.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const SanttuPuuhat := preload("res://scripts/santtu_puuhat.gd")
@@ -158,6 +160,7 @@ const SAUNA_KIULU := Vector3(1.15, 0.65, -0.15)  # kiulu alalauteella kiukaan vi
 const TUB_LOCAL := Vector3(-0.7, 0, 14.8)      # puulämmitteinen palju
 const DART_LOCAL := Vector3(4.2, 0, 8.0)       # heittopiste tikkataulun edessä (taulu männyssä)
 const DART_TREE := DART_LOCAL + Vector3(0, 0, 3.0)  # tikkataulun mänty
+const TAULU_R := 1.6  # tikkakisan voi aloittaa näin läheltä taulun mäntyä (taulut ovat 3,2 m päässä toisistaan)
 const DART_BOARD_UP := 1.5  # taulun keskusta maasta
 const MTIKKA_TREE := DART_TREE + Vector3(3.2, 0, 0)  # mökkitikan mänty dartsin männyn vieressä
 const MTIKKA_LOCAL := MTIKKA_TREE - Vector3(0, 0, 5.32)  # heittoviiva 5 m taulun etupinnasta (taulu 0,32 m männyn edessä)
@@ -178,8 +181,9 @@ const SEAT_OVER_ROOT := 0.475
 ## Juuri istuimen etureunan edessä: polvet ovat 0,15 m juuren takana, sääret roikkuvat niistä (rako 0,04 m).
 const SEAT_ROOT_FWD := 0.19
 const GUEST_SEAT_FWD := 0.45  # vieraan kannon keskeltä juureen (kanto r 0,26 + SEAT_ROOT_FWD)
-## Pihan nuotiopaikka paljun edessä (kivikehä, _build_yard): Santun ja vieraan kannolla istutaan kasvot sitä kohti.
+## Pihan nuotiopaikka paljun edessä (kaivonrengas, _build_nuotio): Santun ja vieraan kannolla istutaan kasvot sitä kohti.
 const NUOTIO_LOCAL := TUB_LOCAL + Vector3(0.2, 0, -3.8)
+const NUOTIO_PUTKI := Vector3(0.5, 0, 1.0)  # ritilän putki paljun puolella: ei kannoilta katsovan ja tulen välissä
 const PORCH_DECK_TOP := 0.65  # kuistin kannen pinta maan (h) yllä: perustus 0,62 + laudan yläpinta 0,03
 const PORCH_SEAT_H := 0.05 + SEAT_OVER_ROOT  # penkin istuin kannen yllä (juuri 5 cm kannen yllä kuten kannolla)
 ## Istuessa hahmon juuri kannon keskeltä: Sitting_Idlen lantio on 0,33 m juuren takana ja 0,54 m sen yläpuolella,
@@ -1114,7 +1118,9 @@ func _process(delta: float) -> void:
 			set_tub_fire(false)
 		else:
 			_tub_fire.visible = true
-	for f in [_sauna_fire, _tub_fire, _smoker_fire, _nuotio_fire]:
+	if _nuotio_fire.visible:
+		(_nuotio_fire.get_node("Hehku") as OmniLight3D).light_energy = nuotio_teho * (1.0 + 0.2 * sin(_t * 13.0) * sin(_t * 7.1))
+	for f in [_sauna_fire, _tub_fire, _smoker_fire]:
 		if f.visible:
 			for k in 4:
 				var fl: Node3D = f.get_node("Flame%d" % k)
@@ -2993,7 +2999,7 @@ func lauteet_piirra() -> void:
 
 # --- Pihan nuotio ---------------------------------------------------------------
 
-## Nuotio kivikehässä (NUOTIO_LOCAL): syli halkoja pinosta (main.gd _nuotio_logic) antaa NUOTIO_SYLI s paloaikaa, enintään
+## Kaivonrengasnuotio (NUOTIO_LOCAL, malli kaivonrengas.gd): syli halkoja pinosta (main.gd _nuotio_logic) antaa NUOTIO_SYLI s paloaikaa, enintään
 ## NUOTIO_MAX. Palaessa liekit, hehku, savu ja rätinä; hiipuessa liekit pienenevät ja halot hiiltyvät. Tallentuu
 ## päivän tilanteeseen (main.gd _tilanne_nyt).
 const NUOTIO_SYLI := 300.0
@@ -3001,6 +3007,7 @@ const NUOTIO_MAX := 900.0
 var nuotio_aika := 0.0  # paloaikaa jäljellä (s)
 var _nuotio: Node3D
 var _nuotio_fire: Node3D
+var nuotio_teho := 2.4  # tulen valon voimakkuus; main.gd laskee sitä päivänvalossa
 var _nuotio_savu: CPUParticles3D
 var _nuotio_halot: Array[MeshInstance3D] = []
 var _nuotio_snd: AudioStreamPlayer3D
@@ -3011,39 +3018,25 @@ func _build_nuotio() -> void:
 	_nuotio.name = "Nuotio"
 	_nuotio.position = NUOTIO_LOCAL
 	add_child(_nuotio)
-	# Tuhkapohja ja halot kekona (latva keskellä), näkyvät kun pesässä on puuta.
-	B.mesh(_nuotio, B.cyl(0.36, 0.38, 0.03, 14), Vector3(0, 0.015, 0), Color(0.16, 0.15, 0.14))
-	for k in 5:
-		var a := TAU * k / 5.0 + 0.3
-		var halko := B.mesh(_nuotio, B.cyl(0.045, 0.05, 0.5, 7), Vector3(cos(a) * 0.12, 0.17, sin(a) * 0.12), Color(0.48, 0.33, 0.2))
-		halko.basis = Basis(Vector3.UP, -a) * Basis(Vector3(0, 0, 1), 0.75)  # latva kallistuu keskelle (kota)
-		halko.visible = false
-		_nuotio_halot.append(halko)
-	_nuotio_fire = _make_fire(_nuotio, Vector3(0, 0.08, 0), 1.1)
-	(_nuotio_fire.get_node("Glow") as OmniLight3D).omni_range = 7.0
-	(_nuotio_fire.get_node("Glow") as OmniLight3D).position = Vector3(0, 0.6, 0)
-	_nuotio_savu = CPUParticles3D.new()
-	_nuotio_savu.position = Vector3(0, 0.7, 0)
+	var maa0 := seat_ground(NUOTIO_LOCAL.x, NUOTIO_LOCAL.z)
+	var g := Node3D.new()  # hiekan pinta on 5 cm h:n yllä (seat_ground)
+	g.position.y = maa0 - h(NUOTIO_LOCAL.x, NUOTIO_LOCAL.z)
+	_nuotio.add_child(g)
+	Kaivonrengas.sora(g, func(x: float, z: float) -> float: return seat_ground(NUOTIO_LOCAL.x + x, NUOTIO_LOCAL.z + z) - maa0)
+	Kaivonrengas.rakenna(g, NUOTIO_PUTKI)
+	_nuotio_halot = Kaivonrengas.halot(g)
+	_nuotio_fire = Node3D.new()
+	_nuotio_fire.position.y = Kaivonrengas.TUHKA
+	_nuotio_fire.visible = false
+	g.add_child(_nuotio_fire)
+	for k in 9:  # hiillos halkojen juurella
+		var a := TAU * k / 9.0
+		B.mesh(_nuotio_fire, B.sphere(0.035, 8), Vector3(cos(a) * 0.15, 0.012, sin(a) * 0.15), Color.WHITE) \
+			.material_override = B.unshaded(Color(1.6, 0.42 + (k % 3) * 0.14, 0.08))
+	Tuli.liekit(_nuotio_fire, 1.7, 0.08)
+	_nuotio_savu = _nuotio_fire.get_node("Savu")
 	_nuotio_savu.emitting = false
-	_nuotio_savu.amount = 30
-	_nuotio_savu.lifetime = 4.0
-	_nuotio_savu.direction = Vector3(0.1, 1, 0)
-	_nuotio_savu.spread = 10.0
-	_nuotio_savu.gravity = Vector3(0.2, 0.3, 0)
-	_nuotio_savu.initial_velocity_min = 0.5
-	_nuotio_savu.initial_velocity_max = 0.9
-	_nuotio_savu.scale_amount_min = 0.8
-	_nuotio_savu.scale_amount_max = 2.0
-	var puff := SphereMesh.new()
-	puff.radius = 0.12
-	puff.height = 0.24
-	puff.material = B.unshaded(Color(0.72, 0.72, 0.74, 0.22))
-	_nuotio_savu.mesh = puff
-	var grow := Curve.new()
-	grow.add_point(Vector2(0, 0.4))
-	grow.add_point(Vector2(1, 1.8))
-	_nuotio_savu.scale_amount_curve = grow
-	_nuotio.add_child(_nuotio_savu)
+	(_nuotio_fire.get_node("Hehku") as OmniLight3D).omni_range = 8.0
 
 
 func nuotio_palaa() -> bool:
@@ -3163,9 +3156,6 @@ func _build_yard_extras() -> void:
 		B.mesh(self, B.boxm(Vector3(1.6, 0.08, 0.35)), bp + Vector3(0, 0.42, 0), Color(0.45, 0.34, 0.22))
 		for lx in [-0.65, 0.65]:
 			B.mesh(self, B.boxm(Vector3(0.1, 0.4, 0.3)), bp + Vector3(lx, 0.2, 0), Color(0.38, 0.28, 0.18))
-	for k in 8:
-		var a := TAU * k / 8.0
-		B.mesh(self, B.sphere(0.12, 6), TUB_LOCAL + Vector3(0.2 + cos(a) * 0.45, 0.06, -3.8 + sin(a) * 0.45), Color(0.45, 0.44, 0.42))
 	_build_nuotio()
 	# Santun RC-helikopterin alusta.
 	DroneGame.make_pad(self, DRONE_LOCAL, 0.0)
@@ -4061,7 +4051,7 @@ func _nav_build() -> void:
 	for bx in boxes:
 		_nav_rect(Rect2(bx[0] - bx[1] / 2.0, bx[1]).grow(NAV_BODY))
 	# Pyöreät esteet: palju, nuotiopaikka, pölkky, pingiskanto, tikkataulun mänty, mopo, pumppu, terassin tolpat.
-	var circles := [[TUB_LOCAL, 1.25], [TUB_LOCAL + Vector3(0.2, 0, -3.8), 0.6], [PUU_CHOP_LOCAL, 0.4], [TERVA_LOCAL, 1.9], [PINGIS_LOCAL, 0.32],
+	var circles := [[TUB_LOCAL, 1.25], [NUOTIO_LOCAL, 0.65], [PUU_CHOP_LOCAL, 0.4], [TERVA_LOCAL, 1.9], [PINGIS_LOCAL, 0.32],
 		[DART_TREE, 0.35], [MOPO_LOCAL, 0.8], [pump_local(), 0.35], [Vector3(2.1, 0, 18.2), 0.15], [Vector3(2.1, 0, 20.0), 0.15],
 		[KITCHEN_LOCAL + Vector3(-1.8, 0, 0.6), 0.1], [KITCHEN_LOCAL + Vector3(1.2, 0, 0.6), 0.1],
 		[KITCHEN_LOCAL + Vector3(-1.8, 0, 3.4), 0.1], [KITCHEN_LOCAL + Vector3(1.2, 0, 3.4), 0.1]]

@@ -116,7 +116,21 @@ static func yhdista(juuri: Node3D) -> int:
 		if typeof(avain[2]) != TYPE_BOOL or avain[2]:
 			mi.set_meta("pehmea", avain[2])
 		juuri.add_child(mi)
+	vain_lahelta(juuri)
 	return n
+
+
+## Huone piirretään vain, kun kamera on alle m metrin päässä: pelin sisätilat ovat 800 m:n ruudukossa (main.gd *_INT_POS), eivätkä ne saa näkyä
+## toistensa ikkunoista eivätkä kuormittaa piirtoa. Kutsutaan rakentamisen lopuksi; yhdista tekee tämän itse.
+static func vain_lahelta(juuri: Node3D, m := 300.0) -> void:
+	for g: GeometryInstance3D in juuri.find_children("*", "GeometryInstance3D", true, false):
+		if g.visibility_range_end <= 0.0:
+			g.visibility_range_end = m
+	for l: Light3D in juuri.find_children("*", "OmniLight3D", true, false) + juuri.find_children("*", "SpotLight3D", true, false):
+		if not l.distance_fade_enabled:
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = m - 60.0
+			l.distance_fade_length = 60.0
 
 
 static func _keraa(s: Node, xf: Transform3D, erat: Dictionary) -> void:

@@ -30,7 +30,7 @@ const VAS := Vector3(1, 0, 0)  # vasemman seinän esineiden etu
 const OIK := Vector3(-1, 0, 0)
 const KIT := Vector3(0.0, 0, -2.0)  # rumpusetin keskikohta (bassorumpu); jakkara takana -Z
 const THRONE := Vector3(0.0, 0.5, -2.95)  # rumpujakkaran istuinpinta, soittaja katsoo +Z
-const SNARE := Vector3(0.34, 0.72, -2.58)  # virvelin kalvon keskikohta (soittajan vasemmalla: +X, koska hän katsoo +Z)
+const SNARE := Vector3(0.34, 0.72, -2.5)  # virvelin kalvon keskikohta (soittajan vasemmalla: +X, koska hän katsoo +Z)
 const HIHAT := Vector3(0.66, 0.86, -2.6)  # hi-hatin ylälautanen
 const RIDE := Vector3(-0.58, 1.05, -2.2)  # ride-lautanen
 const KICK_HEAD := Vector3(0.0, 0.3, -1.79)  # bassorummun etukalvo
@@ -61,6 +61,8 @@ var drums := {}  # "snare", "hihat", "ride", "kick" -> Node3D (tärähdys osumas
 var _shake := {}
 var _bubbles := {}
 var _enter_frame := -1
+const KAPULA := 0.25  # rumpukapula otteesta kärkeen
+const KAPULA_R := 0.008
 var _sticks: Array[Node3D] = []
 var _ikkunat: Array = []
 
@@ -129,17 +131,17 @@ func start_drums() -> void:
 		me_drum.play("Sitting_Idle", 0.0)
 		Pose.seat(me_drum, Vector3(0, 0, 1), THRONE)
 		Pose.feet_to_floor(me_drum, 0.0, Vector3(0, 0, 1))
-		# Kapula -Z-akselillaan; drum_pose kääntää sen joka ruutu kädestä kohti lyötävää rumpua (look_at).
-		for side in ["hand_l", "hand_r"]:
-			var sx := 1.0 if side == "hand_r" else -1.0
-			var holder := Node3D.new()
+		# Kapula -Z-akselillaan, ote origossa: drum_pose asettaa sen joka ruutu rummun mukaan ja käsi tarttuu siihen (Ote.tartu).
+		for k in 2:
 			var st := Node3D.new()
-			holder.add_child(st)
-			B.tube(st, Vector3(0, 0, 0.05), Vector3(0, 0, -0.33), 0.008, Color(0.86, 0.72, 0.5))
-			B.mesh(st, B.sphere(0.011, 8), Vector3(0, 0, -0.335), Color(0.9, 0.78, 0.58))
-			me_drum.attach(side, holder, Vector3(sx * 0.04, -0.02, 0.0))
+			st.name = "Kapula%d" % k
+			add_child(st)
+			B.tube(st, Vector3(0, 0, 0.1), Vector3(0, 0, -KAPULA + 0.005), KAPULA_R, Color(0.86, 0.72, 0.5))
+			B.mesh(st, B.sphere(0.011, 8), Vector3(0, 0, -KAPULA), Color(0.9, 0.78, 0.58))
 			_sticks.append(st)
 	me_drum.visible = true
+	for st in _sticks:
+		st.visible = true
 	drum_pose(0.0, 0.0)
 	_frame_drums()
 	drum_cam.current = true
@@ -170,6 +172,8 @@ func end_drums() -> void:
 	if not built or me_drum == null or not me_drum.visible:
 		return
 	me_drum.visible = false
+	for st in _sticks:
+		st.visible = false
 	me_drum.clear_ik()
 	busy = false
 	walker.visible = true
@@ -178,27 +182,25 @@ func end_drums() -> void:
 	block_interact()
 
 
-## Kädet lyönnin vaiheeseen: sn ja hh 0..1 (1 = kapula kalvossa / lautasessa, 0 = koholla). Vasen käsi virvelille,
-## oikea hi-hatille vasemman yli (kädet ristissä kuten rumpalilla). Kohteet IK:lla hahmon avaruudessa.
+## Kädet lyönnin vaiheeseen: sn ja hh 0..1 (1 = kapula kalvossa / lautasessa, 0 = koholla). Oikea käsi virvelille ja vasen
+## hi-hatille (avokätinen soitto): ristiin lyödessä oikea käsi ei yllä hi-hatille, vaan nivelrajat pysäyttävät sen syliin.
+## Osumakohdat ja kyynärpään vihjeet on haettu mittaamalla: ote pysyy ja oikea kyynärvarsi kulkee 8 cm vatsan edessä.
 func drum_pose(sn: float, hh: float) -> void:
-	if me_drum == null:
+	if me_drum == null or _sticks.size() < 2:
 		return
-	var inv := me_drum.global_transform.affine_inverse()
-	var lift := Vector3(0, 0.16, 0.0)
-	# Käsi kapulan tyvessä: kapulan kärki osuu kalvoon noin 0,3 m kädestä eteen (+Z) ja sisään.
-	var a := inv * to_global(SNARE + Vector3(0.02, 0.12, -0.2) + lift * (1.0 - sn))
-	var b := inv * to_global(HIHAT + Vector3(-0.18, 0.1, -0.2) + lift * (1.0 - hh))
-	me_drum.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", a, inv * to_global(SNARE + Vector3(0.6, -0.2, -0.6)))
-	me_drum.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", b, inv * to_global(HIHAT + Vector3(-0.8, -0.1, -0.6)))
-	# Kapulat: vasen virvelin keskelle, oikea hi-hatin reunaan; koholla kärki hieman ylempänä.
-	if _sticks.size() == 2:
-		var aims := [SNARE + Vector3(-0.03, 0.02 + 0.12 * (1.0 - sn), 0.02), HIHAT + Vector3(-0.08, 0.03 + 0.12 * (1.0 - hh), 0.05)]
-		for k in 2:
-			var st: Node3D = _sticks[k]
-			var from := st.global_position
-			var to := to_global(aims[k])
-			if from.distance_to(to) > 0.05:
-				st.global_basis = Basis.looking_at(to - from, Vector3.UP)
+	_kapula(0, "_r", SNARE + Vector3(-0.07, 0.012, 0.04), Vector3(0.3, -0.28, 0.93), 1.0 - sn, Vector3(-0.45, 0.6, -2.8))
+	_kapula(1, "_l", HIHAT + Vector3(-0.09, 0.03, -0.06), Vector3(-0.1, -0.25, 0.96), 1.0 - hh, Vector3(0.5, 0.7, -3.15))
+
+
+## Yksi kapula: karki = osumakohta, suunta = kädestä kärkeen osuessa, nosto 0..1 (kapula kääntyy ranteesta ylös), vihje = kyynärpää.
+func _kapula(k: int, lr: String, karki: Vector3, suunta: Vector3, nosto: float, vihje: Vector3) -> void:
+	var ote := karki - suunta.normalized() * KAPULA + Vector3(0, 0.03 * nosto, 0)
+	var d := (karki + Vector3(0, 0.03 + 0.13, 0) * nosto - ote).normalized()
+	var st := _sticks[k]
+	st.transform = Transform3D(Basis.looking_at(d, Vector3.UP), ote)
+	var inv := me_drum.transform.affine_inverse()
+	var olka := Vector3(-0.17 if lr == "_r" else 0.17, 1.05, THRONE.z)
+	Ote.tartu(me_drum, lr, KAPULA_R, inv * ote, inv.basis * d, inv.basis * Vector3.DOWN, inv.basis * (ote - olka), inv * vihje)
 
 
 ## Osuman tärähdys: "snare", "hihat" tai "kick".
@@ -838,7 +840,7 @@ func _build_people() -> void:
 	make = Looks.make(self, {"kuka": "make_rumpali", "shirt": Color(0.55, 0.12, 0.12), "pants": Color(0.15, 0.15, 0.18), "jeans": true, "shoes": Color(0.1, 0.1, 0.1),
 		"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.25, 0.18, 0.12), "height": 1.78, "belly": 0.3})
 	make.play("Sitting_Idle", 0.0)
-	Pose.seat(make, Vector3(1, 0, 0), Vector3(-3.88, 0.43, 1.2))
+	Pose.seat(make, Vector3(1, 0, 0), Vector3(-3.84, 0.43, 1.2))
 	Pose.feet_to_floor(make, 0.0, Vector3(1, 0, 0))
 	Kipsi.ranne(make, "r", ["PETE", "Jonna"])
 	for c: Node3D in [jonna, pete, make]:

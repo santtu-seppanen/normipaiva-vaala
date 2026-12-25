@@ -141,7 +141,8 @@ nivelten koukistus (TAIVUTUS). Varteen painunut jaos tai yli 6 mm irti jäänyt 
 
 `scripts/oma_kadet.gd` (kantaluokka `kota_minigame.gd`, `_omat`): FPS-minipelien työkaluissa näkyvät pelaajan oman hahmon kädet:
 kirves (`chop_game.gd`, oikea käsi liukuu iskussa), saha (`saw_game.gd`), myrkkypurkki (`ampiais_game.gd`), harja (`ranni_game.gd`),
-lapio ja soihtu (`tervahauta_game.gd`). Runko on silmän alla (pää ja jalat piilossa), kädet viedään työkaluun IK:lla ja sormet
+lapio ja soihtu (`tervahauta_game.gd`), sorkkarauta, vasara, jakoavain ja pensseli (`tynnyri_korjaus_game.gd`, `tyokalu()`). Rännillä vasen
+käsi kouraisee lehdet. Runko on silmän alla (pää ja jalat piilossa), kädet viedään työkaluun IK:lla ja sormet
 sovitetaan varteen. Laiturin korjauksella (`laituri_game.gd`) on oma toteutuksensa naulan pinsettiotteen takia.
 
 - `ote(käsi, säde, kohta varrella, kierto, kyynär)`: kierto on käden kiertymä varren ympäri. Älä arvaa sitä: lisää työkalun asennot

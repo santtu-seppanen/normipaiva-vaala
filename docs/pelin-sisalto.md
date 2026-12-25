@@ -123,8 +123,10 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   2 km pohjoiseen Salmisten ja Ranta-Rosvon ohi Keskimmäisen laavulle). Jalan mökillä kävelyalue on 210 m mökin ympärillä (Kaisuantie,
   piha, Likanen ja metsä) sekä Kaisuan tila ja Neittävän kylätie: Neittäväntie (asfaltti) kulkee poikittain Kaisuantien
   päässä 300 m Kaisuan takana, ja siitä lähtee Mökkiperäntie; kauemmas mennään mopolla. Maisema jatkuu horisonttiin.
-- **Pihan nuotio** (`mokki.gd _build_nuotio`, `main.gd _nuotio_logic`): paljun edessä kivikehä, jota Santun ja vieraan
-  kannot katsovat. Syli halkoja pinosta nuotioon (E) sytyttää tulen tai lisää puita: syli palaa 5 min, enintään 15 min.
+- **Pihan nuotio** (`mokki.gd _build_nuotio`, `main.gd _nuotio_logic`): paljun edessä kaivonrengasnuotio, jota Santun ja vieraan
+  kannot katsovat: betoninen kaivonrengas (0,98 m leveä, 0,38 m korkea; nokinen, lohkeillut ja halkeillut reuna), ympärillä
+  harmaa sorakehä, kyljessä kääntöritilä puukahvalla ja sisällä tuhkaa ja hiiliä (`kaivonrengas.gd`,
+  `betonirengas.gdshader`, `nuotiosora.gdshader`). Liekit ovat yhteiset laavun nuotion kanssa (`tuli.gd`). Syli halkoja pinosta nuotioon (E) sytyttää tulen tai lisää puita: syli palaa 5 min, enintään 15 min.
   Liekit, hehku, savu ja rätinä; hiipuessa liekit pienenevät. Ensimmäinen tuli päivässä laskee stressiä, ja kotona istuva
   Santtu sanoo "No niin, nuotio. Tästä sitä istutaan." Tuli ei tallennu.
 - **Ikkunoista näkyy sisätila** (`mokki_ikkunat.gd`, 2026-12-09): mökin ikkunoista ja lasiovesta näkyy oikea sisätila
@@ -194,7 +196,10 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
 - **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi; lauteet 3D:nä saunan
   sisällä, ks. Savusaunan lauteet), jonka jälkeen se
   lämmitetään halkopinosta tuoduilla halolla. Löylyt ovat välianimaatio, jossa Santtu tulee kylmien kaljojen kanssa
-  (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu.
+  (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu. Kaikissa löylyissä
+  (savusauna, mökin sisäsauna, tynnyrisauna, Uiton sauna) ilmassa leijuu höyryä, heitetty löyly nousee kivistä pilvenä ja
+  laskeutuu lauteille, savusaunan hiilistä lentää kipinöitä, ikkunasta paistaa valokeila ja iho kiiltää hiestä
+  löylyjen myötä.
 - **Palju, laituri ja uinti:** palju lämmitetään ja täytetään (vesi voi vuotaa yli), laiturilta hypätään Keskimmäiseen.
   Salmisen uimaranta (kahlaus, uinti, sukellus ahvenparven joukkoon), Ranta-Rosvo ja Keskimmäisen laavu tynnyrisaunoineen
   ovat järviseudulla mopolla tai jalan mopon luota (E-kohteet); laavun nuotiolla paistetaan makkara (K-Marketin
@@ -232,7 +237,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
 - **Metsästys:** metsän riistapolulla on metsästyslava (E), josta ammutaan haulikolla (FPS) aukealle tulevaa riistaa, kaksi
   piippua ja lataus. Oikea nappi pohjassa tarkentaa.
 - **Pihapelit:** tikanheittotaulun viereen on naulattu mökkitikkataulu (kolme kierrosta, Santtu heittää vastaan; ennätykset
-  talteen, päiväkirjassa "Tikkamestari"). Molempien tikkakisojen sääntö: kisan aikana juodaan kuusi kaljaa, jotka Santtu
+  talteen, päiväkirjassa "Tikkamestari"). Kisa alkaa taulun luota (E enintään 1,6 m päässä, `Mokki.TAULU_R`); heitot heitetään
+  silti heittoviivalta. Molempien tikkakisojen sääntö: kisan aikana juodaan kuusi kaljaa, jotka Santtu
   tarjoaa (tasaisesti heittojen väliin, ensimmäinen ennen ensimmäistä heittoa; humala nousee 6 x 0,12 kuten kaljasta).
   Humala imeytyy pelin aikana: käsi ja kroppa huojuvat enemmän, keskittyminen (oikea nappi) auttaa humalassa vähemmän, ja
   yli 0,3:n humalassa tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja tähtäystä (`darts_game.gd`). Pihapingis Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
@@ -414,6 +420,23 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   lomakkeen ulkoasu ja numero, mittaustapa paaluilla ja nauhalla, sallitut poikkeamat, kirjeen sisältö ja palkkio.
   Vuonna 1995 viljelijät ilmoittivat lohkojen alat ja kasvit itse ja hakemus jätettiin kunnan maaseutuviranomaiselle,
   mutta menettelyn yksityiskohtia ei ole tarkistettu lähteestä.
+- **Utajärven rakkareiden lennokit** (`kaisua_lennokit.gd`, `lennokki_game.gd`, `lennokkitykki_malli.gd`, `lennokki_malli.gd`,
+  `rajahdys.gd`): päivisin (klo 9–21, poudalla) kaksi kerhon kauko-ohjattavaa lennokkia lentää suoraa linjaa pihan yli
+  70–85 m:n korkeudella. Kun isäntä on esitellyt työt, häneltä voi kysyä "Mikä tuolla taivaalla pörrää?". Hän on kaivanut ladon
+  alta isävainaan kaksiputkisen **tykin** ja rakentanut sille alustan romuista (kuorma-auton vanne, traktorin istuin, maitotonkka,
+  lypsykoneen kompressori, mopon tanko ja polkupyörän vanne tähtäimenä). Tykki ilmestyy Kotipellon lounaislaitaan, ja torjunta
+  alkaa siitä (E) tai isännän valinnasta kerran päivässä. Koneita tulee aina **kaksi** (54–78 m, linjat vaihtuvat päivittäin), ja
+  **vähintään toinen pitää saada alas**. Ammuksia on 14 (125 m/s, lataus 0,75 s), ja niissä on lähisytytin: ammus räjähtää
+  lähimmässä kohdassa lennokkia. Alle 6 m tuhoaa koneen, alle 12 m vaurioittaa (savuvana, toinen vaurio pudottaa). Ohi menneestä
+  isäntä huutaa neuvon, ja nuolet reunassa näyttävät kuvan ulkopuolella lentävät. Osumasta siipi irtoaa, moottori palaa, kone
+  kiertyy syöksyyn ja räjähtää Kotipeltoon (kraatteri, palava hylky, vierivä moottori); viimeistä konetta kamera seuraa maahan.
+  Kaksi rakkaria seisoo tien takana ohjaimineen ja valittaa. Palkkio 14 mk koneelta ja 12 mk lisää molemmista (rehellinen),
+  kello +20 min. Yksikin pudotus kuittaa päiväkirjan vapaaehtoisen rivin (luku 2, `m_lennokki`). Ensimmäisen torjunnan jälkeen yksi
+  lennokki riippuu konevajan päädyssä, ja seuraavana päivänä isäntä kertoo rakkareiden laskusta.
+  **Läpi päässeet lentävät Vaalan keskustaan** (`lennokit_vaalassa.gd`): saman päivän klo 21 asti ne lentävät K-Marketin ja torin
+  yli 31 m:n korkeudella ja pudottavat jokaisella ylilennolla jauhopussin, pelaajan lähelle, kun hän on keskustassa (osuma lisää
+  stressiä). Mummot huutelevat, ja jos molemmat pääsivät läpi, isäntä moittii seuraavana päivänä.
+  **Keksittyä:** kerho, tykki ja tapahtumat; lennokin muoto on käyttäjän kuvasta.
 - **Keisarin kyyti Keisarintiellä** (#111 idea 1, `keisarin_kyyti_game.gd`, `vaala.gd _build_keisarintie`, `main.gd
   _start_keisarin_kyyti`): Neittäväntien ja Keisarintien risteyksessä (heti rajan B länsipuolella, noin 0,5 km mökiltä)
   vanhan kärrytien urat lähtevät länteen, ja niiden varressa on muistotaulu ("Kerrotaan, että keisari Aleksanteri I
@@ -435,8 +458,8 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   1819.
 - **Luku 2 Kaisua** (`quests.gd luku7`, #163): Paapelin toinen luku, joka näkyy päiväkirjassa, kun luku 1 Arki on tehty.
   Isäntä esittelee työt vasta Santun vinkin jälkeen (sitä ennen "tee ensin Santun pihahommat", eikä koneisiin pääse).
-  Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt ja talkooruoka ovat
-  vapaaehtoisia. Työ kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
+  Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt, talkooruoka ja lennokkien
+  torjunta ovat vapaaehtoisia. Työ kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
 - **Talkooruoka ja emäntä:** ensimmäisellä talkooruoalla (pirtissä tai heinätalkoiden jälkeen) emäntä kysyy perheestä.
   Ruoka syödään pirtin pöydässä kohtauksena (`pirtti.gd`, `cutscene.gd talkooruoka`), ja emäntä puhuu pöydän takaa.
   Totuus (vaimo heitti ulos pelin takia): Santun luottamus +3 ja lippu `emanta_totuus` (emäntä puolustaa sankaria myöhemmin).
@@ -611,7 +634,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
     4) (#110) Patsaan hatutuksen jälkeen Kimmo kertoo, että Kainuun Sanomien toimittaja kävi kojulla kysymässä patsaan
     hatuttajasta (maine +1 kerran, `temput.gd lehti`), ja torin mummot puhuvat lehtijutusta. Portaat 1–3 (`askel`) ja
     sankkorallin legenda ovat ennallaan; porras 4 ei vaadi sankkorallia. Toimittajan käynti on keksitty.
-- **Siitari (Hotelli-Ravintola):** baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
+- **Siitari (Hotelli-Ravintola):** pääovi päädyssä harjakattoisen katoksen alla (tammiset lasipariovet, puoliverhot, lyhdyt,
+  ruokalista ja kukkatynnyrit, `vaala_liikkeet.gd siitari`), baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
   ja hedelmäpeli. Pajatso (RAY:n 50 pennin mallin mukainen) pelataan kolikoilla: kolikko lyödään liipaisimella rakoihin
   (pintalyönti, peukalotuki, voimalyönti, snaiffaus, tönäisy tilt-riskillä), ja voitto tulee rakojen kolikkoputkista.
   Hedelmäpelissä on kolme rullaa, voitto, tuplaus pieni/suuri. Lauantaisin pajatsolla pelaa kaksi Kajaanin jätkää, jotka
@@ -714,6 +738,10 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   sisäänkäyntisyvennyksessä lasiovet, digitaalinen kello ja keltainen Otto-automaatti, itäpäässä beige tiiliosa
   OP-merkillä, länsipäädyssä tiiliseinä khakivöin ja rinteeseen paljastuva kellari; automaatista voi nostaa kuten K-Marketin Otosta, sama 20 mk päivässä), punatiilinen liiketalo (i-kyltti), Vaalantie 3 (tiilitorninen toimistotalo pyöreine
   ikkunoineen) ja K-Rauta (Vaalantie 4, keltainen halli ja myymäläosa, K RAUTA -pylväs). Testi `--scene=vaalan_kunnantalo`.
+- **S-market, Kolehmaisentie 1 (`vaala_liikkeet.gd smarket`):** Commons-kuvan 2019 mukaan: valkoinen levyseinä, vino katto
+  punaruskeiden liimapuupilarien varassa, siniset ristisiteet, lasinauha, puukatokset ovien yllä, S-MARKET katolla,
+  kärrykatos ja penkit. Sisälle ei pääse. Muiden nimettömien liiketalojen näyteikkunoista näkyy myymälä hyllyineen
+  (`shaders/nayteikkuna.gdshader`), ja perusovissa on peilit, lasi, vedin ja valaisin. Testi `vaala_julkisivut.tscn`.
 - **Kiertotie (`vaala_kiertotie.gd`, katu `tools/vaala_kiertotie.py`):** 70-luvun omakotitalot Kiertotie 3:n katukuvan
   (käyttäjä) ja laserin mukaan: matala loiva peltiharjakatto, pystylaudoitus, leveä tummanpunainen räystäslauta ja
   puitteet, yksi yhtenäinen katto (laser: harja 3,7–3,8 m, räystäät 3,0–3,2 m, räystäs 0,9 m seinien yli); kadulta
@@ -876,7 +904,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Junalla:** Vaalan asemalla laiturille (odotussalin laituriovesta tai ulkoa) ja laiturin kohdalla E: lippu
   Kajaaniin 9,40 mk. Kello siirtyy seuraavaan lähtöön (Vaalasta 6.40, 9.50, 13.05, 16.25, 19.40, 22.15; Kajaanista
   7.30, 10.45, 14.00, 17.20, 20.35, 23.05), dieseljuna (Dv12 ja siniset vaunut) saapuu laiturille ja pelaaja nousee
-  kyytiin, kun se seisoo. Välianimaatio (Kontiomäellä veturi vaihtaa päätä) ja matka 65 min. Odotussalin taulu näyttää
+  kyytiin, kun se seisoo. Välianimaatio (Kontiomäellä veturi vaihtaa päätä, tehtaan piiput siintävät
+  kaukana, lopuksi juna jarruttaa oikean aseman laituriin) ja matka 65 min. Odotussalin taulu näyttää
   seuraavat lähdöt. Mopo kulkee junan tavaravaunussa: Kajaanissa se odottaa aseman edessä, Vaalassa aseman edessä,
   mihin se jätettiin. Paluu samoin Kajaanin laiturilta: perillä Vaalan laiturilla jalan.
   90-luvulla rata oli sähköistämätön (Oulu–Kontiomäki sähköistettiin 2006), joten junissa on dieselveturi.
@@ -886,7 +915,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   20.50; aikataulu on keksitty). Lippu 11,20 mk Matkahuollon tiskiltä tai kuljettajalta; pummilla ei pääse. Pysäkillä E:
   kello siirtyy lähtöön. Kajaanissa Oulun auto ajaa pihalle laituriin 1 ja odottaa ovet auki, ja pelaaja nousee
   etuovesta (jos ei ehdi, bussi lähtee ja lippu raukeaa); Vaalassa bussi tulee suoraan. Välianimaatio (pelaaja
-  ikkunapaikalla, Oulujärvi tien vieressä) ja matka 70 min. Perillä Kajaanissa pelaaja on laiturilla 1 bussin ovella
+  ikkunapaikalla, Oulujärvi tien vieressä, Kajaaniin päin paperitehtaan piiput pieninä taivaanrannassa, lopuksi bussi ajaa
+  linja-autoasemalle tai Vaalan matkakeskukseen) ja matka 70 min. Perillä Kajaanissa pelaaja on laiturilla 1 bussin ovella
   (bussi lähtee hetken kuluttua) ja Vaalassa jalan pysäkillä; mopo on siellä, mihin se jäi. Lippu raukeaa yön yli.
 - **Oma auto (#131, `rikos/oma_auto.gd`):** Kettukallion vaihtoautoliike (Kettukalliontie 11, asfalttipiha talon
   pohjoispuolella, ilmakuvat 1987 ja 2001; kyltti VAIHTOAUTOT, aukiolokyltti ja viirinauha). Pihassa viisi autoa
@@ -2006,7 +2036,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   asiakasparkissa on Pentti tuunatun pakettiautonsa (PENTIN BANGBUS) vieressä. Juttelu on kaksimielistä, ja kyyti on välikohtaus
   ilman mitään näytettävää. Aamulla herää Gasthausin pihalta: moraali nousee, vireys ja raha kärsivät, ja jos joku näki kyytiin
   nousun, Santtu kuulee siitä ja maine laskee. Ensimmäinen kyyti on legendaarinen hetki (Pentin kyydissä) ja joka kolmas kiertue
-  (Kajaani, Kuhmo, Suomussalmi) onnellinen loppu. Testi `--scene=pentti`. Pentin tavaramerkki on avonainen ruskea nahkaliivi
+  (Kajaani, Kuhmo, Suomussalmi) onnellinen loppu. Testi `--scene=bangbus_vaala`, kohtausten kuvat `--scene=kohtauskuvat`
+  (`KOHTAUS=pentti_ride,pentti_tour`). Kyyti kuvataan pelimaailmassa Zabukin parkissa (`cutscene.gd pentti_ride`): ilta hämärtyy
+  aikaviiveenä yöksi, auto keinuu humpan tahtiin, ikkunat huurtuvat ja hehkuvat sisältä punaisina (`shaders/huurre.gdshader`: pisarat,
+  valuvat vanat) ja takalasiin painuu kämmen, joka liukuu alas sormien vanat perässä. Ohikulkijat auton lähellä piilotetaan. Kiertue
+  (`matkakohtaus.gd pentti_kiertue`) ajaa kesäyön läpi: ohiajo illan kajossa, tuulilasin läpi kojelaudan valossa, sivukuva järven
+  rannassa, kuljettajan ikkunasta ja lopuksi nouseva kuva tienviitan ohi aamuauringossa. Katon lisävalot palavat yön ajan. Pentin tavaramerkki on avonainen ruskea nahkaliivi
   kultanapein ja selkäkirjonnoin; asuun kuuluvat myös kultasolkinen kuviovyö, lännenbootsit, kultaketju, kello ja sormukset.
   Pelaaja saa kiertueesta samanlaisen liivin, vyön ja bootsit ([docs/nahkaliivi.md](nahkaliivi.md)).
 - **Helena asemalaiturilla (`rikos/helena.gd`, vain aikuisille):** iltaisin klo 18–21 Vaalan asemalaiturilla seisoo Helena

@@ -41,6 +41,7 @@ const GATE_Z := 2.2  # portin puoliaukko
 const BOARD_H := 1.07
 const CAM_SEURANTA := 2.5  # 1/s: kuinka nopeasti kamera kääntyy koneen perään
 const STAND_Z := -17.2  # katsomon etureuna
+const LAMPPU_Y := 9.86  # kentän kattovalaisimien alapinta (rivit z -9, 0 ja 9)
 const STEP := 0.05  # fysiikan aliaskel (hitaalla koneella ruutu voi kestää sekunnin)
 const FRESH := Color(0.66, 0.76, 0.86)  # märkä uusi jää: tumma, sinertävä, kiiltävä
 const SCRAPED := Color(0.93, 0.94, 0.95)  # luistinten raapima jää: himmeä valkoinen
@@ -340,7 +341,7 @@ func _build_hall() -> void:
 	var lamp := B.unshaded(Color(1.0, 0.97, 0.88))
 	for gx in 7:
 		for gz in 3:
-			var p := Vector3(-24.0 + gx * 8.0, top - 1.9, -9.0 + gz * 9.0)
+			var p := Vector3(-24.0 + gx * 8.0, LAMPPU_Y + 0.24, -9.0 + gz * 9.0)
 			var shade := B.mesh(self, B.cyl(0.25, 0.5, 0.4, 12), p, Color(0.3, 0.3, 0.32))
 			shade.position = p
 			var bulb := MeshInstance3D.new()
@@ -838,7 +839,9 @@ func _aim_cam(k: float) -> void:
 	eye.x = clampf(eye.x, -37.0, 53.0)
 	eye.z = clampf(eye.z, -33.5, 28.0)
 	var katsomo := 1.3 + (STAND_Z - eye.z) / 0.8 * 0.42 + 3.0 if eye.z < STAND_Z else 0.0
-	eye.y = minf(maxf(eye.y, katsomo), 10.0)
+	# Kentän yllä kamera jää valaisimien alle (muuten valaisin peittää kuvan), katsomon yllä se saa nousta ristikoiden alle.
+	var katto := lerpf(LAMPPU_Y - 0.66, 10.0, clampf((absf(eye.z) - 11.0) / 4.0, 0.0, 1.0))
+	eye.y = minf(maxf(eye.y, katsomo), katto)
 	# Keskellä kattoa roikkuva tulostaulu (y 7,5–9,7) ei saa tulla kameran eteen: korkein paikka, josta näkyy ohi, haetaan
 	# puolittamalla ja kamera liukuu siihen (alas nopeasti, ylös hitaasti). 0,25 m:n portaat ruutu kerrallaan nykivät.
 	var look := c + f3 * 10.0
@@ -867,7 +870,7 @@ func _aim_cam(k: float) -> void:
 		var tmp := (_cam_vy + 6.0 * ero) * k / CAM_SEURANTA
 		_cam_vy = (_cam_vy - 6.0 * tmp) * e
 		_cam_y = eye.y + (ero + tmp) * e
-	eye.y = minf(maxf(_cam_y, katsomo), 10.0)
+	eye.y = minf(maxf(_cam_y, katsomo), katto)
 	_cam.look_at_from_position(to_global(eye) + sh, to_global(look))
 
 

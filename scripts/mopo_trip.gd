@@ -25,6 +25,7 @@ signal lava    # Oulujärven lavan ovella E (lavatanssit)
 
 const LAVA_TICKET := 12.0
 signal reach_blocked  # pelaaja yritti reitin vyöhykkeen (VAALA_RAJA_M) ulkopuolelle: näytetään ilmoitus (enintään 8 s välein)
+signal mopo_vedesta  # järveen valunut mopo nostettiin takaisin rantaan (V-690)
 signal crashed(reason: String)  # kännissä kumoon: "ditch" tai "wall"; mopo nostetaan tielle
 
 ## Kaksi karttaa (docs/kehitys.md "Kaksi karttaa: Neittävä ja Vaala"): kaksi vaala.gd-instanssia samassa kehyksessä,
@@ -88,6 +89,9 @@ var _down := 0.0  # kaatumisen jälkeen maassa (s)
 ## (asema, järviseudun tiet) mopo nostetaan näistä taaemmas, ei päätien lähimpään näytteeseen (haku ei ulotu sinne).
 const SAFE_EVERY := 0.3
 const SAFE_KEEP := 12
+const RANNASTA_M := 5.0   # vedestä nostettu mopo vähintään näin kauas
+const RANTAJUMI_S := 1.2  # kaasu tai pakki päällä näin kauan rantavedessä paikallaan = jumissa
+var _rantajumi := 0.0
 const ROAD_GETUP_R := 15.0  # päätie näin lähellä: noustaan päätielle ajosuuntaan
 var _safe: Array = []
 var _safe_t := 0.0
@@ -635,6 +639,74 @@ func _get_up() -> void:
 	mopo.set_engine(true)
 
 
+## Onko paikka (kartan omat koordinaatit) veden pinnan alla: ei sillalla, laiturilla eikä rannan matalikossa.
+func vedessa(p: Vector3, syvyys := 0.5) -> bool:
+	return p.y < world.water_y(p.x, p.z) - syvyys and _uoma(p.x, p.z)
+
+
+## Vettä tai siltojen alla kulkeva uoma: sillan kohdalla ruutu on kartassa tietä, vaikka maa on joen pohjassa (Vaalantie).
+func _uoma(x: float, z: float) -> bool:
+	if world.wet(x, z, 0.25):
+		return true
+	if world.h(x, z) > world.water_y(x, z) - 0.3:
+		return false
+	for r: float in [4.0, 8.0, 12.0, 16.0]:
+		for k in 8:
+			if world.code_at(x + cos(TAU * k / 8.0) * r, z + sin(TAU * k / 8.0) * r) == world.WATER:
+				return true
+	return false
+
+
+## Jalan kuljettava kuiva paikka: p sellaisenaan, jos se ei ole veden alla, muuten lähin kuiva kohta rannalla (V-690).
+func kuivalle(p: Vector3) -> Vector3:
+	var l: Vector3 = to_local(p)
+	if l.y > maxf(world.water_level, world.lake_level_at(l.x, l.z)) - 0.3 or _ranta_ok(l.x, l.z):
+		return p
+	for r in range(1, 80):
+		for k in 24:
+			var q := l + Vector3(cos(TAU * k / 24.0), 0, sin(TAU * k / 24.0)) * float(r)
+			if _ranta_ok(q.x, q.z) and world.maasto_ok(q.x, q.z):
+				return to_global(Vector3(q.x, world.h(q.x, q.z) + 0.3, q.z))
+	return p
+
+
+func _ranta_ok(x: float, z: float) -> bool:
+	return maxf(world.water_level, world.lake_level_at(x, z)) - world.h(x, z) < 0.2 and not world.wet(x, z, 0.05)
+
+
+## Järveen valunut mopo takaisin ajopaikkaan, joka on selvästi kauempana rannasta, ja nokka tulosuuntaan: kaasu ei vie
+## sitä heti takaisin veteen (V-690).
+func _rannalle() -> void:
+	var p := mopo.position
+	for k in range(_safe.size() - 1, -1, -1):
+		var q: Vector3 = _safe[k][0]
+		if Vector2(q.x - p.x, q.z - p.z).length() > RANNASTA_M and not _ranta_lahella(q):
+			mopo.position = q + Vector3(0, 0.6, 0)
+			mopo.rotation.y = float(_safe[k][1]) + PI
+			mopo.velocity = Vector3.ZERO
+			mopo.speed = 0.0
+			return
+	# Ei ajettua kohtaa muistissa: lähin kuiva ajettava kohta, josta on matkaa veteen.
+	for r in range(4, 80, 2):
+		for k in 24:
+			var q := p + Vector3(cos(TAU * k / 24.0), 0, sin(TAU * k / 24.0)) * float(r)
+			if world.drivable(q.x, q.z) and not _ranta_lahella(q):
+				mopo.position = Vector3(q.x, world.h(q.x, q.z) + 0.6, q.z)
+				mopo.rotation.y = atan2(-(q.x - p.x), -(q.z - p.z))
+				mopo.velocity = Vector3.ZERO
+				mopo.speed = 0.0
+				return
+	park_safe()
+
+
+## Vettä 3 m:n päässä: penkan reuna, josta mopo valuu takaisin.
+func _ranta_lahella(q: Vector3) -> bool:
+	for k in 8:
+		if _uoma(q.x + cos(TAU * k / 8.0) * 3.0, q.z + sin(TAU * k / 8.0) * 3.0):
+			return true
+	return _uoma(q.x, q.z)
+
+
 ## Mopo kuivalle: vedessä tai ajoalueen ulkopuolella seisova mopo siirretään viimeisimpään ajopaikkaan (tai
 ## päätielle), ettei se jää järveen, kun pelaaja lähtee siltä esim. uimaan.
 func park_safe() -> void:
@@ -842,6 +914,14 @@ func _process(delta: float) -> void:
 			_get_up()
 		hint = ""
 		return
+	# Rantapenkka on niin jyrkkä, ettei mopo jaksa sitä ylös: rantaveteen pysähtynyt mopo ei liiku kaasulla eikä pakilla.
+	var rannassa: bool = on_foot == null and mopo.controls_enabled and absf(mopo.speed) < 0.3 and _uoma(mopo.position.x, mopo.position.z) \
+			and mopo.position.y < world.water_y(mopo.position.x, mopo.position.z) + 0.6
+	_rantajumi = _rantajumi + delta if rannassa and Input.get_axis("back", "forward") != 0.0 else 0.0
+	if on_foot == null and (vedessa(mopo.position) or _rantajumi > RANTAJUMI_S):
+		_rantajumi = 0.0
+		_rannalle()
+		mopo_vedesta.emit()
 	var pos := _actor_pos()
 	_reach_msg_t -= delta
 	if _raja_check(pos, delta):

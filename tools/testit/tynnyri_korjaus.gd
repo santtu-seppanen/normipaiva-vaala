@@ -33,9 +33,14 @@ func _ok(cond: bool, t: String) -> void:
 		_vika(t)
 
 
+## Vähintään n ruutua ja n / 60 sekuntia peliaikaa: nopealla koneella (headless) pelkät ruudut loppuivat kesken siirtymien.
 func _frames(n: int) -> void:
-	for i in n:
+	var s := 0.0
+	var i := 0
+	while i < n or s < n / 60.0:
 		await get_tree().process_frame
+		s += get_process_delta_time()
+		i += 1
 
 
 func _t():
