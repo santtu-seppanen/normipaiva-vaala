@@ -21,7 +21,12 @@ const HUONEET := {
 	"kajaus": ["kajaus_game", []],
 	"teatteri": ["teatteri_game", []],
 	"jaahalli": ["jaahalli_game", []],
-	"baari": ["bar_game", []],
+	# Baari (sisämitat x, z = ±3,4, katto 2,9; palkit y > 2,74): 0–3 nurkista (jokainen seinä), 4 hyllyt ja hanat, 5 tiskin takaa,
+	# 6 vääntöpöytä läheltä, 7 pöydän jalka ja jakkarat, 8 pelikoneiden seinä, 9 katuikkuna ja tikkanurkka.
+	"baari": ["bar_game", [[Vector3(2.9, 2.25, 2.9), Vector3(-1.2, 0.9, -1.6)], [Vector3(-2.8, 2.25, 3.0), Vector3(1.4, 0.9, -1.4)],
+		[Vector3(-2.9, 2.3, -2.95), Vector3(1.8, 0.8, 2.6)], [Vector3(2.3, 2.3, -1.75), Vector3(-2.0, 0.9, 1.5)], [Vector3(-1.1, 1.6, -1.5), Vector3(-1.1, 1.5, -3.4)],
+		[Vector3(1.25, 1.75, -3.0), Vector3(-2.6, 0.8, -3.02)], [Vector3(1.05, 1.3, 0.05), Vector3(0.0, 0.86, 0.0)], [Vector3(-1.15, 0.5, 0.9), Vector3(0.0, 0.42, 0.0)],
+		[Vector3(0.75, 1.5, -0.6), Vector3(3.4, 1.05, -0.55)], [Vector3(-0.6, 1.5, 1.3), Vector3(-2.0, 1.25, 3.4)]]],
 	"tiski": ["tiski_game", []],
 	"vaalihuone": ["vaalihuone_game", []],
 	"sotku": ["sotku_game", []],
