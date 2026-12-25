@@ -4,6 +4,7 @@ extends Node3D
 ## pressusta tehty suoja ja savu, joka nousee kuusikosta. Myy pontikkaa (main.gd _kalle_logic); nimismiehen
 ## ratsian jälkeen Kalle piiloutuu loppupäiväksi (set_hiding). Paikallinen -Z = kohti mökkiä.
 
+const Esineet := preload("res://scripts/retki_esineet.gd")
 const B := preload("res://scripts/build.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -30,7 +31,7 @@ func _ready() -> void:
 	kalle.position = Vector3(-0.9, 0, -0.9)
 	kalle.rotation.y = PI * 0.85
 	kalle.play("Crouch_Idle", 0.0)
-	_bubble = B.bubble(self, Vector3(-0.9, 2.3, -0.9))
+	_bubble = B.bubble(self, Vector3(-0.9, 2.1, -1.0))  # katoksen alla
 
 
 func say(text: String, seconds := 3.2) -> void:
@@ -102,14 +103,28 @@ func _build_still() -> void:
 	for k in 6:
 		B.mesh(self, B.cyl(0.07, 0.07, 0.7, 8), Vector3(-1.4, 0.07 + (k % 3) * 0.14, -0.2 + (k / 3) * 0.15),
 			Color(0.55, 0.4, 0.25), Vector3(0, 0, 90))
-	for x in [-2.2, -0.2]:
-		B.mesh(self, B.cyl(0.04, 0.05, 1.9, 6), Vector3(x, 0.95, -1.7), Color(0.35, 0.26, 0.17))
-	var tarp := B.mesh(self, B.boxm(Vector3(2.4, 0.02, 1.8)), Vector3(-1.2, 1.55, -1.1), Color(0.3, 0.32, 0.22))
-	tarp.rotation.x = -0.5
-	for k in 10:  # kuusenhavut pressun päällä
-		var br := B.mesh(self, B.boxm(Vector3(0.6, 0.04, 0.2)), Vector3(-2.2 + k * 0.22, 1.6 + sin(k) * 0.05, -1.1 + cos(k * 1.7) * 0.4),
-			Color(0.16, 0.3, 0.16))
-		br.rotation = Vector3(-0.5, k * 0.7, 0.1)
+	# Pressukatos seipäiden varassa: etureuna (-Z, tulijan puoli) 2,5 m ja takareuna 2,1 m, joten Kalle, Vili ja asioiva pelaaja mahtuvat alle seisomaan
+	# (matala katos kulki puhujan kasvojen läpi, N21). Kangas painuu keskeltä, päällä kuusenhavuja.
+	var pinta := func(u: float, v: float) -> Vector3:  # u, v 0..1: leveys ja syvyys
+		return Vector3(lerpf(-2.45, 0.05, u), lerpf(2.5, 2.1, v) - 0.1 * sin(PI * u) * sin(PI * v), lerpf(-2.3, -0.3, v))
+	for q: Array in [[0.03, 0.03], [0.97, 0.03], [0.03, 0.97], [0.97, 0.97]]:
+		var y: Vector3 = pinta.call(q[0], q[1])
+		B.tube(self, Vector3(y.x, -0.1, y.z), y + Vector3(0, 0.1, 0), 0.04, Color(0.35, 0.26, 0.17))
+	var g := []
+	for i in 9:
+		var r := PackedVector3Array()
+		for k in 9:
+			r.append(pinta.call(k / 8.0, i / 8.0))
+		g.append(r)
+	Esineet.kangas(self, g, Color(0.3, 0.33, 0.22), func(i: int, k: int) -> float: return 0.86 if (i + k) % 3 == 0 else 1.0)
+	var mm: Node3D = Esineet.Lavaste.Maisema.new()
+	mm._rng.seed = 6
+	var havut: Array[Transform3D] = []
+	for k in 90:  # oksat lappeellaan kankaan päällä, eivät kauas reunan yli
+		var p: Vector3 = pinta.call(0.08 + 0.84 * fposmod(k * 0.381, 1.0), 0.08 + 0.84 * fposmod(k * 0.237, 1.0))
+		havut.append(Transform3D(Basis(Vector3.UP, k * 1.7) * Basis(Vector3.RIGHT, 1.3).scaled(Vector3(1.2, 0.4, 0.5)), p + Vector3(0, 0.03, 0)))
+	Esineet.Lavaste._monta(self, mm._tupas_mesh(), havut, B.shader_mat("res://shaders/mini_ruoho.gdshader", {"tyvi": Color(0.06, 0.13, 0.05), "karki": Color(0.15, 0.27, 0.1), "tuuli": 0.0}))
+	mm.free()
 	B.mesh(self, B.cyl(0.2, 0.22, 0.42, 10), Vector3(-0.9, 0.21, -0.4), Color(0.5, 0.38, 0.25))  # istumapölkky
 	body.add_child(B.box_shape(Vector3(0.7, 1.2, 0.7), Vector3(0, 0.6, 0)))
 	body.add_child(B.box_shape(Vector3(0.7, 0.6, 0.7), Vector3(1.35, 0.3, 0.15)))

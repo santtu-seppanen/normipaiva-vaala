@@ -14,6 +14,8 @@ const CAM_OFFSET := Vector3(0, 10, 5.5)
 signal nousi  # nousi istumasta (istu)
 
 var controls_enabled := false
+var kamera := CAM_OFFSET  # kameran paikka pelaajasta; retkipaikoissa matalampi (retki_maasto.gd kamera)
+var katse := 0.8  # kohta, johon kamera katsoo: korkeus pelaajan jaloista
 var liike := ""  # paikallaan tehtävä liike ohjauksen ollessa poissa (tanssi); tyhjä = seisoo
 var istuu := false  # istuu kalusteessa (istu); liike tai E nostaa
 var _istu_t := 0.0
@@ -173,8 +175,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_camera() -> void:
-	var p := global_position + CAM_OFFSET
-	var k := global_position + Vector3.UP * 0.8
+	var p := global_position + kamera
+	var k := global_position + Vector3.UP * katse
 	if _kam_w > 0.0:
 		var w := smoothstep(0.0, 1.0, _kam_w)
 		var huone := get_parent() as Node3D

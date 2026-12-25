@@ -2,7 +2,7 @@ extends Node3D
 ## Pappa-Tunturi-turnajaiset (#105): kaksi sankkopääritaria ajaa mopoilla vastakkain lauta-aidan eri puolilla ja tähtää
 ## peitsellä (kaksi harjanvartta teipattuna, kärjessä vessanpömpeli) toisen sankkoon tai kilpeen (roskiksen kansi).
 ## Sankko 3 pistettä (lähtee lentoon vain, jos vauhtia on tarpeeksi), kilpi 1, ohi 0. Ajon voittaa enemmän pisteitä
-## saanut, tasan = ei kumpikaan; ottelun voittaa kaksi ajoa. Paras kolmesta, enintään viisi ajoa.
+## saanut, tasan = ei kumpikaan; ottelun voittaa kaksi ajoa. Tasan mennyt ajo uusitaan, enintään viisi ajoa.
 ##
 ## Kehys: solmun +Z = pelaajan ajosuunta, aita x = 0. Pelaaja ajaa x = -LANE (aita vasemmalla), vastustaja x = +LANE
 ## suuntaan -Z. Mopon ja hahmon oma etusuunta on -Z (pelaajan mopo käännetty 180°). Mopon kehyksessä vasen = -X, joten

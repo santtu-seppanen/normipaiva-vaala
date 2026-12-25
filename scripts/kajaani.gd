@@ -34,6 +34,7 @@ const LehdenjakoGame := preload("res://scripts/lehdenjako_game.gd")
 const BusTraffic := preload("res://scripts/linja_autoliikenne.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const Polkupyora := preload("res://scripts/polkupyora.gd")
+const Matkamaisema := preload("res://scripts/matkamaisema.gd")
 
 const DATA := "res://assets/kajaani/kartta.json"
 const MAASTO := "res://assets/kajaani/maasto.bin"
@@ -2047,7 +2048,8 @@ func _build_linnansilta(pts: PackedVector2Array) -> void:
 		for sd: float in [-1.0, 1.0]:
 			var w0 := LS_ROAD
 			var w1 := LS_HALF - LS_BEAM
-			add.call("walk", _ls_box(t0, t1, minf(sd * w0, sd * w1), maxf(sd * w0, sd * w1), -0.04, 0.15))
+			var wr := w0 + 0.12  # jalkakäytävä alkaa reunakiven sisältä: samassa tasossa sen kylki näkyi kivessä pystyraitoina
+			add.call("walk", _ls_box(t0, t1, minf(sd * wr, sd * w1), maxf(sd * wr, sd * w1), -0.04, 0.15))
 			add.call("kerb", _ls_box(t0, t1, minf(sd * w0, sd * (w0 + 0.16)), maxf(sd * w0, sd * (w0 + 0.16)), -0.04, 0.165))
 			# Reunapalkki: alas kannen reunaksi ja jalkakäytävää 0,2 m ylemmäs (aukon kohdalla jalkakäytävän tasoon).
 			var top := 0.15 if in_gap and sd < 0.0 else 0.38
@@ -2231,7 +2233,8 @@ func _build_linnansilta(pts: PackedVector2Array) -> void:
 		body.add_child(rcs2)
 	_tree_clear_spots.append([_ls_a + _ls_d * gm + _ls_n * ((s_start + s_end) / 2.0), 7.0])
 	var mats := {
-		"deck": B.mat(Color(0.6, 0.6, 0.58)), "asphalt": _surf_mat("asphalt"), "walk": _surf_mat("walk"), "kerb": _surf_mat("kerb"),
+		"deck": B.mat(Color(0.6, 0.6, 0.58)), "asphalt": _surf_mat("asphalt"), "walk": _surf_mat("walk"),
+		"kerb": B.shader_mat("res://shaders/kallio.gdshader", {"savy": Color(0.74, 0.73, 0.71), "sammal": -4.0}),  # graniitti ilman sammalta, kuvio myös pystykyljessä
 		"beam": B.mat(LS_CONCRETE), "steel": B.mat(Color(0.36, 0.4, 0.42)), "blue": B.mat(LS_BLUE), "abut": B.mat(Color(0.6, 0.6, 0.57)),
 		"stair": B.mat(Color(0.62, 0.61, 0.58)), "cap": B.mat(LS_CONCRETE),
 	}
@@ -6289,6 +6292,7 @@ const LINNA_WALLS := [
 ]
 ## Tornit [u, v, ulkosäde, paksuus, korkeus, oven suunta (astetta u-akselilta v:hen), itäreunan lisäkorkeus].
 const LINNA_TOWERS := [[-28.6, 0.4, 6.0, 2.2, 5.5, 0.0, 0.0], [23.7, 1.5, 5.6, 2.0, 6.7, 180.0, 0.6]]
+var _lk_tupsut: Array[Transform3D] = []  # turpeen heinätupsut (_lk_turve)
 const LINNA_RAILS := [4, 7]  # muurit, joiden päällä mustat putkikaiteet (1985)
 
 
@@ -6322,8 +6326,23 @@ func _build_ruins() -> void:
 	root.add_child(smi)
 	var tmi := MeshInstance3D.new()
 	tmi.mesh = turf.commit()
-	tmi.material_override = B.vcol_srgb_mat()
+	tmi.material_override = _ground_mat(Color(0.2, 0.27, 0.1), Color(0.37, 0.39, 0.17), 0.13, 1.4, 0.55)
 	root.add_child(tmi)
+	var ms: Node3D = Matkamaisema.new()
+	ms._rng.seed = 1604
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = ms._tupas_mesh()
+	ms.free()
+	mm.instance_count = _lk_tupsut.size()
+	for i in _lk_tupsut.size():
+		mm.set_instance_transform(i, _lk_tupsut[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = B.shader_mat("res://shaders/mini_ruoho.gdshader", {"tyvi": Color(0.17, 0.23, 0.08), "karki": Color(0.42, 0.45, 0.2)})
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = 160.0
+	root.add_child(mmi)
 	_lk_quay(root)
 	_lk_cobbles(root)
 	# Mustat putkikaiteet muurien päällä (1985 ja 2003): tolpat 2 m välein, ylä- ja välijohde.
@@ -6503,6 +6522,7 @@ func _lk_wall(stone: SurfaceTool, turf: SurfaceTool, body: StaticBody3D, rng: Ra
 	_lk_split(pieces, x, L, seg)
 	var tint := rng.randf_range(0.82, 0.92)  # varjostimessa vcol_scale 1,12: kivipalkki (1,0) erottuu vaaleana
 	var phase := rng.randf() * 10.0
+	var turve := []  # yhtenäinen turvejakso [alku, loppu, yläpinta]
 	for pc: Array in pieces:
 		var x0: float = pc[0]
 		var x1: float = pc[1]
@@ -6563,11 +6583,63 @@ func _lk_wall(stone: SurfaceTool, turf: SurfaceTool, body: StaticBody3D, rng: Ra
 				body.add_child(cs)
 		out.append([xm, top])
 		if grass and not under:
-			var gc := Color(rng.randf_range(0.22, 0.29), rng.randf_range(0.31, 0.38), rng.randf_range(0.11, 0.15))
-			if rng.randf() < 0.12:
-				gc = Color(0.42, 0.4, 0.24)
-			_lk_box(turf, Transform3D(basis, Vector3(p.x, top - 0.04, p.y)), Vector3(thick + 0.3, 0.3, lx + 0.06), gc)
+			turve.append(Vector3(x0, x1, top))
+		elif not turve.is_empty():
+			_lk_turve(turf, turve, a, dir, thick, phase)
+			turve = []
+	if not turve.is_empty():
+		_lk_turve(turf, turve, a, dir, thick, phase)
 	return out
+
+
+## Muurin päällinen turve yhtenäisenä mättäänä (palat = [alku, loppu, yläpinta] muuria pitkin): peittää muurin koko leveydeltä,
+## reunat roikkuvat kivien yli, ja pinnassa on kumpareita ja heinätupsuja. Ennen turve oli laatikko joka muurinpalan päällä.
+func _lk_turve(turf: SurfaceTool, palat: Array, a: Vector2, dir: Vector2, thick: float, vaihe: float) -> void:
+	var x0: float = palat[0].x - 0.08
+	var x1: float = palat[-1].y + 0.08
+	var n := maxi(4, ceili((x1 - x0) / 0.3))
+	var yla := func(x: float) -> float:  # korkein pala 0,65 m:n sisällä: keskiarvokin peittää kivien kulmat
+		var y := -INF
+		for q: Vector3 in palat:
+			if x > q.x - 0.65 and x < q.y + 0.65:
+				y = maxf(y, q.z)
+		return y
+	var s := Vector2(-dir.y, dir.x)
+	var w := thick / 2.0
+	# Poikkileikkaus: [etäisyys keskeltä, korkeus kiven päältä].
+	var prof := [[-w - 0.1, -0.3], [-w - 0.17, -0.12], [-w - 0.12, 0.08], [-w * 0.75, 0.19], [-w * 0.35, 0.24], [0.0, 0.26],
+			[w * 0.35, 0.24], [w * 0.75, 0.19], [w + 0.12, 0.08], [w + 0.17, -0.12], [w + 0.1, -0.3]]
+	var m := prof.size()
+	var p := []
+	for i in n + 1:
+		var x := lerpf(x0, x1, float(i) / n)
+		var y: float = (yla.call(maxf(x - 0.4, x0)) + yla.call(x) * 2.0 + yla.call(minf(x + 0.4, x1))) / 4.0
+		var paa := i == 0 or i == n  # päädyt kääntyvät alas
+		var rivi := PackedVector3Array()
+		for j in m:
+			var u: float = prof[j][0]
+			var k := sin(x * 2.1 + vaihe + u * 1.7) * 0.05 + sin(x * 5.3 + u * 4.0 + vaihe * 3.0) * 0.03
+			var reuna := j < 2 or j > m - 3
+			var c := a + dir * x + s * (u + (k * 0.8 if reuna else 0.0))
+			rivi.append(Vector3(c.x, y + (minf(prof[j][1], -0.1) if paa else float(prof[j][1]) + k * (1.0 if reuna else 0.8)), c.y))
+		p.append(rivi)
+	var nrm := func(i: int, j: int) -> Vector3:
+		var d: Vector3 = p[mini(i + 1, n)][j] - p[maxi(i - 1, 0)][j]
+		var e: Vector3 = p[i][mini(j + 1, m - 1)] - p[i][maxi(j - 1, 0)]
+		var v := d.cross(e).normalized()
+		return v if v.y >= -0.05 else -v
+	for i in n:
+		for j in m - 1:
+			for t: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				turf.set_normal(nrm.call(i + t[0], j + t[1]))
+				turf.set_color(Color.WHITE)
+				turf.add_vertex(p[i + t[0]][j + t[1]])
+	for i in range(1, n):  # heinätupsut: tiheimmin reunoilla
+		for j: int in [2, 3, 5, 7, 8]:
+			var r := fposmod(sin(i * 12.9898 + j * 78.233 + vaihe) * 43758.5453, 1.0)
+			if r < 0.45:
+				var kk := lerpf(0.22, 0.42, r / 0.45)
+				_lk_tupsut.append(Transform3D(Basis(Vector3.UP, r * 40.0).scaled(Vector3(kk, kk, kk)), (p[i][j] as Vector3).lerp(p[i + 1][j], r) - Vector3(0, 0.02, 0)))
 
 
 func _lk_split(pieces: Array, x0: float, x1: float, seg: float) -> void:
@@ -8498,15 +8570,27 @@ func _build_statues() -> void:
 		var b := _monument_root(p)
 		_plinth(b, Vector3(1.8, 0.5, 1.8), GRANITE, "ELIAS LÖNNROT", Color(0.2, 0.2, 0.2))
 		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.78, "bulk": -0.3}, "Sitting_Idle", Vector3(0, 0.5, 0))
-		var pel: Vector3 = fig.bone_position("pelvis")
-		var seat_y := 0.5 + pel.y - 0.14
-		_bmesh(b, B.boxm(Vector3(0.55, seat_y - 0.5, 0.45)), Vector3(0, 0.5 + (seat_y - 0.5) / 2.0, -pel.z - 0.05))  # jakkara lantion alle
+		# Istuma-asennon mitat (Sitting_Idle 0,4 s, pituus 1,78) vakioina hahmon kehyksessä: pelissä kaupunki rakennetaan ennen kuin
+		# luut päivittyvät, ja luista luettuna istuin tuli seisovan lantion korkeudelle laatikoksi rinnan eteen.
+		var istuin := Vector3(0, 0.425, 0.36)
+		var polvi := Vector3(0.19, 0.6, -0.06)  # oikean polven päällys
+		var y1 := 0.5 + istuin.y
+		_bmesh(b, B.boxm(Vector3(0.5, 0.05, 0.4)), Vector3(0, y1 - 0.025, -istuin.z))
+		for lx: float in [-1.0, 1.0]:
+			for lz: float in [-1.0, 1.0]:
+				var jalka := B.tube(b, Vector3(lx * 0.23, 0.5, -istuin.z + lz * 0.18), Vector3(lx * 0.19, y1 - 0.04, -istuin.z + lz * 0.14), 0.028, BRONZE)
+				jalka.material_override = _bronze_mat(BRONZE)
+			_bmesh(b, B.boxm(Vector3(0.03, 0.04, 0.3)), Vector3(lx * 0.21, 0.66, -istuin.z))
 		b.add_child(B.box_shape(Vector3(0.8, 1.6, 0.8), Vector3(0, 1.3, 0)))
-		var hr: Vector3 = fig.bone_position("hand_r")
+		# Kirja pystyssä oikean polven päällä käden edessä: kannet, selkä ja lehdet.
 		var book := Node3D.new()
-		book.position = hr
+		book.position = polvi
+		book.rotation.x = 0.16
 		fig.add_child(book)
-		_bmesh(book, B.boxm(Vector3(0.04, 0.3, 0.22)), Vector3(0, -0.1, 0.05))
+		for kz: float in [-0.017, 0.017]:
+			_bmesh(book, B.boxm(Vector3(0.17, 0.25, 0.008)), Vector3(0, 0.125, kz))
+		_bmesh(book, B.boxm(Vector3(0.155, 0.235, 0.028)), Vector3(0.004, 0.125, 0), BRONZE.lightened(0.18))
+		_bmesh(book, B.boxm(Vector3(0.01, 0.25, 0.04)), Vector3(-0.085, 0.125, 0))
 		made.append("Lönnrot")
 	# Suuri aika, Urho Kekkosen muistomerkki (Pekka Kauhanen 1990, Kirkkopuisto, 8 m): ruskea pronssikartio, joka
 	# kapenee kierteiseksi nauhaksi ja päättyy suppiloon; pyöreä tiilikiveys, penkit ja lipputanko.

@@ -8,8 +8,15 @@ const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
+const RetkiMaasto := preload("res://scripts/retki_maasto.gd")
+const E := preload("res://scripts/retki_esineet.gd")
 
-const HALF := Vector2(8.0, 6.0)
+const S := preload("res://scripts/sisustus.gd")
+const K := preload("res://scripts/kalusteet.gd")
+const Forest := preload("res://scripts/forest.gd")
+const Lavaste := preload("res://scripts/alkulavaste.gd")
+const KENTTA := [Color(0.4, 0.38, 0.35), Color(0.54, 0.51, 0.46), 1.0]
+const HALF := Vector2(11.0, 8.0)
 
 signal exited
 signal acted(kind: String)
@@ -24,7 +31,7 @@ var spots := {
 	"ovi": [Vector3(6.4, 0, 4.8), "[E] Ulos: taksille takaisin lähtöpaikkaan"],
 	"vierailija": [Vector3(-3.6, 0, 1.0), "[E] Juttele vanhan vierailijan kanssa"],
 	"portti": [Vector3(0.0, 0, -0.2), "[E] Raatteen Portti"],
-	"kivi": [Vector3(4.0, 0, -1.2), "[E] Muistokivi"],
+	"kivi": [Vector3(4.4, 0, -0.5), "[E] Muistokivi"],
 }
 var _enter_frame := -1
 var _guest: Node3D
@@ -41,6 +48,7 @@ func _ready() -> void:
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF.x + 0.6, -HALF.y + 3.4, HALF.x * 2.0 - 1.2, HALF.y * 2.0 - 3.8)]
 	add_child(walker)
+	RetkiMaasto.kamera(walker)
 
 
 func enter() -> void:
@@ -102,28 +110,50 @@ func _solid(size: Vector3, pos: Vector3, col: Color) -> MeshInstance3D:
 	return B.solid(self, size, pos, col)
 
 
-func _pine(pos: Vector3, h: float) -> void:
-	B.mesh(self, B.cyl(0.14, 0.2, h * 0.4, 8), pos + Vector3(0, h * 0.2, 0), Color(0.3, 0.2, 0.12))
-	for k in 3:
-		B.mesh(self, B.cyl(0.02, 1.0 - k * 0.25, h * 0.4, 8), pos + Vector3(0, h * (0.5 + k * 0.2), 0), Color(0.1, 0.27 + k * 0.03, 0.15))
+## Kivikenttä: tiheästi pystyyn asetettuja luonnonkiviä soralla. Oikealla monumentilla kiviä on noin 17 000, tässä 1 700 lähimpänä.
+func _kivikentta() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1939
+	for laji in 3:
+		var kohdat: Array[Transform3D] = []
+		for i in 700:
+			var a := rng.randf() * TAU
+			var r := sqrt(rng.randf())
+			var p := Vector3(20.0 + cos(a) * r * 14.4, 0, -17.0 + sin(a) * r * 11.0)
+			if Vector2(p.x - 18.0, p.z + 17.0).length() < 4.4 or RetkiMaasto.polkuun([[Vector2(9.0, -2.4), Vector2(14.0, -8.0), Vector2(17.0, -14.0)], 1.7], Vector2(p.x, p.z)) < 0.3:
+				continue
+			var k := rng.randf_range(0.16, 0.34)
+			kohdat.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)) * Basis.from_scale(Vector3(k, k * rng.randf_range(1.1, 1.9), k * 0.85)), p + Vector3(0, k * 0.55, 0)))
+		Lavaste._monta(self, B.kivi_mesh(laji, 1.0), kohdat, RetkiMaasto.kivipinta(Color(0.5, 0.49, 0.48), 0.2)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func _build() -> void:
-	B.mesh(self, B.boxm(Vector3(140, 0.2, 80)), Vector3(0, -0.4, 0), Color(0.15, 0.2, 0.12))
-	B.mesh(self, B.boxm(Vector3(HALF.x * 2.0, 0.1, HALF.y * 2.0)), Vector3(0, -0.05, 0), Color(0.3, 0.36, 0.24))
-	# Raatteentie: sorainen tie kulkee portin läpi metsään (-Z).
-	B.mesh(self, B.boxm(Vector3(3.0, 0.006, HALF.y * 2.0)), Vector3(0, 0.002, 0), Color(0.46, 0.42, 0.36))
-	# Portti: kaksi harmaata kivipilaria ja niiden päällä palkki.
-	_solid(Vector3(0.9, 3.2, 0.9), Vector3(-1.9, 1.6, -1.2), Color(0.5, 0.5, 0.5))
-	_solid(Vector3(0.9, 3.2, 0.9), Vector3(1.9, 1.6, -1.2), Color(0.5, 0.5, 0.5))
-	B.mesh(self, B.boxm(Vector3(4.9, 0.5, 1.1)), Vector3(0, 3.45, -1.2), Color(0.42, 0.42, 0.43))
-	# Muistokivi (oikealla): iso kivi ja soihtu sen vieressä.
-	_solid(Vector3(1.4, 1.5, 0.9), Vector3(4.6, 0.75, -1.8), Color(0.55, 0.55, 0.57))
-	B.mesh(self, B.boxm(Vector3(0.12, 0.7, 0.12)), Vector3(3.4, 0.35, -1.6), Color(0.25, 0.22, 0.2))
-	B.mesh(self, B.boxm(Vector3(0.3, 0.2, 0.3)), Vector3(3.4, 0.8, -1.6), Color(0.9, 0.5, 0.15))
-	# Metsä molemmin puolin ja takana.
-	for i in 8:
-		_pine(Vector3(-13.0 + i * 3.8, 0, -7.0 - (i % 2) * 2.0), 6.0 + (i % 3) * 0.7)
+	# Raatteentie kulkee portin läpi metsään (-Z); oikealla avautuu Talvisodan monumentin kivikenttä, jossa on kivi jokaista kaatunutta
+	# kohti ja keskellä Avara syli (Erkki Pullinen, 105 kelloa).
+	RetkiMaasto.luo(self, HALF, {"siemen": 13, "polut": [[[Vector2(0, 33), Vector2(0, 0), Vector2(0, -14), Vector2(-3, -30), Vector2(-10, -64)], 3.2, RetkiMaasto.SORA],
+			[[Vector2(1.0, 0.8), Vector2(4.6, 0.2), Vector2(9.0, -2.4), Vector2(14.0, -8.0), Vector2(17.0, -14.0)], 1.5, RetkiMaasto.SORA]],
+		"laikut": [[Vector2(20.0, -17.0), Vector2(15.0, 11.5), KENTTA]], "tasainen": [Rect2(4, -30, 34, 26)],
+		"tyhjat": [Rect2(3.6, -2.6, 2.2, 1.6)],
+		"metsa": {"n": 190, "osuudet": Vector3(0.6, 0.3, 0.1), "h": Vector2(8, 14), "pois": [Rect2(4.5, -30.0, 32.0, 27.0)]},
+		"puut": [[-7.2, -4.2, 11.0, Forest.PINE], [-10.6, -1.6, 12.0, Forest.PINE], [-5.6, -7.4, 10.0, Forest.SPRUCE]],
+		"nurmi": [Color(0.24, 0.31, 0.13), Color(0.38, 0.39, 0.19), 0.03], "ruoho": 8.0, "ruoho_h": 0.12, "kivet": 40, "varvut": 2600})
+	_kivikentta()
+	E.avara_syli(self, Vector3(18.0, 0, -17.0))
+	# Portti: kaksi harmaakivipylvästä ja niiden päällä kivipalkki.
+	for sx: float in [-1.0, 1.0]:
+		E.muuri(self, Vector3(sx * 1.95 - 0.5, 0, -1.2), Vector3(sx * 1.95 + 0.5, 0, -1.2), 1.0, [3.2, 3.2], {"row_h": 0.32, "stone_len": 0.5})
+	S.laatikko(self, Vector3(5.2, 0.5, 1.1), Vector3(0, 3.45, -1.2), RetkiMaasto.kivipinta(Color(0.45, 0.45, 0.45), 0.25))
+	# Muistokivi (oikealla): kookas luonnonkivi, soihtu ja kukkalaite sen edessä.
+	RetkiMaasto.kivi(self, Vector3(4.6, -0.2, -1.85), Vector3(0.95, 1.2, 0.5), 1, 0.15, Color(0.52, 0.51, 0.5), 0.25)
+	S.laatikko(self, Vector3(1.3, 0.85, 0.06), Vector3(4.6, 1.05, -1.4), RetkiMaasto.kivipinta(Color(0.33, 0.33, 0.34), 0.0))
+	E.este(self, Vector3(1.7, 1.6, 0.9), Vector3(4.6, 0.8, -1.8))
+	S.osa(self, B.cyl(0.035, 0.045, 0.75, 12), Vector3(3.35, 0.37, -1.55), K.rosteri(Color(0.2, 0.19, 0.18)))
+	S.osa(self, B.cyl(0.17, 0.09, 0.14, 18), Vector3(3.35, 0.8, -1.55), K.rosteri(Color(0.2, 0.19, 0.18)))
+	for i in 3:
+		S.osa(self, B.sphere(0.07 - i * 0.017, 10), Vector3(3.35, 0.9 + i * 0.07, -1.55), B.unshaded([Color(1.0, 0.5, 0.12), Color(1.0, 0.68, 0.22), Color(1.0, 0.85, 0.45)][i])).scale = Vector3(1, 1.6, 1)
+	for i in 14:  # havuseppele valkoisin kukin
+		var a := TAU * i / 14.0
+		S.osa(self, B.sphere(0.06, 8), Vector3(5.1 + cos(a) * 0.2, 0.16 + sin(a) * 0.17, -1.22 - sin(a) * 0.05), B.mat(Color(0.92, 0.9, 0.86) if i % 4 == 0 else Color(0.1, 0.22, 0.1)))
 	# Kyltit (kallistettu kameraa kohti, iso fontti).
 	var bg := Color(0.16, 0.18, 0.2)
 	var fg := Color(0.95, 0.93, 0.85)
@@ -131,12 +161,13 @@ func _build() -> void:
 	var t1 := B.sign_plate(self, "RAATTEEN PORTTI", bg, fg, 0.34, 72, edge, "antiikva", {"laji": Kyltit.PUU, "yksi": true})
 	t1.position = Vector3(0.0, 3.45, -0.63)  # kivipalkin (etupinta z -0,65) edessä kiinni
 	var info := B.sign_plate(self, "RAATTEENTIE\nSuomussalmi\ntalvisota 1939–1940", bg, fg, 0.34, 60, edge, "antiikva", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
-	info.position = Vector3(2.4, 1.5, 3.9)
+	info.position = Vector3(7.4, 1.5, 2.0)  # polun oikealla puolella: ei pelaajan ja kameran välissä
 	info.rotation_degrees.x = -35.0
 	Kyltit.jaloille(info)
+	E.kyltti_este(self, info)
 	var t3 := B.sign_plate(self, "TALVISODAN\nUHREILLE", bg, fg, 0.34, 60, edge, "antiikva", {"laji": Kyltit.PUU, "yksi": true})
 	Kyltit.skaalaa(t3, 0.5)  # laatta muistokiven etupinnassa (z -1,35, leveys 1,4)
-	t3.position = Vector3(4.6, 1.05, -1.34)
+	t3.position = Vector3(4.6, 1.05, -1.35)
 	# Vanha vierailija (katsoo +Z:aan).
 	_guest = Looks.make(self, {"shirt": Color(0.3, 0.33, 0.38), "tuck": true, "pants": Color(0.22, 0.22, 0.25),
 		"shoes": Color(0.12, 0.1, 0.08), "shoe": "kavelykenka", "hair": "Hair_SimpleParted", "old": true, "hair_color": Color(0.75, 0.75, 0.77), "height": 1.72})
