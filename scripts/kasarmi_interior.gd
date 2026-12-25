@@ -78,7 +78,9 @@ func ensure_built() -> void:
 	walker = Walker.new()
 	walker.alusta = "linoleum"
 	walker.position = spots.kasarmi_ulos[0]
-	walker.bounds = [KAYTAVA, Rect2(-0.5, -1.6, 1.0, 0.8), TUPA]
+	# Oviaukon alue ulottuu reilusti molempiin huoneisiin: kävelijä kutistaa jokaista aluetta säteensä verran (BOUND_MARGIN),
+	# ja kutistettujenkin alueiden pitää limittyä, muuten ovi on umpinainen (V-694).
+	walker.bounds = [KAYTAVA, Rect2(-OVI_W * 0.5, KAYTAVA.position.y - 1.2, OVI_W, 2.4), TUPA]
 	add_child(walker)
 
 
