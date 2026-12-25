@@ -910,8 +910,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   kellonaika, sulkuvahti ja palkka, se että ohikulkija pääsee apulaiseksi, paluukuorma, veneen miehistö, porttien
   yksilehtinen rakenne ja mitat (kuvista ei näe lehtien määrää), ja etelän puolen aidan puuttuminen (jätetty pois, ettei
   se peitä kammiota). Lavastus ei vastaa pelimaailman kanavaa, joka on rinteessä ja jonka sulkuportit ovat kiinteät.
-- **Oulujärven lava:** Pahalahdentien päässä niemen kärjessä 90-luvun asussaan (punamullatut seinät) lautatarha-aidan
-  sisällä. Lippu (12 mk) ostetaan portilta, jossa portsari leimaa käden. Lavalla soittaa Humppaveikot (laulaja, harmonikka,
+- **Oulujärven lava:** Pahalahdentien päässä niemen kärjessä 90-luvun asussaan (punamullatut seinät, vaalea peltikatto)
+  lautatarha-aidan sisällä oikealla paikallaan (ortokuva 2010); portilta on ovelle noin 100 m:n sorapolku. Lippu (12 mk) ostetaan portilta, jossa portsari leimaa käden. Lavalla soittaa Humppaveikot (laulaja, harmonikka,
   kitara, basso, rummut) ja yleisö tanssii. Iltaisin klo 20–24 pihalla käy järkkäri, jonka kanssa voi tapella (kerran
   päivässä), ja parkkipaikalla seisoo muutama auto. **Juhannusaattona** (perjantai) niemen rannassa palaa kokko, lavalla on
   juhannustanssit ja TV-ryhmä kuvaa Kesäillan valssia (onnistunut humppa on onnellinen loppu).
