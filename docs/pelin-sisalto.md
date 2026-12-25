@@ -915,8 +915,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   se peitä kammiota). Lavastus ei vastaa pelimaailman kanavaa, joka on rinteessä ja jonka sulkuportit ovat kiinteät.
 - **Oulujärven lava:** Pahalahdentien päässä niemen kärjessä 90-luvun asussaan (punamullatut seinät, vaalea peltikatto)
   lautatarha-aidan sisällä oikealla paikallaan (ortokuva 2010); portilta on ovelle noin 100 m:n sorapolku. Lippu (12 mk) ostetaan portilta, jossa portsari leimaa käden (töissä klo 18–02; päivällä portti on auki eikä pihalla olla pummilla). Lavalla soittaa Humppaveikot (laulaja, harmonikka,
-  kitara, basso, rummut) ja yleisö tanssii. Iltaisin klo 20–24 pihalla käy järkkäri, jonka kanssa voi tapella (kerran
-  päivässä), ja parkkipaikalla seisoo muutama auto. **Juhannusaattona** (perjantai) niemen rannassa palaa kokko, lavalla on
+  kitara, basso, rummut) ja yleisö tanssii. Iltaisin klo 20–24 pihalla käy järkkäri, jonka kanssa voi tapella lavan pihalla
+  (kerran päivässä), ja parkkipaikalla seisoo muutama auto. **Juhannusaattona** (perjantai) niemen rannassa palaa kokko, lavalla on
   juhannustanssit ja TV-ryhmä kuvaa Kesäillan valssia (onnistunut humppa on onnellinen loppu).
 - **Pummi lavalle ja rakaleima:** rahaton pääsee pihalle pummilla kahlaamalla aidan järvenpuoleisen pään ohi (portsarin
   näkökenttä, riski joutua ulos), tai kopioimalla tuoreen leiman teinin kädestä (Räkäleima: oikein päin ja tarpeeksi tumma).

@@ -1066,7 +1066,7 @@ func _ready() -> void:
 	_ajastus("sisätilat")
 	if loading:  # ruutu vaiheiden väliin: latausmerkki ja palkki päivittyvät (alkuvideon jälkeen nimiruudulla)
 		await _loading_step.call("Kartta ja reppu", 0.94)
-	fight.position = Vector3(-3000, 0, 0)
+	fight.position = FIGHT_POS
 	add_child(fight)
 	fight.finished.connect(_on_fight_finished)
 	var map_layer := CanvasLayer.new()
@@ -16684,7 +16684,7 @@ func _uitto_sauna() -> void:
 		cutscene.sauna_guest = ""
 		if with_helena and hosa != null:
 			hosa.sauna_ohi(),
-		{"title": "UITON SAUNA", "intro": "Vanha hirsisauna Oulujärven rannalla. Kiuas hehkuu ja piipusta nousee savu."}, true)
+		{"title": "UITON SAUNA", "intro": "Vanha hirsisauna Oulujärven rannalla. Kiuas hehkuu ja piipusta nousee savu.", "muualla": true}, true)
 
 
 ## Uinti Oulujärveen Uiton laiturin vieressä: kahlaus, uintia ja sukellus; saunan jälkeen vilvoittelu tuntuu parhaalta.
@@ -18526,6 +18526,7 @@ var _kesaduuni_day := -1  # päivä, jona tehty kesäduuni voimayhtiöllä (#183
 var _kasetti := false  # radiosta äänitetty oma kasetti (#183)
 var _kasetti_day := -1  # päivä, jona oma kasetti on soitettu teineille
 var _letka_day := -1  # päivä, jona ajettu mopoletka lavan jälkeen
+const FIGHT_POS := Vector3(-3000, 0, 0)  # tappelun lavasteet kartan ulkopuolella; lavan pihalla solmu siirtyy pihalle
 var _lava_tappelu_day := -1  # päivä, jona tapeltu lavan järkkärin kanssa
 var _uinti_day := -1  # päivä, jona uitu uintikilpailu Oulujoessa
 var _uinti_best := 0.0  # paras voittoaika (s)
@@ -19168,7 +19169,8 @@ func _start_lava_tappelu() -> void:
 	_hud.visible = false
 	_mopo_label.visible = false
 	_compass.visible = false
-	fight.set_stage("siitari")
+	fight.set_stage("lava")
+	fight.global_transform = mopo_trip.global_transform * mopo_trip.vaala.lava_keha()
 	fight.start(beers, "jarkkari", hp, dmg)
 
 
@@ -19178,6 +19180,7 @@ func _lava_tappelu_end(won: bool, bags_used: int, thrown: int) -> void:
 	_mopo_label.visible = true
 	_compass.visible = true
 	fight.set_stage("kmarket")
+	fight.transform = Transform3D(Basis(), FIGHT_POS)
 	beers = maxi(0, beers - bags_used - thrown)
 	_mopo_resume()
 	if mopo_trip != null:
@@ -22930,7 +22933,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -22944,6 +22947,8 @@ func _maybe_screenshot() -> void:
 			# kamera_nakyma = näkeekö seurantakamera pelaajan jokaisessa E-paikassa (V-741, tools/testit/kamera_nakyma.gd).
 			# mokki_raja = kävelyalueen rajan viesti ja kätkökompassi ilman mopon avaimia (V-743).
 			# ajoneuvot = mittari autossa, kiihtyvyys, laiturin säde, tönäisy, taksin alku ja nopeutettu kello (V-758, V-764).
+			# kamerat = kamera ei jää penkereen, ladon seinän tai kokon taakse (V-750, tools/testit/kamerat.gd).
+			# jarkkari_piha = lavan järkkäritappelu oikealla lavan pihalla: kuvat, maa jalkojen alla ja läpimenot (V-749).
 			# viestit_kello = vanhentuneet viestit, aukiolot ja kellonaikaan sidotut tekstit (V-752, V-754, V-757, V-693).
 			# pidatys = pidätyskohtaus, putkayö ja aamu poliisiaseman pihasta (V-760, tools/testit/pidatys.gd).
 			# paikkaviestit = viestit ja mittarit kuuluvat siihen paikkaan, jossa ollaan, ja petojen varoitusaika (V-753, V-763).
@@ -23717,6 +23722,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 		"mokkilava":
 			# Oulujärven lava: mopo ovelle (vihje), ulkokuva, lavatanssit (kuva), lopetus ja takaisin mopolle.
+			clock_min = 21.0 * 60.0  # portsari on töissä: lippu portilta
 			_start_mopo()
 			var vl2: Node3D = mopo_trip.vaala
 			var mpl: CharacterBody3D = mopo_trip.mopo
@@ -23761,8 +23767,9 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_tanssi.png"))
 			_lava_game._t = LavaGame.SONG
-			for i in 5:
+			for i in 30:
 				await get_tree().process_frame
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_diskoloppu.png"))  # pari näkyy (V-750)
 			var m0 := mielihyva
 			_lava_game.finished.emit(_lava_game._score())
 			for i in 10:
