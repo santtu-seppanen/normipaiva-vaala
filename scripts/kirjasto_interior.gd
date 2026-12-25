@@ -247,11 +247,11 @@ func _build_room() -> void:
 		_ikkunat.append(S.aseta(self, S.ikkuna(1.9, 0.9, 2, 1, RED, {"lauta": false}), Vector3(x, 2.55, -SISA.y)))
 	for x: float in [-5.4, 2.4]:
 		S.aseta(self, K.patteri(1.5), Vector3(x, 0, -SISA.y))
-	# Neulahuovan saumat ja sisääntulon klinkkerialue messinkilistoineen.
+	# Neulahuovan saumat ja sisääntulon klinkkerialue messinkilistoineen. Laatan pinta jää kuramaton (12 mm) alle.
 	var e := S.Era.new()
 	for ix in 9:
 		e.laatikko(Vector3(0.012, 0.004, SISA.y * 2.0), Vector3(-8.0 + ix * 2.0, 0.001, 0), FLOOR.darkened(0.22))
-	S.pinta(self, Vector3(4.3, 0.012, 2.5), Vector3(-SISA.x + 2.15, 0.006, SISA.y - 1.25), K.lattia(4, Color(0.47, 0.27, 0.2), Color(0.42, 0.24, 0.18), 0.22))
+	S.pinta(self, Vector3(4.3, 0.006, 2.5), Vector3(-SISA.x + 2.15, 0.003, SISA.y - 1.25), K.lattia(4, Color(0.47, 0.27, 0.2), Color(0.42, 0.24, 0.18), 0.22))
 	e.laatikko(Vector3(4.32, 0.016, 0.03), Vector3(-SISA.x + 2.16, 0.008, SISA.y - 2.5), Color(0.72, 0.6, 0.34))
 	e.laatikko(Vector3(0.03, 0.016, 2.5), Vector3(-SISA.x + 4.31, 0.008, SISA.y - 1.25), Color(0.72, 0.6, 0.34))
 	e.valmis(self, "Saumat")
