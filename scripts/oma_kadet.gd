@@ -21,6 +21,9 @@ var _olkavarsi := 0.27
 var _otteet := {}
 var siirto := Vector3.ZERO  # rungon lisäsiirto katseen kehyksessä (sahatessa taaksepäin: kahva käy vatsan edessä)
 var _tyokalut := {}  # viimeksi annetut (testi)
+var lepo := LEPO  # vapaan käden paikka katseen kehyksessä (oikea; vasen peilataan). Polvillaan (kivet_game.gd) lantion vieressä.
+var kallistus_max := 0.95  # selän kallistus eteen täydellä kumarruksella (rad); polvillaan kurottaessa selkä menee lähes vaakaan
+var kaanto := 0.6  # osuus katseen käännöstä, jonka vartalo seuraa paikallaan seistessä (1 = vartalo kääntyy katseen mukana)
 
 
 func _init(p: Node3D) -> void:
@@ -43,7 +46,7 @@ func katse() -> Basis:
 	if peli.walk_ring != Vector2.ZERO:  # kävellen koko vartalo kääntyy katseen mukana
 		return Basis(Vector3.UP, PI + peli._yaw)
 	var keski: float = peli.yaw_center
-	return Basis(Vector3.UP, PI + keski + (peli._yaw - keski) * 0.6)
+	return Basis(Vector3.UP, PI + keski + (peli._yaw - keski) * kaanto)
 
 
 ## Ote varresta (akseli työkalun +Y, peukalo sen puolella): r = varren säde, at = kohta varrella, kierto = käden kiertymä varren ympäri
@@ -81,7 +84,7 @@ func hae(lr: String, r: float, at: Vector3, asennot: Array, kumarrus: float) -> 
 ## Runko silmän alle; pää ja jalat piiloon.
 func _asetu(kumarrus: float) -> void:
 	var k := katse()
-	var b := k * Basis(Vector3.RIGHT, -lerpf(0.12, 0.95, kumarrus))
+	var b := k * Basis(Vector3.RIGHT, -lerpf(0.12, kallistus_max, kumarrus))
 	var hartiat: Vector3 = peli.eye + k * Vector3(0, lerpf(-0.24, -0.18, kumarrus), lerpf(0.07, 0.09, kumarrus)) + k * siirto
 	hahmo.transform = Transform3D(b, hartiat - b * _olka0)
 	var sk: Skeleton3D = hahmo.skeleton
@@ -90,6 +93,14 @@ func _asetu(kumarrus: float) -> void:
 		sk.set_bone_pose_scale(i, Vector3.ONE * 0.001)
 		if luu == "neck_01":  # kaula rintakehän sisään, ettei kauluksen aukko tule katseen eteen
 			sk.set_bone_pose_position(i, sk.get_bone_rest(i).origin * -0.4)
+
+
+## Olkanivelen paikka pelin kehyksessä, jos silmä olisi pisteessä silma ja kumarrus annettu (ilman kurotuksen siirtoa). Pelille, joka
+## laskee itse, kuinka pitkälle vartalon pitää nojata, jotta käsi yltää (kivet_game.gd _nojaa).
+func olka(lr: String, silma: Vector3, kumarrus: float) -> Vector3:
+	var k := katse()
+	var b := k * Basis(Vector3.RIGHT, -lerpf(0.12, kallistus_max, kumarrus))
+	return silma + k * Vector3(0, lerpf(-0.24, -0.18, kumarrus), lerpf(0.07, 0.09, kumarrus)) + k * siirto + b * ((_olat[lr] as Vector3) - _olka0)
 
 
 ## Kyynärpään paikka pelin kehyksessä, kun käden luu on pisteessä p: kahden luun ketju, joka taipuu suuntaan kyynar.
@@ -128,7 +139,7 @@ func paivita(kumarrus: float, tyokalut: Dictionary) -> void:
 		var s := 1.0 if lr == "_r" else -1.0
 		var o: Dictionary = tyokalut[lr][0] if tyokalut.has(lr) else {}
 		if o.is_empty():
-			var p: Vector3 = peli.eye + k * (LEPO * Vector3(s, 1, 1))
+			var p: Vector3 = peli.eye + k * (lepo * Vector3(s, 1, 1))
 			hahmo.set_ik("kasi" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, inv * p, inv * (p + k * Vector3(s * 0.2, 0.2, 0.3)))
 			if _otteet.has(lr):
 				_otteet.erase(lr)
@@ -230,6 +241,15 @@ static func tee_tyokalu(laji: String) -> Node3D:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
+
+
+## Työkalun paikka todellisessa kädessä (pelin kehys): sama kuin pyydetty, ellei nivelten raja tai käsivarren mitta estänyt. Peli, jonka
+## työkalu liikkuu nopeasti ilmassa, asettaa työkalun tähän, ettei se irtoa kädestä (terva_game.gd).
+func kadessa(lr: String) -> Transform3D:
+	hahmo.refresh_pose()
+	var sk: Skeleton3D = hahmo.skeleton
+	var luu: Transform3D = hahmo.transform * hahmo.model.transform * sk.transform * sk.get_bone_global_pose(sk.find_bone("hand" + lr))
+	return Transform3D(luu.basis.orthonormalized(), luu.origin) * (_tyokalut[lr][0].kasi as Transform3D).affine_inverse()
 
 
 ## Käden etäisyys varresta (m): kämmenen luun todellinen paikka verrattuna haluttuun. Testille.

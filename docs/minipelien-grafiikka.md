@@ -158,7 +158,7 @@ käsillä. Mallina oikeat kuvat ja ohjeet (haettu 2026-12-24; kuvia ei ole pelis
 
 ## Savusaunan lauteet (2026-12-25)
 
-Savusaunan korjaus (`saunakorjaus_game.gd`, viisi 2D-vaihetta) muutetaan 3D:ksi vaihe kerrallaan. Ensimmäisenä lauteet:
+Savusaunan korjaus (`saunakorjaus_game.gd`, viisi 2D-vaihetta) muutetaan 3D:ksi vaihe kerrallaan (kivet ja kiuas: alla). Ensimmäisenä lauteet:
 `lauteet_game.gd` pelataan oikeassa savusaunassa. Esikuvat ja mitat (haettu 2026-12-25; kuvia ei ole pelissä):
 [K-Rauta: saunan lauteiden rakentaminen ja mitoitus](https://www.k-rauta.fi/inspiraatio-ja-ohjeet/kylpyhuoneremontti/saunan-lauteiden-rakentaminen-ja-mitoitus),
 [Netrauta: laudelauta, kuusi, "savusauna"](https://www.netrauta.fi/laudelauta-aureskoski-aure-phl-28x145x2400mm-ok-kuusi-saunasuojattu-harjattu-savusauna)
@@ -186,6 +186,84 @@ ja [Wikipedia: Smoke sauna](https://wikipedia.com/wiki/Smoke_sauna).
   käsi häipyy lepoon ja tulee takaisin IK-painolla, ja se tulee naulalle vasta, kun on kumarruttu naulan luo
   (`_naulan_luona`). Muutokset koskevat myös laituria. Pysyvissä asennoissa NIVELRAJA-rivejä on 0 kummassakin pelissä.
 - **Huutelu:** Santtu seisoo terassilla oviaukossa ja neuvoo sieltä (`RIVIT`), jos hän on paikalla.
+
+## Kiuaskivet ja kiuas (2026-12-25)
+
+Savusaunan korjauksen toinen ja kolmas vaihe 3D:nä: kivien keruu rannalla (`kivet_game.gd`) ja vaihto kiukaaseen
+(`kiuas_game.gd`). Esikuvat (haettu 2026-12-25; kuvia ei ole pelissä):
+[K-Rauta: Narvi, kiuaskivi savusaunaan](https://www.k-rauta.fi/tuote/kiuaskivi-savusaunaan-narvi-992072/6418530920721)
+(savusaunan kivet ovat isoja, yli 15 cm, oliviinidiabaasia) ja
+[Sampsa Lehto: savusaunan rakentaminen, opinnäytetyö (Theseus)](https://www.theseus.fi/bitstream/handle/10024/116311/Lehto_Sampsa.pdf?sequence=1),
+luvut 9.1–9.3 (kiviä noin 10 l saunan kuutiota kohti, pesä 700–800 mm korkea, kivet valurautakiskojen päällä, pyöreät
+kivet, koko pienenee ylöspäin, katto ja seinät noesta mustat).
+
+- **Kivet** (`kiuaskivi.gd`, varjostin `shaders/kiuaskivi.gdshader`): jokainen kivi on oma umpinainen verkkonsa siemenestä.
+  Lajit: pyöreä tumma kiuaskivi (kelpaa), kerroksinen liuske (laatat päällekkäin, kerrosraidat), haljennut (rako ja
+  vaalea murtopinta) ja rapautunut (vaalea, halkeillut, palat irtoavat). Rapautunut kivi on koottu paloista, joilla on
+  omat murtopintansa, joten se murenee käteen näkyvästi eikä leikkaudu ontoksi.
+- **Sanko:** sinkitty peltisanko (`Kiuaskivi.sanko`, `shaders/sinkki.gdshader`: sinkin kukkakuvio, saumat, vanteet,
+  sanka korvissa). Kivet ladotaan sankoon laskemalla, ei kiinteillä paikoilla (`sangon_kivet`); testi mittaa, etteivät
+  ne mene toistensa eivätkä pellin läpi.
+- **Kiuas** (`kiuas.gd`): muuri on ladottu kivi kiveltä (`_muuraa`), suun yllä on otsakivi ja edessä lattialla tulisijan
+  laatta, pesässä tuhkaa ja hiiltyneitä halkoja. Kivet lepäävät kuudella valurautakiskolla. Takana on pysyvä nokinen
+  röykkiö ja edessä kuuden vaihdettavan kiven rivi: kolme isoa kiskoilla, kaksi pientä niiden päällä ja yksi ylimpänä.
+  Uusi kivi istutetaan paikkaansa oikeista verkoista (`Kiuas.istuta`): se lasketaan alas, kunnes se koskettaa kiskoja tai
+  alla olevia kiviä, joten kivet eivät leiju eivätkä mene sisäkkäin, olivatpa ne missä järjestyksessä tahansa.
+- **Paikka ja valo:** rannalla peli on kivikasan edessä oikeassa kohdassa (järvi edessä, heitetty kivi molskahtaa veteen
+  tai jää hiekalle, jos vettä ei ole edessä). Kasan alla on hiekkalaikku (`vaala.gd _build_mokki_yard` "Kivihiekka",
+  `mokki.gd KIVIHIEKKA_C` ja `kivimaa`): rannan kirjavalla pohjalla tummat kivet eivät erottuneet. Kasa, sanko ja pelin
+  kivet ovat hiekan pinnalla (maasto + 5 cm, kuten pihan hiekka); pinta on pihan hiekkaa tasaisempi, ettei kuoppien
+  varjoja sekoita kiviin. Hiekalla kivet ovat pelaajan edessä kaarella 0,42–0,84 m päässä; pienet kivet arvotaan
+  enintään 0,68 m päähän (`kivet_game.gd PIENI_SADE`), koska kauempana pieni kivi jäisi ruudulla alle 40 px.
+  Saunassa valo tulee myrskylyhdystä alalauteella ja
+  oviaukosta; sisällä on hämärää kuten savusaunassa kuuluu. Lyhty on reunamuurin takana, joten kiukaan päällä on lisäksi
+  heikko varjoton kajo (lauteista heijastuva valo), ettei eturivi jää muurin varjoon. Lauteella on myös kiulu (kimmet,
+  vanteet, korva).
+- **Omat kädet** (`kivikasi.gd`, yhteinen pohja molemmille peleille): kivi on pelaajan oman hahmon kädessä. Ote sovitetaan
+  jokaisen kiven verkkoon (kiven pisin akseli kämmenen poikki, sormet leveyden ympäri), vartalo nojaa niin, että käsi
+  yltää, ja katse seuraa kättä. Kädessä kivi lepää avoimella kämmenellä silmän edessä, jotta sen laadun näkee.
+  Avainasennot (lepo, tartunta, nosto, tutkiminen, sanko, heitto) on haettu testillä niin, että nivelet pysyvät rajoissa
+  (`--osa=kadet --haku`, `--osa=kattavuus`, `--osa=kalibrointi`, `--osa=lepo`), ja testi seuraa kättä myös asentojen
+  välillä ruutu ruudulta (`liike`-rivit).
+- **Ruudulla vain käyttöliittymä:** laskuri (isot ja pienet, tai pois otetut ja paikalleen ladotut), kerronta laatikossa
+  ja näppäimet `hint_bar.gd`:llä asetusten mukaan. Tähtäimen alla oleva kivi korostuu; kiukaassa tyhjän paikan näyttää
+  haamukivi (`shaders/haamukivi.gdshader` ja `haamukivi_reuna.gdshader`: läpikuultava kivi, jolla on valoisa ja varjoisa
+  puoli ja ääriviiva; punertava, jos kivi ei siihen käy).
+- **Tehosteet maltilla:** hiekkapöly nostaessa, molskahdus ja renkaat vedessä, kivipöly ja lohkot murenevasta kivestä,
+  kolahdus sankoon ja kiskoille. Ei tärinää.
+- **Huutelu:** Santtu neuvoo rannalla kasan vierestä ja saunassa ovelta (`RIVIT`), jos hän on paikalla; muuten ohjeet
+  tulevat kerrontana (`KERRONTA`).
+
+## Savusaunan tervaus (2026-12-25)
+
+Savusaunan korjauksen neljäs vaihe 3D:nä oikealla seinällä (`terva_game.gd`). Esikuvat (haettu 2026-12-25; kuvia ei ole
+pelissä): [K-Rauta: tervaharja 200 x 100](https://www.k-rauta.fi/tuote/tervaharja-sokeva-32015017-200x100-valkofiiberi/6414860150173),
+[Prisma: tervasivellin](https://www.prisma.fi/tuotteet/100060641/cel-tervasivellin-100060641) ja
+[Virtasen terva, tuoteseloste](https://www.virtasenmaalitehdas.fi/app/uploads/2025/10/Tuoteseloste_Virtasen-TERVA.pdf)
+(ohut kerros, puun syiden suuntaan). Sangon etiketti on keksitty, ei oikea merkki.
+
+- **Hirret** (`hirsi.gd`, `shaders/hirsi.gdshader`): savusaunan seinät on ladottu oikeista pyöröhirsistä (ennen lieriöitä
+  seinän pinnassa). Jokaisella hirrellä on oma siemenensä: mutkat, oksat, kuivumishalkeamat ja harmaantuneet laikut;
+  päissä vuosirenkaat ja säteittäiset halkeamat, nurkissa ristikkäiset päät. Sama varjostin piirtää tervan: puun syyt
+  kuultavat läpi, tuore kalvo kiiltää, ja paksu kohta on lähes musta. Pikseliä kapeampi halkeama haalenee eikä kohoa
+  (muuten kiiltävä terva välkkyi pisteinä sen kohdalla).
+- **Tervakalvo** (`tervakalvo.gd`): seinällä on oma karttansa, johon harja jättää kalvon paksuuden, vedon suuntaiset
+  raidat, reunat, läiskät ja valumat. Kartta talletetaan (`terva_kartta`), joten kesken jäänyt seinä näyttää pelin
+  ulkopuolellakin siltä, miltä se jäi. Terva ei enää piirry hirrenpäiden ulkopuolelle.
+- **Välineet** (`tervavalineet.gd`, `shaders/tervaharja.gdshader`): leveä harja, jonka karvat painuvat hirren muotoon ja
+  taipuvat vetoa vastaan (kuiva karva on vaalea, kastettu tumma ja märkä), 9 litran peltisanko etiketteineen, sanka
+  puurullalla, kylkeen valunutta tervaa ja reunalla pyyhkäisyn jälki; kansi telineellä. Teline seuraa rinnettä: pukkien
+  jalat ja pölkky ulottuvat maahan.
+- **Omat kädet:** harjan runko on vinossa varressa (`VINO`), jotta karvat ovat seinää vasten ilman, että ranne vääntyy.
+  Vartalo nojaa katseen suuntaan juuri sen verran, että käsi yltää. Nopeassa liikkeessä harja pysyy kädessä
+  (`oma_kadet.gd kadessa`), vaikka käsi jäisi tähtäyksestä. Kasto on haettu testillä koko liikkeen matkalta
+  (`--osa=kastohaku`): harjan kärki, molemmat kädet, sangan ja sangon läpimenot, oma vartalo ja hengitys. Kyykyssä sanko
+  lasketaan telineelle.
+- **Ruudulla vain käyttöliittymä:** edistyminen ja valumien määrä, harjan kuormamittari (harjan kuva, jonka karvat ovat
+  tervassa) ja näppäimet `hint_bar.gd`:llä asetusten mukaan.
+- **Tehosteet maltilla:** valuman kärjessä roikkuu pisara, hutaisusta lentää muutama pisara, tervan pinta sangossa
+  heilahtaa kastettaessa. Ei tärinää.
+- **Huutelu:** Santtu seisoo ylärinteessä ja neuvoo sieltä (`RIVIT`), jos hän on paikalla.
 
 ## Kädenväännön ote
 

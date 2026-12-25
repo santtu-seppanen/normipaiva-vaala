@@ -4,7 +4,7 @@ extends Node3D
 ## (saman talon 2. kerros, halpa kantapaikka). Yksi skripti, kind valitsee kalustuksen ja väen; main.gd tila
 ## "in_kbaari". Sisustus on keksitty (kuvia ei löytynyt) muistojen mukaan: Domino halpa ja rähjäinen (märkä lattia,
 ## rikkinäiset vessanpöntöt, Suomi24 2007–2025) yökerho, jossa soi disko ja jossa varusmiehet käyvät (käyttäjän muisti),
-## Kympin paikka baari, jossa tuoppi maksaa 12 mk ja soi iskelmä (käyttäjän muisti), Marilyn tanssipaikka. Musiikki:
+## Kympin paikka baari, jossa tuoppi maksoi 12 mk (pelin hintatasossa 2,00 mk, main.gd KAJ_TISKIT) ja soi iskelmä (käyttäjän muisti), Marilyn tanssipaikka. Musiikki:
 ## baarimusiikki.gd.
 ## Kävely player_walker.gd:llä ylhäältä kuvattuna (kamera +Z:n puolelta, etuseinä matala). Paikallinen -Z = takaseinä
 ## ja baaritiski, ovi +X-etunurkassa (portaat kadulle). Tiski, tanssi ja pajatso -> acted (main.gd), muut täällä.
@@ -12,6 +12,7 @@ extends Node3D
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Baaripelit := preload("res://scripts/baaripelit.gd")
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -60,7 +61,7 @@ const STRIPPARI_LOOK := {"model": "female", "mpfb_kind": "f_strippari", "shirt":
 const ENTER_LINES := {
 	"domino": "No terve. Halpaa kaljaa ja diskoa. Kato jalkoihis, on liukasta.",
 	"marilyn": "Iltaa! Tanssilattia on vapaa, ja tiskillä palvellaan.",
-	"kympin_paikka": "Päivää. Ovessa lukee kymppi, mutta tuoppi on kakstoista.",
+	"kympin_paikka": "Päivää. Kympillä saa viis tuoppia. Siitä se nimi.",
 	"titty_twister": "Iltaa. Lava on vapaa amatööreille, jos uskallat.",
 }
 const BAR_LINES := {
@@ -69,7 +70,7 @@ const BAR_LINES := {
 		"Kellarissa on aina hämärää. Hyvä niin."],
 	"marilyn": ["Musiikki alkaa yhdeksältä, mutta jo nyt saa tanssia.", "Narikka on oven vieressä, viis markkaa.",
 		"Perjantaina tuolla lattialla ei mahdu kääntymään.", "Drinkkilistalla on talon oma Marilyn."],
-	"kympin_paikka": ["Kakstoista markkaa tuoppi. Kyltti on vanha, hinta ei.", "Telkkarista tulee ravit, jos joku haluaa katsoa.",
+	"kympin_paikka": ["Kaks markkaa tuoppi. Kympillä viis, siitä se nimi.", "Telkkarista tulee ravit, jos joku haluaa katsoa.",
 		"Täällä soi iskelmä. Diskoon pitää mennä Dominoon.", "Pöydässä istuu samat äijät kuin eilen."],
 	"titty_twister": ["Amatööri-ilta joka arki-ilta. Juomarahat jää esiintyjälle.", "Lavalla ei kosketa tanssijaa. Portsari katsoo.",
 		"Kuohari on talon hinnalla. Talon hinta on kova.", "Täällä on käyny Oulusta asti porukkaa.",
@@ -80,7 +81,7 @@ const PORUKKA_LINES := {
 		"Joku heitti lasin seinään eilen. Siitä tuo lommo.", "Laita jukeboksista seuraava, niin tarjoan.", "Domino on paras paikka kautta aikojen. Melkein."],
 	"marilyn": ["Tule tanssimaan! Ei täällä ketään katota.", "Me tultiin Sotkamosta asti. Kajaanissa on parempi meno.",
 		"Tämä oli ennen Vanha Välskäri. Mummo kävi täällä syömässä.", "DJ soittaa Dr. Albania vielä kerran, lupasi.", "Taksijono on Raatihuoneentorilla, kun lähetään."],
-	"kympin_paikka": ["Ennen tää oli kymppi. Nyt kakstoista. Kaikki kallistuu.", "Tehtaalla tuli taas lappua. Ei tässä mitään.",
+	"kympin_paikka": ["Ennen kympillä sai kymmenen tuoppia. Nyt viis. Kaikki kallistuu.", "Tehtaalla tuli taas lappua. Ei tässä mitään.",
 		"Ravit alkaa kohta. Mää pelasin Toto-kuutosen.", "Sampola oli ennen ihan ykkönen. Nyt tää.", "Istu alas, Vaalan poika. Kerro mitä sinne kuuluu."],
 	"titty_twister": ["Mene sääkin lavalle! Viime viikolla yks tehtaan äijä kiipes kattoon asti.", "Nimi on jostain leffasta. Siinä oli vampyyrejä.",
 		"Älä kerro mun akalle, että olin täällä.", "Juomarahat heitetään lavalle, ei kouraan.", "Tankoon tarttuu paremmin, kun ottaa kossun ensin.",
@@ -365,8 +366,10 @@ func _build_room() -> void:
 
 ## Kyltti seinän pintaan: teksti piirretään isolla fontilla ja levy pienennetään, jotta pieni kyltti on terävä.
 func _kyltti(teksti: String, p: Vector3, skaala: float, pohja: Color, vari: Color, etu := ETEEN, reuna := Color(-1, 0, 0)) -> Node3D:
-	var n := B.sign_plate(self, teksti, pohja, vari, 0.0, 60, vari.darkened(0.35) if reuna.r < 0.0 else reuna)
-	n.scale = Vector3.ONE * skaala
+	var n := B.sign_plate(self, teksti, pohja, vari, 0.0, 60, vari.darkened(0.35) if reuna.r < 0.0 else reuna,
+		{"domino": "lihava", "marilyn": "neon", "kympin_paikka": "cooper", "titty_twister": "neon"}[kind] if teksti == NAMES[kind] else "virallinen",
+		{"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 0.8} if teksti == NAMES[kind] else {"ruuvit": 0.0, "kuluma": 0.4})
+	Kyltit.skaalaa(n, skaala)
 	n.rotation.y = atan2(etu.x, etu.z)
 	n.position = p + etu * 0.018 * skaala
 	return n
@@ -637,6 +640,7 @@ func _sanko(p: Vector3) -> void:
 
 func _pajatso(at: Vector3) -> void:
 	var kone := Baaripelit.pajatso(self, "RAY · PAJATSO", Color(0.75, 0.1, 0.1), Color(1.0, 0.95, 0.8))
+	Kyltit.skaalaa(kone.get_node("Kyltti"), 0.78)  # mahtuu ikkunan viereen
 	kone.position = at + Vector3(0.25, 0, 0)  # at = kaapin entinen keskikohta 35 cm seinästä, selkä seinän sisäpinnassa
 	kone.rotation.y = -PI / 2.0
 
@@ -841,15 +845,15 @@ func _diivakuva() -> Node3D:
 	var kuva := _paperikuva(k)
 	kuva.position.z = 0.006
 	n.add_child(kuva)
-	var laatta := B.sign_plate(n, "MARILYN", Color(0.62, 0.47, 0.2), Color(0.12, 0.05, 0.05), 0.0, 60, Color(0.4, 0.3, 0.12))
-	laatta.scale = Vector3.ONE * 0.26
+	var laatta := B.sign_plate(n, "MARILYN", Color(0.62, 0.47, 0.2), Color(0.12, 0.05, 0.05), 0.0, 60, Color(0.4, 0.3, 0.12), "antiikva", {"laji": Kyltit.MESSINKI})
+	Kyltit.skaalaa(laatta, 0.26)
 	laatta.position = Vector3(0, -h / 2.0 - 0.17, 0.006)
 	return n
 
 
 func _build_kympin() -> void:
 	# Liitutaulu: hinnat.
-	S.aseta(self, Ravintola.liitutaulu("HINNAT", [["Tuoppi", "12 mk"], ["Kaks", "24 mk"], ["Makkara", "12 mk"]], Vector2(0.95, 1.0), Color(0.42, 0.26, 0.14)), Vector3(-4.6, 1.85, -SISA.y))
+	S.aseta(self, Ravintola.liitutaulu("HINNAT", [["Tuoppi", "2,00"], ["Kaks", "4,00"], ["Makkara", "2,00"]], Vector2(0.95, 1.0), Color(0.42, 0.26, 0.14)), Vector3(-4.6, 1.85, -SISA.y))
 	# Telkkari seinätelineessä +X-takanurkassa: ravit.
 	var tv := Vector3(4.4, 2.2, -SISA.y)
 	var kone := Ravintola.telkkari()
@@ -939,7 +943,7 @@ func _build_titty() -> void:
 	# Samettiverhot lavan sivuilla.
 	for z: float in [STAGE.position.y + 0.02, STAGE.end.y - 0.18]:
 		S.aseta(self, S.verhot(STAGE.size.x - 0.5, 2.28, Ravintola.paallinen(Color(0.42, 0.02, 0.09)), -0.1, STAGE.size.x / 2.0 - 0.1, Color(0.6, 0.45, 0.2)), Vector3(sc.x, STAGE_Y + 0.02, z))
-	_kyltti("EI KOSKETA ESIINTYJÄÄ", Vector3(STAGE.end.x - 0.6, STAGE_Y + 1.55, STAGE.end.y + 0.02), 0.3, Color(0.97, 0.95, 0.9), Color(0.6, 0.05, 0.1))
+	_kyltti("EI KOSKETA ESIINTYJÄÄ", Vector3(STAGE.end.x - 0.95, STAGE_Y + 1.55, STAGE.end.y + 0.02), 0.3, Color(0.97, 0.95, 0.9), Color(0.6, 0.05, 0.1))
 	# Neonit: esityksen aika ja cocktaillasi.
 	S.aseta(self, Ravintola.neon("SHOW 22.00", Color(1.0, 0.3, 0.55), Vector2(1.5, 0.4), Color(1.0, 0.75, 0.35)), Vector3(SISA.x, 2.15, 1.2), OIK)
 	_neonlasi(Vector3(3.55, 2.15, -SISA.y))

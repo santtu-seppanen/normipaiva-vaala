@@ -141,7 +141,7 @@ nivelten koukistus (TAIVUTUS). Varteen painunut jaos tai yli 6 mm irti jäänyt 
 
 `scripts/oma_kadet.gd` (kantaluokka `kota_minigame.gd`, `_omat`): FPS-minipelien työkaluissa näkyvät pelaajan oman hahmon kädet:
 kirves (`chop_game.gd`, oikea käsi liukuu iskussa), saha (`saw_game.gd`), myrkkypurkki (`ampiais_game.gd`), harja (`ranni_game.gd`),
-lapio ja soihtu (`tervahauta_game.gd`), sorkkarauta, vasara, jakoavain ja pensseli (`tynnyri_korjaus_game.gd`, `tyokalu()`). Rännillä vasen
+lapio ja soihtu (`tervahauta_game.gd`), tervaharja ja -sanko (`terva_game.gd`), sorkkarauta, vasara, jakoavain ja pensseli (`tynnyri_korjaus_game.gd`, `tyokalu()`). Rännillä vasen
 käsi kouraisee lehdet. Runko on silmän alla (pää ja jalat piilossa), kädet viedään työkaluun IK:lla ja sormet
 sovitetaan varteen. Laiturin korjauksella (`laituri_game.gd`) on oma toteutuksensa naulan pinsettiotteen takia.
 
@@ -149,9 +149,26 @@ sovitetaan varteen. Laiturin korjauksella (`laituri_game.gd`) on oma toteutuksen
   `minipelit_pihatyot.gd _hae`-funktioon ja aja `tools/testit/aja.sh tscn tools/testit/minipelit_pihatyot.tscn --hae --peli=halko`.
   Haku kokeilee kulmat oikealla hahmolla nivelrajoineen ja tulostaa parhaan `HAKU`-rivinä (hinta 0 = ranne ja paikka tarkalleen).
 - Rungon paikkaa siirtää `siirto` (sahatessa taaemmas, koska kahva käy vatsan edessä).
+- `kadessa(käsi)` antaa työkalun paikan todellisessa kädessä. Peli, jonka työkalu liikkuu nopeasti ilmassa, asettaa työkalun siihen
+  eikä pyydettyyn paikkaan, joten se ei irtoa kädestä, kun nivelraja tai käsivarren mitta tulee vastaan (`terva_game.gd` harja).
+- Kahden käden asento (toinen pitää esinettä, toinen työkalua) haetaan **molemmat kädet mukana**: kurottava käsi siirtää vartaloa, ja
+  yhdellä kädellä haettu asento ei pidä. Mukaan myös liikkeen välivaiheet, oma vartalo (`lapimeno_korjaukset`) ja hengitys
+  (animaation eri kohdat): malli `tools/testit/terva_peli.gd _kaston_hinta`.
 - Testi: sama kohtaus ilman `--hae`: käsi saa olla enintään 25 mm otteen paikasta (`KADET`-rivit).
 
+**Kivi kädessä** (`scripts/kivikasi.gd`, pelit `kivet_game.gd` ja `kiuas_game.gd`): ei työkalua, vaan käsi viedään avainasentoihin
+(`avaimet`: paikka silmästä katseen kehyksessä, kolme kulmaa, perusasento `B_ALAS`/`B_PYSTY`/`B_YLOS`/`B_ROIKKUU` ja kyynärpään
+suunta) ja kivi seuraa otteen kehystä. Ote sovitetaan kiven verkkoon (`_sovita_ote`: sylinterin säde ja akselin korkeus kiven
+leveimmästä kohdasta). Tätä varten `oma_kadet.gd`:ssä on `lepo` (vapaan käden paikka), `kaanto` ja `kallistus_max` (vartalon
+kääntö ja nojaus käden perään) ja `olka()`, ja `character.gd`:ssä `ik_sarana` (kyynärpään suunta saranana). Asentojen välit
+lasketaan joka ruutu nykyisestä katseen suunnasta (`_avain`), ei vaiheen alussa talteen otetusta asennosta: vartalo kääntyy
+katseen mukana, ja vanhaan suuntaan jäänyt lähtöasento veisi käden nivelrajoihin. Uusi avainasento haetaan testillä
+(`tools/testit/kivet_peli.tscn --osa=kadet --haku`, lepoasento `--osa=lepo`), ei arvaamalla.
+
 ## Käytössä
+
+- Kiuaskivet (`kivikasi.gd`): rannan keruupeli ja kiukaan kivien vaihto, ks. yllä "Kivi kädessä". Kivisanko kannetaan
+  kahvasta kuten huussin sanko (`santun_hommat.gd held_grip("kivet")` → `kanto.gd`).
 
 - Pelaajan kalja kannolla (`arki.gd istu`) ja kahvikuppi (`santun_hommat.gd held_grip`).
 - Santun kahvimuki (`mokki.gd`).

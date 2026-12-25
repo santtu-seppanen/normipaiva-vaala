@@ -79,8 +79,16 @@ func run() -> void:
 	print("KM vihje '%s'" % k.hint)
 	if not k.hint.contains("Mopon selkään"):
 		print("TESTI VIKA mopon viereltä ei vihjettä")
+	# Oven vieressä (V-697): vihjeessä ovi ja mopo, ja F nousee selkään.
+	k.spots["testiovi"] = [w.position, "[E] Testiovi", 2.0]
+	await _frames(3)
+	print("KM vihje oven vieressä '%s'" % k.hint)
+	if not k.hint.contains("Testiovi") or not k.hint.contains("Mopon selkään"):
+		print("TESTI VIKA oven vieressä vihje '%s'" % k.hint)
+	await _shot("oven_vieressa")
 	await _press("mount")
 	await _frames(5)
+	k.spots.erase("testiovi")
 	if not k.riding:
 		print("TESTI VIKA mopon selkään ei päästy")
 		return

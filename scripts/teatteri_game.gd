@@ -20,6 +20,7 @@ extends Node3D
 signal finished(score: float, quit: bool, info: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -869,7 +870,8 @@ func _build_stage() -> void:
 	Lava.nayttamo(_lava)
 	# Näyttämöaukko leikkauskuvana: aukon sivuseinät on jätetty pois, jotta kulissit näkyvät parvelle (pilasterit
 	# peittäisivät köysitelineen ja pöydän). Katosta roikkuva yläseinä peittää nostetut kankaat, sivuverhot (legit) aukon sivut.
-	var plate := B.sign_plate(self, "KAJAANIN KAUPUNGINTEATTERI", Color(0.36, 0.22, 0.12), Color(0.95, 0.85, 0.55), 0.3, 60, Color(0.7, 0.55, 0.25))
+	var plate := B.sign_plate(self, "KAJAANIN KAUPUNGINTEATTERI", Color(0.36, 0.22, 0.12), Color(0.95, 0.85, 0.55), 0.3,
+			60, Color(0.7, 0.55, 0.25), "antiikva", {"laji": Kyltit.PUU})
 	plate.position = Vector3(0, 5.5, 1.2)
 	# Esirippu (köysi 4): punainen sametti poimuina.
 	var cur := _solmu("Esirippu")
@@ -959,7 +961,8 @@ func _build_wings() -> void:
 	_ropes = Lava.koysirivi(_lava, _lahi, ROPE_X, RAIL_Z, [Color(0.9, 0.85, 0.2), Color(0.2, 0.7, 0.3), Color(0.9, 0.9, 0.95), Color(0.85, 0.15, 0.15)])
 	for i in 4:
 		var x: float = ROPE_X[i]
-		var pl := B.sign_plate(self, ROPE_NAMES[i], Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16, 30, Color(0.2, 0.15, 0.1))
+		var pl := B.sign_plate(self, ROPE_NAMES[i], Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16,
+				30, Color(0.2, 0.15, 0.1), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 		pl.position = Vector3(x + 0.06, 0.72, RAIL_Z + 0.12)
 	_kello = Lava.inspisientti(_lava, _lahi, DIRECTOR + Vector3(0.55, 0, -0.1))
 	# Rekvisiittapöytä: valkoinen paperi ja ääriviivat esineiden paikoista (kuten oikeissa teattereissa).
@@ -973,14 +976,16 @@ func _build_wings() -> void:
 		_prop_home[p] = home
 		paikat.append(home)
 	Lava.rekvisiittapoyta(_lava, _lahi, TABLE, TABLE_H, paikat)
-	var lab := B.sign_plate(self, "REKVISIITTA", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16, 30, Color(0.2, 0.15, 0.1))
+	var lab := B.sign_plate(self, "REKVISIITTA", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16,
+			30, Color(0.2, 0.15, 0.1), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 	lab.position = TABLE + Vector3(0, TABLE_H - 0.12, 0.42)
 	# Ukkospelti: iso ohut peltilevy roikkuu ketjuista, alareunassa kahva.
 	_sheet = _solmu("Ukkospelti")
 	_sheet.position = SHEET + Vector3(0, 3.0, 0)
 	Lava.ukkospelti(_sheet)
 	Lava.ukkosteline(_lava, SHEET)
-	var ul := B.sign_plate(self, "UKKOSPELTI", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16, 30, Color(0.2, 0.15, 0.1))
+	var ul := B.sign_plate(self, "UKKOSPELTI", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16,
+			30, Color(0.2, 0.15, 0.1), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 	ul.position = SHEET + Vector3(0.1, 2.5, -0.75)
 	ul.rotation.y = PI / 2.0
 	Lava.vasen_sivu(_lava)

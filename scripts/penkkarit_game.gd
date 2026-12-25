@@ -17,6 +17,7 @@ extends CanvasLayer
 
 signal finished(r: Dictionary)
 
+const Kyltit := preload("res://scripts/kyltit.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
@@ -248,10 +249,10 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rot := Vector
 
 
 ## Kyltti (B.sign_plate) haluttuun korkeuteen skaalattuna.
-func _plate(parent: Node3D, text: String, bg: Color, fg: Color, want_h: float, pos: Vector3, rot_y: float, font := 64) -> Node3D:
-	var p := B.sign_plate(parent, text, bg, fg, 0.3, font, fg.lerp(bg, 0.5))
+func _plate(parent: Node3D, text: String, bg: Color, fg: Color, want_h: float, pos: Vector3, rot_y: float, font := 64, fontti := "lihava", opts := {}) -> Node3D:
+	var p := B.sign_plate(parent, text, bg, fg, 0.3, font, fg.lerp(bg, 0.5), fontti, opts)
 	var k := want_h / float(p.get_meta("height"))
-	p.scale = Vector3.ONE * k
+	Kyltit.skaalaa(p, k)
 	p.position = pos
 	p.rotation.y = rot_y
 	return p
@@ -642,10 +643,10 @@ func _build_truck() -> void:
 	# Kankaat: kyljissä lakanabanderollit, takana LUKULOMALLE! ja ohjaamon takaseinässä ABI -96. Maalatut kirjaimet.
 	for sx: float in [-1.0, 1.0]:
 		var b := _plate(_rig, "KAJAANIN LYSEON ABIT -96", Color(0.97, 0.96, 0.92), Color(0.1, 0.2, 0.65), 0.7,
-			Vector3(sx * 1.3, BED_Y + 0.75, bz), sx * PI * 0.5, 96)
+			Vector3(sx * 1.3, BED_Y + 0.75, bz), sx * PI * 0.5, 96, "tussi", {"laji": 4, "ruuvit": 0.0, "reuna_lev": 0.0})
 		b.scale.x *= minf(1.0, (bl - 0.4) / (float(b.get_meta("width")) * b.scale.x))
-	_plate(_rig, "LUKULOMALLE!", Color(0.97, 0.96, 0.92), Color(0.8, 0.1, 0.1), 0.5, Vector3(0, BED_Y + 0.62, BED_Z.y + 0.06), 0.0, 96)
-	_plate(_rig, "ABI -96", Color(0.98, 0.85, 0.1), Color(0.1, 0.1, 0.12), 0.75, Vector3(0, 2.75, -5.43), 0.0, 96)
+	_plate(_rig, "LUKULOMALLE!", Color(0.97, 0.96, 0.92), Color(0.8, 0.1, 0.1), 0.5, Vector3(0, BED_Y + 0.62, BED_Z.y + 0.06), 0.0, 96, "tussi", {"laji": 4, "ruuvit": 0.0, "reuna_lev": 0.0})
+	_plate(_rig, "ABI -96", Color(0.98, 0.85, 0.1), Color(0.1, 0.1, 0.12), 0.75, Vector3(0, 2.75, -5.43), 0.0, 96, "tussi", {"laji": 4, "ruuvit": 0.0, "reuna_lev": 0.0})
 	# Viirinauhat ohjaamon katolta takakaiteen kulmiin.
 	for sx: float in [-1.0, 1.0]:
 		var a := Vector3(sx * 0.98, 3.86, -5.47)  # ilmanohjaimen takakulma

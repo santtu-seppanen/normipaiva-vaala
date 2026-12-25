@@ -6,6 +6,7 @@ extends RefCounted
 ## Paikallinen kehys: -Z laiturin puoli, +Z kadun puoli, X radan suuntaan, y = 0 maan tasossa (sokkelin keskikohta).
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 
 const OCHRE := Color(0.88, 0.7, 0.32)
 const OCHRE_DARK := Color(0.78, 0.6, 0.26)
@@ -219,11 +220,15 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 	# Nimikyltit: laiturin puolella katoksen alla, kadun puolella oven vieressä.
 	var name := town.to_upper()
 	var sign_x := 0.0 if absf(door_x) > 2.6 else L * 0.3
-	var sp := B.sign_plate(root, name, Color(0.97, 0.97, 0.97), Color(0.08, 0.08, 0.1), 0.6, 80, Color(0.1, 0.25, 0.55), "Helvetica Neue")
+	var sp := B.sign_plate(root, name, Color(0.97, 0.97, 0.97), Color(0.08, 0.08, 0.1), 0.6, 80, Color(0.1, 0.25, 0.55), "virallinen", {"laji": Kyltit.EMALI})
 	sp.position = Vector3(sign_x, top - 0.55, D / 2.0 + 0.1)
-	var sp2 := B.sign_plate(root, name, Color(0.97, 0.97, 0.97), Color(0.08, 0.08, 0.1), 0.6, 80, Color(0.1, 0.25, 0.55), "Helvetica Neue")
-	sp2.position = Vector3(0, top - 0.85, -D / 2.0 - 3.75)
+	var sp2 := B.sign_plate(root, name, Color(0.97, 0.97, 0.97), Color(0.08, 0.08, 0.1), 0.6, 80, Color(0.1, 0.25, 0.55), "virallinen", {"laji": Kyltit.EMALI})
+	# Riippuu katoksesta pilarien välissä (keskipilari peitti tekstin) otsalaudan alapuolella.
+	sp2.position = Vector3((cl - 1.0) / 4.0, top - 1.02, -D / 2.0 - 3.6)
 	sp2.rotation.y = PI
+	for e: float in [-0.4, 0.4]:
+		var ylh := sp2.position + Vector3(float(sp2.get_meta("width")) * e, float(sp2.get_meta("height")) / 2.0, 0)
+		bt.add(Vector3(0.02, top - 0.4 - ylh.y, 0.02), Vector3(ylh.x, (ylh.y + top - 0.4) / 2.0, ylh.z), Color(0.2, 0.2, 0.22))
 	bt.commit(root)
 	return {"street_door": Vector3(door_x, 0, D / 2.0 + 2.2), "plat_door": Vector3(plat_door_x, 0, -D / 2.0 - 1.4)}
 

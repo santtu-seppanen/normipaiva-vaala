@@ -10,6 +10,7 @@ extends RefCounted
 const V := preload("res://scripts/vehicles.gd")
 const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kaisua_koneet.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Seat := preload("res://scripts/seat.gd")
 
 const KANSI := 0.23  # lautakannen yläpinta
@@ -88,9 +89,9 @@ static func luo(isa: Node3D) -> Dictionary:
 	for sx: float in [-0.75, 0.75]:
 		K._p(root, B.boxm(Vector3(0.05, 0.42, 0.05)), Vector3(sx, 0.36, 1.08), lauta2)
 	V._merge_parts(root, 0, "lennokkitykki/alusta")
-	var kyltti := B.sign_plate(root, "KAISUAN ILMATILA", Color(0.95, 0.82, 0.15), Color(0.08, 0.08, 0.08), 0.24, 48, Color(0.1, 0.1, 0.1))
-	kyltti.position = Vector3(0, 0.45, 1.13)
-	kyltti.rotation.y = PI  # luettavissa takaa eli pihan puolelta tultaessa
+	var kyltti := B.sign_plate(root, "KAISUAN ILMATILA", Color(0.95, 0.82, 0.15), Color(0.08, 0.08, 0.08), 0.24, 48, Color(0.1, 0.1, 0.1), "sapluuna",
+		{"laji": Kyltit.PELTI, "kuluma": 0.6})
+	kyltti.position = Vector3(0, 0.45, 1.105 + Kyltit.seinasta(kyltti))  # tolppien takapintaan, teksti +Z eli pihalta tultaessa
 
 	# --- Kiertyvä osa: jalkalauta, istuin, haarukka ja mopon tanko.
 	var kierto := Node3D.new()
