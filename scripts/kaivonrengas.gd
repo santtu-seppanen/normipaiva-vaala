@@ -113,7 +113,7 @@ static func _tuhka(parent: Node3D) -> void:
 	mi.name = "Tuhka"
 	mi.mesh = st.commit()
 	mi.material_override = B.shader_mat("res://shaders/ground.gdshader", {
-		"color_a": Color(0.13, 0.125, 0.12), "color_b": Color(0.42, 0.41, 0.395), "scale": 1.3,
+		"color_a": Color(0.3, 0.285, 0.27), "color_b": Color(0.62, 0.6, 0.57), "scale": 1.3,
 		"fine_scale": 5.0, "bump": 0.5, "roughness_v": 1.0, "stripes": 0.0})
 	parent.add_child(mi)
 	for k in 9:
