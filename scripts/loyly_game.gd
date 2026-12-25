@@ -5,8 +5,9 @@ extends CanvasLayer
 ## Mekaniikka: tuska kasvaa löylyn mukaan. Hengitysrengas sykkii: haukku (interact) uloshengityksen kohdalla (vihreä
 ## kaari) laskee tuskaa, väärään aikaan tuska nousee (paniikki). Täysi tuska = pakenet.
 ## Saunahuone rakennetaan omaksi huoneekseen naisen talon yläpuolelle (kuten olohuone, rasvanappi_hall.gd:n kerros
-## LAYER): paneeliseinät, kaksi laudetta, kiuas kivineen ja hehkuva luukku, ikkuna ja ovi. Lämpö näkyy höyrynä
-## (hiukkaset) ja ympäristön sumuna, ei ruudun päälle piirrettynä. Ruudulla vain käyttöliittymä.
+## LAYER): kerrostalon sähkösauna 90-luvulta (osat saunahuone.gd): kuusipaneeli, kaksi laudetta, sähkökiuas kivineen ja
+## suojakaiteineen, laattalattia kaivoineen, ikkuna, ovi, mittarit ja tiimalasi. Lämpö näkyy höyrynä (hiukkaset)
+## ja ympäristön sumuna, ei ruudun päälle piirrettynä. Ruudulla vain käyttöliittymä.
 
 signal finished(result: Dictionary)
 
@@ -15,6 +16,9 @@ const Hall := preload("res://scripts/rasvanappi_hall.gd")
 const Looks := preload("res://scripts/looks.gd")
 const B := preload("res://scripts/build.gd")
 const Cutscene := preload("res://scripts/cutscene.gd")
+const Kalusteet := preload("res://scripts/kalusteet.gd")
+const Sisustus := preload("res://scripts/sisustus.gd")
+const Saunahuone := preload("res://scripts/saunahuone.gd")
 
 ## Saunan koordinaatit: lattia y = 0, takaseinä z = 0 (lauteet), ovi ja kamera +Z:n puolella. -Z on lauteen takaosa,
 ## istujien etu on +Z.
@@ -27,6 +31,11 @@ const PIPE := Vector3(0.26, 0.95, 1.55)  # piippu kiukaan seinänpuoleisessa reu
 const PIPE_R := 0.07
 const WOMAN_AT := Vector3(0.3, 0.0, 0.3)  # nainen istuu ylälauteen vasemmassa päässä (x)
 const CENTER := Vector3(1.4, 0.0, 1.0)
+const LATTIA_Y := 0.015  # laattalattian pinta seinien vieressä (viettää kaivoon)
+const KAIVO := Vector2(1.55, 1.6)  # lattiakaivo (x, z)
+const IKKUNA := Vector2(0.45, 1.85)  # takaseinän ikkunan keskikohta (x, y)
+const IKKUNA_KOKO := Vector2(0.5, 0.3)
+const OVI_Z := 1.44  # ovi oikealla seinällä: pakoreitti (_pako_reitti) kulkee siitä
 const THROW_EVERY := 6.5
 const BREATH := 2.2  # hengityksen jakso (s)
 const EXHALE := Vector2(0.55, 0.85)  # uloshengitys jakson osuutena (vihreä kaari)
@@ -107,29 +116,25 @@ func _build() -> void:
 	if sun != null:
 		_sun_mask = sun.light_cull_mask
 		sun.light_cull_mask = _sun_mask & ~Hall.LAYER
-	var panel := Color(0.78, 0.6, 0.38)
-	var dark := Color(0.45, 0.3, 0.17)
-	# Lattia (laudat), seinät paneelilaudoista ja katto.
-	for i in 12:
-		B.mesh(_room, B.boxm(Vector3(ROOM.x, 0.03, ROOM.z / 12.0 - 0.006)), Vector3(ROOM.x / 2.0, 0.0, (i + 0.5) * ROOM.z / 12.0),
-			Color(0.5, 0.38, 0.26).lightened(0.05 * (i % 3)))
-	_panel_wall(Vector3(ROOM.x / 2.0, ROOM.y / 2.0, -0.02), Vector3(ROOM.x, ROOM.y, 0.04), true, panel)  # takaseinä
-	_panel_wall(Vector3(-0.02, ROOM.y / 2.0, ROOM.z / 2.0), Vector3(0.04, ROOM.y, ROOM.z), false, panel)
-	_panel_wall(Vector3(ROOM.x + 0.02, ROOM.y / 2.0, ROOM.z / 2.0), Vector3(0.04, ROOM.y, ROOM.z), false, panel)
-	B.mesh(_room, B.boxm(Vector3(ROOM.x, 0.04, ROOM.z)), Vector3(ROOM.x / 2.0, ROOM.y, ROOM.z / 2.0), panel.darkened(0.25))
-	# Ikkuna takaseinässä (kesäyön sininen) ja ovi oikealla seinällä.
-	B.mesh(_room, B.boxm(Vector3(0.5, 0.3, 0.02)), Vector3(0.45, 1.85, 0.005), Color(0.35, 0.5, 0.75))
-	B.mesh(_room, B.boxm(Vector3(0.56, 0.36, 0.015)), Vector3(0.45, 1.85, 0.0), dark)
-	B.mesh(_room, B.boxm(Vector3(0.03, 1.9, 0.75)), Vector3(ROOM.x - 0.005, 0.95, 1.85), panel.darkened(0.1))
-	B.mesh(_room, B.boxm(Vector3(0.05, 0.03, 0.14)), Vector3(ROOM.x - 0.05, 1.0, 1.55), dark)  # kahva
+	# Liikkumattomat osat omaan solmuun: pienet osat yhdistetään ennen hahmoja (sisustus.gd yhdista). Lauteet jäävät suoraan
+	# huoneeseen, koska istujien asento tarkistetaan rima kerrallaan (tools/testit/asento.gd).
+	var huone := Node3D.new()
+	huone.name = "Huone"
+	_room.add_child(huone)
+	_build_huone(huone)
+	_build_kiuas(huone)
+	Sisustus.yhdista(huone)
 	# Lauteet: ylälaude takaseinää vasten (rimat), alalaude jalkoja varten, tukipilarit.
+	var ennen := _room.get_child_count()
 	_bench(BENCH_TOP, 0.0, BENCH_D)
+	_lautapinta(ennen)
 	var step_y := _seat_people()
+	ennen = _room.get_child_count()
 	_bench(step_y, BENCH_D, 0.42)
 	for x: float in _post_xs():
-		B.mesh(_room, B.boxm(Vector3(0.06, BENCH_TOP - 0.03, 0.06)), Vector3(x, (BENCH_TOP - 0.03) / 2.0, BENCH_D - 0.06), dark)
-		B.mesh(_room, B.boxm(Vector3(0.06, step_y - 0.03, 0.06)), Vector3(x, (step_y - 0.03) / 2.0, BENCH_D + 0.36), dark)
-	_build_kiuas()
+		B.mesh(_room, B.boxm(Vector3(0.06, BENCH_TOP - 0.03, 0.06)), Vector3(x, (BENCH_TOP - 0.03) / 2.0, BENCH_D - 0.06), Saunahuone.RUNKO)
+		B.mesh(_room, B.boxm(Vector3(0.06, step_y - 0.03, 0.06)), Vector3(x, (step_y - 0.03) / 2.0, BENCH_D + 0.36), Saunahuone.RUNKO)
+	_lautapinta(ennen)
 	# Nainen ylälauteen vasemmassa päässä kiukaan puolella, pitkävartinen kauha kädessä, alasti kuten kaikki saunassa.
 	var w := Looks.make(_room, _asu(people[3].look, 3))
 	w.rotation.y = PI
@@ -140,10 +145,8 @@ func _build() -> void:
 	_chars.append(w)
 	_ladle = _make_ladle()
 	_ladle_rest = Vector3(WOMAN_AT.x + 0.2, step_y + 0.12, BENCH_D + 0.45)  # kuppi alalauteella naisen polven edessä
-	# Kiulu lattialla naisen vieressä.
-	var kiulu := Vector3(0.95, 0.0, 1.25)  # lattialla alalauteen edessä
-	B.mesh(_room, B.cyl(0.13, 0.11, 0.2, 16), kiulu + Vector3(0, 0.1, 0), Color(0.62, 0.42, 0.22))
-	B.mesh(_room, B.cyl(0.115, 0.115, 0.005, 16), kiulu + Vector3(0, 0.19, 0), Color(0.35, 0.5, 0.6))
+	# Kiulu lattialla naisen vieressä, alalauteen edessä.
+	Sisustus.aseta(_room, Saunahuone.kiulu(0.13, 0.11, 0.2), Vector3(0.95, LATTIA_Y, 1.25), Vector3(0.5, 0, 1))
 	_valot_ja_kamera(KIUAS + Vector3(0.2, 0.4, 0.2), Vector3(ROOM.x / 2.0, ROOM.y - 0.2, 1.4), KIUAS + Vector3(0, 0.85, 0))
 
 
@@ -234,16 +237,43 @@ func _post_xs() -> Array:
 	return [0.25, ROOM.x / 2.0, ROOM.x - 0.25]
 
 
-## Paneeliseinä: pystylaudat (tai vaakalaudat sivuseinissä) ja tummat saumat.
-func _panel_wall(at: Vector3, size: Vector3, back: bool, col: Color) -> void:
-	B.mesh(_room, B.boxm(size), at, col)
-	var n := 14
-	for i in n:
-		var t := (i + 0.5) / n - 0.5
-		var p := at + (Vector3(0, t * size.y, 0))
-		var s := Vector3(size.x, 0.008, 0.012) if back else Vector3(0.012, 0.008, size.z)
-		var off := Vector3(0, 0, 0.02) if back else Vector3(0.02 * signf(ROOM.x / 2.0 - at.x), 0, 0)
-		B.mesh(_room, B.boxm(s), p + off, col.darkened(0.3))
+## Huoneen kuori ja seinätavarat (saunahuone.gd): kuusipaneeli pystyyn, katto vaakaan, laattalattia ja kaato kaivoon, ikkuna,
+## ovi pakoreitin kohdalla (_pako_reitti), selkänoja, mittarit, tiimalasi, valaisin kattovalon kohdalla ja venttiili.
+func _build_huone(h: Node3D) -> void:
+	var kuuma := Vector4(KIUAS.x, 0.75, KIUAS.z, 0.95)
+	var seina := Saunahuone.paneeli(1, {"kuuma": kuuma, "katonraja": ROOM.y - 0.5})
+	var t := Sisustus.T
+	Saunahuone.seina(h, Vector3(-0.1, 0, -t), Vector3(ROOM.x + 0.1, ROOM.y, 0), seina,
+		[[IKKUNA.x - IKKUNA_KOKO.x / 2.0, IKKUNA.x + IKKUNA_KOKO.x / 2.0, IKKUNA.y - IKKUNA_KOKO.y / 2.0, IKKUNA.y + IKKUNA_KOKO.y / 2.0]])
+	Saunahuone.seina(h, Vector3(-0.1, 0, 0), Vector3(0, ROOM.y, ROOM.z), seina)
+	Saunahuone.seina(h, Vector3(ROOM.x, 0, 0), Vector3(ROOM.x + 0.1, ROOM.y, ROOM.z), seina)
+	Sisustus.pinta(h, Vector3(ROOM.x, 0.04, ROOM.z), Vector3(ROOM.x / 2.0, ROOM.y + 0.02, ROOM.z / 2.0),
+		Saunahuone.paneeli(0, {"siemen": 3.0, "v1": Saunahuone.KUUSI.darkened(0.1)}))
+	# Katto-, nurkka- ja jalkalistat (laatta 10 cm). Lauteiden takana ei ole tilaa listoille istujien kohdalla: jalkalista jää alas.
+	var laatta := Saunahuone.laatta(Color(0.6, 0.6, 0.57), Color(0.33, 0.32, 0.3), 0.1, Vector4(KAIVO.x, 0, KAIVO.y, 0.5))
+	for s: float in [0.0, 1.0]:
+		var x := lerpf(0.011, ROOM.x - 0.011, s)
+		Saunahuone.lauta(h, Vector3(0.022, 0.035, ROOM.z), Vector3(x, ROOM.y - 0.0175, ROOM.z / 2.0), Saunahuone.KUUSI, 2.0 + s)
+		Saunahuone.lauta(h, Vector3(0.022, ROOM.y - 0.1, 0.022), Vector3(x, ROOM.y / 2.0 + 0.05, 0.011), Saunahuone.KUUSI, 4.0 + s)
+		Sisustus.pinta(h, Vector3(0.01, 0.1, ROOM.z), Vector3(lerpf(0.005, ROOM.x - 0.005, s), 0.05, ROOM.z / 2.0), laatta)
+	Saunahuone.lauta(h, Vector3(ROOM.x, 0.035, 0.022), Vector3(ROOM.x / 2.0, ROOM.y - 0.0175, 0.011), Saunahuone.KUUSI, 6.0)
+	Sisustus.pinta(h, Vector3(ROOM.x, 0.1, 0.01), Vector3(ROOM.x / 2.0, 0.05, 0.005), laatta)
+	Saunahuone.kaatolattia(h, Rect2(0, 0, ROOM.x, ROOM.z), KAIVO, LATTIA_Y, LATTIA_Y - 0.018, laatta)
+	Saunahuone.lattiakaivo(h, Vector3(KAIVO.x, LATTIA_Y - 0.015, KAIVO.y))
+	var ikkuna := Saunahuone.ikkuna(IKKUNA_KOKO.x, IKKUNA_KOKO.y)
+	Sisustus.aseta(h, ikkuna, Vector3(IKKUNA.x, IKKUNA.y - IKKUNA_KOKO.y / 2.0, 0))
+	Sisustus.paivita_taivas([ikkuna], 1350.0)  # kesäyö
+	Sisustus.aseta(h, Saunahuone.lasiovi(), Vector3(ROOM.x, LATTIA_Y, OVI_Z), Vector3(-1, 0, 0))
+	# Selkänoja: kaksi rimaa korokkeilla takaseinässä istujien selkien takana.
+	for y: float in [1.33, 1.46]:
+		Saunahuone.lauta(h, Vector3(ROOM.x - 0.1, 0.085, 0.02), Vector3(ROOM.x / 2.0, y, 0.03), Saunahuone.HAAPA, y * 9.0, Vector3.ZERO, Saunahuone.HAAPA_SYY)
+	for x: float in [0.25, ROOM.x / 2.0, ROOM.x - 0.25]:
+		Saunahuone.lauta(h, Vector3(0.05, 0.25, 0.02), Vector3(x, 1.395, 0.01), Saunahuone.RUNKO, x)
+	Sisustus.aseta(h, Saunahuone.mittaripari(84.0, 26.0), Vector3(2.52, 1.8, 0))
+	Sisustus.aseta(h, Saunahuone.tiimalasi(), Vector3(0, 1.5, 0.86), Vector3(1, 0, 0))
+	Sisustus.aseta(h, Saunahuone.valaisin(), Vector3(ROOM.x / 2.0, ROOM.y, 1.4))
+	Sisustus.aseta(h, Saunahuone.venttiili(), Vector3(2.05, 2.08, 0))
+	Sisustus.aseta(h, Saunahuone.selkaharja(), Vector3(ROOM.x, 1.7, 2.05), Vector3(-1, 0, 0))
 
 
 ## Laude: rimat (6 cm, 1 cm raot) syvyyssuunnassa z0..z0+depth korkeudella y.
@@ -254,34 +284,38 @@ func _bench(y: float, z0: float, depth: float) -> void:
 			Color(0.86, 0.7, 0.48).darkened(0.04 * (i % 2)))
 	B.mesh(_room, B.boxm(Vector3(ROOM.x - 0.08, 0.08, 0.03)), Vector3(ROOM.x / 2.0, y - 0.07, z0 + depth - 0.02),
 		Color(0.7, 0.52, 0.32))
+	for x: float in _post_xs():  # poikkipuut rimojen alla
+		B.mesh(_room, B.boxm(Vector3(0.05, 0.06, depth - 0.08)), Vector3(x, y - 0.066, z0 + depth / 2.0 - 0.01), Color(0.7, 0.52, 0.32))
 
 
-## Kiuas: musta teräspesä, hehkuva luukku, kivikori ja kivet päällä, piippu kattoon.
-func _build_kiuas() -> void:
-	B.mesh(_room, B.boxm(Vector3(0.48, 0.62, 0.48)), KIUAS + Vector3(0, 0.31, 0), Color(0.12, 0.12, 0.13))
-	var hatch := B.mesh(_room, B.boxm(Vector3(0.22, 0.14, 0.01)), KIUAS + Vector3(0, 0.22, 0.245), Color(1.0, 0.45, 0.1))
-	var hm := StandardMaterial3D.new()
-	hm.albedo_color = Color(1.0, 0.45, 0.1)
-	hm.emission_enabled = true
-	hm.emission = Color(1.0, 0.4, 0.05)
-	hm.emission_energy_multiplier = 2.5
-	hatch.material_override = hm
-	for i in 4:  # kivikorin pinnat
-		var a := TAU * i / 4.0
-		B.mesh(_room, B.boxm(Vector3(0.5 if i % 2 == 0 else 0.02, 0.25, 0.02 if i % 2 == 0 else 0.5)),
-			KIUAS + Vector3(sin(a) * 0.24, 0.75, cos(a) * 0.24), Color(0.2, 0.2, 0.22))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in 26:
-		var p := Vector3(rng.randf_range(-0.19, 0.19), 0.66 + rng.randf() * 0.26, rng.randf_range(-0.19, 0.19))
-		var st := MeshInstance3D.new()
-		st.mesh = B.sphere(rng.randf_range(0.045, 0.07), 10)
-		st.material_override = B.mat(Color(0.42, 0.4, 0.38).darkened(rng.randf() * 0.4))
-		st.scale = Vector3(1.0, 0.7, 0.85)
-		st.position = KIUAS + p
-		_room.add_child(st)
-	B.mesh(_room, B.cyl(PIPE_R, PIPE_R, ROOM.y - PIPE.y, 10), PIPE + Vector3(0, (ROOM.y - PIPE.y) / 2.0, 0),
-		Color(0.15, 0.15, 0.16))
+## Lauteiden puut (huoneen lapset numerosta alkaen, mitat ennallaan) höylätyksi puuksi: jokaisella rimalla omat lustot, ja rimoihin
+## puutapit poikkipuiden kohdalle.
+func _lautapinta(alkaen: int) -> void:
+	var tapit := Sisustus.Era.new()
+	for i in range(alkaen, _room.get_child_count()):
+		var mi := _room.get_child(i) as MeshInstance3D
+		if mi == null or not mi.mesh is BoxMesh:
+			continue
+		var k := (mi.mesh as BoxMesh).size
+		var rima := k.x > 1.0 and k.y < 0.05
+		var akseli := 0 if k.x > 0.2 else (1 if k.y > 0.2 else 2)
+		var c := Saunahuone.HAAPA if rima else Saunahuone.RUNKO.lightened(0.12 if k.x > 1.0 else 0.0)
+		mi.material_override = Saunahuone.lautapuu(c, akseli, float(i) * 1.37, Saunahuone.HAAPA_SYY if rima else Saunahuone.KUUSI_SYY, 0.12 if rima else 0.3)
+		if rima:
+			for x: float in [0.25, ROOM.x - 0.25]:
+				tapit.lierio(0.008, 0.008, 0.001, mi.position + Vector3(x - ROOM.x / 2.0, k.y / 2.0, 0), Color(0.5, 0.33, 0.18))
+	tapit.valmis(_room, "Tapit")
+
+
+## Sähkökiuas kivineen (vaippa ja reunus samassa paikassa ja samankokoisena kuin törmäyksissä ja löylynheitossa: kivien huippu jää
+## kauhan alle), puinen suojakaide ja syöttökaapeli seinän kytkentärasiaan. Kerrostalon sähkökiukaassa ei ole piippua: PIPE on
+## yhä kauhan radan mittauspiste (_place_ladle).
+func _build_kiuas(h: Node3D) -> void:
+	Sisustus.aseta(h, Saunahuone.sahkokiuas(Vector3(0.48, 0.82, 0.48), 0.885), KIUAS + Vector3(0, LATTIA_Y, 0), Vector3(1, 0, 0))
+	Saunahuone.kaide(h, [Vector2(0.0, KIUAS.z - 0.275), Vector2(0.7, KIUAS.z - 0.275), Vector2(0.7, KIUAS.z + 0.285), Vector2(0.0, KIUAS.z + 0.285)], 0.56)
+	var kumi := B.mat(Color(0.05, 0.05, 0.05))
+	Sisustus.laatikko(h, Vector3(0.035, 0.09, 0.09), Vector3(0.0175, 0.36, KIUAS.z + 0.05), Kalusteet.emali(Color(0.9, 0.9, 0.87)))
+	Kalusteet.putkiketju(h, [Vector3(0.02, 0.32, KIUAS.z + 0.05), Vector3(0.03, 0.2, KIUAS.z + 0.05), Vector3(0.09, 0.14, KIUAS.z + 0.03), Vector3(0.22, 0.15, KIUAS.z)], 0.007, kumi)
 
 
 const LADLE_LEN := 0.74  # kädensijasta kupin keskelle
