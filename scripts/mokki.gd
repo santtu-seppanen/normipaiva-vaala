@@ -575,7 +575,8 @@ func _build_rosvo() -> void:
 	B.mesh(body, B.boxm(Vector3(0.74, 0.7, 0.03)), Vector3(0, 2.2, 0.53), rust)
 	var plate := B.sign_plate(body, "RANTAROSVO\n1990", Color(0.9, 0.91, 0.9), Color(0.08, 0.08, 0.1), 0.1, 22,
 		Color(0.9, 0.91, 0.9), "Helvetica Neue")
-	plate.position = Vector3(0, 2.4, 0.555)
+	Kyltit.skaalaa(plate, 0.68 / float(plate.get_meta("width")))  # ruosteisen kehyksen (0,74 m) sisään
+	plate.position = Vector3(0, 2.34, 0.565)
 	var small := Label3D.new()
 	small.text = "Patsaan pystyttivät lokakuussa 1990\nyksityismaiden pakkokollektivisointia\nvastustavat vapaat talonpojat."
 	small.font_size = 24
@@ -2452,10 +2453,10 @@ func _build_cottage() -> void:
 	B.mesh(body, B.cyl(0.035, 0.04, 0.37, 10), table + Vector3(0, 0.215, 0), table_col.darkened(0.15))
 	for ya in [45.0, 135.0]:
 		B.mesh(body, B.boxm(Vector3(0.5, 0.04, 0.06)), table + Vector3(0, 0.05, 0), table_col.darkened(0.2), Vector3(0, ya, 0))
-	# Nimikyltti kuistilla.
+	# Nimikyltti kuistin katoksen etureunassa kahden tolpan välissä: seinässä se jäi pihalta katsottuna rännin taakse.
 	var plate := B.sign_plate(body, "MÖKKI PAAPELI", Color(0.36, 0.2, 0.1), Color(0.98, 0.95, 0.86), 0.2, 34,
 		Color(0.3, 0.18, 0.1), "cooper", {"laji": Kyltit.PUU, "kuluma": 0.6})
-	plate.position = Vector3(0, found_h + wall_h - 0.15, -d / 2.0 - 0.06)
+	plate.position = Vector3(-l / 2.0 + 4.3, found_h + wall_h - 0.12 - float(plate.get_meta("height")) / 2.0, deck_z - porch_d / 2.0 - 0.07 - 0.02)
 	plate.rotation.y = PI
 	# Mopon avaimet kuistin seinän naulassa penkin yllä (#166: näytöksessä 1 yöllä varastettavissa, AVAIN_NAULA).
 	var hook := Node3D.new()

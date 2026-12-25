@@ -139,8 +139,8 @@ func _kyltit() -> Array[Dictionary]:
 				irti = false
 				break
 			p = p.get_parent() as Node3D
-		if nahdyt.has(n):
-			continue
+		if nahdyt.has(n) or not n.is_visible_in_tree():
+			continue  # piilossa oleva (kauppa-auto, toinen vuodenaika) kuvataan omassa testikohtauksessaan
 		nahdyt[n] = true
 		var teksti: String = str(n.get_meta("kyltti")) if n.has_meta("kyltti") else ((l as Label3D).text if l is Label3D else "")
 		if teksti.strip_edges() == "" or (_vain.size() > 0 and not Array(_vain).any(func(v: String) -> bool: return v in teksti.to_lower())):
@@ -154,7 +154,7 @@ func _kyltit() -> Array[Dictionary]:
 			var bb := (l as Label3D).get_aabb()
 			koko = Vector2(bb.size.x, bb.size.y)
 		var sk := n.global_basis.get_scale()
-		out.append({"n": n, "teksti": teksti, "koko": koko * Vector2(sk.x, sk.y), "irti": irti, "polku": str(_w.get_path_to(n)).right(60)})
+		out.append({"n": n, "teksti": teksti, "koko": koko * Vector2(absf(sk.x), absf(sk.y)), "irti": irti, "polku": str(_w.get_path_to(n)).right(60)})
 	return out
 
 
@@ -211,8 +211,23 @@ func _kuvaa(q: Dictionary) -> Array[Image]:
 		_cam.look_at_from_position(o + paras * maxf(minf(d, tila[s] - 0.1), 0.5) + sivu * d * 0.25 + Vector3(0, -d * 0.06, 0), o, Vector3.UP)
 		if _peitto:
 			_peittajat(q, _cam.global_position)
+		if _w.has_method("h"):  # rinteessä kamera ei saa jäädä maan sisään
+			var kp: Vector3 = _w.to_local(_cam.global_position)
+			var maa := float(_w.h(kp.x, kp.z)) + 0.6
+			if kp.y < maa:
+				kp.y = maa
+				_cam.look_at_from_position(_w.to_global(kp), o, Vector3.UP)
 		_cam.current = true
-		out.append(await Ruutu.otos(self))
+		await get_tree().process_frame  # peli voi ottaa oman kameransa takaisin, kun kuvauspaikka vaihtuu
+		_cam.current = true
+		var im := await Ruutu.otos(self)
+		for yritys in 5:
+			if get_viewport().get_camera_3d() == _cam:
+				break
+			_cam.current = true
+			await get_tree().process_frame
+			im = await Ruutu.otos(self)
+		out.append(im)
 	return out
 
 

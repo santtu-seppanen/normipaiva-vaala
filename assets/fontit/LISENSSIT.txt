@@ -1,4 +1,6 @@
-Pelin kylttien fontit (assets/fontit/*.woff2). Fontteja ei ole muokattu, tiedostot on vain nimetty käyttötarkoituksen mukaan.
+Pelin kylttien fontit (assets/fontit/*.woff2). Tiedostot on nimetty käyttötarkoituksen mukaan.
+Muokatut: funkis (Jost), antiikva (Libre Caslon Text) ja lihava (Archivo Black, vain numero 5): päällekkäiset ja väärin päin kiertävät
+ääriviivat on yhdistetty ja lähes nollan mittaiset osat poistettu, jotta kirjaimet piirtyvät ehjinä (tools/kyltti_fontit.py). Muita ei ole muokattu.
 
 virallinen.woff2 = Arimo. SIL Open Font License 1.1. Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo) Arimo-Italic[wght].ttf: Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo)
 lihava.woff2 = Archivo Black. SIL Open Font License 1.1. Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)

@@ -273,9 +273,11 @@ func _build_stage() -> void:
 		_pull.append(pulls)
 	# Hyllyn oikea pää: auton takaseinä ja julistetaulu.
 	_box(_stage, Vector3(0.05, 2.3, 2.6), Vector3(2.2, 1.1, 0.9), wall)
-	var jul := _kyltti("SATUTUNTI\nNeittävän koululla\nti klo 10", Color(0.97, 0.93, 0.6), Color(0.2, 0.2, 0.25), 0.2, Color(0.2, 0.2, 0.25), "cooper",
+	var jul := _kyltti("SATUTUNTI\nNeittävän koululla\nti klo 10", Color(0.97, 0.93, 0.6), Color(0.2, 0.2, 0.25), 0.16, Color(0.2, 0.2, 0.25), "cooper",
 		{"laji": 6, "ruuvit": 0.0, "otsikko": true})
-	jul.position = Vector3(1.39, 1.45, -0.22)
+	# Hyllyn pääty (etureuna z 0,04) peittää seinää kameran suunnasta: vasen reuna 2 cm näkölinjan oikealle puolelle.
+	var nakyy := CAM_POS.x + (sx1 + 0.03 - CAM_POS.x) * (CAM_POS.z + 0.22) / (CAM_POS.z - 0.04)
+	jul.position = Vector3(nakyy + 0.02 + float(jul.get_meta("leveys")) / 2.0, 1.45, -0.22)
 	# Lainaustiski vasemmalla: runko, kansi, etulevyn kyltti, korttilaatikko, leimasintyyny ja eräpäiväleimasin.
 	_box(_stage, Vector3(0.9, 0.76, 0.5), Vector3(-0.8, 0.38, 0.18), wood_d)
 	_box(_stage, Vector3(0.96, 0.04, 0.56), Vector3(-0.8, 0.78, 0.18), wood)

@@ -66,6 +66,8 @@ Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`,
 ## Kuvat
 
 - `tools/testit/kyltit_tyypit.tscn`: jokainen tyyppi seinällä, lähikuvat ja iltakuva.
+- `tools/testit/kyltit_fontit.tscn`: kaikkien fonttien merkit etäisyyskentästä ja tavallisena. Uusi fontti ajetaan tästä läpi; rikkinäinen merkki
+  (reikä, läiskä) korjataan `tools/kyltti_fontit.py`:llä, ja muutos kirjataan tiedostoon `assets/fontit/LISENSSIT.txt`.
 - `tools/testit/kyltit_kuvat.tscn --kartta=vaala|kajaani|neittava|mokki`: kartan jokainen kyltti paikallaan numeroituina arkkeina. Loki kertoo tekstin,
   koon ja solmun sekä irralliset tekstit, joilla ei ole levyä. `--vain=<tekstin osa>[,...]` rajaa, `--isot` tallentaa myös täysikokoiset kuvat,
   `--osa=1/3` kuvaa joka kolmannen (osat voi ajaa rinnakkain, enintään kolme Godotia kerralla), `--kaikki` ottaa mukaan myös rekisterikilvet ja toistot ja
@@ -82,10 +84,7 @@ Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`,
 
 ## Tekemättä (haara `wip-kyltit`)
 
-- Karttojen kyltit on vaihdettu kirjastoon, mutta niitä ei ole katsottu kuvista: aja `kyltit_kuvat.tscn` jokaiselle kartalle (vaala, kajaani, neittava,
-  mokki), katso arkit ja korjaa. Lokin `IRRALLINEN`-rivit ovat tekstejä ilman levyä.
-- `kyltit_kuvat.gd` laittaa Kajaanin kohtaan y -4000. Siirrä se pelin paikkaan (`main.gd` `KAJAANI_POS`), koska kaukana origosta sijainti pyöristyy 2 mm:iin
-  ja teksti voi kadota levyn sisään. Tarkista tekstin väli levyyn myös OpenGL:llä.
-- Kajaanin tori on peilattu (`kajaani.gd`, tekstit käännetään takaisin `Label3D`-solmuina): tarkista, että torin kyltit ovat oikein päin.
-- V-650: kadunnimikyltti väistää nyt lehdenjaon kylttiä (`_lehti_kyltti`), mutta korjausta ei ole katsottu kuvasta.
+- Karttojen (vaala, kajaani, neittava, mokki) kyltit on kuvattu, katsottu ja korjattu 2026-12-25. Kauppa-auton ja kirjastoauton kyltit
+  katsotaan niiden omista testeistä (`--scene=mokkikauppaauto`, `--scene=kirjastoauto`): auto on piilossa, kun se ei ole paikalla.
+- Retkikohteiden ja golfradan kyltit ovat katsomatta (V-734).
 - Sisätilojen kyltit on katsottu Siitarista, Dominosta, Kino Sisusta ja bändikämpästä. Muut huoneet ovat katsomatta.
