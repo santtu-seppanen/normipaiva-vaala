@@ -82,6 +82,22 @@ static func kyltti(p: Node3D, t: String, pos: Vector3, rot: float, bg: Color, fg
 	return k
 
 
+## Hallin ilma pelin kameralle: maailman ympäristö (sävykartta, SSAO ja muut asetukset), mutta taivaan sijasta tasainen kylmän hallin
+## hajavalo. Halli on umpinainen, joten vuorokaudenaika ja sää eivät näy siinä.
+static func ilma(maailma: Environment) -> Environment:
+	var e: Environment = maailma.duplicate() if maailma != null else Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.5, 0.52, 0.54)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.94, 0.97, 1.0)
+	e.ambient_light_energy = 0.5
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	e.fog_enabled = false
+	e.volumetric_fog_enabled = false
+	e.tonemap_exposure = 1.05
+	return e
+
+
 # --- Jää ------------------------------------------------------------------------------------------------------------
 
 ## Jään materiaali: merkinnät ja naarmut varjostimessa, peite = hoidetut ruudut (R8, 1/255 = hoidettu).
@@ -112,7 +128,7 @@ static func kuori(p: Node3D, hx: float, hz: float) -> void:
 	e.valmis(p, "Lattia", pinta(2, Color(0.5, 0.51, 0.52), Color(0.42, 0.43, 0.45), 0.6))
 	e = S.Era.new()
 	pala(e, Vector2(hx, 52), Vector2(ala, 0), Vector2(-3.3, 3.3))
-	e.valmis(p, "Kumimatto", pinta(5, Color(0.2, 0.21, 0.23), Color(0.34, 0.36, 0.4), 0.85))
+	e.valmis(p, "Kumimatto", pinta(5, Color(0.25, 0.26, 0.28), Color(0.4, 0.42, 0.45), 0.85))
 	# Seinät: etelä ja pohjoinen, länsi ja itä (jossa tallin aukko).
 	var pelti := pinta(0, Color(0.84, 0.85, 0.84), Color(0.6, 0.62, 0.64), 0.55)
 	for z: float in [Z0, Z1]:

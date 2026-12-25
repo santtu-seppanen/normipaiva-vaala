@@ -208,6 +208,8 @@ func _aja(vain: PackedStringArray) -> void:
 				(l as CanvasLayer).visible = false
 			var cam := Camera3D.new()
 			cam.fov = 60.0
+			if g is Node3D and g.get("_env") is Environment:
+				cam.environment = g.get("_env")  # pelin oma sisävalo (esim. jaahalli_game.gd)
 			if g is Node3D:
 				add_child(cam)
 			else:

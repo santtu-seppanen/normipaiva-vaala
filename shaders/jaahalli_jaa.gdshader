@@ -8,8 +8,9 @@ render_mode diffuse_burley, specular_disabled;
 // Värit tulevat source_color-uniformeista ja kertoimista, joten sRGB-muunnosta ei tarvita (docs/kehitys.md).
 
 uniform sampler2D peite : filter_nearest, repeat_disable;
-uniform vec3 raavittu : source_color = vec3(0.875, 0.905, 0.925);
+uniform vec3 raavittu : source_color = vec3(0.835, 0.87, 0.9);
 uniform vec3 naarmu : source_color = vec3(0.975, 0.985, 0.99);
+uniform vec3 syva : source_color = vec3(0.47, 0.55, 0.65);
 uniform vec3 uusi : source_color = vec3(0.6, 0.71, 0.82);
 uniform vec3 puna : source_color = vec3(0.8, 0.12, 0.12);
 uniform vec3 sini : source_color = vec3(0.12, 0.25, 0.7);
@@ -92,11 +93,14 @@ void fragment() {
 
 	// Raavittu jää: jälkiä enimmäkseen pituussuuntaan, laitojen ja maalien edessä lunta.
 	float iso = vn(p * 0.35 + 3.0) * 0.6 + vn(p * 1.1) * 0.4;
-	float viillot = jaljet(p, 0.08, vec2(4.2, 0.17), 0.007, 0.75) + jaljet(p, -0.45, vec2(3.1, 0.23), 0.006, 0.7)
-		+ jaljet(p, 0.72, vec2(2.4, 0.29), 0.006, 0.65) + jaljet(p, 1.5, vec2(1.9, 0.41), 0.007, 0.55);
+	float viillot = jaljet(p, 0.08, vec2(4.2, 0.17), 0.011, 0.75) + jaljet(p, -0.45, vec2(3.1, 0.23), 0.01, 0.7)
+		+ jaljet(p, 0.72, vec2(2.4, 0.29), 0.01, 0.65) + jaljet(p, 1.5, vec2(1.9, 0.41), 0.012, 0.55);
 	vec3 kuiva = raavittu * (0.965 + 0.06 * iso);
-	kuiva = mix(kuiva, naarmu, clamp(viillot, 0.0, 1.0) * 0.75);
-	kuiva *= 1.0 - 0.16 * clamp(jaljet(p + 3.3, 0.3, vec2(3.6, 0.37), 0.01, 0.6) + jaljet(p - 7.1, -1.0, vec2(2.2, 0.53), 0.009, 0.5), 0.0, 1.0);
+	kuiva = mix(kuiva, naarmu, clamp(viillot, 0.0, 1.0) * 0.9);
+	// Syvät jarrutus- ja kaarrejäljet: tummia, kaukaa näkyviä viivoja ryppäinä. Niistä hoitamattoman jään erottaa pelin kamerasta.
+	float syvat = jaljet(p + 3.3, 0.3, vec2(5.2, 0.8), 0.036, 0.6) + jaljet(p - 7.1, -1.0, vec2(3.4, 0.95), 0.03, 0.55)
+		+ jaljet(p + 15.7, 1.2, vec2(4.3, 1.3), 0.042, 0.5) + 0.6 * jaljet(p - 2.9, -0.2, vec2(2.6, 0.42), 0.014, 0.6);
+	kuiva = mix(kuiva, syva, 0.8 * clamp(syvat, 0.0, 1.0) * smoothstep(0.12, 0.6, vn(p * 0.27 + 21.0)));
 	float maali = 1.0 - smoothstep(1.2, 3.4, length((abs(p) - vec2(puoli.x - 4.0, 0.0)) * vec2(1.0, 0.8)));
 	float lumi = clamp(smoothstep(-2.4, -0.05, ulko) * 0.75 + maali * 0.5, 0.0, 1.0);
 	lumi *= smoothstep(0.25, 0.75, vn(p * 2.3 + 11.0) * 0.65 + vn(p * 7.0) * 0.35 + lumi * 0.35);
@@ -146,5 +150,5 @@ void fragment() {
 	float poikki = dot(e, vec2(-suunta.y, suunta.x)) / leve;
 	float lampp = exp(-(pitkin * pitkin + poikki * poikki)) * step(0.5, abs(lk.x) + abs(lk.y));
 	float fres = 0.04 + 0.96 * pow(1.0 - kos, 5.0);
-	EMISSION = lamppu * lampp * min(fres * 7.0, 0.75) * mix(0.12, 0.62, h) + katto * fres * mix(0.02, 0.3, h);
+	EMISSION = lamppu * lampp * min(fres * 16.0, 1.1) * mix(0.08, 0.7, h) + katto * fres * mix(0.02, 0.3, h);
 }
