@@ -13,7 +13,14 @@ const HUONEET := {
 		[Vector3(4.6, 1.9, -3.8), Vector3(9.4, 1.1, -8.5)], [Vector3(-7.0, 2.1, 2.6), Vector3(-13.0, 0.9, 0.2)], [Vector3(-3.0, 1.1, 8.0), Vector3(0.6, 0.25, 5.5)],
 		[Vector3(-12.2, 5.2, 7.8), Vector3(5.0, 0.8, -6.5)], [Vector3(2.5, 2.4, -1.0), Vector3(0.0, 3.6, -8.5)]]],
 	"karolineburg": ["karolineburg_game", []],
-	"kajaus": ["kajaus_game", []],
+	# Radio Kajauksen studio 5,0 x 4,2 x 2,7 m (x -2,5..2,5, z -2,1..2,1; pöytä takaseinällä z < -1,36, hylly oikealla x > 2,1, juontaja
+	# tuolissa (0,1, -0,85)). Kamerat vähintään 0,3 m seinistä ja kalusteista: yleiskuvat oven ja ikkunan puolelta, pöydän vasen ja
+	# oikea pää, mikseri, ikkunaseinä ja torinäkymä, levyhylly kaukaa ja läheltä sekä oviseinä.
+	"kajaus": ["kajaus_game", [[Vector3(2.0, 1.9, 1.7), Vector3(-0.8, 0.9, -1.5)], [Vector3(-1.9, 1.0, 1.2), Vector3(0.9, 1.5, -1.3)],
+		[Vector3(-0.95, 1.7, -0.45), Vector3(-0.9, 0.82, -1.75)], [Vector3(1.25, 1.65, -0.5), Vector3(1.0, 0.85, -1.75)],
+		[Vector3(-0.55, 1.35, -0.9), Vector3(-0.12, 0.82, -1.68)], [Vector3(1.6, 1.5, 0.5), Vector3(-2.5, 1.35, -0.1)],
+		[Vector3(-1.0, 1.6, 0.9), Vector3(-2.5, 1.5, -0.5)], [Vector3(0.5, 1.35, 0.9), Vector3(2.5, 0.95, -0.15)],
+		[Vector3(1.45, 1.2, 0.25), Vector3(2.4, 0.9, -0.2)], [Vector3(-1.2, 1.55, -0.9), Vector3(0.3, 1.1, 2.1)]]],
 	"teatteri": ["teatteri_game", []],
 	"jaahalli": ["jaahalli_game", []],
 	"baari": ["bar_game", []],
