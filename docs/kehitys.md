@@ -808,7 +808,7 @@ saapumisaika, päähine junassa, bussissa ja Kajaanissa sekä lavan ja Valjuksen
 kevättyöt), luvun avautuminen luvun 1 jälkeen Santun vinkistä ja päiväkirjan rivit, isännän portti (ei esittelyä eikä koneisiin ennen
 vinkkiä), emännän kysymys talkooruoalla pirtin kohtauksessa (totuus: luottamus +3; valhe: 10 mk harmaana), emännän repliikki seuraavalla ruoalla, pimeä
 keikka (tarjous kerran heinätalkoiden jälkeen, keikan pellon palkat tuplana harmaana ja muut rehellisinä, valmis latoon viennistä,
-kieltäytyminen), isännän elämänohje kerran päivässä, vanteet luvun 2 jälkeen ja tallennus. Kuvat `kl_*` (keskusteluikkunat). Rivit `KL OK`.
+kieltäytyminen), isännän elämänohje kerran päivässä, vanteet luvun 2 jälkeen, tallennus ja paalien kuittaus latoon (myös yön yli ja Raijan kaupan jälkeen). Kuvat `kl_*` (keskusteluikkunat). Rivit `KL OK`.
 `--scene=tynnyri_tarvikkeet` (`tools/testit/tynnyri_tarvikkeet.gd`, #164): luku 3 tarvikkeet ja kuljetus. Luku avautuu luvun 2
 jälkeen Santun vihjeestä (keräysvaiheet rinnakkain, päiväkirjan laskurit), terva saunalle 20 l asti ilman rahaa ja ylimenevä
 Santulle, lautasahaus (50 cm kelpaa, 30 cm ja vino eivät), isännän kysymys pois päältä ilman tarvikkeita, kuljetuksen
@@ -827,7 +827,7 @@ hetki, Kallen kysymys; kieltäytyminen -> avaimet pihalla (testikohta avaimet), 
 viski juotu, avaimet vasta seuraavana päivänä); luottamus 40 (Melekein); varastus kuistin naulasta (päivällä ei, yöllä kyllä,
 luottamus −20, kuumuus +10, Santtu muistaa kolmena päivänä). Kuvat `tl_*`. Rivit `TL OK`.
 **Laavun porukka** (Joni ja Esa): `--scene=porukka` (kohtaaminen, löylykisa, illat; `--osa=`), `--scene=porukka_golf` (haave, pallot,
-kesanto, talkoot, kierros), `--scene=yovahti` (`--osa=peli|kuvat|tarina`), `--scene=neittavan_open` (`--osa=alku|kisa|palkinto|ilta|bileet`)
+kesanto, talkoot, kierros), `--scene=yovahti` (`--osa=peli|kuvat|tarina`), `--scene=neittavan_open` (`--osa=alku|kisa|palkinto|ilta|jalan|bileet`)
 ja `--scene=tuparit` (`--osa=haku|ilta|aamu`, `aamu` = vain yön jälkeinen aamu ja soitto; `--kamppa=kiertotie|gasthaus|asema`: koko ilta kutsusta aamuun nopeutettuna, kustannukset, lahjat,
 soitot, tallennus). Osat erikseen ilman muuta peliä: `aja.sh tscn tools/testit/golf_rata.tscn`, `golf_peli.tscn`, `golf_kuvat.tscn`,
 `tynnyri_loyly_kuvat.tscn`, `tuparit_peli.tscn` (kämppä parametrina), `yogolf.tscn` (`logiikka|rata|kuvat|partio`) ja `tupari_kuvat.tscn`
@@ -922,13 +922,19 @@ kahdessa vaiheessa:
 1. **Raakaotokset** Movie Makerilla projektin kloonista (`<raakakansio>/peli`), kolme ajoa rinnakkain, jokaisella oma HOME ja TMPDIR.
    Omat otokset kuvaa `--scene=jytina --tr-osa=<pako|mopopako|saunapommi|pannu|autopommi|hylky|tarina_*>` (`tools/traileri/jytina.gd`,
    perii `traileri.gd`:n): takaa-ajot ajavat pelin autoilla, mopolla ja poliisi-Saabilla tien näytteitä pitkin, ja räjähdykset
-   (`tools/traileri/rajahdys.gd`) on tehty **vain traileriin**, pelissä niitä ei ole. Muut ovat pelin testikohtauksia (turnajaiset,
+   (`scripts/rajahdys.gd`) on lavastettu traileriin; pelissä samaa tehostetta käyttää vain Kaisuan lennokintorjunta. Muut ovat pelin testikohtauksia (turnajaiset,
    ralli, autovarkaus, penkkarit, Keisarin kyyti, alkuvideo...). Olemassa olevaa otosta ei kuvata uudelleen: poista `<tunnus>.avi`.
 2. **Leikkaus** `tools/traileri/jytina.py` (n. 1 min): leikkauslista (`ot(...)`), jossa ajat tulevat biisien iskuista, tekstit ja tekstitys,
    ja äänet (pelin musiikki, puheet ja tehosteet; vain räjähdysten jyrähdys, nousut ja humahdukset lasketaan). `--aani` tekee vain äänen uusiksi.
 
 Kloonin `override.cfg` ottaa V-Syncin pois: peitetty ikkuna odottaa muuten näyttöä, ja ajo on 2–5 kertaa hitaampi. Koko kuvaus kestää M4 Prolla
 noin 15 min. Leikkauslistan ruutunumerot osuvat vain samoilla kohtauksilla: kun testikohtaus muuttuu, katso sen ruudut uudelleen.
+
+### Pudotustraileri
+
+`tools/traileri/lennokki.sh [ulos.mp4] [raakakansio]` tekee Kaisuan lennokintorjunnasta trailerin (51 s, `traileri_pudotus.mp4`, ei gitissä).
+Otokset ovat `jytina.gd`:n osat `lennokki` (elokuvakamerat), `lennokki_peli` (pelikuva) ja `lennokki_vaala`; `lennokki.py` lukee otosten ja
+pamausten hetket ajojen lokeista ja käyttää `jytina.py`:n kuvakoneistoa.
 
 ### Välianimaatioiden kuvat
 
@@ -1975,6 +1981,9 @@ tapahtuma ja tallennus. Teiden omat testit:
   joka E-paikkaan pääsee kävellen kadulta. Pelaajan kapseli kävelee kohti paikkaa 24 suunnasta; yhden pitää päästä
   vihjesäteelle. Lisäksi reitit Linnansillan ajoradalta portaille ja aseman pihalta laiturille. Aja, kun Kajaaniin
   lisätään kohde, terassi, aita tai rakennus.
+- `aja.sh --headless tscn tools/testit/kajaani_sillat.tscn [-- --profiili]`: Kajaanin siltojen portaat. Ajopinta mitataan
+  0,25 m:n välein kolmella kaistalla 10 m ennen siltaa, kannella ja 10 m sen jälkeen; yli 0,14 m:n porras ajosillalla on
+  `TESTI VIKA` (se pysäyttää mopon), kävelysillalla rivi `KAVELYSILTA`. Aja, kun siltoja, maastoa tai teitä muutetaan.
 - `--scene=kajaani_tilat` (rivit KT, kuva `kajaani_tilat_nurmi.png`): päivän tilat kulkevat Kajaanissa jalan ja mopolla
   (`main.gd _stats_tick`, `_tila_kulkija`), haitat ja humala tulevat Kajaanin kävelijälle, ja mopo ajaa nurmelle.
 - `--scene=puut_tiella` (rivit PT, kuvat `puut_tiella_<paikka>.png`): Vaalan ajettavalla pinnalla ei kasva puita eikä ovien

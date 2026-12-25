@@ -231,6 +231,12 @@ func _laavulle() -> void:
 	mp.global_position = _laavu().piste(Vector3(24.0, 0, 6.0)) + Vector3(0, 0.6, 0)
 	mp.velocity = Vector3.ZERO
 	mp.speed = 0.0
+	if not game._in_vaala:
+		# Kentälle käveltiin mökin pihasta: laavu on kävelyalueen ulkopuolella, joten matka alkaa mopon kohdalta. Muuten
+		# pelaaja palautettiin mökille ja mopo jäi laavulle (V-688).
+		game.state = "ulkona"
+		game._start_mopo(false, true)
+		game._mopo_dismount()
 	game.walker_out.global_position = _laavu().piste(Vector3(0.9, 0, 2.2)) + Vector3(0, 0.3, 0)
 	game.walker_out.velocity = Vector3.ZERO
 
