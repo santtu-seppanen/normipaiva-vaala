@@ -1442,7 +1442,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		st.shot += 1
 		var my: int = st.shot
 		var t0 := _now_ms()
-		while my == st.shot:
+		while my == st.shot and busy:  # _end vapauttaa hahmon ennen kuin busy laskee
 			var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
 			var e := u * u * (3.0 - 2.0 * u)
 			_cam.global_position = at.call(from.lerp(to, e))
@@ -1893,7 +1893,7 @@ func kuisti_ilta(lay: Dictionary, ruoka: String, lines: Array, done: Callable, h
 		st.shot += 1
 		var my: int = st.shot
 		var t0 := _now_ms()
-		while my == st.shot:
+		while my == st.shot and busy:  # _end vapauttaa hahmon ennen kuin busy laskee
 			var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
 			var k := u * u * (3.0 - 2.0 * u)
 			_cam.global_position = at.call(from.lerp(to, k))
