@@ -241,7 +241,8 @@ static func siitari(v: Node3D, ovi_p: Vector3, yaw: float) -> void:
 	var kyltti := B.sign_plate(n, "BAARI · RAVINTOLA", Color(0.55, 0.05, 0.06), Color(1.0, 0.92, 0.6), 0.34, 40, Color(0.9, 0.72, 0.3), "funkis", {"yksi": true})
 	kyltti.position = Vector3(0, ps + 0.01 + float(kyltti.get_meta("height")) / 2.0, zp + 0.08 + Kyltit.seinasta(kyltti))  # palkin etupinnassa
 	var auki := B.sign_plate(n, "AVOINNA 11–02\nPizza · Karaoke · Tanssit", Color(0.13, 0.1, 0.08), Color(0.98, 0.9, 0.7), 0.17, 24, Color(0.83, 0.64, 0.26), "cooper", {"yksi": true})
-	auki.position = Vector3(1.99 + float(auki.get_meta("width")) / 2.0, 1.65, 0.02 + Kyltit.seinasta(auki))  # lyhdyn vieressä
+	Kyltit.skaalaa(auki, 0.9)
+	auki.position = Vector3(2.15 + float(auki.get_meta("width")) * 0.45, 1.65, 0.02 + Kyltit.seinasta(auki))  # lyhdyn ja seinätolpan vieressä
 	# Katoksen tolpat ja tynnyrit: ei läpi kävelyä. Tasanteelle noustaan loivia reunoja (katkaistu pyramidi, ei porrasta).
 	var body := StaticBody3D.new()
 	n.add_child(body)
@@ -404,4 +405,5 @@ static func smarket(v: Node3D, a: Vector2, b: Vector2, base: float, hh: float) -
 	var pieni := B.sign_plate(n, "S-MARKET", Color(0.98, 0.84, 0.1), sini, 0.34, 50, sini, "lihava", {"ruuvit": 0.0})
 	pieni.position = Vector3((px[0] + px[1]) / 2.0, 3.0, 1.8 + Kyltit.seinasta(pieni))
 	var ajat := B.sign_plate(n, "MA–PE\n9–20\nLA\n9–18", Color(0.98, 0.84, 0.1), sini, 0.13, 20, sini, "lihava", {"laji": Kyltit.EMALI})
+	Kyltit.skaalaa(ajat, 0.4 / float(ajat.get_meta("width")))  # ovien väli 0,45 m
 	ajat.position = Vector3(px[0] + 2.8, 1.65, 0.09 + Kyltit.seinasta(ajat))
