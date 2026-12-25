@@ -7,7 +7,7 @@ render_mode cull_disabled, diffuse_burley;
 // Pistevärit ovat tietoa, ei väriä: r = laskoksen valo (0 pohja, 1 harja), g = noki, b = kosteus ja lika, a = vuodan sävy.
 // Värit tulevat source_color-uniformeista ja kertoimista, joten erillistä sRGB-muunnosta ei tarvita (docs/kehitys.md).
 
-uniform vec4 vari : source_color = vec4(0.41, 0.45, 0.32, 1.0);
+uniform vec4 vari : source_color = vec4(0.355, 0.45, 0.30, 1.0);
 uniform vec4 lika : source_color = vec4(0.16, 0.13, 0.09, 1.0);
 uniform vec4 noki : source_color = vec4(0.07, 0.065, 0.055, 1.0);
 uniform vec4 lanka : source_color = vec4(0.62, 0.62, 0.48, 1.0);
@@ -33,8 +33,9 @@ void fragment() {
 	float laik = kg_vn(vec3(uv * vec2(2.3, 1.7), 11.0 + savy * 3.0));
 	c *= 1.0 - 0.16 * smoothstep(0.62, 0.66, laik) * (1.0 - smoothstep(0.66, 0.74, laik)) - 0.05 * smoothstep(0.66, 0.7, laik);
 	// Homepilkut kosteissa kohdissa.
-	float piste = smoothstep(0.80, 0.86, kg_vn(vec3(uv * 95.0, 5.0))) * smoothstep(0.5, 0.75, laik) * keski;
-	c = mix(c, lika.rgb, 0.45 * piste);
+	vec2 pu = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * uv;
+	float piste = smoothstep(0.66, 0.92, 0.6 * kg_vn(vec3(pu * 190.0, 5.0)) + 0.4 * kg_vn(vec3(uv.yx * 83.0, 7.0))) * smoothstep(0.5, 0.78, laik) * keski;
+	c = mix(c, lika.rgb, 0.4 * piste);
 	// Sauma: kaksinkertainen kangas (2,6 cm), reunan varjo ja kaksi tikkausta.
 	float d = abs(UV2.x);
 	float w = max(fwidth(UV2.x), 0.0004);
