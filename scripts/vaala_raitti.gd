@@ -20,7 +20,8 @@ const KT := preload("res://scripts/vaala_kunnantalo.gd")
 const OSUUSPANKKI_ID := 225699564  # Vaalantie 19: Osuuspankki ja itäpään beige tiiliosa (posti 2008, apteekki 2019)
 const INFO_ID := 225699582         # punatiilinen liiketalo, tumma yläkerta (Lahjapuoti, Oulujärvi-info 2008)
 const VAALANTIE3_ID := 225699579   # Vaalantie 3: tiilitorninen toimistotalo (Commons Vaalantie_3_Vaala_0975-1.jpg 2019)
-const IDS := [OSUUSPANKKI_ID, INFO_ID, VAALANTIE3_ID]
+const KRAUTA_ID := -101651         # K-Rauta Maastotietokannassa: yleinen varastohalli jäi _krauta-mallin sisään ja sen nosto-ovi peitti kyltin
+const IDS := [OSUUSPANKKI_ID, INFO_ID, VAALANTIE3_ID, KRAUTA_ID]
 const T := preload("res://scripts/vaala_talot.gd")
 const Atm := preload("res://scripts/atm.gd")
 

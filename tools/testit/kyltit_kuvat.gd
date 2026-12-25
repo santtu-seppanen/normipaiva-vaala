@@ -3,7 +3,7 @@ extends Node
 ## kuvaa sen siltä puolelta, jolta se näkyy, ja kokoaa kuvat numeroiduiksi arkeiksi (arkki_00.png …, 5 x 5 kuvaa). Loki kertoo
 ## numeron, tekstin, koon, solmun ja sen, onko teksti irrallinen (ei kylttilevyä) tai seinän sisällä.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/kyltit_kuvat.tscn [--kartta=vaala|kajaani|neittava|mokki] [--vain=<tekstin osa>[,…]] [--isot]
-## [--osa=1/3] [--kaikki]
+## [--osa=1/3] [--kaikki] [--peittaja]
 ## Rekisterikilvet, automerkit ja tikkataulujen numerot jäävät pois (--kaikki ottaa nekin).
 ## Vapaasti seisovasta kaksipuolisesta kyltistä tulee kaksi kuvaa: edestä ja takaa (TAKAA), koska tolpat voivat peittää takapuolen tekstin.
 ## Samaa kylttiä (teksti ja koko) kuvataan enintään kaksi, --kaikki kuvaa kaikki. --osa=1/3 kuvaa joka kolmannen, joten osat voi ajaa
@@ -19,6 +19,7 @@ var _kartta := "vaala"
 var _vain := PackedStringArray()
 var _isot := false
 var _toistot := false  # --kaikki
+var _peitto := false  # --peittaja
 var _osa := Vector2i(1, 1)  # osa / osia
 var _autot := RegEx.create_from_string("^([A-ZÅÄÖ]{2,3}-\\d{1,3}|V\\d{1,2}|\\d{1,2}|VOLVO|SAAB|LADA|HD|TOYOTA|DATSUN|FORD|OPEL|NISSAN|MAZDA|VW|SKODA|ESCORT|FIAT)$")  # rekisterikilvet, automerkit ja tikkataulun numerot
 var _main: Node3D
@@ -35,6 +36,8 @@ func _ready() -> void:
 			_vain = a.trim_prefix("--vain=").to_lower().split(",", false)
 		elif a == "--isot":
 			_isot = true
+		elif a == "--peittaja":
+			_peitto = true
 		elif a == "--kaikki":
 			_toistot = true
 		elif a.begins_with("--osa="):
@@ -155,6 +158,29 @@ func _kyltit() -> Array[Dictionary]:
 	return out
 
 
+## --peittaja: mitkä verkot ja MultiMesh-osat ovat kyltin edessä (enintään 3 m, laatikko leikkaa suoran kyltistä kameraan).
+func _peittajat(q: Dictionary, kamera: Vector3) -> void:
+	var o: Vector3 = (q.n as Node3D).global_position
+	for gi: Node in _w.find_children("*", "GeometryInstance3D", true, false):
+		if (q.n as Node).is_ancestor_of(gi) or not (gi as Node3D).is_visible_in_tree():
+			continue
+		var osat: Array = []
+		if gi is MeshInstance3D and (gi as MeshInstance3D).mesh != null:
+			osat.append([(gi as MeshInstance3D).global_transform, (gi as MeshInstance3D).mesh.get_aabb()])
+		elif gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh != null and (gi as MultiMeshInstance3D).multimesh.mesh != null:
+			var mm := (gi as MultiMeshInstance3D).multimesh
+			for i in mm.instance_count:
+				osat.append([(gi as MultiMeshInstance3D).global_transform * mm.get_instance_transform(i), mm.mesh.get_aabb()])
+		for os: Array in osat:
+			var bb: AABB = os[1]
+			if bb.size.length() * (os[0] as Transform3D).basis.get_scale().length() > 15.0:
+				continue  # yhdistetty verkko
+			var inv := (os[0] as Transform3D).affine_inverse()
+			if bb.intersects_segment(inv * (o + (kamera - o).normalized() * 0.1), inv * kamera):
+				print("PEITTÄJÄ %s: %s %s paikassa %s" % [str(q.teksti).left(20).replace("\n", " / "), _w.get_path_to(gi), bb.size * (os[0] as Transform3D).basis.get_scale(),
+					(q.n as Node3D).global_transform.affine_inverse() * (os[0] as Transform3D).origin])
+
+
 ## Kuva edestä (+Z) ja takaa, jos sielläkin on tekstiä ja tilaa. Seinässä oleva kyltti kuvataan siltä puolelta, jolla on tilaa.
 func _kuvaa(q: Dictionary) -> Array[Image]:
 	var n: Node3D = q.n
@@ -183,6 +209,8 @@ func _kuvaa(q: Dictionary) -> Array[Image]:
 		var paras := z * s
 		var sivu := paras.cross(Vector3.UP).normalized()
 		_cam.look_at_from_position(o + paras * maxf(minf(d, tila[s] - 0.1), 0.5) + sivu * d * 0.25 + Vector3(0, -d * 0.06, 0), o, Vector3.UP)
+		if _peitto:
+			_peittajat(q, _cam.global_position)
 		_cam.current = true
 		out.append(await Ruutu.otos(self))
 	return out

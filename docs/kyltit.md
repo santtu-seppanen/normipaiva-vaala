@@ -27,6 +27,18 @@ nykyajan logoja.
 - Valitsin `hehku` (0,5–1) tekee kilvestä valaistun: tulostaulut, bussin linjanumero, ON AIR ja uloskäynti. Ulkona valolaatikko hoitaa tämän itse illalla.
 - `B.sign_plate(vanhempi, teksti, pohja, väri, rivi, fonttikoko, reuna, fontti, valitsimet)` on sama kuin `levy`; minipelien kyltit tehdään sillä.
 
+## Paikalleen asettaminen
+
+- **Rako 5 mm** (`Kyltit.RAKO`): kirjaimet ja kuviot ovat vähintään 5 mm levyn pinnasta. Kajaanissa ja Vaalassa sijainti pyöristyy 1–2 mm:iin, ja
+  ohuempi rako välkkyy tai katoaa (`docs/kehitys.md`, "Karttojen paikat ja sijainnin tarkkuus").
+- **Pienennys `Kyltit.skaalaa(n, k)`:lla**, ei `n.scale`:lla: pelkkä `scale` kutistaa myös raon.
+- **`"yksi": true`** jättää tekstin pois takaa: seinäkyltti ja kyltti, jonka takana on tolppa. **`Kyltit.tolppaan`** siirtää kyltin tolpan eteen.
+- **Talon nimikyltti seinälle:** `Kyltit.esteet` kerää ikkunat, ovilipat ja parvekkeet kyltin tasoon ja `Kyltit.vaista` siirtää kyltin lähimpään vapaaseen
+  kohtaan (Vaalassa `vaala.gd _sovita_kyltit`, Kajaanissa `kajaani.gd _vaista_ikkunat`). Loki kertoo, jos vapaata kohtaa ei ole.
+- **Räystäs ja katos:** laske katon alapinta tai katoksen etureuna mallin mitoista. Kyltti on räystään alla tai sen etupuolella, ei puoliksi katon sisällä.
+- **Puut:** `clear_trees_poly` poistaa puut kyltin edestä (nimikylteillä automaattisesti).
+- **Pysäkin aikataulu** `Merkit.aikataulu(...)`: samat ajat kuin pelin busseilla (`main.gd BUSSIT`).
+
 ## Fontit
 
 Fontit ovat kansiossa `assets/fontit` (vapaat lisenssit, `docs/tekijanoikeudet.md`), ja `Kyltit.fontti(nimi)` antaa ne etäisyyskenttäfonttina: teksti
@@ -55,7 +67,9 @@ Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`,
 
 - `tools/testit/kyltit_tyypit.tscn`: jokainen tyyppi seinällä, lähikuvat ja iltakuva.
 - `tools/testit/kyltit_kuvat.tscn --kartta=vaala|kajaani|neittava|mokki`: kartan jokainen kyltti paikallaan numeroituina arkkeina. Loki kertoo tekstin,
-  koon ja solmun sekä irralliset tekstit, joilla ei ole levyä. `--vain=<tekstin osa>` rajaa, `--isot` tallentaa myös täysikokoiset kuvat.
+  koon ja solmun sekä irralliset tekstit, joilla ei ole levyä. `--vain=<tekstin osa>[,...]` rajaa, `--isot` tallentaa myös täysikokoiset kuvat,
+  `--osa=1/3` kuvaa joka kolmannen (osat voi ajaa rinnakkain, enintään kolme Godotia kerralla), `--kaikki` ottaa mukaan myös rekisterikilvet ja toistot ja
+  `--peittaja` kertoo, mikä verkko on kyltin ja kameran välissä.
 
 ## Esikuvat
 

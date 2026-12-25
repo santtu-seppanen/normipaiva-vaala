@@ -358,7 +358,7 @@ static func irtokirjaimet(parent: Node3D, t: String, vari: Color, kork: float, o
 		for y: float in [0.22, -0.22]:
 			var b := BoxMesh.new()
 			b.size = Vector3(bb.size.x * 0.99, 0.018, rako)
-			_osa(n, b, _alumiini(), Vector3(bb.get_center().x, y * kork, rako / 2.0))
+			_osa(n, b, _aine("kisko", Color(0.2, 0.19, 0.18), 0.0, 0.8), Vector3(bb.get_center().x, y * kork, rako / 2.0))  # tumma: vaalea kisko erottui viivoina kirjainten välissä
 	return _merkitse(n, t, Vector2(bb.size.x, bb.size.y))
 
 

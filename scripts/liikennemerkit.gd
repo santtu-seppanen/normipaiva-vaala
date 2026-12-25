@@ -195,6 +195,22 @@ static func tolpassa(vanhempi: Node3D, paikka: Vector3, suunta: Vector3, nimet: 
 	return tolppa
 
 
+## Pysäkin aikataulukotelo tolpassa: ajat = [[suunta, [minuutit keskiyöstä]]]. paikka = kotelon keskikohta tolpan akselilla.
+static func aikataulu(vanhempi: Node3D, paikka: Vector3, suunta: Vector3, ajat: Array) -> Node3D:
+	var rivit := PackedStringArray(["LINJA-AUTOT"])
+	for q: Array in ajat:
+		rivit.append(str(q[0]))
+		var kello: Array = (q[1] as Array).map(func(t: float) -> String: return "%d.%02d" % [int(t) / 60 % 24, int(t) % 60])
+		for k in range(0, kello.size(), 3):
+			rivit.append("  ".join(PackedStringArray(kello.slice(k, k + 3))))
+	var l := Kyltit.levy(vanhempi, "\n".join(rivit), VALKO, MUSTA, {"font": 9, "fontti": "virallinen", "lev": 0.42, "paksuus": 0.02, "ruuvit": 0.0,
+		"otsikko": true, "yksi": true})
+	l.name = "Aikataulu"
+	l.rotation.y = atan2(suunta.x, suunta.z)
+	l.position = paikka + suunta.normalized() * 0.05
+	return l
+
+
 ## Linja-autopysäkki: merkki tolpassa ja sen alla valkoinen lisäkilpi (pysäkin nimi tai suunnat). paikallinen = keltainen paikallisliikenteen merkki.
 static func pysakki(vanhempi: Node3D, paikka: Vector3, suunta: Vector3, kilpi := "", paikallinen := false) -> Node3D:
 	var t := tolpassa(vanhempi, paikka, suunta, ["paikallispysakki" if paikallinen else "pysakki"], 2.75)

@@ -127,8 +127,8 @@ static func build(root: Node3D) -> void:
 			for b in [-1.0, 1.0]:
 				batch.add(Vector3(1.2, 0.1, 0.04), Vector3(wx, F + 2.3, z + zs * 0.04), Color(0.58, 0.48, 0.34), Basis(Vector3(0, 0, 1), b * 0.5))
 	# Kyltti kadun puolella: haalistunut tavaramakasiinin nimi.
-	var sign := B.sign_plate(root, "TAVARAMAKASIINI", Color(0.78, 0.74, 0.62), Color(0.3, 0.22, 0.18), 0.32, 52, Color(0.5, 0.45, 0.38), "funkis", {"laji": Kyltit.PUU, "kuluma": 0.8})
-	sign.position = Vector3(1.0, F + 3.0, D / 2.0 + 0.1)
+	var sign := B.sign_plate(root, "TAVARAMAKASIINI", Color(0.78, 0.74, 0.62), Color(0.3, 0.22, 0.18), 0.26, 40, Color(0.5, 0.45, 0.38), "funkis", {"laji": Kyltit.PUU, "kuluma": 0.8})
+	sign.position = Vector3(1.0, F + 2.94, D / 2.0 + 0.14)  # oven liukukiskon ja räystäslistan välissä, listan etupuolella
 	# Takaovi länsipäädyssä (oma solmu, rasvanappi_game.gd liikuttaa ovea, luukkua ja lamppua) ja betoniportaat.
 	var dz := DOOR_Z
 	var dx := -L / 2.0 - 0.05
