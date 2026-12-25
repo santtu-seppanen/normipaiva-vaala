@@ -213,7 +213,9 @@ kivet, koko pienenee ylöspäin, katto ja seinät noesta mustat).
   tai jää hiekalle, jos vettä ei ole edessä). Kasan alla on hiekkalaikku (`vaala.gd _build_mokki_yard` "Kivihiekka",
   `mokki.gd KIVIHIEKKA_C` ja `kivimaa`): rannan kirjavalla pohjalla tummat kivet eivät erottuneet. Kasa, sanko ja pelin
   kivet ovat hiekan pinnalla (maasto + 5 cm, kuten pihan hiekka); pinta on pihan hiekkaa tasaisempi, ettei kuoppien
-  varjoja sekoita kiviin. Saunassa valo tulee myrskylyhdystä alalauteella ja
+  varjoja sekoita kiviin. Hiekalla kivet ovat pelaajan edessä kaarella 0,42–0,84 m päässä; pienet kivet arvotaan
+  enintään 0,68 m päähän (`kivet_game.gd PIENI_SADE`), koska kauempana pieni kivi jäisi ruudulla alle 40 px.
+  Saunassa valo tulee myrskylyhdystä alalauteella ja
   oviaukosta; sisällä on hämärää kuten savusaunassa kuuluu. Lyhty on reunamuurin takana, joten kiukaan päällä on lisäksi
   heikko varjoton kajo (lauteista heijastuva valo), ettei eturivi jää muurin varjoon. Lauteella on myös kiulu (kimmet,
   vanteet, korva).

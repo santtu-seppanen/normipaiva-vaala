@@ -484,7 +484,7 @@ func _tick(delta: float) -> void:
 	if _kasi >= 0 and _kivet[_kasi].tila == "kadessa":
 		(_kivet[_kasi].n as Node3D).transform = _v * _kivi_otteessa(_kasi)
 	_nojaa(kurotus, delta)
-	_kadet()
+	_kadet(false, delta)
 	_putoa(delta)
 	_seuraa_katseella(delta)
 	Tyo.lepatus(_lyhty, _t)

@@ -282,7 +282,9 @@ func kumarrus_y(y: float) -> float:
 
 
 ## Kädet joka ruutu. heti = kyynärpää suoraan vaiheen suuntaan (testi: pysäytetty asento).
-func _kadet(heti := false) -> void:
+## delta = pelin askel (s): kyynärpään suunta liukuu samasta ajasta kuin käden tavoite ja nojaus, ei ruudun ajasta, jolloin
+## käsi, kyynärpää ja vartalo pysyvät yhdessä myös, kun askel ei ole ruudun mittainen (testin aikahyppy, nykäisy).
+func _kadet(heti := false, delta := -1.0) -> void:
 	# Vapaa käsi roikkuu vasemman hartian alla: pystyssä reiden vieressä, kumarassa alustaa vasten tukena (ei alustan sisään eikä
 	# kivien päälle: kivet ja kalusteet ovat kauempana kuin TUKI_SADE).
 	var vasen: Vector3 = _omat.olka("_l", eye, kumarrus()) + Vector3(0, -LEPO_VASEN, 0)
@@ -298,7 +300,7 @@ func _kadet(heti := false) -> void:
 	var o := _ote(_kasi)
 	if o.is_empty():
 		return
-	_ky = _ky_tavoite() if heti else _ky.lerp(_ky_tavoite(), 1.0 - exp(-get_process_delta_time() * 10.0))
+	_ky = _ky_tavoite() if heti else _ky.lerp(_ky_tavoite(), 1.0 - exp(-(delta if delta >= 0.0 else get_process_delta_time()) * 10.0))
 	# Peukalo on kiven pinnalla aina, kun kivi on kädessä (puoliksi koukussa se sojottaisi kiven läpi); kurottaessa hieman auki.
 	var peukalo := clampf(remap(_sormet, 0.35, AUKI, 0.8, 1.0), 0.8, 1.0)
 	var ote := {"rots": Ote.osittain(_omat.hahmo, o.rots, _sormet, peukalo), "kasi": o.kasi, "kyynar": _ky}
