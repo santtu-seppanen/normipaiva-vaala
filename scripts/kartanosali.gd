@@ -722,22 +722,33 @@ static func _helma(koko: Vector2, y: float, pudotus: float, mat: Material) -> Me
 	return mi
 
 
-## Empiretuoli: kaartuva selkänoja, sapelijalat takana, sorvatut etujalat ja punainen istuintyyny (pinta 0,48). Etupuoli -Z.
+## Empiretuoli: sorvatut etujalat, taipuvat takajalat, jotka jatkuvat selkäpuiksi, leveä ylälauta ja poikkipuu, pehmustettu istuin
+## (pinta 0,48). Etupuoli -Z kuten istujalla, selkänoja +Z. Tuolin keskikohta EI ole istujan juuri: istuma-animaatiossa (Sitting_Idle,
+## Sitting_Talking) lantio on juuren takana, joten tuoli asetetaan ISTUJA_Z juuren taakse (karolineburg_game.gd _chair).
+## Mitattu 2026-12-25 yhdeksän vieraan paistetuista pinnoista juuren suhteen (z + = taakse, y lattiasta): pohkeiden takapinta
+## z <= 0,034, reiden ja pakaran alapinta y 0,456…0,476 kun z 0,05…0,50, pakaran takapinta z 0,49 (y 0,45…0,65, keskellä) ja
+## 0,456 selkäpuiden kohdalla (|x| 0,12…0,2), yläselkä 0,456 → 0,415 (y 0,7 → 1,0). Näistä: istuinlevyn etureuna 0,07, etujalat
+## 0,105, selkäpuiden etupinta 0,471 istuimen tasolla, poikkipuun 0,486 ja ylälaudan 0,49. Pehmuste antaa periksi (meta "pehmea").
+const ISTUJA_Z := 0.29
+
+
+## Empiretuoli (juuri lattialla tuolin keskellä, etupuoli -Z). Istujan juuri on ISTUJA_Z tuolin keskikohdan edessä.
 static func tuoli() -> Node3D:
 	var n := Node3D.new()
 	n.name = "Empiretuoli"
 	var pm := K.puu(MAHONKI, 1, 0.35)
 	S.puu(n, Vector3(0.46, 0.055, 0.44), Vector3(0, 0.425, 0), MAHONKI, Vector3.ZERO, 0.35)
 	var pehmuste := S.pehmuste(Vector3(0.41, 0.035, 0.4), 0.015, 0.0)
-	S.osa(n, pehmuste, Vector3(0, 0.4625, 0), K.kangas(Color(0.42, 0.08, 0.1), 1, Color(0.5, 0.12, 0.12), Color(0.62, 0.46, 0.2), 0.05))
+	# Pehmuste painuu istujan alla: reiden alapinta on 0,4–2,4 cm pinnan alla (pehmeä pinta, sallittu painuma 3 cm).
+	S.osa(n, pehmuste, Vector3(0, 0.4625, 0), K.kangas(Color(0.42, 0.08, 0.1), 1, Color(0.5, 0.12, 0.12), Color(0.62, 0.46, 0.2), 0.05)).set_meta("pehmea", 0.03)
 	var mu := Muoto.new()
 	for sx: float in [-0.195, 0.195]:
 		_jalka(mu, Vector3(sx, 0, -0.185), 0.4, 0.028, pm)
-		mu.putki([Vector3(sx, 0.0, 0.27), Vector3(sx, 0.2, 0.215), Vector3(sx, 0.42, 0.2), Vector3(sx, 0.7, 0.215), Vector3(sx, 0.98, 0.265)], 0.019, pm, 8, 4)
+		mu.putki([Vector3(sx, 0.0, 0.25), Vector3(sx, 0.2, 0.21), Vector3(sx, 0.42, 0.2), Vector3(sx, 0.7, 0.205), Vector3(sx, 0.98, 0.225)], 0.019, pm, 8, 4)
 	mu.solmu(n, "Rungon puut")
-	for a: Array in [[0.93, 0.12, 0.253], [0.7, 0.05, 0.217]]:  # leveä ylälauta ja poikkipuu
-		S.puu(n, Vector3(0.43, a[1], 0.022), Vector3(0, a[0], a[2]), MAHONKI, Vector3(8.0 if a[0] > 0.8 else 3.0, 0, 0), 0.35)
-	S.laatikko(n, Vector3(0.16, 0.012, 0.004), Vector3(0, 0.93, 0.2405), messinki(), Vector3(8, 0, 0))  # ylälaudan messinkiupotus istujan puolella
+	for a: Array in [[0.93, 0.12, 0.218, 4.0], [0.7, 0.05, 0.207, 1.5]]:  # leveä ylälauta ja poikkipuu selkäpuiden kaarella
+		S.puu(n, Vector3(0.43, a[1], 0.022), Vector3(0, a[0], a[2]), MAHONKI, Vector3(a[3], 0, 0), 0.35)
+	S.laatikko(n, Vector3(0.16, 0.012, 0.004), Vector3(0, 0.93, 0.2055), messinki(), Vector3(4, 0, 0))  # ylälaudan messinkiupotus istujan puolella
 	return n
 
 
@@ -854,8 +865,9 @@ static func kattaus(lasi := Vector2(0.15, -0.17)) -> Node3D:
 	var hop := hopea()
 	var mu := Muoto.new()
 	mu.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0, 0), Vector2(0.065, 0), Vector2(0.075, 0.006), Vector2(0.118, 0.016), Vector2(0.121, 0.018)], pos, 28)
-	mu.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.121, 0.018), Vector2(0.1165, 0.0195), Vector2(0.109, 0.0175)], sini, 28)
-	mu.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.109, 0.0175), Vector2(0.088, 0.0135)], pos, 28)
+	# Leveä sininen reunaraita: kapea viiva hukkui pelin kamerassa valkoiseen liinaan.
+	mu.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.121, 0.018), Vector2(0.1165, 0.0195), Vector2(0.109, 0.0175), Vector2(0.097, 0.0152)], sini, 28)
+	mu.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.097, 0.0152), Vector2(0.088, 0.0135)], pos, 28)
 	mu.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.088, 0.0135), Vector2(0.083, 0.0125)], sini, 28)
 	mu.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.083, 0.0125), Vector2(0.074, 0.008), Vector2(0.0, 0.007)], pos, 28)
 	mu.solmu(n, "Lautanen")
