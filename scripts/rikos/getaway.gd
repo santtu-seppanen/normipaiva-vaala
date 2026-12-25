@@ -642,6 +642,8 @@ func _otto_tick(pos: Vector3, riding: bool, mp: Node3D, _world: Node3D) -> void:
 		_otto_pieleen("Aika loppui: video näyttää lenkkeilyltä. Kovempaa! Uusi otto lähtöpaikalta.")
 		return
 	_kuvaus.huippu = maxf(float(_kuvaus.huippu), absf(float(mp.get("speed"))) * 3.6)
+	if game._ratsia_stage in ["puhallus", "tulos"]:
+		_kuvaus["ratsia"] = true
 	var reitti: Array = _kuvaus.reitti
 	var pisteet: Array = _kuvaus.pisteet
 	var renkaat: Array = _kuvaus.renkaat
@@ -744,7 +746,8 @@ func _otto_valmis() -> void:
 	var kaupunki: String = _kuvaus.kaupunki
 	var aika: float = _kuvaus.t
 	var huippu: float = _kuvaus.huippu
-	var peitossa: bool = _kuvaus.poliisi_ohi and _kuvaus.valeasu
+	# Matkan varren moporatsia puhallutti kesken oton: silloin ei kehuta, ettei poliisi tunnistanut (V-757).
+	var peitossa: bool = _kuvaus.poliisi_ohi and _kuvaus.valeasu and not _kuvaus.get("ratsia", false)
 	# Partio jää paikalleen videon ajaksi (näkyy nauhalla): otetaan talteen ennen siivousta.
 	var video := {"kaupunki": kaupunki, "partio": _kuvaus.partio, "cop": _kuvaus.cop, "cop_kupla": _kuvaus.cop_kupla,
 		"cop_pos": (_kuvaus.cop as Node3D).global_position, "cop_teksti": (_kuvaus.cop_kupla as Label3D).text,
@@ -1331,7 +1334,8 @@ func options(who: String, o: Array) -> void:
 				o.append(game._opt("ga_reiska_teline", "Tee mopoon kamerateline (%s)" % game._eur(HINTA_REISKA), game.money >= HINTA_REISKA, "Rahat ei riitä", true))
 			if not valeasu:
 				o.append(game._opt("ga_reiska_lasit", "Onko sulla jotain valeasua?"))
-			o.append(game._opt("ga_reiska_kamera", "Mistä saisin videokameran?"))
+			if not kamera and not asennettu:
+				o.append(game._opt("ga_reiska_kamera", "Mistä saisin videokameran?"))
 
 
 func choose(id: String) -> bool:

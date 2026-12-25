@@ -349,6 +349,8 @@ func tick_kajaani(e: bool) -> void:
 		_hkupla.text = ["Pentelit!", "Hyi olkoon!", "Linnaan asti!"].pick_random()
 	if game._talk_box.is_open() or k.riding or game._hint.text != "":
 		return
+	if not k.samassa_tasossa(wp, jani.position):  # Linnansilta kulkee raunioiden vierestä 5 m ylempänä (V-761)
+		return
 	if pullo_maassa and Vector2(wp.x - _pullo.position.x, wp.z - _pullo.position.z).length() < 1.4:
 		game._hint.text = "%s Nosta spraypullo" % Settings.cap("interact")
 		if e and Engine.get_process_frames() != game._talk_end_frame:

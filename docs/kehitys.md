@@ -34,11 +34,15 @@ Jos `godot` ei ole PATHissa, `tools/testit/godot.sh` etsii sen (`$GODOT`, PATH, 
 Windowsilla, Macilla ja Linuxilla) ja tulostaa polun: `"$(tools/testit/godot.sh)" --path . -- --scene=<nimi>`.
 Testiajot ajetaan `tools/testit/aja.sh`:lla (`kaantyy`, `scene <nimi> [lisäargumentit]`, `tscn <polku>`, valinnat `--headless`,
 `--ei-kuvia`, `--kiintea` (scene ja tscn ilman videota: `--fixed-fps 60`, pelin aika kulkee 1/60 s ruudussa koneen nopeudesta riippumatta, joten
-siemennetyn testin luvut toistuvat) ja `--video` (vain tscn: Movie Maker, 30 fps, .avi ajokansioon; esim. `aja.sh --video tscn tools/testit/sinikka_video.tscn`, 27 s Sinikka kävelee, juoksee, hyppää ja istuu rantatuoliin; lisäargumentti `strippari` vaihtaa Sinikan tilalle Titty Twisterin tanssijan `f_strippari`-rungolla hyllynnän ja asun tarkistukseen)): se hoitaa eristetyn tallennuksen, jonon, aikarajan, `--shot`:n ja lokin ja tulostaa OK vain, jos ajo päättyi
+siemennetyn testin luvut toistuvat; `tools/testit/kiinteat_kohtaukset.txt`:ssä luetellut kohtaukset ajetaan aina näin) ja `--video` (vain tscn: Movie Maker, 30 fps, .avi ajokansioon; esim. `aja.sh --video tscn tools/testit/sinikka_video.tscn`, 27 s Sinikka kävelee, juoksee, hyppää ja istuu rantatuoliin; lisäargumentti `strippari` vaihtaa Sinikan tilalle Titty Twisterin tanssijan `f_strippari`-rungolla hyllynnän ja asun tarkistukseen)): se hoitaa eristetyn tallennuksen, jonon, aikarajan, `--shot`:n ja lokin ja tulostaa OK vain, jos ajo päättyi
 itse, skriptivirheitä ei ole, testi ei löytänyt vikoja ja kuvia syntyi (kuvaton logiikkakohtaus lisätään `tools/testit/logiikkakohtaukset.txt`:hen, jolloin kuvia ei vaadita). Aikarajalla `godot_jono.sh` lopettaa myös kääreen (xvfb-run) alla olevan Godotin, ettei se jää orvoksi syömään konetta. Testit kestävät hitaan koneen (ohjelmistopiirto llvmpipe, ruutu 0,2-2 s): odota ehtoa tai pelin aikaa (`get_process_delta_time` summana), älä kiinteää ruutumäärää; älä mittaa ruutuaikaa vikarajana (piirtokutsut ja kolmiot `RenderingServer.get_rendering_info`); pelin omat ajastimet (esim. Päivin `forgive` 6 s) ehtivät laueta testin askelten välissä; ja sulje päivän alun puhe tai lappu ennen E-painallusta. Uusi testi tulostaa vikansa riville `TESTI VIKA <selitys>`
 (aja.sh tunnistaa myös vanhat merkinnät LÄPI ... ->, RAKO LÄPI, KONTAKTI JÄÄ ja VIRHE). Pelkkä jono:
 Useampi samanaikainen ajo (esim. aliagentit) jonotetaan `tools/testit/godot_jono.sh <godot-argumentit>`:llä: ajot
 jakavat pelaajan tallennuksen ja user://-kansion, joten vain yksi saa olla käynnissä kerrallaan.
+
+**Testi-ikkuna ei ota näppäimistöä:** `aja.sh` kirjoittaa testikodin `override.cfg`:hen `window/size/no_focus=true`, joten kesken muun työn
+painettu Esc tai M ei mene testiin eikä pysäytä sitä (V-520). Testien omat painallukset (`Input.parse_input_event`, `action_press`) toimivat
+kuten ennen. `AJO_FOKUS=1` antaa ikkunalle näppäimistön, kun testiä ohjataan käsin.
 
 **Peitetty tai minimoitu ikkuna:** macOS ei piirrä peitettyä ikkunaa, jolloin `RenderingServer.frame_post_draw` ei tule ja kuvan otto
 (`shot`) jumittuu aikarajaan (entinen V-01, mm. `kaksikarttaa` paperikartan kuva). `main.gd _draw_when_hidden` huomaa, ettei ruutuja piirretä
@@ -62,6 +66,7 @@ Videon kuvanopeus: `AJO_KUVANOPEUS=60` (`aja.sh --video`, oletus 30). Liikkeen s
 
 `tools/testit/aja.sh tscn tools/testit/mopo_kuvat.tscn [--tyyli=pappa]`: mopomallit (pappa, sportti, krossi) joka suunnasta ja mittojen tarkistus (`docs/muoto.md`).
 `tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn`: laskostettu hame (`hame.gd`) käyttäjillään seistessä, kävellessä ja istuessa (`docs/muoto.md`).
+`tools/testit/aja.sh tscn tools/testit/ketjumerkit_kuvat.tscn`: ketjujen 90-luvun merkit (`ketjumerkit.gd`) suurina vierekkäin (`docs/kyltit.md`).
 `tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn --jokainen [--auto=saab]`: jokainen ajoneuvo yksin läheltä neljästä suunnasta sekä henkilö- ja pakettiautojen katon ja pilarien kulmat (`_katto`).
 `tools/testit/aja.sh tscn tools/testit/lakit_kuvat.tscn [--laji=suikka]`: päähineet (`lakit.gd`) neljässä päässä neljästä suunnasta ja tukan läpitulon tarkistus (`docs/lakit.md`). `--laji=hupi`: Karhu-koppa, Rambo-peruukki ja 12-päkin kypärä samoissa päissä (vain kuvat).
 `tools/testit/aja.sh tscn tools/testit/videokamera_kuvat.tscn [--osa=kamera|kasi|mopo]`: videokamera (`videokamera.gd`) yksin, kolmen kuvaajan kädessä ja mopon tangossa; vika, jos käsi on yli 6 mm rungon sisällä tai ranne yli 20 mm irti otteesta.
@@ -99,6 +104,12 @@ savusaunan räppänä (r) ja ovi (o). `malli` kuvaa luukun, oven ja työkalut, `
 vaiheessa, `virheet` tekee väärin (ohi tiputettu öljy, vastatahti, yli lyöty kiila, väkisin kiristetty ruuvi, kesken jättö),
 `pelaa` pelaa loppuun kuvien kanssa ja `video` ilman kuvia. `ote` hakee otteen: `--ote=vasara|kannu|vedin|keppi` tai
 `--ote=vasara|raikka|vedin`, lisäksi `--vino=0.4` ja `--silma=x,y,z`. Pelit pelaa `tools/testit/ovi_auto.gd`.
+
+`tools/testit/aja.sh tscn tools/testit/pa_peli.tscn [-- --osa=malli|tupa|hae|lepo|peli|viat|kesken|yksin|matka|mahtuu|lepohaku|kytkimet]`: Santun PA-laitteet
+(`pa_game.gd`). `malli` kuvaa laitteet, `tupa` tarkistaa, etteivät johdot kulje kappaleiden läpi, ja `peli` pelaa voittoon asti (`--kuvat=0` ilman
+kuvia). `viat` tekee väärin (väärä liitin, irrotus, paukahdus, kierto, häviö), `kesken` lopettaa kesken ja jatkaa samoista johdoista, ja `yksin`
+pelaa ilman Santtua. `matka` mittaa joka ruudussa, että käsi pitää pistokkeesta kiinni laitteelta toiselle siirtyessä. Jokaisesta otteesta mitataan, että käsi yltää pistokkeeseen eikä mene paneelin läpi (rivit `käsi yltää eikä mene läpi`).
+`mahtuu` hakee otteen (`--ryhma="poyta xlr" --kall=0.3,0.7`) ja `lepohaku` kannetun pistokkeen paikan. `aja.sh scene mokkipa` avaa pelin oikeasta mökistä. Osat voi ajaa rinnakkain omissa `AJO_KANSIO`- ja `TMPDIR`-kansioissaan.
 
 `tools/testit/aja.sh tscn tools/testit/terva_peli.tscn [-- --osa=malli|kadet|virheet|seina|video|maa|ote|kastohaku|kastopolku|sankohaku]`: savusaunan
 tervaus (`terva_game.gd`) oikean saunan seinällä omassa huoneessaan. Oletus ajaa osat `virheet` (kuorma, yksi rauhallinen veto peittää, paikallaan
@@ -700,7 +711,7 @@ antaa `laulu_paikka()`-tiedot (`siitari_interior.gd`) ja `yleiso_mukana()`-metod
 
 `tscn tools/testit/hinnastot.tscn`: baarien liitutaulujen hinnat samat kuin kassan (`main.gd KAJ_TISKIT`, `SIITARI_MENU`) ja kuva tauluista (Kympin paikka, Siitari); pienoispelien taulut (`bar_game.gd`, `baariseina.gd`) lähdekoodista.
 
-`--scene=ammunta`: kertausharjoituksen ammunta (`tools/testit/ammunta.gd`): aikaikkuna, varustus, kolme tulitehtävää (300 m ja 150 m makuulta, 50 m pystystä) tuulen korjauksella, taulu ja ruodut, hyvästä mitali ja ohi ammutusta huuti, rikkeet (ilman kuulosuojaimia, ennen TULTA), makuu- ja pystyasennon läpimenot (Asento.solids) ja kuvat `_am_*`. `--scene=sulkeiset [--ohjelma=0..4]` (`tools/testit/sulkeiset.gd`; ilman valintaa kaikki viisi ohjelmaa; `--ei-kuvia` mittaa ruutuajat ja kameran nykimisen ilman kuvakaappauksia, `--nyky` lisää 110 ms:n nykäyksiä ja `--pelkonen` pakottaa Pelkosen kääntymään ensin väärin): aikaikkuna, koko kulku oikeilla vastauksilla, ennakointi ja väärä liike virheinä, rivi palaa paikalleen, lepoasennon läpimenot ja palkinto, kuvat `_su_*`.
+`--scene=ammunta`: kertausharjoituksen ammunta (`tools/testit/ammunta.gd`): aikaikkuna, varustus, kolme tulitehtävää (300 m ja 150 m makuulta, 50 m pystystä) tuulen korjauksella, taulu ja ruodut, hyvästä mitali ja ohi ammutusta huuti, rikkeet (ilman kuulosuojaimia, ennen TULTA), makuu- ja pystyasennon läpimenot (Asento.solids) ja kuvat `_am_*`. Pelkkä asento (n. 30 s): `tscn tools/testit/ammunta_asento.tscn` sovittaa kaikille ampujille poskituen makuulta ja pystystä, mittaa silmän etäisyyden tähtäyslinjasta (raja 3 cm), tarkistaa läpimenot ja ottaa lähikuvat. `--scene=sulkeiset [--ohjelma=0..4]` (`tools/testit/sulkeiset.gd`; ilman valintaa kaikki viisi ohjelmaa; `--ei-kuvia` mittaa ruutuajat ja kameran nykimisen ilman kuvakaappauksia, `--nyky` lisää 110 ms:n nykäyksiä ja `--pelkonen` pakottaa Pelkosen kääntymään ensin väärin): aikaikkuna, koko kulku oikeilla vastauksilla, ennakointi ja väärä liike virheinä, rivi palaa paikalleen, lepoasennon läpimenot ja palkinto, kuvat `_su_*`.
 `--scene=tarina_tila` (`tools/testit/tarina_tila.gd`, #157): tarinan tila ([tarinarunko.md](tarinarunko.md) "Tila pelissä"). Uusi peli
 (näytös 1, ei lippuja, luottamus 0, vain luku "1. Arki", tarinarivillä ei "Vaala" eikä "Kajaani"), mittarien rajaus ja näytös vain
 ylöspäin, tallennuksen kierros (`main._save_game` ja lataus uuteen `Quests`iin: rivi `TT kierros: … sama=true`) sekä vanhat tallennukset
@@ -837,6 +848,15 @@ Kuvat sekunnin välein. Kohtauksen pöytäotos rajataan laskemalla (`cutscene.gd
 
 `--scene=siirtymat [--osa=helena]` (`tools/testit/siirtymat.gd`, V-645, V-646, V-653): Helena lähtee kävellen (lava, Siitari, asema), Siitariin ja ulos jalan, kun mopo on muualla, junan otsikko ja
 saapumisaika, päähine junassa, bussissa ja Kajaanissa sekä lavan ja Valjuksen kylttien kuvat.
+
+`--headless scene viestit_kello` (`tools/testit/viestit_kello.gd`, n. 1 min): keskeytynyt viesti palaa vain, jos se on vielä tuore
+(`VIESTI_JATKO`), tehdyn tehtävän idea ei tule, kauppa-auto ajaa vain klo 8–20, lavan portsari on töissä klo 18–02
+(`PORTSARI_TYO`), suljetun paikan vihje, radio ja kinolippu, lotto kerran illassa ja hotellin ovesta ulos jalan.
+
+`--scene=paikkaviestit` (`tools/testit/paikkaviestit.gd`): mökin viestit eivät tule Kajaanissa, matka Siitariin on oikein myös
+kaukana tiestä, HUD vaihtuu heti jalan kuljettaessa, juoksija ehtii pysähtyä suden ja karhun varoituksesta, savustimeen saa
+riistaa, vaikka korissa on sieniä, ja MM-finaalin jälkeen lopetus ei ole kesken lähtö (V-753, V-763).
+
 `--scene=mokki_raja` (`tools/testit/mokki_raja.gd`): mökin kävelyalueen rajalla viesti "kauemmas mennään mopolla", ja ilman avaimia kätkökompassi vain kävelyalueen kätköihin.
 `tscn tools/testit/kaisua_koneet.tscn`: Kaisuan traktori pysähtyy, kun diesel loppuu (tasainen ja alamäki), ja jokaisen työkoneen eteen mahtuu suoraan (9 m vapaata).
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
@@ -1369,6 +1389,11 @@ Ctrl+R:n ja Cmd+R:n selaimelle. "Lopeta"-painiketta ei ole selaimessa (`menu.gd`
 **Selainversion kokeilu paikallisesti:** Godot 4.7.2 ja `web_nothreads_release.zip` vientipohjiin, `godot --headless --path . --export-release Web
 <kansio>/index.html`, `python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
 alkuvideoon ja pihalle asti, Esc-valikko, F5 ja "Jatka peliä". Työpöydän `--selaintapa` ei korvaa tätä.
+**Paketin datatiedostot:** Godot vie itse vain resurssit; omat `.bin`-tiedostot (maastot, puut, ilmeet) tulevat pakettiin vain, jos
+`export_presets.cfg`:n `include_filter` mainitsee ne (kaikissa kolmessa paketissa). `python3 tools/testit/vientipaketti.py <paketti.pck>`
+luettelee puuttuvat, ja `pages.yml` ajaa sen jokaisessa viennissä. Paketin saa ilman vientipohjia: `godot --headless --path .
+--export-pack Web <paketti.pck>`, ja peli käynnistyy siitä komennolla `godot --main-pack <paketti.pck>`. Testit ajetaan
+projektikansiosta, joten ne eivät huomaa puuttuvaa tiedostoa: Kajaani ja ralli eivät toimineet julkaistuissa paketeissa ennen 25.12.2026.
 **Valmiit välimuistit selainversiossa:** maastot, tiet ja ajoverkot lasketaan GDScriptillä ja tallennetaan levylle
 (`mesh_bundle.gd`, `user://cache`; hahmoverkot `character.gd`, `user://hahmot`). Selainversion julkaisu (`pages.yml`, vaihe
 "Valmiit välimuistit") ajaa pelin kerran xvfb:llä ja Mesan ohjelmistorenderöinnillä (`--headless` antaisi tyhjät meshit)
@@ -2027,8 +2052,8 @@ tapahtuma ja tallennus. Teiden omat testit:
   lisätään kohde, terassi, aita tai rakennus. `--osa=ranta` ajaa vain Kajaaninjoen rannan: kadun reuna ei taitu veteen,
   rantapolku Linnansillan alta, sulun kävelysilta, sillan eteläpään siipikaide ja laituri 1 (kuvat `_ranta_*.png`).
 - `aja.sh --headless tscn tools/testit/kajaani_sillat.tscn [-- --profiili]`: Kajaanin siltojen portaat. Ajopinta mitataan
-  0,25 m:n välein kolmella kaistalla 10 m ennen siltaa, kannella ja 10 m sen jälkeen; yli 0,14 m:n porras ajosillalla on
-  `TESTI VIKA` (se pysäyttää mopon), kävelysillalla rivi `KAVELYSILTA`. Aja, kun siltoja, maastoa tai teitä muutetaan.
+  0,25 m:n välein kolmella kaistalla 10 m ennen siltaa, kannella ja 10 m sen jälkeen (kävelysilta: 5 m polkua pitkin); yli 0,14 m:n porras on
+  `TESTI VIKA` (se pysäyttää mopon). Aja, kun siltoja, maastoa tai teitä muutetaan.
 - `--scene=kajaani_tilat` (rivit KT, kuva `kajaani_tilat_nurmi.png`): päivän tilat kulkevat Kajaanissa jalan ja mopolla
   (`main.gd _stats_tick`, `_tila_kulkija`), haitat ja humala tulevat Kajaanin kävelijälle, ja mopo ajaa nurmelle.
 - `--scene=puut_tiella` (rivit PT, kuvat `puut_tiella_<paikka>.png`): Vaalan ajettavalla pinnalla ei kasva puita eikä ovien

@@ -18,6 +18,8 @@ const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Saappaat := preload("res://scripts/kumisaappaat.gd")
+const Kamat := preload("res://scripts/keikkakamat.gd")
+const Johto := preload("res://scripts/pa_johto.gd")
 
 const HALF := Vector2(7.0, 3.75)  # huoneiston puolikas (x, z); tien puoli z = HALF.y
 ## Kuistin puoleinen ulkoseinä: keittiö ja pesutilat on levennetty kuistille päin pelattavuuden vuoksi.
@@ -135,8 +137,18 @@ var radio_ant: Node3D  # teleskooppiantennin nivel (kiertyy y-akselin ympäri)
 var radio_dial: MeshInstance3D  # asteikon lasi (hehkuu, kun radio on päällä)
 const RADIO_POS := Vector3(0.68, 0.8, 0.45)  # lipaston päällä takan vieressä (lipasto x 0,47..0,97, z 0..0,7, korkeus 0,8)
 var _pa_players: Array[AudioStreamPlayer3D] = []
-var _pa_lit: Array[Node3D] = []
-var _pa_cones: Array[MeshInstance3D] = []
+var pa := {}  # keikkakamat: PA_PAIKAT-avain -> solmu (keikkakamat.gd)
+var pa_johdot := {}  # tulo -> johto (pa_johto.gd), kun kytketty
+var pa_kytkennat := {}  # tulo -> lähtö
+var pa_mikkijohto: Node3D
+var pa_liuut := {}  # liukujen asennot pelin lopusta
+var pa_potku := 0.0  # paukahdus: kartiot hyppäävät (pa_game.gd)
+var pa_kierto := 0.0  # mikin kierto 0..1 (mittari ja kartiot, pa_game.gd)
+var pa_nauha := false  # Walkmanin kelat pyörivät pelin ajan
+var _pa_kiepit: Array[Node3D] = []
+var _pa_virrat := [false, false]  # mikseri, pääte
+var _pa_taso := 0.0
+var _pa_kartio_z := 0.0
 ## Likaisia astioita tiskipöydällä (Santun homma: tiski_game.gd). 0 = tiskipöytä on siisti.
 var dishes := 0
 var _dish_pile: Node3D
@@ -174,7 +186,7 @@ func _ready() -> void:
 	S.vain_lahelta(self)
 
 
-## Skriptin muuttujissa olevat solmut (TV:n ruutu, PA:n valot, takan tuli, ikkunat ...): niitä ei yhdistetä muihin.
+## Skriptin muuttujissa olevat solmut (TV:n ruutu, keikkakamat, takan tuli, ikkunat ...): niitä ei yhdistetä muihin.
 func _viitteet() -> Dictionary:
 	var refs := {}
 	for prop in get_property_list():
@@ -535,10 +547,8 @@ func _process(delta: float) -> void:
 	if _tv_screen != null and _tv_screen.visible:
 		(_tv_screen.material_override as StandardMaterial3D).albedo_color = Color(0.3, 0.45, 0.8).lightened(
 			0.3 * sin(Time.get_ticks_msec() / 180.0))
-	if not _pa_players.is_empty() and _pa_players[0].playing:
-		var beat := 1.0 + 0.05 * maxf(sin(Time.get_ticks_msec() / 1000.0 * TAU * 2.0), 0.0)  # elementit sykkivät
-		for c in _pa_cones:
-			c.scale = Vector3(beat, 1.0, beat)
+	if active and not pa.is_empty():
+		_pa_elo(delta)
 	if wine_stage == "kay":
 		_blub_t -= delta
 		if _blub_t <= 0.0:
@@ -1506,16 +1516,40 @@ func _build_bath_sauna() -> void:
 
 # --- PA-laitteet -------------------------------------------------------------------
 
+## Santun keikkakamat (keikkakamat.gd): paikka ja suunta. Mikserin soittaja on pöydän pohjoispuolella (katse +Z), päätteen ja
+## kaiuttimien liittimet näkyvät pa_game.gd:n asemista. Avaimet kuten pa_johto.gd PORTS.
+const PA_PAIKAT := {
+	"mix": [Vector3(-1.74, 0.75, 1.52), PI],
+	"puh": [Vector3(-2.2, 0.75, 1.55), PI],
+	"amp": [Vector3(-1.1, 0.0105, 2.4), PI],  # osin maton päällä
+	"jj": [Vector3(-0.5, 0, 1.95), 0.0],
+	"mic": [Vector3(-0.15, 0, 2.45), 0.0],
+	"spk_r": [PA_SPEAKERS[0], PI],
+	"spk_l": [PA_SPEAKERS[1], PI],
+}
+const PA_RASIA := Vector3(0.925, 0.28, 2.86)  # pistorasia makuuhuoneen seinässä oviaukon vieressä
+## Mikin johdon vapaa pää pöydän kulmalla, kun sitä ei ole kytketty (johto lähtee +X:ään pöydän reunan yli).
+const PA_MIKKI_VAPAA := Transform3D(Basis(Vector3(0, 1, 0), 2.61799) * Basis(Vector3(1, 0, 0), -0.261799), Vector3(-1.56, 0.7632, 1.27))
+
+
 func _build_pa() -> void:
-	# Kaiuttimet jalustoilla, elementit kohti tupaa (-Z).
-	for sp in PA_SPEAKERS:
-		_aseta(Koti.kaiutinteline(1.175), sp, Vector3(0, 0, 1))
-		S.yhdista(_aseta(Ravintola.kaiutin(Vector3(0.5, 0.75, 0.42), false), sp + Vector3(0, 1.175, 0), Vector3(0, 0, -1)))
-		var cone := Koti.kartio()  # sykkivä elementti kaiuttimen etupinnassa (akseli Y -> -Z)
-		cone.position = sp + Vector3(0, 1.445, -0.226)
-		cone.rotation_degrees = Vector3(-90, 0, 0)
-		add_child(cone)
-		_pa_cones.append(cone)
+	for id: String in PA_PAIKAT:
+		var n: Node3D = Kamat.tiivista({"mix": Kamat.mikseri, "puh": Kamat.walkman, "amp": Kamat.paate, "jj": Kamat.jatkojohto, "mic": Kamat.mikki,
+			"spk_l": Kamat.kaiutin, "spk_r": Kamat.kaiutin}[id].call())
+		n.set_meta("liikkuu", true)
+		n.position = PA_PAIKAT[id][0]
+		n.rotation.y = PA_PAIKAT[id][1]
+		add_child(n)
+		pa[id] = n
+	for l: Array in [[Kamat.kuulokkeet(), Vector3(-2.74, 0.752, 1.3), 0.35], [Kamat.lappu(), Vector3(-2.27, 0.7505, 1.235), 3.05]]:
+		var n: Node3D = Kamat.tiivista(l[0])
+		n.position = l[1]
+		n.rotation.y = l[2]
+		add_child(n)
+	S.este(self, Vector3(0.56, 0.45, 0.46), PA_PAIKAT.amp[0] + Vector3(0, 0.225, 0))
+	for id: String in ["spk_l", "spk_r", "mic"]:
+		S.este(self, Vector3(0.22, 1.9, 0.22) if id != "mic" else Vector3(0.12, 1.4, 0.12), PA_PAIKAT[id][0] + Vector3(0, 0.95 if id != "mic" else 0.7, 0))
+	for sp: Vector3 in PA_SPEAKERS:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = "Music"
 		p.stream = Sfx.music_stream()
@@ -1524,26 +1558,140 @@ func _build_pa() -> void:
 		p.max_distance = 60.0
 		add_child(p)
 		_pa_players.append(p)
-	# Mikseri pöydän päässä, pääte räkissä lattialla penkin päädyssä, mikki jalustalla.
-	_aseta(Koti.mikseri(), Vector3(-1.75, 0.75, 1.55), Vector3(0, 0, 1))
-	_col(Vector3(0.5, 0.45, 0.45), Vector3(-1.1, 0.225, 2.4))
-	_aseta(Koti.paaterakki(), Vector3(-1.1, 0, 2.4), Vector3(0, 0, -1))
-	S.yhdista(_aseta(Ravintola.mikrofoni(1.35, Vector3(-0.5, 0, 0.05)), Vector3(-0.3, 0, 2.3), Vector3(0, 0, 1)))
-	# Päällä: LEDit ja johdot lattialla.
-	for led in [Vector3(-1.518, 0.834, 1.52), Vector3(-1.25, 0.35, 2.206), Vector3(-1.22, 0.35, 2.206)]:
-		var l := B.mesh(self, B.sphere(0.011, 10), led, Color.WHITE)
-		l.material_override = B.unshaded(Color(0.2, 1.0, 0.3))
-		_pa_lit.append(l)
-	for sp in PA_SPEAKERS:
-		var c := B.tube(self, Vector3(-1.1, 0.02, 2.6), sp + Vector3(0, 0.02, 0), 0.012, Color(0.95, 0.6, 0.1))
-		_pa_lit.append(c)
-	_pa_lit.append(B.tube(self, Vector3(-1.75, 0.02, 1.9), Vector3(-1.1, 0.02, 2.2), 0.012, Color(0.25, 0.35, 0.55)))
-	for n in _pa_lit:
-		n.visible = false
+	_pa_kartio_z = (pa.spk_l.get_meta("kartio") as Node3D).position.z
+	# Jatkojohdon johto pistorasiaan seinällä.
+	var rasia: Node3D = Kamat.tiivista(Kamat.seinarasia())
+	rasia.position = PA_RASIA
+	rasia.rotation.y = -PI / 2.0
+	add_child(rasia)
+	var tulppa: Node3D = Kamat.tiivista(Kamat.pistoke("schuko"))
+	tulppa.transform = rasia.transform * (rasia.get_meta("portit").a as Transform3D)
+	add_child(tulppa)
+	var alku: Vector3 = (pa.jj as Node3D).transform * (pa.jj.get_meta("johto") as Vector3)
+	var loppu: Vector3 = tulppa.transform * Vector3(0, 0, 0.056)
+	var am := ArrayMesh.new()
+	Kamat.johtoverkko(am, Johto._nayte(PackedVector3Array([alku - Vector3(0.012, 0, 0), alku, alku + Vector3(0.06, -0.005, 0.004), Vector3(0.02, 0.006, 2.0), Vector3(0.42, 0.006, 2.2),
+		Vector3(0.74, 0.006, 2.5), Vector3(0.835, 0.012, 2.78), Vector3(0.828, 0.1, 2.85), loppu + Vector3(-0.025, -0.02, 0), loppu, loppu + Vector3(0.012, 0, 0)]), 0.0), 0.0042, 8)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = Kamat.aine(Kamat.VALKO, 0.55)
+	add_child(mi)
+	# Johtokiepit päätteen kannella: häviävät sitä mukaa kun johdot ovat käytössä (_pa_kiepit_paivita).
+	var kansi: Vector3 = PA_PAIKAT.amp[0] + Vector3(0, Kamat.RAKKI.y + 0.001, 0)
+	for l: Array in [["xlr", -0.14, 0.0, 0.11], ["xlr", -0.14, 0.05, 0.11], ["speakon", 0.14, 0.0, -0.1], ["speakon", 0.14, 0.055, -0.1], ["virta", 0.14, 0.0, 0.11],
+			["virta", 0.14, 0.055, 0.11], ["jakki", -0.14, 0.0, -0.1]]:
+		var n: Node3D = Kamat.tiivista(Kamat.kieppi(l[0], _pa_kiepit.size() + 3))
+		n.set_meta("laji", l[0])
+		n.set_meta("liikkuu", true)
+		n.position = kansi + Vector3(l[1], l[2], l[3])
+		add_child(n)
+		_pa_kiepit.append(n)
+	# Mikin johto on aina kiinni mikissä; toinen pää on vapaana pöydällä tai mikserissä.
+	pa_mikkijohto = Johto.new()
+	add_child(pa_mikkijohto)
+	pa_mikkijohto.alusta("mic_out", "")
+	pa_mikkijohto.kytke(pa, 0, "mic_out")
+	pa_mikki_vapaaksi(true)
+
+
+## Mikin johdon pää takaisin pöydälle.
+func pa_mikki_vapaaksi(heti := false) -> void:
+	pa_mikkijohto.paat[1] = ""
+	pa_mikkijohto.pistokkeet[1].transform = PA_MIKKI_VAPAA
+	var h: Array = pa_mikkijohto.hanta(1)
+	pa_mikkijohto.reitita(pa, {"solmu": "k_mix", "pisteet": [Vector3(-1.37, 0.7, 1.176), Vector3(-1.39, 0.774, 1.156), Vector3(-1.45, 0.766, 1.135), h[0] + h[1] * 0.035]})
+	if heti:
+		pa_mikkijohto.heti()
+
+
+## Johtokiepit päätteen kannella: näkyvissä ne, jotka eivät ole käytössä.
+func pa_kiepit_paivita(kadessa := "") -> void:
+	var kaytossa := {}
+	for tulo: String in pa_johdot:
+		if pa_johdot[tulo] != pa_mikkijohto:
+			kaytossa[pa_johdot[tulo].laji] = int(kaytossa.get(pa_johdot[tulo].laji, 0)) + 1
+	if kadessa != "":
+		kaytossa[kadessa] = int(kaytossa.get(kadessa, 0)) + 1
+	for i in range(_pa_kiepit.size() - 1, -1, -1):  # pinon päällimmäinen ensin
+		var laji: String = _pa_kiepit[i].get_meta("laji")
+		_pa_kiepit[i].visible = int(kaytossa.get(laji, 0)) <= 0
+		kaytossa[laji] = int(kaytossa.get(laji, 0)) - 1
+
+
+## Kaikki johdot pois (PA sammutettu tai kytkentä epäonnistui).
+func pa_tyhjenna() -> void:
+	for tulo: String in pa_johdot:
+		if pa_johdot[tulo] != pa_mikkijohto:
+			pa_johdot[tulo].queue_free()
+	pa_johdot.clear()
+	pa_kytkennat.clear()
+	if pa_mikkijohto.paat[1] != "":
+		pa_mikki_vapaaksi(true)
+	pa_kiepit_paivita()
+
+
+## Valmis kytkentä paikoilleen (tallennuksen jatko): samat johdot kuin pelin jälkeen.
+func _pa_valmiiksi() -> void:
+	for tulo: String in Johto.VALMIS:
+		var lahto: String = Johto.VALMIS[tulo]
+		var j: Node3D = pa_mikkijohto
+		if lahto != "mic_out":
+			j = Johto.new()
+			add_child(j)
+			j.alusta(lahto, tulo)
+			j.kytke(pa, 0, lahto)
+		j.kytke(pa, 1, tulo)
+		j.reitita(pa)
+		j.heti()
+		pa_johdot[tulo] = j
+		pa_kytkennat[tulo] = lahto
+	pa_kiepit_paivita()
+
+
+## Laitteiden näyttö: liu'ut {"ch1".."ch6", "master"}, kytkimet ja valot. mix, amp = virta päällä.
+func pa_nayta(liuut: Dictionary, mix: bool, amp: bool) -> void:
+	var l: Array = pa.mix.get_meta("liuut")
+	for i in l.size():
+		Kamat.aseta_liuku(l[i], float(liuut.get("ch%d" % (i + 1) if i < l.size() - 1 else "master", 0.0)))
+	Kamat.aseta_kytkin(pa.mix.get_meta("kytkin"), 1.0 if mix else 0.0, mix)
+	Kamat.aseta_kytkin(pa.amp.get_meta("kytkin"), 1.0 if amp else 0.0, amp)
+	pa_valot(mix, amp, _pa_taso)
+
+
+## Mittarit ja merkkivalot (joka ruutu, kun PA on päällä). taso 0..1 = musiikin huippu.
+func pa_valot(mix: bool, amp: bool, taso: float) -> void:
+	_pa_virrat = [mix, amp]
+	var m: Array = pa.mix.get_meta("mittarit")
+	for i in m.size():
+		(m[i] as ShaderMaterial).set_shader_parameter("virta", 1.0 if mix else 0.0)
+		(m[i] as ShaderMaterial).set_shader_parameter("taso", taso * (1.0 - 0.06 * i) if mix else 0.0)
+	var le: Dictionary = pa.amp.get_meta("ledit")
+	(le.virta as StandardMaterial3D).emission_energy_multiplier = 1.8 if amp else 0.0
+	(le.sig as StandardMaterial3D).emission_energy_multiplier = 1.8 if amp and taso > 0.05 else 0.0
+	(le.clip as StandardMaterial3D).emission_energy_multiplier = 2.2 if amp and taso > 0.9 else 0.0
+
+
+## Kaiuttimien kartiot, tuuletin, kelat ja mittari elävät musiikin mukana.
+func _pa_elo(delta: float) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	var soi := _pa_players[0].playing
+	var isku := pow(maxf(sin(t * TAU * 2.0), 0.0), 3.0)
+	for id: String in ["spk_l", "spk_r"]:
+		(pa[id].get_meta("kartio") as Node3D).position.z = _pa_kartio_z + (0.012 * isku * _pa_taso if soi else 0.0) + pa_potku * 0.02
+	pa_potku = move_toward(pa_potku, 0.0, delta * 5.0)
+	if _pa_virrat[1]:
+		(pa.amp.get_meta("tuuletin") as Node3D).rotation.z -= delta * 14.0
+	if soi or pa_nauha:
+		for k: Node3D in pa.puh.get_meta("kelat"):
+			k.rotation.y += delta * 2.2
+	if _pa_virrat[0]:
+		var huippu := maxf(_pa_taso * (0.86 + 0.1 * isku + 0.04 * sin(t * 23.0)) if soi else 0.0, pa_kierto)
+		pa_valot(true, _pa_virrat[1], huippu)
 
 
 ## Tunnusmusiikin voimakkuus kaiuttimissa (0 = hiljaa). Soittimet käynnistyvät yhtä aikaa, jotta ne pysyvät tahdissa.
 func set_pa_level(v: float) -> void:
+	_pa_taso = v
 	for p in _pa_players:
 		if p.stream == null:
 			continue
@@ -1553,11 +1701,18 @@ func set_pa_level(v: float) -> void:
 		p.volume_db = PA_DB + linear_to_db(v)
 		if not p.playing:
 			p.play()
-	for n in _pa_lit:
-		n.visible = v > 0.01
 
 
 ## Onnistuneen kytkennän jälkeen PA jää päälle (taso minipelin lopusta), sammutus hiljentää.
 func set_pa(on: bool, v := 0.0) -> void:
 	pa_on = on
 	set_pa_level(v if on else 0.0)
+	if on:
+		if pa_johdot.is_empty():
+			_pa_valmiiksi()
+		var l := sqrt(clampf(v, 0.0, 1.0) / 1.25)  # taso = nauhan liuku x MASTER x 1,25 (pa_game.gd)
+		pa_nayta(pa_liuut if not pa_liuut.is_empty() else {"ch2": l, "master": l}, true, true)
+	else:
+		pa_liuut = {}
+		pa_tyhjenna()
+		pa_nayta({}, false, false)
