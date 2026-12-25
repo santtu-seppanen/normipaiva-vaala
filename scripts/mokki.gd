@@ -523,8 +523,8 @@ func _build_salminen_beach() -> void:
 	sign.rotation.y = atan2(-d.x, -d.y)  # teksti maalle päin
 	add_child(sign)
 	for x in [-1.3, 1.3]:
-		B.mesh(sign, B.cyl(0.06, 0.06, 2.6, 8), Vector3(x, 1.3, 0), Color(0.4, 0.3, 0.2))
-	# Maalattu puukyltti, teksti myös järvelle päin: välianimaatio kuvaa rantaa vedestä.
+		B.mesh(sign, B.cyl(0.06, 0.06, 2.6, 8), Vector3(x * 1.36, 1.3, 0), Color(0.4, 0.3, 0.2))  # laudan päiden ulkopuolella (leveys 3,4 m)
+	# Maalattu puukyltti pylväiden välissä, teksti myös järvelle päin: välianimaatio kuvaa rantaa vedestä.
 	Kyltit.levy(sign, "SALMINEN\nmaailman paras uimaranta", Color(0.1, 0.3, 0.6), Color(0.97, 0.97, 0.94), {"laji": Kyltit.PUU,
 		"fontti": "cooper", "font": 44, "lev": 3.2, "otsikko": true, "kuluma": 0.6, "paksuus": 0.06}).position = Vector3(0, 2.0, 0)
 	# Penkki rannan reunalla.
@@ -3213,7 +3213,7 @@ func _build_hunt_spot() -> void:
 	var sign := B.sign_pole(self, HUNT_LOCAL + Vector3(1.4, 0, 1.0), 1.5)
 	var plate := B.sign_plate(sign, "RIISTAPOLKU", Color(0.32, 0.24, 0.14), Color(0.92, 0.88, 0.78), 0.18, 26,
 		Color(0.3, 0.18, 0.1), "funkis", {"laji": Kyltit.PUU, "kuluma": 0.7})
-	plate.position.y = 1.3
+	plate.position.y = 1.5 + float(plate.get_meta("height")) / 2.0  # tolpan päässä: luettava polun kummastakin suunnasta
 
 
 ## Paapelin mopo parkissa (sama malli kuin ajettava, mopo.gd); main.gd piilottaa sen matkan ajaksi.

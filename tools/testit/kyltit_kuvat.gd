@@ -3,6 +3,10 @@ extends Node
 ## kuvaa sen siltä puolelta, jolta se näkyy, ja kokoaa kuvat numeroiduiksi arkeiksi (arkki_00.png …, 5 x 5 kuvaa). Loki kertoo
 ## numeron, tekstin, koon, solmun ja sen, onko teksti irrallinen (ei kylttilevyä) tai seinän sisällä.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/kyltit_kuvat.tscn [--kartta=vaala|kajaani|neittava|mokki] [--vain=<tekstin osa>[,…]] [--isot]
+## [--osa=1/3] [--kaikki]
+## Vapaasti seisovasta kaksipuolisesta kyltistä tulee kaksi kuvaa: edestä ja takaa (TAKAA), koska tolpat voivat peittää takapuolen tekstin.
+## Samaa kylttiä (teksti ja koko) kuvataan enintään kaksi, --kaikki kuvaa kaikki. --osa=1/3 kuvaa joka kolmannen, joten osat voi ajaa
+## rinnakkain omissa ajokansioissaan. Numero on sama osista ja rajauksista riippumatta.
 ## --isot: jokaisesta kyltistä myös oma kuva täydessä koossa (kyltti_<nro>.png).
 
 const Ruutu := preload("res://tools/testit/ruutu.gd")
@@ -13,6 +17,8 @@ var _out := "user://kyltit"
 var _kartta := "vaala"
 var _vain := PackedStringArray()
 var _isot := false
+var _toistot := false  # --kaikki
+var _osa := Vector2i(1, 1)  # osa / osia
 var _main: Node3D
 var _w: Node3D
 var _mt: Node3D
@@ -27,6 +33,11 @@ func _ready() -> void:
 			_vain = a.trim_prefix("--vain=").to_lower().split(",", false)
 		elif a == "--isot":
 			_isot = true
+		elif a == "--kaikki":
+			_toistot = true
+		elif a.begins_with("--osa="):
+			var o := a.trim_prefix("--osa=").split("/")
+			_osa = Vector2i(int(o[0]), int(o[1]))
 		elif not a.begins_with("--"):
 			_out = a
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -51,7 +62,7 @@ func _aja() -> void:
 	get_viewport().disable_3d = true
 	if _kartta == "kajaani":
 		_w = load("res://scripts/kajaani.gd").new()
-		_w.position = Vector3(0, -4000, 0)
+		_w.position = load("res://scripts/main.gd").KAJAANI_POS  # pelin paikka: kaukana origosta sijainti pyöristyy 2 mm:iin
 		_main.add_child(_w)
 		_w.ensure_built()
 	elif _kartta == "mokki":
@@ -63,7 +74,7 @@ func _aja() -> void:
 		_mt.set_world(_kartta)
 		_w = _mt.vaala if _kartta == "vaala" else _mt.neittava
 	_cam = Camera3D.new()
-	_cam.far = 1500.0
+	_cam.far = 160.0  # lähikuva: kaukomaisema vain hidastaa
 	_cam.fov = 45.0
 	_main.add_child(_cam)
 	for n in _main.find_children("*", "CanvasLayer", true, false):
@@ -73,29 +84,37 @@ func _aja() -> void:
 	var arkki: Image = null
 	var a_nro := 0
 	var i := 0
+	var nro := -1
+	var montako := {}
 	for q: Dictionary in kaikki:
-		if not is_instance_valid(q.n):
+		nro += 1
+		var laji := "%s/%.1f/%s" % [q.teksti, q.koko.x, q.irti]
+		montako[laji] = int(montako.get(laji, 0)) + 1
+		if not is_instance_valid(q.n) or (montako[laji] > 2 and not _toistot) or nro % _osa.y != _osa.x - 1:
 			continue
-		var im := await _kuvaa(q)
-		if im == null:
-			continue
-		if _isot:
-			im.save_png("%s/kyltti_%03d.png" % [_out, i])
-		im.resize(KUVA.x, KUVA.y, Image.INTERPOLATE_LANCZOS)
-		im.convert(Image.FORMAT_RGB8)
-		if arkki == null:
-			arkki = Image.create(KUVA.x * RIVISSA, KUVA.y * RIVISSA, false, Image.FORMAT_RGB8)
-		var k := i % (RIVISSA * RIVISSA)
-		arkki.blit_rect(im, Rect2i(Vector2i.ZERO, KUVA), Vector2i((k % RIVISSA) * KUVA.x, (k / RIVISSA) * KUVA.y))
-		print("KYLTTI %03d arkki %02d ruutu %d,%d %s | %.2f x %.2f m | %s | %s" % [i, a_nro, k / RIVISSA + 1, k % RIVISSA + 1,
-			"IRRALLINEN" if q.irti else "levy", q.koko.x, q.koko.y, str(q.teksti).replace("\n", " / "), q.polku])
-		i += 1
-		if i % (RIVISSA * RIVISSA) == 0:
-			arkki.save_png("%s/arkki_%02d.png" % [_out, a_nro])
-			arkki = null
-			a_nro += 1
+		var kuvat := await _kuvaa(q)
+		for kk in kuvat.size():
+			var im: Image = kuvat[kk]
+			if _isot:
+				im.save_png("%s/kyltti_%04d%s.png" % [_out, nro, ["", "_takaa"][kk]])
+			im.resize(KUVA.x, KUVA.y, Image.INTERPOLATE_LANCZOS)
+			im.convert(Image.FORMAT_RGB8)
+			if arkki == null:
+				arkki = Image.create(KUVA.x * RIVISSA, KUVA.y * RIVISSA, false, Image.FORMAT_RGB8)
+			var k := i % (RIVISSA * RIVISSA)
+			arkki.blit_rect(im, Rect2i(Vector2i.ZERO, KUVA), Vector2i((k % RIVISSA) * KUVA.x, (k / RIVISSA) * KUVA.y))
+			print("KYLTTI %04d arkki %02d ruutu %d,%d %s%s | %.2f x %.2f m | %s | %s" % [nro, a_nro, k / RIVISSA + 1, k % RIVISSA + 1,
+				"IRRALLINEN" if q.irti else "levy", ["", " TAKAA"][kk], q.koko.x, q.koko.y, str(q.teksti).replace("\n", " / "), q.polku])
+			i += 1
+			if i % (RIVISSA * RIVISSA) == 0:
+				arkki.save_png("%s/arkki_%02d.png" % [_out, a_nro])
+				arkki = null
+				a_nro += 1
 	if arkki != null:
 		arkki.save_png("%s/arkki_%02d.png" % [_out, a_nro])
+	for laji: String in montako:
+		if montako[laji] > 2:
+			print("KYLTIT samoja %d: %s" % [montako[laji], laji.replace("\n", " / ")])
 	print("KYLTIT OK: %d kuvattu" % i)
 	get_tree().quit()
 
@@ -132,11 +151,12 @@ func _kyltit() -> Array[Dictionary]:
 	return out
 
 
-func _kuvaa(q: Dictionary) -> Image:
+## Kuva edestä (+Z) ja takaa, jos sielläkin on tekstiä ja tilaa. Seinässä oleva kyltti kuvataan siltä puolelta, jolla on tilaa.
+func _kuvaa(q: Dictionary) -> Array[Image]:
 	var n: Node3D = q.n
 	var o := n.global_position
-	if _kartta in ["vaala", "neittava"]:  # maaston ja talojen lataus seuraa mopoa
-		_mt.mopo.global_position = o + n.global_basis.z.normalized() * 3.0
+	if _kartta in ["vaala", "neittava"]:  # maaston ja talojen lataus seuraa mopoa: mopo kyltin sivuun, ei kuvan eteen
+		_mt.mopo.global_position = o + n.global_basis.x.normalized() * (q.koko.x / 2.0 + 14.0)
 		_mt.mopo.speed = 0.0
 		for i in 3:
 			await get_tree().physics_frame
@@ -146,16 +166,26 @@ func _kuvaa(q: Dictionary) -> Image:
 	var z := n.global_basis.z.normalized()
 	var d := clampf(maxf(q.koko.x * 1.15, q.koko.y * 1.9) + 0.6, 1.0, 40.0)
 	var avaruus := _main.get_world_3d().direct_space_state
-	var paras := z
-	var pisin := -1.0
-	for s: Vector3 in [z, -z]:  # se puoli, jolla on tilaa
-		var ray := PhysicsRayQueryParameters3D.create(o + s * 0.12 + Vector3(0, 0.02, 0), o + s * d)
+	var tila := {}
+	for s: float in [1.0, -1.0]:
+		var ray := PhysicsRayQueryParameters3D.create(o + z * s * 0.12 + Vector3(0, 0.02, 0), o + z * s * d)
 		var hit := avaruus.intersect_ray(ray)
-		var m: float = d if hit.is_empty() else o.distance_to(hit.position)
-		if m > pisin + 0.05:
-			pisin = m
-			paras = s
-	var sivu := paras.cross(Vector3.UP).normalized()
-	_cam.look_at_from_position(o + paras * maxf(minf(d, pisin - 0.1), 0.5) + sivu * d * 0.25 + Vector3(0, -d * 0.06, 0), o, Vector3.UP)
-	_cam.current = true
-	return await Ruutu.otos(self)
+		tila[s] = d if hit.is_empty() else o.distance_to(hit.position)
+	var puolet: Array[float] = [1.0 if tila[1.0] >= minf(tila[-1.0], d * 0.6) - 0.05 else -1.0]
+	if puolet[0] > 0.0 and tila[-1.0] >= d * 0.6 and _teksti_takana(n):
+		puolet.append(-1.0)
+	var out: Array[Image] = []
+	for s in puolet:
+		var paras := z * s
+		var sivu := paras.cross(Vector3.UP).normalized()
+		_cam.look_at_from_position(o + paras * maxf(minf(d, tila[s] - 0.1), 0.5) + sivu * d * 0.25 + Vector3(0, -d * 0.06, 0), o, Vector3.UP)
+		_cam.current = true
+		out.append(await Ruutu.otos(self))
+	return out
+
+
+func _teksti_takana(n: Node3D) -> bool:
+	for l: Node3D in n.find_children("*", "Label3D", true, false):
+		if l.global_basis.z.dot(n.global_basis.z) < -0.5 * n.global_basis.z.length():
+			return true
+	return false

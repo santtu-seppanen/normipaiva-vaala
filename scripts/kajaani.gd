@@ -399,8 +399,8 @@ const FACADE_SIGNS := {
 		{"text": "MATTO\nPEKKA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "reuna": Color(0.8, 0.1, 0.1), "style": "kiekko",
 			"katu": "Kauppakatu", "x": -2.4, "y": 4.9, "koko": 0.42, "font": 40},
 	],
-	-126: [{"text": "PEKKA\nPIETARIN TORI", "bg": Color(0.95, 0.95, 0.93), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "y": 4.3, "koko": 0.3,
-		"font": 56},
+	-126: [{"text": "PEKKA\nPIETARIN TORI", "bg": Color(0.95, 0.95, 0.93), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "y": 3.8, "koko": 0.3,
+		"font": 48},
 		{"text": "PEPSI", "bg": Color(0.95, 0.95, 0.95), "fg": Color(0.1, 0.2, 0.6), "reuna": Color(0.82, 0.1, 0.12), "style": "kiekko",
 			"katu": "Kauppakatu", "x": 3.0, "y": 3.4, "koko": 0.38, "font": 46}],
 	-241: [{"text": "TEXMAN", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.15, 0.3, 0.65), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": 6.0, "y": 6.0}],
@@ -6054,8 +6054,9 @@ func _build_perho() -> void:
 	var sg: float = gl.call(1.9, 0.6)
 	B.mesh(root, B.cyl(0.03, 0.035, 1.7, 6), Vector3(1.9, sg + 0.55, 0.6), Color(0.45, 0.32, 0.18))
 	var plate := B.sign_plate(root, "KAJAANIN PERHOKALASTAJAT
-LINNANVIRTA", Color(0.15, 0.3, 0.22), Color(0.95, 0.92, 0.75), 0.17, 40)
-	plate.position = Vector3(1.9, sg + 1.25, 0.63)
+LINNANVIRTA", Color(0.15, 0.3, 0.22), Color(0.95, 0.92, 0.75), 0.17, 40, Color(0.95, 0.92, 0.75), "funkis", {"laji": Kyltit.PUU, "yksi": true})
+	plate.position = Vector3(1.9, sg + 1.25, 0.6)
+	Kyltit.tolppaan(plate, 0.035)
 	var ep := PERHO_SPOT - d * 2.6 + side * 1.6
 	spots["perho"] = [Vector3(ep.x, h(ep.x, ep.y), ep.y), "[E] Perhokalastajat: sido perho ja heitä Linnanvirtaan (päivisin 8–22)", 1.8]
 	_tree_clear_spots.append([tp, 4.5])
@@ -7227,14 +7228,16 @@ func _build_canal() -> void:
 	var sp := CANAL_A + d * (CANAL_T0 + 0.06) - nn * (CANAL_HALF + 3.4)
 	var gy := h(sp.x, sp.y)
 	B.sign_pole(root, Vector3(sp.x, gy, sp.y), 1.6)
-	var plate := B.sign_plate(root, "TERVAKANAVA", Color(0.36, 0.22, 0.12), Color(0.96, 0.92, 0.82), 0.34, 52, Color(0.96, 0.92, 0.82), "funkis", {"laji": Kyltit.PUU})
+	var plate := B.sign_plate(root, "TERVAKANAVA", Color(0.36, 0.22, 0.12), Color(0.96, 0.92, 0.82), 0.34, 52, Color(0.96, 0.92, 0.82), "funkis", {"laji": Kyltit.PUU, "yksi": true})
 	plate.position = Vector3(sp.x, gy + 1.75, sp.y)
 	plate.rotation.y = atan2(-nn.x, -nn.y)
+	Kyltit.tolppaan(plate)
 	# Näytöksen kyltti saman tolpan alle ja E-paikka kyltin eteen tien puolelle (#111 idea 12, sulku_game.gd).
-	var plate2 := B.sign_plate(root, "TERVANSOUTUNÄYTÖS KLO 12–16", Color(0.96, 0.92, 0.82), Color(0.2, 0.12, 0.08), 0.3, 44, Color(0.36, 0.22, 0.12), "funkis", {"laji": Kyltit.PUU})
-	plate2.scale = Vector3.ONE * (0.2 / float(plate2.get_meta("height")))
+	var plate2 := B.sign_plate(root, "TERVANSOUTUNÄYTÖS KLO 12–16", Color(0.96, 0.92, 0.82), Color(0.2, 0.12, 0.08), 0.3, 44, Color(0.36, 0.22, 0.12), "funkis", {"laji": Kyltit.PUU, "yksi": true})
+	Kyltit.skaalaa(plate2, 0.2 / float(plate2.get_meta("height")))
 	plate2.position = Vector3(sp.x, gy + 1.42, sp.y)
 	plate2.rotation.y = atan2(-nn.x, -nn.y)
+	Kyltit.tolppaan(plate2)
 	var ssp := sp - nn * 1.3
 	spots["sulku"] = [Vector3(ssp.x, h(ssp.x, ssp.y), ssp.y), "[E] Tervakanava: auta sulkuvahtia sulutuksessa (12–16)", 3.0]
 
@@ -7580,10 +7583,11 @@ func _build_lehdenjako_spot() -> void:
 	var gy := h(sp.x, sp.y)
 	B.sign_pole(self, Vector3(sp.x, gy, sp.y), 2.0)
 	var plate := B.sign_plate(self, "KAINUUN SANOMAT · JAKELU\nLEHDENJAKAJIA OTETAAN\nILTAISIN KLO 21 ALKAEN", Color(0.97, 0.97, 0.95), Color(0.1, 0.1, 0.12), 0.3, 44,
-		Color(0.1, 0.1, 0.12))
-	plate.scale = Vector3.ONE * (0.72 / float(plate.get_meta("height")))
+		Color(0.1, 0.1, 0.12), "virallinen", {"yksi": true})
+	Kyltit.skaalaa(plate, 0.72 / float(plate.get_meta("height")))
 	plate.position = Vector3(sp.x, gy + 2.0, sp.y)
 	plate.rotation.y = atan2(out.x, out.y)
+	Kyltit.tolppaan(plate)
 	_lehti_kyltti = sp
 	var ssp := wall + out * 2.4
 	spots["lehdenjako"] = [Vector3(ssp.x, h(ssp.x, ssp.y), ssp.y), "[E] Kainuun Sanomat: yöksi lehdenjakoon (klo 21 jälkeen)", 3.0]
@@ -7629,11 +7633,12 @@ func _build_soittokunta_spot() -> void:
 	var gy := h(sp.x, sp.y)
 	B.sign_pole(self, Vector3(sp.x, gy, sp.y), 2.0)
 	var plate := B.sign_plate(self, "KAINUUN SOTILASSOITTOKUNTA\nMARSSI TORILLE LA KLO 12", Color(0.2, 0.3, 0.2), Color(0.96, 0.94, 0.86), 0.3, 44,
-		Color(0.96, 0.94, 0.86))
-	plate.scale = Vector3.ONE * (0.66 / float(plate.get_meta("height")))
+		Color(0.96, 0.94, 0.86), "sapluuna", {"yksi": true})
+	Kyltit.skaalaa(plate, 0.66 / float(plate.get_meta("height")))
 	plate.position = Vector3(sp.x, gy + 2.05, sp.y)
 	var to_street := -right * side
 	plate.rotation.y = atan2(to_street.x, to_street.y)  # teksti kadulle
+	Kyltit.tolppaan(plate)
 	var ssp := sp + to_street * 1.4
 	spots["soittokunta"] = [Vector3(ssp.x, h(ssp.x, ssp.y), ssp.y), "[E] Sotilassoittokunta: rumpaliksi marssille torille (la klo 11–14)", 3.0]
 
@@ -9203,15 +9208,11 @@ func _build_karolineburg_spot() -> void:
 		var q := sp + along * sx
 		B.mesh(self, B.boxm(Vector3(0.08, 2.35, 0.08)), Vector3(q.x, h(q.x, q.y) + 1.175, q.y), wood, Vector3(0, rad_to_deg(atan2(out.x, out.y)), 0))
 	var plate := B.sign_plate(self, "KAROLINEBURG\nKainuun ainoa kartano, 1836\nKerrotaan, että isännän pöydässä\nistui myös tohtori Lönnrot", Color(0.95, 0.92, 0.82), Color(0.15, 0.12, 0.1),
-		0.3, 44, Color(0.3, 0.2, 0.12))
-	var k := 0.8 / float(plate.get_meta("height"))
-	plate.scale = Vector3.ONE * k
-	# Taulu kävelijän pään yläpuolella (1,45–2,25 m), jotta teksti näkyy seuraavasta kamerasta. Teksti 12 mm irti
-	# levystä: pienennetyn kyltin 3 mm:n rako katoaa Kajaanin etäisyydellä origosta (liukulukutarkkuus) ja teksti välkkyy.
+		0.3, 44, Color(0.3, 0.2, 0.12), "antiikva", {"laji": Kyltit.PUU, "otsikko": true, "yksi": true})
+	Kyltit.skaalaa(plate, 0.8 / float(plate.get_meta("height")))
+	# Taulu pylväiden edessä kävelijän pään yläpuolella (1,45–2,25 m), jotta teksti näkyy seuraavasta kamerasta.
 	plate.position = Vector3(sp.x, gy + 1.85, sp.y) + Vector3(out.x, 0, out.y) * 0.06
 	plate.rotation.y = atan2(out.x, out.y)
-	for l: Node in plate.find_children("*", "Label3D", true, false):
-		(l as Label3D).position.z = signf((l as Label3D).position.z) * 0.021 / k
 	var ssp := sp + out * 1.8
 	spots["karolineburg"] = [Vector3(ssp.x, h(ssp.x, ssp.y), ssp.y), "[E] Karolineburg: kuvittele kartanon illalliset", 2.6]
 	karolineburg_yaw = atan2(out.x, out.y)  # kävelijä kasvot tauluun ja kartanoon päin (etusuunta = -out)
@@ -9243,21 +9244,15 @@ func _build_penkkarit_spot() -> void:
 	for sx: float in [-0.95, 0.95]:
 		var q := sp + along * sx
 		B.mesh(self, B.boxm(Vector3(0.07, 2.35, 0.07)), Vector3(q.x, h(q.x, q.y) + 1.175, q.y), steel, Vector3(0, rad_to_deg(atan2(out.x, out.y)), 0))
-	var plate := B.sign_plate(self, "KAJAANIN LYSEON\nYLÄASTE JA LUKIO", Color(0.12, 0.28, 0.55), Color(0.97, 0.97, 0.95), 0.3, 44, Color(0.97, 0.97, 0.95))
-	var k := 0.55 / float(plate.get_meta("height"))
-	plate.scale = Vector3.ONE * k
-	# Teksti 21 mm irti levystä kuten Karolineburgin taulussa (liukulukutarkkuus Kajaanin etäisyydellä origosta).
+	var plate := B.sign_plate(self, "KAJAANIN LYSEON\nYLÄASTE JA LUKIO", Color(0.12, 0.28, 0.55), Color(0.97, 0.97, 0.95), 0.3, 44, Color(0.97, 0.97, 0.95), "virallinen", {"yksi": true})
+	Kyltit.skaalaa(plate, 0.55 / float(plate.get_meta("height")))
 	plate.position = Vector3(sp.x, gy + 2.0, sp.y) + Vector3(out.x, 0, out.y) * 0.06
 	plate.rotation.y = atan2(out.x, out.y)
-	for l: Node in plate.find_children("*", "Label3D", true, false):
-		(l as Label3D).position.z = signf((l as Label3D).position.z) * 0.021 / k
-	var note := B.sign_plate(self, "ABIT -96:\nPENKKARIT TO 15.2.\nREKKA LÄHTEE KAUPPATORILTA", Color(0.97, 0.95, 0.88), Color(0.6, 0.08, 0.08), 0.3, 44, Color(0.6, 0.08, 0.08))
-	var k2 := 0.42 / float(note.get_meta("height"))
-	note.scale = Vector3.ONE * k2
+	var note := B.sign_plate(self, "ABIT -96:\nPENKKARIT TO 15.2.\nREKKA LÄHTEE KAUPPATORILTA", Color(0.97, 0.95, 0.88), Color(0.6, 0.08, 0.08), 0.3, 44, Color(0.6, 0.08, 0.08),
+		"tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0, "yksi": true})  # abien oma pahvikyltti
+	Kyltit.skaalaa(note, 0.42 / float(note.get_meta("height")))
 	note.position = Vector3(sp.x, gy + 1.45, sp.y) + Vector3(out.x, 0, out.y) * 0.06
 	note.rotation.y = atan2(out.x, out.y)
-	for l: Node in note.find_children("*", "Label3D", true, false):
-		(l as Label3D).position.z = signf((l as Label3D).position.z) * 0.021 / k2
 	var ssp := sp + out * 1.8
 	spots["penkkarit"] = [Vector3(ssp.x, h(ssp.x, ssp.y), ssp.y), "[E] Kajaanin lyseo: kuvittele helmikuun penkkarit", 2.6]
 	penkkarit_yaw = atan2(out.x, out.y)  # kävelijä kasvot kylttiin ja kouluun päin (etusuunta = -out)
@@ -10063,7 +10058,7 @@ func _build_bus_station() -> void:
 	for pp: Array in posts:
 		var pole := B.sign_pole(root, pp[1], 2.4)
 		var pl := B.sign_plate(pole, str(pp[0]), Color(0.1, 0.25, 0.55), Color(0.97, 0.97, 0.97), 0.42, 70, Color(0.97, 0.97, 0.97), "lihava", {"laji": Kyltit.EMALI, "lev": 0.45})
-		pl.position = Vector3(0, 2.2, 0)
+		pl.position = Vector3(0, 2.4 + float(pl.get_meta("height")) / 2.0, 0)  # tolpan päässä: numero näkyy laiturille ja pihalle
 	# Linja-autot ajavat pihalle, seisovat laitureissa ja lähtevät (linja_autoliikenne.gd): hallin laiturit ovet halliin
 	# päin (bussi kohti -X), saarekkeen laiturit ovet saarekkeelle (kohti +X).
 	bus_root = root
@@ -10576,10 +10571,10 @@ func _build_prikaati_taksi() -> void:
 		at = q - to_st * 3.0 - along * 14.0
 	var y := h(at.x, at.y)
 	Merkit.tolpassa(self, Vector3(at.x, y, at.y), Vector3(-to_st.x, 0, -to_st.y), ["taksi"], 2.8)  # luettava jalkakäytävältä ja asemalta
-	var fwd := Vector3(-to_st.x, 0, -to_st.y) * 0.05  # levy tolpan etupuolelle: tolppa ei kulje tekstin läpi
-	var sub := B.sign_plate(self, "Hoikankangas · Kainuun prikaati", Color(0.97, 0.97, 0.95), Color(0.1, 0.2, 0.12), 0.28, 60)
-	sub.position = Vector3(at.x, y + 2.05, at.y) + fwd
+	var sub := B.sign_plate(self, "Hoikankangas · Kainuun prikaati", Color(0.97, 0.97, 0.95), Color(0.1, 0.2, 0.12), 0.24, 40, Color(0.1, 0.2, 0.12), "virallinen", {"yksi": true})
+	sub.position = Vector3(at.x, y + 2.05, at.y)
 	sub.rotation.y = atan2(-to_st.x, -to_st.y)
+	Kyltit.tolppaan(sub)
 	var sp := at - to_st * 1.2
 	spots["prikaati"] = [Vector3(sp.x, h(sp.x, sp.y), sp.y), "[E] Taksi Hoikankankaalle, Kainuun prikaatin portille (8 mk meno-paluu)", 2.2]
 
@@ -11223,11 +11218,11 @@ func _a_board(p: Vector2, yaw: float, text: String) -> void:
 	for s: float in [-1.0, 1.0]:
 		var leaf := Node3D.new()
 		leaf.position = Vector3(0, 0.95, 0)
-		leaf.rotation.x = deg_to_rad(13.0) * s
+		leaf.rotation.x = deg_to_rad(-13.0) * s  # alareuna ulospäin: teksti on lehden ulkopinnassa ja kallistuu katsojaa kohti
 		root.add_child(leaf)
 		B.mesh(leaf, B.boxm(Vector3(0.62, 0.95, 0.04)), Vector3(0, -0.47, 0), Color(0.55, 0.12, 0.1))
 		B.mesh(leaf, B.boxm(Vector3(0.52, 0.72, 0.01)), Vector3(0, -0.45, 0.025 * s), Color(0.1, 0.13, 0.11))
-		var l := Kyltit.teksti(leaf, text, Vector3(0, -0.45, 0.032 * s), 30, Color(0.93, 0.93, 0.88), Kyltit.fontti("tussi"), 0.46)
+		var l := Kyltit.teksti(leaf, text, Vector3(0, -0.45, (0.030 + Kyltit.RAKO) * s), 30, Color(0.93, 0.93, 0.88), Kyltit.fontti("tussi"), 0.46)
 		l.rotation.y = 0.0 if s > 0.0 else PI
 
 

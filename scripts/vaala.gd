@@ -3562,10 +3562,9 @@ func _build_keisarintie() -> void:
 		B.mesh(post, B.boxm(Vector3(0.09, 2.3, 0.09)), Vector3(sx, 1.15, 0), wood)
 	B.mesh(post, B.boxm(Vector3(1.6, 0.06, 0.22)), Vector3(0, 2.33, 0), wood.darkened(0.15))  # katos
 	var plate := B.sign_plate(post, "KEISARINTIE\nVanha yhteystie Oulujärven rantaan\nKerrotaan, että keisari Aleksanteri I\nkulki tätä tietä vuonna 1819", Color(0.93, 0.9, 0.8),
-		Color(0.14, 0.11, 0.09), 0.3, 44, Color(0.36, 0.26, 0.16), "antiikva", {"otsikko": true})
-	var k := 0.8 / float(plate.get_meta("height"))
-	plate.scale = Vector3.ONE * k
-	plate.position = Vector3(0, 1.8, 0.07)
+		Color(0.14, 0.11, 0.09), 0.3, 44, Color(0.36, 0.26, 0.16), "antiikva", {"otsikko": true, "yksi": true, "laji": Kyltit.PUU})
+	Kyltit.skaalaa(plate, 0.8 / float(plate.get_meta("height")))
+	plate.position = Vector3(0, 1.8, 0.07)  # pylväiden edessä, takana paljas puu
 	var sp := bp + out * 1.9
 	keisari_spot = Vector3(sp.x, h(sp.x, sp.y), sp.y)
 	keisari_dir = Vector3(-out.x, 0, -out.y)
@@ -8781,8 +8780,9 @@ func _build_marjaostaja(van_c: Vector2, table_c: Vector2, to_van: Vector2, front
 	# Kyltti tolpassa ostajan takana vaa'an puolella, levy pään yläpuolella (alareuna n. 1,9 m), ettei se peitä pöytää.
 	var pole := B.sign_pole(kst, Vector3(-sx * 0.65, 0, -0.95), 2.55)
 	var plate := B.sign_plate(pole, "OSTETAAN\nMARJOJA JA SIENIÄ\nklo 14–20", Color(0.97, 0.95, 0.85), Color(0.12, 0.3, 0.6), 0.16, 26,
-		Color(0.12, 0.3, 0.6), "tussi", {"laji": Kyltit.PUU, "otsikko": true})
+		Color(0.12, 0.3, 0.6), "tussi", {"laji": Kyltit.PUU, "otsikko": true, "yksi": true})
 	plate.position.y = 2.55 - float(plate.get_meta("height")) / 2.0 - 0.04
+	Kyltit.tolppaan(plate)
 	# Ostaja pöydän takana kasvot ajokaistalle (+Z paikallisesti; hahmon etu on -Z, joten PI).
 	marja_ostaja = Looks.make(st, OSTAJA_LOOK)
 	marja_ostaja.position = Vector3(0.1, 0, tz - 0.6)
@@ -8827,9 +8827,10 @@ func _build_signs() -> void:
 				B.street_sign(self, at, sg.text, atan2(-right.x, -right.z) + PI / 2.0)
 			"km":
 				var pole := B.sign_pole(self, at, 2.2)
-				var plate := B.sign_plate(pole, sg.text, Color(0.0, 0.3, 0.6), Color.WHITE, 0.3, 40, Color(0.95, 0.95, 0.95), "Helvetica Neue")
-				plate.position.y = 2.0
-				plate.rotation.y = atan2(-dir.x, -dir.z) + PI
+				var plate := B.sign_plate(pole, sg.text, Color(0.0, 0.3, 0.6), Color.WHITE, 0.3, 40, Color(0.95, 0.95, 0.95), "virallinen", {"yksi": true})
+				plate.position.y = 1.95
+				plate.rotation.y = atan2(-dir.x, -dir.z)  # Vaalaan ajavalle päin
+				Kyltit.tolppaan(plate)
 			"river":
 				var plate := B.sign_plate(self, sg.text, Color(0.0, 0.3, 0.6), Color.WHITE, 0.26, 36, Color(0.95, 0.95, 0.95), "Helvetica Neue")
 				plate.position = p + right * (hw + 1.4) + Vector3(0, 1.6, 0)
@@ -8843,9 +8844,10 @@ func _build_signs() -> void:
 			var at: Vector3 = p + right * (road[i][4] + 1.8)
 			at.y = h(at.x, at.z)
 			var pole := B.sign_pole(self, at, 2.4)
-			var plate := B.sign_plate(pole, "Vaala", Color(0.0, 0.3, 0.6), Color.WHITE, 0.45, 60, Color(0.95, 0.95, 0.95), "Helvetica Neue")
+			var plate := B.sign_plate(pole, "Vaala", Color(0.0, 0.3, 0.6), Color.WHITE, 0.45, 60, Color(0.95, 0.95, 0.95), "virallinen", {"yksi": true})
 			plate.position.y = 2.1
-			plate.rotation.y = atan2(-dir.x, -dir.z) + PI
+			plate.rotation.y = atan2(-dir.x, -dir.z)  # keskustaan ajavalle päin
+			Kyltit.tolppaan(plate)
 			break
 
 

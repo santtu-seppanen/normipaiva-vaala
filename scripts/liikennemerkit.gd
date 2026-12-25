@@ -53,7 +53,8 @@ static func merkki(vanhempi: Node3D, nimi: String, opts := {}) -> Node3D:
 	var d := Kyltit.Piirros.new()
 	var koko := Vector2(0.64, 0.64)
 	var arvo: String = opts.get("arvo", "")
-	var z := 0.0068
+	var z := 0.006 + Kyltit.RAKO  # kuva irti levystä (levyn pinta 6 mm)
+	var zt := z + Kyltit.RAKO  # tekstit kuvan päällä
 	match nimi:
 		"umpitie", "suojatie", "pysakointi", "pysakki", "paikallispysakki":
 			var kelt := nimi == "paikallispysakki"
@@ -66,7 +67,7 @@ static func merkki(vanhempi: Node3D, nimi: String, opts := {}) -> Node3D:
 					d.alue(PackedVector2Array([Vector2(-0.079, 0.249), Vector2(-0.079, 0.176), Vector2(0.079, 0.176), Vector2(0.079, 0.249)]), VALKO)
 					d.alue(PackedVector2Array([Vector2(-0.069, 0.239), Vector2(-0.069, 0.186), Vector2(0.069, 0.186), Vector2(0.069, 0.239)]), PUNAINEN)
 				"pysakointi":
-					Kyltit.teksti(n, "P", Vector3(0, 0, z + 0.004), 96, VALKO, Kyltit.fontti("virallinen"))
+					Kyltit.teksti(n, "P", Vector3(0, 0, zt), 96, VALKO, Kyltit.fontti("virallinen"))
 				"suojatie":
 					_suojatie(d)
 				_:
@@ -76,7 +77,7 @@ static func merkki(vanhempi: Node3D, nimi: String, opts := {}) -> Node3D:
 			_pohja(n, _suora(0.72, 0.39), koko)
 			d.alue(_suora(0.716, 0.386), MUSTA)
 			d.alue(_suora(0.668, 0.338, 0.022), KELTAINEN)
-			Kyltit.teksti(n, "TAKSI", Vector3(0, 0, z + 0.003), 46, MUSTA, Kyltit.fontti("kapea"), 0.58)
+			Kyltit.teksti(n, "TAKSI", Vector3(0, 0, zt), 46, MUSTA, Kyltit.fontti("kapea"), 0.58)
 		"kiertoliittyma", "ohitus":
 			_pohja(n, _ymp(0.32), koko)
 			d.alue(_ymp(0.318), VALKO)
@@ -96,7 +97,7 @@ static func merkki(vanhempi: Node3D, nimi: String, opts := {}) -> Node3D:
 				for s: float in [-1.0, 1.0]:
 					d.alue(PackedVector2Array([Vector2(-0.055, s * 0.2), Vector2(0.055, s * 0.2), Vector2(0, s * 0.13)]) if s > 0.0
 						else PackedVector2Array([Vector2(0.055, s * 0.2), Vector2(-0.055, s * 0.2), Vector2(0, s * 0.13)]), MUSTA)
-			Kyltit.teksti(n, arvo, Vector3(0, 0, z + 0.004), 38 if nimi == "korkeus" else 64, MUSTA, Kyltit.fontti("kapea"), 0.40)
+			Kyltit.teksti(n, arvo, Vector3(0, 0, zt), 38 if nimi == "korkeus" else 64, MUSTA, Kyltit.fontti("kapea"), 0.40)
 		"stop":
 			var kah := PackedVector2Array()
 			for i in 8:
@@ -104,7 +105,7 @@ static func merkki(vanhempi: Node3D, nimi: String, opts := {}) -> Node3D:
 			_pohja(n, _siirra(Array(kah), 0.346, Vector2.ZERO), koko)
 			d.alue(_siirra(Array(kah), 0.344, Vector2.ZERO), VALKO)
 			d.alue(_siirra(Array(kah), 0.322, Vector2.ZERO), PUNAINEN)
-			Kyltit.teksti(n, "STOP", Vector3(0, 0, z + 0.003), 50, VALKO, Kyltit.fontti("kapea"), 0.50)
+			Kyltit.teksti(n, "STOP", Vector3(0, 0, zt), 50, VALKO, Kyltit.fontti("kapea"), 0.50)
 		"kolmio":
 			koko = Vector2(0.9, 0.78)
 			var kol := PackedVector2Array([Vector2(-0.45, 0.26), Vector2(0, -0.52), Vector2(0.45, 0.26)])

@@ -1,6 +1,8 @@
 extends Node3D
 ## Kylttikirjaston (scripts/kyltit.gd) jokainen tyyppi seinällä: yleiskuva, lähikuvat ja iltakuva (valomainokset palavat).
-## Ajo: tools/testit/aja.sh tscn tools/testit/kyltit_tyypit.tscn
+## Ajo: tools/testit/aja.sh tscn tools/testit/kyltit_tyypit.tscn [--kaukana] [--yleiset]
+## --kaukana: seinä on Kajaanin kartan paikassa ja vinossa (sijainti pyöristyy 2 mm:iin): kirjainten ja kuvioiden pitää näyttää samalta kuin
+## origossa. Aja myös selaimen piirrolla (gl_compatibility). --yleiset: vain yleiskuvat.
 
 const Kyltit := preload("res://scripts/kyltit.gd")
 const B := preload("res://scripts/build.gd")
@@ -16,6 +18,8 @@ var _lahi: Array = []
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
+		if a == "--kaukana":
+			transform = Transform3D(Basis(Vector3.UP, 0.65), Vector3(-26000, 0, 26000))
 		if not a.begins_with("--"):
 			_out = a
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -76,6 +80,20 @@ func _rakenna() -> void:
 		var ju: Array = julisteet[k]
 		_l(Kyltit.juliste(self, ju[0], ju[1], ju[2], Vector2(0.5, 0.75), {"fontti": ju[3], "siemen": k}), 6.7 + 0.65 * k, 3.4 if k == 9 else 5.2)
 	_l(B.trail_sign(self, Vector3.ZERO, "Keskimmäisen laavu", 0.0), 6.2, -0.4, 0.2)
+	# Tolppaan kiinnitetyt: teksti vain edessä, takana paljas pinta ja kiinnikkeet; pystykyltit: kirjaimet mahtuvat koteloon.
+	for q: Array in [[-6.6, "RIISTAPOLKU", Kyltit.PUU, Color(0.32, 0.24, 0.14), Color(0.92, 0.88, 0.78), "funkis"], [-4.6, "PYSÄKÖINTI\nKIELLETTY", Kyltit.PELTI, W, K, "virallinen"]]:
+		var tolppa := B.sign_pole(self, Vector3(q[0], -1.9, 1.2), 1.6)
+		var pl := Kyltit.levy(tolppa, q[1], q[3], q[4], {"laji": q[2], "fontti": q[5], "font": 30, "yksi": true, "kuluma": 0.6})
+		pl.position.y = 1.3
+		Kyltit.tolppaan(pl)
+		_lahi.append(pl)
+	var px := -2.6
+	for q: Array in [["YHDYSPANKKI", "funkis"], ["CITY BINGO", "lihava"], ["VAPO", "lihava"]]:
+		_l(Kyltit.valolaatikko(self, "\n".join(str(q[0]).split("")), W, Color(0.1, 0.5, 0.25), {"font": 30, "fontti": q[1], "kaksi": true}), px, -1.0, 0.3)
+		px += 0.7
+	var pieni := B.sign_plate(self, "OTTAKAA\nNUMERO", Color(0.95, 0.9, 0.5), K, 0.3, 44)
+	Kyltit.skaalaa(pieni, 0.35)
+	_l(pieni, px, -1.0, 0.03)
 	var x := -5.8
 	for m: Array in [["umpitie"], ["taksi"], ["kiertoliittyma"], ["ohitus"], ["suojatie"], ["pysakointi"], ["pysakki"], ["paikallispysakki"], ["korkeus", "4,6 m"], ["nopeus", "50"], ["stop"], ["kolmio"]]:
 		_l(Merkit.merkki(self, m[0], {"arvo": m[1] if m.size() > 1 else ""}), x, 0.7, 0.05)
@@ -83,7 +101,7 @@ func _rakenna() -> void:
 
 
 func _kuva(nimi: String, kohde: Vector3, et: float, sivu := 0.0) -> void:
-	_cam.look_at_from_position(kohde + Vector3(sivu * et, -0.04 * et, et), kohde)
+	_cam.look_at_from_position(kohde + global_basis * Vector3(sivu * et, -0.04 * et, et), kohde)
 	await Ruutu.kuva(self, "%s/%s.png" % [_out, nimi])
 	print("kuva " + nimi)
 
@@ -91,7 +109,13 @@ func _kuva(nimi: String, kohde: Vector3, et: float, sivu := 0.0) -> void:
 func _kuvaa() -> void:
 	for i in 5:
 		await get_tree().process_frame
-	await _kuva("yleis", Vector3(0.1, 3.2, 0), 9.6)
+	await _kuva("yleis", to_global(Vector3(0.1, 3.2, 0)), 9.6)
+	await _kuva("merkit", to_global(Vector3(-0.2, 0.0, 0)), 6.4)
+	await _kuva("tolpat", to_global(Vector3(-4.2, -0.6, 1.2)), 2.8, 0.3)
+	await _kuva("tolpat_takaa", to_global(Vector3(-5.6, -0.6, 1.2)), -1.05, -0.4)
+	if "--yleiset" in OS.get_cmdline_user_args():
+		get_tree().quit()
+		return
 	for i in _lahi.size():
 		var n: Node3D = _lahi[i]
 		await _kuva("lahi_%02d" % i, n.global_position, float(n.get_meta("width", 1.2)) * 0.8 + 0.25, 0.35)
@@ -99,6 +123,6 @@ func _kuvaa() -> void:
 	_env.ambient_light_energy = 0.12
 	_env.background_color = Color(0.05, 0.07, 0.14)
 	get_tree().call_group("katuvalot", "aseta", true)
-	await _kuva("yo", Vector3(0.1, 3.2, 0), 9.6)
+	await _kuva("yo", to_global(Vector3(0.1, 3.2, 0)), 9.6)
 	print("KYLTTITYYPIT OK")
 	get_tree().quit()

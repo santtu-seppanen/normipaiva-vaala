@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
-// Kylttilevyn pinta (scripts/kyltit.gd). UV = paikka levyllä metreinä keskeltä (x oikealle, y ylös), UV2.x = 1 levyn pinnassa ja 0 reunassa.
+// Kylttilevyn pinta (scripts/kyltit.gd). UV = paikka levyllä metreinä keskeltä (x oikealle, y ylös), UV2.x = 1 levyn pinnassa ja 0 reunassa, UV2.y = 1 takana.
 // laji: 0 maalattu pelti, 1 emali, 2 maalattu puu, 3 valomainoksen akryyli, 4 kangas tai pressu, 5 messinki tai pronssi, 6 paperi tai pahvi.
 
 uniform vec3 pohja : source_color = vec3(0.95);
@@ -14,6 +14,7 @@ uniform float kuluma = 0.35;        // 0 uusi … 1 vanha
 uniform float ruuvit = 1.0;         // 0 ei ruuveja, 1 kulmissa, 2 keskilinjalla (tolppakilpi)
 uniform float siemen = 0.0;
 uniform float hehku = 0.0;          // valomainoksen valo
+uniform float paljas = 0.0;         // 1 = takapinta (UV2.y = 1) on paljasta sinkittyä peltiä tai maalaamatonta puuta
 
 float h21(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -120,6 +121,17 @@ void fragment() {
 		if (laji < 3) {                                                         // ruostevana ruuvin alla
 			float vana = smoothstep(0.006, 0.0, abs(q.x)) * step(q.y * sign(p.y), 0.0) * smoothstep(0.10, 0.0, abs(q.y));
 			c = mix(c, vec3(0.45, 0.24, 0.11), vana * kuluma * 0.35 * (1.0 - ru));
+		}
+	}
+	if (paljas > 0.5 && UV2.y > 0.5) {
+		if (laji == 2) {
+			float syy2 = kohina(vec2(s.x * 3.0, s.y * 90.0));
+			c = vec3(0.36, 0.29, 0.21) * (0.80 + 0.30 * syy2) * (1.0 - 0.25 * laik);
+			ro = 0.85;
+		} else {
+			c = vec3(0.50, 0.52, 0.53) * (0.86 + 0.22 * laik) * (1.0 - 0.12 * valuma);
+			ro = 0.52;
+			me = 0.45;
 		}
 	}
 	if (UV2.x < 0.5) {                                                          // levyn reunapinta

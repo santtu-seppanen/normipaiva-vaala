@@ -12,6 +12,11 @@ const PINTA := preload("res://shaders/kyltti.gdshader")
 enum {PELTI, EMALI, PUU, AKRYYLI, KANGAS, MESSINKI, PAPERI}
 
 const PX := 0.005  # m, Label3D:n pikseli: fonttikoko 100 = 0,5 m korkea rivi
+## Kahden päällekkäisen kerroksen pienin väli (m). Kajaani on 37 km ja Vaala 21 km origosta: sijainti pyöristyy 2 mm:iin, ja alle 4 mm:n
+## päässä levystä oleva kirjain katoaa osittain (mittaus: tools/testit/tarkkuus_kerrokset.gd).
+const RAKO := 0.005
+const RIVIVALI := 1.12  # rivien väli fonttikoosta (levy() laskee korkeuden samalla), pystykyltissä PYSTYVALI
+const PYSTYVALI := 0.98
 const FONTIT := ["virallinen", "lihava", "funkis", "cooper", "kapea", "sivellin", "neon", "antiikva", "sapluuna", "tussi", "kasin", "naytto"]
 ## Vanhat järjestelmäfonttien nimet -> pelin fontti.
 const VASTINE := {"": "virallinen", "Helvetica Neue": "virallinen", "Helvetica": "virallinen", "Arial": "virallinen", "Georgia": "antiikva",
@@ -57,7 +62,7 @@ static func pinta(laji: int, pohja: Color, reuna: Color, koko: Vector2, opts := 
 	m.set_shader_parameter("pohja", pohja)
 	m.set_shader_parameter("reuna", reuna)
 	m.set_shader_parameter("puoli", koko / 2.0)
-	for k: String in ["kuluma", "ruuvit", "reuna_lev", "reuna_sis", "pyoristys", "hehku", "siemen"]:
+	for k: String in ["kuluma", "ruuvit", "reuna_lev", "reuna_sis", "pyoristys", "hehku", "siemen", "paljas"]:
 		if opts.has(k):
 			m.set_shader_parameter(k, opts[k])
 	if not oma:
@@ -77,7 +82,8 @@ static func keha(koko: Vector2, r: float, osia := 5) -> PackedVector2Array:
 	return out
 
 
-## Levyn verkko: etu- ja takapinta sekä reuna. UV = paikka metreinä (takana peilattuna, joten ruuvit ja reunaviiva osuvat), UV2.x = 1 pinnassa.
+## Levyn verkko: etu- ja takapinta sekä reuna. UV = paikka metreinä (takana peilattuna, joten ruuvit ja reunaviiva osuvat), UV2.x = 1 pinnassa,
+## UV2.y = 1 takapinnassa.
 ## muoto = oma kehä (vastapäivään), esim. nuolenkärki; tyhjänä pyöristetty suorakaide.
 static func levyverkko(koko: Vector2, r: float, paksuus: float, muoto := PackedVector2Array()) -> ArrayMesh:
 	var key := "%.3f/%.3f/%.3f/%.3f/%d" % [koko.x, koko.y, r, paksuus, hash(muoto)]
@@ -92,7 +98,7 @@ static func levyverkko(koko: Vector2, r: float, paksuus: float, muoto := PackedV
 	for s: float in [1.0, -1.0]:
 		st.set_normal(Vector3(0, 0, s))
 		st.set_tangent(Plane(Vector3(s, 0, 0), 1.0))
-		st.set_uv2(Vector2(1, 0))
+		st.set_uv2(Vector2(1, 0 if s > 0.0 else 1))
 		for t in range(0, ind.size(), 3):
 			var kolmio := [kp[ind[t]], kp[ind[t + 1]], kp[ind[t + 2]]]
 			var myota: bool = (kolmio[1] - kolmio[0]).cross(kolmio[2] - kolmio[0]) < 0.0  # Godotissa etupinta on myötäpäivään
@@ -128,17 +134,24 @@ static func _osa(p: Node3D, m: Mesh, mat: Material, pos := Vector3.ZERO, rot := 
 	return mi
 
 
+## Allekkain kirjoitettu pystykyltti: joka rivillä enintään yksi kirjain.
+static func pystyteksti(t: String) -> bool:
+	return "\n" in t and Array(t.split("\n")).all(func(x: String) -> bool: return x.length() <= 1)
+
+
 ## Kirjaimet levyn pintaan (paikallinen +Z). koko = fonttikoko (100 = 0,5 m rivi), lev_max > 0 = teksti pienenee mahtumaan.
 static func teksti(p: Node3D, t: String, pos: Vector3, koko: float, vari: Color, f: Font, lev_max := 0.0) -> Label3D:
 	var l := Label3D.new()
-	l.text = t
+	l.text = t.replace("\n \n", "\n\u00a0\n")  # pystykyltin sanaväli: pelkkä välilyönti jäisi pois riviltä
 	l.font = f
 	l.font_size = 64
 	l.pixel_size = PX * koko / 64.0
 	l.modulate = vari
 	l.outline_size = 0
 	l.double_sided = false
-	l.line_spacing = -6.0
+	# Riviväli fonttikoosta, ei fontin omista mitoista: rivit osuvat levyyn, jonka korkeus on laskettu samasta luvusta.
+	# (get_height antaisi varafontin korkeuden, jos se on isompi.)
+	l.line_spacing = 64.0 * (PYSTYVALI if pystyteksti(t) else RIVIVALI) - f.get_string_size("A", HORIZONTAL_ALIGNMENT_LEFT, -1, 64).y
 	l.shaded = true
 	l.position = pos
 	if lev_max > 0.0:
@@ -157,7 +170,7 @@ static func _merkitse(n: Node3D, t: String, koko: Vector2) -> Node3D:
 
 
 ## Tavallinen kilpi: levy keskeltä paikallaan, teksti molemmin puolin. opts: laji (PELTI), fontti, font (44), rivi (rivin korkeus m), reuna (väri),
-## lev (vähimmäisleveys), paksuus, kuluma, ruuvit, pyoristys, otsikko (true = ensimmäinen rivi isompi), hehku (> 0: valaistu kyltti tai tulostaulu).
+## yksi (true = teksti vain edessä +Z, takana paljas pelti tai puu: tolppaan tai pylväisiin kiinnitetty kilpi), lev (vähimmäisleveys), paksuus, kuluma, ruuvit, pyoristys, otsikko (true = ensimmäinen rivi isompi), hehku (> 0: valaistu kyltti tai tulostaulu).
 static func levy(parent: Node3D, t: String, pohja: Color, vari: Color, opts := {}) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Kyltti"
@@ -166,7 +179,7 @@ static func levy(parent: Node3D, t: String, pohja: Color, vari: Color, opts := {
 	var font: int = opts.get("font", 44)
 	var rivit := t.split("\n")
 	var otsikko: bool = opts.get("otsikko", false) and rivit.size() > 1
-	var rk := font * PX * 1.12
+	var rk := font * PX * RIVIVALI
 	var rivi: float = opts.get("rivi", rk)
 	var ow := tekstin_leveys(rivit[0], f, int(font * 1.35)) if otsikko else 0.0
 	var runko := "\n".join(rivit.slice(1)) if otsikko else t
@@ -181,10 +194,14 @@ static func levy(parent: Node3D, t: String, pohja: Color, vari: Color, opts := {
 	var hehku: float = opts.get("hehku", 0.0)  # valo sisällä (AKRYYLI) tai loistavat numerot
 	if hehku > 0.0:
 		po["hehku"] = hehku
+	var yksi: bool = opts.get("yksi", false)
+	if yksi:
+		po["paljas"] = 1.0
 	var paksuus: float = opts.get("paksuus", 0.03)
+	n.set_meta("paksuus", paksuus)
 	_osa(n, levyverkko(koko, pyo, paksuus), pinta(laji, pohja, opts.get("reuna", vari), koko, po))
-	for s: float in [1.0, -1.0]:
-		var z := s * (paksuus / 2.0 + 0.0015)
+	for s: float in ([1.0] if yksi else [1.0, -1.0]):
+		var z := s * (paksuus / 2.0 + RAKO)
 		var ry := 0.0 if s > 0.0 else PI
 		if otsikko:
 			var y0 := h / 2.0 - 0.055 - rk * 0.84
@@ -197,6 +214,28 @@ static func levy(parent: Node3D, t: String, pohja: Color, vari: Color, opts := {
 			if l is Label3D:
 				(l as Label3D).shaded = false
 	return _merkitse(n, t, koko)
+
+
+## Kilpi kiinni tolpan tai pylvään etupuolelle: siirtää tolpan keskelle asetettua kilpeä säteen r verran eteenpäin (+Z) ja lisää
+## putkikiinnikkeet. Kutsutaan, kun paikka, kierto ja koko (skaalaa) on asetettu. x = tolpan paikat kilven leveyssuunnassa.
+static func tolppaan(n: Node3D, r := 0.03, x := [0.0]) -> void:
+	var k := n.scale.x
+	var p: float = n.get_meta("paksuus", 0.03) * k
+	n.position += n.basis.z.normalized() * (r + p / 2.0 + 0.003)
+	var h: float = n.get_meta("height")
+	for tx: float in x:
+		for y: float in ([0.0] if h * k < 0.3 else [h * 0.28, -h * 0.28]):
+			var b := BoxMesh.new()
+			b.size = Vector3(2.0 * r + 0.05, 0.028, 2.0 * r + 0.012) / k
+			_osa(n, b, _alumiini(), Vector3(tx / k, y, -(p / 2.0 + r + 0.006) / k))
+
+
+## Kyltin koko kertoimella k niin, että kirjainten väli levyyn pysyy RAKO:n mittaisena (pelkkä scale kutistaisi senkin).
+static func skaalaa(n: Node3D, k: float) -> void:
+	n.scale = Vector3.ONE * k
+	for l: Node in n.get_children():
+		if l is Label3D:
+			(l as Label3D).position.z += signf((l as Label3D).position.z) * RAKO * (1.0 / k - 1.0)
 
 
 static func _alumiini() -> StandardMaterial3D:
@@ -226,7 +265,7 @@ static func valolaatikko(parent: Node3D, t: String, pohja: Color, vari: Color, o
 	var f := fontti(opts.get("fontti", "lihava"))
 	var font: int = opts.get("font", 90)
 	var rivit := t.split("\n").size()
-	var koko := Vector2(maxf(tekstin_leveys(t, f, font) + font * PX * 0.7, opts.get("lev", 0.0)), maxf(font * PX * (1.1 * rivit + 0.35), opts.get("kork", 0.0)))
+	var koko := Vector2(maxf(tekstin_leveys(t, f, font) + font * PX * 0.7, opts.get("lev", 0.0)), maxf(font * PX * ((PYSTYVALI if pystyteksti(t) else 1.1) * rivit + 0.35), opts.get("kork", 0.0)))
 	var syv: float = opts.get("syv", 0.18)
 	var kaksi: bool = opts.get("kaksi", false)
 	var kes := 0.0 if kaksi else syv / 2.0
@@ -245,7 +284,7 @@ static func valolaatikko(parent: Node3D, t: String, pohja: Color, vari: Color, o
 			_osa(n, b, ka, q[1] + Vector3(0, 0, kes + s * (syv / 2.0)))
 	_osa(n, levyverkko(koko, 0.004, syv), m, Vector3(0, 0, kes))
 	for s: float in puolet:
-		var l := teksti(n, t, Vector3(0, 0, kes + s * (syv / 2.0 + 0.002)), font, vari, f, koko.x - 0.08)
+		var l := teksti(n, t, Vector3(0, 0, kes + s * (syv / 2.0 + RAKO)), font, vari, f, koko.x - 0.08)
 		l.rotation.y = 0.0 if s > 0.0 else PI
 		n.kirjaimet.append(l)
 	return _merkitse(n, t, koko + Vector2(0.05, 0.05))
@@ -353,14 +392,14 @@ static func lappu(parent: Node3D, t: String, opts := {}) -> Node3D:
 	var rivit := t.split("\n").size()
 	var koko := Vector2(maxf(tekstin_leveys(t, f, font) + 0.06, opts.get("lev", 0.0)), maxf(font * PX * 1.12 * rivit + 0.07, opts.get("kork", 0.0)))
 	_osa(n, levyverkko(koko, 0.001, 0.002), pinta(PAPERI, opts.get("pohja", Color(0.96, 0.95, 0.90)), Color.WHITE, koko,
-		{"ruuvit": 0.0, "reuna_lev": 0.0, "pyoristys": 0.001, "siemen": float(hash(t) % 97)}), Vector3(0, 0, 0.003))
-	teksti(n, t, Vector3(0, -0.01, 0.0055), font, opts.get("vari", Color(0.08, 0.09, 0.16)), f)
+		{"ruuvit": 0.0, "reuna_lev": 0.0, "pyoristys": 0.001, "siemen": float(hash(t) % 97)}), Vector3(0, 0, RAKO))
+	teksti(n, t, Vector3(0, -0.01, 2.0 * RAKO + 0.001), font, opts.get("vari", Color(0.08, 0.09, 0.16)), f)
 	var tm := _aine("teippi", Color(0.93, 0.88, 0.70, 0.55), 0.0, 0.25)
 	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for sx: float in [-1.0, 1.0]:
 		var b := BoxMesh.new()
 		b.size = Vector3(0.055, 0.018, 0.0008)
-		_osa(n, b, tm, Vector3(sx * (koko.x / 2.0 - 0.012), koko.y / 2.0 - 0.008, 0.0048), Vector3(0, 0, sx * -38.0))
+		_osa(n, b, tm, Vector3(sx * (koko.x / 2.0 - 0.012), koko.y / 2.0 - 0.008, 2.0 * RAKO), Vector3(0, 0, sx * -38.0))
 	return _merkitse(n, t, koko)
 
 
@@ -376,26 +415,57 @@ static func laatta(parent: Node3D, t: String, opts := {}) -> Node3D:
 	var c: Color = opts.get("vari", Color(0.80, 0.62, 0.30))
 	_osa(n, levyverkko(koko, 0.008, 0.012), pinta(MESSINKI, c, c.darkened(0.6), koko, {"reuna_lev": 0.004, "reuna_sis": 0.010, "pyoristys": 0.008,
 		"kuluma": 0.4, "siemen": float(hash(t) % 97)}), Vector3(0, 0, 0.006))
-	teksti(n, t, Vector3(0, 0, 0.0135), font, Color(0.07, 0.05, 0.03), f)
+	teksti(n, t, Vector3(0, 0, 0.012 + RAKO), font, Color(0.07, 0.05, 0.03), f)
 	return _merkitse(n, t, koko)
 
 
-## Litteä kuva monikulmioista (liikennemerkit, symbolit, nuolet): yksi verkko pisteväreillä, kerrokset millin välein, etupuoli +Z.
+## Litteä kuva monikulmioista (liikennemerkit, symbolit, nuolet): yksi verkko pisteväreillä, etupuoli +Z. Uusi alue leikataan pois
+## alla olevista, joten kaikki on samassa tasossa: päällekkäiset kerrokset katoaisivat toisiinsa kaukana origosta (selaimessa myös
+## saman verkon sisällä).
 class Piirros:
-	var _p := PackedVector3Array()
-	var _c := PackedColorArray()
-	var _z := 0.0
+	const LIMI := 0.0003  # m, reunat hieman päällekkäin: ei hiusrakoa kuvioiden väliin
+	var _osat: Array = []  # [kehä, väri]
 
 	func alue(pts: PackedVector2Array, vari: Color) -> void:
-		var ind := Geometry2D.triangulate_polygon(pts)
-		for t in range(0, ind.size(), 3):
-			var k := [pts[ind[t]], pts[ind[t + 1]], pts[ind[t + 2]]]
-			if (k[1] - k[0]).cross(k[2] - k[0]) > 0.0:
-				k.reverse()
-			for q: Vector2 in k:
-				_p.append(Vector3(q.x, q.y, _z))
-				_c.append(vari)
-		_z += 0.0008
+		var reika := Geometry2D.offset_polygon(pts, -LIMI)
+		if reika.is_empty():
+			reika = [pts]
+		var uudet: Array = []
+		for o: Array in _osat:
+			var jaljella: Array = [o[0]]
+			for q: PackedVector2Array in reika:
+				var seur: Array = []
+				for a: PackedVector2Array in jaljella:
+					seur.append_array(_ilman(a, q))
+				jaljella = seur
+			for a: PackedVector2Array in jaljella:
+				uudet.append([a, o[1]])
+		uudet.append([pts, vari])
+		_osat = uudet
+
+	## Monikulmio a ilman aluetta b. Jos b jäisi reiäksi, a halkaistaan b:n keskeltä: kolmiointi ei osaa reikiä.
+	static func _ilman(a: PackedVector2Array, b: PackedVector2Array, syvyys := 0) -> Array:
+		if not _raja(a).intersects(_raja(b)):
+			return [a]
+		var out: Array = Geometry2D.clip_polygons(a, b)
+		if out.is_empty():
+			return []
+		var suunta := Geometry2D.is_polygon_clockwise(out[0])
+		if syvyys < 6 and out.any(func(q: PackedVector2Array) -> bool: return Geometry2D.is_polygon_clockwise(q) != suunta):
+			out = []
+			var ra := _raja(a).grow(0.01)
+			var x := _raja(b).get_center().x
+			for puoli: Rect2 in [Rect2(ra.position, Vector2(x - ra.position.x, ra.size.y)), Rect2(x, ra.position.y, ra.end.x - x, ra.size.y)]:
+				var laat := PackedVector2Array([puoli.position, Vector2(puoli.end.x, puoli.position.y), puoli.end, Vector2(puoli.position.x, puoli.end.y)])
+				for pala: PackedVector2Array in Geometry2D.intersect_polygons(a, laat):
+					out.append_array(_ilman(pala, b, syvyys + 1))
+		return out
+
+	static func _raja(p: PackedVector2Array) -> Rect2:
+		var q := Rect2(p[0], Vector2.ZERO)
+		for v in p:
+			q = q.expand(v)
+		return q
 
 	func ympyra(kes: Vector2, r: float, vari: Color, sivuja := 40) -> void:
 		var pts := PackedVector2Array()
@@ -415,6 +485,18 @@ class Piirros:
 		alue(PackedVector2Array([a + o, a - o, j - o, j - o * karki, b, j + o * karki, j + o]), vari)
 
 	func valmis(vanhempi: Node3D, z := 0.0) -> MeshInstance3D:
+		var _p := PackedVector3Array()
+		var _c := PackedColorArray()
+		for o: Array in _osat:
+			var pts: PackedVector2Array = o[0]
+			var ind := Geometry2D.triangulate_polygon(pts)
+			for t in range(0, ind.size(), 3):
+				var k := [pts[ind[t]], pts[ind[t + 1]], pts[ind[t + 2]]]
+				if (k[1] - k[0]).cross(k[2] - k[0]) > 0.0:
+					k.reverse()
+				for q: Vector2 in k:
+					_p.append(Vector3(q.x, q.y, 0))
+					_c.append(o[1])
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		var n := PackedVector3Array()
@@ -453,7 +535,7 @@ static func viitta(parent: Node3D, t: String, pohja: Color, vari: Color, alku :=
 	var po := {"kuluma": opts.get("kuluma", 0.7), "ruuvit": 0.0, "pyoristys": 0.01, "reuna_lev": 0.0, "siemen": float(hash(t) % 97)}
 	_osa(n, levyverkko(koko, 0.012, 0.035, muoto), pinta(opts.get("laji", PUU), pohja, pohja, koko, po), Vector3(koko.x / 2.0, 0, 0))
 	for s: float in [1.0, -1.0]:
-		teksti(n, t, Vector3(alku + 0.08 + tw / 2.0, 0, s * 0.0195), font, vari, f).rotation.y = 0.0 if s > 0.0 else PI
+		teksti(n, t, Vector3(alku + 0.08 + tw / 2.0, 0, s * (0.0175 + RAKO)), font, vari, f).rotation.y = 0.0 if s > 0.0 else PI
 	return _merkitse(n, t, koko)
 
 
@@ -474,7 +556,7 @@ static func kiekko(parent: Node3D, t: String, r: float, pohja: Color, reuna: Col
 	n.pinnat.append(m)
 	_osa(n, levyverkko(Vector2(r, r) * 2.0, r - 0.05, syv, sisa), m)
 	for s: float in [1.0, -1.0]:
-		var l := teksti(n, t, Vector3(0, 0, s * (syv / 2.0 + 0.002)), opts.get("font", 48), vari, fontti(opts.get("fontti", "lihava")), (r - 0.05) * 1.75)
+		var l := teksti(n, t, Vector3(0, 0, s * (syv / 2.0 + RAKO)), opts.get("font", 48), vari, fontti(opts.get("fontti", "lihava")), (r - 0.05) * 1.75)
 		l.rotation.y = 0.0 if s > 0.0 else PI
 		n.kirjaimet.append(l)
 	return _merkitse(n, t, Vector2(r, r) * 2.0)
@@ -508,13 +590,13 @@ static func juliste(parent: Node3D, t: String, pohja: Color, vari: Color, koko: 
 				var a := PI * (k + 0.5) / 7.0
 				var o := Vector2(0, -koko.y * 0.2)
 				d.viiva(o, o + Vector2(cos(a), sin(a)) * koko.x * 0.32, 0.016, toinen)
-	d.valmis(n, 0.0128)
+	d.valmis(n, 0.012 + RAKO)
 	var f := fontti(opts.get("fontti", "lihava"))
 	var rivit := t.split("\n").size()
 	var fk := minf(koko.y * 0.36 / rivit / PX / 1.1, 60.0)
-	teksti(n, t, Vector3(0, koko.y * 0.27, 0.014), fk, vari, f, koko.x * 0.86)
+	teksti(n, t, Vector3(0, koko.y * 0.27, 0.012 + 2.0 * RAKO), fk, vari, f, koko.x * 0.86)
 	for k in 2:  # pikkuteksti viivoina: ei luettavaa tekstiä
-		_viiva(n, Vector3(0, -koko.y * (0.34 + 0.05 * k), 0.014), koko.x * (0.6 - 0.15 * k), 0.012, vari)
+		_viiva(n, Vector3(0, -koko.y * (0.34 + 0.05 * k), 0.012 + 2.0 * RAKO), koko.x * (0.6 - 0.15 * k), 0.012, vari)
 	return _merkitse(n, t, koko)
 
 
@@ -575,7 +657,7 @@ static func karhukyltti(parent: Node3D, r := 0.45) -> Node3D:
 		soikio.call(0.0, -0.115, 0.125, 0.08, musta)
 		soikio.call(-0.03, -0.085, 0.035, 0.018, Color(0.45, 0.42, 0.42))
 		var k := d.valmis(n, 0.0)
-		k.position.z = s * 0.027
+		k.position.z = s * (0.025 + RAKO)
 		k.rotation.y = 0.0 if s > 0.0 else PI
 	return _merkitse(n, "karhunpää", koko)
 
