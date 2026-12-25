@@ -24,6 +24,8 @@ const DroneGame := preload("res://scripts/drone_game.gd")
 const DartsGame := preload("res://scripts/darts_game.gd")
 const TervahautaGame := preload("res://scripts/tervahauta_game.gd")
 const Halkopino := preload("res://scripts/halkopino.gd")
+const Kiuaskivi := preload("res://scripts/kiuaskivi.gd")
+const Kiuas := preload("res://scripts/kiuas.gd")
 const Kaivonrengas := preload("res://scripts/kaivonrengas.gd")
 const Tuli := preload("res://scripts/tuli.gd")
 const MetsanAntimet := preload("res://scripts/metsan_antimet.gd")
@@ -222,6 +224,13 @@ const DOCK_WOOD := Color(0.5, 0.38, 0.24)  # laiturin lankut
 ## Savusaunan korjaus (Santun homma): rannan kivikasa, sisällä kiuas ja lauteet, takaseinä tervaukseen, terassilla
 ## savuluukku ja ovi. Korjaamaton sauna lämpiää hitaasti ja savuttaa pitkään (sauna_fixed).
 const KIVI_LOCAL := Vector3(5.0, 0, 42.0)
+## Kivien keruupeli (kivet_game.gd): kyykkypaikka kasan maan puolella, katse kasaan ja järvelle (+Z), ja sinkkisanko oikealla edessä.
+const KIVI_PELI_LOCAL := KIVI_LOCAL - Vector3(0, 0, 1.85)
+const KIVISANKO_LOCAL := KIVI_PELI_LOCAL + Vector3(-0.4, 0, 0.36)
+## Hiekkalaikku kivikasan alla (pinnan tekee vaala.gd _build_mokki_yard): keskipiste ja säde. Kattaa kasan, keruupelin kivet,
+## pelaajan paikan ja katsojan (kivet_game.gd).
+const KIVIHIEKKA_C := KIVI_LOCAL + Vector3(0.3, 0, -0.9)
+const KIVIHIEKKA_R := 2.9
 const KORJAUS_IN_LOCAL := Vector3(5.75, 0, 19.75)
 const KORJAUS_TERVA_LOCAL := Vector3(8.6, 0, 19.1)
 const KORJAUS_OVI_LOCAL := Vector3(5.1, 0, 21.3)
@@ -2788,21 +2797,19 @@ func _build_savusauna() -> void:
 	# Sisätila: lauteet takaseinällä, kiviröykkiökiuas oven vieressä pesä sisäänpäin, kiulu ja kauha.
 	_build_lauteet(sauna)
 	var kl: Vector3 = SAUNA_LOCAL - SAUNA_C
-	var stone := Color(0.3, 0.29, 0.28)
-	B.mesh(sauna, B.boxm(Vector3(0.95, 0.6, 0.18)), Vector3(kl.x, 0.3, kl.z - 0.36), stone)
-	B.mesh(sauna, B.boxm(Vector3(0.95, 0.6, 0.18)), Vector3(kl.x, 0.3, kl.z + 0.36), stone)
-	B.mesh(sauna, B.boxm(Vector3(0.18, 0.6, 0.9)), Vector3(kl.x + 0.38, 0.3, kl.z), stone)
-	B.mesh(sauna, B.boxm(Vector3(0.95, 0.12, 0.9)), Vector3(kl.x, 0.66, kl.z), stone.darkened(0.2))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for k in 26:
-		var r := rng.randf_range(0.09, 0.15)
-		var sp := B.mesh(sauna, B.sphere(r, 8), Vector3(kl.x + rng.randf_range(-0.38, 0.38), 0.74 + r * 0.6 + (k / 9) * 0.07,
-			kl.z + rng.randf_range(-0.36, 0.36)), Color(0.24, 0.23, 0.22).lerp(Color(0.42, 0.4, 0.38), rng.randf()))
-		sp.scale = Vector3(1.0, 0.75, 1.0)
-	_sauna_fire = _make_fire(sauna, Vector3(kl.x - 0.05, 0.08, kl.z), 0.55)
-	B.mesh(sauna, B.cyl(0.13, 0.1, 0.24, 10), SAUNA_KIULU, Color(0.55, 0.4, 0.25))  # tuohinen kiulu
-	B.mesh(sauna, B.cyl(0.12, 0.12, 0.01, 10), SAUNA_KIULU + Vector3(0, 0.1, 0), Color(0.3, 0.38, 0.42))  # vesi
+	_kiuas_runko = Kiuas.rakenna(sauna, Vector3(kl.x, 0.09, kl.z))  # lattian pinnalla
+	_kiuas_kivet = Node3D.new()
+	_kiuas_kivet.name = "KiukaanKivet"
+	_kiuas_runko.add_child(_kiuas_kivet)
+	kiuas_piirra()
+	_sauna_fire = _make_fire(sauna, Vector3(kl.x - 0.05, 0.11, kl.z), 0.55)  # pesässä kivien alla
+	# Kiulu: kimpiastia (16 kimpeä), kaksi vannetta ja korvakimpi; kiuaspelissä se on kuvassa lähellä.
+	B.mesh(sauna, B.cyl(0.13, 0.1, 0.24, 16), SAUNA_KIULU, Color(0.55, 0.4, 0.25))
+	for vy: float in [-0.075, 0.055]:
+		var vr := lerpf(0.1, 0.13, (vy + 0.12) / 0.24) + 0.002
+		B.mesh(sauna, B.cyl(vr + 0.001, vr - 0.001, 0.016, 16), SAUNA_KIULU + Vector3(0, vy, 0), Color(0.2, 0.17, 0.15))
+	B.mesh(sauna, B.boxm(Vector3(0.036, 0.09, 0.014)), SAUNA_KIULU + Vector3(0, 0.16, -0.122), Color(0.5, 0.36, 0.22))  # korvakimpi
+	B.mesh(sauna, B.cyl(0.118, 0.118, 0.01, 16), SAUNA_KIULU + Vector3(0, 0.1, 0), Color(0.3, 0.38, 0.42))  # vesi
 	# Nokinen sisäkatto ylimmän hirren laella (hirren laki 1,93): seinän ja katon väliin ei jää rakoa, josta taivas näkyy sisään.
 	_sauna_roof.append(B.mesh(sauna, B.boxm(Vector3(w + 0.1, 0.03, d + 0.1)), Vector3(0, 1.94, 0), Color(0.09, 0.08, 0.07)))
 	# Savusaunan savu: lämmittäessä paksua savua ovesta ja räppänästä, tuulettuessa ohenee.
@@ -2817,25 +2824,74 @@ func _build_savusauna() -> void:
 	# Rannan kivikasa (kiuaskivet) ja korjaamattoman saunan vino ovi.
 	var pile := Node3D.new()
 	pile.name = "Kiuaskivet"
-	pile.position = Vector3(KIVI_LOCAL.x, 0.0, KIVI_LOCAL.z)  # _rakennus_loppuun nostaa maanpinnalle
+	pile.position = Vector3(KIVI_LOCAL.x, kivimaa(KIVI_LOCAL.x, KIVI_LOCAL.z), KIVI_LOCAL.z)  # hiekkalaikun pinnalle
+	pile.set_meta("ground", true)  # korkeus on jo oikea: _rakennus_loppuun ei nosta
 	add_child(pile)
-	# Keko nyrkin kokoisia, särmikkäitä kiuaskiviä (peridotiitti ja graniitti: tummanharmaa, vihertävä ja ruskehtava),
-	# kartion muotoon pinottuna (n. 1,2 m leveä, 0,6 m korkea, vaaleat erottuvat hiekasta); isommat pohjalla. Kiinteä siemen: sama keko joka kerta.
-	var krng := RandomNumberGenerator.new()
-	krng.seed = 4242
-	var stone_cols := [Color(0.62, 0.63, 0.64), Color(0.5, 0.53, 0.52), Color(0.7, 0.68, 0.66), Color(0.3, 0.31, 0.33),
-		Color(0.58, 0.52, 0.48), Color(0.45, 0.47, 0.52)]
-	var kmeshes := [B.sphere(0.5, 6), B.sphere(0.5, 5), B.sphere(0.5, 4)]  # matalat monitahokkaat: särmikkäät kivet
-	for k in 80:
-		var f := float(k) / 80.0  # 0 = pohja, 1 = huippu
-		var ring := sqrt(1.0 - f) * 0.6  # kartio: pohjan säde 0,6 m
-		var a := k * 2.39996 + krng.randf() * 0.4
-		var sz := lerpf(0.2, 0.12, f) * krng.randf_range(0.8, 1.2)
-		var pos := Vector3(cos(a) * ring * krng.randf_range(0.6, 1.0), f * 0.5 + sz * 0.3, sin(a) * ring * krng.randf_range(0.6, 1.0))
-		var st := B.mesh(pile, kmeshes[k % 3], pos, (stone_cols[krng.randi() % stone_cols.size()] as Color).lightened(krng.randf() * 0.08))
-		st.scale = Vector3(sz * krng.randf_range(0.9, 1.3), sz * krng.randf_range(0.55, 0.8), sz * krng.randf_range(0.8, 1.1))
-		st.rotation = Vector3(krng.randf_range(-0.5, 0.5), krng.randf() * TAU, krng.randf_range(-0.5, 0.5))
+	# Keko veden pyöristämiä luonnonkiviä (tummaa diabaasia ja peridotiittia, seassa harmaata graniittia ja muutama liuskelaatta),
+	# isoimmat pohjalla. Kiinteä siemen: sama keko joka kerta. Vieressä sinkkisanko, johon kiuaskivet kerätään (kivet_game.gd).
+	Kiuaskivi.kasa(pile)
+	_kivisanko = Kiuaskivi.sanko(false)
+	_kivisanko.name = "Kivisanko"
+	_kivisanko.position = Vector3(KIVISANKO_LOCAL.x, kivimaa(KIVISANKO_LOCAL.x, KIVISANKO_LOCAL.z), KIVISANKO_LOCAL.z)
+	_kivisanko.set_meta("ground", true)
+	_kivisanko.rotation.y = PI
+	add_child(_kivisanko)
+	set_kivisanko(_kivisanko_tila)
 	set_sauna_fixed(sauna_fixed)
+
+
+## Maan pinta rannan kivikasan hiekkalaikulla (mökin kehys): yhteisessä maailmassa hiekan pinta (maasto + 5 cm, vaala.gd
+## _build_mokki_yard), muuten h. Kasa, rannan sanko ja keruupelin kivet (kivet_game.gd ground_y) ovat tällä pinnalla.
+func kivimaa(x: float, z: float) -> float:
+	return seat_ground(x, z)
+
+
+## Rannan kivisanko: tila = (isot, pienet) sankoon jo kerätyt kiuaskivet; x < 0 = sanko ei ole rannalla (kivet on haettu tai
+## saunaa ei korjata). main.gd _saunakorjaus_logic pitää tilan ajan tasalla.
+func set_kivisanko(tila: Vector2i) -> void:
+	_kivisanko_tila = tila
+	if _kivisanko == null:
+		return
+	_kivisanko.visible = tila.x >= 0 and not _kivisanko_piilossa
+	var kivet := _kivisanko.get_node_or_null("Kivet") as Node3D
+	if kivet == null:
+		kivet = Node3D.new()
+		kivet.name = "Kivet"
+		_kivisanko.add_child(kivet)
+	if kivet.get_meta("tila", Vector2i(-9, -9)) != tila:
+		kivet.set_meta("tila", tila)
+		for c in kivet.get_children():
+			c.free()
+		if tila.x >= 0:
+			Kiuaskivi.sangon_kivet(kivet, tila.x, tila.y)
+
+
+## Kiukaan vaihdettavat kivet tilan mukaan: rapautuneet, kunnes ne on vaihdettu (kiuas_game.gd) tai savusauna on korjattu. Kun
+## vaihto on kesken, uudet kivet odottavat alalauteella ja murskasanko lattialla.
+func kiuas_piirra() -> void:
+	if _kiuas_kivet == null:
+		return
+	var tila: Array = kiuas if kiuas.size() == Kiuas.PAIKKOJA else (Kiuas.tila_valmis() if sauna_fixed else Kiuas.tila_alku())
+	Kiuas.kivet(_kiuas_kivet, tila, kiuas.size() == Kiuas.PAIKKOJA and not Kiuas.valmis(kiuas))
+	_kiuas_kivet.visible = not _kiuas_piilossa
+
+
+## Kiuaspelin ajaksi nämä kivet piiloon (pelillä on omansa samoissa paikoissa).
+func kiuas_piiloon(piiloon: bool) -> void:
+	_kiuas_piilossa = piiloon
+	kiuas_piirra()
+
+
+## Kiukaan kehys (kiuas.gd) mökin kehyksessä: kiuas_game.gd asettuu tähän.
+func kiukaan_kehys() -> Transform3D:
+	return transform.affine_inverse() * _kiuas_runko.global_transform if _kiuas_runko.is_inside_tree() else Transform3D(Basis.IDENTITY,
+		SAUNA_LOCAL + Vector3(0, _sauna_body.position.y + 0.09, 0))
+
+
+## Keruupelin ajaksi pihan sanko piiloon (pelillä on oma sankonsa samassa paikassa).
+func kivisanko_piiloon(piiloon: bool) -> void:
+	_kivisanko_piilossa = piiloon
+	set_kivisanko(_kivisanko_tila)
 
 
 ## Savusaunan lauteet (rungon kehys): 50 x 150 -lankut pitkittäin kolmessa jänteessä poikkipuiden päällä, kuten itse tehdyissä
@@ -2854,6 +2910,14 @@ const LAUDE_ALA := 0.53  # alalauteen yläpinta
 const LAUDE_VANHA := Color(0.44, 0.34, 0.23)
 const LAUDE_UUSI := Color(0.88, 0.76, 0.54)
 const LAUDE_LAHO := Color(0.27, 0.23, 0.19)
+var _kivisanko: Node3D
+var _kivisanko_tila := Vector2i(-1, 0)
+var _kivisanko_piilossa := false
+var _kiuas_runko: Node3D  # savusaunan kiuas (kiuas.gd), kehys = kiukaan kehys
+var _kiuas_kivet: Node3D
+var _kiuas_piilossa := false
+## Kiukaan vaihdettavien kivien tila (kiuas.gd: paikan kivi VANHA / TYHJA / uuden kiven numero); tyhjä = sauna_fixed ratkaisee.
+var kiuas: Array = []
 var sauna_patch: Node3D  # korjattavat lankut pelin kehyksessä (lauteet_game.gd)
 var lauteet: Array = []  # niiden tila (lauteet_game.gd state); tyhjä = sauna_fixed ratkaisee
 
@@ -3713,7 +3777,9 @@ func set_sauna_fixed(on: bool) -> void:
 			mat.roughness = 0.55 if on else 1.0
 	if on:
 		lauteet = []  # korjattu: uudet lankut pysyvästi
+		kiuas = []  # ja uudet kiuaskivet
 	lauteet_piirra()
+	kiuas_piirra()
 	if _sauna_door != null:
 		_sauna_door.rotation = Vector3(0, _ovi_kiinni(), 0.0 if on else 0.05)
 

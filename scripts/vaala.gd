@@ -9882,6 +9882,38 @@ func _build_mokki_yard() -> void:
 	sand.mesh = st.commit()
 	sand.material_override = _ground_mat(Color(0.58, 0.52, 0.38), Color(0.7, 0.63, 0.47), 0.06, 1.2)
 	yard.add_child(sand)
+	# Hiekkalaikku rannan kiuaskivikasan alla (mokki.gd KIVIHIEKKA_C, kivet_game.gd): rannan kirjavalla pohjalla tummat kivet
+	# eivät erottuisi. Sama korkeus kuin pihan hiekalla (maasto + 5 cm, mokki.gd kivimaa); reuna on epäsäännöllinen ja painuu
+	# maan alle, ettei siihen jää porrasta. Pinta on pihan hiekkaa tasaisempi (kuoppaisuus 0,2): pihan hiekan kuoppien varjot
+	# ovat kiven kokoisia tummia laikkuja, joista pientä kiveä ei erota.
+	var st2 := SurfaceTool.new()
+	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var kc: Vector3 = MokkiScript.KIVIHIEKKA_C
+	var kr: float = MokkiScript.KIVIHIEKKA_R
+	var n2 := 48
+	var rings2 := 7
+	var laikku := func(f: float, a: float) -> Vector3:
+		var r := kr * (1.0 + 0.1 * sin(a * 3.0 + 0.8) + 0.06 * sin(a * 7.0 + 2.1) + 0.025 * sin(a * 17.0 + 0.4)) * f
+		var lp := kc + Vector3(cos(a) * r, 0, sin(a) * r * 0.9)
+		var g: Vector3 = to_vaala.call(lp)
+		return Vector3(lp.x, g.y + (0.05 if f < 0.99 else -0.06), lp.z)
+	for ri in rings2:
+		for i in n2:
+			var a0 := TAU * i / n2
+			var a1 := TAU * (i + 1) / n2
+			var f0 := float(ri) / rings2
+			var f1 := float(ri + 1) / rings2
+			var tri: Array = [laikku.call(f0, a0), laikku.call(f1, a0), laikku.call(f1, a1)]
+			if ri > 0:
+				tri.append_array([laikku.call(f0, a0), laikku.call(f1, a1), laikku.call(f0, a1)])
+			for v: Vector3 in tri:
+				st2.add_vertex(v)
+	st2.generate_normals()
+	var kivihiekka := MeshInstance3D.new()
+	kivihiekka.name = "Kivihiekka"
+	kivihiekka.mesh = st2.commit()
+	kivihiekka.material_override = _ground_mat(Color(0.6, 0.54, 0.4), Color(0.72, 0.65, 0.49), 0.06, 1.2, 0.2)
+	yard.add_child(kivihiekka)
 	# Rakennukset, laituri ja pihan esineet tekee mökki itse (mokki.gd, sijoitettu tähän kehykseen): ei kopiota.
 	# Mopon lähtöpaikka: sama kuin mökin parkkipaikka (mokki.gd _build_mopo: kierto PI * 0.9 mökin kehyksessä).
 	mokki_mopo = to_vaala.call(MokkiScript.MOPO_LOCAL)
