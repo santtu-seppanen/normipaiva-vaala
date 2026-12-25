@@ -152,6 +152,9 @@ func run() -> void:
 			shots["loppu"] = true
 			await _frames(30)
 			await _snap("loppu")
+			for h: Node3D in [g._santtu, g._me]:
+				var osumat: int = Asento.solids(h, main.get_tree().current_scene)
+				_ok(osumat == 0, "tuuletus ei mene kalusteiden läpi (%s, %d)" % ["Santtu" if h == g._santtu else "pelaaja", osumat])
 		await get_tree().process_frame
 	Engine.time_scale = 1.0
 	await _frames(10)

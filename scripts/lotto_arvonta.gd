@@ -86,6 +86,7 @@ func _ready() -> void:
 	var tvp: Vector3 = room.TV_POS
 	var stand := Vector3(tvp.x - 1.3, 0, tvp.z - 0.8)  # ruudun vasemmalla puolella kameran nähden (+Z = kuvan oikea)
 	_me = Looks.make(self, Looks.player())
+	Looks.add_cap(_me)
 	_me.position = stand
 	_me.rotation.y = B.yaw_to(Vector3(tvp.x - stand.x, 0, tvp.z - stand.z).normalized())
 	_me.play("Idle", 0.0)

@@ -14,6 +14,7 @@ const CAM_OFFSET := Vector3(0, 10, 5.5)
 signal nousi  # nousi istumasta (istu)
 
 var controls_enabled := false
+var liike := ""  # paikallaan tehtävä liike ohjauksen ollessa poissa (tanssi); tyhjä = seisoo
 var istuu := false  # istuu kalusteessa (istu); liike tai E nostaa
 var _istu_t := 0.0
 var _istu_alku: Array = []  # [kävelijän kiertymä, hahmon asento] ennen istumista
@@ -167,7 +168,7 @@ func _physics_process(delta: float) -> void:
 			rotation.y = lerp_angle(rotation.y, B.yaw_to(dir), 1.0 - exp(-12.0 * delta))
 		_body.play("Jog_Fwd", 0.15, 1.1 if v.y <= 0.0 else -0.8)
 	else:
-		_body.play("Idle", 0.2)
+		_body.play("Idle" if liike == "" or controls_enabled else liike, 0.2)
 	_update_camera()
 
 

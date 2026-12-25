@@ -128,9 +128,9 @@ func selected() -> Array:
 
 func _layout() -> Dictionary:
 	var sz := _ui.size
-	var w := minf(sz.x * 0.5, 620.0)
+	var w := minf(minf(sz.x * 0.5, 620.0), (sz.y - 72.0) / 1.08)  # näppäinohje jää kupongin alapuolelle (V-751)
 	var h := w * 1.08
-	var pos := Vector2((sz.x - w) / 2.0 - 40.0, (sz.y - h) / 2.0 + 6.0)
+	var pos := Vector2((sz.x - w) / 2.0 - 40.0, 14.0)
 	var grid := Rect2(pos + Vector2(w * 0.08, h * 0.27), Vector2(w * 0.84, h * 0.5))
 	return {"paper": Rect2(pos, Vector2(w, h)), "grid": grid, "cell": Vector2(grid.size.x / COLS, grid.size.y / ceili(float(N) / COLS))}
 
