@@ -36,7 +36,7 @@ static func levy(pts: PackedVector2Array, paksuus: float, viiste := 0.006) -> Ar
 				var p := pts[q[0]] + nor[q[0]] * float(t[0])
 				var nz: float = t[2]
 				o.append([Vector3(p.x, p.y, t[1]), Vector3(nor[q[0]].x, nor[q[0]].y, nz).normalized()])
-			for m: int in [0, 2, 1, 0, 3, 2]:  # etupuoli myötäpäivään ulkoa katsottuna
+			for m: int in [0, 1, 2, 0, 2, 3]:  # etupuoli myötäpäivään ulkoa katsottuna (ääriviiva vastapäivään)
 				st.set_normal(o[m][1])
 				st.add_vertex(o[m][0])
 	var sisa := PackedVector2Array()
