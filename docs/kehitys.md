@@ -1953,6 +1953,11 @@ varoitus ja lähtö, kirje, lupaus ja tallennus. Kuvat `_siitari`, `_lahella`, `
 `--scene=puhekamera` (`tools/testit/puhekamera.gd`): keskustelun kuvakulma ulkona ja viestien odotus puheikkunan yli.
 `--osa=muut` kuvaa Kaisuan isännän, Eilan ja airuen, `--osa=helena` Helenan laiturilla.
 
+`--scene=kamera_nakyma` (`tools/testit/kamera_nakyma.gd`): seurantakamera näkee pelaajan jokaisessa E-paikassa kahdeksasta
+suunnasta (mökki, Kajaani, Vaala; `--alue=mokki|kajaani|vaala`, kuvat `--kuvat`). Ohut katos, lippa tai markiisi ei ole
+törmäyskappale, joten se merkitään rakennettaessa `B.kamerakatto_verkosta(mesh)`:lla (tai `B.kamerakatto(...)`):
+kamera (`cam_ctl.gd paikka`) jää silloin sen alle eikä sen päälle. Aja, kun lisäät katoksen E-paikan viereen.
+
 `--scene=hud_rivit` (`tools/testit/hud_rivit.gd`): ruudun rivit eivät mene toistensa alle (paalaimen tilarivi ja mittarit, pitkä
 vihje ja minikartta, "PURTU" ja viesti, kellon päivä, PA-peli).
 
