@@ -304,6 +304,33 @@ static func box_shape(size: Vector3, pos := Vector3.ZERO) -> CollisionShape3D:
 	return cs
 
 
+## Katos, lippa tai räystäs, josta mennään alta läpi: ei törmäyspintaa, mutta seurantakamera ei nouse sen päälle
+## (cam_ctl.gd paikka, V-741). Alue omalla kerroksellaan: maan haku ja hahmot eivät näe sitä. Kierto radiaaneina.
+const KAMERAKATTO := 1 << 24
+
+static func kamerakatto(parent: Node, koko: Vector3, paikka: Vector3, kierto := Vector3.ZERO) -> Area3D:
+	var a := Area3D.new()
+	a.name = "Kamerakatto"
+	a.collision_layer = KAMERAKATTO
+	a.collision_mask = 0
+	a.monitoring = false
+	a.input_ray_pickable = false
+	a.position = paikka
+	a.rotation = kierto
+	a.add_child(box_shape(koko))
+	parent.add_child(a, true)
+	return a
+
+
+## Sama valmiin kattoverkon koosta ja asennosta (katos, markiisi, harjakatto).
+static func kamerakatto_verkosta(mi: MeshInstance3D) -> Area3D:
+	var ab := mi.mesh.get_aabb()
+	var sk := mi.transform.basis.get_scale()
+	var a := kamerakatto(mi.get_parent(), (ab.size * sk).max(Vector3.ONE * 0.05), mi.transform * ab.get_center())
+	a.basis = mi.transform.basis.orthonormalized()
+	return a
+
+
 static func capsule_shape(radius: float, height: float) -> CollisionShape3D:
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()

@@ -3610,7 +3610,7 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 				var wk: float = float(plate3.get_meta("width")) + 1.2
 				var cy := plate3.position.y - float(plate3.get_meta("height")) / 2.0 - 0.08
 				var cpos := Vector3(m.x, cy, m.y) + Vector3(out.x, 0, out.y) * 0.8
-				B.mesh(self, B.boxm(Vector3(wk, 0.16, 1.6)), cpos, spec.bg, Vector3(0, rad_to_deg(yaw), 0))
+				B.kamerakatto_verkosta(B.mesh(self, B.boxm(Vector3(wk, 0.16, 1.6)), cpos, spec.bg, Vector3(0, rad_to_deg(yaw), 0)))
 				plate3.position += Vector3(out.x, 0, out.y) * 1.5
 				plate3.position.y = cy + float(plate3.get_meta("height")) / 2.0 + 0.08
 				for sx2: float in [-0.45, 0.45]:
@@ -8113,6 +8113,8 @@ func _tori_tent(n: Node3D, w: float, kukat: bool, rng: RandomNumberGenerator) ->
 	var cols: Array = [Color(0.12, 0.45, 0.3), Color(0.97, 0.97, 0.95)] if kukat else [Color(0.96, 0.96, 0.95), Color(0.85, 0.86, 0.88)]
 	var stripes := int(w / 0.5)
 	var slope := atan2(ridge - eave, d / 2.0)
+	for sd: float in [-1.0, 1.0]:
+		B.kamerakatto(n, Vector3(w, 0.05, d / 2.0 / cos(slope) + 0.1), Vector3(0, (eave + ridge) / 2.0, sd * d / 4.0), Vector3(sd * slope, 0, 0))
 	for k in stripes:
 		var x := -w / 2.0 + (k + 0.5) * w / stripes
 		var col: Color = cols[k % 2]
@@ -8259,7 +8261,7 @@ func _tori_kiosk(kn: Node3D, kind: String, sign_text := "GRILLI\nmakkaraperunat 
 	B.mesh(kn, B.boxm(Vector3(3.9, 0.15, 2.8)), Vector3(0, 2.6, 0.1), trim)
 	B.mesh(kn, B.boxm(Vector3(2.4, 0.9, 0.05)), Vector3(0, 1.45, 1.22), Color(0.12, 0.15, 0.18))  # myyntiluukku
 	B.mesh(kn, B.boxm(Vector3(2.6, 0.05, 0.5)), Vector3(0, 1.0, 1.42), Color(0.7, 0.7, 0.72))  # tiski
-	B.mesh(kn, B.boxm(Vector3(2.6, 0.05, 0.7)), Vector3(0, 2.05, 1.55), trim, Vector3(-25, 0, 0))  # luukun lippa
+	B.kamerakatto_verkosta(B.mesh(kn, B.boxm(Vector3(2.6, 0.05, 0.7)), Vector3(0, 2.05, 1.55), trim, Vector3(-25, 0, 0)))  # luukun lippa
 	var pl := B.sign_plate(kn, sign_text, trim, Color(1, 1, 1), 0.35, 52, Color(1, 1, 1), "cooper", {"laji": Kyltit.EMALI, "otsikko": true})
 	pl.position = Vector3(0, 2.675 + float(pl.get_meta("height")) / 2.0, 1.0)  # katon (yläpinta 2,675, etureuna z 1,5) päällä
 	var seller := Looks.make(kn, {"shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Buzzed",
@@ -9031,6 +9033,7 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 		var gy := h(m.x + out.x * d, m.y + out.y * d)
 		var ky := maxf(gy, base) + float(k.get("y", 3.2))
 		_seg_box(root, m + out * (d / 2.0) - al * (w / 2.0), m + out * (d / 2.0) + al * (w / 2.0), ky, ky + 0.3, d, col, false)
+		B.kamerakatto(root, Vector3(w, 0.3, d), Vector3(m.x + out.x * d / 2.0, ky + 0.15, m.y + out.y * d / 2.0), Vector3(0, atan2(out.x, out.y), 0))
 		var np := int(k.get("pylvaat", 2))
 		for pi in np:
 			var t := -w / 2.0 + 0.3 + (w - 0.6) * (pi / maxf(np - 1, 1))
@@ -9293,6 +9296,7 @@ func _build_kauppakatu_funkis() -> void:
 		var cm := (a3 + b3) / 2.0 + out3 * 0.75
 		var can := B.mesh(root, B.boxm(Vector3(L3, 1.3, 0.06)), Vector3(cm.x, y3 + 3.0, cm.y), Color(0.36, 0.5, 0.64))
 		can.basis = Basis(Vector3.UP, deg_to_rad(yaw3)) * Basis(Vector3.RIGHT, deg_to_rad(-50.0))
+		B.kamerakatto_verkosta(can)
 		for k in int(L3 / 0.3):
 			var q := a3 + d3 * (0.15 + k * 0.3) + out3 * 0.78
 			var rib := B.mesh(root, B.boxm(Vector3(0.06, 1.3, 0.05)), Vector3(q.x, y3 + 3.0, q.y), Color(0.3, 0.42, 0.55))
@@ -9403,6 +9407,15 @@ func _build_kirjasto_ovi() -> void:
 		var gq := h(q.x, q.y)
 		var hh := 11.8 + gy - gq
 		B.mesh(root, B.cyl(0.75, 0.75, hh, 24), Vector3(q.x, gq + hh / 2.0, q.y), steel)
+		var runko := StaticBody3D.new()
+		var lierio := CollisionShape3D.new()
+		var ls := CylinderShape3D.new()
+		ls.radius = 0.78
+		ls.height = hh
+		lierio.shape = ls
+		runko.add_child(lierio)
+		runko.position = Vector3(q.x, gq + hh / 2.0, q.y)
+		root.add_child(runko)
 		for r in 24:
 			var a := TAU * r / 24.0
 			var rq := q + Vector2(cos(a), sin(a)) * 0.76
@@ -9419,6 +9432,7 @@ func _build_kirjasto_ovi() -> void:
 		var lp := Vector3(cos(a0) * 2.0, sin(a0) * 1.1, 0.0)
 		var seg := B.mesh(root, B.boxm(Vector3(0.45, 0.08, 5.0)), cc + rb * lp, Color(0.86, 0.8, 0.66))
 		seg.basis = rb * Basis(Vector3(0, 0, 1), atan2(cos(a0) * 1.1, -sin(a0) * 2.0))
+	B.kamerakatto(root, Vector3(4.2, 0.06, 5.0), cc, Vector3(0, deg_to_rad(yaw), 0))
 	# Alapinnan reunapalkit ja valaisimet.
 	for sx: float in [-2.0, 2.0]:
 		B.mesh(root, B.boxm(Vector3(0.12, 0.25, 5.0)), cc + rb * Vector3(sx, 0.0, 0.0), Color(0.8, 0.74, 0.6), Vector3(0, yaw, 0))
@@ -9467,6 +9481,8 @@ func _build_pitka_taneli() -> void:
 	_seg_box(root, f + al * (w / 2.0) - out * 0.3, f + al * (w / 2.0), gy, ptop, 0.1, dark, false)
 	# Lasiseinä karmeineen: lasin takana lämmin valaistu sali (kuvassa ruskea sisus), ovi tummempana.
 	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy + 0.3, gy + 3.0, 0.06, Color(0.42, 0.3, 0.2), false)
+	# Kamera ei jää lasiseinän ja talon rungon väliin (0,3 m).
+	B.kamerakatto(root, Vector3(w, ptop - gy, 0.1), Vector3(f.x, (gy + ptop) / 2.0, f.y), Vector3(0, deg_to_rad(yaw), 0))
 	var door_q := f + al * (w * 0.5 / 6.0) + out * 0.03  # sama kohta kuin etukaiteen aukko (gap)
 	B.mesh(root, B.boxm(Vector3(1.0, 2.2, 0.04)), Vector3(door_q.x, gy + 1.4, door_q.y), Color(0.2, 0.17, 0.14), Vector3(0, yaw, 0))
 	# Pelin Kajaanin baari (taneli_interior.gd): E oven edessä terassin aukossa vie sisälle (main.gd _kajaani_baari).
@@ -9484,6 +9500,7 @@ func _build_pitka_taneli() -> void:
 	# Musta markiisi kaltevana.
 	var aw := B.mesh(root, B.boxm(Vector3(w - 1.0, 0.06, 1.6)), Vector3(f.x, gy + 3.05, f.y) + Vector3(out.x, 0, out.y) * 0.75, Color(0.08, 0.08, 0.09))
 	aw.basis = Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(25.0))
+	B.kamerakatto_verkosta(aw)
 	# Markiisin otsa (kappa) ulkoreunassa, jotta markiisi erottuu kadulta.
 	var vq := f + out * 1.48
 	B.mesh(root, B.boxm(Vector3(w - 1.0, 0.3, 0.04)), Vector3(vq.x, gy + 2.58, vq.y), Color(0.08, 0.08, 0.09), Vector3(0, yaw, 0))
@@ -10410,6 +10427,7 @@ func _build_bus_station() -> void:
 	var gx := (-L / 2.0 + gx0) / 2.0
 	B.mesh(root, B.boxm(Vector3(gw, 0.4, 0.14)), Vector3(gx, fy + 0.2, fz), brown)
 	_glass_box(root, Vector3(gw, H - 0.9, 0.06), Vector3(gx, fy + 0.4 + (H - 0.9) / 2.0, fz), glass)
+	B.kamerakatto(root, Vector3(gw, H, 0.16), Vector3(gx, fy + H / 2.0, fz))  # kamera ei jää lasin ja rungon väliin
 	B.mesh(root, B.boxm(Vector3(gw, 0.5, 0.16)), Vector3(gx, fy + H - 0.25, fz), brown)
 	B.mesh(root, B.boxm(Vector3(gw, 0.08, 0.16)), Vector3(gx, fy + 2.5, fz), brown)
 	var nm := int(gw / 1.6)
@@ -10450,7 +10468,7 @@ func _build_bus_station() -> void:
 	var zf := D / 2.0 + 1.0  # toimistopään räystäs
 	var zc := D / 2.0 + 4.0  # katoksen räystäs
 	B.mesh(root, B.boxm(Vector3(L + 2.0, 0.35, D + 2.0)), Vector3(0, yr - 0.175, 0), Color(0.72, 0.72, 0.7))
-	B.mesh(root, B.boxm(Vector3(cx1 - cx0, 0.35, zc - zf)), Vector3((cx0 + cx1) / 2.0, yr - 0.175, (zf + zc) / 2.0), Color(0.72, 0.72, 0.7))
+	B.kamerakatto_verkosta(B.mesh(root, B.boxm(Vector3(cx1 - cx0, 0.35, zc - zf)), Vector3((cx0 + cx1) / 2.0, yr - 0.175, (zf + zc) / 2.0), Color(0.72, 0.72, 0.7)))
 	B.mesh(root, B.boxm(Vector3(L + 1.9, 0.03, D + 1.9)), Vector3(0, yr + 0.01, 0), felt)
 	B.mesh(root, B.boxm(Vector3(cx1 - cx0 - 0.1, 0.03, zc - zf)), Vector3((cx0 + cx1) / 2.0, yr + 0.01, (zf + zc) / 2.0 - 0.05), felt)
 	var fh := 0.6
