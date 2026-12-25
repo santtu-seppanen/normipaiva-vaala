@@ -9,6 +9,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kalusteet.gd")
+const S := preload("res://scripts/sisustus.gd")
 const Pontto := preload("res://scripts/pontto.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -164,6 +165,7 @@ func _ready() -> void:
 	add_child(walker)
 	walker.visible = false  # pelaajan sisähahmo näkyy vain sisällä (ikkunoista ei saa näkyä toista pelaajaa)
 	_yhdista(3.0)
+	S.vain_lahelta(self)
 
 
 ## Tasaväriset staattiset osat (laatikot, sylinterit, pallot) lohkoittain muutamaksi erämeshiksi kuten
