@@ -98,6 +98,8 @@ Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`,
   koon ja solmun sekä irralliset tekstit, joilla ei ole levyä. `--vain=<tekstin osa>[,...]` rajaa, `--isot` tallentaa myös täysikokoiset kuvat,
   `--osa=1/3` kuvaa joka kolmannen (osat voi ajaa rinnakkain, enintään kolme Godotia kerralla), `--kaikki` ottaa mukaan myös rekisterikilvet ja toistot ja
   `--peittaja` kertoo, mikä verkko on kyltin ja kameran välissä.
+- `... --kartta=huoneet [--huone=siitari,kirjasto]`: sisätilojen kyltit huone kerrallaan (paikat `sisatilat_kuvat.gd`:stä). Kuvaa kolme huonetta
+  kerrallaan, muuten muisti loppuu. Osa kuvista on kyltin takaa seinän sisältä: ne kuuluvat kaksipuolisille kylteille ja ovat muuten turhia.
 - `... --tarkista --ei-yhdistelya`: mittaa kiinnityksen kolmioista ilman kuvia (`tools/testit/kyltti_tarkistus.gd`) ja tulostaa vain löydökset: LÄPI (jokin
   kulkee levyn etupuoliskon läpi), PEITTÄÄ (jokin tekstin edessä alle 1,2 m), IRTI (yli 3,5 cm lähimmästä pinnasta), IKKUNA (levyn takana lasi), OSIN TYHJÄN
   PÄÄLLÄ (seinäkyltti ulkonee seinän yli) ja YLI REUNAN (teksti ei mahdu). `--ei-yhdistelya` pitää kylttien osat erillään, muuten kartta yhdistää ne
@@ -113,15 +115,14 @@ Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`,
   [Oulun Isokatu 90-luvulla](https://www.kaleva.fi/galleriat/vanhat-kuvat-tallainen-oli-oulun-isokatu-90-luvull/3449470),
   [Signs in Finland](https://commons.wikimedia.org/wiki/Category:Signs_in_Finland) (kuvia ei kopioida peliin)
 
-## Tekemättä
+## Tilanne
 
-- **Mainiin vienti erissä:** (1) kirjasto, fontit, liikennemerkit ja testit, (2) Vaala, Neittävä ja mökki, (3) Kajaani, retkikohteet ja varuskunta,
-  (4) sisätilat, minipelit ja ajoneuvot. Erän 1 jälkeen kaikki `B.sign_plate`-kyltit ovat uutta peltiä, mutta fontit, lajit ja paikat tulevat
-  omien eriensä mukana.
-- Karttojen (vaala, kajaani, neittava, mokki) kyltit on kuvattu, katsottu ja korjattu 2026-12-25. Kauppa-auton ja kirjastoauton kyltit
-  katsotaan niiden omista testeistä (`--scene=mokkikauppaauto`, `--scene=kirjastoauto`): auto on piilossa, kun se ei ole paikalla.
-- Retkikohteiden, varuskunnan ja golfradan kyltit on kuvattu ja korjattu 2026-12-25 (`--kartta=retket`, `--kartta=varuskunta`, `golf_rata.tscn`).
-- Kaikkien karttojen kiinnitys ja paikat on mitattu 2026-12-25 (`--tarkista`, `--paikat`). Hyväksytyt löydökset: Vaalan LOPPUUNMYYNTI-laput ikkunassa,
-  räystäästä riippuvat OULUJÄRVEN LAVA ja UITON SAUNA, K-RAUTA-pylvään tolpat mainoksen sisällä, MATKAHUOLTO-merkin rengasta leveämpi palkki,
-  ROSIS CLUB markiisin helmassa ja MARILYN-neon tummalla pellillä.
-- Sisätilojen kyltit on katsottu Siitarista, Dominosta, Kino Sisusta, bändikämpästä ja Radio Kajauksesta. Muut huoneet ovat katsomatta.
+- Kaikkien karttojen kyltit (Vaala, Neittävä, mökki, golf, Kajaani, retkikohteet, varuskunta) on kuvattu, mitattu ja korjattu 2026-12-25
+  (`--tarkista`, `--paikat`). Hyväksytyt löydökset: Vaalan LOPPUUNMYYNTI-laput ikkunassa, räystäästä riippuvat OULUJÄRVEN LAVA ja UITON SAUNA,
+  K-RAUTA-pylvään tolpat mainoksen sisällä, MATKAHUOLTO-merkin rengasta leveämpi palkki, ROSIS CLUB markiisin helmassa ja MARILYN-neon tummalla
+  pellillä.
+- Kaikkien huoneiden kyltit on kuvattu ja korjattu 2026-12-25 (`--kartta=huoneet`). Usein toistuneet viat: teksti levyä leveämpi
+  (`S.sovita` korjaa), otsikko rivien päällä (korkeudet lasketaan teksteistä, ks. `Ravintola.liitutaulu`) ja pienennetyn levyn teksti levyn
+  pinnassa (`Kyltit.skaalaa` eikä `scale`).
+- Kauppa-auton ja kirjastoauton kyltit katsotaan niiden omista testeistä (`--scene=mokkikauppaauto`, `--scene=kirjastoauto`): auto on piilossa,
+  kun se ei ole paikalla.

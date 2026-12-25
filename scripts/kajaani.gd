@@ -387,7 +387,7 @@ const FACADE_SIGNS := {
 	825143728: [{"text": "TITTY TWISTER", "tyyppi": "valo", "fontti": "neon", "bg": Color(0.08, 0.02, 0.06), "fg": Color(1.0, 0.25, 0.45), "katu": "Hoikankatu", "y": 2.6, "koko": 0.55, "font": 110}],
 	# K-kauppa Kauppakatu 10:ssä (iso myymälä jo 1987 ja 2001 ilmakuvissa, nyt K-Citymarket). Ketju ja kyltti 1999 ovat
 	# arvauksia (pelissä K-market kuten Vaalassa).
-	571430607: [{"text": "K-market", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.95, 0.45, 0.05), "katu": "Kauppakatu", "y": 5.2, "koko": 1.5, "font": 200}],
+	571430607: [{"text": "K-market", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.86, 0.26, 0.0), "katu": "Kauppakatu", "y": 5.2, "koko": 1.5, "font": 200}],
 	# 90-luvun pohjat 2026: kyltit 1989 kuvien mukaan (paikat kuvista, x kaakosta luoteeseen kasvaa).
 	# Suutari-talo (kuva Suutari 1989): VAPO-pystykyltti yläkerrassa kaakkoispäässä, Matto-Pekan kiekko ja grilli,
 	# kioskin markiisi, Suutari-Eskon ikkuna ja SUUTARI-pystykyltti luoteispäässä.

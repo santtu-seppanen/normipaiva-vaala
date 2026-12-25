@@ -92,7 +92,7 @@ void fragment() {
 		ro = 0.85;
 	} else if (laji == 5) {                                                     // messinki: harjaus ja patina
 		float harj = kohina(vec2(s.x * 6.0, s.y * 700.0)) * hieno;
-		me = 1.0;
+		me = 0.55;                                                              // täysi metalli jäi hämärässä huoneessa mustaksi ja teksti katosi
 		ro = 0.30 + 0.18 * harj + 0.25 * kuluma * laik;
 		c *= 0.92 + 0.10 * harj;
 		c = mix(c, c * vec3(0.45, 0.42, 0.36), kuluma * smoothstep(0.03, 0.0, -d) * 0.8);

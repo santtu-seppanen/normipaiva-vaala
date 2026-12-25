@@ -2,7 +2,7 @@ extends Node
 ## Rakkareiden lennokit Kaisualla (kaisua_lennokit.gd, lennokki_game.gd, lennokkitykki_malli.gd, lennokki_malli.gd).
 ## Ajo: aja.sh [--kiintea] scene lennokit. Tarkistaa: E1 esittely isännältä, lippu, päiväkirjan rivi ja laite; E2 vihje
 ## laitteella ja peli; E3 ennakoiva tähtäys pudottaa molemmat (automaattinen pelaaja); E4 palkkio, kerran päivässä,
-## ohjaus takaisin; E5 lasku seuraavana päivänä; E6 tallennus; E7 ampumatta molemmat pääsevät Vaalaan, jossa ne lentävät keskustan yli ja pudottavat jauhopusseja; asento kahvoissa ja läpimenot (Asento.solids).
+## ohjaus takaisin; E5 lasku seuraavana päivänä; E6 tallennus; E7 ampumatta molemmat pääsevät Vaalaan, jossa ne tipahtavat K-Marketin pihaan ja levittävät lehtisiä, jotka voi lukea; asento kahvoissa ja läpimenot (Asento.solids).
 ## --vain=mallit: vain kuvat lennokista, tykistä ja paikasta.
 
 const KaisuaTila := preload("res://scripts/kaisua_tila.gd")
@@ -108,7 +108,7 @@ func run() -> void:
 	main._talk_open("isanta_kaisua", k.isanta)
 	await _f(4)
 	var ids: Array = main._talk_options("isanta_kaisua").map(func(o): return o.id)
-	_ok("isanta_lennokki_kysy" in ids and not "isanta_lennokki" in ids, "E1 isännältä voi kysyä pörinästä")
+	_ok("isanta_lennokki_kysy" in ids and not "isanta_lennokki" in ids, "E1 isännältä voi kysyä suhinasta")
 	_ok(L._koneet.size() == 2, "E1 kaksi lennokkia taivaalla (%d)" % L._koneet.size())
 	main._talk_choose("isanta_lennokki_kysy")
 	await _f(3)
@@ -280,7 +280,7 @@ func _vaalaan(k: Node3D, L: Node3D, tr: Transform3D) -> void:
 			await _f(40)
 			await _kuva("v0_lapi")
 	_ok(int(loki.get("pudotetut", -1)) == 0 and int(k.tila.lennokki.vaalassa) == 2, "E7 molemmat läpi (%s)" % k.tila.lennokki)
-	_ok("jauhopusseja" in L.MOITE and bool(k.tila.lennokki.moite), "E7 isännän moite odottaa")
+	_ok("lehtisiä" in L.MOITE and bool(k.tila.lennokki.moite), "E7 isännän moite odottaa")
 	main._test_mopo()
 	await _f(30)
 	var vl: Node3D = main.mopo_trip.vaala
@@ -295,22 +295,68 @@ func _vaalaan(k: Node3D, L: Node3D, tr: Transform3D) -> void:
 	_ok(lv != null and lv._koneet.size() == 2, "E7 lennokit Vaalan yllä")
 	if lv == null:
 		return
+	var pk: Dictionary = lv._paikat()
+	var lg: Vector3 = vl.to_global(pk.c)
+	var ylos := Vector3(0, 1, 0)
 	tw = 0
-	while lv._pussit.is_empty() and tw < 60 * 25:
+	var otettu := {}
+	while lv._koneet.any(func(q): return q.tila != "maassa") and tw < 60 * 30:
 		await _f(1)
 		tw += 1
-	var putosi: bool = not lv._pussit.is_empty()
-	var cg: Vector3 = vl.to_global(c)
-	await _kamerasta("v1_vaala_yli", cg + ulos * 34.0 + si * 8.0 + Vector3(0, 2.0, 0), cg + ulos * 6.0 + Vector3(0, 13, 0), 62.0)
+		var q0: Dictionary = lv._koneet[0]
+		for e: Array in [["v1_liuku", q0.tila == "lento" and q0.s < 45.0], ["v2_luisu", q0.tila == "luisu"], ["v3_keula", q0.tila == "auki" and q0.aika > 0.45],
+				["v4_lehtiset", q0.tila == "maassa"]]:
+			if e[1] and not otettu.has(e[0]):
+				otettu[e[0]] = true
+				await _kamerasta(e[0], lg + pk.f * 17.0 + pk.a * 4.0 + ylos * 2.4, lg - pk.a * 4.0 + ylos * (7.0 if e[0] == "v1_liuku" else 1.8), 62.0)
+	_ok(otettu.size() == 4, "E7 lento, luisu, keula ja lehtiset")
+	var mu: Node3D = vl.mummot
 	tw = 0
-	var n0: int = lv._pussit.size()
-	while lv._pussit.size() >= n0 and tw < 300:
+	while not mu.lukee() and tw < 400:
 		await _f(1)
 		tw += 1
-	await _f(12)
-	await _kuva("v2_pelikamera")
-	await _kamerasta("v3_polahdys", cg + ulos * 34.0 - si * 10.0 + Vector3(0, 8.0, 0), cg + ulos * 10.0 + Vector3(0, 1, 0), 50.0)
-	_ok(lv.pusseja >= 1 and putosi, "E7 jauhopusseja %d" % lv.pusseja)
+	_ok(mu.lukee(), "E7 mummot lukevat lehtistä")
+	await _f(170)
+	var mg: Transform3D = mu.global_transform
+	await _kamerasta("m1_lukevat", mg * Vector3(0.7, 1.25, 3.0), mg * Vector3(0.6, 0.95, 0), 42.0)
+	await _kamerasta("m2_olan_takaa", mg * Vector3(-0.15, 1.75, -0.75), mg * Vector3(-0.5, 0.95, 0.5), 50.0)
+	for gi in 2:
+		var lp2 := Asento.solids(mu._grans[gi], main, 1.5) if DisplayServer.get_name() != "headless" else 0
+		_ok(lp2 == 0, "E7 mummo %d: %d läpimenoa" % [gi, lp2])
+	while mu.lukee():
+		await _f(1)
+	await _f(22)
+	await _kamerasta("m3_raivo", mg * Vector3(0.7, 1.25, 3.0), mg * Vector3(0.6, 0.95, 0), 42.0)
+	await _f(300)
+	_ok(not mu.raivoaa() and mu._laput.is_empty(), "E7 mummot rauhoittuvat")
+	_ok(lv._paperit.is_empty() and lv._maassa.size() == lv.LEHTISIA * 2, "E7 lehtiset maassa (%d)" % lv._maassa.size())
+	await _kamerasta("v5_piha", lg + pk.f * 12.0 + ylos * 6.0, lg + ylos * 0.3, 60.0)
+	main._mopo_dismount()
+	await _f(10)
+	# Lehtinen ajokaistalta kaukana kaupan ovesta, moposta ja marjapöydästä: niiden vihjeet menevät lehtisen edelle.
+	var ovi: Vector3 = vl.to_global(vl.kmarket_door)
+	var lahimmat: Array = lv._maassa.duplicate()
+	lahimmat.sort_custom(func(x: Node3D, y: Node3D) -> bool:
+		return minf(x.global_position.distance_to(ovi), x.global_position.distance_to(main.mopo_trip.mopo.global_position)) \
+			> minf(y.global_position.distance_to(ovi), y.global_position.distance_to(main.mopo_trip.mopo.global_position)))
+	for ehdokas: Node3D in lahimmat.slice(0, 12):
+		main.walker_out.global_position = ehdokas.global_position + Vector3(0.4, 0.4, 0.4)
+		await _f(12)
+		if "Lue lehtinen" in main._hint.text:
+			break
+	await _f(20)
+	_ok("Lue lehtinen" in main._hint.text, "E7 vihje '%s'" % main._hint.text.strip_edges())
+	Input.action_press("interact")
+	await _f(2)
+	Input.action_release("interact")
+	await _f(8)
+	_ok(lv._luku != null and main.tilat.firsts.has("lehtinen"), "E7 lehtinen luettavana")
+	await _kuva("v6_lehtinen")
+	Input.action_press("interact")
+	await _f(2)
+	Input.action_release("interact")
+	await _f(5)
+	_ok(lv._luku == null and bool(k.tila.lennokki.get("tipahti", false)), "E7 lehtinen pois")
 	main.day += 1
 	await _f(10)
 	_ok(main._lennokit_vaalassa == null, "E7 seuraavana päivänä Vaala on rauhassa")
