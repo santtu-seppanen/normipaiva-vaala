@@ -1,6 +1,6 @@
 extends Node3D
-## Utajärven rakkareiden lennokit Kaisuan yllä (kaisua.gd): päivisin kaksi kerhon lennokkia lentää suhisten pihan ja Kotipellon
-## päällä, kunnes ne on päivältä torjuttu. Isännältä kysymällä (talk_*) hän näyttää tykkinsä (lennokkitykki_malli.gd)
+## Utajärvisten lennokit Kaisuan yllä (kaisua.gd): päivisin kaksi kerhon lennokkia lentää suhisten pihan ja Kotipellon
+## päällä (lähtö Utajärven omalta lentokentältä, ohjaus sen lennonjohdosta, toimintamatka tuhansia kilometrejä), kunnes ne on päivältä torjuttu. Isännältä kysymällä (talk_*) hän näyttää tykkinsä (lennokkitykki_malli.gd)
 ## Kotipellon laidassa, ja torjunta (lennokki_game.gd) alkaa tykin istuimelta tai isännän kautta kerran päivässä.
 ## Tila tallentuu kaisua_tila.gd:hen: lennokki {"tila": "" | "auki", "paiva": viimeisin torjunta, "paras", "yht", "lasku", "vaalassa": sinä päivänä läpi
 ## päässeet (lennokit_vaalassa.gd), "moite"}.
@@ -13,19 +13,21 @@ const B := preload("res://scripts/build.gd")
 
 const PAIKKA := Vector3(-184.0, 0, 52.0)  # Kotipellon lounaislaita
 const KOHTI := Vector2(-116.0, 4.0)  # Kotipellon keskelle
-const AIKA := Vector2(9 * 60, 21 * 60)  # rakkarit lennättävät päivällä
+const AIKA := Vector2(9 * 60, 21 * 60)  # utajärviset lennättävät päivällä
 const PALKKA := 14.0  # mk lennokilta
 const BONUS := 12.0  # mk, kun molemmat putoavat
 const RIITTAA := 1  # vähintään toinen pitää saada alas
 const NAKYY_R := 420.0  # m: kauempaa lennokkeja ei lennätetä
 
 const KYSYMYS := "Mikä tuolla taivaalla suhisee?"
-const ESITTELY := "Utajärven rakkarit! Lennättävät täällä niitä ruumisarkun mallisia lennokkejaan, ku Utajärvellä kuulemma valitettiin. Lehmät ei lypsä. Mutta mää kaivoin ladon alta isävainaan tykin ja panin sen vanteen päälle pyörimään. Ammus räjähtää, ku se on tarpeeksi lähellä. Niitä tullee aina kaks, ja vähintään toinen pittää saaha alas, muuten ne tiputtaa Vaalaan sitä Utajärven propagandaa. Mun silimät ei ennää riitä, mutta sulla on nuoret."
+const ESITTELY := "Utajärviset! Vaala ja Utajärvi on sotinu jo sata vuotta, ja nyt se on ilmasota. Niillä on Utajärvellä oma lentokenttä. Sieltä ne lähettää niitä ruumisarkun mallisia lennokkejaan ja ohjaa lennonjohosta käsin. Lentäs kuulemma tuhansia kilometrejä, mutta tähän päälle ne vaan tullee. Lehmät ei lypsä. Mutta mää kaivoin ladon alta isävainaan tykin ja panin sen vanteen päälle pyörimään. Ammus räjähtää, ku se on tarpeeksi lähellä. Niitä tullee aina kaks, ja vähintään toinen pittää saaha alas, muuten Vaalaan sattaa propagandaa. Mun silimät ei ennää riitä, mutta sulla on nuoret."
+const KYSYMYS_TYTTI := "Loppuuko se sota Utajärven kans ikinä?"
+const TYTTI := "Santun ja Vilin serkku Tytti on ehdolla Vaalan kunnanjohtajaksi, ja se on liennyttämässä välejä utajärvisiin. Käy siellä kahavilla ja puhhuu, että Vaala vois vaihtaa Kainuusta Pohojois-Pohojanmaahan, niin nekki leppys. Hyvä tyttö se on. Mutta tykki on rasvattu, ennen ku sopimus on paperilla."
 const VALINTA := "Lähetään tiputtamaan lennokit!"
-const MOITE := "Vaalasta soiteltiin koko ilta. K-Marketin piha oli täynnä Utajärven lehtisiä, Niska takasin ja sitä rataa. Eikö Kaisualla enää osata ampua, ne kysy. Tänään uuestaan."
+const MOITE := "Vaalasta soiteltiin koko ilta. K-Marketin piha oli täynnä Utajärven lehtisiä, Niska takasin ja sitä rataa. Sata vuotta samaa sotaa. Eikö Kaisualla enää osata ampua, ne kysy. Tänään uuestaan."
 const LASKUT := ["Utajärveltä tuli lasku: %d lennokkia ja yks henkinen kärsimys. Maksoin perunoina.",
-	"Rakkarit kävi hakemassa romunsa ämpärissä. Emäntä keitti kahvit, ja nyt ne tietää, missä pyykkinaru menee.",
-	"Rakkareitten puheenjohtaja soitti. Sanoin, että ukkosta on ollu liikkeellä."]
+	"Utajärviset kävi hakemassa romunsa ämpärissä. Emäntä keitti kahvit, ja nyt ne tietää, missä pyykkinaru menee.",
+	"Utajärveltä soitettiin. Sanoin, että ukkosta on ollu liikkeellä."]
 
 var k: Node3D  # kaisua.gd
 var tykki := {}
@@ -80,8 +82,8 @@ func paivita() -> void:
 		var m := Malli.luo(k._konevaja.root, 1)
 		_palkinto = m.root
 		# Konevajan päädyn ulkoseinälle nokka alas ja vatsa ulospäin, kuten se putosi (päädyt ovat x = ±7,0).
-		_palkinto.position = Vector3(7.0 + 0.33, 1.62, 0.0)
-		_palkinto.basis = (Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, -PI / 2.0) * Basis(Vector3.RIGHT, PI / 2.0)).scaled(Vector3.ONE * 0.72)
+		_palkinto.position = Vector3(7.0 + 0.33, 1.78, 0.0)
+		_palkinto.basis = (Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, -PI / 2.0) * Basis(Vector3.RIGHT, PI / 2.0)).scaled(Vector3.ONE * 0.58)
 
 
 ## Laitteen alla korkein maa (pölkyt eivät saa jäädä maan sisään), rinteessä pölkky hieman irti alarinteen puolella.
@@ -152,9 +154,9 @@ func este_nyt() -> String:
 	if torjuttu_tanaan():
 		return "tänään on jo torjuttu"
 	if k.raining():
-		return "sateella rakkarit ei lennätä"
+		return "sateella utajärviset ei lennätä"
 	if not lentoaika():
-		return "rakkarit lennättää päivällä (9–21)"
+		return "utajärviset lennättää päivällä (9–21)"
 	return ""
 
 
@@ -179,6 +181,7 @@ func talk_options(o: Array) -> void:
 		if lentoaika():
 			o.append(["lennokki_kysy", KYSYMYS, true, "", true])
 		return
+	o.append(["lennokki_tytti", KYSYMYS_TYTTI, true, "", not bool(_st().get("tytti", false))])
 	var este := este_nyt()
 	o.append(["lennokki", VALINTA, este == "", este, este == "" and int(_st().get("yht", 0)) == 0])
 
@@ -190,6 +193,9 @@ func talk_choose(id: String) -> String:
 			k.progress.emit("lennokki_alku")
 			paivita()
 		return ESITTELY
+	if id == "lennokki_tytti":
+		_st().tytti = true
+		return TYTTI
 	if este_nyt() != "":
 		return "Ei nyt: %s." % este_nyt()
 	k.progress.emit("lennokki_peli")

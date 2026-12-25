@@ -5902,6 +5902,7 @@ func _ostaja_options(o: Array) -> void:
 ## lopussa (call_deferred), kun puhelaatikon koko on asettunut. Puhe suljettaessa (_talk_end) kävelijän kamera takaisin.
 const OSTAJA_KAMERA_FOV := 50.0
 var _ostaja_cam: Camera3D
+var _ostaja_paikka := Transform3D()  # pelaajan paikka ennen puhetta: vaa'an vierestä kävelijän kameran edessä olisi vain taulu (V-744)
 
 
 func _ostaja_vaaka() -> Node3D:
@@ -5934,6 +5935,8 @@ func _ostaja_kamera() -> void:
 	if w is Node3D:
 		# Pelaaja vaa'an ulkosivulle (ämpäri vaa'alle) kasvot Toivoon (hahmon etu -Z): pöydän edusta jää kameralle vapaaksi.
 		var wn := w as Node3D
+		if not is_instance_valid(_ostaja_cam):
+			_ostaja_paikka = wn.global_transform
 		var paikka: Vector3 = dial + fwd * 0.35 + fwd.cross(Vector3.UP) * vaaka_puoli * 0.6
 		wn.global_position = Vector3(paikka.x, wn.global_position.y, paikka.z)
 		if "velocity" in wn:
@@ -11056,18 +11059,67 @@ func _talk_open_info(who: String) -> String:
 
 
 const Puhekamera := preload("res://scripts/puhekamera.gd")
+const SisaKavelija := preload("res://scripts/player_walker.gd")
 var _puhekamera: Puhekamera = null  # keskustelun kuvakulma ulkona (V-627)
 
 
 func _puhekamera_avaa() -> void:
 	await get_tree().process_frame
 	_puhekamera_pois(false)
-	if not _talk_box.is_open() or not is_instance_valid(_talk_node) or not _talk_node.is_inside_tree() or cutscene.busy \
-			or not (state == "ulkona" or state == "in_kajaani" or _in_vaala) or CamCtl.fps or _talk_who == "marjaostaja":
+	if not _talk_box.is_open() or cutscene.busy or CamCtl.fps or _talk_who == "marjaostaja":
 		return
+	var w := _active_walker()
+	var ylin: float = _talk_box._panel.get_global_rect().position.y
 	var pk := Puhekamera.new()
-	if pk.avaa(self, _talk_node, _active_walker(), _talk_box._panel.get_global_rect().position.y):
+	if w is SisaKavelija:  # sisätila: kuva viistosti ylhäältä, puhuja lähin hahmo pelaajan edestä (V-744)
+		var kuka := _puhuja_sisalla(w)
+		if kuka != null and w._cam.current and pk.avaa_sisalla(self, kuka, w, ylin):
+			_puhekamera = pk
+		return
+	if not (state == "ulkona" or state == "in_kajaani" or _in_vaala):
+		return
+	var puhujat := _puhujat()
+	if not puhujat.is_empty() and pk.avaa(self, puhujat[0], w, ylin, puhujat.slice(1)):
 		_puhekamera = pk
+
+
+## Keskustelun hahmot kameralle, puhuja ensin. Leiri (laavu_porukka.gd) antaa omansa, ja mopon selästä puhutelluilla
+## poliiseilla ei ole _talk_nodea (keskustelu ei katkea etäisyyteen). Tyhjä = ei hahmoa: kävelijän kamera jää.
+func _puhujat() -> Array[Node3D]:
+	var r: Array[Node3D] = []
+	var n: Node3D = _talk_node if is_instance_valid(_talk_node) else null
+	if n != null and n.has_method("puhujat"):
+		r.assign(n.puhujat())
+	elif n != null:
+		r.append(n)
+	elif _talk_who == "roivainen" and is_instance_valid(_roivainen):
+		r.append(_roivainen)
+	elif _talk_who == "poliisi" and is_instance_valid(_ratsia):
+		r.append(_ratsia._cop_wave)
+	return r.filter(func(h: Node3D) -> bool: return is_instance_valid(h) and h.is_inside_tree())
+
+
+## Sisätilan puhuja: keskustelun hahmo tai lähin hahmo 4 m:n säteellä, pelaajan edessä oleva ensin.
+func _puhuja_sisalla(w: Node3D) -> Node3D:
+	if is_instance_valid(_talk_node) and _talk_node.is_inside_tree():
+		return _talk_node
+	if _talk_who == "visa" and state == "in_taneli":
+		return taneli_int._quizmaster
+	var paras: Node3D = null
+	var d0 := 4.0
+	for n in get_tree().get_nodes_in_group(Ilmeet.RYHMA):
+		var h := n as Node3D
+		if h == null or h == w or w.is_ancestor_of(h) or not h.is_visible_in_tree():
+			continue
+		var v := h.global_position - w.global_position
+		if absf(v.y) > 1.5:
+			continue
+		v.y = 0.0
+		var d := v.length() * (1.0 if v.dot(-w.global_basis.z) > 0.0 else 1.6)
+		if d < d0:
+			d0 = d
+			paras = h
+	return paras
 
 
 func _puhekamera_pois(takaisin := true) -> void:
@@ -11106,8 +11158,12 @@ func _talk_end() -> void:
 		_ostaja_cam.queue_free()
 		_ostaja_cam = null
 		var aw := _active_walker()
+		if aw is Node3D and aw.global_position.distance_to(_ostaja_paikka.origin) < 6.0:
+			aw.global_transform = _ostaja_paikka
 		if aw != null and aw.has_method("activate_camera"):
 			aw.activate_camera()
+	if _talk_who == "poliisi" and is_instance_valid(_ratsia):
+		_ratsia.hiljaa = false
 	if _talk_who in ["apteekki_taka", "pomo"]:
 		_taka_hatch(false)
 		Sfx.play("door_close", -4.0)
@@ -12004,7 +12060,7 @@ func _farm_logic(k: Node3D) -> bool:
 			if id == "eu_lomake":  # EU-tukihakemus (#111 idea 2): lomake, kun keskustelu on suljettu
 				_eu_odottaa = true
 				return
-			if id == "lennokki_peli":  # rakkareiden lennokit (kaisua_lennokit.gd): peli, kun keskustelu on suljettu
+			if id == "lennokki_peli":  # utajärvisten lennokit (kaisua_lennokit.gd): peli, kun keskustelu on suljettu
 				_lennokki_odottaa = true
 				return
 			if id == "lennokki_alku":
@@ -12113,7 +12169,7 @@ func _eu_lomake(k: Node3D) -> void:
 	add_child(g)
 
 
-## Rakkareiden lennokkien torjunta Kaisuan lennokkitykillä (kaisua_lennokit.gd, lennokki_game.gd): kävelijä ja pihan isäntä
+## Utajärvisten lennokkien torjunta Kaisuan lennokkitykillä (kaisua_lennokit.gd, lennokki_game.gd): kävelijä ja pihan isäntä
 ## piiloon (pelissä omat hahmot tykin luona), palkkio lennokeittain rehellisenä ansiona, kello +20 min.
 var _lennokki_odottaa := false
 const LennokitVaalassa := preload("res://scripts/lennokit_vaalassa.gd")
@@ -14821,7 +14877,7 @@ func _on_mopo_arrived() -> void:
 	_own_drink_warned = false
 	_mopo_label.visible = false
 	_compass.visible = false
-	# Lauantaina Kajaanin jätkät pelaavat pajatsoa ja haastavat riitaa (kerran päivässä tappelu pihalla).
+	# Lauantaina Utajärviset pelaavat pajatsoa ja haastavat riitaa (kerran päivässä tappelu pihalla).
 	siitari_int.raahe_on = _weekday() == 5 and not ("siitari_tappelu" in _today)
 	siitari_int.tv_hint = _lotto_tv_hint()
 	siitari_int.tervehdys = kellon_mukaan("Iltaa!")
@@ -18096,6 +18152,7 @@ func _ratsia_stop() -> void:
 	mp.speed = 0.0
 	mp.velocity = Vector3.ZERO
 	tilat.first("ratsia", 0.3)
+	_ratsia.hiljaa = true
 	_talk_open("poliisi", null)
 
 
@@ -18549,14 +18606,14 @@ func _start_fight(foe_key: String, source: String, direction: Vector3) -> void:
 	fight.start(beers, foe_key, hp, dmg)
 
 
-## Lauantain pajatsoriita Siitarissa: Kajaanin jätkät eivät anna pelivuoroa. Valikosta pihalle tai antaa olla.
+## Lauantain pajatsoriita Siitarissa: Utajärviset eivät anna pelivuoroa. Valikosta pihalle tai antaa olla.
 func _raahe_quarrel() -> void:
 	siitari_int.raahe_say("Ei oo sun vuoro, äijä. Painu muualle!", 0)
 	siitari_int.raahe_say("Vai haluutko pihalle?", 1)
 	_quarrel_foe = "raahelainen"
 	_quarrel_cause = "pajatso"
 	_quarrel_menu([["tappele", "\"Pihalle siitä, ni katotaan kenen pajatso on!\""],
-		["anna", "Anna pojille pelivuoro"]], "Kajaanin jätkät pajatsolla haastaa riitaa")
+		["anna", "Anna pojille pelivuoro"]], "Utajärviset pajatsolla haastaa riitaa")
 
 
 ## Riita Siitarissa: kuka haastaa (fight.gd vastustaja) ja mistä (pajatso tai jukeboksin biisi).
@@ -18585,7 +18642,7 @@ func _on_taneli_choice(id: String) -> void:
 	_active_walker().controls_enabled = true
 	if _quarrel_cause == "pajatso":
 		siitari_int.raahe_say("Niin sitä pitää. Mene istumaan.", 1)
-		_show_message("Annoit jätkien pelata. Pajatso kilkattaa, ja ne nauraa makealla.", 3.0)
+		_show_message("Annoit utajärvisten pelata. Pajatso kilkattaa, ja ne nauraa makealla.", 3.0)
 		return
 	# Jukeboksiriita: periksi antaessa biisi loppuu.
 	_jukebox_stop()
@@ -18597,7 +18654,7 @@ func _on_taneli_choice(id: String) -> void:
 
 
 ## Jukeboksi (siitari_interior.gd "jukeboksi"): iskelmät (iskelmat.gd), Saapasjalat (tanssibiisit.gd) ja
-## ysärit (kuulokkeiden soittolista, headphones.gd). Lauantaina iskelmä suututtaa Kajaanin jätkät, ja ysäri suututtaa aina hedelmäpelin miehen:
+## ysärit (kuulokkeiden soittolista, headphones.gd). Lauantaina iskelmä suututtaa Utajärviset, ja ysäri suututtaa aina hedelmäpelin miehen:
 ## riita ratkaistaan Street Fighter -tappelulla pihalla (kerran päivässä). Häviäjä maksaa vitosen, voittaja saa kaljan.
 const JUKEBOX_PRICE := 0.5
 var _jukebox_songs := {}  # valikon id -> [polku, nimi, laji]
@@ -18664,7 +18721,7 @@ func _on_jukebox(id: String) -> void:
 		await get_tree().create_timer(1.2).timeout
 		if state == "in_siitari" and not siitari_int.busy:
 			_quarrel_menu([["tappele", "\"Pihalle siitä, ni katotaan kuka valitsee biisit!\""],
-				["anna", "Pysäytä polkka"]], "Kajaanin jätkät suuttui iskelmästä")
+				["anna", "Pysäytä polkka"]], "Utajärviset suuttui iskelmästä")
 	elif sg[2] == "ysari":
 		siitari_int.hedelma_say("Mitä tümpsytystä tää on? Tää on iskelmäilta!", 1)
 		if fought:
@@ -19023,7 +19080,7 @@ func _siitari_fight_end(won: bool, bags_used: int, thrown: int) -> void:
 		maine = clampf(maine + 3.0, 0.0, 100.0)
 		Sfx.play("kaato", -5.0)
 		siitari_int.bartender_say("Tuosta hyvästä talo tarjoaa! Kalja voittajalle.")
-		_show_message(("K.O.! Kajaanin jätkät häipyi pihalta. Baarimikko tarjoaa voittajalle kaljan, ja pajatso on vapaa." if raahe
+		_show_message(("K.O.! Utajärviset häipyi pihalta. Baarimikko tarjoaa voittajalle kaljan, ja pajatso on vapaa." if raahe
 			else "K.O.! Hedelmäpelin mies istui seurueen pöytään nuolemaan haavojaan. Baarimikko tarjoaa voittajalle kaljan."), 4.0)
 	else:
 		var took := minf(5.0, money)
@@ -19034,7 +19091,7 @@ func _siitari_fight_end(won: bool, bags_used: int, thrown: int) -> void:
 		var lost := "%s mk" % _eur(took) if took > 0.0 else "ylpeyden"
 		if raahe:
 			siitari_int.raahe_say("Pajatso on meiän, sanoin mää!", 0)
-			_show_message("Hävisit! Kajaanin jätkät vei %s ja jatkaa pajatsoa." % lost, 3.5)
+			_show_message("Hävisit! Utajärviset vei %s ja jatkaa pajatsoa." % lost, 3.5)
 		else:
 			siitari_int.hedelma_say("Ja nyt soi iskelmä. Kiitos vitosesta!", 1)
 			_show_message("Hävisit! Hedelmäpelin mies vei %s ja jatkaa peliä." % lost, 3.5)
@@ -22686,7 +22743,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"mokki_raja", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"mokki_raja", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -22697,6 +22754,7 @@ func _maybe_screenshot() -> void:
 			# kohtaaminen, löylykisa ja illat (tools/testit/porukka.gd).
 			# Vapaat pihahommat: vapaat_hommat = logiikka V1–V12 (tools/testit/vapaat_hommat.gd), vapaat_kuvat = HUD, reppu,
 			# Santun ehdotus, vihje ja laput kuvina (tools/testit/vapaat_kuvat.gd).
+			# kamera_nakyma = näkeekö seurantakamera pelaajan jokaisessa E-paikassa (V-741, tools/testit/kamera_nakyma.gd).
 			# mokki_raja = kävelyalueen rajan viesti ja kätkökompassi ilman mopon avaimia (V-743).
 			# kajaani_ovet = Kajaanin joka kohteelle pääsee kävellen kadulta (tools/testit/kajaani_ovet.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
@@ -23366,7 +23424,7 @@ func _maybe_screenshot() -> void:
 			_sf.close()
 			get_tree().quit()
 		"mokkisiitaritappelu":
-			# Lauantai Siitarissa: Kajaanin jätkät pajatsolla, riita, Street Fighter -tappelu pihalla ja voittajan kalja.
+			# Lauantai Siitarissa: Utajärviset pajatsolla, riita, Street Fighter -tappelu pihalla ja voittajan kalja.
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			day = 6  # lauantai
 			clock_min = 20.0 * 60.0
@@ -23407,7 +23465,7 @@ func _maybe_screenshot() -> void:
 			_sf.close()
 			get_tree().quit()
 		"siitarijukeboksi":
-			# Jukeboksi lauantaina: _valikko, iskelmä -> Kajaanin jätkien riita (_riita_r) ja tappelu (_tappelu_r),
+			# Jukeboksi lauantaina: _valikko, iskelmä -> Utajärvisten riita (_riita_r) ja tappelu (_tappelu_r),
 			# sitten ysäri -> hedelmäpelin miehen riita (_riita_h), tappelu (_tappelu_h) ja häviö (_jalkeen_h).
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			day = 6
