@@ -68,6 +68,16 @@ var _bubbles: Array[Label3D] = []
 var _bubble_t: Array[float] = [0.0, 0.0, 0.0]
 var _throw_t: Array[float] = [0.0, 0.0]
 var _angry := 0.0
+## Utajärven lehtinen kädessä (lennokit_vaalassa.gd lue_lappu): penkin mummot lukevat, suuttuvat, rypistävät ja heittävät pois.
+const LUKU_S := 5.2
+const RAIVO_S := 3.4
+const LAPPU := Vector2(0.36, 0.252)
+const LAPPU_LINES := [[0.3, 0, "Mikä ihimeen lentoposti tämä on?"], [2.4, 1, "Niska takasin?!"], [4.4, 0, "Ei ikinä!"],
+	[5.6, 2, "Kyllä mää niille niskat näytän!"], [7.4, 1, "Vuonna 1954! Hävetkää!"]]
+var _laput: Array = []  # [solmu, mummo]
+var _luku_t := -1.0  # aika lukemisen alusta, < 0 = ei lue
+var _luku_i := 0
+var _pallot: Array = []  # [solmu, nopeus]
 var _chat_t := 6.0
 var _flying: Array = []  # {node, from, to, t}
 var _ground: Array = []  # {node, age}
@@ -163,7 +173,7 @@ func _kadet_syliin() -> void:
 
 ## Suuttuneena kädet elehtivät ja heittävät (animaatio), muuten ne lepäävät sylissä.
 func _kasien_paino(delta: float) -> void:
-	_syli = move_toward(_syli, 0.0 if _angry > 0.0 else 1.0, delta * 3.0)
+	_syli = move_toward(_syli, 0.0 if _angry > 0.0 or raivoaa() else 1.0, delta * 3.0)
 	for i in SITTERS.size():
 		for lr: String in ["_l", "_r"]:
 			_grans[i].set_ik_weight("arm" + lr, _syli)
@@ -331,6 +341,99 @@ func anger() -> void:
 	_angry = ANGER_TIME
 
 
+## Penkin mummot saavat lehtisen käteen: etupuoli heihin päin, tyhjä kääntöpuoli katsojaan.
+func lue_lappu(kuva: Material) -> void:
+	if _luku_t >= 0.0 or _angry > 0.0:
+		return
+	_luku_t = 0.0
+	_luku_i = 0
+	var tyhja := StandardMaterial3D.new()
+	tyhja.albedo_color = Color(0.9, 0.87, 0.78)
+	tyhja.roughness = 0.95
+	for i in SITTERS.size():
+		var g := _grans[i]
+		var n := Node3D.new()
+		g.add_child(n)
+		var paa: Vector3 = g.bone_position("Head")
+		n.position = paa + Vector3(0, -0.27, -0.36)
+		n.rotation.x = 0.55  # yläreuna poispäin: katse alaviistoon lappuun
+		for e: Array in [[0.0, kuva, 0.0], [PI, tyhja, -0.002]]:
+			var mi := MeshInstance3D.new()
+			var q := QuadMesh.new()
+			q.size = LAPPU
+			mi.mesh = q
+			mi.material_override = e[1]
+			mi.rotation.y = e[0]
+			mi.position.z = e[2]
+			n.add_child(mi)
+		_laput.append([n, i])
+		for lr: String in ["_l", "_r"]:
+			var s := -1.0 if lr == "_l" else 1.0
+			var ranne: Vector3 = n.position + n.basis * Vector3(LAPPU.x * 0.5 * s, -0.05, 0.02) + Vector3(0.012 * s, -0.045, 0.085)
+			g.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, ranne, ranne + Vector3(0.25 * s, -0.4, 0.3))
+			g.set_ik_orient("arm" + lr, Pose.palm_on(Vector3(-0.1 * s, 0.5, -0.86).normalized(), Vector3(-s, 0, 0), lr == "_l"), 1.0)
+		g.set_override("Head", Vector3.RIGHT, -0.28)
+	Sfx.play_at(_grans[0].global_position, "paperi", -2.0)
+
+
+func lukee() -> bool:
+	return _luku_t >= 0.0 and _luku_t < LUKU_S
+
+
+func raivoaa() -> bool:
+	return _luku_t >= LUKU_S
+
+
+func _luku_tick(delta: float) -> void:
+	for i in range(_pallot.size() - 1, -1, -1):
+		var q: Array = _pallot[i]
+		q[1] += Vector3.DOWN * 9.8 * delta
+		(q[0] as Node3D).position += q[1] * delta
+		(q[0] as Node3D).rotate_x(delta * 9.0)
+		if (q[0] as Node3D).position.y < 0.05:
+			(q[0] as Node3D).position.y = 0.05
+			get_tree().create_timer(30.0).timeout.connect((q[0] as Node3D).queue_free)
+			_pallot.remove_at(i)
+	if _luku_t < 0.0:
+		return
+	var ennen := _luku_t
+	_luku_t += delta
+	if _luku_i < LAPPU_LINES.size() and _luku_t >= float(LAPPU_LINES[_luku_i][0]):
+		var r: Array = LAPPU_LINES[_luku_i]
+		_say(r[1], "Mummo: " + str(r[2]))
+		if _luku_i >= 1:
+			for i in 3:
+				_ilme(i, "vihainen", 9.0)
+		_luku_i += 1
+	if lukee():
+		for l: Array in _laput:  # paperi tärisee kiukusta
+			(l[0] as Node3D).rotation.z = sin(_luku_t * 31.0 + l[1]) * 0.03 * smoothstep(2.4, 4.0, _luku_t)
+	elif ennen < LUKU_S:
+		# Rypistetään ja heitetään.
+		for l: Array in _laput:
+			var g := _grans[l[1]]
+			var p: Vector3 = g.transform * (l[0] as Node3D).position
+			(l[0] as Node3D).queue_free()
+			var pallo := B.mesh(self, B.kivi_mesh(l[1], 0.06), p, Color(0.93, 0.9, 0.8))
+			pallo.scale = Vector3.ONE * 0.55
+			_pallot.append([pallo, Vector3(randf_range(-0.6, 0.6), 3.0, 3.4 + l[1] * 0.7)])
+			g.clear_overrides()
+		_laput.clear()
+		Sfx.play_at(global_position, "paperi_taitto", 2.0, 0.8)
+		Sfx.play_at(_grans[1].global_position, "grunt", -4.0, 1.6)
+	if _luku_t > LUKU_S + RAIVO_S:
+		_luku_t = -1.0
+		_kadet_syliin()
+
+
+## Mummon kasvot (ilmeet.gd), jos hahmolla on ne.
+func _ilme(i: int, ilme: String, s: float) -> void:
+	for n in _grans[i].find_children("*", "", true, false):
+		if n.has_method("hetki") and n.has_method("aseta"):
+			n.hetki(ilme, s)
+			return
+
+
 func is_angry() -> bool:
 	return _angry > 0.0
 
@@ -350,6 +453,7 @@ func _process(delta: float) -> void:
 	_update_candies(delta)
 	_update_stars(delta)
 	_update_stander(delta)
+	_luku_tick(delta)
 	if target == null:
 		return
 	_kasien_paino(delta)
@@ -369,6 +473,10 @@ func _process(delta: float) -> void:
 				_throw(i)
 		if _angry <= 0.0:
 			_say(randi() % 3, "Mummo: No niin. Mennään kattomaan Salkkareita.")
+		return
+	if _luku_t >= 0.0:
+		for i in _throw_t.size():
+			_grans[i].play("Sitting_Talking" if raivoaa() else "Sitting_Idle", 0.25)
 		return
 	for i in _throw_t.size():
 		_grans[i].play("Sitting_Idle", 0.3)
