@@ -16442,22 +16442,36 @@ func _start_pa() -> void:
 		mokki_int.say(hommat.line("pa", "tulee"))
 	mokki_int.busy = true
 	mokki_int.walker.controls_enabled = false
+	mokki_int.walker.visible = false
 	_hud.visible = false
+	_hint.text = ""
 	var game := PaGame.new()
+	game.tupa = mokki_int
+	game.drunk = _hand_shake()
+	game.huutelijat = _huutelijat(mokki_int.to_global(mokki_int.SPOTS.pa[0]), true)
+	game.santtu_paikalla = not arki.santtu_poissa()
+	if game.santtu_paikalla:  # Santtu istuu sohvalla katsomassa (pelin oma hahmo)
+		mokki_int._santtu_hide()
 	game.level.connect(func(v: float) -> void:
 		mokki_int.set_pa_level(v)
 		mokki.set_pa_level(v))
-	game.finished.connect(func(won: bool) -> void:
+	game.finished.connect(func() -> void:
+		var won: bool = game.won
 		var v: float = game.out_level
-		game.queue_free()
 		mokki_int.busy = false
+		mokki_int._enter_frame = Engine.get_process_frames()
 		mokki_int.walker.controls_enabled = true
+		mokki_int.walker.visible = true
 		_hud.visible = true
-		mokki_int.set_pa(won, v)
 		mokki.set_pa_level(v if won else 0.0)
+		if game.kesken:  # johdot jäävät tupaan: peli jatkuu siitä, mihin jäi
+			mokki_int.set_pa_level(0.0)
+			if not mokki_int.pa_kytkennat.is_empty():
+				_show_message("Johdot jäivät paikoilleen. Jatka kytkemistä milloin vain.", 3.0)
+			return
+		mokki_int.set_pa(won, v)
 		if not won:
-			if game.strikes > 0:
-				_show_message("PA jäi kytkemättä. Santtu pakkasi kamat. Yritä uudestaan rauhassa.", 3.0)
+			_show_message("PA jäi kytkemättä. %s. Yritä uudestaan rauhassa." % ("Santtu pakkasi kamat" if game.santtu_paikalla else "Sulake paloi"), 3.0)
 			return
 		tilat.first("pa", 0.3)
 		_hommat_complete("pa")
@@ -16465,9 +16479,8 @@ func _start_pa() -> void:
 			tilat.add("moraali", 0.2)
 			tilat.add("stressi", 0.15)
 		mielihyva = clampf(mielihyva + 10.0, 0.0, 100.0)
-		mokki_int.say("Nyt soi! Tää on se Normipäivän tunnari!")
 		_show_message("PA soi! Tunnari pauhaa tuvassa, kunnes PA sammutetaan (E laitteilla).", 3.5))
-	add_child(game)
+	mokki_int.add_child(game)
 
 
 func _pa_off() -> void:
@@ -24190,6 +24203,18 @@ func _maybe_screenshot() -> void:
 			for i in 10:
 				await get_tree().process_frame
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_korjattu.png"))
+			# Tuli kiukaassa illalla (V-839): hehku näkyy vain sisällä ja oviaukosta, ei hirsien eikä terassin raoista.
+			clock_min = 23.5 * 60.0
+			mokki.sauna_fire_on = true
+			mokki.sauna_fuel = 60.0
+			for v: Array in [["hehku_terassi", Vector3(-3.2, 1.7, 3.8), Vector3(0, 0.7, 1.2)], ["hehku_takaa", Vector3(3.8, 1.6, -3.4), Vector3(0, 0.9, 0)],
+					["hehku_sisalla", Vector3(-0.9, 1.6, 1.3), Vector3(0.6, 0.5, -0.8)]]:
+				cam.global_position = mokki._sauna_body.to_global(v[1])
+				cam.look_at(mokki._sauna_body.to_global(v[2]), Vector3.UP)
+				for i in 20:
+					await get_tree().process_frame
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % v[0]))
+			mokki.sauna_fire_on = false
 		"korpikalle":
 			# Korpi-Kalle: osto, kuva pannusta, ratsia karkuun ja kiinni, huikka (lavan rohkeus), myynti lavan pihalla.
 			mokki.ensure_built()
@@ -30955,17 +30980,19 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			print("PA hint=", mokki_int.hint)
 			_on_mokki_acted("pa")
-			var pg: Node = get_children().filter(func(c): return c is PaGame)[0]
-			print("PA virhe tyyppi: ", pg.connect_ports("puh_out", "mix_ch1"), " -> ", pg._sub.text)
+			var pg: Node = mokki_int.get_children().filter(func(c): return c is PaGame)[0]
+			print("PA virhe tyyppi: ", pg.connect_ports("puh_out", "mix_ch1"), " -> ", pg._viesti)
 			for pr in [["puh_out", "mix_ch2"], ["mic_out", "mix_ch1"], ["mix_main_l", "amp_in_a"], ["mix_main_r", "amp_in_b"],
 					["amp_out_a", "spk_l_in"], ["amp_out_b", "spk_r_in"], ["jj_1", "mix_pow"], ["amp_pow", "jj_2"]]:
 				if not pg.connect_ports(pr[0], pr[1]):
-					print("PA kytkentä epäonnistui ", pr, " ", pg._sub.text)
+					print("PA kytkentä epäonnistui ", pr, " ", pg._viesti)
 			print("PA path_ok=", pg.path_ok(), " task=", pg._task.text)
+			if not pg.path_ok():
+				print("TESTI VIKA PA: oikeat johdot eivät kelpaa")
 			pg.amp_sw = true
 			for i in 3:
 				await get_tree().process_frame
-			print("PA pääte ensin: strikes=", pg.strikes, " sub=", pg._sub.text)
+			print("PA pääte ensin: strikes=", pg.strikes, " huuto=", pg._huutelu.nakyy())
 			pg.amp_sw = false
 			await get_tree().process_frame
 			pg.mix_sw = true
@@ -30973,11 +31000,13 @@ func _maybe_screenshot() -> void:
 			pg.amp_sw = true
 			await get_tree().process_frame
 			print("PA oikea järjestys: strikes=", pg.strikes, " task=", pg._task.text)
+			if pg.strikes != 1:
+				print("TESTI VIKA PA: paukahduksia %d, piti olla 1" % pg.strikes)
 			pg.faders.ch1 = 0.8
 			pg.faders.master = 0.8
 			for i in 60:
 				await get_tree().process_frame
-			print("PA kierto fb=%.2f sub=%s" % [pg._fb, pg._sub.text])
+			print("PA kierto fb=%.2f mokat=%d" % [pg._fb, pg.strikes])
 			pg.faders.ch1 = 0.0
 			pg.faders.ch2 = 0.8
 			for i in 10:
@@ -30985,10 +31014,12 @@ func _maybe_screenshot() -> void:
 			print("PA taso=%.2f soi=%s task=%s" % [pg.out_level, mokki_int._pa_players[0].playing, pg._task.text])
 			await snap.call("_pa_board.png")
 			var t0 := Time.get_ticks_msec()
-			while is_instance_valid(pg) and Time.get_ticks_msec() - t0 < 8000:
+			while is_instance_valid(pg) and Time.get_ticks_msec() - t0 < 12000:
 				await get_tree().process_frame
 			print("PA valmis: pa_on=%s strikes? msg=%s soi=%s db=%.1f" % [mokki_int.pa_on, _msg.text,
 				mokki_int._pa_players[0].playing, mokki_int._pa_players[0].volume_db])
+			if not mokki_int.pa_on or not mokki_int._pa_players[0].playing:
+				print("TESTI VIKA PA: peli voitettu, mutta PA ei soi tuvassa")
 			mokki_int.walker.position = Vector3(-2.0, 0, 0.5)
 			for i in 20:
 				await get_tree().process_frame

@@ -293,6 +293,9 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   pyöritetään Keskimmäisen laiturilla Jonia ja Esaa vastaan (laavun porukka, alla).
 - **Santtu puuhastelee:** kannolla kahvikupin kanssa istumisen välillä Santtu kävelee pihan puuhapaikoille ja palaa
   kannolle. Hänen PA-laitteensa tuvassa soittavat musiikkia, ja Korpi-Kalle keittää pontikkaa: hän myy sitä päivän aikana.
+- **Santun PA-laitteet:** johdot kytketään tuvassa käsin: Walkman mikserin kanavaan 2, MAIN L ja R päätteeseen, pääte
+  kaiuttimiin ja virrat jatkojohtoon. Mikseri päälle ensin, pääte viimeisenä, ja taso liu'uilla vihreälle. Paukahdus, mikin
+  kierto ja särö vievät hermoja, ja kolmannesta Santtu ottaa kamat pois. Kesken jääneet johdot odottavat tuvassa.
 - **Korpi-Kallen kantokeikka (#162):** kerran päivässä Kalle maksaa käteen (harmaa raha, 5 mk ja +2 mk joka keikalta, enintään
   15 mk), kun kannat serkun tienvarteen jättämät kaksi sokerisäkkiä ja tynnyrin Uutelanperäntien varresta pannulle olalla yksi
   kerrallaan (tutkassa Ta ja Pa; kuorman kanssa ei mennä mökkiin). Pysy Santun näkyvistä ja pese pannun savu järvessä tai löylyissä: jos Santtu näkee kuorman
