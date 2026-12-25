@@ -101,6 +101,8 @@
   kuvien mukaan: Wikipedian Laskumies_1_AB.JPG (käyttäjä AB 2022, sitaattikuva, veistos © Tauno Seppänen) ja
   Rantarosvo_1990.jpg sekä artikkeli Rantarosvo (CC BY-SA 4.0), vaunut.org:n Tk3 1112 -kuvat 2000–2020 (Teemu Vehkaoja,
   Toni Aitta, Olavi Huotari, Ari-Pekka Lanne, Seppo Rahja). Kuvia ei ole repossa, vain niistä tehdyt mallit.
+- Retkikohteiden mallit (`scripts/retki_esineet.gd`): Pyhäkosken voimalaitoksen muoto finnisharchitecture.fi-sivun kuvasta ja
+  Talvisodan monumentin tiedot (kivien ja kellojen määrä, tekijä) Ylen ja Raatteen Portin sivuilta. Kuvia ei ole repossa.
 - Vaala–Jaalanka-rallin kartta (`assets/ralli/`): © OpenStreetMap-tekijät (ODbL); korkeudet, maastotietokanta ja laserkeilaus 2022
   Maanmittauslaitos (CC BY 4.0, lehdet `tools/kartta/LUEMINUT.md`:ssä, Kapsin peilistä); puulajit Luonnonvarakeskus, monilähteinen VMI
   2023 (CC BY 4.0). Ravintola Ihmeen malli on tehty itse; esikuvana ravintolan oman sivun kesäkuva (ei käytetty pelissä).
@@ -191,7 +193,8 @@ Riistaeläimet (`riista.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commons
 Auton malli (`vehicles.gd horizon`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 "1983 Talbot Horizon GLS 1.4 Front" ja "Rear", "Talbot Horizon Lahti" ja "Lahti3" sekä "Talbot Horizon profile
 Chamartin" (luokka Category:Talbot Horizon). Talbot ja Horizon ovat valmistajan nimiä: pelissä ne näkyvät vain auton
-takaluukun teksteinä. Pihan aineisto: Maanmittauslaitoksen maastotietokanta, laserkeilaus 2011 ja 2022, ortokuva 2010
+takaluukun teksteinä. Moottoritila (`horizon_moottori.gd`) on mallinnettu itse kuvista, joita ei ole pelissä (lähteet:
+[minipelien-grafiikka.md](minipelien-grafiikka.md#talbot-horizonin-korjaus-2026-12-25)); akkujen merkki on keksitty. Pihan aineisto: Maanmittauslaitoksen maastotietokanta, laserkeilaus 2011 ja 2022, ortokuva 2010
 sekä peruskartta 1980 ja maastokartta 1996 (CC BY 4.0) ja OpenStreetMap (ODbL), ks. `tools/kartta/LUEMINUT.md`.
 
 ## Ketjujen ja yritysten merkit (`scripts/ketjumerkit.gd`, `kyltit.gd kk_market`)

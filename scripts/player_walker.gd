@@ -6,12 +6,24 @@ const B := preload("res://scripts/build.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Alusta := preload("res://scripts/alusta.gd")
+const Pose := preload("res://scripts/pose.gd")
 
 const SPEED := 4.5
 const CAM_OFFSET := Vector3(0, 10, 5.5)
 
+signal nousi  # nousi istumasta (istu)
+
 var controls_enabled := false
+var kamera := CAM_OFFSET  # kameran paikka pelaajasta; retkipaikoissa matalampi (retki_maasto.gd kamera)
+var katse := 0.8  # kohta, johon kamera katsoo: korkeus pelaajan jaloista
 var liike := ""  # paikallaan tehtävä liike ohjauksen ollessa poissa (tanssi); tyhjä = seisoo
+var istuu := false  # istuu kalusteessa (istu); liike tai E nostaa
+var _istu_t := 0.0
+var _istu_alku: Array = []  # [kävelijän kiertymä, hahmon asento] ennen istumista
+var _istu_kam: Array = []  # [paikka, katse] vanhemman avaruudessa: kamera laskeutuu lähelle istumisen ajaksi
+var _kam_w := 0.0
+var _istu_tarkka := Callable()  # asennon tarkennus, kun istuma-animaatio on ollut ruudulla (verkko paistuu)
+var _istu_ruutu := 0
 
 var _body: Node3D
 var _cam: Camera3D
@@ -53,6 +65,52 @@ func activate_camera() -> void:
 func _process(delta: float) -> void:
 	if _bag.visible:
 		Looks.hang_bag(_body, _bag, delta)
+	if istuu:
+		_istu_t += delta
+		if Engine.get_process_frames() >= _istu_ruutu and _istu_tarkka.is_valid():
+			_istu_tarkka.call(_body)
+			_istu_tarkka = Callable()
+		if _istu_t > 0.8 and (Input.get_vector("left", "right", "forward", "back").length() > 0.4 or Input.is_action_just_pressed("interact")):
+			nouse()
+
+
+## Istuutuu kalusteeseen (V-755): istuin = istuimen pinta ja etu = kasvojen suunta huoneen avaruudessa. Kävelijä itse
+## jää paikalleen, hahmo siirtyy istuimelle. tarkka(hahmo) sovittaa asennon kalusteeseen muutaman ruudun päästä (esim.
+## Pose.sit); ilman sitä pakarat pintaan ja kädet reisille. kamera = [paikka, katse] huoneen avaruudessa tai tyhjä
+## (yläkamera jää). Nousu: nouse(), pelaajan liike tai E.
+func istu(istuin: Vector3, etu: Vector3, kamera := [], tarkka := Callable()) -> void:
+	if istuu:
+		return
+	istuu = true
+	controls_enabled = false
+	velocity = Vector3.ZERO
+	_istu_t = 0.0
+	_istu_alku = [rotation.y, _body.transform]
+	_istu_kam = kamera
+	rotation.y = 0.0
+	_body.play("Sitting_Idle", 0.0)
+	var pinta := istuin - position
+	Pose.seat(_body, etu, pinta)
+	Pose.feet_to_floor(_body, -position.y, etu)
+	_istu_ruutu = Engine.get_process_frames() + 4
+	_istu_tarkka = tarkka if tarkka.is_valid() else func(ch: Node3D) -> void:
+		Pose.pakarat_pintaan(ch, self, pinta.y)
+		Pose.feet_to_floor(ch, -position.y, etu)
+		Pose.hands_on_thighs(ch, self)
+
+
+func nouse() -> void:
+	if not istuu:
+		return
+	istuu = false
+	_istu_tarkka = Callable()
+	_body.clear_ik()
+	_body.clear_overrides()
+	_body.transform = _istu_alku[1]
+	rotation.y = _istu_alku[0]
+	_body.play("Idle", 0.25)
+	controls_enabled = true
+	nousi.emit()
 
 
 func set_carrying(carrying: bool) -> void:
@@ -84,6 +142,10 @@ func _keep_in_bounds() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_kam_w = move_toward(_kam_w, 1.0 if istuu and not _istu_kam.is_empty() else 0.0, delta * 1.1)
+	if istuu:
+		_update_camera()
+		return
 	var v := Vector2.ZERO
 	if controls_enabled:
 		v = Input.get_vector("left", "right", "forward", "back")
@@ -113,5 +175,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_camera() -> void:
-	_cam.global_position = global_position + CAM_OFFSET
-	_cam.look_at(global_position + Vector3.UP * 0.8, Vector3.UP)
+	var p := global_position + kamera
+	var k := global_position + Vector3.UP * katse
+	if _kam_w > 0.0:
+		var w := smoothstep(0.0, 1.0, _kam_w)
+		var huone := get_parent() as Node3D
+		p = p.lerp(huone.to_global(_istu_kam[0]), w)
+		k = k.lerp(huone.to_global(_istu_kam[1]), w)
+	_cam.global_position = p
+	_cam.look_at(k, Vector3.UP)

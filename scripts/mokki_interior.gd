@@ -123,6 +123,10 @@ var _bubble_t := 0.0
 var _chat_t := 5.0
 var _takka_fire: Node3D
 var _tv_screen: MeshInstance3D
+var _tv_valo: OmniLight3D
+const TvKuva := preload("res://scripts/tv_kuva.gd")
+const TV_RUUTU := Vector4(0, 0.294, 0.256, 0.202)  # mokkikoti.gd tv_ruutu: keskikohta ja puolikkaat
+const TV_ISTUIN := Vector3(-3.5, 0.54, 3.12)  # vuodesohvan reuna telkkaria vastapäätä (mm_radio_game.gd SEAT: sama korkeus ja z)
 ## PA: päällä (onnistunut kytkentä), minipeli käynnissä (busy), kaiuttimien soittimet ja päällä näkyvät osat.
 var pa_on := false
 var busy := false
@@ -260,6 +264,8 @@ func enter(door := "ovi") -> void:
 func leave() -> void:
 	active = false
 	portal_extras.visible = true
+	_katto_lahelta = false
+	walker.nouse()
 	walker.visible = false
 	walker.controls_enabled = false
 	_santtu_hide()
@@ -277,6 +283,7 @@ const PORTAL_REFS := {"etu": Vector3(-3.3, 0, BACK), "pesu": Vector3(2.0, 0, BAC
 	"lovi": Vector3(-6.3, 0, -1.8)}
 ## Ulkoa katsottaessa näkyvä katto ja täyskorkeat seinät (sisällä piilossa, ks. enter/leave).
 var portal_extras: Node3D
+var _katto_lahelta := false
 
 
 func _build_portal_view() -> void:
@@ -540,6 +547,22 @@ func say(text: String, come := true) -> void:
 		_santtu.play("Idle_Talking", 0.3)
 
 
+## Telkkari päälle, ja pelaaja istuu sohvalle katsomaan (V-755). Kamera istujan takaa viistosti: ruutu ja katsoja kuvassa.
+## Noustessa telkkari sammuu.
+func katso_tv() -> void:
+	_tv_screen.material_override = TvKuva.materiaali(TvKuva.laji_ajasta(float(get_tree().current_scene.get("clock_min")) if get_tree().current_scene.get("clock_min") != null else 1080.0), TV_RUUTU)
+	_tv_screen.visible = true
+	_tv_valo.visible = true
+	if not walker.nousi.is_connected(_tv_kiinni):
+		walker.nousi.connect(_tv_kiinni)
+	walker.istu(TV_ISTUIN, Vector3(0, 0, -1), [Vector3(-2.35, 1.75, 3.35), Vector3(-3.75, 0.85, 0.2)])
+
+
+func _tv_kiinni() -> void:
+	_tv_screen.visible = false
+	_tv_valo.visible = false
+
+
 func _process(delta: float) -> void:
 	_bubble_t -= delta
 	if _bubble_t <= 0.0 and _bubble.text != "":
@@ -548,8 +571,15 @@ func _process(delta: float) -> void:
 			_santtu.play("Idle", 0.3)
 	_santtu_tick(delta)
 	if _tv_screen != null and _tv_screen.visible:
-		(_tv_screen.material_override as StandardMaterial3D).albedo_color = Color(0.3, 0.45, 0.8).lightened(
-			0.3 * sin(Time.get_ticks_msec() / 180.0))
+		_tv_valo.light_energy = TvKuva.hehku(Time.get_ticks_msec() / 1000.0)
+	if active and portal_extras != null:  # katto näkyviin, kun istujan lähikamera on laskeutunut huoneeseen (V-755)
+		var kam := get_viewport().get_camera_3d()
+		if walker.istuu and kam != null and to_local(kam.global_position).y < WALL_H - 0.05:
+			portal_extras.visible = true
+			_katto_lahelta = true
+		elif _katto_lahelta:
+			portal_extras.visible = false
+			_katto_lahelta = false
 	if active and not pa.is_empty():
 		_pa_elo(delta)
 	if wine_stage == "kay":
@@ -623,7 +653,7 @@ func _process(delta: float) -> void:
 			Sfx.play("tulitikku", -2.0)
 			acted.emit("takka")
 		"tv":
-			_tv_screen.visible = true
+			katso_tv()
 			acted.emit("tv")
 		"kahvi":
 			# Kuppi viedään Santulle kannolle (prologi, kahvihomma): Santtu ei tule sisälle tarjoamaan (main.gd puhuu).
@@ -1172,7 +1202,8 @@ func _build_sofas() -> void:
 	var tyyny := K.kangas(Color(0.85, 0.55, 0.2), 4, Color(0.95, 0.85, 0.6), Color(0.55, 0.25, 0.12), 0.12)
 	for t: Array in [[Vector3(-4.25, 0.72, 3.36), 12.0], [Vector3(-2.72, 0.72, 3.36), -10.0], [Vector3(-2.05, 0.72, 3.36), 8.0]]:
 		_osa(S.pehmuste(Vector3(0.42, 0.38, 0.13), 0.06, 0.012), t[0], tyyny, Vector3(18, t[1], 0)).set_meta("pehmea", true)
-	var viltti := _aseta(Koti.viltti(K.kangas(Color(0.75, 0.15, 0.12), 2, Color(0.95, 0.94, 0.9), Color.BLACK, 0.08)), Vector3(-3.5, 0.54, 3.05), Vector3(0, 0, -1))
+	# Viltti sohvan päässä: keskellä istutaan (katso_tv).
+	var viltti := _aseta(Koti.viltti(K.kangas(Color(0.75, 0.15, 0.12), 2, Color(0.95, 0.94, 0.9), Color.BLACK, 0.08)), Vector3(-4.2, 0.54, 3.05), Vector3(0, 0, -1))
 	viltti.rotation.y += deg_to_rad(6.0)
 	var nt := Vector3(-6.3, 0, HALF.y - 0.6)
 	_col(Vector3(0.7, 0.5, 0.7), nt + Vector3(0, 0.25, 0))
@@ -1214,6 +1245,12 @@ func _build_oven_tv() -> void:
 	tv.scale = Vector3(1.13, 1.13, 0.93)
 	_tv_screen = Koti.tv_ruutu(tv)
 	_tv_screen.visible = false
+	_tv_valo = OmniLight3D.new()
+	_tv_valo.light_color = Color(0.62, 0.75, 1.0)
+	_tv_valo.omni_range = 3.6
+	_tv_valo.position = Vector3(tvx, 0.9, tz + 0.7)
+	_tv_valo.visible = false
+	add_child(_tv_valo)
 	var ty := 0.5 + 0.53 * 1.13  # TV:n päällinen: pitsiliina ja huoneantenni
 	_osa(B.boxm(Vector3(0.44, 0.003, 0.105)), Vector3(tvx, ty + 0.003, tz + 0.143), K.pitsi(Color(0.97, 0.96, 0.9), 0.035))
 	_osa(B.cyl(0.03, 0.055, 0.035, 18), Vector3(tvx + 0.05, ty + 0.021, tz + 0.143), Koti.vari(Color(0.1, 0.1, 0.1), 0.4))

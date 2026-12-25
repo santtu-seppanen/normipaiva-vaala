@@ -478,8 +478,10 @@ maalaamaton ei kelpaa valmiiksi, viisi näkymää kuvina), tallennus ja lataus (
 liikenteessä (yksi Horizon, maalikuva korissa, ajaa vähintään 20 m / 10 s) ja uusintamaalauksen keskeytys.
 `--scene=amikset_kajaani`: sama auto Kajaanin katuverkossa. Erilliset kuvaukset: `tools/testit/aja.sh tscn
 tools/testit/horizon_kuvat.tscn` (malli: mitat 1,68 × 1,41 × 3,96 m, akseliväli 2,52 m, romu konepelti auki ja
-maalikuvan merkit oikeilla pinnoilla) ja `tools/testit/horizon_korjaus_kuvat.tscn` (korjausminipelin vaiheet, virheet
-ja keskeytys). Maalipinta: `horizon_maali.gd` (atlas 781 × 602, heijastus korin pintaan normaalin mukaan: kyljet
+maalikuvan merkit oikeilla pinnoilla) ja `tools/testit/horizon_korjaus_kuvat.tscn` (moottoritila ja korjauspeli ilman koko
+maailmaa: `--osa=malli` osat pelin asemilta, `peli` botti pelaa läpi ja käden ero esineestä mitataan, `viat` väärät järjestykset,
+kolmas moka, löysä ja kireä hihna, keskeytys ja jatko, `porukka` amisten läpimenot ja Jipen lamppuote, `hae --ote=<nimi>` otteiden haku
+nivelrajoissa). Maalipinta: `horizon_maali.gd` (atlas 781 × 602, heijastus korin pintaan normaalin mukaan: kyljet
 sivulta, katto ja konepelti ylhäältä, keula ja perä päistä; alfa = kiilto).
 
 `--scene=turnajaiset` (Neittävä), `turnajaiset_vaala`, `turnajaiset_kajaani` (`rikos/turnajaiset.gd testi`, #105): vaikeuden
@@ -866,6 +868,12 @@ pedon varoitukseen (V-758, V-764).
 `--scene=paikkaviestit` (`tools/testit/paikkaviestit.gd`): mökin viestit eivät tule Kajaanissa, matka Siitariin on oikein myös
 kaukana tiestä, HUD vaihtuu heti jalan kuljettaessa, juoksija ehtii pysähtyä suden ja karhun varoituksesta, savustimeen saa
 riistaa, vaikka korissa on sieniä, ja MM-finaalin jälkeen lopetus ei ole kesken lähtö (V-753, V-763).
+
+`--scene=teot` (`tools/testit/teot.gd`, V-755): teot, jotka ennen vain kerrottiin tekstinä. Osat ympäristömuuttujalla
+`TEOT=palju,tuvantv,talontv,laavu,heitto,kantapoyta` (oletus kaikki): paljun vesi, levät, harjaus molemmin käsin (ranteiden etäisyys varresta,
+varsi reunan yli) ja istuminen vedessä, telkkarin katselu mökillä ja kodeissa, telkkarin heitto hotellin ikkunasta (ranteiden etäisyys telkkarista),
+istuminen laavulla ja Kympin paikan kantapöydässä. Läpimenot `Asento.solids`, kuvat `<osa>_<vaihe>`. Pelaajan istuttaminen huoneessa:
+`player_walker.gd istu(istuin, etu, [kameran paikka, katse])` ja `nouse()`; lähikameran huoneisiin tulee yksipuolinen katto (`sisustus.gd katto`).
 
 `--scene=pidatys` (`tools/testit/pidatys.gd`, n. 2 min): pidätys torilla, mopon selässä ja kämpässä (konstaapeli, kädet ylhäällä, läpimenot),
 Santun puhelu syyn mukaan, aamu poliisiaseman pihasta ja kolarin kuva Neittävällä (V-760).

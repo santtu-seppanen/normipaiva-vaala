@@ -123,6 +123,10 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   2 km pohjoiseen Salmisten ja Ranta-Rosvon ohi Keskimmäisen laavulle). Jalan mökillä kävelyalue on 210 m mökin ympärillä (Kaisuantie,
   piha, Likanen ja metsä) sekä Kaisuan tila ja Neittävän kylätie: Neittäväntie (asfaltti) kulkee poikittain Kaisuantien
   päässä 300 m Kaisuan takana, ja siitä lähtee Mökkiperäntie; kauemmas mennään mopolla. Maisema jatkuu horisonttiin.
+- **Palju** (`palju.gd`): likainen vesi on vihreää, ja tyhjässä altaassa näkyvät levät ja lehdet, jotka pelaaja harjaa pois pitkävartisella
+  allasharjalla. Kun kamiina on lämmittänyt veden, pelaaja istuu paljussa oikeasti (`cutscene.gd palju_lepo`). Samoin istuminen näkyy
+  telkkarin ääressä mökillä ja kodeissa (`tv_kuva.gd`: ohjelma kellonajan mukaan), laavulla ja Kympin paikan kantapöydässä, ja Dingon telkkari
+  heitetään ikkunasta kaksin (`telkkarin_heitto.gd`).
 - **Pihan nuotio** (`mokki.gd _build_nuotio`, `main.gd _nuotio_logic`): paljun edessä kaivonrengasnuotio, jota Santun ja vieraan
   kannot katsovat: betoninen kaivonrengas (0,98 m leveä, 0,38 m korkea; nokinen, lohkeillut ja halkeillut reuna), ympärillä
   harmaa sorakehä, kyljessä kääntöritilä puukahvalla ja sisällä tuhkaa ja hiiliä (`kaivonrengas.gd`,
@@ -2240,6 +2244,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   paluumatka on jo maksettu ja kello siirtyy matkan keston verran sekä menossa että tullessa. Yöllä sammutaan kuten muuallakin
   (herätys mökillä). Uusi kohde = yksi rivi rekisteriin ja yksi tiedosto; Vaalan aseman matkavalikko (`lahto: "vaala_asema"`)
   generoidaan samasta rekisteristä, kun ensimmäinen Vaalan kohde tulee.
+  Ulkokohteiden maasto tehdään yhteisellä `scripts/retki_maasto.gd`:llä (kumpuileva maa polkuineen ja laikkuineen, vesi rantoineen ja
+  saarineen, metsä, aluskasvit, kivet ja taivaanranta) ja esineet `scripts/retki_esineet.gd`:llä (hirsi- ja rimaseinät, kioski, teltta,
+  asuntovaunu, muurit, kalliot, ruovikko, taksi). Maasto jatkuu joka suunnassa näkymän reunaan; alueen raja on metsä, vesi tai kallio.
 - **Matkaopas (B):** taksikuskilta saa kerran pehmeäkantisen taskuoppaan (taksivalikon valinta "Onko sulla mitään esitettä näistä
   retkipaikoista?"; tallentuu ensikertana `matkaopas`, näkyy repussa). Opas on aukeama (`scripts/matkaopas.gd`): kansilehti ja
   sisällys (käydyt rastitettu, klikkaus vie sivulle), sitten sivu jokaisesta rekisterin kohteesta. Nimi, lähtöpaikka, kesto ja
@@ -2289,6 +2296,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Kentällä E käynnistää minipelin `rantapallo_game.gd`: sivukuvan rantajalkapallo (A/D liike, W hyppy, Väli potku), kone vastustajana, ensin kolmeen maaliin; pallo pomppii hiekasta ja rimasta, maalit verkolla.
   Juhannusaattona (perjantai, `_juhannus()`) voitto on turnausvoitto: mielihyvä +6 ja maine +1 kerran (`kalajoki_legenda.gd`), ja kentälle ilmestyvät koivut ja siimalippu. Muina päivinä saa harjoitella ilman palkkiota. Turnauksen koko ja tiedot "sanotaan"-muodossa, tarkistettava. Testi `--scene=kalajoki`.
 - **Retki: Raatteen Portti, Suomussalmi (#250 P20, tarkistettava):** taksilla itään (valinta "Raatteen Portille", 30 mk, 100 min, `retki_raate.gd`). Kunnioittava tarinaetappi talvisodan muistopaikalle: ei minipeliä eikä vitsejä. Kivipylväsportti Raatteentien päällä, muistokivi soihtuineen ja vanha vierailija puhekuplineen (kyltit fontti 60-72).
+  Portin takana aukeaa Talvisodan monumentti (Erkki Pullinen, 2003): noin 17 000 kiven kenttä kolmella hehtaarilla ja sen keskellä Avara syli, jossa on 105 vaskikelloa, yksi jokaista sodan päivää kohti. Kivet ovat pelissä pienempi otos, ja Avaran sylin muoto on tyylitelty, ei mitattu.
   Kolme kohtaa (vierailija/tie, portti, muistokivi), kaikki "sanotaan"-muodossa; aukioloa tai museota ei esitetä varmana. Kun kaikki on käyty: mielihyvä +3 ja maine +1 kerran (`raate_legenda.gd`). Näkyy päiväkirjassa ensimmäisen kohdan jälkeen. Testi `--scene=raate`.
 - **Valentin Vaala -elokuvapäivät (#250 P14, ohjelma ja päivät tarkistettava):** Vaalan Veturitalli (punatiilinen vaja OSM:n "Vanhan veturitallin" paikalla Siitarin pohjoispuolella radan lähellä, etuseinä lähimmälle tielle päin, kyltti "VAALAN VETURITALLI") on auki esityksiin kolmena viimeisenä päivänä 28 päivän jaksossa (päivät 26-28) klo 13-17; muulloin ovella kerrotaan syy. Ovella banderolli. E ovella: mykkäelokuvan tyylinen sepiaesitys (ohjelma yleinen, ei väitettyjä elokuvanimiä) ja 78-levyn iskelmä (`iskelmat.gd`); kello +40 min, stressi -0,1, mielihyvä +4. Esc poistuu kesken. Näytöksessä 2 ensimmäinen esitys antaa sankarille idean uudesta pelistä (levyke "NORMIPÄIVÄ v0.1", luku 4). Hotelli Siitarin ulko-ovi on samassa päädyssä kuin baarin ulko-ovi (ulkona +ax, sisänäkymässä +X, z 3,4; hotellin sisätilat peilattu `siitari_interior.gd _hp`). Tiedostot `vaala.gd _build_veturitalli`, `vaala_esitys.gd`. Testi `--scene=valentinvaala`.
 
@@ -2375,11 +2383,17 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
 0. **Akku** (luku 4, #169): ennen korjausta Masa kertoo, että uusi akku pitää ensin saada. Pertzan "löytynyt" akku maksaa
    22 mk eikä kysellä mistä (kyljessä raaputettu tarra "SAHAN TYÖMAA"; harmaa: kuumuus +5, lippu `akku_loytynyt`), uusi
    K-Marketista 45 mk (rehellinen, lippu `akku_ostettu`). Korjaus aukeaa vasta valinnan jälkeen.
-1. **Korjaus** (puhu Masalle tai Pertzalle): moottoritilan lähikuva (`horizon_korjaus_game.gd`), kolme vaihetta hiirellä.
-   Akku: kengät irti miinus ensin, vanha akku pois, uusi tilalle, plus ensin kiinni. Tulpanjohdot: jakajan navoista
-   sylintereihin sytytysjärjestyksessä 1-3-4-2. Kiilahihna: kiristä ja päästä irti, kun mittarin osoitin on vihreällä.
-   Kolmas virhe aloittaa vaiheen alusta. Keskeytys (F tai Esc) säilyttää valmiit vaiheet. Lopuksi kone käy, maine +1,
-   ja amikset hiovat korin ja vetävät pohjamaalin.
+1. **Korjaus** (puhu Masalle tai Pertzalle): 3D-peli pelaajan silmin pihalla seisovan romun konepellin alla
+   (`horizon_korjaus_game.gd`), kolme vaihetta. Tähtää hiirellä, tartu E:llä tai vasemmalla napilla ja pidä pohjassa.
+   **Akku:** kengät auki räikällä miinus ensin, vanha akku maahan, hapettuneet kengät puhtaaksi teräsharjalla, uusi akku
+   laatikon päältä telineeseen ja kengät kiinni plus ensin; väärä järjestys kipinöi. **Tulpanjohdot:** neljä irrallista
+   johtoa jakajan navoista tulppiin sytytysjärjestyksessä 1-3-4-2 (navat myötäpäivään merkitystä ykkösestä); Q tai oikea
+   nappi näyttää jakajan kannen läheltä ja laskee kädessä olevan johdon, väärällä tulpalla kone yskii. **Laturin hihna:**
+   väännä laturia kangella ulospäin vetämällä hiirtä, ja kiristyspultti menee kiinni, kun kireys on vihreällä; liian
+   kireästä tulee moka, liian löysä vain luistaa. Kolmas moka aloittaa vaiheen alusta. Keskeytys (F tai Esc) säilyttää
+   valmiit vaiheet, ja ne näkyvät autossa myös pelin ulkopuolella (uusi akku, johdot paikoillaan). Amikset seisovat auton
+   ympärillä ja huutelevat neuvoja, ja Jipe näyttää hallilamppua. Lopuksi Make starttaa ja kone käy, maine +1, ja amikset
+   hiovat korin ja vetävät pohjamaalin.
 2. **Maalaus** (`horizon_maalaus_game.gd`): pelaaja maalaa auton pihalla vapaalla kädellä. Hiiri osoittaa auton pintaa
    ja maali tulee kursorin alle; näkymiä on viisi (vasen kylki, keula, katto ja konepelti, oikea kylki, perä; A/D tai
    nuolinapit), värejä yhdeksän (klikkaa purkkia tai rulla) ja suuttimia kolme (tussi, spray, maaliruisku; W/S).

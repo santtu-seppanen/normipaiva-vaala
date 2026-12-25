@@ -147,7 +147,7 @@ func ensure_built() -> void:
 		"kympin_paikka":
 			spots["telkkari"] = [Vector3(3.6, 0, -1.6), "[E] Katso ravit telkkarista"]
 			spots["pajatso"] = [Vector3(HALF.x - 1.1, 0, -0.4), "[E] Pelaa pajatsoa"]
-			spots["porukka"] = [Vector3(-2.8, 0, 1.0), "[E] Istu kantapöytään juttelemaan"]
+			spots["porukka"] = [Vector3(-2.2, 0, 3.2), "[E] Istu kantapöytään juttelemaan"]
 		"titty_twister":
 			spots["lava"] = [Vector3(STAGE.end.x + 0.7, 0, POLE.z), "[E] Amatööri-ilta: nouse lavalle (tankotanssi)"]
 			spots["porukka"] = [Vector3(0.6, 0, 2.6), "[E] Juttele pöydän kanssa"]
@@ -207,6 +207,7 @@ func leave() -> void:
 	if kuristus != null and kuristus.halytys:
 		kuristus.nollaa(true)
 	if walker != null:
+		walker.nouse()
 		walker.controls_enabled = false
 
 
@@ -245,6 +246,13 @@ func _process(delta: float) -> void:
 			if not _dancers.has(who):
 				who.play("Sitting_Idle" if who.has_meta("sitting") else "Idle", 0.3)
 	_animate(delta)
+	if active and not busy and walker.istuu:  # kantapöydässä: porukka juttelee vuorotellen
+		hint = "[E] Nouse ylös"
+		_chat_t -= delta
+		if _chat_t <= 0.0:
+			_chat_t = 5.0
+			say(_seated.pick_random(), PORUKKA_LINES[kind].pick_random(), 4.0)
+		return
 	if not active or busy or not walker.controls_enabled:
 		hint = ""
 		return
@@ -274,6 +282,8 @@ func _process(delta: float) -> void:
 		"porukka":
 			if not _seated.is_empty():
 				say(_seated.pick_random(), PORUKKA_LINES[kind].pick_random(), 4.0)
+			if _oma_tuoli != null:
+				_istu_poytaan()
 		"jukeboksi":
 			Sfx.play("coin", -6.0)
 			musiikki.seuraava()
@@ -286,6 +296,19 @@ func _process(delta: float) -> void:
 			say(_seated[0] if not _seated.is_empty() else bartender, "Hiljaa, nyt lähetään!", 3.0)
 		_:
 			acted.emit(best)
+
+
+var _oma_tuoli: Node3D  # Kympin paikan kantapöydän vapaa tuoli
+
+
+## Pelaaja istuu kantapöydän vapaalle tuolille (V-755: ennen vihje lupasi istua, mutta pelaaja jäi seisomaan).
+func _istu_poytaan() -> void:
+	var tuoli := _oma_tuoli
+	if not walker.nousi.is_connected(block_interact):
+		walker.nousi.connect(block_interact)
+	_chat_t = 5.0
+	walker.istu(tuoli.position + Vector3(0, SEAT_Y, 0), Vector3(0, 0, -1), [Vector3(-0.75, 2.05, 3.6), Vector3(-2.75, 0.95, 1.75)],
+		func(ch: Node3D) -> void: Pose.sit(ch, tuoli, Pose.SUORA))
 
 
 ## Valot ja tanssilattia: loisteputken välke Dominossa, värivalot ja peilipallo Marilynissa.
@@ -353,6 +376,7 @@ func _build_room() -> void:
 		aukot["oikea"] = KYMPPI_IKKUNAT.map(_ikkuna_aukko) + aukot["oikea"]
 		aukot["taka"] = [[SISA.x + 6.4 - 0.425, SISA.x + 6.4 + 0.425, 0.0, 2.05]]
 	S.huone(self, SISA, wh, lattia, seina, aukot, lista)
+	S.katto(self, SISA, Vector3(0, wh, 0), Color(0.3, 0.27, 0.24) if kind != "domino" else Color(0.62, 0.61, 0.58))
 	if kind != "domino":  # kattolista
 		for q: Array in [[Vector2(-SISA.x, -SISA.y), Vector2(SISA.x, -SISA.y)], [Vector2(SISA.x, -SISA.y), Vector2(SISA.x, SISA.y)],
 				[Vector2(-SISA.x, SISA.y), Vector2(-SISA.x, -SISA.y)]]:
@@ -897,6 +921,7 @@ func _build_kympin() -> void:
 	_table_set(Vector3(1.0, 0, 1.6), [Vector3(-1, 0, 0), Vector3(1, 0, 0)], pc, tc)
 	_table_set(Vector3(3.6, 0, 0.2), [Vector3(0, 0, -1)], pc, tc)
 	set_meta("seats", seats)
+	_oma_tuoli = _chair(Vector3(-2.8, 0, 1.8 + 0.86), tc, Vector3(0, 0, -1), Vector3(-2.8, 0, 1.8))  # pelaajan paikka kantapöydässä
 	for l in [Vector3(-3.0, 2.6, 0.5), Vector3(2.0, 2.6, 0.5), Vector3(0, 2.6, -2.6)]:
 		_light(l, Color(1.0, 0.88, 0.65), 0.95, 7.0)
 
