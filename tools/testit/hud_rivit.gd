@@ -94,7 +94,8 @@ func run() -> void:
 	main.set_process(true)
 	# 5. PA-peli.
 	var pg = preload("res://scripts/pa_game.gd").new()
-	main.add_child(pg)
+	pg.tupa = main.mokki_int
+	main.mokki_int.add_child(pg)
 	for i in 10:
 		await get_tree().process_frame
 	var f: Font = pg._task.get_theme_font("font")

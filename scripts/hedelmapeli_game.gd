@@ -175,6 +175,8 @@ func _play() -> void:
 	Sfx.play("coin", -10.0, 1.3)
 	Sfx.play("rattle", -14.0, 1.2)
 	_phase = "spin"
+	if _tip.text.begins_with("Kaksi samaa"):
+		_tip.text = ""  # neuvo koski edellistä pyöräytystä
 	_card = 0
 	_spin_t = 0.0
 	_msg = ""

@@ -1359,7 +1359,8 @@ func on_event(ev: String, data: Dictionary) -> void:
 	var mallit: Array = [race._my_model, race._opp_model]
 	_otto["race"] = null
 	if not data.won:
-		_pieleen("Pakoputki-Pete vei (%s s). Ritarikypärä ei paljon auttanu. Uusi yritys mopopoikien luota." % ("%.2f" % float(data.opp)).replace(".", ","))
+		_pieleen("Pakoputki-Pete vei (%s s). %s ei paljon auttanu. Uusi yritys mopopoikien luota." % [("%.2f" % float(data.opp)).replace(".", ","),
+			"Ritarikypärä" if _oma_hattu("t3") else "Hupihattu"])
 		return
 	for m: Node3D in mallit:
 		m.reparent(_v.root, true)
