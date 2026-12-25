@@ -56,6 +56,9 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh scene saunakorjaus_pelaa --nopea`: savusaunan korjaus pelattuna alusta loppuun (kivet, kiuas, lauteet, terva, räppänä, ovi) oikeilla näppäimillä. `--vaiheet=luukku,ovi` pelaa vain luetellut vaiheet ja merkitsee muut tehdyiksi (noin 2 min). Lauteet ovat 3D-peli saunan sisällä: ne pelaa `tools/testit/laituri_auto.gd` pelin omilla toiminnoilla (tähtäys, vääntö, uusi lankku, napautus ja täydet iskut; kuvat `lauteet_*`), ja sama apuri pelaa ne läpipeluussa (`lapipeluu.gd _lauteet`). Kivien keruu rannalla ja vaihto kiukaaseen ovat 3D-pelejä: ne pelaavat `tools/testit/kivet_auto.gd` ja `tools/testit/kiuas_auto.gd` (kuvat `kivet_*` ja `kiuas_*`; läpipeluussa `lapipeluu.gd _kivipeli`). Tervauksen pelaa `tools/testit/terva_auto.gd`: seinä jätetään ensin kesken, peliin palataan ja se tehdään loppuun (kuvat `terva_*`). Räppänän ja oven pelaa `tools/testit/ovi_auto.gd`, kumpikin ensin kesken jättäen (kuvat `luukku_*` ja `ovi_*`). Testi tarkistaa, että keruun jälkeen kivisanko on kädessä (`KORJAUS kivet`) ja että kiuas on valmis (`KORJAUS kiuas`). Kävelijä hakee reitin törmäysmuodoista; kun se juuttuu puuhun tai seinään, se tulostaa esteen (`KORJAUS …: este`), merkitsee kohdan tukkoon ja kiertää (enintään 6 kertaa).
 
+`tools/testit/aja.sh scene saunakorjaus`: korjauksen vaiheet nopeasti ja kuvat valmiista savusaunasta. `_hehku_terassi`, `_hehku_takaa` ja `_hehku_sisalla`
+näyttävät kiukaan tulen klo 23.30: valo jää hirsien sisään, eikä paista terassin raoista eikä nurmelle (V-839).
+
 `tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
 
 `tools/testit/aja.sh tscn tools/testit/pihapingis_vaiheet.tscn` ja `pihapingis.tscn`: pihapingiksen lyönnit vaiheittain ja kokonainen ottelu näppäimillä; mittaa osuman, luiston, läpimenot ja nykäykset ([pihapingis.md](pihapingis.md)).
@@ -104,6 +107,12 @@ savusaunan räppänä (r) ja ovi (o). `malli` kuvaa luukun, oven ja työkalut, `
 vaiheessa, `virheet` tekee väärin (ohi tiputettu öljy, vastatahti, yli lyöty kiila, väkisin kiristetty ruuvi, kesken jättö),
 `pelaa` pelaa loppuun kuvien kanssa ja `video` ilman kuvia. `ote` hakee otteen: `--ote=vasara|kannu|vedin|keppi` tai
 `--ote=vasara|raikka|vedin`, lisäksi `--vino=0.4` ja `--silma=x,y,z`. Pelit pelaa `tools/testit/ovi_auto.gd`.
+
+`tools/testit/aja.sh tscn tools/testit/pa_peli.tscn [-- --osa=malli|tupa|hae|lepo|peli|viat|kesken|yksin|matka|mahtuu|lepohaku|kytkimet]`: Santun PA-laitteet
+(`pa_game.gd`). `malli` kuvaa laitteet, `tupa` tarkistaa, etteivät johdot kulje kappaleiden läpi, ja `peli` pelaa voittoon asti (`--kuvat=0` ilman
+kuvia). `viat` tekee väärin (väärä liitin, irrotus, paukahdus, kierto, häviö), `kesken` lopettaa kesken ja jatkaa samoista johdoista, ja `yksin`
+pelaa ilman Santtua. `matka` mittaa joka ruudussa, että käsi pitää pistokkeesta kiinni laitteelta toiselle siirtyessä. Jokaisesta otteesta mitataan, että käsi yltää pistokkeeseen eikä mene paneelin läpi (rivit `käsi yltää eikä mene läpi`).
+`mahtuu` hakee otteen (`--ryhma="poyta xlr" --kall=0.3,0.7`) ja `lepohaku` kannetun pistokkeen paikan. `aja.sh scene mokkipa` avaa pelin oikeasta mökistä. Osat voi ajaa rinnakkain omissa `AJO_KANSIO`- ja `TMPDIR`-kansioissaan.
 
 `tools/testit/aja.sh tscn tools/testit/terva_peli.tscn [-- --osa=malli|kadet|virheet|seina|video|maa|ote|kastohaku|kastopolku|sankohaku]`: savusaunan
 tervaus (`terva_game.gd`) oikean saunan seinällä omassa huoneessaan. Oletus ajaa osat `virheet` (kuorma, yksi rauhallinen veto peittää, paikallaan
