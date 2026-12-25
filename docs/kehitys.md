@@ -907,6 +907,22 @@ gitissä). Nopea tarkistus: `tools/testit/aja.sh scene traileri --tr=kuvat` (kuv
 `--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`. Koko kuva-ajo kestää tässä
 ympäristössä n. 1,7 h (`GODOT_AIKARAJA=7000`), yksi osa 10–25 min.
 
+### Jytinätraileri 2027
+
+`tools/traileri/jytina.sh [ulos.mp4] [raakakansio]` tekee toimintatrailerin (109 s, 1920x1080, tulos `traileri_2027.mp4`, ei gitissä)
+kahdessa vaiheessa:
+
+1. **Raakaotokset** Movie Makerilla projektin kloonista (`<raakakansio>/peli`), kolme ajoa rinnakkain, jokaisella oma HOME ja TMPDIR.
+   Omat otokset kuvaa `--scene=jytina --tr-osa=<pako|mopopako|saunapommi|pannu|autopommi|hylky|tarina_*>` (`tools/traileri/jytina.gd`,
+   perii `traileri.gd`:n): takaa-ajot ajavat pelin autoilla, mopolla ja poliisi-Saabilla tien näytteitä pitkin, ja räjähdykset
+   (`tools/traileri/rajahdys.gd`) on tehty **vain traileriin**, pelissä niitä ei ole. Muut ovat pelin testikohtauksia (turnajaiset,
+   ralli, autovarkaus, penkkarit, Keisarin kyyti, alkuvideo...). Olemassa olevaa otosta ei kuvata uudelleen: poista `<tunnus>.avi`.
+2. **Leikkaus** `tools/traileri/jytina.py` (n. 1 min): leikkauslista (`ot(...)`), jossa ajat tulevat biisien iskuista, tekstit ja tekstitys,
+   ja äänet (pelin musiikki, puheet ja tehosteet; vain räjähdysten jyrähdys, nousut ja humahdukset lasketaan). `--aani` tekee vain äänen uusiksi.
+
+Kloonin `override.cfg` ottaa V-Syncin pois: peitetty ikkuna odottaa muuten näyttöä, ja ajo on 2–5 kertaa hitaampi. Koko kuvaus kestää M4 Prolla
+noin 15 min. Leikkauslistan ruutunumerot osuvat vain samoilla kohtauksilla: kun testikohtaus muuttuu, katso sen ruudut uudelleen.
+
 ### Välianimaatioiden kuvat
 
 `tools/testit/aja.sh scene cutscenet` ajaa välianimaatiot peräkkäin oikeissa paikoissaan (`--cut=` nimet tai ryhmät
