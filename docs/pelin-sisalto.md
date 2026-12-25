@@ -867,6 +867,9 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   lauletaan koulujen kevätjuhlissa, tavallisesti kolme ensimmäistä säkeistöä. Keksittyä: että Vaalan koulun kevätjuhla
   pidettiin kirkossa, juhlan toistuminen joka lauantai (pelin viikko, kuten juhannus), kanttori, opettaja, kuoro ja
   koko kirkkosalin sisustus (sisäkuvaa ei ollut: vain ulkoa tiedetty pulpettikatto ja kattoikkunanauha ovat oikeat).
+- **Kajaaninjoen ranta:** pohjoisrannan kadut kulkevat veden yllä tasaisella penkereellä, rantapolku alittaa Linnansillan
+  eteläpään maatuen ja ensimmäisen pilarin välistä, ja Ämmäkosken sulun saarekkeelle pääsee Kalkkisillantieltä puista
+  kävelysiltaa pitkin (paikka ja malli arvioitu, `kajaani.gd _sulkusilta`).
 - **Sulkuvahdin apulaisena Tervakanavalla** (#111 idea 12, `sulku_game.gd`, `main.gd _start_sulku`): Kajaanissa
   Kalkkisillantien TERVAKANAVA-kyltiltä klo 12–16, kerran päivässä (kyltin alla lappu TERVANSOUTUNÄYTÖS KLO 12–16).
   Kesän tervansoutunäytöksessä Santtu on sulkuvahdin apulainen ja suluttaa kaksi tervavenettä Ämmäkosken sulusta: ensin

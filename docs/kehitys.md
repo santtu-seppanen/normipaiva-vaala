@@ -2007,7 +2007,8 @@ tapahtuma ja tallennus. Teiden omat testit:
 - `--scene=kajaani_ovet` (rivit KO, kuvat `kajaani_ovet_taneli.png`, `_kajaus.png`, `_laituri.png` ja `_silta.png`): Kajaanin
   joka E-paikkaan pääsee kävellen kadulta. Pelaajan kapseli kävelee kohti paikkaa 24 suunnasta; yhden pitää päästä
   vihjesäteelle. Lisäksi reitit Linnansillan ajoradalta portaille ja aseman pihalta laiturille. Aja, kun Kajaaniin
-  lisätään kohde, terassi, aita tai rakennus.
+  lisätään kohde, terassi, aita tai rakennus. `--osa=ranta` ajaa vain Kajaaninjoen rannan: kadun reuna ei taitu veteen,
+  rantapolku Linnansillan alta, sulun kävelysilta, sillan eteläpään siipikaide ja laituri 1 (kuvat `_ranta_*.png`).
 - `aja.sh --headless tscn tools/testit/kajaani_sillat.tscn [-- --profiili]`: Kajaanin siltojen portaat. Ajopinta mitataan
   0,25 m:n välein kolmella kaistalla 10 m ennen siltaa, kannella ja 10 m sen jälkeen; yli 0,14 m:n porras ajosillalla on
   `TESTI VIKA` (se pysäyttää mopon), kävelysillalla rivi `KAVELYSILTA`. Aja, kun siltoja, maastoa tai teitä muutetaan.
