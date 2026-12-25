@@ -153,15 +153,30 @@ func _process(_delta: float) -> void:
 		var dist := cam.global_position.distance_to(global_position)
 		var per_px := 2.0 * dist * tan(deg_to_rad(cam.fov) / 2.0) / vp_h
 		global_position -= cam.global_transform.basis.y * ((MARGIN + need - sy) * per_px)
+	_sivureunoille(cam, lines)
 	_avoid_hud(cam, lines)
+
+
+## Kupla kokonaan ruudulle myös sivusuunnassa (V-756: repliikin alku tai loppu leikkautui reunaan). Vain, kun puhuja on
+## ruudulla tai aivan reunan takana: kaukana sivulla puhuvan kupla ei jää reunaan roikkumaan.
+func _sivureunoille(cam: Camera3D, lines: float) -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var r := _alue(cam, lines)
+	var x := r.get_center().x
+	if x < -vp.x * SIVUVARA or x > vp.x * (1.0 + SIVUVARA) or r.size.x > vp.x - 2.0 * MARGIN:
+		return
+	var siirto := maxf(MARGIN - r.position.x, 0.0) - maxf(r.end.x - (vp.x - MARGIN), 0.0)
+	if siirto != 0.0:
+		global_position += cam.global_transform.basis.x * (siirto * _metria_pikselille(cam))
+
+
+const SIVUVARA := 0.06  # osuus ruudun leveydestä
 
 
 ## Kuplan alue ruudulla (Label3D: fixed_size, keskitetty vaakaan, alareuna ankkurissa) ja siirto HUD:n alueiden alta.
 ## Mitat lasketaan kuten Label3D:n fixed_size: perspektiivissä px * pixel_size / (2 tan(fov/2)) ruudun korkeudesta,
 ## ortografisessa px * pixel_size / 2.
-func _avoid_hud(cam: Camera3D, lines: float) -> void:
-	if hud_rects.is_empty():
-		return
+func _alue(cam: Camera3D, lines: float) -> Rect2:
 	var vp_h := get_viewport().get_visible_rect().size.y
 	var persp := cam.projection == Camera3D.PROJECTION_PERSPECTIVE
 	var half := tan(deg_to_rad(cam.fov) / 2.0)
@@ -172,9 +187,22 @@ func _avoid_hud(cam: Camera3D, lines: float) -> void:
 	var w := minf(float(longest), _wrap_chars) * width / _wrap_chars * ls
 	var hgt := lines * float(font_size) * 1.25 * ls + float(outline_size) * ls
 	var p := cam.unproject_position(global_position)
-	var r := Rect2(p.x - w / 2.0, p.y - hgt, w, hgt)
+	return Rect2(p.x - w / 2.0, p.y - hgt, w, hgt)
+
+
+## Maailman metriä ruudun pikseliä kohden kuplan etäisyydellä.
+func _metria_pikselille(cam: Camera3D) -> float:
 	var depth := -(cam.global_transform.affine_inverse() * global_position).z
-	var per_px := (2.0 * depth * half if persp else cam.size) / vp_h  # maailman metriä ruudun pikseliä kohden
+	return (2.0 * depth * tan(deg_to_rad(cam.fov) / 2.0) if cam.projection == Camera3D.PROJECTION_PERSPECTIVE else cam.size) \
+		/ get_viewport().get_visible_rect().size.y
+
+
+func _avoid_hud(cam: Camera3D, lines: float) -> void:
+	if hud_rects.is_empty():
+		return
+	var r := _alue(cam, lines)
+	var hgt := r.size.y
+	var per_px := _metria_pikselille(cam)
 	var vp_w := get_viewport().get_visible_rect().size.x
 	for h: Rect2 in hud_rects:
 		if not r.intersects(h):
