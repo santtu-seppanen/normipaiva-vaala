@@ -31,9 +31,9 @@ const FOES := {
 		"wave": "KASSAJONO!", "wave_cry": "SEURAAVA!", "hp": 75.0, "dmg": 1.35, "aggr": 1.2, "throw_only": true,
 	},
 	"raahelainen": {
-		"look": Looks.RAAHEN_JATKAT[0], "name": "KAJAANIN JÄTKÄ – Pajatso on meiän!", "short": "KAJAANILAINEN", "voice": "muu",
-		"intro": ["Pajatso on meiän koko illan!", "Ulos siitä, äijä, ni katotaan!", "Kajaanissa tällaset hoidetaan pihalla!"],
-		"win": ["Pajatso on meiän, sanoin mää!", "Mene muualle pelaamaan!"],
+		"look": Looks.RAAHEN_JATKAT[0], "name": "UTAJÄRVINEN – Pajatso on meiän!", "short": "UTAJÄRVINEN", "voice": "muu",
+		"intro": ["Pajatso on meiän koko illan!", "Ulos siitä, äijä, ni katotaan!", "Sata vuotta sotaa!"],
+		"win": ["Pajatso on meiän, sanoin mää!", "Utajärvi yks, Vaala nolla!"],
 		"wave": "KOLIKKOSADE!", "wave_cry": "JACKPOT!", "hp": 105.0, "dmg": 1.05, "aggr": 1.05,
 	},
 	"hedelmamies": {
@@ -810,7 +810,7 @@ func _build_stage(st: Node3D) -> void:
 
 
 ## Siitarin piha illalla: hotelli-ravintolan kaksikerroksinen julkisivu valaistuine ikkunoineen ja kyltteineen,
-## parkkipaikka mopoineen ja autoineen, ja katsojat (baarimikko, Sinikka, korttipelin papat ja toinen Kajaanin jätkä).
+## parkkipaikka mopoineen ja autoineen, ja katsojat (baarimikko, Sinikka, korttipelin papat ja toinen utajärvinen).
 func _build_siitari_stage(st: Node3D) -> void:
 	var asphalt := B.shader_mat("res://shaders/ground.gdshader", {
 		"color_a": Color(0.19, 0.19, 0.2), "color_b": Color(0.28, 0.28, 0.29), "scale": 0.05, "fine_scale": 2.5, "bump": 0.3})
@@ -865,7 +865,7 @@ func _build_siitari_stage(st: Node3D) -> void:
 		lamp.light_energy = 2.0
 		lamp.omni_range = 14.0
 		st.add_child(lamp)
-	# Katsojat kehässä: baarimikko, Sinikka, papat ja toinen Kajaanin jätkä huutelee.
+	# Katsojat kehässä: baarimikko, Sinikka, papat ja toinen utajärvinen huutelee.
 	var crowd := [[{"shirt": Color(0.95, 0.95, 0.93), "pants": Color(0.08, 0.08, 0.1), "shoes": Color(0.08, 0.08, 0.08), "shoe": "nauhakenka",
 		"hair": "Hair_SimpleParted", "hair_color": Color(0.25, 0.18, 0.12), "beard": true, "height": 1.8, "belly": 0.4}, -5.5, "Idle"],
 		[Looks.SINIKKA, -3.8, "Idle"], [Looks.GRANDPAS[0], 3.6, "Idle_Talking"], [Looks.RAAHEN_JATKAT[1], 5.3, "Idle_Talking"]]

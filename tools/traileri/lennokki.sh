@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Pudotustraileri (Kaisuan lennokintorjunta): kolme kuvausajoa ja leikkaus (lennokki.py). Kuvaus kuten jytina.sh: projektin
+# Sotatraileri (Utajärven ja Vaalan sota): viisi kuvausajoa ja leikkaus (lennokki.py). Kuvaus kuten jytina.sh: projektin
 # klooni, oma HOME ja TMPDIR, olemassa olevaa otosta ei kuvata uudelleen.
-# Käyttö: tools/traileri/lennokki.sh [ulos.mp4] [raakakansio]   (oletus ./traileri_pudotus.mp4 ja /tmp/normipaiva_lennokki)
+# Käyttö: tools/traileri/lennokki.sh [ulos.mp4] [raakakansio]   (oletus ./traileri_sota.mp4 ja /tmp/normipaiva_sota)
 set -euo pipefail
 juuri="$(cd "$(dirname "$0")/../.." && pwd)"
-ulos="${1:-$juuri/traileri_pudotus.mp4}"
-export RAAKA="${2:-/tmp/normipaiva_lennokki}"
+ulos="${1:-$juuri/traileri_sota.mp4}"
+export RAAKA="${2:-/tmp/normipaiva_sota}"
 mkdir -p "$RAAKA"
 if [[ ! -d "$RAAKA/peli" ]]; then
 	cp -Rc "$juuri" "$RAAKA/peli" 2>/dev/null || cp -R "$juuri" "$RAAKA/peli"
 fi
-cp "$juuri/scripts/main.gd" "$RAAKA/peli/scripts/"
-cp "$juuri"/tools/traileri/* "$RAAKA/peli/tools/traileri/"
+find "$juuri/scripts" -maxdepth 1 -type f -exec cp {} "$RAAKA/peli/scripts/" \;
+find "$juuri/tools/traileri" -maxdepth 1 -type f -exec cp {} "$RAAKA/peli/tools/traileri/" \;
 # vsync pois: peitetty ikkuna odottaisi muuten näyttöä (ajo 2–5 kertaa hitaampi)
 printf '[display]\n\nwindow/size/window_width_override=1920\nwindow/size/window_height_override=1080\nwindow/vsync/vsync_mode=0\n\n[editor]\n\nmovie_writer/mjpeg_quality=0.95\n' > "$RAAKA/peli/override.cfg"
 
@@ -34,10 +34,14 @@ kuvaa() {  # <aikaraja s> <kohtaus> <tunnus> [lisäargumentti]
 }
 export -f kuvaa
 xargs -P "${RINNAN:-3}" -I{} bash -c 'kuvaa {}' <<'LISTA'
+300 jytina sota_kentta --tr-osa=sota_kentta
+300 jytina sota_tappelu --tr-osa=sota_tappelu
 300 jytina lennokki --tr-osa=lennokki
 300 jytina lennokki_peli --tr-osa=lennokki_peli
 300 jytina lennokki_vaala --tr-osa=lennokki_vaala
 LISTA
 py="$juuri/venv/bin/python"
 [[ -x "$py" ]] || py=python3
+kartta="$juuri/tools/traileri/rajakartta"
+[[ "$RAAKA/kartta.avi" -nt "$kartta.py" && "$RAAKA/kartta.avi" -nt "$kartta.json" ]] || "$py" "$kartta.py" "$RAAKA/kartta.avi"
 "$py" "$juuri/tools/traileri/lennokki.py" "$RAAKA" "$ulos"

@@ -956,11 +956,13 @@ kahdessa vaiheessa:
 Kloonin `override.cfg` ottaa V-Syncin pois: peitetty ikkuna odottaa muuten näyttöä, ja ajo on 2–5 kertaa hitaampi. Koko kuvaus kestää M4 Prolla
 noin 15 min. Leikkauslistan ruutunumerot osuvat vain samoilla kohtauksilla: kun testikohtaus muuttuu, katso sen ruudut uudelleen.
 
-### Pudotustraileri
+### Sotatraileri
 
-`tools/traileri/lennokki.sh [ulos.mp4] [raakakansio]` tekee Kaisuan lennokintorjunnasta trailerin (n. 67 s, `traileri_pudotus.mp4`, ei gitissä): yksi lennokki ammutaan alas, toinen pääsee Vaalaan, ja lopussa näytetään lehtinen.
-Otokset ovat `jytina.gd`:n osat `lennokki` (elokuvakamerat), `lennokki_peli` (pelikuva) ja `lennokki_vaala`; `lennokki.py` lukee otosten ja
-pamausten hetket ajojen lokeista ja käyttää `jytina.py`:n kuvakoneistoa.
+`tools/traileri/lennokki.sh [ulos.mp4] [raakakansio]` tekee trailerin Utajärven ja Vaalan satavuotisesta sodasta (n. 2 min, `traileri_sota.mp4`,
+ei gitissä): rajariidat 1920-luvulta maakuntavaihdokseen piirrettynä karttana (`tools/traileri/rajakartta.py` ja `.json`), Tytin liennytys, tappelu Siitarin pihalla, lennokkien laukaisu omilta kiskoiltaan Utajärven kentältä, torjunta Kaisualla (yksi putoaa) ja toisen koneen
+lehtiset K-Marketin pihassa. Korvaa aiemman pudotustrailerin. Otokset ovat `jytina.gd`:n osat `lennokki` (elokuvakamerat), `lennokki_peli`
+(pelikuva), `lennokki_vaala`, `sota_kentta` (lentokenttä ja lennonjohto `tools/traileri/lennonjohto.gd`, vain trailerissa) ja `sota_tappelu`;
+`lennokki.py` lukee otosten ja tapahtumien hetket ajojen lokeista ja käyttää `jytina.py`:n kuvakoneistoa.
 
 ### Välianimaatioiden kuvat
 

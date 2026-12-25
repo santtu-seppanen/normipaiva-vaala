@@ -1,7 +1,7 @@
 extends Node3D
-## Kaisuan torjunnasta läpi päässeet rakkareiden lennokit Vaalan keskustassa (main.gd _lennokit_vaalassa_tick): kun pelaaja tulee
+## Kaisuan torjunnasta läpi päässeet utajärvisten lennokit Vaalan keskustassa (main.gd _lennokit_vaalassa_tick): kun pelaaja tulee
 ## keskustaan, kone lentää suoraan K-Marketin yli, moottori sammuu, kone tipahtaa parkkipaikan ajokaistalle, keula aukeaa ja
-## siitä lennähtää Utajärven rakkareiden lehtisiä (lehtinen.gd). Lehtisen voi lukea (vihje ja lue), ja penkin mummot lukevat
+## siitä lennähtää Utajärvisten lehtisiä (lehtinen.gd). Lehtisen voi lukea (vihje ja lue), ja penkin mummot lukevat
 ## sen ja suuttuvat (mummot.gd lue_lappu). Koneet ja lehtiset
 ## jäävät pihaan päivän loppuun; valmiina = jo tipahtanut tänään (tallennuksen jälkeen).
 ## Solmu on vaala.gd:n lapsi (Vaalan paikallinen kehys).
@@ -21,6 +21,7 @@ const LIUKU := 120.0  # m: moottori sammuu ja kone painuu alas
 const LUISU := 9.0  # m asfaltilla
 const KESKUSTA_R := 190.0  # m: tapahtuma alkaa, kun pelaaja on näin lähellä
 const KOKO := 1.7
+const MAAVARA := 0.24  # rungon keskeltä vatsaan: kone luisuu vatsallaan (moottori ja alaevät litistyvät asfalttiin)
 const LEHTISIA := 80
 const PAPERI := Vector2(0.46, 0.322)
 const LUE_R := 1.7
@@ -80,7 +81,7 @@ func _ready() -> void:
 func _asemaan(k: Dictionary) -> void:
 	var r: Node3D = k.root
 	r.visible = true
-	r.position = k.loppu + Vector3(0, 0.42 * KOKO, 0)
+	r.position = k.loppu + Vector3(0, MAAVARA * KOKO, 0)
 	r.basis = (Basis.looking_at(k.d, Vector3.UP) * Basis(Vector3.FORWARD, 0.16)).scaled(Vector3.ONE * KOKO)
 
 
@@ -121,7 +122,7 @@ func _kone(k: Dictionary, delta: float) -> void:
 				.scaled(Vector3.ONE * KOKO)
 			if k.s < LIUKU:  # moottori yskii ja sammuu
 				if not k.has("savu"):
-					k.savu = Rajahdys.vana(r, Vector3(0, 0.05, 1.7), 0.35)
+					k.savu = Rajahdys.vana(r, Vector3(0, 0.014, 2.0), 0.35)
 				var u: float = k.s / LIUKU
 				k.aani.pitch_scale = lerpf(0.45, 1.0, u)
 				k.aani.volume_db = 5.0 - (1.0 - u) * 16.0
@@ -134,7 +135,7 @@ func _kone(k: Dictionary, delta: float) -> void:
 			k.v = maxf(0.0, float(k.v) - 15.5 * delta)
 			k.s = maxf(0.0, k.s - k.v * delta)
 			_asemaan(k)
-			r.position = k.loppu - (k.d as Vector3) * float(k.s) + Vector3(0, 0.42 * KOKO, 0)
+			r.position = k.loppu - (k.d as Vector3) * float(k.s) + Vector3(0, MAAVARA * KOKO, 0)
 			if k.v > 2.0 and randf() < 0.7:
 				Roiskeet.polly3d(self, r.position + (k.d as Vector3) * 2.2 - Vector3(0, 0.6, 0), Color(1.0, 0.75, 0.35), 5, 4.5, 0.07, true, -9.0, 0.5)
 			if k.v <= 0.0:
@@ -163,7 +164,7 @@ func _kone(k: Dictionary, delta: float) -> void:
 func _linja(k: Dictionary, s: float) -> Vector3:
 	var p: Vector3 = k.loppu - (k.d as Vector3) * s
 	var u := clampf((s - LUISU) / (LIUKU - LUISU), 0.0, 1.0)
-	p.y = float(k.loppu.y) + 0.42 * KOKO + (KORKEUS - 1.0) * (1.0 - pow(1.0 - u, 1.55)) * minf(1.0, 0.25 + u) + (1.0 if s > LIUKU else 0.0)
+	p.y = float(k.loppu.y) + MAAVARA * KOKO + (KORKEUS - 1.0) * (1.0 - pow(1.0 - u, 1.55)) * minf(1.0, 0.25 + u) + (1.0 if s > LIUKU else 0.0)
 	return p
 
 

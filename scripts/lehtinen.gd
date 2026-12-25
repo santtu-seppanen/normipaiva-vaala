@@ -1,10 +1,11 @@
 extends Control
-## Utajärven rakkareiden lehtinen (lennokit_vaalassa.gd): vaakasuuntainen A5, joka piirretään sekä maahan putoavien paperien
+## Utajärvisten lehtinen (lennokit_vaalassa.gd): vaakasuuntainen A5, joka piirretään sekä maahan putoavien paperien
 ## kuvaksi (tekstuuri) että luettavaksi ruudulle (nayta). Asia on oikeaa historiaa: Niskan kylä liitettiin Utajärvestä
 ## Säräisniemeen (nyk. Vaala) vuoden 1954 alusta; Utajärvi menetti 2 754 asukasta (33 %) ja voimaloiden verotuloja ja vastusti
 ## liitosta (Jussi Kärnä: Kainuun kuopus, Oulun ottopoika, Oulun yliopisto 2023, s. 9–10, lähteenä Mäkelä 2000). Lehtinen,
 ## sen vaatimukset ja kerho ovat keksittyjä.
 
+const Lippu := preload("res://scripts/utajarvi_lippu.gd")
 const B := preload("res://scripts/build.gd")
 const KOKO := Vector2(1000, 700)
 const PUNA := Color(0.72, 0.1, 0.08)
@@ -61,6 +62,9 @@ func _draw() -> void:
 	draw_line(Vector2(500, 0), Vector2(500, 700), Color(0.6, 0.55, 0.45, 0.35), 2.0)
 	draw_rect(Rect2(14, 14, 972, 672), PUNA, false, 6.0)
 	draw_rect(Rect2(14, 14, 972, 128), PUNA)
+	for x: float in [112.0, 888.0]:  # utajärvisten lipun sirppi ja vasara punaisella pohjalla
+		for m: PackedVector2Array in Lippu.merkki(Vector2(x, 78), 52.0):
+			draw_colored_polygon(m, Lippu.KELTA)
 	_rivi(iso, 116.0, "VAALALAISET!", 100, Color(0.97, 0.94, 0.85))
 	_rivi(kone, 196.0, "Vuonna 1954 veitte meiltä Niskan kylän:", 38, MUSTE)
 	_rivi(kone, 246.0, "2 754 ihmistä eli joka kolmannen utajärvisen,", 34, MUSTE)
@@ -79,4 +83,4 @@ func _draw() -> void:
 	draw_string(kone, Vector2(130, 460), "UTAJÄRVI", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, MUSTE)
 	draw_dashed_line(Vector2(455, 345), Vector2(455, 470), PUNA, 5.0, 14.0)
 	_rivi(iso, 600.0, "NISKA TAKASIN!", 124, PUNA)
-	_rivi(kone, 655.0, "Utajärven rakkarit  ·  Lennokin saa pitää.", 28, MUSTE)
+	_rivi(kone, 655.0, "Utajärviset  ·  Lennokin saa pitää.", 28, MUSTE)
