@@ -17,6 +17,7 @@ const SILMA := Vector3(0.0, 0.85, -0.05)  # polvillaan kantapäiden päällä
 const KAARI := 1.2  # kivet pelaajan edessä tämän kaaren sisällä (rad)
 const SADE_LAHI := 0.42
 const SADE_KAUKANA := 0.84  # kauemmas ei polvillaan yletä kaatumatta
+const PIENI_SADE := 0.68  # pieni kivi enintään näin kauas: kauempana se jää ruudulla alle 40 px (testi: "pienin kivi ruudulla")
 const KESTOT := {"kurotus": 0.36, "tartu": 0.14, "nosto": 0.55, "sankoon": 0.5, "pudotus": 0.3, "ulos_alas": 0.3, "ulos_tartu": 0.12,
 	"ulos_nosto": 0.45, "heitto": 0.36, "paluu": 0.3}
 const PAIKKOJA := 10
@@ -122,9 +123,13 @@ func _start() -> void:
 		var t: Array = lajit[i]
 		lajit[i] = lajit[j]
 		lajit[j] = t
+	lajit.sort_custom(func(a: Array, b: Array) -> bool: return not a[1] and b[1])  # pienet ensin: ne saavat lähipaikat
 	for k in mini(KIVIA, _paikat.size()):
+		var paikka := _vapaa_paikka(lajit[k][1], false)
+		if paikka < 0:
+			break
 		var i := _lisaa_kivi(lajit[k][0], lajit[k][1], _rng.randi_range(1, 400), "maassa")
-		_maahan(i, k)
+		_maahan(i, paikka)
 	_vesi = _etsi_vesi()
 	pitch_min = -1.1
 	_paivita_teksti()
@@ -162,6 +167,24 @@ func _arvo_paikat() -> void:
 			_paikat.append(p)
 	_varattu.resize(_paikat.size())
 	_varattu.fill(-1)
+
+
+## Vapaa paikka uudelle kivelle (-1 = ei ole). Pieni kivi tulee enintään PIENI_SADE päähän (lähin vapaa, jos lähipaikat ovat
+## täynnä); iso menee kauemmas, kun kauempana on tilaa ja suosi_kaukaa on päällä (lähipaikat jäävät pienille).
+func _vapaa_paikka(iso: bool, suosi_kaukaa: bool) -> int:
+	var vapaat: Array = range(_paikat.size()).filter(func(k: int) -> bool: return _varattu[k] < 0)
+	if vapaat.is_empty():
+		return -1
+	var sade := func(k: int) -> float: return Vector2(_paikat[k].x, _paikat[k].z).length()
+	var lahella: Array = vapaat.filter(func(k: int) -> bool: return sade.call(k) <= PIENI_SADE)
+	var kaukana: Array = vapaat.filter(func(k: int) -> bool: return sade.call(k) > PIENI_SADE)
+	if not iso:
+		if lahella.is_empty():
+			vapaat.sort_custom(func(a: int, b: int) -> bool: return sade.call(a) < sade.call(b))
+			return vapaat[0]
+		return lahella[_rng.randi() % lahella.size()]
+	var joukko: Array = kaukana if suosi_kaukaa and not kaukana.is_empty() else vapaat
+	return joukko[_rng.randi() % joukko.size()]
 
 
 ## Kelpaako piste kiven paikaksi sangon puolesta: ei sangon vieressä eikä takana (käsivarsi hartiasta kiveen ei saa kulkea sangon yli).
@@ -457,7 +480,7 @@ func _tick(delta: float) -> void:
 	if _kasi >= 0 and _kivet[_kasi].tila == "kadessa":
 		(_kivet[_kasi].n as Node3D).transform = _v * _kivi_otteessa(_kasi)
 	_nojaa(kurotus, delta)
-	_kadet()
+	_kadet(false, delta)
 	_lennata(delta)
 	_seuraa_katseella(delta)
 	if _loppu >= 0.0:
@@ -601,8 +624,7 @@ func _rengas(p: Vector3) -> void:
 
 ## Hiekalle vierähtää kasasta uusi kivi, kun kivet vähenevät: tarvittavia hyviä on aina jäljellä.
 func _tayta() -> void:
-	var vapaat := range(_paikat.size()).filter(func(k: int) -> bool: return _varattu[k] < 0)
-	if vapaat.is_empty():
+	if not _varattu.has(-1):
 		return
 	var maassa := _maassa()
 	var hyvia_isoja := maassa.filter(func(i: int) -> bool: return _kivet[i].laji == "hyva" and _kivet[i].iso).size()
@@ -619,7 +641,7 @@ func _tayta() -> void:
 		iso = _rng.randf() < 0.5
 	if laji == "":
 		return
-	var k: int = vapaat[_rng.randi() % vapaat.size()]
+	var k := _vapaa_paikka(iso, true)
 	var i := _lisaa_kivi(laji, iso, _rng.randi_range(1, 400), "maassa")
 	_maahan(i, k)
 	var n: Node3D = _kivet[i].n

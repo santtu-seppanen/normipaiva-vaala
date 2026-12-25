@@ -86,7 +86,8 @@ mitataan nivelkorjaukset, käden virhe, käden ihon etäisyys kiven pinnasta (pa
 ruutu ruudulta asentojen välillä (`KG liike <vaihe>`: ruudut, joissa nivelrajaus osui, ja käden suurin poikkeama, raja 12 mm). `--osa=mallit`: kivilajit,
 sanko ja kasa lähikuvina, mitat ja sangon ladonnan päällekkäisyydet. `--osa=kadet`: asennot neljästä suunnasta kuvineen (sivulta, edestä, ylhäältä);
 `--haku` hakee avainasennon kulmat. `--osa=kattavuus`: jokainen kivilaji jokaiseen suuntaan, etäisyyteen ja kiertoon. `--osa=kalibrointi`: otteen
-kallistus lajeittain. `--osa=lepo`: lepoasennon haku (`LEPO`-rivit: asennot, joista kurotus jokaiseen kohteeseen on korjaukseton). `--osa=video`: peli alusta loppuun ilman
+kallistus lajeittain. `--osa=lepo`: lepoasennon haku (`LEPO`-rivit: asennot, joista kurotus jokaiseen kohteeseen on korjaukseton). `--osa=kurotukset`: pelin oma kurotus jokaiseen paikkaan (suunta x etäisyys, iso ja pieni kivi; kahdesti: heiton ja sankoon
+laskun jälkeen), rivit `KU ...` ja huonoista ruuduista `KG liike OHI ...`. `--osa=video`: peli alusta loppuun ilman
 pysäytyksiä videota varten (`aja.sh --video --ei-kuvia tscn tools/testit/kivet_peli.tscn -- --osa=video`; sama `kiuas_peli.tscn`:llä).
 `tools/testit/aja.sh tscn tools/testit/kiuas_peli.tscn [-- --osa=malli|kadet|lepo]`: kiuaskivien vaihto (`kiuas_game.gd`) oikeassa savusaunassa omassa
 huoneessaan (testi perii rannan testin). Oletus pelaa pelin läpi säännöt tarkistaen: alimmaista ei saa ensin, uutta ei vanhan päälle, pieni ei mene ison

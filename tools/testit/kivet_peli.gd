@@ -91,6 +91,8 @@ func _ready() -> void:
 			await _kadet_testi()
 		elif args.has("--osa=kattavuus"):
 			await _kattavuus()
+		elif args.has("--osa=kurotukset"):
+			await _kurotukset()
 		elif args.has("--osa=kalibrointi"):
 			await _kalibroi()
 		elif args.has("--osa=lepo"):
@@ -463,6 +465,10 @@ func _hae(nimi: String, kivi := -1, haku := true) -> void:
 
 ## Liike ruutu ruudulta: rajasiko nivelrajaus käsivartta (käsi ei silloin ole kivessä kiinni) ja kuinka kauas käsi jäi halutusta.
 ## Pysäytetyt asennot tarkistetaan erikseen (_tarkista); tämä näkee myös niiden välit.
+var _liike_loki := 6  # montako huonoa ruutua tulostetaan tarkasti
+var _liike_nimi := ""
+
+
 func _seuraa_liiketta() -> void:
 	if g == null or not is_instance_valid(g) or g._omat == null or not g.is_processing() or g.vaihe() == "vapaa":
 		return
@@ -477,6 +483,11 @@ func _seuraa_liiketta() -> void:
 		virhe = g._omat.virhe("_r", g._omat._tyokalut["_r"])
 		r[3] = maxf(r[3], virhe)
 	_liike[g.vaihe()] = r
+	if virhe > 0.012 and _liike_loki > 0:  # huono ruutu: missä ja mistä asennosta
+		_liike_loki -= 1
+		print("KG liike OHI %s %s kohdassa %.2f: käsi %.1f mm halutusta, rajattuja luita %d, nojaus %s, kyynärpää %s, katse (%.2f, %.2f)" % [g.vaihe(),
+			_liike_nimi, g._osuus(), virhe * 1000.0, k, (g._nojaus as Vector3).snapped(Vector3.ONE * 0.01), (g._ky as Vector3).snapped(Vector3.ONE * 0.01),
+			g._yaw, g._pitch])
 	if k > 0 or virhe > 0.005:
 		var kv: Dictionary = g._kivet[g._kasi] if g._kasi >= 0 else {}
 		var avain := "%s %s" % [g.vaihe(), "-" if kv.is_empty() else (("uusi %d" % kv.uusi if kv.uusi >= 0 else "vanha") if kv.has("uusi") else
@@ -499,6 +510,62 @@ func _liike_tulos() -> void:
 		var pahin: Array = _liike_pahin[avain]
 		print("KG liike %s: %d ruutua rajattu tai ohi, käsi enintään %.1f mm ohi kohdassa %.2f, luita enintään %d" % [avain, pahin[3], float(pahin[0]) * 1000.0,
 			pahin[1], pahin[2]])
+
+
+## Kurotus pelin omalla liikkeellä jokaiseen paikkaan (suunta x etäisyys, iso ja pieni kivi): käsi pysyy halutussa asennossa joka
+## ruudussa kurotuksesta nostoon. Peli pyörii oikeasti (nojaus tulee viiveellä), toisin kuin kattavuudessa, ja jokainen kurotus
+## alkaa edellisen heiton jälkeisestä levosta kuten pelatessa. Rivit "KU ...": suurin poikkeama ja rajausruudut paikoittain.
+func _kurotukset() -> void:
+	await _wait(0.5)
+	g._paikat.resize(1)  # yksi paikka: kasasta vierivä uusi kivi ei tule muualle
+	g._varattu.resize(1)
+	var huonoja := 0
+	var yht := 0
+	_liike_loki = 12
+	# Kahdesti: kivi heitetään järveen (pitkä paluu lepoon, katse seuraa kiveä) tai pannaan sankoon (seuraava kurotus alkaa heti).
+	for sankoon: bool in [false, true]:
+		for iso: bool in [true, false]:
+			for a: float in [-1.2, -0.8, -0.4, 0.0, 0.4, 0.8, 1.2]:
+				for r: float in [g.SADE_LAHI, 0.55, g.PIENI_SADE, g.SADE_KAUKANA]:
+					var p := Vector3(sin(a) * r, 0, cos(a) * r)
+					if not g.paikka_kelpaa(p) or (not iso and r > g.PIENI_SADE + 0.001):
+						continue
+					await Auto.vaiheeseen(g, "vapaa")
+					for k: int in g._kivet.size():  # hiekalle jääneet, kasasta vierivät ja sangon kivet pois
+						if g._kivet[k].tila in ["maassa", "vierii", "sangossa"]:
+							g._kivet[k].tila = "pois"
+							(g._kivet[k].n as Node3D).visible = false
+					g.isot = 0
+					g.pienet = 0
+					g._paikat[0] = p
+					g._varattu[0] = -1
+					var i: int = g._lisaa_kivi("hyva", iso, 1 + yht, "maassa")
+					g._maahan(i, 0)
+					_liike.clear()
+					_liike_nimi = "%s suunta %.1f etäisyys %.2f%s" % ["iso" if iso else "pieni", a, r, " (sangon jälkeen)" if sankoon else ""]
+					var kadessa: bool = await Auto.nosta(g, i)
+					var pahin := 0.0
+					var rajattu := 0
+					var osat: Array = []
+					for v: String in ["kurotus", "tartu", "nosto"]:
+						var x: Array = _liike.get(v, [0, 0, 0, 0.0])
+						pahin = maxf(pahin, float(x[3]))
+						rajattu += int(x[1])
+						osat.append("%s %.0f" % [v, float(x[3]) * 1000.0])
+					yht += 1
+					var huono := not kadessa or pahin >= 0.012
+					huonoja += 1 if huono else 0
+					print("KU %s%s: käteen %s, käsi enintään %.1f mm halutusta (%s), rajausruutuja %d" % ["HUONO " if huono else "", _liike_nimi, kadessa,
+						pahin * 1000.0, ", ".join(osat), rajattu])
+					if kadessa:
+						if sankoon:
+							g._action()
+						else:
+							g._alt_action()  # järveen: paluu lepoon kuten pelatessa
+						await _frames(2)
+	_liike.clear()
+	_liike_nimi = ""
+	_ok(huonoja == 0, "kurotus jokaiseen paikkaan pelin omalla liikkeellä: %d / %d huonoa" % [huonoja, yht])
 
 
 ## Koko peli ilman tarkistuksia ja pysäytyksiä videota varten (aja.sh --video tscn ... -- --osa=video): kivi käy kädessä hetken,
@@ -646,8 +713,10 @@ func _vaihe(nimi: String, osuus := 0.0) -> bool:
 		if g.vaihe() != nimi:
 			_ok(false, "vaihe '%s' meni ohi ennen kohtaa %.2f (nyt '%s')" % [nimi, osuus, g.vaihe()])
 			return false
-		g._vt = maxf(g._vt, hetki)
-		g._tick(0.0)
+		# Aika viedään kohtaan pelin omalla askeleella: pelkkä _vt:n siirto veisi käden tavoitteen eteenpäin, mutta nojaus ja
+		# kyynärpään suunta (liukuvat askeleen ajasta) jäisivät paikalleen, ja kaukaiseen kiveen kurottaessa käsi jäisi nivelrajan
+		# takia 5 cm tavoitteesta kahden ruudun ajaksi.
+		g._tick(maxf(0.0, hetki - g._vt))
 	return true
 
 
@@ -665,6 +734,9 @@ func _pelaa() -> void:
 			if a.i != b.i:
 				lahin = minf(lahin, (a.p as Vector3).distance_to(b.p))
 	_ok(pienin >= 40.0, "pienin kivi ruudulla %.0f px" % pienin)
+	var pienia_kaukana := maassa.filter(func(a: Dictionary) -> bool:
+		return not g._kivet[a.i].iso and Vector2(a.p.x, a.p.z).length() > KivetGame.PIENI_SADE + 0.001).size()
+	_ok(pienia_kaukana == 0, "pienet kivet enintään %.2f m päässä (kauempana %d)" % [KivetGame.PIENI_SADE, pienia_kaukana])
 	_ok(lahin > 0.18, "kivien väli vähintään %.2f m" % lahin)
 	var sanko_px: Vector2 = g._cam.unproject_position(g._sanko.global_position + Vector3(0, Kivi.SANKO_H, 0))
 	_ok(Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).has_point(sanko_px), "sangon suu ruudulla %s" % sanko_px.round())
