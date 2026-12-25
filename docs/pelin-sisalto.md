@@ -216,6 +216,22 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   neuvoo ovelta. Lahot lankut ja korjatut vaaleat lankut näkyvät saunassa myös pelin ulkopuolella, ja kesken jäänyt työ
   jatkuu samasta kohdasta. Sauna sai samalla lauteet erillisistä lankuista (kannattajat, tolpat, alalaude), nokiset
   sisäseinät ja ristikkoikkunan.
+- **Kiuaskivien keruu** (savusaunan korjauksen vaihe, `kivet_game.gd`): pelataan 3D:nä Paapelin rannan kivikasalla
+  (kasan alla hiekkalaikku), minäkuvassa polvillaan ja omin käsin. Hiekalla on kerrallaan kahdeksan kiveä. Tähtää kiveen ja nosta se käteen: kädessä
+  sen näkee läheltä. Pyöreä, tumma ja tiivis kivi kelpaa sinkkisankoon; kerroksinen liuskekivi ja haljennut kivi
+  halkeaisivat kiukaassa ja heitetään järveen. Sankoon tarvitaan kolme isoa (kiukaan alarivi) ja kolme pientä. Kelvoton
+  kivi sangossa: Santtu huomauttaa, ja kivi kaivetaan pois ja heitetään. Santtu neuvoo kasan vierestä, jos on paikalla;
+  muuten sama tulee kerrontana. Kesken jäänyt keruu näkyy rannan sangossa ja jatkuu siitä. Täysi sanko lähtee käteen
+  (HUD: "Kädessä: sanko kiuaskiviä") ja kannetaan saunalle; jos kädet tyhjenevät välillä, sanko odottaa rannassa.
+- **Kiuaskivien vaihto** (savusaunan korjauksen vaihe, `kiuas_game.gd`): pelataan savusaunan sisällä kumarassa kiukaan
+  suun edessä. Kiuas on luonnonkivistä savilaastilla muurattu sisäänlämpiävä kiuas (`kiuas.gd`): pesä tuhkineen ja
+  kekäleineen, otsakivi, valurautakiskot ja niiden päällä nokinen kiviröykkiö. Eturivin kuusi kiveä ovat rapautuneet
+  vaaleiksi ja halkeilleiksi: ne nostetaan pois päältä alkaen, ne murenevat käteen ja murska pudotetaan sinkkisankoon
+  lattialle. Sitten rannalta kannetut kivet ovat rivissä alalauteella: kivi käteen, tähtäys tyhjään paikkaan (haamukivi
+  näyttää, mihin kivi istuu) ja kivi paikalleen. Isot kiskoille, pienet niiden päälle; kivi ei pysy paikassa, jonka alta
+  puuttuu kivi, ja kiven voi viedä takaisin lauteelle. Valo tulee myrskylyhdystä ja oviaukosta. Santtu neuvoo ovelta.
+  Kesken jäänyt vaihto näkyy saunassa (uudet kivet lauteella, murskasanko lattialla) ja jatkuu siitä, myös seuraavana
+  päivänä ja ladatussa tallennuksessa. Kiuas näkyy saunassa aina: rapautuneet kivet ennen korjausta, uudet sen jälkeen.
 - **Laiturin korjaus** (pihahomma, `laituri_game.gd`): kolme lahoa lautaa väännetään irti sorkkaraudalla ja uudet naulataan
   polvillaan laiturilla, pelaajan omin käsin. Tähtäin hakeutuu itse lähimpään naulaan (keltainen rengas) ja kamera kumartuu sen luo. Vasen käsi pitää
   naulaa peukalon ja etusormen välissä: ensin **kevyt napautus** kiinnittää sen. Sitten **nappi pohjassa** vasara nousee (kaari naulan ympärillä) ja irrottaessa
