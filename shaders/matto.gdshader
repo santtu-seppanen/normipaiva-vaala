@@ -40,14 +40,14 @@ void fragment() {
 	col = mix(col, kuvio.rgb, kukka(f, 0.075));
 	col = mix(col, reuna.rgb, 1.0 - smoothstep(0.022, 0.026, length(f)));
 	// Keskimedaljonki
-	float m = length(p / vec2(1.55, 1.0) / (puoli.y * 0.5)) / (0.9 + 0.1 * cos(atan(p.y, p.x / 1.55) * 12.0));
+	float m = length(p / vec2(1.55, 1.0) / (puoli.y * 0.3)) / (0.9 + 0.1 * cos(atan(p.y, p.x / 1.55) * 12.0));
 	col = mix(col, reuna.rgb, 1.0 - smoothstep(0.99, 1.0, m));
 	col = mix(col, kuvio.rgb, step(abs(m - 0.93), 0.025) + step(abs(m - 0.42), 0.02));
 	float a = atan(p.y, p.x / 1.55);
 	col = mix(col, pohja.rgb * 1.25, step(abs(m - 0.68), 0.1 + 0.07 * cos(a * 12.0)));
 	col = mix(col, kuvio.rgb, step(abs(m - 0.68), 0.05 * max(0.0, cos(a * 12.0))));
 	col = mix(col, kuvio2.rgb * 1.3, 1.0 - smoothstep(0.38, 0.4, m));
-	col = mix(col, kuvio.rgb, kukka(p / vec2(1.2, 1.0), puoli.y * 0.14));
+	col = mix(col, kuvio.rgb, kukka(p / vec2(1.2, 1.0), puoli.y * 0.085));
 	// Reunanauhat: leveä sininen ruusukkeineen, kapeat kullanväriset molemmin puolin.
 	if (d < 0.42) {
 		col = kuvio.rgb;
