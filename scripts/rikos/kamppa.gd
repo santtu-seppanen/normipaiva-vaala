@@ -489,7 +489,8 @@ func aamu(_at_m: bool) -> String:
 	if game.money >= v:
 		game.money -= v
 		rastit = 0
-		return "Maanantai: vuokra %s mk maksettu (%s). Rahaa jäi %s mk." % [game._eur(v), nimi_kamppa(), game._eur(game.money)]
+		var ohje := " Asut jo Kajaanissa: kämpän voi luovuttaa siellä, mistä avaimen sait." if game._kajaani_koti() != "" else ""  # N171
+		return "Maanantai: vuokra %s mk maksettu (%s). Rahaa jäi %s mk.%s" % [game._eur(v), nimi_kamppa(), game._eur(game.money), ohje]
 	rastit += 1
 	if rastit >= RASTIT_HAATO:
 		kamppa = ""

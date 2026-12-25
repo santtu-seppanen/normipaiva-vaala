@@ -68,7 +68,10 @@ var _brake_hold := 0.0
 var _kori: Node3D  # kaljakori tarakalla
 ## Kaapattu auto (rikos/autovarkaus.gd): sama solmu autotilassa kuten player_bike.gd set_car. Mopo ja kuski piiloon,
 ## auton malli näkyviin, laatikkomuoto 1,8 × 1,4 × 4,2 ja huippunopeus car_max. Pysyy ajoalueella (_keep_on_road, drivable); mopo ajaa myös maastossa.
-const CAR_ACCEL := 6.0
+const CAR_ACCEL := 6.0  # liikkeellelähtö; vauhdissa kiihtyvyys laskee CAR_VAIMENNUS-osuudella (N148: Lada 0–89 km/h neljässä sekunnissa)
+const CAR_VAIMENNUS := 0.6
+const CAR_MALLIT := {"lada": 0.6, "hiace": 0.6}  # hitaammat mallit
+var _car_kiihto := CAR_ACCEL
 const CAR_HIT := 9.0
 signal car_crashed  # autolla kovaa päin estettä
 var car := false
@@ -230,6 +233,7 @@ func set_car(on: bool, color := Color.WHITE, van := false, malli := "saab", kilp
 		add_child(_car)
 		_car_wheels = Vehicles.van(_car, color) if van else Vehicles.henkiloauto(_car, malli, color, kilpi)  # sama malli kuin kaapattu liikenneauto
 		var istuin := "hiace" if van else malli
+		_car_kiihto = CAR_ACCEL * float(CAR_MALLIT.get(istuin, 1.0))
 		var kuski := Vehicles.kuski(_car, istuin, Looks.player())  # pelaajan hahmo ratissa
 		if kuski != null:
 			Looks.add_cap(kuski)
@@ -298,7 +302,10 @@ func _physics_process(delta: float) -> void:
 	if car:
 		max_s = car_max * lerpf(1.0, surf.speed, 0.5) * clampf(1.0 - grade * 1.5, 0.7, 1.15)
 	if throttle > 0.0:
-		speed = move_toward(speed, max_s, (CAR_ACCEL if car else ACCEL) * throttle * delta)
+		var kiihto := ACCEL
+		if car:
+			kiihto = _car_kiihto * (1.0 - CAR_VAIMENNUS * clampf(absf(speed) / car_max, 0.0, 1.0))
+		speed = move_toward(speed, max_s, kiihto * throttle * delta)
 	elif throttle < 0.0:
 		speed = move_toward(speed, 0.0 if speed > 0.1 else -REVERSE_SPEED, (BRAKE if speed > 0.1 else ACCEL) * delta)
 	else:
