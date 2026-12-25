@@ -90,6 +90,7 @@
 - Vaalan ja Neittävän talojen valmistumisvuodet, julkisivut ja kerrokset (`vaala.gd` MYOHEMMAT_IDS ja PURETUT, V-99):
   rakennetun ympäristön tietojärjestelmä Ryhti, avoimet rakennukset, Suomen ympäristökeskus (CC BY 4.0, haettu 25.12.2026).
   Lisättyjen talojen mitat ja kattojen värit MML:n laserkeilauksesta 2011 ja ortokuvasta 2010 (CC BY 4.0).
+  `docs/kuvat/lava_ilmakuva_2010.jpg` on rajaus samasta ortokuvasta (Maanmittauslaitos, R4334E, 2010, CC BY 4.0), päällä pelin lava ja aita.
 - 90-luvun tilan tarkistus: MML:n vanhat painetut kartat (CC BY 4.0; maastokartta 1996 ja peruskartta 1980, lehti 342310,
   peruskartta 2012, lehti r4334; puretut talot V-105 myös laserkeilaus 2011 R4334E3 ja ortokuva 2010 R4334E, CC BY 4.0;
   Paitulin aineisto Funetin peilistä, haku vanhatkartat.fi:n kautta); repossa vain niistä luetut mitat koodin kommenteissa.
@@ -190,6 +191,12 @@ Auton malli (`vehicles.gd horizon`) on tehty itse; esikuvina katsottu Wikimedia 
 Chamartin" (luokka Category:Talbot Horizon). Talbot ja Horizon ovat valmistajan nimiä: pelissä ne näkyvät vain auton
 takaluukun teksteinä. Pihan aineisto: Maanmittauslaitoksen maastotietokanta, laserkeilaus 2011 ja 2022, ortokuva 2010
 sekä peruskartta 1980 ja maastokartta 1996 (CC BY 4.0) ja OpenStreetMap (ODbL), ks. `tools/kartta/LUEMINUT.md`.
+
+## Ketjujen ja yritysten merkit (`scripts/ketjumerkit.gd`, `kyltit.gd kk_market`)
+
+K-marketin, S-marketin, K-raudan, Anttilan, Osuuspankin, Veikkauksen, Tapiolan, Enson, RAY:n, VR:n ja Alkon 90-luvun merkit on piirretty koodilla
+vuosikertomusten ja Wikipedian kuvista mitattuina; kuvatiedostoja ei ole kopioitu peliin eikä repoon. Merkit ovat omistajiensa tavaramerkkejä, ja ne
+kuvaavat ajan katukuvaa. Lähteet: `docs/kyltit.md`, Ketjujen ja yritysten merkit.
 
 ## Hupihatut (`scripts/hatut.gd`)
 

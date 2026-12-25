@@ -603,7 +603,7 @@ func _seinat(h: Node3D) -> void:
 	S.aseta(h, S.kuramatto(Vector2(1.1, 0.75)), Vector3(hx - 0.48, 0, Vaantobaari.ULKO_OVI.x), oik)
 	S.aseta(h, K.naulakko(4, Color(0.16, 0.2, 0.18), tumma.lightened(0.12)), Vector3(hx, 1.62, 1.33), oik)
 	S.aseta(h, S.sahko(1), Vector3(hx, 1.2, 1.82), oik)
-	var pajatso := Baaripelit.pajatso(h, "PAJATSO · 1 MK", Color(0.75, 0.1, 0.1), Color(1.0, 0.95, 0.8))
+	var pajatso := Baaripelit.pajatso(h, "PAJATSO · 1 MK")
 	pajatso.position = Vector3(hx, 0, 0.25)
 	pajatso.rotation.y = -PI / 2.0
 	S.aseta(h, Ravintola.taulu(0, Vector2(0.5, 0.36), tumma), Vector3(hx, 1.75, -0.47), oik)
@@ -640,7 +640,7 @@ func _sali(h: Node3D) -> void:
 	var pp := Color(0.27, 0.16, 0.09)
 	var taso := 0.775
 	S.aseta(h, Vaantobaari.pylvas(), Vector3(1.75, 0, -2.57))
-	S.aseta(h, Ravintola.liitutaulu("TÄNÄÄN", [["Tuoppi", "12 mk"], ["Lonkero", "14 mk"], ["Paukku", "10 mk"], ["Kahvi + pulla", "8 mk"]], Vector2(0.52, 0.72),
+	S.aseta(h, Ravintola.liitutaulu("TÄNÄÄN", [["Tuoppi", "6,90"], ["Lonkero", "7,20"], ["Jallu", "6,50"], ["Kahvi + munkki", "3,50"]], Vector2(0.52, 0.72),
 		Vaantobaari.PANEL.lightened(0.15)), Vector3(1.75, 1.55, -2.57 + 0.16))
 	S.aseta(h, K.seinalamppu(1), Vector3(1.75, 2.35, -2.57 + 0.16))
 	var p1 := Vector3(-2.48, taso, -0.45)  # penkin pöytä katsojien takana

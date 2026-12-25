@@ -193,8 +193,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   ensisijaisesti levossa olemattomista; jos niitä ei riitä, levossa olevia otetaan listalle (ne ovat taas tekemättä).
   Korjaamattoman saunan lämmitys pysyy lepojärjestyksen ulkopuolella arvotussa paikassaan (se ei voi levätä, koska se ei
   ole lisähommana auki), joten sen todennäköisyys listalle on sama kuin ennen lepoa eikä se nouse listalle joka aamu.
-- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi; lauteet 3D:nä saunan
-  sisällä, ks. Savusaunan lauteet), jonka jälkeen se
+- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi; neljä ensimmäistä 3D:nä
+  paikallaan, ks. alla), jonka jälkeen se
   lämmitetään halkopinosta tuoduilla halolla. Löylyt ovat välianimaatio, jossa Santtu tulee kylmien kaljojen kanssa
   (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu. Kaikissa löylyissä
   (savusauna, mökin sisäsauna, tynnyrisauna, Uiton sauna) ilmassa leijuu höyryä, heitetty löyly nousee kivistä pilvenä ja
@@ -237,6 +237,15 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   puuttuu kivi, ja kiven voi viedä takaisin lauteelle. Valo tulee myrskylyhdystä ja oviaukosta. Santtu neuvoo ovelta.
   Kesken jäänyt vaihto näkyy saunassa (uudet kivet lauteella, murskasanko lattialla) ja jatkuu siitä, myös seuraavana
   päivänä ja ladatussa tallennuksessa. Kiuas näkyy saunassa aina: rapautuneet kivet ennen korjausta, uudet sen jälkeen.
+- **Savusaunan tervaus** (savusaunan korjauksen vaihe, `terva_game.gd`): pelataan savusaunan itäseinällä, minäkuvassa omin
+  käsin. Muut seinät Santtu on tervannut jo valmiiksi; tämä on harmaantunutta, halkeillutta hirttä. Rinteessä seinän
+  edessä on teline (kaksi lankkua pölkyn ja pukkien päällä), jolla kävellään sivulle (vasen/oikea). Vasemmassa kädessä on
+  tervasanko ja oikeassa leveä tervaharja, joka seuraa tähtäystä. Nappi pohjassa harja painuu hirteen: rauhallinen veto
+  hirttä pitkin peittää kerralla, hutaisu jää ohueksi ja roiskuu, ja paikallaan seisova harja jättää paksun kerroksen, joka
+  lähtee valumaan. Valuma vedetään harjalla auki. Harja kuivuu noin kolmen metrin vedossa (mittari näyttää kuorman), ja
+  toinen nappi kastaa sen sankoon. Alimmille hirsille kyykistytään, kun katsoo alas. Seinä on valmis, kun siitä on tervattu
+  93 % eikä mikään valu; viimeiset raot sulkeutuvat itsestään. Santtu neuvoo rinteestä, jos on paikalla. Kesken jäänyt
+  seinä näkyy tervattuna juuri niiltä kohdin, jotka ehdittiin vetää, ja jatkuu siitä, myös ladatussa tallennuksessa.
 - **Laiturin korjaus** (pihahomma, `laituri_game.gd`): kolme lahoa lautaa väännetään irti sorkkaraudalla ja uudet naulataan
   polvillaan laiturilla, pelaajan omin käsin. Tähtäin hakeutuu itse lähimpään naulaan (keltainen rengas) ja kamera kumartuu sen luo. Vasen käsi pitää
   naulaa peukalon ja etusormen välissä: ensin **kevyt napautus** kiinnittää sen. Sitten **nappi pohjassa** vasara nousee (kaari naulan ympärillä) ja irrottaessa
@@ -758,7 +767,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   tummanruskea pankkiosa ikkunanauhoineen, kolme sinistä markiisia, katolla OSUUSPANKKI ja antenni, kolme lipputankoa,
   sisäänkäyntisyvennyksessä lasiovet, digitaalinen kello ja keltainen Otto-automaatti, itäpäässä beige tiiliosa
   OP-merkillä, länsipäädyssä tiiliseinä khakivöin ja rinteeseen paljastuva kellari; automaatista voi nostaa kuten K-Marketin Otosta, sama 20 mk päivässä), punatiilinen liiketalo (i-kyltti), Vaalantie 3 (tiilitorninen toimistotalo pyöreine
-  ikkunoineen) ja K-Rauta (Vaalantie 4, keltainen halli ja myymäläosa, K RAUTA -pylväs). Testi `--scene=vaalan_kunnantalo`.
+  ikkunoineen) ja K-Rauta (Vaalantie 4, keltainen halli ja myymäläosa, K-RAUTA-pylväs). Testi `--scene=vaalan_kunnantalo`.
 - **S-market, Kolehmaisentie 1 (`vaala_liikkeet.gd smarket`):** Commons-kuvan 2019 mukaan: valkoinen levyseinä, vino katto
   punaruskeiden liimapuupilarien varassa, siniset ristisiteet, lasinauha, puukatokset ovien yllä, S-MARKET katolla,
   kärrykatos ja penkit. Sisälle ei pääse. Muiden nimettömien liiketalojen näyteikkunoista näkyy myymälä hyllyineen
@@ -1391,7 +1400,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
     kyltti, SUUTARI-ESKO, KIOSKI · GRILLI ja MATTO-PEKKA (talon pohja on OSM:n nykyinen).
   - Anttila, Kauppakatu 5 (Heps 1978 -> Anttila, suljettiin 2016; kuvat 2008–2014): harmaa 2-kerroksinen
-    metallikasettitalo, lasinauha, punainen ANTTILA torin puolella ja A-logo katolla (90-luvun kyltin asu arvio).
+    metallikasettitalo, lasinauha, punainen ANTTILA torin puolella ja A-merkki katolla (merkki 90-luvun asussa).
   - Kauppakatu 21 (Aulanko 1939, hotelli-ravintola ja SOK Maakunnan liiketalo): valkoinen funkis.
   - Hotelli Kajanus, Koskikatu 3 (1986): beige tiili, 4 kerrosta.
   - Kino Sisu Kansanpirtissä, Linnankatu 2 (elokuvateatteri 1981–2003 nimillä Bio Linna ja Kino Sisu, fi.wikipedia
@@ -1525,8 +1534,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       punaiset samettisohvat, narikka ja tyylitelty Marilyn-juliste.
     - Kympin paikka, kaupungin laidalla Hoikankadun eteläpäässä (Lehtikankaan suunta). Käyttäjän muistin mukaan paikka ei
       ollut keskustassa Marilynin vieressä (Suomi24:n "Maakunnan baari ... nykyisin Kympin paikka" tarkoittanee eri
-      paikkaa). Talo on arvaus. Tuoppi maksaa 12 mk (käyttäjän muisti; liitutaulussa 12 MK, pelin
-      hintatasossa 2,00 mk), ja baarissa soi iskelmä. Auki 10–02. Sisällä lankkulattia, puupaneeli, liitutaulun hinnat, telkkarissa ravit (E) ja pajatso.
+      paikkaa). Talo on arvaus. Tuoppi maksoi 12 mk (käyttäjän muisti), pelin
+      hintatasossa 2,00 mk: kassa, liitutaulu ja repliikit sanovat saman ("Kympillä saa viis tuoppia. Siitä se nimi."), ja baarissa soi iskelmä. Auki 10–02. Sisällä lankkulattia, puupaneeli, liitutaulun hinnat, telkkarissa ravit (E) ja pajatso.
     - Titty Twister, Hoikankatu (yrityshakemisto: Hoikankatu 35, Lehtikangas, "eroottinen ravintola" ma–su 18–02;
       Suomi24 2007–2023: "strippi baari lehtikankaalla", lopetti 2010-luvulla). Pelissä oikeassa talossa: Hoikankatu 35
       (OSM way 825143728) Hoikankadun ja Lehtikankaantien kulmassa, matala tasakattoinen talo, joka näkyy ilmakuvissa

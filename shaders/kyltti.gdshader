@@ -63,7 +63,7 @@ void fragment() {
 		c = mix(c, vec3(0.42, 0.38, 0.31), kuluma * 0.35 * smoothstep(0.035, 0.0, -d) * fbm(s * 9.0)); // reunaan kertynyt lika
 		ro += 0.25 * kuluma * laik;
 		if (laji == 1) {                                                        // emali: kupera reuna ja lohkeamat ruosteineen
-			float lohk = fbm(s * 26.0) + 0.55 * smoothstep(0.03, 0.0, -d);
+			float lohk = fbm(s * 26.0) + 0.55 * min(kuluma / 0.35, 1.0) * smoothstep(0.03, 0.0, -d); // siistissä kilvessä reunakin on ehjä
 			float ruo = smoothstep(1.02 - 0.22 * kuluma, 1.05 - 0.22 * kuluma, lohk) * hieno;
 			c = mix(c, vec3(0.13, 0.065, 0.035), ruo);
 			ro = mix(ro, 0.85, ruo);

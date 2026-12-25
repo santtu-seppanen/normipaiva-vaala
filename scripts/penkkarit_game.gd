@@ -18,6 +18,7 @@ extends CanvasLayer
 signal finished(r: Dictionary)
 
 const Kyltit := preload("res://scripts/kyltit.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
@@ -250,6 +251,12 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rot := Vector
 
 ## Kyltti (B.sign_plate) haluttuun korkeuteen skaalattuna.
 func _plate(parent: Node3D, text: String, bg: Color, fg: Color, want_h: float, pos: Vector3, rot_y: float, font := 64, fontti := "lihava", opts := {}) -> Node3D:
+	if text == "ANTTILA":  # ketjun oma merkki kohokirjaimin
+		var m := Ketjumerkit.merkki(parent, "anttila", want_h * 0.75, {"syv": 0.06})
+		m.position = pos
+		m.rotation.y = rot_y
+		m.position -= m.basis.z * 0.045  # takapinta kohdassa, jossa kilven selkä olisi (paikka on kilven keskikohta)
+		return m
 	var p := B.sign_plate(parent, text, bg, fg, 0.3, font, fg.lerp(bg, 0.5), fontti, opts)
 	var k := want_h / float(p.get_meta("height"))
 	Kyltit.skaalaa(p, k)
