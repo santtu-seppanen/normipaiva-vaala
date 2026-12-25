@@ -91,7 +91,8 @@ static func pinta(p: Node3D, koko: Vector3, pos: Vector3, mat: ShaderMaterial) -
 
 ## Pienet osat yhteen: saman materiaalin perusmuodot (emali, kromi, B.mat, hehku) yhdeksi verkoksi, jolloin huone piirtyy murto-osalla
 ## kutsuista. Kutsutaan rakentamisen lopuksi ennen hahmoja. Ulkopuolelle jäävät puun ja kankaan varjostimet (syyt osan omassa
-## kehyksessä), läpinäkyvät, skriptilliset solmut lapsineen sekä meta "liikkuu" -solmut lapsineen. Palauttaa poistettujen määrän.
+## kehyksessä), läpinäkyvät, skriptilliset solmut lapsineen sekä meta "liikkuu" -solmut lapsineen. Pehmeät osat (meta "pehmea",
+## läpimenotarkistus) yhdistetään omaksi verkokseen, joka säilyttää merkinnän. Palauttaa poistettujen määrän.
 static func yhdista(juuri: Node3D) -> int:
 	var erat := {}
 	_keraa(juuri, Transform3D.IDENTITY, erat)
@@ -111,6 +112,8 @@ static func yhdista(juuri: Node3D) -> int:
 		mi.mesh = b.commit()
 		mi.material_override = avain[0]
 		mi.cast_shadow = avain[1]
+		if typeof(avain[2]) != TYPE_BOOL or avain[2]:
+			mi.set_meta("pehmea", avain[2])
 		juuri.add_child(mi)
 	return n
 
@@ -123,7 +126,7 @@ static func _keraa(s: Node, xf: Transform3D, erat: Dictionary) -> void:
 		var mi := c as MeshInstance3D
 		var m: StandardMaterial3D = (mi.material_override as StandardMaterial3D) if mi != null else null
 		if m != null and mi.mesh is PrimitiveMesh and mi.get_child_count() == 0 and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
-			var avain := [m, mi.cast_shadow]
+			var avain := [m, mi.cast_shadow, mi.get_meta("pehmea", false)]
 			if not erat.has(avain):
 				erat[avain] = []
 			erat[avain].append([mi, t])
@@ -485,23 +488,31 @@ static func sovita(l: Label3D, lev: float) -> void:
 static func kello(r := 0.17, aika := 640.0, reuna := Color(0.12, 0.12, 0.13)) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Kello"
-	osa(n, B.cyl(r, r, 0.045, 36), Vector3(0, 0, 0.0225), K.emali(reuna), Vector3(90, 0, 0))
-	osa(n, B.cyl(r * 0.92, r * 0.92, 0.002, 36), Vector3(0, 0, 0.046), B.mat(Color(0.96, 0.96, 0.93)), Vector3(90, 0, 0))
+	# Taulu on selvästi rungon edessä: huoneet ovat pelissä n. 20 km:n päässä origosta, jossa sijainti pyöristyy 2 mm:iin ja ohut kerros
+	# jäisi rungon taakse (kellotaulu näkyi mustana).
+	osa(n, B.cyl(r, r, 0.034, 36), Vector3(0, 0, 0.017), K.emali(reuna), Vector3(90, 0, 0))
+	osa(n, B.cyl(r * 0.93, r * 0.93, 0.01, 36), Vector3(0, 0, 0.039), B.mat(Color(0.96, 0.96, 0.93)), Vector3(90, 0, 0))
+	var kehys := TorusMesh.new()
+	kehys.inner_radius = r * 0.9
+	kehys.outer_radius = r
+	kehys.rings = 40
+	kehys.ring_segments = 10
+	osa(n, kehys, Vector3(0, 0, 0.041), K.emali(reuna), Vector3(90, 0, 0))
 	var e := Era.new()
 	for i in 60:
 		var a := i * TAU / 60.0
 		var iso := i % 5 == 0
 		var pit := r * (0.13 if iso else 0.05)
-		e.laatikko(Vector3(r * (0.035 if iso else 0.014), pit, 0.001), Vector3(sin(a), cos(a), 0) * (r * 0.86 - pit / 2.0) + Vector3(0, 0, 0.0476),
+		e.laatikko(Vector3(r * (0.035 if iso else 0.014), pit, 0.003), Vector3(sin(a), cos(a), 0) * (r * 0.86 - pit / 2.0) + Vector3(0, 0, 0.0465),
 			Color(0.08, 0.08, 0.09), Vector3(0, 0, -rad_to_deg(a)))
 	e.valmis(n, "Jako")
-	for v: Array in [["Tunti", r * 0.5, r * 0.055, 0.049], ["Minuutti", r * 0.78, r * 0.035, 0.051]]:
+	for v: Array in [["Tunti", r * 0.5, r * 0.055, 0.052], ["Minuutti", r * 0.78, r * 0.035, 0.056]]:
 		var niv := Node3D.new()
 		niv.name = v[0]
 		niv.set_meta("liikkuu", true)
 		n.add_child(niv)
 		laatikko(niv, Vector3(v[2], v[1] * 1.15, 0.0015), Vector3(0, v[1] * 0.425, v[3]), B.mat(Color(0.05, 0.05, 0.06)))
-	osa(n, B.cyl(r * 0.05, r * 0.05, 0.008, 12), Vector3(0, 0, 0.051), B.mat(Color(0.6, 0.1, 0.08)), Vector3(90, 0, 0))
+	osa(n, B.cyl(r * 0.05, r * 0.05, 0.012, 12), Vector3(0, 0, 0.055), B.mat(Color(0.6, 0.1, 0.08)), Vector3(90, 0, 0))
 	aseta_kello(n, aika)
 	return n
 
@@ -765,8 +776,11 @@ static func ilmoitustaulu(koko := Vector2(1.1, 0.8), siemen := 1, otsikko := "IL
 		x += w + rng.randf_range(0.025, 0.06)
 	e.valmis(n, "Laput")
 	if otsikko != "":
-		laatikko(n, Vector3(koko.x * 0.62, 0.075, 0.006), Vector3(0, koko.y / 2.0 - 0.055, 0.014), B.mat(Color(0.14, 0.24, 0.42)))
-		teksti(n, otsikko, Vector3(0, koko.y / 2.0 - 0.055, 0.018), 6, Color(0.96, 0.96, 0.93))
+		var t := teksti(n, otsikko, Vector3(0, koko.y / 2.0 - 0.055, 0.018), 6, Color(0.96, 0.96, 0.93))
+		sovita(t, koko.x - 0.12)
+		var f: Font = t.font if t.font != null else ThemeDB.fallback_font
+		var tw := f.get_string_size(otsikko, HORIZONTAL_ALIGNMENT_LEFT, -1, t.font_size).x * t.pixel_size
+		laatikko(n, Vector3(maxf(koko.x * 0.62, tw + 0.08), 0.075, 0.006), Vector3(0, koko.y / 2.0 - 0.055, 0.014), B.mat(Color(0.14, 0.24, 0.42)))
 	return n
 
 
