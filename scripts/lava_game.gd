@@ -18,6 +18,7 @@ signal tv_shot(tex: Texture2D)
 const Looks := preload("res://scripts/looks.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const ItemMenu := preload("res://scripts/item_menu.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Headphones := preload("res://scripts/headphones.gd")
@@ -148,7 +149,8 @@ func _build_props() -> void:
 	var dark := Color(0.12, 0.1, 0.12)
 	var wood := Color(0.42, 0.26, 0.16)
 	# Bändin banderolli lavan takaseinään (kangas, ei irtotekstiä).
-	var banner := B.sign_plate(self, band, Color(0.55, 0.06, 0.08), Color(1.0, 0.86, 0.35), 0.45, 64, Color(0.3, 0.03, 0.04))
+	var banner := B.sign_plate(self, band, Color(0.55, 0.06, 0.08), Color(1.0, 0.86, 0.35), 0.45,
+			64, Color(0.3, 0.03, 0.04), "cooper", {"laji": Kyltit.KANGAS, "ruuvit": 0.0})
 	banner.position = Vector3(0, 3.95, -L / 2.0 + 0.75)
 	# Baari: tiski vastapäätä ovea tanssipuolen keskivaiheilla, hyllyt pulloineen seinällä.
 	var bx := -door_side * (W / 2.0 - 1.6)
@@ -160,7 +162,7 @@ func _build_props() -> void:
 		# Keskiolutta ja limsaa alahyllyllä, väkevät ylhäällä.
 		Juomat.baaririvi(self, Vector3(shelf_x, 1.525 + k * 0.55, -6.9), Vector3(shelf_x, 1.525 + k * 0.55, -1.1), door_side * PI / 2.0, 31 + k,
 			["pullo:lapin_kuuma", "pullo:koffi", "limu:jaffis", "pullo:kontio", "limu:kolaa", "pullo:olvo"] if k == 0 else Juomat.BAARI, 0.12)
-	var bar_sign := B.sign_plate(self, "BAARI", Color(0.25, 0.12, 0.06), Color(1.0, 0.92, 0.7), 0.45, 56, Color(0.12, 0.06, 0.03))
+	var bar_sign := B.sign_plate(self, "BAARI", Color(0.25, 0.12, 0.06), Color(1.0, 0.92, 0.7), 0.45, 56, Color(0.12, 0.06, 0.03), "cooper", {"laji": Kyltit.PUU})
 	bar_sign.position = Vector3(shelf_x + door_side * 0.12, 2.75, -4.0)
 	bar_sign.rotation.y = door_side * PI / 2.0
 	for k in 4:
@@ -174,7 +176,8 @@ func _build_props() -> void:
 			for k in 6:
 				B.mesh(self, B.sphere(0.45, 6), q + Vector3(sin(k * 1.7) * 0.3, 1.9 + k * 0.18, cos(k * 1.7) * 0.3),
 					Color(0.35, 0.6, 0.2).lightened(0.05 * k))
-		var jb := B.sign_plate(self, "HYVÄÄ JUHANNUSTA!", Color(0.95, 0.95, 0.9), Color(0.15, 0.45, 0.2), 0.4, 56, Color(0.2, 0.5, 0.25))
+		var jb := B.sign_plate(self, "HYVÄÄ JUHANNUSTA!", Color(0.95, 0.95, 0.9), Color(0.15, 0.45, 0.2), 0.4,
+				56, Color(0.2, 0.5, 0.25), "sivellin", {"laji": Kyltit.KANGAS, "ruuvit": 0.0})
 		jb.position = Vector3(0, 4.55, -L / 2.0 + 0.8)
 	if tv:
 		_build_tv_crew()
@@ -182,7 +185,7 @@ func _build_props() -> void:
 	for sx in [-1.0, 1.0]:
 		B.mesh(self, B.boxm(Vector3(W / 2.0 - 1.6, 3.0, 0.15)), Vector3(sx * (W / 4.0 + 0.8), 1.5, DISCO_Z), dark)
 	B.mesh(self, B.boxm(Vector3(3.2, 0.6, 0.15)), Vector3(0, 2.75, DISCO_Z), dark)
-	var neon := B.sign_plate(self, "DISKO", Color(0.08, 0.04, 0.1), Color(1.0, 0.3, 0.9), 0.5, 72, Color(1.0, 0.2, 0.8))
+	var neon := B.sign_plate(self, "DISKO", Color(0.08, 0.04, 0.1), Color(1.0, 0.3, 0.9), 0.5, 72, Color(1.0, 0.2, 0.8), "neon", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 1})
 	neon.position = Vector3(0, 2.75, DISCO_Z - 0.1)
 	neon.rotation.y = PI  # luetaan tanssipuolelta
 	# Diskon lattia tummaksi, DJ-koppi eteläpäätyyn.
@@ -193,7 +196,7 @@ func _build_props() -> void:
 		B.mesh(self, B.cyl(0.3, 0.3, 0.04, 16), dj + Vector3(x, 1.13, 0), Color(0.05, 0.05, 0.05))
 	for x in [-2.6, 2.6]:
 		B.mesh(self, B.boxm(Vector3(1.0, 1.8, 0.8)), dj + Vector3(x, 0.9, 0.1), Color(0.08, 0.08, 0.09))
-	var dj_sign := B.sign_plate(self, "DJ", Color(0.04, 0.06, 0.1), Color(0.3, 1.0, 1.0), 0.75, 140, Color(0.2, 0.9, 1.0))
+	var dj_sign := B.sign_plate(self, "DJ", Color(0.04, 0.06, 0.1), Color(0.3, 1.0, 1.0), 0.75, 140, Color(0.2, 0.9, 1.0), "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 1})
 	dj_sign.position = dj + Vector3(0, 0.58, -0.61)
 	dj_sign.rotation.y = PI  # luetaan tanssilattialta
 	_build_disco_floor()
@@ -300,7 +303,7 @@ func _build_tv_crew() -> void:
 	spot.light_color = Color(1.0, 0.95, 0.85)
 	add_child(spot)
 	spot.look_at(to_global(Vector3(0, 0.5, 2.0)), Vector3.UP)
-	var tvs := B.sign_plate(self, "KESÄILLAN VALSSI · TV", Color(0.1, 0.15, 0.35), Color(1.0, 1.0, 0.7), 0.3, 40, Color(0.9, 0.9, 0.5))
+	var tvs := B.sign_plate(self, "KESÄILLAN VALSSI · TV", Color(0.1, 0.15, 0.35), Color(1.0, 1.0, 0.7), 0.3, 40, Color(0.9, 0.9, 0.5), "lihava")
 	tvs.position = c + Vector3(0, 0.45, 0.0)
 	tvs.look_at(to_global(Vector3(0, tvs.position.y, 2.0)), Vector3.UP)
 	tvs.rotate_y(PI)

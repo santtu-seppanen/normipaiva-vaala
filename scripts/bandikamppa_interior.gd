@@ -8,6 +8,7 @@ extends Node3D
 ## +Z). main.gd: tila "in_bandi"; bändi -> keskustelu, lista -> varauslista, rummut -> rumpu_game.gd, ovi -> ulos.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Kipsi := preload("res://scripts/kipsi.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -398,7 +399,7 @@ func _julisteet() -> void:
 	S.laatikko(l, Vector3(2.3, 0.56, 0.006), Vector3(0, 0, 0.004), K.kangas(Color(0.86, 0.83, 0.75), 5, Color.WHITE, Color.BLACK, 0.05, 0.5))
 	S.laatikko(l, Vector3(2.3, 0.02, 0.012), Vector3(0, 0.275, 0.006), K.kangas(Color(0.78, 0.75, 0.67), 5))
 	var t := S.teksti(l, BAND.to_upper(), Vector3(0, -0.01, 0.0085), 40, Color(0.5, 0.07, 0.07))
-	t.font = B.sys_font(PackedStringArray(["Impact", "DejaVu Sans Condensed", "Liberation Sans Narrow", "Arial Black"]), 800)
+	t.font = Kyltit.fontti("sivellin")  # pensselillä lakanaan
 	S.sovita(t, 2.05)
 	var e := S.Era.new()
 	for s: float in [-1.0, 1.0]:
@@ -430,15 +431,15 @@ func _varauslista(at: Vector3) -> void:
 		e.laatikko(Vector3(0.6, 0.0025, 0.001), p + Vector3(0, y - 0.0375, 0.0006), Color(0.45, 0.48, 0.55))
 		var kasin := Color(0.1, 0.16, 0.5) if i != 1 else Color(0.7, 0.12, 0.1)
 		for s in 3:
-			var l := S.teksti(n, rivit[i][s], p + Vector3([-0.285, -0.205, -0.055][s], y, 0.0015), 4, musta if s < 2 else kasin)
+			var l := S.teksti(n, rivit[i][s], p + Vector3([-0.285, -0.205, -0.055][s], y, 0.0015), 4, musta if s < 2 else kasin, "virallinen" if s < 2 else "kasin")
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	for x: float in [-0.3, -0.215, -0.07, 0.3]:
 		e.laatikko(Vector3(0.0025, 0.525, 0.001), p + Vector3(x, -0.045, 0.0006), Color(0.45, 0.48, 0.55))
 	# Muistilaput: "SIIVOA JÄLKESI", vahtimestarin numero ja irrotettavat liuskat ("myydään basso").
 	e.laatikko(Vector3(0.24, 0.17, 0.001), Vector3(0.4, 0.27, 0.0175), Color(0.97, 0.9, 0.45), Vector3(0, 0, -3))
-	S.teksti(n, "SIIVOA\nJÄLKESI!", Vector3(0.4, 0.27, 0.019), 5, Color(0.7, 0.1, 0.08)).rotation.z = deg_to_rad(-3.0)
+	S.teksti(n, "SIIVOA\nJÄLKESI!", Vector3(0.4, 0.27, 0.019), 5, Color(0.7, 0.1, 0.08), "tussi").rotation.z = deg_to_rad(-3.0)
 	e.laatikko(Vector3(0.22, 0.2, 0.001), Vector3(0.41, 0.02, 0.0175), Color(0.94, 0.94, 0.95), Vector3(0, 0, 2))
-	S.teksti(n, "MYYDÄÄN\nBASSO 800 MK", Vector3(0.41, 0.05, 0.019), 3, musta).rotation.z = deg_to_rad(2.0)
+	S.teksti(n, "MYYDÄÄN\nBASSO 800 MK", Vector3(0.41, 0.05, 0.019), 3, musta, "kasin").rotation.z = deg_to_rad(2.0)
 	for k in 7:
 		if k != 2 and k != 5:
 			e.laatikko(Vector3(0.026, 0.06, 0.001), Vector3(0.32 + k * 0.03, -0.108 + k * 0.001, 0.0177), Color(0.94, 0.94, 0.95))
@@ -532,7 +533,7 @@ func _rumpusetti() -> void:
 			S.laatikko(kick, Vector3(0.022, 0.026, 0.06), o * 0.289 + Vector3(0, 0, s * 0.09), kromi, Vector3(0, 0, rad_to_deg(a)))
 			S.osa(kick, B.cyl(0.0035, 0.0035, 0.1, 8), o * 0.303 + Vector3(0, 0, s * 0.15), kromi, Vector3(90, 0, 0))
 	# Etukalvo: painettu nimi, rengasraita ja mikrofonireikä.
-	var logo := S.teksti(kick, BAND.to_upper(), Vector3(0, 0.035, 0.2115), 48, Color(0.1, 0.1, 0.1))
+	var logo := S.teksti(kick, BAND.to_upper(), Vector3(0, 0.035, 0.2115), 48, Color(0.1, 0.1, 0.1), "sivellin")
 	logo.pixel_size = 0.0014
 	S.osa(kick, B.cyl(0.05, 0.05, 0.002, 28), Vector3(0.13, -0.14, 0.2105), B.mat(Color(0.03, 0.03, 0.03)), Vector3(90, 0, 0))
 	var reika := TorusMesh.new()
