@@ -947,7 +947,7 @@ noin 15 min. Leikkauslistan ruutunumerot osuvat vain samoilla kohtauksilla: kun 
 
 ### Pudotustraileri
 
-`tools/traileri/lennokki.sh [ulos.mp4] [raakakansio]` tekee Kaisuan lennokintorjunnasta trailerin (51 s, `traileri_pudotus.mp4`, ei gitissä).
+`tools/traileri/lennokki.sh [ulos.mp4] [raakakansio]` tekee Kaisuan lennokintorjunnasta trailerin (n. 67 s, `traileri_pudotus.mp4`, ei gitissä): yksi lennokki ammutaan alas, toinen pääsee Vaalaan, ja lopussa näytetään lehtinen.
 Otokset ovat `jytina.gd`:n osat `lennokki` (elokuvakamerat), `lennokki_peli` (pelikuva) ja `lennokki_vaala`; `lennokki.py` lukee otosten ja
 pamausten hetket ajojen lokeista ja käyttää `jytina.py`:n kuvakoneistoa.
 
