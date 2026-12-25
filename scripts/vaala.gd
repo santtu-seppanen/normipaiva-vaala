@@ -6034,8 +6034,8 @@ func _poliisi_building(c: Vector2, f: Vector2, ax: Vector2) -> void:
 	var nimi := B.sign_plate(self, "VAALAN POLIISIASEMA", white, blue, 0.32, 52, blue, "virallinen", {"laji": Kyltit.EMALI})
 	nimi.position = at.call(-4.9, hd + 0.02, 3.45)
 	nimi.rotation.y = yaw
-	var raivaa := PackedVector2Array()  # kuusi peitti nimen
-	for q: Array in [[-7.2, 0.0], [-2.6, 0.0], [-2.6, 6.0], [-7.2, 6.0]]:
+	var raivaa := PackedVector2Array()  # kuusi peitti nimen, ja toinen kasvoi portaalla oven edessä
+	for q: Array in [[-7.2, 0.0], [2.4, 0.0], [2.4, 6.0], [-7.2, 6.0]]:
 		var v: Vector3 = at.call(q[0], hd + q[1], 0.0)
 		raivaa.append(Vector2(v.x, v.z))
 	clear_trees_poly(raivaa)

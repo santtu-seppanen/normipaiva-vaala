@@ -10974,6 +10974,13 @@ func _build_furniture() -> void:
 			var sp := a2 + d2 * 5.0 + d2.orthogonal() * (half + 0.6)
 			if sp.distance_to(_lehti_kyltti) < 7.0:
 				sp += d2 * 10.0
+			for k in 8:  # Linnansillan kaiteen ja pylväiden ohi (Ahontie alkaa sillan päästä)
+				if not _ls_built:
+					break
+				var lt := (sp - _ls_a).dot(_ls_d)
+				if lt < -4.0 or lt > _ls_len + 4.0 or absf((sp - _ls_a).dot(_ls_n)) > 12.0:
+					break
+				sp += d2 * 4.0
 			if _no_building(sp, 0.6) and not _on_carriageway(sp, 0.3):
 				named[r.name] = true
 				signs += 1
