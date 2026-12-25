@@ -864,6 +864,9 @@ pedon varoitukseen (V-758, V-764).
 kaukana tiestä, HUD vaihtuu heti jalan kuljettaessa, juoksija ehtii pysähtyä suden ja karhun varoituksesta, savustimeen saa
 riistaa, vaikka korissa on sieniä, ja MM-finaalin jälkeen lopetus ei ole kesken lähtö (V-753, V-763).
 
+`--scene=pidatys` (`tools/testit/pidatys.gd`, n. 2 min): pidätys torilla, mopon selässä ja kämpässä (konstaapeli, kädet ylhäällä, läpimenot),
+Santun puhelu syyn mukaan, aamu poliisiaseman pihasta ja kolarin kuva Neittävällä (V-760).
+
 `--scene=mokki_raja` (`tools/testit/mokki_raja.gd`): mökin kävelyalueen rajalla viesti "kauemmas mennään mopolla", ja ilman avaimia kätkökompassi vain kävelyalueen kätköihin.
 `tscn tools/testit/kaisua_koneet.tscn`: Kaisuan traktori pysähtyy, kun diesel loppuu (tasainen ja alamäki), ja jokaisen työkoneen eteen mahtuu suoraan (9 m vapaata).
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
@@ -2004,6 +2007,13 @@ varoitus ja lähtö, kirje, lupaus ja tallennus. Kuvat `_siitari`, `_lahella`, `
 `--osa=muut` kuvaa Kaisuan isännän, Eilan ja airuen, `--osa=helena` Helenan laiturilla. `--osa=kasvot` puhuttelee selän takaa
 (Santtu, Kaisuan isäntä, laavun Joni ja Esa) ja `--osa=ratsia` mopon selästä: puhujan kasvot ovat kameraan päin.
 `--osa=sisalla`: Pitkän Tanelin visa ja tiski, Siitari, apteekki ja kirjasto (kamera viistosti ylhäältä, päät laatikon yllä).
+
+`--scene=kamerat` (`tools/testit/kamerat.gd`): seurantakamera ahtaissa paikoissa: mopo sataman rannassa penkereen alla, kävelijä
+juhannuskokon vieressä (kokko tasaisella maalla, kamera sen ulkopuolella) ja traktori ladon ovella ja ladossa. Rinteessä kamera
+nousee ylemmäs (`cam_ctl.gd NOSTOT`), ja seinän vieressä se kiertää vapaaseen suuntaan (`min_dist`).
+
+`--scene=jarkkari_piha` (`tools/testit/jarkkari_piha.gd`): järkkäritappelu lavan pihalla (`vaala.gd lava_keha`): kehä tasaisella ja
+vapaalla maalla, ei läpimenoja, ja paluu samaan kohtaan.
 
 `--scene=kamera_nakyma` (`tools/testit/kamera_nakyma.gd`): seurantakamera näkee pelaajan jokaisessa E-paikassa kahdeksasta
 suunnasta (mökki, Kajaani, Vaala; `--alue=mokki|kajaani|vaala`, kuvat `--kuvat`). Ohut katos, lippa tai markiisi ei ole
