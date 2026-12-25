@@ -630,7 +630,7 @@ func _build_lockers() -> void:
 			B.mesh(parent, B.boxm(Vector3(0.006, 0.012, LOKERO_W - 0.12)), at + Vector3(-0.012, 0.16, 0), door.lightened(0.15))  # prässätty ura
 			B.mesh(parent, B.boxm(Vector3(0.006, 0.012, LOKERO_W - 0.12)), at + Vector3(-0.012, -0.17, 0), door.darkened(0.1))
 			var plate := B.sign_plate(parent, str(n), brass, Color(0.12, 0.1, 0.06), 0.1, 28, brass.darkened(0.3), "virallinen", {"laji": Kyltit.MESSINKI})
-			plate.scale = Vector3.ONE * 0.35
+			Kyltit.skaalaa(plate, 0.35)
 			plate.rotation.y = -PI / 2.0
 			plate.position = at + Vector3(-0.014, 0.1, -0.12)
 			var lock_at := at + Vector3(-0.016, 0.0, 0.21)

@@ -228,9 +228,9 @@ func _kyltti(p: Node3D, teksti: String, pos: Vector3, etu: Vector3, bg: Color, f
 	var lappu := bg.get_luminance() > 0.6 and koko < 30
 	var k := B.sign_plate(p, teksti, bg, fg, h, koko, reuna, "virallinen",
 		{"laji": Kyltit.PAPERI if lappu else Kyltit.PELTI, "ruuvit": 0.0, "kuluma": 0.2})
-	k.scale = Vector3.ONE * mitta
+	Kyltit.skaalaa(k, mitta)
 	k.rotation.y = atan2(etu.x, etu.z)
-	k.position = pos + etu * 0.017 * mitta
+	k.position = pos + etu * Kyltit.seinasta(k)
 	return k
 
 
@@ -909,10 +909,10 @@ func _build_local_shelf() -> void:
 		B.mesh(_book, B.boxm(Vector3(0.0018, 0.244, 0.0008)), Vector3(0.004 + s * 0.088, 0.1375, 0.0284), kulta)
 	var t := B.sign_plate(_book, "PIKKUKAUPUNGIN\nUNELMIA", green, kulta, 0.05, 13, kulta, "antiikva", {"ruuvit": 0.0, "kuluma": 0.15})
 	t.position = Vector3(0.004, 0.19, 0.029)
-	t.scale = Vector3.ONE * 0.2  # sign_plate: 1 px = 5 mm, kansi on vain 20 cm leveä
+	Kyltit.skaalaa(t, 0.2)  # sign_plate: 1 px = 5 mm, kansi on vain 20 cm leveä
 	var vol := B.sign_plate(_book, "KAJAANIN HISTORIA 4", green, kulta, 0.025, 8, green, "antiikva", {"ruuvit": 0.0, "kuluma": 0.15})
 	vol.position = Vector3(0.004, 0.07, 0.029)
-	vol.scale = Vector3.ONE * 0.16
+	Kyltit.skaalaa(vol, 0.16)
 	var tel := K.lasi(Color(0.85, 0.92, 0.95), 0.4)  # pleksiteline
 	S.laatikko(self, Vector3(0.22, 0.004, 0.13), BOOK_POS + Vector3(0, 0.002, 0.0), tel)
 	S.laatikko(self, Vector3(0.22, 0.03, 0.004), BOOK_POS + Vector3(0, 0.017, 0.055), tel)
@@ -1033,6 +1033,7 @@ func _build_reading() -> void:
 			e.b.add(B.cyl(0.05, 0.05, 0.001, 18), pohja * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(-0.02 + (s % 3) * 0.02, -0.03, 0.004)), c.darkened(0.25))
 			e.b.add(B.boxm(Vector3(0.12, 0.008, 0.001)), pohja * Transform3D(Basis.IDENTITY, Vector3(-0.01, -0.12, 0.003)), Color(0.96, 0.95, 0.92))
 			var l := S.teksti(n, q[0], Vector3.ZERO, 4, Color(0.1, 0.1, 0.1) if c.get_luminance() > 0.5 else Color.WHITE)
+			S.sovita(l, 0.175)  # kannen leveys
 			l.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0.006, 0.105, 0.0065))
 	S.este(n, Vector3(1.6, 1.6, 0.35), Vector3(0, 0.8, 0.175))
 	S.aseta(self, n, Vector3(-7.4, 0, -SISA.y))

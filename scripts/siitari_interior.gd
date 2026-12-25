@@ -702,9 +702,9 @@ func _build_lohitaulu(at: Vector3) -> void:
 		B.mesh(n, B.boxm(Vector3(0.08, 0.03, 0.01)), Vector3(x, -0.025, 0.06), selka, Vector3(0, 0, -28))
 	B.mesh(n, B.sphere(0.012, 10), Vector3(-0.265, 0.078, 0.082), Color(0.05, 0.05, 0.04))
 	B.mesh(n, B.boxm(Vector3(0.09, 0.006, 0.01)), Vector3(-0.3, 0.045, 0.078), Color(0.2, 0.12, 0.12), Vector3(0, 0, 6))
-	var laatta := B.sign_plate(n, "OULUJOEN LOHI 1978", Color(0.78, 0.62, 0.28), Color(0.2, 0.12, 0.05), 0.07,
+	var laatta := B.sign_plate(n, "OULUJOEN LOHI 1978", Color(0.88, 0.70, 0.36), Color(0.12, 0.07, 0.03), 0.07,
 			40, Color(0.5, 0.36, 0.12), "antiikva", {"laji": Kyltit.MESSINKI})
-	laatta.scale = Vector3.ONE * 0.26  # levyn koko tulee fontista (B.sign_plate)
+	Kyltit.skaalaa(laatta, 0.26)  # levyn koko tulee fontista (B.sign_plate)
 	laatta.position = Vector3(0, -0.145, 0.03)
 
 
@@ -1375,7 +1375,7 @@ func _build_room_12() -> void:
 	var taulu := Ravintola.taulu(3, Vector2(0.7, 0.5))
 	S.aseta(h, taulu, Vector3(-3.4 - HUONE_X, 1.8, -hy))
 	taulu.rotation.z = deg_to_rad(-17.0)
-	var tervehdys_t := S.teksti(h, "DINGO oli täällä", Vector3(-2.0 - HUONE_X, 1.75, -hy + 0.012), 26, Color(0.75, 0.08, 0.2))
+	var tervehdys_t := S.teksti(h, "DINGO oli täällä", Vector3(-2.0 - HUONE_X, 1.75, -hy + 0.012), 34, Color(0.75, 0.08, 0.2), "tussi")
 	tervehdys_t.rotation.z = deg_to_rad(5.0)
 	S.aseta(h, K.seinalamppu(1), Vector3(-HUONE.x, 1.9, 0.6), Vector3(1, 0, 0))
 	S.aseta(h, K.patteri(1.5), Vector3(ikx, 0, -hy))

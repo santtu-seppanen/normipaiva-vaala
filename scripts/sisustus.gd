@@ -415,6 +415,7 @@ static func ovi(w: float, h: float, laji := 0, c := Color(0.86, 0.83, 0.76), kar
 	if o.has("kyltti"):
 		var ky := B.sign_plate(n, o.kyltti, o.get("kyltti_bg", Color(0.93, 0.93, 0.9)), o.get("kyltti_fg", Color(0.12, 0.12, 0.14)), 0.12, o.get("kyltti_koko", 20),
 			Color(0.6, 0.6, 0.58), "virallinen", {"ruuvit": 0.0, "kuluma": 0.15})
+		Kyltit.skaalaa(ky, minf(1.0, lw * 0.62 / float(ky.get_meta("width"))))  # ovilehden keskelle, ei karmin yli
 		ky.position = Vector3(0, minf(1.62, h - 0.35), z + 0.035)
 	return n
 
@@ -1338,7 +1339,10 @@ static func paate(teksti_c := Color(0.35, 1.0, 0.5), ruutu := "") -> Node3D:
 		l.double_sided = false
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		l.position = Vector3(0, 0.3, 0.1265)
+		l.font = Kyltit.fontti("naytto")
+		l.font_size = 40
+		l.position = Vector3(-0.118, 0.3, 0.1265)  # kuvaputken vasempaan reunaan; ennen teksti alkoi keskeltä ja meni ruudun yli
+		sovita(l, 0.236)
 		n.add_child(l)
 	var e2 := Era.new()
 	e2.laatikko(Vector3(0.42, 0.018, 0.16), Vector3(0, 0.014, 0.27), Color(0.82, 0.79, 0.7), Vector3(4, 0, 0))

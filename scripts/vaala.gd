@@ -8532,6 +8532,13 @@ func _sovita_kyltit() -> void:
 				Kyltit.skaalaa(n, minf(0.92 / float(n.get_meta("width")), 1.0))
 				var q := ikk[0].get_center()
 				n.position += Vector3(sivu.x, 0, sivu.y) * q.x + Vector3(0, q.y, 0)
+			else:  # näyteikkuna: kokonaan yhden ruudun eteen, ei puoliksi seinälle tai kahden ikkunan väliin
+				var nayte: Array[Rect2] = []
+				Kyltit.esteet(n, _shop_frames, Rect2(-1.45, -1.2, 2.9, 2.4), nayte)
+				for q: Rect2 in nayte:
+					if q.intersects(oma):
+						n.position += Vector3(sivu.x, 0, sivu.y) * clampf(0.0, minf(q.position.x + w / 2.0, q.get_center().x), maxf(q.end.x - w / 2.0, q.get_center().x))
+						break
 			if e.any(func(q: Rect2) -> bool: return q.intersects(oma)):
 				n.position += Vector3(ulos.x, 0, ulos.y) * 0.12
 			continue

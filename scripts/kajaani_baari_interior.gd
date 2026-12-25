@@ -845,7 +845,7 @@ func _diivakuva() -> Node3D:
 	kuva.position.z = 0.006
 	n.add_child(kuva)
 	var laatta := B.sign_plate(n, "MARILYN", Color(0.62, 0.47, 0.2), Color(0.12, 0.05, 0.05), 0.0, 60, Color(0.4, 0.3, 0.12), "antiikva", {"laji": Kyltit.MESSINKI})
-	laatta.scale = Vector3.ONE * 0.26
+	Kyltit.skaalaa(laatta, 0.26)
 	laatta.position = Vector3(0, -h / 2.0 - 0.17, 0.006)
 	return n
 

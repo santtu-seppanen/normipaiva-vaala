@@ -577,8 +577,9 @@ static func taulu(laji := 0, koko := Vector2(0.7, 0.5), kehys := Color(0.35, 0.2
 			e.lierio(h * 0.12, h * 0.1, 0.0006, Vector3(w * 0.32, -h * 0.05, 0.0128), Color(0.92, 0.66, 0.16), Vector3(90, 0, 0), 24)
 			pala.call(Vector2(0.17, 0.4), Vector2(0.32, -0.08), Color(0.92, 0.66, 0.16), 0.0012)
 			pala.call(Vector2(0.19, 0.11), Vector2(0.32, 0.14), Color(0.97, 0.95, 0.88), 0.0016)
-			S.teksti(n, "KONTIO", Vector3(-w * 0.14, h * 0.08, 0.016), int(w * 19), Color(0.98, 0.88, 0.6), "cooper")
-			S.teksti(n, "kylmänä hanasta", Vector3(-w * 0.14, -h * 0.18, 0.016), int(w * 11), Color(0.95, 0.85, 0.7))
+			# Tekstit tuopin vasemmalle puolelle: vapaa väli kehyksestä (-0,46 w) lasiin (0,22 w).
+			S.sovita(S.teksti(n, "KONTIO", Vector3(-w * 0.125, h * 0.08, 0.016), int(w * 19), Color(0.98, 0.88, 0.6), "cooper"), w * 0.6)
+			S.sovita(S.teksti(n, "kylmänä hanasta", Vector3(-w * 0.125, -h * 0.18, 0.016), int(w * 11), Color(0.95, 0.85, 0.7)), w * 0.6)
 		2:
 			pala.call(Vector2(1, 1), Vector2.ZERO, Color(0.9, 0.88, 0.82))
 			pala.call(Vector2(0.86, 0.78), Vector2(0, 0.02), Color(0.5, 0.49, 0.46), 0.0006)
