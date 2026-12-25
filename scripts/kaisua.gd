@@ -1268,7 +1268,7 @@ func _tractor_logic(e: bool, f: bool, q: bool) -> String:
 			_dismount(t)
 			return ""
 	var lines: Array[String] = []
-	var st: Array[String] = ["Traktori %d km/h  ·  diesel %d %%" % [roundi(absf(t.speed) * 3.6), roundi(t.fuel * 100.0)]]
+	var st: Array[String] = ["Traktori %d km/h  ·  diesel %d %%" % [roundi(absf(t.speed) * 3.6), ceili(t.fuel * 100.0)]]
 	var action := ""
 	var fa := _fuel_action(t, e)
 	if fa != "":
@@ -1386,7 +1386,7 @@ func _combine_logic(e: bool, f: bool) -> String:
 			return ""
 	var lines: Array[String] = []
 	var st: Array[String] = ["Puimuri %d km/h  ·  säiliö %d / %d kg  ·  diesel %d %%" % [roundi(absf(c.speed) * 3.6), roundi(c.tank),
-		roundi(Ajoneuvo.TANK_MAX), roundi(c.fuel * 100.0)]]
+		roundi(Ajoneuvo.TANK_MAX), ceili(c.fuel * 100.0)]]
 	var fa := _fuel_action(c, e)
 	if fa != "":
 		lines.append(fa)
