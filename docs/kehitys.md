@@ -475,8 +475,10 @@ maalaamaton ei kelpaa valmiiksi, viisi näkymää kuvina), tallennus ja lataus (
 liikenteessä (yksi Horizon, maalikuva korissa, ajaa vähintään 20 m / 10 s) ja uusintamaalauksen keskeytys.
 `--scene=amikset_kajaani`: sama auto Kajaanin katuverkossa. Erilliset kuvaukset: `tools/testit/aja.sh tscn
 tools/testit/horizon_kuvat.tscn` (malli: mitat 1,68 × 1,41 × 3,96 m, akseliväli 2,52 m, romu konepelti auki ja
-maalikuvan merkit oikeilla pinnoilla) ja `tools/testit/horizon_korjaus_kuvat.tscn` (korjausminipelin vaiheet, virheet
-ja keskeytys). Maalipinta: `horizon_maali.gd` (atlas 781 × 602, heijastus korin pintaan normaalin mukaan: kyljet
+maalikuvan merkit oikeilla pinnoilla) ja `tools/testit/horizon_korjaus_kuvat.tscn` (moottoritila ja korjauspeli ilman koko
+maailmaa: `--osa=malli` osat pelin asemilta, `peli` botti pelaa läpi ja käden ero esineestä mitataan, `viat` väärät järjestykset,
+kolmas moka, löysä ja kireä hihna, keskeytys ja jatko, `porukka` amisten läpimenot ja Jipen lamppuote, `hae --ote=<nimi>` otteiden haku
+nivelrajoissa). Maalipinta: `horizon_maali.gd` (atlas 781 × 602, heijastus korin pintaan normaalin mukaan: kyljet
 sivulta, katto ja konepelti ylhäältä, keula ja perä päistä; alfa = kiilto).
 
 `--scene=turnajaiset` (Neittävä), `turnajaiset_vaala`, `turnajaiset_kajaani` (`rikos/turnajaiset.gd testi`, #105): vaikeuden
