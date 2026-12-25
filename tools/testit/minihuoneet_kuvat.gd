@@ -26,7 +26,24 @@ const HUONEET := {
 		[Vector3(-0.55, 1.35, -0.9), Vector3(-0.12, 0.82, -1.68)], [Vector3(1.6, 1.5, 0.5), Vector3(-2.5, 1.35, -0.1)],
 		[Vector3(-1.0, 1.6, 0.9), Vector3(-2.5, 1.5, -0.5)], [Vector3(0.5, 1.35, 0.9), Vector3(2.5, 0.95, -0.15)],
 		[Vector3(1.45, 1.2, 0.25), Vector3(2.4, 0.9, -0.2)], [Vector3(-1.2, 1.55, -0.9), Vector3(0.3, 1.1, 2.1)]]],
-	"teatteri": ["teatteri_game", []],
+	# Kaupunginteatterin näyttämö (x ±9,85, takaseinä z -7,35, näyttämön reuna z 2,4, sivunäyttämöt |x| > 5,6). Rakennetaan _teatteri():ssa:
+	# ensin pelin oma kamera tiloittain (<huone>_peli_<tila>.png), sitten nämä kamerat [mistä, mihin, tila]. 0 näyttämö katsomosta, 1 uuni,
+	# 2 pöytä, 3 ikkuna ja ovi, 4 ryijy ja kello, 5 kulissin takapuoli, 6 köysirivi, 7 köydet läheltä, 8 inspisientin pöytä, 9 rekvisiittapöytä,
+	# 10 ukkospelti, 11 vasen ja 12 oikea sivunäyttämö, 13 näyttämön lattia, 14 katsomo näyttämöltä, 15 metsä katsomosta, 16 metsä läheltä,
+	# 17 esirippu, 18 vasen sivunäyttämö polulta, 19 näyttämön etureuna katsomosta, 20 kädet köydellä, 21 käsi ukkospellin kahvassa,
+	# 22 kahvipannu kädessä.
+	"teatteri": ["teatteri_game", [[Vector3(0, 2.2, 5.6), Vector3(0, 1.9, -4.5), "tupa"], [Vector3(-1.7, 1.7, -1.2), Vector3(-3.4, 1.2, -4.2), "tupa"],
+		[Vector3(1.1, 1.6, -1.1), Vector3(0.1, 0.65, -3.1), "tupa"], [Vector3(1.7, 1.7, -1.0), Vector3(3.3, 1.6, -4.7), "tupa"],
+		[Vector3(-0.6, 1.9, -1.6), Vector3(-0.6, 2.2, -4.7), "tupa"], [Vector3(-4.4, 2.2, -7.0), Vector3(1.2, 2.1, -4.8), "tupa"],
+		[Vector3(7.0, 1.8, -0.7), Vector3(7.9, 1.2, -3.1), "tupa"], [Vector3(8.0, 1.5, -2.0), Vector3(8.3, 1.15, -3.1), "tupa"],
+		[Vector3(7.0, 1.75, -1.7), Vector3(8.3, 1.05, -0.65), "tupa"], [Vector3(-6.6, 1.7, -1.9), Vector3(-7.45, 0.8, -3.1), "tupa"],
+		[Vector3(-7.3, 1.7, -1.0), Vector3(-9.3, 1.6, -2.3), "tupa"], [Vector3(-5.9, 2.6, 0.8), Vector3(-8.6, 0.9, -4.4), "tupa"],
+		[Vector3(5.9, 2.6, 0.8), Vector3(8.6, 0.9, -4.4), "tupa"], [Vector3(-2.5, 1.6, 1.2), Vector3(-1.0, 0.0, -1.6), "tupa"],
+		[Vector3(0, 1.9, -2.2), Vector3(0, 0.0, 6.0), "tupa"], [Vector3(0, 2.2, 5.6), Vector3(0, 1.9, -4.5), "metsa"],
+		[Vector3(-1.6, 1.6, -1.6), Vector3(-3.6, 1.7, -4.9), "metsa"], [Vector3(-1.6, 1.8, 3.6), Vector3(-0.4, 2.2, 0.4), "esirippu"],
+		[Vector3(-6.4, 1.7, -2.4), Vector3(-9.4, 1.1, -5.6), "tupa"], [Vector3(0.0, 0.6, 6.0), Vector3(-0.6, -0.2, 2.4), "tupa"],
+		[Vector3(7.9, 1.6, -1.9), Vector3(8.8, 1.4, -3.05), "veto"], [Vector3(-7.9, 1.1, -1.5), Vector3(-9.0, 0.85, -2.2), "ravistus"],
+		[Vector3(-6.3, 1.2, -0.7), Vector3(-6.3, 0.85, -2.2), "kanto"]]],
 	"jaahalli": ["jaahalli_game", []],
 	# Baari (sisämitat x, z = ±3,4, katto 2,9; palkit y > 2,74): 0–3 nurkista (jokainen seinä), 4 hyllyt ja hanat, 5 tiskin takaa,
 	# 6 vääntöpöytä läheltä, 7 pöydän jalka ja jakkarat, 8 pelikoneiden seinä, 9 katuikkuna ja tikkanurkka.
@@ -141,6 +158,9 @@ func _aja(vain: PackedStringArray) -> void:
 			continue
 		if not vain.is_empty() and not id in vain:
 			continue
+		if id == "teatteri":
+			await _teatteri(id)
+			continue
 		if id.begins_with("olohuone") or id == "makasiini":
 			await _olohuone(id)
 			continue
@@ -247,6 +267,156 @@ func _kolmio(id: String) -> void:
 	ui.queue_free()
 	for i in 3:
 		await get_tree().process_frame
+
+
+## Kaupunginteatterin lavamies (teatteri_game.gd). Tilat: esirippu (alku, köysi 4), tupa (1. näytös, ukkospelti), poyta (esineen valinta),
+## metsa (2. näytös kuun kanssa, köysi 1), kumarrus (näyttelijät rivissä). Kuvat <id>_peli_<tila>.png pelin kamerasta ilman mittareita.
+## --lapi: lavamies joka asemalla ja polulla juosten, näyttelijät odotuspaikoilla ja lavalla sekä inspisientti (Asento.solids).
+func _teatteri(id: String) -> void:
+	var t0 := Time.get_ticks_msec()
+	var g: Node3D = load("res://scripts/teatteri_game.gd").new()
+	g.bot = true
+	g.seed_i = 3
+	add_child(g)
+	var ms := Time.get_ticks_msec() - t0
+	var luvut := [0, 0, 0]
+	_laske(g, luvut)
+	print("HUONE %s: %d ms, solmuja %d, meshejä %d, valoja %d" % [id, ms, luvut[0], luvut[1], luvut[2]])
+	for i in 12:
+		await get_tree().process_frame
+	await Ruutu.kuva(self, "%s/%s_peli.png" % [_out, id])
+	print("kuva ", id, "_peli")
+	g._hud.visible = false
+	for tila: String in ["esirippu", "tupa", "poyta", "metsa", "kumarrus"]:
+		await _teatteri_tila(g, tila)
+		await Ruutu.kuva(self, "%s/%s_peli_%s.png" % [_out, id, tila])
+		print("kuva ", id, "_peli_", tila)
+	if _lapi:
+		await _teatteri_lapi(g, id)
+	var cam := Camera3D.new()
+	cam.fov = 60.0
+	add_child(cam)
+	var kamerat: Array = HUONEET[id][1]
+	var nyt := ""
+	for k in kamerat.size():
+		if kamerat[k][2] != nyt:
+			nyt = kamerat[k][2]
+			await _teatteri_tila(g, nyt)
+		cam.look_at_from_position(kamerat[k][0], kamerat[k][1], Vector3.UP)
+		cam.make_current()
+		for i in 2:
+			await get_tree().process_frame
+		await Ruutu.kuva(self, "%s/%s_%d.png" % [_out, id, k])
+		print("kuva ", id, "_", k)
+	cam.queue_free()
+	g.queue_free()
+	for i in 3:
+		await get_tree().process_frame
+
+
+func _teatteri_tila(g: Node3D, tila: String) -> void:
+	var asema: String = {"esirippu": "koysi3", "tupa": "ukkonen", "poyta": "poyta", "metsa": "koysi0", "kumarrus": "koysi3",
+		"veto": "koysi3", "ravistus": "ukkonen", "kanto": "anna_L"}[tila]
+	var alhaalla: Array = {"esirippu": [true, false, false, true], "metsa": [false, true, true, false]}.get(tila, [true, false, false, false])
+	g._st = "loppu" if tila == "kumarrus" else "esitys"
+	g._kumarrukset = 1 if tila == "kumarrus" else 0
+	g._choosing = tila == "poyta"
+	g._line = 5
+	g._walk.clear()
+	g._furniture.visible = tila != "metsa"
+	for i in 4:
+		g._fly_down[i] = alhaalla[i]
+		g._fly_y[i] = float(g._fly_base[i]) + (0.0 if alhaalla[i] else 6.2)
+	var paikat: Dictionary = {"tupa": {"hilma": Vector3(-0.8, 0, -2.0), "matti": Vector3(-2.1, 0, -1.7)},
+		"metsa": {"hilma": Vector3(-1.0, 0, -2.0), "neuvos": Vector3(1.0, 0, -1.9), "matti": g.WAIT_SPOT["L"]},
+		"kumarrus": {"matti": Vector3(-1.35, 0, -0.75), "hilma": Vector3(0, 0, -0.75), "neuvos": Vector3(1.35, 0, -0.75)}}.get(tila,
+		{"hilma": Vector3(-0.8, 0, -2.0)})
+	for n: String in g._actors:
+		var a: Node3D = g._actors[n]
+		a.visible = paikat.has(n)
+		if a.visible:
+			a.position = paikat[n]
+			a.rotation.y = PI
+			a.play("Idle", 0.0)
+	g._s = g.station_s(asema)
+	g._place_player(0.0)
+	g._pl.clear_ik()
+	g._busy_kind = {"veto": "koysi", "ravistus": "ukkonen"}.get(tila, "")
+	g._busy_rope = 3 if tila == "veto" else -1
+	g._busy = 0.6
+	if tila == "kanto":
+		g._carry["pl"] = g._props["pannu"]
+	elif g._carry.has("pl"):
+		g._carry.erase("pl")
+		g._props["pannu"].position = g._prop_home["pannu"]
+	for i in 30:
+		g._animate(0.2)
+	g._frame_cam(1.0)
+	g._cam.current = true
+	for i in 4:
+		await get_tree().process_frame
+
+
+func _teatteri_lapi(g: Node3D, id: String) -> void:
+	var luku := [0, 0]  # läpimenot, tarkistetut asennot
+	var tarkista := func(a: Node3D, mita: String) -> void:
+		var k := Asento.solids(a, self, 1.2)
+		if k > 0:
+			print("  LAPI-PAIKKA %s: %d (%s)" % [mita, k, a.position.snapped(Vector3.ONE * 0.01)])
+		luku[0] += k
+		luku[1] += 1
+	for tila: String in ["tupa", "metsa"]:
+		await _teatteri_tila(g, tila)
+		for st: Dictionary in g._stations:
+			g._s = st.s
+			g._dir = 0
+			g._place_player(0.0)
+			for i in 2:
+				await get_tree().process_frame
+			tarkista.call(g._pl, "%s asema %s" % [tila, st.id])
+		for nimi: String in g._actors:
+			g._actors[nimi].visible = false
+		for nimi: String in g._actors:
+			for p: Vector3 in [g.WAIT_SPOT["L"], g.WAIT_SPOT["R"], g.OFF_SPOT["L"], g.OFF_SPOT["R"], Vector3(-2.1, 0, -1.7), Vector3(1.4, 0, -1.8)]:
+				if nimi != "matti" and absf(p.x) > 5.0 and p != g.WAIT_SPOT["R"]:
+					continue
+				var a: Node3D = g._actors[nimi]
+				a.visible = true
+				a.position = p
+				a.rotation.y = PI
+				a.play("Idle", 0.0)
+				for i in 2:
+					await get_tree().process_frame
+				tarkista.call(a, "%s %s" % [tila, nimi])
+			g._actors[nimi].visible = false
+		tarkista.call(g._dir_node, tila + " inspisientti")
+	# Köysien veto kahdessa vaiheessa.
+	for koysi in 4:
+		for vaihe: float in [0.9, 0.35]:
+			g._s = g.station_s("koysi%d" % koysi)
+			g._place_player(0.0)
+			g._busy_kind = "koysi"
+			g._busy_rope = koysi
+			g._busy = vaihe
+			g._animate(0.5)
+			for i in 3:
+				await get_tree().process_frame
+			tarkista.call(g._pl, "köyden %d veto %.2f" % [koysi + 1, vaihe])
+	g._busy_kind = ""
+	g._pl.clear_ik()
+	# Juoksu takakautta: polku 0,45 metrin välein molempiin suuntiin.
+	for suunta: int in [1, -1]:
+		var s := 0.0
+		while s < float(g._path_len[-1]):
+			g._s = s
+			g._dir = suunta
+			g._place_player(0.0)
+			for i in 2:
+				await get_tree().process_frame
+			tarkista.call(g._pl, "juoksu %d s %.2f" % [suunta, s])
+			s += 0.45
+	g._dir = 0
+	print("LAPIMENOT %s: %d läpimenoa, asentoja %d" % [id, luku[0], luku[1]])
 
 
 func _laske(n: Node, luvut: Array) -> void:
