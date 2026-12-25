@@ -31,8 +31,8 @@ const LEV := 1.9134  # sivun pituus, 2 R sin(180° / N)
 const APO := 2.3097  # sivun etäisyys keskeltä, R cos(180° / N)
 const LAPE := 2.93  # katon lape räystäästä huippuun
 const OVI := 0.56  # oven puolileveys (sama kuin kentän teltassa)
-const VARI := Color(0.42, 0.46, 0.33)  # haalistunut oliivi
-const TUMMA := Color(0.27, 0.3, 0.2)  # uusi, haalistumaton kangas: ovi, vahvikkeet, reput
+const VARI := Color(0.355, 0.45, 0.30)  # haalistunut oliivi; lyhdyn lämmin valo vetää sävyn takaisin kentän teltan harmaanvihreään
+const TUMMA := Color(0.225, 0.29, 0.18)  # uusi, haalistumaton kangas: ovi, vahvikkeet, reput
 const HIHNA := Color(0.13, 0.14, 0.09)  # hihnat ja nauhat
 const NARU := Color(0.74, 0.7, 0.58)
 const SALKO := Color(0.52, 0.39, 0.25)
@@ -166,7 +166,7 @@ static func rakenna(t: Node3D, piippu: Vector2, nukkujat: Array) -> void:
 	_kankaat(t, piippu)
 	_ovi(t)
 	_salot(t)
-	_maa(t)
+	_maa(t, nukkujat)
 	_havut(t, nukkujat)
 	_narut(t)
 	_varusteet(t)
@@ -244,13 +244,12 @@ static func _paikat(t: Node3D, piippu: Vector2, sisus: Vector3) -> void:
 		for puoli in 2:
 			var sivu: int = (i + N - 1) % N if puoli == 0 else i
 			var u_f := func(a: float, k: float) -> float: return (1.0 - 0.115 * a * k) if puoli == 0 else (0.115 * a * k)
-			if sivu != 0 or i > 1 or true:
-				tumma.ruudukko(6, 6, func(a: float, b: float) -> Vector3:
-					var p := seina_piste(sivu, u_f.call(a, 1.0 - 0.75 * b), 1.0 - 0.2 * b)
-					return p - Vector3(p.x, 0, p.z).normalized() * 0.004,
-					func(a: float, b: float, _p: Vector3) -> Array: return [Vector2(a * 0.2, b * 0.2) + Vector2(i, puoli), minf((1.0 - a), 1.0 - b) * 0.2, Color(0.8, 0.0, 0.1, 0.3)], sisus)
-				tumma.ruudukko(6, 6, func(a: float, b: float) -> Vector3: return katto_piste(sivu, u_f.call(a, 1.0 - 0.75 * b), 0.09 * b) - Vector3(0, 0.004, 0),
-					func(a: float, b: float, _p: Vector3) -> Array: return [Vector2(a * 0.2, b * 0.25) + Vector2(i, puoli + 3), minf((1.0 - a), 1.0 - b) * 0.2, Color(0.8, 0.0, 0.05, 0.3)], sisus)
+			tumma.ruudukko(6, 6, func(a: float, b: float) -> Vector3:
+				var p := seina_piste(sivu, u_f.call(a, 1.0 - 0.75 * b), 1.0 - 0.2 * b)
+				return p - Vector3(p.x, 0, p.z).normalized() * 0.004,
+				func(a: float, b: float, _p: Vector3) -> Array: return [Vector2(a * 0.2, b * 0.2) + Vector2(i, puoli), minf((1.0 - a), 1.0 - b) * 0.2, Color(0.8, 0.0, 0.1, 0.3)], sisus)
+			tumma.ruudukko(6, 6, func(a: float, b: float) -> Vector3: return katto_piste(sivu, u_f.call(a, 1.0 - 0.75 * b), 0.09 * b) - Vector3(0, 0.004, 0),
+				func(a: float, b: float, _p: Vector3) -> Array: return [Vector2(a * 0.2, b * 0.25) + Vector2(i, puoli + 3), minf((1.0 - a), 1.0 - b) * 0.2, Color(0.8, 0.0, 0.05, 0.3)], sisus)
 	tumma.solmu(t, "Paikat", kangas(TUMMA))
 	# Läpiviennin teräsrengas ruuveineen ja huipun nahkavahvike.
 	var m := Muoto.new()
@@ -363,7 +362,7 @@ static func _salot(t: Node3D) -> void:
 
 # --- Maapohja -------------------------------------------------------------------------------------------------------
 
-static func _maa(t: Node3D) -> void:
+static func _maa(t: Node3D, nukkujat: Array) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var renkaita := 26
@@ -374,7 +373,11 @@ static func _maa(t: Node3D) -> void:
 		var x := sin(a) * r
 		var z := cos(a) * r
 		# Kaikki epätasaisuus nollan alapuolella: kalusteiden ja hahmojen taso y = 0 pysyy.
-		return Vector3(x, -0.007 - 0.004 * sin(x * 5.1 + 1.0) * cos(z * 4.3) - 0.003 * sin(x * 13.0 + z * 9.0), z)
+		var painuma := 0.0  # makuupaikan kohdalla maa on tallautunut tasaiseksi epätasaisuuden pohjaan: nukkujan selkä ja alusta mahtuvat päälle
+		for deg: float in nukkujat:
+			var d := Vector2(sin(deg_to_rad(deg)), cos(deg_to_rad(deg)))
+			painuma = maxf(painuma, (1.0 - smoothstep(0.44, 0.62, absf(Vector2(x, z).dot(Vector2(d.y, -d.x))))) * smoothstep(0.35, 0.5, Vector2(x, z).dot(d)))
+		return Vector3(x, lerpf(-0.007 - 0.004 * sin(x * 5.1 + 1.0) * cos(z * 4.3) - 0.003 * sin(x * 13.0 + z * 9.0), -0.0142, painuma), z)
 	for k in renkaita:
 		for i in sek:
 			for q: Array in [[k, i], [k + 1, i + 1], [k + 1, i], [k, i], [k, i + 1], [k + 1, i + 1]]:
@@ -508,14 +511,35 @@ static func _narut(t: Node3D) -> void:
 			for px: float in ([-0.03, 0.03] if q[1] != "jalkarätti" else [-0.09, 0.09]):  # pyykkipojat
 				m.tanko(Vector3(px, 0.022, 0), Vector3(px, -0.035, 0), 0.0055, poika, 0.007, 6)
 			m.tf = Transform3D.IDENTITY
+	# Räystäsnaruun ripustetut: jalkarättejä, sukkia ja rukkaset seinäsalkojen välissä, nukkujien pääpuolella.
+	for q: Array in [[2, 0.60, "sukka", Color(0.42, 0.41, 0.38)], [2, 0.69, "sukka", Color(0.40, 0.40, 0.37)], [3, 0.24, "jalkarätti", Color(0.68, 0.65, 0.55)], [3, 0.72, "kinnas", Color(0.29, 0.31, 0.22)],
+			[3, 0.81, "kinnas", Color(0.30, 0.32, 0.23)], [4, 0.27, "sukka", Color(0.27, 0.30, 0.22)], [4, 0.35, "sukka", Color(0.27, 0.30, 0.22)], [4, 0.76, "jalkarätti", Color(0.70, 0.67, 0.58)],
+			[5, 0.30, "jalkarätti", Color(0.64, 0.62, 0.53)], [5, 0.74, "sukka", Color(0.44, 0.42, 0.38)], [6, 0.32, "kinnas", Color(0.33, 0.32, 0.25)], [6, 0.42, "sukka", Color(0.40, 0.40, 0.37)]]:
+		var a := kulma(q[0]) * (R * 0.955)
+		var b := kulma(q[0] + 1) * (R * 0.955)
+		var f: float = q[1]
+		var suunta := (b - a).normalized()
+		var p := a.lerp(b, f) + Vector3(0, SEINA - 0.082 - 0.035 * sin(PI * f), 0)
+		m.tf = Transform3D(Basis(suunta, Vector3.UP, suunta.cross(Vector3.UP)), p)
+		match q[2]:
+			"sukka":
+				_sukka(m, _aine(q[3]))
+			"kinnas":
+				_kinnas(m, _aine(q[3]))
+			_:
+				_ratti(m, _aine(q[3]), 0.22, 0.27)
+		for px: float in ([-0.03, 0.03] if q[2] != "jalkarätti" else [-0.09, 0.09]):
+			m.tanko(Vector3(px, 0.022, 0), Vector3(px, -0.035, 0), 0.0055, poika, 0.007, 6)
+		m.tf = Transform3D.IDENTITY
 	m.solmu(t, "Kuivausnarut").set_meta("pehmea", true)
 
 
 ## Villasukka varresta riippumassa: litteä putki, kantapää ja terä, +X = kärjen suunta.
 static func _sukka(m: Muoto, mat: Material) -> void:
 	var r := []
-	for q: Array in [[0.0, 0.004, 0.046, 0.013, 0.0], [0.0, -0.03, 0.046, 0.015, 0.0], [0.0, -0.12, 0.042, 0.014, 0.0], [0.002, -0.20, 0.041, 0.016, 0.1], [0.010, -0.245, 0.046, 0.018, 0.6], [0.045, -0.275, 0.044, 0.018, 1.1],
-			[0.095, -0.300, 0.038, 0.016, 1.15], [0.145, -0.322, 0.032, 0.013, 1.15], [0.168, -0.332, 0.015, 0.008, 1.15]]:
+	for q: Array in [[0.0, 0.004, 0.046, 0.013, 0.0], [0.0, -0.03, 0.046, 0.015, 0.0], [0.0, -0.08, 0.043, 0.0145, 0.0], [0.0, -0.13, 0.041, 0.014, 0.0], [0.001, -0.175, 0.0405, 0.015, 0.06], [0.0025, -0.205, 0.042, 0.0165, 0.18], [0.006, -0.228, 0.0445, 0.018, 0.36],
+			[0.012, -0.246, 0.046, 0.0185, 0.58], [0.021, -0.260, 0.0455, 0.0185, 0.80], [0.034, -0.271, 0.0435, 0.018, 0.98], [0.052, -0.280, 0.0405, 0.017, 1.10], [0.080, -0.291, 0.0375, 0.016, 1.16], [0.112, -0.304, 0.036, 0.0155, 1.18],
+			[0.138, -0.315, 0.033, 0.0145, 1.19], [0.156, -0.322, 0.026, 0.012, 1.20], [0.167, -0.327, 0.013, 0.007, 1.20]]:
 		var a: float = q[4]
 		r.append(Muoto.soikio(Vector3(q[0], q[1], 0), Vector3(cos(a), sin(a), 0) * float(q[2]), Vector3(0, 0, q[3]), 16, 2.4))
 	m.loft(r, mat, true, 60.0)
@@ -544,8 +568,8 @@ static func _ratti(m: Muoto, mat: Material, lev: float, kork: float) -> void:
 		var sisa := PackedVector3Array()
 		for j in 9:
 			var f := j / 8.0
-			var h := lerpf(-kork * (0.92 + 0.08 * sin(k * 0.9)), 0.004, f)
-			var aalto := 0.012 * sin(x * 52.0 + f * 1.3) * (1.0 - f)
+			var h := lerpf(-kork * (0.985 + 0.015 * sin(k * 0.9)), 0.004, f)
+			var aalto := 0.008 * sin(x * 40.0 + f * 1.3) * (1.0 - f)
 			ulko.append(Vector3(x * (1.0 - 0.06 * (1.0 - f)), h, aalto + 0.006 + 0.004 * (1.0 - f)))
 			sisa.append(Vector3(x * (1.0 - 0.06 * (1.0 - f)), h * 0.86 if j < 8 else h, aalto - 0.004 - 0.006 * (1.0 - f)))
 		sisa.reverse()
@@ -857,18 +881,42 @@ static func _etupuoli(t: Node3D) -> void:
 
 # --- Makuupaikka ----------------------------------------------------------------------------------------------------
 
-## Makuupussi, alusta ja tyyny nukkujan solmuun (+Z = pää, hgt = hahmon pituus). Pussi on löysä kuori vartalon ympärillä: leveys ja
-## korkeus on sovitettu paistetusta verkosta mitattuun profiiliin (Idle-asento selällään, kädet vartalon vieressä, varpaat ylöspäin).
+## Makuupussi, alusta ja tyyny nukkujan solmuun (+Z = pää, hgt = hahmon pituus). Pussi on löysä kuori vartalon ympärillä. Sen yläpinta on
+## sovitettu paistetusta verkosta mitattuun muotoon (153 000 pistettä viidestä nukkujasta, pituus skaalattu 1,76 m:iin): Idle-asennossa
+## vasen jalka on koukussa 0,49 m:n korkeudella, oikea maassa ja kädet vartalon vieressä. Rako vartaloon on kaikkialla vähintään 6 mm.
 ## Hahmo on pussin sisällä tarkoituksella, joten pussi, huppu ja tyyny ovat pehmeitä läpimenotarkistuksessa.
-const PUSSI_LEV := [[-0.10, 0.10], [-0.06, 0.17], [0.05, 0.215], [0.35, 0.225], [0.75, 0.275], [1.05, 0.30], [1.30, 0.30], [1.50, 0.265], [1.56, 0.20]]
-const PUSSI_YLA := [[-0.10, 0.16], [-0.05, 0.30], [0.06, 0.345], [0.16, 0.30], [0.35, 0.262], [0.75, 0.275], [1.05, 0.305], [1.30, 0.315], [1.50, 0.29], [1.56, 0.255]]
+const PUSSI := [  # yläpinnan korkeus: rivi = z 0,1 m:n välein jaloista, sarake = x -0,4 .. 0,4 m
+	[0.46, 0.51, 0.52, 0.47, 0.41, 0.36, 0.30, 0.25, 0.19], [0.46, 0.51, 0.52, 0.47, 0.41, 0.36, 0.30, 0.25, 0.19], [0.37, 0.42, 0.43, 0.38, 0.32, 0.27, 0.21, 0.16, 0.12],
+	[0.33, 0.38, 0.39, 0.34, 0.28, 0.23, 0.17, 0.12, 0.12], [0.29, 0.35, 0.37, 0.34, 0.28, 0.23, 0.17, 0.12, 0.12], [0.28, 0.33, 0.36, 0.36, 0.30, 0.25, 0.19, 0.14, 0.12],
+	[0.26, 0.31, 0.36, 0.36, 0.30, 0.25, 0.19, 0.14, 0.12], [0.29, 0.35, 0.34, 0.34, 0.29, 0.23, 0.18, 0.14, 0.12], [0.29, 0.35, 0.34, 0.32, 0.28, 0.27, 0.22, 0.18, 0.13],
+	[0.28, 0.33, 0.33, 0.29, 0.28, 0.27, 0.22, 0.17, 0.12], [0.22, 0.28, 0.28, 0.27, 0.27, 0.26, 0.22, 0.17, 0.12], [0.21, 0.26, 0.26, 0.29, 0.29, 0.26, 0.24, 0.18, 0.13],
+	[0.20, 0.25, 0.29, 0.31, 0.31, 0.28, 0.26, 0.21, 0.15], [0.20, 0.25, 0.31, 0.31, 0.31, 0.28, 0.26, 0.20, 0.15], [0.20, 0.25, 0.31, 0.31, 0.29, 0.28, 0.24, 0.18, 0.13],
+	[0.18, 0.23, 0.28, 0.28, 0.27, 0.25, 0.22, 0.16, 0.12]]
+const PUSSI_VAS := [-0.385, -0.385, -0.375, -0.36, -0.35, -0.345, -0.36, -0.40, -0.405, -0.395, -0.38, -0.365, -0.345, -0.325, -0.30, -0.27]
+const PUSSI_OIK := [0.26, 0.285, 0.31, 0.325, 0.33, 0.335, 0.355, 0.385, 0.40, 0.39, 0.375, 0.36, 0.34, 0.325, 0.30, 0.27]
+const PUSSI_ALKU := -0.10
+const PUSSI_LOPPU := 1.44
+const TIKKAUS := 0.165  # poikittaisten tikkausten väli
 
 
-static func _arvo(taulu: Array, z: float) -> float:
-	for i in range(1, taulu.size()):
-		if z <= float(taulu[i][0]):
-			return lerpf(taulu[i - 1][1], taulu[i][1], smoothstep(0.0, 1.0, inverse_lerp(taulu[i - 1][0], taulu[i][0], z)))
-	return taulu[-1][1]
+static func _rivi(taulu: Array, z: float) -> float:
+	var f := clampf(z / 0.1, 0.0, taulu.size() - 1.001)
+	return lerpf(taulu[int(f)], taulu[int(f) + 1], smoothstep(0.0, 1.0, f - int(f)))
+
+
+## Pussin yläpinta kohdassa (x, z), pituus 1,76 m:n hahmolle.
+static func pussi_y(x: float, z: float) -> float:
+	var f := clampf(z / 0.1, 0.0, PUSSI.size() - 1.001)
+	var g := clampf((x + 0.4) / 0.1, 0.0, 7.999)
+	var k := int(f)
+	var i := int(g)
+	var u := smoothstep(0.0, 1.0, g - i)
+	var h := lerpf(lerpf(PUSSI[k][i], PUSSI[k][i + 1], u), lerpf(PUSSI[k + 1][i], PUSSI[k + 1][i + 1], u), smoothstep(0.0, 1.0, f - k))
+	var l := _rivi(PUSSI_VAS, z)
+	var r := _rivi(PUSSI_OIK, z)
+	var t := absf((x - (l + r) / 2.0) / ((r - l) / 2.0))
+	var paa := 1.0 - pow(1.0 - clampf((z - PUSSI_ALKU) / 0.16, 0.0, 1.0), 3.0)
+	return 0.024 + (h - 0.024) * pow(1.0 - minf(pow(t, 6.0), 1.0), 0.42) * paa
 
 
 static func makuupaikka(spot: Node3D, hgt: float, siemen: int, vari: Color) -> void:
@@ -876,67 +924,63 @@ static func makuupaikka(spot: Node3D, hgt: float, siemen: int, vari: Color) -> v
 	var m := Muoto.new()
 	var al := []
 	for k in 25:
-		var z := lerpf(-0.12, hgt + 0.06, k / 24.0)
-		var nousu := 0.020 * pow(absf(k / 12.0 - 1.0), 8.0)
+		var z := lerpf(-0.10, hgt + 0.05, k / 24.0)
+		var nousu := 0.016 * pow(absf(k / 12.0 - 1.0), 8.0)
 		al.append(Muoto.soikio(Vector3(0, 0.013 + nousu, z), Vector3(0.275, 0, 0), Vector3(0, 0.0075, 0), 20, 8.0))
 	m.loft(al, _aine(Color(0.20, 0.23, 0.17) if siemen % 2 == 0 else Color(0.17, 0.19, 0.21), 0.8))
-	m.solmu(spot, "Alusta")
-	var venytys := (hgt - 1.76) * 0.85
-	var tiheys := 0.165  # tikkausten väli
+	# Pehmeä: solumuovi painuu nukkujan alla kasaan (hahmon asento on pelin asettama).
+	m.solmu(spot, "Alusta").set_meta("pehmea", true)
+	var suhde := hgt / 1.76
 	var l := Liina.new()
+	const YLA := 0.68  # osuus kierroksesta, joka on yläpintaa
 	var pisteet := func(a: float, b: float) -> Vector3:
-		var z := lerpf(-0.10, 1.56, b)
-		var w := _arvo(PUSSI_LEV, z)
-		var yla := _arvo(PUSSI_YLA, z)
-		var f := fposmod(z + 0.05, tiheys) / tiheys
-		var kupu := pow(sin(PI * f), 0.55)
-		var an := TAU * a - PI / 2.0
-		var c := cos(an)
-		var s := sin(an)
-		var y0 := 0.024
-		var kork := (yla - y0)
-		# Alapuoli litteä alustaa vasten, yläpuoli kaareva; kupu vain sivuilla ja päällä.
-		var p := Vector3(signf(c) * pow(absf(c), 0.8) * w, y0 + kork * (0.42 + (0.58 * pow(maxf(s, 0.0), 0.9) if s >= 0.0 else -0.42 * pow(-s, 0.45))), z)
-		var ryppy := 0.006 * sin(a * 47.0 + z * 9.0 + siemen) + 0.005 * sin(a * 23.0 - z * 31.0 + siemen * 2.0)
-		var ulos := Vector3(c, maxf(s, 0.0), 0)
-		p += ulos * ((kupu - 1.0) * 0.016 + ryppy * smoothstep(-0.5, 0.1, s))
-		p.z += venytys * smoothstep(0.2, 1.3, z) + 0.008 * sin(an * 3.0 + siemen)
-		return p
-	l.ruudukko(44, 70, pisteet, func(a: float, b: float, p: Vector3) -> Array:
-		var z := lerpf(-0.10, 1.56, b)
-		var f := fposmod(z + 0.05, tiheys)
-		return [Vector2(z * 1.0, a * 1.5), minf(f, tiheys - f), Color(0.35 + 0.65 * pow(sin(PI * f / tiheys), 0.5), 0.0, 0.25 * (1.0 - smoothstep(0.03, 0.09, p.y)), 0.3 + 0.1 * (siemen % 4))], Vector3(0, 50, 0.7))
-	_kaanna_ulos(l, func(q: Vector3) -> Vector3: return Vector3(0, 0.15, clampf(q.z, 0.05, 1.45)))
+		var z := lerpf(PUSSI_ALKU, PUSSI_LOPPU, b)
+		var vas := _rivi(PUSSI_VAS, z)
+		var oik := _rivi(PUSSI_OIK, z)
+		var kupu := pow(absf(sin(PI * (z + 0.05) / TIKKAUS)), 0.55)
+		if a <= YLA:
+			var t := -cos(PI * a / YLA)  # tiheästi reunoilla, joissa pinta kääntyy alas
+			var x := lerpf(vas, oik, 0.5 + 0.5 * t)
+			var y := pussi_y(x, z)
+			var ryppy := 0.5 + 0.28 * sin(x * 31.0 + z * 9.0 + siemen) + 0.22 * sin(x * 17.0 - z * 37.0 + siemen * 2.0)
+			var irti := 0.016 * kupu + 0.011 * ryppy  # vain ulospäin: vartalo on heti pinnan alla
+			return Vector3(x + t * absf(t) * irti, y + irti * (1.0 - 0.6 * pow(absf(t), 4.0)), z * suhde + 0.006 * sin(x * 13.0 + siemen))
+		var xb := lerpf(oik, vas, (a - YLA) / (1.0 - YLA))
+		return Vector3(xb, lerpf(0.022, 0.005, smoothstep(0.26, 0.30, absf(xb))), z * suhde)
+	l.ruudukko(56, 84, pisteet, func(a: float, b: float, p: Vector3) -> Array:
+		var z := lerpf(PUSSI_ALKU, PUSSI_LOPPU, b)
+		var f := fposmod(z + 0.05, TIKKAUS)
+		return [Vector2(z, a * 1.7), minf(f, TIKKAUS - f), Color(0.30 + 0.70 * pow(sin(PI * f / TIKKAUS), 0.5), 0.0, 0.25 * (1.0 - smoothstep(0.03, 0.09, p.y)), 0.3 + 0.1 * (siemen % 4))], Vector3(0, 50, 0.7))
+	_kaanna_ulos(l, func(q: Vector3) -> Vector3: return Vector3(-0.05, 0.14, clampf(q.z, 0.08, 1.35)))
 	l.solmu(spot, "Makuupussi", kangas(vari))
-	# Suuaukon vuori: vaaleampi reunus kaulan ympärillä, vetoketju kyljessä.
+	# Suuaukon vuori: vaaleampi reunus rinnan ja hartioiden yllä, vetoketju kyljessä.
 	var v := Muoto.new()
 	var suu := []
-	for k in 28:
-		var an := TAU * k / 28.0
-		var q: Vector3 = pisteet.call(fposmod(an / TAU + 0.25, 1.0), 0.985)
-		suu.append(q + Vector3(0, 0.004, 0.0))
-	v.putki(suu, 0.016, _aine(Color(0.44, 0.36, 0.24)), 8, 1, true)
+	for k in 27:
+		var q: Vector3 = pisteet.call(YLA * k / 26.0, 1.0)
+		suu.append(q + Vector3(0, -0.004, -0.002))
+	v.putki(suu, func(f: float) -> float: return 0.010 + 0.008 * sin(PI * f), _aine(Color(0.44, 0.36, 0.24)), 10, 1)
 	var ket := []
-	for k in 30:
-		ket.append((pisteet.call(0.545, lerpf(0.42, 0.985, k / 29.0)) as Vector3) + Vector3(-0.001, 0.004, 0))
-	v.putki(ket, 0.0045, K.rosteri(Color(0.36, 0.33, 0.24)), 6, 1)
+	for k in 40:
+		ket.append((pisteet.call(YLA * 0.13, lerpf(0.30, 0.995, k / 39.0)) as Vector3) + Vector3(-0.003, 0.002, 0))
+	v.putki(ket, 0.0042, K.rosteri(Color(0.36, 0.33, 0.24)), 6, 1)
 	v.solmu(spot, "PussinSuu").set_meta("pehmea", true)
-	# Huppu: pään ympärille avattu kuppi, jonka reuna on rypyssä. Pää nojaa tyynyyn eli kokoon käärittyyn puseroon.
+	# Huppu: pään ympärille avattu kuppi, jonka reuna on rypyssä. Pää (keskikohta x 0,03) nojaa tyynyyn eli käärittyyn puseroon.
 	var h := Liina.new()
-	var kesk := Vector3(0, 0, hgt - 0.13)
-	h.ruudukko(36, 10, func(a: float, b: float) -> Vector3:
-		var fii := lerpf(-2.25, 2.25, a)
+	var kesk := Vector3(0.025, 0, hgt - 0.17)
+	h.ruudukko(44, 10, func(a: float, b: float) -> Vector3:
+		var fii := lerpf(-2.35, 2.35, a)
 		var r := lerpf(0.35, 1.0, sin(b * PI / 2.0))
-		var ryp := 0.010 * sin(a * 58.0 + siemen) * b
-		return kesk + Vector3(sin(fii) * (0.205 + ryp) * r, 0.026 + 0.125 * pow(b, 2.2) + 0.010 * sin(a * 37.0 + siemen) * b, cos(fii) * (0.160 + ryp * 0.5) * r),
+		var ryp := 0.009 * sin(a * 58.0 + siemen) * b
+		return kesk + Vector3(sin(fii) * (0.215 + ryp) * r, 0.026 + (0.135 - 0.05 * smoothstep(0.7, 1.0, absf(a * 2.0 - 1.0))) * pow(b, 2.2) + 0.010 * sin(a * 37.0 + siemen) * b, cos(fii) * (0.175 + ryp * 0.5) * r),
 		func(a: float, b: float, _p: Vector3) -> Array: return [Vector2(b * 0.2, a * 0.9), (1.0 - b) * 0.2 + 0.004, Color(0.6 + 0.4 * sin(a * 58.0 + siemen), 0.0, 0.0, 0.5)], kesk + Vector3(0, 0.5, 0))
 	h.solmu(spot, "Huppu", kangas(vari.lightened(0.05)))
 	var ty := Muoto.new()
 	var tk := []
 	for k in 11:
-		var x := lerpf(-0.165, 0.165, k / 10.0)
+		var x := lerpf(-0.155, 0.185, k / 10.0)
 		var pal := 0.82 + 0.18 * sin(PI * k / 10.0)
-		var q := Muoto.soikio(Vector3(x, 0.064, hgt - 0.115), Vector3(0, 0, 0.098 * pal), Vector3(0, 0.040 * pal, 0), 20, 2.3)
+		var q := Muoto.soikio(Vector3(x, 0.066, hgt - 0.150), Vector3(0, 0, 0.100 * pal), Vector3(0, 0.040 * pal, 0), 20, 2.3)
 		for i in q.size():
 			q[i] += Vector3(0, 0.004, 0.003) * sin(i * 1.9 + k * 1.3 + siemen)
 		tk.append(q)
@@ -956,3 +1000,396 @@ static func _kaanna_ulos(l: Liina, akseli: Callable) -> void:
 			var t := l.idx[k + 1]
 			l.idx[k + 1] = l.idx[k + 2]
 			l.idx[k + 2] = t
+
+
+# --- Kamina ---------------------------------------------------------------------------------------------------------
+
+static var _kuviot := {}
+
+
+## Kaminan pinnat: ruostelaikut omana kerroksenaan, karkaistun pellin kohina ja hehkun jakauma (hiilloksen korkeudella kirkkain).
+## Väri ja hehkun voimakkuus ovat pelin ohjauksessa (albedo_color, emission_energy_multiplier), nämä vain kertovat ne kuviolla.
+static func _kuvio(nimi: String) -> Texture2D:
+	if _kuviot.has(nimi):
+		return _kuviot[nimi]
+	var k := FastNoiseLite.new()
+	k.seed = 7
+	k.fractal_octaves = 4
+	var im: Image
+	match nimi:
+		"pelti":  # 0,62..1: noki ja kuumuuden läikät
+			k.frequency = 0.012
+			im = k.get_seamless_image(256, 256)
+			im.adjust_bcs(1.35, 0.55, 1.0)
+		"ruoste_peite":  # 1 = ruostetta
+			k.seed = 21
+			k.frequency = 0.014
+			im = k.get_seamless_image(256, 256)
+			im.adjust_bcs(0.82, 2.6, 1.0)
+		"ruoste":  # tumma ja ruskea: punertuva kylki on pelissä varoitus liian kuumasta kaminasta, ruoste ei saa näyttää siltä
+			im = Image.create(64, 64, false, Image.FORMAT_RGB8)
+			k.frequency = 0.05
+			for y in 64:
+				for x in 64:
+					im.set_pixel(x, y, Color(0.125, 0.082, 0.062).lerp(Color(0.205, 0.128, 0.088), 0.5 + 0.9 * k.get_noise_2d(x * 1.0, y * 1.0)))
+		"kohouma":
+			k.seed = 5
+			k.frequency = 0.05
+			im = k.get_seamless_image(256, 256)
+			im.bump_map_to_normal_map(2.2)
+		"hehku", "hehku_piippu":  # v = korkeus: runko 0,18..0,80 m, piippu kannesta ylös
+			im = Image.create(64, 64, false, Image.FORMAT_RGB8)
+			k.frequency = 0.045
+			for y in 64:
+				var v := (y + 0.5) / 64.0
+				var e := smoothstep(0.02, 0.25, v) * (1.0 - 0.75 * smoothstep(0.45, 0.95, v)) if nimi == "hehku" else pow(1.0 - v, 3.0)
+				for x in 64:
+					# Kohina kiertyy saumatta: näyte ympyrältä.
+					var a := TAU * x / 64.0
+					var n := 0.72 + 0.55 * k.get_noise_3d(cos(a) * 20.0, sin(a) * 20.0, y * 1.0)
+					var g := clampf(e * n * 1.35, 0.0, 1.0)
+					im.set_pixel(x, y, Color(g, g, g))
+	im.generate_mipmaps(nimi == "kohouma")
+	_kuviot[nimi] = ImageTexture.create_from_image(im)
+	return _kuviot[nimi]
+
+
+static func kaminapinta(m: StandardMaterial3D, piippu := false) -> void:
+	m.albedo_texture = _kuvio("pelti")
+	m.normal_enabled = true
+	m.normal_texture = _kuvio("kohouma")
+	m.normal_scale = 0.35
+	m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	m.emission_texture = _kuvio("hehku_piippu" if piippu else "hehku")
+	m.detail_enabled = true
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	m.detail_mask = _kuvio("ruoste_peite")
+	m.detail_albedo = _kuvio("ruoste")
+
+
+## Pyörähdyskappale UV:llä (u = kierros, v = v0..v1 korkeuden mukaan) ja tangenteilla; profiili = [Vector2(säde, y)], jyrkkä taite terävänä.
+static func _vaippa(profiili: Array, seg: int, v0: float, v1: float, mat: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ymin: float = (profiili[0] as Vector2).y
+	var ymax: float = ymin
+	for p: Vector2 in profiili:
+		ymin = minf(ymin, p.y)
+		ymax = maxf(ymax, p.y)
+	var norm := []  # janan normaali (säde, y) ulospäin, kun profiili kulkee alhaalta ylös
+	for i in profiili.size() - 1:
+		var d: Vector2 = profiili[i + 1] - profiili[i]
+		norm.append(Vector2(d.y, -d.x).normalized())
+	for i in profiili.size() - 1:
+		var n: Vector2 = norm[i]
+		var n0: Vector2 = (n + (norm[i - 1] as Vector2)).normalized() if i > 0 and n.dot(norm[i - 1]) > 0.6 else n
+		var n1: Vector2 = (n + (norm[i + 1] as Vector2)).normalized() if i < norm.size() - 1 and n.dot(norm[i + 1]) > 0.6 else n
+		for k in seg:
+			var nurkat := [[k, 0], [k, 1], [k + 1, 1], [k, 0], [k + 1, 1], [k + 1, 0]]
+			for q: Array in nurkat:
+				var a := TAU * float(q[0]) / seg
+				var p: Vector2 = profiili[i + int(q[1])]
+				var nn := n1 if q[1] == 1 else n0
+				st.set_normal(Vector3(sin(a) * nn.x, nn.y, cos(a) * nn.x))
+				st.set_uv(Vector2(float(q[0]) / seg, lerpf(v0, v1, (p.y - ymin) / maxf(ymax - ymin, 0.0001)) + (0.25 - p.x) * 0.6 * absf(n.y)))
+				st.add_vertex(Vector3(sin(a) * p.x, p.y, cos(a) * p.x))
+	st.index()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	return mi
+
+
+## Kaminan kuori (origo lattialla, +Z ovelle): vanteilla jäykistetty lieriö, kansi, taivutetut jalat maarenkaineen, kantokahvat ja hormin
+## kaulus. r = rungon säde, y0..y1 = runko, hormi z:ssa -0,1. runko_m = pelin ohjaama hehkuva aine.
+static func kamina(p: Node3D, r: float, y0: float, y1: float, luukku: Vector3, luukku_r: float, runko_m: Material) -> void:
+	var prof := [Vector2(0.0, y0 + 0.012), Vector2(r * 0.72, y0), Vector2(r * 0.93, y0 + 0.006), Vector2(r, y0 + 0.032), Vector2(r, y0 + 0.052)]
+	var vanne := func(y: float, k: float) -> void:  # pyöreä jäykistevanne
+		for j in 7:
+			var a := PI * j / 6.0
+			prof.append(Vector2(r + k * sin(a), y - 0.011 * cos(a)))
+	vanne.call(y0 + 0.066, 0.006)
+	prof.append(Vector2(r, y0 + 0.27))
+	vanne.call(y0 + 0.285, 0.005)
+	prof.append(Vector2(r, y0 + 0.45))
+	vanne.call(y0 + 0.465, 0.005)
+	prof.append(Vector2(r, y1 - 0.035))
+	vanne.call(y1 - 0.022, 0.007)
+	prof.append(Vector2(r + 0.001, y1 - 0.004))
+	p.add_child(_vaippa(prof, 48, 0.0, 1.0, runko_m))
+	# Kansi: reunastaan käännetty ja hieman kupera.
+	var kansi := _vaippa([Vector2(r + 0.002, y1 - 0.008), Vector2(r + 0.009, y1 - 0.006), Vector2(r + 0.010, y1 + 0.004), Vector2(r + 0.004, y1 + 0.009), Vector2(r * 0.8, y1 + 0.0105), Vector2(r * 0.4, y1 + 0.0115), Vector2(0.0, y1 + 0.012)], 48, 0.80, 0.95, runko_m)
+	p.add_child(kansi)
+	# Kaulus hormille laippoineen (z -0,1).
+	var kaulus := _vaippa([Vector2(0.088, y1 + 0.008), Vector2(0.088, y1 + 0.016), Vector2(0.070, y1 + 0.018), Vector2(0.066, y1 + 0.026), Vector2(0.065, y1 + 0.066), Vector2(0.069, y1 + 0.070), Vector2(0.069, y1 + 0.078), Vector2(0.058, y1 + 0.080)], 32, 0.30, 0.55, runko_m)
+	kaulus.position.z = -0.1
+	p.add_child(kaulus)
+	var m := Muoto.new()
+	var rauta := K.rosteri(Color(0.15, 0.14, 0.13))
+	var kulunut := K.rosteri(Color(0.34, 0.33, 0.31))
+	# Jalat: kolme taivutettua terästankoa maarenkaaseen, poikkituki puolivälissä.
+	m.putki(_keha(0.245, 0.012, 32), 0.008, rauta, 8, 1, true)
+	m.putki(_keha(r * 0.86, y0 - 0.004, 32), 0.007, rauta, 8, 1, true)
+	for k in 3:
+		var a := TAU * k / 3.0 + 0.4
+		var d := Vector3(sin(a), 0, cos(a))
+		m.putki([d * (r + 0.006) + Vector3(0, y0 + 0.10, 0), d * (r + 0.010) + Vector3(0, y0 + 0.03, 0), d * (r + 0.020) + Vector3(0, y0 * 0.55, 0), d * 0.243 + Vector3(0, 0.026, 0), d * 0.262 + Vector3(0, 0.010, 0)], 0.0085, rauta, 10, 4)
+		m.tanko(d * (r + 0.001) + Vector3(0, y0 + 0.088, 0), d * (r + 0.016) + Vector3(0, y0 + 0.088, 0), 0.012, rauta, 0.010, 6)
+		m.tanko(d * (r + 0.001) + Vector3(0, y0 + 0.045, 0), d * (r + 0.016) + Vector3(0, y0 + 0.045, 0), 0.012, rauta, 0.010, 6)
+	# Kantokahvat kyljissä: korvakkeet niitein ja alas taittuva lenkki.
+	for sx: float in [-1.0, 1.0]:
+		var y := y1 - 0.115
+		for sz: float in [-1.0, 1.0]:
+			var o := Vector3(sx * r * 0.955, y, sz * 0.062)
+			m.tanko(o, o + Vector3(sx * 0.022, 0, 0), 0.014, rauta, 0.012, 12)
+			m.tanko(o + Vector3(sx * 0.020, 0, 0), o + Vector3(sx * 0.026, 0, 0), 0.006, kulunut, 0.004, 8)
+		m.putki([Vector3(sx * (r + 0.004), y, -0.072), Vector3(sx * (r + 0.020), y - 0.004, -0.078), Vector3(sx * (r + 0.042), y - 0.024, -0.060), Vector3(sx * (r + 0.046), y - 0.030, 0.0),
+			Vector3(sx * (r + 0.042), y - 0.024, 0.060), Vector3(sx * (r + 0.020), y - 0.004, 0.078), Vector3(sx * (r + 0.004), y, 0.072)], 0.0062, kulunut, 8, 4)
+	# Luukun kaulus kannessa ja saranakorvakkeet sen takana.
+	m.sorvi(luukku + Vector3(0, y1 + 0.008, 0), Vector3.UP, [Vector2(luukku_r + 0.013, 0.0), Vector2(luukku_r + 0.010, 0.0065), Vector2(luukku_r + 0.002, 0.0072), Vector2(luukku_r, 0.002)], rauta, 40)
+	for sx: float in [-0.026, 0.026]:
+		m.tanko(luukku + Vector3(sx - 0.006, y1 + 0.019, -luukku_r - 0.003), luukku + Vector3(sx + 0.006, y1 + 0.019, -luukku_r - 0.003), 0.0085, kulunut, -1.0, 12)
+	m.tanko(luukku + Vector3(-0.040, y1 + 0.019, -luukku_r - 0.003), luukku + Vector3(0.040, y1 + 0.019, -luukku_r - 0.003), 0.004, rauta, -1.0, 8)
+	# Kannen kiristysruuvit reunalla ja hormin laipan ruuvit.
+	for k in 6:
+		var a := TAU * k / 6.0 + 0.5
+		m.tanko(Vector3(sin(a) * (r - 0.014), y1 + 0.009, cos(a) * (r - 0.014)), Vector3(sin(a) * (r - 0.014), y1 + 0.0155, cos(a) * (r - 0.014)), 0.0065, kulunut, 0.0055, 6)
+	for k in 4:
+		var a := TAU * k / 4.0 + 0.78
+		m.tanko(Vector3(sin(a) * 0.079, y1 + 0.015, -0.1 + cos(a) * 0.079), Vector3(sin(a) * 0.079, y1 + 0.022, -0.1 + cos(a) * 0.079), 0.005, kulunut, 0.004, 6)
+	# Kiinnityslanka salkoon.
+	m.putki([Vector3(0.03, y1 - 0.035, -r - 0.004), Vector3(0.05, y1 - 0.03, -0.335), Vector3(0.0, y1 - 0.02, -0.412), Vector3(-0.05, y1 - 0.03, -0.335), Vector3(-0.03, y1 - 0.035, -r - 0.004)], 0.0022, kulunut, 6, 5)
+	m.solmu(p, "KaminanRaudat")
+
+
+static func _keha(r: float, y: float, n: int) -> Array:
+	var out := []
+	for k in n:
+		var a := TAU * k / n
+		out.append(Vector3(sin(a) * r, y, cos(a) * r))
+	return out
+
+
+## Hormi kannesta (y0) katon yli: viisi sisäkkäin työnnettyä putkea, joiden suu on kartiona ja sauma pystyssä.
+static func hormi(p: Node3D, y0: float, y1: float, mat: Material) -> void:
+	var prof := [Vector2(0.056, y0)]
+	var osa := 0.47
+	var y := y0 + 0.40
+	while y < y1 - 0.1:
+		prof.append_array([Vector2(0.056, y - 0.045), Vector2(0.0535, y - 0.03), Vector2(0.0535, y - 0.006), Vector2(0.0605, y - 0.006), Vector2(0.0625, y), Vector2(0.0605, y + 0.006), Vector2(0.0585, y + 0.035), Vector2(0.0565, y + 0.05)])
+		y += osa
+	prof.append(Vector2(0.056, y1))
+	var mi := _vaippa(prof, 28, 0.0, 1.0, mat)
+	mi.position.z = -0.1
+	p.add_child(mi)
+
+
+## Syöttöluukun kansi saranasolmuun (origo saranassa, kansi +Z:aan): prässätty levy reunoineen ja jousikahva.
+static func luukun_kansi(p: Node3D, r: float) -> void:
+	var m := Muoto.new()
+	var levy := K.rosteri(Color(0.17, 0.14, 0.12))
+	var kulunut := K.rosteri(Color(0.36, 0.35, 0.33))
+	var o := Vector3(0, 0, r)
+	m.sorvi(o, Vector3.UP, [Vector2(0.0, 0.001), Vector2(r + 0.006, 0.001), Vector2(r + 0.012, 0.004), Vector2(r + 0.012, 0.010), Vector2(r + 0.006, 0.0135), Vector2(r * 0.78, 0.0135), Vector2(r * 0.72, 0.0095), Vector2(r * 0.30, 0.0095),
+		Vector2(r * 0.22, 0.0125), Vector2(0.0, 0.0130)], levy, 40)
+	for sx: float in [-0.026, 0.026]:
+		m.levy(Muoto.pyorista([Vector2(-0.004, 0.0), Vector2(0.030, 0.012), Vector2(0.030, 0.0165), Vector2(-0.004, 0.0085)], 0.002, 2), 0.007, 0.001, levy, sx)
+	# Kahva: taivutettu tanko ja lämpöä eristävä kierrejousi otteessa.
+	m.putki([o + Vector3(-0.036, 0.010, 0.020), o + Vector3(-0.036, 0.034, 0.020), o + Vector3(-0.026, 0.044, 0.020), o + Vector3(0.026, 0.044, 0.020), o + Vector3(0.036, 0.034, 0.020), o + Vector3(0.036, 0.010, 0.020)], 0.0042, kulunut, 8, 4)
+	m.jousi(o + Vector3(-0.026, 0.044, 0.020), o + Vector3(0.026, 0.044, 0.020), 0.0075, 0.0016, 11.0, kulunut)
+	m.solmu(p, "Luukunkansi")
+
+
+## Vetoventtiilin kiertyvä kiekko (origo keskellä, +Z ulos): neljä aukkoa (raot ovat pelin hehkuvat osat), sormiura ja siipimutteri.
+static func venttiili(p: Node3D) -> void:
+	var m := Muoto.new()
+	var levy := K.rosteri(Color(0.20, 0.17, 0.15))
+	var kulunut := K.rosteri(Color(0.40, 0.39, 0.37))
+	m.sorvi(Vector3(0, 0, -0.004), Vector3.BACK, [Vector2(0.0, 0.0), Vector2(0.055, 0.0), Vector2(0.057, 0.002), Vector2(0.057, 0.007), Vector2(0.054, 0.0095), Vector2(0.050, 0.0070), Vector2(0.0, 0.0070)], levy, 40)
+	m.sorvi(Vector3(0, 0, 0.002), Vector3.BACK, [Vector2(0.015, 0.0), Vector2(0.015, 0.004), Vector2(0.010, 0.006), Vector2(0.010, 0.022), Vector2(0.008, 0.026), Vector2(0.0, 0.027)], kulunut, 20)
+	# Siipimutteri kertoo asennon: siipi vaakaan nollakulmassa.
+	for s: float in [-1.0, 1.0]:
+		m.loft([Muoto.soikio(Vector3(s * 0.007, 0, 0.022), Vector3(0, 0.0055, 0), Vector3(0, 0, 0.007), 12), Muoto.soikio(Vector3(s * 0.018, 0, 0.026), Vector3(0, 0.0045, 0), Vector3(0, 0, 0.0085), 12),
+			Muoto.soikio(Vector3(s * 0.028, 0, 0.029), Vector3(0, 0.0035, 0), Vector3(0, 0, 0.0075), 12), Muoto.soikio(Vector3(s * 0.032, 0, 0.030), Vector3(0, 0.0015, 0), Vector3(0, 0, 0.003), 12)], kulunut)
+	m.solmu(p, "Venttiilikiekko")
+
+
+## Hiilloksen kuvio: vaaleat hehkuvat hiilet tummin raoin (kerrotaan pelin ohjaamalla värillä).
+static func hiillos() -> Texture2D:
+	if not _kuviot.has("hiillos"):
+		var k := FastNoiseLite.new()
+		k.noise_type = FastNoiseLite.TYPE_CELLULAR
+		k.frequency = 0.07
+		k.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+		var im := k.get_image(128, 128)
+		im.adjust_bcs(1.1, 1.5, 1.0)
+		im.generate_mipmaps()
+		_kuviot["hiillos"] = ImageTexture.create_from_image(im)
+	return _kuviot["hiillos"]
+
+
+## Sytyke luukulla: rypistetty sanomalehti, näkkileivän palat ja tuohikäppyrä yhtenä kappaleena (peli kutistaa sitä palaessa).
+static func sytyke(p: Node3D) -> void:
+	var m := Muoto.new()
+	var paperi := _aine(Color(0.78, 0.76, 0.70), 0.55)
+	var r := []
+	for k in 9:
+		var f := k / 8.0
+		var q := Muoto.soikio(Vector3(-0.045 + 0.075 * f, 0.016, 0.012), Vector3(0, 0, 0.028) * sin(PI * clampf(f, 0.06, 0.94)), Vector3(0, 0.020, 0) * sin(PI * clampf(f, 0.06, 0.94)), 14)
+		for i in q.size():
+			q[i] += Vector3(0.003 * sin(i * 2.3 + k), 0.004 * sin(i * 3.1 + k * 2.0), 0.004 * cos(i * 2.7 + k * 1.4)) * sin(PI * clampf(f, 0.06, 0.94)) * (0.3 if k == 0 or k == 8 else 1.0)
+		r.append(q)
+	m.loft(r, paperi, true, 20.0)
+	for q: Array in [[Vector3(0.022, 0.010, -0.018), 0.3, 0.12], [Vector3(-0.015, 0.012, -0.030), -0.5, -0.18], [Vector3(0.036, 0.013, 0.022), 1.2, 0.2]]:
+		m.tf = Transform3D(Basis(Vector3.UP, q[1]) * Basis(Vector3.BACK, q[2]), q[0])
+		m.loft([Muoto.soikio(Vector3(-0.026, 0, 0), Vector3(0, 0, 0.019), Vector3(0, 0.0042, 0), 14, 5.0), Muoto.soikio(Vector3(0.022, 0, 0.004), Vector3(0, 0, 0.016), Vector3(0, 0.0042, 0), 14, 5.0)], _aine(Color(0.66, 0.46, 0.25), 0.6), true, 30.0)
+	m.tf = Transform3D.IDENTITY
+	m.solmu(p, "Sytyke")
+
+
+# --- Polttopuut ja ammuslaatikko ------------------------------------------------------------------------------------
+
+## Halko puulajin aineella: ympyrän sektori (0 = kokonainen, muuten asteina) akseli Y:llä keskellä origoa, kuori kaarella.
+static func halko(r: float, l: float, sektori: float, siemen: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = siemen * 97 + 5
+	var kehys := []
+	for y: float in [-l / 2.0, -l / 2.0 + 0.004, l / 2.0 - 0.004, l / 2.0]:
+		var q := PackedVector3Array()
+		var rr := r * (0.985 if absf(y) > l / 2.0 - 0.002 else 1.0)
+		if sektori <= 0.0:
+			for k in 20:
+				var a := TAU * k / 20.0
+				q.append(Vector3(cos(a) * rr, y, sin(a) * rr))
+		else:
+			var n := maxi(6, int(sektori / 14.0))
+			for k in n + 1:
+				var a := deg_to_rad(lerpf(-sektori / 2.0, sektori / 2.0, float(k) / n))
+				q.append(Vector3(cos(a) * rr, y, sin(a) * rr))
+			if sektori < 170.0:
+				q.append(Vector3(0.004, y, 0.0))
+		kehys.append(q)
+	var m := Muoto.new()
+	m.loft(kehys, null, true, 25.0)
+	return m.verkko()
+
+
+## Halkopino solmuun p (halot X:n suunnassa): neljä, kolme ja kaksi halkoa kerroksittain kuten ennenkin, pyöreitä, puolikkaita ja neljänneksiä.
+static func halkopino(p: Node3D) -> void:
+	var r := 0.065
+	var rivit := [4, 3, 2]
+	for riv in rivit.size():
+		for i in rivit[riv]:
+			var s: int = i + riv * 4
+			var koivu: bool = (i + riv) % 3 != 1
+			var z: float = -0.255 + 0.17 * i - 0.085 * (int(rivit[riv]) - 3)
+			var tyyppi: int = (i * 2 + riv) % 3  # 0 kokonainen, 1 puolikkaat vastakkain, 2 neljännes ja puolikas
+			var y := 0.066 + riv * 0.122
+			var osat := [[0.0, 0.0]]
+			if tyyppi == 1:
+				osat = [[176.0, 90.0 + 14.0 * i], [176.0, 270.0 + 14.0 * i]]
+			elif tyyppi == 2:
+				osat = [[176.0, 262.0], [86.0, 35.0], [86.0, 125.0]]
+			var hajo := 0.02 * sin(s * 2.7)
+			for k in osat.size():
+				var o: Array = osat[k]
+				var kul := deg_to_rad(o[1])
+				var mi := MeshInstance3D.new()
+				mi.mesh = halko(r, 0.45 - 0.012 * k, o[0], s * 5 + k)
+				mi.material_override = Puupinta.koivu(r, s * 3 + k) if koivu else Puupinta.manty(r, s * 3 + k)
+				# Halon oma Y pinon X:ään; sektorin suunta kierretään akselin ympäri.
+				var kanta := Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)) * Basis(Vector3.UP, -kul)
+				var rako := Vector3(0, sin(kul), cos(kul)) * (0.0035 if osat.size() > 1 else 0.0)
+				mi.transform = Transform3D(Basis(Vector3.UP, 0.05 * sin(s * 1.9)) * kanta, Vector3(hajo + 0.012 * k, y, z) + rako)
+				p.add_child(mi)
+	# Pilkkeet: ohuita halkaistuja säleitä pinon vieressä.
+	var m := Muoto.new()
+	for i in 9:
+		var z := 0.385 + 0.034 * i + 0.006 * sin(i * 3.0)
+		var w := 0.013 + 0.004 * sin(i * 2.3)
+		var kork := 0.011 + 0.003 * cos(i * 1.7)
+		var kie := 0.10 * sin(i * 4.1)
+		var y := kork + (0.022 if i % 4 == 3 else 0.0)
+		var ren := []
+		for x: float in [-0.135, 0.12]:
+			var c := Vector3(x + 0.01 * sin(i * 5.0), y, z + kie * x)
+			ren.append(PackedVector3Array([c + Vector3(0, -kork, -w), c + Vector3(0, -kork * 0.8, w), c + Vector3(0, kork, w * 0.7), c + Vector3(0, kork * 0.7, -w * 0.6)]))
+		m.tf = Transform3D.IDENTITY
+		m.loft(ren, Varusteet.visa(true), true, 10.0)
+	m.solmu(p, "Pilkkeet")
+
+
+## Ammuslaatikko (0,70 x 0,34 x 0,40 m, origo pohjassa): maalattuja lautoja, metallikulmat, salvat ja köysikahvat. Kannella näkkileipää,
+## kenkälankki, tulitikut, sanomalehti ja kynttilänpätkä samoilla paikoilla kuin ennen.
+static func ammuslaatikko(p: Node3D) -> void:
+	var vih := Color(0.30, 0.34, 0.21)
+	var rauta := K.rosteri(Color(0.20, 0.20, 0.18))
+	var m := Muoto.new()
+	for sz: float in [-1.0, 1.0]:  # pitkät sivut: kolme lautaa
+		for k in 3:
+			S.puu(p, Vector3(0.70, 0.099, 0.018), Vector3(0, 0.055 + k * 0.1015, sz * 0.191), vih.darkened(0.04 * ((k + int(sz)) % 3)), Vector3.ZERO, 0.8)
+		for sx: float in [-0.27, 0.27]:  # pystylistat
+			S.puu(p, Vector3(0.055, 0.30, 0.016), Vector3(sx, 0.158, sz * 0.207), vih.darkened(0.10), Vector3.ZERO, 0.8)
+	for sx: float in [-1.0, 1.0]:
+		for k in 3:
+			S.puu(p, Vector3(0.018, 0.099, 0.364), Vector3(sx * 0.341, 0.055 + k * 0.1015, 0), vih.darkened(0.05 * (k % 2)), Vector3.ZERO, 0.8)
+		S.puu(p, Vector3(0.020, 0.040, 0.30), Vector3(sx * 0.360, 0.235, 0), vih.darkened(0.12), Vector3.ZERO, 0.8)
+		m.putki([Vector3(sx * 0.368, 0.235, -0.10), Vector3(sx * 0.392, 0.215, -0.095), Vector3(sx * 0.398, 0.165, -0.04), Vector3(sx * 0.398, 0.160, 0.04), Vector3(sx * 0.392, 0.215, 0.095), Vector3(sx * 0.368, 0.235, 0.10)], 0.009, _aine(NARU.darkened(0.2)), 8, 5)
+	S.puu(p, Vector3(0.66, 0.012, 0.36), Vector3(0, 0.012, 0), vih.darkened(0.3))
+	for k in 3:  # kansi: kolme lautaa ja reunalista, yläpinta 0,350
+		S.puu(p, Vector3(0.72, 0.020, 0.138), Vector3(0, 0.340, (k - 1) * 0.1405), vih.lightened(0.05).darkened(0.05 * (k % 2)), Vector3.ZERO, 0.85)
+	S.puu(p, Vector3(0.72, 0.016, 0.010), Vector3(0, 0.322, 0.213), vih.darkened(0.08))
+	for sx: float in [-1.0, 1.0]:  # kulmaraudat ja salvat
+		for sz: float in [-1.0, 1.0]:
+			S.laatikko(p, Vector3(0.045, 0.036, 0.003), Vector3(sx * 0.328, 0.030, sz * 0.2015), rauta)
+			S.laatikko(p, Vector3(0.003, 0.036, 0.045), Vector3(sx * 0.3515, 0.030, sz * 0.178), rauta)
+		S.laatikko(p, Vector3(0.030, 0.070, 0.004), Vector3(sx * 0.17, 0.300, 0.2175), rauta)
+		m.putki([Vector3(sx * 0.17 - 0.016, 0.312, 0.221), Vector3(sx * 0.17 - 0.016, 0.262, 0.226), Vector3(sx * 0.17 + 0.016, 0.262, 0.226), Vector3(sx * 0.17 + 0.016, 0.312, 0.221)], 0.0028, rauta, 6, 1)
+	# Keltainen tunnusraita kuten ennen, maalattuna etulautaan.
+	S.laatikko(p, Vector3(0.20, 0.040, 0.002), Vector3(0, 0.158, 0.2005), K.pahvi(Color(0.80, 0.70, 0.20)))
+	var top := 0.350
+	# Näkkileipää: aukaistu paperikääre, josta työntyy viisi leipää.
+	var kaare := _aine(Color(0.80, 0.63, 0.34), 0.8)
+	m.tf = Transform3D(Basis(Vector3.UP, 0.12), Vector3(-0.22, top, -0.02))
+	m.loft([Muoto.soikio(Vector3(-0.105, 0.036, 0), Vector3(0, 0, 0.070), Vector3(0, 0.0355, 0), 28, 9.0), Muoto.soikio(Vector3(0.045, 0.036, 0), Vector3(0, 0, 0.070), Vector3(0, 0.0355, 0), 28, 9.0),
+		Muoto.soikio(Vector3(0.066, 0.036, 0), Vector3(0, 0, 0.074), Vector3(0, 0.038, 0), 28, 7.0)], kaare, true, 60.0)
+	m.loft([Muoto.soikio(Vector3(-0.075, 0.0365, 0), Vector3(0, 0, 0.0706), Vector3(0, 0.0361, 0), 28, 9.0), Muoto.soikio(Vector3(0.018, 0.0365, 0), Vector3(0, 0, 0.0706), Vector3(0, 0.0361, 0), 28, 9.0)], _aine(Color(0.62, 0.16, 0.12), 0.8), false, 60.0)
+	for k in 5:
+		var c := Color(0.66, 0.47, 0.27).darkened(0.05 * (k % 2))
+		m.loft([Muoto.soikio(Vector3(0.04, 0.008 + k * 0.0135, 0), Vector3(0, 0, 0.064), Vector3(0, 0.0052, 0), 20, 6.0), Muoto.soikio(Vector3(0.112 + 0.006 * sin(k * 2.0), 0.008 + k * 0.0135, 0), Vector3(0, 0, 0.063), Vector3(0, 0.0052, 0), 20, 6.0)], _aine(c, 0.6), true, 40.0)
+	m.tf = Transform3D.IDENTITY
+	# Kenkälankki: litteä peltirasia, kansi keltarenkain.
+	m.sorvi(Vector3(0, top, 0), Vector3.UP, [Vector2(0.0, 0.0), Vector2(0.048, 0.0), Vector2(0.050, 0.003), Vector2(0.050, 0.018), Vector2(0.0485, 0.019)], K.rosteri(Color(0.13, 0.13, 0.13)), 32)
+	m.sorvi(Vector3(0, top, 0), Vector3.UP, [Vector2(0.0485, 0.0185), Vector2(0.052, 0.019), Vector2(0.052, 0.033), Vector2(0.049, 0.036), Vector2(0.040, 0.0365)], K.rosteri(Color(0.75, 0.60, 0.14)), 32)
+	m.sorvi(Vector3(0, top, 0), Vector3.UP, [Vector2(0.040, 0.0365), Vector2(0.038, 0.0350), Vector2(0.0, 0.0355)], K.rosteri(Color(0.10, 0.10, 0.10)), 32)
+	m.loft([Muoto.soikio(Vector3(0.052, top + 0.018, 0.0), Vector3(0, 0.005, 0), Vector3(0, 0, 0.003), 8), Muoto.soikio(Vector3(0.064, top + 0.018, 0.0), Vector3(0, 0.008, 0), Vector3(0, 0, 0.002), 8)], rauta)
+	# Tulitikkurasia raollaan, tikkuja vieressä.
+	var e := S.Era.new()
+	e.laatikko(Vector3(0.056, 0.017, 0.038), Vector3(0.20, top + 0.0085, 0.08), Color(0.72, 0.13, 0.10), Vector3(0, 14, 0))
+	e.laatikko(Vector3(0.052, 0.013, 0.034), Vector3(0.2135, top + 0.0085, 0.0767), Color(0.82, 0.74, 0.58), Vector3(0, 14, 0))
+	e.laatikko(Vector3(0.036, 0.0006, 0.022), Vector3(0.199, top + 0.0174, 0.0803), Color(0.95, 0.88, 0.62), Vector3(0, 14, 0))
+	e.laatikko(Vector3(0.054, 0.010, 0.0006), Vector3(0.2047, top + 0.0085, 0.0992), Color(0.20, 0.11, 0.09), Vector3(0, 14, 0))
+	for k in 5:
+		var a := 20.0 + 37.0 * k
+		var c := Vector3(0.265 + 0.012 * sin(k * 2.0), top + 0.0012 + 0.0012 * (k % 2), 0.085 + 0.014 * cos(k * 3.0))
+		e.laatikko(Vector3(0.042, 0.0021, 0.0021), c, Color(0.86, 0.74, 0.52), Vector3(0, a, 0))
+		e.pallo(0.0018, c + Vector3(cos(deg_to_rad(a)), 0, -sin(deg_to_rad(a))) * 0.021, Color(0.45, 0.10, 0.08))
+	# Sanomalehti taitettuna: palstat ja kuva painettuina viivoina, reuna revitty sytykkeeksi.
+	var k0 := Basis(Vector3.UP, deg_to_rad(20.0))
+	var o := Vector3(0.14, top, -0.1)
+	for k in 5:
+		e.b.add(B.boxm(Vector3(0.222 - 0.002 * k, 0.0022, 0.158 + 0.0012 * k)), Transform3D(k0 * Basis(Vector3.UP, 0.012 * sin(k * 2.0)), o + Vector3(0, 0.0012 + 0.0023 * k, 0)), Color(0.80, 0.79, 0.74).darkened(0.05 * (k % 2)))
+	var y := o.y + 0.0118
+	e.b.add(B.boxm(Vector3(0.18, 0.0004, 0.016)), Transform3D(k0, Vector3(o.x, y, o.z) + k0 * Vector3(0, 0, -0.060)), Color(0.16, 0.16, 0.17))
+	e.b.add(B.boxm(Vector3(0.088, 0.0004, 0.055)), Transform3D(k0, Vector3(o.x, y, o.z) + k0 * Vector3(-0.048, 0, -0.018)), Color(0.42, 0.42, 0.42))
+	for k in 9:
+		for pal in 2:
+			if pal == 0 and k < 5:
+				continue
+			e.b.add(B.boxm(Vector3(0.086 - 0.018 * float((k * 7) % 3) * 0.5, 0.0004, 0.0032)), Transform3D(k0, Vector3(o.x, y, o.z) + k0 * Vector3(-0.048 + 0.098 * pal, 0, -0.040 + 0.0125 * k)), Color(0.34, 0.34, 0.35))
+	e.valmis(p, "Pikkutavarat")
+	# Kynttilänpätkä omassa steariinissaan.
+	m.sorvi(Vector3(0.28, top, -0.05), Vector3.UP, [Vector2(0.0, 0.0), Vector2(0.032, 0.0), Vector2(0.029, 0.004), Vector2(0.018, 0.007), Vector2(0.0155, 0.014), Vector2(0.0150, 0.060), Vector2(0.0135, 0.066), Vector2(0.006, 0.062), Vector2(0.0, 0.062)], _aine(Color(0.92, 0.90, 0.80), 0.92), 20)
+	m.tanko(Vector3(0.28, top + 0.061, -0.05), Vector3(0.281, top + 0.072, -0.05), 0.0011, _aine(Color(0.06, 0.05, 0.05)), -1.0, 5)
+	m.solmu(p, "Laatikon tavarat")

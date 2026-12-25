@@ -92,7 +92,7 @@ const HUONEET := {
 	# tuli). 0 yleiskuva ovelta, 1 perältä ovelle, 2 katto ja huippu, 3 kamina edestä, 4 kamina oikealta, 5 sytytyslaatikko, 6 halkopino,
 	# 7 vasemman puolen ja 8 oikean puolen nukkujat, 9 vasen seinä ja räystäs, 10 lyhty ja salko, 11 oikea etuseinä ja helma, 12 vasen
 	# etuseinä, 13 piippu ja katon läpivienti, 14 ylhäältä.
-	"teltta": ["kipina_game", [[Vector3(0.0, 1.6, 2.1), Vector3(0.0, 0.7, -1.4)], [Vector3(0.25, 1.65, -1.75), Vector3(0.0, 0.7, 1.7)],
+	"teltta": ["kipina_game", [[Vector3(0.0, 1.45, 1.55), Vector3(0.0, 0.75, -1.5)], [Vector3(0.9, 1.4, -1.35), Vector3(-0.1, 0.55, 1.7)],
 		[Vector3(0.9, 0.7, 1.1), Vector3(0.0, 2.6, -0.2)], [Vector3(0.45, 0.95, 1.4), Vector3(0.0, 0.5, 0.36)],
 		[Vector3(1.15, 0.8, 0.05), Vector3(0.0, 0.48, 0.32)], [Vector3(-0.55, 1.0, 1.75), Vector3(-0.95, 0.3, 0.95)],
 		[Vector3(1.15, 0.9, 1.6), Vector3(0.8, 0.15, 0.62)], [Vector3(0.1, 1.35, -0.2), Vector3(-1.9, 0.2, -0.7)],
