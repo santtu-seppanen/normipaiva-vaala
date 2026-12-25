@@ -192,7 +192,7 @@ sekä peruskartta 1980 ja maastokartta 1996 (CC BY 4.0) ja OpenStreetMap (ODbL),
 
 Mallit on tehty koodilla; esikuvina käyttäjän lähettämät tuotekuvat (kaljakypärä, kalalippis), ei kopioitua aineistoa.
 Kaljakypärän kuosi on yleinen sinivalkoinen vinoruutu ilman vaakunaa. Sankoissa ja laatikossa on kauppojen ja oluen
-nimet (Puuilo, Tokmanni, Karhu) pelkkänä tekstinä järjestelmäfontilla; logoja ei ole käytetty. Nimet ovat omistajiensa
+nimet (Puuilo, Tokmanni, Karhu) pelkkänä tekstinä pelin omilla fonteilla; logoja ei ole käytetty. Nimet ovat omistajiensa
 tavaramerkkejä.
 
 Laavun porukan vaatteet ja tarvikkeet (`scripts/porukan_varusteet.gd`, `porukan_asu.gd`, `lakit.gd`): kaikki mallit ja kuosit on tehty
@@ -232,3 +232,8 @@ laserkeilaus, CC BY 4.0; OpenStreetMap, © OpenStreetMapin tekijät, ODbL) ja pe
 Penkkari- ja koulutiedot ovat tietoja lähteistä, ei lainattua tekstiä: suomenkielinen Wikipedia (Penkkarit), Yle
 (penkkarit 2016 ja 2026), Kaleva 2015 (poliisin ohje katsojille) ja Kajaanin kaupungin Kajaanin lyseon historiikki
 (2020). Penkkaripäivä, reitti, rekka, kankaiden tekstit, asut, yleisö ja kyltin ilmoitus ovat keksittyjä.
+
+Kylttien fontit (`assets/fontit`, `scripts/kyltit.gd`): Arimo, Archivo Black, Jost, Cooper\*, Barlow Condensed, Kaushan Script, Libre Caslon
+Text, Saira Stencil One, Patrick Hand ja VT323 (**SIL Open Font License 1.1**) sekä Yellowtail ja Permanent Marker (**Apache License 2.0**).
+Tekijät ja lisenssien tekstit ovat tiedostossa `assets/fontit/LISENSSIT.txt`. Kylttien levyt, pinnat ja liikennemerkit piirretään koodilla;
+liikennemerkkien kuviot ovat Suomen tieliikenneasetuksen virallisia merkkejä (mallina Wikimedia Commonsin piirrokset).

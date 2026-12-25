@@ -479,6 +479,12 @@ tien kaupat (huume, kuriiri) ja suurin osa sivutehtävistä. PA-peliä ohjattiin
 | V-778 | pieni | Kädenväännön baarin katuikkunat ovat huurrelasia (hehkuva liukuväri), joten kadusta ei näy mitään, ja ikkunoiden ja lasioven ilta- ja yösävyä (`Vaantobaari.paiva`, `S.paivita_taivas`) ei ole kuvattu: kuvatesti ajaa aina päivänvalossa. Lakattu lankkulattia (sama `K.lattia(6)` kuin `taneli_interior.gd`:ssä) heijastaa kuvatestin taivaan valon sinertävänä kameran loivissa kulmissa. Yksi kolmesta näkymättömästä yleisvalosta (1,6; 2,2; 1,6) on ilman näkyvää lamppua (valot ovat ennallaan). | Huone on pelin kameran takana umpinainen kulissi ilman ulkomaailmaa; ikkunan sävy lasketaan kellosta rakennushetkellä. Lattian heijastus tulee ympäristön taivaasta (ei heijastusluotainta). | Kuvat `baari_2.png`, `baari_3.png`, `baari_9.png`; yösävy: aja peli iltakellolla ja katso oviseinää (ei pelin kamerassa) |
 | V-779 | pieni | `kajaani_baari_interior.gd`:n pajatson kyltissä lukee "RAY · PAJATSO" (oikea nimi, Raha-automaattiyhdistys). Kädenväännön baarissa kyltti on muodossa "PAJATSO · 1 MK", koska huoneen ohje kielsi oikeat merkit; valmiiseen baariin ei saanut koskea, joten kaksi huonetta eroaa. | Linjaus puuttuu: onko RAY historiallisena nimenä sallittu vai vaihdetaanko se kaikkialla. | `scripts/kajaani_baari_interior.gd _pajatso`, `scripts/bar_game.gd _seinat` |
 
+## Kyltit (2026-12-25)
+
+| Tunnus | Vak. | Oire | Syy tai arvaus | Toisto |
+|---|---|---|---|---|
+| V-733 | pieni | Kylttien fonteissa jokunen merkki piirtyy pienin virhein: neon (B, D, G, L, &), kasin (å), tussi (%) ja naytto (kulmittain koskettavat pisteet yhdistyvät tai irtoavat). G:n silmukassa on tumma läiskä, muut ovat muutaman pikselin reikiä. | Godotin etäisyyskenttä (`multichannel_signed_distance_field`) pyöristää ohuet silmukat ja terävät kulmat. Kentän koko 64–96 ja leveys 8 eivät auttaneet, eikä lyhyiden osien poisto (`tools/kyltti_fontit.py`), joka korjasi funkiksen, antiikvan ja lihavan. | `tools/testit/kyltit_fontit.tscn` (punainen näistä neljästä) |
+
 ## Pelitesti 2 (kaikki sivuhommat)
 
 | Tunnus | Vakavuus | Oire | Syy tai arvaus | Toisto |
