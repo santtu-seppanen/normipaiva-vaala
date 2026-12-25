@@ -5,11 +5,11 @@ extends Node3D
 ## Paikallinen -Z = joki ja voimalaitos (takana), +Z = kylätie ja kamera. Vahtimestari katsoo +Z:aan. Ei istuvia hahmoja.
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 
 const HALF := Vector2(8.0, 6.0)
+const TILT := -25.0
 
 signal exited
 signal acted(kind: String)
@@ -134,18 +134,19 @@ func _build() -> void:
 	var bg := Color(0.2, 0.14, 0.09)
 	var fg := Color(0.98, 0.92, 0.75)
 	var edge := Color(0.7, 0.55, 0.35)
-	var t1 := B.sign_plate(self, "PYHÄKOSKI", bg, fg, 0.34, 72, edge, "funkis", {"laji": Kyltit.PUU, "yksi": true})
+	var t1 := B.sign_plate(self, "PYHÄKOSKI", bg, fg, 0.34, 72, edge)
 	# Pääkyltti kylätien etureunalla kahdella tolpalla (tulopaikan edessä, pelikameralle), ei voimalaitoksen takana.
 	t1.position = Vector3(3.0, 1.9, 5.0)
 	t1.rotation_degrees.x = -35.0
 	for px in [-1.2, 1.2]:
-		_solid(Vector3(0.12, 1.9, 0.12), Vector3(3.0 + px * 0.8, 0.95, 4.92), Color(0.3, 0.2, 0.12))  # levyn takana
-	var t2 := B.sign_plate(self, "KIOSKI", Color(0.95, 0.9, 0.8), Color(0.55, 0.15, 0.12), 0.34, 64, Color(0.72, 0.25, 0.2), "cooper", {"laji": Kyltit.EMALI, "yksi": true})
-	t2.position = Vector3(4.6, 2.26 + float(t2.get_meta("height")) / 2.0, 1.4)  # lipan (yläpinta 2,26, etureuna z 1,45) päällä
-	var info := B.sign_plate(self, "OULUJOKI\nVoimalaitoskylä\nvoimalaitos 1951", bg, fg, 0.34, 60, edge, "funkis", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
+		_solid(Vector3(0.12, 1.9, 0.12), Vector3(3.0 + px, 0.95, 5.0), Color(0.3, 0.2, 0.12))
+	var t2 := B.sign_plate(self, "KIOSKI", Color(0.95, 0.9, 0.8), Color(0.55, 0.15, 0.12), 0.34, 64, Color(0.72, 0.25, 0.2))
+	t2.position = Vector3(4.6, 2.7, 1.3)
+	t2.rotation_degrees.x = TILT
+	B.sign_pole(self, Vector3(-2.6, 0, 4.3), 1.3)
+	var info := B.sign_plate(self, "OULUJOKI\nVoimalaitoskylä\nrakennettu 1950-luvulla, sanotaan", bg, fg, 0.34, 60, edge)
 	info.position = Vector3(-2.6, 1.5, 4.2)
 	info.rotation_degrees.x = -35.0
-	Kyltit.jaloille(info)
 	# Vahtimestari (katsoo +Z:aan).
 	_guard = Looks.make(self, {"shirt": Color(0.3, 0.4, 0.5), "tuck": true, "pants": Color(0.2, 0.22, 0.28),
 		"shoes": Color(0.12, 0.1, 0.08), "shoe": "tyokenka", "hair": "Hair_SimpleParted", "iakas": true, "hair_color": Color(0.6, 0.6, 0.62), "height": 1.76})

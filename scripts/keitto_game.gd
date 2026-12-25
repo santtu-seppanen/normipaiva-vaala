@@ -12,7 +12,6 @@ extends Node3D
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 
@@ -193,8 +192,8 @@ static func build_stall(n: Node3D) -> void:
 		var roof := _box(n, Vector3(W / stripes, 0.025, D + 0.3), Vector3(x, 2.42, 0), _m(col, 0.9))
 		roof.rotation.x = -0.1  # etureuna ylempänä
 		_box(n, Vector3(W / stripes, 0.22, 0.02), Vector3(x, 2.42, D / 2.0 + 0.16), _m(col, 0.9))
-	var kyltti := B.sign_plate(n, "MUIKKUKEITTOA", Color(0.97, 0.96, 0.9), Color(0.12, 0.25, 0.5), 0.3, 60, Color(0.12, 0.25, 0.5), "cooper", {"laji": Kyltit.PUU})
-	kyltti.position = Vector3(0, 2.53 + float(kyltti.get_meta("height")) / 2.0, D / 2.0 + 0.155)  # katoksen etulaudan (yläreuna 2,53 m) päällä
+	var kyltti := B.sign_plate(n, "MUIKKUKEITTOA", Color(0.97, 0.96, 0.9), Color(0.12, 0.25, 0.5), 0.3, 60, Color(0.12, 0.25, 0.5))
+	kyltti.position = Vector3(0, 2.75, D / 2.0 + 0.1)
 	# Tiski edessä: laudat, jalat, hintakyltti etulevyssä, kulhopino, leipäkori, lusikat ja rahalipas.
 	for k in 3:
 		_box(n, Vector3(2.9, 0.04, 0.2), Vector3(0.1, 0.88, 0.7 + k * 0.2), _m(Color(0.66, 0.52, 0.36).darkened(0.05 * (k % 2)), 0.75))
@@ -202,8 +201,7 @@ static func build_stall(n: Node3D) -> void:
 		for sz: float in [0.66, 1.14]:
 			_box(n, Vector3(0.06, 0.86, 0.06), Vector3(sx, 0.43, sz), wood)
 	_box(n, Vector3(2.9, 0.5, 0.02), Vector3(0.1, 0.6, 1.2), _m(Color(0.18, 0.36, 0.66), 0.85))
-	var hinta := B.sign_plate(n, "Annos ja ruisleipä %d mk" % int(PRICE), Color(0.97, 0.96, 0.9), Color(0.1, 0.1, 0.12), 0.3,
-			44, Color(0.1, 0.1, 0.12), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
+	var hinta := B.sign_plate(n, "Annos ja ruisleipä %d mk" % int(PRICE), Color(0.97, 0.96, 0.9), Color(0.1, 0.1, 0.12), 0.3, 44, Color(0.1, 0.1, 0.12))
 	hinta.scale = Vector3.ONE * 0.55
 	hinta.position = Vector3(0.1, 0.6, 1.225)
 	for k in 5:

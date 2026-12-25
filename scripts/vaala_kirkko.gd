@@ -6,7 +6,6 @@ extends RefCounted
 ## data-akselin ax vastakohta). Rakennuksessa ei ole sisätilaa.
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 
 const WALL := Color(0.94, 0.93, 0.88)
 const ROOF := Color(0.2, 0.21, 0.24)
@@ -111,7 +110,7 @@ static func build(v: Node3D, kd: Dictionary) -> Vector3:
 	for x in [-0.8, 0.8]:
 		B.mesh(stand, B.boxm(Vector3(0.08, 1.5, 0.08)), Vector3(x, 0.75, 0), Color(0.3, 0.3, 0.32))
 	var plate := B.sign_plate(stand, "VAALAN KIRKKO", Color(0.96, 0.94, 0.88), Color(0.2, 0.15, 0.1), 0.3, 40,
-		Color(0.2, 0.15, 0.1), "antiikva", {"laji": Kyltit.PUU})
+		Color(0.2, 0.15, 0.1), "Helvetica Neue")
 	plate.position = Vector3(0, 1.25, 0)
 
 	# Piha: kivetty reitti ovelta tien päähän (maastoon sovitettuna), valaisimet ja kukkapenkit oven eteen.
@@ -321,7 +320,7 @@ static func build_yksi(v: Node3D, kd: Dictionary) -> Vector3:
 	for x in [-1.1, 1.1]:
 		B.mesh(stand, B.boxm(Vector3(0.1, 1.8, 0.1)), Vector3(x, 0.9, 0), Color(0.3, 0.3, 0.32))
 	var plate := B.sign_plate(stand, "VAALAN KIRKKO", Color(0.96, 0.94, 0.88), Color(0.2, 0.15, 0.1), 0.45, 64,
-		Color(0.2, 0.15, 0.1), "antiikva", {"laji": Kyltit.PUU})
+		Color(0.2, 0.15, 0.1), "Helvetica Neue")
 	plate.position = Vector3(0, 1.45, 0)
 	var dq := c + f * (front + 2.6)
 	return Vector3(dq.x, v.h(dq.x, dq.y), dq.y)

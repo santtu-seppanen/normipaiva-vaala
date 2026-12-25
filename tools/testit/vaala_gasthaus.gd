@@ -64,7 +64,7 @@ func _run() -> void:
 		await get_tree().process_frame
 	mt = main.mopo_trip
 	vl = mt.vaala
-	await mt.vaala_rakenna(func(_teksti: String, _osa: float) -> void: pass)
+	await mt.vaala_rakenna(func(_f: float) -> void: pass)
 	for i in 10:
 		await get_tree().process_frame
 	mt.set_world("vaala")

@@ -8,7 +8,6 @@ extends Node3D
 ## main.gd: tila "in_linja", tiski -> keskustelu "matkahuolto", kioski -> "linja_kioski", taulu -> lähtevät vuorot.
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -270,7 +269,7 @@ func _build_room() -> void:
 
 
 func _kyltti(teksti: String, at: Vector3, etu: Vector3, pohja: Color, vari: Color, korkeus: float, koko: int) -> void:
-	var ky := B.sign_plate(self, teksti, pohja, vari, korkeus, koko, vari, "lihava" if koko >= 40 else "virallinen", {"ruuvit": 0.0, "kuluma": 0.25})  # kyltti on jo huoneen lapsi
+	var ky := B.sign_plate(self, teksti, pohja, vari, korkeus, koko)  # kyltti on jo huoneen lapsi
 	ky.position = at
 	ky.rotation.y = atan2(etu.x, etu.z)
 
@@ -354,11 +353,12 @@ func _build_counter() -> void:
 		S.laatikko(self, Vector3(0.05, 1.59, 0.08), Vector3(bx + s * 1.225, 2.08, bz + 0.04), alu)
 	_kyltti("LÄHTEVÄT VUOROT", Vector3(bx, 3.02, bz + 0.03), ETEEN, MH_BLUE, Color.WHITE, 0.2, 30)
 	# Vasen tasaus ankkuroituu sijaintiin (ei rivitystä): teksti alkaa levyn vasemmasta reunasta.
-	_board = B.label(self, "", Vector3(bx - 1.1, 2.08, bz + 0.06), 39, Color(1.0, 0.85, 0.2))
+	_board = B.label(self, "", Vector3(bx - 1.1, 2.08, bz + 0.06), 26, Color(1.0, 0.85, 0.2))
 	_board.pixel_size = 0.0045  # 2,3 m levy: 27 merkin rivi mahtuu
 	_board.outline_size = 0
 	_board.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_board.font = Kyltit.fontti("naytto")
+	_board.font = SystemFont.new()
+	(_board.font as SystemFont).font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace"])
 	# Aikataulut, ilmoitustaulu ja julisteet
 	for q: Array in [[3.45, 1], [3.45 + 4.55, 2]]:
 		S.aseta(self, S.aikataulu("PIKAVUOROT" if q[1] == 1 else "PAIKALLISLIIKENNE", Vector2(0.72, 0.98), MH_BLUE if q[1] == 1 else Color(0.05, 0.42, 0.26), q[1]), Vector3(q[0], 1.9, -SISA.y))
@@ -555,8 +555,7 @@ func _passikuvat(at: Vector3) -> void:
 	S.laatikko(n, Vector3(w, 0.06, d), Vector3(0, h - 0.03, d / 2.0), c)
 	S.laatikko(n, Vector3(w, 0.05, d), Vector3(0, 0.025, d / 2.0), K.emali(Color(0.2, 0.2, 0.22)))
 	S.laatikko(n, Vector3(w, 0.24, 0.03), Vector3(0, h - 0.12, d + 0.005), vaalea)
-	var ky := B.sign_plate(n, "PASSIKUVAT 4 kpl · 20 mk", Color(0.95, 0.8, 0.15), Color(0.1, 0.12, 0.3), 0.17,
-			24, Color(0.1, 0.12, 0.3), "cooper", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 0.7})
+	var ky := B.sign_plate(n, "PASSIKUVAT 4 kpl · 20 mk", Color(0.95, 0.8, 0.15), Color(0.1, 0.12, 0.3), 0.17, 24)
 	ky.position = Vector3(0, h - 0.12, d + 0.03)
 	# Puoliksi vedetty verho, jakkara ja peililasi
 	K.putki(n, Vector3(-w / 2.0 + 0.04, h - 0.28, d - 0.03), Vector3(w / 2.0 - 0.62, h - 0.28, d - 0.03), 0.01, K.kromi())
@@ -629,7 +628,7 @@ func _build_lockers() -> void:
 			B.mesh(parent, B.boxm(Vector3(0.02, LOKERO_H - 0.04, LOKERO_W - 0.04)), at, door)
 			B.mesh(parent, B.boxm(Vector3(0.006, 0.012, LOKERO_W - 0.12)), at + Vector3(-0.012, 0.16, 0), door.lightened(0.15))  # prässätty ura
 			B.mesh(parent, B.boxm(Vector3(0.006, 0.012, LOKERO_W - 0.12)), at + Vector3(-0.012, -0.17, 0), door.darkened(0.1))
-			var plate := B.sign_plate(parent, str(n), brass, Color(0.12, 0.1, 0.06), 0.1, 28, brass.darkened(0.3), "virallinen", {"laji": Kyltit.MESSINKI})
+			var plate := B.sign_plate(parent, str(n), brass, Color(0.12, 0.1, 0.06), 0.1, 28, brass.darkened(0.3))
 			plate.scale = Vector3.ONE * 0.35
 			plate.rotation.y = -PI / 2.0
 			plate.position = at + Vector3(-0.014, 0.1, -0.12)
@@ -660,7 +659,7 @@ func _build_lockers() -> void:
 	lb.position = Vector3(LOKERO_X, 1.0, (z_lo + z_hi) / 2.0)
 	lb.add_child(B.box_shape(Vector3(0.6, 2.0, z_hi - z_lo)))
 	add_child(lb)
-	var lk := B.sign_plate(self, "SÄILYTYSLOKEROT", Color(0.3, 0.32, 0.34), Color.WHITE, 0.2, 30, Color.WHITE, "virallinen", {"ruuvit": 0.0, "kuluma": 0.1})
+	var lk := B.sign_plate(self, "SÄILYTYSLOKEROT", Color(0.3, 0.32, 0.34), Color.WHITE, 0.2, 30)
 	lk.position = Vector3(SISA.x - 0.02, 2.5, (z_lo + z_hi) / 2.0)
 	lk.rotation.y = -PI / 2.0
 

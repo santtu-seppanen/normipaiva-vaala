@@ -89,7 +89,7 @@ func _ready() -> void:
 	for sx in [-1.0, 1.0]:
 		Muoto.mukaan(B.mesh(_model, B.boxm(Vector3(0.012, 0.22, 4.0)), Vector3(sx * (Vehicles.HIACE_KYLKI + 0.006), 1.0, 0.18), Color(0.1, 0.3, 0.7)),
 			"hiace/korkea")
-	var sign := B.sign_plate(_model, "KAUPPA-AUTO", Color(0.1, 0.3, 0.7), Color(1.0, 0.95, 0.4), 0.42, 60, Color(1.0, 0.95, 0.4), "cooper")
+	var sign := B.sign_plate(_model, "KAUPPA-AUTO", Color(0.1, 0.3, 0.7), Color(1.0, 0.95, 0.4), 0.42, 60)
 	sign.position = Vector3(0, 2.55, 0.4)
 	sign.rotation.y = PI / 2.0  # teksti kylkiin päin
 	B.mesh(_model, B.boxm(Vector3(0.08, 0.3, 0.08)), Vector3(0, 2.33, 0.4), Color(0.3, 0.3, 0.32))

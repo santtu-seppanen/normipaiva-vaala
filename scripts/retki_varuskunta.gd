@@ -12,8 +12,6 @@ extends Node3D
 ## block_interact().
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
-const Merkit := preload("res://scripts/liikennemerkit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Sulkeis := preload("res://scripts/sulkeis.gd")
 const SulkeisOsasto := preload("res://scripts/sulkeis_osasto.gd")
@@ -81,7 +79,6 @@ var _out_walker: CharacterBody3D  # ulkona kävelijä tuvassa käynnin ajan
 var teltta := Vector3.ZERO  # yöpymistelttä (paikallinen)
 var teltta_dir := Vector2(0, 1)  # teltan aukon suunta (Kajaanin kehys)
 var sign_wall := Vector2.ZERO  # KAINUUN PRIKAATI -muuri (Kajaanin kehys)
-var sign_out := Vector2.ZERO  # muurin tekstipuoli: ei puita edessä 18 m:n matkalla
 var guard: Node3D
 var guard_sul: RefCounted  # vartiomiehen asennot (sulkeis.gd): lepo, asento kun tulija on lähellä
 var gate_out := Vector2.ZERO  # aidan normaali portilla ulospäin (pysäkille)
@@ -491,15 +488,10 @@ func _build_buildings() -> void:
 		if NAMES.has(id):
 			var m: Vector2 = door[0]
 			var out: Vector2 = door[1]
-			var plate := B.sign_plate(self, NAMES[id], Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.6, 110, Color(0.2, 0.3, 0.2), "virallinen", {"yksi": true, "laji": Kyltit.EMALI})
+			var plate := B.sign_plate(self, NAMES[id], Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.6, 110, Color(0.2, 0.3, 0.2))
 			var ph: float = float(plate.get_meta("height"))
-			# Oven katoksen (2,6–2,9 m) ja 2. kerroksen ikkunoiden (alareuna y0 + kerros + 1,1) väliin, hallissa ikkunan yläpuolelle; matalassa
-			# talossa räystään alle. Ikkunat: _windows.
-			var halli := type in ["sports_hall", "garage", "fire_station"] or storey > 5.0
-			var py := base + 0.3 + (storey * 0.62 + 0.75 + ph / 2.0 if halli else (storey / 2.0 + 1.85 if lv > 1 else 4.0))
-			plate.position = Vector3(m.x, minf(py, top - ph / 2.0 - 0.08), m.y)
-			# Levyn takapinta (paksuus 3 cm) 5 mm seinästä; räystäslista on 6 cm seinää ulompana.
-			plate.position += Vector3(out.x, 0, out.y) * (0.08 if plate.position.y + ph / 2.0 > top - 0.5 else 0.02)
+			# Oven katoksen (2,6–2,9 m) yläpuolelle; matalassa talossa räystään alle.
+			plate.position = Vector3(m.x, minf(base + 4.3, top - ph / 2.0 - 0.08), m.y) + Vector3(out.x, 0, out.y) * 0.14
 			plate.rotation.y = atan2(out.x, out.y)
 			var at := m + out * 2.2
 			if id == 150785238:
@@ -586,17 +578,15 @@ func _kasarmi1(loc: PackedVector2Array, y0: float, top: float, w0: int) -> void:
 		var lamp := B.mesh(self, B.boxm(Vector3(0.25, 0.25, 0.14)), Vector3(m.x, y0 + 2.95, m.y) + Vector3(out.x, 0, out.y) * 0.12 + Vector3(out.orthogonal().x, 0, out.orthogonal().y) * 1.25,
 			Color(0.95, 0.93, 0.8))
 		lamp.rotation.y = yaw
-		var letter := B.sign_plate(self, ["A", "B", "C"][k], Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.4, 90, Color(0.2, 0.3, 0.2), "virallinen", {"yksi": true, "laji": Kyltit.EMALI})
-		letter.position = Vector3(m.x, y0 + 3.25, m.y) + Vector3(out.x, 0, out.y) * 0.02 - Vector3(out.orthogonal().x, 0, out.orthogonal().y) * 1.25
+		var letter := B.sign_plate(self, ["A", "B", "C"][k], Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.4, 90, Color(0.2, 0.3, 0.2))
+		letter.position = Vector3(m.x, y0 + 3.25, m.y) + Vector3(out.x, 0, out.y) * 0.1 - Vector3(out.orthogonal().x, 0, out.orthogonal().y) * 1.25
 		letter.rotation.y = yaw
 		kasarmi_doors.append([m + CENTER, out])
 		if k == pick.size() / 2:
 			var at := m + out * 2.0
 			spots["kasarmi"] = [Vector3(at.x, h(at.x, at.y), at.y), "[E] KASARMI 1, porras B: tupaan (punkat ja pinkat)", 2.2]
-			var kyl := B.sign_plate(self, "KASARMI 1", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.6, 110, Color(0.2, 0.3, 0.2), "virallinen", {"yksi": true, "laji": Kyltit.EMALI})
-			# Porrasikkunan ja lampun (1,25 m sivussa) viereen ikkunarivien väliin.
-			var ko := out.orthogonal() * (1.55 + float(kyl.get_meta("width")) / 2.0)
-			kyl.position = Vector3(m.x + ko.x, y0 + (top - 0.4 - y0) / 6.0 + 1.85, m.y + ko.y) + Vector3(out.x, 0, out.y) * 0.02
+			var kyl := B.sign_plate(self, "KASARMI 1", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.6, 110, Color(0.2, 0.3, 0.2))
+			kyl.position = Vector3(m.x, y0 + 4.3, m.y) + Vector3(out.x, 0, out.y) * 0.14
 			kyl.rotation.y = yaw
 
 
@@ -783,7 +773,7 @@ func _build_fields() -> void:
 		# Cooperin testin lähtöpaikka: kotisuoran alku radan ulkopuolella (vääpeli seisoo siinä testin aikana).
 		var cs: Vector3 = root.transform * Vector3(-straight / 2.0 + 2.0, 0, r + 2.2)
 		spots["cooper"] = [kp(Vector2(cs.x + CENTER.x, cs.z + CENTER.y)), "[E] Cooperin testi: 12 min juoksu (arkisin klo 8–16)", 2.6]
-		var sign := B.sign_plate(self, "PRIKAATINKENTTÄ", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.6, 110, Color(0.2, 0.3, 0.2), "virallinen", {"yksi": true, "laji": Kyltit.EMALI})
+		var sign := B.sign_plate(self, "PRIKAATINKENTTÄ", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.6, 110, Color(0.2, 0.3, 0.2))
 		var sp := c - ay * (W / 2.0 + 4.0)
 		_post_sign(sign, sp, -ay)
 	var lip := _area("Lippukenttä", "square")
@@ -811,7 +801,7 @@ func _build_fields() -> void:
 		vala_root.rotation.y = PI
 		add_child(vala_root)
 		spots["vala"] = [kp(lc + Vector2(10.0, 13.0)), "[E] Valatilaisuus: riviin Lippukentälle (pe–la klo 12–15)", 3.0]
-		var vplate := B.sign_plate(self, "VALATILAISUUS PE JA LA KLO 12", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.36, 80, Color(0.2, 0.3, 0.2), "virallinen", {"yksi": true, "laji": Kyltit.EMALI})
+		var vplate := B.sign_plate(self, "VALATILAISUUS PE JA LA KLO 12", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.36, 80, Color(0.2, 0.3, 0.2))
 		_post_sign(vplate, lc + Vector2(12.5, 13.0), Vector2(-1, 0))
 
 
@@ -869,10 +859,12 @@ func _post_sign(plate: Node3D, at: Vector2, face: Vector2) -> void:
 	var w: float = float(plate.get_meta("width"))
 	var y := hk(at.x, at.y)
 	var yaw := atan2(face.x, face.y)
+	var side := face.orthogonal() * (w / 2.0 - 0.2)
+	for s: float in [-1.0, 1.0]:
+		var q := at + side * s
+		B.mesh(self, B.cyl(0.05, 0.05, 2.4, 8), kp(q, 1.2), Color(0.3, 0.32, 0.3))
 	plate.position = kp(at, 2.3)
 	plate.rotation = Vector3(-0.12, yaw, 0)
-	var side := face.orthogonal() * w * 0.36
-	Kyltit.jaloille(plate, minf(kp(at + side).y, kp(at - side).y) - 0.1, false)  # putket levyn takana, rinteessä alempaan maahan asti
 	var body := StaticBody3D.new()
 	body.position = kp(at, 1.2)
 	body.rotation.y = yaw
@@ -960,18 +952,11 @@ func _build_gate() -> void:
 	net.position = Vector3(0, 1.05, 0)
 	net.material_override = _net_mat(3.8, 1.8)
 	pgate.add_child(net)
-	var ps := B.sign_plate(self, "PÄÄPORTTI\nSEIS · STOP", Color(0.97, 0.97, 0.95), Color(0.75, 0.08, 0.08), 0.5, 80, Color(0.75, 0.08, 0.08), "lihava", {"yksi": true, "laji": Kyltit.EMALI, "otsikko": true})
-	var psx := 5.5  # tien viereen: molemmat tolpat (levyn leveys) ajoradan ulkopuolelle
-	while psx < 14.0 and range(-2, 3).any(func(i: int) -> bool: return _road_at(GATE + dir * 14.0 + across * (psx + i * 0.25 * float(ps.get_meta("width")))) == 2):
-		psx += 0.5
-	_post_sign(ps, GATE + dir * 14.0 + across * psx, dir)
+	var ps := B.sign_plate(self, "PÄÄPORTTI\nSEIS · STOP", Color(0.97, 0.97, 0.95), Color(0.75, 0.08, 0.08), 0.5, 80, Color(0.75, 0.08, 0.08))
+	_post_sign(ps, GATE + dir * 14.0 + across * 5.5, dir)
 	# KAINUUN PRIKAATI tiilimuurissa tien varressa portin ulkopuolella (kadulta tultaessa luettava, fontti 150).
-	var wx := 8.0  # muuri (7 m) ajoradan ja polkujen ulkopuolelle
-	while wx < 24.0 and range(-4, 5).any(func(i: int) -> bool: return _road_at(GATE + dir * 14.0 - across * (wx + i)) != 0):
-		wx += 0.5
-	var wall_at := GATE + dir * 14.0 - across * wx
+	var wall_at := GATE + dir * 14.0 - across * 8.0
 	sign_wall = wall_at
-	sign_out = dir
 	var wy := atan2(dir.x, dir.y)
 	var wall := StaticBody3D.new()
 	wall.position = kp(wall_at, 0.9)
@@ -980,14 +965,9 @@ func _build_gate() -> void:
 	B.mesh(wall, B.boxm(Vector3(7.0, 1.8, 0.6)), Vector3.ZERO, BRICK)
 	B.mesh(wall, B.boxm(Vector3(7.2, 0.15, 0.7)), Vector3(0, 0.95, 0), CONCRETE)
 	wall.add_child(B.box_shape(Vector3(7.0, 1.8, 0.6)))
-	# Vihreä levy ja messinkikirjaimet muurin pinnassa.
-	var kp_sign := Node3D.new()
-	kp_sign.name = "PrikaatinKyltti"
-	wall.add_child(kp_sign)
-	kp_sign.position = Vector3(0, 0.05, 0.3)
-	var kirj := Kyltit.irtokirjaimet(kp_sign, "KAINUUN PRIKAATI", Color(0.95, 0.80, 0.42), 0.44, {"metalli": true, "syv": 0.05, "rako": 0.01, "kisko": false})
-	kirj.position.z = 0.05
-	Kyltit.pohjalevy(kp_sign, Vector2(float(kirj.get_meta("width")) + 0.6, 0.95), Color(0.1, 0.25, 0.15), Color(0.85, 0.75, 0.4))
+	var kp_sign := B.sign_plate(wall, "KAINUUN PRIKAATI", Color(0.1, 0.25, 0.15), Color(0.98, 0.9, 0.5), 0.7, 150, Color(0.85, 0.75, 0.4))
+	kp_sign.position = Vector3(0, 0.1, 0.33)
+	kp_sign.rotation.x = -0.1
 	# Vartiomies vartioston vieressä portin aukossa aidan ulkopuolella, kasvot tulijaan päin (ulos, gate_out).
 	var gp := GAP_A + gu * 1.8 + gate_out * 1.0  # aukon vartioston päässä, aidan ulkopuolella
 	guard = Looks.make(self, Sotilas.look({"skin": Color(0.93, 0.78, 0.68), "hair": "Hair_Buzzed", "hair_color": Color(0.45, 0.35, 0.22), "height": 1.8}))
@@ -1009,7 +989,10 @@ func _build_gate() -> void:
 	var sd := _road_dir_at(STOP)
 	var so := sd.orthogonal() * 5.5
 	var sp := STOP + so
-	Merkit.pysakki(self, kp(sp, 0.0), Vector3(sd.x, 0, sd.y), "Kainuun prikaati")
+	B.mesh(self, B.cyl(0.04, 0.04, 2.6, 8), kp(sp, 1.3), Color(0.6, 0.6, 0.62))
+	var bs := B.sign_plate(self, "PYSÄKKI\nKainuun Prikaati", Color(0.1, 0.3, 0.7), Color(1, 1, 1), 0.3, 60)
+	bs.position = kp(sp, 2.5) + Vector3(sd.x, 0, sd.y) * 0.08  # tolpan etupuolella, ei tolppa tekstin läpi
+	bs.rotation.y = atan2(sd.x, sd.y)
 	var shelter := Node3D.new()
 	shelter.position = kp(sp - sd * 9.0 + so.normalized() * 1.5)
 	shelter.rotation.y = atan2(-so.x, -so.y)
@@ -1272,9 +1255,7 @@ func _build_rata() -> void:
 	# Nurmikaista taulujen ja ampumapaikkojen välissä (raivattu käytävä).
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Ruudukko maan korkeudella (3 m): yksi leveä nauha kulki kuoppien yli, ja paikkojen numerot ja hiekka jäivät sen alle.
-	var puoli := Ampumarata.RADAT * Ampumarata.RATA_DX * 0.5 + 3.0
-	Ampumarata.maaverkko(st, func(x: float, t: float) -> Vector3: return kp(RATA_AT + dir * t - side * x, 0.04), Rect2(-puoli, -4.0, puoli * 2.0, RATA_M + 6.0), 3.0)
+	_ribbon(st, PackedVector2Array([RATA_AT - dir * 4.0, RATA_AT + dir * (RATA_M + 2.0)]), Ampumarata.RADAT * Ampumarata.RATA_DX * 0.5 + 3.0, 0.03)
 	var gm := MeshInstance3D.new()
 	gm.mesh = st.commit()
 	gm.material_override = B.mat(Color(0.4, 0.48, 0.26))
@@ -1285,7 +1266,7 @@ func _build_rata() -> void:
 	B.mesh(self, B.cyl(0.04, 0.05, 6.0, 8), kp(lp, 3.0), Color(0.85, 0.85, 0.82))
 	var flag := B.mesh(self, B.boxm(Vector3(1.2, 0.8, 0.02)), kp(lp, 5.5) + Vector3(side.x, 0, side.y) * -0.62, Color(0.85, 0.08, 0.06))
 	flag.rotation.y = atan2(side.x, side.y) + PI / 2.0
-	var sign := B.sign_plate(self, "AMPUMARATA\nPUNAINEN LIPPU: AMMUNTA KÄYNNISSÄ", Color(0.85, 0.08, 0.06), Color(0.98, 0.97, 0.94), 0.34, 64, Color(0.97, 0.96, 0.93), "lihava", {"yksi": true, "otsikko": true})
+	var sign := B.sign_plate(self, "AMPUMARATA\nPUNAINEN LIPPU: AMMUNTA KÄYNNISSÄ", Color(0.85, 0.08, 0.06), Color(0.98, 0.97, 0.94), 0.34, 64, Color(0.97, 0.96, 0.93))
 	_post_sign(sign, RATA_AT - side * (w + 4.5) - dir * 8.0, -dir)
 	# Huoltotien ylitys: puomi ja kyltti kummallakin puolella.
 	for tt in range(10, int(RATA_M), 2):
@@ -1300,7 +1281,7 @@ func _build_rata() -> void:
 				var pp := q + face * reach
 				var across := face.orthogonal()
 				_boom(pp - across * 3.2, across, 5.6)  # puomi tien poikki
-				var sgn := B.sign_plate(self, "AMPUMARATA – VAARA-ALUE\nKULKU KIELLETTY AMMUNTOJEN AIKANA", Color(0.95, 0.85, 0.1), Color(0.08, 0.08, 0.08), 0.3, 56, Color(0.1, 0.1, 0.1), "lihava", {"yksi": true, "otsikko": true})
+				var sgn := B.sign_plate(self, "AMPUMARATA – VAARA-ALUE\nKULKU KIELLETTY AMMUNTOJEN AIKANA", Color(0.95, 0.85, 0.1), Color(0.08, 0.08, 0.08), 0.3, 56, Color(0.1, 0.1, 0.1))
 				_post_sign(sgn, pp + face * 2.5 + across * 5.0, face)
 			break
 	var ap300 := RATA_AT + dir * -2.0
@@ -1328,7 +1309,7 @@ func _build_sulkeiskentta() -> void:
 	B.mesh(sulkeis_root, B.boxm(Vector3(22.0, 0.04, 16.0)), Vector3(0, 0.0, 3.0), Ampumarata.SAND)
 	for i in 8:
 		B.mesh(sulkeis_root, B.boxm(Vector3(0.3, 0.03, 0.3)), Vector3((i - 3.5) * SulkeisOsasto.VALI, 0.03, -0.4), Color(0.93, 0.93, 0.9))
-	var sign := B.sign_plate(self, "SULKEISKENTTÄ", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.5, 90, Color(0.2, 0.3, 0.2), "virallinen", {"yksi": true, "laji": Kyltit.EMALI})
+	var sign := B.sign_plate(self, "SULKEISKENTTÄ", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.5, 90, Color(0.2, 0.3, 0.2))
 	var sp := SULKEIS_AT + to_k.orthogonal() * 13.0
 	_post_sign(sign, sp, to_k)
 	var at := SULKEIS_AT + to_k * 9.0
@@ -1487,8 +1468,6 @@ func _build_trees() -> void:
 		var k := Vector2(float(t[0]), float(t[1]))
 		if _blocked.has(Vector2i(floori(k.x / 8.0), floori(k.y / 8.0))) or _road_at(k) > 0 or _road_at(k + Vector2(3, 0)) > 0 \
 				or _road_at(k - Vector2(3, 0)) > 0:
-			continue
-		if sign_out != Vector2.ZERO and Geometry2D.get_closest_point_to_segment(k, sign_wall, sign_wall + sign_out * 18.0).distance_to(k) < 5.5:
 			continue
 		if on_rata(k, 3.0) or _code_at(k) == 4:  # rata ja kentät (myös KASARMI 1:n raivattu takakenttä)
 			continue

@@ -244,8 +244,8 @@ func _ikkuna(q: Array, at: Vector3, etu: Vector3, verho: Color) -> void:
 
 
 func _opaste(teksti: String, at: Vector3, etu: Vector3, pohja: Color, korkeus: float, koko: int, vari := Color.WHITE) -> void:
-	var ky := B.sign_plate(self, teksti, pohja, vari, korkeus, koko, vari, "funkis", {"ruuvit": 0.0, "kuluma": 0.2})
-	ky.position = at  # kyltti on jo huoneen lapsi
+	var ky := B.sign_plate(self, teksti, pohja, vari, korkeus, koko)  # kyltti on jo huoneen lapsi
+	ky.position = at
 	ky.rotation.y = atan2(etu.x, etu.z)
 
 
@@ -519,7 +519,7 @@ func _vuode(at: Vector3) -> void:
 	e.laatikko(Vector3(0.2, 0.06, 0.13), Vector3(-1.2, 0.556, 0.33), Color(0.1, 0.1, 0.11))
 	e.laatikko(Vector3(0.1, 0.036, 0.002), Vector3(-1.225, 0.557, 0.3955), Color(0.03, 0.01, 0.01))
 	e.valmis(n, "Vuoteen pikkutavarat")
-	S.teksti(n, "22:14", Vector3(-1.225, 0.557, 0.398), 7, Color(1.0, 0.16, 0.1), "naytto")
+	S.teksti(n, "22:14", Vector3(-1.225, 0.557, 0.398), 5, Color(1.0, 0.16, 0.1))
 	S.aseta(n, K.puhelin(Color(0.8, 0.77, 0.68)), Vector3(1.2, 0.526, 0.33))
 	S.este(n, Vector3(lev, 0.6, pit + 0.1), Vector3(0, 0.3, (pit + 0.1) / 2.0))
 	# Laukkupenkki: puurunko ja satulavyöt

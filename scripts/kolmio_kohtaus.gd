@@ -16,7 +16,6 @@ signal finished(r: Dictionary)
 
 const MG := preload("res://scripts/mg_draw.gd")
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Mummot := preload("res://scripts/mummot.gd")
@@ -470,7 +469,7 @@ func _build_porch() -> void:
 	bm.emission_enabled = true
 	bm.emission = Color(1.0, 0.85, 0.55)
 	bm.emission_energy_multiplier = 3.0
-	var plate := B.sign_plate(_stage, "B 3", Color(0.1, 0.25, 0.5), Color.WHITE, 0.22, 60, Color.WHITE, "virallinen", {"laji": Kyltit.EMALI})
+	var plate := B.sign_plate(_stage, "B 3", Color(0.1, 0.25, 0.5), Color.WHITE, 0.22, 60)
 	plate.position = Vector3(-0.95, 2.3, 0.04)
 	# Portaat ja kuistin taso.
 	for i in 3:

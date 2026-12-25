@@ -12,7 +12,6 @@ extends RefCounted
 ## julkisivu z = 0 katsoo -z:aan (Vaalantielle ja Laskumieheen). Pohjan länsikulma ORIGIN.
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 
 const ORIGIN := Vector2(8171.3, -5918.9)  # OSM-pohjan länsikulma (pelin kehyksessä)
 const AX := Vector2(0.8129, -0.5824)      # x: Vaalantien suunta
@@ -276,14 +275,14 @@ static func _yard(v: Node3D, root: Node3D) -> void:
 	# Kyltti VAALA KUNNANTALO VAALANTIE 14 kunnanvaakunoin (Ylen kuva): valkoinen levy kahdella tolpalla.
 	var sp := Vector3(24.0, gy.call(24.0, -12.5), -12.5)
 	var sign := B.sign_plate(root, "VAALA\nKUNNANTALO\nVAALANTIE 14", Color(0.95, 0.95, 0.93), Color(0.08, 0.08, 0.15), 0.32, 46,
-		Color(0.6, 0.6, 0.62), "antiikva", {"laji": Kyltit.EMALI, "otsikko": true})
+		Color(0.6, 0.6, 0.62), "Georgia")
 	sign.position = sp + Vector3(0, 1.6, 0)
 	sign.rotation.y = PI  # teksti tielle (-z)
 	var sw: float = sign.get_meta("width")
 	for s in [-1.0, 1.0]:
 		B.mesh(root, B.boxm(Vector3(0.08, 2.3, 0.08)), sp + Vector3(s * (sw / 2.0 + 0.05), 1.15, 0), Color(0.6, 0.6, 0.62))
-	# Vaakuna ylärivin VAALA-sanan vasemmalle (tieltä katsoen).
-	var crest := B.mesh(sign, B.boxm(Vector3(0.26, 0.32, 0.03)), Vector3(-0.8, 0.33, 0.035), Color(0.8, 0.1, 0.12))
+	# Vaakuna ylärivin VAALA-sanan vasemmalle (tieltä katsoen; kyltti on käännetty, joten paikallinen +x).
+	var crest := B.mesh(sign, B.boxm(Vector3(0.26, 0.32, 0.03)), Vector3(0.62, 0.33, 0.035), Color(0.8, 0.1, 0.12))
 	B.mesh(crest, B.boxm(Vector3(0.12, 0.15, 0.02)), Vector3(0, 0.04, 0.02), Color(0.95, 0.95, 0.95))
 	for k in 2:
 		B.mesh(root, B.boxm(Vector3(1.0, 0.4, 0.6)), sp + Vector3(-1.2 + k * 2.4, 0.2, 0.6), Color(0.25, 0.4, 0.2))

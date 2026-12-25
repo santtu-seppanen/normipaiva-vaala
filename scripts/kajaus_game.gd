@@ -22,7 +22,6 @@ extends Node3D
 signal finished(score: float, quit: bool, info: Dictionary)
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
@@ -585,14 +584,11 @@ func _build_room() -> void:
 	_hour_hand = _hand(clock, 0.1, 0.016, Color(0.1, 0.1, 0.1), 0.035)
 	_min_hand = _hand(clock, 0.15, 0.011, Color(0.1, 0.1, 0.1), 0.041)
 	_sec_hand = _hand(clock, 0.17, 0.005, Color(0.85, 0.1, 0.08), 0.047)
-	_onair_off = B.sign_plate(self, "ON AIR", Color(0.25, 0.08, 0.08), Color(0.45, 0.25, 0.25), 0.2, 70, Color(0.15, 0.15, 0.16), "lihava",
-		{"laji": Kyltit.AKRYYLI, "ruuvit": 0.0})
-	Kyltit.skaalaa(_onair_off, 0.5)  # huoneeseen sopiva: noin 0,75 m
-	_onair_off.position = Vector3(0.35, 2.1, -hd + Kyltit.seinasta(_onair_off))
+	# ON AIR -kyltit ovat ennallaan (kyltteihin ei kosketa tässä työssä, ks. avoimet viat V-773).
+	_onair_off = B.sign_plate(self, "ON AIR", Color(0.25, 0.08, 0.08), Color(0.45, 0.25, 0.25), 0.2, 70, Color(0.15, 0.15, 0.16))
+	_onair_off.position = Vector3(0.35, 2.1, -hd + 0.03)
 	_onair_off.set_meta("liikkuu", true)
-	_onair_on = B.sign_plate(self, "ON AIR", Color(0.95, 0.08, 0.06), Color(1.0, 0.95, 0.9), 0.2, 70, Color(0.15, 0.15, 0.16), "lihava",
-		{"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 1})
-	Kyltit.skaalaa(_onair_on, 0.5)
+	_onair_on = B.sign_plate(self, "ON AIR", Color(0.95, 0.08, 0.06), Color(1.0, 0.95, 0.9), 0.2, 70, Color(0.15, 0.15, 0.16))
 	_onair_on.position = _onair_off.position + Vector3(0, 0, 0.005)
 	_onair_on.visible = false
 	_onair_on.set_meta("liikkuu", true)
@@ -603,26 +599,22 @@ func _build_room() -> void:
 	glow.position = Vector3(0, 0, 0.3)
 	_onair_on.add_child(glow)
 	# Kello ja tarkkailukaiuttimet levyn molemmin puolin: paikat levyn leveydestä (kello r 0,22, kaiutin 0,24 leveä, välit 8 cm).
-	var oa_puoli := float(_onair_off.get_meta("width")) * _onair_off.scale.x * 0.5
+	var oa_puoli := float(_onair_off.get_meta("width")) * 0.5
 	clock.position.x = _onair_off.position.x - oa_puoli - 0.08 - 0.22
 	S.aseta(self, R.tarkkailukaiutin(), Vector3(clock.position.x - 0.22 - 0.08 - 0.12, 2.2, -hd))
 	S.aseta(self, R.tarkkailukaiutin(), Vector3(_onair_off.position.x + oa_puoli + 0.08 + 0.12, 2.2, -hd))
-	# Oikealla seinällä pomon lappu ja sen yllä aseman juliste.
-	var note := B.sign_plate(self, "KOTIMAISTA\nSOITETAAN!\n-Pomo", Color(1.0, 0.95, 0.55), Color(0.15, 0.12, 0.3), 0.12, 34, Color(0.95, 0.9, 0.5), "tussi",
-		{"laji": Kyltit.PAPERI, "ruuvit": 0.0})
-	Kyltit.skaalaa(note, 0.42)
-	note.position = Vector3(hw - Kyltit.seinasta(note), 1.5, 1.25)
+	# Oikealla seinällä pomon lappu ja aseman juliste: ennallaan (juliste on 2,5 m leveä ja ulottuu etuseinän läpi, V-773).
+	var note := B.sign_plate(self, "KOTIMAISTA\nSOITETAAN!\n-Pomo", Color(1.0, 0.95, 0.55), Color(0.15, 0.12, 0.3), 0.12, 34, Color(0.95, 0.9, 0.5))
+	note.position = Vector3(hw - 0.02, 1.45, 1.05)
 	note.rotation.y = -PI / 2.0
 	note.rotation.z = deg_to_rad(4.0)
 	note.set_meta("liikkuu", true)  # kyltit jäävät omiksi solmuikseen kuten ennen (ei S.yhdista-verkkoon)
-	var post := B.sign_plate(self, "RADIO KAJAUS\nKAINUUN ÄÄNI", Color(0.12, 0.3, 0.65), Color(1, 1, 1), 0.2, 60, Color(0.95, 0.85, 0.2), "cooper",
-		{"laji": Kyltit.PAPERI, "ruuvit": 0.0, "otsikko": true})
-	Kyltit.skaalaa(post, 0.5)
-	post.position = Vector3(hw - Kyltit.seinasta(post), 2.02, 1.4)
+	var post := B.sign_plate(self, "RADIO KAJAUS\nKAINUUN ÄÄNI", Color(0.12, 0.3, 0.65), Color(1, 1, 1), 0.2, 60, Color(0.95, 0.85, 0.2))
+	post.position = Vector3(hw - 0.02, 1.9, 1.5)
 	post.rotation.y = -PI / 2.0
 	post.set_meta("liikkuu", true)
 	# Kiilavaahtopaneelit takanurkan ja kylttien väliin: niin monta 0,78 m:n paneelia kuin vapaaseen seinään mahtuu.
-	var vapaa_z1 := minf(post.position.z - float(post.get_meta("width")) * post.scale.x * 0.5, note.position.z - float(note.get_meta("width")) * note.scale.x * 0.5) - 0.1
+	var vapaa_z1 := minf(post.position.z - float(post.get_meta("width")) * 0.5, note.position.z - float(note.get_meta("width")) * 0.5) - 0.1
 	var vapaa_z0 := -hd + 0.12
 	var vaahtoja := int((vapaa_z1 - vapaa_z0) / 0.86)
 	for i in vaahtoja:

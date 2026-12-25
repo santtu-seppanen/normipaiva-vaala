@@ -187,7 +187,7 @@ func _build_bus() -> void:
 	P.part(_model, B.cyl(0.025, 0.025, 0.5, 8), ratti - Vector3(0, 0.125, 0.2165), dark, Vector3(PI / 3.0, 0, 0))
 	P._plate(_model, Vector3(0, 0.68, -3.91), false, "OXA-584")
 	P._plate(_model, Vector3(0, 0.95, 3.83), true, "OXA-584")
-	var fp := B.sign_plate(_model, "KIRJASTOAUTO", Color(0.08, 0.08, 0.09), Color(1.0, 0.85, 0.3), 0.2, 46, Color(0.08, 0.08, 0.09), "lihava", {"ruuvit": 0.0, "kuluma": 0.1})
+	var fp := B.sign_plate(_model, "KIRJASTOAUTO", Color(0.08, 0.08, 0.09), Color(1.0, 0.85, 0.3), 0.2, 46, Color(0.08, 0.08, 0.09))
 	fp.position = Vector3(0, 2.83, -3.82)
 	fp.rotation.y = PI
 	P._merge_parts(_model, first, "kirjastoauto", Muoto.mitat({"avain": "kirjastoauto", "kylki": HALF_W, "vyo": 1.56, "katto": 3.1,

@@ -5,7 +5,6 @@ extends Node3D
 ## Tervamies katsoo +Z:aan. Ei istuvia hahmoja.
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 
@@ -162,18 +161,17 @@ func _build() -> void:
 	var bg := Color(0.2, 0.14, 0.09)
 	var fg := Color(0.98, 0.92, 0.75)
 	var edge := Color(0.7, 0.55, 0.35)
-	var t1 := B.sign_plate(self, "KAJAANIN LINNA", bg, fg, 0.34, 72, edge, "antiikva", {"laji": Kyltit.PUU, "yksi": true})
+	var t1 := B.sign_plate(self, "KAJAANIN LINNA", bg, fg, 0.34, 72, edge)
+	B.sign_pole(self, Vector3(0.6, 0, -1.9), 1.4)
 	t1.position = Vector3(0.6, 1.7, -1.8)
 	t1.rotation_degrees.x = TILT
-	Kyltit.jaloille(t1)
-	var t2 := B.sign_plate(self, "TERVAVENE", Color(0.95, 0.9, 0.8), Color(0.3, 0.2, 0.12), 0.34, 64, Color(0.45, 0.32, 0.2), "antiikva", {"laji": Kyltit.PUU, "yksi": true})
+	var t2 := B.sign_plate(self, "TERVAVENE", Color(0.95, 0.9, 0.8), Color(0.3, 0.2, 0.12), 0.34, 64, Color(0.45, 0.32, 0.2))
 	t2.position = Vector3(-4.0, 1.7, 1.9)
 	t2.rotation_degrees.x = TILT
-	Kyltit.jaloille(t2)
-	var info := B.sign_plate(self, "MESSENIUS\nhistorioitsija vankina\nlinnassa 1616–1635", bg, fg, 0.34, 60, edge, "antiikva", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
+	B.sign_pole(self, Vector3(4.6, 0, 2.6), 1.3)
+	var info := B.sign_plate(self, "MESSENIUS\nvankina linnassa 1616-1636\nsanotaan, tarkistettava", bg, fg, 0.34, 60, edge)
 	info.position = Vector3(4.6, 1.5, 2.5)
 	info.rotation_degrees.x = -35.0
-	Kyltit.jaloille(info)
 	# Tervamies (katsoo +Z:aan).
 	_boatman = Looks.make(self, {"shirt": Color(0.45, 0.3, 0.2), "pants": Color(0.2, 0.2, 0.24),
 		"shoes": Color(0.12, 0.1, 0.08), "shoe": "kumisaapas", "hair": "Hair_SimpleParted", "hair_color": Color(0.35, 0.28, 0.2), "height": 1.78})

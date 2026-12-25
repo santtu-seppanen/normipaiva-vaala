@@ -9,7 +9,6 @@ extends Node3D
 ## koppi -> kelanvaihto (kino_kelanvaihto_game.gd ohjaa koppia booth_*-funktioilla), ovi -> ulos.
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -605,7 +604,7 @@ func _build_balcony() -> void:
 	for q: Array in [[0.7, Color(0.24, 0.24, 0.27)], [1.25, Color(0.42, 0.3, 0.18)], [1.8, Color(0.33, 0.12, 0.14)], [2.35, Color(0.2, 0.3, 0.24)]]:  # takit luukun takana
 		S.aseta(self, K.naulakko(3, q[1]), Vector3(SEINA_X + 1.3, 1.95, q[0]), OIK)
 	S.laatikko(self, Vector3(0.05, 2.6, 3.4), Vector3(SEINA_X + 1.33, 1.35, nz), K.emali(Color(0.62, 0.55, 0.4)))
-	var lappu := B.sign_plate(self, "NARIKKA", Color(0.95, 0.92, 0.85), Color(0.2, 0.15, 0.1), 0.16, 26, Color(0.2, 0.15, 0.1), "funkis", {"laji": Kyltit.EMALI})
+	var lappu := B.sign_plate(self, "NARIKKA", Color(0.95, 0.92, 0.85), Color(0.2, 0.15, 0.1), 0.16, 26)
 	lappu.position = Vector3(SEINA_X - 0.02, 2.4, nz)
 	lappu.rotation.y = -PI / 2.0
 	for q: Array in [["KOVA KUUMA\nKAUPUNKI", 3, -1.2, "ESITYKSESSÄ"], ["TALON\nHILJAISUUS", 2, -2.5, "TULOSSA"], ["TERÄSNYRKKI III", 4, -3.45, "TULOSSA"]]:
@@ -683,8 +682,7 @@ func _build_booth() -> void:
 	bulb.material_override = B.unshaded(Color(1.0, 0.9, 0.7))
 	S.osa(self, B.cyl(0.02, 0.028, 0.12, 12), Vector3(HALF.x - 0.8, y0 + bh - 0.09, 0), K.emali(Color(0.1, 0.1, 0.1)))
 	S.valo(self, Vector3(HALF.x - 0.9, y0 + bh - 0.35, 0), Color(1.0, 0.85, 0.6), 0.55, 3.5)
-	var ks := B.sign_plate(self, "KONEHUONE\nASIATTOMILTA PÄÄSY KIELLETTY", Color(0.95, 0.92, 0.85), Color(0.6, 0.1, 0.1), 0.14,
-			22, Color(0.6, 0.1, 0.1), "virallinen", {"laji": Kyltit.EMALI, "otsikko": true})
+	var ks := B.sign_plate(self, "KONEHUONE\nASIATTOMILTA PÄÄSY KIELLETTY", Color(0.95, 0.92, 0.85), Color(0.6, 0.1, 0.1), 0.14, 22)
 	ks.position = Vector3(fx - 0.09, y0 + bh - 0.35, 0)
 	ks.rotation.y = -PI / 2.0
 	# Kopin etuseinä sisältä: vaihtokytkimet, kello, ohjelappu, sulaketaulu ja johtoputket.
@@ -845,8 +843,7 @@ func _build_lobby() -> void:
 	for k in 6:  # ohjelmalehtiset tiskillä
 		e.laatikko(Vector3(0.12, 0.002, 0.17), tc + Vector3(0.68, 0.982 + k * 0.002, -0.06), Color(0.93, 0.88, 0.68).darkened(0.04 * (k % 2)), Vector3(0, k * 5.0 - 12.0, 0))
 	e.valmis(self, "Lipputiskin tavarat")
-	var lk := B.sign_plate(self, "LIPUT 5 mk", Color(0.97, 0.96, 0.9), Color(0.15, 0.15, 0.15), 0.14,
-			24, Color(0.15, 0.15, 0.15), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
+	var lk := B.sign_plate(self, "LIPUT 5 mk", Color(0.97, 0.96, 0.9), Color(0.15, 0.15, 0.15), 0.14, 24)
 	lk.position = tc + Vector3(0, 0.6, -0.345)
 	lk.rotation.y = PI
 	# Ohjelmavitriinit seinällä pilasterien välissä
@@ -889,8 +886,7 @@ func _build_lobby() -> void:
 				ke.laatikko(Vector3(0.045, 0.02, 0.1), vk + Vector3(-0.23 + j * 0.057, y + 0.012, -0.07 + z * 0.13), c, Vector3(0, rng.randf_range(-5, 5), 0))
 				ke.laatikko(Vector3(0.047, 0.004, 0.035), vk + Vector3(-0.23 + j * 0.057, y + 0.0215, -0.07 + z * 0.13), Color(0.95, 0.93, 0.85))
 	ke.valmis(self, "Makeiset")
-	var kh := B.sign_plate(self, "KAHVIO", Color(0.55, 0.12, 0.12), Color(1, 0.95, 0.85), 0.24,
-			34, Color(1, 0.95, 0.85), "cooper", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 0.7})
+	var kh := B.sign_plate(self, "KAHVIO", Color(0.55, 0.12, 0.12), Color(1, 0.95, 0.85), 0.24, 34)
 	kh.position = cc + Vector3(-0.35, 1.78, -0.52)
 	S.aseta(self, Ravintola.liitutaulu("HINNAT", [["Kahvi", "4,00"], ["Pulla", "3,00"], ["Limsa", "6,00"], ["Karkit", "5,00"]], Vector2(0.5, 0.54)), Vector3(cc.x + 0.75, 1.7, -SISA.y))
 	S.aseta(self, S.roskakori(1), Vector3(-1.05, 0, -6.55))

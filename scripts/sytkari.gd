@@ -13,7 +13,6 @@ signal closed
 const MG := preload("res://scripts/mg_draw.gd")
 const Looks := preload("res://scripts/looks.gd")
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 
 const FLAME_A := Color(1.0, 0.36, 0.2)
 const FLAME_B := Color(1.0, 0.7, 0.18)
@@ -354,7 +353,7 @@ func _photo(look: Dictionary, bg: Color, ground: Color, props: String) -> SubVie
 				lm.emission_enabled = true
 				lm.emission = lm.albedo_color
 				lm.emission_energy_multiplier = 2.5
-			var plate := B.sign_plate(st, "LAVA", Color(0.55, 0.12, 0.1), Color(1.0, 0.92, 0.7), 0.2, 64, Color(1.0, 0.92, 0.7), "funkis", {"laji": Kyltit.PUU})
+			var plate := B.sign_plate(st, "LAVA", Color(0.55, 0.12, 0.1), Color(1.0, 0.92, 0.7), 0.2, 64)
 			plate.position = Vector3(-0.48, 1.95, -1.45)
 			plate.rotation.y = 0.12  # kameraan päin
 			ch.position.x = 0.08  # hahmo oikealle, kyltti näkyy hatun vasemmalta puolelta

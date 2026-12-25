@@ -5,7 +5,6 @@ extends RefCounted
 
 const Lukko := preload("res://scripts/lukko.gd")
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Verkot := preload("res://scripts/verkot.gd")
 const Muoto := preload("res://scripts/auto_muoto.gd")  # korin kaarevuus
 const Lasit := preload("res://scripts/auto_lasit.gd")  # tuuli- ja takalasi, katto ja kulmavalot
@@ -219,13 +218,12 @@ static func _plate(parent: Node3D, pos: Vector3, back: bool, text: String) -> vo
 	part(p, B.boxm(Vector3(0.397, 0.118, 0.015)), Vector3.ZERO, _mat("plate", Color(0.93, 0.93, 0.9), 0.0, 0.35))
 	var l := Label3D.new()
 	l.text = text
-	l.font = Kyltit.fontti("kapea")
 	l.font_size = 22
 	l.pixel_size = 0.004
 	l.modulate = Color.BLACK
 	l.outline_size = 0
 	l.double_sided = false
-	l.position = Vector3(0, 0, 0.0075 + Kyltit.RAKO)  # 2,5 mm:n raolla kirjaimia katosi Vaalassa ja Kajaanissa
+	l.position = Vector3(0, 0, 0.01)
 	p.add_child(l)
 
 
@@ -666,7 +664,7 @@ static func pony(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	hd.outline_size = 0
 	hd.modulate = Color(0.92, 0.92, 0.9)
 	hd.double_sided = false
-	hd.position = Vector3(0, LAMP_Y, FRONT - 0.042 - Kyltit.RAKO)
+	hd.position = Vector3(0, LAMP_Y, FRONT - 0.043)
 	hd.rotation.y = PI
 	parent.add_child(hd)
 	var amber := Osat.valolasi(Osat.ORANSSI)
@@ -1308,7 +1306,6 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 		for sx in [-1.0, 1.0]:
 			var l := Label3D.new()
 			l.text = "POLIISI"
-			l.font = Kyltit.fontti("lihava")
 			l.font_size = 96
 			l.pixel_size = 0.0031
 			l.outline_size = 0
@@ -1320,7 +1317,6 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 		for face_z in [-1.0, 1.0]:
 			var s := Label3D.new()
 			s.text = "POLIISI"
-			s.font = Kyltit.fontti("lihava")
 			s.font_size = 64
 			s.pixel_size = 0.0014
 			s.outline_size = 0
@@ -1331,7 +1327,6 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 			parent.add_child(s)
 	var badge := Label3D.new()
 	badge.text = "SAAB"
-	badge.font = Kyltit.fontti("virallinen")
 	badge.font_size = 32
 	badge.pixel_size = 0.0018
 	badge.outline_size = 0
@@ -1342,7 +1337,6 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 	for sx in [-1.0, 1.0]:
 		var fb := Label3D.new()  # SAAB-merkki etulokasuojan laatassa
 		fb.text = "SAAB"
-		fb.font = Kyltit.fontti("virallinen")
 		fb.font_size = 32
 		fb.pixel_size = 0.0011
 		fb.outline_size = 0
@@ -2710,7 +2704,6 @@ static func mercedes(parent: Node3D, color: Color, plate := "", taksi := false) 
 		for side in [1.0, -1.0]:
 			var l := Label3D.new()
 			l.text = "TAXI"
-			l.font = Kyltit.fontti("lihava")
 			l.font_size = 48
 			l.pixel_size = 0.0024
 			l.modulate = Color(0.08, 0.06, 0.02)

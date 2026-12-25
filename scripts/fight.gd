@@ -3,7 +3,6 @@ extends Node3D
 ## Areena on kaukana kartan ulkopuolella; main.gd käynnistää start()-kutsulla ja kuuntelee finished-signaalia.
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Fighter := preload("res://scripts/fighter.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -792,7 +791,7 @@ func _build_stage(st: Node3D) -> void:
 	# K-Marketin kyltti taustalla.
 	B.box(st, Vector3(9, 4, 4), Vector3(26, 2, -12), Color(0.95, 0.95, 0.93), false)
 	B.box(st, Vector3(9.2, 1.0, 4.2), Vector3(26, 3.6, -12), Color(1.0, 0.42, 0.0), false)
-	Kyltit.teksti(st, "K-Market", Vector3(26, 3.6, -9.85), 200, Color.WHITE, Kyltit.fontti("lihava"), 8.4)
+	B.label(st, "K-Market", Vector3(26, 3.6, -9.85), 110, Color.WHITE)
 	for x in [-14.0, -6.0, 4.0, 12.0, 20.0]:
 		B.mesh(st, B.cyl(0.11, 0.2, 6.0, 7), Vector3(x, 3.0, -9), Color(0.92, 0.92, 0.88))
 		B.mesh(st, B.sphere(1.7, 8), Vector3(x, 6.0, -9), Color(0.36, 0.58, 0.22))
@@ -842,11 +841,9 @@ func _build_siitari_stage(st: Node3D) -> void:
 	B.box(st, Vector3(4.0, 0.2, 2.0), Vector3(0, 2.9, -13.0), Color(0.6, 0.08, 0.08), false)  # katos
 	for sx in [-1.8, 1.8]:
 		B.mesh(st, B.cyl(0.06, 0.06, 2.9, 8), Vector3(sx, 1.45, -12.1), Color(0.3, 0.3, 0.32))
-	var sign := B.sign_plate(st, "HOTELLI-RAVINTOLA SIITARI", Color(0.55, 0.06, 0.07), Color(1.0, 0.92, 0.7), 1.0,
-			64, Color(1.0, 0.92, 0.7), "funkis", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 0.8})
+	var sign := B.sign_plate(st, "HOTELLI-RAVINTOLA SIITARI", Color(0.55, 0.06, 0.07), Color(1.0, 0.92, 0.7), 1.0, 64)
 	sign.position = Vector3(0, 5.6, -13.9)
-	var bar := B.sign_plate(st, "BAARI · KARAOKE · PAJATSO", Color(0.1, 0.1, 0.12), Color(1.0, 0.85, 0.35), 0.5,
-			40, Color(1.0, 0.85, 0.35), "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 0.8})
+	var bar := B.sign_plate(st, "BAARI · KARAOKE · PAJATSO", Color(0.1, 0.1, 0.12), Color(1.0, 0.85, 0.35), 0.5, 40)
 	bar.position = Vector3(-9.0, 3.3, -13.9)
 	# Mopot ja autot parkissa.
 	var Mopo := load("res://scripts/mopo.gd")

@@ -10,7 +10,6 @@ extends RefCounted
 const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const Pontto := preload("res://scripts/pontto.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 
 const W := 1.3  # ulkomitta (x ja z)
 const H := 2.1  # seinän korkeus räystäälle
@@ -119,34 +118,6 @@ static func reikalevy(w: float, d: float, hz: float, a: float, b: float, t: floa
 			st.set_uv(Vector2(e[0].x, e[0].y) * 2.0)
 			st.add_vertex(e[0])
 	return st.commit()
-
-
-## Seinäkalenteri kesäkuulle 1996 (1.6.1996 oli lauantai): kuva järveltä ja sen alla päivät viikoittain, sunnuntait punaisella.
-static func _kalenteri(p: Node3D, paikka: Vector3) -> void:
-	var n := Node3D.new()
-	n.name = "Kalenteri"
-	n.position = paikka
-	p.add_child(n)
-	var koko := Vector2(0.26, 0.38)
-	Kyltit._osa(n, Kyltit.levyverkko(koko, 0.002, 0.004), Kyltit.pinta(Kyltit.PAPERI, Color(0.95, 0.94, 0.89), Color.WHITE, koko, {"ruuvit": 0.0, "reuna_lev": 0.0}), Vector3(0, 0, 0.002))
-	for o: Array in [[Vector2(0.23, 0.075), 0.1375, Color(0.55, 0.74, 0.9)], [Vector2(0.23, 0.06), 0.07, Color(0.2, 0.42, 0.62)],
-			[Vector2(0.23, 0.022), 0.105, Color(0.12, 0.26, 0.16)]]:  # taivas, järvi ja metsänranta
-		_osa(n, B.boxm(Vector3(o[0].x, o[0].y, 0.002 if o[1] != 0.105 else 0.004)), Vector3(0, o[1], 0.005), B.mat(o[2]))
-	_osa(n, B.cyl(0.012, 0.012, 0.002, 18), Vector3(0.06, 0.15, 0.0065), B.mat(Color(1.0, 0.93, 0.6)), Vector3(90, 0, 0))  # aurinko
-	_osa(n, B.cyl(0.004, 0.004, 0.012, 8), Vector3(0, 0.182, 0.008), B.mat(Color(0.7, 0.7, 0.72)), Vector3(90, 0, 0))  # naula
-	var z := 0.004 + Kyltit.RAKO
-	var tumma := Color(0.1, 0.12, 0.2)
-	var puna := Color(0.78, 0.08, 0.08)
-	var f: Font = Kyltit.fontti("virallinen")
-	Kyltit.teksti(n, "KESÄKUU 1996", Vector3(0, 0.02, z), 4.4, puna, Kyltit.fontti("lihava"), 0.21)
-	var vali := 4.0 * Kyltit.PX * Kyltit.RIVIVALI
-	for k in 7:
-		var vari := puna if k == 6 else tumma
-		Kyltit.teksti(n, ["ma", "ti", "ke", "to", "pe", "la", "su"][k], Vector3((k - 3) * 0.032, -0.03, z), 4.0, vari, f)
-		var rivit := PackedStringArray()  # sarakkeen päivät; ensimmäisellä viikolla on vain la ja su
-		for pv in range(k - 4 if k >= 5 else k + 3, 31, 7):
-			rivit.append(str(pv))
-		Kyltit.teksti(n, "\n".join(rivit), Vector3((k - 3) * 0.032, -0.03 - vali * (6 - rivit.size() + (rivit.size() - 1) / 2.0), z), 4.0, vari, f)
 
 
 static func tee() -> Node3D:
@@ -370,7 +341,9 @@ static func tee() -> Node3D:
 	vara.rotation_degrees = Vector3(0, 0, 90)
 	root.add_child(vara)
 	# Kalenteri takaseinällä, kärpäspaperi katosta ja hämähäkinseitti nurkassa.
-	_kalenteri(root, Vector3(0.3, 1.42, -sis + 0.052))
+	var kal := K.juliste("KESÄKUU 1996", Color(0.95, 0.93, 0.86), Color(0.7, 0.12, 0.1), 0, Vector2(0.26, 0.36))
+	kal.position = Vector3(0.3, 1.42, -sis + 0.052)
+	root.add_child(kal)
 	# Kärpäslätkä naulassa takaseinällä.
 	var latka := Node3D.new()
 	latka.name = "Karpaslatka"

@@ -7,7 +7,6 @@ extends Node3D
 ## maa(x, z) -> y ja target (pelaaja) annetaan ennen kutsuja. quiet = keskustelu auki: ei omia kuplia eikä uutta lyöntiä.
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Salkku := preload("res://scripts/sandels_salkku.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -274,10 +273,10 @@ func klubi(p: Vector2, etu: Vector2) -> Node3D:
 		B.mesh(katto, B.cyl(0.062, 0.062, 2.1, 10), Vector3(x, 0.0, 0), Color(0.60, 0.62, 0.62) if k % 5 != 3 else Color(0.52, 0.42, 0.34), Vector3(90, 0, 0))
 	B.mesh(katto, B.boxm(Vector3(2.98, 0.03, 2.08)), Vector3(0, -0.02, 0), Color(0.45, 0.47, 0.47))
 	# Kyltti etureunassa ja tasoitustaulu takaseinällä.
-	var ky := B.sign_plate(n, "NEITTÄVÄ GOLF\nKLUBITALO", Color(0.5, 0.36, 0.22), Color(0.97, 0.93, 0.82), 0.22, 40, Color(0.33, 0.22, 0.12), "cooper", {"laji": Kyltit.PUU, "otsikko": true})
+	var ky := B.sign_plate(n, "NEITTÄVÄ GOLF\nKLUBITALO", Color(0.5, 0.36, 0.22), Color(0.97, 0.93, 0.82), 0.22, 40, Color(0.33, 0.22, 0.12), "Helvetica Neue")
 	ky.position = Vector3(0, 2.12, -1.11)  # katon etureunan edessä: pelti ei peitä ylintä riviä
 	ky.rotation.y = PI
-	var tau := B.sign_plate(n, "TASOITUKSET\nJONI 26\nESA ei kerro\nKALLE lasketaan\nSINÄ katsotaan", Color(0.13, 0.17, 0.14), Color(0.93, 0.93, 0.88), 0.14, 24, Color(0.4, 0.28, 0.17), "tussi", {"ruuvit": 0.0})
+	var tau := B.sign_plate(n, "TASOITUKSET\nJONI 26\nESA ei kerro\nKALLE lasketaan\nSINÄ katsotaan", Color(0.13, 0.17, 0.14), Color(0.93, 0.93, 0.88), 0.14, 24, Color(0.4, 0.28, 0.17), "Helvetica Neue")
 	tau.position = Vector3(-0.62, 1.25, 0.69)
 	tau.rotation.y = PI
 	# Penkki takaseinällä oikealla.

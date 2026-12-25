@@ -12,7 +12,6 @@ extends Node3D
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Baaripelit := preload("res://scripts/baaripelit.gd")
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -366,9 +365,7 @@ func _build_room() -> void:
 
 ## Kyltti seinän pintaan: teksti piirretään isolla fontilla ja levy pienennetään, jotta pieni kyltti on terävä.
 func _kyltti(teksti: String, p: Vector3, skaala: float, pohja: Color, vari: Color, etu := ETEEN, reuna := Color(-1, 0, 0)) -> Node3D:
-	var n := B.sign_plate(self, teksti, pohja, vari, 0.0, 60, vari.darkened(0.35) if reuna.r < 0.0 else reuna,
-		{"domino": "lihava", "marilyn": "neon", "kympin_paikka": "cooper", "titty_twister": "neon"}[kind] if teksti == NAMES[kind] else "virallinen",
-		{"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 0.8} if teksti == NAMES[kind] else {"ruuvit": 0.0, "kuluma": 0.4})
+	var n := B.sign_plate(self, teksti, pohja, vari, 0.0, 60, vari.darkened(0.35) if reuna.r < 0.0 else reuna)
 	n.scale = Vector3.ONE * skaala
 	n.rotation.y = atan2(etu.x, etu.z)
 	n.position = p + etu * 0.018 * skaala
@@ -844,7 +841,7 @@ func _diivakuva() -> Node3D:
 	var kuva := _paperikuva(k)
 	kuva.position.z = 0.006
 	n.add_child(kuva)
-	var laatta := B.sign_plate(n, "MARILYN", Color(0.62, 0.47, 0.2), Color(0.12, 0.05, 0.05), 0.0, 60, Color(0.4, 0.3, 0.12), "antiikva", {"laji": Kyltit.MESSINKI})
+	var laatta := B.sign_plate(n, "MARILYN", Color(0.62, 0.47, 0.2), Color(0.12, 0.05, 0.05), 0.0, 60, Color(0.4, 0.3, 0.12))
 	laatta.scale = Vector3.ONE * 0.26
 	laatta.position = Vector3(0, -h / 2.0 - 0.17, 0.006)
 	return n

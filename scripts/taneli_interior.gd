@@ -26,7 +26,6 @@ extends Node3D
 ## Paikallinen -Z = takaseinä (tiski), +Z = Linnankadun ikkunat (kamera). Takasali on taskussa sivussa (TAKASALI).
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -198,7 +197,7 @@ func set_upm(on: bool) -> void:
 		_viiri.queue_free()
 	var bg := Color(0.1, 0.4, 0.22) if upm else Color(0.08, 0.16, 0.42)
 	var nimi := "UPM-KYMMENE\nKajaanin paperitehdas" if upm else "KAJAANI OY\nKajaanin paperitehdas"
-	_viiri = B.sign_plate(self, nimi, bg, Color(0.97, 0.97, 0.93), 0.24, 30, Color(0.92, 0.9, 0.82), "lihava", {"laji": Kyltit.KANGAS, "ruuvit": 0.0})
+	_viiri = B.sign_plate(self, nimi, bg, Color(0.97, 0.97, 0.93), 0.24, 30, Color(0.92, 0.9, 0.82), "Helvetica Neue")
 	_viiri.position = Vector3(SISA.x - 0.02, 1.95, 0.7)
 	_viiri.rotation.y = -PI / 2.0  # etupuoli -X: huoneeseen päin
 
@@ -435,8 +434,7 @@ func _light(at: Vector3, col: Color, energy := 0.8, rng := 9.0) -> OmniLight3D:
 
 ## Kyltti seinän pintaan: teksti piirretään isolla fontilla ja levy pienennetään, jotta pieni kyltti on terävä.
 func _kyltti(teksti: String, p: Vector3, skaala: float, yaw := 0.0, pohja := DARK_WOOD, vari := GOLD) -> void:
-	var n := B.sign_plate(self, teksti, pohja, vari, 0.0, 60, vari.darkened(0.35), "antiikva",
-		{"laji": Kyltit.PUU if pohja == DARK_WOOD else Kyltit.MESSINKI, "kuluma": 0.25, "ruuvit": 0.0})
+	var n := B.sign_plate(self, teksti, pohja, vari, 0.0, 60, vari.darkened(0.35), "Georgia")
 	n.scale = Vector3.ONE * skaala
 	n.rotation.y = yaw
 	n.position = p + Basis(Vector3.UP, yaw) * Vector3(0, 0, 0.02)

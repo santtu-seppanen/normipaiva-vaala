@@ -16,7 +16,6 @@ extends CanvasLayer
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Riemu := preload("res://scripts/riemu.gd")
@@ -246,9 +245,8 @@ func _build_stage() -> void:
 	# Kyltti, pollarit, penkki ja taustan puut, Lussitupa ja Linnansilta ylävirrassa.
 	for pp: Vector3 in [Vector3(-11.0, 0, 9.0 - 0.1), Vector3(-11.0 + 3.2, 0, 9.0 - 0.1)]:
 		_bx(_stage, Vector3(0.1, 2.3, 0.1), pp + Vector3(0, 1.15, 0), WOOD_NEW.darkened(0.3))
-	var plate := B.sign_plate(_stage, "TERVAKANAVA  ·  ÄMMÄKOSKEN SULKU", Color(0.36, 0.22, 0.12), Color(0.96, 0.92, 0.82), 0.3,
-			44, Color(0.96, 0.92, 0.82), "funkis", {"laji": Kyltit.PUU})
-	Kyltit.skaalaa(plate, 0.55 / float(plate.get_meta("height")))
+	var plate := B.sign_plate(_stage, "TERVAKANAVA  ·  ÄMMÄKOSKEN SULKU", Color(0.36, 0.22, 0.12), Color(0.96, 0.92, 0.82), 0.3, 44, Color(0.96, 0.92, 0.82))
+	plate.scale = Vector3.ONE * (0.55 / float(plate.get_meta("height")))
 	plate.position = Vector3(-9.4, 1.95, 8.86)
 	plate.rotation.y = PI
 	for bx: float in [-6.0, 0.0, 6.0]:

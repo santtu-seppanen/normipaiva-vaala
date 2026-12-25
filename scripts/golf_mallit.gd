@@ -4,7 +4,6 @@ extends RefCounted
 ## lyöjästä), lapa osuu suuntaan -Z. Mitat metreinä; varren pituus ALA = otteen keskeltä lavan alareunaan.
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 
 const PALLO_R := 0.0214
 const OTE_R := 0.0125  # kumiotteen säde (Ote.solve)
@@ -187,7 +186,6 @@ static func lippu(nro: int, vari := Color(0.85, 0.15, 0.12)) -> Node3D:
 	for s: float in [-1.0, 1.0]:
 		var l := Label3D.new()
 		l.text = str(nro)
-		l.font = Kyltit.fontti("lihava")
 		l.font_size = 64
 		l.pixel_size = 0.0028
 		l.modulate = Color.WHITE
@@ -346,7 +344,6 @@ static func pokaali() -> Node3D:
 	la.material_override = _kiilto(Color(0.83, 0.66, 0.30), 0.9, 0.3)
 	var l := Label3D.new()
 	l.text = "NEITTÄVÄN\nOPEN"
-	l.font = Kyltit.fontti("antiikva")
 	l.font_size = 40
 	l.pixel_size = 0.00024
 	l.modulate = Color(0.18, 0.12, 0.05)

@@ -7,7 +7,6 @@ extends Node3D
 ## sovitettu taso, reunat loiventuvat maastoon), väylä kulkee LIFT maaston yllä. Pallo, jalat ja verkot lukevat saman maa():n.
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Mallit := preload("res://scripts/golf_mallit.gd")
 const Pelto := preload("res://scripts/kaisua_pelto.gd")
 const Leiri := preload("res://scripts/laavu_porukka.gd")
@@ -515,7 +514,7 @@ func _tii(i: int) -> void:
 		kehys.add_child(t)
 	var tolppa := B.sign_pole(kehys, Vector3(-1.9, -0.05, -0.9), 1.35)
 	var kyltti: Node3D = B.sign_plate(tolppa, "%d  %s\nPAR %d · %d m" % [i + 1, String(v.nimi).to_upper(), v.par, roundi(pituus(i))],
-		Color(0.5, 0.36, 0.22), Color(0.97, 0.93, 0.82), 0.42, 40, Color(0.33, 0.22, 0.12), "funkis", {"laji": Kyltit.PUU, "otsikko": true})
+		Color(0.5, 0.36, 0.22), Color(0.97, 0.93, 0.82), 0.42, 40, Color(0.33, 0.22, 0.12), "Helvetica Neue")
 	kyltti.position = Vector3(0, 1.12, 0.055)  # levy tolpan etupuolella
 	tolppa.rotation.y = 0.35  # teksti (+Z) tiille päin
 

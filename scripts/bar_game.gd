@@ -8,7 +8,6 @@ extends Node3D
 signal finished(won: bool)
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const MG := preload("res://scripts/mg_draw.gd")
@@ -418,7 +417,7 @@ func _build_room() -> void:
 	# Seinän kyltit tummilla taustalaudoilla (levyt olivat ennen 3 cm irti seinästä).
 	for s: Array in [["VÄÄNTÖKISA\nLA KLO 20", Color(0.95, 0.85, 0.3), Color(0.2, 0.08, 0.05), Vector3(-3.36, 1.95, -2.35)],
 			["TAPPARA–HOKKI\nTV:STÄ PE", Color(0.93, 0.92, 0.86), Color(0.1, 0.2, 0.5), Vector3(-3.36, 1.8, 0.75)]]:
-		var k := B.sign_plate(self, s[0], s[1], s[2], 0.4, 56, s[2], "cooper", {"laji": Kyltit.PAPERI, "ruuvit": 0.0, "otsikko": true})
+		var k := B.sign_plate(self, s[0], s[1], s[2], 0.4, 56)
 		k.scale = Vector3.ONE * 0.4
 		k.position = s[3]
 		k.rotation.y = PI / 2.0

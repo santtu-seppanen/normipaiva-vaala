@@ -8,7 +8,6 @@ extends Node3D
 ## (kino_liimaus_game.gd), ovi -> ulos. Esityksen vaiheet show_phase: "" / "esitys" / "katkennut" / "jatkuu".
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -584,8 +583,7 @@ func _build_lobby() -> void:
 	for k in 6:
 		e.lierio(0.036, 0.027, 0.075, tk + Vector3(0.12, 0.0375 + k * 0.012, 0.06), Color(0.95, 0.94, 0.9), Vector3.ZERO, 18)
 	e.valmis(self, "Lippupöydän tavarat")
-	var lk := B.sign_plate(self, "LIPUT 4 mk", Color(0.97, 0.96, 0.9), Color(0.15, 0.15, 0.15), 0.14,
-			24, Color(0.15, 0.15, 0.15), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
+	var lk := B.sign_plate(self, "LIPUT 4 mk", Color(0.97, 0.96, 0.9), Color(0.15, 0.15, 0.15), 0.14, 24)
 	lk.position = tc + Vector3(0, 0.56, 0.405)
 	# Seinä oven vieressä: rimojen päällä taustalevy, vitriini, julisteet ja ilmoitustaulu.
 	var wx := -SISA.x + 0.066

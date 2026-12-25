@@ -5,7 +5,6 @@ extends Node3D
 ## Paikallinen -Z = joki ja Hourunkosken kosket (takaseinä), +Z = tie ja parkki (kamera). Kivi on rannalla (x 4).
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -177,16 +176,16 @@ func _build() -> void:
 	body.add_child(B.box_shape(Vector3(3.6, 1.4, 1.8)))
 	add_child(body)
 	# Hanhikiven laatta (kyltti kiven edessä).
-	var stone_plate := B.sign_plate(self, "HANHIKIVI\nsanotaan: rajakivi", Color(0.88, 0.86, 0.8), Color(0.12, 0.12, 0.16), 0.3, 64, Color(0.4, 0.4, 0.42), "virallinen", {"laji": Kyltit.EMALI, "yksi": true, "otsikko": true})
+	B.sign_pole(self, Vector3(sx, 0, sz + 1.45), 0.5)
+	var stone_plate := B.sign_plate(self, "HANHIKIVI\nsanotaan: rajakivi", Color(0.88, 0.86, 0.8), Color(0.12, 0.12, 0.16), 0.3, 64, Color(0.4, 0.4, 0.42))
 	stone_plate.position = Vector3(sx, 0.62, sz + 1.5)
 	stone_plate.rotation.x = -0.45  # kallistettu taaksepäin kuin opastaulu: luettavissa ylhäältä
-	Kyltit.jaloille(stone_plate, 0.0, false)
 	# Koskipuiston opaskyltti: huhu rajakivestä (vihje 2).
+	B.sign_pole(self, Vector3(-3.0, 0, -3.1), 2.4)
 	var info := B.sign_plate(self, "KOSKIPUISTO\nHanhikivi on kuulemma\nvanha rajamerkki. Sanotaan,\nettä joku siirsi sen.\nKukaan ei tiedä, kuka.",
-		Color(0.95, 0.93, 0.82), Color(0.08, 0.16, 0.25), 0.34, 60, Color(0.1, 0.3, 0.2), "", {"yksi": true})
+		Color(0.95, 0.93, 0.82), Color(0.08, 0.16, 0.25), 0.34, 60, Color(0.1, 0.3, 0.2))
 	info.position = Vector3(-3.0, 2.0, -3.05)
 	info.rotation.x = -0.25
-	Kyltit.jaloille(info, 0.0, false)
 	# Kalastaja rannalla (seisoo, ei erikoisasentoa).
 	_fisher = Looks.make(self, {"shirt": Color(0.3, 0.45, 0.3), "tuck": true, "pants": Color(0.3, 0.3, 0.35),
 		"shoes": Color(0.13, 0.3, 0.14), "shoe": "kumisaapas", "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.5, 0.5, 0.5), "height": 1.74})

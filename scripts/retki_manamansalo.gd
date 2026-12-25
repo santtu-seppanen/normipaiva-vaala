@@ -5,7 +5,6 @@ extends Node3D
 ## Paikallinen -Z = Oulujärvi (takaseinä), +Z = tie ja parkki (kamera). Kirkko on x -3, hautausmaa x 3..13.
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -157,9 +156,9 @@ func _roof(c: Vector3, half_w: float, depth: float, wall_col: Color, roof_col: C
 
 ## Kyltti tolpalla: levy kallistettu kameraa kohti (kamera on +Z:n puolella ylhäällä), tolppa levyn alla.
 func _post_sign(plate: Node3D, foot: Vector3, h: float) -> void:
+	B.sign_pole(self, foot, h)
 	plate.position = foot + Vector3(0, h + 0.2, 0.05)
 	plate.rotation_degrees.x = -SIGN_TILT
-	Kyltit.jaloille(plate, foot.y, false)
 
 
 func _build() -> void:
@@ -235,9 +234,9 @@ func _build() -> void:
 	for i in 5:
 		B.mesh(self, B.sphere(0.3, 6), fj + Vector3(-1.6, 0.14, -0.9 + i * 0.45), Color(0.5, 0.5, 0.52)).scale = Vector3(0.8, 0.55, 1.0)
 		B.mesh(self, B.sphere(0.3, 6), fj + Vector3(1.6, 0.14, -0.9 + i * 0.45), Color(0.46, 0.46, 0.5)).scale = Vector3(0.8, 0.55, 1.0)
-	var fj_sign := B.sign_plate(self, "KIVIJALKKA\nSanotaan: ensimmäinen kirkko 1559", Color(0.95, 0.93, 0.82), Color(0.1, 0.2, 0.3), 0.22, 26, Color(0.15, 0.25, 0.45), "funkis", {"laji": Kyltit.EMALI, "yksi": true, "otsikko": true})
+	B.sign_pole(self, fj + Vector3(2.4, 0, 1.0), 1.0)
+	var fj_sign := B.sign_plate(self, "KIVIJALKKA\nSanotaan: ensimmäinen kirkko 1559", Color(0.95, 0.93, 0.82), Color(0.1, 0.2, 0.3), 0.22, 26, Color(0.15, 0.25, 0.45))
 	fj_sign.position = fj + Vector3(2.4, 1.0, 1.0)
-	Kyltit.jaloille(fj_sign, fj.y, false)
 	_candle = Node3D.new()
 	_candle.position = fj + Vector3(0, 0.2, 0)
 	add_child(_candle)
@@ -253,7 +252,7 @@ func _build() -> void:
 	# Infotaulu hautausmaan portilla (vihje 2): tarina huhuna, nimen tulkinta epävarma.
 	# Kyltit mitoitetaan pelikameralle: fontti 64, taulu kallistettu kameraa kohti (TILT yhdestä luvusta), ei puiden takana.
 	var info := B.sign_plate(self, "MANAMANSALO\nSanotaan: metsästäjien\nhautausmaa, kirkko 1559.\nNimen tulkinta epävarma.",
-		Color(0.95, 0.93, 0.82), Color(0.1, 0.2, 0.3), 0.34, 64, Color(0.15, 0.25, 0.45), "", {"yksi": true})
+		Color(0.95, 0.93, 0.82), Color(0.1, 0.2, 0.3), 0.34, 64, Color(0.15, 0.25, 0.45))
 	_post_sign(info, Vector3(3.4, 0, 1.0), 2.2)
 	# Tie, taksi, puita.
 	B.mesh(self, B.boxm(Vector3(30.0, 0.02, 3.0)), Vector3(0, 0.003, 8.8), Color(0.3, 0.3, 0.32))

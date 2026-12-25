@@ -47,7 +47,7 @@ static func maalialue(root: Node3D, ground := Callable()) -> Array:
 	for r in range(1, RADAT + 1):
 		var black := r % 2 == 0
 		var n := B.sign_plate(root, str(r), Color(0.05, 0.05, 0.05) if black else Color(0.97, 0.97, 0.95),
-			Color(0.97, 0.97, 0.95) if black else Color(0.05, 0.05, 0.05), 0.9, 150, Color(0.12, 0.12, 0.12), "", {"yksi": true})
+			Color(0.97, 0.97, 0.95) if black else Color(0.05, 0.05, 0.05), 0.9, 150, Color(0.12, 0.12, 0.12))
 		n.position = Vector3(rata_x(r), ym + top + 0.05, -1.06)
 	var papers: Array = []
 	for r in range(1, RADAT + 1):
@@ -150,41 +150,20 @@ static func taulu_tex() -> ImageTexture:
 	return _taulu_t
 
 
-## Maata seuraava ruudukko: piste(x, t) antaa kärjen, kun x kasvaa oikealle ja t eteenpäin (kolmiot ylöspäin).
-static func maaverkko(st: SurfaceTool, piste: Callable, alue: Rect2, ruutu: float) -> void:
-	var nx := ceili(alue.size.x / ruutu)
-	var nt := ceili(alue.size.y / ruutu)
-	for j in nt:
-		for i in nx:
-			var k: Array[Vector3] = []
-			for q: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, 0)]:
-				k.append(piste.call(alue.position.x + alue.size.x * (i + q.x) / nx, alue.position.y + alue.size.y * (j + q.y) / nt))
-			for v: Vector3 in [k[0], k[1], k[2], k[0], k[2], k[3]]:
-				st.set_normal(Vector3.UP)
-				st.add_vertex(v)
-
-
 ## Ampumapaikka (matkan merkki ja hiekka): origo = linjan keskikohta, +Z taakse (ampujien jalat), -Z tauluille. Hiekkakaista,
 ## ratanumerot valkoisina laattoina ja matkakyltti tolpassa vasemmalla. ground kuten maalialueessa.
 static func ampumapaikka(root: Node3D, metrit: int, ground := Callable()) -> void:
 	var gy := func(x: float, z: float) -> float:
 		return ground.call(x, z) if ground.is_valid() else 0.0
 	var w := RADAT * RATA_DX + 6.0
-	var nosto := 0.08 if ground.is_valid() else 0.0  # nurmikaistan (retki_varuskunta.gd _build_rata) päällä
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	maaverkko(st, func(x: float, z: float) -> Vector3: return Vector3(x, gy.call(x, -z) + nosto + 0.025, -z), Rect2(-w * 0.5, -4.5, w, 6.0), 1.5)
-	var hiekka := MeshInstance3D.new()
-	hiekka.mesh = st.commit()
-	hiekka.material_override = B.mat(SAND)
-	root.add_child(hiekka)
+	B.mesh(root, B.boxm(Vector3(w, 0.03, 6.0)), Vector3(0, gy.call(0.0, 1.5) + 0.01, 1.5), SAND)
 	for r in range(1, RADAT + 1):
-		B.mesh(root, B.boxm(Vector3(0.05, 0.02, 2.6)), Vector3(rata_x(r) - RATA_DX * 0.5, gy.call(rata_x(r), 1.0) + nosto + 0.03, 1.0), Color(0.92, 0.92, 0.88))
+		B.mesh(root, B.boxm(Vector3(0.05, 0.02, 2.6)), Vector3(rata_x(r) - RATA_DX * 0.5, gy.call(rata_x(r), 1.0) + 0.03, 1.0), Color(0.92, 0.92, 0.88))
 		# Ampumapaikan numero maassa paikan takana (laatta lappeellaan): ei nouse lähempien ampumapaikkojen tulilinjalle.
-		var num := B.sign_plate(root, str(r), Color(0.97, 0.97, 0.95), Color(0.1, 0.1, 0.1), 0.22, 54, Color(0.2, 0.2, 0.2), "", {"yksi": true})
-		num.position = Vector3(rata_x(r), gy.call(rata_x(r), 3.4) + nosto + 0.065, 3.4)
+		var num := B.sign_plate(root, str(r), Color(0.97, 0.97, 0.95), Color(0.1, 0.1, 0.1), 0.22, 54, Color(0.2, 0.2, 0.2))
+		num.position = Vector3(rata_x(r), gy.call(rata_x(r), 3.4) + 0.04, 3.4)
 		num.rotation = Vector3(-PI / 2.0, PI, 0)
 	var px := -w * 0.5 - 0.8
-	var post := B.sign_plate(root, "%d m" % metrit, Color(0.96, 0.96, 0.93), Color(0.1, 0.1, 0.1), 0.3, 60, Color(0.2, 0.2, 0.2), "", {"yksi": true})
+	var post := B.sign_plate(root, "%d m" % metrit, Color(0.96, 0.96, 0.93), Color(0.1, 0.1, 0.1), 0.3, 60, Color(0.2, 0.2, 0.2))
 	post.position = Vector3(px, gy.call(px, -0.6) + 1.0, -0.6)
-	B.mesh(root, B.cyl(0.04, 0.04, 1.0, 8), Vector3(px, gy.call(px, -0.6) + 0.6, -0.66), Color(0.45, 0.35, 0.22))
+	B.mesh(root, B.cyl(0.04, 0.04, 1.0, 8), Vector3(px, gy.call(px, -0.65) + 0.5, -0.65), Color(0.45, 0.35, 0.22))

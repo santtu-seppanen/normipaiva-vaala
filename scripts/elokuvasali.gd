@@ -354,9 +354,11 @@ static func juliste(nimi: String, aihe: int, koko := Vector2(0.64, 0.93), otsikk
 	q.size = koko
 	S.osa(n, q, Vector3(0, 0, 0.0135), _julisteet[aihe])
 	var rivit := nimi.split("\n")
-	var l := S.teksti(n, nimi, Vector3(0, -h * 0.355, 0.0155), 64, Color(0.97, 0.86, 0.45), "cooper")
-	l.pixel_size = h * 0.13 / (rivit.size() * 66.0)
-	S.sovita(l, w * 0.88)
+	var pisin := 0
+	for r in rivit:
+		pisin = maxi(pisin, r.length())
+	var l := S.teksti(n, nimi, Vector3(0, -h * 0.355, 0.0155), 64, Color(0.97, 0.86, 0.45))
+	l.pixel_size = minf(w * 0.9 / (pisin * 40.0), h * 0.13 / (rivit.size() * 74.0))
 	l.line_spacing = -14.0
 	if otsikko != "":
 		S.laatikko(n, Vector3(w + 0.07, 0.11, 0.02), Vector3(0, h / 2.0 + 0.1, 0.01), Ravintola.messinki())

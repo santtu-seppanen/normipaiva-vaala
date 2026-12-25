@@ -19,7 +19,6 @@ extends Node3D
 signal finished(cover: float, quit: bool, info: Dictionary)
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
@@ -369,7 +368,7 @@ func _build_hall() -> void:
 		B.mesh(self, B.boxm(Vector3(8.0, 1.1, 0.2)), Vector3(HX + 4.5, 0.55, s * 3.6), Color(0.55, 0.58, 0.6))
 		B.mesh(self, B.boxm(Vector3(0.25, 3.4, 0.25)), Vector3(HX + 0.9, 1.7, s * 2.9), Color(0.15, 0.3, 0.65))
 	B.mesh(self, B.boxm(Vector3(0.3, 0.3, 6.1)), Vector3(HX + 0.9, 3.5, 0), Color(0.15, 0.3, 0.65))
-	var gs := B.sign_plate(self, "JÄÄNHOITO", Color(0.15, 0.25, 0.55), Color(0.97, 0.97, 0.95), 0.4, 70, Color(0.97, 0.97, 0.95), "virallinen", {"laji": Kyltit.EMALI})
+	var gs := B.sign_plate(self, "JÄÄNHOITO", Color(0.15, 0.25, 0.55), Color(0.97, 0.97, 0.95), 0.4, 70)
 	gs.position = Vector3(HX + 0.72, 3.5, 0)
 	gs.rotation.y = -PI / 2.0
 	B.mesh(self, B.boxm(Vector3(0.3, 5.0, 7.0)), Vector3(53.7, 2.5, 0), Color(0.16, 0.16, 0.18))  # tallin aukko
@@ -441,7 +440,7 @@ func _build_boards() -> void:
 		var side := -1.0 if k % 2 == 0 else 1.0
 		var x := -18.0 + floorf(k / 2.0) * 12.0
 		var fg := Color(0.98, 0.98, 0.96) if k % 4 != 2 else Color(0.15, 0.1, 0.05)
-		var plate := B.sign_plate(self, ads[k], cols[k % 4], fg, 0.5, 64, Color(0.97, 0.97, 0.96), "lihava", {"ruuvit": 0.0})
+		var plate := B.sign_plate(self, ads[k], cols[k % 4], fg, 0.5, 64, Color(0.97, 0.97, 0.96))
 		plate.position = Vector3(x, 0.62, side * (HZ - 0.02))
 		plate.rotation.y = 0.0 if side < 0.0 else PI
 
@@ -524,8 +523,7 @@ func _build_stands() -> void:
 		c.play("Idle", 0.0)
 		c.anim.advance(k * 0.4)
 		_fans.append(c)
-	var ban := B.sign_plate(self, "HOKKI – KAINUUN YLPEYS", Color(0.12, 0.25, 0.6), Color(0.98, 0.98, 0.96), 0.6,
-			90, Color(0.98, 0.98, 0.96), "lihava", {"laji": Kyltit.KANGAS, "ruuvit": 0.0})
+	var ban := B.sign_plate(self, "HOKKI – KAINUUN YLPEYS", Color(0.12, 0.25, 0.6), Color(0.98, 0.98, 0.96), 0.6, 90)
 	ban.position = Vector3(20.5, 1.95, STAND_Z + 0.12)
 	if _kids.is_empty():
 		_kids.append(Vector3(-15.0, 2.3, STAND_Z - 0.5))
@@ -538,7 +536,7 @@ func _build_benches() -> void:
 	for s: float in [-1.0, 1.0]:
 		B.mesh(self, B.boxm(Vector3(8.0, 0.45, 0.45)), Vector3(s * 8.0, 0.45, HZ + 2.4), wood)
 		B.mesh(self, B.boxm(Vector3(8.0, 1.2, 0.1)), Vector3(s * 8.0, 0.6, HZ + 2.9), Color(0.85, 0.85, 0.82))
-	var tm := B.sign_plate(self, "TOIMITSIJAT", Color(0.15, 0.15, 0.17), Color(0.98, 0.9, 0.3), 0.35, 60, Color(0.98, 0.9, 0.3), "virallinen", {"laji": Kyltit.EMALI})
+	var tm := B.sign_plate(self, "TOIMITSIJAT", Color(0.15, 0.15, 0.17), Color(0.98, 0.9, 0.3), 0.35, 60)
 	tm.position = Vector3(0, 2.0, HZ + 3.0)
 	tm.rotation.y = PI
 	B.mesh(self, B.boxm(Vector3(4.0, 1.1, 1.2)), Vector3(0, 0.55, HZ + 2.3), Color(0.8, 0.8, 0.78))
@@ -559,10 +557,9 @@ func _build_scoreboard() -> void:
 		var f := Node3D.new()
 		f.rotation.y = a
 		cube.add_child(f)
-		var sc := B.sign_plate(f, "HOKKI 3 – 2 VIERAS", Color(0.05, 0.05, 0.06), Color(0.98, 0.75, 0.2), 0.45,
-				70, Color(0.2, 0.2, 0.22), "naytto", {"ruuvit": 0.0, "kuluma": 0.1, "hehku": 1})
+		var sc := B.sign_plate(f, "HOKKI 3 – 2 VIERAS", Color(0.05, 0.05, 0.06), Color(0.98, 0.75, 0.2), 0.45, 70, Color(0.2, 0.2, 0.22))
 		sc.position = Vector3(0, 0.5, 1.82)
-		var ck := B.sign_plate(f, "ERÄTAUKO 17:00", Color(0.05, 0.05, 0.06), Color(0.95, 0.25, 0.2), 0.45, 70, Color(0.2, 0.2, 0.22), "naytto", {"ruuvit": 0.0, "kuluma": 0.1, "hehku": 1})
+		var ck := B.sign_plate(f, "ERÄTAUKO 17:00", Color(0.05, 0.05, 0.06), Color(0.95, 0.25, 0.2), 0.45, 70, Color(0.2, 0.2, 0.22))
 		ck.position = Vector3(0, -0.45, 1.82)
 		for l in ck.find_children("*", "Label3D", true, false):
 			_clock_lbls.append(l)
@@ -606,7 +603,7 @@ func _build_machine() -> void:
 	B.mesh(_mach, B.boxm(Vector3(COND_W + 0.04, 0.06, 0.66)), Vector3(0, 0.6, 2.05), blue)
 	B.mesh(_mach, B.boxm(Vector3(COND_W, 0.025, 0.4)), Vector3(0, 0.015, 2.55), Color(0.1, 0.16, 0.35))
 	for s: float in [-1.0, 1.0]:
-		var pl := B.sign_plate(_mach, "KAJAANIN JÄÄHALLI", blue, Color(0.98, 0.98, 0.96), 0.3, 48, white, "lihava", {"ruuvit": 0.0})
+		var pl := B.sign_plate(_mach, "KAJAANIN JÄÄHALLI", blue, Color(0.98, 0.98, 0.96), 0.3, 48, white)
 		pl.position = Vector3(s * 1.04, 1.1, 0.55)
 		pl.rotation.y = s * PI / 2.0
 	_beacon = MeshInstance3D.new()

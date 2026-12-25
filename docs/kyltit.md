@@ -113,15 +113,15 @@ Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`,
   [Oulun Isokatu 90-luvulla](https://www.kaleva.fi/galleriat/vanhat-kuvat-tallainen-oli-oulun-isokatu-90-luvull/3449470),
   [Signs in Finland](https://commons.wikimedia.org/wiki/Category:Signs_in_Finland) (kuvia ei kopioida peliin)
 
-## Tekemättä (haara `wip-kyltit`)
+## Tekemättä
 
-- **Mainiin vienti:** toinen haara vie elokuvateatterit ja bändikämpän (`elokuvasali.gd`, `kino_sisu_interior.gd`, `kino_kalevala_interior.gd`,
-  `bandikamppa_interior.gd`, `kamppa_interior.gd`), joten kylttien PR:iin ei oteta niitä tästä haarasta: ristiriidoissa main voittaa. Kylttien PR:t tehdään,
-  kun ne ja PR #417 (huoneet lähemmäs origoa) ovat mainissa. Radio Kajauksen ja kädenväännön baarin sisätilat tulevat PR:stä #426.
+- **Mainiin vienti erissä:** (1) kirjasto, fontit, liikennemerkit ja testit, (2) Vaala, Neittävä ja mökki, (3) Kajaani, retkikohteet ja varuskunta,
+  (4) sisätilat, minipelit ja ajoneuvot. Erän 1 jälkeen kaikki `B.sign_plate`-kyltit ovat uutta peltiä, mutta fontit, lajit ja paikat tulevat
+  omien eriensä mukana.
 - Karttojen (vaala, kajaani, neittava, mokki) kyltit on kuvattu, katsottu ja korjattu 2026-12-25. Kauppa-auton ja kirjastoauton kyltit
   katsotaan niiden omista testeistä (`--scene=mokkikauppaauto`, `--scene=kirjastoauto`): auto on piilossa, kun se ei ole paikalla.
 - Retkikohteiden, varuskunnan ja golfradan kyltit on kuvattu ja korjattu 2026-12-25 (`--kartta=retket`, `--kartta=varuskunta`, `golf_rata.tscn`).
 - Kaikkien karttojen kiinnitys ja paikat on mitattu 2026-12-25 (`--tarkista`, `--paikat`). Hyväksytyt löydökset: Vaalan LOPPUUNMYYNTI-laput ikkunassa,
   räystäästä riippuvat OULUJÄRVEN LAVA ja UITON SAUNA, K-RAUTA-pylvään tolpat mainoksen sisällä, MATKAHUOLTO-merkin rengasta leveämpi palkki,
   ROSIS CLUB markiisin helmassa ja MARILYN-neon tummalla pellillä.
-- Sisätilojen kyltit on katsottu Siitarista, Dominosta, Kino Sisusta ja bändikämpästä. Muut huoneet ovat katsomatta.
+- Sisätilojen kyltit on katsottu Siitarista, Dominosta, Kino Sisusta, bändikämpästä ja Radio Kajauksesta. Muut huoneet ovat katsomatta.

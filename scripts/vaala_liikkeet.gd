@@ -237,9 +237,9 @@ static func siitari(v: Node3D, ovi_p: Vector3, yaw: float) -> void:
 		_l(hehku, Vector3(0.13, 0.25, 0.13), Vector3(sx * 1.83, 1.96, 0.17), Color.WHITE)
 	hehku.add(B.sphere(0.13, 10), Transform3D(Basis.IDENTITY, Vector3(0, harja - 0.28, 1.3)), Color.WHITE)
 	_solmu(n, hehku).material_override = B.unshaded(Color(1.0, 0.86, 0.6))
-	var kyltti := B.sign_plate(n, "BAARI · RAVINTOLA", Color(0.55, 0.05, 0.06), Color(1.0, 0.92, 0.6), 0.34, 40, Color(0.9, 0.72, 0.3), "funkis", {"yksi": true})
+	var kyltti := B.sign_plate(n, "BAARI · RAVINTOLA", Color(0.55, 0.05, 0.06), Color(1.0, 0.92, 0.6), 0.34, 40, Color(0.9, 0.72, 0.3), "Helvetica Neue")
 	kyltti.position = Vector3(0, ps + 0.12, zp + 0.11)
-	var auki := B.sign_plate(n, "AVOINNA 11–02\nPizza · Karaoke · Tanssit", Color(0.13, 0.1, 0.08), Color(0.98, 0.9, 0.7), 0.17, 24, Color(0.83, 0.64, 0.26), "cooper", {"yksi": true})
+	var auki := B.sign_plate(n, "AVOINNA 11–02\nPizza · Karaoke · Tanssit", Color(0.13, 0.1, 0.08), Color(0.98, 0.9, 0.7), 0.17, 24, Color(0.83, 0.64, 0.26), "Helvetica Neue")
 	auki.position = Vector3(2.75, 1.65, 0.06)
 	# Katoksen tolpat ja tynnyrit: ei läpi kävelyä. Tasanteelle noustaan loivia reunoja (katkaistu pyramidi, ei porrasta).
 	var body := StaticBody3D.new()

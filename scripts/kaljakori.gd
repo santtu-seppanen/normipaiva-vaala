@@ -4,7 +4,6 @@ extends RefCounted
 ## temppujen korit (rikos/temput.gd _t5_kori). Verkko välimuistissa, väri pinnan materiaalina. Kuvatesti: mopo_kuvat.
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Lukko := preload("res://scripts/lukko.gd")
 const Muoto := preload("res://scripts/muoto.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -34,7 +33,7 @@ static func rakenna(parent: Node3D, vari := PUNAINEN, teksti := "KARHU") -> Mesh
 	for s: float in [-1.0, 1.0]:  # painettu teksti pitkillä sivuilla
 		var l := Label3D.new()
 		l.text = teksti
-		l.font = Kyltit.fontti("lihava")
+		l.font = B.sys_font(["DejaVu Sans Condensed", "Arial Narrow", "Liberation Sans Narrow", "Arial"], 800)
 		l.font_size = 72
 		l.pixel_size = 0.00095
 		l.modulate = Color(0.95, 0.88, 0.62)

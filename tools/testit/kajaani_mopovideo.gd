@@ -694,7 +694,7 @@ func _kyltit() -> void:
 		# Tarkoituksella irti seinästä: kuistin friisi, katoksen otsa, kattokyltit, tolpat ja omat rakennukset ilman
 		# törmäyskappaletta (asema, kirjasto, linja-autoasema, grillikoju).
 		if t0 in ["KANSANLÄHETYS", "KAUPUNGINTALO", "hotelli VALJUS", "KAJAANI", "KAJAANIN LINNA1604–1716", "TERVAKANAVA",
-				"TAKSI", "merkki taksi", "Hoikankangas · Kainuun prikaati", "KAUPUNGINKIRJASTO", "LINJA-AUTOASEMA", "MATKAHUOLTO"] \
+				"TAKSI", "Hoikankangas · Kainuun prikaati", "KAUPUNGINKIRJASTO", "LINJA-AUTOASEMA", "MATKAHUOLTO"] \
 				or t0.begins_with("GRILLI"):
 			continue
 		var gp: Vector3 = pl.global_position
