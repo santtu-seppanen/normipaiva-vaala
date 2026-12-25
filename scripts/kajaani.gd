@@ -535,6 +535,7 @@ var _shop_frames: Array[Transform3D] = []
 var _shop_glass: Array[Transform3D] = []
 var _doors: Array[Transform3D] = []
 var _lamps: Array[Transform3D] = []
+var _lehti_kyltti := Vector2.INF  # lehdenjaon kyltti: kadunnimikyltti ei tule sen eteen
 var _surf_mats := {}
 var _strips := {}
 var _people: Array = []  # [hahmo, reitti PackedVector2Array, matka, suunta, nopeus]
@@ -7583,6 +7584,7 @@ func _build_lehdenjako_spot() -> void:
 	plate.scale = Vector3.ONE * (0.72 / float(plate.get_meta("height")))
 	plate.position = Vector3(sp.x, gy + 2.0, sp.y)
 	plate.rotation.y = atan2(out.x, out.y)
+	_lehti_kyltti = sp
 	var ssp := wall + out * 2.4
 	spots["lehdenjako"] = [Vector3(ssp.x, h(ssp.x, ssp.y), ssp.y), "[E] Kainuun Sanomat: yöksi lehdenjakoon (klo 21 jälkeen)", 3.0]
 	lehdenjako_yaw = atan2(out.x, out.y)  # kävelijä kasvot oveen päin (kamera kadun puolella)
@@ -10863,6 +10865,8 @@ func _build_furniture() -> void:
 			var a2 := pts[0]
 			var d2 := (pts[1] - pts[0]).normalized()
 			var sp := a2 + d2 * 5.0 + d2.orthogonal() * (half + 0.6)
+			if sp.distance_to(_lehti_kyltti) < 7.0:
+				sp += d2 * 10.0
 			if _no_building(sp, 0.6) and not _on_carriageway(sp, 0.3):
 				named[r.name] = true
 				signs += 1
