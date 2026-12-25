@@ -473,7 +473,10 @@ func nouse() -> void:
 func syoty(ruoka: String) -> void:
 	if ruoka == "kala":
 		if oma_kala <= 0:
-			return  # Santun antama kala ei ole oma
+			# Santun antama kala ei ole oma. Kerrotaan se, kun ilta muuten lähtisi (V-763).
+			if kuisti_ehto():
+				game._show_message("Santun savukala on hyvää, mutta kuistin iltaan tarvitaan omaa: savusta itse saalis tai paista makkara.", 4.0)
+			return
 		oma_kala -= 1
 	if not kuisti_ehto():
 		var syy := kuisti_este()

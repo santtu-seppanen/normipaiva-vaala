@@ -639,7 +639,7 @@ func _sanko(p: Vector3) -> void:
 
 
 func _pajatso(at: Vector3) -> void:
-	var kone := Baaripelit.pajatso(self, "RAY · PAJATSO", Color(0.75, 0.1, 0.1), Color(1.0, 0.95, 0.8))
+	var kone := Baaripelit.pajatso(self)
 	Kyltit.skaalaa(kone.get_node("Kyltti"), 0.78)  # mahtuu ikkunan viereen
 	kone.position = at + Vector3(0.25, 0, 0)  # at = kaapin entinen keskikohta 35 cm seinästä, selkä seinän sisäpinnassa
 	kone.rotation.y = -PI / 2.0

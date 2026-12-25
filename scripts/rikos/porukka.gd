@@ -126,8 +126,8 @@ func leirissa() -> bool:
 	return _leiri != null and is_instance_valid(_leiri) and _leiri.visible
 
 
-func aamu(_at_m: bool) -> String:
-	if avoinna() and not _t().lippu("porukka_tavattu") and (_savu_day < 0 or game.day - _savu_day >= 3):
+func aamu(at_m: bool) -> String:
+	if at_m and avoinna() and not _t().lippu("porukka_tavattu") and (_savu_day < 0 or game.day - _savu_day >= 3):
 		_savu_day = game.day
 		_t().aseta_lippu("porukka_savu")
 		return SAVU
