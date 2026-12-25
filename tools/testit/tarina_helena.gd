@@ -242,16 +242,21 @@ func run() -> void:
 	await _frames(20)
 	_t().aseta_lippu("tynnyrisauna_tehty")
 	main._helena_paapeli()
+	# Aika sekunteina: nopealla koneella 6000 ruutua kului loppuun kesken kohtauksen.
 	var odotus := 0
+	var kulunut := 0.0
 	var kuvattu := false
-	while (main.state == "cutscene" or main.cutscene.busy) and odotus < 6000:
+	var kuvattu2 := false
+	while (main.state == "cutscene" or main.cutscene.busy) and kulunut < 150.0:
 		await _frames(1)
 		odotus += 1
-		if not kuvattu and odotus == 900:
+		kulunut += get_process_delta_time()
+		if not kuvattu and kulunut > 15.0:
 			kuvattu = true
 			await load("res://tools/testit/ruutu.gd").kuva(self, _path("paapeli"))
 			print("kuva paapeli")
-		if odotus == 2400:
+		if not kuvattu2 and kulunut > 40.0:
+			kuvattu2 = true
 			await load("res://tools/testit/ruutu.gd").kuva(self, _path("paapeli_sauna"))
 			print("kuva paapeli_sauna")
 	await _frames(10)

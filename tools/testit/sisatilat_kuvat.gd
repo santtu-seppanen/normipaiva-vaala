@@ -11,6 +11,9 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Ruutu := preload("res://tools/testit/ruutu.gd")
 const CAM_OFFSET := Vector3(0, 10, 5.5)  # player_walker.gd
+## Huoneet ovat pelissä 16–28 km:n päässä origosta (main.gd *_INT_POS), jossa sijainti pyöristyy 2 mm:iin: alle 5 mm:n kerrokset voivat jäädä
+## toistensa taakse. Kuvataan siksi samalla etäisyydellä. --origo: samat kuvat origossa; kuvien ero näyttää liian ohuet kerrokset.
+const PELIPAIKKA := Vector3(-20000, 0, 20000)
 ## Paikka -> [skripti, puolikas (x, z), asetukset ennen puuhun lisäämistä]. Puolikas = kuvattavan alueen koko.
 const PAIKAT := {
 	"kiertotie": ["kamppa_interior", Vector2(3.0, 2.6), {"variant": "kiertotie"}],
@@ -139,6 +142,7 @@ const LAHIKUVAT := {
 		[Vector3(2.0, 1.7, -0.6), Vector3(4.2, 1.0, -2.4)],  # mikserihylly
 		[Vector3(-1.4, 1.6, 1.1), Vector3(-0.7, 1.1, -0.9)],  # soittajat edestä
 		[Vector3(1.6, 1.7, 0.6), Vector3(3.3, 1.2, 3.4)],  # ovi
+		[Vector3(-3.0, 1.05, 1.85), Vector3(-3.6, 0.62, 1.45)],  # rumpalin kipsi
 	],
 	"valjus": [
 		[Vector3(-4.0, 1.75, -1.7), Vector3(-4.0, 1.5, -5.0)],  # vastaanotto ja avaintaulu
@@ -273,6 +277,7 @@ func _ready() -> void:
 		elif not a.begins_with("--"):
 			_out = a
 	DirAccess.make_dir_recursive_absolute(_out)
+	position = Vector3.ZERO if "--origo" in OS.get_cmdline_user_args() else PELIPAIKKA
 	_env()
 	_cam = Camera3D.new()
 	_cam.top_level = true
@@ -313,8 +318,8 @@ func _env() -> void:
 
 func _snap(nimi: String, pos: Vector3, at: Vector3, fov := 60.0) -> void:
 	_cam.fov = fov
-	_cam.global_position = pos + _keskus
-	_cam.look_at(at + _keskus, Vector3.UP)
+	_cam.global_position = position + pos + _keskus
+	_cam.look_at(position + at + _keskus, Vector3.UP)
 	_cam.current = true
 	for i in 2:
 		await get_tree().process_frame
