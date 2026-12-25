@@ -1582,6 +1582,20 @@ func _mokki_zone_clamp() -> void:
 	if vout > 0.0:
 		walker_out.velocity.x -= out.x * vout
 		walker_out.velocity.z -= out.y * vout
+		_raja_viesti()
+
+
+## Kävelyalueen raja ei ole mykkä seinä (V-743): kerrotaan, miten pääsee kauemmas. Kerran rajalle tultaessa, uudelleen vasta
+## RAJA_VIESTI_S:n päästä; toinen viesti ruudulla ei katkea.
+const RAJA_VIESTI_S := 20.0
+var _raja_viesti_ms := -100000
+
+func _raja_viesti() -> void:
+	if _msg_time > 0.0 or Time.get_ticks_msec() - _raja_viesti_ms < int(RAJA_VIESTI_S * 1000.0):
+		return
+	_raja_viesti_ms = Time.get_ticks_msec()
+	_show_message("Tästä eteenpäin on korpea monta kilometriä. Kauemmas mennään mopolla." if _mopo_auki() else
+		"Tästä eteenpäin on korpea monta kilometriä. Kauemmas mennään mopolla, ja sen avaimet on vielä Santulla.", 4.0)
 
 
 func _mwine_ready() -> bool:
@@ -3296,8 +3310,8 @@ func esc_valikko_ok() -> bool:
 		return true
 	if not state in VAPAAT_SISATILAT or cutscene.busy or _talk_box.is_open() or _item_menu.is_open():
 		return false
-	var w := _active_walker()
-	return w != null and w.controls_enabled
+	var w := _kamera_hahmo()  # Kajaanissa kävelijä tai mopo
+	return w != null and w.get("controls_enabled") == true
 
 
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
@@ -12854,7 +12868,8 @@ func _palju_logic(e: bool) -> void:
 				tilat.add("stamina", 0.2)
 
 
-## Lähin löytämätön viinakätkö (indeksi Mokki.VIINA:ssa, -1 = kaikki löydetty) ja sen paikka maailmassa.
+## Lähin löytämätön viinakätkö (indeksi Mokki.VIINA:ssa, -1 = kaikki löydetty) ja sen paikka maailmassa. Ilman mopon
+## avaimia vain kävelyalueen kätköt: kompassi ei ohjaa rajaa päin (V-743).
 func _viina_nearest() -> Array:
 	var p := player.global_position
 	var best := -1
@@ -12862,7 +12877,7 @@ func _viina_nearest() -> Array:
 	var best_d := INF
 	var pos: Array[Vector2] = Mokki.viina_positions()
 	for i in pos.size():
-		if Mokki.VIINA[i].id in viina_found:
+		if Mokki.VIINA[i].id in viina_found or (Mokki.zone_sd(Mokki.to_map2(pos[i])) > -1.0 and not _mopo_auki()):
 			continue
 		var g: Vector3 = mokki.to_global(Vector3(pos[i].x, 0, pos[i].y))
 		var d := Vector2(p.x - g.x, p.z - g.z).length()
@@ -22636,7 +22651,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"mokki_raja", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -22647,6 +22662,7 @@ func _maybe_screenshot() -> void:
 			# kohtaaminen, löylykisa ja illat (tools/testit/porukka.gd).
 			# Vapaat pihahommat: vapaat_hommat = logiikka V1–V12 (tools/testit/vapaat_hommat.gd), vapaat_kuvat = HUD, reppu,
 			# Santun ehdotus, vihje ja laput kuvina (tools/testit/vapaat_kuvat.gd).
+			# mokki_raja = kävelyalueen rajan viesti ja kätkökompassi ilman mopon avaimia (V-743).
 			# kajaani_ovet = Kajaanin joka kohteelle pääsee kävellen kadulta (tools/testit/kajaani_ovet.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)
