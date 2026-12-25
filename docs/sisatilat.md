@@ -14,6 +14,7 @@ oikea muoto, seinissä ikkunat, ovet ja listat, eikä mikään ole pelkkä yksiv
 | `scripts/ravintola.gd` (`Ravintola`) | Baarien ja ravintoloiden kalusteet: tiski, jakkarat, hanat, pullo- ja kylmähylly, pöydät ja pöytätavarat, tuolit, seinäpenkki, lava, kaiuttimet, mikrofoni, valokisko, peilipallo, liitutaulu, tikkataulu, taulut, neonkyltti |
 | `scripts/soittimet.gd` (`Soittimet`) | Sähkökitara, basso ja vahvistin |
 | `scripts/liikuntasali.gd` (`Sali`) | Liikuntasalin osat nuorisodiskolle ja salibandylle: pinnat (valoisassa salissa suodatetut varjostimet `shaders/sali_lattia` ja `sali_seina`), kenttäviivat, puolapuut, korit, tulostaulu, patjat, voimistelupenkki, ikkunan rimat, seinävalaisin suojakorissa, salibandymaali (verkko `shaders/sali_verkko`), välinevaraston pariovi, hyppyarkku, pallokärry, ensiapukaappi, säleikkö, torvikaiutin, lattiamoppi sekä `S.Era`:an piirrettävät maila, juomapullo, pallosanko ja kartiot |
+| `scripts/kartanosali.gd` (`Kartano`) | 1830-luvun kartanon sali (Karolineburg): kuori listoineen (empireseinä `shaders/empireseina`: liimamaali, meanderiboordi, köynnösfriisi, peilipaneeli), ikkunat smyygeissä verhoineen ja kappoineen (maisema pelin kellon mukaan, `shaders/kartanomaisema`), pariovi, pyöreä kaakeliuuni (`shaders/pyorokaakeli`), muotokuvat ja maisemamaalaus (`shaders/muotokuva`), varjokuvat, peili, lampetit, kynttelikkö, kaappikello, pöytä liinoineen, empiretuoli, penkki, senkki, kattaukset ja matto (`shaders/matto`) |
 
 Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etupuoli. Seinäesineen takapinta on z = 0.
 `S.aseta(huone, kaluste, paikka, etu)` kääntää etupuolen suuntaan `etu`.
@@ -50,6 +51,7 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Kasarmin tupa 104 ja käytävä, urheilutalon nuorisodisko ja salibandysali (`salibandy_game.gd`, sama sali) | valmis |
 | Pitkä-Taneli, Domino, Marilyn, Kympin paikka, Titty Twister | valmis |
 | Kirjasto, ATK-luokka, taidemuseo ja putkahuone | valmis |
+| Karolineburgin sali (illalliset 1830-luvulla, `karolineburg_game.gd` ja `kartanosali.gd`) | valmis |
 | Hotelli Valjus (aula ja huone 214), linja-autoasema | valmis |
 | Elokuvateatterit, bändikämppä | työn alla |
 | Minipelien, retkien ja kohtausten huoneet | tekemättä, lista alla |
@@ -63,7 +65,6 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
 
 | Huone | Koodi | Testi (`aja.sh scene …`) | Mitä puuttuu |
 |---|---|---|---|
-| Karolineburgin sali (1830-luku) | `karolineburg_game.gd` `_build_room`, `_build_tables`, `_chair`, `_build_sideboard` | `karolineburg` | Seinät ja paneeli yksivärisiä, ikkunat sinisiä levyjä, muotokuvat palloista, uuni ilman kaakeleita, matto ja lankut raitoina, liina laatikko, pöydän jalat ja tuolit suoraa rimaa, senkki sileä |
 | Radio Kajauksen studio | `kajaus_game.gd` `_build_room`, `_build_desk`, `_build_shelf` | `kajaus` | Kokolattiamatto, seinät, akustiikkalevyt ja ikkuna yksivärisiä laatikoita, torin talot ikkunassa neljä suorakaidetta |
 | Naisen olohuone (Rasvanappi, lettukisa, räsytuppi) | `rasvanappi_hall.gd` `_build_living` | `tscn tools/testit/rasvanappi_kuvat.tscn` | Raitatapetti rimoina, matto ja sohva laatikoista, verhot, ikkunat ja kalusteet kirjaston tasolle. Esteet (`OBST`) eivät saa siirtyä |
 | Naisen keittiö ja eteinen (kolmiomittaus) | `kolmio_kohtaus.gd` `_build_kitchen`, `_build_porch` | ei omaa huonetestiä | Seinät, ikkuna ja kattaus laatikoita |
@@ -78,13 +79,6 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
 | Puolijoukkueteltta | `kipina_game.gd` `_build_tent`, `_build_stove` | `kipina` | Tarkistettava: telttakankaan, kaminan ja makuualustojen pinnat |
 | Naisen sauna | `loyly_game.gd` `_build`, `_build_kiuas` | `tscn tools/testit/loyly_kuvat.tscn` | Tarkistettava: lauteet, paneeli ja kiuas `K.puu`:lla. Vain huone, hahmoihin ei kosketa |
 | Mökki ja tiskiallas | `mokki_interior.gd`, `tiski_game.gd` `_build_scene` | `tscn tools/testit/mokki_sisa_kuvat.tscn` | Mökki käyttää kirjastoa osittain, mutta mukana on yhä paljon laatikko-osia: käy huoneet läpi. Tiskipelin allas, taso ja ikkuna ovat kokonaan laatikoista |
-
-**Luonnokset tässä haarassa (`wip-minihuoneet`), pelaamatta ja viimeistelemättä:**
-
-- **Karolineburg:** `scripts/kartanosali.gd` (muotokuva, lampetti, kynttelikkö, pöytä liinoineen, empiretuoli, kaappikello, senkki, kattaus, kappa,
-  matto) sekä `shaders/muotokuva.gdshader` ja `shaders/matto.gdshader`. Osia ei ole vielä kytketty `karolineburg_game.gd`:hen eikä kuvattu.
-- **Kuvatesti:** `tools/testit/minihuoneet_kuvat.tscn` kuvaa minipelin huoneen ilman muuta maailmaa (`--vain=salibandy,kajaus`). Lisää huoneen
-  kamerat taulukkoon `HUONEET`.
 
 Titty Twisterin kabinetti (`kabinetti*.gd`) ei ole listalla: tanssijan kädet ja esitys ovat eri työn alla.
 
@@ -102,3 +96,8 @@ korkeudelta. `--vain=apteekki,asema` rajaa paikat ja `--lahi` lisää lähikuvat
 omissa mitoissa), ja ilman taulukkoa kuvataan jokainen toimintopiste. Rivi `KULKU` kertoo, moneenko toimintopisteeseen kävelijä
 pääsee sisääntulopaikasta; tukossa oleva piste on vika. Rivi `SISATILA` antaa rakennuksen keston ja meshien määrän, ja `--erittely`
 kertoo, missä huoneen osissa meshit ovat.
+
+Minipelien ja kohtausten huoneet kuvaa `tools/testit/minihuoneet_kuvat.tscn` ilman muuta maailmaa: pelin oma kamera (`<huone>_peli.png`) ja
+taulukon `HUONEET` lisäkamerat (`<huone>_<n>.png`, ilman pelin mittareita). `--vain=salibandy,karolineburg` rajaa huoneet ja `--lapi` ajaa
+jokaiselle huoneen hahmolle läpimenotarkistuksen aloitusasennossa (`Asento.solids`; rivi `LAPIMENOT`, läpimeno on vika). Kun huonetta
+muutetaan, kuvat otetaan samoilla kameroilla ennen (main) ja jälkeen.

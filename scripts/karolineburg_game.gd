@@ -262,7 +262,8 @@ func _candle(parent: Node3D, at: Vector3, h: float) -> void:
 
 func _chair(at: Vector2, face: Vector2) -> void:
 	var n := Kartano.tuoli()  # etupuoli -Z kuten istujalla, selkänoja +Z
-	n.position = Vector3(at.x, 0, at.y)
+	# at on istujan juuri (istumapaikka, ennallaan): tuolin keskikohta on sen takana, jotta lantio on istuimella eikä selkänojan läpi.
+	n.position = Vector3(at.x, 0, at.y) - Vector3(face.x, 0, face.y) * Kartano.ISTUJA_Z
 	n.rotation.y = B.yaw_to(Vector3(face.x, 0, face.y))
 	_sali.add_child(n)
 
