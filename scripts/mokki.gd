@@ -328,6 +328,7 @@ var _name_label: Label3D
 var _bubble_t := 0.0
 var _t := 0.0
 var _sauna_fire: Node3D
+const HEHKU_SUULLA := Vector3(-0.62, 0.38, 0.0)  # kiukaan tulesta (kiuas.gd: suu -X, ala 0,475): 0,2 m suun edessä
 var _tub_fire: Node3D
 ## Offset-savustimen tulipesä ja piipun savu (main.gd säätää lämmön mukaan, set_smoker()).
 var savustin: Node3D  # savustin.gd: malli, mittari ja paistinpannu
@@ -2859,6 +2860,14 @@ func _build_savusauna() -> void:
 	_kiuas_runko.add_child(_kiuas_kivet)
 	kiuas_piirra()
 	_sauna_fire = _make_fire(sauna, Vector3(kl.x - 0.05, 0.11, kl.z), 0.55)  # pesässä kivien alla
+	# Varjot päällä hirret ja lattia pitävät hehkun saunassa (V-839: valo paistoi seinien läpi terassin rakoihin). Valo on
+	# pesän suun edessä: pesän sisältä kiukaan kivet varjostaisivat koko huoneen. Liekit eivät varjosta omaa valoaan.
+	var hehku: OmniLight3D = _sauna_fire.get_node("Glow")
+	hehku.position = HEHKU_SUULLA
+	hehku.shadow_enabled = true
+	for fl in _sauna_fire.get_children():
+		if fl is MeshInstance3D:
+			(fl as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Kiulu: kimpiastia (16 kimpeä), kaksi vannetta ja korvakimpi; kiuaspelissä se on kuvassa lähellä.
 	B.mesh(sauna, B.cyl(0.13, 0.1, 0.24, 16), SAUNA_KIULU, Color(0.55, 0.4, 0.25))
 	for vy: float in [-0.075, 0.055]:
