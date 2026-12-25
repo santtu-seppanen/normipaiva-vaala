@@ -22,6 +22,7 @@ oikea muoto, seinissä ikkunat, ovet ja listat, eikä mikään ole pelkkä yksiv
 | `scripts/olohuone.gd` (`Olohuone`) | Naisen olohuone 90-luvun alun asussa Rasvanapin esteiden (`OBST`) sisään rakennettuna, ilman törmäyksiä ja hehkuvia pintoja (huone pimennetään): kuori (lakattu lautalattia, kukkaraitatapetti, boordi, listat, matala etuseinä), raollaan oleva peiliovi eteiseen, ikkuna yömaisemalla, kukkaverhot ja kappa, patteri, itämainen matto hapsuineen, mäntyinen TV-taso (kuvaputkitelevisio, kaiuttimet, vahvistin ja videot, vaatepinot), pähkinäpiano ja jakkara, kirjahylly, valkoinen kaakelitakka puukoreineen, ruokailuryhmä, tweed-sohva, arkku, messinkinen jalkalamppu, jukkapalmu, rahi, ryijy, taulut, seinälautaset ja kello |
 | `scripts/naisen_koti.gd` (`Koti`) | Saman kodin keittiö sekä kuisti ja eteinen kolmiomittauksen kohtauksiin, ilman törmäyksiä. `Koti.keittio(juuri, liina)`: tupakeittiö (mäntyiset kehysovikaapit, rosterinen tiskipöytä syvennettynä altaana, 80-luvun liesi ja liesikupu, jääkaappikomero, kaakeli sinisellä koristerivillä, ikkuna ruutuverhoineen), pitkä pöytä vahakankaineen ja aamukahvin kattaus, pinnatuolit, astiakaappi, puusohva, räsymatto. `Koti.kuisti(juuri, poyta, sarana, kyltti)`: punamullattu peiterimajulkisivu, harkkosokkeli, valaistut ikkunat verhoineen, portaat kaiteineen, lippa ja kukka-amppeli, piha polkuineen ja kukkapenkkeineen, eteinen naulakkoineen ja ikkunallinen ulko-ovi saranasolmussa (palautetaan kohtaukselle). Pöytien pinnat ja oven sarana annetaan kutsussa, koska kohtaus laskee lahjat ja kupit niihin |
 | `scripts/sotilaskoti.gd` (`Sotilaskoti`) | Sotilaskodin salin osat: kuori (vinyylilaatta ja henkilökunnan puolen klinkkeri, mäntypaneelinen takaseinä, punatiili- ja slammatut tiiliseinät, lautakatto palkkeineen; suodatettu varjostin `shaders/sotku_huone`: tiili, ponttilauta, laatta), loisteputkikattovalaisin, takaseinän keittiön luukku ja keittiö sen takana, kuppihylly, tavarahylly (`S.avohylly` ja `Tavarat`), linjaston runko (kehys ja peilit, sokkelisyvennys, teräskansi, tarjotinkisko kannakkeineen, henkilökunnan puolen hyllyt), takatiski, ruokapöytä kattauksineen, postikorttiteline ja astianpalautuskärry |
+| `scripts/vaalisali.gd` (`Sali`) | Kunnantalon sali vaalihuoneena: umpinainen kuori ilman törmäyksiä (mosaiikkiparketti `shaders/sali_lattia`, maalattu lasikuitutapetti ja lakattu mäntypaneeli suodatetulla varjostimella `shaders/vaalisali_seina`, reikälevyalakatto ja loisteputkivalaisimet `radiostudio.gd`:n osista, sileä otsalevy katon etureunassa pelin kameraa varten), kolme oikeaa ikkuna-aukkoa (kiinteä ruutu ja tuuletusikkuna, ikkunalauta, kukka, verhot tangossa), matala levypatteri, avoin laakaovi karmeineen ja käytävän pätkä naulakoineen, ruskapiha ikkunoiden takana (`maisema`: nurmi, hiekkakäytävä, tie, sänkipelto, koivut, kuuset, pensaat, aita, pihavalot, puistonpenkki, lipputanko, metsänreuna, pilvet ja taivas valaisemattomana kulissina), Suomen lippu lattiajalassa ja pöytälippu (`lippuverkko`), keksitty kunnanvaakuna, raanu, lautakunnan pöytä etulevyineen ja vihreä verka helmoineen, avoin vaaliluettelo, sinkitty peltiuurna (kansi, rako, niitit, kahvat, salpa, riippulukko, sinetti), äänestyskoppi (mäntyrunko, levyseinät, kirjoitushylly, kynä narussa, ohjelappu, otsalauta, verhotanko) ja sen laskosverho pelin liikuttamaan solmuun, jonotolppa ja punainen köysi sekä `S.Era`:an piirrettävä termospullo. Pelin vakiot ja kyltit ovat pelin skriptissä. |
 
 Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etupuoli. Seinäesineen takapinta on z = 0.
 `S.aseta(huone, kaluste, paikka, etu)` kääntää etupuolen suuntaan `etu`.
@@ -63,6 +64,12 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 - **Lavastus omassa maailmassaan (SubViewport).** `minihuoneet_kuvat --vain=keittio --lapi` ajaa kolmiomittauksen kaikki seitsemän tilannetta
   (keittiö, kuisti, ovi kiinni, lahjat pöydällä ja kolme väärää ovea) pelin kamerasta tekstien kanssa ja ilman sekä lisäkameroista, jotka
   asetetaan lavastuksen (`_stage`) lapsiksi.
+- **Kamera seinän takana.** Kun pelin kamera on huoneen ulkopuolella (vaalihuoneen etuseinä z 2,8, kamera z 4,3), se seinä on yksipuolinen
+  nelikulmio (`QuadMesh`, pinta huoneeseen) ja siihen kiinnitetään vain yksipuolisia pintoja: laatikkotaulut näkyisivät kamerassa takaapäin.
+- **Varjot ilman aurinkoa.** Kattovalo on `DirectionalLight3D` suoraan alas, eikä katto heitä varjoa: kalusteiden alle tulee pehmeä varjo, mutta
+  listat ja kyltit eivät piirrä seiniin viiruja. OpenGL lisää varjostavan valon sRGB-arvoina, joten voimakkuus valitaan piirtotavan mukaan.
+- **Tiskin takana seisovat.** `Idle`-asennon jalkaterät ovat 0,7 m erillään, joten sotilaskodin linjastossa on henkilökunnan puolella
+  sokkelisyvennys, ja linjaston runko on `S.yhdista`:n ulkopuolella, jotta läpimenotarkistus toimii.
 - **`S.ovi`:n vuorilauta.** Karmin ja vuorilaudan välinen sentin porras piirtyy parin metrin päästä katkoviivana oven yläreunaan; olohuoneen
   omassa ovessa vuorilauta ulottuu aukon reunaan asti (`olohuone.gd`).
 - **Aurinko ja pelialue.** Kun minipelin huoneeseen avataan oikeita ikkuna-aukkoja, aurinko piirtää lattiaan valolaikkuja. Jos ne osuvat
@@ -83,6 +90,7 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Naisen olohuone Vaalassa (Rasvanappi, lettukisa, räsytuppi, karaoke-ilta; `rasvanappi_hall.gd` `_build_living`, osat `olohuone.gd`) | valmis |
 | Naisen keittiö, kuisti ja eteinen (kolmiomittaus: ovi, väärä ovi ja aamu; `kolmio_kohtaus.gd` `_build_kitchen`, `_build_porch`, osat `naisen_koti.gd`) | valmis |
 | Hoikankankaan sotilaskodin sali ja linjasto (`sotku_game.gd`, osat `sotilaskoti.gd`) | valmis |
+| Vaalihuone, kunnantalon sali (vaalihuoneen vahtimestari, `vaalihuone_game.gd`; huoneen osat `vaalisali.gd`) | valmis |
 | Kirjasto, ATK-luokka, taidemuseo ja putkahuone | valmis |
 | Karolineburgin sali (illalliset 1830-luvulla, `karolineburg_game.gd` ja `kartanosali.gd`) | valmis |
 | Hotelli Valjus (aula ja huone 214), linja-autoasema | valmis |
@@ -96,7 +104,6 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
 
 | Huone | Koodi | Testi (`aja.sh scene …`) | Mitä puuttuu |
 |---|---|---|---|
-| Vaalihuone, kunnantalon sali | `vaalihuone_game.gd` `_build_room`, `_build_props` | `vaalihuone` | Lattia, paneeli, ikkunat ja ovi laatikoista, ruska ikkunan takana levyinä |
 | Kaupunginteatterin lava ja sivunäyttämöt | `teatteri_game.gd` `_build_stage`, `_build_house`, `_build_wings` | `teatteri` | Lavastetuvan hirsiseinä, uuni, pöytä ja tuolit pelkistettyjä, ukkospelti ja tarvikepöytä laatikoita, köysirivi ja ohjauspöytä niukkoja |
 | Vaalan kirkon sali (Suvivirsi) | `suvivirsi_game.gd` `_build_stage` | `suvivirsi` | Lattia- ja paneelilaudat viivoina, alttari, penkit, urut ja ikkunat laatikoista |
 | Paltaniemen kuvakirkko | `retki_paltaniemi.gd` `_build`, `_painting` | ei omaa huonetestiä | Lankut viivoina, kalkkiseinä ja lambri sileitä, ikkunat levyjä, alttari, saarnastuoli ja penkit laatikoista |
