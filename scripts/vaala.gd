@@ -2299,7 +2299,7 @@ func _mokki_road_ends() -> void:
 		for run in M.zone_runs(pts):
 			for e in [[0, 1, pts[0]], [run.size() - 1, run.size() - 2, pts[pts.size() - 1]]]:
 				var a: Vector2 = M.to_map2(run[e[0]])
-				if run[e[0]].is_equal_approx(e[2]) or route_dist(a) < 8.0:
+				if run[e[0]].is_equal_approx(e[2]) or route_lahella(a, 8.0):
 					continue  # tien oikea pää alueen sisällä tai reitti jatkaa tietä
 				var b: Vector2 = M.to_map2(run[e[1]])
 				var dir := Vector3(a.x - b.x, 0, a.y - b.y).normalized()
@@ -8125,6 +8125,7 @@ func _side_road_grid() -> Dictionary:
 # --- Reitin vyöhyke (VAALA_RAJA_M): taloja ei ole reitistä yli rajan, eikä pelaaja pääse sinne (reach_clamp) ---
 
 const ROUTE_CELL := 50.0
+const KARSINTA_HAKU := 300.0  # talojen karsinta: kauempana reitistä olevien tarkkaa etäisyyttä ei tarvita
 var _route_grid: Dictionary = {}  # Vector2i -> Array [a0, b0, a1, b1, ...] (Vector2); piste = a == b
 var _core_grid: Dictionary = {}  # sama muoto, vain ydinreitti (karsinnan peruste): päätie, keskusta, lava, satama, Uitto, mökki, asema (suojatut talot eivät ole ydinreitin pisteitä: ne säilyvät, mutta eivät pidä naapureitaan)
 var _route_ready := false
@@ -8226,8 +8227,9 @@ func route_add_doors() -> void:
 			_route_seg(q, q)
 
 
-## Lähin reitin piste (tai Vector2.INF, jos reittiä ei ole 4 km:n sisällä).
-func route_nearest(p: Vector2, core := false) -> Vector2:
+## Lähin reitin piste (tai Vector2.INF, jos reittiä ei ole 4 km:n sisällä). enint = kauempaa ei etsitä: kun kysytään vain, onko
+## reitti lähellä, haku kilometrien päästä veisi 25 000 ruutua pistettä kohti (V-740: ensimmäinen käynnistys seisoi 47 s).
+func route_nearest(p: Vector2, core := false, enint := INF) -> Vector2:
 	if not _route_ready:
 		_route_build()
 	var grid: Dictionary = _core_grid if core else _route_grid
@@ -8237,6 +8239,8 @@ func route_nearest(p: Vector2, core := false) -> Vector2:
 	for r in 80:
 		if best <= (r - 1) * ROUTE_CELL:
 			break  # renkaan r solut ovat vähintään (r - 1) * ROUTE_CELL päässä
+		if (r - 1) * ROUTE_CELL > enint:
+			break
 		for j in range(ci.y - r, ci.y + r + 1):
 			var edge := j == ci.y - r or j == ci.y + r
 			for i in range(ci.x - r, ci.x + r + 1, 1 if edge else 2 * r):
@@ -8250,9 +8254,15 @@ func route_nearest(p: Vector2, core := false) -> Vector2:
 	return bq
 
 
-func route_dist(p: Vector2, core := false) -> float:
-	var q := route_nearest(p, core)
+func route_dist(p: Vector2, core := false, enint := INF) -> float:
+	var q := route_nearest(p, core, enint)
 	return INF if q == Vector2.INF else p.distance_to(q)
+
+
+## Onko reitti alle m metrin päässä (nopea myös kaukana reitistä).
+func route_lahella(p: Vector2, m: float) -> bool:
+	var q := route_nearest(p, false, m)
+	return q != Vector2.INF and p.distance_to(q) < m
 
 
 ## Pehmeä seinä: reitin vyöhykkeen (VAALA_RAJA_M) ulkopuolelta paikka projisoidaan lähimmän reittipisteen
@@ -8320,10 +8330,10 @@ func _cull_buildings() -> void:
 			var c := Vector2.ZERO
 			for q in pts:
 				c += q
-			dmin = route_dist(c / pts.size(), true)
+			dmin = route_dist(c / pts.size(), true, KARSINTA_HAKU)
 			if dmin > VAALA_RAJA_M:
 				for q in pts:
-					dmin = minf(dmin, route_dist(q, true))
+					dmin = minf(dmin, route_dist(q, true, KARSINTA_HAKU))
 		else:
 			dmin = 0.0
 		bins[0 if dmin < 75.0 else (1 if dmin < 150.0 else (2 if dmin < 300.0 else 3))] += 1
