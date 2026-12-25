@@ -12,6 +12,8 @@ signal comment(text: String)
 
 const B := preload("res://scripts/build.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Tiskipoyta := preload("res://scripts/tiskipoyta.gd")
 const DISHES := [["lautanen", Color(0.95, 0.95, 0.92)], ["muki", Color(0.85, 0.3, 0.2)], ["lautanen", Color(0.95, 0.95, 0.92)],
 	["kattila", Color(0.6, 0.62, 0.65)], ["lasi", Color(0.75, 0.88, 0.95)], ["mummon kukkalautanen", Color(0.92, 0.88, 0.95)]]
 const SCRUB := 0.09  # yksi veto puhdistaa
@@ -27,12 +29,10 @@ const LAYER := 1 << 19  # oma näkyvyyskerros (20)
 const BASIN := Vector3(0.5, 0.18, 0.38)  # altaan sisämitat
 const WATER_Y := -0.075
 const DISH_AT := Vector3(0.0, -0.035, 0.02)  # pestävän astian paikka
-const STEEL := Color(0.72, 0.74, 0.77)
 const CABINET := Vector3(0.8, 0.62, 0.3)  # kuivauskaapin leveys, korkeus, syvyys
 const CABINET_AT := Vector3(0.0, 0.5, -0.215)  # kaapin alareunan keskikohta (pohjaton) altaan yläpuolella
 const UPPER_Y := 0.33  # yläritilän korkeus kaapissa
 const COUNTER := Color(0.66, 0.48, 0.3)
-const TILE := Color(0.94, 0.93, 0.88)
 
 var dishes_left := DISHES.size()
 var drunk := 0.0
@@ -82,7 +82,7 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(1.0, 0.95, 0.88)
 	env.ambient_light_energy = 0.55
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	Tiskipoyta.heijastus(env)  # metalli ja lasitteet heijastavat keittiötä; tausta ja ympäristövalo ovat yllä
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_cam.environment = env
 	add_child(_cam)
@@ -101,132 +101,21 @@ func _mesh(parent: Node3D, m: Mesh, pos: Vector3, col: Color, rot := Vector3.ZER
 	return mi
 
 
-func _chrome() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.85, 0.86, 0.88)
-	m.metallic = 0.6
-	m.roughness = 0.25
-	return m
-
-
-## Tiskipöytä: laatoitettu välitila, puinen työtaso altaan aukolla, teräsallas vesineen ja vaahtoineen, hana,
+## Tiskipöytä (tiskipoyta.gd): rosterinen allas valutustasoineen, vesi vaahtoineen, hana, puutaso, laatoitettu välitila, ikkuna,
 ## tiskiainepullo, sieni, likaisten astioiden pino ja astiankuivauskaappi altaan yläpuolella. Oma valo, ettei mökin valaistus pimennä lähikuvaa.
 func _build_scene() -> void:
-	var hx := BASIN.x / 2.0 + 0.03
-	var hz := BASIN.z / 2.0 + 0.03
-	# Työtaso altaan ympärillä neljänä palana (aukko altaalle).
-	var top_t := 0.04
-	_mesh(self, B.boxm(Vector3(1.0 - hx, top_t, 0.75)), Vector3(-(1.0 + hx) / 2.0, -top_t / 2.0, 0.0), COUNTER)
-	_mesh(self, B.boxm(Vector3(1.1 - hx, top_t, 0.75)), Vector3((1.1 + hx) / 2.0, -top_t / 2.0, 0.0), COUNTER)
-	_mesh(self, B.boxm(Vector3(hx * 2.0, top_t, 0.375 - hz)), Vector3(0, -top_t / 2.0, -(0.375 + hz) / 2.0), COUNTER)
-	_mesh(self, B.boxm(Vector3(hx * 2.0, top_t, 0.375 - hz)), Vector3(0, -top_t / 2.0, (0.375 + hz) / 2.0), COUNTER)
-	for k in 9:  # puun syyt työtasossa (ei altaan aukon kohdalla)
-		var gz := -0.33 + k * 0.08
-		var gc := COUNTER.darkened(0.14 + 0.04 * (k % 3))
-		if absf(gz) < hz:
-			_mesh(self, B.boxm(Vector3(1.0 - hx, 0.001, 0.004)), Vector3(-(1.0 + hx) / 2.0, 0.0006, gz), gc)
-			_mesh(self, B.boxm(Vector3(1.1 - hx, 0.001, 0.004)), Vector3((1.1 + hx) / 2.0, 0.0006, gz), gc)
-		else:
-			_mesh(self, B.boxm(Vector3(2.1, 0.001, 0.004)), Vector3(0.05, 0.0006, gz), gc)
-	_mesh(self, B.boxm(Vector3(2.1, 0.05, 0.03)), Vector3(0.05, -0.03, 0.385), COUNTER.darkened(0.25))  # etureuna
-	_mesh(self, B.boxm(Vector3(2.1, 0.6, 0.6)), Vector3(0.05, -0.52, 0.06), Color(0.93, 0.92, 0.88))  # kaapisto altaan alla
-	# Välitila: saumat ja laatat.
-	_mesh(self, B.boxm(Vector3(2.1, 0.75, 0.02)), Vector3(0.05, 0.37, -0.385), Color(0.62, 0.6, 0.56))
-	for ix in 21:
-		for iy in 7:
-			var tile := _mesh(self, B.boxm(Vector3(0.094, 0.094, 0.012)), Vector3(-0.95 + ix * 0.1, 0.05 + iy * 0.1, -0.372), TILE)
-			if (ix * 3 + iy * 5) % 17 == 4:  # kuviolaatta
-				_mesh(self, B.cyl(0.014, 0.014, 0.002, 12), Vector3(-0.95 + ix * 0.1, 0.05 + iy * 0.1, -0.365), Color(0.35, 0.55, 0.72),
-					Vector3(90, 0, 0))
-			elif iy == 6:
-				tile.material_override = B.mat(TILE.darkened(0.04))
-	# Allas: reunalaippa, seinät, pohja ja pohjaventtiili.
-	var steel_dark := STEEL.darkened(0.5)
-	_mesh(self, B.boxm(Vector3(BASIN.x + 0.08, 0.008, 0.04)), Vector3(0, 0.004, -hz + 0.01), STEEL)
-	_mesh(self, B.boxm(Vector3(BASIN.x + 0.08, 0.008, 0.04)), Vector3(0, 0.004, hz - 0.01), STEEL)
-	_mesh(self, B.boxm(Vector3(0.04, 0.008, BASIN.z + 0.08)), Vector3(-hx + 0.01, 0.004, 0), STEEL)
-	_mesh(self, B.boxm(Vector3(0.04, 0.008, BASIN.z + 0.08)), Vector3(hx - 0.01, 0.004, 0), STEEL)
-	_mesh(self, B.boxm(Vector3(BASIN.x, 0.01, BASIN.z)), Vector3(0, -BASIN.y, 0), steel_dark)
-	for side in [-1.0, 1.0]:
-		_mesh(self, B.boxm(Vector3(BASIN.x, BASIN.y, 0.01)), Vector3(0, -BASIN.y / 2.0, side * BASIN.z / 2.0), STEEL.darkened(0.3 if side < 0 else 0.5))
-		_mesh(self, B.boxm(Vector3(0.01, BASIN.y, BASIN.z)), Vector3(side * BASIN.x / 2.0, -BASIN.y / 2.0, 0), STEEL.darkened(0.4))
-	_mesh(self, B.cyl(0.035, 0.035, 0.004, 16), Vector3(0.15, -BASIN.y + 0.006, -0.1), Color(0.3, 0.3, 0.32))
-	# Vesi: läpikuultava pinta ja vaahtokasoja reunoilla.
-	var water := _mesh(self, B.boxm(Vector3(BASIN.x - 0.004, 0.004, BASIN.z - 0.004)), Vector3(0, WATER_Y, 0), Color.WHITE)
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.3, 0.47, 0.58, 0.65)
-	wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wm.roughness = 0.05
-	wm.metallic_specular = 0.9
-	water.material_override = wm
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	var foam := StandardMaterial3D.new()
-	foam.albedo_color = Color(1, 1, 1, 0.8)
-	foam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for c in 9:  # vaahtokasat: pieniä kuplia ryppäinä reunoilla
-		var a := c * TAU / 9.0 + rng.randf_range(-0.2, 0.2)
-		var cp := Vector3(cos(a) * 0.19, WATER_Y + 0.004, sin(a) * 0.14)
-		for k in 9:
-			var p := cp + Vector3(rng.randf_range(-0.035, 0.035), rng.randf_range(0.0, 0.008), rng.randf_range(-0.025, 0.025))
-			var b := _mesh(self, B.sphere(rng.randf_range(0.006, 0.014), 12), p, Color.WHITE)
-			b.material_override = foam
-			b.scale = Vector3(1, 0.7, 1)
-	# Hana: jalka, pystyputki, nokka altaan päälle ja vipukahva.
-	var ch := _chrome()
-	var parts: Array = []
-	parts.append(_mesh(self, B.cyl(0.03, 0.034, 0.03, 16), Vector3(0, 0.015, -hz - 0.03), Color.WHITE))
-	parts.append(_mesh(self, B.cyl(0.014, 0.014, 0.2, 12), Vector3(0, 0.13, -hz - 0.03), Color.WHITE))
-	parts.append(_mesh(self, B.cyl(0.012, 0.012, 0.17, 12), Vector3(0, 0.23, -hz + 0.05), Color.WHITE, Vector3(90, 0, 0)))
-	parts.append(_mesh(self, B.cyl(0.013, 0.011, 0.03, 12), Vector3(0, 0.21, -hz + 0.13), Color.WHITE))
-	parts.append(_mesh(self, B.boxm(Vector3(0.012, 0.012, 0.09)), Vector3(0, 0.255, -hz - 0.06), Color.WHITE, Vector3(-25, 0, 0)))
-	for m in parts:
-		(m as MeshInstance3D).material_override = ch
-	# Tiskiainepullo ja sieni vasemmalla.
-	_mesh(self, B.cyl(0.03, 0.032, 0.17, 14), Vector3(-0.42, 0.085, -0.22), Color(0.15, 0.6, 0.3))
-	_mesh(self, B.cyl(0.012, 0.016, 0.03, 10), Vector3(-0.42, 0.185, -0.22), Color(0.95, 0.95, 0.95))
-	_mesh(self, B.boxm(Vector3(0.05, 0.06, 0.002)), Vector3(-0.42, 0.08, -0.189), Color(0.98, 0.96, 0.88))  # etiketti
-	_mesh(self, B.cyl(0.012, 0.012, 0.002, 10), Vector3(-0.42, 0.09, -0.187), Color(0.95, 0.75, 0.1), Vector3(90, 0, 0))
-	_mesh(self, B.boxm(Vector3(0.1, 0.03, 0.065)), Vector3(-0.42, 0.015, 0.0), Color(0.98, 0.85, 0.25))  # sieni
-	_mesh(self, B.boxm(Vector3(0.1, 0.012, 0.065)), Vector3(-0.42, 0.036, 0.0), Color(0.2, 0.55, 0.3))
-	# Astiankuivauskaappi altaan yläpuolella: valkoiset sivut, katto ja takaseinä, ei pohjaa; alaritilä lautasille
-	# (langat edestä taakse, lautaset pystyyn lankojen väliin), yläritilä kupeille; ovet auki.
+	var poyta := Node3D.new()
+	add_child(poyta)
+	Tiskipoyta.rakenna(poyta, BASIN, WATER_Y, COUNTER)
+	S.yhdista(poyta)
+	Tiskipoyta.kerros(poyta, LAYER)
+	# Astiankuivauskaappi altaan yläpuolella: ei pohjaa, alaritilä lautasille (langat edestä taakse, lautaset pystyyn lankojen väliin),
+	# yläritilä kupeille; ovet auki.
 	_rack = Node3D.new()
 	_rack.position = CABINET_AT
 	add_child(_rack)
-	var white := Color(0.95, 0.94, 0.91)
-	var cw := CABINET.x
-	var chh := CABINET.y
-	var cd := CABINET.z
-	for side in [-1.0, 1.0]:
-		_mesh(_rack, B.boxm(Vector3(0.018, chh, cd)), Vector3(side * (cw / 2.0 - 0.009), chh / 2.0, 0), white)
-		_mesh(_rack, B.boxm(Vector3(0.018, 0.02, cd)), Vector3(side * (cw / 2.0 - 0.009), 0.01, 0), white.darkened(0.08))  # alareuna
-	_mesh(_rack, B.boxm(Vector3(cw, 0.018, cd)), Vector3(0, chh - 0.009, 0), white)
-	_mesh(_rack, B.boxm(Vector3(cw - 0.036, chh, 0.01)), Vector3(0, chh / 2.0, -cd / 2.0 + 0.005), Color(0.72, 0.7, 0.66))  # sisus varjossa
-	for side in [-1.0, 1.0]:  # sivuseinien sisäpinnat tummemmat
-		_mesh(_rack, B.boxm(Vector3(0.002, chh - 0.02, cd - 0.012)), Vector3(side * (cw / 2.0 - 0.019), chh / 2.0, -0.006), Color(0.8, 0.78, 0.74))
-	_mesh(_rack, B.boxm(Vector3(cw - 0.036, 0.002, cd - 0.012)), Vector3(0, chh - 0.019, -0.006), Color(0.68, 0.66, 0.62))
-	var wire := Color(0.62, 0.64, 0.68)  # muovitettu teräslanka
-	for k in 21:  # alaritilä: langat edestä taakse kahdessa kerroksessa
-		var x := -cw / 2.0 + 0.04 + k * (cw - 0.08) / 20.0
-		_mesh(_rack, B.cyl(0.0025, 0.0025, cd - 0.02, 6), Vector3(x, 0.03, 0), wire, Vector3(90, 0, 0))
-		_mesh(_rack, B.cyl(0.0025, 0.0025, cd - 0.08, 6), Vector3(x, 0.1, -0.02), wire, Vector3(90, 0, 0))
-	for z in [-cd / 2.0 + 0.02, cd / 2.0 - 0.02]:
-		_mesh(_rack, B.cyl(0.003, 0.003, cw - 0.04, 6), Vector3(0, 0.03, z), wire, Vector3(0, 0, 90))
-	for z in [-cd / 2.0 + 0.05, cd / 2.0 - 0.06]:
-		_mesh(_rack, B.cyl(0.003, 0.003, cw - 0.04, 6), Vector3(0, 0.1, z), wire, Vector3(0, 0, 90))
-	for k in 12:  # yläritilä: tiheä ristikko kupeille
-		_mesh(_rack, B.cyl(0.0025, 0.0025, cd - 0.02, 6), Vector3(-cw / 2.0 + 0.04 + k * (cw - 0.08) / 11.0, UPPER_Y, 0), wire, Vector3(90, 0, 0))
-	for k in 6:
-		_mesh(_rack, B.cyl(0.0025, 0.0025, cw - 0.04, 6), Vector3(0, UPPER_Y + 0.003, -cd / 2.0 + 0.03 + k * (cd - 0.06) / 5.0), wire, Vector3(0, 0, 90))
-	for side in [-1.0, 1.0]:  # ovet auki saranoistaan
-		var hinge := Node3D.new()
-		hinge.position = Vector3(side * cw / 2.0, 0, cd / 2.0)
-		hinge.rotation.y = side * deg_to_rad(105.0)
-		_rack.add_child(hinge)
-		_mesh(hinge, B.boxm(Vector3(cw / 2.0, chh, 0.018)), Vector3(-side * cw / 4.0, chh / 2.0, 0.009), white)
-		_mesh(hinge, B.boxm(Vector3(cw / 2.0 - 0.06, chh - 0.06, 0.004)), Vector3(-side * cw / 4.0, chh / 2.0, 0.02), white.darkened(0.05))
-		_mesh(hinge, B.cyl(0.008, 0.008, 0.02, 10), Vector3(-side * (cw / 2.0 - 0.04), 0.05, 0.03), Color(0.75, 0.75, 0.78), Vector3(90, 0, 0))
+	Tiskipoyta.kuivauskaappi(_rack, CABINET, UPPER_Y)
+	Tiskipoyta.kerros(_rack, LAYER)
 	# Likaiset astiat pinossa altaan oikealla puolella.
 	_pile = Node3D.new()
 	_pile.position = Vector3(0.48, 0.0, 0.02)
@@ -262,8 +151,9 @@ func _new_dish() -> void:
 		m.albedo_color = Color(0.36, 0.24, 0.1).lerp(Color(0.55, 0.38, 0.15), randf())
 		# Lasin läpi näkyy vain peittävä: lasin lika haalistuu rakeina.
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH if _cur()[0] == "lasi" else BaseMaterial3D.TRANSPARENCY_ALPHA
-		var s := _mesh(_dish, B.sphere(randf_range(0.016, 0.032) * clampf(r / 0.036, 0.4, 1.0), 8), Vector3(cos(a) * d, top + 0.002, sin(a) * d), Color.WHITE)
-		s.scale = Vector3(1.0, 0.15, randf_range(0.6, 1.0))
+		var sr := randf_range(0.016, 0.032) * clampf(r / 0.036, 0.4, 1.0)
+		var s := _mesh(_dish, Tiskipoyta.tahra(k % 4), Vector3(cos(a) * d, top + 0.0003 * k, sin(a) * d), Color.WHITE, Vector3(0, randf() * 360.0, 0))
+		s.scale = Vector3(sr, sr, sr * randf_range(0.6, 1.0))
 		s.material_override = m
 		_spots.append(m)
 	if _brush == null:
@@ -274,62 +164,10 @@ func _cur() -> Array:
 	return DISHES[DISHES.size() - dishes_left]
 
 
-## Astia umpinaisista paloista (lautanen: jalka, kartio ja pohja; muki: runko, sisäpohja ja korva). Meta r ja top =
-## säde ja yläpinta likaa varten.
-func _make_dish(kind: String, col: Color) -> Node3D:
-	var d := Node3D.new()
-	match kind:
-		"muki":
-			_mesh(d, B.cyl(0.045, 0.042, 0.09, 20), Vector3(0, 0.045, 0), col)
-			_mesh(d, B.cyl(0.039, 0.039, 0.002, 20), Vector3(0, 0.091, 0), col.darkened(0.35))  # sisäpinta suusta
-			_mesh(d, B.cyl(0.03, 0.03, 0.002, 16), Vector3(0, 0.0925, 0), Color(0.3, 0.18, 0.08))  # kahvinpohja
-			var handle := _mesh(d, TorusMesh.new(), Vector3(0.055, 0.048, 0), col.darkened(0.08), Vector3(90, 0, 0))
-			(handle.mesh as TorusMesh).inner_radius = 0.018
-			(handle.mesh as TorusMesh).outer_radius = 0.028
-			d.set_meta("r", 0.036)
-			d.set_meta("top", 0.092)
-		"lasi":
-			var g := Juomalasit.tee("juomalasi")
-			for osa: VisualInstance3D in g.find_children("*", "VisualInstance3D", true, false):
-				osa.layers = LAYER
-			d.add_child(g)
-			d.set_meta("r", 0.014)  # lika mahtuu lasin sisäpohjalle
-			d.set_meta("top", 0.009)
-		"kattila":
-			_mesh(d, B.cyl(0.11, 0.105, 0.1, 28), Vector3(0, 0.05, 0), col)
-			_mesh(d, B.cyl(0.1, 0.1, 0.002, 28), Vector3(0, 0.101, 0), col.darkened(0.3))  # sisus
-			_mesh(d, B.cyl(0.098, 0.098, 0.002, 28), Vector3(0, 0.03, 0), col.darkened(0.15))
-			_mesh(d, B.boxm(Vector3(0.16, 0.014, 0.03)), Vector3(0.18, 0.09, 0), Color(0.12, 0.12, 0.13))  # kahva
-			var lip := _mesh(d, TorusMesh.new(), Vector3(0, 0.1, 0), col.lightened(0.2))  # pyöristetty reuna
-			(lip.mesh as TorusMesh).inner_radius = 0.104
-			(lip.mesh as TorusMesh).outer_radius = 0.114
-			d.set_meta("r", 0.09)
-			d.set_meta("top", 0.03)
-		_:
-			_mesh(d, B.cyl(0.05, 0.045, 0.008, 24), Vector3(0, 0.004, 0), col.darkened(0.08))  # jalka
-			_mesh(d, B.cyl(0.125, 0.08, 0.016, 32), Vector3(0, 0.016, 0), col)  # reunan kartio
-			# Kartion umpinainen yläpinta on lautasen pinta: pohja ja reunat piirretään sen päälle.
-			_mesh(d, B.cyl(0.08, 0.08, 0.001, 32), Vector3(0, 0.0245, 0), col.darkened(0.05))  # pohja
-			var rim := _mesh(d, TorusMesh.new(), Vector3(0, 0.0245, 0), col.darkened(0.12))  # pyöristetty reuna
-			(rim.mesh as TorusMesh).inner_radius = 0.119
-			(rim.mesh as TorusMesh).outer_radius = 0.127
-			var well := _mesh(d, TorusMesh.new(), Vector3(0, 0.0245, 0), col.darkened(0.2))  # pohjan ja reunan raja
-			(well.mesh as TorusMesh).inner_radius = 0.079
-			(well.mesh as TorusMesh).outer_radius = 0.083
-			if kind.begins_with("mummon"):
-				for k in 10:
-					var a := k * TAU / 10.0
-					var fp := Vector3(cos(a) * 0.104, 0.025, sin(a) * 0.104)
-					for pk in 5:
-						var pa := pk * TAU / 5.0
-						var pet := _mesh(d, B.sphere(0.006, 6), fp + Vector3(cos(pa), 0, sin(pa)) * 0.006, Color(0.6, 0.35, 0.75))
-						pet.scale = Vector3(1, 0.3, 1)
-					_mesh(d, B.sphere(0.003, 6), fp + Vector3(0, 0.001, 0), Color(0.95, 0.8, 0.3))
-				var gold := _mesh(d, TorusMesh.new(), Vector3(0, 0.0255, 0), Color(0.85, 0.7, 0.3))
-				(gold.mesh as TorusMesh).inner_radius = 0.121
-				(gold.mesh as TorusMesh).outer_radius = 0.126
-			d.set_meta("r", 0.08)
-			d.set_meta("top", 0.025)
+## Astia (tiskipoyta.gd). Meta r ja top = säde ja yläpinta likaa varten. tyhja = kaapissa kuivuva.
+func _make_dish(kind: String, col: Color, tyhja := false) -> Node3D:
+	var d := Tiskipoyta.astia(kind, col, tyhja)
+	Tiskipoyta.kerros(d, LAYER)
 	return d
 
 
@@ -342,37 +180,8 @@ func _build_brush() -> void:
 	var body := Node3D.new()
 	body.rotation = Vector3(0, 0.55, 0)  # kahva oikealle ja taakse (ei peitä astiaa kameralta)
 	_brush.add_child(body)
-	var red := Color(0.82, 0.16, 0.14)
-	# Harjaspää: lättä ja pyöreä kärki, yläpinnassa matala ura.
-	_mesh(body, B.boxm(Vector3(0.075, 0.009, 0.03)), Vector3(0.0, 0.012, 0), red)
-	var tip := _mesh(body, B.cyl(0.015, 0.015, 0.009, 16), Vector3(-0.0375, 0.012, 0), red)
-	tip.scale = Vector3(1.0, 1.0, 1.0)
-	_mesh(body, B.boxm(Vector3(0.06, 0.002, 0.016)), Vector3(0.0, 0.0165, 0), red.darkened(0.2))
-	# Harjakset: kolme riviä, reunarivit kallistuvat ulos, kärjen harjakset eteen.
-	var white := Color(0.96, 0.96, 0.94)
-	for row in 3:
-		var z := (row - 1) * 0.01
-		for k in 8:
-			var x := -0.038 + k * 0.011
-			var tilt_x := -float(row - 1) * 18.0  # ulospäin sivuille
-			var tilt_z := 22.0 if k == 0 else (10.0 if k == 1 else 0.0)  # kärjessä eteen
-			_mesh(body, B.cyl(0.0022, 0.0016, 0.024, 5), Vector3(x, -0.003, z * 1.2), white, Vector3(tilt_x, 0, tilt_z))
-	for k in 5:  # kärjen kaari
-		var a := PI / 2.0 + (k - 2) * 0.45
-		_mesh(body, B.cyl(0.0022, 0.0016, 0.024, 5), Vector3(-0.042 - cos(a - PI / 2.0) * 0.004, -0.002, sin(a - PI / 2.0) * 0.011), white,
-			Vector3(-sin(a - PI / 2.0) * 25.0, 0, 26.0))
-	# Kahva: kaula kapenee pään takaa, varsi nousee kevyesti kaarelle ja levenee taas päätä kohti.
-	var pts := [Vector3(0.04, 0.013, 0), Vector3(0.07, 0.022, 0), Vector3(0.11, 0.036, 0), Vector3(0.15, 0.05, 0),
-		Vector3(0.19, 0.062, 0), Vector3(0.225, 0.068, 0)]
-	var widths := [0.026, 0.014, 0.012, 0.015, 0.018, 0.016]
-	for k in pts.size() - 1:
-		var a: Vector3 = pts[k]
-		var b: Vector3 = pts[k + 1]
-		var seg := _mesh(body, B.boxm(Vector3(a.distance_to(b) + 0.006, 0.008, (widths[k] + widths[k + 1]) / 2.0)), (a + b) / 2.0, red)
-		seg.rotation.z = atan2(b.y - a.y, b.x - a.x)
-	var hook := _mesh(body, TorusMesh.new(), Vector3(0.232, 0.062, 0), red.darkened(0.05), Vector3(90, 0, 0))
-	(hook.mesh as TorusMesh).inner_radius = 0.004
-	(hook.mesh as TorusMesh).outer_radius = 0.009
+	Tiskipoyta.harja(body)
+	Tiskipoyta.kerros(_brush, LAYER)
 
 
 ## Kuivauskaappi: pestyt astiat paikoilleen (lautaset pystyyn alaritilälle vierekkäin, kattila alaritilän päähän
@@ -387,7 +196,7 @@ func _rebuild_rack() -> Node3D:
 	var last: Node3D = null
 	for d: Array in _rack_list:
 		var kind: String = d[0]
-		var n := _make_dish(kind, d[1])
+		var n := _make_dish(kind, d[1], true)
 		_rack.add_child(n)
 		_rack_items.append(n)
 		last = n
@@ -421,6 +230,8 @@ func _rebuild_rack() -> Node3D:
 				var w := 0.24 if dd[0] == "kattila" else 0.1
 				n.position = Vector3(0.1 + bx + w / 2.0, 0.0, -0.17)
 				bx += w
+				# Korva ja kahva kääntyvät vapaaseen suuntaan, etteivät ne mene viereisen astian sisään.
+				n.rotation.y = {"muki": -1.2, "kattila": -0.6}.get(dd[0], 0.0)
 			else:
 				n.position = Vector3(randf_range(-0.006, 0.006), y, randf_range(-0.006, 0.006))
 				y += 0.026
