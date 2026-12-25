@@ -1105,6 +1105,8 @@ Puhekuplan näkyvyysetäisyys (V-226 d, 2026-12-19): guard-kupla katoaa yli 60 m
 saavat `B.bubble(..., range = 0.0)` (Cooperin vääpeli, Kaisuan isäntä, Hakan kannattaja); mökin pihalla kaukaa
 huudettu repliikki (kauppa- ja kirjastoauton lähtö, Santun savustinhuuto) tulee viestinä (`main.gd _huuto_kaukaa`).
 Testit: `scene kalle_keikka` K14 ja `scene kirjastoauto` (huuto laiturilta).
+Esteitä ovat myös ruutuviesti ja toimintovihje (`main.gd` `kupla_hud`) ja minipelin omat taulut (`bubble.gd lisa_rects`,
+esim. `golf_game.gd`); lyhin siirto kaikkien esteiden ohi lasketaan funktiossa `vaisto`.
 
 Laatu: jokaisesta repliikistä tehdään kolme versiota, ja suomen puheentunnistus (wav2vec2) valitsee selvimmän, koska
 puhemalli sotkee välillä tavuja.

@@ -15,6 +15,8 @@ static var far_limit := 0.0
 ## asettaa joka ruudulla, tyhjä = HUD piilossa). Guard-kupla, joka osuisi niiden kohdalle, siirretään sivuun (puhujan
 ## pään korkeudelle) tai pieni matka alas, jotta repliikki ei jää kellon alle (V-240, Siitarin baarimikko yläkamerassa).
 static var hud_rects: Array[Rect2] = []
+## Minipelin omat taulut samaan tapaan (golf_game.gd): peli asettaa piirtäessään ja tyhjentää lopettaessaan.
+static var lisa_rects: Array[Rect2] = []
 ## Välianimaation yläpalkin korkeus (osuus ruudusta, cutscene.gd _layout_bars; 0 = ei välianimaatiota). Kohtauksen kupla
 ## (guard = false) lasketaan palkin alle ja pidetään sivureunojen sisällä, eikä se kasva kaukopolttovälillä (_palkin_alle).
 static var ylapalkki := 0.0
@@ -198,26 +200,38 @@ func _metria_pikselille(cam: Camera3D) -> float:
 
 
 func _avoid_hud(cam: Camera3D, lines: float) -> void:
-	if hud_rects.is_empty():
-		return
+	var esteet := hud_rects + lisa_rects
 	var r := _alue(cam, lines)
-	var hgt := r.size.y
+	if not esteet.any(func(h: Rect2) -> bool: return r.intersects(h)):
+		return
+	var vp := get_viewport().get_visible_rect()
+	var siirto := vaisto(r, esteet, vp)
 	var per_px := _metria_pikselille(cam)
-	var vp_w := get_viewport().get_visible_rect().size.x
-	for h: Rect2 in hud_rects:
-		if not r.intersects(h):
-			continue
-		var down := h.end.y + MARGIN - r.position.y
-		var right := h.end.x + MARGIN - r.position.x
-		# Sivulle, jos se on lyhyempi matka tai jos alas siirretty kupla menisi puhujan pään alle (näyttäisi alempana
-		# seisovan hahmon repliikiltä); alas vain, jos sivulla ei ole tilaa.
-		var sivu_mahtuu := r.end.x + right <= vp_w - MARGIN
-		if sivu_mahtuu and (right < down or down > hgt * 0.6):
-			global_position += cam.global_transform.basis.x * (right * per_px)
-			r.position.x += right
-		else:
-			global_position -= cam.global_transform.basis.y * (down * per_px)
-			r.position.y += down
+	global_position += (cam.global_transform.basis.x * siirto.x - cam.global_transform.basis.y * siirto.y) * per_px
+
+
+## Lyhin siirto (px), jolla kuplan alue r ei osu yhteenkään esteeseen ja pysyy ruudulla (V-751: viestin alta siirretty
+## kupla jäi toimintovihjeen alle). Reilusti alas siirretty kupla menisi puhujan pään alle ja näyttäisi alempana
+## seisovan hahmon repliikiltä, joten sivulle siirtyminen on silloin parempi. Nolla, jos vapaata paikkaa ei ole.
+static func vaisto(r: Rect2, esteet: Array[Rect2], ruutu: Rect2) -> Vector2:
+	var kuva := ruutu.grow(-MARGIN + 1.0).merge(r)
+	var xs := [0.0]
+	var ys := [0.0]
+	for h in esteet:
+		xs.append_array([h.end.x + MARGIN - r.position.x, h.position.x - MARGIN - r.end.x])
+		ys.append_array([h.end.y + MARGIN - r.position.y, h.position.y - MARGIN - r.end.y])
+	var paras := Vector2.ZERO
+	var hinta := INF
+	for dx: float in xs:
+		for dy: float in ys:
+			var q := Rect2(r.position + Vector2(dx, dy), r.size)
+			if not kuva.encloses(q) or esteet.any(func(h: Rect2) -> bool: return q.intersects(h)):
+				continue
+			var c := absf(dx) + absf(dy) + (400.0 if dy > r.size.y * 0.6 else 0.0)
+			if c < hinta:
+				hinta = c
+				paras = Vector2(dx, dy)
+	return paras
 
 
 const FOV_TAYSI := 46.0  # tätä pidemmällä polttovälillä kiinteän kokoinen kupla kasvaisi ruudulla: pikselikoko pienenee
