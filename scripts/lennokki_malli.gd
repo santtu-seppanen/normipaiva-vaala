@@ -13,8 +13,8 @@ const PITUUS := 3.4
 const SIIPI := Vector3(1.12, -0.15, 0.06)  # oikean siiven keskikohta
 
 
-## Palauttaa {"root"}. siivet = false: oikea siipi puuttuu (irtosiipi lentää erikseen).
-static func luo(isa: Node, nro := 1, merkit := true, siivet := true) -> Dictionary:
+## Palauttaa {"root", "keula"}. keula = true: nokka on oma osansa saranalla (lennokit_vaalassa.gd avaa sen). siivet = false: oikea siipi puuttuu (irtosiipi lentää erikseen).
+static func luo(isa: Node, nro := 1, merkit := true, siivet := true, keula := false) -> Dictionary:
 	var root := Node3D.new()
 	isa.add_child(root)
 	var harmaa := V._mat("lennokki_harmaa", Color(0.66, 0.67, 0.68), 0.05, 0.6)
@@ -27,22 +27,36 @@ static func luo(isa: Node, nro := 1, merkit := true, siivet := true) -> Dictiona
 			[0.85, 0.285, -0.235, 0.225, 0.04, 0.14], [1.2, 0.265, -0.21, 0.215, 0.05, 0.14], [1.48, 0.225, -0.16, 0.185, 0.07, 0.13],
 			[1.63, 0.18, -0.11, 0.145, 0.08, 0.11], [1.7, 0.13, -0.06, 0.095, 0.06, 0.07]]:
 		kaaret.append(_poikki(k[0], k[1], k[2], k[3], k[4], k[5]))
-	_loft(root, kaaret, harmaa)
-	V.part(root, B.boxm(Vector3(0.42, 0.012, 2.5)), Vector3(0, -0.236, -0.15), ala)  # tummempi vatsalevy
+	_loft(root, kaaret if not keula else kaaret.slice(5), harmaa)
+	if keula:
+		V.part(root, B.boxm(Vector3(0.46, 0.36, 0.02)), Vector3(0, -0.005, -0.985), musta)  # tyhjä lasti
+	V.part(root, B.boxm(Vector3(0.42, 0.012, 2.5 if not keula else 1.8)), Vector3(0, -0.236, -0.15 if not keula else 0.0), ala)  # tummempi vatsalevy
 	for sx: float in ([-1.0, 1.0] if siivet else [-1.0]):
 		_kapea(root, sx, harmaa)
 	# Evät: ylös ja viistoon alas, taaksepäin nojaavat ja kärkeä kohti kapenevat.
 	for a: float in [0.0, TAU / 3.0, -TAU / 3.0]:
 		_eva(root, a, harmaa)
 	V.part(root, B.cyl(0.075, 0.085, 0.1, 18), Vector3(0, 0.017, 1.73), musta, Vector3(PI / 2.0, 0, 0))
-	V._merge_parts(root, 0, "lennokki2/%s" % siivet)
+	V._merge_parts(root, 0, "lennokki2/%s/%s" % [siivet, keula])
+	var nokka: Node3D = null
+	if keula:
+		nokka = Node3D.new()
+		nokka.position = Vector3(0, 0.225, -0.98)
+		root.add_child(nokka)
+		var osat: Array = []
+		for kr: PackedVector3Array in kaaret.slice(0, 6):
+			var o := PackedVector3Array()
+			for q: Vector3 in kr:
+				o.append(q - nokka.position)
+			osat.append(o)
+		_loft(nokka, osat, harmaa)
 	if merkit:
 		for sx: float in [-1.0, 1.0]:
 			var l := B.label(root, "UR %d" % nro, Vector3(sx * 0.288, 0.0, 0.95 - 0.35), 96, Color(0.2, 0.21, 0.23))
 			l.pixel_size = 0.0022
 			l.rotation.y = sx * PI / 2.0
 			l.double_sided = false
-	return {"root": root}
+	return {"root": root, "keula": nokka}
 
 
 ## Irronnut oikea siipi (räjähdyksessä): origo siiven keskellä (SIIPI).

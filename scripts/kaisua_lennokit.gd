@@ -1,5 +1,5 @@
 extends Node3D
-## Utajärven rakkareiden lennokit Kaisuan yllä (kaisua.gd): päivisin kaksi kerhon lennokkia pörrää pihan ja Kotipellon
+## Utajärven rakkareiden lennokit Kaisuan yllä (kaisua.gd): päivisin kaksi kerhon lennokkia lentää suhisten pihan ja Kotipellon
 ## päällä, kunnes ne on päivältä torjuttu. Isännältä kysymällä (talk_*) hän näyttää tykkinsä (lennokkitykki_malli.gd)
 ## Kotipellon laidassa, ja torjunta (lennokki_game.gd) alkaa tykin istuimelta tai isännän kautta kerran päivässä.
 ## Tila tallentuu kaisua_tila.gd:hen: lennokki {"tila": "" | "auki", "paiva": viimeisin torjunta, "paras", "yht", "lasku", "vaalassa": sinä päivänä läpi
@@ -19,10 +19,10 @@ const BONUS := 12.0  # mk, kun molemmat putoavat
 const RIITTAA := 1  # vähintään toinen pitää saada alas
 const NAKYY_R := 420.0  # m: kauempaa lennokkeja ei lennätetä
 
-const KYSYMYS := "Mikä tuolla taivaalla pörrää?"
-const ESITTELY := "Utajärven rakkarit! Lennättävät täällä niitä ruumisarkun mallisia lennokkejaan, ku Utajärvellä kuulemma valitettiin. Lehmät ei lypsä. Mutta mää kaivoin ladon alta isävainaan tykin ja panin sen vanteen päälle pyörimään. Ammus räjähtää, ku se on tarpeeksi lähellä. Niitä tullee aina kaks, ja vähintään toinen pittää saaha alas, muuten ne mennee Vaalaan kiusaamaan. Mun silimät ei ennää riitä, mutta sulla on nuoret."
+const KYSYMYS := "Mikä tuolla taivaalla suhisee?"
+const ESITTELY := "Utajärven rakkarit! Lennättävät täällä niitä ruumisarkun mallisia lennokkejaan, ku Utajärvellä kuulemma valitettiin. Lehmät ei lypsä. Mutta mää kaivoin ladon alta isävainaan tykin ja panin sen vanteen päälle pyörimään. Ammus räjähtää, ku se on tarpeeksi lähellä. Niitä tullee aina kaks, ja vähintään toinen pittää saaha alas, muuten ne tiputtaa Vaalaan sitä Utajärven propagandaa. Mun silimät ei ennää riitä, mutta sulla on nuoret."
 const VALINTA := "Lähetään tiputtamaan lennokit!"
-const MOITE := "Vaalasta soiteltiin koko ilta. Rakkarit oli heitelly jauhopusseja torin väen niskaan, ja Roivainen kysy, että eikö Kaisualla enää osata ampua. Tänään uuestaan."
+const MOITE := "Vaalasta soiteltiin koko ilta. K-Marketin piha oli täynnä Utajärven lehtisiä, Niska takasin ja sitä rataa. Eikö Kaisualla enää osata ampua, ne kysy. Tänään uuestaan."
 const LASKUT := ["Utajärveltä tuli lasku: %d lennokkia ja yks henkinen kärsimys. Maksoin perunoina.",
 	"Rakkarit kävi hakemassa romunsa ämpärissä. Emäntä keitti kahvit, ja nyt ne tietää, missä pyykkinaru menee.",
 	"Rakkareitten puheenjohtaja soitti. Sanoin, että ukkosta on ollu liikkeellä."]
@@ -51,7 +51,7 @@ func lentoaika() -> bool:
 	return k.clock_min >= AIKA.x and k.clock_min < AIKA.y and not k.raining()
 
 
-## Pörrääkö pihan yllä (isännän uusi puheenaihe ja lennokit taivaalla).
+## Lentävätkö lennokit pihan yllä (isännän uusi puheenaihe ja lennokit taivaalla).
 func porraa() -> bool:
 	return k.tila.talked and lentoaika() and not torjuttu_tanaan() and peli == null
 
@@ -108,10 +108,10 @@ func _process(delta: float) -> void:
 		for i in 2:
 			var m := Malli.luo(self, i + 1)
 			(m.root as Node3D).scale = Vector3.ONE * Peli.KOKO
-			var a: AudioStreamPlayer3D = Sfx.loop_on(m.root, "leikkuri", -4.0)
-			a.pitch_scale = 1.4 + i * 0.15
+			var a: AudioStreamPlayer3D = Sfx.loop_on(m.root, "suihku", -3.0)
+			a.pitch_scale = 1.0 + i * 0.07
 			a.max_distance = 420.0
-			a.unit_size = 26.0
+			a.unit_size = 40.0
 			_koneet.append(m)
 	_t += delta
 	for i in _koneet.size():
@@ -124,7 +124,7 @@ func _process(delta: float) -> void:
 		(m.root as Node3D).basis = (Basis.looking_at(v.normalized(), Vector3.UP) * Basis(Vector3.FORWARD, sin(_t * 0.8 + i) * 0.05)).scaled(Vector3.ONE * Peli.KOKO)
 
 
-## Ylilennon rata tilan kehyksessä: suora linja pihan ja Kotipellon yli 70–85 m:n korkeudella, päissä kääntö näkymättömissä
+## Ylilennon rata tilan kehyksessä: suora linja pihan ja Kotipellon yli 130–148 m:n korkeudella, päissä kääntö näkymättömissä
 ## (320 m:n päässä) ja paluu viereistä linjaa.
 func rata(i: int, t: float) -> Vector3:
 	var s := (t * (21.0 + i * 3.0) + i * 260.0) / 640.0
@@ -132,7 +132,7 @@ func rata(i: int, t: float) -> Vector3:
 	var takaisin := int(floorf(s)) % 2 != 0
 	var d := Vector2(0.94, -0.34) * (-1.0 if takaisin else 1.0)
 	var p := Vector2(-178.0, 70.0) + Vector2(0.34, 0.94) * (i * 34.0 + (22.0 if takaisin else -14.0)) + d * u * 640.0
-	return Vector3(p.x, k._gy(k.site.yard.x, k.site.yard.z) + 70.0 + i * 13.0, p.y)
+	return Vector3(p.x, k._gy(k.site.yard.x, k.site.yard.z) + 130.0 + i * 18.0, p.y)
 
 
 ## Tykin luona jalan: vihje ja E. Palauttaa vihjeen ("" = ei lähellä).
@@ -227,6 +227,7 @@ func tulos(res: Dictionary) -> float:
 	st.lasku = n
 	st.vaalassa = int(res.yht) - n
 	st.moite = n == 0
+	st.tipahti = false
 	paivita()
 	if n >= RIITTAA:
 		k.progress.emit("lennokki")
