@@ -50,6 +50,8 @@
 - Seuraintalon tanssibiisit (`assets/music/tanssit/`): "Pihalla tavataan" ja "Rasvanappi", sanat tehty tätä peliä
   varten, musiikki tehty pelin tekijän Suno-tunnuksilla. Sunon alkuperäinen MP3 (stereo, 48 kHz) ilman uudelleenkoodausta, vain kansikuva ja tiedot poistettu; iskut mitattu
   `tools/tanssibiisi.py`:llä.
+- Sotatrailerin kartta (`tools/traileri/rajakartta.json`): kuntarajat, Oulujärvi ja Oulujoki © OpenStreetMapin tekijät (ODbL, Nominatim 2026-12-25);
+  Niskan alueen raja 1954 piirretty tutkielman mukaan (Jussi Kärnä 2023, kuva 2). Vain trailerissa.
 - Kajaanin keskusta (`assets/kajaani/`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen korkeusmalli
   2 m (CC BY 4.0, lehdet Q5214D, Q5214F, Q5223C, Q5223E; Kapsin peilistä). Talojen räystäs- ja harjakorkeudet ja
   kattotyypit Maanmittauslaitoksen laserkeilausaineistosta (CC BY 4.0, Kajaani kesä 2020, harvennettu; ruudut Q5214D4,
