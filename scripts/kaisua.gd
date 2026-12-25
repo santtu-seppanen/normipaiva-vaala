@@ -82,7 +82,7 @@ var koneet := {}  # id -> {"root": Node3D, "parts": Dictionary}
 var bale_nodes: Array = []  # tila.bales-järjestyksessä
 var isanta: Node3D
 var eu: EuMittaus  # EU-tukihakemuksen lohkojen mittaus (vain Kaisua, #111 idea 2)
-var lennokit: Lennokit  # Utajärven rakkareiden lennokit ja tykki (vain Kaisua)
+var lennokit: Lennokit  # Utajärvisten lennokit ja tykki (vain Kaisua)
 var built := false
 var build_ms := 0  # rakennusaika (testit tulostavat)
 var status := ""  # koneen tilarivi ratissa (main.gd näyttää mopon mittarin paikalla): nopeus, kone, pelto ja työ
@@ -2508,7 +2508,7 @@ func talk_options() -> Array:
 ## Valinta: isännän vastaus keskusteluikkunaan.
 func talk_choose(id: String) -> String:
 	match id:
-		"lennokki_kysy", "lennokki":
+		"lennokki_kysy", "lennokki_tytti", "lennokki":
 			return lennokit.talk_choose(id) if lennokit != null else ""
 		"pimea_ota", "pimea_ei":
 			if tila.pimea != "tarjottu":

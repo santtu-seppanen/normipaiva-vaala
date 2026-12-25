@@ -455,8 +455,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   lomakkeen ulkoasu ja numero, mittaustapa paaluilla ja nauhalla, sallitut poikkeamat, kirjeen sisältö ja palkkio.
   Vuonna 1995 viljelijät ilmoittivat lohkojen alat ja kasvit itse ja hakemus jätettiin kunnan maaseutuviranomaiselle,
   mutta menettelyn yksityiskohtia ei ole tarkistettu lähteestä.
-- **Utajärven rakkareiden lennokit** (`kaisua_lennokit.gd`, `lennokki_game.gd`, `lennokkitykki_malli.gd`, `lennokki_malli.gd`,
-  `rajahdys.gd`): päivisin (klo 9–21, poudalla) kaksi kerhon kauko-ohjattavaa lennokkia lentää suoraa linjaa pihan yli
+- **Utajärvisten lennokit** (`kaisua_lennokit.gd`, `lennokki_game.gd`, `lennokkitykki_malli.gd`, `lennokki_malli.gd`,
+  `rajahdys.gd`): lennokkien toimintamatka on tuhansia kilometrejä. Utajärviset lähettävät ne omalta
+  lentokentältään ja ohjaavat lennonjohdosta käsin. Päivisin (klo 9–21, poudalla) kaksi kauko-ohjattavaa lennokkia lentää suoraa linjaa pihan yli
   130–150 m:n korkeudella suihkumoottori suhisten. Kun isäntä on esitellyt työt, häneltä voi kysyä "Mikä tuolla taivaalla suhisee?". Hän on kaivanut ladon
   alta isävainaan kaksiputkisen **tykin** ja rakentanut sille alustan romuista (kuorma-auton vanne, traktorin istuin, maitotonkka,
   lypsykoneen kompressori, mopon tanko ja polkupyörän vanne tähtäimenä). Tykki ilmestyy Kotipellon lounaislaitaan, ja torjunta
@@ -465,9 +466,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   lähimmässä kohdassa lennokkia. Alle 6 m tuhoaa koneen, alle 12 m vaurioittaa (savuvana, toinen vaurio pudottaa). Ohi menneestä
   isäntä huutaa neuvon, ja nuolet reunassa näyttävät kuvan ulkopuolella lentävät. Osumasta siipi irtoaa, moottori palaa, kone
   kiertyy syöksyyn ja räjähtää Kotipeltoon (kraatteri, palava hylky, vierivä moottori); viimeistä konetta kamera seuraa maahan.
-  Kaksi rakkaria seisoo tien takana ohjaimineen ja valittaa. Palkkio 14 mk koneelta ja 12 mk lisää molemmista (rehellinen),
+  Koneiden ohjaajia ei näytetä pelissä, vain trailerissa. Palkkio 14 mk koneelta ja 12 mk lisää molemmista (rehellinen),
   kello +20 min. Yksikin pudotus kuittaa päiväkirjan vapaaehtoisen rivin (luku 2, `m_lennokki`). Ensimmäisen torjunnan jälkeen yksi
-  lennokki riippuu konevajan päädyssä, ja seuraavana päivänä isäntä kertoo rakkareiden laskusta.
+  lennokki riippuu konevajan päädyssä, ja seuraavana päivänä isäntä kertoo utajärvisten laskusta.
   **Läpi päässeet tipahtavat Vaalaan** (`lennokit_vaalassa.gd`): kun pelaaja tulee samana päivänä (klo 21 asti) keskustaan, kone
   lentää K-Marketin yli, moottori sammuu, ja kone luisuu parkkipaikan ajokaistalle. Keula ponnahtaa auki ja siitä lennähtää 80
   lehtistä, jotka jäävät pihaan päivän loppuun; lehtisen voi lukea (E).
@@ -476,7 +477,14 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   liitettiin Utajärvestä Säräisniemeen (nyk. Vaala) vuoden 1954 alusta Utajärven vastustuksesta huolimatta. Utajärvi menetti 2 754
   asukasta (33 %) ja voimaloiden verotuloja (Jussi Kärnä, *Kainuun kuopus, Oulun ottopoika*, Oulun yliopisto 2023, s. 9–10,
   https://oulurepo.oulu.fi/handle/10024/42204; Jylhämä ja Nuojua: kirjastovirma.fi "Oulujoen voimalaitosrakentaminen").
-  **Keksittyä:** kerho, tykki, lehtinen vaatimuksineen ja tapahtumat; lennokin muoto on käyttäjän kuvasta.
+  **Tytti**, Santun ja Vilin serkku, on ehdolla Vaalan kunnanjohtajaksi ja liennyttämässä välejä utajärvisiin: isäntä kertoo hänestä, kun
+  kysyy "Loppuuko se sota Utajärven kans ikinä?" (torjunnan esittelyn jälkeen). Traileri näyttää kättelyn Utajärven kentällä. Keksitty.
+  **Lippu** (`utajarvi_lippu.gd`): punainen, keskellä keltainen sirppi ja vasara ristissä; lehtisen otsikossa ja trailerin lentokentällä.
+  Lennokin kyljissä on punainen tähti.
+  **Keksittyä:** kerho, lippu, sen lentokenttä ja lennonjohto (oikeasta kentästä ei löytynyt lähdettä 2026-12-25),
+  toimintamatka, tykki, lehtinen vaatimuksineen ja tapahtumat; Vaalan ja Utajärven "satavuotinen sota", johon isäntä, mummot ja
+  Siitarin utajärviset viittaavat (oikea riita on vuoden 1954 alueliitos). Lennokin muoto on käyttäjän kuvasta, tarkennettu
+  Kh-101:n kuvista: Wikimedia Commons `H101_missile.jpg` (kolmisivukuva) ja CSIS Missile Threat -sivun valokuvat. Kuvia ei ole pelissä.
 - **Keisarin kyyti Keisarintiellä** (#111 idea 1, `keisarin_kyyti_game.gd`, `vaala.gd _build_keisarintie`, `main.gd
   _start_keisarin_kyyti`): Neittäväntien ja Keisarintien risteyksessä (heti rajan B länsipuolella, noin 0,5 km mökiltä)
   vanhan kärrytien urat lähtevät länteen, ja niiden varressa on muistotaulu ("Kerrotaan, että keisari Aleksanteri I
@@ -678,9 +686,9 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   ruokalista ja kukkatynnyrit, `vaala_liikkeet.gd siitari`), baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
   ja hedelmäpeli. Pajatso (RAY:n 50 pennin mallin mukainen) pelataan kolikoilla: kolikko lyödään liipaisimella rakoihin
   (pintalyönti, peukalotuki, voimalyönti, snaiffaus, tönäisy tilt-riskillä), ja voitto tulee rakojen kolikkoputkista.
-  Hedelmäpelissä on kolme rullaa, voitto, tuplaus pieni/suuri. Lauantaisin pajatsolla pelaa kaksi Kajaanin jätkää, jotka
+  Hedelmäpelissä on kolme rullaa, voitto, tuplaus pieni/suuri. Lauantaisin pajatsolla pelaa kaksi utajärvistä, jotka
   haastavat riitaa (Street Fighter -tappelu pihalla). Jukeboksissa (50 snt/biisi) on iskelmiä (78-levyt), Saapasjalkojen
-  biisejä ja ysäreitä; väärä biisi suututtaa jätkät tai hedelmäpelin miehen. Hotellissa voi yöpyä.
+  biisejä ja ysäreitä; väärä biisi suututtaa utajärviset tai hedelmäpelin miehen. Hotellissa voi yöpyä.
 - **Siitarin pitsahaaste (`pitsa_game.gd`):** Siitarista saa kylän parasta pitsaa. Salin keskipöydässä (piste "pitsa")
   kokki tuo 45 cm perhepitsan (kinkku, salami, ananas, tuplajuusto; 8 siivua), ja se on syötävä puolessatoista
   minuutissa. Haukku (E) täyttää suuta, ja suu tyhjenee nielemällä; liian iso suullinen yskittää 2 s. Maha täyttyy
@@ -877,6 +885,9 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   lauletaan koulujen kevätjuhlissa, tavallisesti kolme ensimmäistä säkeistöä. Keksittyä: että Vaalan koulun kevätjuhla
   pidettiin kirkossa, juhlan toistuminen joka lauantai (pelin viikko, kuten juhannus), kanttori, opettaja, kuoro ja
   koko kirkkosalin sisustus (sisäkuvaa ei ollut: vain ulkoa tiedetty pulpettikatto ja kattoikkunanauha ovat oikeat).
+- **Kajaaninjoen ranta:** pohjoisrannan kadut kulkevat veden yllä tasaisella penkereellä, rantapolku alittaa Linnansillan
+  eteläpään maatuen ja ensimmäisen pilarin välistä, ja Ämmäkosken sulun saarekkeelle pääsee Kalkkisillantieltä puista
+  kävelysiltaa pitkin (paikka ja malli arvioitu, `kajaani.gd _sulkusilta`).
 - **Sulkuvahdin apulaisena Tervakanavalla** (#111 idea 12, `sulku_game.gd`, `main.gd _start_sulku`): Kajaanissa
   Kalkkisillantien TERVAKANAVA-kyltiltä klo 12–16, kerran päivässä (kyltin alla lappu TERVANSOUTUNÄYTÖS KLO 12–16).
   Kesän tervansoutunäytöksessä Santtu on sulkuvahdin apulainen ja suluttaa kaksi tervavenettä Ämmäkosken sulusta: ensin
