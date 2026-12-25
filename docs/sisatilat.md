@@ -13,6 +13,8 @@ oikea muoto, seinissä ikkunat, ovet ja listat, eikä mikään ole pelkkä yksiv
 | `scripts/tavarat.gd` (`Tavarat`) | Hyllytavarat: tuotteet (purkit, paketit, pussit, pullot, rullat) MultiMeshinä ja etiketit varjostimella (`shaders/tuote.gdshader`), satoja pakkauksia muutamalla piirtokutsulla |
 | `scripts/ravintola.gd` (`Ravintola`) | Baarien ja ravintoloiden kalusteet: tiski, jakkarat, hanat, pullo- ja kylmähylly, pöydät ja pöytätavarat, tuolit, seinäpenkki, lava, kaiuttimet, mikrofoni, valokisko, peilipallo, liitutaulu, tikkataulu, taulut, neonkyltti |
 | `scripts/soittimet.gd` (`Soittimet`) | Sähkökitara, basso ja vahvistin |
+| `scripts/liikuntasali.gd` (`Sali`) | Liikuntasalin osat nuorisodiskolle ja salibandylle: pinnat (valoisassa salissa suodatetut varjostimet `shaders/sali_lattia` ja `sali_seina`), kenttäviivat, puolapuut, korit, tulostaulu, patjat, voimistelupenkki, ikkunan rimat, seinävalaisin suojakorissa, salibandymaali (verkko `shaders/sali_verkko`), välinevaraston pariovi, hyppyarkku, pallokärry, ensiapukaappi, säleikkö, torvikaiutin, lattiamoppi sekä `S.Era`:an piirrettävät maila, juomapullo, pallosanko ja kartiot |
+| `scripts/kartanosali.gd` (`Kartano`) | 1830-luvun kartanon sali (Karolineburg): kuori listoineen (empireseinä `shaders/empireseina`: liimamaali, meanderiboordi, köynnösfriisi, peilipaneeli), ikkunat smyygeissä verhoineen ja kappoineen (maisema pelin kellon mukaan, `shaders/kartanomaisema`), pariovi, pyöreä kaakeliuuni (`shaders/pyorokaakeli`), muotokuvat ja maisemamaalaus (`shaders/muotokuva`), varjokuvat, peili, lampetit, kynttelikkö, kaappikello, pöytä liinoineen, empiretuoli, penkki, senkki, kattaukset ja matto (`shaders/matto`) |
 
 Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etupuoli. Seinäesineen takapinta on z = 0.
 `S.aseta(huone, kaluste, paikka, etu)` kääntää etupuolen suuntaan `etu`.
@@ -30,6 +32,14 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 - **Kerrosten väli vähintään 5 mm.** Huoneet ovat pelissä n. 20 km:n päässä origosta, jossa sijainti pyöristyy 2 mm:iin: eri solmuissa olevat
   ohuet kerrokset (taulu rungon päällä, tarra kyljessä) jäävät muuten toistensa taakse tai välkkyvät. Kuvatesti kuvaa huoneet samalla etäisyydellä.
 - **Ikkunoiden taivas ja kellot** seuraavat pelin kelloa: `S.paivita_taivas(ikkunat, S.kello_min(self))` huoneeseen tultaessa.
+- **Iso tila tarvitsee suodatetun pinnan.** `K.lattia`- ja `K.tapetti`-varjostimien kuvioita ei suodateta, joten yli 15 metrin päästä ne
+  väreilevät ja puupaneelin syyt piirtyvät renkaiksi (moiré). Malli: `shaders/sali_seina.gdshader` ja `sali_lattia.gdshader` (sauman peitto
+  `fwidth`:n mukaan kuten `shaders/bricks.gdshader`).
+- **Seinän aukot eivät saa olla päällekkäin seinän suunnassa** edes eri korkeuksilla (ovi ikkunan alla): `S.seina` laskee palat aukko
+  kerrallaan vasemmalta oikealle (luettu koodista, ei kokeiltu).
+- **Aurinko ja pelialue.** Kun minipelin huoneeseen avataan oikeita ikkuna-aukkoja, aurinko piirtää lattiaan valolaikkuja. Jos ne osuvat
+  pelialueelle (valkoinen pallo, kortit), ikkunan ulkopuolelle tulee varjolevy (`SHADOW_CASTING_SETTING_SHADOWS_ONLY`, esim.
+  `salibandy_game.gd _build_hall`); maisema lasin takana on valaisematon ja näkyy yhä.
 
 ## Tehdyt ja tekemättömät
 
@@ -38,9 +48,10 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Kämpät (Kiertotie, Gasthaus, asema, Kajaani), mökki | valmis (mallitaso) |
 | Apteekki, rautatieaseman odotussali, K-Market | valmis |
 | Siitarin sali, hotellin aula ja huone 12 | valmis |
-| Kasarmin tupa 104 ja käytävä, urheilutalon nuorisodisko | valmis |
+| Kasarmin tupa 104 ja käytävä, urheilutalon nuorisodisko ja salibandysali (`salibandy_game.gd`, sama sali) | valmis |
 | Pitkä-Taneli, Domino, Marilyn, Kympin paikka, Titty Twister | valmis |
 | Kirjasto, ATK-luokka, taidemuseo ja putkahuone | valmis |
+| Karolineburgin sali (illalliset 1830-luvulla, `karolineburg_game.gd` ja `kartanosali.gd`) | valmis |
 | Hotelli Valjus (aula ja huone 214), linja-autoasema | valmis |
 | Elokuvateatterit, bändikämppä | työn alla |
 | Minipelien, retkien ja kohtausten huoneet | tekemättä, lista alla |
@@ -54,9 +65,7 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
 
 | Huone | Koodi | Testi (`aja.sh scene …`) | Mitä puuttuu |
 |---|---|---|---|
-| Karolineburgin sali (1830-luku) | `karolineburg_game.gd` `_build_room`, `_build_tables`, `_chair`, `_build_sideboard` | `karolineburg` | Seinät ja paneeli yksivärisiä, ikkunat sinisiä levyjä, muotokuvat palloista, uuni ilman kaakeleita, matto ja lankut raitoina, liina laatikko, pöydän jalat ja tuolit suoraa rimaa, senkki sileä |
 | Radio Kajauksen studio | `kajaus_game.gd` `_build_room`, `_build_desk`, `_build_shelf` | `kajaus` | Kokolattiamatto, seinät, akustiikkalevyt ja ikkuna yksivärisiä laatikoita, torin talot ikkunassa neljä suorakaidetta |
-| Salibandysali | `salibandy_game.gd` `_build_hall`, `_boards`, `_goal` | `salibandy` | Sama sali kuin nuorisodiskossa (`urheilutalo_interior.gd`: puolapuut, korit, tiiliseinä, kenttäviivat), mutta seinät ovat sileitä, ikkunat levyjä ja puolapuut harvoja. Diskon osat kannattaa siirtää yhteiseen tiedostoon |
 | Naisen olohuone (Rasvanappi, lettukisa, räsytuppi) | `rasvanappi_hall.gd` `_build_living` | `tscn tools/testit/rasvanappi_kuvat.tscn` | Raitatapetti rimoina, matto ja sohva laatikoista, verhot, ikkunat ja kalusteet kirjaston tasolle. Esteet (`OBST`) eivät saa siirtyä |
 | Naisen keittiö ja eteinen (kolmiomittaus) | `kolmio_kohtaus.gd` `_build_kitchen`, `_build_porch` | ei omaa huonetestiä | Seinät, ikkuna ja kattaus laatikoita |
 | Kädenväännön baari | `bar_game.gd` `_build_room`, `_tiski` | `vaanto` | Paneeli ja tapetti rimoina, tiski ja hyllyt omasta koodista. `ravintola.gd`:ssä on samat valmiina (tiski, hanat, pullohylly, jakkarat) |
@@ -87,3 +96,8 @@ korkeudelta. `--vain=apteekki,asema` rajaa paikat ja `--lahi` lisää lähikuvat
 omissa mitoissa), ja ilman taulukkoa kuvataan jokainen toimintopiste. Rivi `KULKU` kertoo, moneenko toimintopisteeseen kävelijä
 pääsee sisääntulopaikasta; tukossa oleva piste on vika. Rivi `SISATILA` antaa rakennuksen keston ja meshien määrän, ja `--erittely`
 kertoo, missä huoneen osissa meshit ovat.
+
+Minipelien ja kohtausten huoneet kuvaa `tools/testit/minihuoneet_kuvat.tscn` ilman muuta maailmaa: pelin oma kamera (`<huone>_peli.png`) ja
+taulukon `HUONEET` lisäkamerat (`<huone>_<n>.png`, ilman pelin mittareita). `--vain=salibandy,karolineburg` rajaa huoneet ja `--lapi` ajaa
+jokaiselle huoneen hahmolle läpimenotarkistuksen aloitusasennossa (`Asento.solids`; rivi `LAPIMENOT`, läpimeno on vika). Kun huonetta
+muutetaan, kuvat otetaan samoilla kameroilla ennen (main) ja jälkeen.

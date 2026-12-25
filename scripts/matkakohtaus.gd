@@ -23,7 +23,7 @@ const KONNARI := {"kuka": "konnari", "shirt": Color(0.13, 0.17, 0.3), "tuck": tr
 	"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.42, 0.38, 0.34), "beard": true, "parta": "viikset", "height": 1.8, "belly": 0.35}
 ## Keulan valojen paikka (x, y, z) ajoneuvon kehyksessä: hehkut ja illalla valokeila.
 const VALOT := {"mercedes": Vector3(0.62, 0.68, -2.28), "bussi": Vector3(0.95, 0.72, -6.02), "mopo": Vector3(0.0, 0.93, -0.66),
-	"auto": Vector3(0.58, 0.66, -2.2)}
+	"auto": Vector3(0.58, 0.66, -2.2), "hiace": Vector3(0.6, 0.79, -2.26)}
 const KUPLA_AUTOSSA := 1.76  # kuplan keskikohta auton kehyksessä: taksikuvun yläpuolella, yläpalkin alla
 
 var cs: Node3D
@@ -44,7 +44,7 @@ func _init(c: Node3D) -> void:
 func _aloita(otsikko: String, ala: String, valinnat: Dictionary, musiikki := 0.7) -> void:
 	cs._begin()
 	Sfx.music_play(musiikki)
-	ilta = cs.sun != null and cs.sun.light_energy < 0.62
+	ilta = bool(valinnat.get("ilta", cs.sun != null and cs.sun.light_energy < 0.62))  # valinnat.ilta: kohtaus päättää itse
 	await cs._fade_to(1.0, 0.4)
 	valinnat["ilta"] = ilta
 	m = Maisema.luo(cs._props, PAIKKA, valinnat)
@@ -557,6 +557,130 @@ func oma_auto(kohde: String, tiedot: Dictionary, done: Callable, ready: Callable
 		_pyorita(karry.get_meta("pyorat"), matka, 0.28))
 	kone.stop()
 	await _lopeta(done, ready)
+
+
+# --- Pentin kiertue ---------------------------------------------------------------------------------------------------
+
+## Kiertueen yö (pelin kello, min): ilta-aurinko, yön sininen hetki ja auringonnousu järven yllä (kesäyö, cutscene.gd _kello_valo).
+const KIERTUE_KELLO := [22.2 * 60.0, 28.8 * 60.0]  # 22.12 -> 4.48: aurinko noin 6° horisontin yllä
+const KIERTUE_VAUHTI := 19.0
+## Katon lisävalot (vehicles.gd pentin_auto: neljä lamppua katon etureunassa) auton kehyksessä.
+const KIERTUE_LISAVALOT := Vector3(0.45, 2.06, -1.1)
+
+
+## Pentin kiertue (rikos/pentti.gd, joka kolmas kyyti): BangBus ajaa kesäyön läpi Kajaanista Kuhmon kautta Suomussalmelle.
+## Pentti ratissa laulaa humppaa ja pelaaja istuu etupenkillä. Kuvat: ohiajo pientareen kukkien takaa illan kajossa, tuulilasin
+## läpi (kojelaudan valo kasvoilla), matala sivukuva järven rannassa, kuljettajan sivuikkunasta ja lopuksi nouseva kuva, jossa
+## auto ajaa kotiin päin tienviitan ohi aamuauringossa. Kello kulkee kuvien mukana (aikaviive), lisävalot palavat yön ajan.
+func pentti_kiertue(stats: String, rivit: Array, done: Callable) -> void:
+	var kello0: float = cs.get_parent().clock_min if cs.get_parent() != null and "clock_min" in cs.get_parent() else -1.0
+	cs._kello_valo(KIERTUE_KELLO[0])
+	await _aloita("PENTIN KIERTUE", stats, {"siemen": 57, "jarvi": 1.0, "kyltti": ["VAALA  190\nKAJAANI  110", -365.0],
+		"pellot": [[-1.0, -260.0, -150.0]], "lato": -200.0, "pituus": 520.0, "valot": true, "ohiajo": [3.0 * KIERTUE_VAUHTI + 5.0, 6.4],
+		"ilta": true}, 0.0)
+	var synth := preload("res://scripts/humppa_synth.gd")
+	var wav: AudioStream = synth.cached(synth.SONGS[0]) if not synth.SONGS.is_empty() else null
+	if wav != null:
+		Sfx.music_play(0.8, 0.0, "pentti_humppa", wav)
+	else:
+		Sfx.music_play(0.8, Sfx.MUSIC_CHORUS)
+	var auto := Node3D.new()
+	m.add_child(auto)
+	var built: Dictionary = Vehicles.pentin_auto(auto)
+	var pyorat: Array = built.wheels
+	var pentti := Vehicles.kuski(auto, "hiace", Looks.PENTTI)
+	var me := Looks.make(auto, Looks.player())
+	Looks.add_cap(me)
+	me.play("Sitting_Idle", 0.0)
+	Vehicles.istuta(me, "hiace", "etu")
+	_kirkkaat_lasit(auto)
+	_ajovalot(auto, VALOT.hiace)
+	var lisa := _lisavalot(auto)
+	# Kojelaudan lämmin valo ohjaamossa: kasvot näkyvät tuulilasin läpi yölläkin.
+	var koje := OmniLight3D.new()
+	koje.light_color = Color(1.0, 0.7, 0.4)
+	koje.omni_range = 1.6
+	koje.light_energy = 0.0
+	koje.position = Vector3(0, 1.05, -1.75)
+	auto.add_child(koje)
+	var kone := Moottori.soitin(cs._props, "auto", -9.0)
+	Moottori.kierrokset(kone, 2.2)
+	kone.play()
+	var vastaan := _vastaantulija(150.0, 6.6)
+	var kupla := func(t: Transform3D) -> Vector3: return t * Vector3(-0.3, 2.5, -1.0)  # lisävalojen yllä
+	var n := rivit.size()
+	var kuvat := [
+		_ohiajo(3.0, KIERTUE_VAUHTI, 6.4, 0.8, 1.2),
+		{"s": 2.6 * 2, "ala": [""], "kupla": rivit.slice(0, 2), "puhuja": pentti, "kohta": kupla,
+			"kam": func(u: float, t: Transform3D, _t0: float) -> Array:
+				return [t * Vector3(lerpf(-0.12, 0.12, u), 1.68, lerpf(-2.8, -2.6, u)), t * Vector3(0.0, 1.4, -0.95), 32.0]},
+		{"s": 3.4, "kupla": rivit.slice(2, 3), "puhuja": pentti, "kohta": kupla,
+			"kam": func(u: float, t: Transform3D, _t0: float) -> Array:  # matalalta järven puolelta: liekit, banderolli ja järvi
+				return [t * Vector3(lerpf(5.2, 4.4, u), 0.55, lerpf(-6.0, 1.5, u)), t * Vector3(0.0, 1.1, -0.4), 46.0]},
+		{"s": 2.6 * maxi(1, n - 4), "kupla": rivit.slice(3, maxi(4, n - 1)), "puhuja": pentti, "kohta": kupla,
+			"kam": func(u: float, t: Transform3D, _t0: float) -> Array:  # kuljettajan sivuikkunasta: Pentti laulaa, kyytiläinen takana
+				return [t * Vector3(-1.85, 1.6, lerpf(-1.4, -0.85, u)), t * Vector3(0.15, 1.47, -1.0), 32.0]},
+		{"s": 4.2, "kupla": rivit.slice(-1), "puhuja": pentti, "kohta": func(t: Transform3D) -> Vector3: return t * Vector3(-0.3, 2.9, -1.0),
+			"kam": func(u: float, t: Transform3D, _t0: float) -> Array:  # takaa nousten: tie, järvi ja nouseva aurinko edessä
+				return [t * Vector3(lerpf(-1.8, -3.2, u), lerpf(1.9, 7.5, u), lerpf(7.0, 13.0, u)), t * Vector3(1.5, 1.0, -22.0), 52.0]},
+	]
+	var kesto := 0.0
+	for k: Dictionary in kuvat:
+		kesto += float(k.s)
+	var aika := [0.0]
+	await _aja(kuvat, KIERTUE_VAUHTI, func(t: Transform3D, matka: float, _kulunut: float) -> void:
+		auto.global_transform = t
+		_pyorita(pyorat, matka, 0.31)
+		vastaan.call(matka / KIERTUE_VAUHTI)
+		aika[0] = matka / KIERTUE_VAUHTI
+		var u := clampf(aika[0] / kesto, 0.0, 1.0)
+		var kello := lerpf(KIERTUE_KELLO[0], KIERTUE_KELLO[1], u)
+		cs._kello_valo(kello)
+		# Aurinko kiertää aikaviiveessä tien suuntaan: aamulla se nousee edestä hieman oikealta (järven puolelta) ja näkyy
+		# loppukuvassa taivaalla (sky.gdshader piirtää kiekon valon suuntaan). Korkeus pelin kellosta (_day_rhythm).
+		if cs.sun != null:
+			var eteen := -t.basis.z
+			eteen.y = 0.0
+			var kohti := eteen.normalized().rotated(Vector3.UP, lerpf(1.6, -0.3, u))
+			var e := deg_to_rad(maxf(cs.get_parent()._sun_elevation(kello), 2.0)) if cs.get_parent().has_method("_sun_elevation") else 0.1
+			kohti = (kohti * cos(e) + Vector3.UP * sin(e)).normalized()
+			cs.sun.global_basis = Basis.looking_at(-kohti, Vector3.UP)
+		# Yö: lisävalot ja kojelauta palavat sinisen hetken ajan ja sammuvat aamun valjetessa.
+		var yo := smoothstep(22.4 * 60.0, 23.4 * 60.0, kello) * (1.0 - smoothstep(27.7 * 60.0, 28.3 * 60.0, kello))
+		koje.light_energy = 0.9 * yo
+		for l: Node3D in lisa:
+			l.visible = yo > 0.3)
+	kone.stop()
+	await _lopeta(func() -> void:
+		if kello0 >= 0.0:
+			cs._kello_valo(kello0)
+		done.call())
+
+
+## Katon lisävalot palamaan: hehku lamppuihin ja yksi keila tielle. Palauttaa solmut (näkyvyys yön mukaan).
+func _lisavalot(auto: Node3D) -> Array:
+	var out: Array = []
+	for k in 4:
+		var q := MeshInstance3D.new()
+		var qm: QuadMesh = Maisema._pilvi_quad(Color(1.0, 0.95, 0.8, 0.9))
+		qm.size = Vector2.ONE * 0.55
+		(qm.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		(qm.material as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		q.mesh = qm
+		q.position = Vector3(-KIERTUE_LISAVALOT.x + k * KIERTUE_LISAVALOT.x * 2.0 / 3.0, KIERTUE_LISAVALOT.y, KIERTUE_LISAVALOT.z)
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		auto.add_child(q)
+		out.append(q)
+	var l := SpotLight3D.new()
+	l.position = Vector3(0, KIERTUE_LISAVALOT.y, KIERTUE_LISAVALOT.z - 0.1)
+	l.rotation_degrees.x = -7.0
+	l.spot_range = 55.0
+	l.spot_angle = 30.0
+	l.light_color = Color(1.0, 0.95, 0.8)
+	l.light_energy = 5.0
+	auto.add_child(l)
+	out.append(l)
+	return out
 
 
 # --- Juna ------------------------------------------------------------------------------------------------------------
