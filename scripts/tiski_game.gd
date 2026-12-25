@@ -33,6 +33,9 @@ const CABINET := Vector3(0.8, 0.62, 0.3)  # kuivauskaapin leveys, korkeus, syvyy
 const CABINET_AT := Vector3(0.0, 0.5, -0.215)  # kaapin alareunan keskikohta (pohjaton) altaan yläpuolella
 const UPPER_Y := 0.33  # yläritilän korkeus kaapissa
 const COUNTER := Color(0.66, 0.48, 0.3)
+const HARJA_Y := 0.55  # harjan varren suunta: oikealle taakse
+# Syvissä astioissa harja on kärjellään, ettei varsi mene seinän läpi: varren nousukulma, kierto, paikka x, vedon pituus, vedon kallistus ja korotus.
+const HARJAN_OTE := {"kattila": [0.87, 0.0, 0.015, 0.045, 0.1, 0.0], "lasi": [1.48, PI, 0.0, 0.002, 0.02, 0.005]}
 
 var dishes_left := DISHES.size()
 var drunk := 0.0
@@ -151,7 +154,7 @@ func _new_dish() -> void:
 		m.albedo_color = Color(0.36, 0.24, 0.1).lerp(Color(0.55, 0.38, 0.15), randf())
 		# Lasin läpi näkyy vain peittävä: lasin lika haalistuu rakeina.
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH if _cur()[0] == "lasi" else BaseMaterial3D.TRANSPARENCY_ALPHA
-		var sr := randf_range(0.016, 0.032) * clampf(r / 0.036, 0.4, 1.0)
+		var sr := minf(randf_range(0.016, 0.032) * clampf(r / 0.036, 0.4, 1.0), (r * 1.08 - d) / 1.15)  # roiskeineenkin astian pohjalla
 		var s := _mesh(_dish, Tiskipoyta.tahra(k % 4), Vector3(cos(a) * d, top + 0.0003 * k, sin(a) * d), Color.WHITE, Vector3(0, randf() * 360.0, 0))
 		s.scale = Vector3(sr, sr, sr * randf_range(0.6, 1.0))
 		s.material_override = m
@@ -178,7 +181,7 @@ func _build_brush() -> void:
 	_brush = Node3D.new()
 	add_child(_brush)
 	var body := Node3D.new()
-	body.rotation = Vector3(0, 0.55, 0)  # kahva oikealle ja taakse (ei peitä astiaa kameralta)
+	body.rotation = Vector3(0, HARJA_Y, 0)  # kahva oikealle ja taakse (ei peitä astiaa kameralta)
 	_brush.add_child(body)
 	Tiskipoyta.harja(body)
 	Tiskipoyta.kerros(_brush, LAYER)
@@ -355,6 +358,13 @@ func _update_brush() -> void:
 		return
 	var top: float = _dish.get_meta("top") if _dish != null else 0.0
 	var lift := 0.12 if _busy_t >= 0.0 else 0.0
+	if HARJAN_OTE.has(_cur()[0]):
+		var o: Array = HARJAN_OTE[_cur()[0]]
+		var kulma: float = o[0] - _last_dir * o[4] * _wobble
+		var kierto := Basis(Vector3.UP, o[1]) * Basis(Vector3(sin(HARJA_Y), 0, cos(HARJA_Y)), kulma)
+		var y: float = top + 0.0535 * sin(kulma) + 0.016 * cos(kulma) + o[5] + lift + absf(sin(_t * 3.0)) * 0.003  # kärjen harjakset pohjassa
+		_brush.transform = Transform3D(Basis(Vector3.RIGHT, 0.35), DISH_AT) * Transform3D(kierto, Vector3(o[2] + _last_dir * o[3] * _wobble, y, 0.0))
+		return
 	_brush.position = DISH_AT + Vector3(_last_dir * 0.05 * _wobble + 0.02, top + 0.018 + lift + absf(sin(_t * 3.0)) * 0.005, 0.0)
 	_brush.rotation = Vector3(0.35, 0.0, -_last_dir * 0.25 * _wobble)
 
