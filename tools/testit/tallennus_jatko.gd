@@ -16,7 +16,7 @@ const Mokki := preload("res://scripts/mokki.gd")
 const PAIKKA := 5  # tallennuspaikka, jolla lataus testataan (menu.gd slot_path)
 const VARMUUS := "user://tallennus_jatko_varmuus.bin"  # alkuperäiset tiedostot ajon ajan
 const TAPAUKSET := ["piha_jalan", "piha_mopo", "mokki_sisa", "valianimaatio", "retki", "vaala_jalan", "vaala_mopo", "siitari",
-	"kajaani_ulko", "kajaani_sisa", "taneli", "herays", "vanha", "paikka5", "kamppa_sisa", "kamppa_koti", "aamu", "kaisua_kone",
+	"kajaani_ulko", "kajaani_sisa", "taneli", "herays", "vanha", "paikka5", "kamppa_sisa", "kamppa_koti", "aamu", "aamu_kajaani", "kaisua_kone",
 	"taneli_taksi"]
 
 var main
@@ -168,6 +168,8 @@ func _valmistele(nimi: String) -> bool:
 			return await _valmistele_kamppa_koti()
 		"aamu":
 			return await _valmistele_aamu()
+		"aamu_kajaani":
+			return await _valmistele_aamu(true)
 		"kaisua_kone":
 			return await _valmistele_kaisua_kone()
 		"taneli_taksi":
@@ -209,8 +211,8 @@ func _tarkista(nimi: String) -> void:
 			await _tarkista_kamppa_sisa()
 		"kamppa_koti":
 			await _tarkista_kamppa_koti()
-		"aamu":
-			await _tarkista_aamu()
+		"aamu", "aamu_kajaani":
+			await _tarkista_aamu(nimi)
 		"kaisua_kone":
 			await _tarkista_kaisua_kone()
 		"taneli_taksi":
@@ -1082,7 +1084,8 @@ func _tarkista_kamppa_koti() -> void:
 
 
 ## "Aloita päivä alusta": uusi päivä, aamun tallennus ensimmäisellä vapaalla hetkellä, muutoksia, ja päivä alkaa alusta.
-func _valmistele_aamu() -> bool:
+## kajaaniin: päivä jatkuu Kajaaniin mopon selkään, ja päivä aloitetaan alusta sieltä taukovalikon napista (V-243).
+func _valmistele_aamu(kajaaniin := false) -> bool:
 	var ko = main.rikos_osa("kamppa")
 	if main.state == "in_kamppa":
 		main._on_kamppa_exited()
@@ -1112,18 +1115,39 @@ func _valmistele_aamu() -> bool:
 	main._place_on_foot(main.walker_out.global_position + Vector3(4.0, 0.3, 0.0))
 	await _fysiikka(10)
 	await _frames(2)
+	if kajaaniin:
+		main._ensure_kajaani()
+		main.kajaani.ensure_built()
+		main._enter_kajaani()
+		await _frames(20)
+		main.kajaani._mopo_on()
+		await _frames(10)
+		_ok(main.state == "in_kajaani" and main.kajaani.riding and main.esc_valikko_ok(), "aamu_kajaani: Kajaanissa mopon selässä, Esc sallittu")
 	main._jatko_kirjaa()
 	main._save_game()
 	main._tallenna_vapaana = false  # "Aloita päivä alusta" kirjoittaa tiedoston (valikosta, jolloin pelaaja ei ole vapaa)
 	_sotke_kamera()
 	tj.jatka = true
 	tj.vaiheittain = false
+	if kajaaniin:
+		main.menu.open_pause()
+		await _frames(3)
+		var nappi: Button = null
+		for b: Node in main.menu.find_children("*", "Button", true, false):
+			if (b as Button).text == "Aloita päivä alusta" and (b as Button).is_visible_in_tree():
+				nappi = b
+		_ok(nappi != null, "aamu_kajaani: taukovalikossa on nappi Aloita päivä alusta")
+		if nappi == null:
+			main.menu.close()
+			return false
+		nappi.pressed.emit()
+		return true
 	main.aloita_paiva_alusta()
 	return true
 
 
-func _tarkista_aamu() -> void:
-	var nimi := "aamu"
+func _tarkista_aamu(nimi := "aamu") -> void:
+	_ok(main.state != "in_kajaani" and main._at_mokki(), "%s: aamu alkaa mökiltä (tila %s)" % [nimi, main.state])
 	_ok(main.day == int(tj.odotus.paiva) and main.beers == int(tj.odotus.kaljat), "%s: sama päivä, aamun kaljat (%d)" % [nimi, main.beers])
 	_ok(not main._aamu_kuva.is_empty(), "%s: aamun tallennus säilyy" % nimi)
 	await _tarkista_yhteiset(nimi)

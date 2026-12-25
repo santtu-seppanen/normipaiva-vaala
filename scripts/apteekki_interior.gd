@@ -5,6 +5,7 @@ extends Node3D
 ## Paikallinen +X = ulko-ovi, -Z = tiski ja hyllyt takaseinällä, +Z = tien puoli (kamera).
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const K := preload("res://scripts/kalusteet.gd")
@@ -158,13 +159,13 @@ func _build_room() -> void:
 		k.position = Vector3(-HALF.x + 0.1, 0.95, 1.45 + x)
 		add_child(k)
 	# APTEEKKI-kyltti ja valaistu vihreä risti takaseinällä hyllyjen yläpuolella.
-	var sign_p := B.sign_plate(self, "APTEEKKI", GREEN, Color.WHITE, 0.42, 62, Color(0.9, 0.95, 0.9), "Helvetica Neue")
+	var sign_p := B.sign_plate(self, "APTEEKKI", GREEN, Color.WHITE, 0.42, 62, Color(0.9, 0.95, 0.9), "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 0.7})
 	sign_p.position = Vector3(-0.5, 2.68, -HALF.y + 0.03)
 	for arm: Vector3 in [Vector3(0.5, 0.17, 0.07), Vector3(0.17, 0.5, 0.07)]:
 		S.laatikko(self, arm + Vector3(0.03, 0.03, -0.01), Vector3(-2.5, 2.62, -HALF.y + 0.03), K.emali(Color(0.9, 0.92, 0.9)))
 		S.laatikko(self, arm, Vector3(-2.5, 2.62, -HALF.y + 0.036), K.hehku(Color(0.05, 0.62, 0.3), 1.1))
-	var notice := B.sign_plate(self, "Kolmiolääkkeet ▲\nvain reseptillä", Color(0.97, 0.97, 0.95), Color(0.75, 0.08, 0.08), 0.17, 26,
-		Color(0.75, 0.08, 0.08), "Helvetica Neue")
+	var notice := B.sign_plate(self, "Kolmiolääkkeet ▲\nvain reseptillä", Color(0.97, 0.97, 0.95), Color(0.75, 0.08, 0.08), 0.17,
+			26, Color(0.75, 0.08, 0.08), "virallinen", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 	notice.position = Vector3(3.0, 2.68, -HALF.y + 0.03)
 	S.aseta(self, S.kello(0.18, S.kello_min(self)), Vector3(5.2, 2.3, -HALF.y))
 	S.aseta(self, S.numerotaulu("47"), Vector3(1.3, 2.66, -HALF.y))
@@ -205,7 +206,7 @@ func _build_counter() -> void:
 	e.lierio(0.004, 0.004, 0.13, Vector3(-0.2, kansi + 0.008, 0.22), Color(0.1, 0.2, 0.6), Vector3(90, 40, 0))
 	e.laatikko(Vector3(0.21, 0.002, 0.15), Vector3(-0.35, kansi + 0.001, 0.2), Color(0.97, 0.97, 0.94), Vector3(0, 7, 0))
 	e.valmis(t, "Tiskitavarat")
-	var ky := B.sign_plate(t, "RESEPTIT", GREEN, Color.WHITE, 0.14, 24, Color(0.9, 0.95, 0.9))
+	var ky := B.sign_plate(t, "RESEPTIT", GREEN, Color.WHITE, 0.14, 24, Color(0.9, 0.95, 0.9), "lihava", {"ruuvit": 0.0, "kuluma": 0.1})
 	ky.position = Vector3(0, 0.78, 0.435)
 	S.aseta(self, S.vuoronumerolaite(), Vector3(4.2, 0, -0.6), Vector3(0.6, 0, 1))
 	S.este(self, Vector3(0.3, 1.3, 0.3), Vector3(4.2, 0.65, -0.6))
@@ -253,7 +254,7 @@ func _build_shelves() -> void:
 	for y: float in it.get_meta("tasot"):
 		S.pakkausrivi(e2, -1.01, 1.01, y, 0.34, 0.26, rng, varit, [0, 1, 2, 3, 3], 3)
 	e2.valmis(it, "Itsehoito")
-	var ky := B.sign_plate(it, "ITSEHOITO", GREEN, Color.WHITE, 0.17, 28, Color(0.9, 0.95, 0.9))
+	var ky := B.sign_plate(it, "ITSEHOITO", GREEN, Color.WHITE, 0.17, 28, Color(0.9, 0.95, 0.9), "lihava", {"ruuvit": 0.0, "kuluma": 0.1})
 	ky.position = Vector3(0, 1.9, 0.03)
 	# Matala keskihylly: iho- ja hiustuotteet molemmin puolin.
 	for puoli: float in [1.0, -1.0]:
