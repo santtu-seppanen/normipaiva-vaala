@@ -652,6 +652,7 @@ var _item_menu: PanelContainer
 ## _talk_node = hahmo, jonka luota poistuminen katkaisee keskustelun (null: ei etäisyystarkistusta).
 var _talk_box: CanvasLayer
 var _talk_prompt: Control  # puhevihje ruudun alaosassa (talk_prompt.gd)
+var _etsin_paalla := false  # kameran etsin ruudulla: muu HUD piilossa (_etsin_hud)
 var _hint_bar: Control  # toimintovihjeet näppäinhattuina (hint_bar.gd); _hint on sen lähdeteksti, itse ei näy
 var _help_bar: Control  # näppäinohjerivi vasemmassa alakulmassa (hint_bar.gd, compact)
 var _talk_who := ""
@@ -21107,9 +21108,27 @@ func _fix_hint_keys() -> void:
 		_hint_shown = Settings.key_hint(_hint.text)
 		_hint.text = _hint_shown
 	if _hint_bar != null:
-		_hint_bar.set_text(_hint.text if _hint.visible and _hint.is_visible_in_tree() else "")
+		_hint_bar.set_text(_hint.text if _hint.visible and _hint.is_visible_in_tree() and not _etsin_paalla else "")
 	if _help_bar != null:
-		_help_bar.set_text(_help_text())
+		_help_bar.set_text(_help_text() if not _etsin_paalla else "")
+
+
+## Kuvausoton ajaksi (rikos/getaway.gd, temput.gd) etsimen alta pois muu HUD: jäljelle jäävät viestit ja puhe, ja reitillä
+## ajettaessa pienoiskartta (V-745). Näkyvyydet asetetaan joka ruutu tilan mukaan, joten piilotus on läpinäkyvyys.
+func _etsin_hud() -> void:
+	var gw: Object = rikos_osa("getaway")
+	var tp: Object = rikos_osa("temput")
+	var on: bool = gw != null and tp != null and (gw.kuvaamassa() or tp.kuvaamassa())
+	if not on and not _etsin_paalla:
+		return
+	_etsin_paalla = on
+	var jaa: Array = [_msg, _talk_box, _item_menu, _hint_bar, _help_bar]  # näppäinrivit tyhjennetään (_fix_hint_keys)
+	if on and not (gw.kartalle() + tp.kartalle()).is_empty():
+		jaa.append(_minimap)
+	for c in _hud.get_children():
+		if c is CanvasItem and c not in jaa:
+			(c as CanvasItem).modulate.a = 0.0 if on else 1.0
+	_minimap.modulate.a = 1.0 if not on or _minimap in jaa else 0.0
 
 
 func _setup_environment() -> void:
@@ -21573,7 +21592,7 @@ func _update_hud() -> void:
 	preload("res://scripts/bubble.gd").far_limit = 30.0 if _in_vaala and _minimap.vaala_on else 0.0
 	# Puhekuplat väistävät kelloa ja sen alla olevaa tilariviä (bubble.gd hud_rects, V-240).
 	var kupla_hud: Array[Rect2] = []
-	if _hud.visible and _clock_hud.visible:
+	if _hud.visible and _clock_hud.visible and not _etsin_paalla:
 		kupla_hud.append(Rect2(_clock_hud.position - Vector2(0, 6), ClockHud.SIZE + Vector2(0, 12)))
 		if _stats.visible and _stats.text != "":
 			kupla_hud.append(Rect2(_stats.position, _stats.size))
@@ -21598,6 +21617,7 @@ func _update_hud() -> void:
 		if is_instance_valid(mummot) and mummot.is_angry():
 			status.append("MUMMOT HEITTELEE KETTUKARKKEJA!")
 	_status.text = "\n".join(status)
+	_etsin_hud()
 
 	var nb: CharacterBody3D = interior.neighbor
 	_sus_box.visible = state == "in_shop" and nb != null
