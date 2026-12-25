@@ -2616,17 +2616,18 @@ func taxi_home(_home: Vector3, stats: String, done: Callable) -> void:
 const TRAIN_LINES := {
 	"kajaani": ["Konnari: \"Liput, olkaa hyvä. Kajaaniin? Kontiomäellä veturi vaihtaa päätä.\"",
 		"Paltamon kohdalla Oulujärvi välkkyy puiden takaa.", "Kontiomäki. Veturi irrotetaan ja kytketään toiseen päähän.",
-		"Paperitehtaan piiput näkyy jo. Kajaani!"],
+		"Paperitehtaan piiput siintää taivaanrannassa.", "Kajaanin asema."],
 	"vaala": ["Konnari: \"Vaalaan? Vaihto ei tarvita, mutta Kontiomäellä seistään hetki.\"",
 		"Kajaaninjoki jää taakse. Tehtaan savu nousee suoraan ylös.", "Kontiomäki. Veturi kiertää junan toiseen päähän.",
-		"Oulujärvi oikealla, sitten Vaalan asema."],
+		"Oulujärvi oikealla, sitten Vaala.", "Vaalan asema."],
 }
 
 
 ## Junamatka: dieseljuna (Dv12 ja siniset vaunut) järven rantaa, välissä kuva vaunun sisältä (sankari ja konnari).
-## kohde = "kajaani" tai "vaala".
-func train_ride(kohde: String, done: Callable, ready := Callable()) -> void:
-	await _matka().juna(kohde, TRAIN_LINES.get(kohde, TRAIN_LINES.kajaani), done, ready)
+## kohde = "kajaani" tai "vaala". nayta (valinn.): tuo kohdekartan näkyviin ja palauttaa sen, jolloin matka päättyy kuvaan oikealta
+## asemalta (matkakohtaus.gd _saapuminen).
+func train_ride(kohde: String, done: Callable, ready := Callable(), nayta := Callable()) -> void:
+	await _matka().juna(kohde, TRAIN_LINES.get(kohde, TRAIN_LINES.kajaani), done, ready, nayta)
 
 
 # --- Bussimatka Kajaanin ja Vaalan välillä (main.gd _bussi_*) ---------------------------------------------------
@@ -2634,16 +2635,16 @@ func train_ride(kohde: String, done: Callable, ready := Callable()) -> void:
 ## Matkan repliikit suunnan mukaan (vt 22 Oulujärven pohjoisrantaa: Paltamo, Kivesjärvi, Mieslahti).
 const BUS_LINES := {
 	"vaala": ["Kuski leimaa lipun ja nyökkää: \"Istu vaan.\"", "Paltamon kirkko vilahtaa. Oulujärvi välkkyy vasemmalla.",
-		"Mieslahden kohdalla tie mutkittelee rantaa pitkin.", "VAALA 5. Kuski hidastaa matkakeskuksen kohdalle."],
+		"Mieslahden kohdalla tie mutkittelee rantaa pitkin.", "VAALA 5. Kuski ottaa kaasua pois.", "Vaalan matkakeskus."],
 	"kajaani": ["Kuski repäisee lipun: \"Kajaaniin. Asema on päätepysäkki.\"", "Oulujärvi oikealla, laineet harmaina.",
-		"Paltamon jälkeen metsää ja peltoa, kuski kuuntelee Radio Kajaania.", "Paperitehtaan piiput näkyy jo. KAJAANI."],
+		"Paltamon jälkeen metsää ja peltoa, kuski kuuntelee Radio Kajaania.", "Paperitehtaan piiput siintää taivaanrannassa.", "Kajaanin linja-autoasema."],
 }
 
 
 ## Bussimatka: 90-luvun pikavuoroauto valtatiellä 22 järven ja metsän välissä, pelaaja ikkunapaikalla järven puolella.
 ## kohde = "vaala" tai "kajaani".
-func bus_ride(kohde: String, done: Callable, ready := Callable()) -> void:
-	await _matka().bussi(kohde, BUS_LINES.get(kohde, BUS_LINES.vaala), done, ready)
+func bus_ride(kohde: String, done: Callable, ready := Callable(), nayta := Callable()) -> void:
+	await _matka().bussi(kohde, BUS_LINES.get(kohde, BUS_LINES.vaala), done, ready, nayta)
 
 
 # --- Oma auto (#131, rikos/oma_auto.gd) ---------------------------------------------------------------------------

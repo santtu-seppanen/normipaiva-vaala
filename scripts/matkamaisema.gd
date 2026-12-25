@@ -7,7 +7,8 @@ extends Node3D
 ## matkaa on kuljettu s metriä (-Z eteen, kaista = sivusiirtymä oikealle). Kaikki paikat annetaan (sivu, z): sivu = matka keskiviivasta.
 ##
 ## Valinnat v: laji ("tie" | "rata"), jarvi (-1 vasemmalla, 1 oikealla, 0 ei järveä), pellot ([[sivun etumerkki, z0, z1]]),
-## pituus (m eteenpäin), ilta (katuvalot palavat), valot (katuvalot), kaupunki (tehtaan piiput ja talot edessä), kyltti ([teksti, z]),
+## pituus (m eteenpäin), ilta (katuvalot palavat), valot (katuvalot), piiput (Kajaanin paperitehdas pienenä taivaanrannassa),
+## kaupunki (kerrostaloja ja vesitorni edessä: taksimatka illalla), kyltti ([teksti, z]),
 ## lato (z tai null), siemen, aukot ([[sivun etumerkki, z0, z1]]: ei puita 30 metriin, kameran paikka tai reitti),
 ## ohiajo ([s, sivu]: ohiajokameran paikka, jonka edestä pientare raivataan), sora (soratie: ei maalauksia eikä reunapaaluja).
 
@@ -72,6 +73,8 @@ func _rakenna() -> void:
 		_kyltti(v.kyltti[0], float(v.kyltti[1]))
 	if v.get("valot", false):
 		_katuvalot(v.get("ilta", false))
+	if v.get("piiput", false):
+		_piiput()
 	if v.get("kaupunki", false):
 		_kaupunki(v.get("ilta", false))
 
@@ -666,7 +669,39 @@ func _katuvalot(palaa: bool) -> void:
 				n.add_child(l)
 
 
-## Kajaani edessä: paperitehtaan rakennukset ja piiput savuineen, kerrostaloja ja vesitorni. Illalla ikkunoissa valot.
+## Kajaanin paperitehdas taivaanrannassa vaarojen kahden harjanteen välissä: korkea betonipiippu, kaksi matalampaa ja voimalan
+## katto puiden yllä, väri lähes usvan sävyinen. Juna ja bussi eivät tule tehtaalle vaan kaupunkiin (matkakohtaus.gd saapuminen).
+func _piiput() -> void:
+	var z := -(pituus * 0.45 + 325.0 * (1.0 + pituus / 700.0))
+	var n := Node3D.new()
+	n.name = "Piiput"
+	n.position = Vector3(kaari(-pituus).x + (105.0 if rata else 190.0) * jarvi, 0, z)  # järven puolella, missä taivaanranta on auki
+	add_child(n)
+	# Usva peittäisi näin kaukaisen kokonaan: usva pois materiaalista ja sen väri sekoitetaan sävyyn (seuraa vuorokautta).
+	var env := get_world_3d().environment
+	var utu := env.fog_light_color.darkened(0.08) if env != null else Color(0.66, 0.72, 0.78)
+	var osa := func(mesh: Mesh, p: Vector3, vari: Color, u: float) -> void:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		var m := StandardMaterial3D.new()
+		m.albedo_color = (vari * (0.35 + 0.65 * utu.get_luminance())).lerp(utu, u)
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.disable_fog = true
+		mi.material_override = m
+		mi.position = p
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+	for p: Array in [[0.0, 52.0, 1.5], [-20.0, 39.0, 1.15], [-28.0, 36.0, 1.15]]:
+		var h: float = p[1]
+		osa.call(B.cyl(p[2], float(p[2]) * 1.6, h, 10), Vector3(p[0], h / 2.0, 0), Color(0.66, 0.62, 0.58), 0.4)
+		osa.call(B.cyl(float(p[2]) * 1.06, float(p[2]) * 1.08, 1.6, 10), Vector3(p[0], h - 1.2, 0), Color(0.5, 0.24, 0.2), 0.55)
+	osa.call(B.boxm(Vector3(16, 26, 8)), Vector3(-11, 13, 1), Color(0.3, 0.32, 0.36), 0.5)
+	var s := _savu(Vector3(0, 52.0, 0), 3.0, Color(0.95, 0.95, 0.96, 0.3))
+	((s.mesh as QuadMesh).material as StandardMaterial3D).disable_fog = true
+	n.add_child(s)
+
+
+## Kaupungin reuna edessä: kerrostaloja ja vesitorni. Illalla ikkunoissa valot.
 func _kaupunki(ilta: bool) -> void:
 	var z0 := -(pituus + 70.0)
 	var n := Node3D.new()
@@ -686,12 +721,6 @@ func _kaupunki(ilta: bool) -> void:
 				if ilta and _rng.randf() < 0.45:
 					continue
 				B.mesh(n, B.boxm(Vector3(1.5, 1.5, 0.1)), Vector3(float(t[0]) - w / 2.0 + 1.5 + kx * 3.0, 2.0 + ky * 3.2, d / 2.0 + 0.05), Color.WHITE).material_override = ikkuna
-	for p: Array in [[-30.0, 58.0], [-14.0, 46.0], [18.0, 52.0]]:  # piiput: punavalkoiset renkaat ja savu
-		var h: float = p[1]
-		B.mesh(n, B.cyl(1.3, 2.1, h, 14), Vector3(p[0], h / 2.0, -14), Color(0.68, 0.64, 0.6))
-		for k in 3:
-			B.mesh(n, B.cyl(1.42 + k * 0.03, 1.45 + k * 0.03, 2.2, 14), Vector3(p[0], h - 1.6 - k * 4.4, -14), Color(0.68, 0.18, 0.14))
-		n.add_child(_savu(Vector3(p[0], h, -14), 2.6, Color(0.92, 0.92, 0.94, 0.3)))
 	B.mesh(n, B.cyl(2.0, 2.6, 26.0, 14), Vector3(84.0, 13.0, -10), Color(0.8, 0.79, 0.75))  # vesitorni
 	B.mesh(n, B.cyl(8.0, 3.2, 7.0, 18), Vector3(84.0, 29.0, -10), Color(0.86, 0.85, 0.8))
 

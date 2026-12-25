@@ -121,6 +121,10 @@ static func _window(r: B.Batch, sm: B.Batch, xf: Transform3D, p: Vector3, nrm: V
 		_box(sm, xf, Vector3(0.06, h, 0.07), p + nrm * 0.045 + bs * Vector3(-w / 2.0 + w * i / cols, 0, 0), frame, bs)
 	for j in range(1, rows):
 		_box(sm, xf, Vector3(w, 0.05, 0.07), p + nrm * 0.045 + Vector3(0, -h / 2.0 + h * j / rows, 0), frame, bs)
+	_box(sm, xf, Vector3(w + 0.26, 0.03, 0.14), p + nrm * 0.075 + Vector3(0, -h / 2.0 - f, 0), Color(0.5, 0.51, 0.53), bs)  # vesipelti
+	if h > 0.75 and w > 0.5:  # verhot lasin reunoissa
+		for e: float in [-1.0, 1.0]:
+			_box(sm, xf, Vector3(w * 0.15, h - 0.03, 0.012), p + nrm * 0.061 + bs * Vector3(e * w * 0.415, 0, 0), Color(0.72, 0.7, 0.64), bs)
 
 
 ## Ovi: karmi, lehti ja porras. p = oviaukon alareunan keskikohta seinän pinnassa (y = kynnys).
@@ -130,6 +134,15 @@ static func _door(r: B.Batch, sm: B.Batch, xf: Transform3D, p: Vector3, nrm: Vec
 	_box(r, xf, Vector3(w + 0.24, h + 0.12, 0.05), p + nrm * 0.02 + Vector3(0, h / 2.0 + 0.06, 0), frame, bs)
 	_box(r, xf, Vector3(w, h, 0.07), p + nrm * 0.04 + Vector3(0, h / 2.0, 0), leaf, bs)
 	_box(sm, xf, Vector3(0.05, 0.05, 0.06), p + nrm * 0.1 + bs * Vector3(w / 2.0 - 0.12, h * 0.47, 0), Color(0.75, 0.7, 0.55), bs)  # kahva
+	# Lehden lasi, peilit ja potkulevy sekä valaisin oven vieressä (lähiosat).
+	if h > 1.9 and w < 1.5:
+		_box(sm, xf, Vector3(w * 0.5, h * 0.3, 0.02), p + nrm * 0.077 + Vector3(0, h * 0.76, 0), frame, bs)
+		_box(sm, xf, Vector3(w * 0.42, h * 0.27, 0.02), p + nrm * 0.082 + Vector3(0, h * 0.76, 0), GLASS, bs)
+		for j in 2:
+			_box(sm, xf, Vector3(w * 0.7, h * 0.2, 0.02), p + nrm * 0.077 + Vector3(0, h * (0.2 + 0.25 * j), 0), leaf.lightened(0.1), bs)
+		_box(sm, xf, Vector3(w * 0.94, 0.12, 0.02), p + nrm * 0.079 + Vector3(0, 0.08, 0), Color(0.6, 0.6, 0.6), bs)
+		_box(sm, xf, Vector3(0.12, 0.18, 0.12), p + nrm * 0.08 + bs * Vector3(w / 2.0 + 0.32, h * 0.88, 0), Color(1.0, 0.93, 0.76), bs)
+		_box(sm, xf, Vector3(0.15, 0.03, 0.15), p + nrm * 0.08 + bs * Vector3(w / 2.0 + 0.32, h * 0.88 + 0.1, 0), Color(0.15, 0.15, 0.16), bs)
 	if step_y > 0.05:
 		_box(r, xf, Vector3(w + 0.6, step_y + 0.2, 0.9), Vector3(p.x, (step_y - 0.2) / 2.0, p.z) + nrm * 0.45, STONE.lightened(0.1), bs)
 

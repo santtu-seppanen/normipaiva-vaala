@@ -795,7 +795,7 @@ mitataan hahmojen päälaen paikka ruudulla (`unproject_position`), eikä yksik�
 Kuvat sekunnin välein. Kohtauksen pöytäotos rajataan laskemalla (`cutscene.gd _farm_fit`, puhekuplalle varataan tila
 `_kupla_osuus`).
 
-`--scene=siirtymat` (`tools/testit/siirtymat.gd`, V-645, V-646, V-653): Siitariin ja ulos jalan, kun mopo on muualla, junan otsikko ja
+`--scene=siirtymat [--osa=helena]` (`tools/testit/siirtymat.gd`, V-645, V-646, V-653): Helena lähtee kävellen (lava, Siitari, asema), Siitariin ja ulos jalan, kun mopo on muualla, junan otsikko ja
 saapumisaika, päähine junassa, bussissa ja Kajaanissa sekä lavan ja Valjuksen kylttien kuvat.
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
 kevättyöt), luvun avautuminen luvun 1 jälkeen Santun vinkistä ja päiväkirjan rivit, isännän portti (ei esittelyä eikä koneisiin ennen
@@ -955,8 +955,13 @@ kohdekartta rakentuu taustalla, viimeinen kuva jatkuu, kunnes `ready` on tosi.
 
 Maisema on `scripts/matkamaisema.gd` (`Matkamaisema.luo(isa, paikka, valinnat)`): kaarteleva tie tai rata, metsä pelin puilla
 (`forest.gd`, `lahi_kerroin` pitää yksityiskohdat kauempana), piennar kukkineen, pellot, järvi saarineen, lato, sähkölinja, kyltti, katuvalot ja
-Kajaanin tehtaan piiput. Valinnat ovat tiedoston alussa. `aukot` jättää puut pois kameran reitiltä ja `ohiajo` raivaa pientareen
+Kajaanin paperitehtaan piiput pieninä taivaanrannassa (`piiput`). Valinnat ovat tiedoston alussa. `aukot` jättää puut pois kameran reitiltä ja `ohiajo` raivaa pientareen
 ohiajokameran edestä.
+
+Juna- ja bussimatkan viimeinen kuva on oikealla kartalla (`matkakohtaus.gd _saapuminen`): `main.gd _saapumiskartta` liittää kohdekartan
+mustassa ruudussa, ja juna jarruttaa aseman laituriin (`train.gd saavu`) tai bussi ajaa Kajaanin linja-autoaseman laituriin 1
+(`linja_autoliikenne.gd saavu`) tai Vaalan matkakeskuksen pysäkille. Ohitettu matka menee suoraan perille. Kuvat: `cutscenet
+--cut=juna_kajaani,juna_vaala,bussi_kajaani,bussi_vaala`.
 
 ### Uinti (Salminen)
 
@@ -1040,7 +1045,7 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   logiikka `main.gd _bussi_*`, `_enter_linja`, `_on_manta`; Vaalan pysäkki `vaala.gd _build_matkakeskus` (`bus_stop`,
   ovi `bussi`). Testi `--scene=linja_auto` (Vaalasta bussilla Kajaaniin, piha ja reitit kaduilla, grilli, halli,
   tiski, kioski, laituri 1 ja paluu; kuvat `_vaala_pysakki` … `_vaala_perilla`). Bussin malli lähikuvina ja istujien läpimenotarkistus:
-  `tools/testit/aja.sh tscn tools/testit/linja_auto_kuvat.tscn` (pihan bussien kori on yhdistetty yhdeksi meshiksi, joten
+  `tools/testit/aja.sh tscn tools/testit/linja_auto_kuvat.tscn` (myös matkustamo `sisalla_*`) (pihan bussien kori on yhdistetty yhdeksi meshiksi, joten
   tarkistus tehdään yhdistämättömästä bussista, `LinjaAuto.build(..., merge = false)`). Ohjelmistopiirrolla peli kulkee
   reaaliaikaa hitaammin, joten testi odottaa pelin ajassa ja nopeuttaa aikaa (`Engine.time_scale`) bussien odotuksissa.
   Mopo Kajaanissa: `kajaani.gd` luo oman `mopo.gd`-instanssin (`mopo.vaala = kajaani`: `drive_code`, `drivable` ja `h`
@@ -2031,6 +2036,8 @@ tekoäly syö koko pitsan ajassa, voitto (ei maksua, uusi ennätys taululle), to
 luovutus seuraavana päivänä maksaa pitsan. Rajaus lasketaan (`pitsa_game.gd _frame_cam`: pitsa y 64 %, pelaajan pää ja
 kokin rinta ruudussa). Kuvat `_pitsa_taulu`, `_alku`, `_haaste`, `_yska`, `_lahikuva`, `_puolivali`, `_loppu`, `_taulu_uusi`.
 
+`tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=<id,id>] [--osa=1/2] [--lahi] [--ovi]`: Vaalan keskustan yksinkertaiset
+talot kadulta ja takaa, Siitarin pääovi neljästä suunnasta, `--lahi` myös talon ovi läheltä ja S-marketin julkisivu.
 `tools/testit/aja.sh tscn tools/testit/vaala_katot.tscn [--kartta=neittava]`: Vaalan keskustan katot neljästä suunnasta ja kaksi esimerkkiä
 jokaisesta laserin kattotyypistä läheltä (KATOT-rivit: räystäs ja harja metreinä).
 `--kartta=neittava` kuvaa Neittävän kylän. Testi laskee puut, joiden runko on talon pohjan sisällä: yksikin on vika

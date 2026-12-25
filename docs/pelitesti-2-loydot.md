@@ -2,7 +2,8 @@
 
 Pelattu mainista 8866f2ab ja lopuksi 2389003f oikeilla näppäimillä, sivuhommat rinnakkaisissa peleissä. Löydökset on
 viety vikalistaan (`avoimet-viat.md`, V-686–V-698 ja V-740–V-764): siellä suluissa oleva N-numero viittaa tämän
-tiedoston kohtaan. Kuvaviitteet (esim. e/0088) ovat testikoneen väliaikaiskansiossa, eivät gitissä.
+tiedoston kohtaan. Pelitestin aikana mainissa korjattiin N51 (talkooruoka pirtissä), N97 (junalipun otsikko) ja N52:n
+baarin ovi. Kuvaviitteet (esim. e/0088) ovat testikoneen väliaikaiskansiossa, eivät gitissä.
 
 Pelaamatta jätettiin tarkoituksella: Rasvanappi, Titty Twister ja amatöörilava, helikopterikisa, kuristuspeli, Pentin
 BangBus, Kolmiomittauksen ilta (lettukisa, klonkku, disko, tuppi ja löylyt), linnan yöllinen maalaus sekä
