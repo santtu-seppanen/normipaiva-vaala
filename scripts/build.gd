@@ -688,6 +688,7 @@ static func merge_static(root: Node3D, cell: float) -> Array:
 		out.material_override = vcol_srgb_mat()
 		out.cast_shadow = key.z
 		out.set_meta("draped", true)
+		out.set_meta("yhdistetty", true)  # huonekaluja ja seiniä, ei maaston laatta: läpimenotarkistus lukee tämän (asento.gd)
 		root.add_child(out)
 	for mi in merged:
 		mi.queue_free()

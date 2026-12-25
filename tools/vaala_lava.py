@@ -31,7 +31,7 @@ PUUT = os.path.join(ROOT, "assets", "vaala", "yksi", "puut.bin")
 
 LAT0, LON0 = 64.5054523, 26.6672225  # Kaisuantie 62 (vaala_reitti.py)
 M_PER_DEG = 111320.0
-LAVA = (64.550921, 26.822649)
+LAVA = (64.55047, 26.82250)  # ortokuva 2010 ja kartta 1996 (V-104); pelin data: vaala_lavan_paikka.py
 LAVA_SIZE = (28.0, 36.0)  # n. 1 000 m² (todellinen n. 1 500 m²), pitkä sivu z-suunnassa (vaala.gd _build_lava)
 SHORE_GAP = (3.0, 7.0)    # lava aivan rannassa: seinästä lähimpään veteen (m)
 ROAD_NAME = "Pahalahdentie"

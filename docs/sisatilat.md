@@ -73,7 +73,11 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 - **Varjot ilman aurinkoa.** Kattovalo on `DirectionalLight3D` suoraan alas, eikä katto heitä varjoa: kalusteiden alle tulee pehmeä varjo, mutta
   listat ja kyltit eivät piirrä seiniin viiruja. OpenGL lisää varjostavan valon sRGB-arvoina, joten voimakkuus valitaan piirtotavan mukaan.
 - **Tiskin takana seisovat.** `Idle`-asennon jalkaterät ovat 0,7 m erillään, joten sotilaskodin linjastossa on henkilökunnan puolella
-  sokkelisyvennys, ja linjaston runko on `S.yhdista`:n ulkopuolella, jotta läpimenotarkistus toimii.
+  sokkelisyvennys.
+- **Yhdistetty verkko läpimenotarkistuksessa.** `Asento.solids` antaa samalle kalusteelle saman tuloksen perusmuotoina ja `S.yhdista`:lla
+  yhdistettynä: verkko jaetaan yhtenäisiin osiin, ja piste on sisällä, kun siitä mennään pinnasta ulos vähintään viidessä kuudesta
+  suunnasta. Syvyys on lyhin matka ulos. Ontto kappale (teltta, huoneen kuori) ei ole läpimeno. Kalusteita ei tarvitse enää
+  pitää erillään tarkistuksen takia. Yksikkötesti: `aja.sh --headless tscn tools/testit/asento_verkko.tscn`.
 - **`S.ovi`:n vuorilauta.** Karmin ja vuorilaudan välinen sentin porras piirtyy parin metrin päästä katkoviivana oven yläreunaan; olohuoneen
   omassa ovessa vuorilauta ulottuu aukon reunaan asti (`olohuone.gd`).
 - **Aurinko ja pelialue.** Kun minipelin huoneeseen avataan oikeita ikkuna-aukkoja, aurinko piirtää lattiaan valolaikkuja. Jos ne osuvat
