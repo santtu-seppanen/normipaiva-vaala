@@ -1958,7 +1958,9 @@ varoitus ja lähtö, kirje, lupaus ja tallennus. Kuvat `_siitari`, `_lahella`, `
 (`tools/testit/sade.gd`): sade ei tule katon alle.
 
 `--scene=puhekamera` (`tools/testit/puhekamera.gd`): keskustelun kuvakulma ulkona ja viestien odotus puheikkunan yli.
-`--osa=muut` kuvaa Kaisuan isännän, Eilan ja airuen, `--osa=helena` Helenan laiturilla.
+`--osa=muut` kuvaa Kaisuan isännän, Eilan ja airuen, `--osa=helena` Helenan laiturilla. `--osa=kasvot` puhuttelee selän takaa
+(Santtu, Kaisuan isäntä, laavun Joni ja Esa) ja `--osa=ratsia` mopon selästä: puhujan kasvot ovat kameraan päin.
+`--osa=sisalla`: Pitkän Tanelin visa ja tiski, Siitari, apteekki ja kirjasto (kamera viistosti ylhäältä, päät laatikon yllä).
 
 `--scene=hud_rivit` (`tools/testit/hud_rivit.gd`): ruudun rivit eivät mene toistensa alle (paalaimen tilarivi ja mittarit, pitkä
 vihje ja minikartta, "PURTU" ja viesti, kellon päivä, PA-peli).
