@@ -1417,6 +1417,8 @@ func _field_status(lp: Vector3) -> String:
 		return ""
 	var pe := _pelto(fi)
 	var job := _next_job(pe)
+	if tila.book(fi).has("vanhat"):
+		return "%s (%.2f ha): paaleja latoon %d" % [pe.field_name(), pe.area / 10000.0, _paaleja_ulkona(fi)]
 	if job.is_empty():
 		return "%s (%.2f ha)" % [pe.field_name(), pe.area / 10000.0]
 	return "%s (%.2f ha): %s %d %%" % [pe.field_name(), pe.area / 10000.0, job.name, roundi(job.progress * 100.0)]
@@ -1496,6 +1498,7 @@ func _bale_to_lato() -> void:
 		return
 	var slot := tila.bales_in_lato()
 	tila.bales[i].lato = true
+	tila.bales[i].erase("tilaus")
 	var xf := _stack_xf(slot)
 	var tw := create_tween()
 	tw.tween_property(n, "transform", xf, 0.7)
@@ -1839,6 +1842,7 @@ func _bale_from_lato() -> void:
 	if last < 0:
 		return
 	tila.bales[last].lato = false
+	tila.bales[last].tilaus = true
 	traktori.take_bale(bale_nodes[last])
 
 
@@ -2152,6 +2156,16 @@ func _check_jobs() -> void:
 		if reset:
 			tila.new_cycle(pe.index)
 			continue
+		# Edellisen kierroksen paalit yhä pellolla: nurmi alkaa kasvaa heti seuraavana aamuna, joten uusi kierros alkoi
+		# ennen latoon vientiä. Lato-työ kuittautuu silti, kun viimeinen on viety (V-692).
+		var ulkona := _paaleja_ulkona(pe.index)
+		if ulkona > 0 and int(bk.get("baled", 0)) == 0:
+			bk["vanhat"] = true
+		elif ulkona == 0 and bk.has("vanhat"):
+			bk.erase("vanhat")
+			_job_done(pe, "latoon", bk)
+			tila.unset_paid(pe.index, "latoon")  # kuittaus kuului edelliseen kierrokseen
+			continue
 		for j in jobs:
 			var id: String = j[0]
 			var todo: Array = j[1]
@@ -2160,11 +2174,7 @@ func _check_jobs() -> void:
 			var done := false
 			match id:
 				"latoon":
-					var out := 0
-					for b in tila.bales:
-						if int(b.field) == pe.index and not b.lato:
-							out += 1
-					done = int(bk.get("baled", 0)) > 0 and out == 0
+					done = int(bk.get("baled", 0)) > 0 and ulkona == 0
 				"kuivuri":
 					done = float(bk.get("harvested", 0.0)) > 0.0 and puimuri.tank <= 0.0 and tila.trailer <= 0.0
 				"kivet":
@@ -2175,6 +2185,13 @@ func _check_jobs() -> void:
 					done = _progress(pe, id, todo) >= 1.0 - DONE and bk.has(id)
 			if done:
 				_job_done(pe, id, bk)
+
+
+## Pellon paalit, jotka odottavat latoon vientiä (myös kuormaajan piikissä). Raijalle myyty tai tilausta varten ladosta
+## otettu paali ei odota (V-692).
+func _paaleja_ulkona(fi: int) -> int:
+	return tila.bales.filter(func(b: Dictionary) -> bool:
+		return int(b.field) == fi and not b.lato and not b.get("sold", false) and not b.get("tilaus", false)).size()
 
 
 func _job_done(pe: Pelto, id: String, bk: Dictionary) -> void:
@@ -2518,7 +2535,9 @@ func talk_choose(id: String) -> String:
 	for p in pellot:
 		var pe: Pelto = p
 		var job := _next_job(pe)
-		if not job.is_empty():
+		if tila.book(pe.index).has("vanhat"):
+			parts.append("%s: paalit latoon" % pe.field_name())
+		elif not job.is_empty():
 			parts.append("%s: %s" % [pe.field_name(), job.name])
 	return "Hommia riittää: " + (", ".join(parts) + "." if not parts.is_empty() else "kaikki tehty, istu ja juo kahvia!")
 
