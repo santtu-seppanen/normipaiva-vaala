@@ -128,7 +128,10 @@ func open_main() -> void:
 		_button("Lataa peli", func() -> void: _slots("load", "sub_main"))
 	_button("Asetukset", func() -> void: _settings("sub_main"))
 	_button("Tekijät", func() -> void: _credits("sub_main"))
-	_button("Lopeta", game.lopeta_peli)
+	# Selaimessa peliä ei voi sulkea: "Lopeta" pysäytti moottorin, ja sivulle jäi valikon kuva, joka ei vastaa mihinkään.
+	# Se oli lisäksi samassa kohdassa kuin alavalikon "Takaisin", joten kaksoisklikkaus osui siihen.
+	if not OS.has_feature("web"):
+		_button("Lopeta", game.lopeta_peli)
 	if lataa and not odottaa_valintaa:
 		_box.add_child(_label("Maailma latautuu taustalla…", 16, Color(0.75, 0.75, 0.75)))
 
@@ -203,7 +206,8 @@ func open_pause(saved := false) -> void:
 		if game.ladattu:
 			game._save_game()  # päävalikon "Jatka peliä" jatkaa tästä
 		get_tree().reload_current_scene())
-	_button("Lopeta peli", game.lopeta_peli)
+	if not OS.has_feature("web"):
+		_button("Lopeta peli", game.lopeta_peli)
 
 
 func close() -> void:

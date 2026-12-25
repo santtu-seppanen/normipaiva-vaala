@@ -523,12 +523,10 @@ func _build_room() -> void:
 	S.pinta(self, Vector3(0.012, 1.17, ROOM_D - 0.012), Vector3(hw - 0.006, 0.655, 0.006), levy)
 	S.puu(self, Vector3(ROOM_W, 0.036, 0.022), Vector3(0, 1.258, -hd + 0.011), pyokki)
 	S.puu(self, Vector3(0.022, 0.036, ROOM_D - 0.022), Vector3(hw - 0.011, 1.258, 0.011), pyokki)
-	# Yläosassa akustiikkapaneelit: takaseinällä kangas ja rimat, oikealla kiilavaahtomuovi (hyllyn yläpuolella).
+	# Yläosassa akustiikkapaneelit: takaseinällä kangas ja rimat nurkissa. Kaiuttimet, kello ja oikean seinän kiilavaahto
+	# sijoitetaan alempana kylttien mittojen mukaan (kyltit ovat ennallaan, muut osat väistävät niitä).
 	for sx: float in [-1.0, 1.0]:
-		S.aseta(self, R.rimapaneeli(Vector2(1.0, 0.9)), Vector3(sx * 1.8, 1.9, -hd))
-		S.aseta(self, R.tarkkailukaiutin(), Vector3(sx * 1.02 + (0.03 if sx > 0.0 else 0.0), 2.2, -hd))
-	for z: float in [-1.45, -0.55, 0.35]:
-		S.aseta(self, R.vaahtopaneeli(Vector2(0.78, 0.78)), Vector3(hw, 2.05, z), Vector3(-1, 0, 0))
+		S.aseta(self, R.rimapaneeli(Vector2(1.0, 0.9)), Vector3(sx * 1.95, 1.9, -hd))
 	# Ikkuna torille: karmi, lasit, kaihtimet ja ikkunalauta; lasin takana Raatihuoneentori. Pelin maailmassa aurinko ei saa
 	# paistaa aukoista sisään: ikkunan ja oven ulkopuolella on näkymätön varjolevy.
 	S.aseta(self, R.nauhaikkuna(iz1 - iz0, 1.2, 4, [0.5, 0.0, 0.0, 0.32]), Vector3(-hw, 1.0, (iz0 + iz1) / 2.0), Vector3(1, 0, 0))
@@ -586,14 +584,12 @@ func _build_room() -> void:
 	_hour_hand = _hand(clock, 0.1, 0.016, Color(0.1, 0.1, 0.1), 0.035)
 	_min_hand = _hand(clock, 0.15, 0.011, Color(0.1, 0.1, 0.1), 0.041)
 	_sec_hand = _hand(clock, 0.17, 0.005, Color(0.85, 0.1, 0.08), 0.047)
-	# ON AIR -kyltit ovat ennallaan, mutta puolet pienempinä (alkuperäinen levy oli 1,5 m leveä) ja valokotelon päällä.
+	# ON AIR -kyltit ovat ennallaan (kyltteihin ei kosketa tässä työssä, ks. avoimet viat V-773).
 	_onair_off = B.sign_plate(self, "ON AIR", Color(0.25, 0.08, 0.08), Color(0.45, 0.25, 0.25), 0.2, 70, Color(0.15, 0.15, 0.16))
 	_onair_off.position = Vector3(0.35, 2.1, -hd + 0.03)
-	_onair_off.scale = Vector3(0.5, 0.5, 1.0)
 	_onair_off.set_meta("liikkuu", true)
 	_onair_on = B.sign_plate(self, "ON AIR", Color(0.95, 0.08, 0.06), Color(1.0, 0.95, 0.9), 0.2, 70, Color(0.15, 0.15, 0.16))
 	_onair_on.position = _onair_off.position + Vector3(0, 0, 0.005)
-	_onair_on.scale = _onair_off.scale
 	_onair_on.visible = false
 	_onair_on.set_meta("liikkuu", true)
 	var glow := OmniLight3D.new()
@@ -602,19 +598,28 @@ func _build_room() -> void:
 	glow.light_energy = 1.2
 	glow.position = Vector3(0, 0, 0.3)
 	_onair_on.add_child(glow)
-	var kotelo := Vector3(float(_onair_off.get_meta("width")) * 0.5 + 0.05, float(_onair_off.get_meta("height")) * 0.5 + 0.05, 0.02)
-	S.laatikko(self, kotelo, Vector3(0.35, 2.1, -hd + 0.01), R.muovi(Color(0.1, 0.1, 0.11), 0.5))
-	# Oikealla seinällä pomon lappu ja aseman juliste. Kyltit ovat ennallaan, mutta pienennettyinä seinälle mahtuviksi (juliste
-	# oli 2,4 m leveä ja ulottui etuseinän läpi). Syvyyttä ei pienennetä: kerrosten väli pysyy 5 mm:ssä.
+	# Kello ja tarkkailukaiuttimet levyn molemmin puolin: paikat levyn leveydestä (kello r 0,22, kaiutin 0,24 leveä, välit 8 cm).
+	var oa_puoli := float(_onair_off.get_meta("width")) * 0.5
+	clock.position.x = _onair_off.position.x - oa_puoli - 0.08 - 0.22
+	S.aseta(self, R.tarkkailukaiutin(), Vector3(clock.position.x - 0.22 - 0.08 - 0.12, 2.2, -hd))
+	S.aseta(self, R.tarkkailukaiutin(), Vector3(_onair_off.position.x + oa_puoli + 0.08 + 0.12, 2.2, -hd))
+	# Oikealla seinällä pomon lappu ja aseman juliste: ennallaan (juliste on 2,5 m leveä ja ulottuu etuseinän läpi, V-773).
 	var note := B.sign_plate(self, "KOTIMAISTA\nSOITETAAN!\n-Pomo", Color(1.0, 0.95, 0.55), Color(0.15, 0.12, 0.3), 0.12, 34, Color(0.95, 0.9, 0.5))
-	note.position = Vector3(hw - 0.02, 1.5, 1.25)
+	note.position = Vector3(hw - 0.02, 1.45, 1.05)
 	note.rotation.y = -PI / 2.0
 	note.rotation.z = deg_to_rad(4.0)
-	note.scale = Vector3(0.42, 0.42, 1.0)
+	note.set_meta("liikkuu", true)  # kyltit jäävät omiksi solmuikseen kuten ennen (ei S.yhdista-verkkoon)
 	var post := B.sign_plate(self, "RADIO KAJAUS\nKAINUUN ÄÄNI", Color(0.12, 0.3, 0.65), Color(1, 1, 1), 0.2, 60, Color(0.95, 0.85, 0.2))
-	post.position = Vector3(hw - 0.02, 2.02, 1.4)
+	post.position = Vector3(hw - 0.02, 1.9, 1.5)
 	post.rotation.y = -PI / 2.0
-	post.scale = Vector3(0.5, 0.5, 1.0)
+	post.set_meta("liikkuu", true)
+	# Kiilavaahtopaneelit takanurkan ja kylttien väliin: niin monta 0,78 m:n paneelia kuin vapaaseen seinään mahtuu.
+	var vapaa_z1 := minf(post.position.z - float(post.get_meta("width")) * 0.5, note.position.z - float(note.get_meta("width")) * 0.5) - 0.1
+	var vapaa_z0 := -hd + 0.12
+	var vaahtoja := int((vapaa_z1 - vapaa_z0) / 0.86)
+	for i in vaahtoja:
+		var vz := vapaa_z0 + (vapaa_z1 - vapaa_z0) * (float(i) + 0.5) / float(vaahtoja)
+		S.aseta(self, R.vaahtopaneeli(Vector2(0.78, 0.78)), Vector3(hw, 2.05, vz), Vector3(-1, 0, 0))
 	S.aseta(self, R.laiteteline(), Vector3(2.2, 0, -hd + 0.014))
 	S.aseta(self, S.lehtipino(4, 3), Vector3(2.2, 1.12, -hd + 0.3), Vector3(0.3, 0, 1))
 	# Etuseinä (selän takana): ovi, naulakko, katkaisija, ilmoitustaulu ja juliste, kahvipöytä ja vierastuoli.
@@ -720,10 +725,10 @@ func _build_shelf() -> void:
 	var yla := 0.1625 + 3 * 0.38  # kannen yläpinta
 	S.aseta(self, R.kasettirivi(0.5, 3), Vector3(sx - 0.2, yla, -0.6), Vector3(-1, 0, 0))
 	S.aseta(self, R.levynkansi("VAALAN HUMPPAVEIKOT", "Normipäivä", [Color(0.75, 0.3, 0.12), Color(0.95, 0.9, 0.7), Color(0.2, 0.3, 0.45)]),
-		Vector3(sx - 0.076, yla, 0.1), Vector3(-1, 0, 0))
+		Vector3(sx - 0.076, yla, -0.2), Vector3(-1, 0, 0))
 	S.aseta(self, R.levynkansi("KOSKEN KAIKU", "Iltasoitto", [Color(0.3, 0.2, 0.4), Color(0.85, 0.7, 0.5), Color(0.15, 0.35, 0.4)],
-		Color(0.95, 0.95, 0.9)), Vector3(sx - 0.076, yla, 0.46), Vector3(-1, 0, 0))
-	S.aseta(self, R.sinkkupino(9, 5), Vector3(sx - 0.2, yla, -0.2), Vector3(-1, 0, 0.15))
+		Color(0.95, 0.95, 0.9)), Vector3(sx - 0.076, yla, 0.13), Vector3(-1, 0, 0))
+	S.aseta(self, R.sinkkupino(9, 5), Vector3(sx - 0.2, yla, 0.5), Vector3(-1, 0, 0.15))
 
 
 func _build_dj() -> void:

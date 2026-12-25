@@ -207,6 +207,16 @@ func arrive_stopped(stop_t: float, dwell := 8.0) -> void:
 	_place()
 
 
+## Välianimaation saapumiskuva (matkakohtaus.gd): juna jarruttaa laiturille, pysähdykseen on matka metriä.
+func saavu(stop_t: float, matka: float, from_start := 0) -> void:
+	_start_at_station(stop_t, from_start)
+	_s = maxf(0.0, _stop_s - matka)
+	_speed = sqrt(2.0 * BRAKE * matka)
+	_phase = "in"
+	_honked = true
+	_place()
+
+
 func _start_at_station(stop_t: float, from_start: int) -> void:
 	_spawn(true, from_start)
 	var d := stop_t if _dir == 1 else _length - stop_t

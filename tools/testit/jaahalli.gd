@@ -91,6 +91,7 @@ func _kameran_tasaisuus(g: Node3D) -> void:
 	var suurin := 0.0
 	var edessa := 0
 	var ruutuja := 0
+	var valaisin := INF  # kameran pienin etäisyys kentän kattovalaisimeen (läpi tai aivan vierestä: vaalea pinta peittää kuvan)
 	for y0: float in [-10.0, -4.0, 0.0, 4.0, 10.0]:
 		for suunta: float in [1.0, -1.0]:
 			g._yaw = -PI / 2.0 * suunta  # ajosuunta +X tai -X
@@ -108,6 +109,9 @@ func _kameran_tasaisuus(g: Node3D) -> void:
 				ed_askel = y - ed
 				ed = y
 				ruutuja += 1
+				var lx := clampf(roundf(g._cam.position.x / 8.0), -3.0, 3.0) * 8.0
+				var lz := clampf(roundf(g._cam.position.z / 9.0), -1.0, 1.0) * 9.0
+				valaisin = minf(valaisin, g._cam.position.distance_to(Vector3(lx, Game.LAMPPU_Y, lz)))
 				var katse: Vector3 = g._cam.position - g._cam.basis.z * 30.0
 				if AABB(Vector3(-2.2, 7.2, -2.2), Vector3(4.4, 2.9, 4.4)).intersects_segment(g._cam.position, katse) != null:
 					edessa += 1
@@ -119,6 +123,7 @@ func _kameran_tasaisuus(g: Node3D) -> void:
 	g._cam.transform = talteen[4]
 	print("JH kamera: korkeus muuttuu enintään %.0f mm ruudussa, nykäys %.0f mm, taulu edessä %d / %d ruutua" % [suurin * 1000.0, nykays * 1000.0, edessa, ruutuja])
 	_ok(nykays < 0.03, "kamera liukuu tulostaulun ohi (nykäys %.0f mm, portaina 250 mm)" % (nykays * 1000.0))
+	_ok(valaisin > 0.6, "kamera pysyy kattovalaisimien alla (lähimmillään %.2f m)" % valaisin)
 	_ok(edessa < 30, "tulostaulu ei peitä kuvan keskustaa (%d / %d ruutua)" % [edessa, ruutuja])
 
 

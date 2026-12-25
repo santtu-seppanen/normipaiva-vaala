@@ -1,0 +1,97 @@
+extends "res://tools/testit/vaala_katot.gd"
+## Vaalan keskustan talot kadulta: yksi kuva talosta tien puolelta katsojan korkeudelta (yksinkertaisten talojen vertailu
+## esikuviin) sekä Siitarin ovi läheltä, vinosta ja sivulta.
+## Ajo: tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=225699565,534430531] [--osa=1/2] [--ovi]
+
+const TALOT := [225699565, 534430531, 534430539, 508285475, 225699573, 225699583, 508285454, 1555230428, 827456090, 827456093, 225699570,
+	225699575, 827456030, 827456029, 534430532, 827456028, 534430537, 827456081, 508285473, 827456008, 508285442, -101209, 827456101, -101648,
+	225699571, 827456018, -900101, 225699572, -900102]
+
+
+func _aja() -> void:
+	while _main.get("mokki") == null:
+		await get_tree().process_frame
+	for i in 30:
+		await get_tree().process_frame
+	_main.clock_min = 13 * 60
+	_main.set_process_unhandled_input(false)
+	_main._start_mopo(false)
+	for n in 5:
+		await get_tree().process_frame
+	_mt = _main.mopo_trip
+	_vl = _mt.vaala
+	RenderingServer.render_loop_enabled = false  # ruutu piirretään vain kuvia varten
+	get_viewport().disable_3d = true
+	await _mt.vaala_rakenna(func(_f: float) -> void: pass)
+	_mt.set_world("vaala")
+	_cam = Camera3D.new()
+	_cam.far = 3000.0
+	_cam.fov = 58.0
+	_main.add_child(_cam)
+	var ids: Array = TALOT
+	var osa := Vector2i(1, 1)
+	var ovi := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--talot="):
+			ids = Array(a.trim_prefix("--talot=").split(",")).map(func(s: String) -> int: return int(s))
+		elif a.begins_with("--osa="):
+			osa = Vector2i(int(a.trim_prefix("--osa=").get_slice("/", 0)), int(a.get_slice("/", 1)))
+		elif a == "--ovi":
+			ovi = true
+	if ovi or osa.x == 1:
+		var d: Vector3 = _vl.siitari_door
+		var o := Vector3(sin(_vl.siitari_yaw), 0, cos(_vl.siitari_yaw))
+		var s := o.cross(Vector3.UP)
+		await _kuva("siitari_ovi", d + o * 6.5 + Vector3(0, 1.6, 0), d + Vector3(0, 1.5, 0))
+		await _kuva("siitari_ovi_vino", d + o * 8.0 + s * 6.0 + Vector3(0, 1.7, 0), d + Vector3(0, 1.6, 0))
+		await _kuva("siitari_ovi_lahi", d + o * 2.8 - s * 1.2 + Vector3(0, 1.6, 0), d + Vector3(0, 1.2, 0))
+		await _kuva("siitari_yleis", d + o * 17.0 - s * 14.0 + Vector3(0, 3.0, 0), d + Vector3(0, 1.8, 0))
+	var k := 0
+	for id: int in ids:
+		k += 1
+		if ovi or k % osa.y != osa.x % osa.y:
+			continue
+		for b: Dictionary in _vl.data.buildings:
+			if int(b.id) == id:
+				await _talo(b)
+	get_tree().quit()
+
+
+func _talo(b: Dictionary) -> void:
+	var pts := PackedVector2Array()
+	for q: Array in b.pts:
+		pts.append(Vector2(q[0], q[1]))
+	var ob: Dictionary = _vl._obb(pts)
+	var c: Vector2 = ob.center
+	# Julkisivu: pitkä sivu lähimmän kadun puolella (kuten _face_road), kuvauspaikka vapaana muista taloista.
+	var n: Vector2 = ob.ay if (ob.size as Vector2).x >= (ob.size as Vector2).y else ob.ax
+	var l: float = maxf((ob.size as Vector2).x, (ob.size as Vector2).y)
+	var dd: float = minf((ob.size as Vector2).x, (ob.size as Vector2).y)
+	var ni: Array = _vl.nearest(Vector3(c.x, 0, c.y))
+	if ni[0] >= 0:
+		var rp: Vector3 = _vl.road_pos(ni[0])
+		if n.dot(Vector2(rp.x, rp.z) - c) < 0.0:
+			n = -n
+	if OS.get_cmdline_user_args().has("--lahi"):  # talon ovi läheltä (house_doors tai lähin _doors-ovi)
+		var paras := Transform3D()
+		var de := 1e9
+		for o: Transform3D in _vl._doors + _vl._shop_doors + _vl._doors_katos:
+			if Vector2(o.origin.x, o.origin.z).distance_to(c) < de:
+				de = Vector2(o.origin.x, o.origin.z).distance_to(c)
+				paras = o
+		for hd: Dictionary in _vl.house_doors:
+			if int(hd.get("id", 0)) == int(b.id):
+				paras = Transform3D(Basis(Vector3.UP, atan2(hd.out.x, hd.out.z)), hd.pos)
+				de = 0.0
+		if int(b.id) == 225699565:  # S-market läheltä: pääovi, kärrykatos ja lasinauha
+			var sm: Node3D = _vl.find_child("S-market", true, false)
+			await _kuva("smarket_vasen", sm.transform * Vector3(-3.0, 1.8, 13.0), sm.transform * Vector3(-12.0, 2.6, 0))
+			await _kuva("smarket_oikea", sm.transform * Vector3(4.0, 1.8, 14.0), sm.transform * Vector3(10.0, 2.4, 0))
+			await _kuva("smarket_edesta", sm.transform * Vector3(0.0, 2.2, 30.0), sm.transform * Vector3(0.0, 3.4, 0))
+		if de < l:
+			await _kuva("ovi_%d" % int(b.id), paras * Vector3(2.2, 1.7, 5.5), paras * Vector3(0.4, 1.4, 0))
+	for puoli: Array in [["", 1.0], ["_takaa", -1.0]]:
+		var m: Vector2 = n * float(puoli[1])
+		var et := dd / 2.0 + clampf(l * 0.75, 11.0, 34.0)
+		var p := c + m * et + m.orthogonal() * l * 0.3
+		await _kuva("talo_%d%s" % [int(b.id), puoli[0]], Vector3(p.x, _vl.h(p.x, p.y) + 2.6, p.y), Vector3(c.x, _vl.h(c.x, c.y) + 2.6, c.y))

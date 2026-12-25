@@ -32,6 +32,7 @@ const Seat := preload("res://scripts/seat.gd")
 const Contact := preload("res://scripts/contact.gd")
 const Elastic := preload("res://scripts/elastic.gd")
 const K := preload("res://scripts/kalusteet.gd")
+const S := preload("res://scripts/sisustus.gd")
 const Lahjat := preload("res://scripts/tupari_lahjat.gd")
 
 const VARIANTS := ["kiertotie", "gasthaus", "asema", "talo", "kerrostalo"]
@@ -327,6 +328,7 @@ func _rebuild_room() -> void:
 			_build_kiertotie()
 	walker.bounds = [_L["bounds"]]
 	_rebuild_furniture()
+	S.vain_lahelta(_room)
 
 
 func _rebuild_furniture() -> void:

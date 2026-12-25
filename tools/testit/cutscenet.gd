@@ -101,9 +101,21 @@ func run() -> void:
 	print("TESTI valmis, vikoja %d" % vikoja)
 
 
+## Matkan kohdekartta saapumiskuvaan (main.gd _saapumiskartta) kuten pelissä.
+func _nayta(n: String) -> Callable:
+	return func() -> Node3D:
+		main._ensure_kajaani()
+		return main._saapumiskartta(n.get_slice("_", 1))
+
+
 func _yksi(n: String) -> void:
 	var cs: Node = main.cutscene
 	var hide: Array = [main.walker_out]
+	if n in ["juna_vaala", "bussi_vaala"] and main.mopo_trip == null:  # Vaalan kartta saapumiskuvaan (pelissä aina olemassa)
+		main._start_mopo(false)
+		await _ruutuja(5)
+	if n in ["juna_vaala", "bussi_vaala"]:
+		await main.mopo_trip.vaala_rakenna(func(_t: String, _o: float) -> void: pass)
 	match n:
 		"taksi_taneliin":
 			await _aja(n, func() -> void: cs.taxi_to_taneli(_ei))
@@ -114,9 +126,9 @@ func _yksi(n: String) -> void:
 			main.mokki.ensure_built()
 			await _aja(n, func() -> void: cs.taxi_home(main._koti_spawn(), "Ilta Pitkässä Tanelissa. Taksi 280 mk.\nMielihyvä 60 · Maine 40", _ei), hide)
 		"juna_kajaani", "juna_vaala":
-			await _aja(n, func() -> void: cs.train_ride(n.trim_prefix("juna_"), _ei))
+			await _aja(n, func() -> void: cs.train_ride(n.trim_prefix("juna_"), _ei, Callable(), _nayta(n)))
 		"bussi_vaala", "bussi_kajaani":
-			await _aja(n, func() -> void: cs.bus_ride(n.trim_prefix("bussi_"), _ei))
+			await _aja(n, func() -> void: cs.bus_ride(n.trim_prefix("bussi_"), _ei, Callable(), _nayta(n)))
 		"auto_kajaani", "auto_vaala":
 			await _aja(n, func() -> void: cs.oma_auto_ajo(n.trim_prefix("auto_"), AUTO, _ei))
 		"mopo_vaala", "mopo_neittava":

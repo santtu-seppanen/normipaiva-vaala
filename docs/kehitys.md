@@ -691,9 +691,16 @@ hintariveillä ja 19 valinnalla: jokainen teksti ikkunan sisällä ja ikkuna ruu
 ämpäriin, astioiden rajat (ämpäri 8 l, kori 4 l), raa'at sienet eivät ole syöntivalikossa, paisto kesäkeittiön pannulla (kylmänä E
 lisää halon, kuumana E paistaa korin, kello +15 min), kauppa-auton Eilan osto (hinnat, 4 l:n päiväraja) ja mustikkapiirakka
 seuraavana päivänä (luottamus +2). Rivit `MARJA`. Tallennus palautetaan lopuksi.
+`--scene=valikko_peru` (`tools/testit/valikko_peru.gd`, logiikka): esinevalikon (`item_menu.gd`) peruutus Q:lla oikealla
+näppäinpainalluksella. Kumisaappaat mökissä (E matolla, Q, kävely) ja sitten jokainen valikkotila: tilat luetaan `main.gd`:n
+koodista (`_menu_mode = "..."`), joten uusi valikko tulee mukaan itsestään. Valikko kiinni, ohjaus takaisin, sisätila vapaa.
+Rivit `VP`.
 `--scene=nuotio` (`tools/testit/nuotio.gd`): pihan nuotio. Tyhjin käsin vihje eikä tulta, syli halkoja sytyttää (kantamus pois,
-paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Kuvat `_paiva`, `_lahi`,
-`_ilta`, `_sammunut`. Rivit `NU`.
+paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Mitataan myös
+kaivonrenkaan törmäys neljästä suunnasta ja sorakehän korkeus hiekkaan nähden. Kuvat `_paiva`, `_lahi`, `_ilta`, `_sammunut`,
+`_yla`, `_piha`. Rivit `NU`.
+`--scene=mokkitikka`: molemmat tikkapelit: vihje taulun luona (ei heittoviivalla), pisteytys, heitot ohjelmallisesti loppuun ja
+kuva tauluista. Rivit `TIKKA` ja `MTIKKA`.
 `--scene=tarina_paapeli` (`tools/testit/tarina_paapeli.gd`, #167, logiikka): näytös I uudesta pelistä mopon avaimiin. Ensikerrat
 ja liput asetetaan suoraan vaihe kerrallaan (kohtaukset testaavat `tarina_arki`, `kaisua_luku2`, `tynnyri_*`), ja jokaisen jälkeen
 tarkistetaan pääpolun avoin vaihe (`quests.active_step`), päiväkirjan luvut ja avainten ehto (`"luvut"`, vaikka luottamus olisi
@@ -795,7 +802,7 @@ mitataan hahmojen päälaen paikka ruudulla (`unproject_position`), eikä yksik�
 Kuvat sekunnin välein. Kohtauksen pöytäotos rajataan laskemalla (`cutscene.gd _farm_fit`, puhekuplalle varataan tila
 `_kupla_osuus`).
 
-`--scene=siirtymat` (`tools/testit/siirtymat.gd`, V-645, V-646, V-653): Siitariin ja ulos jalan, kun mopo on muualla, junan otsikko ja
+`--scene=siirtymat [--osa=helena]` (`tools/testit/siirtymat.gd`, V-645, V-646, V-653): Helena lähtee kävellen (lava, Siitari, asema), Siitariin ja ulos jalan, kun mopo on muualla, junan otsikko ja
 saapumisaika, päähine junassa, bussissa ja Kajaanissa sekä lavan ja Valjuksen kylttien kuvat.
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
 kevättyöt), luvun avautuminen luvun 1 jälkeen Santun vinkistä ja päiväkirjan rivit, isännän portti (ei esittelyä eikä koneisiin ennen
@@ -907,19 +914,60 @@ gitissä). Nopea tarkistus: `tools/testit/aja.sh scene traileri --tr=kuvat` (kuv
 `--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`. Koko kuva-ajo kestää tässä
 ympäristössä n. 1,7 h (`GODOT_AIKARAJA=7000`), yksi osa 10–25 min.
 
+### Jytinätraileri 2027
+
+`tools/traileri/jytina.sh [ulos.mp4] [raakakansio]` tekee toimintatrailerin (109 s, 1920x1080, tulos `traileri_2027.mp4`, ei gitissä)
+kahdessa vaiheessa:
+
+1. **Raakaotokset** Movie Makerilla projektin kloonista (`<raakakansio>/peli`), kolme ajoa rinnakkain, jokaisella oma HOME ja TMPDIR.
+   Omat otokset kuvaa `--scene=jytina --tr-osa=<pako|mopopako|saunapommi|pannu|autopommi|hylky|tarina_*>` (`tools/traileri/jytina.gd`,
+   perii `traileri.gd`:n): takaa-ajot ajavat pelin autoilla, mopolla ja poliisi-Saabilla tien näytteitä pitkin, ja räjähdykset
+   (`tools/traileri/rajahdys.gd`) on tehty **vain traileriin**, pelissä niitä ei ole. Muut ovat pelin testikohtauksia (turnajaiset,
+   ralli, autovarkaus, penkkarit, Keisarin kyyti, alkuvideo...). Olemassa olevaa otosta ei kuvata uudelleen: poista `<tunnus>.avi`.
+2. **Leikkaus** `tools/traileri/jytina.py` (n. 1 min): leikkauslista (`ot(...)`), jossa ajat tulevat biisien iskuista, tekstit ja tekstitys,
+   ja äänet (pelin musiikki, puheet ja tehosteet; vain räjähdysten jyrähdys, nousut ja humahdukset lasketaan). `--aani` tekee vain äänen uusiksi.
+
+Kloonin `override.cfg` ottaa V-Syncin pois: peitetty ikkuna odottaa muuten näyttöä, ja ajo on 2–5 kertaa hitaampi. Koko kuvaus kestää M4 Prolla
+noin 15 min. Leikkauslistan ruutunumerot osuvat vain samoilla kohtauksilla: kun testikohtaus muuttuu, katso sen ruudut uudelleen.
+
 ### Välianimaatioiden kuvat
 
 `tools/testit/aja.sh scene cutscenet` ajaa välianimaatiot peräkkäin oikeissa paikoissaan (`--cut=` nimet tai ryhmät
 `matkat`, `mokki`, `neittava`, `vaala`, `kajaani`). Kun ympäristömuuttuja `CUT_KUVAT` on kansio, jokaisesta välianimaatiosta tallentuu
 kuva `CUT_VALI` sekunnin välein (oletus 2,5; `tools/testit/cut_kuvaaja.gd`, kytketty `cutscene.gd _begin`:iin), myös muissa testeissä
-(`porukka`, `tuparit`, `yovahti`...). `tools/testit/cut_arkki.sh ulos.png kuvat...` kokoaa ne arkiksi. Saunomista ei kuvata.
+(`porukka`, `tuparit`, `yovahti`...). `tools/testit/cut_arkki.sh ulos.png kuvat...` kokoaa ne arkiksi. Saunomista ja Pentin kyytiä ei
+kuvata niillä.
+
+Saunat ja Pentin BangBus kuvataan omalla testillään: `AJO_KIINTEA_FPS=8 KUVAVALI=0.5 tools/testit/aja.sh --kiintea scene kohtauskuvat`
+(`tools/testit/kohtauskuvat.gd`). Kohtaukset ovat savusauna, sisäsauna, ensilöylyt, Helena Paapelin tynnyrisauna, tynnyrin kuljetus, Uiton sauna
+Santun ja Helenan kanssa, Pentin kyyti ja kiertue. `KOHTAUS=savusauna,pentti_ride` rajaa niitä. Kuva tallentuu `KUVAVALI` sekunnin välein
+kohtauksen omalla kellolla (`<kohtaus>_<sekunnit×10>.png`). Vaalan kohtaukset (Uitto, Pentin kyyti) ajetaan viimeisinä mopolla Vaalaan:
+Pentin kyyti kuvataan pelimaailman autosta Zabukin parkissa kuten pelissä. `--kiintea` pitää kohtauksen kellon, ajastimet ja tweenit
+tahdissa (ilman sitä kuvat hyppivät ajassa). `AJO_KIINTEA_FPS` harventaa tahtia: 8 kuvaa sekunnissa riittää kuvasarjaan ja nopeuttaa ajoa.
+Tilavuussumu (saunan höyry) tekee ajosta hitaan: koko savusauna n. 10 min.
 
 Puhekuplat pysyvät yläpalkin alla ja ruudun sivujen sisällä (`bubble.gd _palkin_alle`), eivätkä ne kasva kaukopolttovälillä, joten
 kohtauksen koodin ei tarvitse varoa pitkää repliikkiä lähikuvassa.
 
 Otsikko on ruudun keskellä, ellei kohtaus nosta sitä yläpalkin alle (`cutscene.gd _otsikko_nosta`; `_farm_title` nostaa aina). Nosta se,
-kun hahmot ovat kuvan keskellä. `_begin` palauttaa keskelle. Kohtauksen aikana valo ei seuraa kelloa: testissä kutsutaan `main._day_rhythm()`
-ennen aloitusta, ja `_iltavalo()` antaa matalan auringon värin (linnan ilta).
+kun hahmot ovat kuvan keskellä. Hahmon viereen sen saa `_otsikko_x`:llä (vaakasuora alku ja leveys); saunan aloituskuva laskee hahmon
+paikan ja panee otsikon tyhjälle puolelle. Laskettu rajaus: `_rajaa_kuva(p, kohde, vain_yla)` kääntää kameraa look_atin jälkeen niin, että
+piste osuu ruudulla haluttuun kohtaan (tai vain yläpalkin alle). Saunassa pää pysyy sillä kuvassa (V-647). `_begin` palauttaa keskelle. Kohtauksen aikana valo ei seuraa kelloa: testissä kutsutaan `main._day_rhythm()`
+ennen aloitusta, ja `_iltavalo()` antaa matalan auringon värin (linnan ilta). Aikaviiveen saa `_kello_valo(min)`:llä: se asettaa pelin
+kellon ja ajaa päivänkierron (aurinko, taivas, katuvalot) myös kohtauksen aikana (Pentin kyyti ja kiertue). Palauta kello lopussa.
+
+Saunan tunnelma (`cutscene.gd sauna_relax`): tilavuussumu (`Environment.volumetric_fog`, tiheys 0, ambient_inject 0) palautetaan
+`_end`:ssä. Huoneessa on matala usva (FogVolume-laatikko `usva`, kohinatekstuuri `NoiseTexture3D`, tiheys `SAUNA_USVA`) ja
+löylyn pilvi (FogVolume-ellipsoidi `pilvi`, `loylypilvi` kauhan heitossa): pilvi kasvaa ja nousee kivistä usvaan, usva
+paksunee ja laskeutuu pohjatasolle. Ikkunasta on keila (SpotLight, `light_volumetric_fog_energy`), ja kiukaan ja ikkunan
+valon sironta on rajattu, ettei kuva haalistu. Hiilistä lentää kipinöitä, kun asettelussa on `coals`. Hiki: `_hiki(hahmo,
+määrä)` laskee ihon `rough`-arvoa (`mpfb_skin.gdshader`) kohti 0,26 löylyjen myötä. Asettelu voi rajata efektejä:
+`"keila": false` ja `"usva": kerroin` (tynnyrisauna: ahtaassa huoneessa kamera on usvan sisällä). Kamera pitää oman ja
+vieraan pään yläpalkin alla (`paat_rajaus`, myös ovikuvassa tulijan pää). Keskustelussa (`_juttu`, `kuva`-kutsu) kamera
+zoomaa puhujan lähikuvaan kaksikkokuvan paikalta (`_sauna_puhekuva`, `SAUNA_LAHI_*`) ja palaa naurussa ja lopuksi kaksikkoon. Tynnyrisaunan saapumisessa
+(`tynnyri_saapuminen`) kamera zoomaa puhetta varten saapumiskuvan paikalta (`_zoomaa_kolmikko`: kapein fov, jolla
+kolmikko ja pisimmän repliikin kupla mahtuvat palkkien väliin), koska lähempää ei löydy paikkaa, jossa laavun männyt
+eivät ole edessä.
 
 ### Matkojen välianimaatiot
 
@@ -930,8 +978,13 @@ kohdekartta rakentuu taustalla, viimeinen kuva jatkuu, kunnes `ready` on tosi.
 
 Maisema on `scripts/matkamaisema.gd` (`Matkamaisema.luo(isa, paikka, valinnat)`): kaarteleva tie tai rata, metsä pelin puilla
 (`forest.gd`, `lahi_kerroin` pitää yksityiskohdat kauempana), piennar kukkineen, pellot, järvi saarineen, lato, sähkölinja, kyltti, katuvalot ja
-Kajaanin tehtaan piiput. Valinnat ovat tiedoston alussa. `aukot` jättää puut pois kameran reitiltä ja `ohiajo` raivaa pientareen
+Kajaanin paperitehtaan piiput pieninä taivaanrannassa (`piiput`). Valinnat ovat tiedoston alussa. `aukot` jättää puut pois kameran reitiltä ja `ohiajo` raivaa pientareen
 ohiajokameran edestä.
+
+Juna- ja bussimatkan viimeinen kuva on oikealla kartalla (`matkakohtaus.gd _saapuminen`): `main.gd _saapumiskartta` liittää kohdekartan
+mustassa ruudussa, ja juna jarruttaa aseman laituriin (`train.gd saavu`) tai bussi ajaa Kajaanin linja-autoaseman laituriin 1
+(`linja_autoliikenne.gd saavu`) tai Vaalan matkakeskuksen pysäkille. Ohitettu matka menee suoraan perille. Kuvat: `cutscenet
+--cut=juna_kajaani,juna_vaala,bussi_kajaani,bussi_vaala`.
 
 ### Uinti (Salminen)
 
@@ -1015,7 +1068,7 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   logiikka `main.gd _bussi_*`, `_enter_linja`, `_on_manta`; Vaalan pysäkki `vaala.gd _build_matkakeskus` (`bus_stop`,
   ovi `bussi`). Testi `--scene=linja_auto` (Vaalasta bussilla Kajaaniin, piha ja reitit kaduilla, grilli, halli,
   tiski, kioski, laituri 1 ja paluu; kuvat `_vaala_pysakki` … `_vaala_perilla`). Bussin malli lähikuvina ja istujien läpimenotarkistus:
-  `tools/testit/aja.sh tscn tools/testit/linja_auto_kuvat.tscn` (pihan bussien kori on yhdistetty yhdeksi meshiksi, joten
+  `tools/testit/aja.sh tscn tools/testit/linja_auto_kuvat.tscn` (myös matkustamo `sisalla_*`) (pihan bussien kori on yhdistetty yhdeksi meshiksi, joten
   tarkistus tehdään yhdistämättömästä bussista, `LinjaAuto.build(..., merge = false)`). Ohjelmistopiirrolla peli kulkee
   reaaliaikaa hitaammin, joten testi odottaa pelin ajassa ja nopeuttaa aikaa (`Engine.time_scale`) bussien odotuksissa.
   Mopo Kajaanissa: `kajaani.gd` luo oman `mopo.gd`-instanssin (`mopo.vaala = kajaani`: `drive_code`, `drivable` ja `h`
@@ -1264,6 +1317,15 @@ peli, Lataa peli) toteutuvat heti (`kun_valmis(cb, true)`), jolloin maailmaa ei 
 `-- --selaintapa` (esim. `ennakkovalikko.gd`-testissä). Samasta syystä selaimessa alkuvideo toistetaan vasta, kun peli on
 ladattu (latausruutu ensin, `main.gd video_lopuksi`): rakennus videon aikana pääsäikeessä tökki videota. Työpöydällä mitattuna
 (`KESTO=10 ... alkuvideo_tokkiminen.gd -- --selaintapa`) video alkoi 8,3 s:ssa, eikä yksikään ruutu videon aikana ylittänyt 50 ms.
+**Säikeet selaimessa:** säikeettömässä selainversiossa `Thread.start` palauttaa OK, mutta funktiota ei koskaan ajeta ja `is_alive` jää
+todeksi, joten säikeen odotus ei pääty (8.–25.12.2026 "Aloita peli" ja "Jatka peliä" jumittuivat selaimessa vaiheeseen "Pyörä…").
+Taustatyö tehdään siksi aina `taustarakennus.gd`:n kautta: `kaytossa()` on epätosi ilman säikeitä ja `--selaintapa`-ajossa, ja vaiheet
+ajetaan pääsäikeessä. `WorkerThreadPool` toimii selaimessa (tehtävä ajetaan heti pääsäikeessä).
+**Selaimen näppäimet ja sulkeminen:** Godot estää kaikkien näppäinten oletustoiminnon, joten vientiasetusten `html/head_include` päästää F5:n,
+Ctrl+R:n ja Cmd+R:n selaimelle. "Lopeta"-painiketta ei ole selaimessa (`menu.gd`): moottorin sulkeminen jättäisi sivulle elottoman kuvan.
+**Selainversion kokeilu paikallisesti:** Godot 4.7.2 ja `web_nothreads_release.zip` vientipohjiin, `godot --headless --path . --export-release Web
+<kansio>/index.html`, `python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
+alkuvideoon ja pihalle asti, Esc-valikko, F5 ja "Jatka peliä". Työpöydän `--selaintapa` ei korvaa tätä.
 **Valmiit välimuistit selainversiossa:** maastot, tiet ja ajoverkot lasketaan GDScriptillä ja tallennetaan levylle
 (`mesh_bundle.gd`, `user://cache`; hahmoverkot `character.gd`, `user://hahmot`). Selainversion julkaisu (`pages.yml`, vaihe
 "Valmiit välimuistit") ajaa pelin kerran xvfb:llä ja Mesan ohjelmistorenderöinnillä (`--headless` antaisi tyhjät meshit)
@@ -1460,7 +1522,7 @@ jälkikäsittelyskriptit on poistettu (`tools/vanhat/`).
   takaa sen suunnassa (1:1: etelään Vuolijoentietä).
 - **Sijainti maailmassa:** Vaalan kartta on paikallisesti x 6 600-9 000, z -6 800..-4 500, joten maailmassa (`VAALA_POS`)
   x n. 19 600-22 700. Hyppy karttojen välillä (`mopo_trip.sync_world`) tunnistaa kartan karttojen ruudukoista (ennen |x|, |z| < 6 000),
-  ja urheilutalon sisätila on siirretty pois Vaalan alueelta (`URHEILUTALO_INT_POS` x 24 000). Testikohtaukset, jotka kuvaavat
+  ja urheilutalon sisätila on siirretty pois Vaalan alueelta (`URHEILUTALO_INT_POS`). Testikohtaukset, jotka kuvaavat
   Vaalaa (sahanranta, satama, uittorinne, valentinvaala, vaalakierros), siirtävät mopon Vaalaan ja aktivoivat kartan.
 - **Tarkistuskuva datasta** ilman peliä: maankäyttö, tiet, talot ja kohteet kuvaksi (kehittäjän oma skripti; peli:
   `--scene=kaksikarttaa`).
@@ -2006,6 +2068,8 @@ tekoäly syö koko pitsan ajassa, voitto (ei maksua, uusi ennätys taululle), to
 luovutus seuraavana päivänä maksaa pitsan. Rajaus lasketaan (`pitsa_game.gd _frame_cam`: pitsa y 64 %, pelaajan pää ja
 kokin rinta ruudussa). Kuvat `_pitsa_taulu`, `_alku`, `_haaste`, `_yska`, `_lahikuva`, `_puolivali`, `_loppu`, `_taulu_uusi`.
 
+`tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=<id,id>] [--osa=1/2] [--lahi] [--ovi]`: Vaalan keskustan yksinkertaiset
+talot kadulta ja takaa, Siitarin pääovi neljästä suunnasta, `--lahi` myös talon ovi läheltä ja S-marketin julkisivu.
 `tools/testit/aja.sh tscn tools/testit/vaala_katot.tscn [--kartta=neittava]`: Vaalan keskustan katot neljästä suunnasta ja kaksi esimerkkiä
 jokaisesta laserin kattotyypistä läheltä (KATOT-rivit: räystäs ja harja metreinä).
 `--kartta=neittava` kuvaa Neittävän kylän. Testi laskee puut, joiden runko on talon pohjan sisällä: yksikin on vika
