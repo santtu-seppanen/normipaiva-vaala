@@ -293,6 +293,27 @@ eikä tuennasta, joten luukun yläsaranat, kääntösalpa ja tukikeppi ovat omaa
 - **Tehosteet maltilla:** nokea tuprahtaa räppänästä, kiilasta lentää muutama tikku, kova isku tärähtää hieman.
 - **Huutelu:** Santtu neuvoo räppänällä pihalta ja ovella terassilta (`RIVIT`), jos hän on paikalla.
 
+## Santun PA-laitteet (2026-12-25)
+
+Kytkentä on 3D-peli tuvassa ensimmäisestä persoonasta (`pa_game.gd`): mikseri ja Walkman ruokapöydällä, pääte lattialla
+kamalaatikossaan, kaiuttimet tolpissaan ja mikki jalassa. Laitteet ovat `keikkakamat.gd`:ssä ja johdot `pa_johto.gd`:ssä,
+ja samat laitteet näkyvät tuvassa myös pelin ulkopuolella. Esikuvat (haettu 2026-12-25; kuvia ei ole pelissä, eikä
+laitteissa ole oikeita merkkejä):
+[Soundcraft Spirit Folio (Sound On Sound 1993)](https://www.muzines.co.uk/articles/soundcraft-spirit-folio/5496),
+[sama mikseri, Music Technology 1993](https://www.muzines.co.uk/articles/small-but-perfectly-formed/10492),
+[Peavey CS 800S:n ohjekirja](https://www.manualslib.com/manual/259884/Peavey-800s.html?page=3),
+[Electro-Voice T52 -kaiutin](https://reverb.com/item/98160478-electro-voice-t52-90s-cloth) ja
+[Speakon-liitin](https://en.wikipedia.org/wiki/Speakon).
+
+- **Liittimet ovat oikeita:** XLR, jakki, minijakki, Speakon, laitevirta ja sukopistoke. Pistoke sopii vain omaan reikäänsä.
+- **Johdot** kulkevat reittiverkkoa pitkin (`SOLMUT`, `VALIT`): pöydän takareunan yli, lattiaa pitkin ja jalkojen ohi, eivät
+  kappaleiden läpi. Johto tulee pistokkeesta suoraan ulos, seuraa kättä viiveellä ja taipuu käden yli (`askel(delta, vaisto)`).
+- **Omat kädet:** jokaisella liittimellä ja kytkimellä on oma otteensa (`OTTEET`), joka on haettu testillä niin, että käsi
+  yltää eikä mikään sormi mene paneelin läpi (`pa_peli.gd --osa=mahtuu`). Vartalo nojaa kohteen mukaan.
+- **Ruudulla vain käyttöliittymä:** kohteen nimi ja rengas, vaihe, hermot, tasomittari ja näppäimet `hint_bar.gd`:llä.
+- **Huutelu:** Santtu istuu sohvalla ja neuvoo (`HUUDOT`), samoin muut lähellä olevat. Jos ketään ei ole, sama tieto tulee
+  laatikkoon (`KERRONTA`), ja hermojen tilalla ovat sulakkeet.
+
 ## Kädenväännön ote
 
 `bar_game.gd`, mallina oikeat kuvat ja säännöt (haettu 2026-12-23; kuvia ei ole pelissä):

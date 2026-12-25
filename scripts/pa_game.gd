@@ -1,97 +1,125 @@
-extends CanvasLayer
-## PA-laitteiden kytkentä Santun mökin tuvassa: laitteiden takapaneelit ruudulla, johdot kytketään hiirellä
-## (klikkaa liitintä ja sitten toista, tai vedä). Signaalitie: Santun Walkmanin (tunnari kasetilla) kuulokelähtö
-## mikserin CH2:een (linja),
-## MAIN L/R -> päätevahvistimen tulot A/B -> Speakon-lähdöt kaiuttimiin, ja virrat jatkojohdosta.
-## Virrat päälle oikeassa järjestyksessä: mikseri ensin, pääte viimeisenä (muuten kaiuttimet paukahtavat).
-## Lopuksi CH2 ja MASTER nostetaan niin, että taso pysyy vihreällä. Mikrofonin kanava auki = kierto (kiljunta).
-## Kolme mokaa ja Santtu ottaa homman pois käsistä. Musiikin taso välitetään level-signaalilla mökin kaiuttimille
-## (mokki_interior.gd), joten tunnusmusiikki alkaa soida tuvassa jo säätövaiheessa.
+extends "res://scripts/kota_minigame.gd"
+## PA-laitteiden kytkentä Santun mökin tuvassa (mokki_interior.gd) pelaajan silmin: samat keikkakamat, jotka tuvassa näkyvät muutenkin.
+## Signaalitie: Santun Walkmanin (tunnari kasetilla) kuulokelähtö mikserin kanavaan 2 (LINE), MAIN L/R päätteen tuloihin A/B,
+## Speakon-lähdöt kaiuttimiin ja virrat jatkojohdosta. Virrat päälle oikeassa järjestyksessä: mikseri ensin, pääte viimeisenä (muuten
+## kaiuttimet paukahtavat). Lopuksi kanavan 2 liuku ja MASTER nostetaan niin, että taso pysyy vihreällä. Mikrofonin kanava auki =
+## kierto (kiljunta). Kolme mokaa ja Santtu ottaa homman pois käsistä.
+## Kulku: neljä asemaa (ASEMAT: vasen kaiutin, pääte ja jatkojohto, mikseri, oikea kaiutin), joiden välillä siirrytään sivuttaisnäppäimillä tai
+## klikkaamalla kauempana olevaa laitetta. Liitin klikataan tähtäimellä: ensimmäinen pää kiinni, toinen jää käteen ja johto kulkee mukana
+## (pa_johto.gd). Kaiutin käännetään jalustalla ympäri, kun pelaaja tulee sen luo: liitin on takaseinässä.
+## Musiikin taso välitetään level-signaalilla kaiuttimille (mokki_interior.gd set_pa_level), joten tunnari alkaa soida jo säätövaiheessa.
+## Solmu on tuvan (tupa) lapsi origossa: pelin koordinaatit = tuvan koordinaatit. Johdot jäävät tupaan pelin jälkeen (tupa.pa_johdot).
 
+const Kamat := preload("res://scripts/keikkakamat.gd")
+const Johto := preload("res://scripts/pa_johto.gd")
+const Huutelu := preload("res://scripts/huutelu.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Looks := preload("res://scripts/looks.gd")
+const Pose := preload("res://scripts/pose.gd")
+const Ote := preload("res://scripts/ote.gd")
+const Mokki := preload("res://scripts/mokki.gd")
 
-signal finished(won: bool)
-signal level(v: float)  # 0 = hiljaa, 1 = täysillä (mökin kaiuttimien voimakkuus)
+signal level(v: float)  # 0 = hiljaa, 1 = täysillä (kaiuttimien voimakkuus)
+signal huuto(nimi: String, rivi: String)
 
-const W := 1280.0
-const H := 720.0
 const MAX_STRIKES := 3
 const WIN_HOLD := 2.0
 const GREEN := Vector2(0.5, 0.82)  # tason vihreä alue
 const CLIP := 0.9
-const PORT_R := 17.0
-const TYPE_NAMES := {"xlr": "XLR", "jakki": "6,3 mm jakki", "speakon": "Speakon", "virta": "virtapistoke"}
-const CABLE_COLS := {"xlr": Color(0.25, 0.35, 0.55), "jakki": Color(0.8, 0.2, 0.18), "speakon": Color(0.95, 0.6, 0.1),
-	"virta": Color(0.1, 0.1, 0.1)}
+const FOV := 46.0
+const TYPE_NAMES := {"xlr": "XLR", "jakki": "jakki", "speakon": "Speakon", "virta": "virtapistoke"}
 
-## Laitteet: id -> [otsikko, suorakaide, väri].
-const DEVICES := {
-	"puh": ["Walkman", Rect2(60, 90, 170, 150), Color(0.16, 0.17, 0.2)],
-	"mic": ["Mikrofoni", Rect2(60, 300, 170, 150), Color(0.2, 0.2, 0.22)],
-	"mix": ["Mikseri", Rect2(330, 60, 560, 330), Color(0.28, 0.3, 0.33)],
-	"amp": ["Päätevahvistin", Rect2(330, 450, 560, 150), Color(0.13, 0.13, 0.15)],
-	"spk_l": ["Kaiutin V", Rect2(990, 90, 220, 190), Color(0.1, 0.1, 0.11)],
-	"spk_r": ["Kaiutin O", Rect2(990, 330, 220, 190), Color(0.1, 0.1, 0.11)],
-	"jj": ["Jatkojohto", Rect2(990, 570, 220, 110), Color(0.9, 0.9, 0.88)],
-}
-## Liittimet: id -> [laite, paikka, tyyppi, "out"/"in", nimi].
-const PORTS := {
-	"puh_out": ["puh", Vector2(145, 206), "jakki", "out", "KUULOKE"],
-	"mic_out": ["mic", Vector2(145, 410), "xlr", "out", "XLR"],
-	"mix_ch1": ["mix", Vector2(390, 350), "xlr", "in", "CH1 MIC"],
-	"mix_ch2": ["mix", Vector2(470, 350), "jakki", "in", "CH2 LINE"],
-	"mix_mon": ["mix", Vector2(640, 350), "jakki", "out", "MONITOR"],
-	"mix_main_l": ["mix", Vector2(720, 350), "xlr", "out", "MAIN L"],
-	"mix_main_r": ["mix", Vector2(800, 350), "xlr", "out", "MAIN R"],
-	"mix_pow": ["mix", Vector2(860, 110), "virta", "in", "AC"],
-	"amp_in_a": ["amp", Vector2(400, 540), "xlr", "in", "IN A"],
-	"amp_in_b": ["amp", Vector2(480, 540), "xlr", "in", "IN B"],
-	"amp_out_a": ["amp", Vector2(600, 540), "speakon", "out", "OUT A"],
-	"amp_out_b": ["amp", Vector2(680, 540), "speakon", "out", "OUT B"],
-	"amp_pow": ["amp", Vector2(850, 540), "virta", "in", "AC"],
-	"spk_l_in": ["spk_l", Vector2(1100, 240), "speakon", "in", "IN"],
-	"spk_r_in": ["spk_r", Vector2(1100, 480), "speakon", "in", "IN"],
-	"jj_1": ["jj", Vector2(1040, 640), "virta", "out", ""],
-	"jj_2": ["jj", Vector2(1100, 640), "virta", "out", ""],
-	"jj_3": ["jj", Vector2(1160, 640), "virta", "out", ""],
-}
-## Liukusäätimet mikserissä: id -> [kisko alhaalta ylös, nimi].
-const FADERS := {
-	"ch1": [Vector2(390, 290), Vector2(390, 150), "CH1"],
-	"ch2": [Vector2(470, 290), Vector2(470, 150), "CH2"],
-	"master": [Vector2(560, 290), Vector2(560, 150), "MASTER"],
-}
-const SW_MIX := Rect2(800, 90, 34, 44)
-const SW_AMP := Rect2(780, 480, 34, 44)
-const METER := Rect2(640, 140, 24, 160)
+## Asemat vasemmalta oikealle (katse +Z, joten vasen = +X). silma, katse (lähtösuunta), kumarrus (oma vartalo), solmu = mistä kädessä oleva johto
+## nousee (pa_johto.gd SOLMUT).
+const ASEMAT := [
+	{"nimi": "VASEN KAIUTIN", "laitteet": ["spk_l"], "silma": Vector3(0.22, 1.5, 2.36), "katse": Vector3(0.24, 1.4, 3.0), "solmu": "k_kaiv"},
+	{"nimi": "PÄÄTE JA JATKOJOHTO", "laitteet": ["amp", "jj"], "silma": Vector3(-0.98, 0.78, 1.5), "katse": Vector3(-0.96, 0.26, 2.17), "solmu": "välissä"},
+	{"nimi": "MIKSERI JA WALKMAN", "laitteet": ["mix", "puh"], "silma": Vector3(-1.78, 1.37, 1.06), "katse": Vector3(-1.8, 0.86, 1.57), "solmu": "k_mix"},
+	{"nimi": "OIKEA KAIUTIN", "laitteet": ["spk_r"], "silma": Vector3(-4.93, 1.5, 2.36), "katse": Vector3(-4.91, 1.4, 3.0), "solmu": "k_kaio"},
+]
+const MATKAT := [  # asemien väliset kulkupisteet: [i, i+1]
+	[Vector3(-0.25, 1.35, 1.75)],
+	[Vector3(-1.12, 1.3, 0.92)],  # pöydän kulman ulkopuolelta: kannettu pistoke ei osu kanteen
+	[Vector3(-2.4, 1.52, 0.42), Vector3(-4.3, 1.55, 0.42), Vector3(-5.12, 1.54, 1.25)],
+]
+const LAITTEET := {"mix": ["Mikseri", Vector3(0, 0.08, 0), 0.24], "puh": ["Walkman", Vector3(0, 0.03, 0), 0.08], "amp": ["Pääte", Vector3(0, 0.25, 0.1), 0.26],
+	"jj": ["Jatkojohto", Vector3(0, 0.03, 0), 0.13], "spk_l": ["Vasen kaiutin", Vector3(0, 1.5, 0), 0.34], "spk_r": ["Oikea kaiutin", Vector3(0, 1.5, 0), 0.34]}
+const SOHVA := Vector3(-0.52, 0.54, 3.12)  # Santun istuin (mm_radio_game.gd SEAT), etupuoli -Z
+const LOPPU_SILMA := Vector3(-1.5, 1.62, -0.35)
+const LOPPU_KATSE := Vector3(-1.75, 1.0, 2.9)
 
-const LINES := {
-	"start": ["Kamat on tossa. Mää en muista enää mikä menee mihinkin.", "Keikkakamat! Kytke ne, niin laitetaan tunnari soimaan."],
-	"pop": ["PAM! Pääte päälle vasta viimeisenä, pois ensimmäisenä!", "Auts, kaiuttimet paukahti. Pääte viimeisenä päälle!"],
-	"hot": ["Ei johtoja irrotella, kun pääte on päällä ja tasot ylhäällä!"],
-	"feedback": ["KIERTO! Mikin kanava alas, se kiljuu kaiuttimiin!", "Mikki kiertää! Vedä CH1 alas!"],
-	"clip": ["Rätisee! Liian kovaa, MASTER alemmas.", "Punaisella rätisee. Vihreälle!"],
-	"almost": ["Kuuluu! Nyt taso vihreälle ja pidä siinä.", "Soi! Säädä vielä taso kohdalleen."],
-	"swap": ["Stereo on ristissä, mutta ei se tanssilattialla haittaa."],
-	"win": ["Nyt soi! Tää on se Normipäivän tunnari!", "Kuuluu Vaalaan asti! Hyvä!"],
-	"lose": ["Anna ku mää... ei, antaa olla. Ei tänään enää keikkaa."],
+const TAHTAYS := 0.046  # rad: liittimen osuma-alue tähtäimestä
+const PISTO := 0.075  # pistokkeen etäisyys portista ennen työntöä (m)
+
+const HUUDOT := {
+	"start": [["santtu", "Kamat on siinä. Mää en muista enää mikä menee mihinkin."], ["santtu", "Keikkakamat! Kytke ne, niin laitetaan tunnari soimaan."],
+		["", "Lapussa on kaavio, jos siitä saa selvää."]],
+	"vihje_mix": [["", "Walkman menee kakkoskanavaan, siihen jakkiin."], ["santtu", "Nauha kakkoseen. Siinä lukee teipissäkin NAUHA."]],
+	"vihje_main": [["", "MAIN-lähdöistä päätteelle, vasen aahan ja oikea beehen."], ["santtu", "Siniset johdot mikseristä päätteen tuloihin."]],
+	"vihje_spk": [["", "Oranssit kaiuttimiin! Liitin on takana."], ["santtu", "Käännä kaiutin ympäri, se pyörii siinä tolpassa."]],
+	"vihje_virta": [["", "Virtaa se tarttee! Jatkojohdossa on tilaa."], ["santtu", "Kaksi mustaa johtoa: mikseri ja pääte seinään."]],
+	"vihje_paalle": [["", "Mikseri ensin päälle, pääte vasta sitte!"], ["santtu", "Muista järjestys: mikseri eka, pääte vika."]],
+	"vihje_taso": [["", "Nosta kakkosta ja MASTERia!"], ["santtu", "Liuku kaks ja punanen MASTER ylös, vihreelle asti."]],
+	"vaara": [["", "Ei se siihen mee, eri reikä!"], ["santtu", "Älä väkisin! Kato mimmonen pistoke siinä on."]],
+	"kiinni": [["", "Noin!"], ["santtu", "Klik. Justiin noin."], ["", "Hyvä, yks kerrallaan."]],
+	"pop": [["santtu", "PAM! Pääte päälle vasta viimeisenä, pois ensimmäisenä!"], ["", "Auts, kaiuttimet paukahti! Pääte viimeisenä päälle!"]],
+	"hot": [["", "Ei johtoja irrotella, kun pääte on päällä ja tasot ylhäällä!"]],
+	"feedback": [["", "KIERTO! Mikin kanava alas, se kiljuu kaiuttimiin!"], ["santtu", "Mikki kiertää! Ykkönen alas!"]],
+	"clip": [["", "Rätisee! Liian kovaa, MASTER alemmas."], ["santtu", "Punasella rätisee. Vihreälle!"]],
+	"almost": [["", "Kuuluu! Nyt taso vihreälle ja pidä siinä."], ["santtu", "Soi! Säädä vielä taso kohdalleen."]],
+	"swap": [["", "Stereo on ristissä, mutta ei se tanssilattialla haittaa."]],
+	"win": [["santtu", "Nyt soi! Tää on se Normipäivän tunnari!"], ["", "Kuuluu Vaalaan asti! Hyvä!"]],
+	"lose": [["santtu", "Anna ku mää... ei, antaa olla. Ei tänään enää keikkaa."], ["", "Jätä ne johdot nyt rauhaan."]],
 }
 
+const KERRONTA := {
+	"start": "Santun keikkakamat. Lapussa on kytkentäkaavio.", "pop": "PAM! Pääte päälle vasta viimeisenä ja pois ensimmäisenä.",
+	"hot": "PAM! Johtoja ei irrotella, kun pääte on päällä ja tasot ylhäällä.", "feedback": "Mikki kiertää! Vedä mikin kanava alas.",
+	"clip": "Rätisee: liian kovaa. Laske MASTERia.", "almost": "Kuuluu! Säädä taso vihreälle ja pidä siinä.",
+	"swap": "Stereo on ristissä, mutta ei se tanssilattialla haittaa.",
+}
+
+var tupa: Node3D  # mokki_interior.gd
+var santtu_paikalla := true
+var drunk := 0.0  # humala: tähtäin huojuu enemmän
+var huutelijat: Array = []  # muut kuulolla olevat (main.gd _huutelijat)
+var won := false
+var kesken := false  # pelaaja lähti: kytkennät jäävät tupaan
 var strikes := 0
-var conns := {}  # sisääntulo -> ulostulo
-var faders := {"ch1": 0.0, "ch2": 0.0, "master": 0.0}
+var conns := {}  # tulo -> lähtö (sama sanakirja kuin tupa.pa_kytkennat)
+var faders := {"ch1": 0.0, "ch2": 0.0, "ch3": 0.0, "ch4": 0.0, "ch5": 0.0, "ch6": 0.0, "master": 0.0}
 var mix_sw := false
 var amp_sw := false
 var out_level := 0.0
+var testi_alas := -1  # testi: hiiren painike (1 = pohjassa, 0 = ylhäällä, -1 = oikea hiiri)
 
-var _board: Control
-var _held := ""  # liitin, josta johto on tartuttu
-var _drag_fader := ""
-var _task: Label
-var _sub: Label
-var _sub_t := 0.0
-var _title: Label
+var _asema := 2
+var _kam_ed := Transform3D()  # kamera edellisessä ruudussa: kannettu pistoke kulkee katseen mukana
+var _matka := {}  # {"kayra": Curve3D, "t", "kesto", "kohde", "y0", "p0"}
+var _silma := Vector3.ZERO
+var _nojaus := Vector3.ZERO
+var _nojakohde := Vector3.ZERO
+var _held := ""  # portti, johon kädessä olevan johdon toinen pää on kytketty
+var _kj: Node3D  # kädessä oleva johto (pa_johto.gd)
+var _kpaa := 1  # sen kädessä oleva pää
+var _teko := {}  # käden liike: {"laji", "id", "t", "alku", ...}
+var _veto := ""  # liuku, jota vedetään
+var _kohde := {}  # tähtäimessä: {"laji", "id", "p"}
+var _otteet := {}
+var _ote_nyt := {}  # käden ote nyt (liukuu suunnasta toiseen)
+var _kum := 0.2
+var _suunta := "vaaka"  # OTTEET-taulukon suunta
+var _kt := Transform3D()  # oikean käden esineen asento (+Z = johdon puoli)
+var _kt_malli := ""  # esine kädessä: pistokkeen malli, "liuku", "kytkin" tai "" (käsi piilossa)
+var _puristus := 1.0
+var _kulmat := {"spk_l": 0.0, "spk_r": 0.0}
 var _strike_label: Label
+var _hud_c: Control
+var _viesti := ""
+var _viesti_t := 0.0
+var _otsikko := ""
+var _huutelu := Huutelu.new()
+var _santtu: Node3D
 var _mix_live := false
 var _amp_live := false
 var _fb := 0.0  # kierron voimakkuus 0..1
@@ -99,252 +127,469 @@ var _fb_struck := false
 var _fb_said := false
 var _clip_t := 0.0
 var _hold := 0.0
-var _done := false
-var _said_almost := false
-var _said_swap := false
-var _t := 0.0
+var _said := {}
+var _vihje_t := 14.0
+var _loppu_t := -1.0
 var _squeal: AudioStreamPlayer
 var _crackle: AudioStreamPlayer
-var _board_pos := Vector2.ZERO  # laudan paikka ilman tärähdystä
-var _shake := 0.0
-var _pop_t := 0.0  # paukahduksen välähdys ja kaiutinkartioiden hyppy
-var _sparks: Array = []  # kytkennän kipinät (MG.sparks_*)
-var _bad: Array = []  # väärä kytkentä: [liitin, ikä] punainen rasti
-
-const WOOD := Color(0.62, 0.44, 0.26)
-const STEEL := Color(0.62, 0.64, 0.68)
 
 
-func _ready() -> void:
-	layer = 12
-	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.05, 0.07, 0.94)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	_board = Control.new()
-	_board.size = Vector2(W, H)
-	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_board.draw.connect(_draw_board)
-	add_child(_board)
-	_task = _make_label(24, Color(1.0, 0.85, 0.35), Control.PRESET_TOP_WIDE, Rect2(0, 12, 0, 0))
-	_sub = _make_label(24, Color.WHITE, Control.PRESET_BOTTOM_WIDE, Rect2(0, -100, 0, -64))
-	var keys: Control = preload("res://scripts/hint_bar.gd").new()  # näppäinohjeet hattuina, näppäimet asetuksista
-	keys.compact = true
-	keys.centered = true
-	add_child(keys)
-	keys.set_text("[Hiiri vasen] kytke tai irrota johto, vedä säädintä   [Rulla] säädä   %s lopeta" % Settings.cap("mount"))
-	_strike_label = _make_label(22, Color(1.0, 0.5, 0.4), Control.PRESET_TOP_RIGHT, Rect2(-330, 12, -20, 40))
+func _init() -> void:
+	tuuli = false
+	huojunta = 0.35
+	yaw_limit = 0.95
+	pitch_min = -1.3
+	pitch_max = 0.45
+
+
+func _start() -> void:
+	huojunta += drunk * 0.6
+	help_text = "%s kytke, irrota, vedä liukua   %s johto pois   %s siirry   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"),
+		Settings.pair("left", "right"), Settings.cap("mount")]
+	set_help(help_text)
+	tupa.portal_extras.visible = true  # katto ja seinien yläosat
+	tupa.pa_nauha = true
+	conns = tupa.pa_kytkennat
+	for id: String in _kulmat:
+		_kulmat[id] = 0.0
+	_omat = OmaKadet.new(self)
+	_omat.siirto = Vector3(0, -0.01, 0.07)  # pää hartioiden edessä alas katsoessa: oma vatsa jää kuvan ulkopuolelle
+	_silma = ASEMAT[_asema].silma
+	eye = _silma
+	var a := _aim_to(ASEMAT[_asema].katse)
+	yaw_center = a.x
+	_yaw = a.x
+	_pitch = a.y
+	_task.add_theme_font_size_override("font_size", 24)
+	_task.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	_task.offset_top = 10
+	_task.offset_bottom = 46
+	_strike_label = _label(22, 0.0, 12, 44)
 	_strike_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_title = _make_label(72, Color(1.0, 0.8, 0.2), Control.PRESET_CENTER, Rect2(-500, -60, 500, 60))
-	_title.add_theme_constant_override("outline_size", 14)
-	_squeal = _synth_player(_tone(2640.0, 1.0), -80.0)
-	_crackle = _synth_player(_noise(0.6), -80.0)
-	CamCtl.free_mouse = true
-	_say("start")
-	get_viewport().size_changed.connect(_fit)
-	_fit()
+	_strike_label.offset_right = -20
+	_strike_label.add_theme_color_override("font_color", Color(1.0, 0.5, 0.4))
+	_hud_c = Control.new()
+	_hud_c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hud_c.draw.connect(_piirra_hud)
+	_layer.add_child(_hud_c)
+	_layer.move_child(_hud_c, 0)
+	_squeal = _soitin(_vinkuna(2640.0, 1.0))
+	_crackle = _soitin(_ratina(0.6))
+	if santtu_paikalla:
+		_santtu = Looks.make(self, Mokki.SANTTU_LOOK)
+		_santtu.play("Sitting_Idle", 0.0)
+		Pose.seat(_santtu, Vector3(0, 0, -1), SOHVA)
+		Pose.feet_to_floor(_santtu, 0.0, Vector3(0, 0, -1))
+	_huutelu.rivit = HUUDOT
+	_huutelu.huudettu.connect(func(nimi: String, rivi: String) -> void:
+		if _santtu != null and nimi == "Santtu":
+			var ilm: Node = _santtu.get_node_or_null("Ilmeet")
+			if ilm != null and ilm.has_method("puhu"):
+				ilm.puhu(clampf(1.2 + rivi.length() * 0.05, 1.5, 4.0))
+		huuto.emit(nimi, rivi))
+	_nayta()
+	_huuda("start", 1.0, true)
 
 
-func _exit_tree() -> void:
-	CamCtl.free_mouse = false
+func _cleanup() -> void:
+	_squeal.stop()
+	_crackle.stop()
+	tupa.pa_nauha = false
+	tupa.pa_kierto = 0.0
+	if _kj != null:
+		_johto_pois(true)
+	for id: String in _kulmat:
+		_kulmat[id] = 0.0
+		_kaanna(id, 0.0)
+	for j: Node3D in tupa.pa_johdot.values() + [tupa.pa_mikkijohto]:
+		if j.paat[1] != "" or j == tupa.pa_mikkijohto:
+			j.heti()
+	tupa.portal_extras.visible = false
+	tupa.pa_liuut = faders.duplicate() if won else {}
 
 
-## Otsikko ankkureineen; offsets = (vasen, ylä, oikea, ala). Ankkurit asetetaan ennen puuhun lisäystä,
-## muuten koko jää tekstin minimikooksi eikä keskitys toimi.
-func _make_label(size: int, col: Color, preset: Control.LayoutPreset, offsets: Rect2) -> Label:
-	var l := Label.new()
-	l.set_anchors_preset(preset)
-	l.offset_left = offsets.position.x
-	l.offset_top = offsets.position.y
-	l.offset_right = offsets.size.x
-	l.offset_bottom = offsets.size.y
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 8)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
-	return l
-
-
-func _fit() -> void:
-	var vp := get_viewport().get_visible_rect().size
-	var s := minf(vp.x / W, (vp.y - 90.0) / H)
-	_board.scale = Vector2(s, s)
-	_board_pos = Vector2((vp.x - W * s) / 2.0, 44.0 + (vp.y - 90.0 - H * s) / 2.0)
-	_board.position = _board_pos
-
-
-func _say(key: String) -> void:
-	_sub.text = "Santtu: " + str(LINES[key].pick_random())
-	_sub_t = 3.5
-
-
-# --- Syöte -------------------------------------------------------------------------
-
-func _input(event: InputEvent) -> void:
+## Lopetus kesken: kytkennät jäävät, musiikki sammuu.
+func _quit() -> void:
 	if _done:
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.is_action("mount"):
-		_finish(false, true)
-		get_viewport().set_input_as_handled()
+	if not won:
+		kesken = strikes < MAX_STRIKES
+		level.emit(0.0)
+		mix_sw = false
+		amp_sw = false
+		for k: String in faders:
+			faders[k] = 0.0
+		_mix_live = false
+		_amp_live = false
+		_nayta()
+	super()
+
+
+func _can_quit() -> bool:
+	return true
+
+
+# --- Syöte ja kulku ----------------------------------------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if get_tree().paused or _done:
 		return
-	if event is InputEventMouseButton:
-		var p := _board.get_local_mouse_position()
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed:
-				_press(p)
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if _kohde.get("laji", "") == "liuku":
+			_aseta_liuku(_kohde.id, faders[_kohde.id] + (0.05 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -0.05))
+		return
+	super(event)
+
+
+func _mouse_moved(rel: Vector2) -> void:
+	if _veto != "":
+		_aseta_liuku(_veto, faders[_veto] - rel.y * 1.9)
+
+
+func _painettu() -> bool:
+	if testi_alas >= 0:
+		return testi_alas == 1
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_action_pressed("interact")
+
+
+func _action() -> void:
+	if _loppu_t >= 0.0:
+		if _loppu_t > 1.5 and won:
+			_quit()
+		return
+	if not _teko.is_empty() or not _matka.is_empty() or _kohde.is_empty():
+		return
+	match _kohde.laji:
+		"portti":
+			_klikkaa_portti(_kohde.id)
+		"mikki":
+			if _held == "":
+				_aloita_teko("mikki", "mic_out")
 			else:
-				_drag_fader = ""
-				# Vedetty johto kytkeytyy, jos se päästetään toisen liittimen päällä.
-				var at := _port_at(p)
-				if _held != "" and at != "" and at != _held:
-					connect_ports(_held, at)
-			get_viewport().set_input_as_handled()
-		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			_held = ""
-		elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and event.pressed:
-			var f := _fader_at(p)
-			if f != "":
-				_set_fader(f, faders[f] + (0.05 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -0.05))
-	elif event is InputEventMouseMotion and _drag_fader != "":
-		_drag_to(_drag_fader, _board.get_local_mouse_position())
+				_sano("Kädessä on jo johto.")
+		"kytkin":
+			if _held != "":
+				_sano("Kädessä on johto: kytke se ensin tai laske pois.")
+			else:
+				_aloita_teko("kytkin", _kohde.id)
+		"liuku":
+			if _held != "":
+				_sano("Kädessä on johto: kytke se ensin tai laske pois.")
+			else:
+				_veto = _kohde.id
+				mouse_aims = false
+				_kt_malli = "liuku"
+				_kt = _piilo()
+		"laite":
+			_mene(_kohde.asema)
 
 
-func _press(p: Vector2) -> void:
-	if SW_MIX.grow(6).has_point(p):
-		mix_sw = not mix_sw
-		Sfx.play("rattle", -10.0, 1.6)
+func _alt_action() -> void:
+	if _held != "" and _teko.is_empty() and _loppu_t < 0.0:
+		_aloita_teko("pois", _held)
+
+
+func _klikkaa_portti(id: String) -> void:
+	var toinen := _connected_to(id)
+	if _held == "":
+		_aloita_teko("irrota" if toinen != "" else "aloita", id)
+	elif id == _held:
+		_sano("Johdon toinen pää on jo tässä.")
+	elif toinen != "":
+		_sano("Liittimessä on jo johto. Irrota se ensin.")
+	else:
+		_aloita_teko("kytke", id)
+
+
+## Siirtyminen asemalle i kulkupisteiden kautta.
+func _mene(i: int) -> void:
+	i = clampi(i, 0, ASEMAT.size() - 1)
+	if i == _asema or not _matka.is_empty() or not _teko.is_empty():
 		return
-	if SW_AMP.grow(6).has_point(p):
-		amp_sw = not amp_sw
-		Sfx.play("rattle", -10.0, 1.6)
+	var pts := [eye]
+	var k := _asema
+	while k != i:
+		var s := signi(i - k)
+		var vali: Array = MATKAT[k if s > 0 else k - 1].duplicate()
+		if s < 0:
+			vali.reverse()
+		pts.append_array(vali)
+		k += s
+		if k != i:
+			pts.append((ASEMAT[k].silma as Vector3) * Vector3(1, 0, 1) + Vector3(0, maxf(1.2, ASEMAT[k].silma.y), 0))
+	pts.append(ASEMAT[i].silma)
+	var c := Curve3D.new()
+	c.bake_interval = 0.05
+	for q in pts.size():
+		var t := Vector3.ZERO if q == 0 or q == pts.size() - 1 else ((pts[q + 1] as Vector3) - (pts[q - 1] as Vector3)) * 0.17
+		c.add_point(pts[q], -t, t)
+	_matka = {"kayra": c, "t": 0.0, "kesto": 0.45 + c.get_baked_length() / 2.5, "mista": _asema, "kohde": i, "y0": _yaw, "k0": yaw_center, "p0": _pitch, "askel": 0.0}
+	_asema = i
+
+
+## Kutsutaan ennen kameraa (kota_minigame.gd _process): silmän paikka matkalla ja kurkotus käden työhön.
+func _walk(delta: float) -> void:
+	if _loppu_t >= 0.0:
 		return
-	var f := _fader_at(p)
-	if f != "":
-		_drag_fader = f
-		_drag_to(f, p)
+	if _matka.is_empty() and _teko.is_empty() and _veto == "":
+		if Input.is_action_just_pressed("left"):
+			_mene(_asema - 1)
+		elif Input.is_action_just_pressed("right"):
+			_mene(_asema + 1)
+	if not _matka.is_empty():
+		_matka.t += delta / float(_matka.kesto)
+		var u := smoothstep(0.0, 1.0, minf(_matka.t, 1.0))
+		var c: Curve3D = _matka.kayra
+		var pit := c.get_baked_length()
+		_silma = c.sample_baked(pit * u) + Vector3(0, 0.012 * absf(sin(pit * u * 4.2)), 0)
+		eye = ASEMAT[_asema].silma
+		var a := _aim_to(ASEMAT[_asema].katse)
+		yaw_center = _matka.k0 + wrapf(a.x - _matka.k0, -PI, PI) * u  # vartalo kääntyy samaa tahtia: ei hyppää lähtiessä
+		_yaw = _matka.y0 + wrapf(a.x - _matka.y0, -PI, PI) * u
+		_pitch = lerpf(_matka.p0, a.y, u)
+		if pit * u - float(_matka.askel) > 0.62:
+			_matka.askel = pit * u
+			Sfx.play("askel_puu", -14.0, randf_range(0.9, 1.1))
+		if _matka.t >= 1.0:
+			_matka = {}
+			yaw_center = a.x
+			_yaw = a.x
+	# Nojaus: pää ja hartiat tulevat käden mukana sen verran, että käsi yltää; tähtäin pysyy kohteessa.
+	var noj := Vector3.ZERO
+	var kohde := _tyokohta()
+	if not kohde.is_empty():
+		_nojakohde = kohde[0].origin
+		noj = _omat.nojaa(_silma, _kumarruksen_kohde(), {"_r": [_ote(_kt_malli, kohde[1]), kohde[0]]}, NOJA.get(kohde[1], 0.93)) - _silma
+	if _matka.is_empty() and (_nojaus.length() > 0.002 or noj != Vector3.ZERO):
+		eye = _silma + _nojaus
+		var a0 := _aim_to(_nojakohde)
+		_nojaus = _nojaus.lerp(noj, _seuranta(delta))
+		eye = _silma + _nojaus
+		var a1 := _aim_to(_nojakohde)
+		_yaw += wrapf(a1.x - a0.x, -PI, PI)
+		_pitch += a1.y - a0.y
+	else:
+		_nojaus = _nojaus.lerp(Vector3.ZERO, 1.0 - exp(-9.0 * delta))
+		eye = _silma + _nojaus
+
+
+## Käden työn kohta ja otteen suunta: [Transform3D, luokka] tai [], kun käsi ei tee mitään laitteille.
+func _tyokohta() -> Array:
+	if _kt_malli == "" or _loppu_t >= 0.0:
+		return []
+	if _veto != "":
+		return [_liukuasento(_veto), "ylos"]
+	if _teko.is_empty() or float(_teko.t) > float({"aloita": 0.54, "kytke": 0.5, "irrota": 0.44, "mikki": 0.4, "kytkin": 0.42}.get(_teko.laji, -1.0)):
+		return []
+	match _teko.laji:
+		"mikki":
+			return [tupa.PA_MIKKI_VAPAA, "poyta"]
+		"kytkin":
+			var tf := _paikka(tupa.pa[_teko.id].get_meta("kytkin"))
+			return [Transform3D(tf.basis.orthonormalized(), tf.origin), _luokka(_teko.id)]
+	return [_portilla(_teko.id, 0.0), _luokka(Johto.PORTS[_teko.id][0])]
+
+
+func _liukuasento(id: String) -> Transform3D:
+	var nup := _paikka(_liuku_solmu(id))
+	return Transform3D(nup.basis.orthonormalized() * Basis(Vector3.RIGHT, -PI / 2.0), nup * Vector3(0, 0.0085, 0))
+
+
+func _update_camera(delta: float) -> void:
+	super(delta)
+	_cam.fov = FOV if _loppu_t < 0.0 or not won else lerpf(FOV, 58.0, smoothstep(0.0, 1.0, _loppu_t / 1.8))
+	if _loppu_t >= 0.0 and won:
+		var u := smoothstep(0.0, 1.0, _loppu_t / 1.8)
+		var alku := _cam.transform
+		var loppu := Transform3D(Basis.IDENTITY, LOPPU_SILMA).looking_at(LOPPU_KATSE)
+		_cam.transform = Transform3D(alku.basis.slerp(loppu.basis, u), eye.lerp(LOPPU_SILMA, u) + Vector3(0, 0.25 * sin(u * PI), 0))
+
+
+# --- Tähtäin -----------------------------------------------------------------------------------------------------------
+
+func _portti(id: String) -> Transform3D:
+	return Johto.portti(tupa.pa, id)
+
+
+func _kulma(p: Vector3) -> float:
+	return (-_cam.transform.basis.z).angle_to(p - _cam.transform.origin)
+
+
+## Laitteen osan paikka tuvan kehyksessä.
+func _paikka(osa: Node3D) -> Transform3D:
+	return tupa.global_transform.affine_inverse() * osa.global_transform
+
+
+func _liuku_solmu(id: String) -> Node3D:
+	var l: Array = tupa.pa.mix.get_meta("liuut")
+	return l[l.size() - 1] if id == "master" else l[int(id.substr(2)) - 1]
+
+
+## Lähin kohde tähtäimestä: liitin, kytkin, liuku tai kauempana oleva laite.
+func _etsi_kohde() -> void:
+	_kohde = {}
+	if not _matka.is_empty() or _loppu_t >= 0.0:
 		return
-	var port := _port_at(p)
-	if port == "":
-		_held = ""
-		return
-	if _held != "" and port != _held:
-		connect_ports(_held, port)
-		return
-	# Kytketyn liittimen klikkaus irrottaa johdon.
-	var other := _connected_to(port)
-	if other != "":
-		unplug(port)
-		return
-	_held = port
-	Sfx.play("cloth", -12.0, 1.4)
+	var laitteet: Array = ASEMAT[_asema].laitteet
+	var paras := TAHTAYS
+	for id: String in Johto.PORTS:
+		if not (Johto.PORTS[id][0] in laitteet):
+			continue
+		var tf := _portti(id)
+		var p := tf * Vector3(0, 0, 0.03 if _connected_to(id) != "" or id == _held else 0.004)
+		var k := _kulma(p)
+		if k < paras:
+			paras = k
+			_kohde = {"laji": "portti", "id": id, "p": p}
+	for id: String in ["mix", "amp"]:
+		if id in laitteet:
+			var p := _paikka(tupa.pa[id].get_meta("kytkin")).origin
+			var k := _kulma(p)
+			if k < paras:
+				paras = k
+				_kohde = {"laji": "kytkin", "id": id, "p": p}
+	if "mix" in laitteet:
+		for id: String in faders:
+			var p := _paikka(_liuku_solmu(id)) * Vector3(0, 0.012, 0)
+			var k := _kulma(p)
+			if k < paras:
+				paras = k
+				_kohde = {"laji": "liuku", "id": id, "p": p}
+		if tupa.pa_mikkijohto.paat[1] == "" and _kj != tupa.pa_mikkijohto:
+			var p: Vector3 = tupa.pa_mikkijohto.pistokkeet[1].transform * Vector3(0, 0, 0.03)
+			if _kulma(p) < paras + 0.015:
+				_kohde = {"laji": "mikki", "id": "mic_out", "p": p}
+				paras = _kulma(p)
+	if _kohde.is_empty():
+		paras = INF
+		for a in ASEMAT.size():
+			if a == _asema:
+				continue
+			for id: String in ASEMAT[a].laitteet:
+				var p: Vector3 = (tupa.pa[id] as Node3D).transform * (LAITTEET[id][1] as Vector3)
+				var d := p.distance_to(_cam.transform.origin)
+				var yli := _kulma(p) - atan(float(LAITTEET[id][2]) / d)
+				if yli < 0.03 and _kulma(p) < paras:
+					paras = _kulma(p)
+					_kohde = {"laji": "laite", "id": id, "p": p, "asema": a}
 
 
-func _port_at(p: Vector2) -> String:
-	for id in PORTS:
-		if p.distance_to(PORTS[id][1]) < PORT_R + 6.0:
-			return id
-	return ""
-
-
-func _fader_at(p: Vector2) -> String:
-	for id in FADERS:
-		var a: Vector2 = FADERS[id][0]
-		var b: Vector2 = FADERS[id][1]
-		if absf(p.x - a.x) < 22.0 and p.y > b.y - 16.0 and p.y < a.y + 16.0:
-			return id
-	return ""
-
-
-func _drag_to(id: String, p: Vector2) -> void:
-	var a: Vector2 = FADERS[id][0]
-	var b: Vector2 = FADERS[id][1]
-	_set_fader(id, (a.y - p.y) / (a.y - b.y))
-
-
-func _set_fader(id: String, v: float) -> void:
-	faders[id] = clampf(v, 0.0, 1.0)
-
+# --- Kytkentä (julkinen testejä varten) --------------------------------------------------------------------------------
 
 func _connected_to(port: String) -> String:
+	port = Johto.portti_id(port)
 	if conns.has(port):
 		return conns[port]
-	for k in conns:
+	for k: String in conns:
 		if conns[k] == port:
 			return k
 	return ""
 
 
-# --- Kytkentä (julkinen testejä varten) --------------------------------------------
+## Miksi portteja a ja b ei voi yhdistää ("" = voi).
+func _este(a: String, b: String) -> String:
+	var pa: Array = Johto.PORTS[a]
+	var pb: Array = Johto.PORTS[b]
+	if pa[2] != pb[2]:
+		var what: String = TYPE_NAMES[pa[2]]
+		return "%s ei sovi %s-liittimeen." % [what[0].to_upper() + what.substr(1), TYPE_NAMES[pb[2]]] if pb[2] != "virta" else \
+			"%s ei sovi virtaliittimeen." % [what[0].to_upper() + what.substr(1)]
+	if pa[3] == pb[3]:
+		return "Molemmat ovat %s. Johto kulkee ulostulosta sisääntuloon." % ("ulostuloja" if pa[3] == "out" else "sisääntuloja")
+	if pa[0] == pb[0]:
+		return "Laitetta ei kytketä itseensä."
+	if (_connected_to(a) != "") or (_connected_to(b) != ""):
+		return "Liittimessä on jo johto. Irrota se ensin."
+	return ""
+
 
 ## Yrittää kytkeä johdon kahden liittimen välille. Palauttaa true, jos kytkentä onnistui.
 func connect_ports(a: String, b: String) -> bool:
-	_held = ""
-	var pa: Array = PORTS[a]
-	var pb: Array = PORTS[b]
-	if pa[2] != pb[2]:
-		_bad.append([b, 0.0])
-		var what: String = TYPE_NAMES[pa[2]]
-		_sub.text = "%s ei sovi %s-liittimeen." % [what[0].to_upper() + what.substr(1), TYPE_NAMES[pb[2]]]
-		_sub_t = 2.5
+	a = Johto.portti_id(a)
+	b = Johto.portti_id(b)
+	var e := _este(a, b)
+	if e != "":
+		_sano(e)
 		Sfx.play("rattle", -8.0, 0.8)
 		return false
-	if pa[3] == pb[3]:
-		_sub.text = "Molemmat ovat %s. Johto kulkee ulostulosta sisääntuloon." % (
-			"ulostuloja" if pa[3] == "out" else "sisääntuloja")
-		_sub_t = 2.5
-		return false
-	if pa[0] == pb[0]:
-		_sub.text = "Laitetta ei kytketä itseensä."
-		_sub_t = 2.0
-		return false
-	var src := a if pa[3] == "out" else b
+	var src := a if Johto.PORTS[a][3] == "out" else b
 	var dst := b if src == a else a
-	if _connected_to(src) != "" or _connected_to(dst) != "":
-		_sub.text = "Liittimessä on jo johto. Irrota se ensin klikkaamalla."
-		_sub_t = 2.0
-		return false
 	_hot_swap_check(dst)
 	conns[dst] = src
-	Sfx.play("rattle_hard" if pa[2] == "speakon" or pa[2] == "xlr" else "rattle", -8.0, 1.3)
-	MG.sparks_burst(_sparks, PORTS[dst][1], Color(0.5, 1.0, 0.5), 10)  # klik: liitin paikallaan
+	var j: Node3D = null
+	if _kj != null and _held in [a, b]:
+		j = _kj
+	elif src == "mic_out":
+		j = tupa.pa_mikkijohto
+	else:
+		j = Johto.new()
+		tupa.add_child(j)
+		j.alusta(src, dst)
+	j.kytke(tupa.pa, 0, src)
+	j.kytke(tupa.pa, 1, dst)
+	j.reitita(tupa.pa)
+	tupa.pa_johdot[dst] = j
+	if j == _kj:
+		_kj = null
+		_held = ""
+	tupa.pa_kiepit_paivita(_kj.laji if _kj != null and _kj != tupa.pa_mikkijohto else "")
+	Sfx.play("rattle_hard" if Johto.PORTS[a][2] in ["speakon", "xlr"] else "rattle", -8.0, 1.3)
 	return true
 
 
+## Johto kokonaan pois portista port.
 func unplug(port: String) -> void:
+	port = Johto.portti_id(port)
 	var other := _connected_to(port)
 	if other == "":
 		return
 	var dst := port if conns.has(port) else other
 	_hot_swap_check(dst)
 	conns.erase(dst)
+	var j: Node3D = tupa.pa_johdot[dst]
+	tupa.pa_johdot.erase(dst)
+	if j == tupa.pa_mikkijohto:
+		tupa.pa_mikki_vapaaksi()
+	else:
+		j.queue_free()
+	tupa.pa_kiepit_paivita()
 	Sfx.play("rattle", -10.0, 0.9)
 
 
 ## Signaalijohdon irrotus tai kytkentä päätteen ollessa päällä ja tason ollessa ylhäällä paukauttaa.
 func _hot_swap_check(dst: String) -> void:
-	if PORTS[dst][2] == "virta" or not _amp_live:
+	if Johto.PORTS[dst][2] == "virta" or not _amp_live:
 		return
-	if faders.master > 0.15 or PORTS[dst][2] == "speakon":
+	if faders.master > 0.15 or Johto.PORTS[dst][2] == "speakon":
 		_pop("hot")
 
 
-# --- Signaalitie --------------------------------------------------------------------
+## Kädessä oleva johto pois (takaisin kieppeihin; mikin johto pöydälle).
+func _johto_pois(heti := false) -> void:
+	var j := _kj
+	_kj = null
+	_held = ""
+	if j == null:
+		return
+	if j == tupa.pa_mikkijohto:
+		tupa.pa_mikki_vapaaksi(heti)
+	else:
+		j.queue_free()
+	tupa.pa_kiepit_paivita()
+
+
+# --- Signaalitie -------------------------------------------------------------------------------------------------------
 
 func _powered(dev_port: String) -> bool:
 	return conns.has(dev_port)
 
 
-## Palauttaa mikserin lähdön ("L"/"R"/""), joka päätyy kaiuttimeen.
+## Mikserin lähtö ("L"/"R"/""), joka päätyy kaiuttimeen.
 func _speaker_feed(spk_port: String) -> String:
 	var amp_out: String = conns.get(spk_port, "")
 	if amp_out == "":
 		return ""
-	var amp_in := "amp_in_a" if amp_out == "amp_out_a" else "amp_in_b"
-	match conns.get(amp_in, ""):
+	match conns.get("amp_in_a" if amp_out == "amp_out_a" else "amp_in_b", ""):
 		"mix_main_l":
 			return "L"
 		"mix_main_r":
@@ -358,60 +603,109 @@ func path_ok() -> bool:
 	return l != "" and r != "" and l != r
 
 
+## Kanavan vahvistus lähteelle (liuku), jos lähde on kytketty johonkin kanavaan: Walkman LINE- tai mikki MIC-tuloon.
+func _kanava(lahde: String, tulot: String) -> String:
+	for k in 6:
+		if conns.get("%s%d" % [tulot, k + 1], "") == lahde:
+			return "ch%d" % (k + 1)
+	return ""
+
+
 func _update_power() -> void:
 	var mix_live := mix_sw and _powered("mix_pow")
 	var amp_live := amp_sw and _powered("amp_pow")
-	if amp_live and not _amp_live and not mix_live:
-		_pop("pop")  # pääte päälle ennen mikseriä
-	elif mix_live != _mix_live and amp_live and _amp_live:
-		_pop("pop")  # mikserin virta muuttui päätteen ollessa päällä
+	if mix_live == _mix_live and amp_live == _amp_live:
+		return
+	var pam: bool = (amp_live and not _amp_live and not mix_live) or (mix_live != _mix_live and amp_live and _amp_live)
 	_mix_live = mix_live
 	_amp_live = amp_live
+	_nayta()
+	if pam:  # pääte päälle ennen mikseriä, tai mikserin virta muuttui päätteen ollessa päällä
+		_pop("pop")
 
 
 func _pop(key: String) -> void:
-	_pop_t = 1.0
-	_shake = 1.0
+	_shake = 1.6
+	tupa.pa_potku = 1.0
 	Sfx.play("punch_heavy", 2.0, 0.5)
 	Sfx.play("body_fall", 0.0, 0.6)
+	if _santtu != null:
+		var ilm: Node = _santtu.get_node_or_null("Ilmeet")
+		if ilm != null:
+			ilm.hetki("yllattynyt", 1.4)
 	_strike(key)
 
 
 func _strike(key: String) -> void:
 	strikes += 1
-	_say(key)
+	_huuda(key, 1.0, true)
 	if strikes >= MAX_STRIKES:
 		_finish(false)
 
 
-# --- Päivitys -----------------------------------------------------------------------
+func _aseta_liuku(id: String, v: float) -> void:
+	faders[id] = clampf(v, 0.0, 1.0)
+	Kamat.aseta_liuku(_liuku_solmu(id), faders[id])
 
-func _process(delta: float) -> void:
-	_t += delta
-	_sub_t -= delta
-	if _sub_t <= 0.0:
-		_sub.text = ""
-	_shake = maxf(0.0, _shake - delta * 2.5)
-	_pop_t = maxf(0.0, _pop_t - delta * 1.5)
-	MG.sparks_step(_sparks, delta)
-	for b in _bad:
-		b[1] += delta
-	_bad = _bad.filter(func(b): return b[1] < 0.8)
-	var jit := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (14.0 * _shake + 3.0 * _fb)
-	_board.position = _board_pos + jit * _board.scale.x
-	_board.queue_redraw()
-	if _done:
-		return
+
+## Kytkimet, liu'ut ja valot laitteisiin.
+func _nayta() -> void:
+	for id: String in faders:
+		Kamat.aseta_liuku(_liuku_solmu(id), faders[id])
+	Kamat.aseta_kytkin(tupa.pa.mix.get_meta("kytkin"), 1.0 if mix_sw else 0.0, _mix_live)
+	Kamat.aseta_kytkin(tupa.pa.amp.get_meta("kytkin"), 1.0 if amp_sw else 0.0, _amp_live)
+	tupa.pa_valot(_mix_live, _amp_live, 0.0)
+
+
+# --- Päivitys ----------------------------------------------------------------------------------------------------------
+
+func _tick(delta: float) -> void:
+	_viesti_t = maxf(_viesti_t - delta, 0.0)
+	_huutelu.askel(delta)
+	_etsi_kohde()
+	_kaiuttimet(delta)
+	_teko_askel(delta)
+	if _veto != "" and not _painettu():
+		_veto = ""
+		mouse_aims = true
+		_teko = {"laji": "vetäydy", "id": "", "t": 0.0, "alku": _kt, "p": _kt.origin}
+	_kasi(delta)
+	_kam_ed = _cam.transform
+	var kasi := _kaden_kapseli()
+	for j: Node3D in tupa.pa_johdot.values():
+		j.askel(delta, kasi)
+	if not tupa.pa_johdot.values().has(tupa.pa_mikkijohto):
+		tupa.pa_mikkijohto.askel(delta, kasi if _kj != tupa.pa_mikkijohto else [])
+	if _kj != null and _kj != tupa.pa_mikkijohto:
+		_kj.askel(delta)
+	if _loppu_t >= 0.0:
+		_loppu_t += delta
+		if _loppu_t > (7.0 if won else 3.0):
+			_quit()
+			return
+	else:
+		_aani(delta)
+		_vihjeet(delta)
+	var toimii := _loppu_t < 0.0 and _matka.is_empty()
+	_set_crosshair(toimii and _veto == "")
+	_hud_c.queue_redraw()
+
+
+func _aani(delta: float) -> void:
 	_update_power()
+	if _loppu_t >= 0.0:
+		return
 	var live := _mix_live and _amp_live and path_ok()
-	var music: float = faders.ch2 * faders.master * 1.25 if live and conns.get("mix_ch2", "") == "puh_out" else 0.0
+	var kn := _kanava("puh_out", "mix_li")
+	var km := _kanava("mic_out", "mix_mic")
+	var music: float = faders[kn] * faders.master * 1.25 if live and kn != "" else 0.0
 	# Mikin kierto: mikki kytketty, kanava ja master auki -> kiljunta voimistuu, kunnes kanava vedetään alas.
-	var mic_gain: float = faders.ch1 * faders.master if live and conns.get("mix_ch1", "") == "mic_out" else 0.0
+	var mic_gain: float = faders[km] * faders.master if live and km != "" else 0.0
 	if mic_gain > 0.3:
 		_fb = minf(_fb + delta * 0.8, 1.0)
 		if _fb > 0.2 and not _fb_said:
 			_fb_said = true
-			_say("feedback")
+			_huuda("feedback", 1.0, true)
 		if _fb >= 1.0 and not _fb_struck:
 			_fb_struck = true
 			_strike("feedback")
@@ -420,12 +714,15 @@ func _process(delta: float) -> void:
 		if _fb <= 0.0:
 			_fb_struck = false
 			_fb_said = false
+	if _loppu_t >= 0.0:  # kierto vei viimeisen hermon
+		return
+	_shake = maxf(_shake, 0.35 * _fb)
+	tupa.pa_kierto = _fb
 	_squeal.volume_db = linear_to_db(_fb) - 4.0 if _fb > 0.01 else -80.0
 	_squeal.pitch_scale = 1.0 + 0.02 * sin(_t * 9.0) + 0.1 * _fb
 	out_level = music
 	level.emit(music)
-	# Liian kova taso rätisee.
-	if music > CLIP:
+	if music > CLIP:  # liian kova taso rätisee
 		_clip_t += delta
 		_crackle.volume_db = -14.0 + 8.0 * randf()
 		if _clip_t > 1.5:
@@ -434,382 +731,603 @@ func _process(delta: float) -> void:
 	else:
 		_clip_t = maxf(_clip_t - delta, 0.0) if _clip_t > 0.0 else minf(_clip_t + delta, 0.0)
 		_crackle.volume_db = -80.0
-	if music > 0.05 and not _said_almost:
-		_said_almost = true
-		_say("almost")
-	if music > 0.05 and not _said_swap and _speaker_feed("spk_l_in") == "R":
-		_said_swap = true
-		_say("swap")
+	if music > 0.05:
+		if not _said.has("almost"):
+			_said.almost = true
+			_huuda("almost", 1.0, true)
+		if not _said.has("swap") and _speaker_feed("spk_l_in") == "R" and _huutelu.ika > 4.0:
+			_said.swap = true
+			_huuda("swap")
 	var in_green: bool = music >= GREEN.x and music <= GREEN.y and _fb <= 0.0
 	_hold = _hold + delta if in_green else 0.0
 	if _hold >= WIN_HOLD:
 		_finish(true)
+	if _loppu_t >= 0.0:
+		return
 	_task.text = _task_text(live, music)
-	_strike_label.text = "Santun hermot: " + "●".repeat(MAX_STRIKES - strikes) + "○".repeat(strikes)
-	_board.queue_redraw()
+	_strike_label.text = ("Santun hermot: " if _santtu != null else "Sulakkeet: ") + "●".repeat(MAX_STRIKES - strikes) + "○".repeat(strikes)
+
+
+## Seuraava puuttuva kytkentä: [avain, teksti].
+func _puuttuu() -> Array:
+	var need := []
+	if _kanava("puh_out", "mix_li") == "":
+		need.append(["mix", "Walkman mikserin kanavaan 2 (LINE)"])
+	if not conns.has("amp_in_a") or not conns.has("amp_in_b"):
+		need.append(["main", "mikserin MAIN L ja R päätteen tuloihin"])
+	if not conns.has("spk_l_in") or not conns.has("spk_r_in"):
+		need.append(["spk", "päätteen lähdöt kaiuttimiin"])
+	if not (_powered("mix_pow") and _powered("amp_pow")):
+		need.append(["virta", "virrat jatkojohtoon"])
+	if need.is_empty() and not path_ok():
+		need.append(["main", "MAIN L ja R omiin kaiuttimiinsa"])
+	return need
 
 
 func _task_text(live: bool, music: float) -> String:
-	var need := []
-	if conns.get("mix_ch2", "") != "puh_out":
-		need.append("Walkman mikserin linjakanavaan")
-	if not path_ok():
-		need.append("MAIN L/R päätteen kautta kaiuttimiin")
-	if not (_powered("mix_pow") and _powered("amp_pow")):
-		need.append("virrat jatkojohtoon")
+	var need := _puuttuu()
 	if not need.is_empty():
-		return "1. Kytke %s  ·  %d / 3 tehty" % [need[0], 3 - need.size()]  # yksi kerrallaan: koko lista ei mahdu riville (V-626)
+		return "1. Kytke %s  ·  %d / 4 tehty" % [need[0][1], 4 - need.size()]  # yksi kerrallaan: koko lista ei mahdu riville (V-626)
 	if not live:
 		return "2. Virrat päälle: mikseri ensin, pääte viimeisenä"
 	if music <= 0.05:
-		return "3. Nosta CH2 ja MASTER (vedä säädintä tai rullaa hiirellä)"
+		return "3. Nosta kanavan 2 liuku ja MASTER"
 	if _hold > 0.0:
 		return "Pidä taso vihreällä... %.1f s" % maxf(WIN_HOLD - _hold, 0.0)
 	return "3. Säädä taso vihreälle, ei punaiselle"
 
 
-func _finish(won: bool, quit := false) -> void:
-	if _done:
+## Huutelija neuvoo, jos seuraava vaihe ei etene.
+func _vihjeet(delta: float) -> void:
+	_vihje_t -= delta
+	if _vihje_t > 0.0:
 		return
-	_done = true
-	_held = ""
+	_vihje_t = randf_range(15.0, 22.0)
+	var need := _puuttuu()
+	if not need.is_empty():
+		_huuda("vihje_" + need[0][0])
+	elif not (_mix_live and _amp_live):
+		_huuda("vihje_paalle")
+	elif out_level < GREEN.x:
+		_huuda("vihje_taso")
+
+
+func _finish(voitto: bool) -> void:
+	if _loppu_t >= 0.0:
+		return
+	_loppu_t = 0.0
+	won = voitto
+	_teko = {}
+	_veto = ""
+	mouse_aims = false
+	_kt_malli = ""
+	if _kj != null:
+		_johto_pois()
 	_squeal.stop()
 	_crackle.stop()
+	tupa.pa_kierto = 0.0
 	if not won:
+		out_level = 0.0
 		level.emit(0.0)
-	_title.text = "PA TOIMII!" if won else ("" if quit else "SANTTU OTTI KAMAT POIS")
-	if not quit:
-		_say("win" if won else "lose")
-		Sfx.palaute("onnistuminen" if won else "havio")
-	await get_tree().create_timer(0.1 if quit else 2.2).timeout
-	finished.emit(won)
+		mix_sw = false
+		amp_sw = false
+		_mix_live = false
+		_amp_live = false
+		_nayta()
+	_otsikko = "PA TOIMII!" if won else ("SANTTU OTTI KAMAT POIS" if _santtu != null else "SULAKE PALOI")
+	_task.text = ""
+	_strike_label.text = ""
+	set_help("%s jatka" % Settings.cap("interact", "Hiiri vasen") if won else "")
+	_huuda("win" if won else "lose", 1.0, true)
+	Sfx.palaute("onnistuminen" if won else "havio")
+	if won and _santtu != null:
+		Riemu.juhli(self, [_santtu], 3, 5.0)
 
 
-# --- Piirto -------------------------------------------------------------------------
-
-## Santun tupa: hirsiseinä taustalla ja leveä mäntypöytä, jolla kamat ovat. Laitteet piirretään omina esineinään,
-## liittimet tyyppinsä mukaan, johdot pistokkeineen. Paukahdus välähtää punaisena ja heittää kaiutinkartioita, kierto
-## värisyttää kaiuttimia ja lähettää ääniaaltoja.
-func _draw_board() -> void:
-	var font := ThemeDB.fallback_font
-	_draw_room()
-	_draw_walkman(DEVICES.puh[1])
-	_draw_mic(DEVICES.mic[1])
-	_draw_mixer(font, DEVICES.mix[1])
-	_draw_amp(font, DEVICES.amp[1])
-	for id in ["spk_l", "spk_r"]:
-		_draw_speaker(DEVICES[id][1])
-	_draw_strip(DEVICES.jj[1])
-	for id in PORTS:
-		_draw_port(id)
-	for dst in conns:
-		_draw_cable(PORTS[conns[dst]][1], PORTS[dst][1], PORTS[dst][2])
-	if _held != "":
-		_draw_cable(PORTS[_held][1], _board.get_local_mouse_position(), PORTS[_held][2])
-	for id in DEVICES:
-		_tape_label(font, DEVICES[id][1], DEVICES[id][0])
-	# Liittimien nimet johtojen päälle, ettei roikkuva johto peitä niitä.
-	for id in PORTS:
-		var p: Array = PORTS[id]
-		if p[4] != "":
-			_board.draw_string_outline(font, p[1] + Vector2(-40, PORT_R + 20), p[4], HORIZONTAL_ALIGNMENT_CENTER, 80, 14, 4, Color(0.05, 0.05, 0.05))
-			_board.draw_string(font, p[1] + Vector2(-40, PORT_R + 20), p[4], HORIZONTAL_ALIGNMENT_CENTER, 80, 14, Color(0.95, 0.95, 0.92))
-	for b in _bad:  # väärä liitin: punainen rasti
-		var c: Vector2 = PORTS[b[0]][1]
-		var a: float = 1.0 - b[1] / 0.8
-		for d in [Vector2(1, 1), Vector2(1, -1)]:
-			_board.draw_line(c - d * 16.0, c + d * 16.0, Color(1.0, 0.2, 0.15, a), 6.0)
-	MG.sparks_draw(_board, _sparks)
-	_draw_waves()
-	if _pop_t > 0.0:  # paukahdus: punainen välähdys ja PAM kaiuttimien kohdalle
-		_board.draw_rect(Rect2(Vector2(-200, -200), Vector2(W + 400, H + 400)), Color(1.0, 0.15, 0.05, 0.35 * _pop_t))
-		for id in ["spk_l", "spk_r"]:
-			var sr: Rect2 = DEVICES[id][1]
-			_board.draw_string_outline(font, sr.position + Vector2(-30, 40 - 30.0 * (1.0 - _pop_t)), "PAM!", HORIZONTAL_ALIGNMENT_LEFT, -1, 54, 10,
-				Color(0, 0, 0, _pop_t))
-			_board.draw_string(font, sr.position + Vector2(-30, 40 - 30.0 * (1.0 - _pop_t)), "PAM!", HORIZONTAL_ALIGNMENT_LEFT, -1, 54,
-				Color(1.0, 0.85, 0.2, _pop_t))
+func _sano(t: String, s := 2.6) -> void:
+	_viesti = t
+	_viesti_t = s
 
 
-func _draw_room() -> void:
-	# Hirsiseinä: pyöreät hirret varjoineen ja nurkkasalvos.
-	for k in 4:
-		var y := -40.0 + k * 34.0
-		MG.grad_rect(_board, Rect2(Vector2(-200, y), Vector2(W + 400, 34)), Color(0.55, 0.38, 0.22), Color(0.36, 0.24, 0.13))
-		_board.draw_line(Vector2(-200, y + 33), Vector2(W + 200, y + 33), Color(0.2, 0.12, 0.06), 3.0)
-	# Pöytä: lankut ja etureuna.
-	MG.wood(_board, Rect2(Vector2(-200, 96), Vector2(W + 400, H + 200)), WOOD, 90.0, 4)
-	_board.draw_line(Vector2(-200, 96), Vector2(W + 200, 96), Color(0.25, 0.15, 0.08), 4.0)
-	# Kahvikuppi ja keikkalista pöydällä.
-	MG.ball(_board, Vector2(270, 640), 22.0, Color(0.9, 0.9, 0.86), 0.3)
-	_board.draw_circle(Vector2(270, 640), 15.0, Color(0.3, 0.18, 0.08))
-	var paper := PackedVector2Array([Vector2(130, 520), Vector2(250, 505), Vector2(262, 600), Vector2(140, 615)])
-	_board.draw_colored_polygon(paper, Color(0.97, 0.96, 0.9))
-	_board.draw_polyline(paper + PackedVector2Array([paper[0]]), MG.OUTLINE, 2.0)
-	for k in 5:
-		_board.draw_line(Vector2(145, 535 + k * 15), Vector2(240 - (k % 2) * 30, 523 + k * 15), Color(0.2, 0.25, 0.6), 2.0)
+func _huuda(laji: String, tod := 1.0, tarkea := false) -> void:
+	var h := huutelijat
+	if _santtu != null:
+		h = [{"nimi": "Santtu", "paikka": to_global(SOHVA + Vector3(0, 0.82, -0.1)), "mista": ""}] + huutelijat.filter(func(x: Dictionary) -> bool: return x.nimi != "Santtu")
+	_huutelu.huutelijat = h
+	if h.is_empty() and KERRONTA.has(laji):  # ketään ei ole kuulolla: sama asia kerrotaan laatikossa
+		_sano(KERRONTA[laji], 3.4)
+	if tarkea:
+		_huutelu.ika = maxf(_huutelu.ika, 2.0)
+	_huutelu.huuda(laji, tod, tarkea)
 
 
-## Laitteen nimi maalarinteipillä (teippi mitoitetaan tekstin mukaan, ei vuoda reunan yli).
-func _tape_label(font: Font, r: Rect2, text: String) -> void:
-	var fs := 17
-	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var tr := Rect2(r.position + Vector2(8, -12), Vector2(tw + 16, 24))
-	_board.draw_colored_polygon(PackedVector2Array([tr.position + Vector2(0, 2), tr.position + Vector2(tr.size.x, 0), tr.end, tr.position + Vector2(2, tr.size.y)]),
-		Color(0.93, 0.88, 0.72))
-	_board.draw_string(font, tr.position + Vector2(8, 17), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.15, 0.12, 0.1))
+# --- Kaiuttimen kääntö -------------------------------------------------------------------------------------------------
+
+func _kaiuttimet(delta: float) -> void:
+	for id: String in _kulmat:
+		var luona: bool = id in ASEMAT[_asema].laitteet and (_matka.is_empty() or float(_matka.t) > 0.45) and _loppu_t < 0.0
+		var tavoite := PI if luona else 0.0
+		if is_equal_approx(_kulmat[id], tavoite):
+			continue
+		if _kulmat[id] == 0.0 or _kulmat[id] == PI:
+			Sfx.play("pedal_creak", -16.0, 0.8)
+		_kulmat[id] = move_toward(_kulmat[id], tavoite, delta * 3.4)
+		_kaanna(id, PI * smoothstep(0.0, 1.0, _kulmat[id] / PI))
 
 
-## Santun Walkman selällään pöydällä: sinihopeinen kuori, napit yläreunassa, ikkunasta näkyvä tunnarikasetti (kelat pyörivät: soitin on
-## omilla paristoillaan) ja kuulokelähtö alapaneelissa liittimen kohdalla. Irrotetut kuulokkeet ovat vieressä.
-func _draw_walkman(r: Rect2) -> void:
-	var font := ThemeDB.fallback_font
-	# Kuulokkeet pöydällä: panta ja oranssit vaahtomuovit.
-	_board.draw_arc(Vector2(34, 150), 26.0, PI * 0.5, PI * 1.5, 20, Color(0.7, 0.72, 0.75), 4.0)
-	for y: float in [124.0, 176.0]:
-		MG.ball(_board, Vector2(38, y), 11.0, Color(0.95, 0.45, 0.12), 0.3)
-	var box := Rect2(Vector2(80, 108), Vector2(134, 116))
-	for k in 4:  # soittonapit: toisto pohjassa
-		var alhaalla := k == 0
-		MG.box(_board, Rect2(Vector2(92 + k * 27, 100 + (4 if alhaalla else 0)), Vector2(22, 14)), Color(0.8, 0.81, 0.83) if k != 3 else Color(0.85, 0.2, 0.15), 3, 0, MG.OUTLINE, 1)
-	MG.box(_board, box, Color(0.16, 0.27, 0.5), 9, 6, MG.OUTLINE, 2)
-	MG.grad_rect(_board, Rect2(box.position + Vector2(5, 5), Vector2(box.size.x - 10, 16)), Color(0.82, 0.84, 0.87), Color(0.6, 0.62, 0.66))
-	_board.draw_string(font, box.position + Vector2(10, 18), "WALKMAN", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.12, 0.16, 0.3))
-	_board.draw_string(font, box.position + Vector2(86, 18), "STEREO", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.25, 0.28, 0.35))
-	_board.draw_circle(box.position + Vector2(125, 13), 2.5, Color(1.0, 0.25, 0.2))  # paristovalo
-	MG.kasetti(_board, Rect2(box.position + Vector2(20, 25), Vector2(94, 50)), "Normipäivä", Color(0.95, 0.75, 0.2), _t * 2.4)
-	_board.draw_rect(Rect2(box.position + Vector2(16, 22), Vector2(102, 56)), Color(0.8, 0.9, 1.0, 0.12))  # ikkunan kiilto
-	_board.draw_rect(Rect2(box.position + Vector2(16, 22), Vector2(102, 56)), Color(0.05, 0.08, 0.16), false, 2.0)
+func _kaanna(id: String, kulma: float) -> void:
+	(tupa.pa[id].get_meta("kotelo") as Node3D).rotation.y = kulma
+	var portti := id + "_in"
+	for j: Node3D in tupa.pa_johdot.values() + ([_kj] if _kj != null else []):
+		var paa: int = j.paat.find(portti)
+		if paa >= 0:
+			j.kytke(tupa.pa, paa, portti)
+			if j != _kj:
+				j.reitita(tupa.pa)
 
 
-## Dynaaminen laulumikrofoni pöytätelineessä: ritiläpää verkkokuvioin, kartiomainen runko, XLR alapäässä.
-func _draw_mic(r: Rect2) -> void:
-	var c := Vector2(145, 338)
-	_board.draw_colored_polygon(PackedVector2Array([Vector2(129, 362), Vector2(161, 362), Vector2(155, 396), Vector2(135, 396)]), Color(0.12, 0.12, 0.13))
-	_board.draw_polyline(PackedVector2Array([Vector2(129, 362), Vector2(161, 362), Vector2(155, 396), Vector2(135, 396), Vector2(129, 362)]), MG.OUTLINE, 2.0)
-	_board.draw_line(Vector2(132, 366), Vector2(137, 392), Color(1, 1, 1, 0.25), 2.0)
-	_board.draw_rect(Rect2(Vector2(127, 358), Vector2(36, 6)), STEEL)
-	MG.ball(_board, c, 26.0, Color(0.7, 0.72, 0.75), 0.35)
-	for k in range(-3, 4):  # ritilän verkko
-		_board.draw_line(c + Vector2(k * 7, -22 + absf(k) * 2), c + Vector2(k * 7, 22 - absf(k) * 2), Color(0.35, 0.36, 0.4), 1.5)
-		_board.draw_line(c + Vector2(-22 + absf(k) * 2, k * 7), c + Vector2(22 - absf(k) * 2, k * 7), Color(0.35, 0.36, 0.4), 1.5)
-	_board.draw_arc(c, 26.0, 0, TAU, 32, MG.OUTLINE, 2.0)
+# --- Käsi --------------------------------------------------------------------------------------------------------------
+
+## Pinsettiote esineestä suunnittain (haku: tools/testit/pa_peli.gd --osa=mahtuu): käden kierto pistokkeen ympäri (1/24 kierrosta) ja
+## kyynärpään suunta. Etusormi on melkein suora pistokkeen suuntaan ja muut sormet nyrkissä: ranne pysyy suorana, eikä mikään sormi mene
+## paneelin, räkin kehyksen tai jatkojohdon läpi (koukkuinen etusormi veisi peukalon 4 cm paneelin sisään).
+const NYRKKI := {"etu": [0.45, 0.4, 0.12], "muut": {"middle": [1.1, 0.9, 0.4], "ring": [1.25, 1.1, 0.5], "pinky": [1.25, 1.15, 0.5]}}
+const SORMI := {"etu": [0.15, 0.25, 0.1], "muut": {"middle": [1.35, 1.3, 0.6], "ring": [1.4, 1.4, 0.7], "pinky": [1.4, 1.4, 0.7]}}  # kytkimen painallus
+const LEPO_SORMET := {"etu": [0.95, 0.5, 0.12], "muut": {"middle": [1.0, 0.7, 0.3], "ring": [1.05, 0.85, 0.4], "pinky": [1.05, 0.9, 0.4]}}
+const ALAS := Vector3(0.6, -0.8, 0.2)
+const SIVU := Vector3(1.0, 0.1, 0.1)
+const OTTEET := {  # luokka tai luokka + malli: [kierto, kyynärpää, kallistus, ote ylempänä (m)]
+	"ylos": [15, ALAS, 0.4, 0.0], "ylos jakki": [13, ALAS, 0.4, 0.0], "ylos virta": [12, ALAS, 0.4, 0.0], "ylos kytkin": [12, ALAS, 0.4, 0.0],
+	"ylos liuku": [13, ALAS, 0.2, 0.008], "vaaka": [15, ALAS, 0.4, 0.0], "vaaka speakon": [17, ALAS, 0.0, 0.0], "vaaka virta": [7, ALAS, 0.4, 0.0],
+	"vaaka kytkin": [8, ALAS, 0.2, 0.0], "vaaka mini": [1, ALAS, 0.4, 0.0], "poyta": [18, SIVU, 0.7, 0.008],  # poyta: mikin pistoke lappeellaan pöydällä
+	"kaiutin": [17, SIVU, 0.4, 0.0], "jj": [1, ALAS, 0.4, 0.0],
+	"lepo": [8, ALAS, 0.4, 0.0], "lepo schuko": [8, ALAS, 0.4, 0.0],
+}
+const OTE_KOHTA := {"xlr": 0.026, "xlr_n": 0.026, "jakki": 0.02, "mini": 0.015, "speakon": 0.036, "virta": 0.02, "schuko": 0.026, "liuku": 0.004, "kytkin": 0.012}
 
 
-## Mikseri: harjattu metallipaneeli, ruuvit, kanavaliuskat nupeineen, liukusäätimet, LED-mittari ja keinukytkin.
-func _draw_mixer(font: Font, r: Rect2) -> void:
-	MG.box(_board, r, Color(0.2, 0.21, 0.23), 14, 10, MG.OUTLINE, 3)
-	MG.grad_rect(_board, r.grow(-8), Color(0.42, 0.44, 0.47), Color(0.3, 0.31, 0.34))
-	for k in 40:  # harjattu pinta
-		_board.draw_line(Vector2(r.position.x + 10, r.position.y + 12 + k * 8), Vector2(r.end.x - 10, r.position.y + 12 + k * 8), Color(1, 1, 1, 0.03), 1.0)
-	for cp in [r.position + Vector2(18, 18), Vector2(r.end.x - 18, r.position.y + 18), r.end - Vector2(18, 18), Vector2(r.position.x + 18, r.end.y - 18)]:
-		_screw(cp)
-	for id in FADERS:  # kanavaliuskan erotin ja nupit (gain, EQ)
-		var a: Vector2 = FADERS[id][0]
-		_board.draw_line(Vector2(a.x + 38, r.position.y + 40), Vector2(a.x + 38, r.end.y - 50), Color(0.2, 0.2, 0.22), 2.0)
-		for k in 2:
-			var kc := Vector2(a.x, r.position.y + 58 + k * 0.0) + Vector2(k * 26 - 13, 0)
-			MG.ball(_board, kc, 9.0, Color(0.15, 0.15, 0.16), 0.2)
-			_board.draw_line(kc, kc + Vector2(0, -8).rotated(-0.8 + k * 1.3), Color(0.95, 0.95, 0.9), 2.0)
-	_board.draw_string(font, r.position + Vector2(r.size.x - 260, 34), "SEKOITIN 8·2", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.85, 0.85, 0.82, 0.7))
-	for id in FADERS:
-		var a: Vector2 = FADERS[id][0]
-		var b: Vector2 = FADERS[id][1]
-		_board.draw_line(a + Vector2(0, 8), b - Vector2(0, 8), Color(0.04, 0.04, 0.05), 8.0)
-		for k in 5:
-			var ty := lerpf(a.y, b.y, k / 4.0)
-			_board.draw_line(Vector2(a.x - 16, ty), Vector2(a.x - 9, ty), Color(0.85, 0.85, 0.85), 1.5)
-		var knob := a.lerp(b, faders[id])
-		var kc := Color(0.85, 0.2, 0.2) if id == "master" else (Color(0.3, 0.6, 0.9) if id == "ch1" else Color(0.9, 0.9, 0.9))
-		_board.draw_rect(Rect2(knob - Vector2(17, 7), Vector2(38, 18)), Color(0, 0, 0, 0.35))
-		MG.solid(_board, Rect2(knob - Vector2(19, 10), Vector2(38, 20)), kc)
-		_board.draw_line(knob - Vector2(16, 0), knob + Vector2(16, 0), Color(0.05, 0.05, 0.05), 2.0)
-		_board.draw_string(font, a + Vector2(-40, 34), FADERS[id][2], HORIZONTAL_ALIGNMENT_CENTER, 80, 14, Color(0.95, 0.95, 0.92))
-	MG.box(_board, METER.grow(4), Color(0.03, 0.03, 0.03), 4)
-	var segs := 16
-	for k in segs:
-		var v := (k + 0.5) / segs
-		var col := Color(0.2, 0.85, 0.3)
-		if v > GREEN.y:
-			col = Color(0.95, 0.2, 0.15)
-		elif v < GREEN.x:
-			col = Color(0.9, 0.8, 0.2)
-		var lit := out_level * (0.93 + 0.07 * sin(_t * 23.0)) >= v
-		var sy := METER.end.y - (k + 1) * METER.size.y / segs
-		var seg := Rect2(METER.position.x + 3, sy + 1, METER.size.x - 6, METER.size.y / segs - 2)
-		if lit:
-			MG.glow(_board, seg.get_center(), 14.0, Color(col, 0.35))
-		_board.draw_rect(seg, col if lit else col.darkened(0.8))
-	_board.draw_string(font, METER.position + Vector2(-20, METER.size.y + 22), "TASO", HORIZONTAL_ALIGNMENT_CENTER, 64, 14, Color(0.95, 0.95, 0.92))
-	if _clip_t > 0.0:
-		_board.draw_string_outline(font, METER.position + Vector2(-48, -10), "RÄTISEE!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color.BLACK)
-		_board.draw_string(font, METER.position + Vector2(-48, -10), "RÄTISEE!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1.0, 0.35, 0.25))
-	_draw_switch(font, SW_MIX, mix_sw, _mix_live)
+## Otteen suunta laitteen mukaan.
+static func _luokka(laite: String) -> String:
+	return {"mix": "ylos", "liuku": "ylos", "mikki": "poyta", "jj": "jj", "spk_l": "kaiutin", "spk_r": "kaiutin"}.get(laite, "vaaka")
 
 
-## Päätevahvistin: 2U-räkkietulevy korvakkeineen, tuuletusritilä, LEDit ja keinukytkin.
-func _draw_amp(font: Font, r: Rect2) -> void:
-	MG.box(_board, r, Color(0.08, 0.08, 0.09), 8, 10, MG.OUTLINE, 3)
-	MG.grad_rect(_board, r.grow(-6), Color(0.2, 0.2, 0.22), Color(0.1, 0.1, 0.11))
-	for side in [0.0, 1.0]:  # räkkikorvakkeet ruuvinreikineen
-		var ex: float = r.position.x + side * (r.size.x - 26)
-		MG.solid(_board, Rect2(Vector2(ex, r.position.y + 6), Vector2(26, r.size.y - 12)), Color(0.3, 0.3, 0.32), false)
-		for k in 2:
-			_board.draw_circle(Vector2(ex + 13, r.position.y + 30 + k * (r.size.y - 60)), 5.0, Color(0.05, 0.05, 0.05))
-	for k in 14:  # tuuletusritilä
-		_board.draw_line(Vector2(r.position.x + 230 + k * 9, r.position.y + 14), Vector2(r.position.x + 230 + k * 9, r.position.y + 50), Color(0.02, 0.02, 0.02), 4.0)
-	_board.draw_string(font, r.position + Vector2(40, 40), "PÄÄTE 2 × 600 W", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.8, 0.8, 0.78, 0.8))
-	for k in 2:
-		var on := _amp_live and out_level > 0.05
-		var lc := r.position + Vector2(400 + k * 26, 30)
-		if on:
-			MG.glow(_board, lc, 16.0, Color(0.2, 1.0, 0.3, 0.5))
-		_board.draw_circle(lc, 6.0, Color(0.2, 1.0, 0.3) if on else Color(0.1, 0.25, 0.12))
-	var clip_on := _fb > 0.0 or _clip_t > 0.0 or _pop_t > 0.0
-	if clip_on:
-		MG.glow(_board, r.position + Vector2(452, 30), 16.0, Color(1.0, 0.2, 0.1, 0.5))
-	_board.draw_circle(r.position + Vector2(452, 30), 6.0, Color(1.0, 0.2, 0.1) if clip_on else Color(0.3, 0.08, 0.06))
-	_board.draw_string(font, r.position + Vector2(388, 52), "SIG      CLIP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.8, 0.8, 0.78))
-	_draw_switch(font, SW_AMP, amp_sw, _amp_live)
+## Ote pistokkeesta: esineen kehyksessä +Z = johdon puoli (sormenpäät osoittavat -Z:aan). Jatkojohdon pistoke on 45° kierrossa.
+func _ote(malli: String, luokka: String) -> Dictionary:
+	var k := luokka + " " + malli
+	if not _otteet.has(k):
+		var o: Array = OTTEET.get(k, OTTEET[luokka])
+		_otteet[k] = tee_ote(malli, float(o[0]) * TAU / 24.0, o[2], o[1], SORMI if malli == "kytkin" else (LEPO_SORMET if luokka == "lepo" else NYRKKI), o[3])
+	return _otteet[k]
 
 
-## Kaiutin: kotelo kulmasuojineen, bassoelementti (kartio, reunus, pölysuoja) ja diskanttitorvi. Kartio sykkii
-## musiikin mukana, hyppää paukahduksessa ja värisee kierrossa.
-func _draw_speaker(r: Rect2) -> void:
-	var jit := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 3.0 * _fb
-	var box := Rect2(r.position + jit, r.size)
-	MG.box(_board, box, Color(0.12, 0.12, 0.13), 10, 10, MG.OUTLINE, 3)
-	MG.grad_rect(_board, box.grow(-6), Color(0.18, 0.18, 0.2), Color(0.1, 0.1, 0.11))
-	for cp in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
-		MG.ball(_board, cp + (box.get_center() - cp).normalized() * 9.0, 9.0, STEEL, 0.4)
-	var wc := box.position + Vector2(84, 80)  # IN-liitin jää elementin alle
-	var push := out_level * (0.5 + 0.5 * sin(_t * 13.0)) * 5.0 + _pop_t * 14.0 + _fb * 4.0 * sin(_t * 80.0)
-	_board.draw_circle(wc, 54.0, Color(0.05, 0.05, 0.05))
-	_board.draw_circle(wc, 50.0, Color(0.16, 0.16, 0.17))  # reunus
-	_board.draw_circle(wc, 43.0 + push * 0.4, Color(0.22, 0.22, 0.24))  # kartio
-	_board.draw_arc(wc, 31.0 + push * 0.3, PI * 1.1, PI * 1.6, 12, Color(1, 1, 1, 0.12), 6.0)
-	MG.ball(_board, wc, 15.0 + push * 0.5, Color(0.3, 0.3, 0.33), 0.4)  # pölysuoja
-	var hc := box.position + Vector2(178, 46)
-	_board.draw_colored_polygon(PackedVector2Array([hc + Vector2(-26, -20), hc + Vector2(26, -20), hc + Vector2(10, 0), hc + Vector2(-10, 0),
-		hc + Vector2(26, 20), hc + Vector2(-26, 20)]), Color(0.06, 0.06, 0.06))
-	MG.box(_board, Rect2(hc - Vector2(28, 22), Vector2(56, 44)), Color(0, 0, 0, 0), 6, 0, Color(0.3, 0.3, 0.32), 2)
-	_board.draw_circle(hc, 6.0, Color(0.25, 0.25, 0.28))
+## Otteiden välinen siirtymä, kun kädessä oleva pistoke viedään toisen suuntaiseen liittimeen.
+func _ote_kohti(o: Dictionary, delta: float) -> Dictionary:
+	if _ote_nyt.is_empty() or _ote_nyt.malli != _kt_malli:
+		_ote_nyt = {"malli": _kt_malli, "rots": o.rots, "kasi": o.kasi, "kyynar": o.kyynar}
+		return _ote_nyt
+	if (_ote_nyt.kasi as Transform3D).is_equal_approx(o.kasi):
+		return _ote_nyt
+	var u := 1.0 - exp(-11.0 * delta)
+	var r := {}
+	for i: int in o.rots:
+		r[i] = (_ote_nyt.rots.get(i, o.rots[i]) as Quaternion).slerp(o.rots[i], u)
+	_ote_nyt = {"malli": _kt_malli, "rots": r, "kasi": (_ote_nyt.kasi as Transform3D).interpolate_with(o.kasi, u), "kyynar": (_ote_nyt.kyynar as Vector3).lerp(o.kyynar, u)}
+	return _ote_nyt
 
 
-## Jatkojohto: valkoinen kolmen pistorasian rima suojamaadoituskynsin, valokytkin ja johto seinään.
-func _draw_strip(r: Rect2) -> void:
-	_board.draw_line(Vector2(r.end.x - 4, r.get_center().y), Vector2(W + 200, r.get_center().y + 30), Color(0.92, 0.92, 0.9), 9.0)
-	MG.box(_board, Rect2(r.position + Vector2(10, 30), Vector2(r.size.x - 20, 70)), Color(0.95, 0.95, 0.93), 16, 8, MG.OUTLINE, 2)
-	_board.draw_line(r.position + Vector2(24, 36), Vector2(r.end.x - 24, r.position.y + 36), Color(1, 1, 1), 3.0)
-	var live := _powered("mix_pow") or _powered("amp_pow")
-	MG.solid(_board, Rect2(r.position + Vector2(r.size.x - 34, 44), Vector2(14, 30)), Color(0.9, 0.2, 0.15) if live else Color(0.6, 0.15, 0.12))
+func tee_ote(malli: String, kierto: float, kallistus: float, kyynar: Vector3, lisat := {}, ylos := 0.0) -> Dictionary:
+	var r: float = Kamat.OTE_R.get(malli, 0.0085 if malli == "liuku" else 0.004)
+	var o := {"kallistus": kallistus}
+	o.merge(lisat)
+	var g := Ote.pinch_fit(_omat.hahmo, "_r", r, o)
+	return {"rots": g.rots, "kyynar": kyynar, "kasi": Transform3D(Basis(Vector3.RIGHT, PI / 2.0)) * Transform3D(Basis(Vector3.UP, kierto),
+		Vector3(0, OTE_KOHTA[malli] + ylos, 0)) * Transform3D(g.obj_basis, g.center).affine_inverse()}
 
 
-func _screw(c: Vector2) -> void:
-	MG.ball(_board, c, 6.0, STEEL, 0.5)
-	_board.draw_line(c - Vector2(4, 0).rotated(0.6), c + Vector2(4, 0).rotated(0.6), Color(0.2, 0.2, 0.22), 2.0)
+## Käden esine kuvan ulkopuolella oikean lantion vieressä (käsi tulee ja lähtee tätä kautta). Vain katseen suunta, ei kallistusta: alas
+## katsoessakin paikka on pöydän ja lattian yläpuolella.
+func _piilo() -> Transform3D:
+	return Transform3D(_omat.katse() * Basis.from_euler(Vector3(0.2, 0.3, 0)), _cam.transform.origin + _omat.katse() * Vector3(0.27, -0.4, -0.04))
 
 
-## Liitin tyyppinsä mukaan: XLR kolmella nastalla ja lukitusnapilla, jakki mutterilla, Speakon lukitusurin,
-## virta pistorasiana (jatkojohto) tai IEC-liittimenä (laitteet). Tartuttu liitin hehkuu keltaisena.
-func _draw_port(id: String) -> void:
-	var p: Array = PORTS[id]
-	var c: Vector2 = p[1]
-	if id == _held:
-		MG.glow(_board, c, 34.0, Color(1.0, 0.9, 0.2, 0.7))
-	match p[2]:
-		"xlr":
-			MG.ball(_board, c, PORT_R + 3.0, STEEL, 0.4)
-			_board.draw_circle(c, PORT_R - 2.0, Color(0.06, 0.06, 0.07))
-			for k in 3:
-				_board.draw_circle(c + Vector2(0, -6).rotated(k * TAU / 3.0 + PI), 2.5, Color(0.85, 0.75, 0.4))
-			_board.draw_rect(Rect2(c + Vector2(-4, PORT_R + 1), Vector2(8, 5)), Color(0.15, 0.15, 0.15))
-		"jakki":
-			var hexp := PackedVector2Array()
-			for k in 6:
-				hexp.append(c + Vector2(PORT_R + 2.0, 0).rotated(k * TAU / 6.0))
-			_board.draw_colored_polygon(hexp, STEEL.lightened(0.1))
-			_board.draw_polyline(hexp + PackedVector2Array([hexp[0]]), MG.OUTLINE, 2.0)
-			_board.draw_circle(c, 8.0, Color(0.05, 0.05, 0.05))
-		"speakon":
-			MG.ball(_board, c, PORT_R + 3.0, Color(0.15, 0.25, 0.5), 0.3)
-			_board.draw_circle(c, PORT_R - 4.0, Color(0.04, 0.04, 0.05))
-			for k in 2:
-				_board.draw_arc(c, PORT_R - 8.0, k * PI + 0.4, k * PI + 1.6, 6, Color(0.6, 0.6, 0.62), 3.0)
-		"virta":
-			if p[0] == "jj":
-				MG.ball(_board, c, PORT_R + 6.0, Color(0.9, 0.9, 0.88), 0.2)
-				_board.draw_circle(c, PORT_R + 1.0, Color(0.8, 0.8, 0.78))
-				for dx in [-6.0, 6.0]:
-					_board.draw_circle(c + Vector2(dx, 0), 3.0, Color(0.1, 0.1, 0.1))
-				for dy in [-1.0, 1.0]:
-					_board.draw_rect(Rect2(c + Vector2(-3, dy * (PORT_R - 1) - 2), Vector2(6, 4)), STEEL)
-			else:
-				MG.box(_board, Rect2(c - Vector2(PORT_R + 2, PORT_R - 2), Vector2(2 * PORT_R + 4, 2 * PORT_R - 4)), Color(0.08, 0.08, 0.08), 5, 0, STEEL, 2)
-				for dx in [-7.0, 0.0, 7.0]:
-					_board.draw_rect(Rect2(c + Vector2(dx - 1.5, -5 + (3 if dx == 0.0 else 0)), Vector2(3, 8)), Color(0.85, 0.75, 0.4))
+## Käsi portista tai nupista pois: ensin suoraan ulos (d metriä esineen +Z), sitten kaaressa lantion viereen. u 0..1.
+func _pois(a: Transform3D, u: float, d := 0.09) -> Transform3D:
+	var ulkona := a.translated_local(Vector3(0, 0, d))
+	return _vali(a, ulkona, smoothstep(0.0, 0.4, u)) if u < 0.4 else _vali(ulkona, _piilo(), smoothstep(0.0, 1.0, (u - 0.4) / 0.6))
 
 
-func _draw_switch(font: Font, r: Rect2, on: bool, live: bool) -> void:
-	MG.box(_board, r.grow(3), Color(0.05, 0.05, 0.05), 4, 2)
-	var knob := Rect2(r.position + Vector2(3, 3 if on else r.size.y / 2.0), Vector2(r.size.x - 6, r.size.y / 2.0 - 3))
-	MG.solid(_board, knob, Color(0.9, 0.2, 0.15) if on else Color(0.45, 0.45, 0.47))
-	var led := r.position + Vector2(r.size.x + 14, 10)
-	if live:
-		MG.glow(_board, led, 14.0, Color(1.0, 0.3, 0.2, 0.5))
-	_board.draw_circle(led, 5.0, Color(1.0, 0.3, 0.2) if live else Color(0.25, 0.1, 0.1))
-	_board.draw_string(font, r.position + Vector2(-30, r.size.y + 16), "POWER", HORIZONTAL_ALIGNMENT_CENTER, 94, 13, Color(0.95, 0.95, 0.92))
+## Pistoke kädessä odottamassa: ruudun oikeassa alaosassa kärki eteenpäin.
+func _lepoasento() -> Transform3D:
+	var suora := smoothstep(-0.65, -0.2, _pitch)  # eteenpäin katsoessa pistoke on hieman alempana ja vaakasuorempi: muuten ranne ei taivu (pa_peli.gd --osa=lepohaku)
+	return _cam.transform * Transform3D(Basis.from_euler(Vector3(lerpf(0.3, -0.3, suora), 1.0, 0.0)), Vector3(0.12, -0.108 - 0.03 * suora, -0.42 + 0.02 * suora))
 
 
-## Johto roikkuu pöydällä, päissä pistokkeet tyypin mukaan (XLR/Speakon pyöreä runko, jakki kapea, virta valkoinen).
-func _draw_cable(a: Vector2, b: Vector2, kind: String) -> void:
-	var col: Color = CABLE_COLS[kind]
-	var sag := 60.0 + a.distance_to(b) * 0.15
-	var c1 := a + Vector2(0, sag)
-	var c2 := b + Vector2(0, sag)
-	var pts := PackedVector2Array()
-	for i in 25:
-		var t := i / 24.0
-		var u := 1.0 - t
-		pts.append(u * u * u * a + 3.0 * u * u * t * c1 + 3.0 * u * t * t * c2 + t * t * t * b)
-	_board.draw_polyline(pts + PackedVector2Array(), Color(0, 0, 0, 0.35), 12.0, true)
-	_board.draw_polyline(pts, col.darkened(0.35), 9.0, true)
-	_board.draw_polyline(pts, col, 6.0, true)
-	var hl := PackedVector2Array()
-	for q in pts:
-		hl.append(q + Vector2(-1.5, -1.5))
-	_board.draw_polyline(hl, col.lightened(0.4), 1.5, true)
-	for e in [a, b]:
-		var body := col.darkened(0.2) if kind != "virta" else Color(0.15, 0.15, 0.15)
-		match kind:
-			"jakki":
-				MG.box(_board, Rect2(e - Vector2(6, -4), Vector2(12, 26)), body, 4, 2, MG.OUTLINE, 2)
-				_board.draw_rect(Rect2(e - Vector2(3, 2), Vector2(6, 8)), STEEL)
-			_:
-				MG.box(_board, Rect2(e - Vector2(11, -2), Vector2(22, 26)), body, 6, 2, MG.OUTLINE, 2)
-				_board.draw_rect(Rect2(e + Vector2(-9, 4), Vector2(18, 4)), STEEL if kind != "virta" else Color(0.3, 0.3, 0.3))
+## Pistokkeen asento portin edessä etäisyydellä d.
+func _portilla(id: String, d: float) -> Transform3D:
+	var tf := _portti(id)
+	return Transform3D(tf.basis.orthonormalized(), tf.origin + tf.basis.z.normalized() * d)
 
 
-## Kierto: ääniaallot kaiuttimista ja mikistä.
-func _draw_waves() -> void:
-	if _fb <= 0.02:
+static func _vali(a: Transform3D, b: Transform3D, u: float) -> Transform3D:
+	return Transform3D(a.basis.orthonormalized().slerp(b.basis.orthonormalized(), clampf(u, 0.0, 1.0)), a.origin.lerp(b.origin, u))
+
+
+func _aloita_teko(laji: String, id: String) -> void:
+	_teko = {"laji": laji, "id": id, "t": 0.0, "alku": _kt, "p": _portti(id).origin if Johto.PORTS.has(id) else Vector3.ZERO}
+	match laji:
+		"aloita":
+			var out: bool = Johto.PORTS[id][3] == "out"
+			_kj = Johto.new()
+			tupa.add_child(_kj)
+			_kj.alusta(id if out else "", "" if out else id)
+			_kpaa = 0 if out else 1
+			_kt_malli = _kj.pistokkeet[_kpaa].get_meta("malli")
+			_teko.alku = _piilo()
+			_kt = _teko.alku
+			tupa.pa_kiepit_paivita(_kj.laji)
+			Sfx.play("cloth", -12.0, 1.4)
+		"irrota":
+			var dst := id if conns.has(id) else _connected_to(id)
+			var j: Node3D = tupa.pa_johdot[dst]
+			_kt_malli = j.pistokkeet[j.paat.find(id)].get_meta("malli")
+			_teko.alku = _piilo()
+		"mikki":
+			_kt_malli = "xlr"
+			_teko.alku = _piilo()
+			_teko.p = tupa.PA_MIKKI_VAPAA.origin
+		"kytke":
+			_teko.este = _este(_held, id)
+		"kytkin":
+			_kt_malli = "kytkin"
+			_teko.alku = _piilo()
+			_teko.p = _paikka(tupa.pa[id].get_meta("kytkin")).origin
+		"pois":
+			_teko.p = _kt.origin
+
+
+## Käden liike aikajanalla. Tapahtuma (kytkentä, irrotus, kytkin) kerran, kun käsi on perillä.
+func _teko_askel(delta: float) -> void:
+	if _teko.is_empty():
 		return
-	for id in ["spk_l", "spk_r", "mic"]:
-		var r: Rect2 = DEVICES[id][1]
-		var c := r.position + (Vector2(84, 80) if id != "mic" else Vector2(85, 48))
-		for k in 3:
-			var rr := 30.0 + fposmod(_t * 120.0 + k * 30.0, 90.0)
-			_board.draw_arc(c, rr, PI * 0.75 if id != "mic" else -PI * 0.25, PI * 1.25 if id != "mic" else PI * 0.25, 12,
-				Color(1.0, 0.35, 0.3, _fb * (1.0 - (rr - 30.0) / 90.0)), 4.0)
+	var t0: float = _teko.t
+	_teko.t += delta
+	var t: float = _teko.t
+	var id: String = _teko.id
+	var raja := func(x: float) -> bool: return t0 < x and t >= x
+	match _teko.laji:
+		"aloita":  # uusi pistoke kiepistä, portin eteen ja sisään; sitten käsi hakee johdon toisen pään
+			if t < 0.5:
+				var edessa := _portilla(id, PISTO)
+				_kt = _vali(_teko.alku, edessa, smoothstep(0.0, 0.34, t)) if t < 0.34 else _vali(edessa, _portilla(id, 0.0), smoothstep(0.34, 0.47, t))
+				_puristus = 1.0
+			elif t < 0.76:
+				_puristus = 1.0 - smoothstep(0.5, 0.58, t) * 0.5
+				_kt = _pois(_portilla(id, 0.0), clampf((t - 0.52) / 0.24, 0.0, 1.0))
+			if raja.call(0.48):
+				_kj.kytke(tupa.pa, _kpaa, id)
+				_held = id
+				Sfx.play("rattle_hard" if _kj.laji in ["speakon", "xlr"] else "rattle", -9.0, 1.4)
+			if raja.call(0.76):
+				_kpaa = 1 - _kpaa
+				_kt_malli = _kj.pistokkeet[_kpaa].get_meta("malli")
+				_puristus = 1.0
+				_kt = _piilo()
+				_teko = {}
+		"kytke":
+			var este: String = _teko.este
+			var edessa := _portilla(id, PISTO)
+			var pohja := 0.0 if este == "" and not _teko.has("ohi") else 0.017
+			if t < 0.24:
+				_kt = _vali(_teko.alku, edessa, smoothstep(0.0, 0.22, t))
+			elif t < 0.4:
+				_kt = _vali(edessa, _portilla(id, pohja), smoothstep(0.24, 0.37, t))
+			if raja.call(0.38):
+				if este != "":
+					_teko.ohi = true
+					_sano(este)
+					Sfx.play("rattle", -8.0, 0.8)
+					_shake = maxf(_shake, 0.25)
+					if not _said.has("vaara") or randf() < 0.4:
+						_said.vaara = true
+						_huuda("vaara", 1.0, true)
+				else:
+					connect_ports(_held, id)
+					_vihje_t = maxf(_vihje_t, 12.0)
+					if strikes < MAX_STRIKES:
+						_huuda("kiinni", 0.35)
+			if _teko.is_empty():
+				return
+			if _teko.has("ohi"):  # ei sovi: pistoke kolahtaa liitintä vasten ja palaa käteen
+				_kt = _portilla(id, 0.017 + 0.006 * absf(sin((t - 0.38) * 26.0)))
+				if t > 0.66:
+					_teko = {}
+			elif t >= 0.4:
+				_puristus = 1.0 - smoothstep(0.4, 0.48, t) * 0.5
+				_kt = _pois(_portilla(id, 0.0), clampf((t - 0.44) / 0.26, 0.0, 1.0))
+				if t > 0.7:
+					_kt_malli = ""
+					_teko = {}
+		"irrota":
+			_puristus = 0.5 + 0.5 * smoothstep(0.24, 0.34, t)
+			if t < 0.36:
+				_kt = _vali(_teko.alku, _portilla(id, 0.0), smoothstep(0.0, 0.26, t))
+			else:
+				_kt = _vali(_portilla(id, 0.0), _portilla(id, PISTO), smoothstep(0.36, 0.5, t))
+			if raja.call(0.37):
+				_irrota(id)
+			if t > 0.52:
+				_puristus = 1.0
+				_teko = {}
+		"mikki":
+			var tf: Transform3D = tupa.PA_MIKKI_VAPAA
+			_puristus = 0.5 + 0.5 * smoothstep(0.26, 0.36, t)
+			_kt = _vali(_teko.alku, tf, smoothstep(0.0, 0.28, t))
+			if raja.call(0.38):
+				_kj = tupa.pa_mikkijohto
+				_kpaa = 1
+				_held = "mic_out"
+				Sfx.play("rattle", -12.0, 1.3)
+				_puristus = 1.0
+				_teko = {}
+		"kytkin":
+			var osa: Node3D = tupa.pa[id].get_meta("kytkin")
+			var tf := _paikka(osa)
+			var paalla: bool = mix_sw if id == "mix" else amp_sw
+			if _teko.has("ohi"):
+				paalla = not paalla
+			var kohta := Transform3D(tf.basis.orthonormalized(), tf * Vector3(0, -0.007 if paalla else 0.007, 0.004))
+			var ylla := kohta.translated_local(Vector3(0, 0, 0.05))
+			_puristus = 1.0  # vain etusormi suorana, muut nyrkissä
+			if t < 0.34:
+				_kt = _vali(_vali(_teko.alku, ylla, smoothstep(0.0, 0.24, t)), kohta, smoothstep(0.2, 0.32, t))
+			else:
+				_kt = _pois(kohta, clampf((t - 0.42) / 0.26, 0.0, 1.0), 0.05)
+			if raja.call(0.32):
+				_teko.ohi = true
+				if id == "mix":
+					mix_sw = not mix_sw
+				else:
+					amp_sw = not amp_sw
+				Sfx.play("rattle", -8.0, 1.7)
+				_update_power()
+				_nayta()
+			if t > 0.68 and not _teko.is_empty():
+				_kt_malli = ""
+				_teko = {}
+		"pois":
+			_kt = _vali(_teko.alku, _piilo(), smoothstep(0.0, 0.26, t))
+			if t > 0.28:
+				Sfx.play("cloth", -12.0, 1.2)
+				_johto_pois()
+				_kt_malli = ""
+				_teko = {}
+		"vetäydy":
+			_puristus = 1.0 - smoothstep(0.0, 0.1, t) * 0.5
+			_kt = _pois(_teko.alku, clampf((t - 0.06) / 0.3, 0.0, 1.0), 0.05)
+			if t > 0.36:
+				_kt_malli = ""
+				_teko = {}
 
 
-# --- Syntetisoidut silmukat (kierto, rätinä) ----------------------------------------
+## Johdon pää irti portista käteen: toinen pää jää kiinni.
+func _irrota(id: String) -> void:
+	var dst := id if conns.has(id) else _connected_to(id)
+	var j: Node3D = tupa.pa_johdot[dst]
+	_hot_swap_check(dst)
+	var paa: int = j.paat.find(id)
+	var toinen: String = j.paat[1 - paa]
+	conns.erase(dst)
+	tupa.pa_johdot.erase(dst)
+	Sfx.play("rattle", -10.0, 0.9)
+	if j == tupa.pa_mikkijohto and paa == 0:  # mikin pää pysyy mikissä
+		return
+	j.paat[paa] = ""
+	if _loppu_t >= 0.0:  # irrotus vei viimeisen hermon: johto putoaa kädestä
+		if j == tupa.pa_mikkijohto:
+			tupa.pa_mikki_vapaaksi()
+		else:
+			j.queue_free()
+		return
+	_kj = j
+	_kpaa = paa
+	_held = toinen
+	tupa.pa_kiepit_paivita(j.laji if j != tupa.pa_mikkijohto else "")
 
-func _synth_player(st: AudioStream, db: float) -> AudioStreamPlayer:
+
+## Käden esine, sormet ja kädessä olevan johdon reitti joka ruutu.
+func _kasi(delta: float) -> void:
+	_kumarra(delta)
+	if not _teko.is_empty() and (Johto.PORTS.has(_teko.id) or _teko.laji == "kytkin"):
+		_suunta = _luokka(Johto.PORTS[_teko.id][0] if Johto.PORTS.has(_teko.id) else _teko.id)
+		if _teko.laji == "mikki":
+			_suunta = "poyta"
+	elif _veto != "":
+		_suunta = "ylos"
+	if _teko.is_empty() and _held != "" and _kj != null:
+		var tav := _lepoasento()
+		_suunta = "lepo"
+		if _kohde.get("laji", "") == "portti" and _matka.is_empty() and _connected_to(_kohde.id) == "" and _kohde.id != _held:
+			var luo := _portilla(_kohde.id, PISTO + 0.035)
+			tav = _vali(tav, luo, 0.72 * clampf(0.62 / luo.origin.distance_to(eye), 0.0, 1.0))
+			_suunta = _luokka(Johto.PORTS[_kohde.id][0])
+		if not _matka.is_empty():  # siirtyessä käsi ja pistoke tulevat vartalon mukana, eivät jää jälkeen
+			_kt = _cam.transform * _kam_ed.affine_inverse() * _kt
+		_kt = _vali(_kt, tav, 1.0 - exp(-13.0 * delta))
+	elif _veto != "":
+		_kt = _vali(_kt, _liukuasento(_veto), 1.0 - exp(-24.0 * delta))
+		_puristus = 1.0
+	if _kj != null:
+		_kj.pistokkeet[_kpaa].transform = _kt if _kj.paat[_kpaa] == "" else _portti(_kj.paat[_kpaa])
+		var ala := _silma + _omat.katse() * Vector3(-0.1, -0.62 if _asema != 1 else -0.5, -0.12)
+		if _kj.paat[0] == "" and _kj.paat[1] == "":
+			_kj.pistokkeet[1 - _kpaa].transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), ala + Vector3(0, -0.4, 0))
+			_kj.irti(ala)
+		elif not (_teko.get("laji", "") == "aloita"):
+			_kj.reitita(tupa.pa, _kasireitti(ala, _kpaa))
+		else:
+			_kj.pistokkeet[1 - _kpaa].transform = _piilo()
+			_kj.reitita(tupa.pa, _kasireitti(ala, 1 - _kpaa))
+	if _kt_malli == "":
+		_ote_nyt = {}
+		_omat.paivita(_kumarrus(), {})
+		return
+	var o := _ote_kohti(_ote(_kt_malli, _suunta), delta)
+	if _puristus < 0.99:
+		o = {"rots": Ote.osittain(_omat.hahmo, o.rots, _puristus), "kasi": o.kasi, "kyynar": o.kyynar}
+	_omat.paivita(_kumarrus(), {"_r": [o, _kt]})
+
+
+## Selän kumarrus kohteen mukaan. Pöydällä ja päätteellä selkä on melkein pystyssä: syvässä kumarruksessa käsi pitäisi nostaa pään yli,
+## ja olkapään raja jättäisi sen 5-10 cm vajaaksi. Lattian jatkojohto ja hartioiden korkeudella oleva kaiutin vaativat enemmän.
+const KUMARRUS := {"ylos": 0.2, "poyta": 0.2, "vaaka": 0.2, "jj": 0.4, "kaiutin": 0.6}
+const NOJA := {"ylos": 0.85, "poyta": 0.85, "jj": 0.9}  # käsivarren ojennus enintään (osuus mitasta): kyynärpäähän jää varaa hengitysliikkeelle
+
+
+func _kumarrus() -> float:
+	return _kum
+
+
+func _kumarruksen_kohde() -> float:
+	if _teko.is_empty() and _veto == "" and _suunta == "lepo":  # kannettu pistoke on silmien edessä: selkä pystyssä
+		return clampf((-_pitch - 0.2) * 0.5, 0.0, 0.3)
+	return KUMARRUS.get("kaiutin" if _asema in [0, 3] else _suunta, 0.3)
+
+
+func _kumarra(delta: float) -> void:
+	_kum = lerpf(_kum, _kumarruksen_kohde(), _seuranta(delta))
+	# Pistoketta kantaessa koko vartalo kääntyy katseen mukana, laitteella työskennellessä vain osittain.
+	_omat.kaanto = lerpf(_omat.kaanto, 1.0 if _teko.is_empty() and _veto == "" and _suunta == "lepo" else 0.6, _seuranta(delta))
+
+
+## Kämmen ja kyynärvarsi kapselina [alku, loppu, säde], jota muut johdot väistävät ([] = käsi ei ole esillä).
+func _kaden_kapseli() -> Array:
+	if _kt_malli == "":
+		return []
+	var h: Node3D = _omat.hahmo
+	var ranne: Vector3 = h.transform * h.bone_position("hand_r")
+	return [h.transform * h.bone_position("middle_01_r"), ranne.lerp(h.transform * h.bone_position("lowerarm_r"), 0.6), 0.05]
+
+
+## Vartalo seuraa kättä pehmeästi, mutta on aina perillä ennen kuin käsi koskee liittimeen (myös hitaalla ruudunpäivityksellä).
+func _seuranta(delta: float) -> float:
+	var u := 1.0 - exp(-14.0 * delta)
+	return maxf(u, smoothstep(0.1, 0.28, float(_teko.t))) if not _teko.is_empty() and not _tyokohta().is_empty() else u
+
+
+func _kasireitti(ala: Vector3, paa: int) -> Dictionary:
+	var a: Dictionary = ASEMAT[_asema]
+	var solmu: String = a.solmu
+	if not _matka.is_empty() and float(_matka.t) < 0.8:
+		solmu = ASEMAT[_matka.mista].solmu
+	var s: Vector3 = Johto.SOLMUT[solmu][0]
+	var h: Array = _kj.hanta(paa)
+	var kaari: Array = Johto.kaari(h[0], h[1], ala)
+	kaari.reverse()
+	return {"solmu": solmu, "pisteet": [Vector3(lerpf(s.x, ala.x, 0.6), maxf(ala.y - 0.16, s.y + 0.03), lerpf(s.z, ala.z, 0.6)), ala.lerp(h[0], 0.4) + Vector3(0, -0.06, 0)] + kaari}
+
+
+# --- Käyttöliittymä ----------------------------------------------------------------------------------------------------
+
+func _ruudulla(p: Vector3) -> Vector2:
+	return _cam.unproject_position(to_global(p))
+
+
+func _kohteen_nimi() -> String:
+	match _kohde.laji:
+		"portti":
+			var kiinni := _connected_to(_kohde.id)
+			var nimi: String = Johto.PORTS[_kohde.id][4]
+			if _kohde.id == _held:
+				return nimi + "  ·  johto alkaa tästä"
+			return nimi + ("  ·  irrota" if kiinni != "" else "")
+		"kytkin":
+			var paalla: bool = mix_sw if _kohde.id == "mix" else amp_sw
+			return "%s: virta %s" % [LAITTEET[_kohde.id][0], "pois" if paalla else "päälle"]
+		"liuku":
+			return "MASTER" if _kohde.id == "master" else "Kanava %s%s" % [_kohde.id.substr(2), {"ch1": " · MIKKI", "ch2": " · NAUHA", "ch3": " · BASSO", "ch4": " · KITARA"}.get(_kohde.id, "")]
+		"mikki":
+			return "Mikin johto"
+		"laite":
+			return "Mene: %s" % LAITTEET[_kohde.id][0]
+	return ""
+
+
+func _piirra_hud() -> void:
+	var ci := _hud_c
+	var s := ci.size
+	var f := ThemeDB.fallback_font
+	var vaalea := Color(1, 0.97, 0.9)
+	var esteet: Array = [Rect2(s * 0.5 - Vector2(130, 90), Vector2(260, 180))]
+	if _loppu_t >= 0.0:
+		var w := 620.0
+		var r := Rect2(s.x / 2.0 - w / 2.0, 64, w, 76)
+		MG.box(ci, r, Color(0.08, 0.07, 0.06, 0.82), 12, 6)
+		ci.draw_string(f, r.position + Vector2(0, 53), _otsikko, HORIZONTAL_ALIGNMENT_CENTER, w, 42, Color(1.0, 0.82, 0.25) if won else Color(1.0, 0.5, 0.4))
+		esteet = [r]
+	elif _matka.is_empty():
+		# Kädessä johto: sopivat vapaat liittimet renkaina.
+		if _held != "" and _teko.is_empty():
+			for id: String in Johto.PORTS:
+				if Johto.PORTS[id][0] in ASEMAT[_asema].laitteet and _este(_held, id) == "":
+					var q := _ruudulla(_portti(id).origin)
+					ci.draw_arc(q, 17.0 + 1.5 * sin(_t * 5.0), 0.0, TAU, 28, Color(0, 0, 0, 0.5), 4.0, true)
+					ci.draw_arc(q, 17.0 + 1.5 * sin(_t * 5.0), 0.0, TAU, 28, Color(0.75, 1.0, 0.7, 0.9), 2.0, true)
+		if not _kohde.is_empty() and _teko.is_empty() and _veto == "":
+			var teksti := _kohteen_nimi()
+			var w := f.get_string_size(teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 26.0
+			var q := _ruudulla(_kohde.p)
+			if _kohde.laji != "laite":
+				ci.draw_arc(q, 21.0, 0.0, TAU, 30, Color(0, 0, 0, 0.55), 5.0, true)
+				ci.draw_arc(q, 21.0, 0.0, TAU, 30, Color(1.0, 0.85, 0.35), 2.5, true)
+			var r := Rect2(clampf(q.x - w / 2.0, 12.0, s.x - w - 12.0), q.y - 68.0 if q.y > 150.0 else q.y + 36.0, w, 32)
+			MG.box(ci, r, Color(0.08, 0.07, 0.06, 0.85), 8)
+			ci.draw_string(f, r.position + Vector2(13, 22), teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, vaalea)
+			esteet.append(r)
+		MG.box(ci, Rect2(20, 12, f.get_string_size(ASEMAT[_asema].nimi, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24, 30), Color(0.08, 0.07, 0.06, 0.75), 8)
+		ci.draw_string(f, Vector2(32, 33), ASEMAT[_asema].nimi, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, vaalea)
+	if _loppu_t < 0.0 and _mix_live and _amp_live and path_ok():
+		esteet.append(_piirra_mittari(ci, s, f, vaalea))
+	if _viesti_t > 0.0 and _loppu_t < 0.0:
+		var w := f.get_string_size(_viesti, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40.0
+		var r := Rect2(s.x / 2.0 - w / 2.0, s.y - 128, w, 42)
+		MG.box(ci, r, Color(0.98, 0.94, 0.82, 0.95), 10, 4, Color(0.35, 0.25, 0.15), 2)
+		ci.draw_string(f, r.position + Vector2(0, 28), _viesti, HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color(0.2, 0.14, 0.08))
+		esteet.append(r)
+	if _loppu_t >= 0.0:
+		esteet.append(Rect2(s.x / 2.0 - 310.0, 56.0, 620.0, 90.0))  # loppuotsikko
+		if won and _santtu != null:  # taputtava Santtu näkyy kokonaan, kupla viereen
+			var hp: Array = ["Head", "upperarm_l", "upperarm_r", "hand_l", "hand_r", "calf_l", "calf_r"].map(func(l: String) -> Vector3:
+				return _santtu.global_transform * (_santtu.bone_position(l) as Vector3))
+			hp.append(hp[0] + Vector3(0, 0.22, 0))
+			esteet.append(Huutelu.este(_cam, hp, 14.0, s))
+	if _huutelu.nakyy():
+		_huutelu.piirra(ci, _cam, esteet, "%d%s" % [_asema, _loppu_t >= 0.0])
+
+
+## Tasomittari ruudun oikeassa reunassa: sama asteikko kuin mikserin ledeissä, vihreä alue ja pitoaika.
+func _piirra_mittari(ci: Control, s: Vector2, f: Font, vaalea: Color) -> Rect2:
+	var r := Rect2(s.x - 86, s.y * 0.26, 30, 270)
+	var tausta := Rect2(r.position - Vector2(26, 12), r.size + Vector2(52, 52))
+	MG.box(ci, tausta, Color(0.08, 0.07, 0.06, 0.82), 10)
+	for k in 18:
+		var v := (k + 0.5) / 18.0
+		var c := Color(1.0, 0.15, 0.08) if v > CLIP else (Color(0.2, 0.95, 0.3) if v >= GREEN.x and v <= GREEN.y else Color(1.0, 0.72, 0.15))
+		ci.draw_rect(Rect2(r.position.x, r.end.y - (k + 1) * 15.0 + 2, r.size.x, 11), c if v <= out_level else c.darkened(0.78))
+	var y1 := r.end.y - GREEN.y * 270.0
+	var y0 := r.end.y - GREEN.x * 270.0
+	ci.draw_rect(Rect2(r.position.x - 9, y1, 4, y0 - y1), Color(0.2, 0.95, 0.3))
+	ci.draw_rect(Rect2(r.end.x + 5, y0 - (y0 - y1) * clampf(_hold / WIN_HOLD, 0.0, 1.0), 4, (y0 - y1) * clampf(_hold / WIN_HOLD, 0.0, 1.0)), Color.WHITE)
+	ci.draw_string(f, Vector2(tausta.position.x, r.end.y + 26), "TASO", HORIZONTAL_ALIGNMENT_CENTER, tausta.size.x, 15, vaalea)
+	return tausta
+
+
+# --- Äänet -------------------------------------------------------------------------------------------------------------
+
+func _soitin(st: AudioStream) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.bus = "SFX"
 	p.stream = st
-	p.volume_db = db
+	p.volume_db = -80.0
 	add_child(p)
 	p.play()
 	return p
@@ -829,8 +1347,8 @@ static func _wav(samples: PackedFloat32Array, rate: int) -> AudioStreamWAV:
 	return w
 
 
-## Siniääni (kierron kiljunta); taajuus pyöristetään niin, että silmukka on saumaton.
-static func _tone(freq: float, secs: float) -> AudioStreamWAV:
+## Kierron vinkuna: puhdas korkea ääni, jonka jaksot mahtuvat tasan silmukkaan.
+static func _vinkuna(freq: float, secs: float) -> AudioStreamWAV:
 	var rate := 22050
 	var n := int(rate * secs)
 	var f := roundf(freq * secs) / secs
@@ -843,7 +1361,7 @@ static func _tone(freq: float, secs: float) -> AudioStreamWAV:
 
 
 ## Rätinä: harvoja naksahduksia kohinassa.
-static func _noise(secs: float) -> AudioStreamWAV:
+static func _ratina(secs: float) -> AudioStreamWAV:
 	var rate := 22050
 	var n := int(rate * secs)
 	var s := PackedFloat32Array()
