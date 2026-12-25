@@ -1,5 +1,6 @@
 """Räjähdysäänet lennokintorjuntaan (scripts/lennokki_game.gd): lasketut, ei äänitteitä. CC0, tehty tätä peliä varten.
-rajahdys_0–2.wav = maahan syöksyvä kone (basson pudotus, kohina, rätinä), rajahdys_ilma_0–2.wav = ammuksen pamaus ilmassa.
+rajahdys_0–2.wav = maahan syöksyvä kone (basson pudotus, kohina, rätinä), rajahdys_ilma_0–2.wav = ammuksen pamaus ilmassa,
+suihku.wav = lennokin pienen suihkumoottorin suhina (saumaton silmukka).
 Ajo: python3 tools/aanet/rakenna_rajahdys.py   (numpy, ffmpeg)"""
 import os
 import subprocess
@@ -40,3 +41,31 @@ for nimi, a in [("rajahdys_0", (1, 3.6, 1.5, False)), ("rajahdys_1", (2, 3.2, 1.
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-ac", "1", "-ar", "32000", "-c:a", "pcm_s16le",
                     os.path.join(ULOS, nimi + ".wav")], input=pamaus(*a).astype("f4").tobytes(), check=True)
     print(nimi)
+
+
+def suihku(kesto=6.0):
+    """Suihkun suhina: kohina muotoillaan suoraan taajuustasossa satunnaisin vaihein, joten silmukka on saumaton. Päällä heikko
+    turbiinin ujellus, jonka taajuudet ovat silmukan monikertoja, ja hidas pyörteily tasossa."""
+    rng = np.random.default_rng(12)
+    n = int(kesto * SR)
+    f = np.fft.rfftfreq(n, 1 / SR)
+
+    def kohina(muoto):
+        x = np.fft.irfft(muoto * np.exp(2j * np.pi * rng.random(len(f))), n)
+        return x / np.sqrt(np.mean(x ** 2))
+
+    k = np.maximum(f, 1.0)
+    jyly = kohina((k / 90) ** 2 / (1 + (k / 90) ** 2) / (1 + (k / 420) ** 2) / np.sqrt(k))
+    suhina = kohina((k / 700) ** 2 / (1 + (k / 700) ** 2) / (1 + (k / 5200) ** 2) / k ** 0.25)
+    t = np.arange(n) / SR
+    pyorre = 1 + 0.10 * np.sin(2 * np.pi * t * 5 / kesto) + 0.07 * np.sin(2 * np.pi * t * 13 / kesto + 1.0) + \
+        0.12 * kohina((f > 0.5) * (f < 9)) * 0.5
+    ujellus = sum(a * np.sin(2 * np.pi * round(h * kesto) / kesto * t + 0.35 * np.sin(2 * np.pi * t * 7 / kesto))
+                  for h, a in ((2480, 1.0), (4960, .35), (3725, .22)))
+    x = (jyly * .55 + suhina * .8) * pyorre + ujellus * .11
+    return x / np.abs(x).max() * 10 ** (-1.5 / 20)
+
+
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-ar", "32000", "-c:a", "pcm_s16le",
+                os.path.join(ULOS, "suihku.wav")], input=suihku().astype("f4").tobytes(), check=True)
+print("suihku")
