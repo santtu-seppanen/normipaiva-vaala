@@ -1582,6 +1582,20 @@ func _mokki_zone_clamp() -> void:
 	if vout > 0.0:
 		walker_out.velocity.x -= out.x * vout
 		walker_out.velocity.z -= out.y * vout
+		_raja_viesti()
+
+
+## Kävelyalueen raja ei ole mykkä seinä (V-743): kerrotaan, miten pääsee kauemmas. Kerran rajalle tultaessa, uudelleen vasta
+## RAJA_VIESTI_S:n päästä; toinen viesti ruudulla ei katkea.
+const RAJA_VIESTI_S := 20.0
+var _raja_viesti_ms := -100000
+
+func _raja_viesti() -> void:
+	if _msg_time > 0.0 or Time.get_ticks_msec() - _raja_viesti_ms < int(RAJA_VIESTI_S * 1000.0):
+		return
+	_raja_viesti_ms = Time.get_ticks_msec()
+	_show_message("Tästä eteenpäin on korpea monta kilometriä. Kauemmas mennään mopolla." if _mopo_auki() else
+		"Tästä eteenpäin on korpea monta kilometriä. Kauemmas mennään mopolla, ja sen avaimet on vielä Santulla.", 4.0)
 
 
 func _mwine_ready() -> bool:
@@ -3296,8 +3310,8 @@ func esc_valikko_ok() -> bool:
 		return true
 	if not state in VAPAAT_SISATILAT or cutscene.busy or _talk_box.is_open() or _item_menu.is_open():
 		return false
-	var w := _active_walker()
-	return w != null and w.controls_enabled
+	var w := _kamera_hahmo()  # Kajaanissa kävelijä tai mopo
+	return w != null and w.get("controls_enabled") == true
 
 
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
@@ -12869,7 +12883,8 @@ func _palju_logic(e: bool) -> void:
 				tilat.add("stamina", 0.2)
 
 
-## Lähin löytämätön viinakätkö (indeksi Mokki.VIINA:ssa, -1 = kaikki löydetty) ja sen paikka maailmassa.
+## Lähin löytämätön viinakätkö (indeksi Mokki.VIINA:ssa, -1 = kaikki löydetty) ja sen paikka maailmassa. Ilman mopon
+## avaimia vain kävelyalueen kätköt: kompassi ei ohjaa rajaa päin (V-743).
 func _viina_nearest() -> Array:
 	var p := player.global_position
 	var best := -1
@@ -12877,7 +12892,7 @@ func _viina_nearest() -> Array:
 	var best_d := INF
 	var pos: Array[Vector2] = Mokki.viina_positions()
 	for i in pos.size():
-		if Mokki.VIINA[i].id in viina_found:
+		if Mokki.VIINA[i].id in viina_found or (Mokki.zone_sd(Mokki.to_map2(pos[i])) > -1.0 and not _mopo_auki()):
 			continue
 		var g: Vector3 = mokki.to_global(Vector3(pos[i].x, 0, pos[i].y))
 		var d := Vector2(p.x - g.x, p.z - g.z).length()
@@ -22651,7 +22666,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"mokki_raja", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -22662,6 +22677,7 @@ func _maybe_screenshot() -> void:
 			# kohtaaminen, löylykisa ja illat (tools/testit/porukka.gd).
 			# Vapaat pihahommat: vapaat_hommat = logiikka V1–V12 (tools/testit/vapaat_hommat.gd), vapaat_kuvat = HUD, reppu,
 			# Santun ehdotus, vihje ja laput kuvina (tools/testit/vapaat_kuvat.gd).
+			# mokki_raja = kävelyalueen rajan viesti ja kätkökompassi ilman mopon avaimia (V-743).
 			# kajaani_ovet = Kajaanin joka kohteelle pääsee kävellen kadulta (tools/testit/kajaani_ovet.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)
@@ -25922,6 +25938,8 @@ func _maybe_screenshot() -> void:
 			for i in 3:
 				await get_tree().process_frame
 			print("KISA lähtö: %s" % rc._note)
+			if not rc.oma_nakyy() or rc._info.text.contains("johdat"):
+				print("TESTI VIKA lähdössä oma mopo ei näy tai johtaja kerrotaan ennen lähtöä ('%s')" % rc._info.text)
 			var shot := 0
 			var t0 := Time.get_ticks_msec()
 			while is_instance_valid(rc) and rc._phase == "race" and Time.get_ticks_msec() - t0 < 300000:  # yläraja: hitaalla (ohjelmisto)renderöinnillä kisa kestää minuutteja
@@ -25937,11 +25955,45 @@ func _maybe_screenshot() -> void:
 					shot += 1
 			Input.action_release("forward")
 			await snap.call("_maali.png")
+			if not rc.oma_nakyy():
+				print("TESTI VIKA maalissa oma mopo ei näy")
 			print("KISA tulos: oma %.2f, vastustaja %.2f, '%s'" % [rc._me.time, rc._opp.time, rc._big.text])
 			t0 = Time.get_ticks_msec()
 			while state == "mopokisa" and Time.get_ticks_msec() - t0 < 60000:
 				await get_tree().process_frame
 			print("KISA jälkeen: tila %s, rahaa %.2f, viesti '%s', voitot %d" % [state, money, _msg.text, _race_wins])
+			# V-696: pelaaja nukkuu lähdössä ja jää kauas: oma mopo pysyy ruudulla lähdöstä maaliin, myös kun vastustaja on jo perillä.
+			_start_race(0.0, true)
+			rc = _race
+			var piilossa := 0
+			var ruutuja := 0
+			var suurin := 0.0
+			var otot := {"valot": false, "jaljessa": false, "maalissa": false}
+			t0 = Time.get_ticks_msec()
+			while is_instance_valid(rc) and rc._phase != "done" and Time.get_ticks_msec() - t0 < 120000:
+				await get_tree().process_frame
+				if rc._me.go:
+					Input.action_press("forward")
+					if rc._rpm(rc._me) > 0.86 and rc._me.gear < 1 and rc._me.shift <= 0.0:  # jää kakkoselle
+						rc._shift(rc._me, true)
+				ruutuja += 1
+				if not rc.oma_nakyy():
+					piilossa += 1
+				suurin = maxf(suurin, rc._opp.s - rc._me.s)
+				if not otot.valot and rc._t > 1.0:
+					otot.valot = true
+					await snap.call("_myoha_valot.png")
+				elif not otot.jaljessa and rc._opp.s - rc._me.s > 20.0:
+					otot.jaljessa = true
+					await snap.call("_myoha_jaljessa.png")
+				elif not otot.maalissa and rc._opp.time >= 0.0:
+					otot.maalissa = true
+					await snap.call("_myoha_vastustaja_maalissa.png")
+			Input.action_release("forward")
+			print("KISA myöhässä: %d ruutua, oma mopo piilossa %d, suurin ero %.0f m, '%s'" % [ruutuja, piilossa, suurin, rc._big.text])
+			if piilossa > 0 or suurin < 20.0:
+				print("TESTI VIKA oma mopo katoaa ruudulta tai ero jäi pieneksi")
+			await snap.call("_myoha_loppu.png")
 			var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 			f.store_buffer(saved)
 			f.close()
