@@ -129,12 +129,12 @@ const ANNA_LIISA := {
 }
 ## K-Marketin kauppias: juoksukaljojen perään juokseva kung fu -mies (shop_chaser.gd, fight.gd "kauppias").
 const KAUPPIAS := {
-	"shirt": Color(1.0, 0.42, 0.0), "tuck": true, "pants": Color(0.12, 0.12, 0.16), "shoes": Color(0.9, 0.9, 0.92),
+	"shirt": Color(0.80, 0.10, 0.12), "tuck": true, "pants": Color(0.12, 0.12, 0.16), "shoes": Color(0.9, 0.9, 0.92),
 	"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.55, 0.55, 0.55), "beard": true, "parta": "lyhyt", "height": 1.86, "belly": 0.3,
 	"muscle": 0.4,
 }
 const CASHIER := {
-	"model": "female", "shirt": Color(1.0, 0.42, 0.0), "pants": Color(0.15, 0.15, 0.2),
+	"model": "female", "shirt": Color(0.80, 0.10, 0.12), "pants": Color(0.15, 0.15, 0.2),
 	"shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.9, 0.78, 0.45), "height": 1.68,
 }
 const GRANDPAS := [

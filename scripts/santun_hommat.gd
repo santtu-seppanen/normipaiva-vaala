@@ -51,7 +51,7 @@ const TASKS := {
 		"spot": Mokki.HUNT_LOCAL},
 	"pa": {"lappu": "PA:n kytkennät on sekaisin, korjaa ne tuvassa", "nimi": "PA-laitteet",
 		"spot": Mokki.COTTAGE_DOOR_SPOT},
-	"saunakorjaus": {"lappu": "Korjaa savusauna: uudet kiuaskivet rannalta, lauteiden lankut, seinät tervaan, savuluukku ja ovi",
+	"saunakorjaus": {"lappu": "Korjaa savusauna: uudet kiuaskivet rannalta, lauteiden lankut, seinät tervaan, räppänä ja ovi",
 		"nimi": "Savusaunan korjaus", "spot": Mokki.KORJAUS_IN_LOCAL},
 }
 ## Korjattu savusauna ei enää tarvitse korjausta (main.gd asettaa).
@@ -366,7 +366,7 @@ func levossa(id: String, paiva: int) -> bool:
 
 ## Onko homma tänään tehtävissä lisähommana: hommapäivä, ei listalla, ei jo tehty eikä levossa. Saunakorjaus ei koskaan
 ## (vain listalta), savusaunan lämmitys vasta korjatussa saunassa. Ampiaispesä ei lisähommana, kun saunakorjaus on
-## listalla: pesä on savuluukun päällä (main.gd "Hävitä ampiaispesä ensin"), eikä listan tarinahomma saa riippua
+## listalla: pesä on korjattavan oven vieressä (main.gd "Hävitä ampiaispesä ensin"), eikä listan tarinahomma saa riippua
 ## vapaaehtoisesta. Ehto pysyy samana koko päivän (tasks), joten aamulla piilotettu pesä ei ilmesty kesken päivän.
 func lisa_auki(id: String, paiva: int) -> bool:
 	if not active or not TASKS.has(id) or id == "saunakorjaus" or id in tasks or id in lisat or levossa(id, paiva):
