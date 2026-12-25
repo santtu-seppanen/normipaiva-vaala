@@ -2369,14 +2369,14 @@ func _build_cottage() -> void:
 	var ang := atan(rise / (d / 2.0))
 	var half := (d / 2.0 + 0.5) / cos(ang)
 	for sz in [-1.0, 1.0]:
-		B.mesh(body, B.boxm(Vector3(l + 1.0, 0.08, half)), Vector3(0, found_h + wall_h + rise / 2.0, sz * d / 4.0),
-			roof_col, Vector3(sz * rad_to_deg(ang), 0, 0))
+		B.kamerakatto_verkosta(B.mesh(body, B.boxm(Vector3(l + 1.0, 0.08, half)), Vector3(0, found_h + wall_h + rise / 2.0, sz * d / 4.0),
+			roof_col, Vector3(sz * rad_to_deg(ang), 0, 0)))
 	for sxg in [-1.0, 1.0]:
 		var gable := PrismMesh.new()
 		gable.size = Vector3(d, rise, 0.06)
 		B.mesh(body, gable, Vector3(sxg * (l / 2.0 + 0.02), found_h + wall_h + rise / 2.0, 0), white, Vector3(0, 90, 0))
 	# Kuistin tasainen lippakatto tolppien varassa.
-	B.mesh(body, B.boxm(Vector3(l + 0.4, 0.08, porch_d + 0.4)), Vector3(0, found_h + wall_h + 0.04, deck_z), roof_col)
+	B.kamerakatto_verkosta(B.mesh(body, B.boxm(Vector3(l + 0.4, 0.08, porch_d + 0.4)), Vector3(0, found_h + wall_h + 0.04, deck_z), roof_col))
 	_sadesuoja(body, Vector3(0, 0.95, -porch_d / 2.0), Vector3(l + 0.4, 4.0, d + porch_d + 0.7))
 	# Rännit molempien räystäiden alla (takaräystään ränni putsataan tikkailta, ranni_game.gd).
 	for sz in [-1.0, 1.0]:
@@ -2573,6 +2573,7 @@ func _build_summer_kitchen() -> void:
 			B.mesh(katos, B.cyl(0.07, 0.08, th, 12), Vector3(px, th / 2.0, pz), post)
 	var kroof := B.mesh(katos, B.boxm(Vector3(3.6, 0.06, 3.4)), Vector3(-0.1, 2.25, 0), dark_roof)
 	kroof.rotation.z = 0.12
+	B.kamerakatto_verkosta(kroof)
 	_sadesuoja(katos, Vector3(-0.1, 0.2, 0), Vector3(3.6, 4.0, 3.4))
 	# Offset-savustin (savustin.gd): kammio, laatikkotulipesä pannuineen ja piippu katon läpi.
 	savustin = Savustin.new()
@@ -2751,6 +2752,7 @@ func _build_savusauna() -> void:
 	var roof := PrismMesh.new()
 	roof.size = Vector3(w + 1.0, rise, d + ter + 0.7)
 	_sauna_roof.append(B.mesh(sauna, roof, Vector3(0, wall_h + rise / 2.0, ter / 2.0), roof_col))
+	B.kamerakatto_verkosta(_sauna_roof[-1])
 	_sadesuoja(sauna, Vector3(0, 0.5, ter / 2.0), Vector3(w + 1.0, 4.0, d + ter + 0.7))
 	# Päätykolmiot: saunan etuseinän yläpuolella (terassin puolelta näkyvä) ja järvenpuoleinen päätylauta.
 	var gable := PrismMesh.new()
