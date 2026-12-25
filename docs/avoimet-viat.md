@@ -509,7 +509,6 @@ tien kaupat (huume, kuriiri) ja suurin osa sivutehtävistä. PA-peliä ohjattiin
 | V-694 | keski | KASARMI 1:n tupaan 104 ei pääse sisään. | `kasarmi_interior.gd` 81: `walker.bounds`-alueet eivät kosketa toisiaan 0,35 m kutistuksen jälkeen | Kävele tuvan 104 ovelle (N61) |
 | V-695 | keski | Vaalan paluuraja ulottuu lavan metsään: näkymätön seinä. | Ei selvitetty | Kävele lavan metsään (N83) |
 | V-696 | keski | Mopokiihdytys: kamera seuraa johtajaa. Lähdössä mopot eivät näy, ja jäljessä ajavan oma mopo katoaa ruudulta; lopuksi kamera katsoo suoraan alas vastustajaan. | `mopo_race.gd` 150–153 | Kiihdytys, lähde myöhässä (N105, N152) |
-| V-697 | keski | Kajaani: kotioven viereen pysäköidyn mopon selkään ei pääse, kun oven vihje näkyy. Sama Neittävän turnajaiskentällä, kun airut on alle 2,8 m päässä. | `kajaani.gd` n. 11758 | Pysäköi Pohjolankatu 12:n ovelle (N136, N142) |
 | V-710 | pieni | Siitarin pääoven sisäänkäynti (katos, pariovet, kyltit) on arvio: valokuvaa ei löytynyt. | Esikuva puuttuu | `vaala_julkisivut.tscn --ovi` |
 | V-711 | pieni | S-marketin julkisivu on vuoden 2019 kuvasta: 90-luvun asu, kattomainos ja aukioloajat ovat arvio (kampanjakuvat jätetty pois). Sivuilla ja takana ei ole ikkunoita eikä lastausovea. | Muita kuvia ei löytynyt | `vaala_julkisivut.tscn --lahi --talot=225699565` |
 | V-712 | pieni | Vaalan nimettömien liiketalojen (mm. 534430531, Torimarket 225699573, -900101) ulkoasu on edelleen yleinen: vain ikkunat ja ovet paranivat. | Esikuvat puuttuvat (haettu 25.12.2026: Commons, vaala.fi, etuovi) | `vaala_julkisivut.tscn` |
