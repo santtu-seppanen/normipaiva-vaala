@@ -8,6 +8,7 @@
 const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const Muoto := preload("res://scripts/muoto.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 
 const T := 0.14  # seinän paksuus
 const ETU_H := 0.6  # matala etuseinä kameran puolella
@@ -413,7 +414,7 @@ static func ovi(w: float, h: float, laji := 0, c := Color(0.86, 0.83, 0.76), kar
 		osa(n, B.cyl(0.009, 0.009, 0.1, 8), Vector3(-lw / 2.0 - 0.008, yy, z + 0.022), K.kromi())
 	if o.has("kyltti"):
 		var ky := B.sign_plate(n, o.kyltti, o.get("kyltti_bg", Color(0.93, 0.93, 0.9)), o.get("kyltti_fg", Color(0.12, 0.12, 0.14)), 0.12, o.get("kyltti_koko", 20),
-			Color(0.6, 0.6, 0.58))
+			Color(0.6, 0.6, 0.58), "virallinen", {"ruuvit": 0.0, "kuluma": 0.15})
 		ky.position = Vector3(0, minf(1.62, h - 0.35), z + 0.035)
 	return n
 
@@ -444,7 +445,7 @@ static func etuovi(w: float, puun_vari := Color(0.42, 0.28, 0.16), teksti := "UL
 	for sx: float in [-1.0, 1.0]:
 		puu(n, Vector3(0.07, ETU_H + 0.06, T + 0.05), Vector3(sx * (w / 2.0 + 0.035), (ETU_H + 0.06) / 2.0, -T / 2.0), puun_vari)
 	aseta(n, kuramatto(Vector2(w * 0.86, 0.62)), Vector3(0, 0, 0.45))
-	var ky := B.sign_plate(n, teksti, Color(0.12, 0.36, 0.22), Color(0.96, 0.96, 0.9), 0.2, 40)
+	var ky := B.sign_plate(n, teksti, Color(0.12, 0.36, 0.22), Color(0.96, 0.96, 0.9), 0.2, 40, Color(0.96, 0.96, 0.9), "lihava", {"ruuvit": 0.0, "kuluma": 0.15})
 	ky.position = Vector3(0, 0.88, 0.02)
 	ky.rotation = Vector3(-0.6, PI, 0)
 	return n
@@ -476,9 +477,10 @@ static func kuramatto(koko: Vector2, c := Color(0.17, 0.17, 0.18)) -> Node3D:
 
 # --- Kalusteet: yleiset ---------------------------------------------------------------------------------------------
 
-## Teksti pinnassa ilman ääriviivaa (kyltin tai laitteen osa). Koko kuten B.label (0,01 m / px).
-static func teksti(p: Node3D, t: String, pos: Vector3, koko: int, c: Color) -> Label3D:
+## Teksti pinnassa ilman ääriviivaa (kyltin tai laitteen osa). Koko kuten B.label (0,01 m / px), fontti kyltit.gd:n nimillä.
+static func teksti(p: Node3D, t: String, pos: Vector3, koko: int, c: Color, fontti := "virallinen") -> Label3D:
 	var l := B.label(p, t, pos, koko, c)
+	l.font = Kyltit.fontti(fontti)
 	l.outline_size = 0
 	l.double_sided = false
 	if koko < 40:  # pieni teksti isolla fontilla ja pienellä pikselillä: sama koko, terävä läheltä
@@ -488,7 +490,7 @@ static func teksti(p: Node3D, t: String, pos: Vector3, koko: int, c: Color) -> L
 	return l
 
 
-## Teksti korkeintaan leveyteen lev (m): fontti vaihtelee koneittain, joten mitta lasketaan oikealla fontilla.
+## Teksti korkeintaan leveyteen lev (m): mitta lasketaan tekstin omalla fontilla.
 static func sovita(l: Label3D, lev: float) -> void:
 	var f: Font = l.font if l.font != null else ThemeDB.fallback_font
 	var w := 0.0
