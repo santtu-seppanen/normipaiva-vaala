@@ -15,7 +15,10 @@ void vertex() {
 void fragment() {
 	// Pisteväri on sRGB; alfa < 1 lisää utua (metsänreunan alareuna häipyy usvaan, alfa 0 = pelkkä usva).
 	float u = 1.0 - (1.0 - utu) * COLOR.a;
-	vec3 c = mix(pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), COLOR.rgb / 12.92, lessThan(COLOR.rgb, vec3(0.04045)));
+	vec3 c = COLOR.rgb;
+	if (!OUTPUT_IS_SRGB) {  // OpenGL (selain) ottaa värin sRGB:nä
+		c = mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
+	}
 	ALBEDO = c * (1.0 - u);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

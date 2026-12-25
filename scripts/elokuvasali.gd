@@ -327,7 +327,7 @@ void fragment() {
 		if (r > 0.0 && r < 5.0 && fract((u.y + 0.725) * 42.0) < 0.55 && abs(u.x) < 0.4 - 0.05 * h21(vec2(r, 3.0)) && h21(vec2(floor(u.x * 90.0), r)) > 0.28) c = vec3(0.72, 0.7, 0.64); }
 	c *= 0.96 + 0.07 * h21(floor(UV * vec2(420.0, 600.0)));
 	c = mix(c, vec3(0.94, 0.92, 0.86), step(0.485, abs(u.x)) + step(0.708, abs(u.y)));
-	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
+	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(OUTPUT_IS_SRGB ? 1.0 : 2.2));  // OpenGL (selain) ottaa värin sRGB:nä
 	ROUGHNESS = 0.35;
 }
 """
