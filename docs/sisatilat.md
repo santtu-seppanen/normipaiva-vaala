@@ -29,6 +29,9 @@ oikea muoto, seinissä ikkunat, ovet ja listat, eikä mikään ole pelkkä yksiv
 | `scripts/teatterilava.gd` (`Lava`) | Näyttämön osat: laskostettu verho ja esirippu (`verho`, `esirippu`), hirsitupa- ja metsäkulissit kehikkoineen (`tupa`, `metsa`, `kuu`), tuvan irtolavasteet (uuni, pirtinpöytä, keinutuoli, rukki), köysirivi vyyhteineen, inspisientin pöytä, rekvisiittapöytä ja -esineet, ukkospelti, pukurekki, valonheitin ja katsomo. Varjostimet `shaders/nayttamo_lattia`, `nayttamo_verho`, `tupakulissi`, `metsafondi`, `kuukulissi`, `koysi` ja `ukkospelti` |
 | `scripts/jaahalli_osat.gd` (`Osat`), `jaahalli_katsomo.gd` (`Katsomo`), `jaahalli_kone.gd` (`Kone`) | Jäähallin kuori pelti- ja harkkoseinineen, pilarit, ristikkokatto, ilmastointiputket ja lamput, konetalli, jään materiaali (`shaders/jaahalli_jaa`: merkinnät, luistimen jäljet, hoidettu jää ja valaisinten heijastus), suodatetut pinnat (`shaders/jaahalli_pinta`), sumulautat (`shaders/jaahalli_sumu`), laidat vedettynä profiilina, pleksit, laitaovet, maali, tulostaulun kehys, 12 keksittyä mainosta (`mainosrivi` jakaa ne vapaisiin väleihin), taittoistuin, betonikatsomo kaiteineen, vaihto- ja toimitsija-aitiot, yläparvi, kahvio ja jäänhoitokone |
 | `scripts/kirjastoauto_osat.gd` (`Osat`) | Kirjastoauton sisätila kirjahyllypeliin: laminaattiseinät ja huopa-alaosa alumiinilistoineen, reikäpaneelikatto, kattoluukku, valaisinkotelot, urakumimatto, puinen hylly viistoin päädyin ja alakaappeineen, lainaustiski esitelokeroineen ja avoimine jalkatiloineen, korttilaatikko, leimasin ja leimasintyyny, yläkaappi, villatakki, kupera peili, vinyylipenkki, lehtihyllyt, takaikkuna, taitto-ovi porraskuoppineen, kaidetangot, teräksinen kirjahylly ja ohjaamo. Pinnat ja maisemakulissi `shaders/kirjastoauto_pinta` |
+| `scripts/sotilasteltta.gd` (`Teltta`) | Kahdeksankulmaisen puolijoukkueteltan sisus (Ø 5 m, räystäs 1,05 m, huippu 2,85 m, samat mitat ja sävy kuin `retki_varuskunta.gd _build_teltta`): kangas laskoksineen, saumoineen, vahvikkeineen ja liepeineen (`shaders/telttakangas.gdshader`), nauhoin suljettu oviaukko, keskisalko ja seinätolpat, maapohja (`shaders/telttamaa.gdshader`) ja havut, kuivausnarut vaatteineen, rynkyt, reput, kypärät, maiharit, pakit ja kenttäpullot; `kamina`, `kaminapinta`, `hormi`, `luukun_kansi`, `venttiili`, `hiillos` (väri ja hehku pelin ohjauksessa), `makuupaikka` (alusta ja makuupussi mitatun vartalon mukaan), `lyhty`, `halko`, `halkopino`, `ammuslaatikko`, `sytyke` |
+| `scripts/tiskipoyta.gd` (`Tiskipoyta`) | Mökin tiskipöytä lähikuvaan: rosterinen allas pyöristetyin kulmin, ylivuoto, tulppa ja helmiketju, uritettu valutustaso, puutaso ja alakaapit, yksiotehana, vesi ja vaahto (`shaders/tiskivesi.gdshader`), laatoitus ja paneeli (`shaders/tiskiseina.gdshader`), ikkuna järvimaisemalla (`shaders/tiskimaisema.gdshader`), kappa, pelargonia, yläkaappi, kuivauskaappi ritilöineen, tiskiainepullo (keksitty SÄIHKY), sieni, pyyhe, patalappu ja harjapurkki; `astia` (ontto lautanen, muki, kattila, lasi), `tahra`, `harja` ja `heijastus` (huoneen heijastus metalleihin) |
+| `scripts/mokkikoti.gd` (`Koti`) | Mökin osat: lasiovi, kappaverho, sisäikkuna, keittiön kehysovet ja vetimet, syvennetty tiskipöytä, liesikupu, leipälaatikko, mikro, mukihylly, pyyhkeet, kalenteri, kattaus, vuodesohva, viltti, kaakeliuuni, kuvaputken palava ruutu, luonnonkivitakka tulipesineen ja animoitu tuli, halkoverkko ja -kori, kerrossänky, kasettiradio, pöytävalaisin, kengät ja hatut. `Koti.yhdista` yhdistää emali- ja kromiosat sekä `K.puu`-laatikot lohkoittain (`S.yhdista` jättää puupinnat erillisiksi) |
 
 Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etupuoli. Seinäesineen takapinta on z = 0.
 `S.aseta(huone, kaluste, paikka, etu)` kääntää etupuolen suuntaan `etu`.
@@ -110,6 +113,9 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Kaupunginteatterin näyttämö, katsomo ja sivunäyttämöt (`teatteri_game.gd`, osat `teatterilava.gd`) | valmis |
 | Jäähalli (jäänhoitaja, `jaahalli_game.gd`; hallin osat `jaahalli_osat.gd`, katsomo ja aitiot `jaahalli_katsomo.gd`, kone `jaahalli_kone.gd`) | valmis |
 | Kirjastoauton sisätila (`kirjastoauto_game.gd`; auton osat `kirjastoauto_osat.gd`) | valmis |
+| Puolijoukkueteltta, kipinävuoro (`kipina_game.gd` `_build_tent`, `_build_stove`, `_build_logs`, `_build_crate`, `_build_sleepers`; osat `sotilasteltta.gd`) | valmis |
+| Mökin tiskiallas, tiskipelin lähikuva (`tiski_game.gd` `_build_scene`, `_make_dish`, `_build_brush`; osat `tiskipoyta.gd`) | valmis |
+| Paapelin mökki: tupa, keittiö, ruokailu, eteinen ja makuuhuone (`mokki_interior.gd`; osat `mokkikoti.gd`, PA-laitteet `keikkakamat.gd`) | valmis (pesuhuone ja sauna rajattu pois) |
 | Kirjasto, ATK-luokka, taidemuseo ja putkahuone | valmis |
 | Karolineburgin sali (illalliset 1830-luvulla, `karolineburg_game.gd` ja `kartanosali.gd`) | valmis |
 | Hotelli Valjus (aula ja huone 214), linja-autoasema | valmis |
@@ -123,9 +129,7 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
 
 | Huone | Koodi | Testi (`aja.sh scene …`) | Mitä puuttuu |
 |---|---|---|---|
-| Puolijoukkueteltta | `kipina_game.gd` `_build_tent`, `_build_stove` | `kipina` | Tarkistettava: telttakankaan, kaminan ja makuualustojen pinnat |
 | Naisen sauna | `loyly_game.gd` `_build`, `_build_kiuas` | `tscn tools/testit/loyly_kuvat.tscn` | Tarkistettava: lauteet, paneeli ja kiuas `K.puu`:lla. Vain huone, hahmoihin ei kosketa |
-| Mökki ja tiskiallas | `mokki_interior.gd`, `tiski_game.gd` `_build_scene` | `tscn tools/testit/mokki_sisa_kuvat.tscn` | Mökki käyttää kirjastoa osittain, mutta mukana on yhä paljon laatikko-osia: käy huoneet läpi. Tiskipelin allas, taso ja ikkuna ovat kokonaan laatikoista |
 
 Titty Twisterin kabinetti (`kabinetti*.gd`) ei ole listalla: tanssijan kädet ja esitys ovat eri työn alla.
 

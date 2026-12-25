@@ -349,6 +349,7 @@ func _physics_process(delta: float) -> void:
 		_do_work()
 	if driven:
 		var eye := global_position + Vector3.UP * (3.6 if kind == "puimuri" else 2.2)
+		CamCtl.min_dist = 6.0 if kind == "puimuri" else 4.2
 		CamCtl.update_camera(_cam, self, eye, 11.0 if kind == "puimuri" else 7.5, 4.2 if kind == "puimuri" else 3.0,
 			absf(speed) > 0.6, delta, not _cam_ready, Vector3.ZERO)
 		_cam_ready = true

@@ -431,7 +431,11 @@ func _process(delta: float) -> void:
 	var cp := focus + Vector3(sin(a) * 6.0, 2.2, cos(a) * 6.0)
 	# Kamera pysyy salin sisällä (diskopuolella kierros kävi päätyseinän takana).
 	cp.x = clampf(cp.x, -W / 2.0 + 1.0, W / 2.0 - 1.0)
-	cp.z = clampf(cp.z, -L / 2.0 + 1.0, L / 2.0 - 1.0)
+	# Väliseinän samalla puolella kuin pari (V-750: diskon lopussa kamera jäi seinän taakse).
+	if focus.z > DISCO_Z:
+		cp.z = clampf(cp.z, DISCO_Z + 0.7, L / 2.0 - 1.0)
+	else:
+		cp.z = clampf(cp.z, -L / 2.0 + 1.0, DISCO_Z - 0.7)
 	_shake = maxf(0.0, _shake - delta * 3.0)
 	var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.12 * _shake
 	_cam.look_at_from_position(to_global(cp + sh), to_global(focus))

@@ -2635,6 +2635,73 @@ func _build_lava_kiosk(c: Vector2, hw: float, hl: float, side: float) -> void:
 		_smoke_c = smoke_c
 
 
+## Järkkäritappelun kehä lavan pihalla (V-749): 15 x 4 m tasaisin vapaa kaistale lavan oven puoleisen seinän edessä. Palauttaa
+## paikan tämän solmun koordinaateissa: X = kehän suunta seinää pitkin, +Z = lavasta poispäin (kameran puoli). Kehä kallistuu
+## maan mukaan, jotta jalat eivät jää ilmaan eivätkä maan alle.
+const KEHA_ETAISYYS := [5.5, 6.5, 7.5]
+func lava_keha() -> Transform3D:
+	var ulos := lava_out
+	var pitkin := Vector3.UP.cross(ulos)  # X, jolla Z = ulos
+	var hw := _lava_dims.x / 2.0
+	var hl := _lava_dims.y / 2.0
+	var esteet: Array = [[lava_kiosk, 3.4], [yard_teens_pos, 3.0], [lava_center + ulos * (hw + 2.2) + Vector3(0, 0, 4.2), 1.9]]
+	if _smoke_c != Vector2.INF:
+		esteet.append([Vector3(_smoke_c.x, 0, _smoke_c.y), 2.4])
+	if _kiosk_table != null:
+		esteet.append([_kiosk_table.position, 2.4])
+	var paras := INF
+	var tulos := Transform3D(Basis(pitkin, Vector3.UP, ulos), lava_door)
+	for d: float in KEHA_ETAISYYS:
+		for k in int(2.0 * hl) + 1:
+			var c := lava_center + ulos * (hw + d) + pitkin * (k - hl)
+			# Esteet kaistaleen (puolikkaat 7,5 x 2 m) ja kameran (6,5–9,5 m ulospäin) tiellä.
+			var tukossa := false
+			for e: Array in esteet:
+				if (e[0] as Vector3) == Vector3.INF or (e[0] as Vector3) == Vector3.ZERO:
+					continue
+				var v: Vector3 = e[0] - c
+				var u := Vector2(maxf(absf(v.dot(pitkin)) - 7.5, 0.0), maxf(maxf(v.dot(ulos) - 9.0, -2.0 - v.dot(ulos)), 0.0))
+				if u.length() < e[1]:
+					tukossa = true
+			if tukossa:
+				continue
+			# Taso maan läpi (pienin neliösumma), virhe = suurin poikkeama.
+			var n := 0
+			var sh := 0.0
+			var sxh := 0.0
+			var szh := 0.0
+			var sxx := 0.0
+			var szz := 0.0
+			for ix in range(-7, 8):
+				for iz in range(-2, 3):
+					var p := c + pitkin * ix + ulos * iz
+					var y := h(p.x, p.z)
+					n += 1
+					sh += y
+					sxh += ix * y
+					szh += iz * y
+					sxx += ix * ix
+					szz += iz * iz
+			var y0 := sh / n
+			var kx := sxh / sxx
+			var kz := szh / szz
+			var virhe := 0.0
+			for ix in range(-7, 8):
+				for iz in range(-2, 3):
+					var p := c + pitkin * ix + ulos * iz
+					virhe = maxf(virhe, absf(h(p.x, p.z) - (y0 + kx * ix + kz * iz)))
+			var hinta := virhe + 0.4 * (absf(kx) + absf(kz)) + 0.004 * absf(k - hl)
+			if hinta < paras:
+				paras = hinta
+				var x := (pitkin + Vector3.UP * kx).normalized()
+				var z := (ulos + Vector3.UP * kz)
+				z = (z - x * z.dot(x)).normalized()
+				tulos = Transform3D(Basis(x, z.cross(x), z), Vector3(c.x, y0, c.z))
+				if B.diag():
+					print("LAVAN KEHÄ %s etäisyys %.1f, virhe %.3f m, kallistus %.3f %.3f" % [tulos.origin, d, virhe, kx, kz])
+	return tulos
+
+
 ## Kioskin ja tupakkapaikan väki (rakennetaan tanssien alkaessa, set_lava_live).
 func _build_lava_kiosk_people() -> void:
 	if _kiosk == null:
@@ -2889,6 +2956,7 @@ var _wade_r := 0.0
 ## Juhannuskokko lavan niemen rannassa aidan ulkopuolella (main.gd: pino juhannuksena, palaa KOKKO_AIKA).
 var kokko_pos := Vector3.INF
 var _kokko: Node3D
+var _kokko_este: StaticBody3D
 var _kokko_fire: Node3D
 var _kokko_people: Node3D
 var party_pos := Vector3.ZERO
@@ -2922,13 +2990,11 @@ func _build_lava_youth(lv: Dictionary) -> void:
 		pummi_in = Vector3(pn.x, h(pn.x, pn.y), pn.y)
 		doors.append({"id": "pummi", "pos": pummi_out, "out": Vector3(nrm.x, 0, nrm.y), "r": 4.0, "walk": true, "hint": "pummilla",
 			"text": "Pummilla lavan pihalle järven kautta (kahlaa aidan pään ympäri)"})
-		for off: float in [12.0, 15.0, 9.0, 18.0]:
-			var kq := shore + nrm * off + dir * 3.0
-			if not wet(kq.x, kq.y, 0.3) and not wet(kq.x + 2.0, kq.y, 0.3) and not wet(kq.x - 2.0, kq.y, 0.3):
-				_build_kokko(kq, -dir)
-				doors.append({"id": "kokko", "pos": kokko_pos + Vector3(nrm.x, 0, nrm.y) * 3.5, "out": Vector3(nrm.x, 0, nrm.y), "r": 5.0,
-					"walk": true, "hint": "kokolle", "text": "Juhannuskokko rannalla"})
-				break
+		var kq := _kokon_paikka(shore, dir, nrm)
+		if kq != Vector2.INF:
+			_build_kokko(kq, -dir)
+			doors.append({"id": "kokko", "pos": kokko_pos + Vector3(nrm.x, 0, nrm.y) * 3.5, "out": Vector3(nrm.x, 0, nrm.y), "r": 5.0,
+				"walk": true, "hint": "kokolle", "text": "Juhannuskokko rannalla"})
 		# Polku on tallattu rannan kaislikkoon: muutama lankku märkään kohtaan.
 		for k in 3:
 			var q := shore + dir * (-1.5 - k * 1.2) + nrm * 0.8
@@ -7288,6 +7354,37 @@ func _build_lava_gate(lv: Dictionary, side: float) -> void:
 		"text": "Teinit lavan pihalla: juttele"})
 
 
+## Kokon paikka aidan ulkopuolen rannassa: tasaisin kuiva kohta, jossa ei ole puita kokon eikä juhlaväen kohdalla ja josta
+## on lyhyt matka veteen (V-750: kiinteä paikka oli rantatörmän reunalla, ja puolet tolpista roikkui ilmassa).
+func _kokon_paikka(shore: Vector2, dir: Vector2, nrm: Vector2) -> Vector2:
+	var paras := INF
+	var tulos := Vector2.INF
+	for o in range(8, 31):
+		for s in range(1, 21):
+			var c := shore + nrm * o + dir * s
+			var alin := INF
+			var ylin := -INF
+			var kuiva := true
+			for k in 12:
+				var u := Vector2.from_angle(TAU * k / 12.0)
+				if wet(c.x + u.x * 4.6, c.y + u.y * 4.6, 0.2):
+					kuiva = false
+					break
+				for r: float in [1.6, 4.4]:
+					var y := h(c.x + u.x * r, c.y + u.y * r)
+					alin = minf(alin, y)
+					ylin = maxf(ylin, y)
+			if not kuiva:
+				continue
+			var hinta := (ylin - alin) * 10.0 + absf(o - 14.0) * 0.12 + s * 0.12
+			if forest != null:
+				hinta += 3.0 * forest.trunks_near(to_global(Vector3(c.x, ylin, c.y)), 5.0).size()
+			if hinta < paras:
+				paras = hinta
+				tulos = c
+	return tulos
+
+
 ## Kokko: koivuhalkojen ja risujen pino kartioksi, liekit, valo ja kipinät sekä juhlaväki ympärillä (piilossa, kunnes
 ## main.gd sytyttää). face = kohti järveä.
 func _build_kokko(c: Vector2, face: Vector2) -> void:
@@ -7298,12 +7395,24 @@ func _build_kokko(c: Vector2, face: Vector2) -> void:
 	_kokko.visible = false
 	for k in 16:
 		var a := TAU * k / 16.0
-		var lg := B.mesh(_kokko, B.cyl(0.08, 0.1, 3.2, 6), Vector3(cos(a) * 0.9, 1.3, sin(a) * 0.9),
+		var tyvi := h(c.x + cos(a) * 1.6, c.y + sin(a) * 1.6) - kokko_pos.y  # tyvi maahan myös kaltevalla
+		var lg := B.mesh(_kokko, B.cyl(0.08, 0.1, 3.2, 6), Vector3(cos(a) * 0.9, 1.3 + tyvi, sin(a) * 0.9),
 			Color(0.9, 0.88, 0.82) if k % 3 != 0 else Color(0.4, 0.28, 0.18))
 		lg.rotation = Vector3(-sin(a) * 0.45, 0, cos(a) * 0.45)  # yläpäät keskelle yhteen
 		if k % 3 != 0:
 			lg.material_override = preload("res://scripts/puupinta.gd").koivu(0.09, k % 4)
 	B.mesh(_kokko, B.cyl(0.0, 1.3, 2.4, 10), Vector3(0, 1.1, 0), Color(0.3, 0.22, 0.12))  # risut sisällä
+	# Törmäys vain, kun kokko on koossa (set_kokko): kävellä ei pääse tolppien läpi, ja kamera jää kokon tälle puolelle (V-750).
+	_kokko_este = StaticBody3D.new()
+	_kokko.add_child(_kokko_este)
+	var kartio := CollisionShape3D.new()
+	var cy := CylinderShape3D.new()
+	cy.radius = 1.45
+	cy.height = 9.0  # korkea: myös liekkien ja savun yläpuoli on kameralta kielletty
+	kartio.shape = cy
+	kartio.position.y = 4.5
+	kartio.disabled = true
+	_kokko_este.add_child(kartio)
 	_kokko_fire = Node3D.new()
 	_kokko.add_child(_kokko_fire)
 	# Liekki hiukkasista: iso punaoranssi lieska ja kirkas keltainen ydin, pehmeät täplät summautuvat toisiinsa.
@@ -7409,6 +7518,7 @@ func set_kokko(pile: bool, lit: bool) -> void:
 	if _kokko == null:
 		return
 	_kokko.visible = pile
+	(_kokko_este.get_child(0) as CollisionShape3D).disabled = not pile
 	_kokko_fire.visible = lit
 	_kokko_people.visible = lit
 

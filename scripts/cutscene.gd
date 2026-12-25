@@ -378,6 +378,136 @@ func _wasted_intro(at: Vector3, reason: String, cause := "") -> void:
 	_title.text = ""
 
 
+const PIDATYS_VALI := 1.35  # konstaapeli pelaajan edessä (m)
+const PIDATYS_KAMERA := 3.1
+const PIDATYS_RAKO := 1.15  # mopon keskipisteestä seisojan keskelle
+var _pidatys_esteet: Array = []
+const PIDATYS_REPLIIKIT := ["Kädet näkyville. Rauhassa.", "Sää lähdet nyt mukaan."]
+var pidatys_kuva := {}  # testikoukku (pidatys): {"hero", "poliisi"} kohtauksen ajan
+
+
+## Pidätys (V-760): ei kolaria. Pelaaja seisoo kädet ylhäällä konstaapelin edessä ja kamera katsoo sivusta. Seisomapaikat
+## ja kameran paikka haetaan törmäyksistä, jotta kukaan ei seiso autossa, mopossa tai seinässä (ulkona ja sisällä).
+## piiloon = pelaajan oma hahmo (kävelijä tai mopon kuski), jonka tilalla on kohtauksen kopio. esteet = solmut, joiden
+## törmäys ei ole päällä (pysäytetty mopo): niihin jätetään PIDATYS_RAKO.
+func _pidatys_intro(at: Vector3, reason: String, piiloon: Array, esteet: Array) -> void:
+	_begin()
+	Sfx.palaute("havio")
+	var nakyvat := []
+	var ohita: Array[RID] = []
+	for n: Node3D in piiloon:
+		if is_instance_valid(n):
+			nakyvat.append([n, n.visible])
+			n.visible = false
+			if n is CollisionObject3D:
+				ohita.append((n as CollisionObject3D).get_rid())
+	_pidatys_esteet = esteet.filter(func(n: Variant) -> bool: return is_instance_valid(n)).map(func(n: Node3D) -> Vector3: return n.global_position)
+	var paikka := at
+	if not _seisoma_vapaa(at, ohita):
+		for i in 24:  # lähin vapaa kohta: 8 suuntaa, 0,8–2,4 m
+			var q := at + Vector3.FORWARD.rotated(Vector3.UP, TAU * float(i % 8) / 8.0) * (0.8 + 0.8 * floorf(i / 8.0))
+			if _seisoma_vapaa(q, ohita):
+				paikka = q
+				break
+	paikka.y = _maa_jalat(paikka, at.y)
+	# Suunta: konstaapelille vapaa paikka ja sivulta esteetön kuva; paras = pisin näkymä kameralle.
+	var suunta := Vector3.FORWARD
+	var kamera := paikka + Vector3(PIDATYS_KAMERA, 1.9, 0)
+	var paras := -1.0
+	for i in 8:
+		var d := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0)
+		var p := paikka + d * PIDATYS_VALI
+		p.y = _maa(p, paikka.y)
+		if absf(p.y - paikka.y) > 0.3 or not _seisoma_vapaa(p, ohita):
+			continue
+		var kesk := (paikka + p) * 0.5 + Vector3.UP * 1.35
+		for sivu: float in [-1.0, 1.0]:
+			var k := d.cross(Vector3.UP) * sivu * PIDATYS_KAMERA - d * 0.9 + Vector3.UP * 0.55
+			var q := PhysicsRayQueryParameters3D.create(kesk, kesk + k, 0xFFFFFFFF, ohita)
+			var osuma := get_world_3d().direct_space_state.intersect_ray(q)
+			var osa := 1.0 if osuma.is_empty() else maxf(kesk.distance_to(osuma.position) - 0.35, 0.0) / k.length()
+			if osa > paras + 0.01:
+				paras = osa
+				suunta = d
+				kamera = kesk + k * osa
+	var hero := Looks.make(_props, Looks.player())
+	Looks.add_cap(hero)
+	hero.global_position = paikka
+	hero.rotation.y = B.yaw_to(suunta)
+	hero.play("Idle", 0.0)
+	var poliisi: Node3D = load("res://scripts/ratsia.gd").konstaapeli(_props)
+	poliisi.global_position = paikka + suunta * PIDATYS_VALI
+	poliisi.global_position.y = _maa_jalat(poliisi.global_position, paikka.y)
+	poliisi.rotation.y = B.yaw_to(-suunta)
+	poliisi.play("Idle_Talking", 0.0)
+	pidatys_kuva = {"hero": hero, "poliisi": poliisi}
+	_cam.global_position = kamera
+	_cam.look_at((paikka + poliisi.global_position) * 0.5 + Vector3.UP * 1.2, Vector3.UP)
+	_cam.current = true
+	_otsikko_y = 0.5  # nauha vyötärölle: kasvot ja kädet jäävät näkyviin, eikä otsikko mene kaksirivisen syyn päälle
+	_layout_titles()
+	var tw := _tween()
+	tw.tween_property(_cam, "global_position", kamera.lerp((paikka + poliisi.global_position) * 0.5 + Vector3.UP * 1.3, 0.12), 4.5)
+	await get_tree().process_frame
+	for lr: String in ["_r", "_l"]:  # kädet ylhäällä pään tasalla, kämmenet konstaapelia kohti
+		var olka: Vector3 = hero.bone_position("upperarm" + lr)
+		var puoli := signf(olka.x)
+		hero.set_ik("kadet" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, olka + Vector3(puoli * 0.2, 0.3, -0.2),
+			olka + Vector3(puoli * 0.6, -0.4, 0.0))
+		hero.set_ik_orient("kadet" + lr, Pose.palm_basis(hero, lr, Vector3(puoli * 0.12, 1.0, -0.08), Vector3(0, 0, -1)), 1.0)
+		hero.set_open_hand(lr, 0.85, true)
+	var kupla := B.bubble(_props, poliisi.global_position + Vector3(0, 2.05, 0), Color(0.75, 0.86, 1.0), 0.9, false)
+	kupla.no_depth_test = true
+	kupla.text = PIDATYS_REPLIIKIT[0]
+	Sfx.speak("poliisi", PIDATYS_REPLIIKIT[0])
+	await _wait(1.6)
+	_band.visible = true
+	_title.add_theme_color_override("font_color", TITLES.pidatys[1])
+	_title.text = TITLES.pidatys[0]
+	_title.scale = Vector2.ONE * 1.4
+	_title.pivot_offset = _title.size / 2.0
+	var tt := _tween()
+	tt.tween_property(_title, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK)
+	_sub.text = reason.replace("\n", " ")
+	kupla.text = PIDATYS_REPLIIKIT[1]
+	await _testikohta("pidatys")
+	await _wait(2.8)
+	await _fade_to(1.0, 0.6)
+	_band.visible = false
+	_title.text = ""
+	pidatys_kuva = {}
+	for n: Node in [hero, poliisi, kupla]:
+		n.queue_free()
+	for q: Array in nakyvat:
+		if is_instance_valid(q[0]):
+			q[0].visible = q[1]
+
+
+## Maan korkeus seisojalle: korkein kohta jalkaterien alla, jotta kumpikaan jalka ei uppoa kaltevaan maahan.
+func _maa_jalat(p: Vector3, fallback: float) -> float:
+	var y := _maa(p, fallback)
+	for i in 8:
+		var h := _maa(p + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0) * 0.24, y)
+		if h - y < 0.12:  # reunakivi tai porras ei nosta ilmaan
+			y = maxf(y, h)
+	return y
+
+
+## Mahtuuko seisova hahmo pisteeseen (jalat p:n korkeudella): kapseli 0,28 m, maasta 0,35 m ylöspäin.
+func _seisoma_vapaa(p: Vector3, ohita: Array[RID]) -> bool:
+	for e: Vector3 in _pidatys_esteet:
+		if Vector2(p.x - e.x, p.z - e.z).length() < PIDATYS_RAKO:
+			return false
+	var k := CapsuleShape3D.new()
+	k.radius = 0.28
+	k.height = 1.45
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = k
+	q.transform = Transform3D(Basis(), Vector3(p.x, _maa(p, p.y) + 1.08, p.z))
+	q.exclude = ohita
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
 const PHONE_LINES := {
 	"car": ["Missä sää oot?! ...VAALASSA?!", "Auton alle! Mopolla! Taas!", "Mää sanoin, että se mopo on hengenvaarallinen!",
 		"Ja mökille siitä, heti kun pystyt!"],
@@ -387,8 +517,16 @@ const PHONE_LINES := {
 		"Ja mökille siitä, heti!"],
 	"yliannos": ["Mun piti elvyttää sut!", "Sää et hengittäny! Ymmärrätkö sää?",
 		"Mää en nukkunu koko yönä.", "HUUMEET ON VAARALLISIA. OIKEASTI."],
-	"pidatys": ["Vaalan poliisi soitti. Sut pidätettiin!", "Roivainen sano, että sää myit lääkkeitä torilla.",
+	"pidatys": ["Poliisi soitti. Sut pidätettiin!", "Sää olit yön putkassa!",
 		"Sakot maksetaan sun rahoista.", "Ja mökille siitä, heti kun pääset!"],
+}
+## Pidätyksen toinen rivi syyn mukaan (_rikos_loppu, reasonin alku): Santtu tietää, mistä pidätettiin.
+const PIDATYS_SYYT := {
+	"Autovarkaus": "Roivainen sano, että sää ajelit varastetulla autolla.",
+	"Roivaisen ratsia": "Roivainen sano, että sulla oli paketti tarakalla.",
+	"Annoit paketin": "Kajaanin poliisi sano, että sää kannoit pakettia.",
+	"Roivainen ratsasi": "Roivainen sano, että kämpältä löyty vaikka mitä.",
+	"Myit": "Roivainen sano, että sää myit lääkkeitä torilla.",
 }
 const PHONE_REPLIES := ["K-kyllä...", "Joo...", "Joo, joo... kyllä...", "Kyllä. Anteeks."]
 
@@ -426,11 +564,20 @@ func _korva(ch: Node3D) -> Vector3:
 	return (ch.bone_delta("Head") as Basis).inverse() * (s / n - paa)
 
 
-func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, face: Vector3, place: String, done: Callable) -> void:
-	await _wasted_intro(at, reason, cause)
+var herays_kartta := Callable()  # main: (wake) -> herätyspaikan kartta näkyviin, kun ruutu on musta (V-760)
+
+
+func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, face: Vector3, place: String, done: Callable,
+		piiloon: Array = [], esteet: Array = []) -> void:
+	if cause == "pidatys":
+		await _pidatys_intro(at, reason, piiloon, esteet)
+	else:
+		await _wasted_intro(at, reason, cause)
 	for n in hide_nodes:
 		if is_instance_valid(n):
 			n.visible = false
+	if herays_kartta.is_valid():
+		herays_kartta.call(wake)
 	var hero := Looks.make(_props, Looks.player())
 	Looks.add_cap(hero)
 	hero.global_position = wake
@@ -479,7 +626,11 @@ func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, fac
 		var wrist := hold + Vector3(0.035, 0.0, 0.0) - fingers * 0.07
 		hero.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", wrist, wrist + Vector3(0.15, -0.6, 0.25))
 		hero.set_ik_orient("arm_r", Pose.palm_on(fingers, Vector3.LEFT, false), 1.0), 0.0, 1.0, 1.0)
-	var lines: Array = PHONE_LINES.get(cause, PHONE_LINES.default)
+	var lines: Array = (PHONE_LINES.get(cause, PHONE_LINES.default) as Array).duplicate()
+	if cause == "pidatys":
+		for alku: String in PIDATYS_SYYT:
+			if reason.begins_with(alku):
+				lines[1] = PIDATYS_SYYT[alku]
 	# Santun ääni puhelimesta tekstityksenä alhaalla, Santun vastaus kuplana pään vieressä.
 	var hero_bubble := B.bubble(_props, wake + Vector3(0, 1.95, 0) - side * 0.45, Color.WHITE, 1.0, false)
 	hero_bubble.no_depth_test = true
@@ -858,6 +1009,9 @@ var sauna_guest := ""  # "" = Santtu, "helena" = Helena
 const SAUNA_SANTTU_IN := ["Mahtuuko tänne? Otin kylmät mukaan.", "Löylyä ilman kaljaa? Ei tule kysymykseenkään.",
 	"Kuulin ku kiuas sihahti. Tässä, kylmää."]
 const SAUNA_SANTTU_SIT := ["Kippis! Tää on mökin paras hetki.", "Aaah. Tätä varten tää mökki on olemassa.",
+	"Heitä vielä yks, ei se meitä tapa."]
+## Sama muualla kuin Santun mökillä (lay.muualla: Uiton sauna Vaalassa, V-750).
+const SAUNA_SANTTU_SIT_MUUALLA := ["Kippis! Tää on reissun paras hetki.", "Aaah. Tukkilaiset on tienny, mihin saunan tekkee.",
 	"Heitä vielä yks, ei se meitä tapa."]
 
 
@@ -1288,7 +1442,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		st.shot += 1
 		var my: int = st.shot
 		var t0 := _now_ms()
-		while my == st.shot:
+		while my == st.shot and busy:  # _end vapauttaa hahmon ennen kuin busy laskee
 			var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
 			var e := u * u * (3.0 - 2.0 * u)
 			_cam.global_position = at.call(from.lerp(to, e))
@@ -1569,7 +1723,8 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	Sfx.play("cloth", -6.0, 0.9)
 	if on_sit.is_valid():
 		on_sit.call()  # kamera kuvaan, jossa istuva puhuja näkyy
-	_sub.text = "%s: \"%s\"" % [who, (SAUNA_HELENA_SIT if helena else SAUNA_SANTTU_SIT).pick_random()]
+	var santun: Array = SAUNA_SANTTU_SIT_MUUALLA if L.get("muualla", false) else SAUNA_SANTTU_SIT
+	_sub.text = "%s: \"%s\"" % [who, (SAUNA_HELENA_SIT if helena else santun).pick_random()]
 	await _wait(2.4)
 
 
@@ -1738,7 +1893,7 @@ func kuisti_ilta(lay: Dictionary, ruoka: String, lines: Array, done: Callable, h
 		st.shot += 1
 		var my: int = st.shot
 		var t0 := _now_ms()
-		while my == st.shot:
+		while my == st.shot and busy:  # _end vapauttaa hahmon ennen kuin busy laskee
 			var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
 			var k := u * u * (3.0 - 2.0 * u)
 			_cam.global_position = at.call(from.lerp(to, k))
