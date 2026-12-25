@@ -7,6 +7,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const Merkit := preload("res://scripts/liikennemerkit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Marjavaaka := preload("res://scripts/marjavaaka.gd")
@@ -2299,7 +2300,7 @@ func _mokki_road_ends() -> void:
 		for run in M.zone_runs(pts):
 			for e in [[0, 1, pts[0]], [run.size() - 1, run.size() - 2, pts[pts.size() - 1]]]:
 				var a: Vector2 = M.to_map2(run[e[0]])
-				if run[e[0]].is_equal_approx(e[2]) or route_dist(a) < 8.0:
+				if run[e[0]].is_equal_approx(e[2]) or route_lahella(a, 8.0):
 					continue  # tien oikea pää alueen sisällä tai reitti jatkaa tietä
 				var b: Vector2 = M.to_map2(run[e[1]])
 				var dir := Vector3(a.x - b.x, 0, a.y - b.y).normalized()
@@ -7943,10 +7944,10 @@ func _tekstiili_front(obb: Dictionary, base: float) -> void:
 ## Kalevan liiketalo (KALEVA_ID, katukuva 2009). Osat vasemmalta (tieltä katsoen) julkisivun pituuden osuuksina:
 ## valkoinen, tiili 0,15–0,24, valkoinen, tiili 0,75–0,84, valkoinen.
 const KALEVA_TIILI := [[0.15, 0.24], [0.75, 0.84]]
-const KALEVA_KYLTIT := [[0.07, "STORA ENSO", Color(0.3, 0.3, 0.32), Color(1, 1, 1), "lihava"],
+const KALEVA_KYLTIT := [[0.07, "enso"],  # Stora Enso syntyi vasta 1998: 90-luvulla Enso
 	[0.3, "METSÄNHOITOYHDISTYS", Color(1, 1, 1), Color(0.1, 0.5, 0.2), "virallinen"],
 	[0.44, "VAALAN VIESTINTÄ JA OMPELIMO", Color(0.15, 0.55, 0.3), Color(1, 1, 1), "virallinen"],
-	[0.585, "TAPIOLA", Color(0.35, 0.36, 0.38), Color(1, 1, 1), "funkis"],
+	[0.585, "tapiola_vaaka"],
 	[0.69, "PARTURI-KAMPAAMO", Color(1, 1, 1), Color(0.75, 0.1, 0.15), "sivellin"],
 	[0.92, "PARTURI-KAMPAAMO SEIJA", Color(1, 1, 1), Color(0.15, 0.25, 0.6), "sivellin"]]
 
@@ -8003,7 +8004,8 @@ func _kaleva_front(obb: Dictionary, base: float, top: float) -> void:
 		B.mesh(self, B.boxm(Vector3(1.0, 2.2, 0.08)), at.call(f, 1.1, 0.12), white, rot)
 		B.mesh(self, B.boxm(Vector3(0.75, 1.9, 0.06)), at.call(f, 1.15, 0.16), glass.lightened(0.15), rot)
 	for ky: Array in KALEVA_KYLTIT:
-		var pl := Kyltit.valolaatikko(self, ky[1], ky[2], ky[3], {"font": 44, "fontti": ky[4], "syv": 0.1, "kork": 0.32})
+		var pl := Ketjumerkit.kotelo(self, ky[1], 0.32, {"merkki": 0.68, "syv": 0.1}) if ky.size() == 2 \
+			else Kyltit.valolaatikko(self, ky[1], ky[2], ky[3], {"font": 44, "fontti": ky[4], "syv": 0.1, "kork": 0.32})
 		pl.position = at.call(ky[0], 3.115 - float(pl.get_meta("height")) / 2.0, 0.183)  # valkoisen nauhan pintaan, parvekelaatan (alapinta 3,125 m) alle
 		pl.rotation.y = yaw
 	# KALEVA katolla: kaksi tolppaa etulappeella harjan alla
@@ -8125,6 +8127,7 @@ func _side_road_grid() -> Dictionary:
 # --- Reitin vyöhyke (VAALA_RAJA_M): taloja ei ole reitistä yli rajan, eikä pelaaja pääse sinne (reach_clamp) ---
 
 const ROUTE_CELL := 50.0
+const KARSINTA_HAKU := 300.0  # talojen karsinta: kauempana reitistä olevien tarkkaa etäisyyttä ei tarvita
 var _route_grid: Dictionary = {}  # Vector2i -> Array [a0, b0, a1, b1, ...] (Vector2); piste = a == b
 var _core_grid: Dictionary = {}  # sama muoto, vain ydinreitti (karsinnan peruste): päätie, keskusta, lava, satama, Uitto, mökki, asema (suojatut talot eivät ole ydinreitin pisteitä: ne säilyvät, mutta eivät pidä naapureitaan)
 var _route_ready := false
@@ -8226,8 +8229,9 @@ func route_add_doors() -> void:
 			_route_seg(q, q)
 
 
-## Lähin reitin piste (tai Vector2.INF, jos reittiä ei ole 4 km:n sisällä).
-func route_nearest(p: Vector2, core := false) -> Vector2:
+## Lähin reitin piste (tai Vector2.INF, jos reittiä ei ole 4 km:n sisällä). enint = kauempaa ei etsitä: kun kysytään vain, onko
+## reitti lähellä, haku kilometrien päästä veisi 25 000 ruutua pistettä kohti (V-740: ensimmäinen käynnistys seisoi 47 s).
+func route_nearest(p: Vector2, core := false, enint := INF) -> Vector2:
 	if not _route_ready:
 		_route_build()
 	var grid: Dictionary = _core_grid if core else _route_grid
@@ -8237,6 +8241,8 @@ func route_nearest(p: Vector2, core := false) -> Vector2:
 	for r in 80:
 		if best <= (r - 1) * ROUTE_CELL:
 			break  # renkaan r solut ovat vähintään (r - 1) * ROUTE_CELL päässä
+		if (r - 1) * ROUTE_CELL > enint:
+			break
 		for j in range(ci.y - r, ci.y + r + 1):
 			var edge := j == ci.y - r or j == ci.y + r
 			for i in range(ci.x - r, ci.x + r + 1, 1 if edge else 2 * r):
@@ -8250,9 +8256,15 @@ func route_nearest(p: Vector2, core := false) -> Vector2:
 	return bq
 
 
-func route_dist(p: Vector2, core := false) -> float:
-	var q := route_nearest(p, core)
+func route_dist(p: Vector2, core := false, enint := INF) -> float:
+	var q := route_nearest(p, core, enint)
 	return INF if q == Vector2.INF else p.distance_to(q)
+
+
+## Onko reitti alle m metrin päässä (nopea myös kaukana reitistä).
+func route_lahella(p: Vector2, m: float) -> bool:
+	var q := route_nearest(p, false, m)
+	return q != Vector2.INF and p.distance_to(q) < m
 
 
 ## Pehmeä seinä: reitin vyöhykkeen (VAALA_RAJA_M) ulkopuolelta paikka projisoidaan lähimmän reittipisteen
@@ -8320,10 +8332,10 @@ func _cull_buildings() -> void:
 			var c := Vector2.ZERO
 			for q in pts:
 				c += q
-			dmin = route_dist(c / pts.size(), true)
+			dmin = route_dist(c / pts.size(), true, KARSINTA_HAKU)
 			if dmin > VAALA_RAJA_M:
 				for q in pts:
-					dmin = minf(dmin, route_dist(q, true))
+					dmin = minf(dmin, route_dist(q, true, KARSINTA_HAKU))
 		else:
 			dmin = 0.0
 		bins[0 if dmin < 75.0 else (1 if dmin < 150.0 else (2 if dmin < 300.0 else 3))] += 1

@@ -16,6 +16,8 @@ const STANDOFF_D := {"karhu": 14.0, "susi": 11.0}
 const CHARGE_SPEED := {"karhu": 9.5, "susi": 8.5}
 const RUNNING := 3.2  # pelaajan vauhti, jota peto pitää pakenemisena
 const CALM_NEEDED := 6.0  # karhu: näin kauan rauhallisena, niin se luopuu
+const REAKTIO := 2.5  # s: varoituksen jälkeen juoksija ehtii pysähtyä ennen kuin peto lähtee perään (V-763)
+const ENNAKKO := 1.6  # s: juoksijaa peto varoittaa näin paljon kauempaa (vauhti × ENNAKKO)
 
 var kind := "karhu"
 var target: Node3D
@@ -86,10 +88,14 @@ func _physics_process(delta: float) -> void:
 	var ps: float = absf(target.get("speed")) if target.get("speed") != null else 0.0
 	var want := 0.0
 	var face := to_p
+	# Kävelijä nousi ajoneuvoon tai meni sisään: peto lähtee hiljaa (V-753, karhuvaroitus tuli puimurin ohjaamoon).
+	if phase != "leave" and not target.is_visible_in_tree():
+		phase = "leave"
+		_t = 0.0
 	match phase:
 		"approach":
 			want = 2.2 if kind == "karhu" else 2.8
-			if d < STANDOFF_D[kind]:
+			if d < STANDOFF_D[kind] + maxf(ps - RUNNING, 0.0) * ENNAKKO:
 				phase = "standoff"
 				_t = 0.0
 				_d0 = d
@@ -102,7 +108,7 @@ func _physics_process(delta: float) -> void:
 			if _roar_t <= 0.0:
 				_roar()
 			if kind == "karhu":
-				if ps > RUNNING or d < 6.0:
+				if (ps > RUNNING and _t > REAKTIO) or d < 6.0:
 					_charge()
 				else:
 					_calm += delta * (1.6 if d > _d0 + 2.0 else 1.0)  # perääntyminen rauhoittaa nopeammin
@@ -110,7 +116,7 @@ func _physics_process(delta: float) -> void:
 						_leave(false)
 			else:
 				want = 0.8  # hiipii lähemmäs
-				if ps > RUNNING or d < 2.8:
+				if (ps > RUNNING and _t > REAKTIO) or d < 2.8:
 					_charge()
 				elif _t > 25.0 or d > 30.0:
 					_leave(false)
