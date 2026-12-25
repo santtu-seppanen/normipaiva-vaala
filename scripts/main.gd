@@ -21137,12 +21137,10 @@ func _build_hud() -> void:
 				_on_juna_menu("ei")
 			elif _menu_mode == "bussi":
 				_on_bussi_menu("ei")
-			elif _menu_mode in ["eat", "viini", "asema", "asu", "raahe", "jukeboksi"]:
+			else:  # kaikki muut samalla tavalla, ei listaa: listalta puuttunut valikko jätti pelin jumiin (kumisaappaat)
 				_menu_mode = "give"
 				_interior_busy(false)
-				_active_walker().controls_enabled = true
-			else:
-				player.controls_enabled = true)
+				_active_walker().controls_enabled = true)
 
 	_hp_label = _label(layer, 18)
 	_hp_label.anchor_top = 1.0
@@ -22333,6 +22331,14 @@ func _maybe_screenshot() -> void:
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_tie)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"valikko_peru":
+			# Esinevalikon peruutus Q:lla joka valikossa (tools/testit/valikko_peru.gd).
+			var vpe: Node = load("res://tools/testit/valikko_peru.gd").new()
+			vpe.main = self
+			add_child(vpe)
+			await vpe.run()
 			get_tree().quit()
 			return
 		"nuotio":
