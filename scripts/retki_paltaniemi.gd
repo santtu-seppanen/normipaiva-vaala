@@ -10,6 +10,7 @@ extends Node3D
 ## Hahmon etu = -Z (basis * -Z); suntio katsoo +Z:aan (kävijöitä kohti).
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const KuvakirkkoGame := preload("res://scripts/kuvakirkko_game.gd")
@@ -192,10 +193,7 @@ func _build() -> void:
 	_painting(Vector3(-4.6, 2.35, mz), "taivas")
 	_painting(Vector3(0.0, 2.35, mz), "arkki")
 	_painting(Vector3(4.6, 2.35, mz), "puutarha")
-	var rauta := Kirkko.metalli(Color(0.13, 0.12, 0.11), 0.6, 0.2)
-	for sx: float in [-1.0, 1.0]:  # nimikyltin taotut kannattimet laudoituksesta
-		K.putki(taso, Vector3(sx * 0.9, 1.42, -0.015), Vector3(sx * 0.9, 1.12, 0.6), 0.011, rauta)
-		K.putki(taso, Vector3(sx * 0.9, 1.1, -0.015), Vector3(sx * 0.9, 1.1, 0.6), 0.011, rauta)
+	var seinan_taso := taso.transform  # nimikyltille (S.yhdista purkaa solmut)
 	# Seiniin maalatut soikiot rokokookehyksineen ikkunoiden väleissä
 	for q: Array in [["karitsa", -1.0, -1.0], ["joona", -1.0, 2.75], ["enkeli", 1.0, -0.85], ["jaakob", 1.0, 2.68]]:
 		S.aseta(_huone, Kirkko.seinasoikio(q[0]), Vector3(q[1] * (HALF.x - 0.15), 2.24, q[2]), Vector3(-q[1], 0, 0))
@@ -227,13 +225,13 @@ func _build() -> void:
 		S.aseta(_huone, Kirkko.rautalampetti(), Vector3(q[0] * (HALF.x - 0.15 - (0.07 if q[1] > 3.75 else 0.0)), 1.72, q[1]), Vector3(-q[0], 0, 0))
 	S.yhdista(_huone)
 	# Kyltti takaseinällä ja oven infokyltti (iso fontti, kallistettu kameraa kohti).
-	var title := B.sign_plate(self, "PALTANIEMEN KUVAKIRKKO", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.3, 60, Color(0.78, 0.6, 0.2))
-	title.position = Vector3(0.0, 3.6, -HALF.y + 0.4)
-	title.rotation_degrees.x = -25.0
-	B.sign_pole(self, Vector3(5.9, 0, 5.3), 1.3)
-	var info := B.sign_plate(self, "KUVAKIRKKO\nSeinillä 6 piilokuvaa\nEtsi ne maalauksista", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.36, 64, Color(0.78, 0.6, 0.2))
+	var title := B.sign_plate(self, "PALTANIEMEN KUVAKIRKKO", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.3, 60, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU, "yksi": true})
+	# Kyltti on kallistetun maalausseinän pinnassa (pinta z -0,015) arkkimaalauksen kehyksen huipun (1,4 m taulun keskeltä) yläpuolella.
+	title.transform = seinan_taso * Transform3D(Basis(), Vector3(0, 1.4 + float(title.get_meta("height")) / 2.0, -0.015 + Kyltit.seinasta(title)))
+	var info := B.sign_plate(self, "KUVAKIRKKO\nSeinillä 6 piilokuvaa\nEtsi ne maalauksista", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.36, 64, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
 	info.position = Vector3(5.9, 1.5, 5.2)
 	info.rotation_degrees.x = -35.0
+	Kyltit.jaloille(info)
 	# Suntio (katsoo +Z:aan) ja kasvit ovensuussa.
 	_verger = Looks.make(self, {"shirt": Color(0.22, 0.22, 0.3), "pants": Color(0.2, 0.2, 0.24),
 		"shoes": Color(0.12, 0.1, 0.08), "shoe": "nauhakenka", "hair": "Hair_Buzzed", "old": true, "hair_color": Color(0.7, 0.7, 0.72), "height": 1.74})

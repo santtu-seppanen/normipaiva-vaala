@@ -639,7 +639,7 @@ func _sali(h: Node3D) -> void:
 	var pp := Color(0.27, 0.16, 0.09)
 	var taso := 0.775
 	S.aseta(h, Vaantobaari.pylvas(), Vector3(1.75, 0, -2.57))
-	S.aseta(h, Ravintola.liitutaulu("TÄNÄÄN", [["Tuoppi", "12 mk"], ["Lonkero", "14 mk"], ["Paukku", "10 mk"], ["Kahvi + pulla", "8 mk"]], Vector2(0.52, 0.72),
+	S.aseta(h, Ravintola.liitutaulu("TÄNÄÄN", [["Tuoppi", "6,90"], ["Lonkero", "7,20"], ["Jallu", "6,50"], ["Kahvi + munkki", "3,50"]], Vector2(0.52, 0.72),
 		Vaantobaari.PANEL.lightened(0.15)), Vector3(1.75, 1.55, -2.57 + 0.16))
 	S.aseta(h, K.seinalamppu(1), Vector3(1.75, 2.35, -2.57 + 0.16))
 	var p1 := Vector3(-2.48, taso, -0.45)  # penkin pöytä katsojien takana

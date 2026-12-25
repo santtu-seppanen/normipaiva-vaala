@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Oma 3D-lavastus SubViewportissa (CLAUDE.md malli 2): kunnantalon sali vaalihuoneena. Sisäkuvaa ei ole, joten sali on
 ## keksitty: vaalilautakunnan pöytä, vaaliluettelo, leimasin, kaksi verhollista äänestyskoppia takaseinällä, sinetöity
 ## vaaliuurna, Suomen lippu ja VAALIHUONE-kyltit. Kamera on lautakunnan takana: pelaajan selkä, äänestäjän kasvot, jono
-## vasemmalla ja kopit takana.
+## vasemmalla ja kopit takana. Salin kuori ja kalusteet rakennetaan vaalisali.gd:n osista (esikuvat ja lähteet siellä).
 ## Kulku: äänestäjä tulee pöydän eteen ja näyttää henkilötodistuksen (kortti oikealla alhaalla); vasemmalla alhaalla on
 ## vaaliluettelon aukeama. Toiminto = anna äänestyslippu, taakse = käännytä. Lipun saa, jos (1) nimi on Vaalan
 ## äänestysalueen luettelossa (alle 18-vuotiaat ja toisen äänestysalueen asukkaat eivät ole), (2) ei merkintää
@@ -21,6 +21,10 @@ extends CanvasLayer
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const K := preload("res://scripts/kalusteet.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Ravintola := preload("res://scripts/ravintola.gd")
+const Sali := preload("res://scripts/vaalisali.gd")
 const Looks := preload("res://scripts/looks.gd")
 
 const DESK := Vector3(0.55, 0, -1.05)
@@ -180,17 +184,16 @@ func _ready() -> void:
 
 # --- Lavastus -------------------------------------------------------------------------------------------------------
 
-func _bx(parent: Node3D, size: Vector3, pos: Vector3, c: Color, rot := Vector3.ZERO) -> MeshInstance3D:
-	return B.mesh(parent, B.boxm(size), pos, c, rot)
-
-
 func _plate(text: String, pos: Vector3, yaw: float, hgt: float, bg: Color, fg: Color) -> void:
 	var p := B.sign_plate(_stage, text, bg, fg, 0.3, 44, fg)
 	p.scale = Vector3.ONE * (hgt / float(p.get_meta("height")))
 	p.position = pos
 	p.rotation.y = yaw
+	p.set_meta("liikkuu", true)  # kyltti jää omaksi solmukseen, kun lavastus yhdistetään (S.yhdista)
 
 
+## Sali: kuori ja kalusteiden rakentajat ovat vaalisali.gd:ssä (esikuvat ja lähteet siellä), paikat tässä. Mitat ennallaan: takaseinä
+## z = -5,9, vasen x = -6,6, oikea x = 6,0, etuseinä z = 2,8, katto 3,2.
 func _build_room() -> void:
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
@@ -202,136 +205,132 @@ func _build_room() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = env
 	_stage.add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -150, 0)
-	sun.light_energy = 0.75
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 30.0
-	_stage.add_child(sun)
+	# Kattovalo: loisteputkivalaisimien yhteisvalo suoraan alas (auringon tilalla, joka olisi piirtänyt ikkunoista kirkkaat läikät
+	# parkettiin). Siitä tulevat varjot pöydän, tuolien ja hahmojen alle. Suoraan alas osoittava valo ei osu seiniin, joten listat,
+	# kyltit ja verhotanko eivät piirrä seiniin viiruja. Katto ja valaisimet eivät heitä varjoa (Sali.kuori).
+	var kattovalo := DirectionalLight3D.new()
+	kattovalo.rotation_degrees = Vector3(-90, 0, 0)
+	# OpenGL-piirto lisää varjostavan valon omalla kierroksellaan sRGB-arvoina, joten sama voimakkuus näkyy siinä paljon kirkkaampana
+	# (0,35 poltti parketin keltaiseksi): pienempi arvo antaa suunnilleen saman varjon kuin Vulkan.
+	kattovalo.light_energy = 0.1 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.35
+	kattovalo.light_color = Color(1.0, 0.97, 0.9)
+	kattovalo.shadow_enabled = true
+	kattovalo.shadow_blur = 2.0
+	kattovalo.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	kattovalo.directional_shadow_max_distance = 18.0
+	_stage.add_child(kattovalo)
+	# Yleisvalo: kaksi näkymätöntä valoa kuten ennen; näkyvät valaisimet ovat alakaton loisteputkivalaisimet (Sali.kuori).
 	for lp: Vector3 in [Vector3(-3.0, 3.0, -2.5), Vector3(2.5, 3.0, -2.5)]:
 		var ol := OmniLight3D.new()
 		ol.position = lp
 		ol.omni_range = 9.0
-		ol.light_energy = 0.9
+		ol.light_energy = 0.8
 		ol.light_color = Color(1.0, 0.95, 0.85)
 		_stage.add_child(ol)
-		B.mesh(_stage, B.cyl(0.32, 0.2, 0.12, 14), lp + Vector3(0, 0.14, 0), Color(0.95, 0.93, 0.85))
-	var wall := Color(0.86, 0.82, 0.7)
-	var panel := Color(0.52, 0.38, 0.24)
-	# Lattia (parketti saumoineen), katto ja seinät: takaseinä z = -5.9, vasen x = -6.6, oikea x = 6.0.
-	_bx(_stage, Vector3(13.0, 0.1, 9.0), Vector3(-0.3, -0.05, -1.7), Color(0.6, 0.45, 0.28))
-	var fx := -6.5
-	while fx < 6.0:
-		_bx(_stage, Vector3(0.015, 0.004, 9.0), Vector3(fx, 0.002, -1.7), Color(0.42, 0.3, 0.18))
-		fx += 0.42
-	_bx(_stage, Vector3(13.0, 0.1, 9.0), Vector3(-0.3, 3.25, -1.7), Color(0.92, 0.91, 0.88))
-	_bx(_stage, Vector3(13.0, 3.3, 0.12), Vector3(-0.3, 1.6, -5.96), wall)
-	_bx(_stage, Vector3(0.12, 3.3, 9.0), Vector3(-6.66, 1.6, -1.7), wall)
-	_bx(_stage, Vector3(0.12, 3.3, 9.0), Vector3(6.06, 1.6, -1.7), wall)
-	var etu := MeshInstance3D.new()  # etuseinä z = 2,8: yksipuolinen, näkyy vain sisältä (kamera on sen takana)
-	var qm := QuadMesh.new()
-	qm.size = Vector2(13.0, 3.3)
-	etu.mesh = qm
-	etu.material_override = B.mat(wall)
-	etu.position = Vector3(-0.3, 1.6, 2.8)
-	etu.rotation.y = PI
-	etu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_stage.add_child(etu)
-	_bx(_stage, Vector3(13.0, 0.95, 0.04), Vector3(-0.3, 0.475, -5.88), panel)  # puupaneeli takaseinän alaosassa
-	_bx(_stage, Vector3(13.0, 0.05, 0.06), Vector3(-0.3, 0.97, -5.87), panel.darkened(0.25))
-	# Takaseinän ikkunat (syysiltapäivä ulkona) koppien vasemmalla puolella.
-	for wx: float in [-4.6, -2.4, -0.2]:
-		_bx(_stage, Vector3(1.5, 1.4, 0.03), Vector3(wx, 2.05, -5.89), Color(0.62, 0.74, 0.86))
-		_bx(_stage, Vector3(1.62, 0.07, 0.06), Vector3(wx, 2.78, -5.87), Color(0.95, 0.95, 0.93))
-		_bx(_stage, Vector3(1.62, 0.07, 0.06), Vector3(wx, 1.32, -5.87), Color(0.95, 0.95, 0.93))
-		for sx: float in [-0.78, 0.0, 0.78]:
-			_bx(_stage, Vector3(0.06, 1.46, 0.06), Vector3(wx + sx, 2.05, -5.87), Color(0.95, 0.95, 0.93))
-		# Ruska ikkunan takana: puuraja ja kolme latvusta litteinä lasin pinnassa (ohut, lasin etupuolella).
-		_bx(_stage, Vector3(1.5, 0.34, 0.004), Vector3(wx, 1.52, -5.873), Color(0.5, 0.5, 0.24))
-		var lv := [[-0.45, 0.3, Color(0.85, 0.66, 0.2)], [0.05, 0.36, Color(0.78, 0.42, 0.16)], [0.5, 0.26, Color(0.4, 0.5, 0.22)]]
-		for t: Array in lv:
-			var latvus := B.mesh(_stage, B.sphere(float(t[1]), 12), Vector3(wx + float(t[0]), 1.72, -5.872), t[2])
-			latvus.scale = Vector3(1.0, 1.0, 0.01)
-	# Ovi vasemmassa seinässä (auki käytävään) ja kyltit.
-	_bx(_stage, Vector3(0.04, 2.15, 1.25), Vector3(-6.59, 1.075, -2.7), Color(0.3, 0.26, 0.24))
-	_bx(_stage, Vector3(0.1, 2.25, 0.08), Vector3(-6.57, 1.125, -2.04), panel)
-	_bx(_stage, Vector3(0.1, 2.25, 0.08), Vector3(-6.57, 1.125, -3.36), panel)
-	_bx(_stage, Vector3(0.1, 0.08, 1.4), Vector3(-6.57, 2.25, -2.7), panel)
-	_bx(_stage, Vector3(0.05, 2.1, 1.2), Vector3(-6.05, 1.05, -3.42), Color(0.55, 0.36, 0.2), Vector3(0, 82, 0))  # auki oleva ovilevy
+	Sali.kuori(_stage)
+	Sali.maisema(_stage)
+	var taka := Vector3(0, 0, 1)
+	var vasen := Vector3(1, 0, 0)
+	var oikea := Vector3(-1, 0, 0)
+	var etu := Vector3(0, 0, -1)
+	# Takaseinä: kello ja äänestysohje ikkunoiden ja koppien välissä, kunnan vaakuna (keksitty) koppien ja lipun välissä.
+	S.aseta(_stage, S.kello(0.16, 14.0 * 60.0 + 20.0), Vector3(1.0, 2.5, Sali.ZT), taka)
+	S.aseta(_stage, S.aikataulu("ÄÄNESTYSOHJE", Vector2(0.4, 0.58), Color(0.12, 0.2, 0.4), 3), Vector3(0.99, 1.72, Sali.ZT), taka)
+	S.aseta(_stage, Sali.vaakuna(0.46), Vector3(5.12, 2.55, Sali.ZT), taka)
+	# Vasen seinä: sammutin, katkaisija ja kuulutus oven etupuolella, viherkasvi takanurkassa.
+	S.aseta(_stage, S.sammutin(), Vector3(Sali.XV, 1.02, -1.45), vasen)
+	S.aseta(_stage, S.sahko(1), Vector3(Sali.XV, 1.14, -1.86), vasen)
+	S.aseta(_stage, S.aikataulu("KUULUTUS", Vector2(0.45, 0.62), Color(0.15, 0.15, 0.18), 5), Vector3(Sali.XV, 1.62, -0.55), vasen)
+	S.aseta(_stage, S.lattiakasvi(0, 1.5, 3), Vector3(-6.08, 0, -5.36))
+	# Oikea seinä: odotustuolit, ilmoitustaulu ja kieltotaulu; uurnalta ovelle kuljetaan z -1,9…-3,0 ja x alle 3,9, joten tuolit
+	# (x yli 5,2) eivät ole reitillä.
+	for i in 4:
+		S.aseta(_stage, Ravintola.tuoli(1, Sali.PUU, Color(0.2, 0.36, 0.3)), Vector3(5.62, 0, -4.1 + i * 0.55), oikea)
+	S.aseta(_stage, S.ilmoitustaulu(Vector2(1.3, 0.8), 7, "KUULUTUKSET"), Vector3(Sali.XO, 1.75, -3.28), oikea)
+	S.aseta(_stage, S.tietojuliste("TUPAKOINTI KIELLETTY", 5, Color(0.97, 0.97, 0.94), Color(0.8, 0.1, 0.1), Vector2(0.3, 0.4), {"kehys": Color(0.85, 0.85, 0.83)}),
+		Vector3(Sali.XO, 1.75, -1.9), oikea)
+	S.aseta(_stage, Ravintola.taulu(2, Vector2(0.9, 0.6)), Vector3(Sali.XO, 1.85, 0.3), oikea)
+	S.aseta(_stage, S.sahko(0), Vector3(Sali.XO - Sali.PANEELI_T, 0.35, -1.2), oikea)
+	# Etuseinän laidat (keskiosa on pelin kameran edessä: siinä saa olla vain yksipuolisia pintoja, ks. Sali.kuori).
+	S.aseta(_stage, Ravintola.taulu(3, Vector2(0.8, 0.55)), Vector3(-4.9, 1.85, Sali.ZE), etu)
+	S.aseta(_stage, Ravintola.taulu(0, Vector2(0.8, 0.55)), Vector3(4.6, 1.85, Sali.ZE), etu)
 	_plate("ULOS", Vector3(-6.58, 2.48, -2.7), PI / 2.0, 0.16, Color(0.15, 0.45, 0.2), Color(0.97, 0.97, 0.95))
 	_plate("VAALIHUONE  ·  VAALAN ÄÄNESTYSALUE", Vector3(-2.4, 2.98, -5.88), 0.0, 0.34, Color(0.12, 0.2, 0.4), Color(0.97, 0.97, 0.95))
 	_plate("KANSANÄÄNESTYS 16.10.1994", Vector3(-3.5, 0.62, -5.84), 0.0, 0.26, Color(0.97, 0.97, 0.95), Color(0.1, 0.12, 0.2))
 
 
+## Kalusteet samoissa kohdissa ja samoissa ulkomitoissa kuin ennen (pöytä, uurna, kopit, lippu, jonotolpat): pelin pysähdyspaikat ja
+## kyltit nojaavat niihin. Lopuksi lavastus yhdistetään (S.yhdista); liikkuvat osat (leimasin, verhot) ja kyltit jäävät omiksi solmuikseen.
 func _build_props() -> void:
-	var wood := Color(0.48, 0.33, 0.2)
-	var steel := Color(0.55, 0.57, 0.6)
-	# Vaalilautakunnan pöytä: kansi, vihreä verka, jalat; päällä luettelo, lippupino, leimasin ja leimasintyyny.
-	_bx(_stage, Vector3(4.6, 0.05, 0.85), Vector3(0.3, 0.75, 0), wood)
-	_bx(_stage, Vector3(4.5, 0.012, 0.75), Vector3(0.3, 0.781, 0), Color(0.2, 0.4, 0.28))
-	_bx(_stage, Vector3(4.5, 0.6, 0.03), Vector3(0.3, 0.44, -0.4), wood.darkened(0.15))  # etulevy
-	for lx: float in [-1.9, 2.5]:
-		for lz: float in [-0.36, 0.36]:
-			_bx(_stage, Vector3(0.07, 0.75, 0.07), Vector3(lx, 0.375, lz), wood.darkened(0.25))
+	# Vaalilautakunnan pöytä: puinen kokouspöytä etulevyineen ja vihreä verka; verkan yläpinta 0,787.
+	S.aseta(_stage, Sali.lautakunnan_poyta(), Vector3(0.3, 0, 0))
+	var py := 0.787
 	_plate("VAALILAUTAKUNTA", Vector3(0.3, 0.46, -0.42), PI, 0.13, Color(0.97, 0.97, 0.95), Color(0.1, 0.12, 0.2))
-	# Vaaliluettelo: avoin kirja (kaksi sivua ja selkä) pelaajan edessä.
-	for s: float in [-1.0, 1.0]:
-		_bx(_stage, Vector3(0.3, 0.025, 0.42), Vector3(ME_POS.x + s * 0.155, 0.805, 0.05), Color(0.95, 0.93, 0.85), Vector3(0, 0, -s * 3.0))
-		for k in 7:
-			_bx(_stage, Vector3(0.24, 0.002, 0.008), Vector3(ME_POS.x + s * 0.155, 0.821, -0.1 + k * 0.05), Color(0.25, 0.25, 0.3))
-	_bx(_stage, Vector3(0.64, 0.012, 0.46), Vector3(ME_POS.x, 0.792, 0.05), Color(0.3, 0.12, 0.1))
-	# Äänestysliput pinossa ja leimasin tyynyineen pöydän oikeassa päässä.
-	_bx(_stage, Vector3(0.16, 0.05, 0.22), Vector3(0.75, 0.812, 0.0), Color(0.97, 0.97, 0.95))
-	_bx(_stage, Vector3(0.2, 0.025, 0.13), Vector3(1.45, 0.8, 0.12), Color(0.12, 0.12, 0.14))
-	_bx(_stage, Vector3(0.17, 0.008, 0.1), Vector3(1.45, 0.815, 0.12), Color(0.2, 0.1, 0.4))
+	# Vaaliluettelo avoimena pelaajan edessä, äänestysliput pinossa ja leimasin tyynyineen pöydän oikeassa päässä.
+	S.aseta(_stage, Sali.luettelo(), Vector3(ME_POS.x, py, 0.05))
+	var e := S.Era.new()
+	e.laatikko(Vector3(0.16, 0.05, 0.22), Vector3(0.75, py + 0.025, 0.0), Color(0.93, 0.93, 0.9))
+	for i in 3:  # päällimmäiset liput hieman vinossa
+		e.laatikko(Vector3(0.16, 0.0015, 0.22), Vector3(0.75 + 0.004 * i, py + 0.0515 + 0.002 * i, 0.003 * i), Color(0.98, 0.98, 0.96), Vector3(0, -3.0 + 4.0 * i, 0))
+	e.laatikko(Vector3(0.2, 0.02, 0.13), Vector3(1.45, py + 0.01, 0.12), Color(0.2, 0.22, 0.25))      # leimasintyynyn peltirasia
+	e.laatikko(Vector3(0.17, 0.006, 0.1), Vector3(1.45, py + 0.021, 0.12), Color(0.2, 0.1, 0.42))     # tyyny
+	e.laatikko(Vector3(0.2, 0.008, 0.13), Vector3(1.45, py + 0.004, -0.04), Color(0.26, 0.28, 0.31), Vector3(0, 6, 0))  # kansi vieressä
+	e.laatikko(Vector3(0.14, 0.001, 0.07), Vector3(1.45, py + 0.0085, -0.04), Color(0.9, 0.88, 0.8), Vector3(0, 6, 0))
+	# Kynät, puheenjohtajan paperit ja mappi, kahvit sekä sinetöintitarvikkeet. Pöydän kansi on x -2,0…2,6 ja z -0,425…0,425: termos
+	# (säde 0,076, kahva z +0,093, nokka z -0,125) ja lautaset (säde 0,072) kokonaan sen päällä ja irti mapista (x -1,72…-1,38).
+	for k: Array in [[Vector3(0.22, 0, 0.2), 70.0, Color(0.1, 0.2, 0.55)], [Vector3(-0.72, 0, 0.14), 110.0, Color(0.7, 0.1, 0.1)], [Vector3(1.12, 0, 0.22), 95.0, Color(0.1, 0.1, 0.12)]]:
+		e.lierio(0.004, 0.004, 0.14, Vector3(k[0].x, py + 0.004, k[0].z), k[2], Vector3(90, k[1], 0), 6)
+	e.laatikko(Vector3(0.3, 0.055, 0.27), Vector3(-1.55, py + 0.0275, -0.14), Color(0.12, 0.12, 0.14), Vector3(0, 8, 0))        # mappi
+	e.laatikko(Vector3(0.3, 0.05, 0.004), Vector3(-1.55 + 0.019, py + 0.0275, -0.14 + 0.136), Color(0.9, 0.89, 0.84), Vector3(0, 8, 0))
+	e.laatikko(Vector3(0.21, 0.004, 0.297), Vector3(-1.08, py + 0.002, 0.08), Color(0.97, 0.97, 0.94), Vector3(0, -5, 0))      # pöytäkirjalomake
+	for i in 9:
+		e.laatikko(Vector3(0.16, 0.001, 0.006), Vector3(-1.08 + 0.0022 * (i - 4), py + 0.0045, -0.03 + i * 0.026), Color(0.3, 0.3, 0.36), Vector3(0, -5, 0))
+	Sali.termos(e, Vector3(-1.86, py, 0.2))
+	Ravintola.kahvikuppi(e, Vector3(-1.45, py, 0.22), 200.0)
+	Ravintola.kahvikuppi(e, Vector3(-1.86, py, -0.12), 130.0, Color(0.96, 0.95, 0.92), false)
+	e.lierio(0.03, 0.03, 0.045, Vector3(2.1, py + 0.0225, -0.12), Color(0.9, 0.88, 0.8), Vector3.ZERO, 12)       # sinettinarun rulla
+	e.lierio(0.036, 0.036, 0.004, Vector3(2.1, py + 0.002, -0.12), Color(0.55, 0.4, 0.25), Vector3.ZERO, 12)
+	e.lierio(0.036, 0.036, 0.004, Vector3(2.1, py + 0.047, -0.12), Color(0.55, 0.4, 0.25), Vector3.ZERO, 12)
+	e.laatikko(Vector3(0.1, 0.014, 0.016), Vector3(2.22, py + 0.007, 0.02), Color(0.68, 0.08, 0.08), Vector3(0, 25, 0))  # sinettilakka
+	e.valmis(_stage, "PoydanTavarat")
+	S.aseta(_stage, S.lehtipino(4, 5), Vector3(-0.78, py, -0.2))  # luettelon vasen reuna on x -0,57
+	S.aseta(_stage, Sali.poytalippu(), Vector3(2.4, py, 0.12))
 	_stamp_prop = Node3D.new()
 	_stamp_prop.position = Vector3(1.75, 0.79, 0.05)
+	_stamp_prop.set_meta("liikkuu", true)
 	_stage.add_child(_stamp_prop)
-	B.mesh(_stamp_prop, B.cyl(0.035, 0.04, 0.035, 12), Vector3(0, 0.018, 0), Color(0.15, 0.12, 0.1))
-	B.mesh(_stamp_prop, B.cyl(0.014, 0.014, 0.07, 8), Vector3(0, 0.07, 0), Color(0.5, 0.3, 0.15))
-	B.mesh(_stamp_prop, B.sphere(0.03, 10), Vector3(0, 0.12, 0), Color(0.5, 0.3, 0.15))
-	# Vaaliuurna: puulaatikko pikkupöydällä, kannessa rako, edessä riippulukko ja sinettinauha.
-	_bx(_stage, Vector3(0.8, 0.04, 0.7), URN + Vector3(0, 0.7, 0), wood)
-	for lx: float in [-0.34, 0.34]:
-		for lz: float in [-0.29, 0.29]:
-			_bx(_stage, Vector3(0.05, 0.7, 0.05), URN + Vector3(lx, 0.35, lz), wood.darkened(0.25))
-	_bx(_stage, Vector3(0.52, 0.42, 0.42), URN + Vector3(0, 0.93, 0), Color(0.62, 0.46, 0.26))
-	_bx(_stage, Vector3(0.54, 0.03, 0.44), URN + Vector3(0, 1.155, 0), Color(0.5, 0.36, 0.2))
-	_bx(_stage, Vector3(0.2, 0.004, 0.02), URN + Vector3(0, 1.172, 0), Color(0.05, 0.05, 0.05))
-	_bx(_stage, Vector3(0.05, 0.07, 0.02), URN + Vector3(0, 1.08, -0.22), steel)
-	_bx(_stage, Vector3(0.03, 0.42, 0.006), URN + Vector3(0.16, 0.93, -0.214), Color(0.75, 0.15, 0.12))
+	S.osa(_stamp_prop, B.cyl(0.036, 0.04, 0.012, 16), Vector3(0, 0.0065, 0), B.mat(Color(0.12, 0.1, 0.1)))  # kumilaatta
+	S.osa(_stamp_prop, B.cyl(0.03, 0.036, 0.022, 16), Vector3(0, 0.0235, 0), K.rosteri())                    # hela
+	S.osa(_stamp_prop, B.cyl(0.011, 0.02, 0.055, 12), Vector3(0, 0.062, 0), K.puu(Color(0.5, 0.3, 0.15), 1, 0.4))
+	S.osa(_stamp_prop, B.sphere(0.028, 12), Vector3(0, 0.105, 0), K.puu(Color(0.5, 0.3, 0.15), 1, 0.4)).scale = Vector3(1.0, 0.85, 1.0)
+	# Lautakunnan varatuolit pöydän päissä (lautakunta seisoo; tuolit ovat x -1,8 ja 2,25, puheenjohtajan ja pelaajan jalkojen
+	# x -1,37…1,57 ulkopuolella) ja paperikori.
+	for tx: float in [-1.8, 2.25]:
+		S.aseta(_stage, Ravintola.tuoli(1, Sali.PUU, Color(0.2, 0.36, 0.3)), Vector3(tx, 0, 0.66), Vector3(0, 0, -1))
+	S.aseta(_stage, S.roskakori(1), Vector3(-2.42, 0, 0.72))
+	# Vaaliuurna: sinkitty peltilaatikko pikkupöydällä, kannessa rako, edessä salpa, riippulukko ja sinetti.
+	S.aseta(_stage, Sali.uurna(), URN)
 	_plate("VAALIUURNA", URN + Vector3(-0.05, 0.9, -0.216), PI, 0.11, Color(0.97, 0.97, 0.95), Color(0.1, 0.12, 0.2))
-	# Äänestyskopit takaseinällä: sivuseinät, takaseinä, kirjoitushylly kynineen ja verho tangossa.
+	# Äänestyskopit takaseinällä: mäntyrunko, levyseinät, kirjoitushylly kynineen ja verho tangossa.
 	for k in BOOTHS.size():
 		var bp: Vector3 = BOOTHS[k]
-		for s: float in [-1.0, 1.0]:
-			_bx(_stage, Vector3(0.04, 2.0, 1.15), bp + Vector3(s * 0.62, 1.0, -0.3), Color(0.9, 0.88, 0.8))
-		_bx(_stage, Vector3(1.28, 2.0, 0.04), bp + Vector3(0, 1.0, -0.86), Color(0.9, 0.88, 0.8))
-		_bx(_stage, Vector3(1.2, 0.04, 0.34), bp + Vector3(0, 1.02, -0.66), wood)
-		B.mesh(_stage, B.cyl(0.006, 0.006, 0.14, 6), bp + Vector3(0.3, 1.05, -0.64), Color(0.9, 0.75, 0.2), Vector3(90, 30, 0))
-		B.mesh(_stage, B.cyl(0.012, 0.012, 1.28, 8), bp + Vector3(0, 2.0, 0.25), steel, Vector3(0, 0, 90))
+		S.aseta(_stage, Sali.koppi(), bp)
 		var cur := Node3D.new()
 		cur.position = bp + Vector3(-0.62, 0, 0.25)
+		cur.set_meta("liikkuu", true)
 		_stage.add_child(cur)
-		for f in 8:  # verhon laskokset
-			_bx(cur, Vector3(0.165, 1.55, 0.03 + 0.02 * (f % 2)), Vector3(0.08 + f * 0.155, 1.2, 0.0), Color(0.2, 0.3, 0.5).lightened(0.08 * (f % 2)))
+		Sali.koppiverho(cur)
 		cur.scale.x = 0.3
 		_curtain.append(cur)
 		_plate("%d" % (k + 1), bp + Vector3(0, 2.2, 0.25), PI, 0.24, Color(0.97, 0.97, 0.95), Color(0.1, 0.12, 0.2))
 	# Suomen lippu salossa takanurkassa ja jononauha tolppineen.
-	var fp := Vector3(5.4, 0, -5.3)
-	B.mesh(_stage, B.cyl(0.14, 0.17, 0.06, 12), fp + Vector3(0, 0.03, 0), Color(0.3, 0.3, 0.32))
-	B.mesh(_stage, B.cyl(0.018, 0.018, 2.5, 8), fp + Vector3(0, 1.25, 0), Color(0.85, 0.82, 0.74))
-	_bx(_stage, Vector3(0.9, 0.56, 0.012), fp + Vector3(-0.46, 2.15, 0), Color(0.97, 0.97, 0.97))
-	_bx(_stage, Vector3(0.9, 0.15, 0.016), fp + Vector3(-0.46, 2.15, 0), Color(0.0, 0.21, 0.5))
-	_bx(_stage, Vector3(0.15, 0.56, 0.016), fp + Vector3(-0.3, 2.15, 0), Color(0.0, 0.21, 0.5))
+	S.aseta(_stage, Sali.lippu(), Vector3(5.4, 0, -5.3))
 	for k in 4:
 		var px := -1.3 - k * 1.5
-		B.mesh(_stage, B.cyl(0.025, 0.025, 0.95, 8), Vector3(px, 0.475, -0.75), steel)
-		B.mesh(_stage, B.cyl(0.13, 0.15, 0.03, 12), Vector3(px, 0.015, -0.75), steel.darkened(0.2))
+		S.aseta(_stage, Sali.jonotolppa(), Vector3(px, 0, -0.75))
 		if k < 3:
-			B.tube(_stage, Vector3(px, 0.9, -0.75), Vector3(px - 0.75, 0.8, -0.75), 0.012, Color(0.6, 0.12, 0.12))
-			B.tube(_stage, Vector3(px - 0.75, 0.8, -0.75), Vector3(px - 1.5, 0.9, -0.75), 0.012, Color(0.6, 0.12, 0.12))
+			Sali.jonokoysi(_stage, Vector3(px - 0.03, 0.9, -0.75), Vector3(px - 1.47, 0.9, -0.75))
+	S.yhdista(_stage)
 
 
 func _build_staff() -> void:

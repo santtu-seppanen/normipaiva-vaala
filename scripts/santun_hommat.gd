@@ -93,8 +93,9 @@ const LAPPU_LISAT := "Muutki pihahommat käy, niistä maksan erikseen."
 const LUVUT := ["", "yhden", "kaksi", "kolme", "neljä", "viisi", "kuusi", "seitsemän", "kahdeksan", "yhdeksän", "kymmenen"]
 ## Savusaunan korjauksen edistys (progress "korjaus" ja "kivet") säilyy yön yli, kunnes sauna on kunnossa (V-325).
 ## Tallennetaan omalla avaimella (main.gd [mokki] sauna_edistys); start_day ja stop eivät hukkaa sitä.
-## "kivisanko" = kesken jääneen keruun sanko rannalla [isot, pienet]; "kiuas_tila" = kesken jäänyt kivien vaihto (kiuas.gd).
-const SAUNA_AVAIMET := ["korjaus", "kivet", "kivisanko", "kiuas_tila"]
+## "kivisanko" = kesken jääneen keruun sanko rannalla [isot, pienet]; "kiuas_tila" = kesken jäänyt kivien vaihto (kiuas.gd),
+## "terva_kartta" = kesken jääneen seinän tervakalvo (tervakalvo.gd tallenne).
+const SAUNA_AVAIMET := ["korjaus", "kivet", "kivisanko", "kiuas_tila", "terva_kartta"]
 var sauna_edistys := {}
 ## Hermot nousevat sekunnissa tekemätöntä hommaa kohden (4 hommaa = noin 12 min pelivaraa).
 const HERMO_RATE := 0.035

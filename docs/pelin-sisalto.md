@@ -193,8 +193,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   ensisijaisesti levossa olemattomista; jos niitä ei riitä, levossa olevia otetaan listalle (ne ovat taas tekemättä).
   Korjaamattoman saunan lämmitys pysyy lepojärjestyksen ulkopuolella arvotussa paikassaan (se ei voi levätä, koska se ei
   ole lisähommana auki), joten sen todennäköisyys listalle on sama kuin ennen lepoa eikä se nouse listalle joka aamu.
-- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi; lauteet 3D:nä saunan
-  sisällä, ks. Savusaunan lauteet), jonka jälkeen se
+- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi; neljä ensimmäistä 3D:nä
+  paikallaan, ks. alla), jonka jälkeen se
   lämmitetään halkopinosta tuoduilla halolla. Löylyt ovat välianimaatio, jossa Santtu tulee kylmien kaljojen kanssa
   (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu. Kaikissa löylyissä
   (savusauna, mökin sisäsauna, tynnyrisauna, Uiton sauna) ilmassa leijuu höyryä, heitetty löyly nousee kivistä pilvenä ja
@@ -237,6 +237,15 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   puuttuu kivi, ja kiven voi viedä takaisin lauteelle. Valo tulee myrskylyhdystä ja oviaukosta. Santtu neuvoo ovelta.
   Kesken jäänyt vaihto näkyy saunassa (uudet kivet lauteella, murskasanko lattialla) ja jatkuu siitä, myös seuraavana
   päivänä ja ladatussa tallennuksessa. Kiuas näkyy saunassa aina: rapautuneet kivet ennen korjausta, uudet sen jälkeen.
+- **Savusaunan tervaus** (savusaunan korjauksen vaihe, `terva_game.gd`): pelataan savusaunan itäseinällä, minäkuvassa omin
+  käsin. Muut seinät Santtu on tervannut jo valmiiksi; tämä on harmaantunutta, halkeillutta hirttä. Rinteessä seinän
+  edessä on teline (kaksi lankkua pölkyn ja pukkien päällä), jolla kävellään sivulle (vasen/oikea). Vasemmassa kädessä on
+  tervasanko ja oikeassa leveä tervaharja, joka seuraa tähtäystä. Nappi pohjassa harja painuu hirteen: rauhallinen veto
+  hirttä pitkin peittää kerralla, hutaisu jää ohueksi ja roiskuu, ja paikallaan seisova harja jättää paksun kerroksen, joka
+  lähtee valumaan. Valuma vedetään harjalla auki. Harja kuivuu noin kolmen metrin vedossa (mittari näyttää kuorman), ja
+  toinen nappi kastaa sen sankoon. Alimmille hirsille kyykistytään, kun katsoo alas. Seinä on valmis, kun siitä on tervattu
+  93 % eikä mikään valu; viimeiset raot sulkeutuvat itsestään. Santtu neuvoo rinteestä, jos on paikalla. Kesken jäänyt
+  seinä näkyy tervattuna juuri niiltä kohdin, jotka ehdittiin vetää, ja jatkuu siitä, myös ladatussa tallennuksessa.
 - **Laiturin korjaus** (pihahomma, `laituri_game.gd`): kolme lahoa lautaa väännetään irti sorkkaraudalla ja uudet naulataan
   polvillaan laiturilla, pelaajan omin käsin. Tähtäin hakeutuu itse lähimpään naulaan (keltainen rengas) ja kamera kumartuu sen luo. Vasen käsi pitää
   naulaa peukalon ja etusormen välissä: ensin **kevyt napautus** kiinnittää sen. Sitten **nappi pohjassa** vasara nousee (kaari naulan ympärillä) ja irrottaessa
@@ -779,11 +788,13 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   (keltainen pystylauta, haalistunut punainen aumakatto, kolme kolmiokattolyhtyä kummallakin lappeella, tiilipiiput,
   laiturikatos vain keskiosan kohdalla). Veturitalli: loiva peltikatto valkoisella otsapellillä, tiilipilasterit,
   isot ruutuikkunat. Testi `--scene=vaalan_talot`.
-- **Puretut 90-luvun talot (`vaala.gd PURETUT`, V-105):** maastokartan 1996 talot, joiden paikalla laserissa 2011 ei ole
-  taloa: Vaalantie 6:n vanha matala liiketalo (n. 20 × 16 m; uudempi Vaalan Rengas ja Tarvike pudotettu) ja pieni
-  omakotitalo Käpytien mutkassa. Tyyppi ja korkeus ovat arvioita (ei kuvia). Matkakeskuksen itäpuolen punainen
-  viivoitus 1996 kartalla on toria ja pysäköintialuetta (2012 kartalla sama alue), ei rakennus.
-  Kuvat `--scene=vaalan_talot` (`_vaalantie6`, `_kapytie`, `_ylhaalta`-versiot).
+- **Talojen aikakausi (`vaala.gd` MYOHEMMAT_IDS ja PURETUT, V-99, V-105):** talot ovat sekoitus 90-lukua ja 2000-luvun alkua.
+  Ikä on rakennusrekisteristä: noin vuodesta 2008 alkaen valmistuneet jäävät pois. Sittemmin purettuja on palautettu:
+  Vaalantie 6:n matala liiketalo, Käpytien pieni omakotitalo, vuoden 1947 talo Uiton lahden lähellä, koulukeskuksen toinen
+  talo (kaksikerroksinen siipi ja matala siipi), ammattikoulun pihan L-varasto ja vaja, rantavaja ja iso vanha talo torin
+  eteläpuolella. Paikat, mitat ja katot ovat kartoista, ortokuvasta 2010 ja laserista 2011, julkisivut arvioita (ei kuvia).
+  Matkakeskus on vuodelta 1994. Lähteet talo kerrallaan: `tools/kartta/LUEMINUT.md` "Rakennusrekisteri".
+  Kuvat `--scene=vaalan_talot` (`_vaalantie6`, `_kapytie`, `_ylhaalta`-versiot) ja `vaala_aikakausi.tscn`.
 - **Kunnantalo, kirkko ja koulu:** kunnantalo on Vaalantien ja Ratatien välissä Siitarin kaakkoispuolella, ja kirkko
   Järvikyläntien varrella (valkoinen seurakuntakeskus, kirkkosali ja kellotapuli). Vaalantie alittaa radan keskustan
   länsipuolella (alikulku).
@@ -1526,8 +1537,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       punaiset samettisohvat, narikka ja tyylitelty Marilyn-juliste.
     - Kympin paikka, kaupungin laidalla Hoikankadun eteläpäässä (Lehtikankaan suunta). Käyttäjän muistin mukaan paikka ei
       ollut keskustassa Marilynin vieressä (Suomi24:n "Maakunnan baari ... nykyisin Kympin paikka" tarkoittanee eri
-      paikkaa). Talo on arvaus. Tuoppi maksaa 12 mk (käyttäjän muisti; liitutaulussa 12 MK, pelin
-      hintatasossa 2,00 mk), ja baarissa soi iskelmä. Auki 10–02. Sisällä lankkulattia, puupaneeli, liitutaulun hinnat, telkkarissa ravit (E) ja pajatso.
+      paikkaa). Talo on arvaus. Tuoppi maksoi 12 mk (käyttäjän muisti), pelin
+      hintatasossa 2,00 mk: kassa, liitutaulu ja repliikit sanovat saman ("Kympillä saa viis tuoppia. Siitä se nimi."), ja baarissa soi iskelmä. Auki 10–02. Sisällä lankkulattia, puupaneeli, liitutaulun hinnat, telkkarissa ravit (E) ja pajatso.
     - Titty Twister, Hoikankatu (yrityshakemisto: Hoikankatu 35, Lehtikangas, "eroottinen ravintola" ma–su 18–02;
       Suomi24 2007–2023: "strippi baari lehtikankaalla", lopetti 2010-luvulla). Pelissä oikeassa talossa: Hoikankatu 35
       (OSM way 825143728) Hoikankadun ja Lehtikankaantien kulmassa, matala tasakattoinen talo, joka näkyy ilmakuvissa
@@ -2244,7 +2255,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   punainen kioski, tanssipaikan portaat, rivitalot ja vahtimestari puhekuplineen (kyltit fontti 60-72). Kolme tarinaa: vahtimestari (voimalaitos), kioski ja portaat; kaikki "sanotaan"-muodossa,
   hiljainen sävy, ei minipeliä. Kun kaikki kolme on kuultu: mielihyvä +4 ja maine +1 kerran (`pyhakoski_legenda.gd`). Näkyy päiväkirjassa ensimmäisen tarinan jälkeen. Testi `--scene=pyhakoski`.
 - **Retki: Kajaanin linna ja Messenius (#250 P17-P18, tarkistettava):** taksilla Kajaaniin (valinta "Kajaanin linnan raunioille", 30 mk, 60 min, `retki_kajaani.gd`). Joen saaren harmaakiviset rauniot, tervavene laiturissa ja Messeniuksen muistotaulu
-  (kyltit fontti 60-72), tervamies puhekuplineen. Kolme asiaa: rauniot, tervavene (kohtaus: vene lipuu joen poikki ja tervamies kertoo) ja Messeniuksen vankeus (1616-1636, sanotaan); kaikki "sanotaan"-muodossa, ei minipeliä.
+  (kyltit fontti 60-72), tervamies puhekuplineen. Kolme asiaa: rauniot, tervavene (kohtaus: vene lipuu joen poikki ja tervamies kertoo) ja Messeniuksen vankeus (1616–1635); kaikki "sanotaan"-muodossa, ei minipeliä.
   Kun kaikki kolme on koettu: mielihyvä +5 ja maine +1 kerran (`messenius_legenda.gd`). Näkyy päiväkirjassa ensimmäisen jälkeen. Testi `--scene=kajaani`.
 - **Retki: Kalajoen Hiekkasärkät, rantajalkapallo (#250 P19, tarkistettava):** taksilla Kalajoelle (valinta "Kalajoen Hiekkasärkille", 42 mk, 80 min, `retki_kalajoki.gd`). Ranta, meri, dyynit, kenttä maaleineen, Hiekkasärkät-kyltti ja turnauksen järjestäjä puhekuplineen (kyltit fontti 60-72).
   Kentällä E käynnistää minipelin `rantapallo_game.gd`: sivukuvan rantajalkapallo (A/D liike, W hyppy, Väli potku), kone vastustajana, ensin kolmeen maaliin; pallo pomppii hiekasta ja rimasta, maalit verkolla.
