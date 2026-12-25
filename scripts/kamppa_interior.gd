@@ -547,7 +547,7 @@ func _etuseina(hx: float, hz: float, ovi_x: float, ovi_w: float, mat: ShaderMate
 	_box(Vector3(ovi_w, 0.02, T), Vector3(ovi_x, 0.01, z), K.puu(Color(0.48, 0.32, 0.18), 0))
 	for sx: float in [-1.0, 1.0]:
 		_s(_box(Vector3(0.06, ETU_H + 0.05, T + 0.03), Vector3(ovi_x + sx * (ovi_w / 2.0 + 0.03), (ETU_H + 0.05) / 2.0, z), pieli))
-	kyltti = B.sign_plate(_room, "ULOS", Color(0.16, 0.32, 0.2), Color(0.96, 0.96, 0.9), 0.2, 40)
+	kyltti = B.sign_plate(_room, "ULOS", Color(0.16, 0.32, 0.2), Color(0.96, 0.96, 0.9), 0.2, 40, Color(0.96, 0.96, 0.9), "lihava", {"ruuvit": 0.0, "kuluma": 0.15})
 	kyltti.position = Vector3(ovi_x, 0.85, hz - 0.04)
 	kyltti.rotation.x = -0.6
 	_s(kyltti)
