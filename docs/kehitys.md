@@ -50,7 +50,7 @@ kuvat kunnossa, 2026-12-01).
 
 **Istumajärjestelmä (päätös 2026-12-01, entiset V-50 ja V-51):** `Seat`/`Contact`/`Pose.sit` jätetään koodiin: mikään pelin istumapaikka ei käytä `Pose.sit`:iä (istujat käyttävät `Pose.seat`:ia), mutta `Contact.foot_basis` ja `Seat.of` ovat jalkojen asettelun (`Pose.feet_to_floor`) käytössä, joten poisto ei kannata. Poistettujen vanhojen asennot-testien (`h`, `lapimenot`) ominaisuudet (junan riisunta, vanhan kartan istumapaikat) on poistettu pelistä; istujien läpimenot kattavat `asennot c` ja `f`.
 
-`tools/testit/aja.sh scene saunakorjaus_pelaa --nopea`: savusaunan korjaus pelattuna alusta loppuun (kivet, kiuas, lauteet, terva, luukku) oikeilla näppäimillä. Lauteet ovat 3D-peli saunan sisällä: ne pelaa `tools/testit/laituri_auto.gd` pelin omilla toiminnoilla (tähtäys, vääntö, uusi lankku, napautus ja täydet iskut; kuvat `lauteet_*`), ja sama apuri pelaa ne läpipeluussa (`lapipeluu.gd _lauteet`). Kävelijä hakee reitin törmäysmuodoista; kun se juuttuu puuhun tai seinään, se tulostaa esteen (`KORJAUS …: este`), merkitsee kohdan tukkoon ja kiertää (enintään 6 kertaa).
+`tools/testit/aja.sh scene saunakorjaus_pelaa --nopea`: savusaunan korjaus pelattuna alusta loppuun (kivet, kiuas, lauteet, terva, luukku) oikeilla näppäimillä. Lauteet ovat 3D-peli saunan sisällä: ne pelaa `tools/testit/laituri_auto.gd` pelin omilla toiminnoilla (tähtäys, vääntö, uusi lankku, napautus ja täydet iskut; kuvat `lauteet_*`), ja sama apuri pelaa ne läpipeluussa (`lapipeluu.gd _lauteet`). Kivien keruu rannalla ja vaihto kiukaaseen ovat 3D-pelejä: ne pelaavat `tools/testit/kivet_auto.gd` ja `tools/testit/kiuas_auto.gd` (kuvat `kivet_*` ja `kiuas_*`; läpipeluussa `lapipeluu.gd _kivipeli`). Testi tarkistaa, että keruun jälkeen kivisanko on kädessä (`KORJAUS kivet`) ja että kiuas on valmis (`KORJAUS kiuas`). Kävelijä hakee reitin törmäysmuodoista; kun se juuttuu puuhun tai seinään, se tulostaa esteen (`KORJAUS …: este`), merkitsee kohdan tukkoon ja kiertää (enintään 6 kertaa).
 
 `tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
 
@@ -79,6 +79,21 @@ mittaukset kuin laiturilla, lisäksi saunan sisäkuvat ennen ja jälkeen (`lg_s_
 kädet näkyvät. `--osa=kadet`: käsien tarkkuus työkaluissa ja kuvat viidestä suunnasta sekä naulakäden irrotuksen välivaiheet (`lg_k_irti_*`).
 `NIVEL_LOKI=1`: testi tulostaa `LG asento <nimi>` … `LG asento loppu` jokaisen mitatun asennon ympärille, joten näiden välissä olevat
 NIVELRAJA-rivit kuuluvat pysyvään asentoon ja muut asentojen väliseen siirtymään.
+`tools/testit/aja.sh tscn tools/testit/kivet_peli.tscn [-- --osa=mallit|kadet|kattavuus|kalibrointi|lepo]`: kiuaskivien keruu (`kivet_game.gd`) rannalla ilman
+koko pihaa. Oletus pelaa pelin läpi: tähtäin valitsee kiven, kivi nousee käteen ja on ruudulla riittävän iso, hyvä kivi sankoon, kelvoton kaivetaan
+sangosta ja heitetään järveen, neljäs saman kokoinen ei mahdu, peli valmistuu kolmella isolla ja kolmella pienellä. Jokaisessa pysäytetyssä asennossa
+mitataan nivelkorjaukset, käden virhe, käden ihon etäisyys kiven pinnasta (paistettu verkko) ja läpimenot (`Asento.solids`); lisäksi käsi seurataan
+ruutu ruudulta asentojen välillä (`KG liike <vaihe>`: ruudut, joissa nivelrajaus osui, ja käden suurin poikkeama, raja 12 mm). `--osa=mallit`: kivilajit,
+sanko ja kasa lähikuvina, mitat ja sangon ladonnan päällekkäisyydet. `--osa=kadet`: asennot neljästä suunnasta kuvineen (sivulta, edestä, ylhäältä);
+`--haku` hakee avainasennon kulmat. `--osa=kattavuus`: jokainen kivilaji jokaiseen suuntaan, etäisyyteen ja kiertoon. `--osa=kalibrointi`: otteen
+kallistus lajeittain. `--osa=lepo`: lepoasennon haku (`LEPO`-rivit: asennot, joista kurotus jokaiseen kohteeseen on korjaukseton). `--osa=kurotukset`: pelin oma kurotus jokaiseen paikkaan (suunta x etäisyys, iso ja pieni kivi; kahdesti: heiton ja sankoon
+laskun jälkeen), rivit `KU ...` ja huonoista ruuduista `KG liike OHI ...`. `--osa=video`: peli alusta loppuun ilman
+pysäytyksiä videota varten (`aja.sh --video --ei-kuvia tscn tools/testit/kivet_peli.tscn -- --osa=video`; sama `kiuas_peli.tscn`:llä).
+`tools/testit/aja.sh tscn tools/testit/kiuas_peli.tscn [-- --osa=malli|kadet|lepo]`: kiuaskivien vaihto (`kiuas_game.gd`) oikeassa savusaunassa omassa
+huoneessaan (testi perii rannan testin). Oletus pelaa pelin läpi säännöt tarkistaen: alimmaista ei saa ensin, uutta ei vanhan päälle, pieni ei mene ison
+paikalle eikä tuettomaan paikkaan, iso ei pienen paikalle, kivi takaisin lauteelle, murska mahtuu sankoon, ladottujen kivien raot tukikiviin, `valmis`
+ja saunan omien kivien piilotus pelin ajaksi; samat käden mittaukset ja liikkeen seuranta kuin rannalla. `--osa=malli`: kiuas kolmessa tilassa
+(rapautuneet, kesken, uudet) joka suunnasta, ladonta 37 järjestyksessä (päällekkäisyys ja raot oikeista verkoista) ja kivet lauteella.
 `tools/testit/aja.sh tscn tools/testit/laituri_peli.tscn`: laiturin korjaus (`laituri_game.gd`) ilman koko peliä, noin minuutti: vääntö, uusi
 lauta, magneetti, napautus, peukalo, täydet iskut, pelkkä naputtelu, vino naula, puuska ja lyöntipinnan osuma kantaan; 12 kuvaa. Rivit `LG OK`.
 Osa `--osa=kadet` (n. 40 s) mittaa pelaajan hahmon otteet naulasta, vasarasta ja sorkkaraudasta (siirtymä alle 3 mm, kierto alle 5°, sormenpäiden
@@ -808,7 +823,7 @@ saapumisaika, päähine junassa, bussissa ja Kajaanissa sekä lavan ja Valjuksen
 kevättyöt), luvun avautuminen luvun 1 jälkeen Santun vinkistä ja päiväkirjan rivit, isännän portti (ei esittelyä eikä koneisiin ennen
 vinkkiä), emännän kysymys talkooruoalla pirtin kohtauksessa (totuus: luottamus +3; valhe: 10 mk harmaana), emännän repliikki seuraavalla ruoalla, pimeä
 keikka (tarjous kerran heinätalkoiden jälkeen, keikan pellon palkat tuplana harmaana ja muut rehellisinä, valmis latoon viennistä,
-kieltäytyminen), isännän elämänohje kerran päivässä, vanteet luvun 2 jälkeen ja tallennus. Kuvat `kl_*` (keskusteluikkunat). Rivit `KL OK`.
+kieltäytyminen), isännän elämänohje kerran päivässä, vanteet luvun 2 jälkeen, tallennus ja paalien kuittaus latoon (myös yön yli ja Raijan kaupan jälkeen). Kuvat `kl_*` (keskusteluikkunat). Rivit `KL OK`.
 `--scene=tynnyri_tarvikkeet` (`tools/testit/tynnyri_tarvikkeet.gd`, #164): luku 3 tarvikkeet ja kuljetus. Luku avautuu luvun 2
 jälkeen Santun vihjeestä (keräysvaiheet rinnakkain, päiväkirjan laskurit), terva saunalle 20 l asti ilman rahaa ja ylimenevä
 Santulle, lautasahaus (50 cm kelpaa, 30 cm ja vino eivät), isännän kysymys pois päältä ilman tarvikkeita, kuljetuksen
@@ -827,7 +842,7 @@ hetki, Kallen kysymys; kieltäytyminen -> avaimet pihalla (testikohta avaimet), 
 viski juotu, avaimet vasta seuraavana päivänä); luottamus 40 (Melekein); varastus kuistin naulasta (päivällä ei, yöllä kyllä,
 luottamus −20, kuumuus +10, Santtu muistaa kolmena päivänä). Kuvat `tl_*`. Rivit `TL OK`.
 **Laavun porukka** (Joni ja Esa): `--scene=porukka` (kohtaaminen, löylykisa, illat; `--osa=`), `--scene=porukka_golf` (haave, pallot,
-kesanto, talkoot, kierros), `--scene=yovahti` (`--osa=peli|kuvat|tarina`), `--scene=neittavan_open` (`--osa=alku|kisa|palkinto|ilta|bileet`)
+kesanto, talkoot, kierros), `--scene=yovahti` (`--osa=peli|kuvat|tarina`), `--scene=neittavan_open` (`--osa=alku|kisa|palkinto|ilta|jalan|bileet`)
 ja `--scene=tuparit` (`--osa=haku|ilta|aamu`, `aamu` = vain yön jälkeinen aamu ja soitto; `--kamppa=kiertotie|gasthaus|asema`: koko ilta kutsusta aamuun nopeutettuna, kustannukset, lahjat,
 soitot, tallennus). Osat erikseen ilman muuta peliä: `aja.sh tscn tools/testit/golf_rata.tscn`, `golf_peli.tscn`, `golf_kuvat.tscn`,
 `tynnyri_loyly_kuvat.tscn`, `tuparit_peli.tscn` (kämppä parametrina), `yogolf.tscn` (`logiikka|rata|kuvat|partio`) ja `tupari_kuvat.tscn`
@@ -922,13 +937,19 @@ kahdessa vaiheessa:
 1. **Raakaotokset** Movie Makerilla projektin kloonista (`<raakakansio>/peli`), kolme ajoa rinnakkain, jokaisella oma HOME ja TMPDIR.
    Omat otokset kuvaa `--scene=jytina --tr-osa=<pako|mopopako|saunapommi|pannu|autopommi|hylky|tarina_*>` (`tools/traileri/jytina.gd`,
    perii `traileri.gd`:n): takaa-ajot ajavat pelin autoilla, mopolla ja poliisi-Saabilla tien näytteitä pitkin, ja räjähdykset
-   (`tools/traileri/rajahdys.gd`) on tehty **vain traileriin**, pelissä niitä ei ole. Muut ovat pelin testikohtauksia (turnajaiset,
+   (`scripts/rajahdys.gd`) on lavastettu traileriin; pelissä samaa tehostetta käyttää vain Kaisuan lennokintorjunta. Muut ovat pelin testikohtauksia (turnajaiset,
    ralli, autovarkaus, penkkarit, Keisarin kyyti, alkuvideo...). Olemassa olevaa otosta ei kuvata uudelleen: poista `<tunnus>.avi`.
 2. **Leikkaus** `tools/traileri/jytina.py` (n. 1 min): leikkauslista (`ot(...)`), jossa ajat tulevat biisien iskuista, tekstit ja tekstitys,
    ja äänet (pelin musiikki, puheet ja tehosteet; vain räjähdysten jyrähdys, nousut ja humahdukset lasketaan). `--aani` tekee vain äänen uusiksi.
 
 Kloonin `override.cfg` ottaa V-Syncin pois: peitetty ikkuna odottaa muuten näyttöä, ja ajo on 2–5 kertaa hitaampi. Koko kuvaus kestää M4 Prolla
 noin 15 min. Leikkauslistan ruutunumerot osuvat vain samoilla kohtauksilla: kun testikohtaus muuttuu, katso sen ruudut uudelleen.
+
+### Pudotustraileri
+
+`tools/traileri/lennokki.sh [ulos.mp4] [raakakansio]` tekee Kaisuan lennokintorjunnasta trailerin (51 s, `traileri_pudotus.mp4`, ei gitissä).
+Otokset ovat `jytina.gd`:n osat `lennokki` (elokuvakamerat), `lennokki_peli` (pelikuva) ja `lennokki_vaala`; `lennokki.py` lukee otosten ja
+pamausten hetket ajojen lokeista ja käyttää `jytina.py`:n kuvakoneistoa.
 
 ### Välianimaatioiden kuvat
 
@@ -1975,6 +1996,9 @@ tapahtuma ja tallennus. Teiden omat testit:
   joka E-paikkaan pääsee kävellen kadulta. Pelaajan kapseli kävelee kohti paikkaa 24 suunnasta; yhden pitää päästä
   vihjesäteelle. Lisäksi reitit Linnansillan ajoradalta portaille ja aseman pihalta laiturille. Aja, kun Kajaaniin
   lisätään kohde, terassi, aita tai rakennus.
+- `aja.sh --headless tscn tools/testit/kajaani_sillat.tscn [-- --profiili]`: Kajaanin siltojen portaat. Ajopinta mitataan
+  0,25 m:n välein kolmella kaistalla 10 m ennen siltaa, kannella ja 10 m sen jälkeen; yli 0,14 m:n porras ajosillalla on
+  `TESTI VIKA` (se pysäyttää mopon), kävelysillalla rivi `KAVELYSILTA`. Aja, kun siltoja, maastoa tai teitä muutetaan.
 - `--scene=kajaani_tilat` (rivit KT, kuva `kajaani_tilat_nurmi.png`): päivän tilat kulkevat Kajaanissa jalan ja mopolla
   (`main.gd _stats_tick`, `_tila_kulkija`), haitat ja humala tulevat Kajaanin kävelijälle, ja mopo ajaa nurmelle.
 - `--scene=puut_tiella` (rivit PT, kuvat `puut_tiella_<paikka>.png`): Vaalan ajettavalla pinnalla ei kasva puita eikä ovien

@@ -92,7 +92,7 @@ static func tarjouskortti(tuote: String, hinta: String, yks := "kpl", koko := Ve
 	S.laatikko(n, Vector3(koko.x, koko.y, 0.006), Vector3(0, 0, 0.001), B.mat(Color(1.0, 0.87, 0.15)))
 	S.laatikko(n, Vector3(koko.x, koko.y * 0.24, 0.004), Vector3(0, koko.y * 0.38, 0.004), B.mat(Color(0.8, 0.1, 0.08)))
 	S.teksti(n, tuote, Vector3(0, koko.y * 0.375, 0.008), int(koko.y * 20), Color(1, 0.97, 0.9))
-	S.teksti(n, hinta, Vector3(0, -koko.y * 0.04, 0.008), int(koko.y * 52), Color(0.1, 0.08, 0.08))
+	S.teksti(n, hinta, Vector3(0, -koko.y * 0.04, 0.008), int(koko.y * 52), Color(0.1, 0.08, 0.08), "lihava")
 	S.teksti(n, yks, Vector3(koko.x * 0.3, -koko.y * 0.38, 0.008), int(koko.y * 15), Color(0.1, 0.08, 0.08))
 	return n
 
@@ -225,7 +225,7 @@ static func hevihylly(sarakkeita: int, siemen := 1, tormays := true) -> Node3D:
 			S.laatikko(kortti, Vector3(0.2, 0.11, 0.004), Vector3.ZERO, B.mat(Color(0.98, 0.97, 0.9)))
 			S.laatikko(kortti, Vector3(0.2, 0.034, 0.002), Vector3(0, 0.038, 0.003), B.mat(Color(0.1, 0.42, 0.2)))
 			S.teksti(kortti, laji[5], Vector3(0, 0.038, 0.005), 4, Color.WHITE)
-			S.teksti(kortti, laji[6], Vector3(0, -0.016, 0.004), 9, Color(0.75, 0.08, 0.06))
+			S.teksti(kortti, laji[6], Vector3(0, -0.016, 0.004), 9, Color(0.75, 0.08, 0.06), "lihava")
 	e.valmis(n, "Laatikot")
 	t.valmis(n)
 	if tormays:
@@ -341,7 +341,7 @@ static func teline(osastot: Array, c: Color, siemen: int, puinen := false, torma
 static func tolppakyltti(teksti: String, pohja: Color, y0: float, y: float, kork := 0.14, fontti := 26) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Tolppakyltti"
-	var ky := B.sign_plate(n, teksti, pohja, Color.WHITE, kork, fontti, Color.WHITE)
+	var ky := B.sign_plate(n, teksti, pohja, Color.WHITE, kork, fontti, Color.WHITE, "lihava", {"ruuvit": 0.0, "kuluma": 0.15})
 	ky.position.y = y
 	for sx: float in [-1.0, 1.0]:
 		S.osa(n, B.cyl(0.008, 0.008, y - kork / 2.0 - y0, 8), Vector3(sx * 0.16, (y - kork / 2.0 + y0) / 2.0, 0.0), K.kromi())  # kyltin alareunaan: teksti näkyy molemmin puolin
@@ -492,7 +492,7 @@ static func pullonpalautus(tormays := true) -> Node3D:
 	S.osa(n, B.cyl(0.095, 0.095, 0.03, 24), Vector3(-0.16, 1.24, 0.462), K.emali(Color(0.15, 0.4, 0.22)), Vector3(90, 0, 0))
 	S.osa(n, B.cyl(0.075, 0.075, 0.034, 24), Vector3(-0.16, 1.24, 0.462), B.mat(Color(0.03, 0.03, 0.04)), Vector3(90, 0, 0))
 	S.laatikko(n, Vector3(0.16, 0.06, 0.006), Vector3(0.1, 1.34, 0.463), B.mat(Color(0.03, 0.06, 0.05)))
-	S.teksti(n, "0,00 mk", Vector3(0.1, 1.34, 0.468), 5, Color(0.4, 1.0, 0.55))
+	S.teksti(n, "0,00 mk", Vector3(0.1, 1.34, 0.468), 7, Color(0.4, 1.0, 0.55), "naytto")
 	S.osa(n, B.cyl(0.02, 0.02, 0.02, 14), Vector3(0.06, 1.2, 0.463), K.hehku(Color(0.2, 0.9, 0.35), 1.4), Vector3(90, 0, 0))
 	S.laatikko(n, Vector3(0.08, 0.012, 0.012), Vector3(0.14, 1.2, 0.463), B.mat(Color(0.04, 0.04, 0.05)))
 	S.laatikko(n, Vector3(0.62, 0.46, 0.012), Vector3(0, 0.45, 0.452), B.mat(Color(0.05, 0.05, 0.06)))
@@ -622,5 +622,5 @@ static func kuponkipiste(sin_c := Color(0.1, 0.27, 0.62), kelta := Color(1.0, 0.
 	S.laatikko(n, Vector3(1.3, 0.3, 0.14), Vector3(0, 2.02, 0.07), sm)
 	S.laatikko(n, Vector3(1.24, 0.24, 0.006), Vector3(0, 2.02, 0.143), K.hehku(sin_c.lightened(0.08), 0.5))
 	S.laatikko(n, Vector3(1.24, 0.02, 0.008), Vector3(0, 1.915, 0.145), km)
-	S.teksti(n, "VEIKKAUS", Vector3(0, 2.03, 0.149), 19, kelta)
+	S.teksti(n, "VEIKKAUS", Vector3(0, 2.03, 0.149), 19, kelta, "lihava")
 	return n

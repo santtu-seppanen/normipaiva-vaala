@@ -319,6 +319,8 @@ func _physics_process(delta: float) -> void:
 	_keep_on_road(delta, throttle)
 	var was := speed
 	move_and_slide()
+	if not is_on_floor() and velocity.y < -2.0 and get_real_velocity().y > -0.5:
+		velocity.y = -2.0  # kiilautunut rinteen ja seinän väliin: putoamisvauhti ei kasva paikallaan (V-687)
 	speed = Vector2(velocity.x, velocity.z).dot(Vector2(fwd.x, fwd.z))
 	if car:
 		if absf(was) > CAR_HIT and absf(speed) < absf(was) * 0.5 and is_on_wall():

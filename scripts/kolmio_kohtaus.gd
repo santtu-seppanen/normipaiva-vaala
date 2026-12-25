@@ -21,6 +21,7 @@ const Ote := preload("res://scripts/ote.gd")
 const Mummot := preload("res://scripts/mummot.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Gifts := preload("res://scripts/kolmio_lahjat_mallit.gd")
+const Koti := preload("res://scripts/naisen_koti.gd")
 
 var mode := "ovi"
 var site := "vaala"
@@ -396,67 +397,26 @@ func _camera(eye: Vector3, look: Vector3, fov: float, env: Environment) -> void:
 	_stage.add_child(we)
 
 
-## Omakotitalon kuisti illalla: lautavuorattu julkisivu, valaistut ikkunat, valkoinen ovenkarmi ja ovilehti
-## saranoineen, lämmin eteinen oven takana, kuistin lamppu, portaat, talon numero kylttinä, nurmikko ja laatoitettu
-## polku. Avaaja ovella, kolmiomittaajat (tai vain pelaaja) portaiden juurella, lahjoille pöytä kuistin vieressä.
+## Omakotitalon kuisti illalla: lavastus on naisen_koti.gd:ssä (punamullattu peiterimajulkisivu, valaistut ikkunat verhoineen,
+## ikkunallinen ulko-ovi saranoineen, lämmin eteinen oven takana, portaat kaiteineen, katos, kuistin lyhty ja postilaatikko,
+## nurmikko ja laatoitettu polku). Täällä ovat valot, talon numero kylttinä, kamera ja hahmot: avaaja ovella, kolmiomittaajat
+## (tai vain pelaaja) portaiden juurella, lahjoille pöytä kuistin vieressä.
 func _build_porch() -> void:
-	var wall := Color(0.55, 0.3, 0.24)
-	var white := Color(0.95, 0.95, 0.92)
-	# Maa: nurmikko ja polku portaille.
-	B.mesh(_stage, B.boxm(Vector3(16, 0.1, 12)), Vector3(0, -0.05, 4), Color(0.22, 0.36, 0.16))
-	for k in 6:
-		B.mesh(_stage, B.boxm(Vector3(1.0, 0.04, 0.5)), Vector3(0, 0.0, 1.4 + k * 0.62), Color(0.55, 0.53, 0.5))
-	# Julkisivu oven ympärillä (oviaukko x -0,55..0,55, y 0,5..2,6), sokkeli ja lautavuoraus.
-	for part in [[Vector3(3.45, 3.6, 0.15), Vector3(-2.275, 1.8, -0.075)], [Vector3(3.45, 3.6, 0.15), Vector3(2.275, 1.8, -0.075)],
-			[Vector3(1.1, 1.0, 0.15), Vector3(0, 3.1, -0.075)]]:
-		B.mesh(_stage, B.boxm(part[0]), part[1], wall)
-	B.mesh(_stage, B.boxm(Vector3(8.0, 0.5, 0.2)), Vector3(0, 0.25, -0.05), Color(0.5, 0.5, 0.48))
-	for i in 17:  # lautavuoraus
-		var y := 0.6 + i * 0.18
-		for sx in [-1.0, 1.0]:
-			B.mesh(_stage, B.boxm(Vector3(3.45, 0.02, 0.02)), Vector3(sx * 2.275, y, 0.01), wall.darkened(0.2))
-		if y > 2.6:
-			B.mesh(_stage, B.boxm(Vector3(1.1, 0.02, 0.02)), Vector3(0, y, 0.01), wall.darkened(0.2))
-	for sx in [-1.0, 1.0]:  # nurkkalaudat
-		B.mesh(_stage, B.boxm(Vector3(0.14, 3.6, 0.04)), Vector3(sx * 3.93, 1.8, 0.02), white)
-	# Ikkunat: valkoiset karmit, ristipuitteet, lämmin valo sisältä.
-	for sx in [-1.0, 1.0]:
-		var c := Vector3(sx * 2.3, 1.75, 0.0)
-		B.mesh(_stage, B.boxm(Vector3(1.3, 1.25, 0.06)), c + Vector3(0, 0, 0.02), white)
-		var glass := B.mesh(_stage, B.boxm(Vector3(1.12, 1.07, 0.04)), c + Vector3(0, 0, 0.04), Color(1.0, 0.78, 0.45))
-		var gm := glass.material_override as StandardMaterial3D
-		gm.emission_enabled = true
-		gm.emission = Color(1.0, 0.72, 0.38)
-		gm.emission_energy_multiplier = 1.2
-		B.mesh(_stage, B.boxm(Vector3(0.05, 1.07, 0.06)), c + Vector3(0, 0, 0.06), white)
-		B.mesh(_stage, B.boxm(Vector3(1.12, 0.05, 0.06)), c + Vector3(0, 0, 0.06), white)
-		B.mesh(_stage, B.boxm(Vector3(1.4, 0.06, 0.16)), c + Vector3(0, -0.66, 0.08), white)  # vesipelti
-	# Ovenkarmi, eteinen ja ovilehti (sarana vasemmalla, aukeaa sisään).
-	B.mesh(_stage, B.boxm(Vector3(0.1, 2.15, 0.2)), Vector3(-0.6, 1.575, 0), white)
-	B.mesh(_stage, B.boxm(Vector3(0.1, 2.15, 0.2)), Vector3(0.6, 1.575, 0), white)
-	B.mesh(_stage, B.boxm(Vector3(1.3, 0.12, 0.2)), Vector3(0, 2.66, 0), white)
-	B.mesh(_stage, B.boxm(Vector3(2.4, 0.05, 2.6)), Vector3(0, 0.5, -1.4), Color(0.55, 0.38, 0.22))  # eteisen lattia
-	for part in [[Vector3(0.1, 2.6, 2.6), Vector3(-1.2, 1.8, -1.4)], [Vector3(0.1, 2.6, 2.6), Vector3(1.2, 1.8, -1.4)],
-			[Vector3(2.4, 2.6, 0.1), Vector3(0, 1.8, -2.7)], [Vector3(2.4, 0.1, 2.6), Vector3(0, 3.0, -1.4)]]:
-		B.mesh(_stage, B.boxm(part[0]), part[1], Color(0.9, 0.82, 0.66))
-	B.mesh(_stage, B.boxm(Vector3(0.9, 1.4, 0.04)), Vector3(0.55, 1.6, -2.62), Color(0.4, 0.28, 0.18))  # vaatekaappi eteisessä
-	var inside := OmniLight3D.new()
+	# Pöytä kuistin vieressä lahjoille: pinnan paikka on kohtauksen mitta (lahjat lasketaan sille), sarana samoin (ovi aukeaa sisään).
+	var tc := Vector3(-1.45, 0, 0.75)
+	_table_top = tc + Vector3(0, 0.76, 0)
+	# Talon numero kylttinä. Lavastus saa kyltin tilan (leveys ja korkeus kyltin metatiedoista), jotta sen osat väistävät kylttiä.
+	var plate := B.sign_plate(_stage, "B 3", Color(0.1, 0.25, 0.5), Color.WHITE, 0.22, 60)
+	plate.position = Vector3(-0.95, 2.3, 0.04)
+	var kyltti := Vector3(float(plate.get_meta("width")), float(plate.get_meta("height")), 0.03)
+	_leaf = Koti.kuisti(_stage, _table_top, Vector3(-0.53, 0.52, 0.0), AABB(plate.position - kyltti / 2.0, kyltti))
+	var inside := OmniLight3D.new()  # eteisen kattovalaisin (kupu lavastuksessa samassa kohdassa)
 	inside.light_color = Color(1.0, 0.82, 0.55)
 	inside.light_energy = 1.6
 	inside.omni_range = 4.0
 	inside.position = Vector3(0, 2.6, -1.4)
 	_stage.add_child(inside)
-	var hinge := Node3D.new()
-	hinge.position = Vector3(-0.53, 0.52, 0.0)
-	_stage.add_child(hinge)
-	_leaf = hinge
-	var door_col := Color(0.15, 0.32, 0.26)
-	B.mesh(hinge, B.boxm(Vector3(1.04, 2.06, 0.06)), Vector3(0.52, 1.03, 0), door_col)
-	B.mesh(hinge, B.boxm(Vector3(0.36, 0.7, 0.07)), Vector3(0.52, 1.5, 0), Color(0.55, 0.68, 0.8))  # ovi-ikkuna
-	for py in [0.35, 0.8]:
-		B.mesh(hinge, B.boxm(Vector3(0.8, 0.36, 0.075)), Vector3(0.52, py, 0), door_col.darkened(0.12))  # peilit
-	B.mesh(hinge, B.sphere(0.035, 10), Vector3(0.94, 1.0, 0.05), Color(0.85, 0.72, 0.35))  # kahva
-	# Kuistin lamppu ja talon numero kylttinä.
+	# Kuistin lamppu (lyhty lavastuksessa).
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.86, 0.6)
 	lamp.light_energy = 2.4
@@ -464,24 +424,6 @@ func _build_porch() -> void:
 	lamp.shadow_enabled = true
 	lamp.position = Vector3(0.95, 2.45, 0.35)
 	_stage.add_child(lamp)
-	var bulb := B.mesh(_stage, B.cyl(0.07, 0.09, 0.22, 12), Vector3(0.95, 2.45, 0.12), Color(1.0, 0.95, 0.75))
-	var bm := bulb.material_override as StandardMaterial3D
-	bm.emission_enabled = true
-	bm.emission = Color(1.0, 0.85, 0.55)
-	bm.emission_energy_multiplier = 3.0
-	var plate := B.sign_plate(_stage, "B 3", Color(0.1, 0.25, 0.5), Color.WHITE, 0.22, 60)
-	plate.position = Vector3(-0.95, 2.3, 0.04)
-	# Portaat ja kuistin taso.
-	for i in 3:
-		var top := 0.5 - i * 0.167
-		B.mesh(_stage, B.boxm(Vector3(1.8 + i * 0.3, top, 0.36)), Vector3(0, top / 2.0, 0.18 + i * 0.36), Color(0.62, 0.62, 0.6))
-	# Pöytä kuistin vieressä lahjoille.
-	var tc := Vector3(-1.45, 0, 0.75)
-	B.mesh(_stage, B.boxm(Vector3(0.7, 0.04, 0.5)), tc + Vector3(0, 0.74, 0), Color(0.6, 0.42, 0.25))
-	for lx in [-0.3, 0.3]:
-		for lz in [-0.2, 0.2]:
-			B.mesh(_stage, B.boxm(Vector3(0.04, 0.72, 0.04)), tc + Vector3(lx, 0.36, lz), Color(0.5, 0.34, 0.2))
-	_table_top = tc + Vector3(0, 0.76, 0)
 	# Ilta: tumma taivas, kuunvalo, sinertävä hämärä.
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.6, 0.68, 0.95)
@@ -547,58 +489,15 @@ func _gift_prop(what: String) -> Node3D:
 const PANNU_R := 0.012  # kahvi- ja lettupannun kahvan säde
 
 
-## Naisen keittiö aamulla: aurinkoinen ikkuna, tapetti, puulattia, pöytä kahvikuppeineen, lettupino mansikoineen ja
-## kermavaahtoineen, ruusut maljakossa. Nainen kaataa kahvia, toinen kaveri paistaa lettuja pannulla.
+## Naisen keittiö aamulla: lavastus on naisen_koti.gd:ssä (tupakeittiö: kaappirivi ja tiskipöytä ikkunan alla, liesi ja
+## jääkaappi, ruutuverhot, pöytä vahaliinoineen ja pinnatuolit, kattaus: kahvikupit, lettupino mansikoineen ja
+## kermavaahtoineen, ruusut maitopurkissa). Täällä ovat valot, kamera ja hahmot: nainen kaataa kahvia, toinen kaveri paistaa
+## lettuja pannulla.
 func _build_kitchen() -> void:
-	var paper := Color(0.72, 0.78, 0.82)
-	B.mesh(_stage, B.boxm(Vector3(7, 0.1, 6)), Vector3(0, -0.05, 1.0), Color(0.62, 0.45, 0.28))
-	for i in 12:
-		B.mesh(_stage, B.boxm(Vector3(7, 0.005, 0.01)), Vector3(0, 0.002, -1.6 + i * 0.5), Color(0.45, 0.32, 0.2))
-	for part in [[Vector3(2.6, 3.0, 0.1), Vector3(-2.2, 1.5, -1.6)], [Vector3(2.6, 3.0, 0.1), Vector3(2.2, 1.5, -1.6)],
-			[Vector3(1.8, 1.0, 0.1), Vector3(0, 0.5, -1.6)], [Vector3(1.8, 0.8, 0.1), Vector3(0, 2.6, -1.6)]]:
-		B.mesh(_stage, B.boxm(part[0]), part[1], paper)
-	for i in 20:  # tapetin raidat
-		var x := -3.4 + i * 0.36
-		if absf(x) > 0.95:
-			B.mesh(_stage, B.boxm(Vector3(0.1, 3.0, 0.01)), Vector3(x, 1.5, -1.54), paper.darkened(0.08))
-	var sky := B.mesh(_stage, B.boxm(Vector3(1.8, 1.2, 0.02)), Vector3(0, 1.6, -1.7), Color(0.65, 0.85, 1.0))
-	var skm := sky.material_override as StandardMaterial3D
-	skm.emission_enabled = true
-	skm.emission = Color(0.75, 0.9, 1.0)
-	skm.emission_energy_multiplier = 1.5
-	var white := Color(0.97, 0.97, 0.95)
-	for part in [[Vector3(1.9, 0.08, 0.14), Vector3(0, 2.2, -1.55)], [Vector3(1.9, 0.08, 0.2), Vector3(0, 1.0, -1.52)],
-			[Vector3(0.08, 1.2, 0.14), Vector3(-0.9, 1.6, -1.55)], [Vector3(0.08, 1.2, 0.14), Vector3(0.9, 1.6, -1.55)],
-			[Vector3(0.05, 1.2, 0.1), Vector3(0, 1.6, -1.55)]]:
-		B.mesh(_stage, B.boxm(part[0]), part[1], white)
-	# Pöytä ja kattaus.
+	# Pöytä ja kattaus: t = liinan pinta, jolle kupit ja lautaset on katettu (kohtauksen mitta kuten ennen).
 	var top := Vector3(0, 0.76, 0.75)
-	B.mesh(_stage, B.boxm(Vector3(2.6, 0.05, 0.9)), top, Color(0.7, 0.5, 0.3))
-	B.mesh(_stage, B.boxm(Vector3(2.62, 0.005, 0.92)), top + Vector3(0, 0.028, 0), Color(0.95, 0.95, 0.98))  # liina
-	for lx in [-1.2, 1.2]:
-		for lz in [-0.38, 0.38]:
-			B.mesh(_stage, B.boxm(Vector3(0.06, 0.74, 0.06)), top + Vector3(lx, -0.38, lz), Color(0.55, 0.38, 0.22))
 	var t := top + Vector3(0, 0.03, 0)
-	for i in 7:  # lettupino
-		B.mesh(_stage, B.cyl(0.13, 0.13, 0.014, 20), t + Vector3(0, 0.03 + i * 0.016, 0.05), Color(0.92, 0.7, 0.35).darkened(0.05 * (i % 2)))
-	B.mesh(_stage, B.cyl(0.17, 0.17, 0.01, 20), t + Vector3(0, 0.02, 0.05), white)  # lautanen
-	B.mesh(_stage, B.sphere(0.06, 12), t + Vector3(-0.03, 0.17, 0.05), Color(1.0, 0.99, 0.95)).scale = Vector3(1.2, 0.7, 1.2)
-	for i in 5:
-		B.mesh(_stage, B.sphere(0.022, 8), t + Vector3(0.05 + (i % 3) * 0.025, 0.16 + (i / 3) * 0.02, 0.0 + (i % 2) * 0.05),
-			Color(0.82, 0.06, 0.1))
-	for cx in [-0.85, -0.35, 0.45, 0.9]:  # kahvikupit ja asetit
-		B.mesh(_stage, B.cyl(0.06, 0.06, 0.006, 16), t + Vector3(cx, 0.005, 0.25), white)
-		B.mesh(_stage, B.cyl(0.042, 0.035, 0.07, 14), t + Vector3(cx, 0.04, 0.25), white)
-		B.mesh(_stage, B.cyl(0.038, 0.038, 0.004, 14), t + Vector3(cx, 0.074, 0.25), Color(0.25, 0.14, 0.07))
-	# Ruusut maljakossa (Katjalla maitopurkissa).
-	var vase := t + Vector3(-1.05, 0, -0.15)
-	B.mesh(_stage, B.boxm(Vector3(0.09, 0.22, 0.09)), vase + Vector3(0, 0.11, 0), Color(0.95, 0.95, 0.95))
-	B.mesh(_stage, B.boxm(Vector3(0.092, 0.08, 0.092)), vase + Vector3(0, 0.09, 0), Color(0.2, 0.4, 0.8))
-	for i in 5:
-		var a := i * TAU / 5.0
-		var p := vase + Vector3(cos(a) * 0.06, 0.38, sin(a) * 0.06)
-		B.tube(_stage, vase + Vector3(0, 0.2, 0), p, 0.004, Color(0.2, 0.5, 0.2))
-		B.mesh(_stage, B.sphere(0.035, 10), p, Color(0.72, 0.03, 0.1))
+	Koti.keittio(_stage, t)
 	# Valot: aamuaurinko ikkunasta ja lämmin täyttövalo.
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.93, 0.78)
