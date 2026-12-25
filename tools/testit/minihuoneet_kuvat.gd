@@ -45,7 +45,8 @@ const HUONEET := {
 		[Vector3(7.9, 1.6, -1.9), Vector3(8.8, 1.4, -3.05), "veto"], [Vector3(-7.9, 1.1, -1.5), Vector3(-9.0, 0.85, -2.2), "ravistus"],
 		[Vector3(-6.3, 1.2, -0.7), Vector3(-6.3, 0.85, -2.2), "kanto"],
 		[Vector3(0.6, 4.6, 6.6), Vector3(0, 5.15, 1.2), "tupa"]]],
-	"jaahalli": ["jaahalli_game", []],
+	"jaahalli": ["jaahalli_game", [[Vector3(31.0, 2.5, 2.4), Vector3(32.4, 1.2, 0.5)], [Vector3(30.2, 1.9, 0.5), Vector3(32.4, 1.2, 0.5)],
+		[Vector3(28.6, 1.8, 0.8), Vector3(31.6, 1.0, 3.2)]]],  # kuljettaja kahdesta suunnasta ja Kauko
 	# Baari (sisämitat x, z = ±3,4, katto 2,9; palkit y > 2,74): 0–3 nurkista (jokainen seinä), 4 hyllyt ja hanat, 5 tiskin takaa,
 	# 6 vääntöpöytä läheltä, 7 pöydän jalka ja jakkarat, 8 pelikoneiden seinä, 9 katuikkuna ja tikkanurkka.
 	"baari": ["bar_game", [[Vector3(2.9, 2.25, 2.9), Vector3(-1.2, 0.9, -1.6)], [Vector3(-2.8, 2.25, 3.0), Vector3(1.4, 0.9, -1.4)],
@@ -114,8 +115,8 @@ const HUONEET := {
 		[Vector3(1.0, 3.2, 1.6), Vector3(-8.0, 1.9, -0.6)], [Vector3(-1.0, 3.2, 1.6), Vector3(8.0, 1.9, 0.2)], [Vector3(-0.6, 1.9, -1.8), Vector3(-1.7, 1.4, -4.3)],
 		[Vector3(-5.6, 2.2, -3.4), Vector3(-6.6, 2.2, -5.9)], [Vector3(0.0, 13.0, 2.0), Vector3(0.0, 0.0, -0.4)], [Vector3(0.4, 1.7, 3.6), Vector3(0.0, 0.0, 1.0)],
 		[Vector3(3.2, 1.5, 4.0), Vector3(3.6, 0.7, 2.1)]]],
-	"kirjastoauto": ["kirjastoauto_game", []],
-	"kipina": ["kipina_game", []],
+	"kirjastoauto": ["kirjastoauto_game", [[Vector3(0.5, 1.5, 1.7), Vector3(-0.9, 0.9, -0.2)], [Vector3(-1.6, 1.9, 0.3), Vector3(-0.8, 0.3, -0.1)]]],
+	"kipina": ["kipina_game", [[Vector3(-0.15, 1.45, 1.55), Vector3(-0.95, 0.2, 0.85)]]],
 	# Naisen olohuone (rasvanappi_hall.gd _build_living) ja sitä käyttävät pelit sekä makasiinin takahuone (sama skripti, ei saa muuttua):
 	# rakennetaan _olohuone():ssa, kamerat hallin omissa mitoissa (x 0..12, z 0..7, seinä 2,6 m).
 	"olohuone": ["", [[Vector3(6.0, 1.7, 6.6), Vector3(6.0, 1.2, 0.0)], [Vector3(3.2, 1.5, 3.6), Vector3(1.4, 0.9, 0.0)],
