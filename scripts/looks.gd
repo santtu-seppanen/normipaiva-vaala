@@ -103,7 +103,7 @@ static func restyle_player(c: Node3D) -> void:
 		add_cap(c)
 
 
-## Lauantain Kajaanin jätkät Siitarin pajatsolla (siitari_interior.gd, fight.gd "raahelainen"): takatukka ja
+## Lauantain Utajärviset Siitarin pajatsolla (siitari_interior.gd, fight.gd "raahelainen"): takatukka ja
 ## farkkuliivi, toisella hevirokkipaita ja parta.
 const RAAHEN_JATKAT := [
 	{"shirt": Color(0.36, 0.48, 0.66), "pants": Color(0.08, 0.08, 0.1), "shoes": Color(0.92, 0.92, 0.9), "shoe": "lenkkari", "hair": "Hair_Long",

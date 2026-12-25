@@ -73,7 +73,7 @@ const LUKU_S := 5.2
 const RAIVO_S := 3.4
 const LAPPU := Vector2(0.36, 0.252)
 const LAPPU_LINES := [[0.3, 0, "Mikä ihimeen lentoposti tämä on?"], [2.4, 1, "Niska takasin?!"], [4.4, 0, "Ei ikinä!"],
-	[5.6, 2, "Kyllä mää niille niskat näytän!"], [7.4, 1, "Vuonna 1954! Hävetkää!"]]
+	[5.6, 2, "Kyllä mää niille niskat näytän!"], [7.4, 1, "Sata vuotta samaa sotaa! Hävetkää!"]]
 var _laput: Array = []  # [solmu, mummo]
 var _luku_t := -1.0  # aika lukemisen alusta, < 0 = ei lue
 var _luku_i := 0

@@ -65,7 +65,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   jälkeen poudalla ja paljujuttu vain, kun palju lämpiää.
 - **Aamu 2: heippalappu:** ensimmäisenä hommapäivänä aamun lappu on Santun heippalappu (25 s): "Heippa! Lähin aamusta
   Vaalaan asioille. Tuun puolilta päivin. Tänään aletaan rakentaan:", ruskealla kynällä savusaunan korjaus (kiuaskivet
-  rannan kivikasasta, kiuas, lauteet, terva, luukku; saa jatkaa huomenna) ja helppo homma (saunapuut, nurmi, kahvi tai
+  rannan kivikasasta, kiuas, lauteet, terva, räppänä, ovi; saa jatkaa huomenna) ja helppo homma (saunapuut, nurmi, kahvi tai
   palju), "Jos ehit:" enintään kaksi tekemätöntä koukkua (soutuvene ja savustin, marjapaikat, kauppa-auto, tervahauta,
   Korpi-Kalle) ja "Ku tuun, kahon mitä on tehty." Lapun saa luettua uudelleen repusta ("Santun lappu", koko päivän).
   Lapun ollessa ruudulla kellon alla olevat HUD-rivit siirtyvät lapun oikealle puolelle.
@@ -175,7 +175,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   kuin listahommat: piha on niiden osalta tekemättä (pesä räystäässä, pitkä nurmi, likainen palju, tiskit, PA sekaisin,
   `avoin`), vihjeen perässä lukee "· lisähomma", ja Santtu tulee katsomaan. Saunakorjaus on vain listalla ja savusaunan
   lämmitys lisähommana vasta korjatussa saunassa. Ampiaispesä ei ole lisähomma niinä päivinä, kun saunakorjaus on
-  listalla (pesä on savuluukun päällä, joten listan tarinahomma ei saa riippua vapaaehtoisesta): silloin pesä näkyy vain,
+  listalla (pesä on korjattavan oven vieressä, joten listan tarinahomma ei saa riippua vapaaehtoisesta): silloin pesä näkyy vain,
   jos ampiaiset on listalla. Kahvi lisähommana: ensimmäinen keitto on pelaajan oma (vireys, "Keitä toinen kupillinen, niin
   voit viedä Santullekin"), ja Santun kuppi tulee käteen vasta toisella keitolla. Lisähommasta Santtu maksaa heti 3 mk
   (`LISA_PALKKA`), hermot laskevat puolet listahomman verran, ja illan arviossa luottamus nousee 1,5 lisähommaa kohden
@@ -193,8 +193,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   ensisijaisesti levossa olemattomista; jos niitä ei riitä, levossa olevia otetaan listalle (ne ovat taas tekemättä).
   Korjaamattoman saunan lämmitys pysyy lepojärjestyksen ulkopuolella arvotussa paikassaan (se ei voi levätä, koska se ei
   ole lisähommana auki), joten sen todennäköisyys listalle on sama kuin ennen lepoa eikä se nouse listalle joka aamu.
-- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi; neljä ensimmäistä 3D:nä
-  paikallaan, ks. alla), jonka jälkeen se
+- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, räppänä ja ovi, kaikki 3D:nä
+  omalla paikallaan, ks. alla), jonka jälkeen se
   lämmitetään halkopinosta tuoduilla halolla. Löylyt ovat välianimaatio, jossa Santtu tulee kylmien kaljojen kanssa
   (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu. Kaikissa löylyissä
   (savusauna, mökin sisäsauna, tynnyrisauna, Uiton sauna) ilmassa leijuu höyryä, heitetty löyly nousee kivistä pilvenä ja
@@ -237,6 +237,16 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   puuttuu kivi, ja kiven voi viedä takaisin lauteelle. Valo tulee myrskylyhdystä ja oviaukosta. Santtu neuvoo ovelta.
   Kesken jäänyt vaihto näkyy saunassa (uudet kivet lauteella, murskasanko lattialla) ja jatkuu siitä, myös seuraavana
   päivänä ja ladatussa tallennuksessa. Kiuas näkyy saunassa aina: rapautuneet kivet ennen korjausta, uudet sen jälkeen.
+- **Savusaunan räppänä** (savusaunan korjauksen vaihe, `rappana_game.gd`): takaseinän savuluukku on ruostunut kiinni.
+  Pelaaja seisoo hakkuupölkyllä, naputtaa kääntösalvan auki vasaralla (kolme iskua), tähtää öljykannun nokan kumpaankin
+  saranatappiin ja pumppaa (4 tippaa kumpaankin, ohi mennyt valuu lautaa pitkin) ja nykii luukkua samaan tahtiin, kun se
+  heilahtaa kohti (vastatahti pysäyttää heilunnan). Lopuksi luukku nostetaan auki ja jätetään naulasta otetun kepin varaan.
+  Korjatussa saunassa räppänä on auki.
+- **Savusaunan ovi** (savusaunan korjauksen vaihe, `ovi_game.gd`): yläsarana on irronnut ja ovi roikkuu vinossa terassin
+  kannessa. Koivukiila lyödään vasaralla oven alle (nappi pohjassa nostaa vasaran, päästö lyö: mitä pidempään, sitä
+  kovempi isku), kunnes oven vatupassin kupla on keskellä; liian syvälle lyötyä kiilaa löysätään toisella napilla. Sitten
+  kiristetään saranan kolme kansiruuvia räikällä: veto päästetään irti vihreällä, ja väkisin vedetty kierre pyörähtää.
+  Lopuksi kokeillaan, meneekö ovi kiinni. Kesken jätetty räppänä tai ovi alkaa seuraavalla kerralla alusta.
 - **Savusaunan tervaus** (savusaunan korjauksen vaihe, `terva_game.gd`): pelataan savusaunan itäseinällä, minäkuvassa omin
   käsin. Muut seinät Santtu on tervannut jo valmiiksi; tämä on harmaantunutta, halkeillutta hirttä. Rinteessä seinän
   edessä on teline (kaksi lankkua pölkyn ja pukkien päällä), jolla kävellään sivulle (vasen/oikea). Vasemmassa kädessä on
@@ -445,8 +455,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   lomakkeen ulkoasu ja numero, mittaustapa paaluilla ja nauhalla, sallitut poikkeamat, kirjeen sisältö ja palkkio.
   Vuonna 1995 viljelijät ilmoittivat lohkojen alat ja kasvit itse ja hakemus jätettiin kunnan maaseutuviranomaiselle,
   mutta menettelyn yksityiskohtia ei ole tarkistettu lähteestä.
-- **Utajärven rakkareiden lennokit** (`kaisua_lennokit.gd`, `lennokki_game.gd`, `lennokkitykki_malli.gd`, `lennokki_malli.gd`,
-  `rajahdys.gd`): päivisin (klo 9–21, poudalla) kaksi kerhon kauko-ohjattavaa lennokkia lentää suoraa linjaa pihan yli
+- **Utajärvisten lennokit** (`kaisua_lennokit.gd`, `lennokki_game.gd`, `lennokkitykki_malli.gd`, `lennokki_malli.gd`,
+  `rajahdys.gd`): lennokkien toimintamatka on tuhansia kilometrejä. Utajärviset lähettävät ne omalta
+  lentokentältään ja ohjaavat lennonjohdosta käsin. Päivisin (klo 9–21, poudalla) kaksi kauko-ohjattavaa lennokkia lentää suoraa linjaa pihan yli
   130–150 m:n korkeudella suihkumoottori suhisten. Kun isäntä on esitellyt työt, häneltä voi kysyä "Mikä tuolla taivaalla suhisee?". Hän on kaivanut ladon
   alta isävainaan kaksiputkisen **tykin** ja rakentanut sille alustan romuista (kuorma-auton vanne, traktorin istuin, maitotonkka,
   lypsykoneen kompressori, mopon tanko ja polkupyörän vanne tähtäimenä). Tykki ilmestyy Kotipellon lounaislaitaan, ja torjunta
@@ -455,9 +466,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   lähimmässä kohdassa lennokkia. Alle 6 m tuhoaa koneen, alle 12 m vaurioittaa (savuvana, toinen vaurio pudottaa). Ohi menneestä
   isäntä huutaa neuvon, ja nuolet reunassa näyttävät kuvan ulkopuolella lentävät. Osumasta siipi irtoaa, moottori palaa, kone
   kiertyy syöksyyn ja räjähtää Kotipeltoon (kraatteri, palava hylky, vierivä moottori); viimeistä konetta kamera seuraa maahan.
-  Kaksi rakkaria seisoo tien takana ohjaimineen ja valittaa. Palkkio 14 mk koneelta ja 12 mk lisää molemmista (rehellinen),
+  Koneiden ohjaajia ei näytetä pelissä, vain trailerissa. Palkkio 14 mk koneelta ja 12 mk lisää molemmista (rehellinen),
   kello +20 min. Yksikin pudotus kuittaa päiväkirjan vapaaehtoisen rivin (luku 2, `m_lennokki`). Ensimmäisen torjunnan jälkeen yksi
-  lennokki riippuu konevajan päädyssä, ja seuraavana päivänä isäntä kertoo rakkareiden laskusta.
+  lennokki riippuu konevajan päädyssä, ja seuraavana päivänä isäntä kertoo utajärvisten laskusta.
   **Läpi päässeet tipahtavat Vaalaan** (`lennokit_vaalassa.gd`): kun pelaaja tulee samana päivänä (klo 21 asti) keskustaan, kone
   lentää K-Marketin yli, moottori sammuu, ja kone luisuu parkkipaikan ajokaistalle. Keula ponnahtaa auki ja siitä lennähtää 80
   lehtistä, jotka jäävät pihaan päivän loppuun; lehtisen voi lukea (E).
@@ -466,7 +477,14 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   liitettiin Utajärvestä Säräisniemeen (nyk. Vaala) vuoden 1954 alusta Utajärven vastustuksesta huolimatta. Utajärvi menetti 2 754
   asukasta (33 %) ja voimaloiden verotuloja (Jussi Kärnä, *Kainuun kuopus, Oulun ottopoika*, Oulun yliopisto 2023, s. 9–10,
   https://oulurepo.oulu.fi/handle/10024/42204; Jylhämä ja Nuojua: kirjastovirma.fi "Oulujoen voimalaitosrakentaminen").
-  **Keksittyä:** kerho, tykki, lehtinen vaatimuksineen ja tapahtumat; lennokin muoto on käyttäjän kuvasta.
+  **Tytti**, Santun ja Vilin serkku, on ehdolla Vaalan kunnanjohtajaksi ja liennyttämässä välejä utajärvisiin: isäntä kertoo hänestä, kun
+  kysyy "Loppuuko se sota Utajärven kans ikinä?" (torjunnan esittelyn jälkeen). Traileri näyttää kättelyn Utajärven kentällä. Keksitty.
+  **Lippu** (`utajarvi_lippu.gd`): punainen, keskellä keltainen sirppi ja vasara ristissä; lehtisen otsikossa ja trailerin lentokentällä.
+  Lennokin kyljissä on punainen tähti.
+  **Keksittyä:** kerho, lippu, sen lentokenttä ja lennonjohto (oikeasta kentästä ei löytynyt lähdettä 2026-12-25),
+  toimintamatka, tykki, lehtinen vaatimuksineen ja tapahtumat; Vaalan ja Utajärven "satavuotinen sota", johon isäntä, mummot ja
+  Siitarin utajärviset viittaavat (oikea riita on vuoden 1954 alueliitos). Lennokin muoto on käyttäjän kuvasta, tarkennettu
+  Kh-101:n kuvista: Wikimedia Commons `H101_missile.jpg` (kolmisivukuva) ja CSIS Missile Threat -sivun valokuvat. Kuvia ei ole pelissä.
 - **Keisarin kyyti Keisarintiellä** (#111 idea 1, `keisarin_kyyti_game.gd`, `vaala.gd _build_keisarintie`, `main.gd
   _start_keisarin_kyyti`): Neittäväntien ja Keisarintien risteyksessä (heti rajan B länsipuolella, noin 0,5 km mökiltä)
   vanhan kärrytien urat lähtevät länteen, ja niiden varressa on muistotaulu ("Kerrotaan, että keisari Aleksanteri I
@@ -668,9 +686,9 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   ruokalista ja kukkatynnyrit, `vaala_liikkeet.gd siitari`), baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
   ja hedelmäpeli. Pajatso (RAY:n 50 pennin mallin mukainen) pelataan kolikoilla: kolikko lyödään liipaisimella rakoihin
   (pintalyönti, peukalotuki, voimalyönti, snaiffaus, tönäisy tilt-riskillä), ja voitto tulee rakojen kolikkoputkista.
-  Hedelmäpelissä on kolme rullaa, voitto, tuplaus pieni/suuri. Lauantaisin pajatsolla pelaa kaksi Kajaanin jätkää, jotka
+  Hedelmäpelissä on kolme rullaa, voitto, tuplaus pieni/suuri. Lauantaisin pajatsolla pelaa kaksi utajärvistä, jotka
   haastavat riitaa (Street Fighter -tappelu pihalla). Jukeboksissa (50 snt/biisi) on iskelmiä (78-levyt), Saapasjalkojen
-  biisejä ja ysäreitä; väärä biisi suututtaa jätkät tai hedelmäpelin miehen. Hotellissa voi yöpyä.
+  biisejä ja ysäreitä; väärä biisi suututtaa utajärviset tai hedelmäpelin miehen. Hotellissa voi yöpyä.
 - **Siitarin pitsahaaste (`pitsa_game.gd`):** Siitarista saa kylän parasta pitsaa. Salin keskipöydässä (piste "pitsa")
   kokki tuo 45 cm perhepitsan (kinkku, salami, ananas, tuplajuusto; 8 siivua), ja se on syötävä puolessatoista
   minuutissa. Haukku (E) täyttää suuta, ja suu tyhjenee nielemällä; liian iso suullinen yskittää 2 s. Maha täyttyy
@@ -867,6 +885,9 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   lauletaan koulujen kevätjuhlissa, tavallisesti kolme ensimmäistä säkeistöä. Keksittyä: että Vaalan koulun kevätjuhla
   pidettiin kirkossa, juhlan toistuminen joka lauantai (pelin viikko, kuten juhannus), kanttori, opettaja, kuoro ja
   koko kirkkosalin sisustus (sisäkuvaa ei ollut: vain ulkoa tiedetty pulpettikatto ja kattoikkunanauha ovat oikeat).
+- **Kajaaninjoen ranta:** pohjoisrannan kadut kulkevat veden yllä tasaisella penkereellä, rantapolku alittaa Linnansillan
+  eteläpään maatuen ja ensimmäisen pilarin välistä, ja Ämmäkosken sulun saarekkeelle pääsee Kalkkisillantieltä puista
+  kävelysiltaa pitkin (paikka ja malli arvioitu, `kajaani.gd _sulkusilta`).
 - **Sulkuvahdin apulaisena Tervakanavalla** (#111 idea 12, `sulku_game.gd`, `main.gd _start_sulku`): Kajaanissa
   Kalkkisillantien TERVAKANAVA-kyltiltä klo 12–16, kerran päivässä (kyltin alla lappu TERVANSOUTUNÄYTÖS KLO 12–16).
   Kesän tervansoutunäytöksessä Santtu on sulkuvahdin apulainen ja suluttaa kaksi tervavenettä Ämmäkosken sulusta: ensin
