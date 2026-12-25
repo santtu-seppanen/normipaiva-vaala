@@ -1,5 +1,5 @@
 extends Node3D
-## Kuppiloiden jukeboksi ja pajatso (scripts/baaripelit.gd) läheltä hämärässä huoneessa: edestä, viistosti ja lähikuvat.
+## Kuppiloiden jukeboksi, pajatso ja hedelmäpeli (scripts/baaripelit.gd) läheltä hämärässä huoneessa: edestä, viistosti ja lähikuvat.
 ## Tarkistaa, että kone on lattian ja seinän rajoissa ja verkko on kohtuullinen.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/baaripelit_kuvat.tscn [kansio] [--kone=jukeboksi]
 
@@ -10,7 +10,9 @@ const KUVAT := {
 		"sivu": [Vector3(2.2, 0.8, 0.3), Vector3(0, 0.62, 0.3), 40.0], "etaa": [Vector3(-1.5, 2.6, 4.6), Vector3(0, 0.7, 0.3), 45.0]},
 	"pajatso": {"edesta": [Vector3(0, 1.45, 1.7), Vector3(0, 1.42, 0.1), 40.0], "viisto": [Vector3(1.0, 1.6, 1.3), Vector3(0, 1.4, 0.1), 40.0],
 		"vasen": [Vector3(-1.1, 1.3, 1.2), Vector3(0, 1.4, 0.1), 40.0], "lauta": [Vector3(0.1, 1.5, 0.8), Vector3(0.0, 1.42, 0.15), 45.0],
-		"etaa": [Vector3(-1.5, 2.6, 4.6), Vector3(0, 1.2, 0.2), 45.0]}}
+		"etaa": [Vector3(-1.5, 2.6, 4.6), Vector3(0, 1.2, 0.2), 45.0]},
+	"hedelmapeli": {"edesta": [Vector3(0, 1.3, 2.9), Vector3(0, 0.95, 0.2), 40.0], "viisto": [Vector3(1.4, 1.7, 2.0), Vector3(0, 0.95, 0.2), 45.0],
+		"sivu": [Vector3(2.6, 1.0, 0.3), Vector3(0, 0.95, 0.25), 42.0], "etaa": [Vector3(-1.5, 2.6, 4.6), Vector3(0, 1.0, 0.2), 45.0]}}
 const RAJA := 60000  # kolmiota
 
 var vikoja := 0
@@ -52,7 +54,7 @@ func _ready() -> void:
 		if vain != "" and vain != kone:
 			continue
 		var t0 := Time.get_ticks_msec()
-		var m: Node3D = Baaripelit.jukeboksi(self) if kone == "jukeboksi" else Baaripelit.pajatso(self)
+		var m: Node3D = ({"jukeboksi": Baaripelit.jukeboksi, "pajatso": Baaripelit.pajatso, "hedelmapeli": Baaripelit.hedelmapeli}[kone] as Callable).call(self)
 		_mitat(kone, m, Time.get_ticks_msec() - t0)
 		for k: String in KUVAT[kone]:
 			var o: Array = KUVAT[kone][k]

@@ -173,6 +173,11 @@ Pajatson (`pajatso_kone.gd`) mitat, laudan jako, vaihtokone ja kilvet on katsott
 eikä repossa): Satakunnan Museo, RAY:n markan pajatso 1982 (`satakunnanmuseo.27414DEC-EC4F-45BE-93A4-C58C8DD0425A`), Helsingin
 kaupunginmuseo 1976 (`hkm.E611FCC0-23DC-442B-A657-11A8064CF7EE`) ja Lappeenrannan museot n. 1960 (`lmm.25287`). Kilpien tekstit on
 kirjoitettu itse, ja äänet on laskettu koodissa.
+Hedelmäpeli (`potti_kone.gd`, `hedelmapeli_game.gd`) on tehty itse. Koneen muoto, värit ja paneelin jako on katsottu Finnasta (kuvat eivät
+ole pelissä eikä repossa): ELKA, RAY:n Potti-automaatit, muotoilu ED-Design (`elka.143412878052600_143423366187600`), Imatran museot, Prisman
+pelinurkkaus 1992 (`imatranmuseot.3E485BDE-5376-4659-80D6-83ECE997E04D`, CC BY 4.0) ja Helsingin kaupunginmuseo, RAY:n Aristocrat
+Kingsway 1977 (`hkm.9CBC80DF-745F-4F86-A7A6-8BE6ECBC75BE`). Paneeli ja symbolit (`assets/potti/`) on piirretty koodilla
+(`tools/potti_taide.gd`), tekstit on kirjoitettu itse, ja äänet on laskettu koodissa.
 
 Muut päähineet (`lakit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): pipot
 `2018-01-01_(215)_Bobble_hat.jpg`, `Beanie_1.jpg`, `2016-10-22_Addison_Russell_Cubs_knit_hat_tuque.jpg` ja `2_st_röda_toppluvor,_A-B._A_-_Nordiska_museet_-_NM.0026010A_(1).jpg`,
