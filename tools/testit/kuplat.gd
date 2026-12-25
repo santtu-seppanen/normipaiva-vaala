@@ -1,7 +1,7 @@
 extends Node3D
 ## Puhekuplien vuorottelu (bubble.gd): kolme lähekkäistä hahmoa sanoo repliikkinsä yhtä aikaa. Lähekkäin (alle
 ## VUORO_R) saa näkyä vain yksi kupla kerrallaan (TESTI VIKA, jos kaksi), ja jokainen repliikki näytetään vuorollaan.
-## Kaukana oleva neljäs hahmo puhuu samaan aikaan (saa näkyä yhtä aikaa). Puhujan tyhjennys poistaa kuplan heti.
+## Reunassa puhuvan kupla mahtuu ruudulle. Kaukana oleva neljäs hahmo puhuu samaan aikaan (saa näkyä yhtä aikaa). Puhujan tyhjennys poistaa kuplan heti.
 ## Kuvat _kupla_<n>. Ajo: tools/testit/aja.sh tscn tools/testit/kuplat.tscn
 
 const Looks := preload("res://scripts/looks.gd")
@@ -98,5 +98,27 @@ func _run() -> void:
 		await get_tree().process_frame
 	if kuplat[0].text != "":
 		_vika("tyhjennys ei poistanut kuplaa")
+	# Reunat (V-756): puhuja kuvan vasemmassa ja oikeassa laidassa, kuplan on mahduttava kokonaan ruudulle.
+	var vp := get_viewport().get_visible_rect()
+	for px: float in [0.03, 0.97]:
+		var kohta := cam.project_position(Vector2(vp.size.x * px, vp.size.y * 0.4), 7.0)
+		var k := B.bubble(self, kohta, Color.WHITE)
+		k.text = "Pitää paikkansa. Tämä on pitkä repliikki reunassa."
+		for i in 3:  # vuorottelu ottaa tekstin jonoon vasta seuraavassa ruudussa
+			await get_tree().process_frame
+		var odotus := 0.0
+		while k.text == "" and odotus < 8.0:  # edellinen kupla saa pitää vuoronsa loppuun
+			await get_tree().process_frame
+			odotus += get_process_delta_time()
+		if k.text == "":
+			_vika("reunan kupla ei tullut näkyviin (%.2f)" % px)
+		for i in 4:
+			await get_tree().process_frame
+		var r: Rect2 = k._alue(cam, ceilf(k.text.length() / 17.0))
+		print("KUPLAT reuna %.2f: x %.0f..%.0f / %.0f" % [px, r.position.x, r.end.x, vp.size.x])
+		if r.position.x < 0.0 or r.end.x > vp.size.x:
+			_vika("kupla leikkautuu reunaan (%.2f)" % px)
+		await _shot("reuna_%d" % roundi(px * 100.0))
+		k.queue_free()
 	print("KUPLAT valmis, %d vikaa" % vikoja)
 	get_tree().quit()

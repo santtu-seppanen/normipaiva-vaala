@@ -662,11 +662,19 @@ func _kommentti(lyoja: Dictionary, mika: String, osuus := 0.75) -> void:
 	for p: Dictionary in pelaajat:
 		if p != lyoja:
 			for t: String in (p.get("jutut", {}) as Dictionary).get("muut_" + mika, []):
-				ehd.append([p, t.replace("%s", lyoja.nimi)])
+				ehd.append([p, _puhuttele(t, lyoja)])
 	if ehd.is_empty():
 		return
 	var e: Array = ehd[_rng.randi() % ehd.size()]
 	_sano(e[0], e[1])
+
+
+## Lyöjän nimi repliikkiin. Pelaajalla ei ole nimeä: puhuttelu jää pois ("Hyvä, %s!" -> "Hyvä!"), eikä kukaan sano
+## häntä "Sinäksi" (V-756).
+static func _puhuttele(teksti: String, lyoja: Dictionary) -> String:
+	if not lyoja.get("ihminen", false):
+		return teksti.replace("%s", lyoja.nimi)
+	return teksti.replace(", %s", "").replace("%s! ", "Oho! ").replace("%s", "sinä")
 
 
 # --- Lyönti ja lento --------------------------------------------------------------------------------------------------
@@ -861,7 +869,7 @@ func _tulos(p: Dictionary, r: Dictionary, alku: Vector3) -> void:
 	if not p.valmis and p.lyonnit >= par * 2 + 2:
 		p.valmis = true
 		p.lyonnit += 1
-		_sano_teksti("%s nostaa pallon. %d lyöntiä." % [p.nimi, p.lyonnit], 1.8)
+		_sano_teksti("%s pallon. %d lyöntiä." % ["Nostat" if p.get("ihminen", false) else "%s nostaa" % p.nimi, p.lyonnit], 1.8)
 		await _odota(1.4)
 
 

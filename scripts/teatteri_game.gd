@@ -1003,6 +1003,7 @@ func _make_prop(p: String) -> Node3D:
 
 func _build_people() -> void:
 	_pl = Looks.make(self, Looks.player())
+	Looks.add_cap(_pl)  # sama päähine kuin ulkona (V-756)
 	_pl.play("Idle", 0.0)
 	for id: String in ACTORS.keys():
 		var a := Looks.make(self, ACTORS[id].look)
