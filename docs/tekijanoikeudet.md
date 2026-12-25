@@ -82,6 +82,9 @@
   Vaalantie_3/4/19 ja Kolehmaisentie_1 (2019), Vaala_engine_shed_20210421_01–05.jpg, Vaala_railway_station.jpg, Vaala_railway_station_20190730.jpg, Vaalan_rautatieasema.jpg, Vaala_church.JPG; Muhoksen seurakunnan
   kirkkosivu; Ylen kuvat (2012, 2014); käyttäjän toimittamat kuvat (matkustajakoti, urheilutalo, koulut,
   terveyskeskus). Kuvia ei ole repossa.
+- S-marketin julkisivu (`scripts/vaala_liikkeet.gd`) on tehty itse; esikuvana Commons Kolehmaisentie_1_Vaala_0972-1-2.jpg (2019).
+  Linja-auton matkustamo (`scripts/linja_auto.gd`) on tehty itse; esikuvina Commons MAN_Lion's_Coach_(old_generation)_interior.jpg,
+  Inside_Netti-Nysse_bus.JPG ja Savonlinjat_Volvo_B10M.jpg. Kuvia ei ole repossa.
 - Vaalan laservertailu (`tools/kartta/vaala_laservertailu/`): MML:n laserkeilaus 2022 (CC BY 4.0, Terratec Vaala kesä 2022,
   harvennettu, ruudut R4334E1, R4334E3, R4333F2, R4333F4) ja maastokartta 1996 (lehti 342310).
 - 90-luvun tilan tarkistus: MML:n vanhat painetut kartat (CC BY 4.0; maastokartta 1996 ja peruskartta 1980, lehti 342310,

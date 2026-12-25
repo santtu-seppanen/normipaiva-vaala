@@ -199,6 +199,21 @@ func park_now(id: String, dest: String, dwell := 20.0) -> void:
 	_place(a)
 
 
+## Välianimaation saapumiskuva (matkakohtaus.gd): bussi ajaa laituriin id, pysähdykseen on matka metriä. Muut laiturit
+## tyhjenevät bussin reitiltä. Palauttaa pysähtymispaikan (tämän kehyksen xz).
+func saavu(id: String, dest: String, matka: float) -> Vector2:
+	for o: Dictionary in buses.duplicate():
+		var l: Vector2 = _at(slots[o.slot], o.s)
+		if o.slot != id and absf(l.y - _at(slots[id], slots[id].stop_s).y) < 3.5:  # sama kaista: laituri 3:n bussi olisi tiellä
+			slots[o.slot].wait = 40.0
+			_despawn(o)
+	call_bus(id, dest, 60.0)
+	var a: Dictionary = slots[id].bus
+	a.s = maxf(float(slots[id].stop_s) - matka, 0.0)
+	_place(a)
+	return _at(slots[id], slots[id].stop_s)
+
+
 ## Seisooko laiturissa id bussi ovet auki (nousu mahdollinen).
 func boarding(id: String) -> bool:
 	var a = slots[id].bus
