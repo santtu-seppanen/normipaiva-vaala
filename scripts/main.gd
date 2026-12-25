@@ -1316,6 +1316,9 @@ func _process(delta: float) -> void:
 	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_taneli", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa", "in_talo"]
 	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
+	if walker_out != null and _kavelija_lepaa != _kajaanin_puolella():
+		_kavelija_lepaa = _kajaanin_puolella()
+		walker_out.set_physics_process(not _kavelija_lepaa)  # Kajaanin ajan paikallaan: muuten putoaa loputtomasti (V-753)
 	_clock_fast_keys()
 	clock_min = fmod(clock_min + delta * CLOCK_RATE * (CLOCK_FAST if _clock_fast else 1.0), 1440.0)
 	_night_tick(delta)
@@ -7331,7 +7334,8 @@ func _pass_out_kajaani(drunk: bool) -> void:
 			talo_int.leave()
 			where = "Sammuit omaan lattiaan kengät jalassa."
 		_:
-			where = "Sammuit Kauppakadun penkille. Valjuksen yöportieeri löysi sut ja kantoi huoneeseen 214."
+			var sk: String = kajaani.street_name(kajaani.walker.global_position) if kajaani.walker != null else ""
+			where = "Sammuit kadun varteen%s. Valjuksen yöportieeri löysi sut ja kantoi huoneeseen 214." % ("" if sk == "" else " (%s)" % sk)
 	var kk := _kajaani_koti()
 	if kk != "":
 		# Oma talo (#130) tai Kajaanin kämppä (V-271): herätys kotoa, ei Valjuksesta.
@@ -16868,9 +16872,9 @@ func _smoker_logic(e: bool, b := false) -> void:
 				tilat.add("stressi", 0.1)
 				Sfx.play("whoosh", -6.0, 0.4)
 				_show_message("Savustettu makkara! Nam.", 2.5)
-		elif _kori_l() > 0:
+		elif saalis.is_empty() and _kori_l() > 0:
 			_sieni_paisto(e)
-		elif not saalis.is_empty():
+		elif not saalis.is_empty():  # ennen sieniä: sienet paistuvat samalla tulella saaliin savustuessa (V-763)
 			var n := mini(saalis.size(), SMOKER_LOAD_MAX)
 			_hint.text = "[E] Laita savustimeen: %s%s" % [", ".join(saalis.slice(0, n).map(func(c): return c.nom)),
 				_lisa_vihje("savustus")]
@@ -19943,7 +19947,7 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 	bonus += stats_note
 	_rikos_fight = null
 	for r in rikos:
-		var ra: String = r.aamu(true)
+		var ra: String = r.aamu(where != "kajaani")
 		if ra != "":
 			_morning_info.append(ra)  # ennen luku 6:ta (#169) rivit jäivät bonus-muuttujaan, eikä esim. Helenan kirje näkynyt
 	if _juhannus():
@@ -21142,9 +21146,20 @@ func _at_mokki_pos(p: Vector3) -> bool:
 	return Mokki.in_area(l.x, l.z, -20.0)  # kävelyalue (ympyrä Vaalan kehyksessä) ja vähän reunan yli
 
 
-## Ollaanko mökillä (pihalla, sisällä tai mökin minipeleissä)?
+## Ollaanko mökillä (pihalla, sisällä tai mökin minipeleissä)? Kajaanissa mökin kävelijä (player) jää mökille odottamaan,
+## joten sen paikka ei silloin kerro mitään (V-753).
 func _at_mokki() -> bool:
+	if _kajaanin_puolella():
+		return false
 	return state == "in_mokki" or (player != null and _at_mokki_pos(player.global_position))
+
+
+var _kavelija_lepaa := false  # mökin kävelijä pysäytetty Kajaanin ajaksi
+
+
+## Onko pelaaja Kajaanissa: kadulla, sisätilassa tai siellä alkaneessa minipelissä.
+func _kajaanin_puolella() -> bool:
+	return state in KAJAANI_STATES or (kajaani != null and kajaani.valmis and kajaani.process_mode != Node.PROCESS_MODE_DISABLED)
 
 
 ## Välimatka tekstinä linnuntietä (mökki ja Vaala ovat samassa maailmassa): alle 2 km metreinä.
@@ -22743,7 +22758,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"mokki_raja", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"mokki_raja", "paikkaviestit", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -22756,6 +22771,7 @@ func _maybe_screenshot() -> void:
 			# Santun ehdotus, vihje ja laput kuvina (tools/testit/vapaat_kuvat.gd).
 			# kamera_nakyma = näkeekö seurantakamera pelaajan jokaisessa E-paikassa (V-741, tools/testit/kamera_nakyma.gd).
 			# mokki_raja = kävelyalueen rajan viesti ja kätkökompassi ilman mopon avaimia (V-743).
+			# paikkaviestit = viestit ja mittarit kuuluvat siihen paikkaan, jossa ollaan, ja petojen varoitusaika (V-753, V-763).
 			# kajaani_ovet = Kajaanin joka kohteelle pääsee kävellen kadulta (tools/testit/kajaani_ovet.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)

@@ -7,6 +7,7 @@ const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Tavarat := preload("res://scripts/tavarat.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 
 const HYLLY := Color(0.9, 0.9, 0.87)
 
@@ -621,7 +622,8 @@ static func kuponkipiste(sin_c := Color(0.1, 0.27, 0.62), kelta := Color(1.0, 0.
 	e.valmis(n, "Kupongit")
 	# Valaistu otsalevy.
 	S.laatikko(n, Vector3(1.3, 0.3, 0.14), Vector3(0, 2.02, 0.07), sm)
-	S.laatikko(n, Vector3(1.24, 0.24, 0.006), Vector3(0, 2.02, 0.143), K.hehku(sin_c.lightened(0.08), 0.5))
+	S.laatikko(n, Vector3(1.24, 0.24, 0.006), Vector3(0, 2.02, 0.143), K.hehku(Color(0.97, 0.97, 0.95), 0.35))
 	S.laatikko(n, Vector3(1.24, 0.02, 0.008), Vector3(0, 1.915, 0.145), km)
-	S.teksti(n, "VEIKKAUS", Vector3(0, 2.03, 0.149), 19, kelta, "lihava")
+	var mk := Ketjumerkit.merkki(n, "veikkaus_vaaka", 0.17, {"hehku": 0.35})
+	mk.position = Vector3(0, 2.03, 0.147)
 	return n
