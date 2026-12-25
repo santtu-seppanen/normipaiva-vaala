@@ -150,7 +150,19 @@ sovitetaan varteen. Laiturin korjauksella (`laituri_game.gd`) on oma toteutuksen
 - Rungon paikkaa siirtää `siirto` (sahatessa taaemmas, koska kahva käy vatsan edessä).
 - Testi: sama kohtaus ilman `--hae`: käsi saa olla enintään 25 mm otteen paikasta (`KADET`-rivit).
 
+**Kivi kädessä** (`scripts/kivikasi.gd`, pelit `kivet_game.gd` ja `kiuas_game.gd`): ei työkalua, vaan käsi viedään avainasentoihin
+(`avaimet`: paikka silmästä katseen kehyksessä, kolme kulmaa, perusasento `B_ALAS`/`B_PYSTY`/`B_YLOS`/`B_ROIKKUU` ja kyynärpään
+suunta) ja kivi seuraa otteen kehystä. Ote sovitetaan kiven verkkoon (`_sovita_ote`: sylinterin säde ja akselin korkeus kiven
+leveimmästä kohdasta). Tätä varten `oma_kadet.gd`:ssä on `lepo` (vapaan käden paikka), `kaanto` ja `kallistus_max` (vartalon
+kääntö ja nojaus käden perään) ja `olka()`, ja `character.gd`:ssä `ik_sarana` (kyynärpään suunta saranana). Asentojen välit
+lasketaan joka ruutu nykyisestä katseen suunnasta (`_avain`), ei vaiheen alussa talteen otetusta asennosta: vartalo kääntyy
+katseen mukana, ja vanhaan suuntaan jäänyt lähtöasento veisi käden nivelrajoihin. Uusi avainasento haetaan testillä
+(`tools/testit/kivet_peli.tscn --osa=kadet --haku`, lepoasento `--osa=lepo`), ei arvaamalla.
+
 ## Käytössä
+
+- Kiuaskivet (`kivikasi.gd`): rannan keruupeli ja kiukaan kivien vaihto, ks. yllä "Kivi kädessä". Kivisanko kannetaan
+  kahvasta kuten huussin sanko (`santun_hommat.gd held_grip("kivet")` → `kanto.gd`).
 
 - Pelaajan kalja kannolla (`arki.gd istu`) ja kahvikuppi (`santun_hommat.gd held_grip`).
 - Santun kahvimuki (`mokki.gd`).
