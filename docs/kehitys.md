@@ -62,6 +62,7 @@ Videon kuvanopeus: `AJO_KUVANOPEUS=60` (`aja.sh --video`, oletus 30). Liikkeen s
 
 `tools/testit/aja.sh tscn tools/testit/mopo_kuvat.tscn [--tyyli=pappa]`: mopomallit (pappa, sportti, krossi) joka suunnasta ja mittojen tarkistus (`docs/muoto.md`).
 `tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn`: laskostettu hame (`hame.gd`) käyttäjillään seistessä, kävellessä ja istuessa (`docs/muoto.md`).
+`tools/testit/aja.sh tscn tools/testit/ketjumerkit_kuvat.tscn`: ketjujen 90-luvun merkit (`ketjumerkit.gd`) suurina vierekkäin (`docs/kyltit.md`).
 `tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn --jokainen [--auto=saab]`: jokainen ajoneuvo yksin läheltä neljästä suunnasta sekä henkilö- ja pakettiautojen katon ja pilarien kulmat (`_katto`).
 `tools/testit/aja.sh tscn tools/testit/lakit_kuvat.tscn [--laji=suikka]`: päähineet (`lakit.gd`) neljässä päässä neljästä suunnasta ja tukan läpitulon tarkistus (`docs/lakit.md`). `--laji=hupi`: Karhu-koppa, Rambo-peruukki ja 12-päkin kypärä samoissa päissä (vain kuvat).
 `tools/testit/aja.sh tscn tools/testit/videokamera_kuvat.tscn [--osa=kamera|kasi|mopo]`: videokamera (`videokamera.gd`) yksin, kolmen kuvaajan kädessä ja mopon tangossa; vika, jos käsi on yli 6 mm rungon sisällä tai ranne yli 20 mm irti otteesta.
@@ -564,6 +565,8 @@ oikeissa tiloissa), palkan, sivutehtävän, tallennuksen ja kerran päivässä. 
 aikainen ukkonen, väärä esine ja tuomatta jäänyt kirje (tulos < 0,6). Kuvat `_tt_talo`, `_ovi`, `_aloitus`,
 `_esirippu`, `_poyta`, `_poyta_valinta`, `_ukko_vihje`, `_ukkonen`, `_koysi`, `_pimea`, `_kuu`, `_alas`, `_loppu`,
 `_kumarrus` ja `_ruusut` (loppukumarrus: näyttelijät ruudulla, esirippu auki), `_huono_kuu` ja `_huono_loppu`. Peli etenee testissä `advance`-askelin (`bot`).
+Lavan ulkonäkö: `aja.sh tscn tools/testit/minihuoneet_kuvat.tscn --vain=teatteri --lapi` kuvaa pelin kameran viidessä tilassa (esirippu,
+tupa, pöytä, metsä, kumarrus) ja 24 lisäkuvaa sekä tarkistaa läpimenot asemilla, polulla juosten, köysien vedossa ja odotuspaikoilla.
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
 Nopeasti: `aja.sh scene tervahauta --nopea` piirtää ruudun vain kuvia varten (`main.gd`, `RenderingServer.render_loop_enabled`; testin `_snap`
 tai apuri `tools/testit/ruutu.gd` (`kuva`, `otos`) kytkee piirron ja 3D-maailman hetkeksi. Kaikki pelin sisällä ajettavat testit
@@ -835,6 +838,10 @@ Kuvat sekunnin välein. Kohtauksen pöytäotos rajataan laskemalla (`cutscene.gd
 
 `--scene=siirtymat [--osa=helena]` (`tools/testit/siirtymat.gd`, V-645, V-646, V-653): Helena lähtee kävellen (lava, Siitari, asema), Siitariin ja ulos jalan, kun mopo on muualla, junan otsikko ja
 saapumisaika, päähine junassa, bussissa ja Kajaanissa sekä lavan ja Valjuksen kylttien kuvat.
+`--scene=paikkaviestit` (`tools/testit/paikkaviestit.gd`): mökin viestit eivät tule Kajaanissa, matka Siitariin on oikein myös
+kaukana tiestä, HUD vaihtuu heti jalan kuljettaessa, juoksija ehtii pysähtyä suden ja karhun varoituksesta, savustimeen saa
+riistaa, vaikka korissa on sieniä, ja MM-finaalin jälkeen lopetus ei ole kesken lähtö (V-753, V-763).
+
 `--scene=mokki_raja` (`tools/testit/mokki_raja.gd`): mökin kävelyalueen rajalla viesti "kauemmas mennään mopolla", ja ilman avaimia kätkökompassi vain kävelyalueen kätköihin.
 `tscn tools/testit/kaisua_koneet.tscn`: Kaisuan traktori pysähtyy, kun diesel loppuu (tasainen ja alamäki), ja jokaisen työkoneen eteen mahtuu suoraan (9 m vapaata).
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
