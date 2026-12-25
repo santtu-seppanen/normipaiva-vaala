@@ -854,8 +854,11 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   (nälkä laskee, moraalia ja mainetta arvosanan mukaan, kello +1 h, ei rahaa). Virren sanoja ei näytetä; sävelmä on
   vanha ruotsalainen (1697) ja urut ja laulu syntetisoidaan. Esikuva: Suvivirsi (virsi 571 vuoden 1986 virsikirjassa)
   lauletaan koulujen kevätjuhlissa, tavallisesti kolme ensimmäistä säkeistöä. Keksittyä: että Vaalan koulun kevätjuhla
-  pidettiin kirkossa, juhlan toistuminen joka lauantai (pelin viikko, kuten juhannus), kanttori, opettaja, kuoro ja
-  koko kirkkosalin sisustus (sisäkuvaa ei ollut: vain ulkoa tiedetty pulpettikatto ja kattoikkunanauha ovat oikeat).
+  pidettiin kirkossa, juhlan toistuminen joka lauantai (pelin viikko, kuten juhannus), kanttori, opettaja ja kuoro.
+  Kirkkosali (`kirkkosali.gd`) on Muhoksen seurakunnan sivun sisäkuvan mukainen: valkoiset tiiliseinät, vasemmalle
+  nouseva paneelikatto ristikoineen, kattoikkunanauha, matala sivukäytävä pylväineen, tumma laatta, punainen matto,
+  teräsrunkoiset mäntypenkit, liimapuuristi ja pallokynttelikkö. Salin koko, alttarikoroke, kaide, saarnatuoli,
+  virsitaulu ja urkujen paikka ovat pelin omat.
 - **Sulkuvahdin apulaisena Tervakanavalla** (#111 idea 12, `sulku_game.gd`, `main.gd _start_sulku`): Kajaanissa
   Kalkkisillantien TERVAKANAVA-kyltiltä klo 12–16, kerran päivässä (kyltin alla lappu TERVANSOUTUNÄYTÖS KLO 12–16).
   Kesän tervansoutunäytöksessä Santtu on sulkuvahdin apulainen ja suluttaa kaksi tervavenettä Ämmäkosken sulusta: ensin

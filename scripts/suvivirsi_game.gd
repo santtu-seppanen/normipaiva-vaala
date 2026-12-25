@@ -220,8 +220,8 @@ func _build_stage() -> void:
 	_stage.add_child(we)
 	var sun := DirectionalLight3D.new()  # aamun valo vasemman seinän kattoikkunanauhasta (kirkkosali.gd _auringon_rajaus)
 	sun.rotation_degrees = Vector3(-33, -49, 0)
-	sun.light_energy = 1.15
-	sun.light_color = Color(1.0, 0.93, 0.78)
+	sun.light_energy = 0.95
+	sun.light_color = Color(1.0, 0.84, 0.56)
 	sun.directional_shadow_max_distance = 34.0
 	sun.shadow_enabled = true
 	_stage.add_child(sun)
