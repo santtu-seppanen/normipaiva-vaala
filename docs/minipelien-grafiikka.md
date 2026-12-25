@@ -158,7 +158,7 @@ käsillä. Mallina oikeat kuvat ja ohjeet (haettu 2026-12-24; kuvia ei ole pelis
 
 ## Savusaunan lauteet (2026-12-25)
 
-Savusaunan korjaus (`saunakorjaus_game.gd`, viisi 2D-vaihetta) muutetaan 3D:ksi vaihe kerrallaan (kivet ja kiuas: alla). Ensimmäisenä lauteet:
+Savusaunan korjauksen vaiheet olivat ennen 2D-pelejä, ja ne muutettiin 3D:ksi yksi kerrallaan (muut: alla). Ensimmäisenä lauteet:
 `lauteet_game.gd` pelataan oikeassa savusaunassa. Esikuvat ja mitat (haettu 2026-12-25; kuvia ei ole pelissä):
 [K-Rauta: saunan lauteiden rakentaminen ja mitoitus](https://www.k-rauta.fi/inspiraatio-ja-ohjeet/kylpyhuoneremontti/saunan-lauteiden-rakentaminen-ja-mitoitus),
 [Netrauta: laudelauta, kuusi, "savusauna"](https://www.netrauta.fi/laudelauta-aureskoski-aure-phl-28x145x2400mm-ok-kuusi-saunasuojattu-harjattu-savusauna)
@@ -264,6 +264,34 @@ pelissä): [K-Rauta: tervaharja 200 x 100](https://www.k-rauta.fi/tuote/tervahar
 - **Tehosteet maltilla:** valuman kärjessä roikkuu pisara, hutaisusta lentää muutama pisara, tervan pinta sangossa
   heilahtaa kastettaessa. Ei tärinää.
 - **Huutelu:** Santtu seisoo ylärinteessä ja neuvoo sieltä (`RIVIT`), jos hän on paikalla.
+
+## Savusaunan räppänä ja ovi (2026-12-25)
+
+Savusaunan korjauksen viimeiset vaiheet 3D:nä: takaseinän savuluukku (`rappana_game.gd`) ja terassin ovi (`ovi_game.gd`).
+Osat ovat `saunaovi.gd`:ssä ja työkalut `tyokalut.gd`:ssä. Esikuvat (haettu 2026-12-25; kuvia ei ole pelissä):
+[Habo: koukkusarana 214](https://habo.com/fi/valikoima/saranat/koukkusaranat/koukkusarana-55632),
+[Pisla: takosarana 7030/400](https://www.pisla.fi/tuotteet/heloitukset/saranat/takosaranat/takosarana-7030-400-musta-10906050),
+[Sampsa Lehto: savusaunan rakentaminen (Theseus)](https://www.theseus.fi/bitstream/handle/10024/116311/Lehto_Sampsa.pdf?sequence=1),
+[Matthew O'Loughlin, opinnäytetyö (Theseus)](https://www.theseus.fi/bitstream/handle/10024/169269/Oloughlin_Matthew.pdf?sequence=2&isAllowed=y),
+[Hirsiperinne: savusauna](https://hirsiperinne.com/savusauna/) ja
+[Saunologia: Suvikallion sauna](https://saunologia.fi/suvikallion-sauna-esittelyssa/). Lähteissä ei kerrottu räppänän saranoinnista
+eikä tuennasta, joten luukun yläsaranat, kääntösalpa ja tukikeppi ovat omaa suunnittelua.
+
+- **Räppänä:** aukko on sahattu kahden ylimmän hirren läpi (`mokki.gd RAPPANA`), ja siinä on karmi, vesilauta, lautaluukku
+  takosaranoilla, kääntösalpa, vedin ja naulassa riippuva tukikeppi. Avoimesta luukusta näkyy nokinen sauna.
+- **Ovi:** lautaovi, jossa on vaakapienat, vinotuki, puuvedin ja kaksi koukkusaranaa: silmä istuu tapissa, ja koukun levy on
+  kolmella kansiruuvilla pielessä. Rikkinäisenä yläkoukku riippuu silmän varassa ja oven vapaa nurkka lepää kannella.
+  Sama kallistus tulee kiilan paksuudesta (`ovi_game.gd kallistus`), joten ovi, kupla ja kiila sopivat aina yhteen.
+- **Lauta** (`shaders/lauta.gdshader`, `siemen`): jokaisella laudalla on omat syynsä. Ruoste on saranan aineen säätö
+  (`aseta_ruoste`): öljytty sarana tummuu ja kiiltää himmeästi.
+- **Työkalut** (`tyokalut.gd`): vasara (sama kuin laiturilla), räikkä, öljykannu, vatupassi (kupla liikkuu oikean kallistuksen
+  mukaan) ja koivukiila.
+- **Omat kädet:** vartalo nojaa juuri sen verran, että käsi yltää työkaluun (`oma_kadet.gd nojaa`), joten käsi ei jää irti
+  vetimestä, kun luukku tai ovi liikkuu. Kiilaa lyödessä vartalo pysyy iskun ääriasennossa, ettei se nytkähdä vasaran mukana.
+- **Ruudulla vain käyttöliittymä:** vatupassin lasi suurena ja iskun voima, ruuvin kireys ja kolme kantaa, öljytipat,
+  heilunnan tahti ja näppäimet `hint_bar.gd`:llä asetusten mukaan.
+- **Tehosteet maltilla:** nokea tuprahtaa räppänästä, kiilasta lentää muutama tikku, kova isku tärähtää hieman.
+- **Huutelu:** Santtu neuvoo räppänällä pihalta ja ovella terassilta (`RIVIT`), jos hän on paikalla.
 
 ## Kädenväännön ote
 

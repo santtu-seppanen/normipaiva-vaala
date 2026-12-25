@@ -75,7 +75,7 @@ var talked := false  # isäntä on esitellyt hommat
 ## EU-tukihakemus (#111 idea 2, eu_mittaus.gd): {"tila": "" | "mittaus" | "jatetty" | "valmis", "paalut": {pelto: [Vector2]},
 ## "suljettu": {pelto: true}, "auki": pelto tai -1, "ilmoitus": {pelto: {"kasvi", "ha"}}, "paiva": jättöpäivä, "palkka": mk}.
 var eu := {}
-## Rakkareiden lennokit (kaisua_lennokit.gd): {"tila", "paiva", "paras", "yht", "lasku", "laskuja", "vaalassa", "tipahti", "moite"}.
+## Utajärvisten lennokit (kaisua_lennokit.gd): {"tila", "paiva", "paras", "yht", "lasku", "laskuja", "vaalassa", "tipahti", "moite", "tytti": kysytty Tytistä}.
 var lennokki := {}
 var order_total := 0  # naapurin paalitilaus: paaleja yhteensä
 var order_left := 0  # toimittamatta

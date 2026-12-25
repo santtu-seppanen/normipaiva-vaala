@@ -66,6 +66,14 @@ func setup(vaala: Node3D) -> void:
 	_born = Engine.get_process_frames()
 
 
+## Puhekameralle (main.gd _puhujat): kumpikin poika samaan kuvaan, yövahdissa valveilla oleva Esa.
+func puhujat() -> Array[Node3D]:
+	var r: Array[Node3D] = [esa]
+	if not yo:
+		r.push_front(joni)
+	return r
+
+
 ## Maan korkeus tämän solmun kehyksessä.
 func maa(x: float, z: float) -> float:
 	var l: Vector3 = vl.to_local(to_global(Vector3(x, 0, z)))
