@@ -430,6 +430,7 @@ func ensure_built_vaiheittain(defer_farm := false) -> void:
 	built = true
 	_rakentuu = true
 	for st: Callable in _rakennusvaiheet():
+		set_meta("vaihe", str(st.get_method()))
 		if st == _build_forest:
 			var f := Forest.new()
 			# Raivausruudukko (~0,6 s) ja metsä samassa taustatehtävässä: kumpikaan ei käytä puuta (vain karttadataa).
@@ -2188,7 +2189,7 @@ func _off_route(pts: PackedVector2Array) -> Array:
 		var segs := maxi(1, int(a.distance_to(b) / 2.0))
 		for st in segs + 1:
 			var p := a.lerp(b, float(st) / segs)
-			if shared != null and shared.route_dist(to_map2(p)) < 5.0:
+			if shared != null and shared.route_lahella(to_map2(p), 5.0):
 				if cur.size() > 1:
 					pieces.append(cur)
 				cur = PackedVector2Array()

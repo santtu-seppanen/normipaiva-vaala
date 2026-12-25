@@ -22,6 +22,7 @@ const OnFoot := preload("res://scripts/on_foot.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Train := preload("res://scripts/train.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const Merkit := preload("res://scripts/liikennemerkit.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Atm := preload("res://scripts/atm.gd")
@@ -342,10 +343,10 @@ const FACADE_SIGNS := {
 		{"text": "INSTRUMENTARIUM", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.95, 0.95, 0.93), "fg": Color(0.8, 0.12, 0.12), "katu": "Kauppakatu", "x": -12.0, "y": 3.4,
 			"koko": 0.45, "font": 90},
 	],
-	# Anttila (kuvat 2008–2014): punaiset ANTTILA-kirjaimet torin puolella, A-logo katolla. 90-luvun kyltin asu arvio.
+	# Anttila (kuvat 2008–2014): punaiset ANTTILA-kirjaimet torin puolella, A-logo katolla. Merkki 90-luvun asussa (Kesko 1996).
 	232553552: [
-		{"text": "ANTTILA", "tyyppi": "irto", "fontti": "lihava", "bg": Color(0.82, 0.84, 0.86), "fg": Color(0.82, 0.08, 0.1), "katu": "Lönnrotinkatu", "y": 5.0, "koko": 1.3, "font": 240},
-		{"text": "A", "tyyppi": "valo", "fontti": "lihava", "bg": Color(0.82, 0.08, 0.1), "fg": Color(0.98, 0.98, 0.98), "style": "katto", "katu": "Lönnrotinkatu", "x": 12.0},
+		{"text": "ANTTILA", "tyyppi": "merkki", "merkki": "anttila", "katu": "Lönnrotinkatu", "y": 5.0, "koko": 0.95},
+		{"text": "A", "tyyppi": "merkki", "merkki": "anttila_a", "style": "katto", "katu": "Lönnrotinkatu", "x": 12.0, "koko": 1.4},
 	],
 	# Pääkirjasto, jonka salissa toimi Kino Kalevala 1986–1998.
 	121529266: [
@@ -3624,6 +3625,8 @@ func _kyltti_tyyppi(t: String, spec: Dictionary, koko: float, font: int, reuna: 
 	match str(spec.get("tyyppi", "")):
 		"kk":  # K-marketin merkki 1993–2002, koko = kotelon korkeus
 			return Kyltit.kk_market(self, koko)
+		"merkki":  # ketjun oma merkki (ketjumerkit.gd): seinällä kohokirjaimet (koko = korkeus), katolla kotelo
+			return Ketjumerkit.kotelo(self, spec.merkki, koko, {"merkki": 0.92, "kaksi": true, "syv": 0.22}) if kaksi else Ketjumerkit.merkki(self, spec.merkki, koko, {"syv": 0.07})
 		"valo":
 			return Kyltit.valolaatikko(self, t, spec.bg, spec.fg, {"font": font, "fontti": fo, "kaksi": kaksi, "kork": 0.0 if kaksi else koko})
 		"irto":
@@ -12274,6 +12277,14 @@ func _kuiva_ranta(p: Vector3) -> Vector3:
 	return p
 
 
+## Kohde on kävelijän tasolla: Linnansillalta ei saa vihjettä 5 m alempana olevista raunioista eikä teineistä (V-761).
+const VIHJE_DY := 2.5
+
+
+static func samassa_tasossa(p: Vector3, kohde: Vector3) -> bool:
+	return absf(p.y - kohde.y) < VIHJE_DY
+
+
 func _walker_logic() -> void:
 	if walker == null or not walker.visible:
 		return
@@ -12306,7 +12317,7 @@ func _walker_logic() -> void:
 	for id: String in spots:
 		var sp: Array = spots[id]
 		var d := Vector2(p.x - (sp[0] as Vector3).x, p.z - (sp[0] as Vector3).z).length()
-		if d < float(sp[2]) and d < bd:
+		if d < float(sp[2]) and d < bd and samassa_tasossa(p, sp[0]):
 			bd = d
 			spot = id
 	if platform_board != Vector3.ZERO and Vector2(p.x - platform_board.x, p.z - platform_board.z).length() < 9.0 and p.y > platform_board.y - 0.3:

@@ -1,12 +1,13 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled, cull_back;
 // Kaukaisen piipun savu: syvyys kuten kaukana.gdshader. Kirkkaus seuraa päivää (valo, kajaani.gd _mill_utu).
+#include "res://shaders/kaukosyvyys.gdshaderinc"
 uniform float valo = 1.0;
 
 void vertex() {
 	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	POSITION = PROJECTION_MATRIX * v;
-	POSITION.z = POSITION.w * 0.0001 / max(length(v.xyz), 1.0);
+	POSITION.z = POSITION.w * kaukosyvyys(length(v.xyz), length(MODELVIEW_MATRIX[3].xyz));
 }
 
 void fragment() {

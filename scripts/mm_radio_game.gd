@@ -250,7 +250,10 @@ func _process(delta: float) -> void:
 	if not bot:
 		input = Input.get_axis("left", "right")
 		if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
-			_finish(true)
+			_finish(_phase != "loppu")  # ottelun jälkeen lopetus ei ole kesken lähtö (V-763)
+			return
+		if _phase == "loppu" and _end_t < 5.0 and Input.is_action_just_pressed("interact"):
+			_finish(false)
 			return
 	input += sin(_t * 2.7) * drunk * 0.4
 	_ant = wrapf(_ant + input * TURN * delta, -PI, PI)
@@ -461,7 +464,10 @@ func _update_hud(ck: Array) -> void:
 	var k := "%s käännä antennia" % Settings.pair("left", "right")
 	if _phase == "tauko" and _asked_coffee and not _coffee and ck[1] == 1:
 		k += "   %s keitä kahvit" % Settings.cap("interact")
-	k += "   %s lopeta" % Settings.cap("mount")
+	if _phase == "loppu":
+		k = "%s jatka" % Settings.cap("interact")
+	else:
+		k += "   %s lopeta" % Settings.cap("mount")
 	_keys.set_text(k)
 	_ui.queue_redraw()
 

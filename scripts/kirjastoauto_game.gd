@@ -230,13 +230,15 @@ func _build_stage() -> void:
 	var wood := _mat(Color(0.62, 0.47, 0.3), 0.7)
 	var wood_d := _mat(Color(0.5, 0.37, 0.23), 0.7)
 	# Lattia (kulunut harmaa muovimatto), hyllyn takainen kylki, katon reuna ja kapeat yläikkunat hyllyn yllä.
-	_box(_stage, Vector3(4.6, 0.04, 2.6), Vector3(0.2, -0.02, 0.9), _mat(Color(0.42, 0.42, 0.4), 0.6))
-	_box(_stage, Vector3(4.6, 2.3, 0.05), Vector3(0.2, 1.1, -0.26), wall)
-	_box(_stage, Vector3(4.6, 0.06, 2.6), Vector3(0.2, 2.12, 0.9), _mat(Color(0.9, 0.89, 0.85)))
-	for wx: float in [-0.75, 0.48, 1.7]:
-		var win := _box(_stage, Vector3(1.1, 0.13, 0.02), Vector3(wx, 2.0, -0.22), B.unshaded(Color(0.8, 0.9, 1.0)))
+	_box(_stage, Vector3(4.6, 0.04, 2.9), Vector3(0.2, -0.02, 0.75), _mat(Color(0.42, 0.42, 0.4), 0.6))
+	# Hyllyn takaseinä; tiskin kohdalla (x alle -0,33) syvennys väliseinään (z -0,64), jossa Maire seisoo.
+	_box(_stage, Vector3(2.83, 2.3, 0.05), Vector3(1.085, 1.1, -0.26), wall)
+	_box(_stage, Vector3(0.05, 2.3, 0.4), Vector3(-0.305, 1.1, -0.46), wall)
+	_box(_stage, Vector3(4.6, 0.06, 2.9), Vector3(0.2, 2.12, 0.75), _mat(Color(0.9, 0.89, 0.85)))
+	for w: Vector2 in [Vector2(-1.0, -0.62), Vector2(0.48, -0.22), Vector2(1.7, -0.22)]:  # x ja seinän pinta
+		var win := _box(_stage, Vector3(1.1, 0.13, 0.02), Vector3(w.x, 2.0, w.y), B.unshaded(Color(0.8, 0.9, 1.0)))
 		win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_box(_stage, Vector3(1.16, 0.19, 0.015), Vector3(wx, 2.0, -0.228), _mat(Color(0.25, 0.25, 0.27)))
+		_box(_stage, Vector3(1.16, 0.19, 0.015), Vector3(w.x, 2.0, w.y - 0.008), _mat(Color(0.25, 0.25, 0.27)))
 	# Hyllyn runko: päädyt, takalevy, sokkeli ja rivien levyt.
 	var sx0 := X0 - 0.03
 	var sx1 := X0 + COLS * BOOK_W + 0.03
@@ -279,7 +281,8 @@ func _build_stage() -> void:
 	var nakyy := CAM_POS.x + (sx1 + 0.03 - CAM_POS.x) * (CAM_POS.z + 0.22) / (CAM_POS.z - 0.04)
 	jul.position = Vector3(nakyy + 0.02 + float(jul.get_meta("leveys")) / 2.0, 1.45, -0.22)
 	# Lainaustiski vasemmalla: runko, kansi, etulevyn kyltti, korttilaatikko, leimasintyyny ja eräpäiväleimasin.
-	_box(_stage, Vector3(0.9, 0.76, 0.5), Vector3(-0.8, 0.38, 0.18), wood_d)
+	# Virkailijan puolella jalkatila (runko z 0,1:stä eteen): kannen alla mahtuvat Mairen jalkaterät.
+	_box(_stage, Vector3(0.9, 0.76, 0.33), Vector3(-0.8, 0.38, 0.265), wood_d)
 	_box(_stage, Vector3(0.96, 0.04, 0.56), Vector3(-0.8, 0.78, 0.18), wood)
 	var tk := _kyltti("LAINAUS · PALAUTUS", Color(0.12, 0.33, 0.62), Color(0.97, 0.97, 0.95), 0.09, Color(0.97, 0.97, 0.95))
 	tk.position = Vector3(-0.8, 0.6, 0.435)
@@ -302,10 +305,10 @@ func _build_stage() -> void:
 	knob.position = Vector3(0, 0.11, 0)
 	_stamp.add_child(knob)
 	# Tiskin takana väliseinä ohjaamoon: ilmoitustaulu ja laina-aikakyltti.
-	_box(_stage, Vector3(1.6, 2.3, 0.05), Vector3(-1.1, 1.1, -0.5), wall)
-	_box(_stage, Vector3(0.05, 2.3, 2.6), Vector3(-1.75, 1.1, 0.9), wall)
+	_box(_stage, Vector3(1.6, 2.3, 0.05), Vector3(-1.1, 1.1, -0.66), wall)
+	_box(_stage, Vector3(0.05, 2.3, 2.9), Vector3(-1.75, 1.1, 0.75), wall)
 	var la := _kyltti("LAINA-AIKA 4 VIIKKOA", Color(0.97, 0.97, 0.95), Color(0.12, 0.33, 0.62), 0.075, Color(0.12, 0.33, 0.62))
-	la.position = Vector3(-1.22, 1.78, -0.47)
+	la.position = Vector3(-1.22, 1.78, -0.63)
 	# Hahmot: Maire tiskin takana (kasvot käytävälle, +Z) ja Hilja hyllyn edessä (kasvot hyllyyn, -Z).
 	_maire = Looks.make(_stage, Kirjastoauto.MAIRE)
 	_maire.name = "Maire_tiski"  # nimet NIVELRAJA-riveihin (V-286)

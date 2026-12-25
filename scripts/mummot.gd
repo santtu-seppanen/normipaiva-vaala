@@ -274,15 +274,17 @@ func _rollator() -> Node3D:
 	B.mesh(r, B.boxm(Vector3(GRIP.x * 2.0, 0.07, 0.015)), Vector3(0, 0.72, -0.02), Color(0.15, 0.15, 0.17))
 	# Ostoskori istuimen alla edessä: verkkokori, jossa K-kassi ja ruisleipä.
 	var basket := Color(0.12, 0.14, 0.2)
-	B.mesh(r, B.boxm(Vector3(0.36, 0.2, 0.012)), Vector3(0, 0.42, 0.42), basket)
+	for y: float in [0.33, 0.357, 0.513]:  # etureuna lankoina: kassin K-ruutu näkyy välistä
+		B.mesh(r, B.boxm(Vector3(0.36, 0.014, 0.012)), Vector3(0, y, 0.42), basket)
 	B.mesh(r, B.boxm(Vector3(0.36, 0.012, 0.22)), Vector3(0, 0.32, 0.31), basket)
 	for s in [-1.0, 1.0]:
 		B.mesh(r, B.boxm(Vector3(0.012, 0.2, 0.22)), Vector3(s * 0.18, 0.42, 0.31), basket)
-	B.mesh(r, B.boxm(Vector3(0.3, 0.2, 0.16)), Vector3(0, 0.44, 0.31), Color(1.0, 0.45, 0.0))
-	var k := B.label(r, "K", Vector3(0, 0.45, 0.394), 14, Color.WHITE)
-	k.double_sided = false
-	B.mesh(r, B.boxm(Vector3(0.16, 0.08, 0.1)), Vector3(0.05, 0.57, 0.3), Color(0.24, 0.14, 0.08), Vector3(0, 17, 11))
-	B.mesh(r, B.boxm(Vector3(0.15, 0.01, 0.09)), Vector3(0.05, 0.612, 0.3), Color(0.38, 0.24, 0.14), Vector3(0, 17, 11))
+	B.mesh(r, B.boxm(Vector3(0.3, 0.17, 0.16)), Vector3(0, 0.42, 0.31), Color(0.93, 0.93, 0.91))
+	B.mesh(r, B.boxm(Vector3(0.302, 0.016, 0.162)), Vector3(0, 0.49, 0.31), Color(0.88, 0.09, 0.12))  # kassin punainen raita
+	var k: Node3D = load("res://scripts/ketjumerkit.gd").merkki(r, "k", 0.1, {"osa": true})
+	k.position = Vector3(0, 0.422, 0.3905)
+	B.mesh(r, B.boxm(Vector3(0.16, 0.045, 0.1)), Vector3(0.05, 0.537, 0.3), Color(0.24, 0.14, 0.08), Vector3(0, 17, 6))  # leipä kassin ja istuimen (alapinta 0,587) välissä
+	B.mesh(r, B.boxm(Vector3(0.15, 0.008, 0.09)), Vector3(0.0475, 0.5625, 0.3), Color(0.38, 0.24, 0.14), Vector3(0, 17, 6))
 	return r
 
 

@@ -194,6 +194,12 @@ Chamartin" (luokka Category:Talbot Horizon). Talbot ja Horizon ovat valmistajan 
 takaluukun teksteinä. Pihan aineisto: Maanmittauslaitoksen maastotietokanta, laserkeilaus 2011 ja 2022, ortokuva 2010
 sekä peruskartta 1980 ja maastokartta 1996 (CC BY 4.0) ja OpenStreetMap (ODbL), ks. `tools/kartta/LUEMINUT.md`.
 
+## Ketjujen ja yritysten merkit (`scripts/ketjumerkit.gd`, `kyltit.gd kk_market`)
+
+K-marketin, S-marketin, K-raudan, Anttilan, Osuuspankin, Veikkauksen, Tapiolan, Enson, RAY:n, VR:n ja Alkon 90-luvun merkit on piirretty koodilla
+vuosikertomusten ja Wikipedian kuvista mitattuina; kuvatiedostoja ei ole kopioitu peliin eikä repoon. Merkit ovat omistajiensa tavaramerkkejä, ja ne
+kuvaavat ajan katukuvaa. Lähteet: `docs/kyltit.md`, Ketjujen ja yritysten merkit.
+
 ## Hupihatut (`scripts/hatut.gd`)
 
 Mallit on tehty koodilla; esikuvina käyttäjän lähettämät tuotekuvat (kaljakypärä, kalalippis), ei kopioitua aineistoa.
@@ -224,6 +230,12 @@ Karolineburgin illalliset (`karolineburg_game.gd`): sali, kalusteet, astiat, kan
 ei valmiita malleja tai kuvia. Runonlaulun sanoja tai sävelmää ei esitetä (laulu on vain kerrontaa). Historiatiedot
 (valmistuminen 1836, juhlien vieraat) ovat tietoja lähteistä (ancient-history-sites.com, Visit Kajaani), ei lainattua
 tekstiä; illallisten kulku ja infotaulu ovat keksittyjä.
+
+Kirkkosalit (`scripts/kirkkosali.gd`, `suvivirsi_game.gd`, `retki_paltaniemi.gd`): salit, penkit, alttarit, urut ja kehykset on rakennettu
+koodilla ja pinnat ovat laskettuja varjostimia. Paltaniemen kuvakirkon maalaukset, soikiot ja friisi (`assets/paltaniemi/`) ovat itse
+tehtyjä (`tools/kuvakirkko_maalaukset.py`): aiheet ovat yleisiä raamatunaiheita, eivät kopioita Emanuel Granbergin maalauksista
+(1778–1781), eikä valokuvia ole käytetty. Vain malliksi katsotut sisäkuvat (ei avointa lisenssiä): Vaalan kirkko Muhoksen seurakunnan
+sivulla ja Paltaniemen kuvakirkko Visit Kajaanin sivulla.
 
 Keisarin kyyti (`keisarin_kyyti_game.gd`, `keisarin_maisema.gd`, `hevonen.gd`): hevonen, valjaat, kiesit, asut, maasto,
 sillat ja ranta on rakennettu koodilla, puut ovat pelin omia (`forest.gd`), ei valmiita malleja tai kuvia. Tien nimi ja linjaus ovat OpenStreetMapista (© OpenStreetMapin tekijät,

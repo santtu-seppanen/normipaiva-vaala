@@ -6,6 +6,7 @@ extends RefCounted
 ## Käyttö: Baaripelit.jukeboksi(parent, "JUKEBOKSI"), Baaripelit.pajatso(parent, "PAJATSO"); palauttaa solmun.
 
 const B := preload("res://scripts/build.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const Lukko := preload("res://scripts/lukko.gd")
 const Malli := preload("res://scripts/mopo_malli.gd")
 const Muoto := preload("res://scripts/muoto.gd")
@@ -39,9 +40,12 @@ static func jukeboksi(parent: Node3D, nimi := "JUKEBOKSI") -> Node3D:
 	return n
 
 
-static func pajatso(parent: Node3D, nimi := "PAJATSO", tausta := Color(0.12, 0.1, 0.3), teksti := Color(1.0, 0.82, 0.15)) -> Node3D:
+static func pajatso(parent: Node3D, nimi := "PAJATSO") -> Node3D:
 	var n := _pohja(parent, "Pajatso", "pajatso", _laske_pajatso)
-	var kyltti := B.sign_plate(n, nimi, tausta, teksti, 0.14, 36, Color(0.95, 0.8, 0.3))
+	# RAY:n apila (vuosikertomus 1996) tekstin vasemmalla puolella
+	var kyltti := B.sign_plate(n, "\u2003\u2002" + nimi, Color(0.96, 0.94, 0.88), Color(0.10, 0.10, 0.12), 0.24, 36, Color(0.80, 0.06, 0.16), "lihava")
+	var apila: Node3D = Ketjumerkit.merkki(kyltti, "apila", 0.17, {"osa": true})
+	apila.position = Vector3(-float(kyltti.get_meta("width")) / 2.0 + 0.19, 0.0, float(kyltti.get_meta("paksuus")) / 2.0 + 0.001)
 	kyltti.position = Vector3(0, PAJATSO_ALA + _pajatson_korkeus() + 0.2, 0.03)
 	_tormays(n, Vector3(0.82, 1.9, PAJATSO_SYV + 0.04))
 	return n

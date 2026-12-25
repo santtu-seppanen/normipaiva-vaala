@@ -627,7 +627,7 @@ func _build_logs() -> void:
 
 func _build_crate() -> void:
 	var cr := Node3D.new()
-	cr.position = Vector3(-0.95, 0.0, 0.95)
+	cr.position = Vector3(-1.24, 0.0, 0.97)  # irti vahdin polvesta (x -0,77)
 	cr.rotation.y = -0.4
 	_stage.add_child(cr)
 	var wood := _mat(Color(0.32, 0.36, 0.22), 0.9)  # ammuslaatikko, oliivi
@@ -678,7 +678,8 @@ func _build_sleepers() -> void:
 		bm.scale = Vector3(0.9, 1.0, 0.5)  # pussi kattaa jalat ja vartalon rintaan asti
 		bm.set_meta("pehmea", true)  # makuupussi: hahmo on pussin sisällä tarkoituksella
 		spot.add_child(bm)
-		_sph(spot, 0.17, Vector3(0, 0.12, hgt + 0.0), _mat(Color(0.75, 0.74, 0.68)), Vector3(1.0, 0.45, 0.8))  # tyyny (reppu) pään alla
+		var tyyny := _sph(spot, 0.17, Vector3(0, 0.12, hgt + 0.0), _mat(Color(0.75, 0.74, 0.68)), Vector3(1.0, 0.45, 0.8))  # reppu pään alla
+		tyyny.set_meta("pehmea", true)  # pää painuu reppuun tarkoituksella
 		_box(spot, Vector3(0.55, 0.02, hgt + 0.2), Vector3(0, 0.012, hgt / 2.0), _mat(Color(0.22, 0.24, 0.16)))  # makuualusta
 
 
