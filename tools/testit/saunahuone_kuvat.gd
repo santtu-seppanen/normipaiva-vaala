@@ -1,7 +1,7 @@
 extends Node3D
 ## Naisen saunan huone (loyly_game.gd, osat saunahuone.gd) ilman hahmoja: yhdeksän kuvaa huone_0..8.png samoista kulmista, joten
 ## ennen- ja jälkeen-kuvat voi verrata suoraan. Hahmot ovat piilossa jokaisessa kuvassa. Tulostaa HUONE-rivin (rakennusaika ja
-## verkkojen määrä), LAPIMENOT-rivit (alku, löylynheitto, pako; mitataan ennen kuvia) ja kauhan pienimmän raon piippulinjaan.
+## verkkojen määrä), LAPIMENOT-rivit (alku, löylynheitto, pako, ovi; mitataan ennen kuvia) ja kauhan pienimmän raon piippulinjaan.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/saunahuone_kuvat.tscn
 ## Huone (m): x 0..2,8 (ROOM), takaseinä ja lauteet z = 0, ovi oikealla seinällä, kiuas vasemmalla.
 
@@ -58,6 +58,22 @@ func _ready() -> void:
 	for k in 30:
 		await get_tree().process_frame
 	_lapi(g, "pako")
+	# Pako oven kohdalla: mitataan jokainen pakenija silloin, kun sen juuri on oviaukossa (seinän paksuuden keskellä).
+	var ovella := {}
+	for k in 240:
+		for s: int in [1, 2]:
+			var ch: Node3D = g._chars[s]
+			if not ovella.has(s) and is_instance_valid(ch) and ch.position.x >= g.ROOM.x + 0.05:
+				ovella[s] = Asento.solids(ch, self, 2.0)
+		if ovella.size() == 2:
+			break
+		await get_tree().process_frame
+	var n_ovi := 0
+	for s: int in ovella:
+		n_ovi += int(ovella[s])
+	print("LAPIMENOT sauna ovi: %d läpimenoa, mitattu %d hahmoa" % [n_ovi, ovella.size()])
+	if n_ovi > 0 or ovella.size() < 2:
+		print("TESTI VIKA läpimeno saunassa (ovi)")
 	print("KAUHA pienin rako piippulinjaan %.3f" % g._ladle_min_gap)
 	# Kuvat: pelkkä huone. Käyttöliittymä, hahmot, kauha, pyyhkeet ja höyry piiloon.
 	g.visible = false
