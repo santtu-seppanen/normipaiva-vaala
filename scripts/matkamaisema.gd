@@ -636,7 +636,7 @@ func _kyltti(teksti: String, z: float) -> void:
 	n.position = maassa(6.2, z)
 	n.basis = tf(-z).basis * Basis(Vector3.UP, deg_to_rad(-8.0))  # hieman tielle päin
 	add_child(n)
-	var levy := B.sign_plate(n, teksti, Color(0.04, 0.25, 0.6), Color.WHITE, 0.36, 72, Color(0.95, 0.95, 0.95), "Helvetica Neue")
+	var levy := B.sign_plate(n, teksti, Color(0.04, 0.25, 0.6), Color.WHITE, 0.36, 72, Color(0.95, 0.95, 0.95), "virallinen")
 	levy.position = Vector3(0, 3.0, 0.06)
 	for sx: float in [-0.7, 0.7]:
 		B.mesh(n, B.cyl(0.04, 0.04, 3.6, 8), Vector3(sx, 1.7, 0), Color(0.62, 0.63, 0.65))

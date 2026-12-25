@@ -483,12 +483,10 @@ static func _front(bn: Node3D, paint: Material, stripe_m: Material, glass: Mater
 		Vehicles.slab(bn, Vector3(sx * (hw - 0.04), BELT_EDESSA, zf + 0.02), Vector3(sx * (hw - 0.04), WIN_TOP + 0.04, zf + 0.18), 0.09, 0.1, paint)
 		# Pyyhkimet lepoasennossa alareunassa.
 		Vehicles.part(bn, B.boxm(Vector3(0.75, 0.025, 0.025)), Vector3(sx * 0.55, BELT_EDESSA + 0.1, zf - 0.02), B.mat(Color(0.08, 0.08, 0.08)), Vector3(0, 0, sx * 0.12))
-	# Kohdekyltti: musta kotelo tuulilasin yllä, oranssi teksti.
+	# Kohdekyltti: musta kotelo tuulilasin yllä ja taustavalaistu rullakangas, aina keulan levyinen.
 	Vehicles.part(bn, B.boxm(Vector3(WIDTH - 0.1, 0.42, 0.1)), Vector3(0, WIN_TOP + 0.29, zf), paint)
-	var teksti := dest  # tyhjää reunoille: kyltti on aina keulan levyinen
-	while ThemeDB.fallback_font.get_string_size(teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, 42).x * 0.005 < 1.55:
-		teksti = " " + teksti + " "
-	var dp := B.sign_plate(bn, teksti, Color(0.03, 0.03, 0.03), Color(1.0, 0.62, 0.1), 0.2, 42, Color(0.03, 0.03, 0.03))
+	var dp := B.sign_plate(bn, dest, Color(0.03, 0.03, 0.03), Color(0.98, 0.9, 0.55), 0.2, 42, Color(0.03, 0.03, 0.03), "lihava",
+		{"ruuvit": 0.0, "kuluma": 0.0, "reuna_lev": 0.0, "hehku": 0.8, "lev": 1.83})
 	dp.position = Vector3(0, WIN_TOP + 0.29, zf - 0.075)
 	bn.set_meta("dest", dp)
 	# Maski: säleikkö, nelikulmaiset ajovalot pareittain, vilkut, puskuri ja kilpi.

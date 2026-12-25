@@ -5087,16 +5087,14 @@ func _build_buildings() -> void:
 		if name != "" and not church:
 			var fg := Color(0.98, 0.95, 0.85)
 			var bg := Color(0.12, 0.2, 0.35)
-			if name.contains("K-Market") or name.contains("K-MARKET"):
-				bg = Color(0.9, 0.35, 0.05)
-			elif station:
+			if station:
 				name = "VAALA"
 				bg = Color(0.95, 0.95, 0.95)
 				fg = Color(0.1, 0.1, 0.1)
 			var big_sign := kind == "big" or station or name == "K-MARKET TERVAPORTTI"
 			var plate: Node3D
 			if name == "K-MARKET TERVAPORTTI":
-				plate = Kyltit.valolaatikko(self, name, bg, fg, {"font": 78, "fontti": "lihava", "kork": 0.8})
+				plate = Kyltit.kk_market(self, 0.85, "TERVAPORTTI")
 			elif station:  # aseman nimikilpi: valkoinen emali, mustat kirjaimet
 				plate = B.sign_plate(self, name, bg, fg, 0.5, 60, fg, "funkis", {"laji": Kyltit.EMALI, "lev": 1.9})
 			else:

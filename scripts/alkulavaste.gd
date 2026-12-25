@@ -4,6 +4,7 @@ extends RefCounted
 ## Puhelinkopin esikuva: Commons File:Hervanta_telephone_booth_2.JPG (alumiinirunko, sininen otsalauta ja alakentät).
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Kal := preload("res://scripts/kalusteet.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Foliage := preload("res://scripts/foliage.gd")
@@ -507,6 +508,7 @@ static func koppi(r: Node3D) -> Dictionary:
 		Kal._laatikko(n, Vector3(1.2, 0.2, 0.05), Vector3(0, Y1 + 0.1, H + 0.075), sini)
 		var t := Label3D.new()
 		t.text = "PUHELIN"
+		t.font = Kyltit.fontti("lihava")
 		t.font_size = 44
 		t.pixel_size = 0.0036
 		t.outline_size = 0
@@ -579,9 +581,9 @@ static func kylanraitti(r: Node3D) -> void:
 		["K1", Vector3(13.5, 0, -19.5), PI, {"l": 10.0, "d": 9.0, "wall": Color(0.75, 0.62, 0.3), "roof": Color(0.35, 0.16, 0.13), "trim": Color(0.92, 0.91, 0.86)}],
 		["K1", Vector3(-54.0, 0, -20.0), PI, {"l": 10.0, "d": 9.0, "wall": Color(0.5, 0.18, 0.14), "roof": Color(0.17, 0.17, 0.18), "trim": Color(0.92, 0.91, 0.86)}],
 	], 0.55, 21)
-	var kyltti := B.sign_plate(r, "RAITTIKAUPPA", Color(0.75, 0.1, 0.1), Color(0.98, 0.95, 0.85), 0.7, 130)
+	var kyltti := Kyltit.valolaatikko(r, "RAITTIKAUPPA", Color(0.75, 0.1, 0.1), Color(0.98, 0.95, 0.85), {"font": 126, "fontti": "lihava"})
 	kyltti.position = Vector3(-12.8, 4.75, -12.02)
-	var k2 := B.sign_plate(r, "KAHVILA", Color(0.16, 0.28, 0.2), Color(0.95, 0.86, 0.55), 0.55, 96)
+	var k2 := Kyltit.valolaatikko(r, "KAHVILA", Color(0.16, 0.28, 0.2), Color(0.95, 0.86, 0.55), {"font": 100, "fontti": "cooper"})
 	k2.position = Vector3(1.0, 4.72, -12.02)
 	for x: float in [-13.2, 0.2]:  # näyteikkunan valo jalkakäytävälle
 		var l := OmniLight3D.new()

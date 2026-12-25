@@ -9,6 +9,7 @@ const Makasiini := preload("res://scripts/makasiini.gd")
 const Crawler := preload("res://scripts/crawler3d.gd")
 const Looks := preload("res://scripts/looks.gd")
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Olohuone := preload("res://scripts/olohuone.gd")
 
 const LAYER := 1 << 19  # näkyvyyskerros 20: vain hallin kamera ja valot
@@ -362,7 +363,7 @@ func _build_room(obst: Array) -> void:
 	p.cyl(0.105, 0.015, stc + Vector3(0, 0.535, 0), Color(0.95, 0.92, 0.8))
 	p.commit(self)
 	# ULOS-kyltti oven yllä (valaistu levy).
-	var sign := B.sign_plate(self, "ULOS", Color(0.1, 0.7, 0.3), Color(1, 1, 1), 0.2, 40, Color(0.05, 0.4, 0.15))
+	var sign := B.sign_plate(self, "ULOS", Color(0.1, 0.7, 0.3), Color(1, 1, 1), 0.2, 40, Color(0.05, 0.4, 0.15), "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 1})
 	sign.position = Vector3(0.03, 2.3, door_y)
 	sign.rotation.y = PI / 2.0
 
