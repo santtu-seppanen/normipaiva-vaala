@@ -691,8 +691,11 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
     sankkorallin legenda ovat ennallaan; porras 4 ei vaadi sankkorallia. Toimittajan käynti on keksitty.
 - **Siitari (Hotelli-Ravintola):** pääovi päädyssä harjakattoisen katoksen alla (tammiset lasipariovet, puoliverhot, lyhdyt,
   ruokalista ja kukkatynnyrit, `vaala_liikkeet.gd siitari`), baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
-  ja hedelmäpeli. Pajatso (RAY:n 50 pennin mallin mukainen) pelataan kolikoilla: kolikko lyödään liipaisimella rakoihin
-  (pintalyönti, peukalotuki, voimalyönti, snaiffaus, tönäisy tilt-riskillä), ja voitto tulee rakojen kolikkoputkista.
+  ja hedelmäpeli. Pajatso (`pajatso_game.gd`, RAY:n markan kone) pelataan pelimaailmassa koneen edessä: markka syötetään kaapin
+  päältä, sormi jännittää kyljen tapin ja kolikko lentää rakoihin (peukalotuki, saatto, tönäisy tilt-riskillä). Voitto tulee
+  rakojen kolikkoputkista maksuvivusta kouruun; tyhjä putki ei maksa. Vitonen vaihtuu markoiksi koneen omasta vaihtokoneesta
+  (5 x 1 mk). Jos repussa on virveli tai onki, kolikkoon voi kerran päivässä sitoa siiman ja nykäistä sen raosta takaisin, kun isäntä ei katso. Kiinni jäänyt ja
+  kolmannesta tiltistä lentää ulos. Lähellä olevat asiakkaat ja isäntä huutelevat neuvoja.
   Hedelmäpelissä on kolme rullaa, voitto, tuplaus pieni/suuri. Lauantaisin pajatsolla pelaa kaksi utajärvistä, jotka
   haastavat riitaa (Street Fighter -tappelu pihalla). Jukeboksissa (50 snt/biisi) on iskelmiä (78-levyt), Saapasjalkojen
   biisejä ja ysäreitä; väärä biisi suututtaa utajärviset tai hedelmäpelin miehen. Hotellissa voi yöpyä.
@@ -1558,7 +1561,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       peilipallo, varusmiehiä pöydässä ja tanssimassa. Suomi24:n
       keskusteluissa Domino on "90-luvun lopulta", halpa ja rähjäinen, ja se lopetti vuoden 2000 lopussa, joten se oli
       auki vuonna 1999. Auki 12–02. Sisällä matala kellari: ruutumatto, lätäköitä ja lasinsiruja, tiiliseinä ja putket,
-      välkkyvä loisteputki, jukeboksi (E: seuraava biisi), pajatso (E: sama peli kuin Siitarissa) ja vessa "EPÄKUNNOSSA".
+      välkkyvä loisteputki, jukeboksi (E: seuraava biisi), pajatso (E: sama peli kuin Siitarissa, vahtina baarimikko) ja vessa "EPÄKUNNOSSA".
     - Marilyn, Kauppakatu 21:n yläkerta (Suomi24 2009: "Vanha-Välskäri (nyk. Rosson yläpuolella), myöh Marilyn";
       Vanha Välskäri oli osoitteessa Kauppakatu 21 jo 1968, Ravintolamuseon menu). Yksi kirjoittaja muistaa käynnin
       90-luvun lopulta. Auki 18–03, drinkkejä. Kyltti on baarikerroksen nauhaikkunoissa, ja ovi on katutasossa. Sisällä
