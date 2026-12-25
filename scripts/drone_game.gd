@@ -540,6 +540,12 @@ func _build_hud() -> void:
 	_thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	_thumb.visible = false
 	_layer.add_child(_thumb)
+	add_to_group("viestin_este")
+
+
+## Ruutuviesti ("Kuusikosta nousee savua...") väistää pikkukuvaa (main.gd _msg_reunoista, V-751).
+func viestin_este() -> Rect2:
+	return _thumb.get_global_rect() if _thumb != null and _thumb.is_visible_in_tree() else Rect2()
 
 
 func _hud_label(size: int, preset: Control.LayoutPreset, offsets: Rect2) -> Label:
