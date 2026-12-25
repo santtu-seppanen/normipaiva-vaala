@@ -341,7 +341,7 @@ func _foam_material() -> ShaderMaterial:
 varying vec3 wp;
 varying vec3 wn;
 void vertex() { wp = VERTEX; wn = NORMAL; }
-vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 lin(vec3 c) { return OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2)); }  // OpenGL (selain) ottaa värin sRGB:nä
 void fragment() {
 	vec3 an = abs(wn);
 	vec2 q = an.z > 0.7 ? wp.xy : (an.x > 0.7 ? wp.zy : wp.xz);
