@@ -564,5 +564,5 @@ func _draw_root() -> void:
 		MG.sign(c, Rect2(360, 110, 560, 64), _msg, Color(0.97, 0.93, 0.8), INK, 32, Color(0.9, 0.75, 0.35))
 	if _phase == "over":
 		var won: bool = _score[0] > _score[1]
-		MG.sign(c, Rect2(340, 100, 600, 220), ("VOITIT!" if won else "KONE VOITTI") + "\n%d - %d\n[Väli] Jatka" % [_score[0], _score[1]],
+		MG.sign(c, Rect2(340, 110, 600, 170), ("VOITIT!" if won else "PAIKALLINEN VOITTI") + "\n%d - %d" % [_score[0], _score[1]],
 			Color(0.12, 0.3, 0.45), Color(1, 0.93, 0.6), 52, Color(0.9, 0.75, 0.35))
