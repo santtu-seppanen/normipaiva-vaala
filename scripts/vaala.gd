@@ -5572,8 +5572,9 @@ func _hotel_signs(obb: Dictionary, base: float, top: float, door: Vector2, out: 
 		B.mesh(self, B.cyl(0.08, 0.08, ala - ridge + 0.61, 8), Vector3(pq.x, (ala + ridge - 0.6) / 2.0, pq.y), Color(0.2, 0.2, 0.22))
 	var small := B.sign_plate(self, "HOTELLI SIITARI\nVASTAANOTTO", Color(0.12, 0.1, 0.08), Color(0.98, 0.95, 0.85), 0.35, 48,
 		Color(0.55, 0.05, 0.06), "funkis", {"laji": Kyltit.EMALI, "otsikko": true})
-	# Lipan etureunan päällä: seinällä lippa (2,55 m, 1,1 m ulos) peitti ylärivin.
-	small.position = Vector3(door.x, maxf(h(door.x, door.y) + 0.1, base + 0.2) + 2.6 + float(small.get_meta("height")) / 2.0, door.y) + Vector3(out.x, 0, out.y) * 1.05
+	# Lipan etureunan päällä: seinällä lippa (2,55 m, 1,1 m ulos) peitti ylärivin. Pienennetty, ettei yläkerran ikkuna jää taakse.
+	Kyltit.skaalaa(small, 0.78)
+	small.position = Vector3(door.x, maxf(h(door.x, door.y) + 0.1, base + 0.2) + 2.6 + float(small.get_meta("height")) * small.scale.y / 2.0, door.y) + Vector3(out.x, 0, out.y) * 1.05
 	small.rotation.y = atan2(out.x, out.y)
 
 
@@ -8534,7 +8535,7 @@ func _sovita_kyltit() -> void:
 				n.position += Vector3(sivu.x, 0, sivu.y) * q.x + Vector3(0, q.y, 0)
 			else:  # näyteikkuna: kokonaan yhden ruudun eteen, ei puoliksi seinälle tai kahden ikkunan väliin
 				var nayte: Array[Rect2] = []
-				Kyltit.esteet(n, _shop_frames, Rect2(-1.45, -1.2, 2.9, 2.4), nayte)
+				Kyltit.esteet(n, _shop_frames, Rect2(-1.34, -1.2, 2.68, 2.4), nayte)  # lasi, ei karmin päälle
 				for q: Rect2 in nayte:
 					if q.intersects(oma):
 						n.position += Vector3(sivu.x, 0, sivu.y) * clampf(0.0, minf(q.position.x + w / 2.0, q.get_center().x), maxf(q.end.x - w / 2.0, q.get_center().x))

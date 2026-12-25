@@ -6,11 +6,11 @@ extends Node3D
 ## tolpat ja rimat samasta mitasta (ei kallistusta).
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 
 const HALF := Vector2(8.0, 6.0)
-const TILT := -25.0
 
 signal exited
 signal acted(kind: String)
@@ -186,13 +186,12 @@ func _build() -> void:
 	var bg := Color(0.2, 0.14, 0.09)
 	var fg := Color(0.98, 0.92, 0.75)
 	var edge := Color(0.7, 0.55, 0.35)
-	var t1 := B.sign_plate(self, "KARHUKÄTKÖ", bg, fg, 0.34, 72, edge)
-	t1.position = Vector3(0, 3.0, -3.1)
-	t1.rotation_degrees.x = TILT
-	B.sign_pole(self, Vector3(3.6, 0, 4.3), 1.3)
-	var info := B.sign_plate(self, "KUHMO\nKarhut kuvattavissa\nhämärässä, sanotaan", bg, fg, 0.34, 62, edge)
+	var t1 := B.sign_plate(self, "KARHUKÄTKÖ", bg, fg, 0.34, 72, edge, "funkis", {"laji": Kyltit.PUU, "yksi": true})
+	t1.position = Vector3(0, 2.6, -1.77)  # katon etureunassa (reuna y 2,43, z -1,81)
+	var info := B.sign_plate(self, "KUHMO\nKarhut kuvattavissa\nhämärässä", bg, fg, 0.34, 62, edge, "funkis", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
 	info.position = Vector3(3.6, 1.5, 4.2)
 	info.rotation_degrees.x = -35.0
+	Kyltit.jaloille(info)
 	# Opas (katsoo +Z:aan).
 	_guide = Looks.make(self, {"shirt": Color(0.3, 0.38, 0.25), "pants": Color(0.25, 0.22, 0.18),
 		"shoes": Color(0.12, 0.1, 0.08), "shoe": "kavelykenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.4, 0.3, 0.2), "height": 1.78})
