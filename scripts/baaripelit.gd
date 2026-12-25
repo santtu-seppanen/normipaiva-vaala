@@ -1,6 +1,7 @@
 extends RefCounted
 ## Kajaanin baarien kalusteet: jukeboksi (singlelevyautomaatti 80-luvulta: valokehys, nimilaput,
-## levypino lasin takana ja kaiuttimet) ja pajatso (pajatso_kone.gd: RAY:n markan kone, jolla myös pelataan).
+## levypino lasin takana ja kaiuttimet), pajatso (pajatso_kone.gd: RAY:n markan kone) ja hedelmäpeli (potti_kone.gd: RAY:n Potti),
+## joilla myös pelataan.
 ## Esikuvat Wikimedia Commons (docs/tekijanoikeudet.md); valmistajien merkkejä ei ole. Paikallinen origo on lattiassa
 ## seinän vieressä: selkä z = 0, etupuoli +Z. Verkot lasketaan kerran ja jaetaan.
 ## Käyttö: Baaripelit.jukeboksi(parent, "JUKEBOKSI"), Baaripelit.pajatso(parent, "PAJATSO"); palauttaa solmun.
@@ -11,6 +12,7 @@ const Lukko := preload("res://scripts/lukko.gd")
 const Malli := preload("res://scripts/mopo_malli.gd")
 const Muoto := preload("res://scripts/muoto.gd")
 const Pajatso := preload("res://scripts/pajatso_kone.gd")
+const Potti := preload("res://scripts/potti_kone.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 
 ## Jukeboksin valokehyksen oikea puoli alhaalta keskeltä ylös keskelle (x, y); vasen on peilikuva.
@@ -46,6 +48,21 @@ static func pajatso(parent: Node3D, nimi := "PAJATSO", opts := {}) -> Node3D:
 	kyltti.name = "Kyltti"
 	kyltti.position = Vector3(0, Pajatso.YLA + 0.33, 0.03)
 	_tormays(n, Vector3(Pajatso.LEV + 0.08, 1.9, 0.34))  # jalustan syvyys
+	return n
+
+
+## Hedelmäpeli (potti_kone.gd) törmäyksineen; koneen valaistu paneeli hohtaa eteensä. Peli (hedelmapeli_game.gd) lisätään koneen lapseksi.
+static func hedelmapeli(parent: Node3D) -> Node3D:
+	var n: Node3D = Potti.rakenna(parent).solmu
+	n.name = "Hedelmapeli"
+	_tormays(n, Vector3(0.65, Potti.YLA, 0.52))
+	var hehku := OmniLight3D.new()
+	hehku.position = Vector3(0, 1.5, 0.95)
+	hehku.omni_range = 1.9
+	hehku.light_energy = 0.35
+	hehku.light_specular = 0.0
+	hehku.light_color = Color(1.0, 0.72, 0.55)
+	n.add_child(hehku)
 	return n
 
 

@@ -1,4 +1,4 @@
-extends "res://scripts/kota_minigame.gd"
+extends "res://scripts/baarikone_game.gd"
 ## Pajatso baarin omassa koneessa (pajatso_kone.gd: Siitari ja Kajaanin baarit). Peli on koneen lapsi, joten paikka, valo ja väki
 ## tulevat baarista. Pelataan markan kolikoilla: oikea käsi ottaa kolikon vasemmalta kämmeneltä, pudottaa sen kaapin päällä olevaan
 ## rakoon, ja kolikko putoaa läpän läpi lyöntipaikalle. Etusormi näppäyttää kyljen rengasta: E pohjassa jännittää sormea, irrotus
@@ -11,17 +11,8 @@ extends "res://scripts/kota_minigame.gd"
 ## ylös ja uudestaan läpi, kunnes siimaleikkuri katkaisee siiman tai isäntä näkee. Isäntä vilkuilee vuorotellen: nykäise, kun hän ei katso.
 ## Lähellä olevat huutelevat (huutelu.gd). F tai Esc lopettaa; tulos kentissä money, pot, siima_used, caught ja caught_reason.
 
-signal comment(text: String)
-signal huuto(nimi: String, rivi: String)
-
 const Kone := preload("res://scripts/pajatso_kone.gd")
-const Kasa := preload("res://scripts/kolikkokasa_3d.gd")
-const Huutelu := preload("res://scripts/huutelu.gd")
-const MG := preload("res://scripts/mg_draw.gd")
-const Ote := preload("res://scripts/ote.gd")
-
 const PRICE := 1.0
-const VITONEN := 5.0  # vaihtokoneen kolikko
 const G := 900.0  # painovoima, px/s²
 const BW := Kone.BW
 const COIN_R := 10.0
@@ -47,7 +38,6 @@ const LEPOKOSKETUS := 30.0  # tätä hiljaisempi kosketus ei vie sivuttaisvauhti
 const ASKEL := 1.0 / 240.0
 const SIIMA_CUT := 0.3
 const NAKEE := 0.85  # isäntä huomaa nykäisyn, kun hän katsoo
-const FOV := 46.0
 
 const OTTAA := 0.26  # kolikon syöttö: kämmeneltä, raolle, putoaminen (s)
 const RAOLLE := 0.6
@@ -84,24 +74,16 @@ const HUUDOT := {
 	"rahat": [["", "Se oli siinä. Kahvi ois maksanu markan."], ["", "Rahat loppu? Tuttu tunne."]],
 }
 
-var kone: Dictionary  # Kone.rakenna
-var money := 10.0
-var coins := -1  # markan kolikot (kämmen, voittokouru ja vaihtokuppi; osa rahoista); -1 = alussa rahoista
 var maarat: Array = Kone.jaa(80)  # 18 kolikkopylvästä
 var pot: int:
 	get:
 		return maarat.reduce(func(a: int, b: int) -> int: return a + b, 0)
 	set(v):
 		maarat = Kone.jaa(v)
-var drunk := 0.0
 var siima := false  # repussa on virveli tai onki, eikä siimaa ole tänään käytetty
 var siima_used := false
 var caught := false  # isäntä heittää ulos
 var caught_reason := ""  # "siima" tai "tilt"
-var isanta := {}  # {"nimi", "solmu": Node3D}: vahtii siimaa ja kääntyy konetta kohti
-var huutelijat: Array = []  # lähellä olevat (main.gd _pajatson_huutelijat)
-var testi_alas := -1  # testi: E pohjassa (1), ylhäällä (0), -1 = oikea näppäin
-
 var _coin_state := ""  # "" (ei kolikkoa), "insert", "ready" (lyöntipaikalla), "free" (lentää tai putoaa), "yank" (siimassa ylös raosta)
 var _cp := Vector2.ZERO
 var _cv := Vector2.ZERO
@@ -147,108 +129,35 @@ var _katse := 0.0  # isännän kääntymä 0..1
 var _katse_t := 2.0
 var _isanta_y0 := 0.0
 var _isanta_p0 := Vector3.ZERO
-var _end_t := -1.0
-var _techs: Array = []
-var _pop_teksti := ""
-var _pop_t := 0.0
-var _pop_p := Vector3.ZERO
-var _pop_vari := Color.WHITE
-var _viesti := ""
-var _viesti_t := 0.0
 var _kilinat := 0.0
 var _jaannos := 0.0
-var _sparks: Array = []
-var _huutelu := Huutelu.new()
-var _hud_c: Control
 var _kolikko: MeshInstance3D  # pelissä oleva kolikko
-var _kadessa_k: MeshInstance3D  # oikean käden kolikko
 var _raossa_k: MeshInstance3D
 var _lisat: Array = []  # putoavien kolikoiden verkot
 var _kouru: Kasa
 var _kuppi: Kasa
-var _kammen: Kasa
 var _siima_m: MeshInstance3D
-var _rajaus := "kone"
-var _silma := Vector3.ZERO
-var _katsekohde := Vector3.ZERO
-var _vapaa := Vector2.ZERO  # hiirellä katsominen
-var _vapaa_t := 0.0
-var _aanet := {}
-
-
-func _init() -> void:
-	tuuli = false
-	huojunta = 0.3
-	mouse_aims = false
-	yaw_center = PI
-
-
 func _start() -> void:
-	huojunta += drunk * 0.6
-	if coins < 0:
-		coins = int(money) % int(VITONEN)  # taskun pikkuraha: loput ovat vitosia ja seteleitä
+	super()
 	if kone.has("maarat") and (kone.maarat as Array).reduce(func(a: int, b: int) -> int: return a + b, 0) == pot:
 		maarat = (kone.maarat as Array).duplicate()  # sama kone, samat pinot
 	_nosto.resize(Kone.SARAKKEITA)
 	_nosto.fill(0.0)
 	_nosto_v = _nosto.duplicate()
-	_set_crosshair(false)
-	_omat = OmaKadet.new(self)
-	_omat.siirto = Vector3(0, 0.0, -0.13)  # hartiat silmän etupuolella: käsi yltää kylkeen ja kaapin päälle
-	_silma = RAJAUS.kone[0]
-	_katsekohde = RAJAUS.kone[1]
-	eye = _silma
 	_kolikko = _uusi_kolikko(true)
-	_kadessa_k = _uusi_kolikko(true)
 	_raossa_k = _uusi_kolikko(true)
 	_kouru = _uusi_kasa(Kone.KOURU, Kone.KOURU_Y, 90)
 	_kuppi = _uusi_kasa(Rect2(Kone.KUPPI.x - 0.0125, Kone.ZE + 0.0045, 0.025, 0.026), Kone.KUPPI.y - 0.006, 12)
-	_kammen = _uusi_kasa(Rect2(-0.018, -0.03, 0.05, 0.05), 0.0125, 24)  # kämmenen pinta: --osa=hae --ote=kammen
 	_siima_m = MeshInstance3D.new()
 	_siima_m.mesh = ImmediateMesh.new()
 	_siima_m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_siima_m)
-	for k: String in ["tappi", "lauta", "pino", "kouru", "isku", "vipu", "rako"]:
-		_aanet[k] = _aani(k)
-	_task.add_theme_font_size_override("font_size", 22)
-	_task.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
-	_task.offset_top = 10
-	_task.offset_bottom = 42
-	_hud_c = Control.new()
-	_hud_c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_hud_c.draw.connect(_piirra_hud)
-	_layer.add_child(_hud_c)
-	_layer.move_child(_hud_c, 0)
-	comment.connect(func(t: String) -> void: _sano(t))
-	_huutelu.huudettu.connect(func(nimi: String, rivi: String) -> void: huuto.emit(nimi, rivi))
 	if isanta.has("solmu"):
 		_isanta_y0 = (isanta.solmu as Node3D).rotation.y
 		_isanta_p0 = (isanta.solmu as Node3D).position
-	# Baarin valot ovat katossa pelaajan takana: himmeä lisävalo laudalle ja käsille ilman varjoa.
-	var valo := OmniLight3D.new()
-	valo.position = Vector3(0.15, 1.72, 0.95)
-	valo.light_color = Color(1.0, 0.9, 0.76)
-	valo.light_energy = 0.4
-	valo.light_specular = 0.0
-	valo.omni_range = 1.8
-	add_child(valo)
+	_lisavalo(Vector3(0.15, 1.72, 0.95))
 	_nayta(0.0)
 	_huuda("alku", 0.8)
-
-
-func _uusi_kolikko(tarkka: bool) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	m.mesh = Kone.kolikko(tarkka)
-	m.visible = false
-	add_child(m)
-	return m
-
-
-func _uusi_kasa(a: Rect2, y: float, enint: int) -> Kasa:
-	var k := Kasa.new()
-	add_child(k)
-	k.aseta(a, y, Kone.kolikko(true), Kone.KOLIKKO_R, Kone.KOLIKKO_T, enint)
-	return k
 
 
 func _cleanup() -> void:
@@ -283,26 +192,7 @@ func _quit() -> void:
 	super()
 
 
-func _finish() -> void:
-	_quit()
-
-
-func _can_quit() -> bool:
-	return _end_t < 0.0
-
-
 # --- Syöte --------------------------------------------------------------------------------------------------------------
-
-func _mouse_moved(rel: Vector2) -> void:
-	_vapaa = Vector2(clampf(_vapaa.x - rel.x, -0.5, 1.5), clampf(_vapaa.y - rel.y, -0.45, 0.35))
-	_vapaa_t = 1.2
-
-
-func _painettu() -> bool:
-	if testi_alas >= 0:
-		return testi_alas == 1
-	return Input.is_action_pressed("interact") or (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
-
 
 func _varattu() -> bool:
 	return _change_t >= 0.0 or _lever_t >= 0.0 or _end_t >= 0.0
@@ -328,12 +218,6 @@ func _action() -> void:
 func _alt_action() -> void:
 	if _end_t < 0.0 and (siima or _yank_cup >= 0):
 		_siima_key()
-
-
-func _tech(id: String, text: String) -> void:
-	if not id in _techs:
-		_techs.append(id)
-		comment.emit(text)
 
 
 ## Markan kolikko kämmeneltä, kourusta tai vaihtokupista kaapin päällä olevaan rakoon.
@@ -476,7 +360,7 @@ func _nudge() -> void:
 		_ohi = true  # kone kuollut tältä lyönniltä: kolikko putoaa pylvääseen
 		_cp.y = maxf(_cp.y, BAND_Y + 60.0)
 		Sfx.palaute("virhe")
-		_pop("TILT", Vector3(0, 1.3, Kone.ZG), Color(1.0, 0.35, 0.2))
+		_pop("TILT", Vector3(0, 1.3, Kone.ZG), Color(1.0, 0.35, 0.2), 54)
 		if _tilts >= 3:
 			caught = true
 			caught_reason = "tilt"
@@ -555,10 +439,6 @@ func _isanta_viereen() -> void:
 			(isanta.solmu as Node3D).global_position = to_global(q)
 			_katse = 1.0  # kasvot pelaajaan (_isanta)
 			return
-
-
-func _isannan_nimi() -> String:
-	return str(isanta.get("nimi", "Isäntä"))
 
 
 func nakee() -> bool:
@@ -764,7 +644,7 @@ func _cup(i: int) -> void:
 		_pop("R", at, Color(1, 0.95, 0.85))
 		comment.emit("R: panos takaisin maksuvivusta (%s)." % w)
 	elif PRIZES[i] >= 12:
-		_pop("12 mk!", at, Color(1.0, 0.82, 0.2))
+		_pop("12 mk!", at, Color(1.0, 0.82, 0.2), 54)
 		Sfx.palaute("voitto")
 		comment.emit("KAKSITOISTA! Maksuvivusta (%s) kouruun." % w)
 		_huuda("iso", 1.0, true)
@@ -866,19 +746,10 @@ func _lost() -> void:
 
 # --- Ruudun askel -------------------------------------------------------------------------------------------------------
 
-func _tick(delta: float) -> void:
-	_viesti_t = maxf(0.0, _viesti_t - delta)
-	_pop_t = maxf(0.0, _pop_t - delta)
+func _peli(delta: float) -> void:
 	_hit_t = maxf(0.0, _hit_t - delta)
 	_kilinat -= delta
-	_huutelu.askel(delta)
-	MG.sparks_step(_sparks, delta)
-	if _end_t >= 0.0:
-		_end_t -= delta
-		if _end_t < 0.0:
-			_quit()
-			return
-	else:
+	if _end_t < 0.0:
 		_striker(delta)
 	_change_step(delta)
 	_lever_step(delta)
@@ -898,10 +769,6 @@ func _tick(delta: float) -> void:
 		_soi("kouru", -9.0, randf_range(1.2, 1.4))
 	if _pending_total() > 0 and _coin_state == "" and not _varattu() and _hit_t <= 0.0 and _huutelu.ika > 9.0:
 		_huuda("vipu", 0.02)
-	_nayta(delta)
-	_kadet(delta)
-	_ohje()
-	_hud_c.queue_redraw()
 
 
 ## Pinojen valahdus, raosta putoavat ja kassaan menevät kolikot.
@@ -1024,36 +891,6 @@ func _siiman_kasi() -> Vector3:
 
 # --- Kamera ---------------------------------------------------------------------------------------------------------------
 
-func _update_camera(delta: float) -> void:
-	var r := _kuvakulma()
-	var u := 1.0 - exp(-5.0 * delta)
-	_silma = _silma.lerp(r[0], u)
-	_katsekohde = _katsekohde.lerp(r[1], u)
-	eye = _silma
-	var a := _aim_to(_katsekohde)
-	_vapaa_t -= delta
-	if _vapaa_t <= 0.0:
-		_vapaa *= exp(-3.0 * delta)
-	if _end_t >= 0.0:  # pää kääntyy isäntään päin: kulma liukuu, ei katseen kohde (kohde voi kulkea silmän läpi)
-		a = _aim_to(r[1])
-		_yaw = lerp_angle(_yaw, a.x, u)
-		_pitch = lerpf(_pitch, a.y, u)
-	else:
-		_yaw = PI + wrapf(a.x - PI, -PI, PI) + _vapaa.x
-		_pitch = a.y + _vapaa.y
-	super(delta)
-	_cam.fov = FOV
-
-
-## Testille: kamera suoraan nykyiseen rajaukseen ilman liukua.
-func super_kamera() -> void:
-	var a := _aim_to(_katsekohde)
-	_yaw = PI + wrapf(a.x - PI, -PI, PI)
-	_pitch = a.y
-	super._update_camera(0.0)
-	_cam.fov = FOV
-
-
 func _kuvakulma() -> Array:
 	if _end_t >= 0.0 and isanta.has("solmu") and is_instance_valid(isanta.solmu):  # kiinni jäi: katse isäntään
 		return [RAJAUS.kone[0], global_transform.affine_inverse() * ((isanta.solmu as Node3D).global_position + Vector3(0, 1.45, 0))]
@@ -1076,14 +913,8 @@ func _kuvakulma() -> Array:
 	return RAJAUS[_rajaus]
 
 
-# --- Kädet ----------------------------------------------------------------------------------------------------------------
-# Käden asento lasketaan esineen kehyksestä (ote) maailman käteen ja liu'utetaan otteesta toiseen käden kehyksessä. Esineen kehys: +X =
-# sormien välisen paksuuden suunta (kolikon ja nupin siiven normaali), +Y ylös; kierto kiertää kättä X:n ympäri (haettu:
-# pajatso_kuvat --osa=hae).
+# --- Kädet (ks. baarikone_game.gd) ------------------------------------------------------------------------------------------
 
-const LOYSA := {"middle": [0.75, 0.6, 0.3], "ring": [0.9, 0.75, 0.35], "pinky": [0.95, 0.8, 0.4]}
-const NYRKKI := {"middle": [1.1, 0.9, 0.4], "ring": [1.25, 1.1, 0.5], "pinky": [1.25, 1.15, 0.5]}
-const SUORAT := {"middle": [0.3, 0.35, 0.15], "ring": [0.4, 0.45, 0.2], "pinky": [0.5, 0.5, 0.25]}
 ## malli: [säde, kohta esineessä, etusormen koukistus, muut sormet, kierto (1/24 kierrosta), kääntö X:n suunnassa, kallistus, kyynärpää]
 const OTTEET := {
 	"kolikko": [0.001, Vector3(0, 0.0095, 0), [0.75, 0.5, 0.15], LOYSA, 22, true, 1.2, Vector3(1.0, 0.1, 0.1)],
@@ -1093,31 +924,6 @@ const OTTEET := {
 	"kahmi": [0.011, Vector3(0, 0.012, 0), [0.7, 0.6, 0.3], SUORAT, 14, true, 0.0, Vector3(0.6, -0.8, 0.2)],
 	"sormi": [0.0024, Vector3.ZERO, [0.55, 0.5, 0.2], SUORAT, 13, true, 0.0, Vector3(0.9, -0.4, 0.2)],
 }
-var kammen_kierto := 0.8  # vasemman kämmenen sormien suunta (rad, katseesta oikealle)
-var kammen_paikka := Vector3(-0.2, -0.2, -0.42)  # katseen kehyksessä
-var kammen_kyynar := Vector3(0.1, -1.0, 0.1)
-
-var _otteet := {}
-var _ka_avain := ""
-var _ka_t := 0.0
-var _ka_kesto := 0.3
-var _ka_alku := {}
-var _kn := {}  # oikea käsi nyt: {"h": Transform3D, "rots", "kyynar", "esilla"}
-var _vasen := 0.0  # vasen käsi esillä 0..1
-
-
-func tee_ote(malli: String, kierto := NAN, kaanto := -1, kallistus := NAN, kyynar := Vector3.ZERO) -> Dictionary:
-	var o: Array = OTTEET[malli]
-	var g := Ote.pinch_fit(_omat.hahmo, "_r", o[0], {"etu": o[2], "muut": o[3], "kallistus": o[6] if is_nan(kallistus) else kallistus})
-	var rots: Dictionary = g.rots
-	if malli == "sormi":
-		rots = _peukalo_auki(rots, 0.0)
-	var k := (float(o[4]) if is_nan(kierto) else kierto) * TAU / 24.0
-	var x := Basis(Vector3.BACK, PI) if (bool(o[5]) if kaanto < 0 else kaanto == 1) else Basis()
-	return {"rots": rots, "kyynar": o[7] if kyynar == Vector3.ZERO else kyynar, "pinsetti": g.rots,
-		"kasi": Transform3D(Basis(Vector3.RIGHT, k) * x, o[1]) * Transform3D(g.obj_basis, g.center).affine_inverse()}
-
-
 ## Peukalo lepoasennosta (0) otteeseen (1): laukaisimella peukalo on kaapin puolella ilmassa ja peukalotuessa kyljessä kiinni.
 func _peukalo_auki(rots: Dictionary, w: float) -> Dictionary:
 	var out := rots.duplicate()
@@ -1126,12 +932,6 @@ func _peukalo_auki(rots: Dictionary, w: float) -> Dictionary:
 		if sk.get_bone_name(i).begins_with("thumb"):
 			out[i] = sk.get_bone_rest(i).basis.get_rotation_quaternion().slerp(rots[i], w)
 	return out
-
-
-func _ote(malli: String) -> Dictionary:
-	if not _otteet.has(malli):
-		_otteet[malli] = tee_ote(malli)
-	return _otteet[malli]
 
 
 ## Etusormen koukistus laukaisimella: k < 0 auki (jännitys), 0 renkaassa kiinni, > 0 näpäytys.
@@ -1149,6 +949,37 @@ func _sormi_rots(k: float) -> Dictionary:
 		if sk.get_bone_name(i).begins_with("index"):
 			out[i] = (o.rots[i] as Quaternion).slerp(o.auki[i] if k < 0.0 else o.lyo[i], absf(k))
 	return out
+
+
+func _otteen_sormet(malli: String, rots: Dictionary) -> Dictionary:
+	return _peukalo_auki(rots, 0.0) if malli == "sormi" else rots
+
+
+func _sormet(malli: String, o: Dictionary) -> Dictionary:
+	return o.rots if malli != "sormi" else _sormi_rots(_isku() if _ring_t > 0.0 else (-_power if _drawing else 0.0))
+
+
+func _kasi_lisa() -> Vector3:
+	return Vector3(0.02, 0, 0) * _nudge_nyt()
+
+
+## Vasen kämmen näkyy, kun kone on kokonaan kuvassa tai kolikkoa otetaan.
+func _kammen_esilla() -> bool:
+	return _end_t < 0.0 and (_rajaus == "kone" or (_coin_state == "insert" and _insert_t < OTTAA + 0.1))
+
+
+func _kourassa() -> int:
+	return coins - _tray - _cup_coins
+
+
+func _sormissa(avain: String) -> String:
+	if avain == "raolle" and _insert_t < RAOLLE or avain == "ota" and _ka_t > OTTAA * 0.8:
+		return "kolikko"
+	return "vitonen" if avain == "v0" and _change_t < VAIHTO_T[1] else ""
+
+
+func _kolikon_koko() -> float:
+	return 1.13 if _ka_avain == "v0" else 1.0
 
 
 const KANTA_YLA := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0))  # kolikko laudan tasossa: normaali +Z
@@ -1194,161 +1025,35 @@ func _rengas() -> Transform3D:
 	return Transform3D(Basis(), Kone.ISKURI + Vector3(Kone.RENGAS + Kone.RENGAS_R + 0.0024, 0, 0))
 
 
-## Vasen kämmen ylöspäin kolikot kourassa: ruudun vasemmassa alakulmassa koneen vieressä.
-func _kammen_tf() -> Transform3D:
-	var u := smoothstep(0.0, 1.0, _vasen)
-	var k := _omat.katse()
-	return Transform3D(k * Basis(Vector3.UP, -kammen_kierto), eye + k * (kammen_paikka + Vector3(-0.05, -0.24, 0.1) * (1.0 - u)))
-
-
-## Vasemman käden ote: kämmenen pinnan kehys (+Y kämmenestä ylös, -Z sormien suunta).
-func _kammenote() -> Dictionary:
-	if not _otteet.has("kammen"):
-		var g := Ote.pinch(_omat.hahmo, "_l", 0.02, {"etu": [0.32, 0.3, 0.15], "muut": {"middle": [0.36, 0.34, 0.15], "ring": [0.42, 0.36, 0.18], "pinky": [0.48, 0.4, 0.2]}})
-		var fr := Ote.hand_frame(_omat.hahmo.skeleton, "_l")
-		var n: Vector3 = fr.n
-		var f: Vector3 = fr.f
-		var s: float = g.scale
-		var tf := Transform3D(Basis(n.cross(-f) / s, n / s, -f / s), f * float(fr.len) * 0.72 + n * (0.0155 / s))
-		_otteet["kammen"] = {"rots": Ote.osittain(_omat.hahmo, g.rots, 1.0, 0.25), "kyynar": kammen_kyynar, "kasi": tf.affine_inverse()}
-	return _otteet["kammen"]
-
-
-func _kadet(delta: float) -> void:
-	var dict := {}
-	var kohde := _kaden_kohde()
-	if _kn.is_empty():
-		_kn = {"h": _piilokasi(), "rots": _ote("kolikko").rots, "kyynar": _ote("kolikko").kyynar}
-	var avain: String = kohde[0] if not kohde.is_empty() else "pois"
-	if avain != _ka_avain:
-		_ka_alku = _kn.duplicate()
-		_ka_avain = avain
-		_ka_t = 0.0
-	_ka_t += delta
-	if kohde.is_empty():
-		var u := smoothstep(0.0, 1.0, _ka_t / 0.35)
-		_kn.h = _vali(_ka_alku.h, _piilokasi(), u)
-		if u < 1.0:
-			dict["_r"] = [{"rots": _kn.rots, "kasi": Transform3D(), "kyynar": _kn.kyynar}, _kn.h]
-	else:
-		var o := _ote(kohde[1])
-		var u := smoothstep(0.0, 1.0, _ka_t / maxf(kohde[3], 0.01))
-		var rots: Dictionary = o.rots if kohde[1] != "sormi" else _sormi_rots(_isku() if _ring_t > 0.0 else (-_power if _drawing else 0.0))
-		var h: Transform3D = (kohde[2] as Transform3D) * (o.kasi as Transform3D)
-		if _nudge_nyt() > 0.0:
-			h.origin += Vector3(0.02, 0, 0) * _nudge_nyt()
-		if u >= 1.0:
-			_kn = {"h": h, "rots": rots, "kyynar": o.kyynar}
-		else:
-			var r := {}
-			for i: int in rots:
-				r[i] = (_ka_alku.rots.get(i, rots[i]) as Quaternion).slerp(rots[i], u)
-			_kn = {"h": _vali(_ka_alku.h, h, u), "rots": r, "kyynar": (_ka_alku.kyynar as Vector3).lerp(o.kyynar, u)}
-		dict["_r"] = [{"rots": _kn.rots, "kasi": Transform3D(), "kyynar": _kn.kyynar}, _kn.h]
-	# Vasen kämmen näkyy, kun kone on kokonaan kuvassa tai kolikkoa otetaan.
-	var esilla := _end_t < 0.0 and (_rajaus == "kone" or (_coin_state == "insert" and _insert_t < OTTAA + 0.1))
-	_vasen = move_toward(_vasen, 1.0 if esilla else 0.0, delta * 4.0)
-	var kour := clampi(coins - _tray - _cup_coins, 0, 20)
-	_kammen.visible = _vasen > 0.02
-	if _vasen > 0.02:
-		var tf := _kammen_tf()
-		dict["_l"] = [_kammenote(), tf]
-		_kammen.transform = tf
-		if _kammen.lepo() != kour:
-			_kammen.tayta(kour)
-	_omat.paivita(0.08, dict)
-	# Kolikko oikean käden sormissa: seuraa todellista kättä.
-	var malli := ""
-	if avain == "raolle" and _insert_t < RAOLLE or avain == "ota" and _ka_t > OTTAA * 0.8:
-		malli = "kolikko"
-	elif avain == "v0" and _change_t < VAIHTO_T[1]:
-		malli = "vitonen"
-	_kadessa_k.visible = malli != ""
-	if malli != "":
-		var e: Transform3D = _omat.kadessa("_r") * (_ote(malli).kasi as Transform3D).affine_inverse()
-		_kadessa_k.transform = Transform3D(e.basis.orthonormalized() * Basis(Vector3.BACK, -PI / 2.0), e.origin).scaled_local(Vector3.ONE * (1.13 if malli == "vitonen" else 1.0))
-
-
 func _nudge_nyt() -> float:
 	return clampf((_shake - 0.6) / 0.4, 0.0, 1.0)
 
 
-func _piilokasi() -> Transform3D:
-	var k := _omat.katse()
-	return Transform3D(k * Basis.from_euler(Vector3(-PI / 2.0, 0, 0)), eye + k * Vector3(0.3, -0.55, -0.1))
+# --- Käyttöliittymä ---------------------------------------------------------------------------------------------------------
+
+func _rajaukset() -> Dictionary:
+	return RAJAUS
 
 
-static func _vali(a: Transform3D, b: Transform3D, u: float) -> Transform3D:
-	return Transform3D(a.basis.orthonormalized().slerp(b.basis.orthonormalized(), u), a.origin.lerp(b.origin, u))
+func _huudot() -> Dictionary:
+	return HUUDOT
 
 
-# --- Huutelu ja käyttöliittymä --------------------------------------------------------------------------------------------
-
-func _sano(t: String, s := 3.2) -> void:
-	_viesti = t
-	_viesti_t = s
+func _otetaulu() -> Dictionary:
+	return OTTEET
 
 
-func _huuda(laji: String, tod := 1.0, tarkea := false, vain_isanta := false) -> void:
-	var h := huutelijat.duplicate()
-	if isanta.has("solmu") and is_instance_valid(isanta.solmu):
-		h.append({"nimi": isanta.nimi, "paikka": (isanta.solmu as Node3D).global_position + Vector3(0, 1.6, 0), "mista": ""})
-	# Isäntä sanoo vain omat repliikkinsä, muut yhteisiä ja omiaan. Puhuja valitaan tässä, jotta tyhjiä vuoroja ei tule.
-	var rivit := {}
-	for x: Dictionary in h:
-		var nimi := str(x.nimi).to_lower()
-		var on_isanta: bool = isanta.has("nimi") and x.nimi == isanta.nimi
-		if vain_isanta and not on_isanta:
-			continue
-		var omat: Array = (HUUDOT[laji] as Array).filter(func(l: Array) -> bool: return l[0] == nimi or (on_isanta and l[0] == "isäntä") or (l[0] == "" and not on_isanta))
-		if not omat.is_empty():
-			rivit[x] = omat.map(func(l: Array) -> Array: return ["", l[1]])
-	if rivit.is_empty():
-		return
-	var puhuja: Dictionary = rivit.keys().pick_random()
-	_huutelu.huutelijat = [puhuja]
-	_huutelu.rivit = {laji: rivit[puhuja]}
-	if tarkea:
-		_huutelu.ika = maxf(_huutelu.ika, 5.0)
-	_huutelu.huuda(laji, tod, tarkea)
+func _aanitaulu() -> Dictionary:
+	return AANET
 
 
-func _pop(t: String, p: Vector3, c: Color) -> void:
-	_pop_teksti = t
-	_pop_t = 1.6
-	_pop_p = p
-	_pop_vari = c
-
-
-func _kipinoi(p: Vector3, n: int) -> void:
-	MG.sparks_burst(_sparks, _ruudulla(p), Color(1.0, 0.8, 0.3), n)
-
-
-func _ruudulla(p: Vector3) -> Vector2:
-	return _cam.unproject_position(to_global(p))
-
-
-## Näppäin kerrontaan ilman ohjepalkin hakasulkeita.
-static func _nappi(k: String) -> String:
-	return Settings.cap(k).trim_prefix("[").trim_suffix("]")
-
-
-static func _eur(v: float) -> String:
-	return ("%.2f" % v).replace(".", ",").trim_suffix(",00")
-
-
-var _ohje_nyt := ""
-
-
-func _ohje() -> void:
+func _ohjeteksti() -> String:
 	var e := Settings.cap("interact")
 	var q := Settings.cap("bell")
 	var pois := "   %s lopeta" % Settings.cap("mount")
 	var tie := ("   %s siima kolikkoon" % q) if siima and not siima_used and not _tied else ""
 	var t := ""
-	if _end_t >= 0.0:
-		t = ""
-	elif _coin_state == "" and _yank_cup >= 0:
+	if _coin_state == "" and _yank_cup >= 0:
 		t = "%s nykäise siimasta   %s maksuvipu   %s uusi kolikko" % [q, Settings.cap("forward"), e] + pois
 	elif _coin_state == "":
 		t = ("%s MAKSUVIPU (%d mk)   " % [Settings.cap("forward"), _pending_total()] if _pending_total() > 0 else "") + "%s syötä kolikko   %s vaihda vitonen%s" % [e, Settings.cap("right"), tie] + pois
@@ -1358,27 +1063,19 @@ func _ohje() -> void:
 		t = "%s tönäise konetta (TILT!)" % Settings.cap("kick") + pois
 	else:
 		t = "%s seuraava kolikko" % e + pois
-	if t != _ohje_nyt:
-		_ohje_nyt = t
-		set_help(t)
-	_task.text = "Rahaa %s mk   ·   markan kolikoita %d" % [_eur(money), coins] if _end_t < 0.0 else ""
+	return t
 
 
-func _piirra_hud() -> void:
-	var ci := _hud_c
-	var s := ci.size
-	var f := ThemeDB.fallback_font
-	var vaalea := Color(1, 0.97, 0.9)
-	if _task.text != "":
-		var w := _task.get_theme_font("font").get_string_size(_task.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 36.0
-		MG.box(ci, Rect2(s.x / 2.0 - w / 2.0, 9, w, 34), Color(0.08, 0.07, 0.06, 0.78), 9)
-	var esteet: Array = [Rect2(s.x * 0.22, 120, s.x * 0.56, s.y - 230)]
+func _hud_esteet(s: Vector2) -> Array:
 	if _rajaus in ["syota", "lyo", "siima"]:  # lähikuvassa vapaaksi jää rakojen alapuoli
-		esteet = [Huutelu.este(_cam, [Vector2.ZERO, Vector2(BW, 0), Vector2(0, BAND_Y + 75.0), Vector2(BW, BAND_Y + 75.0)].map(func(q: Vector2) -> Vector3: return to_global(Kone.p(q, Kone.ZG))), 12.0, s)]
-	if _vasen > 0.4:
-		esteet.append(Huutelu.este(_cam, [to_global(_kammen_tf().origin)], 90.0, s))
-	if _rajaus == "siima":
-		esteet.append(Huutelu.este(_cam, [to_global(_siiman_kasi())], 80.0, s))
+		var e := [Huutelu.este(_cam, [Vector2.ZERO, Vector2(BW, 0), Vector2(0, BAND_Y + 75.0), Vector2(BW, BAND_Y + 75.0)].map(func(q: Vector2) -> Vector3: return to_global(Kone.p(q, Kone.ZG))), 12.0, s)]
+		if _rajaus == "siima":
+			e.append(Huutelu.este(_cam, [to_global(_siiman_kasi())], 80.0, s))
+		return e
+	return super(s)
+
+
+func _piirra_peli(ci: Control, s: Vector2, f: Font, vaalea: Color, esteet: Array) -> void:
 	if _coin_state == "ready" and _end_t < 0.0:
 		esteet.append(_piirra_voima(ci, s, f, vaalea))
 	if _pending_total() > 0 and _lever_t < 0.0 and _coin_state == "" and _hit_t < 0.6 and _end_t < 0.0:
@@ -1392,22 +1089,6 @@ func _piirra_hud() -> void:
 		esteet.append(r)
 	if (_tied or _yank_cup >= 0) and _end_t < 0.0:
 		esteet.append(_piirra_silma(ci, f))
-	MG.sparks_draw(ci, _sparks)
-	if _pop_t > 0.0:
-		var q := _ruudulla(_pop_p) + Vector2(0, -18.0 * (1.6 - _pop_t))
-		q.y = clampf(q.y, 150.0, s.y - 130.0)  # kerronnan ja ohjepalkin väliin
-		var al := clampf(_pop_t / 0.4, 0.0, 1.0)
-		var koko := 54 if _pop_teksti.begins_with("12") or _pop_teksti == "TILT" else 40
-		ci.draw_string_outline(f, q - Vector2(200, 0), _pop_teksti, HORIZONTAL_ALIGNMENT_CENTER, 400, koko, 10, Color(0.12, 0.05, 0.0, al))
-		ci.draw_string(f, q - Vector2(200, 0), _pop_teksti, HORIZONTAL_ALIGNMENT_CENTER, 400, koko, Color(_pop_vari, al))
-	if _viesti_t > 0.0:
-		var w := f.get_string_size(_viesti, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 40.0
-		var r := Rect2(s.x / 2.0 - w / 2.0, 52, w, 40)
-		MG.box(ci, r, Color(0.98, 0.94, 0.82, 0.95), 10, 4, Color(0.35, 0.25, 0.15), 2)
-		ci.draw_string(f, r.position + Vector2(0, 27), _viesti, HORIZONTAL_ALIGNMENT_CENTER, w, 19, Color(0.2, 0.14, 0.08))
-		esteet.append(r)
-	if _huutelu.nakyy():
-		_huutelu.piirra(ci, _cam, esteet, _rajaus)
 
 
 ## Sormen jännitys kaapin oikean kehyksen päällä kolikon ja sormen välissä; edelliset lyönnit merkkeinä.
@@ -1458,7 +1139,6 @@ func _piirra_silma(ci: Control, f: Font) -> Rect2:
 # --- Äänet -----------------------------------------------------------------------------------------------------------------
 # Kolikon ja koneen äänet lasketaan: metallin ominaistaajuudet vaimenevina siniaaltoina ja lyhyt isku kohinana.
 
-static var _aanivarasto := {}
 const AANET := {  # [[taajuus, voimakkuus, vaimeneminen /s], ...], kohinaisku, sen vaimeneminen, pituus (s)
 	"tappi": [[[3150.0, 0.5, 34.0], [5480.0, 0.4, 42.0], [8300.0, 0.2, 60.0]], 0.2, 500.0, 0.16],  # kolikko jousitappiin: kirkas kilahdus
 	"lauta": [[[1240.0, 0.35, 70.0], [4100.0, 0.3, 65.0], [6900.0, 0.12, 90.0]], 0.5, 320.0, 0.1],  # muoviohjaimeen: kopsahdus
@@ -1468,45 +1148,3 @@ const AANET := {  # [[taajuus, voimakkuus, vaimeneminen /s], ...], kohinaisku, s
 	"vipu": [[[128.0, 0.7, 30.0], [246.0, 0.5, 36.0], [905.0, 0.3, 45.0], [2130.0, 0.15, 50.0]], 0.6, 90.0, 0.26],  # luisti ja vivun lonksahdus
 	"rako": [[[980.0, 0.4, 32.0], [2240.0, 0.4, 30.0], [4480.0, 0.25, 40.0]], 0.45, 200.0, 0.24],  # kolikko rakoon ja kytkin
 }
-
-
-func _aani(k: String) -> AudioStreamPlayer:
-	if not _aanivarasto.has(k):
-		_aanivarasto[k] = _laske_aani(AANET[k])
-	var p := AudioStreamPlayer.new()
-	p.bus = "SFX"
-	p.stream = _aanivarasto[k]
-	p.max_polyphony = 6
-	add_child(p)
-	return p
-
-
-func _soi(k: String, db: float, korkeus := 1.0) -> void:
-	var p: AudioStreamPlayer = _aanet[k]
-	p.volume_db = db
-	p.pitch_scale = korkeus
-	p.play()
-
-
-static func _laske_aani(a: Array) -> AudioStreamWAV:
-	var rate := 32000
-	var n := int(rate * float(a[3]))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var ed := 0.0
-	for i in n:
-		var t := float(i) / rate
-		var v := 0.0
-		for m: Array in a[0]:
-			v += float(m[1]) * sin(TAU * float(m[0]) * t) * exp(-float(m[2]) * t)
-		ed = lerpf(ed, rng.randf_range(-1.0, 1.0), 0.6)
-		v += ed * float(a[1]) * exp(-float(a[2]) * t)
-		v *= minf(1.0, t * 3000.0) * clampf((n - i) / 200.0, 0.0, 1.0)
-		data.encode_s16(i * 2, int(clampf(v * 0.6, -1.0, 1.0) * 32000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.data = data
-	return w

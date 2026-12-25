@@ -54,9 +54,10 @@ Tausta:
   parilliset nostavat kädet, parittomat nyrkin. Käsi, jossa on esine tai oma IK, jätetään rauhaan. Jatkuva taputus pelin
   tahtiin: `Riemu.taputus(hahmo, auki)` ja lopuksi `taputus_pois`. Kuvaus ja rajaus: ks. Testit.
 - **`scripts/kala3d.gd`**: kahdeksan kalalajia omalla profiililla, värityksellä ja evillä (`Kala.luo(isa, laji, pituus)`).
-- **`scripts/kolikkokasa.gd`**: pyörivät kolikot, jotka kimpoavat kouruun ja kasautuvat (hedelmäpeli). 3D-kasa: `scripts/kolikkokasa_3d.gd` (pajatson kouru, kuppi ja kämmen).
+- **`scripts/kolikkokasa_3d.gd`**: kolikot putoavat kaukaloon ja kasautuvat (pajatson ja hedelmäpelin kouru, vaihtokuppi ja kämmen).
+- **`scripts/baarikone_game.gd`**: baarin koneiden pelien yhteinen runko (pajatso, hedelmäpeli): kamera koneen edessä, omat kädet ja
+  kolikot kämmenellä, huutelijat, laskettujen äänten taulu ja rahojen palautus.
 - **`shaders/maalaus.gdshader`**: taidemuseon öljymaalaukset siveltimenvetoina (maisema, abstrakti, talvi, katu).
-- **`scripts/baariseina.gd`**: Siitarin baarin seinä hedelmäpelin takana.
 - **Varjostimet** (`shaders/`): `mini_vesi`, `mini_ruoho`, `kallio`, `tuohi`, `ampiaispesa`, `jalkapallo`.
 
 ## Mitä on tehty (2026-12-23)
@@ -65,8 +66,8 @@ Tausta:
   (`uinti_game.gd`), rantajalkapallo (`rantapallo_game.gd`) ja räkäleima (`rakaleima_game.gd`). Pelien säännöt ja ohjaus
   ovat ennallaan. Rantajalkapallossa korjattiin samalla vika, jossa maali saatettiin laskea kahdesti.
 - **Tarkemmat esineet ja pinnat:** halonhakkuu ja sahaus (tuohi, vuosirenkaat), rännit (lehdet, sammal), ampiaispesä ja
-  myrkkypullo, kipinävuoron halot, lintubongauksen kiikarinäkymä, pajatso ja
-  hedelmäpeli (baarin seinä) sekä Suvivirren kirkko (aamuaurinko ikkunanauhasta, lattialaudat, paneeli, koivunoksat).
+  myrkkypullo, kipinävuoron halot, lintubongauksen kiikarinäkymä
+  sekä Suvivirren kirkko (aamuaurinko ikkunanauhasta, lattialaudat, paneeli, koivunoksat).
 - **Pieni irtoava pala osumasta:** halko, saha, rännit, ampiaiset, jahti, onki ja tikka.
 
 - **Voittohetket:** 25 peliä käyttää `riemu.gd`:tä tuloksen mukaan. Kädenvääntöön tehtiin baari katsojineen, teatteriin
@@ -335,6 +336,21 @@ Moottoritila on `horizon_moottori.gd`:ssä, ja sen näkee myös pelin ulkopuolel
 - **Ruudulla vain käyttöliittymä:** vaiheet, mokat, tehtävä, osan nimi ja rengas, kireysmittari ja näppäimet `hint_bar.gd`:llä.
 - **Huutelu:** Masa, Pertza, Make ja Jipe seisovat auton ympärillä ja neuvovat (`HUUDOT`). Jipe valaisee hallilampulla.
 
+## Hedelmäpeli (2026-12-26)
+
+Hedelmäpeli on 3D-peli Siitarin omassa koneessa ensimmäisestä persoonasta (`hedelmapeli_game.gd`, kone `potti_kone.gd`, mitat
+`potti_mitat.gd`, säännöt `hedelma_voitot.gd`). Esikuva on RAY:n Potti, joita oli kauppojen ja baarien nurkissa 1990-luvun alussa
+(ks. `tekijanoikeudet.md`).
+
+- **Rullat ovat rullia:** kolme lieriötä, joilla on 25 symbolin nauhat. Tulos luetaan siitä, mikä nauhalla näkyy, ja voittotaulu
+  paneelissa on piirretty samasta taulukosta, josta peli laskee voiton.
+- **Kone kertoo tilanteen:** voittolinjat, taulun rivi, napit ja numeronäytöt palavat koneessa. Ruudulla on vain raharivi ja näppäimet.
+- **Omat kädet:** kämmenellä on pelaajan markat, oikea käsi noukkii kolikon ja työntää sen rakoon, painaa oikeaa nappia ja
+  kahmaisee voiton kourusta. Etusormi odottaa sen napin päällä, jota viimeksi painettiin.
+- **Kamera** (`RAJAUS`): koko kone, raha, rullat, jännitys (kaksi samaa, kolmas pyörii), tuplaus, voitonmaksu ja kouru. Hartiat
+  siirtyvät kuvakulman mukaan (`HARTIAT`), jotta käsi yltää ja kyynärvarsi mahtuu rinnan editse.
+- **Säännöt ovat oletus:** panosten määrää, voittosummia, lukituksen ja tuplauksen sääntöjä ei löytynyt lähteistä (V-872).
+
 ## Pajatso (2026-12-26)
 
 Pajatso on 3D-peli baarin omassa koneessa ensimmäisestä persoonasta (`pajatso_game.gd`, kone `pajatso_kone.gd`): sama kone, joka
@@ -374,6 +390,6 @@ Satakunnan Museon RAY:n markan pajatso vuodelta 1982.
 
 ## Testit
 
-`tools/testit/minipelit_3d.tscn`, `minipelit_pihatyot.tscn`, `riemu.tscn`, `kolikkokasa.tscn` ja `kalat_kuvat.tscn`, ks.
+`tools/testit/minipelit_3d.tscn`, `minipelit_pihatyot.tscn`, `riemu.tscn` ja `kalat_kuvat.tscn`, ks.
 [kehitys.md](kehitys.md). Ympäristömuuttuja `RIEMU_KUVAT=<kansio>` ottaa missä tahansa kohtauksessa kuvan jokaisesta
 juhlinnasta (0,7 s ja 1,5 s) ja tulostaa, missä kohdassa ruutua juhlijat ovat (`RIEMU rajaus`).

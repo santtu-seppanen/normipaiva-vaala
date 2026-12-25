@@ -1,7 +1,7 @@
 extends MultiMeshInstance3D
-## Kolikot putoavat kaukaloon ja jäävät kasaan (pajatso_game.gd: voittokouru, vaihtokuppi ja pelaajan kämmen). Lepopaikka valitaan
+## Kolikot putoavat kaukaloon ja jäävät kasaan (pajatso_game.gd ja hedelmapeli_game.gd: voittokouru, vaihtokuppi ja pelaajan kämmen). Lepopaikka valitaan
 ## muutamasta ehdokkaasta matalimman mukaan, ja kolikko jää niiden kolikoiden päälle, joiden kanssa se menee limittäin: kasa leviää
-## itsestään, eivätkä kolikot mene toistensa läpi. 2D-pelien vastine on kolikkokasa.gd.
+## itsestään, eivätkä kolikot mene toistensa läpi.
 ## Käyttö: var k := Kasa.new(); parent.add_child(k); k.aseta(Rect2 (x, z), pohjan y, verkko, säde, paksuus); k.pudota(mista, viive);
 ## joka ruutu n = k.askel(delta) (montako laskeutui); k.tayta(n) asettaa heti n kolikkoa; k.lepo() = kasassa olevat.
 
