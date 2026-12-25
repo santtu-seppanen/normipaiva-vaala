@@ -1393,8 +1393,27 @@ var gen_reunat: Array = []
 ## Penis noudattaa reunoja (oletus). false: vain pussi roikkuu raosta, ja penikselle istuin jatkuu joka suuntaan, jottei
 ## raon reunalla lepäävä penis valu rakoon (klonkku: tyvi vain 1 cm raon etureunasta).
 var gen_reunat_penis := true
+## Penis kädessä pidettynä (wc_game.gd, ykkönen) tai taitettuna alas kulhoon (kakkonen): maailman suunta, johon ketju
+## osoittaa suorana tyvestä (ZERO = roikkuu vapaasti). Kärjen paikka ja suunta: gen_karki().
+var gen_pito := Vector3.ZERO
+## Istuimessa on aukko lantion alla (pönttö, huussi: wc_game.gd): sukuelimet roikkuvat aukosta eivätkä lepää istuinpinnalla.
+var gen_aukko := false
 const GEN_LAUTA := 0.035  # laudan paksuus: reunan seinä ulottuu pinnasta näin syvälle
 const GEN_REUNA_VALI := 0.004  # väli reunan seinään ja kulmaan (raossa ei ole pyyhettä, toisin kuin GEN_CLEAR)
+
+
+## Peniksen kärki maailmassa: [paikka, suunta, säde] ketjun kahdesta viimeisestä nivelestä ([] = ei sukuelimiä näkyvissä).
+func gen_karki() -> Array:
+	if _gen_chains.is_empty():
+		return []
+	var c: Dictionary = _gen_chains[0]
+	var p: PackedVector3Array = c.get("p", PackedVector3Array())
+	if p.size() < 2:
+		return []
+	var n := p.size() - 1
+	var d := (p[n] - p[n - 1]).normalized()
+	var r: float = (c.rad as PackedFloat32Array)[n] * float(c.get("sc", 1.0))
+	return [p[n] + d * r, d, r]
 
 
 ## Isku sukuelimeen (klonkku_game.gd napautus): nopeuden muutos dv (m/s, maailmassa) ketjulle i (0 penis, 1 pussi),
@@ -1427,7 +1446,7 @@ func _drape_genitals(delta: float) -> void:
 	var ip := skeleton.find_bone("pelvis")
 	var sg := skeleton.global_transform
 	var pel := skeleton.get_bone_global_pose(ip)
-	var seat_y := _gen_seat(sg, pel, ip)
+	var seat_y := -INF if gen_aukko else _gen_seat(sg, pel, ip)
 	var thighs := []
 	var ps: Dictionary = Lapimenot.parts(self) if body_mi != null else {}
 	for nm in ["thigh_l", "thigh_r"]:
@@ -1439,6 +1458,7 @@ func _drape_genitals(delta: float) -> void:
 		c.seat = seat_y
 		c.thighs = thighs
 		c.reunaton = ci == 0 and not gen_reunat_penis  # [0] penis, [1] pussi
+		c.pito = gen_pito if ci == 0 else Vector3.ZERO
 		_gen_chain(c, steps, h, sg, pel.basis.orthonormalized(), seat_y)
 
 
@@ -1574,6 +1594,12 @@ func _gen_chain(c: Dictionary, steps: int, h: float, sg: Transform3D, pel_b: Bas
 	if steps == 0:
 		c.sk = 0.0  # aika ei kulu: vain kovat rajat
 		p = _gen_rajat(c, p, root, base, fwd, seg, sc, seat_y)
+	var pito: Vector3 = c.get("pito", Vector3.ZERO)
+	if pito != Vector3.ZERO:  # kädessä pidetty (gen_pito): ketju suorana annettuun suuntaan, ei heiluntaa
+		var pd := pito.normalized()
+		for k in range(1, n + 1):
+			p[k] = root + pd * seg * k
+			pv[k] = p[k]
 	c.lp = p
 	c.lprev = pv
 	var pw := PackedVector3Array()

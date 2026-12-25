@@ -65,7 +65,7 @@ Tausta:
   (`uinti_game.gd`), rantajalkapallo (`rantapallo_game.gd`) ja räkäleima (`rakaleima_game.gd`). Pelien säännöt ja ohjaus
   ovat ennallaan. Rantajalkapallossa korjattiin samalla vika, jossa maali saatettiin laskea kahdesti.
 - **Tarkemmat esineet ja pinnat:** halonhakkuu ja sahaus (tuohi, vuosirenkaat), rännit (lehdet, sammal), ampiaispesä ja
-  myrkkypullo, kipinävuoron halot, lintubongauksen kiikarinäkymä, vessa ja huussi (koko ruudun huone tavaroineen), pajatso ja
+  myrkkypullo, kipinävuoron halot, lintubongauksen kiikarinäkymä, pajatso ja
   hedelmäpeli (baarin seinä) sekä Suvivirren kirkko (aamuaurinko ikkunanauhasta, lattialaudat, paneeli, koivunoksat).
 - **Pieni irtoava pala osumasta:** halko, saha, rännit, ampiaiset, jahti, onki ja tikka.
 
@@ -76,6 +76,116 @@ Tausta:
 - **Tarkoituksella ennallaan:** pihapingis ja torimyynti (tehty juuri uusiksi), laulupeli, löylykisa, tankotanssi ja
   kabinetin esitys, sekä Horizonin ja tynnyrisaunan korjaus, joiden palkinto näkyi jo (moottori käy ja savuttaa, kiuas
   syttyy).
+
+## Vessa ja huussi pelimaailmassa (2026-12-24)
+
+Ensimmäinen 2D-minipeli, joka muutettiin kokonaan 3D:ksi pelimaailmaan; sama malli on tarkoitus toistaa muille
+2D-peleille yksi kerrallaan.
+
+- **Paikka on kaluste, peli sen lapsi.** `wc_game.gd` lisätään pöntön (`pontto.gd`, `mokki_interior.gd wc_node`) tai
+  huussin (`huussi.gd`, `mokki.gd huussi_node`) lapseksi ja lukee kaikki mitat kalusteen metasta `wc` (aukko, reunat,
+  vedenpinta, nappi, kansi, kameran rajat, esteet). Sama koodi toimii kummassakin paikassa ja testihuoneessa.
+- **Esikuva:** pönttö on IDO:n halvin lattiamalli IDO Basic (korkeus 860, leveys 355, syvyys 650, istuinkorkeus 420 mm;
+  mitat [Netraudan](https://www.netrauta.fi/wc-istuin-ido-basic-piilo-s-lukko-2-huuhtelu-istuinkannella) tuotetiedoista,
+  vertailuna [IDO Seven D 10](https://www.k-rauta.fi/tuote/wc-istuin-ido-seven-d-10-1-t-ilman-kantta-3531001101/6416129164495)
+  ja [IDO Standard](https://www.netrauta.fi/wc-istuin-ido-standard-piilo-s-lukko-2-huuhtelu-istuinkannella)). Huussi on
+  punamullattu lautahuussi: styroksirengas, puukansi, kuivikeämpäri, lehtipino, kalenteri ja kärpäspaperi.
+- **Hahmo:** pelaajan oma look (`Looks.make`), housut ja kalsarit nilkoissa (`_rakenna_housut`: laskospino nilkoissa,
+  vyötärölenkki nilkkojen ympäri, kalsarit pingotettuna säärien väliin; yksiosainen hiihtohaalari on nilkoissa kokonaan
+  ja päälle jää aluspaita). Seistessä jalat rinnakkain jalka-IK:lla (pelin Idle on haara-asento), istuessa `Pose.sit` ja
+  4 cm aukon keskikohdan takana. Kädet: varren ote `Ote.tartu`, muut kämmenet `_kammen`illa (sormet kyynärvarren
+  jatkeena, käden akselit `Pose.palm_basis`ista, ei `palm_on`: MPFB-käden kämmenen normaali ei ole luun -X).
+- **Kamera lasketaan** (`_rajaa`, `_rajaa_loppu`): ehdokaspaikoista valitaan se, jossa kulho, pää ja jalat osuvat
+  tavoitekohtiin ruudulla (`unproject_position`), eikä seinä jää väliin. Kameran ja hahmon välissä olevat seinät ja nurkat
+  piilotetaan pelin ajaksi (meta `edessa`, `seinat`): ykkösessä ja lopun lähikuvassa oikea sivuseinä, kakkosessa vain
+  etuseinä ja ovi, jolloin huussiin katsotaan oviaukosta ja molemmat sivuseinät näkyvät (`kamera_istuen_x` pitää kameran
+  aukon kohdalla). Mökin matalien seinien yläosat näytetään (meta `nayta`).
+- **Ruudulla vain käyttöliittymä:** tila ja mittari, kerronta laatikossa, näppäimet `hint_bar.gd`:llä. Puhekupla on vain
+  huutelijalle (`huutelijat`, `_huuda`; yhteinen `huutelu.gd`, ks. alla). Huudot ovat taulukossa `HUUDOT` tilanteittain
+  (huussille omat rivit avaimella `<tilanne>_huussi`).
+- **Tehosteet maltilla:** suihku ja roiskeet, lammikot, pyörre vedossa (`shaders/pontto_vesi.gdshader`), hikipisarat
+  ponnistaessa. Ei ruudun tärinää eikä välähdyksiä.
+
+## Huutelu minipeleissä
+
+`huutelu.gd` on yhteinen 3D-minipeleille (`wc_game.gd`, `ronttonen_game.gd`): lähellä oleva ihminen huutelee ohjeita, eikä
+hänen tarvitse näkyä kuvassa (ääni kuuluu oven tai seinän takaa).
+
+- **Kuka:** kuka tahansa kuulolla oleva, ei tiettyä henkilöä. `main.gd _huutelijat(kohta, sisalla)` antaa enintään kolme:
+  Santtu, kun ei ole asioilla (sisällä tuvasta tai pihalta oven läpi), ja muut 25 m säteellä näkyvät hahmot (ryhmä
+  `hahmot`, nimi metasta `nimi` tai "Joku"). Peli saa listan muuttujaan `huutelijat` (`{nimi, paikka, mista}`).
+- **Mitä:** pelin oma taulukko `HUUDOT` tilanteittain; `Huutelu.huuda(laji, todennäköisyys, tärkeä)` valitsee rivin ja
+  puhujan, ei toista samaa riviä peräkkäin eikä puhu edellisen päälle (tärkeä rivi saa keskeyttää).
+- **Kupla:** `Huutelu.piirra(ci, cam, esteet, avain)`. Paikka lasketaan ehdokasruudukosta: se, joka peittää esteitä
+  (pelin kohde ja mittarit, `Huutelu.este` projisoi maailman pisteet ruudulle) vähiten ja on lähinnä äänen suuntaa. Jos
+  kamera liikkuu vaiheen aikana ja kupla jää kohteen päälle, paikka lasketaan uudelleen. Nokka osoittaa puhujaan; kun
+  puhuja ei ole kuvassa, nokka on lyhyt (52 px) ja lähtee siltä reunalta, jonka suunnassa ääni on, eikä kuplan tarvitse
+  olla äänen puolella ruutua (pitkä nokka kulkisi pelin kohteen yli).
+
+## Rönttöset
+
+`ronttonen_game.gd` pelataan pelimaailmassa mökin keittiön työtasolla (`mokki_interior.gd LEIVONTA`), minäkuvassa omilla
+käsillä. Mallina oikeat kuvat ja ohjeet (haettu 2026-12-24; kuvia ei ole pelissä):
+[Wikipedia: Rönttönen](https://fi.wikipedia.org/wiki/Rönttönen),
+[MTV: Koko Suomi leipoo rönttöset](https://www.mtvuutiset.fi/makuja/reseptit/resepti/koko-suomi-leipoo-ronttoset/8823468),
+[Yle](https://yle.fi/a/3-8224576) ja [Cookipedia](https://www.cookipedia.co.uk/recipes_wiki/Kainuun_rönttönen_(Kainuu_potato_pie)).
+
+- **Esikuva:** pyöreä, avoin, kämmenen kokoinen piirakka. Ruiskuori kaulitaan ohueksi (12–14 cm), täyte on perunasosetta,
+  ruisjauhoa ja survottua puolukkaa (punertava sileä sose), reunaan jää noin sentti, reuna nostetaan ja rypytetään
+  sormin, paistetaan kuumassa uunissa (250 °C) ja voidellaan voisulalla.
+- **Vaiheet** (kolme rönttöstä): kaulinta pulikalla (paksuusmittari, liian ohut repeää), kolme lusikallista täytettä
+  kulhosta ja levitys lusikan selällä, 14 nipistystä reunan ympäri, siirto pellille kämmenten välissä, pelti uuniin,
+  luukku kiinni, paisto, luukku auki ja voitelu sudilla. Laatu (pyöreys, paksuus, täytteen tasaisuus, rypyt) ratkaisee
+  loppuviestin.
+- **Paikka:** oikea keittiö. Liesi sai tätä varten uunin (`_build_stove`: pesä, kannakkeet, ritilä, alasaranoitu luukku
+  `uuni.luukku`, kromikahva), ja tason etuosa on vapaa (mukit takarivissä). Laudan, kulhon, pellin ja kasarin paikat ovat
+  pelin vakioita tason pinnasta.
+- **Kädet:** pelaajan oma look (`Looks.make`) silmän alla, pää ja reidet piilossa (kuten `laituri_game.gd`). Käsien
+  tavoitteet annetaan pelin avaruudessa ja `_sovita_kadet` hoitaa pehmennyksen, rungon kurotuksen ja IK:n (kyynärpää
+  saranan tasossa, `ik_sarana`). Pulikalla kämmenet sovitetaan pintaan paistetusta verkosta (`_sovita_pintaan`).
+- **Pinsettiote** (lusikka, suti, nipistys; `Ote.pinch_fit`): käden suunta ratkaistaan kyynärvarresta samalla kahden luun
+  kaavalla kuin IK:ssa (`_ratkaise_ote`, `_kyynarvarsi`), joten ranne ei taivu sivulle, kun käsi käy kulholla tai
+  pellillä. Työkalun varsi kääntyy sormenpäiden välissä kuin kynä (`kaanto`), eikä käsi kallistu varren mukana: kun käsi
+  kallistui, ranne ojentui 100° ja nivelrajoitin vei käden 6–12 cm ohi kohteesta.
+- **Uunin luukku:** alaote kahvan tangosta (`Ote.solve` + `Ote.kasi`), sama käden asento koko liikkeen ajan (tanko kiertyy
+  otteessa). Käsi irrottaa, kun luukku on 0,55 rad raollaan, ja luukku heilahtaa kiinni; avaus alkaa raolta. Kyynärpään
+  paikka (`KYYNAR_UUNI`) on mitattu: vara nivelrajoihin on kapea.
+- **Kamera:** silmä tason yllä, katse laudalle; vaiheittain siirtyy kulhon, pellin tai uunin puoleen ja nojaa rungon
+  kurotuksen mukana. Kuori on kaulittaessa noin 190 px leveä.
+- **Ruudulla vain käyttöliittymä:** tila (valmiit, vaiheen mittari), kerronta laatikossa, paksuusmittari, rypytyksen
+  kohdat renkaina, voitelun edistyminen ja näppäimet `hint_bar.gd`:llä. Huutelu: ks. yllä.
+- **Tehosteet maltilla:** jauhopöly kaulittaessa, höyry uunista (pehmeät läpikuultavat levyt), ei tärinää.
+
+## Savusaunan lauteet (2026-12-25)
+
+Savusaunan korjaus (`saunakorjaus_game.gd`, viisi 2D-vaihetta) muutetaan 3D:ksi vaihe kerrallaan. Ensimmäisenä lauteet:
+`lauteet_game.gd` pelataan oikeassa savusaunassa. Esikuvat ja mitat (haettu 2026-12-25; kuvia ei ole pelissä):
+[K-Rauta: saunan lauteiden rakentaminen ja mitoitus](https://www.k-rauta.fi/inspiraatio-ja-ohjeet/kylpyhuoneremontti/saunan-lauteiden-rakentaminen-ja-mitoitus),
+[Netrauta: laudelauta, kuusi, "savusauna"](https://www.netrauta.fi/laudelauta-aureskoski-aure-phl-28x145x2400mm-ok-kuusi-saunasuojattu-harjattu-savusauna)
+ja [Wikipedia: Smoke sauna](https://wikipedia.com/wiki/Smoke_sauna).
+
+- **Esikuva:** savusaunassa ei ole piippua, joten seinät, katto ja lauteet nokeentuvat mustiksi. Laudelankut kulkevat
+  lauteen pituussuuntaan, ovat 28–45 mm paksuja ja 90–160 mm leveitä, ja kuusi kestää kosteutta parhaiten. Uusi lankku
+  on vaalea ja erottuu vanhoista selvästi.
+- **Sama peli kuin laiturilla:** `lauteet_game.gd` perii `laituri_game.gd`:n. Laiturin mitat, värit, silmän paikat ja
+  sanat ovat nyt muuttujia (`jako`, `lauta`, `naula_x`, `polvi`, `kumarrus`, `perus_y`, `rauta_kulma`, `sanat`) ja
+  lautojen piirto on koukku (`_piirra_laudat`, `_uusi_lauta`), joten säännöt, kädet, magneetti ja voimakaari ovat yhteiset.
+- **Paikka:** `mokki.gd _build_lauteet` rakentaa lauteet erillisistä lankuista (ylälaude 6 lankkua kolmessa jänteessä,
+  alalaude, kannattajat, tolpat). Korjattava kohta on keskijänteen kolme etummaista lankkua (`sauna_patch`,
+  `lauteet_laudat`, `laho_lankku`): nokiset, homeläikät ja tikut, keskimmäinen katkennut. Keskijänne on siirretty
+  kiukaasta sivuun (`LAUDE_KESKI`), ettei pelaaja kumarru kiukaan päälle. Sisäseinät saivat nokivuorauksen, sisäkatto
+  ulottuu seinästä seinään (ennen rako näytti taivaan) ja ikkunassa on puitteet ja ristikko.
+- **Valo:** sisällä tuuli ei käy (`kota_minigame.gd tuuli = false`). Lämmin valo tulee myrskylyhdystä lauteilla
+  (`savusauna_tyo.gd lyhty`, liekki lepattaa) ja viileä kajo oviaukosta ja ikkunasta (`paivanvalo`). Katto on pelin ajan
+  paikallaan (`sauna_katto_esiin`).
+- **Rekvisiitta:** uusien lankkujen pino viereisellä jänteellä (pienenee, kun lankku otetaan), kahvipurkki nauloineen,
+  ja irti väännetyt lahot lankut lentävät olan yli kasaan lattialle ja jäävät sinne pelin ajaksi.
+- **Kädet:** väännössä seistään lattialla alalauteen edessä ja rauta on loivemmassa kulmassa kuin laiturilla
+  (`rauta_kulma`), jotta kahva jää hartioiden alle ja ranteet pysyvät rajoissa. Tyhjä käsi päästetään lepoon rungon
+  viereen (`_kasi_lepoon`; ennen se pakotettiin silmän alle, mikä väänsi olkapään ja ranteen yli rajojen), naulaa pitävä
+  käsi häipyy lepoon ja tulee takaisin IK-painolla, ja se tulee naulalle vasta, kun on kumarruttu naulan luo
+  (`_naulan_luona`). Muutokset koskevat myös laituria. Pysyvissä asennoissa NIVELRAJA-rivejä on 0 kummassakin pelissä.
+- **Huutelu:** Santtu seisoo terassilla oviaukossa ja neuvoo sieltä (`RIVIT`), jos hän on paikalla.
 
 ## Kädenväännön ote
 

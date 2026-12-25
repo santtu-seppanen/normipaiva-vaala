@@ -38,6 +38,9 @@ const OUTFITS := {
 	"nahkaliivi": {"name": "Nahkaliivi ja farkut"},
 }
 const PLAYER_HAIR := Color(0.82, 0.66, 0.4)
+## Pelaajan parta kohtauksiin, joissa hahmo kootaan omasta asusta (maastopuku, palvelija) eikä player():lla (V-657): sama kuin
+## mpfb_parta.gd laji ja vari antavat player-hahmolle.
+const PLAYER_PARTA := {"beard": true, "parta": "pukinparta", "parta_vari": Color(0.82 * 0.78, 0.66 * 0.78, 0.4 * 0.78)}
 const HAALARI_PINK := Color(0.95, 0.1, 0.5)
 static var outfit := "tuulipuku"
 ## Pelaajan päähine lippiksen tilalle (kodin vaatekaappi): "" = asun oma lippis, "stetson" = cowboyhattu,
@@ -377,6 +380,7 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 	look = Vanhuus.taydenna(look)  # vanhuksen tukka, silmät, hihat ja ryhti (docs/vanhat.md)
 	var c := Character.new()
 	parent.add_child(c)
+	c.add_to_group("hahmot")  # lähellä olevien haku (esim. vessapelin huutelijat, main.gd _huutelijat)
 	c.setup(look)
 	if look.get("player", false):
 		c.set_meta("player_body", true)

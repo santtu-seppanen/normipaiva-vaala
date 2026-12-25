@@ -1,14 +1,14 @@
 extends Node3D
 ## 2D-peleistä 3D-lavastuksiksi muutetut minipelit (minilavastus.gd) ilman koko peliä: kuva jokaisesta vaiheesta ja tarkistus,
 ## että pelin kulku toimii (otteet osuvat, karhu osuu etsimeen, uinti etenee, maali syntyy).
-## Lisäksi 2D-pelit, joiden tausta on piirretty uudelleen (vessa ja huussi, pajatso, hedelmäpeli): kuva jokaisesta. Rahapelien voitto:
+## Lisäksi 2D-pelit, joiden tausta on piirretty uudelleen (pajatso, hedelmäpeli): kuva jokaisesta (vessa ja huussi: vessa.tscn). Rahapelien voitto:
 ## jokainen markka asettuu kourun kasaan ja rahat täsmäävät. Tiski: puhdas astia välähtää ja siirtyy kaappiin.
-## Ajo: tools/testit/aja.sh tscn tools/testit/minipelit_3d.tscn [--peli=rotko,karhu,uinti,rantapallo,rakaleima,wc,pajatso,hedelma,tiski]
+## Ajo: tools/testit/aja.sh tscn tools/testit/minipelit_3d.tscn [--peli=rotko,karhu,uinti,rantapallo,rakaleima,pajatso,hedelma,tiski]
 
 const Pelit := {
 	"rotko": preload("res://scripts/rotko_game.gd"), "karhu": preload("res://scripts/karhu_game.gd"),
 	"uinti": preload("res://scripts/uinti_game.gd"), "rantapallo": preload("res://scripts/rantapallo_game.gd"),
-	"rakaleima": preload("res://scripts/rakaleima_game.gd"), "wc": preload("res://scripts/wc_game.gd"),
+	"rakaleima": preload("res://scripts/rakaleima_game.gd"),
 	"pajatso": preload("res://scripts/pajatso_game.gd"), "hedelma": preload("res://scripts/hedelmapeli_game.gd"),
 	"tiski": preload("res://scripts/tiski_game.gd"),
 }
@@ -189,25 +189,6 @@ func _rakaleima() -> void:
 	await _kuva("rakaleima_5_kaantaa")
 	await _wait(1.0)
 	await _kuva("rakaleima_6_oikein")
-
-
-func _wc() -> void:
-	await _wait(0.5)
-	await _kuva("wc_0_ykkonen")
-	for k: Array in [["kakkonen", true], ["ykkonen", false], ["kakkonen", false]]:
-		g.queue_free()
-		await _wait(0.1)
-		g = Pelit.wc.new()
-		g.mode = k[0]
-		g.flush = k[1]
-		add_child(g)
-		await _wait(0.6)
-		if k[0] == "kakkonen":
-			g._pushes = 3
-			g._phase = "paper"
-			g._sheets = 4
-			await _wait(0.2)
-		await _kuva("wc_%s_%s" % ["koti" if k[1] else "huussi", k[0]])
 
 
 func _pajatso() -> void:

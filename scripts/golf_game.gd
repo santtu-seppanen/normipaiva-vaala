@@ -492,7 +492,7 @@ func _ihminen(p: Dictionary) -> void:
 			_virhe = clampf(-m / 0.24, -1.0, 1.0)
 			if absf(_virhe) < PUHDAS:
 				_virhe = 0.0
-			Sfx.play("click", -14.0, 1.4)
+			Sfx.nappi("valinta", -8.0, 1.4)
 		var s := _osuma_t - (osuma_h - 0.3)
 		if s > 0.0:
 			if not viuhu and _maila != "putti":
