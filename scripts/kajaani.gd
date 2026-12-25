@@ -1520,7 +1520,8 @@ var _kannet := {}  # tien id -> [[kaarenpituus, kannen pinta], ...] laserista
 
 ## Siltojen kannet ja maaston korjaus laserista (sillat.json). Korkeusmallista sillat on poistettu, ja Sotkamontien
 ## eritasoliittymässä myös siltojen välinen penger puuttuu (malli 147 m, laser 153 m): tie kulki kuopassa radan ja
-## alemman tien siltojen välissä. Solmut korvataan laserin maalla.
+## alemman tien siltojen välissä. Solmut korvataan laserin maalla, ja kävelysiltojen välinen polku siltojen kansien
+## välisellä suoralla (tools/kartta/kajaani_sillat_polut.py, V-766).
 func _lue_sillat() -> void:
 	if not FileAccess.file_exists(SILLAT):
 		return
@@ -1705,8 +1706,15 @@ func _viereisella_kannella(q: Vector2, suunta: Vector2, oma_id: int) -> bool:
 ## Loiva nousu tieltä sillan kannelle: kansi on 0,25 m tien pinnan yläpuolella, ja mopo pysähtyi sen reunaan (V-691).
 ## sisa = kannen toiseksi viimeinen piste, paa = pää, y = kannen pinta päässä. Rampin ulkopää painuu tien pinnan alle
 ## koko leveydeltä, joten pinta jatkuu portaatta kaikilla kaistoilla myös kaltevassa maastossa.
+## Kävelysillan ramppi seuraa sillan päästä jatkuvaa polkua: suora jatke osui penkan reunan yli
+## (V-766). Kulman sisäreuna jatkuu kannen alle, ettei väliin jää rakoa.
 func _silta_ramppi(body: StaticBody3D, sisa: Vector2, paa: Vector2, y: float, half: float, car: bool) -> void:
 	var d := (paa - sisa).normalized()
+	var limitys := 0.0
+	if not car:
+		var polku := polun_jatko(paa, d)
+		limitys = half * tan(absf(d.angle_to(polku)))
+		d = polku
 	var ulos := paa + d * (7.0 if car else 4.0)
 	var sivu := Vector2(-d.y, d.x)
 	var alin := INF
@@ -1718,7 +1726,8 @@ func _silta_ramppi(body: StaticBody3D, sisa: Vector2, paa: Vector2, y: float, ha
 	_bridges.append([a3, b3, half])
 	var dir := b3 - a3
 	var xf := Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP), (a3 + b3) / 2.0)
-	var ln := dir.length() + 0.06
+	xf = xf.translated_local(Vector3(0, 0, limitys / 2.0))  # paikallinen +Z = kannelle päin
+	var ln := dir.length() + 0.06 + limitys
 	var alus := MeshInstance3D.new()
 	alus.mesh = B.boxm(Vector3(half * 2.0 + 0.1, 0.5, ln))
 	alus.material_override = B.mat(Color(0.6, 0.6, 0.58))
@@ -1734,6 +1743,27 @@ func _silta_ramppi(body: StaticBody3D, sisa: Vector2, paa: Vector2, y: float, ha
 	(cs.shape as BoxShape3D).size = Vector3(half * 2.0, 0.5, ln)
 	cs.transform = xf.translated_local(Vector3(0, -0.25, 0))
 	body.add_child(cs)
+
+
+## Suunta, johon tie tai polku jatkuu pisteestä p (sillan pää), kun tullaan suuntaan d: loivimmin kääntyvä tie, enintään
+## 45 astetta. Ellei jatkoa ole, d.
+func polun_jatko(p: Vector2, d: Vector2) -> Vector2:
+	var paras := d
+	var kulma := PI / 4.0
+	for r: Dictionary in data.roads:
+		if int(r.get("bridge", 0)) == 1:
+			continue
+		for i in r.pts.size():
+			if absf(float(r.pts[i][0]) - p.x) > 0.5 or absf(float(r.pts[i][1]) - p.y) > 0.5:
+				continue
+			for j: int in [i - 1, i + 1]:
+				if j < 0 or j >= r.pts.size():
+					continue
+				var q := Vector2(r.pts[j][0], r.pts[j][1]) - p
+				if q.length() > 0.5 and absf(d.angle_to(q)) < kulma:
+					kulma = absf(d.angle_to(q))
+					paras = q.normalized()
+	return paras
 
 
 ## Pilari ei saa osua rataan eikä ajotiehen (kannen alla kulkeviin): vähintään 4 m raiteesta ja tien reunasta.

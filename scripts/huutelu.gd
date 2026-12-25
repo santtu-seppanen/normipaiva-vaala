@@ -16,6 +16,7 @@ const MG := preload("res://scripts/mg_draw.gd")
 signal huudettu(nimi: String, teksti: String)
 
 const NOKKA := 64.0  # kuplan nokan pituus ruudun reunaan (px)
+const NOKKA_PISIN := 240.0  # tätä kauempana olevaan puhujaan osoittaa lyhyt nokka (px): pitkä viiru kulkisi pelin yli
 const NOKKA_ULOS := 52.0  # nokan pituus, kun puhuja ei ole kuvassa (px)
 const LEVEYS := 300.0  # repliikin suurin leveys (px)
 const TAUKO := 2.5  # edellisen kuplan jälkeen ennen seuraavaa (s)
@@ -127,6 +128,8 @@ func piirra(ci: Control, cam: Camera3D, esteet: Array, avain := "", karki_fn := 
 	if _r_avain != avain or _r.size != koko:
 		_r_avain = avain
 		_r = _kuplan_paikka(s, koko, k, esteet)
+	elif not _ulkona and _r.grow(NOKKA * 0.4).has_point(k):  # puhuja tai kamera liikkui, ja kasvot jäivät kuplan alle
+		_r = _kuplan_paikka(s, koko, k, esteet)
 	elif not esteet.is_empty():
 		# Kamera liikkui vaiheen aikana ja kupla jäi kohteen päälle: uusi paikka, jos se peittää selvästi vähemmän.
 		var peitto := _peitto(_r, esteet)
@@ -146,6 +149,9 @@ func piirra(ci: Control, cam: Camera3D, esteet: Array, avain := "", karki_fn := 
 		else:
 			kanta = Vector2(_r.end.x if d.x > 0.0 else _r.position.x, clampf(k.y, _r.position.y + 34.0, maxf(_r.position.y + 34.0, _r.end.y - 34.0)))
 		k = kanta + n.rotated(clampf(n.angle_to(k - kanta), -0.7, 0.7)) * NOKKA_ULOS
+	elif k.distance_to(k.clamp(_r.position, _r.end)) > NOKKA_PISIN:
+		var lahin := k.clamp(_r.position, _r.end)
+		k = lahin + (k - lahin).normalized() * NOKKA_ULOS * 1.6
 	MG.bubble(ci, _r, k, "", 19)
 	ci.draw_string(f, _r.position + Vector2(18, 21), kuka, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.5, 0.34, 0.16))
 	ci.draw_multiline_string(f, _r.position + Vector2(18, 26 + f.get_ascent(19)), teksti, HORIZONTAL_ALIGNMENT_LEFT, tw + 2.0, 19, 3,

@@ -392,7 +392,7 @@ func hello(who: String) -> String:
 	if voitot.has(p.id):
 		return "Kas, %s mestari! %s hioo sankkoaan vieläkin. Uusinta käy, mutta kunnia on jo jaettu." % [_gen(p.nimi), o.nimi]
 	return "Tervetuloa Pappa-Tunturi-turnajaisiin! Sankko päähän, pömpelipeitsi käteen ja roskiksen kansi kilveksi. Vastassa %s. " % o.nimi + \
-		"Paras kolmesta ajosta, sankkoon osuma on kolme pistettä ja kilpeen yksi. Kamppeet saa lainaan."
+		"Kaksi voitettua ajoa ratkaisee, sankkoon osuma on kolme pistettä ja kilpeen yksi. Kamppeet saa lainaan."
 
 
 static func _gen(nimi: String) -> String:

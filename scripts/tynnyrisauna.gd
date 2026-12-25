@@ -53,7 +53,7 @@ const LOYLY_JUTTU := [
 const KALLE_ROSVO := "No niin. Rosvon takana on se pullo. Lähetäänkö? Santtu ei huomaa mitään, ja huomenna on uus päivä."
 const ROSVO_LAHDE := "Lähetään Rosvolle (Santun luottamus laskee)"
 const ROSVO_EI := "Ei tänään. Mää jään Santun kanssa."
-const ROSVO_VIESTI := "Ilta venyi Kallen kanssa Ranta-Rosvon takana pullon äärellä. Santtu katsoi perään eikä sanonut mitään: mopon avaimet jäivät hänen taskuunsa."
+const ROSVO_VIESTI := "Reissu venyi Kallen kanssa Ranta-Rosvon takana pullon äärellä. Santtu katsoi perään eikä sanonut mitään: mopon avaimet jäivät hänen taskuunsa."
 const SANTTU_VALMIS := "Tässä. Mopon avaimet. Nyt sää oot valmis. Pijä se ehjänä, ja bensat maksat ite."
 const SANTTU_LUVUT_KESKEN := "Hyvät löylyt. Mutta kaikki hommat ei oo vielä tehty. Katotaan sitte avaimia."
 ## Varastus (#166): avaimet kuistin naulasta yöllä. Santtu muistaa näytöksessä 2 (tervehdys kerran päivässä, kolme kertaa).
