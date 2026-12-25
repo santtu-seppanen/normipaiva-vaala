@@ -166,6 +166,7 @@ const FILES := {
 	"korppi": [["korppi_0.ogg", "korppi_1.ogg", "korppi_2.ogg"], false],
 	"kaki": [["kaki.ogg"], false],  # viisi kukuntaa
 	"sorsa": [["sorsa.ogg"], false],
+	"suihku": [["suihku.wav"], true],  # lennokin suihkumoottori (lennokki_game.gd), laskettu
 	"rajahdys": [["rajahdys_0.wav", "rajahdys_1.wav", "rajahdys_2.wav"], false],  # kone maahan (lennokki_game.gd), laskettu
 	"rajahdys_ilma": [["rajahdys_ilma_0.wav", "rajahdys_ilma_1.wav", "rajahdys_ilma_2.wav"], false],  # ammus ilmassa
 	"haulikko": [["haulikko.ogg"], false],  # laukaus

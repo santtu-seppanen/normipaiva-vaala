@@ -16,6 +16,7 @@ extends Node3D
 ## legendaarisia hetkiä. main.gd kuuntelee signaalit ja vaihtaa pelaajan koneen rattiin ja pois.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Tila := preload("res://scripts/kaisua_tila.gd")
@@ -294,15 +295,16 @@ func _build_yard_rest() -> void:
 	var sign_root := Node3D.new()
 	add_child(sign_root)
 	_place(sign_root, site.sign[0], site.sign[1])
-	for sx in [-0.7, 0.7]:
-		B.mesh(sign_root, B.boxm(Vector3(0.1, 1.9, 0.1)), Vector3(sx, 0.95, 0), Color(0.4, 0.3, 0.2))
-	var plate := B.sign_plate(sign_root, site.sign_text, Color(0.16, 0.3, 0.18), Color(0.96, 0.94, 0.86), 0.36, 72, Color(0.9, 0.86, 0.75))
+	var plate := B.sign_plate(sign_root, site.sign_text, Color(0.16, 0.3, 0.18), Color(0.96, 0.94, 0.86), 0.36, 72, Color(0.9, 0.86, 0.75), "funkis", {"laji": Kyltit.PUU})
 	plate.position = Vector3(0, 1.55, 0)
-	var sub := B.sign_plate(sign_root, site.sign_sub, Color(0.95, 0.94, 0.9), Color(0.1, 0.1, 0.1), 0.16, 34, Color(0.3, 0.3, 0.3))
-	sub.position = Vector3(0, 1.12, 0)
+	var lev: float = plate.get_meta("width")
+	var sub := B.sign_plate(sign_root, site.sign_sub, Color(0.95, 0.94, 0.9), Color(0.1, 0.1, 0.1), 0.16, 34, Color(0.3, 0.3, 0.3), "virallinen", {"lev": lev})
+	sub.position = Vector3(0, 1.55 - (float(plate.get_meta("height")) + float(sub.get_meta("height"))) / 2.0 - 0.015, 0)
+	for sx: float in [-1.0, 1.0]:  # tolpat laudan päissä, eivät tekstin edessä: teksti näkyy tien kumpaankin suuntaan
+		B.mesh(sign_root, B.boxm(Vector3(0.1, 1.95, 0.1)), Vector3(sx * (lev / 2.0 + 0.04), 0.975, 0), Color(0.4, 0.3, 0.2))
 	# Postilaatikko tolpassa kyltin vieressä.
-	B.mesh(sign_root, B.boxm(Vector3(0.08, 1.15, 0.08)), Vector3(1.4, 0.57, 0.1), Color(0.4, 0.3, 0.2))
-	B.mesh(sign_root, B.boxm(Vector3(0.3, 0.26, 0.45)), Vector3(1.4, 1.25, 0.1), Color(0.85, 0.72, 0.15))
+	B.mesh(sign_root, B.boxm(Vector3(0.08, 1.15, 0.08)), Vector3(1.55, 0.57, 0.1), Color(0.4, 0.3, 0.2))
+	B.mesh(sign_root, B.boxm(Vector3(0.3, 0.26, 0.45)), Vector3(1.55, 1.25, 0.1), Color(0.85, 0.72, 0.15))
 
 
 ## Päärakennus OSM-pohjan (mokki.gd KAISUA_HOUSE) mukaan: pisin sivu pituudeksi, pihan puoli -Z:ksi, harja
@@ -1824,8 +1826,9 @@ func _build_naapuri() -> void:
 	add_child(post)
 	_place(post, (site.naapuri.drop as Vector3) + Vector3(-2.2, 0, -2.0), PI * 0.6)
 	B.mesh(post, B.boxm(Vector3(0.1, 1.5, 0.1)), Vector3(0, 0.75, 0), Color(0.4, 0.3, 0.2))
-	var plate := B.sign_plate(post, "PAALIT TÄHÄN", Color(0.88, 0.84, 0.74), Color(0.25, 0.12, 0.08), 0.2, 36, Color(0.45, 0.35, 0.25))
-	plate.position = Vector3(0, 1.3, 0.06)
+	var plate := B.sign_plate(post, "PAALIT TÄHÄN", Color(0.88, 0.84, 0.74), Color(0.25, 0.12, 0.08), 0.2, 36, Color(0.45, 0.35, 0.25), "tussi", {"laji": Kyltit.PUU, "kuluma": 0.8, "yksi": true})
+	plate.position = Vector3(0, 1.3, 0)
+	Kyltit.tolppaan(plate, 0.05)
 	var t2 := Time.get_ticks_usec()
 	var old := Koneet.paali(self)
 	_place(old, (site.naapuri.drop as Vector3) + Vector3(1.8, 0, 2.2), 0.4)
