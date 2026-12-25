@@ -39,7 +39,7 @@ static func rakenna(parent: Node3D, color: Color, text := "RAAHEN KULJETUS") -> 
 	V._plate(parent, Vector3(0, 0.98, VAUNU.y + 0.05), true, "PER-412")
 	V._merge_parts(parent, first, "rekka/vaunu/" + color.to_html())
 	for sx in [-1.0, 1.0]:  # kylkien kyltit (tekstit eivät yhdisty verkkoon)
-		var sp := B.sign_plate(parent, text, color, Color.WHITE, 1.3, 120, Color.WHITE, "Helvetica Neue")
+		var sp := B.sign_plate(parent, text, color, Color.WHITE, 1.3, 120, Color.WHITE, "lihava", {"ruuvit": 0.0, "reuna_sis": 0.05})
 		sp.position = Vector3(sx * 1.292, 2.75, 0.7)
 		sp.rotation.y = sx * PI / 2.0
 	var wheels: Array[Node3D] = []

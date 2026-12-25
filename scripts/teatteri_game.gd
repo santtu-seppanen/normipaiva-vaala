@@ -20,6 +20,7 @@ extends Node3D
 signal finished(score: float, quit: bool, info: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -876,7 +877,8 @@ func _build_stage() -> void:
 			_curtain(Vector3(sx * 5.6, 0, z), 0.9, 5.6, Color(0.06, 0.06, 0.07), 5)
 	B.mesh(self, B.boxm(Vector3(20.0, 6.0, 0.3)), Vector3(0, 8.0, 1.0), Color(0.07, 0.07, 0.08))
 	B.mesh(self, B.boxm(Vector3(11.4, 0.18, 0.6)), Vector3(0, 5.05, 1.0), Color(0.7, 0.55, 0.25))
-	var plate := B.sign_plate(self, "KAJAANIN KAUPUNGINTEATTERI", Color(0.36, 0.22, 0.12), Color(0.95, 0.85, 0.55), 0.3, 60, Color(0.7, 0.55, 0.25))
+	var plate := B.sign_plate(self, "KAJAANIN KAUPUNGINTEATTERI", Color(0.36, 0.22, 0.12), Color(0.95, 0.85, 0.55), 0.3,
+			60, Color(0.7, 0.55, 0.25), "antiikva", {"laji": Kyltit.PUU})
 	plate.position = Vector3(0, 5.5, 1.2)
 	# Esirippu (köysi 4): punainen sametti poimuina.
 	var cur := Node3D.new()
@@ -1037,7 +1039,8 @@ func _build_wings() -> void:
 		add_child(grip)
 		B.mesh(grip, B.cyl(0.04, 0.04, 0.12, 8), Vector3.ZERO, [Color(0.9, 0.85, 0.2), Color(0.2, 0.7, 0.3), Color(0.9, 0.9, 0.95), Color(0.85, 0.15, 0.15)][i])
 		_ropes.append(grip)
-		var pl := B.sign_plate(self, ROPE_NAMES[i], Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16, 30, Color(0.2, 0.15, 0.1))
+		var pl := B.sign_plate(self, ROPE_NAMES[i], Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16,
+				30, Color(0.2, 0.15, 0.1), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 		pl.position = Vector3(x + 0.06, 0.72, RAIL_Z + 0.12)
 	B.mesh(self, B.boxm(Vector3(2.8, 7.0, 0.1)), Vector3(7.9, 3.5, RAIL_Z - 0.3), dark)
 	# Inspisientin pulpetti: kalteva kansi, käsikirjoitus ja sininen lamppu.
@@ -1056,7 +1059,8 @@ func _build_wings() -> void:
 	for dx: float in [-0.88, 0.88]:
 		for dz: float in [-0.35, 0.35]:
 			B.mesh(self, B.boxm(Vector3(0.05, TABLE_H - 0.05, 0.05)), TABLE + Vector3(dx, (TABLE_H - 0.05) / 2.0, dz), Color(0.3, 0.22, 0.15))
-	var lab := B.sign_plate(self, "REKVISIITTA", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16, 30, Color(0.2, 0.15, 0.1))
+	var lab := B.sign_plate(self, "REKVISIITTA", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16,
+			30, Color(0.2, 0.15, 0.1), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 	lab.position = TABLE + Vector3(0, TABLE_H - 0.12, 0.42)
 	for i in PROPS.size():
 		var p: String = PROPS[i]
@@ -1074,7 +1078,8 @@ func _build_wings() -> void:
 	B.mesh(_sheet, B.cyl(0.025, 0.025, 0.4, 6), Vector3(0.05, -2.25, 0), Color(0.2, 0.15, 0.1), Vector3(90, 0, 0))
 	for dz: float in [-0.45, 0.45]:
 		B.mesh(_sheet, B.cyl(0.006, 0.006, 1.6, 4), Vector3(0, 0.7, dz), Color(0.3, 0.3, 0.32))
-	var ul := B.sign_plate(self, "UKKOSPELTI", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16, 30, Color(0.2, 0.15, 0.1))
+	var ul := B.sign_plate(self, "UKKOSPELTI", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16,
+			30, Color(0.2, 0.15, 0.1), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 	ul.position = SHEET + Vector3(0.1, 2.5, -0.75)
 	ul.rotation.y = PI / 2.0
 

@@ -12,6 +12,7 @@ extends CanvasLayer
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Kirjastoauto := preload("res://scripts/kirjastoauto.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
@@ -193,10 +194,10 @@ func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, m: Material) -> Mesh
 
 ## Kyltti (B.sign_plate) skaalattuna haluttuun korkeuteen: levyn koko tulee fontista (1 px = 5 mm), joten pieni
 ## sisäkyltti tehdään isona ja pienennetään. Meta "leveys" = lopullinen leveys (m).
-func _kyltti(text: String, bg: Color, fg: Color, korkeus: float, reuna: Color) -> Node3D:
-	var pl := B.sign_plate(_stage, text, bg, fg, 0.3, 44, reuna)
+func _kyltti(text: String, bg: Color, fg: Color, korkeus: float, reuna: Color, fontti := "virallinen", opts := {}) -> Node3D:
+	var pl := B.sign_plate(_stage, text, bg, fg, 0.3, 44, reuna, fontti, opts)
 	var k: float = korkeus / float(pl.get_meta("height"))
-	pl.scale = Vector3.ONE * k
+	Kyltit.skaalaa(pl, k)
 	pl.set_meta("leveys", float(pl.get_meta("width")) * k)
 	return pl
 
@@ -251,7 +252,7 @@ func _build_stage() -> void:
 	# Hyllyopasteet levyn etureunassa: rivin alku, alahyllyllä kaksi osastoa.
 	var opaste := [[0, 0, HYLLYT[0]], [1, 0, HYLLYT[1]], [2, 0, HYLLYT[2]], [3, 0, HYLLYT[3]], [3, 8, HYLLYT[4]]]
 	for o: Array in opaste:
-		var pl := _kyltti(String(o[2]), Color(0.96, 0.95, 0.88), Color(0.12, 0.2, 0.4), 0.044, Color(0.3, 0.3, 0.32))
+		var pl := _kyltti(String(o[2]), Color(0.96, 0.95, 0.88), Color(0.12, 0.2, 0.4), 0.044, Color(0.3, 0.3, 0.32), "virallinen", {"ruuvit": 0.0})
 		var pw: float = pl.get_meta("leveys")
 		pl.position = Vector3(X0 + int(o[1]) * BOOK_W + pw / 2.0 + 0.01, ROW_Y[int(o[0])] - 0.025, 0.045)
 	# Kirjat.
@@ -272,8 +273,11 @@ func _build_stage() -> void:
 		_pull.append(pulls)
 	# Hyllyn oikea pää: auton takaseinä ja julistetaulu.
 	_box(_stage, Vector3(0.05, 2.3, 2.6), Vector3(2.2, 1.1, 0.9), wall)
-	var jul := _kyltti("SATUTUNTI\nNeittävän koululla\nti klo 10", Color(0.97, 0.93, 0.6), Color(0.2, 0.2, 0.25), 0.2, Color(0.2, 0.2, 0.25))
-	jul.position = Vector3(1.39, 1.45, -0.22)
+	var jul := _kyltti("SATUTUNTI\nNeittävän koululla\nti klo 10", Color(0.97, 0.93, 0.6), Color(0.2, 0.2, 0.25), 0.16, Color(0.2, 0.2, 0.25), "cooper",
+		{"laji": 6, "ruuvit": 0.0, "otsikko": true})
+	# Hyllyn pääty (etureuna z 0,04) peittää seinää kameran suunnasta: vasen reuna 2 cm näkölinjan oikealle puolelle.
+	var nakyy := CAM_POS.x + (sx1 + 0.03 - CAM_POS.x) * (CAM_POS.z + 0.22) / (CAM_POS.z - 0.04)
+	jul.position = Vector3(nakyy + 0.02 + float(jul.get_meta("leveys")) / 2.0, 1.45, -0.22)
 	# Lainaustiski vasemmalla: runko, kansi, etulevyn kyltti, korttilaatikko, leimasintyyny ja eräpäiväleimasin.
 	_box(_stage, Vector3(0.9, 0.76, 0.5), Vector3(-0.8, 0.38, 0.18), wood_d)
 	_box(_stage, Vector3(0.96, 0.04, 0.56), Vector3(-0.8, 0.78, 0.18), wood)
