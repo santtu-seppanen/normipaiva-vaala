@@ -961,9 +961,9 @@ func _build_wings() -> void:
 	_ropes = Lava.koysirivi(_lava, _lahi, ROPE_X, RAIL_Z, [Color(0.9, 0.85, 0.2), Color(0.2, 0.7, 0.3), Color(0.9, 0.9, 0.95), Color(0.85, 0.15, 0.15)])
 	for i in 4:
 		var x: float = ROPE_X[i]
-		var pl := B.sign_plate(self, ROPE_NAMES[i], Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16,
-				30, Color(0.2, 0.15, 0.1), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
-		pl.position = Vector3(x + 0.06, 0.72, RAIL_Z + 0.12)
+		var pl := B.sign_plate(self, ROPE_NAMES[i], Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.09,
+				15, Color(0.2, 0.15, 0.1), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})  # mahtuu köysien väliin
+		pl.position = Vector3(x + 0.06, 0.6, RAIL_Z + 0.12)  # riippuvan käden alapuolella (0,82 m)
 	_kello = Lava.inspisientti(_lava, _lahi, DIRECTOR + Vector3(0.55, 0, -0.1))
 	# Rekvisiittapöytä: valkoinen paperi ja ääriviivat esineiden paikoista (kuten oikeissa teattereissa).
 	var paikat := []
@@ -976,9 +976,10 @@ func _build_wings() -> void:
 		_prop_home[p] = home
 		paikat.append(home)
 	Lava.rekvisiittapoyta(_lava, _lahi, TABLE, TABLE_H, paikat)
-	var lab := B.sign_plate(self, "REKVISIITTA", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16,
-			30, Color(0.2, 0.15, 0.1), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
-	lab.position = TABLE + Vector3(0, TABLE_H - 0.12, 0.42)
+	var lab := B.sign_plate(self, "REKVISIITTA", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.13,
+			24, Color(0.2, 0.15, 0.1), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
+	# Pystyssä pöydän takareunalla, irti pöydän päädystä: etureunassa ja päädyssä kulkijan käsi osui siihen.
+	lab.position = TABLE + Vector3(-0.1, TABLE_H + 0.14, -0.37)
 	# Ukkospelti: iso ohut peltilevy roikkuu ketjuista, alareunassa kahva.
 	_sheet = _solmu("Ukkospelti")
 	_sheet.position = SHEET + Vector3(0, 3.0, 0)

@@ -176,6 +176,12 @@ func run() -> void:
 	print("OA piha: seinä (%.1f, %.1f), ulos (%.2f, %.2f), pituus %.1f m" % [m2.x, m2.y, n2.x, n2.y, s.pituus])
 	_ok(n2.y < -0.5, "piha talon pohjoispuolella (ulos %.2f, %.2f)" % [n2.x, n2.y])
 	_ok(k.play_rect().has_point(m2 + n2 * OmaAuto.PIHA_SYVYYS), "piha pelialueella")
+	var puita := 0
+	var metsa: Node3D = k.get_node("KajaaninPuut")
+	for i in metsa.data_a.size() / 4:
+		if metsa.data_a[i * 4 + 3] > 0.0 and Geometry2D.is_point_in_polygon(Vector2(metsa.data_a[i * 4], metsa.data_a[i * 4 + 2]), oa._k.poly):
+			puita += 1
+	_ok(puita == 0, "pihan asfaltilla ei kasva puita (%d)" % puita)
 	_ok(oa._k.autot.size() == OmaAuto.AUTOT.size() and oa._k.laput.size() == OmaAuto.AUTOT.size(), "viisi autoa ja hintalappua")
 	for id: String in oa._k.autot:
 		var b: StaticBody3D = oa._k.autot[id]

@@ -435,10 +435,11 @@ func _harjoitus_loppu(r: Dictionary) -> void:
 	if r.luovutti:
 		return
 	game._advance_clock(15.0)
-	var uusi := int(r.pisin) > pisin
-	pisin = maxi(pisin, int(r.pisin))
+	var pituus := roundi(r.pisin)  # samoin pyöristettynä kuin pelin ruudussa (golf_game.gd)
+	var uusi := pituus > pisin
+	pisin = maxi(pisin, pituus)
 	game._save_game()
-	game._show_message("Pisin %d m%s. Joni: \"%s\"" % [int(r.pisin), ", uusi ennätys" if uusi and pisin > 0 else "",
+	game._show_message("Pisin %d m%s. Joni: \"%s\"" % [pituus, ", uusi ennätys" if uusi and pisin > 0 else "",
 		"Mistä sää tuon opit?" if r.pisin > 115.0 else "Hyvä alku. Mulla meni siihen viis vuotta." if r.pisin > 80.0 else "Pallo liikku. Se on tärkeintä."], 4.0)
 
 
@@ -513,8 +514,17 @@ func options(who: String, o: Array) -> void:
 				o.append(game._opt("golf_purkit", "Onko sulla kolme tyhjää kahvipurkkia?", true, "", true))
 
 
+## Puhujan nimi on jo ikkunan otsikossa: 'Joni: "..."' ilman nimeä, ja yhden sitaatin rivi myös ilman lainausmerkkejä.
+static func riisu(teksti: String) -> String:
+	for nimi: String in ["Joni", "Esa", "Isäntä", "Santtu"]:
+		if teksti.begins_with(nimi + ": \""):
+			var t := teksti.substr(nimi.length() + 2)
+			return t.substr(1, t.length() - 2) if t.count("\"") == 2 and t.ends_with("\"") else t
+	return teksti
+
+
 func _vastaa(teksti: String, info := "") -> void:
-	game._talk_box.reply(teksti, game._talk_options(), info)
+	game._talk_box.reply(riisu(teksti), game._talk_options(), info)
 
 
 func choose(id: String) -> bool:
