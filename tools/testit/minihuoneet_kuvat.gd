@@ -2,10 +2,12 @@ extends Node3D
 ## Minipelien omat huoneet (scripts/*_game.gd) kuvina ilman muuta maailmaa: pelin oma kamera ja lisäkuvat huoneen osista
 ## (docs/sisatilat.md). Ajo: tools/testit/aja.sh tscn tools/testit/minihuoneet_kuvat.tscn [--vain=salibandy,kajaus]
 ## Kuvat <huone>_peli.png (pelin kamera) ja <huone>_<n>.png (HUONEET-taulun kamerat ilman pelin mittareita). Rivi HUONE: rakennuksen
-## kesto, solmut, meshit ja valot.
+## kesto, solmut, meshit ja valot. --lapi ajaa lisäksi jokaiselle huoneen hahmolle läpimenotarkistuksen (Asento.solids: hahmo vastaan
+## kalusteet, lattia ja muut hahmot aloitusasennossa); rivi LAPIMENOT kertoo määrän ja jokainen läpimeno on rivillä "LÄPI ... -> ...".
 
 const B := preload("res://scripts/build.gd")
 const Ruutu := preload("res://tools/testit/ruutu.gd")
+const Asento := preload("res://tools/testit/asento.gd")
 ## Huone -> [skripti, kamerat [mistä, mihin]].
 const HUONEET := {
 	"salibandy": ["salibandy_game", [[Vector3(0, 3.2, 12.0), Vector3(0, 1.8, -6.0)], [Vector3(-1.5, 1.8, -3.2), Vector3(-2.5, 1.2, -8.5)],
@@ -29,6 +31,7 @@ const HUONEET := {
 }
 
 var _out := "user://minihuoneet"
+var _lapi := false
 
 
 func _ready() -> void:
@@ -36,6 +39,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--vain="):
 			vain = a.substr(7).split(",")
+		elif a == "--lapi":
+			_lapi = true
 		elif not a.begins_with("--"):
 			_out = a
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -89,6 +94,16 @@ func _aja(vain: PackedStringArray) -> void:
 			await get_tree().process_frame
 		await Ruutu.kuva(self, "%s/%s_peli.png" % [_out, id])
 		print("kuva ", id, "_peli")
+		if _lapi:
+			var hahmot := []
+			Asento._chars(g, hahmot)
+			var lapi := 0
+			var tarkistettu := 0
+			for c: Node3D in hahmot:
+				if c.is_visible_in_tree():
+					lapi += Asento.solids(c, self, 2.0)
+					tarkistettu += 1
+			print("LAPIMENOT %s: %d läpimenoa, hahmoja %d" % [id, lapi, tarkistettu])
 		var kamerat: Array = HUONEET[id][1]
 		if g is Node3D and not kamerat.is_empty():
 			g.process_mode = Node.PROCESS_MODE_DISABLED
