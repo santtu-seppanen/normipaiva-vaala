@@ -2372,6 +2372,7 @@ jännitys, lukitus, voitto, tuplaus, voitonmaksu, kahmaisu), `viat` käy rajatap
 säännöt, tuplaus, lopetus kesken) ja `tilasto` laskee palautuksen pelin omilla nauhoilla. `otteet` mittaa jokaisen otteen koko
 hengitysliikkeen ajalta: olkapää liikkuu n. 3 cm ja `lapimenot.gd` työntää rintaan osuvaa kyynärvartta, joten yhden hetken mittaus
 ei riitä. `hae`, `poiminta`, `koura` ja `maksu` etsivät käsille asennon. Kädet toistensa läpi: `kasi_mitat.gd` (myös pajatso).
+Osat `tilasto`, `otteet`, `hae` ja `poiminta` eivät ota kuvia, joten `aja.sh` tulostaa niistä `VIKA`, vaikka `testin_löydöt=0`.
 `scene siitaripelit`: pajatso ja hedelmäpeli Siitarissa (vuoron kysyminen, voitto, tuplaus, kouru, rahojen täsmääminen).
 `tscn tools/potti_taide.tscn`: piirtää koneen paneelin ja rullien symbolit (`assets/potti/`) voittotaulusta `hedelma_voitot.gd`.
 `tscn tools/testit/vessa.tscn [-- --osa=mallit,pontto,huussi,asut]`: vessa ja huussi (`wc_game.gd`) ilman koko peliä.
