@@ -12118,9 +12118,22 @@ func _lennokit_vaalassa_tick() -> void:
 		_lennokit_vaalassa = LennokitVaalassa.new()
 		_lennokit_vaalassa.maara = n
 		_lennokit_vaalassa.viesti.connect(func(t: String) -> void: _queue_message(t, 4.5, 20.0))
-		_lennokit_vaalassa.osuma.connect(func() -> void: tilat.add("stressi", -0.06))
+		_lennokit_vaalassa.valmiina = bool(st.get("tipahti", false))
+		_lennokit_vaalassa.tipahti.connect(func() -> void: kaisua_tila.lennokki["tipahti"] = true)
 		mopo_trip.vaala.add_child(_lennokit_vaalassa)
 	_lennokit_vaalassa.kohde = player
+
+
+## Lehtisen lukeminen Vaalan pihalla (_vaala_logicin lopussa, kun muuta vihjettä ei ole).
+func _lehtinen_logic() -> void:
+	if _lennokit_vaalassa == null or _hint.text != "" or _talk_box.is_open():
+		return
+	var v: String = _lennokit_vaalassa.vihje(player.global_position)
+	if v == "":
+		return
+	_hint.text = v
+	if Input.is_action_just_pressed("interact") and _lennokit_vaalassa.lue(player.global_position):
+		tilat.first("lehtinen", 0.2)
 
 
 var _lennokki_game: Node3D
@@ -12158,7 +12171,7 @@ func _lennokki_peli(k: Node3D) -> void:
 			_show_message("Lennokkeja alhaalla %d / %d. Isäntä maksoi %s mk ja lähti sammuttamaan peltoa." % [res.pudotetut, res.yht, _eur(palkka)], 4.5)
 		elif not res.quit:
 			_advance_clock(20.0)
-			_show_message("Lennokit pääsivät läpi ja lensivät Vaalan keskustaan kiusaamaan. Huomenna uudestaan.", 4.5)
+			_show_message("Lennokit pääsivät läpi ja lensivät kohti Vaalan keskustaa. Huomenna uudestaan.", 4.5)
 		_save_game())
 
 
@@ -14590,6 +14603,7 @@ func _vaala_logic() -> void:
 	_poliisi_logic()
 	_lava_yard_logic()
 	_rikos_tick(Input.is_action_just_pressed("interact"))
+	_lehtinen_logic()
 
 
 ## Neittävän kartta ennen ensimmäistä Vaalan-matkaa (Vaalan kartta on vielä rakentamatta): ovien vihjeet, mopolta nousu,

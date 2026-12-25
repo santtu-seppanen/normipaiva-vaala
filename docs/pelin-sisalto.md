@@ -438,21 +438,26 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   mutta menettelyn yksityiskohtia ei ole tarkistettu lähteestä.
 - **Utajärven rakkareiden lennokit** (`kaisua_lennokit.gd`, `lennokki_game.gd`, `lennokkitykki_malli.gd`, `lennokki_malli.gd`,
   `rajahdys.gd`): päivisin (klo 9–21, poudalla) kaksi kerhon kauko-ohjattavaa lennokkia lentää suoraa linjaa pihan yli
-  70–85 m:n korkeudella. Kun isäntä on esitellyt työt, häneltä voi kysyä "Mikä tuolla taivaalla pörrää?". Hän on kaivanut ladon
+  130–150 m:n korkeudella suihkumoottori suhisten. Kun isäntä on esitellyt työt, häneltä voi kysyä "Mikä tuolla taivaalla suhisee?". Hän on kaivanut ladon
   alta isävainaan kaksiputkisen **tykin** ja rakentanut sille alustan romuista (kuorma-auton vanne, traktorin istuin, maitotonkka,
   lypsykoneen kompressori, mopon tanko ja polkupyörän vanne tähtäimenä). Tykki ilmestyy Kotipellon lounaislaitaan, ja torjunta
-  alkaa siitä (E) tai isännän valinnasta kerran päivässä. Koneita tulee aina **kaksi** (54–78 m, linjat vaihtuvat päivittäin), ja
-  **vähintään toinen pitää saada alas**. Ammuksia on 14 (125 m/s, lataus 0,75 s), ja niissä on lähisytytin: ammus räjähtää
+  alkaa siitä (E) tai isännän valinnasta kerran päivässä. Koneita tulee aina **kaksi** (100–130 m, linjat vaihtuvat päivittäin), ja
+  **vähintään toinen pitää saada alas**. Ammuksia on 14 (150 m/s, lataus 0,75 s), ja niissä on lähisytytin: ammus räjähtää
   lähimmässä kohdassa lennokkia. Alle 6 m tuhoaa koneen, alle 12 m vaurioittaa (savuvana, toinen vaurio pudottaa). Ohi menneestä
   isäntä huutaa neuvon, ja nuolet reunassa näyttävät kuvan ulkopuolella lentävät. Osumasta siipi irtoaa, moottori palaa, kone
   kiertyy syöksyyn ja räjähtää Kotipeltoon (kraatteri, palava hylky, vierivä moottori); viimeistä konetta kamera seuraa maahan.
   Kaksi rakkaria seisoo tien takana ohjaimineen ja valittaa. Palkkio 14 mk koneelta ja 12 mk lisää molemmista (rehellinen),
   kello +20 min. Yksikin pudotus kuittaa päiväkirjan vapaaehtoisen rivin (luku 2, `m_lennokki`). Ensimmäisen torjunnan jälkeen yksi
   lennokki riippuu konevajan päädyssä, ja seuraavana päivänä isäntä kertoo rakkareiden laskusta.
-  **Läpi päässeet lentävät Vaalan keskustaan** (`lennokit_vaalassa.gd`): saman päivän klo 21 asti ne lentävät K-Marketin ja torin
-  yli 31 m:n korkeudella ja pudottavat jokaisella ylilennolla jauhopussin, pelaajan lähelle, kun hän on keskustassa (osuma lisää
-  stressiä). Mummot huutelevat, ja jos molemmat pääsivät läpi, isäntä moittii seuraavana päivänä.
-  **Keksittyä:** kerho, tykki ja tapahtumat; lennokin muoto on käyttäjän kuvasta.
+  **Läpi päässeet tipahtavat Vaalaan** (`lennokit_vaalassa.gd`): kun pelaaja tulee samana päivänä (klo 21 asti) keskustaan, kone
+  lentää K-Marketin yli, moottori sammuu, ja kone luisuu parkkipaikan ajokaistalle. Keula ponnahtaa auki ja siitä lennähtää 80
+  lehtistä, jotka jäävät pihaan päivän loppuun; lehtisen voi lukea (E).
+  Penkin mummot lukevat lehtisen, suuttuvat ("Niska takasin?! Ei ikinä!"), rypistävät sen ja heittävät pois (`mummot.gd lue_lappu`). Jos molemmat pääsivät läpi, isäntä moittii seuraavana päivänä.
+  **Lehtinen** (`lehtinen.gd`): "Vaalalaiset! Vuonna 1954 veitte meiltä Niskan kylän ... Niska takasin!" Asia on oikea: Niskan kylä
+  liitettiin Utajärvestä Säräisniemeen (nyk. Vaala) vuoden 1954 alusta Utajärven vastustuksesta huolimatta. Utajärvi menetti 2 754
+  asukasta (33 %) ja voimaloiden verotuloja (Jussi Kärnä, *Kainuun kuopus, Oulun ottopoika*, Oulun yliopisto 2023, s. 9–10,
+  https://oulurepo.oulu.fi/handle/10024/42204; Jylhämä ja Nuojua: kirjastovirma.fi "Oulujoen voimalaitosrakentaminen").
+  **Keksittyä:** kerho, tykki, lehtinen vaatimuksineen ja tapahtumat; lennokin muoto on käyttäjän kuvasta.
 - **Keisarin kyyti Keisarintiellä** (#111 idea 1, `keisarin_kyyti_game.gd`, `vaala.gd _build_keisarintie`, `main.gd
   _start_keisarin_kyyti`): Neittäväntien ja Keisarintien risteyksessä (heti rajan B länsipuolella, noin 0,5 km mökiltä)
   vanhan kärrytien urat lähtevät länteen, ja niiden varressa on muistotaulu ("Kerrotaan, että keisari Aleksanteri I
