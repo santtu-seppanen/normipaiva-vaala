@@ -256,7 +256,7 @@ func _build_stage() -> void:
 	var tk := _kyltti("LAINAUS · PALAUTUS", Color(0.12, 0.33, 0.62), Color(0.97, 0.97, 0.95), 0.09, Color(0.97, 0.97, 0.95))
 	tk.position = Vector3(-0.8, 0.6, 0.435)
 	_stamp = Node3D.new()
-	_stamp.position = Vector3(-0.66, 0.8, 0.02)
+	_stamp.position = Vector3(-0.9, 0.8, 0.03)  # palautettujen kirjojen pinon (x -0,69..-0,5) vieressä, ei sen sisällä
 	_stage.add_child(_stamp)
 	Osat.leimasin(_stamp)
 	# Laina-aikakyltti tiskin takana olevan yläkaapin ovessa.

@@ -375,7 +375,7 @@ static func _tiski(p: Node3D, x: float) -> void:
 		e.laatikko(Vector3(0.2, kork, 0.0022), Vector3(kx, 0.808 + kork / 2.0, -0.006 + k * 0.0047), [Color(0.35, 0.55, 0.75), Color(0.85, 0.5, 0.3), Color(0.5, 0.7, 0.45), Color(0.85, 0.75, 0.35)][k / 6] if vali
 			else Color(0.95, 0.94, 0.88), Vector3(-7, 0, 0))
 	# Leimasintyyny peltirasiassa ja kynäkuppi. Palautuspaikka (peli) jää tyhjäksi.
-	var ty := Vector3(x + 0.28, 0.8, 0.02)
+	var ty := Vector3(x + 0.01, 0.8, 0.03)
 	e.laatikko(Vector3(0.125, 0.014, 0.085), ty + Vector3(0, 0.007, 0), Color(0.24, 0.27, 0.34))
 	e.laatikko(Vector3(0.105, 0.009, 0.065), ty + Vector3(0, 0.0155, 0), Color(0.2, 0.1, 0.34))
 	e.laatikko(Vector3(0.125, 0.085, 0.006), ty + Vector3(0, 0.05, -0.052), Color(0.24, 0.27, 0.34), Vector3(-12, 0, 0))
