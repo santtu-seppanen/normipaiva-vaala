@@ -185,6 +185,10 @@ func set_paid(i: int, job: String) -> void:
 	paid[id][job] = true
 
 
+func unset_paid(i: int, job: String) -> void:
+	(paid.get(defs[i].id, {}) as Dictionary).erase(job)
+
+
 ## Pellon kierros alkaa alusta (niitto tai äestys): maksut ja kirjanpito nollaan.
 func new_cycle(i: int) -> void:
 	paid.erase(defs[i].id)

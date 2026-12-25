@@ -139,6 +139,7 @@ func run() -> void:
 	await _l9()
 	await _l10()
 	await _l11()
+	_l12()
 
 	main.quests = q0
 	k.rain_force = -1.0
@@ -431,3 +432,61 @@ func _l11() -> void:
 	_ok(hp._idx == 4 and hp.on and hp._player.get_playback_position() > 25.0,
 		"L11 soiva kasetti jatkuu kohdasta %.0f s" % hp._player.get_playback_position())
 	hp.toggle()
+
+
+## L12: paalit latoon kuittautuu samana päivänä, yön yli jääneistä paaleista (nurmi alkaa kasvaa aamulla ja uusi kierros
+## alkaa) ja silloin, kun osa myytiin Raijalle (V-692).
+func _l12() -> void:
+	var k := _k()
+	var t = k.tila
+	var pe = null
+	for p in k.pellot:
+		if p.kind() == "heina" and p.index != t.pimea_field:
+			pe = p
+			break
+	var kuitit: Array = []
+	var kuuntele := func(id: String) -> void: kuitit.append(id)
+	k.progress.connect(kuuntele)
+	for tapaus: String in ["samana päivänä", "yön yli", "yön yli, yksi Raijalle", "Raijan tilaus kesken"]:
+		kuitit.clear()
+		t.bales.clear()
+		t.new_cycle(pe.index)
+		var f: Dictionary = t.cells_of(pe.index)
+		var cells: PackedByteArray = f.cells
+		for i in cells.size():
+			if cells[i] != t.NONE:
+				cells[i] = t.H_SANKI
+		f.cells = cells
+		pe.recount()
+		for j: String in ["niitto", "karhous", "paalaus"]:
+			t.set_paid(pe.index, j)
+		t.book(pe.index)["baled"] = 3
+		for i in 3:
+			t.bales.append({"pos": Vector3.ZERO, "yaw": 0.0, "field": pe.index, "lato": false, "kind": "sailo"})
+		t.bales[0].lato = true
+		k._check_jobs()
+		_ok(t.is_paid(pe.index, "paalaus") and not t.book(pe.index).has("vanhat"), "L12 %s: kierros on kesken, paaleja ulkona 2" % tapaus)
+		var ennen := kuitit.has("latoon")
+		if tapaus.begins_with("yön yli"):
+			t.last_day = 10
+			t.advance_to(11)
+			pe.recount()
+			k._check_jobs()  # uusi kierros
+			k._check_jobs()
+			ennen = ennen or kuitit.has("latoon") or t.is_paid(pe.index, "paalaus") == true
+		if tapaus.contains("Raijalle"):
+			t.bales[1].sold = true
+		if tapaus.contains("tilaus"):
+			t.bales[0].lato = false  # ladosta kuormaajan piikkiin Raijaa varten (_bale_from_lato)
+			t.bales[0].tilaus = true
+		for i in [1, 2]:
+			if not t.bales[i].get("sold", false):
+				t.bales[i].lato = true
+				k._check_jobs()
+		k._check_jobs()
+		_ok(not ennen and kuitit.count("latoon") == 1, "L12 %s: latoon kuittautuu kerran (%s)" % [tapaus, kuitit])
+		k._check_jobs()
+		var kuitattu: bool = t.is_paid(pe.index, "latoon")
+		_ok(kuitit.count("latoon") == 1 and kuitattu != tapaus.begins_with("yön yli"),
+			"L12 %s: ei toista kuittausta, uuden kierroksen lato-työ auki (kuitteja %d, lato kuitattu %s)" % [tapaus, kuitit.count("latoon"), kuitattu])
+	k.progress.disconnect(kuuntele)
