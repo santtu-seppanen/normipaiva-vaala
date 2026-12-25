@@ -248,7 +248,7 @@ func _build_stage() -> void:
 		_bx(_stage, Vector3(0.1, 2.3, 0.1), pp + Vector3(0, 1.15, 0), WOOD_NEW.darkened(0.3))
 	var plate := B.sign_plate(_stage, "TERVAKANAVA  ·  ÄMMÄKOSKEN SULKU", Color(0.36, 0.22, 0.12), Color(0.96, 0.92, 0.82), 0.3,
 			44, Color(0.96, 0.92, 0.82), "funkis", {"laji": Kyltit.PUU})
-	plate.scale = Vector3.ONE * (0.55 / float(plate.get_meta("height")))
+	Kyltit.skaalaa(plate, 0.55 / float(plate.get_meta("height")))
 	plate.position = Vector3(-9.4, 1.95, 8.86)
 	plate.rotation.y = PI
 	for bx: float in [-6.0, 0.0, 6.0]:

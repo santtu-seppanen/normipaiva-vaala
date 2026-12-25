@@ -349,8 +349,8 @@ const FACADE_SIGNS := {
 	],
 	# Pääkirjasto, jonka salissa toimi Kino Kalevala 1986–1998.
 	121529266: [
-		{"text": "KAJAANIN KAUPUNGINKIRJASTO", "tyyppi": "irto", "fontti": "funkis", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.15, 0.15, 0.18), "y": 2.8, "maasta": true, "koko": 0.6, "font": 100},
-		{"text": "KINO KALEVALA", "tyyppi": "valo", "fontti": "funkis", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "x": 6.5, "y": 2.8, "maasta": true, "koko": 0.5, "font": 100,
+		{"text": "KAJAANIN KAUPUNGINKIRJASTO", "tyyppi": "irto", "fontti": "funkis", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.15, 0.15, 0.18), "y": 2.52, "maasta": true, "koko": 0.4, "font": 74},  # oven ja ylärivin ikkunalaudan väliin (2,3–2,75 m)
+		{"text": "KINO KALEVALA", "tyyppi": "valo", "fontti": "funkis", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "x": 6.5, "y": 2.52, "maasta": true, "koko": 0.4, "font": 74,
 			"spot": "kino", "spot_text": "[E] Kino Kalevala: elokuvakerhon ilta (18–23)"},
 	],
 	# Kajaanin jäähalli (1989, Kuntokatu 13): kyltti oven yllä ja E-paikka (jäänhoitaja Hokin erätauolla, #109, jaahalli_game.gd).
@@ -3001,6 +3001,7 @@ func _sign_on(door: Array, base: float, top: float, spec: Array) -> void:
 	plate.position = Vector3(m.x, minf(base + 3.6, top - 0.6), m.y) + Vector3(out.x, 0, out.y) * 0.12
 	plate.rotation.y = atan2(out.x, out.y)
 	_lift_over_awnings(plate, out, top)
+	_vaista_ikkunat(plate, top)
 
 
 ## Seinäkyltti markiisin yläpuolelle: markiisi nousee seinällä noin 0,27 m keskikohtaansa ylemmäs ja kallistuu kadulle,
@@ -3023,6 +3024,19 @@ func _lift_over_awnings(plate: Node3D, out: Vector2, top: float) -> void:
 				need = maxf(need, (xf * Vector3(0, 0.02, -0.675)).y + 0.1 + hh / 2.0)
 	if need > p.y:
 		plate.position.y = minf(need, maxf(top - hh / 2.0 - 0.05, p.y))
+
+
+## Julkisivun kyltti pystysuunnassa irti ikkunoista, vesipelleistä ja ovilipasta (enintään 0,9 m kuvan mukaisesta paikasta): ikkunalauta
+## kulki tekstin läpi (Kino Kalevala). Ei siirrä, jos vapaata kohtaa ei ole.
+func _vaista_ikkunat(plate: Node3D, top: float) -> void:
+	var e: Array[Rect2] = []
+	Kyltit.esteet(plate, _win_frames, Rect2(-0.6, -0.72, 1.2, 1.38), e)
+	Kyltit.esteet(plate, _shop_frames, Rect2(-1.55, -1.3, 3.1, 2.6), e)
+	Kyltit.esteet(plate, _doors, Rect2(-0.9, -0.3, 1.8, 3.05), e)
+	var y0 := plate.position.y
+	var ok := Kyltit.vaista(plate, e, Rect2(-50.0, -10.0, 100.0, 10.0 + top - 0.05 - y0), Vector2(0.0, 0.9))
+	if B.diag() and (not ok or absf(plate.position.y - y0) > 0.01):
+		print("KYLTTI seinällä %s: %s, siirto %.2f" % [str(plate.get_meta("kyltti")).replace("\n", " / "), "ok" if ok else "EI VAPAATA KOHTAA", plate.position.y - y0])
 
 
 ## Seinä, jonka edessä on katu nimeltä street (pisin sellainen): [keskipiste, ulos, pituus], tyhjä jos ei löydy.
@@ -3235,6 +3249,8 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 			plate3.rotation.y = yaw
 			if not spec.get("katos", false):
 				_lift_over_awnings(plate3, out, top)
+				if not spec.has("ulos"):
+					_vaista_ikkunat(plate3, top)
 			if spec.get("katos", false):
 				# Sisäänkäyntikatos kyltin alla (kaupungintalo 2011 ja 2021: punainen katos, kirjaimet sen otsassa).
 				var wk: float = float(plate3.get_meta("width")) + 1.2
@@ -8035,8 +8051,10 @@ func _build_statues() -> void:
 			var a := TAU * k / 6.0
 			B.mesh(b, B.boxm(Vector3(0.05, 0.02, 5.0)), Vector3(cos(a) * 2.5, 0.07, sin(a) * 2.5), Color(0.5, 0.48, 0.46), Vector3(0, -rad_to_deg(a) + 90, 0))
 		_bmesh(b, B.cyl(0.55, 1.4, 2.2, 20), Vector3(0, 1.1, 0), BRONZE_DARK)
-		var lbl := _engrave(b, "U.K. KEKKONEN 1900–1986", Vector3(0, 0.55, 1.22), 1.6, Color(0.92, 0.85, 0.6))
-		lbl.rotation.x = -0.35
+		# Laatta kartion kyljessä: suora 1,6 m:n teksti kulki kaarevan pinnan ohi molemmista päistä.
+		B.mesh(b, B.boxm(Vector3(0.95, 0.36, 0.14)), Vector3(0, 0.55, 1.16), BRONZE_DARK, Vector3(rad_to_deg(-0.37), 0, 0))
+		var lbl := _engrave(b, "U.K. KEKKONEN\n1900–1986", Vector3(0, 0.55, 1.16) + Vector3(0, sin(0.37), cos(0.37)) * (0.07 + Kyltit.RAKO), 0.85, Color(0.92, 0.85, 0.6))
+		lbl.rotation.x = -0.37
 		var prev := Vector3(0, 2.2, 0)
 		for k in range(1, 25):
 			var t := k / 24.0
@@ -8123,8 +8141,8 @@ func _build_statues() -> void:
 		var top := 0.55 + 2.45
 		for sx: float in [-1.0, 1.0]:
 			# Paasi: nelisivuinen kapeneva särmiö (CylinderMesh 4 sivua, kierretty 45°), litistetty syvyyssuunnassa.
-			var blk := B.mesh(b, B.cyl(0.8, 0.98, 2.45, 4), Vector3(sx * 0.74, 0.55 + 1.225, 0), RED_GRANITE.lightened(0.18), Vector3(0, 45, 0))
-			blk.scale = Vector3(1.0, 1.0, 0.72)
+			var blk := B.mesh(b, B.cyl(0.8, 0.98, 2.45, 4), Vector3(sx * 0.74, 0.55 + 1.225, 0), RED_GRANITE.lightened(0.18))
+			blk.basis = Basis.from_scale(Vector3(1.0, 1.0, 0.72)) * Basis(Vector3.UP, PI / 4.0)  # litistys vasta kierron jälkeen: muuten paasi vinoutuu tekstilaatan eteen
 			# Karkea yläpinta ja tummempi alareuna (sävytys).
 			B.mesh(b, B.boxm(Vector3(1.08, 0.08, 0.7)), Vector3(sx * 0.74, top - 0.02, 0), RED_GRANITE.lightened(0.28), Vector3(0, 0, sx * 3.0))
 			B.mesh(b, B.boxm(Vector3(1.36, 0.3, 0.98)), Vector3(sx * 0.74, 0.7, 0), RED_GRANITE.darkened(0.05))

@@ -286,7 +286,7 @@ static func _terveyskeskus(v: Node3D) -> Array:
 		B.mesh(ent, B.boxm(Vector3(1.8, 2.2, 0.08)), Vector3(dz, 1.1, 0.05), Color(0.22, 0.2, 0.18))
 		B.mesh(ent, B.boxm(Vector3(3.2, 0.3, 2.2)), Vector3(dz, 2.6, 1.1), Color(0.18, 0.17, 0.16))
 	var pl := B.sign_plate(ent, "POLIKLINIKKA", Color(0.15, 0.3, 0.55), Color.WHITE, 0.22, 30, Color.WHITE, "virallinen", {"laji": Kyltit.EMALI})
-	pl.position = Vector3(4.5, 2.85, 2.2)
+	pl.position = Vector3(4.5, 2.92, 2.18)  # katoksen etureunan päällä
 	var post := B.mesh(ent, B.boxm(Vector3(0.4, 0.5, 0.3)), Vector3(1.5, 1.0, 1.4), Color(0.85, 0.15, 0.12))  # postilaatikko
 	B.mesh(post, B.boxm(Vector3(0.06, 1.0, 0.06)), Vector3(0, -0.6, 0), Color(0.25, 0.25, 0.25))
 	_clear(v, pts, 3.0)

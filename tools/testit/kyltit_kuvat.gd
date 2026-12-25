@@ -4,6 +4,7 @@ extends Node
 ## numeron, tekstin, koon, solmun ja sen, onko teksti irrallinen (ei kylttilevyä) tai seinän sisällä.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/kyltit_kuvat.tscn [--kartta=vaala|kajaani|neittava|mokki] [--vain=<tekstin osa>[,…]] [--isot]
 ## [--osa=1/3] [--kaikki]
+## Rekisterikilvet, automerkit ja tikkataulujen numerot jäävät pois (--kaikki ottaa nekin).
 ## Vapaasti seisovasta kaksipuolisesta kyltistä tulee kaksi kuvaa: edestä ja takaa (TAKAA), koska tolpat voivat peittää takapuolen tekstin.
 ## Samaa kylttiä (teksti ja koko) kuvataan enintään kaksi, --kaikki kuvaa kaikki. --osa=1/3 kuvaa joka kolmannen, joten osat voi ajaa
 ## rinnakkain omissa ajokansioissaan. Numero on sama osista ja rajauksista riippumatta.
@@ -19,6 +20,7 @@ var _vain := PackedStringArray()
 var _isot := false
 var _toistot := false  # --kaikki
 var _osa := Vector2i(1, 1)  # osa / osia
+var _autot := RegEx.create_from_string("^([A-ZÅÄÖ]{2,3}-\\d{1,3}|V\\d{1,2}|\\d{1,2}|VOLVO|SAAB|LADA|HD|TOYOTA|DATSUN|FORD|OPEL|NISSAN|MAZDA|VW|SKODA|ESCORT|FIAT)$")  # rekisterikilvet, automerkit ja tikkataulun numerot
 var _main: Node3D
 var _w: Node3D
 var _mt: Node3D
@@ -139,6 +141,8 @@ func _kyltit() -> Array[Dictionary]:
 		nahdyt[n] = true
 		var teksti: String = str(n.get_meta("kyltti")) if n.has_meta("kyltti") else ((l as Label3D).text if l is Label3D else "")
 		if teksti.strip_edges() == "" or (_vain.size() > 0 and not Array(_vain).any(func(v: String) -> bool: return v in teksti.to_lower())):
+			continue
+		if irti and not _toistot and _autot.search(teksti) != null:
 			continue
 		var koko := Vector2(1, 0.4)
 		if n.has_meta("width"):

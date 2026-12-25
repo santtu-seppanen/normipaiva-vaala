@@ -199,6 +199,6 @@ static func tolpassa(vanhempi: Node3D, paikka: Vector3, suunta: Vector3, nimet: 
 static func pysakki(vanhempi: Node3D, paikka: Vector3, suunta: Vector3, kilpi := "", paikallinen := false) -> Node3D:
 	var t := tolpassa(vanhempi, paikka, suunta, ["paikallispysakki" if paikallinen else "pysakki"], 2.75)
 	if kilpi != "":
-		var l := Kyltit.levy(t, kilpi, VALKO, MUSTA, {"font": 22, "fontti": "virallinen", "lev": 0.64, "paksuus": 0.012, "ruuvit": 0.0})
+		var l := Kyltit.levy(t, kilpi, VALKO, MUSTA, {"font": 22, "fontti": "virallinen", "lev": 0.64, "paksuus": 0.012, "ruuvit": 0.0, "yksi": true})  # tolppa on takana
 		l.position = Vector3(0, 2.75 - 0.03 - 0.64 - 0.04 - float(l.get_meta("height")) / 2.0, 0.042)
 	return t

@@ -249,7 +249,7 @@ func _build_hall() -> void:
 	add_child(_board)
 	_update_board()
 	var seura := B.sign_plate(self, "VAALAN KARHU", Color(0.96, 0.78, 0.08), Color(0.08, 0.08, 0.08), 0.3, 44, Color(0.08, 0.08, 0.08), "lihava", {"laji": Kyltit.EMALI})
-	seura.scale = Vector3.ONE * (0.7 / float(seura.get_meta("height")))
+	Kyltit.skaalaa(seura, 0.7 / float(seura.get_meta("height")))
 	seura.position = Vector3(-9.5, 3.2, -hz + 0.16)
 
 
@@ -258,7 +258,7 @@ func _update_board() -> void:
 		c.queue_free()
 	var p := B.sign_plate(_board, "%s  %d – %d  %s" % [TEAM[0], _score[0], _score[1], TEAM[1]], Color(0.08, 0.09, 0.1), Color(1.0, 0.75, 0.2), 0.3,
 			44, Color(0.5, 0.5, 0.52), "naytto", {"ruuvit": 0.0, "kuluma": 0.1, "hehku": 1})
-	p.scale = Vector3.ONE * (0.95 / float(p.get_meta("height")))
+	Kyltit.skaalaa(p, 0.95 / float(p.get_meta("height")))
 
 
 func _line(a: Vector2, b: Vector2, col: Color, w: float) -> void:

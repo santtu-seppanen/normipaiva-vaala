@@ -282,8 +282,8 @@ static func _yard(v: Node3D, root: Node3D) -> void:
 	var sw: float = sign.get_meta("width")
 	for s in [-1.0, 1.0]:
 		B.mesh(root, B.boxm(Vector3(0.08, 2.3, 0.08)), sp + Vector3(s * (sw / 2.0 + 0.05), 1.15, 0), Color(0.6, 0.6, 0.62))
-	# Vaakuna ylärivin VAALA-sanan vasemmalle (tieltä katsoen; kyltti on käännetty, joten paikallinen +x).
-	var crest := B.mesh(sign, B.boxm(Vector3(0.26, 0.32, 0.03)), Vector3(0.62, 0.33, 0.035), Color(0.8, 0.1, 0.12))
+	# Vaakuna ylärivin VAALA-sanan vasemmalle (tieltä katsoen).
+	var crest := B.mesh(sign, B.boxm(Vector3(0.26, 0.32, 0.03)), Vector3(-0.8, 0.33, 0.035), Color(0.8, 0.1, 0.12))
 	B.mesh(crest, B.boxm(Vector3(0.12, 0.15, 0.02)), Vector3(0, 0.04, 0.02), Color(0.95, 0.95, 0.95))
 	for k in 2:
 		B.mesh(root, B.boxm(Vector3(1.0, 0.4, 0.6)), sp + Vector3(-1.2 + k * 2.4, 0.2, 0.6), Color(0.25, 0.4, 0.2))

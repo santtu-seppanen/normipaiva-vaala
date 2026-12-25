@@ -225,7 +225,7 @@ static func _plate(parent: Node3D, pos: Vector3, back: bool, text: String) -> vo
 	l.modulate = Color.BLACK
 	l.outline_size = 0
 	l.double_sided = false
-	l.position = Vector3(0, 0, 0.01)
+	l.position = Vector3(0, 0, 0.0075 + Kyltit.RAKO)  # 2,5 mm:n raolla kirjaimia katosi Vaalassa ja Kajaanissa
 	p.add_child(l)
 
 
@@ -666,7 +666,7 @@ static func pony(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	hd.outline_size = 0
 	hd.modulate = Color(0.92, 0.92, 0.9)
 	hd.double_sided = false
-	hd.position = Vector3(0, LAMP_Y, FRONT - 0.043)
+	hd.position = Vector3(0, LAMP_Y, FRONT - 0.042 - Kyltit.RAKO)
 	hd.rotation.y = PI
 	parent.add_child(hd)
 	var amber := Osat.valolasi(Osat.ORANSSI)

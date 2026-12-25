@@ -4632,6 +4632,7 @@ var _win_mull: Array[Transform3D] = []
 var _shop_glass: Array[Transform3D] = []
 var _shop_frames: Array[Transform3D] = []
 var _garage_doors: Array[Transform3D] = []
+var _seinakyltit: Array = []  # [kyltti, talon pohja, katon reuna]: talojen nimikyltit, jotka väistävät ikkunoita ja ovikatoksia (_sovita_kyltit)
 
 
 func _build_buildings() -> void:
@@ -4964,7 +4965,7 @@ func _build_buildings() -> void:
 			var tay: Vector2 = obb.ay
 			var tout := tay if tay.dot(td - (obb.center as Vector2)) > 0.0 else -tay  # seinän normaali ulos
 			tyokkari_door = Vector3(td.x, h(td.x, td.y), td.y)
-			_build_tyokkari_queue(td, tout)
+			_build_tyokkari_queue(td, tout, base + 0.2)
 			doors.append({"id": "tyokkari", "pos": tyokkari_door + Vector3(tout.x, 0, tout.y) * 2.5,
 				"out": Vector3(tout.x, 0, tout.y), "r": 6.0, "walk": true, "hint": "jonoon",
 				"text": "Työvoimatoimiston jono: juttele"})
@@ -5007,6 +5008,7 @@ func _build_buildings() -> void:
 				plate = B.sign_plate(self, name, bg, fg, 0.5 if big_sign else 0.35, 60 if big_sign else 44, Color(0.1, 0.12, 0.2), "virallinen")
 			plate.position.y = minf(top - 0.9, base + (4.3 if id == TYOKKARI_ID else 3.4))  # työkkäri: ovikatoksen yläpuolelle
 			_face_road(plate, obb, Vector2(bd.door_to[0], bd.door_to[1]) if bd.has("door_to") else Vector2.INF)
+			_seinakyltit.append([plate, pts, top])
 	if yksi:
 		Kiertotie.build(self, path_grid, body)
 		for hd in house_doors:  # luku 6 (#169): Kiertotie 3:n sivuasunto (vaala_kiertotie.gd IDS: -101578 = numero 3)
@@ -5014,6 +5016,7 @@ func _build_buildings() -> void:
 				doors.append({"id": "kamppa_kiertotie", "pos": (hd.pos as Vector3) + (hd.out as Vector3) * 1.6, "out": hd.out,
 					"hint": "kämppään (Kiertotie 3)", "text": "Mene kämppään (Kiertotie 3)"})
 	_fill_commit()
+	_sovita_kyltit()
 	_hotel_yard()
 	for pair in [[_walls, "res://shaders/facade.gdshader"], [_roofs, "res://shaders/roof.gdshader"]]:
 		var st: SurfaceTool = pair[0]
@@ -5405,7 +5408,7 @@ func _door(obb: Dictionary, y0: float, toward := Vector2.INF) -> Vector2:
 
 # --- Vaalan tori: Zabuki ja Gasthaus ------------------------------------------------------------------------
 ## Työvoimatoimiston jono oven edestä ulospäin: kuusi ihmistä tuulitakeissa ja verkkareissa odottaa, osa tupakalla.
-func _build_tyokkari_queue(door: Vector2, out: Vector2) -> void:
+func _build_tyokkari_queue(door: Vector2, out: Vector2, lattia: float) -> void:
 	var side := Vector2(-out.y, out.x)
 	var looks := [
 		{"shirt": Color(0.3, 0.35, 0.3), "pants": Color(0.2, 0.22, 0.3), "hair": "Hair_Buzzed", "hair_color": Color(0.4, 0.35, 0.3),
@@ -5434,7 +5437,7 @@ func _build_tyokkari_queue(door: Vector2, out: Vector2) -> void:
 	var board := B.sign_plate(self, "AVOIMET TYÖPAIKAT\n–", Color(0.95, 0.95, 0.9), Color(0.1, 0.1, 0.12), 0.35, 36,
 		Color(0.4, 0.3, 0.2))
 	var bp := door + side * 2.2 + out * 0.1
-	board.position = Vector3(bp.x, h(bp.x, bp.y) + 1.5, bp.y)
+	board.position = Vector3(bp.x, maxf(h(bp.x, bp.y) + 0.1, lattia) + 1.45, bp.y)  # oven tasosta: terassi oven edessä peitti alareunan
 	board.rotation.y = atan2(out.x, out.y)
 
 
@@ -5533,7 +5536,8 @@ func _hotel_signs(obb: Dictionary, base: float, top: float, door: Vector2, out: 
 		B.mesh(self, B.cyl(0.08, 0.08, 1.4, 8), Vector3(pq.x, ridge + 0.1, pq.y), Color(0.2, 0.2, 0.22))
 	var small := B.sign_plate(self, "HOTELLI SIITARI\nVASTAANOTTO", Color(0.12, 0.1, 0.08), Color(0.98, 0.95, 0.85), 0.35, 48,
 		Color(0.55, 0.05, 0.06), "funkis", {"laji": Kyltit.EMALI, "otsikko": true})
-	small.position = Vector3(door.x, base + 2.95, door.y) + Vector3(out.x, 0, out.y) * 0.12  # oven ja ikkunan väliin
+	# Lipan etureunan päällä: seinällä lippa (2,55 m, 1,1 m ulos) peitti ylärivin.
+	small.position = Vector3(door.x, maxf(h(door.x, door.y) + 0.1, base + 0.2) + 2.6 + float(small.get_meta("height")) / 2.0, door.y) + Vector3(out.x, 0, out.y) * 1.05
 	small.rotation.y = atan2(out.x, out.y)
 
 
@@ -6022,7 +6026,8 @@ func _poliisi_building(c: Vector2, f: Vector2, ax: Vector2) -> void:
 	nimi.position = at.call(-4.9, hd + 0.05, 3.45)
 	nimi.rotation.y = yaw
 	var auki := B.sign_plate(self, "Lupapalvelut\nma–pe 9–15", white, Color(0.1, 0.1, 0.12), 0.14, 22, blue)
-	auki.position = at.call(1.75, hd + 0.05, 2.3)
+	Kyltit.skaalaa(auki, 0.78)
+	auki.position = at.call(1.59, hd + 0.05, 2.3)  # ikkunan karmin ja oven väliin
 	auki.rotation.y = yaw
 	# Lipputanko ja Suomen lippu (valkoinen kangas, sininen risti).
 	var fp: Vector3 = at.call(hl - 1.0, hd + POLIISI_YARD - 1.5, 0.0)
@@ -6520,7 +6525,8 @@ func _build_apteekki() -> void:
 	for arm in [Vector3(0.95, 0.3, 0.1), Vector3(0.3, 0.95, 0.1)]:
 		B.mesh(self, B.boxm(arm), at.call(-8.0, front + 0.08, 3.2), green, rot).material_override = B.unshaded(Color(0.1, 0.8, 0.4))
 	var hours := B.sign_plate(self, "AVOINNA\nma-pe 9-18", Color(0.97, 0.97, 0.95), Color(0.1, 0.1, 0.1), 0.18, 28, Color(0.5, 0.5, 0.5), "Helvetica Neue")
-	hours.position = at.call(2.0, front + 0.06, 1.35)
+	Kyltit.skaalaa(hours, 0.85)
+	hours.position = at.call(1.8, front + 0.06, 1.35)  # ikkunan ja oven väliin
 	hours.rotation.y = yaw
 	var body := StaticBody3D.new()
 	add_child(body)
@@ -6732,13 +6738,13 @@ func _build_urheilutalo() -> void:
 	club.rotation.y = yaw
 	var poster := B.sign_plate(self, "DISKO\niltaisin klo 19-23\nnuorille 13-17 v", Color(0.12, 0.1, 0.22), Color(1.0, 0.45, 0.85), 0.22, 36, Color(0.95, 0.85, 0.2), "cooper", {"laji": Kyltit.PAPERI, "otsikko": true, "ruuvit": 0.0})
 	# Oven ja ikkunan välissä (u 1,8–3,25): ennen u -3,9, jolloin ikkunan karmi peitti julisteen yläosan.
-	poster.scale = Vector3.ONE * minf(1.0, 1.2 / float(poster.get_meta("width")))
+	Kyltit.skaalaa(poster, minf(1.0, 1.2 / float(poster.get_meta("width"))))
 	poster.position = at.call(-2.52, front + 0.06, 1.75)
 	poster.rotation.y = yaw
 	# Salibandyvuoron ilmoitus oven lasissa (#111 idea 8; vuoro ja ajat keksittyjä). Ei seinälle oven toiselle puolelle:
 	# katoksen pilari (u 2,25) jäisi sen eteen.
 	var sali := B.sign_plate(self, "SALIBANDY\nKarhun vuoro klo 17-19\nkaikki mukaan", Color(0.97, 0.95, 0.88), Color(0.1, 0.25, 0.5), 0.16, 30, Color(0.1, 0.25, 0.5), "tussi", {"laji": Kyltit.PAPERI, "otsikko": true, "ruuvit": 0.0})
-	sali.scale = Vector3.ONE * minf(1.0, 0.95 / float(sali.get_meta("width")))
+	Kyltit.skaalaa(sali, minf(1.0, 0.95 / float(sali.get_meta("width"))))
 	sali.position = at.call(0.82, front + 0.11, 1.55)
 	sali.rotation.y = yaw
 	# Törmäys: saliosa ja sisäänkäyntisiipi.
@@ -6995,8 +7001,8 @@ func _build_zabuki() -> void:
 	var steel := Color(0.7, 0.72, 0.74)
 	# Tummennettu luukun kehys seinässä ja valokyltti sen yläpuolella (runko on matkakeskus).
 	B.mesh(self, B.boxm(Vector3(6.6, 2.0, 0.05)), at.call(-0.6, 2.01, 1.85), wall, Vector3(0, deg, 0))
-	var logo := Kyltit.valolaatikko(self, "ZABUKI", red, yel, {"font": 135, "fontti": "cooper", "syv": 0.16, "kehys": Color(0.3, 0.02, 0.02)})
-	logo.position = at.call(0, 2.08, 3.95)
+	var logo := Kyltit.valolaatikko(self, "ZABUKI", red, yel, {"font": 104, "fontti": "cooper", "syv": 0.16, "kehys": Color(0.3, 0.02, 0.02)})
+	logo.position = at.call(0, 2.08, 3.66)  # markiisin (3,2 m) ja katon otsalaudan (4,1 m) väliin
 	logo.rotation.y = yaw
 	# Tiskiluukku: valoisa aukko, teräksinen tiski ja markiisi.
 	B.mesh(self, B.boxm(Vector3(5.6, 1.3, 0.06)), at.call(-0.6, 2.0, 1.85), Color(1.0, 0.86, 0.55), Vector3(0, deg, 0)).material_override = 		B.unshaded(Color(1.0, 0.86, 0.55))
@@ -7005,7 +7011,7 @@ func _build_zabuki() -> void:
 	for k in 6:
 		B.mesh(self, B.boxm(Vector3(1.0, 0.08, 1.4)), at.call(-3.1 + k, 2.7, 2.9), red if k % 2 == 0 else yel,
 			Vector3(-18.0, deg, 0))
-	var menu := B.sign_plate(self, "BURGERIT · OLUT", Color(0.08, 0.08, 0.08), yel, 0.32, 40, Color(0.9, 0.7, 0.1), "cooper")
+	var menu := B.sign_plate(self, "BURGERIT · OLUT", Color(0.08, 0.08, 0.08), yel, 0.32, 40, Color(0.9, 0.7, 0.1), "cooper", {"yksi": true})
 	menu.position = at.call(3.4, 2.06, 2.1)
 	menu.rotation.y = yaw
 	# Hampurilainen kyltissä: sämpylä, pihvi ja juusto.
@@ -8404,18 +8410,73 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, wall_h := 3.2, sh
 ## toward: tie.json door_to (kauppatie), kun päätie on yli 60 m:n päässä (nearest ei löydä sitä) ja kyltti jäisi origoon.
 func _face_road(node: Node3D, obb: Dictionary, toward := Vector2.INF) -> void:
 	var to_road := toward - (obb.center as Vector2)
+	var ay: Vector2 = obb.ay
 	if toward == Vector2.INF:
 		var ni: Array = nearest(Vector3(obb.center.x, 0, obb.center.y))
 		if ni[0] < 0:
-			return
-		var rp := road_pos(ni[0])
-		to_road = Vector2(rp.x, rp.z) - (obb.center as Vector2)
-	var ay: Vector2 = obb.ay
+			to_road = ay  # pääreitti yli 60 m:n päässä: samalle sivulle kuin ovi (_door). Ennen kyltti jäi kartan nollapisteeseen.
+		else:
+			var rp := road_pos(ni[0])
+			to_road = Vector2(rp.x, rp.z) - (obb.center as Vector2)
 	var side := ay if ay.dot(to_road) > 0.0 else -ay
 	var c: Vector2 = obb.center + side * ((obb.size as Vector2).y / 2.0 + 0.08)
 	node.position.x = c.x
 	node.position.z = c.y
 	node.rotation.y = atan2(side.x, side.y)
+
+
+## Talojen nimikyltit oikealle seinälle ja vapaaseen kohtaan: pohjan suorakaide ulottuu L-talossa seinän yli, ja ikkunat, vesipellit
+## ja ovikatokset kulkivat tekstin läpi. Kutsutaan, kun kaikki ikkunat ja ovet on kerätty.
+func _sovita_kyltit() -> void:
+	for sk: Array in _seinakyltit:
+		var n: Node3D = sk[0]
+		var pts: PackedVector2Array = sk[1]
+		var ulos := Vector2(n.basis.z.x, n.basis.z.z).normalized()
+		var sivu := Vector2(n.basis.x.x, n.basis.x.z).normalized()
+		var p := Vector2(n.position.x, n.position.z)
+		var paras := INF
+		var vali := Vector2.ZERO  # seinän päät kyltin leveyssuunnassa
+		var syv := 0.0
+		for i in pts.size():
+			var a := pts[i] - p
+			var b := pts[(i + 1) % pts.size()] - p
+			if a.distance_to(b) < 2.0 or absf((b - a).normalized().dot(ulos)) > 0.1:
+				continue
+			var keski := (a + b) / 2.0
+			if Geometry2D.is_point_in_polygon(p + keski + ulos * 0.3, pts):
+				continue  # takaseinä
+			var x0 := minf(a.dot(sivu), b.dot(sivu))
+			var x1 := maxf(a.dot(sivu), b.dot(sivu))
+			var ohi := maxf(maxf(x0, -x1), 0.0) + maxf(float(n.get_meta("width")) + 0.3 - (x1 - x0), 0.0) + absf(keski.dot(ulos)) * 0.5
+			if ohi < paras:
+				paras = ohi
+				vali = Vector2(x0, x1)
+				syv = keski.dot(ulos)
+		if paras == INF:
+			continue
+		n.position += Vector3(ulos.x, 0, ulos.y) * (syv + 0.08)
+		var w: float = n.get_meta("width")
+		if w > vali.y - vali.x - 0.3:
+			Kyltit.skaalaa(n, maxf((vali.y - vali.x - 0.3) / w, 0.5))
+			w *= n.scale.x
+		var x := clampf(0.0, vali.x + w / 2.0 + 0.1, maxf(vali.y - w / 2.0 - 0.1, vali.x + w / 2.0 + 0.1))
+		n.position += Vector3(sivu.x, 0, sivu.y) * x
+		vali -= Vector2(x, x)
+		var e: Array[Rect2] = []
+		Kyltit.esteet(n, _win_frames, Rect2(-0.6, -0.72, 1.2, 1.38), e)
+		Kyltit.esteet(n, _shop_frames, Rect2(-1.55, -1.3, 3.1, 2.6), e)
+		Kyltit.esteet(n, _doors, Rect2(-0.9, -0.3, 1.8, 3.05), e)  # lippa 2,59 m:ssä, sen yllä katsojan kulmaa varten 15 cm
+		Kyltit.esteet(n, _garage_doors, Rect2(-1.7, 0.0, 3.4, 3.0), e)
+		Kyltit.esteet(n, _balconies, Rect2(-1.4, -0.1, 2.8, 1.2), e)
+		var ala := h(n.position.x, n.position.z) + 2.2 - n.position.y
+		var alue := Rect2(vali.x + 0.1, ala, vali.y - vali.x - 0.2, float(sk[2]) - 0.1 - n.position.y - ala)
+		var ok := Kyltit.vaista(n, e, alue, Vector2(6.0, 2.5))
+		if not ok:  # kapea väli: pienempi kyltti
+			Kyltit.skaalaa(n, n.scale.x * 0.7)
+			ok = Kyltit.vaista(n, e, alue, Vector2(6.0, 2.5))
+		if B.diag():
+			print("KYLTTI seinällä %s: %s, korkeus maasta %.1f, koko x%.2f" % [n.get_meta("kyltti"), "ok" if ok else "EI VAPAATA KOHTAA",
+				n.position.y - h(n.position.x, n.position.z), n.scale.x])
 
 
 ## Hotelli-Ravintola Siitari (Vaalantie 12): OSM:n pohja 25,3 x 17,2 m. Tumma puuverhous, isot ikkunat tielle,

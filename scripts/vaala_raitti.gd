@@ -338,12 +338,15 @@ static func _gasthaus(v: Node3D, root: Node3D, at: Callable, a_w: Vector2) -> vo
 	var price := B.sign_plate(root, "HUONEET 10 mk", Color(0.95, 0.93, 0.86), Color(0.16, 0.24, 0.16), 0.22, 36,
 		Color(0.16, 0.24, 0.16), "Georgia")
 	# Oven karmi on 1,1 m leveä (z 14,25–15,35): kyltit sen eteläpuolelle (+z), levyn sisäreuna 0,12 m karmista.
-	var pw := float(price.get_meta("width"))
+	# Karmin ja ikkunan väli on 1,6 m: kyltit kapeammiksi, etteivät ne peitä ikkunaa.
+	var pw := 1.4
+	Kyltit.skaalaa(price, pw / float(price.get_meta("width")))
 	price.position = Vector3(-0.1, 2.1, z + 0.67 + pw / 2.0)
 	price.rotation.y = face
 	var menu := B.sign_plate(root, "RUOKALISTA\nKalakeitto 9,50\nKukkoleipä 7,00\nTalkkuna 4,00\nRieska 3,50",
 		Color(0.95, 0.93, 0.86), Color(0.16, 0.24, 0.16), 0.2, 30, Color(0.16, 0.24, 0.16), "Georgia", {"otsikko": true, "laji": Kyltit.EMALI})
-	menu.position = Vector3(-0.1, 1.25, z + 0.67 + float(menu.get_meta("width")) / 2.0)
+	Kyltit.skaalaa(menu, pw / float(menu.get_meta("width")))
+	menu.position = Vector3(-0.1, 1.35, z + 0.67 + pw / 2.0)
 	menu.rotation.y = face
 	var lamp := B.mesh(root, B.sphere(0.12, 8), Vector3(-0.35, 2.6, z - 0.75), Color.WHITE)
 	lamp.material_override = B.unshaded(Color(1.0, 0.85, 0.55))
@@ -500,10 +503,10 @@ static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 	_awning(root, bx + 5.6, 2.85, z - 0.05, 2.3, blue)
 	B.mesh(root, B.boxm(Vector3(mx - bx - 1.6, 0.45, rec + 1.2)), Vector3(bx + (mx - bx - 1.6) / 2.0, 3.15, z + rec / 2.0 - 0.6), dark)  # katos
 	var clock := B.sign_plate(root, "13.23", Color(0.04, 0.04, 0.04), Color(1.0, 0.55, 0.1), 0.32, 40, Color(0.15, 0.15, 0.15), "naytto", {"ruuvit": 0.0, "kuluma": 0.1, "hehku": 1})
-	clock.position = Vector3(bx + 3.1, 3.6, z - 0.62)
+	clock.position = Vector3(bx + 3.1, 3.15, z - 1.22)  # katoksen otsalaudassa
 	clock.rotation.y = PI
 	var ds := B.sign_plate(root, "OSUUSPANKKI", Color(0.95, 0.96, 0.98), blue, 0.22, 28, blue, "lihava", {"laji": Kyltit.EMALI})
-	ds.position = Vector3(dx, 2.35, zr - 0.12)
+	ds.position = Vector3(dx, 2.73, zr - 0.05)  # oven karmin ja katoksen väliin, ei ovipuitteen päälle
 	ds.rotation.y = PI
 	# Otto-automaatti syvennyksen seinässä oven itäpuolella: keltainen kotelo, harmaa lippa.
 	var ap := Vector3(bx + 1.05, 0.0, zr + 0.3)
@@ -568,10 +571,10 @@ static func _info(v: Node3D, fr: Dictionary) -> void:
 		_shop_window(root, x, z, 3.6, 2.0)
 		_awning(root, x, 3.25, z - 0.05, 4.0, Color(0.95, 0.95, 0.93), Color(0.75, 0.12, 0.12))
 	var s1 := Kyltit.valolaatikko(root, "Lahjapuoti", Color(0.95, 0.95, 0.9), Color(0.6, 0.08, 0.2), {"font": 48, "fontti": "sivellin", "syv": 0.14, "lev": 2.2})
-	s1.position = Vector3(-L / 2.0 + 3.0, 3.5, z - 0.02)
+	s1.position = Vector3(-L / 2.0 + 3.0, 3.74, z - 0.2)  # yläkerran verhouksessa ikkunoiden alla: seinässä verhous ja markiisi peittivät sen
 	s1.rotation.y = PI
 	var s2 := Kyltit.valolaatikko(root, "Oulujärvi-info", Color(0.12, 0.28, 0.6), Color.WHITE, {"font": 44, "syv": 0.14, "lev": 2.2})
-	s2.position = Vector3(L / 2.0 - 3.0, 3.5, z - 0.02)
+	s2.position = Vector3(L / 2.0 - 3.0, 3.74, z - 0.2)
 	s2.rotation.y = PI
 	var ib := Kyltit.valolaatikko(root, "i", Color(0.1, 0.55, 0.3), Color.WHITE, {"font": 150, "fontti": "antiikva", "kaksi": true, "lev": 1.0, "kork": 1.0})
 	ib.position = Vector3(-L / 2.0 + 1.5, 8.2, z + 0.6)

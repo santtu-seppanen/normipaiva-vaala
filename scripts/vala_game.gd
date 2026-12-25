@@ -230,7 +230,7 @@ func _build_props() -> void:
 	B.mesh(self, B.boxm(Vector3(0.82, 0.05, 0.56)), pp + Vector3(0, 1.1, 0.02), wood.darkened(0.2), Vector3(-12, 0, 0))
 	B.mesh(self, B.boxm(Vector3(0.8, 0.08, 0.52)), pp + Vector3(0, 0.04, 0), wood.darkened(0.3))
 	var plate := B.sign_plate(self, "KAINUUN PRIKAATI", Color(0.16, 0.24, 0.14), Color(0.95, 0.9, 0.6), 0.3, 44, Color(0.95, 0.9, 0.6), "antiikva", {"laji": Kyltit.PUU})
-	plate.scale = Vector3.ONE * (0.2 / float(plate.get_meta("height")))
+	Kyltit.skaalaa(plate, 0.2 / float(plate.get_meta("height")))
 	plate.position = pp + Vector3(0, 0.72, -0.24)
 	plate.rotation.y = PI  # teksti rivistöön päin (-Z)
 	# Mikrofoni esilukijalle.

@@ -232,10 +232,56 @@ static func tolppaan(n: Node3D, r := 0.03, x := [0.0]) -> void:
 
 ## Kyltin koko kertoimella k niin, että kirjainten väli levyyn pysyy RAKO:n mittaisena (pelkkä scale kutistaisi senkin).
 static func skaalaa(n: Node3D, k: float) -> void:
+	var k0 := n.scale.x
 	n.scale = Vector3.ONE * k
 	for l: Node in n.get_children():
 		if l is Label3D:
-			(l as Label3D).position.z += signf((l as Label3D).position.z) * RAKO * (1.0 / k - 1.0)
+			(l as Label3D).position.z += signf((l as Label3D).position.z) * RAKO * (1.0 / k - 1.0 / k0)
+
+
+## Kyltin väistö seinällä. Esteet (ikkunat vesipelteineen, ovet lippoineen, parvekkeet) kerätään kyltin omaan tasoon (x oikealle, y ylös,
+## origo kyltin keskellä): xfs = esineiden muunnokset, laatikko = esineen koko sen omissa koordinaateissa.
+static func esteet(n: Node3D, xfs: Array, laatikko: Rect2, ulos: Array[Rect2]) -> void:
+	var bx := n.basis.x.normalized()
+	var bz := n.basis.z.normalized()
+	for xf: Transform3D in xfs:
+		var d := xf.origin - n.position
+		if d.length_squared() > 144.0 or xf.basis.z.normalized().dot(bz) < 0.95 or absf(d.dot(bz)) > 0.7:
+			continue
+		var k := Vector2(xf.basis.x.length(), xf.basis.y.length())
+		ulos.append(Rect2(Vector2(d.dot(bx), d.y) + laatikko.position * k, laatikko.size * k))
+
+
+## Siirtää kyltin lähimpään vapaaseen kohtaan seinällä. alue = seinän sallittu osa kyltin tasossa, vara = suurin siirto (m).
+## Palauttaa false eikä siirrä, jos vapaata kohtaa ei ole.
+static func vaista(n: Node3D, esteet_: Array[Rect2], alue: Rect2, vara: Vector2) -> bool:
+	var k := n.scale.x
+	var koko := Vector2(n.get_meta("width"), n.get_meta("height")) * k
+	var paras := Vector2.INF
+	var hinta := INF
+	var nx := int(vara.x / 0.1)
+	var ny := int(vara.y / 0.05)
+	for iy in range(-ny, ny + 1):
+		for ix in range(-nx, nx + 1):
+			var d := Vector2(ix * 0.1, iy * 0.05)
+			var h := absf(d.x) + absf(d.y) * 1.5
+			if h >= hinta:
+				continue
+			var r := Rect2(d - koko / 2.0, koko)
+			if not alue.encloses(r):
+				continue
+			var vapaa := true
+			for e in esteet_:
+				if e.intersects(r.grow(0.04)):
+					vapaa = false
+					break
+			if vapaa:
+				paras = d
+				hinta = h
+	if paras == Vector2.INF:
+		return false
+	n.position += n.basis.x.normalized() * paras.x + Vector3(0, paras.y, 0)
+	return true
 
 
 static func _alumiini() -> StandardMaterial3D:
