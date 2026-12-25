@@ -39,21 +39,23 @@ const HUONEET := {
 	"sotku": ["sotku_game", []],
 	# Naisen keittiö ja kuisti (kolmio_kohtaus.gd: oma 3D-maailma SubViewportissa, rakennetaan _kolmio():ssa). --vain=keittio ajaa kaikki
 	# nämä rivit. Kolmas alkio = [tila, rivi, ojennettuja lahjoja, väärän oven asukas, ovi auki 0..1]. Kamerat lavastuksen omissa mitoissa
-	# [mistä, mihin] ilman hahmoja tai [mistä, mihin, true] hahmojen kanssa. Keittiö (x ±2,5, z -1,55..3,5, katto 2,6): 0 yleiskuva,
-	# 1–2 takanurkat, 3 liesi ja työtaso, 4 ikkuna ja allas, 5 jääkaappi, 6 kattaus, 7 ruusut ja kupit, 8 etuseinä, 9 oikea ja 10 vasen
-	# seinä, 11 tuolit ja matto, 12 katto ja boordi, 13 puuhella. Kuisti (julkisivu z = 0, kynnys y = 0,5): 0 koko julkisivu, 1 ovi,
-	# 2 lahjapöytä, 3 vasen ja 4 oikea ikkuna, 5 lamppu ja numero, 6 portaat ja kaide, 7 eteinen ovelta, 8 eteisen takaseinä,
-	# 9 eteisen oikea seinä, 10 piha viistosta, 11 polku ja nurmi, 12 katos ja amppeli.
-	"keittio": ["kolmio_kohtaus", [[Vector3(0, 2.3, 3.2), Vector3(0, 0.9, -0.6), true], [Vector3(-2.1, 1.6, 2.4), Vector3(2.0, 1.0, -1.4)],
-		[Vector3(2.1, 1.6, 2.4), Vector3(-2.0, 1.0, -1.4)], [Vector3(1.3, 1.5, 0.15), Vector3(1.55, 1.15, -1.55)], [Vector3(0.0, 1.5, 0.1), Vector3(0.0, 1.35, -1.55)],
-		[Vector3(-1.3, 1.5, 0.2), Vector3(-1.9, 1.05, -1.55)], [Vector3(0.0, 1.45, 1.95), Vector3(0.0, 0.8, 0.7)], [Vector3(-0.85, 1.08, 1.5), Vector3(-0.95, 0.9, 0.65)],
-		[Vector3(0, 1.6, -0.5), Vector3(0, 1.0, 3.5)], [Vector3(-1.2, 1.5, 0.9), Vector3(2.5, 1.1, 1.0)], [Vector3(1.2, 1.5, 0.9), Vector3(-2.5, 1.1, 0.6)],
-		[Vector3(2.0, 0.9, 2.6), Vector3(0.6, 0.4, 1.1)], [Vector3(0, 1.2, 2.6), Vector3(1.6, 2.6, -1.5)], [Vector3(0.6, 1.4, 2.6), Vector3(2.5, 0.9, 2.2)]], ["aamu", 3, 0, 0, 1.0]],
+	# [mistä, mihin] ilman hahmoja tai [mistä, mihin, true] hahmojen kanssa. Keittiö (naisen_koti.gd: x ±2,7, z -1,55..3,6, katto 2,6):
+	# 0 yleiskuva, 1–2 takanurkat, 3 liesi ja työtaso, 4 ikkuna ja allas, 5 jääkaappi, 6 kattaus, 7 ruusut ja kupit, 8 etuseinä,
+	# 9 oikea seinä (ovi, puusohva) ja 10 vasen seinä (kello, astiakaappi), 11 tuolit ja matto, 12 katto ja boordi, 13 astiakaappi.
+	# Kuisti (julkisivu z = 0, kynnys y = 0,5): 0 koko julkisivu, 1 ovi, 2 lahjapöytä, 3 vasen ja 4 oikea ikkuna, 5 lamppu ja numero,
+	# 6 portaat ja kaide, 7 eteinen ovelta, 8 eteisen takaseinä, 9 eteisen oikea seinä, 10 piha viistosta, 11 polku ja nurmi,
+	# 12 katos ja amppeli, 13 eteisen vasen seinä (naulakko), 14 räystäs ja katto kaukaa.
+	"keittio": ["kolmio_kohtaus", [[Vector3(0, 2.3, 3.3), Vector3(0, 0.9, -0.6), true], [Vector3(-2.2, 1.6, 2.4), Vector3(2.0, 1.0, -1.4)],
+		[Vector3(2.2, 1.6, 2.4), Vector3(-2.0, 1.0, -1.4)], [Vector3(1.4, 1.5, 0.1), Vector3(2.2, 1.15, -1.55)], [Vector3(0.0, 1.5, 0.1), Vector3(0.0, 1.35, -1.55)],
+		[Vector3(-1.3, 1.5, 0.2), Vector3(-2.2, 1.05, -1.55)], [Vector3(0.0, 1.45, 1.95), Vector3(0.0, 0.8, 0.7)], [Vector3(-0.85, 1.08, 1.5), Vector3(-0.95, 0.9, 0.65)],
+		[Vector3(0, 1.6, -0.5), Vector3(0, 1.0, 3.6)], [Vector3(-1.0, 1.5, 1.9), Vector3(2.7, 1.1, 0.4)], [Vector3(1.0, 1.5, 1.9), Vector3(-2.7, 1.1, 0.6)],
+		[Vector3(2.0, 0.9, 2.8), Vector3(0.5, 0.4, 1.1)], [Vector3(0, 1.2, 2.6), Vector3(1.6, 2.6, -1.5)], [Vector3(-0.9, 1.4, 2.6), Vector3(-2.7, 1.0, 1.2)]], ["aamu", 3, 0, 0, 1.0]],
 	"kuisti": ["kolmio_kohtaus", [[Vector3(0, 1.7, 6.8), Vector3(0, 1.6, 0), true], [Vector3(0.1, 1.6, 2.7), Vector3(0.0, 1.55, 0.0)],
 		[Vector3(-2.5, 1.5, 2.5), Vector3(-1.45, 0.7, 0.75)], [Vector3(-3.3, 1.7, 2.6), Vector3(-2.3, 1.75, 0.0)], [Vector3(3.3, 1.7, 2.6), Vector3(2.3, 1.75, 0.0)],
 		[Vector3(0.2, 2.2, 1.9), Vector3(0.0, 2.4, 0.0)], [Vector3(2.7, 1.0, 2.3), Vector3(0.3, 0.45, 0.5)], [Vector3(0.05, 2.0, 0.6), Vector3(0.0, 1.4, -2.7)],
-		[Vector3(0.5, 1.9, -0.35), Vector3(-0.5, 1.35, -2.65)], [Vector3(-0.85, 1.9, -0.4), Vector3(1.15, 1.3, -1.9)], [Vector3(-4.6, 2.4, 6.2), Vector3(0, 1.2, 0.5), true],
-		[Vector3(1.6, 1.3, 4.6), Vector3(0.0, 0.0, 2.4)], [Vector3(-1.9, 1.5, 2.6), Vector3(0.0, 2.9, 0.4)]], ["ovi", 1, 0, 0, 1.0]],
+		[Vector3(0.5, 1.9, -0.35), Vector3(-0.5, 1.35, -2.65)], [Vector3(-0.3, 1.9, -0.45), Vector3(1.45, 1.3, -1.8)], [Vector3(-4.6, 2.4, 6.2), Vector3(0, 1.2, 0.5), true],
+		[Vector3(1.6, 1.3, 4.6), Vector3(0.0, 0.0, 2.4)], [Vector3(-1.9, 1.5, 2.6), Vector3(-0.6, 2.7, 0.6)], [Vector3(1.2, 1.9, -0.6), Vector3(-0.75, 1.5, -1.9)],
+		[Vector3(5.5, 2.2, 9.0), Vector3(0, 2.4, 0)]], ["ovi", 1, 0, 0, 1.0]],
 	"kuisti_kiinni": ["kolmio_kohtaus", [[Vector3(0.1, 1.6, 2.7), Vector3(0.0, 1.55, 0.0)]], ["ovi", 0, 0, 0, 0.0]],
 	"kuisti_lahjat": ["kolmio_kohtaus", [[Vector3(-2.5, 1.5, 2.5), Vector3(-1.45, 0.7, 0.75), true]], ["ovi", 5, 3, 0, 1.0]],
 	"kuisti_vaara": ["kolmio_kohtaus", [[Vector3(0.1, 1.6, 2.7), Vector3(0.0, 1.55, 0.0), true]], ["vaara", 2, 0, 0, 1.0]],
