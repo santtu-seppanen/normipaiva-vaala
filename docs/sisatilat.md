@@ -27,6 +27,8 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 - **Paljon pieniä esineitä** (pakkaukset, laput, esitteet) kootaan `S.Era`:lla yhteen verkkoon.
 - **`S.yhdista(huone)`** rakentamisen lopuksi, ennen hahmoja: saman materiaalin perusmuodot yhdeksi verkoksi. Osa, joka liikkuu tai piilotetaan,
   merkitään `set_meta("liikkuu", true)`.
+- **Kerrosten väli vähintään 5 mm.** Huoneet ovat pelissä n. 20 km:n päässä origosta, jossa sijainti pyöristyy 2 mm:iin: eri solmuissa olevat
+  ohuet kerrokset (taulu rungon päällä, tarra kyljessä) jäävät muuten toistensa taakse tai välkkyvät. Kuvatesti kuvaa huoneet samalla etäisyydellä.
 - **Ikkunoiden taivas ja kellot** seuraavat pelin kelloa: `S.paivita_taivas(ikkunat, S.kello_min(self))` huoneeseen tultaessa.
 
 ## Tehdyt ja tekemättömät
@@ -38,7 +40,9 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Siitarin sali, hotellin aula ja huone 12 | valmis |
 | Kasarmin tupa 104 ja käytävä, urheilutalon nuorisodisko | valmis |
 | Pitkä-Taneli, Domino, Marilyn, Kympin paikka, Titty Twister | valmis |
-| Kirjasto, taidemuseo, hotelli Valjus, linja-autoasema, elokuvateatterit, bändikämppä | työn alla |
+| Kirjasto, ATK-luokka, taidemuseo ja putkahuone | valmis |
+| Hotelli Valjus (aula ja huone 214), linja-autoasema | valmis |
+| Elokuvateatterit, bändikämppä | työn alla |
 | Minipelien, retkien ja kohtausten huoneet | tekemättä, lista alla |
 
 "Työn alla" -rivin huoneet tulevat mainiin omina PR:inään: niitä ei tarvitse aloittaa.
@@ -78,6 +82,9 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
   kamerat taulukkoon `HUONEET`.
 
 Titty Twisterin kabinetti (`kabinetti*.gd`) ei ole listalla: tanssijan kädet ja esitys ovat eri työn alla.
+
+Oma varjostin: laskettu väri muunnetaan ehdolla `OUTPUT_IS_SRGB` ([kehitys.md](kehitys.md), "Värit varjostimessa"), muuten pinta on selaimessa
+lähes musta. Kuvaa huone myös OpenGL:llä.
 
 Jokaisessa huoneessa: pelin vakiot, esteet, istumapaikat, toimintopisteet ja kamera pysyvät ennallaan, sillä testit ja vaikeus nojaavat niihin.
 Lähteeksi oikea esikuva 90-luvulta (tai kohtauksen omalta ajalta), ja kuvat ennen ja jälkeen samasta kulmasta. Kun huone on valmis, poista
