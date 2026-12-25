@@ -13,6 +13,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const B := preload("res://scripts/build.gd")
+const Kasimitat := preload("res://tools/testit/kasi_mitat.gd")
 
 var out := "user://pajatso"
 var vikoja := 0
@@ -349,6 +350,7 @@ func _odota_s(s: float) -> void:
 	await get_tree().create_timer(s).timeout
 
 
+var _kadet_lapi := 0.0  # kuinka syvällä vasemman käden pisteet ovat oikean sisällä kolikkoa noukkiessa (m)
 var _mitat := {}  # käden vaihe -> [suurin virhe (m), nivelten korjauksia]
 
 
@@ -356,6 +358,9 @@ var _mitat := {}  # käden vaihe -> [suurin virhe (m), nivelten korjauksia]
 func _process(_d: float) -> void:
 	if g == null or g._omat == null or not g._omat.hahmo.visible:
 		return
+	if g._vasen > 0.3 and g._coin_state == "insert":
+		g._omat.hahmo.refresh_pose()
+		_kadet_lapi = maxf(_kadet_lapi, Kasimitat.lapi(g._omat.hahmo, g))
 	if g._ka_avain != "pois" and g._ka_t > 0.36:
 		var v: float = (g._omat.kadessa("_r") as Transform3D).origin.distance_to((g._kn.h as Transform3D).origin)
 		var m: Array = _mitat.get(g._ka_avain, [0.0, 0])
@@ -411,6 +416,8 @@ func _vaiheet() -> void:
 	await _snap("v16_nuppi")
 	await _odota(func() -> bool: return g._change_t > 1.35)
 	await _snap("v17_kuppi")
+	print("KG kädet toistensa läpi noukkiessa enintään %.1f mm" % (_kadet_lapi * 1000.0))
+	_ok(_kadet_lapi < 0.004, "kädet eivät mene toistensa läpi")
 	for k: String in _mitat:
 		print("KG käsi %s: virhe %.1f mm, niveliä rajattu %d" % [k, _mitat[k][0] * 1000.0, _mitat[k][1]])
 

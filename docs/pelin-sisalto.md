@@ -696,7 +696,11 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   rakojen kolikkoputkista maksuvivusta kouruun; tyhjä putki ei maksa. Vitonen vaihtuu markoiksi koneen omasta vaihtokoneesta
   (5 x 1 mk). Jos repussa on virveli tai onki, kolikkoon voi kerran päivässä sitoa siiman ja nykäistä sen raosta takaisin, kun isäntä ei katso. Kiinni jäänyt ja
   kolmannesta tiltistä lentää ulos. Lähellä olevat asiakkaat ja isäntä huutelevat neuvoja.
-  Hedelmäpelissä on kolme rullaa, voitto, tuplaus pieni/suuri. Lauantaisin pajatsolla pelaa kaksi utajärvistä, jotka
+  Hedelmäpeli (`hedelmapeli_game.gd`, RAY:n Potti) pelataan samoin koneen edessä. Panos 1–5 mk avaa yhtä monta voittolinjaa, ja
+  kolme samaa linjalla voittaa (7-7-7 on 150 mk; kirsikka maksaa jo vasemmalla rullalla). Tappion jälkeen yhden tai kaksi rullaa voi
+  lukita (1, 2, 3), ei kahdesti peräkkäin, ja pyörivät rullat voi pysäyttää. Voiton voi tuplata: pieni 1–6 tai suuri 8–13,
+  seiska vie aina, enintään 100 mk asti. Voitonmaksusta markat putoavat kouruun, josta ne kahmaistaan. Kone on aluksi varattu:
+  Elsa ja hänen miehensä antavat vuoron kysymällä. Lauantaisin pajatsolla pelaa kaksi utajärvistä, jotka
   haastavat riitaa (Street Fighter -tappelu pihalla). Jukeboksissa (50 snt/biisi) on iskelmiä (78-levyt), Saapasjalkojen
   biisejä ja ysäreitä; väärä biisi suututtaa utajärviset tai hedelmäpelin miehen. Hotellissa voi yöpyä.
 - **Siitarin pitsahaaste (`pitsa_game.gd`):** Siitarista saa kylän parasta pitsaa. Salin keskipöydässä (piste "pitsa")

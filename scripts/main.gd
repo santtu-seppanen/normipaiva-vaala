@@ -15086,53 +15086,26 @@ var _pajatso_pot := 80
 var _siima_day := -1
 
 
-func _siitari_game(g: CanvasLayer) -> void:
-	siitari_int.busy = true
-	siitari_int.walker.controls_enabled = false
-	_hud.visible = false
-	g.drunk = _hand_shake()
-	g.money = money
-	add_child(g)
-
-
-func _siitari_game_end(what: String, money_after: float) -> void:
-	siitari_int.busy = false
-	siitari_int.walker.controls_enabled = true
-	siitari_int.block_interact()
-	_hud.visible = true
-	var net := money_after - money
-	money = money_after  # ei ansio: uhkapeli (pelin kassa)
-	_gamble_result(what, net)
-
-
 func _start_pajatso() -> void:
 	_pajatso_koneella(siitari_int, siitari_int._bartender, "Isäntä", _pajatso_caught)
 
 
-## Pajatso baarin omassa koneessa (pajatso_game.gd): sama peli Siitarissa ja Kajaanin baareissa. sisa = interiööri (pajatso, walker,
-## busy), isanta vahtii siimaa ja lähellä olevat huutelevat. kiinni(syy) kutsutaan, jos pelaaja heitetään ulos ("tilt" tai "siima").
-var _pajatso_peli: Node3D
-func _pajatso_koneella(sisa: Node3D, isanta: Node3D, isannan_nimi: String, kiinni: Callable) -> void:
-	var g := PajatsoGame.new()
-	g.kone = sisa.pajatso.get_meta("kone")
-	g.pot = _pajatso_pot
+## Baarin koneen peli (baarikone_game.gd: pajatso_game.gd, hedelmapeli_game.gd) koneen lapseksi. sisa = interiööri (walker, busy),
+## isanta vahtii ja lähellä olevat huutelevat. Rahat päivittyvät pelin lopussa; lopuksi() kutsutaan viimeisenä.
+var _baaripeli: Node3D
+func _baarikoneella(g: Node3D, sisa: Node3D, kone: Node3D, isanta: Node3D, isannan_nimi: String, nimi: String, lopuksi := Callable()) -> void:
+	g.kone = kone.get_meta("kone")
 	g.money = money
 	g.drunk = _hand_shake()
-	g.siima = (has_virveli or has_onki) and _siima_day != day
 	g.isanta = {"nimi": isannan_nimi, "solmu": isanta}
-	for m: Array in _lahella_olevat(sisa.pajatso.global_position, 9.0, [isanta]).slice(0, 4):
+	for m: Array in _lahella_olevat(kone.global_position, 9.0, [isanta]).slice(0, 4):
 		g.huutelijat.append({"nimi": str((m[1] as Node3D).get_meta("nimi", "Kanta-asiakas")), "paikka": (m[1] as Node3D).global_position + Vector3(0, 1.5, 0), "mista": ""})
-	tilat.first("pajatso", 0.1)
 	sisa.busy = true
 	sisa.walker.controls_enabled = false
 	sisa.walker.visible = false
 	_hud.visible = false
 	g.finished.connect(func() -> void:
-		_pajatso_peli = null
-		_pajatso_pot = g.pot
-		if g.siima_used:
-			_siima_day = day
-			tilat.first("pajatso_siima", 0.2)
+		_baaripeli = null
 		sisa.walker.visible = true
 		sisa.walker.activate()
 		sisa.walker.controls_enabled = true
@@ -15140,12 +15113,27 @@ func _pajatso_koneella(sisa: Node3D, isanta: Node3D, isannan_nimi: String, kiinn
 		sisa.block_interact()
 		_hud.visible = true
 		var net: float = g.money - money
-		money = g.money  # ei ansio: uhkapeli (pajatson kassa)
-		_gamble_result("Pajatso", net)
+		money = g.money  # ei ansio: uhkapeli (pelin kassa)
+		_gamble_result(nimi, net)
+		if lopuksi.is_valid():
+			lopuksi.call())
+	_baaripeli = g
+	kone.add_child(g)
+
+
+## Pajatso (pajatso_game.gd): sama peli Siitarissa ja Kajaanin baareissa. kiinni(syy) kutsutaan, jos pelaaja heitetään ulos ("tilt" tai "siima").
+func _pajatso_koneella(sisa: Node3D, isanta: Node3D, isannan_nimi: String, kiinni: Callable) -> void:
+	var g := PajatsoGame.new()
+	g.pot = _pajatso_pot
+	g.siima = (has_virveli or has_onki) and _siima_day != day
+	tilat.first("pajatso", 0.1)
+	_baarikoneella(g, sisa, sisa.pajatso, isanta, isannan_nimi, "Pajatso", func() -> void:
+		_pajatso_pot = g.pot
+		if g.siima_used:
+			_siima_day = day
+			tilat.first("pajatso_siima", 0.2)
 		if g.caught:
 			kiinni.call(g.caught_reason))
-	_pajatso_peli = g
-	sisa.pajatso.add_child(g)
 
 
 ## Siimasta kiinni tai kolmas tilt: isäntä heittää ulos (kuten omista juomista), maine laskee.
@@ -15166,10 +15154,8 @@ func _pajatso_caught(reason := "siima") -> void:
 
 
 func _start_hedelmapeli() -> void:
-	var g := HedelmapeliGame.new()
 	tilat.first("hedelmapeli", 0.1)
-	g.finished.connect(func(m: float) -> void: _siitari_game_end("Hedelmäpeli", m))
-	_siitari_game(g)
+	_baarikoneella(HedelmapeliGame.new(), siitari_int, siitari_int.hedelmapeli, siitari_int._bartender, "Isäntä", "Hedelmäpeli")
 
 
 func _gamble_result(what: String, net: float) -> void:
@@ -22433,7 +22419,7 @@ func _minigame_open() -> bool:
 	var pk = rikos_osa("porukka")  # porukan helikopterikisa on Keskimmäisen laiturin lapsi
 	if pk != null and pk.heli_peli != null and is_instance_valid(pk.heli_peli):
 		return true
-	if _pajatso_peli != null and is_instance_valid(_pajatso_peli):  # baarin koneen lapsi
+	if _baaripeli != null and is_instance_valid(_baaripeli):  # baarin koneen lapsi
 		return true
 	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
 		return true
@@ -23451,7 +23437,7 @@ func _maybe_screenshot() -> void:
 			await get_tree().create_timer(1.0).timeout
 			await snap.call("_sali.png")
 			_on_siitari_acted("pajatso")
-			var pg: Node3D = _pajatso_peli
+			var pg: Node3D = _baaripeli
 			tarkista.call(pg != null and _minigame_open() and not siitari_int.walker.visible, "peli auki koneella, oma hahmo piilossa")
 			print("PJ huutelijat %s, isäntä %s, siima %s, kolikoita %d" % [pg.huutelijat.map(func(h: Dictionary) -> String: return h.nimi), pg.isanta.nimi, pg.siima, pg.coins])
 			tarkista.call(not pg.huutelijat.is_empty() and pg.siima and pg.coins == 3, "huutelijat, siima ja markan kolikot")
@@ -23495,7 +23481,7 @@ func _maybe_screenshot() -> void:
 			tarkista.call(pg.caught and pg.caught_reason == "siima", "nykäisy isännän katsoessa: kiinni")
 			await get_tree().create_timer(1.6).timeout
 			await snap.call("_kiinni.png")
-			await odota.call(func() -> bool: return _pajatso_peli == null, 6.0, "peli ei loppunut")
+			await odota.call(func() -> bool: return _baaripeli == null, 6.0, "peli ei loppunut")
 			tarkista.call(_siima_day == day and siitari_int.walker.visible and not _minigame_open(), "siimapäivä kirjattu ja oma hahmo takaisin")
 			await odota.call(func() -> bool: return state != "in_siitari", 6.0, "isäntä ei heittänyt ulos")
 			print("PJ ulos: tila %s, rahaa %s, varanto %d, viesti '%s'" % [state, money, _pajatso_pot, _msg.text])
@@ -23518,7 +23504,7 @@ func _maybe_screenshot() -> void:
 				await get_tree().create_timer(0.8).timeout
 				await snap.call("_%s_sali.png" % bk)
 				_on_kbaari_acted("pajatso")
-				pg = _pajatso_peli
+				pg = _baaripeli
 				pg.testi_alas = 0
 				var raha0: float = money
 				await get_tree().create_timer(1.0).timeout
@@ -23530,14 +23516,14 @@ func _maybe_screenshot() -> void:
 				print("PJ %s huutelijat %s, siima %s" % [bk, pg.huutelijat.map(func(h: Dictionary) -> String: return h.nimi), pg.siima])
 				pg._quit()
 				await get_tree().process_frame
-				tarkista.call(_pajatso_peli == null and is_equal_approx(money, raha0) and kbaari_int.walker.visible and not kbaari_int.busy, "%s: lopetus, lyömätön kolikko takaisin" % bk)
+				tarkista.call(_baaripeli == null and is_equal_approx(money, raha0) and kbaari_int.walker.visible and not kbaari_int.busy, "%s: lopetus, lyömätön kolikko takaisin" % bk)
 				_on_kbaari_exited()
 				await get_tree().create_timer(0.5).timeout
 			FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_p)
 			get_tree().quit()
 		"siitaripelit":
 			# Pajatso ja hedelmäpeli Siitarissa: _sali (seurue koneella), _vapaa (vuoro saatu), pajatson tilat
-			# (_p_kuppi, _p_maksu) ja hedelmäpelin tilat (_h_pyorii, _h_voitto, _h_tupla, _h_lukko).
+			# (_p_kuppi, _p_maksu) ja hedelmäpelin tilat (_h_alku, _h_pyorii, _h_voitto, _h_tupla, _h_kouru).
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			clock_min = 20.0 * 60.0
 			_start_mopo()
@@ -23598,7 +23584,7 @@ func _maybe_screenshot() -> void:
 			await snap.call("_vapaa.png", 30)
 			# Pajatso.
 			_on_siitari_acted("pajatso")
-			var pg: Node3D = _pajatso_peli
+			var pg: Node3D = _baaripeli
 			pg.pot = 14
 			pg._cup(2)
 			await snap.call("_p_kuppi.png", 25)
@@ -23609,42 +23595,46 @@ func _maybe_screenshot() -> void:
 			await snap.call("_jalkeen.png", 5)
 			# Hedelmäpeli.
 			_on_siitari_acted("hedelmapeli")
-			var hg: Node = get_children().filter(func(c): return c is HedelmapeliGame).front()
-			hg._play()
-			await snap.call("_h_pyorii.png", 30)
-			while hg._phase == "spin":
+			var hg: Node3D = _baaripeli
+			hg.testi_alas = 0
+			await snap.call("_h_alku.png", 40)
+			hg.panos = 3
+			hg._action()
+			while hg._vaihe != "pyorii":
 				await get_tree().process_frame
-			print("HEDELMÄ: %s %s %s -> %s, vaihe %s" % [hg._sym(0), hg._sym(1), hg._sym(2), hg._win, hg._phase])
-			# Pakotetaan voitto: kolme kelloa.
-			hg._phase = "idle"
-			var bell: int = hg._strip.find("kello")
+			await snap.call("_h_pyorii.png", 20)
+			while hg._vaihe == "pyorii":
+				await get_tree().process_frame
+			print("HEDELMÄ: kohta %s -> voitto %d, vaihe %s" % [hg._kohde, hg.voitto, hg._vaihe])
+			# Pakotetaan voitto: kolme kelloa keskilinjalla.
+			hg._vaihe = "valmis"
 			for r in 3:
-				hg._pos[r] = float(bell)
-			hg._resolve()
-			await snap.call("_h_voitto.png", 8)
-			hg._double("suuri")
-			await snap.call("_h_tupla.png", 50)
-			if hg._phase == "win":
-				hg._collect()
-			await snap.call("_h_kolikot.png", 50)
-			hg._phase = "idle"
-			hg._lock_ok = true
-			hg._locked.assign([true, false, true])
-			hg._msg = "LUKITSE?"
-			await snap.call("_h_lukko.png", 5)
-			# Palautusprosentti: 20 000 kierrosta ilman lukitusta ja tuplausta.
-			var spent := 0.0
-			var won := 0.0
-			for k in 20000:
-				for r in 3:
-					hg._pos[r] = float(randi() % hg._strip.size())
-				hg._locked.fill(false)
-				hg._resolve()
-				spent += 1.0
-				won += hg._win
-			hg._win = 0.0
-			print("HEDELMÄ palautus %.1f %%" % (won / spent * 100.0))
+				hg._kohde[r] = (hg.Voitot.NAUHAT[r] as Array).find(6)
+			hg._tulos()
+			if hg.voitto < 40:
+				print("TESTI VIKA hedelmäpeli: kolme kelloa antoi %d mk" % hg.voitto)
+			await snap.call("_h_voitto.png", 60)
+			hg._tuplaa("suuri")
+			while hg._vaihe != "arpoo":
+				await get_tree().process_frame
+			hg._arpa = 11
+			await snap.call("_h_tupla.png", 60)
+			while hg._vaihe == "arpoo":
+				await get_tree().process_frame
+			if hg.voitto != 80:
+				print("TESTI VIKA hedelmäpeli: 40 mk tuplattiin, voitto %d mk" % hg.voitto)
+			await get_tree().create_timer(1.6).timeout
+			var _h_rahat: float = hg.money + hg.pelit + hg.voitto
+			hg._voitonmaksu()
+			await snap.call("_h_kouru.png", 100)
+			while hg._vaihe == "maksaa":
+				await get_tree().process_frame
+			if not is_equal_approx(hg.money, _h_rahat):
+				print("TESTI VIKA hedelmäpeli: kourusta %s mk, piti olla %s mk" % [hg.money, _h_rahat])
+			await get_tree().create_timer(1.2).timeout
 			hg._finish()
+			if not is_equal_approx(money, _h_rahat):
+				print("TESTI VIKA hedelmäpeli: pelaajalla %s mk, piti olla %s mk" % [money, _h_rahat])
 			var _sf := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 			_sf.store_buffer(_save_bak)
 			_sf.close()
