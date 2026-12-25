@@ -24182,6 +24182,18 @@ func _maybe_screenshot() -> void:
 			for i in 10:
 				await get_tree().process_frame
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_korjattu.png"))
+			# Tuli kiukaassa illalla (V-839): hehku näkyy vain sisällä ja oviaukosta, ei hirsien eikä terassin raoista.
+			clock_min = 23.5 * 60.0
+			mokki.sauna_fire_on = true
+			mokki.sauna_fuel = 60.0
+			for v: Array in [["hehku_terassi", Vector3(-3.2, 1.7, 3.8), Vector3(0, 0.7, 1.2)], ["hehku_takaa", Vector3(3.8, 1.6, -3.4), Vector3(0, 0.9, 0)],
+					["hehku_sisalla", Vector3(-0.9, 1.6, 1.3), Vector3(0.6, 0.5, -0.8)]]:
+				cam.global_position = mokki._sauna_body.to_global(v[1])
+				cam.look_at(mokki._sauna_body.to_global(v[2]), Vector3.UP)
+				for i in 20:
+					await get_tree().process_frame
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % v[0]))
+			mokki.sauna_fire_on = false
 		"korpikalle":
 			# Korpi-Kalle: osto, kuva pannusta, ratsia karkuun ja kiinni, huikka (lavan rohkeus), myynti lavan pihalla.
 			mokki.ensure_built()
