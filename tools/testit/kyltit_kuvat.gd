@@ -59,7 +59,7 @@ func _aja() -> void:
 		_w = _main.mokki
 	else:
 		if _kartta == "vaala":
-			await _mt.vaala_rakenna(func(_f: float) -> void: pass)
+			await _mt.vaala_rakenna(func(_teksti: String, _osa: float) -> void: pass)
 		_mt.set_world(_kartta)
 		_w = _mt.vaala if _kartta == "vaala" else _mt.neittava
 	_cam = Camera3D.new()
