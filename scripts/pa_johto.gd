@@ -45,15 +45,17 @@ const VALMIS := {"mix_li2": "puh_out", "mix_mic1": "mic_out", "amp_in_a": "mix_m
 
 ## Reittiverkko: solmu -> [paikka, rinnakkaisten johtojen väli]. Lattia y 0,006, pöydän pinta 0,757 (pöydän kansi z 1,1..2,0, x -4,6..-1,4).
 const SOLMUT := {
-	"taka": [Vector3(-1.62, 0.757, 1.955), Vector3(0, 0, -0.015)],  # pöydällä mikserin takana
+	"taka": [Vector3(-1.66, 0.757, 1.94), Vector3(-0.016, 0, -0.012)],  # pöydällä mikserin takana
 	"taka_o": [Vector3(-2.12, 0.757, 1.93), Vector3(0, 0, -0.012)],
 	"puh_sivu": [Vector3(-2.36, 0.757, 1.62), Vector3(-0.012, 0, 0)],
 	"puh": [Vector3(-2.32, 0.757, 1.405), Vector3.ZERO],
-	"reuna": [Vector3(-1.43, 0.757, 1.95), Vector3(0, 0, -0.024)],
-	"reuna1": [Vector3(-1.388, 0.735, 1.955), Vector3(0, 0, -0.024)],
-	"reuna2": [Vector3(-1.374, 0.38, 1.97), Vector3(0, 0, -0.024)],
-	"reuna3": [Vector3(-1.352, 0.07, 1.98), Vector3(0, 0, -0.02)],
-	"lattia": [Vector3(-1.3, 0.006, 1.985), Vector3(0, 0, -0.018)],
+	# Pöydän takareunan yli jalan ja penkin väliin: päätteen edessä kurottava käsivarsi ei osu riippuviin johtoihin.
+	"reuna": [Vector3(-1.61, 0.763, 1.968), Vector3(-0.022, 0, 0)],
+	"reuna0": [Vector3(-1.608, 0.776, 2.021), Vector3(-0.022, 0, 0)],
+	"reuna1": [Vector3(-1.606, 0.728, 2.038), Vector3(-0.022, 0, 0)],
+	"reuna2": [Vector3(-1.6, 0.38, 2.041), Vector3(-0.02, 0, 0)],
+	"reuna3": [Vector3(-1.575, 0.07, 2.048), Vector3(-0.016, 0, 0)],
+	"lattia": [Vector3(-1.4, 0.006, 2.03), Vector3(0, 0, -0.016)],
 	"pääte": [Vector3(-1.1, 0.006, 1.985), Vector3(0, 0, -0.018)],
 	"välissä": [Vector3(-0.98, 0.006, 1.84), Vector3(0, 0, -0.02)],
 	"jj": [Vector3(-0.7, 0.006, 1.855), Vector3(0, 0, -0.02)],
@@ -79,13 +81,14 @@ const SOLMUT := {
 	"k_kaiv": [Vector3(0.3, 0.006, 2.6), Vector3.ZERO],
 	"k_kaio": [Vector3(-4.72, 0.006, 2.62), Vector3.ZERO],
 }
-const VALIT := [["puh", "puh_sivu"], ["puh_sivu", "taka_o"], ["taka_o", "taka"], ["taka", "reuna"], ["reuna", "reuna1"], ["reuna1", "reuna2"], ["reuna2", "reuna3"],
+const VALIT := [["puh", "puh_sivu"], ["puh_sivu", "taka_o"], ["taka_o", "taka"], ["taka", "reuna"], ["reuna", "reuna0"], ["reuna0", "reuna1"], ["reuna1", "reuna2"], ["reuna2", "reuna3"],
 	["reuna3", "lattia"], ["lattia", "pääte"], ["lattia", "välissä"], ["pääte", "jj"], ["välissä", "jj"], ["pääte", "kulma_v"], ["jj", "kulma_v"], ["kulma_v", "mikin_ohi"],
 	["mikin_ohi", "mikki"], ["mikin_ohi", "mikki_v"], ["mikki", "mikki_v"], ["mikki_v", "ovi"], ["ovi", "vasen1"], ["vasen1", "vasen2"], ["vasen2", "vasen3"], ["lattia", "kulma_o"],
 	["pääte", "kulma_o"], ["kulma_o", "penkki"], ["penkki", "sohva1"], ["sohva1", "sohva2"], ["sohva2", "oikea0"], ["oikea0", "oikea1"], ["oikea1", "oikea2"], ["oikea2", "oikea3"],
 	["lattia", "k_mix0"], ["k_mix0", "k_mix"], ["ovi", "k_kaiv"], ["mikki_v", "k_kaiv"], ["oikea0", "k_kaio"], ["sohva2", "k_kaio"]]
 ## Rinnakkaisten johtojen järjestys samalla reitillä (lähdön mukaan).
 const KAISTA := {"mic_out": 0, "puh_out": 1, "mix_main_l": 2, "mix_main_r": 3, "amp_out_a": 2, "amp_out_b": 3, "jj_1": 4, "jj_2": 5, "jj_3": 5}
+const MATTO := Vector4(-3.0, 1.4, 2.16, 1.4)  # maton keskikohta (x, z) ja puolikkaat hapsuineen; pinta 0,01
 const POYTA := Rect2(-4.6, 1.1, 3.2, 0.9)  # x, z
 
 const N := 96  # johdon pisteet
@@ -103,6 +106,7 @@ var ohjaus := PackedVector3Array()  # reitin ohjauspisteet (testi)
 var _p := PackedVector3Array()
 var _v := PackedVector3Array()
 var _kohde := PackedVector3Array()
+var _naytto := PackedVector3Array()  # piirrettävä käyrä: kohde + viive, joka kasvaa pistokkeista poispäin
 var _am := ArrayMesh.new()
 var _r := 0.004
 
@@ -256,8 +260,35 @@ func reitita(_kamat: Dictionary, kasi := {}) -> void:
 		heti()
 
 
+## Pistokkeen hännästä p suuntaan d lähtevä johto taipuu loivassa kaaressa pistettä kohti (paksu johto ei taitu mutkalle).
+static func kaari(p: Vector3, d: Vector3, kohti: Vector3) -> Array:
+	var p1 := p + d * 0.13
+	var p2 := p + d * 0.09 + (kohti - p).normalized() * 0.24
+	var out := []
+	for t: float in [0.18, 0.38, 0.6, 0.82]:
+		out.append(p.lerp(p1, t).lerp(p1.lerp(p2, t), t))
+	return out
+
+
+## Kumpikaan pää ei ole kiinni: johto roikkuu pistokkeista pisteen ala kautta.
+func irti(ala: Vector3) -> void:
+	var a := hanta(0)
+	var b := hanta(1)
+	var pts := PackedVector3Array([(a[0] as Vector3) - (a[1] as Vector3) * 0.012, a[0]])
+	pts.append_array(PackedVector3Array(kaari(a[0], a[1], ala)))
+	pts.append_array(PackedVector3Array([ala, (b[0] as Vector3) + (b[1] as Vector3) * 0.05, b[0], (b[0] as Vector3) - (b[1] as Vector3) * 0.012]))
+	_kohde = _nayte(pts, 0.0)
+	nukkuu = false
+	if _p.is_empty():
+		heti()
+		nukkuu = false
+
+
 static func _pinta(x: float, y: float, z: float) -> float:
-	return 0.757 if y > 0.6 and POYTA.has_point(Vector2(x, z)) else 0.006
+	if y > 0.6 and POYTA.has_point(Vector2(x, z)):
+		return 0.757
+	var ulos := Vector2(maxf(absf(x - MATTO.x) - MATTO.z, 0.0), maxf(absf(z - MATTO.y) - MATTO.w, 0.0)).length()
+	return lerpf(0.0155, 0.006, clampf((ulos - 0.02) / 0.08, 0.0, 1.0))
 
 
 ## Ohjauspisteiden läpi kulkeva käyrä N pisteenä: päissä tiheämmin, lattialla pientä mutkaa.
@@ -301,6 +332,12 @@ static func _nayte(pts: PackedVector3Array, k: float) -> PackedVector3Array:
 			p += sivu * reuna * (0.014 * sin(kohta * 5.0 + k * 2.1) + 0.007 * sin(kohta * 13.0 + k))
 		p.y = maxf(p.y, y)
 		out.append(p)
+	# Paksu johto ei taitu terävästi: kulmat pyöristyvät, päät pysyvät pistokkeiden suunnassa.
+	for kierros in 3:
+		var ed := out.duplicate()
+		for i in range(4, N - 4):
+			out[i] = ed[i].lerp((ed[i - 1] + ed[i + 1]) / 2.0, 0.5)
+			out[i].y = maxf(out[i].y, _pinta(out[i].x, out[i].y, out[i].z))
 	return out
 
 
@@ -309,6 +346,7 @@ static func _nayte(pts: PackedVector3Array, k: float) -> PackedVector3Array:
 ## Suoraan paikalleen ilman liikettä.
 func heti() -> void:
 	_p = _kohde.duplicate()
+	_naytto = _p
 	_v = PackedVector3Array()
 	_v.resize(N)
 	_piirra()
@@ -323,7 +361,7 @@ func pituus() -> float:
 
 
 func pisteet() -> PackedVector3Array:
-	return _p
+	return _naytto
 
 
 func askel(delta: float) -> void:
@@ -334,13 +372,6 @@ func askel(delta: float) -> void:
 	for kierros in 2:
 		for i in N:
 			var ero := _kohde[i] - _p[i]
-			# Päissä johto seuraa pistoketta jäykästi, keskellä viiveellä.
-			var paa := minf(i, N - 1 - i)
-			if paa < 5:
-				var w := 1.0 - paa * 0.12
-				_p[i] += ero * w
-				_v[i] *= 1.0 - w
-				continue
 			_v[i] += (ero * JAYKKYYS - _v[i] * VAIMENNUS) * dt
 			_p[i] += _v[i] * dt
 			var y := _pinta(_p[i].x, _p[i].y, _p[i].z)
@@ -351,8 +382,46 @@ func askel(delta: float) -> void:
 	if liike < 0.004:
 		_p = _kohde.duplicate()
 		nukkuu = true
+	_viive()
 	_piirra()
 
 
+## Pistokkeen kohdalla johto on aina kiinni kohteessaan, ja viive kasvaa vasta matkan mukana (puoli metriä): pään ja keskiosan väliin
+## ei synny kulmaa.
+func _viive() -> void:
+	var s := PackedFloat32Array([0.0])
+	for i in range(1, N):
+		s.append(s[i - 1] + _kohde[i].distance_to(_kohde[i - 1]))
+	var pit: float = s[N - 1]
+	var ulos := minf(0.5, pit * 0.45)
+	var ero := PackedVector3Array()
+	for i in N:
+		ero.append((_p[i] - _kohde[i]) * smoothstep(0.0, ulos, minf(s[i], pit - s[i])))
+	for kierros in 4:
+		var ed := ero.duplicate()
+		for i in range(1, N - 1):
+			ero[i] = ed[i] * 0.5 + (ed[i - 1] + ed[i + 1]) * 0.25
+	_naytto = PackedVector3Array()
+	for i in N:
+		var p := _kohde[i] + ero[i]
+		p.y = maxf(p.y, minf(_pinta(p.x, p.y, p.z), _kohde[i].y))
+		_naytto.append(p)
+
+
+## Jyrkässä mutkassa väliin lisätään pisteitä käyrälle, ettei putki näytä kulmikkaalta.
 func _piirra() -> void:
-	Kamat.johtoverkko(_am, _p, _r, 8)
+	var q := PackedVector3Array()
+	for i in N - 1:
+		var a := _naytto[maxi(i - 1, 0)]
+		var b := _naytto[i]
+		var c := _naytto[i + 1]
+		var d := _naytto[mini(i + 2, N - 1)]
+		q.append(b)
+		var t1 := (c - a).normalized()
+		var t2 := (d - b).normalized()
+		if t1.dot(t2) < 0.985:
+			var l := b.distance_to(c) / 3.0
+			for u: float in ([0.25, 0.5, 0.75] if t1.dot(t2) < 0.9 else [0.5]):
+				q.append(b.bezier_interpolate(b + t1 * l, c - t2 * l, c, u))
+	q.append(_naytto[N - 1])
+	Kamat.johtoverkko(_am, q, _r, 10)
