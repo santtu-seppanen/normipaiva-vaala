@@ -19,6 +19,7 @@ oikea muoto, seinissä ikkunat, ovet ja listat, eikä mikään ole pelkkä yksiv
 | `scripts/kartanosali.gd` (`Kartano`) | 1830-luvun kartanon sali (Karolineburg): kuori listoineen (empireseinä `shaders/empireseina`: liimamaali, meanderiboordi, köynnösfriisi, peilipaneeli), ikkunat smyygeissä verhoineen ja kappoineen (maisema pelin kellon mukaan, `shaders/kartanomaisema`), pariovi, pyöreä kaakeliuuni (`shaders/pyorokaakeli`), muotokuvat ja maisemamaalaus (`shaders/muotokuva`), varjokuvat, peili, lampetit, kynttelikkö, kaappikello, pöytä liinoineen, empiretuoli, penkki, senkki, kattaukset ja matto (`shaders/matto`) |
 | `scripts/vaantobaari.gd` (`Vaantobaari`) | Kädenväännön baarin osat Pitkän Tanelin mukaan: umpinainen kuori ilman törmäyksiä (lankkulattia, ruskea pystylauta, himmeä paneelikatto palkkeineen, listat, varjokuori auringon tielle), seinäpenkki nahkapehmusteella, pylväs, katuikkuna huurrelasilla, laskosverholla ja ikkunalaudalla (sävy kellosta), lyhty, vihreä riippuvalaisin, puujakkara, pokaalihylly, mainospeili, kyltin taustalauta ja kassakone |
 | `scripts/radiostudio.gd` (`R`) | Paikallisradion studion osat: reikälevymateriaali (`levy_mat`, katto ja seinäpaneeli, reiät suodatettu `fwidth`:llä), upotettu kattovalaisin, tumma nauhaikkuna kaihtimineen ja ikkunalautoineen, rima- ja kiilavaahtopaneelit, torinäkymä ikkunan taakse (`tori`: Raatihuoneentorin talot, puut, kojut, autot, pilvet ja taivas valaisemattomana kulissina), levysoitin (pyörivä levy ja kääntyvä äänivarsi), mikseri (liu'ut ja VU-neulat), laitepino (CD-soitin ja kaksi kasettidekkiä), studiopuhelin luureineen ja kierrejohtoineen, mikrofoni nivelvarressa, kuulokkeet, lähetyslista, levykortisto, kasettirivi, sinkkupino, levyhylly LP-selkineen, levynkansi, lattiateline, kelanauhuri kärryllä, tarkkailukaiutin ja toimistotuoli. Pelin liikuttamat osat palautetaan metatietoina (`levy`, `varsi`, `liuut`, `neulat`, `cd_valo`, `kuuloke`, `valo`) ja merkitään `liikkuu`. |
+| `scripts/olohuone.gd` (`Olohuone`) | Naisen olohuone 90-luvun alun asussa Rasvanapin esteiden (`OBST`) sisään rakennettuna, ilman törmäyksiä ja hehkuvia pintoja (huone pimennetään): kuori (lakattu lautalattia, kukkaraitatapetti, boordi, listat, matala etuseinä), raollaan oleva peiliovi eteiseen, ikkuna yömaisemalla, kukkaverhot ja kappa, patteri, itämainen matto hapsuineen, mäntyinen TV-taso (kuvaputkitelevisio, kaiuttimet, vahvistin ja videot, vaatepinot), pähkinäpiano ja jakkara, kirjahylly, valkoinen kaakelitakka puukoreineen, ruokailuryhmä, tweed-sohva, arkku, messinkinen jalkalamppu, jukkapalmu, rahi, ryijy, taulut, seinälautaset ja kello |
 
 Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etupuoli. Seinäesineen takapinta on z = 0.
 `S.aseta(huone, kaluste, paikka, etu)` kääntää etupuolen suuntaan `etu`.
@@ -55,6 +56,10 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 - **Pelin liikuttamat osat ja kyltit.** Osat, joihin peli viittaa (pyörivä levy, liu'ut, viisarit), ja `B.sign_plate`-kyltit merkitään
   `set_meta("liikkuu", true)` ennen `S.yhdista`-kutsua, muuten yhdistäminen vapauttaa ne. Vanhoihin kyltteihin ei kosketa: uudet seinätavarat
   sijoitetaan kyltin `width`- ja `height`-metatiedoista laskien (malli `kajaus_game.gd _build_room`).
+- **Esteet ja kalusteet.** Kun pelin törmäykset tulevat suorakaiteista (`OBST`), kalusteet rakennetaan niiden sisään ja kuvatesti mittaa sen:
+  `minihuoneet_kuvat --vain=olohuone --lapi` tulostaa rivin `ESTEET olohuone: 0 ylitystä` (yli 3 cm:n ylitys on `TESTI VIKA`).
+- **`S.ovi`:n vuorilauta.** Karmin ja vuorilaudan välinen sentin porras piirtyy parin metrin päästä katkoviivana oven yläreunaan; olohuoneen
+  omassa ovessa vuorilauta ulottuu aukon reunaan asti (`olohuone.gd`).
 - **Aurinko ja pelialue.** Kun minipelin huoneeseen avataan oikeita ikkuna-aukkoja, aurinko piirtää lattiaan valolaikkuja. Jos ne osuvat
   pelialueelle (valkoinen pallo, kortit), ikkunan ulkopuolelle tulee varjolevy (`SHADOW_CASTING_SETTING_SHADOWS_ONLY`, esim.
   `salibandy_game.gd _build_hall`); maisema lasin takana on valaisematon ja näkyy yhä.
@@ -70,6 +75,7 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Pitkä-Taneli, Domino, Marilyn, Kympin paikka, Titty Twister | valmis |
 | Kädenväännön baari, nurkka Pitkästä Tanelista (`bar_game.gd`, osat `vaantobaari.gd`) | valmis |
 | Radio Kajauksen studio (aamun toivekonsertti, `kajaus_game.gd`, osat `radiostudio.gd`) | valmis |
+| Naisen olohuone Vaalassa (Rasvanappi, lettukisa, räsytuppi, karaoke-ilta; `rasvanappi_hall.gd` `_build_living`, osat `olohuone.gd`) | valmis |
 | Kirjasto, ATK-luokka, taidemuseo ja putkahuone | valmis |
 | Karolineburgin sali (illalliset 1830-luvulla, `karolineburg_game.gd` ja `kartanosali.gd`) | valmis |
 | Hotelli Valjus (aula ja huone 214), linja-autoasema | valmis |
@@ -83,7 +89,6 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
 
 | Huone | Koodi | Testi (`aja.sh scene …`) | Mitä puuttuu |
 |---|---|---|---|
-| Naisen olohuone (Rasvanappi, lettukisa, räsytuppi) | `rasvanappi_hall.gd` `_build_living` | `tscn tools/testit/rasvanappi_kuvat.tscn` | Raitatapetti rimoina, matto ja sohva laatikoista, verhot, ikkunat ja kalusteet kirjaston tasolle. Esteet (`OBST`) eivät saa siirtyä |
 | Naisen keittiö ja eteinen (kolmiomittaus) | `kolmio_kohtaus.gd` `_build_kitchen`, `_build_porch` | ei omaa huonetestiä | Seinät, ikkuna ja kattaus laatikoita |
 | Sotilaskodin linjasto | `sotku_game.gd` `_build_room`, `_build_counter` | `sotku` | Tarvikkeet ja vitriini ovat kunnossa. Takaseinä on tyhjä ja sileä, laatoitus viivoina, hyllyt ja lattia pelkistettyjä |
 | Vaalihuone, kunnantalon sali | `vaalihuone_game.gd` `_build_room`, `_build_props` | `vaalihuone` | Lattia, paneeli, ikkunat ja ovi laatikoista, ruska ikkunan takana levyinä |
