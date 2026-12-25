@@ -26,6 +26,12 @@
 | A / D | ohjaa |
 | E | nouse laiturille (aja ensin laiturin viereen ja hidasta) |
 
+| Kaisuan lennokkitykillä | |
+|---|---|
+| Hiiri tai A / D ja W / S | tähtää |
+| E, Välilyönti tai hiiren vasen | ammu (ammus räjähtää lennokin lähellä) |
+| F | lopeta |
+
 | Kaisuan tilan traktorissa ja puimurissa | |
 |---|---|
 | F | nouse koneeseen (vasemmalta kyljeltä) / pois (pysäytä ensin) |

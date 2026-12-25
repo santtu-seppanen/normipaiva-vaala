@@ -221,6 +221,22 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   neuvoo ovelta. Lahot lankut ja korjatut vaaleat lankut näkyvät saunassa myös pelin ulkopuolella, ja kesken jäänyt työ
   jatkuu samasta kohdasta. Sauna sai samalla lauteet erillisistä lankuista (kannattajat, tolpat, alalaude), nokiset
   sisäseinät ja ristikkoikkunan.
+- **Kiuaskivien keruu** (savusaunan korjauksen vaihe, `kivet_game.gd`): pelataan 3D:nä Paapelin rannan kivikasalla
+  (kasan alla hiekkalaikku), minäkuvassa polvillaan ja omin käsin. Hiekalla on kerrallaan kahdeksan kiveä. Tähtää kiveen ja nosta se käteen: kädessä
+  sen näkee läheltä. Pyöreä, tumma ja tiivis kivi kelpaa sinkkisankoon; kerroksinen liuskekivi ja haljennut kivi
+  halkeaisivat kiukaassa ja heitetään järveen. Sankoon tarvitaan kolme isoa (kiukaan alarivi) ja kolme pientä. Kelvoton
+  kivi sangossa: Santtu huomauttaa, ja kivi kaivetaan pois ja heitetään. Santtu neuvoo kasan vierestä, jos on paikalla;
+  muuten sama tulee kerrontana. Kesken jäänyt keruu näkyy rannan sangossa ja jatkuu siitä. Täysi sanko lähtee käteen
+  (HUD: "Kädessä: sanko kiuaskiviä") ja kannetaan saunalle; jos kädet tyhjenevät välillä, sanko odottaa rannassa.
+- **Kiuaskivien vaihto** (savusaunan korjauksen vaihe, `kiuas_game.gd`): pelataan savusaunan sisällä kumarassa kiukaan
+  suun edessä. Kiuas on luonnonkivistä savilaastilla muurattu sisäänlämpiävä kiuas (`kiuas.gd`): pesä tuhkineen ja
+  kekäleineen, otsakivi, valurautakiskot ja niiden päällä nokinen kiviröykkiö. Eturivin kuusi kiveä ovat rapautuneet
+  vaaleiksi ja halkeilleiksi: ne nostetaan pois päältä alkaen, ne murenevat käteen ja murska pudotetaan sinkkisankoon
+  lattialle. Sitten rannalta kannetut kivet ovat rivissä alalauteella: kivi käteen, tähtäys tyhjään paikkaan (haamukivi
+  näyttää, mihin kivi istuu) ja kivi paikalleen. Isot kiskoille, pienet niiden päälle; kivi ei pysy paikassa, jonka alta
+  puuttuu kivi, ja kiven voi viedä takaisin lauteelle. Valo tulee myrskylyhdystä ja oviaukosta. Santtu neuvoo ovelta.
+  Kesken jäänyt vaihto näkyy saunassa (uudet kivet lauteella, murskasanko lattialla) ja jatkuu siitä, myös seuraavana
+  päivänä ja ladatussa tallennuksessa. Kiuas näkyy saunassa aina: rapautuneet kivet ennen korjausta, uudet sen jälkeen.
 - **Laiturin korjaus** (pihahomma, `laituri_game.gd`): kolme lahoa lautaa väännetään irti sorkkaraudalla ja uudet naulataan
   polvillaan laiturilla, pelaajan omin käsin. Tähtäin hakeutuu itse lähimpään naulaan (keltainen rengas) ja kamera kumartuu sen luo. Vasen käsi pitää
   naulaa peukalon ja etusormen välissä: ensin **kevyt napautus** kiinnittää sen. Sitten **nappi pohjassa** vasara nousee (kaari naulan ympärillä) ja irrottaessa
@@ -420,6 +436,23 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   lomakkeen ulkoasu ja numero, mittaustapa paaluilla ja nauhalla, sallitut poikkeamat, kirjeen sisältö ja palkkio.
   Vuonna 1995 viljelijät ilmoittivat lohkojen alat ja kasvit itse ja hakemus jätettiin kunnan maaseutuviranomaiselle,
   mutta menettelyn yksityiskohtia ei ole tarkistettu lähteestä.
+- **Utajärven rakkareiden lennokit** (`kaisua_lennokit.gd`, `lennokki_game.gd`, `lennokkitykki_malli.gd`, `lennokki_malli.gd`,
+  `rajahdys.gd`): päivisin (klo 9–21, poudalla) kaksi kerhon kauko-ohjattavaa lennokkia lentää suoraa linjaa pihan yli
+  70–85 m:n korkeudella. Kun isäntä on esitellyt työt, häneltä voi kysyä "Mikä tuolla taivaalla pörrää?". Hän on kaivanut ladon
+  alta isävainaan kaksiputkisen **tykin** ja rakentanut sille alustan romuista (kuorma-auton vanne, traktorin istuin, maitotonkka,
+  lypsykoneen kompressori, mopon tanko ja polkupyörän vanne tähtäimenä). Tykki ilmestyy Kotipellon lounaislaitaan, ja torjunta
+  alkaa siitä (E) tai isännän valinnasta kerran päivässä. Koneita tulee aina **kaksi** (54–78 m, linjat vaihtuvat päivittäin), ja
+  **vähintään toinen pitää saada alas**. Ammuksia on 14 (125 m/s, lataus 0,75 s), ja niissä on lähisytytin: ammus räjähtää
+  lähimmässä kohdassa lennokkia. Alle 6 m tuhoaa koneen, alle 12 m vaurioittaa (savuvana, toinen vaurio pudottaa). Ohi menneestä
+  isäntä huutaa neuvon, ja nuolet reunassa näyttävät kuvan ulkopuolella lentävät. Osumasta siipi irtoaa, moottori palaa, kone
+  kiertyy syöksyyn ja räjähtää Kotipeltoon (kraatteri, palava hylky, vierivä moottori); viimeistä konetta kamera seuraa maahan.
+  Kaksi rakkaria seisoo tien takana ohjaimineen ja valittaa. Palkkio 14 mk koneelta ja 12 mk lisää molemmista (rehellinen),
+  kello +20 min. Yksikin pudotus kuittaa päiväkirjan vapaaehtoisen rivin (luku 2, `m_lennokki`). Ensimmäisen torjunnan jälkeen yksi
+  lennokki riippuu konevajan päädyssä, ja seuraavana päivänä isäntä kertoo rakkareiden laskusta.
+  **Läpi päässeet lentävät Vaalan keskustaan** (`lennokit_vaalassa.gd`): saman päivän klo 21 asti ne lentävät K-Marketin ja torin
+  yli 31 m:n korkeudella ja pudottavat jokaisella ylilennolla jauhopussin, pelaajan lähelle, kun hän on keskustassa (osuma lisää
+  stressiä). Mummot huutelevat, ja jos molemmat pääsivät läpi, isäntä moittii seuraavana päivänä.
+  **Keksittyä:** kerho, tykki ja tapahtumat; lennokin muoto on käyttäjän kuvasta.
 - **Keisarin kyyti Keisarintiellä** (#111 idea 1, `keisarin_kyyti_game.gd`, `vaala.gd _build_keisarintie`, `main.gd
   _start_keisarin_kyyti`): Neittäväntien ja Keisarintien risteyksessä (heti rajan B länsipuolella, noin 0,5 km mökiltä)
   vanhan kärrytien urat lähtevät länteen, ja niiden varressa on muistotaulu ("Kerrotaan, että keisari Aleksanteri I
@@ -441,8 +474,8 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   1819.
 - **Luku 2 Kaisua** (`quests.gd luku7`, #163): Paapelin toinen luku, joka näkyy päiväkirjassa, kun luku 1 Arki on tehty.
   Isäntä esittelee työt vasta Santun vinkin jälkeen (sitä ennen "tee ensin Santun pihahommat", eikä koneisiin pääse).
-  Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt ja talkooruoka ovat
-  vapaaehtoisia. Työ kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
+  Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt, talkooruoka ja lennokkien
+  torjunta ovat vapaaehtoisia. Työ kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
 - **Talkooruoka ja emäntä:** ensimmäisellä talkooruoalla (pirtissä tai heinätalkoiden jälkeen) emäntä kysyy perheestä.
   Ruoka syödään pirtin pöydässä kohtauksena (`pirtti.gd`, `cutscene.gd talkooruoka`), ja emäntä puhuu pöydän takaa.
   Totuus (vaimo heitti ulos pelin takia): Santun luottamus +3 ja lippu `emanta_totuus` (emäntä puolustaa sankaria myöhemmin).

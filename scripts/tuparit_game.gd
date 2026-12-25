@@ -293,8 +293,9 @@ func _kamera() -> void:
 	_cam.fov = 43.0
 	_cam.near = 0.1
 	var zz: float = _p.z
-	_cam.position = Vector3(0.12, 3.15, zz + 3.55)
-	_cam.look_at_from_position(_cam.position, Vector3(0.1, 0.82, -0.1), Vector3.UP)
+	# Huoneen omissa koordinaateissa: look_at_from_position laskee maailmassa, ja kämppä on 20 km:n päässä origosta (V-689).
+	var silma := Vector3(0.12, 3.15, zz + 3.55)
+	_cam.transform = Transform3D(Basis.looking_at(Vector3(0.1, 0.82, -0.1) - silma, Vector3.UP), silma)
 	_cam.current = true
 
 
