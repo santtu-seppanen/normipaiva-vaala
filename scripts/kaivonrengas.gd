@@ -105,7 +105,7 @@ static func _tuhka(parent: Node3D) -> void:
 	st.set_smooth_group(0)
 	for k in 3:
 		for i in 24:
-			for v in [[k, i], [k, i + 1], [k + 1, i + 1], [k, i], [k + 1, i + 1], [k + 1, i]]:
+			for v in [[k, i], [k + 1, i], [k + 1, i + 1], [k, i], [k + 1, i + 1], [k, i + 1]]:  # normaalit ylös
 				st.add_vertex(piste.call(v[0], v[1]))
 	st.index()
 	st.generate_normals()
@@ -113,7 +113,7 @@ static func _tuhka(parent: Node3D) -> void:
 	mi.name = "Tuhka"
 	mi.mesh = st.commit()
 	mi.material_override = B.shader_mat("res://shaders/ground.gdshader", {
-		"color_a": Color(0.3, 0.285, 0.27), "color_b": Color(0.62, 0.6, 0.57), "scale": 1.3,
+		"color_a": Color(0.2, 0.19, 0.18), "color_b": Color(0.5, 0.485, 0.46), "scale": 1.3,
 		"fine_scale": 5.0, "bump": 0.5, "roughness_v": 1.0, "stripes": 0.0})
 	parent.add_child(mi)
 	for k in 9:
