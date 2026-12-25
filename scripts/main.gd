@@ -257,12 +257,12 @@ const MOKKI_AREA_R := 700.0
 ## Mökin sisätila (mokki_interior.gd) omassa taskussaan; kuistin ovelta E vie sisään.
 const MokkiInterior := preload("res://scripts/mokki_interior.gd")
 const MokkiIkkunat := preload("res://scripts/mokki_ikkunat.gd")
-## Savusaunan korjaus (Santun homma "saunakorjaus", saunakorjaus_game.gd): kivet rannalta, kiuas ja lauteet sisällä,
-## tervaus takaseinällä, savuluukku ja ovi terassilla. Korjattu sauna lämpiää normaalisti (mokki.sauna_fixed).
-const SaunaKorjaus := preload("res://scripts/saunakorjaus_game.gd")
+## Savusaunan korjaus (Santun homma "saunakorjaus"): jokainen vaihe on 3D-peli omalla paikallaan. Kivet rannan kivikasalta
+## (kivet_game.gd), kiuas ja lauteet savusaunan sisällä (kiuas_game.gd, lauteet_game.gd), tervaus itäseinällä (terva_game.gd),
+## räppänä takaseinällä (rappana_game.gd) ja ovi terassilla (ovi_game.gd). Korjattu sauna lämpiää normaalisti (mokki.sauna_fixed).
 const TervaGame := preload("res://scripts/terva_game.gd")
-## Vaiheet muutetaan yksi kerrallaan 3D:ksi pelimaailmaan: lauteet (lauteet_game.gd) ja kiuas (kiuas_game.gd) savusaunan sisällä
-## ja kivien keruu (kivet_game.gd) rannan kivikasalla.
+const RappanaGame := preload("res://scripts/rappana_game.gd")
+const OviGame := preload("res://scripts/ovi_game.gd")
 const LauteetGame := preload("res://scripts/lauteet_game.gd")
 const KivetGame := preload("res://scripts/kivet_game.gd")
 const KiuasGame := preload("res://scripts/kiuas_game.gd")
@@ -294,7 +294,7 @@ const TynnyriLaavu := preload("res://scripts/tynnyri_laavu.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Journal := preload("res://scripts/journal.gd")
 const Matkaopas := preload("res://scripts/matkaopas.gd")
-const KORJAUS_VAIHEET := {"kiuas": "kiuaskivet", "lauteet": "lauteiden lankut", "terva": "seinien tervaus", "luukku": "savuluukku ja ovi"}
+const KORJAUS_VAIHEET := {"kiuas": "kiuaskivet", "lauteet": "lauteiden lankut", "terva": "seinien tervaus", "luukku": "räppänän avaus", "ovi": "oven saranat"}
 const WINE_LOCK_DAYS := 3
 ## Paapelin kotiviini mökin pöntön takana olevassa saavissa: samat ainekset (marjat mökin metsästä, hiiva Santun jääkaapista,
 ## sokeri Santun keittiön kaapista – Santun hermot kiristyvät – tai kaikki Vaalan kaupasta), lisäksi Korpi-Kallen
@@ -652,6 +652,7 @@ var _item_menu: PanelContainer
 ## _talk_node = hahmo, jonka luota poistuminen katkaisee keskustelun (null: ei etäisyystarkistusta).
 var _talk_box: CanvasLayer
 var _talk_prompt: Control  # puhevihje ruudun alaosassa (talk_prompt.gd)
+var _etsin_paalla := false  # kameran etsin ruudulla: muu HUD piilossa (_etsin_hud)
 var _hint_bar: Control  # toimintovihjeet näppäinhattuina (hint_bar.gd); _hint on sen lähdeteksti, itse ei näy
 var _help_bar: Control  # näppäinohjerivi vasemmassa alakulmassa (hint_bar.gd, compact)
 var _talk_who := ""
@@ -12531,10 +12532,15 @@ func _saunakorjaus_logic(near: Callable, e: bool) -> bool:
 		if e:
 			_start_saunakorjaus("terva")
 		return true
-	if near.call(Mokki.KORJAUS_OVI_LOCAL, 1.2) and not pr.has("luukku"):
-		_hint.text = "[E] Korjaa jumittunut savuluukku ja vino ovi"
+	if near.call(Mokki.KORJAUS_RAPPANA_LOCAL, 1.3) and not pr.has("luukku"):
+		_hint.text = "%s Avaa jumittunut räppänä" % Settings.cap("interact")
 		if e:
 			_start_saunakorjaus("luukku")
+		return true
+	if near.call(Mokki.KORJAUS_OVI_LOCAL, 1.2) and not pr.has("ovi"):
+		_hint.text = "%s Korjaa roikkuva ovi" % Settings.cap("interact")
+		if e:
+			_start_saunakorjaus("ovi")
 		return true
 	return false
 
@@ -12551,39 +12557,19 @@ func _kivisanko_tila() -> Vector2i:
 
 
 func _start_saunakorjaus(mode: String) -> void:
-	if mode == "lauteet":
-		_start_lauteet()
-		return
-	if mode == "kivet":
-		_start_kivet()
-		return
-	if mode == "kiuas":
-		_start_kiuas()
-		return
-	if mode == "terva":
-		_start_terva()
-		return
-	walker_out.controls_enabled = false
-	walker_out.speed = 0.0
-	_hud.visible = false
-	CamCtl.free_mouse = true
-	var g := SaunaKorjaus.new()
-	g.mode = mode
-	g.drunk = _hand_shake()
-	g.comment.connect(func(t: String) -> void: mokki.say(t, 3.0))
-	g.thumb.connect(func() -> void:
-		tilat.add("kipu", -0.15)
-		tilat.add("stressi", -0.05))
-	g.finished.connect(func(ok: bool) -> void:
-		CamCtl.free_mouse = false
-		walker_out.controls_enabled = true
-		_hud.visible = true
-		if not ok:
-			return
-		var viesti := _saunakorjaus_tehty(mode)
-		if viesti != "":
-			_show_message(viesti, 3.5))
-	add_child(g)
+	match mode:
+		"lauteet":
+			_start_lauteet()
+		"kivet":
+			_start_kivet()
+		"kiuas":
+			_start_kiuas()
+		"terva":
+			_start_terva()
+		"luukku":
+			_start_rappana()
+		"ovi":
+			_start_ovi()
 
 
 ## Saunakorjauksen vaihe tehty: edistys, kokemus ja tilanneviesti (tyhjä, kun koko homma valmistui: _hommat_complete kertoo sen).
@@ -12646,7 +12632,7 @@ func _start_kiuas() -> void:
 		return "Kiuas jäi kesken: %s." % ("%d rapautunutta kiveä on vielä paikallaan" % vanhoja if vanhoja > 0 else "uusia kiviä on vielä lauteella"), mokki)
 
 
-## Savusaunan seinien terva korjauksen tilan mukaan (mokki.gd terva_muut): Santtu on tervannut muut seinät, itäseinä on pelaajan
+## Savusaunan seinien terva, räppänä ja ovi korjauksen tilan mukaan (mokki.gd terva_muut, rappana_auki, ovi_tehty): Santtu on tervannut muut seinät, itäseinä on pelaajan
 ## työ. Kesken jäänyt kalvo tulee tallennuksesta, ja sanko ja harja odottavat seinän vieressä, kunnes seinä on tervattu.
 func _terva_seinille() -> void:
 	if mokki.sauna_fixed:
@@ -12658,6 +12644,10 @@ func _terva_seinille() -> void:
 	if kesken and kartta != "" and mokki.tervakalvo == null and not pr.has("terva"):
 		mokki.tervakalvo = Mokki.Tervakalvo.new()
 		mokki.tervakalvo.lataa(kartta)
+	if mokki.rappana_auki != pr.has("luukku") or mokki.ovi_tehty != pr.has("ovi"):  # vain tilan vaihtuessa: ovi aukeaa ja sulkeutuu itse
+		mokki.rappana_auki = pr.has("luukku")
+		mokki.ovi_tehty = pr.has("ovi")
+		mokki.ovet_piirra()
 	mokki.terva_tehty = pr.has("terva")
 	mokki.terva_muut = kesken
 	var odottaa: bool = hommat.pending("saunakorjaus") and not pr.has("terva")
@@ -12688,6 +12678,32 @@ func _start_terva() -> void:
 		hommat.progress["terva_kartta"] = g.kalvo.tallenne()  # kesken: kalvo talteen yön ja tallennuksen yli
 		return "Seinästä on tervattu %d %%. Tervaus jatkuu telineeltä." % floori(minf(g.kalvo.peitto() / TervaGame.VALMIS, 0.99) * 100.0), mokki)
 	walker_out.global_position = mokki.gpos(Mokki.KORJAUS_TERVA_LOCAL) + Vector3(0, 0.3, 0)  # pelin jälkeen telineen vieressä maassa
+
+
+## Takaseinän räppänän avaus (rappana_game.gd): salpa, saranatapit, nykiminen ja tukikeppi. Kesken jäänyt työ alkaa alusta.
+func _start_rappana() -> void:
+	var g := RappanaGame.new()
+	_katsoja(g)
+	g.raot = mokki.rappana
+	_start_ovityo(g, "luukku", mokki.rappanan_kehys())
+
+
+## Roikkuvan oven korjaus terassilla (ovi_game.gd): kiila, saranaruuvit ja kokeilu. Kesken jäänyt työ alkaa alusta.
+func _start_ovi() -> void:
+	var g := OviGame.new()
+	_katsoja(g)
+	g.ovi = mokki.ovi
+	_start_ovityo(g, "ovi", mokki.oven_kehys())
+
+
+func _start_ovityo(g: Node3D, vaihe: String, kehys: Transform3D) -> void:
+	g.drunk = _hand_shake()
+	var valmis := [false]
+	g.valmis.connect(func() -> void: valmis[0] = true)
+	_start_kota_game(g, kehys.origin, kehys.basis.get_euler().y, func() -> String:
+		var viesti := _saunakorjaus_tehty(vaihe) if valmis[0] else ""
+		_terva_seinille()
+		return viesti, mokki)
 
 
 ## Lauteiden lahot lankut vaihtoon savusaunan sisällä (lauteet_game.gd: laiturin korjauksen peli ylälauteella). Lankkujen
@@ -13157,8 +13173,8 @@ func _hommat_logic(e: bool, near: Callable) -> bool:
 	# (_sauna_logic), ei ampiaisille.
 	if hommat.avoin("ampiaiset", day) and _carry != "halot" and not mokki._sauna_cut and near.call(Mokki.WASP_STAND_LOCAL, 1.4):
 		_hint.text = "[E] Hävitä ampiaispesä (myrkkypurkki saunan penkiltä)"
-		if hommat.pending("saunakorjaus") and not hommat.progress.get("korjaus", {}).has("luukku"):
-			_hint.text = "[E] Hävitä ampiaispesä ensin (savuluukku pesän alla)"
+		if hommat.pending("saunakorjaus") and not hommat.progress.get("korjaus", {}).has("ovi"):
+			_hint.text = "[E] Hävitä ampiaispesä ensin (pesä on korjattavan oven vieressä)"
 		_hint.text += _lisa_vihje("ampiaiset")
 		if e:
 			_start_ampiaiset()
@@ -13589,7 +13605,7 @@ func _watch_context() -> Array:
 	if hommat.avoin("metsastys", day) and near.call(Mokki.HUNT_LOCAL, 4.0):
 		return ["metsastys", Mokki.HUNT_LOCAL]
 	if hommat.pending("saunakorjaus") and (near.call(Mokki.KORJAUS_TERVA_LOCAL, 3.5) or near.call(Mokki.KORJAUS_OVI_LOCAL, 3.5)
-			or near.call(Mokki.KIVI_LOCAL, 3.5)):
+			or near.call(Mokki.KORJAUS_RAPPANA_LOCAL, 3.0) or near.call(Mokki.KIVI_LOCAL, 3.5)):
 		# Santtu katsoo pihan puolelta saunan lounaiskulman takaa: ei terassin portailla, oven edessä, kivikasan
 		# reitillä eikä tervattavan seinän vieressä (ennen hän seisoi terassin edessä ja esti kulun saunaan).
 		return ["saunakorjaus", Mokki.SAUNA_C + Vector3(-4.4, 0, -2.6)]
@@ -21122,9 +21138,27 @@ func _fix_hint_keys() -> void:
 		_hint_shown = Settings.key_hint(_hint.text)
 		_hint.text = _hint_shown
 	if _hint_bar != null:
-		_hint_bar.set_text(_hint.text if _hint.visible and _hint.is_visible_in_tree() else "")
+		_hint_bar.set_text(_hint.text if _hint.visible and _hint.is_visible_in_tree() and not _etsin_paalla else "")
 	if _help_bar != null:
-		_help_bar.set_text(_help_text())
+		_help_bar.set_text(_help_text() if not _etsin_paalla else "")
+
+
+## Kuvausoton ajaksi (rikos/getaway.gd, temput.gd) etsimen alta pois muu HUD: jäljelle jäävät viestit ja puhe, ja reitillä
+## ajettaessa pienoiskartta (V-745). Näkyvyydet asetetaan joka ruutu tilan mukaan, joten piilotus on läpinäkyvyys.
+func _etsin_hud() -> void:
+	var gw: Object = rikos_osa("getaway")
+	var tp: Object = rikos_osa("temput")
+	var on: bool = gw != null and tp != null and (gw.kuvaamassa() or tp.kuvaamassa())
+	if not on and not _etsin_paalla:
+		return
+	_etsin_paalla = on
+	var jaa: Array = [_msg, _talk_box, _item_menu, _hint_bar, _help_bar]  # näppäinrivit tyhjennetään (_fix_hint_keys)
+	if on and not (gw.kartalle() + tp.kartalle()).is_empty():
+		jaa.append(_minimap)
+	for c in _hud.get_children():
+		if c is CanvasItem and c not in jaa:
+			(c as CanvasItem).modulate.a = 0.0 if on else 1.0
+	_minimap.modulate.a = 1.0 if not on or _minimap in jaa else 0.0
 
 
 func _setup_environment() -> void:
@@ -21588,7 +21622,7 @@ func _update_hud() -> void:
 	preload("res://scripts/bubble.gd").far_limit = 30.0 if _in_vaala and _minimap.vaala_on else 0.0
 	# Puhekuplat väistävät kelloa ja sen alla olevaa tilariviä (bubble.gd hud_rects, V-240).
 	var kupla_hud: Array[Rect2] = []
-	if _hud.visible and _clock_hud.visible:
+	if _hud.visible and _clock_hud.visible and not _etsin_paalla:
 		kupla_hud.append(Rect2(_clock_hud.position - Vector2(0, 6), ClockHud.SIZE + Vector2(0, 12)))
 		if _stats.visible and _stats.text != "":
 			kupla_hud.append(Rect2(_stats.position, _stats.size))
@@ -21613,6 +21647,7 @@ func _update_hud() -> void:
 		if is_instance_valid(mummot) and mummot.is_angry():
 			status.append("MUMMOT HEITTELEE KETTUKARKKEJA!")
 	_status.text = "\n".join(status)
+	_etsin_hud()
 
 	var nb: CharacterBody3D = interior.neighbor
 	_sus_box.visible = state == "in_shop" and nb != null
@@ -23506,23 +23541,6 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 				Input.action_release(action)
 				await get_tree().process_frame
-			var move := func(pos: Vector2, mask := 0) -> void:
-				var ev := InputEventMouseMotion.new()
-				ev.position = pos
-				ev.global_position = pos
-				ev.button_mask = mask
-				Input.parse_input_event(ev)
-				await get_tree().process_frame
-			var click := func(pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
-				await move.call(pos)
-				for pressed in [true, false]:
-					var ev := InputEventMouseButton.new()
-					ev.position = pos
-					ev.global_position = pos
-					ev.button_index = button
-					ev.pressed = pressed
-					Input.parse_input_event(ev)
-					await get_tree().process_frame
 			var kuva := func(nimi: String) -> void:
 				var piirto := RenderingServer.render_loop_enabled  # --nopea: piirto päällä vain kuvan ajan
 				RenderingServer.render_loop_enabled = true
@@ -23657,22 +23675,23 @@ func _maybe_screenshot() -> void:
 			var start: Vector3 = Mokki.KORJAUS_OVI_LOCAL + Vector3(-4.0, 0, 0)
 			walker_out.global_position = mokki.gpos(start) + Vector3(0, 0.5, 0)
 			await frames.call(10)
-			var game := func() -> Node:
-				var gs := get_children().filter(func(c): return c is SaunaKorjaus)
-				return null if gs.is_empty() else gs[0]
-			var open_game := func(step: String) -> Node:
-				print("KORJAUS %s: vihje '%s'" % [step, _hint.text])
-				await key.call("interact")
-				await frames.call(3)
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE  # cam_ctl.gd vapauttaa hiiren vain, kun ikkuna on aktiivinen
-				return game.call()
 			var shot := kuva
 			var routes := {"kivet": [start, Mokki.KIVI_LOCAL],
 				"kiuas": [start, Mokki.KORJAUS_OVI_LOCAL, Mokki.KORJAUS_IN_LOCAL],
 				"lauteet": [Mokki.KORJAUS_IN_LOCAL],
 				"terva": [Mokki.KORJAUS_OVI_LOCAL, start, Mokki.KORJAUS_TERVA_LOCAL],
-				"luukku": [start, Mokki.KORJAUS_OVI_LOCAL]}
-			for step in ["kivet", "kiuas", "lauteet", "terva", "luukku"]:
+				"luukku": [Mokki.KORJAUS_RAPPANA_LOCAL], "ovi": [start, Mokki.KORJAUS_OVI_LOCAL]}
+			var vaiheet := ["kivet", "kiuas", "lauteet", "terva", "luukku", "ovi"]
+			for arg in OS.get_cmdline_user_args():
+				if arg.begins_with("--vaiheet="):  # vain osa vaiheista, muut merkitään tehdyiksi
+					var vain := arg.trim_prefix("--vaiheet=").split(",")
+					var tehdyt := {}
+					for v: String in vaiheet:
+						if v != "kivet" and not v in vain:
+							tehdyt[v] = true
+					hommat.progress["korjaus"] = tehdyt
+					vaiheet = Array(vain)
+			for step: String in vaiheet:
 				var here: Vector3 = mokki.to_local(walker_out.global_position)
 				# Välipisteiden kautta (start = luiskan alapää): suoraan rannalta reitti menisi portaiden kylkeen, jota ei voi nousta.
 				var route: Array = []
@@ -23821,51 +23840,46 @@ func _maybe_screenshot() -> void:
 					print("KORJAUS lauteet: valmis %s, edistyminen %s, viesti '%s', pelaaja %s" % [LauteetGame.is_done(mokki.lauteet),
 						hommat.progress.get("korjaus", {}).keys(), _msg.text.replace("\n", " | "), mokki.to_local(walker_out.global_position).snapped(Vector3.ONE * 0.01)])
 					continue
-				var g: Node = await open_game.call(step)
-				if g == null:
-					print("KORJAUS %s: peli ei auennut" % step)
-					continue
-				var ok := [false]
-				g.finished.connect(func(r: bool) -> void: ok[0] = r)
-				await frames.call(3)
-				var probe: Vector2 = g._area.get_center()
-				await move.call(probe)
-				var hov := get_viewport().gui_get_hovered_control()
-				print("KORJAUS hiiri: lähetetty %s, pelissä %s, hiiren alla %s (%s)" % [probe, g._root.get_local_mouse_position(),
-					hov, hov.get_path() if hov != null else ""])
-				var gui_n := [0]
-				g._root.gui_input.connect(func(ev: InputEvent) -> void:
-					if ev is InputEventMouseButton:
-						gui_n[0] += 1)
-				match step:
-					"luukku":
-						for i in 16:
-							await key.call("left" if i % 2 == 0 else "right")
-						print("KORJAUS luukku: vaihe %s" % g._phase)
-						Input.action_press("forward")
-						for i in 300:
-							await get_tree().process_frame
-							if g._lift > 0.68:
-								break
-						await key.call("interact")
-						Input.action_release("forward")
-						await frames.call(3)
-						print("KORJAUS luukku: vaihe %s, nosto %.2f, pelejä auki %d" % [g._phase, g._lift,
-							get_children().filter(func(c): return c is SaunaKorjaus).size()])
-						var c: Vector2 = g._area.position + Vector2(g._area.size.x / 2.0, 260)
-						var a := -PI / 2.0
-						for i in 400:
-							if not is_instance_valid(g) or g._done:
-								break
-							a += 0.25
-							await move.call(c + Vector2(cos(a), sin(a)) * 90.0)
-						await shot.call("luukku")
-				await get_tree().create_timer(1.3).timeout  # vaihe kuitataan 0,8 s viiveellä
-				print("KORJAUS %s: nappitapahtumia pelissä %d" % [step, gui_n[0]])
-				print("KORJAUS %s: valmis %s, edistyminen %s, viesti '%s'" % [step, ok[0], hommat.progress.get("korjaus", {}).keys(), _msg.text.replace("\n", " | ")])
+				# Räppänä (rappana_game.gd) ja ovi (ovi_game.gd): kesken jättö palauttaa alkutilan, sitten peli loppuun.
+				print("KORJAUS %s: vihje '%s'" % [step, _hint.text])
+				var oauto: GDScript = load("res://tools/testit/ovi_auto.gd")
+				for kerta in 2:
+					await key.call("interact")
+					await frames.call(5)
+					var ogs := mokki.get_children().filter(func(c): return c is RappanaGame or c is OviGame)
+					if ogs.is_empty():
+						print("TESTI VIKA %s: 3D-peli ei auennut (vihje '%s')" % [step, _hint.text])
+						break
+					var og: Node3D = ogs[0]
+					og.set_meta("testi", true)
+					await frames.call(20)
+					if kerta == 0:
+						await shot.call(step + "_alku")
+						og._quit()
+						await frames.call(10)
+						if (hommat.progress.get("korjaus", {}) as Dictionary).has(step) or mokki.rappana_auki != (step == "ovi") or mokki.ovi_tehty:
+							print("TESTI VIKA %s: kesken jätetty vaihe kuittaantui (räppänä auki %s, ovi tehty %s)" % [step, mokki.rappana_auki, mokki.ovi_tehty])
+						continue
+					var ovi_ok := false
+					if step == "luukku":
+						ovi_ok = await oauto.rappana(og)
+					else:
+						ovi_ok = await oauto.ovi(og)
+					if not ovi_ok:
+						print("TESTI VIKA %s: peli ei valmistunut" % step)
+					await oauto.odota(og, 1.8)
+					await shot.call(step + "_valmis")
+					if is_instance_valid(og) and not og._done:
+						og._action()
+					await frames.call(10)
+					await shot.call(step + "_jalkeen")
+					print("KORJAUS %s: edistyminen %s, viesti '%s', räppänä auki %s, ovi tehty %s, pelaaja %s" % [step, hommat.progress.get("korjaus", {}).keys(),
+						_msg.text.replace("\n", " | "), mokki.rappana_auki, mokki.ovi_tehty, mokki.to_local(walker_out.global_position).snapped(Vector3.ONE * 0.01)])
+					if not (hommat.progress.get("korjaus", {}) as Dictionary).has(step) and not mokki.sauna_fixed:
+						print("TESTI VIKA %s: vaihe ei kuittaantunut" % step)
 			print("KORJAUS lopuksi: homma tehty %s, sauna korjattu %s" % ["saunakorjaus" in hommat.done, mokki.sauna_fixed])
 		"saunakorjaus":
-			# Savusaunan korjaus: Santun homma, kivikasa, neljä vaihetta (kuvat minipeleistä, vaiheet kuitataan), lopuksi
+			# Savusaunan korjaus: Santun homma, kivikasa, viisi vaihetta (kuvat minipeleistä, vaiheet kuitataan), lopuksi
 			# korjattu sauna (tervatut seinät, suora ovi) ja lämpenemisen vertailu.
 			mokki.ensure_built()
 			mokki.set_sauna_fixed(false)
@@ -23899,14 +23913,14 @@ func _maybe_screenshot() -> void:
 			var broken_heat: float = mokki.sauna_heat
 			mokki.sauna_fire_on = false
 			mokki.sauna_heat = 0.0
-			for step in ["kivet", "kiuas", "lauteet", "terva", "luukku"]:
+			for step in ["kivet", "kiuas", "lauteet", "terva", "luukku", "ovi"]:
 				var at: Vector3 = {"kivet": Mokki.KIVI_LOCAL, "kiuas": Mokki.KORJAUS_IN_LOCAL, "lauteet": Mokki.KORJAUS_IN_LOCAL,
-					"terva": Mokki.KORJAUS_TERVA_LOCAL, "luukku": Mokki.KORJAUS_OVI_LOCAL}[step]
+					"terva": Mokki.KORJAUS_TERVA_LOCAL, "luukku": Mokki.KORJAUS_RAPPANA_LOCAL, "ovi": Mokki.KORJAUS_OVI_LOCAL}[step]
 				await go.call(at)
 				print("SAUNA %s: hint '%s'" % [step, _hint.text])
 				await press.call()
-				if step in ["kivet", "kiuas", "terva"]:  # 3D-pelit: kuva, tila valmiiksi (pelaaminen: saunakorjaus_pelaa) ja ulos
-					var pelit := mokki.get_children().filter(func(c): return c is KivetGame or c is KiuasGame or c is TervaGame)
+				if step in ["kivet", "kiuas", "terva", "luukku", "ovi"]:  # 3D-pelit: kuva, tila valmiiksi (pelaaminen: saunakorjaus_pelaa) ja ulos
+					var pelit := mokki.get_children().filter(func(c): return c is KivetGame or c is KiuasGame or c is TervaGame or c is RappanaGame or c is OviGame)
 					if pelit.is_empty():
 						print("TESTI VIKA %s: 3D-peli ei auennut" % step)
 						continue
@@ -23957,16 +23971,6 @@ func _maybe_screenshot() -> void:
 						await get_tree().process_frame
 					print("SAUNA %s valmis: viesti '%s'" % [step, _msg.text.replace("\n", " | ")])
 					continue
-				var g: Node = get_children().filter(func(c): return c is SaunaKorjaus).front()
-				if g == null:
-					print("SAUNA %s: peli ei auennut" % step)
-					continue
-				for i in 20:
-					await get_tree().process_frame
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % step))
-				g._finish(true)
-				await get_tree().process_frame
-				print("SAUNA %s valmis: viesti '%s'" % [step, _msg.text.replace("\n", " | ")])
 			print("SAUNA lopuksi: homma tehty %s, korjattu %s" % ["saunakorjaus" in hommat.done, mokki.sauna_fixed])
 			mokki.sauna_fire_on = true
 			mokki.sauna_fuel = 30.0
