@@ -47,7 +47,10 @@ const UrheilutaloInterior := preload("res://scripts/urheilutalo_interior.gd")
 const SalibandyGame := preload("res://scripts/salibandy_game.gd")
 ## Rautatieasemien odotussali (station_interior.gd): juopot ja narkkarit, rahakätkö viinahörpystä.
 const StationInterior := preload("res://scripts/station_interior.gd")
-const ASEMA_INT_POS := Vector3(0, 0, -16000)
+## Sisätilat ovat omina taskuinaan 800 m:n ruudukossa lähellä origoa. Paikka tallentuu 32-bittisenä: 20 km:n päässä sijainti pyöristyisi 2 mm:iin,
+## ja ohuet kerrokset (kylttien tekstit, kellotaulut, ovien lasit) katoaisivat alustansa sisään. Alle 4 km:n päässä pyöristys on 0,2 mm.
+## Huoneet eivät näy toisistaan (Sisustus.vain_lahelta). Uusi huone vapaaseen ruutuun: x -2000…2000, z 1200…3600.
+const ASEMA_INT_POS := Vector3(-2000, 0, 1200)
 ## Walkman ja kasetit (headphones.gd): aina repussa, kuulokkeet vaimentavat linnut ja vaarat.
 const Headphones := preload("res://scripts/headphones.gd")
 const TuppiGame := preload("res://scripts/tuppi_game.gd")
@@ -66,8 +69,8 @@ var _hp_label: Label
 const TaneliInterior := preload("res://scripts/taneli_interior.gd")
 ## Retkirunko: valikkomatkat kohteisiin (retket.gd rekisteri, retki_*.gd kohtaukset), taksilla kotoa.
 const Retket := preload("res://scripts/retket.gd")
-const TANELI_INT_POS := Vector3(-16000, 0, 0)
-const RETKI_INT_POS := Vector3(-16000, 0, -16000)  # retkikohteen taskukohtaus (retket.gd), luodaan matkalle lähtiessä
+const TANELI_INT_POS := Vector3(-1200, 0, 1200)
+const RETKI_INT_POS := Vector3(0, 0, -8000)  # retkikohteen taskukohtaus (retket.gd), luodaan matkalle lähtiessä
 const TANELI_MENU := {
 	"tuoppi": ["Tuoppi hanasta 0,5 l", 7.5, 0.14, 0.1, 0.05],
 	"lonkero": ["Lonkero", 7.9, 0.14, 0.1, 0.05],
@@ -92,9 +95,9 @@ const TANELI_KARAOKE_PRICE := 2.0
 const KaraokeGame := preload("res://scripts/karaoke_game.gd")
 const PajatsoGame := preload("res://scripts/pajatso_game.gd")
 const HedelmapeliGame := preload("res://scripts/hedelmapeli_game.gd")
-const SIITARI_INT_POS := Vector3(16000, 0, 0)
-const APTEEKKI_INT_POS := Vector3(18000, 0, 0)
-const URHEILUTALO_INT_POS := Vector3(24000, 0, 0)  # 1:1-Vaala (VAALA_POS + x 6600-9000) on x 19 600-22 700: tasku sen itäpuolelle
+const SIITARI_INT_POS := Vector3(-400, 0, 1200)
+const APTEEKKI_INT_POS := Vector3(400, 0, 1200)
+const URHEILUTALO_INT_POS := Vector3(-2000, 0, 3600)  # salibandy +400 m ja Karolineburg +800 m samalta paikalta (z)
 ## Karaoken rajat (simulaatio --scene=karaokesim: hyvä 92–96 %, keskiverto 79–85 %, rento 60–77 %): "raikuu" vaatii
 ## keskiverron pelaajan hyvän suorituksen, "kelpo" erottaa rennon pelaajan mokaajasta.
 const KARAOKE_RAIKUU := 0.85
@@ -305,7 +308,7 @@ const ShopChaser := preload("res://scripts/shop_chaser.gd")
 ## Pöntöllä kysytään: ykkönen vai kakkonen.
 const WC_ASK := ["No nii. Onko pikkunen vai isompi hätä?", "Mitäs sää, ykköstä vai kakkosta?",
 	"Kumpi on, pissa vai kakka? Ei tartte hävetä.", "Pikkunen asia vai iso asia? Kerro nyt."]
-const MOKKI_INT_POS := Vector3(9000, 0, 0)
+const MOKKI_INT_POS := Vector3(1200, 0, 1200)
 var _tape_day := -1  # päivä, jona Kymppiuutiset on ajastettu nauhalle
 const TV_SHOWS := ["Salkkarit: Kaikki riitelee taas.", "Kauniit ja rohkeat: Ridge on hämmentynyt.", "Uutiset: sadetta luvassa.",
 	"Hirviketju: kolme hirveä, kaksi ohi.", "Ostoskanava: veitsiä, jotka leikkaa tomaatin ja kengän."]
@@ -6554,7 +6557,7 @@ func _on_kajaani_acted(kind: String) -> void:
 ## ("kino_liimaus"). Epäonnistuminen: ilta peruttu, lippu hyvitetään. Esitys vie pelikellosta KINO_MIN minuuttia.
 const KinoInterior := preload("res://scripts/kino_kalevala_interior.gd")
 const KinoGame := preload("res://scripts/kino_liimaus_game.gd")
-const KINO_INT_POS := Vector3(-20000, 0, 24000)
+const KINO_INT_POS := Vector3(-1200, 0, 2000)
 const KINO_PRICE := 4.0  # arvio (90-luvun lippuhinta ei selvinnyt)
 const KINO_MIN := 100.0
 var kino_int: Node3D
@@ -6686,7 +6689,7 @@ func _kino_liimaus_result(ok: bool, r: Dictionary) -> void:
 ## Esitys vie pelikellosta SISU_MIN minuuttia.
 const SisuInterior := preload("res://scripts/kino_sisu_interior.gd")
 const SisuGame := preload("res://scripts/kino_kelanvaihto_game.gd")
-const SISU_INT_POS := Vector3(-24000, 0, 24000)
+const SISU_INT_POS := Vector3(-400, 0, 2000)
 const SISU_PRICE := 5.0  # arvio (90-luvun lippuhinta ei selvinnyt, oikeasti noin 30 mk; pelin hintataso on euroajan)
 const SISU_MIN := 110.0
 var sisu_int: Node3D
@@ -6826,7 +6829,7 @@ func _sisu_kelanvaihto_result(ok: bool, r: Dictionary) -> void:
 ## ("museo_taulut"), taulut jäävät suoriksi. Säilytetty putkahuone: pelaaja voi istua putkassa.
 const MuseoInterior := preload("res://scripts/taidemuseo_interior.gd")
 const MuseoGame := preload("res://scripts/taulu_game.gd")
-const MUSEO_INT_POS := Vector3(-28000, 0, 24000)
+const MUSEO_INT_POS := Vector3(400, 0, 2000)
 var museo_int: Node3D
 var _museo_game: CanvasLayer
 
@@ -6926,7 +6929,7 @@ func _museo_taulut_result(ok: bool, r: Dictionary) -> void:
 ## (rumpu_game.gd) kerran päivässä: vähintään 60 % = mielihyvä +3 ja kerran maine +1 ("bandi_treeni").
 const BandiInterior := preload("res://scripts/bandikamppa_interior.gd")
 const RumpuGame := preload("res://scripts/rumpu_game.gd")
-const BANDI_INT_POS := Vector3(-24000, 0, 28000)
+const BANDI_INT_POS := Vector3(1200, 0, 2000)
 var bandi_int: Node3D
 var _rumpu_game: CanvasLayer
 var _bandi_treeni_day := -1
@@ -7024,7 +7027,7 @@ func _rumpu_result(score: float, r: Dictionary) -> void:
 ## (merkki "kirja_lainassa" tilat.firsts-listassa, tallentuu; kerran XP "kirja_lainattu") ja repusta luetaan luku kerrallaan (KIRJA_FAKTAT); kaikki luettu = "kirja_luettu".
 ## Palautus tiskille (merkki pois, kerran "kirja_palautettu"); sen jälkeen saa lainata uudelleen. Faktat kaupungin historiikista ja kirjaston historiikista (kajaani.fi), omin sanoin.
 const KirjastoInterior := preload("res://scripts/kirjasto_interior.gd")
-const KIRJASTO_INT_POS := Vector3(-20000, 0, 20000)
+const KIRJASTO_INT_POS := Vector3(2000, 0, 2000)
 const KIRJA_FAKTAT := [
 	"Linna Ämmäkosken saarella: rakennus alkoi 1604. Venäläiset räjäyttivät sen 1716 isonvihan aikana.",
 	"Johannes Messenius istui linnassa vankina 1616–1635 ja kirjoitti siellä Ruotsin historiaa. Kynä kulki, ovi ei.",
@@ -7188,7 +7191,7 @@ func _atk_result(score: float, r: Dictionary) -> void:
 ## (VALJUS_PRICE), sängystä päivä vaihtuu ja aamu alkaa Kajaanissa hotellin ovelta. Kajaanissa sammuminen vie
 ## samaan hotelliin (yö kirjataan laskuun). Hinta on pelin arvio (90-luvun hinnasto ei selvinnyt).
 const ValjusInterior := preload("res://scripts/hotelli_valjus_interior.gd")
-const VALJUS_INT_POS := Vector3(-20000, 0, 12000)
+const VALJUS_INT_POS := Vector3(-2000, 0, 2800)
 const VALJUS_PRICE := 30.0
 var valjus_int: Node3D
 var _valjus_key := false  # huone maksettu: sänkyyn saa mennä
@@ -7601,7 +7604,7 @@ func _kajaani_baari() -> void:
 ## Matkahuollon tiskiltä (odotushalli, tila "in_linja") tai kuljettajalta. Laiturilla E odottaa lähtöön (kello
 ## hyppää), bussi ajaa pihalle laituriin ja pelaaja nousee etuovesta; perillä pelaaja on jalan pysäkillä.
 const LinjaInterior := preload("res://scripts/linja_autoasema_interior.gd")
-const LINJA_INT_POS := Vector3(-20000, 0, 16000)
+const LINJA_INT_POS := Vector3(-1200, 0, 2800)
 const BUSSI_HINTA := 11.2
 const BUSSI_MIN := 70.0  # Kajaani–Vaala vt 22:ta Paltamon ja Kivesjärven kautta
 ## Lähtöajat (minuutteja keskiyöstä): Kajaanista Vaalan kautta Ouluun ja Oulusta Vaalan kautta Kajaaniin (Vaalassa).
@@ -7759,7 +7762,7 @@ func _on_linja_acted(kind: String) -> void:
 ## Kajaanin baarit 1999 sisältä (kajaani_baari_interior.gd, tila "in_kbaari"): Domino, Marilyn ja Kympin paikka.
 ## Yksi sisätila kustakin taskussa; kadun E-pisteestä sisään, ovesta takaisin samaan pisteeseen.
 const KBaariInterior := preload("res://scripts/kajaani_baari_interior.gd")
-const KBAARI_POS := {"domino": Vector3(-24000, 0, 12000), "marilyn": Vector3(-24000, 0, 16000), "kympin_paikka": Vector3(-24000, 0, 20000), "titty_twister": Vector3(-24000, 0, 24000)}
+const KBAARI_POS := {"domino": Vector3(-400, 0, 2800), "marilyn": Vector3(400, 0, 2800), "kympin_paikka": Vector3(1200, 0, 2800), "titty_twister": Vector3(2000, 0, 2800)}
 const KBAARI_ENTER := {
 	"domino": "Yökerho Domino. Portaat alas kellariin: disko soi, kalja on halpaa ja varusmiehet tanssii.",
 	"marilyn": "Marilyn. Yläkerrassa tanssilattia välkkyy ja peilipallo pyörii.",
@@ -8491,7 +8494,7 @@ func _on_megamanta_finished(bites: int, reason: String, g: Node3D) -> void:
 ## Jäähallin ovelta (JÄÄHALLI-kyltti, illalla 18–22) kerran päivässä: kone ajetaan portista kentälle, jää hoidetaan
 ## ja palataan portista ennen kuin erätauko loppuu. Palkka hoidetun osuuden mukaan; peilijää (≥ 96 %) kerran maine.
 const JaahalliGame := preload("res://scripts/jaahalli_game.gd")
-const JAAHALLI_POS := Vector3(-32000, 0, 20000)  # oma lavastus kaukana kartoista
+const JAAHALLI_POS := Vector3(-400, 0, 3600)
 const JAA_PAY := 25.0  # arvio: Kaukon käteinen keikkapalkka täydestä jäästä
 var _jaa_day := -1
 var _jaa_best := 0  # paras hoidettu osuus prosentteina
@@ -8564,7 +8567,7 @@ func _on_jaahalli_finished(cover: float, quit: bool, info: Dictionary) -> void:
 ## Kauppakatu 21:n ovelta (RADIO KAJAUS, aamulla 7–11) kerran päivässä: pelaaja juontaa toivekonsertin. Palkka
 ## onnistumisen mukaan; hyvä lähetys (≥ 0,8) kirjaa sivutehtävän ja kerran maine +1.
 const KajausGame := preload("res://scripts/kajaus_game.gd")
-const KAJAUS_POS := Vector3(-34000, 0, 20000)  # oma lavastus kaukana kartoista (jäähalli -32000)
+const KAJAUS_POS := Vector3(400, 0, 3600)
 const KAJAUS_PAY := 20.0  # arvio: aamuvuoron keikkapalkka
 var _kajaus_day := -1
 var _kajaus_best := 0  # paras tulos prosentteina
@@ -8634,7 +8637,7 @@ func _on_kajaus_finished(sc: float, quit: bool, info: Dictionary) -> void:
 ## Kauppakatu 14:n teatterin ovelta illalla 18–22 kerran päivässä: pelaaja on ensi-illassa lavamiehenä (köydet,
 ## rekvisiitta, ukkospelti). Palkka onnistumisen mukaan; hyvä ilta (≥ 0,8) kirjaa sivutehtävän ja kerran maine +1.
 const TeatteriGame := preload("res://scripts/teatteri_game.gd")
-const TEATTERI_POS := Vector3(-36000, 0, 20000)  # oma lavastus kaukana kartoista (Radio Kajaus -34000)
+const TEATTERI_POS := Vector3(1200, 0, 3600)
 const TEATTERI_PAY := 25.0  # arvio: illan keikkapalkka lavamiehelle
 var _teatteri_day := -1
 var _teatteri_best := 0  # paras tulos prosentteina
@@ -12326,7 +12329,7 @@ func _mokki_logic() -> void:
 	if near.call(Mokki.TUB_LOCAL, 1.7):
 		_palju_logic(e)
 		return
-	if near.call(Mokki.MTIKKA_LOCAL, 1.3):
+	if near.call(Mokki.MTIKKA_TREE, Mokki.TAULU_R):  # tikkakisa alkaa taululta, heitot heittoviivalta (darts_game.gd)
 		if arki.santtu_poissa():
 			_hint.text = SANTTU_POISSA_PELI % "Mökkitikka"
 			return
@@ -12334,7 +12337,7 @@ func _mokki_logic() -> void:
 		if e:
 			_start_darts("mokki")
 		return
-	if near.call(Mokki.DART_LOCAL, 1.8):
+	if near.call(Mokki.DART_TREE, Mokki.TAULU_R):
 		if arki.santtu_poissa():
 			_hint.text = SANTTU_POISSA_PELI % "Tikka"
 			return
@@ -15169,7 +15172,7 @@ func _gasthaus_morning(intro: String, msg: String) -> void:
 
 # --- Luku 6 Oma kämppä (#169, rikos/kamppa.gd) -----------------------------------------------------------------
 ## Kämpän sisätila (kamppa_interior.gd) kaukana muusta maailmasta, kolme versiota (kiertotie, gasthaus, asema).
-const KAMPPA_INT_POS := Vector3(20000, 0, -20000)
+const KAMPPA_INT_POS := Vector3(2000, 0, 1200)
 const KamppaInterior := preload("res://scripts/kamppa_interior.gd")
 const KAJAANIN_RETKET := ["kajaani", "paltaniemi"]  # taksiretket Kajaaniin aukeavat näytöksessä III, muut jo II:ssa
 const KAJAANI_KIINNI := "Kajaaniin on vielä aikaa. Ensin elämä kuntoon Vaalassa: oma kämppä ja joku, joka odottaa Kajaanissa."
@@ -15190,7 +15193,7 @@ func _ensure_kamppa_int() -> void:
 # --- Kajaanin omakotitalo (#130, rikos/omakotitalo.gd) ------------------------------------------------------------
 ## Hakakatu 14:n tupakeittiö: kämpän sisätila (kamppa_interior.gd) variantilla "talo" omassa taskussaan, tila "in_talo".
 ## Ovesta Kajaanin kadulle, sängyllä päivä vaihtuu ja aamu alkaa talosta (_talo_morning).
-const TALO_INT_POS := Vector3(20000, 0, -24000)
+const TALO_INT_POS := Vector3(-2000, 0, 2000)
 var talo_int: Node3D = null
 
 
@@ -21151,12 +21154,10 @@ func _build_hud() -> void:
 				_on_juna_menu("ei")
 			elif _menu_mode == "bussi":
 				_on_bussi_menu("ei")
-			elif _menu_mode in ["eat", "viini", "asema", "asu", "raahe", "jukeboksi"]:
+			else:  # kaikki muut samalla tavalla, ei listaa: listalta puuttunut valikko jätti pelin jumiin (kumisaappaat)
 				_menu_mode = "give"
 				_interior_busy(false)
-				_active_walker().controls_enabled = true
-			else:
-				player.controls_enabled = true)
+				_active_walker().controls_enabled = true)
 
 	_hp_label = _label(layer, 18)
 	_hp_label.anchor_top = 1.0
@@ -21704,6 +21705,8 @@ func _day_rhythm(pakota := false) -> void:
 			_sky_mat.set_shader_parameter("cloud_light", Color(0.62, 0.64, 0.68).lerp(Color(0.35, 0.37, 0.42), 1.0 - day))
 			_env.fog_light_color = _env.fog_light_color.lerp(grey, rain * 0.8)
 		_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.5, 0.97, rain))
+		if mokki != null:
+			mokki.nuotio_teho = lerpf(2.4, 0.8, smoothstep(0.35, 1.0, _sun.light_energy))  # auringossa tuli ei värjää pihaa
 		if valo_ohitus.is_valid():
 			valo_ohitus.call()
 		# Yögolfin rata sytyttää omat valonsa (yogolf_rata.gd), joten kartan valot ovat silloin pois.
@@ -22349,6 +22352,14 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
+		"valikko_peru":
+			# Esinevalikon peruutus Q:lla joka valikossa (tools/testit/valikko_peru.gd).
+			var vpe: Node = load("res://tools/testit/valikko_peru.gd").new()
+			vpe.main = self
+			add_child(vpe)
+			await vpe.run()
+			get_tree().quit()
+			return
 		"nuotio":
 			# Pihan nuotio (tools/testit/nuotio.gd): sytytys halkosylillä, lisäys, sammuminen ja kuvat.
 			var nu: Node = load("res://tools/testit/nuotio.gd").new()
@@ -22455,6 +22466,14 @@ func _maybe_screenshot() -> void:
 			trl.main = self
 			add_child(trl)
 			await trl.run()
+			get_tree().quit()
+			return
+		"jytina":
+			# Jytinätrailerin 2027 otokset, yksi osa kerrallaan (tools/traileri/jytina.gd): tools/traileri/jytina.sh
+			var jyt: Node = load("res://tools/traileri/jytina.gd").new()
+			jyt.main = self
+			add_child(jyt)
+			await jyt.run()
 			get_tree().quit()
 			return
 		"kajaani_mopovideo":
@@ -29561,10 +29580,14 @@ func _maybe_screenshot() -> void:
 			# Tikanheitto: pisteytyksen tarkistus, 9 heittoa (tähtäys triplakahteenkymppiin) ja kuva taulusta.
 			for pt in [Vector2.ZERO, Vector2(0, 0.012), Vector2(0, 0.103), Vector2(0, 0.166), Vector2(0.103, 0), Vector2(0, 0.2)]:
 				print("TIKKA piste %s -> %s" % [pt, DartsGame.score(pt)])
-			walker_out.global_position = mokki.to_global(Vector3(Mokki.DART_LOCAL.x, Mokki.h(Mokki.DART_LOCAL.x, Mokki.DART_LOCAL.z) + 0.4, Mokki.DART_LOCAL.z))
-			for i in 10:
-				await get_tree().physics_frame
-			print("TIKKA vihje: ", _hint.text)
+			# Kisa alkaa taulun luota (ei heittoviivalta): molempien taulujen edessä oma vihje, heittoviivalla ei kumpikaan.
+			for tk in [[Mokki.MTIKKA_TREE, "mökkitikkaa"], [Mokki.DART_LOCAL, ""], [Mokki.DART_TREE, "Heitä tikkaa"]]:
+				walker_out.global_position = mokki.gpos((tk[0] as Vector3) + Vector3(0.2, 0.4, 0.0 if tk[1] == "" else -1.1))
+				for i in 20:
+					await get_tree().physics_frame
+				print("TIKKA vihje: ", _hint.text)
+				if ("tikkaa" in _hint.text) if tk[1] == "" else (tk[1] not in _hint.text):
+					print("TESTI VIKA tikkataulun vihje '%s', odotettiin '%s'" % [_hint.text, tk[1]])
 			_start_darts()
 			var dg: Node3D = mokki.get_children().filter(func(c): return c is DartsGame)[0]
 			for i in 30:
@@ -29588,7 +29611,7 @@ func _maybe_screenshot() -> void:
 				print("MTIKKA piste %s -> %s" % [pt, DartsGame.score_mokki(pt)])
 			if DartsGame.score_mokki(Vector2.ZERO)[0] != 10 or DartsGame.score_mokki(Vector2(0, 0.205))[0] != 1 or DartsGame.score_mokki(Vector2(0, 0.22))[0] != 0:
 				print("TESTI VIKA mökkitikan pisteytys")
-			walker_out.global_position = mokki.to_global(Vector3(Mokki.MTIKKA_LOCAL.x, Mokki.h(Mokki.MTIKKA_LOCAL.x, Mokki.MTIKKA_LOCAL.z) + 0.4, Mokki.MTIKKA_LOCAL.z))
+			walker_out.global_position = mokki.gpos(Mokki.MTIKKA_TREE + Vector3(0.0, 0.4, -1.2))
 			for i in 10:
 				await get_tree().physics_frame
 			print("MTIKKA vihje: ", _hint.text)

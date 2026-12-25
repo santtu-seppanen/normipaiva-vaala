@@ -11,9 +11,9 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Ruutu := preload("res://tools/testit/ruutu.gd")
 const CAM_OFFSET := Vector3(0, 10, 5.5)  # player_walker.gd
-## Huoneet ovat pelissä 16–28 km:n päässä origosta (main.gd *_INT_POS), jossa sijainti pyöristyy 2 mm:iin: alle 5 mm:n kerrokset voivat jäädä
-## toistensa taakse. Kuvataan siksi samalla etäisyydellä. --origo: samat kuvat origossa; kuvien ero näyttää liian ohuet kerrokset.
-const PELIPAIKKA := Vector3(-20000, 0, 20000)
+## Kuvataan samalla etäisyydellä origosta kuin pelissä (main.gd *_INT_POS): kaukana sijainti pyöristyy, ja ohuet kerrokset voivat jäädä
+## toistensa taakse. --origo: samat kuvat origossa; kuvien ero näyttää liian ohuet kerrokset.
+const PELIPAIKKA := Vector3(-2000, 0, 3600)
 ## Paikka -> [skripti, puolikas (x, z), asetukset ennen puuhun lisäämistä]. Puolikas = kuvattavan alueen koko.
 const PAIKAT := {
 	"kiertotie": ["kamppa_interior", Vector2(3.0, 2.6), {"variant": "kiertotie"}],

@@ -691,9 +691,16 @@ hintariveillä ja 19 valinnalla: jokainen teksti ikkunan sisällä ja ikkuna ruu
 ämpäriin, astioiden rajat (ämpäri 8 l, kori 4 l), raa'at sienet eivät ole syöntivalikossa, paisto kesäkeittiön pannulla (kylmänä E
 lisää halon, kuumana E paistaa korin, kello +15 min), kauppa-auton Eilan osto (hinnat, 4 l:n päiväraja) ja mustikkapiirakka
 seuraavana päivänä (luottamus +2). Rivit `MARJA`. Tallennus palautetaan lopuksi.
+`--scene=valikko_peru` (`tools/testit/valikko_peru.gd`, logiikka): esinevalikon (`item_menu.gd`) peruutus Q:lla oikealla
+näppäinpainalluksella. Kumisaappaat mökissä (E matolla, Q, kävely) ja sitten jokainen valikkotila: tilat luetaan `main.gd`:n
+koodista (`_menu_mode = "..."`), joten uusi valikko tulee mukaan itsestään. Valikko kiinni, ohjaus takaisin, sisätila vapaa.
+Rivit `VP`.
 `--scene=nuotio` (`tools/testit/nuotio.gd`): pihan nuotio. Tyhjin käsin vihje eikä tulta, syli halkoja sytyttää (kantamus pois,
-paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Kuvat `_paiva`, `_lahi`,
-`_ilta`, `_sammunut`. Rivit `NU`.
+paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Mitataan myös
+kaivonrenkaan törmäys neljästä suunnasta ja sorakehän korkeus hiekkaan nähden. Kuvat `_paiva`, `_lahi`, `_ilta`, `_sammunut`,
+`_yla`, `_piha`. Rivit `NU`.
+`--scene=mokkitikka`: molemmat tikkapelit: vihje taulun luona (ei heittoviivalla), pisteytys, heitot ohjelmallisesti loppuun ja
+kuva tauluista. Rivit `TIKKA` ja `MTIKKA`.
 `--scene=tarina_paapeli` (`tools/testit/tarina_paapeli.gd`, #167, logiikka): näytös I uudesta pelistä mopon avaimiin. Ensikerrat
 ja liput asetetaan suoraan vaihe kerrallaan (kohtaukset testaavat `tarina_arki`, `kaisua_luku2`, `tynnyri_*`), ja jokaisen jälkeen
 tarkistetaan pääpolun avoin vaihe (`quests.active_step`), päiväkirjan luvut ja avainten ehto (`"luvut"`, vaikka luottamus olisi
@@ -906,6 +913,22 @@ pätkä testikohdasta toiseen (`cutscene.gd test_pysayta`), ja muu osa kelataan 
 gitissä). Nopea tarkistus: `tools/testit/aja.sh scene traileri --tr=kuvat` (kuva jokaisesta otosta), yksi osa
 `--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`. Koko kuva-ajo kestää tässä
 ympäristössä n. 1,7 h (`GODOT_AIKARAJA=7000`), yksi osa 10–25 min.
+
+### Jytinätraileri 2027
+
+`tools/traileri/jytina.sh [ulos.mp4] [raakakansio]` tekee toimintatrailerin (109 s, 1920x1080, tulos `traileri_2027.mp4`, ei gitissä)
+kahdessa vaiheessa:
+
+1. **Raakaotokset** Movie Makerilla projektin kloonista (`<raakakansio>/peli`), kolme ajoa rinnakkain, jokaisella oma HOME ja TMPDIR.
+   Omat otokset kuvaa `--scene=jytina --tr-osa=<pako|mopopako|saunapommi|pannu|autopommi|hylky|tarina_*>` (`tools/traileri/jytina.gd`,
+   perii `traileri.gd`:n): takaa-ajot ajavat pelin autoilla, mopolla ja poliisi-Saabilla tien näytteitä pitkin, ja räjähdykset
+   (`tools/traileri/rajahdys.gd`) on tehty **vain traileriin**, pelissä niitä ei ole. Muut ovat pelin testikohtauksia (turnajaiset,
+   ralli, autovarkaus, penkkarit, Keisarin kyyti, alkuvideo...). Olemassa olevaa otosta ei kuvata uudelleen: poista `<tunnus>.avi`.
+2. **Leikkaus** `tools/traileri/jytina.py` (n. 1 min): leikkauslista (`ot(...)`), jossa ajat tulevat biisien iskuista, tekstit ja tekstitys,
+   ja äänet (pelin musiikki, puheet ja tehosteet; vain räjähdysten jyrähdys, nousut ja humahdukset lasketaan). `--aani` tekee vain äänen uusiksi.
+
+Kloonin `override.cfg` ottaa V-Syncin pois: peitetty ikkuna odottaa muuten näyttöä, ja ajo on 2–5 kertaa hitaampi. Koko kuvaus kestää M4 Prolla
+noin 15 min. Leikkauslistan ruutunumerot osuvat vain samoilla kohtauksilla: kun testikohtaus muuttuu, katso sen ruudut uudelleen.
 
 ### Välianimaatioiden kuvat
 
@@ -1294,6 +1317,15 @@ peli, Lataa peli) toteutuvat heti (`kun_valmis(cb, true)`), jolloin maailmaa ei 
 `-- --selaintapa` (esim. `ennakkovalikko.gd`-testissä). Samasta syystä selaimessa alkuvideo toistetaan vasta, kun peli on
 ladattu (latausruutu ensin, `main.gd video_lopuksi`): rakennus videon aikana pääsäikeessä tökki videota. Työpöydällä mitattuna
 (`KESTO=10 ... alkuvideo_tokkiminen.gd -- --selaintapa`) video alkoi 8,3 s:ssa, eikä yksikään ruutu videon aikana ylittänyt 50 ms.
+**Säikeet selaimessa:** säikeettömässä selainversiossa `Thread.start` palauttaa OK, mutta funktiota ei koskaan ajeta ja `is_alive` jää
+todeksi, joten säikeen odotus ei pääty (8.–25.12.2026 "Aloita peli" ja "Jatka peliä" jumittuivat selaimessa vaiheeseen "Pyörä…").
+Taustatyö tehdään siksi aina `taustarakennus.gd`:n kautta: `kaytossa()` on epätosi ilman säikeitä ja `--selaintapa`-ajossa, ja vaiheet
+ajetaan pääsäikeessä. `WorkerThreadPool` toimii selaimessa (tehtävä ajetaan heti pääsäikeessä).
+**Selaimen näppäimet ja sulkeminen:** Godot estää kaikkien näppäinten oletustoiminnon, joten vientiasetusten `html/head_include` päästää F5:n,
+Ctrl+R:n ja Cmd+R:n selaimelle. "Lopeta"-painiketta ei ole selaimessa (`menu.gd`): moottorin sulkeminen jättäisi sivulle elottoman kuvan.
+**Selainversion kokeilu paikallisesti:** Godot 4.7.2 ja `web_nothreads_release.zip` vientipohjiin, `godot --headless --path . --export-release Web
+<kansio>/index.html`, `python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
+alkuvideoon ja pihalle asti, Esc-valikko, F5 ja "Jatka peliä". Työpöydän `--selaintapa` ei korvaa tätä.
 **Valmiit välimuistit selainversiossa:** maastot, tiet ja ajoverkot lasketaan GDScriptillä ja tallennetaan levylle
 (`mesh_bundle.gd`, `user://cache`; hahmoverkot `character.gd`, `user://hahmot`). Selainversion julkaisu (`pages.yml`, vaihe
 "Valmiit välimuistit") ajaa pelin kerran xvfb:llä ja Mesan ohjelmistorenderöinnillä (`--headless` antaisi tyhjät meshit)
@@ -1490,7 +1522,7 @@ jälkikäsittelyskriptit on poistettu (`tools/vanhat/`).
   takaa sen suunnassa (1:1: etelään Vuolijoentietä).
 - **Sijainti maailmassa:** Vaalan kartta on paikallisesti x 6 600-9 000, z -6 800..-4 500, joten maailmassa (`VAALA_POS`)
   x n. 19 600-22 700. Hyppy karttojen välillä (`mopo_trip.sync_world`) tunnistaa kartan karttojen ruudukoista (ennen |x|, |z| < 6 000),
-  ja urheilutalon sisätila on siirretty pois Vaalan alueelta (`URHEILUTALO_INT_POS` x 24 000). Testikohtaukset, jotka kuvaavat
+  ja urheilutalon sisätila on siirretty pois Vaalan alueelta (`URHEILUTALO_INT_POS`). Testikohtaukset, jotka kuvaavat
   Vaalaa (sahanranta, satama, uittorinne, valentinvaala, vaalakierros), siirtävät mopon Vaalaan ja aktivoivat kartan.
 - **Tarkistuskuva datasta** ilman peliä: maankäyttö, tiet, talot ja kohteet kuvaksi (kehittäjän oma skripti; peli:
   `--scene=kaksikarttaa`).
