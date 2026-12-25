@@ -13,6 +13,8 @@ oikea muoto, seinissä ikkunat, ovet ja listat, eikä mikään ole pelkkä yksiv
 | `scripts/tavarat.gd` (`Tavarat`) | Hyllytavarat: tuotteet (purkit, paketit, pussit, pullot, rullat) MultiMeshinä ja etiketit varjostimella (`shaders/tuote.gdshader`), satoja pakkauksia muutamalla piirtokutsulla |
 | `scripts/ravintola.gd` (`Ravintola`) | Baarien ja ravintoloiden kalusteet: tiski, jakkarat, hanat, pullo- ja kylmähylly, pöydät ja pöytätavarat, tuolit, seinäpenkki, lava, kaiuttimet, mikrofoni, valokisko, peilipallo, liitutaulu, tikkataulu, taulut, neonkyltti |
 | `scripts/soittimet.gd` (`Soittimet`) | Sähkökitara, basso ja vahvistin |
+| `scripts/elokuvasali.gd` (`Elokuvasali`) | Elokuvateatterin kalusteet: puuistuin- ja putkituolirivit, verhot ja kappa, julisteet, filmikelat ja -purkit, projektorin valokeila ja alakatto |
+| `scripts/kipsi.gd` (`Kipsi`) | Kipsi hahmon ranteeseen ihon pinnan mukaan |
 | `scripts/liikuntasali.gd` (`Sali`) | Liikuntasalin osat nuorisodiskolle ja salibandylle: pinnat (valoisassa salissa suodatetut varjostimet `shaders/sali_lattia` ja `sali_seina`), kenttäviivat, puolapuut, korit, tulostaulu, patjat, voimistelupenkki, ikkunan rimat, seinävalaisin suojakorissa, salibandymaali (verkko `shaders/sali_verkko`), välinevaraston pariovi, hyppyarkku, pallokärry, ensiapukaappi, säleikkö, torvikaiutin, lattiamoppi sekä `S.Era`:an piirrettävät maila, juomapullo, pallosanko ja kartiot |
 | `scripts/kartanosali.gd` (`Kartano`) | 1830-luvun kartanon sali (Karolineburg): kuori listoineen (empireseinä `shaders/empireseina`: liimamaali, meanderiboordi, köynnösfriisi, peilipaneeli), ikkunat smyygeissä verhoineen ja kappoineen (maisema pelin kellon mukaan, `shaders/kartanomaisema`), pariovi, pyöreä kaakeliuuni (`shaders/pyorokaakeli`), muotokuvat ja maisemamaalaus (`shaders/muotokuva`), varjokuvat, peili, lampetit, kynttelikkö, kaappikello, pöytä liinoineen, empiretuoli, penkki, senkki, kattaukset ja matto (`shaders/matto`) |
 
@@ -55,10 +57,8 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Kirjasto, ATK-luokka, taidemuseo ja putkahuone | valmis |
 | Karolineburgin sali (illalliset 1830-luvulla, `karolineburg_game.gd` ja `kartanosali.gd`) | valmis |
 | Hotelli Valjus (aula ja huone 214), linja-autoasema | valmis |
-| Elokuvateatterit, bändikämppä | työn alla |
+| Kino Sisu, Kino Kalevala, bändikämppä | valmis |
 | Minipelien, retkien ja kohtausten huoneet | tekemättä, lista alla |
-
-"Työn alla" -rivin huoneet tulevat mainiin omina PR:inään: niitä ei tarvitse aloittaa.
 
 ### Tekemättömät huoneet (V-685)
 
