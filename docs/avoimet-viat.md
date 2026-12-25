@@ -480,6 +480,6 @@ tien kaupat (huume, kuriiri) ja suurin osa sivutehtävistä. PA-peliä ohjattiin
 | V-697 | keski | Kajaani: kotioven viereen pysäköidyn mopon selkään ei pääse, kun oven vihje näkyy. | `kajaani.gd` n. 11758 | Pysäköi Pohjolankatu 12:n ovelle (N136) |
 | V-698 | keski | Kympin paikka: hinnaston 12/24/12 mk ei vastaa veloitusta 2/4/2 mk. | Teksti ja hinta eri arvoista | Osta tiskiltä (N81) |
 | V-699 | keski | Pelitestin muut löydökset (n. 130, enimmäkseen pieniä) ovat viemättä tähän listaan riveittäin. | Pelitesti jäi kesken | `docs/pelitesti-2-loydot.md` |
-| V-700 | pieni | Siitarin pääoven sisäänkäynti (katos, pariovet, kyltit) on arvio: valokuvaa ei löytynyt. | Esikuva puuttuu | `vaala_julkisivut.tscn --ovi` |
-| V-701 | pieni | S-marketin julkisivu on vuoden 2019 kuvasta: 90-luvun asu, kattomainos ja aukioloajat ovat arvio (kampanjakuvat jätetty pois). Sivuilla ja takana ei ole ikkunoita eikä lastausovea. | Muita kuvia ei löytynyt | `vaala_julkisivut.tscn --lahi --talot=225699565` |
-| V-702 | pieni | Vaalan nimettömien liiketalojen (mm. 534430531, Torimarket 225699573, -900101) ulkoasu on edelleen yleinen: vain ikkunat ja ovet paranivat. | Esikuvat puuttuvat (haettu 25.12.2026: Commons, vaala.fi, etuovi) | `vaala_julkisivut.tscn` |
+| V-710 | pieni | Siitarin pääoven sisäänkäynti (katos, pariovet, kyltit) on arvio: valokuvaa ei löytynyt. | Esikuva puuttuu | `vaala_julkisivut.tscn --ovi` |
+| V-711 | pieni | S-marketin julkisivu on vuoden 2019 kuvasta: 90-luvun asu, kattomainos ja aukioloajat ovat arvio (kampanjakuvat jätetty pois). Sivuilla ja takana ei ole ikkunoita eikä lastausovea. | Muita kuvia ei löytynyt | `vaala_julkisivut.tscn --lahi --talot=225699565` |
+| V-712 | pieni | Vaalan nimettömien liiketalojen (mm. 534430531, Torimarket 225699573, -900101) ulkoasu on edelleen yleinen: vain ikkunat ja ovet paranivat. | Esikuvat puuttuvat (haettu 25.12.2026: Commons, vaala.fi, etuovi) | `vaala_julkisivut.tscn` |
