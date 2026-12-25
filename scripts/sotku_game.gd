@@ -175,6 +175,7 @@ func _ready() -> void:
 	_say("Sisar: \"Kiva kun tulit. Kahvi hanasta, munkit vitriinistä, minä otan rahat. Pojat on nälkäsiä.\"", 5.0)
 	Sfx.play("door", -8.0)
 	_spawn(false)
+	(_custs[0].node as Node3D).position.x += 1.0  # etumainen on jo metrin ovelta sisällä: kaksi ensimmäistä eivät synny toistensa sisään
 	_spawn(false)
 
 
