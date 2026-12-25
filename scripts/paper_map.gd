@@ -1684,7 +1684,7 @@ func _draw_mokki_overlay(v: Control) -> void:
 	_house_icon_on(v, at.call(Mokki.SAUNA_LOCAL), Color(0.4, 0.22, 0.12))
 	v.draw_circle(at.call(Mokki.TUB_LOCAL), 5.0, Color(0.2, 0.5, 0.55))
 	_house_icon_on(v, at.call(Mokki.KITCHEN_LOCAL), Color(0.45, 0.6, 0.75))
-	var dart_p: Vector2 = at.call(Mokki.DART_LOCAL)
+	var dart_p: Vector2 = at.call(Mokki.DART_TREE)
 	v.draw_circle(dart_p, 4.0, Color(0.16, 0.28, 0.14))
 	v.draw_circle(dart_p, 1.6, Color(0.85, 0.15, 0.1))
 	var dock_a := _pxl(Vector2(Mokki.DOCK_LOCAL.x, Mokki.DOCK_LOCAL.z - 12.0))
