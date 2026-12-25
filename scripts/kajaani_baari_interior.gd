@@ -11,6 +11,7 @@ extends Node3D
 
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Baaripelit := preload("res://scripts/baaripelit.gd")
+const PajatsoKone := preload("res://scripts/pajatso_kone.gd")
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
@@ -103,6 +104,7 @@ var built := false
 var walker: CharacterBody3D
 var hint := ""
 var bartender: Node3D
+var pajatso: Node3D  # kone, jonka lapseksi pajatso_game.gd lisätään (main.gd)
 var _enter_frame := -1
 var _people: Array[Node3D] = []
 var _seated: Array[Node3D] = []
@@ -663,10 +665,11 @@ func _sanko(p: Vector3) -> void:
 
 
 func _pajatso(at: Vector3) -> void:
-	var kone := Baaripelit.pajatso(self)
-	Kyltit.skaalaa(kone.get_node("Kyltti"), 0.78)  # mahtuu ikkunan viereen
-	kone.position = at + Vector3(0.25, 0, 0)  # at = kaapin entinen keskikohta 35 cm seinästä, selkä seinän sisäpinnassa
-	kone.rotation.y = -PI / 2.0
+	# Kympin paikalla vanhempi ruskealautainen kone, muualla punainen.
+	pajatso = Baaripelit.pajatso(self, "PAJATSO", {"lauta": PajatsoKone.RUSKEA} if kind == "kympin_paikka" else {})
+	Kyltit.skaalaa(pajatso.get_node("Kyltti"), 0.78)  # mahtuu ikkunan viereen
+	pajatso.position = at + Vector3(0.25, 0, 0)  # at = kaapin entinen keskikohta 35 cm seinästä, selkä seinän sisäpinnassa
+	pajatso.rotation.y = -PI / 2.0
 
 
 ## Tanssilattia: valaistut ruudut (nx × nz, 0,8 m) metallikehikossa, peilipallo korkeudella pallo_y vaijerissa ja kolme värivaloa.
