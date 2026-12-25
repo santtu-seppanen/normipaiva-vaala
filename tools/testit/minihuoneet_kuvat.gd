@@ -35,7 +35,14 @@ const HUONEET := {
 		[Vector3(1.25, 1.75, -3.0), Vector3(-2.6, 0.8, -3.02)], [Vector3(1.05, 1.3, 0.05), Vector3(0.0, 0.86, 0.0)], [Vector3(-1.15, 0.5, 0.9), Vector3(0.0, 0.42, 0.0)],
 		[Vector3(0.75, 1.5, -0.6), Vector3(3.4, 1.05, -0.55)], [Vector3(-0.6, 1.5, 1.3), Vector3(-2.0, 1.25, 3.4)]]],
 	"tiski": ["tiski_game", []],
-	"vaalihuone": ["vaalihuone_game", []],
+	# Vaalihuone (kunnantalon sali x -6,6..6,0, z -5,9..2,8, katto 3,2; CanvasLayer-peli omassa SubViewportissa, kuvat pelin omalla
+	# kameralla): 0–1 yleiskuvat etunurkista, 2 ikkunaseinä, 3 ikkuna läheltä, 4 oviseinä, 5 oikea seinä, 6 etuseinä lautakunnan
+	# takana, 7 lautakunnan pöytä, 8 pöydän tavarat, 9 kopit, 10 uurna, 11 katto ja valaisimet, 12 lippu ja takanurkka.
+	"vaalihuone": ["vaalihuone_game", [[Vector3(-5.9, 2.7, 2.3), Vector3(1.5, 0.8, -3.2)], [Vector3(5.4, 2.6, 2.2), Vector3(-2.0, 0.9, -3.5)],
+		[Vector3(-2.4, 1.7, -1.8), Vector3(-2.4, 1.9, -5.9)], [Vector3(-1.3, 1.6, -4.4), Vector3(-0.3, 1.9, -5.9)], [Vector3(-2.5, 1.7, -2.4), Vector3(-6.6, 1.2, -2.7)],
+		[Vector3(1.0, 1.7, -2.3), Vector3(6.0, 1.3, -2.3)], [Vector3(-0.3, 1.7, -3.2), Vector3(-0.3, 1.2, 2.8)], [Vector3(2.1, 1.75, -1.5), Vector3(-0.2, 0.9, 0.2)],
+		[Vector3(0.6, 1.45, -0.9), Vector3(0.5, 0.8, 0.05)], [Vector3(1.0, 1.8, -2.4), Vector3(2.7, 1.2, -5.2)], [Vector3(2.3, 1.5, -2.2), Vector3(3.45, 0.95, -0.95)],
+		[Vector3(-4.5, 1.2, 1.8), Vector3(2.0, 3.2, -4.0)], [Vector3(3.6, 1.7, -2.6), Vector3(5.4, 1.4, -5.5)]]],
 	"sotku": ["sotku_game", []],
 	"suvivirsi": ["suvivirsi_game", []],
 	"kirjastoauto": ["kirjastoauto_game", []],
@@ -138,13 +145,16 @@ func _aja(vain: PackedStringArray) -> void:
 					tarkistettu += 1
 			print("LAPIMENOT %s: %d läpimenoa, hahmoja %d" % [id, lapi, tarkistettu])
 		var kamerat: Array = HUONEET[id][1]
-		if g is Node3D and not kamerat.is_empty():
+		# CanvasLayer-peli (vaalihuone) piirtää huoneen omaan SubViewportiinsa: lisäkuvat otetaan pelin omalla kameralla (cam()).
+		var oma: bool = not (g is Node3D) and g.has_method("cam")
+		if (g is Node3D or oma) and not kamerat.is_empty():
 			g.process_mode = Node.PROCESS_MODE_DISABLED
 			for l: Node in g.find_children("*", "CanvasLayer", true, false):
 				(l as CanvasLayer).visible = false
-			var cam := Camera3D.new()
+			var cam: Camera3D = g.cam() if oma else Camera3D.new()
 			cam.fov = 60.0
-			add_child(cam)
+			if not oma:
+				add_child(cam)
 			for k in kamerat.size():
 				cam.look_at_from_position(kamerat[k][0], kamerat[k][1], Vector3.UP)
 				cam.make_current()
@@ -152,7 +162,8 @@ func _aja(vain: PackedStringArray) -> void:
 					await get_tree().process_frame
 				await Ruutu.kuva(self, "%s/%s_%d.png" % [_out, id, k])
 				print("kuva ", id, "_", k)
-			cam.queue_free()
+			if not oma:
+				cam.queue_free()
 		g.queue_free()
 		for i in 3:
 			await get_tree().process_frame
