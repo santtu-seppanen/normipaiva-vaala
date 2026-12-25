@@ -194,7 +194,10 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
 - **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi; lauteet 3D:nä saunan
   sisällä, ks. Savusaunan lauteet), jonka jälkeen se
   lämmitetään halkopinosta tuoduilla halolla. Löylyt ovat välianimaatio, jossa Santtu tulee kylmien kaljojen kanssa
-  (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu.
+  (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu. Kaikissa löylyissä
+  (savusauna, mökin sisäsauna, tynnyrisauna, Uiton sauna) ilmassa leijuu höyryä, heitetty löyly nousee kivistä pilvenä ja
+  laskeutuu lauteille, savusaunan hiilistä lentää kipinöitä, ikkunasta paistaa valokeila ja iho kiiltää hiestä
+  löylyjen myötä.
 - **Palju, laituri ja uinti:** palju lämmitetään ja täytetään (vesi voi vuotaa yli), laiturilta hypätään Keskimmäiseen.
   Salmisen uimaranta (kahlaus, uinti, sukellus ahvenparven joukkoon), Ranta-Rosvo ja Keskimmäisen laavu tynnyrisaunoineen
   ovat järviseudulla mopolla tai jalan mopon luota (E-kohteet); laavun nuotiolla paistetaan makkara (K-Marketin
@@ -2006,7 +2009,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   asiakasparkissa on Pentti tuunatun pakettiautonsa (PENTIN BANGBUS) vieressä. Juttelu on kaksimielistä, ja kyyti on välikohtaus
   ilman mitään näytettävää. Aamulla herää Gasthausin pihalta: moraali nousee, vireys ja raha kärsivät, ja jos joku näki kyytiin
   nousun, Santtu kuulee siitä ja maine laskee. Ensimmäinen kyyti on legendaarinen hetki (Pentin kyydissä) ja joka kolmas kiertue
-  (Kajaani, Kuhmo, Suomussalmi) onnellinen loppu. Testi `--scene=pentti`. Pentin tavaramerkki on avonainen ruskea nahkaliivi
+  (Kajaani, Kuhmo, Suomussalmi) onnellinen loppu. Testi `--scene=bangbus_vaala`, kohtausten kuvat `--scene=kohtauskuvat`
+  (`KOHTAUS=pentti_ride,pentti_tour`). Kyyti kuvataan pelimaailmassa Zabukin parkissa (`cutscene.gd pentti_ride`): ilta hämärtyy
+  aikaviiveenä yöksi, auto keinuu humpan tahtiin, ikkunat huurtuvat ja hehkuvat sisältä punaisina (`shaders/huurre.gdshader`: pisarat,
+  valuvat vanat) ja takalasiin painuu kämmen, joka liukuu alas sormien vanat perässä. Ohikulkijat auton lähellä piilotetaan. Kiertue
+  (`matkakohtaus.gd pentti_kiertue`) ajaa kesäyön läpi: ohiajo illan kajossa, tuulilasin läpi kojelaudan valossa, sivukuva järven
+  rannassa, kuljettajan ikkunasta ja lopuksi nouseva kuva tienviitan ohi aamuauringossa. Katon lisävalot palavat yön ajan. Pentin tavaramerkki on avonainen ruskea nahkaliivi
   kultanapein ja selkäkirjonnoin; asuun kuuluvat myös kultasolkinen kuviovyö, lännenbootsit, kultaketju, kello ja sormukset.
   Pelaaja saa kiertueesta samanlaisen liivin, vyön ja bootsit ([docs/nahkaliivi.md](nahkaliivi.md)).
 - **Helena asemalaiturilla (`rikos/helena.gd`, vain aikuisille):** iltaisin klo 18–21 Vaalan asemalaiturilla seisoo Helena

@@ -118,6 +118,8 @@ func _nayta(d: Dictionary, on: bool) -> void:
 
 
 func tick(_e: bool) -> void:
+	if game.cutscene.busy and not _v.is_empty():
+		return  # kyydin aikaviive vie kellon yli aukioloajan: auto ei saa kadota kesken kohtauksen
 	_tick_vaala(paikalla())
 
 
@@ -278,7 +280,12 @@ func _kyyti() -> void:
 		game.cutscene.pentti_tour(lstats, func() -> void: _kiertue_aamu(raha))
 		return
 	var stats := "Kyyti nro %d  ·  %s" % [kyydit, nakyi]
-	game.cutscene.pentti_ride(stats, func() -> void: _herays(raha))
+	# Kyyti kuvataan pelimaailman autosta Zabukin parkissa (cutscene.gd pentti_ride): Pentti ja jalan kulkeva pelaaja piiloon.
+	var paikka := {}
+	if not _v.is_empty() and is_instance_valid(_v.root):
+		var mt: Node = game.mopo_trip
+		paikka = {"root": _v.root, "huuru": _v.huuru, "piilota": [_v.pentti, mt.on_foot if mt != null else null]}
+	game.cutscene.pentti_ride(stats, func() -> void: _herays(raha), paikka)
 
 
 ## Aamu kyydin jälkeen: herätys Gasthausin pihalta myöhään, tilat ja rahat, päiväkirja ja legendaarinen hetki.
