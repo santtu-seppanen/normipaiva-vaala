@@ -1267,16 +1267,27 @@ Mittauksen ehdot (ilman näitä tulos oli väärä: ensimmäisenä kuvattu paikk
 järjestys kiertää, aika on pysäytetty, ja jokaisesta paikasta on kontrollikuva ilman kameran liikettä (kohina 0 lähes kaikissa). Kolme näkymää
 (Valjus, Taneli, jäähalli) jää pois: testikamera on niissä talon sisällä ja katsoo oven takapintaa.
 
-Mitatut ehdotuspaikat olivat Kajaani (3000, 0, 3000) ja Vaala (−3925, 0, 2800).
+Taulukon ehdotuspaikat olivat Kajaani (3000, 0, 3000) ja Vaala (−3925, 0, 2800). Lopullisissa paikoissa (alla) mitattiin otos: Kajaani 9 näkymää
+6 787 / 252 / 334 (nykypaikka / ehdotettu / origo) ja Vaala 7 näkymää 888 / 219 / 23. Vaalassa siirto ei yksin riitä kaikkialla: työvoimatoimiston oven karmi
+(24 818 / 5 489 / 281) ja aseman portaan varjon reuna (3 741 / 3 371 / 116) välkkyvät vielä. Karmi on lähes seinän tasossa, joten se tarvitsee myös
+5 mm:n raon. Ajon ensimmäinen näkymä (K-Market) jätettiin pois: aurinko ei ollut vielä syttynyt ensimmäisessä kuvassa.
 
-**Ehdotus (ei tehty, odottaa käyttäjän päätöstä):** `KAJAANI_POS` = (3000, 0, 3000) ja `VAALA_POS` = (−4000, 0, 3300). Kajaanin keskusta olisi 4,2 km:n ja
-Vaalan 4,5 km:n päässä origosta, ja askel putoaa 2 mm:stä 0,2–0,5 mm:iin. Väliä lähimpiin muihin näyttämöihin jää vähintään 630 m (Neittävä ja
-tappelun näyttämö (−3000, 0, 0); Vaala ja `INTERIOR_POS` 1,2 km; Kajaani ja `INTERIOR_POS` 1,4 km). Siirrossa huomioitava:
+**Ehdotus (ei tehty, odottaa käyttäjän päätöstä):** `KAJAANI_POS` = (3900, 0, 2300) ja `VAALA_POS` = (−4000, 0, 3300). Kajaanin keskusta olisi 4,5 km:n ja
+Vaalan 4,2 km:n päässä origosta, ja askel putoaa 2 mm:stä 0,2–0,5 mm:iin. Paikat on sovitettu huoneiden uuteen ruudukkoon (PR #417, `*_INT_POS`
+x −2000…2000, z 1200…4400). Maaston reunasta on lähimpään muuhun näyttämöön:
+
+| Kartta | Maasto (m) | Lähin |
+|---|---|---|
+| Kajaani | x 2620…4740, z 744…3584 | kämppä ja kirjasto 620 m, `INTERIOR_POS` ja kasarmi 744 m |
+| Neittävä (`VAALA_POS`-kehys) | x −5300…−2700, z 800…4000 | pingis (−3000, 300) 500 m, asema, salibandy ja `PENTTI_STAGE` 700 m |
+| Vaala (`VAALA_POS`-kehys) | x 2616…5032, z −3500…−1040 | `INTERIOR_POS` ja kasarmi 1 040 m, Kajaani 1 784 m |
+
+Kajaanin aiempi ehdotus (3000, 0, 3000) ei käy: kirjaston huone (2000, 2000) jäisi maaston alle. Siirrossa huomioitava:
 
 - `main.gd _jatko_ulko` tallentaa Vaalan ja mökin ulkopaikan maailman koordinaatteina: vanhat tallennukset muunnetaan (paikka miinus vanha `VAALA_POS`).
   Kajaanin paikat tallentuvat jo kartan omassa kehyksessä.
 - Seinien, katon ja maan kuviot lasketaan maailman koordinaateista (`facade`, `ground`, `bricks` ym.), joten laudat ja tiilet siirtyvät hieman. Kuvat ennen ja jälkeen.
-- Paikat sovitetaan yhteen huoneiden siirron (`*_INT_POS`) kanssa: huoneet eivät saa jäädä siirrettyjen karttojen päälle.
+- Siirto tehdään vasta, kun PR #417 on mainissa, ja etäisyydet tarkistetaan silloin uudelleen, jos huoneita on tullut lisää.
 - Hylätyt vaihtoehdot: kaksoistarkkuus (oma Godot-käännös, ei selainversiota), kerrosten paksunnus (ei auta varjojen reunoihin) ja origon siirto pelaajan
   mukana (koskee kaikkea koodia, joka käyttää maailman koordinaatteja).
 
