@@ -299,7 +299,12 @@ func istu_nojatuoliin(laji := -1) -> void:
 	var kam: Vector3 = (nt[0] as Vector3) + etu * 1.7 + sivu * 1.3 + Vector3(0, 1.7, 0)  # istuja viistosti edestä
 	if _tv_ruutu != null and laji >= 0:  # istujan takaa viistosti: ruutu ja istuja kuvassa
 		kam = (nt[0] as Vector3) - etu * 1.5 + sivu * 0.9 + Vector3(0, 1.9, 0)
-		kohde = to_local(_tv_ruutu.global_position).lerp(kohde, 0.35)
+		var ruutu := to_local(_tv_ruutu.global_position)
+		kohde = ruutu.lerp(kohde, 0.35)
+		if not g.has_point(Vector2(kam.x, kam.z)):  # seinä selän takana: kuva sivulta, siltä puolelta jossa on tilaa
+			var s := 1.0 if g.has_point(Vector2(nt[0].x + sivu.x * 2.0, nt[0].z + sivu.z * 2.0)) else -1.0
+			kam = (nt[0] as Vector3) + etu * 0.35 + sivu * s * 2.0 + Vector3(0, 1.45, 0)
+			kohde = ruutu.lerp((nt[0] as Vector3) + Vector3(0, 0.85, 0), 0.5)
 	kam = Vector3(clampf(kam.x, g.position.x, g.end.x), kam.y, clampf(kam.z, g.position.y, g.end.y))
 	walker.istu((nt[0] as Vector3) + Vector3(0, K.NT_ISTUIN, 0), etu, [kam, kohde], func(ch: Node3D) -> void: _tarkenna(ch, tuoli, "nojatuoli"))
 	if not walker.nousi.is_connected(_nousi_tuolista):
@@ -602,6 +607,23 @@ func _etuseina(hx: float, hz: float, ovi_x: float, ovi_w: float, mat: ShaderMate
 	_s(kyltti)
 
 
+## Istujan lähikameran näkemä kuori: katto alhaalta, etuseinän yläosa ja ovi sisältä. Pinnat ovat yksipuolisia, joten
+## huoneen yläpuolella ja edessä kulkeva pelikamera katsoo niiden läpi.
+func _lahikuori(hx: float, hz: float, h: float, ovi_x: float, seina: ShaderMaterial, katto_c: Color) -> void:
+	S.katto(_room, Vector2(hx, hz), Vector3(0, h, 0), katto_c)
+	for t: Array in [[Vector2(hx * 2.0, h - ETU_H), Vector3(0, (h + ETU_H) / 2.0, hz - 0.002), seina],
+			[Vector2(0.95, 2.05), Vector3(ovi_x, 1.03, hz - 0.006), K.puu(Color(0.62, 0.45, 0.27), 1)]]:
+		var q := QuadMesh.new()
+		q.size = t[0]
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = t[2]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.rotation.y = PI
+		mi.position = t[1]
+		_room.add_child(mi)
+
+
 func _jalkalistat(hx: float, hz: float, c: Color, ovi_x: float, ovi_w: float) -> void:
 	_s(_box(Vector3(2.0 * hx, 0.07, 0.014), Vector3(0, 0.035, -hz + 0.007), K.puu(c, 0)))
 	for sx: float in [-1.0, 1.0]:
@@ -848,7 +870,7 @@ func _build_kiertotie() -> void:
 	_lattia(hx, hz, K.lattia(1, Color(0.58, 0.38, 0.2), Color(0.74, 0.54, 0.32), 0.24))
 	_pinta(Vector3(2.5, 0.004, 1.15), Vector3(1.75, 0.002, -hz + 0.575), K.lattia(0, Color(0.4, 0.26, 0.16), Color(0.52, 0.36, 0.22), 0.3))
 	_takaseina(hx, hz, h, tap, win)
-	S.katto(_room, Vector2(hx, hz), Vector3(0, h, 0), Color(0.86, 0.84, 0.78))  # istujan lähikamera näkee katon
+	_lahikuori(hx, hz, h, ovi_x, tap, Color(0.86, 0.84, 0.78))
 	_sivuseinat(hx, hz, h, tap)
 	_etuseina(hx, hz, ovi_x, 0.95, tap)
 	_jalkalistat(hx, hz, Color(0.4, 0.25, 0.13), ovi_x, 0.95)
@@ -912,7 +934,7 @@ func _build_gasthaus() -> void:
 	var win := [-0.1, 0.6, 0.82, 2.2]
 	_lattia(hx, hz, K.lattia(2, Color(0.5, 0.26, 0.17), Color(0.64, 0.5, 0.34), 0.16))
 	_takaseina(hx, hz, h, tap, win)
-	S.katto(_room, Vector2(hx, hz), Vector3(0, h, 0), Color(0.84, 0.81, 0.73))  # istujan lähikamera näkee katon
+	_lahikuori(hx, hz, h, ovi_x, tap, Color(0.84, 0.81, 0.73))
 	_sivuseinat(hx, hz, h, tap)
 	_etuseina(hx, hz, ovi_x, 0.9, tap)
 	_jalkalistat(hx, hz, Color(0.42, 0.28, 0.17), ovi_x, 0.9)
@@ -1069,7 +1091,7 @@ func _build_talo() -> void:
 	var win := [-1.6, 0.0, 0.85, 2.05]
 	_lattia(hx, hz, K.lattia(1, Color(0.62, 0.42, 0.22), Color(0.76, 0.56, 0.34), 0.24))
 	_takaseina(hx, hz, h, tap, win)
-	S.katto(_room, Vector2(hx, hz), Vector3(0, h, 0), Color(0.88, 0.85, 0.77))  # istujan lähikamera näkee katon
+	_lahikuori(hx, hz, h, ovi_x, tap, Color(0.88, 0.85, 0.77))
 	_sivuseinat(hx, hz, h, tap)
 	_etuseina(hx, hz, ovi_x, 0.95, tap)
 	_jalkalistat(hx, hz, Color(0.4, 0.25, 0.13), ovi_x, 0.95)
@@ -1130,7 +1152,7 @@ func _build_kerrostalo() -> void:
 	_lattia(hx, hz, K.lattia(1, Color(0.72, 0.56, 0.36), Color(0.82, 0.68, 0.46), 0.22))
 	_pinta(Vector3(2.6, 0.004, 1.2), Vector3(1.9, 0.002, -hz + 0.6), K.lattia(0, Color(0.56, 0.52, 0.44), Color(0.66, 0.62, 0.52), 0.3))
 	_takaseina(hx, hz, h, tap, win)
-	S.katto(_room, Vector2(hx, hz), Vector3(0, h, 0), Color(0.93, 0.92, 0.88))  # istujan lähikamera näkee katon
+	_lahikuori(hx, hz, h, ovi_x, tap, Color(0.93, 0.92, 0.88))
 	_sivuseinat(hx, hz, h, tap)
 	_etuseina(hx, hz, ovi_x, 0.95, tap)
 	_jalkalistat(hx, hz, Color(0.86, 0.84, 0.78), ovi_x, 0.95)
