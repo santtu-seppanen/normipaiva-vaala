@@ -22361,8 +22361,8 @@ func _draw_when_hidden() -> void:
 
 ## Testiajon ikkuna tulee kesken muun työn eteen ja ottaa näppäimistön: koneella samaan aikaan painettu Esc avaa
 ## taukovalikon (M paperikartan), puu menee tauolle ja testi jumittuu (V-319 5, mokkimarjat: _pick_t ei kasvanut, koska
-## _process ei pyörinyt; toisto: Input.parse_input_event(Esc) kesken poiminnan). WINDOW_FLAG_NO_FOCUS ei macOS:llä vie
-## fokusta jo avatulta ikkunalta, joten testi, joka ei itse avaa valikkoa eikä karttaa, sulkee ne tällä ja jatkaa.
+## _process ei pyörinyt; toisto: Input.parse_input_event(Esc) kesken poiminnan). aja.sh avaa ikkunan
+## ilman näppäimistöä (override.cfg no_focus, V-520); käsin ajettu testi, joka ei itse avaa valikkoa eikä karttaa, sulkee ne tällä.
 func _testi_ulkoinen_tauko() -> bool:
 	if not get_tree().paused:
 		return false
