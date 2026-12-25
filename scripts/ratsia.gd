@@ -40,6 +40,12 @@ var _t := 0.0
 var _line_t := 2.0
 var _line_i := 0
 var _waving := 0.0
+var hiljaa := false:  # pelaajan keskustelu auki (main.gd _talk_open/_talk_end)
+	set(v):
+		hiljaa = v
+		if v:
+			for who in _bubbles:
+				(_bubbles[who] as Label3D).text = ""
 
 
 ## at = tien keskiviivan piste, dir = tien suunta, side = poliisiauton puoli (tien reunan suunta), half_w = tien puolileveys.
@@ -138,14 +144,16 @@ func _process(delta: float) -> void:
 	if _waving > 0.0:
 		_waving -= delta
 		_cop_wave.rotation.y += sin(_t * 8.0) * delta * 0.6
-	# Tarkastus pojan kanssa: konstaapeli ja poika vuorottelevat.
+	# Tarkastus pojan kanssa: konstaapeli ja poika vuorottelevat, paitsi pelaajan puhalluskokeen aikana (kupla leijui kuvassa).
+	if hiljaa:
+		return
 	_line_t -= delta
 	if _line_t <= 0.0:
 		var pair: Array = TEEN_LINES[_line_i % TEEN_LINES.size()]
 		if _bubbles[_cop_check].text == "":
 			_say(_cop_check, pair[0], 3.0)
 			get_tree().create_timer(2.2).timeout.connect(func() -> void:
-				if is_instance_valid(_teen):
+				if is_instance_valid(_teen) and not hiljaa:
 					_say(_teen, pair[1], 3.0))
 			_line_i += 1
 		_line_t = randf_range(7.0, 10.0)
