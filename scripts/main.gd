@@ -1548,14 +1548,13 @@ func _outside_logic() -> void:
 	if _at_mokki():
 		if _kaisua_logic():
 			return
-		if rikos_osa("turnajaiset").tick_mokki():
-			return  # Neittävän turnajaiskentän airut (mökin kävelyalueella osien tick ei muuten pyöri)
-		if rikos_osa("porukka_golf").tick_mokki():
-			return  # Joni ja Esa päivällä pellolla tai kentällä
-		if rikos_osa("vili").tick_mokki():
-			return  # Vili pysähtyi pihatien päähän juttelemaan
-		if rikos_osa("vilin_pannu").tick_mokki():
-			return  # Vili pannulla tai Roivaisen harhautus
+		# Neittävän turnajaiskentän airut, Joni ja Esa, pihatien päähän pysähtynyt Vili, Vilin pannu ja Roivaisen harhautus
+		# (mökin kävelyalueella osien tick ei muuten pyöri). E kuuluu puhujalle, mopon F toimii silti (V-697).
+		for osa: String in ["turnajaiset", "porukka_golf", "vili", "vilin_pannu"]:
+			if rikos_osa(osa).tick_mokki():
+				if _hint.text != "":  # vihje esillä = ei peliä kesken
+					_mopo_zone_logic()
+				return
 		_mopo_zone_logic()
 		_drone_logic()
 		_viina_logic()
