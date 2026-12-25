@@ -1475,7 +1475,15 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		await _testikohta("sauna_santtu")
 		has_beer = true
 		if sauna_guest == "" and not juttu.is_empty():
-			await _juttu(juttu, st.get("santtu"))
+			var kaksikko := [_cam.global_position, _cam.global_basis, _cam.fov]
+			var puhuja := [""]
+			await _juttu(juttu, st.get("santtu"), func(ryhma: String, teksti: String) -> void:
+				var kuka := "kaksikko" if ArkiRepliikit.nauru(teksti) else ryhma  # nauru: molemmat kuvaan
+				if kuka == puhuja[0]:
+					return
+				puhuja[0] = kuka
+				_sauna_puhekuva(st, null if kuka == "kaksikko" else (st.get("santtu") if ryhma == "santtu" else hero), kaksikko))
+			await _sauna_puhekuva(st, null, kaksikko)
 	# 4. Toinen kauhallinen ja hörppy kaljaa, kamera vetäytyy hitaasti.
 	glide.call("back", 0.0, 0.6)
 	if not santtu:
@@ -1926,14 +1934,56 @@ func _repliikki(ryhma: String, teksti: String) -> void:
 
 ## Keskustelu välianimaatiossa: jokainen [ryhmä, teksti] tekstitykseen puhujan nimellä ja ääneen (Sfx.speak), seuraava
 ## vasta kun ääni on loppunut (_say_wait). Naururivillä (ArkiRepliikit.nauru) Santun ylävartalo hytkyy 1,2 s.
-func _juttu(lines: Array, santtu: Node3D = null) -> void:
+## kuva(ryhmä, teksti): kameran vaihto ennen repliikkiä (ei odoteta; saunassa puhujan lähikuva, _sauna_puhekuva).
+func _juttu(lines: Array, santtu: Node3D = null, kuva := Callable()) -> void:
 	for l: Array in lines:
 		var ryhma: String = l[0]
 		var teksti: String = l[1]
+		if kuva.is_valid():
+			kuva.call(ryhma, teksti)
 		if ArkiRepliikit.nauru(teksti) and is_instance_valid(santtu):
 			_nauru(santtu)  # rinnakkain repliikin kanssa
 		await _repliikki(ryhma, teksti)
 	_sub.text = ""
+
+
+## Saunan keskustelun kamera (V-672: 30 s samaa kaksikkokuvaa): kamera pysyy kaksikkokuvan paikalla ja vaihtaa puhujan
+## lähikuvaan zoomaamalla (fov niin, että pää ja hartiat, SAUNA_LAHI_M, täyttävät SAUNA_LAHI_OSUUS ruudun korkeudesta,
+## pää kohtaan SAUNA_LAHI_PAA). Naururivillä ja lopuksi takaisin kaksikkoon (alku = [paikka, basis, fov]). Vaihto
+## SAUNA_LAHI_S sekunnissa, sitten hidas lisäzoomi. st.shot katkaisee edellisen liikkeen (kuten cam_move).
+const SAUNA_LAHI_M := 0.6
+const SAUNA_LAHI_OSUUS := 0.42
+const SAUNA_LAHI_PAA := Vector2(0.5, 0.34)
+const SAUNA_LAHI_S := 0.7
+
+
+func _sauna_puhekuva(st: Dictionary, ch: Node3D, alku: Array) -> void:
+	st.shot += 1
+	var my: int = st.shot
+	var b0 := _cam.global_basis
+	var f0 := _cam.fov
+	var b1: Basis = alku[1]
+	var f1: float = alku[2]
+	if is_instance_valid(ch):
+		var paa := ch.to_global(ch.bone_position("Head")) + Vector3(0, 0.05, 0)
+		var d := _cam.global_position.distance_to(paa)
+		f1 = clampf(rad_to_deg(2.0 * atan(SAUNA_LAHI_M / SAUNA_LAHI_OSUUS * 0.5 / d)), 18.0, float(alku[2]))
+		_cam.fov = f1
+		_cam.look_at(paa, Vector3.UP)
+		_rajaa_kuva(paa, SAUNA_LAHI_PAA)
+		b1 = _cam.global_basis
+		_cam.global_basis = b0
+		_cam.fov = f0
+	var t0 := _now_ms()
+	while my == st.shot and busy:
+		var s := (_now_ms() - t0) / 1000.0
+		var u := clampf(s / SAUNA_LAHI_S, 0.0, 1.0)
+		var e := u * u * (3.0 - 2.0 * u)
+		_cam.global_basis = b0.slerp(b1, e)
+		_cam.fov = lerpf(f0, f1, e) * (1.0 - 0.012 * maxf(s - SAUNA_LAHI_S, 0.0) if is_instance_valid(ch) else 1.0)
+		if is_instance_valid(ch) and s > 6.0 or not is_instance_valid(ch) and u >= 1.0:
+			break
+		await get_tree().process_frame
 
 
 ## Nauru: ylävartalo hytkyy eteen ja taakse 1,2 s ja palaa.
