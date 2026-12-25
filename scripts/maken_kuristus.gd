@@ -4,6 +4,7 @@ extends Node
 ## Laukaisu ja palkinnot ovat main.gd:ssä (_kuristus_*), pelastus kuristus_game.gd:ssä, käärme pyyttoni.gd:ssä.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 
 const HUUDOT := [
 	["yleiso", "Kuuluuko tää showhun?"], ["mikko", "Rami on tupakalla! Joku, menkää!"], ["tanssija", "Hhk…!"],
@@ -222,8 +223,10 @@ func _tee_sakki() -> void:
 	y.scale = Vector3(0.9, 0.75, 0.8)
 	B.mesh(_sakki, B.cyl(0.035, 0.05, 0.05, 12), Vector3(0.03, 0.4, 0), Color(0.35, 0.24, 0.12))
 	B.mesh(_sakki, B.cyl(0.085, 0.03, 0.08, 14), Vector3(0.035, 0.46, 0), sakki.darkened(0.12))
-	var lappu := B.sign_plate(_sakki, "MAKE – ÄLÄ AVAA", Color(0.97, 0.96, 0.88), Color(0.7, 0.08, 0.08), 0.1, 16, Color(0.35, 0.24, 0.12))
-	lappu.position = Vector3(0.0, 0.16, 0.2)
-	lappu.rotation = Vector3(-0.15, 0, 0.06)
-	lappu.scale = Vector3.ONE * 0.62
+	# Pahvilappu säkin kyljessä: säkkiä kapeampi, kiinni sen etupinnassa ja kupeen mukaan kallellaan.
+	var lappu := B.sign_plate(_sakki, "MAKE\nÄLÄ AVAA", Color(0.97, 0.96, 0.88), Color(0.7, 0.08, 0.08), 0.1,
+			16, Color(0.35, 0.24, 0.12), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0, "paksuus": 0.012, "otsikko": true})
+	Kyltit.skaalaa(lappu, 0.24 / float(lappu.get_meta("width")))
+	lappu.position = Vector3(0.0, 0.16, 0.172)
+	lappu.rotation = Vector3(-0.05, 0, 0.06)
 	_sakki.visible = false

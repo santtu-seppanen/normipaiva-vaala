@@ -16,6 +16,7 @@ extends Node3D
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Sali := preload("res://scripts/liikuntasali.gd")
@@ -209,8 +210,8 @@ func _build_hall() -> void:
 		Sali.kori(self, sx)
 	# Takaseinä: välinevaraston ovi, kello ja kaiutin.
 	S.aseta(self, Sali.varastonovi(1.6, 2.1), Vector3(varasto, 0, -hz), taka)
-	var kyltti := B.sign_plate(self, "VÄLINEVARASTO", Color(0.93, 0.93, 0.9), Color(0.12, 0.12, 0.14), 0.12, 20, Color(0.6, 0.6, 0.58))
-	kyltti.position = Vector3(varasto, 2.33, -hz + 0.016)
+	var kyltti := B.sign_plate(self, "VÄLINEVARASTO", Color(0.93, 0.93, 0.9), Color(0.12, 0.12, 0.14), 0.12, 20, Color(0.6, 0.6, 0.58), "virallinen", {"laji": Kyltit.EMALI})
+	kyltti.position = Vector3(varasto, 2.33, -hz + Kyltit.seinasta(kyltti))
 	S.aseta(self, S.kello(0.24, 18.5 * 60.0), Vector3(6.0, 3.35, -hz), taka)
 	S.aseta(self, Sali.kaiutin(), Vector3(-4.16, 3.6, -hz), taka)
 	# Oikea seinä: ulko-ovi, naulakot, ilmoitustaulu, sammutin, ensiapukaappi, katkaisija ja penkki.
@@ -269,9 +270,9 @@ func _build_hall() -> void:
 	_board.scale = Vector3.ONE * 1.12
 	S.aseta(self, _board, Vector3(0, 3.42, -hz))
 	_update_board()
-	var seura := B.sign_plate(self, "VAALAN KARHU", Color(0.96, 0.78, 0.08), Color(0.08, 0.08, 0.08), 0.3, 44, Color(0.08, 0.08, 0.08))
-	seura.scale = Vector3.ONE * (0.6 / float(seura.get_meta("height")))
-	seura.position = Vector3(-9.6, 3.35, -hz + 0.02)
+	var seura := B.sign_plate(self, "VAALAN KARHU", Color(0.96, 0.78, 0.08), Color(0.08, 0.08, 0.08), 0.3, 44, Color(0.08, 0.08, 0.08), "lihava", {"laji": Kyltit.EMALI})
+	Kyltit.skaalaa(seura, 0.6 / float(seura.get_meta("height")))
+	seura.position = Vector3(-9.6, 3.35, -hz + Kyltit.seinasta(seura))
 	S.yhdista(self)
 	# Katsojat penkeillä (yhdistämisen jälkeen: hahmot eivät kuulu yhteiseen verkkoon).
 	var looks: Array = [{"model": "female", "shirt": Color(0.75, 0.3, 0.5), "pants": Color(0.2, 0.25, 0.45), "hair_color": Color(0.5, 0.3, 0.12)},
