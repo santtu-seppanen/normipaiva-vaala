@@ -1423,12 +1423,10 @@ func _bridge_laser(pts: PackedVector2Array, half: float, car: bool, prof: Array)
 				var t := (sv - float(prof[k][0])) / maxf(float(prof[k + 1][0]) - float(prof[k][0]), 0.01)
 				return lerpf(float(prof[k][1]), float(prof[k + 1][1]), t)
 		return float(prof[-1][1])
-	# Pää pelin maastoon, jos ne eroavat (vesirannan solmu on mallissa uoman pohjassa): ero loivennetaan 12 m matkalla,
-	# ettei tie nouse kannelle portaana.
+	# Pää pelin maastoon (vesirannan solmu on mallissa uoman pohjassa, ja alle 0,3 m:n erokin pysäytti mopon, V-691): ero
+	# loivennetaan 12 m matkalla, ettei tie nouse kannelle portaana. Kannen 0,25 m:n reuna loivennetaan tien puolella.
 	var d0 := h(pts[0].x, pts[0].y) - float(raw_y.call(0.0))
 	var d1 := h(pts[-1].x, pts[-1].y) - float(raw_y.call(total))
-	d0 = d0 if absf(d0) > 0.3 else 0.0
-	d1 = d1 if absf(d1) > 0.3 else 0.0
 	var y_s := func(sv: float) -> float:
 		return float(raw_y.call(sv)) + d0 * maxf(0.0, 1.0 - sv / 12.0) + d1 * maxf(0.0, 1.0 - (total - sv) / 12.0)
 	# Palat: polun taitepisteet ja 4 m välein.
@@ -1448,6 +1446,8 @@ func _bridge_laser(pts: PackedVector2Array, half: float, car: bool, prof: Array)
 	var beam_h := 1.3 if car else 0.9
 	var lamp_next := 10.0
 	var pier_next := 0.0
+	_silta_ramppi(body, pts[1], pts[0], float(y_s.call(0.0)) + 0.25, half, car)
+	_silta_ramppi(body, pts[-2], pts[-1], float(y_s.call(total)) + 0.25, half, car)
 	for k in ss.size() - 1:
 		var s0 := ss[k]
 		var s1 := ss[k + 1]
@@ -1529,6 +1529,40 @@ func _bridge_laser(pts: PackedVector2Array, half: float, car: bool, prof: Array)
 				body.add_child(pcs)
 
 
+## Loiva nousu tieltä sillan kannelle: kansi on 0,25 m tien pinnan yläpuolella, ja mopo pysähtyi sen reunaan (V-691).
+## sisa = kannen toiseksi viimeinen piste, paa = pää, y = kannen pinta päässä. Rampin ulkopää painuu tien pinnan alle
+## koko leveydeltä, joten pinta jatkuu portaatta kaikilla kaistoilla myös kaltevassa maastossa.
+func _silta_ramppi(body: StaticBody3D, sisa: Vector2, paa: Vector2, y: float, half: float, car: bool) -> void:
+	var d := (paa - sisa).normalized()
+	var ulos := paa + d * (7.0 if car else 4.0)
+	var sivu := Vector2(-d.y, d.x)
+	var alin := INF
+	for k in 9:
+		var q := ulos + sivu * half * (k / 4.0 - 1.0)
+		alin = minf(alin, h(q.x, q.y))
+	var a3 := Vector3(paa.x, y, paa.y)
+	var b3 := Vector3(ulos.x, minf(alin - 0.08, y), ulos.y)
+	_bridges.append([a3, b3, half])
+	var dir := b3 - a3
+	var xf := Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP), (a3 + b3) / 2.0)
+	var ln := dir.length() + 0.06
+	var alus := MeshInstance3D.new()
+	alus.mesh = B.boxm(Vector3(half * 2.0 + 0.1, 0.5, ln))
+	alus.material_override = B.mat(Color(0.6, 0.6, 0.58))
+	alus.transform = xf.translated_local(Vector3(0, -0.26, 0))
+	add_child(alus)
+	var top := MeshInstance3D.new()
+	top.mesh = B.boxm(Vector3(half * 2.0, 0.04, ln))
+	top.material_override = _surf_mat("asphalt" if car else "walk")
+	top.transform = xf.translated_local(Vector3(0, 0.005, 0))
+	add_child(top)
+	var cs := CollisionShape3D.new()
+	cs.shape = BoxShape3D.new()
+	(cs.shape as BoxShape3D).size = Vector3(half * 2.0, 0.5, ln)
+	cs.transform = xf.translated_local(Vector3(0, -0.25, 0))
+	body.add_child(cs)
+
+
 ## Pilari ei saa osua rataan eikä ajotiehen (kannen alla kulkeviin): vähintään 4 m raiteesta ja tien reunasta.
 func _pilarin_paikka_vapaa(m: Vector2, dir: Vector3, half: float) -> bool:
 	var across := Vector2(dir.z, -dir.x).normalized()
@@ -1601,6 +1635,8 @@ func _bridge(pts: PackedVector2Array, half: float, car: bool) -> void:
 	# Muut autosillat: umpinainen vaaleanharmaa betonikaide (Linnansillan kaide kuvista: _build_linnansilta).
 	var rail_col := Color(0.72, 0.72, 0.7) if car else Color(0.45, 0.32, 0.22)
 	var rail_w := 0.4 if car else 0.12
+	_silta_ramppi(body, pts[1], pts[0], ya + 0.25, half, car)
+	_silta_ramppi(body, pts[-2], pts[-1], yb + 0.25, half, car)
 	var at := 0.0
 	for i in pts.size() - 1:
 		var a := pts[i]
@@ -11476,15 +11512,19 @@ signal car_hit
 
 func drive_y(x: float, z: float) -> float:
 	var q := Vector2(x, z)
+	var lahin := INF
+	var y := 0.0
 	for br: Array in _bridges:
 		var a: Vector3 = br[0]
 		var b: Vector3 = br[1]
 		var a2 := Vector2(a.x, a.z)
 		var b2 := Vector2(b.x, b.z)
 		var c := Geometry2D.get_closest_point_to_segment(q, a2, b2)
-		if c.distance_to(q) < float(br[2]) + 0.5:
-			return lerpf(a.y, b.y, a2.distance_to(c) / maxf(a2.distance_to(b2), 0.01))
-	return h(x, z)
+		var d := c.distance_to(q)
+		if d < float(br[2]) + 0.5 and d < lahin:
+			lahin = d
+			y = lerpf(a.y, b.y, a2.distance_to(c) / maxf(a2.distance_to(b2), 0.01))
+	return maxf(y, h(x, z)) if lahin < INF else h(x, z)  # rampin ulkopää on tien pinnan alla (_silta_ramppi)
 
 
 func _build_traffic() -> void:
@@ -11755,6 +11795,7 @@ func _walker_logic() -> void:
 		_last_dry = p
 	if p.y < h(p.x, p.z) - 3.0 and not on_bridge(p):
 		walker.position = Vector3(p.x, h(p.x, p.z) + 0.5, p.z)  # pudonnut maan läpi (törmäyskerros puuttuu)
+		walker.velocity = Vector3.ZERO  # muuten vanha putoamisvauhti vie heti uudelleen läpi (V-687)
 	if busy:
 		hint = ""
 		spot = ""
@@ -11956,6 +11997,7 @@ func _mopo_logic() -> void:
 		_mopo_dry = p
 	if p.y < h(p.x, p.z) - 3.0 and not on_bridge(p):
 		mopo.position = Vector3(p.x, h(p.x, p.z) + 0.5, p.z)  # pudonnut maan läpi
+		mopo.velocity = Vector3.ZERO
 	walker.position = mopo.position + Vector3(0, 0.3, 0)
 	walker.rotation.y = mopo.rotation.y
 	if Input.is_action_just_pressed("mount") and Engine.get_process_frames() != _enter_frame and mopo.controls_enabled:
