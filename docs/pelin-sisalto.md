@@ -191,7 +191,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   ensisijaisesti levossa olemattomista; jos niitä ei riitä, levossa olevia otetaan listalle (ne ovat taas tekemättä).
   Korjaamattoman saunan lämmitys pysyy lepojärjestyksen ulkopuolella arvotussa paikassaan (se ei voi levätä, koska se ei
   ole lisähommana auki), joten sen todennäköisyys listalle on sama kuin ennen lepoa eikä se nouse listalle joka aamu.
-- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi), jonka jälkeen se
+- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi; lauteet 3D:nä saunan
+  sisällä, ks. Savusaunan lauteet), jonka jälkeen se
   lämmitetään halkopinosta tuoduilla halolla. Löylyt ovat välianimaatio, jossa Santtu tulee kylmien kaljojen kanssa
   (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu.
 - **Palju, laituri ja uinti:** palju lämmitetään ja täytetään (vesi voi vuotaa yli), laiturilta hypätään Keskimmäiseen.
@@ -207,6 +208,14 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   protesti Holkerin hallituksen rantojensuojeluohjelmaa vastaan (fi.wikipedia Rantarosvo): romuraudasta hitsattu peikko
   (painesäiliövartalo, putkijalat, puukasvot ja kesäparta, suojalasit, korvalevyt, silinterihattu), kädessä kahvikuppi ja
   silakan ruoto, rinnassa laatta "RANTAROSVO 1990". Se katsoo Pikku-Salmiselle (`mokki.gd rosvo_face`).
+- **Savusaunan lauteet** (savusaunan korjauksen vaihe, `lauteet_game.gd`): pelataan saunan sisällä 3D:nä, minäkuvassa
+  omin käsin, samoilla säännöillä kuin laiturin korjaus (alla). Ylälauteen keskijänteen kolme etummaista lankkua ovat
+  lahot (nokiset, homeläikkäiset, keskimmäinen katkennut): ne väännetään sorkkaraudalla irti lattialta käsin ja
+  lentävät olan yli kasaan lattialle, uudet kuusilankut otetaan pinosta viereiseltä jänteeltä ja naulataan kahdella
+  naulalla (naulat kahvipurkissa). Sisällä on hämärää: valo tulee myrskylyhdystä lauteilla, ikkunasta ja oviaukosta. Santtu
+  neuvoo ovelta. Lahot lankut ja korjatut vaaleat lankut näkyvät saunassa myös pelin ulkopuolella, ja kesken jäänyt työ
+  jatkuu samasta kohdasta. Sauna sai samalla lauteet erillisistä lankuista (kannattajat, tolpat, alalaude), nokiset
+  sisäseinät ja ristikkoikkunan.
 - **Laiturin korjaus** (pihahomma, `laituri_game.gd`): kolme lahoa lautaa väännetään irti sorkkaraudalla ja uudet naulataan
   polvillaan laiturilla, pelaajan omin käsin. Tähtäin hakeutuu itse lähimpään naulaan (keltainen rengas) ja kamera kumartuu sen luo. Vasen käsi pitää
   naulaa peukalon ja etusormen välissä: ensin **kevyt napautus** kiinnittää sen. Sitten **nappi pohjassa** vasara nousee (kaari naulan ympärillä) ja irrottaessa
@@ -228,7 +237,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   Humala imeytyy pelin aikana: käsi ja kroppa huojuvat enemmän, keskittyminen (oikea nappi) auttaa humalassa vähemmän, ja
   yli 0,3:n humalassa tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja tähtäystä (`darts_game.gd`). Pihapingis Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
   nähty ottelu; Esc lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Liikkeet lasketaan pallon radasta
-  ([pihapingis.md](pihapingis.md)). Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
+  ([pihapingis.md](pihapingis.md)). Kainuun rönttöset leivotaan mökin keittiön työtasolla omin käsin (kolme kappaletta: kaulinta, täyte, rypytys, uuni ja
+  voisula; tuvassa tai pihalla oleva huutelee ohjeita, ks. [minipelien-grafiikka.md](minipelien-grafiikka.md)).
 - **Helikopterikisa** (`helikopteri_game.gd`): saunan jälkeen (savusauna tai sisäsauna samana päivänä) Santulta voi
   pyytää kisaa laiturilla kerran päivässä. Pelaaja ja Santtu seisovat alasti laiturin päässä kasvot Likaselle ja
   pyörittävät kumpikin omaa lantiotaan; löysät sukuelimet heiluvat fysiikalla, ja temppu mitataan peniksen kärjen

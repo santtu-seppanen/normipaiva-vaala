@@ -381,6 +381,45 @@ static func _korva(m: Muoto, a: Vector3, d: Vector3, eteen: Vector3, lev: float,
 	m.loft(r, mat)
 
 
+# --- Karhunpää seinällä ----------------------------------------------------------------
+
+## Täytetty karhunpää kilpeen (z = 0 kilven pinta, kuono +Z, n. 0,55 m): kaula, pyöreä otsa, vaalea kuono, korvat, silmät ja raollaan oleva kita.
+static func karhunpaa(parent: Node3D) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Karhunpaa"
+	parent.add_child(n)
+	var t := _turkki(1.3)
+	var ruskea := func(p: Vector3, nn: Vector3) -> Color:
+		var c := Color(0.25, 0.15, 0.085).lerp(Color(0.36, 0.23, 0.13), smoothstep(-0.2, 0.9, nn.y))
+		c = c.lerp(Color(0.52, 0.38, 0.24), smoothstep(0.33, 0.42, p.z))  # vaalea kuono
+		return c.lerp(Color(0.12, 0.08, 0.06), smoothstep(0.05, 0.02, Vector2(absf(p.x) - 0.088, p.y - 0.085).length()) * smoothstep(0.24, 0.28, p.z))
+	_osa(n, "karhu/paa", func(m: Muoto) -> void:
+		_ruumis(m, [[0.0, -0.03, 0.2, 0.2, 0.24], [0.08, -0.01, 0.2, 0.19, 0.22], [0.16, 0.03, 0.185, 0.155, 0.19], [0.23, 0.055, 0.165, 0.125, 0.165],
+			[0.29, 0.055, 0.135, 0.095, 0.14], [0.345, 0.03, 0.095, 0.075, 0.09], [0.41, 0.01, 0.072, 0.062, 0.055], [0.48, 0.0, 0.064, 0.052, 0.045],
+			[0.525, -0.004, 0.05, 0.042, 0.036], [0.545, -0.006, 0.02, 0.02, 0.018], [0.548, -0.006, 0.002, 0.002, 0.002]], t, 26)
+		for s: float in [-1.0, 1.0]:
+			_silma(m, Vector3(s * 0.092, 0.088, 0.288), 0.014, Color(0.16, 0.08, 0.03), s), ruskea)
+	# Alaleuka raollaan ja punertava kita hampaineen.
+	_osa(n, "karhu/leuka", func(m: Muoto) -> void:
+		_ruumis(m, [[0.24, -0.105, 0.085, 0.03, 0.05], [0.33, -0.115, 0.066, 0.022, 0.04], [0.41, -0.112, 0.05, 0.016, 0.03], [0.465, -0.104, 0.036, 0.012, 0.022],
+			[0.482, -0.1, 0.004, 0.003, 0.003]], t, 18), ruskea)
+	_osa(n, "karhu/kita", func(m: Muoto) -> void:
+		var suu := _kiilto(Color(0.32, 0.1, 0.09), 0.45)
+		var luu := _kiilto(Color(0.88, 0.83, 0.68), 0.35)
+		_ruumis(m, [[0.26, -0.07, 0.06, 0.03, 0.035], [0.36, -0.07, 0.05, 0.028, 0.03], [0.45, -0.07, 0.034, 0.02, 0.022], [0.46, -0.07, 0.003, 0.003, 0.003]], suu, 14)
+		m.sorvi(Vector3(0, 0.012, 0.525), Vector3(0, 0.15, 1), [Vector2(0.036, 0), Vector2(0.034, 0.014), Vector2(0.022, 0.026), Vector2(0, 0.03)], _kiilto(Color(0.03, 0.025, 0.025), 0.2), 16)
+		for s: float in [-1.0, 1.0]:
+			m.tanko(Vector3(s * 0.036, -0.04, 0.485), Vector3(s * 0.037, -0.085, 0.492), 0.009, luu, 0.001, 8)
+			m.tanko(Vector3(s * 0.028, -0.1, 0.455), Vector3(s * 0.029, -0.062, 0.466), 0.008, luu, 0.001, 8)
+			for i in 3:
+				m.tanko(Vector3(s * (0.05 + i * 0.006), -0.045, 0.44 - i * 0.035), Vector3(s * (0.05 + i * 0.006), -0.066, 0.44 - i * 0.035), 0.007, luu, 0.003, 6))
+	for s: float in [-1.0, 1.0]:
+		_osa(n, "karhu/korva%d" % int(s), func(m: Muoto) -> void:
+			_korva(m, Vector3(s * 0.125, 0.155, 0.15), Vector3(s * 0.045, 0.085, -0.005), Vector3(s * 0.3, 0, 1), 0.052, t),
+			func(_p: Vector3, nn: Vector3) -> Color: return Color(0.27, 0.165, 0.09).lerp(Color(0.13, 0.085, 0.06), smoothstep(0.2, 0.7, nn.z)), 1.0)
+	return n
+
+
 # --- Linnut -------------------------------------------------------------------------
 
 ## Jalka: höyhenpeitteinen reisi ja nilkka, kolme varvasta eteen ja yksi taakse. h = lonkan korkeus.

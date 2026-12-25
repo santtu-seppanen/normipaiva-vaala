@@ -153,7 +153,7 @@ void fragment() {
 			col *= 0.94 + 0.06 * sin(lp.y * 90.0);  // tölkin uurteet
 		}
 	}
-	ALBEDO = pow(clamp(col, 0.0, 1.0), vec3(2.2));
+	ALBEDO = pow(clamp(col, 0.0, 1.0), vec3(OUTPUT_IS_SRGB ? 1.0 : 2.2));  // OpenGL (selain) ottaa värin sRGB:nä
 	ROUGHNESS = kiilto;
 	METALLIC = metal;
 }

@@ -12,12 +12,22 @@ void vertex() {
 	POSITION.z = POSITION.w * 0.0001 / max(length(v.xyz), 1.0);
 }
 
+vec3 lineaariseksi(vec3 c) {
+	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
+}
+
+vec3 srgbksi(vec3 c) {
+	return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, lessThan(c, vec3(0.0031308)));
+}
+
 void fragment() {
 	// Pisteväri on sRGB; alfa < 1 lisää utua (metsänreunan alareuna häipyy usvaan, alfa 0 = pelkkä usva).
 	float u = 1.0 - (1.0 - utu) * COLOR.a;
-	vec3 c = mix(pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), COLOR.rgb / 12.92, lessThan(COLOR.rgb, vec3(0.04045)));
-	ALBEDO = c * (1.0 - u);
+	// Usva sekoitetaan lineaarisena. OpenGL (selain) antaa utu_vari-arvon sRGB:nä ja ottaa tuloksen sRGB:nä.
+	vec3 c = lineaariseksi(COLOR.rgb) * (1.0 - u);
+	vec3 e = (OUTPUT_IS_SRGB ? lineaariseksi(utu_vari) : utu_vari) * u;
+	ALBEDO = OUTPUT_IS_SRGB ? srgbksi(c) : c;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	EMISSION = utu_vari * u;
+	EMISSION = OUTPUT_IS_SRGB ? srgbksi(e) : e;
 }

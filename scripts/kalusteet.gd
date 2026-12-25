@@ -1181,9 +1181,15 @@ static func urheilukassi(c := Color(0.13, 0.2, 0.48), tormays := true) -> Node3D
 			kaari.append(Vector3(-0.13 * cos(a), 0.262 + 0.1 * sin(a), z * (1.0 - 0.4 * sin(a))))
 		putkiketju(root, kaari, 0.011, musta)
 	# Olkahihna kassin päistä lattialle lenkiksi kassin eteen.
-	putkiketju(root, [Vector3(-0.3, 0.2, 0.09), Vector3(-0.4, 0.06, 0.2), Vector3(-0.36, 0.008, 0.33),
-		Vector3(-0.1, 0.008, 0.44), Vector3(0.2, 0.008, 0.42), Vector3(0.38, 0.008, 0.3), Vector3(0.4, 0.06, 0.2),
-		Vector3(0.3, 0.2, 0.09)], 0.008, musta, 6)
+	var hp: Array[Vector3] = [Vector3(-0.3, 0.2, 0.09), Vector3(-0.4, 0.06, 0.2), Vector3(-0.36, 0.008, 0.33), Vector3(-0.1, 0.008, 0.44),
+		Vector3(0.2, 0.008, 0.42), Vector3(0.38, 0.008, 0.3), Vector3(0.4, 0.06, 0.2), Vector3(0.3, 0.2, 0.09)]
+	var hihna := []
+	for i in hp.size() - 1:
+		for k in 5:
+			var q := hp[i].cubic_interpolate(hp[i + 1], hp[maxi(i - 1, 0)], hp[mini(i + 2, hp.size() - 1)], k / 5.0)
+			hihna.append(Vector3(q.x, maxf(q.y, 0.008), q.z))
+	hihna.append(hp[-1])
+	putkiketju(root, hihna, 0.008, musta, 6)
 	if tormays:
 		_tormays(root, Vector3(1.0, 0.3, 0.32), Vector3(0, 0.15, 0))
 	return root
