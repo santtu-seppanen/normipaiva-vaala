@@ -78,6 +78,8 @@ case "$laji" in
 		shift
 		# Logiikkatestit tulostavat tuloksen ja lopettavat ilman kuvaa (luettelo: logiikkakohtaukset.txt).
 		grep -qxF "$nimi" <(grep -v "^#" "$dir/logiikkakohtaukset.txt" 2>/dev/null) && kuvat=0
+		# Kohtaukset, joiden tarkistukset riippuvat peliajan ja ruutujen suhteesta (luettelo: kiinteat_kohtaukset.txt).
+		[[ $video == 0 ]] && grep -qxF "$nimi" <(grep -v "^#" "$dir/kiinteat_kohtaukset.txt" 2>/dev/null) && kiintea=(--fixed-fps "${AJO_KIINTEA_FPS:-60}")
 		ulos="$juuri/${nimi}_$leima"
 		mkdir -p "$ulos"
 		if [[ $video == 1 ]]; then
