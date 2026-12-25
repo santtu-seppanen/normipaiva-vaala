@@ -56,3 +56,22 @@ Nimet: `umpitie`, `taksi`, `kiertoliittyma`, `ohitus`, `suojatie`, `pysakointi`,
 - `tools/testit/kyltit_tyypit.tscn`: jokainen tyyppi seinällä, lähikuvat ja iltakuva.
 - `tools/testit/kyltit_kuvat.tscn --kartta=vaala|kajaani|neittava|mokki`: kartan jokainen kyltti paikallaan numeroituina arkkeina. Loki kertoo tekstin,
   koon ja solmun sekä irralliset tekstit, joilla ei ole levyä. `--vain=<tekstin osa>` rajaa, `--isot` tallentaa myös täysikokoiset kuvat.
+
+## Esikuvat
+
+- Kadunnimet ja osoitenumerot: [Kunnan osoitteistamisohje](https://sulkava.fi/wp-content/uploads/2019/02/Kunnan-osoitteistamisohje.pdf)
+- Liikennemerkit: [Suomen liikennemerkit](https://fi.wikipedia.org/wiki/Suomen_liikennemerkit), [Road signs in Finland](https://en.wikipedia.org/wiki/Road_signs_in_Finland),
+  [tieliikenneasetus 182/1982](https://www.edilex.fi/smur/19820182)
+- Katukuva ja mainoskyltit: Kalevan kuvagalleriat [90-luvun Oulu](https://www.kaleva.fi/galleriat/90-luvun-oulu-naytti-toisenlaiselta-viinijuhlia-po/2501065) ja
+  [Oulun Isokatu 90-luvulla](https://www.kaleva.fi/galleriat/vanhat-kuvat-tallainen-oli-oulun-isokatu-90-luvull/3449470),
+  [Signs in Finland](https://commons.wikimedia.org/wiki/Category:Signs_in_Finland) (kuvia ei kopioida peliin)
+
+## Tekemättä (haara `wip-kyltit`)
+
+- Karttojen kyltit on vaihdettu kirjastoon, mutta niitä ei ole katsottu kuvista: aja `kyltit_kuvat.tscn` jokaiselle kartalle (vaala, kajaani, neittava,
+  mokki), katso arkit ja korjaa. Lokin `IRRALLINEN`-rivit ovat tekstejä ilman levyä.
+- `kyltit_kuvat.gd` laittaa Kajaanin kohtaan y -4000. Siirrä se pelin paikkaan (`main.gd` `KAJAANI_POS`), koska kaukana origosta sijainti pyöristyy 2 mm:iin
+  ja teksti voi kadota levyn sisään. Tarkista tekstin väli levyyn myös OpenGL:llä.
+- Kajaanin tori on peilattu (`kajaani.gd`, tekstit käännetään takaisin `Label3D`-solmuina): tarkista, että torin kyltit ovat oikein päin.
+- V-650: kadunnimikyltti väistää nyt lehdenjaon kylttiä (`_lehti_kyltti`), mutta korjausta ei ole katsottu kuvasta.
+- Sisätilojen kyltit on katsottu Siitarista, Dominosta, Kino Sisusta ja bändikämpästä. Muut huoneet ovat katsomatta.
