@@ -31811,6 +31811,11 @@ func _maybe_screenshot() -> void:
 				get_tree().quit()
 				return
 			await frames.call(60)
+			if state != "in_retki" or retki_int == null:  # kerran satunnaisesti (V-283 b): rivi kertoo tilan, ei skriptivirhettä
+				print("TESTI VIKA varuskunta sulkeutui heti saapumisen jälkeen (tila %s, kello %s, humala %.2f, syöte %s)" % [state,
+					_hhmm(clock_min), tilat.value("humala"), Input.is_action_pressed("interact")])
+				get_tree().quit()
+				return
 			var vk: Node3D = retki_int
 			var vw: CharacterBody3D = vk.walker
 			print("VK kävelijä %s maa %.2f" % [vw.position, vk.h(vw.position.x, vw.position.z)])
