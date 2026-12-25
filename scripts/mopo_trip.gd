@@ -84,6 +84,7 @@ var hint := ""
 var status := ""
 var active := false
 var _sample := 0
+var _haku_paikka := Vector2(INF, INF)  # missä tien piste haettiin viimeksi koko tieltä (_lahin_piste)
 var _sivussa := 0.0  # matka pääteeltä sivukadulle tai asemalle (m), tien reunan yli menevä osa (V-631)
 var _cars: Array = []
 var _line: Array = []
@@ -821,6 +822,8 @@ func _interact() -> bool:
 ## Jalan: mopo parkkiin paikalleen (moottori sammuu), matka jatkuu kävelijän kohdalta. null = takaisin selkään.
 func set_on_foot(walker: CharacterBody3D) -> void:
 	on_foot = walker
+	if status.begins_with("Mopo"):  # rivi päivittyy muuten vasta, kun kohtaus tai puhe on ohi (V-753)
+		status = "Jalan\n" + status.get_slice("\n", 1)
 	mopo.speed = 0.0
 	mopo.velocity = Vector3.ZERO
 	mopo.controls_enabled = walker == null
@@ -897,6 +900,19 @@ func mopo_matka() -> float:
 	return maxf(_vaala.real_s(_vaala_before_j(SAAPUMINEN_VAALA_M)) + neittava.pihatie_ero - raja_s(), 0.0)
 
 
+## Tien lähin piste mistä tahansa etäisyydeltä (nearest katsoo vain noin 60 m säteen).
+func _lahin_piste(p: Vector3) -> int:
+	var paras := _sample
+	var pd := INF
+	for i in world.road.size():
+		var r: Array = world.road[i]
+		var d := Vector2(p.x - float(r[0]), p.z - float(r[2])).length_squared()
+		if d < pd:
+			pd = d
+			paras = i
+	return paras
+
+
 func real_left() -> float:
 	return _tie_left() + _sivussa
 
@@ -958,6 +974,9 @@ func _process(delta: float) -> void:
 	var ni: Array = world.nearest(pos)
 	if ni[0] >= 0:
 		_sample = ni[0]
+	elif _haku_paikka.distance_to(Vector2(pos.x, pos.z)) > 25.0:  # yli 60 m tiestä: vanha piste voi olla kilometrien päässä (V-753)
+		_haku_paikka = Vector2(pos.x, pos.z)
+		_sample = _lahin_piste(pos)
 	var tp: Vector3 = world.road_pos(_sample)  # myös kaukana tiestä, jolloin nearest ei löydä pistettä
 	_sivussa = maxf(Vector2(pos.x - tp.x, pos.z - tp.z).length() - 12.0, 0.0)
 	_safe_t -= delta
