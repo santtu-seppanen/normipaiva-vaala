@@ -851,7 +851,7 @@ static func astia(laji: String, col: Color, tyhja := false) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _astiat[avain]
 	d.add_child(mi)
-	var rt: Array = {"muki": [0.036, 0.082], "kattila": [0.09, 0.0125]}.get(laji, [0.08, 0.0115])
+	var rt: Array = {"muki": [0.036, 0.0912], "kattila": [0.09, 0.0125]}.get(laji, [0.08, 0.0115])
 	d.set_meta("r", rt[0])
 	d.set_meta("top", rt[1])
 	return d
@@ -901,7 +901,7 @@ static func _muki(m: Muoto, col: Color, tyhja: bool) -> void:
 	m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.0, 0.003), Vector2(0.034, 0.003), Vector2(0.036, 0.0), Vector2(0.040, 0.0), Vector2(0.0425, 0.004), Vector2(0.0440, 0.030), Vector2(0.0450, 0.075), Vector2(0.0455, 0.088), Vector2(0.0445, 0.0915), Vector2(0.0425, 0.0915)], la, 40)
 	_sisus(m, Vector3.ZERO, [Vector2(0.0425, 0.0915), Vector2(0.0410, 0.0880), Vector2(0.0400, 0.0600), Vector2(0.0385, 0.0120), Vector2(0.0330, 0.0065), Vector2(0.0, 0.0060)], K.emali(Color(0.94, 0.91, 0.84)), 40)
 	if not tyhja:  # tiskivettä piripintaan: kahvinporot kelluvat siinä, kunnes ne on harjattu pois
-		m.sorvi(Vector3(0, 0.0780, 0), Vector3.UP, [Vector2(0.0408, 0.0), Vector2(0.0406, 0.0022), Vector2(0.0, 0.0022)], Varusteet.kiilto(Color(0.46, 0.55, 0.55), 0.0, 0.06), 40)
+		m.sorvi(Vector3(0, 0.0870, 0), Vector3.UP, [Vector2(0.0411, 0.0), Vector2(0.0414, 0.0032), Vector2(0.0, 0.0034)], Varusteet.kiilto(Color(0.46, 0.55, 0.55), 0.0, 0.06), 40)
 	# Korva: litteähkö lenkki.
 	var r := []
 	for q: Vector3 in Muoto.kaari([Vector3(0.042, 0.072, 0), Vector3(0.060, 0.074, 0), Vector3(0.0735, 0.060, 0), Vector3(0.0735, 0.040, 0), Vector3(0.062, 0.024, 0), Vector3(0.042, 0.020, 0)], 5):
@@ -933,7 +933,7 @@ static func tahra(k: int) -> ArrayMesh:
 	if not _astiat.has(avain):
 		var m := Muoto.new()
 		var r := []
-		for q: Array in [[1.0, 0.0], [0.97, 0.05], [0.80, 0.12], [0.45, 0.16], [0.02, 0.15]]:
+		for q: Array in [[1.0, 0.0], [0.97, 0.05], [0.80, 0.12], [0.45, 0.16], [0.002, 0.165]]:
 			var v := PackedVector3Array()
 			for i in 26:
 				var a := TAU * i / 26.0
