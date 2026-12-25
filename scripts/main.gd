@@ -778,7 +778,7 @@ const TALK_HELLO := {
 	"zabuki": ["No mitä laitetaan?", "Seuraava! Olutta vai burgeria?", "Tiski on auki, grilli kuuma."],
 	"domino": ["No? Tuoppi vai kaks?", "Lattia on märkä, älä liukastu. Mitä sulle?", "Kellarissa ei kysellä. Mitä otat?"],
 	"marilyn": ["Iltaa. Pöytiin on tilaa ikkunan puolella.", "Mitä saisi olla? Musiikki alkaa yhdeksältä.", "Tervetuloa Marilyniin."],
-	"kympin_paikka": ["Kakstoista markkaa tuoppi. Montako?", "Nimi on Kymppi, hinta on kakstoista.", "Joo, tuoppi. Seuraava."],
+	"kympin_paikka": ["Kaks markkaa tuoppi. Montako?", "Kympillä viis tuoppia. Siitä se nimi.", "Joo, tuoppi. Seuraava."],
 	"titty_twister": ["Tervetuloa Lehtikankaalle. Mitä juodaan?", "Lava on vapaa amatööreille. Ensin jotain rohkaisuksi?", "Tiskiltä juomat, lavalta show."],
 	"kmarket_kaj": ["Päivää. Löytykö kaikki?", "Seuraava, olkaa hyvä.", "Kassakuitti mukaan?"],
 	"manta": ["Mitä laitetaan? Makkaraperunat on valmiina.", "Seuraava! Bussiin ehtii vielä syödä.", "Luukku on auki, grilli kuuma.",
@@ -1548,14 +1548,13 @@ func _outside_logic() -> void:
 	if _at_mokki():
 		if _kaisua_logic():
 			return
-		if rikos_osa("turnajaiset").tick_mokki():
-			return  # Neittävän turnajaiskentän airut (mökin kävelyalueella osien tick ei muuten pyöri)
-		if rikos_osa("porukka_golf").tick_mokki():
-			return  # Joni ja Esa päivällä pellolla tai kentällä
-		if rikos_osa("vili").tick_mokki():
-			return  # Vili pysähtyi pihatien päähän juttelemaan
-		if rikos_osa("vilin_pannu").tick_mokki():
-			return  # Vili pannulla tai Roivaisen harhautus
+		# Neittävän turnajaiskentän airut, Joni ja Esa, pihatien päähän pysähtynyt Vili, Vilin pannu ja Roivaisen harhautus
+		# (mökin kävelyalueella osien tick ei muuten pyöri). E kuuluu puhujalle, mopon F toimii silti (V-697).
+		for osa: String in ["turnajaiset", "porukka_golf", "vili", "vilin_pannu"]:
+			if rikos_osa(osa).tick_mokki():
+				if _hint.text != "":  # vihje esillä = ei peliä kesken
+					_mopo_zone_logic()
+				return
 		_mopo_zone_logic()
 		_drone_logic()
 		_viina_logic()
@@ -7623,6 +7622,7 @@ const BUSSIT_MUUT := [["Kuhmo", 5, [430.0, 735.0, 1020.0]], ["Sotkamo", 3, [380.
 ## Kajaanin tiskit 1999 (kajaani.gd KAJ_PAIKAT): id -> menu {tuote: [nimi, hinta, humala, stressi, moraali, nälkä]} ja
 ## tiskin repliikit. Hinnat ovat pelin arvioita. Kympin paikassa tuoppi maksoi 12 mk (käyttäjän muisti); pelin hintataso on
 ## euroajan (12 mk = 2,00 mk), ks. V-282. Dominossa oli halpaa (käyttäjän muisti, Suomi24 2025): tuoppi halvempi kuin Kympissä.
+## Sama hinta näkyy liitutaulussa ja repliikeissä (kajaani_baari_interior.gd _build_kympin, BAR_LINES): muuta molemmat.
 const KAJ_TISKIT := {
 	"domino": {"menu": {
 		"tuoppi": ["Tuoppi hanasta 0,5 l", 1.7, 0.14, 0.1, 0.04, 0.0],
