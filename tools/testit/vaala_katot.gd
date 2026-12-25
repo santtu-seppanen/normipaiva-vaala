@@ -63,7 +63,7 @@ func _aja() -> void:
 	RenderingServer.render_loop_enabled = false  # ruutu piirretään vain kuvia varten
 	get_viewport().disable_3d = true
 	if _kartta == "vaala":
-		await _mt.vaala_rakenna(func(_f: float) -> void: pass)
+		await _mt.vaala_rakenna(func(_teksti: String, _osa: float) -> void: pass)
 	_mt.set_world(_kartta)
 	_puut_taloissa()
 	_cam = Camera3D.new()
