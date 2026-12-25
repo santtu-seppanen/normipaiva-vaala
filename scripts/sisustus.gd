@@ -488,23 +488,31 @@ static func sovita(l: Label3D, lev: float) -> void:
 static func kello(r := 0.17, aika := 640.0, reuna := Color(0.12, 0.12, 0.13)) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Kello"
-	osa(n, B.cyl(r, r, 0.045, 36), Vector3(0, 0, 0.0225), K.emali(reuna), Vector3(90, 0, 0))
-	osa(n, B.cyl(r * 0.92, r * 0.92, 0.002, 36), Vector3(0, 0, 0.046), B.mat(Color(0.96, 0.96, 0.93)), Vector3(90, 0, 0))
+	# Taulu on selvästi rungon edessä: huoneet ovat pelissä n. 20 km:n päässä origosta, jossa sijainti pyöristyy 2 mm:iin ja ohut kerros
+	# jäisi rungon taakse (kellotaulu näkyi mustana).
+	osa(n, B.cyl(r, r, 0.034, 36), Vector3(0, 0, 0.017), K.emali(reuna), Vector3(90, 0, 0))
+	osa(n, B.cyl(r * 0.93, r * 0.93, 0.01, 36), Vector3(0, 0, 0.039), B.mat(Color(0.96, 0.96, 0.93)), Vector3(90, 0, 0))
+	var kehys := TorusMesh.new()
+	kehys.inner_radius = r * 0.9
+	kehys.outer_radius = r
+	kehys.rings = 40
+	kehys.ring_segments = 10
+	osa(n, kehys, Vector3(0, 0, 0.041), K.emali(reuna), Vector3(90, 0, 0))
 	var e := Era.new()
 	for i in 60:
 		var a := i * TAU / 60.0
 		var iso := i % 5 == 0
 		var pit := r * (0.13 if iso else 0.05)
-		e.laatikko(Vector3(r * (0.035 if iso else 0.014), pit, 0.001), Vector3(sin(a), cos(a), 0) * (r * 0.86 - pit / 2.0) + Vector3(0, 0, 0.0476),
+		e.laatikko(Vector3(r * (0.035 if iso else 0.014), pit, 0.003), Vector3(sin(a), cos(a), 0) * (r * 0.86 - pit / 2.0) + Vector3(0, 0, 0.0465),
 			Color(0.08, 0.08, 0.09), Vector3(0, 0, -rad_to_deg(a)))
 	e.valmis(n, "Jako")
-	for v: Array in [["Tunti", r * 0.5, r * 0.055, 0.049], ["Minuutti", r * 0.78, r * 0.035, 0.051]]:
+	for v: Array in [["Tunti", r * 0.5, r * 0.055, 0.052], ["Minuutti", r * 0.78, r * 0.035, 0.056]]:
 		var niv := Node3D.new()
 		niv.name = v[0]
 		niv.set_meta("liikkuu", true)
 		n.add_child(niv)
 		laatikko(niv, Vector3(v[2], v[1] * 1.15, 0.0015), Vector3(0, v[1] * 0.425, v[3]), B.mat(Color(0.05, 0.05, 0.06)))
-	osa(n, B.cyl(r * 0.05, r * 0.05, 0.008, 12), Vector3(0, 0, 0.051), B.mat(Color(0.6, 0.1, 0.08)), Vector3(90, 0, 0))
+	osa(n, B.cyl(r * 0.05, r * 0.05, 0.012, 12), Vector3(0, 0, 0.055), B.mat(Color(0.6, 0.1, 0.08)), Vector3(90, 0, 0))
 	aseta_kello(n, aika)
 	return n
 
