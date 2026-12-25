@@ -63,14 +63,14 @@ void fragment() {
 		vec3 h = lp + r * min(tz, min(tx, ty));
 		float pe = 0.12 + 0.05 * min(tz, min(tx, ty));  // epätarkkuus kasvaa matkan mukana
 		vec3 heij = vec3(0.62, 0.6, 0.55);
-		if (ty < min(tx, tz)) {
-			heij = vec3(0.34, 0.22, 0.11);
-		} else if (tx < tz && r.x < 0.0) {
+		if (tx < tz && r.x < 0.0) {
 			// Vasen sivu: sivukäytävän ikkunat, valkoinen palkkiseinä ja kattoikkunanauha.
 			float ala = smoothstep(0.9 - pe, 0.9 + pe, h.y) * (1.0 - smoothstep(2.4 - pe, 2.4 + pe, h.y));
 			float nauha = smoothstep(5.0 - pe, 5.0 + pe, h.y);
 			heij += vec3(0.5, 0.52, 0.54) * ala + vec3(1.5, 1.45, 1.3) * nauha;
 		}
+		// Katto vaihtuu seinään liukuen: jyrkkä raja näkyisi vahassa kovareunaisena läikkänä.
+		heij = mix(vec3(0.34, 0.22, 0.11), heij, smoothstep(0.75, 1.5, ty / min(tx, tz)));
 		float f = 0.045 + 0.6 * pow(1.0 - clamp(v.y, 0.0, 1.0), 4.0);
 		EMISSION = heij * f * kiilto * vaha * (1.0 - 0.7 * s);
 	}

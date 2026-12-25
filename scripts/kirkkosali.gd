@@ -64,7 +64,7 @@ static func metalli(c: Color, karheus := 0.3, metallisuus := 0.35) -> StandardMa
 	return _mat[avain]
 
 
-## Sileä kudottu vaate (alttariliinat, sametti, tyynyt): himmeä pinta, reunoilla vaalea nukka.
+## Sileä kudottu vaate (alttariliinat, sametti, tyynyt): himmeä pinta, molemmat puolet näkyvät.
 static func kudos(c: Color) -> StandardMaterial3D:
 	var avain := "kudos|" + c.to_html()
 	if not _mat.has(avain):
@@ -72,9 +72,6 @@ static func kudos(c: Color) -> StandardMaterial3D:
 		m.albedo_color = c
 		m.roughness = 0.95
 		m.metallic_specular = 0.2
-		m.rim_enabled = true
-		m.rim = 0.35
-		m.rim_tint = 0.7
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_mat[avain] = m
 	return _mat[avain]
@@ -172,23 +169,6 @@ static func avoin_kirja(lev := 0.34, kork := 0.24, kansi := Color(0.35, 0.08, 0.
 	e.valmis(n, "Rivit").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	S.laatikko(n, Vector3(0.008, 0.0012, kork * 0.62), Vector3(0.012, 0.0262, kork * 0.24), matta(Color(0.7, 0.12, 0.1)))
 	return n
-
-
-## Rivi virsikirjoja selät etupuolelle (+Z), leveys x0..x1 hyllyn päällä y.
-static func virsikirjat(e: S.Era, x0: float, x1: float, y: float, z: float, siemen: int, kork := 0.17) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = siemen
-	var varit := [Color(0.13, 0.12, 0.13), Color(0.36, 0.08, 0.08), Color(0.12, 0.16, 0.3), Color(0.13, 0.12, 0.13), Color(0.12, 0.25, 0.17)]
-	var x := x0
-	while x < x1 - 0.02:
-		var t := rng.randf_range(0.02, 0.034)
-		var h := kork * rng.randf_range(0.88, 1.0)
-		var c: Color = varit[rng.randi() % varit.size()]
-		e.laatikko(Vector3(t - 0.002, h, 0.115), Vector3(x + t / 2.0, y + h / 2.0, z), c)
-		e.laatikko(Vector3(t - 0.007, h - 0.008, 0.112), Vector3(x + t / 2.0, y + h / 2.0 + 0.001, z - 0.0025), Color(0.9, 0.86, 0.76))
-		e.laatikko(Vector3(t - 0.008, 0.004, 0.001), Vector3(x + t / 2.0, y + h * 0.78, z + 0.0578), Color(0.8, 0.64, 0.3))
-		e.laatikko(Vector3(t - 0.008, 0.004, 0.001), Vector3(x + t / 2.0, y + h * 0.72, z + 0.0578), Color(0.8, 0.64, 0.3))
-		x += t
 
 
 # ====================================================================================================================
@@ -398,7 +378,7 @@ static func alttaripoyta(kork := 0.93, lev := 2.3, syv := 0.9) -> Node3D:
 	k.valmis(n, "Runko")
 	S.osa(n, B.boxm(Vector3(lev, 0.045, syv)), Vector3(0, kork - 0.0225, 0), puu(Color(0.7, 0.48, 0.26), 0, {"oksia": 0.0, "karheus": 0.4}))
 	# Liina: kannen päällä, etureunan yli kapeana kaistana
-	var liina := kudos(Color(0.95, 0.94, 0.9))
+	var liina := kudos(Color(0.86, 0.84, 0.79))
 	S.laatikko(n, Vector3(lev - 0.3, 0.005, syv + 0.012), Vector3(0, kork + 0.003, 0), liina)
 	S.laatikko(n, Vector3(lev - 0.3, 0.1, 0.005), Vector3(0, kork - 0.045, syv / 2.0 + 0.006), liina)
 	var e := S.Era.new()
@@ -414,14 +394,14 @@ static func _antependium(p: Node3D, lev: float, kork: float, pos: Vector3) -> vo
 	var n := Node3D.new()
 	n.position = pos
 	p.add_child(n)
-	S.laatikko(n, Vector3(lev, kork, 0.008), Vector3.ZERO, kudos(Color(0.27, 0.45, 0.17)))
+	S.laatikko(n, Vector3(lev, kork, 0.008), Vector3.ZERO, kudos(Color(0.2, 0.34, 0.13)))
 	var e := S.Era.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 61
 	var x := -lev / 2.0 + 0.02
 	while x < lev / 2.0 - 0.02:  # loimiraidat epätasaisin välein
 		var w := rng.randf_range(0.006, 0.03)
-		var c := Color(0.2, 0.36, 0.13).lerp(Color(0.52, 0.63, 0.24), rng.randf())
+		var c := Color(0.15, 0.28, 0.1).lerp(Color(0.36, 0.45, 0.17), rng.randf())
 		e.laatikko(Vector3(w, kork - 0.004, 0.001), Vector3(x, 0, 0.0045), c)
 		x += w + rng.randf_range(0.012, 0.05)
 	var kulta := Color(0.83, 0.68, 0.3)
@@ -499,7 +479,7 @@ static func lukupulpetti() -> Node3D:
 	S.laatikko(n, Vector3(0.3, 0.025, 0.05), Vector3(-0.08, 1.46, 0.09), m)
 	var v := Node3D.new()
 	n.add_child(v)
-	S.laatikko(v, Vector3(0.6, 0.72, 0.007), Vector3(0, 0.66, 0.196), kudos(Color(0.27, 0.45, 0.17)))
+	S.laatikko(v, Vector3(0.6, 0.72, 0.007), Vector3(0, 0.66, 0.196), kudos(Color(0.2, 0.34, 0.13)))
 	var e := S.Era.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
