@@ -504,7 +504,7 @@ func _build_logs() -> void:
 
 func _build_crate() -> void:
 	var cr := Node3D.new()
-	cr.position = Vector3(-0.95, 0.0, 0.95)
+	cr.position = Vector3(-1.24, 0.0, 0.97)  # irti vahdin polvesta (x -0,77)
 	cr.rotation.y = -0.4
 	_stage.add_child(cr)
 	Teltta.ammuslaatikko(cr)

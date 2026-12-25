@@ -14,6 +14,7 @@ extends SceneTree
 ## "Jatka peliä" -valinnan jälkeen tilan pitää olla in_kamppa (V-262, main.gd _kamppa_jatka). Vaatii tallennuksen;
 ## alkuperäinen palautetaan lopuksi (aja silti kopiolla, ks. docs/kehitys.md).
 ## HOME=$TMPDIR/normipaiva_ajot/home KUVA=/tmp/e godot --path . --script tools/testit/ennakkovalikko.gd
+const JUMI_RAJA_MS := 20000  # yksikään käynnistyksen ruutu ei saa kestää näin kauan edes tyhjällä välimuistilla (V-740)
 var main: Node
 var t0 := 0
 var t_prev := 0
@@ -76,8 +77,25 @@ func _finalize() -> void:
 
 ## Jumi ja sen ruudun skriptien (process) ja fysiikan aika: erottaa skriptityön piirrosta (pipeline-käännökset, GPU).
 func _jumi(now: int) -> void:
-	print("ENNAKKO jumi %d ms (%.1f s), process %d ms, fysiikka %d ms" % [now - t_prev, (now - t0) / 1000.0,
-		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
+	if now - t_prev > JUMI_RAJA_MS:
+		print("TESTI VIKA käynnistys seisoi %d ms yhdessä ruudussa (raja %d)" % [now - t_prev, JUMI_RAJA_MS])
+	print("ENNAKKO jumi %d ms (%.1f s), process %d ms, fysiikka %d ms, putkia (verkko, pinta, piirto, erikois) %s, vaihe %s" % [now - t_prev, (now - t0) / 1000.0,
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+		_putket(), main.mokki.get_meta("vaihe", "") if main.get("mokki") != null else ""])
+
+## Piirtoputkien käännökset edellisen kutsun jälkeen (Forward+). Jumi voi johtua muustakin: V-740:n 47 s oli skriptin laskentaa, vaikka
+## samassa ruudussa kääntyi 72 putkea (selvisi vasta `sample <pid>`-näytteestä).
+var _putkia := [0, 0, 0, 0]
+func _putket() -> Array:
+	var nyt := [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION)]
+	var ero := []
+	for i in 4:
+		ero.append(nyt[i] - _putkia[i])
+	_putkia = nyt
+	return ero
 
 ## Valikon nappi järjestysnumerolla (-1 = viimeinen).
 func _paina(menu: Node, i: int) -> void:

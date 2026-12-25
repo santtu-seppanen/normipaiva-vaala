@@ -12277,6 +12277,14 @@ func _kuiva_ranta(p: Vector3) -> Vector3:
 	return p
 
 
+## Kohde on kävelijän tasolla: Linnansillalta ei saa vihjettä 5 m alempana olevista raunioista eikä teineistä (V-761).
+const VIHJE_DY := 2.5
+
+
+static func samassa_tasossa(p: Vector3, kohde: Vector3) -> bool:
+	return absf(p.y - kohde.y) < VIHJE_DY
+
+
 func _walker_logic() -> void:
 	if walker == null or not walker.visible:
 		return
@@ -12309,7 +12317,7 @@ func _walker_logic() -> void:
 	for id: String in spots:
 		var sp: Array = spots[id]
 		var d := Vector2(p.x - (sp[0] as Vector3).x, p.z - (sp[0] as Vector3).z).length()
-		if d < float(sp[2]) and d < bd:
+		if d < float(sp[2]) and d < bd and samassa_tasossa(p, sp[0]):
 			bd = d
 			spot = id
 	if platform_board != Vector3.ZERO and Vector2(p.x - platform_board.x, p.z - platform_board.z).length() < 9.0 and p.y > platform_board.y - 0.3:

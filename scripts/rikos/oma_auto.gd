@@ -230,6 +230,7 @@ func _rakenna(k: Node3D) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
 	_merkitse_paallyste(k, poly)
+	_raivaa_puut(k, poly)
 	_k["poly"] = poly
 	# Kyltti seinään (B.sign_plate, CLAUDE.md "Kyltit") ja aukiolo oven viereen.
 	var gy: float = k.h(m.x + n.x, m.y + n.y)
@@ -276,6 +277,26 @@ func _merkitse_paallyste(k: Node3D, poly: PackedVector2Array) -> void:
 			var c := Vector2(k._x0 + i * 2.0 + 1.0, k._z0 + j * 2.0 + 1.0)
 			if Geometry2D.is_point_in_polygon(c, poly):
 				k._paved[j * w2 + i] = maxi(k._paved[j * w2 + i], 2)
+
+
+## Laserpuut (2020) pois pihan asfaltilta ja metrin reunalta: mänty kasvoi asfaltin läpi (V-759). Pihalla ei ole puita
+## ilmakuvassa 2001.
+func _raivaa_puut(k: Node3D, poly: PackedVector2Array) -> void:
+	var metsa := k.get_node_or_null("KajaaninPuut")
+	if metsa == null:
+		return
+	var alue: PackedVector2Array = Geometry2D.offset_polygon(poly, 1.0)[0]
+	var r := Rect2(alue[0], Vector2.ZERO)
+	for q in alue:
+		r = r.expand(q)
+	var nx := int(ceil(r.size.x))
+	var nz := int(ceil(r.size.y))
+	var mask := PackedByteArray()
+	mask.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			mask[j * nx + i] = int(Geometry2D.is_point_in_polygon(r.position + Vector2(i + 0.5, j + 0.5), alue))
+	metsa.raivaa(mask, r.position.x, r.position.y, 1.0, nx, nz)
 
 
 func _auto_propi(parent: Node3D, a: Dictionary, p: Vector3, yaw: float) -> StaticBody3D:
