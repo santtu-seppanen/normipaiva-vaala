@@ -36,7 +36,16 @@ const HUONEET := {
 		[Vector3(0.75, 1.5, -0.6), Vector3(3.4, 1.05, -0.55)], [Vector3(-0.6, 1.5, 1.3), Vector3(-2.0, 1.25, 3.4)]]],
 	"tiski": ["tiski_game", []],
 	"vaalihuone": ["vaalihuone_game", []],
-	"sotku": ["sotku_game", []],
+	# Sotilaskodin linjasto ja sali (x -6,15..2,65, z -7,4..1,55, katto 2,9; linjasto z -0,36..0,36, henkilökunta z 0,66, jono tiskin
+	# edestä ovelle (-5,6, -2,6)). 0 koko huone salin nurkasta, 1 linjasto edestä, 2 linjasto takaa (henkilökunnan puoli), 3 takaseinä,
+	# 4 vitriini, 5 kahvisäiliö, 6 ikkunaseinä (+X), 7 oviseinä (-X), 8 sali, 9 kioskinurkka takaseinän oikeassa päässä, 10 tiskin
+	# etulevy ja tarjotinkisko matalalta, 11 katto ja valaisimet.
+	"sotku": ["sotku_game", [[Vector3(-5.2, 2.3, -6.6), Vector3(-0.5, 1.0, 0.5)], [Vector3(-0.4, 1.6, -3.4), Vector3(-0.4, 1.1, 0.3)],
+		[Vector3(2.2, 1.7, 0.75), Vector3(-2.0, 0.9, 0.2)], [Vector3(-0.5, 1.7, -1.6), Vector3(-0.5, 1.6, 1.55)],
+		[Vector3(-0.2, 1.45, -1.25), Vector3(-0.15, 1.05, 0.0)], [Vector3(0.75, 1.5, -1.0), Vector3(0.98, 1.2, 0.05)],
+		[Vector3(-1.0, 1.6, -2.4), Vector3(2.65, 1.4, -2.2)], [Vector3(-2.0, 1.7, -3.0), Vector3(-6.15, 1.2, -3.0)],
+		[Vector3(-1.5, 1.8, -1.6), Vector3(-1.8, 0.8, -7.0)], [Vector3(-3.0, 1.6, -2.2), Vector3(-4.6, 1.2, 1.55)],
+		[Vector3(-3.4, 1.0, -1.6), Vector3(-0.6, 0.75, -0.3)], [Vector3(1.8, 1.2, -4.5), Vector3(-2.5, 2.9, -0.5)]]],
 	"suvivirsi": ["suvivirsi_game", []],
 	"kirjastoauto": ["kirjastoauto_game", []],
 	"kipina": ["kipina_game", []],
@@ -117,13 +126,19 @@ func _aja(vain: PackedStringArray) -> void:
 					tarkistettu += 1
 			print("LAPIMENOT %s: %d läpimenoa, hahmoja %d" % [id, lapi, tarkistettu])
 		var kamerat: Array = HUONEET[id][1]
-		if g is Node3D and not kamerat.is_empty():
+		# Peli, joka on itse CanvasLayer ja piirtää huoneen omaan SubViewportiinsa (own_world_3d, esim. sotku_game.gd): lisäkamera
+		# pelin omaan 3D-maailmaan (_stage); pelin oma taso jää näkyviin (siinä on SubViewport), mittarit piiloon.
+		var lava: Node3D = g if g is Node3D else (g.get("_stage") as Node3D)
+		if lava != null and not kamerat.is_empty():
 			g.process_mode = Node.PROCESS_MODE_DISABLED
 			for l: Node in g.find_children("*", "CanvasLayer", true, false):
 				(l as CanvasLayer).visible = false
 			var cam := Camera3D.new()
 			cam.fov = 60.0
-			add_child(cam)
+			if g is Node3D:
+				add_child(cam)
+			else:
+				lava.add_child(cam)
 			for k in kamerat.size():
 				cam.look_at_from_position(kamerat[k][0], kamerat[k][1], Vector3.UP)
 				cam.make_current()
