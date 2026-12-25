@@ -243,6 +243,15 @@ static func tee_tyokalu(laji: String) -> Node3D:
 	return n
 
 
+## Työkalun paikka todellisessa kädessä (pelin kehys): sama kuin pyydetty, ellei nivelten raja tai käsivarren mitta estänyt. Peli, jonka
+## työkalu liikkuu nopeasti ilmassa, asettaa työkalun tähän, ettei se irtoa kädestä (terva_game.gd).
+func kadessa(lr: String) -> Transform3D:
+	hahmo.refresh_pose()
+	var sk: Skeleton3D = hahmo.skeleton
+	var luu: Transform3D = hahmo.transform * hahmo.model.transform * sk.transform * sk.get_bone_global_pose(sk.find_bone("hand" + lr))
+	return Transform3D(luu.basis.orthonormalized(), luu.origin) * (_tyokalut[lr][0].kasi as Transform3D).affine_inverse()
+
+
 ## Käden etäisyys varresta (m): kämmenen luun todellinen paikka verrattuna haluttuun. Testille.
 func virhe(lr: String, tyokalu: Array) -> float:
 	var haluttu: Vector3 = ((tyokalu[1] as Transform3D) * (tyokalu[0].kasi as Transform3D)).origin
