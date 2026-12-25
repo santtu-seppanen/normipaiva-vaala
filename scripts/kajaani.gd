@@ -1330,7 +1330,7 @@ func _build_streets() -> void:
 		if int(r.bridge) == 1:
 			var prof: Array = _kannet.get(str(int(r.id)), [])
 			if prof.size() >= 2 and not _on_linnansilta(pts, car):
-				_bridge_laser(pts, half, car, prof)
+				_bridge_laser(pts, half, car, prof, int(r.id))
 			else:
 				_bridge(pts, half, car)
 			continue
@@ -1404,7 +1404,15 @@ func _lue_sillat() -> void:
 
 ## Silta, jonka kansi on mitattu laserista: kansi kulkee mitattuja korkeuksia pitkin 4 m paloina. Maalla (radan ja
 ## teiden yli) kannen alla on betonipalkki ja seinämäiset välitukipilarit, jotka eivät osu rataan tai tiehen.
-func _bridge_laser(pts: PackedVector2Array, half: float, car: bool, prof: Array) -> void:
+func _bridge_laser(tie: PackedVector2Array, half: float, car: bool, prof: Array, oma_id: int) -> void:
+	# Tien pää voi osua mallissa joenuoman pohjaan (Puutavarantie: 5 m kannen alla): kansi jatkuu penkan päälle.
+	var pts := tie.duplicate()
+	var jatko := _kannen_jatko(tie[0], (tie[0] - tie[1]).normalized(), half, float(prof[0][1]))
+	var jatko_b := _kannen_jatko(tie[-1], (tie[-1] - tie[-2]).normalized(), half, float(prof[-1][1]))
+	if jatko > 0.0:
+		pts.insert(0, tie[0] + (tie[0] - tie[1]).normalized() * jatko)
+	if jatko_b > 0.0:
+		pts.append(tie[-1] + (tie[-1] - tie[-2]).normalized() * jatko_b)
 	var acc := PackedFloat32Array([0.0])
 	for i in pts.size() - 1:
 		acc.append(acc[-1] + pts[i].distance_to(pts[i + 1]))
@@ -1415,7 +1423,8 @@ func _bridge_laser(pts: PackedVector2Array, half: float, car: bool, prof: Array)
 				var t := clampf((sv - acc[i]) / maxf(acc[i + 1] - acc[i], 0.01), 0.0, 1.0)
 				return pts[i].lerp(pts[i + 1], t)
 		return pts[-1]
-	var raw_y := func(sv: float) -> float:
+	var raw_y := func(matka: float) -> float:
+		var sv := matka - jatko
 		if sv <= float(prof[0][0]):
 			return float(prof[0][1])
 		for k in prof.size() - 1:
@@ -1483,6 +1492,9 @@ func _bridge_laser(pts: PackedVector2Array, half: float, car: bool, prof: Array)
 		body.add_child(cs)
 		for sx: float in [-1.0, 1.0]:
 			var rx := sx * (half + 0.3)
+			var kaide := xf * Vector3(rx, 0.0, 0.0)
+			if _viereisella_kannella(Vector2(kaide.x, kaide.z), (b - a).normalized(), oma_id):
+				continue  # kaksiajorataisen tien keskikaide seisoisi toisen ajoradan kaistalla (Kajaanin ohitustie)
 			var rail := MeshInstance3D.new()
 			rail.mesh = B.boxm(Vector3(rail_w, 1.0 if car else 0.06, ln))
 			rail.material_override = B.mat(rail_col)
@@ -1527,6 +1539,34 @@ func _bridge_laser(pts: PackedVector2Array, half: float, car: bool, prof: Array)
 				(pcs.shape as BoxShape3D).size = Vector3(half * 1.6, ph, 0.9)
 				pcs.transform = pier.transform
 				body.add_child(pcs)
+
+
+## Matka (m), jonka kansi jatkuu tien päästä suoraan eteenpäin: 0, jos maasto on päässä kannen tasalla; muuten lähin kohta,
+## jossa maasto on koko leveydeltä kannen tasalla (enintään 12 m), tai 0, jos sellaista ei ole.
+func _kannen_jatko(paa: Vector2, ulos: Vector2, half: float, kansi: float) -> float:
+	var sivu := Vector2(-ulos.y, ulos.x)
+	for m in range(0, 25):
+		var alin := INF
+		for k in 5:
+			var q := paa + ulos * (m * 0.5) + sivu * half * (k / 2.0 - 1.0)
+			alin = minf(alin, h(q.x, q.y))
+		if alin > kansi - 0.6:
+			return m * 0.5
+	return 0.0
+
+
+## Onko kohta toisen samansuuntaisen autosillan kannella (id = oma tie, jota ei lasketa).
+func _viereisella_kannella(q: Vector2, suunta: Vector2, oma_id: int) -> bool:
+	for r: Dictionary in data.roads:
+		if int(r.get("bridge", 0)) != 1 or int(r.id) == oma_id or not r.type in CAR_TYPES:
+			continue
+		for i in r.pts.size() - 1:
+			var a := Vector2(r.pts[i][0], r.pts[i][1])
+			var b := Vector2(r.pts[i + 1][0], r.pts[i + 1][1])
+			if absf((b - a).normalized().dot(suunta)) > 0.9 \
+					and Geometry2D.get_closest_point_to_segment(q, a, b).distance_to(q) < float(r.w) / 2.0 - 0.1:
+				return true
+	return false
 
 
 ## Loiva nousu tieltä sillan kannelle: kansi on 0,25 m tien pinnan yläpuolella, ja mopo pysähtyi sen reunaan (V-691).

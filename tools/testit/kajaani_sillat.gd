@@ -32,6 +32,8 @@ func _run() -> void:
 			pts.append(Vector2(q[0], q[1]))
 		if pts.size() < 2 or not pr.has_point(pts[0]) or not pr.has_point(pts[-1]):
 			continue
+		if k._on_linnansilta(pts, ra.type in Kajaani.CAR_TYPES) and not ra.type in Kajaani.CAR_TYPES:
+			continue  # linnasaaren kävelysiltaa ei tehdä (Linnansillan jalkakäytävä)
 		siltoja += 1
 		var alku := pts[0] + (pts[0] - pts[1]).normalized() * 10.0
 		var loppu := pts[-1] + (pts[-1] - pts[-2]).normalized() * 10.0
@@ -42,6 +44,7 @@ func _run() -> void:
 		var rivit: Array[String] = []
 		for sivu: float in ([-2.0, 0.0, 2.0] if float(ra.w) > 5.0 else [0.0]):
 			var ed := INF
+			var ed_kannella := false
 			var pahin := 0.0
 			var kohta := Vector2.ZERO
 			for i in linja.size() - 1:
@@ -55,10 +58,13 @@ func _run() -> void:
 				while s < pit:
 					var q := a + d * s + Vector2(-d.y, d.x) * sivu
 					var y := _pinta(sp, q)
-					if ed != INF and absf(y - ed) > absf(pahin):
+					# Kävelysillan päässä polku kääntyy: pelkkä luiska suoralla jatkeella ei ole sillan porras.
+					var kannella: bool = y > k.h(q.x, q.y) + 0.02
+					if ed != INF and absf(y - ed) > absf(pahin) and (car or kannella or ed_kannella):
 						pahin = y - ed
 						kohta = q
 					ed = y
+					ed_kannella = kannella
 					s += ASKEL
 			if absf(pahin) > RAJA:
 				rivit.append("%+.0f m: %+.2f m (%.0f, %.0f)" % [sivu, pahin, kohta.x, kohta.y])
