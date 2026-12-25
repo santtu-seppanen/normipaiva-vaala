@@ -4,7 +4,7 @@ extends Node3D
 ## (saman talon 2. kerros, halpa kantapaikka). Yksi skripti, kind valitsee kalustuksen ja väen; main.gd tila
 ## "in_kbaari". Sisustus on keksitty (kuvia ei löytynyt) muistojen mukaan: Domino halpa ja rähjäinen (märkä lattia,
 ## rikkinäiset vessanpöntöt, Suomi24 2007–2025) yökerho, jossa soi disko ja jossa varusmiehet käyvät (käyttäjän muisti),
-## Kympin paikka baari, jossa tuoppi maksaa 12 mk ja soi iskelmä (käyttäjän muisti), Marilyn tanssipaikka. Musiikki:
+## Kympin paikka baari, jossa tuoppi maksoi 12 mk (pelin hintatasossa 2,00 mk, main.gd KAJ_TISKIT) ja soi iskelmä (käyttäjän muisti), Marilyn tanssipaikka. Musiikki:
 ## baarimusiikki.gd.
 ## Kävely player_walker.gd:llä ylhäältä kuvattuna (kamera +Z:n puolelta, etuseinä matala). Paikallinen -Z = takaseinä
 ## ja baaritiski, ovi +X-etunurkassa (portaat kadulle). Tiski, tanssi ja pajatso -> acted (main.gd), muut täällä.
@@ -60,7 +60,7 @@ const STRIPPARI_LOOK := {"model": "female", "mpfb_kind": "f_strippari", "shirt":
 const ENTER_LINES := {
 	"domino": "No terve. Halpaa kaljaa ja diskoa. Kato jalkoihis, on liukasta.",
 	"marilyn": "Iltaa! Tanssilattia on vapaa, ja tiskillä palvellaan.",
-	"kympin_paikka": "Päivää. Ovessa lukee kymppi, mutta tuoppi on kakstoista.",
+	"kympin_paikka": "Päivää. Kympillä saa viis tuoppia. Siitä se nimi.",
 	"titty_twister": "Iltaa. Lava on vapaa amatööreille, jos uskallat.",
 }
 const BAR_LINES := {
@@ -69,7 +69,7 @@ const BAR_LINES := {
 		"Kellarissa on aina hämärää. Hyvä niin."],
 	"marilyn": ["Musiikki alkaa yhdeksältä, mutta jo nyt saa tanssia.", "Narikka on oven vieressä, viis markkaa.",
 		"Perjantaina tuolla lattialla ei mahdu kääntymään.", "Drinkkilistalla on talon oma Marilyn."],
-	"kympin_paikka": ["Kakstoista markkaa tuoppi. Kyltti on vanha, hinta ei.", "Telkkarista tulee ravit, jos joku haluaa katsoa.",
+	"kympin_paikka": ["Kaks markkaa tuoppi. Kympillä viis, siitä se nimi.", "Telkkarista tulee ravit, jos joku haluaa katsoa.",
 		"Täällä soi iskelmä. Diskoon pitää mennä Dominoon.", "Pöydässä istuu samat äijät kuin eilen."],
 	"titty_twister": ["Amatööri-ilta joka arki-ilta. Juomarahat jää esiintyjälle.", "Lavalla ei kosketa tanssijaa. Portsari katsoo.",
 		"Kuohari on talon hinnalla. Talon hinta on kova.", "Täällä on käyny Oulusta asti porukkaa.",
@@ -80,7 +80,7 @@ const PORUKKA_LINES := {
 		"Joku heitti lasin seinään eilen. Siitä tuo lommo.", "Laita jukeboksista seuraava, niin tarjoan.", "Domino on paras paikka kautta aikojen. Melkein."],
 	"marilyn": ["Tule tanssimaan! Ei täällä ketään katota.", "Me tultiin Sotkamosta asti. Kajaanissa on parempi meno.",
 		"Tämä oli ennen Vanha Välskäri. Mummo kävi täällä syömässä.", "DJ soittaa Dr. Albania vielä kerran, lupasi.", "Taksijono on Raatihuoneentorilla, kun lähetään."],
-	"kympin_paikka": ["Ennen tää oli kymppi. Nyt kakstoista. Kaikki kallistuu.", "Tehtaalla tuli taas lappua. Ei tässä mitään.",
+	"kympin_paikka": ["Ennen kympillä sai kymmenen tuoppia. Nyt viis. Kaikki kallistuu.", "Tehtaalla tuli taas lappua. Ei tässä mitään.",
 		"Ravit alkaa kohta. Mää pelasin Toto-kuutosen.", "Sampola oli ennen ihan ykkönen. Nyt tää.", "Istu alas, Vaalan poika. Kerro mitä sinne kuuluu."],
 	"titty_twister": ["Mene sääkin lavalle! Viime viikolla yks tehtaan äijä kiipes kattoon asti.", "Nimi on jostain leffasta. Siinä oli vampyyrejä.",
 		"Älä kerro mun akalle, että olin täällä.", "Juomarahat heitetään lavalle, ei kouraan.", "Tankoon tarttuu paremmin, kun ottaa kossun ensin.",
@@ -849,7 +849,7 @@ func _diivakuva() -> Node3D:
 
 func _build_kympin() -> void:
 	# Liitutaulu: hinnat.
-	S.aseta(self, Ravintola.liitutaulu("HINNAT", [["Tuoppi", "12 mk"], ["Kaks", "24 mk"], ["Makkara", "12 mk"]], Vector2(0.95, 1.0), Color(0.42, 0.26, 0.14)), Vector3(-4.6, 1.85, -SISA.y))
+	S.aseta(self, Ravintola.liitutaulu("HINNAT", [["Tuoppi", "2,00"], ["Kaks", "4,00"], ["Makkara", "2,00"]], Vector2(0.95, 1.0), Color(0.42, 0.26, 0.14)), Vector3(-4.6, 1.85, -SISA.y))
 	# Telkkari seinätelineessä +X-takanurkassa: ravit.
 	var tv := Vector3(4.4, 2.2, -SISA.y)
 	var kone := Ravintola.telkkari()

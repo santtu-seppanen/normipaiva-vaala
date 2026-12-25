@@ -70,7 +70,7 @@ func run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ajo="):
 			only = a.substr(6)
-	if only in ["kaikki", "tiet", "kohteet"]:
+	if only in ["kaikki", "tiet", "kohteet", "paluuraja"]:
 		# Kaksi karttaa: Vaalan ajot Vaalan kartalla (main.gd _test_mopo). Paluuviivan ylitys veisi mopon välianimaatiolla
 		# Neittävälle kesken ajojen: kielto työntää mopon takaisin kuten pelissä (raja_esto), ja reitit päättyvät ennen viivaa.
 		mp.position = vl.siitari_door + Vector3(0, 0.6, 0)
@@ -149,6 +149,10 @@ func run() -> void:
 		return
 	if only == "portti":
 		await _gate_test()
+		return
+	if only == "paluuraja":
+		_paluuraja_test()
+		get_tree().quit()
 		return
 	if only == "venelava":
 		var bt: Transform3D = vl.lava_boat_tf
@@ -436,9 +440,8 @@ func _roads() -> void:
 			for q in a.substr(9).split(";"):
 				spots.append(Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1))))
 	if vl == trip.vaala:
-		# Sivutiet katkaistaan 15 m ennen paluuviivaa kuten päätie (mopo_trip.gd _raja_line: 260 m molemmin puolin
-		# päätietä, jottei viivaa kierretä): sen takana on pelissä matka Neittävälle (välianimaatio). 1:1-datassa
-		# Rimpitie ylittää viivan 181 m päätiestä (6963, -5245), ja testin kielto käännytti mopon siinä (JUMI).
+		# Sivutiet katkaistaan 15 m ennen paluuviivaa kuten päätie (mopo_trip.gd _raja_line, PALUU_HALF päätien molemmin
+		# puolin): sen takana on pelissä matka Neittävälle (välianimaatio). Rimpitie kulkee viivan päiden ohi (V-695).
 		var cut: Array = []
 		for ln in lines:
 			if ln[0] == "reitti mökille" or ln[0] == "reitti Siitarille":
@@ -1044,6 +1047,61 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 	for it in issues:
 		_bad("%s: %s" % [name, it])
 	return {"len": total, "top": top, "t": t, "issues": issues}
+
+
+## Paluuraja (V-695): jalan ja mopolla 0,7 m:n askelin; estot = raja_esto-viestit. Lavan metsässä ja Rimpitiellä vapaa kulku,
+## Vuolijoentiellä este viivalla ja viivan takana, vaikka tielle tullaan metsästä.
+func _paluuraja_test() -> void:
+	var ln: Array = trip._raja_line()
+	var c: Vector2 = ln[0]
+	var n: Vector2 = ln[1]
+	var t := Vector2(-n.y, n.x)
+	var i0: int = trip._vaala_before_j(trip.PALUU_VAALA_M)
+	var takana := Vector2(vl.road[i0 - 30][0], vl.road[i0 - 30][2])
+	var ita := t if t.x > 0.0 else -t
+	print("PALUURAJA viiva %s suunta %s puolipituus %.0f, tie viivan takana %s" % [c, n, ln[2], takana])
+	var vikoja := 0
+	for jalan: bool in [true, false]:
+		if jalan:
+			main._mopo_dismount()
+		else:
+			main._mopo_remount()
+		for r: Array in [["lavan metsä 1", Vector2(7352.7, -5195.0), Vector2(7352.7, -5130.0), false],
+				["lavan metsä 2", Vector2(7391.8, -5190.0), Vector2(7400.0, -5118.0), false],
+				["lavan metsä takaisin", Vector2(7391.8, -5120.0), Vector2(7352.7, -5195.0), false],
+				["Rimpitie", Vector2(6985.0, -5256.0), Vector2(6930.0, -5226.0), false],
+				["Vuolijoentie viivan yli", c - n * 15.0, c + n * 15.0, true],
+				["metsästä tielle viivan takana", takana + ita * 45.0, takana, true]]:
+			var a: Vector2 = r[1]
+			var b: Vector2 = r[2]
+			trip._raja_t = 0.0
+			trip._raja_prev = Vector3.INF
+			_estot = 0
+			var kohta := a
+			var askel := (b - a).normalized() * 0.7
+			var perilla := false
+			for k in int(a.distance_to(b) / 0.7) + 40:
+				kohta += askel
+				var p := Vector3(kohta.x, vl.h(kohta.x, kohta.y) + 0.3, kohta.y)
+				if jalan:
+					trip.on_foot.global_position = trip.to_global(p)
+				else:
+					mp.position = p
+				trip._process(0.02)
+				var q: Vector3 = trip.to_local(trip.on_foot.global_position) if jalan else mp.position
+				if Vector2(q.x, q.z).distance_to(b) < 1.0:
+					perilla = true
+					break
+				if _estot > 0:
+					break
+				kohta = Vector2(q.x, q.z)
+			var ok: bool = (_estot > 0 and not perilla) if r[3] else (_estot == 0 and perilla)
+			print("PALUURAJA %s %s: perillä %s, estoja %d, pysähtyi %s%s" % ["jalan" if jalan else "mopolla", r[0], perilla, _estot, kohta.round(), "" if ok else "  VIKA"])
+			if not ok:
+				vikoja += 1
+	print("PALUURAJA vikoja %d" % vikoja)
+	if vikoja > 0:
+		print("TESTI VIKA paluuraja: %d" % vikoja)
 
 
 func _bad(s: String) -> void:
