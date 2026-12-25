@@ -13,8 +13,11 @@ puuttuu valmiiksi.
 - `vaala.gd _build_buildings` ja `_fill_house` käyttävät laserkattoja ja värejä; kirkko, asema, hotelli ja Gasthaus pitävät
   kuvista tehdyt arvonsa. Molemmat datavaiheet ajettava uudelleen jokaisen uudelleenpaistamisen jälkeen.
 
-**Ei vielä tehty:** puretut talot takaisin (V-105, V-83), lava (V-104), laserkampanjat 2016 ja 2020 vertailuun, vanha
-linja-autoasema, legendaariset baarit ja grillit lähteineen, Commonsin Vaala-kuvat (luokassa 22 tiedostoa ja 5 alaluokkaa).
+- Talojen iät rakennusrekisteristä: liian uudet pois, turhaan pudotetut ja puretut takaisin (`tools/kartta/LUEMINUT.md`
+  "Rakennusrekisteri"). Rekisterissä on jokaisen talon valmistumisvuosi, joten kampanjoita 2016 ja 2020 ei tarvita. Matkakeskus on vuodelta 1994,
+  joten vanhempaa linja-autoasemaa ei tehdä.
+
+**Ei vielä tehty:** lava (V-104), 90-luvun baarit ja grillit (lähteitä ei löytynyt, V-99) ja julkisivut valokuvien mukaan (V-105, V-712).
 
 ## 2. Vaalan laiska rakennus (V-08, valmis)
 

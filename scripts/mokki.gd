@@ -253,6 +253,9 @@ var avaimet_node: Node3D  # naulan avaimet (main.gd piilottaa, kun mopo on auki)
 ## OSM-rakennukset, jotka mallinnetaan käsin (mökki) tai jätetään tyhjäksi tontiksi (käyttämätön vaja purettu).
 const LAAVUN_MAJA := "1555231710"  # OSM: rakennus keskimmäisen laavun rannassa, 23 m nuotiolta
 const OWN_BUILDINGS := ["1074462394", "1555232405"]
+## Rakennusrekisterin mukaan pelin aikaa myöhemmät talot (talousrakennus 2015, loma-asunto 2017), pois myös Neittävän kartalta
+## (vaala.gd MYOHEMMAT_IDS -100398 ja -100338).
+const MYOHEMMAT := ["1074462411", "1555232595"]
 const COTTAGE_SIZE := Vector2(9.4, 5.0)
 
 const SAUNA_BURN := 260.0   # s sytytyksestä sammumiseen
@@ -1944,7 +1947,7 @@ func _build_neighbors(only_zone := false) -> void:
 		Color(0.45, 0.3, 0.2), Color(0.58, 0.7, 0.78)]
 	var vaala_c: Array = _vaala_building_centers() if only_zone else []
 	for bd in map_data().buildings:
-		if bd.id in OWN_BUILDINGS:
+		if bd.id in OWN_BUILDINGS or bd.id in MYOHEMMAT:
 			continue
 		var poly: PackedVector2Array = bd.poly
 		if poly.size() < 4:
