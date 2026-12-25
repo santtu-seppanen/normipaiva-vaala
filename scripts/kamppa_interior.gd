@@ -34,6 +34,7 @@ const Elastic := preload("res://scripts/elastic.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Lahjat := preload("res://scripts/tupari_lahjat.gd")
+const TvKuva := preload("res://scripts/tv_kuva.gd")
 
 const VARIANTS := ["kiertotie", "gasthaus", "asema", "talo", "kerrostalo"]
 const KALUSTEET := ["sanky", "poyta", "jaakaappi", "nojatuoli"]
@@ -175,7 +176,9 @@ func leave() -> void:
 	hint = ""
 	spot = ""
 	phone_ring(false)
+	tv_pois()
 	if walker != null:
+		walker.nouse()
 		walker.controls_enabled = false
 		walker.visible = false  # ei toista pelaajaa kämppää kuvaavaan välianimaatioon (WASTED-herätys sängyn vieressä)
 
@@ -243,8 +246,10 @@ func _process(delta: float) -> void:
 	_update_ring(delta)
 	_tarkenna_vieraat()
 	_paivita_taivas()
+	if _tv_valo != null and _tv_valo.visible:
+		_tv_valo.light_energy = TvKuva.hehku(Time.get_ticks_msec() / 1000.0)
 	if not active or busy or walker == null or not walker.controls_enabled:
-		hint = ""
+		hint = "[E] Nouse ylös" if active and not busy and walker != null and walker.istuu else ""
 		spot = ""
 		return
 	var p := walker.position
@@ -266,6 +271,55 @@ func _process(delta: float) -> void:
 		exited.emit()
 	else:
 		acted.emit(best)
+
+
+var _tv_ruutu: MeshInstance3D  # telkkarin kuva ja sen valo (päällä vain katsottaessa)
+var _tv_valo: OmniLight3D
+
+
+## Pelaaja istuu mummon nojatuoliin, ja telkkari syttyy (laji = TvKuva-ohjelma, -1 = ei telkkaria) (V-755). Ilman
+## nojatuolia telkkaria katsotaan seisaaltaan: vain ruutu syttyy.
+func istu_nojatuoliin(laji := -1) -> void:
+	if _tv_ruutu != null and laji >= 0:
+		_tv_ruutu.material_override = TvKuva.materiaali(laji)
+		_tv_ruutu.visible = true
+		_tv_valo.visible = true
+	var tuoli: Node3D = _seat_nodes.get("nojatuoli")
+	if tuoli == null or not is_instance_valid(tuoli) or walker.istuu or guest_at("nojatuoli") != null:
+		if laji >= 0:  # tuolia ei ole tai vieras istuu siinä: ruutu jää hetkeksi päälle
+			get_tree().create_timer(6.0).timeout.connect(func() -> void:
+				if not walker.istuu:
+					tv_pois())
+		return
+	var nt: Array = _L["nojatuoli"]
+	var etu: Vector3 = nt[1]
+	var sivu := etu.cross(Vector3.UP)
+	var g: Rect2 = (_L["bounds"] as Rect2).grow(-0.3)
+	var kohde: Vector3 = (nt[0] as Vector3) + etu * 0.6 + Vector3(0, 0.75, 0)
+	var kam: Vector3 = (nt[0] as Vector3) + etu * 1.7 + sivu * 1.3 + Vector3(0, 1.7, 0)  # istuja viistosti edestä
+	if _tv_ruutu != null and laji >= 0:  # istujan takaa viistosti: ruutu ja istuja kuvassa
+		kam = (nt[0] as Vector3) - etu * 1.5 + sivu * 0.9 + Vector3(0, 1.9, 0)
+		var ruutu := to_local(_tv_ruutu.global_position)
+		kohde = ruutu.lerp(kohde, 0.35)
+		if not g.has_point(Vector2(kam.x, kam.z)):  # seinä selän takana: kuva sivulta, siltä puolelta jossa on tilaa
+			var s := 1.0 if g.has_point(Vector2(nt[0].x + sivu.x * 2.0, nt[0].z + sivu.z * 2.0)) else -1.0
+			kam = (nt[0] as Vector3) + etu * 0.35 + sivu * s * 2.0 + Vector3(0, 1.45, 0)
+			kohde = ruutu.lerp((nt[0] as Vector3) + Vector3(0, 0.85, 0), 0.5)
+	kam = Vector3(clampf(kam.x, g.position.x, g.end.x), kam.y, clampf(kam.z, g.position.y, g.end.y))
+	walker.istu((nt[0] as Vector3) + Vector3(0, K.NT_ISTUIN, 0), etu, [kam, kohde], func(ch: Node3D) -> void: _tarkenna(ch, tuoli, "nojatuoli"))
+	if not walker.nousi.is_connected(_nousi_tuolista):
+		walker.nousi.connect(_nousi_tuolista)
+
+
+func _nousi_tuolista() -> void:
+	block_interact()
+	tv_pois()
+
+
+func tv_pois() -> void:
+	if _tv_ruutu != null and is_instance_valid(_tv_ruutu):
+		_tv_ruutu.visible = false
+		_tv_valo.visible = false
 
 
 func _eff() -> Dictionary:
@@ -553,6 +607,23 @@ func _etuseina(hx: float, hz: float, ovi_x: float, ovi_w: float, mat: ShaderMate
 	_s(kyltti)
 
 
+## Istujan lähikameran näkemä kuori: katto alhaalta, etuseinän yläosa ja ovi sisältä. Pinnat ovat yksipuolisia, joten
+## huoneen yläpuolella ja edessä kulkeva pelikamera katsoo niiden läpi.
+func _lahikuori(hx: float, hz: float, h: float, ovi_x: float, seina: ShaderMaterial, katto_c: Color) -> void:
+	S.katto(_room, Vector2(hx, hz), Vector3(0, h, 0), katto_c)
+	for t: Array in [[Vector2(hx * 2.0, h - ETU_H), Vector3(0, (h + ETU_H) / 2.0, hz - 0.002), seina],
+			[Vector2(0.95, 2.05), Vector3(ovi_x, 1.03, hz - 0.006), K.puu(Color(0.62, 0.45, 0.27), 1)]]:
+		var q := QuadMesh.new()
+		q.size = t[0]
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = t[2]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.rotation.y = PI
+		mi.position = t[1]
+		_room.add_child(mi)
+
+
 func _jalkalistat(hx: float, hz: float, c: Color, ovi_x: float, ovi_w: float) -> void:
 	_s(_box(Vector3(2.0 * hx, 0.07, 0.014), Vector3(0, 0.035, -hz + 0.007), K.puu(c, 0)))
 	for sx: float in [-1.0, 1.0]:
@@ -799,6 +870,7 @@ func _build_kiertotie() -> void:
 	_lattia(hx, hz, K.lattia(1, Color(0.58, 0.38, 0.2), Color(0.74, 0.54, 0.32), 0.24))
 	_pinta(Vector3(2.5, 0.004, 1.15), Vector3(1.75, 0.002, -hz + 0.575), K.lattia(0, Color(0.4, 0.26, 0.16), Color(0.52, 0.36, 0.22), 0.3))
 	_takaseina(hx, hz, h, tap, win)
+	_lahikuori(hx, hz, h, ovi_x, tap, Color(0.86, 0.84, 0.78))
 	_sivuseinat(hx, hz, h, tap)
 	_etuseina(hx, hz, ovi_x, 0.95, tap)
 	_jalkalistat(hx, hz, Color(0.4, 0.25, 0.13), ovi_x, 0.95)
@@ -862,6 +934,7 @@ func _build_gasthaus() -> void:
 	var win := [-0.1, 0.6, 0.82, 2.2]
 	_lattia(hx, hz, K.lattia(2, Color(0.5, 0.26, 0.17), Color(0.64, 0.5, 0.34), 0.16))
 	_takaseina(hx, hz, h, tap, win)
+	_lahikuori(hx, hz, h, ovi_x, tap, Color(0.84, 0.81, 0.73))
 	_sivuseinat(hx, hz, h, tap)
 	_etuseina(hx, hz, ovi_x, 0.9, tap)
 	_jalkalistat(hx, hz, Color(0.42, 0.28, 0.17), ovi_x, 0.9)
@@ -1018,6 +1091,7 @@ func _build_talo() -> void:
 	var win := [-1.6, 0.0, 0.85, 2.05]
 	_lattia(hx, hz, K.lattia(1, Color(0.62, 0.42, 0.22), Color(0.76, 0.56, 0.34), 0.24))
 	_takaseina(hx, hz, h, tap, win)
+	_lahikuori(hx, hz, h, ovi_x, tap, Color(0.88, 0.85, 0.77))
 	_sivuseinat(hx, hz, h, tap)
 	_etuseina(hx, hz, ovi_x, 0.95, tap)
 	_jalkalistat(hx, hz, Color(0.4, 0.25, 0.13), ovi_x, 0.95)
@@ -1078,6 +1152,7 @@ func _build_kerrostalo() -> void:
 	_lattia(hx, hz, K.lattia(1, Color(0.72, 0.56, 0.36), Color(0.82, 0.68, 0.46), 0.22))
 	_pinta(Vector3(2.6, 0.004, 1.2), Vector3(1.9, 0.002, -hz + 0.6), K.lattia(0, Color(0.56, 0.52, 0.44), Color(0.66, 0.62, 0.52), 0.3))
 	_takaseina(hx, hz, h, tap, win)
+	_lahikuori(hx, hz, h, ovi_x, tap, Color(0.93, 0.92, 0.88))
 	_sivuseinat(hx, hz, h, tap)
 	_etuseina(hx, hz, ovi_x, 0.95, tap)
 	_jalkalistat(hx, hz, Color(0.86, 0.84, 0.78), ovi_x, 0.95)
@@ -1143,6 +1218,16 @@ func _tv(pos: Vector3, etu := Vector3(0, 0, 1)) -> void:
 	_box(Vector3(0.62, 0.48, 0.44), Vector3(0, 0.75, -0.02), kuori, Vector3.ZERO, tv)
 	_box(Vector3(0.5, 0.38, 0.06), Vector3(0, 0.76, -0.27), kuori, Vector3.ZERO, tv)
 	_box(Vector3(0.48, 0.36, 0.006), Vector3(0, 0.77, 0.203), K.lasi(Color(0.1, 0.14, 0.13), 0.85), Vector3.ZERO, tv)
+	var kuva := QuadMesh.new()
+	kuva.size = Vector2(0.45, 0.335)
+	_tv_ruutu = B.mesh(tv, kuva, Vector3(0, 0.77, 0.2085), Color.BLACK)
+	_tv_ruutu.visible = false
+	_tv_valo = OmniLight3D.new()
+	_tv_valo.light_color = Color(0.62, 0.75, 1.0)
+	_tv_valo.omni_range = 3.2
+	_tv_valo.position = Vector3(0, 0.85, 0.55)
+	_tv_valo.visible = false
+	tv.add_child(_tv_valo)
 	_box(Vector3(0.62, 0.06, 0.012), Vector3(0, 0.54, 0.205), K.emali(Color(0.2, 0.2, 0.22)), Vector3.ZERO, tv)
 	for i in 4:
 		_box(Vector3(0.03, 0.015, 0.01), Vector3(0.12 + i * 0.045, 0.54, 0.214), K.kromi(), Vector3.ZERO, tv)

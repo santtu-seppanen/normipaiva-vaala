@@ -75,6 +75,7 @@ func _ready() -> void:
 	add_child(_cam)
 	_cam.current = true
 	_me = Looks.make(self, Looks.player())  # pelaajan nykyinen asu ja tukka
+	Looks.add_cap(_me)  # sama päähine kuin ulkona (V-756)
 	_me.position = SPEAKER
 	_me.rotation.y = PI  # kasvot +Z:aan (yleisöön)
 	_me.play.call_deferred("Idle", 0.0)

@@ -56,6 +56,9 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh scene saunakorjaus_pelaa --nopea`: savusaunan korjaus pelattuna alusta loppuun (kivet, kiuas, lauteet, terva, räppänä, ovi) oikeilla näppäimillä. `--vaiheet=luukku,ovi` pelaa vain luetellut vaiheet ja merkitsee muut tehdyiksi (noin 2 min). Lauteet ovat 3D-peli saunan sisällä: ne pelaa `tools/testit/laituri_auto.gd` pelin omilla toiminnoilla (tähtäys, vääntö, uusi lankku, napautus ja täydet iskut; kuvat `lauteet_*`), ja sama apuri pelaa ne läpipeluussa (`lapipeluu.gd _lauteet`). Kivien keruu rannalla ja vaihto kiukaaseen ovat 3D-pelejä: ne pelaavat `tools/testit/kivet_auto.gd` ja `tools/testit/kiuas_auto.gd` (kuvat `kivet_*` ja `kiuas_*`; läpipeluussa `lapipeluu.gd _kivipeli`). Tervauksen pelaa `tools/testit/terva_auto.gd`: seinä jätetään ensin kesken, peliin palataan ja se tehdään loppuun (kuvat `terva_*`). Räppänän ja oven pelaa `tools/testit/ovi_auto.gd`, kumpikin ensin kesken jättäen (kuvat `luukku_*` ja `ovi_*`). Testi tarkistaa, että keruun jälkeen kivisanko on kädessä (`KORJAUS kivet`) ja että kiuas on valmis (`KORJAUS kiuas`). Kävelijä hakee reitin törmäysmuodoista; kun se juuttuu puuhun tai seinään, se tulostaa esteen (`KORJAUS …: este`), merkitsee kohdan tukkoon ja kiertää (enintään 6 kertaa).
 
+`tools/testit/aja.sh scene saunakorjaus`: korjauksen vaiheet nopeasti ja kuvat valmiista savusaunasta. `_hehku_terassi`, `_hehku_takaa` ja `_hehku_sisalla`
+näyttävät kiukaan tulen klo 23.30: valo jää hirsien sisään, eikä paista terassin raoista eikä nurmelle (V-839).
+
 `tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
 
 `tools/testit/aja.sh tscn tools/testit/pihapingis_vaiheet.tscn` ja `pihapingis.tscn`: pihapingiksen lyönnit vaiheittain ja kokonainen ottelu näppäimillä; mittaa osuman, luiston, läpimenot ja nykäykset ([pihapingis.md](pihapingis.md)).
@@ -855,9 +858,22 @@ saapumisaika, päähine junassa, bussissa ja Kajaanissa sekä lavan ja Valjuksen
 (`VIESTI_JATKO`), tehdyn tehtävän idea ei tule, kauppa-auto ajaa vain klo 8–20, lavan portsari on töissä klo 18–02
 (`PORTSARI_TYO`), suljetun paikan vihje, radio ja kinolippu, lotto kerran illassa ja hotellin ovesta ulos jalan.
 
+`--headless scene ajoneuvot` (`tools/testit/ajoneuvot.gd`, n. 1 min): mittari sanoo autossa "Auto", Ladan ja Saabin kiihtyvyys 0–80 km/h, muskeliveneen
+laiturin säde, pysähtyvä auto ei kaada jalankulkijaa, taksin alussa kamera pysyy retkellä pimeään asti ja nopeutettu kello loppuu
+pedon varoitukseen (V-758, V-764).
+
 `--scene=paikkaviestit` (`tools/testit/paikkaviestit.gd`): mökin viestit eivät tule Kajaanissa, matka Siitariin on oikein myös
 kaukana tiestä, HUD vaihtuu heti jalan kuljettaessa, juoksija ehtii pysähtyä suden ja karhun varoituksesta, savustimeen saa
 riistaa, vaikka korissa on sieniä, ja MM-finaalin jälkeen lopetus ei ole kesken lähtö (V-753, V-763).
+
+`--scene=teot` (`tools/testit/teot.gd`, V-755): teot, jotka ennen vain kerrottiin tekstinä. Osat ympäristömuuttujalla
+`TEOT=palju,tuvantv,talontv,laavu,heitto,kantapoyta` (oletus kaikki): paljun vesi, levät, harjaus molemmin käsin (ranteiden etäisyys varresta,
+varsi reunan yli) ja istuminen vedessä, telkkarin katselu mökillä ja kodeissa, telkkarin heitto hotellin ikkunasta (ranteiden etäisyys telkkarista),
+istuminen laavulla ja Kympin paikan kantapöydässä. Läpimenot `Asento.solids`, kuvat `<osa>_<vaihe>`. Pelaajan istuttaminen huoneessa:
+`player_walker.gd istu(istuin, etu, [kameran paikka, katse])` ja `nouse()`; lähikameran huoneisiin tulee yksipuolinen katto (`sisustus.gd katto`).
+
+`--scene=pidatys` (`tools/testit/pidatys.gd`, n. 2 min): pidätys torilla, mopon selässä ja kämpässä (konstaapeli, kädet ylhäällä, läpimenot),
+Santun puhelu syyn mukaan, aamu poliisiaseman pihasta ja kolarin kuva Neittävällä (V-760).
 
 `--scene=mokki_raja` (`tools/testit/mokki_raja.gd`): mökin kävelyalueen rajalla viesti "kauemmas mennään mopolla", ja ilman avaimia kätkökompassi vain kävelyalueen kätköihin.
 `tscn tools/testit/kaisua_koneet.tscn`: Kaisuan traktori pysähtyy, kun diesel loppuu (tasainen ja alamäki), ja jokaisen työkoneen eteen mahtuu suoraan (9 m vapaata).
@@ -1097,6 +1113,8 @@ Puhekuplan näkyvyysetäisyys (V-226 d, 2026-12-19): guard-kupla katoaa yli 60 m
 saavat `B.bubble(..., range = 0.0)` (Cooperin vääpeli, Kaisuan isäntä, Hakan kannattaja); mökin pihalla kaukaa
 huudettu repliikki (kauppa- ja kirjastoauton lähtö, Santun savustinhuuto) tulee viestinä (`main.gd _huuto_kaukaa`).
 Testit: `scene kalle_keikka` K14 ja `scene kirjastoauto` (huuto laiturilta).
+Esteitä ovat myös ruutuviesti ja toimintovihje (`main.gd` `kupla_hud`) ja minipelin omat taulut (`bubble.gd lisa_rects`,
+esim. `golf_game.gd`); lyhin siirto kaikkien esteiden ohi lasketaan funktiossa `vaisto`.
 
 Laatu: jokaisesta repliikistä tehdään kolme versiota, ja suomen puheentunnistus (wav2vec2) valitsee selvimmän, koska
 puhemalli sotkee välillä tavuja.
@@ -1968,6 +1986,13 @@ Taksitolppa on Vaalan matkakeskuksen Zabukin parkin ensimmäisessä ruudussa (`v
 
 Gasthausin talo on matkustajakodin malli (`vaala_raitti.gd`, kärrynpyörät tienpuoleisella sivulla); mopo herää siiven oven edessä ja pääsee tielle (testi tarkistaa). Torin talon ja kirppiksen edessä asfalttinauha päätielle (`_gasthaus_yard`). Testi `tools/testit/aja.sh tscn tools/testit/vaala_gasthaus.tscn` (kuvat Gasthausista ja kirppiksestä, ajoyhteyden tarkistus ajomaskin tulvalla). Taksi on matkakeskuksen parkin toisessa ruudussa ja ensimmäinen ruutu jää tolpalle.
 
+`tools/testit/aja.sh tscn tools/testit/tanssipari.tscn`: tanssi Sinikan kanssa Siitarissa: pari kasvokkain tanssiotteen päässä,
+molemmat tanssivat eikä kumpikaan mene toisen läpi. Kuvat edestä, vinosti ja ylhäältä.
+
+`tools/testit/aja.sh --ei-kuvia tscn tools/testit/golf_sovitus.tscn [--putti]`: golflyönnin avainasentojen sovitus nivelrajoihin yhtä
+aikaa pelaajan, Jonin ja Esan mitoille (noin minuutti). Tulostaa rivit `golf_lyonti.gd`:n taulukkoon ja jokaisen golfarin suurimman
+raon käden ja mailan välillä. `golf_kuvat.tscn --pelaaja` kuvaa lyönnin pelaajan hahmolla (oletus Joni).
+
 `--scene=mm_finaali` (`tools/testit/mm_finaali.gd`): MM-finaali tuvan radiossa. Radio ja vihje, päivällä ei finaalia, rajaus
 (radio ruudulla, Santun pää ruudulla), Santun istuma-asento (`Asento.seat_report`, `solids`, kuvasarja `_mm2_santtu_koottu`),
 ohjelmoitu antennin kääntäjä nelinkertaisella ajalla (kuuluvuus seuraa suuntaa, 2–0 tahallaan kohinaan), erätauon kahvit,
@@ -1992,6 +2017,13 @@ varoitus ja lähtö, kirje, lupaus ja tallennus. Kuvat `_siitari`, `_lahella`, `
 `--osa=muut` kuvaa Kaisuan isännän, Eilan ja airuen, `--osa=helena` Helenan laiturilla. `--osa=kasvot` puhuttelee selän takaa
 (Santtu, Kaisuan isäntä, laavun Joni ja Esa) ja `--osa=ratsia` mopon selästä: puhujan kasvot ovat kameraan päin.
 `--osa=sisalla`: Pitkän Tanelin visa ja tiski, Siitari, apteekki ja kirjasto (kamera viistosti ylhäältä, päät laatikon yllä).
+
+`--scene=kamerat` (`tools/testit/kamerat.gd`): seurantakamera ahtaissa paikoissa: mopo sataman rannassa penkereen alla, kävelijä
+juhannuskokon vieressä (kokko tasaisella maalla, kamera sen ulkopuolella) ja traktori ladon ovella ja ladossa. Rinteessä kamera
+nousee ylemmäs (`cam_ctl.gd NOSTOT`), ja seinän vieressä se kiertää vapaaseen suuntaan (`min_dist`).
+
+`--scene=jarkkari_piha` (`tools/testit/jarkkari_piha.gd`): järkkäritappelu lavan pihalla (`vaala.gd lava_keha`): kehä tasaisella ja
+vapaalla maalla, ei läpimenoja, ja paluu samaan kohtaan.
 
 `--scene=kamera_nakyma` (`tools/testit/kamera_nakyma.gd`): seurantakamera näkee pelaajan jokaisessa E-paikassa kahdeksasta
 suunnasta (mökki, Kajaani, Vaala; `--alue=mokki|kajaani|vaala`, kuvat `--kuvat`). Ohut katos, lippa tai markiisi ei ole

@@ -312,7 +312,10 @@ func _physics_process(delta: float) -> void:
 		if before > CRASH_SPEED:
 			_crash("Kopteri osui esteeseen %d km/h vauhdissa!" % roundi(before * 3.6))
 			return
-		_vel *= 0.3
+		if body.get_slide_collision(i).get_collider() is CharacterBody3D:
+			_vel = _vel.slide(body.get_slide_collision(i).get_normal())  # N13: pelaajaa vasten liukuu ohi, ei pysähdy
+		else:
+			_vel *= 0.3
 	pos = body.global_position
 	floor_y = ground.call(pos.x, pos.z)
 	if pos.y < floor_y + 0.18:
@@ -537,6 +540,12 @@ func _build_hud() -> void:
 	_thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	_thumb.visible = false
 	_layer.add_child(_thumb)
+	add_to_group("viestin_este")
+
+
+## Ruutuviesti ("Kuusikosta nousee savua...") väistää pikkukuvaa (main.gd _msg_reunoista, V-751).
+func viestin_este() -> Rect2:
+	return _thumb.get_global_rect() if _thumb != null and _thumb.is_visible_in_tree() else Rect2()
 
 
 func _hud_label(size: int, preset: Control.LayoutPreset, offsets: Rect2) -> Label:

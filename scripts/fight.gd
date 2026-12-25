@@ -120,6 +120,8 @@ func set_stage(kind: String) -> void:
 		add_child(st)
 		if kind == "siitari":
 			_build_siitari_stage(st)
+		elif kind == "lava":
+			_build_lava_stage(st)
 		else:
 			_build_stage(st)
 		_stages[kind] = st
@@ -706,9 +708,22 @@ func _update_waves(delta: float) -> void:
 			_waves.erase(w)
 
 
+const EFEKTI_KASVU := 2.05  # 1 + 0,7 s * 1,5 (_update_effects)
+
+
 func _effect(text: String, pos: Vector3, col: Color, size: float) -> void:
 	var l := B.label(self, text, pos, int(96 * size), col, true)
 	l.outline_size = 24
+	# Teksti kasvaa näkyessään (_update_effects): pitkä sana ("KIERTOPOTKU") mahtuu silti ruutuun (V-751).
+	var cam := get_viewport().get_camera_3d()
+	if cam != null and not cam.is_position_behind(l.global_position):
+		var vp := get_viewport().get_visible_rect().size
+		var nakyva := 2.0 * cam.global_position.distance_to(l.global_position) * tan(deg_to_rad(cam.fov) / 2.0) * vp.x / vp.y
+		var leveys := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x * l.pixel_size * EFEKTI_KASVU
+		var x := cam.unproject_position(l.global_position).x / vp.x
+		var tila := nakyva * 0.92 * 2.0 * clampf(minf(x, 1.0 - x), 0.2, 0.5)  # keskitetty teksti: tilaa lähempään reunaan
+		if leveys > tila:
+			l.pixel_size *= tila / leveys
 	_effects.append([l, 0.0])
 
 
@@ -760,7 +775,7 @@ func _update_camera(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta)
 	var off := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.3
 	_cam.position += off
-	_cam.look_at(global_position + Vector3(mid, 1.15, 0) + off, Vector3.UP)
+	_cam.look_at(global_transform * (Vector3(mid, 1.15, 0) + off), Vector3.UP)
 
 
 # --- Areena & HUD ------------------------------------------------------------
@@ -811,6 +826,23 @@ func _build_stage(st: Node3D) -> void:
 
 ## Siitarin piha illalla: hotelli-ravintolan kaksikerroksinen julkisivu valaistuine ikkunoineen ja kyltteineen,
 ## parkkipaikka mopoineen ja autoineen, ja katsojat (baarimikko, Sinikka, korttipelin papat ja toinen utajärvinen).
+## Lavan piha (V-749): tappelu käydään oikealla pihalla (main.gd siirtää tämän solmun vaala.gd lava_keha -paikkaan), joten
+## lavasteena on vain katsojat lavan puolella ja lyhty kehän yllä.
+func _build_lava_stage(st: Node3D) -> void:
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(0, 4.2, 1.5)
+	lamp.light_color = Color(1.0, 0.85, 0.6)
+	lamp.light_energy = 1.4
+	lamp.omni_range = 12.0
+	st.add_child(lamp)
+	for c: Array in [[Looks.TEENS[0], -4.6, -2.3, "Idle_Talking"], [Looks.TEENS[1], -3.3, -2.8, "Idle"], [Looks.GRANDPAS[0], 2.9, -2.7, "Idle_Talking"],
+			[Looks.HEDELMA_PELAAJAT[0], 4.4, -2.3, "Idle"]]:
+		var person := Looks.make(st, c[0])
+		person.position = Vector3(c[1], 0, c[2])
+		person.rotation.y = B.yaw_to(Vector3(-float(c[1]) * 0.6, 0, -float(c[2])))
+		person.play(c[3], 0.0)
+
+
 func _build_siitari_stage(st: Node3D) -> void:
 	var asphalt := B.shader_mat("res://shaders/ground.gdshader", {
 		"color_a": Color(0.19, 0.19, 0.2), "color_b": Color(0.28, 0.28, 0.29), "scale": 0.05, "fine_scale": 2.5, "bump": 0.3})

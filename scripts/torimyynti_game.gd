@@ -218,6 +218,7 @@ func _ready() -> void:
 		if int(stock.get(k, 0)) > 0:
 			_alku[k] = int(stock[k])
 	_me = Looks.make(self, Looks.player())
+	Looks.add_cap(_me)  # sama päähine kuin ulkona (V-756)
 	_me.position = SELLER
 	_me.rotation.y = PI  # kasvot asiakkaisiin (+Z)
 	_me.play.call_deferred("Idle", 0.0)

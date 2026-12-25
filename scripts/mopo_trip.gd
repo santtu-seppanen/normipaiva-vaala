@@ -822,7 +822,7 @@ func _interact() -> bool:
 ## Jalan: mopo parkkiin paikalleen (moottori sammuu), matka jatkuu kävelijän kohdalta. null = takaisin selkään.
 func set_on_foot(walker: CharacterBody3D) -> void:
 	on_foot = walker
-	if status.begins_with("Mopo"):  # rivi päivittyy muuten vasta, kun kohtaus tai puhe on ohi (V-753)
+	if status.begins_with("Mopo") or status.begins_with("Auto"):  # rivi päivittyy muuten vasta, kun kohtaus tai puhe on ohi (V-753)
 		status = "Jalan\n" + status.get_slice("\n", 1)
 	mopo.speed = 0.0
 	mopo.velocity = Vector3.ZERO
@@ -991,7 +991,7 @@ func _process(delta: float) -> void:
 	var name: String = world.road_names[_sample] if ni[0] >= 0 and ni[1] < 12.0 else world.north_road_name(pos)
 	if name == "":
 		name = "maastossa"
-	status = "%s\n%s · %s %s" % ["Jalan" if on_foot != null else "Mopo %d km/h" % roundi(kmh), name, "Siitari" if target == "siitari" else "Paapeli",
+	status = "%s\n%s · %s %s" % ["Jalan" if on_foot != null else "%s %d km/h" % ["Auto" if mopo.car else "Mopo", roundi(kmh)], name, "Siitari" if target == "siitari" else "Paapeli",
 		("%.1f km" % (left / 1000.0)).replace(".", ",") if left > 150.0 else "%d m" % roundi(left)]
 	hint = ""
 	var near_door := {}

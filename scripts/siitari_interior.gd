@@ -229,20 +229,22 @@ func in_hotel() -> bool:
 	return walker != null and walker.position.z < HOTEL.z + HOTEL_HALF.y + 2.0
 
 
+## Telkkari huoneessa (on) tai jo pihalla (main.gd _dingo_tv_day).
+func tv_huoneessa(on: bool) -> void:
+	_tv.visible = on
 
 
-## Pelaajan apu bändille: telkkari ikkunasta (lentää ikkunasta ulos, lasinsirpaleet).
+## Pelaajan apu bändille: telkkari ikkunasta kaksin Dingon kanssa (telkkarin_heitto.gd). Odota (await) loppuun.
 func throw_tv() -> void:
+	heitto = Heitto.new()
+	add_child(heitto)
 	_tv.visible = true
-	var tw := create_tween()
-	var a := _tv.position
-	var b := _hp(Vector3(6.5, 2.4, -HOTEL_HALF.y - 1.5))
-	tw.tween_method(func(t: float) -> void:
-		_tv.position = a.lerp(b, t) + Vector3(0, sin(t * PI) * 1.2, 0)
-		_tv.rotation = Vector3(t * 5.0, t * 3.0, 0), 0.0, 1.0, 0.9)
-	tw.tween_callback(func() -> void:
-		Sfx.play("glass", -2.0, 0.8)
-		_tv.visible = false)
+	_band_t = 9.0  # tuoli ei lennä samaan aikaan
+	var alku := _tv.transform
+	await heitto.heita(_tv, walker._body, _band[0], _hp(Vector3(6.0, 1.75, -HUONE.y)), func(t: String) -> void:
+		say(_band[0], t, 0.7))
+	_band[0].play("Dance", 0.3)
+	_tv.transform = alku
 
 
 func leave() -> void:
@@ -288,17 +290,20 @@ func bartender_say(text: String) -> void:
 	say(_bartender, text)
 
 
+const TANSSIVALI := 0.45  # puolet parin välistä (0,9 m kuten lavatansseissa; 1,4 m oli kuin kaksi eri tanssijaa, V-756)
+
+
 ## Tanssi Sinikan kanssa tanssilattialla: molemmat tanssivat hetken, sitten takaisin tiskille.
 func dance_with_sinikka(seconds: float) -> void:
 	sinikka_dancing = true
 	_dance_t = seconds
-	_sinikka.position = DANCE + Vector3(0.7, 0, 0)
+	_sinikka.position = DANCE + Vector3(TANSSIVALI, 0, 0)
 	_sinikka.rotation.y = B.yaw_to(Vector3(-1, 0, 0))
 	_sinikka.play("Dance", 0.3)
 	walker.controls_enabled = false
-	walker.position = DANCE + Vector3(-0.7, 0, 0)
-	walker.rotation.y = B.yaw_to(Vector3(-1, 0, 0))
-	walker._body.play("Dance", 0.3)
+	walker.position = DANCE + Vector3(-TANSSIVALI, 0, 0)
+	walker.rotation.y = B.yaw_to(Vector3(1, 0, 0))  # kasvot Sinikkaan päin
+	walker.liike = "Dance"
 	busy = true
 
 
@@ -362,7 +367,7 @@ func _process(delta: float) -> void:
 			busy = false
 			_place_sinikka()
 			walker.controls_enabled = active
-			walker._body.play("Idle", 0.3)
+			walker.liike = ""
 			acted.emit("tanssi_loppu")
 	_band_tick(delta)
 	if not active or busy or not walker.controls_enabled:
@@ -795,12 +800,20 @@ func _build_tv() -> void:
 		B.mesh(tv, B.cyl(0.012, 0.012, 0.01, 8), Vector3(0.31, 0.12 - k * 0.06, 0.124), Color(0.6, 0.6, 0.62), Vector3(90, 0, 0))
 	var led := B.mesh(tv, B.sphere(0.008, 6), Vector3(0.31, -0.16, 0.124), Color.RED)
 	led.material_override = B.unshaded(Color(1.0, 0.15, 0.1))
-	# Kannatin: hylly ja kaksi vinotukea seinään (+X).
+	# Kannatin: hylly, ja sen etukulmista kaksi vinotukea yhteen seinälevyyn hyllyn alla (+X). Suorat tuet näyttivät edestä
+	# telkkarin jaloilta, jotka loppuvat ilmaan (V-756).
 	var steel := Color(0.45, 0.46, 0.48)
 	B.mesh(self, B.boxm(Vector3(0.52, 0.03, 0.6)), Vector3(TV_POS.x + 0.17, TV_POS.y - 0.3, TV_POS.z), steel)
 	for dz in [-0.22, 0.22]:
-		B.tube(self, Vector3(HALF.x - 0.02, TV_POS.y - 0.6, TV_POS.z + dz), Vector3(TV_POS.x - 0.06, TV_POS.y - 0.31, TV_POS.z + dz), 0.015, steel)
-		B.mesh(self, B.boxm(Vector3(0.02, 0.14, 0.07)), Vector3(HALF.x - 0.012, TV_POS.y - 0.6, TV_POS.z + dz), steel.darkened(0.2))  # seinälevy
+		B.tube(self, Vector3(HALF.x - 0.03, TV_POS.y - 0.64, TV_POS.z + dz * 0.12), Vector3(TV_POS.x - 0.04, TV_POS.y - 0.31, TV_POS.z + dz), 0.015, steel)
+		for dy: float in [-0.76, -0.4]:  # kiinnityspultit
+			B.mesh(self, B.sphere(0.011, 8), Vector3(HALF.x - 0.024, TV_POS.y + dy, TV_POS.z + dz * 0.2), steel.lightened(0.25))
+	B.mesh(self, B.boxm(Vector3(0.024, 0.46, 0.16)), Vector3(HALF.x - 0.012, TV_POS.y - 0.58, TV_POS.z), steel.darkened(0.2))  # seinälevy
+	# Virtajohto telkkarin takaa seinää pitkin alas pistorasiaan.
+	var jx := HALF.x - 0.012
+	B.tube(self, Vector3(jx, TV_POS.y - 0.2, TV_POS.z + 0.3), Vector3(jx, TV_POS.y - 0.98, TV_POS.z + 0.3), 0.005, Color(0.08, 0.08, 0.08))
+	B.mesh(self, B.boxm(Vector3(0.03, 0.08, 0.08)), Vector3(HALF.x - 0.015, TV_POS.y - 1.02, TV_POS.z + 0.3), Color(0.92, 0.91, 0.86))
+	B.mesh(self, B.cyl(0.02, 0.02, 0.03, 12), Vector3(HALF.x - 0.04, TV_POS.y - 1.02, TV_POS.z + 0.3), Color(0.1, 0.1, 0.1), Vector3(0, 0, 90))
 	B.mesh(self, B.boxm(Vector3(0.02, 0.08, 0.56)), Vector3(HALF.x - 0.012, TV_POS.y - 0.3, TV_POS.z), steel.darkened(0.2))  # hyllyn seinäkisko
 
 
@@ -1058,6 +1071,8 @@ func _build_people() -> void:
 
 # --- Hotellin puoli ---------------------------------------------------------------
 
+const Heitto := preload("res://scripts/telkkarin_heitto.gd")
+var heitto: Node3D  # käynnissä oleva telkkarin heitto (testi)
 var _receptionist: Node3D
 var _band: Array[Node3D] = []
 var _chair: Node3D
@@ -1097,6 +1112,7 @@ func _build_hotel() -> void:
 	_receptionist.play("Idle", 0.0)
 	_add_bubble(_receptionist)
 	_build_room_12()
+	S.katto(self, HUONE, HOTEL + Vector3(HUONE_X, WALL_H, 0))
 
 
 ## Vastaanotto: puupaneeli ja 80-luvun tapetti, kokolattiamatto, tiski kelloineen, avaintaulu, nojatuolit, lehdet, palmu ja huoneiden 10 ja 11

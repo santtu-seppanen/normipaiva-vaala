@@ -21,6 +21,7 @@ const Mallit := preload("res://scripts/golf_mallit.gd")
 const Lyonti := preload("res://scripts/golf_lyonti.gd")
 const Rata := preload("res://scripts/golf_rata.gd")
 const Riemu := preload("res://scripts/riemu.gd")
+const Kupla := preload("res://scripts/bubble.gd")
 
 const MAILAJARJ := ["rauta", "wedge", "putti"]
 const NOUSU := 1.15  # voima 0 -> 1 (s)
@@ -662,11 +663,19 @@ func _kommentti(lyoja: Dictionary, mika: String, osuus := 0.75) -> void:
 	for p: Dictionary in pelaajat:
 		if p != lyoja:
 			for t: String in (p.get("jutut", {}) as Dictionary).get("muut_" + mika, []):
-				ehd.append([p, t.replace("%s", lyoja.nimi)])
+				ehd.append([p, _puhuttele(t, lyoja)])
 	if ehd.is_empty():
 		return
 	var e: Array = ehd[_rng.randi() % ehd.size()]
 	_sano(e[0], e[1])
+
+
+## Lyöjän nimi repliikkiin. Pelaajalla ei ole nimeä: puhuttelu jää pois ("Hyvä, %s!" -> "Hyvä!"), eikä kukaan sano
+## häntä "Sinäksi" (V-756).
+static func _puhuttele(teksti: String, lyoja: Dictionary) -> String:
+	if not lyoja.get("ihminen", false):
+		return teksti.replace("%s", lyoja.nimi)
+	return teksti.replace(", %s", "").replace("%s! ", "Oho! ").replace("%s", "sinä")
 
 
 # --- Lyönti ja lento --------------------------------------------------------------------------------------------------
@@ -861,7 +870,7 @@ func _tulos(p: Dictionary, r: Dictionary, alku: Vector3) -> void:
 	if not p.valmis and p.lyonnit >= par * 2 + 2:
 		p.valmis = true
 		p.lyonnit += 1
-		_sano_teksti("%s nostaa pallon. %d lyöntiä." % [p.nimi, p.lyonnit], 1.8)
+		_sano_teksti("%s pallon. %d lyöntiä." % ["Nostat" if p.get("ihminen", false) else "%s nostaa" % p.nimi, p.lyonnit], 1.8)
 		await _odota(1.4)
 
 
@@ -1276,6 +1285,7 @@ func _kirj(ci: CanvasItem, p: Vector2, t: String, koko: int, vari := LUU, w := -
 func _draw_hud() -> void:
 	var ci := _hud_c
 	var s := ci.size
+	Kupla.lisa_rects = []  # taulut, joiden päälle puhekupla ei mene (V-751)
 	if _kortti:
 		_piirra_kortti(ci, s)
 		return
@@ -1296,6 +1306,7 @@ func _draw_hud() -> void:
 		var w := minf(f.get_string_size(_teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 48.0, s.x * 0.62)
 		var rivit := ceili(f.get_string_size(_teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x / (w - 40.0))
 		var r := Rect2((s.x - w) / 2.0, 22, w, 22 + 28 * rivit)
+		Kupla.lisa_rects.append(r)
 		MG.box(ci, r, Color(0.98, 0.94, 0.82, 0.95), 10, 4, Color(0.35, 0.25, 0.15), 2)
 		ci.draw_multiline_string(f, r.position + Vector2(20, 32), _teksti, HORIZONTAL_ALIGNMENT_CENTER, w - 40.0, 22, -1, Color(0.2, 0.14, 0.08))
 	if _iso_t > 0.0:
@@ -1312,6 +1323,7 @@ func _piirra_vaylakyltti(ci: CanvasItem) -> void:
 	var nimi := "%d  %s" % [rata.nyt + 1, String(v.nimi).to_upper()]
 	# Kyltti nimen mukaan: tuuliviiri (68 px oikeassa reunassa) ei jää pitkän nimen päälle.
 	var r := Rect2(18, 16, maxf(290.0, 18.0 + ThemeDB.fallback_font.get_string_size(nimi, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 82.0), 108)
+	Kupla.lisa_rects.append(r)
 	MG.wood(ci, r, PUU, 38.0, 3)
 	ci.draw_rect(r, Color(0.2, 0.12, 0.06), false, 3.0)
 	for q: Vector2 in [Vector2(9, 9), Vector2(r.size.x - 9, 9), Vector2(9, r.size.y - 9), Vector2(r.size.x - 9, r.size.y - 9)]:
@@ -1341,6 +1353,7 @@ func _piirra_vaylakyltti(ci: CanvasItem) -> void:
 func _piirra_tulokset(ci: CanvasItem, s: Vector2) -> void:
 	var w := 226.0
 	var r := Rect2(s.x - w - 18, 16, w, 14 + 27 * pelaajat.size())
+	Kupla.lisa_rects.append(r)
 	MG.box(ci, r, Color(0.1, 0.08, 0.06, 0.72), 8, 0, Color(1, 1, 1, 0.16), 1)
 	var par := 0
 	for k in mini((pelaajat[0].tulos as Array).size(), vaylat.size()):  # uusintaväylällä pelattuja on enemmän kuin väyliä
@@ -1414,6 +1427,7 @@ func _piirra_kallistus(ci: CanvasItem, s: Vector2) -> void:
 func _piirra_mittari(ci: CanvasItem, s: Vector2) -> void:
 	var w := minf(620.0, s.x - 80.0)
 	var r := Rect2((s.x - w) / 2.0, s.y - 152, w, 104)
+	Kupla.lisa_rects.append(r)
 	MG.box(ci, r, Color(0.1, 0.08, 0.06, 0.8), 10, 0, Color(1, 1, 1, 0.16), 1)
 	var p: Vector3 = _vuorossa.pallo
 	var pn: String = rata.pinta(p.x, p.z)
@@ -1532,3 +1546,7 @@ func _piirra_kortti(ci: CanvasItem, s: Vector2) -> void:
 			ci.draw_string(f, Vector2(x0 + sar * q, y), "%d" % p.tulos[q], HORIZONTAL_ALIGNMENT_CENTER, sar, 24, kyna)
 		ci.draw_string(f, Vector2(x0 + sar * n, y), "%d" % _summa(p), HORIZONTAL_ALIGNMENT_CENTER, 90, 26, kyna)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _exit_tree() -> void:
+	Kupla.lisa_rects = []
