@@ -14320,7 +14320,7 @@ func _make_mopo_trip() -> void:
 			var syy: String = mopo_trip.raja_kielto.call() if mopo_trip.on_foot == null else ""
 			_show_message(syy if syy != "" else ("Vaalaan ajetaan mopolla Neittäväntietä ja Vuolijoentietä." if mopo_trip.alue == "neittava"
 				else "Neittävälle ajetaan mopolla Vuolijoentietä takaisin."), 3.0))
-		mopo_trip.mopo_vedesta.connect(func() -> void: _show_message("Mopo ei ui. Se nousi takaisin rantaan.", 2.5))
+		mopo_trip.mopo_vedesta.connect(func() -> void: _show_message("Mopo ei ui. Talutit sen takaisin rantapenkan päälle.", 2.5))
 		mopo_trip.reach_blocked.connect(func() -> void:
 			if _msg_time <= 0.0:
 				_show_message("Vaalan metsään ei ulkopuolisen kannata vaeltaa. Tulee puukosta.", 4.5))

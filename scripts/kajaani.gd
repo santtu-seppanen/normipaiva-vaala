@@ -1522,7 +1522,9 @@ func _bridge_laser(tie: PackedVector2Array, half: float, car: bool, prof: Array,
 		if car and s0 >= lamp_next:
 			lamp_next = s0 + 25.0
 			for sx: float in [-1.0, 1.0]:
-				_boom_lamp(body, xf * Vector3(sx * (half + 0.3), 0.5, 0), xf.basis * Vector3(-sx, 0, 0), 8.0)
+				var tolppa := xf * Vector3(sx * (half + 0.3), 0.5, 0)
+				if not _viereisella_kannella(Vector2(tolppa.x, tolppa.z), (b - a).normalized(), oma_id):
+					_boom_lamp(body, tolppa, xf.basis * Vector3(-sx, 0, 0), 8.0)
 		# Välitukipilari: kannen alla tilaa, ei vettä, ei radan eikä tien päällä, 18 m välein.
 		if clear > 3.0 and s0 >= pier_next and not is_water(m.x, m.y) and _pilarin_paikka_vapaa(m, dir, half):
 			pier_next = s0 + 18.0
