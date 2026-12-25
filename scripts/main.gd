@@ -12318,7 +12318,7 @@ func _mokki_logic() -> void:
 	if near.call(Mokki.TUB_LOCAL, 1.7):
 		_palju_logic(e)
 		return
-	if near.call(Mokki.MTIKKA_LOCAL, 1.3):
+	if near.call(Mokki.MTIKKA_TREE, Mokki.TAULU_R):  # tikkakisa alkaa taululta, heitot heittoviivalta (darts_game.gd)
 		if arki.santtu_poissa():
 			_hint.text = SANTTU_POISSA_PELI % "Mökkitikka"
 			return
@@ -12326,7 +12326,7 @@ func _mokki_logic() -> void:
 		if e:
 			_start_darts("mokki")
 		return
-	if near.call(Mokki.DART_LOCAL, 1.8):
+	if near.call(Mokki.DART_TREE, Mokki.TAULU_R):
 		if arki.santtu_poissa():
 			_hint.text = SANTTU_POISSA_PELI % "Tikka"
 			return
@@ -21688,6 +21688,8 @@ func _day_rhythm(pakota := false) -> void:
 			_sky_mat.set_shader_parameter("cloud_light", Color(0.62, 0.64, 0.68).lerp(Color(0.35, 0.37, 0.42), 1.0 - day))
 			_env.fog_light_color = _env.fog_light_color.lerp(grey, rain * 0.8)
 		_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.5, 0.97, rain))
+		if mokki != null:
+			mokki.nuotio_teho = lerpf(2.4, 0.8, smoothstep(0.35, 1.0, _sun.light_energy))  # auringossa tuli ei värjää pihaa
 		if valo_ohitus.is_valid():
 			valo_ohitus.call()
 		# Yögolfin rata sytyttää omat valonsa (yogolf_rata.gd), joten kartan valot ovat silloin pois.
@@ -29561,10 +29563,14 @@ func _maybe_screenshot() -> void:
 			# Tikanheitto: pisteytyksen tarkistus, 9 heittoa (tähtäys triplakahteenkymppiin) ja kuva taulusta.
 			for pt in [Vector2.ZERO, Vector2(0, 0.012), Vector2(0, 0.103), Vector2(0, 0.166), Vector2(0.103, 0), Vector2(0, 0.2)]:
 				print("TIKKA piste %s -> %s" % [pt, DartsGame.score(pt)])
-			walker_out.global_position = mokki.to_global(Vector3(Mokki.DART_LOCAL.x, Mokki.h(Mokki.DART_LOCAL.x, Mokki.DART_LOCAL.z) + 0.4, Mokki.DART_LOCAL.z))
-			for i in 10:
-				await get_tree().physics_frame
-			print("TIKKA vihje: ", _hint.text)
+			# Kisa alkaa taulun luota (ei heittoviivalta): molempien taulujen edessä oma vihje, heittoviivalla ei kumpikaan.
+			for tk in [[Mokki.MTIKKA_TREE, "mökkitikkaa"], [Mokki.DART_LOCAL, ""], [Mokki.DART_TREE, "Heitä tikkaa"]]:
+				walker_out.global_position = mokki.gpos((tk[0] as Vector3) + Vector3(0.2, 0.4, 0.0 if tk[1] == "" else -1.1))
+				for i in 20:
+					await get_tree().physics_frame
+				print("TIKKA vihje: ", _hint.text)
+				if ("tikkaa" in _hint.text) if tk[1] == "" else (tk[1] not in _hint.text):
+					print("TESTI VIKA tikkataulun vihje '%s', odotettiin '%s'" % [_hint.text, tk[1]])
 			_start_darts()
 			var dg: Node3D = mokki.get_children().filter(func(c): return c is DartsGame)[0]
 			for i in 30:
@@ -29588,7 +29594,7 @@ func _maybe_screenshot() -> void:
 				print("MTIKKA piste %s -> %s" % [pt, DartsGame.score_mokki(pt)])
 			if DartsGame.score_mokki(Vector2.ZERO)[0] != 10 or DartsGame.score_mokki(Vector2(0, 0.205))[0] != 1 or DartsGame.score_mokki(Vector2(0, 0.22))[0] != 0:
 				print("TESTI VIKA mökkitikan pisteytys")
-			walker_out.global_position = mokki.to_global(Vector3(Mokki.MTIKKA_LOCAL.x, Mokki.h(Mokki.MTIKKA_LOCAL.x, Mokki.MTIKKA_LOCAL.z) + 0.4, Mokki.MTIKKA_LOCAL.z))
+			walker_out.global_position = mokki.gpos(Mokki.MTIKKA_TREE + Vector3(0.0, 0.4, -1.2))
 			for i in 10:
 				await get_tree().physics_frame
 			print("MTIKKA vihje: ", _hint.text)

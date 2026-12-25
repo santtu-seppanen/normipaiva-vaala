@@ -123,8 +123,10 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   2 km pohjoiseen Salmisten ja Ranta-Rosvon ohi Keskimmäisen laavulle). Jalan mökillä kävelyalue on 210 m mökin ympärillä (Kaisuantie,
   piha, Likanen ja metsä) sekä Kaisuan tila ja Neittävän kylätie: Neittäväntie (asfaltti) kulkee poikittain Kaisuantien
   päässä 300 m Kaisuan takana, ja siitä lähtee Mökkiperäntie; kauemmas mennään mopolla. Maisema jatkuu horisonttiin.
-- **Pihan nuotio** (`mokki.gd _build_nuotio`, `main.gd _nuotio_logic`): paljun edessä kivikehä, jota Santun ja vieraan
-  kannot katsovat. Syli halkoja pinosta nuotioon (E) sytyttää tulen tai lisää puita: syli palaa 5 min, enintään 15 min.
+- **Pihan nuotio** (`mokki.gd _build_nuotio`, `main.gd _nuotio_logic`): paljun edessä kaivonrengasnuotio, jota Santun ja vieraan
+  kannot katsovat: betoninen kaivonrengas (0,98 m leveä, 0,38 m korkea; nokinen, lohkeillut ja halkeillut reuna), ympärillä
+  harmaa sorakehä, kyljessä kääntöritilä puukahvalla ja sisällä tuhkaa ja hiiliä (`kaivonrengas.gd`,
+  `betonirengas.gdshader`, `nuotiosora.gdshader`). Liekit ovat yhteiset laavun nuotion kanssa (`tuli.gd`). Syli halkoja pinosta nuotioon (E) sytyttää tulen tai lisää puita: syli palaa 5 min, enintään 15 min.
   Liekit, hehku, savu ja rätinä; hiipuessa liekit pienenevät. Ensimmäinen tuli päivässä laskee stressiä, ja kotona istuva
   Santtu sanoo "No niin, nuotio. Tästä sitä istutaan." Tuli ei tallennu.
 - **Ikkunoista näkyy sisätila** (`mokki_ikkunat.gd`, 2026-12-09): mökin ikkunoista ja lasiovesta näkyy oikea sisätila
@@ -235,7 +237,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
 - **Metsästys:** metsän riistapolulla on metsästyslava (E), josta ammutaan haulikolla (FPS) aukealle tulevaa riistaa, kaksi
   piippua ja lataus. Oikea nappi pohjassa tarkentaa.
 - **Pihapelit:** tikanheittotaulun viereen on naulattu mökkitikkataulu (kolme kierrosta, Santtu heittää vastaan; ennätykset
-  talteen, päiväkirjassa "Tikkamestari"). Molempien tikkakisojen sääntö: kisan aikana juodaan kuusi kaljaa, jotka Santtu
+  talteen, päiväkirjassa "Tikkamestari"). Kisa alkaa taulun luota (E enintään 1,6 m päässä, `Mokki.TAULU_R`); heitot heitetään
+  silti heittoviivalta. Molempien tikkakisojen sääntö: kisan aikana juodaan kuusi kaljaa, jotka Santtu
   tarjoaa (tasaisesti heittojen väliin, ensimmäinen ennen ensimmäistä heittoa; humala nousee 6 x 0,12 kuten kaljasta).
   Humala imeytyy pelin aikana: käsi ja kroppa huojuvat enemmän, keskittyminen (oikea nappi) auttaa humalassa vähemmän, ja
   yli 0,3:n humalassa tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja tähtäystä (`darts_game.gd`). Pihapingis Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
