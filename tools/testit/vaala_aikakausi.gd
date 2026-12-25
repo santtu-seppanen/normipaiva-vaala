@@ -61,7 +61,8 @@ func _aja() -> void:
 	get_tree().quit(1 if _vikoja > 0 else 0)
 
 
-## Kuten vaala_katot.gd, mutta mopo odottaa lähimmällä tiellä: talon päälle siirretty mopo kaatui ja kamera vaihtui.
+## Kuten vaala_katot.gd, mutta mopo seisoo pysäytettynä lähimmällä tiellä: siirretty mopo kaatui joskus, jolloin peli
+## vaihtoi kameran putoavaan kuljettajaan. Väärästä kamerasta otettu kuva otetaan uudelleen.
 func _kuva(tag: String, mista: Vector3, minne: Vector3) -> void:
 	for n in _main.find_children("*", "CanvasLayer", true, false):
 		(n as CanvasLayer).visible = false
@@ -76,15 +77,22 @@ func _kuva(tag: String, mista: Vector3, minne: Vector3) -> void:
 					tie = Vector3(q[0], 0, q[1])
 	_mt.mopo.global_position = _vl.to_global(Vector3(tie.x, _vl.h(tie.x, tie.z) + 0.6, tie.z))
 	_mt.mopo.speed = 0.0
+	_mt.mopo.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in 20:
 		await get_tree().physics_frame
 	_mt._raja_kesken = true
 	_mt.set_world(_kartta)
 	_main._env.fog_enabled = false
 	_cam.look_at_from_position(_vl.to_global(mista), _vl.to_global(minne), Vector3.UP)
-	_cam.current = true
-	await Ruutu.kuva(self, "%s/%s.png" % [_out, tag])
+	for yritys in 4:
+		_cam.current = true
+		await Ruutu.kuva(self, "%s/%s.png" % [_out, tag])
+		if get_viewport().get_camera_3d() == _cam:
+			break
+		print("AIKAKAUSI %s: peli vaihtoi kameran %s, uusi kuva" % [tag, get_viewport().get_camera_3d().get_path()])
 	print("AIKAKAUSI kuva %s" % tag)
+	if get_viewport().get_camera_3d() != _cam:
+		_vika("%s: kuva väärästä kamerasta" % tag)
 	if not _vl.is_visible_in_tree():
 		_vika("%s: kartta on piilossa" % tag)
 
@@ -131,5 +139,7 @@ func _tarkista(id: int, data_ids: Dictionary) -> void:
 		b.kind, b.type, c.x, c.y, _ala(b), ala, omat.map(func(e: Dictionary) -> String: return str(e.get("tyyppi", "?"))), muut, kr])
 	if ala < 4.0:
 		_vika("talo %d ei rakentunut" % id)
+	if kr == 0.0:
+		_vika("tie tai polku kulkee talon %d läpi" % id)
 	if muut > 3.0 and not id in [-900104, -900105]:  # koulun siivet limittyvät tarkoituksella
 		_vika("talo %d on toisen talon sisällä %.0f m2" % [id, muut])
