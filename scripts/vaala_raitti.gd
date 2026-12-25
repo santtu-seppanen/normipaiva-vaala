@@ -507,7 +507,7 @@ static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 	var clock := B.sign_plate(root, "13.23", Color(0.04, 0.04, 0.04), Color(1.0, 0.55, 0.1), 0.32, 40, Color(0.15, 0.15, 0.15), "naytto", {"ruuvit": 0.0, "kuluma": 0.1, "hehku": 1})
 	clock.position = Vector3(bx + 3.1, 3.15, z - 1.22)  # katoksen otsalaudassa
 	clock.rotation.y = PI
-	var ds := B.sign_plate(root, "OSUUSPANKKI", Color(0.95, 0.96, 0.98), blue, 0.22, 28, blue, "lihava", {"laji": Kyltit.EMALI})
+	var ds := B.sign_plate(root, "OSUUSPANKKI", Color(0.95, 0.96, 0.98), blue, 0.22, 28, blue, "lihava", {"laji": Kyltit.EMALI, "kuluma": 0.1, "yksi": true})
 	ds.position = Vector3(dx, 2.73, zr - 0.02)  # oven karmin ja katoksen väliin, ei ovipuitteen päälle
 	ds.rotation.y = PI
 	# Otto-automaatti syvennyksen seinässä oven itäpuolella: keltainen kotelo, harmaa lippa.
