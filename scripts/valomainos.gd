@@ -7,6 +7,7 @@ const YO := 1.15
 
 var pinnat: Array[ShaderMaterial] = []
 var kirjaimet: Array[Label3D] = []
+var aina := 0.0  # > 0: sisätilan kotelo palaa aina tällä voimalla
 
 
 func _ready() -> void:
@@ -16,6 +17,6 @@ func _ready() -> void:
 
 func aseta(paalla: bool) -> void:
 	for m in pinnat:
-		m.set_shader_parameter("hehku", YO if paalla else PAIVA)
+		m.set_shader_parameter("hehku", aina if aina > 0.0 else (YO if paalla else PAIVA))
 	for l in kirjaimet:
-		l.shaded = not paalla
+		l.shaded = not paalla and aina <= 0.0

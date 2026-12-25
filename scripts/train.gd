@@ -10,6 +10,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 
 const WAIT := Vector2(60.0, 180.0)  # junien väli (s)
 const RAIL_TOP := 0.22             # kiskon yläpinta reitin pisteiden yläpuolella
@@ -366,10 +367,9 @@ static func build_loco(n: Node3D, ln := 18.96) -> void:
 			B.mesh(n, B.boxm(Vector3(0.05, 0.75, 1.5)), Vector3(sx * 1.56, 3.35, z), Color(0.22, 0.24, 0.26))
 		for k in 3:  # pienet sivuikkunat
 			B.mesh(n, B.boxm(Vector3(0.05, 0.55, 0.7)), Vector3(sx * 1.56, 2.55, -ln / 2.0 + 5.0 + k * 4.4), GLASS)
-		var logo := B.label(n, "VR", Vector3(sx * 1.58, 1.62, 0), 110, VR_WHITE)
+		var logo := Ketjumerkit.merkki(n, "vr", 0.42, {"vari": VR_WHITE})  # alaraidassa
+		logo.position = Vector3(sx * 1.562, 1.62, 0)
 		logo.rotation.y = sx * PI / 2.0
-		logo.font = Kyltit.fontti("lihava")
-		logo.outline_size = 0
 	B.mesh(n, B.boxm(Vector3(2.8, 0.2, ln - 2.4)), Vector3(0, 4.02, 0), Color(0.5, 0.52, 0.53))  # katto
 	for zs: float in [-1.0, 1.0]:
 		var ze := zs * (ln / 2.0 - 0.95)
@@ -439,10 +439,9 @@ static func build_diesel(n: Node3D, ln := 14.0) -> void:
 			B.mesh(n, B.boxm(Vector3(1.0, 0.8, 0.05)), Vector3(wx, 3.45, cab_z + zs * (cab_l / 2.0 + 0.01)), GLASS)
 	for sx: float in [-1.0, 1.0]:
 		B.mesh(n, B.boxm(Vector3(0.05, 0.8, 1.6)), Vector3(sx * 1.51, 3.45, cab_z), GLASS)
-		var logo := B.label(n, "VR", Vector3(sx * 1.53, 2.3, cab_z), 90, VR_WHITE)
+		var logo := Ketjumerkit.merkki(n, "vr", 0.42, {"vari": VR_WHITE})
+		logo.position = Vector3(sx * 1.505, 2.3, cab_z)
 		logo.rotation.y = sx * PI / 2.0
-		logo.font = Kyltit.fontti("lihava")
-		logo.outline_size = 0
 	for zs: float in [-1.0, 1.0]:
 		_buffers(n, zs * (ln / 2.0 - 0.1), zs)
 
@@ -482,7 +481,12 @@ static func build_coach(n: Node3D, ln := 26.4, dining := false) -> void:
 			if dining:
 				g.material_override = B.unshaded(win.darkened(0.15))
 			B.mesh(n, B.boxm(Vector3(0.04, 0.85, 1.05)), Vector3(sx * 1.555, 3.0, z), Color(0.7, 0.72, 0.74))  # kehys
-		var txt := B.label(n, "RAVINTOLA" if dining else "VR", Vector3(sx * 1.58, 2.05, 0), 70, VR_WHITE)
+		if not dining:
+			var logo := Ketjumerkit.merkki(n, "vr", 0.34, {"vari": VR_WHITE})
+			logo.position = Vector3(sx * 1.562, 2.05, 0)
+			logo.rotation.y = sx * PI / 2.0
+			continue
+		var txt := B.label(n, "RAVINTOLA", Vector3(sx * 1.58, 2.05, 0), 70, VR_WHITE)
 		txt.rotation.y = sx * PI / 2.0
 		txt.font = Kyltit.fontti("lihava")
 		txt.outline_size = 0
