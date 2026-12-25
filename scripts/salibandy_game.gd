@@ -174,10 +174,12 @@ func _build_hall() -> void:
 		_line(Vector2(gx - sx * 2.4, -1.9), Vector2(gx - sx * 2.4, 1.9), blue, 0.06)
 		_line(Vector2(gx - sx * 2.4, -1.9), Vector2(gx, -1.9), blue, 0.06)
 		_line(Vector2(gx - sx * 2.4, 1.9), Vector2(gx, 1.9), blue, 0.06)
-	# Katto ja etuseinä ovat vain varjoina: pelin kamera katsoo saliin etuseinän yli ja katon läpi. Ilta-aurinko pääsee sisään vain
-	# takaseinän ikkunoista ja ulko-oven laseista. Yleisvalo on näkymätön (kuusi valoa katon rajassa), valaisimet ovat seinillä.
+	# Katto ja etuseinä ovat vain varjoina: pelin kamera katsoo saliin etuseinän yli ja katon läpi. Ilta-aurinko ei saa paistaa
+	# sisään: valkoinen pallo hukkuisi kaukalon valolaikkuihin. Siksi myös takaseinän ikkunarivin ulkopuolella on varjolevy (maisema
+	# lasin takana on valaisematon, joten se näkyy yhä). Yleisvalo on näkymätön (kuusi valoa katon rajassa), valaisimet ovat seinillä.
 	_varjo(Vector3(hx * 2.0 + 0.6, 0.2, hz * 2.0 + 0.6), Vector3(0, 6.1, 0))
 	_varjo(Vector3(hx * 2.0 + 0.4, 6.0, 0.2), Vector3(0, 3.0, hz + 0.1))
+	_varjo(Vector3(hx * 2.0 + 0.6, 2.2, 0.1), Vector3(0, 4.9, -hz - 0.45))
 	for k in 6:
 		var lx := -8.0 + (k % 3) * 8.0
 		var lz := -2.6 + (k / 3) * 5.2
