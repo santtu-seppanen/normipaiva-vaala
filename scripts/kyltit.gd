@@ -379,6 +379,55 @@ static func valolaatikko(parent: Node3D, t: String, pohja: Color, vari: Color, o
 	return _merkitse(n, t, koko + Vector2(0.05, 0.05))
 
 
+## K-ryhmän ketjujen värit 1993–2002 (Keskon vuosikertomus 1995, s. 9). Oranssi tuli vasta seuraavaan logoon 2002.
+const KK_KELTA := Color(1.0, 0.86, 0.02)
+const KK_PUNA := Color(0.90, 0.09, 0.12)
+const KK_SINI := Color(0.10, 0.30, 0.66)
+const KK_VIHR := Color(0.30, 0.68, 0.20)
+
+
+## K-marketin valomainos 1993–2002: keltainen kotelo, punainen MARKET, sininen alaraita ja yläreunan yli nousevat kaksi K-ruutua.
+## h = keltaisen kotelon korkeus (m), mittasuhteet vuosikertomuksen merkistä. nimi = kaupan nimi valkoisessa kotelossa oikealla.
+## Takapinta z = 0, origo koko merkin keskellä. opts kuten valolaatikko (syv).
+static func kk_market(parent: Node3D, h: float, nimi := "", opts := {}) -> Node3D:
+	var syv: float = opts.get("syv", 0.18)
+	var f := FontVariation.new()  # harva ladonta kuten merkissä
+	f.base_font = fontti("lihava")
+	f.spacing_glyph = 5
+	var w := h * 3.6
+	var n := valolaatikko(parent, "MARKET", KK_KELTA, KK_PUNA, {"font": roundi(h * 100.0), "lev": w, "kork": h, "syv": syv})
+	var teksti_: Label3D = n.kirjaimet[0]
+	teksti_.font = f
+	var lev := tekstin_leveys("MARKET", f, 64, teksti_.pixel_size)
+	teksti_.pixel_size *= h * 2.53 / lev
+	teksti_.position.y = -h * 0.02
+	var osa := func(koko: Vector2, vari: Color, pos: Vector3, paksuus: float) -> void:
+		var m := pinta(AKRYYLI, vari, vari, koko, {"kuluma": 0.2, "ruuvit": 0.0, "pyoristys": 0.002, "reuna_lev": 0.0, "siemen": pos.x, "oma": true})
+		n.pinnat.append(m)
+		_osa(n, levyverkko(koko, 0.002, paksuus), m, pos)
+	osa.call(Vector2(w, h * 0.055), KK_SINI, Vector3(0, -h * 0.4725, syv), 0.03)
+	var k := h * 0.448
+	var ylos := h * 0.266  # ruudut nousevat kotelon yläreunan yli
+	for s: float in [-1.0, 1.0]:
+		var c := Vector3(s * h * 0.267, h / 2.0 + ylos - k / 2.0, 0)
+		osa.call(Vector2(k, k), KK_SINI, c + Vector3(0, 0, (syv + 0.05) / 2.0), syv + 0.05)
+		osa.call(Vector2(k, k * 0.08), KK_PUNA, c + Vector3(0, k * 0.46, syv + 0.05), 0.012)
+		osa.call(Vector2(k, k * 0.08), KK_VIHR, c + Vector3(0, -k * 0.46, syv + 0.05), 0.012)
+		n.kirjaimet.append(teksti(n, "K", c + Vector3(0, 0, syv + 0.05 + RAKO), k * 190.0, Color(0.98, 0.98, 0.98), fontti("lihava")))
+	var x := 0.0
+	var leveys := w + 0.05
+	if nimi != "":
+		var kn := valolaatikko(n, nimi, Color(0.96, 0.96, 0.93), KK_SINI, {"font": roundi(h * 62.0), "kork": h, "syv": syv})
+		var wn: float = kn.get_meta("width")
+		kn.position.x = (w + 0.05 + wn) / 2.0
+		x = -wn / 2.0
+		leveys += wn
+	for q: Node3D in n.get_children():
+		q.position += Vector3(x, -ylos / 2.0, 0)
+	n.aseta(false)  # myös jälkikäteen lisätyt osat päivävaloon
+	return _merkitse(n, "KK MARKET" + (" " + nimi if nimi != "" else ""), Vector2(leveys, h + ylos + 0.05))
+
+
 ## Irtokirjaimet seinään: jokainen kirjain oma kappaleensa, takapinta z = 0 (kiinnikkeet jättävät raon). kork = isojen kirjainten korkeus m.
 ## opts: fontti ("funkis"), syv (0.04), rako (0.02), kisko (true = alumiinikiskot kirjainten takana), metalli (true = harjattu metalli), hehku.
 static func irtokirjaimet(parent: Node3D, t: String, vari: Color, kork: float, opts := {}) -> Node3D:
