@@ -189,11 +189,10 @@ func _build() -> void:
 	S.pinta(_huone, Vector3(HALF.x * 2.0 + 0.3, 0.3, 0.2), Vector3(0, 0.15, HALF.y + 0.1), Kirkko.hirsipinta(0, false))
 	# Kolme maalausta takaseinällä (keskimmäinen alttarin yllä) laudoituksessa, joka kallistuu samassa tasossa.
 	var mz := -HALF.y + 0.28
-	var taso := Kirkko.maalausseina(_huone, Vector3(0, 2.35, mz), TILT, 5.9)
+	Kirkko.maalausseina(_huone, Vector3(0, 2.35, mz), TILT, 5.9)
 	_painting(Vector3(-4.6, 2.35, mz), "taivas")
 	_painting(Vector3(0.0, 2.35, mz), "arkki")
 	_painting(Vector3(4.6, 2.35, mz), "puutarha")
-	var seinan_taso := taso.transform  # nimikyltille (S.yhdista purkaa solmut)
 	# Seiniin maalatut soikiot rokokookehyksineen ikkunoiden väleissä
 	for q: Array in [["karitsa", -1.0, -1.0], ["joona", -1.0, 2.75], ["enkeli", 1.0, -0.85], ["jaakob", 1.0, 2.68]]:
 		S.aseta(_huone, Kirkko.seinasoikio(q[0]), Vector3(q[1] * (HALF.x - 0.15), 2.24, q[2]), Vector3(-q[1], 0, 0))
@@ -226,8 +225,10 @@ func _build() -> void:
 	S.yhdista(_huone)
 	# Kyltti takaseinällä ja oven infokyltti (iso fontti, kallistettu kameraa kohti).
 	var title := B.sign_plate(self, "PALTANIEMEN KUVAKIRKKO", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.3, 60, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU, "yksi": true})
-	# Kyltti on kallistetun maalausseinän pinnassa (pinta z -0,015) arkkimaalauksen kehyksen huipun (1,4 m taulun keskeltä) yläpuolella.
-	title.transform = seinan_taso * Transform3D(Basis(), Vector3(0, 1.4 + float(title.get_meta("height")) / 2.0, -0.015 + Kyltit.seinasta(title)))
+	# Kyltti seisoo kattolistan päällä (yläpinta y h - 0,02, etureuna z -6,2) seinän kallistuksessa: maalauksen kehyksen ja listan
+	# väliin jää vain 22 cm, joten seinän pinnassa se peittäisi arkkimaalauksen yläreunan.
+	title.rotation_degrees.x = TILT
+	title.position = Vector3(0, h - 0.02, -HALF.y - 0.23) + title.basis.y * float(title.get_meta("height")) / 2.0
 	var info := B.sign_plate(self, "KUVAKIRKKO\nSeinillä 6 piilokuvaa\nEtsi ne maalauksista", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.36, 64, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
 	info.position = Vector3(5.9, 1.5, 5.2)
 	info.rotation_degrees.x = -35.0
