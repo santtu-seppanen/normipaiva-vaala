@@ -518,10 +518,13 @@ func _build_sight() -> void:
 	_cam.add_child(_sight)
 	var d := 0.55
 	var metal := Color(0.05, 0.05, 0.05)
-	B.mesh(_sight, B.boxm(Vector3(0.0014, 0.03, 0.002)), Vector3(0, -0.015, -d), metal)
-	for i in 28:  # suojarengas: avoin ylhäältä? RK 62:ssa umpinainen rengas
-		var a := TAU * i / 28.0
-		B.mesh(_sight, B.boxm(Vector3(0.0022, 0.0022, 0.004)), Vector3(cos(a) * 0.0105, sin(a) * 0.0105 - 0.002, -d - 0.004), metal)
+	B.mesh(_sight, B.cyl(0.0007, 0.0009, 0.03, 24), Vector3(0, -0.015, -d), metal)  # tappijyvä
+	var suoja := TorusMesh.new()  # suojarengas: RK 62:ssa umpinainen
+	suoja.inner_radius = 0.0094
+	suoja.outer_radius = 0.0116
+	suoja.rings = 96
+	suoja.ring_segments = 12
+	B.mesh(_sight, suoja, Vector3(0, -0.002, -d - 0.004), metal, Vector3(90, 0, 0))
 	B.mesh(_sight, B.boxm(Vector3(0.03, 0.02, 0.02)), Vector3(0, -0.026, -d - 0.004), Color(0.1, 0.1, 0.1))  # jyvän jalka
 	_sight.visible = false
 
@@ -1283,19 +1286,22 @@ func _draw_sight(s: Vector2, k: float) -> void:
 
 func _draw_status(s: Vector2, k: float) -> void:
 	var font := ThemeDB.fallback_font
-	var r := Rect2(14 * k, 14 * k, 250 * k, 140 * k)
-	MG.box(_view, r, Color(0.07, 0.08, 0.06, 0.85), int(10 * k), int(4 * k), Color(0.6, 0.6, 0.45), 1)
 	var t: Dictionary = TEHTAVAT[mini(tehtava, TEHTAVAT.size() - 1)]
 	var rings: Array = []
 	for sh: Dictionary in shots:
 		rings.append(str(sh.ring))
 	var rows := ["TEHTÄVÄ %d/3: %s" % [tehtava + 1, String(t.nimi).to_upper()], "Laukaukset: %d/%d  %s" % [shots.size(), t.n, " ".join(rings)],
 		"Tuuli: %s" % wind_text(), ("Suojaimet: PÄÄSSÄ" if _wear_muffs else "Suojaimet: EI PÄÄSSÄ!"), "Pisteet yhteensä: %d" % (score() + _sum_now())]
+	var r := Rect2(14 * k, 14 * k, 250 * k, 140 * k)
+	MG.box(_view, r, Color(0.07, 0.08, 0.06, 0.85), int(10 * k), int(4 * k), Color(0.6, 0.6, 0.45), 1)
 	for i in rows.size():
 		var col := Color(0.95, 0.93, 0.85)
 		if i == 3:
 			col = Color(0.5, 1.0, 0.5) if _wear_muffs else Color(1.0, 0.4, 0.3)
-		_view.draw_string(font, r.position + Vector2(12 * k, (24 + i * 24) * k), rows[i], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20 * k, int(15 * k), col)
+		var koko := int(15 * k)  # pitkä rivi pienemmällä: "300 METRIÄ MAKUULTA" katkesi
+		while koko > 8 and font.get_string_size(rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, koko).x > r.size.x - 22 * k:
+			koko -= 1
+		_view.draw_string(font, r.position + Vector2(12 * k, (24 + i * 24) * k), rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, koko, col)
 
 
 func _sum_now() -> int:
@@ -1340,7 +1346,7 @@ func _draw_result(s: Vector2, k: float) -> void:
 		var rs: Array = []
 		for v in res.rings:
 			rs.append(str(v))
-		_view.draw_string(font, Vector2(r.position.x + 30 * k, y), "%s: %s = %d" % [String(TEHTAVAT[i].nimi).capitalize(), " ".join(rs), int(res.sum)],
+		_view.draw_string(font, Vector2(r.position.x + 30 * k, y), "%s: %s = %d" % [String(TEHTAVAT[i].nimi), " ".join(rs), int(res.sum)],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * k), Color(0.95, 0.94, 0.88))
 		y += 28 * k
 	_view.draw_string(font, Vector2(r.position.x + 30 * k, y + 8 * k), reward_text(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 60 * k, int(17 * k), Color(1.0, 0.9, 0.55))

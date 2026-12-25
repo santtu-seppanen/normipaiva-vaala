@@ -120,6 +120,8 @@ func set_stage(kind: String) -> void:
 		add_child(st)
 		if kind == "siitari":
 			_build_siitari_stage(st)
+		elif kind == "lava":
+			_build_lava_stage(st)
 		else:
 			_build_stage(st)
 		_stages[kind] = st
@@ -773,7 +775,7 @@ func _update_camera(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta)
 	var off := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.3
 	_cam.position += off
-	_cam.look_at(global_position + Vector3(mid, 1.15, 0) + off, Vector3.UP)
+	_cam.look_at(global_transform * (Vector3(mid, 1.15, 0) + off), Vector3.UP)
 
 
 # --- Areena & HUD ------------------------------------------------------------
@@ -824,6 +826,23 @@ func _build_stage(st: Node3D) -> void:
 
 ## Siitarin piha illalla: hotelli-ravintolan kaksikerroksinen julkisivu valaistuine ikkunoineen ja kyltteineen,
 ## parkkipaikka mopoineen ja autoineen, ja katsojat (baarimikko, Sinikka, korttipelin papat ja toinen utajärvinen).
+## Lavan piha (V-749): tappelu käydään oikealla pihalla (main.gd siirtää tämän solmun vaala.gd lava_keha -paikkaan), joten
+## lavasteena on vain katsojat lavan puolella ja lyhty kehän yllä.
+func _build_lava_stage(st: Node3D) -> void:
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(0, 4.2, 1.5)
+	lamp.light_color = Color(1.0, 0.85, 0.6)
+	lamp.light_energy = 1.4
+	lamp.omni_range = 12.0
+	st.add_child(lamp)
+	for c: Array in [[Looks.TEENS[0], -4.6, -2.3, "Idle_Talking"], [Looks.TEENS[1], -3.3, -2.8, "Idle"], [Looks.GRANDPAS[0], 2.9, -2.7, "Idle_Talking"],
+			[Looks.HEDELMA_PELAAJAT[0], 4.4, -2.3, "Idle"]]:
+		var person := Looks.make(st, c[0])
+		person.position = Vector3(c[1], 0, c[2])
+		person.rotation.y = B.yaw_to(Vector3(-float(c[1]) * 0.6, 0, -float(c[2])))
+		person.play(c[3], 0.0)
+
+
 func _build_siitari_stage(st: Node3D) -> void:
 	var asphalt := B.shader_mat("res://shaders/ground.gdshader", {
 		"color_a": Color(0.19, 0.19, 0.2), "color_b": Color(0.28, 0.28, 0.29), "scale": 0.05, "fine_scale": 2.5, "bump": 0.3})

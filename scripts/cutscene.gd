@@ -1010,6 +1010,9 @@ const SAUNA_SANTTU_IN := ["Mahtuuko tänne? Otin kylmät mukaan.", "Löylyä ilm
 	"Kuulin ku kiuas sihahti. Tässä, kylmää."]
 const SAUNA_SANTTU_SIT := ["Kippis! Tää on mökin paras hetki.", "Aaah. Tätä varten tää mökki on olemassa.",
 	"Heitä vielä yks, ei se meitä tapa."]
+## Sama muualla kuin Santun mökillä (lay.muualla: Uiton sauna Vaalassa, V-750).
+const SAUNA_SANTTU_SIT_MUUALLA := ["Kippis! Tää on reissun paras hetki.", "Aaah. Tukkilaiset on tienny, mihin saunan tekkee.",
+	"Heitä vielä yks, ei se meitä tapa."]
 
 
 ## Saunassa alasti ja paljain jaloin, löylystä punertava iho (ei vaatteita, kenkiä, päähinettä eikä kelloa).
@@ -1439,7 +1442,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		st.shot += 1
 		var my: int = st.shot
 		var t0 := _now_ms()
-		while my == st.shot:
+		while my == st.shot and busy:  # _end vapauttaa hahmon ennen kuin busy laskee
 			var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
 			var e := u * u * (3.0 - 2.0 * u)
 			_cam.global_position = at.call(from.lerp(to, e))
@@ -1720,7 +1723,8 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	Sfx.play("cloth", -6.0, 0.9)
 	if on_sit.is_valid():
 		on_sit.call()  # kamera kuvaan, jossa istuva puhuja näkyy
-	_sub.text = "%s: \"%s\"" % [who, (SAUNA_HELENA_SIT if helena else SAUNA_SANTTU_SIT).pick_random()]
+	var santun: Array = SAUNA_SANTTU_SIT_MUUALLA if L.get("muualla", false) else SAUNA_SANTTU_SIT
+	_sub.text = "%s: \"%s\"" % [who, (SAUNA_HELENA_SIT if helena else santun).pick_random()]
 	await _wait(2.4)
 
 
@@ -1889,7 +1893,7 @@ func kuisti_ilta(lay: Dictionary, ruoka: String, lines: Array, done: Callable, h
 		st.shot += 1
 		var my: int = st.shot
 		var t0 := _now_ms()
-		while my == st.shot:
+		while my == st.shot and busy:  # _end vapauttaa hahmon ennen kuin busy laskee
 			var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
 			var k := u * u * (3.0 - 2.0 * u)
 			_cam.global_position = at.call(from.lerp(to, k))
