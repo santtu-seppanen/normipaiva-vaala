@@ -3,6 +3,7 @@ extends "res://scripts/traffic_car.gd"
 ## (setup_graph, sama tieverkko kuin kartalla), keulii, savuttaa ja pysähtyy joskus juttelemaan. Puhe ja paikalle tulo:
 ## rikos/vili.gd. Solmu on top_level: tieverkko ja sijainti maailman koordinaateissa.
 
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const MopoMalli := preload("res://scripts/mopo_malli.gd")
 const Mokki := preload("res://scripts/mokki.gd")
@@ -96,7 +97,7 @@ func _viritykset() -> void:
 	for y: float in [0.99, 1.1]:
 		B.mesh(_malli_n, B.cyl(0.118, 0.118, 0.018, 18), Vector3(0, y, 0.8), Color(0.15, 0.13, 0.1))
 	var kilpi := B.sign_plate(_malli_n, "VILI", Color(0.98, 0.84, 0.1), Color(0.08, 0.06, 0.05), 0.13)
-	kilpi.scale = Vector3.ONE * 0.62
+	Kyltit.skaalaa(kilpi, 0.62)
 	kilpi.position = Vector3(0, 0.66, 0.99)
 
 

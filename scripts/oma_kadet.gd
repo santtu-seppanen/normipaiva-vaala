@@ -103,6 +103,21 @@ func olka(lr: String, silma: Vector3, kumarrus: float) -> Vector3:
 	return silma + k * Vector3(0, lerpf(-0.24, -0.18, kumarrus), lerpf(0.07, 0.09, kumarrus)) + k * siirto + b * ((_olat[lr] as Vector3) - _olka0)
 
 
+## Silmän paikka, josta kädet yltävät työkaluihin ilman venytystä: lähtöpaikasta silma nojataan työkalua kohti, kunnes olkapäästä
+## ranteeseen on enintään osuus käsivarren mitasta. Varaa jää hengityksen ja huojunnan liikkeelle. kadet kuten paivita():ssa.
+func nojaa(silma: Vector3, kumarrus: float, kadet: Dictionary, osuus := 0.88) -> Vector3:
+	for kierros in 4:
+		for lr: String in kadet:
+			if (kadet[lr][0] as Dictionary).is_empty():
+				continue
+			var kasi: Vector3 = ((kadet[lr][1] as Transform3D) * (kadet[lr][0].kasi as Transform3D)).origin
+			var d := kasi - olka(lr, silma, kumarrus)
+			var yli := d.length() - _kasivarsi * osuus
+			if yli > 0.0:
+				silma += d.normalized() * yli
+	return silma
+
+
 ## Kyynärpään paikka pelin kehyksessä, kun käden luu on pisteessä p: kahden luun ketju, joka taipuu suuntaan kyynar.
 func _kyynarpaa(lr: String, p: Vector3, kyynar: Vector3) -> Vector3:
 	var olka: Vector3 = hahmo.transform * (_olat[lr] as Vector3)

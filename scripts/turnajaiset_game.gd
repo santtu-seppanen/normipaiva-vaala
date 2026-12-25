@@ -13,6 +13,7 @@ extends Node3D
 signal finished(tulos: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -204,8 +205,8 @@ static func rakenna_kentta(root: Node3D, gy: Callable, nimi: String) -> void:
 	root.add_child(kyltti)
 	for s: float in [-1.0, 1.0]:
 		B.mesh(kyltti, B.boxm(Vector3(0.09, 2.5, 0.09)), Vector3(s * 1.45, 1.25, -0.06), puu2)
-	var levy := B.sign_plate(kyltti, "PAPPA-TUNTURI-\nTURNAJAISET\n%s" % nimi.to_upper(), Color(0.95, 0.9, 0.72), Color(0.5, 0.1, 0.08), 1.05, 64,
-		Color(0.5, 0.1, 0.08))
+	var levy := B.sign_plate(kyltti, "PAPPA-TUNTURI-\nTURNAJAISET\n%s" % nimi.to_upper(), Color(0.95, 0.9, 0.72), Color(0.5, 0.1, 0.08), 1.05,
+			64, Color(0.5, 0.1, 0.08), "cooper", {"laji": Kyltit.PUU})
 	levy.position = Vector3(0, 1.9, 0)
 
 

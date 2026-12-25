@@ -23,6 +23,7 @@ static func rakenna(vl: Node3D) -> void:
 			B.mesh(n, B.cyl(0.03, 0.03, 2.5, 8), Vector3(x, 1.25, z), Color(0.85, 0.85, 0.87))
 	for sz: float in [-1.0, 1.0]:
 		B.mesh(n, B.boxm(Vector3(3.3, 0.04, 1.35)), Vector3(0, 2.68, sz * 0.62), [Color(0.8, 0.1, 0.1), Color(0.95, 0.95, 0.93)][int(sz > 0)], Vector3(sz * 17.0, 0, 0))
+		B.kamerakatto(n, Vector3(3.3, 0.04, 1.35), Vector3(0, 2.68, sz * 0.62), Vector3(deg_to_rad(sz * 17.0), 0, 0))
 	B.solid(n, Vector3(2.2, 0.06, 0.75), Vector3(0, 0.75, 0.45), puu)
 	for x: float in [-0.95, 0.95]:
 		B.mesh(n, B.boxm(Vector3(0.06, 0.72, 0.65)), Vector3(x, 0.36, 0.45), puu.darkened(0.25))

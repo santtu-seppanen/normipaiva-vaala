@@ -20,6 +20,7 @@ const Pirtti := preload("res://scripts/pirtti.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Kalusteet := preload("res://scripts/kalusteet.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 
 const GARAGE_POS := Vector3(0, 0, -3000)
 ## WASTED-otsikon tilalle syyn mukaan (huumekaupan riskit): teksti ja väri.
@@ -2861,7 +2862,7 @@ func _pentti_lava() -> Dictionary:
 	for x in [-5.2, -2.6, 2.6, 5.2]:
 		B.box(stage, Vector3(0.12, 0.01, 5.0), Vector3(x, 0.02, 0.0), Color(0.85, 0.85, 0.8), false)
 	B.box(stage, Vector3(26, 5.5, 0.4), Vector3(0, 2.75, 11.0), Color(0.82, 0.82, 0.8), false)
-	B.box(stage, Vector3(26.2, 1.2, 0.5), Vector3(0, 4.9, 10.95), Color(1.0, 0.42, 0.0), false)
+	B.box(stage, Vector3(26.2, 1.2, 0.5), Vector3(0, 4.9, 10.95), Kyltit.KK_KELTA, false)
 	var van := Node3D.new()
 	stage.add_child(van)
 	var built: Dictionary = Vehicles.pentin_auto(van)

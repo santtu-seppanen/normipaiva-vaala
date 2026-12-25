@@ -16,6 +16,7 @@ extends "res://scripts/rikos/osa.gd"
 
 const PINTA := 0.1  # asfalttiverkon korkeus maaston yllä (läpimenotarkistus: 7–10 cm)
 const B := preload("res://scripts/build.gd")
+const HintBar := preload("res://scripts/hint_bar.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Ratsia := preload("res://scripts/ratsia.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -31,8 +32,9 @@ const MAINE_KIINNI := 3.0
 const PISTE_R := 7.0  # tarkastuspisteen säde (m)
 const POLIISI_R := 26.0
 const TORI := Vector2(-163, -500)  # Kauppatori (kajaani.gd, getaway-työkalun STOPS)
-const KAJAANI_REITTI := [Vector2(-163, -500), Vector2(-275, -600), Vector2(-394, -751), Vector2(-504, -778),
-	Vector2(-388, -976), Vector2(-547, -1020)]  # tori, Kauppakatu, Raatihuone, Koskikara, Pääkirjasto
+## Välipisteet ovat läpiajettavia katujen risteyksiä, ei umpihaaroja: reitillä ei käännytä takaisin (V-746, testi _reitti_ehja).
+const KAJAANI_REITTI := [Vector2(-163, -500), Vector2(-466, -800), Vector2(-371, -891), Vector2(-463, -986), Vector2(-565, -891),
+	Vector2(-698, -1037), Vector2(-662, -1071)]  # tori, Kauppakatu, Raatihuone, Linnankatu, Koskikara, Ämmäkoskenkatu, Kauppakatu, Pääkirjasto
 const VAALA_PITUUS := 1400.0  # m Vaalantietä K-marketin kohdalta
 const KAMERA_RIVIT := ["Kimmo: \"Käytetty JVC, VHS-C. Kasetti mukana, akku kestää puoli tuntia. Pantit ja kuitit, ei kysytä enempää.\"",
 	"Kimmo: \"Teline ohjaustankoon? Peltiä ja kaks kiristintä. Teippiä päälle, niin pysyy. Mihin sää sitä tarviit? ...Älä kerro.\""]
@@ -116,6 +118,30 @@ func katsomassa() -> bool:
 ## Getaway-reitti (Vector3-pisteet kaupungin kehyksessä) temput.gd:n torin sankkorallille; [] ennen rakentamista.
 func reitti(kaupunki: String) -> Array:
 	return ((_k if kaupunki == "kajaani" else _v) as Dictionary).get("reitti", [])
+
+
+## Jyrkät kulmat (yli 55 astetta) reitillä: niissä pitää jarruttaa, joten aikaraja saa niistä MUTKA_S lisää.
+const MUTKA_S := 3.0
+static func mutkat(rt: Array) -> int:
+	var n := 0
+	for i in range(1, rt.size() - 1):
+		var u: Vector3 = rt[i] - rt[i - 1]
+		var v: Vector3 = rt[i + 1] - rt[i]
+		if absf(Vector2(u.x, u.z).angle_to(Vector2(v.x, v.z))) > deg_to_rad(55.0):
+			n += 1
+	return n
+
+
+## Pienoiskartalle (minimap.gd) käynnissä olevan oton reitti seuraavalle renkaalle: [pisteet, rengas] kaupungin kehyksessä, [] muulloin.
+func kartalle(o := _kuvaus) -> Array:
+	if o.is_empty() or not o.has("pisteet") or int(o.seuraava) >= (o.pisteet as Array).size():
+		return []
+	var n: int = o.seuraava
+	var out := PackedVector2Array()
+	for i in range(int(o.pisteet[n - 1]) if n > 0 else 0, int(o.pisteet[n]) + 1):
+		var p: Vector3 = o.reitti[i]
+		out.append(Vector2(p.x, p.z))
+	return [out, out[out.size() - 1]]
 
 
 ## Vaalan Reiska (K-marketin piha) temput.gd:n kuvaajaksi; null ennen rakentamista.
@@ -323,7 +349,7 @@ func tick_kajaani(e: bool) -> void:
 	if kuvaamassa() and _kuvaus.kaupunki == "kajaani":
 		_otto_tick(k.mopo.position, k.riding, k.mopo, k)
 		return
-	if katsomassa():
+	if katsomassa() or game.rikos_osa("temput").kuvaamassa():
 		return
 	if game._talk_box.is_open() or game._hint.text != "" or _asennus:
 		return
@@ -571,7 +597,7 @@ func aloita(kaupunki: String) -> void:
 	var cupla := B.bubble(cop, Vector3(0, 2.0, 0), Color.WHITE, 0.75)
 	var pituus := matka
 	_kuvaus = {"kaupunki": kaupunki, "reitti": reitti, "pisteet": pisteet, "renkaat": renkaat, "seuraava": 0, "t": -3.0,
-		"raja": pituus / 13.0 + 25.0, "pituus": pituus, "valeasu": valeasu, "partio": partio, "cop": cop, "cop_kupla": cupla,
+		"raja": pituus / 13.0 + 25.0 + mutkat(reitti) * MUTKA_S, "pituus": pituus, "valeasu": valeasu, "partio": partio, "cop": cop, "cop_kupla": cupla,
 		"cop_pos": kp, "poliisi_ohi": false, "huippu": 0.0}
 	yritykset += 1
 	var mp: Node3D = game.kajaani.mopo if kaupunki == "kajaani" else game.mopo_trip.mopo
@@ -1209,6 +1235,31 @@ func _ui_rakenna() -> void:
 	_ui_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_c.draw.connect(_ui_draw)
 	_ui.add_child(_ui_c)
+	_keys = HintBar.new()
+	_keys.compact = true
+	_keys.centered = true
+	_ui.add_child(_keys)
+	_keys.set_text("%s Pois selästä = keskeytä" % Settings.cap("mount"))
+
+
+## Etsimen kulmat; oikea alakulma jää pois, kun pienoiskartta on siinä.
+static func etsimen_kulmat(ci: Control, m: float, kartta: bool) -> void:
+	var s := ci.size
+	var white := Color(1, 1, 1, 0.92)
+	for c: Vector2 in [Vector2(m, m), Vector2(s.x - m, m), Vector2(m, s.y - m), Vector2(s.x - m, s.y - m)]:
+		var sx := 1.0 if c.x < s.x / 2.0 else -1.0
+		var sy := 1.0 if c.y < s.y / 2.0 else -1.0
+		if kartta and sx < 0.0 and sy < 0.0:
+			continue
+		ci.draw_line(c, c + Vector2(sx * 60.0, 0), white, 3.0)
+		ci.draw_line(c, c + Vector2(0, sy * 60.0), white, 3.0)
+
+
+## Oton tilannerivi REC:n alla.
+static func etsimen_tieto(ci: Control, m: float, t: String, col := Color(1, 1, 1, 0.95)) -> void:
+	var f := ThemeDB.fallback_font
+	ci.draw_string_outline(f, Vector2(m + 20, m + 88), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0, 0, 0, 0.65))
+	ci.draw_string(f, Vector2(m + 20, m + 88), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, col)
 
 
 func _ui_draw() -> void:
@@ -1219,14 +1270,8 @@ func _ui_draw() -> void:
 	var f := ThemeDB.fallback_font
 	var t: float = _kuvaus.t
 	var white := Color(1, 1, 1, 0.92)
-	# Etsimen kulmat.
 	var m := 40.0
-	var l := 60.0
-	for c: Vector2 in [Vector2(m, m), Vector2(s.x - m, m), Vector2(m, s.y - m), Vector2(s.x - m, s.y - m)]:
-		var sx := 1.0 if c.x < s.x / 2.0 else -1.0
-		var sy := 1.0 if c.y < s.y / 2.0 else -1.0
-		ci.draw_line(c, c + Vector2(sx * l, 0), white, 3.0)
-		ci.draw_line(c, c + Vector2(0, sy * l), white, 3.0)
+	etsimen_kulmat(ci, m, true)
 	if t < 0.0:
 		var n := int(ceil(-t))
 		ci.draw_string_outline(f, Vector2(0, s.y * 0.86), str(n), HORIZONTAL_ALIGNMENT_CENTER, s.x, 90, 10, Color(0, 0, 0, 0.6))
@@ -1242,8 +1287,7 @@ func _ui_draw() -> void:
 	ci.draw_string(f, Vector2(s.x - m - 260, m + 80), "SP  ▮▮▮▯", HORIZONTAL_ALIGNMENT_RIGHT, 240, 20, white)
 	var left: float = float(_kuvaus.raja) - t
 	var info := "KOHTA %d / %d    AIKAA %d s" % [mini(int(_kuvaus.seuraava) + 1, (_kuvaus.pisteet as Array).size()), (_kuvaus.pisteet as Array).size(), int(left)]
-	ci.draw_string(f, Vector2(m + 20, s.y - m - 24), info, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, white if left > 10.0 else Color(1, 0.4, 0.3))
-	ci.draw_string(f, Vector2(s.x - m - 420, s.y - m - 24), "%s pois selästä = keskeytä" % Settings.cap("mount"), HORIZONTAL_ALIGNMENT_RIGHT, 400, 18, Color(1, 1, 1, 0.7))
+	etsimen_tieto(ci, m, info, white if left > 10.0 else Color(1, 0.4, 0.3))
 
 
 # --- Puhe ----------------------------------------------------------------------------------------------------------
@@ -1386,8 +1430,14 @@ func _kuva(suffix: String) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			path = a.substr(7).replace(".png", "%s.png" % suffix)
+	var otossa := kuvaamassa()  # etsin kuvataan HUDin kanssa (--nohud): päällekkäisyydet näkyvät (V-745)
+	game._testi_hud = otossa
+	if otossa:
+		game._hud.visible = true
+		await game.get_tree().process_frame
 	await game.get_tree().process_frame
 	await load("res://tools/testit/ruutu.gd").kuva(game, path)
+	game._testi_hud = false
 	print("GETAWAY kuva " + path)
 
 
@@ -1508,6 +1558,45 @@ func _testi_video(mp: Node3D, nimi: String) -> void:
 	await _kuva(nimi + "e_video_jalkeen")
 
 
+## Reitti kulkee eteenpäin: ei käännöksiä takaisin (yli 120 astetta), ei samaa kohtaa kahdesti, ja koko matka on ajettavaa (V-746).
+func _reitti_ehja(k: Node3D) -> void:
+	var rt: Array = _k.reitti
+	var matka := 0.0
+	var huonot := 0
+	for i in range(1, rt.size()):
+		var a: Vector3 = rt[i - 1]
+		var b: Vector3 = rt[i]
+		matka += a.distance_to(b)
+		if i + 1 < rt.size():
+			var u := Vector2(b.x - a.x, b.z - a.z)
+			var v := Vector2(rt[i + 1].x - b.x, rt[i + 1].z - b.z)
+			if absf(u.angle_to(v)) > deg_to_rad(120.0):
+				_vika("reitti kääntyy takaisin %s" % b.round())
+		for j in range(0, i - 1):
+			if (rt[j] as Vector3).distance_to(b) < 3.0:
+				_vika("reitti käy kahdesti kohdassa %s" % b.round())
+		for s in int(a.distance_to(b) / 2.0) + 1:
+			var q := a.move_toward(b, s * 2.0)
+			if not k.drivable(q.x, q.z):
+				huonot += 1
+				if huonot <= 5:
+					print("GETAWAY reitti ei ajettavaa %s" % q.round())
+	print("GETAWAY reitti %d m, ei ajettavia näytteitä %d" % [matka, huonot])
+	if huonot > 0:
+		_vika("reitillä %d kohtaa, joissa ei voi ajaa" % huonot)
+
+
+## Etsimen aikana muu HUD on piilossa ja vihjerivi tyhjä, pienoiskartassa reitti; oton jälkeen kaikki palaa (V-745).
+func _hud_testi(nimi: String, otto: bool, kartta: bool) -> void:
+	var a: float = game._stat_bars.modulate.a
+	var c: float = game._clock_hud.modulate.a
+	var m: float = game._minimap.modulate.a
+	print("GETAWAY HUD %s: palkit %.0f, kello %.0f, kartta %.0f, vihje '%s'" % [nimi, a, c, m, game._hint_bar._text])
+	var odotus := 0.0 if otto else 1.0
+	if a != odotus or c != odotus or m != (1.0 if kartta or not otto else 0.0) or (otto and game._hint_bar._text != ""):
+		_vika("HUD väärin: " + nimi)
+
+
 func testi(arg: String) -> void:
 	_vikoja = 0
 	var tw := 0
@@ -1546,6 +1635,8 @@ func testi(arg: String) -> void:
 	print("GETAWAY läpimenot Kajaani %d" % lapi)
 	if lapi > 0:
 		_vika("läpimenoja %d" % lapi)
+	_reitti_ehja(k)
+	_hud_testi("ennen", false, true)
 	# Ostokset puheella.
 	k.walker.position = kimmo.position + Vector3(kf.x, 0, kf.z) * 1.6 + Vector3(0, 0.3, 0)
 	await _tf(6)
@@ -1589,6 +1680,7 @@ func testi(arg: String) -> void:
 	await _tf(5)
 	await _tf(20)
 	await _kuva("_03_selfie")
+	_hud_testi("lähtölaskenta", true, true)
 	var mr: Vector3 = k.mopo.global_position
 	await _lahikuva("_04_valeasu", mr - k.mopo.global_basis.z * 1.3 + Vector3(0, 1.65, 0) + k.mopo.global_basis.x * 0.4, mr + Vector3(0, 1.6, 0), 25.0)
 	var cop: Node3D = _kuvaus.cop
@@ -1600,6 +1692,8 @@ func testi(arg: String) -> void:
 	await _aja_reitti(k.mopo, k, {1: "_06_rec", mid: "_07_poliisi_ohi"})
 	await _tf(4)
 	await _testi_video(k.mopo, "_07")
+	await _tf(3)
+	_hud_testi("jälkeen", false, true)
 	print("GETAWAY kajaani: kasetit %s, maine %.0f, rahaa %.0f" % [kasetit, game.maine, game.money])
 	if not kasetit.has("kajaani") or kuvaamassa():
 		_vika("Kajaanin otto ei valmistunut")
