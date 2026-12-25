@@ -18,7 +18,7 @@
 #   toistettavat luvut, kun testi myös siementää satunnaisuuden; AJO_KIINTEA_FPS=<n> muuttaa tahdin, esim. 6 kuvasarjoihin)
 # Ympäristö: AJO_KANSIO (oletus ${TMPDIR:-/tmp}/normipaiva_ajot), GODOT_AIKARAJA (oletus 600 s), AJO_JATKA=1 (jatka
 # edellisen testiajon tallennuksesta, oletus tyhjä tallennus), AJO_RESOLUUTIO (oletus 1280x720),
-# AJO_KUVANOPEUS (--video, oletus 30), AJO_VIDEOMUOTO (--video scene: avi tai ogv; ogv = Godotin oma Theora-kirjoitin).
+# AJO_FOKUS=1 (ikkuna saa näppäimistön, oletus ei), AJO_KUVANOPEUS (--video, oletus 30), AJO_VIDEOMUOTO (--video scene: avi tai ogv; ogv = Godotin oma Theora-kirjoitin).
 set -uo pipefail
 
 LOYDOT='TESTI VIKA|RAKO LÄPI|KONTAKTI JÄÄ|LÄPI .* -> |[^A-ZÄÖ]VIRHE|RISTISSÄ|EI YHTÄÄN ISTUJAA|\[[0-9]+ vikaa\]|[1-9][0-9]* vikaa|✗|JUMI \('
@@ -32,6 +32,21 @@ export HOME="$juuri/home"  # testi ei koske pelaajan omaan tallennukseen
 # Testi alkaa tyhjästä tallennuksesta, ei edellisen ajon jäljiltä (V-482). Siirron tekee godot_jono.sh jonon lukon alla.
 # JATKA (lapipeluu.gd ja ennakkovalikko.gd: "Jatka peliä") tarvitsee edellisen tallennuksen.
 [[ "${AJO_JATKA:-0}" == 1 || -n "${JATKA:-}" ]] || export AJO_UUSI_TALLENNUS="$HOME"
+# Testi-ikkuna ei ota näppäimistöä (V-520): kesken muun työn painettu Esc tai M menisi muuten peliin ja pysäyttäisi testin.
+# Lippu vaikuttaa vain ikkunaa avattaessa, joten se annetaan testikodin override.cfg:ssä (project.godot
+# project_settings_override). AJO_FOKUS=1 jättää sen pois, kun testiä ohjataan käsin.
+peli="$(sed -n 's/^config\/name="\(.*\)"/\1/p' project.godot)"
+if [[ "$(uname)" == Darwin ]]; then
+	ohitus="$HOME/Library/Application Support/Godot/app_userdata/$peli/override.cfg"
+else
+	ohitus="$HOME/.local/share/godot/app_userdata/$peli/override.cfg"
+fi
+if [[ "${AJO_FOKUS:-0}" == 1 ]]; then
+	[[ -f "$ohitus" ]] && sed -i.bak '/^window\/size\/no_focus=/d' "$ohitus"
+elif ! grep -qs '^window/size/no_focus=true' "$ohitus"; then
+	mkdir -p "$(dirname "$ohitus")"
+	printf '\n[display]\n\nwindow/size/no_focus=true\n' >> "$ohitus"
+fi
 leima="$(date +%Y%m%d_%H%M%S)"
 
 headless=0
