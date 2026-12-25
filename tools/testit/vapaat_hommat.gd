@@ -10,7 +10,7 @@ extends Node
 ##      (3 tähteä); raha jokaisesta heti
 ##   V4 lepo: tehty homma levossa seuraavina päivinä (pesä piilossa, nurmi lyhyt, laituri ehjä), lista arvotaan levossa
 ##      olemattomista ja täydentyy levossa olevista (koko HOMMIA_N), lepo vanhenee; korjaamattoman saunan lämmitys ei nouse
-##      listalle joka aamu (arvottu paikka kuten ennen lepoa); saunakorjauksen päivänä ampiaispesä ei lisähomma (pesä savuluukun päällä)
+##      listalle joka aamu (arvottu paikka kuten ennen lepoa); saunakorjauksen päivänä ampiaispesä ei lisähomma (pesä korjattavan oven vieressä)
 ##   V5 heippapäivä: lisähomma Santun ollessa Vaalassa -> palkka paluussa klo 12, listan palkkion kanssa samaan
 ##      viestiin, ja aamulla, jos nukutaan ennen klo 12 (arvostelu mainitsee lisähomman; lista tekemättä: ei luottamusta)
 ##   V6 kahvi lisähommana Santun ollessa kotona (oma kuppi ensin, Santun kuppi toisella keitolla, tiskipeli), ei Vaalassa
@@ -340,7 +340,7 @@ func _v4() -> void:
 	print("VH V4 sauna rikki: savusauna listalla %d / %d (odotus n. 1/6)" % [ss_n, kierroksia])
 	_ok(ss_viat.is_empty() and osuus < 0.4, "V4 sauna rikki: lämmitys listalla %.0f %% (odotus n. 17 %%, ei joka aamu) %s" % [
 		osuus * 100.0, ss_viat])
-	# Saunakorjauksen päivänä pesä ei ole lisähomma (savuluukun päällä): vain listalta, kuten ennen vapaita hommia.
+	# Saunakorjauksen päivänä pesä ei ole lisähomma (korjattavan oven vieressä): vain listalta, kuten ennen vapaita hommia.
 	h.kunnossa = {}
 	h.tasks = ["saunakorjaus", "puut", "nurmi"]
 	h.done = []
