@@ -120,6 +120,9 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   reitti.json:ssa ("lava_dem", `--cache` hakee sen kerran); muuten ajo ei tarvitse välimuistia ja on toistettavissa.
   Tarkistuskuvat: `godot --path . -- --shot=<kansio>/v.png --scene=mokkivaalalava` (myös mopolla portista ovelle)
   ja `--scene=mokkivaalajalan` (moposta jalan, ovelle, rantaan ja takaisin selkään).
+  Pelin 1:1-kartalla lavan paikan antaa `tools/vaala_lavan_paikka.py` (V-104): MML:n ortokuva 2010 (R4334E) ja peruskartta 1996
+  (342310) näyttävät rakennuksen 50 m etelämpänä kuin niemen merkintä, (7440, −5011). Aita, portti, parkki ja tie olivat jo oikein;
+  portilta ovelle kulkee sorapolku (`vaala.gd lava_polku`).
   Sen jälkeen `tools/vaala_silta_jarvi.py` suoristaa Oulujoen sillan (tiivistyskaistan sauma taittoi sen keskeltä)
   ja tasaa sen korkeuden penkereineen sekä täyttää Oulujärven kaukomaaston luoteiskulmaan, ja
   `tools/vaala_keskusta.py` siirtää K-Marketin ja Gasthausin Siitarin ympärille ja torin tien päähän Siitarin
