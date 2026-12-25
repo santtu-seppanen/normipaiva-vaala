@@ -27,7 +27,16 @@ const HUONEET := {
 		[Vector3(-1.0, 1.6, 0.9), Vector3(-2.5, 1.5, -0.5)], [Vector3(0.5, 1.35, 0.9), Vector3(2.5, 0.95, -0.15)],
 		[Vector3(1.45, 1.2, 0.25), Vector3(2.4, 0.9, -0.2)], [Vector3(-1.2, 1.55, -0.9), Vector3(0.3, 1.1, 2.1)]]],
 	"teatteri": ["teatteri_game", []],
-	"jaahalli": ["jaahalli_game", []],
+	# Kajaanin jäähalli (halli x -38..54, z -35..29, katto 12; kaukalo ±30 x ±15, katsomo z -17,2..-24,4, aitiot z 15..18, talli x 54):
+	# 0 yleiskuva katsomosta (vrt. Ylen kuva 13-3-9538659), 1 katsomo aitioiden puolelta, 2 penkkirivit läheltä, 3 laita ja mainokset,
+	# 4 vaihtoaitiot jäältä, 5 aitiot päädystä, 6 katto ja ristikot, 7 portti ja kone, 8 jään pinta matalalta, 9 länsipääty,
+	# 10 talli, 11 tulostaulu, 12 ja 13 pelin ajokameran korkeus kahteen suuntaan, 14 kannattajat ja kaide.
+	"jaahalli": ["jaahalli_game", [[Vector3(-21, 7.4, -23.0), Vector3(8, 0.5, 6)], [Vector3(-24, 4.6, 12.0), Vector3(10, 3.0, -21)],
+		[Vector3(-7.0, 3.4, -14.2), Vector3(-10.5, 2.2, -19.5)], [Vector3(-2.0, 1.7, -10.5), Vector3(-6.5, 0.9, -15.0)], [Vector3(1.0, 2.6, 9.5), Vector3(6.0, 0.9, 17.0)],
+		[Vector3(-15.0, 3.0, 19.5), Vector3(-3.0, 0.7, 16.0)], [Vector3(-12, 3.0, 6), Vector3(6, 11.6, -6)], [Vector3(21.0, 3.2, -5.0), Vector3(32.5, 1.3, 1.0)],
+		[Vector3(8.0, 1.3, 4.0), Vector3(-10.0, 0.0, -3.0)], [Vector3(-8.0, 3.2, 2.0), Vector3(-38.0, 5.0, -2.0)], [Vector3(35.0, 3.6, 2.0), Vector3(54.0, 1.6, 0.0)],
+		[Vector3(7.0, 4.5, 8.0), Vector3(0.0, 8.5, 0.0)], [Vector3(8.8, 9.2, 7.0), Vector3(-8.0, 0.6, 7.0)], [Vector3(-14.8, 9.2, -8.0), Vector3(2.0, 0.6, -8.0)],
+		[Vector3(15.0, 3.4, -11.0), Vector3(20.5, 3.2, -22.0)]]],
 	# Baari (sisämitat x, z = ±3,4, katto 2,9; palkit y > 2,74): 0–3 nurkista (jokainen seinä), 4 hyllyt ja hanat, 5 tiskin takaa,
 	# 6 vääntöpöytä läheltä, 7 pöydän jalka ja jakkarat, 8 pelikoneiden seinä, 9 katuikkuna ja tikkanurkka.
 	"baari": ["bar_game", [[Vector3(2.9, 2.25, 2.9), Vector3(-1.2, 0.9, -1.6)], [Vector3(-2.8, 2.25, 3.0), Vector3(1.4, 0.9, -1.4)],
@@ -78,7 +87,13 @@ const HUONEET := {
 	"kuisti_vaara1": ["kolmio_kohtaus", [], ["vaara", 1, 0, 1, 1.0]],
 	"kuisti_vaara2": ["kolmio_kohtaus", [], ["vaara", 1, 0, 2, 1.0]],
 	"suvivirsi": ["suvivirsi_game", []],
-	"kirjastoauto": ["kirjastoauto_game", []],
+	# Kirjastoauto (korin sisätila x -1,72..2,17, z -0,24..2,2, katto 2,09; hylly z -0,2..0,04, tiski x -1,25..-0,35, Maire tiskin takana,
+	# Hilja hyllyn edessä; kuvissa sama arvonta, seed_value 7): 0 yleiskuva takanurkasta, 1 tiski, 2 hylly läheltä, 3 hyllyn oikea pää,
+	# 4 katto ja yläikkunat, 5 ohjaamon suunta, 6 käytävän toinen kylki (pelaajan selän takana), 7 lattia, 8 tiskin takaseinä.
+	"kirjastoauto": ["kirjastoauto_game", [[Vector3(1.95, 1.75, 1.75), Vector3(-0.9, 0.8, -0.1)], [Vector3(-0.35, 1.45, 1.15), Vector3(-0.85, 0.85, 0.1)],
+		[Vector3(0.05, 1.3, 0.75), Vector3(0.05, 1.12, -0.1)], [Vector3(0.7, 1.4, 1.5), Vector3(1.75, 1.05, -0.1)], [Vector3(0.3, 1.0, 1.75), Vector3(0.4, 2.1, 0.2)],
+		[Vector3(0.7, 1.45, 1.5), Vector3(-1.7, 1.15, 0.5)], [Vector3(0.2, 1.5, 0.3), Vector3(0.2, 1.05, 2.2)], [Vector3(1.0, 1.55, 1.6), Vector3(0.2, 0.0, 0.7)],
+		[Vector3(-0.3, 1.5, 0.75), Vector3(-1.3, 1.45, -0.5)]]],
 	"kipina": ["kipina_game", []],
 	# Naisen olohuone (rasvanappi_hall.gd _build_living) ja sitä käyttävät pelit sekä makasiinin takahuone (sama skripti, ei saa muuttua):
 	# rakennetaan _olohuone():ssa, kamerat hallin omissa mitoissa (x 0..12, z 0..7, seinä 2,6 m).
@@ -162,6 +177,8 @@ func _aja(vain: PackedStringArray) -> void:
 			continue
 		var t0 := Time.get_ticks_msec()
 		var g: Node = load("res://scripts/%s.gd" % HUONEET[id][0]).new()
+		if id == "kirjastoauto":
+			g.seed_value = 7  # sama arvonta (selkien värit, Hiljan paikka) ennen- ja jälkeen-kuvissa
 		add_child(g)
 		var ms := Time.get_ticks_msec() - t0
 		var luvut := [0, 0, 0]
