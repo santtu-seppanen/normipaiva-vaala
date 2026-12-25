@@ -1310,6 +1310,15 @@ peli, Lataa peli) toteutuvat heti (`kun_valmis(cb, true)`), jolloin maailmaa ei 
 `-- --selaintapa` (esim. `ennakkovalikko.gd`-testissä). Samasta syystä selaimessa alkuvideo toistetaan vasta, kun peli on
 ladattu (latausruutu ensin, `main.gd video_lopuksi`): rakennus videon aikana pääsäikeessä tökki videota. Työpöydällä mitattuna
 (`KESTO=10 ... alkuvideo_tokkiminen.gd -- --selaintapa`) video alkoi 8,3 s:ssa, eikä yksikään ruutu videon aikana ylittänyt 50 ms.
+**Säikeet selaimessa:** säikeettömässä selainversiossa `Thread.start` palauttaa OK, mutta funktiota ei koskaan ajeta ja `is_alive` jää
+todeksi, joten säikeen odotus ei pääty (8.–25.12.2026 "Aloita peli" ja "Jatka peliä" jumittuivat selaimessa vaiheeseen "Pyörä…").
+Taustatyö tehdään siksi aina `taustarakennus.gd`:n kautta: `kaytossa()` on epätosi ilman säikeitä ja `--selaintapa`-ajossa, ja vaiheet
+ajetaan pääsäikeessä. `WorkerThreadPool` toimii selaimessa (tehtävä ajetaan heti pääsäikeessä).
+**Selaimen näppäimet ja sulkeminen:** Godot estää kaikkien näppäinten oletustoiminnon, joten vientiasetusten `html/head_include` päästää F5:n,
+Ctrl+R:n ja Cmd+R:n selaimelle. "Lopeta"-painiketta ei ole selaimessa (`menu.gd`): moottorin sulkeminen jättäisi sivulle elottoman kuvan.
+**Selainversion kokeilu paikallisesti:** Godot 4.7.2 ja `web_nothreads_release.zip` vientipohjiin, `godot --headless --path . --export-release Web
+<kansio>/index.html`, `python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
+alkuvideoon ja pihalle asti, Esc-valikko, F5 ja "Jatka peliä". Työpöydän `--selaintapa` ei korvaa tätä.
 **Valmiit välimuistit selainversiossa:** maastot, tiet ja ajoverkot lasketaan GDScriptillä ja tallennetaan levylle
 (`mesh_bundle.gd`, `user://cache`; hahmoverkot `character.gd`, `user://hahmot`). Selainversion julkaisu (`pages.yml`, vaihe
 "Valmiit välimuistit") ajaa pelin kerran xvfb:llä ja Mesan ohjelmistorenderöinnillä (`--headless` antaisi tyhjät meshit)
