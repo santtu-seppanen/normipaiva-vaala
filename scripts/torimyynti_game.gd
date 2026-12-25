@@ -14,6 +14,7 @@ signal finished(r: Dictionary)
 
 const Ote := preload("res://scripts/ote.gd")
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 
 const LAJIT := ["mustikka", "puolukka", "hilla", "kantarelli", "herkkutatti"]
@@ -185,9 +186,9 @@ static func build_stall(n: Node3D) -> void:
 	var kyltti := Node3D.new()
 	kyltti.position = Vector3(0, TOP, 0.3)
 	n.add_child(kyltti)
-	var plate := B.sign_plate(kyltti, "TORIPAIKKA 17\nVAPAA · 15 MK", Color(0.84, 0.7, 0.5), Color(0.12, 0.1, 0.08), 0.3, 44,
-		Color(0.6, 0.45, 0.3))
-	plate.scale = Vector3.ONE * 0.3
+	var plate := B.sign_plate(kyltti, "TORIPAIKKA 17\nVAPAA · 15 MK", Color(0.84, 0.7, 0.5), Color(0.12, 0.1, 0.08), 0.3,
+			44, Color(0.6, 0.45, 0.3), "tussi", {"laji": Kyltit.PUU})
+	Kyltit.skaalaa(plate, 0.3)
 	plate.position.y = float(plate.get_meta("height")) * 0.15 + 0.02
 	plate.rotation.x = -0.25
 	_irrota_teksti(plate, 0.3)
@@ -306,7 +307,7 @@ func _build_goods() -> void:
 		# Hintalappu: pahvi ja tussi, astian edessä nojallaan.
 		var lappu := B.sign_plate(self, "%s\n%s mk/l" % [LAPPU[k], _mk(float(REILU[k]))], Color(0.86, 0.73, 0.52), Color(0.1, 0.08, 0.06), 0.3, 40,
 			Color(0.6, 0.45, 0.3))
-		lappu.scale = Vector3.ONE * 0.26
+		Kyltit.skaalaa(lappu, 0.26)
 		lappu.position = Vector3(x, TOP + float(lappu.get_meta("height")) * 0.13 + 0.01, 0.3)
 		lappu.rotation.x = -0.3
 		_irrota_teksti(lappu, 0.26)

@@ -25954,6 +25954,8 @@ func _maybe_screenshot() -> void:
 			for i in 3:
 				await get_tree().process_frame
 			print("KISA lähtö: %s" % rc._note)
+			if not rc.oma_nakyy() or rc._info.text.contains("johdat"):
+				print("TESTI VIKA lähdössä oma mopo ei näy tai johtaja kerrotaan ennen lähtöä ('%s')" % rc._info.text)
 			var shot := 0
 			var t0 := Time.get_ticks_msec()
 			while is_instance_valid(rc) and rc._phase == "race" and Time.get_ticks_msec() - t0 < 300000:  # yläraja: hitaalla (ohjelmisto)renderöinnillä kisa kestää minuutteja
@@ -25969,11 +25971,45 @@ func _maybe_screenshot() -> void:
 					shot += 1
 			Input.action_release("forward")
 			await snap.call("_maali.png")
+			if not rc.oma_nakyy():
+				print("TESTI VIKA maalissa oma mopo ei näy")
 			print("KISA tulos: oma %.2f, vastustaja %.2f, '%s'" % [rc._me.time, rc._opp.time, rc._big.text])
 			t0 = Time.get_ticks_msec()
 			while state == "mopokisa" and Time.get_ticks_msec() - t0 < 60000:
 				await get_tree().process_frame
 			print("KISA jälkeen: tila %s, rahaa %.2f, viesti '%s', voitot %d" % [state, money, _msg.text, _race_wins])
+			# V-696: pelaaja nukkuu lähdössä ja jää kauas: oma mopo pysyy ruudulla lähdöstä maaliin, myös kun vastustaja on jo perillä.
+			_start_race(0.0, true)
+			rc = _race
+			var piilossa := 0
+			var ruutuja := 0
+			var suurin := 0.0
+			var otot := {"valot": false, "jaljessa": false, "maalissa": false}
+			t0 = Time.get_ticks_msec()
+			while is_instance_valid(rc) and rc._phase != "done" and Time.get_ticks_msec() - t0 < 120000:
+				await get_tree().process_frame
+				if rc._me.go:
+					Input.action_press("forward")
+					if rc._rpm(rc._me) > 0.86 and rc._me.gear < 1 and rc._me.shift <= 0.0:  # jää kakkoselle
+						rc._shift(rc._me, true)
+				ruutuja += 1
+				if not rc.oma_nakyy():
+					piilossa += 1
+				suurin = maxf(suurin, rc._opp.s - rc._me.s)
+				if not otot.valot and rc._t > 1.0:
+					otot.valot = true
+					await snap.call("_myoha_valot.png")
+				elif not otot.jaljessa and rc._opp.s - rc._me.s > 20.0:
+					otot.jaljessa = true
+					await snap.call("_myoha_jaljessa.png")
+				elif not otot.maalissa and rc._opp.time >= 0.0:
+					otot.maalissa = true
+					await snap.call("_myoha_vastustaja_maalissa.png")
+			Input.action_release("forward")
+			print("KISA myöhässä: %d ruutua, oma mopo piilossa %d, suurin ero %.0f m, '%s'" % [ruutuja, piilossa, suurin, rc._big.text])
+			if piilossa > 0 or suurin < 20.0:
+				print("TESTI VIKA oma mopo katoaa ruudulta tai ero jäi pieneksi")
+			await snap.call("_myoha_loppu.png")
 			var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 			f.store_buffer(saved)
 			f.close()

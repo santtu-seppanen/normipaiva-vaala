@@ -9,6 +9,7 @@ extends Node3D
 ## ovi -> ulos. Taulut ovat keksittyjä (ei oikeita teoksia).
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -254,10 +255,13 @@ func _process(delta: float) -> void:
 # --- Rakennus ---------------------------------------------------------------------------------------------------
 
 func _kyltti(p: Node3D, teksti: String, pos: Vector3, etu: Vector3, bg: Color, fg: Color, h := 0.2, koko := 30, mitta := 1.0, reuna := Color.WHITE) -> Node3D:
-	var k := B.sign_plate(p, teksti, bg, fg, h, koko, reuna)
-	k.scale = Vector3.ONE * mitta
+	# Vaalea pohja on pahvi- tai paperilappu, värillinen maalattu opaste.
+	var lappu := bg.get_luminance() > 0.6 and koko < 30
+	var k := B.sign_plate(p, teksti, bg, fg, h, koko, reuna, "virallinen" if lappu else "funkis",
+		{"laji": Kyltit.PAPERI if lappu else Kyltit.PELTI, "ruuvit": 0.0, "kuluma": 0.2})
+	Kyltit.skaalaa(k, mitta)
 	k.rotation.y = atan2(etu.x, etu.z)
-	k.position = pos + etu * 0.017 * mitta
+	k.position = pos + etu * Kyltit.seinasta(k)
 	return k
 
 
@@ -353,7 +357,8 @@ func _build_gallery() -> void:
 		bub.material_override = B.unshaded(Color(1, 1, 0.95))
 		levels.append(bn)
 		paintings.append(piv)
-		_label(Vector3(h.x + PAINT_SIZE.x / 2.0 + 0.36, 1.32, -SISA.y), ETEEN, i)
+		var lappu := _label(Vector3(h.x, 1.32, -SISA.y), ETEEN, i)  # vasen reuna vinon kehyksen ulkopuolelle, pitkäkin nimi
+		lappu.position.x += PAINT_SIZE.x / 2.0 + 0.2 + float(lappu.get_meta("width")) * lappu.scale.x / 2.0
 	# Sivuseinän (-X) taulut ikkunoiden välissä ja +X-seinällä putkan edessä.
 	for k in 2:
 		var w: Array = WORKS[3 + k]
@@ -363,7 +368,7 @@ func _build_gallery() -> void:
 		n.rotation.y = PI / 2.0
 		add_child(n)
 		_painting(n, Vector3(0, 0.6, 0.03), Vector2(0.9, 0.7), int(w[1]), float(w[2]))
-		_label(Vector3(-SISA.x, 0.78, z - 0.3), VAS, 3 + k)
+		_label(Vector3(-SISA.x, 0.73, z - 0.3), VAS, 3 + k)
 	for k in 2:
 		var w: Array = WORKS[5 + k]
 		var n := Node3D.new()
@@ -391,8 +396,8 @@ func _build_gallery() -> void:
 
 
 ## Nimilaatta: teoksen nimi ja tekniikka.
-func _label(p: Vector3, etu: Vector3, i: int) -> void:
-	_kyltti(self, "%s\n%s" % [WORKS[i][0], ["Öljy kankaalle, 1988", "Akryyli, 1991", "Öljy kankaalle, 1974", "Öljy levylle, 1983", "Öljy kankaalle, 1979", "Akryyli, 1992", "Öljy kankaalle, 1966"][i]], p, etu,
+func _label(p: Vector3, etu: Vector3, i: int) -> Node3D:
+	return _kyltti(self, "%s\n%s" % [WORKS[i][0], ["Öljy kankaalle, 1988", "Akryyli, 1991", "Öljy kankaalle, 1974", "Öljy levylle, 1983", "Öljy kankaalle, 1979", "Akryyli, 1992", "Öljy kankaalle, 1966"][i]], p, etu,
 		Color(0.97, 0.97, 0.95), Color(0.15, 0.15, 0.15), 0.12, 22, 0.3, Color(0.8, 0.8, 0.78))
 
 
@@ -700,7 +705,7 @@ func _build_cell() -> void:
 			e.laatikko(Vector3(0.002, 0.075, 0.006) if k < 4 else Vector3(0.002, 0.13, 0.006), Vector3(SISA.x - 0.0125, 1.12 - r * 0.012, BENCH.z + 0.35 + r * 0.14 + (k if k < 4 else 1.5) * 0.02), naarmu, Vector3((k * 3 % 5) - 2 if k < 4 else 62, 0, 0))
 	e.valmis(self, "Raapustukset")
 	for q: Array in [["PENA 1957", Vector3(SISA.x - 0.0135, 1.22, BENCH.z - 0.45), OIK, 5], ["MÄ EN OLLU SE", Vector3(5.9, 1.12, CELL_Z.x + 0.0765), ETEEN, 5], ["juhannus -72", Vector3(SISA.x - 0.0135, 0.86, BENCH.z + 0.1), OIK, 4]]:
-		var l := S.teksti(self, q[0], q[1], q[3], naarmu)
+		var l := S.teksti(self, q[0], q[1], q[3] + 2, naarmu, "kasin")
 		l.rotation = Vector3(0, atan2(q[2].x, q[2].z), 0.05)
 	# Ikkuna kaltereineen
 	_ikkunat.append(S.aseta(self, S.ikkuna(0.6, 0.3, 1, 1, Color(0.7, 0.68, 0.6), {"lauta": false}), Vector3(SISA.x, 2.75, BENCH.z), OIK))
