@@ -82,7 +82,7 @@ const CHAPTERS := [
 			"optional": true, "ei_esta": true},
 		{"id": "m_kylvo", "text": "Kevättyöt: kylvä ohra konevajan siemenillä.", "tilat": "kylvo", "done": "first:maatila_kaisua_kylvo", "hint": "auto",
 			"optional": true, "ei_esta": true},
-		{"id": "m_lennokki", "text": "Utajärven rakkarit lennättää lennokkejaan Kaisuan yllä: ammu vähintään toinen alas isännän tykillä (Kotipellon laita, 9–21), muuten ne lentävät Vaalaan kiusaamaan.",
+		{"id": "m_lennokki", "text": "Utajärven rakkarit lennättää lennokkejaan Kaisuan yllä: ammu vähintään toinen alas isännän tykillä (Kotipellon laita, 9–21), muuten ne vievät lehtisensä Vaalaan.",
 			"done": "first:maatila_kaisua_lennokki", "hint": "flag:kaisua_lennokit", "optional": true, "ei_esta": true},
 		{"id": "m_ketju", "text": "Tee toinenkin ketju loppuun: vilja (puinti ja kuivuri) tai kevättyöt (kyntö, kivet, äestys ja kylvö).",
 			"done": KETJU_TOINEN, "hint": "auto"},

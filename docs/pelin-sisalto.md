@@ -447,21 +447,26 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   mutta menettelyn yksityiskohtia ei ole tarkistettu lähteestä.
 - **Utajärven rakkareiden lennokit** (`kaisua_lennokit.gd`, `lennokki_game.gd`, `lennokkitykki_malli.gd`, `lennokki_malli.gd`,
   `rajahdys.gd`): päivisin (klo 9–21, poudalla) kaksi kerhon kauko-ohjattavaa lennokkia lentää suoraa linjaa pihan yli
-  70–85 m:n korkeudella. Kun isäntä on esitellyt työt, häneltä voi kysyä "Mikä tuolla taivaalla pörrää?". Hän on kaivanut ladon
+  130–150 m:n korkeudella suihkumoottori suhisten. Kun isäntä on esitellyt työt, häneltä voi kysyä "Mikä tuolla taivaalla suhisee?". Hän on kaivanut ladon
   alta isävainaan kaksiputkisen **tykin** ja rakentanut sille alustan romuista (kuorma-auton vanne, traktorin istuin, maitotonkka,
   lypsykoneen kompressori, mopon tanko ja polkupyörän vanne tähtäimenä). Tykki ilmestyy Kotipellon lounaislaitaan, ja torjunta
-  alkaa siitä (E) tai isännän valinnasta kerran päivässä. Koneita tulee aina **kaksi** (54–78 m, linjat vaihtuvat päivittäin), ja
-  **vähintään toinen pitää saada alas**. Ammuksia on 14 (125 m/s, lataus 0,75 s), ja niissä on lähisytytin: ammus räjähtää
+  alkaa siitä (E) tai isännän valinnasta kerran päivässä. Koneita tulee aina **kaksi** (100–130 m, linjat vaihtuvat päivittäin), ja
+  **vähintään toinen pitää saada alas**. Ammuksia on 14 (150 m/s, lataus 0,75 s), ja niissä on lähisytytin: ammus räjähtää
   lähimmässä kohdassa lennokkia. Alle 6 m tuhoaa koneen, alle 12 m vaurioittaa (savuvana, toinen vaurio pudottaa). Ohi menneestä
   isäntä huutaa neuvon, ja nuolet reunassa näyttävät kuvan ulkopuolella lentävät. Osumasta siipi irtoaa, moottori palaa, kone
   kiertyy syöksyyn ja räjähtää Kotipeltoon (kraatteri, palava hylky, vierivä moottori); viimeistä konetta kamera seuraa maahan.
   Kaksi rakkaria seisoo tien takana ohjaimineen ja valittaa. Palkkio 14 mk koneelta ja 12 mk lisää molemmista (rehellinen),
   kello +20 min. Yksikin pudotus kuittaa päiväkirjan vapaaehtoisen rivin (luku 2, `m_lennokki`). Ensimmäisen torjunnan jälkeen yksi
   lennokki riippuu konevajan päädyssä, ja seuraavana päivänä isäntä kertoo rakkareiden laskusta.
-  **Läpi päässeet lentävät Vaalan keskustaan** (`lennokit_vaalassa.gd`): saman päivän klo 21 asti ne lentävät K-Marketin ja torin
-  yli 31 m:n korkeudella ja pudottavat jokaisella ylilennolla jauhopussin, pelaajan lähelle, kun hän on keskustassa (osuma lisää
-  stressiä). Mummot huutelevat, ja jos molemmat pääsivät läpi, isäntä moittii seuraavana päivänä.
-  **Keksittyä:** kerho, tykki ja tapahtumat; lennokin muoto on käyttäjän kuvasta.
+  **Läpi päässeet tipahtavat Vaalaan** (`lennokit_vaalassa.gd`): kun pelaaja tulee samana päivänä (klo 21 asti) keskustaan, kone
+  lentää K-Marketin yli, moottori sammuu, ja kone luisuu parkkipaikan ajokaistalle. Keula ponnahtaa auki ja siitä lennähtää 80
+  lehtistä, jotka jäävät pihaan päivän loppuun; lehtisen voi lukea (E).
+  Penkin mummot lukevat lehtisen, suuttuvat ("Niska takasin?! Ei ikinä!"), rypistävät sen ja heittävät pois (`mummot.gd lue_lappu`). Jos molemmat pääsivät läpi, isäntä moittii seuraavana päivänä.
+  **Lehtinen** (`lehtinen.gd`): "Vaalalaiset! Vuonna 1954 veitte meiltä Niskan kylän ... Niska takasin!" Asia on oikea: Niskan kylä
+  liitettiin Utajärvestä Säräisniemeen (nyk. Vaala) vuoden 1954 alusta Utajärven vastustuksesta huolimatta. Utajärvi menetti 2 754
+  asukasta (33 %) ja voimaloiden verotuloja (Jussi Kärnä, *Kainuun kuopus, Oulun ottopoika*, Oulun yliopisto 2023, s. 9–10,
+  https://oulurepo.oulu.fi/handle/10024/42204; Jylhämä ja Nuojua: kirjastovirma.fi "Oulujoen voimalaitosrakentaminen").
+  **Keksittyä:** kerho, tykki, lehtinen vaatimuksineen ja tapahtumat; lennokin muoto on käyttäjän kuvasta.
 - **Keisarin kyyti Keisarintiellä** (#111 idea 1, `keisarin_kyyti_game.gd`, `vaala.gd _build_keisarintie`, `main.gd
   _start_keisarin_kyyti`): Neittäväntien ja Keisarintien risteyksessä (heti rajan B länsipuolella, noin 0,5 km mökiltä)
   vanhan kärrytien urat lähtevät länteen, ja niiden varressa on muistotaulu ("Kerrotaan, että keisari Aleksanteri I
@@ -783,11 +788,13 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   (keltainen pystylauta, haalistunut punainen aumakatto, kolme kolmiokattolyhtyä kummallakin lappeella, tiilipiiput,
   laiturikatos vain keskiosan kohdalla). Veturitalli: loiva peltikatto valkoisella otsapellillä, tiilipilasterit,
   isot ruutuikkunat. Testi `--scene=vaalan_talot`.
-- **Puretut 90-luvun talot (`vaala.gd PURETUT`, V-105):** maastokartan 1996 talot, joiden paikalla laserissa 2011 ei ole
-  taloa: Vaalantie 6:n vanha matala liiketalo (n. 20 × 16 m; uudempi Vaalan Rengas ja Tarvike pudotettu) ja pieni
-  omakotitalo Käpytien mutkassa. Tyyppi ja korkeus ovat arvioita (ei kuvia). Matkakeskuksen itäpuolen punainen
-  viivoitus 1996 kartalla on toria ja pysäköintialuetta (2012 kartalla sama alue), ei rakennus.
-  Kuvat `--scene=vaalan_talot` (`_vaalantie6`, `_kapytie`, `_ylhaalta`-versiot).
+- **Talojen aikakausi (`vaala.gd` MYOHEMMAT_IDS ja PURETUT, V-99, V-105):** talot ovat sekoitus 90-lukua ja 2000-luvun alkua.
+  Ikä on rakennusrekisteristä: noin vuodesta 2008 alkaen valmistuneet jäävät pois. Sittemmin purettuja on palautettu:
+  Vaalantie 6:n matala liiketalo, Käpytien pieni omakotitalo, vuoden 1947 talo Uiton lahden lähellä, koulukeskuksen toinen
+  talo (kaksikerroksinen siipi ja matala siipi), ammattikoulun pihan L-varasto ja vaja, rantavaja ja iso vanha talo torin
+  eteläpuolella. Paikat, mitat ja katot ovat kartoista, ortokuvasta 2010 ja laserista 2011, julkisivut arvioita (ei kuvia).
+  Matkakeskus on vuodelta 1994. Lähteet talo kerrallaan: `tools/kartta/LUEMINUT.md` "Rakennusrekisteri".
+  Kuvat `--scene=vaalan_talot` (`_vaalantie6`, `_kapytie`, `_ylhaalta`-versiot) ja `vaala_aikakausi.tscn`.
 - **Kunnantalo, kirkko ja koulu:** kunnantalo on Vaalantien ja Ratatien välissä Siitarin kaakkoispuolella, ja kirkko
   Järvikyläntien varrella (valkoinen seurakuntakeskus, kirkkosali ja kellotapuli). Vaalantie alittaa radan keskustan
   länsipuolella (alikulku).
@@ -2245,7 +2252,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   punainen kioski, tanssipaikan portaat, rivitalot ja vahtimestari puhekuplineen (kyltit fontti 60-72). Kolme tarinaa: vahtimestari (voimalaitos), kioski ja portaat; kaikki "sanotaan"-muodossa,
   hiljainen sävy, ei minipeliä. Kun kaikki kolme on kuultu: mielihyvä +4 ja maine +1 kerran (`pyhakoski_legenda.gd`). Näkyy päiväkirjassa ensimmäisen tarinan jälkeen. Testi `--scene=pyhakoski`.
 - **Retki: Kajaanin linna ja Messenius (#250 P17-P18, tarkistettava):** taksilla Kajaaniin (valinta "Kajaanin linnan raunioille", 30 mk, 60 min, `retki_kajaani.gd`). Joen saaren harmaakiviset rauniot, tervavene laiturissa ja Messeniuksen muistotaulu
-  (kyltit fontti 60-72), tervamies puhekuplineen. Kolme asiaa: rauniot, tervavene (kohtaus: vene lipuu joen poikki ja tervamies kertoo) ja Messeniuksen vankeus (1616-1636, sanotaan); kaikki "sanotaan"-muodossa, ei minipeliä.
+  (kyltit fontti 60-72), tervamies puhekuplineen. Kolme asiaa: rauniot, tervavene (kohtaus: vene lipuu joen poikki ja tervamies kertoo) ja Messeniuksen vankeus (1616–1635); kaikki "sanotaan"-muodossa, ei minipeliä.
   Kun kaikki kolme on koettu: mielihyvä +5 ja maine +1 kerran (`messenius_legenda.gd`). Näkyy päiväkirjassa ensimmäisen jälkeen. Testi `--scene=kajaani`.
 - **Retki: Kalajoen Hiekkasärkät, rantajalkapallo (#250 P19, tarkistettava):** taksilla Kalajoelle (valinta "Kalajoen Hiekkasärkille", 42 mk, 80 min, `retki_kalajoki.gd`). Ranta, meri, dyynit, kenttä maaleineen, Hiekkasärkät-kyltti ja turnauksen järjestäjä puhekuplineen (kyltit fontti 60-72).
   Kentällä E käynnistää minipelin `rantapallo_game.gd`: sivukuvan rantajalkapallo (A/D liike, W hyppy, Väli potku), kone vastustajana, ensin kolmeen maaliin; pallo pomppii hiekasta ja rimasta, maalit verkolla.

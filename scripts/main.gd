@@ -1810,7 +1810,7 @@ func _karhut_acted(kind: String) -> void:
 				_save_game()
 			retki_int.say(retki_int.next_line(), 5.0)
 		"kyltti":
-			_show_message("Karhukätkö, Kuhmo. Karhut tulevat niitylle hämärässä, sanotaan (tarkistettava). Pysy hiljaa ja pidä kamera vakaana.", 5.0)
+			_show_message("Karhukätkö, Kuhmo. Karhut tulevat niitylle hämärässä, sanotaan. Pysy hiljaa ja pidä kamera vakaana.", 5.0)
 		"ikkuna":
 			_start_karhut()
 
@@ -2017,7 +2017,7 @@ func _messenius_acted(kind: String) -> void:
 				h.tervavene = true
 				tilat.first("messenius_tervavene", 0.2)
 		"messenius":
-			_show_message("Messenius oli vankina Kajaanin linnassa 1616 alkaen ja kuoli siellä 1636, sanotaan. Vankeudessa hän kirjoitti historiaa. Muistotaulu kertoo sen hiljaa.", 6.0)
+			_show_message("Messenius oli vankina Kajaanin linnassa 1616–1635 ja kuoli Oulussa 1636. Vankeudessa hän kirjoitti historiaa. Muistotaulu kertoo sen hiljaa.", 6.0)
 			if not h.messenius:
 				h.messenius = true
 				tilat.first("messenius_tarina", 0.2)
@@ -2047,7 +2047,7 @@ func _hiidenportti_acted(kind: String) -> void:
 				hiidenportti.kyltti = true
 				tilat.first("hiidenportti_kyltti", 0.2)
 				_save_game()
-			_show_message("Hiidenportti, Sotkamo. Rotkolaakson seinät ovat jyrkät, sanotaan (tarkistettava). Kiipeä lavalta lavalle ja lepää lavoilla.", 5.0)
+			_show_message("Hiidenportti, Sotkamo. Rotkolaakson seinät ovat jyrkät. Kiipeä lavalta lavalle ja lepää lavoilla.", 5.0)
 		"kiipea":
 			_start_hiidenportti()
 
@@ -12119,9 +12119,22 @@ func _lennokit_vaalassa_tick() -> void:
 		_lennokit_vaalassa = LennokitVaalassa.new()
 		_lennokit_vaalassa.maara = n
 		_lennokit_vaalassa.viesti.connect(func(t: String) -> void: _queue_message(t, 4.5, 20.0))
-		_lennokit_vaalassa.osuma.connect(func() -> void: tilat.add("stressi", -0.06))
+		_lennokit_vaalassa.valmiina = bool(st.get("tipahti", false))
+		_lennokit_vaalassa.tipahti.connect(func() -> void: kaisua_tila.lennokki["tipahti"] = true)
 		mopo_trip.vaala.add_child(_lennokit_vaalassa)
 	_lennokit_vaalassa.kohde = player
+
+
+## Lehtisen lukeminen Vaalan pihalla (_vaala_logicin lopussa, kun muuta vihjettä ei ole).
+func _lehtinen_logic() -> void:
+	if _lennokit_vaalassa == null or _hint.text != "" or _talk_box.is_open():
+		return
+	var v: String = _lennokit_vaalassa.vihje(player.global_position)
+	if v == "":
+		return
+	_hint.text = v
+	if Input.is_action_just_pressed("interact") and _lennokit_vaalassa.lue(player.global_position):
+		tilat.first("lehtinen", 0.2)
 
 
 var _lennokki_game: Node3D
@@ -12159,7 +12172,7 @@ func _lennokki_peli(k: Node3D) -> void:
 			_show_message("Lennokkeja alhaalla %d / %d. Isäntä maksoi %s mk ja lähti sammuttamaan peltoa." % [res.pudotetut, res.yht, _eur(palkka)], 4.5)
 		elif not res.quit:
 			_advance_clock(20.0)
-			_show_message("Lennokit pääsivät läpi ja lensivät Vaalan keskustaan kiusaamaan. Huomenna uudestaan.", 4.5)
+			_show_message("Lennokit pääsivät läpi ja lensivät kohti Vaalan keskustaa. Huomenna uudestaan.", 4.5)
 		_save_game())
 
 
@@ -14641,6 +14654,7 @@ func _vaala_logic() -> void:
 	_poliisi_logic()
 	_lava_yard_logic()
 	_rikos_tick(Input.is_action_just_pressed("interact"))
+	_lehtinen_logic()
 
 
 ## Neittävän kartta ennen ensimmäistä Vaalan-matkaa (Vaalan kartta on vielä rakentamatta): ovien vihjeet, mopolta nousu,
