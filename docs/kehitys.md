@@ -922,7 +922,8 @@ paksunee ja laskeutuu pohjatasolle. Ikkunasta on keila (SpotLight, `light_volume
 valon sironta on rajattu, ettei kuva haalistu. Hiilistä lentää kipinöitä, kun asettelussa on `coals`. Hiki: `_hiki(hahmo,
 määrä)` laskee ihon `rough`-arvoa (`mpfb_skin.gdshader`) kohti 0,26 löylyjen myötä. Asettelu voi rajata efektejä:
 `"keila": false` ja `"usva": kerroin` (tynnyrisauna: ahtaassa huoneessa kamera on usvan sisällä). Kamera pitää oman ja
-vieraan pään yläpalkin alla (`paat_rajaus`, myös ovikuvassa tulijan pää). Tynnyrisaunan saapumisessa
+vieraan pään yläpalkin alla (`paat_rajaus`, myös ovikuvassa tulijan pää). Keskustelussa (`_juttu`, `kuva`-kutsu) kamera
+zoomaa puhujan lähikuvaan kaksikkokuvan paikalta (`_sauna_puhekuva`, `SAUNA_LAHI_*`) ja palaa naurussa ja lopuksi kaksikkoon. Tynnyrisaunan saapumisessa
 (`tynnyri_saapuminen`) kamera zoomaa puhetta varten saapumiskuvan paikalta (`_zoomaa_kolmikko`: kapein fov, jolla
 kolmikko ja pisimmän repliikin kupla mahtuvat palkkien väliin), koska lähempää ei löydy paikkaa, jossa laavun männyt
 eivät ole edessä.
