@@ -436,8 +436,9 @@ func _build_porch() -> void:
 	# Hahmon -Z on etu; PI = kasvot pihalle.
 	if mode == "ovi":
 		_person(woman, Vector3(0.05, 0.52, -0.45), PI)
-		# Kolmikko kameran ja oven välisen näkölinjan sivuille, jotta nainen ovella näkyy.
-		var spots := [[friends[0], Vector3(-1.2, 0, 1.65), 0.3], ["Sinä", Vector3(-0.35, 0, 2.0), 0.1], [friends[1], Vector3(1.5, 0, 1.7), -0.45]]
+		# Kolmikko kahden näkölinjan sivuille: kamerasta oveen (nainen, x 0,9 kun z 2,0) ja kamerasta lahjapöydälle
+		# (x -0,5 kun z 2,0), jotta myös lahjojen laskeminen pöydälle näkyy (V-726).
+		var spots := [[friends[0], Vector3(-1.55, 0, 1.6), 0.0], ["Sinä", Vector3(0.2, 0, 2.0), 0.1], [friends[1], Vector3(1.5, 0, 1.7), -0.45]]
 		for sp: Array in spots:
 			_person(sp[0], sp[1], sp[2])
 		for g: Array in gifts:
