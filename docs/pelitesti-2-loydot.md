@@ -1,7 +1,7 @@
 # Pelitesti 2: raakalöydökset (N1–N173)
 
 Pelattu mainista 8866f2ab ja lopuksi 2389003f oikeilla näppäimillä, sivuhommat rinnakkaisissa peleissä. Löydökset on
-viety vikalistaan (`avoimet-viat.md`, V-686–V-698 ja V-710 alkaen): siellä suluissa oleva N-numero viittaa tämän
+viety vikalistaan (`avoimet-viat.md`, V-686–V-698 ja V-740–V-764): siellä suluissa oleva N-numero viittaa tämän
 tiedoston kohtaan. Kuvaviitteet (esim. e/0088) ovat testikoneen väliaikaiskansiossa, eivät gitissä.
 
 Pelaamatta jätettiin tarkoituksella: Rasvanappi, Titty Twister ja amatöörilava, helikopterikisa, kuristuspeli, Pentin
