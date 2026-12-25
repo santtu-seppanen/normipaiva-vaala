@@ -135,6 +135,9 @@ func _dist_check() -> void:
 		var b := _brute(p)
 		if absf(a - b) > 0.01:
 			bad += 1
+		for m2: float in [5.0, 60.0, 150.0]:  # rajattu haku antaa saman vastauksen kuin täysi
+			if vl.route_lahella(p, m2) != (a < m2):
+				bad += 1
 	print("ROUTE_DIST vs raaka: eroja %d / 40" % bad)
 	if bad > 0:
 		_vika("route_dist poikkeaa raa'asta silmukasta %d/40" % bad)
