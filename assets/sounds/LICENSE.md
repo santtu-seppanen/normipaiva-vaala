@@ -62,3 +62,4 @@ public domain, paitsi bike_ride, bike_clunk ja bike_root (CC BY-SA 4.0).
 - susi_ulvonta_0–2.ogg: "Wolf howls" – U.S. Fish and Wildlife Service, Wikimedia Commons,
   https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg (public domain). Leikattu kolmeksi ulvonnaksi ja lisätty metsän kaiku
   (`tools/aanet/rakenna_susi.py`).
+- rajahdys_0–2.wav ja rajahdys_ilma_0–2.wav (lennokintorjunta): laskettu tätä peliä varten (`tools/aanet/rakenna_rajahdys.py`), CC0.

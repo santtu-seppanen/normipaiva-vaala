@@ -113,6 +113,9 @@ ot(T5, "saunapommi", 226, 1.0, 540, nopeus=0.32, pam=[0], nimi=1)
 ot(T6, "hylky", -1, 1.0, 540, haivy=6)
 ot(T7, "", tekijat=1)
 
+TEKIJAT = ["Musiikki pelistä:", "\"90s Racer Techno\" – Bogart VGM, OpenGameArt, CC BY 4.0 (lyhennetty ja miksattu)", "\"Normipäivä 90s\"",
+           "Kuvattu pelin moottorilla. Räjähdykset on lavastettu traileria varten."]
+
 # Tekstitys kuvan alla: (alku, loppu, teksti)
 SUB = [(4.0, 8.2, "Mä tein pelin. Siinä vaimo näytti vähän... huonolta. Se löysi sen."),
        (T1 - 4.6, T1 - 0.5, "Tuossa on savusauna. Retuperällä, mutta meidän."),
@@ -255,11 +258,8 @@ def pala(arg):
         if "tekijat" in v:
             d = ImageDraw.Draw(kuva)
             f1, f2, f3 = ImageFont.truetype(IMPACT, 84), ImageFont.truetype(TEKSTI, 34), ImageFont.truetype(TEKSTI, 28)
-            rv = [("NORMIPÄIVÄ", f1, (255, 205, 55), 330), ("Julkaistaan 2027", f2, (240, 240, 240), 452),
-                  ("Musiikki pelistä:", f3, (165, 165, 165), 600),
-                  ("\"90s Racer Techno\" – Bogart VGM, OpenGameArt, CC BY 4.0 (lyhennetty ja miksattu)", f3, (165, 165, 165), 640),
-                  ("\"Normipäivä 90s\"", f3, (165, 165, 165), 678),
-                  ("Kuvattu pelin moottorilla. Räjähdykset on lavastettu traileria varten.", f3, (165, 165, 165), 736)]
+            rv = [("NORMIPÄIVÄ", f1, (255, 205, 55), 330), ("Julkaistaan 2027", f2, (240, 240, 240), 452)]
+            rv += [(t, f3, (165, 165, 165), 600 + n * 39) for n, t in enumerate(TEKIJAT)]
             for s, f, va, y in rv:
                 d.text(((W - f.getlength(s)) / 2, y), s, font=f, fill=va)
             al = min(1.0, q / 8, (n - 1 - q) / 14)
