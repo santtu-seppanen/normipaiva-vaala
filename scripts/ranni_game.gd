@@ -53,6 +53,10 @@ var _fall_t := -1.0
 var _ladder: Node3D
 var _brush: Node3D
 var _ote_harja := {}
+var _ote_koura := {}
+var _koura_t := -1.0  # vasemman käden kourausu (s)
+var _koura_at := Vector3.ZERO
+const KOURA_OTE := [1.571, Vector3(0.9, -0.4, 0.2)]  # [kierto, kyynärpään suunta] (oma_kadet.gd hae)
 var _brush_t := -1.0
 var _idle_t := 0.0
 var _wobble_said := 0.0
@@ -147,8 +151,18 @@ func _build_brush() -> void:
 		for j in 3:
 			B.mesh(_brush, B.cyl(0.0075, 0.006, 0.035, 6), Vector3((j - 1) * 0.015, 0.305 + i * 0.028, -0.027), Color(0.85, 0.75, 0.45).darkened(0.06 * ((i + j) % 3)), Vector3(90, 0, 0))
 	_omat = OmaKadet.new(self)
+	_ote_koura = _omat.ote("_l", 0.03, Vector3.ZERO, KOURA_OTE[0], KOURA_OTE[1])
 	_ote_harja = _omat.ote("_r", 0.0145, Vector3(0, 0.07, 0), OTE[0], OTE[1])
 	_pose_brush(0.0)
+
+
+## Kourivan nyrkin paikka (akseli pelaajan oikealle): s = 0 sivulla, 1 lehtitukossa, enintään käsivarren päässä.
+func koura(s: float, kohde: Vector3) -> Transform3D:
+	var k := _omat.katse()
+	var lepo := eye + k * Vector3(-0.3, -0.5, -0.2)
+	var d := kohde - eye
+	var perilla := eye + d.normalized() * minf(d.length(), 0.8) + Vector3(0, 0.03, 0)
+	return Transform3D(k * Basis(Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)), lepo.lerp(perilla, s))
 
 
 func _pose_brush(s: float) -> void:
@@ -254,6 +268,9 @@ func _action() -> void:
 	t.hp -= 1
 	var node := _targets[_index(pk)]
 	if t.kind == "lehti":
+		_brush_t = -1.0  # lehdet kouraistaan vasemmalla kädellä, harja pysyy oikeassa
+		_koura_t = 0.0
+		_koura_at = t.pos
 		Sfx.play("cloth", -4.0, 0.9)
 		for v in [LEHDET[0], LEHDET[2]]:
 			Roiskeet.palat3d(self, t.pos, v, 12, 2.0, Vector3(0.045, 0.002, 0.03), Vector3(0, 1, -0.7))
@@ -325,7 +342,13 @@ func _gust_comment_ok() -> bool:
 
 func _tick(delta: float) -> void:
 	_wobble_said -= delta
-	_omat.paivita(0.1, {"_r": [_ote_harja, _cam.transform * _brush.transform]})
+	var kadet := {"_r": [_ote_harja, _cam.transform * _brush.transform]}
+	if _koura_t >= 0.0:
+		_koura_t += delta
+		kadet["_l"] = [_ote_koura, koura(sin(clampf(_koura_t / 0.45, 0.0, 1.0) * PI), _koura_at)]
+		if _koura_t > 0.45:
+			_koura_t = -1.0
+	_omat.paivita(0.1, kadet)
 	if _brush_t >= 0.0:
 		_brush_t += delta
 		_pose_brush(sin(clampf(_brush_t / 0.25, 0.0, 1.0) * PI))

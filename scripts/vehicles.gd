@@ -2524,7 +2524,16 @@ static func pentin_auto(parent: Node3D, plate := "PNT-69") -> Dictionary:
 		var wz0 := _hiace_ws(belt) + 0.09
 		var wz1 := _hiace_ws(wt) + 0.09
 		_hiace_skin(huuru, sx, PackedVector2Array([Vector2(wz0, belt), Vector2(-0.76, belt), Vector2(-0.76, wt), Vector2(wz1, wt)]), 0.001, fog)
-	part(huuru, B.boxm(Vector3(1.12, 0.38, 0.004)), Vector3(0, 1.53, HIACE_PERA + 0.022), fog)
+	# Takalasin huurre tiheänä ruudukkona, jotta se taipuu korin takalasin kaaren mukana (auto_muoto.gd) verhojen ulkopuolelle:
+	# suora levy jäi kaaren keskellä verhojen taakse.
+	var taka := PlaneMesh.new()
+	taka.size = Vector2(1.12, 0.38)
+	taka.orientation = PlaneMesh.FACE_Z
+	taka.subdivide_width = 24
+	taka.subdivide_depth = 6
+	part(huuru, taka, Vector3(0, 1.53, HIACE_PERA + 0.034), fog)  # verhojen solmioiden (PERA + 0,03) ulkopuolella
+	for c in huuru.get_children():
+		Muoto.mukaan(c as MeshInstance3D, "hiace")
 	return {"wheels": wheels, "huuru": huuru}
 
 

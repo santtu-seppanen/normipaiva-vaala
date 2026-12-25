@@ -37,7 +37,7 @@ class Isanta extends Node3D:
 
 
 func _ready() -> void:
-	var pelit := ["halko", "saha", "ranni", "ampiaiset"]
+	var pelit := ["halko", "saha", "ranni", "ampiaiset", "tyokalut"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--peli="):
 			pelit = Array(a.trim_prefix("--peli=").split(","))
@@ -196,6 +196,26 @@ func _ampiaiset() -> void:
 	await _kuva("ampiaiset_3_tuhottu")
 
 
+## Tynnyrisaunan korjauksen työkalut (oma_kadet.gd tyokalu) kädessä levossa ja iskussa, lainatussa pelissä.
+func _tyokalut() -> void:
+	isanta.wasp_nest = Node3D.new()
+	isanta.add_child(isanta.wasp_nest)
+	g = AmpiaisGame.new()
+	await _aloita({"santtu": Vector3(-2.6, 0, -1.6)}, AmpiaisGame.LINES)
+	g.set_process(false)
+	g._canm.visible = false
+	g._pitch = -0.2
+	g._update_camera(0.0)
+	for laji: String in ["sorkkarauta", "vasara", "avain", "pensseli"]:
+		g._omat.tyokalu(laji)
+		for k: Array in [[-1.0, "lepo"], [0.13, "isku"]]:
+			g._omat._tk_t = k[0]
+			g._omat.paivita_tyokalu(0.0001)
+			await _frames(3)
+			_kadet(laji + " " + k[1])
+			await _kuva("tk_%s_%s" % [laji, k[1]])
+
+
 # --- Apurit -------------------------------------------------------------------------------------------------------
 
 func _aloita(paikat: Dictionary, repliikit: Dictionary) -> void:
@@ -244,6 +264,11 @@ func _hae(p: String) -> void:
 				g._pose_brush(k)
 				a.append(g._cam.transform * g._brush.transform)
 			haut = [["OTE", "_r", 0.0145, Vector3(0, 0.07, 0), a, 0.1]]
+			var b := []
+			for x: float in [-0.35, 0.0, 0.3]:
+				for s: float in [0.6, 1.0]:
+					b.append(g.koura(s, g.eye + Vector3(x, -0.35, 0.75)))
+			haut.append(["KOURA_OTE", "_l", 0.03, Vector3.ZERO, b, 0.1])
 		"ampiaiset":
 			isanta.wasp_nest = Node3D.new()
 			isanta.add_child(isanta.wasp_nest)

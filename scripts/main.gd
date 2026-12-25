@@ -6338,7 +6338,21 @@ func _juna_kajaaniin(auto := {}) -> void:
 	tilat.first("juna", 0.3)
 	cutscene.train_ride("kajaani", func() -> void:
 		_advance_clock(_juna_matka_min())
-		_enter_kajaani(), ready)
+		_enter_kajaani(), ready, _saapumiskartta.bind("kajaani"))
+
+
+## Kohdekartta näkyviin matkan viimeistä kuvaa varten (matkakohtaus.gd _saapuminen): liitos mustassa ruudussa, pelaaja siirtyy
+## vasta matkan done-kutsussa.
+func _saapumiskartta(kohde: String) -> Node3D:
+	if kohde == "vaala":
+		var vl: Node3D = mopo_trip.vaala
+		mopo_trip._raja_kesken = true  # sync_world ei vaihda karttaa takaisin kuvan aikana; vapautuu perillä
+		mopo_trip.set_world("vaala")
+		return vl
+	kajaani.ensure_built()
+	kajaani.visible = true
+	kajaani.process_mode = Node.PROCESS_MODE_INHERIT
+	return kajaani
 
 
 func _enter_kajaani(auto := {}) -> void:
@@ -6370,6 +6384,7 @@ func _juna_vaalaan(auto := {}) -> void:
 	Sfx.play("door_close", -3.0 if auto.is_empty() else -6.0)
 	_vaala_rakenna_taustalla()
 	var perilla := func() -> void:
+		mopo_trip._raja_kesken = false
 		kajaani.visible = false
 		kajaani.process_mode = Node.PROCESS_MODE_DISABLED
 		_advance_clock(float(auto.min) if auto.has("min") else _juna_matka_min())
@@ -6397,7 +6412,7 @@ func _juna_vaalaan(auto := {}) -> void:
 	if not auto.is_empty():
 		cutscene.oma_auto_ajo("vaala", auto, perilla, _vaala_saa_paattya)
 		return
-	cutscene.train_ride("vaala", perilla, _vaala_saa_paattya)  # liitos mopo_trip.vaala-kyselyssä (vaala_solmu) mustassa ruudussa
+	cutscene.train_ride("vaala", perilla, _vaala_saa_paattya, _saapumiskartta.bind("vaala"))  # liitos mopo_trip.vaala-kyselyssä (vaala_solmu) mustassa ruudussa
 
 
 func _on_kajaani_acted(kind: String) -> void:
@@ -8216,6 +8231,7 @@ func _bussi_vaalaan() -> void:
 	tilat.first("bussi", 0.3)
 	_vaala_rakenna_taustalla()
 	cutscene.bus_ride("vaala", func() -> void:
+		mopo_trip._raja_kesken = false
 		kajaani.visible = false
 		kajaani.process_mode = Node.PROCESS_MODE_DISABLED
 		_advance_clock(BUSSI_MIN)
@@ -8228,7 +8244,7 @@ func _bussi_vaalaan() -> void:
 		_act_end()  # Vaalan tila jatkuu jalan pysäkiltä; mopo on siellä, mihin se jäi
 		_show_message("Vaalan matkakeskus, kello %s. Bussi jatkaa Ouluun." % _hhmm(clock_min), 4.0)
 		_save_game(),
-		_vaala_saa_paattya)  # liitos mopo_trip.vaala-kyselyssä (vaala_solmu) mustassa ruudussa
+		_vaala_saa_paattya, _saapumiskartta.bind("vaala"))  # liitos mopo_trip.vaala-kyselyssä (vaala_solmu) mustassa ruudussa
 
 
 ## Vaalan matkakeskuksen pysäkiltä bussiin: välianimaatio ja perillä Kajaanin linja-autoaseman laiturilla 1.
@@ -8256,7 +8272,7 @@ func _bussi_kajaaniin() -> void:
 		tilat.first("kajaani", 0.5)
 		_show_message("Kajaanin linja-autoasema, kello %s. Rautatieasema on pohjoisempana, keskusta Kauppakadulla." % _hhmm(clock_min), 5.0)
 		_save_game(),
-		func() -> bool: return kajaani.valmis or kajaani.tausta_valmis)
+		func() -> bool: return kajaani.valmis or kajaani.tausta_valmis, _saapumiskartta.bind("kajaani"))
 
 
 ## Mantan Grillin luukku (Kajaanin linja-autoasema) ja hallin kioski: syödään saman tien.
@@ -13604,7 +13620,9 @@ func _tynnyri_loylyt() -> void:
 	var ground_l := func(p: Vector3) -> Vector3:
 		var l: Vector3 = vl.to_local(p)
 		return vl.to_global(Vector3(l.x, vl.h(l.x, l.z), l.z))
-	var cast := {"santtu_look": Mokki.SANTTU_LOOK, "kalle_look": Korpikeittaja.KALLE, "puut": _laavun_puut}
+	# Otsikko ENSILÖYLYT: saunan oma aloituskuva näyttää heti perään TYNNYRISAUNA (sama otsikko kahdesti peräkkäin).
+	var cast := {"santtu_look": Mokki.SANTTU_LOOK, "kalle_look": Korpikeittaja.KALLE, "puut": _laavun_puut, "otsikko": "ENSILÖYLYT",
+		"ala": "Korjattu tynnyrisauna lämpiää laavulla."}
 	_tynnyri_vaihe = "saapuu"
 	cutscene.tynnyri_saapuminen(frame, ground_l, cast, TynnyriSauna.SAAPUU_REPLIIKIT, func() -> void:
 		_tynnyri_vaihe = "loylyt"
@@ -21636,9 +21654,10 @@ func _sun_elevation(t: float) -> float:
 
 
 ## Aurinko, taivas, ympäristövalo ja usva kellon mukaan; Kaisuan sadepäivänä pilvikatto ja sakeampi usva.
-func _day_rhythm() -> void:
+## pakota: myös välianimaation aikana (ajan kulku pelimaailmassa kuvatussa kohtauksessa, cutscene.gd _kello_valo).
+func _day_rhythm(pakota := false) -> void:
 	var t := clock_min
-	if not cutscene.busy:
+	if not cutscene.busy or pakota:
 		var e := _sun_elevation(t)
 		var day := clampf(e / 20.0, 0.0, 1.0)  # 0 = hämärä, 1 = täysi päivä
 		var low := 1.0 - clampf(absf(e - 4.0) / 14.0, 0.0, 1.0)  # matala aurinko: oranssi
@@ -22375,7 +22394,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka

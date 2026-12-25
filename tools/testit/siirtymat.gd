@@ -36,7 +36,11 @@ func run() -> void:
 	main.quests.tarina.nosta_naytos(3)
 	main.clock_min = 13.0 * 60.0
 	await _siitari()
+	if "--osa=helena" in OS.get_cmdline_user_args():
+		await _helena()
+		return
 	await _seina_ja_kyltti()
+	await _helena()
 	await _juna()
 	await _hatut()
 
@@ -96,6 +100,63 @@ func _seina_ja_kyltti() -> void:
 		await load("res://tools/testit/ruutu.gd").kuva(self, shot_dir.path_join("lavan_kyltti.png"))
 		cam.queue_free()
 		main.walker_out.activate_camera()
+
+
+## Helena lähtee kävellen lavalta, kämpältä ja asemalta, pysyy kuljettavalla maalla ja häviää vasta kaukana.
+func _helena() -> void:
+	var mt: Node3D = main.mopo_trip
+	var v: Node3D = mt.vaala
+	var h = main.rikos_osa("helena")
+	if mt.on_foot == null:
+		main._mopo_dismount()
+	await _frames(5)
+	main.walker_out.controls_enabled = false
+	var kohdat := {"lava": v.lava_park, "siitari": v.siitari_door, "asema": v.station_door}
+	for nimi: String in kohdat:
+		var at: Vector3 = kohdat[nimi]
+		main.walker_out.global_position = mt.to_global(at + Vector3(0, 0.4, 0))
+		main.walker_out.velocity = Vector3.ZERO
+		await _frames(5)
+		if nimi == "asema":
+			h._lahde(mt, v.to_global(v.station_board + Vector3(2, 0, 0)))
+		else:
+			h._lahto_pyynto = true
+		await _frames(3)
+		_ok(is_instance_valid(h._lahto), "%s: Helena lähtee" % nimi)
+		if not is_instance_valid(h._lahto):
+			continue
+		var alku: Vector3 = h._lahto.position
+		var huono := 0
+		var s := 0.0
+		var viime := alku
+		var kuva := false
+		var kadulla := 0
+		var n := 0
+		while is_instance_valid(h._lahto) and s < 100.0:
+			await get_tree().process_frame
+			var dt := get_process_delta_time()
+			s += dt
+			if not is_instance_valid(h._lahto):
+				break
+			viime = h._lahto.position
+			n += 1
+			if not v.maasto_ok(viime.x, viime.z) or v._near_rail(Vector2(viime.x, viime.z), 1.6):
+				huono += 1
+			if v.drivable(viime.x, viime.z):
+				kadulla += 1
+			if s > 4.0 and not kuva and shot_dir != "":
+				kuva = true
+				var cam := Camera3D.new()
+				main.add_child(cam)
+				cam.current = true
+				var p: Vector3 = h._lahto.global_position
+				cam.look_at_from_position(p - h._lahto.global_basis.z * 3.6 + Vector3(0, 1.7, 0) + h._lahto.global_basis.x * 1.2, p + Vector3(0, 0.9, 0), Vector3.UP)
+				await load("res://tools/testit/ruutu.gd").kuva(self, shot_dir.path_join("helena_%s.png" % nimi))
+				cam.queue_free()
+				main.walker_out.activate_camera()
+		var matka := Vector2(viime.x - alku.x, viime.z - alku.z).length()
+		_ok(not is_instance_valid(h._lahto) and matka > 35.0, "%s: Helena käveli %.0f m ja hävisi vasta kaukana (%.0f s, kadulla %d %%)" % [nimi, matka, s, 100 * kadulla / maxi(n, 1)])
+		_ok(huono == 0, "%s: ei rakennuksen läpi, veteen eikä raiteille (%d ruutua)" % [nimi, huono])
 
 
 func _juna() -> void:
