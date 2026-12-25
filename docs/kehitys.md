@@ -842,6 +842,11 @@ Kuvat sekunnin välein. Kohtauksen pöytäotos rajataan laskemalla (`cutscene.gd
 
 `--scene=siirtymat [--osa=helena]` (`tools/testit/siirtymat.gd`, V-645, V-646, V-653): Helena lähtee kävellen (lava, Siitari, asema), Siitariin ja ulos jalan, kun mopo on muualla, junan otsikko ja
 saapumisaika, päähine junassa, bussissa ja Kajaanissa sekä lavan ja Valjuksen kylttien kuvat.
+
+`--headless scene viestit_kello` (`tools/testit/viestit_kello.gd`, n. 1 min): keskeytynyt viesti palaa vain, jos se on vielä tuore
+(`VIESTI_JATKO`), tehdyn tehtävän idea ei tule, kauppa-auto ajaa vain klo 8–20, lavan portsari on töissä klo 18–02
+(`PORTSARI_TYO`), suljetun paikan vihje, radio ja kinolippu, lotto kerran illassa ja hotellin ovesta ulos jalan.
+
 `--scene=paikkaviestit` (`tools/testit/paikkaviestit.gd`): mökin viestit eivät tule Kajaanissa, matka Siitariin on oikein myös
 kaukana tiestä, HUD vaihtuu heti jalan kuljettaessa, juoksija ehtii pysähtyä suden ja karhun varoituksesta, savustimeen saa
 riistaa, vaikka korissa on sieniä, ja MM-finaalin jälkeen lopetus ei ole kesken lähtö (V-753, V-763).

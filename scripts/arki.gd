@@ -185,8 +185,9 @@ func hello() -> String:
 		game._save_game()
 		return ArkiRepliikit.ILTA_HELLO
 	match vaihe():
-		"askareet":
-			return ArkiRepliikit.ILTA_ASKAREET
+		"askareet":  # tehtyä askaretta ei enää pyydetä (V-757)
+			return ArkiRepliikit.MITAS_KAHVI if halot_tehty() else ArkiRepliikit.MITAS_HALOT if kahvi_tehty() \
+				else ArkiRepliikit.ILTA_ASKAREET
 		"nukkumaan":
 			return ArkiRepliikit.ILTA_VALMIS if askareet_tehty() else ArkiRepliikit.ILTA_MYOHA
 	return ArkiRepliikit.ILTA_ASKAREET
