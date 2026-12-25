@@ -5902,6 +5902,7 @@ func _ostaja_options(o: Array) -> void:
 ## lopussa (call_deferred), kun puhelaatikon koko on asettunut. Puhe suljettaessa (_talk_end) kävelijän kamera takaisin.
 const OSTAJA_KAMERA_FOV := 50.0
 var _ostaja_cam: Camera3D
+var _ostaja_paikka := Transform3D()  # pelaajan paikka ennen puhetta: vaa'an vierestä kävelijän kameran edessä olisi vain taulu (V-744)
 
 
 func _ostaja_vaaka() -> Node3D:
@@ -5934,6 +5935,8 @@ func _ostaja_kamera() -> void:
 	if w is Node3D:
 		# Pelaaja vaa'an ulkosivulle (ämpäri vaa'alle) kasvot Toivoon (hahmon etu -Z): pöydän edusta jää kameralle vapaaksi.
 		var wn := w as Node3D
+		if not is_instance_valid(_ostaja_cam):
+			_ostaja_paikka = wn.global_transform
 		var paikka: Vector3 = dial + fwd * 0.35 + fwd.cross(Vector3.UP) * vaaka_puoli * 0.6
 		wn.global_position = Vector3(paikka.x, wn.global_position.y, paikka.z)
 		if "velocity" in wn:
@@ -11056,18 +11059,67 @@ func _talk_open_info(who: String) -> String:
 
 
 const Puhekamera := preload("res://scripts/puhekamera.gd")
+const SisaKavelija := preload("res://scripts/player_walker.gd")
 var _puhekamera: Puhekamera = null  # keskustelun kuvakulma ulkona (V-627)
 
 
 func _puhekamera_avaa() -> void:
 	await get_tree().process_frame
 	_puhekamera_pois(false)
-	if not _talk_box.is_open() or not is_instance_valid(_talk_node) or not _talk_node.is_inside_tree() or cutscene.busy \
-			or not (state == "ulkona" or state == "in_kajaani" or _in_vaala) or CamCtl.fps or _talk_who == "marjaostaja":
+	if not _talk_box.is_open() or cutscene.busy or CamCtl.fps or _talk_who == "marjaostaja":
 		return
+	var w := _active_walker()
+	var ylin: float = _talk_box._panel.get_global_rect().position.y
 	var pk := Puhekamera.new()
-	if pk.avaa(self, _talk_node, _active_walker(), _talk_box._panel.get_global_rect().position.y):
+	if w is SisaKavelija:  # sisätila: kuva viistosti ylhäältä, puhuja lähin hahmo pelaajan edestä (V-744)
+		var kuka := _puhuja_sisalla(w)
+		if kuka != null and w._cam.current and pk.avaa_sisalla(self, kuka, w, ylin):
+			_puhekamera = pk
+		return
+	if not (state == "ulkona" or state == "in_kajaani" or _in_vaala):
+		return
+	var puhujat := _puhujat()
+	if not puhujat.is_empty() and pk.avaa(self, puhujat[0], w, ylin, puhujat.slice(1)):
 		_puhekamera = pk
+
+
+## Keskustelun hahmot kameralle, puhuja ensin. Leiri (laavu_porukka.gd) antaa omansa, ja mopon selästä puhutelluilla
+## poliiseilla ei ole _talk_nodea (keskustelu ei katkea etäisyyteen). Tyhjä = ei hahmoa: kävelijän kamera jää.
+func _puhujat() -> Array[Node3D]:
+	var r: Array[Node3D] = []
+	var n: Node3D = _talk_node if is_instance_valid(_talk_node) else null
+	if n != null and n.has_method("puhujat"):
+		r.assign(n.puhujat())
+	elif n != null:
+		r.append(n)
+	elif _talk_who == "roivainen" and is_instance_valid(_roivainen):
+		r.append(_roivainen)
+	elif _talk_who == "poliisi" and is_instance_valid(_ratsia):
+		r.append(_ratsia._cop_wave)
+	return r.filter(func(h: Node3D) -> bool: return is_instance_valid(h) and h.is_inside_tree())
+
+
+## Sisätilan puhuja: keskustelun hahmo tai lähin hahmo 4 m:n säteellä, pelaajan edessä oleva ensin.
+func _puhuja_sisalla(w: Node3D) -> Node3D:
+	if is_instance_valid(_talk_node) and _talk_node.is_inside_tree():
+		return _talk_node
+	if _talk_who == "visa" and state == "in_taneli":
+		return taneli_int._quizmaster
+	var paras: Node3D = null
+	var d0 := 4.0
+	for n in get_tree().get_nodes_in_group(Ilmeet.RYHMA):
+		var h := n as Node3D
+		if h == null or h == w or w.is_ancestor_of(h) or not h.is_visible_in_tree():
+			continue
+		var v := h.global_position - w.global_position
+		if absf(v.y) > 1.5:
+			continue
+		v.y = 0.0
+		var d := v.length() * (1.0 if v.dot(-w.global_basis.z) > 0.0 else 1.6)
+		if d < d0:
+			d0 = d
+			paras = h
+	return paras
 
 
 func _puhekamera_pois(takaisin := true) -> void:
@@ -11106,8 +11158,12 @@ func _talk_end() -> void:
 		_ostaja_cam.queue_free()
 		_ostaja_cam = null
 		var aw := _active_walker()
+		if aw is Node3D and aw.global_position.distance_to(_ostaja_paikka.origin) < 6.0:
+			aw.global_transform = _ostaja_paikka
 		if aw != null and aw.has_method("activate_camera"):
 			aw.activate_camera()
+	if _talk_who == "poliisi" and is_instance_valid(_ratsia):
+		_ratsia.hiljaa = false
 	if _talk_who in ["apteekki_taka", "pomo"]:
 		_taka_hatch(false)
 		Sfx.play("door_close", -4.0)
@@ -18096,6 +18152,7 @@ func _ratsia_stop() -> void:
 	mp.speed = 0.0
 	mp.velocity = Vector3.ZERO
 	tilat.first("ratsia", 0.3)
+	_ratsia.hiljaa = true
 	_talk_open("poliisi", null)
 
 
