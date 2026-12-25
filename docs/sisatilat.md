@@ -27,6 +27,8 @@ oikea muoto, seinissä ikkunat, ovet ja listat, eikä mikään ole pelkkä yksiv
 | `shaders/kirkkopuu.gdshader`, `kirkkolaatta.gdshader`, `kirkkomatto.gdshader` | Suodatetut pinnat isoon saliin: lankku ja maalattu hirsi, vahattu laatta laskettuine salin heijastuksineen, neulehuopa ja kalanruotomatto |
 | `tools/kuvakirkko_maalaukset.py` | Piirtää kuvakirkon maalaukset (taivas, arkki, puutarha), neljä soikiota ja friisin: siveltimenvedot, valo, lakka, halkeamat ja lautasaumat. Piilokuvat ovat osa kuvaa `kuvakirkko_game.gd` `ITEMS`-paikoissa: aja uudelleen, jos `FRAMES` tai `ITEMS` muuttuu |
 | `scripts/teatterilava.gd` (`Lava`) | Näyttämön osat: laskostettu verho ja esirippu (`verho`, `esirippu`), hirsitupa- ja metsäkulissit kehikkoineen (`tupa`, `metsa`, `kuu`), tuvan irtolavasteet (uuni, pirtinpöytä, keinutuoli, rukki), köysirivi vyyhteineen, inspisientin pöytä, rekvisiittapöytä ja -esineet, ukkospelti, pukurekki, valonheitin ja katsomo. Varjostimet `shaders/nayttamo_lattia`, `nayttamo_verho`, `tupakulissi`, `metsafondi`, `kuukulissi`, `koysi` ja `ukkospelti` |
+| `scripts/sotilasteltta.gd` (`Teltta`) | Kahdeksankulmaisen puolijoukkueteltan sisus (Ø 5 m, räystäs 1,05 m, huippu 2,85 m, samat mitat ja sävy kuin `retki_varuskunta.gd _build_teltta`): kangas laskoksineen, saumoineen, vahvikkeineen ja liepeineen (`shaders/telttakangas.gdshader`), nauhoin suljettu oviaukko, keskisalko ja seinätolpat, maapohja (`shaders/telttamaa.gdshader`) ja havut, kuivausnarut vaatteineen, rynkyt, reput, kypärät, maiharit, pakit ja kenttäpullot; `kamina`, `kaminapinta`, `hormi`, `luukun_kansi`, `venttiili`, `hiillos` (väri ja hehku pelin ohjauksessa), `makuupaikka` (alusta ja makuupussi mitatun vartalon mukaan), `lyhty`, `halko`, `halkopino`, `ammuslaatikko`, `sytyke` |
+| `scripts/tiskipoyta.gd` (`Tiskipoyta`) | Mökin tiskipöytä lähikuvaan: rosterinen allas pyöristetyin kulmin, ylivuoto, tulppa ja helmiketju, uritettu valutustaso, puutaso ja alakaapit, yksiotehana, vesi ja vaahto (`shaders/tiskivesi.gdshader`), laatoitus ja paneeli (`shaders/tiskiseina.gdshader`), ikkuna järvimaisemalla (`shaders/tiskimaisema.gdshader`), kappa, pelargonia, yläkaappi, kuivauskaappi ritilöineen, tiskiainepullo (keksitty SÄIHKY), sieni, pyyhe, patalappu ja harjapurkki; `astia` (ontto lautanen, muki, kattila, lasi), `tahra`, `harja` ja `heijastus` (huoneen heijastus metalleihin) |
 
 Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etupuoli. Seinäesineen takapinta on z = 0.
 `S.aseta(huone, kaluste, paikka, etu)` kääntää etupuolen suuntaan `etu`.
@@ -98,6 +100,8 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Vaalan kirkon sali, kevätjuhla ja Suvivirsi (`suvivirsi_game.gd` `_build_stage`, `_pew`; huoneen osat `kirkkosali.gd`) | valmis |
 | Paltaniemen kuvakirkko, retkikohde (`retki_paltaniemi.gd` `_build`, `_painting`, `_pew`; huoneen osat `kirkkosali.gd`, maalaukset `assets/paltaniemi/`) | valmis |
 | Kaupunginteatterin näyttämö, katsomo ja sivunäyttämöt (`teatteri_game.gd`, osat `teatterilava.gd`) | valmis |
+| Puolijoukkueteltta, kipinävuoro (`kipina_game.gd` `_build_tent`, `_build_stove`, `_build_logs`, `_build_crate`, `_build_sleepers`; osat `sotilasteltta.gd`) | valmis |
+| Mökin tiskiallas, tiskipelin lähikuva (`tiski_game.gd` `_build_scene`, `_make_dish`, `_build_brush`; osat `tiskipoyta.gd`) | valmis |
 | Kirjasto, ATK-luokka, taidemuseo ja putkahuone | valmis |
 | Karolineburgin sali (illalliset 1830-luvulla, `karolineburg_game.gd` ja `kartanosali.gd`) | valmis |
 | Hotelli Valjus (aula ja huone 214), linja-autoasema | valmis |
@@ -113,9 +117,8 @@ koodista ja vanhoista testikuvista. Tärkeimmät ensin: huoneet, jotka täyttäv
 |---|---|---|---|
 | Jäähalli | `jaahalli_game.gd` `_build_hall`, `_build_boards`, `_build_stands`, `_build_benches` | `jaahalli` | Seinäpelti, katsomon penkit, laidat ja vaihtoaitiot laatikoista (ks. V-176: hallin kuvaa ei ole löytynyt) |
 | Kirjastoauton sisätila | `kirjastoauto_game.gd` `_build_stage` | `kirjastoauto` | Kirjat ovat kunnossa. Seinät, tiski, hyllyn puu ja ikkunat sileitä |
-| Puolijoukkueteltta | `kipina_game.gd` `_build_tent`, `_build_stove` | `kipina` | Tarkistettava: telttakankaan, kaminan ja makuualustojen pinnat |
 | Naisen sauna | `loyly_game.gd` `_build`, `_build_kiuas` | `tscn tools/testit/loyly_kuvat.tscn` | Tarkistettava: lauteet, paneeli ja kiuas `K.puu`:lla. Vain huone, hahmoihin ei kosketa |
-| Mökki ja tiskiallas | `mokki_interior.gd`, `tiski_game.gd` `_build_scene` | `tscn tools/testit/mokki_sisa_kuvat.tscn` | Mökki käyttää kirjastoa osittain, mutta mukana on yhä paljon laatikko-osia: käy huoneet läpi. Tiskipelin allas, taso ja ikkuna ovat kokonaan laatikoista |
+| Mökin sisätila | `mokki_interior.gd` | `tscn tools/testit/mokki_sisa_kuvat.tscn` | Käyttää kirjastoa osittain, mutta mukana on yhä paljon laatikko-osia: käy huoneet läpi |
 
 Titty Twisterin kabinetti (`kabinetti*.gd`) ei ole listalla: tanssijan kädet ja esitys ovat eri työn alla.
 
