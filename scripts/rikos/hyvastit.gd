@@ -271,6 +271,8 @@ func _tick_loppu(k: Node3D, dt: float) -> void:
 			jussi.rotation.y = lerp_angle(jussi.rotation.y, PI * 0.5, 0.05)
 			var juna_ok: bool = k.train != null and k.train.at_station()
 			if (juna_ok and _loppu_t > 3.0) or _loppu_t > 70.0:  # takaraja selvästi junan lähestymisaikaa (n. 30 s) pidempi
+				if game.clock_min < LAHTO:  # jutellen odotettu aika: juna lähtee 20.35 kuten luvattiin (V-754)
+					game._advance_clock(LAHTO - game.clock_min)
 				_loppu = "nousu"
 				_loppu_t = 0.0
 				_nousu_m = 0.0

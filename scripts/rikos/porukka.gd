@@ -70,7 +70,7 @@ const TERVE := {
 }
 const JUTUT := [  # kahden rivin juttu keskustelussa
 	"Joni: \"Tähän tulis hyvä golfkenttä. Yhdeksän reikää ja klubitalo.\" Esa: \"Tähän tulee hillaa.\"",
-	"Esa: \"Susi kulki eilen ojan yli. Jäljet on savessa.\" Joni: \"Miks sää kerrot tuon aina illalla?\"",
+	"Esa: \"Susi kulki eilen ojan yli. Jäljet on savessa.\" Joni: \"Miks sää kerrot tuon aina, ku mun pitäis lähtee yksin veneelle?\"",
 	"Joni: \"Mun lyönti kaartaa oikealle.\" Esa: \"Kaisuan heinäpelto on oikealla.\"",
 	"Esa: \"Oon piirtäny kartan. Siinä on kaikki kannot.\" Joni: \"Kaikki kannot, mutta ei yhtään tietä.\"",
 	"Joni: \"Rinkkaan menee kakskytneljä tölkkiä ja yks puseron hiha.\" Esa: \"Se oli mun pusero.\"",
@@ -80,7 +80,7 @@ const KUPLAT := [  # poikien keskinäiset jutut kuplina (laavu_porukka.gd)
 	[["Esa", "Makkara kääntyy nyt."], ["Joni", "Mää käänsin sen jo."], ["Esa", "Väärinpäin."]],
 	[["Joni", "Mitä jos laavulla ois klubimestaruus?"], ["Esa", "Missä lajissa?"], ["Joni", "Golfissa."], ["Esa", "Ei."]],
 	[["Esa", "Tuuli kääntyy."], ["Joni", "Mistä sää tiiät?"], ["Esa", "Savu tulee sun silmiin."]],
-	[["Joni", "Paljonko kello on?"], ["Esa", "Ilta."]],
+	[["Joni", "Paljonko kello on?"], ["Esa", "Kesä."]],
 ]
 
 var kisoja := 0
