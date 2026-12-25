@@ -414,6 +414,7 @@ func _prone(r: String) -> void:
 	if g != null:
 		g.set_meta("kanto", false)
 	ch.set_meta("asento", "makuu")
+	ch.set_meta("poskituki", false)
 
 
 ## Pystyasento (50 m): vartalo käännetty 50° oikealle, pää kääntyy tauluille, kivääri poskella.
@@ -438,6 +439,7 @@ func _standing(r: String) -> void:
 	if g != null:
 		g.set_meta("kanto", false)
 	ch.set_meta("asento", "pysty")
+	ch.set_meta("poskituki", false)
 
 
 ## Luun kierto yhdistettynä (akseli ja kulma Basisista).
@@ -456,9 +458,13 @@ func _aim_guns() -> void:
 		var ch: Node3D = _people.get(r)
 		if g.get_meta("kanto", false) or ch == null or not ch.has_meta("asento"):
 			continue
+		var uusi: bool = not ch.get_meta("poskituki", false)
+		if uusi:
+			ch.set_meta("pera_siirto", Vector3.ZERO)
+			ch.refresh_pose()  # olkapää oikealle paikalleen ennen perän sijoitusta
 		# Pystyssä perä nousee olkakuopan yläosaan (kyynärpää ylhäällä), makuulla olan eteen; pää painuu perälle.
 		var nosto := 0.1 if ch.get_meta("asento", "") == "pysty" else 0.05
-		var anchor := ch.to_global(ch.bone_position("upperarm_r") + Vector3(-0.07, nosto, -0.07))
+		var anchor := ch.to_global(ch.bone_position("upperarm_r") + Vector3(-0.07, nosto, -0.07)) + (ch.get_meta("pera_siirto", Vector3.ZERO) as Vector3)
 		var tgt := Vector3(_rata_x(_lane(r)), TAULU_Y, -TAULU_Z)
 		var d := (tgt - anchor).normalized()
 		if r == role:
@@ -471,6 +477,15 @@ func _aim_guns() -> void:
 		var origin := anchor - bs * Vector3(0, -0.08, 0.31)
 		g.global_transform = Transform3D(bs, origin)
 		g.set_meta("silma", origin + bs * Vector3(0, 0, 0.075))
+		if uusi:  # kerran asentoa kohden: tähtäys liikuttaa asetta vain milliradiaaneja
+			ch.set_meta("poskituki", true)
+			Sotilas.poskituki(ch, g.get_meta("silma"), d)
+			# Loppuero (vartalon mitat, kaulan nivelrajat) korjataan perän paikalla olkaa vasten, kuten oikea ampuja tekee.
+			var ero: Vector3 = bs.inverse() * (Sotilas.silma(ch) - (g.get_meta("silma") as Vector3))
+			var siirto := bs * Vector3(clampf(ero.x, -0.03, 0.03), clampf(ero.y, -0.06, 0.03), 0.0)
+			ch.set_meta("pera_siirto", siirto)
+			g.global_position += siirto
+			g.set_meta("silma", (g.get_meta("silma") as Vector3) + siirto)
 		Sotilas.aim_hands(ch, g)
 
 
@@ -482,12 +497,9 @@ func _eye(r: String) -> Vector3:
 	return head_eye(r)
 
 
-## Oikean silmän paikka päästä (pääluun edessä ja yläpuolella): testi vertaa tätä tähtäyslinjaan (poskituki).
+## Oikean silmän paikka päästä: testi vertaa tätä tähtäyslinjaan (poskituki).
 func head_eye(r: String) -> Vector3:
-	var ch: Node3D = _people.get(r)
-	var hb: Basis = ch.global_basis.orthonormalized()
-	return ch.to_global(ch.bone_position("Head")) + hb * Vector3(0.032, 0.075, -0.085) if ch.get_meta("asento", "") != "makuu" \
-		else ch.to_global(ch.bone_position("Head")) + hb * Vector3(0.032, 0.085, -0.075)
+	return Sotilas.silma(_people[r])
 
 
 ## Tähtäyssuunta silmästä: taulun keskusta + tähtäys ja huojunta (mrad) + rekyyli.

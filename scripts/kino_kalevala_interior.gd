@@ -41,7 +41,7 @@ const FILMS := [
 const AUDIENCE := [
 	[0, 1, 3, {"model": "female", "shirt": Color(0.5, 0.2, 0.25), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Buns", "iakas": true, "hair_color": Color(0.5, 0.5, 0.48), "height": 1.62}],
 	[0, 1, 4, {"shirt": Color(0.3, 0.32, 0.4), "pants": Color(0.25, 0.22, 0.2), "hair": "Hair_SimpleParted", "iakas": true, "hair_color": Color(0.6, 0.6, 0.58), "height": 1.74, "belly": 0.5}],
-	[1, 2, 2, {"shirt": Color(0.15, 0.15, 0.15), "pants": Color(0.15, 0.2, 0.35), "hair": "Hair_Long", "hair_color": Color(0.15, 0.12, 0.1), "height": 1.8}],
+	[1, 2, 1, {"shirt": Color(0.15, 0.15, 0.15), "pants": Color(0.15, 0.2, 0.35), "hair": "Hair_Long", "hair_color": Color(0.15, 0.12, 0.1), "height": 1.8}],
 	[1, 2, 3, {"model": "female", "shirt": Color(0.75, 0.6, 0.3), "pants": Color(0.2, 0.25, 0.4), "hair": "Hair_Long", "hair_color": Color(0.85, 0.72, 0.4), "height": 1.66}],
 	[0, 3, 6, {"shirt": Color(0.4, 0.5, 0.35), "pants": Color(0.3, 0.3, 0.32), "hair": "Hair_SimpleParted", "hair_color": Color(0.35, 0.25, 0.15), "height": 1.78}],
 	[1, 4, 4, {"model": "female", "shirt": Color(0.3, 0.45, 0.6), "pants": Color(0.18, 0.18, 0.2), "hair": "Hair_Buns", "hair_color": Color(0.3, 0.2, 0.12), "height": 1.64}],
