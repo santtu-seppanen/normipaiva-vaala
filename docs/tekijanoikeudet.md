@@ -101,6 +101,8 @@
   kuvien mukaan: Wikipedian Laskumies_1_AB.JPG (käyttäjä AB 2022, sitaattikuva, veistos © Tauno Seppänen) ja
   Rantarosvo_1990.jpg sekä artikkeli Rantarosvo (CC BY-SA 4.0), vaunut.org:n Tk3 1112 -kuvat 2000–2020 (Teemu Vehkaoja,
   Toni Aitta, Olavi Huotari, Ari-Pekka Lanne, Seppo Rahja). Kuvia ei ole repossa, vain niistä tehdyt mallit.
+- Retkikohteiden mallit (`scripts/retki_esineet.gd`): Pyhäkosken voimalaitoksen muoto finnisharchitecture.fi-sivun kuvasta ja
+  Talvisodan monumentin tiedot (kivien ja kellojen määrä, tekijä) Ylen ja Raatteen Portin sivuilta. Kuvia ei ole repossa.
 - Vaala–Jaalanka-rallin kartta (`assets/ralli/`): © OpenStreetMap-tekijät (ODbL); korkeudet, maastotietokanta ja laserkeilaus 2022
   Maanmittauslaitos (CC BY 4.0, lehdet `tools/kartta/LUEMINUT.md`:ssä, Kapsin peilistä); puulajit Luonnonvarakeskus, monilähteinen VMI
   2023 (CC BY 4.0). Ravintola Ihmeen malli on tehty itse; esikuvana ravintolan oman sivun kesäkuva (ei käytetty pelissä).
