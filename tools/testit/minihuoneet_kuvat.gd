@@ -28,10 +28,27 @@ const HUONEET := {
 	"suvivirsi": ["suvivirsi_game", []],
 	"kirjastoauto": ["kirjastoauto_game", []],
 	"kipina": ["kipina_game", []],
+	# Naisen olohuone (rasvanappi_hall.gd _build_living) ja sitä käyttävät pelit sekä makasiinin takahuone (sama skripti, ei saa muuttua):
+	# rakennetaan _olohuone():ssa, kamerat hallin omissa mitoissa (x 0..12, z 0..7, seinä 2,6 m).
+	"olohuone": ["", [[Vector3(6.0, 1.7, 6.6), Vector3(6.0, 1.2, 0.0)], [Vector3(3.2, 1.5, 3.6), Vector3(1.4, 0.9, 0.0)],
+		[Vector3(5.2, 1.5, 3.4), Vector3(5.3, 0.9, 0.0)], [Vector3(7.6, 1.5, 3.4), Vector3(8.0, 1.3, 0.0)], [Vector3(8.6, 1.6, 4.0), Vector3(11.4, 1.0, 0.9)],
+		[Vector3(5.5, 1.6, 2.4), Vector3(9.4, 0.6, 6.3)], [Vector3(5.6, 1.6, 2.6), Vector3(2.4, 0.5, 6.6)], [Vector3(4.2, 1.5, 3.2), Vector3(0.0, 1.0, 3.9)],
+		[Vector3(7.4, 1.5, 5.2), Vector3(12.0, 1.3, 3.4)], [Vector3(1.2, 2.3, 6.4), Vector3(9.0, 0.4, 1.6)], [Vector3(10.9, 2.3, 6.5), Vector3(3.0, 0.4, 1.4)],
+		[Vector3(2.6, 1.1, 2.0), Vector3(1.3, 0.75, 0.3)], [Vector3(6.9, 0.9, 5.2), Vector3(6.0, 0.35, 6.4)]]],
+	"olohuone_oletus": ["", [[Vector3(6.0, 1.7, 6.6), Vector3(6.0, 1.2, 0.0)], [Vector3(10.9, 2.3, 6.5), Vector3(3.0, 0.4, 1.4)]]],
+	"olohuone_rasva": ["", []],
+	"olohuone_lettu": ["", [[Vector3(6.0, 2.6, 7.4), Vector3(6.0, 0.9, 2.6)]]],
+	"olohuone_tuppi": ["", [[Vector3(6.0, 2.6, 7.4), Vector3(6.0, 0.9, 2.6)]]],
+	"olohuone_karaoke": ["", [[Vector3(6.0, 2.6, 7.4), Vector3(6.0, 0.9, 2.6)]]],
+	"makasiini": ["", [[Vector3(6.0, 1.7, 6.6), Vector3(6.0, 1.2, 0.0)], [Vector3(1.2, 2.3, 6.4), Vector3(9.0, 0.4, 1.6)], [Vector3(10.9, 2.3, 6.5), Vector3(3.0, 0.4, 1.4)]]],
 }
+## Olohuoneen paikka kuvissa: pelissä halli on Vaalassa noin 21 km origosta, jossa sijainti pyöristyy 2 mm:iin (ohuet kerrokset eri
+## solmuissa välkkyvät). Läpimenotarkistus (--lapi) ajetaan origossa, jotta mitat ovat tarkkoja.
+const OLOHUONE_PAIKKA := Vector3(20500, 40, 7000)
 
 var _out := "user://minihuoneet"
 var _lapi := false
+var _aurinko: DirectionalLight3D
 
 
 func _ready() -> void:
@@ -77,11 +94,15 @@ func _env() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 60.0
 	add_child(sun)
+	_aurinko = sun
 
 
 func _aja(vain: PackedStringArray) -> void:
 	for id: String in HUONEET:
 		if not vain.is_empty() and not id in vain:
+			continue
+		if id.begins_with("olohuone") or id == "makasiini":
+			await _olohuone(id)
 			continue
 		var t0 := Time.get_ticks_msec()
 		var g: Node = load("res://scripts/%s.gd" % HUONEET[id][0]).new()
@@ -135,3 +156,186 @@ func _laske(n: Node, luvut: Array) -> void:
 		luvut[2] += 1
 	for c in n.get_children():
 		_laske(c, luvut)
+
+
+## Olohuoneen kalusteiden pohja esteitä (rasvanappi_game.gd OBST) vasten: jokainen huoneen verkon kärki kontaajan korkeudella
+## (0,06…0,9 m) on jonkin esteen sisällä tai seinän vieressä (alle 0,2 m; kontaajan keskipiste ei pääse 0,43 m lähemmäs seinää).
+## Näin näkyvä kaluste ja törmäys vastaavat toisiaan. Ylitys yli 3 cm on vika; pehmeäksi merkityt osat (matto, jukkapalmun lehdet) ohitetaan.
+func _esteet(id: String, hall: Node3D, obst: Array, room: Vector2) -> void:
+	var pahin := {}  # esteen numero -> [ylitys m, paikka]
+	var kaanto := hall.global_transform.affine_inverse()
+	for mi: MeshInstance3D in hall.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.is_visible_in_tree() or _pehmea(mi, hall):
+			continue
+		var x := kaanto * mi.global_transform
+		for v: Vector3 in mi.mesh.get_faces():
+			var p := x * v
+			if p.y < 0.06 or p.y > 0.9:
+				continue
+			if p.x < 0.2 or p.z < 0.2 or p.x > room.x - 0.2 or p.z > room.y - 0.2:
+				continue
+			var lahin := -1
+			var matka := 1e9
+			for i in obst.size():
+				var r: Rect2 = obst[i]
+				var d := Vector2(maxf(maxf(r.position.x - p.x, p.x - r.end.x), 0.0), maxf(maxf(r.position.y - p.z, p.z - r.end.y), 0.0)).length()
+				if d < matka:
+					matka = d
+					lahin = i
+			if matka > float((pahin.get(lahin, [0.0]) as Array)[0]):
+				pahin[lahin] = [matka, p]
+	var vikoja := 0
+	for i: int in pahin:
+		var m: float = pahin[i][0]
+		if m > 0.03:
+			vikoja += 1
+			print("TESTI VIKA %s: kaluste ylittää esteen %d %.3f m kohdassa %s" % [id, i, m, pahin[i][1]])
+		elif m > 0.001:
+			print("  este %d: ylitys %.3f m kohdassa %s (sallittu alle 0,03)" % [i, m, pahin[i][1]])
+	print("ESTEET %s: %d ylitystä, esteitä %d" % [id, vikoja, obst.size()])
+
+
+static func _pehmea(n: Node, juuri: Node) -> bool:
+	var k := n
+	while k != null and k != juuri:
+		if k.has_meta("pehmea"):
+			return true
+		k = k.get_parent()
+	return false
+
+
+## Naisen olohuone (rasvanappi_hall.gd) ja sitä käyttävät pelit. id: "olohuone" (pelkkä huone pelin väreissä, kolmiomittaus.gd
+## RASVA_RULES), "olohuone_oletus" (oletusvärit), "makasiini" (takahuone, tyyli tyhjä), "olohuone_rasva" (Rasvanappi: esittely, pimeä,
+## valot, oma näkymä), "olohuone_lettu", "olohuone_tuppi" ja "olohuone_karaoke" (iltakivat). Kuvat hallin omalla ympäristöllä ja
+## näkyvyyskerroksella (LAYER), kuten pelissä; lisäkamerat hallin omissa mitoissa.
+func _olohuone(id: String) -> void:
+	var hall_s: GDScript = load("res://scripts/rasvanappi_hall.gd")
+	var rasva: GDScript = load("res://scripts/rasvanappi_game.gd")
+	var kolmio: GDScript = load("res://scripts/kolmiomittaus.gd")
+	var looks: GDScript = load("res://scripts/looks.gd")
+	var tyyli: Dictionary = (kolmio.RASVA_RULES["vaala"] as Dictionary).get("style", {})
+	var juuri := Node3D.new()
+	add_child(juuri)
+	var ankkuri := Node3D.new()
+	juuri.add_child(ankkuri)
+	ankkuri.position = Vector3.ZERO if _lapi else OLOHUONE_PAIKKA
+	var ihmiset := [{"id": "pelaaja", "name": "Sinä", "look": looks.player()}, {"id": "tero", "name": "Tero", "look": rasva.real_look("tero")},
+		{"id": "timo", "name": "Timo", "look": rasva.real_look("timo")}, {"id": "katja", "name": "Katja", "look": rasva.real_look("katja")}]
+	var t0 := Time.get_ticks_msec()
+	var g: Node = null
+	var hall: Node3D = null
+	match id:
+		"olohuone", "olohuone_oletus", "makasiini":
+			hall = hall_s.new()
+			hall.room = rasva.ROOM
+			hall.door_y = rasva.DOOR_Y
+			hall.style = tyyli if id == "olohuone" else ({"olohuone": true} if id == "olohuone_oletus" else {})
+			juuri.add_child(hall)
+			hall.top_level = true
+			hall.global_transform = Transform3D(Basis(), ankkuri.global_position + Vector3(0, 250, 0))
+			hall.build(rasva.OBST, [], {}, _aurinko)
+			hall.cam.current = true
+		"olohuone_rasva":
+			g = rasva.new()
+			g.people = kolmio.RASVA_PEOPLE["vaala"]
+			g.rules = (kolmio.RASVA_RULES["vaala"] as Dictionary).duplicate(true)
+			g.anchor = ankkuri
+			g.sun = _aurinko
+			add_child(g)
+			hall = g._hall
+		"olohuone_tuppi":
+			g = load("res://scripts/tuppi_game.gd").new()
+			g.anchor = ankkuri
+			g.sun = _aurinko
+			g.style = tyyli
+			g.lines = kolmio.TUPPI_LINES["vaala"]
+			g.seats = [ihmiset[0], ihmiset[1], ihmiset[3], ihmiset[2]]
+			add_child(g)
+			hall = g._hall
+		_:
+			g = load("res://scripts/%s.gd" % ("lettu_game" if id == "olohuone_lettu" else "ilta_karaoke")).new()
+			g.anchor = ankkuri
+			g.sun = _aurinko
+			g.style = tyyli
+			g.lines = (kolmio.LETTU_LINES if id == "olohuone_lettu" else kolmio.KARAOKE_LINES)["vaala"]
+			g.people = ihmiset
+			add_child(g)
+			hall = g._hall
+	var ms := Time.get_ticks_msec() - t0
+	var luvut := [0, 0, 0]
+	_laske(hall, luvut)
+	print("HUONE %s: %d ms, solmuja %d, meshejä %d, valoja %d" % [id, ms, luvut[0], luvut[1], luvut[2]])
+	for i in 12:
+		await get_tree().process_frame
+	await Ruutu.kuva(self, "%s/%s_peli.png" % [_out, id])
+	print("kuva ", id, "_peli")
+	if _lapi:
+		var hahmot := []
+		Asento._chars(hall, hahmot)
+		var lapi := 0
+		var tarkistettu := 0
+		for c: Node3D in hahmot:
+			if c.is_visible_in_tree():
+				lapi += Asento.solids(c, self, 2.0)
+				tarkistettu += 1
+		print("LAPIMENOT %s: %d läpimenoa, hahmoja %d" % [id, lapi, tarkistettu])
+		if id == "olohuone" or id == "olohuone_oletus":
+			_esteet(id, hall, rasva.OBST, rasva.ROOM)
+	if g != null:
+		g.process_mode = Node.PROCESS_MODE_DISABLED
+		if g is CanvasLayer:
+			(g as CanvasLayer).visible = false
+		for l: Node in g.find_children("*", "CanvasLayer", true, false):
+			(l as CanvasLayer).visible = false
+	if id == "olohuone_rasva":
+		# Pelin vaiheet ilman mittareita: esittelyrivi, pelikamera valoissa ja pimeässä (kattolamppu pois, pelaajan näkövalo) ja oma näkymä.
+		hall.crawl_start()
+		var paikat := [Vector2(3.0, 2.0), Vector2(6.5, 2.4), Vector2(10.0, 3.6), Vector2(6.0, 4.8), Vector2(3.0, 5.0)]
+		var oma: int = hall.crawlers.size() - 1  # pelaajan konttaaja on viimeinen
+		var omap := Vector2(4.75, 3.5)
+		for i in oma:
+			hall.place(i, paikat[i], 0.6 * i, 0.0, false)
+		hall.place(oma, omap, 0.0, 0.0, false)
+		hall.cam.current = true
+		for vaihe: Array in [["valot", 1.0], ["pimea", 0.0]]:
+			hall.set_lit(vaihe[1])
+			hall.set_sight(omap, 2.6)
+			for i in 3:
+				await get_tree().process_frame
+			await Ruutu.kuva(self, "%s/%s_%s.png" % [_out, id, vaihe[0]])
+			print("kuva ", id, "_", vaihe[0])
+		hall.set_fps(true)
+		for kulma: float in [0.0, PI * 0.5, PI, -PI * 0.5]:
+			hall.place(oma, omap, kulma, 0.0, false)
+			for vaihe: Array in [["valot", 1.0], ["pimea", 0.0]]:
+				hall.set_lit(vaihe[1])
+				for i in 3:
+					await get_tree().process_frame
+				var nimi := "%s_fps%d_%s" % [id, roundi(rad_to_deg(kulma)), vaihe[0]]
+				await Ruutu.kuva(self, "%s/%s.png" % [_out, nimi])
+				print("kuva ", nimi)
+		hall.set_fps(false)
+		hall.set_lit(1.0)
+	var kamerat: Array = HUONEET[id][1]
+	if not kamerat.is_empty():
+		var cam := Camera3D.new()
+		cam.fov = 60.0
+		cam.cull_mask = hall_s.LAYER | hall_s.CH_LAYER
+		cam.environment = hall._env
+		hall.add_child(cam)
+		for k in kamerat.size():
+			var mista: Vector3 = kamerat[k][0]
+			cam.transform = Transform3D(Basis.looking_at(kamerat[k][1] - mista, Vector3.UP), mista)  # hallin kehyksessä
+			cam.make_current()
+			for i in 2:
+				await get_tree().process_frame
+			await Ruutu.kuva(self, "%s/%s_%d.png" % [_out, id, k])
+			print("kuva ", id, "_", k)
+		cam.queue_free()
+	if g != null:
+		g.queue_free()
+	if is_instance_valid(hall):
+		hall.queue_free()
+	juuri.queue_free()
+	for i in 3:
+		await get_tree().process_frame
