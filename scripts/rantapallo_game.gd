@@ -348,11 +348,12 @@ func _lavasta() -> void:
 	for k: String in ["tracksuit", "stripe_color"]:
 		me.erase(k)
 	var asu := {"shorts_y": 0.62, "stripes": false, "shine": 0.0, "shoe": "paljas", "barefoot": true, "cap": ""}
-	me.merge(asu.merged({"shirt": Color(0.8, 0.16, 0.14), "pants": Color(0.94, 0.94, 0.92)}), true)
+	me.merge(asu.merged({"shirt": me.get("shirt", Color(0.1, 0.25, 0.65)), "pants": Color(0.94, 0.94, 0.92)}), true)  # oma paita
 	var kone := {"shirt": Color(0.96, 0.78, 0.12), "pants": Color(0.14, 0.24, 0.55), "hair": "Hair_SimpleParted", "hair_color": Color(0.25, 0.17, 0.11), "height": 1.82}
 	kone.merge(asu)
 	for l: Dictionary in [me, kone]:
 		_hahmot.append(Looks.make(st, l))
+	Looks.add_cap(_hahmot[0])  # sama päähine kuin rannalla (V-756)
 	for k in 3:
 		var ch := Looks.make(st, [{"model": "female", "shirt": Color(0.95, 0.96, 0.98), "pants": Color(0.2, 0.45, 0.7), "shorts_y": 0.62, "hair": "Hair_Long",
 				"hair_color": Color(0.82, 0.66, 0.38), "height": 1.68, "shoe": "paljas", "barefoot": true},
@@ -554,9 +555,9 @@ func _draw_root() -> void:
 	var c := _root
 	for i in 2:
 		var p: Dictionary = [_pl, _ai][i]
-		var at := Vector2(p.x - 50.0, p.y - PL_H - 28.0)
-		c.draw_string_outline(ThemeDB.fallback_font, at, ["SINÄ", "KONE"][i], HORIZONTAL_ALIGNMENT_CENTER, 100, 18, 6, Color(0.1, 0.08, 0.06, 0.75))
-		c.draw_string(ThemeDB.fallback_font, at, ["SINÄ", "KONE"][i], HORIZONTAL_ALIGNMENT_CENTER, 100, 18, [Color(1.0, 0.72, 0.66), Color(1.0, 0.9, 0.5)][i])
+		var at := Vector2(p.x - 80.0, p.y - PL_H - 28.0)
+		c.draw_string_outline(ThemeDB.fallback_font, at, ["SINÄ", "PAIKALLINEN"][i], HORIZONTAL_ALIGNMENT_CENTER, 160, 18, 6, Color(0.1, 0.08, 0.06, 0.75))
+		c.draw_string(ThemeDB.fallback_font, at, ["SINÄ", "PAIKALLINEN"][i], HORIZONTAL_ALIGNMENT_CENTER, 160, 18, [Color(1.0, 0.72, 0.66), Color(1.0, 0.9, 0.5)][i])
 	# Tulostaulu ja viestit.
 	MG.sign(c, Rect2(530, 14, 220, 70), "%d  -  %d" % [_score[0], _score[1]], Color(0.12, 0.3, 0.45), Color(0.99, 0.95, 0.8), 44, Color(0.9, 0.75, 0.35))
 	MG.sign(c, Rect2(20, 20, 300, 44), "HIEKKASÄRKÄT, KALAJOKI", Color(0.12, 0.3, 0.45), Color(0.99, 0.95, 0.8), 22, Color(0.9, 0.75, 0.35))
@@ -564,5 +565,5 @@ func _draw_root() -> void:
 		MG.sign(c, Rect2(360, 110, 560, 64), _msg, Color(0.97, 0.93, 0.8), INK, 32, Color(0.9, 0.75, 0.35))
 	if _phase == "over":
 		var won: bool = _score[0] > _score[1]
-		MG.sign(c, Rect2(340, 100, 600, 220), ("VOITIT!" if won else "KONE VOITTI") + "\n%d - %d\n[Väli] Jatka" % [_score[0], _score[1]],
+		MG.sign(c, Rect2(340, 110, 600, 170), ("VOITIT!" if won else "PAIKALLINEN VOITTI") + "\n%d - %d" % [_score[0], _score[1]],
 			Color(0.12, 0.3, 0.45), Color(1, 0.93, 0.6), 52, Color(0.9, 0.75, 0.35))

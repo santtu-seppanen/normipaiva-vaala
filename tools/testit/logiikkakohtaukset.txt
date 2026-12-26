@@ -4,6 +4,7 @@ karaokesim
 kolmio_juttu
 lavatappelu
 telttayo
+urlkoodi
 sotapolku
 mokkibotti
 mokkijarvi_e
@@ -30,3 +31,9 @@ kajaani_aanet
 mokkiaanet_pelit
 tarina_vaala
 santun_neuvot
+valikko_peru
+kamera_nakyma
+getaway_ajo
+paikkaviestit
+viestit_kello
+ajoneuvot

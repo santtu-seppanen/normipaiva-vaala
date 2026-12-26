@@ -1,7 +1,7 @@
 extends Node
 ## Neittävän Open (rikos/porukka_open.gd, docs/tarinarunko.md "Laavun porukka", vaihe 3): kutsu, juhlapaikka klubitalolla, avajaiset,
 ## kisa tulostauluineen, uusintaväylä, palkintojenjako jokaiselle voittajalle, iltasauna, nuotio, legendaarinen hetki ja tallennus.
-## Ajo: tools/testit/aja.sh scene neittavan_open [--osa=alku|kisa|palkinto|ilta|bileet]. Kuvat --shot-kansioon.
+## Ajo: tools/testit/aja.sh scene neittavan_open [--osa=alku|kisa|palkinto|ilta|jalan|bileet]. Kuvat --shot-kansioon.
 
 const Asento := preload("res://tools/testit/asento.gd")
 const Kohtaus := preload("res://scripts/open_kohtaus.gd")
@@ -83,7 +83,9 @@ func run() -> void:
 		_ok(_o.aamu(true) == "", "yövahdin jälkeisenä aamuna kutsu ei tule vielä")
 		main.day = 12
 	_ok(_o.aamu(true) != "" and _o.kutsuttu() and _o.kisapaiva(), "kutsu ovessa ja kisapäivä")
-	if osa != "bileet":
+	if osa == "jalan":
+		await _jalan()
+	elif osa != "bileet":
 		await _kentalle()
 	match osa:
 		"alku":
@@ -283,6 +285,32 @@ func _ilta() -> void:
 	_o.voittajat = []
 	_o.load_from(cfg)
 	_ok(_o.pelattu == 1 and _o.voittajat == ["Sinä"] and not _o.tavarat().is_empty(), "tallennus, voittajat ja pokaali repussa")
+
+
+## Kentälle käveltiin mökin pihasta (ei mopomatkaa): illan jälkeen pelaaja jää laavulle, mopo on vieressä ja sen selkään
+## pääsee (V-688: pelaaja palautettiin mökille ja mopo jäi laavulle).
+func _jalan() -> void:
+	main.mokki.ensure_built()
+	main.mopo_trip.ensure_built()
+	main.tilat.add("humala", -1.0)
+	main.state = "ulkona"
+	main.walker_out.global_position = main.mokki.porch_pos(6.0)
+	main.walker_out.controls_enabled = true
+	await _ruudut(20)
+	_ok(not main._in_vaala, "kentälle tultiin jalan, mopomatkaa ei ole")
+	await _ilta()
+	await _ruudut(120)
+	var laavu: Vector3 = main.rikos_osa("porukka").piste(Vector3.ZERO)
+	_ok(main.walker_out.global_position.distance_to(laavu) < 8.0, "pelaaja pysyy laavulla (%.1f m)" % main.walker_out.global_position.distance_to(laavu))
+	var mp: CharacterBody3D = main.mopo_trip.mopo
+	_ok(mp.global_position.distance_to(laavu) < 40.0, "mopo on laavun lähellä (%.1f m)" % mp.global_position.distance_to(laavu))
+	main.walker_out.global_position = mp.global_position + mp.global_basis.x * 1.5 + Vector3(0, 0.3, 0)
+	await _ruudut(30)
+	Input.action_press("mount")
+	await _ruudut(3)
+	Input.action_release("mount")
+	await _ruudut(10)
+	_ok(main.mopo_trip.on_foot == null and mp.controls_enabled, "laavulta pääsee mopon selkään")
 
 
 ## Mökkibileet, kun porukka on mukana.

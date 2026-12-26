@@ -411,12 +411,15 @@ func tick(_e: bool) -> void:
 		kutsu = ""
 	_tick_seis(mt)
 	_tick_uitto(mt)
+	_tick_lahto(mt)
 	# Viimeinen juna klo 21: pyyntö jäi täyttämättä (tai kylmät tuotiin myöhässä).
 	if pyynto_day == game.day and lahti_day != game.day and sauna_day != game.day and not kyydissa \
 			and not game._between(game.clock_min, AUKI) and game.clock_min >= AUKI.y:
 		lahti_day = game.day
 		if mt != null and mt.active and mt.alue == "vaala":
 			game._queue_message(LAHTI, 4.0)
+			if not _v.is_empty() and is_instance_valid(_v.root) and (_v.root as Node3D).visible:
+				_lahde(mt, (_v.root as Node3D).global_position)
 	if mt == null or not mt.active or mt.vaala == null or not mt.vaala.built or mt.alue != "vaala":
 		_nayta(false)
 		return
@@ -435,6 +438,116 @@ func tick(_e: bool) -> void:
 	_nayta(nakyy and not _v.is_empty())
 	if nakyy and not _v.is_empty():
 		_puhe(walk, mt.on_foot != null)
+
+
+## Helena lähtee kävellen eikä katoa silmien edestä (V-645): asemalta klo 21 ja pelaajan vierestä lavan valssin ja kämppävierailun
+## jälkeen. Hän kulkee poispäin katua pitkin (vaala.gd drivable, muuten maasto_ok) ja häviää vasta kaukana.
+const LAHTO_V := 1.35  # m/s
+const LAHTO_KAUAS := 55.0
+const LAHTO_MAX := 120.0  # s: viimeistään tässä ajassa pois, vaikka pelaaja kulkisi vierellä
+var _lahto: Node3D
+var _lahto_t := 0.0
+var _lahto_arvio := 0.0  # seuraava suunnan arvio
+var _lahto_pyynto := false  # lähtee, kun pelaaja on taas ulkona Vaalassa
+
+
+func _lahde(mt: Node, paikka_g: Vector3) -> void:
+	if is_instance_valid(_lahto):
+		_lahto.queue_free()
+	var vl: Node3D = mt.vaala
+	_lahto = Looks.make(vl, Cut.HELENA)
+	_lahto.name = "HelenaLahtee"
+	_lahto.position = vl.to_local(paikka_g)
+	var w: Node3D = mt.on_foot if mt.on_foot != null else mt.mopo
+	var pois := _lahto.global_position - w.global_position
+	_lahto.rotation.y = B.yaw_to(Vector3(pois.x, 0, pois.z)) if Vector2(pois.x, pois.z).length() > 0.3 else 0.0
+	_lahto.play("Walk", 0.2, LAHTO_V / 1.6)
+	_lahto_t = 0.0
+	_lahto_arvio = 0.0
+
+
+func _tick_lahto(mt: Node) -> void:
+	if mt == null or not mt.active or mt.alue != "vaala" or mt.vaala == null or not mt.vaala.built:
+		if is_instance_valid(_lahto):
+			_lahto.queue_free()
+		_lahto = null
+		return
+	var vl: Node3D = mt.vaala
+	var w: Node3D = mt.on_foot if mt.on_foot != null else mt.mopo
+	if _lahto_pyynto and game.state == "ulkona" and not game.cutscene.busy:
+		var o: Vector3 = vl.to_local(w.global_position)
+		for a: float in [0.9, -0.9, 1.6, -1.6, 2.4, -2.4, 0.0, PI]:  # vapaa kohta pelaajan vieressä, mieluiten kuvassa
+			var d := -w.global_basis.z.rotated(Vector3.UP, a) * 2.2
+			if _kay(vl, o.x + d.x, o.z + d.z):
+				_lahto_pyynto = false
+				_lahde(mt, vl.to_global(Vector3(o.x + d.x, vl.h(o.x + d.x, o.z + d.z), o.z + d.z)))
+				break
+	if not is_instance_valid(_lahto):
+		return
+	var dt: float = game.get_process_delta_time()
+	_lahto_t += dt
+	_lahto_arvio -= dt
+	var p := _lahto.position
+	if _lahto_t > LAHTO_MAX or Vector2(_lahto.global_position.x - w.global_position.x, _lahto.global_position.z - w.global_position.z).length() > LAHTO_KAUAS:
+		_lahto.queue_free()
+		_lahto = null
+		return
+	if _lahto_arvio <= 0.0:
+		_lahto_arvio = 0.8
+		# Suunta pidetään, kunnes tie loppuu tai Helena jää paikalleen: muuten kaksi yhtä hyvää suuntaa vuorottelevat.
+		var ed: Vector3 = _lahto.get_meta("ed", Vector3.INF)
+		if not _lahto.has_meta("suunta") or _vapaa(vl, p, float(_lahto.get_meta("suunta")), 6.0) < 6.0 or ed.distance_to(p) < 0.4:
+			_lahto.set_meta("suunta", _lahtosuunta(vl, p, _lahto.rotation.y, vl.to_local(w.global_position)))
+		_lahto.set_meta("ed", p)
+	var yaw: float = lerp_angle(_lahto.rotation.y, float(_lahto.get_meta("suunta")), minf(1.0, dt * 3.0))
+	_lahto.rotation.y = yaw
+	var f := Vector3(-sin(yaw), 0, -cos(yaw)) * LAHTO_V * dt
+	if _kay(vl, p.x + f.x, p.z + f.z):
+		p += f
+	p.y = lerpf(p.y, vl.h(p.x, p.z), minf(1.0, dt * 10.0))
+	_lahto.position = p
+
+
+## Käveltävä kohta: ei vettä eikä rakennusta (maasto_ok) eikä raiteita.
+func _kay(vl: Node3D, x: float, z: float) -> bool:
+	return vl.maasto_ok(x, z) and not vl._near_rail(Vector2(x, z), 2.2)
+
+
+## Vapaa matka suuntaan yaw (m), enintään raja, puolen metrin askelin.
+func _vapaa(vl: Node3D, p: Vector3, yaw: float, raja: float) -> float:
+	var m := 0.5
+	while m <= raja:
+		if not _kay(vl, p.x - sin(yaw) * m, p.z - cos(yaw) * m):
+			return m - 0.5
+		m += 0.5
+	return raja
+
+
+## Kulkusuunta: mihin pääsee pisimmälle (enintään 24 m), pienellä käännöksellä ja poispäin pelaajasta. Maasto kadun sijaan lyhentää.
+func _lahtosuunta(vl: Node3D, p: Vector3, yaw: float, pelaaja: Vector3) -> float:
+	var paras := yaw + PI
+	var bd := -INF
+	var pois := Vector2(p.x - pelaaja.x, p.z - pelaaja.z).normalized()
+	for i in 24:
+		var a := wrapf(i * TAU / 24.0, -PI, PI)
+		var d := Vector2(-sin(yaw + a), -cos(yaw + a))
+		var vapaa := 0.0
+		var pit := 0.0
+		if _vapaa(vl, p, yaw + a, 2.0) < 2.0:
+			continue
+		for m in range(1, 13):
+			var q := Vector2(p.x, p.z) + d * (m * 2.0)
+			if not _kay(vl, q.x, q.y):
+				break
+			pit = m * 2.0
+			vapaa += 2.0 if vl.drivable(q.x, q.y) else 0.7
+		if pit < 2.0:
+			continue
+		var hyva := vapaa - absf(a) * 3.0 + d.dot(pois) * 9.0
+		if hyva > bd:
+			bd = hyva
+			paras = yaw + a
+	return paras
 
 
 ## Kyydin aikana pelaaja nousi selästä (mopo parkissa, kyytiläinen piilossa, mopo.gd set_rider_visible): Helena seisoo
@@ -594,6 +707,7 @@ func _pois_kyydista() -> void:
 ## Lavan jälkeen (main.gd _on_lava_finished): tanssittu (score >= 0) = valssi, +15 kerran. Helena kävelee serkulle.
 func valssi_ohi(score: float) -> String:
 	_pois_kyydista()
+	_lahto_pyynto = true
 	lahti_day = game.day  # ei enää Siitarissa tänä iltana
 	if score < 0.0:
 		return VALSSI_EI_T
@@ -607,6 +721,7 @@ func valssi_ohi(score: float) -> String:
 ## Vierailu kämpässä (main.gd _kamppa_ovi, luku 6): Helena istuu ja kommentoi; mittari kämpän mukaan kerran päivässä.
 func kamppa_vierailu(k: String) -> String:
 	_pois_kyydista()
+	_lahto_pyynto = true
 	lahti_day = game.day
 	if vierailu_day != game.day:
 		vierailu_day = game.day
@@ -836,6 +951,17 @@ func lupaa() -> void:
 	_t().aseta_lippu("helena_lupaus")
 	game.tilat.first("helena_lupaus", 0.5)
 	game._save_game()
+
+
+## Huijauskoodi `kajaani` (main.gd _cheat_kajaani): luku 5 ohitetaan kuin lupaus olisi annettu, joten Helena odottaa Kajaanissa
+## eikä seiso Vaalan laiturilla. Huumeiden takia lähtenyt Helena ei palaa koodilla (kirje kuten muutenkin).
+func koodi_kajaaniin() -> void:
+	if lahtenyt or _t().lippu("helena_lupaus"):
+		return
+	tavattu = true
+	saunat = maxi(saunat, 1)
+	_t().aseta("helena", maxf(_t().arvo("helena"), LUPAUS_RAJA))
+	lupaa()
 
 
 ## Huumemyynti Vaalassa seurustelun aikana: varoitus, sitten lähtö. Luku 7: Kajaanissa (lupauksen jälkeen) myynti tai

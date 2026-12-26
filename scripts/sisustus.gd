@@ -8,6 +8,7 @@
 const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const Muoto := preload("res://scripts/muoto.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 
 const T := 0.14  # seinän paksuus
 const ETU_H := 0.6  # matala etuseinä kameran puolella
@@ -115,7 +116,21 @@ static func yhdista(juuri: Node3D) -> int:
 		if typeof(avain[2]) != TYPE_BOOL or avain[2]:
 			mi.set_meta("pehmea", avain[2])
 		juuri.add_child(mi)
+	vain_lahelta(juuri)
 	return n
+
+
+## Huone piirretään vain, kun kamera on alle m metrin päässä: pelin sisätilat ovat 800 m:n ruudukossa (main.gd *_INT_POS), eivätkä ne saa näkyä
+## toistensa ikkunoista eivätkä kuormittaa piirtoa. Kutsutaan rakentamisen lopuksi; yhdista tekee tämän itse.
+static func vain_lahelta(juuri: Node3D, m := 300.0) -> void:
+	for g: GeometryInstance3D in juuri.find_children("*", "GeometryInstance3D", true, false):
+		if g.visibility_range_end <= 0.0:
+			g.visibility_range_end = m
+	for l: Light3D in juuri.find_children("*", "OmniLight3D", true, false) + juuri.find_children("*", "SpotLight3D", true, false):
+		if not l.distance_fade_enabled:
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = m - 60.0
+			l.distance_fade_length = 60.0
 
 
 static func _keraa(s: Node, xf: Transform3D, erat: Dictionary) -> void:
@@ -184,6 +199,22 @@ static func lista(p: Node3D, a: Vector2, b: Vector2, y: float, korkeus: float, s
 			var k := a + d * (u + l / 2.0) + sis * syvyys / 2.0
 			puu(p, Vector3(absf(d.x) * l + absf(d.y) * syvyys, korkeus, absf(d.y) * l + absf(d.x) * syvyys), Vector3(k.x, y + korkeus / 2.0, k.y), c)
 		u = w[1]
+
+
+## Katto, joka näkyy vain alhaalta (yksipuolinen): yläkamera katsoo sen läpi, mutta huoneen sisällä käyvä lähikamera ei näe
+## taivasta seinien yläpuolella (V-755). keski = katon keskikohta sisäpinnan korkeudella.
+static func katto(p: Node3D, half: Vector2, keski: Vector3, c := Color(0.86, 0.84, 0.78)) -> MeshInstance3D:
+	var q := QuadMesh.new()
+	q.size = half * 2.0
+	var mi := MeshInstance3D.new()
+	mi.name = "Katto"
+	mi.mesh = q
+	mi.material_override = B.mat(c)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.rotation_degrees.x = 90.0
+	mi.position = keski
+	p.add_child(mi)
+	return mi
 
 
 ## Suorakaiteen muotoinen huone: lattia, taka- ja sivuseinät, matala etuseinä ja jalkalistat. aukot = {"taka": [...], "vasen": [...],
@@ -399,7 +430,8 @@ static func ovi(w: float, h: float, laji := 0, c := Color(0.86, 0.83, 0.76), kar
 		osa(n, B.cyl(0.009, 0.009, 0.1, 8), Vector3(-lw / 2.0 - 0.008, yy, z + 0.022), K.kromi())
 	if o.has("kyltti"):
 		var ky := B.sign_plate(n, o.kyltti, o.get("kyltti_bg", Color(0.93, 0.93, 0.9)), o.get("kyltti_fg", Color(0.12, 0.12, 0.14)), 0.12, o.get("kyltti_koko", 20),
-			Color(0.6, 0.6, 0.58))
+			Color(0.6, 0.6, 0.58), "virallinen", {"ruuvit": 0.0, "kuluma": 0.15})
+		Kyltit.skaalaa(ky, minf(1.0, lw * 0.62 / float(ky.get_meta("width"))))  # ovilehden keskelle, ei karmin yli
 		ky.position = Vector3(0, minf(1.62, h - 0.35), z + 0.035)
 	return n
 
@@ -430,7 +462,7 @@ static func etuovi(w: float, puun_vari := Color(0.42, 0.28, 0.16), teksti := "UL
 	for sx: float in [-1.0, 1.0]:
 		puu(n, Vector3(0.07, ETU_H + 0.06, T + 0.05), Vector3(sx * (w / 2.0 + 0.035), (ETU_H + 0.06) / 2.0, -T / 2.0), puun_vari)
 	aseta(n, kuramatto(Vector2(w * 0.86, 0.62)), Vector3(0, 0, 0.45))
-	var ky := B.sign_plate(n, teksti, Color(0.12, 0.36, 0.22), Color(0.96, 0.96, 0.9), 0.2, 40)
+	var ky := B.sign_plate(n, teksti, Color(0.12, 0.36, 0.22), Color(0.96, 0.96, 0.9), 0.2, 40, Color(0.96, 0.96, 0.9), "lihava", {"ruuvit": 0.0, "kuluma": 0.15})
 	ky.position = Vector3(0, 0.88, 0.02)
 	ky.rotation = Vector3(-0.6, PI, 0)
 	return n
@@ -462,9 +494,10 @@ static func kuramatto(koko: Vector2, c := Color(0.17, 0.17, 0.18)) -> Node3D:
 
 # --- Kalusteet: yleiset ---------------------------------------------------------------------------------------------
 
-## Teksti pinnassa ilman ääriviivaa (kyltin tai laitteen osa). Koko kuten B.label (0,01 m / px).
-static func teksti(p: Node3D, t: String, pos: Vector3, koko: int, c: Color) -> Label3D:
+## Teksti pinnassa ilman ääriviivaa (kyltin tai laitteen osa). Koko kuten B.label (0,01 m / px), fontti kyltit.gd:n nimillä.
+static func teksti(p: Node3D, t: String, pos: Vector3, koko: int, c: Color, fontti := "virallinen") -> Label3D:
 	var l := B.label(p, t, pos, koko, c)
+	l.font = Kyltit.fontti(fontti)
 	l.outline_size = 0
 	l.double_sided = false
 	if koko < 40:  # pieni teksti isolla fontilla ja pienellä pikselillä: sama koko, terävä läheltä
@@ -474,7 +507,7 @@ static func teksti(p: Node3D, t: String, pos: Vector3, koko: int, c: Color) -> L
 	return l
 
 
-## Teksti korkeintaan leveyteen lev (m): fontti vaihtelee koneittain, joten mitta lasketaan oikealla fontilla.
+## Teksti korkeintaan leveyteen lev (m): mitta lasketaan tekstin omalla fontilla.
 static func sovita(l: Label3D, lev: float) -> void:
 	var f: Font = l.font if l.font != null else ThemeDB.fallback_font
 	var w := 0.0
@@ -1164,7 +1197,7 @@ static func kahviautomaatti(tormays := true) -> Node3D:
 	osa(n, B.cyl(0.085, 0.085, 0.01, 24), Vector3(-0.08, 1.455, 0.667), B.mat(Color(0.25, 0.13, 0.06))).scale.z = 0.12
 	for i in 3:
 		laatikko(n, Vector3(0.012, 0.07, 0.002), Vector3(-0.12 + i * 0.04, 1.52 + 0.012 * (i % 2), 0.665), B.mat(Color(1.0, 0.95, 0.88)), Vector3(0, 0, 14 if i % 2 == 0 else -14))
-	teksti(n, "1 mk", Vector3(0.2, 1.42, 0.668), 12, Color(0.35, 0.08, 0.05))
+	teksti(n, "1 mk", Vector3(0.185, 1.42, 0.668), 10, Color(0.35, 0.08, 0.05))
 	# Valintanapit
 	var e := Era.new()
 	for i in 6:
@@ -1322,7 +1355,10 @@ static func paate(teksti_c := Color(0.35, 1.0, 0.5), ruutu := "") -> Node3D:
 		l.double_sided = false
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		l.position = Vector3(0, 0.3, 0.1265)
+		l.font = Kyltit.fontti("naytto")
+		l.font_size = 40
+		l.position = Vector3(-0.118, 0.3, 0.1265)  # kuvaputken vasempaan reunaan; ennen teksti alkoi keskeltä ja meni ruudun yli
+		sovita(l, 0.236)
 		n.add_child(l)
 	var e2 := Era.new()
 	e2.laatikko(Vector3(0.42, 0.018, 0.16), Vector3(0, 0.014, 0.27), Color(0.82, 0.79, 0.7), Vector3(4, 0, 0))

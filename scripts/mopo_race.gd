@@ -14,12 +14,14 @@ signal finished(won: bool, my_time: float, opp_time: float)
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mopo := preload("res://scripts/mopo.gd")
+const HintBar := preload("res://scripts/hint_bar.gd")
 const Moottori := preload("res://scripts/moottori.gd")
 
 const DIST := 150.0
 const LANE := 1.4
 const TOPS := [5.0, 9.0, 13.0, 16.7]   # vaihteiden huippunopeudet (m/s)
 const ACC := [3.6, 2.7, 1.9, 1.25]      # kiihtyvyys vaihteella (m/s²)
+const KAMERA_TAKANA := 6.5              # kamera pelaajan mopon takana (m)
 const SHIFT_T := 0.22                   # vaihtoon kuluva aika ilman vetoa
 const ZONE := Vector2(0.72, 0.97)       # vaihtoikkuna kierroksina (0..1)
 
@@ -49,12 +51,15 @@ var _opp_shift_at := 0.9
 var _my_model: Node3D
 var _opp_model: Node3D
 var _cam: Camera3D
+var _kamera_takana := 0.0
 var _prev_cam: Camera3D
 var _layer: CanvasLayer
 var _lights: Array[Panel] = []
 var _rev: ProgressBar
 var _zone_rect: ColorRect
 var _info: Label
+var _arvio: Label  # lähdön ja vaihtojen arvio mittarin yllä
+var _keys: Control
 var _big: Label
 var _title: Label  # kisan otsikko vasemmassa yläkulmassa (testit tarkistavat, ettei se jää valojen alle)
 var _engine: AudioStreamPlayer
@@ -117,8 +122,12 @@ func _make_mopo(look: Dictionary, col: Color, me: bool) -> Node3D:
 
 # --- Rata ---------------------------------------------------------------------------
 
+## Paikka matkalla s; radan päiden yli suoraan eteenpäin (kamera lähtöviivan takana, rullaus maalin jälkeen).
 func _at(s: float) -> Vector3:
-	s = clampf(s, 0.0, _cum[-1])
+	if s < 0.0:
+		return track[0] + (track[1] - track[0]).normalized() * s
+	if s > _cum[-1]:
+		return track[-1] + (track[-1] - track[-2]).normalized() * (s - _cum[-1])
 	for i in range(1, _cum.size()):
 		if _cum[i] >= s:
 			var u := (s - _cum[i - 1]) / maxf(_cum[i] - _cum[i - 1], 0.001)
@@ -147,10 +156,13 @@ func _place() -> void:
 		m.rotation.z = 0.0
 		if st.v > 0.1 and st.gear == 0 and st.v < 3.0:
 			m.rotation.x = 0.06  # keula nousee lähdössä
-	var lead: float = maxf(_me.s, _opp.s)
-	var c := _at(lead - 9.0) + Vector3(0, 3.4, 0)
+	# Kamera pelaajan mopon perässä (V-696): oma mopo on aina ruudulla, edellä ajava vastustaja näkyy edessä, ja kun se jää
+	# taakse, kamera antaa vähän periksi.
+	var takana := clampf(float(_me.s) - float(_opp.s) + KAMERA_TAKANA, KAMERA_TAKANA, KAMERA_TAKANA + 5.0)
+	_kamera_takana = takana if _kamera_takana == 0.0 else lerpf(_kamera_takana, takana, 0.06)
+	var c := _at(_me.s - _kamera_takana) + Vector3(0, 2.9, 0)
 	_cam.global_transform = Transform3D(Basis(), to_global(c))
-	_cam.look_at(to_global(_at(lead + 14.0) + Vector3(0, 0.8, 0)))
+	_cam.look_at(to_global(_at(_me.s + 9.0) + Vector3(0, 0.6, 0)))
 
 
 # --- Kulku --------------------------------------------------------------------------
@@ -209,11 +221,20 @@ func _process(delta: float) -> void:
 			_step(_opp, delta, true)
 			if _me.time >= 0.0 and _opp.time >= 0.0:
 				_finish(_me.time <= _opp.time, "")
-		"done":
-			pass
+		"done":  # rullataan maalin yli tuloksen aikana
+			_step(_me, delta, false)
+			_step(_opp, delta, true)
 	if _phase != "done":
 		_update_hud()
-		_place()
+	_place()
+
+
+## Näkyykö pelaajan mopo ruudulla (testi, V-696): kuljettajan keskikohta ruudun sisällä, vähintään reuna-pikselin päässä reunasta.
+func oma_nakyy(reuna := 60.0) -> bool:
+	var p := _my_model.global_position + Vector3(0, 0.9, 0)
+	if _cam.is_position_behind(p):
+		return false
+	return get_viewport().get_visible_rect().grow(-reuna).has_point(_cam.unproject_position(p))
 
 
 func _gas() -> bool:
@@ -287,6 +308,7 @@ func _finish(won: bool, why: String) -> void:
 	_engine.stop()
 	var my_t: float = _me.time if _me.time >= 0.0 else 99.0
 	var opp_t: float = _opp.time if _opp.time >= 0.0 else 99.0
+	_arvio.text = ""
 	_big.text = why if why != "" else ("VOITIT!" if won else "HÄVISIT!")
 	_info.text = "Sinä %s · %s %s" % ["%.2f s" % my_t if my_t < 90.0 else "–", opp_name, "%.2f s" % opp_t if opp_t < 90.0 else "–"]
 	Sfx.palaute("voitto" if won else "havio")
@@ -380,10 +402,20 @@ func _build_hud() -> void:
 	_info.anchor_bottom = 1.0
 	_info.offset_left = -420
 	_info.offset_right = 420
-	_info.offset_top = -82
-	_info.offset_bottom = -20
+	_info.offset_top = -86
+	_info.offset_bottom = -54
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_layer.add_child(_info)
+	_arvio = _info.duplicate()
+	_arvio.add_theme_color_override("font_color", Color(1.0, 0.9, 0.55))
+	_arvio.offset_top = -160
+	_arvio.offset_bottom = -126
+	_layer.add_child(_arvio)
+	_keys = HintBar.new()
+	_keys.compact = true
+	_keys.centered = true
+	_layer.add_child(_keys)
+	_keys.set_text("%s Pidä kaasu pohjassa   %s Vaihda ylös, kun mittari on vihreällä" % [Settings.cap("forward"), Settings.cap("jump")])
 
 
 func _update_hud() -> void:
@@ -392,8 +424,10 @@ func _update_hud() -> void:
 	_zone_rect.size = Vector2(520.0 * (z.y - z.x), 30)
 	_rev.value = _rpm(_me) if _me.go else _idle_rpm + (0.03 * sin(_t * 40.0) if _idle_rpm > 0.97 else 0.0)
 	var kmh := roundi(_me.v * 3.6)
-	var lead := "johdat" if _me.s >= _opp.s else "%s edellä %d m" % [opp_name, roundi(_opp.s - _me.s)]
-	var keys := "Pidä [%s / ↑] kaasu pohjassa · [%s] vaihda ylös, kun mittari on vihreällä" % [Settings.action_key("forward"), Settings.action_key("jump")]
-	_info.text = "Vaihde %d · %d km/h · %d / %d m · %s\n%s" % [_me.gear + 1, kmh, mini(roundi(_me.s), int(DIST)), int(DIST), lead,
-		_note if _note_t > 0.0 else keys]
+	var ero: float = _me.s - _opp.s
+	var tilanne := "rinnakkain" if absf(ero) < 1.0 else ("johdat %d m" % roundi(ero) if ero > 0.0 else "%s edellä %d m" % [opp_name, roundi(-ero)])
+	_info.text = "Vaihde %d · %d km/h · %d / %d m" % [_me.gear + 1, kmh, mini(roundi(_me.s), int(DIST)), int(DIST)]
+	if _me.go or _opp.go:  # lähtövaloissa ei ole vielä johtajaa
+		_info.text += " · " + tilanne
+	_arvio.text = _note if _note_t > 0.0 else ""
 	Moottori.kierrokset(_engine, 1.0 + (_rpm(_me) if _me.go else _idle_rpm) * 3.8)

@@ -222,8 +222,8 @@ func _build_world() -> void:
 	var pole := Vector3(-w * 0.5 - 2.5, 0, 4.0)
 	B.mesh(_stage, B.cyl(0.04, 0.05, 6.0, 8), pole + Vector3(0, 3.0, 0), Color(0.85, 0.85, 0.82))
 	B.mesh(_stage, B.boxm(Vector3(1.2, 0.8, 0.02)), pole + Vector3(0.62, 5.5, 0), Color(0.85, 0.08, 0.06))
-	var kyltti := B.sign_plate(_stage, "AMPUMARATA\nAMMUNTA KÄYNNISSÄ, PUNAINEN LIPPU", Color(0.85, 0.08, 0.06), Color(0.98, 0.97, 0.94), 0.3, 54,
-		Color(0.97, 0.96, 0.93))
+	var kyltti := B.sign_plate(_stage, "AMPUMARATA\nAMMUNTA KÄYNNISSÄ, PUNAINEN LIPPU", Color(0.85, 0.08, 0.06), Color(0.98, 0.97, 0.94), 0.3,
+			54, Color(0.97, 0.96, 0.93), "lihava", {"otsikko": true})
 	kyltti.position = Vector3(w * 0.5 + 2.0, 1.4, 3.0)
 	kyltti.rotation.y = -0.5
 	for sx in [-0.5, 0.5]:
@@ -414,6 +414,7 @@ func _prone(r: String) -> void:
 	if g != null:
 		g.set_meta("kanto", false)
 	ch.set_meta("asento", "makuu")
+	ch.set_meta("poskituki", false)
 
 
 ## Pystyasento (50 m): vartalo käännetty 50° oikealle, pää kääntyy tauluille, kivääri poskella.
@@ -438,6 +439,7 @@ func _standing(r: String) -> void:
 	if g != null:
 		g.set_meta("kanto", false)
 	ch.set_meta("asento", "pysty")
+	ch.set_meta("poskituki", false)
 
 
 ## Luun kierto yhdistettynä (akseli ja kulma Basisista).
@@ -456,9 +458,13 @@ func _aim_guns() -> void:
 		var ch: Node3D = _people.get(r)
 		if g.get_meta("kanto", false) or ch == null or not ch.has_meta("asento"):
 			continue
+		var uusi: bool = not ch.get_meta("poskituki", false)
+		if uusi:
+			ch.set_meta("pera_siirto", Vector3.ZERO)
+			ch.refresh_pose()  # olkapää oikealle paikalleen ennen perän sijoitusta
 		# Pystyssä perä nousee olkakuopan yläosaan (kyynärpää ylhäällä), makuulla olan eteen; pää painuu perälle.
 		var nosto := 0.1 if ch.get_meta("asento", "") == "pysty" else 0.05
-		var anchor := ch.to_global(ch.bone_position("upperarm_r") + Vector3(-0.07, nosto, -0.07))
+		var anchor := ch.to_global(ch.bone_position("upperarm_r") + Vector3(-0.07, nosto, -0.07)) + (ch.get_meta("pera_siirto", Vector3.ZERO) as Vector3)
 		var tgt := Vector3(_rata_x(_lane(r)), TAULU_Y, -TAULU_Z)
 		var d := (tgt - anchor).normalized()
 		if r == role:
@@ -471,6 +477,15 @@ func _aim_guns() -> void:
 		var origin := anchor - bs * Vector3(0, -0.08, 0.31)
 		g.global_transform = Transform3D(bs, origin)
 		g.set_meta("silma", origin + bs * Vector3(0, 0, 0.075))
+		if uusi:  # kerran asentoa kohden: tähtäys liikuttaa asetta vain milliradiaaneja
+			ch.set_meta("poskituki", true)
+			Sotilas.poskituki(ch, g.get_meta("silma"), d)
+			# Loppuero (vartalon mitat, kaulan nivelrajat) korjataan perän paikalla olkaa vasten, kuten oikea ampuja tekee.
+			var ero: Vector3 = bs.inverse() * (Sotilas.silma(ch) - (g.get_meta("silma") as Vector3))
+			var siirto := bs * Vector3(clampf(ero.x, -0.03, 0.03), clampf(ero.y, -0.06, 0.03), 0.0)
+			ch.set_meta("pera_siirto", siirto)
+			g.global_position += siirto
+			g.set_meta("silma", (g.get_meta("silma") as Vector3) + siirto)
 		Sotilas.aim_hands(ch, g)
 
 
@@ -482,12 +497,9 @@ func _eye(r: String) -> Vector3:
 	return head_eye(r)
 
 
-## Oikean silmän paikka päästä (pääluun edessä ja yläpuolella): testi vertaa tätä tähtäyslinjaan (poskituki).
+## Oikean silmän paikka päästä: testi vertaa tätä tähtäyslinjaan (poskituki).
 func head_eye(r: String) -> Vector3:
-	var ch: Node3D = _people.get(r)
-	var hb: Basis = ch.global_basis.orthonormalized()
-	return ch.to_global(ch.bone_position("Head")) + hb * Vector3(0.032, 0.075, -0.085) if ch.get_meta("asento", "") != "makuu" \
-		else ch.to_global(ch.bone_position("Head")) + hb * Vector3(0.032, 0.085, -0.075)
+	return Sotilas.silma(_people[r])
 
 
 ## Tähtäyssuunta silmästä: taulun keskusta + tähtäys ja huojunta (mrad) + rekyyli.
@@ -506,10 +518,13 @@ func _build_sight() -> void:
 	_cam.add_child(_sight)
 	var d := 0.55
 	var metal := Color(0.05, 0.05, 0.05)
-	B.mesh(_sight, B.boxm(Vector3(0.0014, 0.03, 0.002)), Vector3(0, -0.015, -d), metal)
-	for i in 28:  # suojarengas: avoin ylhäältä? RK 62:ssa umpinainen rengas
-		var a := TAU * i / 28.0
-		B.mesh(_sight, B.boxm(Vector3(0.0022, 0.0022, 0.004)), Vector3(cos(a) * 0.0105, sin(a) * 0.0105 - 0.002, -d - 0.004), metal)
+	B.mesh(_sight, B.cyl(0.0007, 0.0009, 0.03, 24), Vector3(0, -0.015, -d), metal)  # tappijyvä
+	var suoja := TorusMesh.new()  # suojarengas: RK 62:ssa umpinainen
+	suoja.inner_radius = 0.0094
+	suoja.outer_radius = 0.0116
+	suoja.rings = 96
+	suoja.ring_segments = 12
+	B.mesh(_sight, suoja, Vector3(0, -0.002, -d - 0.004), metal, Vector3(90, 0, 0))
 	B.mesh(_sight, B.boxm(Vector3(0.03, 0.02, 0.02)), Vector3(0, -0.026, -d - 0.004), Color(0.1, 0.1, 0.1))  # jyvän jalka
 	_sight.visible = false
 
@@ -1271,19 +1286,22 @@ func _draw_sight(s: Vector2, k: float) -> void:
 
 func _draw_status(s: Vector2, k: float) -> void:
 	var font := ThemeDB.fallback_font
-	var r := Rect2(14 * k, 14 * k, 250 * k, 140 * k)
-	MG.box(_view, r, Color(0.07, 0.08, 0.06, 0.85), int(10 * k), int(4 * k), Color(0.6, 0.6, 0.45), 1)
 	var t: Dictionary = TEHTAVAT[mini(tehtava, TEHTAVAT.size() - 1)]
 	var rings: Array = []
 	for sh: Dictionary in shots:
 		rings.append(str(sh.ring))
 	var rows := ["TEHTÄVÄ %d/3: %s" % [tehtava + 1, String(t.nimi).to_upper()], "Laukaukset: %d/%d  %s" % [shots.size(), t.n, " ".join(rings)],
 		"Tuuli: %s" % wind_text(), ("Suojaimet: PÄÄSSÄ" if _wear_muffs else "Suojaimet: EI PÄÄSSÄ!"), "Pisteet yhteensä: %d" % (score() + _sum_now())]
+	var r := Rect2(14 * k, 14 * k, 250 * k, 140 * k)
+	MG.box(_view, r, Color(0.07, 0.08, 0.06, 0.85), int(10 * k), int(4 * k), Color(0.6, 0.6, 0.45), 1)
 	for i in rows.size():
 		var col := Color(0.95, 0.93, 0.85)
 		if i == 3:
 			col = Color(0.5, 1.0, 0.5) if _wear_muffs else Color(1.0, 0.4, 0.3)
-		_view.draw_string(font, r.position + Vector2(12 * k, (24 + i * 24) * k), rows[i], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20 * k, int(15 * k), col)
+		var koko := int(15 * k)  # pitkä rivi pienemmällä: "300 METRIÄ MAKUULTA" katkesi
+		while koko > 8 and font.get_string_size(rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, koko).x > r.size.x - 22 * k:
+			koko -= 1
+		_view.draw_string(font, r.position + Vector2(12 * k, (24 + i * 24) * k), rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, koko, col)
 
 
 func _sum_now() -> int:
@@ -1328,7 +1346,7 @@ func _draw_result(s: Vector2, k: float) -> void:
 		var rs: Array = []
 		for v in res.rings:
 			rs.append(str(v))
-		_view.draw_string(font, Vector2(r.position.x + 30 * k, y), "%s: %s = %d" % [String(TEHTAVAT[i].nimi).capitalize(), " ".join(rs), int(res.sum)],
+		_view.draw_string(font, Vector2(r.position.x + 30 * k, y), "%s: %s = %d" % [String(TEHTAVAT[i].nimi), " ".join(rs), int(res.sum)],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * k), Color(0.95, 0.94, 0.88))
 		y += 28 * k
 	_view.draw_string(font, Vector2(r.position.x + 30 * k, y + 8 * k), reward_text(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 60 * k, int(17 * k), Color(1.0, 0.9, 0.55))
@@ -1428,9 +1446,10 @@ func _draw_bubble(r: String, text: String, s: Vector2, k: float) -> void:
 	var w := 0.0
 	for l in lines:
 		w = maxf(w, font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	var who := _speaker(r)
+	w = maxf(w, font.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k)).x)  # nimi voi olla repliikkiä leveämpi (V-751)
 	var bw := w + 28 * k
 	var bh := lines.size() * fs * 1.3 + 30 * k
-	var who := _speaker(r)
 	var rr := Rect2(tip.x - bw * 0.5, tip.y - bh - 26 * k, bw, bh)
 	var right_edge := s.x - (400.0 * k if _panel_shown() else 0.0)  # oikean reunan komento- tai mittaripaneeli
 	tip.x = minf(tip.x, right_edge - 20 * k)

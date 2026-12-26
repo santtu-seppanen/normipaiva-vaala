@@ -308,7 +308,7 @@ func _physics_process(delta: float) -> void:
 	if driven:
 		fuel = maxf(0.0, fuel - delta * (FUEL_IDLE + FUEL_LOAD * _load))
 		if fuel <= 0.0:
-			throttle = 0.0  # moottori sammui: rullaa hiljaa seis
+			throttle = 0.0  # moottori sammui: rullaa seis
 			if working:
 				set_working(false)
 	_engine.stream_paused = not driven or fuel <= 0.0
@@ -319,7 +319,7 @@ func _physics_process(delta: float) -> void:
 	elif throttle < 0.0:
 		speed = move_toward(speed, 0.0 if speed > 0.2 else -2.5 * -throttle, (6.0 if speed > 0.2 else 2.0) * delta)
 	else:
-		speed = move_toward(speed, 0.0, 1.6 * delta)
+		speed = move_toward(speed, 0.0, (3.2 if driven and fuel <= 0.0 else 1.6) * delta)  # sammunut diesel jarruttaa vaihteella
 	if braking:
 		speed = move_toward(speed, 0.0, 7.0 * delta)
 	if speed > max_s:
@@ -349,6 +349,7 @@ func _physics_process(delta: float) -> void:
 		_do_work()
 	if driven:
 		var eye := global_position + Vector3.UP * (3.6 if kind == "puimuri" else 2.2)
+		CamCtl.min_dist = 6.0 if kind == "puimuri" else 4.2
 		CamCtl.update_camera(_cam, self, eye, 11.0 if kind == "puimuri" else 7.5, 4.2 if kind == "puimuri" else 3.0,
 			absf(speed) > 0.6, delta, not _cam_ready, Vector3.ZERO)
 		_cam_ready = true

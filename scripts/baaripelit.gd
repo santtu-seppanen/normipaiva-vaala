@@ -1,15 +1,18 @@
 extends RefCounted
 ## Kajaanin baarien kalusteet: jukeboksi (singlelevyautomaatti 80-luvulta: valokehys, nimilaput,
-## levypino lasin takana ja kaiuttimet) ja pajatso (RAY:n tiikkikehyksinen seinäkone, sama lauta kuin pajatso_game.gd:ssä).
+## levypino lasin takana ja kaiuttimet), pajatso (pajatso_kone.gd: RAY:n markan kone) ja hedelmäpeli (potti_kone.gd: RAY:n Potti),
+## joilla myös pelataan.
 ## Esikuvat Wikimedia Commons (docs/tekijanoikeudet.md); valmistajien merkkejä ei ole. Paikallinen origo on lattiassa
 ## seinän vieressä: selkä z = 0, etupuoli +Z. Verkot lasketaan kerran ja jaetaan.
 ## Käyttö: Baaripelit.jukeboksi(parent, "JUKEBOKSI"), Baaripelit.pajatso(parent, "PAJATSO"); palauttaa solmun.
 
 const B := preload("res://scripts/build.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const Lukko := preload("res://scripts/lukko.gd")
 const Malli := preload("res://scripts/mopo_malli.gd")
 const Muoto := preload("res://scripts/muoto.gd")
-const Pajatso := preload("res://scripts/pajatso_game.gd")
+const Pajatso := preload("res://scripts/pajatso_kone.gd")
+const Potti := preload("res://scripts/potti_kone.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 
 ## Jukeboksin valokehyksen oikea puoli alhaalta keskeltä ylös keskelle (x, y); vasen on peilikuva.
@@ -22,12 +25,6 @@ const VALOT := [Color(0.9, 0.13, 0.05), Color(0.16, 0.55, 0.16), Color(0.95, 0.3
 	Color(0.95, 0.34, 0.05), Color(0.16, 0.55, 0.16)]
 const JUKE_KOKO := Vector3(1.06, 1.26, 0.6)
 
-## Pajatson laudan mittakaava (m / pajatso_game.gd:n pikseli) ja kaapin paikka seinällä.
-const PX := 0.00108
-const PAJATSO_ALA := 0.98
-const PAJATSO_SYV := 0.2
-const REUNA_Y := 74.0  # px, ylä- ja alakehys
-
 static var _verkot := {}
 
 
@@ -39,11 +36,33 @@ static func jukeboksi(parent: Node3D, nimi := "JUKEBOKSI") -> Node3D:
 	return n
 
 
-static func pajatso(parent: Node3D, nimi := "PAJATSO", tausta := Color(0.12, 0.1, 0.3), teksti := Color(1.0, 0.82, 0.15)) -> Node3D:
-	var n := _pohja(parent, "Pajatso", "pajatso", _laske_pajatso)
-	var kyltti := B.sign_plate(n, nimi, tausta, teksti, 0.14, 36, Color(0.95, 0.8, 0.3))
-	kyltti.position = Vector3(0, PAJATSO_ALA + _pajatson_korkeus() + 0.2, 0.03)
-	_tormays(n, Vector3(0.82, 1.9, PAJATSO_SYV + 0.04))
+## Pajatso (pajatso_kone.gd) törmäyksineen ja kyltteineen. opts menee koneelle (lauta: laudan väri). Peli (pajatso_game.gd) lisätään
+## koneen lapseksi, ja koneen osat ovat solmun metassa "kone".
+static func pajatso(parent: Node3D, nimi := "PAJATSO", opts := {}) -> Node3D:
+	var n: Node3D = Pajatso.rakenna(parent, opts).solmu
+	n.name = "Pajatso"
+	# RAY:n apila (vuosikertomus 1996) tekstin vasemmalla puolella
+	var kyltti := B.sign_plate(n, "\u2003\u2002" + nimi, Color(0.96, 0.94, 0.88), Color(0.10, 0.10, 0.12), 0.24, 36, Color(0.80, 0.06, 0.16), "lihava")
+	var apila: Node3D = Ketjumerkit.merkki(kyltti, "apila", 0.17, {"osa": true})
+	apila.position = Vector3(-float(kyltti.get_meta("width")) / 2.0 + 0.19, 0.0, float(kyltti.get_meta("paksuus")) / 2.0 + 0.001)
+	kyltti.name = "Kyltti"
+	kyltti.position = Vector3(0, Pajatso.YLA + 0.33, 0.03)
+	_tormays(n, Vector3(Pajatso.LEV + 0.08, 1.9, 0.34))  # jalustan syvyys
+	return n
+
+
+## Hedelmäpeli (potti_kone.gd) törmäyksineen; koneen valaistu paneeli hohtaa eteensä. Peli (hedelmapeli_game.gd) lisätään koneen lapseksi.
+static func hedelmapeli(parent: Node3D) -> Node3D:
+	var n: Node3D = Potti.rakenna(parent).solmu
+	n.name = "Hedelmapeli"
+	_tormays(n, Vector3(0.65, Potti.YLA, 0.52))
+	var hehku := OmniLight3D.new()
+	hehku.position = Vector3(0, 1.5, 0.95)
+	hehku.omni_range = 1.9
+	hehku.light_energy = 0.35
+	hehku.light_specular = 0.0
+	hehku.light_color = Color(1.0, 0.72, 0.55)
+	n.add_child(hehku)
 	return n
 
 
@@ -256,123 +275,3 @@ static func _kehys(u: Muoto, messinki: Material) -> void:
 				u.loft(iso, messinki)
 		u.putki(sisa, 0.0045, messinki, 6, 1)
 		u.putki(ulko, 0.0045, messinki, 6, 1)
-
-
-# --- Pajatso --------------------------------------------------------------------------------------------------------------
-
-static func _pajatson_korkeus() -> float:
-	return (Pajatso.BH + REUNA_Y * 2.0) * PX
-
-
-## Laudan piste (pajatso_game.gd:n pikselit) kaapin etupintaan.
-static func _lp(px: float, py: float) -> Vector2:
-	return Vector2((px - Pajatso.BW / 2.0 - (Pajatso.FRAME_RIGHT - Pajatso.FRAME) / 2.0) * PX, PAJATSO_ALA + (Pajatso.BH + REUNA_Y - py) * PX)
-
-
-static func _alue(u: Muoto, r: Rect2, z: float, mat: Material) -> void:
-	var a := _lp(r.position.x, r.end.y)
-	var b := _lp(r.end.x, r.position.y)
-	_lappu(u, a.x, a.y, b.x, b.y, z, mat)
-
-
-## Viiva laudalla a -> b (px), leveys px.
-static func _viiva(u: Muoto, a: Vector2, b: Vector2, w: float, z: float, mat: Material) -> void:
-	var p := _lp(a.x, a.y)
-	var q := _lp(b.x, b.y)
-	var s := (q - p).normalized().orthogonal() * w * PX / 2.0
-	var k := [p + s, q + s, q - s, p - s]
-	var o := u._pinta(mat)
-	var v := k.map(func(c: Vector2) -> Vector3: return Vector3(c.x, c.y, z))
-	Muoto._kolmio(o, v[0], v[1], v[2], Vector3.BACK, Vector3.BACK, Vector3.BACK)
-	Muoto._kolmio(o, v[0], v[2], v[3], Vector3.BACK, Vector3.BACK, Vector3.BACK)
-
-
-static func _laske_pajatso() -> Dictionary:
-	var u := Muoto.new()
-	var tiikki := Vehicles._mat("baari_tiikki", Color(0.42, 0.23, 0.1), 0.0, 0.45)
-	var tiikki2 := Vehicles._mat("baari_tiikki2", Color(0.36, 0.19, 0.08), 0.0, 0.45)
-	var puna := Vehicles._mat("baari_puna", Color(0.5, 0.05, 0.045), 0.0, 0.4)
-	var harmaa := Vehicles._mat("baari_harmaa", Color(0.66, 0.67, 0.7), 0.2, 0.4)
-	var valko := Vehicles._mat("baari_valko", Color(0.9, 0.9, 0.87), 0.0, 0.5)
-	var musta := Malli._m("musta")
-	var kromi := Malli._m("kromi")
-	var alu := Malli._m("alu")
-	var kolikko := Vehicles._mat("baari_kolikko", Color(0.8, 0.66, 0.36), 0.55, 0.35)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var BW: float = Pajatso.BW
-	var BH: float = Pajatso.BH
-	var va := _lp(-Pajatso.FRAME, BH + REUNA_Y)
-	var oy := _lp(BW + Pajatso.FRAME_RIGHT, -REUNA_Y)
-	var la := _lp(0, BH)
-	var lb := _lp(BW, 0)
-	var z := PAJATSO_SYV - 0.035  # laudan pinta, kehys 35 mm edempänä
-	# Kaappi ja kehys: pystypuut ylhäältä alas, vaakapuut väliin.
-	_laatikko(u, Vector3(va.x + 0.004, va.y + 0.004, 0.0), Vector3(oy.x - 0.004, oy.y - 0.004, z - 0.002), tiikki2, 0.003)
-	_laatikko(u, Vector3(va.x, va.y, z - 0.03), Vector3(la.x, oy.y, PAJATSO_SYV), tiikki, 0.004)
-	_laatikko(u, Vector3(lb.x, va.y, z - 0.03), Vector3(oy.x, oy.y, PAJATSO_SYV), tiikki, 0.004)
-	_laatikko(u, Vector3(la.x, lb.y, z - 0.03), Vector3(lb.x, oy.y, PAJATSO_SYV - 0.002), tiikki2, 0.004)
-	_laatikko(u, Vector3(la.x, va.y, z - 0.03), Vector3(lb.x, la.y, PAJATSO_SYV - 0.002), tiikki2, 0.004)
-	# Lauta: punainen, rakonauha, suppilo ja kolikkoputket.
-	_alue(u, Rect2(0, 0, BW, BH), z, puna)
-	_alue(u, Rect2(0, Pajatso.BAND_Y - 26.0, BW, 96), z + 0.001, valko)
-	for i in Pajatso.SLOTS.size():
-		var sx: float = Pajatso.SLOTS[i]
-		_alue(u, Rect2(sx - 15, Pajatso.BAND_Y, 30, 26), z + 0.002, musta)
-		_alue(u, Rect2(sx - 20, Pajatso.BAND_Y + 34, 40, 22), z + 0.002, puna if Pajatso.PRIZES[i] >= 14 else musta)
-		_alue(u, Rect2(sx - 7, Pajatso.BAND_Y + 40, 14, 10), z + 0.0025, valko)
-		for s: float in [-1.0, 1.0]:
-			var t := _lp(sx + s * Pajatso.PIN_DX, Pajatso.BAND_Y - 8.0)
-			u.tanko(Vector3(t.x, t.y, z), Vector3(t.x, t.y, z + 0.014), 0.0032, kromi, -1.0, 8)
-	var putken_yla := func(x: float) -> float: return Pajatso.BAND_Y + 84.0 + 62.0 * (absf(x - BW / 2.0) / (BW / 2.0))
-	_viiva(u, Vector2(4, putken_yla.call(0.0)), Vector2(BW / 2.0, putken_yla.call(BW / 2.0)), 7.0, z + 0.004, musta)
-	_viiva(u, Vector2(BW / 2.0, putken_yla.call(BW / 2.0)), Vector2(BW - 4, putken_yla.call(BW)), 7.0, z + 0.004, musta)
-	for i in Pajatso.TUBE_X.size():
-		var x: float = Pajatso.TUBE_X[i]
-		var yla: float = putken_yla.call(x) + 8.0
-		_alue(u, Rect2(x - 21, yla, 42, BH - 62.0 - yla), z + 0.0015, harmaa)
-		for s: float in [-1.0, 1.0]:
-			_alue(u, Rect2(x + s * 21.0 - 1.5, yla, 3, BH - 62.0 - yla), z + 0.002, musta)
-		var tilaa := int((BH - 80.0 - yla) / 15.0)
-		var kpl := clampi(rng.randi_range(4, 9) + int(9.0 * (1.0 - absf(x - BW / 2.0) / 220.0)), 3, tilaa)
-		for k in kpl:
-			var c := _lp(x + rng.randf_range(-1.5, 1.5), BH - 74.0 - k * 15.0)
-			u.tanko(Vector3(c.x, c.y, z + 0.0025), Vector3(c.x, c.y, z + 0.0045 + 0.001 * (k % 2)), Pajatso.COIN_R * PX, kolikko, -1.0, 12)
-	_alue(u, Rect2(0, BH - 62, BW, 62), z + 0.003, musta)
-	for s: float in [-1.0, 1.0]:  # laidan kuviot ja kolikkokanavan ohjurit
-		var c := BW / 2.0
-		_viiva(u, Vector2(c + s * 30, 34), Vector2(c + s * 285, 84), 26.0, z + 0.001, valko)
-		_viiva(u, Vector2(c + s * 262, Pajatso.BAND_Y + 150), Vector2(c + s * 262, BH - 70), 5.0, z + 0.003, kromi)
-	for g: Vector2 in Pajatso.GUIDES:
-		var t := _lp(g.x, g.y)
-		u.tanko(Vector3(t.x, t.y, z), Vector3(t.x, t.y, z + 0.016), 0.004, kromi, -1.0, 8)
-	# Lasin lista, ikärajakyltti, vaihtokone, laukaisin ja syöttöaukko.
-	for r: Rect2 in [Rect2(-5, -5, BW + 10, 6), Rect2(-5, BH - 1, BW + 10, 6), Rect2(-5, 0, 6, BH), Rect2(BW - 1, 0, 6, BH)]:
-		var a := _lp(r.position.x, r.end.y)
-		var b := _lp(r.end.x, r.position.y)
-		_laatikko(u, Vector3(a.x, a.y, z), Vector3(b.x, b.y, PAJATSO_SYV + 0.002), alu, 0.001)
-	var kx := BW + Pajatso.FRAME_RIGHT / 2.0
-	_alue(u, Rect2(kx - 27, 120, 54, 170), PAJATSO_SYV + 0.001, musta)
-	for k in 5:
-		_alue(u, Rect2(kx - 19, 140 + k * 28, 38 - (k % 2) * 10, 8 if k != 2 else 16), PAJATSO_SYV + 0.0015, valko)
-	var vk := _lp(kx, 400)
-	u.sorvi(Vector3(vk.x, vk.y, PAJATSO_SYV - 0.002), Vector3.BACK, [Vector2(0.026, 0), Vector2(0.026, 0.006), Vector2(0.021, 0.009), Vector2(0, 0.009)], kromi, 24)
-	_laatikko(u, Vector3(vk.x - 0.005, vk.y - 0.022, PAJATSO_SYV), Vector3(vk.x + 0.005, vk.y + 0.022, PAJATSO_SYV + 0.024), kromi, 0.003)
-	var lp := _lp(BW + Pajatso.FRAME_RIGHT, Pajatso.LAUNCH.y)
-	_laatikko(u, Vector3(lp.x - 0.002, lp.y - 0.05, 0.09), Vector3(lp.x + 0.004, lp.y + 0.05, 0.15), kromi, 0.002)
-	u.tanko(Vector3(lp.x + 0.004, lp.y, 0.115), Vector3(lp.x + 0.004, lp.y, 0.125), 0.024, alu, -1.0, 24)
-	var sa := _lp(Pajatso.SLOT_IN.x, -REUNA_Y)
-	_laatikko(u, Vector3(sa.x - 0.02, sa.y - 0.004, 0.13), Vector3(sa.x + 0.02, sa.y + 0.03, 0.19), kromi, 0.003)
-	for y: float in [90.0, BH - 90.0]:  # saranat vasemmassa kyljessä
-		var h := _lp(-Pajatso.FRAME, y)
-		u.tanko(Vector3(h.x - 0.004, h.y - 0.03, PAJATSO_SYV - 0.03), Vector3(h.x - 0.004, h.y + 0.03, PAJATSO_SYV - 0.03), 0.006, kromi)
-	# Voittokouru: teräsaukko alakehyksessä ja huuli, josta kolikot poimitaan.
-	var ka := _lp(BW * 0.24, BH + 58.0)
-	var kb := _lp(BW * 0.76, BH + 16.0)
-	_laatikko(u, Vector3(ka.x, ka.y, PAJATSO_SYV - 0.01), Vector3(kb.x, kb.y, PAJATSO_SYV + 0.004), kromi, 0.003)
-	_lappu(u, ka.x + 0.012, ka.y + 0.01, kb.x - 0.012, kb.y - 0.008, PAJATSO_SYV + 0.0048, musta)
-	u.putki([Vector3(ka.x + 0.01, ka.y + 0.006, PAJATSO_SYV + 0.004), Vector3(ka.x + 0.02, ka.y + 0.008, PAJATSO_SYV + 0.026), Vector3(kb.x - 0.02, ka.y + 0.008, PAJATSO_SYV + 0.026),
-		Vector3(kb.x - 0.01, ka.y + 0.006, PAJATSO_SYV + 0.004)], 0.006, kromi, 8, 3)
-	var lasi := Muoto.new()
-	_lappu(lasi, la.x, la.y, lb.x, lb.y, PAJATSO_SYV - 0.006, Vehicles._mat("baari_lasi", Color(0.8, 0.88, 1.0), 0.2, 0.05, 0.055))
-	return {"Kaappi": u.verkko(), "Lasi": lasi.verkko()}

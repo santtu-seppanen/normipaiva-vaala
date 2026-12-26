@@ -47,7 +47,10 @@ const UrheilutaloInterior := preload("res://scripts/urheilutalo_interior.gd")
 const SalibandyGame := preload("res://scripts/salibandy_game.gd")
 ## Rautatieasemien odotussali (station_interior.gd): juopot ja narkkarit, rahakätkö viinahörpystä.
 const StationInterior := preload("res://scripts/station_interior.gd")
-const ASEMA_INT_POS := Vector3(0, 0, -16000)
+## Sisätilat ovat omina taskuinaan 800 m:n ruudukossa lähellä origoa. Paikka tallentuu 32-bittisenä: 20 km:n päässä sijainti pyöristyisi 2 mm:iin,
+## ja ohuet kerrokset (kylttien tekstit, kellotaulut, ovien lasit) katoaisivat alustansa sisään. Alle 4 km:n päässä pyöristys on 0,2 mm.
+## Huoneet eivät näy toisistaan (Sisustus.vain_lahelta). Uusi huone vapaaseen ruutuun: x -2000…2000, z 1200…3600.
+const ASEMA_INT_POS := Vector3(-2000, 0, 1200)
 ## Walkman ja kasetit (headphones.gd): aina repussa, kuulokkeet vaimentavat linnut ja vaarat.
 const Headphones := preload("res://scripts/headphones.gd")
 const TuppiGame := preload("res://scripts/tuppi_game.gd")
@@ -66,8 +69,8 @@ var _hp_label: Label
 const TaneliInterior := preload("res://scripts/taneli_interior.gd")
 ## Retkirunko: valikkomatkat kohteisiin (retket.gd rekisteri, retki_*.gd kohtaukset), taksilla kotoa.
 const Retket := preload("res://scripts/retket.gd")
-const TANELI_INT_POS := Vector3(-16000, 0, 0)
-const RETKI_INT_POS := Vector3(-16000, 0, -16000)  # retkikohteen taskukohtaus (retket.gd), luodaan matkalle lähtiessä
+const TANELI_INT_POS := Vector3(-1200, 0, 1200)
+const RETKI_INT_POS := Vector3(0, 0, -8000)  # retkikohteen taskukohtaus (retket.gd), luodaan matkalle lähtiessä
 const TANELI_MENU := {
 	"tuoppi": ["Tuoppi hanasta 0,5 l", 7.5, 0.14, 0.1, 0.05],
 	"lonkero": ["Lonkero", 7.9, 0.14, 0.1, 0.05],
@@ -92,9 +95,9 @@ const TANELI_KARAOKE_PRICE := 2.0
 const KaraokeGame := preload("res://scripts/karaoke_game.gd")
 const PajatsoGame := preload("res://scripts/pajatso_game.gd")
 const HedelmapeliGame := preload("res://scripts/hedelmapeli_game.gd")
-const SIITARI_INT_POS := Vector3(16000, 0, 0)
-const APTEEKKI_INT_POS := Vector3(18000, 0, 0)
-const URHEILUTALO_INT_POS := Vector3(24000, 0, 0)  # 1:1-Vaala (VAALA_POS + x 6600-9000) on x 19 600-22 700: tasku sen itäpuolelle
+const SIITARI_INT_POS := Vector3(-400, 0, 1200)
+const APTEEKKI_INT_POS := Vector3(400, 0, 1200)
+const URHEILUTALO_INT_POS := Vector3(-2000, 0, 3600)  # salibandy +400 m ja Karolineburg +800 m samalta paikalta (z)
 ## Karaoken rajat (simulaatio --scene=karaokesim: hyvä 92–96 %, keskiverto 79–85 %, rento 60–77 %): "raikuu" vaatii
 ## keskiverron pelaajan hyvän suorituksen, "kelpo" erottaa rennon pelaajan mokaajasta.
 const KARAOKE_RAIKUU := 0.85
@@ -254,11 +257,16 @@ const MOKKI_AREA_R := 700.0
 ## Mökin sisätila (mokki_interior.gd) omassa taskussaan; kuistin ovelta E vie sisään.
 const MokkiInterior := preload("res://scripts/mokki_interior.gd")
 const MokkiIkkunat := preload("res://scripts/mokki_ikkunat.gd")
-## Savusaunan korjaus (Santun homma "saunakorjaus", saunakorjaus_game.gd): kivet rannalta, kiuas ja lauteet sisällä,
-## tervaus takaseinällä, savuluukku ja ovi terassilla. Korjattu sauna lämpiää normaalisti (mokki.sauna_fixed).
-const SaunaKorjaus := preload("res://scripts/saunakorjaus_game.gd")
-## Vaiheet muutetaan yksi kerrallaan 3D:ksi pelimaailmaan: lauteet (lauteet_game.gd) on jo savusaunan sisällä.
+## Savusaunan korjaus (Santun homma "saunakorjaus"): jokainen vaihe on 3D-peli omalla paikallaan. Kivet rannan kivikasalta
+## (kivet_game.gd), kiuas ja lauteet savusaunan sisällä (kiuas_game.gd, lauteet_game.gd), tervaus itäseinällä (terva_game.gd),
+## räppänä takaseinällä (rappana_game.gd) ja ovi terassilla (ovi_game.gd). Korjattu sauna lämpiää normaalisti (mokki.sauna_fixed).
+const TervaGame := preload("res://scripts/terva_game.gd")
+const RappanaGame := preload("res://scripts/rappana_game.gd")
+const OviGame := preload("res://scripts/ovi_game.gd")
 const LauteetGame := preload("res://scripts/lauteet_game.gd")
+const KivetGame := preload("res://scripts/kivet_game.gd")
+const KiuasGame := preload("res://scripts/kiuas_game.gd")
+const Kiuas := preload("res://scripts/kiuas.gd")
 const RonttonenGame := preload("res://scripts/ronttonen_game.gd")
 const HanhikiviLegenda := preload("res://scripts/hanhikivi_legenda.gd")
 const ManamansaloLegenda := preload("res://scripts/manamansalo_legenda.gd")
@@ -267,6 +275,7 @@ const KuvakirkkoGame := preload("res://scripts/kuvakirkko_game.gd")
 const KarhutLegenda := preload("res://scripts/karhut_legenda.gd")
 const KarhuGame := preload("res://scripts/karhu_game.gd")
 const VaalaEsitys := preload("res://scripts/vaala_esitys.gd")
+const VeturitalliSali := preload("res://scripts/veturitalli_sali.gd")
 const HiidenporttiLegenda := preload("res://scripts/hiidenportti_legenda.gd")
 const PyhakoskiLegenda := preload("res://scripts/pyhakoski_legenda.gd")
 const MesseniusLegenda := preload("res://scripts/messenius_legenda.gd")
@@ -286,7 +295,7 @@ const TynnyriLaavu := preload("res://scripts/tynnyri_laavu.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Journal := preload("res://scripts/journal.gd")
 const Matkaopas := preload("res://scripts/matkaopas.gd")
-const KORJAUS_VAIHEET := {"kiuas": "kiuaskivet", "lauteet": "lauteiden lankut", "terva": "seinien tervaus", "luukku": "savuluukku ja ovi"}
+const KORJAUS_VAIHEET := {"kiuas": "kiuaskivet", "lauteet": "lauteiden lankut", "terva": "seinien tervaus", "luukku": "räppänän avaus", "ovi": "oven saranat"}
 const WINE_LOCK_DAYS := 3
 ## Paapelin kotiviini mökin pöntön takana olevassa saavissa: samat ainekset (marjat mökin metsästä, hiiva Santun jääkaapista,
 ## sokeri Santun keittiön kaapista – Santun hermot kiristyvät – tai kaikki Vaalan kaupasta), lisäksi Korpi-Kallen
@@ -305,7 +314,7 @@ const ShopChaser := preload("res://scripts/shop_chaser.gd")
 ## Pöntöllä kysytään: ykkönen vai kakkonen.
 const WC_ASK := ["No nii. Onko pikkunen vai isompi hätä?", "Mitäs sää, ykköstä vai kakkosta?",
 	"Kumpi on, pissa vai kakka? Ei tartte hävetä.", "Pikkunen asia vai iso asia? Kerro nyt."]
-const MOKKI_INT_POS := Vector3(9000, 0, 0)
+const MOKKI_INT_POS := Vector3(1200, 0, 1200)
 var _tape_day := -1  # päivä, jona Kymppiuutiset on ajastettu nauhalle
 const TV_SHOWS := ["Salkkarit: Kaikki riitelee taas.", "Kauniit ja rohkeat: Ridge on hämmentynyt.", "Uutiset: sadetta luvassa.",
 	"Hirviketju: kolme hirveä, kaksi ohi.", "Ostoskanava: veitsiä, jotka leikkaa tomaatin ja kengän."]
@@ -334,7 +343,7 @@ var kaisua_tila := KaisuaTila.new()  # Kaisuan tilan pellot, paalit, koneet ja p
 var _fog_density0 := -1.0  # usvan perustiheys (sadepäivä sakeuttaa)
 var pannu: RefCounted  # legenda: Sulon isän kadonnut pannu (sulo_pannu.gd, #130)
 var kuningas: RefCounted  # legenda: Kuninkaan tapuli (kuningas_legenda.gd, #126)
-var kuvakirkko: RefCounted  # Paltaniemen kuvakirkon piilokuvat (kuvakirkko_legenda.gd, #250 P9)
+var kuvakirkko: RefCounted  # Paltaniemen kuvakirkon maalausten etsintä (kuvakirkko_legenda.gd, #250 P9)
 var karhut: RefCounted  # Kuhmon karhukätkö (karhut_legenda.gd, #250 P12)
 var hiidenportti: RefCounted  # Hiidenportin rotko (hiidenportti_legenda.gd, #250 P13)
 var pyhakoski: RefCounted  # Pyhäkosken kylä (pyhakoski_legenda.gd, #250 P16)
@@ -582,6 +591,7 @@ var kalle: Node3D
 ## kerran päivässä KAUPPA_AUTO_DELAY s mökille tulon jälkeen (_kauppa_auto_logic).
 const KauppaAuto := preload("res://scripts/kauppa_auto.gd")
 const KAUPPA_AUTO_DELAY := 50.0
+const KAUPPA_AUTO_AIKA := Vector2(8 * 60, 20 * 60)  # auto lähtee reitille vain päivällä ja alkuillasta
 var kauppa_auto: Node3D
 var _kauppa_auto_day := -1  # päivä, jona auto on jo lähtenyt liikkeelle
 var _kauppa_auto_t := 0.0
@@ -635,6 +645,7 @@ var mummot: Node3D
 const ItemMenu := preload("res://scripts/item_menu.gd")
 const Saappaat := preload("res://scripts/kumisaappaat.gd")
 const DialogueBox := preload("res://scripts/dialogue_box.gd")
+const TvKuva := preload("res://scripts/tv_kuva.gd")
 const TalkPrompt := preload("res://scripts/talk_prompt.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 var ball: Node3D
@@ -644,6 +655,7 @@ var _item_menu: PanelContainer
 ## _talk_node = hahmo, jonka luota poistuminen katkaisee keskustelun (null: ei etäisyystarkistusta).
 var _talk_box: CanvasLayer
 var _talk_prompt: Control  # puhevihje ruudun alaosassa (talk_prompt.gd)
+var _etsin_paalla := false  # kameran etsin ruudulla: muu HUD piilossa (_etsin_hud)
 var _hint_bar: Control  # toimintovihjeet näppäinhattuina (hint_bar.gd); _hint on sen lähdeteksti, itse ei näy
 var _help_bar: Control  # näppäinohjerivi vasemmassa alakulmassa (hint_bar.gd, compact)
 var _talk_who := ""
@@ -770,7 +782,7 @@ const TALK_HELLO := {
 	"zabuki": ["No mitä laitetaan?", "Seuraava! Olutta vai burgeria?", "Tiski on auki, grilli kuuma."],
 	"domino": ["No? Tuoppi vai kaks?", "Lattia on märkä, älä liukastu. Mitä sulle?", "Kellarissa ei kysellä. Mitä otat?"],
 	"marilyn": ["Iltaa. Pöytiin on tilaa ikkunan puolella.", "Mitä saisi olla? Musiikki alkaa yhdeksältä.", "Tervetuloa Marilyniin."],
-	"kympin_paikka": ["Kakstoista markkaa tuoppi. Montako?", "Nimi on Kymppi, hinta on kakstoista.", "Joo, tuoppi. Seuraava."],
+	"kympin_paikka": ["Kaks markkaa tuoppi. Montako?", "Kympillä viis tuoppia. Siitä se nimi.", "Joo, tuoppi. Seuraava."],
 	"titty_twister": ["Tervetuloa Lehtikankaalle. Mitä juodaan?", "Lava on vapaa amatööreille. Ensin jotain rohkaisuksi?", "Tiskiltä juomat, lavalta show."],
 	"kmarket_kaj": ["Päivää. Löytykö kaikki?", "Seuraava, olkaa hyvä.", "Kassakuitti mukaan?"],
 	"manta": ["Mitä laitetaan? Makkaraperunat on valmiina.", "Seuraava! Bussiin ehtii vielä syödä.", "Luukku on auki, grilli kuuma.",
@@ -1056,7 +1068,7 @@ func _ready() -> void:
 	_ajastus("sisätilat")
 	if loading:  # ruutu vaiheiden väliin: latausmerkki ja palkki päivittyvät (alkuvideon jälkeen nimiruudulla)
 		await _loading_step.call("Kartta ja reppu", 0.94)
-	fight.position = Vector3(-3000, 0, 0)
+	fight.position = FIGHT_POS
 	add_child(fight)
 	fight.finished.connect(_on_fight_finished)
 	var map_layer := CanvasLayer.new()
@@ -1090,6 +1102,9 @@ func _ready() -> void:
 		await _loading_step.call("Tarinat", 0.96)
 	cutscene.env = _env
 	cutscene.sun = _sun
+	cutscene.herays_kartta = func(wake: Vector3) -> void:
+		if mopo_trip != null:
+			mopo_trip.sync_world(wake)
 	add_child(cutscene)
 	tilat = DayStats.new()
 	hommat = Hommat.new()
@@ -1307,6 +1322,9 @@ func _process(delta: float) -> void:
 	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_taneli", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa", "in_talo"]
 	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
+	if walker_out != null and _kavelija_lepaa != _kajaanin_puolella():
+		_kavelija_lepaa = _kajaanin_puolella()
+		walker_out.set_physics_process(not _kavelija_lepaa)  # Kajaanin ajan paikallaan: muuten putoaa loputtomasti (V-753)
 	_clock_fast_keys()
 	clock_min = fmod(clock_min + delta * CLOCK_RATE * (CLOCK_FAST if _clock_fast else 1.0), 1440.0)
 	_night_tick(delta)
@@ -1340,6 +1358,7 @@ func _process(delta: float) -> void:
 	if hy != null:
 		hy.vahti()
 	_bussi_tick()
+	_lennokit_vaalassa_tick()
 	_headphones_keys()
 	_phone_keys()
 	match state:
@@ -1366,7 +1385,7 @@ func _process(delta: float) -> void:
 				for r in rikos:
 					r.tick_kajaani(ek)
 			if not _item_menu.is_open() and kajaani != null and _hint.text == "":
-				_hint.text = kajaani.hint
+				_hint.text = _aukiolovihje(kajaani.spot, kajaani.hint)
 		"in_valjus":
 			if not _item_menu.is_open() and valjus_int != null:
 				_hint.text = valjus_int.hint
@@ -1430,6 +1449,7 @@ func _process(delta: float) -> void:
 			tilat.add("humala", -0.002 * delta)
 			tilat.add("stressi", 0.004 * delta)
 			siitari_int.bar_closed = not is_open("siitari")
+			siitari_int.tv_hint = _lotto_tv_hint()  # arvonta voi alkaa ja loppua käynnin aikana
 			# Luku 5. Kesken keskustelun Helena pysyy paikallaan, vaikka valinta veisi hänet pois (lupaus): muuten
 			# _talk_watch sulki keskustelun, eikä vastausta ehtinyt lukea.
 			var helena_puhuu: bool = _talk_box.is_open() and _talk_who == "helena"
@@ -1504,8 +1524,9 @@ func _process(delta: float) -> void:
 	elif not _msg_queue.is_empty() and _hud.visible:
 		var m: Array = _msg_queue.pop_front()
 		# Vanhenevat: yön yli jonossa ollut (valveillaoloaika alkoi alusta) on aina vanha.
-		if m.size() < 4 or m[3] < 0.0 or (_awake_min() >= float(m[2]) and _awake_min() - float(m[2]) <= m[3]):
+		if _viesti_voimassa(m):
 			_show_message(m[0], m[1])
+			_msg_alku = float(m[2])  # jatkettu tai odottanut viesti vanhenee alkuperäisestä hetkestä
 			if m.size() > 4 and m[4] != "":
 				Sfx.palaute(m[4])
 			_queued_shown_frame = Engine.get_process_frames()
@@ -1539,14 +1560,13 @@ func _outside_logic() -> void:
 	if _at_mokki():
 		if _kaisua_logic():
 			return
-		if rikos_osa("turnajaiset").tick_mokki():
-			return  # Neittävän turnajaiskentän airut (mökin kävelyalueella osien tick ei muuten pyöri)
-		if rikos_osa("porukka_golf").tick_mokki():
-			return  # Joni ja Esa päivällä pellolla tai kentällä
-		if rikos_osa("vili").tick_mokki():
-			return  # Vili pysähtyi pihatien päähän juttelemaan
-		if rikos_osa("vilin_pannu").tick_mokki():
-			return  # Vili pannulla tai Roivaisen harhautus
+		# Neittävän turnajaiskentän airut, Joni ja Esa, pihatien päähän pysähtynyt Vili, Vilin pannu ja Roivaisen harhautus
+		# (mökin kävelyalueella osien tick ei muuten pyöri). E kuuluu puhujalle, mopon F toimii silti (V-697).
+		for osa: String in ["turnajaiset", "porukka_golf", "vili", "vilin_pannu"]:
+			if rikos_osa(osa).tick_mokki():
+				if _hint.text != "":  # vihje esillä = ei peliä kesken
+					_mopo_zone_logic()
+				return
 		_mopo_zone_logic()
 		_drone_logic()
 		_viina_logic()
@@ -1574,6 +1594,20 @@ func _mokki_zone_clamp() -> void:
 	if vout > 0.0:
 		walker_out.velocity.x -= out.x * vout
 		walker_out.velocity.z -= out.y * vout
+		_raja_viesti()
+
+
+## Kävelyalueen raja ei ole mykkä seinä (V-743): kerrotaan, miten pääsee kauemmas. Kerran rajalle tultaessa, uudelleen vasta
+## RAJA_VIESTI_S:n päästä; toinen viesti ruudulla ei katkea.
+const RAJA_VIESTI_S := 20.0
+var _raja_viesti_ms := -100000
+
+func _raja_viesti() -> void:
+	if _msg_time > 0.0 or Time.get_ticks_msec() - _raja_viesti_ms < int(RAJA_VIESTI_S * 1000.0):
+		return
+	_raja_viesti_ms = Time.get_ticks_msec()
+	_show_message("Tästä eteenpäin on korpea monta kilometriä. Kauemmas mennään mopolla." if _mopo_auki() else
+		"Tästä eteenpäin on korpea monta kilometriä. Kauemmas mennään mopolla, ja sen avaimet on vielä Santulla.", 4.0)
 
 
 func _mwine_ready() -> bool:
@@ -1695,7 +1729,8 @@ func _hanhikivi_kapteeni() -> void:
 	tilat.first("hanhikivi_kapteeni", 0.2)
 	_save_game()
 	taneli_int.say_kapteeni("Hanhikivi? Mää ajoin hinaajaa Oulujärvellä, mutta mun isoisä oli merillä ja sano, että kivi oli ennen rajalla. Joku siirsi sen yöllä. Kuulemma.", 7.0)
-	_show_message("Päiväkirjaan (%s): Pitkän Tanelin Kapteeni kertoi Hanhikiven siirrosta. Lue vielä Pyhäjoen Koskipuiston kyltti." % Settings.action_key("journal"), 4.5)
+	_show_message("Päiväkirjaan (%s): Pitkän Tanelin Kapteeni kertoi Hanhikiven siirrosta. %s" % [Settings.action_key("journal"),
+		"Kyltti on jo luettu: nyt itse kivelle." if hanhikivi.kyltti else "Lue vielä Pyhäjoen Koskipuiston kyltti."], 4.5)
 
 
 func _hanhikivi_kyltti() -> void:
@@ -1730,11 +1765,11 @@ func _hanhikivi_kivi() -> void:
 		_show_message("Hanhikivi. Sanotaan, että joku siirsi sen. Kukaan ei tiedä, kuka.", 4.0)
 
 
-## Paltaniemen kuvakirkko (kuvakirkko_legenda.gd, kuvakirkko_game.gd): kuusi piilokuvaa maalauksissa, palkkio kerran.
+## Paltaniemen kuvakirkko (kuvakirkko_legenda.gd, kuvakirkko_game.gd): kuusi yksityiskohtaa kirkon maalauksissa, palkkio kerran.
 func _kuvakirkko_tasks() -> Array:
 	var k: RefCounted = kuvakirkko
 	if (k.suntio or not k.found.is_empty()) and not k.valmis:
-		return [["Paltaniemen kuvakirkko (taksi): etsi maalauksista kuusi piilokuvaa (%d/%d)" % [k.found.size(), KuvakirkkoLegenda.TOTAL], false]]
+		return [["Paltaniemen kuvakirkko (taksi): etsi maalauksista kuusi yksityiskohtaa (%d/%d)" % [k.found.size(), KuvakirkkoLegenda.TOTAL], false]]
 	return []
 
 
@@ -1757,16 +1792,21 @@ func _start_kuvakirkko() -> void:
 	state = "minigame"
 	_hud.visible = false
 	_hint.text = ""
+	rt.walker.visible = false
 	var g := KuvakirkkoGame.new()
+	g.sali = rt
+	g.drunk = _hand_shake()
 	g.found = kuvakirkko.found.duplicate()
 	g.item_found.connect(func(id: String) -> void:
 		if not kuvakirkko.found.has(id):
 			kuvakirkko.found.append(id)
 			tilat.first("kuvakirkko_" + id, 0.05))
-	g.finished.connect(func(done: bool) -> void:
+	g.finished.connect(func() -> void:
+		var done: bool = g.kaikki()
 		if state == "minigame" and retki_int == rt:
 			state = "in_retki"
 			_hud.visible = true
+			rt.walker.visible = true
 			rt.walker.activate()
 			rt.busy = false
 			rt.block_interact()
@@ -1775,13 +1815,13 @@ func _start_kuvakirkko() -> void:
 			kuvakirkko.valmis = true
 			maine = clampf(maine + KuvakirkkoLegenda.MAINE, 0.0, 100.0)
 			tilat.first("kuvakirkko_valmis", 0.3)
-			msg = "Kaikki kuusi piilokuvaa löytyi! Maine +%d." % int(KuvakirkkoLegenda.MAINE)
+			msg = "Kaikki kuusi yksityiskohtaa löytyi! Maine +%d." % int(KuvakirkkoLegenda.MAINE)
 		elif not done:
-			msg = "Piilokuvia löydetty %d/%d. Palaa maalausten luo, kun haluat jatkaa." % [kuvakirkko.found.size(), KuvakirkkoLegenda.TOTAL]
+			msg = "Yksityiskohtia löydetty %d/%d. Palaa alttarin luo, kun haluat jatkaa." % [kuvakirkko.found.size(), KuvakirkkoLegenda.TOTAL]
 		_save_game()
 		if msg != "":
 			_show_message(msg, 4.0))
-	add_child(g)
+	rt.add_child(g)
 
 
 ## Kuhmon karhukätkö (karhut_legenda.gd, karhu_game.gd): opas kertoo, ikkunasta kuvataan karhuja; humala heiluttaa kameraa.
@@ -1801,7 +1841,7 @@ func _karhut_acted(kind: String) -> void:
 				_save_game()
 			retki_int.say(retki_int.next_line(), 5.0)
 		"kyltti":
-			_show_message("Karhukätkö, Kuhmo. Karhut tulevat niitylle hämärässä, sanotaan (tarkistettava). Pysy hiljaa ja pidä kamera vakaana.", 5.0)
+			_show_message("Karhukätkö, Kuhmo. Karhut tulevat niitylle hämärässä, sanotaan. Pysy hiljaa ja pidä kamera vakaana.", 5.0)
 		"ikkuna":
 			_start_karhut()
 
@@ -1814,8 +1854,14 @@ func _start_karhut() -> void:
 	_hud.visible = false
 	_hint.text = ""
 	var g := KarhuGame.new()
+	g.retki = rt
 	g.drunk = _hand_shake()
-	g.finished.connect(func(best: int, shots: int) -> void:
+	g.valo = {"env": _env, "sky": _sky_mat, "sun": _sun}
+	g.finished.connect(func() -> void:
+		var best: int = g.paras
+		var shots: int = g.kuvia
+		valo_ohitus = Callable()
+		_rhythm_t = 0.0
 		if state == "minigame" and retki_int == rt:
 			state = "in_retki"
 			_hud.visible = true
@@ -1839,7 +1885,8 @@ func _start_karhut() -> void:
 		_save_game()
 		if msg != "":
 			_show_message(msg, 4.5))
-	add_child(g)
+	rt.add_child(g)
+	valo_ohitus = g.iltavalo
 
 
 ## Pyhäkosken voimalaitoskylä (pyhakoski_legenda.gd): vahtimestari, kioski ja tanssipaikan portaat kertovat kolme tarinaa; kaikki "sanotaan"-muodossa.
@@ -2008,7 +2055,7 @@ func _messenius_acted(kind: String) -> void:
 				h.tervavene = true
 				tilat.first("messenius_tervavene", 0.2)
 		"messenius":
-			_show_message("Messenius oli vankina Kajaanin linnassa 1616 alkaen ja kuoli siellä 1636, sanotaan. Vankeudessa hän kirjoitti historiaa. Muistotaulu kertoo sen hiljaa.", 6.0)
+			_show_message("Messenius oli vankina Kajaanin linnassa 1616–1635 ja kuoli Oulussa 1636. Vankeudessa hän kirjoitti historiaa. Muistotaulu kertoo sen hiljaa.", 6.0)
 			if not h.messenius:
 				h.messenius = true
 				tilat.first("messenius_tarina", 0.2)
@@ -2038,7 +2085,7 @@ func _hiidenportti_acted(kind: String) -> void:
 				hiidenportti.kyltti = true
 				tilat.first("hiidenportti_kyltti", 0.2)
 				_save_game()
-			_show_message("Hiidenportti, Sotkamo. Rotkolaakson seinät ovat jyrkät, sanotaan (tarkistettava). Kiipeä lavalta lavalle ja lepää lavoilla.", 5.0)
+			_show_message("Hiidenportti, Sotkamo. Rotkolaakson seinät ovat jyrkät. Kiipeä lavalta lavalle ja lepää lavoilla.", 5.0)
 		"kiipea":
 			_start_hiidenportti()
 
@@ -2093,31 +2140,59 @@ func _vvaala_kiinni_teksti() -> String:
 	return "Veturitalli on kiinni. Valentin Vaala -elokuvapäivät ovat kunnan kesäkuun lopussa (joka 28. päivän lopussa)."
 
 
-## Esitys: mykkäelokuva ja 78-levy; katsoja saa mielihyvää ja rauhoittuu. Kello kuluu 40 min.
+## Esitys Veturitallissa (vaala_esitys.gd): pelaaja säestää mykkäelokuvaa matkagramofonilla. Sali (veturitalli_sali.gd) ja filmi rakennetaan
+## ensimmäisellä kerralla VETURITALLI_POS:iin ja jäävät odottamaan seuraavaa esitystä piilossa. Kello kuluu 40 min; hyvä säestys virkistää enemmän.
+const VETURITALLI_POS := Vector3(2800, 0, 3600)
+var _veturitalli_sali: Node3D
+var _vvaala_peli: Node3D
+
+
 func _start_vvaala() -> void:
+	if _vvaala_peli != null:
+		return
 	_act_begin("minigame")
-	CamCtl.free_mouse = true
-	var songs := Iskelmat.available()
+	if _veturitalli_sali == null:
+		_veturitalli_sali = VeturitalliSali.new()
+		_veturitalli_sali.position = VETURITALLI_POS
+		add_child(_veturitalli_sali)
+	_veturitalli_sali.visible = true
+	_veturitalli_sali.process_mode = Node.PROCESS_MODE_INHERIT
 	var g := VaalaEsitys.new()
-	if not songs.is_empty():
-		g.music_path = songs[day % songs.size()].path
-	g.finished.connect(func(watched: bool) -> void:
-		CamCtl.free_mouse = false
-		_act_end()
-		if not watched:
-			_show_message("Poistuit kesken esityksen. Uusi esitys alkaa aina.", 3.0)
-			return
-		clock_min = fmod(clock_min + 40.0, 1440.0)
-		tilat.add("stressi", 0.1)
-		mielihyva = clampf(mielihyva + 4.0, 0.0, 100.0)
-		tilat.first("valentin_vaala", 0.3)
-		_show_message("Valentin Vaalan elokuvapäivät: vanha arkistoelokuva ja levymusiikkia. Kunnan 17 kelaa riittää koko viikonlopuksi.", 5.0)
-		var tt = quests.tarina
-		if tt.naytos >= 2 and not tt.lippu("uusi_peli"):
-			tt.aseta_lippu("uusi_peli")
-			_queue_message(VVAALA_UUSI_PELI, 7.0)
-			_save_game())
-	add_child(g)
+	g.sali = _veturitalli_sali
+	g.paiva = day
+	g.drunk = _hand_shake()
+	g.finished.connect(func() -> void: _on_vvaala_finished(g.tulos()))
+	_vvaala_peli = g
+	_veturitalli_sali.poyta.add_child(g)
+
+
+func _on_vvaala_finished(r: Dictionary) -> void:
+	_vvaala_peli = null
+	_veturitalli_sali.visible = false
+	_veturitalli_sali.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)  # peli ehtii palauttaa salin valot ja äänet poistuessaan
+	_act_end()
+	if r.quit:
+		_show_message("Poistuit kesken esityksen. Uusi esitys alkaa aina.", 3.0)
+		return
+	var u: float = r.osuus
+	clock_min = fmod(clock_min + 40.0, 1440.0)
+	tilat.add("stressi", 0.1)
+	mielihyva = clampf(mielihyva + 4.0 + 4.0 * u, 0.0, 100.0)
+	tilat.first("valentin_vaala", 0.3)
+	var msg := "Valentin Vaalan elokuvapäivät: säestyksestäsi osui %d prosenttia. " % roundi(u * 100.0)
+	if u > 0.7:
+		maine = clampf(maine + 1.0, 0.0, 100.0)
+		msg += "Yleisö taputti pitkään. Maine +1."
+	elif u > 0.35:
+		msg += "Yleisö taputti kohteliaasti."
+	else:
+		msg += "Joku kysyi, oliko se gramofoni rikki."
+	_show_message(msg, 5.0)
+	var tt = quests.tarina
+	if tt.naytos >= 2 and not tt.lippu("uusi_peli"):
+		tt.aseta_lippu("uusi_peli")
+		_queue_message(VVAALA_UUSI_PELI, 7.0)
+	_save_game()
 
 
 func _manamansalo_tasks() -> Array:
@@ -2251,8 +2326,11 @@ func _quest_ideas() -> void:
 ## Sivutehtävän idea ruutuviestinä.
 func _idea_viesti(q: Dictionary) -> void:
 	var idea: String = q.get("idea", q.text)
+	if _juhannus() and q.has("idea_juhannus"):
+		idea = q.idea_juhannus
 	_queue_message("%s\nPäiväkirjaan (%s): %s" % [idea, Settings.action_key("journal"), q.title],
-		clampf(idea.length() / 16.0, 4.0, 7.0), -1.0, "idea")
+		clampf(idea.length() / 16.0, 4.0, 7.0), -1.0, "idea",
+		func() -> bool: return not quests.check(q.done, tilat.firsts, quest_flag))
 
 
 ## Jonotetut ideat (arki.idea_jono) heippalapun jälkeen yksi kerrallaan, kun ruutu on vapaa (IDEA_VALI s välein).
@@ -2540,19 +2618,24 @@ func _huutelijat(kohta: Vector3, sisalla: bool) -> Array:
 				out.append({"nimi": "Santtu", "paikka": mokki_int.to_global(mokki_int.SANTTU_DOOR + Vector3(0, 1.6, 0)), "mista": "pihalta"})
 		elif mokki.santtu != null and mokki.santtu.is_visible_in_tree() and mokki.santtu.global_position.distance_to(kohta) < HUUTO_KUULUU:
 			out.append({"nimi": "Santtu", "paikka": mokki.santtu.global_position + Vector3(0, 1.5, 0), "mista": "pihalta"})
-	var muut: Array = []
-	for n: Node in get_tree().get_nodes_in_group("hahmot"):
-		var h := n as Node3D
-		if h == null or h in santut or h.has_meta("player_body") or not h.is_visible_in_tree():
-			continue
-		var d := h.global_position.distance_to(kohta)
-		if d < HUUTO_KUULUU:
-			muut.append([d, h])
-	muut.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	for m: Array in muut.slice(0, 3 - out.size()):
+	for m: Array in _lahella_olevat(kohta, HUUTO_KUULUU, santut).slice(0, 3 - out.size()):
 		var h: Node3D = m[1]
 		out.append({"nimi": str(h.get_meta("nimi", "Joku")), "paikka": h.global_position + Vector3(0, 1.5, 0),
 			"mista": "oven takaa" if float(m[0]) < 6.0 else "pihalta"})
+	return out
+
+
+## Näkyvät hahmot (Looks.make lisää ryhmään "hahmot") enintään raja metrin päässä, lähin ensin: [[etäisyys, hahmo], ...].
+func _lahella_olevat(kohta: Vector3, raja: float, ilman: Array) -> Array:
+	var out: Array = []
+	for n: Node in get_tree().get_nodes_in_group("hahmot"):
+		var h := n as Node3D
+		if h == null or h in ilman or h.has_meta("player_body") or not h.is_visible_in_tree():
+			continue
+		var d := h.global_position.distance_to(kohta)
+		if d < raja:
+			out.append([d, h])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return out
 
 
@@ -3288,8 +3371,8 @@ func esc_valikko_ok() -> bool:
 		return true
 	if not state in VAPAAT_SISATILAT or cutscene.busy or _talk_box.is_open() or _item_menu.is_open():
 		return false
-	var w := _active_walker()
-	return w != null and w.controls_enabled
+	var w := _kamera_hahmo()  # Kajaanissa kävelijä tai mopo
+	return w != null and w.get("controls_enabled") == true
 
 
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
@@ -3786,7 +3869,7 @@ func _on_korkkilapsy_finished(won: Array, quit: bool) -> void:
 ## kellosta 6 h (kesken lopetus 1 h). Palkka ja maine läpäisystä, rike hylkää (maine −2), Esc ei anna palkintoa.
 const RkAmmuntaGame := preload("res://scripts/rk_ammunta_game.gd")
 var _ammunta_day := -1
-var _varuskunta_kajaanista := true  # varuskunnassa taksilla Kajaanista (paluu Kajaaniin); false = huijauskoodilla ulkoa (paluu lähtöpaikkaan)
+var _varuskunta_kajaanista := true  # varuskunnassa taksilla Kajaanista (paluu Kajaaniin); false = jatko tallennuksesta (Kajaani rakennetaan paluussa)
 var _ammunta_game: CanvasLayer
 
 
@@ -4194,7 +4277,7 @@ func _start_vaalihuone(force := false) -> bool:
 		_show_message("Kunnantalon ovi on lukossa. Ovessa lappu: VAALIHUONE AVOINNA SUNNUNTAINA KLO 9–20. Tänään on %s." % WEEKDAYS[_weekday()], 4.5)
 		return false
 	if not force and _vaali_day == day:
-		_show_message("Vahtimestarin vuoro on jo tehty. Vaalilautakunta laskee ääniä suljettujen ovien takana.", 3.5)
+		_show_message("Vahtimestarin vuoro on jo tehty. Äänestys jatkuu kahdeksaan asti ilman sua.", 3.5)
 		return false
 	if not force and tilat.value("humala") > 0.3:
 		_show_message("Vaalilautakunnan puheenjohtaja haistaa viinan jo ovelta: vahtimestariksi ei ole asiaa.", 3.5)
@@ -4372,7 +4455,7 @@ var pitsa_best := PitsaGame.ENNATYS
 var pitsa_best_name := "Rane"
 var pitsa_kuva := false  # voitettu ainakin kerran: polaroid sankaritaululla
 var _pitsa: Node3D
-var _lotto_kup: CanvasLayer
+var _lotto_kup: Node3D
 var _lotto_draw: Node3D
 
 
@@ -4397,6 +4480,8 @@ func _lotto_note() -> String:
 
 
 func _lotto_tv_hint() -> String:
+	if _weekday() == 5 and _lotto_katsottu_day == day:
+		return "[E] Telkkari: lottoarvonta oli jo"
 	if _weekday() == 5 and clock_min >= LOTTO_TV.x and clock_min < LOTTO_TV.y:
 		return "[E] Telkkari: lottoarvonta alkaa!" + (" (kuponki taskussa)" if lotto_rivi.size() == 7 and lotto_day == day else "")
 	return "[E] Telkkari: lottoarvonta lauantaisin klo 20.45"
@@ -4413,15 +4498,26 @@ func _on_lotto_requested() -> void:
 	if lotto_rivi.size() == 7:
 		_show_message("Sulla on jo kuponki lauantain arvontaan. Arvonta Siitarin telkkarista lauantaina klo 20.45.", 3.5)
 		return
+	var piste: Node3D = interior._veikkaus.get_node("Kuponkipiste")
+	var k := LottoKuponki.new()
+	k.position = LottoKuponki.TASOLLA
+	k.drunk = _hand_shake()
+	k.isanta = {"nimi": "Myyjä", "solmu": interior._cashier}
+	for m: Array in _lahella_olevat(piste.global_position, 9.0, [interior._cashier]).slice(0, 4):
+		k.huutelijat.append({"nimi": str((m[1] as Node3D).get_meta("nimi", "Harmaapää")), "paikka": (m[1] as Node3D).global_position + Vector3(0, 1.5, 0), "mista": ""})
 	interior.busy = true
 	interior.walker.controls_enabled = false
+	interior.walker.visible = false
 	_hud.visible = false
-	var k := LottoKuponki.new()
 	_lotto_kup = k
-	k.finished.connect(func(r: Array) -> void:
+	k.finished.connect(func() -> void:
+		var r: Array = k.tulos()
 		_lotto_kup = null
-		interior.busy = false
+		interior.walker.visible = true
+		interior.walker.activate()
 		interior.walker.controls_enabled = true
+		interior.busy = false
+		interior._enter_frame = Engine.get_process_frames()  # sama E ei avaa uutta kuponkia
 		_hud.visible = true
 		if r.size() == 7:
 			interior.cart["lotto"] = ShopInterior.LOTTO_PRICE
@@ -4430,7 +4526,7 @@ func _on_lotto_requested() -> void:
 				_eur(ShopInterior.LOTTO_PRICE)], 3.5)
 		else:
 			_show_message("Kuponki jäi telineeseen.", 2.0))
-	add_child(k)
+	piste.add_child(k)
 
 
 ## Voitto tai ei: viesti, rahat, kuponki pois.
@@ -4447,7 +4543,14 @@ func _lotto_pay(ev: Array, prefix: String) -> void:
 	_show_message(prefix + LottoArvonta.prize_text(ev[0], ev[1], prize), 4.5)
 
 
+var _lotto_katsottu_day := -1  # päivä, jona arvonta on katsottu Siitarin telkkarista (suora lähetys tulee kerran)
+
+
 func _siitari_tv() -> void:
+	if _weekday() == 5 and _lotto_katsottu_day == day:
+		_show_message("Telkkarista tulee %s. Lottoarvonta oli jo, seuraava ensi lauantaina." % (
+			"tanssia ja iskelmää" if _between(clock_min, LOTTO_TV) else "Kymmenen uutisten jälkeen elokuva"), 3.5)
+		return
 	if not (_weekday() == 5 and clock_min >= LOTTO_TV.x and clock_min < LOTTO_TV.y):
 		_show_message("Telkkarista tulee %s. Lottoarvonta on lauantaisin klo 20.45." % ["Ylen uutiset", "Ihmemies MacGyver",
 			"Tuttu juttu -show", "Kymmenen uutiset", "Hockey Night"][day % 5], 3.5)
@@ -4475,6 +4578,8 @@ func _on_lotto_drawn(r: Dictionary, had_coupon: bool) -> void:
 	_hud.visible = true
 	_advance_clock(15.0)
 	tilat.first("lotto_arvonta", 0.1)
+	if r.get("watched", false):
+		_lotto_katsottu_day = day
 	siitari_int.tv_hint = _lotto_tv_hint()
 	if not had_coupon:
 		_show_message("Arvonta katsottu. Ensi viikolla kuponki K-Marketista?" if r.get("watched", false) else "Telkkari jäi pauhaamaan.", 3.0)
@@ -4490,6 +4595,7 @@ func _on_lotto_drawn(r: Dictionary, had_coupon: bool) -> void:
 const SotkuGame := preload("res://scripts/sotku_game.gd")
 var _sotku_game: CanvasLayer
 var _sotku_day := -1
+var _sotku_kello := 0.0  # kello vuoron alkaessa (minipelin oma kello näyttää siitä eteenpäin)
 
 
 func _start_sotku(force := false) -> bool:
@@ -4514,6 +4620,7 @@ func _start_sotku(force := false) -> bool:
 	tilat.first("sotku", 0.2)
 	var g := SotkuGame.new()
 	g.clock0 = clock_min
+	_sotku_kello = clock_min
 	g.finished.connect(_on_sotku_finished)
 	_sotku_game = g
 	add_child(g)
@@ -4533,7 +4640,7 @@ func _on_sotku_finished(r: Dictionary) -> void:
 		_advance_clock(20.0)
 		msg = "Lähdit kesken vuoron. Sisar jäi linjastolle yksin: \"No, kiitos kuitenkin.\""
 	else:
-		_advance_clock(SotkuGame.SHIFT_GAME_MIN)
+		_kello_alusta(_sotku_kello, SotkuGame.SHIFT_GAME_MIN)
 		_eat(0.25)
 		tilat.add("stamina", -0.1)
 		tilat.add("stressi", 0.05 + 0.03 * float(r.get("lahti", 0)))
@@ -5058,11 +5165,15 @@ func _on_soittokunta_finished(r: Dictionary) -> void:
 
 ## Bingoilta City Bingossa (#111 idea 16, bingo_game.gd): Kauppakadun BINGO-kyltin ovelta klo 17–22, kerran päivässä,
 ## kolmen kortin vihko BINGO_PRICE. Kaksi kierrosta; voitot ovat tavaraa (kahvi ja lenkkimakkara, ostokortti), ei rahaa.
+## Sali (bingohalli.gd) rakennetaan ensimmäisellä kerralla BINGO_POS:iin ja jää odottamaan seuraavaa iltaa piilossa.
 const BingoGame := preload("res://scripts/bingo_game.gd")
+const Bingohalli := preload("res://scripts/bingohalli.gd")
+const BINGO_POS := Vector3(2000, 0, 3600)
 const BINGO_PRICE := 4.0  # arvio (90-luvun korttihinta ei selvinnyt)
 const BINGO_KORTTI := 25.0  # pääpalkinnon ostokortin arvo
 const BINGO_GAME_MIN := 75.0
-var _bingo_game: CanvasLayer
+var _bingo_game: Node3D
+var _bingo_halli: Node3D
 var _bingo_day := -1
 
 
@@ -5089,19 +5200,27 @@ func _start_bingo(force := false) -> bool:
 	kajaani.walker.visible = false
 	_hud.visible = false
 	_hint.text = ""
-	CamCtl.free_mouse = true
 	Sfx.play("register", -8.0)
+	if _bingo_halli == null:
+		_bingo_halli = Bingohalli.new()
+		_bingo_halli.position = BINGO_POS
+		add_child(_bingo_halli)
+	_bingo_halli.visible = true
+	_bingo_halli.process_mode = Node.PROCESS_MODE_INHERIT
+	_bingo_halli.kello(clock_min)
 	var g := BingoGame.new()
+	g.halli = _bingo_halli
 	g.drunk = _hand_shake()
-	g.finished.connect(_on_bingo_finished)
+	g.finished.connect(func() -> void: _on_bingo_finished(g.tulos()))
 	_bingo_game = g
-	add_child(g)
+	_bingo_halli.poyta.add_child(g)
 	return true
 
 
 func _on_bingo_finished(r: Dictionary) -> void:
 	_bingo_game = null
-	CamCtl.free_mouse = false
+	_bingo_halli.visible = false
+	_bingo_halli.process_mode = Node.PROCESS_MODE_DISABLED
 	state = _minigame_prev
 	kajaani.busy = false
 	kajaani.walker.visible = true
@@ -5113,7 +5232,7 @@ func _on_bingo_finished(r: Dictionary) -> void:
 	var msg := ""
 	if r.get("quit", false):
 		_advance_clock(15.0 + 25.0 * voitot.size())
-		msg = "Lähdit kesken illan. Vihko jäi pöytään, ja joku muu leimasi loput."
+		msg = "Lähdit kesken illan. Liput jäivät pöytään, ja joku muu leimasi loput."
 	else:
 		_advance_clock(BINGO_GAME_MIN)
 		msg = "Bingoilta City Bingossa: "
@@ -5189,13 +5308,14 @@ func _on_kipina_finished(r: Dictionary) -> void:
 
 
 ## Pelkkä harjoitus (`<sivu>/normipaiva-vaala/sota`, osoitekoodi `?koodi=sota`; työpöydällä `-- --sota`): pelimaailmaa ei
-## rakenneta eikä tallenneta, ja lopetus (F) ja harjoituksen loppu aloittavat harjoituksen alusta. Pelin sisäinen
-## näppäinkoodi `sota` on eri asia: se vie oikeassa pelissä varuskunnan ampumaradalle (_varuskunta_kertaus_koodilla).
+## rakenneta eikä tallenneta, ja lopetus (F) ja harjoituksen loppu aloittavat harjoituksen alusta. Ei huijauskoodi:
+## näppäiltynä `sota` ei tee mitään.
+const SOTA_POLKU := "sota"
 var _sota := false
 
 
 func _sota_suoraan() -> bool:
-	return _url_cheat == CHEAT_SOTA or "--sota" in OS.get_cmdline_user_args()
+	return _url_cheat == SOTA_POLKU or "--sota" in OS.get_cmdline_user_args()
 
 
 func _sota_start() -> void:
@@ -5407,6 +5527,7 @@ func _spawn_beast(kind: String) -> bool:
 		add_child(b)
 		b.place(q)
 		b.warned.connect(func() -> void:
+			_clock_fast = false  # N45: nopeutettu kello ei jää päälle pedon edessä
 			if kind == "karhu":
 				_show_message("KARHU! Iso kontio murisee puiden välissä.\nÄlä juokse – seiso paikallasi tai peräänny hitaasti.", 4.5)
 			else:
@@ -5469,8 +5590,10 @@ func _on_beast_attack(kind: String, dir: Vector3) -> void:
 	if big:
 		wound_big = true
 		walker_out.hurt_speed = BEAR_HURT_SPEED
-	var msg := "KARHU RAATELI! Kynnet repivät kylkeen, ja kontio jäi penkomaan reppua." if big else \
-		"SUSI PURI! Hampaat upposivat reiteen, ja susi nappasi eväät mennessään."
+	var msg := ("KARHU RAATELI! Kynnet repivät kylkeen, ja kontio jäi penkomaan reppua." if big else
+		"SUSI PURI! Hampaat upposivat reiteen, ja susi nappasi eväät mennessään.") if not lost.is_empty() else \
+		("KARHU RAATELI! Kynnet repivät kylkeen. Repussa ei ollut mitään syötävää, ja kontio löntysti pois." if big else
+		"SUSI PURI! Hampaat upposivat reiteen. Susi haisteli tyhjän repun ja häipyi.")
 	if not lost.is_empty():
 		msg += "\nMeni: %s." % ", ".join(lost)
 	_show_message(msg, 5.0)
@@ -5507,6 +5630,8 @@ func _kauppa_auto_logic() -> void:
 		"away":
 			if _kauppa_auto_day == day or state == "cutscene" or cutscene.busy or arki.prologi():
 				return  # ensimmäisenä iltana (prologi) kauppa-auto ei tule
+			if not _between(clock_min, KAUPPA_AUTO_AIKA):
+				return  # yöllä ei ajeta reittiä (V-754)
 			_kauppa_auto_t += get_process_delta_time()
 			if _kauppa_auto_t >= KAUPPA_AUTO_DELAY:
 				_kauppa_auto_day = day
@@ -5879,6 +6004,7 @@ func _ostaja_options(o: Array) -> void:
 ## lopussa (call_deferred), kun puhelaatikon koko on asettunut. Puhe suljettaessa (_talk_end) kävelijän kamera takaisin.
 const OSTAJA_KAMERA_FOV := 50.0
 var _ostaja_cam: Camera3D
+var _ostaja_paikka := Transform3D()  # pelaajan paikka ennen puhetta: vaa'an vierestä kävelijän kameran edessä olisi vain taulu (V-744)
 
 
 func _ostaja_vaaka() -> Node3D:
@@ -5911,6 +6037,8 @@ func _ostaja_kamera() -> void:
 	if w is Node3D:
 		# Pelaaja vaa'an ulkosivulle (ämpäri vaa'alle) kasvot Toivoon (hahmon etu -Z): pöydän edusta jää kameralle vapaaksi.
 		var wn := w as Node3D
+		if not is_instance_valid(_ostaja_cam):
+			_ostaja_paikka = wn.global_transform
 		var paikka: Vector3 = dial + fwd * 0.35 + fwd.cross(Vector3.UP) * vaaka_puoli * 0.6
 		wn.global_position = Vector3(paikka.x, wn.global_position.y, paikka.z)
 		if "velocity" in wn:
@@ -6335,7 +6463,21 @@ func _juna_kajaaniin(auto := {}) -> void:
 	tilat.first("juna", 0.3)
 	cutscene.train_ride("kajaani", func() -> void:
 		_advance_clock(_juna_matka_min())
-		_enter_kajaani(), ready)
+		_enter_kajaani(), ready, _saapumiskartta.bind("kajaani"))
+
+
+## Kohdekartta näkyviin matkan viimeistä kuvaa varten (matkakohtaus.gd _saapuminen): liitos mustassa ruudussa, pelaaja siirtyy
+## vasta matkan done-kutsussa.
+func _saapumiskartta(kohde: String) -> Node3D:
+	if kohde == "vaala":
+		var vl: Node3D = mopo_trip.vaala
+		mopo_trip._raja_kesken = true  # sync_world ei vaihda karttaa takaisin kuvan aikana; vapautuu perillä
+		mopo_trip.set_world("vaala")
+		return vl
+	kajaani.ensure_built()
+	kajaani.visible = true
+	kajaani.process_mode = Node.PROCESS_MODE_INHERIT
+	return kajaani
 
 
 func _enter_kajaani(auto := {}) -> void:
@@ -6361,12 +6503,15 @@ func _enter_kajaani(auto := {}) -> void:
 ## Kajaanin laiturilta junaan Vaalaan: perillä Vaalan laiturilla jalan, mopo odottaa aseman edessä.
 ## auto (rikos/oma_auto.gd vaalaan): omalla autolla, perillä aseman pihassa auton vieressä.
 func _juna_vaalaan(auto := {}) -> void:
+	_vaala_tauolle()  # varmistus: perillä _act_end jatkaa Vaalan tilaa (V-686)
 	state = "cutscene"
 	_hud.visible = false
+	var mopo_asemalla: bool = kajaani.mopo == null or kajaani.mopo.position.distance_to(kajaani.mopo_park) < 60.0
 	kajaani.leave()
 	Sfx.play("door_close", -3.0 if auto.is_empty() else -6.0)
 	_vaala_rakenna_taustalla()
 	var perilla := func() -> void:
+		mopo_trip._raja_kesken = false
 		kajaani.visible = false
 		kajaani.process_mode = Node.PROCESS_MODE_DISABLED
 		_advance_clock(float(auto.min) if auto.has("min") else _juna_matka_min())
@@ -6387,14 +6532,16 @@ func _juna_vaalaan(auto := {}) -> void:
 		mopo_trip.mopo.velocity = Vector3.ZERO
 		mopo_trip.mopo.speed = 0.0
 		if auto.is_empty():
-			_show_message("Vaalan asema, kello %s. Mopo odottaa aseman edessä." % _hhmm(clock_min), 4.0)
+			# Kajaanissa muualle jätetty mopo ei ehtinyt samaan junaan pelaajan mukana (N47): kerrotaan, miten se tuli.
+			_show_message("Vaalan asema, kello %s. %s" % [_hhmm(clock_min), "Mopo odottaa aseman edessä." if mopo_asemalla
+				else "Kajaanin asemamies haki mopon ja pani sen tavaravaunuun: se odottaa aseman edessä."], 4.0)
 		else:
 			_show_message("Vaalan asema, kello %s. Auto aseman pihassa, mopo kärrystä aseman eteen." % _hhmm(clock_min), 4.0)
 		_save_game()
 	if not auto.is_empty():
 		cutscene.oma_auto_ajo("vaala", auto, perilla, _vaala_saa_paattya)
 		return
-	cutscene.train_ride("vaala", perilla, _vaala_saa_paattya)  # liitos mopo_trip.vaala-kyselyssä (vaala_solmu) mustassa ruudussa
+	cutscene.train_ride("vaala", perilla, _vaala_saa_paattya, _saapumiskartta.bind("vaala"))  # liitos mopo_trip.vaala-kyselyssä (vaala_solmu) mustassa ruudussa
 
 
 func _on_kajaani_acted(kind: String) -> void:
@@ -6451,11 +6598,14 @@ func _on_kajaani_acted(kind: String) -> void:
 				return
 			_start_teatteri()
 		"kajaus":
+			if _weekday() >= 5:
+				_show_message("Radio Kajauksen studio on viikonlopun kiinni. Ovessa lappu: TOIVEKONSERTTI ARKIAAMUISIN KLO 7–11.", 3.5)
+				return
 			if not is_open("kajaus"):
 				_show_message(closed_text("kajaus") + " Ovessa lappu: TOIVEKONSERTTI ARKIAAMUISIN.", 3.5)
 				return
 			if _kajaus_day == day:
-				_show_message("Tuottaja: \"Tämän aamun lähetys on ohi. Huomenna taas seitsemältä.\"", 3.0)
+				_show_message("Tuottaja: \"Tämän aamun lähetys on ohi. %s taas seitsemältä.\"" % ("Maanantaina" if _weekday() == 4 else "Huomenna"), 3.0)
 				return
 			_start_kajaus()
 		"jaahalli":
@@ -6538,12 +6688,12 @@ func _on_kajaani_acted(kind: String) -> void:
 ## ("kino_liimaus"). Epäonnistuminen: ilta peruttu, lippu hyvitetään. Esitys vie pelikellosta KINO_MIN minuuttia.
 const KinoInterior := preload("res://scripts/kino_kalevala_interior.gd")
 const KinoGame := preload("res://scripts/kino_liimaus_game.gd")
-const KINO_INT_POS := Vector3(-20000, 0, 24000)
+const KINO_INT_POS := Vector3(-1200, 0, 2000)
 const KINO_PRICE := 4.0  # arvio (90-luvun lippuhinta ei selvinnyt)
 const KINO_MIN := 100.0
 var kino_int: Node3D
 var _kino_lippu_day := -1  # päivä, jolle lippu on ostettu
-var _kino_game: CanvasLayer
+var _kino_game: Node3D
 
 
 func _ensure_kino_int() -> void:
@@ -6635,10 +6785,16 @@ func _start_kino_liimaus() -> void:
 	kino_int.busy = true
 	kino_int.walker.controls_enabled = false
 	_hud.visible = false
+	kino_int.walker.visible = false
 	var g := KinoGame.new()
+	g.osat = kino_int.liimaus
 	g.drunk = _hand_shake()
-	g.finished.connect(_kino_liimaus_result)
-	add_child(g)
+	g.isanta = {"nimi": "Kerholainen", "solmu": kino_int.clubber}
+	var poyta: Node3D = kino_int.liimaus.puristin.get_parent()
+	for m: Array in _lahella_olevat(poyta.global_position, HUUTO_KUULUU, [kino_int.clubber]).slice(0, 3):
+		g.huutelijat.append({"nimi": str((m[1] as Node3D).get_meta("nimi", "Katsoja")), "paikka": (m[1] as Node3D).global_position + Vector3(0, 1.2, 0), "mista": "katsomosta"})
+	g.finished.connect(func() -> void: _kino_liimaus_result(g.ok, g.tulos()))
+	poyta.add_child(g)
 	_kino_game = g
 
 
@@ -6670,7 +6826,7 @@ func _kino_liimaus_result(ok: bool, r: Dictionary) -> void:
 ## Esitys vie pelikellosta SISU_MIN minuuttia.
 const SisuInterior := preload("res://scripts/kino_sisu_interior.gd")
 const SisuGame := preload("res://scripts/kino_kelanvaihto_game.gd")
-const SISU_INT_POS := Vector3(-24000, 0, 24000)
+const SISU_INT_POS := Vector3(-400, 0, 2000)
 const SISU_PRICE := 5.0  # arvio (90-luvun lippuhinta ei selvinnyt, oikeasti noin 30 mk; pelin hintataso on euroajan)
 const SISU_MIN := 110.0
 var sisu_int: Node3D
@@ -6810,7 +6966,7 @@ func _sisu_kelanvaihto_result(ok: bool, r: Dictionary) -> void:
 ## ("museo_taulut"), taulut jäävät suoriksi. Säilytetty putkahuone: pelaaja voi istua putkassa.
 const MuseoInterior := preload("res://scripts/taidemuseo_interior.gd")
 const MuseoGame := preload("res://scripts/taulu_game.gd")
-const MUSEO_INT_POS := Vector3(-28000, 0, 24000)
+const MUSEO_INT_POS := Vector3(400, 0, 2000)
 var museo_int: Node3D
 var _museo_game: CanvasLayer
 
@@ -6910,7 +7066,7 @@ func _museo_taulut_result(ok: bool, r: Dictionary) -> void:
 ## (rumpu_game.gd) kerran päivässä: vähintään 60 % = mielihyvä +3 ja kerran maine +1 ("bandi_treeni").
 const BandiInterior := preload("res://scripts/bandikamppa_interior.gd")
 const RumpuGame := preload("res://scripts/rumpu_game.gd")
-const BANDI_INT_POS := Vector3(-24000, 0, 28000)
+const BANDI_INT_POS := Vector3(1200, 0, 2000)
 var bandi_int: Node3D
 var _rumpu_game: CanvasLayer
 var _bandi_treeni_day := -1
@@ -7008,7 +7164,7 @@ func _rumpu_result(score: float, r: Dictionary) -> void:
 ## (merkki "kirja_lainassa" tilat.firsts-listassa, tallentuu; kerran XP "kirja_lainattu") ja repusta luetaan luku kerrallaan (KIRJA_FAKTAT); kaikki luettu = "kirja_luettu".
 ## Palautus tiskille (merkki pois, kerran "kirja_palautettu"); sen jälkeen saa lainata uudelleen. Faktat kaupungin historiikista ja kirjaston historiikista (kajaani.fi), omin sanoin.
 const KirjastoInterior := preload("res://scripts/kirjasto_interior.gd")
-const KIRJASTO_INT_POS := Vector3(-20000, 0, 20000)
+const KIRJASTO_INT_POS := Vector3(2000, 0, 2000)
 const KIRJA_FAKTAT := [
 	"Linna Ämmäkosken saarella: rakennus alkoi 1604. Venäläiset räjäyttivät sen 1716 isonvihan aikana.",
 	"Johannes Messenius istui linnassa vankina 1616–1635 ja kirjoitti siellä Ruotsin historiaa. Kynä kulki, ovi ei.",
@@ -7096,7 +7252,7 @@ func _read_kirja() -> void:
 # --- ATK-alkeet pääkirjastossa (#50) -------------------------------------------------------------------------------
 ## Vaalan työvoimatoimiston virkailija antaa kurssiesitteen ("atk_esite"), ja Kajaanin pääkirjaston kurssiluokassa
 ## (kirjasto_interior.gd, ovi salin länsiseinällä) kouluttaja Raija vetää atk-alkeita ma–to 10–15. Vapaalla koneella
-## minipeli atk_game.gd (näyttö lähikuvassa): hiiri, ikkunat, Kirjoitin, tallennus ja DIR. Läpäisy -> todistus
+## minipeli atk_game.gd omin käsin saman koneen ääressä: virta, hiiri, ikkunat, Kirjoitin, levyke ja DIR. Läpäisy -> todistus
 ## ("atk_todistus", repussa), moraali, mielihyvä ja kerran maine. Sävy lämmin: lama on tausta, ei vitsi.
 const AtkGame := preload("res://scripts/atk_game.gd")
 const ATK_KURSSI := Vector2(10 * 60, 15 * 60)
@@ -7104,7 +7260,7 @@ const ATK_LINES := ["Raija: \"Ensimmäisellä kerralla kaikki pelkää konetta. 
 	"Raija: \"Tekstinkäsittely on kuin kirjoituskone, mutta virheen voi pyyhkiä ilman korjauslakkaa.\"",
 	"Raija: \"Ensi viikolla taulukkolaskenta. Siitä tykkää ne, jotka on tehny tilikirjoja.\"",
 	"Raija: \"Kirjastoon tulee kuulemma kohta internet. En tiedä vielä, mitä sillä tehdään.\""]
-var _atk_game: CanvasLayer
+var _atk_game: Node3D
 var _atk_day := -1  # päivä, jona kurssikerta käytiin loppuun: yksi kerta päivässä
 
 
@@ -7135,18 +7291,27 @@ func _start_atk() -> void:
 	_hud.visible = false
 	kirjasto_int.busy = true
 	kirjasto_int.walker.controls_enabled = false
+	kirjasto_int.walker.visible = false
+	var kone: Dictionary = kirjasto_int.koneet[KirjastoInterior.CLS_FREE]
 	var g := AtkGame.new()
+	g.osat = kone
+	g.eino = kirjasto_int.oppilaat[0]
+	g.einon_kone = kirjasto_int.koneet[KirjastoInterior.CLS_EINO]
 	g.drunk = _hand_shake()
-	g.finished.connect(_atk_result)
+	g.isanta = {"nimi": "Raija", "solmu": kirjasto_int.raija}
+	for m: Array in _lahella_olevat((kone.juuri as Node3D).global_position, HUUTO_KUULUU, [kirjasto_int.raija]).slice(0, 4):
+		g.huutelijat.append({"nimi": str((m[1] as Node3D).get_meta("nimi", "Kurssilainen")), "paikka": (m[1] as Node3D).global_position + Vector3(0, 1.2, 0), "mista": ""})
+	g.finished.connect(func() -> void: _atk_result(g.score, g.tulos()))
+	(kone.juuri as Node3D).add_child(g)
 	_atk_game = g
-	add_child(g)
 
 
 func _atk_result(score: float, r: Dictionary) -> void:
 	_atk_game = null
 	_hud.visible = true
 	kirjasto_int.busy = false
-	kirjasto_int.walker.controls_enabled = true
+	kirjasto_int.walker.visible = true
+	kirjasto_int.walker.activate()
 	kirjasto_int.block_interact()
 	if r.get("quit", false):
 		_show_message("Lähdit kesken. Raija: \"Kone odottaa. Tulkaa huomenna uudestaan.\"", 3.0)
@@ -7172,7 +7337,7 @@ func _atk_result(score: float, r: Dictionary) -> void:
 ## (VALJUS_PRICE), sängystä päivä vaihtuu ja aamu alkaa Kajaanissa hotellin ovelta. Kajaanissa sammuminen vie
 ## samaan hotelliin (yö kirjataan laskuun). Hinta on pelin arvio (90-luvun hinnasto ei selvinnyt).
 const ValjusInterior := preload("res://scripts/hotelli_valjus_interior.gd")
-const VALJUS_INT_POS := Vector3(-20000, 0, 12000)
+const VALJUS_INT_POS := Vector3(-2000, 0, 2800)
 const VALJUS_PRICE := 30.0
 var valjus_int: Node3D
 var _valjus_key := false  # huone maksettu: sänkyyn saa mennä
@@ -7289,7 +7454,8 @@ func _pass_out_kajaani(drunk: bool) -> void:
 			talo_int.leave()
 			where = "Sammuit omaan lattiaan kengät jalassa."
 		_:
-			where = "Sammuit Kauppakadun penkille. Valjuksen yöportieeri löysi sut ja kantoi huoneeseen 214."
+			var sk: String = kajaani.street_name(kajaani.walker.global_position) if kajaani.walker != null else ""
+			where = "Sammuit kadun varteen%s. Valjuksen yöportieeri löysi sut ja kantoi huoneeseen 214." % ("" if sk == "" else " (%s)" % sk)
 	var kk := _kajaani_koti()
 	if kk != "":
 		# Oma talo (#130) tai Kajaanin kämppä (V-271): herätys kotoa, ei Valjuksesta.
@@ -7360,8 +7526,8 @@ func _kajaani_mopo_hud() -> void:
 		mp.drunk = tilat.value("humala")
 		var katu: String = kajaani.street_name(mp.global_position)
 		_mopo_label.visible = true
-		_mopo_label.text = "Mopo %d km/h%s\n%s Pois selästä" % [roundi(absf(mp.speed) * 3.6), (" · " + katu) if katu != "" else "",
-			Settings.cap("mount")]
+		_mopo_label.text = "%s %d km/h%s\n%s %s" % ["Auto" if mp.car else "Mopo", roundi(absf(mp.speed) * 3.6), (" · " + katu) if katu != "" else "",
+			Settings.cap("mount"), "Ulos autosta" if mp.car else "Pois selästä"]
 	elif _kajaani_mopo_shown:
 		_mopo_label.visible = false
 	_kajaani_mopo_shown = on
@@ -7401,8 +7567,8 @@ func _enter_varuskunta() -> void:
 	_show_message("Hoikankangas, Kainuun prikaatin pääportti. Kertausharjoitus arkisin 8–16: ampumarata ja sulkeiset KASARMI 1:n takakentällä.", 5.0)
 
 
-## Varuskunnan retkikartta auki (taksilta, huijauskoodista tai yön jälkeen). at: "portti" (pysäkki), "rata" (ampumapaikan
-## kohde, `sota`-koodi) tai "teltta" (teltan edessä, herätys).
+## Varuskunnan retkikartta auki (taksilta, jatkossa tai yön jälkeen). at: "portti" (pysäkki) tai "teltta" (teltan
+## edessä, herätys).
 func _open_varuskunta(at := "portti") -> void:
 	_retki_close()
 	_retki_id = "varuskunta"
@@ -7416,30 +7582,12 @@ func _open_varuskunta(at := "portti") -> void:
 	tilat.first("varuskunta", 0.4)
 	retki_int.enter()
 	var w: CharacterBody3D = retki_int.walker
-	if at == "rata":
-		var sp: Vector3 = retki_int.spots.ammunta[0]
-		var hd := Vector3(retki_int.rata_dir.x, 0, retki_int.rata_dir.y)  # katse tauluille
-		w.position = sp + Vector3(0, 0.4, 0)
-		w.rotation.y = atan2(-hd.x, -hd.z)
-	elif at == "teltta":
+	if at == "teltta":
 		var td: Array = retki_int.teltta_door()
 		w.position = td[0]
 		w.rotation.y = td[1]
 	w.velocity = Vector3.ZERO
 	retki_int.block_interact()
-
-
-## Kertausharjoituksen huijauskoodi (`sota`): ulkoa suoraan varuskunnan ampumaradalle ilman taksia. Pysäkin taksi vie
-## Kajaanin asemalle kuten taksilla tultaessa (_varuskunta_kajaani_valmiiksi).
-func _varuskunta_kertaus_koodilla() -> void:
-	_varuskunta_kajaanista = false
-	_retki_id = "varuskunta"
-	_retki_hop = VARUSKUNTA_MIN
-	_retki_vaala = _in_vaala
-	_act_begin("cutscene")
-	_retki_from = walker_out.global_position
-	_open_varuskunta("rata")
-	_start_ammunta(true)
 
 
 ## Yö varuskunnassa: telttaan nukutaan (E klo 21 jälkeen) tai siihen sammutaan; seuraava aamu alkaa teltan edestä, ei mökiltä.
@@ -7458,7 +7606,7 @@ func _varuskunta_night(intro: String, passed_out: bool) -> void:
 		clock_min = PASS_OUT_WAKE
 		for k in ["vireys", "keskittyminen"]:
 			tilat.add(k, -0.4)
-	if not _varuskunta_kajaanista:  # koodilla tultu: yö nollasi lähtöpaikan mökille (taksi vie silti Kajaaniin)
+	if not _varuskunta_kajaanista:  # jatko tallennuksesta: yö nollasi lähtöpaikan mökille (taksi vie silti Kajaaniin)
 		_retki_vaala = false
 		_retki_from = walker_out.global_position
 	walker_out.controls_enabled = false  # _new_day laittoi mökin kävelijän ohjattavaksi: ohjataan varuskunnan kävelijää
@@ -7516,9 +7664,9 @@ func _varuskunta_acted(kind: String) -> void:
 	retki_int.block_interact()
 
 
-## `sota`-koodilla tultu varuskuntaan: taksi vie silti Kajaanin asemalle. Kajaani rakennetaan, ja jos pelaaja ei ollut Vaalassa
-## (koodi mökillä), Vaalan tila aloitetaan ja jätetään tauolle kuten junamatkalla (_juna_kajaaniin): paluujuna Vaalaan jatkaa
-## siitä, mopo odottaa Vaalan aseman edessä.
+## Varuskunnasta jatkettu tallennus: Kajaania ei ole vielä rakennettu, mutta pysäkin taksi vie sen asemalle. Kajaani
+## rakennetaan, ja jos pelaaja ei ollut Vaalassa, Vaalan tila aloitetaan ja jätetään tauolle kuten junamatkalla
+## (_juna_kajaaniin): paluujuna Vaalaan jatkaa siitä, mopo odottaa Vaalan aseman edessä.
 func _varuskunta_kajaani_valmiiksi() -> void:
 	_retki_hop = 0.0
 	_retki_vaala = false
@@ -7529,14 +7677,22 @@ func _varuskunta_kajaani_valmiiksi() -> void:
 		await _loading_step.call("Kajaani 1990-luvulla", 0.3)
 		kajaani.ensure_built()
 		_loading_hide()
-	if not _in_vaala:
-		state = "ulkona"
-		_start_mopo(false)
-		_santtu_home()  # Santtu ei hyppää mopon taakse
-		_act_begin("cutscene")
+	_vaala_tauolle()
 	state = "cutscene"
 	_varuskunta_kajaanista = true
 	_varuskunta_from = kajaani.platform_board
+
+
+## Vaalan puoli tauolle Kajaanin ajaksi kuten junalla lähdettäessä: Vaalan tila alkaa ja jää heti tauolle, paluujuna tai
+## -bussi jatkaa siitä. Yö varuskunnassa nollaa tilan (_mopo_end_quiet), ja ilman tätä paluujunan matkustaja jäi Vaalaan
+## ilman karttaa ja putosi (V-686). Ei tee mitään, jos Vaalan tila on jo.
+func _vaala_tauolle() -> void:
+	if _in_vaala:
+		return
+	state = "ulkona"
+	_start_mopo(false)
+	_santtu_home()  # Santtu ei hyppää mopon taakse
+	_act_begin("cutscene")
 
 
 ## Takaisin Kajaanin aseman taksitolpalle (ruutu pimeänä).
@@ -7577,7 +7733,7 @@ func _kajaani_baari() -> void:
 ## Matkahuollon tiskiltä (odotushalli, tila "in_linja") tai kuljettajalta. Laiturilla E odottaa lähtöön (kello
 ## hyppää), bussi ajaa pihalle laituriin ja pelaaja nousee etuovesta; perillä pelaaja on jalan pysäkillä.
 const LinjaInterior := preload("res://scripts/linja_autoasema_interior.gd")
-const LINJA_INT_POS := Vector3(-20000, 0, 16000)
+const LINJA_INT_POS := Vector3(-1200, 0, 2800)
 const BUSSI_HINTA := 11.2
 const BUSSI_MIN := 70.0  # Kajaani–Vaala vt 22:ta Paltamon ja Kivesjärven kautta
 ## Lähtöajat (minuutteja keskiyöstä): Kajaanista Vaalan kautta Ouluun ja Oulusta Vaalan kautta Kajaaniin (Vaalassa).
@@ -7590,6 +7746,7 @@ const BUSSIT_MUUT := [["Kuhmo", 5, [430.0, 735.0, 1020.0]], ["Sotkamo", 3, [380.
 ## Kajaanin tiskit 1999 (kajaani.gd KAJ_PAIKAT): id -> menu {tuote: [nimi, hinta, humala, stressi, moraali, nälkä]} ja
 ## tiskin repliikit. Hinnat ovat pelin arvioita. Kympin paikassa tuoppi maksoi 12 mk (käyttäjän muisti); pelin hintataso on
 ## euroajan (12 mk = 2,00 mk), ks. V-282. Dominossa oli halpaa (käyttäjän muisti, Suomi24 2025): tuoppi halvempi kuin Kympissä.
+## Sama hinta näkyy liitutaulussa ja repliikeissä (kajaani_baari_interior.gd _build_kympin, BAR_LINES): muuta molemmat.
 const KAJ_TISKIT := {
 	"domino": {"menu": {
 		"tuoppi": ["Tuoppi hanasta 0,5 l", 1.7, 0.14, 0.1, 0.04, 0.0],
@@ -7735,7 +7892,7 @@ func _on_linja_acted(kind: String) -> void:
 ## Kajaanin baarit 1999 sisältä (kajaani_baari_interior.gd, tila "in_kbaari"): Domino, Marilyn ja Kympin paikka.
 ## Yksi sisätila kustakin taskussa; kadun E-pisteestä sisään, ovesta takaisin samaan pisteeseen.
 const KBaariInterior := preload("res://scripts/kajaani_baari_interior.gd")
-const KBAARI_POS := {"domino": Vector3(-24000, 0, 12000), "marilyn": Vector3(-24000, 0, 16000), "kympin_paikka": Vector3(-24000, 0, 20000), "titty_twister": Vector3(-24000, 0, 24000)}
+const KBAARI_POS := {"domino": Vector3(-400, 0, 2800), "marilyn": Vector3(400, 0, 2800), "kympin_paikka": Vector3(1200, 0, 2800), "titty_twister": Vector3(2000, 0, 2800)}
 const KBAARI_ENTER := {
 	"domino": "Yökerho Domino. Portaat alas kellariin: disko soi, kalja on halpaa ja varusmiehet tanssii.",
 	"marilyn": "Marilyn. Yläkerrassa tanssilattia välkkyy ja peilipallo pyörii.",
@@ -7804,30 +7961,13 @@ func _on_kbaari_acted(kind: String) -> void:
 			if _kabinetti_day == day:
 				_start_kabinetti()
 		"pajatso":
-			var g := PajatsoGame.new()
-			g.pot = _pajatso_pot
-			tilat.first("pajatso", 0.1)
-			kbaari_int.busy = true
-			kbaari_int.walker.controls_enabled = false
-			_hud.visible = false
-			g.drunk = _hand_shake()
-			g.money = money
-			g.finished.connect(func(m: float, pot: int) -> void:
-				_pajatso_pot = pot
-				kbaari_int.busy = false
-				kbaari_int.walker.controls_enabled = true
-				kbaari_int.block_interact()
-				_hud.visible = true
-				var net := m - money
-				money = m  # ei ansio: uhkapeli (pajatson kassa)
-				_gamble_result("Pajatso", net)
-				if g.caught:  # kolmas tilt: baarimikko heittää ulos
-					kbaari_int.bartender_say("Ei potkita pajatsoa! Ulos!")
-					maine = clampf(maine - 4.0, 0.0, 100.0)
-					tilat.first("baarista_ulos", 0.3)
-					_on_kbaari_exited()
-					_show_message("Kolmas tilt: sinut heitettiin ulos kadulle.", 3.0))
-			add_child(g)
+			_pajatso_koneella(kbaari_int, kbaari_int.bartender, "Baarimikko", func() -> void:
+				# Kolmas tilt: baarimikko heittää ulos.
+				kbaari_int.bartender_say("Ei potkita pajatsoa! Ulos!")
+				maine = clampf(maine - 4.0, 0.0, 100.0)
+				tilat.first("baarista_ulos", 0.3)
+				_on_kbaari_exited()
+				_show_message("Kolmas tilt: sinut heitettiin ulos kadulle.", 3.0))
 
 
 ## Titty Twisterin amatööri-ilta (tanko_game.gd): kerran illassa lavalle, esitys vie 20 min. Juomarahat esityksestä,
@@ -8205,6 +8345,7 @@ func _bussi_reset() -> void:
 
 ## Kajaanin laiturilta 1 bussiin: välianimaatio ja perillä Vaalan matkakeskuksen pysäkillä jalan.
 func _bussi_vaalaan() -> void:
+	_vaala_tauolle()  # varmistus kuten junassa (V-686)
 	state = "cutscene"
 	_hud.visible = false
 	kajaani.leave()
@@ -8213,6 +8354,7 @@ func _bussi_vaalaan() -> void:
 	tilat.first("bussi", 0.3)
 	_vaala_rakenna_taustalla()
 	cutscene.bus_ride("vaala", func() -> void:
+		mopo_trip._raja_kesken = false
 		kajaani.visible = false
 		kajaani.process_mode = Node.PROCESS_MODE_DISABLED
 		_advance_clock(BUSSI_MIN)
@@ -8225,7 +8367,7 @@ func _bussi_vaalaan() -> void:
 		_act_end()  # Vaalan tila jatkuu jalan pysäkiltä; mopo on siellä, mihin se jäi
 		_show_message("Vaalan matkakeskus, kello %s. Bussi jatkaa Ouluun." % _hhmm(clock_min), 4.0)
 		_save_game(),
-		_vaala_saa_paattya)  # liitos mopo_trip.vaala-kyselyssä (vaala_solmu) mustassa ruudussa
+		_vaala_saa_paattya, _saapumiskartta.bind("vaala"))  # liitos mopo_trip.vaala-kyselyssä (vaala_solmu) mustassa ruudussa
 
 
 ## Vaalan matkakeskuksen pysäkiltä bussiin: välianimaatio ja perillä Kajaanin linja-autoaseman laiturilla 1.
@@ -8253,7 +8395,7 @@ func _bussi_kajaaniin() -> void:
 		tilat.first("kajaani", 0.5)
 		_show_message("Kajaanin linja-autoasema, kello %s. Rautatieasema on pohjoisempana, keskusta Kauppakadulla." % _hhmm(clock_min), 5.0)
 		_save_game(),
-		func() -> bool: return kajaani.valmis or kajaani.tausta_valmis)
+		func() -> bool: return kajaani.valmis or kajaani.tausta_valmis, _saapumiskartta.bind("kajaani"))
 
 
 ## Mantan Grillin luukku (Kajaanin linja-autoasema) ja hallin kioski: syödään saman tien.
@@ -8465,7 +8607,7 @@ func _on_megamanta_finished(bites: int, reason: String, g: Node3D) -> void:
 ## Jäähallin ovelta (JÄÄHALLI-kyltti, illalla 18–22) kerran päivässä: kone ajetaan portista kentälle, jää hoidetaan
 ## ja palataan portista ennen kuin erätauko loppuu. Palkka hoidetun osuuden mukaan; peilijää (≥ 96 %) kerran maine.
 const JaahalliGame := preload("res://scripts/jaahalli_game.gd")
-const JAAHALLI_POS := Vector3(-32000, 0, 20000)  # oma lavastus kaukana kartoista
+const JAAHALLI_POS := Vector3(-400, 0, 3600)
 const JAA_PAY := 25.0  # arvio: Kaukon käteinen keikkapalkka täydestä jäästä
 var _jaa_day := -1
 var _jaa_best := 0  # paras hoidettu osuus prosentteina
@@ -8538,7 +8680,7 @@ func _on_jaahalli_finished(cover: float, quit: bool, info: Dictionary) -> void:
 ## Kauppakatu 21:n ovelta (RADIO KAJAUS, aamulla 7–11) kerran päivässä: pelaaja juontaa toivekonsertin. Palkka
 ## onnistumisen mukaan; hyvä lähetys (≥ 0,8) kirjaa sivutehtävän ja kerran maine +1.
 const KajausGame := preload("res://scripts/kajaus_game.gd")
-const KAJAUS_POS := Vector3(-34000, 0, 20000)  # oma lavastus kaukana kartoista (jäähalli -32000)
+const KAJAUS_POS := Vector3(400, 0, 3600)
 const KAJAUS_PAY := 20.0  # arvio: aamuvuoron keikkapalkka
 var _kajaus_day := -1
 var _kajaus_best := 0  # paras tulos prosentteina
@@ -8608,7 +8750,7 @@ func _on_kajaus_finished(sc: float, quit: bool, info: Dictionary) -> void:
 ## Kauppakatu 14:n teatterin ovelta illalla 18–22 kerran päivässä: pelaaja on ensi-illassa lavamiehenä (köydet,
 ## rekvisiitta, ukkospelti). Palkka onnistumisen mukaan; hyvä ilta (≥ 0,8) kirjaa sivutehtävän ja kerran maine +1.
 const TeatteriGame := preload("res://scripts/teatteri_game.gd")
-const TEATTERI_POS := Vector3(-36000, 0, 20000)  # oma lavastus kaukana kartoista (Radio Kajaus -34000)
+const TEATTERI_POS := Vector3(1200, 0, 3600)
 const TEATTERI_PAY := 25.0  # arvio: illan keikkapalkka lavamiehelle
 var _teatteri_day := -1
 var _teatteri_best := 0  # paras tulos prosentteina
@@ -8673,7 +8815,9 @@ func _on_teatteri_finished(sc: float, quit: bool, info: Dictionary) -> void:
 
 
 func _manta_juoru() -> String:
-	var j: Array = MANTA_JUORUT.pick_random()
+	# Tehdystä keikasta ei enää huhuta (V-752: Kaukon apukuski etsittiin vielä jäänajon jälkeenkin).
+	var j: Array = MANTA_JUORUT.filter(func(e: Array) -> bool:
+		return e[1] == "" or not tilat.firsts.has(str(e[1]).trim_prefix("juoru_") + "_valmis")).pick_random()
 	if j[1] != "":
 		tilat.first(j[1], 0.05)
 	return j[0]
@@ -10049,10 +10193,11 @@ const CHEAT_VAALA := "vaala"
 ## Huijauskoodi: "rahaa" missä tahansa antaa 20 mk.
 const CHEAT_RAHAA := "rahaa"
 const CHEAT_RAHAA_EUR := 20.0
-## Huijauskoodi: "sota" ulkona ja mökillä (myös sisällä) vie suoraan kertausharjoituksen ammuntaan (ei kelloa, päivärajaa eikä humalatarkistusta).
-const CHEAT_SOTA := "sota"
+## Huijauskoodi: "kajaani" ulkona (mökillä tai Vaalan matkalla) vie Kajaaniin Hotelli Valjuksen ovelle kuin yön jälkeen
+## (ilmaiseksi) ja nostaa tarinan näytökseen III: Kajaani auki, Helenan lupaus annettu, mopo Kajaanin aseman edessä.
+const CHEAT_KAJAANI := "kajaani"
 var _cheat_buf := ""
-## Huijauskoodi osoitteesta (selainversio): `.../normipaiva-vaala/sota` ohjautuu 404.html:n kautta osoitteeseen `?koodi=sota`.
+## Huijauskoodi osoitteesta (selainversio): `.../normipaiva-vaala/kajaani` ohjautuu 404.html:n kautta osoitteeseen `?koodi=kajaani`.
 ## Koodi ajetaan kerran, kun peli on ulkona eikä välianimaatio tai keskustelu ole käynnissä (kosketuslaitteella ei ole näppäimistöä).
 var _url_cheat := ""
 
@@ -10062,7 +10207,7 @@ func _read_url_cheat() -> String:
 		return ""
 	var v = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('koodi') || ''", true)
 	var code := str(v).strip_edges().to_lower()
-	return code if code in [CHEAT_SOTA, CHEAT_VAALA, CHEAT_RAHAA] else ""
+	return code if code in [SOTA_POLKU, CHEAT_VAALA, CHEAT_KAJAANI, CHEAT_RAHAA] else ""
 
 
 func _url_cheat_tick() -> void:
@@ -10071,10 +10216,10 @@ func _url_cheat_tick() -> void:
 	var code := _url_cheat
 	_url_cheat = ""
 	match code:
-		CHEAT_SOTA:
-			_cheat_sota.call_deferred()
 		CHEAT_VAALA:
 			_cheat_vaala.call_deferred()
+		CHEAT_KAJAANI:
+			_cheat_kajaani.call_deferred()
 		CHEAT_RAHAA:
 			_cheat_rahaa.call_deferred()
 
@@ -10082,14 +10227,13 @@ func _url_cheat_tick() -> void:
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo and event.unicode > 0):
 		return
-	_cheat_buf = (_cheat_buf + char(event.unicode).to_lower()).right(maxi(CHEAT_VAALA.length(), CHEAT_RAHAA.length()))
-	if _cheat_buf.ends_with(CHEAT_SOTA):
-		_cheat_buf = ""
-		_cheat_sota.call_deferred()
-		return
+	_cheat_buf = (_cheat_buf + char(event.unicode).to_lower()).right(CHEAT_KAJAANI.length())  # pisin koodi
 	if _cheat_buf.ends_with(CHEAT_VAALA):
 		_cheat_buf = ""
 		_cheat_vaala.call_deferred()
+	elif _cheat_buf.ends_with(CHEAT_KAJAANI):
+		_cheat_buf = ""
+		_cheat_kajaani.call_deferred()
 	elif _cheat_buf.ends_with(CHEAT_RAHAA):
 		_cheat_buf = ""
 		_cheat_rahaa.call_deferred()
@@ -10104,22 +10248,6 @@ func _cheat_rahaa() -> void:
 	_show_message("Taskusta löytyi kaksikymppinen! +%s mk. Rahaa %s mk." % [_eur(CHEAT_RAHAA_EUR), _eur(money)], 2.5)
 
 
-func _cheat_sota() -> void:
-	await get_tree().process_frame
-	if _inventory.visible:
-		_inventory.toggle()
-	if cutscene.busy or _talk_box.is_open() or not state in ["ulkona", "in_mokki"]:
-		return  # mökin sisällä (in_mokki) koodi toimii myös; muut sisätilat ohitetaan
-	if _ammunta_game != null:
-		return
-	if state == "in_mokki":
-		mokki_int.leave()
-		state = _mokki_prev
-		if state != "ulkona":
-			state = "ulkona"
-	_varuskunta_kertaus_koodilla()
-
-
 func _cheat_vaala() -> void:
 	await get_tree().process_frame
 	if _inventory.visible:
@@ -10128,9 +10256,52 @@ func _cheat_vaala() -> void:
 		return
 	if state != "ulkona":
 		return  # sisätiloissa (myös Vaalan Siitari, kaupat ja lava)
-	quests.tarina.nosta_naytos(2)  # kehittäjäreitti: mopo ja Vaala auki (#160)
-	_gasthaus_morning("Heräsit Vaalan Gasthausista. Miten tänne tultiin? Lakanat oli puhtaat ja aamukahvi kuului hintaan.\n",
-		"VAALA! Huomenta Gasthausista, mopo odottaa pihassa. Paapeliin on n. 11 km.")
+	_act_begin("cutscene")
+	_ensure_mopo_trip()
+	mopo_trip.mopo.set_engine(false)
+	cutscene.hide_nodes = [mopo_trip.mopo, walker_out]
+	_vaala_rakenna_taustalla()  # Vaala rakentuu mopomatkan aikana kuten rajalla (_on_mopo_raja)
+	cutscene.mopo_ride("vaala", {}, func() -> void:
+		mopo_trip.vaala_viimeistele()  # taustarakennuksen liitos (jumittaa ~1 s) tässä mustassa ruudussa
+		state = "ulkona"
+		quests.tarina.nosta_naytos(2)  # kehittäjäreitti: mopo ja Vaala auki (#160)
+		_gasthaus_morning("Mopolla Vaalaan ja yöksi Gasthausiin. Lakanat oli puhtaat ja aamukahvi kuului hintaan.\n",
+			"VAALA! Huomenta Gasthausista, mopo odottaa pihassa. Paapeliin on n. 11 km."),
+		_vaala_saa_paattya)
+
+
+func _cheat_kajaani() -> void:
+	for i in 2:  # koodin viimeinen I avaa repun vasta seuraavan ruudun _process-kutsussa (journal.gd)
+		await get_tree().process_frame
+	if _inventory.visible:
+		_inventory.toggle()
+	if cutscene.busy or _talk_box.is_open() or state != "ulkona":
+		return
+	_act_begin("cutscene")
+	_ensure_kajaani()
+	if not kajaani.built:
+		kajaani.rakenna_taustalla()  # junamatkan aikana taustasäikeessä kuten _juna_kajaaniin
+	Sfx.play("door_close", -3.0)
+	cutscene.train_ride("kajaani", _cheat_kajaani_perilla, func() -> bool: return kajaani.valmis or kajaani.tausta_valmis,
+		_saapumiskartta.bind("kajaani"))
+
+
+## Junamatkan lopussa mustassa ruudussa: tarina näytökseen III ja aamu Valjuksen ovelle.
+func _cheat_kajaani_perilla() -> void:
+	kajaani.ensure_built()  # taustarakennuksen liitos, jos saapumiskuva ohitettiin
+	_vaala_tauolle()  # paluujuna ja -bussi jatkavat Vaalan tilasta (mökiltä lähdettäessä sitä ei vielä ole)
+	# Tarina ennen päivän vaihtoa: aamun rivit ja päiväkirja ovat jo näytöksen III mukaiset.
+	quests.tarina.aseta_lippu("mopo_avaimet")
+	if not quests.tarina.lippu("kajaani_auki"):
+		rikos_osa("kamppa")._kajaani_aukeaa()
+	rikos_osa("helena").koodi_kajaaniin()
+	quests.tarina.nosta_naytos(3)
+	kajaani.park_mopo()
+	_kajaani_morning("Junalla Kajaaniin ja yöksi Hotelli Valjukseen. Huone oli maksettu.\n",
+		"KAJAANI! Huomenta Valjuksesta, mopo odottaa aseman edessä. Vaalaan pääsee junalla.")
+	tilat.first("kajaani", 0.5)
+	_queue_message("NÄYTÖS %s  ·  Päiväkirjaan (%s) uusi luku: Kajaani" % [quests.tarina.naytos_nimi().to_upper(), Settings.action_key("journal")], 4.5)
+	_save_game()
 
 
 var _taneli_fare := 0.0  # Pitkän Tanelin reissun taksimaksu (meno-paluu); -1 = rekkakyyti
@@ -10222,16 +10393,33 @@ func _retki_close() -> void:
 	retki_int = null
 
 
+## Retken kohtaus pois vasta, kun välianimaatio on pimentänyt ruudun: muuten kamera hyppää mökin pelaajaan ja kuisti
+## välähtää taksimatkan alussa (N53).
+func _retki_close_pimeassa() -> void:
+	if retki_int == null:
+		return
+	var r: Node3D = retki_int
+	retki_int = null
+	r.leave()
+	var t := 0.0
+	while is_instance_valid(r) and cutscene._fade.color.a < 0.99 and t < 20.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	if is_instance_valid(r):
+		r.queue_free()
+
+
 func _on_retki_exited() -> void:
 	if state != "in_retki":
 		return
-	_retki_close()
+	_retki_close_pimeassa()
 	Sfx.play("door_close", -3.0)
 	state = "cutscene"
 	_hud.visible = false
-	if _retki_id == "varuskunta":  # pysäkin taksi vie aina Kajaanin asemalle, myös `sota`-koodilla tultaessa
+	if _retki_id == "varuskunta":  # pysäkin taksi vie aina Kajaanin asemalle, myös jatketussa tallennuksessa
 		if not _varuskunta_kajaanista:
 			await _varuskunta_kajaani_valmiiksi()
+		_vaala_tauolle()  # teltassa yöpyneellä Vaalan tila on nollattu
 		cutscene.taxi_ride("KAJAANIIN", "Taksi vie takaisin Kajaanin asemalle. Paluu oli jo maksettu.", Cutscene.TAXI_BACK_LINES, _varuskunta_return)
 		return
 	cutscene.taxi_ride("TAKAISIN", "Taksi vie takaisin lähtöpaikkaan. Paluu oli jo maksettu.", Cutscene.TAXI_BACK_LINES, _retki_return)
@@ -10327,12 +10515,14 @@ func _talk_leirintaalue(id: String) -> void:
 
 
 ## --- Linnanvirta: perhonsidonta ja perhokalastus (#109 idea 3) ---------------------------------------------------------
-## Perhokalastajien pöydältä (kajaani.gd _build_perho): ensin sidotaan perho (perhonsidonta_game.gd, 2D-lähikuva), sitten
+## Perhokalastajien pöydältä (kajaani.gd _build_perho): ensin sidotaan perho (perhonsidonta_game.gd, 3D pöydän ääressä), sitten
 ## heitetään se rannalta Linnanvirtaan (shore_fish_game.gd, gear "perho"): perho ajelehtii virrassa, kala nousee.
 ## Sivutehtävä "Perhokalastaja": sido perho ja saa taimen. Iso taimen (≥ 2 kg) kerran maine +1.
 const PerhoTie := preload("res://scripts/perhonsidonta_game.gd")
+const TarkkaNayttamo := preload("res://scripts/tarkka_nayttamo.gd")
 const PERHO_MIN := 45.0  # sidonta ja heitot pelikellosta
 var _perho_game: Node
+var _perho_lava: Node  # tarkka näyttämö sidonnan ajan
 var perho_last := {}  # viimeksi sidottu perho (testi ja päiväkirja)
 
 
@@ -10348,10 +10538,25 @@ func _start_perho() -> void:
 	_hud.visible = false
 	_hint.text = ""
 	var t := PerhoTie.new()
+	var poyta: Node3D = kajaani.get_node("Perhokalastajat/Perhopoyta")
+	var kohta := poyta.global_position
+	var ilman := []
+	for h: Node in poyta.get_parent().get_children():
+		if h.has_meta("perho_reijo"):
+			t.isanta = {"nimi": "Reijo", "solmu": h}
+			ilman.append(h)
+	# Kajaani on 26 km päässä origosta: millimetrien lähikuva piirretään tarkalla näyttämöllä, ranta ja Reijo taustana.
+	_perho_lava = TarkkaNayttamo.new()
+	add_child(_perho_lava)
+	_perho_lava.avaa(poyta)
+	t.osat = poyta.get_meta("osat")
+	t.kaukaa = _perho_lava.siirto
 	t.drunk = _hand_shake()
-	t.finished.connect(_on_perho_tied)
+	for m: Array in _lahella_olevat(kohta, HUUTO_KUULUU, ilman).slice(0, 3):
+		t.huutelijat.append({"nimi": str((m[1] as Node3D).get_meta("nimi", "Ohikulkija")), "paikka": t.kaukaa * ((m[1] as Node3D).global_position + Vector3(0, 1.5, 0)), "mista": "rannalta"})
+	t.finished.connect(func() -> void: _on_perho_tied(t.ok, t.fly))
 	_perho_game = t
-	add_child(t)
+	poyta.get_parent().add_child(t)  # lava: pöytä origossa, samat akselit
 
 
 func _perho_restore() -> void:
@@ -10366,6 +10571,8 @@ func _perho_restore() -> void:
 
 
 func _on_perho_tied(ok: bool, fly: Dictionary) -> void:
+	if is_instance_valid(_perho_lava):
+		_perho_lava.sulje()
 	if not ok:
 		_perho_restore()
 		_show_message("Reijo: \"Ei se mitään. Ensimmäiset perhot on kaikilla rumia.\"", 3.0)
@@ -10763,12 +10970,12 @@ func _talk_open(who: String, node: Node3D, hello := "") -> void:
 		mokki._bubble.text = ""
 	CamCtl.free_mouse = true
 	if _msg_time > 1.0 and _msg.text != "":  # kesken jäänyt viesti näytetään loppuun puheen jälkeen
-		_msg_queue.push_front([_msg.text, maxf(_msg_time, 2.0)])
+		_msg_queue.push_front([_msg.text, maxf(_msg_time, 2.0), _msg_alku, VIESTI_JATKO])
 	_msg.text = ""
 	_msg_time = 0.0
 	if hello == "":
 		hello = kellon_mukaan(_talk_hello(who))
-	_talk_box.open(TALKERS[who][0], TALKERS[who][1], hello, _talk_options(), _talk_open_info(who))
+	_talk_box.open("Porukka lavan pihalla" if who == "nuoret" and _nuoret_yard else TALKERS[who][0], TALKERS[who][1], hello, _talk_options(), _talk_open_info(who))
 	_puhekamera_avaa.call_deferred()  # puhelaatikon koko asettuu ensin (dialogue_box.gd _fit)
 	# Santtu huomaa, jos juttelet Sinikan kanssa hänen lähellään.
 
@@ -10950,6 +11157,9 @@ func _talk_hello(who: String) -> String:
 	if who == "emanta_kaisua":
 		return mokki.kaisua.site.texts.emanta_kysyy
 	if who.begins_with("isanta_"):
+		var golf: String = rikos_osa("porukka_golf").hello(who)  # niittokone löysi Jonin pallon (V-757: jäi sanomatta)
+		if golf != "":
+			return golf
 		var fk := _farm_by_talker(who)
 		return fk.talk_hello() if fk != null else ""
 	for r in rikos:
@@ -11000,23 +11210,73 @@ func _talk_open_info(who: String) -> String:
 		"mopopojat":
 			return "Rahaa %s mk. Kisoja voitettu %d." % [_eur(money), _race_wins]
 		"nuoret":
-			return "Lavalta kuuluu humppa aidan yli. Kaljoja mukana %d." % beers
+			return "%s Kaljoja mukana %d." % ["Lava on vielä kiinni ja piha hiljainen." if not is_open("lava") else
+				"Lavalta kuuluu humppa." if _nuoret_yard else "Lavalta kuuluu humppa aidan yli.", beers]
 	return ""
 
 
 const Puhekamera := preload("res://scripts/puhekamera.gd")
+const SisaKavelija := preload("res://scripts/player_walker.gd")
 var _puhekamera: Puhekamera = null  # keskustelun kuvakulma ulkona (V-627)
 
 
 func _puhekamera_avaa() -> void:
 	await get_tree().process_frame
 	_puhekamera_pois(false)
-	if not _talk_box.is_open() or not is_instance_valid(_talk_node) or not _talk_node.is_inside_tree() or cutscene.busy \
-			or not (state == "ulkona" or state == "in_kajaani" or _in_vaala) or CamCtl.fps or _talk_who == "marjaostaja":
+	if not _talk_box.is_open() or cutscene.busy or CamCtl.fps or _talk_who == "marjaostaja":
 		return
+	var w := _active_walker()
+	var ylin: float = _talk_box._panel.get_global_rect().position.y
 	var pk := Puhekamera.new()
-	if pk.avaa(self, _talk_node, _active_walker(), _talk_box._panel.get_global_rect().position.y):
+	if w is SisaKavelija:  # sisätila: kuva viistosti ylhäältä, puhuja lähin hahmo pelaajan edestä (V-744)
+		var kuka := _puhuja_sisalla(w)
+		if kuka != null and w._cam.current and pk.avaa_sisalla(self, kuka, w, ylin):
+			_puhekamera = pk
+		return
+	if not (state == "ulkona" or state == "in_kajaani" or _in_vaala):
+		return
+	var puhujat := _puhujat()
+	if not puhujat.is_empty() and pk.avaa(self, puhujat[0], w, ylin, puhujat.slice(1)):
 		_puhekamera = pk
+
+
+## Keskustelun hahmot kameralle, puhuja ensin. Leiri (laavu_porukka.gd) antaa omansa, ja mopon selästä puhutelluilla
+## poliiseilla ei ole _talk_nodea (keskustelu ei katkea etäisyyteen). Tyhjä = ei hahmoa: kävelijän kamera jää.
+func _puhujat() -> Array[Node3D]:
+	var r: Array[Node3D] = []
+	var n: Node3D = _talk_node if is_instance_valid(_talk_node) else null
+	if n != null and n.has_method("puhujat"):
+		r.assign(n.puhujat())
+	elif n != null:
+		r.append(n)
+	elif _talk_who == "roivainen" and is_instance_valid(_roivainen):
+		r.append(_roivainen)
+	elif _talk_who == "poliisi" and is_instance_valid(_ratsia):
+		r.append(_ratsia._cop_wave)
+	return r.filter(func(h: Node3D) -> bool: return is_instance_valid(h) and h.is_inside_tree())
+
+
+## Sisätilan puhuja: keskustelun hahmo tai lähin hahmo 4 m:n säteellä, pelaajan edessä oleva ensin.
+func _puhuja_sisalla(w: Node3D) -> Node3D:
+	if is_instance_valid(_talk_node) and _talk_node.is_inside_tree():
+		return _talk_node
+	if _talk_who == "visa" and state == "in_taneli":
+		return taneli_int._quizmaster
+	var paras: Node3D = null
+	var d0 := 4.0
+	for n in get_tree().get_nodes_in_group(Ilmeet.RYHMA):
+		var h := n as Node3D
+		if h == null or h == w or w.is_ancestor_of(h) or not h.is_visible_in_tree():
+			continue
+		var v := h.global_position - w.global_position
+		if absf(v.y) > 1.5:
+			continue
+		v.y = 0.0
+		var d := v.length() * (1.0 if v.dot(-w.global_basis.z) > 0.0 else 1.6)
+		if d < d0:
+			d0 = d
+			paras = h
+	return paras
 
 
 func _puhekamera_pois(takaisin := true) -> void:
@@ -11055,8 +11315,12 @@ func _talk_end() -> void:
 		_ostaja_cam.queue_free()
 		_ostaja_cam = null
 		var aw := _active_walker()
+		if aw is Node3D and aw.global_position.distance_to(_ostaja_paikka.origin) < 6.0:
+			aw.global_transform = _ostaja_paikka
 		if aw != null and aw.has_method("activate_camera"):
 			aw.activate_camera()
+	if _talk_who == "poliisi" and is_instance_valid(_ratsia):
+		_ratsia.hiljaa = false
 	if _talk_who in ["apteekki_taka", "pomo"]:
 		_taka_hatch(false)
 		Sfx.play("door_close", -4.0)
@@ -11305,7 +11569,8 @@ func _talk_options(who := "") -> Array:
 			if _nuoret_yard and _between(clock_min, Vector2(6 * 60, 11 * 60)):
 				o.append(_opt("pullot", "Kerää tyhjät pullot ja tölkit aidan takaa (pantti)", _pullot_day != day, "keräsit jo tänään", true))
 			if _nuoret_yard:
-				var why := "sulla on jo leima kädessä" if _lava_pass_now() == "lippu" else ("teini ei anna enää" if _leima_day == day else "")
+				var why := "sulla on jo leima kädessä" if _lava_pass_now() == "lippu" else "teini ei anna enää" if _leima_day == day else \
+					"leimoja saa vasta illalla, kun portsari tulee töihin" if not _portsari_toissa() else ""
 				o.append(_opt("leima", "Kopioi tuore leima teinin kädestä", why == "", why, true))
 		"kirjastoauto":
 			o.append(_opt("kirjastoauto_sisaan", "Nouse autoon: palauta Santun lainat ja hae varaus", _kirjastoauto_asiointi_day != day,
@@ -11367,8 +11632,9 @@ func _talk_options(who := "") -> Array:
 				"kioskilla hengaillaan vasta illalla 18–23" if not open_eve else "hengailit jo tänään"))
 		"kerholainen":
 			var has := _kino_lippu_day == day
-			o.append(_opt("lippu", "Lippu iltanäytökseen (%s mk)" % _eur(KINO_PRICE), money >= KINO_PRICE and not has,
-				"lippu on jo taskussa: istu käytävän viereen" if has else "rahat ei riitä", true))
+			o.append(_opt("lippu", "Lippu iltanäytökseen (%s mk)" % _eur(KINO_PRICE), money >= KINO_PRICE and not has and is_open("kino"),
+				"lippu on jo taskussa: istu käytävän viereen" if has else "illan näytökset on jo näytetty" if not is_open("kino")
+				else "rahat ei riitä", true))
 			o.append(_opt("ohjelma", "Mitä tänään näytetään?"))
 		"bandi":
 			o.append(_opt("soita", "Mää voin soittaa rumpuja", bandi_int != null and _bandi_treeni_day != day,
@@ -11884,7 +12150,7 @@ func _talk_chat_line() -> String:
 		"dingo":
 			return SiitariInterior.DINGO_LINES.pick_random()
 		"nuoret":
-			return NUORET_LINES.pick_random()
+			return NUORET_LINES.pick_random() if is_open("lava") else NUORET_LINES[randi_range(1, NUORET_LINES.size() - 1)]
 		"mopopojat":
 			return MOPOPOJAT_LINES.pick_random()
 		"gasthaus":
@@ -11953,6 +12219,11 @@ func _farm_logic(k: Node3D) -> bool:
 			if id == "eu_lomake":  # EU-tukihakemus (#111 idea 2): lomake, kun keskustelu on suljettu
 				_eu_odottaa = true
 				return
+			if id == "lennokki_peli":  # utajärvisten lennokit (kaisua_lennokit.gd): peli, kun keskustelu on suljettu
+				_lennokki_odottaa = true
+				return
+			if id == "lennokki_alku":
+				quests.tarina.aseta_lippu("kaisua_lennokit")
 			if id == "eu_kirje_ok":
 				_luottamus("kaisua", "eu_hakemus")
 			tilat.first("maatila_" + id, 0.2)
@@ -11994,6 +12265,10 @@ func _farm_logic(k: Node3D) -> bool:
 			and not _talk_box.is_open():
 		_eu_lomake(k)
 		return true
+	if _lennokki_odottaa and not driving and player == walker_out and walker_out.controls_enabled and not cutscene.busy \
+			and not _talk_box.is_open():
+		_lennokki_peli(k)
+		return true
 	if not driving and (player != walker_out or _hint.text != "" or player.is_stunned() or not walker_out.controls_enabled):
 		return false
 	if not driving and k.isanta_near(walker_out) and not _talk_box.is_open():
@@ -12012,12 +12287,16 @@ func _farm_logic(k: Node3D) -> bool:
 	return driving or hint != ""
 
 
-## EU-tukihakemuksen lomake Kaisuan pirtin pöydällä (#111 idea 2, eu_lomake_game.gd): rivit pelaajan mittaamista
-## lohkoista (eu_mittaus.gd measured). Jätetty hakemus lukitsee mittauksen; kirje tulee isännälle seuraavana päivänä
-## (kaisua.gd _eu_kirje), ja isäntä maksaa palkkion (paid -> _kaisua_paid).
+## EU-tukihakemuksen lomake Kaisuan pirtin pöydän ääressä (#111 idea 2, eu_lomake_game.gd): rivit pelaajan mittaamista
+## lohkoista (eu_mittaus.gd measured). Pirtti (pirtti.gd) rakennetaan EU_PIRTTI_POS:iin pelin ajaksi. Jätetty hakemus
+## lukitsee mittauksen; kirje tulee isännälle seuraavana päivänä (kaisua.gd _eu_kirje), ja isäntä maksaa palkkion
+## (paid -> _kaisua_paid).
 const EuLomake := preload("res://scripts/eu_lomake_game.gd")
+const EuPirtti := preload("res://scripts/pirtti.gd")
+const EU_PIRTTI_POS := Vector3(2000, 0, 4400)
 var _eu_odottaa := false
-var _eu_game: CanvasLayer
+var _eu_game: Node3D
+var _eu_kesken := {}  # kesken jäänyt lomake: lohko -> {"m2", "arvot"} (tallennetaan)
 
 
 func _eu_lomake(k: Node3D) -> void:
@@ -12027,30 +12306,123 @@ func _eu_lomake(k: Node3D) -> void:
 	var m: Dictionary = k.eu.measured()
 	if m.is_empty():
 		return
-	walker_out.controls_enabled = false
-	walker_out.speed = 0.0
-	_hud.visible = false
-	_hint.text = ""
+	_act_begin("minigame")
 	var g := EuLomake.new()
 	for fi in k.eu.fields():
 		if m.has(fi):
-			g.rows.append({"fi": fi, "nimi": m[fi].nimi, "m2": m[fi].m2, "piiri": m[fi].piiri, "pts": m[fi].pts})
+			var rivi := {"fi": fi, "nimi": m[fi].nimi, "m2": m[fi].m2, "piiri": m[fi].piiri, "pts": m[fi].pts}
+			if _eu_kesken.has(fi) and is_equal_approx(float(_eu_kesken[fi].m2), float(m[fi].m2)):  # uudelleen mitattu lohko täytetään alusta
+				rivi.arvot = _eu_kesken[fi].arvot
+			g.rivit.append(rivi)
+		else:
+			g.puuttuu.append(k.eu._pelto(fi).field_name())
+	g.pirtti = EuPirtti.rakenna(self, EU_PIRTTI_POS, clock_min, true)
+	g.isannan_look = k.site.isanta_look
+	g.emannan_look = k.site.emanta_look
+	g.drunk = _hand_shake()
+	g.position = Vector3(0, g.pirtti.pinta_y, 0.23)
 	_eu_game = g
+	g.finished.connect(func() -> void: _on_eu_finished(k, g.tulos(), g.rivit, g.pirtti.root))
+	(g.pirtti.root as Node3D).add_child(g)
+
+
+func _on_eu_finished(k: Node3D, res: Dictionary, rivit: Array, pirtti: Node3D) -> void:
+	_eu_game = null
+	_eu_kesken = {}
+	pirtti.queue_free()
+	_act_end()
+	if res.quit:
+		for i in rivit.size():
+			_eu_kesken[rivit[i].fi] = {"m2": rivit[i].m2, "arvot": res.arvot[i]}
+		_save_game()
+		_show_message("Lomake jäi pöydälle. Isäntä: \"Täytetään, kun ehdit.\"", 3.5)
+		return
+	k.eu.jata(res.ilmoitus, day)
+	tilat.first("eu_hakemus", 0.2)
+	_advance_clock(30.0)
+	var lohkoja: int = (res.ilmoitus as Dictionary).size()
+	var puuttuu: int = k.eu.fields().size() - lohkoja
+	_show_message("Hakemus on allekirjoitettu (%d lohkoa%s). Isäntä vie sen kunnan maaseutusihteerille: päätös tulee postissa huomenna." % [
+		lohkoja, "" if puuttuu == 0 else ", %d jäi pois" % puuttuu], 6.0)
+	_save_game()
+
+
+## Utajärvisten lennokkien torjunta Kaisuan lennokkitykillä (kaisua_lennokit.gd, lennokki_game.gd): kävelijä ja pihan isäntä
+## piiloon (pelissä omat hahmot tykin luona), palkkio lennokeittain rehellisenä ansiona, kello +20 min.
+var _lennokki_odottaa := false
+const LennokitVaalassa := preload("res://scripts/lennokit_vaalassa.gd")
+var _lennokit_vaalassa: Node3D
+
+
+## Torjunnasta läpi päässeet lennokit Vaalan keskustan yllä samana päivänä (lennokit_vaalassa.gd).
+func _lennokit_vaalassa_tick() -> void:
+	var st: Dictionary = kaisua_tila.lennokki
+	var n := int(st.get("vaalassa", 0)) if int(st.get("paiva", -1)) == day else 0
+	var paalla: bool = n > 0 and _in_vaala and state == "ulkona" and clock_min >= 9 * 60 and clock_min < 21 * 60 and _vaala_valmis()
+	if not paalla:
+		if _lennokit_vaalassa != null and state == "ulkona":
+			_lennokit_vaalassa.queue_free()
+			_lennokit_vaalassa = null
+		return
+	if _lennokit_vaalassa == null:
+		_lennokit_vaalassa = LennokitVaalassa.new()
+		_lennokit_vaalassa.maara = n
+		_lennokit_vaalassa.viesti.connect(func(t: String) -> void: _queue_message(t, 4.5, 20.0))
+		_lennokit_vaalassa.valmiina = bool(st.get("tipahti", false))
+		_lennokit_vaalassa.tipahti.connect(func() -> void: kaisua_tila.lennokki["tipahti"] = true)
+		mopo_trip.vaala.add_child(_lennokit_vaalassa)
+	_lennokit_vaalassa.kohde = player
+
+
+## Lehtisen lukeminen Vaalan pihalla (_vaala_logicin lopussa, kun muuta vihjettä ei ole).
+func _lehtinen_logic() -> void:
+	if _lennokit_vaalassa == null or _hint.text != "" or _talk_box.is_open():
+		return
+	var v: String = _lennokit_vaalassa.vihje(player.global_position)
+	if v == "":
+		return
+	_hint.text = v
+	if Input.is_action_just_pressed("interact") and _lennokit_vaalassa.lue(player.global_position):
+		tilat.first("lehtinen", 0.2)
+
+
+var _lennokki_game: Node3D
+
+
+func _lennokki_peli(k: Node3D) -> void:
+	_lennokki_odottaa = false
+	if _lennokki_game != null or k.lennokit == null or not k.lennokit.auki() or k.lennokit.este_nyt() != "":
+		return
+	_act_begin()
+	var nakyi: bool = k.isanta.visible
+	k.isanta.visible = false
+	k.isanta_guide.visible = false
+	walker_out.visible = false
+	var g: Node3D = k.lennokit.aloita(Looks.player(), tilat.value("humala"))
+	_lennokki_game = g
 	g.finished.connect(func(res: Dictionary) -> void:
-		_eu_game = null
-		walker_out.controls_enabled = true
-		_hud.visible = true
-		if res.get("quit", false):
-			_show_message("Lomake jäi pöydälle. Isäntä: \"Täytetään, kun ehdit.\"", 3.5)
-			return
-		k.eu.jata(res.ilmoitus, day)
-		tilat.first("eu_hakemus", 0.2)
-		_advance_clock(30.0)
-		var puuttuu: int = k.eu.fields().size() - (res.ilmoitus as Dictionary).size()
-		_show_message("Hakemus on allekirjoitettu (%d lohkoa%s). Isäntä vie sen kunnan maaseutusihteerille: päätös tulee postissa huomenna." % [
-			(res.ilmoitus as Dictionary).size(), "" if puuttuu == 0 else ", %d jäi pois" % puuttuu], 6.0)
+		_lennokki_game = null
+		k.isanta.visible = nakyi
+		k.isanta_guide.visible = nakyi
+		var palkka: float = k.lennokit.tulos(res)
+		# Kävelijä tykin viereen (takaoikealle, laatikon taakse), katse pellolle.
+		var tr: Transform3D = (k.lennokit.tykki.root as Node3D).global_transform
+		var p: Vector3 = k.to_local(tr * Vector3(0.6, 0, 2.3))
+		p.y = k._gy(p.x, p.z) + 0.1
+		walker_out.global_position = k.to_global(p)
+		walker_out.global_rotation.y = tr.basis.get_euler().y
+		walker_out.visible = true
+		_act_end()
+		if palkka > 0.0:
+			_kaisua_paid(palkka, "", "rehellinen")
+			k.tila.earned += palkka
+			tilat.add("stressi", 0.15)
+			_advance_clock(20.0)
+			_show_message("Lennokkeja alhaalla %d / %d. Isäntä maksoi %s mk ja lähti sammuttamaan peltoa." % [res.pudotetut, res.yht, _eur(palkka)], 4.5)
+		elif not res.quit:
+			_advance_clock(20.0)
+			_show_message("Lennokit pääsivät läpi ja lensivät kohti Vaalan keskustaa. Huomenna uudestaan.", 4.5)
 		_save_game())
-	add_child(g)
 
 
 ## Maatilan legendaarinen hetki lavastettuna (kaisua.gd legend_wait): "heina" = talkoopöytä pihalla, "sato" = isäntä
@@ -12289,6 +12661,8 @@ func _mokki_logic() -> void:
 			and not _santtu_hommat_later("santtu") and quests.has_unheard_hint("santtu", tilat.firsts, quest_flag):
 		_talk_hint("santtu", mokki.santtu)
 		return
+	mokki.set_kivisanko(_kivisanko_tila())
+	_terva_seinille()
 	if hommat.pending("saunakorjaus") and _saunakorjaus_logic(near, e):
 		return
 	if near.call(Mokki.SAUNA_LOCAL, 2.4):  # kiuas oven vieressä: oviaukolta tai sisältä
@@ -12299,7 +12673,7 @@ func _mokki_logic() -> void:
 	if near.call(Mokki.TUB_LOCAL, 1.7):
 		_palju_logic(e)
 		return
-	if near.call(Mokki.MTIKKA_LOCAL, 1.3):
+	if near.call(Mokki.MTIKKA_TREE, Mokki.TAULU_R):  # tikkakisa alkaa taululta, heitot heittoviivalta (darts_game.gd)
 		if arki.santtu_poissa():
 			_hint.text = SANTTU_POISSA_PELI % "Mökkitikka"
 			return
@@ -12307,7 +12681,7 @@ func _mokki_logic() -> void:
 		if e:
 			_start_darts("mokki")
 		return
-	if near.call(Mokki.DART_LOCAL, 1.8):
+	if near.call(Mokki.DART_TREE, Mokki.TAULU_R):
 		if arki.santtu_poissa():
 			_hint.text = SANTTU_POISSA_PELI % "Tikka"
 			return
@@ -12346,21 +12720,36 @@ func _saunakorjaus_logic(near: Callable, e: bool) -> bool:
 			sl.s = "valmis"
 			sl.nails = [1.0, 1.0]
 		mokki.lauteet_piirra()
+	if pr.has("kiuas") and not Kiuas.valmis(mokki.kiuas):  # ladattu tallennus: kivet vaihdettiin jo aiempana päivänä
+		mokki.kiuas = Kiuas.tila_valmis()
+		mokki.kiuas_piirra()
+	elif mokki.kiuas.size() != Kiuas.PAIKKOJA and (hommat.progress.get("kiuas_tila", []) as Array).size() == Kiuas.PAIKKOJA:
+		mokki.kiuas = (hommat.progress["kiuas_tila"] as Array).duplicate()  # ladattu tallennus: vaihto jäi kesken
+		mokki.kiuas_piirra()
 	var stones: bool = hommat.progress.get("kivet", false)
-	if near.call(Mokki.KIVI_LOCAL, 1.8):
-		if pr.has("kiuas") or stones:
+	var kiukaalla: bool = mokki.kiuas.size() == Kiuas.PAIKKOJA  # kivet on jo viety saunaan: vaihto on aloitettu
+	if near.call(Mokki.KIVI_LOCAL, 2.6):
+		if pr.has("kiuas") or (stones and (_carry == "kivet" or kiukaalla)):
 			_hint.text = "Rannan kivikasa. Kiuaskivet on jo haettu."
-			return true
-		_hint.text = "[E] Kerää kiuaskiviä rannan kivikasasta"
-		if e:
-			_start_saunakorjaus("kivet")
+		elif _carry != "":
+			_hint.text = "Kädet täynnä. Vie ensin tavarat pois."
+		elif stones:  # sanko jäi rantaan (ladattu tallennus tai kädet tyhjennettiin välillä)
+			_hint.text = "%s Ota kivisanko" % Settings.cap("interact")
+			if e:
+				_set_carry("kivet")
+		else:
+			_hint.text = "%s Kerää kiuaskiviä rannan kivikasasta" % Settings.cap("interact")
+			if e:
+				_start_saunakorjaus("kivet")
 		return true
 	if near.call(Mokki.KORJAUS_IN_LOCAL, 1.0):
 		if not pr.has("kiuas"):
-			if stones:
-				_hint.text = "[E] Vaihda kiuaskivet (rapautuneet pois, uudet tilalle)"
+			if kiukaalla or (stones and _carry == "kivet"):
+				_hint.text = "%s Vaihda kiuaskivet (rapautuneet pois, uudet tilalle)" % Settings.cap("interact")
 				if e:
 					_start_saunakorjaus("kiuas")
+			elif stones:
+				_hint.text = "Kivisanko jäi rantaan. Hae se kivikasan luota."
 			else:
 				_hint.text = "Kiukaan kivet on rapautuneet. Hae uudet rannan kivikasasta."
 			return true
@@ -12371,47 +12760,50 @@ func _saunakorjaus_logic(near: Callable, e: bool) -> bool:
 			return true
 		return false
 	if near.call(Mokki.KORJAUS_TERVA_LOCAL, 1.5) and not pr.has("terva"):
-		_hint.text = "[E] Tervaa savusaunan hirsiseinä"
+		var osuus: float = mokki.tervakalvo.peitto() if mokki.tervakalvo != null else 0.0
+		_hint.text = "%s Tervaa savusaunan seinä" % Settings.cap("interact") if osuus < 0.01 \
+			else "%s Jatka seinän tervausta (tervattu %d %%)" % [Settings.cap("interact"), floori(minf(osuus / TervaGame.VALMIS, 1.0) * 100.0)]
 		if e:
 			_start_saunakorjaus("terva")
 		return true
-	if near.call(Mokki.KORJAUS_OVI_LOCAL, 1.2) and not pr.has("luukku"):
-		_hint.text = "[E] Korjaa jumittunut savuluukku ja vino ovi"
+	if near.call(Mokki.KORJAUS_RAPPANA_LOCAL, 1.3) and not pr.has("luukku"):
+		_hint.text = "%s Avaa jumittunut räppänä" % Settings.cap("interact")
 		if e:
 			_start_saunakorjaus("luukku")
+		return true
+	if near.call(Mokki.KORJAUS_OVI_LOCAL, 1.2) and not pr.has("ovi"):
+		_hint.text = "%s Korjaa roikkuva ovi" % Settings.cap("interact")
+		if e:
+			_start_saunakorjaus("ovi")
 		return true
 	return false
 
 
+## Rannan kivisanko (mokki.set_kivisanko): keruu kesken = sangossa jo kerätyt kivet; kerätty mutta kantamatta = täysi sanko odottaa;
+## x < 0 = ei sankoa rannalla (ei korjausta, kivet kädessä tai jo saunassa).
+func _kivisanko_tila() -> Vector2i:
+	if not hommat.pending("saunakorjaus") or (hommat.progress.get("korjaus", {}) as Dictionary).has("kiuas"):
+		return Vector2i(-1, 0)
+	if hommat.progress.get("kivet", false):
+		return Vector2i(-1, 0) if _carry == "kivet" or mokki.kiuas.size() == Kiuas.PAIKKOJA else Vector2i(KivetGame.TARVE, KivetGame.TARVE)
+	var s: Array = hommat.progress.get("kivisanko", [0, 0])
+	return Vector2i(int(s[0]), int(s[1]))
+
+
 func _start_saunakorjaus(mode: String) -> void:
-	if mode == "lauteet":
-		_start_lauteet()
-		return
-	walker_out.controls_enabled = false
-	walker_out.speed = 0.0
-	_hud.visible = false
-	CamCtl.free_mouse = true
-	var g := SaunaKorjaus.new()
-	g.mode = mode
-	g.drunk = _hand_shake()
-	g.comment.connect(func(t: String) -> void: mokki.say(t, 3.0))
-	g.thumb.connect(func() -> void:
-		tilat.add("kipu", -0.15)
-		tilat.add("stressi", -0.05))
-	g.finished.connect(func(ok: bool) -> void:
-		CamCtl.free_mouse = false
-		walker_out.controls_enabled = true
-		_hud.visible = true
-		if not ok:
-			return
-		if mode == "kivet":
-			hommat.progress["kivet"] = true
-			_show_message("Kiuaskivet mukana. Vie ne savusaunaan ja vaihda kiukaaseen.", 3.0)
-			return
-		var viesti := _saunakorjaus_tehty(mode)
-		if viesti != "":
-			_show_message(viesti, 3.5))
-	add_child(g)
+	match mode:
+		"lauteet":
+			_start_lauteet()
+		"kivet":
+			_start_kivet()
+		"kiuas":
+			_start_kiuas()
+		"terva":
+			_start_terva()
+		"luukku":
+			_start_rappana()
+		"ovi":
+			_start_ovi()
 
 
 ## Saunakorjauksen vaihe tehty: edistys, kokemus ja tilanneviesti (tyhjä, kun koko homma valmistui: _hommat_complete kertoo sen).
@@ -12428,6 +12820,124 @@ func _saunakorjaus_tehty(mode: String) -> String:
 		if not pr.has(k):
 			left.append(KORJAUS_VAIHEET[k])
 	return "Savusaunan korjaus: %s tehty (%d / %d). Jäljellä: %s." % [KORJAUS_VAIHEET[mode], pr.size(), KORJAUS_VAIHEET.size(), ", ".join(left)]
+
+
+## Kiuaskivien keruu rannan kivikasalla (kivet_game.gd): hyvät kivet sinkkisankoon, kelvottomat järveen. Kesken jäänyt keruu
+## näkyy rannan sangossa (_kivisanko_tila) ja jatkuu siitä; täysi sanko lähtee käteen kannettavaksi saunalle.
+func _start_kivet() -> void:
+	var g := KivetGame.new()
+	_katsoja(g)
+	var s: Array = hommat.progress.get("kivisanko", [0, 0])
+	g.alku = Vector2i(int(s[0]), int(s[1]))
+	var valmis := [false]
+	g.valmis.connect(func() -> void: valmis[0] = true)
+	var l := Mokki.KIVI_PELI_LOCAL
+	_start_kota_game(g, Vector3(l.x, mokki.kivimaa(l.x, l.z), l.z), 0.0, func() -> String:
+		if valmis[0]:
+			hommat.progress["kivet"] = true
+			hommat.progress.erase("kivisanko")
+			_set_carry("kivet")
+			return "Kiuaskivet on sangossa. Kanna ne savusaunaan ja vaihda kiukaaseen."
+		hommat.progress["kivisanko"] = [g.isot, g.pienet]
+		if g.isot + g.pienet > 0:
+			return "Sangossa on %d / %d kiuaskiveä. Keruu jatkuu kivikasalta." % [g.isot + g.pienet, KivetGame.TARVE * 2]
+		return "", mokki)
+
+
+## Kiuaskivien vaihto savusaunassa (kiuas_game.gd): rapautuneet kivet sankoon ja rannalta kannetut uudet tilalle. Tila on
+## mokki.kiuas: kesken jäänyt vaihto näkyy saunassa (uudet kivet alalauteella, murskasanko lattialla) ja jatkuu siitä.
+func _start_kiuas() -> void:
+	var g := KiuasGame.new()
+	_katsoja(g)
+	if mokki.kiuas.size() != Kiuas.PAIKKOJA:
+		mokki.kiuas = Kiuas.tila_alku()
+	if _carry == "kivet":
+		_set_carry("")  # sangon kivet riviin alalauteelle
+	g.tila = mokki.kiuas
+	var viesti := [""]
+	g.valmis.connect(func() -> void: viesti[0] = _saunakorjaus_tehty("kiuas"))
+	var kehys: Transform3D = mokki.kiukaan_kehys()
+	_start_kota_game(g, kehys * Kiuas.PELAAJA, kehys.basis.get_euler().y + PI / 2.0, func() -> String:
+		if viesti[0] != "" or Kiuas.valmis(g.tila) or "saunakorjaus" in hommat.done:
+			hommat.progress.erase("kiuas_tila")
+			return viesti[0]
+		hommat.progress["kiuas_tila"] = g.tila.duplicate()  # kesken: tila talteen yön ja tallennuksen yli
+		var vanhoja := Kiuas.vanhoja(g.tila)
+		return "Kiuas jäi kesken: %s." % ("%d rapautunutta kiveä on vielä paikallaan" % vanhoja if vanhoja > 0 else "uusia kiviä on vielä lauteella"), mokki)
+
+
+## Savusaunan seinien terva, räppänä ja ovi korjauksen tilan mukaan (mokki.gd terva_muut, rappana_auki, ovi_tehty): Santtu on tervannut muut seinät, itäseinä on pelaajan
+## työ. Kesken jäänyt kalvo tulee tallennuksesta, ja sanko ja harja odottavat seinän vieressä, kunnes seinä on tervattu.
+func _terva_seinille() -> void:
+	if mokki.sauna_fixed:
+		mokki.set_terva_valineet(false, false)
+		return
+	var kesken: bool = hommat.pending("saunakorjaus") or hommat.progress.has("korjaus") or hommat.sauna_edistys.has("korjaus")
+	var pr: Dictionary = hommat.progress.get("korjaus", hommat.sauna_edistys.get("korjaus", {}))
+	var kartta: String = hommat.progress.get("terva_kartta", "")
+	if kesken and kartta != "" and mokki.tervakalvo == null and not pr.has("terva"):
+		mokki.tervakalvo = Mokki.Tervakalvo.new()
+		mokki.tervakalvo.lataa(kartta)
+	if mokki.rappana_auki != pr.has("luukku") or mokki.ovi_tehty != pr.has("ovi"):  # vain tilan vaihtuessa: ovi aukeaa ja sulkeutuu itse
+		mokki.rappana_auki = pr.has("luukku")
+		mokki.ovi_tehty = pr.has("ovi")
+		mokki.ovet_piirra()
+	mokki.terva_tehty = pr.has("terva")
+	mokki.terva_muut = kesken
+	var odottaa: bool = hommat.pending("saunakorjaus") and not pr.has("terva")
+	mokki.set_terva_valineet(odottaa, odottaa)
+
+
+## Savusaunan itäseinän tervaus (terva_game.gd). Kalvo on mokki.tervakalvo: kesken jäänyt työ näkyy seinässä ja jatkuu siitä.
+func _start_terva() -> void:
+	_terva_seinille()
+	mokki.set_terva_valineet(false, true)
+	var g := TervaGame.new()
+	_katsoja(g)
+	g.kalvo = mokki.tervakalvo
+	g.pinta = mokki.itahirret
+	g.aine = mokki.tervaseinan_aine()
+	g.drunk = _hand_shake()
+	var valmis := [false]
+	g.valmis.connect(func() -> void: valmis[0] = true)
+	var kehys: Transform3D = mokki.tervaseinan_kehys()
+	_start_kota_game(g, kehys.origin, kehys.basis.get_euler().y, func() -> String:
+		if valmis[0]:
+			hommat.progress.erase("terva_kartta")
+			var viesti := _saunakorjaus_tehty("terva")
+			_terva_seinille()
+			return viesti
+		if g.kalvo.peitto() < 0.01:
+			return ""
+		hommat.progress["terva_kartta"] = g.kalvo.tallenne()  # kesken: kalvo talteen yön ja tallennuksen yli
+		return "Seinästä on tervattu %d %%. Tervaus jatkuu telineeltä." % floori(minf(g.kalvo.peitto() / TervaGame.VALMIS, 0.99) * 100.0), mokki)
+	walker_out.global_position = mokki.gpos(Mokki.KORJAUS_TERVA_LOCAL) + Vector3(0, 0.3, 0)  # pelin jälkeen telineen vieressä maassa
+
+
+## Takaseinän räppänän avaus (rappana_game.gd): salpa, saranatapit, nykiminen ja tukikeppi. Kesken jäänyt työ alkaa alusta.
+func _start_rappana() -> void:
+	var g := RappanaGame.new()
+	_katsoja(g)
+	g.raot = mokki.rappana
+	_start_ovityo(g, "luukku", mokki.rappanan_kehys())
+
+
+## Roikkuvan oven korjaus terassilla (ovi_game.gd): kiila, saranaruuvit ja kokeilu. Kesken jäänyt työ alkaa alusta.
+func _start_ovi() -> void:
+	var g := OviGame.new()
+	_katsoja(g)
+	g.ovi = mokki.ovi
+	_start_ovityo(g, "ovi", mokki.oven_kehys())
+
+
+func _start_ovityo(g: Node3D, vaihe: String, kehys: Transform3D) -> void:
+	g.drunk = _hand_shake()
+	var valmis := [false]
+	g.valmis.connect(func() -> void: valmis[0] = true)
+	_start_kota_game(g, kehys.origin, kehys.basis.get_euler().y, func() -> String:
+		var viesti := _saunakorjaus_tehty(vaihe) if valmis[0] else ""
+		_terva_seinille()
+		return viesti, mokki)
 
 
 ## Lauteiden lahot lankut vaihtoon savusaunan sisällä (lauteet_game.gd: laiturin korjauksen peli ylälauteella). Lankkujen
@@ -12566,6 +13076,7 @@ func _palju_logic(e: bool) -> void:
 					_lisa_vihje("palju")]
 				if Input.is_action_pressed("interact"):
 					var dt := get_process_delta_time()
+					_harjaa_paljua(dt)
 					mokki.palju_dirt = maxf(0.0, mokki.palju_dirt - dt / 6.0)
 					if Engine.get_process_frames() % 20 == 0:
 						Sfx.play("whoosh", -10.0, 1.6)  # harjan suihkaus
@@ -12597,18 +13108,40 @@ func _palju_logic(e: bool) -> void:
 	else:
 		_hint.text = "[E] Mene paljuun"
 		if e:
-			walker_out.stamina = 100.0
-			walker_out.exhausted = false
-			Sfx.play("roiske", -8.0)
-			_show_message("Palju lämmittää. Kunto palautui.", 2.5)
-			tilat.first("poreamme", 0.3)
-			if _once_today("amme"):
-				tilat.add("stressi", 0.3)
-				tilat.add("kipu", 0.2)
-				tilat.add("stamina", 0.2)
+			_palju_lepo()
 
 
-## Lähin löytämätön viinakätkö (indeksi Mokki.VIINA:ssa, -1 = kaikki löydetty) ja sen paikka maailmassa.
+## Harjaus: pelaaja astuu reunan viereen kasvot altaaseen ja hankaa varsiharjalla (palju.gd harjaa).
+func _harjaa_paljua(dt: float) -> void:
+	var p: Node3D = mokki.palju
+	var paikka: Vector3 = p.to_global(Mokki.Palju.seisomapaikka(p.to_local(walker_out.global_position)))
+	var ero := Vector3(paikka.x - walker_out.global_position.x, 0, paikka.z - walker_out.global_position.z)
+	walker_out.global_position += ero.limit_length(1.6 * dt)
+	var kohti := p.global_position - walker_out.global_position
+	walker_out.rotation.y = lerp_angle(walker_out.rotation.y, B.yaw_to(Vector3(kohti.x, 0, kohti.z)) - Mokki.Palju.SIVUTTAIN, 1.0 - exp(-10.0 * dt))
+	p.harjaa(walker_out._body, mokki.palju_dirt, dt)
+
+
+## Paljuun: pelaaja istuu hetken kuumassa vedessä (cutscene.gd palju_lepo), sitten kunto palautuu.
+func _palju_lepo() -> void:
+	_act_begin()
+	Sfx.play("roiske", -8.0)
+	cutscene.hide_nodes.append(walker_out)
+	cutscene.palju_lepo(mokki.palju, mokki.global_basis.z, func() -> void:
+		cutscene.hide_nodes.erase(walker_out)
+		walker_out.stamina = 100.0
+		walker_out.exhausted = false
+		tilat.first("poreamme", 0.3)
+		if _once_today("amme"):
+			tilat.add("stressi", 0.3)
+			tilat.add("kipu", 0.2)
+			tilat.add("stamina", 0.2)
+		_act_end()
+		_show_message("Palju lämmittää. Kunto palautui.", 2.5))
+
+
+## Lähin löytämätön viinakätkö (indeksi Mokki.VIINA:ssa, -1 = kaikki löydetty) ja sen paikka maailmassa. Ilman mopon
+## avaimia vain kävelyalueen kätköt: kompassi ei ohjaa rajaa päin (V-743).
 func _viina_nearest() -> Array:
 	var p := player.global_position
 	var best := -1
@@ -12616,7 +13149,7 @@ func _viina_nearest() -> Array:
 	var best_d := INF
 	var pos: Array[Vector2] = Mokki.viina_positions()
 	for i in pos.size():
-		if Mokki.VIINA[i].id in viina_found:
+		if Mokki.VIINA[i].id in viina_found or (Mokki.zone_sd(Mokki.to_map2(pos[i])) > -1.0 and not _mopo_auki()):
 			continue
 		var g: Vector3 = mokki.to_global(Vector3(pos[i].x, 0, pos[i].y))
 		var d := Vector2(p.x - g.x, p.z - g.z).length()
@@ -12896,8 +13429,8 @@ func _hommat_logic(e: bool, near: Callable) -> bool:
 	# (_sauna_logic), ei ampiaisille.
 	if hommat.avoin("ampiaiset", day) and _carry != "halot" and not mokki._sauna_cut and near.call(Mokki.WASP_STAND_LOCAL, 1.4):
 		_hint.text = "[E] Hävitä ampiaispesä (myrkkypurkki saunan penkiltä)"
-		if hommat.pending("saunakorjaus") and not hommat.progress.get("korjaus", {}).has("luukku"):
-			_hint.text = "[E] Hävitä ampiaispesä ensin (savuluukku pesän alla)"
+		if hommat.pending("saunakorjaus") and not hommat.progress.get("korjaus", {}).has("ovi"):
+			_hint.text = "[E] Hävitä ampiaispesä ensin (pesä on korjattavan oven vieressä)"
 		_hint.text += _lisa_vihje("ampiaiset")
 		if e:
 			_start_ampiaiset()
@@ -13328,7 +13861,7 @@ func _watch_context() -> Array:
 	if hommat.avoin("metsastys", day) and near.call(Mokki.HUNT_LOCAL, 4.0):
 		return ["metsastys", Mokki.HUNT_LOCAL]
 	if hommat.pending("saunakorjaus") and (near.call(Mokki.KORJAUS_TERVA_LOCAL, 3.5) or near.call(Mokki.KORJAUS_OVI_LOCAL, 3.5)
-			or near.call(Mokki.KIVI_LOCAL, 3.5)):
+			or near.call(Mokki.KORJAUS_RAPPANA_LOCAL, 3.0) or near.call(Mokki.KIVI_LOCAL, 3.5)):
 		# Santtu katsoo pihan puolelta saunan lounaiskulman takaa: ei terassin portailla, oven edessä, kivikasan
 		# reitillä eikä tervattavan seinän vieressä (ennen hän seisoi terassin edessä ja esti kulun saunaan).
 		return ["saunakorjaus", Mokki.SAUNA_C + Vector3(-4.4, 0, -2.6)]
@@ -13601,7 +14134,9 @@ func _tynnyri_loylyt() -> void:
 	var ground_l := func(p: Vector3) -> Vector3:
 		var l: Vector3 = vl.to_local(p)
 		return vl.to_global(Vector3(l.x, vl.h(l.x, l.z), l.z))
-	var cast := {"santtu_look": Mokki.SANTTU_LOOK, "kalle_look": Korpikeittaja.KALLE, "puut": _laavun_puut}
+	# Otsikko ENSILÖYLYT: saunan oma aloituskuva näyttää heti perään TYNNYRISAUNA (sama otsikko kahdesti peräkkäin).
+	var cast := {"santtu_look": Mokki.SANTTU_LOOK, "kalle_look": Korpikeittaja.KALLE, "puut": _laavun_puut, "otsikko": "ENSILÖYLYT",
+		"ala": "Korjattu tynnyrisauna lämpiää laavulla."}
 	_tynnyri_vaihe = "saapuu"
 	cutscene.tynnyri_saapuminen(frame, ground_l, cast, TynnyriSauna.SAAPUU_REPLIIKIT, func() -> void:
 		_tynnyri_vaihe = "loylyt"
@@ -14164,7 +14699,7 @@ func _mopo_zone_logic() -> void:
 	if player == mp:
 		_mopo_zone_label = true
 		_mopo_label.visible = true
-		_mopo_label.text = "Mopo %d km/h" % roundi(absf(mp.speed) * 3.6)
+		_mopo_label.text = "%s %d km/h" % ["Auto" if mp.car else "Mopo", roundi(absf(mp.speed) * 3.6)]
 		if f and not mp.fallen and mp.controls_enabled:
 			if absf(mp.speed) > 3.0:
 				_show_message("Hidasta ensin!", 1.2)
@@ -14288,6 +14823,7 @@ func _make_mopo_trip() -> void:
 			var syy: String = mopo_trip.raja_kielto.call() if mopo_trip.on_foot == null else ""
 			_show_message(syy if syy != "" else ("Vaalaan ajetaan mopolla Neittäväntietä ja Vuolijoentietä." if mopo_trip.alue == "neittava"
 				else "Neittävälle ajetaan mopolla Vuolijoentietä takaisin."), 3.0))
+		mopo_trip.mopo_vedesta.connect(func() -> void: _show_message("Mopo ei ui. Talutit sen takaisin rantapenkan päälle.", 2.5))
 		mopo_trip.reach_blocked.connect(func() -> void:
 			if _msg_time <= 0.0:
 				_show_message("Vaalan metsään ei ulkopuolisen kannata vaeltaa. Tulee puukosta.", 4.5))
@@ -14302,7 +14838,7 @@ func _make_mopo_trip() -> void:
 					int(OSTAJA_AUKI.x / 60.0), int(OSTAJA_AUKI.y / 60.0)]
 			return closed_text({"kmarket": "kauppa", "siitari": "siitari", "lava": "lava", "apteekki": "apteekki", "urheilutalo": "urheilutalo"}[id]) if id in ["kmarket", "siitari", "lava", "apteekki", "urheilutalo"] else ""
 		mopo_trip.door_hidden = func(id: String) -> bool: return (id == "kokko" and not _juhannus()) or (id == "viski" and "viski" in viina_found) or \
-			(id == "katko" and asema_katkot.get("vaala", 0) != 1) or (id == "portti" and _lava_pass_now() != "") or (id == "klaffipoyta" and klaffipoyta) or \
+			(id == "katko" and asema_katkot.get("vaala", 0) != 1) or (id == "portti" and (_lava_pass_now() != "" or not _portsari_toissa())) or (id == "klaffipoyta" and klaffipoyta) or \
 			(id.begins_with("kolmio_") and _kolmio_door_hidden(id)) or (id.begins_with("kamppa_") and rikos_osa("kamppa").ovi() != id) or \
 			(id == "laavu" and _porukka_leirissa())  # Joni ja Esa nuotiolla: istuminen ja makkara heidän puheessaan
 		if _paper != null:
@@ -14405,6 +14941,7 @@ func _vaala_logic() -> void:
 	_poliisi_logic()
 	_lava_yard_logic()
 	_rikos_tick(Input.is_action_just_pressed("interact"))
+	_lehtinen_logic()
 
 
 ## Neittävän kartta ennen ensimmäistä Vaalan-matkaa (Vaalan kartta on vielä rakentamatta): ovien vihjeet, mopolta nousu,
@@ -14448,16 +14985,22 @@ func _mopo_mount_logic() -> void:
 	# Järveen tai jokeen ei kahlata: rantaviivalta takaisin kuivalle.
 	var vl: Node3D = mopo_trip.world
 	var lp: Vector3 = mopo_trip.to_local(walker_out.global_position)
-	var on_deck: bool = lp.y > vl.h(lp.x, lp.z) + 0.4  # laiturilla
-	var depth: float = maxf(vl.water_level, vl.lake_level_at(lp.x, lp.z)) - vl.h(lp.x, lp.z)
+	var pinta: float = maxf(vl.water_level, vl.lake_level_at(lp.x, lp.z))
+	var depth: float = pinta - vl.h(lp.x, lp.z)
+	# Laiturilla, sillalla tai ilmassa pinnan yllä. Laiturilta veteen vajoava ei ole laiturilla, vaikka on pohjan
+	# yläpuolella: muuten kuiva paikka tallentui veden alle, ja pelaaja palautettiin sinne joka ruudussa (V-690).
+	var on_deck: bool = lp.y > vl.h(lp.x, lp.z) + 0.4 and (walker_out.is_on_floor() or lp.y > pinta)
 	var wade: bool = vl.can_wade(lp.x, lp.z)
-	if not on_deck and depth > (vl.WADE_DEPTH if wade else 0.3):
+	var syva: bool = depth > (vl.WADE_DEPTH if wade else 0.3)
+	if not on_deck and syva:
+		_mopo_dry = mopo_trip.kuivalle(_mopo_dry)
 		walker_out.global_position = _mopo_dry
 		walker_out.velocity = Vector3.ZERO
 		if _hint.text == "":
 			_hint.text = "Liian syvää kahlata." if wade else "Vesi on kylmää. Ei uimaan."
 	else:
-		_mopo_dry = walker_out.global_position
+		if walker_out.is_on_floor():
+			_mopo_dry = walker_out.global_position
 		if wade:
 			_pummi_wading(not on_deck and depth > 0.3)
 	var d := walker_out.global_position.distance_to(mp.global_position)
@@ -14473,6 +15016,8 @@ func _mopo_mount_logic() -> void:
 ## Moposta jalan mopon viereen (mopo jää parkkiin).
 func _mopo_dismount() -> void:
 	var mp: CharacterBody3D = mopo_trip.mopo
+	if mopo_trip.vedessa(mp.position):
+		mopo_trip.park_safe()
 	walker_out.global_position = mp.global_position + mp.global_transform.basis.x * 1.1 + Vector3(0, 0.3, 0)
 	walker_out.global_rotation.y = mp.global_rotation.y
 	walker_out.velocity = Vector3.ZERO
@@ -14518,8 +15063,8 @@ func _mopo_foot_inside() -> void:
 
 ## Siitarin ovella: mopo parkkiin ja sisälle baariin (siitari_interior.gd). Ulko-ovelta takaisin mopolle.
 ## Matka Neittävältä Vaalaan kuluttaa kellosta HOP_MOPO rajan välianimaatiossa (_on_mopo_raja), ei täällä.
-func _on_mopo_arrived() -> void:
-	if mopo_trip.on_foot != null and mopo_trip.mopo_siitarin_pihassa():
+func _on_mopo_arrived(hotelliin := false) -> void:
+	if mopo_trip.on_foot != null and mopo_trip.mopo_siitarin_pihassa() and not hotelliin:
 		_mopo_remount()  # mopo parkissa Siitarin pihassa, kotimatka alkaa sen selästä
 	elif mopo_trip.on_foot != null:
 		mopo_trip.stop()
@@ -14532,22 +15077,25 @@ func _on_mopo_arrived() -> void:
 	_own_drink_warned = false
 	_mopo_label.visible = false
 	_compass.visible = false
-	# Lauantaina Kajaanin jätkät pelaavat pajatsoa ja haastavat riitaa (kerran päivässä tappelu pihalla).
+	# Lauantaina Utajärviset pelaavat pajatsoa ja haastavat riitaa (kerran päivässä tappelu pihalla).
 	siitari_int.raahe_on = _weekday() == 5 and not ("siitari_tappelu" in _today)
 	siitari_int.tv_hint = _lotto_tv_hint()
 	siitari_int.tervehdys = kellon_mukaan("Iltaa!")
 	siitari_int.enter()
 
 
-## Hotellisiiven ovelta: mopo Siitarin parkkiin kuten ravintolaan tultaessa, ja sisälle vastaanottoon.
+## Hotellisiiven ovelta vastaanottoon. Jalan tullut kävelee myös ulos samasta ovesta ja mopo pysyy paikallaan (V-693);
+## mopolla tultaessa mopo menee Siitarin parkkiin kuten ravintolaan tultaessa.
 func _enter_hotel() -> void:
 	var mp: CharacterBody3D = mopo_trip.mopo
-	mp.position = mopo_trip.vaala.siitari_park + Vector3(0, 0.3, 0)
-	mp.speed = 0.0
+	if mopo_trip.on_foot == null:
+		mp.position = mopo_trip.vaala.siitari_park + Vector3(0, 0.3, 0)
+		mp.speed = 0.0
 	mopo_trip.stop()
-	_on_mopo_arrived()
+	_on_mopo_arrived(true)
 	_show_message("Hotelli Siitari. Käytävän perältä kuuluu rämpytystä ja lasin helinää...", 3.0)
 	siitari_int.enter_hotel()
+	siitari_int.tv_huoneessa(_dingo_tv_day != day)
 
 
 func _pitsa_start() -> void:
@@ -14658,69 +15206,74 @@ func _on_siitari_acted(kind: String) -> void:
 
 
 ## Pajatso ja hedelmäpeli Siitarissa (pajatso_game.gd, hedelmapeli_game.gd): rahat päivittyvät pelin lopussa.
-## Pajatson varanto (ohi menneet kolikot) säilyy koneessa käynnistä toiseen. Siimahuijaus kerran päivässä, jos repussa
-## on virveli tai onki; kiinni jäänyt heitetään Siitarista ulos.
+## Pajatson varanto (ohi menneet kolikot) säilyy koneessa käynnistä toiseen.
 var _pajatso_pot := 80
-var _siima_day := -1
-
-
-func _siitari_game(g: CanvasLayer) -> void:
-	siitari_int.busy = true
-	siitari_int.walker.controls_enabled = false
-	_hud.visible = false
-	g.drunk = _hand_shake()
-	g.money = money
-	add_child(g)
-
-
-func _siitari_game_end(what: String, money_after: float) -> void:
-	siitari_int.busy = false
-	siitari_int.walker.controls_enabled = true
-	siitari_int.block_interact()
-	_hud.visible = true
-	var net := money_after - money
-	money = money_after  # ei ansio: uhkapeli (pelin kassa)
-	_gamble_result(what, net)
 
 
 func _start_pajatso() -> void:
+	_pajatso_koneella(siitari_int, siitari_int._bartender, "Isäntä", _pajatso_caught)
+
+
+## Baarin koneen peli (baarikone_game.gd: pajatso_game.gd, hedelmapeli_game.gd) koneen lapseksi. sisa = interiööri (walker, busy),
+## isanta vahtii ja lähellä olevat huutelevat. Rahat päivittyvät pelin lopussa; lopuksi() kutsutaan viimeisenä.
+var _baaripeli: Node3D
+func _baarikoneella(g: Node3D, sisa: Node3D, kone: Node3D, isanta: Node3D, isannan_nimi: String, nimi: String, lopuksi := Callable()) -> void:
+	g.kone = kone.get_meta("kone")
+	g.money = money
+	g.drunk = _hand_shake()
+	g.isanta = {"nimi": isannan_nimi, "solmu": isanta}
+	for m: Array in _lahella_olevat(kone.global_position, 9.0, [isanta]).slice(0, 4):
+		g.huutelijat.append({"nimi": str((m[1] as Node3D).get_meta("nimi", "Kanta-asiakas")), "paikka": (m[1] as Node3D).global_position + Vector3(0, 1.5, 0), "mista": ""})
+	sisa.busy = true
+	sisa.walker.controls_enabled = false
+	sisa.walker.visible = false
+	_hud.visible = false
+	g.finished.connect(func() -> void:
+		_baaripeli = null
+		sisa.walker.visible = true
+		sisa.walker.activate()
+		sisa.walker.controls_enabled = true
+		sisa.busy = false
+		sisa.block_interact()
+		_hud.visible = true
+		var net: float = g.money - money
+		money = g.money  # ei ansio: uhkapeli (pelin kassa)
+		_gamble_result(nimi, net)
+		if lopuksi.is_valid():
+			lopuksi.call())
+	_baaripeli = g
+	kone.add_child(g)
+
+
+## Pajatso (pajatso_game.gd): sama peli Siitarissa ja Kajaanin baareissa. kiinni() kutsutaan, jos pelaaja heitetään ulos (kolmas tilt).
+func _pajatso_koneella(sisa: Node3D, isanta: Node3D, isannan_nimi: String, kiinni: Callable) -> void:
 	var g := PajatsoGame.new()
 	g.pot = _pajatso_pot
-	g.siima = (has_virveli or has_onki) and _siima_day != day
 	tilat.first("pajatso", 0.1)
-	g.finished.connect(func(m: float, pot: int) -> void:
-		_pajatso_pot = pot
-		if g.siima_used:
-			_siima_day = day
-			tilat.first("pajatso_siima", 0.2)
-		_siitari_game_end("Pajatso", m)
+	_baarikoneella(g, sisa, sisa.pajatso, isanta, isannan_nimi, "Pajatso", func() -> void:
+		_pajatso_pot = g.pot
 		if g.caught:
-			_pajatso_caught(g.caught_reason))
-	_siitari_game(g)
+			kiinni.call())
 
 
-## Siimasta kiinni tai kolmas tilt: isäntä heittää ulos (kuten omista juomista), maine laskee.
-func _pajatso_caught(reason := "siima") -> void:
-	var tilt := reason == "tilt"
-	siitari_int.bartender_say("Ei potkita pajatsoa! Ulos!" if tilt else "Siima pajatsossa! Ulos, ja heti!")
+## Kolmas tilt: isäntä heittää ulos (kuten omista juomista), maine laskee.
+func _pajatso_caught() -> void:
+	siitari_int.bartender_say("Ei potkita pajatsoa! Ulos!")
 	siitari_int.walker.controls_enabled = false
 	maine = clampf(maine - 6.0, 0.0, 100.0)
 	tilat.add("moraali", -0.1)
 	tilat.first("baarista_ulos", 0.3)
-	_show_message("Kolmas tilt: isäntä heittää sinut ulos!" if tilt else "Isäntä näki siiman pajatsossa ja heittää sinut ulos!", 3.0)
+	_show_message("Kolmas tilt: isäntä heittää sinut ulos!", 3.0)
 	get_tree().create_timer(2.5).timeout.connect(func() -> void:
 		if state != "in_siitari":
 			return
 		_on_siitari("lahde")
-		_show_message("Siitarista heitettiin ulos %s takia. Mopo odottaa pihassa." % ("pajatson potkimisen" if tilt else "siimahuijauksen"),
-			3.5))
+		_show_message("Siitarista heitettiin ulos pajatson potkimisen takia. Mopo odottaa pihassa.", 3.5))
 
 
 func _start_hedelmapeli() -> void:
-	var g := HedelmapeliGame.new()
 	tilat.first("hedelmapeli", 0.1)
-	g.finished.connect(func(m: float) -> void: _siitari_game_end("Hedelmäpeli", m))
-	_siitari_game(g)
+	_baarikoneella(HedelmapeliGame.new(), siitari_int, siitari_int.hedelmapeli, siitari_int._bartender, "Isäntä", "Hedelmäpeli")
 
 
 func _gamble_result(what: String, net: float) -> void:
@@ -15014,7 +15567,13 @@ func _talk_hotel(id: String) -> void:
 				"Tuo on kiertueen viimenen pullo. Tai ensimmäinen."].pick_random(), _talk_options(), "Huikka Koskenkorvaa.")
 		"telkkari":
 			_dingo_tv_day = day
-			siitari_int.throw_tv()
+			_talk_box.vaisty(20.0)  # ikkuna pois heiton ajaksi (heitto näytetään omalla kameralla, V-755)
+			_talk_box.set_process_input(false)
+			await siitari_int.throw_tv()
+			_talk_box.set_process_input(true)
+			if not _talk_box.is_open() or _talk_who != "dingo":
+				return
+			_talk_box._esiin()
 			tilat.add("moraali", 0.15)
 			maine = clampf(maine + 3.0, 0.0, 100.0)
 			tilat.first("dingo_telkkari", 0.5)
@@ -15093,7 +15652,8 @@ func _porukka_leirissa() -> bool:
 
 
 ## Yö Gasthausissa (maksettu tai huijauskoodilla): päivä vaihtuu, aamu alkaa Gasthausin pihasta mopon selästä.
-func _gasthaus_morning(intro: String, msg: String) -> void:
+## missa = "poliisi": aamu poliisiaseman pihasta pidätyksen jälkeen (V-760), muuten Gasthausin pihasta.
+func _gasthaus_morning(intro: String, msg: String, missa := "gasthaus") -> void:
 	_santtu_home()
 	mokki.ensure_built()  # varmistus: yön kirjanpito ja mopon parkki tarvitsevat mökin pihan (käynnistys rakentaa sen yleensä jo)
 	if _in_vaala:
@@ -15103,7 +15663,7 @@ func _gasthaus_morning(intro: String, msg: String) -> void:
 		mopo_trip.stop()
 		_mopo_restore_hud()
 		state = _vaala_state
-	_new_day(mokki.porch_pos(0.9) - Vector3(0, 0.3, 0), false, intro, "gasthaus")
+	_new_day(mokki.porch_pos(0.9) - Vector3(0, 0.3, 0), false, intro, missa)
 	# Aamu Vaalassa: mopo Gasthausin pihassa nokka kadulle, matka Paapeliin alkaa siitä.
 	_start_mopo(false)
 	mopo_trip.target = "paapeli"
@@ -15113,6 +15673,9 @@ func _gasthaus_morning(intro: String, msg: String) -> void:
 	for d in vl.doors:
 		if d.id == "gasthaus":
 			out = d.out
+	if missa == "poliisi":
+		at = vl.poliisi_front + vl.poliisi_out * 1.1  # Roivaisen paikka on 3,4 m sivulla
+		out = vl.poliisi_out
 	var mp: CharacterBody3D = mopo_trip.mopo
 	mp.position = at + out * 1.5 + Vector3(0, 0.6, 0)
 	mp.rotation.y = atan2(-out.x, -out.z)
@@ -15131,7 +15694,7 @@ func _gasthaus_morning(intro: String, msg: String) -> void:
 
 # --- Luku 6 Oma kämppä (#169, rikos/kamppa.gd) -----------------------------------------------------------------
 ## Kämpän sisätila (kamppa_interior.gd) kaukana muusta maailmasta, kolme versiota (kiertotie, gasthaus, asema).
-const KAMPPA_INT_POS := Vector3(20000, 0, -20000)
+const KAMPPA_INT_POS := Vector3(2000, 0, 1200)
 const KamppaInterior := preload("res://scripts/kamppa_interior.gd")
 const KAJAANIN_RETKET := ["kajaani", "paltaniemi"]  # taksiretket Kajaaniin aukeavat näytöksessä III, muut jo II:ssa
 const KAJAANI_KIINNI := "Kajaaniin on vielä aikaa. Ensin elämä kuntoon Vaalassa: oma kämppä ja joku, joka odottaa Kajaanissa."
@@ -15152,7 +15715,7 @@ func _ensure_kamppa_int() -> void:
 # --- Kajaanin omakotitalo (#130, rikos/omakotitalo.gd) ------------------------------------------------------------
 ## Hakakatu 14:n tupakeittiö: kämpän sisätila (kamppa_interior.gd) variantilla "talo" omassa taskussaan, tila "in_talo".
 ## Ovesta Kajaanin kadulle, sängyllä päivä vaihtuu ja aamu alkaa talosta (_talo_morning).
-const TALO_INT_POS := Vector3(20000, 0, -24000)
+const TALO_INT_POS := Vector3(-2000, 0, 2000)
 var talo_int: Node3D = null
 
 
@@ -15253,13 +15816,19 @@ func _on_talo_acted(kind: String) -> void:
 		"puhelin":
 			_show_message("Puhelin tuuttaa. Kenelle sää soittaisit? Kaikki tärkeät soittaa itte.", 2.5)
 		"nojatuoli":
+			talo_int.istu_nojatuoliin()
 			tilat.add("vireys", 0.05)
 			_show_message("Nojatuoli on vielä uuden tuoksuinen. Hetki hiljaisuutta omassa talossa." if talo_int.variant == "talo"
 				else "Mummon nojatuoli muutti mukana. Hetki hiljaisuutta omassa kämpässä.", 3.0)
 		"jaakaappi":
 			_show_message("Jääkaapissa on maitoa, leipää ja kaljaa. Ja kaikki on omaa.", 3.0)
 		"tv":
-			_show_message("Telkkarista tulee Ylen uutiset ja sitten Kotikatu. Ihan normipäivää.", 3.5)
+			talo_int.istu_nojatuoliin(TvKuva.laji_ajasta(clock_min))
+			_show_message("Telkkarista tulee Ylen uutiset ja sitten Kotikatu. Ihan normipäivää." if _between(clock_min, Vector2(17 * 60, 22 * 60))
+				else "Telkkarista tulee myöhäisuutiset ja vanha dekkari." if _between(clock_min, Vector2(22 * 60, 24 * 60))
+				else "Telkkarissa on pelkkä virityskuva. Lähetykset on loppunu tältä yöltä." if clock_min < 6.0 * 60.0
+				else "Telkkarista tulee aamun uutiset ja sää. Kainuuseen luvataan poutaa." if clock_min < 10.0 * 60.0
+				else "Telkkarista tulee ostoskanava ja Kauniit ja rohkeat uusintana.", 3.5)
 		"sauna":
 			_advance_clock(45.0)
 			tilat.add("vireys", 0.15)
@@ -15417,6 +15986,7 @@ func _on_kamppa_acted(kind: String) -> void:
 			else:
 				_talk_open(who, null)
 		"nojatuoli":
+			kamppa_int.istu_nojatuoliin()
 			_show_message(ko.nojatuoli(), 3.0)
 		"jaakaappi":
 			_show_message(ko.jaakaappi(), 3.0)
@@ -15521,6 +16091,16 @@ func _kamppa_jatka() -> void:
 	_show_message("Jatkat kämpästä (%s)." % rikos_osa("kamppa").nimi_kamppa(), 2.5)
 
 
+## Aamun paikkateksti välianimaatioon: pidätetty on ollut yön putkassa, muut on kipeinä (V-760).
+func _aamu_paikka(cause: String, paikka: String) -> String:
+	return "Aamu %s. %s" % [paikka, "Yö meni putkassa." if cause == "pidatys" else "Kaikki paikat on kipeinä."]
+
+
+## Aamun viesti: miten herätyspaikkaan tultiin. muuten = teksti kolarin, tappelun tai yliannoksen jälkeen.
+func _aamu_miten(cause: String, minne: String, muuten: String) -> String:
+	return "Yö meni putkassa. Roivainen toi sut aamulla %s.\n" % minne if cause == "pidatys" else muuten
+
+
 ## Auto ajoi mopon päälle: WASTED Vaalan tiellä, Santun motkotus ja uusi päivä kämpästä, Gasthausista tai Paapelista.
 ## reason_in: valmis syy (huumekaupan riskit _rikos_loppu: "pidatys", "yliannos"); tyhjä = syy auton tai junan mukaan.
 func _on_mopo_killed(cause := "car", reason_in := "") -> void:
@@ -15545,6 +16125,7 @@ func _on_mopo_killed(cause := "car", reason_in := "") -> void:
 	var gast: Vector3 = vl.door_pos("gasthaus")
 	var to_gast := Vector2(here.x - gast.x, here.z - gast.z).length() < Vector2(here.x - mopo_trip.neittava.mokki_mopo.x, here.z - mopo_trip.neittava.mokki_mopo.z).length()
 	var kod := _kamppa_ovi_paikka() if _kamppa_herays() else []  # luku 6 (#169): oma kämppä on koti
+	var asemalta: bool = cause == "pidatys" and kod.is_empty() and mopo_trip.alue == "vaala" and vl.poliisi_yard != Vector3.INF
 	var out := Vector3.FORWARD
 	for d in vl.doors:
 		if d.id == "gasthaus":
@@ -15564,26 +16145,36 @@ func _on_mopo_killed(cause := "car", reason_in := "") -> void:
 	if not kod.is_empty():
 		wake = mopo_trip.to_global((kod[0] as Vector3) + (kod[1] as Vector3) * 1.0)
 		face = kod[1]
-		place = "Aamu kämpän ovella, Vaala. Kaikki paikat on kipeinä."
+		place = _aamu_paikka(cause, "kämpän ovella, Vaala")
+	elif asemalta:  # V-760: pidätetty herää putkasta, mopo on aseman pihassa
+		wake = mopo_trip.to_global(vl.poliisi_front)
+		face = vl.poliisi_out
+		place = "Aamu poliisiaseman pihassa, Vaala. Yö meni putkassa."
 	elif to_gast:
 		wake = mopo_trip.to_global(gast + out * 2.2)
 		face = out
-		place = "Aamu Gasthausin pihassa, Vaala. Kaikki paikat on kipeinä."
+		place = _aamu_paikka(cause, "Gasthausin pihassa, Vaala")
 	else:
 		wake = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 		face = wake - mokki.gpos(Vector3(Mokki.COTTAGE_LOCAL.x, 0, Mokki.COTTAGE_LOCAL.y))  # kuistilta poispäin mökistä
 		face.y = 0.0
-		place = "Aamu Paapelin kuistilla. Kaikki paikat on kipeinä."
+		place = _aamu_paikka(cause, "Paapelin kuistilla")
+	var oma: Node3D = walker_out if walking else mopo_trip.mopo.kuski()
 	cutscene.wasted_phone(at, reason, cause, wake, face, place, func() -> void:
 		if not kod.is_empty():
-			_kamppa_morning("Heräsit kämpiltä. Joku oli kantanut sut sisään ja mopon pihaan.\n", true)
+			_kamppa_morning(_aamu_miten(cause, "kämpille ja mopon pihaan", "Heräsit kämpiltä. Joku oli kantanut sut sisään ja mopon pihaan.\n"), true)
+		elif asemalta:
+			_gasthaus_morning("Yö meni Vaalan putkassa. Roivainen avasi oven kahdeksalta.\n",
+				"Poliisiasema, Vaala. Mopo on pihassa, matka Paapeliin alkaa tästä.", "poliisi")
 		elif to_gast:
 			_gasthaus_morning("Heräsit Gasthausin huoneesta. Joku oli kantanut sut sinne.\n",
 				"Gasthaus, Vaala. Mopo on pihassa, matka Paapeliin alkaa tästä.")
 		else:
 			state = _vaala_state
 			_mopo_end_quiet()
-			_new_day(mokki.porch_pos(0.9) - Vector3(0, 0.3, 0), true, "Heräsit Paapelin kuistilta. Joku oli tuonut sut ja mopon pihaan.\n"))
+			_new_day(mokki.porch_pos(0.9) - Vector3(0, 0.3, 0), true,
+				_aamu_miten(cause, "Paapelin pihaan, ja mopo tuli perässä", "Heräsit Paapelin kuistilta. Joku oli tuonut sut ja mopon pihaan.\n")),
+		[oma], [mopo_trip.mopo])
 
 
 ## Kännissä kumoon: kipua ja nolous, mopo nostetaan tielle ja matka jatkuu.
@@ -15892,7 +16483,8 @@ func _on_mokki_acted(kind: String) -> void:
 				_show_message("Suodatinkahvia! Santtu on Vaalassa klo 12 asti: keitä hänen kuppinsa, kun hän on kotona.", 3.5)
 			elif (hommat.pending("kahvi") or lisa_kuppi) and not hommat.progress.get("kahvi_vietu", false):
 				hommat.progress["kahvi_keitetty"] = true
-				mokki_int.say("Musta, ei sokeria. Vie se mulle pihalle, mää istun kannolla.", false)
+				mokki_int.say("Musta, ei sokeria. Vie se pihalle, mää meen siihen kannolle." if mokki_int.santtu_in
+					else "Musta, ei sokeria. Vie se mulle pihalle, mää istun kannolla.", false)
 				_show_message("Suodatinkahvia! Kaadoit Santulle kupin mustaa: vie se pihalle (kävele, älä juokse).", 3.5)
 			elif hommat.lisa_auki("kahvi", day) and not hommat.progress.get("kahvi_vietu", false):
 				_show_message("Suodatinkahvia! Vireys nousee. Keitä toinen kupillinen, niin voit viedä Santullekin (lisähomma).", 3.5)
@@ -16031,22 +16623,36 @@ func _start_pa() -> void:
 		mokki_int.say(hommat.line("pa", "tulee"))
 	mokki_int.busy = true
 	mokki_int.walker.controls_enabled = false
+	mokki_int.walker.visible = false
 	_hud.visible = false
+	_hint.text = ""
 	var game := PaGame.new()
+	game.tupa = mokki_int
+	game.drunk = _hand_shake()
+	game.huutelijat = _huutelijat(mokki_int.to_global(mokki_int.SPOTS.pa[0]), true)
+	game.santtu_paikalla = not arki.santtu_poissa()
+	if game.santtu_paikalla:  # Santtu istuu sohvalla katsomassa (pelin oma hahmo)
+		mokki_int._santtu_hide()
 	game.level.connect(func(v: float) -> void:
 		mokki_int.set_pa_level(v)
 		mokki.set_pa_level(v))
-	game.finished.connect(func(won: bool) -> void:
+	game.finished.connect(func() -> void:
+		var won: bool = game.won
 		var v: float = game.out_level
-		game.queue_free()
 		mokki_int.busy = false
+		mokki_int._enter_frame = Engine.get_process_frames()
 		mokki_int.walker.controls_enabled = true
+		mokki_int.walker.visible = true
 		_hud.visible = true
-		mokki_int.set_pa(won, v)
 		mokki.set_pa_level(v if won else 0.0)
+		if game.kesken:  # johdot jäävät tupaan: peli jatkuu siitä, mihin jäi
+			mokki_int.set_pa_level(0.0)
+			if not mokki_int.pa_kytkennat.is_empty():
+				_show_message("Johdot jäivät paikoilleen. Jatka kytkemistä milloin vain.", 3.0)
+			return
+		mokki_int.set_pa(won, v)
 		if not won:
-			if game.strikes > 0:
-				_show_message("PA jäi kytkemättä. Santtu pakkasi kamat. Yritä uudestaan rauhassa.", 3.0)
+			_show_message("PA jäi kytkemättä. %s. Yritä uudestaan rauhassa." % ("Santtu pakkasi kamat" if game.santtu_paikalla else "Sulake paloi"), 3.0)
 			return
 		tilat.first("pa", 0.3)
 		_hommat_complete("pa")
@@ -16054,9 +16660,8 @@ func _start_pa() -> void:
 			tilat.add("moraali", 0.2)
 			tilat.add("stressi", 0.15)
 		mielihyva = clampf(mielihyva + 10.0, 0.0, 100.0)
-		mokki_int.say("Nyt soi! Tää on se Normipäivän tunnari!")
 		_show_message("PA soi! Tunnari pauhaa tuvassa, kunnes PA sammutetaan (E laitteilla).", 3.5))
-	add_child(game)
+	mokki_int.add_child(game)
 
 
 func _pa_off() -> void:
@@ -16232,7 +16837,7 @@ func _uitto_sauna() -> void:
 		cutscene.sauna_guest = ""
 		if with_helena and hosa != null:
 			hosa.sauna_ohi(),
-		{"title": "UITON SAUNA", "intro": "Vanha hirsisauna Oulujärven rannalla. Kiuas hehkuu ja piipusta nousee savu."}, true)
+		{"title": "UITON SAUNA", "intro": "Vanha hirsisauna Oulujärven rannalla. Kiuas hehkuu ja piipusta nousee savu.", "muualla": true}, true)
 
 
 ## Uinti Oulujärveen Uiton laiturin vieressä: kahlaus, uintia ja sukellus; saunan jälkeen vilvoittelu tuntuu parhaalta.
@@ -16283,7 +16888,11 @@ func _laavu_rest() -> void:
 		return
 	if _once_today("laavu"):
 		tilat.add("stressi", 0.15)
-	_show_message("Istahdit laavulle. Nuotio rätisee, ja Keskimmäisen pinta kimaltaa. Makkaraa ei ole mukana (K-Marketista saa).", 3.5)
+	_act_begin()
+	var laavu: Node3D = mopo_trip.neittava
+	cutscene.laavu_lepo(laavu.to_global(laavu.laavu_fire), laavu.global_basis * Vector3(laavu.laavu_lake.x, 0, laavu.laavu_lake.y), func() -> void:
+		_act_end()
+		_show_message("Istahdit laavulle. Makkaraa ei ole mukana (K-Marketista saa).", 3.5))
 
 
 ## Kalastus Keskimmäisellä mopomatkalla: sama minipeli kuin mökillä, mökin kehys kuvattuna pelin rannalle.
@@ -16342,7 +16951,7 @@ func _start_boat_vaala(from := "satama") -> void:
 		tilat.first("muskelivene", 0.3)
 		if _once_today("muskelivene"):
 			tilat.add("stressi", 0.1)
-		if di == 1 and _lava_pass_now() == "":
+		if di == 1 and _lava_pass_now() == "" and _portsari_toissa():
 			tilat.first("pummi_lava", 0.3)
 			_lava_pass = "pummi"
 			_lava_pass_day = day
@@ -16523,9 +17132,9 @@ func _smoker_logic(e: bool, b := false) -> void:
 				tilat.add("stressi", 0.1)
 				Sfx.play("whoosh", -6.0, 0.4)
 				_show_message("Savustettu makkara! Nam.", 2.5)
-		elif _kori_l() > 0:
+		elif saalis.is_empty() and _kori_l() > 0:
 			_sieni_paisto(e)
-		elif not saalis.is_empty():
+		elif not saalis.is_empty():  # ennen sieniä: sienet paistuvat samalla tulella saaliin savustuessa (V-763)
 			var n := mini(saalis.size(), SMOKER_LOAD_MAX)
 			_hint.text = "[E] Laita savustimeen: %s%s" % [", ".join(saalis.slice(0, n).map(func(c): return c.nom)),
 				_lisa_vihje("savustus")]
@@ -17342,6 +17951,9 @@ func _pummi_lava() -> void:
 	if _lava_pass_now() == "lippu":
 		_show_message("Leima on jo kädessä, ei tarvi kahlata. Portti on auki.", 2.5)
 		return
+	if not _portsari_toissa():
+		_show_message("Lavan portti on päivällä auki, ei tarvi kahlata.", 2.5)
+		return
 	if _lava_pass_now() == "pummi":
 		_show_message("Oot jo kahlannu pihalle. Housut on vieläkin märät.", 2.5)
 		return
@@ -17412,7 +18024,7 @@ func _pummi_wading(in_water: bool) -> void:
 		if _hint.text == "":
 			_hint.text = "Kahlaat aidan pään ympäri. Vesi on kylmää!"
 	var lp: Vector3 = mopo_trip.to_local(walker_out.global_position)
-	if _lava_pass_now() == "" and mopo_trip.vaala.in_lava_yard(lp):
+	if _lava_pass_now() == "" and _portsari_toissa() and mopo_trip.vaala.in_lava_yard(lp):
 		tilat.first("pummi_lava", 0.3)
 		tilat.add("kipu", 0.05)
 		tilat.add("stressi", 0.05)
@@ -17433,14 +18045,26 @@ func _lava_pass_now() -> String:
 	return _lava_pass if _lava_pass_day == day else ""
 
 
+## Portsari on töissä tanssi-iltana klo 18–02. Päivällä portti on auki eikä leimaa kysytä: piha on tyhjä ennen tansseja.
+const PORTSARI_TYO := Vector2(18 * 60, 2 * 60)
+var _piha_vapaa := false  # pelaaja oli pihalla portin ollessa auki ennen portsarin vuoroa
+
+
+func _portsari_toissa() -> bool:
+	return _between(clock_min, PORTSARI_TYO)
+
+
 func _lava_gate() -> void:
 	if _lava_pass_now() != "":
+		return
+	if not _portsari_toissa():
+		_show_message("Lavan portti on auki. Tanssit alkaa klo 20, ja portsari tulee töihin kuudelta.", 3.0)
 		return
 	if money < MopoTrip.LAVA_TICKET:
 		if _portsari != null:
 			_portsari.say("Lippu %s mk. Ei rahaa, ei lavaa." % _eur(MopoTrip.LAVA_TICKET))
 		_show_message("Lippu maksaa %s mk, rahaa %s mk. Portsari ei päästä. %s" % [_eur(MopoTrip.LAVA_TICKET), _eur(money),
-			"Rahaton pääsee pummilla: aidan pää on järvessä, kahlaa ympäri (varo portsaria)."], 4.0)
+			"Rahaton pääsee pummilla: portilta kauempi aidan pää on järvessä, kahlaa se ympäri (varo portsaria)."], 4.0)
 		return
 	money -= MopoTrip.LAVA_TICKET
 	Sfx.play("coin", -4.0)
@@ -17465,6 +18089,22 @@ func _lava_yard_logic() -> void:
 		_portsari.position = vl.portsari_path[0]
 		_portsari.busted.connect(_on_portsari_busted)
 	var pass_now := _lava_pass_now()
+	var toissa := _portsari_toissa()
+	_portsari.visible = toissa
+	_portsari.process_mode = Node.PROCESS_MODE_INHERIT if toissa else Node.PROCESS_MODE_DISABLED
+	if not toissa:
+		vl.open_gate(true)
+		_portsari.watch = false
+		_piha_vapaa = vl.in_lava_yard(mopo_trip.to_local(player.global_position))
+		mopo_trip.lava_hint = ""
+		return
+	if _piha_vapaa:  # portsari tuli töihin, kun pelaaja oli jo pihalla ilman leimaa
+		_piha_vapaa = false
+		if pass_now == "" and vl.in_lava_yard(mopo_trip.to_local(player.global_position)):
+			_lava_pass = "pummi"
+			_lava_pass_day = day
+			pass_now = "pummi"
+			_queue_message("Portsari tuli töihin ja katselee leimoja. Sulla ei ole leimaa: varo sen katsetta tai osta lippu portilta.", 4.5)
 	if pass_now == "pummi" and _lava_game == null and not vl.in_lava_yard(mopo_trip.to_local(player.global_position)):
 		_lava_pass = ""  # pummi käveli pihalta pois: ei leimaa, lipun voi ostaa tai kahlata uudestaan
 		_lava_copy = {}
@@ -17481,6 +18121,8 @@ func _lava_yard_logic() -> void:
 
 ## Portsari bongasi pummin: portista ulos, leima (pummi) pois ja maine laskee.
 func _on_portsari_busted() -> void:
+	if _talk_box.is_open():
+		_talk_box.close()  # juttu pihalla katkeaa taluttamiseen (V-754: ikkuna jäi auki portin eteen)
 	var vl: Node3D = mopo_trip.vaala
 	_lava_pass = ""
 	_lava_copy = {}
@@ -17807,6 +18449,7 @@ func _ratsia_stop() -> void:
 	mp.speed = 0.0
 	mp.velocity = Vector3.ZERO
 	tilat.first("ratsia", 0.3)
+	_ratsia.hiljaa = true
 	_talk_open("poliisi", null)
 
 
@@ -18040,6 +18683,7 @@ var _kesaduuni_day := -1  # päivä, jona tehty kesäduuni voimayhtiöllä (#183
 var _kasetti := false  # radiosta äänitetty oma kasetti (#183)
 var _kasetti_day := -1  # päivä, jona oma kasetti on soitettu teineille
 var _letka_day := -1  # päivä, jona ajettu mopoletka lavan jälkeen
+const FIGHT_POS := Vector3(-3000, 0, 0)  # tappelun lavasteet kartan ulkopuolella; lavan pihalla solmu siirtyy pihalle
 var _lava_tappelu_day := -1  # päivä, jona tapeltu lavan järkkärin kanssa
 var _uinti_day := -1  # päivä, jona uitu uintikilpailu Oulujoessa
 var _uinti_best := 0.0  # paras voittoaika (s)
@@ -18199,7 +18843,7 @@ func _on_lava_finished(score: float) -> void:
 		tilat.add("stressi", 0.15)
 		tilat.first("kesaillan_valssi", 0.5)
 		msg += "
-Kesäillan valssi meni suorana koko Suomeen. Maine +5."
+Kesäillan valssi -ohjelma meni suorana koko Suomeen, ja tanssit kuvassa. Maine +5."
 	_lava_resume(msg)
 
 
@@ -18260,14 +18904,14 @@ func _start_fight(foe_key: String, source: String, direction: Vector3) -> void:
 	fight.start(beers, foe_key, hp, dmg)
 
 
-## Lauantain pajatsoriita Siitarissa: Kajaanin jätkät eivät anna pelivuoroa. Valikosta pihalle tai antaa olla.
+## Lauantain pajatsoriita Siitarissa: Utajärviset eivät anna pelivuoroa. Valikosta pihalle tai antaa olla.
 func _raahe_quarrel() -> void:
 	siitari_int.raahe_say("Ei oo sun vuoro, äijä. Painu muualle!", 0)
 	siitari_int.raahe_say("Vai haluutko pihalle?", 1)
 	_quarrel_foe = "raahelainen"
 	_quarrel_cause = "pajatso"
 	_quarrel_menu([["tappele", "\"Pihalle siitä, ni katotaan kenen pajatso on!\""],
-		["anna", "Anna pojille pelivuoro"]], "Kajaanin jätkät pajatsolla haastaa riitaa")
+		["anna", "Anna pojille pelivuoro"]], "Utajärviset pajatsolla haastaa riitaa")
 
 
 ## Riita Siitarissa: kuka haastaa (fight.gd vastustaja) ja mistä (pajatso tai jukeboksin biisi).
@@ -18296,7 +18940,7 @@ func _on_taneli_choice(id: String) -> void:
 	_active_walker().controls_enabled = true
 	if _quarrel_cause == "pajatso":
 		siitari_int.raahe_say("Niin sitä pitää. Mene istumaan.", 1)
-		_show_message("Annoit jätkien pelata. Pajatso kilkattaa, ja ne nauraa makealla.", 3.0)
+		_show_message("Annoit utajärvisten pelata. Pajatso kilkattaa, ja ne nauraa makealla.", 3.0)
 		return
 	# Jukeboksiriita: periksi antaessa biisi loppuu.
 	_jukebox_stop()
@@ -18308,7 +18952,7 @@ func _on_taneli_choice(id: String) -> void:
 
 
 ## Jukeboksi (siitari_interior.gd "jukeboksi"): iskelmät (iskelmat.gd), Saapasjalat (tanssibiisit.gd) ja
-## ysärit (kuulokkeiden soittolista, headphones.gd). Lauantaina iskelmä suututtaa Kajaanin jätkät, ja ysäri suututtaa aina hedelmäpelin miehen:
+## ysärit (kuulokkeiden soittolista, headphones.gd). Lauantaina iskelmä suututtaa Utajärviset, ja ysäri suututtaa aina hedelmäpelin miehen:
 ## riita ratkaistaan Street Fighter -tappelulla pihalla (kerran päivässä). Häviäjä maksaa vitosen, voittaja saa kaljan.
 const JUKEBOX_PRICE := 0.5
 var _jukebox_songs := {}  # valikon id -> [polku, nimi, laji]
@@ -18375,7 +19019,7 @@ func _on_jukebox(id: String) -> void:
 		await get_tree().create_timer(1.2).timeout
 		if state == "in_siitari" and not siitari_int.busy:
 			_quarrel_menu([["tappele", "\"Pihalle siitä, ni katotaan kuka valitsee biisit!\""],
-				["anna", "Pysäytä polkka"]], "Kajaanin jätkät suuttui iskelmästä")
+				["anna", "Pysäytä polkka"]], "Utajärviset suuttui iskelmästä")
 	elif sg[2] == "ysari":
 		siitari_int.hedelma_say("Mitä tümpsytystä tää on? Tää on iskelmäilta!", 1)
 		if fought:
@@ -18682,7 +19326,8 @@ func _start_lava_tappelu() -> void:
 	_hud.visible = false
 	_mopo_label.visible = false
 	_compass.visible = false
-	fight.set_stage("siitari")
+	fight.set_stage("lava")
+	fight.global_transform = mopo_trip.global_transform * mopo_trip.vaala.lava_keha()
 	fight.start(beers, "jarkkari", hp, dmg)
 
 
@@ -18692,6 +19337,7 @@ func _lava_tappelu_end(won: bool, bags_used: int, thrown: int) -> void:
 	_mopo_label.visible = true
 	_compass.visible = true
 	fight.set_stage("kmarket")
+	fight.transform = Transform3D(Basis(), FIGHT_POS)
 	beers = maxi(0, beers - bags_used - thrown)
 	_mopo_resume()
 	if mopo_trip != null:
@@ -18734,7 +19380,7 @@ func _siitari_fight_end(won: bool, bags_used: int, thrown: int) -> void:
 		maine = clampf(maine + 3.0, 0.0, 100.0)
 		Sfx.play("kaato", -5.0)
 		siitari_int.bartender_say("Tuosta hyvästä talo tarjoaa! Kalja voittajalle.")
-		_show_message(("K.O.! Kajaanin jätkät häipyi pihalta. Baarimikko tarjoaa voittajalle kaljan, ja pajatso on vapaa." if raahe
+		_show_message(("K.O.! Utajärviset häipyi pihalta. Baarimikko tarjoaa voittajalle kaljan, ja pajatso on vapaa." if raahe
 			else "K.O.! Hedelmäpelin mies istui seurueen pöytään nuolemaan haavojaan. Baarimikko tarjoaa voittajalle kaljan."), 4.0)
 	else:
 		var took := minf(5.0, money)
@@ -18745,7 +19391,7 @@ func _siitari_fight_end(won: bool, bags_used: int, thrown: int) -> void:
 		var lost := "%s mk" % _eur(took) if took > 0.0 else "ylpeyden"
 		if raahe:
 			siitari_int.raahe_say("Pajatso on meiän, sanoin mää!", 0)
-			_show_message("Hävisit! Kajaanin jätkät vei %s ja jatkaa pajatsoa." % lost, 3.5)
+			_show_message("Hävisit! Utajärviset vei %s ja jatkaa pajatsoa." % lost, 3.5)
 		else:
 			siitari_int.hedelma_say("Ja nyt soi iskelmä. Kiitos vitosesta!", 1)
 			_show_message("Hävisit! Hedelmäpelin mies vei %s ja jatkaa peliä." % lost, 3.5)
@@ -19013,7 +19659,6 @@ func _load_game() -> void:
 	_uinti_best = cfg.get_value("peli", "uinti_paras", 0.0)
 	_kasetti = cfg.get_value("peli", "oma_kasetti", false)
 	_hengailu_day = cfg.get_value("paivarajat", "hengailu", -1)
-	_siima_day = cfg.get_value("paivarajat", "pajatso_siima", -1)
 	_lava_pass = cfg.get_value("paivarajat", "lavaleima", "")
 	_lava_pass_day = cfg.get_value("paivarajat", "lavaleima_paiva", -1)
 	_leima_day = cfg.get_value("paivarajat", "rakaleima", -1)
@@ -19025,6 +19670,7 @@ func _load_game() -> void:
 	var lt: Dictionary = cfg.get_value("veikkaus", "lotto", {})
 	lotto_rivi = Array(lt.get("rivi", []))
 	lotto_day = int(lt.get("paiva", -1))
+	_lotto_katsottu_day = int(lt.get("katsottu", -1))
 	var pz: Dictionary = cfg.get_value("siitari", "pitsahaaste", {})
 	pitsa_day = int(pz.get("paiva", -1))
 	pitsa_best = float(pz.get("ennatys", PitsaGame.ENNATYS))
@@ -19049,6 +19695,7 @@ func _load_game() -> void:
 	lintu_lajit = Array(cfg.get_value("lintubongaus", "lajit", []))
 	cooper_best = cfg.get_value("varuskunta", "cooper_ennatys", 0)
 	_emanta_odottaa = cfg.get_value("peli", "emanta_odottaa", false)
+	_eu_kesken = cfg.get_value("peli", "eu_kesken", {})
 	_tynnyri_odottaa = cfg.get_value("peli", "tynnyri_odottaa", false)  # isännän lupaama kuljetus (V-236)
 	_jatko_lue(cfg)
 	hommat.nights = cfg.get_value("mokki", "yot", 0)
@@ -19191,7 +19838,6 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("peli", "uinti_paras", _uinti_best)
 	cfg.set_value("peli", "oma_kasetti", _kasetti)
 	cfg.set_value("paivarajat", "hengailu", _hengailu_day)
-	cfg.set_value("paivarajat", "pajatso_siima", _siima_day)
 	cfg.set_value("paivarajat", "lavaleima", _lava_pass)
 	cfg.set_value("paivarajat", "lavaleima_paiva", _lava_pass_day)
 	cfg.set_value("paivarajat", "rakaleima", _leima_day)
@@ -19200,7 +19846,7 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("paivarajat", "kuutonen", _kuutonen_day)
 	cfg.set_value("paivarajat", "tv_lahetys", _tv_day)
 	cfg.set_value("paivarajat", "kokko", _kokko_day)
-	cfg.set_value("veikkaus", "lotto", {"rivi": lotto_rivi, "paiva": lotto_day})
+	cfg.set_value("veikkaus", "lotto", {"rivi": lotto_rivi, "paiva": lotto_day, "katsottu": _lotto_katsottu_day})
 	cfg.set_value("siitari", "pitsahaaste", {"paiva": pitsa_day, "ennatys": pitsa_best, "nimi": pitsa_best_name, "kuva": pitsa_kuva})
 	cfg.set_value("paivarajat", "ammunta", _ammunta_day)
 	cfg.set_value("paivarajat", "sulkeiset", _sulkeiset_day)
@@ -19221,6 +19867,7 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("varuskunta", "cooper_ennatys", cooper_best)
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
 	cfg.set_value("peli", "emanta_odottaa", _emanta_odottaa)
+	cfg.set_value("peli", "eu_kesken", _eu_kesken)
 	cfg.set_value("peli", "tynnyri_odottaa", _tynnyri_odottaa)
 	# Jatko kuin tauolta (V-258): paikka (maailma, sisätila, kohta, suunta, kamera, mopo) ja tilanne (_jatko_tallenna).
 	# Paikka tallennushetkeltä, jos pelaaja on vapaa (muuten viimeisin vapaa hetki), ja tallennus uudelleen seuraavan
@@ -19371,22 +20018,22 @@ func _lose(reason: String, cause := "default", at := Vector3.INF) -> void:
 		var kf: Vector3 = kamppa_int.global_position - kw
 		kf.y = 0.0
 		cutscene.wasted_phone(player.global_position if at == Vector3.INF else at, reason, cause, kw, kf,
-			"Aamu kämpillä. Kaikki paikat on kipeinä.",
+			_aamu_paikka(cause, "kämpillä"),
 			func() -> void:
 				_vaala_sisatila_kiinni(alku_tila)
-				_kamppa_morning("Heräsit kämpiltä. Joku oli tuonut sut kotiin.\n", true))
+				_kamppa_morning(_aamu_miten(cause, "kämpille", "Heräsit kämpiltä. Joku oli tuonut sut kotiin.\n"), true), [aw])
 		return
 	var wake := _koti_spawn()
 	var face: Vector3 = wake - mokki.gpos(Vector3(Mokki.COTTAGE_LOCAL.x, 0, Mokki.COTTAGE_LOCAL.y))  # kuistilta poispäin mökistä
 	face.y = 0.0
 	cutscene.wasted_phone(player.global_position if at == Vector3.INF else at, reason, cause, wake, face,
-		"Aamu Paapelin kuistilla. Kaikki paikat on kipeinä.",
+		_aamu_paikka(cause, "Paapelin kuistilla"),
 		func() -> void:
 			_vaala_sisatila_kiinni(alku_tila)
 			if _in_vaala:  # Vaalan sisätilasta: mopo ja Vaalan tila kotiin kuten _on_mopo_killed
 				state = _vaala_state
 				_mopo_end_quiet()
-			_new_day(wake, true, "Heräsit Paapelin kuistilta. Joku oli tuonut sut pihaan.\n"))
+			_new_day(wake, true, _aamu_miten(cause, "Paapelin pihaan", "Heräsit Paapelin kuistilta. Joku oli tuonut sut pihaan.\n")), [aw])
 
 
 ## Vaalan, mökin ja retken sisätila kiinni häviön jälkeen (_lose): samat sulut kuin _pass_outin haaroissa, ilman tekstejä.
@@ -19445,7 +20092,7 @@ func _lose_kajaani(reason: String, cause: String) -> bool:
 	var wake: Vector3 = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 	var face: Vector3 = wake - mokki.gpos(Vector3(Mokki.COTTAGE_LOCAL.x, 0, Mokki.COTTAGE_LOCAL.y))  # kuistilta poispäin
 	face.y = 0.0
-	var place := "Aamu Paapelin kuistilla. Kaikki paikat on kipeinä."
+	var place := _aamu_paikka(cause, "Paapelin kuistilla")
 	if koti:
 		var ko = rikos_osa("kamppa")
 		_ensure_kamppa_int()
@@ -19456,7 +20103,7 @@ func _lose_kajaani(reason: String, cause: String) -> bool:
 		wake = kamppa_int.to_global(kamppa_int.spots.sanky[0])
 		face = kamppa_int.global_position - wake
 		face.y = 0.0
-		place = "Aamu kämpillä. Kaikki paikat on kipeinä."
+		place = _aamu_paikka(cause, "kämpillä")
 	if talo_koti:  # oma talo (#130) tai Kajaanin kämppä (V-271): herätys sieltä
 		_valmista_talo_int(talo_v)
 		talo_int.leave()
@@ -19464,15 +20111,17 @@ func _lose_kajaani(reason: String, cause: String) -> bool:
 		wake = talo_int.to_global(talo_int.spots.sanky[0])
 		face = talo_int.global_position - wake
 		face.y = 0.0
-		place = "Aamu omassa talossa. Kaikki paikat on kipeinä." if talo_v == "talo" else "Aamu Kajaanin kämpässä. Kaikki paikat on kipeinä."
+		place = _aamu_paikka(cause, "omassa talossa" if talo_v == "talo" else "Kajaanin kämpässä")
 	cutscene.wasted_phone(at, reason, cause, wake, face, place, func() -> void:
 		_kajaani_pois(st)
 		if talo_koti:
-			_talo_morning("Heräsit kotoa %s. Joku oli tuonut sut sinne.\n" % KOTI_TEKSTI[talo_v][1],
+			_talo_morning("Yö meni Kajaanin putkassa. Aamulla pääsit kotiin.\n" if cause == "pidatys"
+				else "Heräsit kotoa %s. Joku oli tuonut sut sinne.\n" % KOTI_TEKSTI[talo_v][1],
 				"Aamu omassa talossa." if talo_v == "talo" else "Aamu Kajaanin kämpässä.", talo_v)
 			return
 		if koti:
-			_kamppa_morning("Heräsit kämpiltä. Joku oli tuonut sut Kajaanista kotiin.\n", true)
+			_kamppa_morning("Yö meni Kajaanin putkassa. Aamujuna toi sut kotiin.\n" if cause == "pidatys"
+				else "Heräsit kämpiltä. Joku oli tuonut sut Kajaanista kotiin.\n", true)
 			return
 		if _in_vaala and mopo_trip != null:
 			if mopo_trip.on_foot != null:
@@ -19480,7 +20129,8 @@ func _lose_kajaani(reason: String, cause: String) -> bool:
 				mopo_trip.on_foot = null
 			state = _vaala_state
 			_mopo_end_quiet()  # mopo Vaalan asemalta Paapelin pihaan
-		_new_day(wake, true, "Heräsit Paapelin kuistilta. Joku oli tuonut sut Kajaanista pihaan.\n"))
+		_new_day(wake, true, "Yö meni Kajaanin putkassa. Aamulla sut tuotiin Paapelin pihaan.\n" if cause == "pidatys"
+			else "Heräsit Paapelin kuistilta. Joku oli tuonut sut Kajaanista pihaan.\n"), [w])
 	return true
 
 
@@ -19597,7 +20247,7 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 	bonus += stats_note
 	_rikos_fight = null
 	for r in rikos:
-		var ra: String = r.aamu(true)
+		var ra: String = r.aamu(where != "kajaani")
 		if ra != "":
 			_morning_info.append(ra)  # ennen luku 6:ta (#169) rivit jäivät bonus-muuttujaan, eikä esim. Helenan kirje näkynyt
 	if _juhannus():
@@ -19640,11 +20290,11 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 		_note.show_note([MORNING_HEAD.varuskunta.pick_random()], "– Reservin vänrikki", 8.0)
 		_flush_morning_info(intro)
 		return
-	if where == "gasthaus":
+	if where in ["gasthaus", "poliisi"]:
 		hommat.stop()  # eilisen hommat pois; mökin yöt (nights) säilyvät
 		_hommat_prepare()
 		# Päivän tilarivit (stats_note) ovat Santun suulla, joten Gasthausin lapussa niitä ei ole.
-		_note.show_note([MORNING_HEAD.gasthaus.pick_random()], "– Gasthaus Vaala", 8.0)  # mopo ja matka: _gasthaus_morning
+		_note.show_note([MORNING_HEAD[where].pick_random()], "– Gasthaus Vaala" if where == "gasthaus" else "– Roivainen", 8.0)  # mopo ja matka: _gasthaus_morning
 		_flush_morning_info(intro)
 		return
 	if where == "kamppa":
@@ -19707,6 +20357,7 @@ func _sauna_rivit(rivit: Array) -> Array:
 const MORNING_HEAD := {
 	"mokki": ["Huomenta! Kahvit on keitetty.", "Huomenta mökille!", "Aamu! Sauna lämpiää illalla."],
 	"gasthaus": ["Hyvää huomenta! Aamukahvi kuuluu hintaan.", "Huomenta Vaalasta! Kiitos yöpymisestä."],
+	"poliisi": ["Herätys. Kahvia on pannussa, kuppi pesuun lähtiessä.", "Avain on virkamiehellä, mopo pihassa. Ei nähdä huomenna."],
 	"varuskunta": ["Herätys! Kahvi on kenttäkeittiöllä.", "Huomenta Hoikankankaalta! Teltta kasataan ennen aamupalaa."],
 	"valjus": ["Huomenta! Aamiainen on katettu alakerrassa. Avain jätetään tiskille.", "Hyvää huomenta Kajaanista! Kiitos yöpymisestä Valjuksessa."],
 }
@@ -20360,10 +21011,7 @@ func _jatka_kajaani(p: Dictionary, vaiheittain: bool) -> void:
 ## heti tauolle, mopo ja kulkija tallennettuun paikkaan. Paluujuna tai -bussi jatkaa siitä (Vaalan kartta rakentuu paluun
 ## välianimaatiossa ja vaihtuu, kun pelaaja on siellä).
 func _jatko_vaala_tauolle(p: Dictionary) -> void:
-	state = "ulkona"
-	_start_mopo(false)
-	_santtu_home()  # Santtu ei hyppää kyytiin palautuksessa
-	_act_begin("cutscene")
+	_vaala_tauolle()
 	var mo = p.get("mopo", {})
 	if bool(p.get("vaala_tila", false)) and mo is Dictionary and mo.get("pos") is Vector3:
 		mopo_trip.mopo.position = mo.pos
@@ -20799,9 +21447,20 @@ func _at_mokki_pos(p: Vector3) -> bool:
 	return Mokki.in_area(l.x, l.z, -20.0)  # kävelyalue (ympyrä Vaalan kehyksessä) ja vähän reunan yli
 
 
-## Ollaanko mökillä (pihalla, sisällä tai mökin minipeleissä)?
+## Ollaanko mökillä (pihalla, sisällä tai mökin minipeleissä)? Kajaanissa mökin kävelijä (player) jää mökille odottamaan,
+## joten sen paikka ei silloin kerro mitään (V-753).
 func _at_mokki() -> bool:
+	if _kajaanin_puolella():
+		return false
 	return state == "in_mokki" or (player != null and _at_mokki_pos(player.global_position))
+
+
+var _kavelija_lepaa := false  # mökin kävelijä pysäytetty Kajaanin ajaksi
+
+
+## Onko pelaaja Kajaanissa: kadulla, sisätilassa tai siellä alkaneessa minipelissä.
+func _kajaanin_puolella() -> bool:
+	return state in KAJAANI_STATES or (kajaani != null and kajaani.valmis and kajaani.process_mode != Node.PROCESS_MODE_DISABLED)
 
 
 ## Välimatka tekstinä linnuntietä (mökki ja Vaala ovat samassa maailmassa): alle 2 km metreinä.
@@ -20852,9 +21511,27 @@ func _fix_hint_keys() -> void:
 		_hint_shown = Settings.key_hint(_hint.text)
 		_hint.text = _hint_shown
 	if _hint_bar != null:
-		_hint_bar.set_text(_hint.text if _hint.visible and _hint.is_visible_in_tree() else "")
+		_hint_bar.set_text(_hint.text if _hint.visible and _hint.is_visible_in_tree() and not _etsin_paalla else "")
 	if _help_bar != null:
-		_help_bar.set_text(_help_text())
+		_help_bar.set_text(_help_text() if not _etsin_paalla else "")
+
+
+## Kuvausoton ajaksi (rikos/getaway.gd, temput.gd) etsimen alta pois muu HUD: jäljelle jäävät viestit ja puhe, ja reitillä
+## ajettaessa pienoiskartta (V-745). Näkyvyydet asetetaan joka ruutu tilan mukaan, joten piilotus on läpinäkyvyys.
+func _etsin_hud() -> void:
+	var gw: Object = rikos_osa("getaway")
+	var tp: Object = rikos_osa("temput")
+	var on: bool = gw != null and tp != null and (gw.kuvaamassa() or tp.kuvaamassa())
+	if not on and not _etsin_paalla:
+		return
+	_etsin_paalla = on
+	var jaa: Array = [_msg, _talk_box, _item_menu, _hint_bar, _help_bar]  # näppäinrivit tyhjennetään (_fix_hint_keys)
+	if on and not (gw.kartalle() + tp.kartalle()).is_empty():
+		jaa.append(_minimap)
+	for c in _hud.get_children():
+		if c is CanvasItem and c not in jaa:
+			(c as CanvasItem).modulate.a = 0.0 if on else 1.0
+	_minimap.modulate.a = 1.0 if not on or _minimap in jaa else 0.0
 
 
 func _setup_environment() -> void:
@@ -21116,12 +21793,10 @@ func _build_hud() -> void:
 				_on_juna_menu("ei")
 			elif _menu_mode == "bussi":
 				_on_bussi_menu("ei")
-			elif _menu_mode in ["eat", "viini", "asema", "asu", "raahe", "jukeboksi"]:
+			else:  # kaikki muut samalla tavalla, ei listaa: listalta puuttunut valikko jätti pelin jumiin (kumisaappaat)
 				_menu_mode = "give"
 				_interior_busy(false)
-				_active_walker().controls_enabled = true
-			else:
-				player.controls_enabled = true)
+				_active_walker().controls_enabled = true)
 
 	_hp_label = _label(layer, 18)
 	_hp_label.anchor_top = 1.0
@@ -21151,9 +21826,15 @@ func _build_hud() -> void:
 ## oikealle puolelle, etteivät ne jää lapun alle. Pitkät viestit rivittyvät jäljelle jäävään tilaan.
 func _avoid_note() -> void:
 	var left := 0.0
+	if _note != null:
+		# Lappu ei jää keskusteluikkunan taakse (V-751), ja se väistyy, kun sen lukenut pelaaja lähtee liikkeelle.
+		_note.visible = _talk_box == null or not _talk_box.is_open()
+		_note.liike(get_process_delta_time(), state == "ulkona" and _liikkeessa())
 	if _note != null and _note.is_showing():
 		left = _note._paper.get_global_rect().end.x + 40.0  # lappu on vinossa: vähän väljyyttä
 	_msg.offset_left = maxf(60.0, left)
+	_msg.offset_right = -60.0
+	_msg_reunoista()
 	# Keskusteluikkuna ruudun alalaidassa: viesti sen yläpuolelle, ettei iso teksti jää laatikon taakse (V-237).
 	var mt := -80.0
 	var mb := 120.0
@@ -21161,6 +21842,10 @@ func _avoid_note() -> void:
 		var y0: float = get_viewport().get_visible_rect().size.y * 0.3
 		mb = minf(mb, _talk_box._panel.get_global_rect().position.y - y0 - 12.0)
 		mt = maxf(minf(mt, mb - 200.0), 8.0 - y0)
+	# Sisätilat kuvataan ylhäältä, ja pelaaja on ruudun keskellä: viesti ylemmäs ja pienempänä, ettei se peitä huonetta (V-751).
+	if state.begins_with("in_") and state != "in_kajaani" and state != "in_retki":
+		mt -= SISALLA_YLOS
+		mb -= SISALLA_YLOS
 	_msg.offset_top = mt
 	_msg.offset_bottom = mb
 	_hint.offset_left = left
@@ -21180,6 +21865,30 @@ func _avoid_note() -> void:
 			_mopo_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_mopo_label.size = Vector2(maxf(vapaa, 200.0), 0.0)
 		_msg_sovita(left)
+
+
+const SISALLA_YLOS := 110.0
+
+
+## Pelaaja kävelee tai ajaa (heippalapun väistyminen).
+func _liikkeessa() -> bool:
+	var v: Variant = player.get("velocity") if player != null else null
+	return v is Vector3 and Vector2(v.x, v.z).length() > 0.6
+
+
+## Reunojen laatikot (solmut ryhmässä "viestin_este", funktio viestin_este() -> Rect2, tyhjä = piilossa): droonin pikkukuva,
+## EU-mittauksen lohkolista ja poliisin tähdet. Ruutuviesti mahdutetaan niiden väliin (V-751).
+func _msg_reunoista() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var kaista := Rect2(0.0, vp.y * 0.3 - 80.0, vp.x, 200.0)  # viestin rivien korkeus
+	for n in get_tree().get_nodes_in_group("viestin_este"):
+		var r: Rect2 = n.viestin_este()
+		if r.size.x <= 0.0 or not r.intersects(kaista):
+			continue
+		if r.get_center().x > vp.x * 0.5:
+			_msg.offset_right = minf(_msg.offset_right, r.position.x - 24.0 - vp.x)
+		else:
+			_msg.offset_left = maxf(_msg.offset_left, r.end.x + 24.0)
 
 
 ## Ruutuviestin tekstin alue ruudulla (keskitetty, rivitetty Label ankkurissa 0,3): HUD-rivien ja puhekuplien väistöön.
@@ -21208,7 +21917,7 @@ func _msg_sovita(left: float) -> void:
 		_msg_avain = []
 		return
 	var oik := _tutka_rect()
-	var avain := [_msg.text, left, _stats.text, _stats.position, _msg.offset_bottom, oik]
+	var avain := [_msg.text, left, _msg.offset_left, _msg.offset_right, _stats.text, _stats.position, _msg.offset_bottom, oik]
 	if avain == _msg_avain:
 		_msg_hud_ohi()
 		return
@@ -21216,7 +21925,7 @@ func _msg_sovita(left: float) -> void:
 	var l := _msg.offset_left
 	var t := _msg.offset_top
 	var b := _msg.offset_bottom
-	for koko: int in MSG_KOOT:
+	for koko: int in (MSG_KOOT.slice(1) if state.begins_with("in_") and state != "in_kajaani" and state != "in_retki" else MSG_KOOT):
 		_msg.add_theme_font_size_override("font_size", koko)
 		_msg.offset_left = l
 		_msg.offset_top = t
@@ -21284,8 +21993,8 @@ func _update_hud() -> void:
 		else:
 			lines.append("Santun hommat %d / %d · hermot %s%s" % [hommat.done.size(), hommat.tasks.size(), hommat.bar(), lisat])
 	if at_mokki and (hommat.active or arki.prologi()) and state in ["ulkona", "in_mokki"]:
-		if _carry in ["sanko", "halot", "kahvi"]:
-			lines.append("Kädessä: %s%s" % [{"sanko": "huussin sanko", "halot": "syli halkoja", "kahvi": "Santun kahvit"}[_carry],
+		if _carry in ["sanko", "halot", "kahvi", "kivet"]:
+			lines.append("Kädessä: %s%s" % [{"sanko": "huussin sanko", "halot": "syli halkoja", "kahvi": "Santun kahvit", "kivet": "sanko kiuaskiviä"}[_carry],
 				"  ⚠ läikkyy!" if _carry_slosh > 0.5 else ""])
 	if at_mokki and state in ["ulkona", "in_mokki"]:
 		lines.append_array(kalle_keikka.rivit())  # Kallen keikka ja savun haju (#162)
@@ -21307,7 +22016,8 @@ func _update_hud() -> void:
 	_clock_hud.juhannus = _juhannus()
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
-	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_taneli", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_talo", "lava", "mopokisa", "rakaleima", "cutscene"])
+	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_taneli", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_talo", "in_urheilutalo", "in_kamppa",
+		"lava", "mopokisa", "rakaleima", "cutscene"])
 	_minimap.vaala_on = (_in_vaala or _at_mokki()) and mopo_trip != null and state != "in_kajaani"  # mökki on osa Vaalan maailmaa: sama tutka
 	_minimap.city = kajaani if state == "in_kajaani" else null
 	_paper.city = _minimap.city
@@ -21320,7 +22030,7 @@ func _update_hud() -> void:
 	preload("res://scripts/bubble.gd").far_limit = 30.0 if _in_vaala and _minimap.vaala_on else 0.0
 	# Puhekuplat väistävät kelloa ja sen alla olevaa tilariviä (bubble.gd hud_rects, V-240).
 	var kupla_hud: Array[Rect2] = []
-	if _hud.visible and _clock_hud.visible:
+	if _hud.visible and _clock_hud.visible and not _etsin_paalla:
 		kupla_hud.append(Rect2(_clock_hud.position - Vector2(0, 6), ClockHud.SIZE + Vector2(0, 12)))
 		if _stats.visible and _stats.text != "":
 			kupla_hud.append(Rect2(_stats.position, _stats.size))
@@ -21328,6 +22038,8 @@ func _update_hud() -> void:
 			kupla_hud.append(_stat_bars.get_global_rect())
 		if _msg.visible and _msg.text != "":  # ruutuviesti (kupla ei viestin alle, V-331)
 			kupla_hud.append(_msg_rect().grow(8.0))
+	if _hint_bar != null and _hint_bar.is_visible_in_tree() and _hint_bar._pill.size.x > 1.0:  # toimintovihje (V-751)
+		kupla_hud.append(_hint_bar._pill.get_global_rect().grow(4.0))
 	preload("res://scripts/bubble.gd").hud_rects = kupla_hud
 	if _minimap.vaala_on:
 		_minimap.vaala = mopo_trip.world  # kartta pelaajan alueen mukaan (Neittävä tai Vaala)
@@ -21345,6 +22057,7 @@ func _update_hud() -> void:
 		if is_instance_valid(mummot) and mummot.is_angry():
 			status.append("MUMMOT HEITTELEE KETTUKARKKEJA!")
 	_status.text = "\n".join(status)
+	_etsin_hud()
 
 	var nb: CharacterBody3D = interior.neighbor
 	_sus_box.visible = state == "in_shop" and nb != null
@@ -21545,14 +22258,28 @@ func _huuto_kaukaa(puhuja: Node3D, nimi: String, line: String) -> void:
 
 
 ## aani = palauteääni (Sfx.palaute), joka soi, kun viesti tulee näkyviin.
-func _queue_message(text: String, seconds: float, max_age := -1.0, aani := "") -> void:
+## voimassa = kutsuttava, joka kertoo näyttöhetkellä, päteekö viesti vielä (esim. idea tehtävästä, joka ehdittiin jo tehdä).
+func _queue_message(text: String, seconds: float, max_age := -1.0, aani := "", voimassa := Callable()) -> void:
 	if _msg_time <= 0.0 and _hud.visible:
 		_show_message(text, seconds)
 		if aani != "":
 			Sfx.palaute(aani)
 		_queued_shown_frame = Engine.get_process_frames()
 	else:
-		_msg_queue.append([text, seconds, _awake_min(), max_age, aani])
+		_msg_queue.append([text, seconds, _awake_min(), max_age, aani, voimassa])
+
+
+## Keskeytynyt viesti näytetään loppuun, jos sen alusta on enintään näin monta peliminuuttia (20 s oikeaa aikaa). Muuten
+## se palasi pitkän puheen, minipelin tai matkan jälkeen, kun asia oli jo ohi (V-752).
+const VIESTI_JATKO := 8.0
+var _msg_alku := 0.0  # _awake_min(), kun ruudulla oleva viesti tuli
+
+
+## Jonon viesti [teksti, sekunnit, hetki, max_age, ääni, voimassa]: ei vanhentunut, ja asia pätee yhä.
+func _viesti_voimassa(m: Array) -> bool:
+	if m.size() > 5 and (m[5] as Callable).is_valid() and not m[5].call():
+		return false
+	return m[3] < 0.0 or (_awake_min() >= float(m[2]) and _awake_min() - float(m[2]) <= m[3])
 
 
 ## Jonosta juuri (samassa ruudussa) näytetty viesti ei katoa saman ruudun suoralla viestillä: se palaa jonon kärkeen
@@ -21562,11 +22289,12 @@ var _queued_shown_frame := -1
 
 func _show_message(text: String, seconds: float) -> void:
 	if Engine.get_process_frames() == _queued_shown_frame and _msg_time > 0.0 and _msg.text != text and _msg.text != "":
-		_msg_queue.push_front([_msg.text, _msg_time])
+		_msg_queue.push_front([_msg.text, _msg_time, _msg_alku, VIESTI_JATKO])
 		_queued_shown_frame = -1
 	if _hud.visible and text != "" and (text != _msg.text or _msg_time <= 0.0):
 		Sfx.viesti()
 	_msg.text = text
+	_msg_alku = _awake_min()
 	_msg_time = maxf(seconds, 1.0 + text.length() * 0.045) if seconds > 0.0 and text.length() > 60 else seconds  # pitkä viesti ehtii lukea
 	Ilmeet.viesti(text)  # 'Nimi: "..."': ruudulla olevan nimetyn hahmon suu liikkuu (ilmeet.gd)
 
@@ -21586,6 +22314,17 @@ func _clock_text() -> String:
 
 func is_open(place: String, at := -1.0) -> bool:
 	return _between(clock_min if at < 0.0 else at, OPEN_HOURS[place])
+
+
+## Kajaanin oven vihje: suljetun paikan "(18–23)" on "(kiinni, auki 18–23)" (V-754: vihje näytti yölläkin pelkän aukiolon).
+func _aukiolovihje(id: String, t: String) -> String:
+	if not OPEN_HOURS.has(id) or (is_open(id) and not (id == "kajaus" and _weekday() >= 5)):
+		return t
+	var a := t.find("(")
+	if a < 0:
+		return t
+	var ajat := RegEx.create_from_string("^\\(\\d+–\\d+\\)")
+	return t.substr(0, a) + "(kiinni, auki " + t.substr(a + 1) if ajat.search(t.substr(a)) != null else t
 
 
 ## "K-Market on kiinni, aukeaa klo 7" (ja aukioloaika), tai "" jos auki.
@@ -21633,9 +22372,10 @@ func _sun_elevation(t: float) -> float:
 
 
 ## Aurinko, taivas, ympäristövalo ja usva kellon mukaan; Kaisuan sadepäivänä pilvikatto ja sakeampi usva.
-func _day_rhythm() -> void:
+## pakota: myös välianimaation aikana (ajan kulku pelimaailmassa kuvatussa kohtauksessa, cutscene.gd _kello_valo).
+func _day_rhythm(pakota := false) -> void:
 	var t := clock_min
-	if not cutscene.busy:
+	if not cutscene.busy or pakota:
 		var e := _sun_elevation(t)
 		var day := clampf(e / 20.0, 0.0, 1.0)  # 0 = hämärä, 1 = täysi päivä
 		var low := 1.0 - clampf(absf(e - 4.0) / 14.0, 0.0, 1.0)  # matala aurinko: oranssi
@@ -21668,6 +22408,8 @@ func _day_rhythm() -> void:
 			_sky_mat.set_shader_parameter("cloud_light", Color(0.62, 0.64, 0.68).lerp(Color(0.35, 0.37, 0.42), 1.0 - day))
 			_env.fog_light_color = _env.fog_light_color.lerp(grey, rain * 0.8)
 		_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.5, 0.97, rain))
+		if mokki != null:
+			mokki.nuotio_teho = lerpf(2.4, 0.8, smoothstep(0.35, 1.0, _sun.light_energy))  # auringossa tuli ei värjää pihaa
 		if valo_ohitus.is_valid():
 			valo_ohitus.call()
 		# Yögolfin rata sytyttää omat valonsa (yogolf_rata.gd), joten kartan valot ovat silloin pois.
@@ -21795,9 +22537,16 @@ func _minigame_open() -> bool:
 	var pk = rikos_osa("porukka")  # porukan helikopterikisa on Keskimmäisen laiturin lapsi
 	if pk != null and pk.heli_peli != null and is_instance_valid(pk.heli_peli):
 		return true
+	if _baaripeli != null and is_instance_valid(_baaripeli):  # baarin koneen lapsi
+		return true
+	if _vvaala_peli != null and is_instance_valid(_vvaala_peli):  # Veturitallin salin lapsi
+		return true
 	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
 		return true
-	for c in get_children():
+	var lapset := get_children()
+	if retki_int != null and is_instance_valid(retki_int):  # kuvakirkon etsintä on kirkkosalin lapsi
+		lapset += retki_int.get_children()
+	for c in lapset:
 		var sc: Script = c.get_script()
 		if sc != null and sc.resource_path.ends_with("_game.gd") and c.has_signal("finished"):
 			return true
@@ -21920,6 +22669,11 @@ func _pass_out(kanni := false) -> void:
 		tilat.add(k, -0.4)
 
 
+## Kello minipelin jälkeen: alusta kuluu yhteensä minuutit, vaikka kello kävi jo pelin aikana (muuten aika laskettiin kahdesti).
+func _kello_alusta(alku: float, minuutit: float) -> void:
+	_advance_clock(maxf(0.0, minuutit - fposmod(clock_min - alku, 1440.0)))
+
+
 ## Matka tai välianimaatio: kello hyppää eteenpäin.
 func _advance_clock(minutes: float) -> void:
 	clock_min = fmod(clock_min + minutes, 1440.0)
@@ -21983,8 +22737,8 @@ func _draw_when_hidden() -> void:
 
 ## Testiajon ikkuna tulee kesken muun työn eteen ja ottaa näppäimistön: koneella samaan aikaan painettu Esc avaa
 ## taukovalikon (M paperikartan), puu menee tauolle ja testi jumittuu (V-319 5, mokkimarjat: _pick_t ei kasvanut, koska
-## _process ei pyörinyt; toisto: Input.parse_input_event(Esc) kesken poiminnan). WINDOW_FLAG_NO_FOCUS ei macOS:llä vie
-## fokusta jo avatulta ikkunalta, joten testi, joka ei itse avaa valikkoa eikä karttaa, sulkee ne tällä ja jatkaa.
+## _process ei pyörinyt; toisto: Input.parse_input_event(Esc) kesken poiminnan). aja.sh avaa ikkunan
+## ilman näppäimistöä (override.cfg no_focus, V-520); käsin ajettu testi, joka ei itse avaa valikkoa eikä karttaa, sulkee ne tällä.
 func _testi_ulkoinen_tauko() -> bool:
 	if not get_tree().paused:
 		return false
@@ -22000,6 +22754,21 @@ func _testi_ulkoinen_tauko() -> bool:
 
 
 const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat"]  # testit, jotka alkavat näytöksestä 1 (#160)
+
+
+## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
+func _koodimatka_testi(path: String) -> void:
+	var t0 := Time.get_ticks_msec()
+	while not cutscene.busy and Time.get_ticks_msec() - t0 < 5000:
+		await get_tree().process_frame
+	if not cutscene.busy or _loading_layer != null:
+		print("TESTI VIKA koodin välianimaatio ei alkanut tai latausruutu näkyy (tila %s)" % state)
+	await get_tree().create_timer(4.5).timeout
+	if DisplayServer.get_name() != "headless":
+		await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_matka.png"))
+	while cutscene.busy and Time.get_ticks_msec() - t0 < 120000:
+		await get_tree().process_frame
+	print("KOODI matka: %.1f s, tila %s" % [(Time.get_ticks_msec() - t0) / 1000.0, state])
 
 
 func _maybe_screenshot() -> void:
@@ -22313,6 +23082,14 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
+		"valikko_peru":
+			# Esinevalikon peruutus Q:lla joka valikossa (tools/testit/valikko_peru.gd).
+			var vpe: Node = load("res://tools/testit/valikko_peru.gd").new()
+			vpe.main = self
+			add_child(vpe)
+			await vpe.run()
+			get_tree().quit()
+			return
 		"nuotio":
 			# Pihan nuotio (tools/testit/nuotio.gd): sytytys halkosylillä, lisäys, sammuminen ja kuvat.
 			var nu: Node = load("res://tools/testit/nuotio.gd").new()
@@ -22372,17 +23149,26 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
 			# ja kuvat (tools/testit/kalle_keikka.gd). Luku 2 Kaisua (#163): kaisua_luku2 (tools/testit/kaisua_luku2.gd).
 			# Luku 3 tarvikkeet ja kuljetus (#164): tynnyri_tarvikkeet (tools/testit/tynnyri_tarvikkeet.gd); korjauspeli
 			# laavulla (#165): tynnyri_korjaus (tools/testit/tynnyri_korjaus.gd); ensilöylyt ja avaimet (#166): tynnyri_loylyt.
+			# teot = ennen vain tekstinä kerrotut teot näkyvät: palju, istuminen, telkkari (V-755, tools/testit/teot.gd).
 			# laavu_makkara = laavun makkaranpaisto (V-204, tools/testit/laavu_makkara.gd). porukka = Joni ja Esa laavulla:
 			# kohtaaminen, löylykisa ja illat (tools/testit/porukka.gd).
 			# Vapaat pihahommat: vapaat_hommat = logiikka V1–V12 (tools/testit/vapaat_hommat.gd), vapaat_kuvat = HUD, reppu,
 			# Santun ehdotus, vihje ja laput kuvina (tools/testit/vapaat_kuvat.gd).
+			# kamera_nakyma = näkeekö seurantakamera pelaajan jokaisessa E-paikassa (V-741, tools/testit/kamera_nakyma.gd).
+			# mokki_raja = kävelyalueen rajan viesti ja kätkökompassi ilman mopon avaimia (V-743).
+			# ajoneuvot = mittari autossa, kiihtyvyys, laiturin säde, tönäisy, taksin alku ja nopeutettu kello (V-758, V-764).
+			# kamerat = kamera ei jää penkereen, ladon seinän tai kokon taakse (V-750, tools/testit/kamerat.gd).
+			# jarkkari_piha = lavan järkkäritappelu oikealla lavan pihalla: kuvat, maa jalkojen alla ja läpimenot (V-749).
+			# viestit_kello = vanhentuneet viestit, aukiolot ja kellonaikaan sidotut tekstit (V-752, V-754, V-757, V-693).
+			# pidatys = pidätyskohtaus, putkayö ja aamu poliisiaseman pihasta (V-760, tools/testit/pidatys.gd).
+			# paikkaviestit = viestit ja mittarit kuuluvat siihen paikkaan, jossa ollaan, ja petojen varoitusaika (V-753, V-763).
 			# kajaani_ovet = Kajaanin joka kohteelle pääsee kävellen kadulta (tools/testit/kajaani_ovet.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)
@@ -22419,6 +23205,14 @@ func _maybe_screenshot() -> void:
 			trl.main = self
 			add_child(trl)
 			await trl.run()
+			get_tree().quit()
+			return
+		"jytina":
+			# Jytinätrailerin 2027 otokset, yksi osa kerrallaan (tools/traileri/jytina.gd): tools/traileri/jytina.sh
+			var jyt: Node = load("res://tools/traileri/jytina.gd").new()
+			jyt.main = self
+			add_child(jyt)
+			await jyt.run()
 			get_tree().quit()
 			return
 		"kajaani_mopovideo":
@@ -22750,25 +23544,9 @@ func _maybe_screenshot() -> void:
 			cam.look_at_from_position(player.global_position + Vector3(3.2, 1.1, 0.1), player.global_position + Vector3(0, 0.9, 0), Vector3.UP)
 			cam.current = true
 			player.speed = 3.0
-		"pajatsokuva":
-			# Pajatson asettelu (vihjepalkki ei saa peittää tarjotinta): kuva alkutilasta ja kolikon ollessa matkalla.
-			_note.visible = false
-			var pg2 := PajatsoGame.new()
-			pg2.money = 20.0
-			add_child(pg2)
-			await get_tree().create_timer(1.0).timeout
-			if DisplayServer.get_name() != "headless":
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_a_alku.png"))
-			pg2._tray = 7
-			pg2._launch(0.6)
-			await get_tree().create_timer(0.5).timeout
-			if DisplayServer.get_name() != "headless":
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_b_kolikko.png"))
-			get_tree().quit()
 		"pajatso":
-			# Pajatso RAY:n 50 pennin pajatson tapaan: Siitarissa kone 1280x720-ikkunassa, kolikko pidikkeessä ja
-			# voimamittari, renkaan lyönti ja lento; voimien jakauma raoille (simuloitu); seiska ja varanto;
-			# siimahuijaus (solmu, nykäisyt, leikkuri tai kiinni) ja ulosheitto. Tallennus palautetaan.
+			# Pajatso baarien omissa koneissa (pajatso_game.gd): Siitarissa peli, voitto, kolmas tilt ja ulosheitto,
+			# sitten Domino ja Kympin paikka. Itse pelin kokeet: tools/testit/pajatso_kuvat.tscn. Tallennus palautetaan.
 			var saved_p := FileAccess.get_file_as_bytes(SAVE_PATH)
 			clock_min = 20.0 * 60.0
 			_start_mopo()
@@ -22778,143 +23556,106 @@ func _maybe_screenshot() -> void:
 				await get_tree().physics_frame
 			mopo_trip.stop()
 			_on_mopo_arrived()
-			money = 30.0
-			has_virveli = true
-			_siima_day = -1
-			var snap := func(name: String, frames := 6) -> void:
-				for i in frames:
+			money = 33.0
+			var snap := func(nimi: String) -> void:
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", nimi))
+			var odota := func(ehto: Callable, raja: float, mika: String) -> void:
+				var kulunut := 0.0  # pelin aika: videon tallennus on oikeaa aikaa hitaampi
+				while not ehto.call():
+					if kulunut > raja:
+						print("TESTI VIKA pajatso: %s" % mika)
+						return
 					await get_tree().process_frame
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
+					kulunut += get_process_delta_time()
+			var tarkista := func(ok: bool, mika: String) -> void:
+				print(("PJ OK " if ok else "TESTI VIKA pajatso: ") + mika)
 			siitari_int.walker.position = siitari_int.spots.pajatso[0]
+			await get_tree().create_timer(1.0).timeout
+			await snap.call("_sali.png")
 			_on_siitari_acted("pajatso")
-			var pg: Node = get_children().filter(func(c): return c is PajatsoGame).front()
-			print("PJ ikkuna %s, skaala %.2f, siima %s, kolikoita %d" % [get_viewport().get_visible_rect().size, pg._scale, pg.siima,
-				pg.coins])
+			var pg: Node3D = _baaripeli
+			tarkista.call(pg != null and _minigame_open() and not siitari_int.walker.visible, "peli auki koneella, oma hahmo piilossa")
+			print("PJ huutelijat %s, isäntä %s, kolikoita %d" % [pg.huutelijat.map(func(h: Dictionary) -> String: return h.nimi), pg.isanta.nimi, pg.coins])
+			tarkista.call(not pg.huutelijat.is_empty() and pg.coins == 3, "huutelijat ja markan kolikot")
+			pg.testi_alas = 0
+			await get_tree().create_timer(1.0).timeout
 			await snap.call("_alku.png")
-			# Vaihtokone: 2 mk -> kaksi markan kolikkoa kuppiin; syöttö kiinnikkeen raosta pidikkeeseen.
-			pg._change()
-			await snap.call("_vaihto.png", 8)
-			var tc := Time.get_ticks_msec()
-			while pg._cup_coins < 2 and Time.get_ticks_msec() - tc < 4000:
-				await get_tree().process_frame
-			print("PJ vaihto: kolikoita %d, kupissa %d, rahaa %.0f" % [pg.coins, pg._cup_coins, pg.money])
-			pg._insert()
-			await snap.call("_syotto.png", 3)
-			tc = Time.get_ticks_msec()
-			while pg._coin_state == "insert" and Time.get_ticks_msec() - tc < 3000:
-				await get_tree().process_frame
-			print("PJ syöttö: tila %s, kolikoita %d, kupissa %d, rahaa %.0f" % [pg._coin_state, pg.coins, pg._cup_coins, pg.money])
-			# Lyönti kyljen lenkistä: E pohjassa kerää sormeen voimaa, välilyönti peukalotueksi, irrotus napauttaa.
-			# (Xvfb-ajossa näppäinsimulaatio ei mene peliin: jännitystila asetetaan suoraan ja kuvataan pysäytettynä.)
-			pg._insert()
-			await get_tree().process_frame
-			pg.set_process(false)
-			pg._coin_state = "ready"
-			pg._cp = pg.LAUNCH
-			pg._armed = true
-			pg._drawing = true
-			pg._thumb = true
-			pg._tension = 0.55
-			pg._power = 0.55
-			pg._root.queue_redraw()
-			await snap.call("_valmis.png", 4)
-			pg.set_process(true)
-			pg._flick()
-			print("PJ napautus: tila %s, tekniikat %s" % [pg._coin_state, pg._techs])
-			await snap.call("_lyonti.png", 2)
-			await snap.call("_lentaa.png", 14)
-			# Voimien jakauma: 25 lyöntiä kullakin voimalla 0..1 (fysiikka askelittain, ei piirtoa).
-			var rows := []
-			for pi_ in 11:
-				var hits := {}
-				for k in 25:
-					pg._launch(pi_ / 10.0)
-					var guard := 0
-					while pg._coin_state != "" and guard < 4000:
-						pg._coin_step(1.0 / 240.0)
-						guard += 1
-					var key: String = ("r%s" % pg.PRIZES[pg._hit_cup]) if pg._hit_t > 1.19 else "ohi"
-					hits[key] = hits.get(key, 0) + 1
-					pg._hit_t = 0.0
-					pg._hit_cup = -1
-				rows.append("%.1f: %s" % [pi_ / 10.0, hits])
-			print("PJ jakauma\n  " + "\n  ".join(rows))
-			pg._payout.clear()
-			pg._tray = 0
-			# Seiska ja varanto.
-			pg.pot = 80
-			pg._pending.fill(0)  # jakaumasimulaation avaamat portit pois
+			pg._action()
+			await odota.call(func() -> bool: return pg._insert_t > 0.55, 5.0, "syöttö ei edennyt")
+			await snap.call("_syotto.png")
+			await odota.call(func() -> bool: return pg._coin_state == "ready", 5.0, "kolikko ei tullut lyöntipaikalle")
+			await get_tree().create_timer(0.3).timeout
+			pg.testi_alas = 1
+			await odota.call(func() -> bool: return pg._tension > 0.5, 5.0, "sormi ei jännity")
+			await snap.call("_lyonti.png")
+			pg.testi_alas = 0
+			await odota.call(func() -> bool: return pg._coin_state == "", 15.0, "kolikko ei pudonnut perille")
 			pg._cup(4)
-			print("PJ seiska: portti auki %d, putki %d" % [pg._pending[4], pg.tubes[4]])
-			await snap.call("_seiska_auki.png", 6)
+			await get_tree().create_timer(1.4).timeout
+			await snap.call("_voitto.png")
+			var ennen: float = pg.money
 			pg._collect()
-			print("PJ maksuvipu: varanto %d, matkalla %d, putki %d" % [pg.pot, pg._payout.size(), pg.tubes[4]])
-			pg.tubes[2] = 0
-			pg._cup(1)
-			pg.tubes[1] = 0
-			pg._collect()
-			print("PJ tyhjä putki: matkalla %d, '%s'" % [pg._payout.size(), pg._tip.text])
-			await snap.call("_seiska.png", 12)
-			await snap.call("_seiska_kouru.png", 60)
-			# Tönäisy lennon aikana: jousi vaimenee tai tilt (kolmas heittäisi ulos; tässä kaksi).
-			seed(7)
-			var tl := []
-			for k in 6:
-				if pg._tilts >= 2:
+			await get_tree().create_timer(0.7).timeout
+			await snap.call("_maksu.png")
+			await odota.call(func() -> bool: return pg._lever_t < 0.0 and pg._kouru.matkalla() == 0, 8.0, "voitto ei tullut kouruun")
+			tarkista.call(pg.money >= ennen + 12.0, "voitto kourussa (%s -> %s)" % [ennen, pg.money])
+			for k in 60:
+				if pg.caught:
 					break
+				if pg._coin_state == "":
+					pg._coin_state = "ready"
 				pg._launch(0.6)
+				await get_tree().process_frame
+				await get_tree().process_frame
 				pg._nudge()
-				tl.append("tönäisy %d: tilt %d, vaimennus %.2f, tila '%s'" % [k + 1, pg._tilts, pg._nudge_t, pg._coin_state])
-				var guard := 0
-				while pg._coin_state != "" and guard < 2000:
-					pg._coin_step(1.0 / 240.0)
-					guard += 1
-			print("PJ " + "\n   ".join(tl))
-			await snap.call("_tilt.png", 4)
-			# Siimahuijaus: solmu, siimakolikko rakoon, nykäisyt kunnes leikkuri tai kiinni.
-			pg._hit_t = 0.0
-			pg._siima_key()
-			print("PJ siima: solmittu %s, käytetty %s" % [pg._tied, pg.siima_used])
-			pg._insert()
-			await snap.call("_siima.png", 2)
-			pg._coin_state = ""
-			pg.pot = 25
-			pg._cup(2)
-			print("PJ siimakolikko raossa %d, potti %d" % [pg._yank_cup, pg.pot])
-			await snap.call("_siima_raossa.png", 20)
-			seed(4)
-			var log := []
-			for k in 8:
-				if pg._yank_cup < 0 or pg.caught:
-					break
-				var before: int = pg.pot
-				pg._yank()
-				var guard := 0
-				while pg._coin_state != "" and guard < 2000:
-					pg._coin_step(1.0 / 240.0)
-					guard += 1
-				log.append("nykäisy %d: raossa %d, solmu %s, kiinni %s, potti %d -> %d" % [k + 1, pg._yank_cup, pg._tied, pg.caught, before, pg.pot])
-			print("PJ " + "\n   ".join(log))
-			# Kiinni jääminen: pakotetaan ja katsotaan ulosheitto.
-			pg._tied = true
-			pg._yank_cup = 2
-			pg._yanks = 50
-			pg._yank()
-			await snap.call("_kiinni.png", 10)
-			var tk := Time.get_ticks_msec()
-			while is_instance_valid(pg) and Time.get_ticks_msec() - tk < 4000:
+				if not pg.caught:
+					await odota.call(func() -> bool: return pg._coin_state == "" and pg._hit_t <= 0.0, 15.0, "tönäisty kolikko ei pudonnut perille")
+			tarkista.call(pg.caught, "kolmas tilt: kiinni")
+			await get_tree().create_timer(1.6).timeout
+			await snap.call("_kiinni.png")
+			await odota.call(func() -> bool: return _baaripeli == null, 6.0, "peli ei loppunut")
+			tarkista.call(siitari_int.walker.visible and not _minigame_open(), "oma hahmo takaisin")
+			await odota.call(func() -> bool: return state != "in_siitari", 6.0, "isäntä ei heittänyt ulos")
+			print("PJ ulos: tila %s, rahaa %s, varanto %d, viesti '%s'" % [state, money, _pajatso_pot, _msg.text])
+			# Kajaanin baarit: sama peli niiden koneilla.
+			var tw := 0
+			while (cutscene.busy or not state in ["ulkona", "mopo"]) and tw < 300:
 				await get_tree().process_frame
-			print("PJ kiinni: peli loppu %s, siimapäivä %s, maine %.0f, tila %s" % [not is_instance_valid(pg), _siima_day == day, maine, state])
-			for i in 200:
+				tw += 1
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_kajaani()
+			for i in 30:
 				await get_tree().process_frame
-				if state != "in_siitari":
-					break
-			print("PJ ulos: tila %s, viesti '%s'" % [state, _msg.text])
+			for bk: String in ["domino", "kympin_paikka"]:
+				kajaani.enter_at(kajaani.spots[bk][0], 0.0)
+				_on_kajaani_acted(bk)
+				await get_tree().create_timer(1.0).timeout
+				tarkista.call(state == "in_kbaari" and kbaari_int.kind == bk, "baarissa %s" % bk)
+				kbaari_int.walker.position = kbaari_int.spots.pajatso[0]
+				await get_tree().create_timer(0.8).timeout
+				await snap.call("_%s_sali.png" % bk)
+				_on_kbaari_acted("pajatso")
+				pg = _baaripeli
+				pg.testi_alas = 0
+				var raha0: float = money
+				await get_tree().create_timer(1.0).timeout
+				await snap.call("_%s_alku.png" % bk)
+				pg._coin_state = "ready"
+				pg.money -= 1.0
+				await get_tree().create_timer(0.9).timeout
+				await snap.call("_%s_lyonti.png" % bk)
+				print("PJ %s huutelijat %s" % [bk, pg.huutelijat.map(func(h: Dictionary) -> String: return h.nimi)])
+				pg._quit()
+				await get_tree().process_frame
+				tarkista.call(_baaripeli == null and is_equal_approx(money, raha0) and kbaari_int.walker.visible and not kbaari_int.busy, "%s: lopetus, lyömätön kolikko takaisin" % bk)
+				_on_kbaari_exited()
+				await get_tree().create_timer(0.5).timeout
 			FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_p)
 			get_tree().quit()
 		"siitaripelit":
 			# Pajatso ja hedelmäpeli Siitarissa: _sali (seurue koneella), _vapaa (vuoro saatu), pajatson tilat
-			# (_p_veto, _p_kaari, _p_putoaa, _p_kuppi) ja hedelmäpelin tilat (_h_pyorii, _h_voitto, _h_tupla, _h_lukko).
+			# (_p_kuppi, _p_maksu) ja hedelmäpelin tilat (_h_alku, _h_pyorii, _h_voitto, _h_tupla, _h_kouru).
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			clock_min = 20.0 * 60.0
 			_start_mopo()
@@ -22975,75 +23716,63 @@ func _maybe_screenshot() -> void:
 			await snap.call("_vapaa.png", 30)
 			# Pajatso.
 			_on_siitari_acted("pajatso")
-			var pg: Node = get_children().filter(func(c): return c is PajatsoGame).front()
-			pg._insert()
-			await snap.call("_p_veto.png", 3)
-			pg._launch(0.45)
-			await snap.call("_p_lentaa.png", 10)
-			# Tehdään sata laukausta eri voimilla ja tulostetaan, mihin ne päätyvät.
-			var hits := {}
-			for k in 60:
-				pg._launch(k / 59.0)
-				var guard := 0
-				while pg._coin_state != "" and guard < 4000:
-					pg._coin_step(1.0 / 240.0)
-					guard += 1
-				var key := "kuppi%d" % pg._hit_cup if pg._hit_t > 1.19 else "ohi"
-				hits[key] = hits.get(key, 0) + 1
-				pg._hit_t = 0.0
-				pg._hit_cup = -1
-			print("PAJATSO laukaukset: %s, potti %d" % [hits, pg.pot])
+			var pg: Node3D = _baaripeli
 			pg.pot = 14
 			pg._cup(2)
-			pg._collect()
 			await snap.call("_p_kuppi.png", 25)
+			pg._collect()
+			await snap.call("_p_maksu.png", 40)
 			pg._finish()
 			print("PAJATSO rahat %s, potti %d" % [money, _pajatso_pot])
 			await snap.call("_jalkeen.png", 5)
 			# Hedelmäpeli.
 			_on_siitari_acted("hedelmapeli")
-			var hg: Node = get_children().filter(func(c): return c is HedelmapeliGame).front()
-			hg._play()
-			await snap.call("_h_pyorii.png", 30)
-			while hg._phase == "spin":
+			var hg: Node3D = _baaripeli
+			hg.testi_alas = 0
+			await snap.call("_h_alku.png", 40)
+			hg.panos = 3
+			hg._action()
+			while hg._vaihe != "pyorii":
 				await get_tree().process_frame
-			print("HEDELMÄ: %s %s %s -> %s, vaihe %s" % [hg._sym(0), hg._sym(1), hg._sym(2), hg._win, hg._phase])
-			# Pakotetaan voitto: kolme kelloa.
-			hg._phase = "idle"
-			var bell: int = hg._strip.find("kello")
+			await snap.call("_h_pyorii.png", 20)
+			while hg._vaihe == "pyorii":
+				await get_tree().process_frame
+			print("HEDELMÄ: kohta %s -> voitto %d, vaihe %s" % [hg._kohde, hg.voitto, hg._vaihe])
+			# Pakotetaan voitto: kolme kelloa keskilinjalla.
+			hg._vaihe = "valmis"
 			for r in 3:
-				hg._pos[r] = float(bell)
-			hg._resolve()
-			await snap.call("_h_voitto.png", 8)
-			hg._double("suuri")
-			await snap.call("_h_tupla.png", 50)
-			if hg._phase == "win":
-				hg._collect()
-			await snap.call("_h_kolikot.png", 50)
-			hg._phase = "idle"
-			hg._lock_ok = true
-			hg._locked.assign([true, false, true])
-			hg._msg = "LUKITSE?"
-			await snap.call("_h_lukko.png", 5)
-			# Palautusprosentti: 20 000 kierrosta ilman lukitusta ja tuplausta.
-			var spent := 0.0
-			var won := 0.0
-			for k in 20000:
-				for r in 3:
-					hg._pos[r] = float(randi() % hg._strip.size())
-				hg._locked.fill(false)
-				hg._resolve()
-				spent += 1.0
-				won += hg._win
-			hg._win = 0.0
-			print("HEDELMÄ palautus %.1f %%" % (won / spent * 100.0))
+				hg._kohde[r] = (hg.Voitot.NAUHAT[r] as Array).find(6)
+			hg._tulos()
+			if hg.voitto < 40:
+				print("TESTI VIKA hedelmäpeli: kolme kelloa antoi %d mk" % hg.voitto)
+			await snap.call("_h_voitto.png", 60)
+			hg._tuplaa("suuri")
+			while hg._vaihe != "arpoo":
+				await get_tree().process_frame
+			hg._arpa = 11
+			await snap.call("_h_tupla.png", 60)
+			while hg._vaihe == "arpoo":
+				await get_tree().process_frame
+			if hg.voitto != 80:
+				print("TESTI VIKA hedelmäpeli: 40 mk tuplattiin, voitto %d mk" % hg.voitto)
+			await get_tree().create_timer(1.6).timeout
+			var _h_rahat: float = hg.money + hg.pelit + hg.voitto
+			hg._voitonmaksu()
+			await snap.call("_h_kouru.png", 100)
+			while hg._vaihe == "maksaa":
+				await get_tree().process_frame
+			if not is_equal_approx(hg.money, _h_rahat):
+				print("TESTI VIKA hedelmäpeli: kourusta %s mk, piti olla %s mk" % [hg.money, _h_rahat])
+			await get_tree().create_timer(1.2).timeout
 			hg._finish()
+			if not is_equal_approx(money, _h_rahat):
+				print("TESTI VIKA hedelmäpeli: pelaajalla %s mk, piti olla %s mk" % [money, _h_rahat])
 			var _sf := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 			_sf.store_buffer(_save_bak)
 			_sf.close()
 			get_tree().quit()
 		"mokkisiitaritappelu":
-			# Lauantai Siitarissa: Kajaanin jätkät pajatsolla, riita, Street Fighter -tappelu pihalla ja voittajan kalja.
+			# Lauantai Siitarissa: Utajärviset pajatsolla, riita, Street Fighter -tappelu pihalla ja voittajan kalja.
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			day = 6  # lauantai
 			clock_min = 20.0 * 60.0
@@ -23084,7 +23813,7 @@ func _maybe_screenshot() -> void:
 			_sf.close()
 			get_tree().quit()
 		"siitarijukeboksi":
-			# Jukeboksi lauantaina: _valikko, iskelmä -> Kajaanin jätkien riita (_riita_r) ja tappelu (_tappelu_r),
+			# Jukeboksi lauantaina: _valikko, iskelmä -> Utajärvisten riita (_riita_r) ja tappelu (_tappelu_r),
 			# sitten ysäri -> hedelmäpelin miehen riita (_riita_h), tappelu (_tappelu_h) ja häviö (_jalkeen_h).
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			day = 6
@@ -23145,6 +23874,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 		"mokkilava":
 			# Oulujärven lava: mopo ovelle (vihje), ulkokuva, lavatanssit (kuva), lopetus ja takaisin mopolle.
+			clock_min = 21.0 * 60.0  # portsari on töissä: lippu portilta
 			_start_mopo()
 			var vl2: Node3D = mopo_trip.vaala
 			var mpl: CharacterBody3D = mopo_trip.mopo
@@ -23189,8 +23919,9 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_tanssi.png"))
 			_lava_game._t = LavaGame.SONG
-			for i in 5:
+			for i in 30:
 				await get_tree().process_frame
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_diskoloppu.png"))  # pari näkyy (V-750)
 			var m0 := mielihyva
 			_lava_game.finished.emit(_lava_game._score())
 			for i in 10:
@@ -23218,23 +23949,6 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 				Input.action_release(action)
 				await get_tree().process_frame
-			var move := func(pos: Vector2, mask := 0) -> void:
-				var ev := InputEventMouseMotion.new()
-				ev.position = pos
-				ev.global_position = pos
-				ev.button_mask = mask
-				Input.parse_input_event(ev)
-				await get_tree().process_frame
-			var click := func(pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
-				await move.call(pos)
-				for pressed in [true, false]:
-					var ev := InputEventMouseButton.new()
-					ev.position = pos
-					ev.global_position = pos
-					ev.button_index = button
-					ev.pressed = pressed
-					Input.parse_input_event(ev)
-					await get_tree().process_frame
 			var kuva := func(nimi: String) -> void:
 				var piirto := RenderingServer.render_loop_enabled  # --nopea: piirto päällä vain kuvan ajan
 				RenderingServer.render_loop_enabled = true
@@ -23369,22 +24083,23 @@ func _maybe_screenshot() -> void:
 			var start: Vector3 = Mokki.KORJAUS_OVI_LOCAL + Vector3(-4.0, 0, 0)
 			walker_out.global_position = mokki.gpos(start) + Vector3(0, 0.5, 0)
 			await frames.call(10)
-			var game := func() -> Node:
-				var gs := get_children().filter(func(c): return c is SaunaKorjaus)
-				return null if gs.is_empty() else gs[0]
-			var open_game := func(step: String) -> Node:
-				print("KORJAUS %s: vihje '%s'" % [step, _hint.text])
-				await key.call("interact")
-				await frames.call(3)
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE  # cam_ctl.gd vapauttaa hiiren vain, kun ikkuna on aktiivinen
-				return game.call()
 			var shot := kuva
 			var routes := {"kivet": [start, Mokki.KIVI_LOCAL],
 				"kiuas": [start, Mokki.KORJAUS_OVI_LOCAL, Mokki.KORJAUS_IN_LOCAL],
 				"lauteet": [Mokki.KORJAUS_IN_LOCAL],
 				"terva": [Mokki.KORJAUS_OVI_LOCAL, start, Mokki.KORJAUS_TERVA_LOCAL],
-				"luukku": [start, Mokki.KORJAUS_OVI_LOCAL]}
-			for step in ["kivet", "kiuas", "lauteet", "terva", "luukku"]:
+				"luukku": [Mokki.KORJAUS_RAPPANA_LOCAL], "ovi": [start, Mokki.KORJAUS_OVI_LOCAL]}
+			var vaiheet := ["kivet", "kiuas", "lauteet", "terva", "luukku", "ovi"]
+			for arg in OS.get_cmdline_user_args():
+				if arg.begins_with("--vaiheet="):  # vain osa vaiheista, muut merkitään tehdyiksi
+					var vain := arg.trim_prefix("--vaiheet=").split(",")
+					var tehdyt := {}
+					for v: String in vaiheet:
+						if v != "kivet" and not v in vain:
+							tehdyt[v] = true
+					hommat.progress["korjaus"] = tehdyt
+					vaiheet = Array(vain)
+			for step: String in vaiheet:
 				var here: Vector3 = mokki.to_local(walker_out.global_position)
 				# Välipisteiden kautta (start = luiskan alapää): suoraan rannalta reitti menisi portaiden kylkeen, jota ei voi nousta.
 				var route: Array = []
@@ -23405,6 +24120,109 @@ func _maybe_screenshot() -> void:
 				for i in 20:
 					await get_tree().process_frame
 				await shot.call("paikka_" + step)  # pelikamerasta: saunan sisällä katon pitää olla poissa
+				if step == "kivet":
+					# Kivien keruu on 3D-peli rannan kivikasalla (kivet_game.gd): pelataan pelin omilla toiminnoilla loppuun.
+					print("KORJAUS %s: vihje '%s'" % [step, _hint.text])
+					await key.call("interact")
+					await frames.call(5)
+					var kgs := mokki.get_children().filter(func(c): return c is KivetGame)
+					if kgs.is_empty():
+						print("TESTI VIKA kivet: 3D-peli ei auennut (vihje '%s')" % _hint.text)
+						continue
+					var kg: Node3D = kgs[0]
+					await frames.call(20)
+					await shot.call("kivet_alku")
+					var kauto: GDScript = load("res://tools/testit/kivet_auto.gd")  # testityökalu: ei preloadia (tools/ ei kuulu vientiin)
+					var kuvia := [0]
+					var nostoja: int = await kauto.pelaa(kg, func(nimi: String) -> void:
+						kuvia[0] += 1
+						if kuvia[0] <= 3:
+							await shot.call("kivet_%d_%s" % [kuvia[0], nimi]))
+					if nostoja < 0:
+						print("TESTI VIKA kivet: peli ei valmistunut")
+					await shot.call("kivet_valmis")
+					for i in 900:
+						if not is_instance_valid(kg) or kg._done:
+							break
+						await get_tree().process_frame
+					await frames.call(10)
+					await shot.call("kivet_jalkeen")
+					print("KORJAUS kivet: nostoja %d, kerätty %s, kädessä '%s', sanko rannalla %s, viesti '%s'" % [nostoja, hommat.progress.get("kivet", false), _carry,
+						_kivisanko_tila(), _msg.text.replace("\n", " | ")])
+					if not hommat.progress.get("kivet", false) or _carry != "kivet":
+						print("TESTI VIKA kivet: sanko ei ole kädessä keruun jälkeen (kerätty %s, kädessä '%s')" % [hommat.progress.get("kivet", false), _carry])
+					continue
+				if step == "kiuas":
+					# Kiuaskivien vaihto on 3D-peli saunan sisällä (kiuas_game.gd): pelataan pelin omilla toiminnoilla loppuun.
+					print("KORJAUS %s: vihje '%s', kädessä '%s'" % [step, _hint.text, _carry])
+					await key.call("interact")
+					await frames.call(5)
+					var igs := mokki.get_children().filter(func(c): return c is KiuasGame)
+					if igs.is_empty():
+						print("TESTI VIKA kiuas: 3D-peli ei auennut (vihje '%s')" % _hint.text)
+						continue
+					var ig: Node3D = igs[0]
+					print("KORJAUS kiuas: tila '%s', katto näkyy %s, pelaaja piilossa %s, kädessä '%s'" % [state, (mokki._sauna_roof[0] as Node3D).visible, not player.visible, _carry])
+					await frames.call(20)
+					await shot.call("kiuas_alku")
+					var iauto: GDScript = load("res://tools/testit/kiuas_auto.gd")
+					var ladottu: bool = await iauto.pelaa(ig, func(nimi: String) -> void:
+						if nimi in ["pois_5", "pois_2", "kadessa_0", "ladottu_2", "kadessa_5"]:
+							await shot.call("kiuas_" + nimi))
+					if not ladottu:
+						print("TESTI VIKA kiuas: peli ei valmistunut (tila %s)" % [mokki.kiuas])
+					await shot.call("kiuas_valmis")
+					for i in 900:
+						if not is_instance_valid(ig) or ig._done:
+							break
+						await get_tree().process_frame
+					await frames.call(10)
+					await shot.call("kiuas_jalkeen")
+					print("KORJAUS kiuas: valmis %s, edistyminen %s, viesti '%s', pelaaja %s" % [Kiuas.valmis(mokki.kiuas), hommat.progress.get("korjaus", {}).keys(),
+						_msg.text.replace("\n", " | "), mokki.to_local(walker_out.global_position).snapped(Vector3.ONE * 0.01)])
+					continue
+				if step == "terva":
+					# Tervaus on 3D-peli saunan itäseinällä (terva_game.gd): kesken jättö ja jatko (kalvo pysyy seinässä), sitten loppuun.
+					print("KORJAUS %s: vihje '%s'" % [step, _hint.text])
+					var tauto: GDScript = load("res://tools/testit/terva_auto.gd")
+					for kerta in 2:
+						await key.call("interact")
+						await frames.call(5)
+						var tgs := mokki.get_children().filter(func(c): return c is TervaGame)
+						if tgs.is_empty():
+							print("TESTI VIKA terva: 3D-peli ei auennut (vihje '%s')" % _hint.text)
+							break
+						var tg: Node3D = tgs[0]
+						tg.set_meta("testi", true)
+						await frames.call(20)
+						await shot.call("terva_%d_alku" % kerta)
+						if kerta == 0:
+							tauto.esitayta(tg.kalvo, 0.8)
+							await frames.call(5)
+							tg._quit()
+							await frames.call(10)
+							await shot.call("terva_kesken")
+							print("KORJAUS terva kesken: vihje '%s', viesti '%s', kartta %d merkkiä" % [_hint.text, _msg.text.replace("\n", " | "), str(hommat.progress.get("terva_kartta", "")).length()])
+							if not "Jatka" in _hint.text or str(hommat.progress.get("terva_kartta", "")) == "":
+								print("TESTI VIKA terva: kesken jäänyt tervaus ei jatku (vihje '%s')" % _hint.text)
+							continue
+						if tg.kalvo.peitto() < 0.4:
+							print("TESTI VIKA terva: kesken jäänyt kalvo hävisi (peitto %.2f)" % tg.kalvo.peitto())
+						if not await tauto.pelaa(tg, func(nimi: String) -> void:
+							if nimi in ["rivi_0", "rivi_3"]:
+								await shot.call("terva_" + nimi)):
+							print("TESTI VIKA terva: peli ei valmistunut (peitto %.2f)" % (tg.kalvo.peitto() if is_instance_valid(tg) else -1.0))
+						await tauto.odota(tg, 1.8)
+						await shot.call("terva_valmis")
+						if is_instance_valid(tg) and not tg._done:
+							tg._action()
+						await frames.call(10)
+						await shot.call("terva_jalkeen")
+						print("KORJAUS terva: edistyminen %s, viesti '%s', välineet pihalla %s, pelaaja %s" % [hommat.progress.get("korjaus", {}).keys(), _msg.text.replace("\n", " | "),
+							mokki._terva_valineet.visible, mokki.to_local(walker_out.global_position).snapped(Vector3.ONE * 0.01)])
+						if not (hommat.progress.get("korjaus", {}) as Dictionary).has("terva") or mokki._terva_valineet.visible:
+							print("TESTI VIKA terva: vaihe ei kuittaantunut tai välineet jäivät pihalle")
+					continue
 				if step == "lauteet":
 					# Lauteet on 3D-peli saunan sisällä (lauteet_game.gd): pelataan pelin omilla toiminnoilla loppuun.
 					print("KORJAUS %s: vihje '%s'" % [step, _hint.text])
@@ -23430,97 +24248,46 @@ func _maybe_screenshot() -> void:
 					print("KORJAUS lauteet: valmis %s, edistyminen %s, viesti '%s', pelaaja %s" % [LauteetGame.is_done(mokki.lauteet),
 						hommat.progress.get("korjaus", {}).keys(), _msg.text.replace("\n", " | "), mokki.to_local(walker_out.global_position).snapped(Vector3.ONE * 0.01)])
 					continue
-				var g: Node = await open_game.call(step)
-				if g == null:
-					print("KORJAUS %s: peli ei auennut" % step)
-					continue
-				var ok := [false]
-				g.finished.connect(func(r: bool) -> void: ok[0] = r)
-				await frames.call(3)
-				var probe: Vector2 = g._area.get_center()
-				await move.call(probe)
-				var hov := get_viewport().gui_get_hovered_control()
-				print("KORJAUS hiiri: lähetetty %s, pelissä %s, hiiren alla %s (%s)" % [probe, g._root.get_local_mouse_position(),
-					hov, hov.get_path() if hov != null else ""])
-				var gui_n := [0]
-				g._root.gui_input.connect(func(ev: InputEvent) -> void:
-					if ev is InputEventMouseButton:
-						gui_n[0] += 1)
-				match step:
-					"kivet":
-						for st in g._stones.duplicate():
-							if st.good and is_instance_valid(g) and not g._done:
-								await click.call(st.p)
-								print("KORJAUS kivi %s: pelin hiiri %s, kerätty %d, humala %.2f" % [st.p, g._mouse, g._got, g.drunk])
-					"kiuas":
-						for sl in g._slots:
-							await click.call((sl.rect as Rect2).get_center())
-							await click.call((sl.rect as Rect2).get_center())
-						await shot.call("kiuas_tyhja")
-						# Ensin pieni kivi käteen (ennen tästä ei päässyt eteenpäin), sitten vaihto isoon.
-						await click.call(g._bag_rect(g._bag.find("pieni")).get_center())
-						print("KORJAUS kiuas: kädessä '%s'" % g._held)
-						for sl in g._slots:
-							if not is_instance_valid(g) or g._done:
-								break
-							var want := "iso" if sl.row == 0 else "pieni"
-							if g._held != want:
-								var bi: int = g._bag.find(want)
-								if bi < 0:  # kivet loppuivat pussista (hidas kone: klikkaus ei osunut): ei kaadeta testiä
-									print("TESTI VIKA kiuas: pussissa ei ole kiveä '%s'" % want)
-									continue
-								await click.call(g._bag_rect(bi).get_center())
-							await click.call((sl.rect as Rect2).get_center())
-					"terva":
-						var w: Rect2 = g._wall()
-						var lh: float = w.size.y / g.TH
-						for row in g.TH:
-							var y: float = w.position.y + (row + 0.5) * lh
-							var x: float = w.position.x + 2.0
-							while x < w.end.x - 2.0 and is_instance_valid(g) and not g._done:
-								Input.parse_input_event(_mb(Vector2(x, y), true)) if x == w.position.x + 2.0 else null
-								await move.call(Vector2(x, y), MOUSE_BUTTON_MASK_LEFT)
-								x += 300.0 * get_process_delta_time()  # rauhallinen veto, ~300 px/s
-							Input.parse_input_event(_mb(Vector2(x, y), false))
-							await frames.call(2)
-							for dr in g._drips.duplicate():
-								await click.call(dr.p + Vector2(0, 6), MOUSE_BUTTON_RIGHT)
-							if row == 2:
-								await shot.call("terva")
-						for dr in g._drips.duplicate() if is_instance_valid(g) else []:
-							await click.call(dr.p + Vector2(0, 6), MOUSE_BUTTON_RIGHT)
-						await get_tree().create_timer(1.3).timeout
-						if is_instance_valid(g) and not g._done:
-							print("KORJAUS terva: kattavuus %.2f valumia %d" % [g._coverage(), g._drips.size()])
-					"luukku":
-						for i in 16:
-							await key.call("left" if i % 2 == 0 else "right")
-						print("KORJAUS luukku: vaihe %s" % g._phase)
-						Input.action_press("forward")
-						for i in 300:
-							await get_tree().process_frame
-							if g._lift > 0.68:
-								break
-						await key.call("interact")
-						Input.action_release("forward")
-						await frames.call(3)
-						print("KORJAUS luukku: vaihe %s, nosto %.2f, pelejä auki %d" % [g._phase, g._lift,
-							get_children().filter(func(c): return c is SaunaKorjaus).size()])
-						var c: Vector2 = g._area.position + Vector2(g._area.size.x / 2.0, 260)
-						var a := -PI / 2.0
-						for i in 400:
-							if not is_instance_valid(g) or g._done:
-								break
-							a += 0.25
-							await move.call(c + Vector2(cos(a), sin(a)) * 90.0)
-						await shot.call("luukku")
-				await get_tree().create_timer(1.3).timeout  # vaihe kuitataan 0,8 s viiveellä
-				print("KORJAUS %s: nappitapahtumia pelissä %d" % [step, gui_n[0]])
-				print("KORJAUS %s: valmis %s, edistyminen %s, viesti '%s'" % [step, ok[0], hommat.progress.get("korjaus", {}).keys()
-					if step != "kivet" else hommat.progress.get("kivet", false), _msg.text.replace("\n", " | ")])
+				# Räppänä (rappana_game.gd) ja ovi (ovi_game.gd): kesken jättö palauttaa alkutilan, sitten peli loppuun.
+				print("KORJAUS %s: vihje '%s'" % [step, _hint.text])
+				var oauto: GDScript = load("res://tools/testit/ovi_auto.gd")
+				for kerta in 2:
+					await key.call("interact")
+					await frames.call(5)
+					var ogs := mokki.get_children().filter(func(c): return c is RappanaGame or c is OviGame)
+					if ogs.is_empty():
+						print("TESTI VIKA %s: 3D-peli ei auennut (vihje '%s')" % [step, _hint.text])
+						break
+					var og: Node3D = ogs[0]
+					og.set_meta("testi", true)
+					await frames.call(20)
+					if kerta == 0:
+						await shot.call(step + "_alku")
+						og._quit()
+						await frames.call(10)
+						if (hommat.progress.get("korjaus", {}) as Dictionary).has(step) or mokki.rappana_auki != (step == "ovi") or mokki.ovi_tehty:
+							print("TESTI VIKA %s: kesken jätetty vaihe kuittaantui (räppänä auki %s, ovi tehty %s)" % [step, mokki.rappana_auki, mokki.ovi_tehty])
+						continue
+					var ovi_ok := false
+					if step == "luukku":
+						ovi_ok = await oauto.rappana(og)
+					else:
+						ovi_ok = await oauto.ovi(og)
+					if not ovi_ok:
+						print("TESTI VIKA %s: peli ei valmistunut" % step)
+					await oauto.odota(og, 1.8)
+					await shot.call(step + "_valmis")
+					if is_instance_valid(og) and not og._done:
+						og._action()
+					await frames.call(10)
+					await shot.call(step + "_jalkeen")
+					print("KORJAUS %s: edistyminen %s, viesti '%s', räppänä auki %s, ovi tehty %s, pelaaja %s" % [step, hommat.progress.get("korjaus", {}).keys(),
+						_msg.text.replace("\n", " | "), mokki.rappana_auki, mokki.ovi_tehty, mokki.to_local(walker_out.global_position).snapped(Vector3.ONE * 0.01)])
+					if not (hommat.progress.get("korjaus", {}) as Dictionary).has(step) and not mokki.sauna_fixed:
+						print("TESTI VIKA %s: vaihe ei kuittaantunut" % step)
 			print("KORJAUS lopuksi: homma tehty %s, sauna korjattu %s" % ["saunakorjaus" in hommat.done, mokki.sauna_fixed])
 		"saunakorjaus":
-			# Savusaunan korjaus: Santun homma, kivikasa, neljä vaihetta (kuvat minipeleistä, vaiheet kuitataan), lopuksi
+			# Savusaunan korjaus: Santun homma, kivikasa, viisi vaihetta (kuvat minipeleistä, vaiheet kuitataan), lopuksi
 			# korjattu sauna (tervatut seinät, suora ovi) ja lämpenemisen vertailu.
 			mokki.ensure_built()
 			mokki.set_sauna_fixed(false)
@@ -23554,12 +24321,32 @@ func _maybe_screenshot() -> void:
 			var broken_heat: float = mokki.sauna_heat
 			mokki.sauna_fire_on = false
 			mokki.sauna_heat = 0.0
-			for step in ["kivet", "kiuas", "lauteet", "terva", "luukku"]:
+			for step in ["kivet", "kiuas", "lauteet", "terva", "luukku", "ovi"]:
 				var at: Vector3 = {"kivet": Mokki.KIVI_LOCAL, "kiuas": Mokki.KORJAUS_IN_LOCAL, "lauteet": Mokki.KORJAUS_IN_LOCAL,
-					"terva": Mokki.KORJAUS_TERVA_LOCAL, "luukku": Mokki.KORJAUS_OVI_LOCAL}[step]
+					"terva": Mokki.KORJAUS_TERVA_LOCAL, "luukku": Mokki.KORJAUS_RAPPANA_LOCAL, "ovi": Mokki.KORJAUS_OVI_LOCAL}[step]
 				await go.call(at)
 				print("SAUNA %s: hint '%s'" % [step, _hint.text])
 				await press.call()
+				if step in ["kivet", "kiuas", "terva", "luukku", "ovi"]:  # 3D-pelit: kuva, tila valmiiksi (pelaaminen: saunakorjaus_pelaa) ja ulos
+					var pelit := mokki.get_children().filter(func(c): return c is KivetGame or c is KiuasGame or c is TervaGame or c is RappanaGame or c is OviGame)
+					if pelit.is_empty():
+						print("TESTI VIKA %s: 3D-peli ei auennut" % step)
+						continue
+					var pg: Node3D = pelit[0]
+					for i in 30:
+						await get_tree().process_frame
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % step))
+					if step == "kivet":
+						pg.isot = KivetGame.TARVE
+						pg.pienet = KivetGame.TARVE
+					elif step == "kiuas":
+						pg.tila.assign(Kiuas.tila_valmis())
+					pg.valmis.emit()
+					pg._quit()
+					for i in 5:
+						await get_tree().process_frame
+					print("SAUNA %s valmis: kädessä '%s', kiuas %s, viesti '%s'" % [step, _carry, mokki.kiuas, _msg.text.replace("\n", " | ")])
+					continue
 				if step == "lauteet":  # 3D-peli saunan sisällä: kuva, lankut valmiiksi (pelaaminen: saunakorjaus_pelaa) ja ulos
 					var lg: Node3D = mokki.get_children().filter(func(c): return c is LauteetGame).front()
 					if lg == null:
@@ -23592,16 +24379,6 @@ func _maybe_screenshot() -> void:
 						await get_tree().process_frame
 					print("SAUNA %s valmis: viesti '%s'" % [step, _msg.text.replace("\n", " | ")])
 					continue
-				var g: Node = get_children().filter(func(c): return c is SaunaKorjaus).front()
-				if g == null:
-					print("SAUNA %s: peli ei auennut" % step)
-					continue
-				for i in 20:
-					await get_tree().process_frame
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % step))
-				g._finish(true)
-				await get_tree().process_frame
-				print("SAUNA %s valmis: viesti '%s'" % [step, _msg.text.replace("\n", " | ")])
 			print("SAUNA lopuksi: homma tehty %s, korjattu %s" % ["saunakorjaus" in hommat.done, mokki.sauna_fixed])
 			mokki.sauna_fire_on = true
 			mokki.sauna_fuel = 30.0
@@ -23618,6 +24395,18 @@ func _maybe_screenshot() -> void:
 			for i in 10:
 				await get_tree().process_frame
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_korjattu.png"))
+			# Tuli kiukaassa illalla (V-839): hehku näkyy vain sisällä ja oviaukosta, ei hirsien eikä terassin raoista.
+			clock_min = 23.5 * 60.0
+			mokki.sauna_fire_on = true
+			mokki.sauna_fuel = 60.0
+			for v: Array in [["hehku_terassi", Vector3(-3.2, 1.7, 3.8), Vector3(0, 0.7, 1.2)], ["hehku_takaa", Vector3(3.8, 1.6, -3.4), Vector3(0, 0.9, 0)],
+					["hehku_sisalla", Vector3(-0.9, 1.6, 1.3), Vector3(0.6, 0.5, -0.8)]]:
+				cam.global_position = mokki._sauna_body.to_global(v[1])
+				cam.look_at(mokki._sauna_body.to_global(v[2]), Vector3.UP)
+				for i in 20:
+					await get_tree().process_frame
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % v[0]))
+			mokki.sauna_fire_on = false
 		"korpikalle":
 			# Korpi-Kalle: osto, kuva pannusta, ratsia karkuun ja kiinni, huikka (lavan rohkeus), myynti lavan pihalla.
 			mokki.ensure_built()
@@ -25182,6 +25971,7 @@ func _maybe_screenshot() -> void:
 					print("SIITARI kohde %s, %s: vihje '%s', tila %s" % [tg, at[0], mopo_trip.hint, state])
 			get_tree().quit()
 		"mokkilavaportti":
+			clock_min = 20.5 * 60.0  # portsari on töissä klo 18–02 (PORTSARI_TYO)
 			# Lavan portti: ilman rahaa käännytys, lipulla leima ja portti auki; pummilla järven kautta pihalle ja
 			# portsari heittää ulos, kun näkee.
 			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
@@ -25438,6 +26228,7 @@ func _maybe_screenshot() -> void:
 			_sf.close()
 			get_tree().quit()
 		"mokkikahlaus":
+			clock_min = 20.5 * 60.0  # portsari on töissä klo 18–02 (PORTSARI_TYO)
 			# Pummilla kävellen: rannasta aidan vesipään ympäri lavan pihalle (kahlausalue, ei teleporttia).
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			_start_mopo()
@@ -25589,6 +26380,8 @@ func _maybe_screenshot() -> void:
 			for i in 3:
 				await get_tree().process_frame
 			print("KISA lähtö: %s" % rc._note)
+			if not rc.oma_nakyy() or rc._info.text.contains("johdat"):
+				print("TESTI VIKA lähdössä oma mopo ei näy tai johtaja kerrotaan ennen lähtöä ('%s')" % rc._info.text)
 			var shot := 0
 			var t0 := Time.get_ticks_msec()
 			while is_instance_valid(rc) and rc._phase == "race" and Time.get_ticks_msec() - t0 < 300000:  # yläraja: hitaalla (ohjelmisto)renderöinnillä kisa kestää minuutteja
@@ -25604,16 +26397,51 @@ func _maybe_screenshot() -> void:
 					shot += 1
 			Input.action_release("forward")
 			await snap.call("_maali.png")
+			if not rc.oma_nakyy():
+				print("TESTI VIKA maalissa oma mopo ei näy")
 			print("KISA tulos: oma %.2f, vastustaja %.2f, '%s'" % [rc._me.time, rc._opp.time, rc._big.text])
 			t0 = Time.get_ticks_msec()
 			while state == "mopokisa" and Time.get_ticks_msec() - t0 < 60000:
 				await get_tree().process_frame
 			print("KISA jälkeen: tila %s, rahaa %.2f, viesti '%s', voitot %d" % [state, money, _msg.text, _race_wins])
+			# V-696: pelaaja nukkuu lähdössä ja jää kauas: oma mopo pysyy ruudulla lähdöstä maaliin, myös kun vastustaja on jo perillä.
+			_start_race(0.0, true)
+			rc = _race
+			var piilossa := 0
+			var ruutuja := 0
+			var suurin := 0.0
+			var otot := {"valot": false, "jaljessa": false, "maalissa": false}
+			t0 = Time.get_ticks_msec()
+			while is_instance_valid(rc) and rc._phase != "done" and Time.get_ticks_msec() - t0 < 120000:
+				await get_tree().process_frame
+				if rc._me.go:
+					Input.action_press("forward")
+					if rc._rpm(rc._me) > 0.86 and rc._me.gear < 1 and rc._me.shift <= 0.0:  # jää kakkoselle
+						rc._shift(rc._me, true)
+				ruutuja += 1
+				if not rc.oma_nakyy():
+					piilossa += 1
+				suurin = maxf(suurin, rc._opp.s - rc._me.s)
+				if not otot.valot and rc._t > 1.0:
+					otot.valot = true
+					await snap.call("_myoha_valot.png")
+				elif not otot.jaljessa and rc._opp.s - rc._me.s > 20.0:
+					otot.jaljessa = true
+					await snap.call("_myoha_jaljessa.png")
+				elif not otot.maalissa and rc._opp.time >= 0.0:
+					otot.maalissa = true
+					await snap.call("_myoha_vastustaja_maalissa.png")
+			Input.action_release("forward")
+			print("KISA myöhässä: %d ruutua, oma mopo piilossa %d, suurin ero %.0f m, '%s'" % [ruutuja, piilossa, suurin, rc._big.text])
+			if piilossa > 0 or suurin < 20.0:
+				print("TESTI VIKA oma mopo katoaa ruudulta tai ero jäi pieneksi")
+			await snap.call("_myoha_loppu.png")
 			var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 			f.store_buffer(saved)
 			f.close()
 			get_tree().quit()
 		"mokkinuoret":
+			clock_min = 20.5 * 60.0  # portsari on töissä klo 18–02 (PORTSARI_TYO)
 			# Lavan nuorisohommat: porukka aidan takana (huikka, kalja -> pummivinkki), pummireitti järven kautta lavalle.
 			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var snap := func(name: String) -> void:
@@ -25768,6 +26596,7 @@ func _maybe_screenshot() -> void:
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved)
 			get_tree().quit()
 		"mokkirakaleima":
+			clock_min = 20.5 * 60.0  # portsari on töissä klo 18–02 (PORTSARI_TYO)
 			# Räkäleima (rakaleima_game.gd): teinin leiman kopiointi lavan pihalla. Kuvat joka vaiheesta, kaksi lopputulosta:
 			# kopio käännettynä oikein päin (kelpaa lipusta) ja peilikuva sellaisenaan (portsarin epäily vähenee vain vähän).
 			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
@@ -27450,7 +28279,7 @@ func _maybe_screenshot() -> void:
 			print("HK takaisin: state %s, etäisyys lähtöpaikasta %.2f m, kello +%.0f min" % [state, player.global_position.distance_to(_retki_from), fposmod(clock_min - hk_t0, 1440.0)])
 			get_tree().quit()
 		"kuvakirkko":
-			# Paltaniemen kuvakirkko (#250 P9): suntio, maalaukset, piilokuvaetsintä (6 kohdetta, osittainen löytö säilyy, palkinto kerran); tallennus; kuvat.
+			# Paltaniemen kuvakirkko (#250 P9): suntio, maalaukset, etsintä kiikarilla (6 kohdetta, osittainen löytö säilyy, palkinto kerran); tallennus; kuvat.
 			_note.visible = false
 			var kk_shot := func(name: String) -> void:
 				for i in 4:
@@ -27500,49 +28329,71 @@ func _maybe_screenshot() -> void:
 			await kk_close.call("penkki_vino", Vector3(-1.0, 1.6, 4.0), Vector3(-3.9, 0.6, 0.2), 50.0)
 			await kk_close.call("maalaukset", Vector3(0.0, 3.0, 2.0), Vector3(0.0, 2.4, -6.0), 60.0)
 			await kk_close.call("ylhaalta", Vector3(0.0, 40.0, 1.0), Vector3(0.0, 0.0, 0.0), 40.0)
-			# Maalaukset: peli auki, tyhjä tila, huti, löydöt.
+			# Maalaukset: peli auki kirkossa, huti, löydöt kiikarilla.
+			_testi_hud = true
+			var kk_ok := func(cond: bool, t: String) -> void:
+				print(("KK OK " if cond else "TESTI VIKA ") + t)
 			retki_int.walker.position = retki_int.spots.maalaukset[0]
 			for i in 3:
 				await get_tree().process_frame
 			print("KK maalausten luona: spot '%s', vihje '%s'" % [retki_int.spot, _hint.text])
-			_kuvakirkko_acted("maalaukset")
-			var kk_g: Node = get_children().filter(func(c: Node) -> bool: return c.get_script() == KuvakirkkoGame)[0]
-			print("KK peli auki: state %s, minipeli auki %s, löydetty %d" % [state, _minigame_open(), kuvakirkko.found.size()])
-			await kk_shot.call("peli_tyhja")
-			kk_g.click(Vector2(5, 5))
-			await kk_shot.call("peli_huti")
-			for id in ["tahti", "kala", "kissa"]:
-				kk_g.click(kk_g._item_pos(id) + Vector2(4, -3))
-			kk_g.click(kk_g._item_pos("tahti"))
+			var kk_avaa := func() -> Node:
+				retki_int.block_interact()
+				_kuvakirkko_acted("maalaukset")
+				return retki_int.get_children().filter(func(c: Node) -> bool: return c.get_script() == KuvakirkkoGame)[0]
+			var kk_etsi := func(peli: Node3D, id: String) -> void:
+				var q: Dictionary = peli.KOHTEET[id]
+				peli.eye = Vector3(0, peli.SILMA, 0.6 if q.kuva == "tuomio" else clampf(peli.Holvi.kohta(q.kuva, q.uv)[0].z, -3.6, 4.6))
+				peli.testi_zoom = 1
+				while peli._zoom < 1.0:
+					await get_tree().process_frame
+				peli.katso(peli.Holvi.kohta(q.kuva, q.uv)[0])
+				await get_tree().process_frame
+				await get_tree().process_frame
+				peli._action()
+			var kk_g: Node3D = kk_avaa.call()
+			for i in 40:
+				await get_tree().process_frame
+			kk_ok.call(state == "minigame" and _minigame_open() and not _hud.visible and not retki_int.walker.visible, "peli auki, pelin oma HUD ja kävelijä piilossa")
+			kk_ok.call(get_viewport().get_camera_3d() == kk_g._cam and retki_int._aito.visible, "kamera on pelin ja kirkko ehjä")
+			await kk_shot.call("peli_alku")
+			for id in ["kala", "kukko", "kaarme"]:
+				await kk_etsi.call(kk_g, id)
+			kk_g._action()
 			print("KK kolme löytynyt: peli %d, legenda %s, tehtävä %s" % [kk_g.found.size(), kuvakirkko.found, _kuvakirkko_tasks()])
+			kk_ok.call(kuvakirkko.found == ["kala", "kukko", "kaarme"], "kolme löytöä kirjattiin")
 			await kk_shot.call("peli_kolme")
-			# Esc kesken: löydöt jäävät.
-			kk_g._end(false)
+			# F kesken: löydöt jäävät.
+			kk_g._quit()
 			await get_tree().process_frame
-			print("KK Esc: state %s, löydetty %d, valmis %s, minipeli auki %s" % [state, kuvakirkko.found.size(), kuvakirkko.valmis, _minigame_open()])
+			await get_tree().process_frame
+			kk_ok.call(state == "in_retki" and not kuvakirkko.valmis and not _minigame_open() and _hud.visible and retki_int.walker.visible and retki_int._leikattu.visible,
+				"kesken lopetettu: state %s, löydetty %d, sali ja HUD palautuivat" % [state, kuvakirkko.found.size()])
+			await kk_shot.call("peli_kesken")
 			# Jatko: aiemmat säilyvät, loput löytyvät, palkinto kerran.
-			retki_int.block_interact()
-			_kuvakirkko_acted("maalaukset")
-			kk_g = get_children().filter(func(c: Node) -> bool: return c.get_script() == KuvakirkkoGame)[0]
-			print("KK jatko: pelissä %d löydettynä" % kk_g.found.size())
+			kk_g = kk_avaa.call()
+			kk_ok.call(kk_g.found.size() == 3, "jatko: pelissä %d löydettynä" % kk_g.found.size())
 			var kk_m0 := maine
-			for id in ["lintu", "avain", "etana"]:
-				kk_g.click(kk_g._item_pos(id))
-			kk_g._glint_id = "kala"
+			for id in ["lohikaarme", "riikinkukko", "kenka"]:
+				await kk_etsi.call(kk_g, id)
 			await kk_shot.call("peli_valmis")
-			await get_tree().create_timer(1.0).timeout
-			await kk_shot.call("peli_valmis_ruutu")
-			kk_g._end(true)
+			while is_instance_valid(kk_g):
+				await get_tree().process_frame
 			await get_tree().process_frame
-			print("KK valmis: found %s, valmis %s, maine %.0f -> %.0f, state %s, tehtävät %s" % [kuvakirkko.found.size(), kuvakirkko.valmis, kk_m0, maine, state, _kuvakirkko_tasks()])
+			kk_ok.call(kuvakirkko.valmis and kuvakirkko.found.size() == 6 and maine - kk_m0 > 1.9 and state == "in_retki" and _kuvakirkko_tasks().is_empty(),
+				"valmis: maine %.0f -> %.0f, state %s" % [kk_m0, maine, state])
 			# Toistokäynti ei anna palkintoa uudelleen.
-			retki_int.block_interact()
-			_kuvakirkko_acted("maalaukset")
-			kk_g = get_children().filter(func(c: Node) -> bool: return c.get_script() == KuvakirkkoGame)[0]
+			kk_g = kk_avaa.call()
 			var kk_m1 := maine
-			kk_g._end(true)
+			await get_tree().create_timer(1.5).timeout
+			kk_g._quit()
 			await get_tree().process_frame
-			print("KK toisto: maine %.0f -> %.0f (ei muutosta)" % [kk_m1, maine])
+			kk_ok.call(is_equal_approx(maine, kk_m1), "toisto: maine ei muutu")
+			var kk_vanha := ConfigFile.new()
+			kk_vanha.set_value("kuvakirkko", "found", ["tahti", "kala", "etana"])
+			var kk_vl: RefCounted = KuvakirkkoLegenda.new()
+			kk_vl.load_from(kk_vanha)
+			kk_ok.call(kk_vl.found.is_empty(), "vanhan pelin keskeneräiset löydöt alkavat alusta")
 			var kk_cfg := ConfigFile.new()
 			kuvakirkko.save_to(kk_cfg)
 			var kk_l: RefCounted = KuvakirkkoLegenda.new()
@@ -27570,20 +28421,32 @@ func _maybe_screenshot() -> void:
 			_karhut_acted("opas")
 			print("KH opas: puhuttu %s, kupla '%s', tehtävät %s" % [karhut.opas, retki_int._bubble.text, _karhut_tasks()])
 			_start_karhut()
-			var kh_g: Node = get_children().filter(func(c: Node) -> bool: return c.get_script() == KarhuGame)[0]
-			print("KH minipeli auki %s, state %s" % [_minigame_open(), state])
-			kh_g._spawn()
-			kh_g._bears[0].x = 640.0
-			kh_g._bears[0].vx = 0.0
-			kh_g._bears[0].stand = 30.0
-			kh_g._bears[0].size = 0.9
-			kh_g._mouse = Vector2(640, 330)
-			await get_tree().create_timer(1.0).timeout
+			_testi_hud = true
+			var kh_g: Node3D = retki_int.get_children().filter(func(c: Node) -> bool: return c.get_script() == KarhuGame)[0]
+			kh_g.testi_zoom = 0
+			print("KH minipeli auki %s, state %s, valon ohitus %s" % [_minigame_open(), state, valo_ohitus.is_valid()])
+			await get_tree().create_timer(1.5).timeout
 			await kh_shot.call("peli")
-			kh_g._shoot()
-			print("KH kuva: paras %d" % kh_g._best)
-			kh_g._end()
-			await get_tree().process_frame
+			for i in 900:  # nuori karhu syötille
+				kh_g.karhut.askel(0.05)
+				if not kh_g.karhut.karhut.is_empty() and kh_g.karhut.karhut[0].tila == "syo":
+					break
+			var kh_k: Dictionary = kh_g.karhut.karhut[0]
+			kh_g.testi_zoom = 1
+			await get_tree().create_timer(1.6).timeout
+			load("res://tools/testit/karhukatko_kuvat.gd").kohdista(kh_g, retki_int, kh_k)
+			await get_tree().create_timer(0.4).timeout
+			await kh_shot.call("etsin")
+			kh_g._action()
+			await get_tree().create_timer(0.8).timeout
+			print("KH kuva: paras %d, kuvia %d, karhu %s" % [kh_g.paras, kh_g.kuvia, kh_k.tila])
+			kh_g._can_quit()
+			await get_tree().create_timer(5.0).timeout
+			await kh_shot.call("kuvat")
+			kh_g._action()
+			await get_tree().create_timer(0.6).timeout
+			await kh_shot.call("paluu")
+			print("KH valo palasi: ohitus %s, usvan korkeus %.1f" % [valo_ohitus.is_valid(), _env.fog_height])
 			print("KH valmis: state %s, hyvä %s, paras %d, tehtävät %s, minipeli auki %s" % [state, karhut.hyva, karhut.paras, _karhut_tasks(), _minigame_open()])
 			get_tree().quit()
 		"valentinvaala":
@@ -27616,16 +28479,74 @@ func _maybe_screenshot() -> void:
 			for i in 15:
 				await get_tree().process_frame
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_talli.png"))
+			var vv_ok := func(ehto: bool, t: String) -> void: print(("VV OK " if ehto else "TESTI VIKA valentinvaala: ") + t)
+			_testi_hud = true
+			var vt0 := Time.get_ticks_msec()
 			_on_vaala_door("veturitalli")
-			var vg: Node = get_children().filter(func(c: Node) -> bool: return c.get_script() == VaalaEsitys)[0]
-			print("VV esitys auki, tila %s, musiikki '%s'" % [state, vg.music_path])
-			vg._t = 9.0
-			await get_tree().create_timer(0.3).timeout
-			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys.png"))
+			var vt1 := Time.get_ticks_msec()
+			var vg: Node3D = _vvaala_peli
+			vg._jumi_ajat.clear()  # hypyt filmissä osuisivat jumiin
+			vv_ok.call(vg != null and state == "minigame" and _minigame_open() and not _hud.visible and not walker_out.visible, "esitys auki, tila %s" % state)
+			var vv_pisin := 0
+			var vv_ed := Time.get_ticks_msec()
+			while vg.phase() == "odotus" and Time.get_ticks_msec() - vt0 < 60000:
+				await get_tree().process_frame
+				vv_pisin = maxi(vv_pisin, Time.get_ticks_msec() - vv_ed)
+				vv_ed = Time.get_ticks_msec()
+			vv_ok.call(vg.phase() == "alku", "sali %d ms, filmi valmis %d ms, pisin ruutu %d ms" % [vt1 - vt0, Time.get_ticks_msec() - vt0, vv_pisin])
+			await get_tree().create_timer(1.2).timeout
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys_00.png"))
+			vg.press()
+			await get_tree().create_timer(1.0).timeout
+			for vk in 4:  # kohtauksen oikea levy soimaan; välitekstit ja kohtaukset kankaalla (V-751)
+				var o: Dictionary = vg.filmi.osat.filter(func(q: Dictionary) -> bool: return q.id == vg.filmi.jarjestys[vk])[0]
+				vg.filmi.aika = float(o.alku) + 0.5
+				if vg.tyo() == "soi":
+					vg.press()
+					while vg.tyo() != "valinta":
+						await get_tree().process_frame
+				while vg.levyt[vg.valittu].laji != vg.filmi.KOHTAUKSET[o.id][0]:
+					vg.sivulle(1)
+				vg.press()
+				while vg.tyo() != "varsi" or vg._tt < 0.3:
+					await get_tree().process_frame
+				Input.action_press("forward")
+				while vg.neula_r() > 0.1185:
+					await get_tree().process_frame
+				Input.action_release("forward")
+				await get_tree().create_timer(0.2).timeout
+				vg.press()
+				await get_tree().create_timer(1.6).timeout
+				vv_ok.call(vg.soi() and vg._soitin.stream != null, "kohtaus %s: soi %s" % [o.id, vg.levyt[vg._soi_i].title])
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys_%s_a.png" % o.id))
+				vg.filmi.aika = float(o.alku) + float(o.kesto) + 12.0
+				vg.vieteri = 0.9
+				await get_tree().create_timer(3.4).timeout
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys_%s_b.png" % o.id))
 			var c0 := clock_min
-			vg._t = VaalaEsitys.LENGTH
+			var vh0 := mielihyva
+			vg.filmi.aika = vg.filmi.kesto - 0.1
+			await get_tree().create_timer(3.0).timeout
+			vv_ok.call(vg.phase() == "loppu" and vg.tulos().osuus > 0.8, "filmi loppui, tulos %s" % vg.tulos())
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys_loppu.png"))
+			vg.press()
 			await get_tree().create_timer(0.3).timeout
-			print("VV valmis: tila %s, kello %.0f -> %.0f, esitys auki %s" % [state, c0, clock_min, is_instance_valid(vg) and not vg.is_queued_for_deletion()])
+			vv_ok.call(state != "minigame" and _vvaala_peli == null and not _minigame_open() and _hud.visible and walker_out.visible, "takaisin ovella, tila %s" % state)
+			vv_ok.call(absf(clock_min - c0 - 40.0) < 3.0 and mielihyva > vh0 and tilat.firsts.has("valentin_vaala"), "kello %.0f -> %.0f, mielihyvä %.0f -> %.0f" % [c0, clock_min, vh0, mielihyva])
+			vv_ok.call(not _veturitalli_sali.visible and _veturitalli_sali.process_mode == Node.PROCESS_MODE_DISABLED, "sali piilossa")
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_takaisin.png"))
+			# Toinen kerta: sali on valmiina, ja kesken lähtö ei kuluta aikaa
+			c0 = clock_min
+			vt0 = Time.get_ticks_msec()
+			_on_vaala_door("veturitalli")
+			vg = _vvaala_peli
+			while vg.phase() == "odotus" and Time.get_ticks_msec() - vt0 < 20000:
+				await get_tree().process_frame
+			vv_ok.call(vg.phase() == "alku", "toinen kerta auki %d ms" % (Time.get_ticks_msec() - vt0))
+			await get_tree().create_timer(0.8).timeout
+			vg._quit()
+			await get_tree().create_timer(0.3).timeout
+			vv_ok.call(state != "minigame" and clock_min - c0 < 3.0, "kesken lähtö: tila %s, kello %.0f" % [state, clock_min])
 			if not vv_save.is_empty():
 				var vf := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 				vf.store_buffer(vv_save)
@@ -28509,73 +29430,111 @@ func _maybe_screenshot() -> void:
 				up.pressed = false
 				Input.parse_input_event(up)
 				await get_tree().process_frame
-			for i in 30:
-				await get_tree().process_frame
+			await _koodimatka_testi(path)
 			var vl: Node3D = mopo_trip.vaala if mopo_trip != null else null
 			for i in 60:
 				await get_tree().physics_frame
 			print("KOODI vaala: päivä %d -> %d, Vaalassa %s, mopo Gasthausilta %.1f m, maasta %.2f m, viesti '%s'" % [d0, day, _in_vaala,
 				mopo_trip.mopo.position.distance_to(vl.door_pos("gasthaus")) if vl != null else -1.0,
 				mopo_trip.mopo.position.y - vl.h(mopo_trip.mopo.position.x, mopo_trip.mopo.position.z) if vl != null else -99.0, _msg.text])
+			if day != d0 + 1 or not _in_vaala or state != "ulkona" or mopo_trip.alue != "vaala" or not _mopo_label.visible \
+					or mopo_trip.mopo.position.distance_to(vl.door_pos("gasthaus")) > 5.0 or not mopo_trip.mopo.controls_enabled:
+				print("TESTI VIKA vaala-koodi ei vienyt Gasthausin aamuun (tila %s, kartta %s)" % [state, mopo_trip.alue])
 			await load("res://tools/testit/ruutu.gd").kuva(self, path)
-		"sotakoodi":
-			# Huijauskoodi: "sota" ulkona käynnistää kertausharjoituksen heti, myös yöllä (kello- ja päiväraja ohitetaan).
-			var tw := 0
-			while (cutscene.busy or state != "ulkona") and tw < 600:  # alun välianimaatio loppuu ennen koodia
-				await get_tree().process_frame
-				tw += 1
-			clock_min = 2.0 * 60.0
-			_ammunta_day = day
-			for c in CHEAT_SOTA:
-				var ev := InputEventKey.new()
-				ev.pressed = true
-				ev.keycode = OS.find_keycode_from_string(c.to_upper())
-				ev.unicode = c.unicode_at(0)
-				Input.parse_input_event(ev)
-				await get_tree().process_frame
-				var up := ev.duplicate()
-				up.pressed = false
-				Input.parse_input_event(up)
-				await get_tree().process_frame
-			for i in 30:
-				await get_tree().process_frame
-			print("KOODI sota: tila %s, peli käynnissä %s" % [state, _ammunta_game != null])
-			if state != "minigame" or _ammunta_game == null:
-				print("TESTI VIKA sota-koodi ei käynnistänyt kertausharjoitusta (tila %s)" % state)
-			await load("res://tools/testit/ruutu.gd").kuva(self, path)
-			get_tree().quit()
-		"urlkoodi":
-			# Osoitteesta tuleva koodi (`_url_cheat`, selaimessa ?koodi=sota) käynnistää kertausharjoituksen ilman näppäimiä.
+		"kajaanikoodi", "urlkoodi":
+			# Huijauskoodi "kajaani" (kajaanikoodi: näppäimillä kotipihalla, --vaalasta: Vaalan matkalta; urlkoodi: osoitteesta):
+			# aamu Valjuksen ovella, näytös III, Helena Kajaanissa ja paluujuna Vaalaan. Näppäilty `sota` ei tee mitään.
 			var tu := 0
 			while (cutscene.busy or state != "ulkona") and tu < 600:
 				await get_tree().process_frame
 				tu += 1
-			_ammunta_day = day
-			_url_cheat = CHEAT_SOTA
+			_kajaani_testi = false
+			quests.tarina.naytos = 1
+			for f in ["kajaani", "siitari", "lava", "mopokisa_voitto"]:
+				tilat.firsts.erase(f)
+			if "--vaalasta" in OS.get_cmdline_user_args():
+				_test_mopo()
+				for i in 30:
+					await get_tree().process_frame
+			var nappaile := func(koodi: String) -> void:
+				for c in koodi:
+					var ev := InputEventKey.new()
+					ev.pressed = true
+					ev.keycode = OS.find_keycode_from_string(c.to_upper())
+					ev.physical_keycode = ev.keycode  # toiminnot (I = reppu) lukevat fyysisen näppäimen
+					ev.unicode = c.unicode_at(0)
+					Input.parse_input_event(ev)
+					await get_tree().process_frame
+					var up := ev.duplicate()
+					up.pressed = false
+					Input.parse_input_event(up)
+					await get_tree().process_frame
+			var dk := day
+			var rahat := money
+			if scene == "urlkoodi":
+				_url_cheat = CHEAT_KAJAANI
+			else:
+				await nappaile.call("sota")
+				for i in 30:
+					await get_tree().process_frame
+				if state != "ulkona" or _ammunta_game != null:
+					print("TESTI VIKA poistettu sota-koodi teki jotain (tila %s)" % state)
+				if _journal.visible:
+					_journal.toggle()  # sota-sanan O avasi päiväkirjan
+				await get_tree().process_frame
+				await nappaile.call(CHEAT_KAJAANI)
+			await _koodimatka_testi(path)
+			for i in 60:
+				await get_tree().physics_frame
+			var tt2 = quests.tarina
+			var he = rikos_osa("helena")
+			var ovi: Vector3 = kajaani.spots.valjus[0] if kajaani != null else Vector3.INF
+			var kd: float = kajaani.walker.position.distance_to(ovi) if kajaani != null else -1.0
+			var md: float = kajaani.mopo.position.distance_to(kajaani.mopo_park) if kajaani != null else -1.0
+			print("KOODI kajaani: päivä %d -> %d, tila %s, Valjuksesta %.1f m, mopo asemalta %.1f m, raha %.1f -> %.1f, näytös %s, Helena Kajaanissa %s (%.0f), viesti '%s'" % [
+				dk, day, state, kd, md, rahat, money, tt2.naytos_nimi(), he.kajaanissa(), tt2.arvo("helena"), _msg.text])
+			if state != "in_kajaani" or day != dk + 1 or kd < 0.0 or kd > 3.0 or md > 3.0 or money < rahat or _url_cheat != "":
+				print("TESTI VIKA kajaani-koodi ei vienyt Valjuksen aamuun")
+			if tt2.naytos != 3 or not _kajaani_auki() or not he.kajaanissa() or tt2.arvo("helena") < he.LUPAUS_RAJA or he.paikalla():
+				print("TESTI VIKA kajaani-koodi ei nostanut tarinaa näytökseen III")
+			if _inventory.visible or _journal.visible or _loading_layer != null or not kajaani.walker.controls_enabled or not kajaani.mopo.visible:
+				print("TESTI VIKA kajaani-koodin jälkeen reppu tai latausruutu auki, ohjaus pois tai mopo piilossa")
+			if DisplayServer.get_name() != "headless":
+				await load("res://tools/testit/ruutu.gd").kuva(self, path)
+			_juna_vaalaan()
+			var tv2 := 0
+			while (cutscene.busy or state != "ulkona") and tv2 < 60 * 90:
+				await get_tree().process_frame
+				tv2 += 1
 			for i in 30:
 				await get_tree().process_frame
-			print("KOODI url: tila %s, peli käynnissä %s, koodi jäljellä '%s'" % [state, _ammunta_game != null, _url_cheat])
-			if state != "minigame" or _ammunta_game == null or _url_cheat != "":
-				print("TESTI VIKA url-koodi ei käynnistänyt kertausharjoitusta (tila %s)" % state)
+			print("KOODI juna Vaalaan: tila %s, Vaalassa %s, ohjaus %s, kartta %s" % [state, _in_vaala, walker_out.controls_enabled, mopo_trip.alue])
+			if state != "ulkona" or not _in_vaala or not walker_out.controls_enabled or not mopo_trip.mopo.visible or mopo_trip.alue != "vaala":
+				print("TESTI VIKA paluujuna Vaalaan kajaani-koodin jälkeen")
 			get_tree().quit()
 		"telttayo":
-			# `sota`-koodi vie ampumaradalle; minipelistä poistuttaessa hahmo pysyy siinä; yö (sammuminen ja E) vietetään
-			# teltassa ja aamu alkaa teltan edestä; bussipysäkiltä paluu lähtöpaikkaan.
+			# Varuskunta kuten jatketussa tallennuksessa (Kajaania ei rakennettu), ammunta ampumapaikalla; minipelistä poistuttaessa hahmo pysyy siinä; yö (sammuminen ja E) vietetään
+			# teltassa ja aamu alkaa teltan edestä; bussipysäkiltä taksi Kajaanin asemalle.
 			var th := 0
 			while (cutscene.busy or state != "ulkona") and th < 600:
 				await get_tree().process_frame
 				th += 1
 			var home := walker_out.global_position
 			_ammunta_day = day
-			_url_cheat = CHEAT_SOTA
-			for i in 30:
-				await get_tree().process_frame
+			_act_begin("cutscene")
+			_retki_from = home
+			_varuskunta_kajaanista = false
+			_open_varuskunta()
 			var rw: CharacterBody3D = retki_int.walker
 			var sp: Vector3 = retki_int.spots.ammunta[0]
+			rw.position = sp + Vector3(0, 0.4, 0)
+			_start_ammunta(true)
+			for i in 30:
+				await get_tree().process_frame
 			var d_before := Vector2(rw.position.x - sp.x, rw.position.z - sp.z).length()
-			print("HY koodi: tila %s, etäisyys ampumapaikan kohteesta %.2f m" % [state, d_before])
+			print("HY ammunta: tila %s, etäisyys ampumapaikan kohteesta %.2f m" % [state, d_before])
 			if state != "minigame" or _ammunta_game == null or d_before > 1.5:
-				print("TESTI VIKA sota-koodi ei vienyt ampumaradalle (tila %s, %.1f m)" % [state, d_before])
+				print("TESTI VIKA ammunta ei alkanut ampumaradalla (tila %s, %.1f m)" % [state, d_before])
 			var p0 := rw.position
 			_ammunta_game.queue_free()
 			_on_ammunta_finished({"quit": true})
@@ -28630,7 +29589,7 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			if DisplayServer.get_name() != "headless":
 				await load("res://tools/testit/ruutu.gd").kuva(self, path)
-			# Pysäkin taksi vie Kajaanin asemalle (myös koodilla tultaessa), ja sieltä juna Vaalaan toimii.
+			# Pysäkin taksi vie Kajaanin asemalle (myös jatketussa tallennuksessa), ja sieltä juna Vaalaan toimii.
 			rw3.position = retki_int.spots.bussi[0] + Vector3(0, 0.4, 0)
 			_on_retki_exited()
 			var tb := 0
@@ -29525,10 +30484,14 @@ func _maybe_screenshot() -> void:
 			# Tikanheitto: pisteytyksen tarkistus, 9 heittoa (tähtäys triplakahteenkymppiin) ja kuva taulusta.
 			for pt in [Vector2.ZERO, Vector2(0, 0.012), Vector2(0, 0.103), Vector2(0, 0.166), Vector2(0.103, 0), Vector2(0, 0.2)]:
 				print("TIKKA piste %s -> %s" % [pt, DartsGame.score(pt)])
-			walker_out.global_position = mokki.to_global(Vector3(Mokki.DART_LOCAL.x, Mokki.h(Mokki.DART_LOCAL.x, Mokki.DART_LOCAL.z) + 0.4, Mokki.DART_LOCAL.z))
-			for i in 10:
-				await get_tree().physics_frame
-			print("TIKKA vihje: ", _hint.text)
+			# Kisa alkaa taulun luota (ei heittoviivalta): molempien taulujen edessä oma vihje, heittoviivalla ei kumpikaan.
+			for tk in [[Mokki.MTIKKA_TREE, "mökkitikkaa"], [Mokki.DART_LOCAL, ""], [Mokki.DART_TREE, "Heitä tikkaa"]]:
+				walker_out.global_position = mokki.gpos((tk[0] as Vector3) + Vector3(0.2, 0.4, 0.0 if tk[1] == "" else -1.1))
+				for i in 20:
+					await get_tree().physics_frame
+				print("TIKKA vihje: ", _hint.text)
+				if ("tikkaa" in _hint.text) if tk[1] == "" else (tk[1] not in _hint.text):
+					print("TESTI VIKA tikkataulun vihje '%s', odotettiin '%s'" % [_hint.text, tk[1]])
 			_start_darts()
 			var dg: Node3D = mokki.get_children().filter(func(c): return c is DartsGame)[0]
 			for i in 30:
@@ -29552,7 +30515,7 @@ func _maybe_screenshot() -> void:
 				print("MTIKKA piste %s -> %s" % [pt, DartsGame.score_mokki(pt)])
 			if DartsGame.score_mokki(Vector2.ZERO)[0] != 10 or DartsGame.score_mokki(Vector2(0, 0.205))[0] != 1 or DartsGame.score_mokki(Vector2(0, 0.22))[0] != 0:
 				print("TESTI VIKA mökkitikan pisteytys")
-			walker_out.global_position = mokki.to_global(Vector3(Mokki.MTIKKA_LOCAL.x, Mokki.h(Mokki.MTIKKA_LOCAL.x, Mokki.MTIKKA_LOCAL.z) + 0.4, Mokki.MTIKKA_LOCAL.z))
+			walker_out.global_position = mokki.gpos(Mokki.MTIKKA_TREE + Vector3(0.0, 0.4, -1.2))
 			for i in 10:
 				await get_tree().physics_frame
 			print("MTIKKA vihje: ", _hint.text)
@@ -30339,17 +31302,19 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			print("PA hint=", mokki_int.hint)
 			_on_mokki_acted("pa")
-			var pg: Node = get_children().filter(func(c): return c is PaGame)[0]
-			print("PA virhe tyyppi: ", pg.connect_ports("puh_out", "mix_ch1"), " -> ", pg._sub.text)
+			var pg: Node = mokki_int.get_children().filter(func(c): return c is PaGame)[0]
+			print("PA virhe tyyppi: ", pg.connect_ports("puh_out", "mix_ch1"), " -> ", pg._viesti)
 			for pr in [["puh_out", "mix_ch2"], ["mic_out", "mix_ch1"], ["mix_main_l", "amp_in_a"], ["mix_main_r", "amp_in_b"],
 					["amp_out_a", "spk_l_in"], ["amp_out_b", "spk_r_in"], ["jj_1", "mix_pow"], ["amp_pow", "jj_2"]]:
 				if not pg.connect_ports(pr[0], pr[1]):
-					print("PA kytkentä epäonnistui ", pr, " ", pg._sub.text)
+					print("PA kytkentä epäonnistui ", pr, " ", pg._viesti)
 			print("PA path_ok=", pg.path_ok(), " task=", pg._task.text)
+			if not pg.path_ok():
+				print("TESTI VIKA PA: oikeat johdot eivät kelpaa")
 			pg.amp_sw = true
 			for i in 3:
 				await get_tree().process_frame
-			print("PA pääte ensin: strikes=", pg.strikes, " sub=", pg._sub.text)
+			print("PA pääte ensin: strikes=", pg.strikes, " huuto=", pg._huutelu.nakyy())
 			pg.amp_sw = false
 			await get_tree().process_frame
 			pg.mix_sw = true
@@ -30357,11 +31322,13 @@ func _maybe_screenshot() -> void:
 			pg.amp_sw = true
 			await get_tree().process_frame
 			print("PA oikea järjestys: strikes=", pg.strikes, " task=", pg._task.text)
+			if pg.strikes != 1:
+				print("TESTI VIKA PA: paukahduksia %d, piti olla 1" % pg.strikes)
 			pg.faders.ch1 = 0.8
 			pg.faders.master = 0.8
 			for i in 60:
 				await get_tree().process_frame
-			print("PA kierto fb=%.2f sub=%s" % [pg._fb, pg._sub.text])
+			print("PA kierto fb=%.2f mokat=%d" % [pg._fb, pg.strikes])
 			pg.faders.ch1 = 0.0
 			pg.faders.ch2 = 0.8
 			for i in 10:
@@ -30369,10 +31336,12 @@ func _maybe_screenshot() -> void:
 			print("PA taso=%.2f soi=%s task=%s" % [pg.out_level, mokki_int._pa_players[0].playing, pg._task.text])
 			await snap.call("_pa_board.png")
 			var t0 := Time.get_ticks_msec()
-			while is_instance_valid(pg) and Time.get_ticks_msec() - t0 < 8000:
+			while is_instance_valid(pg) and Time.get_ticks_msec() - t0 < 12000:
 				await get_tree().process_frame
 			print("PA valmis: pa_on=%s strikes? msg=%s soi=%s db=%.1f" % [mokki_int.pa_on, _msg.text,
 				mokki_int._pa_players[0].playing, mokki_int._pa_players[0].volume_db])
+			if not mokki_int.pa_on or not mokki_int._pa_players[0].playing:
+				print("TESTI VIKA PA: peli voitettu, mutta PA ei soi tuvassa")
 			mokki_int.walker.position = Vector3(-2.0, 0, 0.5)
 			for i in 20:
 				await get_tree().process_frame
@@ -31328,6 +32297,11 @@ func _maybe_screenshot() -> void:
 				get_tree().quit()
 				return
 			await frames.call(60)
+			if state != "in_retki" or retki_int == null:  # kerran satunnaisesti (V-283 b): rivi kertoo tilan, ei skriptivirhettä
+				print("TESTI VIKA varuskunta sulkeutui heti saapumisen jälkeen (tila %s, kello %s, humala %.2f, syöte %s)" % [state,
+					_hhmm(clock_min), tilat.value("humala"), Input.is_action_pressed("interact")])
+				get_tree().quit()
+				return
 			var vk: Node3D = retki_int
 			var vw: CharacterBody3D = vk.walker
 			print("VK kävelijä %s maa %.2f" % [vw.position, vk.h(vw.position.x, vw.position.z)])
@@ -32363,8 +33337,8 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 		"atk":
 			# ATK-alkeet pääkirjastossa (#50): Vaalan virkailijan esite, ovi salista luokkaan, luokka ja oppilaat
-			# (Asento.solids), ilman esitettä ja kurssiajan ulkopuolella ei pääse, minipelin viisi tehtävää (testi-
-			# funktiot click_at, drag, type_text), väärä DOS-komento = virhe, todistus ja maine kerran; kuvat.
+			# (Asento.solids), ilman esitettä ja kurssiajan ulkopuolella ei pääse, keskeytys, minipelin seitsemän tehtävää
+			# (tools/testit/atk_ajo.gd) virheineen, todistus ja maine kerran; kuvat.
 			var saved_atk := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			var Asento = load("res://tools/testit/asento.gd")
 			var viat := 0
@@ -32387,10 +33361,10 @@ func _maybe_screenshot() -> void:
 			_kajaani_paivat_save(kcfg)
 			_kajaani_paivat_load(ConfigFile.new())
 			if [_bandi_treeni_day, _kino_lippu_day, _sisu_lippu_day, _sisu_koppi_day, _sisu_koppi_tehty, _atk_day, _sisu_film] != [-1, -1, -1, -1, -1, -1, "laatu"]:
-				print("ATK VIKA päivärajojen oletukset väärin tyhjästä tallennuksesta")
+				print("TESTI VIKA ATK: päivärajojen oletukset väärin tyhjästä tallennuksesta")
 			_kajaani_paivat_load(kcfg)
 			if [_bandi_treeni_day, _kino_lippu_day, _sisu_lippu_day, _sisu_koppi_day, _sisu_koppi_tehty, _atk_day, _sisu_film] != [3, 4, 5, 6, 7, 8, "toiminta"]:
-				print("ATK VIKA päivärajat eivät säilyneet tallennuksessa")
+				print("TESTI VIKA ATK: päivärajat eivät säilyneet tallennuksessa")
 			else:
 				print("ATK päivärajojen tallennus OK")
 			_bandi_treeni_day = kp0[0]; _kino_lippu_day = kp0[1]; _sisu_lippu_day = kp0[2]; _sisu_koppi_day = kp0[3]
@@ -32406,7 +33380,7 @@ func _maybe_screenshot() -> void:
 			print("ATK esite työkkäristä: %s" % _atk_esite())
 			if not _atk_esite():
 				viat += 1
-				print("ATK VIKA esitettä ei saatu")
+				print("TESTI VIKA ATK: esitettä ei saatu")
 			tilat.firsts.erase("atk_esite")
 			day = 1  # maanantai
 			clock_min = 11.0 * 60.0
@@ -32428,12 +33402,12 @@ func _maybe_screenshot() -> void:
 			print("ATK vihje salissa '%s'" % ki.hint)
 			if not ki.hint.contains("ATK-luokka"):
 				viat += 1
-				print("ATK VIKA luokan oven vihje puuttuu")
+				print("TESTI VIKA ATK: luokan oven vihje puuttuu")
 			ki.goto_classroom(true)
 			await wait.call(10)
 			if not ki.in_classroom():
 				viat += 1
-				print("ATK VIKA luokkaan ei päästy")
+				print("TESTI VIKA ATK: luokkaan ei päästy")
 			var cl: Vector3 = KirjastoInterior.CLS
 			oc.look_at_from_position(ki.to_global(cl + Vector3(0, 6.5, 6.0)), ki.to_global(cl + Vector3(0, 0, -0.5)))
 			await wait.call(4)
@@ -32451,7 +33425,7 @@ func _maybe_screenshot() -> void:
 				lapi += Asento.solids(ch, ki, 2.0)
 			if lapi > 0:
 				viat += 1
-				print("ATK VIKA läpimenoja %d" % lapi)
+				print("TESTI VIKA ATK: läpimenoja %d" % lapi)
 			_on_kirjasto_acted("kouluttaja")
 			await wait.call(4)
 			print("ATK Raija: vaihtoehdot %s" % [_talk_options()])
@@ -32460,69 +33434,65 @@ func _maybe_screenshot() -> void:
 			print("ATK ilman esitettä: '%s'" % _msg.text)
 			if _atk_game != null or not _msg.text.contains("työvoimatoimiston"):
 				viat += 1
-				print("ATK VIKA kurssille pääsi ilman esitettä")
+				print("TESTI VIKA ATK: kurssille pääsi ilman esitettä")
 			tilat.first("atk_esite", 0.0)
 			clock_min = 16.0 * 60.0
 			_atk_kone()
 			if _atk_game != null:
 				viat += 1
-				print("ATK VIKA kurssi klo 16")
+				print("TESTI VIKA ATK: kurssi klo 16")
 			clock_min = 11.0 * 60.0
 			var maine0 := maine
 			_atk_kone()
 			await wait.call(10)
-			var g: CanvasLayer = _atk_game
+			var g: Node3D = _atk_game
 			if g == null:
-				print("ATK VIKA minipeli ei alkanut")
+				print("TESTI VIKA ATK: minipeli ei alkanut")
 				get_tree().quit()
 				return
-			await shot.call("_05_alku.png")
-			g.skip_intro()
-			g.click_at(g.icon_center("pasianssi"))
-			g.double_at(g.icon_center("pasianssi"))
-			g.double_at(g.icon_center("kirjoitin"))
-			await wait.call(3)
-			await shot.call("_06_tiimalasi.png")
-			g.finish_busy()
-			await wait.call(3)
-			await shot.call("_07_raahaa.png")
-			var off: Vector2 = g.writer_title() - g._writer.position
-			g.drag(g.writer_title(), g.target_pos() + off + Vector2(5, 4))
-			print("ATK tehtävä raahauksen jälkeen %d" % g.task())
-			# Kirjoitustehtävä (V-135): kirjaimet eivät avaa reppua, karttaa tai opasta, eikä F keskeytä kurssia.
-			await wait.call(2)
-			for act in ["inventory", "map", "journal", "mount", "eat"]:
-				Input.action_press(act)
-				await wait.call(2)
-				Input.action_release(act)
-				await wait.call(2)
-			print("ATK kirjoitus: typing %s, reppu %s, kartta %s, päiväkirja %s, peli auki %s" % [CamCtl.typing, _inventory.visible,
-				_paper.visible, _journal.visible, _atk_game != null])
-			if not CamCtl.typing or _inventory.visible or _paper.visible or _journal.visible or _item_menu.is_open() or _atk_game == null:
-				viat += 1
-				print("ATK VIKA pikanäppäin laukesi kirjoitustehtävässä")
-			for ch in "Matti":
-				g.type_text(ch)
-			g.enter()
-			g.click_at(g.menu_pos())
-			await wait.call(3)
-			await shot.call("_08_valikko.png")
-			g.click_at(g.item_pos(2))
-			g.double_at(g.icon_center("dos"))
-			for ch in "dor":
-				g.type_text(ch)
-			g.enter()
-			for ch in "dir":
-				g.type_text(ch)
-			g.enter()
-			await wait.call(3)
-			await shot.call("_09_dos.png")
-			print("ATK tehtävä %d, virheet %d, vaihe %s" % [g.task(), g._mistakes, g._phase])
-			if g.task() != 5 or g._mistakes != 1:
-				viat += 1
-				print("ATK VIKA tehtävät tai virheet väärin")
+			# Keskeytys kesken käynnistyksen: kurssin saa aloittaa samana päivänä uudelleen.
+			_testi_hud = true  # --nohud piilottaisi HUDin joka ruudulla: palautus tarkistetaan näkyvästä
+			var raijan_paikka: Vector3 = ki.raija.global_position
 			await wait.call(60)
-			await shot.call("_10_todistus.png")
+			Input.action_press("mount")
+			await wait.call(2)
+			Input.action_release("mount")
+			await wait.call(4)
+			print("ATK keskeytys: peli kiinni %s, pelaaja näkyy %s, mittarit %s, Raija siirtyi %.2f m" % [_atk_game == null, ki.walker.visible,
+				_hud.visible, ki.raija.global_position.distance_to(raijan_paikka)])
+			if _atk_game != null or not ki.walker.visible or not _hud.visible or ki.raija.global_position.distance_to(raijan_paikka) < 0.3:
+				viat += 1
+				print("TESTI VIKA ATK: keskeytys ei palauttanut luokkaa")
+			_testi_hud = false
+			_atk_kone()
+			g = _atk_game
+			if g == null:
+				print("TESTI VIKA ATK: keskeytyksen jälkeen ei pääse koneelle")
+				get_tree().quit()
+				return
+			var Ajo = load("res://tools/testit/atk_ajo.gd")
+			var ajo = Ajo.new(g)
+			ajo.nimi = "Matti"
+			ajo.kuva = func(nimi: String) -> void: await shot.call("_peli_%s.png" % nimi)
+			# Kirjoitustehtävä (V-135): kirjaimet eivät avaa reppua, karttaa tai opasta, eikä F keskeytä kurssia.
+			ajo.kirjoittaessa = func() -> void:
+				for act in ["inventory", "map", "journal", "mount", "eat"]:
+					Input.action_press(act)
+					await wait.call(2)
+					Input.action_release(act)
+					await wait.call(2)
+				print("ATK kirjoitus: typing %s, reppu %s, kartta %s, päiväkirja %s, peli auki %s" % [CamCtl.typing, _inventory.visible,
+					_paper.visible, _journal.visible, _atk_game != null])
+				if not CamCtl.typing or _inventory.visible or _paper.visible or _journal.visible or _item_menu.is_open() or _atk_game == null:
+					print("TESTI VIKA ATK: pikanäppäin laukesi kirjoitustehtävässä")
+			await ajo.pelaa(true, false)
+			for v: String in ajo.viat:
+				viat += 1
+				print("TESTI VIKA ATK: %s" % v)
+			print("ATK vaihe %s, tehtävä %d, tulos %s, pisteet %.2f" % [g.phase(), g.task(), g.tulos(), g.score])
+			if g.phase() != "todistus" or g.tulos().mistakes < 4 or g.score < 0.5:
+				viat += 1
+				print("TESTI VIKA ATK: tehtävät tai virheet väärin")
 			# Tulosruudussa F ohittaa odotuksen eikä hylkää suoritusta (V-138).
 			await wait.call(1)  # kuvan jälkeen ollaan ruudun lopussa: painallus vasta seuraavan ruudun alussa
 			Input.action_press("mount")
@@ -32531,7 +33501,7 @@ func _maybe_screenshot() -> void:
 			await wait.call(2)
 			if _atk_game != null:
 				viat += 1
-				print("ATK VIKA F ei ohittanut tulosruutua")
+				print("TESTI VIKA ATK: F ei ohittanut tulosruutua")
 			var tw2 := 0
 			while _atk_game != null and tw2 < 600:
 				await get_tree().process_frame
@@ -32542,10 +33512,10 @@ func _maybe_screenshot() -> void:
 				inventory_items().map(func(it: Dictionary) -> String: return it.icon)])
 			if not "atk_todistus" in tilat.firsts or maine != maine0 + 1.0:
 				viat += 1
-				print("ATK VIKA todistus tai maine puuttuu")
-			if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+				print("TESTI VIKA ATK: todistus tai maine puuttuu")
+			if CamCtl.typing or not ki.walker.visible or get_viewport().get_camera_3d() != ki.walker._cam:
 				viat += 1
-				print("ATK VIKA hiiren osoitin jäi piiloon")
+				print("TESTI VIKA ATK: kirjoitustila, piilotettu pelaaja tai väärä kamera jäi päälle")
 			print("ATK valmis, vikoja %d" % viat)
 			if not saved_atk.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_atk)
@@ -33280,35 +34250,19 @@ func _maybe_screenshot() -> void:
 			await shot.call("_projektorilla.png")
 			_on_kino_acted("projektori")
 			await wait.call(10)
-			var g: CanvasLayer = _kino_game
+			var g: Node3D = _kino_game
 			if g == null:
 				print("TESTI VIKA liimausta ei aloitettu")
 				get_tree().quit()
 				return
-			await shot.call("_liimaus_alku.png")
-			g._off = 40.0
-			g._align_press()
-			await wait.call(4)
-			await shot.call("_liimaus_ohi.png")
-			g._off = 2.0
-			g._align_press()
-			await wait.call(20)
-			await shot.call("_liimaus_vasen_ok.png")
-			g._off = -3.0
-			g._align_press()
-			await wait.call(10)
-			g._tape = 70.0
-			await wait.call(2)
-			await shot.call("_liimaus_teippi.png")
-			g._tape = 128.0
-			g._tape_on = true
-			g._tape_release()
-			await wait.call(10)
-			g._press_dir = 1.0
-			await get_tree().create_timer(0.2).timeout
-			await shot.call("_liimaus_puristus.png")
-			await get_tree().create_timer(0.8).timeout
-			await shot.call("_liimaus_valmis.png")
+			var Ajo = load("res://tools/testit/liimaus_ajo.gd")
+			var ajo = Ajo.new(g)
+			ajo.kuva = func(nimi: String) -> void: await shot.call("_liimaus_%s.png" % nimi)
+			await ajo.pelaa(false)
+			for v: String in ajo.viat:
+				print("TESTI VIKA liimaus: %s" % v)
+			print("KINO liimaus: tulos %s" % g.tulos())
+			g.press()
 			await get_tree().create_timer(1.2).timeout
 			print("KINO liimaus: vaihe '%s', liimaus kirjattu %s, maine %.1f" % [kino_int.show_phase, "kino_liimaus" in tilat.firsts, maine])
 			if kino_int.show_phase != "jatkuu" or not "kino_liimaus" in tilat.firsts:
@@ -33336,11 +34290,12 @@ func _maybe_screenshot() -> void:
 			_on_kino_acted("projektori")
 			await wait.call(5)
 			g = _kino_game
-			if g != null:
-				for k in 6:
-					g._off = 50.0
-					if is_instance_valid(g):
-						g._align_press()
+			if g == null:
+				print("TESTI VIKA toista liimausta ei aloitettu")
+			else:
+				ajo = Ajo.new(g)
+				await ajo.pilaa()
+				await ajo.kunnes(func() -> bool: return ajo.loppu)
 			await wait.call(10)
 			print("KINO epäonnistui: vaihe '%s', rahat %.2f -> %.2f, viesti '%s'" % [kino_int.show_phase, m1, money, _msg.text])
 			if kino_int.show_phase != "" or absf(money - m1 - KINO_PRICE) > 0.01:

@@ -13,16 +13,22 @@ extends Node3D
 ## "late"}.
 ##
 ## Akselit: kenttä x = pituus (portti +X), z = leveys (katsomo -Z). Kone: paikallinen -Z = eteenpäin, kulma _yaw
-## (eteenpäin-vektori _fwd()). Esikuva: Kajaanin jäähalli (1989, Kuntokatu 13, 2 372 paikkaa, Hokki 1968);
-## sisäkuvaa ei löytynyt, joten halli on 80-luvun suomalaisen jäähallin yleiskuva (V-rivi docs/avoimet-viat.md).
+## (eteenpäin-vektori _fwd()). Esikuva: Kajaanin jäähalli (1989, Kuntokatu 13, 2 372 paikkaa, Hokki 1968), Ylen sisäkuvat
+## artikkeleista 3-9640995, 3-10717959 ja 74-20151990. Halli, laidat ja jään pinta: jaahalli_osat.gd; katsomo, aitiot ja
+## yläparvi: jaahalli_katsomo.gd; koneen kori: jaahalli_kone.gd. Tässä tiedostossa ovat pelin mitat, valot, kyltit ja hahmot.
 
 signal finished(cover: float, quit: bool, info: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Riemu := preload("res://scripts/riemu.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Osat := preload("res://scripts/jaahalli_osat.gd")
+const Katsomo := preload("res://scripts/jaahalli_katsomo.gd")
+const Kone := preload("res://scripts/jaahalli_kone.gd")
 
 const HX := 30.0  # kentän puolipituus (m)
 const HZ := 15.0  # kentän puolileveys
@@ -40,6 +46,7 @@ const GATE_Z := 2.2  # portin puoliaukko
 const BOARD_H := 1.07
 const CAM_SEURANTA := 2.5  # 1/s: kuinka nopeasti kamera kääntyy koneen perään
 const STAND_Z := -17.2  # katsomon etureuna
+const LAMPPU_Y := 9.86  # kentän kattovalaisimien alapinta (rivit z -9, 0 ja 9)
 const STEP := 0.05  # fysiikan aliaskel (hitaalla koneella ruutu voi kestää sekunnin)
 const FRESH := Color(0.66, 0.76, 0.86)  # märkä uusi jää: tumma, sinertävä, kiiltävä
 const SCRAPED := Color(0.93, 0.94, 0.95)  # luistinten raapima jää: himmeä valkoinen
@@ -60,6 +67,10 @@ var _scr := PackedByteArray()  # raavitun jään väri ruuduittain (merkinnät j
 var _fre := PackedByteArray()  # uuden jään väri ruuduittain
 var _img: Image
 var _tex: ImageTexture
+var _peite: ImageTexture  # _cov kuvana (R8) jään varjostimelle
+var _env: Environment  # hallin oma valaistus kameralle (jaahalli_osat.gd ilma)
+var _auringot: Array[Node3D] = []  # pelin aurinko sammuksissa hallissa: muuten se paistaa katon läpi läikkinä jäälle
+var _halli: Node3D  # rakennuksen ja kalustuksen osat (ei hahmoja eikä pelin kylttejä)
 var _dirty := false
 var _tex_t := 0.0
 
@@ -112,11 +123,20 @@ var _ended := false
 func _ready() -> void:
 	add_to_group("esc_lopettaa")
 	seed(seed_i if seed_i != 0 else int(Time.get_ticks_usec()))
+	_halli = Node3D.new()
+	_halli.name = "Halli"
+	add_child(_halli)
+	for n in get_parent().get_children():
+		if n is DirectionalLight3D and n.visible:
+			n.visible = false
+			_auringot.append(n)
+	_env = Osat.ilma(get_world_3d().environment)
 	_build_ice()
 	_build_hall()
 	_build_boards()
 	_build_stands()
 	_build_benches()
+	S.yhdista(_halli)  # ovien ja tavaroiden pienet osat yhteen
 	_build_scoreboard()
 	_build_machine()
 	_build_pucks()
@@ -125,6 +145,7 @@ func _ready() -> void:
 	_cam = Camera3D.new()
 	_cam.fov = 62.0
 	_cam.far = 400.0
+	_cam.environment = _env
 	add_child(_cam)
 	_cam.current = true
 	_place_machine()
@@ -139,6 +160,12 @@ func _ready() -> void:
 
 
 var _engine: AudioStreamPlayer3D
+
+
+func _exit_tree() -> void:
+	for n in _auringot:
+		if is_instance_valid(n):
+			n.visible = true
 
 
 # --- Jää -----------------------------------------------------------------------------------------------------------
@@ -218,12 +245,8 @@ func _build_ice() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(HX * 2.0, HZ * 2.0)
 	ice.mesh = pm
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = _tex
-	m.roughness = 0.12
-	m.metallic_specular = 0.9
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-	ice.material_override = m
+	_peite = ImageTexture.create_from_image(Image.create_from_data(NX, NZ, false, Image.FORMAT_R8, _cov))
+	ice.material_override = Osat.jaa(_peite, Vector2(HX, HZ), CR, LAMPPU_Y)  # _tex näkyy pienoiskartassa
 	add_child(ice)
 
 
@@ -307,131 +330,77 @@ func _flush_tex() -> void:
 	_dirty = false
 	_img.set_data(NX, NZ, false, Image.FORMAT_RGB8, _pix)
 	_tex.update(_img)
+	_peite.update(Image.create_from_data(NX, NZ, false, Image.FORMAT_R8, _cov))
 
 
 # --- Halli ---------------------------------------------------------------------------------------------------------
 
+## Rakennus ja konetalli (jaahalli_osat.gd), kentän valot, portaalin kyltti ja jäältä pois nostetut maalit. Seinä on itäpäädyssä
+## kauempana, jotta koneen takana oleva kamera mahtuu halliin; portilta talliin vie matalakaiteinen kaista ilman kattoa.
 func _build_hall() -> void:
-	var concrete := Color(0.5, 0.5, 0.52)
-	B.mesh(self, B.boxm(Vector3(92, 0.2, 64)), Vector3(8, -0.11, -3), concrete)
-	var wall := Color(0.62, 0.66, 0.7)  # profiilipelti sisäpuolelta
-	var top := 12.0
-	# Itäpäädyssä konetalli: seinä kauempana, jotta koneen takana oleva kamera mahtuu halliin (HALL_X).
-	for w: Array in [[Vector3(92, top, 0.3), Vector3(8, top / 2.0, -35)], [Vector3(92, top, 0.3), Vector3(8, top / 2.0, 29)],
-			[Vector3(0.3, top, 64), Vector3(-38, top / 2.0, -3)], [Vector3(0.3, top, 64), Vector3(54, top / 2.0, -3)]]:
-		B.mesh(self, B.boxm(w[0]), w[1], wall)
-	# Profiilipellin pystyurat seinissä (varjoviivat).
-	for k in 44:
-		var x := -37.0 + k * 2.1
-		B.mesh(self, B.boxm(Vector3(0.08, top, 0.05)), Vector3(x, top / 2.0, 28.82), wall.darkened(0.12))
-	B.mesh(self, B.boxm(Vector3(92, 0.3, 64)), Vector3(8, top + 0.15, -3), Color(0.28, 0.29, 0.31))
-	# Kattoristikot poikittain 6 m välein: ala- ja yläpaarre, pystysauvat ja vinosauvat.
-	var steel := Color(0.36, 0.38, 0.42)
-	for k in 14:
-		var x := -36.0 + k * 6.5
-		B.mesh(self, B.boxm(Vector3(0.18, 0.2, 63)), Vector3(x, top - 1.6, -3), steel)
-		B.mesh(self, B.boxm(Vector3(0.18, 0.2, 63)), Vector3(x, top - 0.1, -3), steel)
-		for s in 22:
-			var z := -34.0 + s * 3.0
-			B.mesh(self, B.boxm(Vector3(0.08, 1.5, 0.08)), Vector3(x, top - 0.85, z), steel)
-			B.tube(self, Vector3(x, top - 1.6, z), Vector3(x, top - 0.1, z + 1.5), 0.035, steel)
-	# Valaisinrivit kentän yllä: kirkkaat kupuvalaisimet ja muutama valo (ei varjoja).
-	var lamp := B.unshaded(Color(1.0, 0.97, 0.88))
-	for gx in 7:
-		for gz in 3:
-			var p := Vector3(-24.0 + gx * 8.0, top - 1.9, -9.0 + gz * 9.0)
-			var shade := B.mesh(self, B.cyl(0.25, 0.5, 0.4, 12), p, Color(0.3, 0.3, 0.32))
-			shade.position = p
-			var bulb := MeshInstance3D.new()
-			bulb.mesh = B.cyl(0.42, 0.42, 0.04, 12)
-			bulb.material_override = lamp
-			bulb.position = p - Vector3(0, 0.22, 0)
-			add_child(bulb)
-	for gx in 4:
+	Osat.kuori(_halli, HX, HZ)
+	Osat.katto(_halli, LAMPPU_Y)
+	Osat.portti(_halli, HX, BOARD_H)
+	for gx in 3:  # valoja on kerroksessa enintään kahdeksan: Compatibility-piirto ottaa kappaletta kohti vain niin monta
 		for gz in 2:
 			var l := OmniLight3D.new()
-			l.position = Vector3(-24.0 + gx * 16.0, 9.0, -6.0 + gz * 12.0)
-			l.omni_range = 34.0
-			l.light_energy = 1.3
+			l.position = Vector3(-20.0 + gx * 20.0, 9.0, -6.5 + gz * 13.0)
+			l.omni_range = 40.0
+			l.light_energy = 2.4
 			l.light_color = Color(1.0, 0.97, 0.9)
+			l.light_cull_mask = 0xFFFFFFFF & ~Osat.KATTO_KERROS  # katolla on oma valonsa
 			add_child(l)
 	var sl := OmniLight3D.new()  # katsomon valo
 	sl.position = Vector3(0, 9.0, -25.0)
 	sl.omni_range = 26.0
-	sl.light_energy = 0.8
+	sl.light_energy = 1.1
+	sl.light_cull_mask = 0xFFFFFFFF & ~Osat.KATTO_KERROS
 	add_child(sl)
-	# Koneen kaista portilta talliin: matala kaiteellinen kuja ja portaali JÄÄNHOITO-kyltteineen (ei kattoa, jotta
-	# koneen takana oleva kamera näkee koneen); talli itäseinässä (nostoovi auki).
-	B.mesh(self, B.boxm(Vector3(22.0, 0.2, 7.0)), Vector3(HX + 11.0, -0.02, 0), Color(0.42, 0.42, 0.44))
-	for s: float in [-1.0, 1.0]:
-		B.mesh(self, B.boxm(Vector3(8.0, 1.1, 0.2)), Vector3(HX + 4.5, 0.55, s * 3.6), Color(0.55, 0.58, 0.6))
-		B.mesh(self, B.boxm(Vector3(0.25, 3.4, 0.25)), Vector3(HX + 0.9, 1.7, s * 2.9), Color(0.15, 0.3, 0.65))
-	B.mesh(self, B.boxm(Vector3(0.3, 0.3, 6.1)), Vector3(HX + 0.9, 3.5, 0), Color(0.15, 0.3, 0.65))
-	var gs := B.sign_plate(self, "JÄÄNHOITO", Color(0.15, 0.25, 0.55), Color(0.97, 0.97, 0.95), 0.4, 70)
+	var gs := B.sign_plate(self, "JÄÄNHOITO", Color(0.15, 0.25, 0.55), Color(0.97, 0.97, 0.95), 0.4, 70, Color(0.97, 0.97, 0.95), "virallinen", {"laji": Kyltit.EMALI})
 	gs.position = Vector3(HX + 0.72, 3.5, 0)
 	gs.rotation.y = -PI / 2.0
-	B.mesh(self, B.boxm(Vector3(0.3, 5.0, 7.0)), Vector3(53.7, 2.5, 0), Color(0.16, 0.16, 0.18))  # tallin aukko
 	# Maalit nostettu pois jäältä portin viereen (erätauolla).
 	for s: float in [-1.0, 1.0]:
-		_goal(Vector3(HX + 1.4, 0, s * 5.2), s)
+		Osat.maali(_halli, Vector3(HX + 1.4, 0, s * 5.2), s * PI / 2.0)
 
 
-func _goal(at: Vector3, side: float) -> void:
-	var red := Color(0.82, 0.1, 0.1)
-	var g := Node3D.new()
-	g.position = at
-	g.rotation.y = side * PI / 2.0
-	add_child(g)
-	for x: float in [-0.915, 0.915]:
-		B.tube(g, Vector3(x, 0, 0), Vector3(x, 1.22, 0), 0.03, red)
-	B.tube(g, Vector3(-0.915, 1.22, 0), Vector3(0.915, 1.22, 0), 0.03, red)
-	B.tube(g, Vector3(-0.915, 0.02, 0), Vector3(-0.6, 0.02, 0.9), 0.02, Color(0.9, 0.9, 0.9))
-	B.tube(g, Vector3(0.915, 0.02, 0), Vector3(0.6, 0.02, 0.9), 0.02, Color(0.9, 0.9, 0.9))
-	var net := MeshInstance3D.new()
-	net.mesh = B.boxm(Vector3(1.8, 1.15, 0.85))
-	var nm := StandardMaterial3D.new()
-	nm.albedo_color = Color(0.95, 0.95, 0.95, 0.35)
-	nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	net.material_override = nm
-	net.position = Vector3(0, 0.6, 0.45)
-	g.add_child(net)
-
-
-## Laidat pyöristetyn suorakaiteen kehällä: valkoinen laita, keltainen potkulista, sininen kaidelista; päädyissä ja
-## katsomon edessä lasit. Portin kohdalla aukko. Mainoskyltit pitkien sivujen laitoihin (kenttään päin).
+## Laidat pyöristetyn suorakaiteen kehällä (jaahalli_osat.gd): valkoinen laita, keltainen potkulista, sininen kaide; pleksit
+## muualla paitsi aitioiden kohdalla. Portin kohdalla aukko. Mainoskyltit pitkien sivujen laitoihin (kenttään päin).
 func _build_boards() -> void:
 	var pts := _perimeter(0.0)
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.85, 0.92, 0.98, 0.14)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.roughness = 0.05
-	for k in pts.size():
-		var a: Vector2 = pts[k]
-		var b: Vector2 = pts[(k + 1) % pts.size()]
-		var m := (a + b) / 2.0
-		if m.x > HX - 0.5 and absf(m.y) < GATE_Z:
-			continue
-		var L := a.distance_to(b) + 0.02
-		var d := (b - a) / maxf(0.001, a.distance_to(b))
-		var yaw := atan2(-d.y, d.x)
-		var out := Vector2(d.y, -d.x)  # ulospäin (kehä kiertää vastapäivään ylhäältä)
-		if out.dot(m) < 0.0:
-			out = -out
-		var c := m + out * 0.08
-		var parts: Array = [[0.2, 0.1, Color(0.95, 0.78, 0.15)], [BOARD_H - 0.2, 0.2 + (BOARD_H - 0.2) / 2.0, Color(0.97, 0.97, 0.96)]]
-		for pt: Array in parts:
-			var mi := B.mesh(self, B.boxm(Vector3(L, pt[0], 0.16)), Vector3(c.x, pt[1], c.y), pt[2])
-			mi.rotation.y = yaw
-		var cap := B.mesh(self, B.boxm(Vector3(L, 0.06, 0.26)), Vector3(c.x, BOARD_H + 0.03, c.y), Color(0.15, 0.3, 0.65))
-		cap.rotation.y = yaw
-		var bench_side := m.y > HZ - 0.3 and absf(m.x) < 14.0
-		if not bench_side:
-			var gm := MeshInstance3D.new()
-			gm.mesh = B.boxm(Vector3(L, 1.8, 0.03))
-			gm.material_override = glass
-			gm.position = Vector3(c.x, BOARD_H + 0.95, c.y)
-			gm.rotation.y = yaw
-			add_child(gm)
+	var n := pts.size()
+	var alku := 0  # ensimmäinen piste portin jälkeen kiertosuuntaan
+	for k in n:
+		var ed: Vector2 = (pts[k] + pts[(k - 1 + n) % n]) / 2.0
+		var se: Vector2 = (pts[k] + pts[(k + 1) % n]) / 2.0
+		if ed.x > HX - 0.5 and absf(ed.y) < GATE_Z and not (se.x > HX - 0.5 and absf(se.y) < GATE_Z):
+			alku = k
+	var polku := PackedVector2Array()
+	var ulos := PackedVector2Array()
+	for i in n:
+		var q: Vector2 = pts[(alku + i) % n]
+		polku.append(q)
+		var kulma := q.abs() - Vector2(HX - CR, HZ - CR)  # ulospäin kehän normaalin suuntaan
+		if kulma.x > 0.001 and kulma.y > 0.001:
+			ulos.append((kulma * q.sign()).normalized())
+		else:
+			ulos.append(Vector2(signf(q.x), 0) if absf(q.x) > HX - 0.01 else Vector2(0, signf(q.y)))
+		if q.x > HX - 0.5 and absf(q.y) < GATE_Z and i > 0:
+			break
+	Osat.laita(_halli, polku, ulos, BOARD_H)
+	var pp := PackedVector2Array()
+	var pu := PackedVector2Array()
+	for k in polku.size():
+		pp.append(polku[k])
+		pu.append(ulos[k])
+		var aitio := k + 1 < polku.size() and polku[k].y > HZ - 0.3 and absf((polku[k].x + polku[k + 1].x) / 2.0) < 14.0
+		if aitio or k == polku.size() - 1:
+			if pp.size() > 1:
+				Osat.pleksit(_halli, pp, pu, BOARD_H)
+			pp = PackedVector2Array()
+			pu = PackedVector2Array()
+	Osat.laitaovet(_halli, [-11.6, -5.4, -3.1, 3.1, 5.4, 11.6], HZ, BOARD_H)
+	var varatut := {-1.0: [], 1.0: []}  # pelin mainosten välit x-suunnassa sivuittain
 	# Mainokset (90-luvun Kajaani; Mantan Grilli ja Pitkä Taneli ovat pelin paikkoja).
 	var ads := ["KAINUUN SANOMAT", "KAJAANI OY", "MANTAN GRILLI", "HOKKI", "KAJAANIN KAUPUNKI", "PITKÄ TANELI", "KAINUUN SANOMAT", "HOKKI"]
 	var cols := [Color(0.1, 0.2, 0.5), Color(0.75, 0.1, 0.1), Color(0.95, 0.8, 0.1), Color(0.1, 0.1, 0.1)]
@@ -439,9 +408,25 @@ func _build_boards() -> void:
 		var side := -1.0 if k % 2 == 0 else 1.0
 		var x := -18.0 + floorf(k / 2.0) * 12.0
 		var fg := Color(0.98, 0.98, 0.96) if k % 4 != 2 else Color(0.15, 0.1, 0.05)
-		var plate := B.sign_plate(self, ads[k], cols[k % 4], fg, 0.5, 64, Color(0.97, 0.97, 0.96))
+		var plate := B.sign_plate(self, ads[k], cols[k % 4], fg, 0.5, 64, Color(0.97, 0.97, 0.96), "lihava", {"ruuvit": 0.0})
 		plate.position = Vector3(x, 0.62, side * (HZ - 0.02))
 		plate.rotation.y = 0.0 if side < 0.0 else PI
+		var pl: float = plate.get_meta("width") / 2.0
+		(varatut[side] as Array).append([x - pl, x + pl])
+	# Keksittyjen yritysten mainokset pelin mainosten väleihin ja päätylaitoihin.
+	var monesko := 0
+	for side: float in [-1.0, 1.0]:
+		var valit := []
+		var x0 := -21.2
+		for v: Array in varatut[side]:
+			valit.append([x0, v[0]])
+			x0 = v[1]
+		valit.append([x0, 21.2])
+		monesko = Osat.mainosrivi(_halli, valit, func(x: float) -> Transform3D:
+			return Transform3D(Basis(Vector3.UP, 0.0 if side < 0.0 else PI), Vector3(x, 0.62, side * (HZ - 0.016))), monesko)
+	for q: Array in [[-1.0, -6.4, 6.4], [1.0, 2.3, 6.4], [1.0, -6.4, -2.3]]:
+		monesko = Osat.mainosrivi(_halli, [[q[1], q[2]]], func(z: float) -> Transform3D:
+			return Transform3D(Basis(Vector3.UP, -q[0] * PI / 2.0), Vector3(q[0] * (HX - 0.016), 0.62, z)), monesko, 0.5, 64, 0.3)
 
 
 ## Kentän kehä vastapäivään (pyöristetyt kulmat), inset sisäänpäin.
@@ -466,33 +451,16 @@ func _perimeter(inset: float) -> Array:
 	return dense
 
 
-## Katsomo -Z-puolella: 9 porrasta (0,8 m syvä, 0,42 m nousu), puupenkit, kaide, portaat ja katsojat. Hokin
-## kannattajat seisovat itäkulmassa banderollin takana.
+## Katsomo -Z-puolella (jaahalli_katsomo.gd): 9 porrasta (0,8 m syvä, 0,42 m nousu), taittuvat istuimet, kaiteet, portaat ja
+## selostamo. Katsojat istuvat avatuilla istuimilla; Hokin kannattajat seisovat itäkulman seisomakatsomossa banderollin takana.
 func _build_stands() -> void:
-	var rows := 9
-	var conc := Color(0.6, 0.6, 0.6)
-	var wood := Color(0.62, 0.45, 0.28)
-	for r in rows:
-		var y := 1.3 + r * 0.42
-		var z := STAND_Z - r * 0.8
-		B.mesh(self, B.boxm(Vector3(56, y, 0.8)), Vector3(0, y / 2.0, z - 0.4), conc.darkened(0.04 * (r % 2)))
-		for s: float in [-1.0, 1.0]:
-			for k in 2:
-				var x0 := s * (4.0 + k * 13.0)
-				B.mesh(self, B.boxm(Vector3(10.5, 0.06, 0.32)), Vector3(x0 + s * 5.5, y + 0.42, z - 0.5), wood)
-				for leg: float in [-4.5, 0.0, 4.5]:
-					B.mesh(self, B.boxm(Vector3(0.06, 0.42, 0.06)), Vector3(x0 + s * 5.5 + leg, y + 0.21, z - 0.5), Color(0.25, 0.25, 0.27))
-	B.mesh(self, B.boxm(Vector3(56, 0.06, 0.06)), Vector3(0, 2.3, STAND_Z + 0.05), Color(0.15, 0.3, 0.65))  # kaide
-	for k in 28:
-		B.mesh(self, B.boxm(Vector3(0.04, 1.0, 0.04)), Vector3(-27.0 + k * 2.0, 1.8, STAND_Z + 0.05), Color(0.2, 0.2, 0.22))
-	var top := 1.3 + rows * 0.42
-	B.mesh(self, B.boxm(Vector3(56, 3.0, 0.3)), Vector3(0, top + 1.5, STAND_Z - rows * 0.8 - 0.2), Color(0.5, 0.55, 0.62))
-	# Katsojat (Looks-hahmot) istumassa penkeillä kasvot kentälle (+Z).
+	# Katsojat (Looks-hahmot) istumassa kasvot kentälle (+Z).
 	var shirts := [Color(0.7, 0.15, 0.15), Color(0.2, 0.3, 0.6), Color(0.85, 0.85, 0.8), Color(0.25, 0.45, 0.3), Color(0.55, 0.4, 0.25),
 		Color(0.15, 0.15, 0.17), Color(0.6, 0.6, 0.65), Color(0.8, 0.6, 0.2)]
 	var hairs := ["Hair_Buzzed", "Hair_SimpleParted", "Hair_Long", "Hair_Buns"]
 	var spots := [[-15.0, 0], [-14.2, 0], [-9.0, 1], [-6.5, 2], [-5.7, 2], [-17.5, 3], [6.0, 0], [6.8, 0], [9.5, 1], [12.0, 3],
 		[12.8, 3], [17.0, 2], [-20.0, 1], [20.5, 4], [-1.0 + 6.0, 5], [-11.0, 4]]
+	Katsomo.katsomo(_halli, STAND_Z, spots)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	for k in spots.size():
@@ -522,23 +490,21 @@ func _build_stands() -> void:
 		c.play("Idle", 0.0)
 		c.anim.advance(k * 0.4)
 		_fans.append(c)
-	var ban := B.sign_plate(self, "HOKKI – KAINUUN YLPEYS", Color(0.12, 0.25, 0.6), Color(0.98, 0.98, 0.96), 0.6, 90)
+	var ban := B.sign_plate(self, "HOKKI – KAINUUN YLPEYS", Color(0.12, 0.25, 0.6), Color(0.98, 0.98, 0.96), 0.6,
+			90, Color(0.98, 0.98, 0.96), "lihava", {"laji": Kyltit.KANGAS, "ruuvit": 0.0})
 	ban.position = Vector3(20.5, 1.95, STAND_Z + 0.12)
 	if _kids.is_empty():
 		_kids.append(Vector3(-15.0, 2.3, STAND_Z - 0.5))
 
 
-## Vaihtopenkit, jäähyaitio ja toimitsijat +Z-puolella laitojen takana; Kauko seisoo portilla.
+## Aitiot ja yläparvi +Z-puolella laitojen takana sekä hallin päädyt (jaahalli_katsomo.gd); Kauko seisoo portilla.
 func _build_benches() -> void:
-	var wood := Color(0.55, 0.4, 0.25)
-	B.mesh(self, B.boxm(Vector3(30, 0.15, 3.0)), Vector3(0, 0.1, HZ + 1.7), Color(0.25, 0.27, 0.3))  # kumimatto
-	for s: float in [-1.0, 1.0]:
-		B.mesh(self, B.boxm(Vector3(8.0, 0.45, 0.45)), Vector3(s * 8.0, 0.45, HZ + 2.4), wood)
-		B.mesh(self, B.boxm(Vector3(8.0, 1.2, 0.1)), Vector3(s * 8.0, 0.6, HZ + 2.9), Color(0.85, 0.85, 0.82))
-	var tm := B.sign_plate(self, "TOIMITSIJAT", Color(0.15, 0.15, 0.17), Color(0.98, 0.9, 0.3), 0.35, 60)
+	var tm := B.sign_plate(self, "TOIMITSIJAT", Color(0.15, 0.15, 0.17), Color(0.98, 0.9, 0.3), 0.35, 60, Color(0.98, 0.9, 0.3), "virallinen", {"laji": Kyltit.EMALI})
 	tm.position = Vector3(0, 2.0, HZ + 3.0)
 	tm.rotation.y = PI
-	B.mesh(self, B.boxm(Vector3(4.0, 1.1, 1.2)), Vector3(0, 0.55, HZ + 2.3), Color(0.8, 0.8, 0.78))
+	Katsomo.aitiot(_halli, HZ)
+	Katsomo.parvi(_halli)
+	Katsomo.paadyt(_halli, func(at: Vector3, kierto: float) -> void: Osat.maali(_halli, at, kierto))
 	var kauko := Looks.make(self, KAUKO)
 	kauko.position = Vector3(HX + 1.6, 0, GATE_Z + 1.4)
 	kauko.rotation.y = B.yaw_to(Vector3(-1, 0, -0.6))
@@ -549,16 +515,16 @@ func _build_scoreboard() -> void:
 	var cube := Node3D.new()
 	cube.position = Vector3(0, 8.6, 0)
 	add_child(cube)
-	B.mesh(cube, B.boxm(Vector3(3.6, 2.2, 3.6)), Vector3.ZERO, Color(0.1, 0.1, 0.12))
-	B.tube(cube, Vector3(0, 1.1, 0), Vector3(0, 3.5, 0), 0.05, Color(0.3, 0.3, 0.32))
+	Osat.taulun_kehys(cube)
 	for k in 4:
 		var a := k * PI / 2.0
 		var f := Node3D.new()
 		f.rotation.y = a
 		cube.add_child(f)
-		var sc := B.sign_plate(f, "HOKKI 3 – 2 VIERAS", Color(0.05, 0.05, 0.06), Color(0.98, 0.75, 0.2), 0.45, 70, Color(0.2, 0.2, 0.22))
+		var sc := B.sign_plate(f, "HOKKI 3 – 2 VIERAS", Color(0.05, 0.05, 0.06), Color(0.98, 0.75, 0.2), 0.45,
+				70, Color(0.2, 0.2, 0.22), "naytto", {"ruuvit": 0.0, "kuluma": 0.1, "hehku": 1})
 		sc.position = Vector3(0, 0.5, 1.82)
-		var ck := B.sign_plate(f, "ERÄTAUKO 17:00", Color(0.05, 0.05, 0.06), Color(0.95, 0.25, 0.2), 0.45, 70, Color(0.2, 0.2, 0.22))
+		var ck := B.sign_plate(f, "ERÄTAUKO 17:00", Color(0.05, 0.05, 0.06), Color(0.95, 0.25, 0.2), 0.45, 70, Color(0.2, 0.2, 0.22), "naytto", {"ruuvit": 0.0, "kuluma": 0.1, "hehku": 1})
 		ck.position = Vector3(0, -0.45, 1.82)
 		for l in ck.find_children("*", "Label3D", true, false):
 			_clock_lbls.append(l)
@@ -566,43 +532,17 @@ func _build_scoreboard() -> void:
 
 # --- Kone ----------------------------------------------------------------------------------------------------------
 
-## Jäänhoitokone: valkoinen runko ja lumisäiliö sinisin raidoin, kuljettajan istuin vasemmalla edessä, ratti, pyörät,
-## hoitolaite takana (teräväkärkinen höylä ja vetoliina) ja oranssi vilkku. Eteenpäin -Z.
+## Jäänhoitokone (jaahalli_kone.gd): valkoinen kori ja lumisäiliö sinisin raidoin, kuljettajan istuin vasemmalla edessä, ratti,
+## pyörät, hoitolaite takana (terä, vetoliina) ja oranssi vilkku. Eteenpäin -Z.
 func _build_machine() -> void:
 	_mach = Node3D.new()
 	add_child(_mach)
 	var white := Color(0.94, 0.94, 0.92)
 	var blue := Color(0.15, 0.3, 0.65)
-	B.mesh(_mach, B.boxm(Vector3(2.0, 0.5, 3.6)), Vector3(0, 0.5, -0.1), white.darkened(0.1))
-	B.mesh(_mach, B.boxm(Vector3(2.04, 1.1, 2.3)), Vector3(0, 1.3, 0.55), white)  # lumisäiliö
-	B.mesh(_mach, B.boxm(Vector3(2.08, 0.16, 2.34)), Vector3(0, 1.45, 0.55), blue)
-	B.mesh(_mach, B.boxm(Vector3(2.08, 0.06, 2.34)), Vector3(0, 1.85, 0.55), blue.darkened(0.2))
-	B.mesh(_mach, B.boxm(Vector3(2.0, 0.55, 0.9)), Vector3(0, 0.95, -1.5), white)  # keula
-	B.mesh(_mach, B.boxm(Vector3(1.9, 0.08, 0.4)), Vector3(0, 0.72, -1.98), Color(0.2, 0.2, 0.22))  # puskuri
-	for s: float in [-0.7, 0.7]:
-		var hl := MeshInstance3D.new()
-		hl.mesh = B.cyl(0.09, 0.09, 0.05, 12)
-		hl.material_override = B.unshaded(Color(1, 0.97, 0.8))
-		hl.position = Vector3(s, 0.95, -1.96)
-		hl.rotation.x = PI / 2.0
-		_mach.add_child(hl)
-	# Istuin (+ selkänoja) vasemmalla edessä keulan takana.
 	var seat_c := Vector3(-0.5, 1.22, -0.75)
-	B.mesh(_mach, B.boxm(Vector3(0.5, 0.12, 0.48)), seat_c, Color(0.12, 0.12, 0.14))
-	B.mesh(_mach, B.boxm(Vector3(0.5, 0.55, 0.1)), seat_c + Vector3(0, 0.33, 0.27), Color(0.12, 0.12, 0.14))
-	B.mesh(_mach, B.boxm(Vector3(0.6, 0.5, 0.5)), Vector3(-0.5, 0.95, -0.75), Color(0.3, 0.3, 0.32))  # istuimen jalka
-	B.mesh(_mach, B.boxm(Vector3(0.9, 0.1, 0.6)), Vector3(-0.5, 0.78, -1.25), Color(0.25, 0.25, 0.27))  # jalkatila
-	for wx: float in [-1.02, 1.02]:
-		for wz: float in [-1.25, 1.2]:
-			var w := B.mesh(_mach, B.cyl(0.32, 0.32, 0.22, 16), Vector3(wx, 0.32, wz), Color(0.08, 0.08, 0.08), Vector3(0, 0, 90))
-			w.position = Vector3(wx, 0.32, wz)
-			B.mesh(_mach, B.cyl(0.14, 0.14, 0.24, 10), Vector3(wx, 0.32, wz), Color(0.75, 0.75, 0.78), Vector3(0, 0, 90))
-	# Hoitolaite takana: harmaa kotelo, höylä ja tummansininen märkä vetoliina jäällä.
-	B.mesh(_mach, B.boxm(Vector3(COND_W, 0.42, 0.62)), Vector3(0, 0.36, 2.05), Color(0.55, 0.57, 0.6))
-	B.mesh(_mach, B.boxm(Vector3(COND_W + 0.04, 0.06, 0.66)), Vector3(0, 0.6, 2.05), blue)
-	B.mesh(_mach, B.boxm(Vector3(COND_W, 0.025, 0.4)), Vector3(0, 0.015, 2.55), Color(0.1, 0.16, 0.35))
+	Kone.kori(_mach, seat_c, COND_W)
 	for s: float in [-1.0, 1.0]:
-		var pl := B.sign_plate(_mach, "KAJAANIN JÄÄHALLI", blue, Color(0.98, 0.98, 0.96), 0.3, 48, white)
+		var pl := B.sign_plate(_mach, "KAJAANIN JÄÄHALLI", blue, Color(0.98, 0.98, 0.96), 0.3, 48, white, "lihava", {"ruuvit": 0.0})
 		pl.position = Vector3(s * 1.04, 1.1, 0.55)
 		pl.rotation.y = s * PI / 2.0
 	_beacon = MeshInstance3D.new()
@@ -619,16 +559,7 @@ func _build_machine() -> void:
 	var hl0: Vector3 = _driver.transform * _driver.bone_position("hand_l")
 	var hr0: Vector3 = _driver.transform * _driver.bone_position("hand_r")
 	var wc := (hl0 + hr0) / 2.0
-	var wheel := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.15
-	tm.outer_radius = 0.19
-	wheel.mesh = tm
-	wheel.material_override = B.mat(Color(0.1, 0.1, 0.1))
-	wheel.position = wc + Vector3(0, -0.03, -0.04)
-	wheel.rotation.x = deg_to_rad(55.0)
-	_mach.add_child(wheel)
-	B.tube(_mach, wheel.position, Vector3(wc.x, 0.95, -1.35), 0.03, Color(0.2, 0.2, 0.22))
+	Kone.ratti(_mach, wc + Vector3(-0.01, 0.059, -0.213), deg_to_rad(40.0))  # sovitettu sormien pintaan: kehä kulkee nyrkkien läpi
 
 
 func _fwd() -> Vector2:
@@ -765,20 +696,8 @@ func _toss(pk: Dictionary) -> void:
 
 
 func _build_mist() -> void:
-	var grad := Gradient.new()
-	grad.set_color(0, Color(1, 1, 1, 0.75))
-	grad.set_color(1, Color(1, 1, 1, 0.0))
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.0, 0.5)
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = gt
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.93, 0.95, 0.97, 0.85)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/jaahalli_sumu.gdshader")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_i + 5
 	for k in 3:
@@ -835,7 +754,9 @@ func _aim_cam(k: float) -> void:
 	eye.x = clampf(eye.x, -37.0, 53.0)
 	eye.z = clampf(eye.z, -33.5, 28.0)
 	var katsomo := 1.3 + (STAND_Z - eye.z) / 0.8 * 0.42 + 3.0 if eye.z < STAND_Z else 0.0
-	eye.y = minf(maxf(eye.y, katsomo), 10.0)
+	# Kentän yllä kamera jää valaisimien alle (muuten valaisin peittää kuvan), katsomon yllä se saa nousta ristikoiden alle.
+	var katto := lerpf(LAMPPU_Y - 0.66, 10.0, clampf((absf(eye.z) - 11.0) / 4.0, 0.0, 1.0))
+	eye.y = minf(maxf(eye.y, katsomo), katto)
 	# Keskellä kattoa roikkuva tulostaulu (y 7,5–9,7) ei saa tulla kameran eteen: korkein paikka, josta näkyy ohi, haetaan
 	# puolittamalla ja kamera liukuu siihen (alas nopeasti, ylös hitaasti). 0,25 m:n portaat ruutu kerrallaan nykivät.
 	var look := c + f3 * 10.0
@@ -864,7 +785,7 @@ func _aim_cam(k: float) -> void:
 		var tmp := (_cam_vy + 6.0 * ero) * k / CAM_SEURANTA
 		_cam_vy = (_cam_vy - 6.0 * tmp) * e
 		_cam_y = eye.y + (ero + tmp) * e
-	eye.y = minf(maxf(_cam_y, katsomo), 10.0)
+	eye.y = minf(maxf(_cam_y, katsomo), katto)
 	_cam.look_at_from_position(to_global(eye) + sh, to_global(look))
 
 
@@ -1033,7 +954,7 @@ func _draw_hud() -> void:
 		int(rem / 60.0), int(rem) % 60, roundi(cover() * 100.0), _bumps + _hits], HORIZONTAL_ALIGNMENT_CENTER, w, 19, Color(1, 0.97, 0.9))
 	# Pienoiskartta: hoidettu jää tummana, kone ja kiekot (käyttöliittymä, ei pelimaailmaa).
 	var mr := _map_rect()
-	MG.box(ci, mr.grow(8), Color(0.08, 0.07, 0.06, 0.8), 8)
+	MG.box(ci, Rect2(mr.position - Vector2(8, 34), mr.size + Vector2(16, 42)), Color(0.08, 0.07, 0.06, 0.8), 8)  # otsikko samassa laatikossa
 	var mp := mr.position + Vector2((_pos.x + HX) / (2.0 * HX), (_pos.y + HZ) / (2.0 * HZ)) * mr.size
 	var f := _fwd()
 	ci.draw_line(mp, mp + Vector2(f.x, f.y) * 12.0, Color(1, 0.6, 0.1), 3.0)
@@ -1055,6 +976,7 @@ func _draw_hud() -> void:
 			ci.draw_arc(sp, 16.0, 0, TAU, 20, Color(1, 0.85, 0.2, 0.9), 2.5)
 	if _say_t > 0.0:
 		var bw := 760.0
-		MG.box(ci, Rect2((s.x - bw) / 2.0, 72, bw, 56), Color(0.98, 0.94, 0.82, 0.95), 10, 4, Color(0.35, 0.25, 0.15), 2)
-		ci.draw_string(ThemeDB.fallback_font, Vector2((s.x - bw) / 2.0 + 14, 106), _say, HORIZONTAL_ALIGNMENT_CENTER, bw - 28, 18,
+		var teksti_h := ThemeDB.fallback_font.get_multiline_string_size(_say, HORIZONTAL_ALIGNMENT_CENTER, bw - 28, 18).y
+		MG.box(ci, Rect2((s.x - bw) / 2.0, 72, bw, teksti_h + 30.0), Color(0.98, 0.94, 0.82, 0.95), 10, 4, Color(0.35, 0.25, 0.15), 2)
+		ci.draw_multiline_string(ThemeDB.fallback_font, Vector2((s.x - bw) / 2.0 + 14, 106), _say, HORIZONTAL_ALIGNMENT_CENTER, bw - 28, 18, -1,
 			Color(0.2, 0.14, 0.08))

@@ -16,6 +16,7 @@ extends Node3D
 ## legendaarisia hetkiä. main.gd kuuntelee signaalit ja vaihtaa pelaajan koneen rattiin ja pois.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Tila := preload("res://scripts/kaisua_tila.gd")
@@ -24,6 +25,7 @@ const Pelto := preload("res://scripts/kaisua_pelto.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
 const Ajoneuvo := preload("res://scripts/kaisua_ajoneuvo.gd")
 const EuMittaus := preload("res://scripts/eu_mittaus.gd")
+const Lennokit := preload("res://scripts/kaisua_lennokit.gd")
 
 static var mokki_tila: Tila  # Kaisuan pysyvä tila (main.gd asettaa ennen mökin rakentamista)
 var tila: Tila  # tämän tilan pysyvä tila (build ottaa mokki_tila:n Kaisualle, muuten uusi tai annettu)
@@ -80,6 +82,7 @@ var koneet := {}  # id -> {"root": Node3D, "parts": Dictionary}
 var bale_nodes: Array = []  # tila.bales-järjestyksessä
 var isanta: Node3D
 var eu: EuMittaus  # EU-tukihakemuksen lohkojen mittaus (vain Kaisua, #111 idea 2)
+var lennokit: Lennokit  # Utajärvisten lennokit ja tykki (vain Kaisua)
 var built := false
 var build_ms := 0  # rakennusaika (testit tulostavat)
 var status := ""  # koneen tilarivi ratissa (main.gd näyttää mopon mittarin paikalla): nopeus, kone, pelto ja työ
@@ -228,6 +231,11 @@ func _rakennusvaiheet() -> Array[Callable]:
 			eu = EuMittaus.new()
 			add_child(eu)
 			_lap("eu"))
+		v.append(func() -> void:
+			lennokit = Lennokit.new()
+			add_child(lennokit)
+			lennokit.setup(self)
+			_lap("lennokit"))
 	return v
 
 
@@ -287,15 +295,16 @@ func _build_yard_rest() -> void:
 	var sign_root := Node3D.new()
 	add_child(sign_root)
 	_place(sign_root, site.sign[0], site.sign[1])
-	for sx in [-0.7, 0.7]:
-		B.mesh(sign_root, B.boxm(Vector3(0.1, 1.9, 0.1)), Vector3(sx, 0.95, 0), Color(0.4, 0.3, 0.2))
-	var plate := B.sign_plate(sign_root, site.sign_text, Color(0.16, 0.3, 0.18), Color(0.96, 0.94, 0.86), 0.36, 72, Color(0.9, 0.86, 0.75))
+	var plate := B.sign_plate(sign_root, site.sign_text, Color(0.16, 0.3, 0.18), Color(0.96, 0.94, 0.86), 0.36, 72, Color(0.9, 0.86, 0.75), "funkis", {"laji": Kyltit.PUU})
 	plate.position = Vector3(0, 1.55, 0)
-	var sub := B.sign_plate(sign_root, site.sign_sub, Color(0.95, 0.94, 0.9), Color(0.1, 0.1, 0.1), 0.16, 34, Color(0.3, 0.3, 0.3))
-	sub.position = Vector3(0, 1.12, 0)
+	var lev: float = plate.get_meta("width")
+	var sub := B.sign_plate(sign_root, site.sign_sub, Color(0.95, 0.94, 0.9), Color(0.1, 0.1, 0.1), 0.16, 34, Color(0.3, 0.3, 0.3), "virallinen", {"lev": lev})
+	sub.position = Vector3(0, 1.55 - (float(plate.get_meta("height")) + float(sub.get_meta("height"))) / 2.0 - 0.015, 0)
+	for sx: float in [-1.0, 1.0]:  # tolpat laudan päissä, eivät tekstin edessä: teksti näkyy tien kumpaankin suuntaan
+		B.mesh(sign_root, B.boxm(Vector3(0.1, 1.95, 0.1)), Vector3(sx * (lev / 2.0 + 0.04), 0.975, 0), Color(0.4, 0.3, 0.2))
 	# Postilaatikko tolpassa kyltin vieressä.
-	B.mesh(sign_root, B.boxm(Vector3(0.08, 1.15, 0.08)), Vector3(1.4, 0.57, 0.1), Color(0.4, 0.3, 0.2))
-	B.mesh(sign_root, B.boxm(Vector3(0.3, 0.26, 0.45)), Vector3(1.4, 1.25, 0.1), Color(0.85, 0.72, 0.15))
+	B.mesh(sign_root, B.boxm(Vector3(0.08, 1.15, 0.08)), Vector3(1.55, 0.57, 0.1), Color(0.4, 0.3, 0.2))
+	B.mesh(sign_root, B.boxm(Vector3(0.3, 0.26, 0.45)), Vector3(1.55, 1.25, 0.1), Color(0.85, 0.72, 0.15))
 
 
 ## Päärakennus OSM-pohjan (mokki.gd KAISUA_HOUSE) mukaan: pisin sivu pituudeksi, pihan puoli -Z:ksi, harja
@@ -594,6 +603,9 @@ func _rain_tick(delta: float) -> void:
 		m.albedo_color = Color(0.78, 0.82, 0.88, 0.32)
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # aivan kameran edessä juova olisi paksu viiva: häivytetään
+		m.distance_fade_min_distance = 1.6
+		m.distance_fade_max_distance = 6.0
 		q.material = m
 		_rain.draw_pass_1 = q
 		add_child(_rain)
@@ -1210,6 +1222,10 @@ func _logic_body(player: Node3D, walker: Node3D, e: bool, f: bool, q: bool) -> S
 	var sh := _stone_logic(walker, p, e)
 	if sh != "":
 		return sh
+	if lennokit != null:
+		var lh := lennokit.logic(p, e)
+		if lh != "":
+			return lh
 	var hh := _helper_logic(walker, q)  # Santun pyyntö tai ajon tila traktorin vieressä
 	for v in [traktori, puimuri]:
 		var veh: Node3D = v
@@ -1255,7 +1271,7 @@ func _tractor_logic(e: bool, f: bool, q: bool) -> String:
 			_dismount(t)
 			return ""
 	var lines: Array[String] = []
-	var st: Array[String] = ["Traktori %d km/h  ·  diesel %d %%" % [roundi(absf(t.speed) * 3.6), roundi(t.fuel * 100.0)]]
+	var st: Array[String] = ["Traktori %d km/h  ·  diesel %d %%" % [roundi(absf(t.speed) * 3.6), ceili(t.fuel * 100.0)]]
 	var action := ""
 	var fa := _fuel_action(t, e)
 	if fa != "":
@@ -1373,7 +1389,7 @@ func _combine_logic(e: bool, f: bool) -> String:
 			return ""
 	var lines: Array[String] = []
 	var st: Array[String] = ["Puimuri %d km/h  ·  säiliö %d / %d kg  ·  diesel %d %%" % [roundi(absf(c.speed) * 3.6), roundi(c.tank),
-		roundi(Ajoneuvo.TANK_MAX), roundi(c.fuel * 100.0)]]
+		roundi(Ajoneuvo.TANK_MAX), ceili(c.fuel * 100.0)]]
 	var fa := _fuel_action(c, e)
 	if fa != "":
 		lines.append(fa)
@@ -1417,6 +1433,8 @@ func _field_status(lp: Vector3) -> String:
 		return ""
 	var pe := _pelto(fi)
 	var job := _next_job(pe)
+	if tila.book(fi).has("vanhat"):
+		return "%s (%.2f ha): paaleja latoon %d" % [pe.field_name(), pe.area / 10000.0, _paaleja_ulkona(fi)]
 	if job.is_empty():
 		return "%s (%.2f ha)" % [pe.field_name(), pe.area / 10000.0]
 	return "%s (%.2f ha): %s %d %%" % [pe.field_name(), pe.area / 10000.0, job.name, roundi(job.progress * 100.0)]
@@ -1496,6 +1514,7 @@ func _bale_to_lato() -> void:
 		return
 	var slot := tila.bales_in_lato()
 	tila.bales[i].lato = true
+	tila.bales[i].erase("tilaus")
 	var xf := _stack_xf(slot)
 	var tw := create_tween()
 	tw.tween_property(n, "transform", xf, 0.7)
@@ -1810,8 +1829,9 @@ func _build_naapuri() -> void:
 	add_child(post)
 	_place(post, (site.naapuri.drop as Vector3) + Vector3(-2.2, 0, -2.0), PI * 0.6)
 	B.mesh(post, B.boxm(Vector3(0.1, 1.5, 0.1)), Vector3(0, 0.75, 0), Color(0.4, 0.3, 0.2))
-	var plate := B.sign_plate(post, "PAALIT TÄHÄN", Color(0.88, 0.84, 0.74), Color(0.25, 0.12, 0.08), 0.2, 36, Color(0.45, 0.35, 0.25))
-	plate.position = Vector3(0, 1.3, 0.06)
+	var plate := B.sign_plate(post, "PAALIT TÄHÄN", Color(0.88, 0.84, 0.74), Color(0.25, 0.12, 0.08), 0.2, 36, Color(0.45, 0.35, 0.25), "tussi", {"laji": Kyltit.PUU, "kuluma": 0.8, "yksi": true})
+	plate.position = Vector3(0, 1.3, 0)
+	Kyltit.tolppaan(plate, 0.05)
 	var t2 := Time.get_ticks_usec()
 	var old := Koneet.paali(self)
 	_place(old, (site.naapuri.drop as Vector3) + Vector3(1.8, 0, 2.2), 0.4)
@@ -1839,6 +1859,7 @@ func _bale_from_lato() -> void:
 	if last < 0:
 		return
 	tila.bales[last].lato = false
+	tila.bales[last].tilaus = true
 	traktori.take_bale(bale_nodes[last])
 
 
@@ -2152,6 +2173,16 @@ func _check_jobs() -> void:
 		if reset:
 			tila.new_cycle(pe.index)
 			continue
+		# Edellisen kierroksen paalit yhä pellolla: nurmi alkaa kasvaa heti seuraavana aamuna, joten uusi kierros alkoi
+		# ennen latoon vientiä. Lato-työ kuittautuu silti, kun viimeinen on viety (V-692).
+		var ulkona := _paaleja_ulkona(pe.index)
+		if ulkona > 0 and int(bk.get("baled", 0)) == 0:
+			bk["vanhat"] = true
+		elif ulkona == 0 and bk.has("vanhat"):
+			bk.erase("vanhat")
+			_job_done(pe, "latoon", bk)
+			tila.unset_paid(pe.index, "latoon")  # kuittaus kuului edelliseen kierrokseen
+			continue
 		for j in jobs:
 			var id: String = j[0]
 			var todo: Array = j[1]
@@ -2160,11 +2191,7 @@ func _check_jobs() -> void:
 			var done := false
 			match id:
 				"latoon":
-					var out := 0
-					for b in tila.bales:
-						if int(b.field) == pe.index and not b.lato:
-							out += 1
-					done = int(bk.get("baled", 0)) > 0 and out == 0
+					done = int(bk.get("baled", 0)) > 0 and ulkona == 0
 				"kuivuri":
 					done = float(bk.get("harvested", 0.0)) > 0.0 and puimuri.tank <= 0.0 and tila.trailer <= 0.0
 				"kivet":
@@ -2175,6 +2202,13 @@ func _check_jobs() -> void:
 					done = _progress(pe, id, todo) >= 1.0 - DONE and bk.has(id)
 			if done:
 				_job_done(pe, id, bk)
+
+
+## Pellon paalit, jotka odottavat latoon vientiä (myös kuormaajan piikissä). Raijalle myyty tai tilausta varten ladosta
+## otettu paali ei odota (V-692).
+func _paaleja_ulkona(fi: int) -> int:
+	return tila.bales.filter(func(b: Dictionary) -> bool:
+		return int(b.field) == fi and not b.lato and not b.get("sold", false) and not b.get("tilaus", false)).size()
 
 
 func _job_done(pe: Pelto, id: String, bk: Dictionary) -> void:
@@ -2381,6 +2415,10 @@ func talk_hello() -> String:
 		return site.texts[legend_kind(tila.legend_wait[0]) + "_kutsu"]
 	if vanteet_tarjolla and site.texts.has("vanteet"):
 		return site.texts.vanteet
+	if lennokit != null:
+		var lh := lennokit.talk_hello()
+		if lh != "":
+			return lh
 	if pimea_tarjolle():
 		tila.pimea = "tarjottu"
 		tila.pimea_field = pimea_index()
@@ -2460,6 +2498,8 @@ func talk_options() -> Array:
 		elif eu.state() == "mittaus":
 			o.append(["eu_lomake", "Täytetään EU-lomake", not eu.measured().is_empty() and eu.open_field() < 0,
 				"lohko on kesken" if eu.open_field() >= 0 else "yhtään lohkoa ei ole mitattu", eu.measured().size() == eu.fields().size()])
+	if lennokit != null:
+		lennokit.talk_options(o)
 	o.append(["hommat", "Mitä hommia tänään on?", true, "", false])
 	if not (site.naapuri as Dictionary).is_empty():
 		var why := "tilaus on jo kesken" if tila.order_left > 0 else ("Raija tilasi jo tänään" if tila.order_day == day else "ladossa alle 2 paalia")
@@ -2471,6 +2511,8 @@ func talk_options() -> Array:
 ## Valinta: isännän vastaus keskusteluikkunaan.
 func talk_choose(id: String) -> String:
 	match id:
+		"lennokki_kysy", "lennokki_tytti", "lennokki":
+			return lennokit.talk_choose(id) if lennokit != null else ""
 		"pimea_ota", "pimea_ei":
 			if tila.pimea != "tarjottu":
 				return "Se on jo sovittu."
@@ -2518,7 +2560,9 @@ func talk_choose(id: String) -> String:
 	for p in pellot:
 		var pe: Pelto = p
 		var job := _next_job(pe)
-		if not job.is_empty():
+		if tila.book(pe.index).has("vanhat"):
+			parts.append("%s: paalit latoon" % pe.field_name())
+		elif not job.is_empty():
 			parts.append("%s: %s" % [pe.field_name(), job.name])
 	return "Hommia riittää: " + (", ".join(parts) + "." if not parts.is_empty() else "kaikki tehty, istu ja juo kahvia!")
 

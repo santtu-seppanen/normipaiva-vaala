@@ -153,6 +153,7 @@ func _draw_city() -> void:
 		_marker(to_px.call(city.platform_board), Color(0.3, 0.6, 1.0), "J")
 	if city.spots.has("taneli"):
 		_marker(to_px.call(city.spots.taneli[0]), Color(1.0, 0.8, 0.2), "T")
+	_kuvausreitti(func(q: Vector2) -> Vector2: return (q - Vector2(lp.x, lp.z)) * k + _center)
 	var fwd3 := -player.global_transform.basis.z
 	var f := Vector2(fwd3.x, fwd3.z).normalized()
 	var r := f.orthogonal()
@@ -213,7 +214,7 @@ func _draw_vaala() -> void:
 	# Mökin pihan kohteet (mokki.gd, paikallinen kehys; Mokki.to_map2 = Vaalan kehys), kun mökki on rakennettu.
 	if mokki != null and mokki.built and alue != "vaala":
 		for m in [[Mokki.SAUNA_LOCAL, Color(0.55, 0.3, 0.16), "S"], [Mokki.TUB_LOCAL, Color(0.2, 0.5, 0.55), "A"],
-				[Mokki.KITCHEN_LOCAL, Color(0.6, 0.72, 0.82), "K"], [Mokki.DART_LOCAL, Color(0.85, 0.15, 0.1), "Ti"],
+				[Mokki.KITCHEN_LOCAL, Color(0.6, 0.72, 0.82), "K"], [Mokki.DART_TREE, Color(0.85, 0.15, 0.1), "Ti"],
 				[Mokki.DOCK_LOCAL, Color(0.5, 0.38, 0.24), "L"],
 				[Mokki.HUNT_LOCAL, Color(0.3, 0.24, 0.15), "R"]]:
 			var l3: Vector3 = m[0]
@@ -255,6 +256,7 @@ func _draw_vaala() -> void:
 	if _nimismies_ok():
 		var np: Vector3 = vaala.to_local(nimismies.global_position)
 		_police_icon(_clamp_edge(vl.call(Vector2(np.x, np.z))))
+	_kuvausreitti(vl)
 	var fwd3 := vaala.global_transform.basis.inverse() * (-player.global_transform.basis.z)
 	var f := Vector2(fwd3.x, fwd3.z).normalized()
 	var r := f.orthogonal()
@@ -368,6 +370,27 @@ func _maalaa_tiet(c: Control, alue: String, lo: Vector2, skaala: float, wscale: 
 
 
 ## Tutkan ulkopuolella oleva merkki pysyy reunalla oikeassa suunnassa.
+## Kuvausoton reitti seuraavalle renkaalle (rikos/getaway.gd ja temput.gd kartalle): viiva katuja pitkin ja rengas, joka
+## jää reunalle, kun se on kartan ulkopuolella (V-746).
+func _kuvausreitti(px: Callable) -> void:
+	if game == null or not game.has_method("rikos_osa"):
+		return
+	for osa: String in ["getaway", "temput"]:
+		var o: Object = game.rikos_osa(osa)
+		var d: Array = o.kartalle() if o != null else []
+		if d.is_empty():
+			continue
+		var pts := PackedVector2Array()
+		for q: Vector2 in d[0]:
+			pts.append(px.call(q))
+		if pts.size() >= 2:
+			draw_polyline(pts, Color(0.1, 0.05, 0.0, 0.8), 6.0)
+			draw_polyline(pts, Color(1.0, 0.55, 0.1), 3.5)
+		var c := _clamp_edge(px.call(d[1]))
+		draw_circle(c, 8.0, Color(0.1, 0.05, 0.0, 0.8))
+		draw_arc(c, 5.5, 0, TAU, 20, Color(1.0, 0.85, 0.2), 3.5)
+
+
 func _clamp_edge(p: Vector2) -> Vector2:
 	var m := 9.0
 	return Vector2(clampf(p.x, m, size.x - m), clampf(p.y, m, size.y - m))

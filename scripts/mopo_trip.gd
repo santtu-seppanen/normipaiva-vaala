@@ -25,6 +25,7 @@ signal lava    # Oulujärven lavan ovella E (lavatanssit)
 
 const LAVA_TICKET := 12.0
 signal reach_blocked  # pelaaja yritti reitin vyöhykkeen (VAALA_RAJA_M) ulkopuolelle: näytetään ilmoitus (enintään 8 s välein)
+signal mopo_vedesta  # järveen valunut mopo nostettiin takaisin rantaan (V-690)
 signal crashed(reason: String)  # kännissä kumoon: "ditch" tai "wall"; mopo nostetaan tielle
 
 ## Kaksi karttaa (docs/kehitys.md "Kaksi karttaa: Neittävä ja Vaala"): kaksi vaala.gd-instanssia samassa kehyksessä,
@@ -67,6 +68,9 @@ var raja_kielto := Callable()
 signal maailma_vaihtui(alue: String)
 const RAJA_JAAHDYTYS := 5.0
 const SAAPUMINEN_VAALA_M := 70.0  # Vaalaan saavutaan päätielle näin monta metriä ennen lavan risteystä
+## Paluuviivan puolipituus: vain Vuolijoentien kohdalla. Pidempi viiva (260 m) leikkasi lavan metsän ja Rimpitien talot:
+## jalan näkymätön seinä, mopolla matka Neittävälle keskeltä metsää (V-695). Viivan kiertänyt pysähtyy tiellä: _paluu_takana.
+const PALUU_HALF := 25.0
 const PALUU_VAALA_M := 110.0      # paluun laukaisuviiva lavan risteyksen länsipuolella
 const SAAPUMINEN_NEITTAVA := Vector2(-48.0, -430.0)  # Neittäväntie 30 m rajan B länsipuolella (Keisarintien risteyksen itäpuolella)
 var _raja_t := 0.0
@@ -80,6 +84,7 @@ var hint := ""
 var status := ""
 var active := false
 var _sample := 0
+var _haku_paikka := Vector2(INF, INF)  # missä tien piste haettiin viimeksi koko tieltä (_lahin_piste)
 var _sivussa := 0.0  # matka pääteeltä sivukadulle tai asemalle (m), tien reunan yli menevä osa (V-631)
 var _cars: Array = []
 var _line: Array = []
@@ -88,6 +93,9 @@ var _down := 0.0  # kaatumisen jälkeen maassa (s)
 ## (asema, järviseudun tiet) mopo nostetaan näistä taaemmas, ei päätien lähimpään näytteeseen (haku ei ulotu sinne).
 const SAFE_EVERY := 0.3
 const SAFE_KEEP := 12
+const RANNASTA_M := 5.0   # vedestä nostettu mopo vähintään näin kauas
+const RANTAJUMI_S := 1.2  # kaasu tai pakki päällä näin kauan rantavedessä paikallaan = jumissa
+var _rantajumi := 0.0
 const ROAD_GETUP_R := 15.0  # päätie näin lähellä: noustaan päätielle ajosuuntaan
 var _safe: Array = []
 var _safe_t := 0.0
@@ -338,7 +346,7 @@ func _raja_line() -> Array:
 	var i := _vaala_before_j(PALUU_VAALA_M)
 	var p: Vector3 = _vaala.road_pos(i)
 	var d: Vector3 = _vaala.road_pos(i - 1) - _vaala.road_pos(i + 1)
-	return [Vector2(p.x, p.z), Vector2(d.x, d.z).normalized(), 260.0]
+	return [Vector2(p.x, p.z), Vector2(d.x, d.z).normalized(), PALUU_HALF]
 
 
 ## Rajaviivan keskipiste aktiivisessa kartassa (kartat: paluun merkki).
@@ -375,6 +383,13 @@ func _b_takana(p: Vector3) -> bool:
 	return _b_polku_i >= 0 and int(ni[0]) >= _b_polku_i and float(ni[1]) < Vaala.RAJA_B_TIE_M
 
 
+## Vaalan kartassa Vuolijoentiellä paluuviivan takana (Neittävän suunnassa): tielle metsän kautta tulo on rajan ylitys
+## kuten viivalla, mutta metsä tien ja lavan välissä ja Rimpitien talot ovat Vaalaa.
+func _paluu_takana(p: Vector3) -> bool:
+	var ni: Array = _vaala.nearest(p)
+	return int(ni[0]) >= 0 and int(ni[0]) <= _vaala_before_j(PALUU_VAALA_M) and float(ni[1]) < Vaala.RAJA_B_TIE_M
+
+
 ## Suunnattu ylitys: edellisellä ruudulla viivan sisäpuolella, nyt ulkopuolella ja viivan pituuden sisällä. Mopolla
 ## raja-signaali (kerran, jäähdytys), jalan tai autolla takaisin edelliseen paikkaan.
 func _raja_check(pos: Vector3, delta: float) -> bool:
@@ -395,6 +410,8 @@ func _raja_check(pos: Vector3, delta: float) -> bool:
 			break
 	if not over and alue == "neittava" and on_foot == null:
 		over = _b_takana(pos) and not _b_takana(prev)  # V-57: päätielle B:n taakse polkua tai metsän kautta
+	if not over and alue == "vaala":
+		over = _paluu_takana(pos) and not _paluu_takana(prev)
 	if not over:
 		return false
 	var kielto: String = raja_kielto.call() if on_foot == null and raja_kielto.is_valid() else ""
@@ -635,6 +652,74 @@ func _get_up() -> void:
 	mopo.set_engine(true)
 
 
+## Onko paikka (kartan omat koordinaatit) veden pinnan alla: ei sillalla, laiturilla eikä rannan matalikossa.
+func vedessa(p: Vector3, syvyys := 0.5) -> bool:
+	return p.y < world.water_y(p.x, p.z) - syvyys and _uoma(p.x, p.z)
+
+
+## Vettä tai siltojen alla kulkeva uoma: sillan kohdalla ruutu on kartassa tietä, vaikka maa on joen pohjassa (Vaalantie).
+func _uoma(x: float, z: float) -> bool:
+	if world.wet(x, z, 0.25):
+		return true
+	if world.h(x, z) > world.water_y(x, z) - 0.3:
+		return false
+	for r: float in [4.0, 8.0, 12.0, 16.0]:
+		for k in 8:
+			if world.code_at(x + cos(TAU * k / 8.0) * r, z + sin(TAU * k / 8.0) * r) == world.WATER:
+				return true
+	return false
+
+
+## Jalan kuljettava kuiva paikka: p sellaisenaan, jos se ei ole veden alla, muuten lähin kuiva kohta rannalla (V-690).
+func kuivalle(p: Vector3) -> Vector3:
+	var l: Vector3 = to_local(p)
+	if l.y > maxf(world.water_level, world.lake_level_at(l.x, l.z)) - 0.3 or _ranta_ok(l.x, l.z):
+		return p
+	for r in range(1, 80):
+		for k in 24:
+			var q := l + Vector3(cos(TAU * k / 24.0), 0, sin(TAU * k / 24.0)) * float(r)
+			if _ranta_ok(q.x, q.z) and world.maasto_ok(q.x, q.z):
+				return to_global(Vector3(q.x, world.h(q.x, q.z) + 0.3, q.z))
+	return p
+
+
+func _ranta_ok(x: float, z: float) -> bool:
+	return maxf(world.water_level, world.lake_level_at(x, z)) - world.h(x, z) < 0.2 and not world.wet(x, z, 0.05)
+
+
+## Järveen valunut mopo takaisin ajopaikkaan, joka on selvästi kauempana rannasta, ja nokka tulosuuntaan: kaasu ei vie
+## sitä heti takaisin veteen (V-690).
+func _rannalle() -> void:
+	var p := mopo.position
+	for k in range(_safe.size() - 1, -1, -1):
+		var q: Vector3 = _safe[k][0]
+		if Vector2(q.x - p.x, q.z - p.z).length() > RANNASTA_M and not _ranta_lahella(q):
+			mopo.position = q + Vector3(0, 0.6, 0)
+			mopo.rotation.y = float(_safe[k][1]) + PI
+			mopo.velocity = Vector3.ZERO
+			mopo.speed = 0.0
+			return
+	# Ei ajettua kohtaa muistissa: lähin kuiva ajettava kohta, josta on matkaa veteen.
+	for r in range(4, 80, 2):
+		for k in 24:
+			var q := p + Vector3(cos(TAU * k / 24.0), 0, sin(TAU * k / 24.0)) * float(r)
+			if world.drivable(q.x, q.z) and not _ranta_lahella(q):
+				mopo.position = Vector3(q.x, world.h(q.x, q.z) + 0.6, q.z)
+				mopo.rotation.y = atan2(-(q.x - p.x), -(q.z - p.z))
+				mopo.velocity = Vector3.ZERO
+				mopo.speed = 0.0
+				return
+	park_safe()
+
+
+## Vettä 3 m:n päässä: penkan reuna, josta mopo valuu takaisin.
+func _ranta_lahella(q: Vector3) -> bool:
+	for k in 8:
+		if _uoma(q.x + cos(TAU * k / 8.0) * 3.0, q.z + sin(TAU * k / 8.0) * 3.0):
+			return true
+	return _uoma(q.x, q.z)
+
+
 ## Mopo kuivalle: vedessä tai ajoalueen ulkopuolella seisova mopo siirretään viimeisimpään ajopaikkaan (tai
 ## päätielle), ettei se jää järveen, kun pelaaja lähtee siltä esim. uimaan.
 func park_safe() -> void:
@@ -737,6 +822,8 @@ func _interact() -> bool:
 ## Jalan: mopo parkkiin paikalleen (moottori sammuu), matka jatkuu kävelijän kohdalta. null = takaisin selkään.
 func set_on_foot(walker: CharacterBody3D) -> void:
 	on_foot = walker
+	if status.begins_with("Mopo") or status.begins_with("Auto"):  # rivi päivittyy muuten vasta, kun kohtaus tai puhe on ohi (V-753)
+		status = "Jalan\n" + status.get_slice("\n", 1)
 	mopo.speed = 0.0
 	mopo.velocity = Vector3.ZERO
 	mopo.controls_enabled = walker == null
@@ -813,6 +900,19 @@ func mopo_matka() -> float:
 	return maxf(_vaala.real_s(_vaala_before_j(SAAPUMINEN_VAALA_M)) + neittava.pihatie_ero - raja_s(), 0.0)
 
 
+## Tien lähin piste mistä tahansa etäisyydeltä (nearest katsoo vain noin 60 m säteen).
+func _lahin_piste(p: Vector3) -> int:
+	var paras := _sample
+	var pd := INF
+	for i in world.road.size():
+		var r: Array = world.road[i]
+		var d := Vector2(p.x - float(r[0]), p.z - float(r[2])).length_squared()
+		if d < pd:
+			pd = d
+			paras = i
+	return paras
+
+
 func real_left() -> float:
 	return _tie_left() + _sivussa
 
@@ -842,6 +942,14 @@ func _process(delta: float) -> void:
 			_get_up()
 		hint = ""
 		return
+	# Rantapenkka on niin jyrkkä, ettei mopo jaksa sitä ylös: rantaveteen pysähtynyt mopo ei liiku kaasulla eikä pakilla.
+	var rannassa: bool = on_foot == null and mopo.controls_enabled and absf(mopo.speed) < 0.3 and _uoma(mopo.position.x, mopo.position.z) \
+			and mopo.position.y < world.water_y(mopo.position.x, mopo.position.z) + 0.6
+	_rantajumi = _rantajumi + delta if rannassa and Input.get_axis("back", "forward") != 0.0 else 0.0
+	if on_foot == null and (vedessa(mopo.position) or _rantajumi > RANTAJUMI_S):
+		_rantajumi = 0.0
+		_rannalle()
+		mopo_vedesta.emit()
 	var pos := _actor_pos()
 	_reach_msg_t -= delta
 	if _raja_check(pos, delta):
@@ -866,6 +974,9 @@ func _process(delta: float) -> void:
 	var ni: Array = world.nearest(pos)
 	if ni[0] >= 0:
 		_sample = ni[0]
+	elif _haku_paikka.distance_to(Vector2(pos.x, pos.z)) > 25.0:  # yli 60 m tiestä: vanha piste voi olla kilometrien päässä (V-753)
+		_haku_paikka = Vector2(pos.x, pos.z)
+		_sample = _lahin_piste(pos)
 	var tp: Vector3 = world.road_pos(_sample)  # myös kaukana tiestä, jolloin nearest ei löydä pistettä
 	_sivussa = maxf(Vector2(pos.x - tp.x, pos.z - tp.z).length() - 12.0, 0.0)
 	_safe_t -= delta
@@ -880,7 +991,7 @@ func _process(delta: float) -> void:
 	var name: String = world.road_names[_sample] if ni[0] >= 0 and ni[1] < 12.0 else world.north_road_name(pos)
 	if name == "":
 		name = "maastossa"
-	status = "%s\n%s · %s %s" % ["Jalan" if on_foot != null else "Mopo %d km/h" % roundi(kmh), name, "Siitari" if target == "siitari" else "Paapeli",
+	status = "%s\n%s · %s %s" % ["Jalan" if on_foot != null else "%s %d km/h" % ["Auto" if mopo.car else "Mopo", roundi(kmh)], name, "Siitari" if target == "siitari" else "Paapeli",
 		("%.1f km" % (left / 1000.0)).replace(".", ",") if left > 150.0 else "%d m" % roundi(left)]
 	hint = ""
 	var near_door := {}

@@ -17,6 +17,8 @@ extends CanvasLayer
 
 signal finished(r: Dictionary)
 
+const Kyltit := preload("res://scripts/kyltit.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
@@ -248,10 +250,16 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rot := Vector
 
 
 ## Kyltti (B.sign_plate) haluttuun korkeuteen skaalattuna.
-func _plate(parent: Node3D, text: String, bg: Color, fg: Color, want_h: float, pos: Vector3, rot_y: float, font := 64) -> Node3D:
-	var p := B.sign_plate(parent, text, bg, fg, 0.3, font, fg.lerp(bg, 0.5))
+func _plate(parent: Node3D, text: String, bg: Color, fg: Color, want_h: float, pos: Vector3, rot_y: float, font := 64, fontti := "lihava", opts := {}) -> Node3D:
+	if text == "ANTTILA":  # ketjun oma merkki kohokirjaimin
+		var m := Ketjumerkit.merkki(parent, "anttila", want_h * 0.75, {"syv": 0.06})
+		m.position = pos
+		m.rotation.y = rot_y
+		m.position -= m.basis.z * 0.045  # takapinta kohdassa, jossa kilven selkä olisi (paikka on kilven keskikohta)
+		return m
+	var p := B.sign_plate(parent, text, bg, fg, 0.3, font, fg.lerp(bg, 0.5), fontti, opts)
 	var k := want_h / float(p.get_meta("height"))
-	p.scale = Vector3.ONE * k
+	Kyltit.skaalaa(p, k)
 	p.position = pos
 	p.rotation.y = rot_y
 	return p
@@ -642,10 +650,10 @@ func _build_truck() -> void:
 	# Kankaat: kyljissä lakanabanderollit, takana LUKULOMALLE! ja ohjaamon takaseinässä ABI -96. Maalatut kirjaimet.
 	for sx: float in [-1.0, 1.0]:
 		var b := _plate(_rig, "KAJAANIN LYSEON ABIT -96", Color(0.97, 0.96, 0.92), Color(0.1, 0.2, 0.65), 0.7,
-			Vector3(sx * 1.3, BED_Y + 0.75, bz), sx * PI * 0.5, 96)
+			Vector3(sx * 1.3, BED_Y + 0.75, bz), sx * PI * 0.5, 96, "tussi", {"laji": 4, "ruuvit": 0.0, "reuna_lev": 0.0})
 		b.scale.x *= minf(1.0, (bl - 0.4) / (float(b.get_meta("width")) * b.scale.x))
-	_plate(_rig, "LUKULOMALLE!", Color(0.97, 0.96, 0.92), Color(0.8, 0.1, 0.1), 0.5, Vector3(0, BED_Y + 0.62, BED_Z.y + 0.06), 0.0, 96)
-	_plate(_rig, "ABI -96", Color(0.98, 0.85, 0.1), Color(0.1, 0.1, 0.12), 0.75, Vector3(0, 2.75, -5.43), 0.0, 96)
+	_plate(_rig, "LUKULOMALLE!", Color(0.97, 0.96, 0.92), Color(0.8, 0.1, 0.1), 0.5, Vector3(0, BED_Y + 0.62, BED_Z.y + 0.06), 0.0, 96, "tussi", {"laji": 4, "ruuvit": 0.0, "reuna_lev": 0.0})
+	_plate(_rig, "ABI -96", Color(0.98, 0.85, 0.1), Color(0.1, 0.1, 0.12), 0.75, Vector3(0, 2.75, -5.43), 0.0, 96, "tussi", {"laji": 4, "ruuvit": 0.0, "reuna_lev": 0.0})
 	# Viirinauhat ohjaamon katolta takakaiteen kulmiin.
 	for sx: float in [-1.0, 1.0]:
 		var a := Vector3(sx * 0.98, 3.86, -5.47)  # ilmanohjaimen takakulma
@@ -1574,6 +1582,9 @@ func _frame_cam() -> void:
 			pts.append(Vector3(x, 0.1, base.z - a))
 	pts.append(base + Vector3(0, BED_Y + 1.9, 0))
 	pts.append(base + Vector3(0, BED_Y, 0.4))
+	var kangas: Array[Vector3] = []  # LUKULOMALLE!-kankaan alareuna jää näppäinohjeen yläpuolelle (V-751)
+	for sx: float in [-1.2, 1.2]:
+		kangas.append(base + Vector3(sx, BED_Y + 0.35, BED_Z.y + 0.06))
 	for sx: float in [-5.6, 5.6]:  # jalkakäytävät näkyvät 24 m eteen: lapset ehtii nähdä ajoissa
 		pts.append(Vector3(sx, 0.1, base.z - 24.0))
 	var best := INF
@@ -1596,6 +1607,9 @@ func _frame_cam() -> void:
 					if sp.x < 24.0 or sp.x > sz.x - 24.0 or sp.y < 96.0 or sp.y > sz.y - 128.0:
 						ok = false
 						break
+				for p: Vector3 in kangas:
+					if ok and (_cam.is_position_behind(p) or _cam.unproject_position(p).y > sz.y - 52.0):
+						ok = false
 				if not ok:
 					continue
 				var dist := Vector2(ch, cd).length()
@@ -1742,7 +1756,7 @@ func _draw_hud() -> void:
 			_hud.draw_string(f, sp + Vector2(-60, 0), String(pp.text), HORIZONTAL_ALIGNMENT_CENTER, 120, 20, col)
 	if _narr_t > 0.0 and _narr != "" and _phase != "loppu":
 		var nw := minf(sz.x - 80.0, f.get_string_size(_narr, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 44.0)
-		var nr := Rect2((sz.x - nw) * 0.5, sz.y - 112.0, nw, 38.0)
+		var nr := Rect2((sz.x - nw) * 0.5, 72.0, nw, 38.0)  # reittipalkin alla: alareunassa se peitti lavan LUKULOMALLE-lakanan (V-751)
 		_panel(nr, gold)
 		_hud.draw_string(f, nr.position + Vector2(0, 25), _narr, HORIZONTAL_ALIGNMENT_CENTER, nw, 17, cream)
 	if _phase == "loppu":

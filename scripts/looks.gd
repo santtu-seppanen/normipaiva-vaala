@@ -103,7 +103,7 @@ static func restyle_player(c: Node3D) -> void:
 		add_cap(c)
 
 
-## Lauantain Kajaanin jätkät Siitarin pajatsolla (siitari_interior.gd, fight.gd "raahelainen"): takatukka ja
+## Lauantain Utajärviset Siitarin pajatsolla (siitari_interior.gd, fight.gd "raahelainen"): takatukka ja
 ## farkkuliivi, toisella hevirokkipaita ja parta.
 const RAAHEN_JATKAT := [
 	{"shirt": Color(0.36, 0.48, 0.66), "pants": Color(0.08, 0.08, 0.1), "shoes": Color(0.92, 0.92, 0.9), "shoe": "lenkkari", "hair": "Hair_Long",
@@ -129,12 +129,12 @@ const ANNA_LIISA := {
 }
 ## K-Marketin kauppias: juoksukaljojen perään juokseva kung fu -mies (shop_chaser.gd, fight.gd "kauppias").
 const KAUPPIAS := {
-	"shirt": Color(1.0, 0.42, 0.0), "tuck": true, "pants": Color(0.12, 0.12, 0.16), "shoes": Color(0.9, 0.9, 0.92),
+	"shirt": Color(0.80, 0.10, 0.12), "tuck": true, "pants": Color(0.12, 0.12, 0.16), "shoes": Color(0.9, 0.9, 0.92),
 	"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.55, 0.55, 0.55), "beard": true, "parta": "lyhyt", "height": 1.86, "belly": 0.3,
 	"muscle": 0.4,
 }
 const CASHIER := {
-	"model": "female", "shirt": Color(1.0, 0.42, 0.0), "pants": Color(0.15, 0.15, 0.2),
+	"model": "female", "shirt": Color(0.80, 0.10, 0.12), "pants": Color(0.15, 0.15, 0.2),
 	"shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.9, 0.78, 0.45), "height": 1.68,
 }
 const GRANDPAS := [
@@ -2245,12 +2245,14 @@ static func _align_chest(c: Node3D, chest: Node3D) -> void:
 
 
 ## K-Marketin muovikassi, jossa kuutonen: origo on sankojen kädensija, kassi roikkuu sen alla. Kapea kylki
-## (x) on hahmon kylkeä vasten, tölkkien kannet näkyvät avoimesta suusta ja K-logo on molemmissa kyljissä.
+## (x) on hahmon kylkeä vasten, tölkkien kannet näkyvät avoimesta suusta ja K-ruutu on molemmissa kyljissä.
+## Valkoinen kassi, punainen raita ja K-ruutu: Keskon vuosikertomus 1996 (oranssi tuli vasta 2000-luvulla).
 static func beer_bag() -> Node3D:
 	var bag := Node3D.new()
-	var orange := Color(1.0, 0.45, 0.0)
-	B.mesh(bag, B.boxm(Vector3(0.15, 0.24, 0.27)), Vector3(0, -0.29, 0), orange)
-	B.mesh(bag, B.boxm(Vector3(0.13, 0.03, 0.25)), Vector3(0, -0.42, 0), orange.darkened(0.2))  # pullistunut pohja
+	var valko := Color(0.93, 0.93, 0.91)
+	B.mesh(bag, B.boxm(Vector3(0.15, 0.24, 0.27)), Vector3(0, -0.29, 0), valko)
+	B.mesh(bag, B.boxm(Vector3(0.152, 0.022, 0.272)), Vector3(0, -0.2, 0), Color(0.88, 0.09, 0.12))  # raita suun alla
+	B.mesh(bag, B.boxm(Vector3(0.13, 0.03, 0.25)), Vector3(0, -0.42, 0), valko.darkened(0.15))  # pullistunut pohja
 	var Juomat = load("res://scripts/juomat.gd")
 	var paikat := []
 	for i in 2:
@@ -2260,9 +2262,10 @@ static func beer_bag() -> Node3D:
 	# Sangat: kummankin kyljen reunoista kädensijaan, kassin suu rypistyy kasaan.
 	for s in [-1.0, 1.0]:
 		for e in [-1.0, 1.0]:
-			B.tube(bag, Vector3(s * 0.07, -0.17, e * 0.1), Vector3(s * 0.012, 0.0, e * 0.02), 0.009, orange)
+			B.tube(bag, Vector3(s * 0.07, -0.17, e * 0.1), Vector3(s * 0.012, 0.0, e * 0.02), 0.009, valko)
 	for s in [-1.0, 1.0]:
-		var k := B.label(bag, "K", Vector3(s * 0.077, -0.29, 0), 16, Color.WHITE)
+		var k: Node3D = load("res://scripts/ketjumerkit.gd").merkki(bag, "k", 0.13, {"osa": true})
+		k.position = Vector3(s * 0.0755, -0.305, 0)
 		k.rotation.y = s * PI / 2.0
 	return bag
 

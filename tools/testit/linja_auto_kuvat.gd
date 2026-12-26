@@ -54,7 +54,7 @@ func _run() -> void:
 	var me := Looks.make(bus, Looks.player())
 	me.name = "Matkustaja"
 	me.play("Sitting_Idle", 0.0)
-	Pose.seat(me, Vector3(0, 0, -1), Vector3(0.92, LinjaAuto.FLOOR + 0.48, -1.98))
+	Pose.seat(me, Vector3(0, 0, -1), Vector3(LinjaAuto.ISTUIN_X[0], LinjaAuto.FLOOR + 0.48, -1.98))
 	Pose.feet_to_floor(me, LinjaAuto.FLOOR, Vector3(0, 0, -1))
 	for i in 3:
 		await get_tree().process_frame
@@ -70,6 +70,17 @@ func _run() -> void:
 	await _shot("ovet_auki", Vector3(5.0, 1.8, -7.5), Vector3(1.0, 1.2, -4.0))
 	await _shot("kuljettaja", Vector3(-3.2, 2.2, -7.0), Vector3(-0.7, 1.7, -4.8), 40.0)
 	await _shot("pera", Vector3(-4.0, 2.5, 12.0), Vector3(0, 1.5, 5.0))
+	# Matkustamo: käytävältä taakse ja eteen, sankari ikkunapaikalla ja penkit läheltä.
+	var valo := OmniLight3D.new()
+	valo.position = Vector3(0, LinjaAuto.FLOOR + 1.6, -1.0)
+	valo.omni_range = 7.0
+	valo.light_energy = 0.5
+	bus.add_child(valo)
+	await _shot("sisalla_taakse", Vector3(0.0, LinjaAuto.FLOOR + 1.62, -4.0), Vector3(0, LinjaAuto.FLOOR + 0.9, 1.0), 68.0)
+	await _shot("sisalla_eteen", Vector3(0.0, LinjaAuto.FLOOR + 1.62, 3.6), Vector3(0, LinjaAuto.FLOOR + 1.0, -3.0), 60.0)
+	await _shot("sisalla_istuja", Vector3(-0.2, LinjaAuto.FLOOR + 1.3, -3.0), Vector3(0.92, LinjaAuto.FLOOR + 1.0, -1.9), 58.0)
+	await _shot("sisalla_penkki", Vector3(0.05, LinjaAuto.FLOOR + 1.25, 2.7), Vector3(-0.75, LinjaAuto.FLOOR + 0.6, 3.9), 55.0)
+	await _shot("vasen_kylki", Vector3(-9.0, 2.0, -1.0), Vector3(0, 1.6, 0.0))
 	# Istujat ilman koria: edestä, päädystä ja ylhäältä.
 	for c in bus.get_children():
 		if c is MeshInstance3D:

@@ -18,6 +18,7 @@ const RUN_DRAIN := 5.0
 const TURN := 2.6
 const GRAVITY := 20.0
 const JUMP_SPEED := 6.5
+const KIILA_VAUHTI := 2.0  # kiilautuneen putoamisvauhti ei kasva tästä (V-687)
 
 var controls_enabled := true
 var world: Node3D
@@ -74,6 +75,8 @@ var _bag: Node3D
 var _kanister: Node3D
 var _step_t := 0.0
 var _nousu := 0.0  # reunan yli astuttu korkeus (askelma.gd), jonka hahmo vielä nousee näkyvissä
+var _kiilassa := 0.0  # s rinteen ja seinän välissä ilman lattiaa ja putoamatta (V-687)
+var _ilmassa := 0.0  # s ilman lattiaa (hypätessä heti 1): hyppyasento vasta 0,35 s jälkeen (V-763)
 
 
 func _ready() -> void:
@@ -291,14 +294,24 @@ func _physics_process(delta: float) -> void:
 	var side := global_transform.basis.x
 	velocity.x = fwd.x * speed + side.x * _strafe
 	velocity.z = fwd.z * speed + side.z * _strafe
-	if is_on_floor():
+	if is_on_floor() or (_kiilassa > 0.3 and jump_pressed):
+		_ilmassa = 1.0 if jump_pressed else 0.0
 		velocity.y = JUMP_SPEED * jump_mult if jump_pressed else 0.0
+		_kiilassa = 0.0
 		if jump_pressed:
 			Sfx.play("whoosh", -8.0, 1.4)
 	else:
+		_ilmassa += delta
 		velocity.y -= GRAVITY * delta
 	var liike := Vector3(velocity.x, 0, velocity.z)
 	move_and_slide()
+	# Jyrkän rinteen ja seinän väliin kiilautunut ei ole lattialla eikä putoa: ilman tätä putoamisvauhti kasvaa paikallaan,
+	# kunnes hahmo menee maan läpi (V-687). Hyppy auttaa irti.
+	if not is_on_floor() and velocity.y < -KIILA_VAUHTI and get_real_velocity().y > -0.5:
+		velocity.y = -KIILA_VAUHTI
+		_kiilassa += delta
+	elif get_real_velocity().y < -KIILA_VAUHTI:
+		_kiilassa = 0.0
 	if is_on_wall() and is_on_floor():
 		var nousu := Askelma.astu(self, liike)
 		if nousu > 0.0:
@@ -313,7 +326,8 @@ func _physics_process(delta: float) -> void:
 		_drunk_stumble(fwd, side, delta)
 
 	var s := maxf(absf(speed), absf(_strafe))
-	if not is_on_floor():
+	# Hyppyasento vasta hypätessä tai oikeassa putoamisessa: paikalle siirretty hahmo laskeutuu 0,3 m kädet alhaalla (V-763).
+	if not is_on_floor() and _kiilassa < 0.3 and _ilmassa > 0.35:
 		_body.play("Jump", 0.1)
 	elif s < 0.2:
 		_body.play(pose if pose != "" else "Idle", 0.12 if pose != "" else 0.25)

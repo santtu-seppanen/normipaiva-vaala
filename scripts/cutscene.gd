@@ -4,9 +4,11 @@ extends Node3D
 ## Ajastukset reaaliajassa (Engine.time_scale hidastaa vain WASTED-hetken).
 
 const B := preload("res://scripts/build.gd")
+const Tuli := preload("res://scripts/tuli.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Kupla := preload("res://scripts/bubble.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Character := preload("res://scripts/character.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
@@ -18,6 +20,7 @@ const Pirtti := preload("res://scripts/pirtti.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Kalusteet := preload("res://scripts/kalusteet.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 
 const GARAGE_POS := Vector3(0, 0, -3000)
 ## WASTED-otsikon tilalle syyn mukaan (huumekaupan riskit): teksti ja väri.
@@ -106,6 +109,7 @@ func _text(root: Control, size: int) -> Label:
 
 var _otsikko_y := 0.36  # otsikon paikka (osuus ruudun korkeudesta); kohtaus nostaa sen, jos hahmot ovat keskellä (_otsikko_nosta)
 var _otsikko_ylos := false  # _layout_bars: otsikko ja alateksti ruudun yläosaan (tarina_loppu)
+var _otsikko_x := Vector2(0.0, 1.0)  # otsikon vaakasuora alku ja leveys (osuus ruudusta): hahmon viereen (_rajaa_kuva)
 
 
 func _layout_bars(amount: float) -> void:
@@ -126,8 +130,8 @@ func _layout_titles() -> void:
 	var ty := 0.08 if _otsikko_ylos else _otsikko_y
 	_band.position = Vector2(0, sz.y * ty)
 	_band.size = Vector2(sz.x, sz.y * 0.2)
-	_title.position = Vector2(0, sz.y * ty)
-	_title.size = Vector2(sz.x, sz.y * 0.2)
+	_title.position = Vector2(sz.x * _otsikko_x.x, sz.y * ty)
+	_title.size = Vector2(sz.x * _otsikko_x.y, sz.y * 0.2)
 	_sub.position = Vector2(sz.x * 0.05, sz.y * (0.29 if _otsikko_ylos else 0.74))
 	_sub.size = Vector2(sz.x * 0.9, sz.y * (0.16 if _otsikko_ylos else 0.12))
 
@@ -140,6 +144,28 @@ func _otsikko_nosta() -> void:
 
 func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec / maxf(pikakelaus, 0.001), true, false, true).timeout
+
+
+## Laskettu rajaus (CLAUDE.md): käännetään kameraa (_cam, look_at jo tehty) niin, että maailman piste p osuu ruudulla kohtaan
+## kohde (osuus ruudusta, 0,0 = vasen yläkulma). vain_yla: käännetään vain, jos p on kohde.y:tä ylempänä (pää ei jää
+## yläpalkin alle), muuten paikalleen. Kierto lasketaan säteistä (project_ray_normal), ei kallistusta.
+func _rajaa_kuva(p: Vector3, kohde: Vector2, vain_yla := false) -> void:
+	var sz := get_viewport().get_visible_rect().size
+	for _i in 2:
+		if _cam.is_position_behind(p):
+			return
+		var s := _cam.unproject_position(p) / sz
+		var k := kohde
+		if vain_yla:
+			if s.y >= kohde.y:
+				return
+			k = Vector2(s.x, kohde.y)
+		var nyt := _cam.project_ray_normal(k * sz)  # säde, jolle p halutaan
+		var kohti := (p - _cam.global_position).normalized()
+		if nyt.dot(kohti) > 0.99999:
+			return
+		var eteen := Basis(Quaternion(nyt, kohti)) * -_cam.global_basis.z
+		_cam.look_at(_cam.global_position + eteen, Vector3.UP)
 
 
 ## Repliikin kohta: vähintään min_sec, mutta aina äänen kesto + VOICE_TAIL, ettei seuraava repliikki katkaise edellistä.
@@ -174,6 +200,7 @@ func _begin() -> void:
 	_sub.text = ""
 	_band.visible = false
 	_otsikko_y = 0.36
+	_otsikko_x = Vector2(0.0, 1.0)
 	_fade.color.a = 0.0
 	_layout_bars(0.0)
 	var tw := _tween()
@@ -351,6 +378,136 @@ func _wasted_intro(at: Vector3, reason: String, cause := "") -> void:
 	_title.text = ""
 
 
+const PIDATYS_VALI := 1.35  # konstaapeli pelaajan edessä (m)
+const PIDATYS_KAMERA := 3.1
+const PIDATYS_RAKO := 1.15  # mopon keskipisteestä seisojan keskelle
+var _pidatys_esteet: Array = []
+const PIDATYS_REPLIIKIT := ["Kädet näkyville. Rauhassa.", "Sää lähdet nyt mukaan."]
+var pidatys_kuva := {}  # testikoukku (pidatys): {"hero", "poliisi"} kohtauksen ajan
+
+
+## Pidätys (V-760): ei kolaria. Pelaaja seisoo kädet ylhäällä konstaapelin edessä ja kamera katsoo sivusta. Seisomapaikat
+## ja kameran paikka haetaan törmäyksistä, jotta kukaan ei seiso autossa, mopossa tai seinässä (ulkona ja sisällä).
+## piiloon = pelaajan oma hahmo (kävelijä tai mopon kuski), jonka tilalla on kohtauksen kopio. esteet = solmut, joiden
+## törmäys ei ole päällä (pysäytetty mopo): niihin jätetään PIDATYS_RAKO.
+func _pidatys_intro(at: Vector3, reason: String, piiloon: Array, esteet: Array) -> void:
+	_begin()
+	Sfx.palaute("havio")
+	var nakyvat := []
+	var ohita: Array[RID] = []
+	for n: Node3D in piiloon:
+		if is_instance_valid(n):
+			nakyvat.append([n, n.visible])
+			n.visible = false
+			if n is CollisionObject3D:
+				ohita.append((n as CollisionObject3D).get_rid())
+	_pidatys_esteet = esteet.filter(func(n: Variant) -> bool: return is_instance_valid(n)).map(func(n: Node3D) -> Vector3: return n.global_position)
+	var paikka := at
+	if not _seisoma_vapaa(at, ohita):
+		for i in 24:  # lähin vapaa kohta: 8 suuntaa, 0,8–2,4 m
+			var q := at + Vector3.FORWARD.rotated(Vector3.UP, TAU * float(i % 8) / 8.0) * (0.8 + 0.8 * floorf(i / 8.0))
+			if _seisoma_vapaa(q, ohita):
+				paikka = q
+				break
+	paikka.y = _maa_jalat(paikka, at.y)
+	# Suunta: konstaapelille vapaa paikka ja sivulta esteetön kuva; paras = pisin näkymä kameralle.
+	var suunta := Vector3.FORWARD
+	var kamera := paikka + Vector3(PIDATYS_KAMERA, 1.9, 0)
+	var paras := -1.0
+	for i in 8:
+		var d := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0)
+		var p := paikka + d * PIDATYS_VALI
+		p.y = _maa(p, paikka.y)
+		if absf(p.y - paikka.y) > 0.3 or not _seisoma_vapaa(p, ohita):
+			continue
+		var kesk := (paikka + p) * 0.5 + Vector3.UP * 1.35
+		for sivu: float in [-1.0, 1.0]:
+			var k := d.cross(Vector3.UP) * sivu * PIDATYS_KAMERA - d * 0.9 + Vector3.UP * 0.55
+			var q := PhysicsRayQueryParameters3D.create(kesk, kesk + k, 0xFFFFFFFF, ohita)
+			var osuma := get_world_3d().direct_space_state.intersect_ray(q)
+			var osa := 1.0 if osuma.is_empty() else maxf(kesk.distance_to(osuma.position) - 0.35, 0.0) / k.length()
+			if osa > paras + 0.01:
+				paras = osa
+				suunta = d
+				kamera = kesk + k * osa
+	var hero := Looks.make(_props, Looks.player())
+	Looks.add_cap(hero)
+	hero.global_position = paikka
+	hero.rotation.y = B.yaw_to(suunta)
+	hero.play("Idle", 0.0)
+	var poliisi: Node3D = load("res://scripts/ratsia.gd").konstaapeli(_props)
+	poliisi.global_position = paikka + suunta * PIDATYS_VALI
+	poliisi.global_position.y = _maa_jalat(poliisi.global_position, paikka.y)
+	poliisi.rotation.y = B.yaw_to(-suunta)
+	poliisi.play("Idle_Talking", 0.0)
+	pidatys_kuva = {"hero": hero, "poliisi": poliisi}
+	_cam.global_position = kamera
+	_cam.look_at((paikka + poliisi.global_position) * 0.5 + Vector3.UP * 1.2, Vector3.UP)
+	_cam.current = true
+	_otsikko_y = 0.5  # nauha vyötärölle: kasvot ja kädet jäävät näkyviin, eikä otsikko mene kaksirivisen syyn päälle
+	_layout_titles()
+	var tw := _tween()
+	tw.tween_property(_cam, "global_position", kamera.lerp((paikka + poliisi.global_position) * 0.5 + Vector3.UP * 1.3, 0.12), 4.5)
+	await get_tree().process_frame
+	for lr: String in ["_r", "_l"]:  # kädet ylhäällä pään tasalla, kämmenet konstaapelia kohti
+		var olka: Vector3 = hero.bone_position("upperarm" + lr)
+		var puoli := signf(olka.x)
+		hero.set_ik("kadet" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, olka + Vector3(puoli * 0.2, 0.3, -0.2),
+			olka + Vector3(puoli * 0.6, -0.4, 0.0))
+		hero.set_ik_orient("kadet" + lr, Pose.palm_basis(hero, lr, Vector3(puoli * 0.12, 1.0, -0.08), Vector3(0, 0, -1)), 1.0)
+		hero.set_open_hand(lr, 0.85, true)
+	var kupla := B.bubble(_props, poliisi.global_position + Vector3(0, 2.05, 0), Color(0.75, 0.86, 1.0), 0.9, false)
+	kupla.no_depth_test = true
+	kupla.text = PIDATYS_REPLIIKIT[0]
+	Sfx.speak("poliisi", PIDATYS_REPLIIKIT[0])
+	await _wait(1.6)
+	_band.visible = true
+	_title.add_theme_color_override("font_color", TITLES.pidatys[1])
+	_title.text = TITLES.pidatys[0]
+	_title.scale = Vector2.ONE * 1.4
+	_title.pivot_offset = _title.size / 2.0
+	var tt := _tween()
+	tt.tween_property(_title, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK)
+	_sub.text = reason.replace("\n", " ")
+	kupla.text = PIDATYS_REPLIIKIT[1]
+	await _testikohta("pidatys")
+	await _wait(2.8)
+	await _fade_to(1.0, 0.6)
+	_band.visible = false
+	_title.text = ""
+	pidatys_kuva = {}
+	for n: Node in [hero, poliisi, kupla]:
+		n.queue_free()
+	for q: Array in nakyvat:
+		if is_instance_valid(q[0]):
+			q[0].visible = q[1]
+
+
+## Maan korkeus seisojalle: korkein kohta jalkaterien alla, jotta kumpikaan jalka ei uppoa kaltevaan maahan.
+func _maa_jalat(p: Vector3, fallback: float) -> float:
+	var y := _maa(p, fallback)
+	for i in 8:
+		var h := _maa(p + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0) * 0.24, y)
+		if h - y < 0.12:  # reunakivi tai porras ei nosta ilmaan
+			y = maxf(y, h)
+	return y
+
+
+## Mahtuuko seisova hahmo pisteeseen (jalat p:n korkeudella): kapseli 0,28 m, maasta 0,35 m ylöspäin.
+func _seisoma_vapaa(p: Vector3, ohita: Array[RID]) -> bool:
+	for e: Vector3 in _pidatys_esteet:
+		if Vector2(p.x - e.x, p.z - e.z).length() < PIDATYS_RAKO:
+			return false
+	var k := CapsuleShape3D.new()
+	k.radius = 0.28
+	k.height = 1.45
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = k
+	q.transform = Transform3D(Basis(), Vector3(p.x, _maa(p, p.y) + 1.08, p.z))
+	q.exclude = ohita
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
 const PHONE_LINES := {
 	"car": ["Missä sää oot?! ...VAALASSA?!", "Auton alle! Mopolla! Taas!", "Mää sanoin, että se mopo on hengenvaarallinen!",
 		"Ja mökille siitä, heti kun pystyt!"],
@@ -360,8 +517,16 @@ const PHONE_LINES := {
 		"Ja mökille siitä, heti!"],
 	"yliannos": ["Mun piti elvyttää sut!", "Sää et hengittäny! Ymmärrätkö sää?",
 		"Mää en nukkunu koko yönä.", "HUUMEET ON VAARALLISIA. OIKEASTI."],
-	"pidatys": ["Vaalan poliisi soitti. Sut pidätettiin!", "Roivainen sano, että sää myit lääkkeitä torilla.",
+	"pidatys": ["Poliisi soitti. Sut pidätettiin!", "Sää olit yön putkassa!",
 		"Sakot maksetaan sun rahoista.", "Ja mökille siitä, heti kun pääset!"],
+}
+## Pidätyksen toinen rivi syyn mukaan (_rikos_loppu, reasonin alku): Santtu tietää, mistä pidätettiin.
+const PIDATYS_SYYT := {
+	"Autovarkaus": "Roivainen sano, että sää ajelit varastetulla autolla.",
+	"Roivaisen ratsia": "Roivainen sano, että sulla oli paketti tarakalla.",
+	"Annoit paketin": "Kajaanin poliisi sano, että sää kannoit pakettia.",
+	"Roivainen ratsasi": "Roivainen sano, että kämpältä löyty vaikka mitä.",
+	"Myit": "Roivainen sano, että sää myit lääkkeitä torilla.",
 }
 const PHONE_REPLIES := ["K-kyllä...", "Joo...", "Joo, joo... kyllä...", "Kyllä. Anteeks."]
 
@@ -399,11 +564,20 @@ func _korva(ch: Node3D) -> Vector3:
 	return (ch.bone_delta("Head") as Basis).inverse() * (s / n - paa)
 
 
-func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, face: Vector3, place: String, done: Callable) -> void:
-	await _wasted_intro(at, reason, cause)
+var herays_kartta := Callable()  # main: (wake) -> herätyspaikan kartta näkyviin, kun ruutu on musta (V-760)
+
+
+func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, face: Vector3, place: String, done: Callable,
+		piiloon: Array = [], esteet: Array = []) -> void:
+	if cause == "pidatys":
+		await _pidatys_intro(at, reason, piiloon, esteet)
+	else:
+		await _wasted_intro(at, reason, cause)
 	for n in hide_nodes:
 		if is_instance_valid(n):
 			n.visible = false
+	if herays_kartta.is_valid():
+		herays_kartta.call(wake)
 	var hero := Looks.make(_props, Looks.player())
 	Looks.add_cap(hero)
 	hero.global_position = wake
@@ -452,7 +626,11 @@ func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, fac
 		var wrist := hold + Vector3(0.035, 0.0, 0.0) - fingers * 0.07
 		hero.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", wrist, wrist + Vector3(0.15, -0.6, 0.25))
 		hero.set_ik_orient("arm_r", Pose.palm_on(fingers, Vector3.LEFT, false), 1.0), 0.0, 1.0, 1.0)
-	var lines: Array = PHONE_LINES.get(cause, PHONE_LINES.default)
+	var lines: Array = (PHONE_LINES.get(cause, PHONE_LINES.default) as Array).duplicate()
+	if cause == "pidatys":
+		for alku: String in PIDATYS_SYYT:
+			if reason.begins_with(alku):
+				lines[1] = PIDATYS_SYYT[alku]
 	# Santun ääni puhelimesta tekstityksenä alhaalla, Santun vastaus kuplana pään vieressä.
 	var hero_bubble := B.bubble(_props, wake + Vector3(0, 1.95, 0) - side * 0.45, Color.WHITE, 1.0, false)
 	hero_bubble.no_depth_test = true
@@ -504,124 +682,7 @@ static func nuotio(parent: Node3D) -> Node3D:
 	for k in 6:
 		B.mesh(fire, B.sphere(0.05, 14), Vector3((k % 3) * 0.08 - 0.08, 0.03, (k / 3) * 0.08 - 0.04), Color.WHITE) \
 			.material_override = B.unshaded(Color(1.6, 0.5 + (k % 2) * 0.2, 0.1))
-	# Liekit ja savu pehmeäreunaisina kuvina (säteittäinen liukuväri): liekit lisäävällä sekoituksella (ydin hehkuu
-	# keltaisena, reunat oranssina), savu tavallisella. Kovareunaiset laatat ja pallot näyttivät palikoilta.
-	var soft := GradientTexture2D.new()
-	soft.width = 64
-	soft.height = 64
-	soft.fill = GradientTexture2D.FILL_RADIAL
-	soft.fill_from = Vector2(0.5, 0.5)
-	soft.fill_to = Vector2(0.5, 0.0)
-	var sgr := Gradient.new()
-	sgr.set_color(0, Color(1, 1, 1, 1))
-	sgr.set_color(1, Color(1, 1, 1, 0))
-	sgr.add_point(0.5, Color(1, 1, 1, 0.55))
-	soft.gradient = sgr
-	var sprite_mat := func(add: bool) -> StandardMaterial3D:
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		if add:
-			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.vertex_color_use_as_albedo = true
-		m.albedo_texture = soft
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		return m
-	var flames := CPUParticles3D.new()
-	flames.amount = 40
-	flames.lifetime = 0.6
-	flames.randomness = 0.5
-	flames.direction = Vector3.UP
-	flames.spread = 12.0
-	flames.initial_velocity_min = 0.3
-	flames.initial_velocity_max = 0.7
-	flames.gravity = Vector3(0, 0.6, 0)
-	flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	flames.emission_sphere_radius = 0.12
-	flames.scale_amount_min = 0.7
-	flames.scale_amount_max = 1.2
-	var fc := Curve.new()
-	fc.add_point(Vector2(0.0, 0.7))
-	fc.add_point(Vector2(0.3, 1.0))
-	fc.add_point(Vector2(1.0, 0.15))
-	flames.scale_amount_curve = fc
-	var fr := Gradient.new()
-	fr.set_color(0, Color(1.0, 0.85, 0.4, 0.5))
-	fr.set_color(1, Color(0.8, 0.12, 0.02, 0.0))
-	fr.add_point(0.45, Color(1.0, 0.45, 0.08, 0.42))
-	flames.color_ramp = fr
-	var fq := QuadMesh.new()
-	fq.size = Vector2(0.18, 0.32)
-	fq.material = sprite_mat.call(true)
-	flames.mesh = fq
-	# Esilaskenta: vielä lähettämättömät hiukkaset piirtyvät BILLBOARD_PARTICLES-tilassa mustina kiekkoina lähteen
-	# kohdalle (näkyi savussa, liekeissä lisäävä sekoitus peittää), ja nuotio on palanut jo hetken.
-	flames.preprocess = flames.lifetime
-	flames.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fire.add_child(flames)
-	flames.position = Vector3(0, 0.1, 0)
-	var smoke := CPUParticles3D.new()
-	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	smoke.amount = 16
-	smoke.lifetime = 3.4
-	smoke.direction = Vector3.UP
-	smoke.spread = 10.0
-	smoke.initial_velocity_min = 0.35
-	smoke.initial_velocity_max = 0.55
-	smoke.gravity = Vector3(0.12, 0.05, 0.05)
-	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	smoke.emission_sphere_radius = 0.1
-	var sc := Curve.new()
-	sc.add_point(Vector2(0.0, 0.3))
-	sc.add_point(Vector2(1.0, 1.0))
-	smoke.scale_amount_curve = sc
-	var sg := Gradient.new()
-	sg.set_color(0, Color(0.55, 0.53, 0.5, 0.0))
-	sg.set_color(1, Color(0.72, 0.72, 0.72, 0.0))
-	sg.add_point(0.15, Color(0.55, 0.53, 0.5, 0.2))
-	smoke.color_ramp = sg
-	var sq := QuadMesh.new()
-	sq.size = Vector2(0.9, 0.9)
-	var sm: StandardMaterial3D = sprite_mat.call(false)
-	sm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # savu ohenee kameran edessä: lähikuvan hahmo ei huku siihen
-	sm.distance_fade_min_distance = 2.2
-	sm.distance_fade_max_distance = 7.5
-	sq.material = sm
-	smoke.mesh = sq
-	smoke.preprocess = smoke.lifetime
-	fire.add_child(smoke)
-	smoke.position = Vector3(0, 0.6, 0)
-	# Muutama kipinä nousee savun mukana.
-	var kipinat := CPUParticles3D.new()
-	kipinat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	kipinat.amount = 9
-	kipinat.lifetime = 1.5
-	kipinat.randomness = 0.8
-	kipinat.direction = Vector3.UP
-	kipinat.spread = 22.0
-	kipinat.initial_velocity_min = 0.6
-	kipinat.initial_velocity_max = 1.3
-	kipinat.gravity = Vector3(0.15, 0.1, 0.05)
-	kipinat.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	kipinat.emission_sphere_radius = 0.14
-	var kr := Gradient.new()
-	kr.set_color(0, Color(1.0, 0.75, 0.3, 1.0))
-	kr.set_color(1, Color(0.9, 0.2, 0.05, 0.0))
-	kipinat.color_ramp = kr
-	var kq := QuadMesh.new()
-	kq.size = Vector2(0.012, 0.012)
-	kq.material = sprite_mat.call(true)
-	kipinat.mesh = kq
-	kipinat.preprocess = kipinat.lifetime
-	fire.add_child(kipinat)
-	kipinat.position = Vector3(0, 0.2, 0)
-	var glow := OmniLight3D.new()
-	glow.name = "Hehku"
-	glow.light_color = Color(1.0, 0.55, 0.2)
-	glow.light_energy = 2.0
-	glow.omni_range = 6.0
-	fire.add_child(glow)
-	glow.position = Vector3(0, 0.6, 0)
+	Tuli.liekit(fire)
 	return fire
 
 
@@ -861,6 +922,155 @@ func makkara(pit: Vector3, lake: Vector3, done: Callable) -> void:
 	_title.add_theme_font_size_override("font_size", 150)
 
 
+## Istahdus Keskimmäisen laavun nuotiolle ilman makkaraa (main.gd _laavu_rest, V-755): sama penkki ja nuotio kuin
+## makkaranpaistossa, kädet reisillä, yksi hidas kamera-ajo. Ei kirjoita pelin tilaa.
+func laavu_lepo(pit: Vector3, lake: Vector3, done: Callable) -> void:
+	_begin()
+	await _fade_to(1.0, 0.4)
+	_cam.current = true
+	_cam.fov = 50.0
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	var d := Vector3(lake.x, 0, lake.z).normalized()
+	var side := d.cross(Vector3.UP)
+	var front := -side
+	var bench := pit + side * MAKKARA_PENKKI
+	var ground := _maa(bench, pit.y)
+	var fire := nuotio(_props)
+	fire.global_position = pit
+	var hehku: OmniLight3D = fire.get_node("Hehku")
+	var crackle := Sfx.loop_on(fire, "nuotio", -4.0)
+	var hero: Node3D = Looks.make(_props, Looks.player())
+	Looks.add_cap(hero)
+	hero.play("Sitting_Idle", 0.0)
+	var seat_y := ground + MAKKARA_ISTUIN
+	Pose.seat(hero, front, Vector3(bench.x, seat_y, bench.z))
+	var floor_y := _maa(bench + front * 0.5, ground)
+	Pose.feet_to_floor(hero, floor_y, front)
+	for i in 3:
+		await get_tree().process_frame
+	Pose.nojaa_eteen(hero, 0.22)
+	Pose.pakarat_pintaan(hero, _props, seat_y)
+	Pose.feet_to_floor(hero, floor_y, front)
+	await get_tree().process_frame
+	Pose.hands_on_thighs(hero, _props)
+	laavu_cast = {"hero": hero, "seat_y": seat_y}
+	var t0 := _now_ms()
+	var aja := func() -> void:
+		if not is_instance_valid(hehku):
+			return
+		var t := (_now_ms() - t0) / 1000.0
+		hehku.light_energy = 1.8 + 0.35 * sin(t * 9.0) + 0.2 * sin(t * 23.0)
+		var a := atan2(d.z, d.x) - 0.35 - 0.055 * t
+		_cam.global_position = pit + Vector3(cos(a) * 3.7, 1.45, sin(a) * 3.7)
+		_cam.look_at(pit.lerp(bench, 0.45) + Vector3.UP * 0.75, Vector3.UP)
+	aja.call()
+	get_tree().process_frame.connect(aja)
+	_fade_to(0.0, 0.8)
+	_sub.text = "Istahdit laavulle. Nuotio rätisee, ja Keskimmäisen pinta kimaltaa."
+	await _testikohta("istuu")
+	await _wait(3.2)
+	_sub.text = "Ei kiire minnekään."
+	await _wait(2.4)
+	_sub.text = ""
+	await _end(func() -> void:
+		get_tree().process_frame.disconnect(aja)
+		if is_instance_valid(crackle):
+			crackle.stop()
+		laavu_cast = {}
+		done.call())
+
+
+var laavu_cast := {}  # testille
+
+
+# --- Palju ----------------------------------------------------------------------------
+
+const Palju := preload("res://scripts/palju.gd")
+const PALJU_LINES := ["Kamiina hehkuu, vesi höyryää. Hartiat antavat periksi.", "Kuuma vesi ja viileä ilma. Tähän vois jäädä.",
+	"Tuolla on järvi, ja täällä on lämmin."]
+const PALJU_KASIKULMA := 0.92  # käsivarret reunalla: kulma istujan selän suunnasta sivulle (rad)
+var palju_cast := {}  # testille
+
+
+## Paljussa istuminen (main.gd _palju_lepo, V-755): pelaaja uimahousuissa penkillä selkä seinää vasten, käsivarret
+## reunalla ja kasvot järvelle. palju = palju.gd:n solmu, lake = suunta järvelle maailmassa. Ei kirjoita pelin tilaa.
+func palju_lepo(palju: Node3D, lake: Vector3, done: Callable) -> void:
+	_begin()
+	await _fade_to(1.0, 0.4)
+	_cam.current = true
+	_cam.fov = 50.0
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	var d := Vector3(lake.x, 0, lake.z).normalized()
+	var c := palju.global_position
+	var up := Vector3.UP
+	var hero: Node3D = Looks.make(_props, swim_look(Looks.player()))
+	hero.play("Sitting_Idle", 0.0)
+	var seat := c - d * Palju.ISTUIN_R + up * Palju.PENKKI_Y
+	Pose.seat(hero, d, seat)
+	Pose.feet_to_floor(hero, c.y + Palju.POHJA_Y, d)
+	for i in 3:
+		await get_tree().process_frame
+	Pose.pakarat_pintaan(hero, _props, seat.y)
+	Pose.feet_to_floor(hero, c.y + Palju.POHJA_Y, d)
+	var right := hero.global_basis.x
+	for q: Array in [["_r", 1.0], ["_l", -1.0]]:
+		var lr: String = q[0]
+		var ulos := (-d * cos(PALJU_KASIKULMA) + right * float(q[1]) * sin(PALJU_KASIKULMA)).normalized()
+		var tangentti := (d * sin(PALJU_KASIKULMA) + right * float(q[1]) * cos(PALJU_KASIKULMA)).normalized()
+		var ranne := c + ulos * 0.95 + up * (Palju.REUNA_Y + 0.035)
+		var olka: Vector3 = hero.to_global(hero.bone_position("upperarm" + lr))
+		var inv := hero.global_transform.affine_inverse()
+		hero.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, inv * ranne, inv * ((olka + ranne) * 0.5 - d * 0.35 + up * 0.12))
+		hero.set_ik_orient("arm" + lr, Pose.palm_down(inv.basis * tangentti, lr == "_l"), 1.0)
+		hero.set_open_hand(lr, 0.6)
+	hero.set_override("neck_01", Vector3.RIGHT, 0.06)
+	var hoyry: Node3D = palju.hoyrya(_props, 26)
+	hoyry.global_position = c + up * Palju.VESI_YLA
+	palju_cast = {"hero": hero, "seat": seat, "front": d}
+	var paa: Vector3 = hero.to_global(hero.bone_position("Head"))
+	var kuva := func(a: Vector3, b: Vector3, katse: Vector3, sec: float) -> void:
+		var t0 := _now_ms()
+		while busy:
+			var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
+			_cam.global_position = a.lerp(b, smoothstep(0.0, 1.0, u))
+			_cam.look_at(katse, up)
+			if u >= 1.0:
+				return
+			await get_tree().process_frame
+	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.45))
+	_title.add_theme_font_size_override("font_size", 80)
+	_cam.global_position = c + d * 3.3 + right * 1.7 + up * 2.0
+	_cam.look_at(c + up * 0.75, up)
+	_fade_to(0.0, 0.8)
+	_otsikko_nosta()
+	_title.text = "PALJU"
+	_sub.text = PALJU_LINES[0]
+	await _testikohta("yleis")
+	await kuva.call(c + d * 3.3 + right * 1.7 + up * 2.0, c + d * 2.7 + right * 1.2 + up * 1.85, c + up * 0.75, 3.6)
+	_title.text = ""
+	_sub.text = PALJU_LINES[1]
+	Sfx.play("roiske", -16.0, 0.8)
+	_cam.global_position = paa + d * 1.05 + right * 0.55 + up * 0.18
+	_cam.look_at(paa - up * 0.12, up)
+	await _testikohta("lahi")
+	await kuva.call(paa + d * 1.05 + right * 0.55 + up * 0.18, paa + d * 1.0 + right * 0.3 + up * 0.16, paa - up * 0.12, 3.6)
+	_sub.text = PALJU_LINES[2]
+	_cam.global_position = c - d * 2.3 + right * 1.0 + up * 1.95
+	_cam.look_at(c + d * 6.0 - up * 0.9, up)  # pää ja altaan reuna alatekstin yläpuolella
+	await _testikohta("jarvi")
+	await kuva.call(c - d * 2.3 + right * 1.0 + up * 1.95, c - d * 2.6 + right * 1.1 + up * 2.2, c + d * 6.0 - up * 0.9, 3.8)
+	_sub.text = ""
+	await _end(func() -> void:
+		palju_cast = {}
+		_cam.fov = 50.0
+		done.call())
+	_title.add_theme_font_size_override("font_size", 150)
+
+
 ## Maan korkeus pisteen kohdalla säteellä ylhäältä (ohittaa hahmot ja muut liikkuvat kappaleet); varalla fallback.
 func _maa(p: Vector3, fallback: float) -> float:
 	var space := get_world_3d().direct_space_state
@@ -924,6 +1134,7 @@ const TYN_BENCH_FRONT := -0.38  # ylälauteen etureuna (x)
 const TYN_KIUAS := Vector3(0.25, 0, -1.25)
 const SAUNA_TYNNYRI := {
 	"title": "TYNNYRISAUNA", "intro": "Lämmin puu, pieni kiuas nurkassa ja lasiovesta kajastaa pukuhuone.",
+	"keila": false, "usva": 0.55,  # ahdas tynnyri: ikkunan keila ja täysi usva täyttivät koko kuvan haalealla sironnalla
 	"hero": Vector3(-0.3, 0.68, -1.12), "hip": Vector3(-0.64, 0, -1.12), "face": Vector3(1, 0, 0), "ladle": 0.55,
 	"bench_y": TYN_BENCH_Y, "floor_y": 0.68, "views": Vector3(-0.45, 1.35, -0.75),
 	"stones": TYN_KIUAS + Vector3(0, 1.32, 0), "over": TYN_KIUAS + Vector3(-0.05, 1.62, 0.0),
@@ -947,6 +1158,9 @@ var sauna_guest := ""  # "" = Santtu, "helena" = Helena
 const SAUNA_SANTTU_IN := ["Mahtuuko tänne? Otin kylmät mukaan.", "Löylyä ilman kaljaa? Ei tule kysymykseenkään.",
 	"Kuulin ku kiuas sihahti. Tässä, kylmää."]
 const SAUNA_SANTTU_SIT := ["Kippis! Tää on mökin paras hetki.", "Aaah. Tätä varten tää mökki on olemassa.",
+	"Heitä vielä yks, ei se meitä tapa."]
+## Sama muualla kuin Santun mökillä (lay.muualla: Uiton sauna Vaalassa, V-750).
+const SAUNA_SANTTU_SIT_MUUALLA := ["Kippis! Tää on reissun paras hetki.", "Aaah. Tukkilaiset on tienny, mihin saunan tekkee.",
 	"Heitä vielä yks, ei se meitä tapa."]
 
 
@@ -983,6 +1197,31 @@ var sauna_cast := {}  # testikoukku (arki_kuvat): {"hero", "st"}
 ## lay = saunan asettelu (SAUNA_SAVU:n avaimet korvaavat, esim. mökin sisäsauna), santtu = Santtu tulee löylyihin ja
 ## tuo kaljat, hide = välianimaation ajaksi piilotettavat solmut (esim. sisätilan kävelijä), juttu = Santun kanssa
 ## käytävä keskustelu, kun hän on istunut ([ryhmä, teksti], ryhmä "santtu" tai "pelaaja", ks. arki_repliikit.gd).
+## Saunan höyry (tilavuussumu): usva [alku, enimmäis, lisäys löylyä kohti] (tiheys 1/m), usvakerroksen korkeus lauteiden
+## yläpuolella (m) ja löylypilvi [koko lopussa m, tiheys alussa, kesto s].
+const SAUNA_USVA := Vector3(0.11, 0.45, 0.09)  # kohina (keskiarvo n. 0,5) harventaa: tiheydet sen mukaan
+const SAUNA_USVA_KORKEUS := 0.9
+const SAUNA_PILVI := Vector3(1.5, 2.0, 2.6)
+## Rajaus: pään yläpinta Head-luusta (m), pään ylin sallittu kohta (osuus ruudusta, yläpalkki 0,11) ja aloituskuvan pään
+## paikka (x sivulla, y): otsikko toiselle puolelle.
+const SAUNA_PAA_YLA := 0.2
+const SAUNA_PAA_MIN_Y := 0.17
+const SAUNA_ALKU_RAJAUS := Vector2(0.66, 0.22)
+const MPFB_IHO := "res://shaders/mpfb_skin.gdshader"
+
+
+## Hiki iholle: hahmon ihon (mpfb_skin) karheus laskee määrän (0..1) mukaan, iho kiiltää löylyssä. Alkuperäinen
+## karheus muistetaan materiaalin metatietoon.
+func _hiki(ch: Node3D, maara: float) -> void:
+	for mi: MeshInstance3D in ch.find_children("*", "MeshInstance3D", true, false):
+		var sm := mi.material_override as ShaderMaterial
+		if sm == null or sm.shader == null or sm.shader.resource_path != MPFB_IHO:
+			continue
+		if not sm.has_meta("rough0"):
+			sm.set_meta("rough0", sm.get_shader_parameter("rough") if sm.get_shader_parameter("rough") != null else 0.62)
+		sm.set_shader_parameter("rough", lerpf(float(sm.get_meta("rough0")), 0.26, maara))
+
+
 func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictionary = {}, santtu := false,
 		hide: Array = [], juttu: Array = []) -> void:
 	var L: Dictionary = SAUNA_SAVU.merged(lay, true)
@@ -1007,7 +1246,17 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	if L.get("barrel") != null:
 		_barrel_room(frame, L.barrel)
 	# Hämärä: aurinko ja taivaan valo pois, valo tulee hiillokselta ja pienestä ikkunasta.
-	var saved := [sun.light_energy, env.ambient_light_energy, env.glow_intensity, env.glow_bloom, env.reflected_light_source]
+	var saved := [sun.light_energy, env.ambient_light_energy, env.glow_intensity, env.glow_bloom, env.reflected_light_source,
+		env.volumetric_fog_enabled, env.volumetric_fog_density, env.volumetric_fog_length, env.volumetric_fog_temporal_reprojection_amount,
+		env.volumetric_fog_ambient_inject, env.volumetric_fog_albedo]
+	# Löylyhöyry tilavuussumuna (FogVolume): vain saunan omat sumutilavuudet, ei yleistä sumua. Lyhyt pituus = tarkka
+	# ruudukko pienessä huoneessa; valot (hiillos, ikkuna) siroavat höyrystä.
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0
+	env.volumetric_fog_length = 9.0
+	env.volumetric_fog_temporal_reprojection_amount = 0.55  # kuvan vaihdossa vanha sumu ei jää haamuksi
+	env.volumetric_fog_ambient_inject = 0.0  # ympäristövalo latisti höyryn tasaiseksi harmaaksi: valo tulee hiillokselta
+	env.volumetric_fog_albedo = Color(1.0, 0.97, 0.94)
 	sun.light_energy = 0.12
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED  # ei sinistä taivasheijastusta tervatuista hirsistä
 	env.ambient_light_energy = 0.14
@@ -1019,12 +1268,14 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	ember.omni_range = 3.6
 	ember.omni_attenuation = 1.4
 	ember.shadow_enabled = L.ember_shadow
+	ember.light_volumetric_fog_energy = 0.45  # kiukaan vieressä höyryssä täysi sironta haalisti kuvan ja teki kivien ylle valopallon
 	_props.add_child(ember)
 	ember.global_position = at.call(L.ember)
 	var window := OmniLight3D.new()
 	window.light_color = Color(0.62, 0.74, 1.0)
 	window.light_energy = 0.9
 	window.omni_range = 3.4
+	window.light_volumetric_fog_energy = 0.25  # sininen ikkunavalo ei sinistä koko höyryä
 	_props.add_child(window)
 	window.global_position = at.call(L.window)
 	if L.coals != null:
@@ -1059,6 +1310,8 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	# reach 0..1: oikea käsi ojentuu kohtaan reach_to (Santun ojentama kalja).
 	var st := {"cup": Vector3.ZERO, "pour": 0.0, "lean": 0.0, "back": 0.0, "sip": 0.0, "t": 0.0, "shot": 0, "can": can,
 		"reach": 0.0, "reach_to": Vector3.ZERO, "hand_rest": Vector3.ZERO, "lip_off": Vector3.ZERO, "sit_off": sit_off}
+	var hiki := [0.0]  # ihon kiilto 0..1: kasvaa löylyistä (_hiki), hahmon ihon karheus laskee
+	var hiki_nyt := [0.0]
 	var rest_cup: Vector3 = at.call(L.rest_cup)  # kauha kiulun vieressä nojallaan
 	st.cup = rest_cup
 	var upd := func() -> void:
@@ -1066,6 +1319,12 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 			return
 		st.t += get_process_delta_time()
 		ember.light_energy = 1.5 + 0.18 * sin(st.t * 7.0) + 0.1 * sin(st.t * 17.3)
+		if absf(hiki_nyt[0] - hiki[0]) > 0.01:  # hiki kihoaa iholle hitaasti
+			hiki_nyt[0] = move_toward(hiki_nyt[0], hiki[0], get_process_delta_time() * 0.25 * pikakelaus)
+			_hiki(hero, hiki_nyt[0])
+			var vieras: Node3D = st.get("santtu")
+			if is_instance_valid(vieras):
+				_hiki(vieras, hiki_nyt[0])
 		hero.set_override("spine_01", Vector3.RIGHT, st.lean * 0.35 - st.back * 0.12)
 		hero.set_override("neck_01", Vector3.RIGHT, st.back * 0.4 + st.sip * 0.3)
 		var sh: Vector3 = hero.to_global(hero.bone_position("upperarm_l"))
@@ -1176,14 +1435,108 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		p.mesh = qm
 		_props.add_child(p)
 		return p
-	var haze: CPUParticles3D = make_steam.call(24, 6.0, 0.08, 1.6, false)
-	haze.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	haze.emission_box_extents = L.haze_ext
-	haze.global_position = at.call(L.haze)
-	haze.preprocess = 6.0  # kaikki tupsut elossa heti: syntymättömät piirtyisivät mustina
-	haze.gravity = Vector3.ZERO  # usva leijuu katon rajassa (nosteella se karkasi 6 s:ssa katon läpi ulos)
-	haze.initial_velocity_max = 0.03
-	var puff: CPUParticles3D = make_steam.call(70, 3.4, 1.3, 1.8, true)
+	# Usva katon rajassa: tilavuussumu lauteiden yläpuolella (pehmeät reunat), joka sakenee löylystä ja kerääntyy
+	# kerta kerralta. Hiukkastupsut näkyivät erillisinä harmaina palloina.
+	var haze_ext: Vector3 = L.haze_ext
+	# Pyörteinen höyry: 3D-kohina tiheyteen (ilman sitä pilvi oli tasainen pallo ja usva tasainen kerros).
+	var kohina := FastNoiseLite.new()
+	kohina.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	kohina.frequency = 0.09
+	kohina.fractal_octaves = 3
+	var pyorre := NoiseTexture3D.new()
+	pyorre.width = 48
+	pyorre.height = 48
+	pyorre.depth = 48
+	pyorre.seamless = true
+	pyorre.noise = kohina
+	var usva := FogVolume.new()
+	usva.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	usva.size = Vector3(haze_ext.x * 2.0 + 0.6, haze_ext.y * 2.0 + SAUNA_USVA_KORKEUS, haze_ext.z * 2.0 + 0.6)
+	var usva_mat := FogMaterial.new()
+	var usva_k: float = L.get("usva", 1.0)  # huoneen usvakerroin: pienessä huoneessa kamera on usvan sisällä
+	usva_mat.density = SAUNA_USVA.x * usva_k
+	usva_mat.albedo = Color(1.0, 0.97, 0.93)
+	usva_mat.edge_fade = 0.6
+	usva_mat.density_texture = pyorre
+	usva.material = usva_mat
+	_props.add_child(usva)
+	usva.global_transform = Transform3D(frame.basis, at.call(L.haze + Vector3(0, haze_ext.y - usva.size.y * 0.5 + 0.1, 0)))
+	# Löylypilvi: kiukaalta nouseva ja laajeneva höyrypallo (tilavuussumu), jonka hiilloksen valo värjää lämpimäksi.
+	var pilvi := FogVolume.new()
+	pilvi.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
+	pilvi.size = Vector3.ONE * 0.3
+	var pilvi_mat := FogMaterial.new()
+	pilvi_mat.density = 0.0
+	pilvi_mat.albedo = Color(1.0, 0.98, 0.95)
+	pilvi_mat.edge_fade = 0.9
+	pilvi_mat.density_texture = pyorre
+	pilvi_mat.emission = Color(0.16, 0.13, 0.11)  # oma heikko hehku: vaalealla seinällä pilvi ei näytä harmaalta savulta
+	pilvi.material = pilvi_mat
+	_props.add_child(pilvi)
+	pilvi.global_position = at.call(L.stones)
+	pilvi.visible = false
+	var loylypilvi := func() -> void:
+		pilvi.visible = true
+		var tw := _tween().set_parallel(true)
+		tw.tween_method(func(v: float) -> void:
+			pilvi.size = Vector3(1.0, 0.8, 1.0) * lerpf(0.25, SAUNA_PILVI.x, v)
+			pilvi.global_position = at.call((L.stones as Vector3).lerp(L.haze, v * 0.8))
+			pilvi_mat.density = SAUNA_PILVI.y * (1.0 - v) * smoothstep(0.0, 0.08, v), 0.0, 1.0, SAUNA_PILVI.z).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		# Usva sakenee ja jää hieman edellistä sakeammaksi (löyly kerääntyy kattoon).
+		var pohja := minf(usva_mat.density + SAUNA_USVA.z * usva_k, SAUNA_USVA.y * usva_k)
+		var tu := _tween()
+		tu.tween_property(usva_mat, "density", SAUNA_USVA.y * 1.5 * usva_k, 0.9).set_delay(0.3)
+		tu.tween_property(usva_mat, "density", pohja, 3.0)
+		hiki[0] = minf(hiki[0] + 0.45, 1.0)
+	# Ikkunan valokeila höyryssä: viileä valo ikkunasta kohti lauteita (ei varjoa: kärki jää seinän taakse).
+	if L.get("keila", true) and L.window != null:
+		var keila := SpotLight3D.new()
+		keila.light_color = Color(0.72, 0.82, 1.0)
+		keila.light_energy = 0.3  # pinnoille vähän (ikkunan pieli paloi valkoisena), höyryssä näkyvä keila
+		keila.light_volumetric_fog_energy = 5.0
+		keila.spot_range = 4.5
+		keila.spot_angle = 13.0
+		keila.spot_attenuation = 0.6
+		_props.add_child(keila)
+		var kohde: Vector3 = at.call(Vector3(L.hero.x, (L.hero as Vector3).y + 0.2, L.hero.z))
+		var ikkuna: Vector3 = at.call(L.window)
+		var suunta := (kohde - ikkuna).normalized()
+		keila.global_position = ikkuna - suunta * 0.35
+		keila.look_at(kohde, Vector3.UP if absf(suunta.y) < 0.95 else Vector3.FORWARD)
+	# Kipinät hiilloksesta: pieniä hehkuvia pisteitä, jotka nousevat lämmön mukana ja sammuvat.
+	if L.coals != null:
+		var kipinat := CPUParticles3D.new()
+		kipinat.amount = 16
+		kipinat.lifetime = 1.6
+		kipinat.preprocess = 1.6
+		kipinat.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		kipinat.emission_box_extents = Vector3(0.12, 0.02, 0.15)
+		kipinat.direction = Vector3.UP
+		kipinat.spread = 25.0
+		kipinat.initial_velocity_min = 0.25
+		kipinat.initial_velocity_max = 0.6
+		kipinat.gravity = Vector3(0, 0.25, 0)
+		kipinat.damping_min = 0.1
+		kipinat.damping_max = 0.3
+		kipinat.scale_amount_min = 0.5
+		kipinat.scale_amount_max = 1.0
+		var kr := Gradient.new()
+		kr.set_color(0, Color(2.2, 1.1, 0.35, 1.0))
+		kr.set_color(1, Color(0.9, 0.2, 0.05, 0.0))
+		kipinat.color_ramp = kr
+		var kq := QuadMesh.new()
+		kq.size = Vector2.ONE * 0.018
+		var km := StandardMaterial3D.new()
+		km.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		km.vertex_color_use_as_albedo = true
+		km.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		km.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		km.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		kq.material = km
+		kipinat.mesh = kq
+		_props.add_child(kipinat)
+		kipinat.global_position = at.call(L.coals + Vector3(0.1, 0.06, 0.15))
+	var puff: CPUParticles3D = make_steam.call(40, 3.4, 1.3, 1.8, true)
 	puff.explosiveness = 1.0
 	puff.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	puff.emission_sphere_radius = 0.2
@@ -1219,6 +1572,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		await _wait(0.22)
 		puff.visible = true
 		puff.restart()
+		loylypilvi.call()
 		get_tree().create_timer(puff.lifetime - 0.05, true, false, true).timeout.connect(func() -> void:
 			if is_instance_valid(puff):
 				puff.visible = false)
@@ -1232,21 +1586,48 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		glide.call("lean", 0.0, 0.9)
 		await (glide.call("cup", rest_cup, 0.9) as Tween).finished
 	# Kameraliike sec sekunnissa; uusi kuva (shot-laskuri) katkaisee edellisen liikkeen.
-	var cam_move := func(from: Vector3, to: Vector3, look_from: Vector3, look_to: Vector3, sec: float) -> void:
+	# rajaus (valinn.): func() kääntää kameran laskettuun rajaukseen joka ruudussa (_rajaa_kuva) look_atin jälkeen.
+	var cam_move := func(from: Vector3, to: Vector3, look_from: Vector3, look_to: Vector3, sec: float, rajaus := Callable()) -> void:
 		st.shot += 1
 		var my: int = st.shot
 		var t0 := _now_ms()
-		while my == st.shot:
+		while my == st.shot and busy:  # _end vapauttaa hahmon ennen kuin busy laskee
 			var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
 			var e := u * u * (3.0 - 2.0 * u)
 			_cam.global_position = at.call(from.lerp(to, e))
 			_cam.look_at(at.call(look_from.lerp(look_to, e)), Vector3.UP)
+			if rajaus.is_valid():
+				rajaus.call()
 			if u >= 1.0 or not busy:
 				break
 			await get_tree().process_frame
+	# Pää kuvassa: pään yläpinta yläpalkin alla (V-647). Aloituskuvassa hahmo sivuun ja otsikko tyhjälle puolelle.
+	var paa := func() -> Vector3: return hero.to_global(hero.bone_position("Head")) + Vector3(0, SAUNA_PAA_YLA, 0)
+	var sivu := [0.0]  # aloituskuvan pään vaakapaikka (osuus ruudusta), valitaan ensimmäisestä ruudusta
+	# Päät palkin alle: oma (oma = true) ja vieraan (Santtu tai Helena, st.vieras ovelta alkaen).
+	var paat_rajaus := func(oma: bool) -> void:
+		if oma:
+			_rajaa_kuva(paa.call(), Vector2(0.5, SAUNA_PAA_MIN_Y), true)
+		var vieras: Node3D = st.get("vieras")
+		if is_instance_valid(vieras):
+			_rajaa_kuva(vieras.to_global(vieras.bone_position("Head")) + Vector3(0, SAUNA_PAA_YLA, 0), Vector2(0.5, SAUNA_PAA_MIN_Y), true)
 	var shot := func(k: int) -> void:
 		var sh: Array = L.shots[k] if k >= 0 else L.santtu_shot
-		cam_move.call(sh[0], sh[1], sh[2], sh[3], sh[4])
+		var rajaus := Callable()
+		if k == 0:
+			rajaus = func() -> void:
+				if sivu[0] == 0.0:
+					var s := _cam.unproject_position(paa.call()).x / get_viewport().get_visible_rect().size.x
+					sivu[0] = SAUNA_ALKU_RAJAUS.x if s >= 0.5 else 1.0 - SAUNA_ALKU_RAJAUS.x
+					_otsikko_x = Vector2(0.03, 0.47) if sivu[0] > 0.5 else Vector2(0.5, 0.47)
+					_otsikko_y = SAUNA_ALKU_RAJAUS.y - 0.02
+					_layout_titles()
+				_rajaa_kuva(paa.call(), Vector2(sivu[0], SAUNA_ALKU_RAJAUS.y))
+		elif k >= 2:  # kuva 1 on kauhan ja kivien tasolta: hahmon pää saa jäädä pois
+			rajaus = paat_rajaus.bind(true)
+		else:  # ovikuva (-1): tulijan pää kuvaan (matalasta kamerasta näkyi vain vartalo), oma pää saa rajautua
+			rajaus = paat_rajaus.bind(false)
+		cam_move.call(sh[0], sh[1], sh[2], sh[3], sh[4], rajaus)
 	_title.add_theme_color_override("font_color", Color(1.0, 0.72, 0.42))
 	_title.add_theme_font_size_override("font_size", 70)
 	# 1. Yleiskuva oven pielestä: hämärä, hiillos hehkuu, hahmo ylälauteella.
@@ -1257,6 +1638,9 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	await _wait(2.6)
 	await _testikohta("sauna_alku")
 	_title.text = ""
+	_otsikko_x = Vector2(0.0, 1.0)
+	_otsikko_y = 0.36
+	_layout_titles()
 	# 2. Kauhallinen kiukaalle: kuva sivusta kivien ja kauhan tasolta.
 	shot.call(1)
 	_sub.text = "Kauhallinen vettä kiukaalle..."
@@ -1277,12 +1661,20 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		# istujan pää jää kuvan yläreunan yli.
 		var sit_shot := func() -> void:
 			var s4: Array = L.shots[3]
-			cam_move.call((s4[0] as Vector3).lerp(s4[1], 0.5), s4[1], (s4[2] as Vector3).lerp(s4[3], 0.5), s4[3], s4[4])
+			cam_move.call((s4[0] as Vector3).lerp(s4[1], 0.5), s4[1], (s4[2] as Vector3).lerp(s4[3], 0.5), s4[3], s4[4], paat_rajaus.bind(true))
 		await _sauna_santtu(frame, L, hero, st, sit_shot)
 		await _testikohta("sauna_santtu")
 		has_beer = true
 		if sauna_guest == "" and not juttu.is_empty():
-			await _juttu(juttu, st.get("santtu"))
+			var kaksikko := [_cam.global_position, _cam.global_basis, _cam.fov]
+			var puhuja := [""]
+			await _juttu(juttu, st.get("santtu"), func(ryhma: String, teksti: String) -> void:
+				var kuka := "kaksikko" if ArkiRepliikit.nauru(teksti) else ryhma  # nauru: molemmat kuvaan
+				if kuka == puhuja[0]:
+					return
+				puhuja[0] = kuka
+				_sauna_puhekuva(st, null if kuka == "kaksikko" else (st.get("santtu") if ryhma == "santtu" else hero), kaksikko))
+			await _sauna_puhekuva(st, null, kaksikko)
 	# 4. Toinen kauhallinen ja hörppy kaljaa, kamera vetäytyy hitaasti.
 	glide.call("back", 0.0, 0.6)
 	if not santtu:
@@ -1310,6 +1702,12 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		env.glow_intensity = saved[2]
 		env.glow_bloom = saved[3]
 		env.reflected_light_source = saved[4]
+		env.volumetric_fog_enabled = saved[5]
+		env.volumetric_fog_density = saved[6]
+		env.volumetric_fog_length = saved[7]
+		env.volumetric_fog_temporal_reprojection_amount = saved[8]
+		env.volumetric_fog_ambient_inject = saved[9]
+		env.volumetric_fog_albedo = saved[10]
 		_cam.fov = 50.0
 		sauna_cast = {}
 		done.call())
@@ -1399,6 +1797,7 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	var helena := sauna_guest == "helena"
 	var who := "Helena" if helena else "Santtu"
 	var s: Node3D = Looks.make(_props, sauna_look(HELENA if helena else load("res://scripts/mokki.gd").SANTTU_LOOK))
+	st.vieras = s  # kameran rajaus (sauna_relax shot): vieraan pää kuvaan jo ovelta
 	if helena:
 		_hoops(s)
 	var path: Array = L.door + [L.stand]
@@ -1408,6 +1807,12 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	Ote.hold(s, "_l", sauna_can("lapin_kuuma"), 0.033, Juomat.ote("tolkki"), {"pysty": 1.0})
 	var gift := sauna_can()
 	Ote.hold(s, "_r", gift, 0.033, Juomat.ote("tolkki"), {"pysty": 1.0})
+	# Ensimmäisessä ruudussa luuranko on vielä lepoasennossa (vasen käsi vaakasuorassa ovikuvassa, tölkit lanteilla):
+	# näkyviin vasta, kun animaatio ja ote ovat asettuneet.
+	s.visible = false
+	for _i in 2:
+		await get_tree().process_frame
+	s.visible = true
 	Sfx.play("door", -6.0, 0.9)
 	_sub.text = "Ovi narahtaa..."
 	for i in range(1, path.size()):
@@ -1467,7 +1872,8 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	Sfx.play("cloth", -6.0, 0.9)
 	if on_sit.is_valid():
 		on_sit.call()  # kamera kuvaan, jossa istuva puhuja näkyy
-	_sub.text = "%s: \"%s\"" % [who, (SAUNA_HELENA_SIT if helena else SAUNA_SANTTU_SIT).pick_random()]
+	var santun: Array = SAUNA_SANTTU_SIT_MUUALLA if L.get("muualla", false) else SAUNA_SANTTU_SIT
+	_sub.text = "%s: \"%s\"" % [who, (SAUNA_HELENA_SIT if helena else santun).pick_random()]
 	await _wait(2.4)
 
 
@@ -1636,7 +2042,7 @@ func kuisti_ilta(lay: Dictionary, ruoka: String, lines: Array, done: Callable, h
 		st.shot += 1
 		var my: int = st.shot
 		var t0 := _now_ms()
-		while my == st.shot:
+		while my == st.shot and busy:  # _end vapauttaa hahmon ennen kuin busy laskee
 			var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
 			var k := u * u * (3.0 - 2.0 * u)
 			_cam.global_position = at.call(from.lerp(to, k))
@@ -1720,14 +2126,56 @@ func _repliikki(ryhma: String, teksti: String) -> void:
 
 ## Keskustelu välianimaatiossa: jokainen [ryhmä, teksti] tekstitykseen puhujan nimellä ja ääneen (Sfx.speak), seuraava
 ## vasta kun ääni on loppunut (_say_wait). Naururivillä (ArkiRepliikit.nauru) Santun ylävartalo hytkyy 1,2 s.
-func _juttu(lines: Array, santtu: Node3D = null) -> void:
+## kuva(ryhmä, teksti): kameran vaihto ennen repliikkiä (ei odoteta; saunassa puhujan lähikuva, _sauna_puhekuva).
+func _juttu(lines: Array, santtu: Node3D = null, kuva := Callable()) -> void:
 	for l: Array in lines:
 		var ryhma: String = l[0]
 		var teksti: String = l[1]
+		if kuva.is_valid():
+			kuva.call(ryhma, teksti)
 		if ArkiRepliikit.nauru(teksti) and is_instance_valid(santtu):
 			_nauru(santtu)  # rinnakkain repliikin kanssa
 		await _repliikki(ryhma, teksti)
 	_sub.text = ""
+
+
+## Saunan keskustelun kamera (V-672: 30 s samaa kaksikkokuvaa): kamera pysyy kaksikkokuvan paikalla ja vaihtaa puhujan
+## lähikuvaan zoomaamalla (fov niin, että pää ja hartiat, SAUNA_LAHI_M, täyttävät SAUNA_LAHI_OSUUS ruudun korkeudesta,
+## pää kohtaan SAUNA_LAHI_PAA). Naururivillä ja lopuksi takaisin kaksikkoon (alku = [paikka, basis, fov]). Vaihto
+## SAUNA_LAHI_S sekunnissa, sitten hidas lisäzoomi. st.shot katkaisee edellisen liikkeen (kuten cam_move).
+const SAUNA_LAHI_M := 0.6
+const SAUNA_LAHI_OSUUS := 0.42
+const SAUNA_LAHI_PAA := Vector2(0.5, 0.34)
+const SAUNA_LAHI_S := 0.7
+
+
+func _sauna_puhekuva(st: Dictionary, ch: Node3D, alku: Array) -> void:
+	st.shot += 1
+	var my: int = st.shot
+	var b0 := _cam.global_basis
+	var f0 := _cam.fov
+	var b1: Basis = alku[1]
+	var f1: float = alku[2]
+	if is_instance_valid(ch):
+		var paa := ch.to_global(ch.bone_position("Head")) + Vector3(0, 0.05, 0)
+		var d := _cam.global_position.distance_to(paa)
+		f1 = clampf(rad_to_deg(2.0 * atan(SAUNA_LAHI_M / SAUNA_LAHI_OSUUS * 0.5 / d)), 18.0, float(alku[2]))
+		_cam.fov = f1
+		_cam.look_at(paa, Vector3.UP)
+		_rajaa_kuva(paa, SAUNA_LAHI_PAA)
+		b1 = _cam.global_basis
+		_cam.global_basis = b0
+		_cam.fov = f0
+	var t0 := _now_ms()
+	while my == st.shot and busy:
+		var s := (_now_ms() - t0) / 1000.0
+		var u := clampf(s / SAUNA_LAHI_S, 0.0, 1.0)
+		var e := u * u * (3.0 - 2.0 * u)
+		_cam.global_basis = b0.slerp(b1, e)
+		_cam.fov = lerpf(f0, f1, e) * (1.0 - 0.012 * maxf(s - SAUNA_LAHI_S, 0.0) if is_instance_valid(ch) else 1.0)
+		if is_instance_valid(ch) and s > 6.0 or not is_instance_valid(ch) and u >= 1.0:
+			break
+		await get_tree().process_frame
 
 
 ## Nauru: ylävartalo hytkyy eteen ja taakse 1,2 s ja palaa.
@@ -2357,17 +2805,18 @@ func taxi_home(_home: Vector3, stats: String, done: Callable) -> void:
 const TRAIN_LINES := {
 	"kajaani": ["Konnari: \"Liput, olkaa hyvä. Kajaaniin? Kontiomäellä veturi vaihtaa päätä.\"",
 		"Paltamon kohdalla Oulujärvi välkkyy puiden takaa.", "Kontiomäki. Veturi irrotetaan ja kytketään toiseen päähän.",
-		"Paperitehtaan piiput näkyy jo. Kajaani!"],
+		"Paperitehtaan piiput siintää taivaanrannassa.", "Kajaanin asema."],
 	"vaala": ["Konnari: \"Vaalaan? Vaihto ei tarvita, mutta Kontiomäellä seistään hetki.\"",
 		"Kajaaninjoki jää taakse. Tehtaan savu nousee suoraan ylös.", "Kontiomäki. Veturi kiertää junan toiseen päähän.",
-		"Oulujärvi oikealla, sitten Vaalan asema."],
+		"Oulujärvi oikealla, sitten Vaala.", "Vaalan asema."],
 }
 
 
 ## Junamatka: dieseljuna (Dv12 ja siniset vaunut) järven rantaa, välissä kuva vaunun sisältä (sankari ja konnari).
-## kohde = "kajaani" tai "vaala".
-func train_ride(kohde: String, done: Callable, ready := Callable()) -> void:
-	await _matka().juna(kohde, TRAIN_LINES.get(kohde, TRAIN_LINES.kajaani), done, ready)
+## kohde = "kajaani" tai "vaala". nayta (valinn.): tuo kohdekartan näkyviin ja palauttaa sen, jolloin matka päättyy kuvaan oikealta
+## asemalta (matkakohtaus.gd _saapuminen).
+func train_ride(kohde: String, done: Callable, ready := Callable(), nayta := Callable()) -> void:
+	await _matka().juna(kohde, TRAIN_LINES.get(kohde, TRAIN_LINES.kajaani), done, ready, nayta)
 
 
 # --- Bussimatka Kajaanin ja Vaalan välillä (main.gd _bussi_*) ---------------------------------------------------
@@ -2375,16 +2824,16 @@ func train_ride(kohde: String, done: Callable, ready := Callable()) -> void:
 ## Matkan repliikit suunnan mukaan (vt 22 Oulujärven pohjoisrantaa: Paltamo, Kivesjärvi, Mieslahti).
 const BUS_LINES := {
 	"vaala": ["Kuski leimaa lipun ja nyökkää: \"Istu vaan.\"", "Paltamon kirkko vilahtaa. Oulujärvi välkkyy vasemmalla.",
-		"Mieslahden kohdalla tie mutkittelee rantaa pitkin.", "VAALA 5. Kuski hidastaa matkakeskuksen kohdalle."],
+		"Mieslahden kohdalla tie mutkittelee rantaa pitkin.", "VAALA 5. Kuski ottaa kaasua pois.", "Vaalan matkakeskus."],
 	"kajaani": ["Kuski repäisee lipun: \"Kajaaniin. Asema on päätepysäkki.\"", "Oulujärvi oikealla, laineet harmaina.",
-		"Paltamon jälkeen metsää ja peltoa, kuski kuuntelee Radio Kajaania.", "Paperitehtaan piiput näkyy jo. KAJAANI."],
+		"Paltamon jälkeen metsää ja peltoa, kuski kuuntelee Radio Kajaania.", "Paperitehtaan piiput siintää taivaanrannassa.", "Kajaanin linja-autoasema."],
 }
 
 
 ## Bussimatka: 90-luvun pikavuoroauto valtatiellä 22 järven ja metsän välissä, pelaaja ikkunapaikalla järven puolella.
 ## kohde = "vaala" tai "kajaani".
-func bus_ride(kohde: String, done: Callable, ready := Callable()) -> void:
-	await _matka().bussi(kohde, BUS_LINES.get(kohde, BUS_LINES.vaala), done, ready)
+func bus_ride(kohde: String, done: Callable, ready := Callable(), nayta := Callable()) -> void:
+	await _matka().bussi(kohde, BUS_LINES.get(kohde, BUS_LINES.vaala), done, ready, nayta)
 
 
 # --- Oma auto (#131, rikos/oma_auto.gd) ---------------------------------------------------------------------------
@@ -2675,82 +3124,97 @@ func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := C
 	await _matka().mopo(suunta, passenger, MOPO_RIDE_TEXT.get(suunta, MOPO_RIDE_TEXT.vaala), done, ready)
 
 
-## Ilta-tie Kajaaniin: asfalttia, katuvaloja, metsänreunaa ja lopussa Kajaanin valot ja paperitehtaan piiput.
-func _build_taxi_road() -> Node3D:
-	var r := Node3D.new()
-	r.position = TAXI_ROAD
-	_props.add_child(r)
-	B.box(r, Vector3(400, 0.1, 400), Vector3(0, -0.06, -150), Color(0.2, 0.3, 0.16), false)
-	B.box(r, Vector3(7, 0.02, 400), Vector3(0, 0.0, -150), Color(0.18, 0.18, 0.19), false)
-	for i in 60:
-		B.box(r, Vector3(0.15, 0.01, 3.0), Vector3(0, 0.02, 40.0 - i * 6.5), Color(0.9, 0.9, 0.85), false)
-	for i in 18:
-		var z := 40.0 - i * 20.0
-		for sx in [-5.5, 5.5]:
-			B.box(r, Vector3(0.12, 6.0, 0.12), Vector3(sx, 3.0, z), Color(0.5, 0.5, 0.52), false)
-			B.mesh(r, B.boxm(Vector3(0.9, 0.12, 0.3)), Vector3(sx * 0.85, 6.0, z), Color(1.0, 0.9, 0.6))
-		for sx in [-14.0, 14.0]:
-			B.mesh(r, B.cyl(0.0, 2.2, 8.0, 7), Vector3(sx + randf_range(-3, 3), 4.0, z + randf_range(-6, 6)), Color(0.1, 0.22, 0.12))
-	# Kajaanin valot ja paperitehtaan piiput horisontissa.
-	for i in 12:
-		B.box(r, Vector3(8, randf_range(6, 16), 8), Vector3(-50 + i * 9, 5, -380), Color(0.25, 0.25, 0.3), false)
-	for x in [-20.0, -8.0, 15.0]:
-		B.mesh(r, B.cyl(1.4, 2.0, 60.0, 10), Vector3(x, 30.0, -420), Color(0.45, 0.42, 0.4))
-	for p in [Vector3(0, 5.5, 0), Vector3(0, 5.5, -80), Vector3(0, 5.5, -160)]:
-		var l := OmniLight3D.new()
-		l.position = p
-		l.light_color = Color(1.0, 0.85, 0.55)
-		l.light_energy = 1.2
-		l.omni_range = 30.0
-		r.add_child(l)
-	return r
-
-
 # --- Pentin kyyti (#299, rikos/pentti.gd) ---------------------------------------------------------------
 
 const PENTTI_STAGE := Vector3(-6000, 0, 3000)
-## Kyytikohtauksen kuplat autosta (ei näytetä mitään: vihjailu, heiluva auto ja huurtuvat ikkunat riittävät).
+## Kyytikohtauksen kuplat autosta (ei näytetä mitään: vihjailu, heiluva auto, huurtuvat ikkunat ja kämmenen jälki riittävät).
 const PENTTI_RIDE_LINES := ["Pentti: \"Penkit on lämpimät, sanoinhan!\"", "Pentti: \"Laitetaanpa vähän kovemmalle...\"",
 	"(Radiosta soi humppa. Auto keinuu.)", "Pentti: \"Hups, vaihdekeppi!\"", "(Ikkunat on ihan huurussa.)",
-	"Pentti: \"Tää on niin sanotusti ilmastoitu.\""]
+	"Pentti: \"Tää on niin sanotusti ilmastoitu.\"", "(Kello lähenee puoltayötä. Auto keinuu yhä.)"]
+## Kyydin kuvat auton kehyksessä (-Z keula, +X oikea kylki): [alku s, kamera alussa, kamera lopussa, katse alussa, katse
+## lopussa, fov]. Pelimaailmassa auto on Zabukin parkissa keula ajokaistalle (vaala.gd pentti_spot), vasemmalla (-X)
+## naapuriruudun auto ja oikealla tyhjä ruutu: yleiskuva keulan oikealta, takalasi oikealta takaa ja yläkuva ajokaistan yltä.
+const PENTTI_RIDE_SHOTS := [
+	[0.0, Vector3(4.4, 1.7, -7.4), Vector3(3.5, 1.55, -6.1), Vector3(-0.2, 1.15, 0.4), Vector3(-0.1, 1.2, 0.4), 50.0],
+	[4.8, Vector3(1.75, 1.6, 5.2), Vector3(1.25, 1.56, 4.35), Vector3(0.12, 1.5, 2.2), Vector3(0.15, 1.5, 2.2), 40.0],
+	[9.6, Vector3(6.0, 4.4, -9.0), Vector3(7.6, 6.2, -11.8), Vector3(0.0, 1.0, 0.3), Vector3(0.0, 0.9, 0.6), 50.0],
+]
+const PENTTI_RIDE_S := 14.5
+const PENTTI_RIDE_REPLIIKKI := Vector2(3.6, 1.55)  # kuplat alkavat otsikon jälkeen (s), repliikin kesto (s)
+## Aikaviive: pelin kello kyydin alussa ja lopussa (min). Aurinko laskee ja katuvalot syttyvät (main.gd _day_rhythm).
+const PENTTI_RIDE_KELLO := Vector2(21.0 * 60.0, 24.6 * 60.0)
+## Kämmen takalasissa: painallus ja liuku (s kyydin alusta).
+const PENTTI_KASI := Vector3(6.2, 7.0, 8.8)
+const PENTTI_PIILOON_R := 9.0  # ohikulkijat näin lähellä autoa piiloon kyydin ajaksi (eivät seiso takalasin edessä)
 
 
-## Parkkipaikka illalla: Pentin pakettiauto keinuu humpan tahtiin ja ikkunat huurtuvat. stats ruudun alalaitaan.
-func pentti_ride(stats: String, done: Callable) -> void:
-	_begin()
-	await _fade_to(1.0, 0.4)
+## Pelin päivänkierto kellonaikaan min välianimaation aikana (aurinko, taivas ja katuvalot pelimaailmassa).
+func _kello_valo(min: float) -> void:
+	var g: Node = get_parent()
+	if g != null and "clock_min" in g and g.has_method("_day_rhythm"):
+		g.clock_min = min
+		g._day_rhythm(true)
+
+
+## Kyydin oma lavaste kartan ulkopuolella (kun pelimaailman autoa ei ole, esim. testi): parkkipiha ja kaupan seinä.
+func _pentti_lava() -> Dictionary:
 	var stage := Node3D.new()
 	stage.position = PENTTI_STAGE
 	_props.add_child(stage)
-	# Asfalttipiha ruutuviivoineen, kaupan seinä oransseine raitoineen taustalla ja kaksi pihavaloa.
 	B.box(stage, Vector3(60, 0.1, 60), Vector3(0, -0.06, 0), Color(0.16, 0.2, 0.13), false)
-	B.box(stage, Vector3(24, 0.02, 16), Vector3(0, 0.0, 0), Color(0.22, 0.22, 0.23), false)
+	B.box(stage, Vector3(24, 0.02, 20), Vector3(0, 0.0, 2.0), Color(0.22, 0.22, 0.23), false)
 	for x in [-5.2, -2.6, 2.6, 5.2]:
-		B.box(stage, Vector3(0.12, 0.01, 5.0), Vector3(x, 0.02, -0.5), Color(0.85, 0.85, 0.8), false)
-	B.box(stage, Vector3(26, 5.5, 0.4), Vector3(0, 2.75, -9.0), Color(0.82, 0.82, 0.8), false)
-	B.box(stage, Vector3(26.2, 1.2, 0.5), Vector3(0, 4.9, -8.95), Color(1.0, 0.42, 0.0), false)
-	for wx in range(-10, 11, 4):
-		B.box(stage, Vector3(2.6, 1.6, 0.05), Vector3(wx, 1.8, -8.77), Color(0.95, 0.85, 0.55), false)  # valaistut näyteikkunat
-	for lx in [-7.0, 7.0]:
-		B.box(stage, Vector3(0.14, 6.0, 0.14), Vector3(lx, 3.0, 4.0), Color(0.4, 0.4, 0.42), false)
-		B.mesh(stage, B.boxm(Vector3(0.9, 0.14, 0.35)), Vector3(lx * 0.92, 6.0, 4.0), Color(1.0, 0.85, 0.5))
-		var l := OmniLight3D.new()
-		l.position = Vector3(lx * 0.9, 5.6, 4.0)
-		l.light_color = Color(1.0, 0.78, 0.45)
-		l.light_energy = 2.2
-		l.omni_range = 18.0
-		stage.add_child(l)
+		B.box(stage, Vector3(0.12, 0.01, 5.0), Vector3(x, 0.02, 0.0), Color(0.85, 0.85, 0.8), false)
+	B.box(stage, Vector3(26, 5.5, 0.4), Vector3(0, 2.75, 11.0), Color(0.82, 0.82, 0.8), false)
+	B.box(stage, Vector3(26.2, 1.2, 0.5), Vector3(0, 4.9, 10.95), Kyltit.KK_KELTA, false)
 	var van := Node3D.new()
-	van.rotation.y = PI * 0.15  # keula kameraan päin viistosti
 	stage.add_child(van)
 	var built: Dictionary = Vehicles.pentin_auto(van)
-	var huuru: Node3D = built.huuru
-	huuru.visible = true
+	return {"root": van, "huuru": built.huuru}
+
+
+## Parkkipaikka illalla: Pentin pakettiauto keinuu humpan tahtiin, ikkunat huurtuvat ja sisältä kajastaa punainen valo,
+## takalasiin painuu kämmen, ja ilta hämärtyy yöksi (aikaviive). stats ruudun alalaitaan. paikka (rikos/pentti.gd):
+## pelimaailman auto {"root": auton juuri, "huuru": huurresolmu, "piilota": [solmut]}; tyhjä = oma lavaste.
+func pentti_ride(stats: String, done: Callable, paikka := {}) -> void:
+	_begin()
+	_otsikko_y = 0.2  # otsikko auton yläpuolelle
+	await _fade_to(1.0, 0.4)
+	var d: Dictionary = paikka if not paikka.is_empty() and is_instance_valid(paikka.get("root")) else _pentti_lava()
+	var van: Node3D = d.root
+	var huuru: Node3D = d.huuru
+	var piilossa: Array = []
+	var piiloon: Array = d.get("piilota", []).duplicate()
+	if van.get_parent() != null and not paikka.is_empty():
+		for h in van.get_parent().find_children("*", "Node3D", true, false):
+			if h.get_script() == Character and not van.is_ancestor_of(h) \
+					and h.global_position.distance_to(van.global_position) < PENTTI_PIILOON_R:
+				piiloon.append(h)
+	for n in piiloon:
+		if is_instance_valid(n) and n.visible:
+			n.visible = false
+			piilossa.append(n)
+	var base := van.transform
+	var isa: Node3D = van.get_parent()
+	var maailma := func(p: Vector3) -> Vector3: return isa.global_transform * (base * p)  # auton kehys (keinumaton) maailmaan
+	var g: Node = get_parent()
+	var kello0: float = g.clock_min if g != null and "clock_min" in g else -1.0
+	# Huurre omalla varjostimella (shaders/huurre.gdshader) kaikille huurrepinnoille.
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/huurre.gdshader")
 	var fog: Array = []
-	for c in huuru.get_children():
-		if c is GeometryInstance3D:
-			fog.append(c)
-			(c as GeometryInstance3D).transparency = 1.0
+	for c: GeometryInstance3D in huuru.find_children("*", "GeometryInstance3D", true, false):
+		c.material_override = mat
+		fog.append(c)
+	huuru.visible = true
+	# Sisävalo: punainen kajo huurteen läpi ja auton ympärille asfaltille (ei varjoa: valo pääsee korin läpi).
+	var sisa := OmniLight3D.new()
+	sisa.light_color = Color(1.0, 0.2, 0.3)
+	sisa.omni_range = 3.4
+	sisa.omni_attenuation = 1.6
+	sisa.light_energy = 0.0
+	van.add_child(sisa)
+	sisa.position = Vector3(0, 1.3, 0.9)
 	# Humppa radiosta: lavabändin syntetisoima kappale, jos se on jo valmiina välimuistissa; muuten tunnusmusiikki.
 	var synth := preload("res://scripts/humppa_synth.gd")
 	var wav: AudioStream = synth.cached(synth.SONGS[0]) if not synth.SONGS.is_empty() else null
@@ -2764,30 +3228,66 @@ func pentti_ride(stats: String, done: Callable) -> void:
 	_title.add_theme_font_size_override("font_size", 90)
 	var t0 := _now_ms()
 	var faded := false
-	while _now_ms() - t0 < 9000:
+	var kuva := -1
+	while _now_ms() - t0 < PENTTI_RIDE_S * 1000.0:
 		var t := (_now_ms() - t0) / 1000.0
-		var u := clampf(t / 9.0, 0.0, 1.0)
-		# Keinunta voimistuu, välillä tauko (humpan tahti noin 2,2 iskua sekunnissa).
-		var amp := clampf((t - 1.0) / 2.0, 0.0, 1.0) * (0.35 if fmod(t, 4.0) > 3.4 else 1.0)
-		van.rotation.z = sin(t * TAU * 2.2) * 0.04 * amp
-		van.rotation.x = sin(t * TAU * 1.1 + 0.6) * 0.012 * amp
-		van.position.y = absf(sin(t * TAU * 2.2)) * 0.025 * amp
-		for c in fog:
-			(c as GeometryInstance3D).transparency = 1.0 - clampf((t - 1.5) / 4.0, 0.0, 1.0)
-		var vp := van.global_position
-		_cam.global_position = vp + Vector3(lerpf(-4.6, -3.2, u), lerpf(1.9, 1.55, u), lerpf(-5.6, -4.0, u))
-		_cam.look_at(vp + Vector3(0.4, 1.0, 0), Vector3.UP)  # auto hieman vasemmalle: otsikko ei peitä tuulilasia
-		bubble.global_position = vp + Vector3(0, 2.2, 0)  # katon lisävalojen yllä, kuvan sisällä
-		bubble.text = PENTTI_RIDE_LINES[mini(int(t / 1.5), PENTTI_RIDE_LINES.size() - 1)]
-		if t > 3.2 and _title.text != "":
-			_title.text = ""  # otsikko pois tuulilasin edestä: huurtuminen ja keinunta näkyvät
+		var u := clampf(t / PENTTI_RIDE_S, 0.0, 1.0)
+		var kello := lerpf(PENTTI_RIDE_KELLO.x, PENTTI_RIDE_KELLO.y, u)
+		_kello_valo(kello)
+		var yo := smoothstep(21.7 * 60.0, 23.6 * 60.0, kello)  # 0 ilta, 1 yö
+		# Keinunta voimistuu, välillä tauko (humpan tahti noin 2,2 iskua sekunnissa); yöllä rajumpi.
+		var amp := clampf((t - 1.0) / 2.0, 0.0, 1.0) * (0.35 if fmod(t, 4.0) > 3.4 else 1.0) * (1.0 + 0.35 * yo)
+		var isku := absf(sin(t * TAU * 1.1))  # humpan isku 0..1
+		var keinu := Transform3D(Basis.from_euler(Vector3(sin(t * TAU * 1.1 + 0.6) * 0.012 * amp, 0, sin(t * TAU * 2.2) * 0.04 * amp)),
+			Vector3(0, absf(sin(t * TAU * 2.2)) * 0.025 * amp, 0))
+		van.transform = base * keinu
+		mat.set_shader_parameter("kehys", van.global_transform.affine_inverse())
+		mat.set_shader_parameter("maara", smoothstep(0.8, 6.0, t))
+		mat.set_shader_parameter("hehku", lerpf(0.25, 1.5, yo) * (0.75 + 0.25 * isku))
+		mat.set_shader_parameter("kasi_n", clampf((t - PENTTI_KASI.x) / 0.15, 0.0, 1.0))
+		mat.set_shader_parameter("kasi_y", 0.2 * smoothstep(PENTTI_KASI.y, PENTTI_KASI.z, t))
+		sisa.light_energy = lerpf(0.4, 2.4, yo) * (0.7 + 0.3 * isku)
+		# Kuvat: liike kuvan sisällä tasaisesti, kuvan vaihto leikkauksena.
+		var k := 0
+		for i in PENTTI_RIDE_SHOTS.size():
+			if t >= float(PENTTI_RIDE_SHOTS[i][0]):
+				k = i
+		var sh: Array = PENTTI_RIDE_SHOTS[k]
+		var loppu: float = float(PENTTI_RIDE_SHOTS[k + 1][0]) if k + 1 < PENTTI_RIDE_SHOTS.size() else PENTTI_RIDE_S
+		var e := smoothstep(float(sh[0]), loppu, t)
+		if k != kuva:
+			kuva = k
+			_cam.fov = sh[5]
+		_cam.global_position = maailma.call((sh[1] as Vector3).lerp(sh[2], e))
+		_cam.look_at(maailma.call((sh[3] as Vector3).lerp(sh[4], e)), Vector3.UP)
+		bubble.global_position = van.global_transform * Vector3(0, 2.45, 0.2)  # katon lisävalojen yllä
+		var r := int((t - PENTTI_RIDE_REPLIIKKI.x) / PENTTI_RIDE_REPLIIKKI.y)
+		bubble.text = "" if t < PENTTI_RIDE_REPLIIKKI.x else PENTTI_RIDE_LINES[mini(r, PENTTI_RIDE_LINES.size() - 1)]
+		if t > PENTTI_RIDE_REPLIIKKI.x - 0.2 and _title.text != "":
+			_title.text = ""
 		if not faded:
 			faded = true
 			_fade_to(0.0, 0.6)
 			_title.text = "PENTIN KYYDISSÄ"
 			_sub.text = stats
 		await get_tree().process_frame
-	await _end(done)
+	await _end(func() -> void:
+		if is_instance_valid(van):
+			van.transform = base
+		if is_instance_valid(sisa):
+			sisa.queue_free()
+		for c: GeometryInstance3D in fog:
+			if is_instance_valid(c):
+				c.material_override = null
+		if is_instance_valid(huuru):
+			huuru.visible = false
+		for n in piilossa:
+			if is_instance_valid(n):
+				n.visible = true
+		if kello0 >= 0.0:
+			_kello_valo(kello0)
+		_otsikko_y = 0.36
+		done.call())
 	_title.add_theme_font_size_override("font_size", 150)
 
 
@@ -2800,56 +3300,10 @@ const PENTTI_TOUR_LINES := ["Pentti: \"Kajaani! Torilla soitettiin humppaa kaset
 	"Pentti: \"Kotiin päin. Kerro Santulle, että olit kalassa.\""]
 
 
-## Pentin kiertue: BangBus ajaa yön maantietä, Pentti ratissa ja pelaaja etupenkillä. stats ruudun alalaitaan
-## (sisältää onnellisen lopun rivin, _ending_line).
+## Pentin kiertue: BangBus ajaa kesäyön läpi, Pentti ratissa ja pelaaja etupenkillä (matkakohtaus.gd pentti_kiertue). stats
+## ruudun alalaitaan (sisältää onnellisen lopun rivin, _ending_line).
 func pentti_tour(stats: String, done: Callable) -> void:
-	_begin()
-	await _fade_to(1.0, 0.4)
-	var road := _build_taxi_road()
-	var van := Node3D.new()
-	road.add_child(van)
-	var built: Dictionary = Vehicles.pentin_auto(van)
-	var wheels: Array = built.wheels
-	Vehicles.kuski(van, "hiace", Looks.PENTTI)
-	var hero := Looks.make(van, Looks.player())
-	Looks.add_cap(hero)
-	hero.play("Sitting_Idle", 0.0)
-	Vehicles.istuta(hero, "hiace", "etu")
-	var synth := preload("res://scripts/humppa_synth.gd")
-	var wav: AudioStream = synth.cached(synth.SONGS[0]) if not synth.SONGS.is_empty() else null
-	if wav != null:
-		Sfx.music_play(0.8, 0.0, "pentti_humppa", wav)
-	else:
-		Sfx.music_play(0.8, Sfx.MUSIC_CHORUS)
-	var bubble := B.bubble(_props, Vector3.ZERO, Color.WHITE, 1.0, false)
-	_cam.current = true
-	_title.add_theme_color_override("font_color", Color(1.0, 0.75, 0.25))
-	_title.add_theme_font_size_override("font_size", 90)
-	var t0 := _now_ms()
-	var faded := false
-	while _now_ms() - t0 < 11000:
-		var t := (_now_ms() - t0) / 1000.0
-		var u := clampf(t / 11.0, 0.0, 1.0)
-		van.position.z = -t * 14.0
-		for w in wheels:
-			(w as Node3D).rotation.x -= 14.0 * get_process_delta_time() / 0.31
-		var vp := van.global_position
-		# Kamera kiertää vasemmalta edestä oikealle kylkeen: kuski, kyytiläinen ja banderolli.
-		var a := lerpf(-0.5, 0.9, u)
-		_cam.global_position = vp + Vector3(sin(a) * 6.5, 2.0, -cos(a) * 6.5 - 1.0)
-		_cam.look_at(vp + Vector3(0, 1.3, -0.8), Vector3.UP)
-		bubble.global_position = vp + Vector3(0, 2.3, -0.5)
-		bubble.text = PENTTI_TOUR_LINES[mini(int(t / 1.8), PENTTI_TOUR_LINES.size() - 1)]
-		if not faded:
-			faded = true
-			_fade_to(0.0, 0.6)
-			_title.text = "PENTIN KIERTUE"
-			_sub.text = stats
-		if t > 3.5 and _title.text != "":
-			_title.text = ""
-		await get_tree().process_frame
-	await _end(done)
-	_title.add_theme_font_size_override("font_size", 150)
+	await _matka().pentti_kiertue(stats, PENTTI_TOUR_LINES, done)
 
 
 
@@ -4209,6 +4663,26 @@ func tynnyri_saapuminen(sauna: Transform3D, ground_l: Callable, cast: Dictionary
 	_face(hero, san.position)
 	san.play("Idle", 0.2)
 	kal.play("Idle", 0.2)
+	# Puhe lähempää (V-647: saapumiskuva jäi n. 8 m:n päähän ja kolme hahmoa pieniksi). Kamera jää saapumiskuvan paikalle,
+	# josta puut on jo tarkistettu, ja zoomaa: fov kapenee, kunnes kolmikko jalkoineen ja pisimmän repliikin kupla puhujan
+	# yllä mahtuvat juuri palkkien väliin (_zoomaa_kolmikko). Uutta paikkaa lähempää (_laavu_kamera) ei löytynyt: lähes
+	# kaikista suunnista jokin laavun mänty oli etualalla.
+	if not lines.is_empty():
+		var kupla := 0.0
+		for l: Array in lines:
+			kupla = maxf(kupla, _kupla_osuus("%s: %s" % [l[0], l[1]]))  # kupla näyttää puhujan nimen (_farm_say)
+		var look0: Vector3 = sauna * (loppu[1] as Vector3)
+		var fov0 := _cam.fov
+		var z := _zoomaa_kolmikko([hero, san, kal], kupla)
+		tynnyri_kamera["puhe"] = z
+		var zoom := func(u: float) -> void:
+			var e := u * u * (3.0 - 2.0 * u)
+			_cam.fov = lerpf(fov0, z.fov, e)
+			_cam.look_at(look0.lerp(z.look, e), Vector3.UP)
+		zoom.call(0.0)
+		var tz := _tween()
+		tz.tween_method(zoom, 0.0, 1.0, 1.1)
+		await tz.finished
 	await _testikohta("saapuu")
 	for i in lines.size():
 		var who: String = lines[i][0]
@@ -4225,6 +4699,47 @@ func tynnyri_saapuminen(sauna: Transform3D, ground_l: Callable, cast: Dictionary
 	await _wait(2.0)
 	st.bubble.queue_free()
 	await _end(done)
+
+
+## Kapein fov (vähintään fov_min) nykyisestä kamerapaikasta, jolla hahmot jalkoineen ja puhekupla (osuus ruudun korkeudesta
+## ankkurin KUPLA_YLOS yläpuolella) mahtuvat palkkien väliin. Katse lasketaan joka fov:lla niin, että pystyväli jaloista
+## kuplan yläreunaan on ruudun keskellä ja hahmot vaakasuunnassa keskellä. Palauttaa {"fov", "look", "ok"}; kameraa ei
+## jätetä uuteen asentoon (kutsuja tweenaa).
+func _zoomaa_kolmikko(hahmot: Array, kupla: float, fov_min := 20.0) -> Dictionary:
+	var vs := get_viewport().get_visible_rect().size
+	var ala := Rect2(0.08, 0.13, 0.84, 0.74)  # mustat palkit 0,11 ylhäällä ja alhaalla
+	var alku := _cam.global_transform
+	var fov_alku := _cam.fov
+	var jalat: Array = []
+	var ankkurit: Array = []
+	var keski := Vector3.ZERO
+	for h: Node3D in hahmot:
+		jalat.append(h.global_position + Vector3(0, 0.05, 0))
+		ankkurit.append(h.global_position + Vector3(0, KUPLA_YLOS, 0))
+		keski += h.global_position
+	keski /= hahmot.size()
+	var paras := {"fov": fov_alku, "look": keski + Vector3(0, 1.0, 0), "ok": false}
+	var f := fov_alku
+	while f >= fov_min:
+		_cam.fov = f
+		var d := _cam.global_position.distance_to(keski)
+		var kupla_m := 2.0 * d * tan(deg_to_rad(f) * 0.5) * kupla  # kuplan korkeus metreinä hahmojen etäisyydellä
+		var look := keski + Vector3(0, (0.05 + KUPLA_YLOS + kupla_m) * 0.5, 0)
+		_cam.look_at(look, Vector3.UP)
+		var mahtuu := true
+		for q: Vector3 in jalat + ankkurit:
+			var sp := _cam.unproject_position(q) / vs
+			if _cam.is_position_behind(q) or not ala.has_point(sp) or (q in ankkurit and sp.y < ala.position.y + kupla):
+				mahtuu = false
+				break
+		if not mahtuu:
+			break
+		paras = {"fov": f, "look": look, "ok": true}
+		f -= 1.0
+	_cam.global_transform = alku
+	_cam.fov = fov_alku
+	print("TYNNYRI_ZOOM fov %.0f -> %.0f ok=%s" % [fov_alku, paras.fov, paras.ok])
+	return paras
 
 
 ## Mopon avaimet mökin pihassa (#166): Santtu ojentaa avaimet sankarille ("Nyt sää oot valmis.") ja näytös vaihtuu.

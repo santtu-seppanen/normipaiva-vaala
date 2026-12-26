@@ -203,9 +203,19 @@ static func kolmiot(m: Mesh) -> TriangleMesh:
 	var f := m.get_faces()
 	if f.is_empty():
 		return null
+	var t := _kolmioverkko(f)
+	m.set_meta("kolmiot", t)
+	return t
+
+
+static func _kolmioverkko(f: PackedVector3Array) -> TriangleMesh:
 	var t := TriangleMesh.new()
 	t.create_from_faces(Transform3D(Basis.from_scale(Vector3.ONE * SUURENNOS), Vector3.ZERO) * f)
-	m.set_meta("kolmiot", t)
+	var ulos := PackedVector3Array()  # kolmion ulkopinnan suunta: säteen antama normaali on aina sädettä vasten
+	ulos.resize(f.size() / 3)
+	for i in ulos.size():
+		ulos[i] = (f[i * 3 + 2] - f[i * 3]).cross(f[i * 3 + 1] - f[i * 3]).normalized()
+	t.set_meta("ulos", ulos)
 	return t
 
 
@@ -213,7 +223,112 @@ static func osuma(t: TriangleMesh, o: Vector3, d: Vector3) -> Dictionary:
 	var h := t.intersect_ray(o * SUURENNOS, d)
 	if not h.is_empty():
 		h["position"] = (h["position"] as Vector3) / SUURENNOS
+		h["ulos"] = (t.get_meta("ulos") as PackedVector3Array)[int(h["face_index"])]
 	return h
+
+
+## Verkon yhtenäiset palat [[TriangleMesh, AABB], ...]: yhdistetty verkko (sisustus.gd yhdista) takaisin osiinsa, jotta
+## päällekkäiset tappi, laippa ja levy tarkistetaan kukin omana umpikappaleenaan. Kolmiot ovat samaa palaa, kun niillä on
+## yhteinen kärki (0,02 mm).
+const PALAT_KOLMIOITA := 300000  # isompaa verkkoa ei jaeta (kortteli): yhtenä kappaleena
+static func palat(m: Mesh) -> Array:
+	if m.has_meta("palat"):
+		return m.get_meta("palat")
+	var f := m.get_faces()
+	var out := []
+	var n := f.size() / 3
+	if n > PALAT_KOLMIOITA:
+		out.append([kolmiot(m), m.get_aabb()])
+	elif n > 0:
+		var isa := PackedInt32Array()
+		isa.resize(n)
+		for i in n:
+			isa[i] = i
+		var eka := {}  # kärki -> ensimmäinen kolmio
+		for i in n * 3:
+			var kk := Vector3i((f[i] * 50000.0).round())
+			var a := i / 3
+			while isa[a] != a:
+				isa[a] = isa[isa[a]]
+				a = isa[a]
+			if eka.has(kk):
+				var b: int = eka[kk]
+				while isa[b] != b:
+					isa[b] = isa[isa[b]]
+					b = isa[b]
+				isa[maxi(a, b)] = mini(a, b)
+			else:
+				eka[kk] = a
+		var osat := {}
+		for i in n:
+			var a := i
+			while isa[a] != a:
+				a = isa[a]
+			if not osat.has(a):
+				osat[a] = []
+			(osat[a] as Array).append(i)
+		for a: int in osat:
+			if (osat[a] as Array).size() < 4:
+				continue  # alle neljä kolmiota: levy, ei umpikappale
+			var pf := PackedVector3Array()
+			for i: int in osat[a]:
+				pf.append(f[i * 3])
+				pf.append(f[i * 3 + 1])
+				pf.append(f[i * 3 + 2])
+			var bb := AABB(pf[0], Vector3.ZERO)
+			for q in pf:
+				bb = bb.expand(q)
+			out.append([_kolmioverkko(pf), bb.grow(0.0001)])
+	m.set_meta("palat", out)
+	return out
+
+
+## Pisteen syvyys verkon syvimmässä palassa, ks. _syvyys_palassa.
+static func syvyys_verkossa(verkon_palat: Array, lp: Vector3, upl: Vector3, tol: float) -> float:
+	var s := 0.0
+	for p: Array in verkon_palat:
+		if (p[1] as AABB).has_point(lp):
+			s = maxf(s, _syvyys_palassa(p[0], lp, upl, tol))
+	return s
+
+
+## Pisteen syvyys (paikallisissa metreissä) palan sisällä, 0 = ulkona. Kuuteen suuntaan lasketaan ulos- ja sisäänmenot
+## pinnan suunnan mukaan: piste on sisällä, kun ulosmenoja on enemmän vähintään viidessä suunnassa (yksi saa sotkeutua
+## yhteneviin pintoihin, ja levy tai avoin kuori ei ole umpikappale). Syvyys on matka lähimpään kohtaan, jossa pääsee ulos.
+## V-775: ennen laskettiin vain osumien pariteetti ylöspäin, jolloin ohut pystytanko oli korkeutensa syvyinen.
+## upl = ylös paikallisessa avaruudessa (yksikkövektori), tol = ylöspäin osoittavan pinnan sietoraja.
+const VERKKO_ASKEL := 0.0002
+const VERKKO_OSUMIA := 24
+static func _syvyys_palassa(tri: TriangleMesh, lp: Vector3, upl: Vector3, tol: float) -> float:
+	var sivu := upl.cross(Vector3.RIGHT if absf(upl.x) < 0.8 else Vector3.BACK).normalized()
+	var etu := upl.cross(sivu)
+	var sisalla := 0
+	var ohi := 0
+	var syvyys := INF
+	for d: Vector3 in [upl, -upl, sivu, -sivu, etu, -etu]:
+		var osumat := []  # [etäisyys, +1 ulos / -1 sisään, pinnan normaali]
+		var o := lp
+		var summa := 0
+		for _i in VERKKO_OSUMIA:
+			var h := osuma(tri, o, d)
+			if h.is_empty():
+				break
+			var suunta := 1 if (h["ulos"] as Vector3).dot(d) > 0.0 else -1
+			summa += suunta
+			osumat.append([((h["position"] as Vector3) - lp).dot(d), suunta, h["ulos"]])
+			o = h["position"] + d * VERKKO_ASKEL
+		if summa <= 0:
+			ohi += 1
+			if ohi > 1:
+				return 0.0
+			continue
+		sisalla += 1
+		for s: Array in osumat:
+			summa -= int(s[1])
+			if summa <= 0:
+				syvyys = minf(syvyys, float(s[0]) - (tol if (s[2] as Vector3).normalized().dot(upl) > 0.7 else 0.0))
+				break
+	return maxf(syvyys, 0.0) if sisalla >= 5 else 0.0
 
 
 ## Hahmon (ch) läpimenotarkistus: paistaa koko verkon, etsii radius-säteeltä kiinteät kappaleet (kalusteet, muiden
@@ -264,11 +379,11 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 	for mi: MeshInstance3D in all:
 		# Joustava pinta (meta "pehmea" lukuna, esim. nojatuolin selkätyyny 0,03): pisteet saavat painua näin syvälle.
 		var jousto := float(mi.get_meta("pehmea")) if mi.has_meta("pehmea") and typeof(mi.get_meta("pehmea")) == TYPE_FLOAT else 0.0
-		if ch.is_ancestor_of(mi) or (mi.has_meta("pehmea") and jousto <= 0.0) or mi.has_meta("draped"):
-			continue  # oma kiinnitys (pipo, kassi), oma iho, pehmeät kappaleet (meta "pehmea" = true) ja maaston laatat ("draped": maa tarkistetaan säteellä)
+		if ch.is_ancestor_of(mi) or (mi.has_meta("pehmea") and jousto <= 0.0) or (mi.has_meta("draped") and not mi.has_meta("yhdistetty")):
+			continue  # oma kiinnitys (pipo, kassi), oma iho, pehmeät kappaleet (meta "pehmea" = true) ja maaston laatat ("draped": maa tarkistetaan säteellä). merge_staticin yhdistämät kalusteet ("yhdistetty") tarkistetaan (V-775)
 		var m: Mesh = mi.mesh
 		var xf: Transform3D = mi.global_transform
-		var tri: TriangleMesh = null
+		var tri := []  # muun kuin perusmuodon palat
 		var lbox := xf * m.get_aabb()
 		if mi.skin != null:
 			continue  # hahmojen iho käsitellään erikseen (_chars_touch)
@@ -279,8 +394,8 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 		if not prim and rengas == null:
 			if m is PlaneMesh or m is QuadMesh:
 				continue
-			tri = kolmiot(m)
-			if tri == null:
+			tri = palat(m)
+			if tri.is_empty():
 				continue
 		tested += 1
 		var raja := maxf(SOLID_DEPTH, jousto) if rengas == null else (rengas.outer_radius - rengas.inner_radius) * 0.2
@@ -305,22 +420,7 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 				var puoli := (rengas.outer_radius - rengas.inner_radius) / 2.0
 				dep = (puoli - Vector2(Vector2(lp.x, lp.z).length() - rengas.inner_radius - puoli, lp.y).length()) * k
 			else:
-				var hits := 0
-				var o := lp
-				var first := INF
-				var first_up := false
-				for _i in 8:
-					var h := osuma(tri, o, inv.basis * Vector3.UP)
-					if h.is_empty():
-						break
-					hits += 1
-					var dist: float = (h["position"] - o).length() if hits > 1 else (h["position"] - lp).length()
-					if hits == 1:
-						first = dist * k
-						first_up = (xf.basis * (h["normal"] as Vector3)).normalized().y > 0.7
-					o = h["position"] + inv.basis * Vector3.UP * 0.0005
-				if hits % 2 == 1:
-					dep = first - (SOLID_TOP if first_up else 0.0)
+				dep = syvyys_verkossa(tri, lp, upl, SOLID_TOP / k) * k
 			if dep > raja:
 				n += 1
 				gcount[grp_of[gi]] = int(gcount.get(grp_of[gi], 0)) + 1
@@ -372,15 +472,15 @@ static func sukuelimet(ch: Node3D, space: Node3D) -> float:
 	var missa := ""
 	var n_sis := 0
 	for mi: MeshInstance3D in all:
-		if ch.is_ancestor_of(mi) or mi.skin != null or mi.has_meta("pehmea") or mi.has_meta("draped"):
+		if ch.is_ancestor_of(mi) or mi.skin != null or mi.has_meta("pehmea") or (mi.has_meta("draped") and not mi.has_meta("yhdistetty")):
 			continue
 		var m: Mesh = mi.mesh
 		var xf: Transform3D = mi.global_transform
 		if not (xf * m.get_aabb()).intersects(box) or m is PlaneMesh or m is QuadMesh:
 			continue
 		var prim := m is BoxMesh or m is CylinderMesh or m is SphereMesh or m is CapsuleMesh
-		var tri: TriangleMesh = null if prim else kolmiot(m)
-		if not prim and tri == null:
+		var tri := [] if prim else palat(m)
+		if not prim and tri.is_empty():
 			continue
 		var inv := xf.affine_inverse()
 		var k: float = xf.basis.get_scale().abs()[xf.basis.get_scale().abs().min_axis_index()]
@@ -391,19 +491,7 @@ static func sukuelimet(ch: Node3D, space: Node3D) -> float:
 			if prim:
 				dep = _depth_local(m, lp, upl, 0.0) * k
 			else:
-				var hits := 0
-				var first := INF
-				var o := lp
-				for _i in 8:
-					var h := osuma(tri, o, inv.basis * Vector3.UP)
-					if h.is_empty():
-						break
-					hits += 1
-					if hits == 1:
-						first = (h["position"] - lp).length() * k
-					o = h["position"] + inv.basis * Vector3.UP * 0.0005
-				if hits % 2 == 1:
-					dep = first
+				dep = syvyys_verkossa(tri, lp, upl, 0.0) * k
 			if dep > 0.002:
 				n_sis += 1
 			if dep > syvin:

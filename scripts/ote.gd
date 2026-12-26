@@ -312,7 +312,8 @@ static func osittain(ch: Node3D, rots: Dictionary, w: float, peukalo := -1.0) ->
 ## pystyssä), PI / 2 = kämmenen poikki (kämmen sivulle). sivu (rad) kiertää otteen etusormen kärjen ympäri: 0 = tanko pehmeällä
 ## puolella, + = peukalon puoleisella kyljellä. etu ja muut = sormien koukistukset. Palauttaa saman kuin solve; esineen
 ## +Z = sormien suunta (ranteesta rystysiin) tangon poikki, joten kyynärvarsi tulee -Z:n puolelta. adj kuten solve
-## ("fin": index ja thumb).
+## ("fin": index ja thumb). Lisäksi karki, suunta ja pehmea = etusormen pää, suunta ja pehmeä puoli käden luun avaruudessa
+## (osoittava sormi, hedelmapeli_game.gd).
 const PINCH_ETU := [1.35, 0.5, 0.12]
 const PINCH_MUUT := {"middle": [1.2, 0.85, 0.4], "ring": [1.2, 1.05, 0.5], "pinky": [1.15, 1.1, 0.5]}
 
@@ -391,7 +392,7 @@ static func pinch(ch: Node3D, lr: String, radius: float, opts := {}, adj := {}) 
 	var zv := (f - up * f.dot(up)).normalized()
 	var xv := up.cross(zv).normalized()
 	var lahin: Transform3D = pg[-1]
-	return {"rots": rots, "center": c0, "obj_basis": Basis(xv / s, up / s, zv / s), "up_local": up, "up_axis": up, "radius_sk": r,
+	return {"rots": rots, "karki": tip, "suunta": suunta, "pehmea": pad, "center": c0, "obj_basis": Basis(xv / s, up / s, zv / s), "up_local": up, "up_axis": up, "radius_sk": r,
 		"scale": s, "f": f, "n": n, "a": a, "vajaa": lahin.origin.lerp(lahin * (peu[2] as Vector3), 0.6).distance_to(kohde) * s}
 
 

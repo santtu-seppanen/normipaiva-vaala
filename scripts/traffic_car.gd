@@ -22,7 +22,7 @@ const BRAKE := 7.0
 const JARRU_ENNAKKO := 5.0
 const VALI_PELAAJA := 6.0
 const HIT_SPEED := 8.0   # tätä kovempaa osuessa pelaaja kuolee (~29 km/h)
-const BUMP_SPEED := 1.0  # tätä kovempaa (mutta alle HIT_SPEED) auto tönäisee pelaajan kumoon
+const BUMP_SPEED := 2.0  # tätä kovempaa (mutta alle HIT_SPEED) auto tönäisee pelaajan kumoon; hiljempaa se vain pysähtyy (N156)
 const GROUP := "liikenne"
 const FOLLOW_LOOK := 22.0  # edellä ajavan huomioiminen
 const FOLLOW_GAP := 7.0    # pysähtyy tähän etäisyyteen (keskipisteiden väli)
@@ -167,7 +167,11 @@ func _physics_process(delta: float) -> void:
 				_honk_t = randf_range(2.5, 4.0) if absf(_speed) <= 14.0 else 7.0
 		# Osuma: pelaaja auton ääriviivojen sisällä ja auto liikkuu.
 		# Pelaaja kaapatussa autossa (car): kolarin hoitaa rikos/autovarkaus.gd, ei alle jäämistä.
-		if tgt.get("car") != true and absf(_speed) > BUMP_SPEED and ahead > -2.4 and ahead < 2.6 and side < 1.25:
+		var kosketus: bool = tgt.get("car") != true and ahead > -2.4 and ahead < 2.6 and side < 1.25
+		if kosketus and ahead > 0.0 and absf(_speed) <= BUMP_SPEED:
+			_speed = 0.0
+			want = 0.0
+		elif kosketus and absf(_speed) > BUMP_SPEED:
 			if absf(_speed) > HIT_SPEED:
 				hit.emit()
 			elif tgt.has_method("stun") and not tgt.is_stunned():
