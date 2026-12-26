@@ -4,7 +4,7 @@ extends Node3D
 ## edessä (MAISK, PLOP) ja ilme venähtää.
 ## Oikea arvaus (toisen): tökätty maistaa arvaajan sormesta. Sitä ei näytetä: on pilkkopimeää, vain äänet ja kerronta, ja lamppu
 ## syttyy vasta ilmeeseen.
-## Kermavaahdosta jää nenään tötterö ja huulen päälle viikset, margariinista kokkare suupieleen.
+## Margariinista jää kokkare suupieleen. Kermavaahdolla (naisen olohuone) kohtaus on rasvanappi_kermamansikka.gd, joka jatkaa tätä.
 ## Kuva rajataan solisluista ylöspäin: vain kasvot, hartiat ja käsi. Muut ovat pimeässä piilossa ja nauravat.
 ##
 ## Solmu on hallin lapsi. aloita(konttaaja, tunnus, kerma) vie konttaajan takaseinän eteen polvilleen, askel(delta) joka
@@ -50,7 +50,6 @@ var _valo: SpotLight3D  # taskulamppu
 var _reuna: OmniLight3D  # himmeä sivuvalo: hartioiden ääriviiva
 var _taytto: OmniLight3D
 var _katse: Node3D  # katseen kohde
-var _ote := {}
 var _kasi := Transform3D()  # käden luu sormen kehyksessä
 var _huuli := Vector3.ZERO  # huulten väli, pään luun avaruudessa
 var _paa0 := Vector3.ZERO  # huulten paikka alkuasennossa (hahmon avaruus): kameran ja lampun tähtäys
@@ -117,7 +116,8 @@ func setup(hall: Node3D) -> void:
 
 
 ## c = konttaaja, tunnus = pelaajan id ("me" = pelaaja itse), kerma = kermavaahto margariinin tilalla, toisen_sormi = oikea arvaus.
-func aloita(c: Node3D, tunnus: String, kerma: bool, toisen_sormi: bool) -> void:
+## antaja = arvaajan konttaaja (vain rasvanappi_kermamansikka.gd näyttää sen).
+func aloita(c: Node3D, tunnus: String, kerma: bool, toisen_sormi: bool, _antaja_: Node3D = null) -> void:
 	t = 0.0
 	toisen = toisen_sormi
 	T = TOISEN if toisen else OMA
@@ -262,15 +262,19 @@ func pinta(x: float, y: float) -> float:
 	return s / w if w > 0.0 else etu
 
 
-## Osoittava etusormi: kehyksen -Z on sormen suunta, +Y kynnen puoli ja origo sormenpään keskellä.
 func _sormi() -> void:
-	_ote = Ote.pinch(_ch, "_r", 0.012, {"etu": [0.24, 0.2, 0.08], "muut": NYRKKI})
-	var s: float = _ote.scale
-	var z := -(_ote.suunta as Vector3)
-	var y := -(_ote.pehmea as Vector3)
-	var paa: Vector3 = (_ote.karki as Vector3) - (_ote.suunta as Vector3) * SORMENPAA / s
-	_kasi = Transform3D(Basis(y.cross(z).normalized() / s, y / s, z / s), paa).affine_inverse()
-	_ch.set_grip("_r", Ote.osittain(_ch, _ote.rots, 1.0, 0.55))
+	_kasi = _sormiote(_ch, "_r")
+
+
+## Osoittava etusormi: käden luu sormen kehyksessä. Kehyksen -Z on sormen suunta, +Y kynnen puoli ja origo sormenpään keskellä.
+static func _sormiote(ch: Node3D, lr: String) -> Transform3D:
+	var g := Ote.pinch(ch, lr, 0.012, {"etu": [0.24, 0.2, 0.08], "muut": NYRKKI})
+	var s: float = g.scale
+	var z := -(g.suunta as Vector3)
+	var y := -(g.pehmea as Vector3)
+	var paa: Vector3 = (g.karki as Vector3) - (g.suunta as Vector3) * SORMENPAA / s
+	ch.set_grip(lr, Ote.osittain(ch, g.rots, 1.0, 0.55))
+	return Transform3D(Basis(y.cross(z).normalized() / s, y / s, z / s), paa).affine_inverse()
 
 
 ## Kamera ja lamput laskettuna: kuvan alareuna solisluissa, päälaen yllä vähän ilmaa.
@@ -387,10 +391,10 @@ func _aine() -> StandardMaterial3D:
 	return m
 
 
-func _kiinni(luu: String, mesh: Mesh, tf: Transform3D) -> Node3D:
+func _kiinni(luu: String, mesh: Mesh, tf: Transform3D, ch: Node3D = _ch) -> Node3D:
 	var ba := BoneAttachment3D.new()
 	ba.bone_name = luu
-	_ch.skeleton.add_child(ba)
+	ch.skeleton.add_child(ba)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = _aine()
@@ -404,24 +408,17 @@ func _kiinni(luu: String, mesh: Mesh, tf: Transform3D) -> Node3D:
 func _rasva() -> void:
 	if not toisen:  # sormenpäässä nokare kynnen kärjen päällä (kehyksessä sormen suunta -Z)
 		var pysty := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))  # nokareen +Y sormen suuntaan
-		var mitta := Vector2(0.0135, 0.027) if _kerma else Vector2(0.0125, 0.017)
-		_nokare = _kiinni("hand_r", tottero(mitta.x, mitta.y, _kerma), _kasi.affine_inverse() * Transform3D(pysty, Vector3(0, 0, -0.001)))
+		_nokare = _kiinni("hand_r", tottero(0.0125, 0.017, false), _kasi.affine_inverse() * Transform3D(pysty, Vector3(0, 0, -0.001)))
 	# Kasvoissa: paikat ihosta alkuasennossa, kiinni pään luussa.
 	var inv := _paa_tf().affine_inverse()
-	if _kerma:
-		var ulos := Basis(Vector3(1, 0, 0), Vector3(0, 0.34, -0.94), Vector3(0, 0.94, 0.34).normalized()).orthonormalized()
-		_naamassa.append(_kiinni("Head", tottero(0.0125, 0.021, true), inv * Transform3D(ulos, _nena + Vector3(0, 0.001, 0.0035))))
-		for puoli: float in [1.0, -1.0]:
-			_naamassa.append(_kiinni("Head", _viiksi(puoli), inv))
-	else:
-		var x := _paa0.x + 0.027
-		var y := _paa0.y - 0.004
-		var kohta := Vector3(x, y, pinta(x, y))
-		var n := Vector3((pinta(x + 0.006, y) - pinta(x - 0.006, y)) / 0.012, (pinta(x, y + 0.006) - pinta(x, y - 0.006)) / 0.012, -1.0).normalized()
-		var b := Basis(Quaternion(Vector3.UP, n))
-		_naamassa.append(_kiinni("Head", tottero(0.0075, 0.0075, false), inv * Transform3D(b, kohta - n * 0.001)))
-	for n: Node3D in _naamassa:
-		n.visible = false
+	var x := _paa0.x + 0.027
+	var y := _paa0.y - 0.004
+	var kohta := Vector3(x, y, pinta(x, y))
+	var n := Vector3((pinta(x + 0.006, y) - pinta(x - 0.006, y)) / 0.012, (pinta(x, y + 0.006) - pinta(x, y - 0.006)) / 0.012, -1.0).normalized()
+	var b := Basis(Quaternion(Vector3.UP, n))
+	_naamassa.append(_kiinni("Head", tottero(0.0075, 0.0075, false), inv * Transform3D(b, kohta - n * 0.001)))
+	for o: Node3D in _naamassa:
+		o.visible = false
 	_roiske.material_override = _aine()
 	_roiske.direction = Vector3(0.3, 0.6, 1.0)
 
@@ -457,38 +454,3 @@ static func _sivut(st: SurfaceTool, n: int, m: int) -> void:
 			var b := i * m + (j + 1) % m
 			for ix in [a, a + m, b, b, a + m, b + m]:
 				st.add_index(ix)
-
-
-## Kermaviiksen puolikas ylähuulen päälle ihoa pitkin: paksu keskeltä, kärki kihartuu ylös irti poskesta.
-func _viiksi(puoli: float) -> ArrayMesh:
-	var y0 := lerpf(_paa0.y, _nena.y, 0.36)
-	var pts: Array[Vector3] = []
-	var n := 26
-	for i in n + 1:
-		var u := float(i) / n
-		var x := _paa0.x + puoli * (0.0015 + 0.05 * sin(u * 1.45) / sin(1.45))
-		var y := y0 - 0.0075 * sin(minf(u / 0.62, 1.0) * PI) + 0.021 * pow(maxf(0.0, (u - 0.5) / 0.5), 1.7)
-		var irti := 0.0035 + 0.007 * smoothstep(0.55, 1.0, u)
-		pts.append(Vector3(x, y, pinta(clampf(x, _paa0.x - 0.04, _paa0.x + 0.04), y) - irti))
-	for kierros in 3:  # iho on kolmioina: silotetaan käyrä
-		var s := pts.duplicate()
-		for i in range(1, n):
-			s[i] = (pts[i - 1] + pts[i] * 2.0 + pts[i + 1]) * 0.25
-		pts = s
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var m := 40
-	for i in n + 1:
-		var u := float(i) / n
-		var d := (pts[mini(i + 1, n)] - pts[maxi(i - 1, 0)]).normalized()
-		var ulos := (Vector3(0, 0, -1) - d * d.dot(Vector3(0, 0, -1))).normalized()
-		var yla := d.cross(ulos).normalized()
-		var r := 0.0082 * pow(maxf(0.0, 1.0 - u), 0.55) * (0.75 + 0.25 * smoothstep(0.0, 0.12, u))
-		for j in m:
-			var a := TAU * j / m
-			var har := 1.0 + 0.16 * cos(6.0 * a + u * 14.0 * puoli)
-			st.set_smooth_group(0)
-			st.add_vertex(pts[i] + (ulos * cos(a) + yla * sin(a)) * r * har)
-	_sivut(st, n, m)
-	st.generate_normals()
-	return st.commit()
