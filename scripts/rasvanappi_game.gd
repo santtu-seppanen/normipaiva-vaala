@@ -46,7 +46,8 @@ const ME_NAME := "Santun kaveri"
 const SKIN_DARK := Color(0.62, 0.5, 0.45)  # pimeässä kaikki ovat saman värisiä
 const HAIR_DARK := Color(0.16, 0.13, 0.12)
 
-## Pelaajat: tunnusäänet (puhe pimeässä), ääni [nimi, korkeus], ruumiinrakenne, ulkonäkö esittelyyn.
+## Pelaajat: tunnusäänet (puhe pimeässä), ääni [nimi, korkeus], ruumiinrakenne, ulkonäkö esittelyyn. lick = repliikki maistamisen
+## jälkeen, puhutaan äänillä assets/aanet/<aani tai id>/ (Raimo on kodan vanha isäntä, ei verotoimiston Raimo).
 const PEOPLE := [
 	{"id": "pekka", "name": "Pekka", "gen": "Pekan", "desc": "kiroilee", "bulk": 1.25, "col": Color(1.0, 0.62, 0.3),
 		"tics": ["Perkele, polvet!", "…perkele…", "Missä perkeleessä te ootte?", "Saatanan lattia."],
@@ -761,6 +762,8 @@ func _hall_step(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	if not _maisto_aanet.is_empty():  # lähtö kesken maistamisen
+		Sfx.stop_speech()
 	if _mouse_on:
 		CamCtl.need_mouse = false
 	if _cam_saved.size() == 3:
@@ -1817,9 +1820,15 @@ func _maisto_rivit() -> Array:
 	return ["Ei osunut! %s maistaa omasta sormestaan." % p.name, "Jahti jatkuu.", p.lick]
 
 
-const NAURUT := ["Hihii!", "Höhö!", "*pärsk*", "Heh-heh!", "Hähää!"]
+## Naurut pimeästä: ääni on Sfx "nauru_<id>" (tools/aanet/rakenna_nauru.py), ja ruudulla lukee se, mitä kuuluu: [tirskahdus, nauru].
+const NAURUT := {
+	"pekka": ["Hö hö.", "Höhöhöhö!"], "arto": ["*tuhahdus*", "Heh-heh-heh."], "sinikka": ["Hihii!", "Hihihihii!"],
+	"raimo": ["Heh-heh.", "Hähähää!"], "helena": ["*pärsk*", "Hahahaa!"], "katja": ["Heh-heh.", "Heh-heh-heh!"],
+	"tero": ["Hähä.", "Hähähää!"], "timo": ["Hehe.", "Hehehehe!"], "sari": ["Tihii!", "Hihihihii!"],
+}
 const NAURUPAIKAT := [Vector2(0.06, 0.30), Vector2(0.80, 0.62), Vector2(0.10, 0.62), Vector2(0.79, 0.27)]
-var _naurut: Array = []
+var _naurut: Array = []  # [alku, teksti, paikka ruudulla (0..1), väri, id, versio]
+var _maisto_aanet: Array[AudioStreamPlayer] = []  # soivat: hiljennetään, kun kohtaus loppuu tai ohitetaan
 
 
 func _maisto_alkaa() -> void:
@@ -1839,32 +1848,46 @@ func _maisto_alkaa() -> void:
 	muut.shuffle()
 	var ajat := [0.55, _maisto.T.reaktio + 0.15, _maisto.T.reaktio + 0.8, _maisto.T.reaktio + 1.4]
 	for j in mini(muut.size(), ajat.size()):
-		_naurut.append([ajat[j], NAURUT[(j + int(muut[j])) % NAURUT.size()], NAURUPAIKAT[j], people[muut[j]].col, people[muut[j]].snd])
+		var id := String(people[muut[j]].id)
+		var versio := 0 if j == 0 else 1  # odottaessa tirskahdus, reaktiolle kunnon nauru
+		_naurut.append([ajat[j], NAURUT[id][versio], NAURUPAIKAT[j], people[muut[j]].col, id, versio])
 
 
-## Nauru pimeässä: neljä lyhyttä ähkäisyä peräkkäin laskevalla sävelellä (korkeus = nauravan oman äänen korkeus).
-func _naura(korkeus: float, db: float) -> void:
-	for j in 4:
-		get_tree().create_timer(0.15 * j).timeout.connect(func() -> void:
-			if is_inside_tree():
-				_soita(Sfx.stream("grunt"), db - 1.5 * j, korkeus * (1.45 - 0.09 * j), 0.1))
-
-
-## Yksi ääni: kesto > 0 katkaisee sen pehmeästi.
-func _soita(aani: AudioStream, db: float, korkeus: float, kesto: float) -> void:
+## Yksi maistamiskohdan ääni: nro = näytteen numero (-1 = arvottu). Soitin jää muistiin, jotta sen voi hiljentää (_maisto_hiljaa).
+func _soita(aani: String, db: float, nro := -1, vaihtelu := 0.04) -> void:
 	var p := AudioStreamPlayer.new()
 	p.bus = "SFX"
-	p.stream = aani
+	p.stream = Sfx.stream(aani, nro)
 	p.volume_db = db
-	p.pitch_scale = korkeus
+	p.pitch_scale = randf_range(1.0 - vaihtelu, 1.0 + vaihtelu)
 	add_child(p)
-	p.finished.connect(p.queue_free)
 	p.play()
-	if kesto > 0.0:
-		var tw := p.create_tween()
-		tw.tween_interval(kesto)
-		tw.tween_property(p, "volume_db", -50.0, 0.05)
-		tw.tween_callback(p.queue_free)
+	_maisto_aanet.append(p)
+
+
+## Kohtaus loppui. Ohitettaessa (heti) naurut ja maistajan repliikki eivät jää soimaan peliin; muuten viimeisen naurun kaiku saa
+## sammua itsestään (enintään 0,3 s).
+func _maisto_hiljaa(heti: bool) -> void:
+	for p in _maisto_aanet:
+		if p.playing and not heti:
+			p.finished.connect(p.queue_free)
+		elif p.playing:
+			var tw := p.create_tween()
+			tw.tween_property(p, "volume_db", -60.0, 0.12)
+			tw.tween_callback(p.queue_free)
+		else:
+			p.queue_free()
+	_maisto_aanet.clear()
+	if heti:
+		Sfx.stop_speech(_hall.crawlers[_maistaja()].ch)
+
+
+## Maistajan ääniryhmä (assets/aanet): Rasvanapin Tero ja Timo ovat Hevari-Tero ja Sivikki-Timo.
+func _maistajan_aani() -> String:
+	if _maistaja() == npcs.size():
+		return "pelaaja"
+	var p: Dictionary = people[_maistaja()]
+	return p.get("aani", p.id)
 
 
 func _maisto_step(delta: float) -> void:
@@ -1873,20 +1896,19 @@ func _maisto_step(delta: float) -> void:
 		if _maisto.ohitti("valo", delta):
 			Sfx.nappi("valinta")  # taskulampun kytkin
 		if _maisto.ohitti("suussa", delta):
-			_soita(Maisto.maiskaus(), -5.0, 1.0, 0.0)
+			_soita("rasva_maisk_pitka" if _toisen_sormi() else "rasva_maisk", -3.0)
 		if _maisto.ohitti("pois", delta):
-			Sfx.play("korkki", -6.0, 1.25)
+			_soita("rasva_plop", -4.0)
 			_shake = 0.2
 		if _maisto.ohitti("reaktio", delta):
-			var snd: Array = ["groan", 1.0] if _maistaja() == npcs.size() else people[_maistaja()].snd
-			Sfx.play(snd[0], -5.0, snd[1])
-			Ilmeet.sano_hahmo(_hall.crawlers[_maistaja()].ch, _maisto_rivit()[2])
+			Sfx.speak(_maistajan_aani(), _maisto_rivit()[2], _hall.crawlers[_maistaja()].ch)  # liikuttaa myös suuta (puhe_alkoi)
 		for n: Array in _naurut:
 			if _t >= float(n[0]) and _t - delta < float(n[0]):
-				_naura(n[4][1], -12.0)
+				_soita("nauru_" + String(n[4]), -7.0, n[5], 0.02)
 	var loppu: float = _maisto.T.loppu if _maisto != null else 3.2
 	if _t > loppu or (_t > 1.2 and _pressed_ok()):
 		if _maisto != null:
+			_maisto_hiljaa(_t <= loppu)
 			_maisto.lopeta()
 			_disguised = true
 		_after_lick()

@@ -59,7 +59,6 @@ var _naamassa: Array = []  # rasva kasvoissa
 var _roiske: CPUParticles3D
 var _vanhat: Array = []
 var _kirkkaus := 1.0
-static var _maiskaus: AudioStreamWAV
 
 
 func setup(hall: Node3D) -> void:
@@ -205,38 +204,6 @@ func ohitti(vaihe: String, delta: float) -> bool:
 ## Suun paikka maailmassa (puhekupla ja äänitekstit).
 func suu() -> Vector3:
 	return _ch.to_global(_huuli_nyt())
-
-
-## Maiskaus laskettuna: imaisu (kohina, jonka sävel nousee ja lepattaa) ja lopuksi huulten naksahdus.
-static func maiskaus() -> AudioStreamWAV:
-	if _maiskaus != null:
-		return _maiskaus
-	var taajuus := 32000
-	var n := int(0.5 * taajuus)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var ala := 0.0  # tilasuodatin: kaista kulkee 450 -> 2100 Hz
-	var kaista := 0.0
-	for i in n:
-		var ti := float(i) / taajuus
-		var kohina := rng.randf_range(-1.0, 1.0)
-		var u := clampf(ti / 0.32, 0.0, 1.0)
-		var k := 2.0 * sin(PI * lerpf(450.0, 2100.0, u * u) / taajuus)
-		ala += k * kaista
-		kaista += k * (kohina - ala - 0.16 * kaista)
-		var voima := smoothstep(0.0, 0.05, ti) * (1.0 - smoothstep(0.29, 0.33, ti)) * (0.65 + 0.35 * sin(TAU * 27.0 * ti))
-		var ulos := kaista * voima * 0.5
-		if ti > 0.34:  # huulet irti
-			var q := ti - 0.34
-			ulos += exp(-q * 75.0) * (0.55 * sin(TAU * (1250.0 - 3500.0 * q) * q) + 0.35 * kohina) * smoothstep(0.0, 0.0015, q)
-		data.encode_s16(i * 2, int(clampf(ulos, -0.95, 0.95) * 32767.0))
-	_maiskaus = AudioStreamWAV.new()
-	_maiskaus.format = AudioStreamWAV.FORMAT_16_BITS
-	_maiskaus.mix_rate = taajuus
-	_maiskaus.data = data
-	return _maiskaus
 
 
 # --- Mitat -------------------------------------------------------------------------------------------------------------------
