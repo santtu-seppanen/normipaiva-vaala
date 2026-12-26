@@ -2440,13 +2440,29 @@ func _build_rail() -> void:
 	_build_train()
 
 
+const LAITURIVALI := 1.75  # m raiteen keskilinjasta laiturin reunaan (juna on 1,6 m keskilinjasta)
+
+
+## Matka pisteestä p suuntaan n lähimmän raiteen keskilinjalle (INF, jos raidetta ei ole 10 metrin sisällä).
+func _raiteelle(p: Vector2, n: Vector2) -> float:
+	var paras := INF
+	for r: Dictionary in data.rails:
+		var rp := _pts(r.pts)
+		for i in rp.size() - 1:
+			var x: Variant = Geometry2D.segment_intersects_segment(p, p + n * 10.0, rp[i], rp[i + 1])
+			if x != null:
+				paras = minf(paras, p.distance_to(x))
+	return paras
+
+
 ## Laiturit: OSM:n laituriviiva on reunaviiva radan puolella. Laatta 0,55 m korkea, 3,5 m leveä aseman puolelle.
 func _build_platforms() -> void:
 	var st_c := _station_center()
 	for p: Dictionary in data.platforms:
 		var pts := _pts(p.pts)
 		var ykkonen := str(p.ref) == "1"
-		# Laituri 1 (aseman puoli): OSM-viiva on reuna, laatta aseman puolelle. Laituri 2: viiva on keskiviiva.
+		# Laituri 1 (aseman puoli): OSM-viiva on reuna, laatta aseman puolelle. Laituri 2: viiva kulkee laiturin keskellä,
+		# mutta ei raiteiden puolivälissä, joten reunat rajataan raiteisiin (V-899: laatta ulottui junan alle).
 		var wdt := 3.6 if ykkonen else 4.2
 		# Pisteet enintään 8 m välein, pinnan korkeus kiskon yläpinnasta (55 cm) liukuvana keskiarvona. Laatta on yksi
 		# yhtenäinen kappale: erilliset laatikot jättivät taitteisiin kiilamaisen raon ja portaan (V-742).
@@ -2476,8 +2492,13 @@ func _build_platforms() -> void:
 			n /= maxf(0.5, n.dot((d1 if d0 == Vector2.ZERO else d0).orthogonal()))
 			if n.dot(st_c - ps[i]) < 0.0:
 				n = -n  # aseman puolelle
-			reunat.append([ps[i], ps[i] + n * wdt] if ykkonen else [ps[i] - n * wdt / 2.0, ps[i] + n * wdt / 2.0])
-		_laiturilaatta(reunat, ys, 0.35 if ykkonen else wdt - 0.35)
+			if ykkonen:
+				reunat.append([ps[i], ps[i] + n * wdt])
+			else:
+				var va := clampf(_raiteelle(ps[i], -n) - LAITURIVALI, 0.4, wdt / 2.0)
+				var vb := clampf(_raiteelle(ps[i], n) - LAITURIVALI, 0.4, wdt / 2.0)
+				reunat.append([ps[i] - n * va, ps[i] + n * vb])
+		_laiturilaatta(reunat, ys, 0.35 if ykkonen else -0.35)
 		if not ykkonen:
 			continue
 		for i in ps.size():
@@ -2519,7 +2540,7 @@ func _build_platforms() -> void:
 
 
 ## Laiturin yhtenäinen laatta: reunat[i] = [reuna 0, reuna 1], pinta ys[i], sivut maan sisään. Keltainen viiva
-## viiva m reunasta 0 (radan puoli). Törmäys samasta verkosta. Asfalttilaituri (1983 kuva).
+## viiva m reunasta 0 (radan puoli), negatiivinen = reunasta 1. Törmäys samasta verkosta. Asfalttilaituri (1983 kuva).
 func _laiturilaatta(reunat: Array, ys: PackedFloat32Array, viiva: float) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -2552,10 +2573,12 @@ func _laiturilaatta(reunat: Array, ys: PackedFloat32Array, viiva: float) -> void
 			nelio.call(st, Vector3(p.x, ys[i], p.y), Vector3(q.x, ys[i + 1], q.y), Vector3(q.x, pohja[i + 1], q.y), Vector3(p.x, pohja[i], p.y), Vector3(ulos.x, 0, ulos.y))
 		var va := (a1 - a0).normalized()
 		var vb := (b1 - b0).normalized()
-		var v0 := a0 + va * (viiva - 0.06)
-		var v1 := a0 + va * (viiva + 0.06)
-		var v2 := b0 + vb * (viiva + 0.06)
-		var v3 := b0 + vb * (viiva - 0.06)
+		var ma := viiva if viiva >= 0.0 else a0.distance_to(a1) + viiva
+		var mb := viiva if viiva >= 0.0 else b0.distance_to(b1) + viiva
+		var v0 := a0 + va * (ma - 0.06)
+		var v1 := a0 + va * (ma + 0.06)
+		var v2 := b0 + vb * (mb + 0.06)
+		var v3 := b0 + vb * (mb - 0.06)
 		nelio.call(vi, Vector3(v0.x, ys[i] + 0.012, v0.y), Vector3(v1.x, ys[i] + 0.012, v1.y), Vector3(v2.x, ys[i + 1] + 0.012, v2.y), Vector3(v3.x, ys[i + 1] + 0.012, v3.y), Vector3.UP)
 	for paa: Array in [[0, 1], [reunat.size() - 1, reunat.size() - 2]]:
 		var i: int = paa[0]
