@@ -5910,6 +5910,7 @@ var bus_stop_out := Vector3.FORWARD  # pysäkiltä torille päin
 var station_plat := Vector3.ZERO  # laiturin keskikohta (aikataulun juna pysähtyy tähän)
 var station_t := 0.0  # laiturin kohta junan reitillä (train.nearest_t)
 var station_back := Vector3.ZERO  # odotussalin laiturin puoleisen oven edusta
+var station_ulos := Vector3.ZERO  # tähän tullaan ovesta laiturille
 var station_board := Vector3.ZERO  # laiturilla junaan nousun kohta
 var cache_pos := Vector3.INF  # narkkarin rahakätkö radan varressa (odotussalin juopot kertovat paikan)
 var veturitalli_banner: Node3D = null
@@ -6032,6 +6033,7 @@ func _build_station() -> void:
 		"hint": "aseman yläkertaan (päätyovi)", "text": "Mene kämppään (aseman yläkerta)"})
 	_build_veturitalli()
 	station_back = root.transform * (sdoors.plat_door as Vector3)
+	station_ulos = root.transform * (sdoors.plat_out as Vector3)
 	# Laituri: betonilaatta reunaviivoineen, penkit ja valaisimet.
 	var ppts := PackedVector2Array()
 	for q in st.platform:
