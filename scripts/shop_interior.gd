@@ -31,9 +31,9 @@ const ALKO_SPOT := Vector3(-10.4, 0, -2.0)
 const ALKO := ["Koskenkorva 0,5 l", 21.90]
 const ALKO_MAX := 2
 ## Veikkaus-piste oikealla seinällä kassajonon takana (vain Vaalan K-Market Tervaportti): Lotto-kuponki täytetään
-## lähikuvassa (lotto_kuponki.gd, main.gd avaa) ja maksetaan kassalla; arvonta lauantaina Siitarin telkkarista.
+## pisteen tasolla omin käsin (lotto_kuponki.gd, main.gd avaa) ja maksetaan kassalla; arvonta lauantaina Siitarin telkkarista.
 const LOTTO_SPOT := Vector3(10.4, 0, 1.4)
-const LOTTO_PRICE := 1.0
+const LOTTO_PRICE := 2.5  # ruudukkomaksu vuoden 1993 kupongissa
 const CANDY := ["suklaa", "suklaalevy", 2.49]
 ## Leipähylly karkkitelineen vieressä: eväät (syödään T:llä, ks. main.gd _eat_menu). Avain -> [nimi, hinta].
 const BAKERY_SPOT := Vector3(3.2, 0, 7.2)
