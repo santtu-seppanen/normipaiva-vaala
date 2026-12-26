@@ -200,6 +200,12 @@ katsottu Finnasta: Lappeenrannan museot, IBM PC näppäimistöineen ja hiirineen
 ei ole oikean valmistajan merkkiä ("Kainuu-Data" on keksitty), käyttöliittymä "Ikkunat" ja sen kuvakkeet on piirretty itse
 (`tools/atk_taide.gd`, `assets/atk/`), ja äänet on laskettu koodissa.
 
+Bingosali (`bingohalli.gd`), pelilippu (`bingo_lippu.gd`), numerotaulu (`bingo_taulu.gd`) ja bingotussi on tehty itse. Pöntön, pöytien,
+tuolien, verhojen ja palkintopöydän malli on katsottu Finnasta: Uudenkaupungin museo, Sepänkadun bingohalli 1983
+(`tmk.177754812164000`, `tmk.177754816324000`, `tmk.177754819149000`, vapaasti käytettävissä) ja Nurmeksen museo, Tori-bingo 1985
+(`nurmes.knp-59231`, `nurmes.knp-59233`) ja bingo Kuva-Porossa 1981 (`nurmes.knp-69203`; tekijänoikeutta ei ole arvioitu). Kuvat ovat vain
+esikuvia: ne eivät ole pelissä eikä repossa. Äänet on laskettu koodissa.
+
 Muut päähineet (`lakit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): pipot
 `2018-01-01_(215)_Bobble_hat.jpg`, `Beanie_1.jpg`, `2016-10-22_Addison_Russell_Cubs_knit_hat_tuque.jpg` ja `2_st_röda_toppluvor,_A-B._A_-_Nordiska_museet_-_NM.0026010A_(1).jpg`,
 karvalakki `Blue_fox_cap_(1).jpg`, `Brown_leather_cap_with_ear_flaps,_lined_with_fur,_1920.jpg` ja `Шапка-ушанка,_сшита_из_собачьего_меха.JPG` ja kokinhattu

@@ -59,7 +59,7 @@ Tausta:
   kolikot kämmenellä, huutelijat, laskettujen äänten taulu ja rahojen palautus.
 - **`scripts/kasipeli.gd`**: käsillä tehtävien lähikuvapelien yhteinen runko: kamera rajauksesta toiseen, otteet ja käsien liuku,
   isäntä ja huutelijat, laskettujen äänten taulu. Pohjana `baarikone_game.gd`:lle, `perhonsidonta_game.gd`:lle,
-  `kino_liimaus_game.gd`:lle ja `atk_game.gd`:lle.
+  `kino_liimaus_game.gd`:lle, `atk_game.gd`:lle ja `bingo_game.gd`:lle.
 - **`scripts/tarkka_nayttamo.gd`**: lähikuva kaukana origosta. Kajaani on 26 km päässä origosta, ja siellä paikka on tarkka vain
   noin 2 mm:iin: kuidut, langat ja lähikuvan kamera nykivät ja raidoittuvat. Näyttämö siirtää pelin kohteen lähelle origoa ja
   piirtää oikean paikan taustaksi samalla valolla. Käytä, kun pelin kohde on senttien kokoinen ja paikka Kajaanissa tai Vaalassa.
@@ -373,6 +373,20 @@ ATK-kurssi on 3D-peli pääkirjaston ATK-luokassa saman koneen ääressä, jolle
 - **Luokka mukana:** Eino osoittaa hiirellään näyttöä, Raija neuvoo joka tehtävässä ja antaa lopuksi paperitodistuksen, jossa on
   kirjoitettu nimi.
 - **Kupla ei peitä työtä:** näytön, näppäimistön, hiiren ja kasvojen paikat ruudulla lasketaan (`_hud_esteet`).
+
+## Bingo (2026-12-26)
+
+Bingoilta on 3D-peli City Bingon salissa ensimmäisestä persoonasta (`bingo_game.gd`, sali `bingohalli.gd`, säännöt `bingo_arvonta.gd`,
+lippu `bingo_lippu.gd`, numerotaulu `bingo_taulu.gd`). Esikuvina ovat 1980-luvun suomalaiset bingohallit (ks. `tekijanoikeudet.md`).
+
+- **Lippu on paperia ja leima mustetta** (`bingopinta.gdshader`, `bingomuste.gdshader`): läikikäs läpikuultava jälki jää siihen, mihin kärki
+  osui, myös vinoon ja väärään ruutuun. Käytetty lippu vedetään syliin, ja alta paljastuu toisen kierroksen vihreä lippu.
+- **Sali pelaa mukana:** viisi pelaajaa leimaa omia lippujaan, kuuluttaja nostaa pallon pöntöstä, ja numero syttyy seinän tauluun ja
+  jalustan näyttöön. Voittaja nostaa kätensä, ja väärä huuto kääntää kaikkien päät.
+- **Emäntä tuo palkinnon** kävellen palkintopöydältä ja laskee sen pöytään: kahvipaketti ja lenkkimakkara tai ostokortti.
+- **Kädet:** tussiotteen kiertymä, hartioiden paikka ja kyynärpää on haettu testillä niin, että kärki yltää joka ruutuun kärki paperissa
+  ja koholla, eikä käsi peitä kohderuutua. Oma vartalo pysyy paikallaan, vaikka katse nousee saliin (`_omat.kaanto = 0`).
+- **Katse kulkee ihmisen tavoin:** emännästä salin eteen ja siitä lippuun, koska suora kääntö pyyhkäisisi oman olkapään läpi.
 
 ## Filmin liimaus (2026-12-26)
 
