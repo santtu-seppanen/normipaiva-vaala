@@ -44,6 +44,7 @@ var _cam_base: Transform3D
 var _t := 0.0
 var _line := 0
 var _line_t := 0.0
+var _aani_s := 0.0  # nykyisen rivin äänen kesto (s)
 var _given := 0  # ojennettuja lahjoja
 var _door := 1.0  # oven aukeama (0 kiinni, 1 auki)
 var _door_to := 1.0
@@ -214,8 +215,18 @@ func _process(delta: float) -> void:
 		_finish()
 		return
 	var adv := Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump")
-	if (adv and _line_t > 0.4) or (auto and _line_t > 6.5):
+	if (adv and _line_t > 0.4) or (auto and _line_t > maxf(6.5, _aani_s + 0.8)):
 		_next()
+
+
+## Rivin puhujan ääni (Sfx.speak): ryhmä on puhujan nimi ("Hevari-Tero" -> hevari-tero).
+func _sano(l: Array) -> void:
+	_aani_s = 0.0
+	if l[0] in ["", "lahja"]:
+		return
+	var ryhma: String = Sfx.aaniryhma(l[0])
+	_aani_s = Sfx.voice_length(ryhma, l[1])
+	Sfx.speak(ryhma, l[1], _people.get(_full(l[0])))
 
 
 func _next() -> void:
@@ -225,6 +236,7 @@ func _next() -> void:
 		_finish()
 		return
 	var l: Array = lines[_line]
+	_sano(l)
 	if mode in ["ovi", "vaara"] and _line == 1:
 		_door_to = 1.0
 		Sfx.play("door", -4.0, 1.0)
