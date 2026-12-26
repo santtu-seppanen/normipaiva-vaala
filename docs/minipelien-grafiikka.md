@@ -71,7 +71,7 @@ Tausta:
 
 ## Mitä on tehty (2026-12-23)
 
-- **2D-piirrosta 3D-lavastukseksi:** Hiidenportin kiipeily (`rotko_game.gd`), uintikilpailu
+- **2D-piirrosta 3D-lavastukseksi:** Hiidenportin kiipeily (`rotko_game.gd`, sittemmin tehty uudelleen, ks. alla), uintikilpailu
   (`uinti_game.gd`), rantajalkapallo (`rantapallo_game.gd`, sittemmin tehty uudelleen, ks. alla) ja räkäleima
   (`rakaleima_game.gd`). Pelien säännöt ja ohjaus ovat ennallaan.
 - **Tarkemmat esineet ja pinnat:** halonhakkuu ja sahaus (tuohi, vuosirenkaat), rännit (lehdet, sammal), ampiaispesä ja
@@ -514,3 +514,11 @@ Neljä peliä oli 3D:nä omassa lavastuksessaan (`minilavastus.gd`). Ne siirret�
   ottelu kesti 25 s; vahtien kanssa noin kaksi minuuttia, ja pelaajan paikalla oleva tekoäly voittaa kaksi kolmesta.
 - **Hahmojen väli** (`VALI`, 0,78 m) mitoitettiin juoksuasennon käsien ja polvien mukaan, ja testi ajaa läpimenotarkistuksen
   kaikille kahdelletoista näkyvälle hahmolle alussa, vahdin otteessa ja voittohetkellä.
+- **Hiidenportin kiipeily rotkon seinällä** (`rotko_game.gd`, `hiidenportti_seina.gd`, `retki_hiidenportti.gd`): seinä on
+  osa paikkaa ja näkyy portilta ennen peliä. Pinta lasketaan yhdestä funktiosta (`pinta_z`), jota käyttävät sekä verkko että
+  kiipeäjän jalat, joten varpaat osuvat kallioon ilman läpimenoa. Seinän lohkaretahot ovat aina etutason takana, ja otteet
+  ovat omia kiviään tasossa.
+- **Kädet ja jalat:** ranne tulee otteen paikasta, jalka pysyy paikallaan ja astuu vasta, kun vartalo on noussut. Köysi
+  taittuu hyllyjen reunojen yli eikä kulje kallion läpi.
+- **Reitit ja vaikeus laskemalla:** `rotko_tasapaino.gd` käy läpi kaikki käsiparit, joihin seinällä voi päätyä, ja vaatii
+  jokaisesta reitin ylös. Simuloitu tarkka pelaaja ei putoa, hutiloiva putoaa keskimäärin 0,7 kertaa nousussa.
