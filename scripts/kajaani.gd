@@ -4347,7 +4347,10 @@ func _build_station() -> void:
 	var t1_dbg := Time.get_ticks_usec()
 	_st_merge(root)
 	print("ASEMA_DBG rakennus %d us, yhdistys %d us, base %.2f, fl %.2f, gmax %.2f" % [t1_dbg - t0_dbg, Time.get_ticks_usec() - t1_dbg, base, fl, gmax])
-	spots["asema"] = [root.transform * Vector3(-2.8, 0, -9.8), "Kajaanin rautatieasema (1904): odotussali ja Asemanbaari (junaliput laiturilta)", 3.0]
+	var katu_ovi: Vector3 = root.transform * Vector3(-2.8, 0, -9.8)
+	katu_ovi.y = h(katu_ovi.x, katu_ovi.z)
+	spots["asema"] = [katu_ovi, "Kajaanin rautatieasema (1904): Asemanbaari ja odotussali (junaliput laiturilta)", 3.0]
+	spots["asema_laituri"] = [root.transform * Vector3(-2.8, fl, 10.1), "Asemanbaari ja odotussali", 1.8]  # oven tasanteella
 	# Laiturikyltti KAJAANI kahdella tolpalla junasta tulijan edessä (saapumiskohta arrive(): laiturilla aseman
 	# puolella), kasvot tulijaan: saapuessa pelikamera näkee sen heti. Sivussa, ei aseman ja kameran välissä.
 	if platform_board != Vector3.ZERO:
@@ -4695,6 +4698,19 @@ func _st_steps(root: Node3D, at: Vector2, out2: Vector2, width: float, fl: float
 		var c := at + out2 * (d / 2.0)
 		B.mesh(root, B.boxm(Vector3(width, y + 0.3, d)), Vector3(c.x, (y - 0.3) / 2.0, c.y), ST_STEP, Vector3(0, yaw, 0))
 	var side := Vector2(-out2.y, out2.x)
+	# Törmäys: tasanne ja askelmien nokkien kautta kulkeva luiska, leveys koko portaalta.
+	var luiska := ConvexPolygonShape3D.new()
+	var pts := PackedVector3Array()
+	for sd: float in [-0.5, 0.5]:
+		for q: Vector2 in [Vector2(0, fl), Vector2(land, fl), Vector2(land + n * 0.32, g), Vector2(land + n * 0.32, g - 0.3), Vector2(0, g - 0.3)]:
+			var c := at + out2 * q.x + side * sd * width
+			pts.append(Vector3(c.x, q.y, c.y))
+	luiska.points = pts
+	var cs := CollisionShape3D.new()
+	cs.shape = luiska
+	var kappale := StaticBody3D.new()
+	kappale.add_child(cs)
+	root.add_child(kappale)
 	var dark := Color(0.15, 0.15, 0.15)
 	var d_end := land + (n - 1) * 0.32 + 0.16
 	for sd: float in [-1.0, 1.0]:
