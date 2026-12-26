@@ -724,6 +724,7 @@ func _vaimo() -> void:
 	var stop := Vector3(1.28, 0, -0.48)  # pöydän päässä: näkee ruudun, eikä jää sankarin taakse
 	var ceiling := _light(_room, Vector3(0, 2.45, -0.4), Color(1.0, 0.92, 0.75), 0.0, 7.0)  # vaimo sytyttää valon
 	var bub := B.bubble(_room, stop + Vector3(0, 1.93, 0), Color.WHITE, 1.0, false)
+	bub.voice = "vaimo"
 	bub.no_depth_test = true
 	var cam_a := R + Vector3(-1.45, 1.42, -1.5)
 	var look := R + Vector3(0.55, 1.2, -0.25)
@@ -807,6 +808,7 @@ func _ovi() -> void:
 	bag.visible = false
 	var land := hero_p + Vector3(0.95, KASSI_Y - 0.02, -0.45)  # portaan (fz + 1,1) ja tekstityksen välissä
 	var bub := B.bubble(r, Vector3(dx + 0.05, 2.38, fz + 0.3), Color.WHITE, 1.0, false)
+	bub.voice = "vaimo"
 	bub.no_depth_test = true
 	var cam_p := S + Vector3(dx + 1.6, 1.7, fz + 7.4)  # vaimon Hyundai (x 3,8..5,4) jää oikealle rajauksen ulkopuolelle
 	var look := S + Vector3(dx - 0.4, 1.0, fz + 1.2)
@@ -887,9 +889,12 @@ func _koppi() -> void:
 	var look := S + Vector3(0.15, 1.5, 0.0)
 	cs._fade_to(0.0, 0.4)
 	cs._sub.text = "Ainoa, joka vastasi, oli Santtu."
-	var st := {"spoke": false}
-	await _move(cam_p, look, cam_p + Vector3(-0.6, -0.05, -0.95), look, 9.0, func(u: float) -> void:
-		var t := u * 9.0
+	const TUUT := [0.5, 2.7]  # hälytysäänen alut (s): ääni 1 s kuten oikeasti, tauko lyhennetty (oikeasti 4 s)
+	const VASTAUS := 4.4
+	const KESTO := 10.4
+	var st := {"spoke": false, "tuut": 0}
+	await _move(cam_p, look, cam_p + Vector3(-0.6, -0.05, -0.95), look, KESTO, func(u: float) -> void:
+		var t := u * KESTO
 		var ear: Vector3 = hero.bone_position("Head") + hero.bone_delta("Head") * EAR
 		var hold := ear + Vector3(0.036, 0, 0) - varsi * 0.078
 		handset.position = hold
@@ -905,13 +910,16 @@ func _koppi() -> void:
 				polku.append(a.lerp(c, w) + Vector3(0, -0.2 * sin(w * PI), 0))
 			johto = Kal.kierrejohto(polku, 0.0065, 0.0018, 80.0, Color(0.07, 0.07, 0.08))
 			r.add_child(johto)
-		if t < 2.6:
-			bub.text = "*tuut... tuut...*" if fmod(t, 1.0) < 0.6 else ""
+		if t < VASTAUS:
+			if st.tuut < TUUT.size() and t >= TUUT[st.tuut]:
+				st.tuut += 1
+				Sfx.play("linja_tuut", -9.0)
+			bub.text = "*tuut...*" if st.tuut > 0 and t < TUUT[st.tuut - 1] + 1.0 else ""
 		else:
 			bub.text = ""
 			if not st.spoke:
 				st.spoke = true
-				Sfx.speak("muu", "Santtu: No tuu sitte Paapeliin. Mutta täällä tehdään töitä.")
+				Sfx.speak("santtu", "No tuu sitte Paapeliin. Mutta täällä tehdään töitä.", "Santtu", true)
 			cs._sub.text = "Santtu puhelimessa: \"No tuu sitte Paapeliin. Mutta täällä tehdään töitä.\""
 		_snap(t, 1.0, "5_koppi")
 		_snap(t, 5.0, "5_santtu"))
@@ -956,7 +964,7 @@ func _taksi() -> void:
 		return ohi_kam.call(u, t, t0)
 	await mk._aja([
 		ohi.merged({"ala": ["Viimeiset rahat menivät taksiin."]}),
-		{"s": 3.0, "ala": [""], "kupla": ["Paapeliin vai? Sehän on keskellä metsää."], "puhuja": vaki[0],
+		{"s": 3.0, "ala": [""], "kupla": ["Paapeliin vai? Sehän on keskellä metsää."], "puhuja": vaki[0], "aani": "taksikuski",
 			"kohta": func(t: Transform3D) -> Vector3: return t * Vector3(-0.35, Matka.KUPLA_AUTOSSA, 0.0),
 			"kam": func(u: float, t: Transform3D, t0: float) -> Array:
 				_snap(u, 0.5, "6_taksi")
