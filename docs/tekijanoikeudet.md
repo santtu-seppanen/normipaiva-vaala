@@ -22,6 +22,8 @@
   domain**; leikattu ja kaiutettu (`tools/aanet/rakenna_susi.py`).
 - Lintubongauksen telkän huuto (`assets/sounds/lintu_telkka.ogg`): syntetisoitu itse (`tools/aanet/rakenna_linnut.py`) lintuoppaiden sanallisten kuvausten mukaan, ei ulkoisia äänitteitä.
 - Suvivirren sävelmä (`scripts/suvivirsi_game.gd`, kevätjuhla Vaalan kirkossa): ruotsalainen koraalisävelmä vuodelta 1697 (tekijä tuntematon, tekijänoikeudesta vapaa), nuotit luettu Wikimedia Commonsin nuottikuvasta `Den blomstertid nu kommer.png` ja 1. säkeen lopun suomalainen toisinto fi.wikipedian Suvivirsi-artikkelin kuvauksesta. Peli soittaa sävelmän itse syntetisoiduilla äänillä (ei äänitteitä) eikä näytä virren sanoja.
+- Karhu (`tools/blender/karhu.py`, `scripts/karhu.gd`), korppi, järjestelmäkamera ja Kuhmon karhukätkö ovat omaa työtä; esikuvina katsottu Finnan kuvia
+  haaskakarhuista (Suomen Erä- ja metsästysmuseo) ja karhunkuvauskätköistä. Kuvia ei ole pelissä eikä repossa, eikä kamerassa ole merkkiä.
 - Tervakanavan sulkupelin lavastus (`scripts/sulku_game.gd`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): `Ämmäkoski_tar_canal_01.jpg`–`03.jpg`, `Kajaani_tar_boat_canal.JPG`, `Kajaani_tar_boat_canal_2.JPG` ja `Tar_boat_in_Kajaani.JPG`. Taustatiedot (sulun kunnostus 1984, kesän tervansoutunäytökset): visitkajaani.fi, arcticlakeland.com ja nationalparks.fi/kajaani/history.
 - 90-luvun tyyliset biisit (`assets/music/kuulokkeet/`, kuulokkeet, lavan disko ja teinien kasettisoittimet),
   uudelleenkoodattu pienemmiksi (MP3 128 kbps, Ogg Vorbis q4):

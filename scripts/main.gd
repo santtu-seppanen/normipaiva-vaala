@@ -1853,8 +1853,14 @@ func _start_karhut() -> void:
 	_hud.visible = false
 	_hint.text = ""
 	var g := KarhuGame.new()
+	g.retki = rt
 	g.drunk = _hand_shake()
-	g.finished.connect(func(best: int, shots: int) -> void:
+	g.valo = {"env": _env, "sky": _sky_mat, "sun": _sun}
+	g.finished.connect(func() -> void:
+		var best: int = g.paras
+		var shots: int = g.kuvia
+		valo_ohitus = Callable()
+		_rhythm_t = 0.0
 		if state == "minigame" and retki_int == rt:
 			state = "in_retki"
 			_hud.visible = true
@@ -1878,7 +1884,8 @@ func _start_karhut() -> void:
 		_save_game()
 		if msg != "":
 			_show_message(msg, 4.5))
-	add_child(g)
+	rt.add_child(g)
+	valo_ohitus = g.iltavalo
 
 
 ## Pyhäkosken voimalaitoskylä (pyhakoski_legenda.gd): vahtimestari, kioski ja tanssipaikan portaat kertovat kolme tarinaa; kaikki "sanotaan"-muodossa.
@@ -28375,20 +28382,32 @@ func _maybe_screenshot() -> void:
 			_karhut_acted("opas")
 			print("KH opas: puhuttu %s, kupla '%s', tehtävät %s" % [karhut.opas, retki_int._bubble.text, _karhut_tasks()])
 			_start_karhut()
-			var kh_g: Node = get_children().filter(func(c: Node) -> bool: return c.get_script() == KarhuGame)[0]
-			print("KH minipeli auki %s, state %s" % [_minigame_open(), state])
-			kh_g._spawn()
-			kh_g._bears[0].x = 640.0
-			kh_g._bears[0].vx = 0.0
-			kh_g._bears[0].stand = 30.0
-			kh_g._bears[0].size = 0.9
-			kh_g._mouse = Vector2(640, 330)
-			await get_tree().create_timer(1.0).timeout
+			_testi_hud = true
+			var kh_g: Node3D = retki_int.get_children().filter(func(c: Node) -> bool: return c.get_script() == KarhuGame)[0]
+			kh_g.testi_zoom = 0
+			print("KH minipeli auki %s, state %s, valon ohitus %s" % [_minigame_open(), state, valo_ohitus.is_valid()])
+			await get_tree().create_timer(1.5).timeout
 			await kh_shot.call("peli")
-			kh_g._shoot()
-			print("KH kuva: paras %d" % kh_g._best)
-			kh_g._end()
-			await get_tree().process_frame
+			for i in 900:  # nuori karhu syötille
+				kh_g.karhut.askel(0.05)
+				if not kh_g.karhut.karhut.is_empty() and kh_g.karhut.karhut[0].tila == "syo":
+					break
+			var kh_k: Dictionary = kh_g.karhut.karhut[0]
+			kh_g.testi_zoom = 1
+			await get_tree().create_timer(1.6).timeout
+			load("res://tools/testit/karhukatko_kuvat.gd").kohdista(kh_g, retki_int, kh_k)
+			await get_tree().create_timer(0.4).timeout
+			await kh_shot.call("etsin")
+			kh_g._action()
+			await get_tree().create_timer(0.8).timeout
+			print("KH kuva: paras %d, kuvia %d, karhu %s" % [kh_g.paras, kh_g.kuvia, kh_k.tila])
+			kh_g._can_quit()
+			await get_tree().create_timer(5.0).timeout
+			await kh_shot.call("kuvat")
+			kh_g._action()
+			await get_tree().create_timer(0.6).timeout
+			await kh_shot.call("paluu")
+			print("KH valo palasi: ohitus %s, usvan korkeus %.1f" % [valo_ohitus.is_valid(), _env.fog_height])
 			print("KH valmis: state %s, hyvä %s, paras %d, tehtävät %s, minipeli auki %s" % [state, karhut.hyva, karhut.paras, _karhut_tasks(), _minigame_open()])
 			get_tree().quit()
 		"valentinvaala":

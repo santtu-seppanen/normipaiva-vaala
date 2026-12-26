@@ -707,7 +707,7 @@ func _moka(laji: String) -> void:
 func _seuraavaan(huuto: String) -> void:
 	vaihe_valmis.emit(vaihe)
 	_huuda(huuto, 1.0, true)
-	Sfx.play("mittari_ylos", -6.0)
+	Sfx.palaute("mittari_ylos", -4.0)
 	_jalkeen = "seuraava"
 	_odota = 1.7
 
