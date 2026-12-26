@@ -261,7 +261,12 @@ katsottu museoesineistä Finnassa (kaikki CC BY 4.0, kuvia ei ole kopioitu eikä
 punaviinilasi (`tmk.175325498650500`), kuohuviinilasi (`tmk.175326347989200`) ja rengaskuvioinen juomalasi (Aino Aalto,
 `ekm.173342255579200`). Kolalasin kellomuoto on tehty yleistiedon mukaan ilman yksittäistä lähdettä.
 
-EU-tukihakemuksen lomake (`eu_lomake_game.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Sen kulmassa on koodilla
+EU-tukihakemuksen lomake (`eu_paperit.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Ruudukon järjestys (tilatunnus, lohkot, kasvi,
+ala) on katsottu Ruokaviraston nykyisestä lomakkeesta 101A. Pirtti, hella, astiat, vihko, kynät ja kuori (`pirtti.gd`, `eu_poyta.gd`) on
+tehty itse. Tuvan esikuvat Finnasta (kuvia ei ole kopioitu peliin): Lamminahon talo, Vaala 1990 (Museovirasto, kuvaaja Kaisu Siika-aho, CC BY 4.0,
+`museovirasto.8F9B6D7502244FCB1ECDC1BC75C29D99`, `museovirasto.1072659E98F3D1CCC4066A29EE1C3528`,
+`museovirasto.3E1AB74FCDDEA1E451DFEC78FA672EC0`), Jussilan tupa 1987 (Nurmijärven museo, `nurmijarvi_mui.mui-37202`, CC BY-NC-ND, vain katsottu),
+ruutuvihko (`visavuori.pju-79699`), mainoskuulakärkikynä 1990 (`vantaa.esine:810:2024`, CC BY 4.0) ja seinäkalenteri (Satakunnan museo). Lomakkeen kulmassa on koodilla
 piirretty Euroopan lippu (kaksitoista keltaista tähteä sinisellä pohjalla), jota saa käyttää, kun käyttö ei anna
 kuvaa EU:n tuesta tai hyväksynnästä.
 

@@ -223,6 +223,9 @@ func run() -> void:
 	# --- Lomake.
 	lom = k.talk_options().filter(func(o: Array) -> bool: return String(o[0]) == "eu_lomake")
 	_ok(lom.size() == 1 and bool(lom[0][2]), "lomake on valittavissa")
+	if OS.has_environment("EU_KELLO"):  # pirtin valo muuhun aikaan (tunteina, esim. 21.5)
+		main.clock_min = OS.get_environment("EU_KELLO").to_float() * 60.0
+		await _frames(30)
 	var kello0: float = main.clock_min
 	k.talk_choose("eu_lomake")
 	_ok(main._eu_odottaa, "lomake odottaa keskustelun sulkemista")
@@ -235,54 +238,78 @@ func run() -> void:
 	_ok(g != null and not W.controls_enabled, "lomake aukesi (ruutuja %d)" % tw)
 	if g == null:
 		return
-	g.auto = true
-	_ok((g.rows as Array).size() == 3, "lomakkeella vain mitatut lohkot (3)")
-	await _frames(20)
+	_ok((g.rivit as Array).size() == 3 and (g.puuttuu as Array).size() == 1, "lomakkeella vain mitatut lohkot (3), Ojanvarsi puuttuu %s" % [g.puuttuu])
+	_ok(not main._hud.visible and not main._compass.visible, "ulkomaailman käyttöliittymä piilossa")
+	var ajo: RefCounted = load("res://tools/testit/eu_ajo.gd").new(g)
+	ajo.askelia = 3
+	ajo.kuva = func(n: String) -> void: await _snap("lomake_" + n)
+	await _frames(30)
+	await ajo.vaihe("alku", 0.9)
 	await _snap("lomake_alku")
+	g.press()
+	await ajo.vaihe("taytto", 1.0)
+	# Keskeytys: täytetty rivi säilyy lomakkeella, kun se avataan uudelleen.
+	await ajo.rivi(0, "nurmi", 0.17)
+	g._quit()
+	await _frames(4)
+	_ok(main._eu_game == null and eu.state() == "mittaus" and W.controls_enabled and main._msg.text.contains("jäi pöydälle"), "keskeytys jättää lomakkeen pöydälle ('%s')" % main._msg.text)
+	k.talk_choose("eu_lomake")
+	tw = 0
+	while main._eu_game == null and tw < 120:
+		await get_tree().process_frame
+		tw += 1
+	g = main._eu_game
+	_ok(g != null and is_equal_approx(g.ha(0), 0.17) and g._paperi_arvo(Vector2i(0, 0)) == 1 and g._paperi_arvo(Vector2i(0, 6)) == 7 and not g.rivi_valmis(1),
+		"keskeytetyn lomakkeen rivi 1 on yhä paperilla")
+	if g == null:
+		return
+	ajo = load("res://tools/testit/eu_ajo.gd").new(g)
+	ajo.askelia = 3
+	await ajo.vaihe("alku", 0.9)
+	g.press()
+	await ajo.vaihe("taytto", 1.0)
 	# Rivi 1 näppäimillä: kasvi nurmi ja 0,71 ha.
-	g.press("forward")
-	g.press("right")
-	g.press("right")
-	for i in 7:
-		g.press("forward")
-	g.press("right")
-	g.press("forward")
-	var rk: int = (g.rows as Array).map(func(r: Dictionary) -> int: return int(r.fi)).find(koti)
-	_ok(rk == 0 and is_equal_approx(g.ha(0), 0.71) and String(g.ilmoitus()[koti].kasvi) == "nurmi", "rivi 1 näppäimillä: nurmi 0,71 ha")
-	g.press("back")
-	g.press("back")
-	_ok(is_equal_approx(g.ha(0), 0.79), "arvo kiertää nollan ali (0,79)")
-	g.press("forward")
-	g.press("forward")
-	g.press("right")
-	_ok(int(g.state().row) == 1 and int(g.state().col) == 0, "rivin lopusta seuraavalle riville")
-	await _frames(6)
+	g.set_row(0, "ohra", 0.0)
+	await ajo.kirjoitettu()
+	var rk: int = (g.rivit as Array).map(func(r: Dictionary) -> int: return int(r.fi)).find(koti)
+	await ajo.rivi(0, "nurmi", 0.71)
+	_ok(rk == 0 and is_equal_approx(g.ha(0), 0.71) and String(g.ilmoitus()[koti].kasvi) == "nurmi", "rivi 1 numeronäppäimillä: nurmi 0,71 ha")
+	await ajo.numero_q(Vector2i(0, 6), 9)
+	await ajo.kirjoitettu()
+	_ok(is_equal_approx(g.ha(0), 0.79), "numero vaihtuu kumittamalla (0,79)")
+	await ajo.numero_q(Vector2i(0, 6), 1)
+	await ajo.kirjoitettu()
 	await _snap("lomake_taytto")
-	g.goto_sign()
-	g.press("interact")
-	_ok(not bool(g.state().confirm) and String(g.state().note).contains("kesken"), "kesken oleva rivi estää allekirjoituksen")
-	var rt: int = (g.rows as Array).map(func(r: Dictionary) -> int: return int(r.fi)).find(tien)
-	var ri: int = (g.rows as Array).map(func(r: Dictionary) -> int: return int(r.fi)).find(iso)
-	g.set_row(rt, "kaura", snappedf(eu.true_area(tien) / 10000.0, 0.01))   # kasvi väärin
-	g.set_row(ri, "ohra", 2.41)                                            # ala 13 % yli
-	g.press("interact")
-	_ok(bool(g.state().confirm), "ensimmäinen painallus kysyy vahvistuksen")
-	await _frames(6)
+	g._anna()
+	await ajo.hetki(10)
+	_ok(g.phase() == "taytto" and String(g.story()).to_lower().contains("kesken"), "kesken oleva rivi estää antamisen ('%s')" % g.story())
+	var rt: int = (g.rivit as Array).map(func(r: Dictionary) -> int: return int(r.fi)).find(tien)
+	var ri: int = (g.rivit as Array).map(func(r: Dictionary) -> int: return int(r.fi)).find(iso)
+	await ajo.rivi(rt, "kaura", snappedf(eu.true_area(tien) / 10000.0, 0.01))   # kasvi väärin
+	await ajo.rivi(ri, "ohra", 2.41)                                            # ala 13 % yli
+	await ajo.hetki(20)
+	await _snap("lomake_valmis")
+	g._anna()
+	_ok(await ajo.vaihe("varmistus", 0.7, 2400), "isäntä lukee ja kysyy vahvistuksen")
 	await _snap("lomake_vahvistus")
-	g.press("left")
-	_ok(not bool(g.state().confirm) and int(g.state().row) == 2, "vasen palaa riveille ja peruu vahvistuksen")
-	g.goto_sign()
-	g.press("interact")
-	g.press("interact")
-	_ok(bool(g.state().signed), "toinen painallus allekirjoittaa")
-	await _frames(70)
-	if is_instance_valid(g):
-		await _snap("lomake_allekirjoitettu")
+	g.peru()
+	_ok(await ajo.vaihe("taytto", 0.5, 600) and eu.state() == "mittaus", "lomakkeen saa takaisin")
+	g._anna()
+	_ok(await ajo.vaihe("varmistus", 0.7, 2400), "toinen anto kysyy uudelleen")
+	g.press()
+	_ok(await ajo.vaihe("kuori", 1.2, 1200), "isäntä allekirjoittaa ja panee lomakkeen kuoreen")
+	await _snap("lomake_allekirjoitettu")
+	await ajo.vaihe("loppu", 0.9)
+	g.press()
+	for v: String in ajo.viat:
+		_vika("ajo: " + v)
 	tw = 0
 	while main._eu_game != null and tw < 400:
 		await get_tree().process_frame
 		tw += 1
-	_ok(main._eu_game == null and eu.state() == "jatetty" and W.controls_enabled, "hakemus jätetty (tila %s)" % eu.state())
+	await _frames(3)
+	_ok(main._eu_game == null and eu.state() == "jatetty" and W.controls_enabled and W.visible, "hakemus jätetty (tila %s)" % eu.state())
+	_ok(get_viewport().get_camera_3d() != null and get_viewport().get_camera_3d().global_position.distance_to(W.global_position) < 12.0, "kamera palasi kävelijälle")
 	_ok(main.clock_min >= kello0 + 30.0 and main.clock_min < kello0 + 36.0, "kello +30 min (%.1f)" % (main.clock_min - kello0))
 	print("EU viesti: ", main._msg.text)
 	_ok(main._msg.text.contains("3 lohkoa") and main._msg.text.contains("1 jäi pois"), "viesti kertoo lohkot")
