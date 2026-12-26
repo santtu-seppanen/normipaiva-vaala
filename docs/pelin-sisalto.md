@@ -620,7 +620,7 @@ suo 15 km/h) ja töyssyissä; puunrunkoihin törmätään. Veteen, rakennuksiin,
 ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. Kajaanissa mopo kulkee kaduilla ja hitaammin nurmilla ja pihoilla. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
 
 - **Liikenne ja rata:** teillä on liikennettä (henkilö- ja pakettiautoja: Saab, Lada, Volvo ja alkuperäisen Normipäivän Hyundai Pony), ja autot hiljentävät ajoissa tiellä
-  seisovan tai hitaasti ajavan pelaajan taakse, mutta juuri auton eteen ei kannata hypätä. Radalla kulkee juna (punavalkoinen Sr1 ja sinisiä VR:n vaunuja): radalla ei kannata seistä,
+  seisovan tai hitaasti ajavan pelaajan taakse, mutta juuri auton eteen ei kannata hypätä. Radalla kulkee juna (punainen Dv12-dieselveturi ja sinisiä VR:n vaunuja, yksi niistä ravintolavaunu): radalla ei kannata seistä,
   koska liikkuva juna tappaa. Seisovan junan läpi ei kävellä eikä ajeta. Radan alikulut ovat betonisiltoja.
 - **Poliisin moporatsia:** mopomatkalla poliisi pitää välillä ratsiaa tien varressa (iltaisin useammin). Ratsupoliisi
   Roivainen viittaa mopon sivuun, ja edessä on puhalluskoe ja mopon tarkastus. Vaalan poliisiasema on Oulujoen sillan
