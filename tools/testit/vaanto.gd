@@ -108,9 +108,8 @@ static func _ote(peli: Node3D, vaihe: String) -> int:
 		var toinen := Pose.limb_points(v[2], peli, ["hand_r", "thumb_01_r", "thumb_02_r", "lowerarm_r"], 1, null, tr)
 		var kolmiot := PackedVector3Array()
 		for i: int in tr:
-			kolmiot.append(toinen[i] * Asento.SUURENNOS)
-		var pinta := TriangleMesh.new()
-		pinta.create_from_faces(kolmiot)
+			kolmiot.append(toinen[i])
+		var pinta := Asento.kolmioverkko(kolmiot)
 		for f: String in ["index", "middle", "ring", "pinky"]:
 			var o: Array[Vector3] = []
 			for lr: String in ["_r", "_l"]:

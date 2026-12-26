@@ -61,16 +61,19 @@ Ei `class_name`-luokkia: skriptit ladataan `preload`:lla (`const MeshBundle := p
 
 ## Minipelien grafiikka
 
-Minipeleihin (CanvasLayer-piirretyt kuten `carb_game.gd`, `ebike_game.gd`,
-`auction_game.gd`) tehdään kunnolliset grafiikat, ei pelkkiä värilaatikoita ja ympyröitä:
+**Ei enää 2D-minipelejä.** Jokainen uusi minipeli tehdään 3D:nä, mieluiten pelimaailmaan siihen paikkaan, jossa se tapahtuu.
+Jos se ei sinne järkevästi sovi, sille tehdään oma 3D-paikka. 2D:nä piirretään vain käyttöliittymä ja esineiden pintojen
+tekstit ja kuviot (paperi, kortti, leima) tekstuureina.
 
-- Esineet piirretään tunnistettaviksi: muodot, sävytys (vaalea yläreuna, tumma alareuna), ääriviivat, varjot ja
-  yksityiskohdat (ruuvin ura, teipin kuitu, puun syyt, metallin kiilto).
-- Tausta on oikea paikka (työpöytä, lava, sali), ei yksivärinen laatikko.
-- Hahmot ovat hahmoja (pää, hiukset, vartalo, kädet), eivät ympyröitä suorakaiteiden päällä.
-- Toiminnalle on palaute: animaatio, hiukkaset tai roiskeet, tärähdys ja ääni.
+- **Esikuvat netistä ennen mallinnusta,** kun ulkonäöllä on väliä: Suomi ja 90-luku (esim. halvin Ido, ei yleispönttö).
+- **Yksityiskohdat ensin, tehosteita kohtuudella:** tunnistettavat esineet ja oikeat materiaalit (ruuvin ura, teipin kuitu, puun
+  syyt, metallin kiilto). Tehosteita saa olla, mutta ei liikaa, ja määrä riippuu tilanteesta (`docs/minipelien-grafiikka.md`).
+- **Myös itse peli saa kehittyä:** mieti, onko mekaniikka hyvä ja sopiiko se tilanteeseen, älä vain vaihda grafiikkaa.
+- **Lähellä olevat huutelevat ohjeita** (`huutelu.gd`): kuka tahansa kuulolla oleva, ei tietty henkilö. Hänen ei tarvitse näkyä,
+  ääni voi kuulua oven tai seinän takaa.
+- Toiminnalle on palaute: animaatio, irtoava pala tai roiske ja ääni.
 - Tyyli on yhtenäinen pelin muiden minipelien kanssa: lämmin, hieman sarjakuvamainen, selkeät värit.
-- Ota kuva testikohtauksesta ja katso se ennen kuin työ on valmis.
+- Yksi peli kerrallaan, eikä oiota: ota kuvat testikohtauksesta ja katso ne ennen kuin työ on valmis.
 
 ### Uusi minipeli: ennen ensimmäistä riviä
 
@@ -78,12 +81,12 @@ Lue tämä osio ja valitse visuaalinen malli ennen koodia (#290 korkkiläpsy teh
 tehtiin kahdesti uudelleen).
 
 - **Näkyvät hahmot ovat oikeita 3D-hahmoja** (`Looks.make`, animaatiot kuten `Crouch_Idle`, `Interact`), ei
-  2D-piirrettyjä (`MG.person` vain vanhoissa peleissä). Myös vastustaja ja pelaajan oma hahmo.
+  2D-piirrettyjä. Myös vastustaja ja pelaajan oma hahmo tai kädet.
 - **Mallin valinta, järjestyksessä:** (1) pelimaailmassa 3D:nä oikeassa paikassa, jossa toiminta tapahtuu (esim.
   `korkki_game.gd` Vaalan lavan pihalla, `rasvanappi_hall.gd`): paikka, valo ja paikalla olevat hahmot tulevat
-  pelistä; (2) oma 3D-lavastus SubViewportissa (`kolmio_kohtaus.gd`, `lava_game.gd`); (3) puhdas 2D-piirto vain
-  peleille, joissa ei näy hahmoja eikä paikkaa (pöydän pinta, laite lähikuvassa). Älä sekoita: 2D-kulissi ja 3D-hahmo
-  päällekkäin antaa ristiriitaisen perspektiivin ja valon.
+  pelistä; (2) oma 3D-lavastus, jos peli ei maailmaan järkevästi sovi (`kolmio_kohtaus.gd`, `lava_game.gd`). Kolmatta
+  vaihtoehtoa ei ole: myös pöydän pinta ja laite lähikuvassa ovat 3D:tä. Älä sekoita: 2D-kulissi ja 3D-hahmo päällekkäin
+  antaa ristiriitaisen perspektiivin ja valon.
 - **Ruudun päällä vain käyttöliittymä:** mittarit, tilanne, kerronta ja näppäinohje. Näppäinohje `hint_bar.gd`:llä
   (`_keys.set_text`) ja näppäimet asetuksista (`Settings.cap`, `Settings.pair`), ei kovakoodattuja kirjaimia eikä omaa
   ohjelaatikkoa. Kerronta (tulos, pisteet) laatikossa, puhekupla vain hahmon repliikille ja osoittaa puhujaan.
