@@ -69,7 +69,7 @@ Tausta:
 
 ## Mitä on tehty (2026-12-23)
 
-- **2D-piirrosta 3D-lavastukseksi:** Hiidenportin kiipeily (`rotko_game.gd`), karhunkuvaus (`karhu_game.gd`), uintikilpailu
+- **2D-piirrosta 3D-lavastukseksi:** Hiidenportin kiipeily (`rotko_game.gd`), uintikilpailu
   (`uinti_game.gd`), rantajalkapallo (`rantapallo_game.gd`) ja räkäleima (`rakaleima_game.gd`). Pelien säännöt ja ohjaus
   ovat ennallaan. Rantajalkapallossa korjattiin samalla vika, jossa maali saatettiin laskea kahdesti.
 - **Tarkemmat esineet ja pinnat:** halonhakkuu ja sahaus (tuohi, vuosirenkaat), rännit (lehdet, sammal), ampiaispesä ja

@@ -404,7 +404,7 @@ func _malli(laji: String, e: Dictionary) -> Node3D:
 			b.set_physics_process(false)
 			e.runko = b
 			if laji == "karhu":
-				_kiilto(e, b._head, [Vector3(-0.13, 0.1, -0.41), Vector3(0.13, 0.1, -0.41)])
+				_kiilto(e, b._karhu.paasolmu(), b._karhu.silmat())
 			else:
 				if laji == "kettu":
 					b.scale = Vector3.ONE * 0.62

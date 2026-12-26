@@ -15,7 +15,8 @@ extends RefCounted
 ##   metsa   = {"n": 130, "osuudet": Vector3(mänty, kuusi, koivu), "h": Vector2(7, 13), "pois": [Rect2, ...], "alue": Rect2}
 ##   puut    = [[x, z, korkeus, laji, tyven y?], ...]   yksittäiset puut, myös kulkualueella ja kallion päällä
 ##   ruoho   = tupasta / m² kulkualueella (0 = ei), ruoho_h = pituus; tyhjat = [Rect2, ...] ei kasveja (talot, lavat)
-##   kukat   = [[laji, Rect2, n], ...]; varvut = määrä metsässä; kivet = määrä; siemen
+##   kukat   = [[laji, Rect2, n], ...]; varvut = määrä metsässä; kivet = määrä,
+##             kivettomat = [Rect2, ...] ei irtokiviä; siemen
 
 const B := preload("res://scripts/build.gd")
 const Forest := preload("res://scripts/forest.gd")
@@ -388,6 +389,8 @@ func _kivet(isa: Node3D) -> void:
 			var z := _rng.randf_range(-half.y - 14.0, half.y + 4.0)
 			var r := _rng.randf_range(0.14, 0.42)
 			if ulkona(x, z) < 0.4 or lahin_polku(x, z) < r + 0.1 or _tyhjassa(x, z, 0.5):
+				continue
+			if (o.get("kivettomat", []) as Array).any(func(q: Rect2) -> bool: return q.has_point(Vector2(x, z))):
 				continue
 			kohdat.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(r, r * _rng.randf_range(0.6, 0.9), r)), Vector3(x, korkeus(x, z) + r * 0.1, z)))
 		if not kohdat.is_empty():

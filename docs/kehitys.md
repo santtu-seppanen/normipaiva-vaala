@@ -948,7 +948,11 @@ tiekommentti kerran, lähdekoodin jokainen `money +=` (`ansio`-rungossa tai `# e
 `--scene=manamansalo`: Manamansalon muistokirkko (taksikuski, opas ja infotaulu vihjeinä, kivijalka avaa legendan lopun kerran, tallennus, paluu; kuvat `_alue`, `_opas`, `_infotaulu`, `_kirkko_edesta`, `_kirkko_sivusta`, `_kivijalka_ennen`, `_kivijalka_jalkeen`, `_ylhaalta`; `--shot=`).
 `--scene=kuvakirkko`: Paltaniemen kuvakirkko (taksivalinta, suntio, maalausten etsintä: väärä kohde, kolme löytöä, lopetus kesken palauttaa salin, jatko, kaikki kuusi ja palkinto vain kerran, vanhan tallennuksen nollaus, paluu; kuvat `_alue`, `_alue_tyhja`, `_peli_kyltti`, `_peli_maalaukset`, `_suntio_edesta/_paadysta/_ylhaalta`, `_penkki_paadysta/_ylhaalta/_vino`, `_maalaukset`, `_ylhaalta`, `_peli_alku/_kolme/_kesken/_valmis`; `--shot=`).
 Nopea tarkistus ilman koko maailmaa (alle 1 min): `tools/testit/kuvakirkko_kuvat.tscn -- --osa=vaiheet` pelaa etsinnän vaiheet ja mittaa kädet ja esitteen, `--osa=malli` kuvaa salin, maalaukset, kiikarin ja esitteen, `--osa=kiinteat` tarkistaa läpimenot ja suntion taskulampun suunnan, `--osa=video` (`--video`) pelaa koko pelin, ja `--osa=haekiikari`, `haealhaalla`, `haeesite` ja `haevakaa --kasi=_l|_r` hakevat otteiden kierrot ja kyynärpäiden suunnat.
-`--scene=karhut`: Kuhmon karhukätkö (taksivalinta, opas, karhukuvaus: pystyssä keskellä oleva karhu antaa hyvän kuvan, palkinto kerran, tallennus; kuvat `_alue`, `_peli`; `--shot=`).
+`--scene=karhut`: Kuhmon karhukätkö (taksivalinta, opas, karhun kuvaus kätkössä, iltavalon palautus, palkinto kerran, tallennus; kuvat `_alue`, `_peli`, `_etsin`, `_kuvat`, `_paluu`; `--shot=`).
+Nopea tarkistus ilman koko maailmaa: `tools/testit/karhukatko_kuvat.tscn -- --osa=vaiheet` pelaa kuvauksen alusta paperikuviin (epätarkka, tarkka, pystyssä, pako, uros, emo, pisteet) ja mittaa kädet kamerassa
+(`--loki=1` tulostaa irtoavat ruudut), `ilta` ajaa neljä iltaa nopeutettuna ja tarkistaa karhujen välit toisiinsa ja esteisiin, `kiinteat` oppaan läpimenot, `malli` kätkön, kameran ja niityn, `nopeus` GPU-ajan,
+`video` pelin kuin pelaajan käsissä. Karhu yksinään: `tools/testit/karhu_kuvat.tscn -- --osa=asennot|kavely|sopivuus`. Karhun verkko tehdään Blenderillä: `tools/blender/karhu.py` -> `tools/karhu_verkko.tscn`
+-> `assets/animals/karhu.res` ja `karvat.res`.
 `--scene=hiidenportti`: Sotkamon Hiidenportti (taksivalinta, retkeilijä, kyltti, kiipeily: otteet, putoaminen lavalle, ylälava, palkinto kerran; kuvat `_alue`, `_peli`; `--shot=`).
 `--scene=pyhakoski`: Pyhäkosken voimalaitoskylä (taksivalinta, vahtimestari, kioski, portaat, kolmen tarinan palkinto kerran; kuva `_alue`; `--shot=`).
 `--scene=kalajoki`: Kalajoen Hiekkasärkät ja rantapallo (taksivalinta, järjestäjä, peli juhannuksena, turnausvoitto antaa palkkion kerran; kuvat `_alue`, `_peli`, `_loppu`; `--shot=`).
@@ -2386,9 +2390,9 @@ ohi, loppu, kello, ei palkkaa, päiväraja, toinen kerta estetty, keskeytys ja b
 kiitettävä). Kello siirretään `set_clock`:lla. Kuvat `_ovi`, `_nuotit`, `_vaara_vihko`, `_savel`, `_kuoro`, `_urut`,
 `_urut_sivu`, `_urut_ylta`, `_sali`, `_ylta` (lähikuvat ilman käyttöliittymää), `_vaara_savel`, `_alkusoitto`, `_virsi`,
 `_ohi`, `_loppu`, `_botti`.
-`tscn tools/testit/minipelit_3d.tscn [--peli=rotko,karhu,uinti,rantapallo,rakaleima,tiski]`: 3D-lavastetut ja
+`tscn tools/testit/minipelit_3d.tscn [--peli=rotko,uinti,rantapallo,rakaleima,tiski]`: 3D-lavastetut ja
 taustaltaan uusitut minipelit yksinään ilman pelimaailmaa (noin minuutti kaikki). Kuva jokaisesta vaiheesta, ja tarkistaa, että
-peli etenee (otteet, kuvat, maali vain kerran, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+peli etenee (otteet, maali vain kerran, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
 `tscn tools/testit/pajatso_kuvat.tscn [--osa=malli|vaiheet|viat|tilasto|hae]`: pajatso (`pajatso_game.gd`) ilman koko peliä. `malli` kuvaa
 koneen, `vaiheet` pelaa kierroksen (syöttö, jännitys, lento, putki, voitto, vipu, kouru, vaihto) ja mittaa käden virheen
 kohteesta, `viat` käy rajatapaukset (siima, isäntä, kolmas tilt, tyhjät putket, rahat loppu, lopetus, rahojen täsmääminen) ja
