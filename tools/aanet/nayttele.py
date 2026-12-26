@@ -1,13 +1,13 @@
 # Välianimaatioiden repliikit näyteltyinä: puhemalli VoxCPM2 (Apache 2.0, OpenBMB). Hahmon ääni tulee malliäänestä
 # (tools/aanet/nayttelijat/<ryhmä>.flac) ja näytteleminen rivin englanninkielisestä ohjeesta. Malliäänet on tehty samalla
-# mallilla sanallisesta kuvauksesta (roolit.json): ne eivät jäljittele ketään oikeaa ihmistä.
+# mallilla sanallisesta kuvauksesta (roolit.json): ne eivät jäljittele ketään oikeaa ihmistä. Ohje: docs/aaninayttely.md.
 #
 # Kohtauksen repliikit: tools/aanet/repliikit/<kohtaus>.json = lista rivejä {"kuka": ääniryhmä, "teksti": pelin repliikki
 # täsmälleen, "ohje": puhetapa englanniksi, "puhe": teksti puhemallille, jos se poikkeaa (isot kirjaimet, lyhenteet, numerot),
 # "otto": käsin valittu otto}. Jokaisesta rivistä tehdään 3-5 ottoa, ja suomen puheentunnistus valitsee selvimmän.
 #
 # Asennus (kerran, erillinen ympäristö, ei pelin mukana; torch 2.16 on liian uusi paketille):
-#   python3.13 -m venv ~/voxcpm && ~/voxcpm/bin/pip install voxcpm "torch==2.11.*" "torchaudio==2.11.*" soundfile
+#   python3.13 -m venv ~/voxcpm && ~/voxcpm/bin/pip install voxcpm "torch==2.11.*" "torchaudio==2.11.*" soundfile librosa scipy
 #   mallit Hugging Facesta: openbmb/VoxCPM2 (5 Gt) ja jonatasgrosman/wav2vec2-large-xlsr-53-finnish (1,3 Gt);
 #   muualla olevat: VOXCPM_MALLI=<kansio> ASR_MALLI=<kansio>
 # Käyttö (P = ~/voxcpm/bin/python):
