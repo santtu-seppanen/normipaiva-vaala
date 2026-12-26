@@ -6045,7 +6045,9 @@ func _build_station() -> void:
 
 var makasiini_door := Vector3.ZERO  # rasvanappimakasiinin takaoven edusta (main.gd: ovi "makasiini")
 var makasiini_root: Node3D
-var klaffi_prop: Node3D  # taitettava klaffipöytä Zabukin takana (piiloon, kun poimittu)
+const Retkipoyta := preload("res://scripts/retkipoyta.gd")
+const KLAFFI_NOJA := 0.19  # taitetun pöydän kallistus seinää vasten (rad)
+var klaffi_prop: Node3D  # taitettava klaffipöytä Zabukin luukun vieressä (piiloon, kun poimittu)
 var apteekki_back: Node3D  # apteekin takaovi (main.gd _taka_hatch liikuttaa luukkua)
 
 
@@ -7284,13 +7286,20 @@ func _build_zabuki() -> void:
 	klaffi_prop.position = Vector3(kq.x, h(kq.x, kq.y), kq.y)
 	klaffi_prop.rotation.y = yaw
 	add_child(klaffi_prop)
-	var board := B.mesh(klaffi_prop, B.boxm(Vector3(0.75, 1.15, 0.05)), Vector3(0, 0.58, 0.05), Color(0.62, 0.45, 0.26))  # kasattu levy
-	board.rotation_degrees.x = -10.0
-	B.mesh(klaffi_prop, B.boxm(Vector3(0.75, 0.04, 0.06)), Vector3(0, 0.1, 0.0), Color(0.4, 0.28, 0.15))
-	for lx in [-0.3, 0.3]:  # teräsjalat taitettuina levyn etupuolella
-		var leg := B.mesh(klaffi_prop, B.boxm(Vector3(0.04, 1.05, 0.04)), Vector3(lx, 0.55, -0.0), Color(0.55, 0.57, 0.6))
-		leg.rotation_degrees.x = -10.0
-	B.mesh(klaffi_prop, B.boxm(Vector3(0.8, 0.07, 0.07)), Vector3(0, 0.62, -0.02), Color(0.9, 0.5, 0.1))  # kantohihna
+	# Sama retkipöytä kuin pelissä, salkuksi taitettuna: pystyssä pitkällä sivullaan kahva ylhäällä, yläreuna seinässä.
+	var salkku := Node3D.new()
+	salkku.position = Vector3(0, 0.0, -0.35 + 0.425 * sin(KLAFFI_NOJA) + 0.004)  # seinä on 0,35 m paikan takana
+	salkku.rotation.x = -KLAFFI_NOJA
+	klaffi_prop.add_child(salkku)
+	var poyta := Retkipoyta.rakenna(salkku)
+	Retkipoyta.avaa(poyta, 0.0)
+	(poyta.juuri as Node3D).transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(0, -1, 0), Vector3(1, 0, 0)), Vector3(0, -Retkipoyta.KOKO.y, Retkipoyta.KOKO.y + 0.001))
+	# Pahvilappu ulommassa levyssä: salkku erottuu varjoisasta seinästä.
+	var lappu := B.sign_plate(salkku, "SAA OTTAA", Color(0.80, 0.68, 0.48), Color(0.10, 0.09, 0.10), 0.2, 40, Color(0.62, 0.50, 0.33), "tussi",
+		{"yksi": true, "laji": Kyltit.PAPERI, "ruuvit": 0.0, "paksuus": 0.016, "kuluma": 0.5})
+	Kyltit.skaalaa(lappu, 0.25)
+	lappu.position = Vector3(-0.10, 0.115, Retkipoyta.KOKO.y * 2.0 + 0.003)
+	lappu.rotation.z = 0.06
 	doors.append({"id": "klaffipoyta", "pos": Vector3(kq.x, h(kq.x, kq.y), kq.y) + Vector3(f.x, 0, f.y) * 3.8, "out": Vector3(f.x, 0, f.y), "r": 3.5,
 		"walk": true, "hint": "klaffipöydälle", "text": "Poimi taitettava klaffipöytä Zabukin luukun vierestä"})
 	doors.append({"id": "zabuki", "pos": front, "out": Vector3(f.x, 0, f.y), "hint": "Zabukin tiskille (olut ja hampurilaiset)"})

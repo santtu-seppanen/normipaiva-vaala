@@ -273,6 +273,10 @@ vuodelta 1993 (Lahden museot, Finna `lahdenmuseo.lkm-458672`, CC BY 4.0). Kuvaa 
 piirretty koodissa, eikä kaikkia tekstejä ole. Vakio- ja Viking Lotto -kupongit, kynä ja teline ovat omia luonnoksia ilman esikuvaa.
 Veikkauksen, Loton ja Jokerin nimet ovat Veikkauksen tavaramerkkejä.
 
+Klaffipöydän retkipöydän (`retkipoyta.gd`) rakenne on katsottu museoesineestä: salkuksi taittuva retkipöytä (Suomen Metsämuseo Lusto, Finna
+`lusto.knp-8551`, CC BY 4.0). Kuvaa ei ole kopioitu peliin. Pöytä, pakkaukset, vihko ja huivi (`klaffi_tavarat.gd`, `klaffi_esineet.gd`) on
+mallinnettu koodissa, ja pakkausten painatukset ovat omia luonnoksia. Lääkkeiden nimet ovat omistajiensa tavaramerkkejä.
+
 EU-tukihakemuksen lomake (`eu_paperit.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Ruudukon järjestys (tilatunnus, lohkot, kasvi,
 ala) on katsottu Ruokaviraston nykyisestä lomakkeesta 101A. Pirtti, hella, astiat, vihko, kynät ja kuori (`pirtti.gd`, `eu_poyta.gd`) on
 tehty itse. Tuvan esikuvat Finnasta (kuvia ei ole kopioitu peliin): Lamminahon talo, Vaala 1990 (Museovirasto, kuvaaja Kaisu Siika-aho, CC BY 4.0,
