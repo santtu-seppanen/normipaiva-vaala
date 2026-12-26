@@ -32,6 +32,7 @@ var paikka := Vector3.ZERO  # maailman piste, josta ääni tulee
 var aika := 0.0  # kuplaa jäljellä (s)
 var ika := 99.0  # aikaa edellisen huudon alusta
 var kesto := 0.0
+var yla_raja := 124.0  # kuplan ylin paikka (px): tilan ja kerronnan alle
 var _viime := ""
 var _r := Rect2()
 var _r_avain := "-"
@@ -169,13 +170,13 @@ static func _peitto(r: Rect2, esteet: Array) -> float:
 ## Kuplan paikka: ehdokasruudukosta se, joka peittää esteitä vähiten ja on lähinnä äänen suuntaa (karki). Nokalle jää
 ## vähintään NOKKA pikseliä. Ylärivi (tila ja kerronta) ja alarivi (näppäinohje) jäävät vapaiksi.
 func _kuplan_paikka(s: Vector2, koko: Vector2, k: Vector2, esteet: Array) -> Rect2:
-	var paras := Rect2(Vector2(NOKKA, 124.0), koko)
+	var paras := Rect2(Vector2(NOKKA, yla_raja), koko)
 	var paras_v := INF
 	var x1 := maxf(NOKKA, s.x - NOKKA - koko.x)
-	var y1 := maxf(124.0, s.y - 76.0 - koko.y)
+	var y1 := maxf(yla_raja, s.y - 76.0 - koko.y)
 	for xi in 13:
 		for yi in 9:
-			var r := Rect2(Vector2(lerpf(NOKKA, x1, xi / 12.0), lerpf(124.0, y1, yi / 8.0)), koko)
+			var r := Rect2(Vector2(lerpf(NOKKA, x1, xi / 12.0), lerpf(yla_raja, y1, yi / 8.0)), koko)
 			# Kuvan ulkopuolelta kuuluva ääni: suunnan näyttää lyhyt nokka, joten kupla saa olla kauempana (vapaassa kohdassa).
 			var v := (r.get_center() - k).length() * (0.25 if _ulkona else 1.0)
 			# ... ja esteen peittäminen painaa enemmän kuin matka: vapaa kohta kelpaa, vaikka se olisi ruudun toisella laidalla.

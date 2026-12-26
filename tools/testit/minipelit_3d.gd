@@ -1,12 +1,11 @@
 extends Node3D
 ## 2D-peleistä 3D-lavastuksiksi muutetut minipelit (minilavastus.gd) ilman koko peliä: kuva jokaisesta vaiheesta ja tarkistus,
-## että pelin kulku toimii (otteet osuvat, uinti etenee, maali syntyy).
-## Vessa ja huussi: vessa.tscn, pajatso: pajatso_kuvat.tscn, karhunkuvaus: karhukatko_kuvat.tscn, hedelmäpeli: hedelma_kuvat.tscn. Tiski: puhdas astia välähtää ja siirtyy kaappiin.
-## Ajo: tools/testit/aja.sh tscn tools/testit/minipelit_3d.tscn [--peli=rotko,uinti,rantapallo,rakaleima,tiski]
+## että pelin kulku toimii (uinti etenee, leima tarttuu).
+## Hiidenportin kiipeily: main.gd:n kohtaus hiidenportti. Vessa ja huussi: vessa.tscn, pajatso: pajatso_kuvat.tscn, karhunkuvaus: karhukatko_kuvat.tscn, hedelmäpeli: hedelma_kuvat.tscn. Tiski: puhdas astia välähtää ja siirtyy kaappiin.
+## Ajo: tools/testit/aja.sh tscn tools/testit/minipelit_3d.tscn [--peli=uinti,rakaleima,tiski]
 
 const Pelit := {
-	"rotko": preload("res://scripts/rotko_game.gd"),
-	"uinti": preload("res://scripts/uinti_game.gd"), "rantapallo": preload("res://scripts/rantapallo_game.gd"),
+	"uinti": preload("res://scripts/uinti_game.gd"),
 	"rakaleima": preload("res://scripts/rakaleima_game.gd"),
 	"tiski": preload("res://scripts/tiski_game.gd"),
 }
@@ -37,33 +36,6 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _rotko() -> void:
-	await _kuva("rotko_0_alku")
-	for i in range(1, g._holds.size()):
-		var at: Vector2 = g._screen(g._holds[i].p)
-		_ok(at.x > 0 and at.x < 1280 and at.y > 0 and at.y < 720, "rotko: ote %d ei ruudulla (%s)" % [i, at])
-		g._grab(at)
-		if g._fall_t > 0.0:  # satunnainen lipsahdus: jatka samasta kohdasta
-			g._fall_t = 0.0
-			g._cur = i
-		_ok(g._cur == i, "rotko: ote %d ei tarttunut" % i)
-		await _wait(0.1)
-		if i in [1, 3, 7]:
-			await _kuva("rotko_1_ote%d_tartu" % i)
-		await _wait(0.6)
-		if i in [1, 2, 3, 4, 5, 9]:
-			await _kuva("rotko_2_ote%d" % i)
-		if i == 8:
-			g._fall("Testi.")
-			await _wait(0.35)
-			await _kuva("rotko_3_putoaa")
-			await _wait(1.0)
-			g._cur = i
-			await _wait(1.0)
-	await _wait(1.0)
-	await _kuva("rotko_4_huipulla")
-
-
 func _uinti() -> void:
 	await _wait(0.3)
 	await _kuva("uinti_0_laituri")
@@ -87,43 +59,6 @@ func _uinti() -> void:
 	_ok(g._phase == "done" and g._place > 0, "uinti: ei maalissa (%s, %s)" % [g._phase, g._x])
 	await _wait(1.2)
 	await _kuva("uinti_4_maali")
-
-
-func _rantapallo() -> void:
-	await _wait(1.6)
-	await _kuva("rantapallo_0_alku")
-	g._pl.x = 520.0
-	g._ball = Vector2(575, 560)
-	g._bv = Vector2.ZERO
-	g._pl.kick = 0.24
-	g._pl.kicked = false
-	await _wait(0.12)
-	await _kuva("rantapallo_1_potku")
-	await _wait(0.5)
-	await _kuva("rantapallo_2_lento")
-	g._pl.vy = -640.0
-	g._pl.y -= 5.0
-	await _wait(0.3)
-	await _kuva("rantapallo_3_hyppy")
-	var ennen: int = g._score[0]
-	g._phase = "play"
-	g._ball = Vector2(1180, 540)
-	g._bv = Vector2(700, 0)
-	g._ai.x = 800.0
-	await _wait(0.5)
-	_ok(g._score[0] == ennen + 1, "rantapallo: maali ei syntynyt %s" % [g._score])
-	await _kuva("rantapallo_4_maali")
-	g._score = [3, 1]
-	await _wait(2.0)
-	_ok(g._phase == "over", "rantapallo: ottelu ei päättynyt (%s)" % g._phase)
-	await _kuva("rantapallo_5_voitto")
-	g.queue_free()
-	await _wait(0.1)
-	g = Pelit.rantapallo.new()
-	g.juhannus = true
-	add_child(g)
-	await _wait(2.2)
-	await _kuva("rantapallo_6_juhannus")
 
 
 func _rakaleima() -> void:
