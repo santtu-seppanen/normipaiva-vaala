@@ -19128,9 +19128,9 @@ func _start_siitari_fight(foe := "raahelainen") -> void:
 	fight.start(beers, foe, hp, dmg)
 
 
-## Oulujoen uintikilpailu ponkkarilta (#183, uinti_game.gd): hyppy, vuorotellen A ja D, kaksi nuorta vastaan.
+## Oulujoen uintikilpailu (#183, uinti_game.gd) lavan rannassa ponkkarilta maalilautalle: peli on Vaalan lapsi.
 func _start_uinti() -> void:
-	if mopo_trip == null or _uinti_game != null:
+	if not _vaala_valmis() or _uinti_game != null or mopo_trip.vaala.ponkkari_tf == Transform3D.IDENTITY:
 		return
 	_uinti_day = day
 	mopo_trip.stop()
@@ -19145,7 +19145,7 @@ func _start_uinti() -> void:
 	g.drunk = tilat.value("humala")
 	g.finished.connect(_on_uinti_finished)
 	_uinti_game = g
-	add_child(g)
+	mopo_trip.vaala.add_child(g)
 
 
 func _on_uinti_finished(place: int, time: float) -> void:
@@ -19727,6 +19727,8 @@ func _load_game() -> void:
 	_lava_tappelu_day = cfg.get_value("paivarajat", "lava_tappelu", -1)
 	_uinti_day = cfg.get_value("paivarajat", "uinti", -1)
 	_uinti_best = cfg.get_value("peli", "uinti_paras", 0.0)
+	if _uinti_best < 21.0:
+		_uinti_best = 0.0  # vanhan lavastekisan ennätys: matka ja vauhti olivat eri
 	_kasetti = cfg.get_value("peli", "oma_kasetti", false)
 	_hengailu_day = cfg.get_value("paivarajat", "hengailu", -1)
 	_lava_pass = cfg.get_value("paivarajat", "lavaleima", "")
@@ -22609,6 +22611,9 @@ func _minigame_open() -> bool:
 		return true
 	if _baaripeli != null and is_instance_valid(_baaripeli):  # baarin koneen lapsi
 		return true
+	for vp in [_uinti_game, _lapsy_game]:  # uintikilpailu ja korkkiläpsy ovat Vaalan lapsia
+		if vp != null and is_instance_valid(vp):
+			return true
 	if _vvaala_peli != null and is_instance_valid(_vvaala_peli):  # Veturitallin salin lapsi
 		return true
 	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
@@ -28171,52 +28176,8 @@ func _maybe_screenshot() -> void:
 					await get_tree().process_frame
 				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % k[0]))
 		"uintikisa":
-			# Oulujoen uintikilpailu (#183): kuva ponkkarilta ja kisan aikana (vain ikkunallisena), voitto ja tappio sekä tilan palautuminen.
-			_start_mopo()
-			var vl2: Node3D = mopo_trip.vaala
-			for car in mopo_trip._cars:
-				car.process_mode = Node.PROCESS_MODE_DISABLED
-				car.visible = false
-			_note.visible = false
-			_mopo_dismount()
-			var yd: Dictionary = vl2.doors.filter(func(d): return d.id == "pihanuoret")[0]
-			walker_out.global_position = mopo_trip.to_global(yd.pos + yd.out * 2.0 + Vector3(0, 0.5, 0))
-			for i in 10:
-				await get_tree().process_frame
-			var headless := DisplayServer.get_name() == "headless"
-			var snap_u := func(name: String) -> void:
-				if headless:
-					return
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
-			day = 3
-			clock_min = 14 * 60
-			_nuoret_yard = true
-			_talk_who = "nuoret"
-			print("UI valinta: %s" % [_talk_options("nuoret").filter(func(o): return o.id == "uinti").map(func(o): return o.enabled)])
-			_talk_choose("uinti")
-			await get_tree().create_timer(0.6).timeout
-			var ug: Node = _uinti_game
-			print("UI peli auki %s, tila %s" % [ug != null, state])
-			await snap_u.call("_a_ponkkari.png")
-			ug._meter = 0.62
-			ug._jump()
-			await get_tree().create_timer(1.3).timeout
-			await snap_u.call("_b_uinti.png")
-			print("UI hypyn laatu %.2f, vaihe %s" % [ug._jump_q, ug._phase])
-			var side := "L"
-			var guard_t := 0.0
-			while ug._phase == "swim" and guard_t < 60.0:
-				ug._pull(side)
-				side = "R" if side == "L" else "L"
-				await get_tree().create_timer(0.17).timeout
-				guard_t += 0.17
-			await snap_u.call("_c_maali.png")
-			print("UI tulos: sija %d, aika %.1f, vaihe %s" % [ug._place, ug._time, ug._phase])
-			var m0 := maine
-			ug._end(ug._place)
-			await get_tree().create_timer(0.5).timeout
-			print("UI jälkeen: tila %s, maine %.0f -> %.0f, uudestaan mahdollinen %s, viesti '%s'" % [state, m0, maine,
-				_talk_options("nuoret").filter(func(o): return o.id == "uinti").map(func(o): return o.enabled), _msg.text.replace("\n", " ")])
+			# Oulujoen uintikilpailu (#183) lavan niemen rannassa (uinti_game.gd): tools/testit/uinti_maailma.gd.
+			await (load("res://tools/testit/uinti_maailma.gd") as GDScript).new().aja(self, path)
 			get_tree().quit()
 		"lavatappelu":
 			# Lavan järkkäri (#183): tappelu Vaalan lavan pihalla, voitto ja tappio, tilan palautuminen. Eristetyllä HOME:lla.
