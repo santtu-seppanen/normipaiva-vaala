@@ -611,7 +611,9 @@ func _etuseina(hx: float, hz: float, ovi_x: float, ovi_w: float, mat: ShaderMate
 ## huoneen yläpuolella ja edessä kulkeva pelikamera katsoo niiden läpi.
 func _lahikuori(hx: float, hz: float, h: float, ovi_x: float, seina: ShaderMaterial, katto_c: Color) -> void:
 	S.katto(_room, Vector2(hx, hz), Vector3(0, h, 0), katto_c)
-	for t: Array in [[Vector2(hx * 2.0, h - ETU_H), Vector3(0, (h + ETU_H) / 2.0, hz - 0.002), seina],
+	var sisalta: ShaderMaterial = seina.duplicate()  # huoneen oma tapetti on kaksipuolinen: seinä peitti tuparien aamun kameran (V-890)
+	sisalta.shader = K.tapetti(Color.WHITE, Color.WHITE, Color.WHITE, 0, 0.3, 0.2, 0.0, Color.WHITE, false).shader
+	for t: Array in [[Vector2(hx * 2.0, h - ETU_H), Vector3(0, (h + ETU_H) / 2.0, hz - 0.002), sisalta],
 			[Vector2(0.95, 2.05), Vector3(ovi_x, 1.03, hz - 0.006), K.puu(Color(0.62, 0.45, 0.27), 1)]]:
 		var q := QuadMesh.new()
 		q.size = t[0]
