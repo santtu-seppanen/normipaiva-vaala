@@ -953,6 +953,17 @@ func lupaa() -> void:
 	game._save_game()
 
 
+## Huijauskoodi `kajaani` (main.gd _cheat_kajaani): luku 5 ohitetaan kuin lupaus olisi annettu, joten Helena odottaa Kajaanissa
+## eikä seiso Vaalan laiturilla. Huumeiden takia lähtenyt Helena ei palaa koodilla (kirje kuten muutenkin).
+func koodi_kajaaniin() -> void:
+	if lahtenyt or _t().lippu("helena_lupaus"):
+		return
+	tavattu = true
+	saunat = maxi(saunat, 1)
+	_t().aseta("helena", maxf(_t().arvo("helena"), LUPAUS_RAJA))
+	lupaa()
+
+
 ## Huumemyynti Vaalassa seurustelun aikana: varoitus, sitten lähtö. Luku 7: Kajaanissa (lupauksen jälkeen) myynti tai
 ## kuriirikeikka maksaa -10 kerran päivässä, ja Helena sanoo siitä seuraavalla tapaamisella (laji "myynti" tai "kuriiri").
 func _huumetie(laji := "myynti") -> void:

@@ -455,10 +455,10 @@ Satakunnan Museon RAY:n markan pajatso vuodelta 1982.
 - **Kolikko on oikea:** rata lasketaan laudan omilla nastoilla, porteilla ja ohjureilla (`Kone.janat`), kolikko putoaa siihen putkeen,
   johon se näkyy putoavan, ja putkien kolikot ovat koneen varanto. Voitto otetaan voittaneen raon putkista, kolikot putoavat kouruun
   (`kolikkokasa_3d.gd`), ja tyhjä putki ei maksa.
-- **Omat kädet:** kämmenellä on pelaajan markat, oikea käsi syöttää kolikon, jännittää tapin, vääntää vaihtokoneen nupin, vetää
-  vivusta ja pitää siimasta. Otteet on haettu testillä nivelrajoissa (`OTTEET`, `--osa=hae`).
-- **Kamera** (`RAJAUS`): koko kone, syöttö, lyönti, vaihto, maksu ja siima; pudotessa se seuraa kolikkoa.
-- **Isäntä vahtii:** siimalla pelatessa pelaaja vilkaisee isäntään, ja kiinni jäädessä isäntä on tullut koneen viereen
+- **Omat kädet:** kämmenellä on pelaajan markat, oikea käsi syöttää kolikon, jännittää tapin, vääntää vaihtokoneen nupin ja vetää
+  vivusta. Otteet on haettu testillä nivelrajoissa (`OTTEET`, `--osa=hae`).
+- **Kamera** (`RAJAUS`): koko kone, syöttö, lyönti, vaihto ja maksu; pudotessa se seuraa kolikkoa.
+- **Isäntä vahtii:** kolmannesta tiltistä isäntä on tullut koneen viereen
   (`_isanta_viereen`: ensimmäinen vapaa paikka, johon näkee).
 - **Huutelu:** lähellä olevat asiakkaat neuvovat ja kommentoivat (`HUUDOT`), isäntä puhuu vain omia rivejään.
 - **Palautus** mitattiin 3000 kolikolla: satunnainen voima palauttaa noin 73 %, keskirakoon tähtäävä tarkka lyönti (voima 0,62)
