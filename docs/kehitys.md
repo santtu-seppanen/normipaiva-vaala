@@ -1120,19 +1120,8 @@ skripteillä `tools/aanet/rakenna_pyora_hengitys.py`, `korosta_kolina.py` ja `ra
 
 ## Puheäänet
 
-**Välianimaatioiden repliikit** tehdään näytellen puhemallilla VoxCPM2 (Apache 2.0): `tools/aanet/nayttele.py`. Kohtauksen
-repliikit ovat listassa `tools/aanet/repliikit/<kohtaus>.json` (`kuka` = ääniryhmä, `teksti` = pelin repliikki täsmälleen,
-`ohje` = puhetapa englanniksi, `puhe` = teksti puhemallille, jos se poikkeaa pelin tekstistä, esim. isot kirjaimet). Hahmon ääni
-tulee malliäänestä `tools/aanet/nayttelijat/<ryhmä>.flac`, joka on tehty samalla mallilla kuvauksesta `tools/aanet/roolit.json`.
-Uusi repliikki: lisää rivi listaan, aja `tee` (3–5 ottoa, puheentunnistus valitsee selvimmän), kuuntele, aja `vie` ja
-`godot --headless --import`. `puuttuu` näyttää rivit, joilla ei ole ääntä. Kun pelin repliikki muuttuu, muuta sama teksti listaan.
-
-- **Kuka puhuu:** kuplan ja tekstityksen "Nimi: " -alku valitsee puhujan oman kansion (`audio.gd aaniryhma`: "Kaisuan isäntä" ->
-  `kaisuan_isanta`), jos siellä on repliikin ääni. Muuten puhujan kertoo `bubble.voice` tai `Sfx.speak(ryhmä, ...)`.
-- **Kesto:** kuva odottaa puheen loppuun: `cutscene.gd _say_wait` ja `_puhekesto`, matkoilla `matkakohtaus.gd` kuvan `aani` ja
-  `sanoo` (tekstityksen lainaus ääneen).
-- **Puhelin:** `Sfx.speak(..., puhelin = true)` soittaa kapeakaistaisella väylällä "Puhelu".
-- **Muut äänet eivät hiljene** puheen ajaksi (käyttäjän päätös 2026-12-26: eivät ne hiljene oikeassakaan maailmassa).
+**Välianimaatioiden repliikit** tehdään näytellen puhemallilla VoxCPM2 (`tools/aanet/nayttele.py`). Koko tekotapa, uuden repliikin ja
+hahmon lisääminen, tarkistus ja se, miten puhe soi pelissä (puhuja, kesto, puhelin): `docs/aaninayttely.md`.
 
 Muut repliikit tehdään avoimella puhemallilla Chatterbox Multilingual (MIT, Resemble AI) hahmon malliäänen
 pohjalta (`tools/aanet/malliaanet/`, suomalaisia äänityksiä Googlen FLEURS-aineistosta, CC BY 4.0; lähteet
