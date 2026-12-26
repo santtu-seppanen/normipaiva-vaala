@@ -29,6 +29,7 @@ var _sch: Node3D  # kermasormen omistaja
 var _slr := "_l"
 var _skasi := Transform3D()  # kermakäden luu sormen kehyksessä
 var _mkasi := Transform3D()  # oikean käden luu marjan kehyksessä (origo kärjessä, -Z kärjen suunta)
+var _kuvio := 0  # kerman ruskeiden raitojen siemen
 var _marja: Node3D
 
 
@@ -39,7 +40,6 @@ func aloita(c: Node3D, tunnus: String, _kermaa: bool, toisen_sormi: bool, antaja
 	paalla = true
 	_c = c
 	_ch = c.ch
-	_kerma = true
 	_antaja = antaja if toisen else null
 	_reaktio = REAKTIOT.get(tunnus, [IRVISTYS, 0.8, -0.04])
 	for k: Node3D in _hall.crawlers:
@@ -212,6 +212,12 @@ func _ilme(ilm: Node, ennen: float) -> void:
 
 
 # --- Kerma -------------------------------------------------------------------------------------------------------------------
+
+## Sormen ja nenän kerma: joka nokareessa oma ruskea kuvionsa.
+func _aine() -> Material:
+	_kuvio += 1
+	return Mansikka.kerma_aine(_kuvio)
+
 
 func _rasva() -> void:
 	var pysty := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))  # nokareen +Y sormen suuntaan
