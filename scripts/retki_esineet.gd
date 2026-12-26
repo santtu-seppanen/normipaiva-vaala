@@ -715,3 +715,110 @@ static func kanto(isa: Node3D, p: Vector3, r: float) -> void:
 	S.osa(isa, B.cyl(r, r * 1.25, 0.42, 18), p + Vector3(0, 0.2, 0), K.puu(Color(0.33, 0.25, 0.18), 1))
 	S.osa(isa, B.cyl(r * 0.92, r * 0.92, 0.012, 18), p + Vector3(0, 0.416, 0), K.puu(Color(0.68, 0.54, 0.36), 0))
 	S.osa(isa, B.cyl(r * 0.45, r * 0.45, 0.014, 16), p + Vector3(0, 0.417, 0), K.puu(Color(0.58, 0.43, 0.27), 0))
+
+
+# --- Lahoava puu ---------------------------------------------------------------------------------------------------------
+
+## Pistevärillinen putkipinta riveistä [pisteet, värit] (j kiertää ympäri).
+static func _puupinta(isa: Node3D, rivit: Array) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w: int = (rivit[0][0] as PackedVector3Array).size()
+	for r: Array in rivit:
+		for j in w:
+			st.set_color(r[1][j])
+			st.add_vertex(r[0][j])
+	for i in rivit.size() - 1:
+		for j in w - 1:
+			var k := i * w + j
+			for t: int in [k, k + w, k + 1, k + 1, k + w, k + w + 1]:
+				st.add_index(t)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := B.vcol_srgb_mat().duplicate() as StandardMaterial3D
+	m.roughness = 0.92
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	isa.add_child(mi)
+	return mi
+
+
+## Vanha kanto: juurenniskat, uurteinen kaarna, sammal pohjoiskyljellä ja lahonnut, vuosirenkainen sahauspinta, jonka keskellä on kolo.
+static func vanha_kanto(isa: Node3D, p: Vector3, r: float, h: float, siemen := 1) -> MeshInstance3D:
+	const N := 72
+	var n := FastNoiseLite.new()
+	n.seed = siemen
+	n.frequency = 1.0
+	var rivit := []
+	# Kylki alhaalta ylös, sitten sahauspinta reunasta koloon
+	var osat := []
+	for i in 13:
+		osat.append([0, i / 12.0])
+	for i in 8:
+		osat.append([1, i / 7.0])
+	for q: Array in osat:
+		var pp := PackedVector3Array()
+		var cc := PackedColorArray()
+		for j in N + 1:
+			var a := (j % N) * TAU / N
+			var c := Vector3(cos(a), 0, sin(a))
+			var juuri_ := pow(maxf(0.0, cos(a * 2.5 + siemen) * 0.6 + cos(a * 3.0 + siemen * 2.0) * 0.5), 1.4)
+			var uurre := absf(n.get_noise_2d(cos(a) * 9.0 + 40.0, sin(a) * 9.0)) * 1.8
+			var reuna := h * (1.0 + 0.10 * n.get_noise_2d(cos(a) * 2.0, sin(a) * 2.0 + 9.0))
+			if q[0] == 0:
+				var t: float = q[1]
+				var sade := r * (1.0 + 0.55 * juuri_ * pow(1.0 - t, 2.6) + 0.16 * pow(1.0 - t, 3.0)) * (1.0 - 0.10 * uurre)
+				var y := lerpf(-0.06, reuna, t)
+				pp.append(p + c * sade + Vector3(0, y, 0))
+				var kaarna := Color(0.30, 0.25, 0.20).lerp(Color(0.13, 0.10, 0.08), clampf(uurre * 1.5, 0.0, 1.0))
+				var sammal := smoothstep(0.05, 0.5, n.get_noise_3d(c.x * 2.2, y * 5.0, c.z * 2.2) + 0.55 * (1.0 - t) - 0.25 * c.z - 0.12)
+				cc.append(kaarna.lerp(Color(0.24, 0.31, 0.09).lerp(Color(0.40, 0.44, 0.15), clampf(uurre, 0.0, 1.0)), sammal))
+			else:
+				var t: float = q[1]
+				var sade := r * (1.0 - 0.10 * uurre) * (1.0 - 0.94 * t)
+				var kolo := h * 0.36 * smoothstep(0.42, 0.80, t + 0.10 * n.get_noise_2d(cos(a) * 3.0 + 7.0, sin(a) * 3.0))
+				pp.append(p + c * sade + Vector3(0, lerpf(reuna, h, minf(t * 3.0, 1.0)) - kolo + 0.012 * n.get_noise_2d(c.x * t * 20.0, c.z * t * 20.0), 0))
+				var rengas := 0.86 + 0.14 * cos(t * 44.0)
+				var halk := smoothstep(0.55, 0.9, absf(n.get_noise_2d(cos(a) * 6.0 + 90.0, sin(a) * 6.0)) * 2.4)
+				var puu := Color(0.52, 0.44, 0.34) * rengas
+				cc.append(puu.lerp(Color(0.20, 0.15, 0.11), clampf(halk * 0.6 + smoothstep(0.45, 0.8, t), 0.0, 1.0)))
+		rivit.append([pp, cc])
+	return _puupinta(isa, rivit)
+
+
+## Maassa makaava kelo pisteestä a pisteeseen b: harmaa, kierteiset halkeamat, sammalta päällä ja lahot päät.
+static func maapuu(isa: Node3D, a: Vector3, b: Vector3, r0: float, r1: float, siemen := 3) -> MeshInstance3D:
+	const N := 40
+	const M := 46
+	var n := FastNoiseLite.new()
+	n.seed = siemen
+	n.frequency = 1.0
+	var u := (b - a).normalized()
+	var s := u.cross(Vector3.UP).normalized()
+	var y := s.cross(u)
+	var rivit := []
+	for i in M + 5:
+		var t := clampf((i - 2) / float(M), 0.0, 1.0)
+		var paa := 0 if i >= 2 and i <= M + 2 else (2 - i if i < 2 else i - M - 2)  # 1, 2 = päätypinta sisään
+		var pp := PackedVector3Array()
+		var cc := PackedColorArray()
+		var o := a.lerp(b, t) + y * 0.05 * sin(t * 5.0 + siemen) + s * 0.06 * sin(t * 3.4 + 1.0)
+		for j in N + 1:
+			var k := (j % N) * TAU / N
+			var kierre := k + t * 1.6
+			var halk := smoothstep(0.62, 0.95, absf(n.get_noise_2d(cos(kierre) * 5.0, sin(kierre) * 5.0 + t * 0.7)) * 2.6)
+			var sade := lerpf(r0, r1, t) * (1.0 + 0.10 * n.get_noise_3d(cos(k) * 1.4, sin(k) * 1.4, t * 6.0) - 0.10 * halk)
+			var ulos := 0.05 * n.get_noise_2d(cos(k) * 4.0, sin(k) * 4.0 + 20.0 * t)
+			if paa > 0:
+				sade *= 0.72 if paa == 1 else 0.02
+				ulos -= 0.05 * paa
+			pp.append(o + (s * cos(k) + y * sin(k)) * sade + u * (ulos if t >= 1.0 else (-ulos if t <= 0.0 else 0.0)))
+			var c := Color(0.50, 0.48, 0.44).lerp(Color(0.36, 0.33, 0.29), clampf(0.5 + n.get_noise_2d(kierre * 6.0, t * 3.0), 0.0, 1.0)).lerp(Color(0.13, 0.11, 0.09), halk * 0.85)
+			if paa > 0:
+				c = Color(0.34, 0.26, 0.18) if paa == 1 else Color(0.16, 0.12, 0.09)
+			else:
+				c = c.lerp(Color(0.30, 0.36, 0.12), 0.85 * smoothstep(0.12, 0.5, n.get_noise_3d(cos(k) * 1.2, t * 7.0, 3.0) + 0.5 * sin(k) - 0.28))
+			cc.append(c)
+		rivit.append([pp, cc])
+	return _puupinta(isa, rivit)
