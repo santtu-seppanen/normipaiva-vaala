@@ -29643,6 +29643,14 @@ func _maybe_screenshot() -> void:
 			await shot.call("02_sytyke_valittu")
 			kg._bubble_say(1, "(unissaan) Näkkileipä, kenkälankkia päälle, toinen näkkäri päälle. Ei petä.", 30.0)
 			kg._strike()
+			var tikkuja: int = kg._matches
+			kg._strike()  # hakkaaminen ei kuluta toista tikkua kesken raapaisun
+			if kg._matches != tikkuja:
+				print("TESTI VIKA toinen painallus kulutti tikun kesken raapaisun")
+			var raapaisu := 0.0  # vahti raapaisee tikun ja vie sen sytykkeeseen: tulos selviää vasta silloin
+			while kg._raapaisu and raapaisu < 5.0:
+				raapaisu += get_process_delta_time()
+				await get_tree().process_frame
 			print("KIPINA sytytys: vaihe %s, tikkuja %d, sytyke %.0f s" % [kg._phase, kg._matches, kg._tinder_t])
 			if kg._phase != "burn":
 				print("TESTI VIKA näkkileipä + kenkälankki ei syttynyt (arpa 7)")
