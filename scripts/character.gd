@@ -1738,6 +1738,8 @@ func _rajaa_nivelet() -> int:
 		for k in 3:
 			done[c[k]] = true
 	for chain in _ik:
+		if _nivelasento.has(chain):
+			continue  # IK vain tarkentaa nivelkulmina annettua kättä (kipina_vahti.gd): luut rajattiin jo, kyynärpäätä ei kierretä
 		var c: Array = _ik[chain]
 		n += Nivelet.rajaa_ketju(self, c[0], c[1], c[2])
 		for k in 3:
