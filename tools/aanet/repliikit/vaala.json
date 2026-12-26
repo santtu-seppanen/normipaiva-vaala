@@ -1,0 +1,82 @@
+[
+	{
+		"kuka": "masa",
+		"teksti": "Talbot veti kuorman ku juna!",
+		"ohje": "bragging happily about a car, loud, grinning"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Mummon nojatuoli. Älä polta tupakkaa siinä.",
+		"ohje": "dry, slightly out of breath from carrying an armchair, mock stern"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Oma kämppä.",
+		"ohje": "quiet pride, relieved, a small smile"
+	},
+	{
+		"kuka": "pentti",
+		"teksti": "Penkit on lämpimät, sanoinhan!",
+		"ohje": "jovial, booming, pleased with his car"
+	},
+	{
+		"kuka": "pentti",
+		"teksti": "Laitetaanpa vähän kovemmalle...",
+		"ohje": "jovial, turning up the radio"
+	},
+	{
+		"kuka": "pentti",
+		"teksti": "Hups, vaihdekeppi!",
+		"ohje": "jovial, laughing at a clumsy bump"
+	},
+	{
+		"kuka": "pentti",
+		"teksti": "Tää on niin sanotusti ilmastoitu.",
+		"ohje": "jovial, deadpan joke"
+	},
+	{
+		"kuka": "pentti",
+		"teksti": "Kajaani! Torilla soitettiin humppaa kasetilta, ja mummot tanssi.",
+		"ohje": "jovial, booming, telling a story while driving"
+	},
+	{
+		"kuka": "pentti",
+		"teksti": "Kuhmon grillillä tarjosin kaikille makkarat. Sää maksoit.",
+		"ohje": "jovial, teasing at the end"
+	},
+	{
+		"kuka": "pentti",
+		"teksti": "Suomussalmella meitä luultiin bändiksi. Ei me korjattu.",
+		"ohje": "jovial, dry joke at the end"
+	},
+	{
+		"kuka": "pentti",
+		"teksti": "Tää oli mun elämän paras kiertue. Ja ainoa.",
+		"ohje": "sentimental, then a dry admission"
+	},
+	{
+		"kuka": "pentti",
+		"teksti": "Kotiin päin. Kerro Santulle, että olit kalassa.",
+		"ohje": "cheerful, conspiratorial"
+	},
+	{
+		"kuka": "konnari",
+		"teksti": "Liput, olkaa hyvä. Kajaaniin? Kontiomäellä veturi vaihtaa päätä.",
+		"ohje": "polite train conductor, routine, friendly"
+	},
+	{
+		"kuka": "konnari",
+		"teksti": "Vaalaan? Vaihto ei tarvita, mutta Kontiomäellä seistään hetki.",
+		"ohje": "polite train conductor, routine, friendly"
+	},
+	{
+		"kuka": "bussikuski",
+		"teksti": "Istu vaan.",
+		"ohje": "bus driver, curt but friendly"
+	},
+	{
+		"kuka": "bussikuski",
+		"teksti": "Kajaaniin. Asema on päätepysäkki.",
+		"ohje": "bus driver, routine, flat"
+	}
+]
