@@ -2408,6 +2408,13 @@ säännöt, tuplaus, lopetus kesken) ja `tilasto` laskee palautuksen pelin omill
 hengitysliikkeen ajalta: olkapää liikkuu n. 3 cm ja `lapimenot.gd` työntää rintaan osuvaa kyynärvartta, joten yhden hetken mittaus
 ei riitä. `hae`, `poiminta`, `koura` ja `maksu` etsivät käsille asennon. Kädet toistensa läpi: `kasi_mitat.gd` (myös pajatso).
 Osat `tilasto`, `otteet`, `hae` ja `poiminta` eivät ota kuvia, joten `aja.sh` tulostaa niistä `VIKA`, vaikka `testin_löydöt=0`.
+`tscn tools/testit/klaffi_kuvat.tscn [--osa=poyta|tavarat|vaiheet|kiinteat|reunat|hae|hieno|vartalo|ulottuvuus]`: klaffipöytä
+(`klaffipoyta.gd`) ilman koko peliä. `poyta` ja `tavarat` kuvaavat mallit, `vaiheet` pelaa koko pelin ja kuvaa joka vaiheen,
+`kiinteat` mittaa käsien läpimenot joka ruudussa, `reunat` sen, että kädet pysyvät levyjen reunoissa avatessa ja taittaessa, ja
+loput hakevat käsille otteet ja hartioiden paikat.
+`scene klaffipoyta [-- --osa=piha|tupa|vaala|kajaani|yo|syote|video]`: sama peli oikeassa maailmassa. `vaala` poimii salkun
+Zabukin luukulta, `syote` ajaa oikeat näppäimet ja hiiren ja tarkistaa ahtaan paikan, `video` (`--video`) pelaa koko pelin.
+Osat `kiinteat`, `reunat`, `syote` ja `video` eivät ota kuvia, joten `aja.sh` tulostaa niistä `VIKA`, vaikka `testin_löydöt=0`.
 `scene siitaripelit`: pajatso ja hedelmäpeli Siitarissa (vuoron kysyminen, voitto, tuplaus, kouru, rahojen täsmääminen).
 `tscn tools/potti_taide.tscn`: piirtää koneen paneelin ja rullien symbolit (`assets/potti/`) voittotaulusta `hedelma_voitot.gd`.
 `tscn tools/testit/vessa.tscn [-- --osa=mallit,pontto,huussi,asut]`: vessa ja huussi (`wc_game.gd`) ilman koko peliä.
