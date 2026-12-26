@@ -1500,7 +1500,7 @@ func _gen_chain(c: Dictionary, steps: int, h: float, sg: Transform3D, pel_b: Bas
 		skeleton.set_bone_pose_rotation(b, Quaternion.IDENTITY)
 	skeleton.set_bone_pose_position(bones[0], skeleton.get_bone_rest(bones[0]).origin)
 	# Simulointi omassa avaruudessaan: maailman suunnat, origo c.o (luurangon paikka, siirtyy vasta GEN_REBASE:n päässä).
-	# Maailmakoordinaatit ovat kaukana origosta liian epätarkkoja (float32: 13 km:n päässä, kuten Paapelissa, noin 1 mm),
+	# Maailmakoordinaatit ovat kaukana origosta liian epätarkkoja (float32: 6 km:n päässä, kuten Paapelissa, 0,5 mm, ja ennen karttojen siirtoa 1 mm),
 	# ja millimetrin kohina joka askeleella piti peniksen heilumassa seisovallakin hahmolla. c.p ja c.root ovat
 	# maailmassa (testit ja näkymä), simuloinnin tila on c.lp, c.lprev ja c.lroot.
 	var o: Vector3 = c.get("o", Vector3.INF)

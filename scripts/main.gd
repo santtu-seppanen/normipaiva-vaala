@@ -119,7 +119,9 @@ const Atm := preload("res://scripts/atm.gd")
 const Moottori := preload("res://scripts/moottori.gd")
 const Alusta := preload("res://scripts/alusta.gd")
 const TaustaAanet := preload("res://scripts/taustaaanet.gd")
-const VAALA_POS := Vector3(13000, 0, 6000)
+## Karttojen paikat: alle 6 km origosta (sijainti pyöristyy 0,2–0,5 mm:iin) ja vähintään 900 m huoneisiin ja lavasteisiin (kameran kaukoraja).
+## Uusi huone tai lavaste: tarkista väli (tools/testit/karttojen_paikat.gd, docs/kehitys.md "Karttojen paikat").
+const VAALA_POS := Vector3(-4900, 0, 2750)
 ## Siitarin baarin tuotteet: id -> [nimi, hinta, humala, stressi, moraali].
 const SIITARI_MENU := {
 	"karhu": ["Tuoppi Karhua 0,5 l", 6.9, 0.14, 0.1, 0.05],
@@ -373,7 +375,7 @@ var _shop_prev := "ulkona"  # tila ennen kauppaan menoa
 const START_MONEY := 20.0
 const BAR_ROUND := 6.0  # kädenväännön häviäjä tarjoaa kierroksen
 const BAR_POS := Vector3(0, 0, -4200)  # baarin minipeli kaukana kartan ulkopuolella
-const PINGIS_POS := Vector3(-3000, 0, 300)  # mökin pingisnäyttämö kaukana kartan ulkopuolella (tappelun vieressä)
+const PINGIS_POS := Vector3(-1200, 0, -1200)  # mökin pingisnäyttämö kaukana kartan ulkopuolella (tappelun vieressä)
 const BEER_PRICE := 12.90
 const PEKKA_RIDE_PRICE := 10.0  # tai kalja: Pekan kyyti mökille
 const SAUNA_TALK_RADIUS := 30.0  # etäisyys, jonka sisällä Santun ympäristöpuheet voivat laueta
@@ -2142,7 +2144,7 @@ func _vvaala_kiinni_teksti() -> String:
 
 ## Esitys Veturitallissa (vaala_esitys.gd): pelaaja säestää mykkäelokuvaa matkagramofonilla. Sali (veturitalli_sali.gd) ja filmi rakennetaan
 ## ensimmäisellä kerralla VETURITALLI_POS:iin ja jäävät odottamaan seuraavaa esitystä piilossa. Kello kuluu 40 min; hyvä säestys virkistää enemmän.
-const VETURITALLI_POS := Vector3(2800, 0, 3600)
+const VETURITALLI_POS := Vector3(1200, 0, 4400)
 var _veturitalli_sali: Node3D
 var _vvaala_peli: Node3D
 
@@ -6294,7 +6296,7 @@ const Train := preload("res://scripts/train.gd")
 ## odotus seuraavaan vuoroon (kello hyppää lähtöön), juna saapuu laiturille ja pelaaja nousee kyytiin, kun se seisoo.
 ## Kajaani on oma 1:1-karttansa (KAJAANI_POS), jossa kävellään (tila "in_kajaani").
 const Kajaani := preload("res://scripts/kajaani.gd")
-const KAJAANI_POS := Vector3(-26000, 0, 26000)
+const KAJAANI_POS := Vector3(4400, 0, 2500)  # ks. VAALA_POS
 const JUNA_HINTA := 9.4
 const JUNA_MIN := 65.0  # matka-aika Kontiomäen suunnanvaihtoineen
 ## Lähtöajat (minuutteja keskiyöstä): Vaalasta Kajaaniin ja Kajaanista Vaalaan.
@@ -10545,7 +10547,7 @@ func _start_perho() -> void:
 		if h.has_meta("perho_reijo"):
 			t.isanta = {"nimi": "Reijo", "solmu": h}
 			ilman.append(h)
-	# Kajaani on 26 km päässä origosta: millimetrien lähikuva piirretään tarkalla näyttämöllä, ranta ja Reijo taustana.
+	# Kajaani on kaukana origosta: millimetrien lähikuva piirretään tarkalla näyttämöllä, ranta ja Reijo taustana.
 	_perho_lava = TarkkaNayttamo.new()
 	add_child(_perho_lava)
 	_perho_lava.avaa(poyta)
@@ -18683,7 +18685,7 @@ var _kesaduuni_day := -1  # päivä, jona tehty kesäduuni voimayhtiöllä (#183
 var _kasetti := false  # radiosta äänitetty oma kasetti (#183)
 var _kasetti_day := -1  # päivä, jona oma kasetti on soitettu teineille
 var _letka_day := -1  # päivä, jona ajettu mopoletka lavan jälkeen
-const FIGHT_POS := Vector3(-3000, 0, 0)  # tappelun lavasteet kartan ulkopuolella; lavan pihalla solmu siirtyy pihalle
+const FIGHT_POS := Vector3(-1200, 0, -1500)  # tappelun lavasteet kartan ulkopuolella; lavan pihalla solmu siirtyy pihalle
 var _lava_tappelu_day := -1  # päivä, jona tapeltu lavan järkkärin kanssa
 var _uinti_day := -1  # päivä, jona uitu uintikilpailu Oulujoessa
 var _uinti_best := 0.0  # paras voittoaika (s)
@@ -20677,6 +20679,7 @@ func _jatko_ulko(p: Dictionary) -> void:
 	p.maailma = "vaala" if _in_vaala else "mokki"
 	p.vaala_tila = _in_vaala
 	p.pos = walker_out.global_position
+	p.kartta_pos = VAALA_POS  # maailman koordinaattien kehys: siirretyn kartan vanha tallennus muunnetaan (_jatko_siirra)
 	p.yaw = walker_out.rotation.y
 	p.jalan = true
 	if mopo_trip == null or mopo_trip.mopo == null:
@@ -20711,14 +20714,38 @@ func _jatko_tallenna(cfg: ConfigFile) -> void:
 		cfg.set_value("tilanne", "tiedot", _tilanne_nyt())
 
 
+const VAALA_POS_VANHA := Vector3(13000, 0, 6000)  # tallennukset ennen karttojen siirtoa (#432): ei kartta_pos-tietoa
+
+
+## Vaalan ja mökin paikat tallentuvat maailman koordinaatteina: jos kartta (VAALA_POS) on siirretty tallennuksen jälkeen, paikat
+## siirretään kartan mukana. Vain kartalla olevat: huoneet ja lavasteet eivät siirtyneet. Kajaanin paikat ovat kartan kehyksessä.
+func _jatko_siirra(p: Dictionary, t: Dictionary) -> void:
+	if p.is_empty():
+		return
+	var vanha: Vector3 = p.kartta_pos if p.get("kartta_pos") is Vector3 else VAALA_POS_VANHA
+	p.kartta_pos = VAALA_POS
+	if vanha.is_equal_approx(VAALA_POS):
+		return
+	var alue := Rect2(vanha.x - 2100.0, vanha.z - 7600.0, 11900.0, 9100.0)  # Neittävän ja Vaalan maastot (kartan kehys)
+	var siirra := func(q: Variant) -> Variant:
+		return q - vanha + VAALA_POS if q is Vector3 and alue.has_point(Vector2(q.x, q.z)) else q
+	for k in ["pos", "retki_from"]:
+		if p.has(k):
+			p[k] = siirra.call(p[k])
+	var jh = t.get("jahti", [])
+	if jh is Array and jh.size() > 0:
+		jh[0] = siirra.call(jh[0])
+
+
 ## Lataus (_load_game): paikka ja saman päivän tilanne odottavat käynnistyksen palautusta (_apply_saved_bike). Paikka on
 ## myös heti nykyinen: tallennus ennen ensimmäistä vapaata hetkeä kirjoittaa saman paikan takaisin.
 func _jatko_lue(cfg: ConfigFile) -> void:
 	var p = cfg.get_value("paikka", "tiedot", {})
 	_jatko_luettu = p if p is Dictionary else {}
-	_jatko = _jatko_luettu.duplicate()
 	var t = cfg.get_value("tilanne", "tiedot", {})
 	_tilanne_luettu = t if t is Dictionary and int(t.get("paiva", -1)) == day else {}
+	_jatko_siirra(_jatko_luettu, _tilanne_luettu)
+	_jatko = _jatko_luettu.duplicate()
 	_aamu_kuva = {}
 	if int(cfg.get_value("aamu", "paiva", -1)) == day and cfg.has_section_key("aamu", "data"):
 		for k in ["paiva", "koko", "data"]:
