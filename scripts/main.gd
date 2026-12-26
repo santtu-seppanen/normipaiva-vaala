@@ -342,7 +342,7 @@ var kaisua_tila := KaisuaTila.new()  # Kaisuan tilan pellot, paalit, koneet ja p
 var _fog_density0 := -1.0  # usvan perustiheys (sadepäivä sakeuttaa)
 var pannu: RefCounted  # legenda: Sulon isän kadonnut pannu (sulo_pannu.gd, #130)
 var kuningas: RefCounted  # legenda: Kuninkaan tapuli (kuningas_legenda.gd, #126)
-var kuvakirkko: RefCounted  # Paltaniemen kuvakirkon piilokuvat (kuvakirkko_legenda.gd, #250 P9)
+var kuvakirkko: RefCounted  # Paltaniemen kuvakirkon maalausten etsintä (kuvakirkko_legenda.gd, #250 P9)
 var karhut: RefCounted  # Kuhmon karhukätkö (karhut_legenda.gd, #250 P12)
 var hiidenportti: RefCounted  # Hiidenportin rotko (hiidenportti_legenda.gd, #250 P13)
 var pyhakoski: RefCounted  # Pyhäkosken kylä (pyhakoski_legenda.gd, #250 P16)
@@ -1764,11 +1764,11 @@ func _hanhikivi_kivi() -> void:
 		_show_message("Hanhikivi. Sanotaan, että joku siirsi sen. Kukaan ei tiedä, kuka.", 4.0)
 
 
-## Paltaniemen kuvakirkko (kuvakirkko_legenda.gd, kuvakirkko_game.gd): kuusi piilokuvaa maalauksissa, palkkio kerran.
+## Paltaniemen kuvakirkko (kuvakirkko_legenda.gd, kuvakirkko_game.gd): kuusi yksityiskohtaa kirkon maalauksissa, palkkio kerran.
 func _kuvakirkko_tasks() -> Array:
 	var k: RefCounted = kuvakirkko
 	if (k.suntio or not k.found.is_empty()) and not k.valmis:
-		return [["Paltaniemen kuvakirkko (taksi): etsi maalauksista kuusi piilokuvaa (%d/%d)" % [k.found.size(), KuvakirkkoLegenda.TOTAL], false]]
+		return [["Paltaniemen kuvakirkko (taksi): etsi maalauksista kuusi yksityiskohtaa (%d/%d)" % [k.found.size(), KuvakirkkoLegenda.TOTAL], false]]
 	return []
 
 
@@ -1791,16 +1791,21 @@ func _start_kuvakirkko() -> void:
 	state = "minigame"
 	_hud.visible = false
 	_hint.text = ""
+	rt.walker.visible = false
 	var g := KuvakirkkoGame.new()
+	g.sali = rt
+	g.drunk = _hand_shake()
 	g.found = kuvakirkko.found.duplicate()
 	g.item_found.connect(func(id: String) -> void:
 		if not kuvakirkko.found.has(id):
 			kuvakirkko.found.append(id)
 			tilat.first("kuvakirkko_" + id, 0.05))
-	g.finished.connect(func(done: bool) -> void:
+	g.finished.connect(func() -> void:
+		var done: bool = g.kaikki()
 		if state == "minigame" and retki_int == rt:
 			state = "in_retki"
 			_hud.visible = true
+			rt.walker.visible = true
 			rt.walker.activate()
 			rt.busy = false
 			rt.block_interact()
@@ -1809,13 +1814,13 @@ func _start_kuvakirkko() -> void:
 			kuvakirkko.valmis = true
 			maine = clampf(maine + KuvakirkkoLegenda.MAINE, 0.0, 100.0)
 			tilat.first("kuvakirkko_valmis", 0.3)
-			msg = "Kaikki kuusi piilokuvaa löytyi! Maine +%d." % int(KuvakirkkoLegenda.MAINE)
+			msg = "Kaikki kuusi yksityiskohtaa löytyi! Maine +%d." % int(KuvakirkkoLegenda.MAINE)
 		elif not done:
-			msg = "Piilokuvia löydetty %d/%d. Palaa maalausten luo, kun haluat jatkaa." % [kuvakirkko.found.size(), KuvakirkkoLegenda.TOTAL]
+			msg = "Yksityiskohtia löydetty %d/%d. Palaa alttarin luo, kun haluat jatkaa." % [kuvakirkko.found.size(), KuvakirkkoLegenda.TOTAL]
 		_save_game()
 		if msg != "":
 			_show_message(msg, 4.0))
-	add_child(g)
+	rt.add_child(g)
 
 
 ## Kuhmon karhukätkö (karhut_legenda.gd, karhu_game.gd): opas kertoo, ikkunasta kuvataan karhuja; humala heiluttaa kameraa.
@@ -22501,7 +22506,10 @@ func _minigame_open() -> bool:
 		return true
 	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
 		return true
-	for c in get_children():
+	var lapset := get_children()
+	if retki_int != null and is_instance_valid(retki_int):  # kuvakirkon etsintä on kirkkosalin lapsi
+		lapset += retki_int.get_children()
+	for c in lapset:
 		var sc: Script = c.get_script()
 		if sc != null and sc.resource_path.ends_with("_game.gd") and c.has_signal("finished"):
 			return true
@@ -28225,7 +28233,7 @@ func _maybe_screenshot() -> void:
 			print("HK takaisin: state %s, etäisyys lähtöpaikasta %.2f m, kello +%.0f min" % [state, player.global_position.distance_to(_retki_from), fposmod(clock_min - hk_t0, 1440.0)])
 			get_tree().quit()
 		"kuvakirkko":
-			# Paltaniemen kuvakirkko (#250 P9): suntio, maalaukset, piilokuvaetsintä (6 kohdetta, osittainen löytö säilyy, palkinto kerran); tallennus; kuvat.
+			# Paltaniemen kuvakirkko (#250 P9): suntio, maalaukset, etsintä kiikarilla (6 kohdetta, osittainen löytö säilyy, palkinto kerran); tallennus; kuvat.
 			_note.visible = false
 			var kk_shot := func(name: String) -> void:
 				for i in 4:
@@ -28275,49 +28283,71 @@ func _maybe_screenshot() -> void:
 			await kk_close.call("penkki_vino", Vector3(-1.0, 1.6, 4.0), Vector3(-3.9, 0.6, 0.2), 50.0)
 			await kk_close.call("maalaukset", Vector3(0.0, 3.0, 2.0), Vector3(0.0, 2.4, -6.0), 60.0)
 			await kk_close.call("ylhaalta", Vector3(0.0, 40.0, 1.0), Vector3(0.0, 0.0, 0.0), 40.0)
-			# Maalaukset: peli auki, tyhjä tila, huti, löydöt.
+			# Maalaukset: peli auki kirkossa, huti, löydöt kiikarilla.
+			_testi_hud = true
+			var kk_ok := func(cond: bool, t: String) -> void:
+				print(("KK OK " if cond else "TESTI VIKA ") + t)
 			retki_int.walker.position = retki_int.spots.maalaukset[0]
 			for i in 3:
 				await get_tree().process_frame
 			print("KK maalausten luona: spot '%s', vihje '%s'" % [retki_int.spot, _hint.text])
-			_kuvakirkko_acted("maalaukset")
-			var kk_g: Node = get_children().filter(func(c: Node) -> bool: return c.get_script() == KuvakirkkoGame)[0]
-			print("KK peli auki: state %s, minipeli auki %s, löydetty %d" % [state, _minigame_open(), kuvakirkko.found.size()])
-			await kk_shot.call("peli_tyhja")
-			kk_g.click(Vector2(5, 5))
-			await kk_shot.call("peli_huti")
-			for id in ["tahti", "kala", "kissa"]:
-				kk_g.click(kk_g._item_pos(id) + Vector2(4, -3))
-			kk_g.click(kk_g._item_pos("tahti"))
+			var kk_avaa := func() -> Node:
+				retki_int.block_interact()
+				_kuvakirkko_acted("maalaukset")
+				return retki_int.get_children().filter(func(c: Node) -> bool: return c.get_script() == KuvakirkkoGame)[0]
+			var kk_etsi := func(peli: Node3D, id: String) -> void:
+				var q: Dictionary = peli.KOHTEET[id]
+				peli.eye = Vector3(0, peli.SILMA, 0.6 if q.kuva == "tuomio" else clampf(peli.Holvi.kohta(q.kuva, q.uv)[0].z, -3.6, 4.6))
+				peli.testi_zoom = 1
+				while peli._zoom < 1.0:
+					await get_tree().process_frame
+				peli.katso(peli.Holvi.kohta(q.kuva, q.uv)[0])
+				await get_tree().process_frame
+				await get_tree().process_frame
+				peli._action()
+			var kk_g: Node3D = kk_avaa.call()
+			for i in 40:
+				await get_tree().process_frame
+			kk_ok.call(state == "minigame" and _minigame_open() and not _hud.visible and not retki_int.walker.visible, "peli auki, pelin oma HUD ja kävelijä piilossa")
+			kk_ok.call(get_viewport().get_camera_3d() == kk_g._cam and retki_int._aito.visible, "kamera on pelin ja kirkko ehjä")
+			await kk_shot.call("peli_alku")
+			for id in ["kala", "kukko", "kaarme"]:
+				await kk_etsi.call(kk_g, id)
+			kk_g._action()
 			print("KK kolme löytynyt: peli %d, legenda %s, tehtävä %s" % [kk_g.found.size(), kuvakirkko.found, _kuvakirkko_tasks()])
+			kk_ok.call(kuvakirkko.found == ["kala", "kukko", "kaarme"], "kolme löytöä kirjattiin")
 			await kk_shot.call("peli_kolme")
-			# Esc kesken: löydöt jäävät.
-			kk_g._end(false)
+			# F kesken: löydöt jäävät.
+			kk_g._quit()
 			await get_tree().process_frame
-			print("KK Esc: state %s, löydetty %d, valmis %s, minipeli auki %s" % [state, kuvakirkko.found.size(), kuvakirkko.valmis, _minigame_open()])
+			await get_tree().process_frame
+			kk_ok.call(state == "in_retki" and not kuvakirkko.valmis and not _minigame_open() and _hud.visible and retki_int.walker.visible and retki_int._leikattu.visible,
+				"kesken lopetettu: state %s, löydetty %d, sali ja HUD palautuivat" % [state, kuvakirkko.found.size()])
+			await kk_shot.call("peli_kesken")
 			# Jatko: aiemmat säilyvät, loput löytyvät, palkinto kerran.
-			retki_int.block_interact()
-			_kuvakirkko_acted("maalaukset")
-			kk_g = get_children().filter(func(c: Node) -> bool: return c.get_script() == KuvakirkkoGame)[0]
-			print("KK jatko: pelissä %d löydettynä" % kk_g.found.size())
+			kk_g = kk_avaa.call()
+			kk_ok.call(kk_g.found.size() == 3, "jatko: pelissä %d löydettynä" % kk_g.found.size())
 			var kk_m0 := maine
-			for id in ["lintu", "avain", "etana"]:
-				kk_g.click(kk_g._item_pos(id))
-			kk_g._glint_id = "kala"
+			for id in ["lohikaarme", "riikinkukko", "kenka"]:
+				await kk_etsi.call(kk_g, id)
 			await kk_shot.call("peli_valmis")
-			await get_tree().create_timer(1.0).timeout
-			await kk_shot.call("peli_valmis_ruutu")
-			kk_g._end(true)
+			while is_instance_valid(kk_g):
+				await get_tree().process_frame
 			await get_tree().process_frame
-			print("KK valmis: found %s, valmis %s, maine %.0f -> %.0f, state %s, tehtävät %s" % [kuvakirkko.found.size(), kuvakirkko.valmis, kk_m0, maine, state, _kuvakirkko_tasks()])
+			kk_ok.call(kuvakirkko.valmis and kuvakirkko.found.size() == 6 and maine - kk_m0 > 1.9 and state == "in_retki" and _kuvakirkko_tasks().is_empty(),
+				"valmis: maine %.0f -> %.0f, state %s" % [kk_m0, maine, state])
 			# Toistokäynti ei anna palkintoa uudelleen.
-			retki_int.block_interact()
-			_kuvakirkko_acted("maalaukset")
-			kk_g = get_children().filter(func(c: Node) -> bool: return c.get_script() == KuvakirkkoGame)[0]
+			kk_g = kk_avaa.call()
 			var kk_m1 := maine
-			kk_g._end(true)
+			await get_tree().create_timer(1.5).timeout
+			kk_g._quit()
 			await get_tree().process_frame
-			print("KK toisto: maine %.0f -> %.0f (ei muutosta)" % [kk_m1, maine])
+			kk_ok.call(is_equal_approx(maine, kk_m1), "toisto: maine ei muutu")
+			var kk_vanha := ConfigFile.new()
+			kk_vanha.set_value("kuvakirkko", "found", ["tahti", "kala", "etana"])
+			var kk_vl: RefCounted = KuvakirkkoLegenda.new()
+			kk_vl.load_from(kk_vanha)
+			kk_ok.call(kk_vl.found.is_empty(), "vanhan pelin keskeneräiset löydöt alkavat alusta")
 			var kk_cfg := ConfigFile.new()
 			kuvakirkko.save_to(kk_cfg)
 			var kk_l: RefCounted = KuvakirkkoLegenda.new()

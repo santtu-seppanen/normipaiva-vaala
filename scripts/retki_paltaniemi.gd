@@ -1,8 +1,9 @@
 extends Node3D
 ## Paltaniemen kuvakirkko (retket.gd "paltaniemi"): taskukohtaus kuten retki_hanhikivi.gd. Kävely player_walker.gd:llä.
-## Kirkon sisus: penkkirivit, alttari, saarnastuoli ja takaseinällä kolme maalausta. Maalauksille E avaa piilokuvaetsinnän
-## (kuvakirkko_game.gd, main.gd käynnistää). Suntio kertoo kirkosta. Faktat (1700-luvun maalaukset, Kajaanin Paltaniemi) "sanotaan"-muodossa,
-## tarkistettava; maalaukset ovat itse tehtyjä ja tyyliteltyjä (tools/kuvakirkko_maalaukset.py), eivät kopioita.
+## Kirkon sisus: penkkirivit, alttari, saarnastuoli ja maalaukset. Alttarin luona E lainaa suntion kiikarin ja etsintä alkaa samassa salissa
+## (kuvakirkko_game.gd, main.gd käynnistää). Suntio kertoo kirkosta. Maalaukset ovat kirkon omat (Emanuel Granberg, kuvakirkon_holvi.gd).
+## Kävelyn kamera katsoo ylhäältä, joten sali on leikattu auki: holvin maalaukset näkyvät silloin seinille laskettuina (_leikattu). Sisältä
+## katsottaessa (sisalta(true)) tilalle vaihtuvat oikea holvi, alttariseinä ja oviseinä (_aito).
 ## Sisustuksen osat: kirkkosali.gd. Esikuva (vain malliksi): sisäkuvat Visit Kajaanin kuvakirkkosivulla. Valkoiset halkeilleet hirret,
 ## okranvärinen porrastettu kattolista, harmaa roiskemaalattu seinän alaosa, kaari-ikkunat, siniharmaat kuluneet penkit valkoisin
 ## päätypylväin, punainen kalanruotomatto, alttari valkoisen kaiteen takana, punareunaiset köynnösobeliskit ja sinivihreä saarnastuoli.
@@ -13,15 +14,14 @@ const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
-const KuvakirkkoGame := preload("res://scripts/kuvakirkko_game.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Muoto := preload("res://scripts/muoto.gd")
 const Kirkko := preload("res://scripts/kirkkosali.gd")
+const Holvi := preload("res://scripts/kuvakirkon_holvi.gd")
 
 const HALF := Vector2(8.0, 6.0)
 const SEAT := 0.46  # istuinlaudan yläpinta
-const PX_M := 0.0055  # maalauksen (kuvakirkko_game.gd FRAMES) metriä per pikseli
 const TILT := -25.0  # maalausseinän kallistus kameraa kohti
 const PEW_L := 4.0  # penkin pituus (x)
 const PEW_ROWS := [-1.6, 0.2, 2.0]  # penkkien z (istuimen keskilinja)
@@ -38,19 +38,21 @@ var legenda: RefCounted
 var spots := {
 	"ovi": [Vector3(6.8, 0, 4.8), "[E] Ulos: taksille takaisin lähtöpaikkaan"],
 	"suntio": [Vector3(-3.6, 0, -3.2), "[E] Juttele suntion kanssa"],
-	"maalaukset": [Vector3(0.0, 0, -3.2), "[E] Katso maalauksia (piilokuvaetsintä)"],
+	"maalaukset": [Vector3(0.0, 0, -3.2), "[E] Lainaa kiikaria ja katso maalauksia"],
 }
 var _enter_frame := -1
 var _huone: Node3D
+var _leikattu: Node3D  # vain ylhäältä katsottuna: kallistettu maalausseinä, seinille lasketut maalaukset ja kyltit
+var _aito: Node3D  # vain sisältä katsottuna: holvi, alttariseinä ja oviseinä (rakennetaan ensimmäisellä kerralla)
 var _ikkunat: Array = []
 var _verger: Node3D
 var _bubble: Label3D
 var _bubble_t := 0.0
 const BUBBLE_AT := Vector3(-7.2, 0.4, -2.0)  # maailmassa suntion vasemmalla lattialla: ei maalauksen eikä saapumisviestin (ruudun keskellä) päällä
 const BUBBLE_FAR := 4.5  # kupla sulkeutuu, kun pelaaja kävelee tätä kauemmas suntiosta
-const VERGER_LINES := ["Tämä on kuvakirkko: seinät ja katto on maalattu täyteen, sanotaan 1700-luvulla.",
-	"Maalauksissa on pieniä yksityiskohtia. Lapset etsivät niitä, minä en enää löydä kaikkia.",
-	"Kuusi kuvaa, kuulemma. Kala, kissa ja muuta. Käy katsomassa taulut."]
+const VERGER_LINES := ["Tämä on kuvakirkko: seinät ja katto on maalattu täyteen. Emanuel Granbergin työtä 1770-luvun lopulta, sanotaan.",
+	"Katossa on norsut ja riikinkukot. Tekijä tuskin oli nähnyt norsua, ja sen kyllä huomaa.",
+	"Esitteessä on kuusi yksityiskohtaa. Lainaa kiikaria, tuolta alhaalta ei muuten näe."]
 var _line := 0
 
 
@@ -71,6 +73,8 @@ func enter() -> void:
 	var kello: Variant = get_parent().get("clock_min")  # main.gd: ikkunoiden taivas kellon mukaan
 	if kello != null:
 		S.paivita_taivas(_ikkunat, kello)
+	sisalta(true)  # holvi ja maalaukset valmiiksi saapumisen pimeässä: pelin avaukseen jää vain käsien teko (n. 0,2 s)
+	sisalta(false)
 	walker.activate()
 
 
@@ -87,6 +91,22 @@ func say(text: String, t := 3.6) -> void:
 	_bubble.text = text
 	_bubble_t = t
 	_verger.play("Idle_Talking", 0.2)
+
+
+## Kirkko sisältä katsottuna: leikatut osat pois ja holvi, alttariseinä ja oviseinä esiin. false = takaisin kävelynäkymään.
+func sisalta(paalla: bool) -> void:
+	if paalla and _aito == null:
+		_aito = Node3D.new()
+		_aito.name = "Aito"
+		add_child(_aito)
+		var uudet := Holvi.rakenna(_aito)
+		S.yhdista(_aito)
+		var kello: Variant = get_parent().get("clock_min")
+		if kello != null:
+			S.paivita_taivas(uudet, kello)
+	_leikattu.visible = not paalla
+	if _aito != null:
+		_aito.visible = paalla
 
 
 ## Seuraava suntion repliikki kierrossa.
@@ -117,7 +137,7 @@ func _process(delta: float) -> void:
 		return
 	hint = spots[best][1]
 	if best == "maalaukset" and legenda != null:
-		hint = "[E] Katso maalauksia (löydetty %d/%d)" % [legenda.found.size(), legenda.TOTAL]
+		hint = "[E] Lainaa kiikaria ja katso maalauksia (löydetty %d/%d)" % [legenda.found.size(), legenda.TOTAL]
 	if not Input.is_action_just_pressed("interact") or Engine.get_process_frames() == _enter_frame:
 		return
 	if best == "ovi":
@@ -144,58 +164,42 @@ func _pew(at: Vector3, k: Kirkko.Kooste, kirjat: S.Era) -> void:
 	sb.add_child(B.box_shape(Vector3(PEW_L, 1.0, 0.55), at + Vector3(0, 0.5, 0.1)))
 
 
-## Maalaus takaseinällä: sama kuva kuin minipelissä (kuvakirkko_game.gd KUVAT, piilokuvat mukana) ja veistetty rokokookehys.
-## kind: taivas | arkki | puutarha. Kallistettu kameraa kohti samassa tasossa kuin seinän laudoitus.
-func _painting(c: Vector3, kind: String) -> void:
-	var size: Vector2 = KuvakirkkoGame.FRAMES[kind].size * PX_M
-	var root := Node3D.new()
-	root.position = c
-	root.rotation_degrees.x = TILT  # yläreuna taakse, taulu katsoo ylöspäin kameraa kohti
-	_huone.add_child(root)
-	var kehys := Kirkko.rokokookehys(size.x, size.y)
-	kehys.position.z = 0.02
-	root.add_child(kehys)
-	var quad := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = size + Vector2(0.01, 0.01)
-	quad.mesh = qm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = KuvakirkkoGame.KUVAT[kind]
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	mat.roughness = 0.6
-	mat.emission_enabled = true  # maalaukset ovat retken pääasia: hieman omaa valoa, jotta ne erottuvat hämärässäkin
-	mat.emission_texture = mat.albedo_texture
-	mat.emission_energy_multiplier = 0.32
-	quad.material_override = mat
-	quad.position = Vector3(0, 0, 0.03)
-	root.add_child(quad)
-
-
 func _build() -> void:
 	var ulko := B.mesh(self, B.boxm(Vector3(140, 0.2, 80)), Vector3(0, -0.4, 0), Color.BLACK)  # tasainen tumma ympärys: ei huoneen varjoa
 	ulko.material_override = B.unshaded(Color(0.2, 0.185, 0.165))
 	_huone = Node3D.new()
 	_huone.name = "Huone"
 	add_child(_huone)
+	_leikattu = Node3D.new()
+	_leikattu.name = "Leikattu"
+	add_child(_leikattu)
 	var h := 4.0
-	_ikkunat = Kirkko.kuvakirkon_kuori(_huone, HALF, h)
+	_ikkunat = Kirkko.kuvakirkon_kuori(_huone, HALF, h, _leikattu)
 	_solid(Vector3(HALF.x * 2.0, h, 0.3), Vector3(0, h / 2.0, -HALF.y))
 	for sx: float in [-1.0, 1.0]:
 		_solid(Vector3(0.3, h, HALF.y * 2.0), Vector3(sx * HALF.x, h / 2.0, 0))
 	# Kattoa ja etuseinää ei näytetä (kamera), mutta ne varjostavat: aurinko tulee sisään vain ikkunoista.
-	for q: Array in [[Vector3(HALF.x * 2.0 + 0.4, 0.05, 13.2), Vector3(0, h + 0.05, -0.4)], [Vector3(HALF.x * 2.0 + 0.4, h, 0.05), Vector3(0, h / 2.0, HALF.y + 0.25)]]:
+	for q: Array in [[Vector3(HALF.x * 2.0 + 0.4, 0.05, 13.4), Vector3(0, h + 0.05, -0.3)], [Vector3(HALF.x * 2.0 + 0.4, h + 0.07, 0.05), Vector3(0, h / 2.0 + 0.035, HALF.y + 0.33)]]:
 		S.laatikko(_huone, q[0], q[1], B.mat(Color.BLACK)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	# Matala etuseinän jalka lattian reunassa
-	S.pinta(_huone, Vector3(HALF.x * 2.0 + 0.3, 0.3, 0.2), Vector3(0, 0.15, HALF.y + 0.1), Kirkko.hirsipinta(0, false))
-	# Kolme maalausta takaseinällä (keskimmäinen alttarin yllä) laudoituksessa, joka kallistuu samassa tasossa.
+	S.pinta(_leikattu, Vector3(HALF.x * 2.0 + 0.3, 0.3, 0.2), Vector3(0, 0.15, HALF.y + 0.1), Kirkko.hirsipinta(0, false))
+	# Alttariseinä laudoituksessa, joka kallistuu kameraa kohti: alttaritaulu keskellä ja holvin maalaukset sen sivuilla ja sivuseinillä
+	# ikkunoiden väleissä (oikeassa paikassaan holvissa ne näkyvät vain sisältä, sisalta()).
 	var mz := -HALF.y + 0.28
-	Kirkko.maalausseina(_huone, Vector3(0, 2.35, mz), TILT, 5.9)
-	_painting(Vector3(-4.6, 2.35, mz), "taivas")
-	_painting(Vector3(0.0, 2.35, mz), "arkki")
-	_painting(Vector3(4.6, 2.35, mz), "puutarha")
-	# Seiniin maalatut soikiot rokokookehyksineen ikkunoiden väleissä
-	for q: Array in [["karitsa", -1.0, -1.0], ["joona", -1.0, 2.75], ["enkeli", 1.0, -0.85], ["jaakob", 1.0, 2.68]]:
-		S.aseta(_huone, Kirkko.seinasoikio(q[0]), Vector3(q[1] * (HALF.x - 0.15), 2.24, q[2]), Vector3(-q[1], 0, 0))
+	Kirkko.maalausseina(_leikattu, Vector3(0, 2.35, mz), TILT, 5.9)
+	var kallio := Node3D.new()
+	kallio.position = Vector3(0, 2.35, mz)
+	kallio.rotation_degrees.x = TILT  # yläreuna taakse, kuva katsoo ylöspäin kameraa kohti
+	_leikattu.add_child(kallio)
+	var ehtoollinen := Holvi.alttaritaulu()
+	ehtoollinen.position.z = 0.02
+	kallio.add_child(ehtoollinen)
+	for q: Array in [["paratiisi", -4.52], ["kukko", 4.52]]:
+		var m := Holvi.taulu(q[0], 2.5)
+		m.position = Vector3(q[1], 0.12, -0.006)
+		kallio.add_child(m)
+	for q: Array in [["lankeemus", -1.0, -1.0], ["karkotus", -1.0, 2.75], ["vedenpaisumus", 1.0, -0.85], ["pensas", 1.0, 2.68]]:
+		S.aseta(_leikattu, Holvi.taulu(q[0], 1.9), Vector3(q[1] * (HALF.x - 0.154), 2.3, q[2]), Vector3(-q[1], 0, 0))
 	# Alttari kaiteineen, kuoriaidan obeliskit ja köynnösharjaiset siivet
 	Kirkko.kuvakirkon_alttari(_huone, Vector3(0, 0, -HALF.y + 0.8))
 	_solid(Vector3(2.0, 0.9, 0.7), Vector3(0, 0.45, -HALF.y + 0.8))
@@ -223,14 +227,15 @@ func _build() -> void:
 	for q: Array in [[-1.0, -2.12], [-1.0, 0.12], [-1.0, 3.72], [1.0, 0.12], [1.0, 1.82], [1.0, 3.8]]:
 		S.aseta(_huone, Kirkko.rautalampetti(), Vector3(q[0] * (HALF.x - 0.15 - (0.07 if q[1] > 3.75 else 0.0)), 1.72, q[1]), Vector3(-q[0], 0, 0))
 	S.yhdista(_huone)
+	S.yhdista(_leikattu)
 	# Kyltti takaseinällä ja oven infokyltti (iso fontti, kallistettu kameraa kohti).
-	var title := B.sign_plate(self, "PALTANIEMEN KUVAKIRKKO", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.3, 60, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU, "yksi": true})
+	var title := B.sign_plate(_leikattu, "PALTANIEMEN KUVAKIRKKO", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.3, 60, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU, "yksi": true})
 	# Kyltti seisoo kattolistan päällä (yläpinta y h - 0,02, etureuna z -6,2) seinän kallistuksessa: maalauksen kehyksen ja listan
 	# väliin jää vain 22 cm, joten seinän pinnassa se peittäisi arkkimaalauksen yläreunan.
 	title.rotation_degrees.x = TILT
 	title.position = Vector3(0, h - 0.02, -HALF.y - 0.23) + title.basis.y * float(title.get_meta("height")) / 2.0
-	var info := B.sign_plate(self, "KUVAKIRKKO\nSeinillä 6 piilokuvaa\nEtsi ne maalauksista", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.36, 64, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
-	info.position = Vector3(5.9, 1.5, 5.2)
+	var info := B.sign_plate(_leikattu, "KUVAKIRKKO\nEtsi 6 yksityiskohtaa\nKiikari suntiolta", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.36, 64, Color(0.78, 0.6, 0.2), "antiikva", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
+	info.position = Vector3(minf(5.9, HALF.x - 0.35 - float(info.get_meta("width")) / 2.0), 1.5, 5.2)  # irti sivuseinästä
 	info.rotation_degrees.x = -35.0
 	Kyltit.jaloille(info)
 	# Suntio (katsoo +Z:aan) ja kasvit ovensuussa.
