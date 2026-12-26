@@ -9,7 +9,10 @@ const SIETO := 0.02  # m: vanhan paikan pyöristys 8–16 km:n päässä on 1 mm
 ## Vili (vili.gd) ja mökin nurmikko (lawn.gd) ovat maailman koordinaateissa mutta piilossa Vaalassa: kehys palaa Neittävällä samaan paikkaan.
 const EI := ["Vili"]
 
+const Roivainen := preload("res://scripts/roivainen_metsassa.gd")
+
 var _vikoja := 0
+var _roiva: Node3D
 
 
 func _ready() -> void:
@@ -37,6 +40,11 @@ func _aja() -> void:
 	m._ensure_mokki_lawn()
 	m._ensure_kajaani()
 	mt.set_world("neittava")
+	_roiva = Roivainen.new()  # muistaa pannun maailman paikan: kehys_siirto
+	_roiva.process_mode = Node.PROCESS_MODE_DISABLED
+	m.add_child(_roiva)
+	_roiva.global_position = m.mokki.global_position + Vector3(20, 0, 20)
+	_roiva.pannu = _roiva.global_position + Vector3(5, 0, 0)
 	m._mopo_dismount()
 	for i in 20:
 		await get_tree().physics_frame
@@ -102,6 +110,8 @@ func _vaihto(m: Node3D, alue: String) -> void:
 		_vika("%s: %d solmua väärässä paikassa, esim. %s" % [alue, jai.size(), jai.keys().slice(0, 12)])
 	if (m._mopo_dry - mt.to_global(Vector3(10, 130, 20))).length() > SIETO or m._retki_from != Vector3(2000, 1.0, 2000):
 		_vika("%s: muistettu paikka väärin: %s, %s" % [alue, m._mopo_dry, m._retki_from])
+	if (_roiva.pannu - _roiva.global_position - Vector3(5, 0, 0)).length() > SIETO:
+		_vika("%s: Roivaisen muistama pannun paikka jäi jälkeen" % alue)
 	for f: Dictionary in m.mokki_forage:
 		if (f.pos - (f.node as Node3D).global_position).length() > 0.05:
 			_vika("%s: marjapaikka %s jäi jälkeen" % [alue, f.kind])
@@ -115,8 +125,8 @@ func _hyppy(m: Node3D, alue: String, l: Vector3) -> void:
 	var mt: Node3D = m.mopo_trip
 	var w: CharacterBody3D = m.walker_out
 	var p := Vector3(l.x, mt.world_node(alue).h(l.x, l.z) + 0.4, l.z)
-	w.global_position = mt.to_global(p)
-	w.velocity = Vector3.ZERO
+	mt.set_world(alue)  # kuten juna ja kyyti: kartta ensin, sitten kävelijä (pelkkä global_position-hyppy palautuu, myös ennen #432:ta)
+	m._place_on_foot(mt.to_global(p))
 	for i in 60:
 		await get_tree().physics_frame
 	var q: Vector3 = mt.to_local(w.global_position)
@@ -135,6 +145,8 @@ func _hyppy(m: Node3D, alue: String, l: Vector3) -> void:
 func _herays(m: Node3D) -> void:
 	var mt: Node3D = m.mopo_trip
 	await _hyppy(m, "vaala", mt.vaala.station_board)
+	if mt.alue != "vaala":
+		_vika("herätys: häviö ei tapahdu Vaalassa")
 	var oikea := Vector3.INF  # herätyspaikka, kun kartta on vaihtunut
 	m._lose("Testi", "yliannos")
 	if m.state != "cutscene":

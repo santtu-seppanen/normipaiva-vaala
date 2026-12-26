@@ -16264,6 +16264,8 @@ func _on_kehys_siirtyi(siirto: Vector3) -> void:
 		if n is Node3D and n != mopo_trip and n != kajaani and mopo_trip.kartalla((n as Node3D).global_position, vanha):
 			(n as Node3D).global_position += siirto
 			(n as Node3D).reset_physics_interpolation()
+			if n.has_method("kehys_siirto"):  # solmun itse muistamat maailman paikat (roivainen_metsassa.gd pannu)
+				n.kehys_siirto(siirto)
 	_mopo_dry = mopo_trip.nyt(_mopo_dry, vanha)
 	_retki_from = mopo_trip.nyt(_retki_from, vanha)
 	_ostaja_paikka.origin = mopo_trip.nyt(_ostaja_paikka.origin, vanha)
