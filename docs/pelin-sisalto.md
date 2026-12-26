@@ -2032,16 +2032,19 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   aina kipinää": kaminaa ei saa päästää sammumaan eikä kuumenemaan liikaa (lämpömittari: hyvä 35–75°, yli 85° nukkujat valittavat,
   yli 100° pitkään = teltta palaa). Alussa kamina on kylmä ja sytytys on pulma: valitse sytyke (max 2; näkkileipä + kenkälankki on
   armeijan tornihuhujen varma yhdistelmä), raaputa tulitikku ja lisää kolme pilkettä, kun sytyke palaa. Sitten halko (E, hidas,
-  isompi) tai pilke (Välilyönti), alaosan vetoventtiili (W/S) säätää vetoa, Q vaihtaa halon. Puut pudotetaan kannen
-  syöttöluukusta, joka aukeaa hetkeksi (liekit ja kipinät näkyvät luukusta); suljetusta kamiinasta tulen kertovat venttiilin
-  hehkuvat raot ja valo, ja yli 72 asteessa kylki ja hormi alkavat hehkua punaisina. Koivu on hyvä, mänty sylkee kipinöitä kankaaseen.
+  isompi) tai pilke (Välilyönti), alaosan vetoventtiili (W/S) säätää vetoa, Q vaihtaa halon. Vahti istuu pölkyllä kaminan
+  vieressä ja tekee työt käsillään (`kipina_vahti.gd`): raapaisee tikun askin kylkeen ja vie liekin sytykkeeseen, nostaa kannen
+  hiilikoukulla, ottaa halon laatikosta ja laskee sen luukusta pesään, sulkee kannen ja kääntää venttiilin koukulla. Nopeat
+  painallukset menevät jonoon (enintään kolme odottaa), eikä puuta voi lisätä nopeammin kuin käsi ehtii. Liekit näkyvät
+  avoimesta luukusta; suljetusta kamiinasta tulen kertovat venttiilin hehkuvat raot ja valo, ja yli 72 asteessa kylki ja hormi alkavat hehkua punaisina. Koivu on hyvä, mänty sylkee kipinöitä kankaaseen.
   Kuuma hiillos (yli 30°) ottaa puun itse, kylmä vaatii uuden sytytyksen. Nukkujat mutisevat unissaan tornihuhuja (osa tosia, osa
   huonoja: märät havut ja venttiili kokonaan auki). Tulos Kiitettävä / Hyvä / Tyydyttävä / Välttävä (maine ja mieliala), Esc = vuoro
   jää väliin (maine −2). Oma 3D-lavastus puolijoukkueteltan sisältä lähteiden mukaan (Takala 2014, Theseus; fi.wikipedia):
   kahdeksankulmainen teltta (Ø 5 m, 2,85 m, keskitolppa, seinätolpat, kankaan saumat, havut ja kynttilälyhty), Puolustusvoimien
   sylinterikamiina (lankarengasjalusta, kannessa saranoitu syöttöluukku ja hormin kaulus, kantokahvat, vetoventtiili, hormi katon
   läpi teräsrenkaasta), viisi nukkujaa makuupusseissa puoliympyrässä jalat kamiinaan päin, halkopino ja sytytyslaatikko. Testi
-  `aja.sh scene kipina` (kuvat + simulaatio), `scene telttayo` (teltan E).
+  `aja.sh scene kipina` (kuvat + simulaatio), `tscn tools/testit/kipina_peli.tscn` (vahdin kädet ja koko vuoro näppäimillä),
+  `scene telttayo` (teltan E).
 - **Cooperin testi (Hoikankankaan Prikaatinkenttä, `cooper_game.gd`, #111 idea 18):** kentän 400 m:n juoksuradan
   kotisuoran alussa on E-paikka (arkisin klo 8–16, kerran päivässä). Pelaaja juoksee 12 minuuttia (tiivistettynä 2 minuuttiin)
   radalla 1 kolmen varusmiehen kanssa (vauhtimallit n. 2 450, 2 750 ja 3 080 m), ja vääpeli huutaa kierrokset ja ajat

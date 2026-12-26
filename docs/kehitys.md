@@ -280,6 +280,11 @@ joten toinen ajo alkaa humalassa.
 `tools/testit/aja.sh scene kanni`: kova humala (`docs/tilat.md`): kävely 12 s humalassa 0,6 / 0,85 / 0,97 (horjahdukset,
 kaatumiset, juoksun huippu), ylihumalan varoitus, sammuminen illalla (päivä vaihtuu) ja mopon `_drunk_inputs` (kaasun
 viive, silmien räpsähdys). `scene korkkikansio`: kaikki korkit kansioon, Korkit-välilehti ja suurennukset.
+`aja.sh --kiintea tscn tools/testit/kipina_peli.tscn`: kipinävuoron vahdin kädet (`kipina_vahti.gd`): tikku, pilke, halko, kansi,
+venttiili ja jono; mittaa, että käsi on kosketuksissa paikallaan (alle 12 mm), ei hyppää eikä mene kaminan sisään. Osat:
+`--osa=lapi` (läpimenot), `--osa=loppu` (Esc kesken ja palanut teltta), `--osa=ruudut` (varoitus ja puhekupla eri ruutukooilla),
+`--osa=vuoro --tapa=huolellinen|torkku|hosuja` (koko vuoro näppäimillä; nopeammin `AJO_KIINTEA_FPS=20`), `--jalki=halko_r` (yhden
+käden kulku ruutu ruudulta) ja asentojen hakuun `--osa=haku|reitti|polvi`.
 `aja.sh scene korkkilapsy` (`tools/testit/korkkilapsy.gd`): korkkiläpsy Vaalan lavan pihalla (`korkki_game.gd`): valinta
 (ensimmäinen korkki, 3 tuplaa, illalla 18–23, kerran päivässä), panos, tähtäys ja voima, hyvä ja liian kova lyönti, Jeren
 vuoro, loppu ja kesken lopetus; rajaus (pino ruudun keskellä, korkki vähintään 40 px, hahmojen kädet tai jalat kuvassa,
