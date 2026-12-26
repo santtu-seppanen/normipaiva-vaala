@@ -21,6 +21,7 @@ const B := preload("res://scripts/build.gd")
 const Hall := preload("res://scripts/rasvanappi_hall.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Maisto := preload("res://scripts/rasvanappi_maisto.gd")
+const Kermamansikka := preload("res://scripts/rasvanappi_kermamansikka.gd")
 const HAIRS := {"short": "Hair_Buzzed", "parted": "Hair_SimpleParted", "long": "Hair_Long"}
 ## Portsari luukun takana: ruskea venäläinen sotilaspuku (Looks.add_army_uniform), mustat otsalle vinosti kammatut
 ## hiukset (Looks.add_fringe) ja Charlie Chaplinin viikset (Looks.add_chaplin), tukeva.
@@ -94,13 +95,12 @@ const OBST := [
 
 var drunk := 0.0
 ## Erikoissäännöt (kolmiomittaus.gd, #255): peli naisen pimennetyssä olohuoneessa ilman takaovea ja portsaria.
-## Avaimet: host (emännän nimi portsarin repliikeissä), kerma (kermavaahto margariinin tilalla), mansikka (oikeasta
-## arvauksesta mansikka palkinnoksi), call (puhelu kesken pelin: [[puhuja, teksti], ...]), end_quote
+## Avaimet: host (emännän nimi portsarin repliikeissä), kerma (kermavaahto margariinin tilalla: sormen kerma sipaistaan mansikkaan ja
+## syödään, rasvanappi_kermamansikka.gd), call (puhelu kesken pelin: [[puhuja, teksti], ...]), end_quote
 ## (loppurepliikki), style (hallin värit, rasvanappi_hall.gd). Tyhjä = makasiinin tavallinen peli.
 var rules := {}
 var people: Array = PEOPLE  # pelaajat (ilman Santun kaveria), enintään viisi
 var anchor: Node3D  # ilman ovea: halli rakennetaan tämän solmun yläpuolelle ja peli alkaa esittelystä
-var strawberries := 0
 var _call_done := false
 var _call_line := 0
 var door: Node3D  # makasiinin takaovi (makasiini.gd "Takaovi"), main.gd asettaa ennen add_childia
@@ -446,7 +446,7 @@ func _done(got_in: bool) -> void:
 		return
 	_mode = "valmis"
 	finished.emit({"got_in": got_in, "pokes": my_pokes, "hits": my_hits, "licks": licks, "total": pokes, "early": _early,
-		"mansikat": strawberries, "puhelu": _call_done})
+		"puhelu": _call_done})
 	queue_free()
 
 
@@ -467,8 +467,8 @@ func _update_texts() -> void:
 			if nappi == -1:
 				_info.text = "Olet RASVANAPPI · tökkää jotakuta takaapäin peppuun · tökkäyksiä %d/%d" % [pokes, MAX_POKES]
 				_keys.set_text("%s   %s ripeästi (kolisee)   [%s] tökkää   %s kamera   %s lopeta" % [_move_keys(),
-					Settings.cap("sprint"), Settings.action_key("interact") + ("/Klikkaus" if _mouse_on else ""), Settings.cap("camera"),
-					Settings.cap("mount")])
+					Settings.cap("sprint"), Settings.action_key("interact") + ("/Klikkaus" if _mouse_on else ""),
+					Settings.cap("camera"), Settings.cap("mount")])
 			else:
 				_info.text = "Rasvanappi liikkuu pimeässä · älä anna takapuolta · %d:%02d" % [int(left) / 60, int(left) % 60]
 				_keys.set_text("%s   %s ripeästi (kolisee)   %s kamera   %s lopeta" % [_move_keys(),
@@ -1161,8 +1161,8 @@ func _begin_poke(poker: int, poked: int) -> void:
 		_later.append([1.4, func() -> void: _npc_say(poked, answer)])
 		var licker: int = poked if _pending.right else poker
 		_later.append([2.8, func() -> void:
-			_puff(npcs[licker].pos, "*MAISK*", Color(1.0, 0.75, 0.8), true, 1.6)
-			Sfx.play("water", -14.0 - npcs[licker].pos.distance_to(me.pos), 2.2, 0.5)
+			_puff(npcs[licker].pos, "*HAPS*" if _kerma() else "*MAISK*", Color(1.0, 0.75, 0.8), true, 1.6)
+			Sfx.play("rasva_maisk" if _kerma() else "water", -14.0 - npcs[licker].pos.distance_to(me.pos), 1.0 if _kerma() else 2.2, 0.5)
 			_new_nappi(licker, poker if licker == poked else poked)])
 
 
@@ -1193,10 +1193,6 @@ func _name_pick(pick: int) -> void:
 	if _pending.right:
 		my_hits += 1
 		_lick = {"kind": "other_me", "who": poked}
-		if rules.get("mansikka", false):
-			strawberries += 1
-			_puff(me.pos + Vector2(0, -0.9), "+ mansikka!", Color(1.0, 0.45, 0.5), true, 2.0)
-			Sfx.palaute("onnistuminen", -3.0)
 	else:
 		licks += 1
 		_lick = {"kind": "me_self", "who": poked}
@@ -1779,12 +1775,15 @@ func _draw_lick() -> void:
 			var at := (n[2] as Vector2) * s + Vector2(0, -14.0 * k * (_t - float(n[0])))
 			_top.draw_string_outline(font, at, n[1], HORIZONTAL_ALIGNMENT_LEFT, -1, int(23 * k), 6, Color(0, 0, 0, a))
 			_top.draw_string(font, at, n[1], HORIZONTAL_ALIGNMENT_LEFT, -1, int(23 * k), Color(c.r, c.g, c.b, a))
-	for e: Array in [["MAISK", T.suussa + 0.08, T.pois], ["PLOP!", T.pois, T.pois + 0.55]]:
+	var tekstit := [["MAISK", T.suussa + 0.08, T.pois], ["PLOP!", T.pois, T.pois + 0.55]]
+	if _kerma():
+		tekstit = [["SIPS", T.sipaisu + 0.1, T.irti + 0.15], ["HAPS!", T.suussa + 0.18, T.pois + 0.1], ["MUMS MUMS", T.pois + 0.3, T.reaktio - 0.15]]
+	for e: Array in tekstit:
 		if _t < e[1] or _t > e[2]:
 			continue
 		var pop := clampf((_t - float(e[1])) * 9.0, 0.2, 1.0)
 		var at := cam.unproject_position(_maisto.suu()) + Vector2(120, 40) * k
-		if _toisen_sormi():  # pimeä ruutu: ääniteksti keskelle
+		if _toisen_sormi() and not _kerma():  # pimeä ruutu: ääniteksti keskelle
 			at = Vector2(s.x * 0.5 - font.get_string_size(e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(44 * k)).x * 0.5, s.y * 0.45)
 		_top.draw_string_outline(font, at, e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(44 * k * pop), 10, Color.BLACK)
 		_top.draw_string(font, at, e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(44 * k * pop), Color(1.0, 0.9, 0.45))
@@ -1809,8 +1808,19 @@ func _toisen_sormi() -> bool:
 ## [kerronta, jatko, maistajan repliikki]
 func _maisto_rivit() -> Array:
 	var p: Dictionary = people[int(_lick.get("who", 0))]
-	var oma := "Kermavaahtoa. Ja jotain muuta. Älä ajattele sitä." if _kerma() else "Margariinia. Ja jotain muuta. Älä ajattele sitä."
-	match String(_lick.get("kind", "")):
+	var laji := String(_lick.get("kind", ""))
+	if _kerma():  # kermamansikka: kerma sipaistaan sormesta mansikkaan ja syödään
+		var jatko := "Kermamansikka. Älä ajattele, missä sormi on käynyt."
+		match laji:
+			"other_me":
+				return ["Osui! %s sipaisee kerman sormestasi mansikkaan." % p.name, "Nyt %s on rasvanappi." % p.name, p.lick]
+			"me_self":
+				return ["Väärin, se oli %s. Kerma sormesta mansikkaan!" % p.name, jatko, "Yäk."]
+			"me_other":
+				return ["%s arvasi oikein. Kerma %s sormesta mansikkaan." % [p.name, p.gen], "Nyt sinä olet rasvanappi.", "Yäk."]
+		return ["Ei osunut! %s sipaisee oman kermansa mansikkaan." % p.name, "Jahti jatkuu.", p.lick]
+	var oma := "Margariinia. Ja jotain muuta. Älä ajattele sitä."
+	match laji:
 		"other_me":
 			return ["Osui! %s maistaa sormestasi." % p.name, "Nyt %s on rasvanappi." % p.name, p.lick]
 		"me_self":
@@ -1838,11 +1848,13 @@ func _maisto_alkaa() -> void:
 	if _hall == null:
 		return
 	if _maisto == null:
-		_maisto = Maisto.new()
+		_maisto = (Kermamansikka if _kerma() else Maisto).new()
 		_hall.add_child(_maisto)
 		_maisto.setup(_hall)
 	var i := _maistaja()
-	_maisto.aloita(_hall.crawlers[i], "me" if i == npcs.size() else String(people[i].id), _kerma(), _toisen_sormi())
+	var arvaaja := npcs.size() if String(_lick.get("kind", "")) == "other_me" else int(_lick.get("who", 0))
+	_maisto.aloita(_hall.crawlers[i], "me" if i == npcs.size() else String(people[i].id), _kerma(), _toisen_sormi(),
+		_hall.crawlers[arvaaja] if _toisen_sormi() else null)
 	# Muut nauravat pimeässä: yksi jo odottaessa, loput reaktiolle.
 	var muut := range(people.size()).filter(func(j: int) -> bool: return j != i)
 	muut.shuffle()
@@ -1890,16 +1902,32 @@ func _maistajan_aani() -> String:
 	return p.get("aani", p.id)
 
 
+## Sipaisu, haukkaus ja pureskelu.
+func _kermamansikan_aanet(delta: float) -> void:
+	var yli := func(v: float) -> bool: return _maisto.t >= v and _maisto.t - delta < v
+	if yli.call(_maisto.T.sipaisu + 0.1):
+		_soita("rasva_plop", -13.0, 1, 0.02)
+	if yli.call(_maisto.T.suussa + 0.18):
+		_soita("rasva_plop", -5.0, 0, 0.02)
+		_shake = 0.15
+	for j in 3:
+		if yli.call(_maisto.T.pois + 0.18 + j * 0.3):
+			_soita("rasva_maisk", -8.0 - j * 1.5, j)
+
+
 func _maisto_step(delta: float) -> void:
 	if _maisto != null and _maisto.paalla:
 		_maisto.askel(delta)
 		if _maisto.ohitti("valo", delta):
 			Sfx.nappi("valinta")  # taskulampun kytkin
-		if _maisto.ohitti("suussa", delta):
-			_soita("rasva_maisk_pitka" if _toisen_sormi() else "rasva_maisk", -3.0)
-		if _maisto.ohitti("pois", delta):
-			_soita("rasva_plop", -4.0)
-			_shake = 0.2
+		if _kerma():
+			_kermamansikan_aanet(delta)
+		else:
+			if _maisto.ohitti("suussa", delta):
+				_soita("rasva_maisk_pitka" if _toisen_sormi() else "rasva_maisk", -3.0)
+			if _maisto.ohitti("pois", delta):
+				_soita("rasva_plop", -4.0)
+				_shake = 0.2
 		if _maisto.ohitti("reaktio", delta):
 			Sfx.speak(_maistajan_aani(), _maisto_rivit()[2], _hall.crawlers[_maistaja()].ch)  # liikuttaa myös suuta (puhe_alkoi)
 		for n: Array in _naurut:
@@ -1930,8 +1958,6 @@ func _draw_end() -> void:
 		y += 30.0
 	y += 16.0
 	var tally := ["Tökkäsit %d kertaa, arvasit oikein %d." % [my_pokes, my_hits], "Jouduit maistamaan: %d." % licks]
-	if rules.get("mansikka", false):
-		tally.append("Mansikoita palkinnoksi: %d." % strawberries)
 	for l in tally:
 		_top.draw_string(font, r.position + Vector2(0, y * k), l, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, int(22 * k), Color(1.0, 0.85, 0.6))
 		y += 32.0
