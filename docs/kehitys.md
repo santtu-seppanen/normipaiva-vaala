@@ -109,10 +109,14 @@ vaiheessa, `virheet` tekee väärin (ohi tiputettu öljy, vastatahti, yli lyöty
 `pelaa` pelaa loppuun kuvien kanssa ja `video` ilman kuvia. `ote` hakee otteen: `--ote=vasara|kannu|vedin|keppi` tai
 `--ote=vasara|raikka|vedin`, lisäksi `--vino=0.4` ja `--silma=x,y,z`. Pelit pelaa `tools/testit/ovi_auto.gd`.
 
-`tools/testit/aja.sh tscn tools/testit/pa_peli.tscn [-- --osa=malli|tupa|hae|lepo|peli|viat|kesken|yksin|matka|mahtuu|lepohaku|kytkimet]`: Santun PA-laitteet
+`tools/testit/aja.sh tscn tools/testit/pa_peli.tscn [-- --osa=malli|tupa|hae|lepo|peli|viat|kesken|yksin|matka|mahtuu|vaiheet|lepohaku|kytkimet]`: Santun PA-laitteet
 (`pa_game.gd`). `malli` kuvaa laitteet, `tupa` tarkistaa, etteivät johdot kulje kappaleiden läpi, ja `peli` pelaa voittoon asti (`--kuvat=0` ilman
 kuvia). `viat` tekee väärin (väärä liitin, irrotus, paukahdus, kierto, häviö), `kesken` lopettaa kesken ja jatkaa samoista johdoista, ja `yksin`
-pelaa ilman Santtua. `matka` mittaa joka ruudussa, että käsi pitää pistokkeesta kiinni laitteelta toiselle siirtyessä. Jokaisesta otteesta mitataan, että käsi yltää pistokkeeseen eikä mene paneelin läpi (rivit `käsi yltää eikä mene läpi`).
+pelaa ilman Santtua. `matka` mittaa joka ruudussa, että käsi pitää pistokkeesta kiinni laitteelta toiselle siirtyessä. Jokaisesta otteesta mitataan, että käsi yltää pistokkeeseen eikä mene paneelin läpi (rivit `käsi yltää eikä mene läpi`), ja sama koko liikkeestä,
+kun käsi on alle 8,5 cm:n päässä liittimestä (`käsi ei mene läpi koko liikkeen aikana`). Liike askelletaan tasan 60 kertaa sekunnissa, joten tulos ei
+riipu koneen nopeudesta; `--jalki=<liitin>` tulostaa liikkeen askel kerrallaan ja kuvaa irrotuksen. `vaiheet` käy joka liittimen läpi hengitysanimaation
+16 vaiheessa koko tuloreitillä: aja se, kun otetta (`OTTEET`) tai pään asentoa muutetaan. Se myös vertaa ehdokkaita
+(`--portit=puh_out "--otteet=1/0.0/0.6,-0.8,0.2;..."`: kierto 1/24, kallistus, kyynärpään suunta). Haku ei tunne luonnollista asentoa: katso ote kuvasta.
 `mahtuu` hakee otteen (`--ryhma="poyta xlr" --kall=0.3,0.7`) ja `lepohaku` kannetun pistokkeen paikan. `aja.sh scene mokkipa` avaa pelin oikeasta mökistä. Osat voi ajaa rinnakkain omissa `AJO_KANSIO`- ja `TMPDIR`-kansioissaan.
 
 `tools/testit/aja.sh tscn tools/testit/terva_peli.tscn [-- --osa=malli|kadet|virheet|seina|video|maa|ote|kastohaku|kastopolku|sankohaku]`: savusaunan

@@ -373,13 +373,18 @@ func _walk(delta: float) -> void:
 		eye = _silma + _nojaus
 
 
+## Pää pysyy kohteen luona, kunnes käsi on noussut irti laitteesta: jos se vetäytyy aiemmin, käsivarsi venyy rajaansa ja käsi painuu
+## laitteen sisään (V-867).
+const NOJA_ASTI := {"aloita": 0.64, "kytke": 0.57, "irrota": 0.44, "mikki": 0.4, "kytkin": 0.52}
+
+
 ## Käden työn kohta ja otteen suunta: [Transform3D, luokka] tai [], kun käsi ei tee mitään laitteille.
 func _tyokohta() -> Array:
 	if _kt_malli == "" or _loppu_t >= 0.0:
 		return []
 	if _veto != "":
 		return [_liukuasento(_veto), "ylos"]
-	if _teko.is_empty() or float(_teko.t) > float({"aloita": 0.54, "kytke": 0.5, "irrota": 0.44, "mikki": 0.4, "kytkin": 0.42}.get(_teko.laji, -1.0)):
+	if _teko.is_empty() or float(_teko.t) > float(NOJA_ASTI.get(_teko.laji, -1.0)):
 		return []
 	match _teko.laji:
 		"mikki":
@@ -870,7 +875,9 @@ func _kaanna(id: String, kulma: float) -> void:
 
 ## Pinsettiote esineestä suunnittain (haku: tools/testit/pa_peli.gd --osa=mahtuu): käden kierto pistokkeen ympäri (1/24 kierrosta) ja
 ## kyynärpään suunta. Etusormi on melkein suora pistokkeen suuntaan ja muut sormet nyrkissä: ranne pysyy suorana, eikä mikään sormi mene
-## paneelin, räkin kehyksen tai jatkojohdon läpi (koukkuinen etusormi veisi peukalon 4 cm paneelin sisään).
+## paneelin, räkin kehyksen tai jatkojohdon läpi (koukkuinen etusormi veisi peukalon 4 cm paneelin sisään). Tarkista muutettu ote
+## osalla --osa=vaiheet: jos olkavarsi menee matkalla tai hengityksen jossain vaiheessa yli rajansa, käsi heittää kymmeniä senttejä
+## sivuun (V-867, Walkman).
 const NYRKKI := {"etu": [0.45, 0.4, 0.12], "muut": {"middle": [1.1, 0.9, 0.4], "ring": [1.25, 1.1, 0.5], "pinky": [1.25, 1.15, 0.5]}}
 const SORMI := {"etu": [0.15, 0.25, 0.1], "muut": {"middle": [1.35, 1.3, 0.6], "ring": [1.4, 1.4, 0.7], "pinky": [1.4, 1.4, 0.7]}}  # kytkimen painallus
 const LEPO_SORMET := {"etu": [0.95, 0.5, 0.12], "muut": {"middle": [1.0, 0.7, 0.3], "ring": [1.05, 0.85, 0.4], "pinky": [1.05, 0.9, 0.4]}}
@@ -878,8 +885,8 @@ const ALAS := Vector3(0.6, -0.8, 0.2)
 const SIVU := Vector3(1.0, 0.1, 0.1)
 const OTTEET := {  # luokka tai luokka + malli: [kierto, kyynärpää, kallistus, ote ylempänä (m)]
 	"ylos": [15, ALAS, 0.4, 0.0], "ylos jakki": [13, ALAS, 0.4, 0.0], "ylos virta": [12, ALAS, 0.4, 0.0], "ylos kytkin": [12, ALAS, 0.4, 0.0],
-	"ylos liuku": [13, ALAS, 0.2, 0.008], "vaaka": [15, ALAS, 0.4, 0.0], "vaaka speakon": [17, ALAS, 0.0, 0.0], "vaaka virta": [7, ALAS, 0.4, 0.0],
-	"vaaka kytkin": [8, ALAS, 0.2, 0.0], "vaaka mini": [1, ALAS, 0.4, 0.0], "poyta": [18, SIVU, 0.7, 0.008],  # poyta: mikin pistoke lappeellaan pöydällä
+	"ylos liuku": [13, ALAS, 0.2, 0.008], "vaaka": [15, ALAS, 0.4, 0.0], "vaaka speakon": [17, ALAS, 0.0, 0.0], "vaaka virta": [8, ALAS, 0.4, 0.0],
+	"vaaka kytkin": [8, ALAS, 0.2, 0.0], "vaaka mini": [1, ALAS, 0.0, 0.0], "poyta": [18, SIVU, 0.7, 0.008],  # poyta: mikin pistoke lappeellaan pöydällä
 	"kaiutin": [17, SIVU, 0.4, 0.0], "jj": [1, ALAS, 0.4, 0.0],
 	"lepo": [8, ALAS, 0.4, 0.0], "lepo schuko": [8, ALAS, 0.4, 0.0],
 }
@@ -931,8 +938,8 @@ func _piilo() -> Transform3D:
 
 
 ## Käsi portista tai nupista pois: ensin suoraan ulos (d metriä esineen +Z), sitten kaaressa lantion viereen. u 0..1.
-func _pois(a: Transform3D, u: float, d := 0.09) -> Transform3D:
-	var ulkona := a.translated_local(Vector3(0, 0, d))
+func _pois(a: Transform3D, u: float, d := 0.09, nosto := 0.0) -> Transform3D:
+	var ulkona := a.translated_local(Vector3(0, 0, d)).translated(Vector3(0, nosto, 0))
 	return _vali(a, ulkona, smoothstep(0.0, 0.4, u)) if u < 0.4 else _vali(ulkona, _piilo(), smoothstep(0.0, 1.0, (u - 0.4) / 0.6))
 
 
@@ -945,7 +952,15 @@ func _lepoasento() -> Transform3D:
 ## Pistokkeen asento portin edessä etäisyydellä d.
 func _portilla(id: String, d: float) -> Transform3D:
 	var tf := _portti(id)
-	return Transform3D(tf.basis.orthonormalized(), tf.origin + tf.basis.z.normalized() * d)
+	return Transform3D(tf.basis.orthonormalized(), tf.origin + tf.basis.z.normalized() * d + Vector3(0, _nosto(id) * smoothstep(0.015, PISTO, d), 0))
+
+
+## Pöydällä makaavan laitteen liitin on sentin korkeudella: käsi tulee ja lähtee loivasti ylhäältä, muuten sormet raapaisevat kantta.
+const NOSTO := {"puh": 0.035}
+
+
+func _nosto(id: String) -> float:
+	return NOSTO.get(Johto.PORTS[id][0], 0.0) if Johto.PORTS.has(id) else 0.0
 
 
 static func _vali(a: Transform3D, b: Transform3D, u: float) -> Transform3D:
@@ -1002,7 +1017,7 @@ func _teko_askel(delta: float) -> void:
 				_puristus = 1.0
 			elif t < 0.76:
 				_puristus = 1.0 - smoothstep(0.5, 0.58, t) * 0.5
-				_kt = _pois(_portilla(id, 0.0), clampf((t - 0.52) / 0.24, 0.0, 1.0))
+				_kt = _pois(_portilla(id, 0.0), clampf((t - 0.52) / 0.24, 0.0, 1.0), 0.09, _nosto(id))
 			if raja.call(0.48):
 				_kj.kytke(tupa.pa, _kpaa, id)
 				_held = id
@@ -1043,7 +1058,7 @@ func _teko_askel(delta: float) -> void:
 					_teko = {}
 			elif t >= 0.4:
 				_puristus = 1.0 - smoothstep(0.4, 0.48, t) * 0.5
-				_kt = _pois(_portilla(id, 0.0), clampf((t - 0.44) / 0.26, 0.0, 1.0))
+				_kt = _pois(_portilla(id, 0.0), clampf((t - 0.44) / 0.26, 0.0, 1.0), 0.09, _nosto(id))
 				if t > 0.7:
 					_kt_malli = ""
 					_teko = {}
@@ -1173,8 +1188,27 @@ func _kasi(delta: float) -> void:
 		return
 	var o := _ote_kohti(_ote(_kt_malli, _suunta), delta)
 	if _puristus < 0.99:
-		o = {"rots": Ote.osittain(_omat.hahmo, o.rots, _puristus), "kasi": o.kasi, "kyynar": o.kyynar}
+		o = {"rots": _avattu(o.rots, _puristus), "kasi": o.kasi, "kyynar": o.kyynar}
 	_omat.paivita(_kumarrus(), {"_r": [o, _kt]})
+
+
+## Ote auki painolla w: vain peukalo (ja hieman etusormi) päästää irti. Muut sormet pysyvät nyrkissä: suoriksi ojentuessaan ne
+## painuisivat pöydän tai laitteen sisään, kun käsi on vielä liittimen vieressä (V-867).
+const PEUKALO_AUKI := 0.55  # osuus täydestä avautumisesta: irrottamiseen riittää muutama millimetri
+const ETU_AUKI := 0.2
+
+
+func _avattu(rots: Dictionary, w: float) -> Dictionary:
+	var peukalo := Ote.osittain(_omat.hahmo, rots, lerpf(1.0, w, PEUKALO_AUKI))
+	var etu := Ote.osittain(_omat.hahmo, rots, lerpf(1.0, w, ETU_AUKI))
+	var out := rots.duplicate()
+	for i: int in rots:
+		var luu: String = _omat.hahmo.skeleton.get_bone_name(i)
+		if luu.begins_with("thumb"):
+			out[i] = peukalo[i]
+		elif luu.begins_with("index"):
+			out[i] = etu[i]
+	return out
 
 
 ## Selän kumarrus kohteen mukaan. Pöydällä ja päätteellä selkä on melkein pystyssä: syvässä kumarruksessa käsi pitäisi nostaa pään yli,
