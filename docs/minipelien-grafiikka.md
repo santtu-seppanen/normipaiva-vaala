@@ -72,8 +72,8 @@ Tausta:
 ## Mitä on tehty (2026-12-23)
 
 - **2D-piirrosta 3D-lavastukseksi:** Hiidenportin kiipeily (`rotko_game.gd`), uintikilpailu
-  (`uinti_game.gd`), rantajalkapallo (`rantapallo_game.gd`) ja räkäleima (`rakaleima_game.gd`). Pelien säännöt ja ohjaus
-  ovat ennallaan. Rantajalkapallossa korjattiin samalla vika, jossa maali saatettiin laskea kahdesti.
+  (`uinti_game.gd`), rantajalkapallo (`rantapallo_game.gd`, sittemmin tehty uudelleen, ks. alla) ja räkäleima
+  (`rakaleima_game.gd`). Pelien säännöt ja ohjaus ovat ennallaan.
 - **Tarkemmat esineet ja pinnat:** halonhakkuu ja sahaus (tuohi, vuosirenkaat), rännit (lehdet, sammal), ampiaispesä ja
   myrkkypullo, kipinävuoron halot, lintubongauksen kiikarinäkymä
   sekä Suvivirren kirkko (aamuaurinko ikkunanauhasta, lattialaudat, paneeli, koivunoksat).
@@ -501,3 +501,16 @@ Yksityiskohtien etsintä on 3D-peli kirkkosalissa (`kuvakirkko_game.gd`, holvi j
 `tools/testit/minipelit_3d.tscn`, `minipelit_pihatyot.tscn`, `riemu.tscn` ja `kalat_kuvat.tscn`, ks.
 [kehitys.md](kehitys.md). Ympäristömuuttuja `RIEMU_KUVAT=<kansio>` ottaa missä tahansa kohtauksessa kuvan jokaisesta
 juhlinnasta (0,7 s ja 1,5 s) ja tulostaa, missä kohdassa ruutua juhlijat ovat (`RIEMU rajaus`).
+
+## Lavastuksista pelimaailmaan (2026-12-26)
+
+Neljä peliä oli 3D:nä omassa lavastuksessaan (`minilavastus.gd`). Ne siirretään oikeille paikoilleen yksi kerrallaan.
+
+- **Rantajalkapallo Kalajoen kentällä** (`rantapallo_game.gd`, `retki_kalajoki.gd`): peli on rannan lapsi ja käyttää samaa
+  palloa, maaleja, vastustajaa, maalivahteja ja katsojia, jotka kentällä näkyvät ennen peliä. Mitat (`KENTTA`, `PUOLI`,
+  `MAALI_*`) ovat rannan vakioita, ja peli lukee ne sieltä. Sivukuvan sijaan kentällä liikutaan vapaasti, ja kameran etäisyys
+  lasketaan niin, että pallo on vähintään 40 px ja lähin maali kokonaan kuvassa.
+- **Tasapaino simuloimalla:** `rantapallo_game.gd simuloi(n, siemen)` pelaa otteluita ilman piirtoa. Ilman maalivahteja
+  ottelu kesti 25 s; vahtien kanssa noin kaksi minuuttia, ja pelaajan paikalla oleva tekoäly voittaa kaksi kolmesta.
+- **Hahmojen väli** (`VALI`, 0,78 m) mitoitettiin juoksuasennon käsien ja polvien mukaan, ja testi ajaa läpimenotarkistuksen
+  kaikille kahdelletoista näkyvälle hahmolle alussa, vahdin otteessa ja voittohetkellä.
