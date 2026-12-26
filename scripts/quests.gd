@@ -270,7 +270,7 @@ const SIDE := [
 	{"id": "rasvanappi", "title": "Rasvanappi", "text": "Makasiinin takaovella punainen lamppu. Salasana luukulle, ja pimeässä tökätään peppuun ja arvataan nimi.",
 		"known": "first:rasvanappi", "done": "first:rasvanappi",
 		"idea": "Tästä ei puhuta K-Marketissa. Päiväkirjaan se silti menee."},
-	{"id": "rakaleima", "title": "Rakaleiman kopio", "text": "Lavan portilla teini lainaa tuoreen leiman. Oikein päin ja tarpeeksi tumma kopio kelpaa portsarille.",
+	{"id": "rakaleima", "title": "Rakaleiman kopio", "text": "Lavan pihalla mopon selässä istuvalla Markolla on tuore leima kädessä. Oikein päin ja tarpeeksi tumma kopio kelpaa portsarille.",
 		"known": "first:rakaleima|first:rakaleima_kopio", "done": "first:rakaleima_kopio",
 		"idea": "Leiman voi painaa omaan käteen, kunhan muistaa, että se tulee peilikuvana."},
 	{"id": "tappelut", "title": "Nyrkit puhuu", "text": "Juntit, laavun valtaajat, lavan pihan järkkäri ja Siitarin riitapukarit. Joskus asiat ratkaistaan nyrkein.",
