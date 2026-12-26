@@ -57,6 +57,12 @@ Tausta:
 - **`scripts/kolikkokasa_3d.gd`**: kolikot putoavat kaukaloon ja kasautuvat (pajatson ja hedelmäpelin kouru, vaihtokuppi ja kämmen).
 - **`scripts/baarikone_game.gd`**: baarin koneiden pelien yhteinen runko (pajatso, hedelmäpeli): kamera koneen edessä, omat kädet ja
   kolikot kämmenellä, huutelijat, laskettujen äänten taulu ja rahojen palautus.
+- **`scripts/kasipeli.gd`**: käsillä tehtävien lähikuvapelien yhteinen runko: kamera rajauksesta toiseen, otteet ja käsien liuku,
+  isäntä ja huutelijat, laskettujen äänten taulu. Pohjana `baarikone_game.gd`:lle ja `perhonsidonta_game.gd`:lle.
+- **`scripts/tarkka_nayttamo.gd`**: lähikuva kaukana origosta. Kajaani on 26 km päässä origosta, ja siellä paikka on tarkka vain
+  noin 2 mm:iin: kuidut, langat ja lähikuvan kamera nykivät ja raidoittuvat. Näyttämö siirtää pelin kohteen lähelle origoa ja
+  piirtää oikean paikan taustaksi samalla valolla. Käytä, kun pelin kohde on senttien kokoinen ja paikka Kajaanissa tai Vaalassa.
+  Maailman piste pelin kehykseen: `kaukaa * piste` (`siirto`). Hinta oli sidonnassa noin 5 ms näytönohjaimen aikaa.
 - **`shaders/maalaus.gdshader`**: taidemuseon öljymaalaukset siveltimenvetoina (maisema, abstrakti, talvi, katu).
 - **Varjostimet** (`shaders/`): `mini_vesi`, `mini_ruoho`, `kallio`, `tuohi`, `ampiaispesa`, `jalkapallo`.
 
@@ -335,6 +341,22 @@ Moottoritila on `horizon_moottori.gd`:ssä, ja sen näkee myös pelin ulkopuolel
   testillä nivelrajoissa. Vartalo nojaa työkalun ääriasentojen mukaan, ja selkä suoristuu akkua nostettaessa.
 - **Ruudulla vain käyttöliittymä:** vaiheet, mokat, tehtävä, osan nimi ja rengas, kireysmittari ja näppäimet `hint_bar.gd`:llä.
 - **Huutelu:** Masa, Pertza, Make ja Jipe seisovat auton ympärillä ja neuvovat (`HUUDOT`). Jipe valaisee hallilampulla.
+
+## Perhonsidonta (2026-12-26)
+
+Perhonsidonta on 3D-peli Linnanvirran rannan omassa pöydässä ensimmäisestä persoonasta (`perhonsidonta_game.gd`, pöydän tavarat
+`perhotarvikkeet.gd`, perho `perho_malli.gd`). Esikuvat ovat Suomen Metsästysmuseon kuvia perhonsitojista ja puristimesta (ks.
+`tekijanoikeudet.md`).
+
+- **Perho syntyy kuitu kuidulta:** lanka on kierroksia varren ympärillä, häkilä, kehrä ja marabou ovat kuituja
+  (`perho_kuitu.gdshader`). Löysä kierros, sivuun jäänyt sulka, katkenneet kuidut ja tukkeutunut silmä näkyvät valmiissa perhossa,
+  ja rannalla heitetään sama perho.
+- **Omat kädet ja oikeat työkalut:** koukku haetaan lokerosta, puristin kiristetään, lankapidin, sulkapihdit, sakset ja lakkaneula
+  otetaan huovalta ja palautetaan siihen. Otteet on haettu testillä nivelrajoissa (`OTTEET`, `--osa=hae`).
+- **Kamera** (`_kuvakulma`): pöytä ja Reijo, laatikko, puristin, perho lähellä ja lopuksi perho profiilissa Reijo taustalla.
+  Syväterävyys pehmentää joen vain lähikuvissa.
+- **Tarkkuus:** peli ja pöytä ovat sidonnan ajan tarkalla näyttämöllä (`tarkka_nayttamo.gd`), ranta ja Reijo piirretään taustaksi.
+- **Reijo** katsoo ensin sitojaan ja sitten perhoa, neuvoo joka vaiheessa ja antaa tuomion. Muutkin lähellä olevat huutelevat.
 
 ## Hedelmäpeli (2026-12-26)
 

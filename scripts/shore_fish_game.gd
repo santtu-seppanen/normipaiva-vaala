@@ -17,6 +17,7 @@ const Kala := preload("res://scripts/kala3d.gd")
 const T := preload("res://scripts/terrain.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
+const PerhoMalli := preload("res://scripts/perho_malli.gd")
 
 const ONKI_CAST := Vector2(2.0, 8.0)
 const VIRVELI_CAST := Vector2(6.0, 24.0)
@@ -168,27 +169,15 @@ func _build_bobber() -> Node3D:
 	return n
 
 
-## Perho siiman päässä: koukku, lankakeko ja sulka sidotun perhon tyypin mukaan (kuiva kelluu sulkakaulus pystyssä,
-## nymfi tumma ja tiivis, streameri pitkä musta siipi). Mittakaava hieman oikeaa isompi, jotta perho näkyy pinnalla.
+## Perho siiman päässä: sama perho, joka pöydän ääressä sidottiin (perho_malli.gd), silmä siimaan (-Z) päin. Noin 11 cm eli
+## moninkertainen luonnolliseen nähden, jotta perho näkyy pinnalla.
 func _build_fly() -> Node3D:
 	var n := Node3D.new()
-	var t: String = fly.get("type", "kuiva")
-	var col := {"kuiva": Color(0.62, 0.6, 0.56), "nymfi": Color(0.12, 0.32, 0.24), "streameri": Color(0.08, 0.08, 0.1)}.get(t, Color.GRAY) as Color
-	B.mesh(n, B.cyl(0.004, 0.004, 0.06, 4), Vector3(0, 0.01, 0), Color(0.2, 0.2, 0.24), Vector3(90, 0, 0))  # koukun varsi
-	B.mesh(n, B.sphere(0.012, 6), Vector3(0, 0.012, -0.03), Color(0.1, 0.1, 0.1))  # pää
-	match t:
-		"kuiva":
-			for k in 8:
-				var a := k * TAU / 8.0
-				B.mesh(n, B.cyl(0.002, 0.002, 0.05, 3), Vector3(cos(a) * 0.02, 0.02 + sin(a) * 0.02, -0.02), col, Vector3(rad_to_deg(a), 0, 0))
-			B.mesh(n, B.cyl(0.002, 0.001, 0.05, 3), Vector3(0, 0.015, 0.045), col.lightened(0.2), Vector3(80, 0, 0))  # pyrstö
-		"nymfi":
-			var b := B.mesh(n, B.sphere(0.016, 8), Vector3(0, 0.006, 0.0), col)
-			b.scale = Vector3(1, 0.9, 2.0)
-		_:
-			var w := B.mesh(n, B.boxm(Vector3(0.012, 0.02, 0.12)), Vector3(0, 0.02, 0.05), col)
-			w.rotation.x = -0.12
-	n.scale = Vector3.ONE * 1.6
+	var p: Node3D = PerhoMalli.valmis(fly)
+	var pit: float = p.k.len
+	var iso := 0.08 / pit
+	p.transform = Transform3D(Basis(Vector3.UP, PI / 2.0).scaled(Vector3.ONE * iso), Vector3(0, 0.008, 0.04))
+	n.add_child(p)
 	return n
 
 

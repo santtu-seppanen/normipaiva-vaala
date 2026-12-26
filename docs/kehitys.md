@@ -555,15 +555,20 @@ ja laitaan ajon (kone ei mene läpi). Reitti ja parametrit viritettiin Python-ma
 150 s, 0 kolahdusta). Kuvat `_jh_ovi`, `_aloitus`, `_kehä`, `_puolivali`, `_loppu`, `_ylhaalta`, `_kolahdus`,
 `_kiekko_vieressa` ja `_laita`.
 `--scene=perho` (`tools/testit/perho.gd`): perhonsidonta ja Linnanvirran perhokalastus. Tarkistaa pöydän E-paikan,
-rantapisteen (maalla 0,1–1,5 m veden yllä, edessä vettä 3–16 m), vihjeen ja aukiolon (kiinni klo 23), Reijon
+rantapisteen (maalla 0,1–1,5 m veden yllä, edessä vettä 3–16 m), vihjeen ja aukiolon (kiinni klo 23), että pöytä ja
+peli ovat sidonnan ajan tarkalla näyttämöllä (`tarkka_nayttamo.gd`) ja pöytä palaa rannalle, puhekuplan nokan Reijon
+suussa, piirtoajat kävellessä ja sidonnassa (`PH nopeus`), Reijon
 istuma-asennon (`Asento.seat_report` maailman kehyksessä, `Asento.solids`: ei läpimenoja, kuvasarja `_ph_reijo_koottu`),
 sidonnan kaikki vaiheet ohjelmoidulla sitojalla (`press`, `set_hold`: nymfi oikealla koukulla, laatu ≥ 0,95), perhon
 heiton virtaan, ajelehtimisen alavirtaan, perhon renkaan koon ruudulla (≥ 30 px), nousun, väsytyksen (E painetaan
 ohjelmasta kireyden mukaan), taimenen, paluun Kajaaniin, kalan kassiin ja sivutehtävän. Erillisellä sidonnalla väärän
-koukun ja huolimattomuuden (löysät kierrokset, sulka sivussa, liian kireä kierto: laatu ≤ 0,3) ja sen, että laatu
+koukun ja huolimattomuuden (löysät kierrokset, sulka sivussa, liian kireä kierto, lakka silmässä: laatu ≤ 0,3) ja sen, että laatu
 vaikuttaa nousuihin. Kuvat `_ph_poyta`, `_poyta_lahi`, `_valinta`, `_pohja`, `_sulka`, `_kierto`, `_valmis`, `_ranta`,
 `_ajelehtii`, `_nousu`, `_vasytys`, `_saalis`, `_kajaani_lopussa`, `_huono_kierto` ja `_huono_valmis`. Sidontapeli etenee
 testissä kiinteällä 1/60 s askeleella (`bot`). Ohjelmistopiirrolla ajo vie n. 1 h 20 min (`GODOT_AIKARAJA=6500`).
+Nopea tarkistus ilman koko maailmaa (n. 30 s): `tools/testit/perho_kuvat.tscn -- --osa=vaiheet --sulka=0..2 [--huono=1]`
+pelaa sidonnan alusta loppuun, kuvaa 19 vaihetta ja mittaa, pysyykö käsi otteessa (alle 6 mm, koukun poiminta alle
+20 mm); `--osa=malli` kuvaa tavarat, `--osa=perhot` perhot vaiheittain ja `--osa=hae` hakee otteet.
 `--scene=kajaus` (`tools/testit/kajaus.gd`): Radio Kajauksen toivekonsertti (`kajaus_game.gd`). Tarkistaa oven E-paikan
 ja vihjeen, kiinni klo 12, talo- ja ovikuvat, aloituksen (kello 8.00), rajauksen (`unproject_position`: pöytä
 levysoittimesta puhelimeen ruudulla, levy ≥ 40 px), DJ:n istuma-asennon ja läpimenot (`Asento.seat_report`, `solids`,
