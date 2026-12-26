@@ -22,6 +22,8 @@
   domain**; leikattu ja kaiutettu (`tools/aanet/rakenna_susi.py`).
 - Lintubongauksen telkän huuto (`assets/sounds/lintu_telkka.ogg`): syntetisoitu itse (`tools/aanet/rakenna_linnut.py`) lintuoppaiden sanallisten kuvausten mukaan, ei ulkoisia äänitteitä.
 - Suvivirren sävelmä (`scripts/suvivirsi_game.gd`, kevätjuhla Vaalan kirkossa): ruotsalainen koraalisävelmä vuodelta 1697 (tekijä tuntematon, tekijänoikeudesta vapaa), nuotit luettu Wikimedia Commonsin nuottikuvasta `Den blomstertid nu kommer.png` ja 1. säkeen lopun suomalainen toisinto fi.wikipedian Suvivirsi-artikkelin kuvauksesta. Peli soittaa sävelmän itse syntetisoiduilla äänillä (ei äänitteitä) eikä näytä virren sanoja.
+- Karhu (`tools/blender/karhu.py`, `scripts/karhu.gd`), korppi, järjestelmäkamera ja Kuhmon karhukätkö ovat omaa työtä; esikuvina katsottu Finnan kuvia
+  haaskakarhuista (Suomen Erä- ja metsästysmuseo) ja karhunkuvauskätköistä. Kuvia ei ole pelissä eikä repossa, eikä kamerassa ole merkkiä.
 - Tervakanavan sulkupelin lavastus (`scripts/sulku_game.gd`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): `Ämmäkoski_tar_canal_01.jpg`–`03.jpg`, `Kajaani_tar_boat_canal.JPG`, `Kajaani_tar_boat_canal_2.JPG` ja `Tar_boat_in_Kajaani.JPG`. Taustatiedot (sulun kunnostus 1984, kesän tervansoutunäytökset): visitkajaani.fi, arcticlakeland.com ja nationalparks.fi/kajaani/history.
 - 90-luvun tyyliset biisit (`assets/music/kuulokkeet/`, kuulokkeet, lavan disko ja teinien kasettisoittimet),
   uudelleenkoodattu pienemmiksi (MP3 128 kbps, Ogg Vorbis q4):
@@ -50,6 +52,8 @@
 - Seuraintalon tanssibiisit (`assets/music/tanssit/`): "Pihalla tavataan" ja "Rasvanappi", sanat tehty tätä peliä
   varten, musiikki tehty pelin tekijän Suno-tunnuksilla. Sunon alkuperäinen MP3 (stereo, 48 kHz) ilman uudelleenkoodausta, vain kansikuva ja tiedot poistettu; iskut mitattu
   `tools/tanssibiisi.py`:llä.
+- Sotatrailerin kartta (`tools/traileri/rajakartta.json`): kuntarajat, Oulujärvi ja Oulujoki © OpenStreetMapin tekijät (ODbL, Nominatim 2026-12-25);
+  Niskan alueen raja 1954 piirretty tutkielman mukaan (Jussi Kärnä 2023, kuva 2). Vain trailerissa.
 - Kajaanin keskusta (`assets/kajaani/`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen korkeusmalli
   2 m (CC BY 4.0, lehdet Q5214D, Q5214F, Q5223C, Q5223E; Kapsin peilistä). Talojen räystäs- ja harjakorkeudet ja
   kattotyypit Maanmittauslaitoksen laserkeilausaineistosta (CC BY 4.0, Kajaani kesä 2020, harvennettu; ruudut Q5214D4,
@@ -82,8 +86,15 @@
   Vaalantie_3/4/19 ja Kolehmaisentie_1 (2019), Vaala_engine_shed_20210421_01–05.jpg, Vaala_railway_station.jpg, Vaala_railway_station_20190730.jpg, Vaalan_rautatieasema.jpg, Vaala_church.JPG; Muhoksen seurakunnan
   kirkkosivu; Ylen kuvat (2012, 2014); käyttäjän toimittamat kuvat (matkustajakoti, urheilutalo, koulut,
   terveyskeskus). Kuvia ei ole repossa.
+- S-marketin julkisivu (`scripts/vaala_liikkeet.gd`) on tehty itse; esikuvana Commons Kolehmaisentie_1_Vaala_0972-1-2.jpg (2019).
+  Linja-auton matkustamo (`scripts/linja_auto.gd`) on tehty itse; esikuvina Commons MAN_Lion's_Coach_(old_generation)_interior.jpg,
+  Inside_Netti-Nysse_bus.JPG ja Savonlinjat_Volvo_B10M.jpg. Kuvia ei ole repossa.
 - Vaalan laservertailu (`tools/kartta/vaala_laservertailu/`): MML:n laserkeilaus 2022 (CC BY 4.0, Terratec Vaala kesä 2022,
   harvennettu, ruudut R4334E1, R4334E3, R4333F2, R4333F4) ja maastokartta 1996 (lehti 342310).
+- Vaalan ja Neittävän talojen valmistumisvuodet, julkisivut ja kerrokset (`vaala.gd` MYOHEMMAT_IDS ja PURETUT, V-99):
+  rakennetun ympäristön tietojärjestelmä Ryhti, avoimet rakennukset, Suomen ympäristökeskus (CC BY 4.0, haettu 25.12.2026).
+  Lisättyjen talojen mitat ja kattojen värit MML:n laserkeilauksesta 2011 ja ortokuvasta 2010 (CC BY 4.0).
+  `docs/kuvat/lava_ilmakuva_2010.jpg` on rajaus samasta ortokuvasta (Maanmittauslaitos, R4334E, 2010, CC BY 4.0), päällä pelin lava ja aita.
 - 90-luvun tilan tarkistus: MML:n vanhat painetut kartat (CC BY 4.0; maastokartta 1996 ja peruskartta 1980, lehti 342310,
   peruskartta 2012, lehti r4334; puretut talot V-105 myös laserkeilaus 2011 R4334E3 ja ortokuva 2010 R4334E, CC BY 4.0;
   Paitulin aineisto Funetin peilistä, haku vanhatkartat.fi:n kautta); repossa vain niistä luetut mitat koodin kommenteissa.
@@ -92,6 +103,8 @@
   kuvien mukaan: Wikipedian Laskumies_1_AB.JPG (käyttäjä AB 2022, sitaattikuva, veistos © Tauno Seppänen) ja
   Rantarosvo_1990.jpg sekä artikkeli Rantarosvo (CC BY-SA 4.0), vaunut.org:n Tk3 1112 -kuvat 2000–2020 (Teemu Vehkaoja,
   Toni Aitta, Olavi Huotari, Ari-Pekka Lanne, Seppo Rahja). Kuvia ei ole repossa, vain niistä tehdyt mallit.
+- Retkikohteiden mallit (`scripts/retki_esineet.gd`): Pyhäkosken voimalaitoksen muoto finnisharchitecture.fi-sivun kuvasta ja
+  Talvisodan monumentin tiedot (kivien ja kellojen määrä, tekijä) Ylen ja Raatteen Portin sivuilta. Kuvia ei ole repossa.
 - Vaala–Jaalanka-rallin kartta (`assets/ralli/`): © OpenStreetMap-tekijät (ODbL); korkeudet, maastotietokanta ja laserkeilaus 2022
   Maanmittauslaitos (CC BY 4.0, lehdet `tools/kartta/LUEMINUT.md`:ssä, Kapsin peilistä); puulajit Luonnonvarakeskus, monilähteinen VMI
   2023 (CC BY 4.0). Ravintola Ihmeen malli on tehty itse; esikuvana ravintolan oman sivun kesäkuva (ei käytetty pelissä).
@@ -155,9 +168,45 @@ Poliisin virkapuku (`virkapuku.gd`) on tehty itse. Lähteinä käytetty Poliisim
 päätös 1057/1993, `https://www.virkapukuhistoria.fi/1990/1993-1057/`, ja paidat, `https://www.virkapukuhistoria.fi/paidat/`).
 Museon kuvia ei ole pelissä eikä repossa. Hihamerkki, laatat ja olkalaatat on piirretty itse yksinkertaistettuina.
 
-Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
+Baarien jukeboksi ja pajatso (`baaripelit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 `Pajatso.JPG` (CC BY 4.0) ja `Payazzo.jpg` (CC BY-SA 4.0, molemmat Santeri Viinamäki), `Pajatso_Forum_Marinum.JPG`,
 `NSM_Prestige_2_Jukebox.jpg` ja `NSM_Prestige_2_Jukebox_2.jpg` (public domain). Malleissa ei ole valmistajien merkkejä.
+Pajatson (`pajatso_kone.gd`) mitat, laudan jako, vaihtokone ja kilvet on katsottu museoiden esineistä Finnassa (kuvat eivät ole pelissä
+eikä repossa): Satakunnan Museo, RAY:n markan pajatso 1982 (`satakunnanmuseo.27414DEC-EC4F-45BE-93A4-C58C8DD0425A`), Helsingin
+kaupunginmuseo 1976 (`hkm.E611FCC0-23DC-442B-A657-11A8064CF7EE`) ja Lappeenrannan museot n. 1960 (`lmm.25287`). Kilpien tekstit on
+kirjoitettu itse, ja äänet on laskettu koodissa.
+Hedelmäpeli (`potti_kone.gd`, `hedelmapeli_game.gd`) on tehty itse. Koneen muoto, värit ja paneelin jako on katsottu Finnasta (kuvat eivät
+ole pelissä eikä repossa): ELKA, RAY:n Potti-automaatit, muotoilu ED-Design (`elka.143412878052600_143423366187600`), Imatran museot, Prisman
+pelinurkkaus 1992 (`imatranmuseot.3E485BDE-5376-4659-80D6-83ECE997E04D`, CC BY 4.0) ja Helsingin kaupunginmuseo, RAY:n Aristocrat
+Kingsway 1977 (`hkm.9CBC80DF-745F-4F86-A7A6-8BE6ECBC75BE`). Paneeli ja symbolit (`assets/potti/`) on piirretty koodilla
+(`tools/potti_taide.gd`), tekstit on kirjoitettu itse, ja äänet on laskettu koodissa.
+
+Perhonsidonnan pöytä, työkalut ja perhot (`perhotarvikkeet.gd`, `perho_malli.gd`) on tehty itse. Puristimen muoto, sitojan ote ja
+pöydän järjestys on katsottu Suomen Metsästysmuseon kuvista Finnassa (CC BY-NC-ND 4.0, vain esikuvina: kuvat eivät ole pelissä eikä
+repossa): sidontapuristin 1960 (`knp-46911`), perhonsitojia 1990 (`knp-288206`, `knp-288083`, `knp-288088`) ja Erämessut 1988
+(`knp-281112`). Pullojen etiketit on kirjoitettu itse, eikä tavaroissa ole valmistajien merkkejä. Äänet on laskettu koodissa.
+
+Filmin liimauspuristin, filmi, teippi ja työvalo (`filmipuristin.gd`) on tehty itse. Puristimen muoto ja työvaiheet on katsottu
+Sprocket Schoolin sivuilta (CIR M.3 -teippipuristin: `CIR_M3_splicer.JPG`, `CIR_M3_splicer_disassembled.JPG`, sivut "Splicing" ja
+"Splicer") ja Folkstreamsin opetusvideosta, suomalaiset puristimet ja projektorit Finnasta: `varkaudenmuseot.pju-72760`, Agfa F8S
+`forssanmuseo.pju-66703`, LPL `forssanmuseo.pju-66788`, ELMO F16-1000 `tmk.161047747570200`, Zeiss Moviscop
+`hkm.8D203F5E-8640-4C37-A208-C4715B952B40` ja Kainuun museon "Ukraina"-projektori `kainuunmuseo.kaj-68529`. Kuvat ovat vain
+esikuvia: ne eivät ole pelissä eikä repossa. Puristimessa ei ole valmistajan merkkiä, filmin ruudut piirtää varjostin
+(`filmi16.gdshader`), ja äänet on laskettu koodissa.
+
+ATK-luokan mikro (`mikro386.gd`: torni, näyttö, näppäimistö, hiiri ja levyke) ja sen näyttö (`atk_ruutu.gd`) on tehty itse. Muodot on
+katsottu Finnasta: Lappeenrannan museot, IBM PC näppäimistöineen ja hiirineen
+(`lappeenrannanmuseot.BE5B3897-2178-4861-9CE6-3673A4D74F82`), Kymenlaakson museo, Trekker-hiiri 1995
+(`kymenlaaksonmuseot.MVMMVME42:102`) ja Helsingin kaupunginmuseo, koulun ATK-luokka 1999
+(`hkm.FA06716C-6890-444A-8F46-0D1D0ACDB6B3`), kaikki CC BY 4.0. Kuvat ovat vain esikuvia: ne eivät ole pelissä eikä repossa. Koneessa
+ei ole oikean valmistajan merkkiä ("Kainuu-Data" on keksitty), käyttöliittymä "Ikkunat" ja sen kuvakkeet on piirretty itse
+(`tools/atk_taide.gd`, `assets/atk/`), ja äänet on laskettu koodissa.
+
+Bingosali (`bingohalli.gd`), pelilippu (`bingo_lippu.gd`), numerotaulu (`bingo_taulu.gd`) ja bingotussi on tehty itse. Pöntön, pöytien,
+tuolien, verhojen ja palkintopöydän malli on katsottu Finnasta: Uudenkaupungin museo, Sepänkadun bingohalli 1983
+(`tmk.177754812164000`, `tmk.177754816324000`, `tmk.177754819149000`, vapaasti käytettävissä) ja Nurmeksen museo, Tori-bingo 1985
+(`nurmes.knp-59231`, `nurmes.knp-59233`) ja bingo Kuva-Porossa 1981 (`nurmes.knp-69203`; tekijänoikeutta ei ole arvioitu). Kuvat ovat vain
+esikuvia: ne eivät ole pelissä eikä repossa. Äänet on laskettu koodissa.
 
 Muut päähineet (`lakit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): pipot
 `2018-01-01_(215)_Bobble_hat.jpg`, `Beanie_1.jpg`, `2016-10-22_Addison_Russell_Cubs_knit_hat_tuque.jpg` ja `2_st_röda_toppluvor,_A-B._A_-_Nordiska_museet_-_NM.0026010A_(1).jpg`,
@@ -182,14 +231,21 @@ Riistaeläimet (`riista.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commons
 Auton malli (`vehicles.gd horizon`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 "1983 Talbot Horizon GLS 1.4 Front" ja "Rear", "Talbot Horizon Lahti" ja "Lahti3" sekä "Talbot Horizon profile
 Chamartin" (luokka Category:Talbot Horizon). Talbot ja Horizon ovat valmistajan nimiä: pelissä ne näkyvät vain auton
-takaluukun teksteinä. Pihan aineisto: Maanmittauslaitoksen maastotietokanta, laserkeilaus 2011 ja 2022, ortokuva 2010
+takaluukun teksteinä. Moottoritila (`horizon_moottori.gd`) on mallinnettu itse kuvista, joita ei ole pelissä (lähteet:
+[minipelien-grafiikka.md](minipelien-grafiikka.md#talbot-horizonin-korjaus-2026-12-25)); akkujen merkki on keksitty. Pihan aineisto: Maanmittauslaitoksen maastotietokanta, laserkeilaus 2011 ja 2022, ortokuva 2010
 sekä peruskartta 1980 ja maastokartta 1996 (CC BY 4.0) ja OpenStreetMap (ODbL), ks. `tools/kartta/LUEMINUT.md`.
+
+## Ketjujen ja yritysten merkit (`scripts/ketjumerkit.gd`, `kyltit.gd kk_market`)
+
+K-marketin, S-marketin, K-raudan, Anttilan, Osuuspankin, Veikkauksen, Tapiolan, Enson, RAY:n, VR:n ja Alkon 90-luvun merkit on piirretty koodilla
+vuosikertomusten ja Wikipedian kuvista mitattuina; kuvatiedostoja ei ole kopioitu peliin eikä repoon. Merkit ovat omistajiensa tavaramerkkejä, ja ne
+kuvaavat ajan katukuvaa. Lähteet: `docs/kyltit.md`, Ketjujen ja yritysten merkit.
 
 ## Hupihatut (`scripts/hatut.gd`)
 
 Mallit on tehty koodilla; esikuvina käyttäjän lähettämät tuotekuvat (kaljakypärä, kalalippis), ei kopioitua aineistoa.
 Kaljakypärän kuosi on yleinen sinivalkoinen vinoruutu ilman vaakunaa. Sankoissa ja laatikossa on kauppojen ja oluen
-nimet (Puuilo, Tokmanni, Karhu) pelkkänä tekstinä järjestelmäfontilla; logoja ei ole käytetty. Nimet ovat omistajiensa
+nimet (Puuilo, Tokmanni, Karhu) pelkkänä tekstinä pelin omilla fonteilla; logoja ei ole käytetty. Nimet ovat omistajiensa
 tavaramerkkejä.
 
 Laavun porukan vaatteet ja tarvikkeet (`scripts/porukan_varusteet.gd`, `porukan_asu.gd`, `lakit.gd`): kaikki mallit ja kuosit on tehty
@@ -207,7 +263,17 @@ katsottu museoesineistä Finnassa (kaikki CC BY 4.0, kuvia ei ole kopioitu eikä
 punaviinilasi (`tmk.175325498650500`), kuohuviinilasi (`tmk.175326347989200`) ja rengaskuvioinen juomalasi (Aino Aalto,
 `ekm.173342255579200`). Kolalasin kellomuoto on tehty yleistiedon mukaan ilman yksittäistä lähdettä.
 
-EU-tukihakemuksen lomake (`eu_lomake_game.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Sen kulmassa on koodilla
+Lottokupongin (`lotto_paperi.gd`) mitat, ruudukoiden paikat, ajastusmerkit, väri, ruudukkomaksu ja täyttöohje on katsottu lottokupongista
+vuodelta 1993 (Lahden museot, Finna `lahdenmuseo.lkm-458672`, CC BY 4.0). Kuvaa ei ole kopioitu peliin: painatus, logot ja tekstit on
+piirretty koodissa, eikä kaikkia tekstejä ole. Vakio- ja Viking Lotto -kupongit, kynä ja teline ovat omia luonnoksia ilman esikuvaa.
+Veikkauksen, Loton ja Jokerin nimet ovat Veikkauksen tavaramerkkejä.
+
+EU-tukihakemuksen lomake (`eu_paperit.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Ruudukon järjestys (tilatunnus, lohkot, kasvi,
+ala) on katsottu Ruokaviraston nykyisestä lomakkeesta 101A. Pirtti, hella, astiat, vihko, kynät ja kuori (`pirtti.gd`, `eu_poyta.gd`) on
+tehty itse. Tuvan esikuvat Finnasta (kuvia ei ole kopioitu peliin): Lamminahon talo, Vaala 1990 (Museovirasto, kuvaaja Kaisu Siika-aho, CC BY 4.0,
+`museovirasto.8F9B6D7502244FCB1ECDC1BC75C29D99`, `museovirasto.1072659E98F3D1CCC4066A29EE1C3528`,
+`museovirasto.3E1AB74FCDDEA1E451DFEC78FA672EC0`), Jussilan tupa 1987 (Nurmijärven museo, `nurmijarvi_mui.mui-37202`, CC BY-NC-ND, vain katsottu),
+ruutuvihko (`visavuori.pju-79699`), mainoskuulakärkikynä 1990 (`vantaa.esine:810:2024`, CC BY 4.0) ja seinäkalenteri (Satakunnan museo). Lomakkeen kulmassa on koodilla
 piirretty Euroopan lippu (kaksitoista keltaista tähteä sinisellä pohjalla), jota saa käyttää, kun käyttö ei anna
 kuvaa EU:n tuesta tai hyväksynnästä.
 
@@ -215,6 +281,17 @@ Karolineburgin illalliset (`karolineburg_game.gd`): sali, kalusteet, astiat, kan
 ei valmiita malleja tai kuvia. Runonlaulun sanoja tai sävelmää ei esitetä (laulu on vain kerrontaa). Historiatiedot
 (valmistuminen 1836, juhlien vieraat) ovat tietoja lähteistä (ancient-history-sites.com, Visit Kajaani), ei lainattua
 tekstiä; illallisten kulku ja infotaulu ovat keksittyjä.
+
+Kirkkosalit (`scripts/kirkkosali.gd`, `suvivirsi_game.gd`, `retki_paltaniemi.gd`): salit, penkit, alttarit, urut ja kehykset on rakennettu
+koodilla ja pinnat ovat laskettuja varjostimia. Vain malliksi katsotut sisäkuvat (ei avointa lisenssiä): Vaalan kirkko Muhoksen seurakunnan
+sivulla ja Paltaniemen kuvakirkko Visit Kajaanin sivulla.
+
+Paltaniemen kuvakirkon maalaukset (`assets/paltaniemi/maalaukset/`, `kuvakirkon_holvi.gd`): Emanuel Granbergin maalaukset 1778–1781
+(tekijänoikeus rauennut) Museoviraston valokuvista, kuvaajat Marja-Terttu Knapas 1974, Erkki Härö 1981 ja Martti Jokinen 2001,
+Museovirasto, Finna, **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Kuvia on muokattu: suoristettu, rajattu, sävyt
+normalisoitu ja kaksi kuvaa yhdistetty (`tools/kuvakirkko_kuvat.py`, jossa on jokaisen kuvan Finna-tunniste). Alttaritaulun ja
+muiden kehysten mallit sekä vanhat, itse tehdyt taulut ja friisi (`assets/paltaniemi/*`, `tools/kuvakirkko_maalaukset.py`) ovat omia.
+Kiikari (`kiikari.gd`) ja esite (`kuvakirkko_esite.gd`) on tehty itse; esitteen kuvat ovat rajauksia samoista maalauksista.
 
 Keisarin kyyti (`keisarin_kyyti_game.gd`, `keisarin_maisema.gd`, `hevonen.gd`): hevonen, valjaat, kiesit, asut, maasto,
 sillat ja ranta on rakennettu koodilla, puut ovat pelin omia (`forest.gd`), ei valmiita malleja tai kuvia. Tien nimi ja linjaus ovat OpenStreetMapista (© OpenStreetMapin tekijät,
@@ -229,3 +306,8 @@ laserkeilaus, CC BY 4.0; OpenStreetMap, © OpenStreetMapin tekijät, ODbL) ja pe
 Penkkari- ja koulutiedot ovat tietoja lähteistä, ei lainattua tekstiä: suomenkielinen Wikipedia (Penkkarit), Yle
 (penkkarit 2016 ja 2026), Kaleva 2015 (poliisin ohje katsojille) ja Kajaanin kaupungin Kajaanin lyseon historiikki
 (2020). Penkkaripäivä, reitti, rekka, kankaiden tekstit, asut, yleisö ja kyltin ilmoitus ovat keksittyjä.
+
+Kylttien fontit (`assets/fontit`, `scripts/kyltit.gd`): Arimo, Archivo Black, Jost, Cooper\*, Barlow Condensed, Kaushan Script, Libre Caslon
+Text, Saira Stencil One, Patrick Hand ja VT323 (**SIL Open Font License 1.1**) sekä Yellowtail ja Permanent Marker (**Apache License 2.0**).
+Tekijät ja lisenssien tekstit ovat tiedostossa `assets/fontit/LISENSSIT.txt`. Kylttien levyt, pinnat ja liikennemerkit piirretään koodilla;
+liikennemerkkien kuviot ovat Suomen tieliikenneasetuksen virallisia merkkejä (mallina Wikimedia Commonsin piirrokset).

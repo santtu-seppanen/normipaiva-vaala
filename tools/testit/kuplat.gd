@@ -1,7 +1,7 @@
 extends Node3D
 ## Puhekuplien vuorottelu (bubble.gd): kolme lähekkäistä hahmoa sanoo repliikkinsä yhtä aikaa. Lähekkäin (alle
 ## VUORO_R) saa näkyä vain yksi kupla kerrallaan (TESTI VIKA, jos kaksi), ja jokainen repliikki näytetään vuorollaan.
-## Kaukana oleva neljäs hahmo puhuu samaan aikaan (saa näkyä yhtä aikaa). Puhujan tyhjennys poistaa kuplan heti.
+## Reunassa puhuvan kupla mahtuu ruudulle. Kaukana oleva neljäs hahmo puhuu samaan aikaan (saa näkyä yhtä aikaa). Puhujan tyhjennys poistaa kuplan heti.
 ## Kuvat _kupla_<n>. Ajo: tools/testit/aja.sh tscn tools/testit/kuplat.tscn
 
 const Looks := preload("res://scripts/looks.gd")
@@ -39,6 +39,26 @@ func _ready() -> void:
 	cam.current = true
 	cam.look_at_from_position(Vector3(1.5, 2.2, 7.5), Vector3(1.5, 1.6, 0))
 	_run.call_deferred()
+
+
+## Väistön laskenta (V-751): kupla ei osu yhteenkään esteeseen eikä karkaa ruudulta.
+func _vaisto_testi() -> void:
+	var ruutu := Rect2(0, 0, 1280, 720)
+	var viesti := Rect2(200, 140, 900, 200)  # iso viesti ylhäällä
+	var vihje := Rect2(500, 545, 300, 45)
+	var kello := Rect2(20, 10, 210, 80)
+	var taulu := Rect2(1036, 16, 226, 95)  # golfin tulokset oikeassa yläkulmassa
+	for t: Array in [["viesti ja vihje", Rect2(350, 250, 300, 150), [viesti, vihje]], ["kello", Rect2(60, 30, 240, 90), [kello]],
+			["tulostaulu", Rect2(1000, 40, 260, 80), [taulu]], ["vihje", Rect2(520, 500, 260, 70), [vihje]], ["vapaa", Rect2(600, 400, 200, 60), [kello, vihje]]]:
+		var esteet: Array[Rect2] = []
+		esteet.assign(t[2])
+		var r: Rect2 = t[1]
+		var osui := esteet.any(func(h: Rect2) -> bool: return r.intersects(h))
+		var q := Rect2(r.position + (Bubble.vaisto(r, esteet, ruutu) if osui else Vector2.ZERO), r.size)
+		if not ruutu.encloses(q) or esteet.any(func(h: Rect2) -> bool: return q.intersects(h)):
+			_vika("väistö %s: kupla %s" % [t[0], q])
+		else:
+			print("KUPLAT väistö %s: siirto %s" % [t[0], q.position - r.position])
 
 
 func _shot(name: String) -> void:
@@ -98,5 +118,44 @@ func _run() -> void:
 		await get_tree().process_frame
 	if kuplat[0].text != "":
 		_vika("tyhjennys ei poistanut kuplaa")
+	# Reunat (V-756): puhuja kuvan vasemmassa ja oikeassa laidassa, kuplan on mahduttava kokonaan ruudulle.
+	var vp := get_viewport().get_visible_rect()
+	for px: float in [0.03, 0.97]:
+		var kohta := cam.project_position(Vector2(vp.size.x * px, vp.size.y * 0.4), 7.0)
+		var k := B.bubble(self, kohta, Color.WHITE)
+		k.text = "Pitää paikkansa. Tämä on pitkä repliikki reunassa."
+		for i in 3:  # vuorottelu ottaa tekstin jonoon vasta seuraavassa ruudussa
+			await get_tree().process_frame
+		var odotus := 0.0
+		while k.text == "" and odotus < 8.0:  # edellinen kupla saa pitää vuoronsa loppuun
+			await get_tree().process_frame
+			odotus += get_process_delta_time()
+		if k.text == "":
+			_vika("reunan kupla ei tullut näkyviin (%.2f)" % px)
+		for i in 4:
+			await get_tree().process_frame
+		var r: Rect2 = k._alue(cam, ceilf(k.text.length() / 17.0))
+		print("KUPLAT reuna %.2f: x %.0f..%.0f / %.0f" % [px, r.position.x, r.end.x, vp.size.x])
+		if r.position.x < 0.0 or r.end.x > vp.size.x:
+			_vika("kupla leikkautuu reunaan (%.2f)" % px)
+		await _shot("reuna_%d" % roundi(px * 100.0))
+		k.queue_free()
+	_vaisto_testi()
+	# Kupla toimintovihjeen kohdalla oikeassa ruudussa: siirtyy vihjeen viereen tai päälle.
+	var vihje := Rect2(vp.size.x * 0.4, vp.size.y * 0.72, vp.size.x * 0.2, 44.0)
+	Bubble.hud_rects = [vihje]
+	var v := B.bubble(self, cam.project_position(Vector2(vp.size.x * 0.5, vp.size.y * 0.8), 7.0), Color.WHITE)
+	v.text = "Etsimeen kannattaa saada karhu keskelle."
+	var odotti := 0.0
+	while v.text == "" and odotti < 8.0:
+		await get_tree().process_frame
+		odotti += get_process_delta_time()
+	for i in 5:
+		await get_tree().process_frame
+	var va: Rect2 = v._alue(cam, ceilf(v.text.length() / 17.0))
+	print("KUPLAT vihje %s, kupla %s" % [vihje, va])
+	if v.text == "" or va.intersects(vihje):
+		_vika("kupla jäi toimintovihjeen päälle")
+	Bubble.hud_rects = []
 	print("KUPLAT valmis, %d vikaa" % vikoja)
 	get_tree().quit()

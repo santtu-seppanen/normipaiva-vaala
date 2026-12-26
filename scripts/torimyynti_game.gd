@@ -14,6 +14,7 @@ signal finished(r: Dictionary)
 
 const Ote := preload("res://scripts/ote.gd")
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 
 const LAJIT := ["mustikka", "puolukka", "hilla", "kantarelli", "herkkutatti"]
@@ -185,9 +186,9 @@ static func build_stall(n: Node3D) -> void:
 	var kyltti := Node3D.new()
 	kyltti.position = Vector3(0, TOP, 0.3)
 	n.add_child(kyltti)
-	var plate := B.sign_plate(kyltti, "TORIPAIKKA 17\nVAPAA · 15 MK", Color(0.84, 0.7, 0.5), Color(0.12, 0.1, 0.08), 0.3, 44,
-		Color(0.6, 0.45, 0.3))
-	plate.scale = Vector3.ONE * 0.3
+	var plate := B.sign_plate(kyltti, "TORIPAIKKA 17\nVAPAA · 15 MK", Color(0.84, 0.7, 0.5), Color(0.12, 0.1, 0.08), 0.3,
+			44, Color(0.6, 0.45, 0.3), "tussi", {"laji": Kyltit.PUU})
+	Kyltit.skaalaa(plate, 0.3)
 	plate.position.y = float(plate.get_meta("height")) * 0.15 + 0.02
 	plate.rotation.x = -0.25
 	_irrota_teksti(plate, 0.3)
@@ -217,6 +218,7 @@ func _ready() -> void:
 		if int(stock.get(k, 0)) > 0:
 			_alku[k] = int(stock[k])
 	_me = Looks.make(self, Looks.player())
+	Looks.add_cap(_me)  # sama päähine kuin ulkona (V-756)
 	_me.position = SELLER
 	_me.rotation.y = PI  # kasvot asiakkaisiin (+Z)
 	_me.play.call_deferred("Idle", 0.0)
@@ -306,7 +308,7 @@ func _build_goods() -> void:
 		# Hintalappu: pahvi ja tussi, astian edessä nojallaan.
 		var lappu := B.sign_plate(self, "%s\n%s mk/l" % [LAPPU[k], _mk(float(REILU[k]))], Color(0.86, 0.73, 0.52), Color(0.1, 0.08, 0.06), 0.3, 40,
 			Color(0.6, 0.45, 0.3))
-		lappu.scale = Vector3.ONE * 0.26
+		Kyltit.skaalaa(lappu, 0.26)
 		lappu.position = Vector3(x, TOP + float(lappu.get_meta("height")) * 0.13 + 0.01, 0.3)
 		lappu.rotation.x = -0.3
 		_irrota_teksti(lappu, 0.26)
@@ -849,7 +851,7 @@ class Pussi extends Node3D:
 	var _sivu := Vector3.RIGHT  # pussin suun suunta vaakatasossa
 
 	func tee(paperi: Material, taite: Material) -> void:
-		process_priority = 10  # luurangon jälkeen
+		set_notify_transform(true)
 		var rulla := MeshInstance3D.new()
 		var c := CylinderMesh.new()
 		c.top_radius = R
@@ -888,7 +890,13 @@ class Pussi extends Node3D:
 		for v: Vector3 in [a, c, b, a, d, c]:
 			st.add_vertex(v)
 
-	func _process(_delta: float) -> void:
+	# Käsi liikkuu vasta ruudun lopussa, kun luuranko päivittyy: _process:ssa suoristettu pussi kallistui ruudun
+	# jäljessä nopeassa ojennuksessa (V-737), joten pussi suoristetaan heti, kun käsi on siirtänyt sitä.
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_TRANSFORM_CHANGED and _riippu != null and is_inside_tree():
+			_suorista()
+
+	func _suorista() -> void:
 		var g := global_basis
 		var s := g.get_scale().x
 		var a := g.y.normalized()

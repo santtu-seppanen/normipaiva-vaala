@@ -86,11 +86,11 @@ func run() -> void:
 	# Elokuvapäivät: esitys loppuun katsottuna antaa uuden pelin idean.
 	main._start_vvaala()
 	await get_tree().process_frame
-	var g: Node = main.get_child(main.get_child_count() - 1)
-	_ok(g.has_signal("finished"), "elokuvapäivien esitys käynnistyi (%s)" % g.get_script().resource_path.get_file())
-	if g.has_signal("finished"):
-		g.finished.emit(true)
+	var g: Node = main._vvaala_peli
+	_ok(g != null and g.has_signal("finished"), "elokuvapäivien esitys käynnistyi")
+	if g != null:
 		g.queue_free()
+		main._on_vvaala_finished({"quit": false, "osuus": 0.8, "kohtaukset": {}})  # esitys loppuun, säestys osui
 	_ok(_t().lippu("uusi_peli"), "elokuvapäivät: lippu uusi_peli")
 	_ok(_rivit().contains("[x] Valentin"), "elokuvapäivien vaihe tehty")
 	# Pakolliset ensikerrat: luku tehty (elokuvapäivät on valinnainen).

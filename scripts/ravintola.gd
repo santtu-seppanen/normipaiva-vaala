@@ -6,6 +6,7 @@ extends RefCounted
 const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 
 const MESSINKI := Color(0.8, 0.62, 0.28)
 
@@ -504,14 +505,23 @@ static func liitutaulu(otsikko: String, rivit: Array, koko := Vector2(0.8, 1.0),
 		S.puu(n, Vector3(0.05, koko.y + 0.09, 0.035), Vector3(s * (koko.x / 2.0 + 0.02), 0, 0.018), c)
 	S.puu(n, Vector3(koko.x * 0.7, 0.015, 0.05), Vector3(0, -koko.y / 2.0 + 0.005, 0.05), c)
 	S.laatikko(n, Vector3(0.06, 0.009, 0.009), Vector3(-0.1, -koko.y / 2.0 + 0.018, 0.055), B.mat(Color(0.95, 0.95, 0.92)), Vector3(0, 20, 0))
-	S.teksti(n, otsikko, Vector3(0, koko.y / 2.0 - 0.1, 0.02), int(koko.x * 17), Color(1.0, 0.92, 0.6))
-	var vali := (koko.y - 0.28) / maxi(rivit.size(), 1)
+	# Otsikko ylös ja rivit tasavälein sen alle: korkeudet lasketaan teksteistä, joten leveäkään taulu ei mene päällekkäin.
+	var mitta := minf(koko.x, koko.y)
+	var o := S.teksti(n, otsikko, Vector3.ZERO, int(mitta * 21), Color(1.0, 0.92, 0.6), "kasin")
+	S.sovita(o, koko.x - 0.08)
+	var ok := o.font_size * o.pixel_size
+	o.position = Vector3(0, koko.y / 2.0 - 0.02 - ok / 2.0, 0.02)
+	var yla := koko.y / 2.0 - 0.03 - ok
+	var vali := (yla + koko.y / 2.0 - 0.05) / maxi(rivit.size(), 1)
 	for i in rivit.size():
-		var y := koko.y / 2.0 - 0.22 - i * vali
-		var a := S.teksti(n, rivit[i][0], Vector3(-koko.x / 2.0 + 0.05, y, 0.02), int(koko.x * 8.5), Color(0.93, 0.94, 0.9))
+		var y := yla - (i + 0.5) * vali
+		var a := S.teksti(n, rivit[i][0], Vector3(-koko.x / 2.0 + 0.05, y, 0.02), int(mitta * 10.5), Color(0.93, 0.94, 0.9), "kasin")
 		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var h := S.teksti(n, rivit[i][1], Vector3(koko.x / 2.0 - 0.05, y, 0.02), int(koko.x * 8.5), Color(1.0, 0.85, 0.5))
+		var h := S.teksti(n, rivit[i][1], Vector3(koko.x / 2.0 - 0.05, y, 0.02), int(mitta * 10.5), Color(1.0, 0.85, 0.5), "kasin")
 		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var lev := koko.x - 0.1  # rivi mahtuu taululle: tuote vasemmalle, hinta oikealle
+		S.sovita(h, lev * 0.34)
+		S.sovita(a, lev if String(rivit[i][1]).is_empty() else lev * 0.62)
 	return n
 
 
@@ -576,8 +586,9 @@ static func taulu(laji := 0, koko := Vector2(0.7, 0.5), kehys := Color(0.35, 0.2
 			e.lierio(h * 0.12, h * 0.1, 0.0006, Vector3(w * 0.32, -h * 0.05, 0.0128), Color(0.92, 0.66, 0.16), Vector3(90, 0, 0), 24)
 			pala.call(Vector2(0.17, 0.4), Vector2(0.32, -0.08), Color(0.92, 0.66, 0.16), 0.0012)
 			pala.call(Vector2(0.19, 0.11), Vector2(0.32, 0.14), Color(0.97, 0.95, 0.88), 0.0016)
-			S.teksti(n, "KONTIO", Vector3(-w * 0.14, h * 0.08, 0.016), int(w * 19), Color(0.98, 0.88, 0.6))
-			S.teksti(n, "kylmänä hanasta", Vector3(-w * 0.14, -h * 0.18, 0.016), int(w * 11), Color(0.95, 0.85, 0.7))
+			# Tekstit tuopin vasemmalle puolelle: vapaa väli kehyksestä (-0,46 w) lasiin (0,22 w).
+			S.sovita(S.teksti(n, "KONTIO", Vector3(-w * 0.125, h * 0.08, 0.016), int(w * 19), Color(0.98, 0.88, 0.6), "cooper"), w * 0.6)
+			S.sovita(S.teksti(n, "kylmänä hanasta", Vector3(-w * 0.125, -h * 0.18, 0.016), int(w * 11), Color(0.95, 0.85, 0.7)), w * 0.6)
 		2:
 			pala.call(Vector2(1, 1), Vector2.ZERO, Color(0.9, 0.88, 0.82))
 			pala.call(Vector2(0.86, 0.78), Vector2(0, 0.02), Color(0.5, 0.49, 0.46), 0.0006)
@@ -637,7 +648,7 @@ static func neon(teksti: String, c: Color, koko := Vector2(0.9, 0.35), kehys := 
 		S.osa(n, B.cyl(0.008, 0.008, y * 2.0, 8), Vector3(s * x, 0, 0.045), hm)
 		for t: float in [-1.0, 1.0]:
 			S.osa(n, B.sphere(0.0085, 8), Vector3(s * x, t * y, 0.045), hm)
-	var l := S.teksti(n, teksti, Vector3(0, 0, 0.05), int(koko.y * 62), c)
+	var l := S.teksti(n, teksti, Vector3(0, 0, 0.05), int(koko.y * 62), c, "neon")
 	l.shaded = false
 	S.sovita(l, koko.x - 0.2)
 	l.outline_size = 6

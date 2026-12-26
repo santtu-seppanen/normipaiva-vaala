@@ -10,6 +10,7 @@ extends Node3D
 ## main.gd: tila "in_kirjasto"; tiski -> keskustelu "kirjastonhoitaja", hylly -> kirja käteen, pääte -> haku, ovi -> ulos.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -17,6 +18,7 @@ const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Ravintola := preload("res://scripts/ravintola.gd")
 const Muoto := preload("res://scripts/muoto.gd")
+const Mikro := preload("res://scripts/mikro386.gd")
 
 const HALF := Vector2(10.0, 6.5)
 const WALL_H := 3.6
@@ -40,6 +42,7 @@ const CLS_HALF := Vector2(4.5, 3.2)
 const CLS_SISA := Vector2(CLS_HALF.x - 0.1, CLS_HALF.y - 0.1)  # luokan seinien sisäpinnat
 const CLS_DESKS := [-2.4, -0.8, 0.8, 2.4]
 const CLS_FREE := 2  # vapaa kone (x 0,8)
+const CLS_EINO := 1  # pelaajan viereinen kone: Eino, oppilaat[0]
 const ATK_AMBIENT := ["Hiiri matolle, ei ilmaan.", "Kaksi kertaa, nopeasti.", "Tallentakaa usein. Sähköt voi mennä.",
 	"Kahvitauko kahdeltatoista.", "Ei se kone hajoa, vaikka painaa väärää nappia."]
 
@@ -75,6 +78,7 @@ var _bubbles := {}
 var _chat_t := 8.0
 var raija: Node3D  # ATK-kouluttaja
 var oppilaat: Array = []
+var koneet: Array = []  # luokan mikrot pöytien järjestyksessä (mikro386.gd kone)
 var _course := -1  # -1 ei asetettu, 0 tyhjä luokka, 1 kurssi käynnissä
 var _cls: Node3D
 var _ikkunat: Array = []
@@ -213,6 +217,8 @@ func set_course(on: bool) -> void:
 	if _course == int(on):
 		return
 	_course = int(on)
+	for i in koneet.size():
+		Mikro.virta(koneet[i], on and i != CLS_FREE)
 	for o: Node3D in oppilaat:
 		o.visible = on
 		for c in o.find_children("*", "CollisionObject3D", true, false):
@@ -223,10 +229,13 @@ func set_course(on: bool) -> void:
 
 ## Paikka seinällä kyltille: levyn takapinta seinää vasten. mitta = levyn mittakaava (sign_plate: 1 px = 5 mm).
 func _kyltti(p: Node3D, teksti: String, pos: Vector3, etu: Vector3, bg: Color, fg: Color, h := 0.2, koko := 30, mitta := 1.0, reuna := Color.WHITE) -> Node3D:
-	var k := B.sign_plate(p, teksti, bg, fg, h, koko, reuna)
-	k.scale = Vector3.ONE * mitta
+	# Vaalea pohja on pahvi- tai paperilappu, värillinen maalattu opaste.
+	var lappu := bg.get_luminance() > 0.6 and koko < 30
+	var k := B.sign_plate(p, teksti, bg, fg, h, koko, reuna, "virallinen",
+		{"laji": Kyltit.PAPERI if lappu else Kyltit.PELTI, "ruuvit": 0.0, "kuluma": 0.2})
+	Kyltit.skaalaa(k, mitta)
 	k.rotation.y = atan2(etu.x, etu.z)
-	k.position = pos + etu * 0.017 * mitta
+	k.position = pos + etu * Kyltit.seinasta(k)
 	return k
 
 
@@ -247,11 +256,11 @@ func _build_room() -> void:
 		_ikkunat.append(S.aseta(self, S.ikkuna(1.9, 0.9, 2, 1, RED, {"lauta": false}), Vector3(x, 2.55, -SISA.y)))
 	for x: float in [-5.4, 2.4]:
 		S.aseta(self, K.patteri(1.5), Vector3(x, 0, -SISA.y))
-	# Neulahuovan saumat ja sisääntulon klinkkerialue messinkilistoineen.
+	# Neulahuovan saumat ja sisääntulon klinkkerialue messinkilistoineen. Laatan pinta jää kuramaton (12 mm) alle.
 	var e := S.Era.new()
 	for ix in 9:
 		e.laatikko(Vector3(0.012, 0.004, SISA.y * 2.0), Vector3(-8.0 + ix * 2.0, 0.001, 0), FLOOR.darkened(0.22))
-	S.pinta(self, Vector3(4.3, 0.012, 2.5), Vector3(-SISA.x + 2.15, 0.006, SISA.y - 1.25), K.lattia(4, Color(0.47, 0.27, 0.2), Color(0.42, 0.24, 0.18), 0.22))
+	S.pinta(self, Vector3(4.3, 0.006, 2.5), Vector3(-SISA.x + 2.15, 0.003, SISA.y - 1.25), K.lattia(4, Color(0.47, 0.27, 0.2), Color(0.42, 0.24, 0.18), 0.22))
 	e.laatikko(Vector3(4.32, 0.016, 0.03), Vector3(-SISA.x + 2.16, 0.008, SISA.y - 2.5), Color(0.72, 0.6, 0.34))
 	e.laatikko(Vector3(0.03, 0.016, 2.5), Vector3(-SISA.x + 4.31, 0.008, SISA.y - 1.25), Color(0.72, 0.6, 0.34))
 	e.valmis(self, "Saumat")
@@ -903,12 +912,12 @@ func _build_local_shelf() -> void:
 	for s: float in [-1.0, 1.0]:  # kultakehys kannessa
 		B.mesh(_book, B.boxm(Vector3(0.178, 0.0018, 0.0008)), Vector3(0.004, 0.1375 + s * 0.122, 0.0284), kulta)
 		B.mesh(_book, B.boxm(Vector3(0.0018, 0.244, 0.0008)), Vector3(0.004 + s * 0.088, 0.1375, 0.0284), kulta)
-	var t := B.sign_plate(_book, "PIKKUKAUPUNGIN\nUNELMIA", green, kulta, 0.05, 13, kulta)
+	var t := B.sign_plate(_book, "PIKKUKAUPUNGIN\nUNELMIA", green, kulta, 0.05, 13, kulta, "antiikva", {"ruuvit": 0.0, "kuluma": 0.15})
 	t.position = Vector3(0.004, 0.19, 0.029)
-	t.scale = Vector3.ONE * 0.2  # sign_plate: 1 px = 5 mm, kansi on vain 20 cm leveä
-	var vol := B.sign_plate(_book, "KAJAANIN HISTORIA 4", green, kulta, 0.025, 8, green)
+	Kyltit.skaalaa(t, 0.2)  # sign_plate: 1 px = 5 mm, kansi on vain 20 cm leveä
+	var vol := B.sign_plate(_book, "KAJAANIN HISTORIA 4", green, kulta, 0.025, 8, green, "antiikva", {"ruuvit": 0.0, "kuluma": 0.15})
 	vol.position = Vector3(0.004, 0.07, 0.029)
-	vol.scale = Vector3.ONE * 0.16
+	Kyltit.skaalaa(vol, 0.16)
 	var tel := K.lasi(Color(0.85, 0.92, 0.95), 0.4)  # pleksiteline
 	S.laatikko(self, Vector3(0.22, 0.004, 0.13), BOOK_POS + Vector3(0, 0.002, 0.0), tel)
 	S.laatikko(self, Vector3(0.22, 0.03, 0.004), BOOK_POS + Vector3(0, 0.017, 0.055), tel)
@@ -1029,6 +1038,7 @@ func _build_reading() -> void:
 			e.b.add(B.cyl(0.05, 0.05, 0.001, 18), pohja * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(-0.02 + (s % 3) * 0.02, -0.03, 0.004)), c.darkened(0.25))
 			e.b.add(B.boxm(Vector3(0.12, 0.008, 0.001)), pohja * Transform3D(Basis.IDENTITY, Vector3(-0.01, -0.12, 0.003)), Color(0.96, 0.95, 0.92))
 			var l := S.teksti(n, q[0], Vector3.ZERO, 4, Color(0.1, 0.1, 0.1) if c.get_luminance() > 0.5 else Color.WHITE)
+			S.sovita(l, 0.175)  # kannen leveys
 			l.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0.006, 0.105, 0.0065))
 	S.este(n, Vector3(1.6, 1.6, 0.35), Vector3(0, 0.8, 0.175))
 	S.aseta(self, n, Vector3(-7.4, 0, -SISA.y))
@@ -1118,13 +1128,14 @@ func _build_kurssilaiset() -> void:
 		{"shirt": Color(0.2, 0.35, 0.6), "pants": Color(0.15, 0.15, 0.18), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
 			"shoe": "lenkkari", "hair": "Hair_SimpleParted", "hair_color": Color(0.3, 0.22, 0.12), "height": 1.82},
 	]
-	var seats := [0, 1, 3]
+	var seats := [CLS_EINO, 0, 3]  # Eino istuu pelaajan vieressä
 	for k in 3:
 		var o := Looks.make(_cls, looks[k])
 		o.play("Sitting_Idle", 0.0)
 		o.anim.advance(k * 0.7)
 		Pose.seat(o, Vector3(0, 0, -1), Vector3(CLS_DESKS[seats[k]], 0.49, 0.95))
 		Pose.feet_to_floor(o, 0.0, Vector3(0, 0, -1))
+		o.set_meta("nimi", "Eino" if oppilaat.is_empty() else "Kurssilainen")
 		oppilaat.append(o)
 
 
@@ -1168,7 +1179,7 @@ func _build_classroom() -> void:
 		_poyta(_cls, Vector2(1.3, 0.75), 0.75, Vector3(x, 0, 0.2), ETEEN, false)
 		S.puu(_cls, Vector3(1.16, 0.36, 0.016), Vector3(x, 0.5, -0.13), BIRCH)
 		S.este(_cls, Vector3(1.3, 0.72, 0.35), Vector3(x, 0.36, 0.0))
-		_pc(Vector3(x, 0.75, 0.05), i, e)
+		_kone(Vector3(x, 0.75, 0.05), i)
 		_toimistotuoli(_cls, Vector3(x, 0, 0.95), Vector3(0, 0, -1), Color(0.22, 0.29, 0.5))
 	e.laatikko(Vector3(6.2, 0.05, 0.05), Vector3(0, 0.3, -0.17), Color(0.75, 0.74, 0.7))  # johtokouru pöytien takana
 	e.valmis(_cls, "Pöytien tavarat")
@@ -1280,71 +1291,18 @@ func _nappaimistotaulu(p: Vector3) -> void:
 	S.aseta(_cls, n, p, VAS)
 
 
-## Mikrotietokone pöydällä: keskusyksikkö levykeasemineen vaakana, kuvaputkinäyttö päällä (ikkunat ruudulla), näppäimistö,
-## hiiri johtoineen ja matto. Pikkuosat erään e.
-func _pc(p: Vector3, i: int, e: S.Era) -> void:
-	var beige := Color(0.85, 0.82, 0.73)
-	var b := K.emali(beige)
-	S.laatikko(_cls, Vector3(0.44, 0.13, 0.4), p + Vector3(0, 0.068, -0.05), b)
-	e.laatikko(Vector3(0.42, 0.003, 0.002), p + Vector3(0, 0.04, 0.151), beige.darkened(0.35))
-	for y: float in [0.068, 0.098]:  # levykeasemat
-		e.laatikko(Vector3(0.15, 0.024, 0.002), p + Vector3(0.11, y, 0.151), beige.darkened(0.1))
-		e.laatikko(Vector3(0.1, 0.004, 0.002), p + Vector3(0.11, y + 0.003, 0.1525), Color(0.1, 0.1, 0.1))
-		e.laatikko(Vector3(0.012, 0.006, 0.006), p + Vector3(0.165, y - 0.005, 0.153), beige.darkened(0.25))
-	for k in 9:
-		e.laatikko(Vector3(0.003, 0.05, 0.002), p + Vector3(-0.19 + k * 0.012, 0.085, 0.151), beige.darkened(0.45))
-	e.laatikko(Vector3(0.03, 0.016, 0.006), p + Vector3(-0.045, 0.1, 0.152), Color(0.75, 0.3, 0.2))
-	e.laatikko(Vector3(0.008, 0.008, 0.003), p + Vector3(-0.045, 0.07, 0.152), Color(0.25, 0.95, 0.3))
-	S.osa(_cls, B.cyl(0.09, 0.11, 0.025, 20), p + Vector3(0, 0.145, -0.07), b)
-	S.laatikko(_cls, Vector3(0.37, 0.32, 0.1), p + Vector3(0, 0.32, 0.03), b)
-	S.laatikko(_cls, Vector3(0.33, 0.28, 0.16), p + Vector3(0, 0.32, -0.09), b)
-	S.laatikko(_cls, Vector3(0.24, 0.2, 0.12), p + Vector3(0, 0.32, -0.21), b)
-	S.laatikko(_cls, Vector3(0.31, 0.245, 0.003), p + Vector3(0, 0.33, 0.081), B.mat(Color(0.1, 0.1, 0.1)))
-	S.laatikko(_cls, Vector3(0.285, 0.22, 0.004), p + Vector3(0, 0.33, 0.082), K.hehku(Color(0.0, 0.36, 0.38), 0.55))
-	for k in 6:
-		e.laatikko(Vector3(0.2, 0.003, 0.002), p + Vector3(0, 0.485, -0.03 - k * 0.012), beige.darkened(0.4))
-	e.laatikko(Vector3(0.016, 0.01, 0.004), p + Vector3(0.15, 0.185, 0.081), beige.darkened(0.3))
-	# Ruudulla ikkuna, otsikkopalkki, teksti ja kuvakkeet
-	var r := S.Era.new()
-	var ik := p + Vector3(-0.03, 0.345, 0.0848)
-	r.laatikko(Vector3(0.18, 0.13, 0.0005), ik, Color(0.8, 0.8, 0.8))
-	r.laatikko(Vector3(0.174, 0.014, 0.0005), ik + Vector3(0, 0.055, 0.0006), Color(0.05, 0.05, 0.5))
-	r.laatikko(Vector3(0.166, 0.095, 0.0005), ik + Vector3(0, -0.012, 0.0006), Color(0.97, 0.97, 0.97))
+## Mikro pöydällä (mikro386.gd) ja kurssimoniste. Naapurien ruuduilla on valmis kuva (tools/atk_taide.gd), vapaan koneen ruutu on pimeä,
+## kunnes peli (atk_game.gd) käynnistää sen.
+func _kone(p: Vector3, i: int) -> void:
+	var kuva: Texture2D = null
 	if i != CLS_FREE:
-		for k in 6:
-			r.laatikko(Vector3(0.05 + ((k * 5 + i * 3) % 7) * 0.014, 0.004, 0.0005), ik + Vector3(-0.078 + (0.05 + ((k * 5 + i * 3) % 7) * 0.014) / 2.0, 0.024 - k * 0.013, 0.0011), Color(0.15, 0.15, 0.2))
-	for k in 4:
-		r.laatikko(Vector3(0.018, 0.018, 0.0005), p + Vector3(0.115, 0.415 - k * 0.045, 0.0848), [Color(0.95, 0.85, 0.35), Color(0.85, 0.85, 0.88), Color(0.85, 0.35, 0.3), Color(0.35, 0.75, 0.4)][k])
-	r.laatikko(Vector3(0.285, 0.013, 0.0005), p + Vector3(0, 0.227, 0.0848), Color(0.78, 0.78, 0.78))
-	r.valmis(_cls, "Ruutu", _ruutumat())
-	# Näppäimistö ja kierrejohto
-	e.laatikko(Vector3(0.45, 0.02, 0.17), p + Vector3(0, 0.016, 0.3), beige, Vector3(4, 0, 0))
-	for rivi in 5:
-		for k in 15:
-			e.laatikko(Vector3(0.0215, 0.008, 0.0215), p + Vector3(-0.187 + k * 0.0267, 0.029 - (rivi - 2) * 0.0019, 0.3 + (rivi - 2) * 0.027), Color(0.94, 0.93, 0.87) if k > 0 and k < 13 else Color(0.66, 0.64, 0.58), Vector3(4, 0, 0))
-	K.putkiketju(_cls, [p + Vector3(-0.1, 0.02, 0.22), p + Vector3(-0.13, 0.01, 0.18), p + Vector3(-0.23, 0.008, 0.1), p + Vector3(-0.25, 0.008, -0.15)], 0.004, b, 6)
-	# Hiiri ja matto
-	e.laatikko(Vector3(0.2, 0.005, 0.18), p + Vector3(0.38, 0.0025, 0.3), [Color(0.15, 0.2, 0.42), Color(0.5, 0.14, 0.14), Color(0.15, 0.2, 0.42), Color(0.14, 0.34, 0.26)][i])
-	var hiiri := S.osa(_cls, B.sphere(0.035, 14), p + Vector3(0.38, 0.016, 0.3), b)
-	hiiri.scale = Vector3(0.88, 0.55, 1.45)
-	e.laatikko(Vector3(0.0015, 0.004, 0.035), p + Vector3(0.38, 0.0325, 0.275), beige.darkened(0.5))
-	K.putkiketju(_cls, [p + Vector3(0.38, 0.016, 0.252), p + Vector3(0.36, 0.01, 0.18), p + Vector3(0.27, 0.007, 0.1), p + Vector3(0.25, 0.007, -0.12)], 0.0028, b, 6)
-	# Johdot kouruun, moniste ja levyke
-	K.putkiketju(_cls, [p + Vector3(0.05, 0.05, -0.26), p + Vector3(0.05, 0.02, -0.29), p + Vector3(0.06, -0.2, -0.255), p + Vector3(0.06, -0.42, -0.24)], 0.005, B.mat(Color(0.12, 0.12, 0.12)), 6)
-	e.laatikko(Vector3(0.21, 0.002, 0.29), p + Vector3(-0.42, 0.002, 0.2), Color(0.96, 0.96, 0.93), Vector3(0, 7 - i * 5, 0))
-	for k in 8:
-		e.laatikko(Vector3(0.12 + (k * 3 % 4) * 0.012, 0.001, 0.005), p + Vector3(-0.42, 0.0035, 0.12 + k * 0.022), Color(0.5, 0.5, 0.52), Vector3(0, 7 - i * 5, 0))
-	e.laatikko(Vector3(0.09, 0.003, 0.094), p + Vector3(-0.41, 0.0055, 0.4 - 0.02 * i), Color(0.14, 0.14, 0.16), Vector3(0, 20 - i * 14, 0))
-	e.laatikko(Vector3(0.065, 0.001, 0.045), p + Vector3(-0.41, 0.0075, 0.4 - 0.02 * i), Color(0.94, 0.93, 0.88), Vector3(0, 20 - i * 14, 0))
-
-
-static var _ruutu_mat: StandardMaterial3D
-
-## Kuvaruudun sisältö: verteksivärit ilman valaistusta.
-static func _ruutumat() -> StandardMaterial3D:
-	if _ruutu_mat == null:
-		_ruutu_mat = StandardMaterial3D.new()
-		_ruutu_mat.vertex_color_use_as_albedo = true
-		_ruutu_mat.vertex_color_is_srgb = true
-		_ruutu_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	return _ruutu_mat
+		kuva = load("res://assets/atk/ruutu_%s.png" % ["kirje", "eino", "", "pasianssi"][i])
+	var o := Mikro.kone(_cls, p, kuva, [Color(0.15, 0.2, 0.42), Color(0.5, 0.14, 0.14), Color(0.15, 0.2, 0.42), Color(0.14, 0.34, 0.26)][i], i == CLS_FREE)
+	koneet.append(o)
+	Mikro.virta(o, false)
+	var e := S.Era.new()
+	var k := Vector3(0.535, 0.0, 0.2)
+	e.laatikko(Vector3(0.21, 0.002, 0.29), p + k + Vector3(0, 0.0015, 0), Color(0.96, 0.96, 0.93), Vector3(0, 2 - i * 1.5, 0))
+	for r in 8:
+		e.laatikko(Vector3(0.12 + (r * 3 % 4) * 0.012, 0.001, 0.005), p + k + Vector3(0, 0.0025, -0.08 + r * 0.022), Color(0.5, 0.5, 0.52), Vector3(0, 2 - i * 1.5, 0))
+	e.valmis(_cls, "Moniste")

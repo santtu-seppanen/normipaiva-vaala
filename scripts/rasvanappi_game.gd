@@ -1310,7 +1310,7 @@ func _draw_top() -> void:
 			_draw_lineup_tags()
 		else:
 			_hand_draw(_top, pc + Vector2(-70, 210) * k, 0.55 * k, -0.25, Color(0.92, 0.72, 0.6), minf(1.0, _t * 0.8))
-		var oil := "%s suihkauttaa kermavaahtoa sormeesi: aloitat napin." % _host() if _kerma() else "Portsari voitelee sormesi: aloitat napin."
+		var oil := "%s suihkauttaa kermavaahtoa sormeesi: aloitat napin." % _host() if _kerma() else "%s voitelee sormesi: aloitat napin." % _host()
 		_top.draw_string_outline(ThemeDB.fallback_font, Vector2(s.x * 0.74, s.y * 0.93), oil,
 			HORIZONTAL_ALIGNMENT_CENTER, s.x * 0.25, int(16 * k), 5, Color.BLACK)
 		_top.draw_string(ThemeDB.fallback_font, Vector2(s.x * 0.74, s.y * 0.93), oil,

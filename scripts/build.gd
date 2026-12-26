@@ -304,6 +304,33 @@ static func box_shape(size: Vector3, pos := Vector3.ZERO) -> CollisionShape3D:
 	return cs
 
 
+## Katos, lippa tai räystäs, josta mennään alta läpi: ei törmäyspintaa, mutta seurantakamera ei nouse sen päälle
+## (cam_ctl.gd paikka, V-741). Alue omalla kerroksellaan: maan haku ja hahmot eivät näe sitä. Kierto radiaaneina.
+const KAMERAKATTO := 1 << 24
+
+static func kamerakatto(parent: Node, koko: Vector3, paikka: Vector3, kierto := Vector3.ZERO) -> Area3D:
+	var a := Area3D.new()
+	a.name = "Kamerakatto"
+	a.collision_layer = KAMERAKATTO
+	a.collision_mask = 0
+	a.monitoring = false
+	a.input_ray_pickable = false
+	a.position = paikka
+	a.rotation = kierto
+	a.add_child(box_shape(koko))
+	parent.add_child(a, true)
+	return a
+
+
+## Sama valmiin kattoverkon koosta ja asennosta (katos, markiisi, harjakatto).
+static func kamerakatto_verkosta(mi: MeshInstance3D) -> Area3D:
+	var ab := mi.mesh.get_aabb()
+	var sk := mi.transform.basis.get_scale()
+	var a := kamerakatto(mi.get_parent(), (ab.size * sk).max(Vector3.ONE * 0.05), mi.transform * ab.get_center())
+	a.basis = mi.transform.basis.orthonormalized()
+	return a
+
+
 static func capsule_shape(radius: float, height: float) -> CollisionShape3D:
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -473,39 +500,14 @@ static func parked_car(parent: Node3D, pos: Vector3, rot_y: float, color: Color,
 	car(body, color, malli)
 
 
-## Kyltin levy: pohjaväri, reunus ja teksti molemmin puolin. Paikallinen X = levyn leveys, levy katsoo ±Z.
+## Kyltin levy: maalattu pelti, reunaviiva, ruuvit ja teksti molemmin puolin (kyltit.gd, docs/kyltit.md). Paikallinen X = levyn leveys,
+## levy katsoo ±Z. height = rivin korkeus, font = fonttikoko (1 px = 5 mm), typeface = kyltit.gd:n fontti tai vanha järjestelmäfontin nimi,
+## opts = muut valinnat (kyltit.gd levy: laji, kuluma, otsikko ...).
 static func sign_plate(parent: Node3D, text: String, bg: Color, fg: Color, height := 0.3, font := 44,
-		border := Color.WHITE, typeface := "") -> Node3D:
-	var plate := Node3D.new()
-	parent.add_child(plate)
-	var lines := text.split("\n")
-	var sf: Font = ThemeDB.fallback_font
-	if typeface != "":
-		sf = sys_font(PackedStringArray([typeface, "Helvetica", "Arial", "Liberation Sans"]), 500)
-	# Leveys fontin todellisesta tekstileveydestä (Label3D: 1 px = 0.005 m) + reunavarat.
-	var text_w := 0.0
-	for l in lines:
-		text_w = maxf(text_w, sf.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, font).x * 0.005)
-	var w := text_w + 0.22
-	var h := maxf(height * lines.size(), sf.get_height(font) * 0.005 * lines.size() + 0.08)
-	mesh(plate, boxm(Vector3(w + 0.06, h + 0.06, 0.02)), Vector3.ZERO, border)
-	mesh(plate, boxm(Vector3(w, h, 0.03)), Vector3.ZERO, bg)
-	for side in [0.0, PI]:
-		var l := Label3D.new()
-		l.text = text
-		l.font_size = font
-		l.pixel_size = 0.005
-		l.modulate = fg
-		l.outline_size = 0
-		l.double_sided = false
-		l.rotation.y = side
-		l.position = Vector3(0, 0, 0.02 if side == 0.0 else -0.02)
-		if typeface != "":
-			l.font = sf
-		plate.add_child(l)
-	plate.set_meta("width", w + 0.06)
-	plate.set_meta("height", h + 0.06)
-	return plate
+		border := Color.WHITE, typeface := "", opts := {}) -> Node3D:
+	var o := {"rivi": height, "font": font, "reuna": border, "fontti": typeface}
+	o.merge(opts, true)
+	return load("res://scripts/kyltit.gd").levy(parent, text, bg, fg, o)
 
 
 ## Kadunnimikilpi suomalaiseen tapaan: valkoinen alumiinilevy, musta Helvetica-teksti, kiinnitetty
@@ -550,24 +552,9 @@ static func trail_sign(parent: Node3D, pos: Vector3, text: String, yaw: float) -
 	arm.position.y = 1.55
 	arm.rotation.y = yaw
 	post.add_child(arm)
-	var tf := sys_font(PackedStringArray(["Helvetica Neue", "Helvetica", "Arial"]), 600)
-	var w := tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x * 0.005 + 0.5
-	mesh(arm, boxm(Vector3(w, 0.26, 0.04)), Vector3(w / 2.0 + 0.06, 0, 0), brown)
-	var tip := PrismMesh.new()
-	tip.size = Vector3(0.26, 0.2, 0.04)
-	mesh(arm, tip, Vector3(w + 0.16, 0, 0), brown, Vector3(0, 0, -90))
-	for z in [0.022, -0.022]:
-		var l := Label3D.new()
-		l.text = text
-		l.font_size = 36
-		l.pixel_size = 0.005
-		l.modulate = cream
-		l.outline_size = 0
-		l.double_sided = false
-		l.rotation.y = 0.0 if z > 0.0 else PI
-		l.position = Vector3(w / 2.0 + 0.16, 0, z)
-		l.font = tf
-		arm.add_child(l)
+	var lauta: Node3D = load("res://scripts/kyltit.gd").viitta(arm, text, brown, cream, 0.26)
+	lauta.position.x = 0.04
+	for z: float in [0.02, -0.02]:
 		laavu_icon(arm, Vector3(0.2, 0, z * 1.1), 0.19, cream)
 	return post
 
@@ -701,6 +688,7 @@ static func merge_static(root: Node3D, cell: float) -> Array:
 		out.material_override = vcol_srgb_mat()
 		out.cast_shadow = key.z
 		out.set_meta("draped", true)
+		out.set_meta("yhdistetty", true)  # huonekaluja ja seiniä, ei maaston laatta: läpimenotarkistus lukee tämän (asento.gd)
 		root.add_child(out)
 	for mi in merged:
 		mi.queue_free()

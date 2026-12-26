@@ -103,7 +103,8 @@ static func sign(ci: CanvasItem, r: Rect2, text: String, bg: Color, fg: Color, s
 static func bubble(ci: CanvasItem, r: Rect2, tail: Vector2, text: String, size := 22) -> void:
 	var base := Vector2(clampf(tail.x, r.position.x + 20, r.end.x - 20), r.end.y if tail.y > r.end.y else r.position.y)
 	var u := Vector2(1, 0)  # nuolen tyven suunta
-	if tail.y >= r.position.y and tail.y <= r.end.y and (tail.x < r.position.x or tail.x > r.end.x):  # puhuja kuplan sivulla
+	var ulos := (tail - tail.clamp(r.position, r.end)).abs()
+	if ulos.x > 0.0 and ulos.y < ulos.x * 0.4:  # puhuja kuplan sivulla (nurkan yli viistoon nokka litistyisi viivaksi)
 		base = Vector2(r.position.x if tail.x < r.position.x else r.end.x, clampf(tail.y, r.position.y + 20, maxf(r.position.y + 20, r.end.y - 20)))
 		u = Vector2(0, 1)
 	ci.draw_colored_polygon(PackedVector2Array([base - u * 12, base + u * 12, tail]), Color.WHITE)

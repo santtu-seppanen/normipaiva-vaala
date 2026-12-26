@@ -285,38 +285,6 @@ func _aja() -> void:
 
 # --- Osa 2: hommapäivät ----------------------------------------------------------------------------------------------
 
-func _hiiri(pos: Vector2, mask := 0) -> void:
-	var ev := InputEventMouseMotion.new()
-	ev.position = pos
-	ev.global_position = pos
-	ev.button_mask = mask
-	Input.parse_input_event(ev)
-	await process_frame
-
-
-func _nappain(pos: Vector2, pressed: bool, button := MOUSE_BUTTON_LEFT) -> void:
-	var ev := InputEventMouseButton.new()
-	ev.position = pos
-	ev.global_position = pos
-	ev.button_index = button
-	ev.pressed = pressed
-	Input.parse_input_event(ev)
-	await process_frame
-
-
-func _klikkaa(pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
-	await _hiiri(pos)
-	await _nappain(pos, true, button)
-	await _nappain(pos, false, button)
-
-
-func _korjauspeli() -> Node:
-	for c in main.get_children():
-		if c.get_script() != null and c.get_script().resource_path.ends_with("saunakorjaus_game.gd"):
-			return c
-	return null
-
-
 ## Lauteiden lankut: 3D-peli saunan sisällä (lauteet_game.gd, mökin lapsi) pelin omilla toiminnoilla loppuun ja F.
 func _lauteet() -> void:
 	var g: Node3D = null
@@ -345,21 +313,66 @@ func _lauteet() -> void:
 			await _s(1.0)
 
 
-## Savusaunan korjaus pelaten (sama tapa kuin main.gd saunakorjaus_pelaa): paikalle, E ja minipeli hiirellä.
+## Kiuaskivien keruu (kivet_game.gd), vaihto (kiuas_game.gd), seinän tervaus (terva_game.gd), räppänä (rappana_game.gd) tai ovi
+## (ovi_game.gd): 3D-peli mökin lapsena, pelin omilla toiminnoilla loppuun.
+func _kivipeli(step: String) -> void:
+	var g: Node3D = null
+	for c in main.mokki.get_children():
+		if c.get_script() != null and c.get_script().resource_path.ends_with("/%s_game.gd" % ("rappana" if step == "luukku" else step)):
+			g = c
+	if g == null:
+		print("TESTI VIKA korjaus %s: peli ei auennut (vihje '%s')" % [step, main._hint.text])
+		await _kuva("korjaus_%s_ei" % step)
+		return
+	await _s(0.5)
+	await _kuva("korjaus_%s" % step)
+	var valmis := false
+	if step == "kivet":
+		valmis = await load("res://tools/testit/kivet_auto.gd").pelaa(g) >= 0
+	elif step == "luukku":
+		valmis = await load("res://tools/testit/ovi_auto.gd").rappana(g)
+	elif step == "ovi":
+		valmis = await load("res://tools/testit/ovi_auto.gd").ovi(g)
+	else:
+		valmis = await load("res://tools/testit/%s_auto.gd" % step).pelaa(g)
+	if not valmis:
+		print("TESTI VIKA korjaus %s: peli ei valmistunut" % step)
+	if is_instance_valid(g):
+		await _kuva("korjaus_%s_lopussa" % step)
+	for i in 600:  # peli sulkeutuu itse, kun työ on valmis
+		if not is_instance_valid(g) or g._done:
+			break
+		await process_frame
+	if is_instance_valid(g) and not g._done:
+		print("TESTI VIKA korjaus %s: peli jäi auki" % step)
+		g._quit()
+	await _s(1.0)
+	print("LP korjaus %s: kädessä '%s', kiuas %s" % [step, main._carry, main.mokki.kiuas])
+
+
+## Savusaunan korjaus pelaten (sama tapa kuin main.gd saunakorjaus_pelaa): paikalle, E ja 3D-peli loppuun.
 func _saunakorjaus() -> void:
 	var paikat := {"kivet": Mokki.KIVI_LOCAL, "kiuas": Mokki.KORJAUS_IN_LOCAL, "lauteet": Mokki.KORJAUS_IN_LOCAL,
-		"terva": Mokki.KORJAUS_TERVA_LOCAL, "luukku": Mokki.KORJAUS_OVI_LOCAL}
-	for step in ["kivet", "kiuas", "lauteet", "terva", "luukku"]:
+		"terva": Mokki.KORJAUS_TERVA_LOCAL, "luukku": Mokki.KORJAUS_RAPPANA_LOCAL, "ovi": Mokki.KORJAUS_OVI_LOCAL}
+	for step in ["kivet", "kiuas", "lauteet", "terva", "luukku", "ovi"]:
 		# Edistys säilyy yön yli (V-325): tehty vaihe ohitetaan seuraavana päivänä.
 		var tehty: Dictionary = main.hommat.progress.get("korjaus", {})
 		if (step == "kivet" and (main.hommat.progress.get("kivet", false) or tehty.has("kiuas"))) or tehty.has(step):
 			print("LP korjaus %s: tehty jo aiemmin" % step)
 			continue
-		if step == "luukku" and main.hommat.avoin("ampiaiset", main.day):
-			# Pesä on savuluukun päällä (listalla tai lisähommana, vapaat pihahommat): pelaaja hävittää sen ensin, kuten
+		if step == "ovi" and main.hommat.avoin("ampiaiset", main.day):
+			# Pesä on korjattavan oven vieressä (listalla tai lisähommana, vapaat pihahommat): pelaaja hävittää sen ensin, kuten
 			# vihje "Hävitä ampiaispesä ensin" neuvoo.
-			print("LP korjaus luukku: ampiaispesä ensin")
+			print("LP korjaus ovi: ampiaispesä ensin")
 			await _homma_avaa("ampiaiset")
+		if step == "kiuas" and main._carry != "kivet" and main.mokki.kiuas.size() != 6:
+			# Kivisanko jäi rantaan (yön yli tai kädet tyhjenivät välillä): pelaaja hakee sen ensin, kuten vihje neuvoo.
+			await _mene(Mokki.KIVI_LOCAL)
+			await _s(0.5)
+			print("LP korjaus kiuas: sanko rannasta, vihje '%s'" % main._hint.text)
+			await _paina("interact")
+			await _f(5)
+			print("LP korjaus kiuas: kädessä '%s'" % main._carry)
 		await _mene(paikat[step])
 		await _s(0.5)
 		print("LP korjaus %s: vihje '%s'" % [step, main._hint.text])
@@ -368,76 +381,7 @@ func _saunakorjaus() -> void:
 		if step == "lauteet":
 			await _lauteet()
 			continue
-		var g: Node = _korjauspeli()
-		if g == null:
-			print("TESTI VIKA korjaus %s: peli ei auennut (vihje '%s')" % [step, main._hint.text])
-			await _kuva("korjaus_%s_ei" % step)
-			continue
-		await _s(0.5)
-		await _kuva("korjaus_%s" % step)
-		match step:
-			"kivet":
-				for st in g._stones.duplicate():
-					if st.good and is_instance_valid(g) and not g._done:
-						await _klikkaa(st.p)
-			"kiuas":
-				for sl in g._slots:
-					await _klikkaa((sl.rect as Rect2).get_center())
-					await _klikkaa((sl.rect as Rect2).get_center())
-				await _klikkaa(g._bag_rect(g._bag.find("pieni")).get_center())
-				for sl in g._slots:
-					if not is_instance_valid(g) or g._done:
-						break
-					var want := "iso" if sl.row == 0 else "pieni"
-					if g._held != want:
-						await _klikkaa(g._bag_rect(g._bag.find(want)).get_center())
-					await _klikkaa((sl.rect as Rect2).get_center())
-			"terva":
-				var w: Rect2 = g._wall()
-				var lh: float = w.size.y / g.TH
-				for row in g.TH * 2:  # toinen kierros paikkaa ohueksi jääneet kohdat (peitto 92 %)
-					if not is_instance_valid(g) or g._done:
-						break
-					var y: float = w.position.y + (row % g.TH + 0.5) * lh
-					var x: float = w.position.x + 2.0
-					await _nappain(Vector2(x, y), true)
-					while x < w.end.x - 2.0 and is_instance_valid(g) and not g._done:
-						await _hiiri(Vector2(x, y), MOUSE_BUTTON_MASK_LEFT)
-						x += 5.0  # ~300 px/s
-					await _nappain(Vector2(x, y), false)
-					await _f(2)
-					if is_instance_valid(g):
-						for dr in g._drips.duplicate():
-							await _klikkaa(dr.p + Vector2(0, 6), MOUSE_BUTTON_RIGHT)
-				if is_instance_valid(g):
-					for dr in g._drips.duplicate():
-						await _klikkaa(dr.p + Vector2(0, 6), MOUSE_BUTTON_RIGHT)
-			"luukku":
-				for i in 16:
-					await _paina("left" if i % 2 == 0 else "right")
-				Input.action_press("forward")
-				for i in 300:
-					await process_frame
-					if g._lift > 0.68:
-						break
-				await _paina("interact")
-				Input.action_release("forward")
-				await _f(3)
-				var c: Vector2 = g._area.position + Vector2(g._area.size.x / 2.0, 260)
-				var a := -PI / 2.0
-				for i in 400:
-					if not is_instance_valid(g) or g._done:
-						break
-					a += 0.25
-					await _hiiri(c + Vector2(cos(a), sin(a)) * 90.0)
-		if is_instance_valid(g):
-			await _kuva("korjaus_%s_lopussa" % step)
-		await _s(1.5)
-		var auki: Node = _korjauspeli()
-		if is_instance_valid(auki):
-			print("TESTI VIKA korjaus %s: peli jäi auki" % step)
-			auki._finish(false)  # peli sulkeutuu vain F:llä tai Esc-näppäimellä (is_key_pressed), ei ui_cancel-toiminnolla
-			await _s(1.0)
+		await _kivipeli(step)
 	print("LP korjaus: tehty %s, sauna korjattu %s" % ["saunakorjaus" in main.hommat.done, main.mokki.sauna_fixed])
 
 

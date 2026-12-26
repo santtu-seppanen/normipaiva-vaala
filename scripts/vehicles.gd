@@ -5,10 +5,12 @@ extends RefCounted
 
 const Lukko := preload("res://scripts/lukko.gd")
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Verkot := preload("res://scripts/verkot.gd")
 const Muoto := preload("res://scripts/auto_muoto.gd")  # korin kaarevuus
 const Lasit := preload("res://scripts/auto_lasit.gd")  # tuuli- ja takalasi, katto ja kulmavalot
 const Osat := preload("res://scripts/auto_osat.gd")  # umpiovalot, valolasit, ikkunalasi, pyörät ja pyöränaukot
+const Moottori := preload("res://scripts/horizon_moottori.gd")  # romun Horizonin moottoritila
 
 ## Poliisi-Saabin (saab(police = true)) vilkkupalkin kupujen keskipisteet ja koko: vilkkuvat valot (police_lights) peittävät
 ## kuvut juuri ja juuri.
@@ -218,12 +220,13 @@ static func _plate(parent: Node3D, pos: Vector3, back: bool, text: String) -> vo
 	part(p, B.boxm(Vector3(0.397, 0.118, 0.015)), Vector3.ZERO, _mat("plate", Color(0.93, 0.93, 0.9), 0.0, 0.35))
 	var l := Label3D.new()
 	l.text = text
+	l.font = Kyltit.fontti("kapea")
 	l.font_size = 22
 	l.pixel_size = 0.004
 	l.modulate = Color.BLACK
 	l.outline_size = 0
 	l.double_sided = false
-	l.position = Vector3(0, 0, 0.01)
+	l.position = Vector3(0, 0, 0.0075 + Kyltit.RAKO)  # 2,5 mm:n raolla kirjaimia katosi Vaalassa ja Kajaanissa
 	p.add_child(l)
 
 
@@ -664,7 +667,7 @@ static func pony(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	hd.outline_size = 0
 	hd.modulate = Color(0.92, 0.92, 0.9)
 	hd.double_sided = false
-	hd.position = Vector3(0, LAMP_Y, FRONT - 0.043)
+	hd.position = Vector3(0, LAMP_Y, FRONT - 0.042 - Kyltit.RAKO)
 	hd.rotation.y = PI
 	parent.add_child(hd)
 	var amber := Osat.valolasi(Osat.ORANSSI)
@@ -1306,6 +1309,7 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 		for sx in [-1.0, 1.0]:
 			var l := Label3D.new()
 			l.text = "POLIISI"
+			l.font = Kyltit.fontti("lihava")
 			l.font_size = 96
 			l.pixel_size = 0.0031
 			l.outline_size = 0
@@ -1317,6 +1321,7 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 		for face_z in [-1.0, 1.0]:
 			var s := Label3D.new()
 			s.text = "POLIISI"
+			s.font = Kyltit.fontti("lihava")
 			s.font_size = 64
 			s.pixel_size = 0.0014
 			s.outline_size = 0
@@ -1327,6 +1332,7 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 			parent.add_child(s)
 	var badge := Label3D.new()
 	badge.text = "SAAB"
+	badge.font = Kyltit.fontti("virallinen")
 	badge.font_size = 32
 	badge.pixel_size = 0.0018
 	badge.outline_size = 0
@@ -1337,6 +1343,7 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 	for sx in [-1.0, 1.0]:
 		var fb := Label3D.new()  # SAAB-merkki etulokasuojan laatassa
 		fb.text = "SAAB"
+		fb.font = Kyltit.fontti("virallinen")
 		fb.font_size = 32
 		fb.pixel_size = 0.0011
 		fb.outline_size = 0
@@ -1905,7 +1912,7 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 	const LIP_R := ARCH_R + 0.04
 	const SC := 0.03
 	const CF := 0.035
-	const BAY := 0.52  # moottoritilan pohja (romu)
+	const BAY := Moottori.POHJA  # moottoritilan pohja (romu)
 	const BAY_Z0 := FRONT + 0.16  # moottoritilan etureuna (lukkopalkin takana)
 	const BAY_Z1 := WS0 - 0.05  # ja takareuna (tuulilasin alapalkin edessä)
 	const BAY_X := 0.62  # moottoritilan puolileveys: tästä ulospäin lokasuojat
@@ -1953,31 +1960,15 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 			_bevel(parent, Osat.aukot(PackedVector2Array([Vector2(lz1, SILL), Vector2(lz1, hood_y.call(lz1)), HOOD_MID, Vector2(lz0, hood_y.call(lz0)),
 				Vector2(lz0, SILL)]), [-WHEEL_Z], ARCH_R, ARCH_Y), fw, 0.012, body, Vector3(sx * (BAY_X + fw), 0, 0))
 		part(parent, B.boxm(Vector3(1.19, BAY - SILL - 0.02, BAY_Z1 - BAY_Z0)), Vector3(0, (BAY + SILL) / 2.0, (BAY_Z0 + BAY_Z1) / 2.0), frame)  # alusta
-		# Avoin konepelti saranoituna tuulilasin alareunasta ja tukitanko.
-		var sarana := Vector3(0, BELT + 0.01, BAY_Z1 + 0.02)
-		var karki := sarana + Vector3(0, sin(deg_to_rad(52.0)), -cos(deg_to_rad(52.0))) * (BAY_Z1 - nose_top.x)
+		# Avoin konepelti saranoituna tuulilasin alareunasta (tukitanko ja pellin sisäpuoli: horizon_moottori.gd).
+		var sarana: Vector3 = Moottori.PELTI_SARANA
+		var karki := sarana + Vector3(0, sin(Moottori.PELTI_KULMA), -cos(Moottori.PELTI_KULMA)) * Moottori.PELTI_PIT
 		slab(parent, sarana, karki, BAY_X * 2.0 + 0.04, 0.03, body)
-		var tuki0 := Vector3(0.52, BAY + 0.26, BAY_Z0 + 0.05)
-		var tuki1 := sarana.lerp(karki, 0.62) + Vector3(0.52, -0.02, 0)
-		slab(parent, tuki0, tuki1, 0.014, 0.014, bar)
-		# Moottoritila: tumma pohja, poikittainen moottori ja venttiilikoppa, pyöreä ilmanputsari, akku, jäähdytin, pissapoika.
-		var rauta := _mat("horizonmoottori", Color(0.3, 0.31, 0.32), 0.5, 0.6)
-		var alu := _mat("horizonkoppa", Color(0.62, 0.62, 0.6), 0.6, 0.45)
-		part(parent, B.boxm(Vector3(BAY_X * 2.0, 0.012, BAY_Z1 - BAY_Z0)), Vector3(0, BAY + 0.006, (BAY_Z0 + BAY_Z1) / 2.0), frame)
-		for sx in [-1.0, 1.0]:  # lokasuojien sisäpinnat tummiksi
-			part(parent, B.boxm(Vector3(0.012, 0.2, BAY_Z1 - BAY_Z0)), Vector3(sx * (BAY_X - 0.006), BAY + 0.1, (BAY_Z0 + BAY_Z1) / 2.0), frame)
-		_bevel_box(parent, Vector3(0.62, 0.2, 0.34), Vector3(-0.1, BAY + 0.1, -1.42), 0.02, rauta)  # lohko
-		_bevel_box(parent, Vector3(0.56, 0.06, 0.17), Vector3(-0.1, BAY + 0.23, -1.44), 0.02, alu)  # venttiilikoppa
-		part(parent, B.cyl(0.02, 0.02, 0.03, 10), Vector3(-0.3, BAY + 0.27, -1.44), frame)  # öljyntäyttökorkki
-		part(parent, B.cyl(0.15, 0.15, 0.065, 20), Vector3(-0.02, BAY + 0.29, -1.27), frame)  # ilmanputsarin pata
-		part(parent, B.cyl(0.02, 0.02, 0.012, 8), Vector3(-0.02, BAY + 0.328, -1.27), bar)  # siipimutteri
-		part(parent, B.boxm(Vector3(0.6, 0.3, 0.04)), Vector3(0, BAY + 0.15, BAY_Z0 + 0.05), frame)  # jäähdytin
-		part(parent, B.cyl(0.13, 0.13, 0.03, 16), Vector3(-0.05, BAY + 0.15, BAY_Z0 + 0.09), rauta, Vector3(PI / 2.0, 0, 0))  # tuuletin
-		_bevel_box(parent, Vector3(0.19, 0.17, 0.26), Vector3(0.44, BAY + 0.085, -1.06), 0.012, frame)  # akku
-		for k in 2:
-			part(parent, B.cyl(0.014, 0.014, 0.025, 8), Vector3(0.44, BAY + 0.18, -1.14 + k * 0.16), _mat("horizonlyijy", Color(0.55, 0.56, 0.58), 0.7, 0.5))
-		part(parent, B.boxm(Vector3(0.04, 0.02, 0.04)), Vector3(0.44, BAY + 0.2, -1.14), red)  # plusnavan suoja
-		_bevel_box(parent, Vector3(0.13, 0.15, 0.11), Vector3(-0.5, BAY + 0.075, -1.02), 0.015, _mat("horizonpissa", Color(0.88, 0.88, 0.84), 0.0, 0.5))
+		# Moottori ja apulaitteet omana solmunaan (horizon_moottori.gd): samat osat kuin korjauspelissä.
+		if maali == null:
+			Moottori.rakenna(parent, color)
+		else:
+			Moottori.rakenna(parent)
 	# Lasit, sisusta ja katto.
 	var wf0 := Vector3(0, BELT, WS0)
 	var wf1 := Vector3(0, top, WS1)
@@ -2524,7 +2515,16 @@ static func pentin_auto(parent: Node3D, plate := "PNT-69") -> Dictionary:
 		var wz0 := _hiace_ws(belt) + 0.09
 		var wz1 := _hiace_ws(wt) + 0.09
 		_hiace_skin(huuru, sx, PackedVector2Array([Vector2(wz0, belt), Vector2(-0.76, belt), Vector2(-0.76, wt), Vector2(wz1, wt)]), 0.001, fog)
-	part(huuru, B.boxm(Vector3(1.12, 0.38, 0.004)), Vector3(0, 1.53, HIACE_PERA + 0.022), fog)
+	# Takalasin huurre tiheänä ruudukkona, jotta se taipuu korin takalasin kaaren mukana (auto_muoto.gd) verhojen ulkopuolelle:
+	# suora levy jäi kaaren keskellä verhojen taakse.
+	var taka := PlaneMesh.new()
+	taka.size = Vector2(1.12, 0.38)
+	taka.orientation = PlaneMesh.FACE_Z
+	taka.subdivide_width = 24
+	taka.subdivide_depth = 6
+	part(huuru, taka, Vector3(0, 1.53, HIACE_PERA + 0.034), fog)  # verhojen solmioiden (PERA + 0,03) ulkopuolella
+	for c in huuru.get_children():
+		Muoto.mukaan(c as MeshInstance3D, "hiace")
 	return {"wheels": wheels, "huuru": huuru}
 
 
@@ -2695,6 +2695,7 @@ static func mercedes(parent: Node3D, color: Color, plate := "", taksi := false) 
 		for side in [1.0, -1.0]:
 			var l := Label3D.new()
 			l.text = "TAXI"
+			l.font = Kyltit.fontti("lihava")
 			l.font_size = 48
 			l.pixel_size = 0.0024
 			l.modulate = Color(0.08, 0.06, 0.02)

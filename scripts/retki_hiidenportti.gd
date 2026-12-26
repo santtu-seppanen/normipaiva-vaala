@@ -5,9 +5,14 @@ extends Node3D
 ## Paikallinen -Z = rotko (takaseinä), +Z = polku ja kamera. Retkeilijä katsoo +Z:aan. Ei istuvia hahmoja.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
+const RetkiMaasto := preload("res://scripts/retki_maasto.gd")
+const E := preload("res://scripts/retki_esineet.gd")
 
+const S := preload("res://scripts/sisustus.gd")
+const Forest := preload("res://scripts/forest.gd")
 const HALF := Vector2(8.0, 6.0)
 const TILT := -25.0
 
@@ -23,7 +28,7 @@ var legenda: RefCounted
 var spots := {
 	"ovi": [Vector3(6.4, 0, 4.8), "[E] Ulos: taksille takaisin lähtöpaikkaan"],
 	"opas": [Vector3(-3.6, 0, 1.0), "[E] Juttele retkeilijän kanssa"],
-	"kyltti": [Vector3(3.6, 0, 3.4), "[E] Lue infokyltti"],
+	"kyltti": [Vector3(4.6, 0, 2.2), "[E] Lue infokyltti"],
 	"kiipea": [Vector3(0.0, 0, -2.2), "[E] Kiipeä rotkon seinää"],
 }
 var _enter_frame := -1
@@ -46,6 +51,7 @@ func _ready() -> void:
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF.x + 0.6, -HALF.y + 2.6, HALF.x * 2.0 - 1.2, HALF.y * 2.0 - 3.0)]
 	add_child(walker)
+	RetkiMaasto.kamera(walker)
 
 
 func enter() -> void:
@@ -114,132 +120,62 @@ func _solid(size: Vector3, pos: Vector3, col: Color) -> MeshInstance3D:
 	return B.solid(self, size, pos, col)
 
 
-func _pine(pos: Vector3, h: float) -> void:
-	B.mesh(self, B.cyl(0.14, 0.2, h * 0.4, 8), pos + Vector3(0, h * 0.2, 0), Color(0.3, 0.2, 0.12))
-	for k in 3:
-		B.mesh(self, B.cyl(0.02, 1.0 - k * 0.25, h * 0.4, 8), pos + Vector3(0, h * (0.5 + k * 0.2), 0), Color(0.1, 0.27 + k * 0.03, 0.15))
-
-
-func _solid_box(size: Vector3, pos: Vector3) -> void:  # näkymätön törmäys kalliolle
-	var body := StaticBody3D.new()
-	body.position = pos
-	body.add_child(B.box_shape(size))
-	add_child(body)
-
-
-## Kallio umpinaisista laatoista: joka 0,5 m kerros on oma laatikkonsa (tumma alhaalla, vaalea ylhäällä), kerroksen reuna pistää
-## vaalealla huulella ulos, pinnalla on kuhmuja, halkeamia ja sammalta. Paikallinen +X = rotkoa kohti, +Z = kamera, -X = kallion sisus.
-## sx = +1 vasen kallio (rotko on sen +X-puolella), -1 oikea (peilattu), takaseinä +1; pos = sisäpinnan sijainti, yaw = kääntö (takaseinä -90).
-func _cliff(sx: float, pos: Vector3, yaw: Vector3, height: float, width: float, rock: Color, seed_: int, zhalf := 0.0) -> void:
+## Kuusia ja mäntyjä rotkon reunoilla: [x, z, korkeus, laji, tyven y] (kallion kansi 7 ja 8 m).
+func _reunapuut() -> Array:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_
-	var h := Node3D.new()
-	h.position = pos
-	h.rotation_degrees = yaw
-	add_child(h)
-	var back := -7.0 - pos.z if yaw == Vector3.ZERO else -zhalf
-	var front_z := 0.0 if yaw == Vector3.ZERO else zhalf
-	var n := int(height / 0.5)
-	var dark := rock.darkened(0.35)
-	var light := rock.lightened(0.25)
-	var moss := Color(0.24, 0.4, 0.15)
-	for i in n:
-		var t := float(i) / float(n - 1)
-		var y := (i + 0.5) * 0.5
-		var off := rng.randf_range(-0.15, 0.6) * (1.0 if i > 1 else 0.0)  # alimmat kerrokset leveimpiä: porrastus ylöspäin
-		var zf := front_z - rng.randf_range(0.0, 0.75)
-		var col := dark.lerp(light, t * 0.8)
-		col = Color(col.r + rng.randf_range(-0.03, 0.03), col.g + rng.randf_range(-0.03, 0.03), col.b + rng.randf_range(-0.03, 0.03))
-		var face := off + 0.0
-		var depth := zf - back
-		var cz := (zf + back) / 2.0
-		B.mesh(h, B.boxm(Vector3(width, 0.5, depth)), Vector3(sx * (-width / 2.0 + face), y, cz), col)
-		# vaalea huuli kerroksen yläreunassa, työntyy pinnasta ulos
-		B.mesh(h, B.boxm(Vector3(width + 0.2, 0.1, depth + 0.1)), Vector3(sx * (-width / 2.0 + face + 0.1), y + 0.2, cz + 0.05), col.lightened(0.14))
-		# tumma varjo alareunassa
-		B.mesh(h, B.boxm(Vector3(width + 0.04, 0.08, depth + 0.02)), Vector3(sx * (-width / 2.0 + face + 0.02), y - 0.21, cz + 0.01), col.darkened(0.3))
-		# kuhmuja sisäpinnalla ja kameran puoleisella otsapinnalla
-		for k in 2:
-			var cl := rng.randf_range(0.35, 1.0)
-			var cp := rng.randf_range(0.15, 0.4)
-			var czp := rng.randf_range(back + cl, zf - cl) if zf - back > cl * 2.0 + 0.2 else cz
-			B.mesh(h, B.boxm(Vector3(cp * 2.0, 0.34, cl)), Vector3(sx * (face), y - 0.02, czp), col.lightened(rng.randf_range(-0.05, 0.1)), Vector3(0, sx * rng.randf_range(-10, 10), 0))
-		var fw := rng.randf_range(0.5, 1.2)
-		B.mesh(h, B.boxm(Vector3(fw, 0.34, 0.3)), Vector3(sx * (-width * rng.randf_range(0.1, 0.9) + face), y - 0.02, zf), col.lightened(rng.randf_range(-0.04, 0.1)), Vector3(0, rng.randf_range(-8, 8), 0))
-		# sammalta huulen päällä
-		if rng.randf() < 0.45 or i < 3:
-			var mw := rng.randf_range(0.5, 1.3)
-			var mm := B.mesh(h, B.boxm(Vector3(0.5, 0.07, mw)), Vector3(sx * (face + 0.1), y + 0.27, rng.randf_range(back + 0.4, zf - 0.4)), moss.lerp(Color(0.35, 0.5, 0.2), rng.randf()))
-			mm.rotation_degrees.y = sx * rng.randf_range(-15, 15)
-		# halkeamat: ohuet tumma raidat kerroksen omalla pinnalla (eivät ylitä kerrosta, joten eivät pistä ulos)
-		for k in 2:
-			if rng.randf() < 0.55:
-				B.mesh(h, B.boxm(Vector3(0.05, 0.4, 0.04)), Vector3(sx * (face + 0.03), y - 0.02, rng.randf_range(back + 0.3, zf - 0.3)), Color(0.06, 0.06, 0.07), Vector3(0, 0, sx * rng.randf_range(-20, 20)))
-				B.mesh(h, B.boxm(Vector3(0.04, 0.34, 0.05)), Vector3(sx * rng.randf_range(-width * 0.8, -0.2), y - 0.02, zf + 0.16), Color(0.06, 0.06, 0.07), Vector3(0, 0, rng.randf_range(-20, 20)))
-	# metsäinen kansi ja sammalmättäitä
-	B.mesh(h, B.boxm(Vector3(width, 0.18, front_z - back)), Vector3(sx * (-width / 2.0 + 0.2), height + 0.05, (front_z + back) / 2.0), Color(0.2, 0.32, 0.14))
-	for k in 6:
-		var bump := B.mesh(h, B.sphere(0.4), Vector3(sx * rng.randf_range(-width + 0.4, 0.0), height + 0.1, rng.randf_range(back + 0.4, front_z - 0.3)), moss.lerp(Color(0.18, 0.3, 0.12), rng.randf()))
-		bump.scale = Vector3(1.0, 0.45, 1.0) * rng.randf_range(0.8, 1.4)
-	# lohkareita ja sammalta kallion juurella
-	for k in 4:
-		var r := rng.randf_range(0.25, 0.5)
-		var st := B.mesh(h, B.sphere(r), Vector3(sx * rng.randf_range(0.1, 0.45), r * 0.5, rng.randf_range(back + 0.5, front_z - 0.2)), rock.lightened(rng.randf_range(-0.05, 0.1)))
-		st.scale = Vector3(1.0, 0.7, 1.1)
-
-
-## Puro rotkon pohjalla: mutkitteleva sininen kaista takaseinän alta ulos vasemmalle, kiviä ja vaahtoa.
-func _creek() -> void:
-	var pts := [Vector3(-1.2, 0, -6.0), Vector3(-1.4, 0, -4.6), Vector3(-1.3, 0, -3.2), Vector3(-1.7, 0, -2.0), Vector3(-3.0, 0, -1.2),
-		Vector3(-5.0, 0, -1.4), Vector3(-7.2, 0, -0.6)]
-	for i in pts.size() - 1:
-		var a: Vector3 = pts[i]
-		var b: Vector3 = pts[i + 1]
-		var d := b - a
-		var w := 0.55 + 0.12 * (i % 2)
-		var mi := B.mesh(self, B.boxm(Vector3(w, 0.03, d.length() + 0.25)), (a + b) / 2.0 + Vector3(0, 0.015, 0), Color(0.28, 0.5, 0.65))
-		mi.rotation.y = atan2(d.x, d.z)
-		var fo := B.mesh(self, B.boxm(Vector3(0.06, 0.035, d.length() * 0.5)), (a + b) / 2.0 + Vector3(0.12 * (1 if i % 2 == 0 else -1), 0.02, 0), Color(0.85, 0.93, 0.97))
-		fo.rotation.y = mi.rotation.y
-		for k in 2:
-			var c := a.lerp(b, 0.3 + 0.4 * k) + Vector3(0.3 * (1 if (i + k) % 2 == 0 else -1), 0.05, 0)
-			var st := B.mesh(self, B.sphere(0.15), c, Color(0.5, 0.5, 0.52))
-			st.scale = Vector3(1.0, 0.6, 1.0)
+	rng.seed = 77
+	var t := []
+	for i in 34:
+		var s := -1.0 if i % 2 == 0 else 1.0
+		t.append([s * rng.randf_range(4.2, 20.0), rng.randf_range(-14.0, -6.6), rng.randf_range(5.0, 9.5), Forest.SPRUCE if i % 3 > 0 else Forest.PINE, 7.15 if s < 0.0 else 8.15])
+	return t
 
 
 func _build() -> void:
-	var rock := Color(0.42, 0.42, 0.44)
-	B.mesh(self, B.boxm(Vector3(140, 0.2, 80)), Vector3(0, -0.4, 0), Color(0.15, 0.2, 0.12))
-	B.mesh(self, B.boxm(Vector3(HALF.x * 2.0, 0.1, HALF.y * 2.0)), Vector3(0, -0.05, 0), Color(0.3, 0.38, 0.22))
-	B.mesh(self, B.boxm(Vector3(2.4, 0.006, HALF.y * 2.0)), Vector3(0, 0.002, 0), Color(0.45, 0.4, 0.3))  # polku rotkolle
-	# Rotko: kolme kerroksittain porrastettua kalliota (vasen, oikea, takaseinä), puro pohjalla, puita reunalla.
-	_cliff(1.0, Vector3(-1.7, 0, -2.6), Vector3.ZERO, 7.0, 5.0, rock, 11)
-	_cliff(-1.0, Vector3(1.7, 0, -2.6), Vector3.ZERO, 8.0, 5.0, rock.darkened(0.08), 23)
-	_cliff(1.0, Vector3(0, 0, -6.1), Vector3(0, -90, 0), 9.0, 1.0, rock.darkened(0.2), 37, 5.2)
-	_solid_box(Vector3(5.0, 7.0, 4.4), Vector3(-4.2, 3.5, -4.8))
-	_solid_box(Vector3(5.0, 8.0, 4.4), Vector3(4.2, 4.0, -4.8))
-	_solid_box(Vector3(3.6, 9.0, 0.6), Vector3(0, 4.5, -6.4))
-	_creek()
-	B.mesh(self, B.boxm(Vector3(2.0, 0.3, 1.4)), Vector3(0, 0.15, -3.4), Color(0.5, 0.36, 0.22))  # alin lepolava
-	B.mesh(self, B.boxm(Vector3(2.0, 0.3, 1.0)), Vector3(0, 2.4, -5.4), Color(0.5, 0.36, 0.22))  # ylälava
-	for i in 4:  # portaat lavojen välillä
-		B.mesh(self, B.boxm(Vector3(1.2, 0.12, 0.4)), Vector3(0.5, 0.5 + i * 0.5, -3.9 - i * 0.35), Color(0.45, 0.32, 0.2))
-	for i in 7:
-		_pine(Vector3(-12.0 + i * 4.0, 0, -9.5 - (i % 2) * 2.0), 6.0 + (i % 3) * 0.7)
-	for i in 5:  # havupuita rotkon reunalla
-		_pine(Vector3(-2.6 - i * 1.0, 7.1, -3.6 - (i % 3) * 1.1), 2.6 + (i % 3) * 0.5)
-		_pine(Vector3(2.6 + i * 1.0, 8.1, -3.8 - ((i + 1) % 3) * 1.1), 2.8 + (i % 2) * 0.6)
+	# Kuusimetsän polku päättyy rotkon suulle: kaksi pystysuoraa kallioseinämää, välissä louhikko ja puro, jotka jatkuvat kaukaisuuteen.
+	RetkiMaasto.luo(self, HALF, {"siemen": 29, "polut": [[[Vector2(12, 7.0), Vector2(6.4, 4.8), Vector2(2.4, 2.6), Vector2(0, 0.4), Vector2(0, -3.0)], 1.5, RetkiMaasto.POLKU],
+			[[Vector2(-4.4, 1.0), Vector2(-1.8, 1.0), Vector2(0.4, 0.2)], 1.0, RetkiMaasto.POLKU]],
+		"laikut": [[Vector2(0, -14), Vector2(2.6, 11.5), RetkiMaasto.SORA]], "tasainen": [Rect2(-30, -30, 60, 27)],
+		"vedet": [{"alue": Rect2(-1.75, -26.0, 0.95, 22.4), "y": -0.08, "syv": 0.35, "ranta": 0.4, "mutka": 0.35, "pyoristys": 0.4, "syva": Color(0.05, 0.07, 0.06), "lapi": 0.4, "aallokko": 0.4, "pohja": RetkiMaasto.SORA}],
+		"tyhjat": [Rect2(-1.2, -4.4, 2.4, 1.8)],
+		"metsa": {"n": 120, "osuudet": Vector3(0.35, 0.55, 0.1), "h": Vector2(7, 13), "pois": [Rect2(-26, -40, 52, 38)]},
+		"puut": _reunapuut(), "ruoho": 7.0, "ruoho_h": 0.12, "kivet": 30, "varvut": 2200})
+	E.kallio(self, PackedVector2Array([Vector2(-26.0, -5.4), Vector2(-9.0, -3.7), Vector2(-2.3, -3.2), Vector2(-2.0, -12.0), Vector2(-3.0, -27.0)]), 7.0, 11, 9.0)
+	E.kallio(self, PackedVector2Array([Vector2(1.6, -27.0), Vector2(1.7, -12.0), Vector2(2.1, -3.2), Vector2(9.0, -3.9), Vector2(26.0, -5.0)]), 8.0, 23, 9.0, Color(0.47, 0.46, 0.45))
+	E.kallio(self, PackedVector2Array([Vector2(-6.0, -26.0), Vector2(6.0, -26.6)]), 6.0, 37, 8.0, Color(0.44, 0.44, 0.44))
+	E.este(self, Vector3(24.0, 7.0, 4.0), Vector3(-14.0, 3.5, -5.2))
+	E.este(self, Vector3(24.0, 8.0, 4.0), Vector3(14.0, 4.0, -5.2))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	for i in 46:  # louhikko seinämien juurella ja rotkon pohjalla
+		var z := rng.randf_range(-24.0, -4.4)
+		var r := rng.randf_range(0.2, 0.62)
+		var x := rng.randf_range(0.2, 1.7) if i % 3 > 0 else rng.randf_range(-2.1, -1.7)
+		RetkiMaasto.kivi(self, Vector3(x, -0.1, z), Vector3(r * 1.1, r * 0.8, r), i % 3, i * 1.3, Color(0.46, 0.45, 0.44), 0.7)
+	for i in 14:
+		var r := rng.randf_range(0.18, 0.45)
+		RetkiMaasto.kivi(self, Vector3((1.0 if i % 2 == 0 else -1.0) * rng.randf_range(2.9, 7.6), -0.06, -2.95 + rng.randf_range(-0.2, 0.25)), Vector3(r * 1.2, r * 0.75, r), i % 3, i * 0.9, Color(0.48, 0.47, 0.46), 0.6)
+	# Katselutasanne rotkon suulla: lankkukansi ja kaide, josta kiipeämään lähdetään.
+	for i in 9:
+		S.puu(self, Vector3(2.0, 0.045, 0.15), Vector3(0, 0.2, -3.95 + i * 0.16), Color(0.5, 0.43, 0.34).darkened(0.06 * (i % 3)))
+	for sx: float in [-0.9, 0.9]:
+		S.puu(self, Vector3(0.1, 0.16, 1.45), Vector3(sx, 0.1, -3.3), Color(0.4, 0.33, 0.25))
+		S.puu(self, Vector3(0.08, 1.05, 0.08), Vector3(sx, 0.7, -3.95), Color(0.46, 0.38, 0.29))
+	for y: float in [0.7, 1.18]:
+		S.puu(self, Vector3(2.0, 0.09, 0.04), Vector3(0, y, -3.9), Color(0.48, 0.4, 0.3))
 	# Kyltit (kallistettu kameraa kohti, iso fontti).
 	var bg := Color(0.2, 0.14, 0.09)
 	var fg := Color(0.98, 0.92, 0.75)
 	var edge := Color(0.7, 0.55, 0.35)
-	var t1 := B.sign_plate(self, "HIIDENPORTTI", bg, fg, 0.34, 72, edge)
-	t1.position = Vector3(0, 3.4, -2.8)
+	var t1 := B.sign_plate(self, "HIIDENPORTTI", bg, fg, 0.34, 72, edge, "funkis", {"laji": Kyltit.PUU, "yksi": true})
+	t1.position = Vector3(0, 3.0, -2.6)  # portti polun yllä, tolpat lepolavan (x ±1,0) sivuilla
 	t1.rotation_degrees.x = TILT
-	B.sign_pole(self, Vector3(3.6, 0, 4.3), 1.3)
-	var info := B.sign_plate(self, "SOTKAMO\nRotkolaakso\njyrkät seinät, sanotaan", bg, fg, 0.34, 62, edge)
-	info.position = Vector3(3.6, 1.5, 4.2)
+	Kyltit.jaloille(t1, 0.0, true, 0.44)
+	var info := B.sign_plate(self, "SOTKAMO\nRotkolaakso\njyrkät seinämät", bg, fg, 0.34, 62, edge, "funkis", {"laji": Kyltit.PUU, "yksi": true, "otsikko": true})
+	info.position = Vector3(4.6, 1.5, 1.1)  # polun oikealla puolella: ei pelaajan ja kameran välissä
 	info.rotation_degrees.x = -35.0
+	Kyltit.jaloille(info)
+	E.kyltti_este(self, info)
 	# Retkeilijä (katsoo +Z:aan).
 	_guide = Looks.make(self, {"shirt": Color(0.75, 0.3, 0.2), "pants": Color(0.22, 0.25, 0.35),
 		"shoes": Color(0.12, 0.1, 0.08), "shoe": "saapas", "hair": "Hair_SimpleParted", "hair_color": Color(0.55, 0.4, 0.2), "height": 1.74})

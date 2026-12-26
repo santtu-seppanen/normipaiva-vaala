@@ -10,10 +10,11 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Ruutu := preload("res://tools/testit/ruutu.gd")
+const Walker := preload("res://scripts/player_walker.gd")
 const CAM_OFFSET := Vector3(0, 10, 5.5)  # player_walker.gd
-## Huoneet ovat pelissä 16–28 km:n päässä origosta (main.gd *_INT_POS), jossa sijainti pyöristyy 2 mm:iin: alle 5 mm:n kerrokset voivat jäädä
-## toistensa taakse. Kuvataan siksi samalla etäisyydellä. --origo: samat kuvat origossa; kuvien ero näyttää liian ohuet kerrokset.
-const PELIPAIKKA := Vector3(-20000, 0, 20000)
+## Kuvataan samalla etäisyydellä origosta kuin pelissä (main.gd *_INT_POS): kaukana sijainti pyöristyy, ja ohuet kerrokset voivat jäädä
+## toistensa taakse. --origo: samat kuvat origossa; kuvien ero näyttää liian ohuet kerrokset.
+const PELIPAIKKA := Vector3(-2000, 0, 3600)
 ## Paikka -> [skripti, puolikas (x, z), asetukset ennen puuhun lisäämistä]. Puolikas = kuvattavan alueen koko.
 const PAIKAT := {
 	"kiertotie": ["kamppa_interior", Vector2(3.0, 2.6), {"variant": "kiertotie"}],
@@ -40,6 +41,9 @@ const PAIKAT := {
 	"kymppi": ["kajaani_baari_interior", Vector2(7.5, 4.6), {"kind": "kympin_paikka"}],
 	"titty": ["kajaani_baari_interior", Vector2(7.5, 4.6), {"kind": "titty_twister"}],
 }
+
+## Kävely näppäimellä: [alku, näppäin, z-raja, jonka kävelijä alittaa].
+const KAVELYT := {"kasarmi": [Vector3(0.1, 0, 0.2), "forward", -2.2]}
 
 ## Omat lähikuvat [mistä, mihin] paikoille, joissa kalusteet peittäisivät oletuskameran (--lahi).
 const LAHIKUVAT := {
@@ -373,8 +377,13 @@ func _kulku(id: String, s: Node3D, h: Vector2) -> void:
 	q.exclude = [w.get_rid()]
 	var tila := get_world_3d().direct_space_state
 	const R := 0.15
+	var rajat: Array = w.get("bounds") if w.get("bounds") is Array else []
 	var vapaa := func(c: Vector2i) -> bool:
 		if absf(c.x * R) > h.x + 0.5 or absf(c.y * R) > h.y + 0.5:
+			return false
+		# Kävelyalueen rajat (player_walker.gd _keep_in_bounds): kävelijä pysyy säteensä verran kutistettujen alueiden sisällä.
+		var p := Vector2(_keskus.x + c.x * R, _keskus.z + c.y * R)
+		if not rajat.is_empty() and not rajat.any(func(r: Rect2) -> bool: return r.grow(0.02 - Walker.BOUND_MARGIN).has_point(p)):
 			return false
 		q.transform = Transform3D(Basis.IDENTITY, s.to_global(_keskus + Vector3(c.x * R, 0.06, c.y * R)) + muoto.position)
 		return tila.intersect_shape(q, 1).is_empty()
@@ -403,6 +412,25 @@ func _kulku(id: String, s: Node3D, h: Vector2) -> void:
 	if not puuttuu.is_empty():
 		_viat += 1
 		print("TESTI VIKA kulku %s" % id)
+	if KAVELYT.has(id):
+		await _kavely(id, w)
+
+
+## Oikea kävely näppäimellä ovesta läpi: kävelijä alkupisteestä, näppäin pohjassa 1,2 s, ja tavoiterajan (z) pitää alittua.
+func _kavely(id: String, w: CharacterBody3D) -> void:
+	var e: Array = KAVELYT[id]
+	var vanha := w.position
+	w.position = e[0]
+	w.controls_enabled = true
+	Input.action_press(e[1])
+	for i in 72:
+		await get_tree().physics_frame
+	Input.action_release(e[1])
+	print("KAVELY %s: %s -> %s" % [id, e[0], w.position])
+	if w.position.z > float(e[2]):
+		_viat += 1
+		print("TESTI VIKA kavely %s: ovesta ei pääse läpi" % id)
+	w.position = vanha
 
 
 func _paikka(id: String) -> void:

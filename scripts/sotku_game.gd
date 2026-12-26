@@ -18,11 +18,16 @@ extends CanvasLayer
 ##
 ## Esikuva: Yle 11.6.2009 (Luonetjärven sotilaskoti): sisarten työasun vihreä väri, kahvi ja munkit, voileivät,
 ## kinuskimunkki varusmiesten suosikkina ja munkkipossu, "linjasto". Kajaanin Sotilaskotiyhdistys perustettu 1968,
-## Hoikankankaan sotilaskoti valmistui 1967. Hinnat, sisustus ja tilaukset ovat arvioita (sisäkuvia ei löytynyt).
+## Hoikankankaan sotilaskoti valmistui 1967. Hinnat ja tilaukset ovat arvioita. Salin sisustus (scripts/sotilaskoti.gd) on
+## koottu saman varuskunnan rakennushistoriaselvityksen materiaaleista ja muiden sotilaskotien kuvista; Hoikankankaan omaa
+## sisäkuvaa ei löytynyt (lähteet sotilaskoti.gd:n alussa).
 
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Sotilaskoti := preload("res://scripts/sotilaskoti.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
@@ -89,6 +94,7 @@ var clock0 := 16.0 * 60.0  # vuoron alku pelin kellossa (main antaa)
 var _view: Control
 var _vp: SubViewport
 var _stage: Node3D
+var _huone: Node3D  # salin kiinteät osat (S.yhdista)
 var _cam: Camera3D
 var _hud: CanvasLayer
 var _hud_c: Control
@@ -170,6 +176,7 @@ func _ready() -> void:
 	_say("Sisar: \"Kiva kun tulit. Kahvi hanasta, munkit vitriinistä, minä otan rahat. Pojat on nälkäsiä.\"", 5.0)
 	Sfx.play("door", -8.0)
 	_spawn(false)
+	(_custs[0].node as Node3D).position.x += 1.0  # etumainen on jo metrin ovelta sisällä: kaksi ensimmäistä eivät synny toistensa sisään
 	_spawn(false)
 
 
@@ -323,110 +330,52 @@ func _build_stage() -> void:
 	_cam.current = true
 
 
-## Sali: ruutukuvioinen muovimatto, vaalea seinä puupaneelein, takaseinällä SOTILASKOTI-kyltti, hinnasto, kello ja
-## keittiön luukku (munkkipellit), vasemmalla ikkunat, katossa loisteputket.
+## Sali (scripts/sotilaskoti.gd): vinyylilaattalattia, mäntypaneelinen takaseinä, tiiliseinät, ikkunat ja lautakatto; takaseinällä
+## SOTILASKOTI-kyltti, hinnasto, kello, keittiön luukku (munkkipelti), kuppihylly ja kioskin tavarahyllyt, salissa pöydät ja
+## sohvaryhmä kameran takana. Kiinteät osat yhdistetään (S.yhdista) _build_counterin lopussa, kyltit ja pelin omat tuotemallit
+## (munkit, kupit) jäävät lavastuksen juureen.
 func _build_room() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_normal(Vector3.UP)
-	for ix in range(-14, 7):
-		for iz in range(-12, 5):
-			var c := Color(0.78, 0.74, 0.62) if (ix + iz) % 2 == 0 else Color(0.62, 0.55, 0.42)
-			st.set_color(c)
-			var x0 := ix * 0.4
-			var z0 := iz * 0.4
-			for v: Vector3 in [Vector3(x0, 0, z0), Vector3(x0 + 0.4, 0, z0), Vector3(x0 + 0.4, 0, z0 + 0.4),
-					Vector3(x0, 0, z0), Vector3(x0 + 0.4, 0, z0 + 0.4), Vector3(x0, 0, z0 + 0.4)]:
-				st.add_vertex(v)
-	var fm := StandardMaterial3D.new()
-	fm.vertex_color_use_as_albedo = true
-	fm.vertex_color_is_srgb = true
-	fm.roughness = 0.5
-	fm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var floor_mi := MeshInstance3D.new()
-	floor_mi.mesh = st.commit()
-	floor_mi.material_override = fm
-	_stage.add_child(floor_mi)
-	var wall := _mat(Color(0.9, 0.85, 0.7))
-	var panel := _mat(Color(0.5, 0.33, 0.18), 0.6)
-	# Takaseinä (z = 1.55) ja sivuseinät.
-	_box(_stage, Vector3(9.0, 3.0, 0.1), Vector3(-1.5, 1.5, 1.6), wall)
-	_box(_stage, Vector3(9.0, 1.0, 0.03), Vector3(-1.5, 0.5, 1.54), panel)
-	_box(_stage, Vector3(0.1, 3.0, 7.0), Vector3(2.7, 1.5, -1.9), wall)
-	_box(_stage, Vector3(0.1, 3.0, 7.0), Vector3(-6.2, 1.5, -1.9), wall)
-	_box(_stage, Vector3(9.0, 0.1, 7.0), Vector3(-1.5, 2.95, -1.9), _mat(Color(0.93, 0.93, 0.9)))
-	for lx: float in [1.4, -0.6, -2.6, -4.6]:  # loisteputkivalaisimet
-		for lz: float in [-1.6, 0.2]:
-			_box(_stage, Vector3(1.3, 0.06, 0.22), Vector3(lx, 2.9, lz), _mat(Color(0.85, 0.85, 0.85)))
-			_box(_stage, Vector3(1.2, 0.03, 0.14), Vector3(lx, 2.865, lz), _glow(Color(1.0, 0.98, 0.92), 1.4))
-	# Ikkunat vasemmalla (+X): karmit ja kirkas taivas.
-	for wz: float in [-1.2, -3.2]:
-		_box(_stage, Vector3(0.04, 1.2, 1.4), Vector3(2.64, 1.55, wz), _glow(Color(0.75, 0.85, 0.95), 1.0))
-		for dz: float in [-0.7, 0.0, 0.7]:
-			_box(_stage, Vector3(0.06, 1.28, 0.06), Vector3(2.62, 1.55, wz + dz), _mat(Color(0.95, 0.95, 0.93)))
-		for dy: float in [-0.62, 0.62]:
-			_box(_stage, Vector3(0.06, 0.06, 1.46), Vector3(2.62, 1.55 + dy, wz), _mat(Color(0.95, 0.95, 0.93)))
+	_huone = Node3D.new()
+	_huone.name = "Sali"
+	_stage.add_child(_huone)
+	var luukku := [-1.12, 0.42, 1.07, 1.85]  # keittiön luukun aukko takaseinässä: x0, x1, y0, y1
+	Sotilaskoti.kuori(_huone, luukku, COUNTER_X0, COUNTER_X1)
 	# SOTILASKOTI-kyltti ja hinnasto takaseinällä (kyltit katsovat -Z:aan: kääntö PI).
-	var sign_n := B.sign_plate(_stage, "SOTILASKOTI", Color(0.16, 0.3, 0.19), Color(0.98, 0.96, 0.88), 0.2, 52, Color(0.85, 0.75, 0.42))
+	var sign_n := B.sign_plate(_stage, "SOTILASKOTI", Color(0.16, 0.3, 0.19), Color(0.98, 0.96, 0.88), 0.2, 52, Color(0.85, 0.75, 0.42), "funkis", {"laji": Kyltit.PUU})
 	sign_n.position = Vector3(-0.15, 2.32, 1.53)
 	sign_n.rotation.y = PI
 	var hinnat := "HINNASTO\nMunkkikahvit  2,00\nKahvi  1,00\nMunkki  1,00\nKinuskimunkki  1,50\nMunkkipossu  1,50\nVoileipä  2,00"
-	var board := B.sign_plate(_stage, hinnat, Color(0.12, 0.13, 0.12), Color(0.97, 0.95, 0.85), 0.07, 16, Color(0.45, 0.3, 0.16))
+	var board := B.sign_plate(_stage, hinnat, Color(0.12, 0.13, 0.12), Color(0.97, 0.95, 0.85), 0.07, 16, Color(0.45, 0.3, 0.16), "kapea", {"ruuvit": 0.0})
 	board.position = Vector3(-1.72, 2.12, 1.53)
 	board.rotation.y = PI
-	# Kello
-	_cyl(_stage, 0.17, 0.17, 0.04, Vector3(-2.35, 2.3, 1.53), _mat(Color(0.96, 0.96, 0.94)), Vector3(PI / 2, 0, 0))
-	_torus(_stage, 0.17, 0.012, Vector3(-2.35, 2.3, 1.51), _mat(Color(0.15, 0.15, 0.15)), Vector3(PI / 2, 0, 0))
-	for k in 12:
-		var a := k * TAU / 12.0
-		_box(_stage, Vector3(0.012, 0.03, 0.01), Vector3(-2.35 + sin(a) * 0.14, 2.3 + cos(a) * 0.14, 1.505),
-			_mat(Color(0.1, 0.1, 0.1)), Vector3(0, 0, -a))
-	_box(_stage, Vector3(0.012, 0.1, 0.01), Vector3(-2.35 - 0.02, 2.3 + 0.04, 1.5), _mat(Color(0.1, 0.1, 0.1)), Vector3(0, 0, 0.5))
-	_box(_stage, Vector3(0.01, 0.13, 0.01), Vector3(-2.35 + 0.05, 2.3 - 0.03, 1.5), _mat(Color(0.1, 0.1, 0.1)), Vector3(0, 0, -2.0))
-	# Keittiön luukku: aukko takaseinässä (valoisa keittiö: laatoitettu takaseinä ja hyllyt), teräksinen pöytätaso ja munkkipelti.
-	_box(_stage, Vector3(1.5, 0.75, 0.12), Vector3(-0.35, 1.45, 1.6), _mat(Color(0.88, 0.89, 0.86), 0.4))
-	for gx in 7:
-		_box(_stage, Vector3(0.006, 0.75, 0.01), Vector3(-1.05 + gx * 0.233, 1.45, 1.535), _mat(Color(0.7, 0.71, 0.69)))
-	for gy in 4:
-		_box(_stage, Vector3(1.5, 0.006, 0.01), Vector3(-0.35, 1.12 + gy * 0.19, 1.535), _mat(Color(0.7, 0.71, 0.69)))
-	_box(_stage, Vector3(1.6, 0.06, 0.03), Vector3(-0.35, 1.85, 1.53), _mat(Color(0.95, 0.95, 0.93)))
-	for sx: float in [-1.12, 0.42]:
-		_box(_stage, Vector3(0.05, 0.8, 0.03), Vector3(sx, 1.45, 1.53), _mat(Color(0.95, 0.95, 0.93)))
-	_box(_stage, Vector3(1.6, 0.05, 0.35), Vector3(-0.35, 1.07, 1.45), _mat(Color(0.72, 0.73, 0.75), 0.35, 0.6))
+	# Hyllyt ja kello sovitetaan kylttien ohi niiden todellisen koon mukaan.
+	var kyltit: Array = []
+	for ky: Node3D in [sign_n, board]:
+		var kw: float = ky.get_meta("width")
+		var kh: float = ky.get_meta("height")
+		kyltit.append([ky.position.x - kw / 2.0, ky.position.x + kw / 2.0, ky.position.y - kh / 2.0, ky.position.y + kh / 2.0])
+	Sotilaskoti.takaseina(_huone, luukku, kyltit, COUNTER_X0)
+	# Munkkipelti keittiön luukun terästasolla.
 	_box(_stage, Vector3(0.6, 0.02, 0.3), Vector3(-0.1, 1.105, 1.45), _mat(Color(0.55, 0.56, 0.58), 0.4, 0.6))
 	for ix in 5:
 		for iz in 3:
 			_munkki(_stage, Vector3(-0.32 + ix * 0.11, 1.15, 1.37 + iz * 0.08), 0.85)
-	# Hylly kuppipinoineen
-	_box(_stage, Vector3(1.0, 0.03, 0.25), Vector3(1.5, 1.3, 1.45), _mat(Color(0.55, 0.38, 0.22), 0.6))
+	# Kuppipinot kuppihyllyn alalaudalla (laudan yläpinta 1,315).
 	for k in 4:
 		for j in 4:
-			_cup_mesh(_stage, Vector3(1.15 + k * 0.22, 1.33 + j * 0.065, 1.45), 0.0)
+			_cup_mesh(_stage, Vector3(0.74 + k * 0.2, 1.315 + j * 0.065, 1.45), 0.0)
+	Sotilaskoti.sali(_huone)
 
 
+## Linjaston runko ja takatiski (scripts/sotilaskoti.gd) omaan solmuunsa: osat jäävät perusmuodoiksi, koska pelaaja ja sisar
+## seisovat niiden välissä (läpimenotarkistus). Lopuksi salin kiinteät osat yhdistetään.
 func _build_counter() -> void:
-	var wood := _mat(Color(0.52, 0.33, 0.18), 0.55)
-	var steel := _mat(Color(0.78, 0.79, 0.81), 0.3, 0.65)
-	var w := COUNTER_X1 - COUNTER_X0
-	var cx := (COUNTER_X0 + COUNTER_X1) / 2.0
-	_box(_stage, Vector3(w, COUNTER_Y - 0.03, 0.72), Vector3(cx, (COUNTER_Y - 0.03) / 2.0, 0.0), wood)
-	_box(_stage, Vector3(w + 0.04, 0.04, 0.78), Vector3(cx, COUNTER_Y - 0.02, 0.0), steel)  # teräskansi
-	_box(_stage, Vector3(w, 0.1, 0.02), Vector3(cx, 0.05, FRONT_Z - 0.005), _mat(Color(0.1, 0.1, 0.1)))  # sokkeli
-	var x := COUNTER_X0 + 0.2
-	while x < COUNTER_X1:  # pystyurat etupaneelissa
-		_box(_stage, Vector3(0.015, COUNTER_Y - 0.2, 0.01), Vector3(x, 0.5, FRONT_Z - 0.006), _mat(Color(0.36, 0.22, 0.12)))
-		x += 0.3
-	# Tarjotinkisko: kolme teräsputkea tiskin edessä kannattimineen.
-	for k in 3:
-		_cyl(_stage, 0.013, 0.013, w, Vector3(cx, COUNTER_Y - 0.06, FRONT_Z - 0.08 - k * 0.07), steel, Vector3(0, 0, PI / 2), 10)
-	var bx := COUNTER_X0 + 0.2
-	while bx < COUNTER_X1:
-		_box(_stage, Vector3(0.02, 0.03, 0.24), Vector3(bx, COUNTER_Y - 0.075, FRONT_Z - 0.12), steel)
-		bx += 0.8
-	# Takatiski (henkilökunnan puoli): matalampi taso takaseinää vasten, tarjotinpino.
-	_box(_stage, Vector3(w, 0.9, 0.5), Vector3(cx, 0.45, 1.3), _mat(Color(0.86, 0.86, 0.84), 0.6))
-	for k in 6:
-		_box(_stage, Vector3(0.45, 0.02, 0.34), Vector3(-2.2, 0.91 + k * 0.022, 1.3), _mat(Color(0.42, 0.24, 0.14), 0.5))
+	var tiski := Node3D.new()
+	tiski.name = "Linjasto"
+	_stage.add_child(tiski)
+	Sotilaskoti.linjasto(tiski, COUNTER_X0, COUNTER_X1, FRONT_Z, COUNTER_Y)
+	Sotilaskoti.takatiski(tiski, COUNTER_X0, COUNTER_X1)
+	S.yhdista(_huone)
 
 
 ## Lasivitriini linjaston päällä: kalteva etulasi asiakkaiden puolelle, kansilasi, päätylasit ja teräksiset reunat;

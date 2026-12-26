@@ -120,6 +120,9 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   reitti.json:ssa ("lava_dem", `--cache` hakee sen kerran); muuten ajo ei tarvitse välimuistia ja on toistettavissa.
   Tarkistuskuvat: `godot --path . -- --shot=<kansio>/v.png --scene=mokkivaalalava` (myös mopolla portista ovelle)
   ja `--scene=mokkivaalajalan` (moposta jalan, ovelle, rantaan ja takaisin selkään).
+  Pelin 1:1-kartalla lavan paikan antaa `tools/vaala_lavan_paikka.py` (V-104): MML:n ortokuva 2010 (R4334E) ja peruskartta 1996
+  (342310) näyttävät rakennuksen 50 m etelämpänä kuin niemen merkintä, (7440, −5011). Aita, portti, parkki ja tie olivat jo oikein;
+  portilta ovelle kulkee sorapolku (`vaala.gd lava_polku`).
   Sen jälkeen `tools/vaala_silta_jarvi.py` suoristaa Oulujoen sillan (tiivistyskaistan sauma taittoi sen keskeltä)
   ja tasaa sen korkeuden penkereineen sekä täyttää Oulujärven kaukomaaston luoteiskulmaan, ja
   `tools/vaala_keskusta.py` siirtää K-Marketin ja Gasthausin Siitarin ympärille ja torin tien päähän Siitarin
@@ -151,7 +154,8 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   lehti R4333D (98 Mt), ja korkeusmallilehti R4333D: `--kartta neittava` (400 / 400 talolle, 2026-12-23).
 - **Laservertailu ja aikakausi** (`tools/kartta/vaala_laservertailu/`, ks. sen LUEMINUT): laser 2022 (Terratec Vaala,
   Harvennettu: R4334E1, R4334E3, R4333F2, R4333F4) ja maastokartta 1996 (342310; georeferointi n. +5 / −8 m sivussa,
-  korjataan vertailussa). Tuloksesta: 22 vuoden 1996 jälkeen rakennettua taloa pois (`vaala.gd MYOHEMMAT_IDS`),
+  korjataan vertailussa). Tuloksesta: vuoden 1996 jälkeen rakennettuja taloja pois (`vaala.gd MYOHEMMAT_IDS`; luettelo
+  tarkistettu myöhemmin rekisteristä, ks. "Rakennusrekisteri"),
   rinnetalojen lattia ylimmän maan mukaan, kunnantalon korkeus ja torni, yläasteen paikka (+5 / −8 m).
 - **Kiertotie** (OSM way 178199671) ei ole reitin OSM-otteessa: `venv/bin/python tools/vaala_kiertotie.py` lisää sen
   `assets/vaala/yksi/tie.json`:n sivuteihin (`_kadut`) ja ajaa `puut_teilta.py --yksi`:n. Aja uuden leivonnan jälkeen.
@@ -198,6 +202,9 @@ kartta.json. Ajo (Python 3, numpy, pillow, tifffile, imagecodecs):
    ylittävien siltojen ympärillä (Sotkamontien penger puuttui korkeusmallista, 5–6 m) ja siltojen päissä. Kolme radan
    ylittävää siltaa (Sotkamontie, kevyen liikenteen silta aseman länsipuolella, Varistie) tarkistettu Kajaanin WMS:n
    ilmakuvista 1987 ja 2021: samat jo 1987.
+   Sen jälkeen `python3 tools/kartta/kajaani_sillat_polut.py` (ei tarvitse laseria): kahden sillan välinen kävelytie
+   nostetaan siltojen laserista mitattujen kansien väliselle suoralle, jos maasto on sen alla kuopassa (OSM 120533658:
+   syvin kohta 5,8 m, V-766).
 6. Puut: `python3 tools/kartta/kajaani_puut.py --lehdet <kansio> --laser <laz-kansio> --cache <välimuisti>` (vaiheen 4
    jälkeen; riippuvuudet `tools/kartta/requirements.txt`). Tuotos `puut.bin` (ONP3, `scripts/forest.gd`): latvusmallin
    valtapuut ja metsissä aukkojen täydennys `tarkka.py`:n tapaan, lajit VMI 2023:sta (haetaan Funetista välimuistiin),
@@ -357,8 +364,8 @@ Teollisuustien länsipuolen pihapiiri heti Vaalantien eteläpuolella (peli 8763 
   B on laserissa harjakattoinen (räystäs 3,9–4,0 m, harja 5,4 m), tie.json sanoo tasakatto: korjaamatta.
 - **Ortokuva** 2010 (MML, R4334E, 0,5 m): tummat katot, sorakenttä B:n ja kadun välissä.
 - **Vanhat kartat** 342310: peruskartta 1980 (teksti "Ammattikoulu" tontin kohdalla) ja maastokartta 1996: samat talot
-  molemmissa, mitään ei pudoteta. Laserissa 2011 näkyvä, sittemmin purettu L-talo C:n eteläpuolella (n. 38 × 11 m,
-  keskus 8779 / −6144) on palauttamatta.
+  molemmissa, mitään ei pudoteta. Laserissa 2011 näkyvä, sittemmin purettu L-talo C:n eteläpuolella (keskus
+  8779 / −6144) on palautettu varastona (`vaala.gd PURETUT` −900106 ja −900107).
 - **Teollisuustie**: OSM way 125555562 (haettu 2026-12-04), pätkä Vaalantien risteyksestä Yrittäjäntien haaraan
   `vaala_amis.gd TEOLLISUUSTIE`; koko katua ei ole leivottu karttaan.
 - Rakennuksista ei löytynyt valokuvia: nosto-ovi, käyntiovi, kyltti ja pihan tavarat ovat keksittyjä.
@@ -384,6 +391,41 @@ paluupulsseja) puuttuu 1996 kartalta: pudotettu (`MYOHEMMAT_IDS`). Matkakeskukse
 asfalttikenttä autoineen, 2012 peruskartalla (r4334) sama alue oranssina aukiona. Länsireunan tumma osa on nykyinen
 matkakeskuksen runko. 1980 peruskartan ja 2012 peruskartan (`topografinen_kartta_25k/2006-2017_peruskartta/reunaton/
 map-32866430_551-25000-r4334_peruskartta_2012_karttalehti_r4334_v2.tif`) avulla vertailtu.
+
+## Rakennusrekisteri: talojen iät (V-99, 2026-12-25)
+
+Talon ikä otetaan rakennusrekisteristä, ei kartan puutteesta. **1996 maastokartta on epätäydellinen:** siitä puuttuu mm.
+rekisterin mukaan vuosina 1970 (kerrostalo 534430533), 1976 (rivitalo) ja 1990–1993 valmistuneita taloja, joten tyhjä
+kohta kartalla ei todista, että talo on myöhempi. Pelin aika on sekoitus 90-lukua ja 2000-luvun alkua: talo jää pois
+vasta, kun se on valmistunut noin 2008 tai myöhemmin.
+
+| Aineisto | Mistä | Mihin |
+|---|---|---|
+| Ryhti, avoimet rakennukset (SYKE, CC BY 4.0) | `paikkatiedot.ymparisto.fi/geoserver/ryhti_building/ogc/features/v1/collections/avoimet_rakennukset/items` (GeoJSON, bbox): Vaala 770 ja Neittävä 203 rakennusta | valmistumisvuosi, julkisivu, kerrokset, käyttö |
+| Ortokuva 2010, R4334E ja R4333F (0,5 m) | Kapsi `mara_v_25000_50/2010/R43/10m/1/` | onko talo pystyssä 2010, katon väri |
+| Laser 2011, R4334E1, R4334E3, R4333F2, R4333F4 | Funet/Kapsi | pohja, räystäs, harja, kattomuoto |
+| Maastokartta 1996 (342310, siirto +5 / −8 m) ja peruskartta 2012 (r4334, n. 4 m sivussa) | Funet | käyttö: tumma = asuin, punainen = liike- tai julkinen, harmaa = tuotanto tai varasto, ontto = talousrakennus |
+
+Rekisteristä puuttuvat puretut talot. Rekisterin ja pelin vertailu: `vaala_laservertailu/rekisteri.py`.
+
+**Palautettu 16 aiemmin turhaan pudotettua taloa** (tunnus: rekisterin vuosi): 534430533: 1970 (kerrostalo, tiili),
+−101506: 1972, −101534: 1976 (rivitalo), −101518: 1976, −101539: 1978, −101722: 1990 (tiili), 827476057: 1993 (tiili),
+−101689: 1998 (tiili), −101787: 1998 (rivitalo, tiili), −101789: 1998. Ilman rekisteririviä, mutta ortokuvassa 2010,
+laserissa 2011 ja kartalla 2012: −101691, −101690, −101788, −101687, −101576, −101519.
+
+**Pois** (`MYOHEMMAT_IDS`): 1555230365: 2024, −101668: 2024, −101854: 2022, 827456077: 2021, 827476058: 2018,
+−101693: 2016, 827456091: 2014, 474357983: 12/2008, 827456032: 3/2008, 827456095: 1/2008. Ilman rekisteririviä:
+827456015 (ortokuvassa 2010 metsää, laserissa 2011 jo halli), 827476059 (ortokuvassa metsää), 1009304921 (vuoden 2012
+koulun katos), −101191 (torin asfalttia 2010) ja −101698 (ei missään lähteessä). Neittävältä kymmenen vuosina 2015–2025
+valmistunutta, joista laserissa 2011 ei ole kattoa.
+
+**Lisätty kuvista ja laserista** (`PURETUT` −900103…−900110, mitat laserista 2011, katon väri ortokuvasta 2010): vuoden 1947
+talo (7605 / −5540), koulukeskuksen toinen talo (8009 / −6276), ammattikoulun pihan L-varasto ja vaja (8780 / −6142),
+rantavaja (7560 / −5510) ja iso vanha talo torin eteläpuolella (8153 / −6045). Talon 827456101 pohja jatkettiin 20 m pohjoiseen
+(`TALO_101_PTS`). Seinien värit ja julkisivut ovat edelleen arvioita: näistä taloista ei löytynyt valokuvia.
+
+**Matkakeskus** (OSM 508285476) on rekisterin mukaan valmistunut 1.6.1994 (betoni, 678 m²) ja on 1996 kartalla, joten se on pelin
+ajan linja-autoasema.
 
 ## Ralli: Vaala–Jaalanka (ralli.py, assets/ralli)
 

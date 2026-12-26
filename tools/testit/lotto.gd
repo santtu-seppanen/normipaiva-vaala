@@ -1,7 +1,7 @@
 extends Node
 ## Lotto (scripts/lotto_kuponki.gd, lotto_arvonta.gd, shop_interior.gd Veikkaus-piste, siitari_interior.gd telkkari).
 ## Ajo: aja.sh scene lotto  (kuvat <polku>_lotto_*.png).
-## Tarkistaa: Veikkaus-piste ja vihje Vaalan K-Marketissa, kupongin täyttö (rastit, kahdeksas ei mene, pikapoiminta),
+## Tarkistaa: Veikkaus-piste ja vihje Vaalan K-Marketissa, kupongin täyttö (viivat, virheestä uusi kuponki, kahdeksas ei mene, loppujen arvonta),
 ## kuponki koriin ja maksu kassalla, arvontapäivä (maanantaina ostettu -> lauantai), telkkari ja vihje Siitarissa,
 ## arkena ei arvontaa, arvonta (rajaus: kuvaruutu isona keskellä, pelaajan pää näkyy), osumat ja voitto, kuponki pois,
 ## katsomatta jäänyt kuponki tarkistetaan Veikkaus-pisteellä, voittoluokat ja tallennus.
@@ -40,6 +40,15 @@ func _frames(n := 4) -> void:
 func _snap(suffix: String) -> void:
 	await load("res://tools/testit/ruutu.gd").kuva(self, _path(suffix))
 	print("kuva ", suffix)
+
+
+## Odottaa, että kynä on vetänyt viivat eikä kuponki ole liikkeessä.
+func _valmiiksi(k: Node) -> void:
+	for i in 900:
+		await get_tree().process_frame
+		if not k.kiireinen():
+			return
+	_vika("kuponki jäi liikkeeseen (%s)" % k.phase())
 
 
 func _to_siitari() -> void:
@@ -85,17 +94,31 @@ func run() -> void:
 		get_tree().quit()
 		return
 	k.bot = true
+	_ok(not shop.walker.visible and not main._hud.visible, "kaupan hahmo ja HUD piilossa pelin ajan")
+	await _valmiiksi(k)
 	for n in [3, 7, 12, 19, 25, 31]:
 		k.toggle(n)
-	k.toggle(12)  # pois ja takaisin
+	await _valmiiksi(k)
+	k.toggle(12)  # merkitty numero pois: uusi kuponki, johon muut tulevat
+	_ok(k.phase() == "ryppy", "virheestä uusi kuponki")
+	await _valmiiksi(k)
 	k.toggle(12)
 	k.toggle(38)
 	k.toggle(39)  # kahdeksas ei mene
-	await _frames(6)
+	await _valmiiksi(k)
+	await _frames(20)
 	await _snap("kuponki")
-	_ok(k.selected() == [3, 7, 12, 19, 25, 31, 38], "rivi rastitettu, kahdeksas ei mene (%s)" % [k.selected()])
+	_ok(k.selected() == [3, 7, 12, 19, 25, 31, 38], "rivi merkitty, kahdeksas ei mene (%s)" % [k.selected()])
+	_ok(k._paperi.merkit.size() == 7, "seitsemän viivaa kupongissa %s" % [k._paperi.merkit.keys()])
 	k.confirm()
-	await _frames(4)
+	await _frames(60)
+	await _snap("vienti")
+	var tk := 0
+	while main._lotto_kup != null and tk < 400:
+		await get_tree().process_frame
+		tk += 1
+	await _frames(2)
+	_ok(shop.walker.visible and shop.walker.controls_enabled and shop._veikkaus.get_node("Kuponkipiste/Tasotavarat").visible, "takaisin kauppaan")
 	_ok(main._lotto_kup == null and not shop.busy and shop.cart.has("lotto") and shop.lotto_rivi == [3, 7, 12, 19, 25, 31, 38], "kuponki koriin")
 	# Maksu ja ulos.
 	var m0: float = main.money
@@ -113,12 +136,16 @@ func run() -> void:
 	# Pikapoiminta.
 	var k2 = load("res://scripts/lotto_kuponki.gd").new()
 	k2.bot = true
-	main.add_child(k2)
+	k2.position = k2.TASOLLA
+	shop._veikkaus.get_node("Kuponkipiste").add_child(k2)
 	await _frames(2)
+	k2.toggle(5)
 	k2.quick_pick()
 	var qp: Array = k2.selected()
-	_ok(qp.size() == 7 and qp.all(func(n): return n >= 1 and n <= 39), "pikapoiminta %s" % [qp])
-	k2.queue_free()
+	_ok(qp.size() == 7 and 5 in qp and qp.all(func(n): return n >= 1 and n <= 39), "arvottu loput %s" % [qp])
+	k2._quit()
+	_ok(k2.tulos().is_empty(), "keskeytetty kuponki ei kelpaa")
+	await _frames(2)
 
 	# --- Siitari arkena: telkkarissa muuta.
 	main.state = "ulkona"

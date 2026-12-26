@@ -8,6 +8,7 @@ extends "res://scripts/kota_minigame.gd"
 ## Santtu katsoo vieressä ja kommentoi.
 ## mokki.gd:n laiturin (dock_body) lapsi: origo = paikkalautojen alku kannen pinnalla, +Z järvelle päin.
 
+const Tyokalut := preload("res://scripts/tyokalut.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Ote := preload("res://scripts/ote.gd")
@@ -239,45 +240,8 @@ func _start() -> void:
 
 
 func _build_hammer() -> void:
-	# Kynsivasara (kuten kuvassa): kromattu teräsvarsi, musta kumikahva levennetyllä päällä, pää kauloineen ja
-	# pyöreine lyöntipintoineen sekä alas kaartuva, halki menevä naulanvetokynsi. Varsi = +Y, lyöntipinta = +X.
-	_hammer = Node3D.new()
+	_hammer = Tyokalut.vasara()
 	add_child(_hammer)  # pelin kehyksessä: lyöntipinta osuu oikeasti naulan kantaan (_pose_hammer)
-	var chrome := StandardMaterial3D.new()
-	chrome.albedo_color = Color(0.82, 0.83, 0.85)
-	chrome.metallic = 0.55  # tasaiset pinnat heijastaisivat muuten pelkkää sinistä taivasta
-	chrome.roughness = 0.32
-	var rubber := Color(0.09, 0.09, 0.1)
-	var parts: Array = [B.mesh(_hammer, B.cyl(0.0105, 0.0105, 0.17, 12), Vector3(0, 0.245, 0), Color.WHITE)]  # varsi
-	B.mesh(_hammer, B.cyl(0.0145, 0.0185, 0.17, 12), Vector3(0, 0.085, 0), rubber)  # kumikahva levenee alas
-	B.mesh(_hammer, B.cyl(0.0205, 0.019, 0.016, 12), Vector3(0, 0.0, 0), rubber)  # levennetty pää
-	B.mesh(_hammer, B.cyl(0.0175, 0.0175, 0.006, 12), Vector3(0, 0.168, 0), rubber.lightened(0.1))  # kahvan yläreuna
-	for k in 6:  # kahvan pistekuvio
-		for side in [-1.0, 1.0]:
-			B.mesh(_hammer, B.sphere(0.0035, 6), Vector3(side * 0.012, 0.03 + k * 0.022, 0.013), Color(0.03, 0.03, 0.03))
-	parts.append(B.mesh(_hammer, B.cyl(0.013, 0.013, 0.008, 12), Vector3(0, 0.322, 0), Color.WHITE))  # kaulus
-	parts.append(B.mesh(_hammer, B.boxm(Vector3(0.036, 0.036, 0.028)), Vector3(0.0, 0.343, 0), Color.WHITE))  # pään runko
-	parts.append(B.mesh(_hammer, B.cyl(0.013, 0.016, 0.032, 14), Vector3(0.032, 0.343, 0), Color.WHITE, Vector3(0, 0, 90)))  # kaula
-	parts.append(B.mesh(_hammer, B.cyl(0.0185, 0.0185, 0.012, 16), Vector3(0.052, 0.343, 0), Color.WHITE, Vector3(0, 0, 90)))  # lyöntipinta
-	parts.append(B.mesh(_hammer, B.cyl(0.0155, 0.0155, 0.006, 16), Vector3(0.06, 0.343, 0), Color.WHITE, Vector3(0, 0, 90)))  # viiste
-	# Kynsi: tiheä kaari taaksepäin ja alas (palat limittäin), ohenee; loppupää halkeaa V:ksi kahdeksi piikiksi.
-	var n := 14
-	for k in n:
-		var t := (k + 0.5) / n
-		var x := -0.018 - 0.078 * t
-		var y := 0.354 - 0.03 * t * t
-		var slope := rad_to_deg(atan2(-0.06 * t, -0.078))  # käyrän suunta
-		var h := 0.026 * (1.0 - 0.6 * t)
-		var seg := Vector3(0.011, h, 0.026)
-		if t < 0.4:
-			parts.append(B.mesh(_hammer, B.boxm(seg), Vector3(x, y, 0), Color.WHITE, Vector3(0, 0, slope + 180.0)))
-		else:
-			var gap := 0.002 + 0.012 * (t - 0.4)
-			for side in [-1.0, 1.0]:
-				parts.append(B.mesh(_hammer, B.boxm(Vector3(seg.x, h, 0.013 - gap)), Vector3(x, y, side * (0.0065 + gap / 2.0)), Color.WHITE,
-					Vector3(0, 0, slope + 180.0)))
-	for m in parts:
-		(m as MeshInstance3D).material_override = chrome
 	# Sorkkarauta: punainen kuusikulmainen varsi, kaareva kynsipää ja taltta.
 	_bar = Node3D.new()
 	add_child(_bar)  # pelin kehyksessä: kynsi laudan reunan alla, varsi pelaajaan päin (_pose_bar)

@@ -75,6 +75,8 @@ var talked := false  # isäntä on esitellyt hommat
 ## EU-tukihakemus (#111 idea 2, eu_mittaus.gd): {"tila": "" | "mittaus" | "jatetty" | "valmis", "paalut": {pelto: [Vector2]},
 ## "suljettu": {pelto: true}, "auki": pelto tai -1, "ilmoitus": {pelto: {"kasvi", "ha"}}, "paiva": jättöpäivä, "palkka": mk}.
 var eu := {}
+## Utajärvisten lennokit (kaisua_lennokit.gd): {"tila", "paiva", "paras", "yht", "lasku", "laskuja", "vaalassa", "tipahti", "moite", "tytti": kysytty Tytistä}.
+var lennokki := {}
 var order_total := 0  # naapurin paalitilaus: paaleja yhteensä
 var order_left := 0  # toimittamatta
 var order_day := -1  # päivä, jona tilaus tuli (yksi tilaus päivässä)
@@ -185,6 +187,10 @@ func set_paid(i: int, job: String) -> void:
 	paid[id][job] = true
 
 
+func unset_paid(i: int, job: String) -> void:
+	(paid.get(defs[i].id, {}) as Dictionary).erase(job)
+
+
 ## Pellon kierros alkaa alusta (niitto tai äestys): maksut ja kirjanpito nollaan.
 func new_cycle(i: int) -> void:
 	paid.erase(defs[i].id)
@@ -235,6 +241,7 @@ func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value(section, "pimea", [pimea, pimea_field, pimea_eur])
 	cfg.set_value(section, "elama", elama_i)
 	cfg.set_value(section, "eu", eu)
+	cfg.set_value(section, "lennokki", lennokki)
 
 
 func load_from(cfg: ConfigFile) -> void:
@@ -283,3 +290,4 @@ func load_from(cfg: ConfigFile) -> void:
 	pimea_eur = float(pk[2])
 	elama_i = int(cfg.get_value(section, "elama", 0))
 	eu = cfg.get_value(section, "eu", {})
+	lennokki = cfg.get_value(section, "lennokki", {})

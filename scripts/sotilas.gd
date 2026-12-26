@@ -7,6 +7,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Lakit := preload("res://scripts/lakit.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Mpfb := preload("res://scripts/mpfb_rig.gd")
 
 ## M91-kuvion värit: vaalea- ja tummanvihreä, tumma, ruskea ja musta täplä.
 const M91 := [Color(0.5, 0.55, 0.34), Color(0.33, 0.41, 0.22), Color(0.17, 0.24, 0.13), Color(0.33, 0.25, 0.15), Color(0.07, 0.08, 0.06)]
@@ -211,13 +212,124 @@ static func prone(ch: Node3D, feet: Vector3, yaw: float) -> void:
 	ch.set_meta("makuu", true)
 
 
-## Silmän paikka (hahmon vanhemman avaruudessa) makuuasennossa: pääluun edessä hieman alempana.
-static func eye_pos(ch: Node3D, parent: Node3D) -> Vector3:
-	var head := ch.to_global(ch.bone_position("Head"))
-	var fwd := -ch.global_basis.y.normalized()  # pää osoittaa hahmon +Y:hen; ampumasuunta = hahmon ylös
-	fwd = ch.global_basis.y.normalized()
-	var up := ch.global_basis.z.normalized()  # selkä ylöspäin (hahmon +Z = taakse = maailmassa ylös)
-	return parent.to_local(head + fwd * 0.09 + up * 0.035)
+## Oikean silmän keskipiste päänivelestä lepoasennossa (hahmon avaruus) silmäverkosta mitattuna.
+static func silma_lepo(ch: Node3D) -> Vector3:
+	if ch.has_meta("silma_lepo"):
+		return ch.get_meta("silma_lepo")
+	var mm: Transform3D = ch.model.transform * ch.skeleton.transform
+	var out := Vector3(0.032, 0.075, -0.085)
+	var mi: MeshInstance3D = Mpfb.meshes(ch.skeleton).get("low-poly")
+	if mi != null:
+		var sum := Vector3.ZERO
+		var n := 0
+		for s in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var p := mm * v
+				if p.x > 0.0:  # hahmo katsoo -Z:aan: oikea on +X
+					sum += p
+					n += 1
+		if n > 0:
+			out = sum / n - mm * (ch.skeleton as Skeleton3D).get_bone_global_rest(ch.skeleton.find_bone("Head")).origin
+	ch.set_meta("silma_lepo", out)
+	return out
+
+
+## Oikean silmän paikka nykyisessä asennossa (maailman avaruus).
+static func silma(ch: Node3D) -> Vector3:
+	return ch.to_global(ch.bone_position("Head") + ch.bone_delta("Head").orthonormalized() * silma_lepo(ch))
+
+
+## Poskituki: kaula ja pää käännetään niin, että oikea silmä on tähtäyslinjalla (kohde, maailman avaruus) ja katse piipun
+## suuntaan; pää kallistuu perälle KALLISTUS radiaania. Kaksi niveltä (kaula, pää) sovitetaan pienimmällä neliösummalla
+## suoralla kinematiikalla; nivelrajat (nivelet.gd) rajaavat tuloksen asennon päivityksessä. Palauttaa jäännösvirheen (m).
+const KALLISTUS := 0.3
+
+
+static func poskituki(ch: Node3D, kohde: Vector3, suunta: Vector3) -> float:
+	for b in ["neck_01", "Head"]:
+		ch.set_override(b, Vector3.RIGHT, 0.0)
+	ch.refresh_pose()
+	var n0: Vector3 = ch.bone_position("neck_01")
+	var h0: Vector3 = ch.bone_position("Head") - n0
+	var d0: Basis = ch.bone_delta("Head").orthonormalized()
+	var e0 := d0 * silma_lepo(ch)
+	var t := ch.to_local(kohde) - n0
+	var inv := ch.global_basis.orthonormalized().inverse()
+	var f := (inv * suunta).normalized()
+	var ylos := inv * Vector3.UP
+	var oikea := f.cross(ylos).normalized()
+	ylos = oikea.cross(f)
+	ylos = ylos * cos(KALLISTUS) + oikea * sin(KALLISTUS)  # päälaki kallistuu oikealle, poski perälle
+	var laske := func(x: PackedFloat64Array) -> PackedFloat64Array:
+		var qn := _kierto(x, 0)
+		var qh := _kierto(x, 3) * qn
+		var e := qn * h0 + qh * e0 - t
+		var kf := qh * d0 * Vector3.FORWARD - f
+		var ky := qh * d0 * Vector3.UP - ylos
+		var out := PackedFloat64Array()
+		for v: Vector3 in [e * 10.0, kf * 0.6, ky * 0.25, Vector3(x[0], x[1], x[2]) * 0.05, Vector3(x[3], x[4], x[5]) * 0.05]:
+			out.append_array([v.x, v.y, v.z])
+		return out
+	var x := PackedFloat64Array([0, 0, 0, 0, 0, 0])
+	for kierros in 25:
+		var r0: PackedFloat64Array = laske.call(x)
+		var jac := []
+		for i in 6:
+			var x2 := x.duplicate()
+			x2[i] += 0.001
+			var r1: PackedFloat64Array = laske.call(x2)
+			for k in r1.size():
+				r1[k] = (r1[k] - r0[k]) / 0.001
+			jac.append(r1)
+		var dx := _ratkaise(jac, r0, 0.01)
+		var iso := 0.0
+		for i in 6:
+			x[i] += clampf(dx[i], -0.4, 0.4)
+			iso = maxf(iso, absf(dx[i]))
+		if iso < 0.0005:
+			break
+	for k in 2:
+		var v := Vector3(x[k * 3], x[k * 3 + 1], x[k * 3 + 2])
+		if v.length() > 0.0001:
+			ch.set_override(["neck_01", "Head"][k], v.normalized(), v.length())
+	ch.refresh_pose()
+	return silma(ch).distance_to(kohde)
+
+
+static func _kierto(x: PackedFloat64Array, i: int) -> Basis:
+	var v := Vector3(x[i], x[i + 1], x[i + 2])
+	return Basis(v.normalized(), v.length()) if v.length() > 1e-6 else Basis()
+
+
+## Pienimmän neliösumman askel (JᵀJ + λI) dx = -Jᵀr Gaussin eliminoinnilla.
+static func _ratkaise(jac: Array, r: PackedFloat64Array, vaimennus: float) -> PackedFloat64Array:
+	var n := jac.size()
+	var a := []
+	for i in n:
+		var rivi := PackedFloat64Array()
+		for j in n:
+			var s := vaimennus if i == j else 0.0
+			for k in r.size():
+				s += jac[i][k] * jac[j][k]
+			rivi.append(s)
+		var b := 0.0
+		for k in r.size():
+			b -= jac[i][k] * r[k]
+		rivi.append(b)
+		a.append(rivi)
+	for i in n:
+		for j in range(i + 1, n):
+			var c: float = a[j][i] / a[i][i]
+			for k in range(i, n + 1):
+				a[j][k] -= c * a[i][k]
+	var out := PackedFloat64Array()
+	out.resize(n)
+	for i in range(n - 1, -1, -1):
+		var s: float = a[i][n]
+		for j in range(i + 1, n):
+			s -= a[i][j] * out[j]
+		out[i] = s / a[i][i]
+	return out
 
 
 ## Kädet kivääriin: oikea pistoolikahvaan, vasen etutukin alle; kyynärpäät maahan (pole alas ja sivulle). Kämmen kahvaa

@@ -17,6 +17,7 @@ extends Node3D
 
 signal finished(r: Dictionary)
 
+const Kyltit := preload("res://scripts/kyltit.gd")
 const B := preload("res://scripts/build.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const DOG := preload("res://assets/animals/ShibaInu.glb")
@@ -188,9 +189,9 @@ func _solid(parent: Node3D, size: Vector3, pos: Vector3) -> void:
 
 
 func _plate(parent: Node3D, text: String, h: float, pos: Vector3, bg := Color(0.96, 0.96, 0.93), fg := Color(0.08, 0.08, 0.1)) -> Node3D:
-	var p := B.sign_plate(parent, text, bg, fg, 0.3, 44, Color(0.2, 0.2, 0.22))
+	var p := B.sign_plate(parent, text, bg, fg, 0.3, 44, Color(0.2, 0.2, 0.22), "virallinen", {"laji": 1})
 	var sc := h / float(p.get_meta("height"))
-	p.scale = Vector3.ONE * sc
+	Kyltit.skaalaa(p, sc)
 	p.position = pos
 	# Pieneksi skaalatussa kilvessä teksti jäisi alle millin päähän levystä (välkkyy tai katoaa): 5 mm irti pinnasta.
 	for c in p.get_children():

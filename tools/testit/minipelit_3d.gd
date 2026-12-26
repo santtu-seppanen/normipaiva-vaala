@@ -1,15 +1,13 @@
 extends Node3D
 ## 2D-peleistä 3D-lavastuksiksi muutetut minipelit (minilavastus.gd) ilman koko peliä: kuva jokaisesta vaiheesta ja tarkistus,
-## että pelin kulku toimii (otteet osuvat, karhu osuu etsimeen, uinti etenee, maali syntyy).
-## Lisäksi 2D-pelit, joiden tausta on piirretty uudelleen (pajatso, hedelmäpeli): kuva jokaisesta (vessa ja huussi: vessa.tscn). Rahapelien voitto:
-## jokainen markka asettuu kourun kasaan ja rahat täsmäävät. Tiski: puhdas astia välähtää ja siirtyy kaappiin.
-## Ajo: tools/testit/aja.sh tscn tools/testit/minipelit_3d.tscn [--peli=rotko,karhu,uinti,rantapallo,rakaleima,pajatso,hedelma,tiski]
+## että pelin kulku toimii (otteet osuvat, uinti etenee, maali syntyy).
+## Vessa ja huussi: vessa.tscn, pajatso: pajatso_kuvat.tscn, karhunkuvaus: karhukatko_kuvat.tscn, hedelmäpeli: hedelma_kuvat.tscn. Tiski: puhdas astia välähtää ja siirtyy kaappiin.
+## Ajo: tools/testit/aja.sh tscn tools/testit/minipelit_3d.tscn [--peli=rotko,uinti,rantapallo,rakaleima,tiski]
 
 const Pelit := {
-	"rotko": preload("res://scripts/rotko_game.gd"), "karhu": preload("res://scripts/karhu_game.gd"),
+	"rotko": preload("res://scripts/rotko_game.gd"),
 	"uinti": preload("res://scripts/uinti_game.gd"), "rantapallo": preload("res://scripts/rantapallo_game.gd"),
 	"rakaleima": preload("res://scripts/rakaleima_game.gd"),
-	"pajatso": preload("res://scripts/pajatso_game.gd"), "hedelma": preload("res://scripts/hedelmapeli_game.gd"),
 	"tiski": preload("res://scripts/tiski_game.gd"),
 }
 
@@ -64,38 +62,6 @@ func _rotko() -> void:
 			await _wait(1.0)
 	await _wait(1.0)
 	await _kuva("rotko_4_huipulla")
-
-
-func _karhu() -> void:
-	g._mouse = Vector2(560, 380)
-	for b: Array in [[-1, 0.5, 860.0, 0.0], [1, 1.0, 330.0, 0.0]]:
-		g._spawn()
-		g._bears[-1].merge({"vx": b[0] * 45.0, "size": b[1], "x": b[2], "stand": 0.0}, true)
-	g._next_bear = 99.0
-	await _wait(1.0)
-	await _kuva("karhu_0_kavelee")
-	g._bears[0].stand = 30.0
-	g._bears[1].stand = 30.0
-	await _wait(1.6)
-	for i in 6:
-		var b: Dictionary = g._bears[i % 2]
-		var c: Vector2 = g._keskus(b)
-		var kohta: Vector2 = c if i != 2 else Vector2(640, 250)
-		g._mouse = kohta
-		g._aim = kohta
-		var n: Node3D = g._solmut.filter(func(s: Array) -> bool: return is_same(s[0], b))[0][1]
-		var ruudulla: Vector2 = g._lava.ruutu(n.global_position + Vector3(0, 1.6, 0))
-		_ok(ruudulla.distance_to(c) < 45.0, "karhu: 3D-karhu %s, pisteytys %s" % [ruudulla, c])
-		if i == 0:
-			await _kuva("karhu_1_pystyssa")
-		g._shoot()
-		_ok((g._last > 50) == (i != 2), "karhu: kuva %d sai %d pistettä" % [i, g._last])
-		if i < 3:
-			await _wait(0.6)
-			await _kuva("karhu_2_vedos%d" % i)
-		await _wait(1.5)
-	await _wait(1.0)
-	await _kuva("karhu_3_loppu")
 
 
 func _uinti() -> void:
@@ -189,35 +155,6 @@ func _rakaleima() -> void:
 	await _kuva("rakaleima_5_kaantaa")
 	await _wait(1.0)
 	await _kuva("rakaleima_6_oikein")
-
-
-func _pajatso() -> void:
-	await _wait(0.4)
-	await _kuva("pajatso_0")
-	g.tubes[1] = 15
-	g._pending[1] = 12
-	await _voitto("pajatso", 12, g._collect)
-
-
-func _hedelma() -> void:
-	await _wait(0.4)
-	await _kuva("hedelma_0")
-	g._win = 24.0
-	g._phase = "win"
-	await _voitto("hedelma", 24, g._collect)
-
-
-## Voitto kouruun: kolikot putoavat, kasassa on yhtä monta kuin kourussa ja rahat kasvoivat saman verran.
-func _voitto(nimi: String, n: int, maksa: Callable) -> void:
-	var rahaa: float = g.money
-	var kourussa: int = g._tray
-	maksa.call()
-	await _wait(0.7)
-	await _kuva(nimi + "_voitto_putoaa")
-	await _wait(n * 0.08 + 2.5)
-	await _kuva(nimi + "_voitto_kasa")
-	_ok(g._tray - kourussa == n and g._kasa._lepo.size() == g._tray, "%s: kourussa %d, kasassa %d, voitto %d" % [nimi, g._tray, g._kasa._lepo.size(), n])
-	_ok(is_equal_approx(g.money - rahaa, n), "%s: rahat kasvoivat %.2f, voitto %d" % [nimi, g.money - rahaa, n])
 
 
 func _tiski() -> void:

@@ -7,21 +7,46 @@ extends Node3D
 ## Lisäksi ulkoa katsottava tila (katto ja täyskorkeat seinät, portal_extras) yhdestä kulmasta.
 ## Tulostaa MOKKI_SISA-rivin: solmut ja MeshInstance3D-määrä (piirtokutsujen karkea mittari) ja erämeshit (_yhdista).
 ## SAAVUTETTAVUUS: pääseekö kävelijä jokaiseen toimintopisteeseen ja valitseeko piste vihjeen (_saavutettavuus).
+## Valinnat: --vain=keittio,tupa,... kuvaa vain luetellut (kuvan koko nimi, tai huoneen nimi HUONEET-taulukosta);
+## --lapi ajaa läpimenotarkistuksen (Asento.solids) Santulle hänen seisomapaikoillaan ja kävelijälle jokaisessa
+## toimintopisteessä (lähin vapaa kohta): rivi LAPIMENOT, yksikin läpimeno on vika. Saunan ja pesutilan
+## toimintopisteet jätetään tarkistamatta (OHITA_LAPI).
 
 const Interior := preload("res://scripts/mokki_interior.gd")
 const B := preload("res://scripts/build.gd")
 const CAM_OFFSET := Vector3(0, 10, 5.5)  # player_walker.gd
+const Asento := preload("res://tools/testit/asento.gd")
+## Huone -> kuvat (--vain=<huone>).
+const HUONEET := {
+	"tupa": ["peli_tupa", "poyta", "sohvat", "tv", "takka", "pa", "poyta_lahi", "paalla_tv", "paalla_takka"],
+	"keittio": ["peli_keittio", "keittio", "keittio2", "keittio3", "paalla_tiskit"],
+	"eteinen": ["peli_ovi", "ovi_uuni", "eteinen"],
+	"makuu": ["peli_makuu", "makuu", "makuu2", "vaatekaappi"],
+	"sauna": ["peli_pesu", "pesu", "pesu2", "sauna", "kiuas", "wc", "sauna_ovelta", "kiuas_lahi", "lauteet", "suihku_lahi", "penkki"],
+	"ikkunat": ["ikkuna_keittio", "ikkuna_keittio2", "ikkuna_makuu", "ikkuna_lovi", "ulko_katto"],
+}
+const OHITA_LAPI := ["ovi2", "suihku", "wc", "sauna", "sangot"]
 
 var _out := ""
 var _cam: Camera3D
 var _int: Node3D
 var _ms := 0
+var _vain: Array[String] = []  # tyhjä = kaikki kuvat
+var _lapi := false
+var _vapaat: Array[Vector3] = []  # kävelijän vapaat kohdat (_saavutettavuus)
 
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	_out = args[0] if args.size() > 0 and not args[0].begins_with("--") else "user://mokki_sisa"
 	DirAccess.make_dir_recursive_absolute(_out)
+	for a in args:
+		if a == "--lapi":
+			_lapi = true
+		elif a.begins_with("--vain="):
+			for n: String in a.trim_prefix("--vain=").split(",", false):
+				_vain.append(n)
+				_vain.append_array(HUONEET.get(n, []))
 	_env()
 	_int = Interior.new()
 	var t0 := Time.get_ticks_msec()
@@ -126,10 +151,48 @@ func _saavutettavuus() -> void:
 			for h: Dictionary in ss.intersect_shape(q, 8):
 				var co: Node3D = h.collider
 				print("SAAVUTETTAVUUS   este %s %s" % [co.name, co.global_position])
+	for c: Vector2i in vapaa:
+		_vapaat.append(Vector3(x0 + c.x * 0.1, 0, z0 + c.y * 0.1))
 	print("SAAVUTETTAVUUS vapaita ruutuja %d, vikoja %d" % [vapaa.size(), viat])  # vika näkyy aja.sh:n löydöissä
 
 
+## Läpimenot: Santtu seisomapaikoillaan (SANTTU_STANDS) ja kävelijä toimintopisteissä huoneen kalusteita vastaan.
+func _lapimenot() -> void:
+	var n := 0
+	var santtu: Node3D = _int._santtu
+	var kavelija: Node3D = _int.walker
+	var kohdat: Array = []
+	for id: String in Interior.SANTTU_STANDS:
+		if id != "pesu":
+			kohdat.append([santtu, "santtu_" + id, Interior.SANTTU_STANDS[id][-1]])
+	for id: String in Interior.SPOTS:
+		if OHITA_LAPI.has(id):
+			continue
+		var sp: Vector3 = Interior.SPOTS[id][0]
+		var best := Vector3(99, 0, 99)
+		for v: Vector3 in _vapaat:
+			if v.distance_to(sp) < best.distance_to(sp):
+				best = v
+		kohdat.append([kavelija, id, best])
+	for k: Array in kohdat:
+		var hahmo: Node3D = k[0]
+		santtu.visible = hahmo == santtu
+		kavelija.visible = hahmo == kavelija
+		hahmo.position = k[2]
+		for i in 6:
+			await get_tree().process_frame
+		var m := Asento.solids(hahmo if hahmo == santtu else hahmo._body, self, 2.0)
+		if m > 0:
+			print("LAPIMENOT   %s: %d" % [k[1], m])
+		n += m
+	santtu.visible = false
+	kavelija.visible = false
+	print("LAPIMENOT mokki: %d läpimenoa (%d kohtaa)" % [n, kohdat.size()])
+
+
 func _snap(nimi: String, pos: Vector3, at: Vector3, fov := 60.0) -> void:
+	if not _vain.is_empty() and not _vain.has(nimi):
+		return
 	_cam.fov = fov
 	_cam.global_position = pos
 	_cam.look_at(at, Vector3.UP)
@@ -146,6 +209,8 @@ func _aja() -> void:
 	var erat := _int.find_children("Era_*", "MeshInstance3D", false, false).size()
 	print("MOKKI_SISA meshejä %d (erämeshejä %d), solmuja %d, rakennus %d ms" % [n, erat, _int.find_children("*", "", true, false).size(), _ms])
 	await _saavutettavuus()
+	if _lapi:
+		await _lapimenot()
 	_int.portal_extras.visible = false
 	# Pelikamera (kävelijän kohta + CAM_OFFSET, katse 0,8 m kävelijän yläpuolelle).
 	for e: Array in [["peli_tupa", Vector3(-1.0, 0, 1.0)], ["peli_keittio", Vector3(-3.0, 0, -2.6)],
@@ -156,11 +221,16 @@ func _aja() -> void:
 	# Silmän korkeudelta (1,6 m) lähikuvat.
 	await _snap("keittio", Vector3(-1.4, 1.6, -2.3), Vector3(-3.6, 1.0, -4.6), 66.0)
 	await _snap("keittio2", Vector3(-0.6, 1.55, -2.2), Vector3(-4.2, 1.0, -4.2), 62.0)
+	await _snap("keittio3", Vector3(-2.3, 1.55, -2.6), Vector3(0.1, 1.1, -4.5), 62.0)
+	await _snap("poyta_lahi", Vector3(-3.1, 1.45, 0.5), Vector3(-3.3, 0.72, 1.6), 62.0)
 	await _snap("poyta", Vector3(-0.4, 1.6, 0.0), Vector3(-3.4, 0.6, 1.8), 62.0)
 	await _snap("sohvat", Vector3(-2.8, 1.6, -1.2), Vector3(-2.4, 0.5, 3.3), 66.0)
 	await _snap("tv", Vector3(-3.4, 1.5, 2.2), Vector3(-4.2, 0.8, -1.6), 62.0)
 	await _snap("takka", Vector3(-1.6, 1.5, 0.6), Vector3(0.7, 0.8, -0.5), 62.0)
+	await _snap("pa", Vector3(-1.9, 1.6, -0.2), Vector3(-0.2, 0.7, 2.6), 62.0)
 	await _snap("ovi_uuni", Vector3(-3.2, 1.6, 1.0), Vector3(-6.6, 1.0, -0.4), 62.0)
+	await _snap("eteinen", Vector3(-4.9, 1.5, 0.5), Vector3(-6.5, 1.0, -1.3), 66.0)
+	await _snap("vaatekaappi", Vector3(3.7, 1.5, 2.0), Vector3(1.6, 1.0, 0.0), 62.0)
 	await _snap("makuu", Vector3(2.0, 1.6, 3.0), Vector3(5.6, 0.9, 0.4), 66.0)
 	await _snap("makuu2", Vector3(5.6, 1.6, 2.6), Vector3(3.2, 0.7, 2.9), 66.0)
 	await _snap("pesu", Vector3(1.6, 1.6, -3.0), Vector3(6.4, 1.0, -4.2), 66.0)
@@ -168,6 +238,11 @@ func _aja() -> void:
 	await _snap("sauna", Vector3(2.8, 1.6, -2.4), Vector3(3.6, 0.8, -1.0), 70.0)
 	await _snap("kiuas", Vector3(3.6, 1.5, -1.9), Vector3(1.5, 0.8, -1.0), 66.0)
 	await _snap("wc", Vector3(4.6, 1.5, -3.4), Vector3(6.6, 0.7, -2.6), 66.0)
+	await _snap("sauna_ovelta", Vector3(2.85, 1.55, -2.95), Vector3(4.2, 0.6, -1.0), 72.0)
+	await _snap("kiuas_lahi", Vector3(2.35, 1.25, -1.45), Vector3(1.4, 0.55, -1.0), 50.0)
+	await _snap("lauteet", Vector3(1.8, 1.7, -2.2), Vector3(4.4, 0.6, -1.0), 62.0)
+	await _snap("suihku_lahi", Vector3(5.5, 1.5, -3.85), Vector3(6.9, 1.35, -4.35), 58.0)
+	await _snap("penkki", Vector3(3.4, 1.2, -3.8), Vector3(4.2, 0.4, -2.9), 55.0)
 	# Päällä olevat: TV, takan tuli ja likaiset astiat tiskipöydällä.
 	_int._tv_screen.visible = true
 	_int._takka_fire.visible = true

@@ -8,6 +8,8 @@ extends Node3D
 ## -Z = laiturin puoli (ovi laiturille ja ikkunat), -X = lippuluukku, +X = kaakeliuuni.
 
 const B := preload("res://scripts/build.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
+const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -258,7 +260,7 @@ func _build_room() -> void:
 	var pari := S.pariovi(1.7, 2.55, Color(0.46, 0.25, 0.12))
 	_ikkunat.append(pari)
 	S.aseta(self, pari, Vector3(dx, 0, -HALF.y))
-	var ky := B.sign_plate(self, "LAITURILLE  →", Color(0.1, 0.22, 0.5), Color.WHITE, 0.22, 34, Color(0.92, 0.92, 0.9))
+	var ky := B.sign_plate(self, "LAITURILLE  →", Color(0.1, 0.22, 0.5), Color.WHITE, 0.22, 34, Color(0.92, 0.92, 0.9), "virallinen", {"laji": Kyltit.EMALI})
 	ky.position = Vector3(dx, 2.98, -HALF.y + 0.03)
 	S.aseta(self, S.kuramatto(Vector2(1.6, 0.9)), Vector3(dx, 0, -HALF.y + 0.6))
 	for wx: float in [-5.0, 0.45, 4.45]:
@@ -301,7 +303,7 @@ func _build_furniture() -> void:
 	S.laatikko(self, Vector3(1.96, 1.06, 0.004), Vector3(bx2, 2.2, -HALF.y + 0.062), K.hehku(Color(0.03, 0.05, 0.16), 0.5))
 	for i in 6:
 		S.laatikko(self, Vector3(1.9, 0.004, 0.002), Vector3(bx2, 2.55 - i * 0.155, -HALF.y + 0.065), B.mat(Color(0.16, 0.2, 0.36)))
-	_board = S.teksti(self, "LÄHTEVÄT JUNAT", Vector3(bx2, 2.2, -HALF.y + 0.068), 22, Color(1.0, 0.85, 0.2))
+	_board = S.teksti(self, "LÄHTEVÄT JUNAT", Vector3(bx2, 2.2, -HALF.y + 0.068), 31, Color(1.0, 0.85, 0.2), "naytto")
 	_board_px = _board.pixel_size
 	S.aseta(self, S.aikataulu("AIKATAULU", Vector2(0.62, 0.86), Color(0.05, 0.42, 0.26), 4), Vector3(-3.35, 1.78, -HALF.y))
 	# Kaakeliuuni takanurkassa viistosti huoneeseen päin.
@@ -309,8 +311,9 @@ func _build_furniture() -> void:
 	S.este(self, Vector3(1.0, 2.8, 1.0), Vector3(HALF.x - 0.55, 1.4, -HALF.y + 0.55))
 	# Oikea seinä: lokerot, juliste, puhelin, roskis ja kahviautomaatti.
 	S.aseta(self, S.lokerot(3, 3), Vector3(HALF.x, 0, -1.75), Vector3(-1, 0, 0))
-	S.aseta(self, S.tietojuliste("JUNALLA KOTIIN", 2, Color(0.02, 0.42, 0.24), Color(0.75, 0.12, 0.1), Vector2(0.7, 1.0), {"kehys": Color(0.75, 0.75, 0.73), "alateksti": "VR"}),
-		Vector3(HALF.x, 2.1, -0.4), Vector3(-1, 0, 0))
+	var juliste := S.tietojuliste("JUNALLA KOTIIN", 2, Color(0.02, 0.42, 0.24), Color(0.75, 0.12, 0.1), Vector2(0.7, 1.0), {"kehys": Color(0.75, 0.75, 0.73)})
+	S.aseta(self, juliste, Vector3(HALF.x, 2.1, -0.4), Vector3(-1, 0, 0))
+	Ketjumerkit.merkki(juliste, "vr", 0.075, {"vari": Color(0.97, 0.97, 0.95)}).position = Vector3(0, -0.41, 0.006)
 	S.aseta(self, S.kolikkopuhelin(), Vector3(HALF.x, 1.35, 0.72), Vector3(-1, 0, 0))
 	S.aseta(self, S.roskakori(2, Color(0.24, 0.36, 0.3)), Vector3(HALF.x - 0.32, 0, 1.6))
 	S.este(self, Vector3(0.4, 0.7, 0.4), Vector3(HALF.x - 0.32, 0.35, 1.6))
@@ -321,7 +324,7 @@ func _build_furniture() -> void:
 	S.aseta(self, S.tietojuliste("", 5, Color(0.96, 0.96, 0.93), Color.BLACK, Vector2(0.34, 0.34)), Vector3(-HALF.x, 2.35, 1.0), Vector3(1, 0, 0))
 	S.aseta(self, S.esiteteline(2, 4, 8), Vector3(-HALF.x, 1.62, 1.0), Vector3(1, 0, 0))
 	S.aseta(self, S.sammutin(), Vector3(-HALF.x, 0.35, 3.95), Vector3(1, 0, 0))
-	var tag := S.teksti(self, "LATE ♥ JONNA", Vector3(-HALF.x + 0.004, 1.62, 2.6), 24, Color(0.75, 0.16, 0.55, 0.85))
+	var tag := S.teksti(self, "LATE ♥ JONNA", Vector3(-HALF.x + 0.004, 1.62, 2.6), 26, Color(0.75, 0.16, 0.55, 0.85), "tussi")
 	tag.rotation = Vector3(0, PI / 2.0, 0.07)
 	# Juoppojen pullot ja kassi lattialla, sanomalehti penkillä ja tumppeja.
 	for q: Array in [["viini:viini", Juomat.pysty(Vector3(-1.2, 0, 1.05), 2.7), 0.3], ["viina:kossu", Juomat.pysty(Vector3(-0.9, 0, 1.15), 3.4), 0.15],
@@ -364,11 +367,12 @@ func _lippuluukku() -> Node3D:
 		var p := Vector3((i % 3 - 1) * 0.035, 1.62 + (floorf(i / 3.0) - 1.0) * 0.035, 0.562)
 		S.osa(n, B.cyl(0.009, 0.009, 0.002, 8), p, B.mat(Color(0.05, 0.05, 0.05)), Vector3(90, 0, 0))
 	S.osa(n, B.cyl(0.11, 0.09, 0.008, 24), Vector3(0, 1.055, 0.68), K.rosteri(Color(0.75, 0.6, 0.3)))
-	var ots := B.sign_plate(n, "LIPUNMYYNTI", Color(0.1, 0.22, 0.5), Color.WHITE, 0.22, 34, Color(0.92, 0.92, 0.9))
+	var ots := B.sign_plate(n, "LIPUNMYYNTI", Color(0.1, 0.22, 0.5), Color.WHITE, 0.22, 34, Color(0.92, 0.92, 0.9), "virallinen", {"laji": Kyltit.EMALI})
 	ots.position = Vector3(0, 2.52, 0.55)
-	var sul := B.sign_plate(n, "SULJETTU", Color(0.96, 0.95, 0.9), Color(0.75, 0.08, 0.08), 0.13, 20, Color(0.75, 0.08, 0.08))
+	var sul := B.sign_plate(n, "SULJETTU", Color(0.96, 0.95, 0.9), Color(0.75, 0.08, 0.08), 0.13, 20, Color(0.75, 0.08, 0.08), "virallinen", {"ruuvit": 0.0, "kuluma": 0.1})
 	sul.position = Vector3(-0.785, 1.72, 0.575)
-	var lp := B.sign_plate(n, "Liput junasta\nkonduktööriltä", Color(0.96, 0.95, 0.9), Color(0.12, 0.12, 0.14), 0.09, 14, Color(0.5, 0.5, 0.48))
+	var lp := B.sign_plate(n, "Liput junasta\nkonduktööriltä", Color(0.96, 0.95, 0.9), Color(0.12, 0.12, 0.14), 0.09,
+			14, Color(0.5, 0.5, 0.48), "tussi", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 	lp.position = Vector3(0.785, 1.72, 0.575)
 	return n
 

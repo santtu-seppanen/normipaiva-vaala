@@ -1,734 +1,791 @@
-extends CanvasLayer
-## Bingoilta City Bingossa (#111 idea 16, Kauppakadun ja Lönnrotinkadun kulma). Puhdas 2D: bingopöydän pinta lähikuvassa
-## (kolme korttia, leimasin, kahvikuppi) ja salin numerotaulu pöydän takana, ei hahmoja. Kuuluttaja huutaa numeron
-## muutaman sekunnin välein (75 numeroa, sarakkeet B 1–15, I 16–30, N 31–45, G 46–60, O 61–75); pelaaja leimaa sen
-## korteistaan ja huutaa BINGO, kun kierroksen kuvio on leimattu, ennen kuin joku salin muista pelaajista ehtii.
-##   Kierros 1: yksi rivi (vaaka, pysty tai lävistäjä). Kierros 2: kaksi riviä samalla kortilla.
-## Salin muut pelaajat (RIVALS) pelaavat oikeilla korteilla samoista numeroista: kun jonkun kuvio täyttyy, hän huutaa
-## pienen viiveen päästä. Numerotaulun lamput näyttävät kaikki huudetut numerot, joten ohi menneen numeron voi leimata
-## myöhemmin. Leima on mustetta eikä lähde pois: huutamaton numero ei kelpaa valvojalle, ja väärä huuto nolottaa.
-## Ohjaus: liiku ruuduissa (tai hiirellä), E leimaa, Q seuraava kortti, hyppy huutaa BINGO, F / Esc lähtee kesken.
-## finished(r): {"quit", "voitot": [bool, bool], "vaarat": int, "kierroksia": int}.
+extends "res://scripts/kasipeli.gd"
+## Bingoilta City Bingossa (#111 idea 16): pelaaja istuu bingosalin pöydässä omin käsin, bingotussi oikeassa kädessä. Peli on salin
+## (bingohalli.gd) pelipaikan lapsena: origo oman lipun keskellä pöydän pinnalla, +X oikealle, +Z istujaan. Säännöt ovat bingo_arvonta.gd:ssä.
+##   "alku"      – kuuluttaja kertoo kierroksen kuvion ja palkinnon; E aloittaa.
+##   "peli"      – pallokone arpoo numeron muutaman sekunnin välein. Tussi liikkuu hiirellä vapaasti tai liikenäppäimillä ruudusta toiseen, E
+##                 leimaa. Q pohjassa katse nousee numerotauluun, jossa ovat kaikki huudetut. Hyppy huutaa BINGO.
+##   "tarkistus" – oma bingo: tussin kärki kulkee rivin yli ja numerot luetaan, emäntä tuo palkinnon. Muun voitto: hän nousee käsi pystyssä.
+##   "tulos", "vaihto" (käytetty lippu syliin, alla seuraava), "loppu".
+## Muste ei lähde pois: huutamaton numero ei kelpaa, ja väärä huuto kääntää koko salin päät. Naapurit vihjaavat leimaamatta jääneestä
+## numerosta ja kertovat, kun heiltä itseltään puuttuu enää yksi. Humalassa (drunk) tussi heiluu.
+## tulos(): {"quit", "voitot": [bool, bool], "vaarat": int, "kierroksia": int}.
 
-signal finished(r: Dictionary)
+const Arvonta := preload("res://scripts/bingo_arvonta.gd")
+const Halli := preload("res://scripts/bingohalli.gd")
+const Lippu := preload("res://scripts/bingo_lippu.gd")
+const Kyltit := preload("res://scripts/kyltit.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Ravintola := preload("res://scripts/ravintola.gd")
 
-const MG := preload("res://scripts/mg_draw.gd")
-const HintBar := preload("res://scripts/hint_bar.gd")
+const VARI := [Color(0.86, 0.20, 0.17), Color(0.95, 0.74, 0.12), Color(0.90, 0.90, 0.88), Color(0.16, 0.58, 0.32), Color(0.20, 0.36, 0.78)]
+const KUTSUT := {7: "onnennumero", 11: "tikku ja tikku", 13: "ei pelätä", 22: "kaksi joutsenta", 33: "kolmoset", 44: "neloset", 50: "puoli sataa",
+	55: "viitoset", 66: "kuutoset", 75: "viimeinen lamppu", 1: "ihan ensimmäinen"}
+const HUUDOT := {
+	"alku": [["isäntä", "Hyvää iltaa, City Bingo! Tussit esiin."], ["isäntä", "Tervetuloa. Emännällä on lippuja, jos loppuu."]],
+	"alku2": [["isäntä", "Toinen kierros: kaksi riviä samalla kortilla."]],
+	"ohje": [["martta", "Tussi vaan numeron päälle ja painat. Muste ei lähde pois."], ["", "Taulusta näet, jos joku meni ohi."]],
+	"vaara_leima": [["martta", "Tuota ei kyllä huudettu."], ["", "Voi voi. Se on siinä nyt."], ["veikko", "Leimaa se vaan täyteen, niin tulee tapetti."]],
+	"vaara_huuto": [["isäntä", "Ei ole bingoa. Jatketaan."], ["isäntä", "Tarkistakaa rivi. Peli jatkuu."]],
+	"vaara_huuto2": [["veikko", "Meni kahvit väärään kurkkuun."], ["raili", "Ensikertalainen."], ["", "Shh!"]],
+	"leimaamatta": [["isäntä", "Rivi on huudettu, mutta leimat puuttuvat."], ["martta", "Leimaa ensin, sitten vasta huudat!"]],
+	"oma": [["isäntä", "Bingo! Luetaan rivi."]],
+	"oikein": [["isäntä", "Oikein on! Emäntä tuo palkinnon."]],
+	"onnea": [["bingoemäntä", "Onneksi olkoon! Olkaa hyvä."], ["bingoemäntä", "Siinä. Ensi kerralla taas."]],
+	"kateus": [["veikko", "Aloittelijan tuuri."], ["raili", "Kakskytä vuotta oon käyny, ja tuo vie kahvit."], ["eila", "Hyvä! Mulle ois kelvannu se makkara."],
+		["aune", "No niin. Taas yhet kahvit meni."], ["martta", "Enkö mä sanonu, että tämä pöytä on onnenpöytä!"]],
+	"voittaja": [["", "BINGO!"]],
+	"havio": [["bingoemäntä", "Oikein on. Onneksi olkoon!"], ["isäntä", "Oikein on. Kiitos pelistä."]],
+	"juttu": [["eila", "Hiljaa nyt, en kuule numeroita."], ["veikko", "Mulla on näissä vaan reunat täynnä."], ["raili", "Tuo peikko tuo aina onnea."],
+		["aune", "Viimeks voitin sokeripaketin."], ["martta", "Kahvi on tauolla parempaa."], ["", "Tule nyt, tule nyt."]],
+	"loppu": [["isäntä", "Kiitos pelaajille. Huomenna taas viideltä."]],
+}
+const SILMA := Vector3(0, 0.40, 0.22)  # silmä kumartuneena lipun ylle
+const HARTIAT := Vector3(-0.03, 0.07, 0.0)  # oma vartalo tästä silmästä; se pysyy paikallaan, kun vain pää nousee katsomaan saliin
+var OTTEET := {
+	"tussi": [0.0152, Vector3(0, 0.080, 0), [0.7, 0.75, 0.25], LOYSA, 10, true, 0.0, Vector3(1.0, 0.05, 0.1)],
+	"veto": [0.02, Vector3.ZERO, [0.42, 0.50, 0.30], SUORAT, 0, false, 0.0, Vector3(0.9, 0.1, 0.2)],
+	"lepo": [0.02, Vector3.ZERO, [0.42, 0.50, 0.30], SUORAT, 0, false, 0.0, Vector3(0.9, 0.1, 0.2)],
+}
+const KUPPI := Vector3(-0.392, 0, -0.140)
+var tussi_akseli := Vector3(0.5, 1.0, 0.25)  # tussin kallistus: pää pelaajaan ja oikealle, kärki ruudussa
+var tussi_seuraa := 2.0  # käden kääntö kohteen x:n mukaan (rad/m)
+var tussi_kierto := TAU / 6.0  # otteen kohta rungon ympäri (rad)
+## Lepäävä käsi: käden luun korkeus pöydästä, nokka ylös (rad), kallistus (rad, + = peukalon puoli ylös), sormien ja peukalon koukistus
+var lepokasi := {"korkeus": 0.0355, "nokka": 0.30, "kallistus": 0.0125, "sormet": 0.97, "peukalo": 0.0, "x": -0.300, "z": 0.090, "kaanto": -0.15}
 
-const LETTERS := ["B", "I", "N", "G", "O"]
-const LETTER_COL := [Color(0.2, 0.42, 0.85), Color(0.85, 0.2, 0.2), Color(0.93, 0.93, 0.9), Color(0.2, 0.65, 0.3), Color(0.95, 0.6, 0.12)]
-const CARDS := 3
-## Salin muut pelaajat ja heidän korttinsa (yhteensä 6 korttia pelaajan kolmea vastaan: voitto noin joka kolmas kierros).
-const RIVALS := [["Eila", 2], ["Raili", 1], ["Martta", 1], ["Veikko", 1], ["Aune", 1]]
-const ROUNDS := [
-	{"nimi": "Yksi rivi", "rivit": 1, "vali": 2.8, "palkinto": "kahvipaketti ja lenkkimakkara"},
-	{"nimi": "Kaksi riviä", "rivit": 2, "vali": 2.5, "palkinto": "K-kaupan ostokortti"},
-]
-const SHOUT_DELAY := Vector2(1.2, 2.6)  # salin pelaajan huuto kuvion täyttymisestä (s)
-const VIEW := Vector2(1280, 720)  # piirron suunnittelukoko: skaalataan ruutuun
-const WALL_H := 194.0
-const CELL := 60.0
-const CARD_W := CELL * 5 + 24.0
-const CARD_H := 44.0 + CELL * 5 + 24.0
-const CARD_Y := 210.0
-const INK := Color(0.82, 0.1, 0.42)
+var halli: Node3D  # bingohalli.gd
+var siemen := -1  # >= 0: sama arvonta joka kerta (testi)
+var bot := false  # testi: kiinteä askel ja syöte ohjelmasta
+var liike := Vector2.ZERO  # testi: tussin liike (m/s)
+var katso := false  # testi: katse tauluun
+var a: RefCounted  # bingo_arvonta.gd
 
-var drunk := 0.0  # humala: numerot ja leimasin huojuvat
-var bot := false  # testi: syöte ohjelmasta, kiinteä aika-askel
-var seed_i := -1  # >= 0: sama arvonta joka kerta (testi)
-var mute := false  # testin simulaatio: ei ääniä
-
-var _rng := RandomNumberGenerator.new()
-var _root: Control
-var _keys: Control
-var _font: Font
-var _cards: Array = []  # [kortti][r * 5 + c] = numero
-var _stamps: Array = []  # [kortti][r * 5 + c] = leiman ikä sekunteina tai -1
-var _jitter: Array = []  # [kortti][i] = Vector3(dx, dy, kierto)
-var _rivals: Array = []  # {"nimi", "kortit": [[25]]}
-var _order: Array = []
-var _n := 0  # huudettuja
-var _called := {}
-var _call_t := 0.0
-var _ball_age := 9.0
-var _round := 0
-var _phase := "alku"
-var _t := 0.0
-var _phase_t := 0.0
-var _cur := Vector2i(0, 0)  # x = sarake 0–14 (kortti * 5 + sarake), y = rivi
-var _rep := {}  # näppäintoisto: toiminto -> aika seuraavaan
-var _stamp_anim := 9.0
-var _rival_shout := {}  # {"t": float, "nimi": String}
-var _winner := ""  # "" = pelaaja
+var _vaihe := "alku"
+var _vt := 0.0
+var _kohta := Vector3(0.0, 0, 0.0)  # tussin kohde lipulla
+var _leimaus := -1.0  # painalluksen aika
+var _leimattu := false
+var _leimakohta := Vector3.ZERO
+var _kutsu_t := 0.0
+var _toisto := {}
+var _arkit: Array = []  # [{"lippu", "mesh"}, ...]: päällimmäinen ensin
+var _tussi: Node3D
 var _voitot: Array = []
 var _vaarat := 0
-var _story := ""
-var _story_t := 0.0
-var _shake := 0.0
-var _flash := 0.0
-var _sparks: Array = []
-var _done := false
-var _press := {}  # bot: tässä ruudussa painetut toiminnot
+var _voittaja := ""  # "" = pelaaja
+var _kortti := -1  # voittokortti
+var _luettavat: Array = []
+var _luettu := 0
+var _tuotu := false
+var _vaara_t := 0.0
+var _vihje: Array = []
+var _vihje_t := 0.0
+var _juttu_t := 9.0
+var _yksi_puuttuu := {}
+var _loppunut := false
+var _kolina_t := 0.0
+var _pallo_t := 9.0
 
 
-func _ready() -> void:
-	add_to_group("esc_lopettaa")
-	layer = 6
-	_font = ThemeDB.fallback_font
-	if seed_i >= 0:
-		_rng.seed = seed_i
-	else:
-		_rng.randomize()
-	_root = Control.new()
-	_root.anchor_right = 1.0
-	_root.anchor_bottom = 1.0
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.draw.connect(_draw_root)
-	add_child(_root)
-	_keys = HintBar.new()
-	_keys.compact = true
-	_keys.centered = true
-	add_child(_keys)
-	_new_round()
+func _init() -> void:
+	super()
+	_rajaus = "alku"
+	kumarrus = 0.10
 
 
-# --- Kortit ja arvonta -----------------------------------------------------------------------------------------
-
-## Bingokortti: joka sarakkeessa viisi eri numeroa sarakkeen viidentoista joukosta, nousevassa järjestyksessä.
-func _make_card() -> Array:
-	var card: Array = []
-	card.resize(25)
-	for c in 5:
-		var pool: Array = range(c * 15 + 1, c * 15 + 16)
-		for i in range(pool.size() - 1, 0, -1):
-			var j := _rng.randi_range(0, i)
-			var tmp = pool[i]
-			pool[i] = pool[j]
-			pool[j] = tmp
-		var pick: Array = pool.slice(0, 5)
-		pick.sort()
-		for r in 5:
-			card[r * 5 + c] = pick[r]
-	return card
-
-
-func _new_round() -> void:
-	_cards.clear()
-	_stamps.clear()
-	_jitter.clear()
-	for k in CARDS:
-		_cards.append(_make_card())
-		var st: Array = []
-		var ji: Array = []
-		for i in 25:
-			st.append(-1.0)
-			ji.append(Vector3(_rng.randf_range(-4, 4), _rng.randf_range(-4, 4), _rng.randf_range(0, TAU)))
-		_stamps.append(st)
-		_jitter.append(ji)
-	_rivals.clear()
-	for rv in RIVALS:
-		var cs: Array = []
-		for k in int(rv[1]):
-			cs.append(_make_card())
-		_rivals.append({"nimi": rv[0], "kortit": cs})
-	_order = range(1, 76)
-	for i in range(_order.size() - 1, 0, -1):
-		var j := _rng.randi_range(0, i)
-		var tmp = _order[i]
-		_order[i] = _order[j]
-		_order[j] = tmp
-	_n = 0
-	_called.clear()
-	_rival_shout = {}
-	_winner = ""
-	_ball_age = 9.0
-	_set_phase("alku")
-	_tell("Kierros %d: %s. Palkintona %s." % [_round + 1, ROUNDS[_round].nimi.to_lower(), ROUNDS[_round].palkinto], 99.0)
+func _start() -> void:
+	super()
+	_omat.siirto = HARTIAT
+	_omat.kaanto = 0.0  # vartalo istuu paikallaan, vain pää kääntyy
+	_cam.near = 0.05
+	a = Arvonta.new(siemen)
+	for i in 2:
+		var l: Control = Lippu.luo(self)
+		var mi := MeshInstance3D.new()
+		mi.name = "Lippu"
+		mi.mesh = Halli.lippuverkko()
+		mi.material_override = Halli.lippuaine(l.vp.get_texture())
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_arkit.append({"lippu": l, "mesh": mi})
+	_arkit[0].mesh.position.y = 0.0016
+	_arkit[1].mesh.transform = Transform3D(Basis(Vector3.UP, -0.006), Vector3(0.0012, 0.0008, 0.0010))
+	_tussi = Halli.tussi(self)
+	Halli.korkki(self, Vector3(0.262, 0, -0.105))
+	Halli.peikko(self, Vector3(-0.262, 0, -0.130)).rotation.y = 0.35
+	var e := S.Era.new()
+	Ravintola.kahvikuppi(e, KUPPI, 150.0)
+	e.valmis(self, "Oma kuppi")
+	isanta = {"nimi": "Kuuluttaja", "solmu": halli.kuuluttaja}
+	halli.emanta_kotiin()
+	halli.voittaja = ""
+	halli.katsokaa(Vector3.ZERO, 0.0)
+	halli.naytto(0)
+	_uusi_kierros(0)
+	_arkit[1].lippu.uusi([], 1)
+	var tausta: Variant = Sfx.loop_on(self, "tausta_baari", -27.0)
+	if tausta != null:
+		tausta.position = Vector3(0, 0.5, -1.5)
+	_huuda("alku", 1.0, true, true)
 
 
-func _set_phase(p: String) -> void:
-	_phase = p
-	_phase_t = 0.0
+func _exit_tree() -> void:
+	if is_instance_valid(halli):
+		halli.puhaltaa = false
+		halli.voittaja = ""
+		halli.katsokaa(Vector3.ZERO, 0.0)
+		halli.emanta_kotiin()
+		halli.taulu.tyhjenna()
+		halli.naytto(0)
+	super()
 
 
-func _tell(t: String, secs := 4.0) -> void:
-	_story = t
-	_story_t = secs
+func tulos() -> Dictionary:
+	return {"quit": not _loppunut, "voitot": _voitot.duplicate(), "vaarat": _vaarat, "kierroksia": _voitot.size()}
 
 
-## Kortin valmiit rivit (5 vaakaa, 5 pystyä, 2 lävistäjää): kaikki numerot huudettu ja, jos leimat annetaan, leimattu.
-func _lines(card: Array, stamps = null) -> Array:
-	var out: Array = []
-	var sets: Array = []
-	for r in 5:
-		sets.append([r * 5, r * 5 + 1, r * 5 + 2, r * 5 + 3, r * 5 + 4])
-	for c in 5:
-		sets.append([c, 5 + c, 10 + c, 15 + c, 20 + c])
-	sets.append([0, 6, 12, 18, 24])
-	sets.append([4, 8, 12, 16, 20])
-	for s in sets:
-		var ok := true
-		for i in s:
-			if not _called.has(card[i]) or (stamps != null and stamps[i] < 0.0):
-				ok = false
-				break
-		if ok:
-			out.append(s)
-	return out
-
-
-func _need() -> int:
-	return int(ROUNDS[_round].rivit)
-
-
-## Pelaajan kortti, jolla kierroksen kuvio on leimattu (-1 = ei ole).
-func bingo_card() -> int:
-	for k in CARDS:
-		if _lines(_cards[k], _stamps[k]).size() >= _need():
-			return k
-	return -1
-
-
-func _call_next() -> void:
-	if _n >= _order.size():
-		return
-	var num: int = _order[_n]
-	_n += 1
-	_called[num] = true
-	_ball_age = 0.0
-	if not mute:
-		Sfx.play("pingis", -10.0, 0.8 + 0.04 * ((num - 1) / 15))
-	_tell("Kuuluttaja: \"%s %d.\"" % [LETTERS[(num - 1) / 15], num], 3.0)
-	if _rival_shout.is_empty():
-		for rv in _rivals:
-			for card in rv.kortit:
-				if _lines(card).size() >= _need():
-					var t := _t + _rng.randf_range(SHOUT_DELAY.x, SHOUT_DELAY.y)
-					if _rival_shout.is_empty() or t < float(_rival_shout.t):
-						_rival_shout = {"t": t, "nimi": rv.nimi}
-
-
-# --- Testin ja pelin syöte -------------------------------------------------------------------------------------
+# --- Testin rajapinta ---------------------------------------------------------------------------------------------------------
 
 func phase() -> String:
-	return _phase
+	return _vaihe
 
 
 func round_i() -> int:
-	return _round
+	return a.kierros
 
 
 func called() -> Array:
-	return _order.slice(0, _n)
-
-
-func cards() -> Array:
-	return _cards
-
-
-func cursor() -> Vector2i:
-	return _cur
-
-
-func false_shouts() -> int:
-	return _vaarat
-
-
-## Testi: arvonta alkaa näillä numeroilla (loput entisessä järjestyksessä).
-func rig(first: Array) -> void:
-	var rest: Array = _order.filter(func(n: int) -> bool: return not n in first)
-	_order = first.duplicate() + rest
-
-
-## Testi: salin pelaajan kortin numerot (kortti 0 = Eilan ensimmäinen).
-func rival_card(i: int) -> Array:
-	var all: Array = []
-	for rv in _rivals:
-		all.append_array(rv.kortit)
-	return all[i]
-
-
-## Testi ja Esc: lähde kesken illan.
-func quit() -> void:
-	_finish(true)
+	return a.jarjestys.slice(0, a.n)
 
 
 func story() -> String:
-	return _story if _story_t > 0.0 else ""
+	return _viesti if _viesti_t > 0.0 else ""
 
 
-func winner() -> String:
-	return _winner
+func press() -> void:
+	_action()
 
 
-## Testin simulaatio: yksi kierros ilman piirtoa. Täydellinen pelaaja (leimaa kaiken, huutaa heti) voittaa, jos hänen
-## kuvionsa täyttyy samalla tai aiemmalla numerolla kuin salin muiden. Palauttaa [voittiko pelaaja, huutoja].
-func simulate_round(round_idx: int) -> Array:
-	_round = round_idx
-	_new_round()
-	while _n < 75:
-		_call_next()
-		stamp_all_called()
-		if bingo_card() >= 0:
-			return [true, _n]
-		if not _rival_shout.is_empty():
-			return [false, _n]
-	return [false, _n]
+## Tussi ruudun (kortti, rivi, sarake) keskelle.
+func kohdista(k: int, r: int, c: int) -> void:
+	_kohta = Lippu.piste(k, r, c)
 
 
-func press(action: String) -> void:
-	_press[action] = true
+## Ruudun sivun pituus ruudulla (px).
+func cell_px() -> float:
+	var p := _ruudulla(Lippu.piste(1, 2, 2))
+	return minf(p.distance_to(_ruudulla(Lippu.piste(1, 2, 3))), p.distance_to(_ruudulla(Lippu.piste(1, 3, 2))))
 
 
-func set_cursor(card: int, r: int, c: int) -> void:
-	_cur = Vector2i(card * 5 + c, r)
+# --- Kulku ------------------------------------------------------------------------------------------------------------------------
+
+func _uusi(v: String) -> void:
+	_vaihe = v
+	_vt = 0.0
 
 
-## Leimaa kohdistimen ruudun. Palauttaa true, jos ruutuun tuli leima (ei ollut jo leimattu).
-func stamp() -> bool:
-	var k := _cur.x / 5
-	var i := _cur.y * 5 + _cur.x % 5
-	_stamp_anim = 0.0
-	if _stamps[k][i] >= 0.0:
+func _process(delta: float) -> void:
+	if not _done and not bot:
+		if Input.is_action_just_pressed("jump"):
+			huuda_bingo()
+	super(1.0 / 60.0 if bot else delta)
+
+
+## Kierroksen kortit ja arvonta; arkki = lippu, johon numerot painetaan (vaihdossa alla oleva).
+func _uusi_kierros(i: int, arkki := 0) -> void:
+	a.uusi_kierros(i)
+	_arkit[arkki].lippu.uusi(a.kortit, i)
+	halli.taulu.tyhjenna()
+	halli.naytto(0)
+	_voittaja = ""
+	_kortti = -1
+	_yksi_puuttuu.clear()
+	_vihje = []
+
+
+func _sarja() -> Dictionary:
+	return Arvonta.ROUNDS[a.kierros]
+
+
+func _peli(delta: float) -> void:
+	_vt += delta
+	_pallo_t += delta
+	if _vaara_t > 0.0:
+		_vaara_t -= delta
+		if _vaara_t <= 0.0 and _vaihe == "peli":
+			halli.katsokaa(Vector3.ZERO, 0.0)
+	for x: Dictionary in _arkit:
+		x.lippu.askel(delta)
+	halli.puhaltaa = _vaihe == "peli"
+	match _vaihe:
+		"peli":
+			_pelaa(delta)
+		"tarkistus":
+			_tarkista(delta)
+		"vaihto":
+			_vaihda()
+		"tulos":
+			if _voittaja == "" and _vt > 2.8 and _vt - delta <= 2.8:
+				_huuda("kateus", 1.0, true)
+		"loppu":
+			if _vt > 14.0:
+				_quit()
+	if _leimaus >= 0.0:
+		_leima(delta)
+
+
+func _action() -> void:
+	match _vaihe:
+		"alku":
+			if _vt > 0.5:
+				_uusi("peli")
+				_kutsu_t = 1.6
+				_vihje_t = 6.0
+				_juttu_t = 11.0
+				if a.kierros == 0:
+					_huuda("ohje", 1.0, true)
+		"peli":
+			_paina()
+		"tulos":
+			if _vt > 0.6:
+				if a.kierros + 1 < Arvonta.ROUNDS.size():
+					halli.siivoa_palkinnot()
+					halli.emanta_kotiin()
+					halli.voittaja = ""
+					halli.katsokaa(Vector3.ZERO, 0.0)
+					_sano("", 0.0)
+					_uusi_kierros(a.kierros + 1, 1)
+					_uusi("vaihto")
+				else:
+					var n := _voitot.count(true)
+					_sano(["Ilta on ohi. Tällä kertaa onni oli muiden pöydissä.", "Ilta on ohi: yksi voitto kainalossa.",
+						"Ilta on ohi: molemmat kierrokset sinulle. Sali mulkoilee."][n], 99.0)
+					_huuda("loppu", 1.0, true, true)
+					halli.voittaja = ""
+					halli.katsokaa(Vector3.ZERO, 0.0)
+					halli.emanta_takaisin(_voittaja)
+					_loppunut = true
+					_uusi("loppu")
+		"loppu":
+			if _vt > 0.6:
+				_quit()
+
+
+# --- Numerot ja leimat ------------------------------------------------------------------------------------------------------------------
+
+func _pelaa(delta: float) -> void:
+	_siirra(delta)
+	_kolina_t -= delta
+	if _kolina_t <= 0.0:  # pallot kolisevat kammiossa
+		_kolina_t = randf_range(0.05, 0.16)
+		_soi("pallo", -31.0 if not _katsoo_ylos() else -26.0, randf_range(0.85, 1.25))
+	if not a.huuto.is_empty():
+		a.huuto.viive -= delta
+		if a.huuto.viive <= 0.0:
+			_muu_voitti(a.huuto.nimi)
+			return
+	_kutsu_t -= delta
+	if _kutsu_t <= 0.0:
+		_kutsu_t = float(_sarja().vali)
+		_kutsu()
+	_juttu_t -= delta
+	if _juttu_t <= 0.0:
+		_juttu_t = randf_range(11.0, 17.0)
+		_huuda("juttu", 0.8)
+	_vihje_t -= delta
+	if _vihje_t <= 0.0:
+		_vihje_t = 1.0
+		var u: Array = a.unohtunut()
+		if not u.is_empty() and int(u[3]) >= 3:
+			_vihje = u
+			_vihje_t = 9.0
+			_huuda("vihje", 1.0, true)
+
+
+func _kutsu() -> void:
+	var num: int = a.kutsu()
+	if num == 0:
+		return
+	_pallo_t = 0.0
+	halli.taulu.syty(num)
+	halli.naytto(num)
+	halli.nosta(num)
+	_soi("numero", -15.0, 0.92 + 0.05 * ((num - 1) / 15))
+	for rv: Dictionary in a.salin:
+		if (rv.kortit as Array).any(func(k: Array) -> bool: return num in k):
+			halli.leimaa(rv.nimi)
+		if not _yksi_puuttuu.has(rv.nimi) and a.puuttuu(rv.kortit) == 1:
+			_yksi_puuttuu[rv.nimi] = true
+			_vihje = [rv.nimi]
+			_huuda("yksi", 0.7)
+
+
+func _katsoo_ylos() -> bool:
+	if _vaihe != "peli" or _leimaus >= 0.0:
 		return false
-	_stamps[k][i] = 0.0
-	Sfx.play("step_wood", -9.0, 1.7)
-	var p := _cell_center(k, _cur.y, _cur.x % 5)
-	MG.sparks_burst(_sparks, p, INK, 7)
-	if not _called.has(_cards[k][i]) and _phase == "peli":
-		_tell("Hups: numeroa %d ei ole huudettu. Muste ei lähde pois." % _cards[k][i], 2.5)
-	return true
+	if bot:
+		return katso
+	return Input.is_action_pressed("bell") or (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 
 
-## Testi: leimaa kaikki huudetut numerot pelaajan korteista.
-func stamp_all_called() -> void:
-	for k in CARDS:
-		for i in 25:
-			if _called.has(_cards[k][i]) and _stamps[k][i] < 0.0:
-				_stamps[k][i] = 0.0
-
-
-func shout() -> void:
-	if _phase != "peli":
-		return
-	var k := bingo_card()
-	if k >= 0:
-		_winner = ""
-		_rival_shout = {}
-		_flash = 1.0
-		_shake = 0.6
-		Sfx.palaute("onnistuminen")
-		for i in 5:
-			MG.sparks_burst(_sparks, _card_pos(k) + Vector2(_rng.randf_range(30, CARD_W - 30), _rng.randf_range(40, CARD_H - 30)),
-				Color(1.0, 0.85, 0.3), 12)
-		_tell("BINGO! Sali hiljenee, ja valvoja tulee tarkistamaan korttisi.", 9.0)
-		_set_phase("tarkistus")
-		return
-	_vaarat += 1
-	_shake = 1.0
-	Sfx.palaute("virhe")
-	var almost := false
-	for c in CARDS:
-		if _lines(_cards[c]).size() >= _need():
-			almost = true
-	if almost:
-		_tell("Valvoja: \"Rivi on huudettu, mutta leimat puuttuu. Leimaa ensin.\" Sali naurahtaa.", 3.5)
+func _mouse_moved(rel: Vector2) -> void:
+	if _vaihe == "peli" and not _katsoo_ylos():
+		if _leimaus < 0.0:
+			_kohta += Vector3(rel.x, 0, rel.y) * 0.16
+			_rajaa()
 	else:
-		_tell("Valvoja: \"Ei ole bingoa.\" Koko sali kääntyy katsomaan. Kuuluttaja jatkaa.", 3.5)
+		super(rel)
 
 
-func _act(action: String) -> bool:
-	return _press.has(action) or (not bot and Input.is_action_just_pressed(action))
+func _rajaa() -> void:
+	_kohta.x = clampf(_kohta.x, -Lippu.LIPPU.x / 2.0, Lippu.LIPPU.x / 2.0)
+	_kohta.z = clampf(_kohta.z, -Lippu.LIPPU.y / 2.0, Lippu.LIPPU.y / 2.0)
 
 
 ## Näppäintoisto liikkeelle: ensimmäinen askel heti, sitten viive ja tasainen toisto.
-func _step(action: String, delta: float) -> bool:
-	if _press.has(action):
-		return true
-	if bot or not Input.is_action_pressed(action):
-		_rep.erase(action)
+func _askel(toiminto: String, delta: float) -> bool:
+	if bot or not Input.is_action_pressed(toiminto):
+		_toisto.erase(toiminto)
 		return false
-	if not _rep.has(action):
-		_rep[action] = 0.24
+	if not _toisto.has(toiminto):
+		_toisto[toiminto] = 0.24
 		return true
-	_rep[action] -= delta
-	if _rep[action] <= 0.0:
-		_rep[action] = 0.075
+	_toisto[toiminto] -= delta
+	if _toisto[toiminto] <= 0.0:
+		_toisto[toiminto] = 0.085
 		return true
 	return false
 
 
-func _input(ev: InputEvent) -> void:
-	if bot or _done:
+## Yksi ruutu suuntaan d (sarakkeet kolmen kortin yli, reunan yli toiselle puolelle).
+func askella(d: Vector2i) -> void:
+	var nyt: Array = Lippu.osuma(_kohta, 60.0)
+	if nyt.is_empty():
+		nyt = [1, 2, 2]
+	var x := posmod(int(nyt[0]) * 5 + int(nyt[2]) + d.x, 15)
+	_kohta = Lippu.piste(x / 5, posmod(int(nyt[1]) + d.y, 5), x % 5)
+
+
+func _siirra(delta: float) -> void:
+	if _katsoo_ylos() or _leimaus >= 0.0:
 		return
-	if ev is InputEventMouseMotion or (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT):
-		var hit := _cell_at(_to_view(ev.position))
-		if hit.x >= 0:
-			_cur = Vector2i(hit.x * 5 + hit.z, hit.y)
-			if ev is InputEventMouseButton and _phase == "peli":
-				stamp()
-
-
-func _process(delta: float) -> void:
 	if bot:
-		delta = 1.0 / 60.0
-	_root.queue_redraw()
-	_t += delta
-	_phase_t += delta
-	_ball_age += delta
-	_stamp_anim += delta
-	_flash = maxf(0.0, _flash - delta * 1.5)
-	_shake = maxf(0.0, _shake - delta * 3.0)
-	_story_t -= delta
-	MG.sparks_step(_sparks, delta)
-	for k in CARDS:
-		for i in 25:
-			if _stamps[k][i] >= 0.0:
-				_stamps[k][i] += delta
-	if _done:
-		_press.clear()
-		return
-	if not bot and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
-		_finish(true)
-		return
-	var move := "%s %s ruutu   %s leimaa   %s seuraava kortti" % [Settings.pair("left", "right"), Settings.pair("forward", "back"),
-		Settings.cap("interact"), Settings.cap("bell")]
-	match _phase:
-		"alku":
-			_keys.set_text("%s aloita kierros   %s lähde" % [Settings.cap("interact"), Settings.cap("mount")])
-			if _phase_t > 0.5 and (_act("interact") or (bot and _phase_t > 1.0)):
-				_set_phase("peli")
-				_call_t = 1.2
-				_tell("Kuuluttaja: \"Hyvää iltaa ja onnea peliin. Numerot tulevat.\"", 2.0)
-		"peli":
-			_keys.set_text("%s   %s huuda BINGO   %s lähde" % [move, Settings.cap("jump"), Settings.cap("mount")])
-			_move(delta)
-			if _act("interact"):
-				stamp()
-			if _act("jump"):
-				shout()
-			if _phase == "peli":
-				_call_t -= delta
-				if not _rival_shout.is_empty() and _t >= float(_rival_shout.t):
-					_winner = String(_rival_shout.nimi)
-					Sfx.palaute("havio", -4.0)
-					_tell("Takapöydästä huudetaan: \"BINGO!\" %s nousee seisomaan, ja valvoja kävelee hänen luokseen." % _winner, 9.0)
-					_set_phase("tarkistus")
-				elif _call_t <= 0.0:
-					_call_next()
-					_call_t = float(ROUNDS[_round].vali)
-		"tarkistus":
-			_keys.set_text("")
-			if _phase_t > 2.4:
-				_voitot.append(_winner == "")
-				if _winner == "":
-					Sfx.palaute("voitto")
-					_tell("Valvoja: \"Oikein on. Bingo pöydässä kuusi!\" Voitit: %s." % ROUNDS[_round].palkinto, 99.0)
-				else:
-					_tell("Valvoja: \"Oikein on.\" %s voitti: %s. Sinulta jäi %s." % [_winner, ROUNDS[_round].palkinto, _missing_text()], 99.0)
-				_set_phase("tulos")
-		"tulos":
-			var last := _round + 1 >= ROUNDS.size()
-			_keys.set_text("%s %s" % [Settings.cap("interact"), "illan tulos" if last else "seuraava kierros"])
-			if _phase_t > 0.6 and (_act("interact") or (bot and _phase_t > 1.2)):
-				if last:
-					var n := _voitot.count(true)
-					_tell(["Ilta on ohi. Tällä kertaa onni oli muiden pöydissä.", "Ilta on ohi: yksi voitto kainalossa.",
-						"Ilta on ohi: molemmat kierrokset sinulle. Sali mulkoilee."][n], 99.0)
-					_set_phase("loppu")
-				else:
-					_round += 1
-					_new_round()
-		"loppu":
-			_keys.set_text("%s takaisin kadulle" % Settings.cap("interact"))
-			if _phase_t > 0.6 and (_act("interact") or (bot and _phase_t > 1.2)):
-				_finish(false)
-	_press.clear()
-
-
-## Paljonko pelaajan parhaasta kortista puuttui (häviön kerronta).
-func _missing_text() -> String:
-	var best := 99
-	for k in CARDS:
-		var sets: Array = []
-		for r in 5:
-			sets.append([r * 5, r * 5 + 1, r * 5 + 2, r * 5 + 3, r * 5 + 4])
-		for c in 5:
-			sets.append([c, 5 + c, 10 + c, 15 + c, 20 + c])
-		sets.append([0, 6, 12, 18, 24])
-		sets.append([4, 8, 12, 16, 20])
-		var miss: Array = []
-		for s in sets:
-			var m := 0
-			for i in s:
-				if not _called.has(_cards[k][i]):
-					m += 1
-			miss.append(m)
-		miss.sort()
-		var total := 0
-		for j in _need():
-			total += int(miss[j])
-		best = mini(best, total)
-	if best <= 0:
-		return "huuto väliin, vaikka kuvio oli jo huudettu"
-	return "yksi numero vaille" if best == 1 else "%d numeroa vaille" % best
-
-
-func _move(delta: float) -> void:
-	var d := Vector2i.ZERO
-	if _step("left", delta):
-		d.x -= 1
-	if _step("right", delta):
-		d.x += 1
-	if _step("forward", delta):
-		d.y -= 1
-	if _step("back", delta):
-		d.y += 1
-	if _act("bell"):
-		d.x += 5
+		_kohta += Vector3(liike.x, 0, liike.y) * delta
+		_rajaa()
+	var d := Vector2i(int(_askel("right", delta)) - int(_askel("left", delta)), int(_askel("back", delta)) - int(_askel("forward", delta)))
 	if d != Vector2i.ZERO:
-		_cur = Vector2i(posmod(_cur.x + d.x, CARDS * 5), posmod(_cur.y + d.y, 5))
+		askella(d)
 
 
-func _finish(quit: bool) -> void:
-	if _done:
+## Tussin kärki lipulla: humalassa se heiluu kohteen ympärillä.
+func _karki() -> Vector3:
+	return _kohta + Vector3(sin(_t * 2.3) + 0.5 * sin(_t * 5.1 + 1.0), 0, 0.8 * sin(_t * 1.9 + 2.0) + 0.4 * sin(_t * 4.3)) * 0.009 * drunk
+
+
+func _paina() -> void:
+	if _leimaus >= 0.0 or _katsoo_ylos():
 		return
-	_done = true
-	_keys.set_text("")
-	finished.emit({"quit": quit, "voitot": _voitot.duplicate(), "vaarat": _vaarat, "kierroksia": _voitot.size()})
-	queue_free()
+	_leimaus = 0.0
+	_leimattu = false
+	_leimakohta = _karki()
 
 
-# --- Piirto ----------------------------------------------------------------------------------------------------
-
-func _scale() -> float:
-	var sz := _root.size
-	return minf(sz.x / VIEW.x, sz.y / VIEW.y)
+const PAINO := [0.07, 0.13, 0.26]  # kärki paperissa, irti, ylhäällä
 
 
-func _origin() -> Vector2:
-	return (_root.size - VIEW * _scale()) / 2.0
+func _leima(delta: float) -> void:
+	_leimaus += delta
+	if not _leimattu and _leimaus >= PAINO[0]:
+		_leimattu = true
+		_soi("leima", -8.0, randf_range(0.92, 1.08))
+		var o: Array = Lippu.osuma(_leimakohta, 14.0)
+		if o.is_empty():
+			_arkit[0].lippu.leimaa(_leimakohta, randf())
+		else:
+			var k: int = o[0]
+			var i: int = int(o[1]) * 5 + int(o[2])
+			if not a.leimat[k][i]:
+				a.leimat[k][i] = true
+				# Läikkä pysyy omassa ruudussaan, vaikka kärki osui reunaan
+				var c := Lippu.piste(k, o[1], o[2])
+				var v := Lippu.RUUTU / Lippu.PXM * 0.16
+				_arkit[0].lippu.leimaa(c + (_leimakohta - c).clamp(Vector3(-v, 0, -v), Vector3(v, 0, v)), randf())
+				if not a.huudetut.has(a.kortit[k][i]):
+					_sano("Hups: numeroa %d ei ole huudettu. Muste ei lähde pois." % a.kortit[k][i], 2.6)
+					_huuda("vaara_leima", 0.8, true)
+				elif a.bingo_card() == k:
+					_kipinoi(c, 8)
+	if _leimaus >= PAINO[2]:
+		_leimaus = -1.0
 
 
-func _to_view(p: Vector2) -> Vector2:
-	return (p - _origin()) / _scale()
+# --- BINGO ----------------------------------------------------------------------------------------------------------------------------------
+
+func huuda_bingo() -> void:
+	if _vaihe != "peli" or _leimaus >= 0.0:
+		return
+	_soi("poyta", -10.0)
+	var k: int = a.bingo_card()
+	var paa: Vector3 = halli.to_local(to_global(eye))
+	if k < 0:
+		_vaarat += 1
+		_shake = 0.8
+		_vaara_t = 2.2
+		Sfx.palaute("virhe", -6.0)
+		halli.katsokaa(paa, 1.0)
+		if a.leimaamaton() >= 0:
+			_sano("Rivi on huudettu, mutta leimat puuttuvat. Leimaa ensin.", 3.2)
+			_huuda("leimaamatta", 1.0, true)
+		else:
+			_sano("Ei ole bingoa. Koko sali kääntyy katsomaan.", 3.2)
+			_huuda("vaara_huuto" if randf() < 0.6 else "vaara_huuto2", 1.0, true)
+		return
+	_voittaja = ""
+	_kortti = k
+	a.huuto = {}
+	_luettavat.clear()
+	for s: Array in a.rivit(a.kortit[k], a.leimat[k]).slice(0, a.tarvitaan()):
+		_luettavat.append_array(s)
+	_luettu = 0
+	_tuotu = false
+	halli.katsokaa(paa, 1.0)
+	Sfx.palaute("onnistuminen", -4.0)
+	_pop("BINGO!", Lippu.piste(k, 0, 2), Color(1.0, 0.85, 0.3), 64)
+	_huuda("oma", 1.0, true, true)
+	_uusi("tarkistus")
 
 
-## Ruutukoordinaatti (px) suunnittelukoon pisteelle: testin mittaukset.
-func to_screen(p: Vector2) -> Vector2:
-	return _origin() + p * _scale()
+func _muu_voitti(nimi: String) -> void:
+	_voittaja = nimi
+	_tuotu = false
+	halli.voittaja = nimi
+	halli.katsokaa((halli.pelaajat[nimi] as Node3D).position + Vector3(0, 0.75, 0), 1.0, nimi)
+	Sfx.palaute("havio", -6.0)
+	_huuda("voittaja", 1.0, true)
+	_uusi("tarkistus")
 
 
-func _card_pos(k: int) -> Vector2:
-	var gap := 26.0
-	var x0 := (VIEW.x - (CARD_W * CARDS + gap * (CARDS - 1))) / 2.0
-	return Vector2(x0 + k * (CARD_W + gap), CARD_Y)
+func _lukuvali() -> float:
+	return 0.46 if _luettavat.size() <= 5 else 0.32
 
 
-func _cell_rect(k: int, r: int, c: int) -> Rect2:
-	return Rect2(_card_pos(k) + Vector2(12.0 + c * CELL, 44.0 + r * CELL), Vector2(CELL, CELL))
+func _tarkista(_delta: float) -> void:
+	if _voittaja != "":
+		if not _tuotu and _vt > 1.0:
+			_tuotu = true
+			var nimi := _voittaja
+			halli.tuo_palkinto("kahvi" if a.kierros == 0 else "kortti", nimi, func() -> void:
+				if is_instance_valid(self) and _vaihe == "tarkistus":
+					_huuda("havio", 1.0, true)
+					_tulokseen())
+		elif _vt > 14.0:
+			_tulokseen()
+		return
+	var luku := int((_vt - 1.1) / _lukuvali())
+	if luku > _luettu and _luettu < _luettavat.size():
+		var i: int = _luettavat[_luettu]
+		var p := Lippu.piste(_kortti, i / 5, i % 5)
+		_luettu += 1
+		_soi("naputus", -12.0, randf_range(0.95, 1.05))
+		_pop(Arvonta.nimi(a.kortit[_kortti][i]), p, Color(1.0, 0.93, 0.7), 40)
+		if _luettu == _luettavat.size():
+			_huuda("oikein", 1.0, true, true)
+			_tuotu = true
+			halli.tuo_palkinto("kahvi" if a.kierros == 0 else "kortti", "", func() -> void:
+				if is_instance_valid(self) and _vaihe == "tarkistus":
+					_huuda("onnea", 1.0, true)
+					_ilme(halli.emanta, "hymy")
+					_tulokseen())
+	if _vt > 20.0:
+		_tulokseen()
 
 
-func _cell_center(k: int, r: int, c: int) -> Vector2:
-	return _cell_rect(k, r, c).get_center()
+func _ilme(o: Node3D, n: String) -> void:
+	if "ilmeet" in o and o.ilmeet != null:
+		o.ilmeet.aseta(n)
 
 
-## Ruudun keskipiste ruudulla (px): testi.
-func cell_screen(k: int, r: int, c: int) -> Vector2:
-	return to_screen(_cell_center(k, r, c))
-
-
-func cell_px() -> float:
-	return CELL * _scale()
-
-
-## Suunnittelukoon pisteen ruutu: Vector3i(kortti, rivi, sarake) tai (-1, 0, 0).
-func _cell_at(p: Vector2) -> Vector3i:
-	for k in CARDS:
-		for r in 5:
-			for c in 5:
-				if _cell_rect(k, r, c).has_point(p):
-					return Vector3i(k, r, c)
-	return Vector3i(-1, 0, 0)
-
-
-func _text(p: Vector2, t: String, size: int, col: Color, width := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	_root.draw_string(_font, p, t, align, width, size, col)
-
-
-func _text_c(c: Vector2, t: String, size: int, col: Color, outline := Color(0, 0, 0, 0)) -> void:
-	var w := _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var p := c + Vector2(-w / 2.0, size * 0.36)
-	if outline.a > 0.0:
-		_root.draw_string_outline(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, outline)
-	_root.draw_string(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
-
-
-func _draw_root() -> void:
-	var sz := _root.size
-	_root.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.1, 0.08, 0.07))
-	var sh := Vector2(sin(_t * 47.0), cos(_t * 39.0)) * _shake * 5.0
-	_root.draw_set_transform(_origin() + sh * _scale(), 0.0, Vector2(_scale(), _scale()))
-	_draw_wall()
-	_draw_table()
-	for k in CARDS:
-		_draw_card(k)
-	_draw_cursor()
-	MG.sparks_draw(_root, _sparks)
-	_draw_story()
-	if _flash > 0.0:
-		_root.draw_rect(Rect2(Vector2.ZERO, VIEW), Color(1.0, 0.9, 0.5, 0.35 * _flash))
-		_text_c(Vector2(VIEW.x / 2.0, 380.0), "BINGO!", 150, Color(1.0, 0.85, 0.2, minf(1.0, _flash * 2.0)), Color(0.3, 0.1, 0.05, _flash))
-	_root.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-## Salin seinä pöydän takana: paneeli, kierroksen kyltti, viimeksi huudettu pallo ja numerotaulu lamppuineen.
-func _draw_wall() -> void:
-	MG.grad_rect(_root, Rect2(0, 0, VIEW.x, WALL_H), Color(0.3, 0.42, 0.4), Color(0.2, 0.3, 0.29))
-	for i in 17:  # paneelin pystysaumat
-		_root.draw_line(Vector2(i * 80.0, 0), Vector2(i * 80.0, WALL_H), Color(0, 0, 0, 0.12), 2.0)
-	MG.grad_rect(_root, Rect2(0, WALL_H - 16.0, VIEW.x, 16.0), Color(0.36, 0.22, 0.12), Color(0.22, 0.13, 0.07))  # jalkalista
-	var rd: Dictionary = ROUNDS[_round]
-	MG.sign(_root, Rect2(24, 14, 330, 34), "KIERROS %d / %d: %s" % [_round + 1, ROUNDS.size(), String(rd.nimi).to_upper()],
-		Color(0.14, 0.2, 0.5), Color(0.97, 0.97, 0.95), 19, Color(0.85, 0.82, 0.7))
-	# Viimeksi huudettu pallo isona ja kolme edellistä pienempinä.
-	var bc := Vector2(118, 116)
-	MG.box(_root, Rect2(28, 58, 322, 116), Color(0.1, 0.1, 0.12), 10, 4, Color(0.55, 0.55, 0.5), 3)
-	if _n > 0:
-		var num: int = _order[_n - 1]
-		var pop := 1.0 + 0.25 * maxf(0.0, 1.0 - _ball_age / 0.25)
-		_draw_ball(bc, 50.0 * pop, num)
-		for j in 3:
-			if _n - 2 - j >= 0:
-				_draw_ball(Vector2(214 + j * 46, 138), 19.0, _order[_n - 2 - j])
+func _tulokseen() -> void:
+	_voitot.append(_voittaja == "")
+	if _voittaja == "":
+		Sfx.palaute("voitto", -4.0)
+		Sfx.play("aplodit", -14.0)
+		_sano("Oikein on! Voitit: %s." % _sarja().palkinto, 99.0)
 	else:
-		_root.draw_arc(bc, 48.0, 0, TAU, 40, Color(0.4, 0.4, 0.42), 3.0, true)
-		_text_c(bc, "?", 54, Color(0.5, 0.5, 0.52))
-	_text(Vector2(190, 92), "Huudettu %d / 75" % _n, 18, Color(0.85, 0.85, 0.8))
-	# Numerotaulu: viisi riviä (B, I, N, G, O) ja viisitoista lamppua rivissä.
-	var br := Rect2(382, 12, 874, 164)
-	MG.box(_root, br, Color(0.08, 0.08, 0.1), 8, 5, Color(0.6, 0.58, 0.5), 4)
-	var lw := (br.size.x - 64.0) / 15.0
-	var lh := (br.size.y - 16.0) / 5.0
-	for r in 5:
-		var ly := br.position.y + 8.0 + lh * (r + 0.5)
-		_root.draw_circle(Vector2(br.position.x + 28.0, ly), 13.0, LETTER_COL[r])
-		_text_c(Vector2(br.position.x + 28.0, ly), LETTERS[r], 19, Color(0.05, 0.05, 0.08))
-		for c in 15:
-			var num := r * 15 + c + 1
-			var lc := Vector2(br.position.x + 52.0 + lw * (c + 0.5), ly)
-			var on := _called.has(num)
-			var newest: bool = _n > 0 and _order[_n - 1] == num
-			if on:
-				MG.glow(_root, lc, 22.0 if newest else 17.0, Color(1.0, 0.85, 0.3, 0.9))
-			_root.draw_circle(lc, 13.5, Color(1.0, 0.9, 0.45) if on else Color(0.2, 0.2, 0.22))
-			_root.draw_arc(lc, 13.5, 0, TAU, 24, Color(0, 0, 0, 0.6), 1.5, true)
-			if newest:
-				_root.draw_arc(lc, 16.0, 0, TAU, 24, Color(1, 1, 1, 0.5 + 0.5 * sin(_t * 9.0)), 2.5, true)
-			_text_c(lc, str(num), 15, Color(0.1, 0.08, 0.02) if on else Color(0.45, 0.45, 0.48))
+		_sano("%s voitti: %s. Sinulta jäi %s." % [_voittaja, _sarja().palkinto, a.puuttui_teksti()], 99.0)
+	_uusi("tulos")
 
 
-func _draw_ball(c: Vector2, rad: float, num: int) -> void:
-	var li := (num - 1) / 15
-	MG.ball(_root, c, rad, LETTER_COL[li], 0.4)
-	_root.draw_circle(c, rad * 0.62, Color(0.98, 0.98, 0.95))
-	_root.draw_arc(c, rad * 0.62, 0, TAU, 28, Color(0, 0, 0, 0.5), 1.5, true)
-	_text_c(c + Vector2(0, -rad * 0.26), LETTERS[li], int(rad * 0.34), Color(0.1, 0.1, 0.12))
-	_text_c(c + Vector2(0, rad * 0.14), str(num), int(rad * 0.56), Color(0.08, 0.08, 0.1))
+const VAIHTO := [1.45, 2.25, 2.55]  # käsi lipulla, lippu sivussa, käsi irti
+## Vasen käsi vetää käytetyn lipun pöydältä syliin: reitin päät, käden kääntö päissä, nokka (rad) ja kyynärpää (bingo_kuvat.gd --osa=veto)
+var veto := {"a": Vector3(-0.21, 0.003, 0.05), "b": Vector3(-0.52, 0.03, 0.14), "ka": -0.60, "kb": 0.50, "nokka": 0.30, "kyynar": Vector3(0.9, 0.1, 0.2)}
 
 
-## Bingopöytä: vaalea laminaattipuu, reunalista, kahvikuppi ja korttivihkon kansi.
-func _draw_table() -> void:
-	MG.wood(_root, Rect2(0, WALL_H, VIEW.x, VIEW.y - WALL_H), Color(0.72, 0.56, 0.36), 88.0, 7)
-	MG.grad_rect(_root, Rect2(0, WALL_H, VIEW.x, 26.0), Color(0, 0, 0, 0.35), Color(0, 0, 0, 0.0))  # seinän varjo
-	# Kahvikuppi lautasella oikeassa reunassa (ylhäältä).
-	var cc := Vector2(VIEW.x - 44.0, 470.0)
-	_root.draw_circle(cc + Vector2(3, 5), 40.0, Color(0, 0, 0, 0.3))
-	_root.draw_circle(cc, 40.0, Color(0.93, 0.92, 0.88))
-	_root.draw_arc(cc, 40.0, 0, TAU, 40, MG.OUTLINE, 2.0, true)
-	_root.draw_arc(cc, 30.0, 0, TAU, 36, Color(0.3, 0.45, 0.7), 2.0, true)
-	_root.draw_circle(cc, 24.0, Color(0.97, 0.96, 0.93))
-	_root.draw_arc(cc, 24.0, 0, TAU, 36, MG.OUTLINE, 2.0, true)
-	_root.draw_circle(cc, 19.0, Color(0.26, 0.15, 0.08))
-	_root.draw_arc(cc, 13.0, -2.4, -1.2, 10, Color(0.6, 0.45, 0.3, 0.8), 3.0, true)
-	_root.draw_line(cc + Vector2(-22, -8), cc + Vector2(-40, -18), Color(0.93, 0.92, 0.88), 9.0, true)  # korva
-	_root.draw_line(cc + Vector2(-22, -8), cc + Vector2(-40, -18), MG.OUTLINE, 1.5, true)
-	# Korttivihkon kansi vasemmassa reunassa.
-	var vr := Rect2(-34.0, 396.0, 84.0, 118.0)
-	_root.draw_rect(Rect2(vr.position + Vector2(4, 6), vr.size), Color(0, 0, 0, 0.3))
-	MG.grad_rect(_root, vr, Color(0.95, 0.82, 0.2), Color(0.85, 0.7, 0.12))
-	_root.draw_rect(vr, MG.OUTLINE, false, 2.0)
-	_root.draw_set_transform(_origin() + Vector2(34.0, 506.0) * _scale(), -PI / 2.0, Vector2(_scale(), _scale()))
-	_text(Vector2.ZERO, "CITY BINGO", 17, Color(0.15, 0.2, 0.6))
-	_root.draw_set_transform(_origin(), 0.0, Vector2(_scale(), _scale()))
+func _vaihda() -> void:
+	if _vt >= VAIHTO[2]:
+		# Alla ollut lippu on nyt päällimmäinen; käytetty jäi syliin
+		_arkit[0].mesh.visible = false
+		_arkit.reverse()
+		_uusi("alku")
+		_huuda("alku2", 1.0, true, true)
 
 
-func _draw_card(k: int) -> void:
-	var p := _card_pos(k)
-	var r := Rect2(p, Vector2(CARD_W, CARD_H))
-	var has := _phase == "peli" and _lines(_cards[k], _stamps[k]).size() >= _need()
-	_root.draw_rect(Rect2(p + Vector2(5, 7), r.size), Color(0, 0, 0, 0.32))
-	MG.grad_rect(_root, r, Color(0.99, 0.97, 0.9), Color(0.93, 0.9, 0.8))
-	_root.draw_rect(r, MG.OUTLINE, false, 2.0)
-	if has:  # kuvio leimattu: reunus hehkuu, nyt pitää huutaa
-		_root.draw_rect(r.grow(4.0), Color(1.0, 0.8, 0.2, 0.55 + 0.45 * sin(_t * 10.0)), false, 6.0)
-	for c in 5:  # otsikon kirjaimet sarakkeiden päällä
-		var hr := Rect2(p + Vector2(12.0 + c * CELL + 3.0, 7.0), Vector2(CELL - 6.0, 32.0))
-		MG.box(_root, hr, LETTER_COL[c], 6, 0, MG.OUTLINE, 2)
-		_text_c(hr.get_center(), LETTERS[c], 24, Color(0.06, 0.06, 0.1) if c == 2 else Color(1, 1, 1), Color(0, 0, 0, 0.0))
-	var done: Array = _lines(_cards[k], _stamps[k]) if _phase in ["tarkistus", "tulos", "loppu"] and _winner == "" else []
-	for rr in 5:
-		for c in 5:
-			var cr := _cell_rect(k, rr, c)
-			var i := rr * 5 + c
-			_root.draw_rect(cr, Color(1, 1, 1, 0.55) if (rr + c) % 2 == 0 else Color(0.96, 0.94, 0.86, 0.55))
-			_root.draw_rect(cr, Color(0.25, 0.22, 0.2), false, 1.5)
-			var wob := Vector2(sin(_t * 2.3 + i), cos(_t * 1.9 + i * 0.7)) * drunk * 5.0
-			_text_c(cr.get_center() + wob, str(_cards[k][i]), 30, Color(0.1, 0.1, 0.14))
-			var age: float = _stamps[k][i]
-			if age >= 0.0:
-				var j: Vector3 = _jitter[k][i]
-				var sc := 1.0 + 0.5 * maxf(0.0, 1.0 - age / 0.12)
-				var sp := cr.get_center() + Vector2(j.x, j.y)
-				var ink := INK if _called.has(_cards[k][i]) or _phase == "peli" else Color(0.5, 0.45, 0.48)
-				_root.draw_circle(sp, 24.0 * sc, Color(ink.r, ink.g, ink.b, 0.5))
-				_root.draw_arc(sp, 24.0 * sc, 0, TAU, 28, Color(ink.r * 0.7, ink.g * 0.7, ink.b * 0.7, 0.75), 3.0, true)
-				_root.draw_circle(sp + Vector2(cos(j.z), sin(j.z)) * 7.0, 8.0 * sc, Color(ink.r, ink.g, ink.b, 0.25))  # musteen läikkä
-	for s in done:  # valvojan hyväksymä rivi: viiva rivin yli
-		var a := _cell_center(k, int(s[0]) / 5, int(s[0]) % 5)
-		var b := _cell_center(k, int(s[4]) / 5, int(s[4]) % 5)
-		var u := clampf((_phase_t if _phase == "tarkistus" else 9.0) / 1.2, 0.0, 1.0)
-		_root.draw_line(a, a.lerp(b, u), Color(0.1, 0.5, 0.2, 0.85), 7.0, true)
-	_text(p + Vector2(12.0, CARD_H - 7.0), "CITY BINGO Kajaani", 13, Color(0.3, 0.3, 0.45))
-	_text(p + Vector2(0, CARD_H - 7.0), "N:o %04d" % (1207 + k * 311 + _round * 97), 13, Color(0.45, 0.3, 0.3), CARD_W - 12.0, HORIZONTAL_ALIGNMENT_RIGHT)
+# --- Näkymä ----------------------------------------------------------------------------------------------------------------------------------
+
+func _nayta(_delta: float) -> void:
+	var u := smoothstep(VAIHTO[0], VAIHTO[1], _vt) if _vaihe == "vaihto" else 0.0
+	var paalla: MeshInstance3D = _arkit[0].mesh
+	paalla.transform = Transform3D(Basis(Vector3.UP, 0.45 * u) * Basis(Vector3.RIGHT, -0.16 * u), Vector3(0, 0.0016, 0) + (veto.b - veto.a) * u)
+	if _vaihe == "vaihto":  # loppumatka syliin: käsi on jo kuvan ulkopuolella
+		paalla.position += Vector3(-0.32, 0.0, 0.10) * smoothstep(VAIHTO[1] - 0.3, VAIHTO[2], _vt)
+	(paalla.material_override as ShaderMaterial).set_shader_parameter("taive", 0.02 * sin(PI * u))
+	_tussi.transform = _tussi_tf()
+	_omat.siirto = _omat.katse().inverse() * (SILMA + HARTIAT - eye)
 
 
-## Kohdistin: ruudun keltainen kehys ja leimasin (bingotussi ylhäältä) ruudun kulmalla; leimatessa se käy ruudun päällä.
-func _draw_cursor() -> void:
-	if not _phase in ["alku", "peli"]:
+func _rajaukset() -> Dictionary:
+	var h := func(p: Vector3) -> Vector3: return p - Halli.PAIKKA  # salin piste pelin kehykseen
+	var v: Vector3 = Vector3(0, 0.55, -1.5)
+	if _voittaja != "" and is_instance_valid(halli):
+		v = h.call((halli.pelaajat[_voittaja] as Node3D).position + Vector3(0, 0.98, 0))
+	return {
+		"alku": [Vector3(0.03, 0.48, 0.42), h.call(Vector3(0.35, 1.52, -5.2)), 44.0],
+		"kortti": [SILMA, Vector3(0, 0, 0.006), 46.0],
+		"sali": [Vector3(0.03, 0.50, 0.40), h.call(Vector3(0.55, 1.74, -5.2)), 33.0],
+		"vaara": [Vector3(0.03, 0.48, 0.42), h.call(Vector3(-0.05, 1.12, -3.0)), 50.0],
+		"voittaja": [Vector3(0.03, 0.54, 0.42), v, 36.0],
+		"tulossa": [Vector3(0.02, 0.55, 0.24), h.call(halli.emanta.position + Vector3(0, 1.22, 0)) if is_instance_valid(halli) else v, 50.0],
+		"emanta": [Vector3(0.02, 0.55, 0.24), Vector3(-0.86, 0.405, 0.03), 70.0],
+	}
+
+
+func _kuvakulma() -> Array:
+	var n := "kortti"
+	match _vaihe:
+		"alku":
+			n = "alku"
+		"peli":
+			n = "vaara" if _vaara_t > 0.0 else "sali" if _katsoo_ylos() else "kortti"
+		"tarkistus":
+			n = "voittaja" if _voittaja != "" else ("kortti" if not _tuotu or _vt < 1.3 + _lukuvali() * _luettavat.size() else "tulossa" if halli._ojennus < 0.0 else "emanta")
+		"tulos":
+			n = "voittaja" if _voittaja != "" else "emanta"
+		"vaihto":  # emännästä salin eteen ja siitä lippuun: suoraan kääntyessä kamera pyyhkäisisi oman olkapään läpi
+			n = "alku" if _vt < 0.75 else "kortti"
+		"loppu":
+			n = "alku"
+	_rajaus = n
+	return _rajaukset()[n]
+
+
+# --- Kädet ------------------------------------------------------------------------------------------------------------------------------------------
+
+func _huudot() -> Dictionary:
+	var h := HUUDOT.duplicate()
+	if _vihje.size() == 4:
+		var missa: String = ["vasemmalla", "keskellä", "oikealla"][_vihje[0]]
+		var n := Arvonta.nimi(_vihje[2])
+		h["vihje"] = [["martta", "%s! Sulla on se %s." % [n, missa]], ["martta", "Siinä %s, leimaa toki. Tuossa %s." % [n, missa]]]
+	elif _vihje.size() == 1:
+		h["yksi"] = [[(_vihje[0] as String).to_lower(), "Yksi enää! Yksi!"], [(_vihje[0] as String).to_lower(), "Nyt ei uskalla hengittää. Yks puuttuu."]]
+	if _voittaja != "":
+		h["voittaja"] = [[_voittaja.to_lower(), "BINGO!"]]
+	return h
+
+
+func _huuda(laji: String, tod := 1.0, tarkea := false, vain_isanta := false) -> void:
+	if not _huudot().has(laji):
 		return
-	var k := _cur.x / 5
-	var cr := _cell_rect(k, _cur.y, _cur.x % 5)
-	_root.draw_rect(cr.grow(2.0), Color(1.0, 0.85, 0.15, 0.75 + 0.25 * sin(_t * 7.0)), false, 4.0)
-	var u := clampf(_stamp_anim / 0.16, 0.0, 1.0)
-	var rest := cr.get_center() + Vector2(27, 29) + Vector2(sin(_t * 1.7), cos(_t * 2.1)) * drunk * 9.0
-	var at := cr.get_center().lerp(rest, u)
-	_root.draw_circle(at + Vector2(5, 8) * (0.4 + 0.6 * u), 17.0, Color(0, 0, 0, 0.3))
-	_root.draw_circle(at, 17.0, INK.darkened(0.35))
-	_root.draw_circle(at, 14.5, INK)
-	_root.draw_circle(at, 9.0, Color(0.96, 0.94, 0.9))  # huopakärjen kaulus
-	_root.draw_circle(at, 6.0, INK.lightened(0.15))
-	_root.draw_circle(at + Vector2(-6, -7), 3.5, Color(1, 1, 1, 0.6))
-	_root.draw_arc(at, 17.0, 0, TAU, 28, MG.OUTLINE, 2.0, true)
+	huutelijat = [{"nimi": "Bingoemäntä", "paikka": _suu(halli.emanta), "mista": ""}]
+	for n: String in halli.pelaajat:
+		huutelijat.append({"nimi": n, "paikka": _suu(halli.pelaajat[n]), "mista": ""})
+	super(laji, tod, tarkea, vain_isanta)
 
 
-## Kerronta laatikossa korttien alla (kuuluttajan numerot, valvoja, salin tapahtumat).
-func _draw_story() -> void:
-	if _story == "" or _story_t <= 0.0:
+func _otetaulu() -> Dictionary:
+	return OTTEET
+
+
+func _lepo_ote() -> String:
+	return "lepo"
+
+
+## "lepo" ja "veto": kämmen alaspäin, käden luu kehyksen origossa. "tussi": pinsettiote rungosta.
+func tee_ote(malli: String, kierto := NAN, kaanto := -1, kallistus := NAN, kyynar := Vector3.ZERO, lr := "_r") -> Dictionary:
+	if malli == "tussi":
+		var t := super(malli, kierto, kaanto, kallistus, kyynar, lr)
+		t.rots = Ote.osittain(_omat.hahmo, t.rots, 1.0, 0.85)  # peukalo nivelrajoihin
+		return t
+	var o: Array = OTTEET.lepo
+	if malli == "veto" and kyynar == Vector3.ZERO:
+		kyynar = veto.kyynar
+	var g := Ote.pinch(_omat.hahmo, lr, o[0], {"etu": o[2], "muut": o[3]})
+	var y := -(g.n as Vector3)
+	var z := -(g.f as Vector3)
+	return {"rots": Ote.osittain(_omat.hahmo, g.rots, lepokasi.sormet, lepokasi.peukalo), "kyynar": o[7] if kyynar == Vector3.ZERO else kyynar, "pinsetti": g.rots,
+		"kasi": Transform3D(Basis(y.cross(z).normalized(), y, z).transposed(), Vector3.ZERO)}
+
+
+## Tussi kädessä: kärki kohteen yllä, painettaessa paperissa. Origo kärjessä, +Y runkoa pitkin.
+func _tussi_tf() -> Transform3D:
+	var p := _karki()
+	var ylos := 0.020
+	if _vaihe == "tarkistus" and _voittaja == "" and _rajaus == "kortti":
+		# Rivi luetaan tussin kärjellä: kärki käy joka numerolla
+		var i: int = _luettavat[mini(_luettu, _luettavat.size() - 1)]
+		p = Lippu.piste(_kortti, i / 5, i % 5) + Vector3(0, 0, 0.007)
+		ylos = 0.006 + 0.012 * (1.0 - absf(fposmod((_vt - 1.1) / _lukuvali(), 1.0) - 0.5) * 2.0)
+	elif _vaihe != "peli":
+		p = Vector3(0.265, 0, 0.055)
+		ylos = 0.024
+	if _leimaus >= 0.0:
+		p = _leimakohta
+		ylos *= 1.0 - smoothstep(0.0, PAINO[0], _leimaus) * (1.0 - smoothstep(PAINO[1], PAINO[2], _leimaus))
+	p.y = 0.0016 + ylos
+	if _tussi_p == Vector3.INF:
+		_tussi_p = p
+	# Käsi seuraa kohdetta pehmeästi; painettaessa suoraan
+	_tussi_p = p if _leimaus >= 0.0 and _leimaus < PAINO[1] else _tussi_p.lerp(p, 1.0 - exp(-24.0 * get_process_delta_time()) if not bot else 0.33)
+	return tussi_kehys(_tussi_p)
+
+
+var _tussi_p := Vector3.INF
+
+
+func tussi_kehys(p: Vector3) -> Transform3D:
+	var y := tussi_akseli.normalized()
+	var x := y.cross(Vector3(0, 0, 1)).normalized()
+	# Käsi kääntyy kohteen mukaan kuin kyynärvarsi: vasemmalla sormet osoittavat vasemmalle
+	return Transform3D(Basis(Vector3.UP, -p.x * tussi_seuraa) * Basis(y, tussi_kierto) * Basis(x, y, x.cross(y)), p)
+
+
+func _kaden_kohde() -> Array:
+	return ["tussi", "tussi", _tussi.transform, 0.3]
+
+
+func vetokehys(u: float) -> Transform3D:
+	return lepokehys((veto.a as Vector3).lerp(veto.b, u), lerpf(veto.ka, veto.kb, u), veto.nokka)
+
+
+func lepokehys(p: Vector3, kaanto: float, nokka: float = lepokasi.nokka) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, kaanto) * Basis(Vector3.RIGHT, nokka) * Basis(Vector3.BACK, lepokasi.kallistus), p + Vector3(0, lepokasi.korkeus, 0))
+
+
+func _vasemman_kohde() -> Array:
+	if _rajaus in ["tulossa", "emanta"]:  # tilaa palkinnoille
+		return []
+	var x := Vector3(lepokasi.x, 0, lepokasi.z)
+	if _vaihe == "vaihto":
+		var u := smoothstep(VAIHTO[0], VAIHTO[1], _vt)
+		if _vt < 0.6:
+			return ["pois", "lepo", _piilokasi("_l"), 0.3]
+		return ["vaihto", "veto", vetokehys(u), VAIHTO[0] - 0.7]
+	return ["lepo", "lepo", lepokehys(x, lepokasi.kaanto), 0.4]
+
+
+## Käsi tulee pöydän reunan yli kameran vierestä, ei pöydän läpi.
+func _piilokasi(lr := "_r") -> Transform3D:
+	if lr == "_l":  # vasen väistyy pöydän reunan ylle, kun emäntä tuo palkinnon
+		return lepokehys(Vector3(-0.36, 0.09, 0.32), -0.3)
+	var s := 1.0
+	return Transform3D(_omat.katse() * Basis.from_euler(Vector3(-PI / 2.0, 0, 0)), Vector3(eye.x + 0.32 * s, 0.10, 0.50))
+
+
+# --- Käyttöliittymä ja äänet -----------------------------------------------------------------------------------------------------------------------------
+
+func _tilanne() -> String:
+	return "Kierros %d: %s. Palkinto: %s" % [a.kierros + 1, (_sarja().nimi as String).to_lower(), _sarja().palkinto] if _vaihe in ["alku", "peli"] else ""
+
+
+func _ohjeteksti() -> String:
+	match _vaihe:
+		"alku":
+			return "%s aloita kierros   %s lähde" % [Settings.cap("interact"), Settings.cap("mount")]
+		"peli":
+			return "%s %s tussi   %s leimaa   %s katso taulua   %s huuda BINGO   %s lähde" % [Settings.pair("left", "right"), Settings.pair("forward", "back"),
+				Settings.cap("interact"), Settings.cap("bell"), Settings.cap("jump"), Settings.cap("mount")]
+		"tulos":
+			return "%s %s" % [Settings.cap("interact"), "illan tulos" if a.kierros + 1 >= Arvonta.ROUNDS.size() else "seuraava kierros"]
+		"loppu":
+			return "%s takaisin kadulle" % Settings.cap("interact")
+	return ""
+
+
+func _hud_esteet(s: Vector2) -> Array:
+	var l := [Rect2(16, 56, 236, 138)] if _vaihe == "peli" else []
+	if _rajaus == "kortti":
+		if _vaihe == "peli":
+			l.append(Rect2(s.x - 172, 56, 156, 156))
+		var p := _ruudulla(Lippu.metreina(Vector2.ZERO))
+		l.append(Rect2(p, Vector2.ZERO).expand(_ruudulla(Lippu.metreina(Lippu.KOKO))).expand(_ruudulla(Lippu.metreina(Vector2(Lippu.KOKO.x, 0)))).expand(
+			_ruudulla(Lippu.metreina(Vector2(0, Lippu.KOKO.y)))))
+	elif _rajaus == "sali":
+		l.append(Rect2(s.x * 0.38, s.y * 0.05, s.x * 0.62, s.y * 0.45))
+	else:
+		l.append(Rect2(s.x * 0.36, s.y * 0.32, s.x * 0.28, s.y * 0.3))
+	return l
+
+
+## Numeropallo: kirjain ylhäällä, numero keskellä.
+func _pallo(ci: Control, c: Vector2, r: float, num: int, al := 1.0) -> void:
+	var v: Color = VARI[(num - 1) / 15]
+	ci.draw_circle(c + Vector2(2, 4), r, Color(0, 0, 0, 0.35 * al), true, -1.0, true)
+	ci.draw_circle(c, r, Color(v, al), true, -1.0, true)
+	ci.draw_circle(c - Vector2(r * 0.30, r * 0.36), r * 0.36, Color(1, 1, 1, 0.22 * al), true, -1.0, true)
+	ci.draw_circle(c, r * 0.70, Color(0.985, 0.98, 0.95, al), true, -1.0, true)
+	var b := Kyltit.fontti("lihava")
+	var k1 := int(r * 0.42)
+	var k2 := int(r * 0.74)
+	ci.draw_string(b, c + Vector2(-r, -r * 0.24), Arvonta.LETTERS[(num - 1) / 15], HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, k1, Color(v.darkened(0.25), al))
+	ci.draw_string(b, c + Vector2(-r, r * 0.44), str(num), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, k2, Color(0.08, 0.07, 0.09, al))
+
+
+func _piirra_peli(ci: Control, s: Vector2, f: Font, vaalea: Color, _esteet: Array) -> void:
+	if _vaihe != "peli":
 		return
-	var r := Rect2(150, CARD_Y + CARD_H + 16.0, VIEW.x - 300.0, 54.0)
-	MG.box(_root, r, Color(0.1, 0.09, 0.08, 0.9), 10, 4, Color(0.85, 0.8, 0.65), 2)
-	var size := 22
-	while size > 15 and _font.get_string_size(_story, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > r.size.x - 30.0:
-		size -= 1
-	_text_c(r.get_center(), _story, size, Color(0.97, 0.95, 0.88))
+	# Viimeisin numero ja kaksi edellistä; vanhemmat näkee vain taulusta
+	MG.box(ci, Rect2(16, 56, 236, 138), Color(0.08, 0.07, 0.06, 0.78), 12)
+	if a.n > 0:
+		var u := smoothstep(0.0, 0.22, _pallo_t)
+		var num: int = a.jarjestys[a.n - 1]
+		_pallo(ci, Vector2(76, 116), 46.0 * lerpf(0.6, 1.0, u) * (1.0 + 0.10 * sin(PI * clampf(_pallo_t / 0.4, 0.0, 1.0))), num, u)
+		for i in mini(2, a.n - 1):
+			_pallo(ci, Vector2(158 + i * 56, 104), 24.0, a.jarjestys[a.n - 2 - i], 0.9 - 0.3 * i)
+		ci.draw_string(f, Vector2(134, 160), "Huudettu %d" % a.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, vaalea)
+		var lempi: String = KUTSUT.get(num, "")
+		ci.draw_string(f, Vector2(24, 185), "\"%s\"" % lempi if lempi != "" else "", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1.0, 0.85, 0.45))
+	else:
+		ci.draw_string(f, Vector2(16, 132), "Ensimmäinen numero...", HORIZONTAL_ALIGNMENT_CENTER, 236, 18, vaalea)
+	# Kierroksen kuvio (katse ylhäällä numerotaulu on sen paikalla)
+	if _rajaus != "kortti":
+		return
+	var k := Rect2(s.x - 172, 56, 156, 156)
+	MG.box(ci, k, Color(0.08, 0.07, 0.06, 0.78), 12)
+	ci.draw_string(f, k.position + Vector2(0, 24), "1 rivi" if a.kierros == 0 else "2 riviä", HORIZONTAL_ALIGNMENT_CENTER, k.size.x, 18, Color(1.0, 0.85, 0.35))
+	var malli: Array = [[[10, 11, 12, 13, 14]], [[2, 7, 12, 17, 22]], [[0, 6, 12, 18, 24]]][int(_t / 1.6) % 3] if a.kierros == 0 \
+		else [[[0, 1, 2, 3, 4], [15, 16, 17, 18, 19]], [[5, 6, 7, 8, 9], [3, 8, 13, 18, 23]], [[1, 6, 11, 16, 21], [4, 8, 12, 16, 20]]][int(_t / 1.6) % 3]
+	for i in 25:
+		var q := Rect2(k.position + Vector2(25 + (i % 5) * 21.5, 36 + (i / 5) * 21.5), Vector2(19, 19))
+		ci.draw_rect(q, Color(0.93, 0.91, 0.85))
+		if malli.any(func(r: Array) -> bool: return i in r):
+			ci.draw_circle(q.get_center(), 8.0, Color(0.88, 0.10, 0.24), true, -1.0, true)
+	# Tussin alla oleva ruutu
+	if _rajaus == "kortti":
+		var o: Array = Lippu.osuma(_karki(), 14.0)
+		if not o.is_empty():
+			var r := Lippu.ruutu(o[0], o[1], o[2])
+			var pts := PackedVector2Array()
+			for c: Vector2 in [r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y), r.position]:
+				pts.append(_ruudulla(Lippu.metreina(c) + Vector3(0, 0.0016, 0)))
+			ci.draw_polyline(pts, Color(1, 1, 1, 0.55), 6.0, true)
+			ci.draw_polyline(pts, Color(0.88, 0.10, 0.24, 0.95), 3.0, true)
+
+
+func _aanitaulu() -> Dictionary:
+	return {
+		"leima": [[[150.0, 0.55, 55.0], [92.0, 0.6, 42.0], [310.0, 0.18, 90.0]], 0.42, 85.0, 0.16],
+		"pallo": [[[1850.0, 0.35, 120.0], [2900.0, 0.2, 160.0], [980.0, 0.2, 110.0]], 0.15, 300.0, 0.06],
+		"numero": [[[659.0, 0.30, 5.0], [523.0, 0.28, 3.6], [1318.0, 0.08, 9.0], [1046.0, 0.07, 7.0]], 0.0, 100.0, 0.75],
+		"poyta": [[[110.0, 0.7, 26.0], [205.0, 0.35, 34.0], [420.0, 0.12, 60.0]], 0.35, 60.0, 0.3],
+		"naputus": [[[240.0, 0.4, 70.0], [130.0, 0.4, 55.0]], 0.2, 160.0, 0.1],
+	}
