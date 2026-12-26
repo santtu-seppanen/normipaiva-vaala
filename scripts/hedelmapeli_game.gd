@@ -665,9 +665,9 @@ func _lepo_ote() -> String:
 	return "osoitus"
 
 
-func tee_ote(malli: String, kierto := NAN, kaanto := -1, kallistus := NAN, kyynar := Vector3.ZERO) -> Dictionary:
+func tee_ote(malli: String, kierto := NAN, kaanto := -1, kallistus := NAN, kyynar := Vector3.ZERO, lr := "_r") -> Dictionary:
 	if not malli in ["osoitus", "koura"]:
-		return super(malli, kierto, kaanto, kallistus, kyynar)
+		return super(malli, kierto, kaanto, kallistus, kyynar, lr)
 	var o: Array = OTTEET[malli]
 	var g := Ote.pinch(_omat.hahmo, "_r", o[0], {"etu": o[2], "muut": o[3]})
 	var s: float = g.scale

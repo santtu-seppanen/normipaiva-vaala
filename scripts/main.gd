@@ -10427,12 +10427,14 @@ func _talk_leirintaalue(id: String) -> void:
 
 
 ## --- Linnanvirta: perhonsidonta ja perhokalastus (#109 idea 3) ---------------------------------------------------------
-## Perhokalastajien pöydältä (kajaani.gd _build_perho): ensin sidotaan perho (perhonsidonta_game.gd, 2D-lähikuva), sitten
+## Perhokalastajien pöydältä (kajaani.gd _build_perho): ensin sidotaan perho (perhonsidonta_game.gd, 3D pöydän ääressä), sitten
 ## heitetään se rannalta Linnanvirtaan (shore_fish_game.gd, gear "perho"): perho ajelehtii virrassa, kala nousee.
 ## Sivutehtävä "Perhokalastaja": sido perho ja saa taimen. Iso taimen (≥ 2 kg) kerran maine +1.
 const PerhoTie := preload("res://scripts/perhonsidonta_game.gd")
+const TarkkaNayttamo := preload("res://scripts/tarkka_nayttamo.gd")
 const PERHO_MIN := 45.0  # sidonta ja heitot pelikellosta
 var _perho_game: Node
+var _perho_lava: Node  # tarkka näyttämö sidonnan ajan
 var perho_last := {}  # viimeksi sidottu perho (testi ja päiväkirja)
 
 
@@ -10448,10 +10450,25 @@ func _start_perho() -> void:
 	_hud.visible = false
 	_hint.text = ""
 	var t := PerhoTie.new()
+	var poyta: Node3D = kajaani.get_node("Perhokalastajat/Perhopoyta")
+	var kohta := poyta.global_position
+	var ilman := []
+	for h: Node in poyta.get_parent().get_children():
+		if h.has_meta("perho_reijo"):
+			t.isanta = {"nimi": "Reijo", "solmu": h}
+			ilman.append(h)
+	# Kajaani on 26 km päässä origosta: millimetrien lähikuva piirretään tarkalla näyttämöllä, ranta ja Reijo taustana.
+	_perho_lava = TarkkaNayttamo.new()
+	add_child(_perho_lava)
+	_perho_lava.avaa(poyta)
+	t.osat = poyta.get_meta("osat")
+	t.kaukaa = _perho_lava.siirto
 	t.drunk = _hand_shake()
-	t.finished.connect(_on_perho_tied)
+	for m: Array in _lahella_olevat(kohta, HUUTO_KUULUU, ilman).slice(0, 3):
+		t.huutelijat.append({"nimi": str((m[1] as Node3D).get_meta("nimi", "Ohikulkija")), "paikka": t.kaukaa * ((m[1] as Node3D).global_position + Vector3(0, 1.5, 0)), "mista": "rannalta"})
+	t.finished.connect(func() -> void: _on_perho_tied(t.ok, t.fly))
 	_perho_game = t
-	add_child(t)
+	poyta.get_parent().add_child(t)  # lava: pöytä origossa, samat akselit
 
 
 func _perho_restore() -> void:
@@ -10466,6 +10483,8 @@ func _perho_restore() -> void:
 
 
 func _on_perho_tied(ok: bool, fly: Dictionary) -> void:
+	if is_instance_valid(_perho_lava):
+		_perho_lava.sulje()
 	if not ok:
 		_perho_restore()
 		_show_message("Reijo: \"Ei se mitään. Ensimmäiset perhot on kaikilla rumia.\"", 3.0)
