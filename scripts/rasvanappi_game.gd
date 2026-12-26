@@ -22,7 +22,6 @@ const Hall := preload("res://scripts/rasvanappi_hall.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Maisto := preload("res://scripts/rasvanappi_maisto.gd")
 const Kermamansikka := preload("res://scripts/rasvanappi_kermamansikka.gd")
-const Mansikat := preload("res://scripts/rasvanappi_mansikat.gd")
 const HAIRS := {"short": "Hair_Buzzed", "parted": "Hair_SimpleParted", "long": "Hair_Long"}
 ## Portsari luukun takana: ruskea venäläinen sotilaspuku (Looks.add_army_uniform), mustat otsalle vinosti kammatut
 ## hiukset (Looks.add_fringe) ja Charlie Chaplinin viikset (Looks.add_chaplin), tukeva.
@@ -97,13 +96,11 @@ const OBST := [
 var drunk := 0.0
 ## Erikoissäännöt (kolmiomittaus.gd, #255): peli naisen pimennetyssä olohuoneessa ilman takaovea ja portsaria.
 ## Avaimet: host (emännän nimi portsarin repliikeissä), kerma (kermavaahto margariinin tilalla: sormen kerma sipaistaan mansikkaan ja
-## syödään, rasvanappi_kermamansikka.gd), mansikka (mansikat lattialla: poiminta, litistys ja heitto, rasvanappi_mansikat.gd; oikeasta
-## arvauksesta yksi lisää), call (puhelu kesken pelin: [[puhuja, teksti], ...]), end_quote
+## syödään, rasvanappi_kermamansikka.gd), call (puhelu kesken pelin: [[puhuja, teksti], ...]), end_quote
 ## (loppurepliikki), style (hallin värit, rasvanappi_hall.gd). Tyhjä = makasiinin tavallinen peli.
 var rules := {}
 var people: Array = PEOPLE  # pelaajat (ilman Santun kaveria), enintään viisi
 var anchor: Node3D  # ilman ovea: halli rakennetaan tämän solmun yläpuolelle ja peli alkaa esittelystä
-var strawberries := 0
 var _call_done := false
 var _call_line := 0
 var door: Node3D  # makasiinin takaovi (makasiini.gd "Takaovi"), main.gd asettaa ennen add_childia
@@ -114,7 +111,6 @@ var _hall: Node3D
 var _poke_anim := {}  # {"who", "poked", "t"}: tökkääjän käsi kurottaa, tökätty säpsähtää
 var _disguised := false
 var _maisto: Node3D  # maistamiskohta (rasvanappi_maisto.gd), hallin lapsi
-var _mansikat: Node3D  # mansikat lattialla (rasvanappi_mansikat.gd), hallin lapsi; null = ei sääntöä
 
 # 3D-ovikohtaus: kamera, portsari ja valot oven lapsina (_rig), ovilehti, luukun kansi ja lamppu oven omia.
 var _rig: Node3D
@@ -450,7 +446,7 @@ func _done(got_in: bool) -> void:
 		return
 	_mode = "valmis"
 	finished.emit({"got_in": got_in, "pokes": my_pokes, "hits": my_hits, "licks": licks, "total": pokes, "early": _early,
-		"mansikat": strawberries, "puhelu": _call_done})
+		"puhelu": _call_done})
 	queue_free()
 
 
@@ -468,18 +464,15 @@ func _update_texts() -> void:
 			_keys.set_text("[%s] valot pois   %s lähde" % [Settings.action_key("interact"), Settings.cap("mount")])
 		"pimea":
 			var left := maxf(0.0, MAX_TIME - _game_t)
-			var kolina := "kolisee" if _mansikat == null else "litistää mansikat"
-			var heitto := "" if _mansikat == null or strawberries <= 0 else "%s heitä mansikka   " % Settings.cap("bell")
-			var saalis := "" if _mansikat == null else " · mansikoita %d" % strawberries
 			if nappi == -1:
-				_info.text = "Olet RASVANAPPI · tökkää jotakuta takaapäin peppuun · tökkäyksiä %d/%d" % [pokes, MAX_POKES] + saalis
-				_keys.set_text("%s   %s ripeästi (%s)   [%s] tökkää   %s%s kamera   %s lopeta" % [_move_keys(),
-					Settings.cap("sprint"), kolina, Settings.action_key("interact") + ("/Klikkaus" if _mouse_on else ""), heitto,
+				_info.text = "Olet RASVANAPPI · tökkää jotakuta takaapäin peppuun · tökkäyksiä %d/%d" % [pokes, MAX_POKES]
+				_keys.set_text("%s   %s ripeästi (kolisee)   [%s] tökkää   %s kamera   %s lopeta" % [_move_keys(),
+					Settings.cap("sprint"), Settings.action_key("interact") + ("/Klikkaus" if _mouse_on else ""),
 					Settings.cap("camera"), Settings.cap("mount")])
 			else:
-				_info.text = "Rasvanappi liikkuu pimeässä · älä anna takapuolta · %d:%02d" % [int(left) / 60, int(left) % 60] + saalis
-				_keys.set_text("%s   %s ripeästi (%s)   %s%s kamera   %s lopeta" % [_move_keys(),
-					Settings.cap("sprint"), kolina, heitto, Settings.cap("camera"), Settings.cap("mount")])
+				_info.text = "Rasvanappi liikkuu pimeässä · älä anna takapuolta · %d:%02d" % [int(left) / 60, int(left) % 60]
+				_keys.set_text("%s   %s ripeästi (kolisee)   %s kamera   %s lopeta" % [_move_keys(),
+					Settings.cap("sprint"), Settings.cap("camera"), Settings.cap("mount")])
 		"nimi":
 			_info.text = "Tökkäsit! Kuka se oli?"
 			_keys.set_text("[↑/↓] valitse   [%s] huuda" % [Settings.action_key("interact")])
@@ -732,10 +725,6 @@ func _setup_hall() -> void:
 	if _kerma():
 		for c in _hall.crawlers:
 			c.set_cream()
-	if rules.get("mansikka", false):
-		_mansikat = Mansikat.new()
-		_hall.add_child(_mansikat)
-		_mansikat.setup(self, _hall)
 
 
 ## Konttaajat, valot ja tökkäysten liike joka ruutu (hallin tiloissa).
@@ -889,11 +878,6 @@ func _lights_out() -> void:
 			_hall.set_fps(true)
 	Sfx.play("rattle", -2.0, 2.2)  # katkaisijan naksahdus
 	_shake = 0.2
-	if _mansikat != null:
-		_mansikat.kaada()
-		_later.append([1.9, func() -> void:
-			Sfx.play("kilahdus", -8.0, 0.8)
-			_puff(Vector2(1.6, 4.7), "*kops* Mansikat lattialla!", Color(1.0, 0.45, 0.5), true, 3.0)])
 
 
 # --- 3. Pimeä halli ----------------------------------------------------------------------------------------------
@@ -1006,10 +990,6 @@ func _dark_step(delta: float) -> void:
 	_whiff_t = maxf(0.0, _whiff_t - delta)
 	for i in npcs.size():
 		_npc_step(i, delta)
-	if _mansikat != null and _pending.is_empty() and _mode == "pimea":
-		_mansikat.askel(delta)
-		if Input.is_action_just_pressed("bell"):
-			_mansikat.heita()
 	if not _pending.is_empty() or _mode != "pimea":
 		return
 	if nappi == -1 and _pressed_ok() and _whiff_t <= 0.0:
@@ -1213,10 +1193,6 @@ func _name_pick(pick: int) -> void:
 	if _pending.right:
 		my_hits += 1
 		_lick = {"kind": "other_me", "who": poked}
-		if rules.get("mansikka", false):
-			strawberries += 1
-			_puff(me.pos + Vector2(0, -0.9), "+ mansikka!", Color(1.0, 0.45, 0.5), true, 2.0)
-			Sfx.palaute("onnistuminen", -3.0)
 	else:
 		licks += 1
 		_lick = {"kind": "me_self", "who": poked}
@@ -1234,8 +1210,6 @@ func _after_lick() -> void:
 	_mode = "pimea"
 	_t = 0.0
 	var licker := poked if right else poker
-	if _mansikat != null:
-		_mansikat.lisaa(2)  # emäntä vierittää uusia
 	_new_nappi(licker, poker if licker == poked else poked)
 
 
@@ -1268,10 +1242,7 @@ func _end() -> void:
 	var lines: Array = rules.get("end_lines", ["Joku löytää valokatkaisijan. Kaikki jähmettyvät.", "Kukaan ei katso ketään silmiin."])
 	if _early:
 		lines = ["Konttaat ovelle ja haet vaatteet penkiltä.", "Pimeästä kuuluu: \"Hihii, joko lähdet?\""]
-	_end_lines = lines.duplicate()
-	if _mansikat != null and _mansikat.litistetty > 0:
-		_end_lines[-1] = "Lattialla %d litistynyttä mansikkaa. Kukaan ei myönnä." % _mansikat.litistetty \
-			if _mansikat.litistetty > 1 else "Lattialla yksi litistynyt mansikka. Kukaan ei myönnä."
+	_end_lines = lines
 
 
 # --- Piirto --------------------------------------------------------------------------------------------------
@@ -1987,8 +1958,6 @@ func _draw_end() -> void:
 		y += 30.0
 	y += 16.0
 	var tally := ["Tökkäsit %d kertaa, arvasit oikein %d." % [my_pokes, my_hits], "Jouduit maistamaan: %d." % licks]
-	if rules.get("mansikka", false):
-		tally.append("Mansikoita tallessa: %d." % strawberries)
 	for l in tally:
 		_top.draw_string(font, r.position + Vector2(0, y * k), l, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, int(22 * k), Color(1.0, 0.85, 0.6))
 		y += 32.0
