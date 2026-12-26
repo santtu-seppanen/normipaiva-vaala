@@ -203,12 +203,13 @@ static func kolmiot(m: Mesh) -> TriangleMesh:
 	var f := m.get_faces()
 	if f.is_empty():
 		return null
-	var t := _kolmioverkko(f)
+	var t := kolmioverkko(f)
 	m.set_meta("kolmiot", t)
 	return t
 
 
-static func _kolmioverkko(f: PackedVector3Array) -> TriangleMesh:
+## Kolmioiden kärjistä verkko, jota osuma() osaa lukea (suurennos ja pintojen suunnat).
+static func kolmioverkko(f: PackedVector3Array) -> TriangleMesh:
 	var t := TriangleMesh.new()
 	t.create_from_faces(Transform3D(Basis.from_scale(Vector3.ONE * SUURENNOS), Vector3.ZERO) * f)
 	var ulos := PackedVector3Array()  # kolmion ulkopinnan suunta: säteen antama normaali on aina sädettä vasten
@@ -278,7 +279,7 @@ static func palat(m: Mesh) -> Array:
 			var bb := AABB(pf[0], Vector3.ZERO)
 			for q in pf:
 				bb = bb.expand(q)
-			out.append([_kolmioverkko(pf), bb.grow(0.0001)])
+			out.append([kolmioverkko(pf), bb.grow(0.0001)])
 	m.set_meta("palat", out)
 	return out
 
