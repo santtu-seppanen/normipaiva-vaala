@@ -1129,7 +1129,7 @@ Uusi repliikki: lisää rivi listaan, aja `tee` (3–5 ottoa, puheentunnistus va
 
 - **Kuka puhuu:** kuplan ja tekstityksen "Nimi: " -alku valitsee puhujan oman kansion (`audio.gd aaniryhma`: "Kaisuan isäntä" ->
   `kaisuan_isanta`), jos siellä on repliikin ääni. Muuten puhujan kertoo `bubble.voice` tai `Sfx.speak(ryhmä, ...)`.
-- **Kesto:** kuva odottaa puheen loppuun: `cutscene.gd _say_wait`, matkoilla `matkakohtaus.gd` kuvan `aani` ja
+- **Kesto:** kuva odottaa puheen loppuun: `cutscene.gd _say_wait` ja `_puhekesto`, matkoilla `matkakohtaus.gd` kuvan `aani` ja
   `sanoo` (tekstityksen lainaus ääneen).
 - **Puhelin:** `Sfx.speak(..., puhelin = true)` soittaa kapeakaistaisella väylällä "Puhelu".
 - **Muut äänet eivät hiljene** puheen ajaksi (käyttäjän päätös 2026-12-26: eivät ne hiljene oikeassakaan maailmassa).

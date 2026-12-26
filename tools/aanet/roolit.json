@@ -52,27 +52,27 @@
 	"pentti": {
 		"kuvaus": "A Finnish man around sixty, jovial booming showman voice, warm bass-baritone, always amused, slow and savouring",
 		"naytelause": "No mutta terve! Hyppää kyytiin vaan, täällä on tilaa ja musiikki soi. Ei meillä oo kiire, kesäyö on pitkä.",
-		"siemen": 2700
+		"siemen": 2702
 	},
 	"konnari": {
 		"kuvaus": "A Finnish train conductor in his fifties, polite friendly tenor voice, clear and routine",
 		"naytelause": "Hyvää päivää. Matkaliput, olkaa hyvä. Seuraava asema tulee noin kymmenen minuutin päästä, ovet aukeaa oikealla.",
-		"siemen": 2800
+		"siemen": 2801
 	},
 	"bussikuski": {
 		"kuvaus": "A Finnish bus driver in his fifties, low gruff monotone voice, sleepy, laconic",
 		"naytelause": "No niin. Ovet kiinni ja mennään. Aikataulussa ollaan, perillä ollaan sitten kun ollaan.",
-		"siemen": 2900
+		"siemen": 2901
 	},
 	"myyja": {
 		"kuvaus": "A Finnish used-car salesman in his forties, smooth ingratiating baritone voice, smiling, quick",
 		"naytelause": "Tervetuloa katsomaan! Tämä on ollut yhdellä omistajalla koko ajan, ja huollot on tehty ajallaan. Istukaa vaan rattiin.",
-		"siemen": 3000
+		"siemen": 3001
 	},
 	"valittaja": {
 		"kuvaus": "A Finnish woman in her thirties, estate agent, bright professional friendly voice, clear articulation",
 		"naytelause": "Päivää, ja tervetuloa! Tästä päästään suoraan olohuoneeseen, ja ikkunoista näkyy koko piha. Katsokaa ihan rauhassa.",
-		"siemen": 3100
+		"siemen": 3101
 	},
 	"roivainen": {
 		"kuvaus": "A Finnish small-town policeman in his fifties, dry nasal tired voice, slow, sarcastic, seen everything",
@@ -82,7 +82,7 @@
 	"pomo": {
 		"kuvaus": "A Finnish gang boss in his forties, very low quiet voice, cold, slow and controlled, menacing calm",
 		"naytelause": "Istu alas. Minä en puhu tätä kahta kertaa. Sulla on minulle jotain, ja minä haluan sen tänään.",
-		"siemen": 3300
+		"siemen": 3302
 	},
 	"joni": {
 		"kuvaus": "A Finnish man in his thirties, high energetic tenor voice, talks fast, enthusiastic, boastful, always joking",
