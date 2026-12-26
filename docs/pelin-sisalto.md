@@ -699,8 +699,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   ja hedelmäpeli. Pajatso (`pajatso_game.gd`, RAY:n markan kone) pelataan pelimaailmassa koneen edessä: markka syötetään kaapin
   päältä, sormi jännittää kyljen tapin ja kolikko lentää rakoihin (peukalotuki, saatto, tönäisy tilt-riskillä). Voitto tulee
   rakojen kolikkoputkista maksuvivusta kouruun; tyhjä putki ei maksa. Vitonen vaihtuu markoiksi koneen omasta vaihtokoneesta
-  (5 x 1 mk). Jos repussa on virveli tai onki, kolikkoon voi kerran päivässä sitoa siiman ja nykäistä sen raosta takaisin, kun isäntä ei katso. Kiinni jäänyt ja
-  kolmannesta tiltistä lentää ulos. Lähellä olevat asiakkaat ja isäntä huutelevat neuvoja.
+  (5 x 1 mk). Kolmannesta tiltistä
+  lentää ulos. Lähellä olevat asiakkaat ja isäntä huutelevat neuvoja.
   Hedelmäpeli (`hedelmapeli_game.gd`, RAY:n Potti) pelataan samoin koneen edessä. Panos 1–5 mk avaa yhtä monta voittolinjaa, ja
   kolme samaa linjalla voittaa (7-7-7 on 150 mk; kirsikka maksaa jo vasemmalla rullalla). Tappion jälkeen yhden tai kaksi rullaa voi
   lukita (1, 2, 3), ei kahdesti peräkkäin, ja pyörivät rullat voi pysäyttää. Voiton voi tuplata: pieni 1–6 tai suuri 8–13,
