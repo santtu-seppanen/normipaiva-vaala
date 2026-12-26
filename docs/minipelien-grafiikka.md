@@ -59,11 +59,13 @@ Tausta:
   kolikot kämmenellä, huutelijat, laskettujen äänten taulu ja rahojen palautus.
 - **`scripts/kasipeli.gd`**: käsillä tehtävien lähikuvapelien yhteinen runko: kamera rajauksesta toiseen, otteet ja käsien liuku,
   isäntä ja huutelijat, laskettujen äänten taulu. Pohjana `baarikone_game.gd`:lle, `perhonsidonta_game.gd`:lle,
-  `kino_liimaus_game.gd`:lle, `atk_game.gd`:lle, `bingo_game.gd`:lle, `eu_lomake_game.gd`:lle ja `lotto_kuponki.gd`:lle.
+  `kino_liimaus_game.gd`:lle, `atk_game.gd`:lle, `bingo_game.gd`:lle, `eu_lomake_game.gd`:lle, `lotto_kuponki.gd`:lle ja `klaffipoyta.gd`:lle.
 - **`scripts/tarkka_nayttamo.gd`**: lähikuva kaukana origosta. Kajaani on 26 km päässä origosta, ja siellä paikka on tarkka vain
   noin 2 mm:iin: kuidut, langat ja lähikuvan kamera nykivät ja raidoittuvat. Näyttämö siirtää pelin kohteen lähelle origoa ja
   piirtää oikean paikan taustaksi samalla valolla. Käytä, kun pelin kohde on senttien kokoinen ja paikka Kajaanissa tai Vaalassa.
   Maailman piste pelin kehykseen: `kaukaa * piste` (`siirto`). Hinta oli sidonnassa noin 5 ms näytönohjaimen aikaa.
+  Varjo taustan maahan: läpinäkyvä varjotaso (`klaffipoyta.gd _tee_varjomaa`). Hahmon päivitystiheys (`character.gd
+  _lod_interval`) lasketaan oman näkymän kamerasta: ennen korjausta kädet saattoivat päivittyä vain joka 8. ruudussa.
 - **`shaders/maalaus.gdshader`**: taidemuseon öljymaalaukset siveltimenvetoina (maisema, abstrakti, talvi, katu).
 - **Varjostimet** (`shaders/`): `mini_vesi`, `mini_ruoho`, `kallio`, `tuohi`, `ampiaispesa`, `jalkapallo`.
 

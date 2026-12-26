@@ -2101,10 +2101,14 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 
 - **Lääkkeet:** reseptilääkkeitä ostetaan Vaalan apteekin takaovelta. Oksikodoni (vahva opioidi) helpottaa kipua ja nostaa
   humalan täysille heti, Pervitiini piristää. Reppu (I) näyttää annokset, T-valikosta voi ottaa.
-- **Klaffipöytä (jatkaminen):** taitettava pöytä nojaa Vaalassa matkakeskuksen päätyseinällä Zabukin luukun vieressä.
-  Esine poimitaan kerran ja pystytetään repusta. Minecraft-tyylinen 3×3-askartelu (`klaffipoyta.gd`, reseptit
-  `reseptit.gd`): esine repusta kouraan ja ruutuun, ja kun muoto täsmää, jatke syntyy. Jatketun voi jatkaa uudestaan (teho
-  100 → 50 → 25 → 13 → 6 %). Sokeri ja turbohiiva ovat K-auton tarvikkeita. Reseptikirja on pöydän levyllä.
+- **Klaffipöytä (jatkaminen):** salkuksi taitettu retkipöytä (lapussa "SAA OTTAA") nojaa Vaalassa matkakeskuksen
+  päätyseinällä Zabukin luukun vieressä. Se poimitaan kerran ja pystytetään repusta siihen, missä pelaaja on: pihalle, tielle,
+  mökkiin tai Kajaaniin. Paikka haetaan enintään 1,8 m päästä; ahtaassa tai jyrkässä paikassa ja mopon selässä pöytä ei
+  aukea. Peli on 3D:nä omin käsin (`klaffipoyta.gd`, pöytä `retkipoyta.gd`, tavarat `klaffi_tavarat.gd`, ruudukko, huivi ja
+  vihko `klaffi_esineet.gd`): Minecraft-tyylinen 3×3-askartelu maalarinteipistä tehdyssä ruudukossa (reseptit
+  `reseptit.gd`). Tavara nostetaan pinosta ruutuun, ja kun muoto täsmää, taikahuivi vedetään ruudukon yli ja jatke on sen
+  alla. Jatketun voi jatkaa uudestaan (teho 100 → 50 → 25 → 13 → 6 %). Sokeri ja turbohiiva ovat K-auton tarvikkeita. Mallit
+  ovat kierrevihossa, jonka sivua käännetään pöydällä. Lähellä olevat huutelevat.
 - **Myynti teineille:** lavan pihan teineiltä ja bileporukalta sekä torin mopopojilta voi myydä lääkkeitä. Paljastumisriski
   riippuu annoksen vahvuudesta ja jatkamisasteesta (`TEINI_KIINNI`).
 - **Riskit-sivu:** päiväkirjan seitsemäs välilehti (näppäin 7): velat, vihjeet, mittarit ja rivit. Riskit ovat omia osiaan
