@@ -1,11 +1,10 @@
 extends Node3D
 ## 2D-peleistä 3D-lavastuksiksi muutetut minipelit (minilavastus.gd) ilman koko peliä: kuva jokaisesta vaiheesta ja tarkistus,
-## että pelin kulku toimii (leima tarttuu).
-## Hiidenportin kiipeily: main.gd:n kohtaus hiidenportti. Uintikilpailu: kohtaus uintikisa. Vessa ja huussi: vessa.tscn, pajatso: pajatso_kuvat.tscn, karhunkuvaus: karhukatko_kuvat.tscn, hedelmäpeli: hedelma_kuvat.tscn. Tiski: puhdas astia välähtää ja siirtyy kaappiin.
-## Ajo: tools/testit/aja.sh tscn tools/testit/minipelit_3d.tscn [--peli=rakaleima,tiski]
+## että pelin kulku toimii.
+## Hiidenportin kiipeily: main.gd:n kohtaus hiidenportti. Uintikilpailu: kohtaus uintikisa. Räkäleima: kohtaus mokkirakaleima. Vessa ja huussi: vessa.tscn, pajatso: pajatso_kuvat.tscn, karhunkuvaus: karhukatko_kuvat.tscn, hedelmäpeli: hedelma_kuvat.tscn. Tiski: puhdas astia välähtää ja siirtyy kaappiin.
+## Ajo: tools/testit/aja.sh tscn tools/testit/minipelit_3d.tscn [--peli=tiski]
 
 const Pelit := {
-	"rakaleima": preload("res://scripts/rakaleima_game.gd"),
 	"tiski": preload("res://scripts/tiski_game.gd"),
 }
 
@@ -33,37 +32,6 @@ func _ready() -> void:
 		await _wait(0.2)
 	print("MINIPELIT3D %d vikaa" % vikoja)
 	get_tree().quit()
-
-
-func _rakaleima() -> void:
-	g._raw = Vector2(960, 520)
-	g._gaze = "away"
-	g._gaze_t = 9.0
-	await _wait(0.8)
-	await _kuva("rakaleima_0_alku")
-	g._gaze = "look"
-	await _wait(0.6)
-	await _kuva("rakaleima_1_katsoo")
-	g._gaze = "away"
-	g._gaze_t = 9.0
-	g._raw = g._stamp_c()
-	g.kostuta()
-	await _wait(0.3)
-	await _kuva("rakaleima_2_ylla")
-	g._lmb = true
-	await _wait(1.4)
-	await _kuva("rakaleima_3_painaa")
-	g._lmb = false
-	g._release()
-	_ok(g._phase == "peili", "rakaleima: kopio ei tarttunut (q %.2f)" % g._q)
-	await _wait(0.6)
-	await _kuva("rakaleima_4_peili")
-	g._flip_marker = 0.5
-	g.flip()
-	await _wait(0.5)
-	await _kuva("rakaleima_5_kaantaa")
-	await _wait(1.0)
-	await _kuva("rakaleima_6_oikein")
 
 
 func _tiski() -> void:
