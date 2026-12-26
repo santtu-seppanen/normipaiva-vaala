@@ -155,6 +155,7 @@ const FILES := {
 	"golf_viuhu": [["golf_viuhu_0.ogg", "golf_viuhu_1.ogg", "golf_viuhu_2.ogg"], false],
 	"kirjoituskone": [["kirjoituskone_0.ogg", "kirjoituskone_1.ogg", "kirjoituskone_2.ogg", "kirjoituskone_3.ogg", "kirjoituskone_4.ogg", "kirjoituskone_5.ogg", "kirjoituskone_6.ogg", "kirjoituskone_7.ogg"], false],  # yksi lyönti
 	"puhelin": [["puhelin.ogg"], false],  # metallikello, 4,4 s
+	"linja_tuut": [["linja_tuut.ogg"], false],  # hälytysääni luurissa, 425 Hz, 1 s
 	"oksa": [["oksa_0.ogg", "oksa_1.ogg", "oksa_2.ogg"], false],  # katkeaa
 	"isku": [["isku_0.ogg", "isku_1.ogg", "isku_2.ogg", "isku_3.ogg"], false],  # nyrkki vartaloon
 	"lintu_kuikka": [["lintu_kuikka.ogg"], false],  # kahden kuikan huuto
@@ -602,8 +603,20 @@ func _voice_target(group: String, text: String) -> Array:
 	text = text.strip_edges()
 	var colon := text.find(": ")
 	if colon > 0 and colon <= 24 and text.unicode_at(0) != 0x2A and not text.substr(0, colon).contains(" 0"):
+		var oma := aaniryhma(text.substr(0, colon))
 		text = text.substr(colon + 2).strip_edges()
+		if text.length() > 2 and text.begins_with("\"") and text.ends_with("\""):
+			text = text.substr(1, text.length() - 2)  # Nimi: "repliikki"
+		if group == "muu" and ResourceLoader.exists("%s%s/%s.mp3" % [VOICE_DIR, oma, voice_key(text)]):
+			group = oma  # nimetyllä puhujalla on oma ääni
 	return [group, text]
+
+
+## Hahmon nimi äänikansion nimeksi: "Mäkelän isäntä" -> "makelan_isanta". Pelaajan nimet kuplissa: "Sankari" ja "Sinä";
+## pelkkä "Isäntä" on Kaisuan isäntä (Neittävän golf). Sulkeissa oleva tarkenne jää pois: "Joni (jostain takaa)".
+static func aaniryhma(nimi: String) -> String:
+	var n := nimi.get_slice(" (", 0).strip_edges().to_lower().replace("ä", "a").replace("ö", "o").replace("å", "a").replace(" ", "_")
+	return {"sankari": "pelaaja", "sina": "pelaaja", "kalle": "korpi-kalle", "isanta": "kaisuan_isanta"}.get(n, n)
 
 
 ## Repliikin äänitiedoston kesto sekunteina (0, jos ääntä ei ole): välianimaatiot pitävät repliikin kohdan sitä pitempänä.
@@ -618,9 +631,11 @@ func voice_length(group: String, text: String) -> float:
 ## repliikin "Nimi: " -etuliitteen nimi (String) tai null. Päähahmojen kasvot kuuntelevat tätä (ilmeet.gd: suu liikkuu ja ilme tulee repliikistä).
 signal puhe_alkoi(ryhma: String, teksti: String, kesto: float, puhuja: Variant)
 const PUHE_BUS := "Puhe"  # repliikkien oma väylä (SFX:n alla): sen huipputasosta suun liike (puhe_taso)
+const PUHELU_BUS := "Puhelu"  # puhelimessa puhuvan ääni (Puheen alla)
 
 
-func speak(group: String, text: String, puhuja: Variant = null) -> void:
+## puhelin = ääni kuuluu puhelimen luurista (väylä "Puhelu": kapea kaista).
+func speak(group: String, text: String, puhuja: Variant = null, puhelin := false) -> void:
 	var tgt := _voice_target(group, text)
 	# "Nimi: " -etuliite kertoo puhujan, jos kutsuja ei kerro (puhelu, kerrontarivi): vihjeeksi kasvoille.
 	var raaka := text.strip_edges()
@@ -643,9 +658,9 @@ func speak(group: String, text: String, puhuja: Variant = null) -> void:
 	if ResourceLoader.exists(path):
 		if _voice_player == null:
 			_voice_player = AudioStreamPlayer.new()
-			_voice_player.bus = _puhe_bus()
 			_voice_player.volume_db = 2.0
 			add_child(_voice_player)
+		_voice_player.bus = _puhelu_bus() if puhelin else _puhe_bus()
 		_voice_player.stream = load(path)
 		_voice_player.play()
 		kesto = _voice_player.stream.get_length()
@@ -663,6 +678,30 @@ func _puhe_bus() -> String:
 		AudioServer.set_bus_name(i, PUHE_BUS)
 		AudioServer.set_bus_send(i, "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master")
 	return PUHE_BUS
+
+
+## Puhelimen luuri: 300-3400 Hz, hieman säröä.
+func _puhelu_bus() -> String:
+	if AudioServer.get_bus_index(PUHELU_BUS) < 0:
+		var kohde := _puhe_bus()
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, PUHELU_BUS)
+		AudioServer.set_bus_send(i, kohde)
+		AudioServer.set_bus_volume_db(i, 6.5)  # kapea kaista vie tehosta noin 10 dB
+		var yli := AudioEffectHighPassFilter.new()
+		yli.cutoff_hz = 380.0
+		yli.db = AudioEffectFilter.FILTER_12DB
+		AudioServer.add_bus_effect(i, yli)
+		var ali := AudioEffectLowPassFilter.new()
+		ali.cutoff_hz = 3200.0
+		ali.db = AudioEffectFilter.FILTER_12DB
+		AudioServer.add_bus_effect(i, ali)
+		var saro := AudioEffectDistortion.new()
+		saro.mode = AudioEffectDistortion.MODE_OVERDRIVE
+		saro.drive = 0.12
+		AudioServer.add_bus_effect(i, saro)
+	return PUHELU_BUS
 
 
 ## Soiko repliikin ääni juuri nyt.

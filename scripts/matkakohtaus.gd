@@ -63,16 +63,19 @@ func _aloita(otsikko: String, ala: String, valinnat: Dictionary, musiikki := 0.7
 
 
 ## Kuvat peräkkäin. kuva = {"s": kesto, "kam": func(u, t, t0) -> [paikka, kohde, fov], "ala": [tekstit], "kupla": [tekstit],
-## "puhuja": hahmo, "kohta": func(t) -> kuplan paikka, "alku": func, "test": testikohta}. t = ajoneuvon kehys maailmassa, t0 = kuvan
-## alun kuljettu matka. askel(t, matka, delta) siirtää ajoneuvon.
+## "puhuja": hahmo, "aani": puhujan ääniryhmä (Sfx.speak), "sanoo": [ryhmä, teksti, hahmo tai null] = tekstityksen lainaus ääneen kuvan
+## alussa, "kohta": func(t) -> kuplan paikka, "alku": func, "test": testikohta}. t = ajoneuvon kehys maailmassa, t0 = kuvan alun kuljettu matka. askel(t, matka, delta) siirtää ajoneuvon.
 func _aja(kuvat: Array, vauhti: float, askel: Callable, kaista := KAISTA, alku := 0.0) -> void:
 	var matka := alku
 	var eka := true
 	for k: Dictionary in kuvat:
+		_aanen_mukaan(k)
 		var kulunut := 0.0
 		var t0 := matka
 		if k.has("alku"):
 			k.alku.call()
+		if k.has("sanoo"):
+			Sfx.speak(k.sanoo[0], k.sanoo[1], k.sanoo[2])
 		var testattu: bool = not k.has("test")
 		while kulunut < float(k.s):
 			if _ohitus():
@@ -107,13 +110,38 @@ func _lopeta_tekstit() -> void:
 		_kupla.text = ""
 
 
+## Kuplarivit äänen mukaan: jokainen rivi näkyy vähintään tasaosuutensa kuvan kestosta ja aina äänensä loppuun, joten kuva
+## pitenee tarvittaessa. k.rajat = rivien loppuhetket (s).
+func _aanen_mukaan(k: Dictionary) -> void:
+	if k.has("sanoo") and k.sanoo[2] != null:  # puhuja ei kuvassa: ääni saa jatkua seuraavaan kuvaan
+		var lainaus: float = Sfx.voice_length(k.sanoo[0], k.sanoo[1])
+		if lainaus > 0.0:
+			k.s = maxf(float(k.s), lainaus + cs.VOICE_TAIL)
+	var kuplat: Array = k.get("kupla", [])
+	if kuplat.is_empty():
+		return
+	var osa := float(k.s) / kuplat.size()
+	var rajat: Array[float] = []
+	var summa := 0.0
+	for rivi: String in kuplat:
+		var aani: float = Sfx.voice_length(k.get("aani", "muu"), rivi)
+		summa += maxf(osa, aani + cs.VOICE_TAIL if aani > 0.0 else 0.0)
+		rajat.append(summa)
+	k.s = summa
+	k.rajat = rajat
+
+
 func _tekstit(k: Dictionary, u: float, t: Transform3D) -> void:
 	var ala: Array = k.get("ala", [])
 	if not ala.is_empty():
 		cs._sub.text = ala[mini(int(u * ala.size()), ala.size() - 1)]
 	var kuplat: Array = k.get("kupla", [])
-	var teksti: String = "" if kuplat.is_empty() else kuplat[mini(int(u * kuplat.size()), kuplat.size() - 1)]
+	var i := 0
+	while i < kuplat.size() - 1 and u * float(k.s) >= float(k.rajat[i]):
+		i += 1
+	var teksti: String = "" if kuplat.is_empty() else kuplat[i]
 	if _kupla.text != teksti:
+		_kupla.voice = k.get("aani", "muu")
 		_kupla.text = teksti
 		if k.get("puhuja") != null:
 			Ilmeet.repliikki(k.puhuja, teksti)
@@ -370,14 +398,15 @@ func taksi(otsikko: String, ala: String, rivit: Array, done: Callable, rekka: bo
 	Moottori.kierrokset(kone, 2.0)
 	kone.play()
 	var vastaan := _vastaantulija(58.0, 3.4)
+	var aani := "rekkakuski" if rekka else "taksikuski"
 	var yla := 4.6 if rekka else KUPLA_AUTOSSA  # kupla kuljettajan pään ja taksikuvun yllä
 	var eka: Array = rivit.slice(0, maxi(1, rivit.size() - 1))
 	await _aja([
 		_ohiajo(2.8, 17.0, 6.6, 0.7, 0.8 if not rekka else 1.8).merged({"ala": [ala]}),
-		{"s": 2.5 * eka.size(), "ala": [""], "kupla": eka, "puhuja": puhuja, "kohta": func(t: Transform3D) -> Vector3: return t * Vector3(-0.35, yla, 0.0),
+		{"s": 2.5 * eka.size(), "ala": [""], "kupla": eka, "puhuja": puhuja, "aani": aani, "kohta": func(t: Transform3D) -> Vector3: return t * Vector3(-0.35, yla, 0.0),
 			"kam": _tuulilasista if not rekka else func(u: float, t: Transform3D, _t0: float) -> Array:
 				return [t * Vector3(lerpf(6.5, 5.0, u), 2.6, -13.0), t * Vector3(0, 2.4, -3.0), 45.0]},
-		{"s": 2.8, "ala": [""], "kupla": rivit.slice(-1) if rivit.size() > 1 else [], "puhuja": puhuja,
+		{"s": 2.8, "ala": [""], "kupla": rivit.slice(-1) if rivit.size() > 1 else [], "puhuja": puhuja, "aani": aani,
 			"kohta": func(t: Transform3D) -> Vector3: return t * Vector3(-0.35, yla + 0.35, 0.0),
 			"kam": func(u: float, t: Transform3D, _t0: float) -> Array:
 				return [t * Vector3(lerpf(-3.0, -1.6, u), lerpf(1.7, 3.6, u), lerpf(7.0, 9.5, u)), t * Vector3(0.6, 1.3, -14.0), 50.0]},
@@ -410,7 +439,7 @@ func taksi_kotiin(mokki: Node3D, stats: String, rivit: Array, done: Callable) ->
 	await _aja([
 		{"s": 4.0, "kam": func(u: float, t: Transform3D, _t0: float) -> Array:
 			return [t * Vector3(lerpf(2.9, 2.1, u), 0.95, lerpf(-8.0, -6.2, u)), t * Vector3(-0.2, 0.95, 0.0), 42.0]},
-		{"s": 2.3 * maxi(1, rivit.size() - 1), "kupla": rivit.slice(0, maxi(1, rivit.size() - 1)), "puhuja": vaki[0],
+		{"s": 2.3 * maxi(1, rivit.size() - 1), "kupla": rivit.slice(0, maxi(1, rivit.size() - 1)), "puhuja": vaki[0], "aani": "taksikuski",
 			"kohta": func(t: Transform3D) -> Vector3: return t * Vector3(-0.35, KUPLA_AUTOSSA, 0.0), "kam": _tuulilasista},
 	], 16.0, func(t: Transform3D, matka: float, _aika: float) -> void:
 		auto.global_transform = t
@@ -454,10 +483,12 @@ func _takapiha(mokki: Node3D, rivit: Array) -> void:
 	cs._cam.global_position = kam
 	cs._cam.look_at(kohde, Vector3.UP)
 	cs._sub.text = "Taksi jätti sinut Paapelin pihaan."
+	_kupla.voice = "taksikuski"
 	_kupla.text = rivit[-1]
 	_kupla.global_position = auto.global_position + Vector3(0, 2.1, 0)
 	Sfx.music_stop(1.5)
 	cs._fade_to(0.0, 0.5)
+	var hyvasti := maxf(2.4, Sfx.voice_length("taksikuski", rivit[-1]) + 0.2)
 	var s := 0.0
 	while s < 5.0 and not _ohitus():
 		var k := clampf((s - 1.8) / 4.6, 0.0, 1.0)
@@ -465,7 +496,7 @@ func _takapiha(mokki: Node3D, rivit: Array) -> void:
 		auto.position = maa.call(p.x, p.z)
 		_pyorita(pyorat, 20.0 * k * k, 0.31)
 		cs._cam.global_position = kam + Vector3(0, s * 0.03, 0)
-		if s > 2.4:
+		if s > hyvasti:
 			_kupla.text = ""
 		await cs.get_tree().process_frame
 		s += minf(cs.get_process_delta_time() * cs.pikakelaus, 0.1)
@@ -508,7 +539,7 @@ func bussi(kohde: String, rivit: Array, done: Callable, ready: Callable, nayta :
 	kone.play()
 	var f := LinjaAuto.FLOOR
 	await _aja([
-		_ohiajo(2.9, 18.0, 7.6, 0.8, 1.6, 26.0, 50.0).merged({"ala": [rivit[0]]}),
+		_ohiajo(2.9, 18.0, 7.6, 0.8, 1.6, 26.0, 50.0).merged({"ala": [rivit[0]], "sanoo": ["bussikuski", String(rivit[0]).get_slice("\"", 1), null]}),
 		{"s": 3.6, "ala": [rivit[1]], "kam": func(u: float, t: Transform3D, _t0: float) -> Array:  # käytävän yli: sankari ja järvi ikkunassa
 			return [t * Vector3(-jarvi * lerpf(0.5, 0.36, u), f + 1.42, lerpf(-3.12, -3.0, u)), t * Vector3(jarvi * 0.86, f + 1.12, -1.75), 52.0]},
 		{"s": 2.7, "ala": [rivit[2]], "kam": func(u: float, t: Transform3D, _t0: float) -> Array:
@@ -611,16 +642,16 @@ func pentti_kiertue(stats: String, rivit: Array, done: Callable) -> void:
 	var n := rivit.size()
 	var kuvat := [
 		_ohiajo(3.0, KIERTUE_VAUHTI, 6.4, 0.8, 1.2),
-		{"s": 2.6 * 2, "ala": [""], "kupla": rivit.slice(0, 2), "puhuja": pentti, "kohta": kupla,
+		{"s": 2.6 * 2, "ala": [""], "kupla": rivit.slice(0, 2), "puhuja": pentti, "aani": "pentti", "kohta": kupla,
 			"kam": func(u: float, t: Transform3D, _t0: float) -> Array:
 				return [t * Vector3(lerpf(-0.12, 0.12, u), 1.68, lerpf(-2.8, -2.6, u)), t * Vector3(0.0, 1.4, -0.95), 32.0]},
-		{"s": 3.4, "kupla": rivit.slice(2, 3), "puhuja": pentti, "kohta": kupla,
+		{"s": 3.4, "kupla": rivit.slice(2, 3), "puhuja": pentti, "aani": "pentti", "kohta": kupla,
 			"kam": func(u: float, t: Transform3D, _t0: float) -> Array:  # matalalta järven puolelta: liekit, banderolli ja järvi
 				return [t * Vector3(lerpf(5.2, 4.4, u), 0.55, lerpf(-6.0, 1.5, u)), t * Vector3(0.0, 1.1, -0.4), 46.0]},
-		{"s": 2.6 * maxi(1, n - 4), "kupla": rivit.slice(3, maxi(4, n - 1)), "puhuja": pentti, "kohta": kupla,
+		{"s": 2.6 * maxi(1, n - 4), "kupla": rivit.slice(3, maxi(4, n - 1)), "puhuja": pentti, "aani": "pentti", "kohta": kupla,
 			"kam": func(u: float, t: Transform3D, _t0: float) -> Array:  # kuljettajan sivuikkunasta: Pentti laulaa, kyytiläinen takana
 				return [t * Vector3(-1.85, 1.6, lerpf(-1.4, -0.85, u)), t * Vector3(0.15, 1.47, -1.0), 32.0]},
-		{"s": 4.2, "kupla": rivit.slice(-1), "puhuja": pentti, "kohta": func(t: Transform3D) -> Vector3: return t * Vector3(-0.3, 2.9, -1.0),
+		{"s": 4.2, "kupla": rivit.slice(-1), "puhuja": pentti, "aani": "pentti", "kohta": func(t: Transform3D) -> Vector3: return t * Vector3(-0.3, 2.9, -1.0),
 			"kam": func(u: float, t: Transform3D, _t0: float) -> Array:  # takaa nousten: tie, järvi ja nouseva aurinko edessä
 				return [t * Vector3(lerpf(-1.8, -3.2, u), lerpf(1.9, 7.5, u), lerpf(7.0, 13.0, u)), t * Vector3(1.5, 1.0, -22.0), 52.0]},
 	]
@@ -717,9 +748,7 @@ func juna(kohde: String, rivit: Array, done: Callable, ready: Callable, nayta :=
 	await _aja([
 		{"s": 2.8, "kam": func(u: float, t: Transform3D, t0: float) -> Array:
 			return [_pientareella(t0 + 66.0, 7.4, 1.2), t * Vector3(0, 2.0, lerpf(0.0, 6.0, u)), lerpf(26.0, 46.0, u * u)]},
-		{"s": 4.0, "ala": [rivit[0]], "alku": func() -> void:
-			sisalla.call(true)
-			Ilmeet.repliikki(konnari, String(rivit[0]).get_slice("\"", 1)),
+		{"s": 4.0, "ala": [rivit[0]], "alku": sisalla.bind(true), "sanoo": ["konnari", String(rivit[0]).get_slice("\"", 1), konnari],
 			"kam": func(u: float, _t: Transform3D, _t0: float) -> Array:
 				var t := sisus.global_transform
 				return [t * Vector3(-1.12, 2.62 - u * 0.05, lerpf(1.35, 1.2, u)), t * Vector3(0.55, 2.3, -0.35), 58.0]},

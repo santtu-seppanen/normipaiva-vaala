@@ -1,0 +1,23 @@
+[
+	{
+		"kuka": "vaimo",
+		"teksti": "Onko tuo... MINÄ?",
+		"ohje": "slow, stunned disbelief turning into anger, stressing the last word",
+		"puhe": "Onko tuo... minä?"
+	},
+	{
+		"kuka": "vaimo",
+		"teksti": "Mene vaikka Santulle!",
+		"ohje": "shouting angrily from a doorway, final, fed up"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "No tuu sitte Paapeliin. Mutta täällä tehdään töitä.",
+		"ohje": "speaking on the telephone, dry, a little grumpy but kind, short sentences"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Paapeliin vai? Sehän on keskellä metsää.",
+		"ohje": "chatty taxi driver, surprised and amused, looking at the passenger"
+	}
+]
