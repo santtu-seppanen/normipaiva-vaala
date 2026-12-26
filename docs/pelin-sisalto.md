@@ -1086,11 +1086,14 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     keskikäytävällä. Lippu 4 mk, sitten istutaan käytävän viereen: valot sammuvat, projektorin valokeila osuu kankaaseen
     ja kankaalla pyörii keksitty elokuva (päivän mukaan "Hiljainen ranta", "Talvisaaren mies" tai "Pohjoinen tuuli",
     ei oikeita elokuvia). Ensimmäisellä kerralla (myöhemmin joka kolmas kerta) filmi katkeaa: kangas valkoiseksi ja
-    palava reikä, yleisö buuaa. Projektorin vieressä on **filmin liimaus** (2D, liimauspuristin lähikuvassa): vasen
-    ja oikea filmin pää tappeihin (A/D tai hiiri, E painaa; ohi = filmi taipuu, humalassa kädet vapisevat), teippi
-    sauman yli (E pohjassa, päästä vihreiden merkkien välissä) ja puristimen kahva alas. Onnistuminen: filmi jatkuu,
-    yleisö taputtaa, mielihyvä + ja kerran maine +1 ("kino_liimaus"). Yli neljä hukkayritystä: ilta peruttu ja lippu
-    hyvitetään. Esitys vie kellosta 100 min. Salin ulkoasu, lippuhinta ja esitysajat ovat arvioita (V-118). Testi
+    palava reikä, yleisö buuaa. Projektorikärryllä on **filmin liimaus** (3D, ensimmäisestä persoonasta omin käsin; puristin
+    `filmipuristin.gd`): palanut osa vedetään terän yli niin, että filmin reiät osuvat tappeihin (A/D tai hiiri, E
+    leikkaa; liian aikaisin jää palanutta, liian myöhään menee ehjiä ruutuja hukkaan, ohi tappien = filmi taipuu,
+    humalassa kädet vapisevat), sama toiselle päälle, teippi sauman yli (E pohjassa vetää, A/D suoristaa, päästä
+    vihreällä) ja kahva pohjaan, jolloin puristin leikkaa teipin ja rei'ittää sen. Filmi käännetään, toinen puoli teipataan
+    samoin, ja sauma tarkistetaan kangasta vasten (1–5 tähteä). Kerholainen neuvoo vieressä, ja yleisö huutelee
+    katsomosta. Onnistuminen: filmi jatkuu, yleisö taputtaa, mielihyvä + ja kerran maine +1 ("kino_liimaus"). Yli neljä
+    hukkayritystä: ilta peruttu ja lippu hyvitetään. Esitys vie kellosta 100 min. Salin ulkoasu, lippuhinta ja esitysajat ovat arvioita (V-118). Testi
     `--scene=kino`.
   - **Kajaanin taidemuseo** (#57, `taidemuseo_interior.gd`, `taulu_game.gd`, `main.gd` tila `in_museo`): Linnankatu
     14, entinen poliisitalo (Eino Pitkänen 1936). Taidehalliksi se saneerattiin 1985, ja taidemuseona se avattiin
