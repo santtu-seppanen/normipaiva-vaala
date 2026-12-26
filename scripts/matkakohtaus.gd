@@ -9,6 +9,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const LinjaAuto := preload("res://scripts/linja_auto.gd")
 const Train := preload("res://scripts/train.gd")
+const Junamalli := preload("res://scripts/junamalli.gd")
 const Moottori := preload("res://scripts/moottori.gd")
 const Maisema := preload("res://scripts/matkamaisema.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
@@ -722,16 +723,16 @@ func juna(kohde: String, rivit: Array, done: Callable, ready: Callable, nayta :=
 		"pellot": [[-1.0, -330.0, -210.0]], "lato": -262.0, "aukot": [[1.0, -275.0, -165.0]], "piiput": not vaalaan}, 0.6)
 	var vaunut: Array = []  # [solmu, keskikohta veturin keulasta]
 	var off := 0.0
-	for sp: Array in [["veturi", 14.0], ["vaunu", 26.4], ["vaunu", 26.4], ["vaunu", 26.4]]:
+	for sp: Array in [["veturi", 14.0], ["vaunu", 26.4], ["vaunu", 26.4], ["ravintola", 26.4], ["vaunu", 26.4]]:  # sama juna kuin asemilla (train.gd _spawn)
 		var n := Node3D.new()
 		m.add_child(n)
 		if sp[0] == "veturi":
 			Train.build_diesel(n, sp[1])
 			n.add_child(_dieselsavu())
 		else:
-			Train.build_coach(n, sp[1])
+			Train.build_coach(n, sp[1], sp[0] == "ravintola")
 		vaunut.append([n, off + float(sp[1]) / 2.0])
-		off += float(sp[1]) + 0.8
+		off += float(sp[1]) + Junamalli.VALI
 	var sisus := Node3D.new()
 	m.add_child(sisus)
 	var vaki := _vaunun_sisus(sisus)
@@ -752,8 +753,10 @@ func juna(kohde: String, rivit: Array, done: Callable, ready: Callable, nayta :=
 			"kam": func(u: float, _t: Transform3D, _t0: float) -> Array:
 				var t := sisus.global_transform
 				return [t * Vector3(-1.12, 2.62 - u * 0.05, lerpf(1.35, 1.2, u)), t * Vector3(0.55, 2.3, -0.35), 58.0]},
+		# Kamera on junan ja rannan puurivin (sivulla 10,5 m tai enemmän) välissä: puut eivät jää eteen, vaikka konnarin ääni venyttää
+		# edellistä kuvaa ja tämä kuva osuu eri kohtaan rataa.
 		{"s": 2.8, "ala": [rivit[1]], "alku": sisalla.bind(false), "kam": func(u: float, t: Transform3D, _t0: float) -> Array:
-			return [t * Vector3(lerpf(15.0, 12.0, u), lerpf(3.0, 7.5, u), lerpf(-20.0, -14.0, u)), t * Vector3(0, 1.8, 20.0), 50.0]},
+			return [t * Vector3(lerpf(8.4, 7.4, u), lerpf(2.6, 6.2, u), lerpf(-21.0, -15.0, u)), t * Vector3(0.8, 1.9, 16.0), 52.0]},
 		{"s": 5.2, "ala": [rivit[2], rivit[3]], "kam": func(u: float, t: Transform3D, _t0: float) -> Array:
 			return [t * Vector3(lerpf(5.2, 3.8, u), lerpf(6.4, 7.4, u), lerpf(30.0, 24.0, u)), t * Vector3(-1.0, 2.2, -22.0), 52.0]},
 	], 21.0, func(_t: Transform3D, matka: float, _aika: float) -> void:
@@ -767,7 +770,7 @@ func juna(kohde: String, rivit: Array, done: Callable, ready: Callable, nayta :=
 
 
 func _dieselsavu() -> CPUParticles3D:
-	var s: CPUParticles3D = m._savu(Vector3(0, 3.95, -2.5), 0.9, Color(0.28, 0.28, 0.3, 0.42))
+	var s: CPUParticles3D = m._savu(Junamalli.PAKOPUTKI, 0.9, Color(0.28, 0.28, 0.3, 0.42))
 	s.lifetime = 1.8
 	s.amount = 22
 	s.preprocess = 1.8
@@ -792,20 +795,26 @@ func _vaunun_sisus(p: Node3D) -> Array:
 	osa.call(Vector3(2.9, 0.06, 6.4), Vector3(0, lattia - 0.03, 0), B.mat(Color(0.34, 0.31, 0.29)))
 	osa.call(Vector3(0.62, 0.012, 6.4), Vector3(-0.42, lattia + 0.006, 0), B.mat(Color(0.42, 0.14, 0.14)))  # käytävän matto
 	osa.call(Vector3(2.9, 0.05, 6.4), Vector3(0, 3.62, 0), B.mat(Color(0.88, 0.86, 0.8)))
-	# Ikkunaseinä: ikkunat z -2,4, 0 ja 2,4 (leveys 1,5, y 2,1–3,05); välit umpinaisia.
+	# Ikkunaseinä: ikkunat samoissa kohdissa ja samankokoisina kuin ulkokuoressa (juna_vaunu.gdshader): väli 1,9 m, leveys 1,2, y 2,16–3,11.
 	var x := 1.43
+	var jako := Junamalli.IKKUNAVALI
 	for sx: float in [1.0, -1.0]:
-		osa.call(Vector3(0.08, 2.1 - lattia, 6.4), Vector3(sx * x, (2.1 + lattia) / 2.0, 0), seina)
-		osa.call(Vector3(0.08, 3.62 - 3.05, 6.4), Vector3(sx * x, (3.62 + 3.05) / 2.0, 0), seina)
-		for z: float in [-3.2, -1.2, 1.2, 3.2]:
-			osa.call(Vector3(0.08, 0.95, 0.9 if absf(z) < 2.0 else 0.1), Vector3(sx * x, 2.575, z), seina)
-		for z: float in [-2.4, 0.0, 2.4]:
-			for sy: float in [2.1, 3.05]:
-				osa.call(Vector3(0.05, 0.045, 1.56), Vector3(sx * (x - 0.04), sy, z), alu)
-			for sz: float in [-0.76, 0.76]:
-				osa.call(Vector3(0.05, 0.95, 0.045), Vector3(sx * (x - 0.04), 2.575, z + sz), alu)
+		osa.call(Vector3(0.08, 2.16 - lattia, 6.4), Vector3(sx * x, (2.16 + lattia) / 2.0, 0), seina)
+		osa.call(Vector3(0.08, 3.62 - 3.11, 6.4), Vector3(sx * x, (3.62 + 3.11) / 2.0, 0), seina)
+		for z: float in [-1.5, -0.5, 0.5, 1.5]:
+			osa.call(Vector3(0.08, 0.95, jako - 1.2), Vector3(sx * x, 2.635, z * jako), seina)
+		for z: float in [-jako, 0.0, jako]:
+			for sy: float in [2.16, 3.11]:
+				osa.call(Vector3(0.05, 0.045, 1.26), Vector3(sx * (x - 0.04), sy, z), alu)
+			if z != 0.0:  # avattava yläruutu joka toisessa ikkunassa
+				osa.call(Vector3(0.03, 0.035, 1.2), Vector3(sx * (x + 0.02), 2.90, z), alu)
+			for sz: float in [-0.61, 0.61]:
+				osa.call(Vector3(0.05, 0.95, 0.045), Vector3(sx * (x - 0.04), 2.635, z + sz), alu)
+				osa.call(Vector3(0.02, 1.0, 0.18), Vector3(sx * (x - 0.085), 2.62, z + sz * 1.05 - signf(sz) * 0.0675), B.mat(Color(0.6, 0.41, 0.32)))  # verhon tausta: laskosten väli ei jää auki
 				for k in 4:  # laskostettu verho
-					osa.call(Vector3(0.05, 0.98, 0.05), Vector3(sx * (x - 0.09 - 0.018 * (k % 2)), 2.56, z + sz * 1.02 - signf(sz) * k * 0.045), B.mat(Color(0.62, 0.36, 0.16).darkened(0.12 * (k % 2))), 0.02)
+					osa.call(Vector3(0.05, 1.0, 0.05), Vector3(sx * (x - 0.09 - 0.018 * (k % 2)), 2.62, z + sz * 1.05 - signf(sz) * k * 0.045), B.mat(Color(0.71, 0.5, 0.39).darkened(0.12 * (k % 2))), 0.02)
+		# Kattokaari: vino levy seinän ja katon välissä.
+		(osa.call(Vector3(0.40, 0.03, 6.4), Vector3(sx * 1.24, 3.49, 0), B.mat(Color(0.86, 0.83, 0.75))) as Node3D).rotation_degrees.z = -sx * 42.0
 		osa.call(Vector3(0.05, 0.05, 6.4), Vector3(sx * (x - 0.06), 2.0, 0), puu)  # ikkunalista
 		osa.call(Vector3(0.14, 0.22, 6.2), Vector3(sx * (x - 0.08), lattia + 0.14, 0), B.mat(Color(0.55, 0.52, 0.47)))  # lämpöpatteri
 	# Päätyseinä: ovi käytävän kohdalla, ovessa ikkuna ja seinällä juliste.
@@ -854,6 +863,9 @@ func _vaunun_sisus(p: Node3D) -> Array:
 	valo.light_energy = 0.7
 	valo.light_color = Color(1.0, 0.92, 0.78)
 	p.add_child(valo)
+	# Varjostimet: ulkokuori on kuvan ajan piilossa, joten katto ja päädyt varjostetaan näkymättömillä kappaleilla (aurinko vain ikkunoista).
+	for v: Array in [[Vector3(3.2, 0.7, 6.8), Vector3(0, 3.98, 0)], [Vector3(3.2, 2.6, 0.1), Vector3(0, 2.6, 3.35)], [Vector3(3.2, 2.6, 0.1), Vector3(0, 2.6, -3.35)]]:
+		(osa.call(v[0], v[1], seina) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	var lamppu := Vehicles.part(p, B.boxm(Vector3(0.24, 0.05, 1.3)), Vector3(-0.3, 3.58, 0), B.unshaded(Color(1.0, 0.95, 0.85)))
 	lamppu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var me := Looks.make(p, Looks.player())

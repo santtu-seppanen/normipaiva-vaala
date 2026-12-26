@@ -2,6 +2,7 @@ extends Node3D
 ## Kajaanin keskustan kartta (scripts/kajaani.gd) kuvina: ylhäältä, asema ja laituri, Kauppatori, Kauppakatu, kirkko,
 ## Raatihuone, linnan rauniot Linnansillalta, joki ja koski sekä kävelijä kadulla. Mittaa rakennusajan ja tarkistaa,
 ## että asema, laituri, juna ja kohteet löytyivät.
+## Kuvat juna_laiturilla ja juna_vaunut: juna seisoo asemalla (--vain=juna_ ottaa vain ne ja lopettaa).
 ## Ajo: tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn [kansio] [--vain=<nimen osa>[,<nimen osa>...]]
 
 const Kajaani := preload("res://scripts/kajaani.gd")
@@ -56,6 +57,20 @@ func _run() -> void:
 		print("TESTI VIKA laituria ei löytynyt")
 	if k.train == null:
 		print("TESTI VIKA junaa ei rakennettu")
+	# Juna laiturilla: veturi ja vaunut laiturin puolelta (junamalli.gd oikeassa ympäristössä). Ennen pitkiä tarkistuksia, ja jos
+	# muuta ei pyydetty, testi loppuu tähän.
+	elif _wanted("juna_laiturilla") or _wanted("juna_vaunut"):
+		k.train.random = false
+		k.train.arrive_stopped(k.station_t, 100000.0)
+		var veturi: Node3D = k.train._units[0][0]
+		var puoli := signf((k.train.global_transform.affine_inverse() * k.to_global(k.platform_board) - veturi.position).dot(veturi.basis.x))
+		var v := func(x: float, y: float, z: float) -> Vector3: return k.to_local(veturi.to_global(Vector3(puoli * x, y, z)))
+		await _shot("juna_laiturilla", v.call(5.6, 2.9, -12.0), v.call(0.0, 2.2, 6.0), 52.0)
+		await _shot("juna_vaunut", v.call(6.4, 3.2, 26.0), v.call(0.5, 2.3, 48.0), 55.0)
+		k.train._despawn()
+		if only != "" and Array(only.split(",")).all(func(o: String) -> bool: return o.begins_with("juna_")):
+			get_tree().quit()
+			return
 	for s in ["asema", "kirkko", "raatihuone", "linna", "taneli"]:
 		if not k.spots.has(s):
 			print("TESTI VIKA kohde puuttuu: " + s)
