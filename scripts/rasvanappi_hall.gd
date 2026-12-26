@@ -155,6 +155,11 @@ func set_lit(v: float) -> void:
 	_sight.light_energy = 0.9 * (1.0 - v)
 
 
+## Maistamiskohta: myös ovenraon ja ULOS-valon ulkopuolella pilkkopimeää, vain taskulamppu (rasvanappi_maisto.gd).
+func pimenna() -> void:
+	_sight.light_energy = 0.0
+
+
 ## Pelaajan näkövalo (silmät tottuneet pimeään): säde metreinä.
 func set_sight(p: Vector2, radius: float) -> void:
 	_sight.position = Vector3(p.x, 1.3, p.y)
