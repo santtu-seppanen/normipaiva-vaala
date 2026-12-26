@@ -195,6 +195,13 @@ func _mitat() -> void:
 			g._koht = Vector2(x, y) * 0.03
 			var e: Array = _virhe(func() -> Vector3: return g._s + g._sn * g._nosto(g._koht) + g._su * g._koht.x + g._sv * g._koht.y)
 			print("LM kohta %s cm: nosto %.1f mm, virhe %s" % [str(g._koht * 100.0), g._nosto(g._koht) * 1000.0, str(e)])
+	# Lepo ja kostutus: nivelkorjaukset ja se, mitkä nivelet ovat rajalla.
+	for k: Array in [["lepo", Vector2(-0.1, 0.05), 1.0, -1.0], ["puolimatka", Vector2(-0.07, 0.03), 1.0, -1.0], ["kostutus", Vector2(-0.1, 0.05), 1.0, 0.5]]:
+		g._koht = k[1]
+		g._lift = k[2]
+		g._nuolu = k[3]
+		print("LM %s: nivelkorjauksia %d" % [k[0], _virhe(func() -> Vector3: return Vector3.ZERO)[1]])
+	g._nuolu = -1.0
 	g._acc = 0.9
 	g._osuma_i = 0.9
 	g._koht = Vector2.ZERO
@@ -206,26 +213,6 @@ func _mitat() -> void:
 		g._kadet(0.05)
 	print("LM oma väli %.1f mm" % (g._rako2 * 1000.0))
 	g._peili = -0.5
-	g._k = 1.0
-	var tul := []
-	var kf0 := Basis(Vector3.UP, g._suunta)
-	var alku := [g._pv, g._kulma_v, g._kulma_o]
-	for x: float in [-0.04, 0.0, 0.04]:
-		for y: float in [-0.17, -0.2, -0.23]:
-			for kv: float in [0.2, 0.5, 0.8]:
-				for ko: float in [0.3, 0.6, 0.9]:
-					g._pv = Vector3(x, y, -0.37)
-					g._kulma_v = kv
-					g._kulma_o = ko
-					var e: Array = _virhe(func() -> Vector3: return g._silma + kf0 * (g._pv + Vector3(0, 0.84, 0.54).normalized() * g._rako2))
-					var v: Array = g.IhoKuva.kehys(g._mina, g._selka, juuri)
-					tul.append([snappedf(e[0] + ((v[0] as Vector3) - (g._silma + kf0 * g._pv)).length() * 1000.0 + e[1] * 5.0, 0.1), e, g._pv, kv, ko])
-	tul.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
-	for t in tul.slice(0, 8):
-		print("LM haku: ", t)
-	g._pv = alku[0]
-	g._kulma_v = alku[1]
-	g._kulma_o = alku[2]
 	for i in 6:
 		g._k = i / 5.0
 		var kf := Basis(Vector3.UP, g._suunta)
@@ -458,7 +445,8 @@ func _video() -> void:
 	await _odota(0.7)
 	await _siirra(Vector2(0.001, 0.001), 0.6)
 	g.testi_alas = 1
-	await _odota(1.75)
+	await _odota(2.3)
+	print("LM video: tarttui %.2f terävyys %.2f märkä %.2f kostea %.2f kopio %.2f" % [g._acc, g.terava(), g.wet(), g._moist, g.laatu()])
 	g.testi_alas = 0
 	await _odota(2.6)
 	g.testi_alas = 1

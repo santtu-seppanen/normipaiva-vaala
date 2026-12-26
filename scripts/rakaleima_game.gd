@@ -547,7 +547,7 @@ func _kopio(delta: float) -> void:
 				_eka = _koht
 		_press_t += delta
 		var irtoaa := wet() * (0.3 + 0.7 * minf(_moist, 1.0)) * (0.35 + 0.65 * os)
-		var lisa := minf(irtoaa * delta * 0.95, 1.0 - _acc)
+		var lisa := minf(irtoaa * delta * 1.1, 1.0 - _acc)
 		_acc += lisa
 		_osuma_i += os * lisa
 		_marka_i += maxf(0.0, _moist - 1.1) * lisa
@@ -815,13 +815,13 @@ func _kadet(delta: float) -> void:
 		var h := _paalla(_koht, _nosto(_koht) + 0.085 * smoothstep(0.0, 1.0, _lift))
 		# Kaukana leimasta käsi odottaa kameran oikeassa alakulmassa, niin leima näkyy.
 		var sivussa := smoothstep(0.05, 0.115, _koht.length()) * smoothstep(0.3, 1.0, _lift)
-		h = _vali(h, kasi_asento(_kammen, _silma + kb * Vector3(0.27, -0.2, -0.42), kb * Vector3(-0.75, 0.3, 0.6), kb * Vector3(-0.3, 0.9, -0.3), _kammen.s), sivussa)
+		h = _vali(h, kasi_asento(_kammen, _silma + kb * Vector3(0.27, -0.2, -0.42), kb * Vector3(-0.75, 0.3, 0.6), kb * Vector3(-0.7, 0.7, -0.3), _kammen.s), sivussa)
 		if not _end_res.is_empty():  # jäi kiinni tai kuivui: käsi pois
 			h = _vali(h, kasi_asento(_kammen, _silma + k * Vector3(0.26, -0.3, -0.34), k * Vector3(-0.3, -0.3, -1), k * Vector3(-0.2, 1, -0.2), _kammen.s), smoothstep(0.0, 0.35, _end_t))
 		elif _nuolu >= 0.0:
 			var u := smoothstep(0.0, 0.4, _nuolu) * (1.0 - smoothstep(0.62, 1.05, _nuolu))
 			var suu := _silma + kb * Vector3(0.02, -0.075 + 0.035 * smoothstep(0.35, 0.62, _nuolu), -0.17)
-			h = _vali(h, kasi_asento(_kammen, suu, kb * Vector3(0.05, 0.25, 1.0), kb * Vector3(-0.35, 1.0, 0.1), _kammen.s), u)
+			h = _vali(h, kasi_asento(_kammen, suu, kb * Vector3(-0.2, 0.3, 1.0), kb * Vector3(-0.7, 0.8, -0.1), _kammen.s), u)
 		_vie({"_l": [lepo_l, kyyn_l], "_r": [h, kyyn_r]})
 		_mina.set_open_hand("_r", 0.75, true)
 		return
@@ -833,7 +833,7 @@ func _kadet(delta: float) -> void:
 	var tulo := smoothstep(0.0, 0.55, _pt) if _phase == "peili" else 1.0
 	var eteen := k * Vector3(0, 0.54, -0.84).normalized()
 	var hv := kasi_asento(_selka, pv, ylos, eteen.rotated(ylos, -lerpf(0.2, _kulma_v, kk)), _selka.s)
-	var ho := kasi_asento(_kammen, po, ylos, k * Vector3(-0.12, 0.5, -0.8), _kammen.s)
+	var ho := kasi_asento(_kammen, po, ylos, eteen.rotated(ylos, 0.5), _kammen.s)
 	if _phase == "loppu" and not _mirror:
 		# Valmis leima esille: vasen käsi keskelle ja lähemmäs, oikea laskee pois.
 		_k = 1.0 - smoothstep(0.0, 0.45, _end_t)
@@ -1087,7 +1087,7 @@ func _piirra_tulos(c: Control, f: Font) -> Rect2:
 	var vari := Color(0.2, 0.48, 0.26)
 	if _end_res.get("caught", false):
 		otsikko = "JÄIT KIINNI!"
-		rivi = "Marko vetää kätensä pois."
+		rivi = "Marko tönäisee kätesi pois."
 		vari = Color(0.62, 0.14, 0.1)
 	elif _end_res.get("dry", false):
 		otsikko = "MUSTE KUIVUI"
