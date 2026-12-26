@@ -16,7 +16,7 @@ const KIINNI_R := 1.5
 const PERILLA_R := 7.0
 const EKSYNYT_R := 75.0  # näin kaukana pannusta kadottanut ei enää löydä takaisin
 
-var pannu := Vector3.ZERO
+var pannu := Vector3.ZERO  # maailman paikka
 var pelaaja: Node3D
 var vaihe := "haku"  # haku, seuraa, etsii, juttelee, lahtee
 var _t := 0.0
@@ -149,3 +149,8 @@ func _kulje(suunta: Vector3, v: float, delta: float) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
 		global_position.y = hit.position.y
+
+
+## Karttojen kehys siirtyi kesken etsinnän (main.gd _on_kehys_siirtyi): muistettu pannun paikka mukana.
+func kehys_siirto(siirto: Vector3) -> void:
+	pannu += siirto

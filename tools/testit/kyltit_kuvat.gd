@@ -167,7 +167,7 @@ func _pelin_kartta() -> void:
 	get_viewport().disable_3d = true
 	if _kartta == "kajaani":
 		_w = load("res://scripts/kajaani.gd").new()
-		_w.position = load("res://scripts/main.gd").KAJAANI_POS  # pelin paikka: kaukana origosta sijainti pyöristyy 2 mm:iin
+		_w.position = load("res://scripts/main.gd").KAJAANI_POS  # pelin paikka: sijainti pyöristyy kuten pelissä
 		_main.add_child(_w)
 		_w.ensure_built()
 	elif _kartta == "mokki":

@@ -167,9 +167,9 @@ const HUONEET := {
 	"olohuone_karaoke": ["", [[Vector3(6.0, 2.6, 7.4), Vector3(6.0, 0.9, 2.6)]]],
 	"makasiini": ["", [[Vector3(6.0, 1.7, 6.6), Vector3(6.0, 1.2, 0.0)], [Vector3(1.2, 2.3, 6.4), Vector3(9.0, 0.4, 1.6)], [Vector3(10.9, 2.3, 6.5), Vector3(3.0, 0.4, 1.4)]]],
 }
-## Olohuoneen paikka kuvissa: pelissä halli on Vaalassa noin 21 km origosta, jossa sijainti pyöristyy 2 mm:iin (ohuet kerrokset eri
+## Olohuoneen paikka kuvissa: pelissä halli on Vaalassa noin 4 km origosta, jossa sijainti pyöristyy 0,2 mm:iin (kauempana ohuet kerrokset eri
 ## solmuissa välkkyvät). Läpimenotarkistus (--lapi) ajetaan origossa, jotta mitat ovat tarkkoja.
-const OLOHUONE_PAIKKA := Vector3(20500, 40, 7000)
+const OLOHUONE_PAIKKA := Vector3(2950, 40, -2840)
 
 var _out := "user://minihuoneet"
 var _lapi := false
