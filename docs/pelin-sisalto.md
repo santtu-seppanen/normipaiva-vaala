@@ -954,8 +954,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
 - **Rasvanappi Katjan olohuoneessa (kolmiomittauksen ilta, vain aikuisille):** säännöt kuten makasiinissa (alla), mutta margariinin
   tilalla on Timon kermavaahto ja palkintona mansikat.
   - **Kermamansikka** (`rasvanappi_kermamansikka.gd`): kukaan ei maista sormea, vaan häviäjä sipaisee kerman sormesta mansikkaan ja syö
-    sen. Väärä arvaus: kerma on omassa sormessa. Oikea arvaus: arvaaja ojentaa sormensa kuvaan. Marja puraistaan poikki, kerma jää
-    viiksiksi ja nenänpäähän, ja muut nauravat.
+    sen. Väärä arvaus: kerma on omassa sormessa. Oikea arvaus: arvaaja ojentaa sormensa kuvaan. Marja puraistaan poikki, kermaa
+    jää nenänpäähän, ja muut nauravat.
   - **Mansikat lattialla** (`rasvanappi_mansikat.gd`): kulho kaatuu, kun valot sammuvat. Hiljaa kontaten marja jää käteen, kiireessä
     (Shift) se litistyy: SPLÄT kuuluu, muut karkaavat ja rasvanappi kuulee, missä olet. Muutkin litistävät ja syövät marjoja, joten
     äänestä tietää, missä joku liikkuu. Soittokellon näppäin (Q) heittää marjan eteen pimeään: se, johon osuu, huudahtaa omalla
