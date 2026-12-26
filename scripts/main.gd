@@ -275,6 +275,7 @@ const KuvakirkkoGame := preload("res://scripts/kuvakirkko_game.gd")
 const KarhutLegenda := preload("res://scripts/karhut_legenda.gd")
 const KarhuGame := preload("res://scripts/karhu_game.gd")
 const VaalaEsitys := preload("res://scripts/vaala_esitys.gd")
+const VeturitalliSali := preload("res://scripts/veturitalli_sali.gd")
 const HiidenporttiLegenda := preload("res://scripts/hiidenportti_legenda.gd")
 const PyhakoskiLegenda := preload("res://scripts/pyhakoski_legenda.gd")
 const MesseniusLegenda := preload("res://scripts/messenius_legenda.gd")
@@ -2139,31 +2140,59 @@ func _vvaala_kiinni_teksti() -> String:
 	return "Veturitalli on kiinni. Valentin Vaala -elokuvapäivät ovat kunnan kesäkuun lopussa (joka 28. päivän lopussa)."
 
 
-## Esitys: mykkäelokuva ja 78-levy; katsoja saa mielihyvää ja rauhoittuu. Kello kuluu 40 min.
+## Esitys Veturitallissa (vaala_esitys.gd): pelaaja säestää mykkäelokuvaa matkagramofonilla. Sali (veturitalli_sali.gd) ja filmi rakennetaan
+## ensimmäisellä kerralla VETURITALLI_POS:iin ja jäävät odottamaan seuraavaa esitystä piilossa. Kello kuluu 40 min; hyvä säestys virkistää enemmän.
+const VETURITALLI_POS := Vector3(2800, 0, 3600)
+var _veturitalli_sali: Node3D
+var _vvaala_peli: Node3D
+
+
 func _start_vvaala() -> void:
+	if _vvaala_peli != null:
+		return
 	_act_begin("minigame")
-	CamCtl.free_mouse = true
-	var songs := Iskelmat.available()
+	if _veturitalli_sali == null:
+		_veturitalli_sali = VeturitalliSali.new()
+		_veturitalli_sali.position = VETURITALLI_POS
+		add_child(_veturitalli_sali)
+	_veturitalli_sali.visible = true
+	_veturitalli_sali.process_mode = Node.PROCESS_MODE_INHERIT
 	var g := VaalaEsitys.new()
-	if not songs.is_empty():
-		g.music_path = songs[day % songs.size()].path
-	g.finished.connect(func(watched: bool) -> void:
-		CamCtl.free_mouse = false
-		_act_end()
-		if not watched:
-			_show_message("Poistuit kesken esityksen. Uusi esitys alkaa aina.", 3.0)
-			return
-		clock_min = fmod(clock_min + 40.0, 1440.0)
-		tilat.add("stressi", 0.1)
-		mielihyva = clampf(mielihyva + 4.0, 0.0, 100.0)
-		tilat.first("valentin_vaala", 0.3)
-		_show_message("Valentin Vaalan elokuvapäivät: vanha arkistoelokuva ja levymusiikkia. Kunnan 17 kelaa riittää koko viikonlopuksi.", 5.0)
-		var tt = quests.tarina
-		if tt.naytos >= 2 and not tt.lippu("uusi_peli"):
-			tt.aseta_lippu("uusi_peli")
-			_queue_message(VVAALA_UUSI_PELI, 7.0)
-			_save_game())
-	add_child(g)
+	g.sali = _veturitalli_sali
+	g.paiva = day
+	g.drunk = _hand_shake()
+	g.finished.connect(func() -> void: _on_vvaala_finished(g.tulos()))
+	_vvaala_peli = g
+	_veturitalli_sali.poyta.add_child(g)
+
+
+func _on_vvaala_finished(r: Dictionary) -> void:
+	_vvaala_peli = null
+	_veturitalli_sali.visible = false
+	_veturitalli_sali.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)  # peli ehtii palauttaa salin valot ja äänet poistuessaan
+	_act_end()
+	if r.quit:
+		_show_message("Poistuit kesken esityksen. Uusi esitys alkaa aina.", 3.0)
+		return
+	var u: float = r.osuus
+	clock_min = fmod(clock_min + 40.0, 1440.0)
+	tilat.add("stressi", 0.1)
+	mielihyva = clampf(mielihyva + 4.0 + 4.0 * u, 0.0, 100.0)
+	tilat.first("valentin_vaala", 0.3)
+	var msg := "Valentin Vaalan elokuvapäivät: säestyksestäsi osui %d prosenttia. " % roundi(u * 100.0)
+	if u > 0.7:
+		maine = clampf(maine + 1.0, 0.0, 100.0)
+		msg += "Yleisö taputti pitkään. Maine +1."
+	elif u > 0.35:
+		msg += "Yleisö taputti kohteliaasti."
+	else:
+		msg += "Joku kysyi, oliko se gramofoni rikki."
+	_show_message(msg, 5.0)
+	var tt = quests.tarina
+	if tt.naytos >= 2 and not tt.lippu("uusi_peli"):
+		tt.aseta_lippu("uusi_peli")
+		_queue_message(VVAALA_UUSI_PELI, 7.0)
+	_save_game()
 
 
 func _manamansalo_tasks() -> Array:
@@ -22510,6 +22539,8 @@ func _minigame_open() -> bool:
 		return true
 	if _baaripeli != null and is_instance_valid(_baaripeli):  # baarin koneen lapsi
 		return true
+	if _vvaala_peli != null and is_instance_valid(_vvaala_peli):  # Veturitallin salin lapsi
+		return true
 	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
 		return true
 	var lapset := get_children()
@@ -28448,17 +28479,74 @@ func _maybe_screenshot() -> void:
 			for i in 15:
 				await get_tree().process_frame
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_talli.png"))
+			var vv_ok := func(ehto: bool, t: String) -> void: print(("VV OK " if ehto else "TESTI VIKA valentinvaala: ") + t)
+			_testi_hud = true
+			var vt0 := Time.get_ticks_msec()
 			_on_vaala_door("veturitalli")
-			var vg: Node = get_children().filter(func(c: Node) -> bool: return c.get_script() == VaalaEsitys)[0]
-			print("VV esitys auki, tila %s, musiikki '%s'" % [state, vg.music_path])
-			for hetki: float in [1.5, 6.0, 9.5, 12.5, 16.0, 19.5, 26.0, 30.0, 35.0]:  # välitekstit ja kohtaukset (V-751)
-				vg._t = hetki
+			var vt1 := Time.get_ticks_msec()
+			var vg: Node3D = _vvaala_peli
+			vg._jumi_ajat.clear()  # hypyt filmissä osuisivat jumiin
+			vv_ok.call(vg != null and state == "minigame" and _minigame_open() and not _hud.visible and not walker_out.visible, "esitys auki, tila %s" % state)
+			var vv_pisin := 0
+			var vv_ed := Time.get_ticks_msec()
+			while vg.phase() == "odotus" and Time.get_ticks_msec() - vt0 < 60000:
+				await get_tree().process_frame
+				vv_pisin = maxi(vv_pisin, Time.get_ticks_msec() - vv_ed)
+				vv_ed = Time.get_ticks_msec()
+			vv_ok.call(vg.phase() == "alku", "sali %d ms, filmi valmis %d ms, pisin ruutu %d ms" % [vt1 - vt0, Time.get_ticks_msec() - vt0, vv_pisin])
+			await get_tree().create_timer(1.2).timeout
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys_00.png"))
+			vg.press()
+			await get_tree().create_timer(1.0).timeout
+			for vk in 4:  # kohtauksen oikea levy soimaan; välitekstit ja kohtaukset kankaalla (V-751)
+				var o: Dictionary = vg.filmi.osat.filter(func(q: Dictionary) -> bool: return q.id == vg.filmi.jarjestys[vk])[0]
+				vg.filmi.aika = float(o.alku) + 0.5
+				if vg.tyo() == "soi":
+					vg.press()
+					while vg.tyo() != "valinta":
+						await get_tree().process_frame
+				while vg.levyt[vg.valittu].laji != vg.filmi.KOHTAUKSET[o.id][0]:
+					vg.sivulle(1)
+				vg.press()
+				while vg.tyo() != "varsi" or vg._tt < 0.3:
+					await get_tree().process_frame
+				Input.action_press("forward")
+				while vg.neula_r() > 0.1185:
+					await get_tree().process_frame
+				Input.action_release("forward")
 				await get_tree().create_timer(0.2).timeout
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys_%02d.png" % int(hetki)))
+				vg.press()
+				await get_tree().create_timer(1.6).timeout
+				vv_ok.call(vg.soi() and vg._soitin.stream != null, "kohtaus %s: soi %s" % [o.id, vg.levyt[vg._soi_i].title])
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys_%s_a.png" % o.id))
+				vg.filmi.aika = float(o.alku) + float(o.kesto) + 12.0
+				vg.vieteri = 0.9
+				await get_tree().create_timer(3.4).timeout
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys_%s_b.png" % o.id))
 			var c0 := clock_min
-			vg._t = VaalaEsitys.LENGTH
+			var vh0 := mielihyva
+			vg.filmi.aika = vg.filmi.kesto - 0.1
+			await get_tree().create_timer(3.0).timeout
+			vv_ok.call(vg.phase() == "loppu" and vg.tulos().osuus > 0.8, "filmi loppui, tulos %s" % vg.tulos())
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_esitys_loppu.png"))
+			vg.press()
 			await get_tree().create_timer(0.3).timeout
-			print("VV valmis: tila %s, kello %.0f -> %.0f, esitys auki %s" % [state, c0, clock_min, is_instance_valid(vg) and not vg.is_queued_for_deletion()])
+			vv_ok.call(state != "minigame" and _vvaala_peli == null and not _minigame_open() and _hud.visible and walker_out.visible, "takaisin ovella, tila %s" % state)
+			vv_ok.call(absf(clock_min - c0 - 40.0) < 3.0 and mielihyva > vh0 and tilat.firsts.has("valentin_vaala"), "kello %.0f -> %.0f, mielihyvä %.0f -> %.0f" % [c0, clock_min, vh0, mielihyva])
+			vv_ok.call(not _veturitalli_sali.visible and _veturitalli_sali.process_mode == Node.PROCESS_MODE_DISABLED, "sali piilossa")
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_takaisin.png"))
+			# Toinen kerta: sali on valmiina, ja kesken lähtö ei kuluta aikaa
+			c0 = clock_min
+			vt0 = Time.get_ticks_msec()
+			_on_vaala_door("veturitalli")
+			vg = _vvaala_peli
+			while vg.phase() == "odotus" and Time.get_ticks_msec() - vt0 < 20000:
+				await get_tree().process_frame
+			vv_ok.call(vg.phase() == "alku", "toinen kerta auki %d ms" % (Time.get_ticks_msec() - vt0))
+			await get_tree().create_timer(0.8).timeout
+			vg._quit()
+			await get_tree().create_timer(0.3).timeout
+			vv_ok.call(state != "minigame" and clock_min - c0 < 3.0, "kesken lähtö: tila %s, kello %.0f" % [state, clock_min])
 			if not vv_save.is_empty():
 				var vf := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 				vf.store_buffer(vv_save)
