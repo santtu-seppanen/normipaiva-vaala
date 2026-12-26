@@ -1365,7 +1365,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     saattaa (keksityt hahmot). Hiljainen tarina, ei vitsejä. "Onko kaikki mukana?": reppu jäi Asemanbaariin, ja sen
     saa aseman ovelta (E). Samasta baarista saa kaksi kahvia (2,40 mk, vapaaehtoinen). Kun reppu on tuotu, valitaan
     yksi kolmesta tavasta sanoa hyvästit (soittakaa joka sunnuntai, juna kulkee kumpaankin suuntaan, hiljaisuus). Kaikki
-    päättyvät samoin: juna tulee laiturille, Tiina nousee kyytiin, ja Jussi vilkuttaa. Molemmat lupaavat soittaa.
+    päättyvät samoin: juna pysähtyy vaunun ovi parin kohdalla, ovi aukeaa, Tiina nousee astimet reppu selässä kaiteesta
+    kiinni pitäen, ja Jussi nostaa matkalaukun kynnykselle, josta Tiina vetää sen eteiseen. Ovi sulkeutuu, juna lähtee, ja he
+    vilkuttavat toisilleen, Tiina oven ikkunasta (`rikos/junaan_nousu.gd`, `vaunun_ovi.gd`, `vilkutus.gd`). Jos laiturilla
+    seisoo jo juna, Tiina kävelee sen lähimmälle ovelle. Molemmat lupaavat soittaa.
     Legendaarinen hetki "Asemalaiturin hyvästit" (`endings.gd`), maine +2 kerran, ei rahaa. Päiväkirjaan tulee
     sivutehtävä samalla nimellä. Hetken jälkeen paria ei enää ole laiturilla. Testi `--scene=hyvastit`.
   - **Runoviikko** (#55, `rikos/runoviikko.gd`, minipeli `runo_game.gd`): Kajaanin Runoviikko alkoi 1976 nimellä Sana

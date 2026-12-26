@@ -236,7 +236,7 @@ Riistaeläimet (`riista.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commons
 
 Junan mallit (`junamalli.gd`, `juna_dv12.gdshader`, `juna_vaunu.gdshader`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 veturi `Dv_12_2664_and_2519_at_Kemi_railway_station_19860614.jpg`, `VR_Dv12_locomotive_in_Oulu_Sep2008.jpg`, `Dv12_2648_Pieksämäki.jpg`,
-`Dieselveturi_Dv_12_2568_IM6212_C.JPG` ja `FI_Petajavesi_0709_(62)_(17216992375).jpg`, vaunut `Eit_23060_Helsinki.jpg` ja `EFit_23563_Espoossa.jpg`,
+`Dieselveturi_Dv_12_2568_IM6212_C.JPG` ja `FI_Petajavesi_0709_(62)_(17216992375).jpg`, vaunut `Eit_23060_Helsinki.jpg` ja `EFit_23563_Espoossa.jpg`, vaunun ovi sisältä `Ein_tai_Eip_vaunun_ovi.jpg`,
 vaunun sisätila `I11_921_Ein,_innen.jpg`. VR:n merkki on Valtionrautateiden tavaramerkki.
 
 Auton malli (`vehicles.gd horizon`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
