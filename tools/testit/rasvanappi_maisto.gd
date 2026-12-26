@@ -1,8 +1,9 @@
 extends Node
 ## Rasvanapin maistamiskohta (scripts/rasvanappi_maisto.gd): väärä arvaus (oma sormi taskulampun valossa) ja oikea arvaus (arvaajan
 ## sormi pimeässä: vain äänet, sitten ilme). Kuvat vaiheista ja tarkistukset: rajaus solisluista ylöspäin, muut piilossa, pimeä ennen
-## lamppua, rasvan koko, nivelet ja paluu peliin.
-## tools/testit/aja.sh --kiintea tscn tools/testit/rasvanappi_maisto.tscn [--osa=oma|toisen|hahmot|kerma|hae|video] [--kuka=pekka]
+## lamppua, rasvan koko, nivelet ja paluu peliin. --osa=aanet: jokaisella oma repliikki ja kaksi naurua, ne mahtuvat ennen loppua,
+## ja ohitus (E) hiljentää kaiken.
+## tools/testit/aja.sh --kiintea tscn tools/testit/rasvanappi_maisto.tscn [--osa=oma|toisen|hahmot|kerma|aanet|hae|video] [--kuka=pekka]
 
 const Game := preload("res://scripts/rasvanappi_game.gd")
 const Kolmio := preload("res://scripts/kolmiomittaus.gd")
@@ -101,6 +102,8 @@ func _aja() -> void:
 			await _hahmot(false)
 		"kerma":
 			await _hahmot(true)
+		"aanet":
+			await _aanet()
 		"hae":
 			await _hae()
 		"video":
@@ -166,9 +169,47 @@ func _video() -> void:
 	await _uusi(false)
 	for e: Array in [["pekka", false], ["arto", true], ["me", false], ["raimo", true]]:
 		if g._maisto != null:
+			g._maisto_hiljaa(false)
 			g._maisto.lopeta()
 		_alusta(_indeksi(e[0]), e[1])
+		print("VIDEO %.2f s: %s %s, repliikki %s, naurut %s" % [Engine.get_process_frames() / float(Engine.max_fps if Engine.max_fps > 0 else 30), e[0], "toisen" if e[1] else "oma",
+			g._maisto.T.reaktio, g._naurut.map(func(n: Array) -> String: return "%s_%d %.2f" % [n[4], n[5], n[0]])])
 		await _aikaan(g._maisto.T.loppu - 0.02)
+
+
+## Äänet: tiedostot, kestot aikatauluun nähden, ruudun teksti = soiva nauru, ja ohitus kesken naurujen.
+func _aanet() -> void:
+	for kerma in [false, true]:
+		await _uusi(kerma)
+		for i in range(-1, g.people.size()):
+			for toisen in [false, true]:
+				_alusta(i, toisen)
+				var T: Dictionary = g._maisto.T
+				var teksti: String = g._maisto_rivit()[2]
+				var kesto: float = Sfx.voice_length(g._maistajan_aani(), teksti)
+				_ok(kesto > 0.2 and T.reaktio + kesto < T.loppu, "%s/%s: \"%s\" %.2f s, loppuu %.2f / %.2f" % [g._maistajan_aani(), "toisen" if toisen else "oma", teksti,
+					kesto, T.reaktio + kesto, T.loppu])
+				for n: Array in g._naurut:
+					var st: AudioStream = Sfx.stream("nauru_" + String(n[4]), n[5])
+					_ok(st != null and n[1] == g.NAURUT[n[4]][n[5]] and float(n[0]) + st.get_length() - 0.3 < T.loppu, "nauru %s %d \"%s\" %.2f–%.2f s" % [n[4], n[5], n[1], n[0],
+						float(n[0]) + (st.get_length() if st != null else 0.0)])
+				g._maisto.lopeta()
+	for e: Array in [["rasva_maisk", 0.4], ["rasva_maisk_pitka", 0.55], ["rasva_plop", 0.3]]:
+		for j in 3:
+			_ok(Sfx.stream(e[0], j).get_length() <= float(e[1]) + 0.005, "%s %d: %.2f s" % [e[0], j, Sfx.stream(e[0], j).get_length()])
+	_alusta(0, false)
+	await _aikaan(g._maisto.T.reaktio + 0.25)
+	_ok(Sfx.puhe_soi() and g._maisto_aanet.size() >= 4, "reaktiossa soi repliikki ja nauru (%d ääntä alkanut)" % g._maisto_aanet.size())
+	await _kuva("aanet_reaktio")
+	var soittimet: Array = g._maisto_aanet.duplicate()
+	Input.action_press("interact")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Input.action_release("interact")
+	await get_tree().create_timer(0.3).timeout
+	var soi := soittimet.filter(func(p: Variant) -> bool: return is_instance_valid(p) and p.playing).size()
+	_ok(g._mode != "nuolu" and soi == 0 and not Sfx.puhe_soi(), "ohitus hiljentää kaiken (%d soi)" % soi)
+	await _kuva("aanet_ohitettu")
 
 
 ## Haku: sormen suunta, kynnen puoli ja kyynärpää, joilla käsi pääsee suulle ilman nivelkorjauksia ja rystyset peittävät suun.

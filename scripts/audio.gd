@@ -116,6 +116,19 @@ const FILES := {
 	"ukkonen": [["ukkonen.ogg"], false],  # kaukainen, 26 s
 	"tolkki": [["tolkki_0.ogg", "tolkki_1.ogg", "tolkki_2.ogg", "tolkki_3.ogg"], false],  # tölkin avaus
 	"korkki": [["korkki.ogg"], false],  # korkki poksahtaa
+	"rasva_maisk": [["rasva_maisk_0.ogg", "rasva_maisk_1.ogg", "rasva_maisk_2.ogg"], false],  # Rasvanapin maistaminen, alle 0,4 s
+	"rasva_maisk_pitka": [["rasva_maisk_pitka_0.ogg", "rasva_maisk_pitka_1.ogg"], false],  # sama pimeässä, alle 0,55 s
+	"rasva_plop": [["rasva_plop_0.ogg", "rasva_plop_1.ogg", "rasva_plop_2.ogg"], false],  # sormi poksahtaa suusta
+	# Naurut pimeästä (rasvanappi_game.gd NAURUT): [lyhyt tirskahdus, nauru], sama ääni kuin hahmon puheella
+	"nauru_pekka": [["nauru_pekka_0.ogg", "nauru_pekka_1.ogg"], false],
+	"nauru_arto": [["nauru_arto_0.ogg", "nauru_arto_1.ogg"], false],
+	"nauru_sinikka": [["nauru_sinikka_0.ogg", "nauru_sinikka_1.ogg"], false],
+	"nauru_raimo": [["nauru_raimo_0.ogg", "nauru_raimo_1.ogg"], false],
+	"nauru_helena": [["nauru_helena_0.ogg", "nauru_helena_1.ogg"], false],
+	"nauru_katja": [["nauru_katja_0.ogg", "nauru_katja_1.ogg"], false],
+	"nauru_tero": [["nauru_tero_0.ogg", "nauru_tero_1.ogg"], false],
+	"nauru_timo": [["nauru_timo_0.ogg", "nauru_timo_1.ogg"], false],
+	"nauru_sari": [["nauru_sari_0.ogg", "nauru_sari_1.ogg"], false],
 	"kaato": [["kaato.ogg"], false],  # pullosta lasiin
 	"kilahdus": [["kilahdus_0.ogg", "kilahdus_1.ogg", "kilahdus_2.ogg", "kilahdus_3.ogg"], false],  # pullot kilahtavat
 	"tulitikku": [["tulitikku_0.ogg", "tulitikku_1.ogg", "tulitikku_2.ogg"], false],  # raapaisu ja syttyminen
@@ -232,13 +245,15 @@ func _set_loop(st: AudioStream) -> void:
 		st.loop_end = int(st.get_length() * st.mix_rate)
 
 
-func stream(sound: String) -> AudioStream:
+func stream(sound: String, nro := -1) -> AudioStream:
 	if not _streams.has(sound):
 		push_warning("Ääntä ei löydy: " + sound)
 		return null
 	var kaikki: Array = _streams[sound]
 	if kaikki.size() < 2:
 		return kaikki[0]
+	if nro >= 0:
+		return kaikki[nro % kaikki.size()]
 	# Ei samaa näytettä kahdesti peräkkäin (askeleet, vasara): toisto kuuluu heti konekivääriltä.
 	var i := randi() % kaikki.size()
 	if i == int(_viimeksi.get(sound, -1)):

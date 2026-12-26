@@ -140,5 +140,6 @@ joten kelatussa kohdassa repliikit menevät päällekkäin vain testissä.
 | Paapeli (puhelut, kuisti, maatila, saunat, pidätys) | 79 | `paapeli.json` | 2026-12-26 |
 | Vaala (muutto, junat, bussit, Pentin kyyti ja kiertue) | 16 | `vaala.json` | 2026-12-26 |
 | Kajaani (taksit, linna, avaimet, loppukohtaukset) | 26 | `kajaani.json` | 2026-12-26 |
+| Rasvanapin maistaminen (minipeli; naurut `rakenna_nauru.py`) | 10 | `rasvanappi.json` | odottaa kuuntelua |
 
 Muut välianimaatiot (retket, laavun porukka, tuparit, golf ja kolmiomittaus) ovat tekeillä. Lisenssit: `docs/tekijanoikeudet.md`.
