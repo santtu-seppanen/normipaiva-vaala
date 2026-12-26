@@ -30,6 +30,11 @@ public domain, paitsi bike_ride, bike_clunk ja bike_root (CC BY-SA 4.0).
 | swish_*.wav | "Swishes sound pack" – https://opengameart.org/content/swishes-sound-pack |
 | wind.ogg | "Wind whoosh loop" – https://opengameart.org/content/wind-whoosh-loop |
 | grunt_0–2.wav, groan_0–1.wav | "Male Grunt/Yelling sounds" (HaelDB, CC0) – https://opengameart.org/content/male-gruntyelling-sounds (leikattu) |
+| rasva_maisk_0–2.ogg, rasva_maisk_pitka_0.ogg | "08 - Lip smacking - tasty food" (14GPanskaMuzatko_Matej, CC0) – https://freesound.org/people/14GPanskaMuzatko_Matej/sounds/419780/ (leikattu ja yhdistetty, `tools/aanet/rakenna_maisku.py`) |
+| rasva_maisk_pitka_1.ogg | "mlem" (tetri5, CC0) – https://freesound.org/people/tetri5/sounds/385784/ (leikattu) |
+| rasva_plop_0.ogg | "pop" (FngerSounds, CC0) – https://freesound.org/people/FngerSounds/sounds/249678/ (leikattu) |
+| rasva_plop_1.ogg | "Pop" (bfbfan21321, CC0) – https://freesound.org/people/bfbfan21321/sounds/700010/ |
+| rasva_plop_2.ogg | "Cheek_Pops" (deleted_user_958643, CC0) – https://freesound.org/people/deleted_user_958643/sounds/328855/ (leikattu) |
 | horn.wav | "Car signal" – https://opengameart.org/content/car-signal |
 | fart_0–2.wav | "Gastric Distress" (LFA) – https://opengameart.org/content/gastric-distress (leikattu) |
 
@@ -45,6 +50,8 @@ public domain, paitsi bike_ride, bike_clunk ja bike_root (CC BY-SA 4.0).
   - Lehmänkello ja taputus: Hydrogen rumpf_kit_z01_h2 – Emanuel Rumpf, **CC BY 3.0**
     (https://creativecommons.org/licenses/by/3.0/), miksattu muiden soitinten kanssa.
 - saw_0–7.wav (pokasahan vedot) ja axe_0–5.wav (kirveen iskut pölkkyyn): CC0, leikattu pidemmistä äänitteistä.
+- nauru_*.ogg (Rasvanapin naurut): koneella tuotettua ääntä, tehty puhemallilla VoxCPM2 (OpenBMB, Apache 2.0) hahmojen koneella
+  tehdyistä malliäänistä (`tools/aanet/rakenna_nauru.py`, `docs/tekijanoikeudet.md`), kaiku laskettu. Ei jäljittele ketään oikeaa ihmistä.
 - shotgun.wav (haulikon laukaus metsästysminipelissä): syntetisoitu tätä peliä varten (kohina, matala jyly ja kaiku), CC0.
 - lintu_telkka.ogg (lintubongaus; muut linnut ovat LICENSE_efektit.md:ssä): syntetisoitu tätä peliä varten (`tools/aanet/rakenna_linnut.py`), CC0.
 - breath_0–4.ogg (raskas hengitys): "Heavy breathing 2" – ezwa, Wikimedia Commons,
