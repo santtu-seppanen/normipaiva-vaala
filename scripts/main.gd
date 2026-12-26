@@ -5113,11 +5113,15 @@ func _on_soittokunta_finished(r: Dictionary) -> void:
 
 ## Bingoilta City Bingossa (#111 idea 16, bingo_game.gd): Kauppakadun BINGO-kyltin ovelta klo 17–22, kerran päivässä,
 ## kolmen kortin vihko BINGO_PRICE. Kaksi kierrosta; voitot ovat tavaraa (kahvi ja lenkkimakkara, ostokortti), ei rahaa.
+## Sali (bingohalli.gd) rakennetaan ensimmäisellä kerralla BINGO_POS:iin ja jää odottamaan seuraavaa iltaa piilossa.
 const BingoGame := preload("res://scripts/bingo_game.gd")
+const Bingohalli := preload("res://scripts/bingohalli.gd")
+const BINGO_POS := Vector3(2000, 0, 3600)
 const BINGO_PRICE := 4.0  # arvio (90-luvun korttihinta ei selvinnyt)
 const BINGO_KORTTI := 25.0  # pääpalkinnon ostokortin arvo
 const BINGO_GAME_MIN := 75.0
-var _bingo_game: CanvasLayer
+var _bingo_game: Node3D
+var _bingo_halli: Node3D
 var _bingo_day := -1
 
 
@@ -5144,19 +5148,27 @@ func _start_bingo(force := false) -> bool:
 	kajaani.walker.visible = false
 	_hud.visible = false
 	_hint.text = ""
-	CamCtl.free_mouse = true
 	Sfx.play("register", -8.0)
+	if _bingo_halli == null:
+		_bingo_halli = Bingohalli.new()
+		_bingo_halli.position = BINGO_POS
+		add_child(_bingo_halli)
+	_bingo_halli.visible = true
+	_bingo_halli.process_mode = Node.PROCESS_MODE_INHERIT
+	_bingo_halli.kello(clock_min)
 	var g := BingoGame.new()
+	g.halli = _bingo_halli
 	g.drunk = _hand_shake()
-	g.finished.connect(_on_bingo_finished)
+	g.finished.connect(func() -> void: _on_bingo_finished(g.tulos()))
 	_bingo_game = g
-	add_child(g)
+	_bingo_halli.poyta.add_child(g)
 	return true
 
 
 func _on_bingo_finished(r: Dictionary) -> void:
 	_bingo_game = null
-	CamCtl.free_mouse = false
+	_bingo_halli.visible = false
+	_bingo_halli.process_mode = Node.PROCESS_MODE_DISABLED
 	state = _minigame_prev
 	kajaani.busy = false
 	kajaani.walker.visible = true
@@ -5168,7 +5180,7 @@ func _on_bingo_finished(r: Dictionary) -> void:
 	var msg := ""
 	if r.get("quit", false):
 		_advance_clock(15.0 + 25.0 * voitot.size())
-		msg = "Lähdit kesken illan. Vihko jäi pöytään, ja joku muu leimasi loput."
+		msg = "Lähdit kesken illan. Liput jäivät pöytään, ja joku muu leimasi loput."
 	else:
 		_advance_clock(BINGO_GAME_MIN)
 		msg = "Bingoilta City Bingossa: "

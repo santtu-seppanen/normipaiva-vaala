@@ -2237,11 +2237,15 @@ kuumana, pannu tyhjänä ja paiston vaiheet kantarelleilla, tateilla ja molemmil
 yhden annoksen jäännös. Vain kuvat piirretään, joten ajo kestää noin minuutin. Pelissä paiston tarkistaa `mokkimarjat`
 (kuvat `_paisto`, `_paisto_loppu`, `_paisto_jalkeen`).
 `--scene=bingo` (`tools/testit/bingo.gd`): bingoilta City Bingossa. Oven E-paikka ja vihje, kiinni päivällä, ilman rahaa
-ei vihkoa, rajaus (kortit, numerotaulu ja kerronta ruudulla, ruutu vähintään 40 px), korttien numerot sarakkeittain,
-kohdistimen liike, reunan kierto ja seuraava kortti, leima, väärä leima ja väärä huuto, rivi täyteen ja BINGO (arvonta
-ohjattu `rig`:llä), toinen kierros salin pelaajalle, palkinnot, kello, päiväraja, toinen ilta estetty, pääpalkinto
-(ostokortti), keskeytys ja täydellisen pelaajan voitto-osuus simuloituna (300 kierrosta, 20–50 %). Kuvat `_bingo_ovi`,
-`_alku`, `_huuto`, `_vaara_huuto`, `_rivi`, `_bingo`, `_voitto`, `_kierros2`, `_havio`, `_loppu`, `_kaksi_rivia`, `_paavoitto` sekä `_talo` ja `_katutaso` (julkisivu kadun yli, vertailu 1989 kuvaan).
+ei lippuja, rajaus (lippu, numerotaulu ja kuuluttaja ruudulla, ruutu vähintään 40 px), korttien numerot sarakkeittain,
+tussin askel, reunan kierto ja seuraava kortti, leima, väärä leima, väärä huuto ja leimaamaton rivi, rivi täyteen ja BINGO (arvonta
+ohjattu `rig`:llä), toinen kierros salin pelaajalle, palkinnot, kello, päiväraja, kameran paluu, toinen ilta estetty, pääpalkinto
+(ostokortti) samassa salissa, keskeytys ja täydellisen pelaajan voitto-osuus simuloituna (300 kierrosta, 20–50 %). Kuvat `_bingo_ovi`,
+`_alku`, `_taulu`, `_leima`, `_vaara_huuto`, `_rivi`, `_bingo`, `_voitto`, `_kierros2`, `_havio`, `_loppu` sekä `_talo` ja `_katutaso` (julkisivu kadun yli, vertailu 1989 kuvaan).
+Nopea tarkistus ilman koko maailmaa (n. 1 min): `tools/testit/bingo_kuvat.tscn -- --osa=vaiheet [--voitot=1,0] [--huono=0] [--siemen=5] [--humala=1]`
+pelaa illan ohjelmoidulla pelaajalla (`tools/testit/bingo_ajo.gd`), kuvaa vaiheet ja mittaa, yltävätkö kädet kohteisiin ja menevätkö ne
+pöydän tai esineiden sisään; `--osa=kiinteat` tarkistaa salin väen läpimenot (istuessa, voittohuudossa ja palkintoa ojentaessa), `--osa=malli`
+kuvaa salin, ja `--osa=hae`, `hartiat`, `veto` ja `lepo` hakevat otteet.
 `--scene=penkkarit` (`tools/testit/penkkarit.gd`): penkkarit Kauppakadulla. Lyseon kyltti ja E-paikka (3–9 m
 koillisseinästä), humalassa ei, alku (säkissä 50, yläraja 102), tähtäimen liike ja rajat, pisteet (lapsi +2 kahdesti,
 pää −3, mummo +3, lehtori +4, kiitetty lehtori väistää lasta, lahjonta −2, ajoradalle poliisin lähellä −4 ja pilli, muualla −2, koira −3, kauppias −1,
