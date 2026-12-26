@@ -2067,11 +2067,11 @@ func _messenius_acted(kind: String) -> void:
 	_save_game()
 
 
-## Hiidenportin rotko (hiidenportti_legenda.gd, rotko_game.gd): kyltti kertoo, seinää kiivetään lavalta lavalle; humala lisää lipsumista.
+## Hiidenportin rotko (hiidenportti_legenda.gd, rotko_game.gd): kyltti kertoo, seinää kiivetään hyllyltä hyllylle retkeilijän köydessä; humala lisää lipsumista.
 func _hiidenportti_tasks() -> Array:
 	var h: RefCounted = hiidenportti
 	if h.kyltti and not h.ylhaalla:
-		return [["Sotkamon Hiidenportti (taksi): kiipeä rotkon seinää ylimmälle lavalle (putoamisia %d)" % h.putoamisia, false]]
+		return [["Sotkamon Hiidenportti (taksi): kiipeä rotkon seinä ylös asti (putoamisia %d)" % h.putoamisia, false]]
 	return []
 
 
@@ -2084,7 +2084,7 @@ func _hiidenportti_acted(kind: String) -> void:
 				hiidenportti.kyltti = true
 				tilat.first("hiidenportti_kyltti", 0.2)
 				_save_game()
-			_show_message("Hiidenportti, Sotkamo. Rotkolaakson seinät ovat jyrkät. Kiipeä lavalta lavalle ja lepää lavoilla.", 5.0)
+			_show_message("Hiidenportti, Sotkamo. Rotkolaakson seinät ovat jyrkät. Portin takana kiivetään hyllyltä hyllylle.", 5.0)
 		"kiipea":
 			_start_hiidenportti()
 
@@ -2117,7 +2117,7 @@ func _start_hiidenportti() -> void:
 				tilat.first("hiidenportti_ylos", 0.3)
 		_save_game()
 		_show_message(msg, 4.5))
-	add_child(g)
+	rt.add_child(g)  # peli kiipeää paikan omaa seinää
 
 
 ## Valentin Vaala -elokuvapäivät (#250 P14): Vaalan Veturitallilla kolmena viimeisenä päivänä 28 päivän jaksossa
@@ -28726,25 +28726,7 @@ func _maybe_screenshot() -> void:
 			_hiidenportti_acted("kyltti")
 			_hiidenportti_acted("opas")
 			print("HP kyltti: luettu %s, kupla '%s', tehtävät %s" % [hiidenportti.kyltti, retki_int._bubble.text, _hiidenportti_tasks()])
-			_start_hiidenportti()
-			var hp_g: Node = get_children().filter(func(c: Node) -> bool: return c.get_script() == RotkoGame)[0]
-			print("HP minipeli auki %s, state %s" % [_minigame_open(), state])
-			hp_g._grab(hp_g._screen(hp_g._holds[1].p))
-			hp_g._grab(hp_g._screen(hp_g._holds[2].p))
-			await get_tree().create_timer(0.6).timeout
-			await hp_shot.call("peli")
-			hp_g._fall("Testi.")
-			print("HP putosi: ote %d (lava), putoamisia %d" % [hp_g._cur, hp_g._falls])
-			for i in range(1, hp_g._holds.size()):
-				hp_g._cur = i - 1
-				hp_g._grab(hp_g._screen(hp_g._holds[i].p))
-				if hp_g._fall_t > 0.0:
-					hp_g._fall_t = 0.0
-					hp_g._cur = i - 1
-					hp_g._grab(hp_g._screen(hp_g._holds[i].p))
-			print("HP ylhäällä %s" % hp_g._top)
-			hp_g._end()
-			await get_tree().process_frame
+			await load("res://tools/testit/rotko_maailma.gd").new().aja(self, path)
 			print("HP valmis: state %s, ylhäällä %s, nousuja %d, putoamisia %d, tehtävät %s, minipeli auki %s" % [state, hiidenportti.ylhaalla, hiidenportti.nousuja, hiidenportti.putoamisia, _hiidenportti_tasks(), _minigame_open()])
 			get_tree().quit()
 		"manamansalo":
