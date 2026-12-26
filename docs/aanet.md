@@ -64,6 +64,7 @@ sormi pois suusta `rasva_plop` (`tools/aanet/rakenna_maisku.py`, aidoista ääni
 `nauru_<id>` kahtena versiona, lyhyt tirskahdus ja kunnon nauru: ne on tehty samalla puhekoneella ja samalla malliäänellä kuin hahmon
 puhe, ja pienen hallin kaiku ja etäisyys ovat tiedostossa (`tools/aanet/rakenna_nauru.py`). Ruudun teksti (`NAURUT`) kertoo sen naurun,
 joka soi. Maistajan repliikki on puhetta (`repliikit/rasvanappi.json`), ja ohitus (E) hiljentää kaiken (`_maisto_hiljaa`).
+Olohuoneen kermamansikassa (`_kermamansikan_aanet`) samat äänet: sipaisu ja haukkaus `rasva_plop`, pureskelu `rasva_maisk` kolmesti.
 
 ## Palauteäänet
 
