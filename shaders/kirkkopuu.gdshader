@@ -23,6 +23,8 @@ uniform float leikkaus_y = 1000.0;  // tätä ylempänä ylöspäin osoittava pi
 uniform float dado_y = -100.0;
 uniform vec3 dado : source_color = vec3(0.62, 0.62, 0.62);
 uniform vec3 raita : source_color = vec3(0.76, 0.56, 0.24);
+// Kaareva lautapinta (kuvakirkon holvi): paikka luetaan UV:stä, x = matka kaarta pitkin (m), y = matka lautojen suuntaan (akseli 2).
+uniform bool kaareva = false;
 uniform vec3 ofs = vec3(0.0);
 varying vec3 lp;
 varying vec3 ln;
@@ -52,6 +54,10 @@ void vertex() {
 	lp = VERTEX + ofs;
 	ln = NORMAL;
 	savy = COLOR.g;
+	if (kaareva) {
+		lp = vec3(0.0, UV.x, UV.y) + ofs;
+		ln = vec3(1.0, 0.0, 0.0);
+	}
 }
 
 void fragment() {

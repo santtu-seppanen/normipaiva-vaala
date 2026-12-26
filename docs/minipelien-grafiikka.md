@@ -462,6 +462,19 @@ Satakunnan Museon RAY:n markan pajatso vuodelta 1982.
 - **Palautus** mitattiin 3000 kolikolla: satunnainen voima palauttaa noin 73 %, keskirakoon tähtäävä tarkka lyönti (voima 0,62)
   hieman yli panoksen.
 
+## Kuvakirkon maalaukset (2026-12-26)
+
+Yksityiskohtien etsintä on 3D-peli kirkkosalissa (`kuvakirkko_game.gd`, holvi ja maalaukset `kuvakirkon_holvi.gd`, `kiikari.gd`,
+`kuvakirkko_esite.gd`). Kävelyn kamera katsoo ylhäältä leikattuun saliin; peliin vaihtuvat ehjä holvi, alttariseinä ja oviseinä
+(`retki_paltaniemi.gd sisalta`).
+
+- **Maalaukset** ovat oikean kirkon. Tekstuuri on maalin heijastavuus valkoiseen lautaan nähden, ja `seinamaalaus.gdshader` kertoo
+  sillä valaistun lautapinnan: lautojen saumat, varjot ja taskulampun valo näkyvät maalauksen läpi.
+- **Kädet:** esite on pinsettiotteessa ja kiikari `Ote`-otteessa. Kyynärpäiden suunnat on haettu niin, ettei nivelkorjaus käännä niitä
+  (`--osa=haevakaa`), kun katse nousee ja kiikari liikkuu.
+- **Kiikari** nousee silmille 0,45 sekunnissa; kuva käy mustana, kun okulaarit ohittavat kameran, joten malli ei leikkaudu ruudulla.
+- **Suntio** seuraa pelaajaa katseellaan, tuntee väärätkin eläimet ja osoittaa viimeisellä vihjeellä kohteen oikealla valokeilalla.
+
 ## Kädenväännön ote
 
 `bar_game.gd`, mallina oikeat kuvat ja säännöt (haettu 2026-12-23; kuvia ei ole pelissä):
