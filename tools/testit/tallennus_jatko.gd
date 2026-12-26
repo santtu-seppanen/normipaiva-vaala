@@ -806,7 +806,7 @@ func _valmistele_kajaani_ulko() -> bool:
 	main._tutka_roll()
 	main.tutka_force = false
 	await _fysiikka(10)
-	tj.odotus = {"mopo": main.mopo_trip.mopo.global_position,
+	tj.odotus = {"mopo": main.mopo_trip.mopo.position,  # kartan kehyksessä: jatko alkaa Neittävän kehyksestä (mopo_trip.gd KEHYS)
 		"ratsia": main._ratsia.get_meta("tie", []) if main._ratsia != null else [], "tutka": main._tutka}
 	return await _tallenna_ja_lataa()
 
@@ -817,8 +817,8 @@ func _tarkista_kajaani_ulko() -> void:
 	var nimi := "kajaani_ulko"
 	_ok(main.kajaani != null and main.kajaani.active and main.kajaani.visible and not main.walker_out.controls_enabled,
 		"%s: Kajaani auki, Vaalan kävelijä odottaa" % nimi)
-	_ok(main._in_vaala and main.mopo_trip.mopo.global_position.distance_to(tj.odotus.mopo) < 0.5,
-		"%s: Vaalan mopo jäi paikalleen (%.1f m)" % [nimi, main.mopo_trip.mopo.global_position.distance_to(tj.odotus.mopo)])
+	_ok(main._in_vaala and main.mopo_trip.mopo.position.distance_to(tj.odotus.mopo) < 0.5,
+		"%s: Vaalan mopo jäi paikalleen (%.1f m)" % [nimi, main.mopo_trip.mopo.position.distance_to(tj.odotus.mopo)])
 	await _tarkista_yhteiset(nimi)
 	main._juna_vaalaan()
 	var n := 0
