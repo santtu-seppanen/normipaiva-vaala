@@ -59,7 +59,7 @@ Tausta:
   kolikot kämmenellä, huutelijat, laskettujen äänten taulu ja rahojen palautus.
 - **`scripts/kasipeli.gd`**: käsillä tehtävien lähikuvapelien yhteinen runko: kamera rajauksesta toiseen, otteet ja käsien liuku,
   isäntä ja huutelijat, laskettujen äänten taulu. Pohjana `baarikone_game.gd`:lle, `perhonsidonta_game.gd`:lle,
-  `kino_liimaus_game.gd`:lle, `atk_game.gd`:lle, `bingo_game.gd`:lle ja `eu_lomake_game.gd`:lle.
+  `kino_liimaus_game.gd`:lle, `atk_game.gd`:lle, `bingo_game.gd`:lle, `eu_lomake_game.gd`:lle ja `lotto_kuponki.gd`:lle.
 - **`scripts/tarkka_nayttamo.gd`**: lähikuva kaukana origosta. Kajaani on 26 km päässä origosta, ja siellä paikka on tarkka vain
   noin 2 mm:iin: kuidut, langat ja lähikuvan kamera nykivät ja raidoittuvat. Näyttämö siirtää pelin kohteen lähelle origoa ja
   piirtää oikean paikan taustaksi samalla valolla. Käytä, kun pelin kohde on senttien kokoinen ja paikka Kajaanissa tai Vaalassa.
@@ -373,6 +373,17 @@ ATK-kurssi on 3D-peli pääkirjaston ATK-luokassa saman koneen ääressä, jolle
 - **Luokka mukana:** Eino osoittaa hiirellään näyttöä, Raija neuvoo joka tehtävässä ja antaa lopuksi paperitodistuksen, jossa on
   kirjoitettu nimi.
 - **Kupla ei peitä työtä:** näytön, näppäimistön, hiiren ja kasvojen paikat ruudulla lasketaan (`_hud_esteet`).
+
+## Lottokuponki (2026-12-26)
+
+Lottokuponki täytetään 3D-pelinä K-Marketin Veikkaus-pisteellä ensimmäisestä persoonasta (`lotto_kuponki.gd`, painatus `lotto_paperi.gd`,
+esineet `lotto_esineet.gd`, teline `myymala.gd kuponkipiste`). Esikuvana on lottokuponki vuodelta 1993 (ks. `tekijanoikeudet.md`).
+
+- **Kuponki on oikean kokoinen** (22,0 x 10,7 cm): kaksitoista ruudukkoa, ajastusmerkit, Jokeri ja pikapeli. Kamera tarkentaa ruudukkoon A,
+  jolloin numerot ovat ruudulla yli 40 px välein.
+- **Säännöt tulevat kupongista:** merkki on pystyviiva sinisellä kuulakärkikynällä, ja virheestä otetaan uusi kuponki. Vanha rypistyy
+  kourassa palloksi (`kuponki.gdshader`) ja jää tason laitaan muiden viereen.
+- **Kynä on kuulaketjussa**, joka roikkuu painovoimasta, laahaa tasoa ja seuraa kynää (`lotto_esineet.gd ripusta`).
 
 ## EU-lomake (2026-12-26)
 

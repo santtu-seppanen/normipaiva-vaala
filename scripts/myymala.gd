@@ -8,6 +8,8 @@ const S := preload("res://scripts/sisustus.gd")
 const Tavarat := preload("res://scripts/tavarat.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
+const Lottoesineet := preload("res://scripts/lotto_esineet.gd")
+const Lottopaperi := preload("res://scripts/lotto_paperi.gd")
 
 const HYLLY := Color(0.9, 0.9, 0.87)
 
@@ -575,28 +577,30 @@ static func kuponkipiste(sin_c := Color(0.1, 0.27, 0.62), kelta := Color(1.0, 0.
 	taso.position = Vector3(0, 0.97, 0.26)
 	taso.rotation_degrees = Vector3(16, 0, 0)
 	n.add_child(taso)
-	S.laatikko(taso, Vector3(1.24, 0.03, 0.5), Vector3.ZERO, vm)
-	S.laatikko(taso, Vector3(1.24, 0.035, 0.015), Vector3(0, 0.012, 0.2525), sm)
+	S.laatikko(taso, Vector3(1.24, 0.03, 0.5), Vector3.ZERO, K.puu(Color(0.74, 0.58, 0.40), 0, 0.42))  # pyökkilaminaatti
+	S.laatikko(taso, Vector3(1.24, 0.030, 0.015), Vector3(0, 0.0045, 0.2525), sm)  # matala reuna: kynä ei vieri lattialle
 	for sx: float in [-1.0, 1.0]:
 		S.laatikko(n, Vector3(0.025, 0.2, 0.42), Vector3(sx * 0.5975, 0.9, 0.22), sm)
 	var e := S.Era.new()
-	var kuponki := func(p: Transform3D, c: Color, koko := Vector2(0.1, 0.19)) -> void:
-		e.b.add(B.boxm(Vector3(koko.x, 0.0012, koko.y)), p, Color(0.97, 0.96, 0.92))
-		e.b.add(B.boxm(Vector3(koko.x, 0.0004, koko.y * 0.16)), p * Transform3D(Basis.IDENTITY, Vector3(0, 0.0007, -koko.y * 0.4)), c)
-		for i in 2:
-			for r in 6:
-				for q in 5:
-					e.b.add(B.boxm(Vector3(koko.x * 0.06, 0.0003, koko.y * 0.036)), p * Transform3D(Basis.IDENTITY,
-						Vector3(koko.x * (-0.4 + q * 0.085 + i * 0.44), 0.0008, koko.y * (-0.26 + r * 0.1))), c.lerp(Color.WHITE, 0.25))
-	var tt := taso.transform
-	kuponki.call(tt * Transform3D(Basis(Vector3.UP, 0.12), Vector3(-0.22, 0.017, 0.06)), Color(0.85, 0.15, 0.12))
-	kuponki.call(tt * Transform3D(Basis(Vector3.UP, -0.3), Vector3(0.12, 0.017, 0.02)), Color(0.1, 0.35, 0.7))
-	# Kynä pidikkeessä, johto kiinni tasossa.
-	S.laatikko(taso, Vector3(0.05, 0.03, 0.05), Vector3(0.42, 0.03, -0.04), sm)
-	S.osa(taso, B.cyl(0.0045, 0.0045, 0.13, 8), Vector3(0.33, 0.022, 0.08), km, Vector3(90, 35, 0))
-	K.putkiketju(taso, [Vector3(0.42, 0.045, -0.04), Vector3(0.43, 0.03, 0.03), Vector3(0.4, 0.019, 0.09), Vector3(0.37, 0.022, 0.13)], 0.002, K.emali(Color(0.1, 0.1, 0.1)), 6)
-	# Kuponkilokerot: kirkas etureuna ja nippu kuponkeja pystyssä.
-	var lajit := [["LOTTO", Color(0.85, 0.15, 0.12)], ["VAKIO", Color(0.1, 0.45, 0.2)], ["JOKERI", Color(0.1, 0.35, 0.7)]]
+	var kuponki := func(era: S.Era, p: Transform3D, c: Color) -> void:  # kaukokuva kupongista: ruudukot vaaleina laattoina ja logon pallo
+		era.b.add(B.boxm(Vector3(0.22, 0.0010, 0.107)), p, Color(0.965, 0.96, 0.935))
+		for i in 12:
+			era.b.add(B.boxm(Vector3(0.0275, 0.0003, 0.0330)), p * Transform3D(Basis.IDENTITY, Vector3(-0.0797 + (i % 6) * 0.029, 0.0006, -0.0275 + (i / 6) * 0.0348)), c.lerp(Color.WHITE, 0.62))
+		era.b.add(B.cyl(0.0088, 0.0088, 0.0004, 18), p * Transform3D(Basis.IDENTITY, Vector3(0.0974, 0.0006, 0.004)), c)
+	# Tason tavarat omana solmunaan (lotto_kuponki.gd piilottaa sen pelin ajaksi): kaksi kuponkia ja kynä kuulaketjussa.
+	var tavarat := Node3D.new()
+	tavarat.name = "Tasotavarat"
+	tavarat.transform = taso.transform * Transform3D(Basis(), Vector3(0, 0.015, 0))
+	n.add_child(tavarat)
+	var te := S.Era.new()
+	kuponki.call(te, Transform3D(Basis(Vector3.UP, 0.12), Vector3(-0.27, 0.0006, 0.06)), Lottopaperi.VARIT.vakio)
+	kuponki.call(te, Transform3D(Basis(Vector3.UP, -0.10), Vector3(0.06, 0.0006, 0.02)), Lottopaperi.VARIT.lotto)
+	Lottoesineet.pidike(tavarat)
+	var kp := Transform3D(Basis(), Lottoesineet.PIDIKE) * Lottoesineet.kynan_paikka()
+	Lottoesineet.kyna(tavarat).transform = kp
+	Lottoesineet.ripusta(Lottoesineet.ketju(tavarat), kp * Vector3(0, Lottoesineet.KYNA_L, 0), Lottoesineet.PIDIKE + Lottoesineet.LENKKI)
+	# Kuponkilokerot: kirkas etureuna ja nippu kuponkeja pystyssä, logot ylhäällä.
+	var lajit := [["VAKIO", Lottopaperi.VARIT.vakio], ["LOTTO", Lottopaperi.VARIT.lotto], ["VIKING LOTTO", Lottopaperi.VARIT.viking]]
 	for i in 3:
 		var x := -0.36 + i * 0.36
 		S.laatikko(n, Vector3(0.3, 0.015, 0.09), Vector3(x, 1.2, 0.07), vm)
@@ -604,11 +608,16 @@ static func kuponkipiste(sin_c := Color(0.1, 0.27, 0.62), kelta := Color(1.0, 0.
 			S.laatikko(n, Vector3(0.008, 0.16, 0.09), Vector3(x + sx * 0.146, 1.28, 0.07), vm)
 		for k in 5:
 			for sx: float in [-1.0, 1.0]:
-				kuponki.call(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(82.0 - k * 1.2)), Vector3(x + sx * 0.07, 1.312 - k * 0.004, 0.034 + k * 0.013)), lajit[i][1], Vector2(0.12, 0.2))
+				var p := Lottoesineet.lokerossa(x + sx * 0.07, k)
+				if i == 1 and sx > 0.0 and k == 4:  # etummainen lottokuponki: pelissä pelaaja ottaa sen
+					kuponki.call(te, tavarat.transform.affine_inverse() * p, lajit[i][1])
+				else:
+					kuponki.call(e, p, lajit[i][1])
 		var la := S.laatikko(n, Vector3(0.29, 0.1, 0.004), Vector3(x, 1.255, 0.113), K.lasi(Color(0.9, 0.95, 1.0), 0.15))
 		la.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		S.laatikko(n, Vector3(0.26, 0.045, 0.004), Vector3(x, 1.235, 0.117), K.emali(lajit[i][1]))
 		S.sovita(S.teksti(n, lajit[i][0], Vector3(x, 1.235, 0.12), 6, Color.WHITE), 0.24)
+	te.valmis(tavarat, "Kupongit")
 	# Tulosilmoitus: valkoinen paperi, otsikko ja numeropallot.
 	S.laatikko(n, Vector3(0.98, 0.3, 0.003), Vector3(0, 1.62, 0.027), B.mat(Color(0.97, 0.96, 0.92)))
 	S.teksti(n, "VIIME VIIKON OIKEA RIVI", Vector3(0, 1.725, 0.03), 7, sin_c)

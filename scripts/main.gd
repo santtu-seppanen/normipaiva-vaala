@@ -4414,7 +4414,7 @@ var pitsa_best := PitsaGame.ENNATYS
 var pitsa_best_name := "Rane"
 var pitsa_kuva := false  # voitettu ainakin kerran: polaroid sankaritaululla
 var _pitsa: Node3D
-var _lotto_kup: CanvasLayer
+var _lotto_kup: Node3D
 var _lotto_draw: Node3D
 
 
@@ -4457,15 +4457,26 @@ func _on_lotto_requested() -> void:
 	if lotto_rivi.size() == 7:
 		_show_message("Sulla on jo kuponki lauantain arvontaan. Arvonta Siitarin telkkarista lauantaina klo 20.45.", 3.5)
 		return
+	var piste: Node3D = interior._veikkaus.get_node("Kuponkipiste")
+	var k := LottoKuponki.new()
+	k.position = LottoKuponki.TASOLLA
+	k.drunk = _hand_shake()
+	k.isanta = {"nimi": "Myyjä", "solmu": interior._cashier}
+	for m: Array in _lahella_olevat(piste.global_position, 9.0, [interior._cashier]).slice(0, 4):
+		k.huutelijat.append({"nimi": str((m[1] as Node3D).get_meta("nimi", "Harmaapää")), "paikka": (m[1] as Node3D).global_position + Vector3(0, 1.5, 0), "mista": ""})
 	interior.busy = true
 	interior.walker.controls_enabled = false
+	interior.walker.visible = false
 	_hud.visible = false
-	var k := LottoKuponki.new()
 	_lotto_kup = k
-	k.finished.connect(func(r: Array) -> void:
+	k.finished.connect(func() -> void:
+		var r: Array = k.tulos()
 		_lotto_kup = null
-		interior.busy = false
+		interior.walker.visible = true
+		interior.walker.activate()
 		interior.walker.controls_enabled = true
+		interior.busy = false
+		interior._enter_frame = Engine.get_process_frames()  # sama E ei avaa uutta kuponkia
 		_hud.visible = true
 		if r.size() == 7:
 			interior.cart["lotto"] = ShopInterior.LOTTO_PRICE
@@ -4474,7 +4485,7 @@ func _on_lotto_requested() -> void:
 				_eur(ShopInterior.LOTTO_PRICE)], 3.5)
 		else:
 			_show_message("Kuponki jäi telineeseen.", 2.0))
-	add_child(k)
+	piste.add_child(k)
 
 
 ## Voitto tai ei: viesti, rahat, kuponki pois.
