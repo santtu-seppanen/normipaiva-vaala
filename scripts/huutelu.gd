@@ -149,6 +149,7 @@ func piirra(ci: Control, cam: Camera3D, esteet: Array, avain := "", karki_fn := 
 		else:
 			kanta = Vector2(_r.end.x if d.x > 0.0 else _r.position.x, clampf(k.y, _r.position.y + 34.0, maxf(_r.position.y + 34.0, _r.end.y - 34.0)))
 		k = kanta + n.rotated(clampf(n.angle_to(k - kanta), -0.7, 0.7)) * NOKKA_ULOS
+		k.y = clampf(k.y, 98.0, s.y - 52.0)  # ei kerronnan eikä näppäinohjeen päälle
 	elif k.distance_to(k.clamp(_r.position, _r.end)) > NOKKA_PISIN:
 		var lahin := k.clamp(_r.position, _r.end)
 		k = lahin + (k - lahin).normalized() * NOKKA_ULOS * 1.6
