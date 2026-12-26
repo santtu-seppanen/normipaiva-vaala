@@ -451,10 +451,15 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   oikeassa reunassa on lohkolista (mittaamatta, kesken, ala ja piiri) ja lähimmän pellon nimi, kasvi ja matka reunaan.
   Lohkot ovat tilan oikeat pellot: Kotipelto 0,71 ha (piiri 350 m), Tienvarsipelto 0,55 ha (342 m), Ojanvarsi 0,97 ha
   (614 m) ja Isopelto 2,14 ha (1 160 m). Mittauksen voi tehdä usean päivän aikana (paalut tallentuvat). Kun vähintään
-  yksi lohko on mitattu, isännän kanssa täytetään lomake pirtin pöydällä (2D: ruutuvihko, jossa mittaukset ovat
-  neliömetreinä piirroksineen, ja lomake): joka mitatulle lohkolle valitaan kasvi (nurmi, ohra, kaura, kesanto) ja
-  pinta-ala hehtaareina kahdella desimaalilla (A/D ruutu, W/S arvo), ja allekirjoitus (E kahdesti) jättää hakemuksen
-  (kello +30 min). Mittaamatta jäänyt lohko ei ole lomakkeella. Seuraavana päivänä isäntä lukee maaseutusihteerin
+  yksi lohko on mitattu, isännän kanssa täytetään lomake pirtin pöydän ääressä (3D-peli, `eu_paperit.gd`, `eu_poyta.gd`,
+  `eu_vaki.gd`): pelaaja istuu isäntää vastapäätä ja kirjoittaa lyijykynällä omin käsin. Vieressä on ruutuvihko, jossa
+  mittaukset ovat neliömetreinä piirroksineen. Joka lohkolle rastitaan kasvi (nurmi, ohra, kaura, kesanto) ja kirjoitetaan
+  pinta-ala hehtaareina kahdella desimaalilla: hiiri tai A/D ja W/S valitsee ruudun, E tekee rastin, ja numeron saa
+  numeronäppäimestä tai Q:lla vaihtaen ja E:llä. Virheen korjaus kääntää kynän ja kumittaa, ja paperiin jää tahra. Kynä laskee
+  yhteensä-rivin, kun lomake annetaan (hyppy) isännälle, joka ottaa sen luettavakseen (lasit otsalla, emäntä huomauttaa) ja ihmettelee
+  alaa, joka on kertaluokkaa pielessä. Sen jälkeen lomakkeen voi vielä ottaa takaisin (A); allekirjoitus (E) on lopullinen: isäntä
+  kirjoittaa nimensä kuulakärkikynällä ja panee hakemuksen kuoreen (kello +30 min). Keskeytetty lomake jää pöydälle, ja sen
+  merkit ovat tallessa seuraavalla kerralla. Mittaamatta jäänyt lohko ei ole lomakkeella. Seuraavana päivänä isäntä lukee maaseutusihteerin
   kirjeen: ilmoitettua alaa verrataan pellon oikeaan alaan. Enintään 3 % poikkeama ja oikea kasvi hyväksytään (15 mk
   lohkolta); liian pieni ala jättää tukea saamatta (8 mk, yli 10 % 4 mk), 3–10 % liian suuri leikkaa tukea (6 mk), yli
   10 % liian suuri hylkää lohkon (0 mk), väärä kasvi 5 mk ja puuttuva lohko 0 mk. Kaikki neljä oikein tuo 20 mk lisän

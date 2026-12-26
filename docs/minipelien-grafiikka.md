@@ -59,7 +59,7 @@ Tausta:
   kolikot kämmenellä, huutelijat, laskettujen äänten taulu ja rahojen palautus.
 - **`scripts/kasipeli.gd`**: käsillä tehtävien lähikuvapelien yhteinen runko: kamera rajauksesta toiseen, otteet ja käsien liuku,
   isäntä ja huutelijat, laskettujen äänten taulu. Pohjana `baarikone_game.gd`:lle, `perhonsidonta_game.gd`:lle,
-  `kino_liimaus_game.gd`:lle, `atk_game.gd`:lle ja `bingo_game.gd`:lle.
+  `kino_liimaus_game.gd`:lle, `atk_game.gd`:lle, `bingo_game.gd`:lle ja `eu_lomake_game.gd`:lle.
 - **`scripts/tarkka_nayttamo.gd`**: lähikuva kaukana origosta. Kajaani on 26 km päässä origosta, ja siellä paikka on tarkka vain
   noin 2 mm:iin: kuidut, langat ja lähikuvan kamera nykivät ja raidoittuvat. Näyttämö siirtää pelin kohteen lähelle origoa ja
   piirtää oikean paikan taustaksi samalla valolla. Käytä, kun pelin kohde on senttien kokoinen ja paikka Kajaanissa tai Vaalassa.
@@ -373,6 +373,20 @@ ATK-kurssi on 3D-peli pääkirjaston ATK-luokassa saman koneen ääressä, jolle
 - **Luokka mukana:** Eino osoittaa hiirellään näyttöä, Raija neuvoo joka tehtävässä ja antaa lopuksi paperitodistuksen, jossa on
   kirjoitettu nimi.
 - **Kupla ei peitä työtä:** näytön, näppäimistön, hiiren ja kasvojen paikat ruudulla lasketaan (`_hud_esteet`).
+
+## EU-lomake (2026-12-26)
+
+EU-tukihakemus täytetään 3D-pelinä Kaisuan pirtin pöydän ääressä ensimmäisestä persoonasta (`eu_lomake_game.gd`, paperit
+`eu_paperit.gd`, esineet `eu_poyta.gd`, isäntä ja emäntä `eu_vaki.gd`, huone `pirtti.gd`). Esikuvina ovat pohjoispohjalaiset tuvat ja
+Lamminahon talo Vaalassa (ks. `tekijanoikeudet.md`).
+
+- **Kynä jättää lyijyä** (`lyijykyna.gdshader`): käsiala piirtyy viiva kerrallaan kärjen mukana paperin karheuteen, ja kumi haalistaa
+  viivan ja jättää tahran. Kumi on kynän päässä: käsi pyöräyttää kynän sormissaan ympäri.
+- **Luvut ovat paperilla, eivät ruudulla.** Mittaukset luetaan ruutuvihkosta ja lomake täytetään sen viereen. Ruudulla on vain
+  rivien tilanne ja näppäimet.
+- **Isäntä on pelin tuomari:** ottaa lomakkeen peukalon ja sormien väliin, siirtää sitä kauemmas tarkentaakseen, saa lasit otsalta nenälle,
+  epäilee väärää kertaluokkaa, allekirjoittaa ja panee paperin kuoreen. Tulos tulee vasta kirjeessä, joten peli ei juhli.
+- **Kädet kiertävät pöydän reunan:** isännän kyynärpäät on haettu testillä niin, että varsi kulkee reunan yli eikä pöytälevyn läpi.
 
 ## Bingo (2026-12-26)
 
