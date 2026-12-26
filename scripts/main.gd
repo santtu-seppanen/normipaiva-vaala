@@ -3840,7 +3840,7 @@ func _on_korkkilapsy_finished(won: Array, quit: bool) -> void:
 ## kellosta 6 h (kesken lopetus 1 h). Palkka ja maine läpäisystä, rike hylkää (maine −2), Esc ei anna palkintoa.
 const RkAmmuntaGame := preload("res://scripts/rk_ammunta_game.gd")
 var _ammunta_day := -1
-var _varuskunta_kajaanista := true  # varuskunnassa taksilla Kajaanista (paluu Kajaaniin); false = huijauskoodilla ulkoa (paluu lähtöpaikkaan)
+var _varuskunta_kajaanista := true  # varuskunnassa taksilla Kajaanista (paluu Kajaaniin); false = jatko tallennuksesta (Kajaani rakennetaan paluussa)
 var _ammunta_game: CanvasLayer
 
 
@@ -5279,13 +5279,14 @@ func _on_kipina_finished(r: Dictionary) -> void:
 
 
 ## Pelkkä harjoitus (`<sivu>/normipaiva-vaala/sota`, osoitekoodi `?koodi=sota`; työpöydällä `-- --sota`): pelimaailmaa ei
-## rakenneta eikä tallenneta, ja lopetus (F) ja harjoituksen loppu aloittavat harjoituksen alusta. Pelin sisäinen
-## näppäinkoodi `sota` on eri asia: se vie oikeassa pelissä varuskunnan ampumaradalle (_varuskunta_kertaus_koodilla).
+## rakenneta eikä tallenneta, ja lopetus (F) ja harjoituksen loppu aloittavat harjoituksen alusta. Ei huijauskoodi:
+## näppäiltynä `sota` ei tee mitään.
+const SOTA_POLKU := "sota"
 var _sota := false
 
 
 func _sota_suoraan() -> bool:
-	return _url_cheat == CHEAT_SOTA or "--sota" in OS.get_cmdline_user_args()
+	return _url_cheat == SOTA_POLKU or "--sota" in OS.get_cmdline_user_args()
 
 
 func _sota_start() -> void:
@@ -7537,8 +7538,8 @@ func _enter_varuskunta() -> void:
 	_show_message("Hoikankangas, Kainuun prikaatin pääportti. Kertausharjoitus arkisin 8–16: ampumarata ja sulkeiset KASARMI 1:n takakentällä.", 5.0)
 
 
-## Varuskunnan retkikartta auki (taksilta, huijauskoodista tai yön jälkeen). at: "portti" (pysäkki), "rata" (ampumapaikan
-## kohde, `sota`-koodi) tai "teltta" (teltan edessä, herätys).
+## Varuskunnan retkikartta auki (taksilta, jatkossa tai yön jälkeen). at: "portti" (pysäkki) tai "teltta" (teltan
+## edessä, herätys).
 func _open_varuskunta(at := "portti") -> void:
 	_retki_close()
 	_retki_id = "varuskunta"
@@ -7552,30 +7553,12 @@ func _open_varuskunta(at := "portti") -> void:
 	tilat.first("varuskunta", 0.4)
 	retki_int.enter()
 	var w: CharacterBody3D = retki_int.walker
-	if at == "rata":
-		var sp: Vector3 = retki_int.spots.ammunta[0]
-		var hd := Vector3(retki_int.rata_dir.x, 0, retki_int.rata_dir.y)  # katse tauluille
-		w.position = sp + Vector3(0, 0.4, 0)
-		w.rotation.y = atan2(-hd.x, -hd.z)
-	elif at == "teltta":
+	if at == "teltta":
 		var td: Array = retki_int.teltta_door()
 		w.position = td[0]
 		w.rotation.y = td[1]
 	w.velocity = Vector3.ZERO
 	retki_int.block_interact()
-
-
-## Kertausharjoituksen huijauskoodi (`sota`): ulkoa suoraan varuskunnan ampumaradalle ilman taksia. Pysäkin taksi vie
-## Kajaanin asemalle kuten taksilla tultaessa (_varuskunta_kajaani_valmiiksi).
-func _varuskunta_kertaus_koodilla() -> void:
-	_varuskunta_kajaanista = false
-	_retki_id = "varuskunta"
-	_retki_hop = VARUSKUNTA_MIN
-	_retki_vaala = _in_vaala
-	_act_begin("cutscene")
-	_retki_from = walker_out.global_position
-	_open_varuskunta("rata")
-	_start_ammunta(true)
 
 
 ## Yö varuskunnassa: telttaan nukutaan (E klo 21 jälkeen) tai siihen sammutaan; seuraava aamu alkaa teltan edestä, ei mökiltä.
@@ -7594,7 +7577,7 @@ func _varuskunta_night(intro: String, passed_out: bool) -> void:
 		clock_min = PASS_OUT_WAKE
 		for k in ["vireys", "keskittyminen"]:
 			tilat.add(k, -0.4)
-	if not _varuskunta_kajaanista:  # koodilla tultu: yö nollasi lähtöpaikan mökille (taksi vie silti Kajaaniin)
+	if not _varuskunta_kajaanista:  # jatko tallennuksesta: yö nollasi lähtöpaikan mökille (taksi vie silti Kajaaniin)
 		_retki_vaala = false
 		_retki_from = walker_out.global_position
 	walker_out.controls_enabled = false  # _new_day laittoi mökin kävelijän ohjattavaksi: ohjataan varuskunnan kävelijää
@@ -7652,9 +7635,9 @@ func _varuskunta_acted(kind: String) -> void:
 	retki_int.block_interact()
 
 
-## `sota`-koodilla tultu varuskuntaan: taksi vie silti Kajaanin asemalle. Kajaani rakennetaan, ja jos pelaaja ei ollut Vaalassa
-## (koodi mökillä), Vaalan tila aloitetaan ja jätetään tauolle kuten junamatkalla (_juna_kajaaniin): paluujuna Vaalaan jatkaa
-## siitä, mopo odottaa Vaalan aseman edessä.
+## Varuskunnasta jatkettu tallennus: Kajaania ei ole vielä rakennettu, mutta pysäkin taksi vie sen asemalle. Kajaani
+## rakennetaan, ja jos pelaaja ei ollut Vaalassa, Vaalan tila aloitetaan ja jätetään tauolle kuten junamatkalla
+## (_juna_kajaaniin): paluujuna Vaalaan jatkaa siitä, mopo odottaa Vaalan aseman edessä.
 func _varuskunta_kajaani_valmiiksi() -> void:
 	_retki_hop = 0.0
 	_retki_vaala = false
@@ -10182,10 +10165,11 @@ const CHEAT_VAALA := "vaala"
 ## Huijauskoodi: "rahaa" missä tahansa antaa 20 mk.
 const CHEAT_RAHAA := "rahaa"
 const CHEAT_RAHAA_EUR := 20.0
-## Huijauskoodi: "sota" ulkona ja mökillä (myös sisällä) vie suoraan kertausharjoituksen ammuntaan (ei kelloa, päivärajaa eikä humalatarkistusta).
-const CHEAT_SOTA := "sota"
+## Huijauskoodi: "kajaani" ulkona (mökillä tai Vaalan matkalla) vie Kajaaniin Hotelli Valjuksen ovelle kuin yön jälkeen
+## (ilmaiseksi) ja nostaa tarinan näytökseen III: Kajaani auki, Helenan lupaus annettu, mopo Kajaanin aseman edessä.
+const CHEAT_KAJAANI := "kajaani"
 var _cheat_buf := ""
-## Huijauskoodi osoitteesta (selainversio): `.../normipaiva-vaala/sota` ohjautuu 404.html:n kautta osoitteeseen `?koodi=sota`.
+## Huijauskoodi osoitteesta (selainversio): `.../normipaiva-vaala/kajaani` ohjautuu 404.html:n kautta osoitteeseen `?koodi=kajaani`.
 ## Koodi ajetaan kerran, kun peli on ulkona eikä välianimaatio tai keskustelu ole käynnissä (kosketuslaitteella ei ole näppäimistöä).
 var _url_cheat := ""
 
@@ -10195,7 +10179,7 @@ func _read_url_cheat() -> String:
 		return ""
 	var v = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('koodi') || ''", true)
 	var code := str(v).strip_edges().to_lower()
-	return code if code in [CHEAT_SOTA, CHEAT_VAALA, CHEAT_RAHAA] else ""
+	return code if code in [SOTA_POLKU, CHEAT_VAALA, CHEAT_KAJAANI, CHEAT_RAHAA] else ""
 
 
 func _url_cheat_tick() -> void:
@@ -10204,10 +10188,10 @@ func _url_cheat_tick() -> void:
 	var code := _url_cheat
 	_url_cheat = ""
 	match code:
-		CHEAT_SOTA:
-			_cheat_sota.call_deferred()
 		CHEAT_VAALA:
 			_cheat_vaala.call_deferred()
+		CHEAT_KAJAANI:
+			_cheat_kajaani.call_deferred()
 		CHEAT_RAHAA:
 			_cheat_rahaa.call_deferred()
 
@@ -10215,14 +10199,13 @@ func _url_cheat_tick() -> void:
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo and event.unicode > 0):
 		return
-	_cheat_buf = (_cheat_buf + char(event.unicode).to_lower()).right(maxi(CHEAT_VAALA.length(), CHEAT_RAHAA.length()))
-	if _cheat_buf.ends_with(CHEAT_SOTA):
-		_cheat_buf = ""
-		_cheat_sota.call_deferred()
-		return
+	_cheat_buf = (_cheat_buf + char(event.unicode).to_lower()).right(CHEAT_KAJAANI.length())  # pisin koodi
 	if _cheat_buf.ends_with(CHEAT_VAALA):
 		_cheat_buf = ""
 		_cheat_vaala.call_deferred()
+	elif _cheat_buf.ends_with(CHEAT_KAJAANI):
+		_cheat_buf = ""
+		_cheat_kajaani.call_deferred()
 	elif _cheat_buf.ends_with(CHEAT_RAHAA):
 		_cheat_buf = ""
 		_cheat_rahaa.call_deferred()
@@ -10237,22 +10220,6 @@ func _cheat_rahaa() -> void:
 	_show_message("Taskusta löytyi kaksikymppinen! +%s mk. Rahaa %s mk." % [_eur(CHEAT_RAHAA_EUR), _eur(money)], 2.5)
 
 
-func _cheat_sota() -> void:
-	await get_tree().process_frame
-	if _inventory.visible:
-		_inventory.toggle()
-	if cutscene.busy or _talk_box.is_open() or not state in ["ulkona", "in_mokki"]:
-		return  # mökin sisällä (in_mokki) koodi toimii myös; muut sisätilat ohitetaan
-	if _ammunta_game != null:
-		return
-	if state == "in_mokki":
-		mokki_int.leave()
-		state = _mokki_prev
-		if state != "ulkona":
-			state = "ulkona"
-	_varuskunta_kertaus_koodilla()
-
-
 func _cheat_vaala() -> void:
 	await get_tree().process_frame
 	if _inventory.visible:
@@ -10264,6 +10231,34 @@ func _cheat_vaala() -> void:
 	quests.tarina.nosta_naytos(2)  # kehittäjäreitti: mopo ja Vaala auki (#160)
 	_gasthaus_morning("Heräsit Vaalan Gasthausista. Miten tänne tultiin? Lakanat oli puhtaat ja aamukahvi kuului hintaan.\n",
 		"VAALA! Huomenta Gasthausista, mopo odottaa pihassa. Paapeliin on n. 11 km.")
+
+
+func _cheat_kajaani() -> void:
+	for i in 2:  # koodin viimeinen I avaa repun vasta seuraavan ruudun _process-kutsussa (journal.gd)
+		await get_tree().process_frame
+	if _inventory.visible:
+		_inventory.toggle()
+	if cutscene.busy or _talk_box.is_open() or state != "ulkona":
+		return
+	_act_begin("cutscene")
+	_ensure_kajaani()
+	if not kajaani.valmis:
+		_loading_show()
+		await kajaani.rakenna_vaiheittain(_loading_step)
+	_vaala_tauolle()  # paluujuna ja -bussi jatkavat Vaalan tilasta (mökiltä lähdettäessä sitä ei vielä ole)
+	# Tarina ennen päivän vaihtoa: aamun rivit ja päiväkirja ovat jo näytöksen III mukaiset.
+	quests.tarina.aseta_lippu("mopo_avaimet")
+	if not quests.tarina.lippu("kajaani_auki"):
+		rikos_osa("kamppa")._kajaani_aukeaa()
+	rikos_osa("helena").koodi_kajaaniin()
+	quests.tarina.nosta_naytos(3)
+	kajaani.park_mopo()
+	_kajaani_morning("Heräsit Kajaanista, Hotelli Valjuksesta. Miten tänne tultiin? Huone oli maksettu.\n",
+		"KAJAANI! Huomenta Valjuksesta, mopo odottaa aseman edessä. Vaalaan pääsee junalla.")
+	tilat.first("kajaani", 0.5)
+	_queue_message("NÄYTÖS %s  ·  Päiväkirjaan (%s) uusi luku: Kajaani" % [quests.tarina.naytos_nimi().to_upper(), Settings.action_key("journal")], 4.5)
+	_loading_hide()
+	_save_game()
 
 
 var _taneli_fare := 0.0  # Pitkän Tanelin reissun taksimaksu (meno-paluu); -1 = rekkakyyti
@@ -10378,7 +10373,7 @@ func _on_retki_exited() -> void:
 	Sfx.play("door_close", -3.0)
 	state = "cutscene"
 	_hud.visible = false
-	if _retki_id == "varuskunta":  # pysäkin taksi vie aina Kajaanin asemalle, myös `sota`-koodilla tultaessa
+	if _retki_id == "varuskunta":  # pysäkin taksi vie aina Kajaanin asemalle, myös jatketussa tallennuksessa
 		if not _varuskunta_kajaanista:
 			await _varuskunta_kajaani_valmiiksi()
 		_vaala_tauolle()  # teltassa yöpyneellä Vaalan tila on nollattu
@@ -29343,64 +29338,103 @@ func _maybe_screenshot() -> void:
 				mopo_trip.mopo.position.distance_to(vl.door_pos("gasthaus")) if vl != null else -1.0,
 				mopo_trip.mopo.position.y - vl.h(mopo_trip.mopo.position.x, mopo_trip.mopo.position.z) if vl != null else -99.0, _msg.text])
 			await load("res://tools/testit/ruutu.gd").kuva(self, path)
-		"sotakoodi":
-			# Huijauskoodi: "sota" ulkona käynnistää kertausharjoituksen heti, myös yöllä (kello- ja päiväraja ohitetaan).
-			var tw := 0
-			while (cutscene.busy or state != "ulkona") and tw < 600:  # alun välianimaatio loppuu ennen koodia
-				await get_tree().process_frame
-				tw += 1
-			clock_min = 2.0 * 60.0
-			_ammunta_day = day
-			for c in CHEAT_SOTA:
-				var ev := InputEventKey.new()
-				ev.pressed = true
-				ev.keycode = OS.find_keycode_from_string(c.to_upper())
-				ev.unicode = c.unicode_at(0)
-				Input.parse_input_event(ev)
-				await get_tree().process_frame
-				var up := ev.duplicate()
-				up.pressed = false
-				Input.parse_input_event(up)
-				await get_tree().process_frame
-			for i in 30:
-				await get_tree().process_frame
-			print("KOODI sota: tila %s, peli käynnissä %s" % [state, _ammunta_game != null])
-			if state != "minigame" or _ammunta_game == null:
-				print("TESTI VIKA sota-koodi ei käynnistänyt kertausharjoitusta (tila %s)" % state)
-			await load("res://tools/testit/ruutu.gd").kuva(self, path)
-			get_tree().quit()
-		"urlkoodi":
-			# Osoitteesta tuleva koodi (`_url_cheat`, selaimessa ?koodi=sota) käynnistää kertausharjoituksen ilman näppäimiä.
+		"kajaanikoodi", "urlkoodi":
+			# Huijauskoodi "kajaani" (kajaanikoodi: näppäimillä kotipihalla, --vaalasta: Vaalan matkalta; urlkoodi: osoitteesta):
+			# aamu Valjuksen ovella, näytös III, Helena Kajaanissa ja paluujuna Vaalaan. Näppäilty `sota` ei tee mitään.
 			var tu := 0
 			while (cutscene.busy or state != "ulkona") and tu < 600:
 				await get_tree().process_frame
 				tu += 1
-			_ammunta_day = day
-			_url_cheat = CHEAT_SOTA
+			_kajaani_testi = false
+			quests.tarina.naytos = 1
+			for f in ["kajaani", "siitari", "lava", "mopokisa_voitto"]:
+				tilat.firsts.erase(f)
+			if "--vaalasta" in OS.get_cmdline_user_args():
+				_test_mopo()
+				for i in 30:
+					await get_tree().process_frame
+			var nappaile := func(koodi: String) -> void:
+				for c in koodi:
+					var ev := InputEventKey.new()
+					ev.pressed = true
+					ev.keycode = OS.find_keycode_from_string(c.to_upper())
+					ev.physical_keycode = ev.keycode  # toiminnot (I = reppu) lukevat fyysisen näppäimen
+					ev.unicode = c.unicode_at(0)
+					Input.parse_input_event(ev)
+					await get_tree().process_frame
+					var up := ev.duplicate()
+					up.pressed = false
+					Input.parse_input_event(up)
+					await get_tree().process_frame
+			var dk := day
+			var rahat := money
+			if scene == "urlkoodi":
+				_url_cheat = CHEAT_KAJAANI
+			else:
+				await nappaile.call("sota")
+				for i in 30:
+					await get_tree().process_frame
+				if state != "ulkona" or _ammunta_game != null:
+					print("TESTI VIKA poistettu sota-koodi teki jotain (tila %s)" % state)
+				if _journal.visible:
+					_journal.toggle()  # sota-sanan O avasi päiväkirjan
+				await get_tree().process_frame
+				await nappaile.call(CHEAT_KAJAANI)
+			var tk2 := 0
+			while state != "in_kajaani" and tk2 < 3600:
+				await get_tree().process_frame
+				tk2 += 1
+			for i in 60:
+				await get_tree().physics_frame
+			var tt2 = quests.tarina
+			var he = rikos_osa("helena")
+			var ovi: Vector3 = kajaani.spots.valjus[0] if kajaani != null else Vector3.INF
+			var kd: float = kajaani.walker.position.distance_to(ovi) if kajaani != null else -1.0
+			var md: float = kajaani.mopo.position.distance_to(kajaani.mopo_park) if kajaani != null else -1.0
+			print("KOODI kajaani: päivä %d -> %d, tila %s, Valjuksesta %.1f m, mopo asemalta %.1f m, raha %.1f -> %.1f, näytös %s, Helena Kajaanissa %s (%.0f), viesti '%s'" % [
+				dk, day, state, kd, md, rahat, money, tt2.naytos_nimi(), he.kajaanissa(), tt2.arvo("helena"), _msg.text])
+			if state != "in_kajaani" or day != dk + 1 or kd < 0.0 or kd > 3.0 or md > 3.0 or money < rahat or _url_cheat != "":
+				print("TESTI VIKA kajaani-koodi ei vienyt Valjuksen aamuun")
+			if tt2.naytos != 3 or not _kajaani_auki() or not he.kajaanissa() or tt2.arvo("helena") < he.LUPAUS_RAJA or he.paikalla():
+				print("TESTI VIKA kajaani-koodi ei nostanut tarinaa näytökseen III")
+			if _inventory.visible or _journal.visible or _loading_layer != null or not kajaani.walker.controls_enabled or not kajaani.mopo.visible:
+				print("TESTI VIKA kajaani-koodin jälkeen reppu tai latausruutu auki, ohjaus pois tai mopo piilossa")
+			if DisplayServer.get_name() != "headless":
+				await load("res://tools/testit/ruutu.gd").kuva(self, path)
+			_juna_vaalaan()
+			var tv2 := 0
+			while (cutscene.busy or state != "ulkona") and tv2 < 60 * 90:
+				await get_tree().process_frame
+				tv2 += 1
 			for i in 30:
 				await get_tree().process_frame
-			print("KOODI url: tila %s, peli käynnissä %s, koodi jäljellä '%s'" % [state, _ammunta_game != null, _url_cheat])
-			if state != "minigame" or _ammunta_game == null or _url_cheat != "":
-				print("TESTI VIKA url-koodi ei käynnistänyt kertausharjoitusta (tila %s)" % state)
+			print("KOODI juna Vaalaan: tila %s, Vaalassa %s, ohjaus %s, kartta %s" % [state, _in_vaala, walker_out.controls_enabled, mopo_trip.alue])
+			if state != "ulkona" or not _in_vaala or not walker_out.controls_enabled or not mopo_trip.mopo.visible or mopo_trip.alue != "vaala":
+				print("TESTI VIKA paluujuna Vaalaan kajaani-koodin jälkeen")
 			get_tree().quit()
 		"telttayo":
-			# `sota`-koodi vie ampumaradalle; minipelistä poistuttaessa hahmo pysyy siinä; yö (sammuminen ja E) vietetään
-			# teltassa ja aamu alkaa teltan edestä; bussipysäkiltä paluu lähtöpaikkaan.
+			# Varuskunta kuten jatketussa tallennuksessa (Kajaania ei rakennettu), ammunta ampumapaikalla; minipelistä poistuttaessa hahmo pysyy siinä; yö (sammuminen ja E) vietetään
+			# teltassa ja aamu alkaa teltan edestä; bussipysäkiltä taksi Kajaanin asemalle.
 			var th := 0
 			while (cutscene.busy or state != "ulkona") and th < 600:
 				await get_tree().process_frame
 				th += 1
 			var home := walker_out.global_position
 			_ammunta_day = day
-			_url_cheat = CHEAT_SOTA
-			for i in 30:
-				await get_tree().process_frame
+			_act_begin("cutscene")
+			_retki_from = home
+			_varuskunta_kajaanista = false
+			_open_varuskunta()
 			var rw: CharacterBody3D = retki_int.walker
 			var sp: Vector3 = retki_int.spots.ammunta[0]
+			rw.position = sp + Vector3(0, 0.4, 0)
+			_start_ammunta(true)
+			for i in 30:
+				await get_tree().process_frame
 			var d_before := Vector2(rw.position.x - sp.x, rw.position.z - sp.z).length()
-			print("HY koodi: tila %s, etäisyys ampumapaikan kohteesta %.2f m" % [state, d_before])
+			print("HY ammunta: tila %s, etäisyys ampumapaikan kohteesta %.2f m" % [state, d_before])
 			if state != "minigame" or _ammunta_game == null or d_before > 1.5:
-				print("TESTI VIKA sota-koodi ei vienyt ampumaradalle (tila %s, %.1f m)" % [state, d_before])
+				print("TESTI VIKA ammunta ei alkanut ampumaradalla (tila %s, %.1f m)" % [state, d_before])
 			var p0 := rw.position
 			_ammunta_game.queue_free()
 			_on_ammunta_finished({"quit": true})
@@ -29455,7 +29489,7 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			if DisplayServer.get_name() != "headless":
 				await load("res://tools/testit/ruutu.gd").kuva(self, path)
-			# Pysäkin taksi vie Kajaanin asemalle (myös koodilla tultaessa), ja sieltä juna Vaalaan toimii.
+			# Pysäkin taksi vie Kajaanin asemalle (myös jatketussa tallennuksessa), ja sieltä juna Vaalaan toimii.
 			rw3.position = retki_int.spots.bussi[0] + Vector3(0, 0.4, 0)
 			_on_retki_exited()
 			var tb := 0

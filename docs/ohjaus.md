@@ -234,9 +234,9 @@ Työpöydällä ohjaimia voi kokeilla käynnistämällä pelin `godot --path . -
 
 ## Huijauskoodit
 
-Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun ja avaa mopon (tarinan näytös 2, #160), `rahaa` antaa 20 mk, `sota` vie varuskunnan ampumaradalle ja käynnistää kertausharjoituksen ammunnan heti (myös mökin sisältä; hahmo jää ampumapaikalle, paluu bussipysäkiltä; ei kello-, päivä- eikä humalarajaa; testi `scene sotakoodi`). Selainversiossa osoite ajaa koodin ilman näppäimistöä: `<sivu>/normipaiva-vaala/vaala` ja `/rahaa` ohjautuvat `404.html`:n kautta osoitteeseen `?koodi=<koodi>`, ja koodi ajetaan, kun pelaaja on ulkona (toimii puhelimella; testi `scene urlkoodi`).
+Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun ja avaa mopon (tarinan näytös 2, #160), `rahaa` antaa 20 mk (toimii muuallakin kuin ulkona), `kajaani` vie Kajaaniin Hotelli Valjuksen ovelle seuraavaan aamuun ilmaiseksi ja nostaa tarinan näytökseen III: Kajaani auki (juna, linja-auto, taksiretket), mopon avaimet saatu, luvut 5 ja 6 ohitettu ja Helenan lupaus annettu (mittari vähintään 45; huumeiden takia lähtenyt Helena ei palaa), mopo odottaa Kajaanin aseman edessä ja junalla pääsee Vaalaan (testi `scene kajaanikoodi`, Vaalasta `-- --vaalasta`). Selainversiossa osoite ajaa koodin ilman näppäimistöä: `<sivu>/normipaiva-vaala/vaala`, `/kajaani` ja `/rahaa` ohjautuvat `404.html`:n kautta osoitteeseen `?koodi=<koodi>`, ja koodi ajetaan, kun pelaaja on ulkona (toimii puhelimella; testi `scene urlkoodi`).
 
-Polku `/sota` on eri asia kuin näppäinkoodi: se avaa pelkän kertausharjoituksen esittelynä. Pelimaailmaa ei rakenneta
+Polku `/sota` ei ole huijauskoodi (näppäiltynä `sota` ei tee mitään): se avaa pelkän kertausharjoituksen esittelynä. Pelimaailmaa ei rakenneta
 (sivu aukeaa heti harjoitukseen) eikä peliä tallenneta, joten linkki ei siirrä pelaajan omaa tallennusta minnekään.
 Lopetus (F) ja harjoituksen loppu aloittavat harjoituksen alusta, eikä päivärajaa ole. Työpöydällä sama on
 `godot --path . -- --sota`. Toteutus `main.gd _sota_start`, testi `--headless scene sotapolku -- --sota`.

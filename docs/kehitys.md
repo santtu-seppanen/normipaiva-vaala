@@ -1197,7 +1197,7 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   tila `in_retki`, `_retki_id = "varuskunta"`), KASARMI 1:n takakentällä ampumapaikan E kutsuu `_start_ammunta`, sulkeiskentän `_start_sulkeiset` ja porras B:n ovi vie tupaan (`kasarmi_interior.gd`). Testi `--scene=varuskunta`
   (myös aita: kohteet oikealla puolella `inside_fence`, kävely aukosta ilman vartijaa pysähtyy, vartija päästää sisään ja
   ulos, rata, sulkeiset ja teltta takakentällä, rata 300 m ja vähintään 10 m rakennuksista, tupa (punkat ja pinkat), kuvat `_portti_sisalta`, `_aita*`, `_teltta*`,
-  `_takakentta`, `_rata*`, `_maalialue`, `_kasarmi*`, `_tupa*`). `--scene=telttayo`: `sota`-koodi, yö teltassa, pysäkin taksi Kajaanin asemalle ja juna Vaalaan.
+  `_takakentta`, `_rata*`, `_maalialue`, `_kasarmi*`, `_tupa*`). `--scene=telttayo`: ammunta, yö teltassa, pysäkin taksi Kajaanin asemalle ja juna Vaalaan.
 - Kajaanin talot rinteessä ja maasto (laservertailu 2026-12-01): pelin maasto vastaa MML:n laserin 2020 maanpintaa
   (luokka 2) talojen vierellä (mediaani 0,00 m), mutta korkeusmallin lehtisauma oli leivottu koko kartan keskiarvoksi
   (146,2 m vino viiva x ≈ 156…190 ja z ≈ −272: jopa 20 m kuoppia tai harjanteita, mm. V-36 Asemakadun "harjanne").
