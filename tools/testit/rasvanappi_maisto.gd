@@ -1,10 +1,10 @@
 extends Node
-## Rasvanapin maistamiskohta (scripts/rasvanappi_maisto.gd), kermamansikka (rasvanappi_kermamansikka.gd: --osa=mansikka oma sormi, antaja =
-## arvaajan sormi, --kuka=kaikki) ja lattian mansikat (rasvanappi_mansikat.gd: --osa=marjat). Maistamiskohta: väärä arvaus (oma sormi taskulampun valossa) ja oikea arvaus (arvaajan
+## Rasvanapin maistamiskohta (scripts/rasvanappi_maisto.gd) ja kermamansikka (rasvanappi_kermamansikka.gd: --osa=mansikka oma sormi,
+## antaja = arvaajan sormi, --kuka=kaikki). Maistamiskohta: väärä arvaus (oma sormi taskulampun valossa) ja oikea arvaus (arvaajan
 ## sormi pimeässä: vain äänet, sitten ilme). Kuvat vaiheista ja tarkistukset: rajaus solisluista ylöspäin, muut piilossa, pimeä ennen
 ## lamppua, rasvan koko, nivelet ja paluu peliin. --osa=aanet: jokaisella oma repliikki ja kaksi naurua, ne mahtuvat ennen loppua,
 ## ja ohitus (E) hiljentää kaiken.
-## tools/testit/aja.sh --kiintea tscn tools/testit/rasvanappi_maisto.tscn [--osa=oma|toisen|hahmot|mansikka|antaja|marjat|aanet|hae|video|mansikkavideo] [--kuka=pekka]
+## tools/testit/aja.sh --kiintea tscn tools/testit/rasvanappi_maisto.tscn [--osa=oma|toisen|hahmot|mansikka|antaja|aanet|hae|video|mansikkavideo] [--kuka=pekka]
 
 const Game := preload("res://scripts/rasvanappi_game.gd")
 const Kolmio := preload("res://scripts/kolmiomittaus.gd")
@@ -125,8 +125,6 @@ func _aja() -> void:
 			await _aanet()
 		"hae":
 			await _hae()
-		"marjat":
-			await _marjat()
 		"mansikkavideo":
 			await _mansikkavideo()
 		"haelepo":
@@ -136,6 +134,7 @@ func _aja() -> void:
 		"video":
 			await _video()
 		"mansikka", "antaja":
+			await _pimea_olohuone()
 			await _mansikka(osa == "antaja")
 	print("MAISTO valmis, vikoja %d" % viat)
 	get_tree().quit()
@@ -382,156 +381,28 @@ func _ruutuja(n: int) -> void:
 		await get_tree().process_frame
 
 
-## Hahmot syrjään (paikallaan nurkissa) ja pelaaja lähtöpaikkaan; kuvissa hahmot piilossa, vain lattia ja mansikat.
-func _tyhjaa(paikka: Vector2, kulma: float) -> void:
-	for i in g.npcs.size():
-		g.npcs[i].merge({"pos": Vector2(11.3 - i * 0.7, 3.0 if i % 2 == 0 else 4.4), "flee_t": 0.0, "pause_t": 60.0, "turn_t": 60.0, "puff_t": 60.0, "moving": false}, true)
-	g.me.pos = paikka
-	g.me.ang = kulma
-	g.me.moving = false
-	for c: Node3D in g._hall.crawlers:
-		c.visible = false
-	for m: Dictionary in g._mansikat._marjat.duplicate():
-		m.solmu.queue_free()
-	g._mansikat._marjat.clear()
-	g._puffs.clear()
-
-
-func _paina(nimi: String, kesto: int) -> void:
-	Input.action_press(nimi)
-	await _ruutuja(kesto)
-	Input.action_release(nimi)
-	await _ruutuja(1)
-
-
-## Mansikat lattialla: kaatuminen, poiminta hiljaa, litistys kiireessä, heitto ja osuma, jahtaajan litistys ja loppulause.
-func _marjat() -> void:
+## Olohuoneen pimeä peli: mansikoita on vain kermamansikassa, ei lattialla, ohjerivillä eikä tuloksessa. Rahin kulho jää paikalleen.
+func _pimea_olohuone() -> void:
 	await _uusi(true)
-	_ok(g._mansikat != null and g.rules.mansikka and g.rules.kerma, "olohuoneessa on kerma ja mansikat")
 	g._lights_out()
-	await _ruutuja(3)
-	var ms: Node3D = g._mansikat
-	var paikat: Array = ms._marjat.map(func(m: Dictionary) -> Vector2: return m.pos)
-	_ok(paikat.size() == ms.ALUSSA and paikat.all(func(p: Vector2) -> bool: return not g._blocked(p)), "kaatuessa %d marjaa vapailla paikoilla" % paikat.size())
-	var kulho: Node3D = g._hall.find_child("Mansikat", true, false)
-	_ok(kulho == null or not kulho.visible, "rahin kulho tyhjeni (%s)" % kulho)
 	while g._mode != "pimea":
 		await get_tree().process_frame
-	await get_tree().create_timer(2.2).timeout
-	for c: Node3D in g._hall.crawlers:
-		c.visible = false
-	await _kuva("marjat_alku")
-	# Hiljaa kontaten marja jää käteen.
-	_tyhjaa(Vector2(5.0, 3.0), 0.0)
-	ms.aseta(Vector2(6.0, 3.0))
-	ms.aseta(Vector2(6.5, 2.2))
-	await _ruutuja(2)
-	await _kuva("marjat_lattia")
-	var ennen: int = g.strawberries
-	await _paina("right", 50)
-	_ok(g.strawberries == ennen + 1 and ms.litistetty == 0, "hiljaa: marja käteen (%d)" % g.strawberries)
-	await _kuva("marjat_poiminta")
-	# Kiireessä se litistyy ja rasvanappi kuulee.
-	_tyhjaa(Vector2(5.0, 3.0), 0.0)
-	g.nappi = 1
-	g.npcs[1].merge({"butter_t": 0.0, "target": 2, "hunt_t": 20.0, "pos": Vector2(9.0, 4.6)}, true)
-	g.npcs[0].pos = Vector2(6.6, 4.6)
-	ms.aseta(Vector2(6.2, 3.0))
-	Input.action_press("sprint")
-	await _paina("right", 36)
-	Input.action_release("sprint")
-	_ok(g.strawberries == ennen + 1 and ms.litistetty == 1, "kiireessä: marja litistyi")
-	_ok(g.npcs[1].target == -1 and g.npcs[0].flee_t > 0.0, "rasvanappi kuuli (kohde %d) ja lähellä oleva säikähti (%.1f s)" % [g.npcs[1].target, g.npcs[0].flee_t])
-	await _kuva("marjat_litistys")
-	# Sama konttaajan silmistä: marja ja läntti lattialla edessä.
-	_tyhjaa(Vector2(4.9, 3.0), 0.0)
-	g._hall.set_fps(true)
-	ms.aseta(Vector2(6.3, 2.75))
-	await _ruutuja(3)
-	for c: Node3D in g._hall.crawlers:
-		c.visible = false
-	await _kuva("marjat_fps")
-	g._hall.set_fps(false)
-	await _ruutuja(2)
-	# Heitto: osuma huudattaa ja säikäyttää rasvanapin.
-	_tyhjaa(Vector2(4.6, 3.0), 0.0)
-	g.npcs[1].merge({"pos": Vector2(7.4, 3.0), "target": -1, "hunt_t": 20.0, "butter_t": 5.0}, true)
-	await _paina("bell", 2)
-	await _ruutuja(5)
-	await _kuva("marjat_heitto")
-	_ok(g.strawberries == ennen, "heitto vei marjan (%d)" % g.strawberries)
-	var huuto := ""
-	for i in 60:
-		await get_tree().process_frame
-		for q: Dictionary in g._puffs:
-			if q.text == g.people[1].osuma:
-				huuto = q.text
-		if huuto != "":
-			break
-	_ok(huuto != "" and g.npcs[1].flee_t > 0.0 and g.npcs[1].target != -1, "osuma: \"%s\", rasvanappi pakenee %.1f s, uusi kohde %d" % [huuto, g.npcs[1].flee_t, g.npcs[1].target])
-	await _ruutuja(4)
-	await _kuva("marjat_osuma")
-	await _paina("bell", 2)
-	_ok(ms._lento.is_empty() and g.strawberries == ennen, "tyhjin käsin ei heitetä")
-	# Ohi mennyt marja läiskähtää lattiaan.
-	_tyhjaa(Vector2(2.0, 3.0), 0.0)
-	g.nappi = -1
-	g.strawberries = 1
-	var l0: int = ms.litistetty
-	await _paina("bell", 2)
-	await _ruutuja(60)
-	_ok(ms._lento.is_empty() and ms.litistetty == l0 + 1 and g.strawberries == 0, "ohi: läntti lattiassa")
-	# Jahtaava rasvanappi litistää marjan itse.
-	_tyhjaa(Vector2(2.0, 3.0), 0.0)
-	g.nappi = 2
-	g.npcs[2].merge({"pos": Vector2(6.0, 5.0), "target": -1, "hunt_t": 20.0, "butter_t": 0.0, "ang": PI, "goal": PI}, true)
-	ms.aseta(Vector2(5.4, 4.9))
-	for i in 90:
-		await get_tree().process_frame
-		if ms.litistetty > l0 + 1:
-			break
-	_ok(ms.litistetty == l0 + 2, "jahtaaja litisti marjan")
-	# Kierroksen jälkeen lisää, enintään ENINTAAN.
-	for i in 12:
-		ms.lisaa(2)
-	_ok(ms._marjat.size() <= ms.ENINTAAN and ms._marjat.size() >= 8, "marjoja enintään %d (%d)" % [ms.ENINTAAN, ms._marjat.size()])
-	g.strawberries = 3
-	g._end()
-	_ok("litistynyttä mansikkaa" in String(g._end_lines[-1]), "loppulause: %s" % g._end_lines[-1])
-	for c: Node3D in g._hall.crawlers:
-		c.visible = false
-	await get_tree().create_timer(1.1).timeout
-	for c: Node3D in g._hall.crawlers:
-		c.visible = false
-	await _kuva("marjat_loppu")
+	await _ruutuja(30)
+	var marjoja: int = g._hall.find_children("Mansikka*", "Node3D", true, false).size()
+	var tekstit := (String(g._info.text) + String(g._keys._text)).to_lower()
+	_ok(marjoja == 0 and not tekstit.contains("mansik"), "pimeässä ei mansikoita (%d): %s" % [marjoja, g._info.text])
+	var kulho := g._hall.find_child("Mansikat", true, false) as Node3D
+	_ok(kulho != null and kulho.visible, "rahin kulho paikallaan")
 	var tulos := {}
 	g.finished.connect(func(r: Dictionary) -> void: tulos.merge(r))
 	g._done(true)
-	_ok(tulos.get("mansikat", -1) == 3, "aamun yhteenvetoon mansikoita %s" % tulos.get("mansikat", -1))
+	_ok(not tulos.is_empty() and not tulos.has("mansikat"), "tuloksessa ei ole mansikkalukua")
 	g = null
 
 
-## Video (--video): lattian mansikat ilman hahmoja (poiminta, litistys, heitto) ja kermamansikka neljästi.
+## Video (--video): kermamansikka neljästi, omasta ja arvaajan sormesta.
 func _mansikkavideo() -> void:
 	await _uusi(true)
-	g._lights_out()
-	while g._mode != "pimea":
-		await get_tree().process_frame
-	_tyhjaa(Vector2(3.4, 3.0), 0.0)
-	var ms: Node3D = g._mansikat
-	for p: Vector2 in [Vector2(4.6, 3.0), Vector2(5.4, 3.1), Vector2(7.6, 3.0), Vector2(6.2, 2.0), Vector2(8.8, 4.4), Vector2(3.0, 5.0), Vector2(10.2, 3.2)]:
-		ms.aseta(p)
-	var fr := int(Engine.max_fps if Engine.max_fps > 0 else 30)
-	await _ruutuja(fr)
-	await _paina("right", fr * 5 / 2)
-	await _ruutuja(fr / 2)
-	Input.action_press("sprint")
-	await _paina("right", fr * 9 / 5)
-	Input.action_release("sprint")
-	await _ruutuja(fr)
-	g.npcs[1].merge({"pos": g.me.pos + Vector2(2.6, 0.0)}, true)
-	await _paina("bell", 2)
-	await _ruutuja(fr * 2)
 	for e: Array in [["tero", false], ["katja", true], ["me", false], ["timo", true]]:
 		if g._maisto != null:
 			g._maisto_hiljaa(false)
