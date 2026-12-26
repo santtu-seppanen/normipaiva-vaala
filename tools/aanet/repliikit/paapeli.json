@@ -1,0 +1,403 @@
+[
+	{
+		"kuka": "santtu",
+		"teksti": "Missä sää oot?! ...VAALASSA?!",
+		"ohje": "speaking loudly on the telephone, worried and furious, last word shouted in disbelief",
+		"puhe": "Missä sää oot?! Vaalassa?!"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Auton alle! Mopolla! Taas!",
+		"ohje": "speaking loudly on the telephone, furious, exasperated, each word a separate outburst"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Mää sanoin, että se mopo on hengenvaarallinen!",
+		"ohje": "speaking loudly on the telephone, angry, scolding, worried underneath"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Ja mökille siitä, heti kun pystyt!",
+		"ohje": "speaking loudly on the telephone, commanding, stern, still caring"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Junan alle! JUNAN!",
+		"ohje": "speaking loudly on the telephone, shocked, shouting the last word",
+		"puhe": "Junan alle! Junan!"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Mää olin jo valmis soittamaan pelastuslaitokselle!",
+		"ohje": "speaking loudly on the telephone, upset, voice almost breaking from worry"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Koko yön mää istuin kuistilla!",
+		"ohje": "speaking loudly on the telephone, tired and hurt, reproachful"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Taas jotain kaljareissuja!",
+		"ohje": "speaking loudly on the telephone, angry, disappointed, grumbling"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Kuinka monta kertaa pitää sanoa!",
+		"ohje": "speaking loudly on the telephone, exasperated, scolding"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Ja mökille siitä, heti!",
+		"ohje": "speaking loudly on the telephone, commanding, barking an order"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Mun piti elvyttää sut!",
+		"ohje": "speaking loudly on the telephone, shaken, close to tears, angry"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Sää et hengittäny! Ymmärrätkö sää?",
+		"ohje": "speaking loudly on the telephone, shaken and desperate, then pleading"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Mää en nukkunu koko yönä.",
+		"ohje": "speaking on the telephone, exhausted, quiet, heavy"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "HUUMEET ON VAARALLISIA. OIKEASTI.",
+		"ohje": "speaking on the telephone, dead serious, slow, stressing every word",
+		"puhe": "Huumeet on vaarallisia. Oikeasti."
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Poliisi soitti. Sut pidätettiin!",
+		"ohje": "speaking loudly on the telephone, cold anger, then shouting in disbelief"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Sää olit yön putkassa!",
+		"ohje": "speaking loudly on the telephone, angry, ashamed of him"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Sakot maksetaan sun rahoista.",
+		"ohje": "speaking on the telephone, dry, strict, final"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Ja mökille siitä, heti kun pääset!",
+		"ohje": "speaking loudly on the telephone, commanding, stern, still caring"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Roivainen sano, että sää ajelit varastetulla autolla.",
+		"ohje": "speaking on the telephone, angry, disbelieving"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Roivainen sano, että sulla oli paketti tarakalla.",
+		"ohje": "speaking on the telephone, suspicious, angry"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Kajaanin poliisi sano, että sää kannoit pakettia.",
+		"ohje": "speaking on the telephone, suspicious, angry"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Roivainen sano, että kämpältä löyty vaikka mitä.",
+		"ohje": "speaking on the telephone, angry, disappointed"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Roivainen sano, että sää myit lääkkeitä torilla.",
+		"ohje": "speaking on the telephone, angry, disappointed"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "K-kyllä...",
+		"ohje": "speaking on the telephone, quiet, ashamed and hung over, mumbling, stuttering",
+		"puhe": "K, kyllä..."
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Joo...",
+		"ohje": "speaking on the telephone, quiet, ashamed and hung over, mumbling"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Joo, joo... kyllä...",
+		"ohje": "speaking on the telephone, quiet, ashamed and hung over, mumbling"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Kyllä. Anteeks.",
+		"ohje": "speaking on the telephone, quiet, ashamed and hung over, mumbling, sincere"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Tässä. Mopon avaimet. Nyt sää oot valmis. Pijä se ehjänä, ja bensat maksat ite.",
+		"ohje": "handing over keys, proud, warm, dry humour at the end"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "No. Kerro nyt, mitä oikein tapahtui?",
+		"ohje": "quiet, warm, curious, sitting in a sauna"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Mä tein pelin. Siinä vaimo näytti vähän... huonolta. Se löysi sen.",
+		"ohje": "embarrassed, confessing, hesitating in the middle"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Ei se ollu ees valmis. Peli sen teki.",
+		"ohje": "defensive, sulky, quiet"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Hahhah haa! Voi sinua.",
+		"ohje": "laughing heartily, then warm pity",
+		"puhe": "[laughing] Hahhah haa! Voi sinua."
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Ei se peli sitä tehny. Kyllä sää sen tiiät.",
+		"ohje": "calm, serious, gentle"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Oma ruoka maistuu aina paremmalta.",
+		"ohje": "content, relaxed, eating on a porch in the evening"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Ei oo kotona maistunu näin hyvältä.",
+		"ohje": "content, a little wistful"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Ilta on pitkä, ja huomenna taas hommiin. Hyvä näin.",
+		"ohje": "calm, satisfied, quiet evening"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Mahtuuko tänne? Otin kylmät mukaan.",
+		"ohje": "cheerful, coming through a sauna door"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Löylyä ilman kaljaa? Ei tule kysymykseenkään.",
+		"ohje": "mock outrage, cheerful"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Kuulin ku kiuas sihahti. Tässä, kylmää.",
+		"ohje": "friendly, handing over a cold beer"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Kippis! Tää on mökin paras hetki.",
+		"ohje": "cheerful toast, then relaxed"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Aaah. Tätä varten tää mökki on olemassa.",
+		"ohje": "long relaxed sigh of pleasure, then content"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Heitä vielä yks, ei se meitä tapa.",
+		"ohje": "relaxed, joking"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Kippis! Tää on reissun paras hetki.",
+		"ohje": "cheerful toast, then relaxed"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Aaah. Tukkilaiset on tienny, mihin saunan tekkee.",
+		"ohje": "long relaxed sigh of pleasure, then content"
+	},
+	{
+		"kuka": "helena",
+		"teksti": "Täällä on kuuma... ja kylmät kaljat. Mahdutaanko?",
+		"ohje": "playful, warm, a smile in the voice"
+	},
+	{
+		"kuka": "helena",
+		"teksti": "Lämmintä ja kylmää, ihan niinku mää toivoin. Tässä, sun kylmä.",
+		"ohje": "warm, playful, friendly"
+	},
+	{
+		"kuka": "helena",
+		"teksti": "Kippis, komistus. Tää on parempaa kuin ravintolavaunu.",
+		"ohje": "cheerful toast, warm"
+	},
+	{
+		"kuka": "helena",
+		"teksti": "Aaah. Lämmintä on, mutta sun vieressä lämpimämpää.",
+		"ohje": "relaxed sigh, then warm and playful"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Vai semmonen kyytiläinen. Päivää. Mää oon Santtu.",
+		"ohje": "curious, amused, polite greeting"
+	},
+	{
+		"kuka": "helena",
+		"teksti": "Helena. Kajaanista. Sää oot se, jolla on tynnyrisauna.",
+		"ohje": "friendly, amused, introducing herself"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Lämmitin sen jo. Ku kuulin mopon, arvasin, ettei se tuu yksin.",
+		"ohje": "dry, pleased with himself"
+	},
+	{
+		"kuka": "kaisuan_emanta",
+		"teksti": "Lihakeittoa, ruisleipää ja voita. Ottakaa, ku on lämmintä!",
+		"ohje": "calling people to the table, hearty, motherly"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Talkoomiehelle! Ilman sua ois heinät vieläki pellolla.",
+		"ohje": "raising a glass, proud, loud and warm"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Kippis! Saunakaljat on ansaittu.",
+		"ohje": "cheerful toast"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Multa on lämmintä. Kahen viikon päästä tässä on oras.",
+		"ohje": "quiet, looking over a field, content"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Suorat ku viivottimella. Isävainaa veti hevosella vinompaa.",
+		"ohje": "impressed, dry humour, nostalgic"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Ens kesänä nähdään. Saunakaljat on ansaittu.",
+		"ohje": "satisfied, friendly"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Kuivaa ku korppu. Kuustoista prosenttia, ei tippaakaan yli.",
+		"ohje": "delighted, tasting grain, proud"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Isävainaa ois sanonu, että nyt on ohraa.",
+		"ohje": "moved, quiet, nostalgic"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Saunakaljat on ansaittu. Emäntä keittää lihakeiton.",
+		"ohje": "warm, inviting"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Terva, laudat ja vanteet. Nostetaan kärryyn, niin ei tarvi kahta kertaa ajaa.",
+		"ohje": "practical, outdoors beside a tractor, a bit loud"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Keskimmäisentietä pohjoiseen. Kyllä se tuolla laavun luona on.",
+		"ohje": "giving directions, calm, sure"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "No onhan se lahonnut. Vanteet löysällä ja kiuas kylmä. Mutta tynnyri on vielä hyvä runko.",
+		"ohje": "inspecting something old, sceptical, then encouraging"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Tässä ne on. Kyllä sää sen kuntoon saat. Mää lähen takasin pellolle.",
+		"ohje": "encouraging, brisk, leaving"
+	},
+	{
+		"kuka": "korpi-kalle",
+		"teksti": "Kato perkele! Se seisoo ja savuaa. Mää haistoin sen metsään asti.",
+		"ohje": "delighted surprise, loud and merry"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Mää sanoin. Ku tälle annetaan homma, se tekee sen loppuun.",
+		"ohje": "proud of a friend, calm, satisfied"
+	},
+	{
+		"kuka": "korpi-kalle",
+		"teksti": "Mulla on Rosvon takana pullo. Ilta on vielä nuori, mietitään löylyjen jälkeen.",
+		"ohje": "tempting, conspiratorial, a grin in the voice"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Hyvät löylyt. Kylän sauna taas pystyssä, ja ite sen teit.",
+		"ohje": "content, warm, sitting in a sauna"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Mää mietin sitä peliä. Ja vaimoa.",
+		"ohje": "quiet, thoughtful, sad"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Sää et tarvi vaimolta anteeks peliä vaan sitä, ettet nähny sitä ihmistä.",
+		"ohje": "serious, gentle, wise, slow"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "...Niin.",
+		"ohje": "very quiet, sighing, understanding",
+		"puhe": "[sigh] Niin..."
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Tämän saunan sää näit loppuun asti. Siitä se alkaa.",
+		"ohje": "warm, encouraging, quiet"
+	},
+	{
+		"kuka": "poliisi",
+		"teksti": "Kädet näkyville. Rauhassa.",
+		"ohje": "commanding, calm, firm"
+	},
+	{
+		"kuka": "poliisi",
+		"teksti": "Sää lähdet nyt mukaan.",
+		"ohje": "firm, final, matter-of-fact"
+	},
+	{
+		"kuka": "kaisuan_emanta",
+		"teksti": "Syö nyt, ennen ku jäähtyy.",
+		"ohje": "motherly, brisk, friendly"
+	},
+	{
+		"kuka": "kaisuan_emanta",
+		"teksti": "Syö nyt. Tyhjällä vatsalla ei ajatella mitään järkevää.",
+		"ohje": "motherly, firm, warm"
+	},
+	{
+		"kuka": "kaisuan_emanta",
+		"teksti": "Riita sovitaan ennen ku mennään nukkumaan. Me ollaan isännän kanssa pärjätty niin nelijäkymmentä vuotta.",
+		"ohje": "wise, calm, a smile"
+	},
+	{
+		"kuka": "kaisuan_emanta",
+		"teksti": "Raha on tärkee, mutta ei se kuuntele, ku sulla on paha olla. Ihminen kuuntelee.",
+		"ohje": "gentle, wise, sincere"
+	},
+	{
+		"kuka": "kaisuan_emanta",
+		"teksti": "Isäntä ei sano sitä ääneen, mutta se tykkää susta. Se laittaa aamulla kahvia kahelle mukilliselle.",
+		"ohje": "confiding, warm, amused"
+	}
+]
