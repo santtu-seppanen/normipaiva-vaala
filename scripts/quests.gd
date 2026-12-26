@@ -218,9 +218,9 @@ const SIDE := [
 		"known": "first:manamansalo_legenda", "done": "first:manamansalo_loppu",
 		"idea": "Taksikuski kertoi Manamansalon kuolemansaaresta. Oppaalta kirkolla voisi kysyä lisää."},
 	# Retkien legendat (#250, retket.gd): tiedoksi perillä ensimmäisestä kohdasta, edistyminen main.gd quest_progress.
-	{"id": "kuvakirkko", "title": "Kuvakirkon piilokuvat", "text": "Paltaniemen kirkon maalauksissa sanotaan olevan kuusi piilokuvaa. Suntio vihjaa, mistä katsoa.",
+	{"id": "kuvakirkko", "title": "Kuvakirkon maalaukset", "text": "Paltaniemen kirkon maalauksista etsitään kuusi yksityiskohtaa. Suntio lainaa kiikarin ja neuvoo, mistä katsoa.",
 		"known": "first:kuvakirkko_suntio|firstp:kuvakirkko_", "done": "first:kuvakirkko_valmis", "progress": "kuvakirkko",
-		"idea": "Kuvakirkon katto on täynnä maalauksia. Suntion mukaan niissä on piilokuvia, kuusi kappaletta."},
+		"idea": "Kuvakirkon katto on täynnä maalauksia. Suntiolta saa lainaksi kiikarin ja esitteen, jossa on kuusi etsittävää."},
 	{"id": "karhut", "title": "Kuhmon karhukuva", "text": "Kuhmon karhukätkössä odotetaan hämärässä ja kuvataan karhua. Hyvä kuva tarvitaan.",
 		"known": "first:karhut_opas|first:karhut_kuva", "done": "first:karhut_kuva", "progress": "karhut",
 		"idea": "Kätkön opas sanoo, että karhu tulee hämärissä. Kamera valmiiksi ja hiljaa."},

@@ -281,10 +281,15 @@ ei valmiita malleja tai kuvia. Runonlaulun sanoja tai sävelmää ei esitetä (l
 tekstiä; illallisten kulku ja infotaulu ovat keksittyjä.
 
 Kirkkosalit (`scripts/kirkkosali.gd`, `suvivirsi_game.gd`, `retki_paltaniemi.gd`): salit, penkit, alttarit, urut ja kehykset on rakennettu
-koodilla ja pinnat ovat laskettuja varjostimia. Paltaniemen kuvakirkon maalaukset, soikiot ja friisi (`assets/paltaniemi/`) ovat itse
-tehtyjä (`tools/kuvakirkko_maalaukset.py`): aiheet ovat yleisiä raamatunaiheita, eivät kopioita Emanuel Granbergin maalauksista
-(1778–1781), eikä valokuvia ole käytetty. Vain malliksi katsotut sisäkuvat (ei avointa lisenssiä): Vaalan kirkko Muhoksen seurakunnan
+koodilla ja pinnat ovat laskettuja varjostimia. Vain malliksi katsotut sisäkuvat (ei avointa lisenssiä): Vaalan kirkko Muhoksen seurakunnan
 sivulla ja Paltaniemen kuvakirkko Visit Kajaanin sivulla.
+
+Paltaniemen kuvakirkon maalaukset (`assets/paltaniemi/maalaukset/`, `kuvakirkon_holvi.gd`): Emanuel Granbergin maalaukset 1778–1781
+(tekijänoikeus rauennut) Museoviraston valokuvista, kuvaajat Marja-Terttu Knapas 1974, Erkki Härö 1981 ja Martti Jokinen 2001,
+Museovirasto, Finna, **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Kuvia on muokattu: suoristettu, rajattu, sävyt
+normalisoitu ja kaksi kuvaa yhdistetty (`tools/kuvakirkko_kuvat.py`, jossa on jokaisen kuvan Finna-tunniste). Alttaritaulun ja
+muiden kehysten mallit sekä vanhat, itse tehdyt taulut ja friisi (`assets/paltaniemi/*`, `tools/kuvakirkko_maalaukset.py`) ovat omia.
+Kiikari (`kiikari.gd`) ja esite (`kuvakirkko_esite.gd`) on tehty itse; esitteen kuvat ovat rajauksia samoista maalauksista.
 
 Keisarin kyyti (`keisarin_kyyti_game.gd`, `keisarin_maisema.gd`, `hevonen.gd`): hevonen, valjaat, kiesit, asut, maasto,
 sillat ja ranta on rakennettu koodilla, puut ovat pelin omia (`forest.gd`), ei valmiita malleja tai kuvia. Tien nimi ja linjaus ovat OpenStreetMapista (© OpenStreetMapin tekijät,

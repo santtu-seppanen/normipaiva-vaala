@@ -2299,11 +2299,14 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   tulkintana. Ketju: taksikuski kertoo (valinta "Mikä se Manamansalon kuolemansaari oikein on?") -> vihje 1: opas kirkon edessä (retki taksilla 30 mk, 60 min,
   `retki_manamansalo.gd`: muistokirkko, hautausmaa, laituri) -> vihje 2: hautausmaan infotaulu -> kirkon kivijalka mäellä: legendan loppu, kynttilä
   syttyy, maine +3 (ei rahaa). Näkyy päiväkirjassa. Tila `manamansalo_legenda.gd`. Testi `--scene=manamansalo`.
-- **Retki: Paltaniemen kuvakirkko, piilokuvaetsintä (#250 P9, tarkistettava):** taksilla Kajaanin Paltaniemen kuvakirkkoon (valinta "Paltaniemen kuvakirkkoon", 28 mk, 55 min,
-  `retki_paltaniemi.gd`). Kirkon sisällä on penkkirivit, alttari, saarnastuoli ja takaseinällä kolme maalausta; suntio kertoo kirkosta (sanotaan: seinät maalattu 1700-luvulla).
-  Maalauksille E avaa minipelin `kuvakirkko_game.gd`: taivas ja maa, arkki ja puutarha -maalauksissa on kuusi piilokuvaa (tähti, kala, kissa, lintu, avain, etana). Hiirellä
-  (suurennuslasi) klikataan löydetty, alareunan lokerikko ja laskuri n/6 näyttävät tilan, huti värähdyttää ja 20 s ilman löytöä kimaltaa lähin. Löydöt säilyvät käyntien välillä
-  (Esc kesken); kaikki kuusi: maine +2 (kerran). Näkyy päiväkirjassa. Maalaukset ovat samat kuvat seinällä ja minipelissä (`assets/paltaniemi/`, tekee `tools/kuvakirkko_maalaukset.py`; piilokuvat ovat osa kuvaa, joten kuvat tehdään uudelleen, jos `FRAMES` tai `ITEMS` muuttuu). Sali (`kirkkosali.gd`) on kirkon sisäkuvien mukainen: valkoiset hirret, okranvärinen lista, roiskemaalattu seinän alaosa, kaari-ikkunat, siniharmaat penkit, alttari kaiteineen, köynnösobeliskit ja sinivihreä saarnastuoli; suntion kupla on maailmassa vasemmalla (ei maalauksen päällä). Maalaukset ovat tyyliteltyjä, eivät kopioita kirkon maalauksista. Tila `kuvakirkko_legenda.gd`. Testi `--scene=kuvakirkko`.
+- **Retki: Paltaniemen kuvakirkko, maalausten yksityiskohdat (#250 P9, tarkistettava):** taksilla Kajaanin Paltaniemen kuvakirkkoon (valinta "Paltaniemen kuvakirkkoon", 28 mk, 55 min,
+  `retki_paltaniemi.gd`). Sali (`kirkkosali.gd`) on kirkon sisäkuvien mukainen: valkoiset hirret, okranvärinen lista, roiskemaalattu seinän alaosa, kaari-ikkunat, siniharmaat penkit,
+  alttari kaiteineen, köynnösobeliskit ja sinivihreä saarnastuoli. Maalaukset ovat kirkon omat (Emanuel Granberg, Museoviraston valokuvista, ks. `tekijanoikeudet.md`).
+  Alttarin luona E lainaa suntion kiikarin ja esitteen ja aloittaa pelin `kuvakirkko_game.gd` samassa salissa ensimmäisestä persoonasta: holvin ja oven yläpuolen maalauksista
+  etsitään kuusi yksityiskohtaa (kala, lohikäärme, riikinkukko, käärme, kukko, kenkä). Kävely W/S/A/D, katse hiirellä, hyppynäppäin pohjassa kiikari silmille, E merkitsee kuvan keskellä
+  olevan, soittokellon näppäimellä suntio neuvoo (ensin maalaus, sitten kohta, lopuksi taskulamppu). Suntio tuntee myös 22 väärää kohdetta (norsu, strutsi, kameli...). Vihje tulee
+  itsestäänkin, kun löytöä ei kuulu. Löydöt säilyvät käyntien välillä (F kesken) ja ympyröityvät esitteeseen; kaikki kuusi: maine +2 (kerran). Näkyy päiväkirjassa. Vanhan pelin
+  (tähti, kissa, lintu...) keskeneräiset löydöt nollautuvat, valmis säilyy. Tila `kuvakirkko_legenda.gd`. Testi `--scene=kuvakirkko`.
 - **Retki: Kuhmon karhukätkö (#250 P12, tarkistettava):** taksilla Kuhmoon (valinta "Kuhmon karhukätköön", 45 mk, 90 min, `retki_kuhmo.gd`). Puinen kätkö, penkki, infokyltti ja opas puhekuplineen
   (paikka ja aikataulut "sanotaan"). Ikkunasta alkaa minipeli `karhu_game.gd`: hämärä niitty, odotus, karhu kävelee tai nousee pystyyn; etsin hiirellä, kuva klikkauksella/Välilyönnillä,
   kuusi ruutua. Karhu keskellä, iso ja pystyssä = paras kuva. Humala (`tilat` humala) heiluttaa etsintä. Hyvä kuva (60+/100): mielihyvä +6 ja maine +1 kerran (`karhut_legenda.gd`),
@@ -2448,7 +2451,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
 - **Sivutehtävät:** pontikka, ilmakuvat, Teron kädenveto Pitkässä Tanelissa, Santun viisi tähteä, viina- ja rahakätköt,
   eräjorma (kalaa ja riistaa savustimeen), tikkamestari, pihapingismestari, pummilla lavalle, rasvanappi, rakaleiman kopio,
   nyrkit puhuu (tappelut), kolmiomittaus Vaalassa ja korkit. Retkien legendat (Hanhikivi,
-  Manamansalo, kuvakirkon piilokuvat, Kuhmon karhukuva,
+  Manamansalo, kuvakirkon maalaukset, Kuhmon karhukuva,
   Hiidenportti, Pyhäkosken tarinat, Kajaanin linna ja Raatteen Portti, Kalajoen rantafutis) tulevat tiedoksi perillä.
   Lisäksi Teeriniemen kalalampi, Pitkän Tanelin pubivisa, ponkkarin uimakisa, Valentin Vaalan elokuvapäivät, hanttihommat
   ja Kylän tekemisiä (lintu, rönttöset, hedelmäpeli, pajatso, muskelivene, juhannuskokko).
