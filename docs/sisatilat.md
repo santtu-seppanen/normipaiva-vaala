@@ -116,7 +116,7 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Kaupunginteatterin näyttämö, katsomo ja sivunäyttämöt (`teatteri_game.gd`, osat `teatterilava.gd`) | valmis |
 | Jäähalli (jäänhoitaja, `jaahalli_game.gd`; hallin osat `jaahalli_osat.gd`, katsomo ja aitiot `jaahalli_katsomo.gd`, kone `jaahalli_kone.gd`) | valmis |
 | Kirjastoauton sisätila (`kirjastoauto_game.gd`; auton osat `kirjastoauto_osat.gd`) | valmis |
-| Puolijoukkueteltta, kipinävuoro (`kipina_game.gd` `_build_tent`, `_build_stove`, `_build_logs`, `_build_crate`, `_build_sleepers`; osat `sotilasteltta.gd`) | valmis |
+| Puolijoukkueteltta, kipinävuoro (`kipina_game.gd` `_build_tent`, `_build_stove`, `_build_logs`, `_build_crate`, `_build_sleepers`; osat `sotilasteltta.gd`, istuva vahti `kipina_vahti.gd`) | valmis |
 | Mökin tiskiallas, tiskipelin lähikuva (`tiski_game.gd` `_build_scene`, `_make_dish`, `_build_brush`; osat `tiskipoyta.gd`) | valmis |
 | Paapelin mökki: tupa, keittiö, ruokailu, eteinen ja makuuhuone (`mokki_interior.gd`; osat `mokkikoti.gd`, PA-laitteet `keikkakamat.gd`) | valmis |
 | Paapelin mökin pesuhuone ja sisäsauna (`mokki_interior.gd` `_build_bath_sauna`, `_build_sauna`, `_saunan_ylaosat`, `_suihku`, `_penkki`; osat `saunahuone.gd`): paneeli, kivilaatoitus, laattalattia ja kaivo, rimalauteet, puukiuas, termostaattihana ja käsisuihku, laattasokkeli, pesupenkki. Testi `tscn tools/testit/mokki_sisa_kuvat.tscn --vain=sauna` | valmis |

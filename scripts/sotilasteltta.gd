@@ -17,6 +17,7 @@ const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Muoto := preload("res://scripts/muoto.gd")
 const Puupinta := preload("res://scripts/puupinta.gd")
+const Mokkikoti := preload("res://scripts/mokkikoti.gd")
 const Varusteet := preload("res://scripts/porukan_varusteet.gd")
 const Sotilas := preload("res://scripts/sotilas.gd")
 const KANGAS := preload("res://shaders/telttakangas.gdshader")
@@ -1318,6 +1319,118 @@ static func halkopino(p: Node3D) -> void:
 		m.tf = Transform3D.IDENTITY
 		m.loft(ren, Varusteet.visa(true), true, 10.0)
 	m.solmu(p, "Pilkkeet")
+
+
+## Hiilikoukku: taottu tanko, jonka päässä on silmukka ja kärjessä sivulle taivutettu koukku. Ote origossa, kärki +Y (l).
+static func hiilikoukku(p: Node3D, r: float, l: float) -> void:
+	var m := Muoto.new()
+	var rauta := K.rosteri(Color(0.16, 0.15, 0.14))
+	m.tanko(Vector3(0, -0.075, 0), Vector3(0, l - 0.02, 0), r, rauta, r, 12)
+	var silmukka := []
+	for k in 13:
+		var a := PI / 2.0 + TAU * k / 12.0 * 0.94
+		silmukka.append(Vector3(cos(a) * 0.019, -0.075 - 0.019 + sin(a) * 0.019, 0))
+	m.putki(silmukka, r * 0.8, rauta, 8, 2)
+	m.putki([Vector3(0, l - 0.022, 0), Vector3(0, l - 0.004, 0), Vector3(0.006, l + 0.006, 0), Vector3(0.018, l + 0.005, 0), Vector3(0.024, l - 0.006, 0)], r * 0.8, rauta, 8, 4)
+	m.solmu(p, "Hiilikoukku")
+
+
+## Tikkurasia sormien välissä: pituus Y:llä (56 mm), leveys Z:lla poispäin kädestä, raapaisupinnat kapeilla kyljillä, tarra päällä.
+static func tikkurasia(p: Node3D) -> void:
+	var e := S.Era.new()
+	e.laatikko(Vector3(0.0165, 0.056, 0.038), Vector3(0, 0, 0.012), Color(0.72, 0.13, 0.10))
+	e.laatikko(Vector3(0.0135, 0.0572, 0.0345), Vector3(0, 0, 0.012), Color(0.82, 0.74, 0.58))
+	for sx: float in [-1.0, 1.0]:
+		e.laatikko(Vector3(0.0006, 0.042, 0.028), Vector3(sx * 0.0085, 0, 0.012), Color(0.95, 0.88, 0.62))
+		e.laatikko(Vector3(0.0004, 0.010, 0.018), Vector3(sx * 0.0089, 0.006, 0.012), Color(0.72, 0.13, 0.10))
+	for sz: float in [-1.0, 1.0]:
+		e.laatikko(Vector3(0.0105, 0.054, 0.0008), Vector3(0, 0, 0.012 + sz * 0.0192), Color(0.20, 0.11, 0.09))
+	e.valmis(p, "Tikkurasia")
+
+
+## Tulitikku: tikun akseli Y, ote origossa ja raapaisupää -Y (ote). Palauttaa liekin solmun päästä.
+static func tulitikku(p: Node3D, r: float, l: float, ote: float) -> Node3D:
+	var e := S.Era.new()
+	e.laatikko(Vector3(r * 1.7, l, r * 1.7), Vector3(0, l / 2.0 - ote, 0), Color(0.88, 0.76, 0.54))
+	e.pallo(r * 1.55, Vector3(0, -ote, 0), Color(0.45, 0.10, 0.08))
+	e.pallo(r * 1.4, Vector3(0, r * 1.1 - ote, 0), Color(0.45, 0.10, 0.08))
+	e.valmis(p, "Tulitikku")
+	var f := liekki(p, 3.0)
+	f.position = Vector3(0, -ote, 0)
+	return f
+
+
+## Liekki: pisaran muotoinen kuori ja vaaleampi sydän, huojuu varjostimessa (sama kuin mökin takassa). Tyvi origossa, korkeus noin
+## 0,3 m: pienennä solmun skaalalla, jolloin myös huojunta pienenee.
+static func liekki(p: Node3D, vaihe: float, r := 0.055, h := 0.30) -> Node3D:
+	var n := Node3D.new()
+	p.add_child(n)
+	for sisa in 2:
+		var k := h * (1.0 if sisa == 0 else 0.58)
+		var rr := r * (1.0 if sisa == 0 else 0.55)
+		var m := Muoto.new()
+		var mat := Mokkikoti._liekkimat(k, vaihe + sisa * 0.6, Color(1.0, 0.68, 0.2) if sisa == 0 else Color(1.0, 0.95, 0.68), Color(0.92, 0.26, 0.05) if sisa == 0 else Color(1.0, 0.72, 0.22))
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0, 0), Vector2(rr * 0.7, k * 0.03), Vector2(rr, k * 0.16), Vector2(rr * 0.82, k * 0.36), Vector2(rr * 0.5, k * 0.6), Vector2(rr * 0.2, k * 0.84), Vector2(0, k)], mat, 12, 80.0)
+		var mi := m.solmu(n, "Liekki")
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position.z = sisa * r * 0.55  # sydän kameraa kohti (ovi +Z)
+	return n
+
+
+## Kipinävahdin istuin: sahattu kuusipölkky, origo kannen keskellä. Kylki ei ole täysin pyöreä, ja kannessa näkyvät vuosirenkaat.
+static func istuinpolkky(p: Node3D, r: float, h: float) -> void:
+	var m := Muoto.new()
+	var rengas := func(y: float, k: float) -> PackedVector3Array:
+		var q := PackedVector3Array()
+		for i in 28:
+			var a := TAU * i / 28.0
+			var rr := r * k * (1.0 + 0.02 * sin(a * 3.0 + 0.7) + 0.012 * sin(a * 7.0))
+			q.append(Vector3(cos(a) * rr, y, sin(a) * rr))
+		return q
+	m.loft([rengas.call(-h - 0.01, 1.06), rengas.call(-h * 0.6, 1.0), rengas.call(-0.014, 0.99), rengas.call(-0.004, 0.975), rengas.call(-0.001, 0.95)], Puupinta.manty(r, 21), false, 60.0)
+	m.kansi(rengas.call(-0.001, 0.95), Vector3.UP, _aine(Color(0.70, 0.56, 0.37), 0.35))
+	m.solmu(p, "Istuinpolkky")
+	var e := S.Era.new()
+	for i in 6:
+		var rr := r * (0.14 + 0.14 * i)
+		for k in 24:
+			var a := TAU * k / 24.0
+			e.laatikko(Vector3(rr * 0.268, 0.0008, 0.0016), Vector3(cos(a) * rr, -0.0006, sin(a) * rr), Color(0.50, 0.36, 0.21), Vector3(0, -rad_to_deg(a) + 90.0, 0))
+	for i in 4:  # kuivumishalkeamat
+		var a := i * 1.7 + 0.4
+		e.laatikko(Vector3(r * 0.55, 0.0012, 0.0024), Vector3(cos(a) * r * 0.55, -0.0004, sin(a) * r * 0.55), Color(0.20, 0.14, 0.09), Vector3(0, -rad_to_deg(a), 0))
+	e.valmis(p, "Polkyn renkaat")
+
+
+## Vahdin puulaatikko pölkyn vieressä: karkea lautalaatikko, jossa halot ja pilkkeet ovat pystyssä (yläpää 0,45 m), jotta istuja saa
+## ne käteensä. Origo lattialla keskellä.
+const PUULAATIKKO_K := 0.27
+static func puulaatikko(p: Node3D) -> void:
+	var lauta := Color(0.50, 0.40, 0.28)
+	for k in 3:
+		for sz: float in [-1.0, 1.0]:
+			S.puu(p, Vector3(0.36, 0.084, 0.016), Vector3(0, 0.048 + k * 0.089, sz * 0.132), lauta.darkened(0.07 * ((k + int(sz) + 1) % 3)), Vector3(0, 0, 0.6 * sin(k * 3.0 + sz)), 0.9)
+		for sx: float in [-1.0, 1.0]:
+			S.puu(p, Vector3(0.016, 0.084, 0.248), Vector3(sx * 0.171, 0.048 + k * 0.089, 0), lauta.darkened(0.06 * ((k + 1) % 2)), Vector3.ZERO, 0.9)
+	S.puu(p, Vector3(0.34, 0.012, 0.25), Vector3(0, 0.010, 0), lauta.darkened(0.3))
+	for i in 5:
+		var mi := MeshInstance3D.new()
+		var r := 0.041 + 0.003 * sin(i * 2.0)
+		mi.mesh = halko(r, 0.40, [0.0, 176.0, 0.0, 176.0, 0.0][i], 60 + i)
+		mi.material_override = Puupinta.koivu(r, 60 + i) if i % 3 != 1 else Puupinta.manty(r, 60 + i)
+		mi.transform = Transform3D(Basis.from_euler(Vector3(0.05 * sin(i * 2.1), i * 1.3, 0.05 * cos(i * 1.7))), Vector3([-0.11, -0.02, 0.02, -0.10, 0.11][i], 0.218 + 0.006 * sin(i * 4.0), [-0.06, -0.075, 0.03, 0.055, -0.055][i]))
+		p.add_child(mi)
+	var m := Muoto.new()
+	for i in 7:
+		var x := 0.075 + 0.026 * (i % 3)
+		var z := 0.028 + 0.028 * floorf(i / 3.0)
+		var w := 0.010 + 0.002 * sin(i * 2.3)
+		var ren := []
+		for y: float in [0.018, 0.40 + 0.02 * sin(i * 2.9)]:
+			var c := Vector3(x + 0.03 * sin(i * 1.9) * (y - 0.2), y, z + 0.03 * cos(i * 2.7) * (y - 0.2))
+			ren.append(PackedVector3Array([c + Vector3(-w, 0, -w), c + Vector3(w, 0, -w * 0.8), c + Vector3(w * 0.7, 0, w), c + Vector3(-w * 0.6, 0, w * 0.7)]))
+		m.loft(ren, Varusteet.visa(true), true, 10.0)
+	m.solmu(p, "Laatikon pilkkeet")
 
 
 ## Ammuslaatikko (0,70 x 0,34 x 0,40 m, origo pohjassa): maalattuja lautoja, metallikulmat, salvat ja köysikahvat. Kannella näkkileipää,

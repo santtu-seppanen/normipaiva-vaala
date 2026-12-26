@@ -63,7 +63,9 @@ asin(sin(koukistus) · sin(kierto)). Kyynärvarren tai sääriluun kierto koukis
   sallii, samaa reittiä (puolitushaku, `Nivelet.rajaa_kohti`). Esimerkiksi 180°:n pään kääntö pysähtyy n. 95°:een pää
   pystyssä. Jos kulmat rajattaisiin yksitellen, pää jäisi kallistumaan olkapäätä kohti.
 - **Nivelkulmina annettu käsi (`character.gd set_joint_pose`, `Nivelet.rajaa_kulmina`):** jokainen luu rajataan erikseen eikä
-  kyynärpäätä kierretä, joten pieni ylitys ei saa kättä hyppäämään (pihapingiksen mailakäsi).
+  kyynärpäätä kierretä, joten pieni ylitys ei saa kättä hyppäämään (pihapingiksen mailakäsi). Saman ketjun IK saa olla päällä
+  yhtä aikaa: se tarkentaa käden kosketuksissa painolla (`set_ik_weight`), ja rajaus on silti luukohtainen (kipinävuoron
+  vahti, `kipina_vahti.gd`).
 - **IK-ketjut ja otteet (`Nivelet.rajaa_ketju`):** järjestys on ylin luu (olkapään alue tai lonkka), sitten sarana ja
   lopuksi kärkiluu.
   - Sarana korjataan ensin kiertämällä luuta sen oman akselin ympäri, kunnes mutkan taso osuu saranaan. Käden tai jalan
