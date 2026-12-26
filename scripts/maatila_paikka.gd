@@ -92,7 +92,7 @@ static func kaisua() -> RefCounted:
 	}
 	s.emanta_name = "Kaisuan emäntä"
 	s.emanta_look = {"kuka": "emanta_kaisua",
-		"model": "female", "shirt": Color(0.78, 0.72, 0.58), "pants": Color(0.25, 0.3, 0.42), "shoes": Color(0.1, 0.1, 0.09),
+		"model": "female", "shirt": Color(0.42, 0.13, 0.17), "pants": Color(0.25, 0.3, 0.42), "shoes": Color(0.1, 0.1, 0.09),  # viininpunainen: beige sulautui ihoon (V-893)
 		"shoe": "kumisaapas", "hair": "Hair_Buns", "hair_color": Color(0.7, 0.68, 0.66), "height": 1.63, "skin": Color(1.0, 0.9, 0.86), "shine": 0.4,
 		"old": true, "belly": 0.4, "bulk": 0.2,
 	}

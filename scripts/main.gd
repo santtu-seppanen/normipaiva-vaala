@@ -12520,6 +12520,22 @@ func _emanta_kysy() -> void:
 			await get_tree().process_frame)
 
 
+## Testeille: Vaalan aseman ajotie Asematieltä oven kohdalle, pisteet [x, z]. Haku paikasta, koska tiellä ei ole nimeä (V-894).
+func _aseman_ajotie(vl: Node3D) -> Array:
+	var ovi := Vector2(vl.station_door.x, vl.station_door.z)
+	var paras: Array = []
+	var paras_d := INF
+	for r: Dictionary in vl.data.side_roads:
+		if r.get("kind", "") != "road" or not r.get("hw", "") in ["service", "residential", "unclassified", "tertiary"]:
+			continue
+		for i in range(1, r.pts.size()):
+			var e := Vector2(r.pts[i][0], r.pts[i][1]).distance_to(ovi)
+			if e < paras_d:
+				paras_d = e
+				paras = r.pts.slice(0, i + 1)
+	return paras
+
+
 ## Talkooruoka pirtin pöydässä: emännän repliikki tai kysymys (kysy).
 func _pirtti(rivi: String, kysy := Callable()) -> void:
 	var site: RefCounted = mokki.kaisua.site
@@ -18775,7 +18791,7 @@ func _on_ralli_finished(t: Dictionary) -> void:
 ## oikein päin (haalistuu). Hyvä oikein päin oleva kopio kelpaa lipusta (portti aukeaa), huono vain hidastaa epäilyä.
 const RakaleimaGame := preload("res://scripts/rakaleima_game.gd")
 const UintiGame := preload("res://scripts/uinti_game.gd")
-var _rakaleima: CanvasLayer
+var _rakaleima: Node3D  # vaala.yard_root-solmun lapsi
 var _nuoret_yard := false
 var _pullot_day := -1  # päivä, jona pullot kerätty lavan pihalta (#183)
 var _hengailu_day := -1  # päivä, jona hengailtu kioskilla (#183)
@@ -18794,10 +18810,14 @@ var _lava_copy := {}  # {q, mirrored}: kopioitu leima kädessä (tyhjä = ei kop
 
 
 func _start_rakaleima() -> void:
-	if _rakaleima != null or mopo_trip == null:
+	if not _vaala_valmis() or _rakaleima != null or mopo_trip.vaala.yard_teens.size() < 3:
 		return
+	var vl: Node3D = mopo_trip.vaala
 	mopo_trip.stop()
 	_mopo_foot_inside()
+	if is_instance_valid(mopo_trip.on_foot):
+		mopo_trip.on_foot.visible = false
+	walker_out.controls_enabled = false  # pelissä oma vartalo ja omat kädet (_mopo_resume palauttaa)
 	state = "rakaleima"
 	_hud.visible = false
 	_mopo_label.visible = false
@@ -18805,11 +18825,15 @@ func _start_rakaleima() -> void:
 	tilat.first("rakaleima", 0.3)
 	_leima_day = day
 	CamCtl.free_mouse = true  # muuten kameraohjain lukitsee hiiren takaisin (mouse_look/steer) eikä käsi seuraa kursoria
-	_rakaleima = RakaleimaGame.new()
-	_rakaleima.drunk = tilat.value("humala")
-	_rakaleima.day_stamp = "%04d" % ((day * 7919 + 1307) % 9000 + 1000)  # päivän nelinumeroinen koodi
-	_rakaleima.finished.connect(_on_rakaleima_finished)
-	add_child(_rakaleima)
+	var g := RakaleimaGame.new()
+	g.drunk = tilat.value("humala")
+	g.day_stamp = "%04d" % ((day * 7919 + 1307) % 9000 + 1000)  # päivän nelinumeroinen koodi
+	g.sami = vl.yard_teens[0]
+	g.minna = vl.yard_teens[1]
+	g.marko = vl.yard_teens[2]
+	g.finished.connect(_on_rakaleima_finished)
+	_rakaleima = g
+	vl.yard_root.add_child(g)
 
 
 func _on_rakaleima_finished(res: Dictionary) -> void:
@@ -18819,6 +18843,8 @@ func _on_rakaleima_finished(res: Dictionary) -> void:
 	_hud.visible = true
 	_mopo_label.visible = true
 	_compass.visible = true
+	if mopo_trip != null and is_instance_valid(mopo_trip.on_foot):
+		mopo_trip.on_foot.visible = true
 	_mopo_resume()
 	mopo_trip._resume_frame = Engine.get_process_frames()
 	if res.get("aborted", false):
@@ -18828,9 +18854,9 @@ func _on_rakaleima_finished(res: Dictionary) -> void:
 		maine = clampf(maine - 1.0, 0.0, 100.0)
 		tilat.add("stressi", -0.1)
 		tilat.add("moraali", -0.05)
-		_show_message("Teini: \"Älä näpelöi mun leimaa, se menee epäselväksi!\" Kopio jäi saamatta, eikä hän anna toista tänään.", 4.0)
+		_show_message("Marko: \"Älä näpelöi mun leimaa, se menee epäselväksi!\" Kopio jäi saamatta, eikä hän anna toista tänään.", 4.0)
 	elif res.get("dry", false):
-		_show_message("Leima ehti kuivua ennen kuin ehdit painaa. Teini ei anna enää tänään.", 3.5)
+		_show_message("Leima ehti kuivua ennen kuin ehdit painaa. Marko ei anna enää tänään.", 3.5)
 	elif res.get("ok", false):
 		var q: float = res.q
 		var mirrored: bool = res.mirrored
@@ -22655,7 +22681,7 @@ func _minigame_open() -> bool:
 		return true
 	if _baaripeli != null and is_instance_valid(_baaripeli):  # baarin koneen lapsi
 		return true
-	for vp in [_uinti_game, _lapsy_game]:  # uintikilpailu ja korkkiläpsy ovat Vaalan lapsia
+	for vp in [_uinti_game, _lapsy_game, _rakaleima]:  # uintikilpailu, korkkiläpsy ja räkäleima ovat Vaalan lapsia
 		if vp != null and is_instance_valid(vp):
 			return true
 	if _vvaala_peli != null and is_instance_valid(_vvaala_peli):  # Veturitallin salin lapsi
@@ -25892,15 +25918,13 @@ func _maybe_screenshot() -> void:
 		"mokkikaatuminen":
 			# Mopo kumoon aseman ajotiellä (kaukana päätiestä): nousee ajetulle tielle, ei Paapelin päähän.
 			_start_mopo()
+			mopo_trip.set_world("vaala")
 			var vl: Node3D = mopo_trip.vaala
 			var mp: CharacterBody3D = mopo_trip.mopo
 			for car in mopo_trip._cars:
 				car.process_mode = Node.PROCESS_MODE_DISABLED
 				car.visible = false
-			var acc: Array = []
-			for r in vl.data.side_roads:
-				if r.get("name", "") == "Aseman piha":
-					acc = r.pts
+			var acc: Array = _aseman_ajotie(vl)
 			var a := Vector3(acc[0][0], 0, acc[0][1])
 			var b := Vector3(acc[1][0], 0, acc[1][1])
 			var dir := (b - a).normalized()
@@ -25918,10 +25942,13 @@ func _maybe_screenshot() -> void:
 			print("KAATUMINEN kumoon %s, ylös %s (siirtymä %.1f m), asemalle %.0f m, Paapelin päähän %.0f m, pystyssä %s, ohjaus %s" % [at, mp.position,
 				Vector2(mp.position.x - at.x, mp.position.z - at.z).length(), Vector2(mp.position.x - sd.x, mp.position.z - sd.z).length(),
 				mp.position.distance_to(vl.road_pos(3)), not mp.fallen, mp.controls_enabled])
+			if mp.fallen or not mp.controls_enabled or Vector2(mp.position.x - at.x, mp.position.z - at.z).length() > 15.0:
+				print("TESTI VIKA kaatumisen jälkeen mopo ei ole pystyssä lähellä kaatumispaikkaa")
 			get_tree().quit()
 		"mokkiasema":
-			# Vaalan asema ja liikenneympyrä: kuvat ympyrästä, asemasta ja laiturilta sekä mopolla ympyrästä asemalle.
+			# Vaalan asema: kuvat ylhäältä, ovelta ja laiturilta sekä mopolla ajotietä asemalle.
 			_start_mopo()
+			mopo_trip.set_world("vaala")
 			var vl: Node3D = mopo_trip.vaala
 			_msg.text = ""
 			_note.visible = false
@@ -25953,54 +25980,15 @@ func _maybe_screenshot() -> void:
 			await snap.call("_laituri.png", pc + Vector3(ast.along[0], 0, ast.along[1]) * 30.0 + Vector3(0, 2.5, 0), pc + Vector3(0, 2, 0))
 			var tg: Vector3 = vl.station_door
 			var mp: CharacterBody3D = mopo_trip.mopo
-			var si: int = vl.road.size() - 40
-			var d: Vector3 = vl.road_dir(si)
-			mp.position = vl.road_pos(si) + Vector3(0, 0.6, 0) + d.cross(Vector3.UP) * 1.6
+			# Reitti: aseman ajotie Asematieltä ovelle.
+			var goals: Array = _aseman_ajotie(vl).map(func(q: Array) -> Vector3: return Vector3(q[0], 0, q[1]))
+			var d: Vector3 = (goals[1] - goals[0]).normalized()
+			mp.position = goals[0] + Vector3(0, vl.h(goals[0].x, goals[0].z) + 0.6, 0)
 			mp.rotation.y = atan2(-d.x, -d.z)
 			mp.activate_camera()
-			# Reitti: ympyrän länsilaita ja aseman ajotie (Aseman piha) ympyrästä ovelle.
-			var goals: Array = [rc + (vl.road_pos(si) - rc).normalized() * 9.0]
-			var chain: Array = []
-			var at2 := Vector2(rc.x, rc.z)
-			var used := {}
-			for step in 10:
-				var best_r = null
-				var best_d := 25.0
-				var rev := false
-				for r in vl.data.side_roads:
-					if not (r.get("name", "") in ["Ratatie", "Asematie"]) or used.has(r):
-						continue
-					var a2 := Vector2(r.pts[0][0], r.pts[0][1])
-					var b2 := Vector2(r.pts[-1][0], r.pts[-1][1])
-					for e in 2:
-						var d2 := (a2 if e == 0 else b2).distance_to(at2)
-						if d2 < best_d:
-							best_d = d2
-							best_r = r
-							rev = e == 1
-				if best_r == null:
-					break
-				used[best_r] = true
-				var rp: Array = best_r.pts.duplicate()
-				if rev:
-					rp.reverse()
-				chain.append_array(rp)
-				at2 = Vector2(rp[-1][0], rp[-1][1])
-			var acc_start := Vector2.ZERO
-			for r in vl.data.side_roads:
-				if r.get("name", "") == "Aseman piha":
-					acc_start = Vector2(r.pts[0][0], r.pts[0][1])
-					var kmin := 0
-					for k in chain.size():
-						if Vector2(chain[k][0], chain[k][1]).distance_to(acc_start) < Vector2(chain[kmin][0], chain[kmin][1]).distance_to(acc_start):
-							kmin = k
-					for k in range(0, kmin + 1, 2) if not chain.is_empty() else []:  # Ratatie poistui suorien teiden myötä
-						goals.append(Vector3(chain[k][0], 0, chain[k][1]))
-					for q in r.pts:
-						goals.append(Vector3(q[0], 0, q[1]))
-			print("ASEMA reitillä %d tavoitetta, Ratatietä %d pistettä" % [goals.size(), chain.size()])
+			print("ASEMA reitillä %d tavoitetta" % goals.size())
 			var gi := 0
-			# --nopeus: täysi kaasu (jarru vain jyrkissä mutkissa), huippunopeus ja pinnat Ratatiellä ja ajotiellä.
+			# --nopeus: täysi kaasu (jarru vain jyrkissä mutkissa), huippunopeus ja pinnat ajotiellä.
 			var fast := OS.get_cmdline_user_args().has("--nopeus")
 			var top := 0.0
 			var codes := {}
@@ -26032,10 +26020,10 @@ func _maybe_screenshot() -> void:
 			for i in 20:
 				await get_tree().physics_frame
 			print("ASEMA mopolla ovelta %.1f m, vihje '%s'" % [Vector2(mp.position.x - tg.x, mp.position.z - tg.z).length(), mopo_trip.hint])
-			var rd := INF
-			for q in chain:
-				rd = minf(rd, Vector2(q[0] - mp.position.x, q[1] - mp.position.z).length())
-			print("ASEMA mopo %s, Ratatiestä %.1f m, ajettava %s, reuna %.2f, tavoite %d/%d %s, seinä %s" % [mp.position, rd,
+			var perilla: float = Vector2(mp.position.x - tg.x, mp.position.z - tg.z).length()
+			if gi < goals.size() - 1 or perilla > 12.0:
+				print("TESTI VIKA mopo ei pääse ajotietä asemalle: tavoite %d/%d, ovelta %.1f m" % [gi, goals.size(), perilla])
+			print("ASEMA mopo %s, ajettava %s, reuna %.2f, tavoite %d/%d %s, seinä %s" % [mp.position,
 				vl.drivable(mp.position.x, mp.position.z), mp._curb, gi, goals.size(), goals[gi], mp.is_on_wall()])
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_mopo.png"))
 			get_tree().quit()
@@ -26716,100 +26704,11 @@ func _maybe_screenshot() -> void:
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved)
 			get_tree().quit()
 		"mokkirakaleima":
-			clock_min = 20.5 * 60.0  # portsari on töissä klo 18–02 (PORTSARI_TYO)
-			# Räkäleima (rakaleima_game.gd): teinin leiman kopiointi lavan pihalla. Kuvat joka vaiheesta, kaksi lopputulosta:
-			# kopio käännettynä oikein päin (kelpaa lipusta) ja peilikuva sellaisenaan (portsarin epäily vähenee vain vähän).
+			# Räkäleima (rakaleima_game.gd) lavan pihalla: tools/testit/leima_maailma.gd.
 			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
-			var snap := func(name: String) -> void:
-				for i in 6:
-					await get_tree().process_frame
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
-			_start_mopo()
-			var vl: Node3D = mopo_trip.vaala
-			for car in mopo_trip._cars:
-				car.process_mode = Node.PROCESS_MODE_DISABLED
-				car.visible = false
-			_note.visible = false
-			_mopo_dismount()
-			var yard_door: Dictionary = vl.doors.filter(func(d): return d.id == "pihanuoret")[0]
-			walker_out.global_position = mopo_trip.to_global(yard_door.pos + yard_door.out * 2.0 + Vector3(0, 0.5, 0))
-			_lava_pass = "pummi"
-			_lava_pass_day = day
-			for i in 10:
-				await get_tree().process_frame
-			for round_i in 2:
-				_leima_day = -1
-				_lava_pass = "pummi"
-				_lava_pass_day = day
-				_lava_copy = {}
-				_on_vaala_door("pihanuoret")
-				print("RAKALEIMA %d valikko: %s" % [round_i, str(_talk_options().map(func(o): return o.text + (" [ei: %s]" % o.reason if not o.enabled else "")))])
-				_talk_choose("leima")
-				for i in 5:
-					await get_tree().process_frame
-				var g: CanvasLayer = _rakaleima
-				print("RAKALEIMA %d peli käynnissä %s, tila %s, hiiri vapaana %s" % [round_i, g != null, state, CamCtl.free_mouse])
-				g._gaze = "away"
-				g._gaze_t = 100.0
-				if round_i == 0:
-					await snap.call("_a_alku.png")
-				g._raw = g._stamp_c() + Vector2(30, 14)
-				g.kostuta()
-				g._lmb = true
-				for i in 40:
-					await get_tree().process_frame
-					g._gaze_t = 100.0
-					g._t = 2.0  # muste ei ehdi kuivua hitaassa ohjelmistorenderöinnissä
-				await snap.call("_b_paino_%d.png" % round_i)
-				g._lmb = false
-				g._release()
-				print("RAKALEIMA %d kopio q=%.2f vaihe %s peilikuva %s epäily %.2f" % [round_i, g._q, g._phase, g._mirror, g._susp])
-				await snap.call("_c_peili_%d.png" % round_i)
-				if round_i == 0:
-					g._flip_marker = 0.5
-					g.flip()
-					await snap.call("_d_oikein.png")
-				else:
-					g.accept()
-				print("RAKALEIMA %d lopetus: end_t %.2f valmis %s" % [round_i, g._end_t, g._done])
-				var t0 := Time.get_ticks_msec()
-				while _rakaleima != null and Time.get_ticks_msec() - t0 < 40000:
-					await get_tree().process_frame
-				print("RAKALEIMA %d hiiri vapautettu pelin jälkeen: %s" % [round_i, not CamCtl.free_mouse])
-				print("RAKALEIMA %d tulos: tila %s, lippu '%s', kopio %s, viesti '%s'" % [round_i, state, _lava_pass_now(), str(_lava_copy), _msg.text.replace("\n", " ")])
-				_lava_yard_logic()
-				print("RAKALEIMA %d portsari: cover %.2f peilikuva %s" % [round_i, _portsari.cover if _portsari != null else -1.0, _portsari.mirrored if _portsari != null else false])
-			# Jäi kiinni: painaminen teinin katsoessa.
-			_leima_day = -1
-			_lava_copy = {}
-			_lava_pass = "pummi"
-			_lava_pass_day = day
-			_on_vaala_door("pihanuoret")
-			_talk_choose("leima")
-			for i in 5:
-				await get_tree().process_frame
-			var gc: CanvasLayer = _rakaleima
-			gc._raw = gc._stamp_c()
-			gc._lmb = true
-			gc._gaze = "look"
-			for i in 120:
-				await get_tree().process_frame
-				if not is_instance_valid(gc):
-					break
-				gc._gaze = "look"
-				gc._gaze_t = 100.0
-				gc._t = 2.0
-				if gc._end_t >= 0.0 and gc._end_t < 1.6:
-					await snap.call("_e_kiinni.png")
-					break
-			var t1 := Time.get_ticks_msec()
-			while _rakaleima != null and Time.get_ticks_msec() - t1 < 40000:
-				await get_tree().process_frame
-			print("RAKALEIMA kiinni: tila %s, maine %.0f, viesti '%s', uusi yritys: %s" % [state, maine, _msg.text.replace("\n", " "),
-				str(_talk_options().map(func(o): return o.text + (" [ei: %s]" % o.reason if not o.enabled else "")))])
-			var f2 := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-			f2.store_buffer(saved)
-			f2.close()
+			await load("res://tools/testit/leima_maailma.gd").new().aja(self, path)
+			if not saved.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved)
 			get_tree().quit()
 		"vaatteet":
 			# Paidan helma (cloth_fit.gd): sama hahmo ilman korjausta (fit 0) ja helma irti (fit 1) rinnakkain, lähikuvat

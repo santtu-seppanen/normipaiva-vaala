@@ -510,9 +510,12 @@ static func make_rider(parent: Node3D, look := {}, tyyli := "pappa") -> Node3D:
 	return rider
 
 
-## Hahmo satulaan ajoasentoon (ISTUMA); kädet ja jalat pose_rider, kun hahmo on puussa.
-static func istu(ch: Node3D, tyyli := "pappa") -> void:
-	var a: Array = ISTUMA[tyyli]
+## Hahmo satulaan ajoasentoon (ISTUMA); kädet ja jalat pose_rider, kun hahmo on puussa. kuma = selän kallistus eteen (rad), jos muu
+## kuin ajoasennossa (paikallaan istuva kuski on pystymmässä).
+static func istu(ch: Node3D, tyyli := "pappa", kuma := NAN) -> void:
+	var a: Array = (ISTUMA[tyyli] as Array).duplicate()
+	if not is_nan(kuma):
+		a[1] = kuma
 	ch.play("Driving", 0.0)
 	ch.anim.advance(0.01)
 	ch.position = Vector3(0, LANTIO_Y, a[0]) - ch.bone_position("pelvis")
