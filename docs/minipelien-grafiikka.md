@@ -547,3 +547,8 @@ Neljä peliä oli 3D:nä omassa lavastuksessaan (`minilavastus.gd`). Ne siirrett
 - **Käsi käden päällä laskemalla:** nosto lasketaan kummankin käden paistetuista verkoista (`_valys`), ja vartalon kierto,
   kyynärpään suunta ja sormien kulmat on haettu niin, että nivelet pysyvät rajoissa (testin osa `mitat`). Osoittimen säde
   lasketaan aina samasta rajauksesta, ettei kameran zoomaus liu'uta kättä painalluksen aikana.
+- **Rasvanapin maistaminen** (`rasvanappi_maisto.gd`): sarjan viimeinen 2D-kuva on nyt 3D:nä hallissa. Häviäjän oma hahmo on
+  polvillaan takaseinän edessä, ja taskulampun kiila on ainoa valo. Rajaus lasketaan olkapäistä ja huulista: kuvassa ovat vain
+  kasvot, hartiat ja käsi. Huulten, nenän ja posken paikat mitataan paistetusta verkosta, joten rasva osuu jokaisen kasvoihin.
+- **Vain se näytetään, mikä on hauskaa:** oma sormi näkyy, mutta arvaajan sormen maistaminen on pilkkopimeässä pelkkinä ääninä,
+  ja lamppu syttyy ilmeeseen. Reaktio on jokaisella oma (`REAKTIOT`), ja muut nauravat pimeästä.

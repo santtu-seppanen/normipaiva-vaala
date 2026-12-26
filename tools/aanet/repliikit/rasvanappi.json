@@ -1,0 +1,64 @@
+[
+	{
+		"kuka": "pekka",
+		"teksti": "Perkele. Floraa.",
+		"otto": 3,
+		"ohje": "deep disgusted grumble after tasting something awful, slow, low, comic"
+	},
+	{
+		"kuka": "arto",
+		"teksti": "Hmm. Suolatonta.",
+		"otto": 0,
+		"ohje": "thoughtful short hum, then a calm matter-of-fact verdict like a food critic"
+	},
+	{
+		"kuka": "sinikka",
+		"teksti": "Hihii! Lisää!",
+		"ohje": "bright hilarious giggle, then a merry shout, party mood, comic",
+		"otto": 60,
+		"koottu": "Kikatus ja sana otosta \"Hihihii! Minä otan lisää!\" (siemen 52182)."
+	},
+	{
+		"kuka": "raimo",
+		"teksti": "Ennen vanhaan oli voita.",
+		"ohje": "wistful, disappointed old man, sighing about the good old days"
+	},
+	{
+		"kuka": "helena",
+		"teksti": "Ai että.",
+		"ohje": "dry, flat, ironic, unimpressed, like after a sip of bad coffee, short",
+		"otto": 60,
+		"koottu": "Leikattu otosta \"No niin. Ai että.\" (siemen 52117), jossa sävel laskee: yksin sanottuna repliikki oli liian innostunut."
+	},
+	{
+		"kuka": "katja",
+		"teksti": "Heh. Makeaa.",
+		"ohje": "one short low chuckle, then a dry amused remark about food",
+		"otto": 60,
+		"koottu": "Naurahdus ja sana \"makeaa\" otosta \"Hehheh. Tämäpä on makeaa.\" (siemen 52026): lyhyestä repliikistä kone teki \"mekää\"."
+	},
+	{
+		"kuka": "hevari-tero",
+		"teksti": "Verotonta. Ainoo.",
+		"otto": 3,
+		"ohje": "grumpy, grudgingly pleased, deadpan"
+	},
+	{
+		"kuka": "sivikki-timo",
+		"teksti": "Kakkosvaihde.",
+		"ohje": "clear full voice, approving, normal speaking volume, not whispering",
+		"otto": 20
+	},
+	{
+		"kuka": "sari",
+		"teksti": "Hihii! Lisää!",
+		"ohje": "quick bright giggle, then a playful cheerful shout, party mood, comic"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Yäk.",
+		"ohje": "disgusted, loud clear full voice, not whispering",
+		"otto": 30,
+		"puhe": "Yäk!"
+	}
+]
