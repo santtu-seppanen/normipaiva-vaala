@@ -3,6 +3,7 @@ extends Node3D
 ## siitari: pöytä ja kolme kierrosta sekä porukka lavalla. aamu: kolme kämppää lahjoineen. ovi: Esa kämpän ovella ja aamu pihalla
 ## kolmella ovella (Vaalan kartta). yo: tii ja vieraspeli torilla (Vaalan kartta).
 ## Ajo: tools/testit/aja.sh tscn tools/testit/tupari_kuvat.tscn [siitari|aamu|ovi|yo]
+## Repliikit ääneen oikealla nopeudella videoksi: aja.sh --video tscn tools/testit/tupari_kuvat.tscn siitari --puhe
 
 const Vaala := preload("res://scripts/vaala.gd")
 const Rata := preload("res://scripts/yogolf_rata.gd")
@@ -17,6 +18,8 @@ const OVET := {"kiertotie": "kamppa_kiertotie", "gasthaus": "gasthaus", "asema":
 
 var out := "user://tupari"
 var _viat := 0
+var _puhe := false  # --puhe: ei kelausta, 3D piirretään koko ajan
+var _raja := 60000  # ms, kohdan odotus enintään
 var _osa := "siitari"
 var _vain := ""
 var cs: Node
@@ -34,21 +37,24 @@ func _ok(e: bool, m: String) -> void:
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
-		if a in ["siitari", "aamu", "ovi", "yo"]:
+		if a == "--puhe":
+			_puhe = true
+			_raja = 600000
+		elif a in ["siitari", "aamu", "ovi", "yo"]:
 			_osa = a
 		elif a in OVET:
 			_vain = a
 		elif not a.begins_with("--"):
 			out = a
 	DirAccess.make_dir_recursive_absolute(out)
-	get_viewport().disable_3d = true
+	get_viewport().disable_3d = not _puhe
 	_valo(_osa == "yo")
 	cs = Cut.new()
 	add_child(cs)
 	cs.env = _env
 	cs.sun = _aurinko
-	cs.pikakelaus = 5.0  # kohtaus pysähtyy testikohtiin, väli kelataan
-	Engine.time_scale = 4.0
+	cs.pikakelaus = 1.0 if _puhe else 5.0  # kohtaus pysähtyy testikohtiin, väli kelataan
+	Engine.time_scale = 1.0 if _puhe else 4.0
 	await get_tree().process_frame
 	match _osa:
 		"siitari": await _siitari()
@@ -91,7 +97,7 @@ func _kuva(nimi: String) -> void:
 	for k in 3:
 		await get_tree().process_frame
 	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(nimi + ".png"))
-	get_viewport().disable_3d = true
+	get_viewport().disable_3d = not _puhe
 
 
 ## Kohtaus pikakelauksella testikohdasta toiseen: kuva ja läpimenot joka kohdassa.
@@ -100,7 +106,7 @@ func _aja(k: RefCounted, kohdat: Array, etu: String, valmis: Callable, tarkista 
 		cs.test_pysayta[n] = true
 	for n: String in kohdat:
 		var t0 := Time.get_ticks_msec()
-		while cs.test_odottaa != n and Time.get_ticks_msec() - t0 < 60000 and not valmis.call():
+		while cs.test_odottaa != n and Time.get_ticks_msec() - t0 < _raja and not valmis.call():
 			await get_tree().process_frame
 		_ok(cs.test_odottaa == n, "%s: kohta %s" % [etu, n])
 		if cs.test_odottaa != n:
@@ -115,7 +121,7 @@ func _aja(k: RefCounted, kohdat: Array, etu: String, valmis: Callable, tarkista 
 		cs.test_pysayta.erase(n)
 		cs.test_odottaa = ""
 	var t1 := Time.get_ticks_msec()
-	while not valmis.call() and Time.get_ticks_msec() - t1 < 60000:
+	while not valmis.call() and Time.get_ticks_msec() - t1 < _raja:
 		await get_tree().process_frame
 	_ok(valmis.call(), "%s: kohtaus päättyi" % etu)
 	while cs._layer.visible:

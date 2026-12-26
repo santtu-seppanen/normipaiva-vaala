@@ -85,9 +85,9 @@
 		"siemen": 3302
 	},
 	"joni": {
-		"kuvaus": "A Finnish man in his thirties, high energetic tenor voice, talks fast, enthusiastic, boastful, always joking",
-		"naytelause": "Hei, kattokaa tätä! Mää löin sen suoraan metsään, mutta se oli hieno lyönti. Kuka ottaa seuraavan?",
-		"siemen": 3400
+		"kuvaus": "A Finnish man in his thirties, clear low baritone voice, relaxed, cheerful, self-assured, a joker",
+		"naytelause": "No niin, pojat. Mää löin sen suoraan metsään, mutta se oli hieno lyönti. Kuka ottaa seuraavan.",
+		"siemen": 3403
 	},
 	"esa": {
 		"kuvaus": "A Finnish woodsman in his forties, very low calm bass voice, deadpan, slow, few words",
@@ -97,17 +97,17 @@
 	"katja": {
 		"kuvaus": "A Finnish woman around thirty, warm slightly husky alto voice, confident, amused, relaxed",
 		"naytelause": "No moi! Tulkaa vaan peremmälle, kengät saa jättää tuohon. Kahvi on kohta valmista, ja pullaakin löytyy.",
-		"siemen": 3600
+		"siemen": 3601
 	},
 	"hevari-tero": {
 		"kuvaus": "A Finnish heavy metal fan in his thirties, rough raspy baritone voice, grumpy, suspicious, intense",
 		"naytelause": "Minä sanon tämän vaan kerran. Ne kattoo meitä koko ajan, ja laskun maksaa aina tavallinen ihminen.",
-		"siemen": 3700
+		"siemen": 3703
 	},
 	"sivikki-timo": {
-		"kuvaus": "A Finnish man in his twenties, car tuner, soft light tenor voice, dreamy, slow, proud",
+		"kuvaus": "A Finnish man in his twenties, soft light youthful male voice, calm, dreamy, proud",
 		"naytelause": "Kuuntele nyt tuota ääntä. Mää oon laittanu siihen kaikki rahat, ja se on ollu joka pennin arvonen.",
-		"siemen": 3800
+		"siemen": 3803
 	},
 	"mummo_kepin_kanssa": {
 		"kuvaus": "A Finnish woman in her eighties, thin creaky trembling voice, sharp, indignant",
@@ -117,7 +117,7 @@
 	"verotoimiston_raimo": {
 		"kuvaus": "A Finnish tax official in his late fifties, dry nasal monotone voice, pedantic, precise",
 		"naytelause": "Hyvää iltaa. Lomake täytetään kahtena kappaleena, ja liitteet toimitetaan kuun loppuun mennessä.",
-		"siemen": 4000
+		"siemen": 4002
 	},
 	"unenpopperoinen_yovuorolainen": {
 		"kuvaus": "A Finnish man in his forties who was just woken up, hoarse sleepy low voice, mumbling, irritated",

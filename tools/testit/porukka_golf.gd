@@ -34,7 +34,7 @@ func _kuva(nimi: String) -> void:
 	await _ruudut(3)
 	await load("res://tools/testit/ruutu.gd").piirra(self)
 	get_viewport().get_texture().get_image().save_png(shot_dir.path_join(nimi + ".png"))
-	get_viewport().disable_3d = true
+	get_viewport().disable_3d = not OS.has_feature("movie")  # videossa 3D näkyy
 	RenderingServer.render_loop_enabled = piirto
 
 
@@ -105,7 +105,7 @@ func run() -> void:
 			osa = a.trim_prefix("--osa=")
 	await _odota(func() -> bool: return not main.cutscene.busy and main.state == "ulkona", 60.0)
 	main.mokki.ensure_built()
-	get_viewport().disable_3d = true
+	get_viewport().disable_3d = not OS.has_feature("movie")  # videossa 3D näkyy
 	_p = main.rikos_osa("porukka_golf")
 	var t: Object = main.quests.tarina
 	main.day = 9
