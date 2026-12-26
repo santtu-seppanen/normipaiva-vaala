@@ -192,6 +192,14 @@ Sprocket Schoolin sivuilta (CIR M.3 -teippipuristin: `CIR_M3_splicer.JPG`, `CIR_
 esikuvia: ne eivät ole pelissä eikä repossa. Puristimessa ei ole valmistajan merkkiä, filmin ruudut piirtää varjostin
 (`filmi16.gdshader`), ja äänet on laskettu koodissa.
 
+ATK-luokan mikro (`mikro386.gd`: torni, näyttö, näppäimistö, hiiri ja levyke) ja sen näyttö (`atk_ruutu.gd`) on tehty itse. Muodot on
+katsottu Finnasta: Lappeenrannan museot, IBM PC näppäimistöineen ja hiirineen
+(`lappeenrannanmuseot.BE5B3897-2178-4861-9CE6-3673A4D74F82`), Kymenlaakson museo, Trekker-hiiri 1995
+(`kymenlaaksonmuseot.MVMMVME42:102`) ja Helsingin kaupunginmuseo, koulun ATK-luokka 1999
+(`hkm.FA06716C-6890-444A-8F46-0D1D0ACDB6B3`), kaikki CC BY 4.0. Kuvat ovat vain esikuvia: ne eivät ole pelissä eikä repossa. Koneessa
+ei ole oikean valmistajan merkkiä ("Kainuu-Data" on keksitty), käyttöliittymä "Ikkunat" ja sen kuvakkeet on piirretty itse
+(`tools/atk_taide.gd`, `assets/atk/`), ja äänet on laskettu koodissa.
+
 Muut päähineet (`lakit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): pipot
 `2018-01-01_(215)_Bobble_hat.jpg`, `Beanie_1.jpg`, `2016-10-22_Addison_Russell_Cubs_knit_hat_tuque.jpg` ja `2_st_röda_toppluvor,_A-B._A_-_Nordiska_museet_-_NM.0026010A_(1).jpg`,
 karvalakki `Blue_fox_cap_(1).jpg`, `Brown_leather_cap_with_ear_flaps,_lined_with_fur,_1920.jpg` ja `Шапка-ушанка,_сшита_из_собачьего_меха.JPG` ja kokinhattu

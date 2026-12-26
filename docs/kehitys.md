@@ -502,9 +502,15 @@ Uusi paikkakunta: rivi `PAIKAT`-listaan ja ankkuri `_ankkuri()`:iin.
 nauhoitukseen, `tools/testit/aja.sh --video scene getaway_ajo` (n. 2,5 min, `aja` ilmoittaa `kuvia=0`, se ei ole vika).
 
 `--scene=atk` (`main.gd`): ATK-alkeet pääkirjastossa (#50). Tarkistaa, että Vaalan työkkäri antaa esitteen, salin oven
-vihjeen ja siirron luokkaan, istuvien kurssilaisten läpimenot, ettei kurssille pääse ilman esitettä tai klo 16, minipelin viisi
-tehtävää testifunktioilla (`click_at`, `double_at`, `drag`, `type_text`, `enter`), väärän DOS-komennon virheen, todistuksen,
-maineen ja hiiren osoittimen palautuksen. Kuvat `_01_ovi` … `_11_lopuksi`.
+vihjeen ja siirron luokkaan, istuvien kurssilaisten läpimenot, ettei kurssille pääse ilman esitettä tai klo 16, keskeytyksen (Raija,
+pelaaja ja mittarit palaavat), minipelin seitsemän tehtävää virheineen ohjelmoidulla kurssilaisella (`tools/testit/atk_ajo.gd`),
+etteivät pikanäppäimet laukea nimeä kirjoittaessa, todistuksen, maineen ja kameran paluun. Kuvat `_01_ovi` … `_11_lopuksi` ja
+`_peli_*`.
+Nopea tarkistus ilman koko maailmaa (n. 30 s): `tools/testit/atk_kuvat.tscn -- --osa=vaiheet [--huono=1] [--napit=1] [--humala=1]`
+pelaa kurssin (`--napit=1` näppäimillä hiiren sijaan), kuvaa 26–31 vaihetta ja mittaa, yltävätkö kädet kohteisiin (alle 12 mm) ja
+menevätkö ne pöydän, tornin, näytön tai näppäinten sisään; `--osa=malli` kuvaa koneen, `--osa=eino` Einon hiiren, ja `--osa=hae`,
+`hiirikasi`, `sormi` ja `syli` hakevat otteet. Näytön kuvat, tarrat ja hattujen merkit (`assets/atk/`) piirtää
+`godot --path . tools/atk_taide.tscn`; sen jälkeen `godot --headless --path . --import`.
 
 `--scene=haka` (`rikos/haka.gd testi`): Haka kotiottelussa (#51). Tarkistaa aikaikkunan (pe ei, la klo 14 ei, la 15.30
 kyllä), kentän ja ottelun rakentumisen, kuulutuksen, fanin tervehdyksen, makkaran ja kahvin hinnat, ylilyödyn pallon noston ja

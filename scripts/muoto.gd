@@ -75,7 +75,8 @@ static func _kolmio(o: Array, a: Vector3, b: Vector3, c: Vector3, na: Vector3, n
 ## Ruudukko: g[i] on rengas (PackedVector3Array, kaikissa sama pistemäärä). Rengas kiertyy umpeen, ja kierto_i sulkee myös
 ## polun (rengas, kehä). Ulkopuoli päätellään renkaan kiertosuunnasta polun suuntaan nähden. Normaali on niiden viereisten
 ## tahkojen keskiarvo, joiden kulma tahkoon on alle taite. raita = toinen materiaali: kaksi riviä mat, kaksi raita jne.
-func hila(g: Array, mat: Material, kierto_i := false, taite := TAITE, raita: Material = null) -> void:
+## sisaan = pinta näkyy renkaan sisäpuolelta (aukon seinä).
+func hila(g: Array, mat: Material, kierto_i := false, taite := TAITE, raita: Material = null, sisaan := false) -> void:
 	var ni := g.size()
 	var nj: int = (g[0] as PackedVector3Array).size()
 	var r: Array = []
@@ -97,7 +98,7 @@ func hila(g: Array, mat: Material, kierto_i := false, taite := TAITE, raita: Mat
 			siirto += b[j] - a[j]
 		suunta += ala.dot(siirto)
 		fn.append(rivi)
-	var merkki := 1.0 if suunta >= 0.0 else -1.0
+	var merkki := 1.0 if (suunta >= 0.0) != sisaan else -1.0
 	for i in fi:
 		var rivi: PackedVector3Array = fn[i]
 		for j in nj:
