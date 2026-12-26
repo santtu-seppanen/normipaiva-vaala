@@ -312,7 +312,7 @@ static func _matkustajakoti(v: Node3D) -> PackedVector2Array:
 		KT._win(root, zz, 1.9, 0.0, 1.2, 1.3, "x-")
 	B.mesh(root, B.boxm(Vector3(0.08, 2.2, 1.1)), Vector3(-0.05, 1.6, 14.8), FRAME)
 	B.mesh(root, B.boxm(Vector3(0.08, 2.0, 0.9)), Vector3(-0.08, 1.55, 14.8), Color(0.45, 0.35, 0.25))
-	B.mesh(root, B.boxm(Vector3(2.0, 0.08, 1.6)), Vector3(-0.8, 2.9, 14.8), ROOF_DARK)  # oven lippa
+	B.kamerakatto_verkosta(B.mesh(root, B.boxm(Vector3(2.0, 0.08, 1.6)), Vector3(-0.8, 2.9, 14.8), ROOF_DARK))  # oven lippa
 	_gasthaus(v, root, at, a_w)
 	# Siiven itäsivu ja eteläpääty.
 	for k in 4:

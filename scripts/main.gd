@@ -15651,7 +15651,7 @@ func _porukka_leirissa() -> bool:
 	return p != null and p.leirissa()
 
 
-## Yö Gasthausissa (maksettu tai huijauskoodilla): päivä vaihtuu, aamu alkaa Gasthausin pihasta mopon selästä.
+## Yö Gasthausissa (maksettu tai huijauskoodilla): päivä vaihtuu, aamu alkaa jalan Gasthausin oven edestä, mopo pihassa.
 ## missa = "poliisi": aamu poliisiaseman pihasta pidätyksen jälkeen (V-760), muuten Gasthausin pihasta.
 func _gasthaus_morning(intro: String, msg: String, missa := "gasthaus") -> void:
 	_santtu_home()
@@ -15664,7 +15664,7 @@ func _gasthaus_morning(intro: String, msg: String, missa := "gasthaus") -> void:
 		_mopo_restore_hud()
 		state = _vaala_state
 	_new_day(mokki.porch_pos(0.9) - Vector3(0, 0.3, 0), false, intro, missa)
-	# Aamu Vaalassa: mopo Gasthausin pihassa nokka kadulle, matka Paapeliin alkaa siitä.
+	# Aamu Vaalassa jalan oven edessä kasvot pihalle; mopo vieressä vinosti edessä nokka kadulle.
 	_start_mopo(false)
 	mopo_trip.target = "paapeli"
 	var vl: Node3D = mopo_trip.vaala
@@ -15676,8 +15676,12 @@ func _gasthaus_morning(intro: String, msg: String, missa := "gasthaus") -> void:
 	if missa == "poliisi":
 		at = vl.poliisi_front + vl.poliisi_out * 1.1  # Roivaisen paikka on 3,4 m sivulla
 		out = vl.poliisi_out
+	else:
+		at += out * 2.2  # sama paikka kuin heräämiskuvassa (_on_mopo_killed): kamera mahtuu hahmon ja seinän väliin
 	var mp: CharacterBody3D = mopo_trip.mopo
-	mp.position = at + out * 1.5 + Vector3(0, 0.6, 0)
+	var sivu := out.cross(Vector3.UP)
+	var mq := at + out * 1.7 + sivu * 1.6  # alle 2,6 m: selkään pääsee F:llä suoraan oven edestä (_mopo_mount_logic)
+	mp.position = Vector3(mq.x, vl.h(mq.x, mq.z) + 0.6, mq.z)
 	mp.rotation.y = atan2(-out.x, -out.z)
 	mp.speed = 0.0
 	# Matkamittari lähimmästä tien kohdasta (Gasthaus on yli 60 m Vaalantiestä, nearest() ei löydä sitä).
@@ -15689,6 +15693,10 @@ func _gasthaus_morning(intro: String, msg: String, missa := "gasthaus") -> void:
 			mopo_trip._sample = i
 	# start("siitari") vaihtoi Neittävän kartan: Gasthaus on Vaalan kartalla (muuten reach_clamp työntää mopon Neittävän reunalle).
 	mopo_trip.set_world("vaala")
+	_mopo_dismount()
+	walker_out.global_position = mopo_trip.to_global(at + Vector3(0, 0.3, 0))
+	walker_out.global_rotation.y = atan2(-out.x, -out.z)
+	_mopo_dry = walker_out.global_position
 	_show_message(msg, 4.5)
 
 
@@ -29438,9 +29446,31 @@ func _maybe_screenshot() -> void:
 				mopo_trip.mopo.position.distance_to(vl.door_pos("gasthaus")) if vl != null else -1.0,
 				mopo_trip.mopo.position.y - vl.h(mopo_trip.mopo.position.x, mopo_trip.mopo.position.z) if vl != null else -99.0, _msg.text])
 			if day != d0 + 1 or not _in_vaala or state != "ulkona" or mopo_trip.alue != "vaala" or not _mopo_label.visible \
-					or mopo_trip.mopo.position.distance_to(vl.door_pos("gasthaus")) > 5.0 or not mopo_trip.mopo.controls_enabled:
+					or mopo_trip.mopo.position.distance_to(vl.door_pos("gasthaus")) > 5.0 or mopo_trip.on_foot != walker_out \
+					or not walker_out.controls_enabled or not walker_out.visible or mopo_trip.mopo.controls_enabled \
+					or mopo_trip.to_local(walker_out.global_position).distance_to(vl.door_pos("gasthaus")) > 2.6 \
+					or walker_out.global_position.distance_to(mopo_trip.mopo.global_position) > 2.6 \
+					or get_viewport().get_camera_3d().global_position.y > walker_out.global_position.y + 3.5:
 				print("TESTI VIKA vaala-koodi ei vienyt Gasthausin aamuun (tila %s, kartta %s)" % [state, mopo_trip.alue])
-			await load("res://tools/testit/ruutu.gd").kuva(self, path)
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_gasthaus.png"))
+			# Aamu putkasta (V-760) samalla tavalla jalan poliisiaseman oven edessä, ja F oven edestä nousee selkään.
+			_gasthaus_morning("Testi: aamu putkasta.\n", "Poliisiaseman aamu", "poliisi")
+			for i in 90:
+				await get_tree().physics_frame
+			var wl := mopo_trip.to_local(walker_out.global_position)
+			var mv: float = Vector2(wl.x - mopo_trip.mopo.position.x, wl.z - mopo_trip.mopo.position.z).length()
+			print("KOODI poliisi: jalan %s, ovelta %.1f m, mopo %.1f m päässä" % [mopo_trip.on_foot == walker_out, wl.distance_to(vl.poliisi_front), mv])
+			if mopo_trip.on_foot != walker_out or not walker_out.controls_enabled or wl.distance_to(vl.poliisi_front) > 2.0 or mv > 2.6:
+				print("TESTI VIKA aamu putkasta ei alkanut jalan aseman edestä")
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_poliisi.png"))
+			Input.action_press("mount")
+			await get_tree().process_frame
+			await get_tree().process_frame
+			Input.action_release("mount")
+			for i in 10:
+				await get_tree().process_frame
+			if mopo_trip.on_foot != null or not mopo_trip.mopo.controls_enabled:
+				print("TESTI VIKA mopon selkään ei päässyt aamulla")
 		"kajaanikoodi", "urlkoodi":
 			# Huijauskoodi "kajaani" (kajaanikoodi: näppäimillä kotipihalla, --vaalasta: Vaalan matkalta; urlkoodi: osoitteesta):
 			# aamu Valjuksen ovella, näytös III, Helena Kajaanissa ja paluujuna Vaalaan. Näppäilty `sota` ei tee mitään.
@@ -34886,6 +34916,9 @@ func _maybe_screenshot() -> void:
 				mopo_trip.vaala.visible, mokki.visible, state])
 			if mopo_trip.alue != "vaala" or gm > 10.0 or not mopo_trip.vaala.visible or mokki.visible:
 				print("TESTI VIKA Gasthaus-aamu ei jättänyt pelaajaa Vaalan kartalle Gasthausin pihaan")
+			if mopo_trip.on_foot != walker_out:
+				print("TESTI VIKA Gasthaus-aamu ei alkanut jalan")
+			_mopo_remount()  # loput kohdat ajetaan mopon selästä
 			# V-07: Vaalan hyppykohteet ja päätien näytteet kuuluvat Vaalan karttaan (world_at). 1:1-Vaala on x 6 600-9 000 ja
 			# oikea alue (Mokki.REAL_RECTS) enintään x 900: Neittäväksi luokiteltu Vaalan kohta olisi vika.
 			var vk: Node3D = mopo_trip.vaala
