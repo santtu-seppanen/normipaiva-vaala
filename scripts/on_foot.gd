@@ -88,6 +88,7 @@ func _ready() -> void:
 	# Kuutonen K-Marketin kassissa oikeassa kädessä (Looks.hang_bag joka ruutu).
 	_bag = Looks.beer_bag()
 	_bag.top_level = true
+	_bag.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
 	_body.add_child(_bag)
 	_bag.visible = false
 	# Pontikkakanisteri vasemmassa kädessä.
@@ -103,6 +104,7 @@ func _ready() -> void:
 	_cam.fov = 70.0
 	_cam.far = 900.0
 	_cam.top_level = true
+	_cam.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
 	add_child(_cam)
 
 

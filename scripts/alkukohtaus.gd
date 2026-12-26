@@ -30,7 +30,7 @@ const Matka := preload("res://scripts/matkakohtaus.gd")
 const Maisema := preload("res://scripts/matkamaisema.gd")
 const Ote := preload("res://scripts/ote.gd")
 
-const STAGE := Vector3(-9000, 0, 3400)  # lavasteet kartan ulkopuolella (juna -9000, -3400; taksitie 0, -3400)
+const STAGE := Vector3(-9000, 0, 2400)  # lavasteet kartan ulkopuolella (juna -9000, -3400; taksitie -3400, -3400)
 const SUB_COLOR := Color(1, 0.97, 0.9)
 const LUURI_R := 0.016  # puhelimen luurin varren säde
 

@@ -119,9 +119,8 @@ const Atm := preload("res://scripts/atm.gd")
 const Moottori := preload("res://scripts/moottori.gd")
 const Alusta := preload("res://scripts/alusta.gd")
 const TaustaAanet := preload("res://scripts/taustaaanet.gd")
-## Karttojen paikat: alle 6 km origosta (sijainti pyöristyy 0,2–0,5 mm:iin) ja vähintään 900 m huoneisiin ja lavasteisiin (kameran kaukoraja).
-## Uusi huone tai lavaste: tarkista väli (tools/testit/karttojen_paikat.gd, docs/kehitys.md "Karttojen paikat").
-const VAALA_POS := Vector3(-4900, 0, 2750)
+## Karttojen paikat: näkyvä kartta on lähellä origoa (MopoTrip.KEHYS, KAJAANI_POS) ja vähintään 900 m huoneista ja lavasteista (kameran
+## kaukoraja). Uusi huone tai lavaste: tarkista väli (tools/testit/karttojen_paikat.gd, docs/kehitys.md "Karttojen paikat").
 ## Siitarin baarin tuotteet: id -> [nimi, hinta, humala, stressi, moraali].
 const SIITARI_MENU := {
 	"karhu": ["Tuoppi Karhua 0,5 l", 6.9, 0.14, 0.1, 0.05],
@@ -250,8 +249,8 @@ const SAVE_PATH := "user://normipaiva.cfg"
 
 const INTERIOR_POS := Vector3(3000, 0, 0)
 ## Mökki on yhteisessä maailmassa Vaalan kehyksessä (vaala.gd): mökin paikallinen origo on kartan osoitepisteen kehyksessä
-## kohdassa YARD_C ja kiertynyt YARD_ROT_DEG. y asetetaan mökin maanpinnan korkeudelle (Mokki.base_y()).
-const MOKKI_POS := VAALA_POS + Vector3(Mokki.YARD_C.x, 0, Mokki.YARD_C.y)
+## kohdassa YARD_C ja kiertynyt YARD_ROT_DEG. y asetetaan mökin maanpinnan korkeudelle (Mokki.base_y()). Kehys siirtyy kartan
+## vaihtuessa ja mökki sen mukana (_on_kehys_siirtyi): mökin paikka on aina mokki.global_position.
 ## Mökki on Vaalan Neittävän kylällä (Kaisuantie 62, 64,5055 N 26,6672 E), samassa maailmassa kuin Vaalan keskusta
 ## (n. 11 km), joten välimatkat lasketaan suoraan maailman koordinaateista (_dist_text).
 ## Mökillä pääpelin tehtävät (kauppareissu, jemmat, aika, vaarat) eivät etene eivätkä näy HUD:ssa.
@@ -374,8 +373,8 @@ var _slept_mokki := false
 var _shop_prev := "ulkona"  # tila ennen kauppaan menoa
 const START_MONEY := 20.0
 const BAR_ROUND := 6.0  # kädenväännön häviäjä tarjoaa kierroksen
-const BAR_POS := Vector3(0, 0, -4200)  # baarin minipeli kaukana kartan ulkopuolella
-const PINGIS_POS := Vector3(-1200, 0, -1200)  # mökin pingisnäyttämö kaukana kartan ulkopuolella (tappelun vieressä)
+const BAR_POS := Vector3(-3400, 0, -4200)  # baarin minipeli kaukana kartan ulkopuolella
+const PINGIS_POS := Vector3(-3000, 0, 300)  # mökin pingisnäyttämö kaukana kartan ulkopuolella (tappelun vieressä)
 const BEER_PRICE := 12.90
 const PEKKA_RIDE_PRICE := 10.0  # tai kalja: Pekan kyyti mökille
 const SAUNA_TALK_RADIUS := 30.0  # etäisyys, jonka sisällä Santun ympäristöpuheet voivat laueta
@@ -1000,7 +999,7 @@ func _ready() -> void:
 		await _loading_step.call("Mökki", 0.9)
 	Kaisua.mokki_tila = kaisua_tila
 	mokki = Mokki.new()
-	mokki.position = MOKKI_POS + Vector3(0, Mokki.base_y(), 0)
+	mokki.position = (mopo_trip.position if mopo_trip != null else MopoTrip.KEHYS.neittava) + Vector3(Mokki.YARD_C.x, Mokki.base_y(), Mokki.YARD_C.y)
 	mokki.rotation.y = -deg_to_rad(Mokki.YARD_ROT_DEG)
 	mokki.world_builder = func() -> Node3D:
 		_ensure_mopo_trip()
@@ -1104,9 +1103,12 @@ func _ready() -> void:
 		await _loading_step.call("Tarinat", 0.96)
 	cutscene.env = _env
 	cutscene.sun = _sun
-	cutscene.herays_kartta = func(wake: Vector3) -> void:
-		if mopo_trip != null:
-			mopo_trip.sync_world(wake)
+	cutscene.herays_kartta = func(wake: Vector3) -> Vector3:
+		if mopo_trip == null:
+			return wake
+		var ennen: Vector3 = mopo_trip.position
+		mopo_trip.sync_world(wake)
+		return mopo_trip.nyt(wake, ennen)
 	add_child(cutscene)
 	tilat = DayStats.new()
 	hommat = Hommat.new()
@@ -3218,7 +3220,7 @@ func _start_drone() -> void:
 			return Vector2(1.0 if wet else -1.0, vlw.to_global(Vector3(l.x, (hh + 1.2 if code == vlw.WATER else maxf(hh, vlw.water_level)) if wet else hh, l.z)).y)
 		d.ground = func(x: float, z: float) -> float: return surface.call(x, z).y
 		d.is_water = func(x: float, z: float) -> bool: return surface.call(x, z).x >= 0.0
-		d.in_bounds = func(q: Vector2) -> bool: return q.distance_to(Vector2(MOKKI_POS.x, MOKKI_POS.z)) < MOKKI_DRONE_R
+		d.in_bounds = func(q: Vector2) -> bool: return q.distance_to(Vector2(mokki.global_position.x, mokki.global_position.z)) < MOKKI_DRONE_R
 	d.photographed.connect(_on_drone_photo)
 	d.hud = _hud
 	d.finished.connect(_on_drone_finished)
@@ -6296,7 +6298,7 @@ const Train := preload("res://scripts/train.gd")
 ## odotus seuraavaan vuoroon (kello hyppää lähtöön), juna saapuu laiturille ja pelaaja nousee kyytiin, kun se seisoo.
 ## Kajaani on oma 1:1-karttansa (KAJAANI_POS), jossa kävellään (tila "in_kajaani").
 const Kajaani := preload("res://scripts/kajaani.gd")
-const KAJAANI_POS := Vector3(4650, 0, 2500)  # ks. VAALA_POS
+const KAJAANI_POS := Vector3(4650, 0, 2500)  # ei siirry; väli muihin: tools/testit/karttojen_paikat.gd
 const JUNA_HINTA := 9.4
 const JUNA_MIN := 65.0  # matka-aika Kontiomäen suunnanvaihtoineen
 ## Lähtöajat (minuutteja keskiyöstä): Vaalasta Kajaaniin ja Kajaanista Vaalaan.
@@ -13262,17 +13264,24 @@ func _ensure_mokki_lawn() -> void:
 	if mokki_lawn != null:
 		return
 	var r: Rect2 = Mokki.LAWN_RECT
-	var c: Vector3 = mokki.to_global(Vector3(r.get_center().x, 0, r.get_center().y))
+	# Nurmikko on maailman koordinaateissa (lawn.gd) ja näkyy vain Neittävän kartalla: paikka lasketaan Neittävän kehyksessä, vaikka päivä
+	# alkaisi Vaalasta (kehys siirtyy kartan mukana, mopo_trip.gd KEHYS).
+	var mk := mokki.global_transform
+	mk.origin += MopoTrip.KEHYS.neittava - (mopo_trip.position if mopo_trip != null else MopoTrip.KEHYS.neittava)
+	var c: Vector3 = mk * Vector3(r.get_center().x, 0, r.get_center().y)
 	mokki_lawn = Lawn.new()
 	mokki_lawn.rect = Rect2(-r.size / 2.0, r.size)
 	mokki_lawn.pivot = Vector2(c.x, c.z)
 	mokki_lawn.angle = -mokki.global_rotation.y
-	mokki_lawn.mower_park = mokki.gpos(Mokki.LAWN_MOWER_LOCAL)
-	var mk := mokki
+	var lk: Vector3 = Mokki.LAWN_MOWER_LOCAL
+	mokki_lawn.mower_park = mk * Vector3(lk.x, Mokki.h(lk.x, lk.z) + lk.y, lk.z)
+	var inv := mk.affine_inverse()
 	mokki_lawn.height_fn = func(x: float, z: float) -> float:
-		var l: Vector3 = mk.to_local(Vector3(x, 0, z))
-		return mk.global_position.y + Mokki.h(l.x, l.z)
+		var l: Vector3 = inv * Vector3(x, 0, z)
+		return mk.origin.y + Mokki.h(l.x, l.z)
 	add_child(mokki_lawn)
+	mokki_lawn.visible = mokki.visible
+	mokki_lawn.process_mode = mokki.process_mode
 
 
 ## Kannettava käteen (tyhjä = kädet vapaiksi).
@@ -14798,7 +14807,6 @@ func _connect_vaala_mummot() -> void:
 func _make_mopo_trip() -> void:
 	if mopo_trip == null:
 		mopo_trip = MopoTrip.new()
-		mopo_trip.position = VAALA_POS
 		add_child(mopo_trip)
 		mopo_trip.arrived.connect(_on_mopo_arrived)
 		mopo_trip.finished.connect(_on_mopo_finished)
@@ -14818,6 +14826,7 @@ func _make_mopo_trip() -> void:
 		mopo_trip.crashed.connect(_on_mopo_crashed)
 		mopo_trip.raja.connect(_on_mopo_raja)
 		mopo_trip.maailma_vaihtui.connect(_on_maailma_vaihtui)
+		mopo_trip.kehys_siirtyi.connect(_on_kehys_siirtyi)
 		mopo_trip.raja_kielto = func() -> String:
 			var hosa: Object = rikos_osa("helena")
 			return hosa.raja_kielto() if hosa != null else ""
@@ -15627,7 +15636,7 @@ func _gasthaus_sleep() -> void:
 ## Aamu Keskimmäisen laavulla yövahdin jälkeen (rikos/porukka_yo.gd): päivä vaihtuu kuten Gasthausissa, ja matka jatkuu
 ## jalan laavulla; mopo on siinä, mihin se illalla jäi.
 func laavu_aamu(intro: String) -> void:
-	var paikka: Transform3D = mopo_trip.mopo.global_transform
+	var paikka: Transform3D = mopo_trip.mopo.transform  # kartan kehyksessä: kartta voi vaihtua ja kehys siirtyä välissä
 	_santtu_home()
 	mokki.ensure_built()
 	if _in_vaala:
@@ -15641,7 +15650,7 @@ func laavu_aamu(intro: String) -> void:
 	_start_mopo(false)
 	mopo_trip.set_world("neittava")
 	var mp: CharacterBody3D = mopo_trip.mopo
-	mp.global_transform = paikka
+	mp.transform = paikka
 	mp.velocity = Vector3.ZERO
 	mp.speed = 0.0
 	_mopo_dismount()
@@ -16242,6 +16251,24 @@ func _on_maailma_vaihtui(alue: String) -> void:
 		return
 	mokki.visible = alue == "neittava"
 	mokki.process_mode = Node.PROCESS_MODE_INHERIT if alue == "neittava" else Node.PROCESS_MODE_DISABLED
+	if mokki_lawn != null:  # kiinteissä maailman koordinaateissa (_ensure_mokki_lawn): Vaalan kartta on nyt samassa paikassa
+		mokki_lawn.visible = mokki.visible
+		mokki_lawn.process_mode = mokki.process_mode
+
+
+## Karttojen kehys siirtyi (mopo_trip.gd KEHYS, #432): kartalla olevat pääsolmun lapset (mökki, kävelijä, lennokki, lavan tappelu) ja
+## ryhmän "kehys" top_level-solmut (kamerat, kassit) siirtyvät mukana, samoin muistetut maailman paikat. Huoneet ja lavasteet eivät siirry.
+func _on_kehys_siirtyi(siirto: Vector3) -> void:
+	var vanha: Vector3 = mopo_trip.position - siirto
+	for n: Node in get_children() + get_tree().get_nodes_in_group("kehys"):
+		if n is Node3D and n != mopo_trip and n != kajaani and mopo_trip.kartalla((n as Node3D).global_position, vanha):
+			(n as Node3D).global_position += siirto
+			(n as Node3D).reset_physics_interpolation()
+	_mopo_dry = mopo_trip.nyt(_mopo_dry, vanha)
+	_retki_from = mopo_trip.nyt(_retki_from, vanha)
+	_ostaja_paikka.origin = mopo_trip.nyt(_ostaja_paikka.origin, vanha)
+	for f: Dictionary in mokki_forage:
+		f.pos = mopo_trip.nyt(f.pos, vanha)
 
 
 ## Pelaajan kartta: "neittava" (mökki, oikea Neittävä rajalle B) tai "vaala" (mopo_trip.gd).
@@ -18685,7 +18712,7 @@ var _kesaduuni_day := -1  # päivä, jona tehty kesäduuni voimayhtiöllä (#183
 var _kasetti := false  # radiosta äänitetty oma kasetti (#183)
 var _kasetti_day := -1  # päivä, jona oma kasetti on soitettu teineille
 var _letka_day := -1  # päivä, jona ajettu mopoletka lavan jälkeen
-const FIGHT_POS := Vector3(-1200, 0, -1500)  # tappelun lavasteet kartan ulkopuolella; lavan pihalla solmu siirtyy pihalle
+const FIGHT_POS := Vector3(-3000, 0, 0)  # tappelun lavasteet kartan ulkopuolella; lavan pihalla solmu siirtyy pihalle
 var _lava_tappelu_day := -1  # päivä, jona tapeltu lavan järkkärin kanssa
 var _uinti_day := -1  # päivä, jona uitu uintikilpailu Oulujoessa
 var _uinti_best := 0.0  # paras voittoaika (s)
@@ -20035,7 +20062,7 @@ func _lose(reason: String, cause := "default", at := Vector3.INF) -> void:
 			if _in_vaala:  # Vaalan sisätilasta: mopo ja Vaalan tila kotiin kuten _on_mopo_killed
 				state = _vaala_state
 				_mopo_end_quiet()
-			_new_day(wake, true, _aamu_miten(cause, "Paapelin pihaan", "Heräsit Paapelin kuistilta. Joku oli tuonut sut pihaan.\n")), [aw])
+			_new_day(_koti_spawn(), true, _aamu_miten(cause, "Paapelin pihaan", "Heräsit Paapelin kuistilta. Joku oli tuonut sut pihaan.\n")), [aw])
 
 
 ## Vaalan, mökin ja retken sisätila kiinni häviön jälkeen (_lose): samat sulut kuin _pass_outin haaroissa, ilman tekstejä.
@@ -20131,7 +20158,7 @@ func _lose_kajaani(reason: String, cause: String) -> bool:
 				mopo_trip.on_foot = null
 			state = _vaala_state
 			_mopo_end_quiet()  # mopo Vaalan asemalta Paapelin pihaan
-		_new_day(wake, true, "Yö meni Kajaanin putkassa. Aamulla sut tuotiin Paapelin pihaan.\n" if cause == "pidatys"
+		_new_day(_koti_spawn(), true, "Yö meni Kajaanin putkassa. Aamulla sut tuotiin Paapelin pihaan.\n" if cause == "pidatys"
 			else "Heräsit Paapelin kuistilta. Joku oli tuonut sut Kajaanista pihaan.\n"), [w])
 	return true
 
@@ -20679,7 +20706,7 @@ func _jatko_ulko(p: Dictionary) -> void:
 	p.maailma = "vaala" if _in_vaala else "mokki"
 	p.vaala_tila = _in_vaala
 	p.pos = walker_out.global_position
-	p.kartta_pos = VAALA_POS  # maailman koordinaattien kehys: siirretyn kartan vanha tallennus muunnetaan (_jatko_siirra)
+	p.kartta_pos = mopo_trip.position if mopo_trip != null else MopoTrip.KEHYS.neittava  # kehys, jossa pos ja retki_from ovat (_jatko_piste)
 	p.yaw = walker_out.rotation.y
 	p.jalan = true
 	if mopo_trip == null or mopo_trip.mopo == null:
@@ -20714,27 +20741,14 @@ func _jatko_tallenna(cfg: ConfigFile) -> void:
 		cfg.set_value("tilanne", "tiedot", _tilanne_nyt())
 
 
-const VAALA_POS_VANHA := Vector3(13000, 0, 6000)  # tallennukset ennen karttojen siirtoa (#432): ei kartta_pos-tietoa
+const VAALA_POS_VANHA := Vector3(13000, 0, 6000)  # karttojen kehys tallennuksissa ennen siirtoa (#432): niissä ei ole kartta_pos-tietoa
 
 
-## Vaalan ja mökin paikat tallentuvat maailman koordinaatteina: jos kartta (VAALA_POS) on siirretty tallennuksen jälkeen, paikat
-## siirretään kartan mukana. Vain kartalla olevat: huoneet ja lavasteet eivät siirtyneet. Kajaanin paikat ovat kartan kehyksessä.
-func _jatko_siirra(p: Dictionary, t: Dictionary) -> void:
-	if p.is_empty():
-		return
-	var vanha: Vector3 = p.kartta_pos if p.get("kartta_pos") is Vector3 else VAALA_POS_VANHA
-	p.kartta_pos = VAALA_POS
-	if vanha.is_equal_approx(VAALA_POS):
-		return
-	var alue := Rect2(vanha.x - 2100.0, vanha.z - 7600.0, 11900.0, 9100.0)  # Neittävän ja Vaalan maastot (kartan kehys)
-	var siirra := func(q: Variant) -> Variant:
-		return q - vanha + VAALA_POS if q is Vector3 and alue.has_point(Vector2(q.x, q.z)) else q
-	for k in ["pos", "retki_from"]:
-		if p.has(k):
-			p[k] = siirra.call(p[k])
-	var jh = t.get("jahti", [])
-	if jh is Array and jh.size() > 0:
-		jh[0] = siirra.call(jh[0])
+## Tallennettu maailman paikka p[k] ("pos", "retki_from") nykyisessä kehyksessä. Kutsutaan vasta käytettäessä: kehys siirtyy kartan
+## vaihtuessa (mopo_trip.gd KEHYS). Huoneiden ja lavasteiden paikat palautuvat sellaisinaan, Kajaanin paikat ovat kartan kehyksessä.
+func _jatko_piste(p: Dictionary, k := "pos") -> Vector3:
+	var kehys: Vector3 = p.kartta_pos if p.get("kartta_pos") is Vector3 else VAALA_POS_VANHA
+	return mopo_trip.nyt(p[k], kehys)
 
 
 ## Lataus (_load_game): paikka ja saman päivän tilanne odottavat käynnistyksen palautusta (_apply_saved_bike). Paikka on
@@ -20744,7 +20758,6 @@ func _jatko_lue(cfg: ConfigFile) -> void:
 	_jatko_luettu = p if p is Dictionary else {}
 	var t = cfg.get_value("tilanne", "tiedot", {})
 	_tilanne_luettu = t if t is Dictionary and int(t.get("paiva", -1)) == day else {}
-	_jatko_siirra(_jatko_luettu, _tilanne_luettu)
 	_jatko = _jatko_luettu.duplicate()
 	_aamu_kuva = {}
 	if int(cfg.get_value("aamu", "paiva", -1)) == day and cfg.has_section_key("aamu", "data"):
@@ -20800,7 +20813,7 @@ func _jatko_kelpaa(p: Dictionary) -> bool:
 	var mopo_ok: bool = mo is Dictionary and mo.get("pos") is Vector3
 	match str(p.get("maailma", "")):
 		"mokki":
-			var at: Vector3 = p.pos
+			var at := _jatko_piste(p)
 			if not bool(p.get("jalan", true)) and mopo_ok:
 				at = mopo_trip.to_global(mo.pos)
 			return _at_mokki_pos(at)
@@ -20853,7 +20866,8 @@ func _jatko_kamera(kam) -> void:
 
 ## Mökin piha: jalan, mopo parkissa pihalla tai mopon selässä (kävelyalueen mopo, ei Vaalan tilaa); mökin tupa.
 func _jatka_mokki(p: Dictionary) -> void:
-	_place_on_foot(p.pos)
+	mopo_trip.set_world("neittava")  # ennen paikkaa: kehys siirtyy kartan mukana
+	_place_on_foot(_jatko_piste(p))
 	walker_out.rotation.y = float(p.get("yaw", 0.0))
 	walker_out.activate_camera()
 	var mo = p.get("mopo", {})
@@ -20904,10 +20918,10 @@ func _jatka_vaala(p: Dictionary, vaiheittain: bool) -> void:
 	_set_avatar(mp)
 	if bool(p.get("jalan", false)):
 		_mopo_dismount()
-		walker_out.global_position = p.pos
+		walker_out.global_position = _jatko_piste(p)
 		walker_out.rotation.y = float(p.get("yaw", 0.0))
 		walker_out.velocity = Vector3.ZERO
-		_mopo_dry = p.pos
+		_mopo_dry = walker_out.global_position
 		walker_out.activate_camera()
 	if s != "":
 		_jatko_vaala_sisaan(s, p)
@@ -21043,7 +21057,7 @@ func _jatko_vaala_tauolle(p: Dictionary) -> void:
 	if bool(p.get("vaala_tila", false)) and mo is Dictionary and mo.get("pos") is Vector3:
 		mopo_trip.mopo.position = mo.pos
 		mopo_trip.mopo.rotation.y = float(mo.get("yaw", 0.0))
-		walker_out.global_position = p.pos
+		walker_out.global_position = _jatko_piste(p)
 		walker_out.rotation.y = float(p.get("yaw", 0.0))
 
 
@@ -21095,7 +21109,7 @@ func _jatka_retki(p: Dictionary, vaiheittain: bool) -> void:
 		await _jatka_vaala(lahto, vaiheittain)
 		if Taustarakennus.sulje_pyydetty:
 			return
-	elif id != "varuskunta" and _at_mokki_pos(p.retki_from):
+	elif id != "varuskunta" and _at_mokki_pos(_jatko_piste(p, "retki_from")):
 		lahto.maailma = "mokki"
 		lahto.pos = p.retki_from
 		lahto.jalan = true  # taksiin noustiin jalan; pihalla parkissa ollut mopo jää paikalleen
@@ -21103,7 +21117,7 @@ func _jatka_retki(p: Dictionary, vaiheittain: bool) -> void:
 	else:
 		vaalasta = false
 	_act_begin("cutscene")
-	_retki_from = p.retki_from
+	_retki_from = _jatko_piste(p, "retki_from")
 	_retki_hop = float(p.get("retki_hop", 0.0))
 	_retki_fare = float(p.get("retki_fare", 0.0))
 	_retki_vaala = vaalasta
@@ -21191,7 +21205,8 @@ func _tilanne_nyt() -> Dictionary:
 	if ve != null and int(ve._vaalassa_ms) >= 0:
 		t.perinta_ms = Time.get_ticks_msec() - int(ve._vaalassa_ms)  # perinnän ajastimesta kulunut (Vaalassa ulkona)
 	if _chasing():  # juoksukaljat: kauppias perässä
-		t.jahti = [_shop_chaser.global_position, _shop_chaser.mode, _shop_chaser.delay, _chase_viina, _chase_loot.duplicate(true)]
+		t.jahti = [mopo_trip.to_local(_shop_chaser.global_position), _shop_chaser.mode, _shop_chaser.delay, _chase_viina, _chase_loot.duplicate(true)]
+		t.jahti_kehys = true  # paikka kartan kehyksessä (ennen #432 maailman koordinaateissa)
 	if headphones != null and headphones.on:  # kuulokkeissa soiva biisi jatkuu samasta kohdasta
 		t.kuulokkeet = [headphones._idx, headphones._player.get_playback_position() if headphones._player.playing else 0.0]
 	if _in_vaala and _vaala_valmis():  # Vaalan matkan ratsia ja tutka (noppa heitetty): jatko ei arvo niitä uudelleen
@@ -21372,7 +21387,7 @@ func _tilanne_palauta(t: Dictionary) -> void:
 	if jh is Array and jh.size() == 5 and jh[0] is Vector3 and _in_vaala:
 		_chase_viina = int(jh[3])
 		_chase_loot = jh[4] if jh[4] is Dictionary else {}
-		_start_shop_chase(jh[0])
+		_start_shop_chase(mopo_trip.to_global(jh[0]) if t.has("jahti_kehys") else mopo_trip.nyt(jh[0], VAALA_POS_VANHA))
 		_shop_chaser.delay = float(jh[2]) if str(jh[1]) == "wait" else 0.0
 
 
@@ -21469,7 +21484,7 @@ func _notification(what: int) -> void:
 
 func _at_mokki_pos(p: Vector3) -> bool:
 	if mokki == null:
-		return Vector2(p.x - MOKKI_POS.x, p.z - MOKKI_POS.z).length() < MOKKI_AREA_R
+		return false
 	var l: Vector3 = mokki.to_local(p)
 	return Mokki.in_area(l.x, l.z, -20.0)  # kävelyalue (ympyrä Vaalan kehyksessä) ja vähän reunan yli
 
@@ -29807,7 +29822,7 @@ func _maybe_screenshot() -> void:
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_kartta.png"))
 			_paper.toggle()
 			mokki.ensure_built()
-			walker_out.global_position = MOKKI_POS + Vector3(5, 2, 5)
+			walker_out.global_position = Vector3(mokki.global_position.x + 5.0, 2, mokki.global_position.z + 5.0)
 			for i in 10:
 				await get_tree().physics_frame
 			_paper.toggle()
@@ -30213,7 +30228,7 @@ func _maybe_screenshot() -> void:
 			oc.current = true
 			await snap.call("_5.png")
 			var sd: Vector3 = mopo_trip.to_global(vl.siitari_door)
-			var sc3 := Vector3(vl.siitari.x, sd.y - VAALA_POS.y, vl.siitari.y)
+			var sc3 := Vector3(vl.siitari.x, sd.y - mopo_trip.position.y, vl.siitari.y)
 			var ni3: Array = vl.nearest(sc3)
 			var rp3: Vector3 = mopo_trip.to_global(vl.road_pos(ni3[0]))
 			var sgc: Vector3 = mopo_trip.to_global(sc3)
@@ -31190,7 +31205,7 @@ func _maybe_screenshot() -> void:
 				await get_tree().physics_frame
 			await snap.call("_chase.png")
 			Input.action_press("forward")  # alueen raja: kaukana mökistä käännytään takaisin
-			dg.body.global_position = MOKKI_POS + Vector3(MOKKI_DRONE_R + 5.0, 0, 0)
+			dg.body.global_position = Vector3(mokki.global_position.x + MOKKI_DRONE_R + 5.0, 0, mokki.global_position.z)
 			dg.body.global_position.y = dg.ground.call(dg.body.global_position.x, dg.body.global_position.z) + 60.0
 			for i in 5:
 				await get_tree().physics_frame

@@ -581,6 +581,7 @@ func _rain_tick(delta: float) -> void:
 	if rain_amount > 0.0 and _rain == null:
 		_rain = GPUParticles3D.new()
 		_rain.top_level = true
+		_rain.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
 		_rain.amount = 2400
 		_rain.lifetime = 1.1
 		_rain.visibility_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 30, 40))
@@ -1563,6 +1564,7 @@ func _nearest_implement() -> Array:
 func _guide_build() -> void:
 	_guide = Node3D.new()
 	_guide.top_level = true
+	_guide.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
 	add_child(_guide)
 	_g_mat = StandardMaterial3D.new()
 	_g_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

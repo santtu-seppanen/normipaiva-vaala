@@ -22,7 +22,7 @@ const Kalusteet := preload("res://scripts/kalusteet.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 
-const GARAGE_POS := Vector3(0, 0, -3000)
+const GARAGE_POS := Vector3(-3400, 0, -3000)
 ## WASTED-otsikon tilalle syyn mukaan (huumekaupan riskit): teksti ja väri.
 const TITLES := {"yliannos": ["ELVYTETTY", Color(0.95, 0.95, 0.98)], "pidatys": ["PIDÄTETTY", Color(0.3, 0.5, 1.0)]}
 var env: Environment
@@ -564,7 +564,7 @@ func _korva(ch: Node3D) -> Vector3:
 	return (ch.bone_delta("Head") as Basis).inverse() * (s / n - paa)
 
 
-var herays_kartta := Callable()  # main: (wake) -> herätyspaikan kartta näkyviin, kun ruutu on musta (V-760)
+var herays_kartta := Callable()  # main: (wake) -> herätyspaikan kartta näkyviin, kun ruutu on musta (V-760); palauttaa paikan siirtyneessä kehyksessä
 
 
 func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, face: Vector3, place: String, done: Callable,
@@ -577,7 +577,7 @@ func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, fac
 		if is_instance_valid(n):
 			n.visible = false
 	if herays_kartta.is_valid():
-		herays_kartta.call(wake)
+		wake = herays_kartta.call(wake)
 	var hero := Looks.make(_props, Looks.player())
 	Looks.add_cap(hero)
 	hero.global_position = wake
@@ -2770,7 +2770,7 @@ func _bubbles() -> CPUParticles3D:
 
 # --- Taksireissu Kajaanin baariin ----------------------------------------------------------
 
-const TAXI_ROAD := Vector3(0, 0, -3400)
+const TAXI_ROAD := Vector3(-3400, 0, -3400)
 const TAXI_OUT_LINES := ["Kajaaniin vai? No mennään.", "Kuutonen jää kotiin, baarissa juodaan hanasta.",
 	"Siellä on paperitehtaan porukka taas liikkeellä..."]
 ## Paluukyyti retkeltä tai varuskunnasta (ei kotimatka: TAXI_HOME_LINES puhuu Paapelin pihasta).
@@ -3126,7 +3126,7 @@ func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := C
 
 # --- Pentin kyyti (#299, rikos/pentti.gd) ---------------------------------------------------------------
 
-const PENTTI_STAGE := Vector3(-9000, 0, 0)
+const PENTTI_STAGE := Vector3(-6000, 0, 3000)
 ## Kyytikohtauksen kuplat autosta (ei näytetä mitään: vihjailu, heiluva auto, huurtuvat ikkunat ja kämmenen jälki riittävät).
 const PENTTI_RIDE_LINES := ["Pentti: \"Penkit on lämpimät, sanoinhan!\"", "Pentti: \"Laitetaanpa vähän kovemmalle...\"",
 	"(Radiosta soi humppa. Auto keinuu.)", "Pentti: \"Hups, vaihdekeppi!\"", "(Ikkunat on ihan huurussa.)",

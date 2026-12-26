@@ -1,13 +1,14 @@
 extends Node
 ## Karttojen paikat (docs/kehitys.md "Karttojen paikat"): ovatko huoneet ja lavasteet vähintään VALI metrin päässä kartoista ja kartat
-## toisistaan. Kartan aurinko ja kamera eivät välitä korkeuserosta (huoneet ovat 120 m karttojen alla), joten liian lähellä kartta varjostaa
+## toisistaan. Neittävän ja Vaalan kehys siirtyy kartan vaihtuessa (mopo_trip.gd KEHYS): kumpikin mitataan silloin, kun se on näkyvissä.
+## Kartan aurinko ja kamera eivät välitä korkeuserosta (huoneet ovat 120 m karttojen alla), joten liian lähellä kartta varjostaa
 ## lavasteen tai näkyy huoneen ikkunasta. Laajuudet mitataan rakennetun pelin verkoista ja törmäyskappaleista, paikat luetaan skriptien
 ## vakioista: uusi *_POS tulee mukaan itsestään. Horisontin taso ja kaukana näkyvä tehdas (horisontti.gd) eivät ole mukana.
 ## Ajo: tools/testit/aja.sh --headless tscn tools/testit/karttojen_paikat.tscn
 
 const VALI := 895.0  # kameran kaukoraja 900 m (settings.gd VIEW_DIST), usva peittää kaiken 700 m:stä
 const SKRIPTIT := ["main", "cutscene", "matkakohtaus", "alkukohtaus", "loppukuvat"]
-const KARTAT := ["KAJAANI_POS", "VAALA_POS", "VAALA_POS_VANHA", "MOKKI_POS"]
+const KARTAT := ["KAJAANI_POS", "VAALA_POS_VANHA"]
 const MUUT := {"kasarmi (retki_varuskunta.gd)": Vector3(4000, 0, 0), "salibandy (URHEILUTALO_INT_POS + 400)": Vector3(-2000, 0, 4000),
 	"Karolineburg (URHEILUTALO_INT_POS + 800)": Vector3(-2000, 0, 4400)}
 
@@ -32,8 +33,11 @@ func _aja() -> void:
 	m.kajaani.ensure_built()
 	for i in 10:
 		await get_tree().process_frame
-	var kartat := {"Neittävä": _osat_listana(m.mopo_trip.neittava) + _osat_listana(m.mokki), "Vaala": _osat_listana(m.mopo_trip.vaala),
-		"Kajaani": _osat_listana(m.kajaani)}
+	var kartat := {"Kajaani": _osat_listana(m.kajaani)}
+	m.mopo_trip.set_world("neittava")
+	kartat["Neittävä"] = _osat_listana(m.mopo_trip.neittava) + _osat_listana(m.mokki)
+	m.mopo_trip.set_world("vaala")
+	kartat["Vaala"] = _osat_listana(m.mopo_trip.vaala)
 	for k: String in kartat:
 		print("PAIKAT %s: %s" % [k, _teksti(_laajuus(kartat[k]))])
 	var paikat := _paikat()
@@ -45,7 +49,7 @@ func _aja() -> void:
 	var nimet := kartat.keys()
 	for i in nimet.size():
 		for j in range(i + 1, nimet.size()):
-			if [nimet[i], nimet[j]] != ["Neittävä", "Vaala"]:  # samassa kehyksessä, eikä kumpikin ole koskaan näkyvissä
+			if nimet[i] == "Kajaani":  # Neittävä ja Vaala eivät ole koskaan yhtä aikaa näkyvissä
 				rivit.append([_lahin(_laajuus(kartat[nimet[i]]), kartat[nimet[j]]), nimet[i], nimet[j]])
 	rivit.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for r: Array in rivit:

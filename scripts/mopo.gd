@@ -105,6 +105,7 @@ func _ready() -> void:
 	_cam.fov = 72.0
 	_cam.far = 1600.0
 	_cam.top_level = true
+	_cam.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
 	add_child(_cam)
 	_engine = Moottori.soitin(self, "mopo", -12.0)
 	_engine.play()
