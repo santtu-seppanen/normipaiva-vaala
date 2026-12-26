@@ -17864,20 +17864,83 @@ func _craft_learn() -> void:
 				break
 
 
-var _klaffi_game: CanvasLayer
+var _klaffi_game: Node3D
+const KLAFFI_TARKKA := 3500.0  # tätä kauempana origosta millimetrien lähikuva piirretään tarkalla näyttämöllä (m)
 
 
+## Pöytä pystyyn pelaajan eteen siihen, missä hän on (klaffipoyta.gd etsi_paikka): ulkona, Kajaanissa tai sisätilassa.
 func _start_klaffipoyta() -> void:
 	if _klaffi_game != null or not klaffipoyta or state in ["fight", "cutscene", "minigame"]:
 		return
-	_act_begin()
+	if state == "in_kajaani" and kajaani.riding:
+		_show_message("Nouse ensin mopon selästä.", 2.0)
+		return
+	var asemalla: bool = state == "ulkona" and asema_int != null and asema_int.active
+	var sisalla: bool = asemalla or state in VAPAAT_SISATILAT
+	var avoin := state in ["ulkona", "in_kajaani", "in_retki"] and not asemalla  # auringonvalossa: näyttämö käy
+	var ennen := state
+	var w := _kamera_hahmo() as CharacterBody3D
+	if sisalla:
+		_interior_busy(true)
+		if asemalla:
+			asema_int.busy = true
+		state = "minigame"
+		_hud.visible = false
+		_hint.text = ""
+	else:
+		_act_begin("minigame")  # nousee mopon selästä
+		w = player
+	w.set("speed", 0.0)
+	w.set("controls_enabled", false)
+	var loppu := func() -> void:
+		_klaffi_game = null
+		w.visible = true
+		if sisalla:
+			state = ennen
+			_interior_busy(false)
+			if asemalla:
+				asema_int.busy = false
+			_hud.visible = true
+			w.set("controls_enabled", true)
+			aktivoi_kamera()
+		else:
+			_act_end()
+	await get_tree().physics_frame  # mopon selästä noussut hahmo ja törmäykset ajan tasalle
+	var kam := get_viewport().get_camera_3d()
+	var paikka := Klaffipoyta.etsi_paikka(w, -kam.global_basis.z if kam != null else -w.global_basis.z)
+	if paikka.is_empty():
+		loppu.call()
+		_show_message("Tässä ei ole tilaa klaffipöydälle. Etsi tasaisempi ja väljempi paikka.", 3.0)
+		return
+	var ankkuri := Node3D.new()
+	ankkuri.name = "Klaffipaikka"
+	add_child(ankkuri)
+	ankkuri.global_transform = paikka.tf
 	var g := Klaffipoyta.new()
 	g.game = self
+	g.jalat = paikka.jalat
+	g.drunk = _hand_shake()
+	var lava: Node = null
+	if avoin and ankkuri.global_position.length() > KLAFFI_TARKKA:
+		lava = TarkkaNayttamo.new()
+		add_child(lava)
+		lava.avaa(ankkuri)
+		g.kaukaa = lava.siirto
+		g.varjomaa = true
+	var kohta: Vector3 = (paikka.tf as Transform3D).origin
+	for m: Array in _lahella_olevat(kohta, 14.0, [w]).slice(0, 3):
+		g.huutelijat.append({"nimi": str((m[1] as Node3D).get_meta("nimi", "Joku")), "paikka": g.kaukaa * ((m[1] as Node3D).global_position + Vector3(0, 1.5, 0)), "mista": ""})
 	g.finished.connect(func() -> void:
-		_klaffi_game = null
-		_act_end())
-	add_child(g)
+		if lava != null:
+			lava.sulje()
+		ankkuri.queue_free()
+		loppu.call())
+	w.visible = false
 	_klaffi_game = g
+	if lava != null:
+		lava.lava.add_child(g)
+	else:
+		ankkuri.add_child(g)
 
 
 ## Klaffipöytä (Zabukin luukun vierestä Vaalassa): poimitaan kerran, sen jälkeen pystytetään repusta.
@@ -22986,6 +23049,19 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
+		"klaffipoyta":
+			# Klaffipöytä maailmassa (tools/testit/klaffi_maailma.gd): mökin piha ja tupa, Zabukin vierus, Kajaani ja yö.
+			var saved_kl := FileAccess.get_file_as_bytes(SAVE_PATH)
+			var kla: Node = load("res://tools/testit/klaffi_maailma.gd").new()
+			kla.main = self
+			add_child(kla)
+			await kla.run()
+			if not saved_kl.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_kl)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
 		"teatteri":
 			# Kaupunginteatterin lavamies (tools/testit/teatteri.gd): ovi ja aukiolo, näyttämö, köydet, rekvisiitta, ukkonen ja palkka.
 			var saved_tt := FileAccess.get_file_as_bytes(SAVE_PATH)
@@ -25237,19 +25313,7 @@ func _maybe_screenshot() -> void:
 			if _journal.visible:
 				_journal.toggle()
 			laake["burana"] = 1
-			_start_klaffipoyta()
-			for i in 10:
-				await get_tree().process_frame
-			_klaffi_game.set("_cells", ["", "opiaatti", "", "", "burana", "", "", "", ""])
-			_klaffi_game.set("_held", "perv")
-			_klaffi_game.set("mouse_fixed", Vector2(900, 300))
-			for i in 6:
-				await get_tree().process_frame
-			print("KLAFFI ruudukko ", _klaffi_game.get("_cells"), " osuma ", _klaffi_game.call("_match"))
-			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_klaffipoyta.png"))
-			_klaffi_game._close()
-			for i in 4:
-				await get_tree().process_frame
+			await load("res://tools/testit/klaffi_maailma.gd").poyta(self, path.replace(".png", "_klaffipoyta.png"))
 			_journal.open_at("reppu")
 			for i in 6:
 				await get_tree().process_frame
