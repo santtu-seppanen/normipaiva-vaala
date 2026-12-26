@@ -280,6 +280,9 @@ joten toinen ajo alkaa humalassa.
 `tools/testit/aja.sh scene kanni`: kova humala (`docs/tilat.md`): kävely 12 s humalassa 0,6 / 0,85 / 0,97 (horjahdukset,
 kaatumiset, juoksun huippu), ylihumalan varoitus, sammuminen illalla (päivä vaihtuu) ja mopon `_drunk_inputs` (kaasun
 viive, silmien räpsähdys). `scene korkkikansio`: kaikki korkit kansioon, Korkit-välilehti ja suurennukset.
+`aja.sh --headless tscn tools/testit/vene_humala.tscn`: muskeliveneen ohjaus humalassa viidellä tasolla, ilman ohjausta ja suuntaa
+korjaavalla kuskilla (suunnan heitto, nykäykset, eteneminen).
+
 `aja.sh --kiintea tscn tools/testit/kipina_peli.tscn`: kipinävuoron vahdin kädet (`kipina_vahti.gd`): tikku, pilke, halko, kansi,
 venttiili ja jono; mittaa, että käsi on kosketuksissa paikallaan (alle 12 mm), ei hyppää eikä mene kaminan sisään. Osat:
 `--osa=lapi` (läpimenot), `--osa=loppu` (Esc kesken ja palanut teltta), `--osa=ruudut` (varoitus ja puhekupla eri ruutukooilla),
