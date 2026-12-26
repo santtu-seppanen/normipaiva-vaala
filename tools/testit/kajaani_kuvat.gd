@@ -2,6 +2,7 @@ extends Node3D
 ## Kajaanin keskustan kartta (scripts/kajaani.gd) kuvina: ylhäältä, asema ja laituri, Kauppatori, Kauppakatu, kirkko,
 ## Raatihuone, linnan rauniot Linnansillalta, joki ja koski sekä kävelijä kadulla. Mittaa rakennusajan ja tarkistaa,
 ## että asema, laituri, juna ja kohteet löytyivät.
+## Kuvat juna_laiturilla, juna_vaunut ja juna_laiturit: juna seisoo asemalla (--vain=juna_ ottaa vain ne ja lopettaa).
 ## Ajo: tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn [kansio] [--vain=<nimen osa>[,<nimen osa>...]]
 
 const Kajaani := preload("res://scripts/kajaani.gd")
@@ -56,6 +57,34 @@ func _run() -> void:
 		print("TESTI VIKA laituria ei löytynyt")
 	if k.train == null:
 		print("TESTI VIKA junaa ei rakennettu")
+	# Juna laiturilla: veturi ja vaunut laiturin puolelta (junamalli.gd oikeassa ympäristössä). Ennen pitkiä tarkistuksia, ja jos
+	# muuta ei pyydetty, testi loppuu tähän.
+	elif _wanted("juna_laiturilla") or _wanted("juna_vaunut") or _wanted("juna_laiturit"):
+		k.train.random = false
+		k.train.arrive_stopped(k.station_t, 100000.0)
+		var veturi: Node3D = k.train._units[0][0]
+		var puoli := signf((k.train.global_transform.affine_inverse() * k.to_global(k.platform_board) - veturi.position).dot(veturi.basis.x))
+		var v := func(x: float, y: float, z: float) -> Vector3: return k.to_local(veturi.to_global(Vector3(puoli * x, y, z)))
+		# Laiturilaatta ei ulotu junan alle (V-899): 1,65 m keskilinjasta ei saa olla pintaa kiskon yläpinnan yllä.
+		await get_tree().physics_frame
+		var alla := 0
+		for u: Array in k.train._units:
+			var vaunu: Node3D = u[0]
+			for z: float in [-11.0, -6.0, 0.0, 6.0, 11.0]:
+				for x: float in [-1.65, 1.65]:
+					var ylh := vaunu.to_global(Vector3(x, 0.95, z))
+					var q := PhysicsRayQueryParameters3D.create(ylh, vaunu.to_global(Vector3(x, 0.2, z)))
+					alla += 0 if get_world_3d().direct_space_state.intersect_ray(q).is_empty() else 1
+		print("KAJAANI laituri junan alla: %d / %d kohdassa" % [alla, k.train._units.size() * 10])
+		if alla > 0:
+			print("TESTI VIKA laituri ulottuu junan alle (V-899)")
+		await _shot("juna_laiturilla", v.call(5.6, 2.9, -12.0), v.call(0.0, 2.2, 6.0), 52.0)
+		await _shot("juna_vaunut", v.call(6.4, 3.2, 26.0), v.call(0.5, 2.3, 48.0), 55.0)
+		await _shot("juna_laiturit", v.call(5.0, 16.0, -26.0), v.call(4.0, 0.0, 30.0), 60.0)
+		k.train._despawn()
+		if only != "" and Array(only.split(",")).all(func(o: String) -> bool: return o.begins_with("juna_")):
+			get_tree().quit()
+			return
 	for s in ["asema", "kirkko", "raatihuone", "linna", "taneli"]:
 		if not k.spots.has(s):
 			print("TESTI VIKA kohde puuttuu: " + s)

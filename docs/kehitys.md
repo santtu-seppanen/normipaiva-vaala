@@ -71,6 +71,7 @@ Videon kuvanopeus: `AJO_KUVANOPEUS=60` (`aja.sh --video`, oletus 30). Liikkeen s
 `tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn`: laskostettu hame (`hame.gd`) käyttäjillään seistessä, kävellessä ja istuessa (`docs/muoto.md`).
 `tools/testit/aja.sh tscn tools/testit/ketjumerkit_kuvat.tscn`: ketjujen 90-luvun merkit (`ketjumerkit.gd`) suurina vierekkäin (`docs/kyltit.md`).
 `tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn --jokainen [--auto=saab]`: jokainen ajoneuvo yksin läheltä neljästä suunnasta sekä henkilö- ja pakettiautojen katon ja pilarien kulmat (`_katto`).
+`tools/testit/aja.sh tscn tools/testit/junamalli_kuvat.tscn [<kansio>] [--vain=veturi_vino,ravintola]`: Dv12-veturi, sininen vaunu ja ravintolavaunu (`junamalli.gd`) radalla 13 suunnasta pelin valossa, verkkojen laskenta-aika ja kolmiot. Maalaus, saumat, säleiköt ja ikkunat lasketaan varjostimissa (`juna_dv12.gdshader`, `juna_vaunu.gdshader`) mallin mitoista: jos mittaa muuttaa `junamalli.gd`:ssä, muuta se myös varjostimessa ja vaunun sisäkuvassa (`matkakohtaus.gd _vaunun_sisus`, ikkunaväli `IKKUNAVALI`).
 `tools/testit/aja.sh tscn tools/testit/lakit_kuvat.tscn [--laji=suikka]`: päähineet (`lakit.gd`) neljässä päässä neljästä suunnasta ja tukan läpitulon tarkistus (`docs/lakit.md`). `--laji=hupi`: Karhu-koppa, Rambo-peruukki ja 12-päkin kypärä samoissa päissä (vain kuvat).
 `tools/testit/aja.sh tscn tools/testit/videokamera_kuvat.tscn [--osa=kamera|kasi|mopo]`: videokamera (`videokamera.gd`) yksin, kolmen kuvaajan kädessä ja mopon tangossa; vika, jos käsi on yli 6 mm rungon sisällä tai ranne yli 20 mm irti otteesta.
 `tools/testit/aja.sh tscn tools/testit/virkapuku_kuvat.tscn [--vain=nimismies]`: poliisien virkapuku (`virkapuku.gd`) joka suunnasta ja asennossa ja kankaan läpitulon mittaus (`docs/virkapuku.md`).
@@ -933,7 +934,8 @@ kesanto, talkoot, kierros), `--scene=yovahti` (`--osa=peli|kuvat|tarina`), `--sc
 ja `--scene=tuparit` (`--osa=haku|ilta|aamu`, `aamu` = vain yön jälkeinen aamu ja soitto; `--kamppa=kiertotie|gasthaus|asema`: koko ilta kutsusta aamuun nopeutettuna, kustannukset, lahjat,
 soitot, tallennus). Osat erikseen ilman muuta peliä: `aja.sh tscn tools/testit/golf_rata.tscn`, `golf_peli.tscn`, `golf_kuvat.tscn`,
 `tynnyri_loyly_kuvat.tscn`, `tuparit_peli.tscn` (kämppä parametrina), `yogolf.tscn` (`logiikka|rata|kuvat|partio`) ja `tupari_kuvat.tscn`
-(`siitari|aamu|ovi|yo`: välikohtausten jokainen testikohta kuvaksi ja läpimenot). Aja osat erikseen: yhdessä ne eivät mahdu aikarajaan.
+(`siitari|aamu|ovi|yo`: välikohtausten jokainen testikohta kuvaksi ja läpimenot; `--puhe` = repliikit oikealla nopeudella videoksi). Kolmiomittauksen
+repliikit ääneen: `aja.sh --video tscn tools/testit/kolmio_puhe.tscn` (`--osa=ovi|vaara|aamu`); puuttuva ääni on TESTI VIKA. Aja osat erikseen: yhdessä ne eivät mahdu aikarajaan.
 Vaatteet ja tarvikkeet: `porukan_kuvat.tscn` (`--vain=rinkka,tolkki,salkku,avosalkku,salkkupino,koroke,lamppu,...`, `--hahmot --rajaus=koko,kasvot,yla,tasku,vyo,jalat,kasi`, `--ajat`),
 ks. [porukan-varusteet.md](porukan-varusteet.md).
 `--scene=kalle_keikka` (`tools/testit/kalle_keikka.gd`, #162): Korpi-Kallen kantokeikka. Tarjous Kallen valikossa (5 mk), pino ja tutkan
@@ -1184,7 +1186,7 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   liitos ja liikenne `viimeistele` mustassa ruudussa; maasto ja kadut levyvälimuistiin
   `kajaani_maasto`, `kajaani_kadut`). Tila `in_kajaani`, kävelijä `on_foot.gd` (world = kajaani). Juna: `main.gd _juna_*`,
   välianimaatio `cutscene.gd train_ride`, veturi `train.gd build_diesel` (`loco = "diesel"`, myös Vaalassa: 90-luvulla
-  rata oli sähköistämätön). Testit `--scene=kajaani_juna` ja `tools/testit/kajaani_kuvat.tscn` (Pitkä Taneli ulkoa: `--vain=taneli`, kuvat `taneli_edesta` ja `taneli_vino`). Tervakanava: `--vain=kanava` (kuvat `kanava_ylha`, `kanava_polku`, `kanava_ylla`, `kanava_sulku`, `kanava_etela`, `kanava_kaide`; kävelijä kävelee kanavaa kohti kolmesta kohdasta eikä saa päästä seinien väliin, V-244).
+  rata oli sähköistämätön). Testit `--scene=kajaani_juna` ja `tools/testit/kajaani_kuvat.tscn` (Pitkä Taneli ulkoa: `--vain=taneli`, kuvat `taneli_edesta` ja `taneli_vino`; juna asemalla: `--vain=juna_`, vain ne ja loppuu heti; samalla tarkistetaan, ettei laituri ulotu junan alle). Tervakanava: `--vain=kanava` (kuvat `kanava_ylha`, `kanava_polku`, `kanava_ylla`, `kanava_sulku`, `kanava_etela`, `kanava_kaide`; kävelijä kävelee kanavaa kohti kolmesta kohdasta eikä saa päästä seinien väliin, V-244).
   Linja-autoasema: pihan bussit `scripts/linja_autoliikenne.gd` (aseman paikallisessa kehyksessä, reitit leivotun
   kartan kaduista; paikat L1, L3, L5, L7), bussin malli `scripts/linja_auto.gd` (myös välianimaatiossa
   `cutscene.gd bus_ride`), odotushalli `scripts/linja_autoasema_interior.gd` (tila `in_linja`, tasku `LINJA_INT_POS`),

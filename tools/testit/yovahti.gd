@@ -32,7 +32,7 @@ func _kuva(nimi: String, ruutuja := 3) -> void:
 	await _ruudut(ruutuja)
 	await load("res://tools/testit/ruutu.gd").piirra(self)
 	get_viewport().get_texture().get_image().save_png(shot_dir.path_join(nimi + ".png"))
-	get_viewport().disable_3d = true
+	get_viewport().disable_3d = not OS.has_feature("movie")  # videossa 3D näkyy
 	RenderingServer.render_loop_enabled = piirto
 
 
@@ -50,7 +50,7 @@ func run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--osa="):
 			osa = a.trim_prefix("--osa=")
-	get_viewport().disable_3d = true
+	get_viewport().disable_3d = not OS.has_feature("movie")  # videossa 3D näkyy
 	_p = main.rikos_osa("porukka")
 	_yo = main.rikos_osa("porukka_yo")
 	var t: Object = main.quests.tarina

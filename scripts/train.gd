@@ -9,8 +9,8 @@ extends Node3D
 ## satunnaisia ohikulkujunia (lipun oston tai junalla tulon jälkeen vain kutsuttu juna; main.gd _juna_reset palauttaa).
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
+const Junamalli := preload("res://scripts/junamalli.gd")
 
 const WAIT := Vector2(60.0, 180.0)  # junien väli (s)
 const RAIL_TOP := 0.22             # kiskon yläpinta reitin pisteiden yläpuolella
@@ -49,6 +49,7 @@ func setup(p: PackedVector3Array) -> void:
 		_cum[i] = _cum[i - 1] + path[i].distance_to(path[i - 1])
 	_length = _cum[path.size() - 1]
 	_wait = randf_range(15.0, 45.0)
+	Junamalli.lataa()
 
 
 ## Seuraava juna heti (testit).
@@ -144,7 +145,7 @@ func _spawn(passenger: bool, from_start := -1) -> void:
 		body.add_child(B.box_shape(Vector3(3.1, 3.4, ln - 0.2), Vector3(0, 2.5, 0)))
 		n.add_child(body)
 		_units.append([n, ln, off + ln / 2.0])
-		off += ln + 0.8
+		off += ln + Junamalli.VALI
 	_train_len = off
 	_s = 0.0
 	_active = true
@@ -403,93 +404,14 @@ static func build_loco(n: Node3D, ln := 18.96) -> void:
 		B.mesh(n, B.boxm(Vector3(1.7, 0.05, 0.25)), pc + Vector3(0, 1.53, 0.0), Color(0.15, 0.15, 0.15))
 
 
-## VR:n Dv12-dieselveturi (90-luvun Oulu–Kajaani-junat): punainen kori, vaaleanharmaa raita konepeittojen
-## yläreunassa, ohjaamo keskeltä hieman sivuun (korkeampi kuin konepeitot), musta alusta, pakoputki ja
-## säleiköt konepeitoissa. Ei virroittimia.
-static func build_diesel(n: Node3D, ln := 14.0) -> void:
-	_bogies(n, ln, 2.6)
-	B.mesh(n, B.boxm(Vector3(2.95, 0.35, ln - 0.4)), Vector3(0, 1.2, 0), DARK)  # alusta
-	B.mesh(n, B.boxm(Vector3(3.05, 0.12, ln - 0.3)), Vector3(0, 1.43, 0), Color(0.2, 0.2, 0.2))  # kävelytaso
-	var cab_z := ln * 0.08
-	var cab_l := 2.6
-	var long_l := ln / 2.0 + cab_z - cab_l / 2.0 - 0.6
-	var short_l := ln / 2.0 - cab_z - cab_l / 2.0 - 0.6
-	var grey := Color(0.78, 0.79, 0.8)
-	for hood: Array in [[long_l, -ln / 2.0 + 0.6 + long_l / 2.0], [short_l, cab_z + cab_l / 2.0 + short_l / 2.0]]:
-		var hl: float = hood[0]
-		var hz: float = hood[1]
-		B.mesh(n, B.boxm(Vector3(2.3, 1.9, hl)), Vector3(0, 2.45, hz), VR_RED)  # konepeitto
-		B.mesh(n, B.boxm(Vector3(2.32, 0.22, hl + 0.02)), Vector3(0, 3.3, hz), grey)  # vaalea raita
-		B.mesh(n, B.boxm(Vector3(2.1, 0.1, hl - 0.1)), Vector3(0, 3.45, hz), VR_RED.darkened(0.2))  # katto
-		for sx: float in [-1.0, 1.0]:
-			var nl := int(hl / 1.4)
-			for k in nl:
-				B.mesh(n, B.boxm(Vector3(0.04, 0.8, 0.9)), Vector3(sx * 1.16, 2.4, hz - hl / 2.0 + (k + 0.5) * hl / nl), Color(0.3, 0.06, 0.05))
-		var ze: float = hz + signf(hz - cab_z) * hl / 2.0
-		B.mesh(n, B.boxm(Vector3(2.1, 0.35, 0.06)), Vector3(0, 2.0, ze + signf(hz - cab_z) * 0.02), grey)  # päädyn raita
-		for lx: float in [-0.6, 0.6]:
-			B.mesh(n, B.cyl(0.12, 0.12, 0.06, 12), Vector3(lx, 1.8, ze + signf(hz - cab_z) * 0.03), Color(1.0, 0.96, 0.85), Vector3(90, 0, 0))
-	# Pakoputki pitkän konepeiton päällä.
-	B.mesh(n, B.cyl(0.14, 0.16, 0.5, 10), Vector3(0, 3.7, -ln / 2.0 + 0.6 + long_l * 0.6), Color(0.15, 0.15, 0.15))
-	# Ohjaamo: korkeampi, ikkunat joka suuntaan, valkoiset kehykset.
-	B.mesh(n, B.boxm(Vector3(3.0, 2.6, cab_l)), Vector3(0, 2.8, cab_z), VR_RED)
-	B.mesh(n, B.boxm(Vector3(3.1, 0.15, cab_l + 0.2)), Vector3(0, 4.15, cab_z), grey)
-	for zs: float in [-1.0, 1.0]:
-		for wx: float in [-0.75, 0.75]:
-			B.mesh(n, B.boxm(Vector3(1.0, 0.8, 0.05)), Vector3(wx, 3.45, cab_z + zs * (cab_l / 2.0 + 0.01)), GLASS)
-	for sx: float in [-1.0, 1.0]:
-		B.mesh(n, B.boxm(Vector3(0.05, 0.8, 1.6)), Vector3(sx * 1.51, 3.45, cab_z), GLASS)
-		var logo := Ketjumerkit.merkki(n, "vr", 0.42, {"vari": VR_WHITE})
-		logo.position = Vector3(sx * 1.505, 2.3, cab_z)
-		logo.rotation.y = sx * PI / 2.0
-	for zs: float in [-1.0, 1.0]:
-		_buffers(n, zs * (ln / 2.0 - 0.1), zs)
+## Dv12-dieselveturi, kuten Vaalan ja Kajaanin radalla 90-luvulla (junamalli.gd). Pituus on aina 14,0 m.
+static func build_diesel(n: Node3D, _ln := 14.0) -> void:
+	Junamalli.veturi(n)
 
 
-const COACH_BLUE := Color(0.27, 0.38, 0.5)
-const COACH_BAND := Color(0.8, 0.84, 0.86)
-const COACH_ROOF := Color(0.84, 0.86, 0.86)
-
-
-## VR:n vanha sininen matkustajavaunu valokuvan mukaan: siniharmaa kori, vaalea raita ikkunoiden yllä, pitkä rivi
-## pieniä ikkunoita, tummemmat ovet päissä, vaalea kaareva katto ja palkeet. dining = ravintolavaunu (RAVINTOLA,
-## valaistut ikkunat).
+## VR:n sininen matkustajavaunu (junamalli.gd). dining = ravintolavaunu: punainen yläraita ja valaistut ikkunat.
 static func build_coach(n: Node3D, ln := 26.4, dining := false) -> void:
-	_bogies(n, ln, 3.9)
-	B.mesh(n, B.boxm(Vector3(2.95, 0.35, ln - 0.6)), Vector3(0, 1.2, 0), DARK)
-	B.mesh(n, B.boxm(Vector3(3.1, 2.5, ln - 0.8)), Vector3(0, 2.62, 0), COACH_BLUE)
-	B.mesh(n, B.boxm(Vector3(3.12, 0.22, ln - 0.7)), Vector3(0, 3.7, 0), COACH_BAND)  # vaalea raita
-	B.mesh(n, B.boxm(Vector3(3.12, 0.06, ln - 0.7)), Vector3(0, 1.5, 0), COACH_BLUE.darkened(0.3))  # alareuna
-	# Kaareva katto: litistetty sylinteri radan suuntaan.
-	var roof := B.mesh(n, B.cyl(1.55, 1.55, ln - 0.8, 20), Vector3(0, 3.82, 0), COACH_ROOF, Vector3(90, 0, 0))
-	roof.scale = Vector3(1.0, 1.0, 0.36)
-	for k in int((ln - 2.0) / 1.4):
-		var ripa := B.mesh(n, B.cyl(1.575, 1.575, 0.05, 20), Vector3(0, 3.82, -(ln - 2.0) / 2.0 + k * 1.4), COACH_ROOF.darkened(0.12), Vector3(90, 0, 0))
-		ripa.scale = Vector3(1.0, 1.0, 0.367)  # kattoripa katon kaarta pitkin (suora lista jäi reunoilla ilmaan)
-	for zs: float in [-1.0, 1.0]:
-		B.mesh(n, B.boxm(Vector3(1.6, 2.3, 0.5)), Vector3(0, 2.5, zs * (ln / 2.0 - 0.15)), Color(0.12, 0.12, 0.12))  # palkeet
-		_buffers(n, zs * (ln / 2.0 - 0.3), zs)
-		for sx: float in [-1.0, 1.0]:
-			B.mesh(n, B.boxm(Vector3(0.05, 2.15, 0.95)), Vector3(sx * 1.56, 2.4, zs * (ln / 2.0 - 1.6)), COACH_BLUE.darkened(0.25))
-			B.mesh(n, B.boxm(Vector3(0.06, 0.55, 0.5)), Vector3(sx * 1.57, 3.0, zs * (ln / 2.0 - 1.6)), GLASS)
-	var win := Color(1.0, 0.86, 0.6) if dining else GLASS
-	var wins := int((ln - 5.0) / 1.25)
-	for sx: float in [-1.0, 1.0]:
-		for k in wins:
-			var z := -(ln - 5.0) / 2.0 + 0.62 + k * 1.25
-			var g := B.mesh(n, B.boxm(Vector3(0.05, 0.75, 0.95)), Vector3(sx * 1.56, 3.0, z), win)
-			if dining:
-				g.material_override = B.unshaded(win.darkened(0.15))
-			B.mesh(n, B.boxm(Vector3(0.04, 0.85, 1.05)), Vector3(sx * 1.555, 3.0, z), Color(0.7, 0.72, 0.74))  # kehys
-		if not dining:
-			var logo := Ketjumerkit.merkki(n, "vr", 0.34, {"vari": VR_WHITE})
-			logo.position = Vector3(sx * 1.562, 2.05, 0)
-			logo.rotation.y = sx * PI / 2.0
-			continue
-		var txt := B.label(n, "RAVINTOLA", Vector3(sx * 1.58, 2.05, 0), 70, VR_WHITE)
-		txt.rotation.y = sx * PI / 2.0
-		txt.font = Kyltit.fontti("lihava")
-		txt.outline_size = 0
+	Junamalli.vaunu(n, ln, dining, 23326 if dining else 23060)
 
 
 # --- Teräsristikkosilta (Oulujoen ratasilta; vaala.gd ja junamatkan välikuva) ---------------------------------
