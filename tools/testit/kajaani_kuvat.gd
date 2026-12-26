@@ -2,7 +2,7 @@ extends Node3D
 ## Kajaanin keskustan kartta (scripts/kajaani.gd) kuvina: ylhäältä, asema ja laituri, Kauppatori, Kauppakatu, kirkko,
 ## Raatihuone, linnan rauniot Linnansillalta, joki ja koski sekä kävelijä kadulla. Mittaa rakennusajan ja tarkistaa,
 ## että asema, laituri, juna ja kohteet löytyivät.
-## Kuvat juna_laiturilla, juna_vaunut ja juna_laiturit: juna seisoo asemalla (--vain=juna_ ottaa vain ne ja lopettaa).
+## Kuvat juna_laiturilla, juna_vaunut, juna_laiturit ja juna_saavuttu: juna seisoo asemalla (--vain=juna_ ottaa vain ne ja lopettaa).
 ## Ajo: tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn [kansio] [--vain=<nimen osa>[,<nimen osa>...]]
 
 const Kajaani := preload("res://scripts/kajaani.gd")
@@ -59,7 +59,7 @@ func _run() -> void:
 		print("TESTI VIKA junaa ei rakennettu")
 	# Juna laiturilla: veturi ja vaunut laiturin puolelta (junamalli.gd oikeassa ympäristössä). Ennen pitkiä tarkistuksia, ja jos
 	# muuta ei pyydetty, testi loppuu tähän.
-	elif _wanted("juna_laiturilla") or _wanted("juna_vaunut") or _wanted("juna_laiturit"):
+	elif _wanted("juna_laiturilla") or _wanted("juna_vaunut") or _wanted("juna_laiturit") or _wanted("juna_saavuttu"):
 		k.train.random = false
 		k.train.arrive_stopped(k.station_t, 100000.0)
 		var veturi: Node3D = k.train._units[0][0]
@@ -78,9 +78,29 @@ func _run() -> void:
 		print("KAJAANI laituri junan alla: %d / %d kohdassa" % [alla, k.train._units.size() * 10])
 		if alla > 0:
 			print("TESTI VIKA laituri ulottuu junan alle (V-899)")
+		# Juna on laiturin 1 vieressä (V-900): laatan pinta alkaa enintään 0,4 m junan kyljestä jokaisen vaunun keskellä.
+		var irti := 0
+		for u: Array in k.train._units:
+			var vaunu: Node3D = u[0]
+			var kylki := signf(vaunu.to_local(k.to_global(k.platform_board)).x) * 2.0
+			var q := PhysicsRayQueryParameters3D.create(vaunu.to_global(Vector3(kylki, 1.5, 0)), vaunu.to_global(Vector3(kylki, 0.3, 0)))
+			irti += 1 if get_world_3d().direct_space_state.intersect_ray(q).is_empty() else 0
+		var nousu: Vector3 = k.train.point_t(k.station_t)
+		var vali := Vector2(nousu.x - k.platform_board.x, nousu.z - k.platform_board.z).length()
+		print("KAJAANI juna laiturilla 1: nousukohta %.1f m raiteesta, vaunuja irti laiturista %d / %d" % [vali, irti, k.train._units.size()])
+		if irti > 0 or vali > 7.0:
+			print("TESTI VIKA juna ei ole laiturin 1 vieressä (V-900)")
 		await _shot("juna_laiturilla", v.call(5.6, 2.9, -12.0), v.call(0.0, 2.2, 6.0), 52.0)
 		await _shot("juna_vaunut", v.call(6.4, 3.2, 26.0), v.call(0.5, 2.3, 48.0), 55.0)
 		await _shot("juna_laiturit", v.call(5.0, 16.0, -26.0), v.call(4.0, 0.0, 30.0), 60.0)
+		# Näkymä junasta tullessa: pelaajan oma kamera.
+		if _wanted("juna_saavuttu"):
+			k.train._despawn()
+			k.arrive()
+			for i in 30:
+				await get_tree().process_frame
+			await load("res://tools/testit/ruutu.gd").kuva(self, out + "/juna_saavuttu.png")
+			k.leave()
 		k.train._despawn()
 		if only != "" and Array(only.split(",")).all(func(o: String) -> bool: return o.begins_with("juna_")):
 			get_tree().quit()
