@@ -1,7 +1,8 @@
 # Ääniefektit
 
-Puheäänet on kuvattu tiedostossa `docs/kehitys.md` (Puheäänet), musiikki tiedostossa `docs/tekijanoikeudet.md`. Lähteet ja
-lisenssit: `assets/sounds/LICENSE.md` ja koneen kirjoittama `assets/sounds/LICENSE_efektit.md`.
+Välianimaatioiden puheen tekotapa: `docs/aaninayttely.md`. Muut puheäänet: `docs/kehitys.md` (Puheäänet). Musiikki:
+`docs/tekijanoikeudet.md`. Lähteet ja lisenssit: `assets/sounds/LICENSE.md` ja koneen kirjoittama
+`assets/sounds/LICENSE_efektit.md`.
 
 ## Periaatteet
 

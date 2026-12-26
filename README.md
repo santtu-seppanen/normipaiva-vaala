@@ -36,6 +36,7 @@ Kaikki näppäimet, minipelit ja kosketusohjaus: [docs/ohjaus.md](docs/ohjaus.md
 - [Päivittäiset tilat](docs/tilat.md): HUD:n tilat, palkinnot, haitat ja toimintojen vaikutukset
 - [Ohjaus](docs/ohjaus.md)
 - [Kehitys](docs/kehitys.md): Godot-käynnistys, kääntyvyys, testikohtaukset ja karttadata
+- [Ääninäyttely](docs/aaninayttely.md): miten välianimaatioiden puhe on tehty
 - [Tekijänoikeudet ja lisenssit](docs/tekijanoikeudet.md)
 
 ## Kehittäjälle

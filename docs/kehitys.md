@@ -953,9 +953,9 @@ Nopea tarkistus ilman koko maailmaa: `tools/testit/karhukatko_kuvat.tscn -- --os
 (`--loki=1` tulostaa irtoavat ruudut), `ilta` ajaa neljä iltaa nopeutettuna ja tarkistaa karhujen välit toisiinsa ja esteisiin, `kiinteat` oppaan läpimenot, `malli` kätkön, kameran ja niityn, `nopeus` GPU-ajan,
 `video` pelin kuin pelaajan käsissä. Karhu yksinään: `tools/testit/karhu_kuvat.tscn -- --osa=asennot|kavely|sopivuus`. Karhun verkko tehdään Blenderillä: `tools/blender/karhu.py` -> `tools/karhu_verkko.tscn`
 -> `assets/animals/karhu.res` ja `karvat.res`.
-`--scene=hiidenportti`: Sotkamon Hiidenportti (taksivalinta, retkeilijä, kyltti, kiipeily: otteet, putoaminen lavalle, ylälava, palkinto kerran; kuvat `_alue`, `_peli`; `--shot=`).
+`--scene=hiidenportti [--osa=vaiheet|ohjaus|paikka|video|humala]`: Sotkamon Hiidenportti (taksivalinta, retkeilijä, kyltti) ja kiipeily rotkon seinällä: kuva joka vaiheesta (kurotus, ravistus, irtokivi, putoaminen, punnerrus, huippu), läpimenot, käsien paikat ja kuvan rajaus. `ohjaus` ajaa pelin oikealla hiirellä ja näppäimillä, `paikka` kuvaa rotkon ilman peliä.
 `--scene=pyhakoski`: Pyhäkosken voimalaitoskylä (taksivalinta, vahtimestari, kioski, portaat, kolmen tarinan palkinto kerran; kuva `_alue`; `--shot=`).
-`--scene=kalajoki`: Kalajoen Hiekkasärkät ja rantapallo (taksivalinta, järjestäjä, peli juhannuksena, turnausvoitto antaa palkkion kerran; kuvat `_alue`, `_peli`, `_loppu`; `--shot=`).
+`--scene=kalajoki [--osa=vaiheet|arki|ilta|video]`: Kalajoen Hiekkasärkät ja rantapallo (taksivalinta, järjestäjä, turnausvoitto antaa palkkion kerran; `tools/testit/rantapallo_maailma.gd`). `vaiheet` (oletus, juhannusaatto) kuvaa pelin vaiheet ja tarkistaa rajauksen, potkun, torjunnat, noston, puskun, ylilyönnin, voiton, läpimenot ja paluun kävelijään; `arki` ja `ilta` kuvaavat kentän tavallisena päivänä ja illalla, `video` pelaa ottelun tekoälyllä (`aja.sh --video`).
 `--scene=raate`: Raatteen Portti (taksivalinta, vierailija, portti, muistokivi, kolmen kohdan palkinto kerran; kuva `_alue`; `--shot=`).
 `--scene=pilluralli` (`rikos/pilluralli.gd testi`): Kajaanin pilluralli: aikaikkuna (klo 17 ei, klo 19 kyllä), kierroksen kadut (Kauppakatu, Kirkkokatu, Pohjolankatu, Lönnrotinkatu), kierroksen auto liikkuu, pyyntö ja rahat, kaupan ovi ja kymppikassi (rahat, reppu), palkka (2 pulloa), kyyti (kuvat kuvakulmista, paluu parkkiin, kello +40 min, päiväkirja) ja tallennus; kuvat `_01_ylhaalta`, `_02_edesta`, `_03_porukka`, `_04_paadysta`, `_05_auto<n>_taka`, `_06_auto<n>_keula`, `_07_auto<n>_ylaviisto`, `_08_kauppa`, `_09_kierros`, `_10_puhevihje` … `_15_paluu` (kyydistä `_14_kyyti_NN` pelin ajassa, `_14_takapenkki`, `_14_takapenkki_ylhaalta`, `_14_etupenkki`; testi jättää kyydistä E:llä 30 pelisekunnin jälkeen, koska ohjelmistopiirrolla ruutu kestää sekunteja; koko ajo kestää siksi yli oletusaikarajan 600 s, aja `GODOT_AIKARAJA=1800`); `--pk=kuvat` vain asetelman kuvat, `--pk=kyyti` vain kyyti (diagnostiikka: kyydin auto ja lähellä olevat liikenteen autot).
 `--scene=kajaani`: Kajaanin linna ja Messenius (taksivalinta, rauniot, tervavene-kohtaus, Messenius, kolmen palkinto kerran; kuva `_alue`; `--shot=`).
@@ -1120,19 +1120,8 @@ skripteillä `tools/aanet/rakenna_pyora_hengitys.py`, `korosta_kolina.py` ja `ra
 
 ## Puheäänet
 
-**Välianimaatioiden repliikit** tehdään näytellen puhemallilla VoxCPM2 (Apache 2.0): `tools/aanet/nayttele.py`. Kohtauksen
-repliikit ovat listassa `tools/aanet/repliikit/<kohtaus>.json` (`kuka` = ääniryhmä, `teksti` = pelin repliikki täsmälleen,
-`ohje` = puhetapa englanniksi, `puhe` = teksti puhemallille, jos se poikkeaa pelin tekstistä, esim. isot kirjaimet). Hahmon ääni
-tulee malliäänestä `tools/aanet/nayttelijat/<ryhmä>.flac`, joka on tehty samalla mallilla kuvauksesta `tools/aanet/roolit.json`.
-Uusi repliikki: lisää rivi listaan, aja `tee` (3–5 ottoa, puheentunnistus valitsee selvimmän), kuuntele, aja `vie` ja
-`godot --headless --import`. `puuttuu` näyttää rivit, joilla ei ole ääntä. Kun pelin repliikki muuttuu, muuta sama teksti listaan.
-
-- **Kuka puhuu:** kuplan ja tekstityksen "Nimi: " -alku valitsee puhujan oman kansion (`audio.gd aaniryhma`: "Kaisuan isäntä" ->
-  `kaisuan_isanta`), jos siellä on repliikin ääni. Muuten puhujan kertoo `bubble.voice` tai `Sfx.speak(ryhmä, ...)`.
-- **Kesto:** kuva odottaa puheen loppuun: `cutscene.gd _say_wait` ja `_puhekesto`, matkoilla `matkakohtaus.gd` kuvan `aani` ja
-  `sanoo` (tekstityksen lainaus ääneen).
-- **Puhelin:** `Sfx.speak(..., puhelin = true)` soittaa kapeakaistaisella väylällä "Puhelu".
-- **Muut äänet eivät hiljene** puheen ajaksi (käyttäjän päätös 2026-12-26: eivät ne hiljene oikeassakaan maailmassa).
+**Välianimaatioiden repliikit** tehdään näytellen puhemallilla VoxCPM2 (`tools/aanet/nayttele.py`). Koko tekotapa, uuden repliikin ja
+hahmon lisääminen, tarkistus ja se, miten puhe soi pelissä (puhuja, kesto, puhelin): `docs/aaninayttely.md`.
 
 Muut repliikit tehdään avoimella puhemallilla Chatterbox Multilingual (MIT, Resemble AI) hahmon malliäänen
 pohjalta (`tools/aanet/malliaanet/`, suomalaisia äänityksiä Googlen FLEURS-aineistosta, CC BY 4.0; lähteet
@@ -2407,9 +2396,13 @@ ohi, loppu, kello, ei palkkaa, päiväraja, toinen kerta estetty, keskeytys ja b
 kiitettävä). Kello siirretään `set_clock`:lla. Kuvat `_ovi`, `_nuotit`, `_vaara_vihko`, `_savel`, `_kuoro`, `_urut`,
 `_urut_sivu`, `_urut_ylta`, `_sali`, `_ylta` (lähikuvat ilman käyttöliittymää), `_vaara_savel`, `_alkusoitto`, `_virsi`,
 `_ohi`, `_loppu`, `_botti`.
-`tscn tools/testit/minipelit_3d.tscn [--peli=rotko,uinti,rantapallo,rakaleima,tiski]`: 3D-lavastetut ja
+`tscn tools/testit/minipelit_3d.tscn [--peli=uinti,rakaleima,tiski]`: 3D-lavastetut ja
 taustaltaan uusitut minipelit yksinään ilman pelimaailmaa (noin minuutti kaikki). Kuva jokaisesta vaiheesta, ja tarkistaa, että
-peli etenee (otteet, maali vain kerran, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+peli etenee (uinti, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+`tscn tools/testit/rantapallo_tasapaino.tscn`: rantajalkapallon 100 simuloitua ottelua (noin 10 s): voittojen osuus 40–80 %,
+kesto 30–180 s ja jokainen ottelu päättyy.
+`tscn tools/testit/rotko_tasapaino.tscn`: Hiidenportin kiipeilyseinän reitit ja 80 simuloitua nousua (muutama sekunti):
+jokaisesta asennosta pääsee ylös, tarkka pelaaja ei putoile ja hutiloiva putoaa.
 `tscn tools/testit/pajatso_kuvat.tscn [--osa=malli|vaiheet|viat|tilasto|hae]`: pajatso (`pajatso_game.gd`) ilman koko peliä. `malli` kuvaa
 koneen, `vaiheet` pelaa kierroksen (syöttö, jännitys, lento, putki, voitto, vipu, kouru, vaihto) ja mittaa käden virheen
 kohteesta, `viat` käy rajatapaukset (kolmas tilt ja isäntä, tyhjät putket, rahat loppu, lopetus, rahojen täsmääminen) ja
