@@ -552,3 +552,7 @@ Neljä peliä oli 3D:nä omassa lavastuksessaan (`minilavastus.gd`). Ne siirrett
   kasvot, hartiat ja käsi. Huulten, nenän ja posken paikat mitataan paistetusta verkosta, joten rasva osuu jokaisen kasvoihin.
 - **Vain se näytetään, mikä on hauskaa:** oma sormi näkyy, mutta arvaajan sormen maistaminen on pilkkopimeässä pelkkinä ääninä,
   ja lamppu syttyy ilmeeseen. Reaktio on jokaisella oma (`REAKTIOT`), ja muut nauravat pimeästä.
+- **Kermamansikka** (`rasvanappi_kermamansikka.gd`, `mansikka.gd`): marja on kahdesta umpinaisesta palasta, joten puraisu paljastaa oikean
+  päätypinnan (vaalea ydin, punainen reuna). Marjan ja kermasormen paikat lasketaan huulista, ja otteiden asennot on haettu niin, ettei
+  nivelrajoja tarvitse korjata (`--osa=haelepo`, `haeantaja`). Arvaajasta näkyy vain käsivarsi, ja testi laskee sen.
+- **Pieni esine, iso merkitys:** lattian mansikka on ylhäältä kuvattuna 6,5-kertainen ja hehkuu himmeästi, konttaajan silmistä 1,7-kertainen.
