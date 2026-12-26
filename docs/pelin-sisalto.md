@@ -952,15 +952,10 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   leikkaus paljastaa talon. Lahjat (kerma, ruusut, mansikat) pitää tuoda, ja ovella koputetaan. Toisen illan jälkeen tulee
   iltakivat (tuppi, disko, löyly, lettu, karaoke, klonkku).
 - **Rasvanappi Katjan olohuoneessa (kolmiomittauksen ilta, vain aikuisille):** säännöt kuten makasiinissa (alla), mutta margariinin
-  tilalla on Timon kermavaahto ja palkintona mansikat.
+  tilalla on Timon kermavaahto.
   - **Kermamansikka** (`rasvanappi_kermamansikka.gd`): kukaan ei maista sormea, vaan häviäjä sipaisee kerman sormesta mansikkaan ja syö
     sen. Väärä arvaus: kerma on omassa sormessa. Oikea arvaus: arvaaja ojentaa sormensa kuvaan. Kermassa on ruskeita
     raitoja ja pisteitä, eikä peli kerro, mitä ne ovat. Marja puraistaan poikki, kermaa jää nenänpäähän, ja muut nauravat.
-  - **Mansikat lattialla** (`rasvanappi_mansikat.gd`): kulho kaatuu, kun valot sammuvat. Hiljaa kontaten marja jää käteen, kiireessä
-    (Shift) se litistyy: SPLÄT kuuluu, muut karkaavat ja rasvanappi kuulee, missä olet. Muutkin litistävät ja syövät marjoja, joten
-    äänestä tietää, missä joku liikkuu. Soittokellon näppäin (Q) heittää marjan eteen pimeään: se, johon osuu, huudahtaa omalla
-    tavallaan, ja jahtaava rasvanappi säikähtää. Oikeasta arvauksesta saa yhden lisää. Säästetyt mansikat lasketaan aamun
-    yhteenvetoon, joten jokainen heitto on valinta.
 - **Klonkku (kolmiomittauksen iltakiva, vain aikuisille):** Katjan saunassa Tero ja Timo istuvat alasti ylälauteella
   klonkkuraon kohdalla (laudasta puuttuu yksi rima), ja heidän kulkusensa roikkuvat raosta lauteiden alle. Pelaaja makaa
   selällään lauteiden alla, jalat alalauteen alta ulkona, ja soittaa kulkusilla Ukko Nooaa kuin kellopeliä kahdella
@@ -984,7 +979,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   eteen ja taakse, A/D kääntyy. Jos asetuksista on valittu hiiri ohjaa kulkusuuntaa (FPS-tyyli), hiiri lukitaan:
   sivuliike kääntää, pystyliike kallistaa katsetta, A/D konttaa sivuttain ja klikkaus tökkää. Valinta muistetaan seuraavaan kierrokseen ja lopussa palataan yleiskuvaan.
   Testit `--scene=rasvanappi`, `tools/testit/rasvanappi_kuvat.tscn` ja `tools/testit/rasvanappi_maisto.tscn` (myös olohuoneen
-  kermamansikka ja lattian mansikat).
+  kermamansikka).
 
 ## Kajaani (junalla tai linja-autolla Vaalasta)
 

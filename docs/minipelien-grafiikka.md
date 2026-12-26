@@ -557,4 +557,3 @@ Neljä peliä oli 3D:nä omassa lavastuksessaan (`minilavastus.gd`). Ne siirrett
   nivelrajoja tarvitse korjata (`--osa=haelepo`, `haeantaja`). Arvaajasta näkyy vain käsivarsi, ja testi laskee sen.
 - **Ruskeat jäljet** kermassa ja margariinissa (`rasva_aine.gd`, `rasvajaljet.gdshader`): raidat ja pisteet lasketaan kappaleen omista
   koordinaateista, joten kuvio pysyy rasvassa käden liikkuessa. Raidan pitää olla vähintään noin 2 kuvapistettä leveä, muuten se katoaa pelin koossa.
-- **Pieni esine, iso merkitys:** lattian mansikka on ylhäältä kuvattuna 6,5-kertainen ja hehkuu himmeästi, konttaajan silmistä 1,7-kertainen.
