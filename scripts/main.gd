@@ -10089,7 +10089,7 @@ func _on_asema_exited(where: String) -> void:
 	if where == "laituri":
 		# Laiturille aina jalan: mopo jää aseman eteen parkkiin.
 		mopo_trip.resume()
-		walker_out.global_position = mopo_trip.to_global(vl.station_back + Vector3(0, 0.4, 0))
+		walker_out.global_position = mopo_trip.to_global(vl.station_ulos + Vector3(0, 0.4, 0))
 		walker_out.global_rotation.y = atan2(vl.station_back.x - vl.station_board.x, vl.station_back.z - vl.station_board.z) + mopo_trip.global_rotation.y
 		walker_out.velocity = Vector3.ZERO
 		walker_out.speed = 0.0
@@ -32765,6 +32765,11 @@ func _maybe_screenshot() -> void:
 			for i in 30:
 				await get_tree().process_frame
 			await shot.call("_vaala_laituri.png")
+			# Kamera jää laiturikatoksen alle eikä nouse aseman katolle (V-898).
+			var lait_y := get_viewport().get_camera_3d().global_position.y - walker_out.global_position.y
+			print("KJ kamera %.1f m kävelijän jaloista laiturilla" % lait_y)
+			if lait_y > 3.6:
+				print("TESTI VIKA kamera aseman katolla laiturille tultaessa")
 			_juna_laituri("kajaani")
 			_item_menu.visible = false
 			_item_menu.chosen.emit("osta")
@@ -32774,6 +32779,10 @@ func _maybe_screenshot() -> void:
 			var vt: Node3D = mopo_trip.vaala.train
 			if not await wait_for.call(func() -> bool: return vt.arriving() and vt._speed < 6.0, 120.0):
 				print("TESTI VIKA juna ei saapunut Vaalan laiturille")
+			var veturi_p: Vector3 = (vt._units[0][0] as Node3D).global_position - walker_out.global_position
+			walker_out.global_rotation.y = atan2(-veturi_p.x, -veturi_p.z)  # juna tulee sivulta: katse veturiin
+			for i in 12:
+				await get_tree().process_frame
 			await shot.call("_juna_saapuu.png")
 			if not await wait_for.call(func() -> bool: return cutscene.busy, 30.0):
 				print("TESTI VIKA junaan ei noustu")
