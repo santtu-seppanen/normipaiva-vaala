@@ -2308,9 +2308,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   itsestäänkin, kun löytöä ei kuulu. Löydöt säilyvät käyntien välillä (F kesken) ja ympyröityvät esitteeseen; kaikki kuusi: maine +2 (kerran). Näkyy päiväkirjassa. Vanhan pelin
   (tähti, kissa, lintu...) keskeneräiset löydöt nollautuvat, valmis säilyy. Tila `kuvakirkko_legenda.gd`. Testi `--scene=kuvakirkko`.
 - **Retki: Kuhmon karhukätkö (#250 P12, tarkistettava):** taksilla Kuhmoon (valinta "Kuhmon karhukätköön", 45 mk, 90 min, `retki_kuhmo.gd`). Puinen kätkö, penkki, infokyltti ja opas puhekuplineen
-  (paikka ja aikataulut "sanotaan"). Ikkunasta alkaa minipeli `karhu_game.gd`: hämärä niitty, odotus, karhu kävelee tai nousee pystyyn; etsin hiirellä, kuva klikkauksella/Välilyönnillä,
-  kuusi ruutua. Karhu keskellä, iso ja pystyssä = paras kuva. Humala (`tilat` humala) heiluttaa etsintä. Hyvä kuva (60+/100): mielihyvä +6 ja maine +1 kerran (`karhut_legenda.gd`),
-  paras tulos tallentuu. Näkyy päiväkirjassa oppaan puheen jälkeen. Testi `--scene=karhut`.
+  (paikka ja aikataulut "sanotaan"). Ikkunasta alkaa `karhu_game.gd` samassa kätkössä ensimmäisestä persoonasta: pelaaja istuu penkillä oppaan vieressä, edessä järjestelmäkamera
+  hernepussin päällä. Illan aikana (noin 2,5 min) syöteille tulee nuori karhu, vanha uros ja emo kahden pennun kanssa (`karhukatkon_karhut.gd`); korpit lähtevät syötiltä juuri ennen.
+  Hyppynäppäin pohjassa silmä etsimeen: hiiri tähtää, sivunäppäimet zoomaavat (70–210 mm), eteen/taakse tarkentaa kiilamitan avulla. E laukaisee, seuraava E kelaa filmin (12 ruutua).
+  Laukaisu ja kelaus kuuluvat niitylle, tuuli peittää äänen. Soittokellon näppäin naksauttaa kieltä: ensin karhu katsoo, sitten nousee pystyyn, liika ääni ajaa sen metsään. Valo hiipuu
+  ja suljinaika pitenee, joten hämärässä liike epätarkentaa. Opas kuiskailee neuvoja. Lopuksi oikeasti otetut kuvat ovat paperilla laudalla; pisteet (0–100) tulevat rajauksesta, koosta,
+  terävyydestä ja asennosta. Humala heiluttaa etsintä. Hyvä kuva (60+/100): mielihyvä +6 ja maine +1 kerran (`karhut_legenda.gd`), paras tulos tallentuu. Näkyy päiväkirjassa oppaan puheen jälkeen. Testi `--scene=karhut`.
 - **Retki: Sotkamon Hiidenportti (#250 P13, tarkistettava):** taksilla Sotkamoon (valinta "Sotkamon Hiidenporttiin", 38 mk, 70 min, `retki_hiidenportti.gd`). Kalliorotko (kerroksittain porrastetut, vaaleahuuliset kalliot halkeamineen ja sammalineen, puro pohjalla, havupuita reunalla; esikuva Porttijoen rotko), lepolavat, infokyltti ja
   retkeilijä puhekuplineen (tiedot "sanotaan"). Seinältä alkaa minipeli `rotko_game.gd`: klikkaa ote käden ulottuvilta, ote ja roikkuminen kuluttavat voimia, lepolavalla ne palautuvat;
   punertava ote murtuu, humala lisää lipsumista. Putoaminen palauttaa viimeiselle lavalle. Ylälavalle päästyä mielihyvä +6 ja maine +1 kerran (`hiidenportti_legenda.gd`).
