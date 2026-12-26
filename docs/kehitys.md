@@ -955,7 +955,7 @@ Nopea tarkistus ilman koko maailmaa: `tools/testit/karhukatko_kuvat.tscn -- --os
 -> `assets/animals/karhu.res` ja `karvat.res`.
 `--scene=hiidenportti`: Sotkamon Hiidenportti (taksivalinta, retkeilijä, kyltti, kiipeily: otteet, putoaminen lavalle, ylälava, palkinto kerran; kuvat `_alue`, `_peli`; `--shot=`).
 `--scene=pyhakoski`: Pyhäkosken voimalaitoskylä (taksivalinta, vahtimestari, kioski, portaat, kolmen tarinan palkinto kerran; kuva `_alue`; `--shot=`).
-`--scene=kalajoki`: Kalajoen Hiekkasärkät ja rantapallo (taksivalinta, järjestäjä, peli juhannuksena, turnausvoitto antaa palkkion kerran; kuvat `_alue`, `_peli`, `_loppu`; `--shot=`).
+`--scene=kalajoki [--osa=vaiheet|arki|ilta|video]`: Kalajoen Hiekkasärkät ja rantapallo (taksivalinta, järjestäjä, turnausvoitto antaa palkkion kerran; `tools/testit/rantapallo_maailma.gd`). `vaiheet` (oletus, juhannusaatto) kuvaa pelin vaiheet ja tarkistaa rajauksen, potkun, torjunnat, noston, puskun, ylilyönnin, voiton, läpimenot ja paluun kävelijään; `arki` ja `ilta` kuvaavat kentän tavallisena päivänä ja illalla, `video` pelaa ottelun tekoälyllä (`aja.sh --video`).
 `--scene=raate`: Raatteen Portti (taksivalinta, vierailija, portti, muistokivi, kolmen kohdan palkinto kerran; kuva `_alue`; `--shot=`).
 `--scene=pilluralli` (`rikos/pilluralli.gd testi`): Kajaanin pilluralli: aikaikkuna (klo 17 ei, klo 19 kyllä), kierroksen kadut (Kauppakatu, Kirkkokatu, Pohjolankatu, Lönnrotinkatu), kierroksen auto liikkuu, pyyntö ja rahat, kaupan ovi ja kymppikassi (rahat, reppu), palkka (2 pulloa), kyyti (kuvat kuvakulmista, paluu parkkiin, kello +40 min, päiväkirja) ja tallennus; kuvat `_01_ylhaalta`, `_02_edesta`, `_03_porukka`, `_04_paadysta`, `_05_auto<n>_taka`, `_06_auto<n>_keula`, `_07_auto<n>_ylaviisto`, `_08_kauppa`, `_09_kierros`, `_10_puhevihje` … `_15_paluu` (kyydistä `_14_kyyti_NN` pelin ajassa, `_14_takapenkki`, `_14_takapenkki_ylhaalta`, `_14_etupenkki`; testi jättää kyydistä E:llä 30 pelisekunnin jälkeen, koska ohjelmistopiirrolla ruutu kestää sekunteja; koko ajo kestää siksi yli oletusaikarajan 600 s, aja `GODOT_AIKARAJA=1800`); `--pk=kuvat` vain asetelman kuvat, `--pk=kyyti` vain kyyti (diagnostiikka: kyydin auto ja lähellä olevat liikenteen autot).
 `--scene=kajaani`: Kajaanin linna ja Messenius (taksivalinta, rauniot, tervavene-kohtaus, Messenius, kolmen palkinto kerran; kuva `_alue`; `--shot=`).
@@ -2407,9 +2407,11 @@ ohi, loppu, kello, ei palkkaa, päiväraja, toinen kerta estetty, keskeytys ja b
 kiitettävä). Kello siirretään `set_clock`:lla. Kuvat `_ovi`, `_nuotit`, `_vaara_vihko`, `_savel`, `_kuoro`, `_urut`,
 `_urut_sivu`, `_urut_ylta`, `_sali`, `_ylta` (lähikuvat ilman käyttöliittymää), `_vaara_savel`, `_alkusoitto`, `_virsi`,
 `_ohi`, `_loppu`, `_botti`.
-`tscn tools/testit/minipelit_3d.tscn [--peli=rotko,uinti,rantapallo,rakaleima,tiski]`: 3D-lavastetut ja
+`tscn tools/testit/minipelit_3d.tscn [--peli=rotko,uinti,rakaleima,tiski]`: 3D-lavastetut ja
 taustaltaan uusitut minipelit yksinään ilman pelimaailmaa (noin minuutti kaikki). Kuva jokaisesta vaiheesta, ja tarkistaa, että
-peli etenee (otteet, maali vain kerran, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+peli etenee (otteet, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+`tscn tools/testit/rantapallo_tasapaino.tscn`: rantajalkapallon 100 simuloitua ottelua (noin 10 s): voittojen osuus 40–80 %,
+kesto 30–180 s ja jokainen ottelu päättyy.
 `tscn tools/testit/pajatso_kuvat.tscn [--osa=malli|vaiheet|viat|tilasto|hae]`: pajatso (`pajatso_game.gd`) ilman koko peliä. `malli` kuvaa
 koneen, `vaiheet` pelaa kierroksen (syöttö, jännitys, lento, putki, voitto, vipu, kouru, vaihto) ja mittaa käden virheen
 kohteesta, `viat` käy rajatapaukset (kolmas tilt ja isäntä, tyhjät putket, rahat loppu, lopetus, rahojen täsmääminen) ja
