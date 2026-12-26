@@ -989,8 +989,11 @@ static func kaari_ikkuna(w: float, h: float, syv: float, seina: ShaderMaterial, 
 
 
 ## Kirkon kuori huoneen mitoissa (puolikkaat half, seinän korkeus h): lankkulattia, käytävämatto, sivuseinien hirret kaari-ikkunoineen,
-## okranvärinen porrastettu kattolista ja kallistettu maalausseinä alttarin takana. Palauttaa ikkunat (S.paivita_taivas).
-static func kuvakirkon_kuori(p: Node3D, half: Vector2, h: float) -> Array:
+## okranvärinen porrastettu kattolista ja kallistettu maalausseinä alttarin takana. Palauttaa ikkunat (S.paivita_taivas). leikattu = solmu,
+## johon alttariseinän leikattu keskiosa tulee: se piilotetaan, kun kirkkoa katsotaan sisältä (kuvakirkon_holvi.gd).
+static func kuvakirkon_kuori(p: Node3D, half: Vector2, h: float, leikattu: Node3D = null) -> Array:
+	if leikattu == null:
+		leikattu = p
 	var ikkunat := []
 	var t := 0.3
 	var xs := half.x - t / 2.0  # sivuseinien sisäpinta
@@ -1034,25 +1037,27 @@ static func kuvakirkon_kuori(p: Node3D, half: Vector2, h: float) -> Array:
 		var poski := Muoto.new()
 		poski.levy(Muoto.pyorista([Vector2(-6.8, 0), Vector2(-5.58, 0), Vector2(-5.58, 0.74), Vector2(-5.13, 1.16), Vector2(-5.84, 2.72), Vector2(-5.84, h), Vector2(-6.8, h)], 0.01),
 			0.07, 0.008, maalattu(Color(0.88, 0.86, 0.81), 1, 0.25), sx * (ml - 0.07))
-		poski.solmu(p, "Poski")
-	S.pinta(p, Vector3(ml * 2.0, 0.34, 0.34), Vector3(0, h - 0.17, -half.y - 0.6), hx)
-	_kattolista(p, half, h, xs, zt, ml)
+		poski.solmu(leikattu, "Poski")
+	S.pinta(leikattu, Vector3(ml * 2.0, 0.34, 0.34), Vector3(0, h - 0.17, -half.y - 0.6), hx)
+	_kattolista(p, half, h, xs, zt, ml, leikattu)
 	return ikkunat
 
 
 ## Okranvärinen porrastettu kattolista sivuseinillä ja takaseinän ikkunaosissa.
-static func _kattolista(p: Node3D, half: Vector2, h: float, xs: float, zt: float, ml: float) -> void:
+static func _kattolista(p: Node3D, half: Vector2, h: float, xs: float, zt: float, ml: float, leikattu: Node3D) -> void:
 	var oz := maalattu(OKRA, 2, 0.16)
 	var ox := maalattu(OKRA, 0, 0.16)
 	var k := Kooste.new()
+	var kl := Kooste.new()
 	for q: Array in [[0.0, 0.1, 0.17], [0.1, 0.07, 0.13], [0.17, 0.09, 0.09], [0.26, 0.05, 0.055], [0.31, 0.06, 0.03]]:
 		var y := h - 0.02 - float(q[0]) - float(q[1]) / 2.0
 		var s := 1.0 - 0.09 * fmod(float(q[0]) * 10.0, 2.0)
 		for sx: float in [-1.0, 1.0]:
 			k.laatikko(Vector3(q[2], q[1], half.y * 2.0), Vector3(sx * (xs - float(q[2]) / 2.0), y, 0), oz, s)
 			k.laatikko(Vector3(xs - ml, q[1], q[2]), Vector3(sx * (xs + ml) / 2.0, y, zt + float(q[2]) / 2.0), ox, s)
-		k.laatikko(Vector3(ml * 2.0 - 0.3, q[1], q[2]), Vector3(0, y, zt - 0.52 + float(q[2]) / 2.0), ox, s)
+		kl.laatikko(Vector3(ml * 2.0 - 0.3, q[1], q[2]), Vector3(0, y, zt - 0.52 + float(q[2]) / 2.0), ox, s)
 	k.valmis(p, "Kattolista")
+	kl.valmis(leikattu, "Kattolista")
 
 
 ## Kallistettu maalausseinä: laudoitettu tasopinta samassa tasossa kuin maalaukset (piste c, kallistus kulma), alareunassa koverana
