@@ -1,0 +1,132 @@
+[
+	{
+		"kuka": "taksikuski",
+		"teksti": "Kajaaniin vai? No mennään.",
+		"ohje": "chatty old taxi driver talking while driving, cheerful, setting off"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Kuutonen jää kotiin, baarissa juodaan hanasta.",
+		"ohje": "chatty old taxi driver talking while driving, joking about beer"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Siellä on paperitehtaan porukka taas liikkeellä...",
+		"ohje": "chatty old taxi driver talking while driving, gossiping, trailing off"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "No, oliko reissu rahan arvoinen?",
+		"ohje": "chatty old taxi driver talking while driving, curious, teasing"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Samaa tietä takasin, ei tarvi neuvoa.",
+		"ohje": "chatty old taxi driver talking while driving, dry, relaxed"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Kertokaa sitten kavereille, kuka ajoi.",
+		"ohje": "chatty old taxi driver talking while driving, proud, jovial"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Paapelin pihaan asti. Onnea vaan.",
+		"ohje": "chatty old taxi driver talking while driving, amused, slightly pitying"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Santtu taitaa olla hereillä...",
+		"ohje": "chatty old taxi driver talking while driving, amused warning, trailing off"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Varuskuntaan vai? Kertaamaan, vai muuten vaan?",
+		"ohje": "chatty old taxi driver talking while driving, curious"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Pojat tulee perjantaisin lomille, silloin on ruuhkaa.",
+		"ohje": "chatty old taxi driver talking while driving, matter-of-fact"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Portilla on vartiomies. Ei sinne ihan noin vain kävellä.",
+		"ohje": "chatty old taxi driver talking while driving, warning, amused"
+	},
+	{
+		"kuka": "helena",
+		"teksti": "Messenius istu tuolla vankina. Mää en jaksais viikkoakaan.",
+		"ohje": "looking at castle ruins, thoughtful, then a wry joke"
+	},
+	{
+		"kuka": "helena",
+		"teksti": "Kato. Kaks huonetta ja keittiö. Tämä vois olla meiän.",
+		"ohje": "showing a newspaper clipping, hopeful, tender"
+	},
+	{
+		"kuka": "myyja",
+		"teksti": "Tässä avaimet. Ajele nätisti.",
+		"ohje": "car salesman handing over keys, friendly, smooth"
+	},
+	{
+		"kuka": "valittaja",
+		"teksti": "Avaimet. Tervetuloa kotiin.",
+		"ohje": "estate agent handing over house keys, warm, professional"
+	},
+	{
+		"kuka": "roivainen",
+		"teksti": "Muuttopäivä, vai? Kuorma jää purkamatta. Sää lähet mun kyydissä.",
+		"ohje": "dry, stern, tired policeman making an arrest"
+	},
+	{
+		"kuka": "pomo",
+		"teksti": "Uus kämppä, vanha velka. Pomo ei unohda.",
+		"ohje": "quiet, threatening, slow"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Hieno kämppä. Hiljasta.",
+		"ohje": "hollow, lonely, quiet"
+	},
+	{
+		"kuka": "helena",
+		"teksti": "Mistä nää tavarat oikein tulee?",
+		"ohje": "suspicious, worried"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Torilta. Ei kuitteja, ei kysymyksiä.",
+		"ohje": "evasive, trying to joke"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Santtu? Ens lauantaina saunaan?",
+		"ohje": "speaking on the telephone, hopeful, a little shy"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Savukalaa tupaantuliaisiksi.",
+		"ohje": "bringing a gift, warm, pleased"
+	},
+	{
+		"kuka": "helena",
+		"teksti": "Kaks huonetta ja keittiö. Meiän.",
+		"ohje": "happy, moved, proud"
+	},
+	{
+		"kuka": "helena",
+		"teksti": "Tästä tulee hyvä. Keitä sää kahvit.",
+		"ohje": "content, warm, a little bossy"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Normipäivää.",
+		"ohje": "calm, content, at peace"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Kuorma on tuotu. Mää lähen siskon luo Ouluun, ja mökki jää tyhjäksi.",
+		"ohje": "calm, slightly wistful, saying goodbye"
+	}
+]
