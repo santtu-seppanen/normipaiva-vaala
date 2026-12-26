@@ -7370,6 +7370,7 @@ var gate_in := Vector3.ZERO
 var portsari_path: Array[Vector3] = []
 var yard_teens_pos := Vector3.ZERO
 var yard_teens: Array[Node3D] = []  # pihan kolme teiniä (uintikilpailussa rannalla ja laiturilla)
+var yard_root: Node3D  # teinien paikka pihalla: räkäleima (rakaleima_game.gd) pelataan tämän lapsena
 var _gate_block: CollisionShape3D
 var _yard_lines: Array = []  # [rajaviivan piste, sisäänpäin osoittava normaali] aidan pätkittäin
 
@@ -7628,9 +7629,12 @@ func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 	root.position = Vector3(c.x, h(c.x, c.y), c.y)
 	root.rotation.y = atan2(face.x, face.y)
 	add_child(root)
+	yard_root = root
 	var Mopo := load("res://scripts/mopo.gd")
+	var mopot: Array[Node3D] = []
 	for k in 2:
 		var mp := Node3D.new()
+		mopot.append(mp)
 		mp.position = Vector3(-1.6 + k * 3.4, 0, -1.4)
 		mp.rotation.y = 0.4 - k * 0.9
 		root.add_child(mp)
@@ -7644,15 +7648,23 @@ func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 		{"shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.3, 0.3, 0.33), "shoes": Color(0.2, 0.2, 0.2), "shoe": "lenkkari", "hair": "Hair_SimpleParted",
 			"hair_color": Color(0.12, 0.1, 0.08), "height": 1.8, "bulk": -0.7},
 	]
-	var spots := [[Vector3(-0.9, 0, 0.3), "Idle_Talking", Vector3(1, 0, 0.2)], [Vector3(0.4, 0.42, 0.6), "Sitting_Talking", Vector3(-0.3, 0, -1)],
-		[Vector3(1.4, 0, 0.0), "Idle", Vector3(-1, 0, 0.3)]]
+	# Sami seisoo vihreän mopon oikealla puolella juttelemassa Markolle, Minna istuu kivellä heihin päin.
+	var spots := [[Vector3(2.85, 0, -1.0), "Idle_Talking", Vector3(-1, 0, -0.5)], [Vector3(0.4, 0.42, 0.6), "Sitting_Talking", Vector3(0.55, 0, -1)]]
 	for i in looks.size():
-		var ch := Looks.make(root, looks[i])
-		ch.position = spots[i][0]
-		ch.rotation.y = B.yaw_to(spots[i][2])
-		ch.play(spots[i][1], 0.0)
-		if i == 2:
+		var ch: Node3D
+		if i == 2:  # Marko istuu vihreän mopon selässä kädet tangolla: hänen kädestään kopioidaan leima
+			ch = Looks.make(mopot[1], looks[i])
 			Looks.add_cap(ch)
+			Mopo.istu(ch, "krossi", 0.36)
+			load("res://scripts/mopo_malli.gd").kaanna(mopot[1], 0.0)  # tanko suorassa: kumpikin käsi yltää kahvaan
+			ch.set_override("neck_01", Vector3.UP, -0.6)  # katsoo Samia
+			Mopo.pose_rider.call_deferred(ch)
+		else:
+			ch = Looks.make(root, looks[i])
+			ch.position = spots[i][0]
+			ch.rotation.y = B.yaw_to(spots[i][2])
+			ch.play(spots[i][1], 0.0)
+		ch.set_meta("nimi", ["Sami", "Minna", "Marko"][i])
 		party_people.append(ch)
 		yard_teens.append(ch)
 	_porukan_juomat(root, [["pullo:koffi", Vector2(-0.5, 1.0)], ["pullo:kontio", Vector2(0.9, 1.1)], ["viina:kossu", Vector2(1.8, 0.7), true],
