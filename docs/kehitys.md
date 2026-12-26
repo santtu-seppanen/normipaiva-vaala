@@ -2395,9 +2395,9 @@ taustaltaan uusitut minipelit yksinään ilman pelimaailmaa (noin minuutti kaikk
 peli etenee (otteet, maali vain kerran, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
 `tscn tools/testit/pajatso_kuvat.tscn [--osa=malli|vaiheet|viat|tilasto|hae]`: pajatso (`pajatso_game.gd`) ilman koko peliä. `malli` kuvaa
 koneen, `vaiheet` pelaa kierroksen (syöttö, jännitys, lento, putki, voitto, vipu, kouru, vaihto) ja mittaa käden virheen
-kohteesta, `viat` käy rajatapaukset (siima, isäntä, kolmas tilt, tyhjät putket, rahat loppu, lopetus, rahojen täsmääminen) ja
+kohteesta, `viat` käy rajatapaukset (kolmas tilt ja isäntä, tyhjät putket, rahat loppu, lopetus, rahojen täsmääminen) ja
 `tilasto` lyö 3000 kolikkoa eri voimilla (palautus ja jumit, `--voima= --hajonta= --n=`). `hae` etsii käsille otteen.
-`scene pajatso`: sama peli Siitarissa, Dominossa ja Kympin paikassa (huutelijat, voitto, siima, ulosheitto).
+`scene pajatso`: sama peli Siitarissa, Dominossa ja Kympin paikassa (huutelijat, voitto, kolmas tilt, ulosheitto).
 `tscn tools/testit/hedelma_kuvat.tscn [--osa=malli|vaiheet|viat|tilasto|otteet|hae|poiminta|koura|maksu]`: hedelmäpeli
 (`hedelmapeli_game.gd`) ilman koko peliä. `malli` kuvaa koneen ja tarkistaa rajat, `vaiheet` pelaa kierroksen (panos, raha, pyöritys,
 jännitys, lukitus, voitto, tuplaus, voitonmaksu, kahmaisu), `viat` käy rajatapaukset (rahojen täsmääminen, rahat loppu, lukituksen

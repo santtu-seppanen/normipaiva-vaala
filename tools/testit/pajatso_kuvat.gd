@@ -3,8 +3,8 @@ extends Node3D
 ## aja.sh tscn tools/testit/pajatso_kuvat.tscn -- --osa=malli
 ##   hae: otteiden haku (kierto, kääntö, kyynärpää) nivelrajoissa; --ote=kolikko,sormi rajaa.
 ##   tilasto: tuhansia lyöntejä pelin omalla radalla (palautus, jumit, rahan säilyminen).
-##   vaiheet: kuva jokaisesta vaiheesta (syöttö, lyönti, lento, rako, maksu, vaihto, siima, kiinni jääminen).
-##   viat: siima, tilt, tyhjät putket, rahan loppuminen, lopetus kesken ja rahojen täsmääminen.
+##   vaiheet: kuva jokaisesta vaiheesta (syöttö, lyönti, lento, rako, maksu, vaihto).
+##   viat: tilt, tyhjät putket, rahan loppuminen, lopetus kesken ja rahojen täsmääminen.
 ##   malli: kone edestä, kulmista, alhaalta ja lähikuvina (kilpi, raot, pylväät, kouru, vaihtokone, kylki, kolikko).
 
 const Kone := preload("res://scripts/pajatso_kone.gd")
@@ -150,7 +150,7 @@ func _peli(rahat := 23.0) -> void:
 	loppu = {}
 	var x := g
 	g.finished.connect(func() -> void:
-		loppu = {"money": x.money, "pot": x.pot, "caught": x.caught, "syy": x.caught_reason, "siima": x.siima_used}
+		loppu = {"money": x.money, "pot": x.pot, "caught": x.caught}
 		g = null)
 
 
@@ -488,60 +488,6 @@ func _viat() -> void:
 	var y0 := isanta.rotation.y
 	seed(3)
 
-	# Siima: isäntä vilkuilee, nykäisy onnistuu tai siima katkeaa, ja katsoessa kiinni.
-	_peli()
-	g.siima = true
-	await _odota_s(0.6)
-	g._siima_key()
-	_ok(g._tied and g.siima_used, "siima sidottu")
-	await _odota_s(0.8)
-	await _snap("s01_siima_kadessa")
-	g._action()
-	await _odota(func() -> bool: return g._coin_state == "ready")
-	g._launch(0.6)
-	await _odota_s(0.35)
-	await _snap("s02_siima_lento")
-	g._coin_state = "free"
-	g._ohi = false
-	g._cup(6)
-	_ok(g._yank_cup == 6, "siimakolikko raossa")
-	g._katsoo = true
-	g._katse_t = 3.0
-	await _odota(func() -> bool: return g._katse > 0.98)
-	await _odota_s(0.4)
-	_ok(g.nakee() and absf(angle_difference(isanta.rotation.y, y0)) > 0.3, "isäntä kääntyi konetta kohti")
-	await _snap("s03_isanta_katsoo")
-	g._katsoo = false
-	g._katse_t = 9.0
-	await _odota(func() -> bool: return g._katse < 0.02)
-	var potti: int = g.pot
-	g._coin_state = "yank"
-	g._yank_t = 0.0
-	g._cp = Vector2(Kone.SLOTS[6], Kone.BAND_Y + 30.0)
-	await _odota_s(0.12)
-	await _snap("s04_nykaisy")
-	await _odota(func() -> bool: return g._coin_state == "")
-	await _odota_s(1.0)
-	_ok(g.pot >= potti - 1, "varanto ennallaan nykäisyn jälkeen")
-	g._yank_cup = 6
-	g._tied = true
-	g._katsoo = true
-	g._katse_t = 9.0
-	await _odota(func() -> bool: return g._katse > 0.98)
-	for i in 40:
-		if g.caught:
-			break
-		g._yank_cup = 6
-		g._tied = true
-		g._coin_state = ""
-		g._yank()
-	_ok(g.caught and g.caught_reason == "siima", "nykäisy isännän katsoessa: kiinni")
-	await _odota_s(1.6)
-	await _snap("s05_kiinni")
-	await _odota(func() -> bool: return g == null)
-	_ok(loppu.get("caught", false) and loppu.syy == "siima", "ulos siiman takia")
-	_ok(absf(angle_difference(isanta.rotation.y, y0)) < 0.01, "isäntä kääntyi takaisin")
-
 	# Tilt: kolmas hälytys heittää ulos.
 	_peli()
 	await _odota_s(0.4)
@@ -559,10 +505,11 @@ func _viat() -> void:
 			await _snap("t01_tilt")
 		if not g.caught:
 			await _lepaa()
-	_ok(g != null and g.caught and g.caught_reason == "tilt", "kolmas tilt: ulos")
+	_ok(g != null and g.caught, "kolmas tilt: ulos")
 	await _odota_s(1.4)
 	await _snap("t02_ulos")
 	await _odota(func() -> bool: return g == null)
+	_ok(loppu.get("caught", false) and absf(angle_difference(isanta.rotation.y, y0)) < 0.01, "ulos tiltistä, isäntä kääntyi takaisin")
 
 	# Tyhjät putket.
 	_peli()
