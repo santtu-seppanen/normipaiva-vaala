@@ -1523,7 +1523,7 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
   Helena pääsee yli). Välianimaation aikana auto tai juna ei osu
   piilossa olevaan mopoon, ja `siirra` palauttaa matkan (`active`). Gasthaus-aamu (`main.gd _gasthaus_morning`: yöpyminen,
   kuolema, huijauskoodi, Katjan loppu) vaihtaa Vaalan kartan mopon sijoituksen jälkeen; `set_world` nollaa `_sync_prev` ja
-  `_raja_prev`. Ratsia, tutka ja Janttu toimivat vain Vaalan kartalla (`_ratsia_logic`, `_poliisi_logic`). Hyppy (juna, kyyti, testit) toisen kartan alueelle vaihtaa
+  `_raja_prev`. Aamu alkaa jalan oven edestä, ja mopo on pihassa (`scene vaalakoodi`). Ratsia, tutka ja Janttu toimivat vain Vaalan kartalla (`_ratsia_logic`, `_poliisi_logic`). Hyppy (juna, kyyti, testit) toisen kartan alueelle vaihtaa
   kartan hiljaa (`sync_world`, kutsutaan `main.gd _process`issa ulkona; `world_at`: Neittävä = `Mokki.real_sd < 0`, paitsi Vaalan ovet
   oikean alueen sisällä, esim. urheilutalo). Jalan jätetty parkkimopo jää omalle kartalleen (V-03, `mopo_trip.gd _mopo_kartalle`,
   `set_world`issa ja `sync_world`issa): toisen kartan alueella (`world_at`, Neittävälle 50 m:n vara) se on piilossa ja pois
