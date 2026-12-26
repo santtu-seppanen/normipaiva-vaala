@@ -1744,7 +1744,12 @@ func _build_ground() -> void:
 	var lowest := INF
 	for v in far_vals:
 		lowest = minf(lowest, v)
-	var plane := B.mesh(self, B.boxm(Vector3(9000, 1, 9000)), Vector3(0, lowest - _base() - 3.0, 0), Color(0.2, 0.25, 0.14))
+	# Taso (ei laatikko) näkyy vain yläpuolelta eikä heitä varjoa: huoneita ja lavasteita on 120 m sen alla (docs/kehitys.md
+	# "Karttojen paikat").
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(9000, 9000)
+	var plane := B.mesh(self, pm, Vector3(0, lowest - _base() - 2.5, 0), Color(0.2, 0.25, 0.14))
+	plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	plane.set_meta("ground", true)
 	# Kävelyalueen reunat: näkymättömät seinät.
 	var area: PackedVector2Array = map_data().area

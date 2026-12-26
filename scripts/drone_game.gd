@@ -79,6 +79,7 @@ func _ready() -> void:
 	body.add_child(cs)
 	add_child(body)
 	body.top_level = true
+	body.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
 	body.global_position = _home + Vector3(0, 0.25, 0)
 	_model = make_model(body)
 	for c in _model.get_children():
@@ -91,6 +92,7 @@ func _ready() -> void:
 	_cam.near = 0.05
 	_cam.far = 3000.0
 	_cam.top_level = true
+	_cam.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
 	add_child(_cam)
 	_cam.current = true
 	_buzz = AudioStreamPlayer3D.new()
