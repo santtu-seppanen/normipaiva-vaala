@@ -34723,7 +34723,7 @@ func _maybe_screenshot() -> void:
 				var shots := 0
 				mopo_trip._on_hit()  # auto osuu piilossa olevaan mopoon välianimaation aikana: matka ei saa kuolla
 				print("KK auto-osuma välianimaation aikana: active %s" % mopo_trip.active)
-				while state == "cutscene" and Time.get_ticks_msec() - t0 < 30000:
+				while state == "cutscene" and Time.get_ticks_msec() - t0 < 120000:  # Vaalan rakennus kestää ohjelmistorenderöinnillä yli 30 s
 					await get_tree().process_frame
 					var el := Time.get_ticks_msec() - t0
 					if (shots == 0 and el > 2000) or (shots == 1 and el > 5500):
