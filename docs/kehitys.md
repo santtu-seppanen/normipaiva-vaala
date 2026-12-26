@@ -2216,11 +2216,15 @@ eivätkä osu tiehen, puihin tai toiseen taloon, liian uudet puuttuvat; kuusi ku
 käteen, kärki käy suulla ja siivu lyhenee pala kerrallaan (kärki, keski, reuna). Mittaa siivun kärjen matkan suuhun ja käden
 läpimenot; kuvat joka vaiheesta pelin kamerasta, edestä ja sivulta.
 
-`--scene=lotto` (`tools/testit/lotto.gd`): Lotto. Veikkaus-piste ja vihje Vaalan K-Marketissa, kupongin täyttö (rastit, kahdeksas
-ei mene, pikapoiminta), kuponki koriin, maksu ja arvontapäivä (maanantaina ostettu käy lauantaina), tallennus, Siitarin
-telkkari arkena (ei arvontaa) ja lauantaina 20.50, rajaus laskettuna (kuvaruudun leveys ja paikka, pelaajan pää ruudulla),
-arvonta kolminkertaisella ajalla rivillä, jossa 5 oikein, voitto ja viesti, katsomatta jäänyt kuponki tarkistetaan
-Veikkaus-pisteellä sekä voittoluokat. Kuvat `_lotto_kauppa`, `_kuponki`, `_alku`, `_pallot`, `_tulos`, `_jalkeen`.
+`--scene=lotto` (`tools/testit/lotto.gd`): Lotto. Veikkaus-piste ja vihje Vaalan K-Marketissa, kupongin täyttö (viivat, virheestä uusi
+kuponki, kahdeksas ei mene, loppujen arvonta, keskeytys), kuponki koriin, maksu ja arvontapäivä (maanantaina ostettu käy lauantaina),
+tallennus, Siitarin telkkari arkena (ei arvontaa) ja lauantaina 20.50, rajaus laskettuna (kuvaruudun leveys ja paikka, pelaajan pää
+ruudulla), arvonta kolminkertaisella ajalla rivillä, jossa 5 oikein, voitto ja viesti, katsomatta jäänyt kuponki tarkistetaan
+Veikkaus-pisteellä sekä voittoluokat. Kuvat `_lotto_kauppa`, `_kuponki`, `_vienti`, `_alku`, `_pallot`, `_tulos`, `_jalkeen`.
+Nopea tarkistus ilman koko maailmaa (alle 1 min): `tools/testit/lotto_kuvat.tscn -- --osa=vaiheet [--humala=0.7]` täyttää kupongin, kuvaa
+vaiheet ja mittaa kädet (yltääkö, meneekö pisteen sisään); `--osa=malli` kuvaa pisteen, lokerot, kupongin ja kynän, `--osa=haelaita` ja
+`haepallo` hakevat otteiden kierrot, ja `--osa=vakaa --malli=kyna|laita|pallo|pidike|odotus` kyynärpään suunnat, joita nivelraja ei
+käännä, vaikka olkapää heiluu 2 cm.
 
 `--scene=lintubongaus` (`tools/testit/lintubongaus.gd`): lintubongaus Sahanrannassa. Paikka luontopolun päässä maalla ja
 vesi edessä, vihje, yöllä kiinni, jokainen laji järvellä (vesiruudun päällä, lajin korkeus), kiikari ja tarkennus (lintu
