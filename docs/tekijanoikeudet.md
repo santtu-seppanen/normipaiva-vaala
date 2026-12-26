@@ -184,6 +184,14 @@ pöydän järjestys on katsottu Suomen Metsästysmuseon kuvista Finnassa (CC BY-
 repossa): sidontapuristin 1960 (`knp-46911`), perhonsitojia 1990 (`knp-288206`, `knp-288083`, `knp-288088`) ja Erämessut 1988
 (`knp-281112`). Pullojen etiketit on kirjoitettu itse, eikä tavaroissa ole valmistajien merkkejä. Äänet on laskettu koodissa.
 
+Filmin liimauspuristin, filmi, teippi ja työvalo (`filmipuristin.gd`) on tehty itse. Puristimen muoto ja työvaiheet on katsottu
+Sprocket Schoolin sivuilta (CIR M.3 -teippipuristin: `CIR_M3_splicer.JPG`, `CIR_M3_splicer_disassembled.JPG`, sivut "Splicing" ja
+"Splicer") ja Folkstreamsin opetusvideosta, suomalaiset puristimet ja projektorit Finnasta: `varkaudenmuseot.pju-72760`, Agfa F8S
+`forssanmuseo.pju-66703`, LPL `forssanmuseo.pju-66788`, ELMO F16-1000 `tmk.161047747570200`, Zeiss Moviscop
+`hkm.8D203F5E-8640-4C37-A208-C4715B952B40` ja Kainuun museon "Ukraina"-projektori `kainuunmuseo.kaj-68529`. Kuvat ovat vain
+esikuvia: ne eivät ole pelissä eikä repossa. Puristimessa ei ole valmistajan merkkiä, filmin ruudut piirtää varjostin
+(`filmi16.gdshader`), ja äänet on laskettu koodissa.
+
 Muut päähineet (`lakit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): pipot
 `2018-01-01_(215)_Bobble_hat.jpg`, `Beanie_1.jpg`, `2016-10-22_Addison_Russell_Cubs_knit_hat_tuque.jpg` ja `2_st_röda_toppluvor,_A-B._A_-_Nordiska_museet_-_NM.0026010A_(1).jpg`,
 karvalakki `Blue_fox_cap_(1).jpg`, `Brown_leather_cap_with_ear_flaps,_lined_with_fur,_1920.jpg` ja `Шапка-ушанка,_сшита_из_собачьего_меха.JPG` ja kokinhattu

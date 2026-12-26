@@ -16,6 +16,7 @@ const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Ravintola := preload("res://scripts/ravintola.gd")
 const Osat := preload("res://scripts/elokuvasali.gd")
+const Puristin := preload("res://scripts/filmipuristin.gd")
 
 const HALF := Vector2(8.0, 7.0)
 const SISA := HALF - Vector2(0.1, 0.1)  # seinien sisäpinta
@@ -31,6 +32,8 @@ const SCREEN_Z := -HALF.y + 0.18
 const SCREEN_C := Vector3(0, 2.35, SCREEN_Z)
 const LENS := Vector3(0, 1.28, 2.95)
 const MY_SEAT := Vector2i(1, 4)  # pelaajan tuoli: oikea lohko (1), rivi 4, sisin paikka
+const KERHO_POYTA := Vector3(-5.2, 0, 4.55)
+const KERHO_KATKO := Vector3(-0.64, 0, 3.72)
 const BREAK_AFTER := 9.0  # esitystä ennen katkeamista (s)
 ## Keksityt elokuvat (ei oikeita elokuvia tai nimiä), päivän mukaan.
 const FILMS := [
@@ -64,7 +67,8 @@ var busy := false
 var walker: CharacterBody3D
 var hint := ""
 var built := false
-var clubber: Node3D  # kerholainen lippupöydässä
+var clubber: Node3D  # kerholainen lippupöydässä, katkon aikana projektorin vieressä
+var liimaus := {}  # liimauspöydän osat (filmipuristin.gd poyta), peli kino_liimaus_game.gd
 var audience: Array = []
 var show_phase := ""
 var will_break := true  # main.gd: katkeaako tämä esitys
@@ -88,6 +92,7 @@ func ensure_built() -> void:
 	_build_stage()
 	_build_chairs()
 	_build_projector()
+	liimaus = Puristin.poyta(self)
 	_build_lobby()
 	S.yhdista(self)
 	_build_people()
@@ -168,6 +173,8 @@ func break_film() -> void:
 	show_phase = "katkennut"
 	_show_t = 0.0
 	_set_screen(2.0)
+	Puristin.palauta(liimaus)
+	Puristin.katko(liimaus, true)
 	_proj_snd.stop()
 	Sfx.play("rattle_hard", -6.0, 0.8)
 	say(clubber, "Filmi katkesi! Osaako joku liimata? Puristin on projektorin vieressä.", 5.0)
@@ -181,16 +188,26 @@ func break_film() -> void:
 func stand_to_projector() -> void:
 	me_seated.visible = false
 	walker.visible = true
+	_kerholainen_paikalle(true)
 	walker.position = spots.projektori[0]
 	walker.rotation.y = B.yaw_to(Vector3(0, 0, -1))
 	walker.activate()
 	walker.controls_enabled = false
 
 
+## Kerholainen katkenneen filmin ääreen kärryn vasemmalle puolelle tai takaisin lippupöytään.
+func _kerholainen_paikalle(projektorilla: bool) -> void:
+	clubber.position = KERHO_KATKO if projektorilla else KERHO_POYTA
+	var kohti := Vector3(0.25, 0, 3.72) - KERHO_KATKO if projektorilla else Vector3(0, 0, 1)
+	clubber.rotation.y = B.yaw_to(kohti.normalized())
+
+
 ## Liimattu filmi jatkuu: takaisin paikalle, yleisö taputtaa.
 func resume_show() -> void:
 	walker.visible = false
 	me_seated.visible = true
+	_kerholainen_paikalle(false)
+	Puristin.katko(liimaus, false)
 	_show_cam.current = true
 	show_phase = "jatkuu"
 	_show_t = 0.0
@@ -207,6 +224,8 @@ func stop_show() -> void:
 		return
 	show_phase = ""
 	_set_screen(0.0)
+	_kerholainen_paikalle(false)
+	Puristin.katko(liimaus, false)
 	_beam.visible = false
 	_proj_snd.stop()
 	if me_seated != null:
@@ -443,9 +462,9 @@ func _seat(c: Node3D, p: Vector3) -> void:
 
 ## 16 mm projektori pyörällisellä AV-kärryllä keskikäytävällä: valettu runko, linssi kohti kangasta, filmirata hammasrattaineen,
 ## lamppukotelo ritilöineen, kaksi kelaa varsissa (etu- ja takakela pyörivät esityksen aikana), valokeila linssistä kankaalle.
-## Kärryn alahyllyllä filmipurkit, varakela ja jatkojohto.
+## Kärryn alahyllyllä filmipurkit, varakela ja jatkojohto, kannella oikealla liimauspuristin (filmipuristin.gd poyta).
 func _build_projector() -> void:
-	var tc := Vector3(0, 0, 3.4)
+	var tc := Vector3(0.15, 0, 3.4)  # kärry; projektori sen vasemmassa laidassa (x = 0), oikealla tilaa liimauspuristimelle
 	S.este(self, Vector3(0.8, 0.85, 0.6), tc + Vector3(0, 0.425, 0))
 	var e := S.Era.new()
 	var putki := Color(0.6, 0.61, 0.62)
@@ -470,7 +489,7 @@ func _build_projector() -> void:
 	for k in 5:  # jatkojohtovyyhti hyllyllä
 		S.osa(self, Osat.rengas(0.075 + k * 0.004, 0.088 + k * 0.004, 0.011), tc + Vector3(0.21, 0.275 + k * 0.011, 0.0), B.mat(Color(0.82, 0.4, 0.1)))
 	# Runko: jalusta, valettu kotelo, etuosa linsseineen ja lamppukotelo takana.
-	var body := tc + Vector3(0, 1.08, 0)
+	var body := Vector3(0, 1.08, tc.z)
 	var r := Color(0.3, 0.34, 0.35)
 	var dark := Color(0.09, 0.09, 0.1)
 	var y0 := 0.86
@@ -524,8 +543,8 @@ func _build_projector() -> void:
 		Vector3(px, y0 + 0.29, body.z - 0.168), Vector3(px, y0 + 0.23, body.z - 0.14), Vector3(px, y0 + 0.18, body.z - 0.1), Vector3(px, y0 + 0.146, body.z + 0.02),
 		Vector3(px, y0 + 0.19, body.z + 0.044), Vector3(px, y0 + 0.4, body.z + 0.184), Vector3(px, tk.y - 0.11, tk.z + 0.08)], 0.017)
 	e.valmis(self, "Projektori")
-	# Virtajohto kärryltä oikealle seinälle, teipattu lattiaan
-	var kaapeli := [Vector3(0.2, 0.9, 3.6), Vector3(0.42, 0.7, 3.72), Vector3(0.46, 0.2, 3.74), Vector3(0.55, 0.012, 3.8), Vector3(2.4, 0.012, 3.9), Vector3(7.6, 0.012, 3.95), Vector3(7.8, 0.05, 3.95), Vector3(7.82, 0.3, 3.95)]
+	# Virtajohto projektorin takaa kärryn reunan yli (liimauspuristin on oikealla) ja lattiaa pitkin oikealle seinälle, teipattu lattiaan
+	var kaapeli := [Vector3(-0.09, 0.905, 3.67), Vector3(-0.09, 0.90, 3.735), Vector3(-0.09, 0.80, 3.75), Vector3(-0.08, 0.2, 3.76), Vector3(0.02, 0.012, 3.86), Vector3(1.0, 0.012, 3.96), Vector3(2.4, 0.012, 3.9), Vector3(7.6, 0.012, 3.95), Vector3(7.8, 0.05, 3.95), Vector3(7.82, 0.3, 3.95)]
 	K.putkiketju(self, kaapeli, 0.007, B.mat(Color(0.1, 0.1, 0.1)))
 	for x: float in [1.5, 3.0, 4.6, 6.2]:
 		S.laatikko(self, Vector3(0.05, 0.002, 0.16), Vector3(x, 0.02, 3.92), B.mat(Color(0.75, 0.72, 0.6)))
@@ -602,8 +621,7 @@ func _build_lobby() -> void:
 func _build_people() -> void:
 	clubber = Looks.make(self, {"shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.2, 0.25, 0.4), "shoes": Color(0.15, 0.12, 0.1),
 		"hair": "Hair_Long", "hair_color": Color(0.3, 0.22, 0.14), "height": 1.78})
-	clubber.position = Vector3(-5.2, 0, 4.55)
-	clubber.rotation.y = B.yaw_to(Vector3(0, 0, 1))
+	_kerholainen_paikalle(false)
 	clubber.play("Idle", 0.0)
 	_bubbles[clubber] = B.bubble(clubber, Vector3(0, 1.95, 0), Color.WHITE, 0.7)
 	for a: Array in AUDIENCE:

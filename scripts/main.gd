@@ -6628,7 +6628,7 @@ const KINO_PRICE := 4.0  # arvio (90-luvun lippuhinta ei selvinnyt)
 const KINO_MIN := 100.0
 var kino_int: Node3D
 var _kino_lippu_day := -1  # päivä, jolle lippu on ostettu
-var _kino_game: CanvasLayer
+var _kino_game: Node3D
 
 
 func _ensure_kino_int() -> void:
@@ -6720,10 +6720,16 @@ func _start_kino_liimaus() -> void:
 	kino_int.busy = true
 	kino_int.walker.controls_enabled = false
 	_hud.visible = false
+	kino_int.walker.visible = false
 	var g := KinoGame.new()
+	g.osat = kino_int.liimaus
 	g.drunk = _hand_shake()
-	g.finished.connect(_kino_liimaus_result)
-	add_child(g)
+	g.isanta = {"nimi": "Kerholainen", "solmu": kino_int.clubber}
+	var poyta: Node3D = kino_int.liimaus.puristin.get_parent()
+	for m: Array in _lahella_olevat(poyta.global_position, HUUTO_KUULUU, [kino_int.clubber]).slice(0, 3):
+		g.huutelijat.append({"nimi": str((m[1] as Node3D).get_meta("nimi", "Katsoja")), "paikka": (m[1] as Node3D).global_position + Vector3(0, 1.2, 0), "mista": "katsomosta"})
+	g.finished.connect(func() -> void: _kino_liimaus_result(g.ok, g.tulos()))
+	poyta.add_child(g)
 	_kino_game = g
 
 
@@ -34012,35 +34018,19 @@ func _maybe_screenshot() -> void:
 			await shot.call("_projektorilla.png")
 			_on_kino_acted("projektori")
 			await wait.call(10)
-			var g: CanvasLayer = _kino_game
+			var g: Node3D = _kino_game
 			if g == null:
 				print("TESTI VIKA liimausta ei aloitettu")
 				get_tree().quit()
 				return
-			await shot.call("_liimaus_alku.png")
-			g._off = 40.0
-			g._align_press()
-			await wait.call(4)
-			await shot.call("_liimaus_ohi.png")
-			g._off = 2.0
-			g._align_press()
-			await wait.call(20)
-			await shot.call("_liimaus_vasen_ok.png")
-			g._off = -3.0
-			g._align_press()
-			await wait.call(10)
-			g._tape = 70.0
-			await wait.call(2)
-			await shot.call("_liimaus_teippi.png")
-			g._tape = 128.0
-			g._tape_on = true
-			g._tape_release()
-			await wait.call(10)
-			g._press_dir = 1.0
-			await get_tree().create_timer(0.2).timeout
-			await shot.call("_liimaus_puristus.png")
-			await get_tree().create_timer(0.8).timeout
-			await shot.call("_liimaus_valmis.png")
+			var Ajo = load("res://tools/testit/liimaus_ajo.gd")
+			var ajo = Ajo.new(g)
+			ajo.kuva = func(nimi: String) -> void: await shot.call("_liimaus_%s.png" % nimi)
+			await ajo.pelaa(false)
+			for v: String in ajo.viat:
+				print("TESTI VIKA liimaus: %s" % v)
+			print("KINO liimaus: tulos %s" % g.tulos())
+			g.press()
 			await get_tree().create_timer(1.2).timeout
 			print("KINO liimaus: vaihe '%s', liimaus kirjattu %s, maine %.1f" % [kino_int.show_phase, "kino_liimaus" in tilat.firsts, maine])
 			if kino_int.show_phase != "jatkuu" or not "kino_liimaus" in tilat.firsts:
@@ -34068,11 +34058,12 @@ func _maybe_screenshot() -> void:
 			_on_kino_acted("projektori")
 			await wait.call(5)
 			g = _kino_game
-			if g != null:
-				for k in 6:
-					g._off = 50.0
-					if is_instance_valid(g):
-						g._align_press()
+			if g == null:
+				print("TESTI VIKA toista liimausta ei aloitettu")
+			else:
+				ajo = Ajo.new(g)
+				await ajo.pilaa()
+				await ajo.kunnes(func() -> bool: return ajo.loppu)
 			await wait.call(10)
 			print("KINO epäonnistui: vaihe '%s', rahat %.2f -> %.2f, viesti '%s'" % [kino_int.show_phase, m1, money, _msg.text])
 			if kino_int.show_phase != "" or absf(money - m1 - KINO_PRICE) > 0.01:
