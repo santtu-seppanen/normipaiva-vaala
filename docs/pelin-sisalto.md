@@ -748,11 +748,13 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   on kaupan seinällä (toinen Otto osuuspankin seinässä, sama päiväraja). Maksamatta ulos juoksemalla (juoksukaljat) kauppias lähtee perään ja nimismies tulee
   jalan. Kaupan edustan penkillä istuu kaksi mummoa, ja vieressä seisoo kolmas rollaattorinsa takana keppi kahvassa.
   Pihan perällä on iltapäivisin marjanostaja (ks. Marjat ja sienet).
-- **Lotto:** K-Marketin kassan vieressä on Veikkaus-piste (sininen teline, VEIKKAUS-kyltti). E avaa lottokupongin
-  lähikuvaan: 7 numeroa 39:stä ruksataan kynällä (Q pikapoiminta), kuponki (1 mk) maksetaan kassalla. Arvonta on
-  lauantaisin klo 20.45 Siitarin telkkarista (20.30–22): pelaaja katsoo arvontaa, osumat näkyvät omalla rivillä, ja voitto
-  maksetaan heti (4 oikein 6 mk, 5 oikein 45 mk, 6 oikein 1 200 mk, 6+1 15 000 mk, 7 oikein 250 000 mk). Katsomatta jäänyt
-  kuponki tarkistetaan Veikkaus-pisteellä. Arkena telkkarista tulee muuta.
+- **Lotto:** K-Marketin kassan vieressä on Veikkaus-piste (sininen teline, VEIKKAUS-kyltti). E avaa 3D-pelin, jossa pelaaja ottaa omin
+  käsin kupongin lokerosta ja kynän kuulaketjusta. Ruudukkoon A vedetään pystyviiva seitsemään numeroon 39:stä: kynä liikkuu hiirellä tai
+  liikenäppäimillä, E vetää viivan ja Q arpoo loput. Merkkiä ei voi kumittaa: E merkityn numeron kohdalla rypistää kupongin, ja muut numerot
+  siirtyvät uuteen. Jonon harmaapäät ja myyjä neuvovat. Valmis kuponki (2,50 mk) maksetaan kassalla. Arvonta on lauantaisin klo 20.45
+  Siitarin telkkarista (20.30–22): pelaaja katsoo arvontaa, osumat näkyvät omalla rivillä, ja voitto maksetaan heti (4 oikein 6 mk,
+  5 oikein 45 mk, 6 oikein 1 200 mk, 6+1 15 000 mk, 7 oikein 250 000 mk). Katsomatta jäänyt kuponki tarkistetaan Veikkaus-pisteellä.
+  Arkena telkkarista tulee muuta.
   Jos ajat mopolla lujaa vierestä, mummot heittelevät kettukarkkeja (osuma horjauttaa), ja maahan jääneet karkit voi
   poimia jalan. Rollaattorimummon eteen ei kannata mennä: hän huitaisee kepillä, ja osuma päähän on kuolema.
 - **Rautatieasema:** keltainen puuasema (punainen peltikatto, laituri ja katos). Kadun puoleisesta ovesta (E) pääsee

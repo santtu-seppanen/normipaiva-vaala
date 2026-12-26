@@ -261,6 +261,11 @@ katsottu museoesineistä Finnassa (kaikki CC BY 4.0, kuvia ei ole kopioitu eikä
 punaviinilasi (`tmk.175325498650500`), kuohuviinilasi (`tmk.175326347989200`) ja rengaskuvioinen juomalasi (Aino Aalto,
 `ekm.173342255579200`). Kolalasin kellomuoto on tehty yleistiedon mukaan ilman yksittäistä lähdettä.
 
+Lottokupongin (`lotto_paperi.gd`) mitat, ruudukoiden paikat, ajastusmerkit, väri, ruudukkomaksu ja täyttöohje on katsottu lottokupongista
+vuodelta 1993 (Lahden museot, Finna `lahdenmuseo.lkm-458672`, CC BY 4.0). Kuvaa ei ole kopioitu peliin: painatus, logot ja tekstit on
+piirretty koodissa, eikä kaikkia tekstejä ole. Vakio- ja Viking Lotto -kupongit, kynä ja teline ovat omia luonnoksia ilman esikuvaa.
+Veikkauksen, Loton ja Jokerin nimet ovat Veikkauksen tavaramerkkejä.
+
 EU-tukihakemuksen lomake (`eu_paperit.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Ruudukon järjestys (tilatunnus, lohkot, kasvi,
 ala) on katsottu Ruokaviraston nykyisestä lomakkeesta 101A. Pirtti, hella, astiat, vihko, kynät ja kuori (`pirtti.gd`, `eu_poyta.gd`) on
 tehty itse. Tuvan esikuvat Finnasta (kuvia ei ole kopioitu peliin): Lamminahon talo, Vaala 1990 (Museovirasto, kuvaaja Kaisu Siika-aho, CC BY 4.0,
