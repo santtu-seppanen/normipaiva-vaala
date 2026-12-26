@@ -29,7 +29,6 @@ var _sch: Node3D  # kermasormen omistaja
 var _slr := "_l"
 var _skasi := Transform3D()  # kermakäden luu sormen kehyksessä
 var _mkasi := Transform3D()  # oikean käden luu marjan kehyksessä (origo kärjessä, -Z kärjen suunta)
-var _kuvio := 0  # kerman ruskeiden raitojen siemen
 var _marja: Node3D
 
 
@@ -213,10 +212,8 @@ func _ilme(ilm: Node, ennen: float) -> void:
 
 # --- Kerma -------------------------------------------------------------------------------------------------------------------
 
-## Sormen ja nenän kerma: joka nokareessa oma ruskea kuvionsa.
-func _aine() -> Material:
-	_kuvio += 1
-	return Mansikka.kerma_aine(_kuvio)
+func _laji() -> Array:
+	return RasvaAine.KERMA
 
 
 func _rasva() -> void:
@@ -224,7 +221,9 @@ func _rasva() -> void:
 	_nokare = _kiinni("hand" + _slr, tottero(0.0135, 0.025, true), _skasi.affine_inverse() * Transform3D(pysty, Vector3(0, 0, -0.001)), _sch)
 	var inv := _paa_tf().affine_inverse()
 	var ulos := Basis(Vector3(1, 0, 0), Vector3(0, 0.34, -0.94), Vector3(0, 0.94, 0.34).normalized()).orthonormalized()
-	_naamassa.append(_kiinni("Head", tottero(0.0105, 0.016, true), inv * Transform3D(ulos, _nena + Vector3(0, 0.0005, 0.003))))
+	var nenassa: MeshInstance3D = _kiinni("Head", tottero(0.0105, 0.016, true), inv * Transform3D(ulos, _nena + Vector3(0, 0.0005, 0.003)))
+	nenassa.material_override = RasvaAine.tee(_laji(), 2)  # kuvio, jonka raidat osuvat kameran puolelle
+	_naamassa.append(nenassa)
 	for n: Node3D in _naamassa:
 		n.visible = false
 	var mehu := StandardMaterial3D.new()

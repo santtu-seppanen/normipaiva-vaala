@@ -5,7 +5,7 @@ extends RefCounted
 ## Käyttö: rasvanappi_kermamansikka.gd (lähikuva) ja rasvanappi_game.gd (mansikat lattialla).
 
 const B := preload("res://scripts/build.gd")
-const KERMA := preload("res://shaders/kermavaahto.gdshader")
+const RasvaAine := preload("res://scripts/rasva_aine.gd")
 
 const R := 0.0185  # hartian säde
 const L := 0.043  # pituus verhiöstä kärkeen
@@ -51,7 +51,7 @@ static func tee(siemen := 1, kermaa := true) -> Node3D:
 		var ke := MeshInstance3D.new()
 		ke.name = "Kerma"
 		ke.mesh = _huppu()
-		ke.material_override = kerma_aine(siemen)
+		ke.material_override = RasvaAine.tee(RasvaAine.KERMA, siemen)
 		ke.visible = false
 		n.add_child(ke)
 	return n
@@ -124,14 +124,6 @@ static func _pala(karki: bool, pun: Color) -> ArrayMesh:
 					st.add_vertex(v)
 	st.generate_normals()
 	return st.commit()
-
-
-## Kermavaahto, jossa on ruskeita raitoja ja pisteitä. Eri siemen antaa eri kuvion.
-static func kerma_aine(siemen: int) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = KERMA
-	m.set_shader_parameter("siirto", Vector3(31.0, 47.0, 13.0) * (1 + posmod(siemen, 40)))
-	return m
 
 
 ## Kermahuppu kärjen päällä: sormesta sipaistu, epätasainen reuna ja kippura päässä.

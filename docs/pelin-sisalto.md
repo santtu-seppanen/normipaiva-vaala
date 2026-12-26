@@ -979,7 +979,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   (E) ja huutaa nimen. Jos arvaus osuu, tökätty maistaa rasvan arvaajan sormesta ja on seuraava nappi. Jos ei, arvaaja
   maistaa omasta sormestaan. Maistaminen on 3D-kohtaus (`rasvanappi_maisto.gd`): oma sormi taskulampun valossa (epäröinti,
   MAISK, PLOP ja irvistys), arvaajan sormi pilkkopimeässä pelkkinä ääninä, ja lamppu syttyy vasta ilmeeseen. Muut nauravat
-  pimeässä. E jatkaa.
+  pimeässä. Margariinissa on ruskeita raitoja ja pisteitä, kuten olohuoneen kermassa. E jatkaa.
   Kun nappi on joku muu, se jahtaa pimeässä. V (kamera) vaihtaa omaan näkymään konttaajan silmistä: W/S konttaa
   eteen ja taakse, A/D kääntyy. Jos asetuksista on valittu hiiri ohjaa kulkusuuntaa (FPS-tyyli), hiiri lukitaan:
   sivuliike kääntää, pystyliike kallistaa katsetta, A/D konttaa sivuttain ja klikkaus tökkää. Valinta muistetaan seuraavaan kierrokseen ja lopussa palataan yleiskuvaan.

@@ -12,6 +12,7 @@ extends Node3D
 
 const Ote := preload("res://scripts/ote.gd")
 const Pose := preload("res://scripts/pose.gd")
+const RasvaAine := preload("res://scripts/rasva_aine.gd")
 
 ## Vaiheet (s): lamppu syttyy, katse sormeen, käsi lähtee, sormi suussa, käsi pois, reaktio alkaa, valo sammuu.
 const OMA := {"valo": 0.35, "epailys": 0.75, "lahto": 1.45, "suussa": 1.72, "pois": 2.12, "reaktio": 2.3, "loppu": 4.9}
@@ -19,6 +20,7 @@ const TOISEN := {"suussa": 0.9, "pois": 1.45, "valo": 1.95, "reaktio": 2.15, "lo
 const PAIKKA := Vector3(8.0, 0.0, 0.8)  # takaseinän edessä: taskulampun kiila ja varjo näkyvät seinällä
 const FOV := 30.0
 const NYRKKI := {"middle": [1.25, 1.35, 0.7], "ring": [1.3, 1.4, 0.7], "pinky": [1.3, 1.4, 0.7]}
+const KUVIO := 1  # ruskeiden jälkien siemen: raidat osuvat kameran puolelle sekä sormessa että kasvoissa
 const SORMENPAA := 0.0095  # sormenpään keskikohta luun kärjestä (hedelmapeli_game.gd)
 
 ## Reaktio tunnuksen mukaan: [ilme säikähdyksen jälkeen, pään pudistus 0..1, pään kallistus (rad, + taakse)].
@@ -377,12 +379,12 @@ func _ilme(ilm: Node, ennen: float) -> void:
 
 # --- Rasva -------------------------------------------------------------------------------------------------------------------
 
+func _laji() -> Array:
+	return RasvaAine.MARGARIINI
+
+
 func _aine() -> Material:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.95, 0.82, 0.42)
-	m.roughness = 0.4
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m
+	return RasvaAine.tee(_laji(), KUVIO)
 
 
 func _kiinni(luu: String, mesh: Mesh, tf: Transform3D, ch: Node3D = _ch) -> Node3D:
@@ -413,7 +415,7 @@ func _rasva() -> void:
 	_naamassa.append(_kiinni("Head", tottero(0.0075, 0.0075, false), inv * Transform3D(b, kohta - n * 0.001)))
 	for o: Node3D in _naamassa:
 		o.visible = false
-	_roiske.material_override = _aine()
+	_roiske.material_override = RasvaAine.puhdas(_laji())
 	_roiske.direction = Vector3(0.3, 0.6, 1.0)
 
 
