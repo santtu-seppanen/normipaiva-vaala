@@ -59,7 +59,7 @@ func _puhu(st: Dictionary, id: String, teksti: String, up := 2.0) -> void:
 	var seisoo: bool = c.current() == "Idle"
 	if seisoo:
 		c.play("Idle_Talking", 0.2)
-	await cs._say_wait(teksti, maxf(2.2, 1.0 + teksti.length() * 0.055), "porukka")
+	await cs._wait(cs._puhekesto(maxf(2.2, 1.0 + teksti.length() * 0.055), Puhe.NIMET[id], teksti))
 	if seisoo:
 		c.play("Idle", 0.2)
 	cs._farm_say(st, c, "", "")

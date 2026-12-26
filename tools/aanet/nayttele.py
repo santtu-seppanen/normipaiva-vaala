@@ -1,19 +1,19 @@
 # Välianimaatioiden repliikit näyteltyinä: puhemalli VoxCPM2 (Apache 2.0, OpenBMB). Hahmon ääni tulee malliäänestä
 # (tools/aanet/nayttelijat/<ryhmä>.flac) ja näytteleminen rivin englanninkielisestä ohjeesta. Malliäänet on tehty samalla
-# mallilla sanallisesta kuvauksesta (roolit.json): ne eivät jäljittele ketään oikeaa ihmistä.
+# mallilla sanallisesta kuvauksesta (roolit.json): ne eivät jäljittele ketään oikeaa ihmistä. Ohje: docs/aaninayttely.md.
 #
 # Kohtauksen repliikit: tools/aanet/repliikit/<kohtaus>.json = lista rivejä {"kuka": ääniryhmä, "teksti": pelin repliikki
 # täsmälleen, "ohje": puhetapa englanniksi, "puhe": teksti puhemallille, jos se poikkeaa (isot kirjaimet, lyhenteet, numerot),
 # "otto": käsin valittu otto}. Jokaisesta rivistä tehdään 3-5 ottoa, ja suomen puheentunnistus valitsee selvimmän.
 #
 # Asennus (kerran, erillinen ympäristö, ei pelin mukana; torch 2.16 on liian uusi paketille):
-#   python3.13 -m venv ~/voxcpm && ~/voxcpm/bin/pip install voxcpm "torch==2.11.*" "torchaudio==2.11.*" soundfile
+#   python3.13 -m venv ~/voxcpm && ~/voxcpm/bin/pip install voxcpm "torch==2.11.*" "torchaudio==2.11.*" soundfile librosa scipy
 #   mallit Hugging Facesta: openbmb/VoxCPM2 (5 Gt) ja jonatasgrosman/wav2vec2-large-xlsr-53-finnish (1,3 Gt);
 #   muualla olevat: VOXCPM_MALLI=<kansio> ASR_MALLI=<kansio>
 # Käyttö (P = ~/voxcpm/bin/python):
 #   $P tools/aanet/nayttele.py roolit OTOT [ryhmä ...]     malliäänen ehdokkaat kansioon OTOT/roolit
 #   $P tools/aanet/nayttele.py tee OTOT kohtaus [...]      otot kansioon OTOT/<kohtaus>/ ja tulos.json (valmiit ohitetaan)
-#     OTOT=10 tekee vaikeille riveille lisää ottoja (lyhyet repliikit onnistuvat harvemmin)
+#     OTOT=10 tekee vaikeille riveille lisää ottoja (lyhyet repliikit onnistuvat harvemmin), RIITTAA=0.12 vain epäselvimmille
 #   $P tools/aanet/nayttele.py vie OTOT kohtaus [...]      parhaat otot peliin: assets/aanet/<ryhmä>/ ja hakemisto.json
 #   $P tools/aanet/nayttele.py puuttuu [kohtaus ...]       rivit, joilta ääni puuttuu pelistä
 # Uudet äänet kuunnellaan ennen vientiä mainiin (docs/aanet.md). Viennin jälkeen `godot --headless --import`.
@@ -27,7 +27,7 @@ ROOLIT = os.path.join(ROOT, "tools", "aanet", "roolit.json")
 VOX = os.environ.get("VOXCPM_MALLI", "openbmb/VoxCPM2")
 ASR = os.environ.get("ASR_MALLI", "jonatasgrosman/wav2vec2-large-xlsr-53-finnish")
 LUFS = -21.0  # sama taso kuin muilla puheilla (docs/aanet.md)
-OTOT, OTOT_MIN, RIITTAA = int(os.environ.get("OTOT", 5)), 3, 0.05  # enintään, vähintään ja merkkivirheiden osuus, jolla lisää ottoja ei tarvita
+OTOT, OTOT_MIN, RIITTAA = int(os.environ.get("OTOT", 5)), 3, float(os.environ.get("RIITTAA", 0.05))  # enintään, vähintään ja merkkivirheiden osuus, jolla lisää ottoja ei tarvita
 
 
 def voice_key(text: str) -> str:

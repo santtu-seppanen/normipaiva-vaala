@@ -86,7 +86,7 @@ func _puhu(id: String, teksti: String, up := 2.0, kohta := "") -> void:
 		c.play("Idle_Talking", 0.2)
 	if kohta != "":
 		await cs._testikohta(kohta)
-	await cs._say_wait(teksti, maxf(1.9, 0.9 + teksti.length() * 0.055), "pelaaja" if id == "pelaaja" else "muu")
+	await cs._wait(cs._puhekesto(maxf(1.9, 0.9 + teksti.length() * 0.055), NIMET[id], teksti))
 	if seisoo:
 		c.play("Idle", 0.2)
 	cs._farm_say(_st, c, "", "")
@@ -115,7 +115,7 @@ func _kerro(id: String, teksti: String, kohta: Vector2, testi := "") -> void:
 	_st.bubble.text = "%s: %s" % [NIMET[id], teksti]
 	if testi != "":
 		await cs._testikohta(testi)
-	await cs._say_wait(teksti, maxf(1.9, 0.9 + teksti.length() * 0.055), "pelaaja" if id == "pelaaja" else "muu")
+	await cs._wait(cs._puhekesto(maxf(1.9, 0.9 + teksti.length() * 0.055), NIMET[id], teksti))
 	_st.bubble.text = ""
 
 
