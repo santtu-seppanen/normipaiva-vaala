@@ -123,5 +123,30 @@
 		"kuvaus": "A Finnish man in his forties who was just woken up, hoarse sleepy low voice, mumbling, irritated",
 		"naytelause": "Mitä nyt? Mää tulin yövuorosta ja nukuin just. Puhukaa vähän hiljempaa, naapuritki nukkuu.",
 		"siemen": 4100
+	},
+	"pekka": {
+		"kuvaus": "A big heavy Finnish man in his fifties, very deep booming chesty voice, gruff, grumpy, slow, foul-mouthed but good-natured",
+		"naytelause": "No perkele. Tännekö sitä piti taas lähteä keskellä viikkoa. Lattiaki on kylmä ku mikä.",
+		"siemen": 5102
+	},
+	"arto": {
+		"kuvaus": "A calm Finnish man in his fifties, soft high tenor voice, clear, gentle, dry, matter-of-fact, polite",
+		"naytelause": "Hmm. Mää luulen, että se on ihan hyvä näin. Ei tässä mitään kiirettä oo.",
+		"siemen": 5211
+	},
+	"sinikka": {
+		"kuvaus": "A cheerful Finnish woman in her fifties, bright high giggly voice, merry, chatty, a big smile in the voice",
+		"naytelause": "Voi kulta, eihän siinä mitään! Minä nauroin niin, että kahvit meni väärään kurkkuun.",
+		"siemen": 5302
+	},
+	"raimo": {
+		"kuvaus": "An old Finnish man over seventy, thin worn creaky voice, wistful, sad, slightly nasal, slow",
+		"naytelause": "Ennen vanhaan se oli toisin. Silloin oli oikeaa voita, ja ihmisillä oli aikaa istua.",
+		"siemen": 5402
+	},
+	"sari": {
+		"kuvaus": "A Finnish woman around thirty, light sweet high voice, bubbly, giggling, quick",
+		"naytelause": "Katja, sää lupasit, että tää on ihan tavallinen lauantai! No, mää jään silti.",
+		"siemen": 5502
 	}
 }

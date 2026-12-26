@@ -124,7 +124,8 @@
   porukka 8545712725895207763; kapteeni 10781673539025773231; auton omistaja 8848259419208340883; Helena 16131237497116072634; Marja 7335397981314150308; Liisa 2988836301653288389;
   tarjoilija 16857047576276620248. Repliikkien valinnassa käytetty puheentunnistusmalli jonatasgrosman/wav2vec2-large-xlsr-53-finnish
   (Apache 2.0) ei päädy peliin.
-- Välianimaatioiden näytellyt repliikit (`tools/aanet/repliikit/*.json`, tiedostot `assets/aanet/<ryhmä>/`): **koneella tuotettua
+- Välianimaatioiden ja Rasvanapin näytellyt repliikit (`tools/aanet/repliikit/*.json`, tiedostot `assets/aanet/<ryhmä>/`) ja
+  Rasvanapin naurut (`assets/sounds/nauru_*.ogg`, `tools/aanet/rakenna_nauru.py`): **koneella tuotettua
   puhetta**, tehty avoimella puhemallilla VoxCPM2 (OpenBMB, **Apache 2.0**, https://huggingface.co/openbmb/VoxCPM2,
   `tools/aanet/nayttele.py`). Malliäänet `tools/aanet/nayttelijat/` ovat saman mallin tuottamia sanallisista kuvauksista
   (`tools/aanet/roolit.json`): ne eivät jäljittele ketään oikeaa ihmistä. Otot valitsee sama puheentunnistusmalli kuin yllä.
