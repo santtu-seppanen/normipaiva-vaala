@@ -1,7 +1,8 @@
 extends "res://scripts/rasvanappi_maisto.gd"
 ## Kermamansikka: Rasvanapin maistamiskohta naisen olohuoneessa (rasvanappi_game.gd, sääntö "kerma"). Kukaan ei maista sormea:
 ## häviäjä sipaisee kerman sormesta mansikkaan, haukkaa kermamansikan ja pureskelee. Väärä arvaus: kerma on omassa vasemmassa
-## etusormessa. Oikea arvaus: arvaaja on vieressä ja ojentaa kermasormensa kuvaan (vain käsivarsi näkyy).
+## etusormessa. Oikea arvaus: arvaaja on vieressä ja ojentaa kermasormensa kuvaan (vain käsivarsi näkyy). Kermaa jää vain nenänpäähän,
+## ei viiksiksi.
 ## Kamera, valot, mitat ja rajaus solisluista ylöspäin kuten rasvanappi_maisto.gd:ssä. Mansikka on mansikka.gd.
 
 const Mansikka := preload("res://scripts/mansikka.gd")
@@ -217,9 +218,7 @@ func _rasva() -> void:
 	_nokare = _kiinni("hand" + _slr, tottero(0.0135, 0.025, true), _skasi.affine_inverse() * Transform3D(pysty, Vector3(0, 0, -0.001)), _sch)
 	var inv := _paa_tf().affine_inverse()
 	var ulos := Basis(Vector3(1, 0, 0), Vector3(0, 0.34, -0.94), Vector3(0, 0.94, 0.34).normalized()).orthonormalized()
-	_naamassa.append(_kiinni("Head", tottero(0.0085, 0.010, false), inv * Transform3D(ulos, _nena + Vector3(0, 0.0, 0.0025))))
-	for puoli: float in [1.0, -1.0]:
-		_naamassa.append(_kiinni("Head", _viiksi(puoli, 0.72), inv))
+	_naamassa.append(_kiinni("Head", tottero(0.0105, 0.016, true), inv * Transform3D(ulos, _nena + Vector3(0, 0.0005, 0.003))))
 	for n: Node3D in _naamassa:
 		n.visible = false
 	var mehu := StandardMaterial3D.new()
@@ -227,38 +226,3 @@ func _rasva() -> void:
 	mehu.roughness = 0.3
 	_roiske.material_override = mehu
 	_roiske.direction = Vector3(0.3, 0.6, 1.0)
-
-
-## Kermaviiksen puolikas ylähuulen päälle ihoa pitkin: paksu keskeltä, kärki kihartuu ylös irti poskesta.
-func _viiksi(puoli: float, paksuus := 1.0) -> ArrayMesh:
-	var y0 := lerpf(_paa0.y, _nena.y, 0.36)
-	var pts: Array[Vector3] = []
-	var n := 26
-	for i in n + 1:
-		var u := float(i) / n
-		var x := _paa0.x + puoli * (0.0015 + 0.05 * sin(u * 1.45) / sin(1.45))
-		var y := y0 - 0.0075 * sin(minf(u / 0.62, 1.0) * PI) + 0.021 * pow(maxf(0.0, (u - 0.5) / 0.5), 1.7)
-		var irti := 0.0035 + 0.007 * smoothstep(0.55, 1.0, u)
-		pts.append(Vector3(x, y, pinta(clampf(x, _paa0.x - 0.04, _paa0.x + 0.04), y) - irti))
-	for kierros in 3:  # iho on kolmioina: silotetaan käyrä
-		var s := pts.duplicate()
-		for i in range(1, n):
-			s[i] = (pts[i - 1] + pts[i] * 2.0 + pts[i + 1]) * 0.25
-		pts = s
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var m := 40
-	for i in n + 1:
-		var u := float(i) / n
-		var d := (pts[mini(i + 1, n)] - pts[maxi(i - 1, 0)]).normalized()
-		var ulos := (Vector3(0, 0, -1) - d * d.dot(Vector3(0, 0, -1))).normalized()
-		var yla := d.cross(ulos).normalized()
-		var r := 0.0082 * paksuus * pow(maxf(0.0, 1.0 - u), 0.55) * (0.75 + 0.25 * smoothstep(0.0, 0.12, u))
-		for j in m:
-			var a := TAU * j / m
-			var har := 1.0 + 0.16 * cos(6.0 * a + u * 14.0 * puoli)
-			st.set_smooth_group(0)
-			st.add_vertex(pts[i] + (ulos * cos(a) + yla * sin(a)) * r * har)
-	_sivut(st, n, m)
-	st.generate_normals()
-	return st.commit()
