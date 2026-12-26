@@ -47,6 +47,7 @@ func _aja() -> void:
 	await _vaihto(m, "vaala")
 	await _vaihto(m, "neittava")
 	_tallennus(m)
+	await _herays(m)
 	print("KEHYS valmis, vikoja %d" % _vikoja)
 	get_tree().quit()
 
@@ -127,6 +128,36 @@ func _hyppy(m: Node3D, alue: String, l: Vector3) -> void:
 		_vika("hyppy %s: kävelijä tai kamera väärässä paikassa" % alue)
 	if (mt.position - mt.KEHYS[alue]).length() > 0.01:
 		_vika("hyppy %s: kehys %s" % [alue, mt.position])
+
+
+## Häviö Vaalassa, herätys Paapelin kuistilla: kartta vaihtuu kesken välianimaation (cutscene.gd wasted_phone, herays_kartta), joten
+## heräävän hahmon ja uuden päivän paikka pitää laskea siirtyneessä kehyksessä.
+func _herays(m: Node3D) -> void:
+	var mt: Node3D = m.mopo_trip
+	await _hyppy(m, "vaala", mt.vaala.station_board)
+	var oikea := Vector3.INF  # herätyspaikka, kun kartta on vaihtunut
+	m._lose("Testi", "yliannos")
+	if m.state != "cutscene":
+		_vika("herätys: häviö ei alkanut (tila %s)" % m.state)
+		return
+	var hahmo := false
+	var t0 := Time.get_ticks_msec()
+	while m.cutscene.busy or m.state == "cutscene":
+		if mt.alue == "neittava" and not hahmo:
+			oikea = m.mokki.porch_pos(0.9)
+			for n: Node in m.cutscene._props.get_children():
+				if n is Node3D and (n as Node3D).global_position.distance_to(oikea) < 1.0:
+					hahmo = true
+		if Time.get_ticks_msec() - t0 > 90000:
+			_vika("herätys: välianimaatio ei päättynyt")
+			return
+		await get_tree().process_frame
+	for i in 30:
+		await get_tree().physics_frame
+	var d: float = m.player.global_position.distance_to(m.mokki.porch_pos(0.9))
+	print("KEHYS herätys: kartta %s, pelaaja %.2f m kuistin paikasta, herääjä kuistilla %s, päivä %d" % [mt.alue, d, hahmo, m.day])
+	if mt.alue != "neittava" or d > 2.0 or not hahmo:
+		_vika("herätys: väärä paikka")
 
 
 ## Tallennettu paikka toisessa kehyksessä palautuu samaan kartan kohtaan.
