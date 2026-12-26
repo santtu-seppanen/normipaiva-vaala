@@ -1,6 +1,6 @@
 extends Node
 ## Kartta samoista kulmista eri etäisyyksillä origosta: katoaako tai välkkyykö ohuita kerroksia, kun sijainti pyöristyy.
-## Paikat: "vanha" (ennen siirtoa #432, 14–37 km origosta), "peli" (KAJAANI_POS tai VAALA_POS) ja "origo" (vertailukohta). Sama ajo siirtää kartan
+## Paikat: "vanha" (ennen siirtoa #432, 14–37 km origosta), "peli" (KAJAANI_POS tai mopo_trip.gd KEHYS) ja "origo" (vertailukohta). Sama ajo siirtää kartan
 ## paikasta toiseen, joten sisältö on kaikissa sama. Jokaisesta näkymästä KUVIA kuvaa, kun kamera siirtyy 1 mm kerrallaan: silmä ei näe
 ## eroa, joten muuttuva pikseli = välke. Ennen kuvia odotetaan, että piirto asettuu (kaksi samaa kuvaa peräkkäin), aika on pysäytetty,
 ## paikkojen järjestys kiertää näkymittäin ja viimeinen kuva (_v) on samasta kohdasta kuin ensimmäinen (kontrolli: kohina ilman liikettä).
@@ -15,6 +15,7 @@ const ORIGO := {"kajaani": Vector3.ZERO, "vaala": Vector3(-7850, 0, 5600), "mokk
 const KUVIA := 3
 const ASETU := 12  # enintään näin monta odotuskuvaa
 const Ruutu := preload("res://tools/testit/ruutu.gd")
+const MopoTrip := preload("res://scripts/mopo_trip.gd")
 
 var _out := "user://tarkkuus"
 var _kartta := "kajaani"
@@ -46,7 +47,7 @@ func _ready() -> void:
 func _aja() -> void:
 	seed(1)
 	var main_gd: GDScript = load("res://scripts/main.gd")
-	var paikat := {"vanha": VANHA[_kartta], "peli": main_gd.KAJAANI_POS if _kartta == "kajaani" else main_gd.VAALA_POS, "origo": ORIGO[_kartta]}
+	var paikat := {"vanha": VANHA[_kartta], "peli": main_gd.KAJAANI_POS if _kartta == "kajaani" else MopoTrip.KEHYS["vaala" if _kartta == "vaala" else "neittava"], "origo": ORIGO[_kartta]}
 	if not _omat.is_empty():
 		paikat = _omat
 	var jono: Array = paikat.keys()
@@ -73,7 +74,7 @@ func _aja() -> void:
 		m.mopo_trip.set_world("vaala" if _kartta == "vaala" else "neittava")
 		_k = m.mopo_trip.vaala if _kartta == "vaala" else m.mokki
 		_juuri = m.mopo_trip
-		_mokki_ero = m.mokki.position - main_gd.VAALA_POS
+		_mokki_ero = m.mokki.position - m.mopo_trip.position
 		for i in 5:
 			await get_tree().process_frame
 		m._env.fog_enabled = false

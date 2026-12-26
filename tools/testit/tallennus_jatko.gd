@@ -264,16 +264,17 @@ func _tallenna_ja_lataa(kirjaa := true, vaiheittain := false) -> bool:
 	return true
 
 
-## Tallennus sellaiseksi kuin ennen karttojen siirtoa (#432): Vaalan ja mökin paikat vanhan VAALA_POS:n kehyksessä, ei kartta_pos-tietoa.
-## Jatkon tarkistukset ovat samat, joten latauksen muunnoksen (main.gd _jatko_siirra) pitää viedä hahmo oikeaan kohtaan.
+## Tallennus sellaiseksi kuin ennen karttojen siirtoa (#432): Vaalan ja mökin paikat kehyksessä VAALA_POS_VANHA, ei kartta_pos-tietoa.
+## Jatkon tarkistukset ovat samat, joten latauksen muunnoksen (main.gd _jatko_piste) pitää viedä hahmo oikeaan kohtaan.
 func _vanha_kartta() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(main.SAVE_PATH)
 	var p: Dictionary = cfg.get_value("paikka", "tiedot", {})
+	var kehys: Vector3 = p.kartta_pos
 	p.erase("kartta_pos")
 	for k in ["pos", "retki_from"]:
 		if p.get(k) is Vector3:
-			p[k] += main.VAALA_POS_VANHA - main.VAALA_POS
+			p[k] += main.VAALA_POS_VANHA - kehys
 	cfg.set_value("paikka", "tiedot", p)
 	cfg.save(main.SAVE_PATH)
 	print("TJ %s: tallennus muutettu vanhan kartan paikkoihin, pos %s" % [tj.lista[tj.vaihe], p.get("pos")])
