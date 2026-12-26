@@ -1328,15 +1328,18 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     toiveet ja lämpörajat sekä se, myytiinkö keittoa torilla 90-luvulla. Testi `--scene=keitto`.
   - **Bingoilta City Bingossa** (#111 idea 16, `bingo_game.gd`, `main.gd _start_bingo`): Kauppakadun ja Lönnrotinkadun
     kulman City Bingon keltaisen BINGO-kyltin alla on ovi ja E-paikka. Illalla 17–22 (arvio), kerran päivässä, kolmen
-    kortin vihko maksaa 4 mk. Peli on puhdas 2D: bingopöydän pinta lähikuvassa (kolme korttia, leimasin, kahvikuppi ja
-    vihkon kansi) ja salin numerotaulu pöydän takana seinällä. Numeroita on 75 (sarakkeet B 1–15, I 16–30, N 31–45,
+    kortin vihko maksaa 4 mk. Peli on 3D: pelaaja istuu bingosalissa (`bingohalli.gd`) omalla paikallaan, bingotussi
+    kädessä ja lippu edessä. Edessä ovat kuuluttajan pönttö, jonka ikkunassa pallot pomppivat, numerotaulu seinällä ja
+    palkintopöytä emäntineen. Numeroita on 75 (sarakkeet B 1–15, I 16–30, N 31–45,
     G 46–60, O 61–75), ja kuuluttaja huutaa uuden noin 2,5–2,8 sekunnin välein: viimeisin näkyy isona pallona ja kaikki
-    huudetut numerotaulun lamppuina, joten ohi menneen numeron voi leimata myöhemmin. Leimasinta liikutetaan ruuduissa
-    (A/D, W/S, Q hyppää seuraavalle kortille) tai hiirellä, E leimaa ja välilyönti huutaa BINGO. Kierroksia on kaksi:
+    huudetut numerotaulun lamppuina, joten ohi menneen numeron voi leimata myöhemmin. Tussia liikutetaan ruutu kerrallaan
+    (A/D, W/S) tai vapaasti hiirellä, E leimaa, Q nostaa katseen tauluun ja välilyönti huutaa BINGO. Pöytänaapurit
+    huutelevat neuvoja ja vihjaavat leimaamatta jääneestä numerosta. Kierroksia on kaksi:
     yksi rivi (vaaka, pysty tai lävistäjä) ja kaksi riviä samalla kortilla. Salin viisi muuta pelaajaa (Eila kahdella
     kortilla, Raili, Martta, Veikko ja Aune) pelaavat oikeilla korteilla samoista numeroista ja huutavat 1,2–2,6 s
-    kuvionsa täyttymisen jälkeen, joten kierroksen voittaa noin 39 % kerroista, jos leimaa kaiken ja huutaa heti
-    (simuloitu 300 kierrosta). Kun kuvio on leimattu, kortin reunus hehkuu. Huutamattoman numeron leima jää korttiin
+    kuvionsa täyttymisen jälkeen, joten kierroksen voittaa noin joka kolmannella kerralla, jos leimaa kaiken ja huutaa heti
+    (simuloitu 300 kierrosta). Voittorivi luetaan tussin kärjellä, ja emäntä tuo
+    palkinnon pöytään. Humalassa tussi heiluu. Huutamattoman numeron leima jää korttiin
     (muste ei lähde) mutta ei kelpaa valvojalle, ja väärä huuto nolottaa (stressi). Palkinnot ovat tavaraa, ei rahaa:
     yhdestä rivistä kahvipaketti ja lenkkimakkara (makkara mukaan, kuten kaupasta) ja kahdesta rivistä K-kaupan
     ostokortti (25 mk). Voitosta moraalia ja maine +1, ilta vie 1 h 15 min. Esikuva: talon julkisivu 1989 kuvasta;
