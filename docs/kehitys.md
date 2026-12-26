@@ -579,6 +579,10 @@ testissä kiinteällä 1/60 s askeleella (`bot`). Ohjelmistopiirrolla ajo vie n.
 Nopea tarkistus ilman koko maailmaa (n. 30 s): `tools/testit/perho_kuvat.tscn -- --osa=vaiheet --sulka=0..2 [--huono=1]`
 pelaa sidonnan alusta loppuun, kuvaa 19 vaihetta ja mittaa, pysyykö käsi otteessa (alle 6 mm, koukun poiminta alle
 20 mm); `--osa=malli` kuvaa tavarat, `--osa=perhot` perhot vaiheittain ja `--osa=hae` hakee otteet.
+`tscn tools/testit/tarkka_nayttamo_testi.tscn` (n. 10 s): tarkka näyttämö (`tarkka_nayttamo.gd`) ilman pelimaailmaa. Tarkistaa kuvasta,
+että esineet 0,25–8 m:n päässä näkyvät taustakuvan edessä, että taustan värit ovat samat kuin suoraan kuvattuna ja että sulkeminen palauttaa
+kohteen. Aja sekä Vulkanilla että OpenGL:llä (`--rendering-method gl_compatibility`), kun näyttämöä muutetaan: `scene perho` ei huomaa,
+jos tausta peittää pöydän (V-889).
 `--scene=kajaus` (`tools/testit/kajaus.gd`): Radio Kajauksen toivekonsertti (`kajaus_game.gd`). Tarkistaa oven E-paikan
 ja vihjeen, kiinni klo 12, talo- ja ovikuvat, aloituksen (kello 8.00), rajauksen (`unproject_position`: pöytä
 levysoittimesta puhelimeen ruudulla, levy ≥ 40 px), DJ:n istuma-asennon ja läpimenot (`Asento.seat_report`, `solids`,
