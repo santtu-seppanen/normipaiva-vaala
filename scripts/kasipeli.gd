@@ -15,7 +15,9 @@ const Ote := preload("res://scripts/ote.gd")
 const FOV := 46.0
 
 var drunk := 0.0
-var isanta := {}  # {"nimi", "solmu": Node3D}: paikan isäntä tai opastaja
+var isanta := {}  # {"nimi", "solmu": Node3D}: paikan isäntä tai opastaja (hahmolla kupla osoittaa suuhun)
+var _isanta_puhuu := false
+var kaukaa := Transform3D()  # maailman piste -> pelin maailma, kun peli on tarkalla näyttämöllä (tarkka_nayttamo.gd siirto)
 var huutelijat: Array = []  # lähellä olevat (main.gd _lahella_olevat)
 var testi_alas := -1  # testi: E pohjassa (1), ylhäällä (0), -1 = oikea näppäin
 
@@ -363,10 +365,17 @@ func _sano(t: String, s := 3.2) -> void:
 	_viesti_t = s
 
 
+## Puhujan suu maailmassa: hahmolla pään luusta (istuva ja kumartuva mukaan), muulla solmulla 1,6 m sen yllä.
+func _suu(h: Node3D) -> Vector3:
+	if h.has_method("bone_position"):
+		return h.global_transform * ((h.call("bone_position", "Head") as Vector3) + (h.call("bone_delta", "Head") as Basis) * Vector3(0, -0.045, -0.1))
+	return h.global_position + Vector3(0, 1.6, 0)
+
+
 func _huuda(laji: String, tod := 1.0, tarkea := false, vain_isanta := false) -> void:
 	var h := huutelijat.duplicate()
 	if isanta.has("solmu") and is_instance_valid(isanta.solmu):
-		h.append({"nimi": isanta.nimi, "paikka": (isanta.solmu as Node3D).global_position + Vector3(0, 1.6, 0), "mista": ""})
+		h.append({"nimi": isanta.nimi, "paikka": kaukaa * _suu(isanta.solmu), "mista": ""})
 	# Isäntä sanoo vain omat repliikkinsä, muut yhteisiä ja omiaan. Puhuja valitaan tässä, jotta tyhjiä vuoroja ei tule.
 	var rivit := {}
 	for x: Dictionary in h:
@@ -384,7 +393,10 @@ func _huuda(laji: String, tod := 1.0, tarkea := false, vain_isanta := false) -> 
 	_huutelu.rivit = {laji: rivit[puhuja]}
 	if tarkea:
 		_huutelu.ika = maxf(_huutelu.ika, 5.0)
+	var ennen := _huutelu.teksti
 	_huutelu.huuda(laji, tod, tarkea)
+	if _huutelu.teksti != ennen:
+		_isanta_puhuu = isanta.has("nimi") and puhuja.nimi == isanta.nimi
 
 
 func _pop(t: String, p: Vector3, c: Color, koko := 40) -> void:
@@ -447,6 +459,8 @@ func _piirra_hud() -> void:
 		ci.draw_string(f, r.position + Vector2(0, 27), _viesti, HORIZONTAL_ALIGNMENT_CENTER, w, 19, Color(0.2, 0.14, 0.08))
 		esteet.append(r)
 	if _huutelu.nakyy():
+		if _isanta_puhuu and is_instance_valid(isanta.get("solmu")):
+			_huutelu.paikka = kaukaa * _suu(isanta.solmu)  # pää kääntyy puhuessa: nokka pysyy suussa
 		_huutelu.piirra(ci, _cam, esteet, _rajaus)
 
 
