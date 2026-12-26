@@ -73,7 +73,7 @@ Tausta:
 
 - **2D-piirrosta 3D-lavastukseksi:** Hiidenportin kiipeily (`rotko_game.gd`, sittemmin tehty uudelleen, ks. alla), uintikilpailu
   (`uinti_game.gd`, sittemmin tehty uudelleen, ks. alla), rantajalkapallo (`rantapallo_game.gd`, sittemmin tehty uudelleen, ks. alla) ja räkäleima
-  (`rakaleima_game.gd`). Pelien säännöt ja ohjaus ovat ennallaan.
+  (`rakaleima_game.gd`, sittemmin tehty uudelleen, ks. alla). Pelien säännöt ja ohjaus ovat ennallaan.
 - **Tarkemmat esineet ja pinnat:** halonhakkuu ja sahaus (tuohi, vuosirenkaat), rännit (lehdet, sammal), ampiaispesä ja
   myrkkypullo, kipinävuoron halot, lintubongauksen kiikarinäkymä
   sekä Suvivirren kirkko (aamuaurinko ikkunanauhasta, lattialaudat, paneeli, koivunoksat).
