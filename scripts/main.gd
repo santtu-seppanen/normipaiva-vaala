@@ -7187,7 +7187,7 @@ func _read_kirja() -> void:
 # --- ATK-alkeet pääkirjastossa (#50) -------------------------------------------------------------------------------
 ## Vaalan työvoimatoimiston virkailija antaa kurssiesitteen ("atk_esite"), ja Kajaanin pääkirjaston kurssiluokassa
 ## (kirjasto_interior.gd, ovi salin länsiseinällä) kouluttaja Raija vetää atk-alkeita ma–to 10–15. Vapaalla koneella
-## minipeli atk_game.gd (näyttö lähikuvassa): hiiri, ikkunat, Kirjoitin, tallennus ja DIR. Läpäisy -> todistus
+## minipeli atk_game.gd omin käsin saman koneen ääressä: virta, hiiri, ikkunat, Kirjoitin, levyke ja DIR. Läpäisy -> todistus
 ## ("atk_todistus", repussa), moraali, mielihyvä ja kerran maine. Sävy lämmin: lama on tausta, ei vitsi.
 const AtkGame := preload("res://scripts/atk_game.gd")
 const ATK_KURSSI := Vector2(10 * 60, 15 * 60)
@@ -7195,7 +7195,7 @@ const ATK_LINES := ["Raija: \"Ensimmäisellä kerralla kaikki pelkää konetta. 
 	"Raija: \"Tekstinkäsittely on kuin kirjoituskone, mutta virheen voi pyyhkiä ilman korjauslakkaa.\"",
 	"Raija: \"Ensi viikolla taulukkolaskenta. Siitä tykkää ne, jotka on tehny tilikirjoja.\"",
 	"Raija: \"Kirjastoon tulee kuulemma kohta internet. En tiedä vielä, mitä sillä tehdään.\""]
-var _atk_game: CanvasLayer
+var _atk_game: Node3D
 var _atk_day := -1  # päivä, jona kurssikerta käytiin loppuun: yksi kerta päivässä
 
 
@@ -7226,18 +7226,27 @@ func _start_atk() -> void:
 	_hud.visible = false
 	kirjasto_int.busy = true
 	kirjasto_int.walker.controls_enabled = false
+	kirjasto_int.walker.visible = false
+	var kone: Dictionary = kirjasto_int.koneet[KirjastoInterior.CLS_FREE]
 	var g := AtkGame.new()
+	g.osat = kone
+	g.eino = kirjasto_int.oppilaat[0]
+	g.einon_kone = kirjasto_int.koneet[KirjastoInterior.CLS_EINO]
 	g.drunk = _hand_shake()
-	g.finished.connect(_atk_result)
+	g.isanta = {"nimi": "Raija", "solmu": kirjasto_int.raija}
+	for m: Array in _lahella_olevat((kone.juuri as Node3D).global_position, HUUTO_KUULUU, [kirjasto_int.raija]).slice(0, 4):
+		g.huutelijat.append({"nimi": str((m[1] as Node3D).get_meta("nimi", "Kurssilainen")), "paikka": (m[1] as Node3D).global_position + Vector3(0, 1.2, 0), "mista": ""})
+	g.finished.connect(func() -> void: _atk_result(g.score, g.tulos()))
+	(kone.juuri as Node3D).add_child(g)
 	_atk_game = g
-	add_child(g)
 
 
 func _atk_result(score: float, r: Dictionary) -> void:
 	_atk_game = null
 	_hud.visible = true
 	kirjasto_int.busy = false
-	kirjasto_int.walker.controls_enabled = true
+	kirjasto_int.walker.visible = true
+	kirjasto_int.walker.activate()
 	kirjasto_int.block_interact()
 	if r.get("quit", false):
 		_show_message("Lähdit kesken. Raija: \"Kone odottaa. Tulkaa huomenna uudestaan.\"", 3.0)
@@ -33101,8 +33110,8 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 		"atk":
 			# ATK-alkeet pääkirjastossa (#50): Vaalan virkailijan esite, ovi salista luokkaan, luokka ja oppilaat
-			# (Asento.solids), ilman esitettä ja kurssiajan ulkopuolella ei pääse, minipelin viisi tehtävää (testi-
-			# funktiot click_at, drag, type_text), väärä DOS-komento = virhe, todistus ja maine kerran; kuvat.
+			# (Asento.solids), ilman esitettä ja kurssiajan ulkopuolella ei pääse, keskeytys, minipelin seitsemän tehtävää
+			# (tools/testit/atk_ajo.gd) virheineen, todistus ja maine kerran; kuvat.
 			var saved_atk := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			var Asento = load("res://tools/testit/asento.gd")
 			var viat := 0
@@ -33125,10 +33134,10 @@ func _maybe_screenshot() -> void:
 			_kajaani_paivat_save(kcfg)
 			_kajaani_paivat_load(ConfigFile.new())
 			if [_bandi_treeni_day, _kino_lippu_day, _sisu_lippu_day, _sisu_koppi_day, _sisu_koppi_tehty, _atk_day, _sisu_film] != [-1, -1, -1, -1, -1, -1, "laatu"]:
-				print("ATK VIKA päivärajojen oletukset väärin tyhjästä tallennuksesta")
+				print("TESTI VIKA ATK: päivärajojen oletukset väärin tyhjästä tallennuksesta")
 			_kajaani_paivat_load(kcfg)
 			if [_bandi_treeni_day, _kino_lippu_day, _sisu_lippu_day, _sisu_koppi_day, _sisu_koppi_tehty, _atk_day, _sisu_film] != [3, 4, 5, 6, 7, 8, "toiminta"]:
-				print("ATK VIKA päivärajat eivät säilyneet tallennuksessa")
+				print("TESTI VIKA ATK: päivärajat eivät säilyneet tallennuksessa")
 			else:
 				print("ATK päivärajojen tallennus OK")
 			_bandi_treeni_day = kp0[0]; _kino_lippu_day = kp0[1]; _sisu_lippu_day = kp0[2]; _sisu_koppi_day = kp0[3]
@@ -33144,7 +33153,7 @@ func _maybe_screenshot() -> void:
 			print("ATK esite työkkäristä: %s" % _atk_esite())
 			if not _atk_esite():
 				viat += 1
-				print("ATK VIKA esitettä ei saatu")
+				print("TESTI VIKA ATK: esitettä ei saatu")
 			tilat.firsts.erase("atk_esite")
 			day = 1  # maanantai
 			clock_min = 11.0 * 60.0
@@ -33166,12 +33175,12 @@ func _maybe_screenshot() -> void:
 			print("ATK vihje salissa '%s'" % ki.hint)
 			if not ki.hint.contains("ATK-luokka"):
 				viat += 1
-				print("ATK VIKA luokan oven vihje puuttuu")
+				print("TESTI VIKA ATK: luokan oven vihje puuttuu")
 			ki.goto_classroom(true)
 			await wait.call(10)
 			if not ki.in_classroom():
 				viat += 1
-				print("ATK VIKA luokkaan ei päästy")
+				print("TESTI VIKA ATK: luokkaan ei päästy")
 			var cl: Vector3 = KirjastoInterior.CLS
 			oc.look_at_from_position(ki.to_global(cl + Vector3(0, 6.5, 6.0)), ki.to_global(cl + Vector3(0, 0, -0.5)))
 			await wait.call(4)
@@ -33189,7 +33198,7 @@ func _maybe_screenshot() -> void:
 				lapi += Asento.solids(ch, ki, 2.0)
 			if lapi > 0:
 				viat += 1
-				print("ATK VIKA läpimenoja %d" % lapi)
+				print("TESTI VIKA ATK: läpimenoja %d" % lapi)
 			_on_kirjasto_acted("kouluttaja")
 			await wait.call(4)
 			print("ATK Raija: vaihtoehdot %s" % [_talk_options()])
@@ -33198,69 +33207,65 @@ func _maybe_screenshot() -> void:
 			print("ATK ilman esitettä: '%s'" % _msg.text)
 			if _atk_game != null or not _msg.text.contains("työvoimatoimiston"):
 				viat += 1
-				print("ATK VIKA kurssille pääsi ilman esitettä")
+				print("TESTI VIKA ATK: kurssille pääsi ilman esitettä")
 			tilat.first("atk_esite", 0.0)
 			clock_min = 16.0 * 60.0
 			_atk_kone()
 			if _atk_game != null:
 				viat += 1
-				print("ATK VIKA kurssi klo 16")
+				print("TESTI VIKA ATK: kurssi klo 16")
 			clock_min = 11.0 * 60.0
 			var maine0 := maine
 			_atk_kone()
 			await wait.call(10)
-			var g: CanvasLayer = _atk_game
+			var g: Node3D = _atk_game
 			if g == null:
-				print("ATK VIKA minipeli ei alkanut")
+				print("TESTI VIKA ATK: minipeli ei alkanut")
 				get_tree().quit()
 				return
-			await shot.call("_05_alku.png")
-			g.skip_intro()
-			g.click_at(g.icon_center("pasianssi"))
-			g.double_at(g.icon_center("pasianssi"))
-			g.double_at(g.icon_center("kirjoitin"))
-			await wait.call(3)
-			await shot.call("_06_tiimalasi.png")
-			g.finish_busy()
-			await wait.call(3)
-			await shot.call("_07_raahaa.png")
-			var off: Vector2 = g.writer_title() - g._writer.position
-			g.drag(g.writer_title(), g.target_pos() + off + Vector2(5, 4))
-			print("ATK tehtävä raahauksen jälkeen %d" % g.task())
-			# Kirjoitustehtävä (V-135): kirjaimet eivät avaa reppua, karttaa tai opasta, eikä F keskeytä kurssia.
-			await wait.call(2)
-			for act in ["inventory", "map", "journal", "mount", "eat"]:
-				Input.action_press(act)
-				await wait.call(2)
-				Input.action_release(act)
-				await wait.call(2)
-			print("ATK kirjoitus: typing %s, reppu %s, kartta %s, päiväkirja %s, peli auki %s" % [CamCtl.typing, _inventory.visible,
-				_paper.visible, _journal.visible, _atk_game != null])
-			if not CamCtl.typing or _inventory.visible or _paper.visible or _journal.visible or _item_menu.is_open() or _atk_game == null:
-				viat += 1
-				print("ATK VIKA pikanäppäin laukesi kirjoitustehtävässä")
-			for ch in "Matti":
-				g.type_text(ch)
-			g.enter()
-			g.click_at(g.menu_pos())
-			await wait.call(3)
-			await shot.call("_08_valikko.png")
-			g.click_at(g.item_pos(2))
-			g.double_at(g.icon_center("dos"))
-			for ch in "dor":
-				g.type_text(ch)
-			g.enter()
-			for ch in "dir":
-				g.type_text(ch)
-			g.enter()
-			await wait.call(3)
-			await shot.call("_09_dos.png")
-			print("ATK tehtävä %d, virheet %d, vaihe %s" % [g.task(), g._mistakes, g._phase])
-			if g.task() != 5 or g._mistakes != 1:
-				viat += 1
-				print("ATK VIKA tehtävät tai virheet väärin")
+			# Keskeytys kesken käynnistyksen: kurssin saa aloittaa samana päivänä uudelleen.
+			_testi_hud = true  # --nohud piilottaisi HUDin joka ruudulla: palautus tarkistetaan näkyvästä
+			var raijan_paikka: Vector3 = ki.raija.global_position
 			await wait.call(60)
-			await shot.call("_10_todistus.png")
+			Input.action_press("mount")
+			await wait.call(2)
+			Input.action_release("mount")
+			await wait.call(4)
+			print("ATK keskeytys: peli kiinni %s, pelaaja näkyy %s, mittarit %s, Raija siirtyi %.2f m" % [_atk_game == null, ki.walker.visible,
+				_hud.visible, ki.raija.global_position.distance_to(raijan_paikka)])
+			if _atk_game != null or not ki.walker.visible or not _hud.visible or ki.raija.global_position.distance_to(raijan_paikka) < 0.3:
+				viat += 1
+				print("TESTI VIKA ATK: keskeytys ei palauttanut luokkaa")
+			_testi_hud = false
+			_atk_kone()
+			g = _atk_game
+			if g == null:
+				print("TESTI VIKA ATK: keskeytyksen jälkeen ei pääse koneelle")
+				get_tree().quit()
+				return
+			var Ajo = load("res://tools/testit/atk_ajo.gd")
+			var ajo = Ajo.new(g)
+			ajo.nimi = "Matti"
+			ajo.kuva = func(nimi: String) -> void: await shot.call("_peli_%s.png" % nimi)
+			# Kirjoitustehtävä (V-135): kirjaimet eivät avaa reppua, karttaa tai opasta, eikä F keskeytä kurssia.
+			ajo.kirjoittaessa = func() -> void:
+				for act in ["inventory", "map", "journal", "mount", "eat"]:
+					Input.action_press(act)
+					await wait.call(2)
+					Input.action_release(act)
+					await wait.call(2)
+				print("ATK kirjoitus: typing %s, reppu %s, kartta %s, päiväkirja %s, peli auki %s" % [CamCtl.typing, _inventory.visible,
+					_paper.visible, _journal.visible, _atk_game != null])
+				if not CamCtl.typing or _inventory.visible or _paper.visible or _journal.visible or _item_menu.is_open() or _atk_game == null:
+					print("TESTI VIKA ATK: pikanäppäin laukesi kirjoitustehtävässä")
+			await ajo.pelaa(true, false)
+			for v: String in ajo.viat:
+				viat += 1
+				print("TESTI VIKA ATK: %s" % v)
+			print("ATK vaihe %s, tehtävä %d, tulos %s, pisteet %.2f" % [g.phase(), g.task(), g.tulos(), g.score])
+			if g.phase() != "todistus" or g.tulos().mistakes < 4 or g.score < 0.5:
+				viat += 1
+				print("TESTI VIKA ATK: tehtävät tai virheet väärin")
 			# Tulosruudussa F ohittaa odotuksen eikä hylkää suoritusta (V-138).
 			await wait.call(1)  # kuvan jälkeen ollaan ruudun lopussa: painallus vasta seuraavan ruudun alussa
 			Input.action_press("mount")
@@ -33269,7 +33274,7 @@ func _maybe_screenshot() -> void:
 			await wait.call(2)
 			if _atk_game != null:
 				viat += 1
-				print("ATK VIKA F ei ohittanut tulosruutua")
+				print("TESTI VIKA ATK: F ei ohittanut tulosruutua")
 			var tw2 := 0
 			while _atk_game != null and tw2 < 600:
 				await get_tree().process_frame
@@ -33280,10 +33285,10 @@ func _maybe_screenshot() -> void:
 				inventory_items().map(func(it: Dictionary) -> String: return it.icon)])
 			if not "atk_todistus" in tilat.firsts or maine != maine0 + 1.0:
 				viat += 1
-				print("ATK VIKA todistus tai maine puuttuu")
-			if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+				print("TESTI VIKA ATK: todistus tai maine puuttuu")
+			if CamCtl.typing or not ki.walker.visible or get_viewport().get_camera_3d() != ki.walker._cam:
 				viat += 1
-				print("ATK VIKA hiiren osoitin jäi piiloon")
+				print("TESTI VIKA ATK: kirjoitustila, piilotettu pelaaja tai väärä kamera jäi päälle")
 			print("ATK valmis, vikoja %d" % viat)
 			if not saved_atk.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_atk)

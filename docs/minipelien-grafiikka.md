@@ -58,8 +58,8 @@ Tausta:
 - **`scripts/baarikone_game.gd`**: baarin koneiden pelien yhteinen runko (pajatso, hedelmäpeli): kamera koneen edessä, omat kädet ja
   kolikot kämmenellä, huutelijat, laskettujen äänten taulu ja rahojen palautus.
 - **`scripts/kasipeli.gd`**: käsillä tehtävien lähikuvapelien yhteinen runko: kamera rajauksesta toiseen, otteet ja käsien liuku,
-  isäntä ja huutelijat, laskettujen äänten taulu. Pohjana `baarikone_game.gd`:lle, `perhonsidonta_game.gd`:lle ja
-  `kino_liimaus_game.gd`:lle.
+  isäntä ja huutelijat, laskettujen äänten taulu. Pohjana `baarikone_game.gd`:lle, `perhonsidonta_game.gd`:lle,
+  `kino_liimaus_game.gd`:lle ja `atk_game.gd`:lle.
 - **`scripts/tarkka_nayttamo.gd`**: lähikuva kaukana origosta. Kajaani on 26 km päässä origosta, ja siellä paikka on tarkka vain
   noin 2 mm:iin: kuidut, langat ja lähikuvan kamera nykivät ja raidoittuvat. Näyttämö siirtää pelin kohteen lähelle origoa ja
   piirtää oikean paikan taustaksi samalla valolla. Käytä, kun pelin kohde on senttien kokoinen ja paikka Kajaanissa tai Vaalassa.
@@ -358,6 +358,21 @@ Perhonsidonta on 3D-peli Linnanvirran rannan omassa pöydässä ensimmäisestä 
   Syväterävyys pehmentää joen vain lähikuvissa.
 - **Tarkkuus:** peli ja pöytä ovat sidonnan ajan tarkalla näyttämöllä (`tarkka_nayttamo.gd`), ranta ja Reijo piirretään taustaksi.
 - **Reijo** katsoo ensin sitojaan ja sitten perhoa, neuvoo joka vaiheessa ja antaa tuomion. Muutkin lähellä olevat huutelevat.
+
+## ATK-alkeet (2026-12-26)
+
+ATK-kurssi on 3D-peli pääkirjaston ATK-luokassa saman koneen ääressä, jolle pelaaja istuu (`atk_game.gd`, kone `mikro386.gd`, näyttö
+`atk_ruutu.gd`). Luokan muut koneet ovat samaa mallia. Esikuvat ks. `tekijanoikeudet.md`.
+
+- **Näyttö on oikea ruutu:** 640 × 480 -virtuaalinäyttö (SubViewport) piirtyy kuvaputken lasiin (`kuvaputki.gdshader`): BIOS, latauskuva,
+  ikkunat, valikot, tiimalasi ja DOS-kehote. Tehtävät tehdään siinä samalla hiirellä ja näppäimistöllä, jotka ovat pöydällä.
+- **Kaikki liikkuu oikeasti:** hiiri matolla johtoineen, hiiren napit, näppäinten hatut (`nappaimet.gdshader`), virtakytkin, aseman luukku
+  ja levyke, joka on aluksi väärin päin.
+- **Kädet:** etusormi osuu painettuun näppäimeen, ja toinen käsi väistää, etteivät kädet mene ristiin (`KASIVALI`). Otteet ja sormien
+  kulmat on haettu testillä niin, ettei käsi mene pöydän, tornin tai näppäinten sisään.
+- **Luokka mukana:** Eino osoittaa hiirellään näyttöä, Raija neuvoo joka tehtävässä ja antaa lopuksi paperitodistuksen, jossa on
+  kirjoitettu nimi.
+- **Kupla ei peitä työtä:** näytön, näppäimistön, hiiren ja kasvojen paikat ruudulla lasketaan (`_hud_esteet`).
 
 ## Filmin liimaus (2026-12-26)
 

@@ -1393,8 +1393,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **ATK-alkeet pääkirjastossa** (#50, `kirjasto_interior.gd` luokka, minipeli `atk_game.gd`): Vaalan työvoimatoimiston
     virkailija antaa kurssiesitteen (reppuun). Kajaanin pääkirjaston salin länsiseinällä ovi ATK-luokkaan: neljä
     näyttöpäätettä, valkotaulu ja fläppitaulu, kouluttaja Raija (talker "kouluttaja") ja kolme lama-ajan kurssilaista
-    (ma–to 10–15). Vapaalla koneella minipeli näyttö lähikuvassa: kaksoisklikkaus, ikkunan raahaus, nimen kirjoitus,
-    Tiedosto → Tallenna ja DOS-kehotteen DIR. Läpäisy: todistus reppuun, moraali ja mielihyvä, kerran maine +1.
+    (ma–to 10–15). Vapaalla koneella 3D-minipeli omin käsin pöydän ääressä, seitsemän tehtävää: virtakytkin, kuvakkeen
+    kaksoisnapsautus, ikkunan raahaus katkoviivalle, nimen kirjoitus, Tiedosto → Tallenna, levyke asemaan (A/D tai hiiri
+    kääntää: etiketti ylöspäin, metalli edellä) ja DOS-kehotteen DIR. Käynnistyksen aikana Eino osoittaa omaa näyttöään
+    hiirellä kuin kaukosäätimellä. Raija neuvoo ja kurssilaiset huutelevat. Läpäisy: Raijan todistus, jossa on kirjoitettu
+    nimi, virheet, aika ja arvosana, reppuun, moraali ja mielihyvä, kerran maine +1.
     Testi `--scene=atk`.
   - **Tunnelivoimala** (#49, `rikos/tunneli.gd`): Koivukoski III:n kalliotunneli kulkee kaupungin alta ja purkautuu
     Ämmäkosken alapuolelle. Purkuaukko on veden alla (paikka arvaus, n. 100 m voimalasta luoteeseen), ja pinnassa kuohuu
