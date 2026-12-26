@@ -57,7 +57,9 @@ func run() -> void:
 	await _fys(30)
 	await _pidata("tori", "Myit siviilipukuiselle poliisille Vaalan torilla.")
 	var mp: Vector3 = mt.mopo.position
-	_ok(main.state != "cutscene" and mp.distance_to(vl.poliisi_front) < 3.2, "aamu alkaa poliisiaseman pihasta (%.1f m ovesta, tila %s)" % [
+	# Aamu alkaa jalan oven edestä ja mopo on vinosti edessä 3,2 m ovesta (main.gd _gasthaus_morning, V-884).
+	_ok(main.state != "cutscene" and mt.on_foot == main.walker_out and mp.distance_to(vl.poliisi_front) < 3.5,
+		"aamu alkaa poliisiaseman pihasta (%.1f m ovesta, tila %s)" % [
 		mp.distance_to(vl.poliisi_front), main.state])
 	_ok(mp.distance_to(vl.poliisi_yard) > 2.0, "mopo ei ole Roivaisen päällä (%.1f m)" % mp.distance_to(vl.poliisi_yard))
 	await _fys(30)

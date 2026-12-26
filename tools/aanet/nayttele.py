@@ -13,7 +13,7 @@
 # Käyttö (P = ~/voxcpm/bin/python):
 #   $P tools/aanet/nayttele.py roolit OTOT [ryhmä ...]     malliäänen ehdokkaat kansioon OTOT/roolit
 #   $P tools/aanet/nayttele.py tee OTOT kohtaus [...]      otot kansioon OTOT/<kohtaus>/ ja tulos.json (valmiit ohitetaan)
-#     OTOT=10 tekee vaikeille riveille lisää ottoja (lyhyet repliikit onnistuvat harvemmin)
+#     OTOT=10 tekee vaikeille riveille lisää ottoja (lyhyet repliikit onnistuvat harvemmin), RIITTAA=0.12 vain epäselvimmille
 #   $P tools/aanet/nayttele.py vie OTOT kohtaus [...]      parhaat otot peliin: assets/aanet/<ryhmä>/ ja hakemisto.json
 #   $P tools/aanet/nayttele.py puuttuu [kohtaus ...]       rivit, joilta ääni puuttuu pelistä
 # Uudet äänet kuunnellaan ennen vientiä mainiin (docs/aanet.md). Viennin jälkeen `godot --headless --import`.
@@ -27,7 +27,7 @@ ROOLIT = os.path.join(ROOT, "tools", "aanet", "roolit.json")
 VOX = os.environ.get("VOXCPM_MALLI", "openbmb/VoxCPM2")
 ASR = os.environ.get("ASR_MALLI", "jonatasgrosman/wav2vec2-large-xlsr-53-finnish")
 LUFS = -21.0  # sama taso kuin muilla puheilla (docs/aanet.md)
-OTOT, OTOT_MIN, RIITTAA = int(os.environ.get("OTOT", 5)), 3, 0.05  # enintään, vähintään ja merkkivirheiden osuus, jolla lisää ottoja ei tarvita
+OTOT, OTOT_MIN, RIITTAA = int(os.environ.get("OTOT", 5)), 3, float(os.environ.get("RIITTAA", 0.05))  # enintään, vähintään ja merkkivirheiden osuus, jolla lisää ottoja ei tarvita
 
 
 def voice_key(text: str) -> str:
