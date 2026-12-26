@@ -34,7 +34,7 @@ func _kuva(nimi: String) -> void:
 	await _ruudut(3)
 	await load("res://tools/testit/ruutu.gd").piirra(self)
 	get_viewport().get_texture().get_image().save_png(shot_dir.path_join(nimi + ".png"))
-	get_viewport().disable_3d = true
+	get_viewport().disable_3d = not OS.has_feature("movie")  # videossa 3D näkyy
 	RenderingServer.render_loop_enabled = piirto
 
 
@@ -61,7 +61,7 @@ func run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--osa="):
 			osa = a.trim_prefix("--osa=")
-	get_viewport().disable_3d = true
+	get_viewport().disable_3d = not OS.has_feature("movie")  # videossa 3D näkyy
 	_o = main.rikos_osa("porukka_open")
 	_g = main.rikos_osa("porukka_golf")
 	var t: Object = main.quests.tarina
@@ -273,7 +273,7 @@ func _ilta() -> void:
 	await _kuva("no_ilta")
 	for n: String in ["Sinä", "Esa", "Joni", "Kalle"]:
 		_ok(Asento.solids(_o.kohtaus._hahmot[n], _o.kohtaus._st.g) == 0, "ilta: %s ilman läpimenoja" % n)
-	cs.pikakelaus = 5.0  # repliikit kelataan
+	cs.pikakelaus = 1.0 if OS.has_feature("movie") else 5.0  # repliikit kelataan (videossa kuuluvat kokonaan)
 	_jatka("open_ilta")
 	_ok(await _odota(func() -> bool: return main.quests.tarina.lippu("open_pelattu") and not cs.busy, 150.0), "Open on pelattu")
 	cs.pikakelaus = 1.0

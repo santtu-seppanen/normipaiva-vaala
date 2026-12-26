@@ -1,0 +1,924 @@
+[
+	{
+		"kuka": "taksikuski",
+		"teksti": "Kalalammelle vai? Istutettua kalaa, ei siinä paljon taitoa tarvita.",
+		"ohje": "chatty old taxi driver talking while driving, curious, teasing"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Lupa pitää ostaa tiskiltä. Kyllä ne valvoo.",
+		"ohje": "chatty old taxi driver talking while driving, warning"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Mulla on veli, joka sai siellä viisikiloisen. Tai niin se kertoo.",
+		"ohje": "chatty old taxi driver talking while driving, telling a tall tale, sceptical at the end"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Koskipuistoon vai? Hanhikivi on siellä, sanotaan.",
+		"ohje": "chatty old taxi driver talking while driving, curious"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Hourunkoski vetää. Siellä on hyvä kävellä, ei tarvii kiirehtiä.",
+		"ohje": "chatty old taxi driver talking while driving, relaxed"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Siitä kivestä on monta juttua. Kukaan ei oikein tiedä.",
+		"ohje": "chatty old taxi driver talking while driving, mysterious, amused"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Manamansaloon vai? Pitkä keikka, noin viisikymmentä kilometriä, sanotaan.",
+		"ohje": "chatty old taxi driver talking while driving, impressed"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Siellä on se vanha kirkko ja hautausmaa. Saarta sanotaan kuolemansaareksi.",
+		"ohje": "chatty old taxi driver talking while driving, lowering the voice, a bit spooky"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "En tiedä miksi. Opas tietää enemmän, tai sanoo tietävänsä.",
+		"ohje": "chatty old taxi driver talking while driving, dry, sceptical"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Kuvakirkkoon vai? Se on Paltaniemessä, matkaa on kai viisikymmentä kilometriä, sanotaan.",
+		"ohje": "chatty old taxi driver talking while driving, curious"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Seinät on maalattu täyteen. Kuulemma 1700-luvulla.",
+		"ohje": "chatty old taxi driver talking while driving, impressed",
+		"puhe": "Seinät on maalattu täyteen. Kuulemma tuhatseitsemänsataaluvulla."
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Siellä on suntio. Se osaa kertoa, jos jaksaa kuunnella.",
+		"ohje": "chatty old taxi driver talking while driving, dry"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Karhukätköön vai? Kuhmossa niitä on, sanotaan, ja kyllä ne tulevat illalla.",
+		"ohje": "chatty old taxi driver talking while driving, curious, a little nervous"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Pitkä matka, sataviisikymmentä kilometriä. Otan sen hinnalla.",
+		"ohje": "chatty old taxi driver talking while driving, businesslike"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Älä ota evästä mukaan, karhu haistaa. Tai en tiedä.",
+		"ohje": "chatty old taxi driver talking while driving, warning, then unsure"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Hiidenportille vai? Se on se rotko Sotkamossa, sanotaan, ja kyllä se on jyrkkä.",
+		"ohje": "chatty old taxi driver talking while driving, curious"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Matkaa on sata kilometriä, kai. Otan sen hinnalla.",
+		"ohje": "chatty old taxi driver talking while driving, businesslike"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Kenkien kanssa kannattaa olla tarkkana. Itse en kiipeä, jalka ei kestä.",
+		"ohje": "chatty old taxi driver talking while driving, advising, sighing"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Pyhäkoskelle vai? Se on se voimalaitoskylä Oulujoella, sanotaan.",
+		"ohje": "chatty old taxi driver talking while driving, curious"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Siellä oli ennen kioski ja tanssit. Nyt on hiljaisempaa.",
+		"ohje": "chatty old taxi driver talking while driving, nostalgic"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Vahtimestari tietää kylästä kaiken. Jos jaksaa kuunnella.",
+		"ohje": "chatty old taxi driver talking while driving, dry"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Linnalle vai? Siitä on jäljellä vain rauniot, sanotaan.",
+		"ohje": "chatty old taxi driver talking while driving, curious"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Siellä oli vankina se Messenius. Kirjoitti kuulemma vankilassa vaikka mitä.",
+		"ohje": "chatty old taxi driver talking while driving, telling a story"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Joella kulki ennen tervaveneitä. Nyt on hiljaista.",
+		"ohje": "chatty old taxi driver talking while driving, nostalgic"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Hiekkasärkille vai? Kalajoella, matkaa on kai sata kilometriä, sanotaan.",
+		"ohje": "chatty old taxi driver talking while driving, curious"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Juhannuksena siellä pelataan rantajalkapalloa. Kuulemma tuhansia katsojia.",
+		"ohje": "chatty old taxi driver talking while driving, impressed"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Hiekassa juokseminen on kamalaa. Hyvä että sinä juokset, en minä.",
+		"ohje": "chatty old taxi driver talking while driving, amused, relieved"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Raatteen Portille vai? Suomussalmella, sanotaan.",
+		"ohje": "chatty old taxi driver talking while driving, serious"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Talvisodan paikka. Siellä ei puhuta paljon.",
+		"ohje": "chatty old taxi driver talking while driving, respectful, quiet"
+	},
+	{
+		"kuka": "taksikuski",
+		"teksti": "Odotan täällä.",
+		"ohje": "chatty old taxi driver talking while driving, quiet, respectful"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Hei, hei! Sauna on varattu.",
+		"ohje": "calling out, territorial but cheerful"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Mää korjasin tuon saunan.",
+		"ohje": "firm, a little offended"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Niin varmaan. Ja mää voitin Mastersin.",
+		"ohje": "sarcastic, laughing"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Vanteet on kiristetty oikein. Joku sen osas.",
+		"ohje": "deadpan, very laconic, quiet, appreciative"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Mää sen osasin.",
+		"ohje": "quiet, proud"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Lauteilla sen näkee.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Löylykisa! Kestä kauemmin ku toinen meistä, niin mää uskon.",
+		"ohje": "excited, fast, cheerful, challenging"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Tai helikopteri laiturilla. Voita toinen meistä.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "No niin. Nyt sää saat käydä meidän saunassa.",
+		"ohje": "generous, cheerful"
+	},
+	{
+		"kuka": "korpi-kalle",
+		"teksti": "Hänen saunassa. Hän sen korjas. Mää olin ensilöylyissä.",
+		"ohje": "correcting them, proud, amused"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Mikset sää sanonu mitään?",
+		"ohje": "exasperated, laughing"
+	},
+	{
+		"kuka": "korpi-kalle",
+		"teksti": "Ei kukaan kysyny.",
+		"ohje": "dry, amused"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Makkara on valmis. Istu alas.",
+		"ohje": "deadpan, very laconic, quiet, friendly"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Ens vuonna yheksän reikää. Ja klubitalo, jossa on ovi.",
+		"ohje": "dreaming aloud, excited"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Kolme riittää.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "korpi-kalle",
+		"teksti": "Kahvi on valmista. Kaadan tästä purkista.",
+		"ohje": "cheerful, offering coffee"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Se on POKAALI!",
+		"ohje": "outraged shout, comic",
+		"puhe": "Se on pokaali!"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Anna mulleki.",
+		"ohje": "relaxed, friendly"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Tää on hyvä porukka.",
+		"ohje": "deadpan, very laconic, quiet, sincere"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Esa puhu tunteista. Kirjottakaa ylös. Kirjottakaa NYT.",
+		"ohje": "amazed, comic urgency",
+		"puhe": "Esa puhu tunteista. Kirjottakaa ylös. Kirjottakaa nyt!"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Susi on kulkenu laavun ja Kaisuan väliä kolme yötä.",
+		"ohje": "deadpan, ominous, night by a campfire"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Miks sää kerrot tämän aina nukkumaanmenoaikaan?",
+		"ohje": "nervous, whining"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Tänään vahtii se, joka pysyy hereillä. Joni vahti eilen.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Mää nukahin.",
+		"ohje": "sheepish"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Niin.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Mitä mää teen, jos se tulee?",
+		"ohje": "worried, quiet"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Eka kuuntelet. Sitten katot silmiin. Vasta sitten avaat suus.",
+		"ohje": "calm, instructive, serious"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Sama metsä, uus yö. Sää katot, mää istun.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Hyvää yötä. Herättäkää, jos tulee birdie.",
+		"ohje": "sleepy, joking"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Huomenta! Nukuin ku tukki. Tapahtuko mitään?",
+		"ohje": "well rested, cheerful"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Ei.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Miks nokipannu on lommolla?",
+		"ohje": "puzzled, suspicious"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Se kolahti.",
+		"ohje": "evasive, tired"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Tässä. Mää piirsin polut. Pedotki kulkee polkuja.",
+		"ohje": "quiet, giving a gift, sincere"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Mää en oo saanu karttaa ikinä.",
+		"ohje": "hurt, comic"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Sää nukuit.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Kuka huusi? Kaikki huusi. Mää en nukkunu yhtään.",
+		"ohje": "panicked, tired"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Mää katoin loput. Huomenna uudestaan.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Perillä! Esa on varmaan vasta Neittävän tienhaarassa.",
+		"ohje": "excited, fast, cheerful, smug"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Te kestitte.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Esa?! Sää jäit laavulle!",
+		"ohje": "shocked"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Oikasin suon yli.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Me tultiin mopolla. Kovaa.",
+		"ohje": "baffled"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Tie kiertää.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Onko siellä jääkaappi?",
+		"ohje": "hopeful, eager"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Kolme tuoppia! Ja karaokelista. Esa laulaa ekana.",
+		"ohje": "ordering in a bar, loud, cheerful"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "En laula.",
+		"ohje": "deadpan, very laconic, quiet, final"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Yks biisi. Lyhyt. Sää osaat Suo on hiljaa.",
+		"ohje": "persuading"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Kaikki osaa Suo on hiljaa.",
+		"ohje": "amused"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "No, mää laulan sitten yksin. Kaikki kuustoista säkeistöä.",
+		"ohje": "threatening, cheerful"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Sama pöytä. Sinikka muistaa meijät. Se huokas.",
+		"ohje": "proud, cheerful"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Viimeks sää lauloit.",
+		"ohje": "teasing"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Se oli viimeks.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Kolmas tuoppi. Nyt ollaan hiljaa ja katotaan.",
+		"ohje": "whispering, anticipating"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Se menee. Esa menee! VENAA!",
+		"ohje": "whisper growing into excitement",
+		"puhe": "Se menee. Esa menee! Venaa!"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Ulos! Ilma! Kukaan ei nuku. Tai kaikki nukkuu. Aivan sama.",
+		"ohje": "drunk, enthusiastic"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Kattokaa. Tää hohtaa. Kakskyt markkaa huoltoasemalta.",
+		"ohje": "awed whisper, proud"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Torilla on lippu.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Miks torilla on lippu?",
+		"ohje": "baffled"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Mää kävin vessassa. Kakskytä minuuttia. Kakssataaviiskytä metriä, par viis.",
+		"ohje": "confessing proudly"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Hiljaa sitten.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Yökenttä on auki. Ei jonoa.",
+		"ohje": "whispering, delighted"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Uus pallo. Sama hohto.",
+		"ohje": "whispering, delighted"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Ikkunat on korjattu. Pidetään ne semmosina.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "roivainen",
+		"teksti": "Iltaa. Mikä laji tämä on?",
+		"ohje": "suspicious, dry"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Golf.",
+		"ohje": "innocent, small voice"
+	},
+	{
+		"kuka": "roivainen",
+		"teksti": "Torilla. Kello puol kaks.",
+		"ohje": "dry, unimpressed"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Hiljaa pelattu.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Melkeen hiljaa pelattu.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Ikkunat oli auki. Nyt ainaki.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Kolme metriä. Vähän vasemmalle.",
+		"ohje": "whispering advice to a golfer"
+	},
+	{
+		"kuka": "roivainen",
+		"teksti": "...Se meni.",
+		"ohje": "quiet, amazed",
+		"puhe": "Se meni..."
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Birdie poliisille!",
+		"ohje": "ecstatic shout"
+	},
+	{
+		"kuka": "roivainen",
+		"teksti": "Mää en oo nähny mitään. Ettekä te. Kotiin.",
+		"ohje": "dry, embarrassed, ordering"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Joni. Kello on yheksän.",
+		"ohje": "hung over, waking someone"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "...se oli kahen putin väylä...",
+		"ohje": "mumbling in his sleep"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Missä Esa on?",
+		"ohje": "puzzled"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Kuka porasi mun seinään hirvensarvet?",
+		"ohje": "shocked, hung over"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Tuparilahja. Lamppu on mun tekemä. Se on seiska-rauta. Oli.",
+		"ohje": "proud, then sad"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Varjostin on Esan hiha.",
+		"ohje": "matter-of-fact"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Nukuitko sää täällä?",
+		"ohje": "astonished"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Sisällä on liian kuuma.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Siellä on kakskytä astetta.",
+		"ohje": "baffled"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Hyvä kämppä. Hyvä piha.",
+		"ohje": "deadpan, very laconic, quiet, sincere"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Joni. Aamu.",
+		"ohje": "tired, amused"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "...FORE...",
+		"ohje": "mumbling in his sleep",
+		"puhe": "Foore..."
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Kahvi on valmista. Naapuri lainas keittimen.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "pelaaja",
+		"teksti": "Nukuitko taas ulkona?",
+		"ohje": "amused"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Samassa paikassa. Se on hyvä paikka.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "katja",
+		"teksti": "Kolme miestä, kolme lahjaa. Te ootte niinku itämaan tietäjät, paitsi että te haisette bensalle ja Sivikin kytkimelle.",
+		"ohje": "opening the door, amused, teasing"
+	},
+	{
+		"kuka": "katja",
+		"teksti": "Kaksi lahjaa. Missäs ne mansikat on?",
+		"ohje": "mock-stern, eyebrow raised, teasing"
+	},
+	{
+		"kuka": "katja",
+		"teksti": "Tulkaa takasin, kun tietäjiä on kolme ja lahjoja kolme.",
+		"ohje": "firm, teasing"
+	},
+	{
+		"kuka": "katja",
+		"teksti": "Mää tunnistin sut profiilikuvasta. Ette te ois löytäny, jos mää en ois halunnu tulla löydetyksi.",
+		"ohje": "confident, amused"
+	},
+	{
+		"kuka": "katja",
+		"teksti": "Tulkaa sisään. Pimennetään olohuone, mulla on parempi peli ku Sytkäri.",
+		"ohje": "inviting, cheerful"
+	},
+	{
+		"kuka": "katja",
+		"teksti": "Tulkaa uudestaan. Mutta ens kerralla Timo parkkeeraa kauemmas.",
+		"ohje": "friendly, dry"
+	},
+	{
+		"kuka": "hevari-tero",
+		"teksti": "Tero. Valtio tietää jo, että me ollaan täällä.",
+		"ohje": "paranoid, serious"
+	},
+	{
+		"kuka": "sivikki-timo",
+		"teksti": "Timo. Honda on tuossa. Se on lämmin vielä.",
+		"ohje": "proud car enthusiast, dreamy"
+	},
+	{
+		"kuka": "hevari-tero",
+		"teksti": "Valtio ei saa näistä letuista senttiäkään. Ei senttiäkään.",
+		"ohje": "paranoid, satisfied"
+	},
+	{
+		"kuka": "sivikki-timo",
+		"teksti": "Sivikki lämpiää pihassa. Kuka tarvii kyydin? VTEC on jo hereillä.",
+		"ohje": "proud, eager",
+		"puhe": "Sivikki lämpiää pihassa. Kuka tarvii kyydin? Veetek on jo hereillä."
+	},
+	{
+		"kuka": "mummo_kepin_kanssa",
+		"teksti": "Kolme miestä ja kermavaahtoa? Minä soitan Roivaiselle!",
+		"ohje": "outraged old lady"
+	},
+	{
+		"kuka": "verotoimiston_raimo",
+		"teksti": "Mansikoita? Ne pitää ilmoittaa luontoisetuna. Ja kuka teistä on Tero?",
+		"ohje": "dry, officious taxman"
+	},
+	{
+		"kuka": "unenpopperoinen_yovuorolainen",
+		"teksti": "Katja asuu jossain tuolla päin. Ja hiljempaa sen Hondan kanssa.",
+		"ohje": "half asleep, annoyed, yawning"
+	},
+	{
+		"kuka": "hevari-tero",
+		"teksti": "Valtio ei saa tietää, kuka meni tuppeen. Kalsarit on yksityisasia.",
+		"ohje": "paranoid but satisfied, morning coffee"
+	},
+	{
+		"kuka": "sivikki-timo",
+		"teksti": "Mun kalsarit on vieläki Katjan sohvalla. Sivikissä on lämmitys, ei haittaa.",
+		"ohje": "hung over, proud, dreamy"
+	},
+	{
+		"kuka": "hevari-tero",
+		"teksti": "Kilpaa syödyt letut on verottomia. Se lukee laissa, jos lukee tarpeeks tarkkaan.",
+		"ohje": "paranoid but satisfied, morning coffee"
+	},
+	{
+		"kuka": "sivikki-timo",
+		"teksti": "Mää yrjösin vaan kerran, ja se oli Sivikin ulkopuolella. Ammattilainen.",
+		"ohje": "hung over, proud, dreamy"
+	},
+	{
+		"kuka": "hevari-tero",
+		"teksti": "Saunassa kaikki on samanarvoisia. Paitsi Timo, sillä oli sukat jalassa.",
+		"ohje": "paranoid but satisfied, morning coffee"
+	},
+	{
+		"kuka": "sivikki-timo",
+		"teksti": "VTEC kesti sata kakskymmentä astetta. Mun munat ei.",
+		"ohje": "hung over, proud, dreamy",
+		"puhe": "Veetek kesti sata kakskymmentä astetta. Mun munat ei."
+	},
+	{
+		"kuka": "hevari-tero",
+		"teksti": "Pihadisko ilman lupaa. Valtio kuuli bassot Muhokselle asti.",
+		"ohje": "paranoid but satisfied, morning coffee"
+	},
+	{
+		"kuka": "sivikki-timo",
+		"teksti": "Akku loppu kolmelta, mutta pyllistys jatku aamuun. Katja sano, että mää liikun ku hirvi.",
+		"ohje": "hung over, proud, dreamy"
+	},
+	{
+		"kuka": "hevari-tero",
+		"teksti": "Mun laulun sanoissa oli viesti verottajalle. Se meni perille.",
+		"ohje": "paranoid but satisfied, morning coffee"
+	},
+	{
+		"kuka": "sivikki-timo",
+		"teksti": "Katja lauloi mun kanssa duetton. Mää luulen, että se rakastaa mua.",
+		"ohje": "hung over, proud, dreamy"
+	},
+	{
+		"kuka": "hevari-tero",
+		"teksti": "Mun kulkuset on viritetty C:hen ja D:hen. Valtio saa tulla kuuntelemaan.",
+		"ohje": "paranoid but satisfied, morning coffee",
+		"puhe": "Mun kulkuset on viritetty seehen ja deehen. Valtio saa tulla kuuntelemaan."
+	},
+	{
+		"kuka": "sivikki-timo",
+		"teksti": "Ukko Nooa soi päässä vieläki. Ja vähän muuallakin.",
+		"ohje": "hung over, proud, dreamy"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Kolme väylää. Lampi on este.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Lampi on luonteenpiirre! Kaikilla isoilla kentillä on vettä.",
+		"ohje": "enthusiastic, defending his idea"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Tuo viiva menee navetan nurkasta.",
+		"ohje": "suspicious farmer looking at a map"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Ohi menee. Kymmenen metriä. Mittasin.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Kapee vai leveä?",
+		"ohje": "shouting a question from a tractor"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "LEVEÄ!",
+		"ohje": "shouting happily from far away",
+		"puhe": "Leveä!"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Kahvipurkki on kymmenen senttiä. Virallinen reikä on kymmenen ja kahdeksan millii. Meillä on vaikeempi kenttä.",
+		"ohje": "proud expert, explaining"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Mun saunan alta. Muistakaa se sitten, ku tulee mestaruuksia.",
+		"ohje": "proud, amused"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Griini on niitetty.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Klubitalo! Meillä on klubitalo!",
+		"ohje": "ecstatic"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Tuo on mun kuormalavoja.",
+		"ohje": "dry, realising"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Hyvät kilpailijat! Tervetuloa Neittävän Openiin!",
+		"ohje": "announcer, ceremonial, loud"
+	},
+	{
+		"kuka": "korpi-kalle",
+		"teksti": "Saako tuosta purkista juoda?",
+		"ohje": "curious, thirsty"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Se on pokaali!",
+		"ohje": "outraged, comic"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Siinä oli mun kahvit.",
+		"ohje": "dry, disappointed"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Kolme väylää. Kaikki lyönnit lasketaan. Kaikki.",
+		"ohje": "deadpan, very laconic, quiet, strict"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "Lypsylle viideks.",
+		"ohje": "dry, practical"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Eka ryhmä: Esa, Kalle ja Santtu. Vika ryhmä: isäntä, mää ja Sinä. Vika ryhmä on aina se jännin.",
+		"ohje": "announcer, excited"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Neittävän Open! Pokaali on pesty ja nimet on kaiverrettu!",
+		"ohje": "announcer, ceremonial, loud"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Kolme väylää. Samat lyönnit. Lasketaan.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Ja voittaja on… en mää. Se oot sää!",
+		"ohje": "announcer, suspense, then delighted"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Laskin kahesti. Pitää paikkansa.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "korpi-kalle",
+		"teksti": "Perkele, poika! Nosta se purkki!",
+		"ohje": "roaring with joy"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Ja voittaja on… hetkinen. Se oon MÄÄ!",
+		"ohje": "announcer, suspense, then screaming with joy",
+		"puhe": "Ja voittaja on… hetkinen. Se oon mää!"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Laskin kolmesti. Pitää paikkansa.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Tasotus 26! Ei ennää! Kirjota Esa, kirjota!",
+		"ohje": "ecstatic, shouting",
+		"puhe": "Tasotus kakskytkuus! Ei ennää! Kirjota Esa, kirjota!"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Ja voittaja on… Esa. Esa! Sää et ees pidä golfista!",
+		"ohje": "announcer, suspense, then outraged"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "En.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "korpi-kalle",
+		"teksti": "Siinä mies, joka ei turhia huitonu.",
+		"ohje": "approving, amused"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Ja voittaja on… Korpi-Kalle?",
+		"ohje": "announcer, suspense, then baffled"
+	},
+	{
+		"kuka": "korpi-kalle",
+		"teksti": "Halkoja hakatessa oppii. Onko tässä vettä vai kahvia?",
+		"ohje": "proud, then curious"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Pokaali on tyhjä.",
+		"ohje": "deadpan, very laconic, quiet"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Ja voittaja on… Kaisuan isäntä!",
+		"ohje": "announcer, suspense, then cheering"
+	},
+	{
+		"kuka": "kaisuan_isanta",
+		"teksti": "No niin. Nyt mää meen lypsylle.",
+		"ohje": "satisfied, practical"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Ota pokaali! Isäntä! Ota ees pokaali!",
+		"ohje": "shouting after someone who is leaving"
+	},
+	{
+		"kuka": "joni",
+		"teksti": "Ja voittaja on… Santtu!",
+		"ohje": "announcer, suspense, then cheering"
+	},
+	{
+		"kuka": "santtu",
+		"teksti": "Mun purkki, mun pokaali. Näin sen pitiki mennä.",
+		"ohje": "smug, happy"
+	},
+	{
+		"kuka": "esa",
+		"teksti": "Niin piti.",
+		"ohje": "deadpan, very laconic, quiet"
+	}
+]
