@@ -17,6 +17,7 @@
 - Käyttöliittymän äänet (`assets/sounds/nappi_*.ogg`): leikattu CC0-äänitteistä (OpenGameArt: Spring Spring, unicaegames,
   Cassie-OrbitGames, rubberduck; Kenney). Taulukko: `assets/sounds/LICENSE.md`.
 - Kaisuan työkoneäänet (`assets/sounds/kone_*.ogg`, `sade.ogg`): syntetisoitu itse (`tools/aanet/rakenna_tyokoneet.py`), ei ulkoisia äänitteitä.
+- Puhelinlinjan hälytysääni (`assets/sounds/linja_tuut.ogg`): syntetisoitu itse (`tools/aanet/rakenna_linja.py`, 425 Hz), ei ulkoisia äänitteitä.
 - Golfin äänet (`assets/sounds/golf_*.ogg`): mallinnettu itse (`tools/aanet/rakenna_golf.py`), ei ulkoisia äänitteitä.
 - Suden ulvonta (`assets/sounds/susi_ulvonta_*.ogg`): "Wolf howls", U.S. Fish and Wildlife Service, Wikimedia Commons, **public
   domain**; leikattu ja kaiutettu (`tools/aanet/rakenna_susi.py`).
@@ -123,6 +124,10 @@
   porukka 8545712725895207763; kapteeni 10781673539025773231; auton omistaja 8848259419208340883; Helena 16131237497116072634; Marja 7335397981314150308; Liisa 2988836301653288389;
   tarjoilija 16857047576276620248. Repliikkien valinnassa käytetty puheentunnistusmalli jonatasgrosman/wav2vec2-large-xlsr-53-finnish
   (Apache 2.0) ei päädy peliin.
+- Välianimaatioiden näytellyt repliikit (`tools/aanet/repliikit/*.json`, tiedostot `assets/aanet/<ryhmä>/`): **koneella tuotettua
+  puhetta**, tehty avoimella puhemallilla VoxCPM2 (OpenBMB, **Apache 2.0**, https://huggingface.co/openbmb/VoxCPM2,
+  `tools/aanet/nayttele.py`). Malliäänet `tools/aanet/nayttelijat/` ovat saman mallin tuottamia sanallisista kuvauksista
+  (`tools/aanet/roolit.json`): ne eivät jäljittele ketään oikeaa ihmistä. Otot valitsee sama puheentunnistusmalli kuin yllä.
 - Uudet repliikit, jotka `--aanisynteesi`-ajo tekee Macin `say`-äänellä (`tools/aanet/syntetisoi.sh`), ovat
   väliaikaisia: ne tehdään uudelleen `tools/aanet/puheaani.py`:llä ennen kuin ne viedään peliin (Applen lisenssi ei
   välttämättä salli `say`-äänten jakelua).
@@ -267,6 +272,10 @@ Lottokupongin (`lotto_paperi.gd`) mitat, ruudukoiden paikat, ajastusmerkit, vär
 vuodelta 1993 (Lahden museot, Finna `lahdenmuseo.lkm-458672`, CC BY 4.0). Kuvaa ei ole kopioitu peliin: painatus, logot ja tekstit on
 piirretty koodissa, eikä kaikkia tekstejä ole. Vakio- ja Viking Lotto -kupongit, kynä ja teline ovat omia luonnoksia ilman esikuvaa.
 Veikkauksen, Loton ja Jokerin nimet ovat Veikkauksen tavaramerkkejä.
+
+Klaffipöydän retkipöydän (`retkipoyta.gd`) rakenne on katsottu museoesineestä: salkuksi taittuva retkipöytä (Suomen Metsämuseo Lusto, Finna
+`lusto.knp-8551`, CC BY 4.0). Kuvaa ei ole kopioitu peliin. Pöytä, pakkaukset, vihko ja huivi (`klaffi_tavarat.gd`, `klaffi_esineet.gd`) on
+mallinnettu koodissa, ja pakkausten painatukset ovat omia luonnoksia. Lääkkeiden nimet ovat omistajiensa tavaramerkkejä.
 
 EU-tukihakemuksen lomake (`eu_paperit.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Ruudukon järjestys (tilatunnus, lohkot, kasvi,
 ala) on katsottu Ruokaviraston nykyisestä lomakkeesta 101A. Pirtti, hella, astiat, vihko, kynät ja kuori (`pirtti.gd`, `eu_poyta.gd`) on

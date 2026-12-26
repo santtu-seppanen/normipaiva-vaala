@@ -953,9 +953,9 @@ Nopea tarkistus ilman koko maailmaa: `tools/testit/karhukatko_kuvat.tscn -- --os
 (`--loki=1` tulostaa irtoavat ruudut), `ilta` ajaa neljä iltaa nopeutettuna ja tarkistaa karhujen välit toisiinsa ja esteisiin, `kiinteat` oppaan läpimenot, `malli` kätkön, kameran ja niityn, `nopeus` GPU-ajan,
 `video` pelin kuin pelaajan käsissä. Karhu yksinään: `tools/testit/karhu_kuvat.tscn -- --osa=asennot|kavely|sopivuus`. Karhun verkko tehdään Blenderillä: `tools/blender/karhu.py` -> `tools/karhu_verkko.tscn`
 -> `assets/animals/karhu.res` ja `karvat.res`.
-`--scene=hiidenportti`: Sotkamon Hiidenportti (taksivalinta, retkeilijä, kyltti, kiipeily: otteet, putoaminen lavalle, ylälava, palkinto kerran; kuvat `_alue`, `_peli`; `--shot=`).
+`--scene=hiidenportti [--osa=vaiheet|ohjaus|paikka|video|humala]`: Sotkamon Hiidenportti (taksivalinta, retkeilijä, kyltti) ja kiipeily rotkon seinällä: kuva joka vaiheesta (kurotus, ravistus, irtokivi, putoaminen, punnerrus, huippu), läpimenot, käsien paikat ja kuvan rajaus. `ohjaus` ajaa pelin oikealla hiirellä ja näppäimillä, `paikka` kuvaa rotkon ilman peliä.
 `--scene=pyhakoski`: Pyhäkosken voimalaitoskylä (taksivalinta, vahtimestari, kioski, portaat, kolmen tarinan palkinto kerran; kuva `_alue`; `--shot=`).
-`--scene=kalajoki`: Kalajoen Hiekkasärkät ja rantapallo (taksivalinta, järjestäjä, peli juhannuksena, turnausvoitto antaa palkkion kerran; kuvat `_alue`, `_peli`, `_loppu`; `--shot=`).
+`--scene=kalajoki [--osa=vaiheet|arki|ilta|video]`: Kalajoen Hiekkasärkät ja rantapallo (taksivalinta, järjestäjä, turnausvoitto antaa palkkion kerran; `tools/testit/rantapallo_maailma.gd`). `vaiheet` (oletus, juhannusaatto) kuvaa pelin vaiheet ja tarkistaa rajauksen, potkun, torjunnat, noston, puskun, ylilyönnin, voiton, läpimenot ja paluun kävelijään; `arki` ja `ilta` kuvaavat kentän tavallisena päivänä ja illalla, `video` pelaa ottelun tekoälyllä (`aja.sh --video`).
 `--scene=raate`: Raatteen Portti (taksivalinta, vierailija, portti, muistokivi, kolmen kohdan palkinto kerran; kuva `_alue`; `--shot=`).
 `--scene=pilluralli` (`rikos/pilluralli.gd testi`): Kajaanin pilluralli: aikaikkuna (klo 17 ei, klo 19 kyllä), kierroksen kadut (Kauppakatu, Kirkkokatu, Pohjolankatu, Lönnrotinkatu), kierroksen auto liikkuu, pyyntö ja rahat, kaupan ovi ja kymppikassi (rahat, reppu), palkka (2 pulloa), kyyti (kuvat kuvakulmista, paluu parkkiin, kello +40 min, päiväkirja) ja tallennus; kuvat `_01_ylhaalta`, `_02_edesta`, `_03_porukka`, `_04_paadysta`, `_05_auto<n>_taka`, `_06_auto<n>_keula`, `_07_auto<n>_ylaviisto`, `_08_kauppa`, `_09_kierros`, `_10_puhevihje` … `_15_paluu` (kyydistä `_14_kyyti_NN` pelin ajassa, `_14_takapenkki`, `_14_takapenkki_ylhaalta`, `_14_etupenkki`; testi jättää kyydistä E:llä 30 pelisekunnin jälkeen, koska ohjelmistopiirrolla ruutu kestää sekunteja; koko ajo kestää siksi yli oletusaikarajan 600 s, aja `GODOT_AIKARAJA=1800`); `--pk=kuvat` vain asetelman kuvat, `--pk=kyyti` vain kyyti (diagnostiikka: kyydin auto ja lähellä olevat liikenteen autot).
 `--scene=kajaani`: Kajaanin linna ja Messenius (taksivalinta, rauniot, tervavene-kohtaus, Messenius, kolmen palkinto kerran; kuva `_alue`; `--shot=`).
@@ -1120,7 +1120,21 @@ skripteillä `tools/aanet/rakenna_pyora_hengitys.py`, `korosta_kolina.py` ja `ra
 
 ## Puheäänet
 
-Kaikki repliikit tehdään avoimella puhemallilla Chatterbox Multilingual (MIT, Resemble AI) hahmon malliäänen
+**Välianimaatioiden repliikit** tehdään näytellen puhemallilla VoxCPM2 (Apache 2.0): `tools/aanet/nayttele.py`. Kohtauksen
+repliikit ovat listassa `tools/aanet/repliikit/<kohtaus>.json` (`kuka` = ääniryhmä, `teksti` = pelin repliikki täsmälleen,
+`ohje` = puhetapa englanniksi, `puhe` = teksti puhemallille, jos se poikkeaa pelin tekstistä, esim. isot kirjaimet). Hahmon ääni
+tulee malliäänestä `tools/aanet/nayttelijat/<ryhmä>.flac`, joka on tehty samalla mallilla kuvauksesta `tools/aanet/roolit.json`.
+Uusi repliikki: lisää rivi listaan, aja `tee` (3–5 ottoa, puheentunnistus valitsee selvimmän), kuuntele, aja `vie` ja
+`godot --headless --import`. `puuttuu` näyttää rivit, joilla ei ole ääntä. Kun pelin repliikki muuttuu, muuta sama teksti listaan.
+
+- **Kuka puhuu:** kuplan ja tekstityksen "Nimi: " -alku valitsee puhujan oman kansion (`audio.gd aaniryhma`: "Kaisuan isäntä" ->
+  `kaisuan_isanta`), jos siellä on repliikin ääni. Muuten puhujan kertoo `bubble.voice` tai `Sfx.speak(ryhmä, ...)`.
+- **Kesto:** kuva odottaa puheen loppuun: `cutscene.gd _say_wait`, matkoilla `matkakohtaus.gd` kuvan `aani` ja
+  `sanoo` (tekstityksen lainaus ääneen).
+- **Puhelin:** `Sfx.speak(..., puhelin = true)` soittaa kapeakaistaisella väylällä "Puhelu".
+- **Muut äänet eivät hiljene** puheen ajaksi (käyttäjän päätös 2026-12-26: eivät ne hiljene oikeassakaan maailmassa).
+
+Muut repliikit tehdään avoimella puhemallilla Chatterbox Multilingual (MIT, Resemble AI) hahmon malliäänen
 pohjalta (`tools/aanet/malliaanet/`, suomalaisia äänityksiä Googlen FLEURS-aineistosta, CC BY 4.0; lähteet
 `docs/tekijanoikeudet.md`). Hahmot: pelaaja, baarimikko, Ruukin porukka, kapteeni, auton omistaja sekä Helena, Marja, Liisa, tarjoilija ja Santtu (ryhmä `santtu`, #161: oletuksena Ruukin miehen malliääni `ruukki.flac` rauhallisempana ja matalampana, `puheaani.py HAHMOT/SAVY`). Hahmolla voi
 olla oma ryhmä (`Sfx.speak("helena", ...)`), muuten muu-ryhmän repliikin puhuja valitaan tekstin alusta (`puheaani.py PUHUJAT`, oletus Ruukin mies). Äänet ovat valmiita mp3-tiedostoja `assets/aanet/<ryhmä>/<tiiviste>.mp3`, joissa tiiviste on repliikin tekstin SHA-1:n 12 ensimmäistä
@@ -1607,7 +1621,7 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
   Helena pääsee yli). Välianimaation aikana auto tai juna ei osu
   piilossa olevaan mopoon, ja `siirra` palauttaa matkan (`active`). Gasthaus-aamu (`main.gd _gasthaus_morning`: yöpyminen,
   kuolema, huijauskoodi, Katjan loppu) vaihtaa Vaalan kartan mopon sijoituksen jälkeen; `set_world` nollaa `_sync_prev` ja
-  `_raja_prev`. Ratsia, tutka ja Janttu toimivat vain Vaalan kartalla (`_ratsia_logic`, `_poliisi_logic`). Hyppy (juna, kyyti, testit) toisen kartan alueelle vaihtaa
+  `_raja_prev`. Aamu alkaa jalan oven edestä, ja mopo on pihassa (`scene vaalakoodi`). Ratsia, tutka ja Janttu toimivat vain Vaalan kartalla (`_ratsia_logic`, `_poliisi_logic`). Hyppy (juna, kyyti, testit) toisen kartan alueelle vaihtaa
   kartan hiljaa (`sync_world`, kutsutaan `main.gd _process`issa ulkona; `world_at`: Neittävä = `Mokki.real_sd < 0`, paitsi Vaalan ovet
   oikean alueen sisällä, esim. urheilutalo). Jalan jätetty parkkimopo jää omalle kartalleen (V-03, `mopo_trip.gd _mopo_kartalle`,
   `set_world`issa ja `sync_world`issa): toisen kartan alueella (`world_at`, Neittävälle 50 m:n vara) se on piilossa ja pois
@@ -2477,9 +2491,13 @@ ohi, loppu, kello, ei palkkaa, päiväraja, toinen kerta estetty, keskeytys ja b
 kiitettävä). Kello siirretään `set_clock`:lla. Kuvat `_ovi`, `_nuotit`, `_vaara_vihko`, `_savel`, `_kuoro`, `_urut`,
 `_urut_sivu`, `_urut_ylta`, `_sali`, `_ylta` (lähikuvat ilman käyttöliittymää), `_vaara_savel`, `_alkusoitto`, `_virsi`,
 `_ohi`, `_loppu`, `_botti`.
-`tscn tools/testit/minipelit_3d.tscn [--peli=rotko,uinti,rantapallo,rakaleima,tiski]`: 3D-lavastetut ja
+`tscn tools/testit/minipelit_3d.tscn [--peli=uinti,rakaleima,tiski]`: 3D-lavastetut ja
 taustaltaan uusitut minipelit yksinään ilman pelimaailmaa (noin minuutti kaikki). Kuva jokaisesta vaiheesta, ja tarkistaa, että
-peli etenee (otteet, maali vain kerran, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+peli etenee (uinti, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+`tscn tools/testit/rantapallo_tasapaino.tscn`: rantajalkapallon 100 simuloitua ottelua (noin 10 s): voittojen osuus 40–80 %,
+kesto 30–180 s ja jokainen ottelu päättyy.
+`tscn tools/testit/rotko_tasapaino.tscn`: Hiidenportin kiipeilyseinän reitit ja 80 simuloitua nousua (muutama sekunti):
+jokaisesta asennosta pääsee ylös, tarkka pelaaja ei putoile ja hutiloiva putoaa.
 `tscn tools/testit/pajatso_kuvat.tscn [--osa=malli|vaiheet|viat|tilasto|hae]`: pajatso (`pajatso_game.gd`) ilman koko peliä. `malli` kuvaa
 koneen, `vaiheet` pelaa kierroksen (syöttö, jännitys, lento, putki, voitto, vipu, kouru, vaihto) ja mittaa käden virheen
 kohteesta, `viat` käy rajatapaukset (kolmas tilt ja isäntä, tyhjät putket, rahat loppu, lopetus, rahojen täsmääminen) ja
@@ -2492,6 +2510,13 @@ säännöt, tuplaus, lopetus kesken) ja `tilasto` laskee palautuksen pelin omill
 hengitysliikkeen ajalta: olkapää liikkuu n. 3 cm ja `lapimenot.gd` työntää rintaan osuvaa kyynärvartta, joten yhden hetken mittaus
 ei riitä. `hae`, `poiminta`, `koura` ja `maksu` etsivät käsille asennon. Kädet toistensa läpi: `kasi_mitat.gd` (myös pajatso).
 Osat `tilasto`, `otteet`, `hae` ja `poiminta` eivät ota kuvia, joten `aja.sh` tulostaa niistä `VIKA`, vaikka `testin_löydöt=0`.
+`tscn tools/testit/klaffi_kuvat.tscn [--osa=poyta|tavarat|vaiheet|kiinteat|reunat|hae|hieno|vartalo|ulottuvuus]`: klaffipöytä
+(`klaffipoyta.gd`) ilman koko peliä. `poyta` ja `tavarat` kuvaavat mallit, `vaiheet` pelaa koko pelin ja kuvaa joka vaiheen,
+`kiinteat` mittaa käsien läpimenot joka ruudussa, `reunat` sen, että kädet pysyvät levyjen reunoissa avatessa ja taittaessa, ja
+loput hakevat käsille otteet ja hartioiden paikat.
+`scene klaffipoyta [-- --osa=piha|tupa|vaala|kajaani|yo|syote|video]`: sama peli oikeassa maailmassa. `vaala` poimii salkun
+Zabukin luukulta, `syote` ajaa oikeat näppäimet ja hiiren ja tarkistaa ahtaan paikan, `video` (`--video`) pelaa koko pelin.
+Osat `kiinteat`, `reunat`, `syote` ja `video` eivät ota kuvia, joten `aja.sh` tulostaa niistä `VIKA`, vaikka `testin_löydöt=0`.
 `scene siitaripelit`: pajatso ja hedelmäpeli Siitarissa (vuoron kysyminen, voitto, tuplaus, kouru, rahojen täsmääminen).
 `tscn tools/potti_taide.tscn`: piirtää koneen paneelin ja rullien symbolit (`assets/potti/`) voittotaulusta `hedelma_voitot.gd`.
 `tscn tools/testit/vessa.tscn [-- --osa=mallit,pontto,huussi,asut]`: vessa ja huussi (`wc_game.gd`) ilman koko peliä.
