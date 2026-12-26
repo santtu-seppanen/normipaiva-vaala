@@ -7911,7 +7911,7 @@ const KBAARI_ENTER := {
 	"marilyn": "Marilyn. Yläkerrassa tanssilattia välkkyy ja peilipallo pyörii.",
 	"kympin_paikka": "Kympin paikka. Iskelmä soi, telkkarissa ravit, kantapöydässä samat äijät.",
 	"titty_twister": "Titty Twister. Punaiset valot, lava ja tanko.",
-	"asemanbaari": "Asemanbaari, Kajaanin asema 1904. Odotussalissa tuoksuu kahvi ja dieselin käry. Iltaisin karaoke.",
+	"asemanbaari": "Asemanbaari. Kahvi tuoksuu,\nja ikkunasta näkee junan.",
 }
 var kbaari_int: Node3D  # nykyinen (tilassa "in_kbaari")
 var _kbaarit := {}
