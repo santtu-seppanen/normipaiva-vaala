@@ -333,10 +333,14 @@ tuoreen `Quests.new()` (sillä on `prologi_iv` eikä `yo_1`) ja asettaa `vastaan
 `tarina_mopo` K12). Lisäämällä `--alku-ilta` (`godot --path . -- --shot=... --scene=<nimi> --alku-ilta`) kohtaus alkaa
 prologissa klo 19 kuten uusi peli (päivä 1), ja vastaankävely on päällä.
 `--scene=kino`: Kino Kalevala (#59): ovi kiinni klo 17, sali, lippupöytä, projektori, istujat sivulta (`Asento.solids`
-kaikille istujille ja pelaajalle), paikka ilman lippua ei käy, lippu, esitys, katko, projektorille, liimaus (ohilyönti,
-vasen ja oikea pää, teippi, puristus, valmis), jatkuu (taputus, maine kerran), loppu (kello +100 min), sitten
+kaikille istujille ja pelaajalle), paikka ilman lippua ei käy, lippu, esitys, katko, projektorille, liimaus alusta
+loppuun ohjelmoidulla liimaajalla (`tools/testit/liimaus_ajo.gd`), jatkuu (taputus, maine kerran), loppu (kello +100 min), sitten
 epäonnistunut ilta (hyvitys) ja ulos. Kuvat `_ovi`, `_aula`, `_sali`, `_lippupoyta`, `_projektori`, `_istujat_sivu`,
 `_kassa_keskustelu`, `_esitys`, `_pelaaja_istuu`, `_katko`, `_projektorilla`, `_liimaus_*`, `_jatkuu`, `_loppu`.
+Nopea tarkistus ilman koko maailmaa (n. 30 s): `tools/testit/liimaus_kuvat.tscn -- --osa=vaiheet [--huono=1] [--humala=0..1]`
+pelaa liimauksen, kuvaa 22–25 vaihetta ja mittaa, pysyykö käsi otteessa (alle 6 mm), meneekö käsivarsi projektorin sisään
+ja painuuko sormi kahvan varteen (enintään 2,5 mm); `--osa=pieleen` hukkaa viisi yritystä, `--osa=malli` kuvaa puristimen,
+`--osa=hae` hakee otteet ja `--osa=hartiat` hartioiden paikan kahvaotteelle.
 
 `--scene=taidemuseo`: Kajaanin taidemuseo (#57): ovi kiinni klo 10, ensimmäinen vieras, sali, pääseinä, aula, kahvit
 (kerran), putkassa istuminen (`Asento.solids`), johtajan keskustelu ja taulujen ripustus (vino, heiluu, suora,
