@@ -45,7 +45,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	cam.position = Vector3(0, 0.95, 7.5)
 	cam.look_at(Vector3(0, 0.9, 0))
-	for v in [["etu", 0.0], ["sivu", PI / 2.0], ["taka", PI]]:
+	for v in [["etu", PI], ["sivu", PI / 2.0], ["taka", 0.0]]:  # hahmon etu on -Z
 		holder.rotation.y = v[1]
 		for k in 3:
 			await get_tree().process_frame
