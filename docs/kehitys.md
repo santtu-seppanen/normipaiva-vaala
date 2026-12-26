@@ -1398,28 +1398,40 @@ loppupää liukuu pinnalle ja alkupää kiertää polea) -> `pair_contacts` (pai
 ## Karttojen paikat ja sijainnin tarkkuus
 
 Pelin sijainnit ovat 32-bittisiä liukulukuja, joten askel kasvaa etäisyyden mukana: alle 4 km origosta 0,2 mm, 4–8 km 0,5 mm, 8–16 km 1 mm ja
-16–32 km 2 mm. Kartat siirretään lähelle origoa (#432, kesken 26.12.2026). Mökki (Paapeli) ja Neittävä kulkevat `VAALA_POS`:n mukana.
+16–32 km 2 mm. Näkyvä kartta on siksi lähellä origoa (#432):
 
-| Kartta | Ennen | Nyt (`main.gd`) | Maasto (m) |
+| Kartta | Ennen | Nyt | Näkyvä maasto (m) |
 |---|---|---|---|
-| Kajaani | (−26000, 26000), askel 2 mm | `KAJAANI_POS` = (4650, 0, 2500), askel 0,2–0,5 mm | x 2900…5695, z 935…3793 |
-| Neittävä ja mökki | (13000, 6000), askel 1 mm | `VAALA_POS` = (−4900, 0, 2750), askel 0,2–0,5 mm | x −6900…−2900, z −450…4126 |
-| Vaala | keskusta (20650, 730), askel 2 mm | `VAALA_POS`, keskusta (2950, −2850), askel 0,2 mm | x 1016…4824, z −4750…−910 |
+| Kajaani | (−26000, 26000), askel 2 mm | `main.gd KAJAANI_POS` = (4650, 0, 2500), ei siirry | x 2900…5695, z 941…3788 |
+| Neittävä ja mökki | (13000, 6000), askel 1 mm | `mopo_trip.gd KEHYS.neittava` = (0, 0, −1080), Paapeli 1,1 km origosta | x −2000…2000, z −4280…296 |
+| Vaala | keskusta (20650, 730), askel 2 mm | `mopo_trip.gd KEHYS.vaala` = (−7850, 0, 3960), keskusta 1,6 km origosta | x −1934…1874, z −3540…300 |
 
-**Väli huoneisiin ja lavasteisiin on vähintään 900 m** vaakasuunnassa. Kartat ovat 120 m huoneiden yläpuolella, mutta aurinko ja kamera eivät välitä siitä:
-liian lähellä maasto varjostaa ulkolavasteen (tappelu, pingis) tai näkyy huoneen ikkunasta. 900 m on kameran kaukoraja, ja usva peittää kaiken 700 m:stä.
-`tools/testit/karttojen_paikat.tscn` mittaa karttojen laajuuden rakennetusta pelistä, lukee huoneiden ja lavasteiden paikat skriptien vakioista ja
-ilmoittaa liian pienet välit. Aja se, kun lisäät `*_POS`-paikan tai siirrät karttaa.
+**Kehys siirtyy kartan vaihtuessa.** Neittävä ja Vaala ovat samassa kehyksessä (`mopo_trip`) 9,6 km toisistaan, joten yhdessä paikassa vain toinen
+olisi lähellä. `mopo_trip.gd set_world` siirtää kehyksen: vanhan kartan törmäykset pois, siirto, uuden kartan törmäykset päälle. Molemmat kartat,
+mopo ja liikenne siirtyvät solmun mukana. Muut kartalla olevat (mökki, kävelijä, lennokki, takaa-ajaja, kamerat) siirtää `main.gd _on_kehys_siirtyi`.
+
+- **Maailman paikkaa (`global_position`) ei saa säilyttää kartan vaihdon yli.** Talleta `mopo_trip.to_local(...)` ja laske `to_global` käytettäessä. Välianimaatio
+  voi vaihtaa kartan (raja, herätys häviön jälkeen, juna): laske paikka uudelleen sen `done`-kutsussa.
+- **Uusi `top_level`-solmu** kartalla olevan hahmon tai ajoneuvon alla: `add_to_group("kehys")`. Pääsolmun lapset siirtyvät itsestään.
+- **Mökin nurmikko (`lawn.gd`) ja Vili (`vili.gd`)** ovat maailman koordinaateissa. Kehys palaa Neittävällä aina samaan paikkaan, joten ne pysyvät oikein,
+  kunhan ne ovat piilossa Vaalan kartalla: Vaala on silloin samassa kohdassa maailmaa.
+- **Testi:** `aja.sh --headless tscn tools/testit/kehys_siirto.tscn` vertaa jokaisen solmun paikkaa ennen ja jälkeen vaihdon ja kertoo jälkeen jääneet.
+  Vaihto kestää noin 20 ms.
+
+**Väli huoneisiin ja lavasteisiin on vähintään 900 m** vaakasuunnassa kummassakin kehyksen paikassa. Kartat ovat 120 m huoneiden yläpuolella, mutta
+aurinko ja kamera eivät välitä siitä: liian lähellä maasto varjostaa ulkolavasteen (tappelu, pingis) tai näkyy huoneen ikkunasta. 900 m on kameran
+kaukoraja, ja usva peittää kaiken 700 m:stä. `tools/testit/karttojen_paikat.tscn` mittaa karttojen laajuuden rakennetusta pelistä, lukee huoneiden ja
+lavasteiden paikat skriptien vakioista ja ilmoittaa liian pienet välit. Aja se, kun lisäät `*_POS`-paikan tai siirrät karttaa.
 
 - **Horisontti.** Kajaanin ja mökin 9 km:n taso ulottuu huoneiden päälle, joten se näkyy vain ylhäältä: mökillä yksipuolinen taso ilman varjoa, Kajaanissa
   `scripts/horisontti.gd` piilottaa tason ja horisontin paperitehtaan, kun kamera on kartan alapuolella.
-- **Siirtyneet lavasteet:** `FIGHT_POS`, `PINGIS_POS`, `VETURITALLI_POS` ja `cutscene.gd PENTTI_STAGE` olisivat jääneet karttojen alle tai viereen.
-- **Tallennukset.** Vaalan ja mökin ulkopaikka ja retken lähtöpaikka tallentuvat maailman koordinaatteina. `kartta_pos` kertoo, missä kartta silloin oli, ja
-  `main.gd _jatko_siirra` siirtää paikat, jos kartta on siirtynyt (ilman tietoa: vanha paikka `VAALA_POS_VANHA`). Kajaanin paikat ovat kartan
+- **Siirtyneet lavasteet:** `VETURITALLI_POS`, `BAR_POS`, `cutscene.gd GARAGE_POS` ja `TAXI_ROAD` sekä `alkukohtaus.gd STAGE` olisivat jääneet karttojen alle tai viereen.
+- **Tallennukset.** Vaalan ja mökin ulkopaikka ja retken lähtöpaikka tallentuvat maailman koordinaatteina. `kartta_pos` kertoo, missä kehys silloin oli, ja
+  `main.gd _jatko_piste` muuntaa paikan käytettäessä (ilman tietoa: vanha paikka `VAALA_POS_VANHA`). Kajaanin paikat ovat kartan
   omassa kehyksessä. Testi: `scene tallennus_jatko` (retken tapaus aina, `TJ_VANHA_KARTTA=1` kaikki).
 - Seinien, katon ja maan kuviot lasketaan maailman koordinaateista (`facade`, `ground`, `bricks` ym.), joten siirto siirsi lautoja ja tiiliä hieman.
-- Hylätyt vaihtoehdot: kaksoistarkkuus (oma Godot-käännös, ei selainversiota), kerrosten paksunnus (ei auta varjojen reunoihin) ja origon siirto pelaajan
-  mukana (koskee kaikkea koodia, joka käyttää maailman koordinaatteja).
+- Hylätyt vaihtoehdot: kaksoistarkkuus tai korjattu varjokoodi (oma Godot-käännös koneelle ja selaimeen), kerrosten paksunnus (ei auta varjojen
+  reunoihin) ja jatkuva siirto pelaajan mukana (kartan vaihto riittää).
 
 **Kerrosten rako.** `tools/testit/tarkkuus_kerrokset.tscn` piirtää kaksi levyä eri rakojen päähän toisistaan ja laskee, kuinka usein takimmainen näkyy läpi:
 
@@ -1432,20 +1444,20 @@ ilmoittaa liian pienet välit. Aja se, kun lisäät `*_POS`-paikan tai siirrät 
 
 OpenGL:llä (selainversio) katoavat myös saman verkon sisäiset kerrokset (37 km:ssä 1 mm:n rako 15 %), Vulkanilla eivät.
 
-**Välke kartoilla (kesken, 26.12.2026).** `tools/testit/tarkkuus_kartta.tscn` kuvaa samat näkymät kartan eri paikoissa (`--paikka=<nimi>:<x>,<z>`), ja
+**Välke kartoilla (26.12.2026).** `tools/testit/tarkkuus_kartta.tscn` kuvaa samat näkymät kartan eri paikoissa (`--paikka=<nimi>:<x>,<z>`), ja
 `tarkkuus_vertaa.py` laskee pikselit, jotka vaihtuvat selvästi, kun kamera siirtyy 1 mm (1280 x 720 kuva, 921 600 pikseliä, OpenGL). Auringon varjot ovat
 mukana. Mediaani näkymää kohti:
 
-| Sijoittelu (`VAALA_POS` x, z) | Paapeli (11–12 näkymää) | Vaala (7 ovea) |
+| Kehyksen paikka (x, z) | Paapeli (11–12 näkymää) | Vaala (7 ovea) |
 |---|---|---|
 | Ennen (13000, 6000) | 8 420 | 5 148 |
 | A (−4900, 2750): Vaala 4,1 km, Paapeli 5,6 km origosta | 4 068 | 356 |
-| B (0, −1080): Paapeli 1,1 km, Vaala 10,3 km | 280 | 6 119 |
+| B (0, −1080): Paapeli 1,1 km, Vaala 10,3 km | **280** | 6 119 |
 | C (−3950, 2750): kumpikin 4,8 km | 4 432 | 1 331 |
-| D (−7850, 3960): Vaala 1,6 km | – | 164 |
+| D (−7850, 3960): Vaala 1,6 km | – | **164** |
 
-Kajaani (9 näkymää): ennen 768, (4650, 2500) 98 ja (100, −900) 101. Kajaanille riittää siis pysyvä paikka. Paapelin ja Vaalan saa molemmat kuntoon vain,
-jos yhteinen kehys siirretään kartan vaihtuessa (`mopo_trip.gd set_world`): Paapelissa paikka B, Vaalassa paikka D.
+Kajaani (9 näkymää): ennen 768, (4650, 2500) 98 ja (100, −900) 101, joten Kajaanille riittää pysyvä paikka. Paapelin ja Vaalan saa molemmat kuntoon vain,
+kun yhteinen kehys siirtyy kartan vaihtuessa: Paapelissa paikka B, Vaalassa paikka D.
 
 Jäljelle jäävä välke on varjojen reunoissa. Godot pyöristää varjokartan paikan tekseleihin, joiden koko lasketaan kameran näkymäkartion kulmista maailman
 koordinaateissa (`renderer_scene_cull.cpp _light_instance_setup_directional_shadow`). Koon pyöristysvirhe kertautuu etäisyydellä, joten reuna hyppii noin
@@ -1560,7 +1572,7 @@ prosessoitavana on vain aktiivinen (`mopo_trip.world`, `mopo_trip.alue`); toinen
 poistuvat), ja mökki-solmu piilotetaan Vaalassa (`main.gd _on_maailma_vaihtui`). Ennen (yhteinen maailma) mökki ja Vaala olivat
 yksi maailma, jossa tiivistetty tie yhdisti ne.
 
-- **Sijoitus:** `main.gd MOKKI_POS` = `VAALA_POS + YARD_C`; mökki-solmu on kiertynyt `-YARD_ROT_DEG` ja `y = Mokki.base_y()`.
+- **Sijoitus:** karttojen kehys (`mopo_trip.gd KEHYS`) + `YARD_C`, siirtyy kehyksen mukana (paikka aina `mokki.global_position`); mökki-solmu on kiertynyt `-YARD_ROT_DEG` ja `y = Mokki.base_y()`.
   Molemmat kartat ovat `mopo_trip`:n lapsia origossa, joten `mopo_trip.to_global(p)` toimii kummankin kartan pisteille.
 - **Neittävän kartta** (`vaala.gd _trim_to_neittava`): oma 1:1-data `assets/vaala/neittava/` (`tools/vaala_bake.py --neittava`:
   OSM, MML:n 2 m korkeusmalli, maastotietokanta, laserpuut; suorakulmio x -1300..1300, z -2500..700; tie mökiltä rajan B yli
@@ -1697,8 +1709,8 @@ jälkikäsittelyskriptit on poistettu (`tools/vanhat/`).
   leivottu `s` rajalla B, V-58). Paluun HUD (`real_left`, kohde Paapeli) laskee paluuviivalta Neittävän saapumiseen samoin
   tietä pitkin eikä `mopo_matka()`:lla, joka on B:stä Vaalan saapumiseen (noin 10 m pidempi). Paperikartta rajataan paluuviivan
   takaa sen suunnassa (1:1: etelään Vuolijoentietä).
-- **Sijainti maailmassa:** Vaalan kartta on paikallisesti x 6 600-9 000, z -6 800..-4 500, joten maailmassa (`VAALA_POS`)
-  x n. 1 700-4 100. Hyppy karttojen välillä (`mopo_trip.sync_world`) tunnistaa kartan karttojen ruudukoista (ennen |x|, |z| < 6 000),
+- **Sijainti maailmassa:** Vaalan kartta on paikallisesti x 6 600-9 000, z -6 800..-4 500, joten maailmassa (`mopo_trip.gd KEHYS.vaala`)
+  x n. -1 250…1 150. Hyppy karttojen välillä (`mopo_trip.sync_world`) tunnistaa kartan karttojen ruudukoista (ennen |x|, |z| < 6 000),
   ja urheilutalon sisätila on siirretty pois Vaalan alueelta (`URHEILUTALO_INT_POS`). Testikohtaukset, jotka kuvaavat
   Vaalaa (sahanranta, satama, uittorinne, valentinvaala, vaalakierros), siirtävät mopon Vaalaan ja aktivoivat kartan.
 - **Tarkistuskuva datasta** ilman peliä: maankäyttö, tiet, talot ja kohteet kuvaksi (kehittäjän oma skripti; peli:
