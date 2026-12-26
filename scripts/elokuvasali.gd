@@ -94,6 +94,13 @@ static func sauva(e: S.Era, a: Vector3, b: Vector3, lev: float, t: float, c: Col
 	e.laatikko(Vector3(lev, d.length(), t), (a + b) / 2.0, c, Vector3(rad_to_deg(atan2(d.z, d.y)), 0, 0))
 
 
+## Kuten sauva, mutta mihin suuntaan tahansa (sauva kääntyy vain YZ-tasossa): lev vaakasuunnassa, t pystysuunnassa.
+static func rima(e: S.Era, a: Vector3, b: Vector3, lev: float, t: float, c: Color) -> void:
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.FORWARD).normalized()
+	e.b.add(B.boxm(Vector3(lev, a.distance_to(b), t)), Transform3D(Basis(x, y, x.cross(y)), (a + b) / 2.0), c)
+
+
 static func putki(e: S.Era, a: Vector3, b: Vector3, r: float, c: Color, sivut := 8) -> void:
 	var y := (b - a).normalized()
 	var x := y.cross(Vector3(0, 0, 1) if absf(y.z) < 0.9 else Vector3(1, 0, 0)).normalized()
