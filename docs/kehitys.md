@@ -1537,7 +1537,7 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
   Helena pääsee yli). Välianimaation aikana auto tai juna ei osu
   piilossa olevaan mopoon, ja `siirra` palauttaa matkan (`active`). Gasthaus-aamu (`main.gd _gasthaus_morning`: yöpyminen,
   kuolema, huijauskoodi, Katjan loppu) vaihtaa Vaalan kartan mopon sijoituksen jälkeen; `set_world` nollaa `_sync_prev` ja
-  `_raja_prev`. Ratsia, tutka ja Janttu toimivat vain Vaalan kartalla (`_ratsia_logic`, `_poliisi_logic`). Hyppy (juna, kyyti, testit) toisen kartan alueelle vaihtaa
+  `_raja_prev`. Aamu alkaa jalan oven edestä, ja mopo on pihassa (`scene vaalakoodi`). Ratsia, tutka ja Janttu toimivat vain Vaalan kartalla (`_ratsia_logic`, `_poliisi_logic`). Hyppy (juna, kyyti, testit) toisen kartan alueelle vaihtaa
   kartan hiljaa (`sync_world`, kutsutaan `main.gd _process`issa ulkona; `world_at`: Neittävä = `Mokki.real_sd < 0`, paitsi Vaalan ovet
   oikean alueen sisällä, esim. urheilutalo). Jalan jätetty parkkimopo jää omalle kartalleen (V-03, `mopo_trip.gd _mopo_kartalle`,
   `set_world`issa ja `sync_world`issa): toisen kartan alueella (`world_at`, Neittävälle 50 m:n vara) se on piilossa ja pois
@@ -2422,6 +2422,13 @@ säännöt, tuplaus, lopetus kesken) ja `tilasto` laskee palautuksen pelin omill
 hengitysliikkeen ajalta: olkapää liikkuu n. 3 cm ja `lapimenot.gd` työntää rintaan osuvaa kyynärvartta, joten yhden hetken mittaus
 ei riitä. `hae`, `poiminta`, `koura` ja `maksu` etsivät käsille asennon. Kädet toistensa läpi: `kasi_mitat.gd` (myös pajatso).
 Osat `tilasto`, `otteet`, `hae` ja `poiminta` eivät ota kuvia, joten `aja.sh` tulostaa niistä `VIKA`, vaikka `testin_löydöt=0`.
+`tscn tools/testit/klaffi_kuvat.tscn [--osa=poyta|tavarat|vaiheet|kiinteat|reunat|hae|hieno|vartalo|ulottuvuus]`: klaffipöytä
+(`klaffipoyta.gd`) ilman koko peliä. `poyta` ja `tavarat` kuvaavat mallit, `vaiheet` pelaa koko pelin ja kuvaa joka vaiheen,
+`kiinteat` mittaa käsien läpimenot joka ruudussa, `reunat` sen, että kädet pysyvät levyjen reunoissa avatessa ja taittaessa, ja
+loput hakevat käsille otteet ja hartioiden paikat.
+`scene klaffipoyta [-- --osa=piha|tupa|vaala|kajaani|yo|syote|video]`: sama peli oikeassa maailmassa. `vaala` poimii salkun
+Zabukin luukulta, `syote` ajaa oikeat näppäimet ja hiiren ja tarkistaa ahtaan paikan, `video` (`--video`) pelaa koko pelin.
+Osat `kiinteat`, `reunat`, `syote` ja `video` eivät ota kuvia, joten `aja.sh` tulostaa niistä `VIKA`, vaikka `testin_löydöt=0`.
 `scene siitaripelit`: pajatso ja hedelmäpeli Siitarissa (vuoron kysyminen, voitto, tuplaus, kouru, rahojen täsmääminen).
 `tscn tools/potti_taide.tscn`: piirtää koneen paneelin ja rullien symbolit (`assets/potti/`) voittotaulusta `hedelma_voitot.gd`.
 `tscn tools/testit/vessa.tscn [-- --osa=mallit,pontto,huussi,asut]`: vessa ja huussi (`wc_game.gd`) ilman koko peliä.
