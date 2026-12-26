@@ -33,6 +33,10 @@ func _aja() -> void:
 	var baari: Node3D = load("res://scripts/kajaani_baari_interior.gd").new()
 	baari.set("kind", "kympin_paikka")
 	await _sali("kymppi", baari, {"Tuoppi": kymppi.kymppi[1], "Kaks": kymppi.kaks[1], "Makkara": kymppi.makkara[1]})
+	var asema: Dictionary = main.KAJ_TISKIT.asemanbaari.menu
+	var asemabaari: Node3D = load("res://scripts/kajaani_baari_interior.gd").new()
+	asemabaari.set("kind", "asemanbaari")
+	await _sali("asemanbaari", asemabaari, {"Kahvi": asema.kahvi[1], "Kahvi ja munkki": asema.munkki[1], "Lihapiirakka": asema.piirakka[1], "Tuoppi": asema.tuoppi[1]})
 	await _sali("siitari", load("res://scripts/siitari_interior.gd").new(), {"Tuoppi": siitari.karhu[1], "Lonkero": siitari.lonkero[1], "Kahvi ja munkki": siitari.kahvi[1]})
 	# Pienoispelin taulu piirtyy kesken pelin: hinnat lähdekoodista.
 	for f: String in ["bar_game"]:

@@ -348,7 +348,7 @@ func _rakenna(vl: Node3D) -> Dictionary:
 
 ## Kovakuorinen matkalaukku: pyörät, kuoren pystyurat, vetoketju keskellä, kulmasuojat, kantokahva ja ulosvedetty
 ## teleskooppikahva. Sävytys: vaaleampi yläkansi, tummempi pohja. Juuri pyörien alla maassa, +Z = selkäpuoli (kahvat).
-static func matkalaukku(parent: Node3D) -> Node3D:
+static func matkalaukku(parent: Node3D, veto_ylhaalla := true) -> Node3D:
 	var lk := Node3D.new()
 	lk.name = "Matkalaukku"
 	parent.add_child(lk)
@@ -383,8 +383,9 @@ static func matkalaukku(parent: Node3D) -> Node3D:
 	B.mesh(lk, B.boxm(Vector3(0.14, 0.025, 0.03)), Vector3(0, y0 + hgt + 0.035, 0), zip)
 	for s in [-1.0, 1.0]:
 		B.mesh(lk, B.boxm(Vector3(0.015, 0.03, 0.02)), Vector3(s * 0.065, y0 + hgt + 0.015, 0), zip)
-		B.mesh(lk, B.cyl(0.011, 0.011, 0.42, 8), Vector3(s * 0.12, y0 + hgt + 0.21 - 0.08, d / 2.0 - 0.03), metal)
-	B.mesh(lk, B.boxm(Vector3(0.28, 0.035, 0.04)), Vector3(0, y0 + hgt + 0.34, d / 2.0 - 0.03), zip)
+		if veto_ylhaalla:
+			B.mesh(lk, B.cyl(0.011, 0.011, 0.42, 8), Vector3(s * 0.12, y0 + hgt + 0.21 - 0.08, d / 2.0 - 0.03), metal)
+	B.mesh(lk, B.boxm(Vector3(0.28, 0.035, 0.04)), Vector3(0, y0 + hgt + (0.34 if veto_ylhaalla else 0.012), d / 2.0 - 0.03), zip)
 	# Nimilappu sivukahvassa (punainen, Helenan väri).
 	B.mesh(lk, B.boxm(Vector3(0.012, 0.07, 0.05)), Vector3(-w / 2.0 - 0.012, y0 + hgt * 0.62, 0.06), Color(0.82, 0.05, 0.12))
 	return lk

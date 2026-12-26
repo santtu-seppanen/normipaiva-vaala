@@ -253,6 +253,49 @@ func calling() -> bool:
 	return arriving() or at_station()
 
 
+## Lähin vaunun ovi maailman pisteestä gp: {vaunu, pituus, s, d, matka} (vaunun_ovi.gd) tai {}. Veturissa ei ole ovia.
+func lahin_ovi(gp: Vector3) -> Dictionary:
+	var paras := {}
+	for i in range(1, _units.size()):
+		var n: Node3D = _units[i][0]
+		var ln: float = _units[i][1]
+		var q := n.to_local(gp)
+		for d: float in [-1.0, 1.0]:
+			var m := absf(q.z - d * (ln / 2.0 - 1.45))
+			if paras.is_empty() or m < float(paras.matka):
+				paras = {"vaunu": n, "pituus": ln, "s": 1.0 if q.x > 0.0 else -1.0, "d": d, "matka": m}
+	return paras
+
+
+## Saapuvan junan pysähdyspaikkaa siirretään niin, että lähin ovi jää pisteen gp kohdalle (enintään 12 m, puolet ovivälistä).
+func kohdista_ovi(gp: Vector3) -> void:
+	if _phase != "in" or _stop_s - _s < 150.0:
+		return
+	var t := nearest_t(to_local(gp))
+	if _dir != 1:
+		t = _length - t
+	var paras := INF
+	for i in range(1, _units.size()):
+		for d: float in [-1.0, 1.0]:
+			var e := t - (_stop_s - float(_units[i][2]) - d * (float(_units[i][1]) / 2.0 - 1.45))
+			if absf(e) < absf(paras):
+				paras = e
+	if absf(paras) < 12.5:
+		_stop_s += paras
+
+
+## Seisova juna odottaa vielä ainakin t sekuntia (nousu kesken).
+func odota(t: float) -> void:
+	if _phase == "stop":
+		_dwell = maxf(_dwell, t)
+
+
+## Seisova juna lähtee viimeistään t sekunnin päästä.
+func lahde(t: float) -> void:
+	if _phase == "stop":
+		_dwell = minf(_dwell, t)
+
+
 ## Saapumiseen kuluva aika (s) call_stationista pysähdykseen.
 static func approach_secs() -> float:
 	var brake_d := CRUISE * CRUISE / (2.0 * BRAKE)

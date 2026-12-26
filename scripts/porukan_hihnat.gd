@@ -43,6 +43,27 @@ static func pue(c: Node3D) -> Node3D:
 	return rinkka
 
 
+## Tavallinen reppu selkään samoilla mitatuilla hihnoilla kuin rinkka. r: pohja y = 0, korkeus noin 0,5 m, hihnapuoli +Z
+## (hyvastit.gd reppu). Palauttaa solmut, joilla repun saa näkyviin ja piiloon.
+static func reppu(c: Node3D, r: Node3D, vari: Color) -> Array:
+	var paita: MeshInstance3D = c.get("_top_mi")
+	if r.get_parent() != null:
+		r.get_parent().remove_child(r)
+	if String(c.get("_mpfb_kind")) == "" or c.body_mi == null or paita == null or paita.mesh == null:
+		c.attach(LUU, r, Vector3(0, -0.3, 0.22))  # vanha hahmomalli
+		return [r]
+	var kehys := Node3D.new()
+	kehys.name = "ReppuSelassa"
+	c.attach(LUU, kehys, Vector3.ZERO)
+	var d: Dictionary = Teko.new(c, paita, kehys.transform.basis).tulos()
+	kehys.transform = d.paikka
+	kehys.add_child(r)
+	r.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, -0.238, 0))
+	var h := PentinAsu._liita(c, "ReppuHihnat", d.hihnat)
+	h.material_override = Varusteet.nauha_aine(2, vari)
+	return [kehys, h]
+
+
 class Teko:
 	var pinnat: Array[TriangleMesh] = []
 	var lahde: PentinAsu.Lahde
