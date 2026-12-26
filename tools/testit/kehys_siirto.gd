@@ -125,8 +125,10 @@ func _hyppy(m: Node3D, alue: String, l: Vector3) -> void:
 	var mt: Node3D = m.mopo_trip
 	var w: CharacterBody3D = m.walker_out
 	var p := Vector3(l.x, mt.world_node(alue).h(l.x, l.z) + 0.4, l.z)
-	mt.set_world(alue)  # kuten juna ja kyyti: kartta ensin, sitten kävelijä (pelkkä global_position-hyppy palautuu, myös ennen #432:ta)
-	m._place_on_foot(mt.to_global(p))
+	if alue == "vaala" and not m._in_vaala:  # Paapelin pihassa matka päättyi: ilman uutta matkaa kävelijä palautetaan pihaan (_mokki_zone_clamp)
+		m._start_mopo(false)
+		m._mopo_dismount()
+	m._place_on_foot(mt.to_global(p))  # kartta vaihtuu itse (sync_world), kuten junalla ja kyydillä
 	for i in 60:
 		await get_tree().physics_frame
 	var q: Vector3 = mt.to_local(w.global_position)
