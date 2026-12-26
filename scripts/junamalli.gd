@@ -405,7 +405,7 @@ static func _vaunu(ln: float, ravintola: bool) -> ArrayMesh:
 				_laatikko(u, Vector3(s * 1.34, 0.74, oz + k), Vector3(0.30, 0.66, 0.03), rm)
 			for k: float in [-0.50, 0.50]:
 				u.putki([Vector3(s * 1.545, 1.98, oz + k), Vector3(s * 1.61, 1.98, oz + k), Vector3(s * 1.61, 1.22, oz + k), Vector3(s * 1.545, 1.22, oz + k)], 0.014, kaide, 6, 1)
-			u.tanko(Vector3(s * 1.56, 2.02, oz + d * 0.30), Vector3(s * 1.60, 1.94, oz + d * 0.20), 0.014, kaide, -1.0, 6)  # oven kahva
+			u.tanko(Vector3(s * 1.56, 2.02, oz + d * 0.30), Vector3(s * 1.60, 1.94, oz + d * 0.20), 0.014, kori, -1.0, 6)  # oven kahva (korin varjostin maalaa; ks. vaunun_ovi.gd)
 
 	# Alusta: pitkittäispalkit, akku- ja laitekotelot, ilmasäiliöt.
 	_laatikko(u, Vector3(0, 0.98, 0), Vector3(2.5, 0.16, ln - 1.2), rm)

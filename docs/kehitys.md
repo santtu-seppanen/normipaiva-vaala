@@ -71,7 +71,7 @@ Videon kuvanopeus: `AJO_KUVANOPEUS=60` (`aja.sh --video`, oletus 30). Liikkeen s
 `tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn`: laskostettu hame (`hame.gd`) käyttäjillään seistessä, kävellessä ja istuessa (`docs/muoto.md`).
 `tools/testit/aja.sh tscn tools/testit/ketjumerkit_kuvat.tscn`: ketjujen 90-luvun merkit (`ketjumerkit.gd`) suurina vierekkäin (`docs/kyltit.md`).
 `tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn --jokainen [--auto=saab]`: jokainen ajoneuvo yksin läheltä neljästä suunnasta sekä henkilö- ja pakettiautojen katon ja pilarien kulmat (`_katto`).
-`tools/testit/aja.sh tscn tools/testit/junamalli_kuvat.tscn [<kansio>] [--vain=veturi_vino,ravintola]`: Dv12-veturi, sininen vaunu ja ravintolavaunu (`junamalli.gd`) radalla 13 suunnasta pelin valossa, verkkojen laskenta-aika ja kolmiot. Maalaus, saumat, säleiköt ja ikkunat lasketaan varjostimissa (`juna_dv12.gdshader`, `juna_vaunu.gdshader`) mallin mitoista: jos mittaa muuttaa `junamalli.gd`:ssä, muuta se myös varjostimessa ja vaunun sisäkuvassa (`matkakohtaus.gd _vaunun_sisus`, ikkunaväli `IKKUNAVALI`).
+`tools/testit/aja.sh tscn tools/testit/junamalli_kuvat.tscn [<kansio>] [--vain=veturi_vino,ravintola]`: Dv12-veturi, sininen vaunu ja ravintolavaunu (`junamalli.gd`) radalla 13 suunnasta pelin valossa, verkkojen laskenta-aika ja kolmiot. Maalaus, saumat, säleiköt ja ikkunat lasketaan varjostimissa (`juna_dv12.gdshader`, `juna_vaunu.gdshader`) mallin mitoista: jos mittaa muuttaa `junamalli.gd`:ssä, muuta se myös varjostimessa (`juna_vaunu.gdshaderinc`), avattavassa ovessa (`vaunun_ovi.gd`, kuvat `--vain=ovi_auki,ovi_sisalta`) ja vaunun sisäkuvassa (`matkakohtaus.gd _vaunun_sisus`, ikkunaväli `IKKUNAVALI`).
 `tools/testit/aja.sh tscn tools/testit/lakit_kuvat.tscn [--laji=suikka]`: päähineet (`lakit.gd`) neljässä päässä neljästä suunnasta ja tukan läpitulon tarkistus (`docs/lakit.md`). `--laji=hupi`: Karhu-koppa, Rambo-peruukki ja 12-päkin kypärä samoissa päissä (vain kuvat).
 `tools/testit/aja.sh tscn tools/testit/videokamera_kuvat.tscn [--osa=kamera|kasi|mopo]`: videokamera (`videokamera.gd`) yksin, kolmen kuvaajan kädessä ja mopon tangossa; vika, jos käsi on yli 6 mm rungon sisällä tai ranne yli 20 mm irti otteesta.
 `tools/testit/aja.sh tscn tools/testit/virkapuku_kuvat.tscn [--vain=nimismies]`: poliisien virkapuku (`virkapuku.gd`) joka suunnasta ja asennossa ja kankaan läpitulon mittaus (`docs/virkapuku.md`).
@@ -534,11 +534,18 @@ Kajaani Oy -repliikkejä enää tule. Kuvat `_01_kajaani_oy`, `_02_viiri_kajaani
 - aikaikkunan: sunnuntaina klo 17 ei, maanantaina ei, junan lähdön jälkeen ei, sunnuntaina klo 19 kyllä;
 - läpimenot (`Asento.solids`);
 - puheen: reppu ja hyvästit estetty ennen hakua, reppu ja kahvit aseman ovelta (rahat ja reppu);
-- kolme hyvästivalintaa, juna, Tiina kyytiin, Jussin vilkutus, maine +2, legenda ja paluu vain kerran;
+- kolme hyvästivalintaa, junan pysähtymisen ovi parin kohdalla, nousun vaiheet, Tiinan lähtevän vaunun eteisessä, Jussin
+  vilkutuksen (käden korkeus ja heilahdus), maine +2, legenda ja paluu vain kerran;
 - tallennuksen.
 
 Kuvat `_01_laituri`, `_02_pari`, `_03_pelikamera`, `_04_tervehdys`, `_05_reppu_unohtui`, `_06_asemanbaari`, `_07_juttu`,
-`_08_reppu_ja_kahvit`, `_09_sanat`, `_10_vilkutus`, `_11_juna_pelikamera`, `_12_jussi_jaa`.
+`_08_reppu_ja_kahvit`, `_09_sanat`, `_09b_toisiinsa`, `_09c_nousu`, `_09d_laukku`, `_10_vilkutus`, `_10b_jussi`, `_11_juna_pelikamera`,
+`_12_jussi_jaa`.
+
+`tools/testit/aja.sh tscn tools/testit/nousu_kuvat.tscn <kansio> [--kamera=lahi,sisa,ylh,takaa,sivu,ikkuna,kynnys] [--alku=8] [--loppu=11]
+[--vali=0.25] [--lapi=1] [--lava=0.55] [--paa=-1]`: sama nousu ilman Kajaanin karttaa (vaunu, laituri, Tiina ja Jussi), noin 40 s.
+Mittaa joka kuvassa, että IK-kädet yltävät tavoitteeseensa (raja 3 cm), ja `--lapi=1` läpimenot (laukku, oven levy, eteinen).
+`--vilkutus=1` kuvaa vain vilkutuksen (`vilkutus.gd`) ja `--reppu=1` repun kolmesta suunnasta.
 
 `--scene=kirjasto`: Kajaanin pääkirjasto (#58): ovi kiinni klo 21, aula, kirja hyllystä, pääte, laina tiskillä (reppuun,
 hyllyyn aukko), kuusi lukua repusta (`kirja_luettu`), palautus, lainaamaton kirja jää sisälle ulos lähtiessä. Testi

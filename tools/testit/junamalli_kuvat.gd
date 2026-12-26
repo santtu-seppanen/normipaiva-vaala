@@ -6,6 +6,7 @@ const Train := preload("res://scripts/train.gd")
 const Junamalli := preload("res://scripts/junamalli.gd")
 const B := preload("res://scripts/build.gd")
 const Ruutu := preload("res://tools/testit/ruutu.gd")
+const VaununOvi := preload("res://scripts/vaunun_ovi.gd")
 
 # nimi, kamera, kohde, kuvakulma. Veturi z 0..14, vaunu alkaa 14,1:stä ja ravintolavaunu 40,6:sta.
 const KUVAT := [["veturi_vino", Vector3(6.2, 2.6, -6.5), Vector3(0, 2.1, 4.0), 46.0], ["veturi_sivu", Vector3(-14.5, 2.4, 7), Vector3(0, 2.2, 7), 54.0],
@@ -15,6 +16,11 @@ const KUVAT := [["veturi_vino", Vector3(6.2, 2.6, -6.5), Vector3(0, 2.1, 4.0), 4
 	["vaunu_sivu", Vector3(24, 2.6, 27.3), Vector3(0, 2.3, 27.3), 60.0], ["vaunujen_vali", Vector3(5.4, 3.4, 37.5), Vector3(0, 2.3, 41.0), 52.0],
 	["ravintola", Vector3(9.0, 2.6, 46.0), Vector3(0, 2.6, 54.0), 50.0], ["pera", Vector3(4.6, 2.6, 73.5), Vector3(0, 2.3, 66.5), 46.0],
 	["ylhaalta", Vector3(9.0, 9.0, -4.0), Vector3(0, 2.5, 14.0), 50.0]]
+# Avattava ovi (vaunun_ovi.gd) vaunun etupäässä, z 15,5: viides arvo on oven asento 0..1.
+const OVIKUVAT := [["ovi_kiinni", Vector3(5.2, 2.3, 15.0), Vector3(1.5, 2.1, 15.9), 46.0, 0.0], ["ovi_raollaan", Vector3(5.2, 2.3, 14.2), Vector3(1.5, 2.1, 15.7), 46.0, 0.45],
+	["ovi_auki", Vector3(5.2, 2.2, 14.2), Vector3(1.4, 2.0, 15.7), 46.0, 1.0], ["ovi_edesta", Vector3(4.6, 2.3, 15.5), Vector3(0, 2.1, 15.5), 50.0, 1.0],
+	["ovi_eteinen", Vector3(2.3, 2.7, 15.0), Vector3(0.2, 2.0, 15.9), 66.0, 1.0], ["ovi_sisalta", Vector3(-0.9, 2.8, 15.5), Vector3(1.5, 2.2, 15.53), 70.0, 0.0],
+	["ovi_ylhaalta", Vector3(3.2, 5.2, 15.3), Vector3(1.6, 1.2, 15.5), 50.0, 1.0]]
 
 
 func _ready() -> void:
@@ -75,9 +81,18 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.current = true
-	for k: Array in KUVAT:
+	var vaunu: Node3D = get_child(get_child_count() - 3)
+	var ovi: Node3D
+	for k: Array in KUVAT + OVIKUVAT:
 		if not vain.is_empty() and k[0] not in vain:
 			continue
+		if k.size() > 4:
+			if ovi == null:
+				var t1 := Time.get_ticks_msec()
+				ovi = VaununOvi.tee(vaunu, 26.4, 1.0, -1.0)
+				print("TESTI vaunun ovi %d ms" % (Time.get_ticks_msec() - t1))
+				ovi.set_process(false)
+			ovi.aseta(k[4])
 		cam.look_at_from_position(k[1], k[2])
 		cam.fov = k[3]
 		for i in 3:
