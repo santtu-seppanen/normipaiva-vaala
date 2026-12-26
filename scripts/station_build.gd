@@ -47,7 +47,8 @@ class Batch:
 
 
 ## Rakentaa aseman rootin alle. door_x: kadun puoleisen oven kohta, plat_door_x: laiturin puoleisen.
-## Palauttaa {"street_door", "plat_door"} paikallisina (oven edusta maan tasossa).
+## Palauttaa {"street_door", "plat_door"} paikallisina (oven edusta maan tasossa) ja "plat_out": ovesta tullut seisoo tässä,
+## irti seinästä ja keskipilarin vieressä, jotta kamera mahtuu taakse katoksen alle (V-898).
 static func build(root: Node3D, L: float, D: float, wall_h: float, town: String, door_x: float, plat_door_x: float) -> Dictionary:
 	var bt := Batch.new()
 	var y0 := 0.25  # sokkelin yläpinta
@@ -118,6 +119,7 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 		for k in 4:
 			pb.add(Vector3(1.75, 0.04, 0.04), Vector3(0, 0.05, -0.85 + k * 0.57), ROOF_SEAM)
 		pb.commit(pr)
+		B.kamerakatto(pr, Vector3(1.75, 0.1, 2.0), Vector3.ZERO)
 	_gable(root, Vector3(door_x, y0 + 2.8, pz + 1.78), 2.5, 0.85, WHITE, Basis())
 	# Päädyn pieni lippa ovea suojaamaan.
 	var lip := Node3D.new()
@@ -160,6 +162,7 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 	for sx: float in [-1.0, 1.0]:
 		bt.add(Vector3(0.06, 0.22, 2.0 * span), Vector3(sx * hl, top - 0.06, 0), WHITE)
 	bt.add(Vector3(2.0 * hl, 0.06, 2.0 * span), Vector3(0, top - 0.16, 0), WHITE.darkened(0.15))  # räystään alapinta
+	B.kamerakatto(root, Vector3(2.0 * hl, 0.3, 2.0 * span), Vector3(0, top - 0.05, 0))  # kamera ei nouse räystään läpi katolle (V-898)
 	# Piiput: neljä tiilipiippua harjan tuntumassa (kuvissa 3–4), pellitetty hattu.
 	for cx: float in [-rl * 0.85, -rl * 0.2, rl * 0.35, rl * 0.85]:
 		var ch := ridge + 0.75
@@ -197,6 +200,7 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 		cb.add(Vector3(0.035, 0.05, 4.4), Vector3(-cl / 2.0 + k * 0.55, 0.07, 0), ROOF_SEAM)
 	cb.add(Vector3(cl, 0.2, 0.06), Vector3(0, -0.12, -2.2), WHITE)
 	cb.commit(canopy)
+	B.kamerakatto(canopy, Vector3(cl, 0.3, 4.4), Vector3(0, -0.05, 0))
 	for k in 3:
 		var px := -cl / 2.0 + 0.5 + k * (cl - 1.0) / 2.0
 		bt.add(Vector3(0.16, wall_h - 0.4, 0.16), Vector3(px, y0 + (wall_h - 0.4) / 2.0, -D / 2.0 - 3.6), WHITE)
@@ -230,7 +234,8 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 		var ylh := sp2.position + Vector3(float(sp2.get_meta("width")) * e, float(sp2.get_meta("height")) / 2.0, 0)
 		bt.add(Vector3(0.02, top - 0.4 - ylh.y, 0.02), Vector3(ylh.x, (ylh.y + top - 0.4) / 2.0, ylh.z), Color(0.2, 0.2, 0.22))
 	bt.commit(root)
-	return {"street_door": Vector3(door_x, 0, D / 2.0 + 2.2), "plat_door": Vector3(plat_door_x, 0, -D / 2.0 - 1.4)}
+	return {"street_door": Vector3(door_x, 0, D / 2.0 + 2.2), "plat_door": Vector3(plat_door_x, 0, -D / 2.0 - 1.4),
+		"plat_out": Vector3(plat_door_x + 1.3, 0, -D / 2.0 - 3.0)}
 
 
 ## Katon kolmiot roof.gdshaderille: väri ja alfa 1,0 = saumapelti.
