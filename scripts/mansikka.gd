@@ -2,7 +2,7 @@ extends RefCounted
 ## Yksi mansikka, jonka voi puraista: tyvi ja kärki ovat umpinaisia paloja, joilla on omat päätypintansa. Kun kärki piilotetaan, tyvessä
 ## näkyy haukattu pinta (vaalea ydin, punainen reuna, hampaan jäljet). Kermahuppu on oma palansa kärjen päällä.
 ## Kehys: +Y verhiöön, kärki -Y, origo hartioiden alla. Mitat metreinä, hieman torimansikkaa isompi.
-## Käyttö: rasvanappi_kermamansikka.gd (lähikuva) ja rasvanappi_game.gd (mansikat lattialla).
+## Käyttö: rasvanappi_kermamansikka.gd (lähikuva).
 
 const B := preload("res://scripts/build.gd")
 const RasvaAine := preload("res://scripts/rasva_aine.gd")
@@ -26,7 +26,7 @@ static func _raja(a: float) -> float:
 
 
 ## Solmu, jossa lapset Tyvi, Karki ja Kerma (piilossa).
-static func tee(siemen := 1, kermaa := true) -> Node3D:
+static func tee(siemen := 1) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Mansikka"
 	var rng := RandomNumberGenerator.new()
@@ -47,13 +47,12 @@ static func tee(siemen := 1, kermaa := true) -> Node3D:
 		var lehti := B.mesh(tyvi, B.sphere(0.5, 8), Vector3(cos(a) * 0.0105, YLA + 0.0012, sin(a) * 0.0105), vihrea.lightened(0.12 * (k % 2)))
 		lehti.basis = Basis(Vector3.UP, -a) * Basis(Vector3.BACK, 0.25 if k % 3 == 0 else -0.22) * Basis.from_scale(Vector3(0.0145, 0.0018, 0.0058))
 	B.mesh(tyvi, B.cyl(0.0014, 0.0019, 0.016, 7), Vector3(0, YLA + 0.008, 0), vihrea.darkened(0.15))
-	if kermaa:
-		var ke := MeshInstance3D.new()
-		ke.name = "Kerma"
-		ke.mesh = _huppu()
-		ke.material_override = RasvaAine.tee(RasvaAine.KERMA, siemen)
-		ke.visible = false
-		n.add_child(ke)
+	var ke := MeshInstance3D.new()
+	ke.name = "Kerma"
+	ke.mesh = _huppu()
+	ke.material_override = RasvaAine.tee(RasvaAine.KERMA, siemen)
+	ke.visible = false
+	n.add_child(ke)
 	return n
 
 
@@ -153,45 +152,3 @@ static func _huppu() -> ArrayMesh:
 				st.add_index(ix)
 	st.generate_normals()
 	return st.commit()
-
-
-## Litistynyt mansikka lattiassa (säde n. 5 cm): epätasainen punainen läntti, vaaleampi hedelmäliha, siemenet ja verhiö.
-static func lantti(siemen: int) -> Node3D:
-	var n := Node3D.new()
-	n.name = "Lantti"
-	var rng := RandomNumberGenerator.new()
-	rng.seed = siemen
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(0)
-	var seg := 44
-	var v1 := rng.randf() * TAU
-	var v2 := rng.randf() * TAU
-	for kerros: Array in [[1.0, 0.0, Color(0.62, 0.03, 0.05)], [0.62, 0.003, Color(0.9, 0.2, 0.18)], [0.3, 0.006, Color(0.98, 0.55, 0.48)]]:
-		for k in seg:
-			var v: Array = []
-			for kk: int in [k, k + 1]:
-				var a := TAU * (kk % seg) / seg
-				var r: float = 0.036 * kerros[0] * (1.0 + 0.22 * sin(5.0 * a + v1) + 0.16 * sin(9.0 * a + v2) + 0.12 * sin(2.0 * a))
-				v.append(Vector3(cos(a) * r, kerros[1], sin(a) * r))
-			for q: Vector3 in [Vector3(0, float(kerros[1]) + 0.0025, 0), v[0], v[1]]:
-				st.set_color(kerros[2])
-				st.add_vertex(q)
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var m := B.vcol_srgb_mat().duplicate() as StandardMaterial3D
-	m.roughness = 0.25
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
-	n.add_child(mi)
-	for k in 5:  # pisarat ympärillä
-		var a := rng.randf() * TAU
-		var d := rng.randf_range(0.05, 0.075)
-		var pisara := B.mesh(n, B.sphere(rng.randf_range(0.003, 0.007), 8), Vector3(cos(a) * d, 0.0008, sin(a) * d), Color(0.7, 0.04, 0.06))
-		pisara.scale = Vector3(1.0, 0.25, 1.0)
-	for k in 6:
-		var a := TAU * k / 6.0
-		var lehti := B.mesh(n, B.sphere(0.5, 8), Vector3(0.012 + cos(a) * 0.009, 0.0095, -0.008 + sin(a) * 0.009), Color(0.23, 0.5, 0.15))
-		lehti.basis = Basis(Vector3.UP, -a) * Basis.from_scale(Vector3(0.0145, 0.0018, 0.0058))
-	return n

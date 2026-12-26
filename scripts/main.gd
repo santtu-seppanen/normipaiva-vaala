@@ -10021,7 +10021,7 @@ func _kolmio_morning(site: String, r: Dictionary) -> void:
 	tilat.add("moraali", Kolmio.END_MORAALI)
 	tilat.add("stressi", Kolmio.END_STRESSI)
 	tilat.add("vireys", Kolmio.END_VIREYS)
-	var ilta := "Mansikoita %d" % int(r.get("mansikat", 0))
+	var ilta := "Rasvanappi"
 	if r.has("rasy"):  # räsytuppi: kumpi pari pantiin tuppeen
 		ilta = "Räsytuppi: kaverit tupessa ✔" if r.get("voitto", false) else "Räsytuppi: te tupessa, kalsareissa"
 	elif r.has("kiva"):

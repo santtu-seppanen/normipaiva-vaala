@@ -85,31 +85,31 @@ const MEASURE_LINES := {
 }
 
 ## Erikoissääntöinen Rasvanappi naisen pimennetyssä olohuoneessa (rasvanappi_game.gd people ja rules): viisi pelaajaa
-## (pelaaja, nainen, kaksi kaveria ja naisen ystävätär), kermavaahto margariinin tilalla, mansikka oikeasta arvauksesta.
+## (pelaaja, nainen, kaksi kaveria ja naisen ystävätär), kermavaahto margariinin tilalla (kermamansikka).
 ## Tunnusäänet: Katjan matala nauru, Teron valitus ja Timon VTEC (ystävättären oma).
 const RASVA_PEOPLE := {
 	"vaala": [
 		{"id": "katja", "name": "Katja", "gen": "Katjan", "desc": "nauraa matalalla", "bulk": 0.92, "col": Color(0.85, 0.85, 0.95),
 			"tics": ["Heh-heh.", "Ei tarvinnu ees koskee, se valitti jo valtiosta.", "Kuka teistä haisee bensalle? Ai kaikki.", "Heh. Löydän teidät kyllä."],
-			"snd": ["groan", 1.25], "lick": "Heh. Makeaa.", "osuma": "Heh. Kuka heittää mansikoilla?", "towel": Color(0.7, 0.1, 0.15), "woman": true,
+			"snd": ["groan", 1.25], "lick": "Heh. Makeaa.", "towel": Color(0.7, 0.1, 0.15), "woman": true,
 			"look": {"hair": "long", "hair_col": Color(0.03, 0.025, 0.03), "skin": Color(0.98, 0.86, 0.78), "bust": 2.7, "curves": 1.0,
 				"long_hair": true}},
 		{"id": "tero", "name": "Tero", "gen": "Teron", "desc": "valittaa valtiosta", "bulk": 1.15, "col": Color(1.0, 0.55, 0.3),
 			"tics": ["Valtio kolmiomittaa mua nytkin.", "Kela ei korvaa tätä.", "Tästäkin menee vero.", "Perkeleen ajoneuvovero."],
-			"snd": ["grunt", 0.75], "aani": "hevari-tero", "lick": "Verotonta. Ainoo.", "osuma": "Nyt valtio jo heittelee!", "towel": Color(0.35, 0.35, 0.38),
+			"snd": ["grunt", 0.75], "aani": "hevari-tero", "lick": "Verotonta. Ainoo.", "towel": Color(0.35, 0.35, 0.38),
 			"look": {"hair": "long", "hair_col": Color(0.2, 0.15, 0.12), "beard": true, "skin": Color(0.97, 0.84, 0.76), "long_hair": true}},
 		{"id": "timo", "name": "Timo", "gen": "Timon", "desc": "ääntelee VTECiä", "bulk": 0.95, "col": Color(1.0, 0.35, 0.35),
 			"tics": ["Vrrrrr… VTEC!", "Nyt kytkeytyy!", "Iiiiihhh-VTEC!", "Seittemäntuhatta…"],
-			"snd": ["grunt", 1.25], "aani": "sivikki-timo", "lick": "Kakkosvaihde.", "osuma": "Iskunvaimennin! VTEC!", "towel": Color(0.85, 0.1, 0.12),
+			"snd": ["grunt", 1.25], "aani": "sivikki-timo", "lick": "Kakkosvaihde.", "towel": Color(0.85, 0.1, 0.12),
 			"look": {"hair": "short", "hair_col": Color(0.55, 0.42, 0.25), "skin": Color(0.98, 0.84, 0.74)}},
 		{"id": "sari", "kuka": "sari", "name": "Sari", "gen": "Sarin", "desc": "kikattaa", "bulk": 0.9, "col": Color(1.0, 0.8, 0.4),
 			"tics": ["Hihii!", "Katja, sää lupasit!", "Hihihii, kuka siellä?", "Ihan kuin piirakkaa…"],
-			"snd": ["grunt", 1.7], "lick": "Hihii! Lisää!", "osuma": "Hihii! Kylmä! Kuka heitti?", "towel": Color(0.95, 0.7, 0.2), "woman": true,
+			"snd": ["grunt", 1.7], "lick": "Hihii! Lisää!", "towel": Color(0.95, 0.7, 0.2), "woman": true,
 			"look": {"hair": "long", "hair_col": Color(0.95, 0.85, 0.55), "skin": Color(0.98, 0.82, 0.72), "bust": 2.0, "curves": 0.6}},
 	],
 }
 const RASVA_RULES := {
-	"vaala": {"host": "Katja", "kerma": true, "mansikka": true, "end_quote": "Tero: \"Tästäkin menee vero.\"",
+	"vaala": {"host": "Katja", "kerma": true, "end_quote": "Tero: \"Tästäkin menee vero.\"",
 		"end_lines": ["Katja vetää verhot auki. Kaikki jähmettyvät.", "Timo: \"Sivikki lämpiää jo.\""],
 		"style": {"olohuone": true, "floor": Color(0.5, 0.38, 0.27), "wall": Color(0.42, 0.48, 0.58),
 			"sofa": Color(0.62, 0.5, 0.25), "rug": Color(0.22, 0.3, 0.5)}},

@@ -865,13 +865,12 @@ palauttaa tallennuksen.
 `--scene=heina_kohtaus --laji=sato` ja `--laji=kylvo`: sama sadonkorjuun (`maatila_sato`) ja kylvöjen (`maatila_kylvot`)
 kohtaukselle: kuvat sekunnin välein ja kasvot (isännällä on kasvot ja suu liikkuu; rivi `HK kasvot`), ei rajaustarkistusta.
 Kylvöissä viljapellot asetetaan ensin kylvetyiksi, kuten pelissä kohtauksen tullessa. Aika on peliaikaa (`--nopea` käy).
-`tools/testit/aja.sh --kiintea tscn tools/testit/rasvanappi_maisto.tscn [--osa=oma|toisen|hahmot|mansikka|antaja|marjat|aanet|hae|video|mansikkavideo] [--kuka=pekka]`:
+`tools/testit/aja.sh --kiintea tscn tools/testit/rasvanappi_maisto.tscn [--osa=oma|toisen|hahmot|mansikka|antaja|aanet|hae|video|mansikkavideo] [--kuka=pekka]`:
 Rasvanapin maistamiskohta (`rasvanappi_maisto.gd`) vaiheittain. Tarkistaa, että kuva rajautuu hartioihin (rinta kuvan
 alapuolella), vain maistaja näkyy, arvaajan sormen kohta on pimeä ja peli jatkuu entisellään. `hae` etsii käden asennon suulla
 ilman nivelkorjauksia (`haelepo` ja `haeantaja` samoin kermamansikan näyttöasennon ja arvaajan paikan), `video` ja `mansikkavideo`
 ajetaan valinnalla `--video`. `mansikka` ja `antaja` kuvaavat olohuoneen kermamansikan omasta ja arvaajan sormesta (`--kuka=kaikki` =
-jokainen pelaaja) ja tarkistavat, että arvaajasta näkyy vain käsivarsi, joka ei mene minkään läpi. `marjat` pelaa lattian mansikat:
-poiminta, litistys, heitto, osuma, loppulause ja aamun mansikkaluku (hahmot piilossa kuvissa). `aanet` tarkistaa, että jokaisella on oma repliikki ja kaksi naurua, että ne mahtuvat ennen kohtauksen loppua,
+jokainen pelaaja) ja tarkistavat, että arvaajasta näkyy vain käsivarsi, joka ei mene minkään läpi. `aanet` tarkistaa, että jokaisella on oma repliikki ja kaksi naurua, että ne mahtuvat ennen kohtauksen loppua,
 että ruudun teksti kuuluu soivalle naurulle ja että ohitus (E) hiljentää kaiken.
 
 `tools/testit/aja.sh tscn tools/testit/rasvanappi_kuvat.tscn --ovi`: rasvanapin ovikohtaus yksin (kuvat 01–04b, myös väärän
