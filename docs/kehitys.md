@@ -1463,16 +1463,18 @@ Lopullisilla paikoilla kaikki näkymät (`--kartta=mokki` ja `--kartta=vaala`, p
 
 | | Ennen | Nyt | Kartta tasan origossa |
 |---|---|---|---|
-| Paapeli (13 näkymää) | 9 295 | 320 | 64 |
-| Vaala (33 ovea) | 1 984 | 54 | 28 |
+| Paapeli (13 näkymää) | 9 511 | 548 | 64 |
+| Vaala (34 ovea) | 2 004 | 49 | 28 |
+
+Jokainen näkymä parani. Kuistin näkymä (`00_talo_kuisti`) on pois: tavarat ja istuja piirtyvät siihen vielä kuvauksen aikana.
 
 Jäljelle jäävä välke on varjojen reunoissa. Godot pyöristää varjokartan paikan tekseleihin, joiden koko lasketaan kameran näkymäkartion kulmista maailman
 koordinaateissa (`renderer_scene_cull.cpp _light_instance_setup_directional_shadow`). Koon pyöristysvirhe kertautuu etäisyydellä, joten reuna hyppii noin
 puoli tekseliä vielä 3–5 km:n päässä. Sama kaava 32-bittisenä laskettuna: vakiosäteellä hyppyjä ei ole millään etäisyydellä. Moottorikorjaus on ehdotettu
 (Godot PR #124031, issue #126883), mutta sitä ei ole 4.8:n julkaisutiedoissa.
 
-Mittauksen ehdot (ilman näitä tulos oli väärä: ensimmäisenä kuvattu paikka näytti aina välkkyvän eniten): piirto saa asettua ennen kuvia, paikkojen
-järjestys kiertää, aika on pysäytetty, ja jokaisesta paikasta on kontrollikuva ilman kameran liikettä (kohina 0 lähes kaikissa).
+Mittauksen ehdot (ilman näitä tulos oli väärä: ensimmäisenä kuvattu paikka näytti aina välkkyvän eniten): piirto saa asettua ennen kuvia, ensimmäinen
+näkymä kuvataan kahdesti, paikkojen järjestys kiertää, aika on pysäytetty, ja jokaisesta paikasta on kontrollikuva ilman kameran liikettä (kohina 0 lähes kaikissa).
 
 **Sääntö ulkona ja sisällä:** eri solmuissa olevien kerrosten väli on vähintään 5 mm. Pienennettävään kylttiin käytetään `Kyltit.skaalaa`-funktiota, koska
 pelkkä `scale` kutistaa myös raon.
