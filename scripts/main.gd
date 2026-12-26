@@ -12226,12 +12226,16 @@ func _farm_logic(k: Node3D) -> bool:
 	return driving or hint != ""
 
 
-## EU-tukihakemuksen lomake Kaisuan pirtin pöydällä (#111 idea 2, eu_lomake_game.gd): rivit pelaajan mittaamista
-## lohkoista (eu_mittaus.gd measured). Jätetty hakemus lukitsee mittauksen; kirje tulee isännälle seuraavana päivänä
-## (kaisua.gd _eu_kirje), ja isäntä maksaa palkkion (paid -> _kaisua_paid).
+## EU-tukihakemuksen lomake Kaisuan pirtin pöydän ääressä (#111 idea 2, eu_lomake_game.gd): rivit pelaajan mittaamista
+## lohkoista (eu_mittaus.gd measured). Pirtti (pirtti.gd) rakennetaan EU_PIRTTI_POS:iin pelin ajaksi. Jätetty hakemus
+## lukitsee mittauksen; kirje tulee isännälle seuraavana päivänä (kaisua.gd _eu_kirje), ja isäntä maksaa palkkion
+## (paid -> _kaisua_paid).
 const EuLomake := preload("res://scripts/eu_lomake_game.gd")
+const EuPirtti := preload("res://scripts/pirtti.gd")
+const EU_PIRTTI_POS := Vector3(2000, 0, 4400)
 var _eu_odottaa := false
-var _eu_game: CanvasLayer
+var _eu_game: Node3D
+var _eu_kesken := {}  # kesken jäänyt lomake: lohko -> {"m2", "arvot"} (tallennetaan)
 
 
 func _eu_lomake(k: Node3D) -> void:
@@ -12241,30 +12245,45 @@ func _eu_lomake(k: Node3D) -> void:
 	var m: Dictionary = k.eu.measured()
 	if m.is_empty():
 		return
-	walker_out.controls_enabled = false
-	walker_out.speed = 0.0
-	_hud.visible = false
-	_hint.text = ""
+	_act_begin("minigame")
 	var g := EuLomake.new()
 	for fi in k.eu.fields():
 		if m.has(fi):
-			g.rows.append({"fi": fi, "nimi": m[fi].nimi, "m2": m[fi].m2, "piiri": m[fi].piiri, "pts": m[fi].pts})
+			var rivi := {"fi": fi, "nimi": m[fi].nimi, "m2": m[fi].m2, "piiri": m[fi].piiri, "pts": m[fi].pts}
+			if _eu_kesken.has(fi) and is_equal_approx(float(_eu_kesken[fi].m2), float(m[fi].m2)):  # uudelleen mitattu lohko täytetään alusta
+				rivi.arvot = _eu_kesken[fi].arvot
+			g.rivit.append(rivi)
+		else:
+			g.puuttuu.append(k.eu._pelto(fi).field_name())
+	g.pirtti = EuPirtti.rakenna(self, EU_PIRTTI_POS, clock_min, true)
+	g.isannan_look = k.site.isanta_look
+	g.emannan_look = k.site.emanta_look
+	g.drunk = _hand_shake()
+	g.position = Vector3(0, g.pirtti.pinta_y, 0.23)
 	_eu_game = g
-	g.finished.connect(func(res: Dictionary) -> void:
-		_eu_game = null
-		walker_out.controls_enabled = true
-		_hud.visible = true
-		if res.get("quit", false):
-			_show_message("Lomake jäi pöydälle. Isäntä: \"Täytetään, kun ehdit.\"", 3.5)
-			return
-		k.eu.jata(res.ilmoitus, day)
-		tilat.first("eu_hakemus", 0.2)
-		_advance_clock(30.0)
-		var puuttuu: int = k.eu.fields().size() - (res.ilmoitus as Dictionary).size()
-		_show_message("Hakemus on allekirjoitettu (%d lohkoa%s). Isäntä vie sen kunnan maaseutusihteerille: päätös tulee postissa huomenna." % [
-			(res.ilmoitus as Dictionary).size(), "" if puuttuu == 0 else ", %d jäi pois" % puuttuu], 6.0)
-		_save_game())
-	add_child(g)
+	g.finished.connect(func() -> void: _on_eu_finished(k, g.tulos(), g.rivit, g.pirtti.root))
+	(g.pirtti.root as Node3D).add_child(g)
+
+
+func _on_eu_finished(k: Node3D, res: Dictionary, rivit: Array, pirtti: Node3D) -> void:
+	_eu_game = null
+	_eu_kesken = {}
+	pirtti.queue_free()
+	_act_end()
+	if res.quit:
+		for i in rivit.size():
+			_eu_kesken[rivit[i].fi] = {"m2": rivit[i].m2, "arvot": res.arvot[i]}
+		_save_game()
+		_show_message("Lomake jäi pöydälle. Isäntä: \"Täytetään, kun ehdit.\"", 3.5)
+		return
+	k.eu.jata(res.ilmoitus, day)
+	tilat.first("eu_hakemus", 0.2)
+	_advance_clock(30.0)
+	var lohkoja: int = (res.ilmoitus as Dictionary).size()
+	var puuttuu: int = k.eu.fields().size() - lohkoja
+	_show_message("Hakemus on allekirjoitettu (%d lohkoa%s). Isäntä vie sen kunnan maaseutusihteerille: päätös tulee postissa huomenna." % [
+		lohkoja, "" if puuttuu == 0 else ", %d jäi pois" % puuttuu], 6.0)
+	_save_game()
 
 
 ## Utajärvisten lennokkien torjunta Kaisuan lennokkitykillä (kaisua_lennokit.gd, lennokki_game.gd): kävelijä ja pihan isäntä
@@ -19624,6 +19643,7 @@ func _load_game() -> void:
 	lintu_lajit = Array(cfg.get_value("lintubongaus", "lajit", []))
 	cooper_best = cfg.get_value("varuskunta", "cooper_ennatys", 0)
 	_emanta_odottaa = cfg.get_value("peli", "emanta_odottaa", false)
+	_eu_kesken = cfg.get_value("peli", "eu_kesken", {})
 	_tynnyri_odottaa = cfg.get_value("peli", "tynnyri_odottaa", false)  # isännän lupaama kuljetus (V-236)
 	_jatko_lue(cfg)
 	hommat.nights = cfg.get_value("mokki", "yot", 0)
@@ -19796,6 +19816,7 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("varuskunta", "cooper_ennatys", cooper_best)
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
 	cfg.set_value("peli", "emanta_odottaa", _emanta_odottaa)
+	cfg.set_value("peli", "eu_kesken", _eu_kesken)
 	cfg.set_value("peli", "tynnyri_odottaa", _tynnyri_odottaa)
 	# Jatko kuin tauolta (V-258): paikka (maailma, sisätila, kohta, suunta, kamera, mopo) ja tilanne (_jatko_tallenna).
 	# Paikka tallennushetkeltä, jos pelaaja on vapaa (muuten viimeisin vapaa hetki), ja tallennus uudelleen seuraavan

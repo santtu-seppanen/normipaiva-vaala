@@ -1,12 +1,13 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
-// Piirretty pinta (SubViewportin kuva) 3D-maailmassa: bingon pelilippu ja numerotaulu. Kuvalla ei ole mipmappeja, joten näyte
+// Piirretty pinta (SubViewportin kuva) 3D-maailmassa: bingon pelilippu ja numerotaulu, EU-lomake ja ruutuvihko. Kuvalla ei ole mipmappeja, joten näyte
 // lasketaan 4 x 4 pisteestä kuvapisteen alalta: teksti ei välky kauempaakaan.
 uniform sampler2D kuva : source_color, filter_linear, repeat_disable;
 uniform float hehku = 0.0;       // valotaulu: kuvan oma valo
 uniform float karheus = 0.9;
 uniform float paperi = 1.0;      // paperin kuitu ja taustapuoli
 uniform float taive = 0.0;       // lippu irtoaa vihkosta: vasen reuna nousee kaarelle (m)
+uniform float notko = 0.0;       // ilmassa pidetty arkki: reunat roikkuvat keskikohdan alle (m)
 uniform vec2 koko = vec2(0.43, 0.17);
 
 varying vec2 lp;
@@ -30,6 +31,9 @@ void vertex() {
 	float u = clamp(0.62 - (VERTEX.x / koko.x + 0.5), 0.0, 1.0);
 	VERTEX.y += taive * u * u * 2.6;
 	float du = -taive * 2.0 * u * 2.6 / koko.x;
+	float s = VERTEX.x / koko.x * 2.0;
+	VERTEX.y -= notko * s * s;
+	du -= notko * 4.0 * s / koko.x;
 	NORMAL = normalize(vec3(-du, 1.0, 0.0) * sign(NORMAL.y + 0.001));
 	}
 }
