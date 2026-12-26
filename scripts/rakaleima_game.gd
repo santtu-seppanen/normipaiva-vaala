@@ -471,7 +471,7 @@ func _kadet(delta: float) -> void:
 	# Teinin katse: poispäin, liukuu takaisin, katsoo käsiin.
 	_katse = lerpf(_katse, {"away": 0.85, "warn": 0.35}.get(_gaze, 0.0), 1.0 - exp(-delta * 7.0))
 	_teini.set_override("neck_01", Vector3.UP, _katse * 0.5)
-	_teini.set_override("head", Vector3.UP, _katse * 0.5)
+	_teini.set_override("Head", Vector3.UP, _katse * 0.5)
 	# Oma runko kameran alla: pää ja jalat piiloon.
 	var b := Basis(Vector3.RIGHT, -0.4)
 	_mina.transform = Transform3D(b, SILMA + Vector3(0, -0.24, 0.02) - b * _olka0)

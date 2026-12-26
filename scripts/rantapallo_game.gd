@@ -523,9 +523,9 @@ func _paivita_lava(delta: float) -> void:
 		if iloinen:
 			ch.play("Dance" if _phase == "goal" else "Idle", 0.2)  # voitto: riemu.gd ohjaa kädet
 		elif ilmassa:
-			ch.play("Jump_Loop", 0.1)
+			ch.play("Jump", 0.1)
 		elif absf(p.vx) > 40.0 and _phase == "play":
-			ch.play("Jog", 0.12, clampf(absf(p.vx) / 250.0, 0.6, 1.5) * (1.0 if p.vx * p.face > 0.0 else -1.0))
+			ch.play("Jog_Fwd", 0.12, clampf(absf(p.vx) / 250.0, 0.6, 1.5) * (1.0 if p.vx * p.face > 0.0 else -1.0))
 			_askel[i] += delta * absf(p.vx)
 			if _askel[i] > 75.0:
 				_askel[i] = 0.0
