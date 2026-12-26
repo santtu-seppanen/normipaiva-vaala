@@ -1,11 +1,10 @@
 extends Node3D
 ## 2D-peleistä 3D-lavastuksiksi muutetut minipelit (minilavastus.gd) ilman koko peliä: kuva jokaisesta vaiheesta ja tarkistus,
-## että pelin kulku toimii (uinti etenee, leima tarttuu).
-## Hiidenportin kiipeily: main.gd:n kohtaus hiidenportti. Vessa ja huussi: vessa.tscn, pajatso: pajatso_kuvat.tscn, karhunkuvaus: karhukatko_kuvat.tscn, hedelmäpeli: hedelma_kuvat.tscn. Tiski: puhdas astia välähtää ja siirtyy kaappiin.
-## Ajo: tools/testit/aja.sh tscn tools/testit/minipelit_3d.tscn [--peli=uinti,rakaleima,tiski]
+## että pelin kulku toimii (leima tarttuu).
+## Hiidenportin kiipeily: main.gd:n kohtaus hiidenportti. Uintikilpailu: kohtaus uintikisa. Vessa ja huussi: vessa.tscn, pajatso: pajatso_kuvat.tscn, karhunkuvaus: karhukatko_kuvat.tscn, hedelmäpeli: hedelma_kuvat.tscn. Tiski: puhdas astia välähtää ja siirtyy kaappiin.
+## Ajo: tools/testit/aja.sh tscn tools/testit/minipelit_3d.tscn [--peli=rakaleima,tiski]
 
 const Pelit := {
-	"uinti": preload("res://scripts/uinti_game.gd"),
 	"rakaleima": preload("res://scripts/rakaleima_game.gd"),
 	"tiski": preload("res://scripts/tiski_game.gd"),
 }
@@ -34,31 +33,6 @@ func _ready() -> void:
 		await _wait(0.2)
 	print("MINIPELIT3D %d vikaa" % vikoja)
 	get_tree().quit()
-
-
-func _uinti() -> void:
-	await _wait(0.3)
-	await _kuva("uinti_0_laituri")
-	g._meter = 0.62
-	g._jump()
-	await _wait(0.3)
-	await _kuva("uinti_1_hyppy")
-	await _wait(0.35)
-	await _kuva("uinti_2_veteen")
-	var side := "L"
-	var kuvattu := 0
-	for i in 400:
-		if g._phase == "done":
-			break
-		g._pull(side)
-		side = "R" if side == "L" else "L"
-		await _wait(0.17)
-		if kuvattu < 3 and g._x[0] > [12.0, 50.0, 93.0][kuvattu]:
-			await _kuva("uinti_3_matka%d" % kuvattu)
-			kuvattu += 1
-	_ok(g._phase == "done" and g._place > 0, "uinti: ei maalissa (%s, %s)" % [g._phase, g._x])
-	await _wait(1.2)
-	await _kuva("uinti_4_maali")
 
 
 func _rakaleima() -> void:

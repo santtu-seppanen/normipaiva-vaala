@@ -1120,19 +1120,8 @@ skripteillä `tools/aanet/rakenna_pyora_hengitys.py`, `korosta_kolina.py` ja `ra
 
 ## Puheäänet
 
-**Välianimaatioiden repliikit** tehdään näytellen puhemallilla VoxCPM2 (Apache 2.0): `tools/aanet/nayttele.py`. Kohtauksen
-repliikit ovat listassa `tools/aanet/repliikit/<kohtaus>.json` (`kuka` = ääniryhmä, `teksti` = pelin repliikki täsmälleen,
-`ohje` = puhetapa englanniksi, `puhe` = teksti puhemallille, jos se poikkeaa pelin tekstistä, esim. isot kirjaimet). Hahmon ääni
-tulee malliäänestä `tools/aanet/nayttelijat/<ryhmä>.flac`, joka on tehty samalla mallilla kuvauksesta `tools/aanet/roolit.json`.
-Uusi repliikki: lisää rivi listaan, aja `tee` (3–5 ottoa, puheentunnistus valitsee selvimmän), kuuntele, aja `vie` ja
-`godot --headless --import`. `puuttuu` näyttää rivit, joilla ei ole ääntä. Kun pelin repliikki muuttuu, muuta sama teksti listaan.
-
-- **Kuka puhuu:** kuplan ja tekstityksen "Nimi: " -alku valitsee puhujan oman kansion (`audio.gd aaniryhma`: "Kaisuan isäntä" ->
-  `kaisuan_isanta`), jos siellä on repliikin ääni. Muuten puhujan kertoo `bubble.voice` tai `Sfx.speak(ryhmä, ...)`.
-- **Kesto:** kuva odottaa puheen loppuun: `cutscene.gd _say_wait`, matkoilla `matkakohtaus.gd` kuvan `aani` ja
-  `sanoo` (tekstityksen lainaus ääneen).
-- **Puhelin:** `Sfx.speak(..., puhelin = true)` soittaa kapeakaistaisella väylällä "Puhelu".
-- **Muut äänet eivät hiljene** puheen ajaksi (käyttäjän päätös 2026-12-26: eivät ne hiljene oikeassakaan maailmassa).
+**Välianimaatioiden repliikit** tehdään näytellen puhemallilla VoxCPM2 (`tools/aanet/nayttele.py`). Koko tekotapa, uuden repliikin ja
+hahmon lisääminen, tarkistus ja se, miten puhe soi pelissä (puhuja, kesto, puhelin): `docs/aaninayttely.md`.
 
 Muut repliikit tehdään avoimella puhemallilla Chatterbox Multilingual (MIT, Resemble AI) hahmon malliäänen
 pohjalta (`tools/aanet/malliaanet/`, suomalaisia äänityksiä Googlen FLEURS-aineistosta, CC BY 4.0; lähteet
@@ -2491,9 +2480,16 @@ ohi, loppu, kello, ei palkkaa, päiväraja, toinen kerta estetty, keskeytys ja b
 kiitettävä). Kello siirretään `set_clock`:lla. Kuvat `_ovi`, `_nuotit`, `_vaara_vihko`, `_savel`, `_kuoro`, `_urut`,
 `_urut_sivu`, `_urut_ylta`, `_sali`, `_ylta` (lähikuvat ilman käyttöliittymää), `_vaara_savel`, `_alkusoitto`, `_virsi`,
 `_ohi`, `_loppu`, `_botti`.
-`tscn tools/testit/minipelit_3d.tscn [--peli=uinti,rakaleima,tiski]`: 3D-lavastetut ja
+`tscn tools/testit/minipelit_3d.tscn [--peli=rakaleima,tiski]`: 3D-lavastetut ja
 taustaltaan uusitut minipelit yksinään ilman pelimaailmaa (noin minuutti kaikki). Kuva jokaisesta vaiheesta, ja tarkistaa, että
-peli etenee (uinti, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+peli etenee (leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+`scene uintikisa [-- --osa=vaiheet|ohjaus|video|paikka|mitat]`: Oulujoen uintikilpailu lavan rannassa (`uinti_game.gd`).
+`vaiheet` aloittaa kisan nuorten valikosta, kuvaa joka vaiheen ja ajaa läpimenotarkistuksen, `ohjaus` ajaa oikeat näppäimet
+(varaslähtö, hyppy, vedot, hengitys, keskeytys), `video` (`--video`) antaa tekoälyn uida koko kisan, `paikka` kuvaa
+ponkkarilaiturin ilman peliä ja `mitat` tulostaa uimarin nivelten korkeudet vedestä. Osat `ohjaus`, `video` ja `mitat` eivät
+ota kuvia, joten `aja.sh` tulostaa niistä `VIKA`, vaikka `testin_löydöt=0`.
+`tscn tools/testit/uinti_tasapaino.tscn`: 360 simuloitua uintikilpailua (muutama sekunti): tarkka uimari voittaa, tavallinen
+voittaa osan, näppäinten hakkaaminen ja hengittämättä uiminen eivät riitä, ja ajat ovat uskottavia.
 `tscn tools/testit/rantapallo_tasapaino.tscn`: rantajalkapallon 100 simuloitua ottelua (noin 10 s): voittojen osuus 40–80 %,
 kesto 30–180 s ja jokainen ottelu päättyy.
 `tscn tools/testit/rotko_tasapaino.tscn`: Hiidenportin kiipeilyseinän reitit ja 80 simuloitua nousua (muutama sekunti):
