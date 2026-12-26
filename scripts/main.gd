@@ -10228,9 +10228,18 @@ func _cheat_vaala() -> void:
 		return
 	if state != "ulkona":
 		return  # sisätiloissa (myös Vaalan Siitari, kaupat ja lava)
-	quests.tarina.nosta_naytos(2)  # kehittäjäreitti: mopo ja Vaala auki (#160)
-	_gasthaus_morning("Heräsit Vaalan Gasthausista. Miten tänne tultiin? Lakanat oli puhtaat ja aamukahvi kuului hintaan.\n",
-		"VAALA! Huomenta Gasthausista, mopo odottaa pihassa. Paapeliin on n. 11 km.")
+	_act_begin("cutscene")
+	_ensure_mopo_trip()
+	mopo_trip.mopo.set_engine(false)
+	cutscene.hide_nodes = [mopo_trip.mopo, walker_out]
+	_vaala_rakenna_taustalla()  # Vaala rakentuu mopomatkan aikana kuten rajalla (_on_mopo_raja)
+	cutscene.mopo_ride("vaala", {}, func() -> void:
+		mopo_trip.vaala_viimeistele()  # taustarakennuksen liitos (jumittaa ~1 s) tässä mustassa ruudussa
+		state = "ulkona"
+		quests.tarina.nosta_naytos(2)  # kehittäjäreitti: mopo ja Vaala auki (#160)
+		_gasthaus_morning("Mopolla Vaalaan ja yöksi Gasthausiin. Lakanat oli puhtaat ja aamukahvi kuului hintaan.\n",
+			"VAALA! Huomenta Gasthausista, mopo odottaa pihassa. Paapeliin on n. 11 km."),
+		_vaala_saa_paattya)
 
 
 func _cheat_kajaani() -> void:
@@ -10242,9 +10251,16 @@ func _cheat_kajaani() -> void:
 		return
 	_act_begin("cutscene")
 	_ensure_kajaani()
-	if not kajaani.valmis:
-		_loading_show()
-		await kajaani.rakenna_vaiheittain(_loading_step)
+	if not kajaani.built:
+		kajaani.rakenna_taustalla()  # junamatkan aikana taustasäikeessä kuten _juna_kajaaniin
+	Sfx.play("door_close", -3.0)
+	cutscene.train_ride("kajaani", _cheat_kajaani_perilla, func() -> bool: return kajaani.valmis or kajaani.tausta_valmis,
+		_saapumiskartta.bind("kajaani"))
+
+
+## Junamatkan lopussa mustassa ruudussa: tarina näytökseen III ja aamu Valjuksen ovelle.
+func _cheat_kajaani_perilla() -> void:
+	kajaani.ensure_built()  # taustarakennuksen liitos, jos saapumiskuva ohitettiin
 	_vaala_tauolle()  # paluujuna ja -bussi jatkavat Vaalan tilasta (mökiltä lähdettäessä sitä ei vielä ole)
 	# Tarina ennen päivän vaihtoa: aamun rivit ja päiväkirja ovat jo näytöksen III mukaiset.
 	quests.tarina.aseta_lippu("mopo_avaimet")
@@ -10253,11 +10269,10 @@ func _cheat_kajaani() -> void:
 	rikos_osa("helena").koodi_kajaaniin()
 	quests.tarina.nosta_naytos(3)
 	kajaani.park_mopo()
-	_kajaani_morning("Heräsit Kajaanista, Hotelli Valjuksesta. Miten tänne tultiin? Huone oli maksettu.\n",
+	_kajaani_morning("Junalla Kajaaniin ja yöksi Hotelli Valjukseen. Huone oli maksettu.\n",
 		"KAJAANI! Huomenta Valjuksesta, mopo odottaa aseman edessä. Vaalaan pääsee junalla.")
 	tilat.first("kajaani", 0.5)
 	_queue_message("NÄYTÖS %s  ·  Päiväkirjaan (%s) uusi luku: Kajaani" % [quests.tarina.naytos_nimi().to_upper(), Settings.action_key("journal")], 4.5)
-	_loading_hide()
 	_save_game()
 
 
@@ -22721,6 +22736,21 @@ func _testi_ulkoinen_tauko() -> bool:
 const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
+## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
+func _koodimatka_testi(path: String) -> void:
+	var t0 := Time.get_ticks_msec()
+	while not cutscene.busy and Time.get_ticks_msec() - t0 < 5000:
+		await get_tree().process_frame
+	if not cutscene.busy or _loading_layer != null:
+		print("TESTI VIKA koodin välianimaatio ei alkanut tai latausruutu näkyy (tila %s)" % state)
+	await get_tree().create_timer(4.5).timeout
+	if DisplayServer.get_name() != "headless":
+		await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_matka.png"))
+	while cutscene.busy and Time.get_ticks_msec() - t0 < 120000:
+		await get_tree().process_frame
+	print("KOODI matka: %.1f s, tila %s" % [(Time.get_ticks_msec() - t0) / 1000.0, state])
+
+
 func _maybe_screenshot() -> void:
 	var path := ""
 	var scene := ""
@@ -29329,14 +29359,16 @@ func _maybe_screenshot() -> void:
 				up.pressed = false
 				Input.parse_input_event(up)
 				await get_tree().process_frame
-			for i in 30:
-				await get_tree().process_frame
+			await _koodimatka_testi(path)
 			var vl: Node3D = mopo_trip.vaala if mopo_trip != null else null
 			for i in 60:
 				await get_tree().physics_frame
 			print("KOODI vaala: päivä %d -> %d, Vaalassa %s, mopo Gasthausilta %.1f m, maasta %.2f m, viesti '%s'" % [d0, day, _in_vaala,
 				mopo_trip.mopo.position.distance_to(vl.door_pos("gasthaus")) if vl != null else -1.0,
 				mopo_trip.mopo.position.y - vl.h(mopo_trip.mopo.position.x, mopo_trip.mopo.position.z) if vl != null else -99.0, _msg.text])
+			if day != d0 + 1 or not _in_vaala or state != "ulkona" or mopo_trip.alue != "vaala" or not _mopo_label.visible \
+					or mopo_trip.mopo.position.distance_to(vl.door_pos("gasthaus")) > 5.0 or not mopo_trip.mopo.controls_enabled:
+				print("TESTI VIKA vaala-koodi ei vienyt Gasthausin aamuun (tila %s, kartta %s)" % [state, mopo_trip.alue])
 			await load("res://tools/testit/ruutu.gd").kuva(self, path)
 		"kajaanikoodi", "urlkoodi":
 			# Huijauskoodi "kajaani" (kajaanikoodi: näppäimillä kotipihalla, --vaalasta: Vaalan matkalta; urlkoodi: osoitteesta):
@@ -29380,10 +29412,7 @@ func _maybe_screenshot() -> void:
 					_journal.toggle()  # sota-sanan O avasi päiväkirjan
 				await get_tree().process_frame
 				await nappaile.call(CHEAT_KAJAANI)
-			var tk2 := 0
-			while state != "in_kajaani" and tk2 < 3600:
-				await get_tree().process_frame
-				tk2 += 1
+			await _koodimatka_testi(path)
 			for i in 60:
 				await get_tree().physics_frame
 			var tt2 = quests.tarina
