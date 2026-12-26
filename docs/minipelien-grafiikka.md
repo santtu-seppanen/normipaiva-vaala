@@ -63,6 +63,7 @@ Tausta:
 - **`scripts/tarkka_nayttamo.gd`**: lähikuva kaukana origosta. Kajaani on noin 5 km päässä origosta (ennen siirtoa 37 km), ja siellä paikka on tarkka
   noin 0,5 mm:iin (ennen 2 mm): kuidut, langat ja lähikuvan kamera nykivät ja raidoittuvat. Näyttämö siirtää pelin kohteen lähelle origoa ja
   piirtää oikean paikan taustaksi samalla valolla. Käytä, kun pelin kohde on senttien kokoinen ja paikka Kajaanissa tai Vaalassa.
+  Tausta on kaukorajalla kummallakin piirrolla (`CLIP_SPACE_FAR`; testi `tarkka_nayttamo_testi.tscn` Vulkanilla ja OpenGL:llä).
   Maailman piste pelin kehykseen: `kaukaa * piste` (`siirto`). Hinta oli sidonnassa noin 5 ms näytönohjaimen aikaa.
   Varjo taustan maahan: läpinäkyvä varjotaso (`klaffipoyta.gd _tee_varjomaa`). Hahmon päivitystiheys (`character.gd
   _lod_interval`) lasketaan oman näkymän kamerasta: ennen korjausta kädet saattoivat päivittyä vain joka 8. ruudussa.
