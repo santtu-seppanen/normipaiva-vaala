@@ -2289,12 +2289,16 @@ kellosta, maine vain voitosta, kerran päivässä), lopetus kesken ja tasapaino:
 `--scene=eu_hakemus` (`tools/testit/eu_hakemus.gd`): EU-tukihakemus Kaisuan tilalla. Isännän valinta avaa mittauksen,
 lomaketta ei saa ennen mittausta, paalu vain pellon reunalla, paalut kulmiin ja sulkeminen ensimmäisellä (ala = pellon
 ala), kesken olevan lohkon ohje, viimeisimmän paalun poisto, suljetun lohkon uusinta, oikaistu mittaus on liian pieni,
-pelaajan oma E ja Q pellon reunalla (`_farm_logic`), käyttöliittymä, lomake (ruudut ja arvot näppäimillä, kesken oleva
-rivi estää allekirjoituksen, vahvistus, allekirjoitus), jätetty hakemus lukitsee mittauksen, kirje vasta seuraavana
+pelaajan oma E ja Q pellon reunalla (`_farm_logic`), käyttöliittymä, lomake (keskeytys säilyttää rivin, rasti ja numerot,
+kumitus, kesken oleva rivi estää antamisen, isännän vahvistus, lomake takaisin, allekirjoitus ja kuori, kameran paluu), jätetty hakemus lukitsee mittauksen, kirje vasta seuraavana
 päivänä, tulos (hyväksytty, kasvi väärin, hylätty, puuttuu; 20 mk), poikkeaman luokat, kaikki oikein 80 mk ja
 tallennus. Testi siirtää kävelijän pellon kulmiin ja kutsuu `eu.logic`-funktiota suoraan (ei kävele reunaa). Kuvat
 `_mittaus`, `_lahi_paalu`, `_lahi_nippu`, `_ylta_kotipelto`, `_viisto_kotipelto`, `_ylta_isopelto`, `_lomake_alku`,
-`_lomake_taytto`, `_lomake_vahvistus`, `_lomake_allekirjoitettu` ja `_kirje`.
+`_lomake_taytto`, `_lomake_valmis`, `_lomake_vahvistus`, `_lomake_allekirjoitettu` ja `_kirje`. `EU_KELLO=21.5` avaa lomakkeen illalla.
+Nopea tarkistus ilman koko maailmaa (n. 1 min): `tools/testit/eu_kuvat.tscn -- --osa=vaiheet [--lohkoja=4] [--puuttuu=1] [--epaily=1] [--humala=0.7]`
+täyttää lomakkeen ohjelmoidulla pelaajalla (`tools/testit/eu_ajo.gd`), kuvaa vaiheet ja mittaa pelaajan ja isännän kädet (yltääkö, meneekö
+pöydän tai astioiden sisään); `--osa=kiinteat` tarkistaa isännän ja emännän läpimenot, `--osa=reuna` sormet paperin eri puolilla,
+`--osa=malli` kuvaa pirtin ja pöydän, ja `--osa=hae…` (`haekyna`, `haelepo`, `haetyonto`, `haereuna`, `haekammen`) hakee otteet.
 `--scene=lehdenjako` (`tools/testit/lehdenjako.gd`): lehdenjako Kainuun Sanomien talolta. Kyltti ja E-paikka
 Kauppakatu 34:n ovella, ei jakoa päivällä, aloitus illalla, paikat (8 tilaajaa, 12 laatikkoa ja rappua, 2 koiraa, 4
 märkää kivetystä; jokaisella tilaajalla talon oma ovi, eteen pääsee, alle 200 m talolta), lehti tilaajan luukkuun,
