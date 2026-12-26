@@ -67,7 +67,7 @@ var loppu_day := -1  # hyvästit sanottu tänään
 
 var _k: Node3D  # kajaani.gd
 var _v: Dictionary = {}  # juuri, Tiina, Jussi, laukku, reppu, mukit, kupla
-const NOUSU_MAX := 3.2  # m: pisin kävely junalle, jos vaunun kylkeä ei tule vastaan
+const NOUSU_MAX := 4.2  # m: pisin kävely junalle, jos vaunun kylkeä ei tule vastaan
 var _nousu_m := 0.0
 var _loppu := ""  # "" / "juna" (odotetaan junaa) / "kyydissa" (Tiina noussut) / "ohi"
 var _loppu_t := 0.0
@@ -504,8 +504,7 @@ func _kuva(suffix: String) -> void:
 		if a.begins_with("--shot="):
 			path = a.substr(7).replace(".png", "%s.png" % suffix)
 	await game.get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	game.get_viewport().get_texture().get_image().save_png(path)
+	await load("res://tools/testit/ruutu.gd").kuva(game, path)
 	print("HY kuva " + path)
 
 
@@ -686,6 +685,9 @@ func testi(_arg: String) -> void:
 			var hr: float = ju2.bone_position("hand_r").y
 			var pa: float = ju2.bone_position("Head").y
 			var ur: float = ju2.bone_position("upperarm_r").y
+			print("HY nousu: Tiina käveli %.2f m (enintään %.1f)" % [_nousu_m, NOUSU_MAX])
+			if _nousu_m > NOUSU_MAX:
+				_vika("Tiina ei päässyt vaunun kylkeen (V-121 a)")
 			print("HY vilkutus: vasen käsi %.2f, pää %.2f, oikea käsi %.2f, oikea olka %.2f" % [hl, pa, hr, ur])
 			if hl < pa - 0.1 or hr > ur:
 				_vika("Jussi ei vilkuta vapaalla kädellä tai mukikäsi nousi (V-121 b)")
