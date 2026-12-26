@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Kermavaahto, jossa on ruskeita raitoja ja pisteitä (kermamansikka, scripts/mansikka.gd kerma_aine). Kuvio lasketaan kappaleen omista
-// koordinaateista millimetreinä, joten se pysyy kiinni vaahdossa, kun kädet liikkuvat, eikä verkko tarvitse UV:tä.
+// Rasvanapin kermavaahto tai margariini, jossa on ruskeita raitoja ja pisteitä (scripts/rasva_aine.gd). Kuvio lasketaan kappaleen
+// omista koordinaateista millimetreinä, joten se pysyy kiinni rasvassa, kun kädet liikkuvat, eikä verkko tarvitse UV:tä.
 
-uniform vec3 vaahto : source_color = vec3(0.99, 0.96, 0.88);
+uniform vec3 pohja : source_color = vec3(0.99, 0.96, 0.88);
+uniform float karheus = 0.62;
 uniform vec3 ruskea : source_color = vec3(0.38, 0.19, 0.06);
 uniform vec3 siirto = vec3(0.0); // eri kuvio eri nokareisiin
 
@@ -56,7 +57,7 @@ void fragment() {
 		}
 	}
 	float savy = 0.8 + 0.45 * kohina(paikka * 0.9 + 60.0);
-	ALBEDO = mix(vaahto, mix(vaahto, ruskea, 0.55), huntu * 0.35);
+	ALBEDO = mix(pohja, mix(pohja, ruskea, 0.55), huntu * 0.35);
 	ALBEDO = mix(ALBEDO, ruskea * savy, max(raita, piste));
-	ROUGHNESS = mix(0.62, 0.45, max(raita, piste));
+	ROUGHNESS = mix(karheus, 0.45, max(raita, piste));
 }
