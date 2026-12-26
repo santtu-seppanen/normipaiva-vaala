@@ -1,0 +1,127 @@
+{
+	"santtu": {
+		"kuvaus": "A Finnish man in his fifties, low-pitched, slightly raspy voice, relaxed and warm, speaking slowly",
+		"naytelause": "No niin. Tässä sitä taas istutaan, eikä oo kiire mihinkään. Heitä vähän lisää löylyä, niin jutellaan.",
+		"siemen": 101
+	},
+	"pelaaja": {
+		"kuvaus": "man in his late thirties, soft natural voice, slightly hoarse, sheepish, quiet, talking to a friend",
+		"naytelause": "No en minä tiiä. Se nyt vaan meni niin, ja sitten minä lähin ajamaan. Ei siinä muuta voinu tehä.",
+		"siemen": 402
+	},
+	"vaimo": {
+		"kuvaus": "woman in her late thirties, warm but strict alto voice, annoyed, dry, casual conversation",
+		"naytelause": "No jo on aikoihin eletty. Minä oon tässä kattonu tätä touhua ihan tarpeeksi pitkään, ja nyt se saa riittää.",
+		"siemen": 1200
+	},
+	"taksikuski": {
+		"kuvaus": "An older Finnish man over sixty, thin slightly hoarse voice, talkative, friendly, unhurried",
+		"naytelause": "No niin, mihinkäs sitä ollaan matkalla? Kyytiin vaan, laukku mahtuu tuohon taakse. Kyllä tästä pian perille päästään.",
+		"siemen": 1300
+	},
+	"helena": {
+		"kuvaus": "A Finnish woman in her forties, warm velvety voice, playful and self-assured, a smile in the voice, relaxed conversation",
+		"naytelause": "No hei! Istu siihen viereen, niin jutellaan. Minä oon ollu tänään koko päivän liikkeellä, ja nyt on aikaa.",
+		"siemen": 2103
+	},
+	"kaisuan_isanta": {
+		"kuvaus": "A Finnish farmer in his late fifties, deep sturdy chesty voice, hearty, slow countryside manner, outdoors",
+		"naytelause": "No päivää. Tuo pelto pitäis saaha valmiiksi ennen sadetta. Kone on tuolla ladon takana, kyllä sillä pärjää.",
+		"siemen": 2201
+	},
+	"kaisuan_emanta": {
+		"kuvaus": "A Finnish farm wife in her fifties, bright strong motherly voice, brisk and friendly",
+		"naytelause": "Tulukaa syömään nyt, ennen ku jäähtyy! Leipää on pöyässä ja kahvi tippuu. Istukaa vaan siihen, tilaa on.",
+		"siemen": 2300
+	},
+	"korpi-kalle": {
+		"kuvaus": "A Finnish backwoods moonshiner in his sixties, rough gravelly voice, loud, merry, mischievous, hearty laugh in the voice",
+		"naytelause": "No terve taas! Minä tulin mettästä suoraan, ku haistoin savun. Istutaan alas, niin kerron, mitä siellä tapahtu.",
+		"siemen": 2401
+	},
+	"poliisi": {
+		"kuvaus": "A Finnish police constable in his forties, firm calm baritone, official and matter-of-fact, clear articulation",
+		"naytelause": "Hyvää iltaa. Poliisista päivää. Pysykää siinä rauhassa, niin tarkistetaan paperit ja jutellaan hetki.",
+		"siemen": 2502
+	},
+	"masa": {
+		"kuvaus": "A Finnish man in his late twenties, small-town car enthusiast, nasal bright tenor voice, cocky, cheerful, talks fast",
+		"naytelause": "Joo ei mitään, kyllä se siitä lähtee! Mulla on tuolla autossa kaikki vehkeet, niin ei tarvi ku nostaa ja mennä.",
+		"siemen": 2600
+	},
+	"pentti": {
+		"kuvaus": "A Finnish man around sixty, jovial booming showman voice, warm bass-baritone, always amused, slow and savouring",
+		"naytelause": "No mutta terve! Hyppää kyytiin vaan, täällä on tilaa ja musiikki soi. Ei meillä oo kiire, kesäyö on pitkä.",
+		"siemen": 2700
+	},
+	"konnari": {
+		"kuvaus": "A Finnish train conductor in his fifties, polite friendly tenor voice, clear and routine",
+		"naytelause": "Hyvää päivää. Matkaliput, olkaa hyvä. Seuraava asema tulee noin kymmenen minuutin päästä, ovet aukeaa oikealla.",
+		"siemen": 2800
+	},
+	"bussikuski": {
+		"kuvaus": "A Finnish bus driver in his fifties, low gruff monotone voice, sleepy, laconic",
+		"naytelause": "No niin. Ovet kiinni ja mennään. Aikataulussa ollaan, perillä ollaan sitten kun ollaan.",
+		"siemen": 2900
+	},
+	"myyja": {
+		"kuvaus": "A Finnish used-car salesman in his forties, smooth ingratiating baritone voice, smiling, quick",
+		"naytelause": "Tervetuloa katsomaan! Tämä on ollut yhdellä omistajalla koko ajan, ja huollot on tehty ajallaan. Istukaa vaan rattiin.",
+		"siemen": 3000
+	},
+	"valittaja": {
+		"kuvaus": "A Finnish woman in her thirties, estate agent, bright professional friendly voice, clear articulation",
+		"naytelause": "Päivää, ja tervetuloa! Tästä päästään suoraan olohuoneeseen, ja ikkunoista näkyy koko piha. Katsokaa ihan rauhassa.",
+		"siemen": 3100
+	},
+	"roivainen": {
+		"kuvaus": "A Finnish small-town policeman in his fifties, dry nasal tired voice, slow, sarcastic, seen everything",
+		"naytelause": "Vai niin. Tätä minä vähän arvelinkin. No, kerro nyt rauhassa, mitä täällä oikein on tapahtunut.",
+		"siemen": 3200
+	},
+	"pomo": {
+		"kuvaus": "A Finnish gang boss in his forties, very low quiet voice, cold, slow and controlled, menacing calm",
+		"naytelause": "Istu alas. Minä en puhu tätä kahta kertaa. Sulla on minulle jotain, ja minä haluan sen tänään.",
+		"siemen": 3300
+	},
+	"joni": {
+		"kuvaus": "A Finnish man in his thirties, high energetic tenor voice, talks fast, enthusiastic, boastful, always joking",
+		"naytelause": "Hei, kattokaa tätä! Mää löin sen suoraan metsään, mutta se oli hieno lyönti. Kuka ottaa seuraavan?",
+		"siemen": 3400
+	},
+	"esa": {
+		"kuvaus": "A Finnish woodsman in his forties, very low calm bass voice, deadpan, slow, few words",
+		"naytelause": "Tuuli kääntyi. Huomenna sataa. Nuotio kannattaa tehdä tuohon kiven viereen.",
+		"siemen": 3500
+	},
+	"katja": {
+		"kuvaus": "A Finnish woman around thirty, warm slightly husky alto voice, confident, amused, relaxed",
+		"naytelause": "No moi! Tulkaa vaan peremmälle, kengät saa jättää tuohon. Kahvi on kohta valmista, ja pullaakin löytyy.",
+		"siemen": 3600
+	},
+	"hevari-tero": {
+		"kuvaus": "A Finnish heavy metal fan in his thirties, rough raspy baritone voice, grumpy, suspicious, intense",
+		"naytelause": "Minä sanon tämän vaan kerran. Ne kattoo meitä koko ajan, ja laskun maksaa aina tavallinen ihminen.",
+		"siemen": 3700
+	},
+	"sivikki-timo": {
+		"kuvaus": "A Finnish man in his twenties, car tuner, soft light tenor voice, dreamy, slow, proud",
+		"naytelause": "Kuuntele nyt tuota ääntä. Mää oon laittanu siihen kaikki rahat, ja se on ollu joka pennin arvonen.",
+		"siemen": 3800
+	},
+	"mummo_kepin_kanssa": {
+		"kuvaus": "A Finnish woman in her eighties, thin creaky trembling voice, sharp, indignant",
+		"naytelause": "Kuka siellä on? Minä en osta mitään, ja koira on irti. Menkää kotiin siitä, on jo myöhä.",
+		"siemen": 3900
+	},
+	"verotoimiston_raimo": {
+		"kuvaus": "A Finnish tax official in his late fifties, dry nasal monotone voice, pedantic, precise",
+		"naytelause": "Hyvää iltaa. Lomake täytetään kahtena kappaleena, ja liitteet toimitetaan kuun loppuun mennessä.",
+		"siemen": 4000
+	},
+	"unenpopperoinen_yovuorolainen": {
+		"kuvaus": "A Finnish man in his forties who was just woken up, hoarse sleepy low voice, mumbling, irritated",
+		"naytelause": "Mitä nyt? Mää tulin yövuorosta ja nukuin just. Puhukaa vähän hiljempaa, naapuritki nukkuu.",
+		"siemen": 4100
+	}
+}

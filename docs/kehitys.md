@@ -1120,7 +1120,21 @@ skripteillä `tools/aanet/rakenna_pyora_hengitys.py`, `korosta_kolina.py` ja `ra
 
 ## Puheäänet
 
-Kaikki repliikit tehdään avoimella puhemallilla Chatterbox Multilingual (MIT, Resemble AI) hahmon malliäänen
+**Välianimaatioiden repliikit** tehdään näytellen puhemallilla VoxCPM2 (Apache 2.0): `tools/aanet/nayttele.py`. Kohtauksen
+repliikit ovat listassa `tools/aanet/repliikit/<kohtaus>.json` (`kuka` = ääniryhmä, `teksti` = pelin repliikki täsmälleen,
+`ohje` = puhetapa englanniksi, `puhe` = teksti puhemallille, jos se poikkeaa pelin tekstistä, esim. isot kirjaimet). Hahmon ääni
+tulee malliäänestä `tools/aanet/nayttelijat/<ryhmä>.flac`, joka on tehty samalla mallilla kuvauksesta `tools/aanet/roolit.json`.
+Uusi repliikki: lisää rivi listaan, aja `tee` (3–5 ottoa, puheentunnistus valitsee selvimmän), kuuntele, aja `vie` ja
+`godot --headless --import`. `puuttuu` näyttää rivit, joilla ei ole ääntä. Kun pelin repliikki muuttuu, muuta sama teksti listaan.
+
+- **Kuka puhuu:** kuplan ja tekstityksen "Nimi: " -alku valitsee puhujan oman kansion (`audio.gd aaniryhma`: "Kaisuan isäntä" ->
+  `kaisuan_isanta`), jos siellä on repliikin ääni. Muuten puhujan kertoo `bubble.voice` tai `Sfx.speak(ryhmä, ...)`.
+- **Kesto:** kuva odottaa puheen loppuun: `cutscene.gd _say_wait`, matkoilla `matkakohtaus.gd` kuvan `aani` ja
+  `sanoo` (tekstityksen lainaus ääneen).
+- **Puhelin:** `Sfx.speak(..., puhelin = true)` soittaa kapeakaistaisella väylällä "Puhelu".
+- **Muut äänet eivät hiljene** puheen ajaksi (käyttäjän päätös 2026-12-26: eivät ne hiljene oikeassakaan maailmassa).
+
+Muut repliikit tehdään avoimella puhemallilla Chatterbox Multilingual (MIT, Resemble AI) hahmon malliäänen
 pohjalta (`tools/aanet/malliaanet/`, suomalaisia äänityksiä Googlen FLEURS-aineistosta, CC BY 4.0; lähteet
 `docs/tekijanoikeudet.md`). Hahmot: pelaaja, baarimikko, Ruukin porukka, kapteeni, auton omistaja sekä Helena, Marja, Liisa, tarjoilija ja Santtu (ryhmä `santtu`, #161: oletuksena Ruukin miehen malliääni `ruukki.flac` rauhallisempana ja matalampana, `puheaani.py HAHMOT/SAVY`). Hahmolla voi
 olla oma ryhmä (`Sfx.speak("helena", ...)`), muuten muu-ryhmän repliikin puhuja valitaan tekstin alusta (`puheaani.py PUHUJAT`, oletus Ruukin mies). Äänet ovat valmiita mp3-tiedostoja `assets/aanet/<ryhmä>/<tiiviste>.mp3`, joissa tiiviste on repliikin tekstin SHA-1:n 12 ensimmäistä
