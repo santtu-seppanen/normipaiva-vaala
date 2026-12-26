@@ -12520,6 +12520,22 @@ func _emanta_kysy() -> void:
 			await get_tree().process_frame)
 
 
+## Testeille: Vaalan aseman ajotie Asematieltä oven kohdalle, pisteet [x, z]. Haku paikasta, koska tiellä ei ole nimeä (V-894).
+func _aseman_ajotie(vl: Node3D) -> Array:
+	var ovi := Vector2(vl.station_door.x, vl.station_door.z)
+	var paras: Array = []
+	var paras_d := INF
+	for r: Dictionary in vl.data.side_roads:
+		if r.get("kind", "") != "road" or not r.get("hw", "") in ["service", "residential", "unclassified", "tertiary"]:
+			continue
+		for i in range(1, r.pts.size()):
+			var e := Vector2(r.pts[i][0], r.pts[i][1]).distance_to(ovi)
+			if e < paras_d:
+				paras_d = e
+				paras = r.pts.slice(0, i + 1)
+	return paras
+
+
 ## Talkooruoka pirtin pöydässä: emännän repliikki tai kysymys (kysy).
 func _pirtti(rivi: String, kysy := Callable()) -> void:
 	var site: RefCounted = mokki.kaisua.site
@@ -25892,15 +25908,13 @@ func _maybe_screenshot() -> void:
 		"mokkikaatuminen":
 			# Mopo kumoon aseman ajotiellä (kaukana päätiestä): nousee ajetulle tielle, ei Paapelin päähän.
 			_start_mopo()
+			mopo_trip.set_world("vaala")
 			var vl: Node3D = mopo_trip.vaala
 			var mp: CharacterBody3D = mopo_trip.mopo
 			for car in mopo_trip._cars:
 				car.process_mode = Node.PROCESS_MODE_DISABLED
 				car.visible = false
-			var acc: Array = []
-			for r in vl.data.side_roads:
-				if r.get("name", "") == "Aseman piha":
-					acc = r.pts
+			var acc: Array = _aseman_ajotie(vl)
 			var a := Vector3(acc[0][0], 0, acc[0][1])
 			var b := Vector3(acc[1][0], 0, acc[1][1])
 			var dir := (b - a).normalized()
@@ -25918,10 +25932,13 @@ func _maybe_screenshot() -> void:
 			print("KAATUMINEN kumoon %s, ylös %s (siirtymä %.1f m), asemalle %.0f m, Paapelin päähän %.0f m, pystyssä %s, ohjaus %s" % [at, mp.position,
 				Vector2(mp.position.x - at.x, mp.position.z - at.z).length(), Vector2(mp.position.x - sd.x, mp.position.z - sd.z).length(),
 				mp.position.distance_to(vl.road_pos(3)), not mp.fallen, mp.controls_enabled])
+			if mp.fallen or not mp.controls_enabled or Vector2(mp.position.x - at.x, mp.position.z - at.z).length() > 15.0:
+				print("TESTI VIKA kaatumisen jälkeen mopo ei ole pystyssä lähellä kaatumispaikkaa")
 			get_tree().quit()
 		"mokkiasema":
-			# Vaalan asema ja liikenneympyrä: kuvat ympyrästä, asemasta ja laiturilta sekä mopolla ympyrästä asemalle.
+			# Vaalan asema: kuvat ylhäältä, ovelta ja laiturilta sekä mopolla ajotietä asemalle.
 			_start_mopo()
+			mopo_trip.set_world("vaala")
 			var vl: Node3D = mopo_trip.vaala
 			_msg.text = ""
 			_note.visible = false
@@ -25953,54 +25970,15 @@ func _maybe_screenshot() -> void:
 			await snap.call("_laituri.png", pc + Vector3(ast.along[0], 0, ast.along[1]) * 30.0 + Vector3(0, 2.5, 0), pc + Vector3(0, 2, 0))
 			var tg: Vector3 = vl.station_door
 			var mp: CharacterBody3D = mopo_trip.mopo
-			var si: int = vl.road.size() - 40
-			var d: Vector3 = vl.road_dir(si)
-			mp.position = vl.road_pos(si) + Vector3(0, 0.6, 0) + d.cross(Vector3.UP) * 1.6
+			# Reitti: aseman ajotie Asematieltä ovelle.
+			var goals: Array = _aseman_ajotie(vl).map(func(q: Array) -> Vector3: return Vector3(q[0], 0, q[1]))
+			var d: Vector3 = (goals[1] - goals[0]).normalized()
+			mp.position = goals[0] + Vector3(0, vl.h(goals[0].x, goals[0].z) + 0.6, 0)
 			mp.rotation.y = atan2(-d.x, -d.z)
 			mp.activate_camera()
-			# Reitti: ympyrän länsilaita ja aseman ajotie (Aseman piha) ympyrästä ovelle.
-			var goals: Array = [rc + (vl.road_pos(si) - rc).normalized() * 9.0]
-			var chain: Array = []
-			var at2 := Vector2(rc.x, rc.z)
-			var used := {}
-			for step in 10:
-				var best_r = null
-				var best_d := 25.0
-				var rev := false
-				for r in vl.data.side_roads:
-					if not (r.get("name", "") in ["Ratatie", "Asematie"]) or used.has(r):
-						continue
-					var a2 := Vector2(r.pts[0][0], r.pts[0][1])
-					var b2 := Vector2(r.pts[-1][0], r.pts[-1][1])
-					for e in 2:
-						var d2 := (a2 if e == 0 else b2).distance_to(at2)
-						if d2 < best_d:
-							best_d = d2
-							best_r = r
-							rev = e == 1
-				if best_r == null:
-					break
-				used[best_r] = true
-				var rp: Array = best_r.pts.duplicate()
-				if rev:
-					rp.reverse()
-				chain.append_array(rp)
-				at2 = Vector2(rp[-1][0], rp[-1][1])
-			var acc_start := Vector2.ZERO
-			for r in vl.data.side_roads:
-				if r.get("name", "") == "Aseman piha":
-					acc_start = Vector2(r.pts[0][0], r.pts[0][1])
-					var kmin := 0
-					for k in chain.size():
-						if Vector2(chain[k][0], chain[k][1]).distance_to(acc_start) < Vector2(chain[kmin][0], chain[kmin][1]).distance_to(acc_start):
-							kmin = k
-					for k in range(0, kmin + 1, 2) if not chain.is_empty() else []:  # Ratatie poistui suorien teiden myötä
-						goals.append(Vector3(chain[k][0], 0, chain[k][1]))
-					for q in r.pts:
-						goals.append(Vector3(q[0], 0, q[1]))
-			print("ASEMA reitillä %d tavoitetta, Ratatietä %d pistettä" % [goals.size(), chain.size()])
+			print("ASEMA reitillä %d tavoitetta" % goals.size())
 			var gi := 0
-			# --nopeus: täysi kaasu (jarru vain jyrkissä mutkissa), huippunopeus ja pinnat Ratatiellä ja ajotiellä.
+			# --nopeus: täysi kaasu (jarru vain jyrkissä mutkissa), huippunopeus ja pinnat ajotiellä.
 			var fast := OS.get_cmdline_user_args().has("--nopeus")
 			var top := 0.0
 			var codes := {}
@@ -26032,10 +26010,10 @@ func _maybe_screenshot() -> void:
 			for i in 20:
 				await get_tree().physics_frame
 			print("ASEMA mopolla ovelta %.1f m, vihje '%s'" % [Vector2(mp.position.x - tg.x, mp.position.z - tg.z).length(), mopo_trip.hint])
-			var rd := INF
-			for q in chain:
-				rd = minf(rd, Vector2(q[0] - mp.position.x, q[1] - mp.position.z).length())
-			print("ASEMA mopo %s, Ratatiestä %.1f m, ajettava %s, reuna %.2f, tavoite %d/%d %s, seinä %s" % [mp.position, rd,
+			var perilla: float = Vector2(mp.position.x - tg.x, mp.position.z - tg.z).length()
+			if gi < goals.size() - 1 or perilla > 12.0:
+				print("TESTI VIKA mopo ei pääse ajotietä asemalle: tavoite %d/%d, ovelta %.1f m" % [gi, goals.size(), perilla])
+			print("ASEMA mopo %s, ajettava %s, reuna %.2f, tavoite %d/%d %s, seinä %s" % [mp.position,
 				vl.drivable(mp.position.x, mp.position.z), mp._curb, gi, goals.size(), goals[gi], mp.is_on_wall()])
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_mopo.png"))
 			get_tree().quit()
