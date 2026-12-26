@@ -19,7 +19,7 @@ var _lahi: Array = []
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--kaukana":
-			transform = Transform3D(Basis(Vector3.UP, 0.65), Vector3(-26000, 0, 26000))
+			transform = Transform3D(Basis(Vector3.UP, 0.65), Vector3(-26000, 0, 26000))  # Kajaanin vanha paikka: ankarampi kuin pelin nykyiset
 		if not a.begins_with("--"):
 			_out = a
 	DirAccess.make_dir_recursive_absolute(_out)

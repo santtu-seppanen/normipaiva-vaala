@@ -1,15 +1,16 @@
 extends Node
 ## Kartta samoista kulmista eri etäisyyksillä origosta: katoaako tai välkkyykö ohuita kerroksia, kun sijainti pyöristyy.
-## Paikat: "peli" (KAJAANI_POS tai VAALA_POS), "uusi" (ehdotus, alle 5 km origosta) ja "origo" (vertailukohta). Sama ajo siirtää kartan
+## Paikat: "vanha" (ennen siirtoa #432, 14–37 km origosta), "peli" (KAJAANI_POS tai VAALA_POS) ja "origo" (vertailukohta). Sama ajo siirtää kartan
 ## paikasta toiseen, joten sisältö on kaikissa sama. Jokaisesta näkymästä KUVIA kuvaa, kun kamera siirtyy 1 mm kerrallaan: silmä ei näe
 ## eroa, joten muuttuva pikseli = välke. Ennen kuvia odotetaan, että piirto asettuu (kaksi samaa kuvaa peräkkäin), aika on pysäytetty,
 ## paikkojen järjestys kiertää näkymittäin ja viimeinen kuva (_v) on samasta kohdasta kuin ensimmäinen (kontrolli: kohina ilman liikettä).
 ## Ilman näitä ensimmäisenä kuvattu paikka näytti aina välkkyvän eniten. Kuvat <kansio>/<paikka>/, vertailu tools/testit/tarkkuus_vertaa.py <kansio>.
-## Näkymät: Kajaanissa toimintopisteet ja paikat, autot ja hahmot lähikuvina; Vaalassa ovet ja kyltit (doors).
-## Ajo: tools/testit/aja.sh tscn tools/testit/tarkkuus_kartta.tscn [--kartta=kajaani|vaala] [--vain=<nimen osa>[,...]] [--kaanna]
+## Näkymät: Kajaanissa toimintopisteet ja paikat, autot ja hahmot lähikuvina; Vaalassa ovet ja kyltit (doors); Paapelissa (mokki)
+## rakennukset ja pihan paikat neljästä suunnasta.
+## Ajo: tools/testit/aja.sh tscn tools/testit/tarkkuus_kartta.tscn [--kartta=kajaani|vaala|mokki] [--vain=<nimen osa>[,...]] [--kaanna]
 
-const UUSI := {"kajaani": Vector3(3900, 0, 2300), "vaala": Vector3(-4000, 0, 3300)}  # ehdotus (docs/kehitys.md "Karttojen paikat")
-const ORIGO := {"kajaani": Vector3.ZERO, "vaala": Vector3(-7850, 0, 5600)}  # Vaalan keskusta on kartan pisteessä (7850, -5600)
+const VANHA := {"kajaani": Vector3(-26000, 0, 26000), "vaala": Vector3(13000, 0, 6000), "mokki": Vector3(13000, 0, 6000)}  # ennen siirtoa
+const ORIGO := {"kajaani": Vector3.ZERO, "vaala": Vector3(-7850, 0, 5600), "mokki": Vector3.ZERO}  # Vaalan keskusta on kartan pisteessä (7850, -5600)
 const KUVIA := 3
 const ASETU := 12  # enintään näin monta odotuskuvaa
 const Ruutu := preload("res://tools/testit/ruutu.gd")
@@ -20,6 +21,7 @@ var _vain := PackedStringArray()
 var _kaanna := false  # paikat käänteisessä järjestyksessä: paljastaa, johtuuko ero kuvausjärjestyksestä
 var _k: Node3D  # kartta
 var _juuri: Node3D  # siirrettävä solmu
+var _mokki_ero := Vector3.ZERO  # mökin paikka Vaalan kehyksessä
 var _seuraa: Array = []  # [solmu, paikka kartassa]: autot ja hahmot ovat maailman koordinaateissa, joten ne siirretään itse
 
 
@@ -39,7 +41,7 @@ func _ready() -> void:
 func _aja() -> void:
 	seed(1)
 	var main_gd: GDScript = load("res://scripts/main.gd")
-	var paikat := {"peli": main_gd.KAJAANI_POS if _kartta == "kajaani" else main_gd.VAALA_POS, "uusi": UUSI[_kartta], "origo": ORIGO[_kartta]}
+	var paikat := {"vanha": VANHA[_kartta], "peli": main_gd.KAJAANI_POS if _kartta == "kajaani" else main_gd.VAALA_POS, "origo": ORIGO[_kartta]}
 	var jono: Array = paikat.keys()
 	if _kaanna:
 		jono.reverse()
@@ -59,10 +61,12 @@ func _aja() -> void:
 			await get_tree().process_frame
 		m.clock_min = 12 * 60
 		m._start_mopo(false)
-		await m.mopo_trip.vaala_rakenna(func(_t: String, _o: float) -> void: pass)
-		m.mopo_trip.set_world("vaala")
-		_k = m.mopo_trip.vaala
+		if _kartta == "vaala":
+			await m.mopo_trip.vaala_rakenna(func(_t: String, _o: float) -> void: pass)
+		m.mopo_trip.set_world("vaala" if _kartta == "vaala" else "neittava")
+		_k = m.mopo_trip.vaala if _kartta == "vaala" else m.mokki
 		_juuri = m.mopo_trip
+		_mokki_ero = m.mokki.position - main_gd.VAALA_POS
 		for i in 5:
 			await get_tree().process_frame
 		m._env.fog_enabled = false
@@ -92,6 +96,8 @@ func _aja() -> void:
 		for paikka: String in kierto:
 			DirAccess.make_dir_recursive_absolute("%s/%s" % [_out, paikka])
 			_juuri.position = paikat[paikka]
+			if _kartta == "mokki":
+				_k.position = paikat[paikka] + _mokki_ero  # mökki on oma solmunsa Neittävän kartan päällä
 			for q: Array in _seuraa:
 				(q[0] as Node3D).global_transform = _k.global_transform * (q[1] as Transform3D)
 			_kamera(cam, nk, ulos, sivu, 0)
@@ -126,6 +132,18 @@ func _asetu() -> int:
 ## [nimi, kohde (kartan paikallinen), kameran suunta kohteesta, etäisyys].
 func _nakymat() -> Array:
 	var out: Array = []
+	if _kartta == "mokki":
+		var M := load("res://scripts/mokki.gd")
+		for q: Array in [["talo_kuisti", Vector3(1.0, 1.6, 2.5), Vector3(0.3, 0, 1), 8.0], ["talo_tie", Vector3(0, 1.6, -3.5), Vector3(-0.3, 0, -1), 7.0],
+				["talo_paaty", Vector3(4.2, 1.6, 0), Vector3(1, 0, 0.3), 6.0], ["ovi", M.DOOR_LOCAL + Vector3(0, 1.3, 0), Vector3(1, 0, 0.5), 3.0],
+				["savusauna", M.SAUNA_C + Vector3(0, 1.3, 0), Vector3(-0.6, 0, 1), 6.5], ["savusauna_tie", M.SAUNA_C + Vector3(0, 1.3, 0), Vector3(0.4, 0, -1), 6.5],
+				["palju", M.TUB_LOCAL + Vector3(0, 0.6, 0), Vector3(-0.5, 0, -1), 3.5], ["keittio", M.KITCHEN_LOCAL + Vector3(0, 1.1, 0), Vector3(1, 0, 0.3), 4.5],
+				["huussi", M.HUUSSI_LOCAL + Vector3(0, 1.1, 0), Vector3(0.4, 0, 1), 4.0], ["halot", M.HALKO_LOCAL + Vector3(0, 0.7, 0), Vector3(1, 0, -0.6), 3.0],
+				["mopo", M.MOPO_LOCAL + Vector3(0, 0.6, 0), Vector3(0.6, 0, -1), 2.5], ["tikka", M.DART_TREE + Vector3(0, 1.6, 0), Vector3(0.1, 0, -1), 2.5],
+				["laituri", M.DOCK_LOCAL + Vector3(0, 0.4, -8.0), Vector3(-0.4, 0, -1), 6.0], ["nuotio", M.NUOTIO_LOCAL + Vector3(0, 0.4, 0), Vector3(1, 0, -0.4), 3.0]]:
+			var t: Vector3 = q[1]
+			out.append([q[0], Vector3(t.x, t.y + _k.h(t.x, t.z), t.z), (q[2] as Vector3).normalized(), q[3]])
+		return out
 	if _kartta == "vaala":
 		for d: Dictionary in _k.doors:
 			var o: Vector3 = d.get("out", Vector3.FORWARD)

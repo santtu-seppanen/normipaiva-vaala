@@ -3126,7 +3126,7 @@ func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := C
 
 # --- Pentin kyyti (#299, rikos/pentti.gd) ---------------------------------------------------------------
 
-const PENTTI_STAGE := Vector3(-6000, 0, 3000)
+const PENTTI_STAGE := Vector3(-9000, 0, 0)
 ## Kyytikohtauksen kuplat autosta (ei näytetä mitään: vihjailu, heiluva auto, huurtuvat ikkunat ja kämmenen jälki riittävät).
 const PENTTI_RIDE_LINES := ["Pentti: \"Penkit on lämpimät, sanoinhan!\"", "Pentti: \"Laitetaanpa vähän kovemmalle...\"",
 	"(Radiosta soi humppa. Auto keinuu.)", "Pentti: \"Hups, vaihdekeppi!\"", "(Ikkunat on ihan huurussa.)",

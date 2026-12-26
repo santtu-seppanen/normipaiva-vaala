@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Vertaa tarkkuus_kartta.gd:n kuvia: <ajokansio> [<tuloskansio>]. Ajokansiossa on alikansio paikkaa kohden (peli, uusi, origo).
+"""Vertaa tarkkuus_kartta.gd:n kuvia: <ajokansio> [<tuloskansio>]. Ajokansiossa on alikansio paikkaa kohden (vanha, peli, origo).
 välke = pikselit, jotka vaihtuvat selvästi, kun kamera siirtyy 1 mm; kohina = sama ilman kameran liikettä (_v),
 ero = selvästi eri väriset pikselit kuin origossa.
 Yksittäiset reunapikselit suodatetaan (3 x 3 -naapurustosta vähintään 7 mukana), joten jäljelle jäävät pinnat, jotka katoavat tai
-välkkyvät. Tuloskansioon kuva näkymittäin: origo | uusi | peli. Vaatii: pillow, numpy."""
+välkkyvät. Tuloskansioon kuva näkymittäin: origo | peli | vanha. Vaatii: pillow, numpy."""
 import glob
 import os
 import sys
@@ -15,7 +15,7 @@ from PIL import Image
 RAJA = 30
 kansio = sys.argv[1]
 ulos = sys.argv[2] if len(sys.argv) > 2 else None
-paikat = [p for p in ("peli", "uusi", "origo") if os.path.isdir(f"{kansio}/{p}")]
+paikat = [p for p in ("vanha", "peli", "origo") if os.path.isdir(f"{kansio}/{p}")]
 
 
 def yhtenaiset(m):
@@ -49,7 +49,7 @@ def nakyma(f):
     if ulos:
         os.makedirs(ulos, exist_ok=True)
         Image.fromarray(np.concatenate([s[p][0] for p in reversed(paikat)], axis=1).astype(np.uint8)).save(f"{ulos}/{n}.png")
-    return (v["peli"] - v["origo"], n, v, e, k)
+    return (v["vanha"] - v["origo"], n, v, e, k)
 
 
 with ProcessPoolExecutor(2) as pool:

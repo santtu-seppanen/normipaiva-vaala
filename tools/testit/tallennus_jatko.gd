@@ -9,7 +9,7 @@ extends Node
 ## kämpän soiva puhelin soi jatkossa uudelleen. Vaiheet kulkevat uudelleenlatauksen yli main.gd:n
 ## staattisessa testi_jatko-sanakirjassa; main.gd:n testihaara ajaa run():n jokaisen käynnistyksen lopussa. Lopuksi alkuperäinen
 ## testitallennus ja tallennuspaikka 5 palautetaan. Kämpän tapaukset tarvitsevat scripts/kamppa_interior.gd:n (muuten
-## "ei tarkistettu"). Ajo kestää uudelleenlatausten takia: GODOT_AIKARAJA=2400. TJ_KOPIO=<kansio>: jokaisen tapauksen
+## "ei tarkistettu"). Retken tallennus muutetaan vanhan kartan paikkoihin (_vanha_kartta; TJ_VANHA_KARTTA=1: kaikki). Ajo kestää uudelleenlatausten takia: GODOT_AIKARAJA=2400. TJ_KOPIO=<kansio>: jokaisen tapauksen
 ## tallennus kopioidaan kansioon (<tapaus>.cfg), esim. ennakkovalikon mittaukseen (tools/testit/ennakkovalikko.gd).
 
 const Mokki := preload("res://scripts/mokki.gd")
@@ -257,9 +257,26 @@ func _tallenna_ja_lataa(kirjaa := true, vaiheittain := false) -> bool:
 	tj.odotus["kello"] = main.clock_min
 	tj.odotus["rahat"] = main.money
 	main._save_game()
+	if tj.lista[tj.vaihe] == "retki" or OS.get_environment("TJ_VANHA_KARTTA") == "1":
+		_vanha_kartta()
 	_kopio(tj.lista[tj.vaihe])
 	_lataa_uudelleen(vaiheittain)
 	return true
+
+
+## Tallennus sellaiseksi kuin ennen karttojen siirtoa (#432): Vaalan ja mökin paikat vanhan VAALA_POS:n kehyksessä, ei kartta_pos-tietoa.
+## Jatkon tarkistukset ovat samat, joten latauksen muunnoksen (main.gd _jatko_siirra) pitää viedä hahmo oikeaan kohtaan.
+func _vanha_kartta() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(main.SAVE_PATH)
+	var p: Dictionary = cfg.get_value("paikka", "tiedot", {})
+	p.erase("kartta_pos")
+	for k in ["pos", "retki_from"]:
+		if p.get(k) is Vector3:
+			p[k] += main.VAALA_POS_VANHA - main.VAALA_POS
+	cfg.set_value("paikka", "tiedot", p)
+	cfg.save(main.SAVE_PATH)
+	print("TJ %s: tallennus muutettu vanhan kartan paikkoihin, pos %s" % [tj.lista[tj.vaihe], p.get("pos")])
 
 
 ## TJ_KOPIO=<kansio>: tapauksen tallennus talteen (<tapaus>.cfg), esim. ennakkovalikon mittaukseen.

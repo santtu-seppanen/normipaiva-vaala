@@ -1,8 +1,8 @@
 extends Node
 ## Tarkka näyttämö: lähikuvan paikka lähellä maailman origoa, taustana oikea paikka kaukana.
 ##
-## Kajaani on pelimaailmassa 26 km päässä origosta (main.gd KAJAANI_POS). Siellä 32-bittinen paikka on tarkka vain noin 2 mm:iin,
-## mikä ei riitä lähikuvaan (perhon kuidut, lanka, kameran liike). Tämä solmu siirtää kohteen (esim. sidontapöydän tavarat) pelin
+## Kajaani on pelimaailmassa noin 5 km päässä origosta (main.gd KAJAANI_POS; ennen siirtoa #432 37 km). Siellä 32-bittinen paikka on
+## tarkka 0,5 mm:iin (ennen 2 mm:iin), mikä ei riitä lähikuvaan (perhon kuidut, lanka, kameran liike). Tämä solmu siirtää kohteen (esim. sidontapöydän tavarat) pelin
 ## ajaksi näyttämölle PAIKKA samaan ilmansuuntaan ja piirtää kuvan kahdessa osassa:
 ##   tausta = oikea paikka omalla kamerallaan (lineaarinen HDR-kuva),
 ##   taulu  = näyttämö pelin kameralla, tausta kaukorajalla: sama aurinko, taivas, varjot, syväterävyys ja sävytys.

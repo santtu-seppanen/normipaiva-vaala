@@ -48,7 +48,8 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 - **Paljon pieniä esineitä** (pakkaukset, laput, esitteet) kootaan `S.Era`:lla yhteen verkkoon.
 - **`S.yhdista(huone)`** rakentamisen lopuksi, ennen hahmoja: saman materiaalin perusmuodot yhdeksi verkoksi. Osa, joka liikkuu tai piilotetaan,
   merkitään `set_meta("liikkuu", true)`.
-- **Paikka pelissä.** Huoneet ovat omina taskuinaan 800 m:n ruudukossa lähellä origoa (`main.gd` `*_INT_POS`, x -2000…2000, z 1200…3600). Kaukana
+- **Paikka pelissä.** Huoneet ovat omina taskuinaan 800 m:n ruudukossa lähellä origoa (`main.gd` `*_INT_POS`, x -2000…2000, z 1200…4400). Uusi paikka on vähintään
+  900 m kartoista: aja `tools/testit/karttojen_paikat.tscn` ([kehitys.md](kehitys.md), "Karttojen paikat"). Kaukana
   sijainti pyöristyy: 20 km:n päässä 2 mm:iin, jolloin kylttien tekstit, kellotaulut ja ovien lasit katosivat alustansa sisään. Alle 4 km:n päässä
   pyöristys on 0,2 mm. Eri solmuissa olevien kerrosten väliin jätetään silti vähintään 2 mm.
 - **Huoneet eivät näy toisistaan:** `S.vain_lahelta(huone)` piirtää huoneen vain alle 300 m:n päästä. `S.yhdista` kutsuu sitä itse.
@@ -64,8 +65,8 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 - **Hahmo mitataan ennen kalusteita.** Istuma-animaatiossa lantio on noin 0,3 m juuren takana (malli `kartanosali.gd tuoli`, `ISTUJA_Z`), ja
   seisovan hahmon `Idle` on käyntiasento, jossa jalkaterät ovat 0,7 m erillään: tiskin taakse tarvitaan sokkelisyvennys ja vapaa seinä
   kantapään kohdalle. Pinnat saa `Pose.limb_points`:lla kalusteen koordinaateissa.
-- **Kaukana origosta oleva huone.** Radio Kajauksen studio rakennetaan pelissä kohtaan (-34000, 0, 20000), jossa liukuluvun tarkkuus on
-  2–4 mm: pystypinnoilla päällekkäisten osien väli on vähintään 5 mm, muuten ne värisevät. `minihuoneet_kuvat` kuvaa huoneen origossa eikä
+- **Kaukana origosta oleva huone.** Yli 8 km:n päässä origosta liukuluvun tarkkuus on 1–4 mm (Radio Kajauksen studio oli ennen 39 km:n päässä):
+  pystypinnoilla päällekkäisten osien väli on vähintään 5 mm, muuten ne värisevät. `minihuoneet_kuvat` kuvaa huoneen origossa eikä
   paljasta tätä, joten kerrokset katsotaan pelin omista kuvista (`aja.sh scene kajaus`).
 - **Pelin liikuttamat osat ja kyltit.** Osat, joihin peli viittaa (pyörivä levy, liu'ut, viisarit), ja `B.sign_plate`-kyltit merkitään
   `set_meta("liikkuu", true)` ennen `S.yhdista`-kutsua, muuten yhdistäminen vapauttaa ne. Vanhoihin kyltteihin ei kosketa: uudet seinätavarat
