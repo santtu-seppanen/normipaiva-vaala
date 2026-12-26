@@ -1398,11 +1398,11 @@ loppupää liukuu pinnalle ja alkupää kiertää polea) -> `pair_contacts` (pai
 ## Karttojen paikat ja sijainnin tarkkuus
 
 Pelin sijainnit ovat 32-bittisiä liukulukuja, joten askel kasvaa etäisyyden mukana: alle 4 km origosta 0,2 mm, 4–8 km 0,5 mm, 8–16 km 1 mm ja
-16–32 km 2 mm. Kartat siirrettiin 26.12.2026 lähelle origoa (#432). Mökki (Paapeli) ja Neittävä kulkevat `VAALA_POS`:n mukana.
+16–32 km 2 mm. Kartat siirretään lähelle origoa (#432, kesken 26.12.2026). Mökki (Paapeli) ja Neittävä kulkevat `VAALA_POS`:n mukana.
 
 | Kartta | Ennen | Nyt (`main.gd`) | Maasto (m) |
 |---|---|---|---|
-| Kajaani | (−26000, 26000), askel 2 mm | `KAJAANI_POS` = (4400, 0, 2500), askel 0,2–0,5 mm | x 2966…5245, z 935…3793 |
+| Kajaani | (−26000, 26000), askel 2 mm | `KAJAANI_POS` = (4650, 0, 2500), askel 0,2–0,5 mm | x 2900…5695, z 935…3793 |
 | Neittävä ja mökki | (13000, 6000), askel 1 mm | `VAALA_POS` = (−4900, 0, 2750), askel 0,2–0,5 mm | x −6900…−2900, z −450…4126 |
 | Vaala | keskusta (20650, 730), askel 2 mm | `VAALA_POS`, keskusta (2950, −2850), askel 0,2 mm | x 1016…4824, z −4750…−910 |
 
@@ -1432,10 +1432,25 @@ ilmoittaa liian pienet välit. Aja se, kun lisäät `*_POS`-paikan tai siirrät 
 
 OpenGL:llä (selainversio) katoavat myös saman verkon sisäiset kerrokset (37 km:ssä 1 mm:n rako 15 %), Vulkanilla eivät.
 
-**Välke kartoilla.** `tools/testit/tarkkuus_kartta.tscn` kuvaa samat näkymät vanhassa ja nykyisessä paikassa ja origossa, ja `tarkkuus_vertaa.py` laskee
-pikselit, jotka vaihtuvat selvästi, kun kamera siirtyy 1 mm (1280 x 720 kuva, 921 600 pikseliä, OpenGL). Mediaani näkymää kohti:
+**Välke kartoilla (kesken, 26.12.2026).** `tools/testit/tarkkuus_kartta.tscn` kuvaa samat näkymät kartan eri paikoissa (`--paikka=<nimi>:<x>,<z>`), ja
+`tarkkuus_vertaa.py` laskee pikselit, jotka vaihtuvat selvästi, kun kamera siirtyy 1 mm (1280 x 720 kuva, 921 600 pikseliä, OpenGL). Auringon varjot ovat
+mukana. Mediaani näkymää kohti:
 
-@@TAULUKKO@@
+| Sijoittelu (`VAALA_POS` x, z) | Paapeli (11–12 näkymää) | Vaala (7 ovea) |
+|---|---|---|
+| Ennen (13000, 6000) | 8 420 | 5 148 |
+| A (−4900, 2750): Vaala 4,1 km, Paapeli 5,6 km origosta | 4 068 | 356 |
+| B (0, −1080): Paapeli 1,1 km, Vaala 10,3 km | 280 | 6 119 |
+| C (−3950, 2750): kumpikin 4,8 km | 4 432 | 1 331 |
+| D (−7850, 3960): Vaala 1,6 km | – | 164 |
+
+Kajaani (9 näkymää): ennen 768, (4650, 2500) 98 ja (100, −900) 101. Kajaanille riittää siis pysyvä paikka. Paapelin ja Vaalan saa molemmat kuntoon vain,
+jos yhteinen kehys siirretään kartan vaihtuessa (`mopo_trip.gd set_world`): Paapelissa paikka B, Vaalassa paikka D.
+
+Jäljelle jäävä välke on varjojen reunoissa. Godot pyöristää varjokartan paikan tekseleihin, joiden koko lasketaan kameran näkymäkartion kulmista maailman
+koordinaateissa (`renderer_scene_cull.cpp _light_instance_setup_directional_shadow`). Koon pyöristysvirhe kertautuu etäisyydellä, joten reuna hyppii noin
+puoli tekseliä vielä 3–5 km:n päässä. Sama kaava 32-bittisenä laskettuna: vakiosäteellä hyppyjä ei ole millään etäisyydellä. Moottorikorjaus on ehdotettu
+(Godot PR #124031, issue #126883), mutta sitä ei ole 4.8:n julkaisutiedoissa.
 
 Mittauksen ehdot (ilman näitä tulos oli väärä: ensimmäisenä kuvattu paikka näytti aina välkkyvän eniten): piirto saa asettua ennen kuvia, paikkojen
 järjestys kiertää, aika on pysäytetty, ja jokaisesta paikasta on kontrollikuva ilman kameran liikettä (kohina 0 lähes kaikissa).

@@ -8,6 +8,7 @@ extends Node
 ## Näkymät: Kajaanissa toimintopisteet ja paikat, autot ja hahmot lähikuvina; Vaalassa ovet ja kyltit (doors); Paapelissa (mokki)
 ## rakennukset ja pihan paikat neljästä suunnasta.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/tarkkuus_kartta.tscn [--kartta=kajaani|vaala|mokki] [--vain=<nimen osa>[,...]] [--kaanna]
+## [--paikka=<nimi>:<x>,<z> ...] (oletuspaikkojen tilalle, esim. uuden sijoittelun vertailu)
 
 const VANHA := {"kajaani": Vector3(-26000, 0, 26000), "vaala": Vector3(13000, 0, 6000), "mokki": Vector3(13000, 0, 6000)}  # ennen siirtoa
 const ORIGO := {"kajaani": Vector3.ZERO, "vaala": Vector3(-7850, 0, 5600), "mokki": Vector3.ZERO}  # Vaalan keskusta on kartan pisteessä (7850, -5600)
@@ -18,6 +19,7 @@ const Ruutu := preload("res://tools/testit/ruutu.gd")
 var _out := "user://tarkkuus"
 var _kartta := "kajaani"
 var _vain := PackedStringArray()
+var _omat := {}  # --paikka: nimi -> kartan paikka oletuspaikkojen tilalle
 var _kaanna := false  # paikat käänteisessä järjestyksessä: paljastaa, johtuuko ero kuvausjärjestyksestä
 var _k: Node3D  # kartta
 var _juuri: Node3D  # siirrettävä solmu
@@ -31,6 +33,9 @@ func _ready() -> void:
 			_kartta = a.trim_prefix("--kartta=")
 		elif a.begins_with("--vain="):
 			_vain = a.trim_prefix("--vain=").split(",", false)
+		elif a.begins_with("--paikka="):  # oma vertailupaikka: --paikka=<nimi>:<x>,<z> (useita)
+			var o := a.trim_prefix("--paikka=").split(":")
+			_omat[o[0]] = Vector3(float(o[1].get_slice(",", 0)), 0, float(o[1].get_slice(",", 1)))
 		elif a == "--kaanna":
 			_kaanna = true
 		elif not a.begins_with("--"):
@@ -42,6 +47,8 @@ func _aja() -> void:
 	seed(1)
 	var main_gd: GDScript = load("res://scripts/main.gd")
 	var paikat := {"vanha": VANHA[_kartta], "peli": main_gd.KAJAANI_POS if _kartta == "kajaani" else main_gd.VAALA_POS, "origo": ORIGO[_kartta]}
+	if not _omat.is_empty():
+		paikat = _omat
 	var jono: Array = paikat.keys()
 	if _kaanna:
 		jono.reverse()
@@ -70,8 +77,7 @@ func _aja() -> void:
 		for i in 5:
 			await get_tree().process_frame
 		m._env.fog_enabled = false
-		for n in m.find_children("*", "DirectionalLight3D", true, false):
-			(n as DirectionalLight3D).shadow_enabled = false  # varjokartan oma kohina sotkisi vertailun
+		m._sun.shadow_enabled = true  # varjojen reunat hyppivät kaukana origosta: mukana mittauksessa
 		for n in m.find_children("*", "CanvasLayer", true, false):
 			(n as CanvasLayer).visible = false
 		m.process_mode = Node.PROCESS_MODE_DISABLED
@@ -177,6 +183,8 @@ func _valo() -> void:
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.75, 0.77, 0.8)
 	add_child(env)
-	var sun := DirectionalLight3D.new()  # ei varjoja: varjokartan oma kohina sotkisi vertailun
+	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, 130, 0)
+	sun.shadow_enabled = true  # kuten pelissä (main.gd, varjot täydellä)
+	sun.directional_shadow_max_distance = 180.0
 	add_child(sun)
