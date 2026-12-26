@@ -2,12 +2,13 @@ extends Node
 ## Kajaanin baarien taustamusiikki (kajaani_baari_interior.gd): soittolista paikan mukaan, biisi vaihtuu loppuessa ja
 ## pyynnöstä (jukeboksi, DJ). Vaikenee, kun Sfx-musiikki soi (Titty Twisterin kabinetti), ja jatkaa sen jälkeen samasta
 ## kohdasta. Domino on yökerho (disko), Marilyn tanssiravintola (disko), Titty Twisterissä vuorottelevat Oulujärven
-## biisit, ja Kympin paikassa soi iskelmä.
+## biisit, ja Kympin paikassa ja Asemanbaarissa soi iskelmä.
 
 const Biisit := preload("res://scripts/oulujarvibiisit.gd")
 const Headphones := preload("res://scripts/headphones.gd")
 const Iskelmat := preload("res://scripts/iskelmat.gd")
-const DB := {"domino": -9.0, "marilyn": -9.0, "titty_twister": -10.0, "kympin_paikka": -12.0}
+const DB := {"domino": -9.0, "marilyn": -9.0, "titty_twister": -10.0, "kympin_paikka": -12.0, "asemanbaari": -14.0}
+const ISKELMAPAIKAT := ["kympin_paikka", "asemanbaari"]
 
 var kind := "domino"
 var lista: Array = []  # [[polku, nimi], ...]
@@ -18,7 +19,7 @@ var _paalla := false
 
 static func soittolista(k: String) -> Array:
 	var out := []
-	if k == "kympin_paikka":
+	if k in ISKELMAPAIKAT:
 		for sg: Dictionary in Iskelmat.available():
 			out.append([sg.path, "%s – %s" % [sg.title, sg.artist]])
 		return out
@@ -45,7 +46,7 @@ func aloita() -> void:
 	if lista.is_empty():
 		return
 	_paalla = true
-	if kind == "kympin_paikka":
+	if kind in ISKELMAPAIKAT:
 		_i = randi() % lista.size()
 	else:
 		_i = (_i + 1) % mini(lista.size(), Biisit.SONGS.size())

@@ -1362,15 +1362,18 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Asemalaiturin hyvästit** (#56, `rikos/hyvastit.gd`, osa kuten pilluralli): Kajaanista muutettiin 90-luvun
     puolivälistä lähtien paljon Ouluun ja Helsinkiin (lukuja ei esitetä). Sunnuntai-iltana klo 18.30 alkaen asema-
     laiturilla, 13 m junaan nousun kohdasta, Tiina odottaa Oulun junaa (lähtee 20.35) matkalaukun kanssa, ja Jussi
-    saattaa (keksityt hahmot). Hiljainen tarina, ei vitsejä. "Onko kaikki mukana?": reppu jäi Asemanbaariin, ja sen
-    saa aseman ovelta (E). Samasta baarista saa kaksi kahvia (2,40 mk, vapaaehtoinen). Kun reppu on tuotu, valitaan
+    saattaa (keksityt hahmot). Hiljainen tarina, ei vitsejä. "Onko kaikki mukana?": reppu jäi Asemanbaariin
+    tuolin selkään, ja sen saa mukaan sieltä (E). Samalta tiskiltä saa kaksi kahvia (2,40 mk, vapaaehtoinen). Baariin
+    pääsee laiturilta suoraan (ovi aseman seinässä). Kun reppu on tuotu, valitaan
     yksi kolmesta tavasta sanoa hyvästit (soittakaa joka sunnuntai, juna kulkee kumpaankin suuntaan, hiljaisuus). Kaikki
     päättyvät samoin: juna pysähtyy vaunun ovi parin kohdalla, ovi aukeaa, Tiina nousee astimet reppu selässä kaiteesta
     kiinni pitäen, ja Jussi nostaa matkalaukun kynnykselle, josta Tiina vetää sen eteiseen. Ovi sulkeutuu, juna lähtee, ja he
     vilkuttavat toisilleen, Tiina oven ikkunasta (`rikos/junaan_nousu.gd`, `vaunun_ovi.gd`, `vilkutus.gd`). Jos laiturilla
     seisoo jo juna, Tiina kävelee sen lähimmälle ovelle. Molemmat lupaavat soittaa.
     Legendaarinen hetki "Asemalaiturin hyvästit" (`endings.gd`), maine +2 kerran, ei rahaa. Päiväkirjaan tulee
-    sivutehtävä samalla nimellä. Hetken jälkeen paria ei enää ole laiturilla. Testi `--scene=hyvastit`.
+    sivutehtävä samalla nimellä. Hetken jälkeen paria ei enää ole laiturilla. Ajankohta on sunnuntai-illan
+    juna, jolla opiskelijat palaavat Ouluun; issuen toinen vaihtoehto oli elokuun loppu, mutta pelissä ei ole kuukausia.
+    Testi `--scene=hyvastit`.
   - **Runoviikko** (#55, `rikos/runoviikko.gd`, minipeli `runo_game.gd`): Kajaanin Runoviikko alkoi 1976 nimellä Sana
     ja sävel. Nimi Runoviikko oli käytössä jo 1988 (Yle Elävä arkisto). Pelissä ei ole kuukausia, joten "juhannusviikon"
     runoilta on joka torstai ja perjantai (juhannusaatto) klo 17–21 Eino Leinon patsaan edessä Rantapuistossa
@@ -1587,7 +1590,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     Sulkemisaikaan baarimikko antaa valomerkin ja saattaa ulos; sammuminen baarissa vie Valjukseen kuten kadulla.
     - Musiikki (`baarimusiikki.gd`): Dominossa ja Marilynissä disko (Seppo on kova mies, Kajaanin kaduilla ja pelin
       ysäribiisit), Titty Twisterissä Seppo on kova mies ja Kajaanin kaduilla vuorotellen (hiljenee kabinetin ajaksi) ja
-      Kympin paikassa iskelmä. Dominon jukeboksi ja Marilynin DJ vaihtavat biisin. Kaikki viisi baaria (myös Pitkä
+      Kympin paikassa ja Asemanbaarissa iskelmä. Dominon jukeboksi ja Marilynin DJ vaihtavat biisin. Kaikki viisi baaria (myös Pitkä
       Taneli) ovat merkkeinä Kajaanin paperikartalla (M): viinilasi = baari, peilipallo = yökerho.
     - Domino, Kauppakatu 30:n kellari (kyltin alla ovi portaisiin): yökerho, jossa soi disko, kalja on halpaa (tuoppi
       1,70 mk) ja Kainuun prikaatin varusmiehet käyvät (käyttäjän muisti); lisäksi lonkero ja kossu. Pieni tanssilattia ja
@@ -1604,6 +1607,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       ollut keskustassa Marilynin vieressä (Suomi24:n "Maakunnan baari ... nykyisin Kympin paikka" tarkoittanee eri
       paikkaa). Talo on arvaus. Tuoppi maksoi 12 mk (käyttäjän muisti), pelin
       hintatasossa 2,00 mk: kassa, liitutaulu ja repliikit sanovat saman ("Kympillä saa viis tuoppia. Siitä se nimi."), ja baarissa soi iskelmä. Auki 10–02. Sisällä lankkulattia, puupaneeli, liitutaulun hinnat, telkkarissa ravit (E) ja pajatso.
+    - Asemanbaari, Kajaanin rautatieasema (rakennus 1904, Gustaf Nyström, jugend): baari ja odotusnurkka samassa salissa. Sisään pääsee
+      kadulta ja laiturilta (E), ja ulos lähdetään siitä ovesta, jolle kävellään. Kahvi 1,20 mk ja munkki virkistävät kuten
+      linja-autoaseman kioskilla, lisäksi lihapiirakka ja tuoppi. Auki 6–01. Sisällä ruutulaatta, vihreä lautapaneeli, kaakeliuuni,
+      korkeat ikkunat, rimapenkki aikataulujen alla (E: seuraavat junat Vaalaan ja Ouluun), karaokenurkka kuvaputkella ja junan
+      odottajia laukkuineen. Sunnuntai-iltana Tiinan reppu roikkuu tuolin selässä (Asemalaiturin hyvästit, #56). Sisäkuvaa ei löytynyt:
+      sisustus, väki, hinnat ja aukiolo ovat keksittyjä (V-902).
     - Titty Twister, Hoikankatu (yrityshakemisto: Hoikankatu 35, Lehtikangas, "eroottinen ravintola" ma–su 18–02;
       Suomi24 2007–2023: "strippi baari lehtikankaalla", lopetti 2010-luvulla). Pelissä oikeassa talossa: Hoikankatu 35
       (OSM way 825143728) Hoikankadun ja Lehtikankaantien kulmassa, matala tasakattoinen talo, joka näkyy ilmakuvissa

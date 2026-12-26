@@ -45,7 +45,7 @@ func _ready() -> void:
 
 func _paikat() -> Dictionary:
 	return {
-		"alko": _alko, "oluet": _oluet, "domino": _baari.bind("domino"), "marilyn": _baari.bind("marilyn"), "kympin_paikka": _baari.bind("kympin_paikka"),
+		"alko": _alko, "oluet": _oluet, "domino": _baari.bind("domino"), "marilyn": _baari.bind("marilyn"), "kympin_paikka": _baari.bind("kympin_paikka"), "asemanbaari": _baari.bind("asemanbaari"),
 		"siitari": _siitari, "hotelli": _hotelli, "taneli": _taneli, "asema": _asema, "kahvio": _kahvio, "bandikamppa": _bandikamppa,
 		"korpi": _korpi, "makasiini": _makasiini, "autotalli": _autotalli, "viinibileet": _viinibileet, "alku": _alku, "kassi": _kassi,
 		"kuohari": _kuohari, "kotilasit": _kotilasit, "viinikadet": _viinikadet, "kauppa_auto": _kauppa_auto, "kamppa": _kamppa, "otteet": _otteet}

@@ -104,7 +104,7 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Apteekki, rautatieaseman odotussali, K-Market | valmis |
 | Siitarin sali, hotellin aula ja huone 12 | valmis |
 | Kasarmin tupa 104 ja käytävä, urheilutalon nuorisodisko ja salibandysali (`salibandy_game.gd`, sama sali) | valmis |
-| Pitkä-Taneli, Domino, Marilyn, Kympin paikka, Titty Twister | valmis |
+| Pitkä-Taneli, Domino, Marilyn, Kympin paikka, Titty Twister, Asemanbaari | valmis |
 | Kädenväännön baari, nurkka Pitkästä Tanelista (`bar_game.gd`, osat `vaantobaari.gd`) | valmis |
 | Radio Kajauksen studio (aamun toivekonsertti, `kajaus_game.gd`, osat `radiostudio.gd`) | valmis |
 | Naisen olohuone Vaalassa (Rasvanappi, lettukisa, räsytuppi, karaoke-ilta; `rasvanappi_hall.gd` `_build_living`, osat `olohuone.gd`) | valmis |

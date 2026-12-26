@@ -422,6 +422,7 @@ const OPEN_HOURS := {
 	"marilyn": Vector2(18 * 60, 3 * 60),       # Marilyn, Kauppakatu 21:n yläkerta (ilta- ja yöpaikka)
 	"kympin_paikka": Vector2(10 * 60, 2 * 60), # Kympin paikka, Hoikankadun eteläpää (kaupungin laita)
 	"titty_twister": Vector2(18 * 60, 2 * 60), # Titty Twister, Hoikankatu (yrityshakemisto: ma–su 18–02)
+	"asemanbaari": Vector2(6 * 60, 1 * 60),    # Asemanbaari, Kajaanin rautatieasema (arvio: ensimmäisestä junasta karaokeiltaan)
 	"kmarket_kaj": Vector2(8 * 60, 21 * 60),   # K-market, Kauppakatu 10
 	"kirjasto": Vector2(10 * 60, 20 * 60),  # Kajaanin pääkirjasto 10–20 (arvio: 90-luvun aukioloaikoja ei löytynyt)
 	"kino": Vector2(18 * 60, 23 * 60),  # Kino Kalevala, elokuvakerhon ilta (arvio: esitysiltojen ajat eivät selvinneet)
@@ -442,7 +443,7 @@ const OPEN_NAMES := {"perho": "Perhokalastajien pöytä", "kauppa": "K-Market", 
 	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa",
 	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala", "kino_sisu": "Kino Sisu", "taidemuseo": "Taidemuseo",
 	"jaahalli": "Jäähalli", "kajaus": "Radio Kajauksen studio", "teatteri": "Kaupunginteatteri", "bandikamppa": "Nurmikadun nuorisotila",
-	"bingo": "City Bingo", "keitto": "Muikkukeittokoju", "torimyynti": "Toripaikka", "sulku": "Tervakanavan sulku", "soittokunta": "Sotilassoittokunta", "domino": "Domino", "marilyn": "Marilyn", "kympin_paikka": "Kympin paikka", "titty_twister": "Titty Twister", "kmarket_kaj": "K-market"}
+	"bingo": "City Bingo", "keitto": "Muikkukeittokoju", "torimyynti": "Toripaikka", "sulku": "Tervakanavan sulku", "soittokunta": "Sotilassoittokunta", "domino": "Domino", "marilyn": "Marilyn", "kympin_paikka": "Kympin paikka", "titty_twister": "Titty Twister", "asemanbaari": "Asemanbaari", "kmarket_kaj": "K-market"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -687,6 +688,7 @@ const TALKERS := {
 	"marilyn": ["Marilynin tarjoilija", Color(1.0, 0.5, 0.8)],
 	"kympin_paikka": ["Kympin paikan tiski", Color(0.95, 0.7, 0.35)],
 	"titty_twister": ["Titty Twisterin baarimikko", Color(1.0, 0.3, 0.45)],
+	"asemanbaari": ["Asemanbaarin myyjä", Color(0.98, 0.86, 0.6)],
 	"kmarket_kaj": ["K-marketin kassa", Color(1.0, 0.6, 0.2)],
 	"matkahuolto": ["Matkahuollon virkailija", Color(0.5, 0.68, 1.0)],
 	"linja_kioski": ["Kioskin myyjä", Color(1.0, 0.6, 0.55)],
@@ -785,6 +787,7 @@ const TALK_HELLO := {
 	"marilyn": ["Iltaa. Pöytiin on tilaa ikkunan puolella.", "Mitä saisi olla? Musiikki alkaa yhdeksältä.", "Tervetuloa Marilyniin."],
 	"kympin_paikka": ["Kaks markkaa tuoppi. Montako?", "Kympillä viis tuoppia. Siitä se nimi.", "Joo, tuoppi. Seuraava."],
 	"titty_twister": ["Tervetuloa Lehtikankaalle. Mitä juodaan?", "Lava on vapaa amatööreille. Ensin jotain rohkaisuksi?", "Tiskiltä juomat, lavalta show."],
+	"asemanbaari": ["Päivää. Kahvi on tuoretta, munkit on tältä aamulta.", "Mitä laitetaan? Junaan kerkeää vielä.", "Seuraava. Mukaan vai pöytään?"],
 	"kmarket_kaj": ["Päivää. Löytykö kaikki?", "Seuraava, olkaa hyvä.", "Kassakuitti mukaan?"],
 	"manta": ["Mitä laitetaan? Makkaraperunat on valmiina.", "Seuraava! Bussiin ehtii vielä syödä.", "Luukku on auki, grilli kuuma.",
 		"Mitäs saisi? Kebab tulisella vai miedolla?", "Jono on pitkä, lomalaiset tuli Hoikasta. Mitä sulle?",
@@ -6560,10 +6563,9 @@ func _on_kajaani_acted(kind: String) -> void:
 				return
 			_kajaani_baari()
 		"asema":
-			for r in rikos:
-				if r.kajaani_acted(kind):
-					return  # Asemanbaarin asiat (rikos/hyvastit.gd: Tiinan reppu ja kahvit)
-			_show_message("Kajaanin asema, 1904. Odotussalissa tuoksuu kahvi ja dieselin käry. Asemanbaarissa soi karaoke iltaisin.", 4.5)
+			_asemanbaariin("ovi")
+		"asema_laituri":
+			_asemanbaariin("laituri")
 		"kirkko":
 			_show_message("Kajaanin kirkko, 1896. Puinen pitkäkirkko ja hoikka torni: kaupungin korkein kohta joen rannalla.", 4.5)
 		"raatihuone":
@@ -7775,6 +7777,13 @@ const KAJ_TISKIT := {
 		"kossu": ["Kossu-vissy", 6.0, 0.12, 0.08, 0.03, 0.0]},
 		"lines": ["Lavalla tanko kiiltää punaisessa valossa.", "Portsari nyökkää ovelta.", "Baarimikko: \"Amatööri-illassa paras saa juomarahat.\"",
 			"Joku huutaa lavalle: \"Pyöri!\""]},
+	"asemanbaari": {"menu": {
+		"kahvi": ["Kahvi", 1.2, 0.0, 0.02, 0.02, 0.0],
+		"munkki": ["Kahvi ja munkki", 2.2, 0.0, 0.03, 0.03, 0.15],
+		"piirakka": ["Lihapiirakka", 2.6, 0.0, 0.02, 0.02, 0.35],
+		"tuoppi": ["Tuoppi hanasta 0,5 l", 5.0, 0.14, 0.1, 0.04, 0.0]},
+		"lines": ["Kiskot soivat hiljaa. Jokin juna on tulossa.", "Kaakeliuunin luukku on lämmin, vaikka siinä ei ole poltettu vuosiin.",
+			"Myyjä: \"Laiturille pääsee tuosta vasemmalta.\"", "Odotuspenkillä on unohtunut lehti, ristikko puoliksi tehty."]},
 }
 const KMARKET_KAJ := {
 	"kuutonen": ["Kuutonen keskiolutta", BEER_PRICE],
@@ -7895,18 +7904,29 @@ func _on_linja_acted(kind: String) -> void:
 ## Kajaanin baarit 1999 sisältä (kajaani_baari_interior.gd, tila "in_kbaari"): Domino, Marilyn ja Kympin paikka.
 ## Yksi sisätila kustakin taskussa; kadun E-pisteestä sisään, ovesta takaisin samaan pisteeseen.
 const KBaariInterior := preload("res://scripts/kajaani_baari_interior.gd")
-const KBAARI_POS := {"domino": Vector3(-400, 0, 2800), "marilyn": Vector3(400, 0, 2800), "kympin_paikka": Vector3(1200, 0, 2800), "titty_twister": Vector3(2000, 0, 2800)}
+const KBAARI_POS := {"domino": Vector3(-400, 0, 2800), "marilyn": Vector3(400, 0, 2800), "kympin_paikka": Vector3(1200, 0, 2800), "titty_twister": Vector3(2000, 0, 2800),
+	"asemanbaari": Vector3(2800, 0, 2800)}
 const KBAARI_ENTER := {
 	"domino": "Yökerho Domino. Portaat alas kellariin: disko soi, kalja on halpaa ja varusmiehet tanssii.",
 	"marilyn": "Marilyn. Yläkerrassa tanssilattia välkkyy ja peilipallo pyörii.",
 	"kympin_paikka": "Kympin paikka. Iskelmä soi, telkkarissa ravit, kantapöydässä samat äijät.",
 	"titty_twister": "Titty Twister. Punaiset valot, lava ja tanko.",
+	"asemanbaari": "Asemanbaari, Kajaanin asema 1904. Odotussalissa tuoksuu kahvi ja dieselin käry. Iltaisin karaoke.",
 }
 var kbaari_int: Node3D  # nykyinen (tilassa "in_kbaari")
 var _kbaarit := {}
 
 
-func _enter_kbaari(kind: String) -> void:
+## Kajaanin aseman ovi kadulla ("ovi") tai laiturilla ("laituri"): Asemanbaari ja odotusnurkka.
+func _asemanbaariin(mista: String) -> void:
+	if is_open("asemanbaari"):
+		_enter_kbaari("asemanbaari", mista)
+	else:
+		_show_message("Kajaanin asema, 1904. " + closed_text("asemanbaari"), 3.5)
+
+
+## mista: sisätilan ovi, josta tullaan ("ovi", Asemanbaarissa myös "laituri").
+func _enter_kbaari(kind: String, mista := "ovi") -> void:
 	if not _kbaarit.has(kind):
 		var b: Node3D = KBaariInterior.new()
 		b.kind = kind
@@ -7920,8 +7940,10 @@ func _enter_kbaari(kind: String) -> void:
 	state = "in_kbaari"
 	Sfx.play("door", -3.0)
 	tilat.first("kajaani_" + kind, 0.2)
-	kbaari_int.enter()
+	kbaari_int.enter(mista)
 	_show_message(KBAARI_ENTER[kind] + ((" Tänään on amatööri-ilta." if _amatoori_ilta() else " Viikonloppuna ei amatöörejä.") if kind == "titty_twister" else ""), 3.5)
+	for r in rikos:
+		r.kajaani_acted(kind + "_sisaan")  # osien esineet baarissa (rikos/hyvastit.gd: Tiinan reppu tuolin selässä)
 	_kuristus_arm()
 
 
@@ -7932,14 +7954,22 @@ func _on_kbaari_exited() -> void:
 		_show_message("Ovelta kuului huuto. Rami hoiti käärmeen.", 3.0)
 	Sfx.play("door_close", -3.0)
 	state = "in_kajaani"
-	var sp: Array = kajaani.spots[kbaari_int.kind]
+	var ovi: String = kbaari_int.kind
+	if ovi == "asemanbaari":
+		ovi = "asema_laituri" if kbaari_int.ulos == "laituri" else "asema"
+	var sp: Array = kajaani.spots[ovi]
 	kajaani.enter_at(sp[0], 0.0)
 	kajaani.block_interact()
 
 
 func _on_kbaari_acted(kind: String) -> void:
 	kbaari_int.block_interact()
+	for r in rikos:
+		if r.kajaani_acted("%s_%s" % [kbaari_int.kind, kind]):
+			return
 	match kind:
+		"aikataulu":
+			_show_message("Vaalaan ja Ouluun klo %s, sitten klo %s." % [_hhmm(_juna_seuraava("vaala", clock_min)), _hhmm(_juna_seuraava("vaala", _juna_seuraava("vaala", clock_min) + 1.0))], 4.5)
 		"tiski":
 			_talk_open(kbaari_int.kind, null)
 		"tanssi":
@@ -8418,6 +8448,8 @@ func _on_kaj_tiski(who: String, id: String) -> Array:
 		Sfx.play("kaato", -5.0)
 	else:
 		Sfx.nappi("poiminta")
+	if who == "asemanbaari" and id in ["kahvi", "munkki"]:
+		_coffee()  # herättää kuten linja-autoaseman kioskilla
 	tilat.first("%s_%s" % [who, id], 0.1)
 	return [(KAJ_TISKIT[who].lines as Array).pick_random(), "%s, −%s mk." % [m[0], _eur(hinta)]]
 
@@ -10934,7 +10966,7 @@ func _bar_prompt(bar: Node, talkers: Dictionary) -> void:
 	var who: String = talkers[bar.spot]
 	var sub: String = {"taneli": "Juomat ja kahvit", "siitari": "Juomat ja kahvit", "visa": "Illan pubivisa",
 		"vastaanotto": "Huoneet · Meteli", "dingo": "Nimmari · Huikka · Telkkari", "apteekki": "Käsikauppa · Reseptit",
-		"domino": "Tuoppi · Lonkero · Kossu", "titty_twister": "Tuoppi · Kuohari · Kossu", "marilyn": "Tuoppi · Drinkki · Kahvi ja konjakki", "kympin_paikka": "Tuoppi · Makkara"}.get(who, "Tanssi · Tarjoa lonkero")
+		"domino": "Tuoppi · Lonkero · Kossu", "titty_twister": "Tuoppi · Kuohari · Kossu", "marilyn": "Tuoppi · Drinkki · Kahvi ja konjakki", "kympin_paikka": "Tuoppi · Makkara", "asemanbaari": "Kahvi · Munkki · Tuoppi"}.get(who, "Tanssi · Tarjoa lonkero")
 	_hint.text = " "
 	_talk_prompt.show_for(null, Settings.action_key("interact"), "Juttele:", TALKERS[who][0], TALKERS[who][1], sub)
 
@@ -11406,6 +11438,8 @@ func _talk_options(who := "") -> Array:
 		o.append(_opt("lopeta", "Lopeta"))
 		return o
 	if KAJ_TISKIT.has(who):
+		for r in rikos:
+			r.options(who, o)  # tarinan ostokset (rikos/hyvastit.gd: kaksi kahvia laiturille)
 		var tm: Dictionary = KAJ_TISKIT[who].menu
 		for tid: String in tm:
 			o.append(_opt("tiski_" + tid, "%s (%s mk)" % [tm[tid][0], _eur(_kaj_hinta(who, tid))], money >= _kaj_hinta(who, tid), "rahat ei riitä"))
@@ -33150,12 +33184,18 @@ func _maybe_screenshot() -> void:
 			_enter_kajaani()
 			for i in 30:
 				await get_tree().process_frame
-			for kind: String in ["domino", "marilyn", "kympin_paikka", "titty_twister"]:
-				var sp: Vector3 = kajaani.spots[kind][0]
+			RenderingServer.render_loop_enabled = false  # vain kuvattavat ruudut piirretään (ruutu.gd)
+			var baarit: Array = ["domino", "marilyn", "kympin_paikka", "titty_twister", "asemanbaari"]
+			for arg in OS.get_cmdline_user_args():
+				if arg.begins_with("--vain="):  # osa baareista: ajot voi jakaa rinnakkain
+					baarit = Array(arg.substr(7).split(","))
+			for kind: String in baarit:
+				var kohde := "asema" if kind == "asemanbaari" else kind
+				var sp: Vector3 = kajaani.spots[kohde][0]
 				kajaani.enter_at(sp, 0.0)
 				for i in 10:
 					await get_tree().process_frame
-				_on_kajaani_acted(kind)
+				_on_kajaani_acted(kohde)
 				for i in 40:
 					await get_tree().process_frame
 				if state != "in_kbaari" or kbaari_int.kind != kind:

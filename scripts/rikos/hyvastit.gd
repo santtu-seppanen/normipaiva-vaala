@@ -2,8 +2,8 @@ extends "res://scripts/rikos/osa.gd"
 ## Asemalaiturin hyvästit (#56, muuttotappio): sunnuntai-iltana klo 18.30 alkaen Kajaanin asemalaiturilla Tiina odottaa
 ## Oulun junaa (Vaalan kautta, lähtee 20.35: main.gd JUNAT["vaala"]), ja Jussi saattaa. Tiina lähtee Ouluun
 ## opiskelemaan; Kajaanista muutettiin 90-luvulla etenkin Ouluun ja Helsinkiin (lukuja ei esitetä).
-## Hiljainen tarina ilman vitsejä: "Onko kaikki mukana?" -> reppu jäi Asemanbaariin (aseman ovi, kohde "asema"), pelaaja
-## hakee sen. Kahvit voi hakea samasta baarista (KAHVI_HINTA, vapaaehtoinen). Kun reppu on tuotu, kolme tapaa sanoa
+## Hiljainen tarina ilman vitsejä: "Onko kaikki mukana?" -> reppu jäi Asemanbaariin tuolin selkään (sisätila
+## kajaani_baari_interior.gd "asemanbaari", ovet kadulta ja laiturilta), pelaaja hakee sen. Kahvit voi hakea samalta tiskiltä (KAHVI_HINTA, vapaaehtoinen). Kun reppu on tuotu, kolme tapaa sanoa
 ## hyvästit; kaikki päättyvät samoin: juna tulee laiturille, Tiina nousee kyytiin (junaan_nousu.gd: ovi, astimet ja laukku),
 ## he vilkuttavat toisilleen (vilkutus.gd) ja lupaavat soittaa. Legendaarinen hetki "Asemalaiturin hyvästit" (endings.gd), maine +2 kerran, ei rahaa. Sen jälkeen pari ei
 ## enää tule laiturille. Osa käyttää rikos-osien rajapintaa kuten pilluralli (osa.gd).
@@ -79,6 +79,7 @@ var _loppu := ""  # "" / "juna" (odotetaan junaa) / "nousu" / "kyydissa" (Tiina 
 var _loppu_t := 0.0
 var _lahti := false  # juna lähti liikkeelle Tiina kyydissä
 var _vilkutus := 0.0
+var _tuolireppu: Node3D  # reppu Asemanbaarin tuolin selässä
 var _deck: Array = []
 var _last := -1
 
@@ -403,13 +404,15 @@ func hello(who: String) -> String:
 
 
 func options(who: String, o: Array) -> void:
+	if who == "asemanbaari" and paikalla() and _loppu == "" and kahvi_pyynto_day == game.day and kahvi_day != game.day:
+		o.append(game._opt("hyv_kahvit_osta", "Kaksi kahvia mukaan laiturille (%s mk)" % game._eur(KAHVI_HINTA), game.money >= KAHVI_HINTA, "rahat ei riitä", true))
 	if who != "hyvastit":
 		return
 	var d: int = game.day
 	if pyynto_day != d:
 		o.append(game._opt("hyv_mukana", "Onko kaikki mukana?", true, "", true))
 	elif reppu_annettu_day != d:
-		o.append(game._opt("hyv_reppu", "Anna reppu Tiinalle", reppu_day == d, "Reppu on vielä Asemanbaarissa (aseman ovi)", reppu_day == d))
+		o.append(game._opt("hyv_reppu", "Anna reppu Tiinalle", reppu_day == d, "Reppu on vielä Asemanbaarissa tuolin selässä", reppu_day == d))
 	if kahvi_annettu_day != d:
 		if kahvi_day == d:
 			o.append(game._opt("hyv_kahvi_anna", "Anna kahvit", true, "", true))
@@ -429,7 +432,7 @@ func choose(id: String) -> bool:
 		"hyv_mukana":
 			pyynto_day = d
 			game.tilat.first("hyvastit_reppu", 0.0)
-			game._talk_box.reply(PYYNTO, game._talk_options(), "Hae reppu Asemanbaarista (aseman ovi). Juna lähtee 20.35.")
+			game._talk_box.reply(PYYNTO, game._talk_options(), "Hae reppu Asemanbaarista (ovi aseman seinässä laiturin puolella). Juna lähtee 20.35.")
 		"hyv_reppu":
 			reppu_annettu_day = d
 			Sfx.play("cloth", -4.0)
@@ -437,7 +440,13 @@ func choose(id: String) -> bool:
 			game._talk_box.reply(REPPU_KIITOS, game._talk_options(), "")
 		"hyv_kahvi":
 			kahvi_pyynto_day = d
-			game._talk_box.reply(KAHVI_PYYNTO, game._talk_options(), "Kaksi kahvia Asemanbaarista, %s mk." % game._eur(KAHVI_HINTA))
+			game._talk_box.reply(KAHVI_PYYNTO, game._talk_options(), "Kaksi kahvia Asemanbaarin tiskiltä, %s mk." % game._eur(KAHVI_HINTA))
+		"hyv_kahvit_osta":
+			game.money -= KAHVI_HINTA
+			kahvi_day = d
+			Sfx.play("coin", -6.0)
+			game._talk_box.reply("Myyjä täyttää kaksi pahvimukia, toiseen maitoa, ja painaa kannet kiinni. \"Vie äkkiä, ennen ku jäähtyy.\"", game._talk_options(),
+				"Kaksi kahvia, −%s mk." % game._eur(KAHVI_HINTA))
 		"hyv_kahvi_anna":
 			kahvi_annettu_day = d
 			game.tilat.add("moraali", 0.05)
@@ -480,28 +489,72 @@ func _seuraava() -> String:
 	return LINES[_last]
 
 
-## Aseman ovi (kajaani.gd kohde "asema"): reppu baarista ja tilatut kahvit. false = ei asiaa, pelin oma aseman teksti.
+## Asemanbaari (main.gd _enter_kbaari ja _on_kbaari_acted): sisään tultaessa Tiinan reppu roikkuu tuolin selässä, ja E ottaa
+## sen mukaan. Ennen kuin Tiina on huomannut sen puuttuvan, reppu on vain jonkun unohtama. Kahvit: options "asemanbaari".
 func kajaani_acted(kind: String) -> bool:
-	if kind != "asema" or not paikalla() or _loppu != "":
-		return false
-	var d: int = game.day
-	var rivit: Array = []
-	if pyynto_day == d and reppu_day != d:
-		reppu_day = d
-		Sfx.nappi("poiminta")
-		rivit.append("Asemanbaarin myyjä nostaa tiskin takaa punaisen repun: \"Tämäkö? Se roikku tuolin selässä. Kerkeekö se vielä junaan?\" Reppu mukaan.")
-	if kahvi_pyynto_day == d and kahvi_day != d:
-		if game.money >= KAHVI_HINTA:
-			game.money -= KAHVI_HINTA
-			kahvi_day = d
-			Sfx.play("coin", -6.0)
-			rivit.append("Kaksi kahvia pahvimukeissa, toiseen maitoa. −%s mk." % game._eur(KAHVI_HINTA))
-		else:
-			rivit.append("Kahveihin ei riitä rahat (%s mk)." % game._eur(KAHVI_HINTA))
-	if rivit.is_empty():
-		return false
-	game._show_message("\n".join(rivit), 5.0)
-	return true
+	match kind:
+		"asemanbaari_sisaan":
+			_reppu_baarissa()
+		"asemanbaari_reppu":
+			if not paikalla() or _loppu != "" or reppu_day == game.day:
+				_reppu_baarissa()  # juna ehti lähteä, kun pelaaja oli baarissa
+				game._show_message("Juna ehti lähteä. Myyjä vie repun tiskin taakse ja soittaa Tiinalle.", 4.0)
+			elif pyynto_day != game.day:
+				game._show_message("Punainen koulureppu tuolin selässä. Joku on unohtanut sen.", 3.5)
+			else:
+				reppu_day = game.day
+				Sfx.nappi("poiminta")
+				_reppu_baarissa()
+				game.kbaari_int.bartender_say("Tuo on siinä roikkunu jo tunnin. Kerkeekö se vielä junaan?")
+				game._show_message("Tiinan reppu mukaan. Tiina odottaa laiturilla.", 4.0)
+			return true
+	return false
+
+
+## Reppu näkyviin tuolin selkään tai pois tilan mukaan, ja sen E-kohta baariin.
+func _reppu_baarissa() -> void:
+	var b: Node3D = game.kbaari_int
+	var on: bool = paikalla() and _loppu == "" and reppu_day != game.day and reppu_annettu_day != game.day
+	if on and not is_instance_valid(_tuolireppu):
+		_tuolireppu = _reppu_tuolille(b.reppu_tuoli)
+	if is_instance_valid(_tuolireppu):
+		_tuolireppu.visible = on
+	if on:
+		b.spots["reppu"] = [b.reppu_tuoli.position + Vector3(0, 0, 0.75), "[E] Ota Tiinan reppu" if pyynto_day == game.day else "[E] Punainen reppu tuolin selässä"]
+	else:
+		b.spots.erase("reppu")
+
+
+## Reppu roikkuu olkaimistaan pinnaselkäisen tuolin (ravintola.gd tuoli, laji 0) selkänojassa. Tuolin juuressa -Z on istujan
+## etupuoli: yläpuu on kohdassa y 0,88, z 0,267 ja pinnat x = ±0,035 ja ±0,105. Olkain kulkee repun yläosasta yläpuun yli, sen
+## etupuolta alas ja pinnojen välistä takaisin repun pohjaan.
+static func _reppu_tuolille(tuoli: Node3D) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Tuolireppu"
+	tuoli.add_child(n)
+	var r := reppu(n)
+	r.position = Vector3(0, 0.40, 0.385)
+	r.rotation.y = PI  # selkäpuoli (+Z) tuoliin päin
+	var u := Muoto.new()
+	for x: float in [-0.07, 0.07]:
+		var c := Curve3D.new()  # pehmeä polku: pisteet (y, z)
+		var pts := [Vector2(0.845, 0.318), Vector2(0.905, 0.296), Vector2(0.930, 0.268), Vector2(0.905, 0.238), Vector2(0.80, 0.215), Vector2(0.66, 0.192),
+			Vector2(0.55, 0.176), Vector2(0.495, 0.195), Vector2(0.462, 0.245), Vector2(0.445, 0.302)]
+		for i in pts.size():
+			var t: Vector2 = (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]) / 6.0
+			c.add_point(Vector3(x, pts[i].x, pts[i].y), Vector3(0, -t.x, -t.y), Vector3(0, t.x, t.y))
+		var renkaat := []
+		var pit := c.get_baked_length()
+		for i in 33:
+			var s := pit * i / 32.0
+			var p := c.sample_baked(s, true)
+			var d := (c.sample_baked(minf(s + 0.004, pit), true) - c.sample_baked(maxf(s - 0.004, 0.0), true)).normalized()
+			var ylos := Vector3(0, -d.z, d.y) * 0.004  # nauhan paksuus
+			var lev := Vector3(lerpf(0.022, 0.012, smoothstep(0.6, 0.8, s / pit)), 0, 0)  # pehmuste ylhäällä, kapea hihna alhaalla
+			renkaat.append(PackedVector3Array([p - lev - ylos, p + lev - ylos, p + lev + ylos, p - lev + ylos]))
+		u.loft(renkaat, B.mat(Color(0.10, 0.10, 0.12)), true, 40.0)
+	u.solmu(n, "Olkaimet")
+	return n
 
 
 func tavarat() -> Array:
@@ -600,6 +653,80 @@ func _valitse(id: String) -> void:
 	await _tf(6)
 
 
+## Reppu ja kahvit Asemanbaarista: laiturin ovesta sisään, reppu tuolin selästä, kahvit tiskiltä ja laiturin ovesta ulos.
+func _testi_baari(k: Node3D) -> void:
+	var ovi: Vector3 = k.spots.asema_laituri[0]
+	await _siirra(k.to_global(ovi), k.to_global(ovi) + Vector3(0, 0, 1))
+	if k.spot != "asema_laituri":
+		_vika("aseman laituriovella vihje on '%s'" % k.spot)
+	game._testi_hud = true  # vihjeet ja viestit kuuluvat kuviin (--nohud piilottaisi ne)
+	game._hud.visible = true
+	await _tf(4)
+	await _kuva("_06_aseman_ovi")
+	game._on_kajaani_acted("asema_laituri")
+	await _tf(12)
+	if game.state != "in_kbaari" or game.kbaari_int.kind != "asemanbaari":
+		_vika("Asemanbaariin ei päästy (tila %s)" % game.state)
+		return
+	var b: Node3D = game.kbaari_int
+	if b.walker.position.x > 0.0:
+		_vika("laiturin ovesta tullaan väärään päähän")
+	if not is_instance_valid(_tuolireppu) or not _tuolireppu.is_visible_in_tree() or not b.spots.has("reppu"):
+		_vika("Tiinan reppua ei ole tuolin selässä")
+		return
+	await _kuva("_06a_asemanbaari")
+	await _lahikuva("_06b_reppu_tuolilla", b.to_global(Vector3(-3.1, 1.45, 3.7)), b.to_global(b.reppu_tuoli.position + Vector3(0, 0.62, 0.2)), 34.0)
+	await _lahikuva("_06c_reppu_sivulta", b.to_global(b.reppu_tuoli.position + Vector3(1.25, 0.95, 0.15)), b.to_global(b.reppu_tuoli.position + Vector3(0, 0.66, 0.25)), 38.0)
+	b.walker.position = b.spots.reppu[0] + Vector3(0.35, 0.05, 0.3)
+	b.walker.rotation.y = B.yaw_to(Vector3(-0.35, 0, -1))
+	await _tf(6)
+	if b.spot != "reppu" or not game._hint.text.contains("Tiinan reppu"):
+		_vika("repun kohdalla vihje on '%s'" % game._hint.text)
+	await _kuva("_06d_ota_reppu")
+	b.acted.emit("reppu")
+	await _tf(4)
+	if _tuolireppu.visible or b.spots.has("reppu"):
+		_vika("reppu jäi tuolin selkään, vaikka se otettiin")
+	await _kuva("_06e_reppu_mukana")
+	b.walker.position = b.spots.tiski[0] + Vector3(0, 0.05, 0)
+	await _tf(4)
+	b.acted.emit("tiski")
+	await _tf(8)
+	await _kuva("_06f_tiski")
+	await _valitse("hyv_kahvit_osta")
+	for o: Dictionary in game._talk_options():
+		if o.id == "hyv_kahvit_osta":
+			_vika("kahvit voi ostaa kahdesti")
+	await _kuva("_06g_kahvit")
+	game._talk_box.close()
+	await _tf(4)
+	b.ulos = "laituri"
+	b.exited.emit()
+	await _tf(10)
+	for i in 20:
+		await game.get_tree().physics_frame
+	var w: Vector3 = k.walker.position
+	print("HY laiturin ovesta ulos: kävelijä %s, ovi %s, tila %s" % [w, ovi, game.state])
+	if game.state != "in_kajaani" or Vector2(w.x - ovi.x, w.z - ovi.z).length() > 1.5 or absf(w.y - ovi.y) > 0.12:
+		_vika("laiturin ovesta ulos tullaan väärään paikkaan")
+	await _kuva("_06h_takaisin_laiturilla")
+	# Portaita alas laiturille ja takaisin ylös: jalat pysyvät portaan pinnalla (ennen portailla ei ollut törmäystä).
+	var alas: Vector3 = (k.spots.asema_laituri[0] - Vector3(k._station_center().x, 0, k._station_center().y)) * Vector3(1, 0, 1)
+	alas = alas.normalized()
+	for suunta: float in [1.0, -1.0]:
+		var alku_y: float = w.y
+		k.walker.rotation.y = B.yaw_to(k.global_transform.basis * alas * suunta)
+		Input.action_press("forward")
+		for i in 100:
+			await game.get_tree().physics_frame
+		Input.action_release("forward")
+		w = k.walker.position
+		print("HY portaat %s: y %.2f -> %.2f, %.1f m ovelta" % ["alas" if suunta > 0.0 else "ylös", alku_y, w.y, Vector2(w.x - ovi.x, w.z - ovi.z).length()])
+		if (suunta > 0.0 and alku_y - w.y < 0.3) or (suunta < 0.0 and absf(w.y - ovi.y) > 0.12):
+			_vika("aseman portaita ei pääse %s" % ("alas" if suunta > 0.0 else "ylös"))
+	game._testi_hud = false
+
+
 func testi(_arg: String) -> void:
 	_vikoja = 0
 	tavattu = false
@@ -684,13 +811,7 @@ func testi(_arg: String) -> void:
 	game._talk_box.close()
 	await _tf(4)
 	var m0: float = game.money
-	var asema_spot: Vector3 = k.spots.asema[0]
-	var sc: Vector2 = k._station_center()
-	var ulos := Vector3(asema_spot.x - sc.x, 0, asema_spot.z - sc.y).normalized()  # ovelta kadulle
-	await _siirra(k.to_global(asema_spot + ulos * 2.0), k.to_global(asema_spot))
-	game._on_kajaani_acted("asema")
-	await _tf(4)
-	await _kuva("_06_asemanbaari")
+	await _testi_baari(k)
 	print("HY baari: reppu %s, kahvit %s, rahaa %.2f -> %.2f, reppu repussa %s" % [reppu_day == game.day, kahvi_day == game.day, m0, game.money, tavarat().size()])
 	if reppu_day != game.day or kahvi_day != game.day or absf(m0 - game.money - KAHVI_HINTA) > 0.01 or tavarat().size() != 2:
 		_vika("reppu tai kahvit eivät tarttuneet baarista")
