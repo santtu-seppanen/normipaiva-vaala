@@ -58,7 +58,8 @@ Tausta:
 - **`scripts/baarikone_game.gd`**: baarin koneiden pelien yhteinen runko (pajatso, hedelmäpeli): kamera koneen edessä, omat kädet ja
   kolikot kämmenellä, huutelijat, laskettujen äänten taulu ja rahojen palautus.
 - **`scripts/kasipeli.gd`**: käsillä tehtävien lähikuvapelien yhteinen runko: kamera rajauksesta toiseen, otteet ja käsien liuku,
-  isäntä ja huutelijat, laskettujen äänten taulu. Pohjana `baarikone_game.gd`:lle ja `perhonsidonta_game.gd`:lle.
+  isäntä ja huutelijat, laskettujen äänten taulu. Pohjana `baarikone_game.gd`:lle, `perhonsidonta_game.gd`:lle ja
+  `kino_liimaus_game.gd`:lle.
 - **`scripts/tarkka_nayttamo.gd`**: lähikuva kaukana origosta. Kajaani on 26 km päässä origosta, ja siellä paikka on tarkka vain
   noin 2 mm:iin: kuidut, langat ja lähikuvan kamera nykivät ja raidoittuvat. Näyttämö siirtää pelin kohteen lähelle origoa ja
   piirtää oikean paikan taustaksi samalla valolla. Käytä, kun pelin kohde on senttien kokoinen ja paikka Kajaanissa tai Vaalassa.
@@ -357,6 +358,22 @@ Perhonsidonta on 3D-peli Linnanvirran rannan omassa pöydässä ensimmäisestä 
   Syväterävyys pehmentää joen vain lähikuvissa.
 - **Tarkkuus:** peli ja pöytä ovat sidonnan ajan tarkalla näyttämöllä (`tarkka_nayttamo.gd`), ranta ja Reijo piirretään taustaksi.
 - **Reijo** katsoo ensin sitojaan ja sitten perhoa, neuvoo joka vaiheessa ja antaa tuomion. Muutkin lähellä olevat huutelevat.
+
+## Filmin liimaus (2026-12-26)
+
+Filmin liimaus on 3D-peli Kino Kalevalan projektorikärryllä ensimmäisestä persoonasta (`kino_liimaus_game.gd`, puristin, filmi,
+teippi ja työvalo `filmipuristin.gd`). Esikuva on italialainen teippipuristin, jollaisia oli elokuvakerhoilla (ks.
+`tekijanoikeudet.md`).
+
+- **Oikea työ:** palanut pää terän yli ja reiät tappeihin, leikkaus, teippi sauman yli, kahva alas (leikkaa ja rei'ittää teipin),
+  filmi nurin ja sama toiselta puolelta, lopuksi sauma kangasta vasten. Ohjeet ovat esineissä: renkaat tappien kohdalla, viiva
+  terän kohdalla ja vihreä alue teipin pään kohdalla.
+- **Filmi** (`filmi16.gdshader`): 16 mm:n reiät, ruudut, palanut reuna ja taipuma. Leikatut ja hukatut ruudut näkyvät valmiissa
+  saumassa, samoin vino teippi (`liimausteippi.gdshader`).
+- **Kädet:** otteet haettu testillä nivelrajoissa (`OTTEET`, `kahvaote`). Lähikuvassa hartiat eivät seuraa kameraa vaan ovat
+  omassa paikassaan joka rajaukselle (`SIIRTO`, `_hartiat`), muuten käsi ei yletä kahvaan. Kärryn kansi ulottuu projektorin
+  oikealle puolelle, jotta vasen käsivarsi mahtuu projektorin viereen.
+- **Huutelu:** kerholainen seisoo projektorin vieressä ja neuvoo, ja yleisö huutelee katsomosta.
 
 ## Hedelmäpeli (2026-12-26)
 
