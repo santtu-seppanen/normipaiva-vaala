@@ -20,7 +20,6 @@ const MopoTrip := preload("res://scripts/mopo_trip.gd")
 var _out := "user://tarkkuus"
 var _kartta := "kajaani"
 var _vain := PackedStringArray()
-var _cam: Camera3D  # mittauksen kamera
 var _omat := {}  # --paikka: nimi -> kartan paikka oletuspaikkojen tilalle
 var _kaanna := false  # paikat käänteisessä järjestyksessä: paljastaa, johtuuko ero kuvausjärjestyksestä
 var _k: Node3D  # kartta
@@ -30,7 +29,6 @@ var _seuraa: Array = []  # [solmu, paikka kartassa]: autot ja hahmot ovat maailm
 
 
 func _ready() -> void:
-	process_priority = 1000  # pelin solmujen jälkeen (_process)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--kartta="):
 			_kartta = a.trim_prefix("--kartta=")
@@ -92,8 +90,8 @@ func _aja() -> void:
 	cam.far = 400.0
 	_k.add_child(cam)
 	cam.current = true
-	_cam = cam
 	var n := 0
+	var lammin := false
 	for nk: Array in _nakymat():
 		var nimi := "%02d_%s" % [n, str(nk[0]).to_lower().replace(" ", "_").validate_filename().left(28)]
 		n += 1
@@ -103,7 +101,10 @@ func _aja() -> void:
 		var sivu := ulos.cross(Vector3.UP)
 		var kierto := jono.slice(n % jono.size()) + jono.slice(0, n % jono.size())
 		var odotus := []
-		for paikka: String in kierto:
+		# Ensimmäinen näkymä kuvataan kahdesti (jälkimmäinen jää): alussa talo, metsä ja seinien pinnat piirtyvät vielä kesken.
+		var kerrat := kierto if lammin else kierto + kierto
+		lammin = true
+		for paikka: String in kerrat:
 			DirAccess.make_dir_recursive_absolute("%s/%s" % [_out, paikka])
 			_juuri.position = paikat[paikka]
 			if _kartta == "mokki":
@@ -119,12 +120,6 @@ func _aja() -> void:
 			await Ruutu.kuva(self, "%s/%s/%s_v.png" % [_out, paikka, nimi])
 		print("TARKKUUS näkymä %s, asettui kuvassa: %s" % [nimi, ", ".join(odotus)])
 	get_tree().quit()
-
-
-## Pelin oma kamera (mopo, kävelijä) voi ottaa ruudun kesken kuvauksen: mittauksen kamera takaisin joka ruudussa pelin jälkeen.
-func _process(_d: float) -> void:
-	if _cam != null and get_viewport().get_camera_3d() != _cam:
-		_cam.make_current()
 
 
 func _kamera(cam: Camera3D, nk: Array, ulos: Vector3, sivu: Vector3, f: int) -> void:
