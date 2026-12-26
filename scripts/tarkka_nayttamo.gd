@@ -14,10 +14,12 @@ extends Node
 
 const PAIKKA := Vector3(0, 500, 0)  # tyhjää ilmaa: mitään ei ole kameran kaukorajan (KAUKORAJA) sisällä
 const KAUKORAJA := 30.0
+## Taustakuvan syvyys on sama 0,0018 (0 = kaukoraja) kummassakin piirrossa: Vulkanissa leikkausavaruuden z on 0–1, OpenGL:ssä
+## (selain) -1–1. Kiinteä z 0,0018 olisi OpenGL:ssä 10 cm kameran edessä ja peittäisi koko näyttämön (V-889).
 const TAUSTA_SHADER := "shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled, shadows_disabled;
 uniform sampler2D kuva : filter_linear, repeat_disable;
-void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 0.0018, 1.0); } // juuri kaukorajan edessä: taivas ei piirry päälle
+void vertex() { POSITION = vec4(VERTEX.xy * 2.0, mix(CLIP_SPACE_FAR, 1.0, 0.0018), 1.0); } // juuri kaukorajan edessä: taivas ei piirry päälle
 void fragment() { ALBEDO = texture(kuva, SCREEN_UV).rgb; }"
 
 var siirto := Transform3D()
