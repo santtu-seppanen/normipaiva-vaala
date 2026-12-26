@@ -2316,10 +2316,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Laukaisu ja kelaus kuuluvat niitylle, tuuli peittää äänen. Soittokellon näppäin naksauttaa kieltä: ensin karhu katsoo, sitten nousee pystyyn, liika ääni ajaa sen metsään. Valo hiipuu
   ja suljinaika pitenee, joten hämärässä liike epätarkentaa. Opas kuiskailee neuvoja. Lopuksi oikeasti otetut kuvat ovat paperilla laudalla; pisteet (0–100) tulevat rajauksesta, koosta,
   terävyydestä ja asennosta. Humala heiluttaa etsintä. Hyvä kuva (60+/100): mielihyvä +6 ja maine +1 kerran (`karhut_legenda.gd`), paras tulos tallentuu. Näkyy päiväkirjassa oppaan puheen jälkeen. Testi `--scene=karhut`.
-- **Retki: Sotkamon Hiidenportti (#250 P13, tarkistettava):** taksilla Sotkamoon (valinta "Sotkamon Hiidenporttiin", 38 mk, 70 min, `retki_hiidenportti.gd`). Kalliorotko (kerroksittain porrastetut, vaaleahuuliset kalliot halkeamineen ja sammalineen, puro pohjalla, havupuita reunalla; esikuva Porttijoen rotko), lepolavat, infokyltti ja
-  retkeilijä puhekuplineen (tiedot "sanotaan"). Seinältä alkaa minipeli `rotko_game.gd`: klikkaa ote käden ulottuvilta, ote ja roikkuminen kuluttavat voimia, lepolavalla ne palautuvat;
-  punertava ote murtuu, humala lisää lipsumista. Putoaminen palauttaa viimeiselle lavalle. Ylälavalle päästyä mielihyvä +6 ja maine +1 kerran (`hiidenportti_legenda.gd`).
-  Näkyy päiväkirjassa kyltin lukemisen jälkeen. Testi `--scene=hiidenportti`.
+- **Retki: Sotkamon Hiidenportti (#250 P13, tarkistettava):** taksilla Sotkamoon (valinta "Sotkamon Hiidenporttiin", 38 mk, 70 min, `retki_hiidenportti.gd`). Kalliorotko: puisen portin läpi näkyy rotkon sisus, tumma lampi pystyseinien välissä, louhikko, puro ja pitkospuut (esikuvina vanhat valokuvat Hiidenportista); infokyltti ja
+  retkeilijä puhekuplineen (tiedot "sanotaan"). Portilta alkaa minipeli `rotko_game.gd` rotkon omalla kiipeilyseinällä (`hiidenportti_seina.gd`, 10,8 m, kaksi välihyllyä): retkeilijä varmistaa köydellä alhaalta ja
+  huutelee neuvoja. Kädet siirtyvät vuorotellen otteesta toiseen: ote painetaan ja päästetään, kun rengas osuu siihen, jolloin se on luja. Heikko ote kuluttaa enemmän ja lipeää hetken päästä, kapea lista
+  väsyttää, punertava kivi irtoaa. Kahvassa roikkuen voi ravistella toista kättä (voimat palautuvat osaksi), hyllyllä ne palautuvat kokonaan. Pudotessa köysi pitää, ja kiipeämistä jatketaan edelliseltä hyllyltä. Humala
+  kaventaa renkaan osumaa ja nopeuttaa lipsumista. Huipulla aukeaa näkymä lammelle; ylös päästyä mielihyvä +6 ja maine +1 kerran (`hiidenportti_legenda.gd`).
+  Näkyy päiväkirjassa kyltin lukemisen jälkeen. Testit `--scene=hiidenportti` ja `rotko_tasapaino.tscn`.
 - **Retki: Pyhäkosken voimalaitoskylä (#250 P16, tarkistettava):** taksilla Oulujoen varteen (valinta "Pyhäkosken voimalaitoskylään", 24 mk, 45 min, `retki_pyhakoski.gd`). Voimalaitos,
   punainen kioski, tanssipaikan portaat, rivitalot ja vahtimestari puhekuplineen (kyltit fontti 60-72). Kolme tarinaa: vahtimestari (voimalaitos), kioski ja portaat; kaikki "sanotaan"-muodossa,
   hiljainen sävy, ei minipeliä. Kun kaikki kolme on kuultu: mielihyvä +4 ja maine +1 kerran (`pyhakoski_legenda.gd`). Näkyy päiväkirjassa ensimmäisen tarinan jälkeen. Testi `--scene=pyhakoski`.

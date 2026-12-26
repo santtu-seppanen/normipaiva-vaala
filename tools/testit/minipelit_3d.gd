@@ -1,11 +1,10 @@
 extends Node3D
 ## 2D-peleistä 3D-lavastuksiksi muutetut minipelit (minilavastus.gd) ilman koko peliä: kuva jokaisesta vaiheesta ja tarkistus,
-## että pelin kulku toimii (otteet osuvat, uinti etenee, maali syntyy).
-## Vessa ja huussi: vessa.tscn, pajatso: pajatso_kuvat.tscn, karhunkuvaus: karhukatko_kuvat.tscn, hedelmäpeli: hedelma_kuvat.tscn. Tiski: puhdas astia välähtää ja siirtyy kaappiin.
-## Ajo: tools/testit/aja.sh tscn tools/testit/minipelit_3d.tscn [--peli=rotko,uinti,rakaleima,tiski]
+## että pelin kulku toimii (uinti etenee, leima tarttuu).
+## Hiidenportin kiipeily: main.gd:n kohtaus hiidenportti. Vessa ja huussi: vessa.tscn, pajatso: pajatso_kuvat.tscn, karhunkuvaus: karhukatko_kuvat.tscn, hedelmäpeli: hedelma_kuvat.tscn. Tiski: puhdas astia välähtää ja siirtyy kaappiin.
+## Ajo: tools/testit/aja.sh tscn tools/testit/minipelit_3d.tscn [--peli=uinti,rakaleima,tiski]
 
 const Pelit := {
-	"rotko": preload("res://scripts/rotko_game.gd"),
 	"uinti": preload("res://scripts/uinti_game.gd"),
 	"rakaleima": preload("res://scripts/rakaleima_game.gd"),
 	"tiski": preload("res://scripts/tiski_game.gd"),
@@ -35,33 +34,6 @@ func _ready() -> void:
 		await _wait(0.2)
 	print("MINIPELIT3D %d vikaa" % vikoja)
 	get_tree().quit()
-
-
-func _rotko() -> void:
-	await _kuva("rotko_0_alku")
-	for i in range(1, g._holds.size()):
-		var at: Vector2 = g._screen(g._holds[i].p)
-		_ok(at.x > 0 and at.x < 1280 and at.y > 0 and at.y < 720, "rotko: ote %d ei ruudulla (%s)" % [i, at])
-		g._grab(at)
-		if g._fall_t > 0.0:  # satunnainen lipsahdus: jatka samasta kohdasta
-			g._fall_t = 0.0
-			g._cur = i
-		_ok(g._cur == i, "rotko: ote %d ei tarttunut" % i)
-		await _wait(0.1)
-		if i in [1, 3, 7]:
-			await _kuva("rotko_1_ote%d_tartu" % i)
-		await _wait(0.6)
-		if i in [1, 2, 3, 4, 5, 9]:
-			await _kuva("rotko_2_ote%d" % i)
-		if i == 8:
-			g._fall("Testi.")
-			await _wait(0.35)
-			await _kuva("rotko_3_putoaa")
-			await _wait(1.0)
-			g._cur = i
-			await _wait(1.0)
-	await _wait(1.0)
-	await _kuva("rotko_4_huipulla")
 
 
 func _uinti() -> void:
