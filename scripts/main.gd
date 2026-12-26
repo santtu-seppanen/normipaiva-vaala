@@ -18775,7 +18775,7 @@ func _on_ralli_finished(t: Dictionary) -> void:
 ## oikein päin (haalistuu). Hyvä oikein päin oleva kopio kelpaa lipusta (portti aukeaa), huono vain hidastaa epäilyä.
 const RakaleimaGame := preload("res://scripts/rakaleima_game.gd")
 const UintiGame := preload("res://scripts/uinti_game.gd")
-var _rakaleima: CanvasLayer
+var _rakaleima: Node3D  # vaala.yard_root-solmun lapsi
 var _nuoret_yard := false
 var _pullot_day := -1  # päivä, jona pullot kerätty lavan pihalta (#183)
 var _hengailu_day := -1  # päivä, jona hengailtu kioskilla (#183)
@@ -18794,10 +18794,14 @@ var _lava_copy := {}  # {q, mirrored}: kopioitu leima kädessä (tyhjä = ei kop
 
 
 func _start_rakaleima() -> void:
-	if _rakaleima != null or mopo_trip == null:
+	if not _vaala_valmis() or _rakaleima != null or mopo_trip.vaala.yard_teens.size() < 3:
 		return
+	var vl: Node3D = mopo_trip.vaala
 	mopo_trip.stop()
 	_mopo_foot_inside()
+	if is_instance_valid(mopo_trip.on_foot):
+		mopo_trip.on_foot.visible = false
+	walker_out.controls_enabled = false  # pelissä oma vartalo ja omat kädet (_mopo_resume palauttaa)
 	state = "rakaleima"
 	_hud.visible = false
 	_mopo_label.visible = false
@@ -18805,11 +18809,15 @@ func _start_rakaleima() -> void:
 	tilat.first("rakaleima", 0.3)
 	_leima_day = day
 	CamCtl.free_mouse = true  # muuten kameraohjain lukitsee hiiren takaisin (mouse_look/steer) eikä käsi seuraa kursoria
-	_rakaleima = RakaleimaGame.new()
-	_rakaleima.drunk = tilat.value("humala")
-	_rakaleima.day_stamp = "%04d" % ((day * 7919 + 1307) % 9000 + 1000)  # päivän nelinumeroinen koodi
-	_rakaleima.finished.connect(_on_rakaleima_finished)
-	add_child(_rakaleima)
+	var g := RakaleimaGame.new()
+	g.drunk = tilat.value("humala")
+	g.day_stamp = "%04d" % ((day * 7919 + 1307) % 9000 + 1000)  # päivän nelinumeroinen koodi
+	g.sami = vl.yard_teens[0]
+	g.minna = vl.yard_teens[1]
+	g.marko = vl.yard_teens[2]
+	g.finished.connect(_on_rakaleima_finished)
+	_rakaleima = g
+	vl.yard_root.add_child(g)
 
 
 func _on_rakaleima_finished(res: Dictionary) -> void:
@@ -18819,6 +18827,8 @@ func _on_rakaleima_finished(res: Dictionary) -> void:
 	_hud.visible = true
 	_mopo_label.visible = true
 	_compass.visible = true
+	if mopo_trip != null and is_instance_valid(mopo_trip.on_foot):
+		mopo_trip.on_foot.visible = true
 	_mopo_resume()
 	mopo_trip._resume_frame = Engine.get_process_frames()
 	if res.get("aborted", false):
@@ -18828,9 +18838,9 @@ func _on_rakaleima_finished(res: Dictionary) -> void:
 		maine = clampf(maine - 1.0, 0.0, 100.0)
 		tilat.add("stressi", -0.1)
 		tilat.add("moraali", -0.05)
-		_show_message("Teini: \"Älä näpelöi mun leimaa, se menee epäselväksi!\" Kopio jäi saamatta, eikä hän anna toista tänään.", 4.0)
+		_show_message("Marko: \"Älä näpelöi mun leimaa, se menee epäselväksi!\" Kopio jäi saamatta, eikä hän anna toista tänään.", 4.0)
 	elif res.get("dry", false):
-		_show_message("Leima ehti kuivua ennen kuin ehdit painaa. Teini ei anna enää tänään.", 3.5)
+		_show_message("Leima ehti kuivua ennen kuin ehdit painaa. Marko ei anna enää tänään.", 3.5)
 	elif res.get("ok", false):
 		var q: float = res.q
 		var mirrored: bool = res.mirrored
@@ -22655,7 +22665,7 @@ func _minigame_open() -> bool:
 		return true
 	if _baaripeli != null and is_instance_valid(_baaripeli):  # baarin koneen lapsi
 		return true
-	for vp in [_uinti_game, _lapsy_game]:  # uintikilpailu ja korkkiläpsy ovat Vaalan lapsia
+	for vp in [_uinti_game, _lapsy_game, _rakaleima]:  # uintikilpailu, korkkiläpsy ja räkäleima ovat Vaalan lapsia
 		if vp != null and is_instance_valid(vp):
 			return true
 	if _vvaala_peli != null and is_instance_valid(_vvaala_peli):  # Veturitallin salin lapsi
@@ -26716,100 +26726,11 @@ func _maybe_screenshot() -> void:
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved)
 			get_tree().quit()
 		"mokkirakaleima":
-			clock_min = 20.5 * 60.0  # portsari on töissä klo 18–02 (PORTSARI_TYO)
-			# Räkäleima (rakaleima_game.gd): teinin leiman kopiointi lavan pihalla. Kuvat joka vaiheesta, kaksi lopputulosta:
-			# kopio käännettynä oikein päin (kelpaa lipusta) ja peilikuva sellaisenaan (portsarin epäily vähenee vain vähän).
+			# Räkäleima (rakaleima_game.gd) lavan pihalla: tools/testit/leima_maailma.gd.
 			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
-			var snap := func(name: String) -> void:
-				for i in 6:
-					await get_tree().process_frame
-				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
-			_start_mopo()
-			var vl: Node3D = mopo_trip.vaala
-			for car in mopo_trip._cars:
-				car.process_mode = Node.PROCESS_MODE_DISABLED
-				car.visible = false
-			_note.visible = false
-			_mopo_dismount()
-			var yard_door: Dictionary = vl.doors.filter(func(d): return d.id == "pihanuoret")[0]
-			walker_out.global_position = mopo_trip.to_global(yard_door.pos + yard_door.out * 2.0 + Vector3(0, 0.5, 0))
-			_lava_pass = "pummi"
-			_lava_pass_day = day
-			for i in 10:
-				await get_tree().process_frame
-			for round_i in 2:
-				_leima_day = -1
-				_lava_pass = "pummi"
-				_lava_pass_day = day
-				_lava_copy = {}
-				_on_vaala_door("pihanuoret")
-				print("RAKALEIMA %d valikko: %s" % [round_i, str(_talk_options().map(func(o): return o.text + (" [ei: %s]" % o.reason if not o.enabled else "")))])
-				_talk_choose("leima")
-				for i in 5:
-					await get_tree().process_frame
-				var g: CanvasLayer = _rakaleima
-				print("RAKALEIMA %d peli käynnissä %s, tila %s, hiiri vapaana %s" % [round_i, g != null, state, CamCtl.free_mouse])
-				g._gaze = "away"
-				g._gaze_t = 100.0
-				if round_i == 0:
-					await snap.call("_a_alku.png")
-				g._raw = g._stamp_c() + Vector2(30, 14)
-				g.kostuta()
-				g._lmb = true
-				for i in 40:
-					await get_tree().process_frame
-					g._gaze_t = 100.0
-					g._t = 2.0  # muste ei ehdi kuivua hitaassa ohjelmistorenderöinnissä
-				await snap.call("_b_paino_%d.png" % round_i)
-				g._lmb = false
-				g._release()
-				print("RAKALEIMA %d kopio q=%.2f vaihe %s peilikuva %s epäily %.2f" % [round_i, g._q, g._phase, g._mirror, g._susp])
-				await snap.call("_c_peili_%d.png" % round_i)
-				if round_i == 0:
-					g._flip_marker = 0.5
-					g.flip()
-					await snap.call("_d_oikein.png")
-				else:
-					g.accept()
-				print("RAKALEIMA %d lopetus: end_t %.2f valmis %s" % [round_i, g._end_t, g._done])
-				var t0 := Time.get_ticks_msec()
-				while _rakaleima != null and Time.get_ticks_msec() - t0 < 40000:
-					await get_tree().process_frame
-				print("RAKALEIMA %d hiiri vapautettu pelin jälkeen: %s" % [round_i, not CamCtl.free_mouse])
-				print("RAKALEIMA %d tulos: tila %s, lippu '%s', kopio %s, viesti '%s'" % [round_i, state, _lava_pass_now(), str(_lava_copy), _msg.text.replace("\n", " ")])
-				_lava_yard_logic()
-				print("RAKALEIMA %d portsari: cover %.2f peilikuva %s" % [round_i, _portsari.cover if _portsari != null else -1.0, _portsari.mirrored if _portsari != null else false])
-			# Jäi kiinni: painaminen teinin katsoessa.
-			_leima_day = -1
-			_lava_copy = {}
-			_lava_pass = "pummi"
-			_lava_pass_day = day
-			_on_vaala_door("pihanuoret")
-			_talk_choose("leima")
-			for i in 5:
-				await get_tree().process_frame
-			var gc: CanvasLayer = _rakaleima
-			gc._raw = gc._stamp_c()
-			gc._lmb = true
-			gc._gaze = "look"
-			for i in 120:
-				await get_tree().process_frame
-				if not is_instance_valid(gc):
-					break
-				gc._gaze = "look"
-				gc._gaze_t = 100.0
-				gc._t = 2.0
-				if gc._end_t >= 0.0 and gc._end_t < 1.6:
-					await snap.call("_e_kiinni.png")
-					break
-			var t1 := Time.get_ticks_msec()
-			while _rakaleima != null and Time.get_ticks_msec() - t1 < 40000:
-				await get_tree().process_frame
-			print("RAKALEIMA kiinni: tila %s, maine %.0f, viesti '%s', uusi yritys: %s" % [state, maine, _msg.text.replace("\n", " "),
-				str(_talk_options().map(func(o): return o.text + (" [ei: %s]" % o.reason if not o.enabled else "")))])
-			var f2 := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-			f2.store_buffer(saved)
-			f2.close()
+			await load("res://tools/testit/leima_maailma.gd").new().aja(self, path)
+			if not saved.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved)
 			get_tree().quit()
 		"vaatteet":
 			# Paidan helma (cloth_fit.gd): sama hahmo ilman korjausta (fit 0) ja helma irti (fit 1) rinnakkain, lähikuvat

@@ -87,6 +87,15 @@ float vaahto(vec2 p) {
 	return v;
 }
 
+// Ruudulla näkyvän pisteen paikka kamerasta. Syvyys on Vulkanissa 0–1, OpenGL:ssä (selain) se muunnetaan välille -1–1.
+vec4 nakyva(mat4 inv, vec2 uv) {
+	float z = texture(syvyys, uv).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	z = z * 2.0 - 1.0;
+#endif
+	return inv * vec4(uv * 2.0 - 1.0, z, 1.0);
+}
+
 void fragment() {
 	// Ympäröivä vesi.
 	vec2 q = wpos.xz;
@@ -112,11 +121,11 @@ void fragment() {
 	// Pinnan alla näkyvä: taittunut ruutu, joka vaimenee matkan mukaan.
 	vec2 taitto = (n.xy - normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz).xy) * 0.055;
 	vec2 uv = SCREEN_UV + taitto * lahi;
-	vec4 s = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, texture(syvyys, uv).r, 1.0);
+	vec4 s = nakyva(INV_PROJECTION_MATRIX, uv);
 	float d = -s.z / s.w + VERTEX.z;
 	if (d < 0.0) {  // taittunut näyte osui pinnan yläpuolella olevaan
 		uv = SCREEN_UV;
-		s = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, texture(syvyys, uv).r, 1.0);
+		s = nakyva(INV_PROJECTION_MATRIX, uv);
 		d = max(-s.z / s.w + VERTEX.z, 0.0);
 	}
 	d *= length(VERTEX) / max(-VERTEX.z, 0.001);
