@@ -141,5 +141,6 @@ joten kelatussa kohdassa repliikit menevät päällekkäin vain testissä.
 | Vaala (muutto, junat, bussit, Pentin kyyti ja kiertue) | 16 | `vaala.json` | 2026-12-26 |
 | Kajaani (taksit, linna, avaimet, loppukohtaukset) | 26 | `kajaani.json` | 2026-12-26 |
 | Loput (retkien taksit, laavun porukka, Neittävä Golf ja Open, yövahti, tuparit, kolmiomittaus) | 182 | `loput.json` | 2026-12-26 |
+| Rasvanapin maistaminen (minipeli; naurut `rakenna_nauru.py`) | 10 | `rasvanappi.json` | 2026-12-26 |
 
 Kaikki välianimaatioiden puhutut repliikit ovat nyt ääninä; kertojan tekstit jäävät teksteiksi. Lisenssit: `docs/tekijanoikeudet.md`.

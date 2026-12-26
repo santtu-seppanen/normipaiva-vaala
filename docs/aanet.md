@@ -59,6 +59,12 @@ ja kalan pyristely `airo` ja `airo_kova`, lyönti vartaloon `isku`, pingispallo 
 salissa `aplodit_sali`, radion jääkiekkoyleisö `yleiso`, kinojen kone `projektori`, Keisarintien kiesit `hevonen`, haulikko
 `haulikko` ja `haulikko_lataus`, karhu omalla äänellään, susi hidastettuna koirana (V-502), ampiaispesä `ampiaiset` ja pisto `ampiainen`.
 
+**Rasvanapin maistaminen** (`rasvanappi_game.gd _maisto_step`). Oma sormi `rasva_maisk`, arvaajan sormi pimeässä `rasva_maisk_pitka`,
+sormi pois suusta `rasva_plop` (`tools/aanet/rakenna_maisku.py`, aidoista äänitteistä). Jokaisella pelaajalla on oma nauru
+`nauru_<id>` kahtena versiona, lyhyt tirskahdus ja kunnon nauru: ne on tehty samalla puhekoneella ja samalla malliäänellä kuin hahmon
+puhe, ja pienen hallin kaiku ja etäisyys ovat tiedostossa (`tools/aanet/rakenna_nauru.py`). Ruudun teksti (`NAURUT`) kertoo sen naurun,
+joka soi. Maistajan repliikki on puhetta (`repliikit/rasvanappi.json`), ja ohitus (E) hiljentää kaiken (`_maisto_hiljaa`).
+
 ## Palauteäänet
 
 Äänet, jotka eivät kuulu ympäristöstä: tulokset, tarina ja varoitukset. Tyyli on humppabändi (kotiurut,
