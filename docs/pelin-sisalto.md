@@ -2002,9 +2002,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   (kahdeksankulmainen oliivinvihreä kartioteltta: matalat pystyseinät, katto keskitolpan huippuun, kaminan hormi huipussa,
   ovikaistale, harusnarut) on takakentän länsilaidalla ampujien takana: E klo 21 jälkeen nukkuu yön, ja
   varuskunnassa sammuessa herätään teltan edestä (ei mökiltä). Pysäkin taksi vie aina Kajaanin asemalle.
-  `sota`-huijauskoodi ja `?koodi=sota` -osoite vievät suoraan ampumaradalle ammuntaan; silloinkin pysäkin taksi vie Kajaanin
-  asemalle, ja jos koodi annettiin mökillä, mopo odottaa Vaalan aseman edessä (paluu junalla kuten Kajaanin
-  matkalla). Testi `aja.sh --headless scene telttayo`.
+  Testi `aja.sh --headless scene telttayo`.
 - **Kipinävuoro (`kipina_game.gd`, teltan E klo 21 jälkeen):** puolijoukkueteltan kaminaa hoidetaan klo 2–4 (170 s). "Joku pitää
   aina kipinää": kaminaa ei saa päästää sammumaan eikä kuumenemaan liikaa (lämpömittari: hyvä 35–75°, yli 85° nukkujat valittavat,
   yli 100° pitkään = teltta palaa). Alussa kamina on kylmä ja sytytys on pulma: valitse sytyke (max 2; näkkileipä + kenkälankki on
