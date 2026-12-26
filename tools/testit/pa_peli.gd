@@ -68,6 +68,8 @@ func _ready() -> void:
 			await _yksin()
 		"matka":
 			await _matka()
+		"vaiheet":
+			await _vaiheet()
 		"lepohaku":
 			await _lepohaku()
 	print("KG valmis, vikoja %d, kuvat %s" % [vikoja, out])
@@ -470,25 +472,54 @@ func _asemalle(i: int) -> void:
 	await get_tree().create_timer(0.7).timeout  # kaiutin kääntyy
 
 
+## Ajaa käden liikkeen loppuun tasaisin askelin (ASKEL), vaikka ruutu kestäisi kauan: muuten mittaus osuisi hitaalla koneella liikkeen
+## väärään kohtaan (V-867). Hetkellä kuva_t mitataan otteen virhe ja otetaan kuva; läpimenot mitataan koko siltä ajalta, kun käsi on
+## alle LAHELLA metrin päässä liittimestä (myös vetäytyessä, kun ote aukeaa).
+const ASKEL := 1.0 / 60.0
+const LAHELLA := 0.085
+
+
 func _teko_loppuun(kuva_t := -1.0, nimi := "") -> void:
 	var otettu := false
+	var jaa := 0.0
+	var pahin := [0, 0.0, 0.0]  # pisteitä, syvin, hetki
+	_g.set_process(false)
 	while not _g._teko.is_empty():
 		await get_tree().process_frame
-		if not otettu and kuva_t > 0.0 and float(_g._teko.get("t", 0.0)) >= kuva_t:
-			otettu = true
-			_g.set_process(false)  # kuva täsmälleen tästä hetkestä
-			_g._omat.hahmo.refresh_pose()
-			_ote_virhe = _g._omat.virhe("_r", _g._omat._tyokalut["_r"]) if _g._omat._tyokalut.has("_r") else 9.0
+		jaa = minf(jaa + get_process_delta_time(), 1.0)
+		while jaa > 0.0 and not _g._teko.is_empty():
+			jaa -= ASKEL
+			_g._process(ASKEL)
+			if kuva_t < 0.0 or _g._teko.is_empty():
+				continue
 			var id: String = _g._teko.id
-			var laite: String = "mikki" if _g._teko.laji == "mikki" else (Johto.PORTS[id][0] if Johto.PORTS.has(id) else id)
 			var tf: Transform3D = _g._portilla(id, 0.0) if Johto.PORTS.has(id) else _g._paikka(_int.pa[id].get_meta("kytkin")).orthonormalized()
+			if _g._teko.laji == "mikki":
+				tf = _int.PA_MIKKI_VAPAA
+			if (_g._kt as Transform3D).origin.distance_to(tf.origin) > LAHELLA:
+				continue
+			var laite: String = "mikki" if _g._teko.laji == "mikki" else (Johto.PORTS[id][0] if Johto.PORTS.has(id) else id)
+			_g._omat.hahmo.refresh_pose()
 			_syvin = 0.0
 			var lapi := _sisalla(laite, tf)
-			_ok(lapi == 0 and _ote_virhe < 0.02, "käsi yltää eikä mene läpi: %s (%.0f mm, läpi %d, syvin %.1f mm)" % [nimi, _ote_virhe * 1000.0, lapi, _syvin * 1000.0])
-			if _ote_virhe > 0.006:
-				_erittele()
-			await _otos(nimi)
-			_g.set_process(true)
+			if _arg("--jalki", "") == nimi:  # liikkeen vaiheet: hetki, käden etäisyys liittimestä, otteen virhe ja läpimeno
+				print("KG jälki %s t %.2f etäisyys %.0f mm, virhe %.0f mm, läpi %d, syvin %.1f mm, puristus %.2f, käsi %s, silmä %s, katse %.3f %.3f, kum %.3f, hengitys %.2f, rajattu %d" % [nimi, _g._teko.t, (_g._kt as Transform3D).origin.distance_to(tf.origin) * 1000.0,
+					(_g._omat.virhe("_r", _g._omat._tyokalut["_r"]) if _g._omat._tyokalut.has("_r") else 9.0) * 1000.0, lapi, _syvin * 1000.0, _g._puristus, (_g._kt as Transform3D).origin.snapped(Vector3.ONE * 0.001), (_g._cam as Camera3D).position.snapped(Vector3.ONE * 0.001), _g._yaw, _g._pitch, _g._kum, _g._omat.hahmo.anim.current_animation_position, _g._omat.hahmo.nivel_korjaukset])
+				if _g._puristus < 1.0:
+					await _otos("%s_irti_%02d" % [nimi, roundi(float(_g._teko.t) * 100.0)])
+			if lapi > 0 and (_syvin < pahin[1] or pahin[0] == 0):
+				pahin = [lapi, _syvin, float(_g._teko.t)]
+			if not otettu and float(_g._teko.t) >= kuva_t:
+				otettu = true
+				_ote_virhe = _g._omat.virhe("_r", _g._omat._tyokalut["_r"]) if _g._omat._tyokalut.has("_r") else 9.0
+				_ok(lapi == 0 and _ote_virhe < 0.02, "käsi yltää eikä mene läpi: %s (%.0f mm, läpi %d, syvin %.1f mm)" % [nimi, _ote_virhe * 1000.0, lapi, _syvin * 1000.0])
+				if _ote_virhe > 0.006:
+					_erittele()
+				await _otos(nimi)
+	_g.set_process(true)
+	if kuva_t > 0.0:
+		_ok(otettu, "liike kulki mittaushetken yli: %s" % nimi)
+		_ok(pahin[0] == 0, "käsi ei mene läpi koko liikkeen aikana: %s (läpi %d, syvin %.1f mm hetkellä %.2f s)" % [nimi, pahin[0], pahin[1] * 1000.0, pahin[2]])
 
 
 func _asema_portille(id: String) -> int:
@@ -631,6 +662,7 @@ func _sisalla(laite: String, tf: Transform3D, v := 0.0) -> int:
 			var a := am * q
 			if (a.z < 0.232 + v and a.y > 0.397 - v and a.y < 0.423 + v) or (a.z < 0.171 and a.y < 0.42) or (a.z < 0.232 + v and absf(a.x) > 0.257 - v and absf(a.x) < 0.281 and a.y < 0.42):
 				n += 1
+				_syvin = minf(_syvin, -maxf(0.0, minf(0.232 - a.z, minf(a.y - 0.397, 0.423 - a.y) if a.y > 0.397 else 0.281 - absf(a.x))))
 		elif laite in ["puh", "mikki"]:
 			if q.y < 0.749:
 				n += 1
@@ -655,18 +687,21 @@ func _mahtuu() -> void:
 		if x[1] == "liuku":
 			laite = "liuku"
 		elif portti and not (x[2] as Transform3D).origin.is_equal_approx(_g._portilla(x[3], 0.0).origin) and not laite.begins_with("spk"):
-			continue
+			continue  # käden tulo- ja lähtöreitti lisätään alla
 		elif portti and laite.begins_with("spk") and _loytyy(ryhmat, x[3]):
 			continue
 		var k: String = _g._luokka(laite) + " " + x[1]
 		if not ryhmat.has(k):
 			ryhmat[k] = []
-		ryhmat[k].append([x[0], laite, x[2], x[3]])
+		ryhmat[k].append([x[0], laite, x[2], x[3], x[2]])
+		if portti:  # reitti liittimen eteen: pää nojaa kuten kiinni pistettäessä, mutta käsi on vielä matkalla (V-867)
+			for d: float in [0.025, 0.05, 0.075]:
+				ryhmat[k].append([x[0], laite, _g._portilla(x[3], d), x[3], _g._portilla(x[3], 0.0)])
 	var mk: PackedFloat64Array = _arg("--mikki", "").split_floats(",")  # suunta, kallistus (astetta), x, z
 	var mtf: Transform3D = _int.PA_MIKKI_VAPAA
 	if mk.size() == 4:
 		mtf = Transform3D(Basis(Vector3.UP, PI / 2.0 + deg_to_rad(mk[0])) * Basis(Vector3.RIGHT, -deg_to_rad(mk[1])), Vector3(mk[2], 0.767 + 0.012 * sin(deg_to_rad(mk[1])), mk[3]))
-	ryhmat["poyta xlr"] = [[2, "mikki", mtf, "mikki"]]
+	ryhmat["poyta xlr"] = [[2, "mikki", mtf, "mikki", mtf]]
 	var haluttu := _arg("--ryhma", "")
 	var kallistukset := Array(_arg("--kall", "0.2,0.4,0.7").split(",")).map(func(q: String) -> float: return float(q))
 	for k: String in ryhmat:
@@ -684,7 +719,7 @@ func _mahtuu() -> void:
 						var o := {"rots": pohja.rots, "kyynar": ky, "kasi": Transform3D(Basis(Vector3.BACK, i * TAU / 24.0), Vector3(0, 0, ylos)) * (pohja.kasi as Transform3D)}
 						var pahin := 0.0
 						for x: Array in ryhmat[k]:
-							_nojaan(x[0], x[2], o, _g._luokka(x[1]))
+							_nojaan(x[0], x[4], o, _g._luokka(x[1]))
 							pahin = maxf(pahin, _virhe(h, o, x[2]))
 							if pahin > 0.4:
 								break
@@ -692,7 +727,7 @@ func _mahtuu() -> void:
 							continue
 						var lapi := 0
 						for x: Array in ryhmat[k]:
-							_nojaan(x[0], x[2], o, _g._luokka(x[1]))
+							_nojaan(x[0], x[4], o, _g._luokka(x[1]))
 							_virhe(h, o, x[2])
 							lapi += _sisalla(x[1], x[2], 0.006)
 						l.append([pahin + 0.03 * lapi, lapi, pahin, i, ky, kall, ylos, o])
@@ -705,7 +740,7 @@ func _mahtuu() -> void:
 			for vaihe in 6:
 				h.anim.seek(h.anim.current_animation_length * vaihe / 6.0, true)
 				for x: Array in ryhmat[k]:
-					_nojaan(x[0], x[2], q[7], _g._luokka(x[1]))
+					_nojaan(x[0], x[4], q[7], _g._luokka(x[1]))
 					q[2] = maxf(q[2], _virhe(h, q[7], x[2]))
 					q[1] += _sisalla(x[1], x[2], 0.003)
 			q[0] = q[2] + 0.03 * q[1]
@@ -713,6 +748,64 @@ func _mahtuu() -> void:
 		print("KG ryhmä %-16s asentoja %d, ehdokkaita %d" % [k, ryhmat[k].size(), l.size()])
 		for q: Array in l.slice(0, 7):
 			print("KG    %d/24 %s kall %.1f ylös %.0f mm: läpi %d virhe %.2f" % [q[3], str(q[4]), q[5], q[6] * 1000.0, q[1], q[2]])
+
+
+## Pelin oma ote joka liittimessä, koko matkalla liittimen eteen ja hengitysanimaation joka vaiheessa (V-867: hartian asento vaihtelee
+## hengityksen mukana, joten sama liike onnistui välillä ja välillä ei). --portit=puh_out,amp_pow rajaa, --otteet=1/0.4/0.6,-0.8,0.2;... vertaa
+## ehdokkaita (kierto 1/24, kallistus, kyynärpään suunta).
+func _vaiheet() -> void:
+	const VAIHEITA := 16
+	_tee_tupa()
+	_tee_peli()
+	await _frames(3)
+	_g.set_process(false)
+	var h: Node3D = _g._omat.hahmo
+	_g._omat.kaanto = 0.6
+	var portit := _arg("--portit", "")
+	var ehdokkaat := _arg("--otteet", "")
+	for a in 4:
+		_g._asema = a
+		_g._silma = _g.ASEMAT[a].silma
+		for id: String in ["spk_l", "spk_r"]:
+			_g._kaanna(id, PI if id in _g.ASEMAT[a].laitteet else 0.0)
+		for id: String in Johto.PORTS:
+			var laite: String = Johto.PORTS[id][0]
+			if not laite in _g.ASEMAT[a].laitteet or (portit != "" and not id in portit.split(",")):
+				continue
+			var malli: String = Johto.PORTS[id][5]
+			var luokka: String = _g._luokka(laite)
+			var otteet := {"pelin ote": _g._ote(malli, luokka)}
+			for e: String in ehdokkaat.split(";", false):
+				var osat := e.split("/")
+				var ky := osat[2].split_floats(",")
+				otteet[e] = _g.tee_ote(malli, float(osat[0]) * TAU / 24.0, float(osat[1]), Vector3(ky[0], ky[1], ky[2]), _g.NYRKKI, float(osat[3]) if osat.size() > 3 else 0.0)
+			for nimi: String in otteet:
+				var o: Dictionary = otteet[nimi]
+				h.set_grip("_r", o.rots)
+				_g._omat._otteet.erase("_r")
+				_nojaan(a, _g._portilla(id, 0.0), o, luokka)
+				var virhe := 0.0
+				var lapi := 0
+				var rajat := 0
+				var huonoin := ""
+				_syvin = 0.0
+				for v in VAIHEITA:
+					h.anim.seek(h.anim.current_animation_length * v / VAIHEITA, true)
+					for d: float in [0.0, 0.025, 0.05, 0.075]:
+						var tf: Transform3D = _g._portilla(id, d)
+						_virhe(h, o, tf)
+						var e: float = _g._omat.virhe("_r", [o, tf])
+						var n := _sisalla(laite, tf)
+						rajat = maxi(rajat, h.nivel_korjaukset)
+						if e > virhe or n > lapi:
+							huonoin = "%d mm, vaihe %d/%d" % [roundi(d * 1000.0), v, VAIHEITA]
+						virhe = maxf(virhe, e)
+						lapi = maxi(lapi, n)
+				var teksti := "ote kestää hengityksen: %s, %s (virhe %.0f mm, läpi %d, syvin %.1f mm, rajattu %d, huonoin %s)" % [id, nimi, virhe * 1000.0, lapi, _syvin * 1000.0, rajat, huonoin]
+				if nimi == "pelin ote":
+					_ok(virhe < 0.003 and lapi == 0, teksti)
+				else:
+					print("KG    %s %s" % ["ok" if virhe < 0.003 and lapi == 0 else "--", teksti])
 
 
 func _loytyy(ryhmat: Dictionary, id: String) -> bool:
