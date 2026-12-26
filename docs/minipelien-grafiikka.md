@@ -528,7 +528,10 @@ Neljä peliä oli 3D:nä omassa lavastuksessaan (`minilavastus.gd`). Ne siirrett
   Vaalan lapsi laiturin kehyksessä (`ponkkari_tf`): +X on uintisuunta. Köydet, maalilautta ja lakanat tulevat kisan ajaksi.
 - **Läpikuultava lähivesi** (`uinti_vesi.gdshader`): joen pintaan leikataan pelin ajaksi aukko (`water_aukko.gdshader`), jonka
   täyttää tarkempi vesi: uimari näkyy pinnan alta ruskeaan humukseen himmentyen, ja pinnassa ovat vanavesi, vaahto ja renkaat.
-  Reunoilla kuvio muuttuu ympäröiväksi vedeksi, joten sauma ei näy.
+  Reunoilla kuvio muuttuu ympäröiväksi vedeksi, joten sauma ei näy. Ruudun syvyys luetaan eri tavalla Vulkanilla (0–1) ja
+  OpenGL:llä (muunnos välille -1–1, `CURRENT_RENDERER`); ilman muunnosta selaimessa näkyi suora sauma ja vesi oli lasia.
+- **Kuvaa myös selaimen piirrolla:** uusi varjostin tai paikka ajetaan kerran OpenGL:llä. `aja.sh` käyttää komentoa `$GODOT`, joten
+  pieni käynnistin (`exec godot --rendering-method gl_compatibility --rendering-driver opengl3 "$@"`) riittää.
 - **Krooli laskemalla:** käden rata on taulukko vaiheen mukaan, ja veto alkaa näppäimestä, joten kädet liikkuvat pelaajan
   tahdissa. Vartalo kiertyy, pää kääntyy hengittäessä ja jalat potkivat. Pään korkeus vedestä mitataan testissä; edellisen
   vaiheen selän taivutus (`set_override`) on nollattava, muuten pää jää veden alle.
