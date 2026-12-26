@@ -305,6 +305,7 @@ func _liu(lr: String, kohde: Array, delta: float) -> Array:
 	var avain: String = kohde[0] if not kohde.is_empty() else "pois"
 	if avain != l.avain:
 		l.alku = (l.nyt as Dictionary).duplicate()
+		l.mista = l.avain
 		l.avain = avain
 		l.t = 0.0
 	l.t = float(l.t) + delta
@@ -313,6 +314,7 @@ func _liu(lr: String, kohde: Array, delta: float) -> Array:
 	if kohde.is_empty():
 		var u := smoothstep(0.0, 1.0, float(l.t) / 0.35)
 		nyt.h = _vali(alku.h, _piilokasi(lr), u)
+		nyt.h.origin += _liukukaari(lr, l.get("mista", ""), avain, u)
 		if u >= 1.0:
 			return []
 	else:
@@ -329,8 +331,14 @@ func _liu(lr: String, kohde: Array, delta: float) -> Array:
 			for i: int in rots:
 				r[i] = (alku.rots.get(i, rots[i]) as Quaternion).slerp(rots[i], u)
 			nyt = {"h": _vali(alku.h, h, u), "rots": r, "kyynar": (alku.kyynar as Vector3).lerp(o.kyynar, u)}
+			nyt.h.origin += _liukukaari(lr, l.get("mista", ""), avain, u)
 		l.nyt = nyt
 	return [{"rots": nyt.rots, "kasi": Transform3D(), "kyynar": nyt.kyynar}, nyt.h]
+
+
+## Käden kiertotie siirtymässä otteesta toiseen (u 0..1): poikkeama suorasta, 0 päissä. Peli kiertää esineiden ympäri.
+func _liukukaari(_lr: String, _mista: String, _mihin: String, _u: float) -> Vector3:
+	return Vector3.ZERO
 
 
 func _kadet(delta: float) -> void:
@@ -435,6 +443,11 @@ func _ohje() -> void:
 	_task.text = _tilanne() if _end_t < 0.0 else ""
 
 
+## Tilanteen ja kerronnan keskikohta (px), kun laatikon leveys on w. Peli siirtää tekstit pois kohteen päältä.
+func _tekstin_keski(s: Vector2, _w: float) -> float:
+	return s.x / 2.0
+
+
 func _piirra_hud() -> void:
 	var ci := _hud_c
 	var s := ci.size
@@ -442,7 +455,10 @@ func _piirra_hud() -> void:
 	var vaalea := Color(1, 0.97, 0.9)
 	if _task.text != "":
 		var w := _task.get_theme_font("font").get_string_size(_task.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 36.0
-		MG.box(ci, Rect2(s.x / 2.0 - w / 2.0, 9, w, 34), Color(0.08, 0.07, 0.06, 0.78), 9)
+		var kx := _tekstin_keski(s, w)
+		_task.offset_left = (kx - s.x / 2.0) * 2.0  # leveä nimiö keskittää tekstin: siirto molempiin reunoihin
+		_task.offset_right = 0.0
+		MG.box(ci, Rect2(kx - w / 2.0, 9, w, 34), Color(0.08, 0.07, 0.06, 0.78), 9)
 	var esteet := _hud_esteet(s)
 	_piirra_peli(ci, s, f, vaalea, esteet)
 	MG.sparks_draw(ci, _sparks)
@@ -454,7 +470,7 @@ func _piirra_hud() -> void:
 		ci.draw_string(f, q - Vector2(200, 0), _pop_teksti, HORIZONTAL_ALIGNMENT_CENTER, 400, _pop_koko, Color(_pop_vari, al))
 	if _viesti_t > 0.0:
 		var w := f.get_string_size(_viesti, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 40.0
-		var r := Rect2(s.x / 2.0 - w / 2.0, 52, w, 40)
+		var r := Rect2(_tekstin_keski(s, w) - w / 2.0, 52, w, 40)
 		MG.box(ci, r, Color(0.98, 0.94, 0.82, 0.95), 10, 4, Color(0.35, 0.25, 0.15), 2)
 		ci.draw_string(f, r.position + Vector2(0, 27), _viesti, HORIZONTAL_ALIGNMENT_CENTER, w, 19, Color(0.2, 0.14, 0.08))
 		esteet.append(r)
