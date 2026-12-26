@@ -7,9 +7,8 @@ extends "res://scripts/baarikone_game.gd"
 ## jousitappien välistä, muuten se kimpoilee ohjaimia alas ja jää pylvääseen, johon se putoaa. Pylväiden kolikot ovat varanto (pot):
 ## maksuvipu (W) tyhjentää voiton raon omista pylväistä ja niiden loputtua viereisistä. Raot: R (panos takaisin), 2, 3, 3, 12, 3, 3, 2, R.
 ## Välilyönti = peukalotuki (ei tärinää), S = snaiffaus (saatto jarruttaa), K = tönäisy (tilt, kolmannesta ulos), D = vaihtokone
-## (5 mk = viisi markkaa). Siimahuijaus (Q, kerran päivässä, jos repussa on virveli tai onki): rakoon mennyt kolikko nykäistään takaisin
-## ylös ja uudestaan läpi, kunnes siimaleikkuri katkaisee siiman tai isäntä näkee. Isäntä vilkuilee vuorotellen: nykäise, kun hän ei katso.
-## Lähellä olevat huutelevat (huutelu.gd). F tai Esc lopettaa; tulos kentissä money, pot, siima_used, caught ja caught_reason.
+## (5 mk = viisi markkaa).
+## Lähellä olevat huutelevat (huutelu.gd). F tai Esc lopettaa; tulos kentissä money, pot ja caught.
 
 const Kone := preload("res://scripts/pajatso_kone.gd")
 const PRICE := 1.0
@@ -36,8 +35,6 @@ const DIE_SOFT := 231.0  # jousi kuoleuttaa osuman, jonka normaalinopeus on alle
 const DIE_MIN := 56.0
 const LEPOKOSKETUS := 30.0  # tätä hiljaisempi kosketus ei vie sivuttaisvauhtia: kolikko vierii pois eikä jää tapin päälle
 const ASKEL := 1.0 / 240.0
-const SIIMA_CUT := 0.3
-const NAKEE := 0.85  # isäntä huomaa nykäisyn, kun hän katsoo
 
 const OTTAA := 0.26  # kolikon syöttö: kämmeneltä, raolle, putoaminen (s)
 const RAOLLE := 0.6
@@ -50,7 +47,6 @@ const RAJAUS := {
 	"kone": [Vector3(0.03, 1.4, 1.22), Vector3(0.03, 1.15, 0.18)],
 	"syota": [Vector3(0.13, 1.68, 0.76), Vector3(0.15, 1.6, 0.18)],
 	"lyo": [Vector3(0.12, 1.48, 0.72), Vector3(0.125, 1.415, 0.18)],
-	"siima": [Vector3(0.12, 1.65, 0.82), Vector3(0.14, 1.555, 0.18)],  # raot ja siimaa pitelevä käsi raolla
 	"vaihda": [Vector3(0.2, 1.34, 0.76), Vector3(0.24, 1.13, 0.2)],
 	"maksa": [Vector3(0.12, 1.14, 0.88), Vector3(0.12, 0.955, 0.18)],
 }
@@ -66,10 +62,6 @@ const HUUDOT := {
 	"tyhja": [["", "Tyhjää maksoi! Tyypillistä."], ["isäntä", "Putket on tyhjänä. Pelaa ne ensin täyteen."]],
 	"tilt": [["isäntä", "Hei! Kädet irti koneesta!"], ["", "Oho. Nyt se kattoo tänne."]],
 	"ulos_tilt": [["isäntä", "Kolmas tilt! Ei potkita pajatsoa. Ulos!"]],
-	"ulos_siima": [["isäntä", "Siima pajatsossa? Ulos, ja heti!"]],
-	"siima": [["", "Mitä sää sille kolikolle teet? No, minä en nähny mitään."], ["", "Odota, että isäntä kääntyy."]],
-	"varo": [["", "Nyt se kattoo! Kädet alas!"], ["", "Shh, isäntä!"]],
-	"nyt": [["", "Nyt se ei kato. Nyt!"], ["", "Se kääntyi. Vetäse!"]],
 	"vaihto": [["", "Vitosella saa viis yritystä."], ["", "Siitä se lähtee. Kohta se on kymppi."]],
 	"rahat": [["", "Se oli siinä. Kahvi ois maksanu markan."], ["", "Rahat loppu? Tuttu tunne."]],
 }
@@ -80,11 +72,8 @@ var pot: int:
 		return maarat.reduce(func(a: int, b: int) -> int: return a + b, 0)
 	set(v):
 		maarat = Kone.jaa(v)
-var siima := false  # repussa on virveli tai onki, eikä siimaa ole tänään käytetty
-var siima_used := false
-var caught := false  # isäntä heittää ulos
-var caught_reason := ""  # "siima" tai "tilt"
-var _coin_state := ""  # "" (ei kolikkoa), "insert", "ready" (lyöntipaikalla), "free" (lentää tai putoaa), "yank" (siimassa ylös raosta)
+var caught := false  # kolmas tilt: isäntä heittää ulos
+var _coin_state := ""  # "" (ei kolikkoa), "insert", "ready" (lyöntipaikalla), "free" (lentää tai putoaa)
 var _cp := Vector2.ZERO
 var _cv := Vector2.ZERO
 var _coin_t := 0.0
@@ -120,13 +109,8 @@ var _ring_t := 0.0
 var _last: Array = []  # edelliset lyönnit: [voima, tulos]
 var _nudge_t := 0.0
 var _tilts := 0
-var _tied := false
-var _yanks := 0
-var _yank_cup := -1
-var _yank_t := 0.0
 var _katsoo := false
 var _katse := 0.0  # isännän kääntymä 0..1
-var _katse_t := 2.0
 var _isanta_y0 := 0.0
 var _isanta_p0 := Vector3.ZERO
 var _kilinat := 0.0
@@ -136,7 +120,6 @@ var _raossa_k: MeshInstance3D
 var _lisat: Array = []  # putoavien kolikoiden verkot
 var _kouru: Kasa
 var _kuppi: Kasa
-var _siima_m: MeshInstance3D
 func _start() -> void:
 	super()
 	if kone.has("maarat") and (kone.maarat as Array).reduce(func(a: int, b: int) -> int: return a + b, 0) == pot:
@@ -148,10 +131,6 @@ func _start() -> void:
 	_raossa_k = _uusi_kolikko(true)
 	_kouru = _uusi_kasa(Kone.KOURU, Kone.KOURU_Y, 90)
 	_kuppi = _uusi_kasa(Rect2(Kone.KUPPI.x - 0.0125, Kone.ZE + 0.0045, 0.025, 0.026), Kone.KUPPI.y - 0.006, 12)
-	_siima_m = MeshInstance3D.new()
-	_siima_m.mesh = ImmediateMesh.new()
-	_siima_m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_siima_m)
 	if isanta.has("solmu"):
 		_isanta_y0 = (isanta.solmu as Node3D).rotation.y
 		_isanta_p0 = (isanta.solmu as Node3D).position
@@ -199,7 +178,7 @@ func _varattu() -> bool:
 
 
 func _action() -> void:
-	if _end_t >= 0.0 or _coin_state in ["insert", "ready", "yank"]:
+	if _end_t >= 0.0 or _coin_state in ["insert", "ready"]:
 		return
 	if _coin_state == "free" or _varattu():
 		_jono = coins > 0 and (_ohi or _varattu())
@@ -215,11 +194,6 @@ func _action() -> void:
 	_insert()
 
 
-func _alt_action() -> void:
-	if _end_t < 0.0 and (siima or _yank_cup >= 0):
-		_siima_key()
-
-
 ## Markan kolikko kämmeneltä, kourusta tai vaihtokupista kaapin päällä olevaan rakoon.
 func _insert() -> void:
 	money -= PRICE
@@ -231,7 +205,6 @@ func _insert() -> void:
 			_kouru.poista(n)
 			_cup_coins = 0
 			_kuppi.tayta(0)
-	_yank_cup = -1  # edellinen siimakolikko jää koneeseen
 	_coin_state = "insert"
 	_insert_t = 0.0
 	_jono = false
@@ -356,14 +329,12 @@ func _nudge() -> void:
 	Sfx.play("punch", -10.0, 1.3)
 	if randf() < TILT_CHANCE + 0.1 * _tilts:
 		_tilts += 1
-		_tied = false
 		_ohi = true  # kone kuollut tältä lyönniltä: kolikko putoaa pylvääseen
 		_cp.y = maxf(_cp.y, BAND_Y + 60.0)
 		Sfx.palaute("virhe")
 		_pop("TILT", Vector3(0, 1.3, Kone.ZG), Color(1.0, 0.35, 0.2), 54)
 		if _tilts >= 3:
 			caught = true
-			caught_reason = "tilt"
 			_end_t = 3.0
 			_ulos("ulos_tilt", "%s: \"Kolmas tilt! Ei potkita pajatsoa. Ulos!\"" % _isannan_nimi())
 		else:
@@ -383,36 +354,8 @@ func _ulos(laji: String, kerronta: String) -> void:
 		comment.emit(kerronta)
 
 
-# --- Siima --------------------------------------------------------------------------------------------------------------
-
-func _siima_key() -> void:
-	if _yank_cup >= 0 and _coin_state == "":
-		_yank()
-		return
-	if not (_coin_state in ["", "ready"]) or _tied or _varattu():
-		return
-	if not siima or siima_used:
-		comment.emit("Siima on jo käytetty tänään.")
-		return
-	_tied = true
-	siima_used = true
-	_katse_t = 2.5
-	Sfx.play("cloth", -8.0, 1.6)
-	comment.emit("Siima kolikossa. Kun se menee rakoon, nykäise se ylös, kun %s ei katso." % _isannan_nimi().to_lower())
-	_huuda("siima", 0.7)
-
-
-## Isäntä vilkuilee konetta vuorotellen, kun siima on kolikossa. Kääntyminen näkyy ennen kuin hän näkee mitään.
+## Isäntä kääntyy pelaajaan, kun hän heittää ulos.
 func _isanta(delta: float) -> void:
-	if _end_t < 0.0:
-		if not _tied and _yank_cup < 0:
-			_katsoo = false
-		else:
-			_katse_t -= delta
-			if _katse_t <= 0.0:
-				_katsoo = not _katsoo
-				_katse_t = randf_range(1.4, 2.6) if _katsoo else randf_range(1.8, 3.6)
-				_huuda("varo" if _katsoo else "nyt", 0.6)
 	_katse = move_toward(_katse, 1.0 if _katsoo else 0.0, delta * 2.6)
 	if isanta.has("solmu") and is_instance_valid(isanta.solmu):
 		var n: Node3D = isanta.solmu
@@ -441,44 +384,6 @@ func _isanta_viereen() -> void:
 			return
 
 
-func nakee() -> bool:
-	return _katse > 0.55
-
-
-func _yank() -> void:
-	_yanks += 1
-	var seen := NAKEE if nakee() else 0.03 + 0.03 * (_yanks - 1) + drunk * 0.1
-	var r := randf()
-	if r < seen:
-		caught = true
-		caught_reason = "siima"
-		_tied = false
-		_yank_cup = -1
-		_end_t = 3.0
-		Sfx.palaute("havio")
-		_ulos("ulos_siima", "%s: \"Siima pajatsossa? Ulos, ja heti!\"" % _isannan_nimi())
-		return
-	if r < seen + (1.0 - seen) * SIIMA_CUT:
-		_tied = false
-		_yank_cup = -1
-		_soi("isku", -4.0, 1.7)
-		comment.emit("Naps! Siimaleikkuri katkaisi siiman. Kolikko jäi koneeseen.")
-		return
-	var c := _yank_cup * 2 if maarat[_yank_cup * 2] >= maarat[_yank_cup * 2 + 1] else _yank_cup * 2 + 1
-	maarat[c] = maxi(0, maarat[c] - 1)  # kolikko nousee raosta takaisin ylös
-	_putoajat = _putoajat.filter(func(q: Array) -> bool: return q[0] != c)
-	_kupissa = {}
-	_cp = Vector2(SLOTS[_yank_cup], BAND_Y + 30.0)
-	_cv = Vector2.ZERO
-	_coin_state = "yank"
-	_ohi = false
-	_sarake = -1
-	_coin_t = 0.0
-	_yank_t = 0.0
-	_yank_cup = -1
-	Sfx.play("whoosh", -14.0, 2.2)
-
-
 # --- Kolikon rata -------------------------------------------------------------------------------------------------------
 
 func _coin_step(dt: float) -> void:
@@ -486,13 +391,6 @@ func _coin_step(dt: float) -> void:
 		return
 	_coin_t += dt
 	_spin += dt * _cv.x * 0.06
-	if _coin_state == "yank":  # siimassa ylös raosta ja takaisin alas tappien väliin
-		_yank_t += dt
-		_cp.y -= 260.0 * dt
-		if _yank_t >= 0.25:
-			_coin_state = "free"
-			_cv = Vector2(0, 30)
-		return
 	_cv.y += G * dt
 	if _sarake >= 0:
 		_pylvaassa(dt)
@@ -655,9 +553,6 @@ func _cup(i: int) -> void:
 		comment.emit("Osui! Maksuvivusta (%s) voitto kouruun." % w)
 		_huuda("voitto", 0.5)
 		_kipinoi(at, 8)
-	if _tied:
-		_yank_cup = i
-		comment.emit("Siimakolikko raossa! Nykäise (%s), kun %s ei katso." % [_nappi("bell"), _isannan_nimi().to_lower()])
 
 
 func _pending_total() -> int:
@@ -720,7 +615,6 @@ func _maksa() -> void:
 			paid += 1
 		_pending[i] = 0
 	_voitto_yht += paid
-	_yank_cup = _yank_cup if _tied else -1
 	_pop("+%d mk" % paid if paid > 0 else "TYHJÄÄ!", Vector3(0, 0.9, Kone.ZE), Color(1.0, 0.82, 0.2))
 	if paid == 0:
 		comment.emit("Putket olivat tyhjät: kone maksoi tyhjää.")
@@ -730,16 +624,9 @@ func _maksa() -> void:
 		_huuda("tyhja", 0.8)
 
 
-## Ohi rakojen: kolikko jatkaa ohjaimia alas pylvääseen. Siimakolikko vedetään takaisin käteen.
+## Ohi rakojen: kolikko jatkaa ohjaimia alas pylvääseen.
 func _lost() -> void:
 	_ohi = true
-	if _tied:
-		_coin_state = ""
-		money += PRICE  # ei ansio: uhkapeli (pelin oma kassa)
-		coins += 1
-		Sfx.play("cloth", -10.0, 1.8)
-		comment.emit("Ohi, mutta siimalla kolikko nousi takaisin käteen.")
-		return
 	if randi() % 4 == 0:
 		_huuda("ohi", 0.7)
 
@@ -815,13 +702,13 @@ func _nayta(delta: float) -> void:
 		if _jousi[i][0] <= 0.0:
 			_jousi.erase(i)
 	(kone.iskuri as Node3D).position.x = Kone.ISKURI.x - 0.01 * _isku()
-	(kone.kieleke as Node3D).position.z = move_toward((kone.kieleke as Node3D).position.z, Kone.ZL - (0.0145 if _coin_state in ["free", "yank"] else 0.0), delta * 0.4)
+	(kone.kieleke as Node3D).position.z = move_toward((kone.kieleke as Node3D).position.z, Kone.ZL - (0.0145 if _coin_state == "free" else 0.0), delta * 0.4)
 	var l := clampf(_lever_t / VIPU_T, 0.0, 1.0) if _lever_t >= 0.0 else 0.0
 	(kone.vipu as Node3D).rotation.z = -0.62 * _vipukaari(l)
 	var v := smoothstep(VAIHTO_T[1] + 0.08, VAIHTO_T[2], _change_t) - smoothstep(VAIHTO_T[2] + 0.1, VAIHTO_T[2] + 0.3, _change_t) if _change_t >= 0.0 else 0.0
 	(kone.nuppi as Node3D).rotation.z = -1.1 * v
 	var lappa := 0.0
-	_kolikko.visible = _coin_state in ["ready", "free", "yank"]
+	_kolikko.visible = _coin_state in ["ready", "free"]
 	var q := _cp
 	var z := Kone.ZK
 	if _coin_state == "insert" and _insert_t > RAOLLE:
@@ -844,7 +731,6 @@ func _nayta(delta: float) -> void:
 		_lisat[i].visible = i < lisat.size()
 		if i < lisat.size():
 			_lisat[i].transform = Transform3D(Kone.pystyssa(0.4 * i), Kone.p(lisat[i], Kone.ZK - (0.012 if lisat[i].y > Kone.POHJA_Y - 8.0 else 0.0)))
-	_siimapiirto()
 
 
 static func _vipukaari(u: float) -> float:
@@ -855,38 +741,6 @@ static func _vipukaari(u: float) -> float:
 func _isku() -> float:
 	var u := 1.0 - _ring_t / 0.3
 	return smoothstep(0.0, 0.16, u) * (1.0 - smoothstep(0.35, 0.9, u)) if _ring_t > 0.0 else 0.0
-
-
-func _siimapiirto() -> void:
-	var im: ImmediateMesh = _siima_m.mesh
-	im.clear_surfaces()
-	if not _tied or (_coin_state in ["", "insert"] and _yank_cup < 0):
-		return
-	var loppu := _kolikko.position if _coin_state != "" else Kone.p(Vector2(SLOTS[_yank_cup], BAND_Y + 30.0), Kone.ZL + 0.004)
-	var alku := Kone.RAKO_YLA + Vector3(0, 0.012, 0)
-	var valissa := Kone.p(Vector2(LAUNCH.x, 20), Kone.ZK + 0.006)
-	var m := Kone._tavallinen("siima", Color(0.8, 0.88, 0.92), 0.3)
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, m)
-	var pts := []
-	for k in 5:
-		pts.append(_siiman_kasi().lerp(alku, k / 4.0) - Vector3(0, 0.02 * sin(k / 4.0 * PI), 0))
-	for k in range(1, 15):
-		var u := k / 14.0
-		pts.append(valissa.lerp(loppu, u) - Vector3(0, 0.02 * sin(u * PI), -0.004 * sin(u * PI)))
-	for i in pts.size():
-		var d: Vector3 = (pts[mini(i + 1, pts.size() - 1)] as Vector3) - pts[maxi(i - 1, 0)]
-		var s := Vector3(-d.y, d.x, 0).normalized() * 0.0004
-		im.surface_set_normal(Vector3.BACK)
-		im.surface_add_vertex(pts[i] + s)
-		im.surface_set_normal(Vector3.BACK)
-		im.surface_add_vertex(pts[i] - s)
-	im.surface_end()
-
-
-## Käsi, joka pitää siimasta raon edessä kaapin yläreunalla; nykäisyssä se nousee ja vetää itseään kohti.
-func _siiman_kasi() -> Vector3:
-	var u := sin(clampf(_yank_t / 0.25, 0.0, 1.0) * PI) if _coin_state == "yank" else 0.0
-	return Kone.RAKO_YLA + Vector3(0.015, -0.036 + 0.045 * u, 0.125 + 0.03 * u)
 
 
 # --- Kamera ---------------------------------------------------------------------------------------------------------------
@@ -900,9 +754,7 @@ func _kuvakulma() -> Array:
 		_rajaus = "maksa"
 	elif _coin_state == "insert":
 		_rajaus = "kone" if _insert_t < OTTAA * 0.6 else ("syota" if _insert_t < RAOLLE + 0.12 else "lyo")
-	elif _tied and (_coin_state in ["free", "yank"] or _yank_cup >= 0):
-		_rajaus = "siima"
-	elif _coin_state in ["ready", "yank"] or (_coin_state == "free" and not _ohi) or _hit_t > 0.55:
+	elif _coin_state == "ready" or (_coin_state == "free" and not _ohi) or _hit_t > 0.55:
 		_rajaus = "lyo"
 	elif _coin_state == "free":  # kolikon perässä pylväisiin
 		var y := clampf(Kone.p(_cp).y, 1.0, 1.4)
@@ -1010,13 +862,9 @@ func _kaden_kohde() -> Array:
 			return ["sormi", "sormi", _rengas(), 0.26]
 		"ready":
 			return ["sormi", "sormi", _rengas(), 0.26]
-		"free", "yank":
-			if _tied:
-				return ["siima", "vitonen", Transform3D(Basis(), _siiman_kasi() - Vector3(0, 0, 0.0095)), 0.3]
+		"free":
 			if not _ohi:
 				return ["sormi", "sormi", _rengas(), 0.26]
-	if _tied and _yank_cup >= 0:
-		return ["siima", "vitonen", Transform3D(Basis(), _siiman_kasi() - Vector3(0, 0, 0.0095)), 0.3]
 	return []
 
 
@@ -1049,16 +897,12 @@ func _aanitaulu() -> Dictionary:
 
 func _ohjeteksti() -> String:
 	var e := Settings.cap("interact")
-	var q := Settings.cap("bell")
 	var pois := "   %s lopeta" % Settings.cap("mount")
-	var tie := ("   %s siima kolikkoon" % q) if siima and not siima_used and not _tied else ""
 	var t := ""
-	if _coin_state == "" and _yank_cup >= 0:
-		t = "%s nykäise siimasta   %s maksuvipu   %s uusi kolikko" % [q, Settings.cap("forward"), e] + pois
-	elif _coin_state == "":
-		t = ("%s MAKSUVIPU (%d mk)   " % [Settings.cap("forward"), _pending_total()] if _pending_total() > 0 else "") + "%s syötä kolikko   %s vaihda vitonen%s" % [e, Settings.cap("right"), tie] + pois
+	if _coin_state == "":
+		t = ("%s MAKSUVIPU (%d mk)   " % [Settings.cap("forward"), _pending_total()] if _pending_total() > 0 else "") + "%s syötä kolikko   %s vaihda vitonen" % [e, Settings.cap("right")] + pois
 	elif _coin_state in ["ready", "insert"]:
-		t = "%s pidä = jännitä sormea, päästä = lyö   %s peukalotuki   %s saatto%s" % [e, Settings.cap("jump"), Settings.cap("back"), tie] + pois
+		t = "%s pidä = jännitä sormea, päästä = lyö   %s peukalotuki   %s saatto" % [e, Settings.cap("jump"), Settings.cap("back")] + pois
 	elif not _ohi:
 		t = "%s tönäise konetta (TILT!)" % Settings.cap("kick") + pois
 	else:
@@ -1067,11 +911,8 @@ func _ohjeteksti() -> String:
 
 
 func _hud_esteet(s: Vector2) -> Array:
-	if _rajaus in ["syota", "lyo", "siima"]:  # lähikuvassa vapaaksi jää rakojen alapuoli
-		var e := [Huutelu.este(_cam, [Vector2.ZERO, Vector2(BW, 0), Vector2(0, BAND_Y + 75.0), Vector2(BW, BAND_Y + 75.0)].map(func(q: Vector2) -> Vector3: return to_global(Kone.p(q, Kone.ZG))), 12.0, s)]
-		if _rajaus == "siima":
-			e.append(Huutelu.este(_cam, [to_global(_siiman_kasi())], 80.0, s))
-		return e
+	if _rajaus in ["syota", "lyo"]:  # lähikuvassa vapaaksi jää rakojen alapuoli
+		return [Huutelu.este(_cam, [Vector2.ZERO, Vector2(BW, 0), Vector2(0, BAND_Y + 75.0), Vector2(BW, BAND_Y + 75.0)].map(func(q: Vector2) -> Vector3: return to_global(Kone.p(q, Kone.ZG))), 12.0, s)]
 	return super(s)
 
 
@@ -1087,8 +928,6 @@ func _piirra_peli(ci: Control, s: Vector2, f: Font, vaalea: Color, esteet: Array
 		MG.box(ci, r, Color(0.08, 0.07, 0.06, 0.85), 8)
 		ci.draw_string(f, r.position + Vector2(12, 22), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, vaalea)
 		esteet.append(r)
-	if (_tied or _yank_cup >= 0) and _end_t < 0.0:
-		esteet.append(_piirra_silma(ci, f))
 
 
 ## Sormen jännitys kaapin oikean kehyksen päällä kolikon ja sormen välissä; edelliset lyönnit merkkeinä.
@@ -1112,28 +951,6 @@ func _piirra_voima(ci: Control, s: Vector2, f: Font, vaalea: Color) -> Rect2:
 		ci.draw_string_outline(f, Vector2(r.end.x + 14, y + 5), _last[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color(0, 0, 0, al * 0.8))
 		ci.draw_string(f, Vector2(r.end.x + 14, y + 5), _last[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, c)
 	return r.grow(30.0)
-
-
-## Isännän katse: silmä auki tai kiinni.
-func _piirra_silma(ci: Control, f: Font) -> Rect2:
-	var auki := _katse
-	var nakyy := nakee()
-	var nimi := _isannan_nimi()
-	var t := "%s katsoo!" % nimi if nakyy else "%s ei katso" % nimi
-	var r := Rect2(22, 56, f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 76, 40)
-	MG.box(ci, r, Color(0.45, 0.09, 0.06, 0.92) if nakyy else Color(0.08, 0.07, 0.06, 0.82), 10)
-	var c := r.position + Vector2(30, 20)
-	var pts := PackedVector2Array()
-	for i in 25:
-		var a := TAU * i / 24.0
-		pts.append(c + Vector2(cos(a) * 16.0, sin(a) * (1.5 + 8.5 * auki)))
-	ci.draw_colored_polygon(pts, Color(0.98, 0.96, 0.9))
-	if auki > 0.25:
-		ci.draw_circle(c, 6.5 * auki, Color(0.25, 0.4, 0.55))
-		ci.draw_circle(c, 3.0 * auki, Color(0.05, 0.05, 0.05))
-	ci.draw_polyline(pts, Color(0.1, 0.07, 0.05), 2.0, true)
-	ci.draw_string(f, r.position + Vector2(56, 27), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.97, 0.9))
-	return r
 
 
 # --- Äänet -----------------------------------------------------------------------------------------------------------------

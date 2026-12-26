@@ -699,8 +699,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   ja hedelmäpeli. Pajatso (`pajatso_game.gd`, RAY:n markan kone) pelataan pelimaailmassa koneen edessä: markka syötetään kaapin
   päältä, sormi jännittää kyljen tapin ja kolikko lentää rakoihin (peukalotuki, saatto, tönäisy tilt-riskillä). Voitto tulee
   rakojen kolikkoputkista maksuvivusta kouruun; tyhjä putki ei maksa. Vitonen vaihtuu markoiksi koneen omasta vaihtokoneesta
-  (5 x 1 mk). Jos repussa on virveli tai onki, kolikkoon voi kerran päivässä sitoa siiman ja nykäistä sen raosta takaisin, kun isäntä ei katso. Kiinni jäänyt ja
-  kolmannesta tiltistä lentää ulos. Lähellä olevat asiakkaat ja isäntä huutelevat neuvoja.
+  (5 x 1 mk). Kolmannesta tiltistä
+  lentää ulos. Lähellä olevat asiakkaat ja isäntä huutelevat neuvoja.
   Hedelmäpeli (`hedelmapeli_game.gd`, RAY:n Potti) pelataan samoin koneen edessä. Panos 1–5 mk avaa yhtä monta voittolinjaa, ja
   kolme samaa linjalla voittaa (7-7-7 on 150 mk; kirsikka maksaa jo vasemmalla rullalla). Tappion jälkeen yhden tai kaksi rullaa voi
   lukita (1, 2, 3), ei kahdesti peräkkäin, ja pyörivät rullat voi pysäyttää. Voiton voi tuplata: pieni 1–6 tai suuri 8–13,
@@ -2002,9 +2002,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   (kahdeksankulmainen oliivinvihreä kartioteltta: matalat pystyseinät, katto keskitolpan huippuun, kaminan hormi huipussa,
   ovikaistale, harusnarut) on takakentän länsilaidalla ampujien takana: E klo 21 jälkeen nukkuu yön, ja
   varuskunnassa sammuessa herätään teltan edestä (ei mökiltä). Pysäkin taksi vie aina Kajaanin asemalle.
-  `sota`-huijauskoodi ja `?koodi=sota` -osoite vievät suoraan ampumaradalle ammuntaan; silloinkin pysäkin taksi vie Kajaanin
-  asemalle, ja jos koodi annettiin mökillä, mopo odottaa Vaalan aseman edessä (paluu junalla kuten Kajaanin
-  matkalla). Testi `aja.sh --headless scene telttayo`.
+  Testi `aja.sh --headless scene telttayo`.
 - **Kipinävuoro (`kipina_game.gd`, teltan E klo 21 jälkeen):** puolijoukkueteltan kaminaa hoidetaan klo 2–4 (170 s). "Joku pitää
   aina kipinää": kaminaa ei saa päästää sammumaan eikä kuumenemaan liikaa (lämpömittari: hyvä 35–75°, yli 85° nukkujat valittavat,
   yli 100° pitkään = teltta palaa). Alussa kamina on kylmä ja sytytys on pulma: valitse sytyke (max 2; näkkileipä + kenkälankki on
