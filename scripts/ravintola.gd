@@ -272,6 +272,24 @@ static func kahvikuppi(e: S.Era, p: Vector3, kulma := 40.0, c := Color(0.96, 0.9
 	e.b.add(korva, Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.RIGHT, PI / 2.0), p + Vector3(cos(a) * 0.044, 0.046, sin(a) * 0.044)), c)
 
 
+## Munkkivati lasikuvun alla tiskille: seitsemän sokerimunkkia, kupu ja nuppi. mk = vadin paikka tiskin pinnalla.
+static func munkkikupu(p: Node3D, e: S.Era, mk: Vector3) -> void:
+	S.osa(p, B.cyl(0.17, 0.15, 0.015, 32), mk + Vector3(0, 0.008, 0), K.emali(Color(0.95, 0.94, 0.9)))
+	for k in 7:
+		var a := TAU * k / 6.0
+		var o := Vector3(0, 0.05, 0) if k == 6 else Vector3(cos(a) * 0.09, 0.0, sin(a) * 0.09)
+		var tor := TorusMesh.new()
+		tor.inner_radius = 0.014
+		tor.outer_radius = 0.05
+		tor.rings = 20
+		tor.ring_segments = 10
+		e.b.add(tor, Transform3D(Basis.IDENTITY, mk + o + Vector3(0, 0.034, 0)), Color(0.72, 0.44, 0.2))
+		e.lierio(0.036, 0.04, 0.006, mk + o + Vector3(0, 0.047, 0), Color(0.93, 0.86, 0.74), Vector3.ZERO, 14)
+	var kupu := S.osa(p, B.sphere(0.165, 24), mk + Vector3(0, 0.02, 0), K.lasi(Color(0.85, 0.92, 0.95), 0.16))
+	kupu.scale.y = 0.95
+	S.osa(p, B.sphere(0.014, 12), mk + Vector3(0, 0.185, 0), K.kromi())
+
+
 ## Tuhkakuppi (ruskea lasi) natsoineen Eraan: p = pöydän pinta.
 static func tuhkakuppi(e: S.Era, p: Vector3, siemen: int) -> void:
 	var rng := RandomNumberGenerator.new()

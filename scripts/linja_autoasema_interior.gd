@@ -455,21 +455,7 @@ func _build_kioski() -> void:
 	for s in 2:
 		for k in 6 - s:
 			e.lierio(0.036, 0.028, 0.05, Vector3(tx + 0.08 + s * 0.09, 1.025 + k * 0.014, kz + 1.32), Color(0.95, 0.94, 0.9), Vector3.ZERO, 16)
-	var mk := Vector3(tx + 0.08, 1.0, kz + 0.72)
-	S.osa(self, B.cyl(0.17, 0.15, 0.015, 32), mk + Vector3(0, 0.008, 0), K.emali(Color(0.95, 0.94, 0.9)))
-	for k in 7:
-		var a := TAU * k / 6.0
-		var o := Vector3(0, 0.05, 0) if k == 6 else Vector3(cos(a) * 0.09, 0.0, sin(a) * 0.09)
-		var tor := TorusMesh.new()
-		tor.inner_radius = 0.014
-		tor.outer_radius = 0.05
-		tor.rings = 20
-		tor.ring_segments = 10
-		e.b.add(tor, Transform3D(Basis.IDENTITY, mk + o + Vector3(0, 0.034, 0)), Color(0.72, 0.44, 0.2))
-		e.lierio(0.036, 0.04, 0.006, mk + o + Vector3(0, 0.047, 0), Color(0.93, 0.86, 0.74), Vector3.ZERO, 14)
-	var kupu := S.osa(self, B.sphere(0.165, 24), mk + Vector3(0, 0.02, 0), K.lasi(Color(0.85, 0.92, 0.95), 0.16))
-	kupu.scale.y = 0.95
-	S.osa(self, B.sphere(0.014, 12), mk + Vector3(0, 0.185, 0), K.kromi())
+	Ravintola.munkkikupu(self, e, Vector3(tx + 0.08, 1.0, kz + 0.72))
 	var tk := Vector3(tx + 0.2, 1.0, kz + 0.38)
 	S.osa(self, B.cyl(0.05, 0.05, 0.14, 24), tk + Vector3(0, 0.07, 0), K.lasi(Color(0.85, 0.92, 0.95), 0.25))
 	for k in 9:

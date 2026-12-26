@@ -40,6 +40,7 @@ const PAIKAT := {
 	"marilyn": ["kajaani_baari_interior", Vector2(7.5, 4.6), {"kind": "marilyn"}],
 	"kymppi": ["kajaani_baari_interior", Vector2(7.5, 4.6), {"kind": "kympin_paikka"}],
 	"titty": ["kajaani_baari_interior", Vector2(7.5, 4.6), {"kind": "titty_twister"}],
+	"asemanbaari": ["kajaani_baari_interior", Vector2(7.5, 4.6), {"kind": "asemanbaari"}],
 }
 
 ## Kävely näppäimellä: [alku, näppäin, z-raja, jonka kävelijä alittaa].
@@ -89,6 +90,15 @@ const LAHIKUVAT := {
 		[Vector3(4.2, 1.6, 2.6), Vector3(7.4, 1.4, 1.6)],  # ikkuna ja naulakko
 		[Vector3(-3.6, 1.6, 2.8), Vector3(-7.2, 1.0, 1.4)],  # seinäpenkki
 		[Vector3(-1.2, 1.7, 2.6), Vector3(-2.6, 0.8, 0.2)],  # kantapöytä
+	],
+	"asemanbaari": [
+		[Vector3(0.2, 1.7, -1.2), Vector3(-0.2, 1.3, -4.4)],  # tiski
+		[Vector3(-4.0, 1.7, -1.0), Vector3(-6.2, 1.3, -4.2)],  # karaokenurkka
+		[Vector3(3.4, 1.7, -0.8), Vector3(5.2, 1.4, -4.4)],  # odotusnurkka ja uuni
+		[Vector3(-3.4, 1.6, 2.6), Vector3(-7.4, 1.3, 2.0)],  # laiturin ovi ja ikkuna
+		[Vector3(-0.6, 1.5, 3.2), Vector3(-2.2, 0.75, 1.6)],  # repun tuoli
+		[Vector3(3.2, 1.6, 3.6), Vector3(1.4, 0.8, 1.2)],  # isoisä ja varusmies
+		[Vector3(4.2, 1.6, 2.8), Vector3(7.4, 1.4, 2.0)],  # kadun ovi ja naulakko
 	],
 	"titty": [
 		[Vector3(0.2, 1.7, -1.2), Vector3(-0.2, 1.3, -4.4)],  # tiski

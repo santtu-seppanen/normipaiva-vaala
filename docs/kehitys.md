@@ -71,7 +71,7 @@ Videon kuvanopeus: `AJO_KUVANOPEUS=60` (`aja.sh --video`, oletus 30). Liikkeen s
 `tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn`: laskostettu hame (`hame.gd`) käyttäjillään seistessä, kävellessä ja istuessa (`docs/muoto.md`).
 `tools/testit/aja.sh tscn tools/testit/ketjumerkit_kuvat.tscn`: ketjujen 90-luvun merkit (`ketjumerkit.gd`) suurina vierekkäin (`docs/kyltit.md`).
 `tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn --jokainen [--auto=saab]`: jokainen ajoneuvo yksin läheltä neljästä suunnasta sekä henkilö- ja pakettiautojen katon ja pilarien kulmat (`_katto`).
-`tools/testit/aja.sh tscn tools/testit/junamalli_kuvat.tscn [<kansio>] [--vain=veturi_vino,ravintola]`: Dv12-veturi, sininen vaunu ja ravintolavaunu (`junamalli.gd`) radalla 13 suunnasta pelin valossa, verkkojen laskenta-aika ja kolmiot. Maalaus, saumat, säleiköt ja ikkunat lasketaan varjostimissa (`juna_dv12.gdshader`, `juna_vaunu.gdshader`) mallin mitoista: jos mittaa muuttaa `junamalli.gd`:ssä, muuta se myös varjostimessa ja vaunun sisäkuvassa (`matkakohtaus.gd _vaunun_sisus`, ikkunaväli `IKKUNAVALI`).
+`tools/testit/aja.sh tscn tools/testit/junamalli_kuvat.tscn [<kansio>] [--vain=veturi_vino,ravintola]`: Dv12-veturi, sininen vaunu ja ravintolavaunu (`junamalli.gd`) radalla 13 suunnasta pelin valossa, verkkojen laskenta-aika ja kolmiot. Maalaus, saumat, säleiköt ja ikkunat lasketaan varjostimissa (`juna_dv12.gdshader`, `juna_vaunu.gdshader`) mallin mitoista: jos mittaa muuttaa `junamalli.gd`:ssä, muuta se myös varjostimessa (`juna_vaunu.gdshaderinc`), avattavassa ovessa (`vaunun_ovi.gd`, kuvat `--vain=ovi_auki,ovi_sisalta`) ja vaunun sisäkuvassa (`matkakohtaus.gd _vaunun_sisus`, ikkunaväli `IKKUNAVALI`).
 `tools/testit/aja.sh tscn tools/testit/lakit_kuvat.tscn [--laji=suikka]`: päähineet (`lakit.gd`) neljässä päässä neljästä suunnasta ja tukan läpitulon tarkistus (`docs/lakit.md`). `--laji=hupi`: Karhu-koppa, Rambo-peruukki ja 12-päkin kypärä samoissa päissä (vain kuvat).
 `tools/testit/aja.sh tscn tools/testit/videokamera_kuvat.tscn [--osa=kamera|kasi|mopo]`: videokamera (`videokamera.gd`) yksin, kolmen kuvaajan kädessä ja mopon tangossa; vika, jos käsi on yli 6 mm rungon sisällä tai ranne yli 20 mm irti otteesta.
 `tools/testit/aja.sh tscn tools/testit/virkapuku_kuvat.tscn [--vain=nimismies]`: poliisien virkapuku (`virkapuku.gd`) joka suunnasta ja asennossa ja kankaan läpitulon mittaus (`docs/virkapuku.md`).
@@ -533,12 +533,21 @@ Kajaani Oy -repliikkejä enää tule. Kuvat `_01_kajaani_oy`, `_02_viiri_kajaani
 - paikan: laiturin pinnalla ja yli 11,6 m junaan nousun kohdasta, jottei laiturin E peitä puhetta;
 - aikaikkunan: sunnuntaina klo 17 ei, maanantaina ei, junan lähdön jälkeen ei, sunnuntaina klo 19 kyllä;
 - läpimenot (`Asento.solids`);
-- puheen: reppu ja hyvästit estetty ennen hakua, reppu ja kahvit aseman ovelta (rahat ja reppu);
-- kolme hyvästivalintaa, juna, Tiina kyytiin, Jussin vilkutus, maine +2, legenda ja paluu vain kerran;
+- puheen: reppu ja hyvästit estetty ennen hakua;
+- Asemanbaarin: laiturin ovesta sisään, reppu tuolin selästä, kahvit tiskiltä kerran (rahat ja reppu), laiturin ovesta ulos
+  oven tasanteelle ja portaat alas ja ylös (näissä kuvissa HUD on näkyvissä: `_testi_hud`);
+- kolme hyvästivalintaa, junan pysähtymisen ovi parin kohdalla, nousun vaiheet, Tiinan lähtevän vaunun eteisessä, Jussin
+  vilkutuksen (käden korkeus ja heilahdus), maine +2, legenda ja paluu vain kerran;
 - tallennuksen.
 
-Kuvat `_01_laituri`, `_02_pari`, `_03_pelikamera`, `_04_tervehdys`, `_05_reppu_unohtui`, `_06_asemanbaari`, `_07_juttu`,
-`_08_reppu_ja_kahvit`, `_09_sanat`, `_10_vilkutus`, `_11_juna_pelikamera`, `_12_jussi_jaa`.
+Kuvat `_01_laituri`, `_02_pari`, `_03_pelikamera`, `_04_tervehdys`, `_05_reppu_unohtui`, `_06_aseman_ovi`, `_06a_asemanbaari` … `_06h_takaisin_laiturilla`, `_07_juttu`,
+`_08_reppu_ja_kahvit`, `_09_sanat`, `_09b_toisiinsa`, `_09c_nousu`, `_09d_laukku`, `_10_vilkutus`, `_10b_jussi`, `_11_juna_pelikamera`,
+`_12_jussi_jaa`.
+
+`tools/testit/aja.sh tscn tools/testit/nousu_kuvat.tscn <kansio> [--kamera=lahi,sisa,ylh,takaa,sivu,ikkuna,kynnys] [--alku=8] [--loppu=11]
+[--vali=0.25] [--lapi=1] [--lava=0.55] [--paa=-1]`: sama nousu ilman Kajaanin karttaa (vaunu, laituri, Tiina ja Jussi), noin 40 s.
+Mittaa joka kuvassa, että IK-kädet yltävät tavoitteeseensa (raja 3 cm), ja `--lapi=1` läpimenot (laukku, oven levy, eteinen).
+`--vilkutus=1` kuvaa vain vilkutuksen (`vilkutus.gd`) ja `--reppu=1` repun kolmesta suunnasta.
 
 `--scene=kirjasto`: Kajaanin pääkirjasto (#58): ovi kiinni klo 21, aula, kirja hyllystä, pääte, laina tiskillä (reppuun,
 hyllyyn aukko), kuusi lukua repusta (`kirja_luettu`), palautus, lainaamaton kirja jää sisälle ulos lähtiessä. Testi
@@ -735,9 +744,9 @@ tason, sävelen väännön ja käden etäisyyden mikkitelineeseen (kuvat `_valik
 `_olohuone_vuoroN`). `--scene=karaokesim`: vaikeus ihmismäisellä botilla kolmella taitotasolla (ei kuvia). Uusi paikka
 antaa `laulu_paikka()`-tiedot (`siitari_interior.gd`) ja `yleiso_mukana()`-metodin sekä `hurma`-muuttujan.
 
-`--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), jakkaroiden istujat istutettu `Seat.spot`in ja `Pose.sit`in kautta (kuvat `_domino_jakkara_koottu`, `_titty_twister_jakkara_koottu` edestä, sivuilta, ylhäältä ja takaa), Titty Twisterissä lauantaina amatööri-ilta kielletty, tanssijan törmäyskappale siirtyy hänen mukanaan, tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä ja sen loppu tallentaa, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
+`--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister, Asemanbaari; `--vain=domino,marilyn` ajaa osan, joten baarit voi jakaa rinnakkaisiin ajoihin): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), jakkaroiden istujat istutettu `Seat.spot`in ja `Pose.sit`in kautta (kuvat `_domino_jakkara_koottu`, `_titty_twister_jakkara_koottu` edestä, sivuilta, ylhäältä ja takaa), Titty Twisterissä lauantaina amatööri-ilta kielletty, tanssijan törmäyskappale siirtyy hänen mukanaan, tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä ja sen loppu tallentaa, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 
-`tscn tools/testit/hinnastot.tscn`: baarien liitutaulujen hinnat samat kuin kassan (`main.gd KAJ_TISKIT`, `SIITARI_MENU`) ja kuva tauluista (Kympin paikka, Siitari); pienoispelin taulu (`bar_game.gd`) lähdekoodista.
+`tscn tools/testit/hinnastot.tscn`: baarien liitutaulujen hinnat samat kuin kassan (`main.gd KAJ_TISKIT`, `SIITARI_MENU`) ja kuva tauluista (Kympin paikka, Asemanbaari, Siitari); pienoispelin taulu (`bar_game.gd`) lähdekoodista.
 
 `--scene=ammunta`: kertausharjoituksen ammunta (`tools/testit/ammunta.gd`): aikaikkuna, varustus, kolme tulitehtävää (300 m ja 150 m makuulta, 50 m pystystä) tuulen korjauksella, taulu ja ruodut, hyvästä mitali ja ohi ammutusta huuti, rikkeet (ilman kuulosuojaimia, ennen TULTA), makuu- ja pystyasennon läpimenot (Asento.solids) ja kuvat `_am_*`. Pelkkä asento (n. 30 s): `tscn tools/testit/ammunta_asento.tscn` sovittaa kaikille ampujille poskituen makuulta ja pystystä, mittaa silmän etäisyyden tähtäyslinjasta (raja 3 cm), tarkistaa läpimenot ja ottaa lähikuvat. `--scene=sulkeiset [--ohjelma=0..4]` (`tools/testit/sulkeiset.gd`; ilman valintaa kaikki viisi ohjelmaa; `--ei-kuvia` mittaa ruutuajat ja kameran nykimisen ilman kuvakaappauksia, `--nyky` lisää 110 ms:n nykäyksiä ja `--pelkonen` pakottaa Pelkosen kääntymään ensin väärin): aikaikkuna, koko kulku oikeilla vastauksilla, ennakointi ja väärä liike virheinä, rivi palaa paikalleen, lepoasennon läpimenot ja palkinto, kuvat `_su_*`.
 `--scene=tarina_tila` (`tools/testit/tarina_tila.gd`, #157): tarinan tila ([tarinarunko.md](tarinarunko.md) "Tila pelissä"). Uusi peli
