@@ -12,7 +12,7 @@ const PINTA := preload("res://shaders/kyltti.gdshader")
 enum {PELTI, EMALI, PUU, AKRYYLI, KANGAS, MESSINKI, PAPERI}
 
 const PX := 0.005  # m, Label3D:n pikseli: fonttikoko 100 = 0,5 m korkea rivi
-## Kahden päällekkäisen kerroksen pienin väli (m). Kajaani on 37 km ja Vaala 21 km origosta: sijainti pyöristyy 2 mm:iin, ja alle 4 mm:n
+## Kahden päällekkäisen kerroksen pienin väli (m). Mitoitettu, kun Kajaani oli 37 km ja Vaala 21 km origosta (nyt alle 6 km, #432): sijainti pyöristyi 2 mm:iin, ja alle 4 mm:n
 ## päässä levystä oleva kirjain katoaa osittain (mittaus: tools/testit/tarkkuus_kerrokset.gd).
 const RAKO := 0.005
 const RIVIVALI := 1.12  # rivien väli fonttikoosta (levy() laskee korkeuden samalla), pystykyltissä PYSTYVALI

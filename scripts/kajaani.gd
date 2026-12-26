@@ -37,6 +37,7 @@ const Polkupyora := preload("res://scripts/polkupyora.gd")
 const Matkamaisema := preload("res://scripts/matkamaisema.gd")
 const Perhotarvikkeet := preload("res://scripts/perhotarvikkeet.gd")
 const Kalusteet := preload("res://scripts/kalusteet.gd")
+const Horisontti := preload("res://scripts/horisontti.gd")
 
 const DATA := "res://assets/kajaani/kartta.json"
 const MAASTO := "res://assets/kajaani/maasto.bin"
@@ -1120,6 +1121,7 @@ func _build_terrain() -> void:
 	far.material_override = _ground_mat(Color(0.2, 0.27, 0.15), Color(0.3, 0.34, 0.2), 0.01)
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(far)
+	_kaukotaso = far
 
 
 func _terrain_chunks(lin: Dictionary) -> Array:
@@ -6885,6 +6887,7 @@ func _lk_cobbles(root: Node3D) -> void:
 const MILL_Y := 128.0
 const MILL_KOKO := 1.7
 var _mill: Node3D
+var _kaukotaso: MeshInstance3D  # laaja taso maaston alla (_build_terrain)
 var _mill_mat: ShaderMaterial
 var _mill_savut: Array[ShaderMaterial] = []
 var _mill_t := 0.0
@@ -7042,6 +7045,8 @@ func _build_mill() -> void:
 		sm.material = smat
 		smoke.mesh = sm
 		_mill.add_child(smoke)
+	# Taso ja tehdas vain kartalla: huoneet ovat 120 m niiden alla.
+	add_child(Horisontti.new([_kaukotaso, _mill] as Array[Node3D], position.y + _kaukotaso.position.y))
 
 
 ## Tehtaan utu ympäristön usvan väristä ja savun kirkkaus päivänvalosta (kaksi kertaa sekunnissa).
