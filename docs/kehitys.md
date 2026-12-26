@@ -864,6 +864,12 @@ palauttaa tallennuksen.
 `--scene=heina_kohtaus --laji=sato` ja `--laji=kylvo`: sama sadonkorjuun (`maatila_sato`) ja kylvöjen (`maatila_kylvot`)
 kohtaukselle: kuvat sekunnin välein ja kasvot (isännällä on kasvot ja suu liikkuu; rivi `HK kasvot`), ei rajaustarkistusta.
 Kylvöissä viljapellot asetetaan ensin kylvetyiksi, kuten pelissä kohtauksen tullessa. Aika on peliaikaa (`--nopea` käy).
+`tools/testit/aja.sh --kiintea tscn tools/testit/rasvanappi_maisto.tscn [--osa=oma|toisen|hahmot|kerma|hae|video] [--kuka=pekka]`:
+Rasvanapin maistamiskohta (`rasvanappi_maisto.gd`) vaiheittain. Tarkistaa, että kuva rajautuu hartioihin (rinta kuvan
+alapuolella), vain maistaja näkyy, arvaajan sormen kohta on pimeä ja peli jatkuu entisellään. `hae` etsii käden asennon suulla
+ilman nivelkorjauksia, `kerma` pakottaa säännön `kerma` päälle (missään paikassa se ei ole nyt käytössä), `video` ajetaan
+valinnalla `--video`.
+
 `tools/testit/aja.sh tscn tools/testit/rasvanappi_kuvat.tscn --ovi`: rasvanapin ovikohtaus yksin (kuvat 01–04b, myös väärän
 salasanan vihainen tila `03b_viha`) ja portsari luukulla (PORTSARI-rivit): kasvot ja suu liikkuvat kuplan mukana, ilme
 seuraa katsetta, ja kasvojen kohta on luukun keskellä (±2 cm) pää pystyssä (kallistus −10…14°). Joka vaiheesta myös

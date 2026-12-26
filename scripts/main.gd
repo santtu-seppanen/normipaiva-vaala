@@ -9109,10 +9109,10 @@ func _rasvanappi_result(r: Dictionary) -> void:
 		_show_message("Pukeuduit pimeässä. Toinen sukka jäi jonnekin makasiiniin.", 3.5)
 	elif r.hits > 0:
 		Sfx.palaute("onnistuminen")
-		_show_message("Rasvanappi pelattu: arvasit oikein %d kertaa, nuolit sormia %d. Tästä ei puhuta K-Marketissa." % [r.hits, r.licks], 4.5)
+		_show_message("Rasvanappi pelattu: arvasit oikein %d kertaa, jouduit maistamaan %d. Tästä ei puhuta K-Marketissa." % [r.hits, r.licks], 4.5)
 	else:
 		Sfx.palaute("havio")
-		_show_message("Rasvanappi pelattu: nuolit sormia %d kertaa. Suussa maistuu margariini koko illan." % r.licks, 4.5)
+		_show_message("Rasvanappi pelattu: jouduit maistamaan %d kertaa. Suussa maistuu margariini koko illan." % r.licks, 4.5)
 
 
 # --- Kolmiomittaus (#255) --------------------------------------------------------------------------------------

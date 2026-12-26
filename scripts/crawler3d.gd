@@ -1,7 +1,8 @@
 extends Node3D
 ## Rasvanapin pelaaja 3D:nä (rasvanappi_game.gd, rasvanappi_hall.gd): character.gd-hahmo pyyhe lanteilla.
 ## Asennot (stance): "stand" seisoo (esittely), "crawl" konttaa: hahmo kallistetaan lantion ympäri lähes vaakaan, kädet
-## ja polvet IK:lla lattiaan, pää ylös; ristikkäinen käynti (oikea käsi ja vasen polvi yhtä aikaa).
+## ja polvet IK:lla lattiaan, pää ylös; ristikkäinen käynti (oikea käsi ja vasen polvi yhtä aikaa). "polvi" on polvillaan
+## selkä suorana (maistaminen, rasvanappi_maisto.gd): jalat kuten konttaessa, kädet kutsujan.
 ## Solmun origo lattialla lantion alla, eteenpäin -Z (kuten hahmolla).
 
 const Looks := preload("res://scripts/looks.gd")
@@ -171,6 +172,10 @@ func set_stance(s: String) -> void:
 			_tilt.position = Vector3.ZERO
 			_tilt.rotation = Vector3.ZERO
 			ch.position = Vector3.ZERO
+		"polvi":
+			_tilt.position = Vector3(0, HIP_H, 0)
+			_tilt.rotation = Vector3.ZERO
+			ch.position = -_pelvis
 		_:
 			_tilt.position = Vector3(0, HIP_H, 0)
 			_tilt.rotation = Vector3(PITCH, 0, 0)
@@ -183,6 +188,10 @@ func set_stance(s: String) -> void:
 ## Raajat asennon mukaan: phase kulkee liikkuessa, moving 0..1 (askeleen pituus ja nosto).
 func pose(phase: float, moving: float) -> void:
 	if stance == "stand":
+		return
+	if stance == "polvi":
+		for side in [1.0, -1.0]:
+			_jalka(side, Vector3(side * 0.13, 0.07, 0.40))
 		return
 	var sh_z: float = to_local(ch.to_global(ch.bone_position("upperarm_r"))).z
 	for side in [1.0, -1.0]:
@@ -197,11 +206,15 @@ func pose(phase: float, moving: float) -> void:
 		ch.set_ik("arm" + sfx, "upperarm" + sfx, "lowerarm" + sfx, "hand" + sfx, _ch(hand), _ch(elbow))
 		var ks := -s  # polvi vastavaiheessa samanpuoleiseen käteen
 		var klift := maxf(0.0, -cos(phase + (0.0 if side > 0.0 else PI))) * 0.04 * moving
-		var foot := Vector3(side * 0.14, 0.07 + klift, 0.42 - ks * STRIDE * moving)
-		var knee := Vector3(side * 0.12, -0.6, -0.4)
-		ch.set_ik("leg" + sfx, "thigh" + sfx, "calf" + sfx, "foot" + sfx, _ch(foot), _ch(knee))
+		_jalka(side, Vector3(side * 0.14, 0.07 + klift, 0.42 - ks * STRIDE * moving))
 	_tilt.position.y = HIP_H + sin(jolt * PI) * 0.12
 	_tilt.rotation.x = PITCH + sin(jolt * PI) * 0.15
+
+
+## Jalka polvi lattiassa: jalkaterä pisteeseen foot (konttaajan avaruus), side 1 = oikea, -1 = vasen.
+func _jalka(side: float, foot: Vector3) -> void:
+	var sfx := "_r" if side > 0.0 else "_l"
+	ch.set_ik("leg" + sfx, "thigh" + sfx, "calf" + sfx, "foot" + sfx, _ch(foot), _ch(Vector3(side * 0.12, -0.6, -0.4)))
 
 
 func _ch(p: Vector3) -> Vector3:
