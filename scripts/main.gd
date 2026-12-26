@@ -2001,8 +2001,7 @@ func _start_rantapallo() -> void:
 	_hud.visible = false
 	_hint.text = ""
 	var turnaus := _juhannus()
-	var g := RantapalloGame.new()
-	g.juhannus = turnaus
+	var g := RantapalloGame.new()  # pelataan rannan omalla kentällä: peli on paikan lapsi
 	g.finished.connect(func(won: bool, mine: int, ai: int) -> void:
 		if state == "minigame" and retki_int == rt:
 			state = "in_retki"
@@ -2025,11 +2024,11 @@ func _start_rantapallo() -> void:
 			kalajoki.harjoitus += 1
 			msg = "Voitit harjoituspelin %d-%d. Oikea turnaus on juhannuksena." % [mine, ai]
 		elif mine + ai > 0 and ai >= RantapalloGame.WIN_AT:
-			msg = "Kone voitti %d-%d. Uusi yritys käy aina." % [ai, mine]
+			msg = "Paikallinen voitti %d-%d. Uusi yritys käy aina." % [ai, mine]
 		_save_game()
 		if msg != "":
 			_show_message(msg, 5.0))
-	add_child(g)
+	rt.add_child(g)
 
 
 ## Kajaanin linna ja Messenius (messenius_legenda.gd): rauniot, tervavene (kohtaus) ja Messeniuksen vankeus; kaikki "sanotaan"-muodossa.
@@ -28706,22 +28705,7 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_alue.png"))
 			var kj_m0 := mielihyva
-			_kalajoki_acted("kentta")
-			var kj_g: Node = get_children().filter(func(c: Node) -> bool: return c.get_script() == RantapalloGame)[0]
-			print("KJ peli auki: state %s" % state)
-			for i in 100:
-				await get_tree().process_frame
-			for i in 140:
-				await get_tree().process_frame
-			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_peli.png"))
-			print("KJ pelitila: %s, pallo %s, tulos %s" % [kj_g._phase, kj_g._ball, kj_g._score])
-			kj_g._score = [3, 1]
-			kj_g._phase = "over"
-			kj_g._t = 1.0
-			await get_tree().process_frame
-			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_loppu.png"))
-			kj_g._end(true)
-			await get_tree().process_frame
+			await load("res://tools/testit/rantapallo_maailma.gd").new().aja(self, path)
 			print("KJ valmis: %s, voitot %d, mielihyvä %.1f -> %.1f, state %s, tehtävät %s" % [kalajoki.valmis, kalajoki.voitot, kj_m0, mielihyva, state, _kalajoki_tasks()])
 			get_tree().quit()
 		"hiidenportti":
