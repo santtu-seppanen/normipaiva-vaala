@@ -2461,7 +2461,8 @@ func _build_platforms() -> void:
 	for p: Dictionary in data.platforms:
 		var pts := _pts(p.pts)
 		var ykkonen := str(p.ref) == "1"
-		# Laituri 1 (aseman puoli): OSM-viiva on reuna, laatta aseman puolelle. Laituri 2: viiva kulkee laiturin keskellä,
+		# Laituri 1 (aseman puoli): laatta OSM-viivasta aseman puolelle ja radan puolella raiteen viereen asti, sillä viiva on
+		# 3,3–3,9 m raiteesta ja juna jäisi irti laiturista (V-900). Laituri 2: viiva kulkee laiturin keskellä,
 		# mutta ei raiteiden puolivälissä, joten reunat rajataan raiteisiin (V-899: laatta ulottui junan alle).
 		var wdt := 3.6 if ykkonen else 4.2
 		# Pisteet enintään 8 m välein, pinnan korkeus kiskon yläpinnasta (55 cm) liukuvana keskiarvona. Laatta on yksi
@@ -2493,7 +2494,7 @@ func _build_platforms() -> void:
 			if n.dot(st_c - ps[i]) < 0.0:
 				n = -n  # aseman puolelle
 			if ykkonen:
-				reunat.append([ps[i], ps[i] + n * wdt])
+				reunat.append([ps[i] - n * clampf(_raiteelle(ps[i], -n) - LAITURIVALI, 0.0, 2.5), ps[i] + n * wdt])
 			else:
 				var va := clampf(_raiteelle(ps[i], -n) - LAITURIVALI, 0.4, wdt / 2.0)
 				var vb := clampf(_raiteelle(ps[i], n) - LAITURIVALI, 0.4, wdt / 2.0)
@@ -2663,7 +2664,34 @@ func _station_center() -> Vector2:
 	return Vector2.ZERO
 
 
-## Päärata (ei sivuraiteita): pätkät ketjutetaan päistään länsipäästä alkaen. Juna (train.gd) kulkee sitä.
+## Aseman ohitusraide laiturin 1 vieressä (OSM:n tunnukset lännestä itään): haarautuu pääraiteesta ja palaa siihen.
+const ASEMARAIDE := [111318362, 404572949, 111318386, 404572956]
+
+
+## Pääraide, jossa aseman kohta on vaihdettu laiturin 1 raiteeseen (V-900: juna pysähtyi laiturin 2 taakse).
+func _asemaraiteelle(chain: PackedVector2Array) -> PackedVector2Array:
+	var ohitus := PackedVector2Array()
+	for id: int in ASEMARAIDE:
+		for r: Dictionary in data.rails:
+			if int(r.id) == id:
+				var rp := _pts(r.pts)
+				if not ohitus.is_empty() and rp[0].distance_to(ohitus[-1]) > 1.0:
+					return chain
+				ohitus.append_array(rp if ohitus.is_empty() else rp.slice(1))
+	var alku := -1
+	var loppu := -1
+	for i in chain.size():
+		if not ohitus.is_empty() and chain[i].distance_to(ohitus[0]) < 1.0:
+			alku = i
+		if not ohitus.is_empty() and chain[i].distance_to(ohitus[-1]) < 1.0:
+			loppu = i
+	if alku < 0 or loppu <= alku:
+		return chain
+	return chain.slice(0, alku) + ohitus + chain.slice(loppu + 1)
+
+
+## Päärata (ei sivuraiteita): pätkät ketjutetaan päistään länsipäästä alkaen, ja asemalla mennään laiturin 1 raiteelle.
+## Juna (train.gd) kulkee sitä.
 func _build_train() -> void:
 	var segs: Array = []
 	for r: Dictionary in data.rails:
@@ -2696,6 +2724,7 @@ func _build_train() -> void:
 			segs.remove_at(i)
 			grew = true
 			break
+	chain = _asemaraiteelle(chain)
 	var gr := grid_rect().grow(-10.0)
 	var path := PackedVector3Array()
 	for i in chain.size() - 1:
