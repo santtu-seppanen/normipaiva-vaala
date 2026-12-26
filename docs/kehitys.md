@@ -2484,9 +2484,14 @@ ohi, loppu, kello, ei palkkaa, päiväraja, toinen kerta estetty, keskeytys ja b
 kiitettävä). Kello siirretään `set_clock`:lla. Kuvat `_ovi`, `_nuotit`, `_vaara_vihko`, `_savel`, `_kuoro`, `_urut`,
 `_urut_sivu`, `_urut_ylta`, `_sali`, `_ylta` (lähikuvat ilman käyttöliittymää), `_vaara_savel`, `_alkusoitto`, `_virsi`,
 `_ohi`, `_loppu`, `_botti`.
-`tscn tools/testit/minipelit_3d.tscn [--peli=rakaleima,tiski]`: 3D-lavastetut ja
-taustaltaan uusitut minipelit yksinään ilman pelimaailmaa (noin minuutti kaikki). Kuva jokaisesta vaiheesta, ja tarkistaa, että
-peli etenee (leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+`tscn tools/testit/minipelit_3d.tscn [--peli=tiski]`: 3D-lavastetut minipelit yksinään ilman pelimaailmaa. Kuva jokaisesta
+vaiheesta, ja tarkistaa, että peli etenee. Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
+`scene mokkirakaleima [-- --osa=vaiheet|ohjaus|tulokset|mitat|paikka|video]`: räkäleima lavan pihalla (`rakaleima_game.gd`,
+`tools/testit/leima_maailma.gd`). `vaiheet` kuvaa joka vaiheen ja ajaa läpimenotarkistuksen, `ohjaus` ajaa oikeat näppäimet ja
+hiiren (hyvä kopio, harhautus, keskeytys), `tulokset` käy läpi lopputulokset (hyvä, liu'utus, liian märkä, kuiva kämmen, lyhyt, ohi,
+peilikuva, kiinni, kuivunut muste), `mitat` vertaa käsien todellista paikkaa pyydettyyn ja hakee nivelrajoihin sopivat kulmat, `paikka`
+kuvaa teinit ja mopot ilman peliä ja `video` (`--video`) kopioi leiman alusta loppuun. Osa `video` ei ota kuvia, joten `aja.sh`
+tulostaa siitä `VIKA`, vaikka `testin_löydöt=0`.
 `scene uintikisa [-- --osa=vaiheet|ohjaus|video|paikka|mitat]`: Oulujoen uintikilpailu lavan rannassa (`uinti_game.gd`).
 `vaiheet` aloittaa kisan nuorten valikosta, kuvaa joka vaiheen ja ajaa läpimenotarkistuksen, `ohjaus` ajaa oikeat näppäimet
 (varaslähtö, hyppy, vedot, hengitys, keskeytys), `video` (`--video`) antaa tekoälyn uida koko kisan, `paikka` kuvaa

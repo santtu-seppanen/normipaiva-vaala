@@ -74,7 +74,7 @@ Tausta:
 
 - **2D-piirrosta 3D-lavastukseksi:** Hiidenportin kiipeily (`rotko_game.gd`, sittemmin tehty uudelleen, ks. alla), uintikilpailu
   (`uinti_game.gd`, sittemmin tehty uudelleen, ks. alla), rantajalkapallo (`rantapallo_game.gd`, sittemmin tehty uudelleen, ks. alla) ja räkäleima
-  (`rakaleima_game.gd`). Pelien säännöt ja ohjaus ovat ennallaan.
+  (`rakaleima_game.gd`, sittemmin tehty uudelleen, ks. alla). Pelien säännöt ja ohjaus ovat ennallaan.
 - **Tarkemmat esineet ja pinnat:** halonhakkuu ja sahaus (tuohi, vuosirenkaat), rännit (lehdet, sammal), ampiaispesä ja
   myrkkypullo, kipinävuoron halot, lintubongauksen kiikarinäkymä
   sekä Suvivirren kirkko (aamuaurinko ikkunanauhasta, lattialaudat, paneeli, koivunoksat).
@@ -505,7 +505,7 @@ juhlinnasta (0,7 s ja 1,5 s) ja tulostaa, missä kohdassa ruutua juhlijat ovat (
 
 ## Lavastuksista pelimaailmaan (2026-12-26)
 
-Neljä peliä oli 3D:nä omassa lavastuksessaan (`minilavastus.gd`). Ne siirretään oikeille paikoilleen yksi kerrallaan.
+Neljä peliä oli 3D:nä omassa lavastuksessaan (`minilavastus.gd`). Ne siirrettiin oikeille paikoilleen yksi kerrallaan.
 
 - **Rantajalkapallo Kalajoen kentällä** (`rantapallo_game.gd`, `retki_kalajoki.gd`): peli on rannan lapsi ja käyttää samaa
   palloa, maaleja, vastustajaa, maalivahteja ja katsojia, jotka kentällä näkyvät ennen peliä. Mitat (`KENTTA`, `PUOLI`,
@@ -528,7 +528,22 @@ Neljä peliä oli 3D:nä omassa lavastuksessaan (`minilavastus.gd`). Ne siirret�
   Vaalan lapsi laiturin kehyksessä (`ponkkari_tf`): +X on uintisuunta. Köydet, maalilautta ja lakanat tulevat kisan ajaksi.
 - **Läpikuultava lähivesi** (`uinti_vesi.gdshader`): joen pintaan leikataan pelin ajaksi aukko (`water_aukko.gdshader`), jonka
   täyttää tarkempi vesi: uimari näkyy pinnan alta ruskeaan humukseen himmentyen, ja pinnassa ovat vanavesi, vaahto ja renkaat.
-  Reunoilla kuvio muuttuu ympäröiväksi vedeksi, joten sauma ei näy.
+  Reunoilla kuvio muuttuu ympäröiväksi vedeksi, joten sauma ei näy. Ruudun syvyys luetaan eri tavalla Vulkanilla (0–1) ja
+  OpenGL:llä (muunnos välille -1–1, `CURRENT_RENDERER`); ilman muunnosta selaimessa näkyi suora sauma ja vesi oli lasia.
+- **Kuvaa myös selaimen piirrolla:** uusi varjostin tai paikka ajetaan kerran OpenGL:llä. `aja.sh` käyttää komentoa `$GODOT`, joten
+  pieni käynnistin (`exec godot --rendering-method gl_compatibility --rendering-driver opengl3 "$@"`) riittää.
 - **Krooli laskemalla:** käden rata on taulukko vaiheen mukaan, ja veto alkaa näppäimestä, joten kädet liikkuvat pelaajan
   tahdissa. Vartalo kiertyy, pää kääntyy hengittäessä ja jalat potkivat. Pään korkeus vedestä mitataan testissä; edellisen
   vaiheen selän taivutus (`set_override`) on nollattava, muuten pää jää veden alle.
+- **Räkäleima lavan pihalla** (`rakaleima_game.gd`, `ihokuva.gd`, `leima_iho.gdshader`): Marko istuu vihreän mopon selässä kädet
+  tangolla, Sami seisoo vieressä ja Minna istuu kivellä myös ennen peliä (`vaala.gd _build_yard_teens`). Peli on heidän
+  paikkansa (`yard_root`) lapsi. Kamera on pelaajan silmissä: ensin lähikuva leimasta, sitten Markon kasvot ja käsi samassa
+  kuvassa, ja painettaessa lähempää, mutta vain kun Marko katsoo muualle.
+- **Leima on ihossa, ei tarrana sen päällä:** `ihokuva.gd` tekee palan hahmon oman käden verkosta samoilla luupainoilla, joten
+  kuva taipuu käden mukana. Varjostin jättää huokoset vaaleiksi, suttaa liikkeen suuntaan ja levittää liian märän.
+- **Peilikuva syntyy geometriasta:** jäljen kuvakoordinaatit lasketaan kahden käden kehyksistä kosketuksen hetkellä
+  (`siirra`). Kämmeneen tulee peilikuva ja toiseen käteen oikein päin oleva leima ilman erikoistapausta, ja hutiin painettu
+  leima jää vinoon tai vajaaksi.
+- **Käsi käden päällä laskemalla:** nosto lasketaan kummankin käden paistetuista verkoista (`_valys`), ja vartalon kierto,
+  kyynärpään suunta ja sormien kulmat on haettu niin, että nivelet pysyvät rajoissa (testin osa `mitat`). Osoittimen säde
+  lasketaan aina samasta rajauksesta, ettei kameran zoomaus liu'uta kättä painalluksen aikana.
