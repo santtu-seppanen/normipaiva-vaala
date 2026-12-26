@@ -1459,6 +1459,13 @@ mukana. Mediaani näkymää kohti:
 Kajaani (9 näkymää): ennen 768, (4650, 2500) 98 ja (100, −900) 101, joten Kajaanille riittää pysyvä paikka. Paapelin ja Vaalan saa molemmat kuntoon vain,
 kun yhteinen kehys siirtyy kartan vaihtuessa: Paapelissa paikka B, Vaalassa paikka D.
 
+Lopullisilla paikoilla kaikki näkymät (`--kartta=mokki` ja `--kartta=vaala`, paikat `vanha`, `peli` ja `origo`):
+
+| | Ennen | Nyt | Kartta tasan origossa |
+|---|---|---|---|
+| Paapeli (13 näkymää) | 9 295 | 320 | 64 |
+| Vaala (33 ovea) | 1 984 | 54 | 28 |
+
 Jäljelle jäävä välke on varjojen reunoissa. Godot pyöristää varjokartan paikan tekseleihin, joiden koko lasketaan kameran näkymäkartion kulmista maailman
 koordinaateissa (`renderer_scene_cull.cpp _light_instance_setup_directional_shadow`). Koon pyöristysvirhe kertautuu etäisyydellä, joten reuna hyppii noin
 puoli tekseliä vielä 3–5 km:n päässä. Sama kaava 32-bittisenä laskettuna: vakiosäteellä hyppyjä ei ole millään etäisyydellä. Moottorikorjaus on ehdotettu
