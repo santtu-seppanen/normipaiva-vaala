@@ -18,11 +18,17 @@ var yaw := 0.0  # poikkeama suunnasta, jonne pelaaja katsoo
 ## Lepokulma, johon yaw palaa (0 = pelaajan takana). Kutsuja asettaa sen ennen jokaista update_camera-kutsua
 ## (on_foot.gd: istuessa kannolla viistosti edestä, V-336); kutsu nollaa sen, joten ajoneuvot saavat aina 0.
 var rest_yaw := 0.0
+## Pienin etäisyys, jolla ajoneuvo vielä näkyy (kaisua_ajoneuvo.gd: traktorin runko on iso). Kun seinä tuo kameran tätä
+## lähemmäs, kamera kiertää lähimpään vapaaseen suuntaan (V-750: ladossa kuva oli ohjaamon sisältä). Nollataan joka kutsulla.
+var min_dist := 0.0
+var _vaisto := 0.0
+var _vaisto_kohde := 0.0
+const NOSTOT: Array[float] = [0.25, 0.45, 0.65, 0.85]  # rad: kuinka paljon ylempää kamera katsoo, kun rinne on takana
+var _nosto := 0.0
 var pitch := -0.12
 var _idle := 99.0
 var need_mouse := false  # minipeli tähtää hiirellä asetuksesta riippumatta
 var free_mouse := false  # minipeli käyttää näkyvää kursoria (esim. PA-johtojen kytkentä)
-var own_cursor := false  # minipeli piirtää kursorin itse (atk_game.gd): hiiri vapaana mutta piilossa
 ## Minipeli lukee näppäimistöä tekstinä (atk_game.gd): pelin pikanäppäimet (reppu, kartta, opas, T, H, P, kello) eivät
 ## saa laueta kirjaimista. Jokainen Inputia suoraan lukeva pikanäppäin tarkistaa tämän.
 var typing := false
@@ -67,8 +73,6 @@ func _process(delta: float) -> void:
 		var want := Input.MOUSE_MODE_CAPTURED if need_mouse or _looking() else Input.MOUSE_MODE_VISIBLE
 		if free_mouse or loading:
 			want = Input.MOUSE_MODE_VISIBLE
-		if own_cursor and not loading:
-			want = Input.MOUSE_MODE_HIDDEN
 		if Input.mouse_mode != want:
 			Input.mouse_mode = want
 
@@ -82,7 +86,7 @@ func _looking() -> bool:
 ## Tosi, kun hiiri ohjaa kulkusuuntaa (asetus päällä ja hiiri lukittuna pelin käyttöön).
 func steering() -> bool:
 	return Settings.get_v("mouse_steer_indoor" if indoors else "mouse_steer") and not Touch.active and not need_mouse \
-		and not free_mouse and not own_cursor and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+		and not free_mouse and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
 ## Ajoneuvon ohjauskäsky kohti kameran suuntaa (-1..1); kertoimena on jo vauhdin suunta, joten peruuttaessakin
@@ -126,6 +130,27 @@ func paikka(maailma: World3D, kohde: Vector3, want: Vector3, pois: Array[RID]) -
 	return want
 
 
+## Kulma, jonka verran kamera kiertää, jotta se mahtuu md:n päähän: 0, kun takana on tilaa (paluu vasta 1,3-kertaisella
+## välillä, jottei kulma vuorottele), muuten pienin kierto, jossa on tilaa, tai pisin näkymä.
+func _vaistokulma(vapaa: Callable, kohde: Vector3, md: float) -> float:
+	if (vapaa.call(0.0) as Vector3).distance_to(kohde) >= md * (1.0 if _vaisto_kohde == 0.0 else 1.3):
+		return 0.0
+	if _vaisto_kohde != 0.0 and (vapaa.call(_vaisto_kohde) as Vector3).distance_to(kohde) >= md:
+		return _vaisto_kohde
+	var paras := 0.0
+	var pisin := 0.0
+	for k in 6:
+		for s: float in [1.0, -1.0]:
+			var a := deg_to_rad(30.0 * (k + 1)) * s
+			var d: float = (vapaa.call(a) as Vector3).distance_to(kohde)
+			if d >= md * 1.3:
+				return a
+			if d > pisin:
+				pisin = d
+				paras = a
+	return paras
+
+
 ## Päivittää kameran. target = pelaajan juuri, eye = silmien paikka maailmassa, dist/height = 3. persoonan etäisyys.
 func update_camera(cam: Camera3D, target: Node3D, eye: Vector3, dist: float, height: float, moving: bool,
 		delta: float, snap := false, shake := Vector3.ZERO) -> void:
@@ -151,12 +176,31 @@ func update_camera(cam: Camera3D, target: Node3D, eye: Vector3, dist: float, hei
 	cam.cull_mask = full_mask
 	cam.near = 0.1
 	var look_at_pt := target.global_position + Vector3.UP * (height * 0.5)
-	var orbit := Basis(Vector3.UP, heading + yaw) * Basis(Vector3.RIGHT, pitch)
-	var want := look_at_pt + orbit * Vector3(0, height * 0.35, dist)
 	var pois: Array[RID] = []
 	if target is CollisionObject3D:
 		pois.append(target.get_rid())
-	want = paikka(target.get_world_3d(), look_at_pt, want, pois)
+	var vapaa := func(lisa: float, ylos := 0.0) -> Vector3:
+		var orbit := Basis(Vector3.UP, heading + yaw + lisa) * Basis(Vector3.RIGHT, maxf(pitch - ylos, -1.35))
+		return paikka(target.get_world_3d(), look_at_pt, look_at_pt + orbit * Vector3(0, height * 0.35, dist), pois)
+	var md := min_dist
+	min_dist = 0.0
+	if md > 0.0:
+		_vaisto_kohde = _vaistokulma(vapaa, look_at_pt, md)
+		_vaisto = _vaisto_kohde if snap else lerp_angle(_vaisto, _vaisto_kohde, 1.0 - exp(-3.0 * delta))
+	else:
+		_vaisto = 0.0
+		_vaisto_kohde = 0.0
+	# Rinne, penger tai aita takana: kamera nousee ylemmäs ennen kuin se tulee lähelle (V-750: sataman rannassa se jäi
+	# parkkipaikan penkereen alle). Jos nousukaan ei auta (seinä, katto), jää entinen lähempi paikka.
+	var vali := Vector2(dist, height * 0.35).length()
+	var nosto := 0.0
+	if (vapaa.call(_vaisto) as Vector3).distance_to(look_at_pt) < vali * 0.75:
+		for n: float in NOSTOT:
+			if (vapaa.call(_vaisto, n) as Vector3).distance_to(look_at_pt) > vali * 0.9:
+				nosto = n + 0.12  # vähän yli, jottei penkereen harja peitä pelaajaa
+				break
+	_nosto = nosto if snap else move_toward(_nosto, nosto, delta * 1.6)
+	var want: Vector3 = vapaa.call(_vaisto, _nosto)
 	if snap:
 		cam.global_position = want
 	else:

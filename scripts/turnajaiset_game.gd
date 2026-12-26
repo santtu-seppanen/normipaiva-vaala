@@ -2,7 +2,7 @@ extends Node3D
 ## Pappa-Tunturi-turnajaiset (#105): kaksi sankkopääritaria ajaa mopoilla vastakkain lauta-aidan eri puolilla ja tähtää
 ## peitsellä (kaksi harjanvartta teipattuna, kärjessä vessanpömpeli) toisen sankkoon tai kilpeen (roskiksen kansi).
 ## Sankko 3 pistettä (lähtee lentoon vain, jos vauhtia on tarpeeksi), kilpi 1, ohi 0. Ajon voittaa enemmän pisteitä
-## saanut, tasan = ei kumpikaan; ottelun voittaa kaksi ajoa. Paras kolmesta, enintään viisi ajoa.
+## saanut, tasan = ei kumpikaan; ottelun voittaa kaksi ajoa. Tasan mennyt ajo uusitaan, enintään viisi ajoa.
 ##
 ## Kehys: solmun +Z = pelaajan ajosuunta, aita x = 0. Pelaaja ajaa x = -LANE (aita vasemmalla), vastustaja x = +LANE
 ## suuntaan -Z. Mopon ja hahmon oma etusuunta on -Z (pelaajan mopo käännetty 180°). Mopon kehyksessä vasen = -X, joten
@@ -828,7 +828,7 @@ func _draw_hud() -> void:
 	var f := ThemeDB.fallback_font
 	var nimi: String = opp.get("nimi", "Sankkopää")
 	# Pistetaulu ylhäällä keskellä: ajovoitot palloina ja pisteet.
-	var w := 620.0
+	var w := 780.0  # pitkä nimi ("Sir Seppo Sankkopää") mahtuu voittopallojen viereen (V-751)
 	var r := Rect2((s.x - w) / 2.0, 14, w, 64)
 	MG.box(ci, r, Color(0.1, 0.07, 0.05, 0.86), 10, 4, Color(0.75, 0.6, 0.25), 2)
 	ci.draw_string(f, r.position + Vector2(0, 24), "PAPPA-TUNTURI-TURNAJAISET · %s · AJO %d" % [paikka.to_upper(), _ajo], HORIZONTAL_ALIGNMENT_CENTER, w, 16,

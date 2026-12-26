@@ -51,20 +51,24 @@ func _snap(suffix: String) -> void:
 	print("kuva ", suffix)
 
 
+## Odotukset pelin ajassa: hitaalla koneella (alle 8 ruutua/s) peli kulkee kelloa hitaammin, koska Godot rajaa yhden ruudun
+## pituuden, ja kellon mukaan odottava testi ampui ennen TULTA-käskyä (V-283).
 func _wait(sec: float) -> void:
-	var t0 := Time.get_ticks_msec()
-	while (Time.get_ticks_msec() - t0) < sec * 1000.0:
+	var t := 0.0
+	while t < sec:
 		_kiinni()
 		await get_tree().process_frame
+		t += get_process_delta_time()
 
 
 func _until(cond: Callable, sec: float) -> bool:
-	var t0 := Time.get_ticks_msec()
+	var t := 0.0
 	while not cond.call():
-		if Time.get_ticks_msec() - t0 > sec * 1000.0:
+		if t > sec:
 			return false
 		_kiinni()
 		await get_tree().process_frame
+		t += get_process_delta_time()
 	return true
 
 
@@ -139,6 +143,8 @@ func _ajo(hyva: bool, nimi: String) -> void:
 			await _wait(0.8)
 			if s == 0 and nimi == "hyva":
 				await _snap("t%d_tahtain" % (ti + 1))
+			if hyva:
+				g.aim = Vector2(comp, 0.0) - g.sway  # hyvä ampuja laukaisee, kun tähtäin on keskellä (ei arpaa huojunnasta)
 			g.shoot()
 			g.set_hold(false)
 			await _wait(0.5)
@@ -146,7 +152,10 @@ func _ajo(hyva: bool, nimi: String) -> void:
 		for sh: Dictionary in g.shots:
 			rings.append(sh.ring)
 		print("AMMUNTA %s tehtävä %d: %s" % [nimi, ti + 1, rings])
-		_ok(await _until(func() -> bool: return g.phase == "taulu", 8.0), "A3 tehtävä %d: taululle (vaihe %s)" % [ti + 1, g.phase])
+		var taululla := await _until(func() -> bool: return g.phase == "taulu", 8.0)
+		_ok(taululla, "A3 tehtävä %d: taululle (vaihe %s)" % [ti + 1, g.phase])
+		if not taululla:
+			return  # harjoitus keskeytyi (rike): loput tarkistukset eivät kerro mitään
 		await _wait(5.0)
 		if nimi == "hyva":
 			await _snap("t%d_taulu" % (ti + 1))
@@ -164,9 +173,10 @@ func _ajo(hyva: bool, nimi: String) -> void:
 			g.advance()
 	_ok(await _until(func() -> bool: return g.phase == "loppuruotu", 5.0), "A4 loppuruotu (vaihe %s)" % g.phase)
 	var shots := 0
-	var t0 := Time.get_ticks_msec()
 	# Huuti kestää 2,6 + 0,2 + 3 × 2,1 + 5,0 = 14,1 s ennen tulosruutua (mitali 10,6 s): raja 25 s.
-	while g.phase == "loppuruotu" and Time.get_ticks_msec() - t0 < 25000:
+	for i in 25:
+		if g.phase != "loppuruotu":
+			break
 		await _wait(1.0)
 		if shots < 8:
 			await _snap("%s_loppu_%d" % [nimi, shots])
@@ -221,7 +231,7 @@ func _asento(g: CanvasLayer, ti: int) -> void:
 	var gun: Node3D = g._guns[g.role]
 	var eye: Vector3 = g.head_eye(g.role)
 	var d := (gun.get_meta("silma") as Vector3).distance_to(eye)
-	_ok(d < 0.09, "A7 tehtävä %d: tähtäyslinjan silmä %.3f m pään silmästä (poskituki)" % [ti + 1, d])
+	_ok(d < 0.03, "A7 tehtävä %d: tähtäyslinjan silmä %.3f m pään silmästä (poskituki)" % [ti + 1, d])
 	var n := Asento.solids(me, g._stage, 2.0)
 	_ok(n == 0, "A7 tehtävä %d: pelaajan asennossa läpimenoja %d" % [ti + 1, n])
 	for r: String in ["a1", "a2", "a3"]:

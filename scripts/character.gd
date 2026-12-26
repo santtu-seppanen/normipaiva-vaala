@@ -1249,6 +1249,7 @@ func attach(bone: String, node: Node3D, offset: Vector3) -> BoneAttachment3D:
 ## kymmeniä hahmoja): kertynyt aika ajetaan kerralla, joten animaatio ei hidastu. Lähellä joka ruutu.
 const LOD_STEPS := [[35.0, 1], [80.0, 2], [160.0, 4], [INF, 8]]
 static var _cam_frame := -1
+static var _cam_ruutu := 0  # näkymä, jonka kamerasta _cam_pos on: tarkan näyttämön hahmoilla (tarkka_nayttamo.gd) on eri kamera kuin maailman väellä
 static var _cam_pos := Vector3.INF
 var _pending := 0.0
 var _phase := -1
@@ -1256,9 +1257,11 @@ var _phase := -1
 
 func _lod_interval() -> int:
 	var f := Engine.get_process_frames()
-	if f != _cam_frame:
+	var ruutu := get_viewport()
+	if f != _cam_frame or ruutu.get_instance_id() != _cam_ruutu:
 		_cam_frame = f
-		var cam := get_viewport().get_camera_3d()
+		_cam_ruutu = ruutu.get_instance_id()
+		var cam := ruutu.get_camera_3d()
 		_cam_pos = cam.global_position if cam != null else Vector3.INF
 	if _cam_pos == Vector3.INF:
 		return 1
@@ -1500,7 +1503,7 @@ func _gen_chain(c: Dictionary, steps: int, h: float, sg: Transform3D, pel_b: Bas
 		skeleton.set_bone_pose_rotation(b, Quaternion.IDENTITY)
 	skeleton.set_bone_pose_position(bones[0], skeleton.get_bone_rest(bones[0]).origin)
 	# Simulointi omassa avaruudessaan: maailman suunnat, origo c.o (luurangon paikka, siirtyy vasta GEN_REBASE:n päässä).
-	# Maailmakoordinaatit ovat kaukana origosta liian epätarkkoja (float32: 13 km:n päässä, kuten Paapelissa, noin 1 mm),
+	# Maailmakoordinaatit ovat kaukana origosta liian epätarkkoja (float32: 6 km:n päässä, kuten Paapelissa, 0,5 mm, ja ennen karttojen siirtoa 1 mm),
 	# ja millimetrin kohina joka askeleella piti peniksen heilumassa seisovallakin hahmolla. c.p ja c.root ovat
 	# maailmassa (testit ja näkymä), simuloinnin tila on c.lp, c.lprev ja c.lroot.
 	var o: Vector3 = c.get("o", Vector3.INF)

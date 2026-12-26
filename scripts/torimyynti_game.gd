@@ -195,9 +195,8 @@ static func build_stall(n: Node3D) -> void:
 	n.set_meta("vapaa", kyltti)
 
 
-## Pienennetyn kyltin teksti 15 mm irti levystä. Kajaani on 26 km päässä origosta (main.gd KAJAANI_POS), ja siellä
-## sign_platen 5 mm:n rako (pienennettynä 1,5 mm) katoaa liukulukutarkkuuteen: teksti jäi levyn sisään ja hintalappu
-## näkyi tyhjänä (vrt. kajaani.gd Karolineburgin taulu).
+## Pienennetyn kyltin teksti 15 mm irti levystä. Kun Kajaani oli 37 km päässä origosta (ennen #432), sign_platen
+## 5 mm:n rako (pienennettynä 1,5 mm) katosi liukulukutarkkuuteen: teksti jäi levyn sisään ja hintalappu näkyi tyhjänä (vrt. kajaani.gd Karolineburgin taulu).
 static func _irrota_teksti(plate: Node3D, k: float) -> void:
 	for l: Node in plate.find_children("*", "Label3D", true, false):
 		(l as Label3D).position.z = signf((l as Label3D).position.z) * 0.015 / k
@@ -218,6 +217,7 @@ func _ready() -> void:
 		if int(stock.get(k, 0)) > 0:
 			_alku[k] = int(stock[k])
 	_me = Looks.make(self, Looks.player())
+	Looks.add_cap(_me)  # sama päähine kuin ulkona (V-756)
 	_me.position = SELLER
 	_me.rotation.y = PI  # kasvot asiakkaisiin (+Z)
 	_me.play.call_deferred("Idle", 0.0)

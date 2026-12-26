@@ -54,19 +54,29 @@ Tausta:
   parilliset nostavat kädet, parittomat nyrkin. Käsi, jossa on esine tai oma IK, jätetään rauhaan. Jatkuva taputus pelin
   tahtiin: `Riemu.taputus(hahmo, auki)` ja lopuksi `taputus_pois`. Kuvaus ja rajaus: ks. Testit.
 - **`scripts/kala3d.gd`**: kahdeksan kalalajia omalla profiililla, värityksellä ja evillä (`Kala.luo(isa, laji, pituus)`).
-- **`scripts/kolikkokasa.gd`**: pyörivät kolikot, jotka kimpoavat kouruun ja kasautuvat (pajatso ja hedelmäpeli).
+- **`scripts/kolikkokasa_3d.gd`**: kolikot putoavat kaukaloon ja kasautuvat (pajatson ja hedelmäpelin kouru, vaihtokuppi ja kämmen).
+- **`scripts/baarikone_game.gd`**: baarin koneiden pelien yhteinen runko (pajatso, hedelmäpeli): kamera koneen edessä, omat kädet ja
+  kolikot kämmenellä, huutelijat, laskettujen äänten taulu ja rahojen palautus.
+- **`scripts/kasipeli.gd`**: käsillä tehtävien lähikuvapelien yhteinen runko: kamera rajauksesta toiseen, otteet ja käsien liuku,
+  isäntä ja huutelijat, laskettujen äänten taulu. Pohjana `baarikone_game.gd`:lle, `perhonsidonta_game.gd`:lle,
+  `kino_liimaus_game.gd`:lle, `atk_game.gd`:lle, `bingo_game.gd`:lle, `eu_lomake_game.gd`:lle, `lotto_kuponki.gd`:lle ja `klaffipoyta.gd`:lle.
+- **`scripts/tarkka_nayttamo.gd`**: lähikuva kaukana origosta. Kajaani on noin 5 km päässä origosta (ennen siirtoa 37 km), ja siellä paikka on tarkka
+  noin 0,5 mm:iin (ennen 2 mm): kuidut, langat ja lähikuvan kamera nykivät ja raidoittuvat. Näyttämö siirtää pelin kohteen lähelle origoa ja
+  piirtää oikean paikan taustaksi samalla valolla. Käytä, kun pelin kohde on senttien kokoinen ja paikka Kajaanissa tai Vaalassa.
+  Maailman piste pelin kehykseen: `kaukaa * piste` (`siirto`). Hinta oli sidonnassa noin 5 ms näytönohjaimen aikaa.
+  Varjo taustan maahan: läpinäkyvä varjotaso (`klaffipoyta.gd _tee_varjomaa`). Hahmon päivitystiheys (`character.gd
+  _lod_interval`) lasketaan oman näkymän kamerasta: ennen korjausta kädet saattoivat päivittyä vain joka 8. ruudussa.
 - **`shaders/maalaus.gdshader`**: taidemuseon öljymaalaukset siveltimenvetoina (maisema, abstrakti, talvi, katu).
-- **`scripts/baariseina.gd`**: Siitarin baarin seinä pajatson ja hedelmäpelin takana.
 - **Varjostimet** (`shaders/`): `mini_vesi`, `mini_ruoho`, `kallio`, `tuohi`, `ampiaispesa`, `jalkapallo`.
 
 ## Mitä on tehty (2026-12-23)
 
-- **2D-piirrosta 3D-lavastukseksi:** Hiidenportin kiipeily (`rotko_game.gd`), karhunkuvaus (`karhu_game.gd`), uintikilpailu
-  (`uinti_game.gd`), rantajalkapallo (`rantapallo_game.gd`) ja räkäleima (`rakaleima_game.gd`). Pelien säännöt ja ohjaus
-  ovat ennallaan. Rantajalkapallossa korjattiin samalla vika, jossa maali saatettiin laskea kahdesti.
+- **2D-piirrosta 3D-lavastukseksi:** Hiidenportin kiipeily (`rotko_game.gd`, sittemmin tehty uudelleen, ks. alla), uintikilpailu
+  (`uinti_game.gd`, sittemmin tehty uudelleen, ks. alla), rantajalkapallo (`rantapallo_game.gd`, sittemmin tehty uudelleen, ks. alla) ja räkäleima
+  (`rakaleima_game.gd`). Pelien säännöt ja ohjaus ovat ennallaan.
 - **Tarkemmat esineet ja pinnat:** halonhakkuu ja sahaus (tuohi, vuosirenkaat), rännit (lehdet, sammal), ampiaispesä ja
-  myrkkypullo, kipinävuoron halot, lintubongauksen kiikarinäkymä, pajatso ja
-  hedelmäpeli (baarin seinä) sekä Suvivirren kirkko (aamuaurinko ikkunanauhasta, lattialaudat, paneeli, koivunoksat).
+  myrkkypullo, kipinävuoron halot, lintubongauksen kiikarinäkymä
+  sekä Suvivirren kirkko (aamuaurinko ikkunanauhasta, lattialaudat, paneeli, koivunoksat).
 - **Pieni irtoava pala osumasta:** halko, saha, rännit, ampiaiset, jahti, onki ja tikka.
 
 - **Voittohetket:** 25 peliä käyttää `riemu.gd`:tä tuloksen mukaan. Kädenvääntöön tehtiin baari katsojineen, teatteriin
@@ -108,7 +118,7 @@ Ensimmäinen 2D-minipeli, joka muutettiin kokonaan 3D:ksi pelimaailmaan; sama ma
 
 ## Huutelu minipeleissä
 
-`huutelu.gd` on yhteinen 3D-minipeleille (`wc_game.gd`, `ronttonen_game.gd`): lähellä oleva ihminen huutelee ohjeita, eikä
+`huutelu.gd` on yhteinen 3D-minipeleille (mm. `wc_game.gd`, `ronttonen_game.gd`, `pajatso_game.gd`): lähellä oleva ihminen huutelee ohjeita, eikä
 hänen tarvitse näkyä kuvassa (ääni kuuluu oven tai seinän takaa).
 
 - **Kuka:** kuka tahansa kuulolla oleva, ei tiettyä henkilöä. `main.gd _huutelijat(kohta, sisalla)` antaa enintään kolme:
@@ -293,6 +303,180 @@ eikä tuennasta, joten luukun yläsaranat, kääntösalpa ja tukikeppi ovat omaa
 - **Tehosteet maltilla:** nokea tuprahtaa räppänästä, kiilasta lentää muutama tikku, kova isku tärähtää hieman.
 - **Huutelu:** Santtu neuvoo räppänällä pihalta ja ovella terassilta (`RIVIT`), jos hän on paikalla.
 
+## Santun PA-laitteet (2026-12-25)
+
+Kytkentä on 3D-peli tuvassa ensimmäisestä persoonasta (`pa_game.gd`): mikseri ja Walkman ruokapöydällä, pääte lattialla
+kamalaatikossaan, kaiuttimet tolpissaan ja mikki jalassa. Laitteet ovat `keikkakamat.gd`:ssä ja johdot `pa_johto.gd`:ssä,
+ja samat laitteet näkyvät tuvassa myös pelin ulkopuolella. Esikuvat (haettu 2026-12-25; kuvia ei ole pelissä, eikä
+laitteissa ole oikeita merkkejä):
+[Soundcraft Spirit Folio (Sound On Sound 1993)](https://www.muzines.co.uk/articles/soundcraft-spirit-folio/5496),
+[sama mikseri, Music Technology 1993](https://www.muzines.co.uk/articles/small-but-perfectly-formed/10492),
+[Peavey CS 800S:n ohjekirja](https://www.manualslib.com/manual/259884/Peavey-800s.html?page=3),
+[Electro-Voice T52 -kaiutin](https://reverb.com/item/98160478-electro-voice-t52-90s-cloth) ja
+[Speakon-liitin](https://en.wikipedia.org/wiki/Speakon).
+
+- **Liittimet ovat oikeita:** XLR, jakki, minijakki, Speakon, laitevirta ja sukopistoke. Pistoke sopii vain omaan reikäänsä.
+- **Johdot** kulkevat reittiverkkoa pitkin (`SOLMUT`, `VALIT`): pöydän takareunan yli, lattiaa pitkin ja jalkojen ohi, eivät
+  kappaleiden läpi. Johto tulee pistokkeesta suoraan ulos, seuraa kättä viiveellä ja taipuu käden yli (`askel(delta, vaisto)`).
+- **Omat kädet:** jokaisella liittimellä ja kytkimellä on oma otteensa (`OTTEET`), joka on haettu testillä niin, että käsi
+  yltää eikä mikään sormi mene paneelin läpi (`pa_peli.gd --osa=mahtuu`). Vartalo nojaa kohteen mukaan.
+- **Ruudulla vain käyttöliittymä:** kohteen nimi ja rengas, vaihe, hermot, tasomittari ja näppäimet `hint_bar.gd`:llä.
+- **Huutelu:** Santtu istuu sohvalla ja neuvoo (`HUUDOT`), samoin muut lähellä olevat. Jos ketään ei ole, sama tieto tulee
+  laatikkoon (`KERRONTA`), ja hermojen tilalla ovat sulakkeet.
+
+## Talbot Horizonin korjaus (2026-12-25)
+
+Korjaus on 3D-peli ammattikoulun pihalla ensimmäisestä persoonasta (`horizon_korjaus_game.gd`): sama romu, joka seisoo pihassa.
+Moottoritila on `horizon_moottori.gd`:ssä, ja sen näkee myös pelin ulkopuolella (osat piirretään alle 30 metristä). Esikuvat
+(haettu 2026-12-25; kuvia ei ole pelissä):
+[Horizonin konetila (News d'Anciennes)](https://newsdanciennes.com/content/uploads/2022/11/Talbot-Horizon-par-News-dAnciennes-34.jpg),
+[Horizon 1984](https://img.ukcardata.co.uk/w:1200/h:1200/q:85/ae/99/396125627448/396125627448-2.jpg),
+[Horizon GL](https://www.clicacoches.com/wp-content/uploads/2018/12/talbot-motor-1-1024x681.jpg),
+[Talbot Solara SX 1981](https://www.balsanencheres.com/uploads/auctions/311/1646131919-6.jpg) ja
+[Simcan Poissy-moottori](https://en.wikipedia.org/wiki/Simca_Poissy_engine).
+
+- **Osat oikeilla paikoillaan:** poikittainen moottori taaksepäin kallellaan, tulpat ja jakaja keulan puolella, hihna ja laturi
+  ruudun vasemmalla, akku oikealla, pyöreä ilmanputsari takana ja jäähdytin edessä. Sytytysjärjestys 1-3-4-2 on oikea; se, että
+  ykkönen on vauhtipyörän päässä, on oletus.
+- **Osat liikkuvat oikeasti:** kengät ja johdot ovat taipuvia kaapeleita, laturi kääntyy nivelensä ympäri ja hihna oikenee
+  kireyden mukaan (`kireys`), ja käydessä hihna pyörii.
+- **Omat kädet:** räikkä, harja, akun kahva, kaapelikenkä, tulpanhattu ja kanki ovat kukin oma otteensa (`TANGOT`, `PINSETIT`), haettu
+  testillä nivelrajoissa. Vartalo nojaa työkalun ääriasentojen mukaan, ja selkä suoristuu akkua nostettaessa.
+- **Ruudulla vain käyttöliittymä:** vaiheet, mokat, tehtävä, osan nimi ja rengas, kireysmittari ja näppäimet `hint_bar.gd`:llä.
+- **Huutelu:** Masa, Pertza, Make ja Jipe seisovat auton ympärillä ja neuvovat (`HUUDOT`). Jipe valaisee hallilampulla.
+
+## Perhonsidonta (2026-12-26)
+
+Perhonsidonta on 3D-peli Linnanvirran rannan omassa pöydässä ensimmäisestä persoonasta (`perhonsidonta_game.gd`, pöydän tavarat
+`perhotarvikkeet.gd`, perho `perho_malli.gd`). Esikuvat ovat Suomen Metsästysmuseon kuvia perhonsitojista ja puristimesta (ks.
+`tekijanoikeudet.md`).
+
+- **Perho syntyy kuitu kuidulta:** lanka on kierroksia varren ympärillä, häkilä, kehrä ja marabou ovat kuituja
+  (`perho_kuitu.gdshader`). Löysä kierros, sivuun jäänyt sulka, katkenneet kuidut ja tukkeutunut silmä näkyvät valmiissa perhossa,
+  ja rannalla heitetään sama perho.
+- **Omat kädet ja oikeat työkalut:** koukku haetaan lokerosta, puristin kiristetään, lankapidin, sulkapihdit, sakset ja lakkaneula
+  otetaan huovalta ja palautetaan siihen. Otteet on haettu testillä nivelrajoissa (`OTTEET`, `--osa=hae`).
+- **Kamera** (`_kuvakulma`): pöytä ja Reijo, laatikko, puristin, perho lähellä ja lopuksi perho profiilissa Reijo taustalla.
+  Syväterävyys pehmentää joen vain lähikuvissa.
+- **Tarkkuus:** peli ja pöytä ovat sidonnan ajan tarkalla näyttämöllä (`tarkka_nayttamo.gd`), ranta ja Reijo piirretään taustaksi.
+- **Reijo** katsoo ensin sitojaan ja sitten perhoa, neuvoo joka vaiheessa ja antaa tuomion. Muutkin lähellä olevat huutelevat.
+
+## ATK-alkeet (2026-12-26)
+
+ATK-kurssi on 3D-peli pääkirjaston ATK-luokassa saman koneen ääressä, jolle pelaaja istuu (`atk_game.gd`, kone `mikro386.gd`, näyttö
+`atk_ruutu.gd`). Luokan muut koneet ovat samaa mallia. Esikuvat ks. `tekijanoikeudet.md`.
+
+- **Näyttö on oikea ruutu:** 640 × 480 -virtuaalinäyttö (SubViewport) piirtyy kuvaputken lasiin (`kuvaputki.gdshader`): BIOS, latauskuva,
+  ikkunat, valikot, tiimalasi ja DOS-kehote. Tehtävät tehdään siinä samalla hiirellä ja näppäimistöllä, jotka ovat pöydällä.
+- **Kaikki liikkuu oikeasti:** hiiri matolla johtoineen, hiiren napit, näppäinten hatut (`nappaimet.gdshader`), virtakytkin, aseman luukku
+  ja levyke, joka on aluksi väärin päin.
+- **Kädet:** etusormi osuu painettuun näppäimeen, ja toinen käsi väistää, etteivät kädet mene ristiin (`KASIVALI`). Otteet ja sormien
+  kulmat on haettu testillä niin, ettei käsi mene pöydän, tornin tai näppäinten sisään.
+- **Luokka mukana:** Eino osoittaa hiirellään näyttöä, Raija neuvoo joka tehtävässä ja antaa lopuksi paperitodistuksen, jossa on
+  kirjoitettu nimi.
+- **Kupla ei peitä työtä:** näytön, näppäimistön, hiiren ja kasvojen paikat ruudulla lasketaan (`_hud_esteet`).
+
+## Lottokuponki (2026-12-26)
+
+Lottokuponki täytetään 3D-pelinä K-Marketin Veikkaus-pisteellä ensimmäisestä persoonasta (`lotto_kuponki.gd`, painatus `lotto_paperi.gd`,
+esineet `lotto_esineet.gd`, teline `myymala.gd kuponkipiste`). Esikuvana on lottokuponki vuodelta 1993 (ks. `tekijanoikeudet.md`).
+
+- **Kuponki on oikean kokoinen** (22,0 x 10,7 cm): kaksitoista ruudukkoa, ajastusmerkit, Jokeri ja pikapeli. Kamera tarkentaa ruudukkoon A,
+  jolloin numerot ovat ruudulla yli 40 px välein.
+- **Säännöt tulevat kupongista:** merkki on pystyviiva sinisellä kuulakärkikynällä, ja virheestä otetaan uusi kuponki. Vanha rypistyy
+  kourassa palloksi (`kuponki.gdshader`) ja jää tason laitaan muiden viereen.
+- **Kynä on kuulaketjussa**, joka roikkuu painovoimasta, laahaa tasoa ja seuraa kynää (`lotto_esineet.gd ripusta`).
+
+## EU-lomake (2026-12-26)
+
+EU-tukihakemus täytetään 3D-pelinä Kaisuan pirtin pöydän ääressä ensimmäisestä persoonasta (`eu_lomake_game.gd`, paperit
+`eu_paperit.gd`, esineet `eu_poyta.gd`, isäntä ja emäntä `eu_vaki.gd`, huone `pirtti.gd`). Esikuvina ovat pohjoispohjalaiset tuvat ja
+Lamminahon talo Vaalassa (ks. `tekijanoikeudet.md`).
+
+- **Kynä jättää lyijyä** (`lyijykyna.gdshader`): käsiala piirtyy viiva kerrallaan kärjen mukana paperin karheuteen, ja kumi haalistaa
+  viivan ja jättää tahran. Kumi on kynän päässä: käsi pyöräyttää kynän sormissaan ympäri.
+- **Luvut ovat paperilla, eivät ruudulla.** Mittaukset luetaan ruutuvihkosta ja lomake täytetään sen viereen. Ruudulla on vain
+  rivien tilanne ja näppäimet.
+- **Isäntä on pelin tuomari:** ottaa lomakkeen peukalon ja sormien väliin, siirtää sitä kauemmas tarkentaakseen, saa lasit otsalta nenälle,
+  epäilee väärää kertaluokkaa, allekirjoittaa ja panee paperin kuoreen. Tulos tulee vasta kirjeessä, joten peli ei juhli.
+- **Kädet kiertävät pöydän reunan:** isännän kyynärpäät on haettu testillä niin, että varsi kulkee reunan yli eikä pöytälevyn läpi.
+
+## Bingo (2026-12-26)
+
+Bingoilta on 3D-peli City Bingon salissa ensimmäisestä persoonasta (`bingo_game.gd`, sali `bingohalli.gd`, säännöt `bingo_arvonta.gd`,
+lippu `bingo_lippu.gd`, numerotaulu `bingo_taulu.gd`). Esikuvina ovat 1980-luvun suomalaiset bingohallit (ks. `tekijanoikeudet.md`).
+
+- **Lippu on paperia ja leima mustetta** (`bingopinta.gdshader`, `bingomuste.gdshader`): läikikäs läpikuultava jälki jää siihen, mihin kärki
+  osui, myös vinoon ja väärään ruutuun. Käytetty lippu vedetään syliin, ja alta paljastuu toisen kierroksen vihreä lippu.
+- **Sali pelaa mukana:** viisi pelaajaa leimaa omia lippujaan, kuuluttaja nostaa pallon pöntöstä, ja numero syttyy seinän tauluun ja
+  jalustan näyttöön. Voittaja nostaa kätensä, ja väärä huuto kääntää kaikkien päät.
+- **Emäntä tuo palkinnon** kävellen palkintopöydältä ja laskee sen pöytään: kahvipaketti ja lenkkimakkara tai ostokortti.
+- **Kädet:** tussiotteen kiertymä, hartioiden paikka ja kyynärpää on haettu testillä niin, että kärki yltää joka ruutuun kärki paperissa
+  ja koholla, eikä käsi peitä kohderuutua. Oma vartalo pysyy paikallaan, vaikka katse nousee saliin (`_omat.kaanto = 0`).
+- **Katse kulkee ihmisen tavoin:** emännästä salin eteen ja siitä lippuun, koska suora kääntö pyyhkäisisi oman olkapään läpi.
+
+## Filmin liimaus (2026-12-26)
+
+Filmin liimaus on 3D-peli Kino Kalevalan projektorikärryllä ensimmäisestä persoonasta (`kino_liimaus_game.gd`, puristin, filmi,
+teippi ja työvalo `filmipuristin.gd`). Esikuva on italialainen teippipuristin, jollaisia oli elokuvakerhoilla (ks.
+`tekijanoikeudet.md`).
+
+- **Oikea työ:** palanut pää terän yli ja reiät tappeihin, leikkaus, teippi sauman yli, kahva alas (leikkaa ja rei'ittää teipin),
+  filmi nurin ja sama toiselta puolelta, lopuksi sauma kangasta vasten. Ohjeet ovat esineissä: renkaat tappien kohdalla, viiva
+  terän kohdalla ja vihreä alue teipin pään kohdalla.
+- **Filmi** (`filmi16.gdshader`): 16 mm:n reiät, ruudut, palanut reuna ja taipuma. Leikatut ja hukatut ruudut näkyvät valmiissa
+  saumassa, samoin vino teippi (`liimausteippi.gdshader`).
+- **Kädet:** otteet haettu testillä nivelrajoissa (`OTTEET`, `kahvaote`). Lähikuvassa hartiat eivät seuraa kameraa vaan ovat
+  omassa paikassaan joka rajaukselle (`SIIRTO`, `_hartiat`), muuten käsi ei yletä kahvaan. Kärryn kansi ulottuu projektorin
+  oikealle puolelle, jotta vasen käsivarsi mahtuu projektorin viereen.
+- **Huutelu:** kerholainen seisoo projektorin vieressä ja neuvoo, ja yleisö huutelee katsomosta.
+
+## Hedelmäpeli (2026-12-26)
+
+Hedelmäpeli on 3D-peli Siitarin omassa koneessa ensimmäisestä persoonasta (`hedelmapeli_game.gd`, kone `potti_kone.gd`, mitat
+`potti_mitat.gd`, säännöt `hedelma_voitot.gd`). Esikuva on RAY:n Potti, joita oli kauppojen ja baarien nurkissa 1990-luvun alussa
+(ks. `tekijanoikeudet.md`).
+
+- **Rullat ovat rullia:** kolme lieriötä, joilla on 25 symbolin nauhat. Tulos luetaan siitä, mikä nauhalla näkyy, ja voittotaulu
+  paneelissa on piirretty samasta taulukosta, josta peli laskee voiton.
+- **Kone kertoo tilanteen:** voittolinjat, taulun rivi, napit ja numeronäytöt palavat koneessa. Ruudulla on vain raharivi ja näppäimet.
+- **Omat kädet:** kämmenellä on pelaajan markat, oikea käsi noukkii kolikon ja työntää sen rakoon, painaa oikeaa nappia ja
+  kahmaisee voiton kourusta. Etusormi odottaa sen napin päällä, jota viimeksi painettiin.
+- **Kamera** (`RAJAUS`): koko kone, raha, rullat, jännitys (kaksi samaa, kolmas pyörii), tuplaus, voitonmaksu ja kouru. Hartiat
+  siirtyvät kuvakulman mukaan (`HARTIAT`), jotta käsi yltää ja kyynärvarsi mahtuu rinnan editse.
+- **Säännöt ovat oletus:** panosten määrää, voittosummia, lukituksen ja tuplauksen sääntöjä ei löytynyt lähteistä (V-872).
+
+## Pajatso (2026-12-26)
+
+Pajatso on 3D-peli baarin omassa koneessa ensimmäisestä persoonasta (`pajatso_game.gd`, kone `pajatso_kone.gd`): sama kone, joka
+seisoo Siitarin, Dominon ja Kympin paikan seinällä. Esikuvat ovat museoiden koneita (Finna, ks. `tekijanoikeudet.md`), tärkein
+Satakunnan Museon RAY:n markan pajatso vuodelta 1982.
+
+- **Kolikko on oikea:** rata lasketaan laudan omilla nastoilla, porteilla ja ohjureilla (`Kone.janat`), kolikko putoaa siihen putkeen,
+  johon se näkyy putoavan, ja putkien kolikot ovat koneen varanto. Voitto otetaan voittaneen raon putkista, kolikot putoavat kouruun
+  (`kolikkokasa_3d.gd`), ja tyhjä putki ei maksa.
+- **Omat kädet:** kämmenellä on pelaajan markat, oikea käsi syöttää kolikon, jännittää tapin, vääntää vaihtokoneen nupin ja vetää
+  vivusta. Otteet on haettu testillä nivelrajoissa (`OTTEET`, `--osa=hae`).
+- **Kamera** (`RAJAUS`): koko kone, syöttö, lyönti, vaihto ja maksu; pudotessa se seuraa kolikkoa.
+- **Isäntä vahtii:** kolmannesta tiltistä isäntä on tullut koneen viereen
+  (`_isanta_viereen`: ensimmäinen vapaa paikka, johon näkee).
+- **Huutelu:** lähellä olevat asiakkaat neuvovat ja kommentoivat (`HUUDOT`), isäntä puhuu vain omia rivejään.
+- **Palautus** mitattiin 3000 kolikolla: satunnainen voima palauttaa noin 73 %, keskirakoon tähtäävä tarkka lyönti (voima 0,62)
+  hieman yli panoksen.
+
+## Kuvakirkon maalaukset (2026-12-26)
+
+Yksityiskohtien etsintä on 3D-peli kirkkosalissa (`kuvakirkko_game.gd`, holvi ja maalaukset `kuvakirkon_holvi.gd`, `kiikari.gd`,
+`kuvakirkko_esite.gd`). Kävelyn kamera katsoo ylhäältä leikattuun saliin; peliin vaihtuvat ehjä holvi, alttariseinä ja oviseinä
+(`retki_paltaniemi.gd sisalta`).
+
+- **Maalaukset** ovat oikean kirkon. Tekstuuri on maalin heijastavuus valkoiseen lautaan nähden, ja `seinamaalaus.gdshader` kertoo
+  sillä valaistun lautapinnan: lautojen saumat, varjot ja taskulampun valo näkyvät maalauksen läpi.
+- **Kädet:** esite on pinsettiotteessa ja kiikari `Ote`-otteessa. Kyynärpäiden suunnat on haettu niin, ettei nivelkorjaus käännä niitä
+  (`--osa=haevakaa`), kun katse nousee ja kiikari liikkuu.
+- **Kiikari** nousee silmille 0,45 sekunnissa; kuva käy mustana, kun okulaarit ohittavat kameran, joten malli ei leikkaudu ruudulla.
+- **Suntio** seuraa pelaajaa katseellaan, tuntee väärätkin eläimet ja osoittaa viimeisellä vihjeellä kohteen oikealla valokeilalla.
+
 ## Kädenväännön ote
 
 `bar_game.gd`, mallina oikeat kuvat ja säännöt (haettu 2026-12-23; kuvia ei ole pelissä):
@@ -314,6 +498,36 @@ eikä tuennasta, joten luukun yläsaranat, kääntösalpa ja tukikeppi ovat omaa
 
 ## Testit
 
-`tools/testit/minipelit_3d.tscn`, `minipelit_pihatyot.tscn`, `riemu.tscn`, `kolikkokasa.tscn` ja `kalat_kuvat.tscn`, ks.
+`tools/testit/minipelit_3d.tscn`, `minipelit_pihatyot.tscn`, `riemu.tscn` ja `kalat_kuvat.tscn`, ks.
 [kehitys.md](kehitys.md). Ympäristömuuttuja `RIEMU_KUVAT=<kansio>` ottaa missä tahansa kohtauksessa kuvan jokaisesta
 juhlinnasta (0,7 s ja 1,5 s) ja tulostaa, missä kohdassa ruutua juhlijat ovat (`RIEMU rajaus`).
+
+## Lavastuksista pelimaailmaan (2026-12-26)
+
+Neljä peliä oli 3D:nä omassa lavastuksessaan (`minilavastus.gd`). Ne siirretään oikeille paikoilleen yksi kerrallaan.
+
+- **Rantajalkapallo Kalajoen kentällä** (`rantapallo_game.gd`, `retki_kalajoki.gd`): peli on rannan lapsi ja käyttää samaa
+  palloa, maaleja, vastustajaa, maalivahteja ja katsojia, jotka kentällä näkyvät ennen peliä. Mitat (`KENTTA`, `PUOLI`,
+  `MAALI_*`) ovat rannan vakioita, ja peli lukee ne sieltä. Sivukuvan sijaan kentällä liikutaan vapaasti, ja kameran etäisyys
+  lasketaan niin, että pallo on vähintään 40 px ja lähin maali kokonaan kuvassa.
+- **Tasapaino simuloimalla:** `rantapallo_game.gd simuloi(n, siemen)` pelaa otteluita ilman piirtoa. Ilman maalivahteja
+  ottelu kesti 25 s; vahtien kanssa noin kaksi minuuttia, ja pelaajan paikalla oleva tekoäly voittaa kaksi kolmesta.
+- **Hahmojen väli** (`VALI`, 0,78 m) mitoitettiin juoksuasennon käsien ja polvien mukaan, ja testi ajaa läpimenotarkistuksen
+  kaikille kahdelletoista näkyvälle hahmolle alussa, vahdin otteessa ja voittohetkellä.
+- **Hiidenportin kiipeily rotkon seinällä** (`rotko_game.gd`, `hiidenportti_seina.gd`, `retki_hiidenportti.gd`): seinä on
+  osa paikkaa ja näkyy portilta ennen peliä. Pinta lasketaan yhdestä funktiosta (`pinta_z`), jota käyttävät sekä verkko että
+  kiipeäjän jalat, joten varpaat osuvat kallioon ilman läpimenoa. Seinän lohkaretahot ovat aina etutason takana, ja otteet
+  ovat omia kiviään tasossa.
+- **Kädet ja jalat:** ranne tulee otteen paikasta, jalka pysyy paikallaan ja astuu vasta, kun vartalo on noussut. Köysi
+  taittuu hyllyjen reunojen yli eikä kulje kallion läpi.
+- **Reitit ja vaikeus laskemalla:** `rotko_tasapaino.gd` käy läpi kaikki käsiparit, joihin seinällä voi päätyä, ja vaatii
+  jokaisesta reitin ylös. Simuloitu tarkka pelaaja ei putoa, hutiloiva putoaa keskimäärin 0,7 kertaa nousussa.
+- **Uintikilpailu Oulujoessa** (`uinti_game.gd`, `uinti_malli.gd`, `krooli.gd`, `ponkkari.gd`): ponkkarilaituri torneineen on
+  pysyvä osa lavan niemen rantaa (`vaala.gd _build_ponkkari`), esikuvina Finnan valokuvat 1950-luvun uimalaitureista. Peli on
+  Vaalan lapsi laiturin kehyksessä (`ponkkari_tf`): +X on uintisuunta. Köydet, maalilautta ja lakanat tulevat kisan ajaksi.
+- **Läpikuultava lähivesi** (`uinti_vesi.gdshader`): joen pintaan leikataan pelin ajaksi aukko (`water_aukko.gdshader`), jonka
+  täyttää tarkempi vesi: uimari näkyy pinnan alta ruskeaan humukseen himmentyen, ja pinnassa ovat vanavesi, vaahto ja renkaat.
+  Reunoilla kuvio muuttuu ympäröiväksi vedeksi, joten sauma ei näy.
+- **Krooli laskemalla:** käden rata on taulukko vaiheen mukaan, ja veto alkaa näppäimestä, joten kädet liikkuvat pelaajan
+  tahdissa. Vartalo kiertyy, pää kääntyy hengittäessä ja jalat potkivat. Pään korkeus vedestä mitataan testissä; edellisen
+  vaiheen selän taivutus (`set_override`) on nollattava, muuten pää jää veden alle.

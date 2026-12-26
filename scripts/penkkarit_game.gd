@@ -1582,6 +1582,9 @@ func _frame_cam() -> void:
 			pts.append(Vector3(x, 0.1, base.z - a))
 	pts.append(base + Vector3(0, BED_Y + 1.9, 0))
 	pts.append(base + Vector3(0, BED_Y, 0.4))
+	var kangas: Array[Vector3] = []  # LUKULOMALLE!-kankaan alareuna jää näppäinohjeen yläpuolelle (V-751)
+	for sx: float in [-1.2, 1.2]:
+		kangas.append(base + Vector3(sx, BED_Y + 0.35, BED_Z.y + 0.06))
 	for sx: float in [-5.6, 5.6]:  # jalkakäytävät näkyvät 24 m eteen: lapset ehtii nähdä ajoissa
 		pts.append(Vector3(sx, 0.1, base.z - 24.0))
 	var best := INF
@@ -1604,6 +1607,9 @@ func _frame_cam() -> void:
 					if sp.x < 24.0 or sp.x > sz.x - 24.0 or sp.y < 96.0 or sp.y > sz.y - 128.0:
 						ok = false
 						break
+				for p: Vector3 in kangas:
+					if ok and (_cam.is_position_behind(p) or _cam.unproject_position(p).y > sz.y - 52.0):
+						ok = false
 				if not ok:
 					continue
 				var dist := Vector2(ch, cd).length()
@@ -1750,7 +1756,7 @@ func _draw_hud() -> void:
 			_hud.draw_string(f, sp + Vector2(-60, 0), String(pp.text), HORIZONTAL_ALIGNMENT_CENTER, 120, 20, col)
 	if _narr_t > 0.0 and _narr != "" and _phase != "loppu":
 		var nw := minf(sz.x - 80.0, f.get_string_size(_narr, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 44.0)
-		var nr := Rect2((sz.x - nw) * 0.5, sz.y - 112.0, nw, 38.0)
+		var nr := Rect2((sz.x - nw) * 0.5, 72.0, nw, 38.0)  # reittipalkin alla: alareunassa se peitti lavan LUKULOMALLE-lakanan (V-751)
 		_panel(nr, gold)
 		_hud.draw_string(f, nr.position + Vector2(0, 25), _narr, HORIZONTAL_ALIGNMENT_CENTER, nw, 17, cream)
 	if _phase == "loppu":

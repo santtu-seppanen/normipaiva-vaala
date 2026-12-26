@@ -1,5 +1,5 @@
 extends Node3D
-## Mopomatka Paapelista Vaalan Siitariin ja takaisin (main.gd:n lapsi, paikka = VAALA_POS). Rakentaa Vaalan
+## Mopomatka Paapelista Vaalan Siitariin ja takaisin (main.gd:n lapsi, paikka = KEHYS[alue]). Rakentaa Vaalan
 ## maailman (vaala.gd) kerran ja ajaa mopoa (mopo.gd) sen tiellä. HUD: nopeus, tien nimi ja todellinen matka
 ## kohteeseen (tiivistetyllä välillä matkamittari juoksee K-kertaisesti). Kompassi näyttää kohteen suunnan.
 ## Signaalit: arrived (Siitarin ovella, mopo parkissa) ja finished("home"), kun mopo on ajettu takaisin Paapeliin.
@@ -59,6 +59,15 @@ func vaala_solmu() -> Node3D:
 
 
 var neittava: Node3D  # Neittävän kartta (mökki, järviseutu, Neittäväntie)
+## Karttojen kehyksen paikka maailmassa: aktiivinen kartta on lähellä origoa (#432). Paapeli ja Vaala ovat samassa kehyksessä 9,6 km
+## toisistaan, ja 32-bittinen sijainti (ohuet kerrokset, auringon varjojen reunat) on tarkka vasta noin kilometrin päässä origosta.
+## Siksi koko kehys siirtyy, kun kartta vaihtuu (set_world): paikat kartan kehyksessä (to_local) eivät muutu, maailman koordinaatit
+## (global_position) muuttuvat. Maailman paikkaa ei saa säilyttää kartan vaihdon yli: talleta to_local ja laske to_global käytettäessä.
+## Paikat on valittu niin, että näkyvä kartta on vähintään 900 m päässä huoneista ja lavasteista (tools/testit/karttojen_paikat.gd).
+const KEHYS := {"neittava": Vector3(0, 0, -1080), "vaala": Vector3(-7850, 0, 3960)}
+const KARTTA_ALUE := Rect2(-2100, -7600, 11900, 9100)  # Neittävän ja Vaalan maastot kehyksessä (x, z)
+const KARTTA_ALIN_Y := 60.0  # kartat ovat 118–190 m korkeudella, huoneet ja lavasteet noin 0 m
+signal kehys_siirtyi(siirto: Vector3)  # kehys siirtyi: main.gd siirtää muut kartalla olevat solmut ja muistetut paikat
 var world: Node3D     # aktiivinen kartta (pelaajan kyselyt: maasto, tiet, ovet)
 var alue := "neittava"
 signal raja(suunta: String)  # mopo ylitti rajan: suunta = kartta, johon mennään ("vaala" tai "neittava")
@@ -84,6 +93,7 @@ var hint := ""
 var status := ""
 var active := false
 var _sample := 0
+var _haku_paikka := Vector2(INF, INF)  # missä tien piste haettiin viimeksi koko tieltä (_lahin_piste)
 var _sivussa := 0.0  # matka pääteeltä sivukadulle tai asemalle (m), tien reunan yli menevä osa (V-631)
 var _cars: Array = []
 var _line: Array = []
@@ -103,6 +113,10 @@ var on_foot: CharacterBody3D = null  # jalan (main.gd:n kävelijä), mopo parkis
 var _left_yard := false
 const REACH_MSG_GAP := 8.0
 var _reach_msg_t := 0.0
+
+
+func _init() -> void:
+	position = KEHYS[alue]
 
 
 func _ready() -> void:
@@ -208,8 +222,11 @@ func set_world(nimi: String) -> void:
 	var w := world_node(nimi)
 	if w == world:
 		return
+	world.visible = false  # vanhan kartan törmäykset pois ennen siirtoa, uuden takaisin vasta sen jälkeen
+	world.process_mode = Node.PROCESS_MODE_DISABLED
 	world = w
 	alue = nimi
+	_siirra_kehys(KEHYS[nimi])
 	_apply_world()
 	_mopo_kartalle()
 	if mopo != null:
@@ -221,6 +238,26 @@ func set_world(nimi: String) -> void:
 	if active:
 		_spawn_cars()
 	maailma_vaihtui.emit(alue)
+
+
+## Koko kehys uuteen paikkaan: molemmat kartat, mopo ja autot siirtyvät tämän solmun mukana, muut kehys_siirtyi-signaalilla.
+func _siirra_kehys(paikka: Vector3) -> void:
+	var siirto := paikka - position
+	if siirto.is_zero_approx():
+		return
+	position = paikka
+	reset_physics_interpolation()
+	kehys_siirtyi.emit(siirto)
+
+
+## Onko maailman piste g kartalla, kun kehys on kohdassa kehys (oletus: nyt)? Huoneet ja lavasteet eivät ole.
+func kartalla(g: Vector3, kehys := position) -> bool:
+	return g.y > KARTTA_ALIN_Y and KARTTA_ALUE.has_point(Vector2(g.x - kehys.x, g.z - kehys.z))
+
+
+## Maailman piste g, joka on otettu talteen, kun kehys oli kohdassa kehys (tallennus): sama kartan kohta nyt.
+func nyt(g: Vector3, kehys: Vector3) -> Vector3:
+	return g - kehys + position if kartalla(g, kehys) else g
 
 
 ## Pelaajan paikka (globaali) joka ruutu main.gd:stä: hyppy toisen kartan alueelle vaihtaa kartan hiljaa. Ajaen rajan yli
@@ -821,6 +858,8 @@ func _interact() -> bool:
 ## Jalan: mopo parkkiin paikalleen (moottori sammuu), matka jatkuu kävelijän kohdalta. null = takaisin selkään.
 func set_on_foot(walker: CharacterBody3D) -> void:
 	on_foot = walker
+	if status.begins_with("Mopo") or status.begins_with("Auto"):  # rivi päivittyy muuten vasta, kun kohtaus tai puhe on ohi (V-753)
+		status = "Jalan\n" + status.get_slice("\n", 1)
 	mopo.speed = 0.0
 	mopo.velocity = Vector3.ZERO
 	mopo.controls_enabled = walker == null
@@ -897,6 +936,19 @@ func mopo_matka() -> float:
 	return maxf(_vaala.real_s(_vaala_before_j(SAAPUMINEN_VAALA_M)) + neittava.pihatie_ero - raja_s(), 0.0)
 
 
+## Tien lähin piste mistä tahansa etäisyydeltä (nearest katsoo vain noin 60 m säteen).
+func _lahin_piste(p: Vector3) -> int:
+	var paras := _sample
+	var pd := INF
+	for i in world.road.size():
+		var r: Array = world.road[i]
+		var d := Vector2(p.x - float(r[0]), p.z - float(r[2])).length_squared()
+		if d < pd:
+			pd = d
+			paras = i
+	return paras
+
+
 func real_left() -> float:
 	return _tie_left() + _sivussa
 
@@ -958,6 +1010,9 @@ func _process(delta: float) -> void:
 	var ni: Array = world.nearest(pos)
 	if ni[0] >= 0:
 		_sample = ni[0]
+	elif _haku_paikka.distance_to(Vector2(pos.x, pos.z)) > 25.0:  # yli 60 m tiestä: vanha piste voi olla kilometrien päässä (V-753)
+		_haku_paikka = Vector2(pos.x, pos.z)
+		_sample = _lahin_piste(pos)
 	var tp: Vector3 = world.road_pos(_sample)  # myös kaukana tiestä, jolloin nearest ei löydä pistettä
 	_sivussa = maxf(Vector2(pos.x - tp.x, pos.z - tp.z).length() - 12.0, 0.0)
 	_safe_t -= delta
@@ -972,7 +1027,7 @@ func _process(delta: float) -> void:
 	var name: String = world.road_names[_sample] if ni[0] >= 0 and ni[1] < 12.0 else world.north_road_name(pos)
 	if name == "":
 		name = "maastossa"
-	status = "%s\n%s · %s %s" % ["Jalan" if on_foot != null else "Mopo %d km/h" % roundi(kmh), name, "Siitari" if target == "siitari" else "Paapeli",
+	status = "%s\n%s · %s %s" % ["Jalan" if on_foot != null else "%s %d km/h" % ["Auto" if mopo.car else "Mopo", roundi(kmh)], name, "Siitari" if target == "siitari" else "Paapeli",
 		("%.1f km" % (left / 1000.0)).replace(".", ",") if left > 150.0 else "%d m" % roundi(left)]
 	hint = ""
 	var near_door := {}

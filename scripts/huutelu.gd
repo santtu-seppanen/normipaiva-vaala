@@ -16,6 +16,7 @@ const MG := preload("res://scripts/mg_draw.gd")
 signal huudettu(nimi: String, teksti: String)
 
 const NOKKA := 64.0  # kuplan nokan pituus ruudun reunaan (px)
+const NOKKA_PISIN := 240.0  # tätä kauempana olevaan puhujaan osoittaa lyhyt nokka (px): pitkä viiru kulkisi pelin yli
 const NOKKA_ULOS := 52.0  # nokan pituus, kun puhuja ei ole kuvassa (px)
 const LEVEYS := 300.0  # repliikin suurin leveys (px)
 const TAUKO := 2.5  # edellisen kuplan jälkeen ennen seuraavaa (s)
@@ -31,6 +32,7 @@ var paikka := Vector3.ZERO  # maailman piste, josta ääni tulee
 var aika := 0.0  # kuplaa jäljellä (s)
 var ika := 99.0  # aikaa edellisen huudon alusta
 var kesto := 0.0
+var yla_raja := 124.0  # kuplan ylin paikka (px): tilan ja kerronnan alle
 var _viime := ""
 var _r := Rect2()
 var _r_avain := "-"
@@ -127,6 +129,8 @@ func piirra(ci: Control, cam: Camera3D, esteet: Array, avain := "", karki_fn := 
 	if _r_avain != avain or _r.size != koko:
 		_r_avain = avain
 		_r = _kuplan_paikka(s, koko, k, esteet)
+	elif not _ulkona and _r.grow(NOKKA * 0.4).has_point(k):  # puhuja tai kamera liikkui, ja kasvot jäivät kuplan alle
+		_r = _kuplan_paikka(s, koko, k, esteet)
 	elif not esteet.is_empty():
 		# Kamera liikkui vaiheen aikana ja kupla jäi kohteen päälle: uusi paikka, jos se peittää selvästi vähemmän.
 		var peitto := _peitto(_r, esteet)
@@ -146,6 +150,10 @@ func piirra(ci: Control, cam: Camera3D, esteet: Array, avain := "", karki_fn := 
 		else:
 			kanta = Vector2(_r.end.x if d.x > 0.0 else _r.position.x, clampf(k.y, _r.position.y + 34.0, maxf(_r.position.y + 34.0, _r.end.y - 34.0)))
 		k = kanta + n.rotated(clampf(n.angle_to(k - kanta), -0.7, 0.7)) * NOKKA_ULOS
+		k.y = clampf(k.y, 98.0, s.y - 52.0)  # ei kerronnan eikä näppäinohjeen päälle
+	elif k.distance_to(k.clamp(_r.position, _r.end)) > NOKKA_PISIN:
+		var lahin := k.clamp(_r.position, _r.end)
+		k = lahin + (k - lahin).normalized() * NOKKA_ULOS * 1.6
 	MG.bubble(ci, _r, k, "", 19)
 	ci.draw_string(f, _r.position + Vector2(18, 21), kuka, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.5, 0.34, 0.16))
 	ci.draw_multiline_string(f, _r.position + Vector2(18, 26 + f.get_ascent(19)), teksti, HORIZONTAL_ALIGNMENT_LEFT, tw + 2.0, 19, 3,
@@ -162,13 +170,13 @@ static func _peitto(r: Rect2, esteet: Array) -> float:
 ## Kuplan paikka: ehdokasruudukosta se, joka peittää esteitä vähiten ja on lähinnä äänen suuntaa (karki). Nokalle jää
 ## vähintään NOKKA pikseliä. Ylärivi (tila ja kerronta) ja alarivi (näppäinohje) jäävät vapaiksi.
 func _kuplan_paikka(s: Vector2, koko: Vector2, k: Vector2, esteet: Array) -> Rect2:
-	var paras := Rect2(Vector2(NOKKA, 124.0), koko)
+	var paras := Rect2(Vector2(NOKKA, yla_raja), koko)
 	var paras_v := INF
 	var x1 := maxf(NOKKA, s.x - NOKKA - koko.x)
-	var y1 := maxf(124.0, s.y - 76.0 - koko.y)
+	var y1 := maxf(yla_raja, s.y - 76.0 - koko.y)
 	for xi in 13:
 		for yi in 9:
-			var r := Rect2(Vector2(lerpf(NOKKA, x1, xi / 12.0), lerpf(124.0, y1, yi / 8.0)), koko)
+			var r := Rect2(Vector2(lerpf(NOKKA, x1, xi / 12.0), lerpf(yla_raja, y1, yi / 8.0)), koko)
 			# Kuvan ulkopuolelta kuuluva ääni: suunnan näyttää lyhyt nokka, joten kupla saa olla kauempana (vapaassa kohdassa).
 			var v := (r.get_center() - k).length() * (0.25 if _ulkona else 1.0)
 			# ... ja esteen peittäminen painaa enemmän kuin matka: vapaa kohta kelpaa, vaikka se olisi ruudun toisella laidalla.

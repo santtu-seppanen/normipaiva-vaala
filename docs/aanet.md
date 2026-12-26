@@ -1,7 +1,8 @@
 # Ääniefektit
 
-Puheäänet on kuvattu tiedostossa `docs/kehitys.md` (Puheäänet), musiikki tiedostossa `docs/tekijanoikeudet.md`. Lähteet ja
-lisenssit: `assets/sounds/LICENSE.md` ja koneen kirjoittama `assets/sounds/LICENSE_efektit.md`.
+Välianimaatioiden puheen tekotapa: `docs/aaninayttely.md`. Muut puheäänet: `docs/kehitys.md` (Puheäänet). Musiikki:
+`docs/tekijanoikeudet.md`. Lähteet ja lisenssit: `assets/sounds/LICENSE.md` ja koneen kirjoittama
+`assets/sounds/LICENSE_efektit.md`.
 
 ## Periaatteet
 
@@ -49,7 +50,8 @@ Laiturin luona vesi liplattaa venettä vasten ja vene hankaa laituria (`narina`)
 **Esineet.** Tölkki `tolkki`, pullon korkki `korkki`, lasiin kaataminen `kaato`, pullot ja lasit vastakkain `kilahdus`; vanha
 `glass` vain, kun lasi rikkoutuu. Sytytys `tulitikku`, nuotiot `nuotio`, liesi ja kamina `puuhella`, löylynheitto `loyly`.
 Maalipurkki `spray`, sivun kääntö `paperi`, kartan taittelu `paperi_taitto`. Hana `hana_auki`, `hana_vesi`, `hana_kiinni`
-(suihku, palju, tankkaus). Lankapuhelin `puhelin`, kirjoituskone ja näppäily `kirjoituskone`, ovelle koputus `koputus`, auton
+(suihku, palju, tankkaus). Lankapuhelin `puhelin`, hälytysääni luurissa `linja_tuut`
+(alkuvideon puhelinkoppi), kirjoituskone ja näppäily `kirjoituskone`, ovelle koputus `koputus`, auton
 ovi `autonovi`. Hyppy veteen `molskahdus`, roiskeet `roiske`.
 
 **Minipelit.** Naulaus `vasara_metalli`, osuma puuhun `vasara`, halko halkeaa `halko`, kala vie siimaa `kela`, airot, melat, uinti

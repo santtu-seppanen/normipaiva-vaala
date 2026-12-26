@@ -34,6 +34,10 @@ const LehdenjakoGame := preload("res://scripts/lehdenjako_game.gd")
 const BusTraffic := preload("res://scripts/linja_autoliikenne.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const Polkupyora := preload("res://scripts/polkupyora.gd")
+const Matkamaisema := preload("res://scripts/matkamaisema.gd")
+const Perhotarvikkeet := preload("res://scripts/perhotarvikkeet.gd")
+const Kalusteet := preload("res://scripts/kalusteet.gd")
+const Horisontti := preload("res://scripts/horisontti.gd")
 
 const DATA := "res://assets/kajaani/kartta.json"
 const MAASTO := "res://assets/kajaani/maasto.bin"
@@ -1117,6 +1121,7 @@ func _build_terrain() -> void:
 	far.material_override = _ground_mat(Color(0.2, 0.27, 0.15), Color(0.3, 0.34, 0.2), 0.01)
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(far)
+	_kaukotaso = far
 
 
 func _terrain_chunks(lin: Dictionary) -> Array:
@@ -1520,7 +1525,8 @@ var _kannet := {}  # tien id -> [[kaarenpituus, kannen pinta], ...] laserista
 
 ## Siltojen kannet ja maaston korjaus laserista (sillat.json). Korkeusmallista sillat on poistettu, ja Sotkamontien
 ## eritasoliittymässä myös siltojen välinen penger puuttuu (malli 147 m, laser 153 m): tie kulki kuopassa radan ja
-## alemman tien siltojen välissä. Solmut korvataan laserin maalla.
+## alemman tien siltojen välissä. Solmut korvataan laserin maalla, ja kävelysiltojen välinen polku siltojen kansien
+## välisellä suoralla (tools/kartta/kajaani_sillat_polut.py, V-766).
 func _lue_sillat() -> void:
 	if not FileAccess.file_exists(SILLAT):
 		return
@@ -1705,8 +1711,15 @@ func _viereisella_kannella(q: Vector2, suunta: Vector2, oma_id: int) -> bool:
 ## Loiva nousu tieltä sillan kannelle: kansi on 0,25 m tien pinnan yläpuolella, ja mopo pysähtyi sen reunaan (V-691).
 ## sisa = kannen toiseksi viimeinen piste, paa = pää, y = kannen pinta päässä. Rampin ulkopää painuu tien pinnan alle
 ## koko leveydeltä, joten pinta jatkuu portaatta kaikilla kaistoilla myös kaltevassa maastossa.
+## Kävelysillan ramppi seuraa sillan päästä jatkuvaa polkua: suora jatke osui penkan reunan yli
+## (V-766). Kulman sisäreuna jatkuu kannen alle, ettei väliin jää rakoa.
 func _silta_ramppi(body: StaticBody3D, sisa: Vector2, paa: Vector2, y: float, half: float, car: bool) -> void:
 	var d := (paa - sisa).normalized()
+	var limitys := 0.0
+	if not car:
+		var polku := polun_jatko(paa, d)
+		limitys = half * tan(absf(d.angle_to(polku)))
+		d = polku
 	var ulos := paa + d * (7.0 if car else 4.0)
 	var sivu := Vector2(-d.y, d.x)
 	var alin := INF
@@ -1718,7 +1731,8 @@ func _silta_ramppi(body: StaticBody3D, sisa: Vector2, paa: Vector2, y: float, ha
 	_bridges.append([a3, b3, half])
 	var dir := b3 - a3
 	var xf := Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP), (a3 + b3) / 2.0)
-	var ln := dir.length() + 0.06
+	xf = xf.translated_local(Vector3(0, 0, limitys / 2.0))  # paikallinen +Z = kannelle päin
+	var ln := dir.length() + 0.06 + limitys
 	var alus := MeshInstance3D.new()
 	alus.mesh = B.boxm(Vector3(half * 2.0 + 0.1, 0.5, ln))
 	alus.material_override = B.mat(Color(0.6, 0.6, 0.58))
@@ -1734,6 +1748,27 @@ func _silta_ramppi(body: StaticBody3D, sisa: Vector2, paa: Vector2, y: float, ha
 	(cs.shape as BoxShape3D).size = Vector3(half * 2.0, 0.5, ln)
 	cs.transform = xf.translated_local(Vector3(0, -0.25, 0))
 	body.add_child(cs)
+
+
+## Suunta, johon tie tai polku jatkuu pisteestä p (sillan pää), kun tullaan suuntaan d: loivimmin kääntyvä tie, enintään
+## 45 astetta. Ellei jatkoa ole, d.
+func polun_jatko(p: Vector2, d: Vector2) -> Vector2:
+	var paras := d
+	var kulma := PI / 4.0
+	for r: Dictionary in data.roads:
+		if int(r.get("bridge", 0)) == 1:
+			continue
+		for i in r.pts.size():
+			if absf(float(r.pts[i][0]) - p.x) > 0.5 or absf(float(r.pts[i][1]) - p.y) > 0.5:
+				continue
+			for j: int in [i - 1, i + 1]:
+				if j < 0 or j >= r.pts.size():
+					continue
+				var q := Vector2(r.pts[j][0], r.pts[j][1]) - p
+				if q.length() > 0.5 and absf(d.angle_to(q)) < kulma:
+					kulma = absf(d.angle_to(q))
+					paras = q.normalized()
+	return paras
 
 
 ## Pilari ei saa osua rataan eikä ajotiehen (kannen alla kulkeviin): vähintään 4 m raiteesta ja tien reunasta.
@@ -2017,7 +2052,8 @@ func _build_linnansilta(pts: PackedVector2Array) -> void:
 		for sd: float in [-1.0, 1.0]:
 			var w0 := LS_ROAD
 			var w1 := LS_HALF - LS_BEAM
-			add.call("walk", _ls_box(t0, t1, minf(sd * w0, sd * w1), maxf(sd * w0, sd * w1), -0.04, 0.15))
+			var wr := w0 + 0.12  # jalkakäytävä alkaa reunakiven sisältä: samassa tasossa sen kylki näkyi kivessä pystyraitoina
+			add.call("walk", _ls_box(t0, t1, minf(sd * wr, sd * w1), maxf(sd * wr, sd * w1), -0.04, 0.15))
 			add.call("kerb", _ls_box(t0, t1, minf(sd * w0, sd * (w0 + 0.16)), maxf(sd * w0, sd * (w0 + 0.16)), -0.04, 0.165))
 			# Reunapalkki: alas kannen reunaksi ja jalkakäytävää 0,2 m ylemmäs (aukon kohdalla jalkakäytävän tasoon).
 			var top := 0.15 if in_gap and sd < 0.0 else 0.38
@@ -2201,7 +2237,8 @@ func _build_linnansilta(pts: PackedVector2Array) -> void:
 		body.add_child(rcs2)
 	_tree_clear_spots.append([_ls_a + _ls_d * gm + _ls_n * ((s_start + s_end) / 2.0), 7.0])
 	var mats := {
-		"deck": B.mat(Color(0.6, 0.6, 0.58)), "asphalt": _surf_mat("asphalt"), "walk": _surf_mat("walk"), "kerb": _surf_mat("kerb"),
+		"deck": B.mat(Color(0.6, 0.6, 0.58)), "asphalt": _surf_mat("asphalt"), "walk": _surf_mat("walk"),
+		"kerb": B.shader_mat("res://shaders/kallio.gdshader", {"savy": Color(0.74, 0.73, 0.71), "sammal": -4.0}),  # graniitti ilman sammalta, kuvio myös pystykyljessä
 		"beam": B.mat(LS_CONCRETE), "steel": B.mat(Color(0.36, 0.4, 0.42)), "blue": B.mat(LS_BLUE), "abut": B.mat(Color(0.6, 0.6, 0.57)),
 		"stair": B.mat(Color(0.62, 0.61, 0.58)), "cap": B.mat(LS_CONCRETE),
 	}
@@ -6259,6 +6296,7 @@ const LINNA_WALLS := [
 ]
 ## Tornit [u, v, ulkosäde, paksuus, korkeus, oven suunta (astetta u-akselilta v:hen), itäreunan lisäkorkeus].
 const LINNA_TOWERS := [[-28.6, 0.4, 6.0, 2.2, 5.5, 0.0, 0.0], [23.7, 1.5, 5.6, 2.0, 6.7, 180.0, 0.6]]
+var _lk_tupsut: Array[Transform3D] = []  # turpeen heinätupsut (_lk_turve)
 const LINNA_RAILS := [4, 7]  # muurit, joiden päällä mustat putkikaiteet (1985)
 
 
@@ -6292,8 +6330,23 @@ func _build_ruins() -> void:
 	root.add_child(smi)
 	var tmi := MeshInstance3D.new()
 	tmi.mesh = turf.commit()
-	tmi.material_override = B.vcol_srgb_mat()
+	tmi.material_override = _ground_mat(Color(0.2, 0.27, 0.1), Color(0.37, 0.39, 0.17), 0.13, 1.4, 0.55)
 	root.add_child(tmi)
+	var ms: Node3D = Matkamaisema.new()
+	ms._rng.seed = 1604
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = ms._tupas_mesh()
+	ms.free()
+	mm.instance_count = _lk_tupsut.size()
+	for i in _lk_tupsut.size():
+		mm.set_instance_transform(i, _lk_tupsut[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = B.shader_mat("res://shaders/mini_ruoho.gdshader", {"tyvi": Color(0.17, 0.23, 0.08), "karki": Color(0.42, 0.45, 0.2)})
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = 160.0
+	root.add_child(mmi)
 	_lk_quay(root)
 	_lk_cobbles(root)
 	# Mustat putkikaiteet muurien päällä (1985 ja 2003): tolpat 2 m välein, ylä- ja välijohde.
@@ -6382,58 +6435,76 @@ func _build_perho() -> void:
 		return h(w.x, w.z) - gy
 	var ty := maxf(maxf(gl.call(-0.38, -0.26), gl.call(0.38, -0.26)), maxf(gl.call(-0.38, 0.26), gl.call(0.38, 0.26)))
 	# Retkipöytä: vaneri ja ristikkäiset alumiinijalat (pöytä vaakatasossa korkeimman jalan mukaan).
-	B.mesh(root, B.boxm(Vector3(0.9, 0.03, 0.6)), Vector3(0, ty + 0.72, 0), top)
-	B.mesh(root, B.boxm(Vector3(0.92, 0.04, 0.62)), Vector3(0, ty + 0.695, 0), top.darkened(0.25))
 	for sx in [-0.38, 0.38]:
 		B.tube(root, Vector3(sx, gl.call(sx, -0.26) - 0.03, -0.26), Vector3(sx, ty + 0.69, 0.26), 0.012, alu)
 		B.tube(root, Vector3(sx, gl.call(sx, 0.26) - 0.03, 0.26), Vector3(sx, ty + 0.69, -0.26), 0.012, alu)
-	var tbl := Node3D.new()  # pöydän tavarat pöydän pinnan korkeudelle
-	tbl.position.y = ty
+	# Sidontatarvikkeet (perhotarvikkeet.gd): puristin istujan reunassa (+Z), laatikko, työkalut, rasia ja termos. Peli
+	# (perhonsidonta_game.gd) käyttää samoja esineitä: osat kohteen "Perhopoyta" metassa. Origo pöydän pinnan keskellä.
+	var tbl := Node3D.new()
+	tbl.name = "Perhopoyta"
+	tbl.position.y = ty + 0.735
 	root.add_child(tbl)
-	# Sidontapuristin pöydän reunassa: puristin, tanko ja leuat, koukku leuoissa.
-	var steel := Color(0.5, 0.52, 0.55)
-	B.mesh(tbl, B.boxm(Vector3(0.06, 0.08, 0.05)), Vector3(0.15, 0.7, -0.27), steel.darkened(0.3))
-	B.mesh(tbl, B.cyl(0.008, 0.008, 0.24, 6), Vector3(0.15, 0.86, -0.26), steel)
-	B.mesh(tbl, B.cyl(0.004, 0.012, 0.09, 6), Vector3(0.11, 0.98, -0.26), steel.lightened(0.2), Vector3(0, 0, 70))
-	B.mesh(tbl, B.sphere(0.01, 6), Vector3(0.06, 1.0, -0.26), Color(0.2, 0.2, 0.22))
-	# Perhorasia auki: harmaa kansi ja värikkäät perhot riveissä.
-	B.mesh(tbl, B.boxm(Vector3(0.2, 0.025, 0.12)), Vector3(-0.2, 0.75, -0.05), Color(0.3, 0.32, 0.35))
-	B.mesh(tbl, B.boxm(Vector3(0.2, 0.12, 0.012)), Vector3(-0.2, 0.81, 0.012), Color(0.3, 0.32, 0.35), Vector3(-20, 0, 0))
-	var fcols := [Color(0.9, 0.2, 0.15), Color(0.95, 0.8, 0.2), Color(0.1, 0.1, 0.1), Color(0.4, 0.55, 0.3), Color(0.65, 0.6, 0.55)]
-	for k in 12:
-		B.mesh(tbl, B.sphere(0.009, 5), Vector3(-0.28 + (k % 6) * 0.032, 0.765, -0.08 + (k / 6) * 0.05), fcols[k % 5])
-	# Lankarullat ja termospullo.
-	for k in 3:
-		B.mesh(tbl, B.cyl(0.012, 0.012, 0.03, 8), Vector3(0.32 - k * 0.04, 0.75, 0.12), [Color(0.1, 0.1, 0.1), Color(0.4, 0.42, 0.18), Color(0.72, 0.12, 0.1)][k])
-	B.mesh(tbl, B.cyl(0.04, 0.04, 0.3, 10), Vector3(-0.32, 0.88, 0.2), Color(0.15, 0.35, 0.25))
-	B.mesh(tbl, B.cyl(0.042, 0.042, 0.05, 10), Vector3(-0.32, 1.05, 0.2), Color(0.85, 0.85, 0.85))
+	B.mesh(tbl, B.boxm(Vector3(0.9, 0.03, 0.6)), Vector3(0, -0.015, 0), top).material_override = Kalusteet.puu(Color(0.78, 0.62, 0.42), 0)
+	B.mesh(tbl, B.boxm(Vector3(0.92, 0.04, 0.62)), Vector3(0, -0.04, 0), top.darkened(0.25))
+	tbl.set_meta("osat", Perhotarvikkeet.poyta(tbl))
+	# Pöytä siirtyy sidonnan ajaksi tarkalle näyttämölle (tarkka_nayttamo.gd): varjo jää maahan.
+	B.mesh(root, B.boxm(Vector3(0.88, 0.02, 0.58)), Vector3(0, ty + 0.7, 0), top).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	for mi: GeometryInstance3D in tbl.find_children("*", "GeometryInstance3D", true, false):
+		mi.visibility_range_end = 30.0
+	# Sitojan retkijakkara pöydän maan puolella: ristikkäiset jalat ja kangasistuin 0,43 m.
+	var jak := Vector3(0.1, 0, 0.88)
+	jak.y = maxf(maxf(gl.call(jak.x - 0.17, jak.z - 0.15), gl.call(jak.x + 0.17, jak.z - 0.15)), maxf(gl.call(jak.x - 0.17, jak.z + 0.15), gl.call(jak.x + 0.17, jak.z + 0.15)))
+	for sz: float in [-0.15, 0.15]:
+		for sx: float in [-1.0, 1.0]:
+			B.tube(root, Vector3(jak.x + sx * 0.17, gl.call(jak.x + sx * 0.17, jak.z + sz) - 0.02, jak.z + sz), jak + Vector3(-sx * 0.17, 0.43, sz), 0.011, alu)
+	for sx: float in [-0.17, 0.17]:
+		B.tube(root, jak + Vector3(sx, 0.43, -0.17), jak + Vector3(sx, 0.43, 0.17), 0.012, alu)
+	B.mesh(root, B.boxm(Vector3(0.36, 0.006, 0.32)), jak + Vector3(0, 0.436, 0), Color(0.2, 0.35, 0.25))
 	# Vapa nojaa pöytään.
 	B.tube(root, Vector3(0.48, gl.call(0.48, 0.1), 0.1), Vector3(0.52, ty + 2.6, -0.9), 0.008, Color(0.25, 0.2, 0.15))
-	# Leirituoli pöydän vieressä (istuin 0,42 m) ja istuja: kasvot joelle (-Z).
-	var chair := Vector3(-0.85, 0, 0.15)
-	chair.y = maxf(maxf(gl.call(chair.x - 0.22, chair.z - 0.2), gl.call(chair.x + 0.22, chair.z - 0.2)),
-		maxf(gl.call(chair.x - 0.22, chair.z + 0.2), gl.call(chair.x + 0.22, chair.z + 0.2)))
-	for sx in [-0.22, 0.22]:
-		B.tube(root, chair + Vector3(sx, 0, -0.2), chair + Vector3(sx, 0.42, 0.2), 0.01, alu)
-		B.tube(root, chair + Vector3(sx, 0, 0.2), chair + Vector3(sx, 0.42, -0.2), 0.01, alu)
-		B.tube(root, chair + Vector3(sx, 0.42, 0.2), chair + Vector3(sx, 0.85, 0.3), 0.01, alu)
-	B.mesh(root, B.boxm(Vector3(0.46, 0.02, 0.42)), chair + Vector3(0, 0.42, 0), Color(0.2, 0.35, 0.25))  # pinta 0,43
-	B.mesh(root, B.boxm(Vector3(0.46, 0.4, 0.02)), chair + Vector3(0, 0.66, 0.26), Color(0.2, 0.35, 0.25), Vector3(-14, 0, 0))
+	# Leirituoli pöydän päässä (istuin 0,42 m): Reijo istuu kasvot sitojaan ja puristimeen päin. tuoli: -Z = tuolin etu.
+	var etu := Vector3(0.947, 0, 0.32).normalized()
+	var chair := Vector3(-1.12, 0, -0.12)
+	var tuoli := Node3D.new()
+	tuoli.transform = Transform3D(Basis.looking_at(etu), chair)
+	chair.y = -INF
+	for q: Vector3 in [Vector3(-0.22, 0, -0.2), Vector3(0.22, 0, -0.2), Vector3(-0.22, 0, 0.2), Vector3(0.22, 0, 0.2)]:
+		var j := tuoli.transform * q
+		chair.y = maxf(chair.y, gl.call(j.x, j.z))
+	tuoli.position = chair
+	root.add_child(tuoli)
+	for sx: float in [-0.22, 0.22]:
+		for sz: float in [-0.2, 0.2]:
+			var jalka := tuoli.transform * Vector3(sx, 0, sz)
+			B.tube(tuoli, Vector3(sx, gl.call(jalka.x, jalka.z) - 0.02 - chair.y, sz), Vector3(sx, 0.42, -sz), 0.01, alu)
+		B.tube(tuoli, Vector3(sx, 0.42, 0.2), Vector3(sx, 0.85, 0.3), 0.01, alu)
+	B.mesh(tuoli, B.boxm(Vector3(0.46, 0.02, 0.42)), Vector3(0, 0.42, 0), Color(0.2, 0.35, 0.25))  # pinta 0,43
+	B.mesh(tuoli, B.boxm(Vector3(0.46, 0.4, 0.02)), Vector3(0, 0.66, 0.26), Color(0.2, 0.35, 0.25), Vector3(-14, 0, 0))
 	var man := Looks.make(root, {"kuka": "perho_reijo", "shirt": Color(0.55, 0.5, 0.35), "pants": Color(0.22, 0.3, 0.2), "hair": "Hair_Buzzed",
 		"iakas": true, "hair_color": Color(0.55, 0.55, 0.55), "height": 1.76, "belly": 0.4, "beard": true})
 	Looks.add_cap(man)
 	man.play("Sitting_Idle", 0.0)
-	# Sitting_Idle-asennossa lantion verkon alin kohta on 5,6 cm lantioluun HIP_OVER_SEAT-arviota alempana (mitattu
-	# Asento.seat_report): istutuspiste nostetaan sen verran, ettei pakara uppoa kankaaseen.
-	Pose.seat(man, Vector3(0, 0, -1), chair + Vector3(0, 0.43 + 0.056, 0))
+	# Istutuspiste mitattu (Asento.seat_report): pakara lepää kankaalla, ei uppoa siihen eikä leiju.
+	Pose.seat(man, etu, chair + Vector3(0, 0.43 + 0.012, 0))
 	var floor_y := -INF  # rinteessä korkein kohta jalkaterien alla (kantapäästä varpaisiin)
-	for fx in [-0.2, 0.0, 0.2]:
-		for fz in [-0.3, -0.45, -0.6, -0.75]:
-			floor_y = maxf(floor_y, gl.call(chair.x + fx, chair.z + fz))
-	Pose.feet_to_floor(man, floor_y, Vector3(0, 0, -1))
+	for fx: float in [-0.2, 0.0, 0.2]:
+		for fz: float in [-0.3, -0.45, -0.6, -0.75]:
+			var fp := tuoli.transform * Vector3(fx, 0, fz)
+			floor_y = maxf(floor_y, gl.call(fp.x, fp.z))
+	Pose.feet_to_floor(man, floor_y, etu)
+	man.refresh_pose()  # jalkojen IK voimaan ennen kuin reisien pinta luetaan
+	Pose.hands_on_thighs(man, root)
+	# Reijon termos nurmella tuolin vieressä, rinteen suuntaan kallellaan.
+	var te := Perhotarvikkeet.termos()
+	var tk := tuoli.transform * Vector3(0.42, 0, -0.04)
+	var tn := Vector3(gl.call(tk.x - 0.1, tk.z) - gl.call(tk.x + 0.1, tk.z), 0.2, gl.call(tk.x, tk.z - 0.1) - gl.call(tk.x, tk.z + 0.1)).normalized()
+	te.transform = Transform3D(Basis(Quaternion(Vector3.UP, tn)), Vector3(tk.x, gl.call(tk.x, tk.z), tk.z))
+	root.add_child(te)
 	root.set_meta("perho_seat", chair + Vector3(0, 0.43, 0))  # istuimen pinta ja maa jalkojen kohdalla (testi)
 	root.set_meta("perho_floor", floor_y)
+	root.set_meta("perho_etu", etu)
 	man.set_meta("perho_reijo", true)
+	man.set_meta("nimi", "Reijo")
 	# Kyltti seipäässä: KAJAANIN PERHOKALASTAJAT.
 	var sg: float = gl.call(1.9, 0.6)
 	B.mesh(root, B.cyl(0.03, 0.035, 1.7, 6), Vector3(1.9, sg + 0.55, 0.6), Color(0.45, 0.32, 0.18))
@@ -6441,7 +6512,7 @@ func _build_perho() -> void:
 LINNANVIRTA", Color(0.15, 0.3, 0.22), Color(0.95, 0.92, 0.75), 0.17, 40, Color(0.95, 0.92, 0.75), "funkis", {"laji": Kyltit.PUU, "yksi": true})
 	plate.position = Vector3(1.9, sg + 1.25, 0.6)
 	Kyltit.tolppaan(plate, 0.035)
-	var ep := PERHO_SPOT - d * 2.6 + side * 1.6
+	var ep := PERHO_SPOT - d * 4.5 + side * 1.6  # jakkaran takana, pöydän maan puolella
 	spots["perho"] = [Vector3(ep.x, h(ep.x, ep.y), ep.y), "[E] Perhokalastajat: sido perho ja heitä Linnanvirtaan (päivisin 8–22)", 1.8]
 	_tree_clear_spots.append([tp, 4.5])
 	_tree_clear_spots.append([PERHO_SPOT, 3.0])
@@ -6473,6 +6544,7 @@ func _lk_wall(stone: SurfaceTool, turf: SurfaceTool, body: StaticBody3D, rng: Ra
 	_lk_split(pieces, x, L, seg)
 	var tint := rng.randf_range(0.82, 0.92)  # varjostimessa vcol_scale 1,12: kivipalkki (1,0) erottuu vaaleana
 	var phase := rng.randf() * 10.0
+	var turve := []  # yhtenäinen turvejakso [alku, loppu, yläpinta]
 	for pc: Array in pieces:
 		var x0: float = pc[0]
 		var x1: float = pc[1]
@@ -6533,11 +6605,63 @@ func _lk_wall(stone: SurfaceTool, turf: SurfaceTool, body: StaticBody3D, rng: Ra
 				body.add_child(cs)
 		out.append([xm, top])
 		if grass and not under:
-			var gc := Color(rng.randf_range(0.22, 0.29), rng.randf_range(0.31, 0.38), rng.randf_range(0.11, 0.15))
-			if rng.randf() < 0.12:
-				gc = Color(0.42, 0.4, 0.24)
-			_lk_box(turf, Transform3D(basis, Vector3(p.x, top - 0.04, p.y)), Vector3(thick + 0.3, 0.3, lx + 0.06), gc)
+			turve.append(Vector3(x0, x1, top))
+		elif not turve.is_empty():
+			_lk_turve(turf, turve, a, dir, thick, phase)
+			turve = []
+	if not turve.is_empty():
+		_lk_turve(turf, turve, a, dir, thick, phase)
 	return out
+
+
+## Muurin päällinen turve yhtenäisenä mättäänä (palat = [alku, loppu, yläpinta] muuria pitkin): peittää muurin koko leveydeltä,
+## reunat roikkuvat kivien yli, ja pinnassa on kumpareita ja heinätupsuja. Ennen turve oli laatikko joka muurinpalan päällä.
+func _lk_turve(turf: SurfaceTool, palat: Array, a: Vector2, dir: Vector2, thick: float, vaihe: float) -> void:
+	var x0: float = palat[0].x - 0.08
+	var x1: float = palat[-1].y + 0.08
+	var n := maxi(4, ceili((x1 - x0) / 0.3))
+	var yla := func(x: float) -> float:  # korkein pala 0,65 m:n sisällä: keskiarvokin peittää kivien kulmat
+		var y := -INF
+		for q: Vector3 in palat:
+			if x > q.x - 0.65 and x < q.y + 0.65:
+				y = maxf(y, q.z)
+		return y
+	var s := Vector2(-dir.y, dir.x)
+	var w := thick / 2.0
+	# Poikkileikkaus: [etäisyys keskeltä, korkeus kiven päältä].
+	var prof := [[-w - 0.1, -0.3], [-w - 0.17, -0.12], [-w - 0.12, 0.08], [-w * 0.75, 0.19], [-w * 0.35, 0.24], [0.0, 0.26],
+			[w * 0.35, 0.24], [w * 0.75, 0.19], [w + 0.12, 0.08], [w + 0.17, -0.12], [w + 0.1, -0.3]]
+	var m := prof.size()
+	var p := []
+	for i in n + 1:
+		var x := lerpf(x0, x1, float(i) / n)
+		var y: float = (yla.call(maxf(x - 0.4, x0)) + yla.call(x) * 2.0 + yla.call(minf(x + 0.4, x1))) / 4.0
+		var paa := i == 0 or i == n  # päädyt kääntyvät alas
+		var rivi := PackedVector3Array()
+		for j in m:
+			var u: float = prof[j][0]
+			var k := sin(x * 2.1 + vaihe + u * 1.7) * 0.05 + sin(x * 5.3 + u * 4.0 + vaihe * 3.0) * 0.03
+			var reuna := j < 2 or j > m - 3
+			var c := a + dir * x + s * (u + (k * 0.8 if reuna else 0.0))
+			rivi.append(Vector3(c.x, y + (minf(prof[j][1], -0.1) if paa else float(prof[j][1]) + k * (1.0 if reuna else 0.8)), c.y))
+		p.append(rivi)
+	var nrm := func(i: int, j: int) -> Vector3:
+		var d: Vector3 = p[mini(i + 1, n)][j] - p[maxi(i - 1, 0)][j]
+		var e: Vector3 = p[i][mini(j + 1, m - 1)] - p[i][maxi(j - 1, 0)]
+		var v := d.cross(e).normalized()
+		return v if v.y >= -0.05 else -v
+	for i in n:
+		for j in m - 1:
+			for t: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				turf.set_normal(nrm.call(i + t[0], j + t[1]))
+				turf.set_color(Color.WHITE)
+				turf.add_vertex(p[i + t[0]][j + t[1]])
+	for i in range(1, n):  # heinätupsut: tiheimmin reunoilla
+		for j: int in [2, 3, 5, 7, 8]:
+			var r := fposmod(sin(i * 12.9898 + j * 78.233 + vaihe) * 43758.5453, 1.0)
+			if r < 0.45:
+				var kk := lerpf(0.22, 0.42, r / 0.45)
+				_lk_tupsut.append(Transform3D(Basis(Vector3.UP, r * 40.0).scaled(Vector3(kk, kk, kk)), (p[i][j] as Vector3).lerp(p[i + 1][j], r) - Vector3(0, 0.02, 0)))
 
 
 func _lk_split(pieces: Array, x0: float, x1: float, seg: float) -> void:
@@ -6763,6 +6887,7 @@ func _lk_cobbles(root: Node3D) -> void:
 const MILL_Y := 128.0
 const MILL_KOKO := 1.7
 var _mill: Node3D
+var _kaukotaso: MeshInstance3D  # laaja taso maaston alla (_build_terrain)
 var _mill_mat: ShaderMaterial
 var _mill_savut: Array[ShaderMaterial] = []
 var _mill_t := 0.0
@@ -6920,6 +7045,8 @@ func _build_mill() -> void:
 		sm.material = smat
 		smoke.mesh = sm
 		_mill.add_child(smoke)
+	# Taso ja tehdas vain kartalla: huoneet ovat 120 m niiden alla.
+	add_child(Horisontti.new([_kaukotaso, _mill] as Array[Node3D], position.y + _kaukotaso.position.y))
 
 
 ## Tehtaan utu ympäristön usvan väristä ja savun kirkkaus päivänvalosta (kaksi kertaa sekunnissa).
@@ -8468,15 +8595,27 @@ func _build_statues() -> void:
 		var b := _monument_root(p)
 		_plinth(b, Vector3(1.8, 0.5, 1.8), GRANITE, "ELIAS LÖNNROT", Color(0.2, 0.2, 0.2))
 		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.78, "bulk": -0.3}, "Sitting_Idle", Vector3(0, 0.5, 0))
-		var pel: Vector3 = fig.bone_position("pelvis")
-		var seat_y := 0.5 + pel.y - 0.14
-		_bmesh(b, B.boxm(Vector3(0.55, seat_y - 0.5, 0.45)), Vector3(0, 0.5 + (seat_y - 0.5) / 2.0, -pel.z - 0.05))  # jakkara lantion alle
+		# Istuma-asennon mitat (Sitting_Idle 0,4 s, pituus 1,78) vakioina hahmon kehyksessä: pelissä kaupunki rakennetaan ennen kuin
+		# luut päivittyvät, ja luista luettuna istuin tuli seisovan lantion korkeudelle laatikoksi rinnan eteen.
+		var istuin := Vector3(0, 0.425, 0.36)
+		var polvi := Vector3(0.19, 0.6, -0.06)  # oikean polven päällys
+		var y1 := 0.5 + istuin.y
+		_bmesh(b, B.boxm(Vector3(0.5, 0.05, 0.4)), Vector3(0, y1 - 0.025, -istuin.z))
+		for lx: float in [-1.0, 1.0]:
+			for lz: float in [-1.0, 1.0]:
+				var jalka := B.tube(b, Vector3(lx * 0.23, 0.5, -istuin.z + lz * 0.18), Vector3(lx * 0.19, y1 - 0.04, -istuin.z + lz * 0.14), 0.028, BRONZE)
+				jalka.material_override = _bronze_mat(BRONZE)
+			_bmesh(b, B.boxm(Vector3(0.03, 0.04, 0.3)), Vector3(lx * 0.21, 0.66, -istuin.z))
 		b.add_child(B.box_shape(Vector3(0.8, 1.6, 0.8), Vector3(0, 1.3, 0)))
-		var hr: Vector3 = fig.bone_position("hand_r")
+		# Kirja pystyssä oikean polven päällä käden edessä: kannet, selkä ja lehdet.
 		var book := Node3D.new()
-		book.position = hr
+		book.position = polvi
+		book.rotation.x = 0.16
 		fig.add_child(book)
-		_bmesh(book, B.boxm(Vector3(0.04, 0.3, 0.22)), Vector3(0, -0.1, 0.05))
+		for kz: float in [-0.017, 0.017]:
+			_bmesh(book, B.boxm(Vector3(0.17, 0.25, 0.008)), Vector3(0, 0.125, kz))
+		_bmesh(book, B.boxm(Vector3(0.155, 0.235, 0.028)), Vector3(0.004, 0.125, 0), BRONZE.lightened(0.18))
+		_bmesh(book, B.boxm(Vector3(0.01, 0.25, 0.04)), Vector3(-0.085, 0.125, 0))
 		made.append("Lönnrot")
 	# Suuri aika, Urho Kekkosen muistomerkki (Pekka Kauhanen 1990, Kirkkopuisto, 8 m): ruskea pronssikartio, joka
 	# kapenee kierteiseksi nauhaksi ja päättyy suppiloon; pyöreä tiilikiveys, penkit ja lipputanko.
@@ -12277,6 +12416,14 @@ func _kuiva_ranta(p: Vector3) -> Vector3:
 	return p
 
 
+## Kohde on kävelijän tasolla: Linnansillalta ei saa vihjettä 5 m alempana olevista raunioista eikä teineistä (V-761).
+const VIHJE_DY := 2.5
+
+
+static func samassa_tasossa(p: Vector3, kohde: Vector3) -> bool:
+	return absf(p.y - kohde.y) < VIHJE_DY
+
+
 func _walker_logic() -> void:
 	if walker == null or not walker.visible:
 		return
@@ -12309,7 +12456,7 @@ func _walker_logic() -> void:
 	for id: String in spots:
 		var sp: Array = spots[id]
 		var d := Vector2(p.x - (sp[0] as Vector3).x, p.z - (sp[0] as Vector3).z).length()
-		if d < float(sp[2]) and d < bd:
+		if d < float(sp[2]) and d < bd and samassa_tasossa(p, sp[0]):
 			bd = d
 			spot = id
 	if platform_board != Vector3.ZERO and Vector2(p.x - platform_board.x, p.z - platform_board.z).length() < 9.0 and p.y > platform_board.y - 0.3:

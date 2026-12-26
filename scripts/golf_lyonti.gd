@@ -14,26 +14,26 @@ const Contact := preload("res://scripts/contact.gd")
 
 ## Rivi: [u, lantio, hartiat, käsivarret a, ranteet w, käsien etäisyys, painonsiirto (x), pään seuranta, vasen kyynärpää,
 ## oikea kyynärpää, lavan kierto] (asteina, metreinä). Kyynärpäiden, ranteiden ja lavan kulmat on haettu nivelrajoihin
-## työkalulla tools/testit/golf_sovitus.gd (kädet pysyvät mailassa ilman, että nivelet.gd rajaa asentoa).
+## työkalulla tools/testit/golf_sovitus.gd yhtä aikaa pelaajan, Jonin ja Esan mitoille (kädet pysyvät mailassa ilman, että nivelet.gd rajaa asentoa).
 const LYONTI := [
-	[0.0, 0.0, -14.0, -4.0, 4.0, 0.53, 0.0, 1.0, -30.0, -142.0, 0.0],
-	[0.35, 10.0, 34.0, 32.8, 30.6, 0.53, 0.012, 1.0, -21.5, -142.0, 0.0],
-	[1.0, 40.0, 85.0, 88.0, 81.2, 0.45, 0.025, 1.0, -20.0, -138.0, 10.0],
-	[1.5, 4.0, 44.0, 54.0, 82.0, 0.5, -0.02, 1.0, -10.0, -138.0, 0.0],
-	[1.8, -22.0, 12.0, 16.4, 47.6, 0.53, -0.05, 1.0, -7.7, -130.0, 0.0],
-	[2.0, -36.0, -10.0, -8.0, 11.0, 0.53, -0.06, 1.0, -5.5, -110.0, 0.0],
-	[2.3, -54.0, -46.0, -14.3, -47.7, 0.53, -0.075, 0.7, -7.0, -112.0, 0.0],
-	[3.0, -82.0, -98.0, -128.0, -70.0, 0.47, -0.09, 0.0, -5.0, -136.0, 0.0],
+	[0.0, 0.0, -14.9, -4.0, 4.0, 0.53, 0.0, 1.0, 21.9, -83.5, 0.0],
+	[0.35, 10.0, 28.6, 45.8, 37.6, 0.548, 0.012, 1.0, 23.5, -46.5, 0.0],
+	[1.0, 40.0, 90.2, 99.2, 81.2, 0.455, 0.025, 1.0, -9.2, -48.0, 26.5],
+	[1.5, 4.0, 41.3, 55.2, 82.0, 0.5, -0.02, 1.0, 35.0, -48.0, 20.3],
+	[1.8, -22.0, 11.7, 26.4, 51.8, 0.539, -0.05, 1.0, 37.3, -107.1, 0.0],
+	[2.0, -36.0, -10.6, -8.9, 11.9, 0.565, -0.06, 1.0, 39.5, -110.0, 0.0],
+	[2.3, -54.0, -46.2, -24.5, -37.5, 0.53, -0.075, 0.7, 38.0, -134.1, 0.0],
+	[3.0, -82.0, -98.0, -128.0, -70.0, 0.47, -0.09, 0.0, 40.0, -136.0, 0.0],
 ]
 const PUTTI := [
-	[0.0, 0.0, -19.5, 0.0, 0.0, 0.558, 0.0, 1.0, 104.0, -33.0, 0.0],
-	[1.0, 0.0, -8.0, 17.0, 0.0, 0.54, 0.0, 1.0, 104.0, -34.0, 0.0],
-	[2.0, 0.0, -19.5, 0.0, 0.0, 0.558, 0.0, 1.0, 104.0, -34.5, 0.0],
-	[3.0, 0.0, -24.0, -19.0, 0.0, 0.51, 0.0, 0.8, 104.0, -34.5, 0.0],
+	[0.0, 0.0, -26.8, 0.0, 0.0, 0.558, 0.0, 1.0, 60.9, -77.7, 0.0],
+	[1.0, 0.0, -22.1, 17.6, 0.0, 0.539, 0.0, 1.0, 59.0, -75.4, 0.0],
+	[2.0, 0.0, -22.2, 0.0, 0.0, 0.558, 0.0, 1.0, 60.9, -77.2, 0.0],
+	[3.0, 0.0, -24.7, -19.0, 0.0, 0.513, 0.0, 0.8, 59.0, -79.5, 0.0],
 ]
 ## Käsien kierto otteen ympäri (asteina): vasen ja oikea.
 const OTE_KIERTO := [0.0, -20.0]
-const OTE_KIERTO_PUTTI := [0.0, -80.0]
+const OTE_KIERTO_PUTTI := [0.0, -40.0]
 const KALLISTUS := 0.52  # selän etukallistus (rad)
 const KALLISTUS_PUTTI := 0.72
 const VINOUS := 0.6  # otteen vinous kämmenessä (rad): maila kulkee sormien tyvestä kämmenen kantaan
@@ -56,6 +56,8 @@ var vinous := VINOUS
 var _kasi := {}  # käden luu mailan kehyksessä: kädet ovat mailassa kiinni koko lyönnin ajan
 var rivit: Array = []  # asennot (LYONTI tai PUTTI); golf_sovitus.gd kokeilee muita arvoja
 var ote_kierto: Array = [0.0, 0.0]
+var sovitus := false  # golf_sovitus.gd hakee taulukon arvoja: ei omaa lisäkiertoa
+var _kyynar := {"_l": 0.0, "_r": 0.0}  # kyynärpään lisäkierto hahmon mittojen mukaan (_sovita_kyynarat)
 var virhe := {}  # käsi irti kohteesta [m, rad] viimeisimmässä asennossa (testit)
 
 
@@ -99,6 +101,7 @@ func putti() -> bool:
 func aseta(pallo_p: Vector3, suunta: Vector3, maa := Callable()) -> void:
 	var s := Vector3(suunta.x, 0, suunta.z).normalized()
 	_yaw = atan2(-s.x, -s.z) - PI / 2.0  # kohde vasemmalla (-X)
+	var uusi := _c0 == Vector3.ZERO and not sovitus
 	_mittaa()
 	var b := Basis(Vector3.UP, _yaw)
 	_paikka = pallo_p - b * Vector3(pallo.x, 0, pallo.z)
@@ -110,7 +113,35 @@ func aseta(pallo_p: Vector3, suunta: Vector3, maa := Callable()) -> void:
 	else:
 		_paikka.y = pallo_p.y
 	pallo.y = pallo_p.y - _paikka.y
+	if uusi:
+		_sovita_kyynarat()
 	asento(u)
+
+
+## Taulukon kyynärpäät on sovitettu pelaajan, Jonin ja Esan mitoille. Muulla hahmolla nivelraja voi pysäyttää käden
+## kesken heilautuksen, jolloin se irtoaa mailasta (V-756). Haetaan kummallekin kyynärpäälle yksi lisäkierto, jolla käsi pysyy
+## mailassa koko lyönnin: sama kierto joka vaiheessa, joten liike ei nyi. Tehdään kerran hahmoa ja mailaa kohti.
+func _sovita_kyynarat() -> void:
+	_kyynar = {"_l": 0.0, "_r": 0.0}
+	var paras := {"_l": INF, "_r": INF}
+	var tulos := {"_l": 0.0, "_r": 0.0}
+	for lisa: float in [0.0, 12.0, -12.0, 24.0, -24.0, 36.0, -36.0, 50.0, -50.0]:
+		var pahin := {"_l": 0.0, "_r": 0.0}
+		for lr: String in _kyynar:
+			_kyynar[lr] = lisa
+		for i in 13:
+			asento(i * 0.25)
+			for lr: String in virhe:
+				pahin[lr] = maxf(pahin[lr], float(virhe[lr][0]))
+		for lr: String in paras:
+			if pahin[lr] < paras[lr] - 0.004:
+				paras[lr] = pahin[lr]
+				tulos[lr] = lisa
+		if maxf(paras._l, paras._r) < 0.06:
+			break  # tavallinen tapaus: ensimmäinen kokeilu riittää
+	_kyynar = tulos
+	if OS.has_environment("NIVEL_LOKI"):
+		print("GOLF kyynärpäiden lisäkierto %s, pahin rako %s" % [tulos, paras])
 
 
 ## Tähtäysasennon mitat: hartioiden paikka ja pallon etäisyys mailan pituudesta. Kerran mailaa kohti.
@@ -238,6 +269,19 @@ func asento(t: float, k := 1.0) -> void:
 	maila.transform = Transform3D(Basis(yy.cross(zz), yy, zz), g)
 	if _kasi.is_empty():
 		_otteet(maila.transform, lsh, rsh)
+	# Kumpikin käsi yltää otteeseensa: hartioiden leveys ja käsivarren pituus vaihtelevat hahmoittain (V-756: pelaajan oikea
+	# käsi irtosi mailasta puolivälissä). Kädet siirtyvät lähemmäs hartioita, kunnes molemmat yltävät.
+	for r in 12:
+		var yli := 0.0
+		for lr: String in _kasi:
+			var olka := lsh if lr == "_l" else rsh
+			var p: Vector3 = (maila.transform * (_kasi[lr] as Transform3D)).origin
+			var liikaa := p.distance_to(olka) - _ulottuma(lr)
+			if liikaa > 0.0:
+				maila.position += (olka - p).normalized() * liikaa
+				yli = maxf(yli, liikaa)
+		if yli < 0.001:
+			break
 	for lr: String in ["_l", "_r"]:
 		if not _kasi.has(lr):
 			continue
@@ -247,7 +291,7 @@ func asento(t: float, k := 1.0) -> void:
 		var v := (x.origin - sh).normalized()
 		var viite := Vector3(-0.6 if lr == "_l" else 0.6, -0.2, 1.0)
 		viite = (viite - v * viite.dot(v)).normalized()
-		var pole := (sh + x.origin) / 2.0 + Basis(v, deg_to_rad(float(a[7 if lr == "_l" else 8]))) * viite * 0.4
+		var pole := (sh + x.origin) / 2.0 + Basis(v, deg_to_rad(float(a[7 if lr == "_l" else 8]) + float(_kyynar[lr]))) * viite * 0.4
 		ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, x.origin, pole)
 		ch.set_ik_orient("arm" + lr, x.basis.orthonormalized(), 1.0)
 	_lukitse()
@@ -258,6 +302,12 @@ func asento(t: float, k := 1.0) -> void:
 			* ch.skeleton.get_bone_global_pose(ch.skeleton.find_bone("hand" + lr)).basis.orthonormalized()
 		virhe[lr] = [(ch.bone_position("hand" + lr) as Vector3).distance_to(x.origin),
 			kb.get_rotation_quaternion().angle_to(x.basis.orthonormalized().get_rotation_quaternion())]
+
+
+## Käsivarren mitta olkapäästä ranteeseen (aivan suora kyynärpää jää käyttämättä).
+func _ulottuma(lr: String) -> float:
+	var kyyn: Vector3 = ch.bone_position("lowerarm" + lr)
+	return ((ch.bone_position("upperarm" + lr) as Vector3).distance_to(kyyn) + kyyn.distance_to(ch.bone_position("hand" + lr))) * 0.995
 
 
 ## Käsien paikat mailan kehyksessä kerran: vasen ylempänä, kämmenet vastakkain (vasemman kämmen kohteesta poispäin, +Z).

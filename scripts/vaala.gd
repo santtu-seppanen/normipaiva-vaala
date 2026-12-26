@@ -42,6 +42,7 @@ const Katuvalot := preload("res://scripts/katuvalot.gd")
 const Talot := preload("res://scripts/vaala_talot.gd")
 const Kiertotie := preload("res://scripts/vaala_kiertotie.gd")
 const Ahmala := preload("res://scripts/vaala_ahmala.gd")
+const Ponkkari := preload("res://scripts/ponkkari.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
@@ -1697,7 +1698,7 @@ func _build_steps() -> Array:
 	if alue == "neittava":
 		var skip := [_build_underpass, _tori_prep, _build_tori, _build_kunnantalo, _build_raitti, _build_talot, _build_amis, _build_patsaat, _build_kirkko, _build_apteekki,
 			_build_urheilutalo, _build_station, _build_poliisi, _build_atm, _build_kmarket_yard, _build_lava, _build_satama,
-			_build_uitto, _build_lintupaikka, _build_lava_pier, _build_lava_grounds, _build_lamps, _build_street_details]
+			_build_uitto, _build_lintupaikka, _build_lava_pier, _build_ponkkari, _build_lava_grounds, _build_lamps, _build_street_details]
 		return steps.filter(func(st: Array) -> bool: return not skip.has(st[1]))
 	if alue == "vaala":
 		var skip2 := [_plan_north, _build_mokki_yard, _build_north, _build_salminen_trees, _build_keisarintie]
@@ -1714,7 +1715,7 @@ func _all_build_steps() -> Array:
 		["Kirkko", _build_kirkko], ["Apteekki", _build_apteekki], ["Urheilutalo", _build_urheilutalo], ["Asema", _build_station], ["Poliisi", _build_poliisi],
 		["Kyltit", _build_signs], ["Puut", _build_trees], ["Katuvalot", _build_lamps], ["Kadun varusteet", _build_street_details],
 		["Pankkiautomaatti", _build_atm], ["K-Market", _build_kmarket_yard], ["Lava", _build_lava], ["Satama", _build_satama],
-		["Uitto", _build_uitto], ["Lintupaikka", _build_lintupaikka], ["Keisarintie", _build_keisarintie], ["Lavan laituri", _build_lava_pier], ["Mökin piha", _build_mokki_yard],
+		["Uitto", _build_uitto], ["Lintupaikka", _build_lintupaikka], ["Keisarintie", _build_keisarintie], ["Lavan laituri", _build_lava_pier], ["Ponkkari", _build_ponkkari], ["Mökin piha", _build_mokki_yard],
 		["Järviseutu", _build_north], ["Salmisen puut", _build_salminen_trees], ["Ajoalue", _build_drive_mask],
 		["Puut", _raivaa_ajoalue], ["Lavan pihat", _build_lava_grounds], ["Yhdistetään", _merge_static_meshes]]
 
@@ -2069,6 +2070,9 @@ func _terrain_chunk(i0: int, j0: int, i1: int, j1: int, st: int, verts: PackedVe
 
 ## Vedet tarkalla alueella: jokaisella järvellä oma pintansa (pohja on 1,2 m pinnan alla, vaala_bake.py). Rivin
 ## peräkkäiset vesiruudut samalla pinnalla yhdeksi suorakaiteeksi, ruudun verran laajennettuna rantojen yli.
+var vesi: MeshInstance3D  # järvien ja joen pinta (uinti_game.gd avaa siihen aukon oman lähivetensä kohdalle)
+
+
 func _build_water() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -2098,6 +2102,7 @@ func _build_water() -> void:
 	wm.material_override = B.shader_mat("res://shaders/water.gdshader")
 	wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(wm)
+	vesi = wm
 
 
 ## Kaukomaasto (32 m) metsänvärisenä ja harvana kaukometsänä horisonttiin.
@@ -2300,7 +2305,7 @@ func _mokki_road_ends() -> void:
 		for run in M.zone_runs(pts):
 			for e in [[0, 1, pts[0]], [run.size() - 1, run.size() - 2, pts[pts.size() - 1]]]:
 				var a: Vector2 = M.to_map2(run[e[0]])
-				if run[e[0]].is_equal_approx(e[2]) or route_dist(a) < 8.0:
+				if run[e[0]].is_equal_approx(e[2]) or route_lahella(a, 8.0):
 					continue  # tien oikea pää alueen sisällä tai reitti jatkaa tietä
 				var b: Vector2 = M.to_map2(run[e[1]])
 				var dir := Vector3(a.x - b.x, 0, a.y - b.y).normalized()
@@ -2372,9 +2377,9 @@ func _build_atm() -> void:
 
 
 # --- Oulujärven lava ------------------------------------------------------------------------------------------
-## Oulujärven lava (1977-2010) niemellä, jossa Oulujoki alkaa Oulujärvestä (todellisuudessa niemen kärjessä
-## Pahalahdentien päässä, 64.550921 N, 26.822649 E; pelissä vähän lähempänä Vuolijoentietä, tools/vaala_lava.py)
-## 90-luvun asussaan: 1 500 m² suurlava (34 x 44 m), punamullatut lautaseinät, ikkunaluukut auki, matala peltinen
+## Oulujärven lava (1977-2010) niemen kärjessä, jossa Oulujoki alkaa Oulujärvestä (64.55047 N, 26.82250 E: ortokuva 2010 ja
+## kartta 1996, tools/vaala_lavan_paikka.py). Oikea katto oli n. 1 830 m² ja monta siipeä; pelissä yksi 28 x 36 m sali (issue 440).
+## 90-luvun asussaan: punamullatut lautaseinät (arvio, kuvaa ei ole), ikkunaluukut auki, matala vaalea peltinen
 ## harjakatto, lautalattia, esiintymislava pohjoispäädyssä, lipunmyyntikoju ja kyltti oven puolella, parkkipaikka,
 ## asfaltoitu ajotie Pahalahdentieltä ja lautatarha-aita joelta Pahalahteen (päät vedessä, portti tiellä;
 ## tie.json "lava").
@@ -2434,10 +2439,58 @@ func set_lava_live(on: bool, in_game := false) -> void:
 ## Lavan piha pienemmäksi ja eläväksi: niityn paljaat laidat koivikoksi, katajiksi ja männiköksi (aukio jää
 ## vain lavan ympärille, ajoteille ja kohteiden ympärille), grillikioski parkin laitaan ja tupakkapaikka oven
 ## pieleen. Puut kasvavat vain ajoalueen ulkopuolelle (ajetaan _build_drive_maskin jälkeen).
+const LAVA_PIHA := 6.0  # puuton reuna seinistä
+
+
+## Lavan pohja (karttakehys), reunat grow metriä ulompana.
+func lavan_pohja(grow := 0.0) -> Rect2:
+	var lv: Dictionary = data.lava
+	var koko := Vector2(lv.w, lv.l)
+	return Rect2(Vector2(lv.x, lv.z) - koko / 2.0, koko).grow(grow)
+
+
+## Kävelytie portilta niemen kärkeen lavan oven eteen, seinän nurkan ympäri.
+func lava_polku() -> PackedVector2Array:
+	var lv: Dictionary = data.get("lava", {})
+	if lv.is_empty() or lv.get("gate") == null:
+		return PackedVector2Array()
+	var g := Vector2(lv.gate[0], lv.gate[1])
+	var side: float = lv.get("door_side", 1.0)
+	var c := Vector2(lv.x, lv.z)
+	var ovi := c + Vector2(side * (float(lv.w) / 2.0 + 5.5), 0.0)
+	var nurkka := Vector2(ovi.x, c.y - float(lv.l) / 2.0 - 5.0)
+	var mutka := Vector2(g.x + side * 2.0, lerpf(g.y, nurkka.y, 0.55))
+	var pts := PackedVector2Array([g + (g - nurkka) * Vector2(0.0, 1.0) / absf(g.y - nurkka.y) * 3.5, g])  # parkin reunasta
+	for k in range(1, 9):  # loiva mutka suoran kulman sijaan
+		var t := k / 8.0
+		pts.append(g.lerp(mutka, t).lerp(mutka.lerp(nurkka, t), t))
+	pts.append(ovi)
+	pts.append(c + Vector2(side * (float(lv.w) / 2.0 + 2.0), 0.0))
+	return pts
+
+
+## Kävelytien sorapinta (ei ajoaluetta: piha on kävelyaluetta).
+func _lava_polku_nauha(polku: PackedVector2Array) -> void:
+	if polku.size() < 2:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ribbon(st, polku, 1.7, LIFT_GRAVEL, true)
+	var mi := MeshInstance3D.new()
+	mi.name = "LavanPolku"
+	mi.mesh = st.commit()
+	mi.material_override = _surf_mat("path")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("ground", true)
+	add_child(mi)
+
+
 func _build_lava_grounds() -> void:
 	var lv: Dictionary = data.get("lava", {})
 	if lv.is_empty():
 		return
+	var polku := lava_polku()
+	_lava_polku_nauha(polku)
 	var c := Vector2(lv.x, lv.z)
 	var hw: float = float(lv.w) / 2.0
 	var hl: float = float(lv.l) / 2.0
@@ -2491,6 +2544,10 @@ func _build_lava_grounds() -> void:
 				if blocked or Geometry2D.get_closest_point_to_segment(p, fence[k], fence[k + 1]).distance_to(p) < 3.0:
 					blocked = true
 					break
+			for k in polku.size() - 1:
+				if blocked or Geometry2D.get_closest_point_to_segment(p, polku[k], polku[k + 1]).distance_to(p) < 4.5:
+					blocked = true
+					break
 			if blocked:
 				why["este"] = why.get("este", 0) + 1
 				continue
@@ -2499,6 +2556,8 @@ func _build_lava_grounds() -> void:
 			if rect_d < 18.0 and rng.randf() < 0.6:
 				sp = Forest.BUSH  # aukion reunassa katajaa ja pajua
 			var hh := rng.randf_range(1.2, 2.6) if sp == Forest.BUSH else rng.randf_range(8.0, 15.0)
+			if _ponkkarin_tiella(p):  # vasta arvonnan jälkeen: muut puut pysyvät paikoillaan
+				continue
 			trees.append({"pos": Vector3(p.x, h(p.x, p.y), p.y), "h": hh, "sp": sp})
 		x += step
 	if not trees.is_empty():
@@ -2581,6 +2640,73 @@ func _build_lava_kiosk(c: Vector2, hw: float, hl: float, side: float) -> void:
 		B.mesh(_lava_outside, B.cyl(0.03, 0.03, 1.0, 6), Vector3(smoke_c.x, sy + 0.5, smoke_c.y), Color(0.3, 0.3, 0.32))
 		B.mesh(_lava_outside, B.cyl(0.12, 0.1, 0.12, 10), Vector3(smoke_c.x, sy + 1.02, smoke_c.y), Color(0.55, 0.55, 0.58))
 		_smoke_c = smoke_c
+
+
+## Järkkäritappelun kehä lavan pihalla (V-749): 15 x 4 m tasaisin vapaa kaistale lavan oven puoleisen seinän edessä. Palauttaa
+## paikan tämän solmun koordinaateissa: X = kehän suunta seinää pitkin, +Z = lavasta poispäin (kameran puoli). Kehä kallistuu
+## maan mukaan, jotta jalat eivät jää ilmaan eivätkä maan alle.
+const KEHA_ETAISYYS := [5.5, 6.5, 7.5]
+func lava_keha() -> Transform3D:
+	var ulos := lava_out
+	var pitkin := Vector3.UP.cross(ulos)  # X, jolla Z = ulos
+	var hw := _lava_dims.x / 2.0
+	var hl := _lava_dims.y / 2.0
+	var esteet: Array = [[lava_kiosk, 3.4], [yard_teens_pos, 3.0], [lava_center + ulos * (hw + 2.2) + Vector3(0, 0, 4.2), 1.9]]
+	if _smoke_c != Vector2.INF:
+		esteet.append([Vector3(_smoke_c.x, 0, _smoke_c.y), 2.4])
+	if _kiosk_table != null:
+		esteet.append([_kiosk_table.position, 2.4])
+	var paras := INF
+	var tulos := Transform3D(Basis(pitkin, Vector3.UP, ulos), lava_door)
+	for d: float in KEHA_ETAISYYS:
+		for k in int(2.0 * hl) + 1:
+			var c := lava_center + ulos * (hw + d) + pitkin * (k - hl)
+			# Esteet kaistaleen (puolikkaat 7,5 x 2 m) ja kameran (6,5–9,5 m ulospäin) tiellä.
+			var tukossa := false
+			for e: Array in esteet:
+				if (e[0] as Vector3) == Vector3.INF or (e[0] as Vector3) == Vector3.ZERO:
+					continue
+				var v: Vector3 = e[0] - c
+				var u := Vector2(maxf(absf(v.dot(pitkin)) - 7.5, 0.0), maxf(maxf(v.dot(ulos) - 9.0, -2.0 - v.dot(ulos)), 0.0))
+				if u.length() < e[1]:
+					tukossa = true
+			if tukossa:
+				continue
+			# Taso maan läpi (pienin neliösumma), virhe = suurin poikkeama.
+			var n := 0
+			var sh := 0.0
+			var sxh := 0.0
+			var szh := 0.0
+			var sxx := 0.0
+			var szz := 0.0
+			for ix in range(-7, 8):
+				for iz in range(-2, 3):
+					var p := c + pitkin * ix + ulos * iz
+					var y := h(p.x, p.z)
+					n += 1
+					sh += y
+					sxh += ix * y
+					szh += iz * y
+					sxx += ix * ix
+					szz += iz * iz
+			var y0 := sh / n
+			var kx := sxh / sxx
+			var kz := szh / szz
+			var virhe := 0.0
+			for ix in range(-7, 8):
+				for iz in range(-2, 3):
+					var p := c + pitkin * ix + ulos * iz
+					virhe = maxf(virhe, absf(h(p.x, p.z) - (y0 + kx * ix + kz * iz)))
+			var hinta := virhe + 0.4 * (absf(kx) + absf(kz)) + 0.004 * absf(k - hl)
+			if hinta < paras:
+				paras = hinta
+				var x := (pitkin + Vector3.UP * kx).normalized()
+				var z := (ulos + Vector3.UP * kz)
+				z = (z - x * z.dot(x)).normalized()
+				tulos = Transform3D(Basis(x, z.cross(x), z), Vector3(c.x, y0, c.z))
+				if B.diag():
+					print("LAVAN KEHÄ %s etäisyys %.1f, virhe %.3f m, kallistus %.3f %.3f" % [tulos.origin, d, virhe, kx, kz])
+	return tulos
 
 
 ## Kioskin ja tupakkapaikan väki (rakennetaan tanssien alkaessa, set_lava_live).
@@ -2706,7 +2832,7 @@ func _build_lava() -> void:
 	lava_door.y = h(lava_door.x, lava_door.z)
 	var red := Color(0.55, 0.16, 0.11)
 	var trim := Color(0.93, 0.91, 0.85)
-	var roof := Color(0.36, 0.12, 0.1)
+	var roof := Color(0.66, 0.7, 0.74)  # vaalea pelti (ortokuva 2010)
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	# Sokkeli ja lattia.
@@ -2741,7 +2867,7 @@ func _build_lava() -> void:
 			B.mesh(root, B.boxm(Vector3(0.18, 3.2, 0.18)), mid + along * t + Vector3(0, 1.6, 0), trim)
 		var top := Vector3(length, 0.55, 0.16) if along.x != 0.0 else Vector3(0.16, 0.55, length)
 		B.mesh(root, B.boxm(top), mid + Vector3(0, 3.0, 0), red)
-		B.mesh(root, B.boxm(top * Vector3(1, 0.2, 1.2) + Vector3(0, 0, 0)), mid + Vector3(0, 1.22, 0), trim)
+		B.mesh(root, B.boxm(top * (Vector3(1, 0.2, 1.2) if along.x != 0.0 else Vector3(1.2, 0.2, 1))), mid + Vector3(0, 1.22, 0), trim)
 	# Matala harjakatto pituussuunnassa (peltiä), räystäät yli.
 	var pm := PrismMesh.new()
 	pm.size = Vector3(w + 2.0, 3.2, l + 2.0)
@@ -2788,7 +2914,7 @@ func _build_lava() -> void:
 	tick.position = booth + Vector3(side * 1.05, 1.75, 0)
 	tick.rotation.y = side * PI / 2.0
 	body.add_child(B.box_shape(Vector3(2.0, 2.3, 2.0), booth + Vector3(0, 0.85, 0)))
-	var poster := B.sign_plate(root, "LA KLO 21-02", Color(0.2, 0.25, 0.55), Color(1, 0.95, 0.6), 0.35, 44, Color(1, 0.95, 0.6), "lihava", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
+	var poster := B.sign_plate(root, "TANSSIT 20–01", Color(0.2, 0.25, 0.55), Color(1, 0.95, 0.6), 0.35, 44, Color(1, 0.95, 0.6), "lihava", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
 	poster.position = Vector3(face, 1.6, -3.6)
 	poster.rotation.y = side * PI / 2.0
 	# Portaat ovelta maahan.
@@ -2837,6 +2963,7 @@ var _wade_r := 0.0
 ## Juhannuskokko lavan niemen rannassa aidan ulkopuolella (main.gd: pino juhannuksena, palaa KOKKO_AIKA).
 var kokko_pos := Vector3.INF
 var _kokko: Node3D
+var _kokko_este: StaticBody3D
 var _kokko_fire: Node3D
 var _kokko_people: Node3D
 var party_pos := Vector3.ZERO
@@ -2870,13 +2997,11 @@ func _build_lava_youth(lv: Dictionary) -> void:
 		pummi_in = Vector3(pn.x, h(pn.x, pn.y), pn.y)
 		doors.append({"id": "pummi", "pos": pummi_out, "out": Vector3(nrm.x, 0, nrm.y), "r": 4.0, "walk": true, "hint": "pummilla",
 			"text": "Pummilla lavan pihalle järven kautta (kahlaa aidan pään ympäri)"})
-		for off: float in [12.0, 15.0, 9.0, 18.0]:
-			var kq := shore + nrm * off + dir * 3.0
-			if not wet(kq.x, kq.y, 0.3) and not wet(kq.x + 2.0, kq.y, 0.3) and not wet(kq.x - 2.0, kq.y, 0.3):
-				_build_kokko(kq, -dir)
-				doors.append({"id": "kokko", "pos": kokko_pos + Vector3(nrm.x, 0, nrm.y) * 3.5, "out": Vector3(nrm.x, 0, nrm.y), "r": 5.0,
-					"walk": true, "hint": "kokolle", "text": "Juhannuskokko rannalla"})
-				break
+		var kq := _kokon_paikka(shore, dir, nrm)
+		if kq != Vector2.INF:
+			_build_kokko(kq, -dir)
+			doors.append({"id": "kokko", "pos": kokko_pos + Vector3(nrm.x, 0, nrm.y) * 3.5, "out": Vector3(nrm.x, 0, nrm.y), "r": 5.0,
+				"walk": true, "hint": "kokolle", "text": "Juhannuskokko rannalla"})
 		# Polku on tallattu rannan kaislikkoon: muutama lankku märkään kohtaan.
 		for k in 3:
 			var q := shore + dir * (-1.5 - k * 1.2) + nrm * 0.8
@@ -3249,6 +3374,10 @@ func boat_free(x: float, z: float) -> bool:
 		for r: Rect2 in _lp_rects():
 			if r.grow(0.2).has_point(llp):
 				return false
+	if ponkkari_tf != Transform3D.IDENTITY:
+		var pq := ponkkari_tf.affine_inverse() * Vector3(x, ponkkari_tf.origin.y, z)
+		if Rect2(-4.5, -12.0, 4.7, 14.4).has_point(Vector2(pq.x, pq.z)):
+			return false
 	return true
 
 
@@ -4075,6 +4204,52 @@ func _build_lava_pier() -> void:
 		B.mesh(self, B.cyl(0.05, 0.06, 2.7, 8), Vector3(pp.x, h(pp.x, pp.y) + 1.35, pp.y), Color(0.3, 0.22, 0.15))
 	doors.append({"id": "lavalaituri", "pos": door_pos, "out": Vector3(-bd.x, 0, -bd.y), "r": dl * 0.8, "walk": true,
 		"text": "Muskeliveneellä Oulujärvelle"})
+
+
+# --- Ponkkarilaituri lavan niemen itärannassa (uintikilpailu, uinti_game.gd) ------------------------------------------
+
+const PONKKARI_SUUNTA := Vector2(-0.24, -0.97)  # uintisuunta: Oulujoen niskalta myötävirtaan, rannan suuntaisesti
+const PONKKARI_LAHTO := Vector2(38.0, -31.0)  # lavan keskeltä: tästä kohti jokea etsitään vesiraja
+const PONKKARI_ULOS := 9.0  # pelaajan rata vesirajasta (m)
+var ponkkari_tf := Transform3D.IDENTITY  # radan lähtö vedenpinnan tasossa: +X uintisuunta, +Z joelle (ponkkari.gd)
+var ponkkari_rappu := Vector3.ZERO  # rappusten yläpää törmällä
+
+
+## Radan kehys, tai IDENTITY, jos lavaa tai vettä ei ole.
+func ponkkari_kehys() -> Transform3D:
+	var lv: Dictionary = data.get("lava", {})
+	if lv.is_empty():
+		return Transform3D.IDENTITY
+	var d := PONKKARI_SUUNTA.normalized()
+	var ulos := Vector2(-d.y, d.x)
+	var p := Vector2(lv.x, lv.z) + PONKKARI_LAHTO
+	var t := 0.0
+	while t < 60.0 and code_at(p.x + ulos.x * t, p.y + ulos.y * t) != WATER:
+		t += 0.25
+	if t >= 60.0:
+		return Transform3D.IDENTITY
+	var o := p + ulos * (t + PONKKARI_ULOS)
+	return Transform3D(Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(ulos.x, 0, ulos.y)), Vector3(o.x, water_y(o.x, o.y), o.y))
+
+
+func _build_ponkkari() -> void:
+	ponkkari_tf = ponkkari_kehys()
+	if ponkkari_tf == Transform3D.IDENTITY:
+		return
+	var tf := ponkkari_tf
+	var r: Dictionary = Ponkkari.rakenna(self, tf, func(x: float, z: float) -> float:
+		var q := tf * Vector3(x, 0, z)
+		return h(q.x, q.z) - tf.origin.y)
+	ponkkari_rappu = tf * (r.rappu as Vector3)
+
+
+## Onko puun tyvi ponkkarin rappusten tai polun päällä?
+func _ponkkarin_tiella(p: Vector2, vara := 2.4) -> bool:
+	if ponkkari_rappu == Vector3.ZERO:
+		return false
+	var a := Vector2(ponkkari_rappu.x, ponkkari_rappu.z)
+	var ulos := Vector2(ponkkari_tf.basis.z.x, ponkkari_tf.basis.z.z)
+	return Geometry2D.get_closest_point_to_segment(p, a - ulos * 5.0, a + ulos * 6.0).distance_to(p) < vara
 
 
 ## Lavan laiturin suorakaiteet laiturin kehyksessä (x sivulle, y järvelle), veneen törmäyksiin.
@@ -5927,7 +6102,9 @@ func _build_station() -> void:
 
 var makasiini_door := Vector3.ZERO  # rasvanappimakasiinin takaoven edusta (main.gd: ovi "makasiini")
 var makasiini_root: Node3D
-var klaffi_prop: Node3D  # taitettava klaffipöytä Zabukin takana (piiloon, kun poimittu)
+const Retkipoyta := preload("res://scripts/retkipoyta.gd")
+const KLAFFI_NOJA := 0.19  # taitetun pöydän kallistus seinää vasten (rad)
+var klaffi_prop: Node3D  # taitettava klaffipöytä Zabukin luukun vieressä (piiloon, kun poimittu)
 var apteekki_back: Node3D  # apteekin takaovi (main.gd _taka_hatch liikuttaa luukkua)
 
 
@@ -7166,13 +7343,20 @@ func _build_zabuki() -> void:
 	klaffi_prop.position = Vector3(kq.x, h(kq.x, kq.y), kq.y)
 	klaffi_prop.rotation.y = yaw
 	add_child(klaffi_prop)
-	var board := B.mesh(klaffi_prop, B.boxm(Vector3(0.75, 1.15, 0.05)), Vector3(0, 0.58, 0.05), Color(0.62, 0.45, 0.26))  # kasattu levy
-	board.rotation_degrees.x = -10.0
-	B.mesh(klaffi_prop, B.boxm(Vector3(0.75, 0.04, 0.06)), Vector3(0, 0.1, 0.0), Color(0.4, 0.28, 0.15))
-	for lx in [-0.3, 0.3]:  # teräsjalat taitettuina levyn etupuolella
-		var leg := B.mesh(klaffi_prop, B.boxm(Vector3(0.04, 1.05, 0.04)), Vector3(lx, 0.55, -0.0), Color(0.55, 0.57, 0.6))
-		leg.rotation_degrees.x = -10.0
-	B.mesh(klaffi_prop, B.boxm(Vector3(0.8, 0.07, 0.07)), Vector3(0, 0.62, -0.02), Color(0.9, 0.5, 0.1))  # kantohihna
+	# Sama retkipöytä kuin pelissä, salkuksi taitettuna: pystyssä pitkällä sivullaan kahva ylhäällä, yläreuna seinässä.
+	var salkku := Node3D.new()
+	salkku.position = Vector3(0, 0.0, -0.35 + 0.425 * sin(KLAFFI_NOJA) + 0.004)  # seinä on 0,35 m paikan takana
+	salkku.rotation.x = -KLAFFI_NOJA
+	klaffi_prop.add_child(salkku)
+	var poyta := Retkipoyta.rakenna(salkku)
+	Retkipoyta.avaa(poyta, 0.0)
+	(poyta.juuri as Node3D).transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(0, -1, 0), Vector3(1, 0, 0)), Vector3(0, -Retkipoyta.KOKO.y, Retkipoyta.KOKO.y + 0.001))
+	# Pahvilappu ulommassa levyssä: salkku erottuu varjoisasta seinästä.
+	var lappu := B.sign_plate(salkku, "SAA OTTAA", Color(0.80, 0.68, 0.48), Color(0.10, 0.09, 0.10), 0.2, 40, Color(0.62, 0.50, 0.33), "tussi",
+		{"yksi": true, "laji": Kyltit.PAPERI, "ruuvit": 0.0, "paksuus": 0.016, "kuluma": 0.5})
+	Kyltit.skaalaa(lappu, 0.25)
+	lappu.position = Vector3(-0.10, 0.115, Retkipoyta.KOKO.y * 2.0 + 0.003)
+	lappu.rotation.z = 0.06
 	doors.append({"id": "klaffipoyta", "pos": Vector3(kq.x, h(kq.x, kq.y), kq.y) + Vector3(f.x, 0, f.y) * 3.8, "out": Vector3(f.x, 0, f.y), "r": 3.5,
 		"walk": true, "hint": "klaffipöydälle", "text": "Poimi taitettava klaffipöytä Zabukin luukun vierestä"})
 	doors.append({"id": "zabuki", "pos": front, "out": Vector3(f.x, 0, f.y), "hint": "Zabukin tiskille (olut ja hampurilaiset)"})
@@ -7185,6 +7369,7 @@ var gate_out := Vector3.ZERO  # portin edusta ulkona (lipunosto, ulos heitetty)
 var gate_in := Vector3.ZERO
 var portsari_path: Array[Vector3] = []
 var yard_teens_pos := Vector3.ZERO
+var yard_teens: Array[Node3D] = []  # pihan kolme teiniä (uintikilpailussa rannalla ja laiturilla)
 var _gate_block: CollisionShape3D
 var _yard_lines: Array = []  # [rajaviivan piste, sisäänpäin osoittava normaali] aidan pätkittäin
 
@@ -7236,6 +7421,37 @@ func _build_lava_gate(lv: Dictionary, side: float) -> void:
 		"text": "Teinit lavan pihalla: juttele"})
 
 
+## Kokon paikka aidan ulkopuolen rannassa: tasaisin kuiva kohta, jossa ei ole puita kokon eikä juhlaväen kohdalla ja josta
+## on lyhyt matka veteen (V-750: kiinteä paikka oli rantatörmän reunalla, ja puolet tolpista roikkui ilmassa).
+func _kokon_paikka(shore: Vector2, dir: Vector2, nrm: Vector2) -> Vector2:
+	var paras := INF
+	var tulos := Vector2.INF
+	for o in range(8, 31):
+		for s in range(1, 21):
+			var c := shore + nrm * o + dir * s
+			var alin := INF
+			var ylin := -INF
+			var kuiva := true
+			for k in 12:
+				var u := Vector2.from_angle(TAU * k / 12.0)
+				if wet(c.x + u.x * 4.6, c.y + u.y * 4.6, 0.2):
+					kuiva = false
+					break
+				for r: float in [1.6, 4.4]:
+					var y := h(c.x + u.x * r, c.y + u.y * r)
+					alin = minf(alin, y)
+					ylin = maxf(ylin, y)
+			if not kuiva:
+				continue
+			var hinta := (ylin - alin) * 10.0 + absf(o - 14.0) * 0.12 + s * 0.12
+			if forest != null:
+				hinta += 3.0 * forest.trunks_near(to_global(Vector3(c.x, ylin, c.y)), 5.0).size()
+			if hinta < paras:
+				paras = hinta
+				tulos = c
+	return tulos
+
+
 ## Kokko: koivuhalkojen ja risujen pino kartioksi, liekit, valo ja kipinät sekä juhlaväki ympärillä (piilossa, kunnes
 ## main.gd sytyttää). face = kohti järveä.
 func _build_kokko(c: Vector2, face: Vector2) -> void:
@@ -7246,12 +7462,24 @@ func _build_kokko(c: Vector2, face: Vector2) -> void:
 	_kokko.visible = false
 	for k in 16:
 		var a := TAU * k / 16.0
-		var lg := B.mesh(_kokko, B.cyl(0.08, 0.1, 3.2, 6), Vector3(cos(a) * 0.9, 1.3, sin(a) * 0.9),
+		var tyvi := h(c.x + cos(a) * 1.6, c.y + sin(a) * 1.6) - kokko_pos.y  # tyvi maahan myös kaltevalla
+		var lg := B.mesh(_kokko, B.cyl(0.08, 0.1, 3.2, 6), Vector3(cos(a) * 0.9, 1.3 + tyvi, sin(a) * 0.9),
 			Color(0.9, 0.88, 0.82) if k % 3 != 0 else Color(0.4, 0.28, 0.18))
 		lg.rotation = Vector3(-sin(a) * 0.45, 0, cos(a) * 0.45)  # yläpäät keskelle yhteen
 		if k % 3 != 0:
 			lg.material_override = preload("res://scripts/puupinta.gd").koivu(0.09, k % 4)
 	B.mesh(_kokko, B.cyl(0.0, 1.3, 2.4, 10), Vector3(0, 1.1, 0), Color(0.3, 0.22, 0.12))  # risut sisällä
+	# Törmäys vain, kun kokko on koossa (set_kokko): kävellä ei pääse tolppien läpi, ja kamera jää kokon tälle puolelle (V-750).
+	_kokko_este = StaticBody3D.new()
+	_kokko.add_child(_kokko_este)
+	var kartio := CollisionShape3D.new()
+	var cy := CylinderShape3D.new()
+	cy.radius = 1.45
+	cy.height = 9.0  # korkea: myös liekkien ja savun yläpuoli on kameralta kielletty
+	kartio.shape = cy
+	kartio.position.y = 4.5
+	kartio.disabled = true
+	_kokko_este.add_child(kartio)
 	_kokko_fire = Node3D.new()
 	_kokko.add_child(_kokko_fire)
 	# Liekki hiukkasista: iso punaoranssi lieska ja kirkas keltainen ydin, pehmeät täplät summautuvat toisiinsa.
@@ -7357,6 +7585,7 @@ func set_kokko(pile: bool, lit: bool) -> void:
 	if _kokko == null:
 		return
 	_kokko.visible = pile
+	(_kokko_este.get_child(0) as CollisionShape3D).disabled = not pile
 	_kokko_fire.visible = lit
 	_kokko_people.visible = lit
 
@@ -7425,6 +7654,7 @@ func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 		if i == 2:
 			Looks.add_cap(ch)
 		party_people.append(ch)
+		yard_teens.append(ch)
 	_porukan_juomat(root, [["pullo:koffi", Vector2(-0.5, 1.0)], ["pullo:kontio", Vector2(0.9, 1.1)], ["viina:kossu", Vector2(1.8, 0.7), true],
 		["tolkki:lonkero", Vector2(-1.3, 0.9), true]])
 	var bb := B.mesh(root, B.boxm(Vector3(0.5, 0.22, 0.14)), Vector3(0.0, 0.11, 1.4), Color(0.12, 0.12, 0.14))  # kasettisoitin
@@ -8127,6 +8357,7 @@ func _side_road_grid() -> Dictionary:
 # --- Reitin vyöhyke (VAALA_RAJA_M): taloja ei ole reitistä yli rajan, eikä pelaaja pääse sinne (reach_clamp) ---
 
 const ROUTE_CELL := 50.0
+const KARSINTA_HAKU := 300.0  # talojen karsinta: kauempana reitistä olevien tarkkaa etäisyyttä ei tarvita
 var _route_grid: Dictionary = {}  # Vector2i -> Array [a0, b0, a1, b1, ...] (Vector2); piste = a == b
 var _core_grid: Dictionary = {}  # sama muoto, vain ydinreitti (karsinnan peruste): päätie, keskusta, lava, satama, Uitto, mökki, asema (suojatut talot eivät ole ydinreitin pisteitä: ne säilyvät, mutta eivät pidä naapureitaan)
 var _route_ready := false
@@ -8228,8 +8459,9 @@ func route_add_doors() -> void:
 			_route_seg(q, q)
 
 
-## Lähin reitin piste (tai Vector2.INF, jos reittiä ei ole 4 km:n sisällä).
-func route_nearest(p: Vector2, core := false) -> Vector2:
+## Lähin reitin piste (tai Vector2.INF, jos reittiä ei ole 4 km:n sisällä). enint = kauempaa ei etsitä: kun kysytään vain, onko
+## reitti lähellä, haku kilometrien päästä veisi 25 000 ruutua pistettä kohti (V-740: ensimmäinen käynnistys seisoi 47 s).
+func route_nearest(p: Vector2, core := false, enint := INF) -> Vector2:
 	if not _route_ready:
 		_route_build()
 	var grid: Dictionary = _core_grid if core else _route_grid
@@ -8239,6 +8471,8 @@ func route_nearest(p: Vector2, core := false) -> Vector2:
 	for r in 80:
 		if best <= (r - 1) * ROUTE_CELL:
 			break  # renkaan r solut ovat vähintään (r - 1) * ROUTE_CELL päässä
+		if (r - 1) * ROUTE_CELL > enint:
+			break
 		for j in range(ci.y - r, ci.y + r + 1):
 			var edge := j == ci.y - r or j == ci.y + r
 			for i in range(ci.x - r, ci.x + r + 1, 1 if edge else 2 * r):
@@ -8252,9 +8486,15 @@ func route_nearest(p: Vector2, core := false) -> Vector2:
 	return bq
 
 
-func route_dist(p: Vector2, core := false) -> float:
-	var q := route_nearest(p, core)
+func route_dist(p: Vector2, core := false, enint := INF) -> float:
+	var q := route_nearest(p, core, enint)
 	return INF if q == Vector2.INF else p.distance_to(q)
+
+
+## Onko reitti alle m metrin päässä (nopea myös kaukana reitistä).
+func route_lahella(p: Vector2, m: float) -> bool:
+	var q := route_nearest(p, false, m)
+	return q != Vector2.INF and p.distance_to(q) < m
 
 
 ## Pehmeä seinä: reitin vyöhykkeen (VAALA_RAJA_M) ulkopuolelta paikka projisoidaan lähimmän reittipisteen
@@ -8322,10 +8562,10 @@ func _cull_buildings() -> void:
 			var c := Vector2.ZERO
 			for q in pts:
 				c += q
-			dmin = route_dist(c / pts.size(), true)
+			dmin = route_dist(c / pts.size(), true, KARSINTA_HAKU)
 			if dmin > VAALA_RAJA_M:
 				for q in pts:
-					dmin = minf(dmin, route_dist(q, true))
+					dmin = minf(dmin, route_dist(q, true, KARSINTA_HAKU))
 		else:
 			dmin = 0.0
 		bins[0 if dmin < 75.0 else (1 if dmin < 150.0 else (2 if dmin < 300.0 else 3))] += 1
@@ -9625,6 +9865,17 @@ func _raivaa_ajopinnat() -> void:
 		var lr: Array = data.lava.road
 		for k in lr.size() - 1:
 			_drive_seg(Vector2(lr[k][0], lr[k][1]), Vector2(lr[k + 1][0], lr[k + 1][1]), 3.5 + RAIVAUS_VARA)
+		# Lava pihoineen niemen kärjessä: puut.binissä on siellä metsää (V-104).
+		var lp := lavan_pohja(LAVA_PIHA)
+		_drive_poly(PackedVector2Array([lp.position, Vector2(lp.end.x, lp.position.y), lp.end, Vector2(lp.position.x, lp.end.y)]), 0.0)
+		var polku := lava_polku()
+		for k in polku.size() - 1:
+			_drive_seg(polku[k], polku[k + 1], 3.0)
+		var pk := ponkkari_kehys()
+		if pk != Transform3D.IDENTITY:  # ponkkarin rappuset ja polku törmällä
+			var pa := pk * Vector3(-2.4, 0, -8.0)
+			var pb := pk * Vector3(-2.4, 0, -17.0)
+			_drive_seg(Vector2(pa.x, pa.z), Vector2(pb.x, pb.z), 2.4)
 	if data.has("satama"):
 		var sd: Dictionary = data.satama
 		_drive_ellipse(Vector2(sd.park[0], sd.park[1]), float(sd.park_r[0]) + RAIVAUS_VARA, float(sd.park_r[1]) + RAIVAUS_VARA)

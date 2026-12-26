@@ -34,8 +34,8 @@ func _aja() -> void:
 	baari.set("kind", "kympin_paikka")
 	await _sali("kymppi", baari, {"Tuoppi": kymppi.kymppi[1], "Kaks": kymppi.kaks[1], "Makkara": kymppi.makkara[1]})
 	await _sali("siitari", load("res://scripts/siitari_interior.gd").new(), {"Tuoppi": siitari.karhu[1], "Lonkero": siitari.lonkero[1], "Kahvi ja munkki": siitari.kahvi[1]})
-	# Pienoispelien taulut piirtyvät kesken pelin: hinnat lähdekoodista.
-	for f: String in ["bar_game", "baariseina"]:
+	# Pienoispelin taulu piirtyy kesken pelin: hinnat lähdekoodista.
+	for f: String in ["bar_game"]:
 		var koodi := FileAccess.get_file_as_string("res://scripts/%s.gd" % f)
 		for t: Array in [["Tuoppi", siitari.karhu[1]], ["Lonkero", siitari.lonkero[1]], ["Jallu", siitari.jallu[1]]]:
 			if not koodi.contains("[\"%s\", \"%s\"]" % [t[0], _mk(t[1])]):

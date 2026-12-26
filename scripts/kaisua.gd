@@ -581,6 +581,7 @@ func _rain_tick(delta: float) -> void:
 	if rain_amount > 0.0 and _rain == null:
 		_rain = GPUParticles3D.new()
 		_rain.top_level = true
+		_rain.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
 		_rain.amount = 2400
 		_rain.lifetime = 1.1
 		_rain.visibility_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 30, 40))
@@ -603,6 +604,9 @@ func _rain_tick(delta: float) -> void:
 		m.albedo_color = Color(0.78, 0.82, 0.88, 0.32)
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # aivan kameran edessä juova olisi paksu viiva: häivytetään
+		m.distance_fade_min_distance = 1.6
+		m.distance_fade_max_distance = 6.0
 		q.material = m
 		_rain.draw_pass_1 = q
 		add_child(_rain)
@@ -1560,6 +1564,7 @@ func _nearest_implement() -> Array:
 func _guide_build() -> void:
 	_guide = Node3D.new()
 	_guide.top_level = true
+	_guide.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
 	add_child(_guide)
 	_g_mat = StandardMaterial3D.new()
 	_g_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -21,6 +21,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const DroneGame := preload("res://scripts/drone_game.gd")
+const Palju := preload("res://scripts/palju.gd")
 const DartsGame := preload("res://scripts/darts_game.gd")
 const TervahautaGame := preload("res://scripts/tervahauta_game.gd")
 const Halkopino := preload("res://scripts/halkopino.gd")
@@ -328,6 +329,7 @@ var _name_label: Label3D
 var _bubble_t := 0.0
 var _t := 0.0
 var _sauna_fire: Node3D
+const HEHKU_SUULLA := Vector3(-0.62, 0.38, 0.0)  # kiukaan tulesta (kiuas.gd: suu -X, ala 0,475): 0,2 m suun edessä
 var _tub_fire: Node3D
 ## Offset-savustimen tulipesä ja piipun savu (main.gd säätää lämmön mukaan, set_smoker()).
 var savustin: Node3D  # savustin.gd: malli, mittari ja paistinpannu
@@ -375,8 +377,8 @@ var _sauna_smoke_fx: CPUParticles3D
 var palju_level := 1.0
 var palju_dirt := 0.0
 var pump_on := false
-var _palju_water: MeshInstance3D
-var _palju_dirt: MeshInstance3D
+var _palju_hoyry: CPUParticles3D
+var palju: Node3D  # allas, vesi, levät ja harjaus (palju.gd)
 var _pump_sound: AudioStreamPlayer3D
 var _hose: Node3D
 ## Hommien esineet: huussin kärpäset, kompostin pinta, ampiaispesä, laiturin paikkalaudat, tikkaat.
@@ -430,6 +432,7 @@ func ensure_built_vaiheittain(defer_farm := false) -> void:
 	built = true
 	_rakentuu = true
 	for st: Callable in _rakennusvaiheet():
+		set_meta("vaihe", str(st.get_method()))
 		if st == _build_forest:
 			var f := Forest.new()
 			# Raivausruudukko (~0,6 s) ja metsä samassa taustatehtävässä: kumpikaan ei käytä puuta (vain karttadataa).
@@ -1741,7 +1744,12 @@ func _build_ground() -> void:
 	var lowest := INF
 	for v in far_vals:
 		lowest = minf(lowest, v)
-	var plane := B.mesh(self, B.boxm(Vector3(9000, 1, 9000)), Vector3(0, lowest - _base() - 3.0, 0), Color(0.2, 0.25, 0.14))
+	# Taso (ei laatikko) näkyy vain yläpuolelta eikä heitä varjoa: huoneita ja lavasteita on 120 m sen alla (docs/kehitys.md
+	# "Karttojen paikat").
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(9000, 9000)
+	var plane := B.mesh(self, pm, Vector3(0, lowest - _base() - 2.5, 0), Color(0.2, 0.25, 0.14))
+	plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	plane.set_meta("ground", true)
 	# Kävelyalueen reunat: näkymättömät seinät.
 	var area: PackedVector2Array = map_data().area
@@ -2188,7 +2196,7 @@ func _off_route(pts: PackedVector2Array) -> Array:
 		var segs := maxi(1, int(a.distance_to(b) / 2.0))
 		for st in segs + 1:
 			var p := a.lerp(b, float(st) / segs)
-			if shared != null and shared.route_dist(to_map2(p)) < 5.0:
+			if shared != null and shared.route_lahella(to_map2(p), 5.0):
 				if cur.size() > 1:
 					pieces.append(cur)
 				cur = PackedVector2Array()
@@ -2858,6 +2866,14 @@ func _build_savusauna() -> void:
 	_kiuas_runko.add_child(_kiuas_kivet)
 	kiuas_piirra()
 	_sauna_fire = _make_fire(sauna, Vector3(kl.x - 0.05, 0.11, kl.z), 0.55)  # pesässä kivien alla
+	# Varjot päällä hirret ja lattia pitävät hehkun saunassa (V-839: valo paistoi seinien läpi terassin rakoihin). Valo on
+	# pesän suun edessä: pesän sisältä kiukaan kivet varjostaisivat koko huoneen. Liekit eivät varjosta omaa valoaan.
+	var hehku: OmniLight3D = _sauna_fire.get_node("Glow")
+	hehku.position = HEHKU_SUULLA
+	hehku.shadow_enabled = true
+	for fl in _sauna_fire.get_children():
+		if fl is MeshInstance3D:
+			(fl as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Kiulu: kimpiastia (16 kimpeä), kaksi vannetta ja korvakimpi; kiuaspelissä se on kuvassa lähellä.
 	B.mesh(sauna, B.cyl(0.13, 0.1, 0.24, 16), SAUNA_KIULU, Color(0.55, 0.4, 0.25))
 	for vy: float in [-0.075, 0.055]:
@@ -3225,29 +3241,14 @@ func _build_hottub() -> void:
 	tub.position = TUB_LOCAL
 	add_child(tub)
 	tub.add_child(B.capsule_shape(0.95, 0.9))
-	# Puinen palju: tummat laudat ulkona, musta sisäkuori ja vanteet.
-	B.mesh(tub, B.cyl(0.95, 0.98, 0.85, 20), Vector3(0, 0.42, 0), Color(0.36, 0.25, 0.16))
-	B.mesh(tub, B.cyl(0.88, 0.88, 0.8, 20), Vector3(0, 0.46, 0), Color(0.07, 0.07, 0.08))
-	_palju_water = B.mesh(tub, B.cyl(0.86, 0.86, 0.05, 20), Vector3(0, 0.86, 0), Color(0.15, 0.35, 0.42, 0.85))
-	# Levät ja lehdet pohjalla (näkyy, kun palju on tyhjä ja likainen).
-	_palju_dirt = B.mesh(tub, B.cyl(0.85, 0.85, 0.02, 20), Vector3(0, 0.08, 0), Color(0.22, 0.3, 0.12))
-	_palju_dirt.visible = false
-	var dm := StandardMaterial3D.new()
-	dm.albedo_color = Color(0.22, 0.3, 0.12)
-	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dm.roughness = 1.0
-	_palju_dirt.material_override = dm
-	for k in 3:
-		B.mesh(tub, B.cyl(0.99, 0.99, 0.04, 20), Vector3(0, 0.2 + k * 0.28, 0), Color(0.18, 0.18, 0.2))
-	# Tyhjennysventtiili kyljessä.
-	B.mesh(tub, B.cyl(0.04, 0.04, 0.2, 8), Vector3(-0.98, 0.1, 0.0), Color(0.6, 0.6, 0.62), Vector3(0, 0, 90))
-	B.mesh(tub, B.cyl(0.14, 0.16, 0.45, 10), Vector3(0.7, 0.0, 0.7), Color(0.3, 0.3, 0.32))  # tulipesän piippu
-	_tub_fire = _make_fire(tub, Vector3(0.7, 0.05, 0.7), 0.55)
-	var steps := Node3D.new()
-	steps.position = Vector3(-1.1, 0, 0)
-	tub.add_child(steps)
-	for i in 2:
-		B.mesh(steps, B.boxm(Vector3(0.6, 0.18, 0.4)), Vector3(0, 0.1 + i * 0.2, -i * 0.35), Color(0.5, 0.38, 0.25))
+	tub.add_child(B.box_shape(Vector3(0.5, 1.3, 0.5), Palju.KAMIINA + Vector3(0, 0.65, 0)))
+	palju = Palju.new()
+	tub.add_child(palju)
+	palju.paivita(palju_level, palju_dirt)
+	_palju_hoyry = Palju.hoyrya(palju)
+	_palju_hoyry.position.y = Palju.VESI_YLA
+	_palju_hoyry.visible = false
+	_tub_fire = _make_fire(tub, Palju.KAMIINA + Vector3(0.05, 0.16, 0.05), 0.6)
 
 
 # --- Piha: tikkataulu, savustin, Pekan auto --------------------------------------
@@ -3409,6 +3410,8 @@ func _build_trees() -> void:
 		add_child(body)
 	var dart := DART_TREE
 	trees.append({"pos": Vector3(dart.x, h(dart.x, dart.z), dart.z), "h": 12.0, "sp": Forest.PINE})
+	var mt := MTIKKA_TREE  # mökkitikan taulun puu: sama metsän mänty paksun tyven päällä
+	trees.append({"pos": Vector3(mt.x, h(mt.x, mt.z), mt.z), "h": 11.0, "sp": Forest.PINE})
 	var hunt := HUNT_LOCAL + Vector3(0.6, 0, -0.4)
 	trees.append({"pos": Vector3(hunt.x, h(hunt.x, hunt.z), hunt.z), "h": 11.0, "sp": Forest.PINE})
 	var f := Forest.new()
@@ -3951,10 +3954,8 @@ func _sauna_tick(delta: float) -> void:
 func _palju_tick(delta: float) -> void:
 	if pump_on:
 		palju_level = minf(palju_level + delta / PALJU_FILL, 1.25)  # yli 1 = tulvii yli
-	_palju_water.visible = palju_level > 0.03
-	_palju_water.position.y = 0.1 + 0.76 * minf(palju_level, 1.0)
-	_palju_dirt.visible = palju_dirt > 0.02 and palju_level < 0.5
-	(_palju_dirt.material_override as StandardMaterial3D).albedo_color.a = clampf(palju_dirt * 1.2, 0.0, 1.0)
+	palju.paivita(palju_level, palju_dirt)
+	_palju_hoyry.visible = tub_fire_on and tub_ready()
 
 
 const PALJU_FILL := 30.0  # s tyhjästä täyteen pumpulla
