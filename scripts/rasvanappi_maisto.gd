@@ -45,7 +45,6 @@ var _hall: Node3D
 var _c: Node3D  # konttaaja (crawler3d.gd)
 var _ch: Node3D
 var _reaktio: Array = []
-var _kerma := false
 var _valo: SpotLight3D  # taskulamppu
 var _reuna: OmniLight3D  # himmeä sivuvalo: hartioiden ääriviiva
 var _taytto: OmniLight3D
@@ -115,16 +114,15 @@ func setup(hall: Node3D) -> void:
 	_hall._set_layers(self, true)
 
 
-## c = konttaaja, tunnus = pelaajan id ("me" = pelaaja itse), kerma = kermavaahto margariinin tilalla, toisen_sormi = oikea arvaus.
+## c = konttaaja, tunnus = pelaajan id ("me" = pelaaja itse), _kermaa = kermavaahto (vain rasvanappi_kermamansikka.gd), toisen_sormi = oikea arvaus.
 ## antaja = arvaajan konttaaja (vain rasvanappi_kermamansikka.gd näyttää sen).
-func aloita(c: Node3D, tunnus: String, kerma: bool, toisen_sormi: bool, _antaja_: Node3D = null) -> void:
+func aloita(c: Node3D, tunnus: String, _kermaa: bool, toisen_sormi: bool, _antaja_: Node3D = null) -> void:
 	t = 0.0
 	toisen = toisen_sormi
 	T = TOISEN if toisen else OMA
 	paalla = true
 	_c = c
 	_ch = c.ch
-	_kerma = kerma
 	_reaktio = REAKTIOT.get(tunnus, [IRVISTYS, 0.8, -0.04])
 	for k: Node3D in _hall.crawlers:
 		k.visible = k == c
@@ -379,14 +377,10 @@ func _ilme(ilm: Node, ennen: float) -> void:
 
 # --- Rasva -------------------------------------------------------------------------------------------------------------------
 
-func _aine() -> StandardMaterial3D:
+func _aine() -> Material:
 	var m := StandardMaterial3D.new()
-	if _kerma:
-		m.albedo_color = Color(0.99, 0.96, 0.88)
-		m.roughness = 0.62
-	else:
-		m.albedo_color = Color(0.95, 0.82, 0.42)
-		m.roughness = 0.4
+	m.albedo_color = Color(0.95, 0.82, 0.42)
+	m.roughness = 0.4
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
