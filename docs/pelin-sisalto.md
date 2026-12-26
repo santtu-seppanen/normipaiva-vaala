@@ -940,7 +940,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   näkökenttä, riski joutua ulos), tai kopioimalla tuoreen leiman teinin kädestä (Räkäleima: oikein päin ja tarpeeksi tumma).
 - **Nuoret lavan pihalla (hupihommat):** pullonkeräys aamulla 6–11 (pantti 0,15 mk/kpl), uutta purukumia portailla
   istuville lapsille illalla (1,50 mk), kasetin äänitys (tyhjä kasetti 1 mk, 20 min radiosta) ja sen soitto teinien soittimella,
-  uimakilpailu Oulujokeen ponkkarilta iltapäivällä (hyppy ja 100 m A/D vuorotellen; voitto maine +4), kioskilla hengailu
+  uimakilpailu Oulujokeen iltapäivällä (50 m lavan rannan ponkkarilaiturilta maalilautalle: ponnistus HEP-huudosta, liuku,
+  vedot vuorotellen tasaisessa tahdissa ja hengitys välillä; voitto maine +4), kioskilla hengailu
   ja Pakoputki-Peten kiihdytys. Kasetti ja purukumi nostavat mainetta.
 - **Rasvanappi (vain aikuisille):** ks. omasta kohdasta alla.
 - **Kolmiomittaus (Sytkäri-mätsi, vain aikuisille):** Vaalan Tero ja Timo (Hevari-Tero ja Sivikki-Timo) auttavat mittaamaan

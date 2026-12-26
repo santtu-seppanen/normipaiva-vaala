@@ -108,7 +108,7 @@ func _puhu(r: Array, viimeinen := "", lahi := false) -> void:
 		_kuvaan(kuva)
 	if viimeinen != "":
 		await cs._testikohta(viimeinen)
-	await cs._say_wait(r[1], maxf(2.4, 1.0 + r[1].length() * 0.055), r[2])
+	await cs._wait(cs._puhekesto(maxf(2.4, 1.0 + r[1].length() * 0.055), r[0], r[1]))
 	if not istuu:
 		c.play("Idle", 0.2)
 

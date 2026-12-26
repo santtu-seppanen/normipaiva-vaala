@@ -72,7 +72,7 @@ Tausta:
 ## Mitä on tehty (2026-12-23)
 
 - **2D-piirrosta 3D-lavastukseksi:** Hiidenportin kiipeily (`rotko_game.gd`, sittemmin tehty uudelleen, ks. alla), uintikilpailu
-  (`uinti_game.gd`), rantajalkapallo (`rantapallo_game.gd`, sittemmin tehty uudelleen, ks. alla) ja räkäleima
+  (`uinti_game.gd`, sittemmin tehty uudelleen, ks. alla), rantajalkapallo (`rantapallo_game.gd`, sittemmin tehty uudelleen, ks. alla) ja räkäleima
   (`rakaleima_game.gd`). Pelien säännöt ja ohjaus ovat ennallaan.
 - **Tarkemmat esineet ja pinnat:** halonhakkuu ja sahaus (tuohi, vuosirenkaat), rännit (lehdet, sammal), ampiaispesä ja
   myrkkypullo, kipinävuoron halot, lintubongauksen kiikarinäkymä
@@ -522,3 +522,12 @@ Neljä peliä oli 3D:nä omassa lavastuksessaan (`minilavastus.gd`). Ne siirret�
   taittuu hyllyjen reunojen yli eikä kulje kallion läpi.
 - **Reitit ja vaikeus laskemalla:** `rotko_tasapaino.gd` käy läpi kaikki käsiparit, joihin seinällä voi päätyä, ja vaatii
   jokaisesta reitin ylös. Simuloitu tarkka pelaaja ei putoa, hutiloiva putoaa keskimäärin 0,7 kertaa nousussa.
+- **Uintikilpailu Oulujoessa** (`uinti_game.gd`, `uinti_malli.gd`, `krooli.gd`, `ponkkari.gd`): ponkkarilaituri torneineen on
+  pysyvä osa lavan niemen rantaa (`vaala.gd _build_ponkkari`), esikuvina Finnan valokuvat 1950-luvun uimalaitureista. Peli on
+  Vaalan lapsi laiturin kehyksessä (`ponkkari_tf`): +X on uintisuunta. Köydet, maalilautta ja lakanat tulevat kisan ajaksi.
+- **Läpikuultava lähivesi** (`uinti_vesi.gdshader`): joen pintaan leikataan pelin ajaksi aukko (`water_aukko.gdshader`), jonka
+  täyttää tarkempi vesi: uimari näkyy pinnan alta ruskeaan humukseen himmentyen, ja pinnassa ovat vanavesi, vaahto ja renkaat.
+  Reunoilla kuvio muuttuu ympäröiväksi vedeksi, joten sauma ei näy.
+- **Krooli laskemalla:** käden rata on taulukko vaiheen mukaan, ja veto alkaa näppäimestä, joten kädet liikkuvat pelaajan
+  tahdissa. Vartalo kiertyy, pää kääntyy hengittäessä ja jalat potkivat. Pään korkeus vedestä mitataan testissä; edellisen
+  vaiheen selän taivutus (`set_override`) on nollattava, muuten pää jää veden alle.

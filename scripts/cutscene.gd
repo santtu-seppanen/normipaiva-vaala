@@ -172,6 +172,11 @@ func _rajaa_kuva(p: Vector3, kohde: Vector2, vain_yla := false) -> void:
 const VOICE_TAIL := 0.6
 
 
+## Kuplan repliikin (_farm_say) kohdan kesto kameran ajoille: vähintään min_sec ja aina äänen loppuun.
+func _puhekesto(min_sec: float, who: String, line: String) -> float:
+	return maxf(min_sec, Sfx.voice_length("muu", "%s: %s" % [who, line]) + VOICE_TAIL)
+
+
 func _say_wait(text: String, min_sec: float, group := "muu") -> void:
 	await _wait(maxf(min_sec, Sfx.voice_length(group, text) + VOICE_TAIL))
 
@@ -458,9 +463,9 @@ func _pidatys_intro(at: Vector3, reason: String, piiloon: Array, esteet: Array) 
 		hero.set_open_hand(lr, 0.85, true)
 	var kupla := B.bubble(_props, poliisi.global_position + Vector3(0, 2.05, 0), Color(0.75, 0.86, 1.0), 0.9, false)
 	kupla.no_depth_test = true
+	kupla.voice = "poliisi"
 	kupla.text = PIDATYS_REPLIIKIT[0]
-	Sfx.speak("poliisi", PIDATYS_REPLIIKIT[0])
-	await _wait(1.6)
+	await _say_wait(PIDATYS_REPLIIKIT[0], 1.6, "poliisi")
 	_band.visible = true
 	_title.add_theme_color_override("font_color", TITLES.pidatys[1])
 	_title.text = TITLES.pidatys[0]
@@ -471,7 +476,7 @@ func _pidatys_intro(at: Vector3, reason: String, piiloon: Array, esteet: Array) 
 	_sub.text = reason.replace("\n", " ")
 	kupla.text = PIDATYS_REPLIIKIT[1]
 	await _testikohta("pidatys")
-	await _wait(2.8)
+	await _say_wait(PIDATYS_REPLIIKIT[1], 2.8, "poliisi")
 	await _fade_to(1.0, 0.6)
 	_band.visible = false
 	_title.text = ""
@@ -634,13 +639,14 @@ func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, fac
 	# Santun ääni puhelimesta tekstityksenä alhaalla, Santun vastaus kuplana pään vieressä.
 	var hero_bubble := B.bubble(_props, wake + Vector3(0, 1.95, 0) - side * 0.45, Color.WHITE, 1.0, false)
 	hero_bubble.no_depth_test = true
+	hero_bubble.voice = "pelaaja"
 	for i in lines.size():
 		_sub.text = "Santtu puhelimessa: \"%s\"" % lines[i]
-		Sfx.speak("muu", lines[i])
+		Sfx.speak("santtu", lines[i], "Santtu", true)
 		hero_bubble.text = ""
-		await _say_wait(lines[i], 2.2)
+		await _say_wait(lines[i], 2.2, "santtu")
 		hero_bubble.text = PHONE_REPLIES[mini(i, PHONE_REPLIES.size() - 1)]
-		await _say_wait(hero_bubble.text, 1.4, "muu")
+		await _say_wait(hero_bubble.text, 1.4, "pelaaja")
 	hero_bubble.text = ""
 	shake.kill()
 	_sub.text = "Santtu ei ollut tyytyväinen."
@@ -1825,7 +1831,10 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	var hp := hero.global_position
 	s.global_rotation.y = B.yaw_to(Vector3(hp.x, 0, hp.z) - Vector3(s.global_position.x, 0, s.global_position.z))
 	s.play("Interact", 0.25)
-	_sub.text = "%s: \"%s\"" % [who, (SAUNA_HELENA_IN if helena else SAUNA_SANTTU_IN).pick_random()]
+	var tulo: String = (SAUNA_HELENA_IN if helena else SAUNA_SANTTU_IN).pick_random()
+	_sub.text = "%s: \"%s\"" % [who, tulo]
+	Sfx.speak(who.to_lower(), tulo, s)
+	var tulo_loppu := _now_ms() + 1000.0 * Sfx.voice_length(who.to_lower(), tulo)
 	await _wait(0.9)
 	# Hahmo ojentaa oikean kätensä Santun ojentamaan kaljaan ja ottaa sen otteeseensa; käsi palaa reidelle.
 	st.reach_to = gift.global_position
@@ -1873,8 +1882,12 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	if on_sit.is_valid():
 		on_sit.call()  # kamera kuvaan, jossa istuva puhuja näkyy
 	var santun: Array = SAUNA_SANTTU_SIT_MUUALLA if L.get("muualla", false) else SAUNA_SANTTU_SIT
-	_sub.text = "%s: \"%s\"" % [who, (SAUNA_HELENA_SIT if helena else santun).pick_random()]
-	await _wait(2.4)
+	while _now_ms() < tulo_loppu:  # ovella sanottu loppuun ennen seuraavaa
+		await get_tree().process_frame
+	var istuu: String = (SAUNA_HELENA_SIT if helena else santun).pick_random()
+	_sub.text = "%s: \"%s\"" % [who, istuu]
+	Sfx.speak(who.to_lower(), istuu, s)
+	await _say_wait(istuu, 2.4, who.to_lower())
 
 
 ## Kuistin iltaruoka (#161): pelaaja ja Santtu istuvat kuistin penkillä iltavalossa, pelaaja syö oman ruoan (ruoka "kala" =
@@ -3758,7 +3771,8 @@ func maatila_sato(dryer: Node3D, ground: Callable, isanta_look: Dictionary, spea
 	var head0: Vector3 = isa.bone_position("Head")
 	var t1 := _now_ms()
 	var spoke := false
-	while _now_ms() - t1 < 5600:
+	var haistelu := 1000.0 * maxf(5.6, 2.6 + _puhekesto(3.0, speaker, lines[0]))
+	while _now_ms() - t1 < haistelu:
 		var s := (_now_ms() - t1) / 1000.0
 		var up := clampf(s / 0.9, 0.0, 1.0)
 		up = up * up * (3.0 - 2.0 * up)
@@ -3805,14 +3819,16 @@ func maatila_sato(dryer: Node3D, ground: Callable, isanta_look: Dictionary, spea
 	bubble.text = "%s: %s" % [speaker, lines[1]]
 	var t2 := _now_ms()
 	var second := false
-	while _now_ms() - t2 < 7000:
+	var vaihto := _puhekesto(3.4, speaker, lines[1])
+	var kaksoiskuva := vaihto + (_puhekesto(3.6, speaker, lines[2]) if lines.size() > 2 else 0.0)
+	while _now_ms() - t2 < kaksoiskuva * 1000.0:
 		var s := (_now_ms() - t2) / 1000.0
-		if not second and s > 3.4 and lines.size() > 2:
+		if not second and s > vaihto and lines.size() > 2:
 			second = true
 			bubble.text = "%s: %s" % [speaker, lines[2]]
 		var mid: Vector3 = (isa.position + hero.position) * 0.5
 		# Väljä kaksoiskuva: päät kuvan keskivaiheilla, kupla mahtuu niiden yläpuolelle.
-		_cam.global_position = tg.call(mid + Vector3(lerpf(-1.2, -0.9, s / 7.0), 1.55, lerpf(-4.6, -4.2, s / 7.0)))
+		_cam.global_position = tg.call(mid + Vector3(lerpf(-1.2, -0.9, s / kaksoiskuva), 1.55, lerpf(-4.6, -4.2, s / kaksoiskuva)))
 		_cam.look_at(tg.call(mid + Vector3(0, 1.75, 0)), Vector3.UP)
 		_bone_turn(hero, "Head", 0.0, 0.0, 0.16 * absf(sin(maxf(s - 4.6, 0.0) * 4.0)) if s > 4.6 and s < 6.2 else 0.0)
 		await get_tree().process_frame
@@ -3987,8 +4003,9 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 		hum.pitch_scale = 0.62  # tyhjäkäynti
 	_fade_to(0.0, 0.8)
 	_farm_say(st, isa, who, lines[0][1])
-	var t1 := maxf(3.2, Sfx.voice_length("muu", lines[0][1]) + VOICE_TAIL)
-	await _farm_move(st, Vector3(6.4, 4.4, 11.6), Vector3(5.4, 3.9, 10.2), Vector3(0, 1.0, 5.2), Vector3(0, 1.0, 5.0), t1 + 3.5,
+	var t1 := _puhekesto(3.2, who, lines[0][1])
+	await _farm_move(st, Vector3(6.4, 4.4, 11.6), Vector3(5.4, 3.9, 10.2), Vector3(0, 1.0, 5.2), Vector3(0, 1.0, 5.0),
+		t1 + _puhekesto(3.5, who, lines[1][1]),
 		func(sec: float) -> void:
 			if sec > t1 and st.bubble.text.ends_with(lines[0][1]):
 				_farm_say(st, isa, who, lines[1][1]))
@@ -4026,7 +4043,7 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	var cam_b: Vector3 = to_l.call(la0 + (ca_s - la0) * 0.9)
 	var look_a: Vector3 = to_l.call(la0)
 	var look_b: Vector3 = look_a  # lähennys suoraan katsepistettä kohti (rajaus tarkistettu alusta ja lopusta)
-	await _farm_move(st2, cam_a, cam_b, look_a, look_b, maxf(5.0, Sfx.voice_length("muu", lines[2][1]) + VOICE_TAIL))
+	await _farm_move(st2, cam_a, cam_b, look_a, look_b, _puhekesto(5.0, who, lines[2][1]))
 	await _testikohta("laavu")
 	# Purku: kuorma pois kärrystä, pelin oma kasa rantaan.
 	await _fade_to(1.0, 0.4)
@@ -4042,8 +4059,7 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	var kp := _laavu_kamera("purku", sauna, puut, ground_l, la_s, pk, la_s + Vector3(ca_s.x - la_s.x, 0, ca_s.z - la_s.z).normalized() * 6.0
 		+ Vector3(0, 1.3, 0), 5.0, 8.0, st2.bubble)
 	_fade_to(0.0, 0.4)
-	await _farm_move(st2, cam_b, to_l.call(kp.cam), look_b, to_l.call(kp.look), 4.5)
-	await _say_wait(lines[3][1], 1.0)
+	await _farm_move(st2, cam_b, to_l.call(kp.cam), look_b, to_l.call(kp.look), _puhekesto(5.5, who, lines[3][1]))
 	await _testikohta("purku")
 	_farm_say(st2, isa2, who, "")
 	_farm_title("TYNNYRISAUNA", "Tarvikkeet laavulla. Korjaus odottaa.")
@@ -4305,8 +4321,9 @@ func talkooruoka(cast: Dictionary, rivi: String, kysy: Callable, kello: float, d
 		await kysy.call(em)
 	else:
 		_sub.text = "%s: \"%s\"" % [cast.emanta_name, rivi]  # tekstityksenä: pitkä kupla peittäisi emännän kasvot
-		Ilmeet.repliikki(em, rivi)
-		await _wait(maxf(3.5, rivi.length() * 0.055))
+		var aani := Sfx.aaniryhma(cast.emanta_name)
+		Sfx.speak(aani, rivi, em)
+		await _say_wait(rivi, maxf(3.5, rivi.length() * 0.055), aani)
 		_sub.text = ""
 	em.play("Idle", 0.3)
 	await _wait(0.5)
@@ -4386,7 +4403,7 @@ func maatila_talkoot(door: Vector3, yard: Vector3, ground: Callable, cast: Dicti
 		[em.position + Vector3(0, 2.0, 0), _kupla_osuus("%s: %s" % [cast.emanta_name, lines[0]])]]
 	var c2a := Vector3(4.3, 1.8, 1.1)
 	var c2b := Vector3(3.8, 1.75, 0.8)
-	await _farm_move(st, c2a, c2b, _farm_fit(c2a, Vector3(0.3, 0.95, -0.25), tops), _farm_fit(c2b, Vector3(0.2, 0.95, -0.3), tops), 4.5,
+	await _farm_move(st, c2a, c2b, _farm_fit(c2a, Vector3(0.3, 0.95, -0.25), tops), _farm_fit(c2b, Vector3(0.2, 0.95, -0.3), tops), _puhekesto(4.5, cast.emanta_name, lines[0]),
 		func(_s: float) -> void:
 			if em.current() != "Idle_Talking":
 				em.play("Idle_Talking", 0.3))
@@ -4412,13 +4429,15 @@ func maatila_talkoot(door: Vector3, yard: Vector3, ground: Callable, cast: Dicti
 		var tgt := sh + Vector3(0.1, lerpf(-0.3, 0.2, u), lerpf(-0.3, -0.36, u))
 		ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", tgt, sh + Vector3(0.45, -0.35, 0.15))
 	var said2 := false
-	await _farm_move(st, Vector3(2.9, 1.7, 1.6), Vector3(2.5, 1.65, 1.4), Vector3(-0.7, 1.35, 0.25), Vector3(-0.6, 1.35, 0.25), 6.8,
+	var malja := _puhekesto(3.4, cast.isanta_name, lines[1])  # toinen repliikki vasta ensimmäisen jälkeen
+	await _farm_move(st, Vector3(2.9, 1.7, 1.6), Vector3(2.5, 1.65, 1.4), Vector3(-0.7, 1.35, 0.25), Vector3(-0.6, 1.35, 0.25),
+		malja + _puhekesto(3.4, cast.isanta_name, lines[2]),
 		func(s: float) -> void:
 			toast.call(isa, raised, s, 0.3)
-			toast.call(hero, hero_bottle, s, 3.6)
+			toast.call(hero, hero_bottle, s, malja + 0.2)
 			if helper != null:
-				toast.call(helper, help_bottle, s, 3.8)
-			if not said2 and s > 3.4:
+				toast.call(helper, help_bottle, s, malja + 0.4)
+			if not said2 and s > malja:
 				said2 = true
 				_farm_say(st, isa, cast.isanta_name, lines[2]))
 	_farm_say(st, isa, "", "")
@@ -4487,7 +4506,8 @@ func maatila_kylvot(edge: Vector3, into: Vector3, ground: Callable, cast: Dictio
 	# 2. Isäntä kyykistyy, ottaa multaa ja murentaa sen.
 	isa.play("Crouch_Idle", 0.35)
 	var said := false
-	await _farm_move(st, Vector3(1.9, 0.75, -1.9), Vector3(1.6, 0.7, -1.6), Vector3(0, 0.55, -0.6), Vector3(0, 0.6, -0.6), 5.5,
+	await _farm_move(st, Vector3(1.9, 0.75, -1.9), Vector3(1.6, 0.7, -1.6), Vector3(0, 0.55, -0.6), Vector3(0, 0.6, -0.6),
+		2.6 + _puhekesto(2.9, cast.isanta_name, lines[0]),
 		func(s: float) -> void:
 			var pel: Vector3 = isa.bone_position("pelvis")
 			var u := clampf((s - 0.8) / 0.8, 0.0, 1.0)
@@ -4513,11 +4533,13 @@ func maatila_kylvot(edge: Vector3, into: Vector3, ground: Callable, cast: Dictio
 	_farm_say(st, isa, cast.isanta_name, lines[1])
 	Sfx.music_play(1.2, Sfx.MUSIC_CHORUS)
 	var said2 := false
-	await _farm_move(st, Vector3(0.6, 1.5, -4.9), Vector3(0.3, 1.45, -4.5), Vector3(0, 1.7, 0.1), Vector3(0, 1.7, 0.1), 7.0,
+	var rivit := _puhekesto(3.5, cast.isanta_name, lines[1])
+	await _farm_move(st, Vector3(0.6, 1.5, -4.9), Vector3(0.3, 1.45, -4.5), Vector3(0, 1.7, 0.1), Vector3(0, 1.7, 0.1),
+		rivit + _puhekesto(3.5, cast.isanta_name, lines[2]),
 		func(s: float) -> void:
 			if helper != null and s > 1.6 and helper.current() != "Idle_Talking":
 				helper.play("Idle_Talking", 0.3)
-			if not said2 and s > 3.5:
+			if not said2 and s > rivit:
 				said2 = true
 				_farm_say(st, isa, cast.isanta_name, lines[2]))
 	_farm_say(st, isa, "", "")
@@ -4691,7 +4713,7 @@ func tynnyri_saapuminen(sauna: Transform3D, ground_l: Callable, cast: Dictionary
 		_farm_say(st, ch, who, lines[i][1])
 		if i == lines.size() - 1:
 			await _testikohta("puhe")
-		await _say_wait(lines[i][1], 3.2, lines[i][2])
+		await _wait(_puhekesto(3.2, who, lines[i][1]))
 		ch.play("Idle", 0.2)
 	_farm_say(st, san, "", "")
 	_farm_title(cast.get("otsikko", "TYNNYRISAUNA"), cast.get("ala", "Ensimmäiset löylyt."))
@@ -5098,7 +5120,7 @@ func muuttopaiva(at: Vector3, out: Vector3, cast: Dictionary, done: Callable) ->
 		kesto_b = maxf(kesto_b, float(k[4]) + _muutto_pituus(k[3]) / float(k[5]))
 	kesto_b = minf(kesto_b, _muutto_pituus(p_hero) / 0.9 + 0.25)  # leikkaus, kun sankari on ovella (Masa vielä tulossa)
 	if masa != null:
-		kesto_b = maxf(kesto_b, 3.6)
+		kesto_b = maxf(kesto_b, 0.6 + _puhekesto(3.0, "Masa", MUUTTO_MASA))
 	var pts_b := []
 	var kupla_b := []
 	for k: Array in kantajat:
@@ -6699,7 +6721,7 @@ func helena_linna(p: Dictionary, pelaaja: Dictionary, done: Callable) -> void:
 	var k2 := _hl_kuva("linna_messenius", mid + Vector3(0, 1.35, 0), _hl_suunnat(-fwd + side * 0.3 + Vector3(0, -0.12, 0), 1.0),
 		[he.global_position + Vector3(0, 0.9, 0), hero.global_position + Vector3(0, 0.9, 0), he.global_position + Vector3(0, 1.8, 0),
 		hero.global_position + Vector3(0, 1.8, 0), he.to_global(Vector3(0, 2.95, 0))], Rect2(0.06, 0.12, 0.88, 0.76), 1.6, 12.0)
-	await _hl_ajo(k2, 0.05, maxf(3.6, Sfx.voice_length("muu", HL_MESSENIUS) + VOICE_TAIL))
+	await _hl_ajo(k2, 0.05, _puhekesto(3.6, "Helena", HL_MESSENIUS))
 	await _testikohta("linna_messenius")
 	he.play("Idle", 0.25)
 	_farm_say(st, he, "", "")
@@ -6714,12 +6736,13 @@ func helena_linna(p: Dictionary, pelaaja: Dictionary, done: Callable) -> void:
 	await get_tree().process_frame
 	_hl_pida(he, hero, paperi)
 	_sub.text = "Helena: \"%s\"" % HL_ILMOITUS  # tekstityksenä: kupla veisi kameran kauas ja leike jäisi pieneksi
+	Sfx.speak("helena", HL_ILMOITUS, he)
 	var olka: Vector3 = hero.global_position + Vector3(0, 1.45, 0)
 	var k3 := _hl_kuva("linna_ilmoitus", paperi.global_position.lerp(he.global_position + Vector3(0, 1.6, 0), 0.5),
 		_hl_suunnat(he.global_position + Vector3(0, 1.3, 0) - olka + fwd * 0.45, 0.5),
 		[he.global_position + Vector3(0, 1.85, 0), he.global_position + Vector3(0, 1.0, 0)]
 		+ _hl_kulmat(paperi), Rect2(0.08, 0.13, 0.84, 0.59), 1.0, 5.0, paperi)
-	await _hl_ajo(k3, 0.04, maxf(4.0, Sfx.voice_length("muu", HL_ILMOITUS) + VOICE_TAIL))
+	await _hl_ajo(k3, 0.04, maxf(4.0, Sfx.voice_length("helena", HL_ILMOITUS) + VOICE_TAIL))
 	await _testikohta("linna_ilmoitus")
 	he.play("Idle", 0.3)
 	_sub.text = ""
@@ -7118,7 +7141,7 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 			lahi.call(muut), Rect2(0.06, yr, 0.88, 0.9 - yr), 1.8, 12.0)
 		if spec.get("kassi", false) and i == 0:
 			_loppu_kassi(st, hahmot[0])
-		await _hl_ajo(kk, 0.05, maxf(3.6, Sfx.voice_length("muu", r[2]) + VOICE_TAIL))
+		await _hl_ajo(kk, 0.05, _puhekesto(3.6, r[1], r[2]))
 		await _testikohta("loppu_repliikki_%d" % i)
 		puhuja.play("Idle", 0.25)
 		_farm_say(st, puhuja, "", "")

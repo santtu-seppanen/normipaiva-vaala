@@ -249,7 +249,7 @@ const SIDE := [
 	{"id": "pubivisa", "title": "Pitkän Tanelin pubivisa", "text": "Kajaanin Pitkässä Tanelissa illan pubivisa: kolme kysymystä Kajaanista ja Kainuusta. Kaikki oikein, niin visajuoma on talon piikkiin.",
 		"known": "first:pubivisa|first:pubivisa_kaikki", "done": "first:pubivisa_kaikki",
 		"idea": "Pubivisassa kysytään Kajaanista. Ensi kerralla kaikki oikein, niin juoma on talon."},
-	{"id": "uintikisa", "title": "Ponkkarilta uimakisaan", "text": "Vaalan nuoret uivat iltapäivisin kilpaa ponkkarilta Oulujokeen. Hyppy ajallaan ja sata metriä kahta vastaan.",
+	{"id": "uintikisa", "title": "Ponkkarilta uimakisaan", "text": "Vaalan nuoret uivat iltapäivisin kilpaa ponkkarilta Oulujokeen. Hyppy ajallaan ja viisikymmentä metriä kahta vastaan.",
 		"known": "first:uintikilpailu|first:uinti_voitto", "done": "first:uinti_voitto",
 		"idea": "Ne nuoret luulee olevansa nopeita. Vielä mää ne voitan."},
 	{"id": "vvaala", "title": "Valentin Vaalan elokuvapäivät", "text": "Vaalan Veturitallilla näytetään vanhoja arkistoelokuvia ja soitetaan 78-levyjä kesäkuun lopun päivinä klo 13–17.",
