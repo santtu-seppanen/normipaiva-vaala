@@ -3,16 +3,13 @@ extends Node
 ## toisistaan. Kartan aurinko ja kamera eivät välitä korkeuserosta (huoneet ovat 120 m karttojen alla), joten liian lähellä kartta varjostaa
 ## lavasteen tai näkyy huoneen ikkunasta. Laajuudet mitataan rakennetun pelin verkoista ja törmäyskappaleista, paikat luetaan skriptien
 ## vakioista: uusi *_POS tulee mukaan itsestään. Horisontin taso ja kaukana näkyvä tehdas (horisontti.gd) eivät ole mukana.
-## Ajo: tools/testit/aja.sh --headless tscn tools/testit/karttojen_paikat.tscn [--osat: mitkä osat ovat laajuuden reunoilla]
+## Ajo: tools/testit/aja.sh --headless tscn tools/testit/karttojen_paikat.tscn
 
 const VALI := 895.0  # kameran kaukoraja 900 m (settings.gd VIEW_DIST), usva peittää kaiken 700 m:stä
 const SKRIPTIT := ["main", "cutscene", "matkakohtaus", "alkukohtaus", "loppukuvat"]
 const KARTAT := ["KAJAANI_POS", "VAALA_POS", "VAALA_POS_VANHA", "MOKKI_POS"]
 const MUUT := {"kasarmi (retki_varuskunta.gd)": Vector3(4000, 0, 0), "salibandy (URHEILUTALO_INT_POS + 400)": Vector3(-2000, 0, 4000),
 	"Karolineburg (URHEILUTALO_INT_POS + 800)": Vector3(-2000, 0, 4400)}
-
-
-var _nimet: PackedStringArray = []
 
 
 func _ready() -> void:
@@ -35,20 +32,21 @@ func _aja() -> void:
 	m.kajaani.ensure_built()
 	for i in 10:
 		await get_tree().process_frame
-	var kartat := {"Neittävä": _laajuus(m.mopo_trip.neittava, null).merge(_laajuus(m.mokki, m.mokki)), "Vaala": _laajuus(m.mopo_trip.vaala, null),
-		"Kajaani": _laajuus(m.kajaani, m.kajaani)}
+	var kartat := {"Neittävä": _osat_listana(m.mopo_trip.neittava) + _osat_listana(m.mokki), "Vaala": _osat_listana(m.mopo_trip.vaala),
+		"Kajaani": _osat_listana(m.kajaani)}
 	for k: String in kartat:
-		print("PAIKAT %s: %s" % [k, _teksti(kartat[k])])
+		print("PAIKAT %s: %s" % [k, _teksti(_laajuus(kartat[k]))])
 	var paikat := _paikat()
 	var vikoja := 0
 	var rivit := []
 	for n: String in paikat:
 		for k: String in kartat:
-			rivit.append([_vali(AABB(paikat[n], Vector3.ZERO), kartat[k]), n, k])
+			rivit.append([_lahin(AABB(paikat[n], Vector3.ZERO), kartat[k]), n, k])
 	var nimet := kartat.keys()
 	for i in nimet.size():
 		for j in range(i + 1, nimet.size()):
-			rivit.append([_vali(kartat[nimet[i]], kartat[nimet[j]]), nimet[i], nimet[j]])
+			if [nimet[i], nimet[j]] != ["Neittävä", "Vaala"]:  # samassa kehyksessä, eikä kumpikin ole koskaan näkyvissä
+				rivit.append([_lahin(_laajuus(kartat[nimet[i]]), kartat[nimet[j]]), nimet[i], nimet[j]])
 	rivit.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for r: Array in rivit:
 		if r[0] < VALI:
@@ -84,24 +82,29 @@ func _paikat() -> Dictionary:
 	return ulos
 
 
-## Solmun verkkojen ja törmäyskappaleiden laajuus. juuri: kartta, jonka yli 8 km leveät tasot (horisontti) jätetään pois.
-func _laajuus(n: Node, juuri: Node3D) -> AABB:
-	var osat: Array[AABB] = []
-	_nimet.clear()
-	_osat(n, osat, juuri)
+## Väli lähimpään osaan: kartan suorakaide ei riitä, koska Vaalan solmussa on yksittäisiä esineitä Neittävän puolella.
+func _lahin(a: AABB, osat: Array[AABB]) -> float:
+	var d := INF
+	for q in osat:
+		d = minf(d, _vali(a, q))
+	return d
+
+
+func _laajuus(osat: Array[AABB]) -> AABB:
 	var b := osat[0]
 	for q in osat:
 		b = b.merge(q)
-	if "--osat" in OS.get_cmdline_user_args():  # laajuuden reunoilla olevat osat
-		for i in osat.size():
-			for r: float in [osat[i].position.x - b.position.x, b.end.x - osat[i].end.x, osat[i].position.z - b.position.z, b.end.z - osat[i].end.z]:
-				if r < 1.0:
-					print("PAIKAT reunalla %s: %s" % [_nimet[i], _teksti(osat[i])])
-					break
 	return b
 
 
-func _osat(n: Node, ulos: Array[AABB], juuri: Node3D) -> void:
+## Solmun verkot ja törmäyskappaleet maailman koordinaateissa.
+func _osat_listana(n: Node) -> Array[AABB]:
+	var osat: Array[AABB] = []
+	_osat(n, osat)
+	return osat
+
+
+func _osat(n: Node, ulos: Array[AABB]) -> void:
 	if n.name == &"Paperitehdas_horisontissa":
 		return
 	var a := AABB()
@@ -112,8 +115,7 @@ func _osat(n: Node, ulos: Array[AABB], juuri: Node3D) -> void:
 	if a.size != Vector3.ZERO and n is Node3D:
 		var g := (n as Node3D).global_transform * a
 		# Ei huoneiden korkeudella olevia (vielä sijoittamattomat hahmot), horisontin tasoa eikä kartan rajan 400 m korkeita näkymättömiä seiniä.
-		if g.end.y > 60.0 and (juuri == null or g.size.x < 8000.0) and not (n is CollisionShape3D and g.size.y > 350.0):
+		if g.end.y > 60.0 and g.size.x < 8000.0 and not (n is CollisionShape3D and g.size.y > 350.0):
 			ulos.append(g)
-			_nimet.append(str(n.get_path()).right(90))
 	for c in n.get_children():
-		_osat(c, ulos, juuri)
+		_osat(c, ulos)

@@ -6296,7 +6296,7 @@ const Train := preload("res://scripts/train.gd")
 ## odotus seuraavaan vuoroon (kello hyppää lähtöön), juna saapuu laiturille ja pelaaja nousee kyytiin, kun se seisoo.
 ## Kajaani on oma 1:1-karttansa (KAJAANI_POS), jossa kävellään (tila "in_kajaani").
 const Kajaani := preload("res://scripts/kajaani.gd")
-const KAJAANI_POS := Vector3(4400, 0, 2500)  # ks. VAALA_POS
+const KAJAANI_POS := Vector3(4650, 0, 2500)  # ks. VAALA_POS
 const JUNA_HINTA := 9.4
 const JUNA_MIN := 65.0  # matka-aika Kontiomäen suunnanvaihtoineen
 ## Lähtöajat (minuutteja keskiyöstä): Vaalasta Kajaaniin ja Kajaanista Vaalaan.
