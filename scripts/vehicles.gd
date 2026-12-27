@@ -29,7 +29,9 @@ static var _mallit := {}  # muodon avain -> ImporterMesh: taivutettu kori ja sen
 ## mukaan (sama malli ja väri = sama mesh). Osiin ei viitata myöhemmin, joten ne vapautetaan.
 ## muoto: korin kaarevuus (auto_muoto.gd): verkko taivutetaan, ja muut lapset (kilvet) siirtyvät samalla funktiolla.
 ## Lasit, puskurit ja listat saavat samalla auton lian (Osat.likaiset); pyora = (vanteen säde, leveyden puolikas) pyörälle.
-static func _merge_parts(parent: Node3D, from: int, key: String, muoto := {}, pyora := Vector2.ZERO) -> MeshInstance3D:
+## oma: tämän auton oma materiaali (maalattu Horizon). Se asetetaan solmuun eikä jaettuun verkkoon, jottei välimuisti pidä
+## jokaista maalia ja sen kuvaa muistissa.
+static func _merge_parts(parent: Node3D, from: int, key: String, muoto := {}, pyora := Vector2.ZERO, oma: Material = null) -> MeshInstance3D:
 	if ilman_rattia:
 		key += "/er"
 		if muoto.has("avain"):
@@ -64,6 +66,10 @@ static func _merge_parts(parent: Node3D, from: int, key: String, muoto := {}, py
 		# Kaukana ajava auto piirtyy kevyempänä: moottori valitsee verkon tarkkuuden (LOD) koon mukaan ruudulla.
 		var im := ImporterMesh.new()
 		var pinnat := Osat.likaiset(order, pyora)
+		var oma_i := order.find(oma) if oma != null else -1
+		if oma_i >= 0:
+			pinnat = pinnat.duplicate()  # voi olla sama taulukko kuin order
+			pinnat[oma_i] = null
 		for i in order.size() if malli == null else 0:
 			var arr := (by_mat[order[i]] as SurfaceTool).commit_to_arrays()
 			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr if muoto.is_empty() else Muoto.pinta(arr, muoto), [], {}, pinnat[i])
@@ -78,9 +84,12 @@ static func _merge_parts(parent: Node3D, from: int, key: String, muoto := {}, py
 					tarkkuudet[malli.get_surface_lod_size(i, k)] = malli.get_surface_lod_indices(i, k)
 				im.add_surface(Mesh.PRIMITIVE_TRIANGLES, malli.get_surface_arrays(i), [], tarkkuudet, pinnat[i])
 		am = im.get_mesh()
+		am.set_meta("oma_pinta", oma_i)
 		Lukko.aseta(_merged, key, am)
 	var out := MeshInstance3D.new()
 	out.mesh = am
+	if oma != null and int(am.get_meta("oma_pinta", -1)) >= 0:
+		out.set_surface_override_material(int(am.get_meta("oma_pinta")), oma)
 	parent.add_child(out)
 	for mi in parts:
 		mi.free()
@@ -2054,8 +2063,8 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 	_pakoputki(parent, Vector3(-0.48, 0.25, BACK + 0.065), 0.026)
 	_plate(parent, Vector3(0, 0.46, FRONT - 0.073), false, plate)
 	_plate(parent, Vector3(0, TAIL_Y, BACK + 0.012), true, plate)
-	_merge_parts(parent, first, "horizon/%s/%s" % [color.to_html() if maali == null else "m%d" % maali.get_instance_id(), romu], Muoto.mitat({"avain": "horizon/%s" % romu, "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
-		"vyo_x": 0.725, "katto_x": 0.60, "keula": FRONT, "pera": BACK, "tl0": WS0, "tl1": WS1, "hl0": HT0, "hl1": HT1}))
+	_merge_parts(parent, first, "horizon/%s/%s" % [color.to_html() if maali == null else "maalattu", romu], Muoto.mitat({"avain": "horizon/%s" % romu, "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
+		"vyo_x": 0.725, "katto_x": 0.60, "keula": FRONT, "pera": BACK, "tl0": WS0, "tl1": WS1, "hl0": HT0, "hl1": HT1}), Vector2.ZERO, maali)
 	for t: Array in [["TALBOT", -0.5], ["Horizon", 0.52]]:
 		var badge := Label3D.new()
 		badge.text = t[0]
