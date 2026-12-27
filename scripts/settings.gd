@@ -80,6 +80,13 @@ var values := {
 	"mouse_look": true,
 	"mouse_steer": false,  # hiiri ohjaa kulkusuuntaa (FPS-tyyli), W/S eteen ja taakse
 	"mouse_steer_indoor": false,  # sisätiloissa hiiri kääntää hahmoa (muuten W/A/S/D ruudun suuntiin, kursori vapaana)
+	# Päivitystarkistus (paivitys.gd, #527):
+	"update_asked": false,  # lupa kysytty päävalikossa (kerran)
+	"update_auto": false,
+	"update_channel": 0,  # paivitys.gd KANAVAT: 0 Stable, 1 Latest
+	"update_last": 0.0,  # edellinen haku (Unix-aika)
+	"update_skip": 0,  # ohitettu versio (sen aika)
+	"update_found": {},  # kesken pelin löytynyt versio odottaa päävalikkoa
 	"keys": {},  # vaihdetut näppäimet: KEY_ROWS-rivin ensimmäinen toiminto -> [näppäin1, näppäin2, hiiri] (0 = ei mitään)
 }
 var _hint_re := RegEx.create_from_string(r"\[(Shift\+)?([A-Z])\]")
