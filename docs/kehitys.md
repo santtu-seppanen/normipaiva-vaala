@@ -1572,17 +1572,32 @@ Taustatyö tehdään siksi aina `taustarakennus.gd`:n kautta: `kaytossa()` on ep
 ajetaan pääsäikeessä. `WorkerThreadPool` toimii selaimessa (tehtävä ajetaan heti pääsäikeessä).
 **Selaimen näppäimet ja sulkeminen:** Godot estää kaikkien näppäinten oletustoiminnon, joten vientiasetusten `html/head_include` päästää F5:n,
 Ctrl+R:n ja Cmd+R:n selaimelle. "Lopeta"-painiketta ei ole selaimessa (`menu.gd`): moottorin sulkeminen jättäisi sivulle elottoman kuvan.
+**Selaimen kokeiluversio (#526, `scripts/kokeilu.gd`):** Web-vienti saa ominaisuuden `kokeilu` (`export_presets.cfg custom_features`), ja
+siinä on vain Paapeli. Työpöydällä sama on `-- --kokeilu`. Jokainen matka pois kutsuu `main.gd _kokeilu_esto`:a, joka avaa lähtöikkunan
+(`menu.gd open_lahto`); mopo kääntyy kävelyalueen reunalla (`_kokeilu_raja`), eikä Vaalan karttaa rakenneta (`mopo_trip.gd vaala_solmu`,
+`set_world`). Uusi matka pois Paapelista tarvitsee saman kutsun. Vaalan, Kajaanin ja retkien tiedostot jättää pois Web-asetuksen
+`exclude_filter`; `vientipaketti.py` tarkistaa, etteivät ne ole mukana eikä mikään `preload` viittaa niihin. Testi:
+`tools/testit/aja.sh scene kokeilu --kokeilu`. Paketista ajettuna: `godot --main-pack <index.pck> -- --kokeilu --selaintapa`.
+Etusivu on `tools/web/index.html` ja peli sen alla `peli/`.
+**Asennuspaketit (#526):** `release.yml` tekee Windowsille NSIS-asennusohjelman (`tools/asennus/windows.nsi`), Macille `.dmg`:n (`mac.sh`) ja
+Linuxille AppImagen (`linux.sh`) sekä zipit, käynnistää jokaisen omalla alustallaan (Windowsilla myös päivitys ja poisto,
+`kokeile_windows.ps1`) ja päivittää latest-julkaisun vain mainista. Tiedostonimet ovat myös `kokeilu.gd`:ssä, etusivulla ja README:ssä.
 **Selainversion kokeilu paikallisesti:** Godot 4.7.2 ja `web_nothreads_release.zip` vientipohjiin, `godot --headless --path . --export-release Web
 <kansio>/index.html`, `python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
 alkuvideoon ja pihalle asti, Esc-valikko, F5 ja "Jatka peliä". Työpöydän `--selaintapa` ei korvaa tätä. CI (`pages.yml`) avaa viedyn
 version päättömässä Chromessa ja odottaa latauksen loppuun: `python3 tools/testit/selainkaynnistys.py <kansio>` (vaiheiden kestot konsolista;
 WebGL ohjelmistopiirrolla, joten piirron nopeutta se ei mittaa).
+**Varjostimet selaimessa (#526):** Godotin Compatibility-piirto kääntää jokaisesta materiaalista myös oletusversion, jossa ovat kaikki
+valotyypit ja valokartta. Windowsin selaimissa (ANGLE/D3D11) yksi vei 1–10 s, yhteensä noin 90 % käännösajasta. Pelissä ei ole valokarttoja,
+joten niillä ei piirretä (0 / 422 000 piirtokutsua pihalla ja valikossa). Web-asetuksen `html/head_include` tyhjentää ne: varjostin, jossa on
+`BASE_PASS` mutta ei `DISABLE_LIGHTMAP`. Jos peliin lisätään `LightmapGI` tai Godot päivitetään, tarkista tämä: vika näkyisi mustina pintoina
+vain selaimessa.
 **Kajaani selaimessa (V-800):** ilman säikeitä Kajaani rakentuu juna- tai bussimatkan aikana pääsäikeessä paloina (`kajaani.gd
 rakenna_vaiheittain`): pitkien vaiheiden silmukoissa on hengähdyspaikkoja (`await _henki("nimi")`), joissa piirretään ruutu, kun pala on
 kestänyt 30 ms (latausruudussa 200 ms). Taustasäikeessä ja kerralla rakennettaessa `_henki` palaa heti. Uuteen raskaaseen silmukkaan (hahmot,
 autot, kyltit) lisätään oma `_henki`; funktio, jossa se on, kutsutaan `await`illa. `matka_tokkiminen.gd -- --selaintapa` tulostaa yli 120 ms:n palat.
 **Paketin datatiedostot:** Godot vie itse vain resurssit; omat `.bin`-tiedostot (maastot, puut, ilmeet) tulevat pakettiin vain, jos
-`export_presets.cfg`:n `include_filter` mainitsee ne (kaikissa kolmessa paketissa). `python3 tools/testit/vientipaketti.py <paketti.pck>`
+`export_presets.cfg`:n `include_filter` mainitsee ne (kaikissa neljässä paketissa). `python3 tools/testit/vientipaketti.py <paketti.pck>`
 luettelee puuttuvat, ja `pages.yml` ajaa sen jokaisessa viennissä. Paketin saa ilman vientipohjia: `godot --headless --path .
 --export-pack Web <paketti.pck>`, ja peli käynnistyy siitä komennolla `godot --main-pack <paketti.pck>`. Testit ajetaan
 projektikansiosta, joten ne eivät huomaa puuttuvaa tiedostoa: Kajaani ja ralli eivät toimineet julkaistuissa paketeissa ennen 25.12.2026.
@@ -1593,7 +1608,7 @@ tuodaan häviöllisinä (`compress/mode=1`, laatu 0,92; ero lähteeseen PSNR yli
 **Valmiit välimuistit selainversiossa:** maastot, tiet ja ajoverkot lasketaan GDScriptillä ja tallennetaan levylle
 (`mesh_bundle.gd`, `user://cache`; hahmoverkot `character.gd`, `user://hahmot`). Selainversion julkaisu (`pages.yml`, vaihe
 "Valmiit välimuistit") ajaa pelin kerran xvfb:llä ja Mesan ohjelmistorenderöinnillä (`--headless` antaisi tyhjät meshit)
-skriptillä `tools/selain_valimuistit.gd`, joka rakentaa Neittävän, mökin, Vaalan ja Kajaanin ja kopioi tiedostot kansioon
+skriptillä `tools/selain_valimuistit.gd`, joka rakentaa Neittävän ja mökin (ilman lippua `-- --kokeilu` myös Vaalan ja Kajaanin) ja kopioi tiedostot kansioon
 `valmis_valimuisti/` (ei gitissä, ei työpöytäpaketeissa: `export_presets.cfg` exclude_filter). Vientiversio lukee ne, kun oma
 välimuisti puuttuu tai sen avain ei täsmää (`MeshBundle.kayta_valmista`; editorin Godotilla `-- --valmis-valimuisti`).
 Leivonnan epäonnistuminen ei estä julkaisua. Leivonta vie CI:ssä noin 3 min. Mitattu työpöydällä tuoreella kotihakemistolla: lataus 68 s -> 9,9 s; paketti

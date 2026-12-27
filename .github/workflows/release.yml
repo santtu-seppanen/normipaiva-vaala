@@ -1,24 +1,27 @@
-# Buildaa Windows- ja macOS-versiot jokaisesta mainin pushista ja päivittää GitHub-julkaisun
-# "Normipäivä (uusin main)" liikkuvaan latest-tagiin. Käsin: Actions → Julkaisu → Run workflow.
+# Tekee Windows-, Mac- ja Linux-paketit (asennusohjelma ja zip) jokaisesta mainin pushista, kokeilee ne omalla alustallaan
+# ja päivittää GitHub-julkaisun "Normipäivä (uusin main)" liikkuvaan latest-tagiin. Käsin: Actions → Julkaisu → Run workflow.
+# PR:issä ja muissa haaroissa paketit tehdään ja kokeillaan, mutta julkaisuun ei kosketa.
 name: Julkaisu
 
 on:
   push:
     branches: [main]
+  pull_request:
+    paths: [.github/workflows/release.yml, export_presets.cfg, tools/asennus/**]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   GODOT_VERSION: 4.7.2
 
 jobs:
-  release:
+  paketit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -28,9 +31,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/godot
-          key: godot-${{ env.GODOT_VERSION }}-win-mac
+          key: godot-${{ env.GODOT_VERSION }}-win-mac-linux
 
-      - name: Lataa Godot ja Windows/macOS-templatet
+      - name: Lataa Godot ja Windows-, macOS- ja Linux-templatet
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           base=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable
@@ -41,7 +44,7 @@ jobs:
           # Templatepaketti on 1,3 Gt: puretaan vain tarvittavat.
           curl -fsSL -o /tmp/templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           unzip -q -j /tmp/templates.tpz templates/version.txt templates/windows_release_x86_64.exe \
-            templates/macos.zip -d ~/godot/templates
+            templates/macos.zip templates/linux_release.x86_64 -d ~/godot/templates
           rm /tmp/templates.tpz /tmp/godot.zip
 
       - name: Asenna templatet
@@ -55,35 +58,126 @@ jobs:
 
       - name: Export
         run: |
-          mkdir -p build
-          ~/godot/godot --headless --path . --export-release "Windows" build/Normipaiva.exe
-          ~/godot/godot --headless --path . --export-release "macOS" build/Normipaiva-Mac.zip
-          test -s build/Normipaiva.exe
-          test -s build/Normipaiva-Mac.zip
+          mkdir -p build/win build/lin ulos
+          g=~/godot/godot
+          $g --headless --path . --export-release "Windows" build/win/Normipaiva.exe
+          $g --headless --path . --export-release "macOS" ulos/Normipaiva-Mac.zip
+          $g --headless --path . --export-release "Linux" build/lin/Normipaiva.x86_64
+          test -s build/win/Normipaiva.exe
+          test -s ulos/Normipaiva-Mac.zip
+          test -s build/lin/Normipaiva.x86_64
           # Varakäynnistin koneille, joilla Vulkan/D3D12 kaatuu: kevyempi OpenGL-renderöijä.
           printf '@echo off\r\nstart "" "%%~dp0Normipaiva.exe" --rendering-method gl_compatibility\r\n' \
-            > "build/Normipaiva (yhteensopiva).bat"
-          (cd build && zip -9 -q Normipaiva-Windows.zip Normipaiva.exe "Normipaiva (yhteensopiva).bat")
-          ls -la build
+            > "build/win/Normipaiva (yhteensopiva).bat"
+          (cd build/win && zip -9 -q ../../ulos/Normipaiva-Windows.zip *)
+          (cd build/lin && chmod +x Normipaiva.x86_64 && zip -9 -q ../../ulos/Normipaiva-Linux.zip *)
 
+      - name: Windows-asennusohjelma
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis >/dev/null
+          makensis -V2 -INPUTCHARSET UTF8 "-DLAHDE=$PWD/build/win" "-DULOS=$PWD/ulos/Normipaiva-Windows-asennus.exe" tools/asennus/windows.nsi
+
+      - name: Linux AppImage
+        run: |
+          curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          APPIMAGETOOL=/tmp/appimagetool tools/asennus/linux.sh build/lin/Normipaiva.x86_64 ulos/Normipaiva-Linux.AppImage
+          ls -la ulos
+
+      # Käynnistyykö asennettu peli: 60 ruutua päättömänä, päävalikko odottaa valintaa.
+      - name: Kokeile AppImagea
+        shell: bash  # pipefail: pelin virhekoodi ei saa hukkua putkeen
+        run: |
+          timeout 180 ulos/Normipaiva-Linux.AppImage --appimage-extract-and-run --headless --quit-after 60 2>&1 | tee /tmp/loki.txt
+          ! grep -E "SCRIPT ERROR|Parse Error|Couldn't load project data" /tmp/loki.txt
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: paketit
+          path: ulos/
+          compression-level: 0
+          retention-days: 3
+
+  mac:
+    needs: paketit
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/asennus
+      - uses: actions/download-artifact@v6
+        with:
+          name: paketit
+      - name: Tee ja kokeile .dmg
+        shell: bash  # pipefail: pelin virhekoodi ei saa hukkua putkeen
+        run: |
+          tools/asennus/mac.sh Normipaiva-Mac.zip Normipaiva-Mac.dmg
+          m=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -mountpoint "$m" Normipaiva-Mac.dmg
+          mkdir -p asennettu && ditto "$m"/*.app asennettu/Normipaiva.app
+          hdiutil detach "$m"
+          asennettu/Normipaiva.app/Contents/MacOS/* --headless --quit-after 60 2>&1 | tee loki.txt
+          ! grep -E "SCRIPT ERROR|Parse Error|Couldn't load project data" loki.txt
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dmg
+          path: Normipaiva-Mac.dmg
+          compression-level: 0
+          retention-days: 3
+
+  windows:
+    needs: paketit
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/asennus
+      - uses: actions/download-artifact@v6
+        with:
+          name: paketit
+      - name: Kokeile asennusta, päivitystä ja poistoa
+        shell: pwsh
+        run: tools/asennus/kokeile_windows.ps1 Normipaiva-Windows-asennus.exe
+
+  julkaise:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [paketit, mac, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          path: ulos
+          merge-multiple: true
       - name: Julkaise
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          short=$(git rev-parse --short HEAD)
+          short=${GITHUB_SHA::7}
           cat > notes.md <<EOF
           Uusin versio mainista (commit ${short}), buildattu automaattisesti.
 
-          **Windows:** pura \`Normipaiva-Windows.zip\` ja käynnistä \`Normipaiva.exe\`. Jos SmartScreen varoittaa,
+          **Windows:** aja \`Normipaiva-Windows-asennus.exe\` (tai pura \`Normipaiva-Windows.zip\` ja käynnistä \`Normipaiva.exe\`). Jos SmartScreen varoittaa,
           valitse *Lisätietoja → Suorita silti* (peliä ei ole allekirjoitettu).
           Jos peli näyttää hetken mustaa ja sulkeutuu, käynnistä se tiedostolla \`Normipaiva (yhteensopiva).bat\`:
           se käyttää kevyempää OpenGL-grafiikkaa, joka toimii vanhemmillakin näytönohjaimilla. Peli muistaa
           valinnan, joten sen jälkeen myös \`Normipaiva.exe\` toimii (vaihto: Asetukset → Grafiikka).
           Virheloki löytyy osoitteesta \`%APPDATA%\\Godot\\app_userdata\\Normipäivä\\logs\\godot.log\`.
 
-          **Mac:** pura \`Normipaiva-Mac.zip\` ja siirrä \`Normipäivä.app\` Ohjelmat-kansioon. Jos macOS ei avaa sitä,
+          **Mac:** avaa \`Normipaiva-Mac.dmg\` (tai pura \`Normipaiva-Mac.zip\`) ja siirrä peli Ohjelmat-kansioon. Jos macOS ei avaa sitä,
           valitse *Järjestelmäasetukset → Tietosuoja ja suojaus → Avaa silti* (peliä ei ole notarisoitu).
+
+          **Linux:** \`chmod +x Normipaiva-Linux.AppImage\` ja käynnistä se (tai pura \`Normipaiva-Linux.zip\`). Ilman FUSEa:
+          \`./Normipaiva-Linux.AppImage --appimage-extract-and-run\`.
           EOF
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest build/Normipaiva-Windows.zip build/Normipaiva-Mac.zip \
-            --target "$GITHUB_SHA" --title "Normipäivä (uusin main)" --notes-file notes.md --latest
+          # Julkaisua ei poisteta välissä, jotta sivun ja selainversion latauslinkit toimivat koko ajan (vain vaihtuva
+          # tiedosto puuttuu hetken).
+          if gh release view latest >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release upload latest ulos/* --clobber
+            gh release edit latest --title "Normipäivä (uusin main)" --notes-file notes.md --latest
+          else
+            gh release create latest ulos/* --target "$GITHUB_SHA" --title "Normipäivä (uusin main)" --notes-file notes.md --latest
+          fi

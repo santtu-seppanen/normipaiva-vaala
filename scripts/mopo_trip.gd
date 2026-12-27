@@ -8,6 +8,7 @@ extends Node3D
 
 const Vaala := preload("res://scripts/vaala.gd")
 const B := preload("res://scripts/build.gd")
+const Kokeilu := preload("res://scripts/kokeilu.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const TrafficCar := preload("res://scripts/traffic_car.gd")
 const CARS := 6
@@ -48,6 +49,8 @@ func _get(property: StringName) -> Variant:
 
 ## Vaalan kartta rakennettuna (rakentaa kerralla, jos ei vielä ole).
 func vaala_solmu() -> Node3D:
+	if Kokeilu.paalla():
+		return _vaala  # kokeiluversiossa Vaalan puita ei ole paketissa: vain kartan data, ei koskaan rakennusta (#526)
 	if _vaala != null and not _vaala_valmis:
 		if _vaala_rakentuu:
 			_vaala.tausta_loppuun()  # taustarakennus kesken: loput vaiheet heti
@@ -219,6 +222,8 @@ func _apply_world() -> void:
 
 
 func set_world(nimi: String) -> void:
+	if nimi == "vaala" and Kokeilu.paalla():
+		return
 	var w := world_node(nimi)
 	if w == world:
 		return
