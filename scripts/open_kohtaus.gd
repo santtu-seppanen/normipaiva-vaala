@@ -129,6 +129,7 @@ func avaus(uusinta: bool, done: Callable) -> void:
 	st.bubble.queue_free()
 	await cs._end(done)
 	siivoa()
+	_pura()
 
 
 ## Voittaja korokkeella pokaali kädessä; pelaaja seisoo muiden joukossa, jos ei voittanut.
@@ -170,6 +171,7 @@ func palkinto(voittaja: String, done: Callable) -> void:
 	st.bubble.queue_free()
 	await cs._end(done)
 	siivoa()
+	_pura()
 
 
 ## Puolikuva puhujasta: kamera hänen edessään hieman sivussa, kupla mahtuu pään ylle.
