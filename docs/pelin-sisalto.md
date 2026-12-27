@@ -858,6 +858,9 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
 - **Satama ja Sahanranta:** Sahanrannantie vie satamaan ja Uitontie Uiton saunalle (hirsisauna Oulujoen uiton jäljiltä, löylyt ja
   uinti välianimaationa). Satamassa laiturin juuressa E ajaa **muskeliveneen** vesille: W/S kaasu (huippu n. 60 km/h),
   A/D ohjaa, E nousee laiturille (aja ensin laiturin viereen ja hidasta). Vene pysyy vedessä ja pysähtyy kartan reunalle.
+  Vene on 80- ja 90-luvun vaihteen lasikuituinen pikavene "Muskeli 700" (keksitty merkki) ja 300-hevosvoimainen V8-perämoottori:
+  kaareva tuulilasi, mittaristo, jonka nopeus- ja kierroslukumittari elävät, kuppi-istuimet ja takapenkki. Kuski pitää
+  vasemman käden ratilla ja oikean kaasuvivulla. Laiturissa vene on köysissä pollareihin.
   **Muikunverkot:** pääsillalla seisoo Aarne (oranssi paita) verkkokasan ja kalalaatikon vieressä soutuveneensä kohdalla. Aamupäivällä klo 8–12
   (kerran päivässä) E vie hänen soutuveneellään verkoille: kolme verkkoa punaisine lippupoijuineen sataman edustalla.
   Poijun luona E aloittaa noston: verkkoa vedetään vuorokäsin (A ja D vuorotellen, sama käsi kahdesti lipsauttaa), ja

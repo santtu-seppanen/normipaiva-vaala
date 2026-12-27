@@ -7,6 +7,7 @@ verkon, jossa on yksi pinta materiaalia kohden (vähän piirtokutsuja).
 | Funktio | Mitä tekee | Esimerkki |
 |---|---|---|
 | `runko(osat, mat)` | kappale sivukuvasta: `[z, ylä, ala, puolileveys]` peräkkäin | tankki, penkki, lyhtykotelo |
+| `avoin(rivit, mat, ulos)` | avoin pinta pisteriveistä, `ulos` = näkyvä puoli | veneen kylki, pohja ja kansi, tuulilasi |
 | `loft(renkaat, mat)` | kappale vapaista poikkileikkauksista (`soikio` tekee renkaan) | levyhaarukka, sylinterin rivat |
 | `sorvi(a, suunta, profiili, mat)` | pyörähdyskappale: `Vector2(säde, matka)` | lyhty, kopat, kahva, vaimennin |
 | `putki` / `putket(pts, r, mat)` | taivutettu putki pisteiden kautta (`putket` = molemmat puolet) | runko, ohjaustanko, teline |

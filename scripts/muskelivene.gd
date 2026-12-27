@@ -7,26 +7,17 @@ extends Node3D
 
 signal finished(pos: Vector3)
 
-const Kyltit := preload("res://scripts/kyltit.gd")
 const B := preload("res://scripts/build.gd")
-const Looks := preload("res://scripts/looks.gd")
+const Malli := preload("res://scripts/muskelivene_malli.gd")
 const Moottori := preload("res://scripts/moottori.gd")
 
 const L := 7.0              # rungon pituus
 const W := 2.4              # leveys
-const FREEBOARD := 0.9      # laidan korkeus perässä (vesirajasta)
-const TRANSOM_H := 0.9      # peräpeilin yläreuna
-const DRAFT := 0.35         # kölin syvyys perässä
 const MAX_SPEED := 17.0     # n. 60 km/h
 const REVERSE_SPEED := 3.0
 const ACCEL := 6.0
 const DRAG := 2.2
 const TURN := 0.75
-
-const SEAT_Z := 0.6
-const SEAT_TOP := 0.62
-
-static var _hull_mat: StandardMaterial3D
 
 var vaala: Object
 var drunk := 0.0
@@ -60,6 +51,8 @@ var _msg: Label
 var _spd_label: Label
 var _msg_t := 0.0
 var _splash_t := 0.0
+var _ratti := 0.0   # ratin kulma (rad)
+var _kaasu := 0.0   # kaasuvipu -1…1
 
 
 func _ready() -> void:
@@ -91,179 +84,10 @@ func _ready() -> void:
 
 # ---------- Vene ----------
 
-## Rungon poikkileikkaus: [x-kerroin, y, väri] vasemmalta laidalta pohjaan. Oikea puoli peilataan.
-static func _ring(t: float) -> Array:
-	# t = 0 keula, 1 perä.
-	var k := clampf(t / 0.55, 0.0, 1.0)
-	var hw := W * 0.5 * (pow(k, 0.65) * 0.97 + 0.03)
-	var g := FREEBOARD + 0.4 * pow(1.0 - t, 2.2)           # laita nousee keulassa
-	var keel := lerpf(0.08, -DRAFT, clampf(t / 0.6, 0.0, 1.0))
-	var white := Color(0.95, 0.95, 0.92)
-	var red := Color(0.78, 0.1, 0.1)
-	var dark := Color(0.42, 0.06, 0.07)
-	var pts: Array = []
-	pts.append([Vector3(hw, g, 0), white])
-	pts.append([Vector3(hw * 0.985, g - 0.28, 0), white])
-	pts.append([Vector3(hw * 0.98, g - 0.3, 0), red])
-	pts.append([Vector3(hw * 0.93, minf(0.0, g - 0.31), 0), red])
-	pts.append([Vector3(hw * 0.9, 0.0, 0), dark])
-	pts.append([Vector3(hw * 0.62, lerpf(keel, 0.0, 0.3), 0), dark])
-	pts.append([Vector3(0, keel, 0), dark])
-	return pts
-
-
-static func _hull_material() -> StandardMaterial3D:
-	if _hull_mat == null:
-		_hull_mat = StandardMaterial3D.new()
-		_hull_mat.vertex_color_use_as_albedo = true
-		_hull_mat.vertex_color_is_srgb = true
-		_hull_mat.cull_mode = BaseMaterial3D.CULL_DISABLED  # kaksipuolinen: kiertosuunnalla ei ole väliä
-		_hull_mat.roughness = 0.3
-		_hull_mat.metallic_specular = 0.7
-	return _hull_mat
-
-
-## Runko SurfaceToolilla: poikkileikkaukset keulasta perään, kansi keulassa, peräpeili.
-static func _hull_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 14
-	var rings: Array = []  # jokainen: Array[[Vector3, Color]] vasen laita -> köli -> oikea laita
-	for i in n + 1:
-		var t := float(i) / n
-		var z := -L * 0.5 + L * t
-		var half := _ring(t)
-		var full: Array = []
-		for p in half:
-			full.append([Vector3(-p[0].x, p[0].y, z), p[1]])
-		for j in range(half.size() - 2, -1, -1):
-			full.append([Vector3(half[j][0].x, half[j][0].y, z), half[j][1]])
-		rings.append(full)
-	for i in n:
-		var a: Array = rings[i]
-		var b: Array = rings[i + 1]
-		for j in a.size() - 1:
-			_quad(st, a[j], a[j + 1], b[j + 1], b[j])
-	# Kansi keulassa (laidasta laitaan), ohjaamon etuseinään asti.
-	var deck_to := 5
-	var deck_col := Color(0.86, 0.86, 0.82)
-	for i in deck_to:
-		var a: Array = rings[i]
-		var b: Array = rings[i + 1]
-		var al: Array = a[0]
-		var ar: Array = a[a.size() - 1]
-		var bl: Array = b[0]
-		var br: Array = b[b.size() - 1]
-		_quad(st, [al[0], deck_col], [ar[0], deck_col], [br[0], deck_col], [bl[0], deck_col])
-	# Peräpeili: viuhka kölistä.
-	var last: Array = rings[n]
-	var keel_i: int = (last.size() - 1) / 2
-	for j in last.size() - 1:
-		_tri(st, last[j], last[j + 1], last[keel_i])
-	st.generate_normals()
-	return st.commit()
-
-
-static func _tri(st: SurfaceTool, a: Array, b: Array, c: Array) -> void:
-	for p in [a, b, c]:
-		st.set_color(p[1])
-		st.add_vertex(p[0])
-
-
-static func _quad(st: SurfaceTool, a: Array, b: Array, c: Array, d: Array) -> void:
-	_tri(st, a, b, c)
-	_tri(st, a, c, d)
-
-
-## Rakentaa veneen parentin alle. Palauttaa {prop, motor, spray_l, spray_r, wake, driver, wheel, grips}.
-## with_driver: kuski rattiin (ajossa ja parkissa pelaajaa ei ole).
+## Rakentaa veneen parentin alle (muskelivene_malli.gd). Palauttaa mallin liikkuvat osat sekä {spray_l, spray_r, wake}.
+## with_driver: kuski rattiin (ajossa); parkissa pelaajaa ei ole ja lepuuttajat ovat laidalla.
 static func build(parent: Node3D, with_driver := false) -> Dictionary:
-	var grey := Color(0.3, 0.32, 0.35)
-	var black := Color(0.08, 0.08, 0.1)
-	var seat_c := Color(0.12, 0.12, 0.16)
-	var hull := MeshInstance3D.new()
-	hull.mesh = _hull_mesh()
-	hull.material_override = _hull_material()
-	parent.add_child(hull)
-	# Ääriviivat: tumma hankauslista laidan päälle ja vaalea vesirajaviiva.
-	for s: float in [-1.0, 1.0]:
-		B.mesh(parent, B.boxm(Vector3(0.07, 0.07, L * 0.62)), Vector3(s * (W * 0.5 - 0.02), FREEBOARD + 0.03, L * 0.19), black)
-		B.mesh(parent, B.boxm(Vector3(0.04, 0.05, L * 0.55)), Vector3(s * (W * 0.5 * 0.93), 0.02, L * 0.12), Color(0.95, 0.95, 0.95))
-	# Ohjaamon lattia ja sisäsivut.
-	B.mesh(parent, B.boxm(Vector3(W * 0.78, 0.05, L * 0.52)), Vector3(0, 0.16, L * 0.2), Color(0.55, 0.57, 0.6))
-	for s: float in [-1.0, 1.0]:
-		B.mesh(parent, B.boxm(Vector3(0.05, 0.5, L * 0.5)), Vector3(s * (W * 0.5 - 0.1), 0.45, L * 0.22), Color(0.9, 0.9, 0.86))
-	B.mesh(parent, B.boxm(Vector3(W - 0.2, 0.55, 0.05)), Vector3(0, 0.45, L * 0.5 - 0.06), Color(0.9, 0.9, 0.86))  # peräpeilin sisäpuoli
-	# Konsoli keskellä edessä ja tuulilasi.
-	var cz := -0.3
-	B.mesh(parent, B.boxm(Vector3(1.5, 0.55, 0.7)), Vector3(0, 0.85, cz), Color(0.9, 0.9, 0.86))
-	B.mesh(parent, B.boxm(Vector3(1.5, 0.08, 0.72)), Vector3(0, 1.15, cz), grey)
-	B.mesh(parent, B.boxm(Vector3(1.0, 0.04, 0.3)), Vector3(0, 1.0, cz + 0.28), Color(0.1, 0.12, 0.15), Vector3(-30, 0, 0))  # mittaristo
-	var glass := B.mesh(parent, B.boxm(Vector3(1.9, 0.5, 0.04)), Vector3(0, 1.42, cz - 0.2), Color(0.6, 0.8, 0.9, 0.35), Vector3(-22, 0, 0))
-	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color(0.65, 0.85, 0.95, 0.35)
-	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gm.roughness = 0.05
-	glass.material_override = gm
-	for s: float in [-1.0, 1.0]:
-		B.mesh(parent, B.boxm(Vector3(0.05, 0.55, 0.05)), Vector3(s * 0.95, 1.4, cz - 0.2), grey, Vector3(-22, 0, 0))  # kehys
-	B.mesh(parent, B.boxm(Vector3(1.95, 0.05, 0.05)), Vector3(0, 1.67, cz - 0.28), grey, Vector3(-22, 0, 0))
-	# Ratti (kiertyy ohjauksen mukana) konsolin takasivulla.
-	var wheel_pivot := Node3D.new()
-	wheel_pivot.position = Vector3(0.0, 1.12, cz + 0.4)
-	wheel_pivot.rotation_degrees = Vector3(-55, 0, 0)
-	parent.add_child(wheel_pivot)
-	var wheel := Node3D.new()
-	wheel_pivot.add_child(wheel)
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.17
-	tm.outer_radius = 0.21
-	B.mesh(wheel, tm, Vector3.ZERO, black, Vector3(90, 0, 0))
-	for a in [0.0, 120.0, 240.0]:
-		var spoke := Node3D.new()
-		spoke.rotation_degrees = Vector3(0, a, 0)
-		wheel.add_child(spoke)
-		B.mesh(spoke, B.boxm(Vector3(0.36, 0.02, 0.025)), Vector3.ZERO, Color(0.7, 0.7, 0.74))
-	# Istuimet: kuskin ja kaverin penkki jalustalla sekä takapenkki.
-	for s: float in [-1.0, 1.0]:
-		var sx := s * 0.45
-		B.mesh(parent, B.boxm(Vector3(0.14, SEAT_TOP - 0.15, 0.14)), Vector3(sx, 0.15 + (SEAT_TOP - 0.15) * 0.5, SEAT_Z), grey)
-		B.mesh(parent, B.boxm(Vector3(0.62, 0.12, 0.55)), Vector3(sx, SEAT_TOP - 0.06, SEAT_Z), seat_c)
-		B.mesh(parent, B.boxm(Vector3(0.62, 0.55, 0.1)), Vector3(sx, SEAT_TOP + 0.3, SEAT_Z + 0.3), seat_c, Vector3(-8, 0, 0))
-		B.mesh(parent, B.boxm(Vector3(0.64, 0.05, 0.56)), Vector3(sx, SEAT_TOP - 0.01, SEAT_Z), Color(0.7, 0.1, 0.1))  # punainen reunaommel
-	B.mesh(parent, B.boxm(Vector3(W - 0.5, 0.42, 0.5)), Vector3(0, 0.4, L * 0.5 - 0.55), seat_c)  # takapenkki
-	B.mesh(parent, B.boxm(Vector3(W - 0.5, 0.08, 0.52)), Vector3(0, 0.63, L * 0.5 - 0.55), Color(0.7, 0.1, 0.1))
-	# Keulapollari, köysi ja etulyhty.
-	B.mesh(parent, B.cyl(0.05, 0.06, 0.18, 8), Vector3(0, _bow_deck_y(0.15) + 0.09, -L * 0.5 + 0.7), Color(0.75, 0.75, 0.78))
-	B.mesh(parent, B.sphere(0.06, 8), Vector3(0, FREEBOARD + 0.62, L * 0.5 - 0.15), Color(0.95, 0.95, 0.8))
-	B.mesh(parent, B.cyl(0.015, 0.015, 0.5, 6), Vector3(0, FREEBOARD + 0.35, L * 0.5 - 0.15), grey)
-	# Perämoottori peräpeilin yläreunaan.
-	var mz := L * 0.5 + 0.22
-	var motor := Node3D.new()
-	motor.position = Vector3(0, TRANSOM_H, mz)
-	parent.add_child(motor)
-	B.mesh(motor, B.boxm(Vector3(0.7, 0.08, 0.3)), Vector3(0, -0.08, -0.2), grey)  # kiinnityslevy
-	B.mesh(motor, B.boxm(Vector3(0.62, 0.8, 0.62)), Vector3(0, 0.38, 0), black)  # kopa
-	B.mesh(motor, B.boxm(Vector3(0.5, 0.14, 0.5)), Vector3(0, 0.83, 0), Color(0.14, 0.14, 0.17))  # kansi
-	B.mesh(motor, B.boxm(Vector3(0.66, 0.04, 0.66)), Vector3(0, 0.0, 0), Color(0.75, 0.75, 0.78))  # kiilto
-	B.mesh(motor, B.boxm(Vector3(0.48, 0.22, 0.05)), Vector3(0, 0.45, 0.325), Color(0.85, 0.1, 0.1))  # kiilloraita
-	B.mesh(motor, B.boxm(Vector3(0.4, TRANSOM_H + 0.85, 0.38)), Vector3(0, -(TRANSOM_H + 0.85) * 0.5 - 0.0, 0.0), Color(0.12, 0.12, 0.15))  # jalka
-	B.mesh(motor, B.boxm(Vector3(0.56, 0.05, 0.55)), Vector3(0, -TRANSOM_H * 0.5 - 0.15, 0.0), Color(0.15, 0.15, 0.18))  # vaahtolevy
-	for s: float in [-1.0, 1.0]:
-		var decal := B.sign_plate(motor, "300", Color(0.9, 0.1, 0.1), Color.WHITE, 0.2, 40, Color.WHITE, "sivellin", {"ruuvit": 0.0})
-		decal.position = Vector3(s * 0.32, 0.45, 0.0)
-		decal.rotation.y = s * PI * 0.5
-		Kyltit.skaalaa(decal, 0.8)
-	# Potkuri kääntyy omassa nivelessään jalan perässä.
-	var prop := Node3D.new()
-	prop.position = Vector3(0, -TRANSOM_H - 0.7, 0.3)
-	motor.add_child(prop)
-	B.mesh(prop, B.sphere(0.1, 8), Vector3.ZERO, Color(0.55, 0.55, 0.6))
-	for a in [0.0, 120.0, 240.0]:
-		var blade := Node3D.new()
-		blade.rotation_degrees = Vector3(0, 0, a)
-		prop.add_child(blade)
-		B.mesh(blade, B.boxm(Vector3(0.07, 0.34, 0.03)), Vector3(0, 0.2, 0), Color(0.78, 0.7, 0.4), Vector3(0, 0, 0))
+	var out := Malli.rakenna(parent, with_driver)
 	# Kuohu perän takana ja roiskeet keulan sivuilla.
 	var wake := CPUParticles3D.new()
 	wake.position = Vector3(0, 0.05, L * 0.5 + 0.7)
@@ -296,16 +120,13 @@ static func build(parent: Node3D, with_driver := false) -> Dictionary:
 		p.mesh = _foam_mesh(0.07, Color(0.92, 0.97, 1.0, 0.85))
 		parent.add_child(p)
 		sp.append(p)
-	var out := {"prop": prop, "motor": motor, "spray_l": sp[0], "spray_r": sp[1], "wake": wake,
-		"driver": null, "wheel": wheel, "grips": [Vector3(-0.2, 1.1, cz + 0.4), Vector3(0.2, 1.1, cz + 0.4)]}
-	if with_driver:
-		var d := Looks.make(parent, Looks.player())
-		Looks.add_cap(d)
-		d.play("Sitting_Idle", 0.0)
-		d.position = Vector3(0.45, SEAT_TOP - 0.1, SEAT_Z)
-		d.rotation.y = 0.0  # kasvot keulaan päin (kuten fish_game.gd:n soutaja)
-		out["driver"] = d
+	out.merge({"spray_l": sp[0], "spray_r": sp[1], "wake": wake})
 	return out
+
+
+## Köyden kiinnityskohta (knaapi) oikealla laidalla, laiturin puolella: k = 0 keulassa, 1 perässä.
+static func knaapi(k: int) -> Vector3:
+	return Malli.knaapi(1.0, k)
 
 
 static func _foam_mesh(r: float, c: Color) -> SphereMesh:
@@ -316,11 +137,6 @@ static func _foam_mesh(r: float, c: Color) -> SphereMesh:
 	m.rings = 3
 	m.material = B.unshaded(c)
 	return m
-
-
-## Keulakannen korkeus tietyllä etäisyydellä keulasta (peräkkäisten renkaiden kansitaso).
-static func _bow_deck_y(dist: float) -> float:
-	return FREEBOARD + 0.4 * pow(1.0 - dist / L, 2.2)
 
 
 # ---------- Ajo ----------
@@ -509,16 +325,9 @@ func _apply_pose(delta: float) -> void:
 	_boat.rotation = Vector3(_pitch + sin(_t * 1.1) * 0.01, _yaw, _roll + sin(_t * 0.9) * 0.012)
 	var prop: Node3D = _parts["prop"]
 	prop.rotation.z += (6.0 + absf(_speed) * 3.0) * delta * 3.0
-	var wheel: Node3D = _parts["wheel"]
-	wheel.rotation.y = lerpf(wheel.rotation.y, _turn_v * 2.5, 1.0 - exp(-8.0 * maxf(delta, 0.001)))
-	var d: Node3D = _parts["driver"]
-	if d != null:
-		var inv := d.transform.affine_inverse()
-		var g: Array = _parts["grips"]
-		var gl: Vector3 = g[0] + Vector3(0, 0.0, 0)
-		var gr: Vector3 = g[1]
-		d.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", inv * gl, inv * Vector3(-0.6, 0.9, 0.3))
-		d.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * gr, inv * Vector3(0.6, 0.9, 0.3))
+	_ratti = lerpf(_ratti, _turn_v * 2.5, 1.0 - exp(-8.0 * maxf(delta, 0.001)))
+	_kaasu = lerpf(_kaasu, Input.get_axis("back", "forward") if _state == "drive" else 0.0, 1.0 - exp(-6.0 * maxf(delta, 0.001)))
+	Malli.ohjaa(_parts, _ratti, _kaasu, absf(_speed) * 3.6 / 80.0)
 	# Kamera veneen takaa, kauempana vauhdissa; tärähdys törmäyksestä.
 	var want := _cam_target()
 	_cam.position = _cam.position.lerp(want, 1.0 - exp(-4.0 * maxf(delta, 0.001))) if _t > 0.1 else want

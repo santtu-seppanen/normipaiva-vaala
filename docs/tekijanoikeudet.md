@@ -226,6 +226,9 @@ Soutuvene (`soutuvene.gd`) ja virveli (`vapa.gd`) on tehty itse. Veneen esikuvin
 pelissä): `A_rowboat_on_the_Eerolanlahti_beach_of_lake_Tuomiojärvi.jpg`, `Boat_Pikisaari_Oulu_20151011.jpg`, `Old_rowboat.JPG`,
 `Jarvikalastusmuseo_kerimaki_04.jpg` ja `BoatInari1.jpg`.
 
+Muskelivene (`muskelivene_malli.gd`) on tehty itse, ja merkit "Muskeli 700" ja "Muskeli V8 300" on keksitty. Esikuvina katsottu Wikimedia Commonsin kuvia
+(ei käytetty pelissä): `Brosen_motor_boat.jpg` (tuulilasi, keulakaide, luukku), `Outboard_motors…Lysekil_2.jpg` (perämoottorien kopat) ja `Člun na Vltavě.jpg` (runko).
+
 Riistaeläimet (`riista.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): riekko `Willow_Ptarmigan_male_(14072667851).jpg`,
 `Willow_Ptarmigan_male_(14075863555).jpg` ja `Willow_ptarmigan_(6560251961).jpg`; metsäjänis `Hare_Lepus_timidus.jpg`, `Lepus_timidus_Oulu_20120428.JPG`,
 `Skogshare,_Hörnefors,_Västerbotten,_May_2018_(29631076217).jpg` ja `Mountain_hare_-_Lepus_timidus.jpg`; metso `Auerhahn_Balz.JPG`, `Metso-Capercaillie.jpg` ja
