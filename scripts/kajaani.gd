@@ -936,8 +936,11 @@ func ensure_built() -> void:
 func rakenna_taustalla() -> void:
 	if built:
 		return
-	if not Taustarakennus.kaytossa() or get_parent() == null:
+	if get_parent() == null:
 		ensure_built()
+		return
+	if not Taustarakennus.kaytossa():  # selain: paloina pääsäikeessä, välianimaatio pyörii palojen välissä (V-800)
+		await rakenna_vaiheittain(func(_teksti: String, _osuus: float) -> void: await get_tree().process_frame, HENKI_MATKA_MS)
 		return
 	built = true
 	var t0 := Time.get_ticks_msec()
@@ -950,10 +953,34 @@ func rakenna_taustalla() -> void:
 		print("KAJAANI rakennettu taustalla %d ms, taloja %d" % [Time.get_ticks_msec() - t0, _bld_polys.size()])
 
 
+const HENKI_MATKA_MS := 30  # välianimaation aikana: ruutu piirtyy usein
+const HENKI_LATAUS_MS := 200  # latausruudussa riittää, että sivu vastaa
+var _henki_ms := 0  # 0 = rakennus kerralla tai taustasäikeessä: _henki ei pysähdy
+var _henki_alku := 0  # nykyisen palan alku (ms)
+var _henki_nyt := 0  # edellinen _henki-kutsu (ms)
+
+
+## Rakennusvaiheen hengähdyspaikka (await _henki("nimi")): vaiheittaisessa rakennuksessa odottaa ruudun, kun pala on kestänyt
+## _henki_ms. Muuten palaa heti, joten samat vaiheet toimivat myös kerralla ja säikeessä. nimi: mittausta varten.
+func _henki(nimi := "") -> void:
+	if _henki_ms <= 0:
+		return
+	var nyt := Time.get_ticks_msec()
+	if B.diag() and nyt - _henki_nyt > 120:
+		print("KAJAANI pitkä pala %d ms: %s" % [nyt - _henki_nyt, nimi])
+	_henki_nyt = nyt
+	if nyt - _henki_alku < _henki_ms or nimi.ends_with(" loppu"):
+		return
+	await get_tree().process_frame
+	_henki_alku = Time.get_ticks_msec()
+	_henki_nyt = _henki_alku
+
+
 ## Sama rakennus pääsäikeessä vaihe kerrallaan (korutiini): step_cb(teksti, osuus) odottaa ruudunpäivityksen ennen
 ## jokaista vaihetta. Tallennuksen jatko käynnistyksessä (main.gd _jatko_kajaani_valmiiksi): ennakkovalikko vastaa
 ## vaiheiden välissä, eikä taustasäiettä käytetä (V-267). Kajaani on puussa piilossa ja pysähdyksissä (_ensure_kajaani).
-func rakenna_vaiheittain(step_cb: Callable) -> void:
+## Pitkä vaihe pätkitään henki_ms:n paloiksi (_henki), joiden välissä piirretään ruutu.
+func rakenna_vaiheittain(step_cb: Callable, henki_ms := HENKI_LATAUS_MS) -> void:
 	if built:
 		ensure_built()
 		return
@@ -965,7 +992,12 @@ func rakenna_vaiheittain(step_cb: Callable) -> void:
 	for i in vaiheet.size():
 		await step_cb.call("Rakennetaan Kajaania: %s" % vaiheet[i][0], float(i) / vaiheet.size())
 		var ts := Time.get_ticks_msec()
-		(vaiheet[i][1] as Callable).call()
+		_henki_ms = henki_ms
+		_henki_alku = ts
+		_henki_nyt = ts
+		await (vaiheet[i][1] as Callable).call()
+		_henki(str(vaiheet[i][0]) + " loppu")
+		_henki_ms = 0
 		times.append("%s %d" % [vaiheet[i][0], Time.get_ticks_msec() - ts])
 	_rakennus_loppuun()
 	if B.diag():
@@ -1070,11 +1102,12 @@ func _build_terrain() -> void:
 	var tc := MeshBundle.load_dict("kajaani_maasto", key)
 	var chunks: Array = tc.get("chunks", [])
 	if chunks.is_empty():
-		chunks = _terrain_chunks(lin)
+		chunks = await _terrain_chunks(lin)
 		MeshBundle.save_dict("kajaani_maasto", key, {"chunks": chunks})
 	var mat := B.shader_mat("res://shaders/ground_blend.gdshader")
 	var half := TCHUNK * _cell * 0.71
 	for k in chunks.size():
+		await _henki("maastolohkot")
 		var ch: Array = chunks[k]
 		var mi := MeshInstance3D.new()
 		mi.mesh = ch[0]
@@ -1135,6 +1168,8 @@ func _terrain_chunks(lin: Dictionary) -> Array:
 	cols.resize(n)
 	cust.resize(n * 4)
 	for q in n:
+		if q % 1000 == 0:
+			await _henki("maaston pisteet")
 		var tv := _terrain_vertex(q, lin)
 		verts[q] = tv[0]
 		norms[q] = tv[1]
@@ -1146,6 +1181,7 @@ func _terrain_chunks(lin: Dictionary) -> Array:
 	var out: Array = []
 	for cj in range(0, _nz - 1, TCHUNK):
 		for ci in range(0, _nx - 1, TCHUNK):
+			await _henki("maaston lohkot")
 			for li in 2:
 				out.append([_terrain_chunk(ci, cj, mini(ci + TCHUNK, _nx - 1), mini(cj + TCHUNK, _nz - 1), 1 + li * 3,
 					harva if li == 1 else verts, norms, cols, cust), li])
@@ -1440,6 +1476,7 @@ func _build_streets() -> void:
 	var roads: Array = data.roads.duplicate()
 	roads.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.w) > float(b.w))
 	for r: Dictionary in roads:
+		await _henki("kadut")
 		var pts := _pts(r.pts)
 		var inside := PackedVector2Array()
 		for q in pts:
@@ -1487,6 +1524,7 @@ func _build_streets() -> void:
 		_add_strips(cached)
 		return
 	for pk: Dictionary in data.parkings:
+		await _henki("parkkien pinnat")
 		var poly := _pts(pk.pts)
 		if poly.size() > 3 and poly[0].distance_to(poly[-1]) < 0.1:
 			poly.remove_at(poly.size() - 1)
@@ -3104,6 +3142,7 @@ func _build_buildings() -> void:
 	_roofs.set_smooth_group(-1)
 	var gr := grid_rect().grow(-6.0)
 	for bd: Dictionary in data.buildings:
+		await _henki("talot")
 		var id := int(bd.id)
 		var pts := _pts(bd.pts)
 		if pts.size() < 3 or id in CUSTOM:
@@ -4023,31 +4062,56 @@ func _box_at(parent: Node3D, size: Vector3, pos: Vector3, col: Color, collide :=
 
 
 func _build_landmarks() -> void:
-	_build_station()
+	await _build_station()
+	await _henki("_build_station")
 	_build_church()
+	await _henki("_build_church")
 	_build_orthodox()
+	await _henki("_build_orthodox")
 	_build_raatihuone()
+	await _henki("_build_raatihuone")
 	_build_ruins()
-	_build_perho()
+	await _henki("_build_ruins")
+	await _build_perho()
+	await _henki("_build_perho")
 	_build_mill()
+	await _henki("_build_mill")
 	_build_dams()
+	await _henki("_build_dams")
 	_build_amma_voimala()
+	await _henki("_build_amma_voimala")
 	_build_canal()
-	_build_statues()
+	await _henki("_build_canal")
+	await _build_statues()
+	await _henki("_build_statues")
 	_build_prikaati_taksi()
+	await _henki("_build_prikaati_taksi")
 	_build_legends()
+	await _henki("_build_legends")
 	_build_kaj_paikat()
+	await _henki("_build_kaj_paikat")
 	_build_hupari()
+	await _henki("_build_hupari")
 	_build_liikuntapuisto()
+	await _henki("_build_liikuntapuisto")
 	_build_teatteri_torni()
+	await _henki("_build_teatteri_torni")
 	_build_karolineburg()
+	await _henki("_build_karolineburg")
 	_build_hynninen()
+	await _henki("_build_hynninen")
 	_build_pitka_taneli()
+	await _henki("_build_pitka_taneli")
 	_build_kirjasto_ovi()
+	await _henki("_build_kirjasto_ovi")
 	_build_kauppakatu_funkis()
-	_build_bus_station()
-	_build_manta()
-	_build_tori()
+	await _henki("_build_kauppakatu_funkis")
+	await _build_bus_station()
+	await _henki("_build_bus_station")
+	await _build_manta()
+	await _henki("_build_manta")
+	await _build_tori()
+	await _henki("_build_tori")
 	var tr := find_child("Kauppatori", false, false)
 	if tr != null:
 		for c in tr.find_children("*", "Node3D", true, false):
@@ -4310,11 +4374,14 @@ func _build_station() -> void:
 	# oven yllä (saapuessa katse aseman keskelle) ja kaksipuolinen laiturikello konsolissa siiven länsinurkassa.
 	var by := (float(band[0]) + float(band[1])) / 2.0
 	_st_clock(root, Vector3(-3.2, by, -6.9), o_n, 0.5, false)
+	await _henki("asema")
 	var plate := B.sign_plate(root, "KAJAANI", Color(0.95, 0.95, 0.92), Color(0.08, 0.1, 0.2), 0.7, 130, Color(0.08, 0.1, 0.2), "virallinen", {"laji": Kyltit.EMALI})
 	plate.position = Vector3(-2.8, by, 9.3 + 0.055)
+	await _henki("asema")
 	var plate2 := B.sign_plate(root, "KAJAANI", Color(0.95, 0.95, 0.92), Color(0.08, 0.1, 0.2), 0.6, 110, Color(0.08, 0.1, 0.2), "virallinen", {"laji": Kyltit.EMALI})
 	plate2.position = Vector3(-9.7, (float(w_band[0]) + w_top) / 2.0, -6.7 - 0.06)
 	plate2.rotation.y = PI
+	await _henki("asema")
 	var bar := Kyltit.valolaatikko(root, "ASEMARAVINTOLA", Color(0.5, 0.12, 0.1), Color(1.0, 0.92, 0.7), {"font": 64, "fontti": "funkis", "syv": 0.14})
 	bar.position = Vector3(-9.3, (float(w_band[0]) + w_top) / 2.0, 7.5 + 0.02)
 	var cy: float = ny.call(153.0)
@@ -4358,6 +4425,7 @@ func _build_station() -> void:
 		var sc := _station_center()
 		var to_st := Vector2(sc.x - ap.x, sc.y - ap.z).normalized()
 		var at := Vector2(ap.x, ap.z) + to_st * 8.0 + to_st.orthogonal() * 4.5
+		await _henki("asema")
 		var ps := B.sign_plate(self, "KAJAANI", Color(0.97, 0.97, 0.95), Color(0.08, 0.1, 0.2), 0.8, 140, Color(0.08, 0.1, 0.2), "virallinen", {"laji": Kyltit.EMALI})
 		var yaw := atan2(-to_st.x, -to_st.y)
 		var w: float = float(ps.get_meta("width"))
@@ -6548,6 +6616,7 @@ func _build_perho() -> void:
 		B.tube(tuoli, Vector3(sx, 0.42, 0.2), Vector3(sx, 0.85, 0.3), 0.01, alu)
 	B.mesh(tuoli, B.boxm(Vector3(0.46, 0.02, 0.42)), Vector3(0, 0.42, 0), Color(0.2, 0.35, 0.25))  # pinta 0,43
 	B.mesh(tuoli, B.boxm(Vector3(0.46, 0.4, 0.02)), Vector3(0, 0.66, 0.26), Color(0.2, 0.35, 0.25), Vector3(-14, 0, 0))
+	await _henki("perho")
 	var man := Looks.make(root, {"kuka": "perho_reijo", "shirt": Color(0.55, 0.5, 0.35), "pants": Color(0.22, 0.3, 0.2), "hair": "Hair_Buzzed",
 		"iakas": true, "hair_color": Color(0.55, 0.55, 0.55), "height": 1.76, "belly": 0.4, "beard": true})
 	Looks.add_cap(man)
@@ -6576,6 +6645,7 @@ func _build_perho() -> void:
 	# Kyltti seipäässä: KAJAANIN PERHOKALASTAJAT.
 	var sg: float = gl.call(1.9, 0.6)
 	B.mesh(root, B.cyl(0.03, 0.035, 1.7, 6), Vector3(1.9, sg + 0.55, 0.6), Color(0.45, 0.32, 0.18))
+	await _henki("perho")
 	var plate := B.sign_plate(root, "KAJAANIN PERHOKALASTAJAT
 LINNANVIRTA", Color(0.15, 0.3, 0.22), Color(0.95, 0.92, 0.75), 0.17, 40, Color(0.95, 0.92, 0.75), "funkis", {"laji": Kyltit.PUU, "yksi": true})
 	plate.position = Vector3(1.9, sg + 1.25, 0.6)
@@ -8020,12 +8090,14 @@ func _build_tori() -> void:
 					_market_stall(node, goods[gi % goods.size()], rng)
 					gi += 1
 			if item[0] != "teltta_vaatteet":
+				await _henki("tori")
 				var seller := Looks.make(node, _tori_look(rng, false))
 				seller.position = Vector3(rng.randf_range(-0.6, 0.6), 0, -1.1)
 				seller.rotation.y = PI  # hahmot katsovat oletuksena -Z:aan: kauppias asiakkaisiin päin
 				seller.play("Idle_Talking" if rng.randf() < 0.5 else "Idle", 0.0)
 				seller.anim.advance(rng.randf_range(0.0, 2.0))
 			if rng.randf() < 0.6:
+				await _henki("tori")
 				var buyer := Looks.make(node, _tori_look(rng, true))
 				buyer.position = Vector3(rng.randf_range(-1.0, 1.0), 0, 1.6)
 				buyer.play("Interact" if rng.randf() < 0.3 else "Idle_Talking", 0.0)
@@ -8050,6 +8122,7 @@ func _build_tori() -> void:
 				var ccol: Color = car_cols[rng.randi() % car_cols.size()]
 				if side < 0.0 or absf(x2) > 7.5:  # keittokojun edusta (rannan puoli) jää jonolle vapaaksi
 					# Suunta torin akselista (juuren kehys voi olla peilattu); parked_car ottaa asteita.
+					await _henki("tori")
 					B.parked_car(self, cg, rad_to_deg(atan2(ay.x, ay.y)) + (180.0 if side > 0.0 else 0.0), ccol)
 			x2 += 2.6
 	# Kahvikoju ja grillikioski katujen puoleisissa kulmissa.
@@ -8060,13 +8133,14 @@ func _build_tori() -> void:
 		kn.position = at.call(kx, kz)
 		kn.rotation.y = -PI / 2.0 if kx < 0.0 else PI / 2.0  # luukku torille päin
 		root.add_child(kn)
-		_tori_kiosk(kn, e[1])
+		await _tori_kiosk(kn, e[1])
 		var jono := kn
 		if e[1] == "kahvi":  # kahvikoju palvelee torikaupan aikaan, grilli myös illalla
 			jono = Node3D.new()
 			kn.add_child(jono)
 			tori_kauppa.append([jono, kn, 3.0])
 		for q in 3:
+			await _henki("tori")
 			var cu := Looks.make(jono, _tori_look(rng, true))
 			cu.position = Vector3(-0.8 + q * 0.8, 0, 2.2 + q * 0.6)
 			cu.play("Idle", 0.0)
@@ -8081,6 +8155,7 @@ func _build_tori() -> void:
 	keitto.position = Vector3(kpos.x, h(kpos.x, kpos.z), kpos.z)
 	keitto.rotation.y = atan2(-ay.x, -ay.y)  # kojun +Z torin keskelle
 	add_child(keitto)
+	await _henki("tori")
 	KeittoGame.build_stall(keitto)
 	keittokoju = keitto
 	var ksp: Vector3 = root.transform * Vector3(0.0, 0, hz - 3.4 - 2.2)
@@ -8097,6 +8172,7 @@ func _build_tori() -> void:
 		B.mesh(bn, B.cyl(0.27, 0.27, 0.05, 10), Vector3(-1.4, 0.82, 0), Color(0.15, 0.15, 0.15))
 		if k % 2 == 0:
 			for q in 2:
+				await _henki("tori")
 				var tk := Looks.make(bn, _tori_look(rng, true))
 				tk.position = Vector3(-0.5 + q * 1.0, 0, 1.3)
 				tk.rotation.y = -PI / 2.0 if q == 0 else PI / 2.0
@@ -8129,6 +8205,7 @@ func _build_tori() -> void:
 		if k >= TORI_ILTA_VAKI:
 			vaki = Node3D.new()
 			root.add_child(vaki)
+		await _henki("tori")
 		var ch := Looks.make(vaki, _tori_look(rng, true))
 		if vaki != root:
 			tori_kauppa.append([vaki, ch, 1.0])
@@ -8444,8 +8521,10 @@ func _tori_kiosk(kn: Node3D, kind: String, sign_text := "GRILLI\nmakkaraperunat 
 		_roof_box(kn, Vector3(2.6, 2.3, 2.2), Vector3(0, 1.15, 0), Color(0.25, 0.25, 0.27), 0.7, Color(0.62, 0.18, 0.12))
 		B.mesh(kn, B.boxm(Vector3(1.6, 0.9, 0.05)), Vector3(0, 1.45, 1.12), Color(0.12, 0.15, 0.18))
 		B.mesh(kn, B.boxm(Vector3(1.8, 0.05, 0.45)), Vector3(0, 1.0, 1.3), Color(0.95, 0.95, 0.92))
+		await _henki("kioski")
 		var kp := B.sign_plate(kn, "KAHVI · PULLA · MUNKKI", Color(0.95, 0.95, 0.92), Color(0.55, 0.12, 0.08), 0.3, 40, Color(0.55, 0.12, 0.08), "cooper", {"laji": Kyltit.PUU})
 		kp.position = Vector3(0, 2.0 + float(kp.get_meta("height")) / 2.0, 1.655)  # räystään (z 1,7, y 2,0) etureunan päällä: seinässä jäi katon taakse
+		await _henki("kioski")
 		var ks := Looks.make(kn, {"shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Long",
 			"hair_color": Color(0.6, 0.45, 0.25), "model": "female", "height": 1.65})
 		ks.position = Vector3(0, 0, 0.5)
@@ -8460,8 +8539,10 @@ func _tori_kiosk(kn: Node3D, kind: String, sign_text := "GRILLI\nmakkaraperunat 
 	B.mesh(kn, B.boxm(Vector3(2.4, 0.9, 0.05)), Vector3(0, 1.45, 1.22), Color(0.12, 0.15, 0.18))  # myyntiluukku
 	B.mesh(kn, B.boxm(Vector3(2.6, 0.05, 0.5)), Vector3(0, 1.0, 1.42), Color(0.7, 0.7, 0.72))  # tiski
 	B.kamerakatto_verkosta(B.mesh(kn, B.boxm(Vector3(2.6, 0.05, 0.7)), Vector3(0, 2.05, 1.55), trim, Vector3(-25, 0, 0)))  # luukun lippa
+	await _henki("kioski")
 	var pl := B.sign_plate(kn, sign_text, trim, Color(1, 1, 1), 0.35, 52, Color(1, 1, 1), "cooper", {"laji": Kyltit.EMALI, "otsikko": true})
 	pl.position = Vector3(0, 2.675 + float(pl.get_meta("height")) / 2.0, 1.0)  # katon (yläpinta 2,675, etureuna z 1,5) päällä
+	await _henki("kioski")
 	var seller := Looks.make(kn, {"shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Buzzed",
 		"hair_color": Color(0.3, 0.22, 0.15), "height": 1.78, "belly": 0.6})
 	seller.position = Vector3(0, 0, 0.6)
@@ -8613,6 +8694,7 @@ func _build_statues() -> void:
 		_plinth(b, Vector3(1.45, 0.7, 1.45), GRANITE.lightened(0.1), "")
 		_plinth(b, Vector3(1.4, 0.95, 1.4), GRANITE.lightened(0.1), "PIETARI BRAHE", Color(0.2, 0.2, 0.2), 0.7)
 		_bmesh(b, B.boxm(Vector3(1.0, 0.06, 0.8)), Vector3(0, 1.68, 0), bz)  # pronssilaatta hahmon alla
+		await _henki("patsaat")
 		var fig := _bronze_figure(b, {"hair": "Hair_Long", "beard": true, "height": 2.45, "bulk": 0.35, "belly": 0.3,
 			"shirt": bz, "pants": bz, "shoes": bz, "hair_color": bz, "skin": bz}, "Idle", Vector3(0, 1.71, 0))
 		var hp: Vector3 = fig.bone_position("Head")
@@ -8646,6 +8728,7 @@ func _build_statues() -> void:
 		# vasemmassa kädessä (Commons Eino_Leino_1878_-_1926_Statue_in_Kajaani.jpg).
 		_plinth(b, Vector3(1.45, 0.3, 1.45), BLACK_GRANITE, "")
 		_plinth(b, Vector3(1.0, 1.1, 1.0), BLACK_GRANITE, "EINO LEINO\n1878 – 1926", Color(0.78, 0.78, 0.75), 0.3)
+		await _henki("patsaat")
 		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.85, "bulk": -0.1}, "Idle", Vector3(0, 1.4, 0), 0.0, 0.6)
 		_bmesh(b, B.cyl(0.19, 0.3, 0.95, 12), Vector3(0, 1.4 + 0.3 + 0.48, 0))  # pitkä takki pohkeisiin, vartalo näkyy
 		# Oikea käsi leualla (mietteliäs), vasemmassa kädessä avoin vihko rinnan korkeudella.
@@ -8662,6 +8745,7 @@ func _build_statues() -> void:
 	if p != Vector2.INF:
 		var b := _monument_root(p)
 		_plinth(b, Vector3(1.8, 0.5, 1.8), GRANITE, "ELIAS LÖNNROT", Color(0.2, 0.2, 0.2))
+		await _henki("patsaat")
 		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.78, "bulk": -0.3}, "Sitting_Idle", Vector3(0, 0.5, 0))
 		# Istuma-asennon mitat (Sitting_Idle 0,4 s, pituus 1,78) vakioina hahmon kehyksessä: pelissä kaupunki rakennetaan ennen kuin
 		# luut päivittyvät, ja luista luettuna istuin tuli seisovan lantion korkeudelle laatikoksi rinnan eteen.
@@ -8739,7 +8823,9 @@ func _build_statues() -> void:
 	if p != Vector2.INF:
 		var b := _monument_root(p)
 		_plinth(b, Vector3(2.0, 1.5, 1.3), RED_GRANITE, "ISÄNMAAN PUOLESTA 1939–1944")
+		await _henki("patsaat")
 		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.85, "army": true}, "Idle", Vector3(-0.35, 1.5, 0))
+		await _henki("patsaat")
 		_bronze_figure(b, {"hair": "Hair_Long", "height": 1.6, "model": "female"}, "Crouch_Idle", Vector3(0.45, 1.5, 0.15), -0.4)
 		for k in 2:
 			var sl := Node3D.new()
@@ -8826,7 +8912,9 @@ func _build_statues() -> void:
 			_bmesh(b, B.boxm(Vector3(0.36, 0.12, 0.04)), Vector3(0, 2.3, zf + 0.02), BRONZE, Vector3(0, 0, r))
 		_bmesh(b, B.cyl(0.13, 0.13, 0.03, 12), Vector3(0, 2.3, zf + 0.03), BRONZE, Vector3(90, 0, 0))
 		# Ei "army"-asua: sen punaiset kauluslaatat ja olkalaput eivät ole pronssia (ja asu on venäläinen).
+		await _henki("patsaat")
 		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.8}, "Interact", Vector3(-0.42, top, 0), 0.0, 0.5)
+		await _henki("patsaat")
 		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.82}, "Idle", Vector3(0.42, top, 0))
 		_bmesh(b, B.cyl(0.02, 0.02, 1.15, 6), Vector3(0.62, top + 1.15, -0.08), BRONZE)  # kivääri olalla
 		made.append("Jääkärit")
@@ -10666,7 +10754,7 @@ func _build_bus_station() -> void:
 				B.mesh(root, B.boxm(Vector3(0.06, 1.4, 0.14)), Vector3(x, fy + 1.75, zz), brown)
 			x += 2.1
 			k += 1
-	_grill_room(root, gx0, gx1, gd, fz, fy, H, brown, white)
+	await _grill_room(root, gx0, gx1, gd, fz, fy, H, brown, white)
 	for sx: float in [-1.0, 1.0]:  # päätyjen ikkunat
 		for k in 4:
 			var zz := -D / 2.0 + 2.0 + k * (D - 4.0) / 3.0
@@ -10713,6 +10801,7 @@ func _build_bus_station() -> void:
 		g.position = Vector3(x, yr + 0.08, 0)
 		B.mesh(root, B.boxm(Vector3(0.06, 1.45, 0.07)), Vector3(x, yr + 0.75, z1 + 0.06), fascia)  # välipuite
 	# Kirjaimet katolla kyltissä tukijaloilla (ilmakuva: hallipään etureunassa).
+	await _henki("linja-autoasema")
 	var lp := Kyltit.valolaatikko(root, "LINJA-AUTOASEMA", Color(0.22, 0.26, 0.32), Color(0.97, 0.97, 0.97), {"font": 230, "kork": 1.5, "kaksi": true, "syv": 0.3})
 	var lh: float = lp.get_meta("height")
 	var lw: float = lp.get_meta("width")
@@ -10726,6 +10815,7 @@ func _build_bus_station() -> void:
 	B.mesh(mh, B.cyl(1.15, 1.15, 0.12, 32), Vector3.ZERO, Color(0.12, 0.25, 0.62), Vector3(90, 0, 0))
 	B.mesh(mh, B.cyl(0.8, 0.8, 0.16, 32), Vector3.ZERO, Color(0.97, 0.97, 0.97), Vector3(90, 0, 0))
 	for sz: float in [1.0, -1.0]:  # palkki kiekon kummallakin puolella: merkki luetaan myös pihalta
+		await _henki("linja-autoasema")
 		var mp := B.sign_plate(mh, "MATKAHUOLTO", Color(0.12, 0.25, 0.62), Color(0.97, 0.97, 0.97), 0.42, 66, Color(0.12, 0.25, 0.62), "lihava", {"laji": Kyltit.EMALI, "ruuvit": 0.0})
 		mp.position = Vector3(0, 0, 0.1 * sz)
 		mp.rotation.y = 0.0 if sz > 0.0 else PI
@@ -10770,20 +10860,22 @@ func _build_bus_station() -> void:
 		posts.append([str(k + 5), Vector3(-24.0 + k * 10.0, ig + 0.15, zi)])
 	for pp: Array in posts:
 		var pole := B.sign_pole(root, pp[1], 2.4)
+		await _henki("linja-autoasema")
 		var pl := B.sign_plate(pole, str(pp[0]), Color(0.1, 0.25, 0.55), Color(0.97, 0.97, 0.97), 0.42, 70, Color(0.97, 0.97, 0.97), "lihava", {"laji": Kyltit.EMALI, "lev": 0.45})
 		pl.position = Vector3(0, 2.4 + float(pl.get_meta("height")) / 2.0, 0)  # tolpan päässä: numero näkyy laiturille ja pihalle
 	# Linja-autot ajavat pihalle, seisovat laitureissa ja lähtevät (linja_autoliikenne.gd): hallin laiturit ovet halliin
 	# päin (bussi kohti -X), saarekkeen laiturit ovet saarekkeelle (kohti +X).
 	bus_root = root
+	await _henki("linja-autoasema")
 	bus_traffic = BusTraffic.new()
 	bus_traffic.name = "Bussiliikenne"
 	root.add_child(bus_traffic)
 	var inv := root.transform.affine_inverse()
-	bus_traffic.setup(zw + 1.6, zi - 3.0, func(x: float, z: float) -> float:
+	await bus_traffic.setup(zw + 1.6, zi - 3.0, func(x: float, z: float) -> float:
 		var q := root.transform * Vector3(x, 0, z)
 		return drive_y(q.x, q.z) - base,
 		func() -> Vector3:
-			return inv * walker.position if walker != null and walker.visible else Vector3.INF)
+			return inv * walker.position if walker != null and walker.visible else Vector3.INF, _henki)
 	# Toimintopisteet: hallin pariovet (odotushalli ja Matkahuolto), laituri 1 (Vaalan ja Oulun vuoro) ja grillin luukku.
 	for k in 2:
 		spots["linja_halli%d" % k] = [root.transform * Vector3([-21.0, -9.0][k], fy, fz + 0.9), "[E] Linja-autoasema: odotushalli ja Matkahuolto", 1.6]
@@ -10792,6 +10884,7 @@ func _build_bus_station() -> void:
 	for k in 3:
 		var tp := Vector3(14.0 + k * 3.0, 0, zw + 30.0)
 		tp.y = gl.call(tp.x, tp.z)
+		await _henki("linja-autoasema")
 		B.parked_car(root, tp, 0.0, [Color(0.1, 0.1, 0.12), Color(0.85, 0.85, 0.82), Color(0.55, 0.5, 0.42)][k])
 	var front := Vector3(ez.x, 0, ez.y)
 	legend_places.append(["Linja-autoasema", Vector3(c.x, 0, c.y) + front * 30.0, front])
@@ -10966,10 +11059,12 @@ func _build_manta() -> void:
 		B.mesh(root, B.boxm(Vector3(0.12, H, 0.12)), Vector3(sxs * (hw + 0.05), fy + H / 2.0, ez0 - 0.15), white)
 	B.mesh(root, B.boxm(Vector3(W + 0.3, 0.16, 0.12)), Vector3(0, fy + H - 0.05, ez0 - 0.15), white)  # katoksen palkki
 	# Kyltit räystään alla: Coca-Cola, MANTAN, Coca-Cola.
+	await _henki("manta")
 	var sp := Kyltit.valolaatikko(root, "MANTAN", red, Color(1.0, 0.98, 0.95), {"font": 90, "fontti": "cooper", "syv": 0.14})
 	sp.position = Vector3(0, fy + H + 0.3, ez0 - 0.12)
 	var mw: float = sp.get_meta("width")
 	for sxs: float in [-1.0, 1.0]:
+		await _henki("manta")
 		var cc := Kyltit.valolaatikko(root, "Coca-Cola", red, Color(1.0, 1.0, 1.0), {"font": 58, "fontti": "sivellin", "syv": 0.14})
 		var cw: float = cc.get_meta("width")
 		var ch: float = cc.get_meta("height")
@@ -10982,6 +11077,7 @@ func _build_manta() -> void:
 	# Punainen piippu harjalla ja sen etupuolella kyltti.
 	var cy := fy + H + rise
 	B.mesh(root, B.boxm(Vector3(0.7, 0.9, 0.7)), Vector3(0, cy + 0.35, fz - 1.6), red.darkened(0.1))
+	await _henki("manta")
 	var sp2 := Kyltit.valolaatikko(root, "MANTAN", red, Color(1.0, 0.98, 0.95), {"font": 70, "fontti": "cooper", "syv": 0.14})
 	sp2.position = Vector3(0, cy + 0.45, fz - 1.24)
 	# Sisällä tiski ja lämmin valo; myyjä luukulla, asiakas luukun edessä.
@@ -11001,6 +11097,7 @@ func _build_manta() -> void:
 		pb.position = Vector3(sxs * (hw + 0.05), fy + H / 2.0, ez0 - 0.15)
 		pb.add_child(B.box_shape(Vector3(0.14, H, 0.14)))
 		root.add_child(pb)
+	await _henki("manta")
 	var seller := Looks.make(root, {"shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Long",
 		"hair_color": Color(0.25, 0.17, 0.12), "height": 1.66})
 	seller.position = Vector3(hatch_x, fy + 0.1, fz - 0.72)
@@ -11009,6 +11106,7 @@ func _build_manta() -> void:
 	_crowd.append(seller)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1990
+	await _henki("manta")
 	var cu := Looks.make(root, _tori_look(rng, true))
 	cu.position = Vector3(hatch_x - 0.9, gl.call(hatch_x - 0.9, fz + 0.9), fz + 0.9)
 	cu.play("Idle", 0.0)
@@ -11019,6 +11117,7 @@ func _build_manta() -> void:
 	ap.y = gl.call(ap.x, ap.z)
 	for s: float in [-1.0, 1.0]:
 		B.mesh(root, B.boxm(Vector3(0.6, 0.9, 0.03)), ap + Vector3(0, 0.44, s * 0.1), Color(0.15, 0.15, 0.16), Vector3(-s * 12.0, 0, 0))  # yläreunat yhdessä
+	await _henki("manta")
 	var at := B.sign_plate(root, "MEGA MANTA\nKEBAB\nTULINEN\nKASTIKE", Color(0.15, 0.15, 0.16), Color(1.0, 0.92, 0.5), 0.12, 26, Color(0.15, 0.15, 0.16), "tussi", {"ruuvit": 0.0, "paksuus": 0.012})
 	at.position = ap + Vector3(0, 0.5, 0.13)
 	at.rotation_degrees.x = -12.0
@@ -11063,6 +11162,7 @@ func _build_manta() -> void:
 	manta_root = root
 	manta_frame = root.transform * Transform3D(Basis(Vector3(0, 0, -ts), Vector3.UP, Vector3(ts, 0, 0)), Vector3(px, y0, tz1 - 1.2))
 	# Ennätystaulu kioskin kyljessä pöydän kohdalla (kyltti levynä, main.gd _manta_update kirjoittaa tekstin).
+	await _henki("manta")
 	var bt := B.sign_plate(root, "MEGA MANTA -HAASTE\nENNÄTYS\nJääkäri Heikkinen\n2 Mega Mantaa", Color(0.98, 0.96, 0.9),
 		Color(0.7, 0.08, 0.06), 0.16, 30, red)
 	bt.transform = Transform3D(Basis(Vector3(0, 0, -ts), Vector3.UP, Vector3(ts, 0, 0)), Vector3(ts * (hw + 0.035), fy + 2.0, tz1 - 1.55))  # ennen taulu ulkoni seinän reunan yli
@@ -11083,6 +11183,7 @@ func _build_manta() -> void:
 		mo.rotation.y = PI * 0.5 + k * 0.25
 		Mopo.build_model(mo, ["sportti", "krossi"][k], [Color(0.1, 0.3, 0.72), Color(0.88, 0.88, 0.85)][k], {"tuki": true})
 	var car_p := gp + Vector3(ts * 0.6, 0, 3.4)
+	await _henki("manta")
 	B.parked_car(manta_porukka, Vector3(car_p.x, gl.call(car_p.x, car_p.z), car_p.z), 90.0 + ts * 8.0, Color(0.1, 0.1, 0.12))
 	var trng := RandomNumberGenerator.new()
 	trng.seed = 1994
@@ -11091,6 +11192,7 @@ func _build_manta() -> void:
 		if k == 3:
 			tl = _tori_look(trng, false)
 			tl["height"] = 1.72
+		await _henki("manta")
 		var t := Looks.make(manta_porukka, tl)
 		var a := TAU * k / 4.0 + 0.4
 		t.position = gp + Vector3(cos(a) * 0.85, 0, sin(a) * 0.85)
@@ -11129,6 +11231,7 @@ func _build_manta() -> void:
 			if (p - c).dot(fwd) < Lz / 2.0 + front_over + 2.5 and absf((p - c).dot(side)) < hw + 3.0:
 				continue  # katoksen eteen tilaa
 			var pay: Vector2 = ob.ay
+			await _henki("manta")
 			B.parked_car(self, Vector3(p.x, h(p.x, p.y), p.y), rad_to_deg(atan2(pay.x, pay.y)), cols[crng.randi() % cols.size()])
 			ncar += 1
 	spots["manta_paa"] = [root.transform * Vector3(hatch_x + 0.4, fy, fz + 0.8), "[E] Mantan Grilli: luukulta syötävää", 1.3]
@@ -11165,6 +11268,7 @@ func _grill_room(root: Node3D, x0: float, x1: float, gd: float, fz: float, fy: f
 	B.mesh(root, B.boxm(Vector3(ow + 0.2, 0.05, 0.42)), Vector3(cx, oy0 + 0.03, fz + 0.22), steel)
 	for sx: float in [-0.4, 0.4]:
 		B.mesh(root, B.boxm(Vector3(0.04, 0.3, 0.3)), Vector3(cx + sx * ow, oy0 - 0.15, fz + 0.18), steel.darkened(0.3))
+	await _henki("grilli")
 	var sp := Kyltit.valolaatikko(root, "MANTAN GRILLI", red, Color(1.0, 0.97, 0.9), {"font": 100, "fontti": "cooper", "syv": 0.16})
 	sp.position = Vector3(cx, (oy1 + fy + H - 0.5) / 2.0, fz + 0.01)
 	# Sisällä: tiski luukun takana, grilli ja rasvakeitin takaseinällä, huuva, lämmin valo.
@@ -11187,6 +11291,7 @@ func _grill_room(root: Node3D, x0: float, x1: float, gd: float, fz: float, fy: f
 	# Myyjä luukulla ja jonossa kaksi asiakasta.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1968
+	await _henki("grilli")
 	var seller := Looks.make(root, {"shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Buzzed",
 		"hair_color": Color(0.3, 0.22, 0.15), "height": 1.76})
 	seller.position = Vector3(cx - 0.3, fy, fz - 0.85)
@@ -11198,6 +11303,7 @@ func _grill_room(root: Node3D, x0: float, x1: float, gd: float, fz: float, fy: f
 	for q in [2, 3]:  # jonon jatko lauantain lomamiehille (rikos/lomamiehet.gd): paikka ja suunta Kajaanin kehyksessä
 		manta_jono.append([root.transform * Vector3(cx - 0.9 - q * 0.15, fy, fz + 0.85 + q * 0.95), root.rotation.y])
 	for q in 2:
+		await _henki("grilli")
 		var cu := Looks.make(root, _tori_look(rng, true))
 		cu.position = Vector3(cx - 0.9 - q * 0.15, fy, fz + 0.85 + q * 0.95)
 		cu.play("Idle", 0.0)
@@ -11452,6 +11558,7 @@ func _build_trees() -> void:
 			segs.append([Vector2((br[0] as Vector3).x, (br[0] as Vector3).z), Vector2((br[1] as Vector3).x, (br[1] as Vector3).z), float(br[2]) + 0.6])
 		segs.append([CANAL_A, CANAL_B, CANAL_HALF + 2.2])  # seinän reunus ulottuu CANAL_HALF + 1,6 m:iin
 		for sg: Array in segs:
+			await _henki("puiden raivaus")
 			var sa: Vector2 = sg[0]
 			var sb: Vector2 = sg[1]
 			var hw: float = sg[2] + cell * 0.71  # ruudun keskipisteestä: koko ruutu, jonka osa on kaistalla
@@ -11552,6 +11659,7 @@ func _build_furniture() -> void:
 	lamp_parts.append([B.boxm(Vector3(0.26, 0.04, 0.5)), Vector3(0, 8.2, 2.1), Color(1.0, 0.95, 0.8)])
 	var lamp_mesh := _parts_mesh(lamp_parts)
 	for r: Dictionary in data.roads:
+		await _henki("valot ja kadunnimet")
 		if not r.type in ["primary", "secondary", "tertiary", "residential", "trunk", "unclassified", "pedestrian"]:
 			continue
 		var pts := _pts(r.pts)
@@ -11607,7 +11715,9 @@ func _build_furniture() -> void:
 	for xf in _lamps:
 		paat.append(xf * Vector3(0, 8.17, 2.1))
 	Katuvalot.lisaa(self, paat)  # valo illalla ja yöllä
+	await _henki("valojen verkko")
 	_build_crossings()
+	await _henki("suojatiet")
 	# Parkkipaikoille autoja (90-luvun värit), osa paikoista tyhjinä.
 	var cols := [Color(0.6, 0.1, 0.1), Color(0.85, 0.85, 0.82), Color(0.15, 0.25, 0.45), Color(0.25, 0.35, 0.2),
 		Color(0.55, 0.5, 0.42), Color(0.1, 0.1, 0.12), Color(0.7, 0.6, 0.2)]
@@ -11624,6 +11734,7 @@ func _build_furniture() -> void:
 	var raati := 0
 	_plan_pilluralli()
 	for pk: Dictionary in pks:
+		await _henki("parkkiautot")
 		var poly := _pts(pk.pts)
 		if poly.size() < 4 or cars > 200 or int(pk.get("bus", 0)) == 1:
 			continue
@@ -11651,6 +11762,7 @@ func _build_furniture() -> void:
 					continue  # pillurallin autoille ja porukalle tilaa (rikos/pilluralli.gd)
 				var yaw := atan2(ay.x, ay.y) + (PI if rr == 1 else 0.0)
 				B.parked_car(self, Vector3(p.x, h(p.x, p.y), p.y), rad_to_deg(yaw), cols[_rng.randi() % cols.size()])
+				await _henki("parkkiauto")
 				cars += 1
 		if int(pk.id) == 41674483:
 			raati = cars - before
@@ -12138,6 +12250,7 @@ func _build_people() -> void:
 	var n := 0
 	var k := 0
 	while n < PEOPLE_MAX and k < lines.size():
+		await _henki("ihmiset")
 		var ln: Array = lines[k]
 		k += 1
 		var group := 2 if rng.randf() < 0.3 else 1
@@ -12271,6 +12384,7 @@ func _build_traffic() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1994
 	for k in CARS:
+		await _henki("liikenne")
 		var car := TrafficCar.new()
 		car.van = rng.randf() < 0.18
 		car.cruise = rng.randf_range(10.0, 13.0)  # 36–47 km/h kaupungissa

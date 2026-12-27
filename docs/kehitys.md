@@ -1564,7 +1564,13 @@ ajetaan pääsäikeessä. `WorkerThreadPool` toimii selaimessa (tehtävä ajetaa
 Ctrl+R:n ja Cmd+R:n selaimelle. "Lopeta"-painiketta ei ole selaimessa (`menu.gd`): moottorin sulkeminen jättäisi sivulle elottoman kuvan.
 **Selainversion kokeilu paikallisesti:** Godot 4.7.2 ja `web_nothreads_release.zip` vientipohjiin, `godot --headless --path . --export-release Web
 <kansio>/index.html`, `python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
-alkuvideoon ja pihalle asti, Esc-valikko, F5 ja "Jatka peliä". Työpöydän `--selaintapa` ei korvaa tätä.
+alkuvideoon ja pihalle asti, Esc-valikko, F5 ja "Jatka peliä". Työpöydän `--selaintapa` ei korvaa tätä. CI (`pages.yml`) avaa viedyn
+version päättömässä Chromessa ja odottaa latauksen loppuun: `python3 tools/testit/selainkaynnistys.py <kansio>` (vaiheiden kestot konsolista;
+WebGL ohjelmistopiirrolla, joten piirron nopeutta se ei mittaa).
+**Kajaani selaimessa (V-800):** ilman säikeitä Kajaani rakentuu juna- tai bussimatkan aikana pääsäikeessä paloina (`kajaani.gd
+rakenna_vaiheittain`): pitkien vaiheiden silmukoissa on hengähdyspaikkoja (`await _henki("nimi")`), joissa piirretään ruutu, kun pala on
+kestänyt 30 ms (latausruudussa 200 ms). Taustasäikeessä ja kerralla rakennettaessa `_henki` palaa heti. Uuteen raskaaseen silmukkaan (hahmot,
+autot, kyltit) lisätään oma `_henki`; funktio, jossa se on, kutsutaan `await`illa. `matka_tokkiminen.gd -- --selaintapa` tulostaa yli 120 ms:n palat.
 **Paketin datatiedostot:** Godot vie itse vain resurssit; omat `.bin`-tiedostot (maastot, puut, ilmeet) tulevat pakettiin vain, jos
 `export_presets.cfg`:n `include_filter` mainitsee ne (kaikissa kolmessa paketissa). `python3 tools/testit/vientipaketti.py <paketti.pck>`
 luettelee puuttuvat, ja `pages.yml` ajaa sen jokaisessa viennissä. Paketin saa ilman vientipohjia: `godot --headless --path .
