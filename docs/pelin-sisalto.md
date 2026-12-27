@@ -11,7 +11,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
 ## Pelin kulku
 
 - **Alkuvideo:** vain pelin aloituksesta: päävalikon "Uusi peli" tai ilman tallennusta "Aloita peli" lataa pelin
-  alkuvideon aikana. Käynnistys avaa aina ensin päävalikon, myös ensimmäisellä kerralla (`scripts/alkuvideo.gd`):
+  alkuvideon aikana. Käynnistys avaa aina ensin päävalikon, myös ensimmäisellä kerralla. Selaimessa videota ei voi ohittaa, koska peli
+  latautuu sen alla (`scripts/alkuvideo.gd`):
   videoksi tallennettu 3D-välianimaatio alkutilanteesta (`scripts/alkukohtaus.gd`, video
   `assets/video/alkuvideo.ogv`): "Olipa kerran..." kesällä 1996 alkuperäisen Normipäivän kodilla, sankari tekee pelin
   nörtin huoneessa, vaimo tunnistaa itsensä pelistä, kassi lentää etuovelta pihalle, puhelinkoppi ja Santtu, taksi

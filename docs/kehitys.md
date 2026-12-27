@@ -1571,12 +1571,17 @@ Käynnistys avaa valikon myös ilman tallennusta; silloin "Aloita peli" toimii k
 ja valikko odottaa valintaa kuten selaimessa (alla) eikä rakenna maailmaa turhaan: valinta lataa kentän heti (`main.gd odota_valinta`,
 V-229; ennen "Aloita peli" odotti taustalatausta noin minuutin). Skriptit, jotka odottavat latausta tuoreella HOMEella
 (`selain_valimuistit.gd`, `sulkeminen.gd`, `matka_tokkiminen.gd`), käynnistävät siksi latausruudulla (`skip_menu`); `kaantyyko.sh` `--ei-ennakkovalikkoa`.
-**Selaimessa** (ei säikeitä) rakennus valikon takana jumittaisi valikon, joten valikko vain odottaa: maailma rakennetaan vasta "Jatka peliä"
--valinnan jälkeen latausruudussa (`menu.odottaa_valintaa`, signaali `valittu`), ja kentän uudelleen lataavat valinnat (Uusi peli, Aloita
-peli, Lataa peli) toteutuvat heti (`kun_valmis(cb, true)`), jolloin maailmaa ei rakenneta turhaan. Työpöydällä samaa kokeilee
-`-- --selaintapa` (esim. `ennakkovalikko.gd`-testissä). Samasta syystä selaimessa alkuvideo toistetaan vasta, kun peli on
-ladattu (latausruutu ensin, `main.gd video_lopuksi`): rakennus videon aikana pääsäikeessä tökki videota. Työpöydällä mitattuna
-(`KESTO=10 ... alkuvideo_tokkiminen.gd -- --selaintapa`) video alkoi 8,3 s:ssa, eikä yksikään ruutu videon aikana ylittänyt 50 ms.
+**Selaimessa** (ei säikeitä) maailma rakentuu valikon takana pääsäikeessä paloina (`main.gd esirakennus`, `Taustarakennus.valikossa`: ruutu
+25 ms:n välein, latausruudussa 150 ms). Valikko vastaa palojen välissä, ja pisin pala on noin 2 s. "Jatka peliä" ja ilman tallennusta "Aloita
+peli" (`menu.gd _aloita_rakennettu`) käyttävät tätä maailmaa, eli kenttää ei ladata uudelleen. "Uusi peli" vanhan tallennuksen päältä ja "Lataa peli"
+keskeyttävät rakennuksen vaiheiden välissä (`main.gd keskeyta_rakennus`): suora `reload_current_scene` jätti vanhan rakennuksen ikuiseen
+silmukkaan. Pihan ensimmäiset kuvat piirretään vasta valinnan jälkeen (`_piirra_piha`, joka suuntaan), koska niiden varjostimet jähmettäisivät
+valikon. Jos tallennus on kokeiluversion ulkopuolella, mitään ei rakenneta ennen valintaa (`odota_valinta`). Työpöydällä samaa kokeilee
+`-- --selaintapa`, esim. `ennakkovalikko.gd`-testissä `JATKA=1` ja `UUSI=1` (tallennuksen kanssa ja ilman).
+**Alkuvideo selaimessa:** videon toistaa sivu pelin päällä (`window.alkuvideo`, `tools/web/alkuvideo_sivulle.py`, `alkuvideo.gd sivulla`), koska
+pelin oma toistin seisoisi rakennuksen ajan. Se alkaa heti valinnasta, ja peli rakentuu sen alla. Sitä ei voi ohittaa (käyttäjän päätös
+27.12.2026). Jos video ei toistu tai seisoo 10 s, latausruutu tulee esiin. Skripti pakkaa videon selaimelle mp4:ksi ja webm:ksi (10 Mt kumpikin,
+selain hakee toisen); `alkuvideo.ogv` ei ole selainpaketissa.
 **Säikeet selaimessa:** säikeettömässä selainversiossa `Thread.start` palauttaa OK, mutta funktiota ei koskaan ajeta ja `is_alive` jää
 todeksi, joten säikeen odotus ei pääty (8.–25.12.2026 "Aloita peli" ja "Jatka peliä" jumittuivat selaimessa vaiheeseen "Pyörä…").
 Taustatyö tehdään siksi aina `taustarakennus.gd`:n kautta: `kaytossa()` on epätosi ilman säikeitä ja `--selaintapa`-ajossa, ja vaiheet
@@ -1607,15 +1612,15 @@ päivityksessä kokeillaan CI:ssä joka alustalla (`kokeile_paivitys.sh`, `kokei
 lisää `-- --ei-taustarakennusta`: jos tallennus on, kesken katkennut taustarakennus kaatuu (koodi 134).
 **Selainversion kokeilu paikallisesti:** Godot 4.7.2 ja `web_nothreads_release.zip` vientipohjiin, valmiit välimuistit (alla),
 `godot --headless --path . --export-release Web <kansio>/index.html`, `python3 tools/web/jaa_paketti.py <kansio>`,
-`python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
+`python3 tools/web/alkuvideo_sivulle.py <kansio>` (tarvitsee ffmpegin), `python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
 alkuvideoon ja pihalle asti, Esc-valikko, F5 ja "Jatka peliä". Työpöydän `--selaintapa` ei korvaa tätä. CI (`pages.yml`) avaa viedyn
-version päättömässä Chromessa ja odottaa latauksen loppuun: `python3 tools/testit/selainkaynnistys.py <kansio>` (vaiheiden kestot konsolista;
+version päättömässä Chromessa, napsauttaa "Aloita peli" ja odottaa alkuvideon ja latauksen loppuun: `python3 tools/testit/selainkaynnistys.py <kansio>` (vaiheiden kestot konsolista;
 WebGL ohjelmistopiirrolla, joten piirron nopeutta se ei mittaa). Se antaa `loput.pck`:n vasta, kun maailma on rakennettu, ja vika on myös
 alkulatauksesta puuttuva tiedosto tai ääni sekä valmis välimuisti, joka ei osu.
 **Selainversion lataus (#526):** `tools/web/jaa_paketti.py` jakaa viedyn paketin kahtia. `index.pck` riittää valikkoon ja pihaan, ja
-`loput.pck` (äänet, alkuvideo, myöhemmät hahmot) latautuu taustalla heti pelin käynnistyttyä (`scripts/loput.gd`, sivun `window.loput`).
-Uusi peli rakentaa pihan odottamatta sitä, tallennettu peli odottaa sen ensin, ja peli alkaa vasta, kun se on liitetty ("Haetaan ääniä ja
-kuvia: N %"). Uusi tiedosto, jota tarvitaan ennen sitä, menee listaan `ALKU`; skripti ei saa `preload`ata `loput.pck`:n tiedostoa (jako
+`loput.pck` (äänet, myöhemmät hahmot) latautuu taustalla heti pelin käynnistyttyä (`scripts/loput.gd`, sivun `window.loput`).
+Uusi peli rakentaa pihan odottamatta sitä, tallennettu peli odottaa sen ensin, ja Kaisuan tila ja pihan ensimmäinen kuva tehdään vasta, kun
+se on liitetty ("Haetaan ääniä ja kuvia: N %"). Uusi tiedosto, jota tarvitaan ennen sitä, menee listaan `ALKU`; skripti ei saa `preload`ata `loput.pck`:n tiedostoa (jako
 pysähtyy virheeseen). Selaimessa `audio.gd` lataa äänen vasta ensimmäisellä soitolla, ja `Loput.puuttuu()` kertoo, saako ääniä jo soittaa.
 Julkaisu pakkaa äänet selainta varten tiiviimmin (`tools/web/aanet_pienemmiksi.py`; repon tiedostot eivät muutu). Latausruudun takana ei
 piirretä 3D-kuvaa, eikä kokeiluversio rakenna kaupan ja Pitkän Tanelin sisätiloja. Maaston törmäys tehdään neliöpaloina
@@ -1625,8 +1630,13 @@ piirretä 3D-kuvaa, eikä kokeiluversio rakenna kaupan ja Pitkän Tanelin sisät
 | Mittaus 27.12.2026 (päätön Chrome, 4 ydintä, ohjelmistopiirto, paikallinen palvelin) | Ennen | Nyt |
 |---|---|---|
 | Ladattava ennen pelin käynnistymistä (gzip) | 161 Mt | 66 Mt |
-| Taustalla ladattava (gzip) | – | 64 Mt |
-| Sivun avaamisesta pihalle | n. 66 s | 32 s |
+| Taustalla ladattava (gzip), video mukana | – | 63 Mt |
+| Sivun avaamisesta maailman valmistumiseen | n. 66 s | 32 s |
+
+Uuden pelin alku samalla koneella: valikko n. 10 s sivun avaamisesta, alkuvideo 0,4–2,3 s painalluksesta ja maailma valmiina videon alla
+n. 22 s painalluksesta (ennen video odotti maailman valmistumista).
+Pihan ensimmäiset kuvat vievät ohjelmistopiirrolla noin 35 s (näytönohjaimella pääosin varjostimien käännöstä). Ennen ne tulivat vasta pelin
+alettua ja jähmettivät sen 11 s:ksi; nyt pisin ruutu pelin alettua on 1–3 s.
 
 Oikealla näytönohjaimella varjostimien käännös on suurempi osa ajasta (V-182), joten luvut eivät ole samat käyttäjän koneella.
 **Varjostimet selaimessa (#526):** Godotin Compatibility-piirto kääntää jokaisesta materiaalista myös oletusversion, jossa ovat kaikki

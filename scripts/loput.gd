@@ -19,7 +19,8 @@ static func aloita() -> void:
 		JavaScriptBridge.eval("window.loput.hae()", true)
 
 
-## Odottaa, että kaikki on haettu, ja liittää paketin. nayta(osuus 0..1) joka ruudussa.
+## Odottaa, että kaikki on haettu, ja liittää paketin. nayta(osuus 0..1) joka ruudussa (saa jäädä
+## odottamaan: main.gd _keskeyta).
 static func odota(puu: SceneTree, nayta: Callable) -> void:
 	aloita()
 	while _odottaa:
@@ -29,5 +30,5 @@ static func odota(puu: SceneTree, nayta: Callable) -> void:
 				push_error("loput.pck ei auennut: äänet ja osa hahmoista puuttuu")
 			_odottaa = false
 			return
-		nayta.call(float(JavaScriptBridge.eval("window.loput.saatu / window.loput.koko", true)))
+		await nayta.call(float(JavaScriptBridge.eval("window.loput.saatu / window.loput.koko", true)))
 		await puu.process_frame
