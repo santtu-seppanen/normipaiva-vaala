@@ -8,7 +8,7 @@ näytönohjainta) ja lukee konsolia. Sivu napsauttaa päävalikosta "Aloita peli
 rakentuu sen alla, ja peli alkaa videon loputtua (docs/kehitys.md "Selainversion lataus"). Jokaisen vaiheen kesto tulostuu
 (--ajastus), samoin siinä käännettyjen varjostinohjelmien määrä ja niiden odotus (oma laskuri sivulla: ruutu voi seistä pelkän
 käännöksen takia). Kunnossa, kun viimeinen vaihe (valikko) tulostuu ja video on toistunut loppuun. Vika: aikaraja (jumi kertoo
-viimeisen vaiheen), skriptivirhe, moottorin kaatuminen tai toistumatta jäänyt video. Säikeettömän selainversion jumit eivät näy
+viimeisen vaiheen), skriptivirhe, moottorin kaatuminen, toistumatta jäänyt video tai valikon biisi, joka ei soi tai jää videon alle. Säikeettömän selainversion jumit eivät näy
 työpöydällä: 8.–25.12.2026 lataus jäi ikuisesti vaiheeseen "Pyörä…".
 """
 import functools
@@ -50,12 +50,17 @@ LASKURI = """<script>
 		const c = document.getElementById('canvas'), r = c.getBoundingClientRect(), k = Math.min(r.width / 1280, r.height / 720);
 		const t = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 + (343 - 360) * k };
 		for (const n of ['mousemove', 'mousedown', 'mouseup']) c.dispatchEvent(new MouseEvent(n, Object.assign({ button: 0, buttons: n === 'mousedown' ? 1 : 0 }, t)));
-		log('SELAIN napsautus: Aloita peli');
+		biisi('valikossa'); log('SELAIN napsautus: Aloita peli');
+	}
+	// Valikon biisi (sivun_biisi.gd): soi valikossa ja loppuu ennen kuin video alkaa.
+	function biisi(missa) {
+		const b = window.biisi;
+		log('SELAIN biisi ' + missa + ': ' + (b && !b.soitin.paused && (b.soi || b.vahvistin.gain.value > 0.01) ? 'soi' : 'hiljaa'));
 	}
 	let ed = '';
 	setInterval(() => {
 		const v = window.alkuvideo;
-		if (v && v.tila !== ed) { ed = v.tila; log('SELAIN alkuvideo ' + ed + (v.video ? ' ' + v.video.currentTime.toFixed(1) + ' s' : '')); }
+		if (v && v.tila !== ed) { ed = v.tila; log('SELAIN alkuvideo ' + ed + (v.video ? ' ' + v.video.currentTime.toFixed(1) + ' s' : '')); if (ed === 'soi') setTimeout(biisi, 500, 'videon alla'); }
 	}, 100);
 })();
 </script>"""
@@ -122,6 +127,9 @@ def main():
             tila['viimeinen'] = teksti[:60]
         if teksti.startswith('SELAIN alkuvideo'):
             video = teksti.split()[2]
+        if teksti in ('SELAIN biisi valikossa: hiljaa', 'SELAIN biisi videon alla: soi'):
+            tila['tulos'] = 'virhe: ' + teksti
+            break
         if MAAILMA in teksti:
             maailma_valmis.set()
         if PUUTTUVA.search(teksti):
