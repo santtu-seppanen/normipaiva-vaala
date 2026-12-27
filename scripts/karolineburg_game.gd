@@ -123,6 +123,9 @@ var _sali: Node3D              # salin kiinteät osat (kuori ja kalusteet): yhdi
 var _ikkunat: Array = []
 var _flames: Array[MeshInstance3D] = []
 var _lights: Array[OmniLight3D] = []
+var _tehot: Array[float] = [1.7, 1.7, 1.7, 1.3, 1.0]  # kynttilävalojen teho kellon mukaan (_valaistus)
+var _yleisvalo: OmniLight3D
+var _env: Environment
 var _bot_path: Array[Vector2] = []
 var _bot_goal := ""
 var _t := 0.0
@@ -146,9 +149,10 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.02, 0.02, 0.04)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(1.0, 0.86, 0.68)
-	env.ambient_light_energy = 0.5
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 3.0  # valkoiset liinat ja listat eivät pala puhki kynttilöiden vieressä
+	_env = env
+	_valaistus(S.kello_min(self))
 	_cam.environment = env
 	add_child(_cam)
 	_cam.make_current()
@@ -238,9 +242,9 @@ func _build_room() -> void:
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(0, 3.3, 1.5)
 	fill.omni_range = 16.0
-	fill.light_energy = 0.55
-	fill.light_color = Color(1.0, 0.88, 0.7)
+	fill.light_specular = 0.0  # ei kiiltoläikkää lakattuun lattiaan
 	add_child(fill)
+	_yleisvalo = fill
 	_obst.append(Rect2(-hx, -2.05, 1.45, 1.75))  # runonlaulajan penkki
 	_obst.append(Rect2(STATION_X + 0.45, -2.4, 1.2, 5.1))  # tarjoilupöytä
 
@@ -253,6 +257,18 @@ func _sconce(at: Vector3, etu: Vector3) -> void:
 
 
 ## Kynttilä kohtaan at (vanhemman kehyksessä). Liekki jää yhdistämisen ulkopuolelle (meta "liikkuu"): peli lepattaa sitä.
+## Salin valo pelin kellon mukaan: päivällä ikkunoista tulee vaaleaa yleisvaloa, illalla ja yöllä valaisevat vain kynttilät (lämmin
+## hämärä, jossa pöydät ovat valon keskellä). Päivän osuus samasta auringon korkeudesta kuin ikkunoiden maisema (Kartano.paivita_taivas).
+func _valaistus(kello_min: float) -> void:
+	var paiva := clampf((26.0 + 30.0 * cos((kello_min - 13.5 * 60.0) / 1440.0 * TAU)) / 20.0, 0.0, 1.0)
+	_env.ambient_light_color = Color(1.0, 0.74, 0.5).lerp(Color(0.98, 0.93, 0.84), paiva)
+	_env.ambient_light_energy = lerpf(0.3, 0.55, paiva)
+	_yleisvalo.light_color = Color(1.0, 0.76, 0.5).lerp(Color(1.0, 0.94, 0.84), paiva)
+	_yleisvalo.light_energy = lerpf(0.25, 0.5, paiva)
+	for i in _tehot.size():
+		_tehot[i] = [1.7, 1.7, 1.7, 1.3, 1.0][i] * lerpf(1.0, 0.7, paiva)
+
+
 func _candle(parent: Node3D, at: Vector3, h: float) -> void:
 	var k := Kartano.kynttila(h)
 	k.position = at
@@ -946,7 +962,7 @@ func _sync(delta: float) -> void:
 		var f := _flames[i]
 		f.scale = Vector3(0.8, 1.7 + sin(_t * 11.0 + i * 1.7) * 0.25, 0.8)
 	for i in _lights.size():
-		_lights[i].light_energy = [1.7, 1.7, 1.7, 1.3, 1.0][mini(i, 4)] * (1.0 + sin(_t * 7.0 + i * 2.1) * 0.05)
+		_lights[i].light_energy = _tehot[mini(i, 4)] * (1.0 + sin(_t * 7.0 + i * 2.1) * 0.05)
 	# Runonlaulaja soittaa laulun aikana: kädet kanteleen kielillä, muuten sylissä.
 	if _singer != null:
 		var playing := _song > 0.0
