@@ -114,6 +114,7 @@ jobs:
 
       - name: Linux AppImage
         run: |
+          sudo apt-get install -y -qq desktop-file-utils >/dev/null  # appimagetool tarkistaa .desktop-tiedoston
           curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
           chmod +x /tmp/appimagetool
           APPIMAGETOOL=/tmp/appimagetool tools/asennus/linux.sh build/lin/Normipaiva.x86_64 ulos/Normipaiva-Linux.AppImage
@@ -157,6 +158,7 @@ jobs:
           hdiutil attach -nobrowse -readonly -mountpoint "$m" Normipaiva-Mac.dmg
           mkdir -p asennettu && ditto "$m"/*.app asennettu/Normipaiva.app
           hdiutil detach "$m"
+          codesign --verify --deep --strict asennettu/Normipaiva.app
           asennettu/Normipaiva.app/Contents/MacOS/* --headless --quit-after 60 2>&1 | tee loki.txt
           ! grep -E "SCRIPT ERROR|Parse Error|Couldn't load project data" loki.txt
       - name: Kokeile päivitystä
@@ -166,8 +168,10 @@ jobs:
           rm -rf uusi.app
       - uses: actions/upload-artifact@v5
         with:
-          name: dmg
-          path: Normipaiva-Mac.dmg
+          name: mac
+          path: |
+            Normipaiva-Mac.dmg
+            Normipaiva-Mac.zip
           compression-level: 0
           retention-days: 3
 
@@ -194,8 +198,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v6
         with:
+          name: paketit
           path: ulos
-          merge-multiple: true
+      - uses: actions/download-artifact@v6  # viimeisenä: uudelleen allekirjoitettu Mac-zip korvaa viedyn
+        with:
+          name: mac
+          path: ulos
       - name: Julkaise
         env:
           GH_TOKEN: ${{ github.token }}
