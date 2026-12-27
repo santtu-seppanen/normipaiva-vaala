@@ -1138,8 +1138,11 @@ const TYN_DOOR_WALL_Z := 1.6  # mokki.gd DOOR_WALL_Z: ulko-ovi tynnyrin päädys
 const TYN_BENCH_Y := 1.15  # ylälauteen yläpinta: lattia 0,68 + istumakorkeus (jalkapohjat lattialla)
 const TYN_BENCH_FRONT := -0.38  # ylälauteen etureuna (x)
 const TYN_KIUAS := Vector3(0.25, 0, -1.25)
+## Santun istumarepliikit laavun tynnyrisaunassa (lay.istuu, V-649): mökin repliikit puhuvat mökistä.
+const SAUNA_SANTTU_SIT_TYNNYRI := ["Kippis! Kylän sauna, ja lämmin ku pesä.", "Aaah. Tynnyri se vasta löylyn pittää.",
+	"Heitä vielä yks, ei se meitä tapa."]
 const SAUNA_TYNNYRI := {
-	"title": "TYNNYRISAUNA", "intro": "Lämmin puu, pieni kiuas nurkassa ja lasiovesta kajastaa pukuhuone.",
+	"title": "TYNNYRISAUNA", "istuu": SAUNA_SANTTU_SIT_TYNNYRI, "intro": "Lämmin puu, pieni kiuas nurkassa ja lasiovesta kajastaa pukuhuone.",
 	"keila": false, "usva": 0.55,  # ahdas tynnyri: ikkunan keila ja täysi usva täyttivät koko kuvan haalealla sironnalla
 	"hero": Vector3(-0.3, 0.68, -1.12), "hip": Vector3(-0.64, 0, -1.12), "face": Vector3(1, 0, 0), "ladle": 0.55,
 	"bench_y": TYN_BENCH_Y, "floor_y": 0.68, "views": Vector3(-0.45, 1.35, -0.75),
@@ -1881,7 +1884,7 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	Sfx.play("cloth", -6.0, 0.9)
 	if on_sit.is_valid():
 		on_sit.call()  # kamera kuvaan, jossa istuva puhuja näkyy
-	var santun: Array = SAUNA_SANTTU_SIT_MUUALLA if L.get("muualla", false) else SAUNA_SANTTU_SIT
+	var santun: Array = L.get("istuu", SAUNA_SANTTU_SIT_MUUALLA if L.get("muualla", false) else SAUNA_SANTTU_SIT)
 	while _now_ms() < tulo_loppu:  # ovella sanottu loppuun ennen seuraavaa
 		await get_tree().process_frame
 	var istuu: String = (SAUNA_HELENA_SIT if helena else santun).pick_random()
@@ -7016,7 +7019,7 @@ const LOPPU_KOHTAUS := {
 		"hahmot": [["pelaaja", Vector3(0.2, 0, -1.2)]],
 		"repliikit": [[0, "Sankari", "Santtu? Ens lauantaina saunaan?"]]},
 	6: {"otsikko": "NORMIPÄIVÄ", "ala": "Illalla saunan jälkeen sankari näytti Helenalle uuden pelinsä, jossa Helena on mukana. Helena: \"No, ihan näytän ittelleni.\"",
-		"hahmot": [["pelaaja", Vector3(0.35, 0, -1.2)], ["helena", Vector3(-0.55, 0, -1.3)], ["santtu", Vector3(1.4, 0, -2.0)],
+		"hahmot": [["pelaaja", Vector3(0.35, 0, -1.2)], ["helena", Vector3(-0.55, 0, -1.3)], ["santtu", Vector3(1.4, 0, -2.0), true],  # true = savukala kädessä
 			["masa", Vector3(-1.5, 0, -2.2)]],
 		"repliikit": [[3, "Masa", "Talbot veti kuorman ku juna!"], [2, "Santtu", "Savukalaa tupaantuliaisiksi."],
 			[1, "Helena", "Kaks huonetta ja keittiö. Meiän."]], "tuoli": true},
@@ -7052,6 +7055,8 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 		hahmot.append(_farm_person(st, lk if not lk.is_empty() else Looks.player(), h[1], Vector3.ZERO, h[0] == "pelaaja"))
 		if h[0] == "poliisi":
 			Lakit.koppalakki(hahmot.back(), "poliisi")
+		if h.size() > 2 and h[2]:
+			_loppu_kala(hahmot.back())
 	# Katseet: ensimmäinen (pelaaja) toiseen, muut pelaajaan; yksin ollessa kadulle.
 	for i in hahmot.size():
 		var ch: Node3D = hahmot[i]
@@ -7194,6 +7199,20 @@ func _loppu_laatikot(st: Dictionary, c: Vector3) -> Array:
 			y += koot[i].y
 		out.append(b)
 	return out
+
+
+## Savukala Santun oikeassa kädessä: roikkuu pyrstöstä nyrkissä rinnan edessä (V-648).
+func _loppu_kala(ch: Node3D) -> void:
+	var kala := Node3D.new()
+	var malli := Ruoka.savukala()
+	# Pää alas, pyrstö ylös (+Y), kylki kameraan (kapea selkä näytti kepiltä). Iso ahven: näkyy puolikuvassa.
+	malli.basis = (Basis(Vector3.UP, PI / 2.0) * Basis(Vector3.RIGHT, PI / 2.0)).scaled(Vector3.ONE * 1.35)
+	kala.add_child(malli)
+	for mi in malli.find_children("*", "MeshInstance3D", true, false):
+		mi.set_meta("pehmea", true)  # pyrstö on nyrkin sisällä
+	ch.set_ik("kala", "upperarm_r", "lowerarm_r", "hand_r", Vector3(0.2, 1.18, -0.36), Vector3(0.6, 0.7, 0.1))
+	Ote.hold(ch, "_r", kala, 0.014, Vector3(0, 0.255, 0), {"pysty": 1.0})
+	tarina_loppu_cast["kala"] = kala
 
 
 ## Loppu 2: kassi putoaa ylhäältä (ikkunasta) pelaajan viereen ja tömähtää.

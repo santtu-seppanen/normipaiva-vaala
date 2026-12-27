@@ -122,8 +122,9 @@ static func _s(a: float, b: float, t: float) -> float:
 	return smoothstep(a, b, t)
 
 
-## Asento hetkellä t (0..KESTO). humala 0..1 huojuttaa hahmoja, kello = juokseva aika huojuntaan (ei pysähdy kaljojen väliin).
-func aseta(t: float, humala: float, kello: float) -> void:
+## Asento hetkellä t (0..KESTO). humala 0..1 huojuttaa pelaajaa ja isannan_humala isäntää (alle 0 = sama kuin pelaajalla),
+## kello = juokseva aika huojuntaan (ei pysähdy kaljojen väliin).
+func aseta(t: float, humala: float, kello: float, isannan_humala := -1.0) -> void:
 	if _t0 < KILAUS and t >= KILAUS:
 		aani.emit("kilahdus")
 	if _t0 < JUO[0] + 0.05 and t >= JUO[0] + 0.05:
@@ -132,7 +133,8 @@ func aseta(t: float, humala: float, kello: float) -> void:
 	oma.visible = t >= VAIHTO
 	tarjottu.visible = t < VAIHTO
 	for ch: Node3D in [pelaaja, isanta]:
-		_hahmo(ch, t if ch == pelaaja else t - 0.07 * _s(KILAUS, NOSTO[1], t), humala, kello + (0.0 if ch == pelaaja else 1.9))
+		_hahmo(ch, t if ch == pelaaja else t - 0.07 * _s(KILAUS, NOSTO[1], t),
+			humala if ch == pelaaja or isannan_humala < 0.0 else isannan_humala, kello + (0.0 if ch == pelaaja else 1.9))
 	_vasen(t)
 
 

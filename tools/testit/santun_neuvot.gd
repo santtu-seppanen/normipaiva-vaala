@@ -128,6 +128,12 @@ func run() -> void:
 	main.mokki.kaisua.rain_amount = 1.0
 	_ok(not "Ilta on kaunis järvellä." in main._ajan_rivit(Mokki.SANTTU_AMBIENT), "N6 sadeilta")
 	main.mokki.kaisua.rain_amount = sade0
+	# V-641: kahvia tarjotaan päivällä, ei illalla klo 22.43.
+	var kahvi := func(l: String) -> bool: return "kahvia" in l.to_lower()
+	main.clock_min = 12.0 * 60.0
+	_ok(main._ajan_rivit(Mokki.SANTTU_LINES).any(kahvi) and main._ajan_rivit(Mokki.SANTTU_AMBIENT).any(kahvi), "N6 kahvia päivällä")
+	main.clock_min = 22.0 * 60.0 + 43.0
+	_ok(not main._ajan_rivit(Mokki.SANTTU_LINES).any(kahvi) and not main._ajan_rivit(Mokki.SANTTU_AMBIENT).any(kahvi), "N6 ei kahvia illalla")
 	# N7: aamulappu.
 	_paiva(["kahvi"])
 	var lappu: Array = main._aamun_otsikot()

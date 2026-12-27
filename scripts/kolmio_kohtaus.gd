@@ -5,7 +5,7 @@ extends CanvasLayer
 ##   "ovi"    naisen ovi illalla: nainen ovella, kolmiomittaajat portaiden juurella lahjat molemmissa käsissä rinnan
 ##            edessä. Lahjat ojennetaan vuorotellen kuin itämaan tietäjät ja ne päätyvät kuistin pöydälle; jos pelaajan
 ##            lahja puuttuu, ovi paukahtaa kiinni (r.ok = false).
-##   "vaara"  väärä ovi: joku muu avaa (mummo kepin kanssa, Pannu-Sulo kanisterin kanssa, ...) ja pelaaja perääntyy.
+##   "vaara"  väärä ovi: joku muu avaa (mummo kepin kanssa, Verotoimiston Raimo, ...) ja pelaaja perääntyy.
 ##   "aamu"   onnellinen loppu: aamukahvit naisen keittiössä, nainen kaataa kahvia, kaveri paistaa lettuja, mansikat,
 ##            kermavaahto ja ruusut maljakossa pöydällä.
 ## Kohde on Vaala (kolmiomittaus.gd SITES: Katja, Tero ja Timo); luvun 6 "koti"-kohde poistui Päivin mukana.
@@ -95,8 +95,6 @@ func _look(nimi: String) -> Dictionary:
 			return Looks.HEVARI_TERO
 		"Sivikki-Timo":
 			return Looks.SIVIKKI_TIMO
-		"Pannu-Sulo":
-			return Looks.SULO
 		"Sinikka":
 			return Looks.sinikka_seura()  # sisällä eteisessä ilman olkihattua
 	return RESIDENTS.get(nimi, Looks.SULO)
@@ -463,9 +461,6 @@ func _build_porch() -> void:
 		_person("Sinä", Vector3(-0.35, 0, 1.9), 0.1)
 		if who == "Mummo kepin kanssa":
 			_cane = Mummot.keppi()
-		elif who == "Pannu-Sulo":
-			var can := B.mesh(_stage, B.boxm(Vector3(0.26, 0.4, 0.16)), Vector3(-0.45, 0.72, -0.35), Color(0.88, 0.84, 0.74))
-			B.mesh(can, B.cyl(0.03, 0.03, 0.06, 8), Vector3(0.06, 0.22, 0), Color(0.8, 0.1, 0.1))
 
 
 ## Lahjat 3D:nä (kolmio_lahjat_mallit.gd): litran mansikkarasia (kaltevat pahviseinät, umpinaiset marjat kekona),

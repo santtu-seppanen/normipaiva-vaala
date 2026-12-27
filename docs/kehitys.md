@@ -2260,6 +2260,12 @@ tapahtuma ja tallennus. Teiden omat testit:
   edessä ole runkoja (`vaala.gd _raivaa_ajopinnat`). Aja, kun Vaalaan lisätään katu, liittymä, piha tai ovi.
 - `--scene=santun_neuvot` (rivit SN, ei kuvia): Santun neuvot, muistutukset ja jutut seuraavat hommien, luvun, kellon ja sään
   tilaa. Uusi pakollinen vaihe lukuihin 1–3 tarvitsee joko oman Santun vihjeen (`quests.gd` hint) tai rivin `MITAS_VAIHE`:een.
+- `--scene=tarinaviat` (rivit TV, kuvat `_lava_*` ja `_ratsia_ohi`): tarinan ja päivän pienten vikojen tarkistukset pelin
+  maailmassa: lavan näppäinohjeet, kauppa-auton lähtö pelaajan seistessä luukulla, ratsian opaste ennen ja jälkeen
+  pysähtymiskohdan, viljan purku vain suppilon aukon päältä, kytkentäopaste seuraavan työn koneeseen, työkoneet irti
+  konevajan tolpista (särmät vastaan tolpat), päivän toinen peto on eri laji eikä tule kauppa-auton luo, ja Santtu tulee
+  tuvasta pihalle pelaajan mukana, kävelee kannolleen ja pysähtyy kahville, kun pelaaja tulee kohti. `--osa=vaala` ajaa
+  vain lavan ja ratsian.
 - `--scene=carbump`: hiljaa tuleva auto tönäisee ja juuri eteen hyppäävä jää alle, mutta kaukaa 18,5 m/s tuleva auto pysähtyy
   tiellä seisovan taakse suoralla ja mutkassa ja hiljentää edellä ajavan perässä (`traffic_car.gd _turvavauhti`).
 - Matalan reunan yli astuminen (`scripts/askelma.gd`, käytössä `on_foot.gd`:ssä): kävelijän kapseli nousee itse vain noin

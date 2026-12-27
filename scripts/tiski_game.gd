@@ -339,7 +339,7 @@ func _process(delta: float) -> void:
 		_scrub(1)
 	if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("interact"):
 		_lift()
-	_info.text = "%s · jäljellä %d · kuivauskaapissa %d" % [_cur()[0].capitalize(), dishes_left, washed]
+	_info_teksti(dishes_left)
 	_keys.set_text("%s hankaa (tai hiiri)   [%s / %s] kuivauskaappiin   %s lopeta" % [Settings.pair("left", "right"),
 		Settings.action_key("jump"), Settings.action_key("interact"), Settings.cap("mount")])
 
@@ -449,9 +449,11 @@ func _lift() -> void:
 		Sfx.play("glass", 0.0, 0.7)
 		_say(LINES["break"].pick_random())
 		_shatter()
+		_info_teksti(dishes_left - 1)
 		return
 	# Kamera kääntyy kaappiin, astia nousee paikalleen ritilälle ja katse palaa altaaseen.
 	washed += 1
+	_info_teksti(dishes_left - 1)  # dishes_left vähenee vasta _next:ssä, kun astia on kaapissa
 	Sfx.play("kilahdus", -12.0, 1.2)
 	_busy_t = 1.4
 	_rack_list.append(_cur())
@@ -487,6 +489,10 @@ func _shatter() -> void:
 		tw.tween_property(s, "rotation", Vector3(randf() * 8, randf() * 8, randf() * 8), 0.7)
 		tw.chain().tween_property(s, "position", Vector3(peak.x, WATER_Y - 0.02, peak.z), 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.chain().tween_callback(s.queue_free)
+
+
+func _info_teksti(jaljella: int) -> void:
+	_info.text = "%s · jäljellä %d · kuivauskaapissa %d" % [_cur()[0].capitalize(), jaljella, washed]
 
 
 func _next() -> void:

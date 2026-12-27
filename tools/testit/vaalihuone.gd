@@ -41,11 +41,15 @@ func _snap(suffix: String) -> void:
 	print("kuva ", suffix)
 
 
-func _close(g, suffix: String, pos: Vector3, target: Vector3) -> void:
+func _close(g, suffix: String, pos: Vector3, target: Vector3, near := 0.0) -> void:
 	g.set_hud(false)
 	g.set_cam(pos, target)
+	var near0: float = g._cam.near
+	if near > 0.0:
+		g._cam.near = near
 	await _frames(3)
 	await _snap(suffix)
+	g._cam.near = near0
 	g.set_cam()
 	g.set_hud(true)
 
@@ -203,7 +207,8 @@ func run() -> void:
 			await _close(g, "lahi_poyta", Vector3(2.1, 1.75, -3.0), Vector3(-0.2, 1.0, 0.4))
 			await _close(g, "lahi_uurna", Vector3(1.6, 1.7, -3.2), Vector3(3.4, 0.9, -0.9))
 			await _close(g, "huone", Vector3(-5.9, 2.7, 1.9), Vector3(1.5, 0.8, -3.2))
-			await _close(g, "ylta", Vector3(-0.3, 11.5, -1.6), Vector3(-0.3, 0.0, -1.7))
+			# Katto (y 3,2) jää lähitason eteen, joten yläkuvassa on huoneen pohja (V-837).
+			await _close(g, "ylta", Vector3(-0.3, 11.5, -1.6), Vector3(-0.3, 0.0, -1.7), 8.7)
 		if String(d.tod) == "" and not shots.has("ei_tod"):
 			shots["ei_tod"] = true
 			await _snap("ei_todistusta")

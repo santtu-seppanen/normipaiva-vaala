@@ -89,7 +89,7 @@ const TANELI_QUIZ := [
 	["Minkä järven rannalla Vaala sijaitsee?", ["Oulujärven", "Päijänteen", "Saimaan"]],
 	["Mikä on Kainuun maakuntakeskus?", ["Kajaani", "Kuhmo", "Sotkamo"]],
 	["Mikä historioitsija istui vankina Kajaanin linnassa?", ["Johannes Messenius", "Anders Chydenius", "Mikael Agricola"]],
-	["Mitä Kajaaninjoella kuljetettiin ennen tervaveneillä?", ["Tervaa", "Kalkkia", "Kahvia"]],
+	["Mitä Kainuun miehet soutivat ennen tynnyreissä Ouluun?", ["Tervaa", "Kalkkia", "Kahvia"]],
 ]
 const TANELI_KARAOKE_PRICE := 2.0
 const KaraokeGame := preload("res://scripts/karaoke_game.gd")
@@ -234,6 +234,7 @@ const SIITARI_LINES := ["Baarimikko: \"Mopolla Paapelista? Sieltä se Santtukin 
 	"Terassilta näkyy Vaalantie ja Oulujoen silta.", "Baarimikko: \"Karaokelava on tuolla. Uskallatko?\""]
 const HuntGame := preload("res://scripts/hunt_game.gd")
 const DartsGame := preload("res://scripts/darts_game.gd")
+const Sisustus := preload("res://scripts/sisustus.gd")
 const FishGame := preload("res://scripts/fish_game.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
 const PaperMap := preload("res://scripts/paper_map.gd")
@@ -628,6 +629,8 @@ var _lava_courage_day := -1  # päivä, jona otettu pontikkahuikka (lavan rohkeu
 const Beast := preload("res://scripts/beast.gd")
 const BEAST_FOREST_S := [50.0, 110.0]
 const BEAST_MAX := {"koti": 1, "mokki": 2}
+const BEAST_VALI := 240.0  # s metsäaikaa lisää ennen päivän toista kohtaamista (V-652: sama karhu 80 s:n päästä)
+const BEAST_AUTO_D := 45.0  # m: kauppa- tai kirjastoauton lähelle peto ei tule
 const BEAST_MEAT := ["piirakka", "savukala", "savuriista", "karrella"]
 const BEAR_HURT_SPEED := 0.45
 const SANTTU_CARE := [
@@ -641,6 +644,7 @@ var _beast: Node3D = null
 var _beast_forest_t := 0.0
 var _beast_next := 80.0
 var _beasts_today := 0
+var _beast_viime := ""  # viimeksi kohdattu laji: seuraava on toinen
 var wound_big := false  # karhun raatelema
 const Mummot := preload("res://scripts/mummot.gd")
 var mummot: Node3D
@@ -1574,7 +1578,8 @@ func _outside_logic() -> void:
 				if _hint.text != "":  # vihje esillä = ei peliä kesken
 					_mopo_zone_logic()
 				return
-		_mopo_zone_logic()
+		mokki.santtu_odota(walker_out.global_position if _carry == "kahvi" and player == walker_out else Vector3.INF)
+		var ennen: Node3D = player
 		_drone_logic()
 		_viina_logic()
 		_kalle_logic()
@@ -1582,6 +1587,9 @@ func _outside_logic() -> void:
 		_kirjastoauto_logic()
 		_mokki_logic()
 		_forage_logic()
+		# Viimeisenä: mopon vihje ei peitä mopon vieressä seisovan puhevihjettä (V-652). Selkään nousseen F ei vie heti pois.
+		if player == ennen:
+			_mopo_zone_logic()
 		return
 
 
@@ -2427,6 +2435,8 @@ func quest_flag(name: String) -> bool:
 			return (hommat != null and Quests.hommat_ehto(hommat.reviews).ok) or quests.tarina.lippu("hommat_ok")
 		"tynnyri_kuultu":  # luku 3 (#164): Santun vihje kuultu
 			return quests.heard.has("t_alku")
+		"terva_merkitty":  # hauta kartalla: Santtu merkitsi tai pelaaja löysi (V-649)
+			return terva_merkitty
 		"tynnyri_terva":
 			return tynnyri.terva_ok()
 		"tynnyri_laudat":
@@ -5484,10 +5494,27 @@ func _in_forest(p: Vector3) -> bool:
 	return false
 
 
+## Onko pelaaja pysähtyneen kauppa- tai kirjastoauton lähellä (peto ei tule ihmisten ja moottorin luo).
+func _auto_lahella() -> bool:
+	for a: Node3D in [kauppa_auto, kirjastoauto]:
+		if a != null and a.state != "away" and a.global_position.distance_to(player.global_position) < BEAST_AUTO_D:
+			return true
+	return false
+
+
+func _pedon_laji() -> String:
+	if _beast_viime != "":
+		return "susi" if _beast_viime == "karhu" else "karhu"
+	return "karhu" if randf() < 0.5 else "susi"
+
+
 ## Metsän peto: aika kertyy jalan metsässä; kohtaamisen aikana suden edessä E huutaa. Palauttaa true, kun
 ## E käytettiin huutoon (muut E-toiminnot odottavat).
 func _beast_tick() -> bool:
 	if _beast != null and is_instance_valid(_beast):
+		if _beast.phase in ["approach", "standoff"] and _auto_lahella():
+			_beast._leave(false)
+			return false
 		if _beast.phase == "standoff" and player == walker_out:
 			if _beast.kind == "susi":
 				_hint.text = "[E] Huuda sudelle ja näytä isolta"
@@ -5508,13 +5535,13 @@ func _beast_tick() -> bool:
 	if player != walker_out or player.is_stunned() or _in_vaala:
 		return false
 	var where := "mokki" if _at_mokki() else "koti"
-	if _beasts_today >= BEAST_MAX[where] or not _in_forest(player.global_position):
+	if _beasts_today >= BEAST_MAX[where] or not _in_forest(player.global_position) or _auto_lahella():
 		return false
 	_beast_forest_t += get_process_delta_time() * (1.7 if where == "mokki" else 1.0)
-	if _beast_forest_t >= _beast_next:
+	if _beast_forest_t >= _beast_next + (BEAST_VALI if _beasts_today > 0 else 0.0):
 		_beast_forest_t = 0.0
 		_beast_next = randf_range(BEAST_FOREST_S[0], BEAST_FOREST_S[1])
-		_spawn_beast("karhu" if randf() < 0.5 else "susi")
+		_spawn_beast(_pedon_laji())
 	return false
 
 
@@ -5562,6 +5589,7 @@ func _spawn_beast(kind: String) -> bool:
 				else "takana" if pv.z > 0.0 else "edessä", "Raskas askel: karhu." if kind == "karhu" else "Hiljaa. Liian hiljaa: susi."], 3.0)
 			Sfx.play_at(b.global_position, "oksa", 0.0, 0.8 if kind == "karhu" else 1.1)
 		_beasts_today += 1
+		_beast_viime = kind
 		return true
 	return false
 
@@ -5627,7 +5655,8 @@ func _kalle_logic() -> void:
 
 
 ## Kauppa-auto mökin pihatien päässä: lähtee liikkeelle KAUPPA_AUTO_DELAY s mökille tulon jälkeen (kerran päivässä),
-## odottaa luukulla asiakasta ja ajaa pois, kun odotus on kulunut eikä kukaan asioi.
+## odottaa luukulla asiakasta ja ajaa pois, kun odotus on kulunut eikä kukaan asioi (luukulla seistessä aika kuluu puolta
+## hitaammin).
 func _kauppa_auto_logic() -> void:
 	if kauppa_auto == null:
 		return
@@ -5645,11 +5674,15 @@ func _kauppa_auto_logic() -> void:
 				ka.come()
 		"parked":
 			var near := player == walker_out and walker_out.global_position.distance_to(mokki.to_global(ka.hatch_pos())) < 2.4
-			if _talk_who != "kauppa_auto" and not near:
-				ka.wait_t -= get_process_delta_time()
+			if _talk_who == "kauppa_auto":
+				ka.wait_t = maxf(ka.wait_t, 20.0)  # ei lähde heti kaupan päätyttyä
+			else:
+				# Luukulla seisova saa puolet pidemmän ajan, mutta auto lähtee silti (muuten kirjastoauto ei tule, V-652).
+				ka.wait_t -= get_process_delta_time() * (0.5 if near else 1.0)
 				if ka.wait_t <= 0.0:
-					ka.say("No, eipä tänään kauppa käy. Ensi kertaan!")
-					_huuto_kaukaa(ka, "Kauppa-auton myyjä", "No, eipä tänään kauppa käy. Ensi kertaan!")
+					var huuto := "Pittää jatkaa, seuraava kylä oottaa. Ensi kertaan!" if near else "No, eipä tänään kauppa käy. Ensi kertaan!"
+					ka.say(huuto)
+					_huuto_kaukaa(ka, "Kauppa-auton myyjä", huuto)
 					ka.leave()
 					return
 			if near and _hint.text == "" and not player.is_stunned():
@@ -11741,6 +11774,9 @@ func _talk_options(who := "") -> Array:
 		o.append(_opt("juttu", "Mitä kuuluu?"))
 	# Ratsiasta ja tutkasta ei kävellä pois kesken; Santun avaimista (luku 8, salainen loppu) on valittava Kajaani tai
 	# Paapeli (suljettu keskustelu avautuu uudelleen, rikos/muutto_kajaani.gd tick_kajaani).
+	# "Pitää mennä." (Helena) on jo lopetus: ei toista perään (V-644).
+	if o.any(func(x: Dictionary) -> bool: return x.id == "helena_ei"):
+		return o
 	if who != "poliisi" and who != "santtu_avaimet" and not (who == "roivainen" and _tutka_stage in ["pysaytys", "tulos"]):
 		o.append(_opt("lopeta", "Lopeta"))
 	return o
@@ -12281,10 +12317,11 @@ func _farm_logic(k: Node3D) -> bool:
 			if mokki != null:
 				mokki.santtu_away(on))
 	k.advance_day(day)
-	# Luku 2 (#163): isäntä esittelee työt vasta Santun vinkin (tai luvun 1) jälkeen; vanteet, kun luku 2 on tehty.
+	# Luku 2 (#163): isäntä esittelee työt vasta Santun vinkin (tai luvun 1) jälkeen; vanteet, kun luku 2 on tehty
+	# ja Santtu on kertonut saunasta (V-649).
 	var tt = quests.tarina
 	k.avoinna = k.tila.talked or quests.heard.has("m_kaisua") or tt.naytos >= 2 or _luku_tehty("luku2")
-	k.vanteet_tarjolla = not tt.lippu("kaisua_vanteet") and _luku_tehty("luku7")
+	k.vanteet_tarjolla = not tt.lippu("kaisua_vanteet") and _luku_tehty("luku7") and quest_flag("tynnyri_kuultu")
 	k.emanta_vastattu = tt.lippu("emanta_totuus") or tt.lippu("emanta_valhe")
 	k.tynnyri = "" if not _tynnyri_auki() else ("koossa" if tynnyri.koossa(tt.lippu("kaisua_vanteet")) else "kesken")
 	k.money = money
@@ -13887,7 +13924,7 @@ func _homman_tila(id: String) -> Dictionary:
 func _ajan_rivit(rivit: Array) -> Array:
 	var sataa: bool = mokki.kaisua != null and mokki.kaisua.rain_amount > 0.05
 	var c := fposmod(clock_min, 1440.0)
-	return rivit.filter(func(l: String) -> bool:
+	return Sisustus.ilman_iltakahvia(rivit, c).filter(func(l: String) -> bool:
 		if l.begins_with("Ilta on"):
 			return c >= 18.0 * 60.0 and not sataa
 		if l.begins_with("Palju lämpiää"):
@@ -14068,7 +14105,7 @@ func _santtu_chat_line() -> String:
 	if (_tynnyri_auki() or (tynnyri.kuljetettu and not TynnyriSauna.korjattu(quests.tarina, Quests.TYNNYRI_VALIAIKAINEN))) \
 			and randf() < 0.6:  # luku 3 (#164): seuraava tarvike tai korjaus
 		return tynnyri.santtu_rivi(quests.tarina.lippu("kaisua_vanteet"))
-	var line: String = Mokki.SANTTU_LINES.pick_random()
+	var line: String = _ajan_rivit(Mokki.SANTTU_LINES).pick_random()
 	if hommat.reviews.size() > 0 and "arvostelu" in line:
 		line = "Arvosteluja on jo %d, keskiarvo %s tähteä. Kyllä tää vielä nousee." % [hommat.reviews.size(),
 			("%.1f" % hommat.review_avg()).replace(".", ",")]
@@ -15799,6 +15836,12 @@ const KOTI_TEKSTI := {
 }
 
 
+## Helenan tervehdys kotona normipäivän lopun jälkeen (V-648), rivi päivän mukaan.
+const HELENA_KOTONA := ["Helena: \"No moi. Kahavi on pannussa, laatikot ei oo menny mihinkään.\"",
+	"Helena: \"Kato, tästä ikkunasta näkkyy koko Pohjolankatu.\"",
+	"Helena: \"Sää tulit. Mää jo aattelin, että jäit mökille.\""]
+
+
 ## Kajaanin kodit, joihin pääsee: ["talo", "kerrostalo"] omistuksen ja muuton mukaan.
 func _kajaani_kodit() -> Array:
 	var r: Array = []
@@ -15849,6 +15892,7 @@ func _valmista_talo_int(v := "") -> void:
 		var ko = rikos_osa("kamppa")
 		if ko != null:
 			talo_int.set_kalusteet(ko.kalusteet)
+		talo_int.set_huoneita(rikos_osa("muutto_kajaani").huoneita())
 	talo_int.set_lahjat(quests.tarina.lippu("tuparit_pidetty"))
 	talo_int.ensure_built()
 
@@ -15860,6 +15904,10 @@ func _enter_talo(at := "ovi", v := "") -> void:
 	Sfx.play("door", -3.0)
 	talo_int.enter(at)
 	talo_int.block_interact(0.5)
+	if talo_int.variant == "kerrostalo" and rikos_osa("muutto_kajaani").helena_kotona():
+		talo_int.seat_guest(Cutscene.HELENA, "ikkuna")  # nojatuoli ja sänky jäävät pelaajalle (V-648)
+		if at == "ovi":
+			_queue_message(HELENA_KOTONA[day % HELENA_KOTONA.size()], 4.0)
 
 
 func _on_talo_exited() -> void:
@@ -15890,6 +15938,8 @@ func _on_talo_acted(kind: String) -> void:
 				else "Mummon nojatuoli muutti mukana. Hetki hiljaisuutta omassa kämpässä.", 3.0)
 		"jaakaappi":
 			_show_message("Jääkaapissa on maitoa, leipää ja kaljaa. Ja kaikki on omaa.", 3.0)
+		"makuuhuone":
+			_show_message("Toinen huone on täynnä muuttolaatikoita kattoon asti. Nukutaan vielä tässä.", 3.0)
 		"tv":
 			talo_int.istu_nojatuoliin(TvKuva.laji_ajasta(clock_min))
 			_show_message("Telkkarista tulee Ylen uutiset ja sitten Kotikatu. Ihan normipäivää." if _between(clock_min, Vector2(17 * 60, 22 * 60))
@@ -16509,6 +16559,7 @@ func _enter_mokki(door := "ovi") -> void:
 func _on_mokki_exited() -> void:
 	if hommat.progress.get("kahvi_keitetty", false) and not hommat.progress.get("kahvi_vietu", false) and _carry == "":
 		_set_carry("kahvi")
+	var santtu_sisalla: bool = mokki_int.santtu_in
 	mokki_int.leave()
 	Sfx.play("door_close", -3.0)
 	state = _mokki_prev
@@ -16517,6 +16568,8 @@ func _on_mokki_exited() -> void:
 	walker_out.velocity = Vector3.ZERO
 	walker_out.controls_enabled = true
 	walker_out.activate_camera()
+	if santtu_sisalla:
+		mokki.santtu_ulos(mokki_int.exit_door == "ovi2")
 
 
 ## Kerrossängyssä nukkuminen: päivä päättyy ja uusi alkaa mökin kuistilta (mökki on turvapaikka).
@@ -18575,12 +18628,14 @@ func _ratsia_logic() -> void:
 	if _ratsia_stage != "warned":
 		return
 	_ratsia_min_d = minf(_ratsia_min_d, d)
-	if d < 9.0:
-		if _hint.text == "":
-			_hint.text = "Pysähdy poliisin kohdalle (jarruta)"
-		if absf(mp.speed) < 2.0:
-			_ratsia_stop()
-			return
+	if d < 9.0 and absf(mp.speed) < 2.0:
+		_ratsia_stop()
+		return
+	if _hint.text == "" and d < 30.0:
+		if d > 9.0 and _ratsia_min_d < 14.0 and d > _ratsia_min_d + 1.5:  # meni ohi: vielä ehtii takaisin (30 m = karkuun)
+			_hint.text = "Ajoit poliisin ohi: palaa %d m takaisin, muuten tulee sakko" % roundi(d)
+		else:
+			_hint.text = "Pysähdy poliisin kohdalle (jarruta)" + (": %d m" % roundi(d) if d > 9.0 else "")
 	if _ratsia_min_d < 14.0 and d > 30.0:
 		_ratsia_stage = "done"
 		var fine := minf(RATSIA_FINE_FLEE, money)
@@ -20712,7 +20767,7 @@ const JATKO_KAJAANI_SISA := ["in_kino", "in_sisu", "in_museo", "in_bandi", "in_k
 ## Tilanteen yksinkertaiset muuttujat (päivän rajat, laskurit, liput, humala): tallennus ja palautus nimellä.
 const TILANNE_MUUTTUJAT := ["sausage_done", "_night_coffee", "_humala_peak", "_humala_base", "_night_warned", "bitten",
 	"wound_big", "drone_battery", "_juna_lippu", "_bussi_lippu", "_valjus_key", "_mokki_polkyt", "_mokki_halot",
-	"_palju_draining", "_palju_overflow", "_carry_slosh", "_kalle_sold", "_beasts_today", "_beast_forest_t", "_tyokkari_day",
+	"_palju_draining", "_palju_overflow", "_carry_slosh", "_kalle_sold", "_beasts_today", "_beast_forest_t", "_beast_viime", "_tyokkari_day",
 	"_atm_lama_day", "_lava_courage_day", "_lapsy_day", "_heli_day", "_tanko_day", "_kuristus_day", "_kabinetti_day", "_dingo_nimmari_day", "_dingo_tv_day", "_dingo_huikat",
 	"_dingo_huikka_day", "_nuoret_day", "_nuoret_huikat", "_rosvo_day", "_kauppa_auto_day", "_eila_day", "_eila_litrat",
 	"_pajatso_pot", "_kirja_sivu", "_kirjastoauto_day", "_kirjastoauto_asiointi_day", "_kirjastoauto_laina", "_kirjastoauto_luku_day",
@@ -23369,7 +23424,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka

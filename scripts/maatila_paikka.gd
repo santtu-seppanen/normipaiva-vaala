@@ -100,8 +100,9 @@ static func kaisua() -> RefCounted:
 		"traktori": [Vector3(-207.0, 0, 125.0), PI / 2.0],
 		"puimuri": [Vector3(-226.0, 0, 108.0), PI * 0.15],
 		"niittokone": [Vector3(-197.5, 0, 131.8), PI / 2.0],
-		"karhotin": [Vector3(-197.5, 0, 125.5), PI / 2.0],
-		"aes": [Vector3(-197.5, 0, 120.0), PI / 2.0],
+		# Karhotin (6 m) ja äes (4,5 m) eivät mahdu vajan 2,8 m:n tolppaväleihin: ne ovat kokonaan tolppien edessä (V-650).
+		"karhotin": [Vector3(-200.0, 0, 125.2), PI / 2.0],
+		"aes": [Vector3(-198.8, 0, 119.6), PI / 2.0],
 		"aura": [Vector3(-199.0, 0, 141.0), PI / 2.0],  # ladon seinään 10 m: traktori mahtuu eteen suoraan (V-747)
 		"kylvokone": [Vector3(-203.5, 0, 136.5), PI / 2.0],
 		"paalain": [Vector3(-226.0, 0, 134.0), PI / 2.0],
@@ -187,6 +188,7 @@ static func kaisua() -> RefCounted:
 		"emanta_valhe_raha": 10.0,
 		# Pimeä keikka: isäntä tarjoaa kerran heinäketjun jälkeen pellon, joka on oikeasti naapurin.
 		"pimea_tarjous": "Kuule. Ojanvarsi on oikeesti Heikkisen pelto, mää oon vaan ajanu sen. Heikkinen maksaa käteen, ei kuittia, ei verottajaa. Aja sen heinät, niin maksan sulle tuplat. Mitäs sanot?",
+		"pimea_kenen": "Heikkisen",
 		"pimea_ota_valinta": "Otan. Tuplat käteen.",
 		"pimea_ei_valinta": "En ota pimeitä.",
 		"pimea_ota": "Hyvä. Ojanvarren heinät, niitto latoon asti. Ja tästä ei puhuta kellekään, ei edes emännälle.",

@@ -94,6 +94,7 @@ var helper_field := -1  # pelto, jota Santtu ajaa
 ## tavattu jo); vanteet_tarjolla = luku 2 tehty eikä vanteita annettu; emanta_vastattu = talkooruoan kysymys vastattu.
 var avoinna := true
 var vanteet_tarjolla := false
+var _pimea_puhe := false  # isännän viimeisin repliikki on pimeän keikan tarjous: vastaukset ylimpänä (talk_options)
 ## Luku 3 (#164, main asettaa joka ruutu): "" = ei tynnyrisaunan keräystä, "kesken" = tarvikkeita puuttuu, "koossa" = isäntä
 ## voi viedä ne traktorilla laavulle (progress "tynnyri_vie", main.gd käynnistää välianimaation keskustelun jälkeen).
 var tynnyri := ""
@@ -133,8 +134,11 @@ var _recalled_day := -1  # isäntä muisteli legendaarista hetkeä tänä päiv�
 var _guide_on := false  # joku opastus näytti renkaat tässä ruudussa (muuten piilotetaan logic()-lopussa)
 ## Suppilon opastus: puimurin purkuputki tai viljakärryn perä kuivurin suppilolle (rengas + nuoli suppilolla,
 ## pienempi rengas lähteen kohdalla). Näkyy, kun kuormaa on ja suppilo on GUIDE_R:n sisällä.
-const PIT_D := 2.0  # puimurin putken pää suppilosta (_unload_target)
-const PIT_D_KARRY := 2.2  # kärryn perä suppilosta (_trailer_at_pit)
+## Suppilon aukko on 2,0 x 1,8 m (kaisua_koneet.gd kuivuri): purkuputken pään pitää olla sen päällä (V-652). Kärryn perästä vilja
+## valuu lavan reunan taakse, joten perä saa jäädä vähän aukon ulkopuolelle.
+const PIT_AUKKO := Vector2(1.0, 0.9)  # aukon puolikas (kuivurin kehys, x ja z)
+const PIT_VARA := 0.15
+const PIT_VARA_KARRY := 0.8
 var _tipping := 0.0  # kärryn kippaus: lavan kulma (0 = alhaalla)
 var _tip_on := false
 var _gate_t := 0.0  # paalaimen luukku auki (s)
@@ -1548,6 +1552,8 @@ func _hitchable() -> String:
 ## Lähin kytkemätön kone traktorin kytkentäkohdasta: [id, etäisyys, suunnan ero] tai [] (yli GUIDE_R).
 func _nearest_implement() -> Array:
 	var best: Array = []
+	var paras := INF
+	var tarve := _tarvittavat_koneet()
 	var ty := traktori.global_rotation.y
 	for id in koneet:
 		if id == tila.hitched:
@@ -1556,9 +1562,31 @@ func _nearest_implement() -> Array:
 		var info: Dictionary = Koneet.IMPLEMENTS[id]
 		var target := traktori.link_point() if info.mount == "nostin" else traktori.hitch_point()
 		var d := Vector2(r.global_position.x - target.x, r.global_position.z - target.z).length()
-		if d < GUIDE_R and (best.is_empty() or d < float(best[1])):
+		# Seuraavan työn kone ohittaa muut (V-652), paitsi jos jokin on jo kytkentäetäisyydellä.
+		var arvo := d + (0.0 if id in tarve or d < HITCH_D else GUIDE_R)
+		if d < GUIDE_R and arvo < paras:
+			paras = arvo
 			best = [id, d, absf(wrapf(r.global_rotation.y - ty, -PI, PI))]
 	return best
+
+
+var _tarve: Array = []
+var _tarve_ms := 0
+
+
+## Koneet, joita peltojen seuraavat työt tarvitsevat (lasketaan sekunnin välein).
+func _tarvittavat_koneet() -> Array:
+	var nyt := Time.get_ticks_msec()
+	if nyt < _tarve_ms:
+		return _tarve
+	_tarve_ms = nyt + 1000
+	_tarve = []
+	for pe: Pelto in pellot:
+		var tyo: String = _next_job(pe).get("id", "")
+		for id: String in Koneet.IMPLEMENTS:
+			if tyo != "" and (Koneet.IMPLEMENTS[id].work == tyo or (id == "perakarry" and tyo == "kuivuri")) and not id in _tarve:
+				_tarve.append(id)
+	return _tarve
 
 
 func _guide_build() -> void:
@@ -1671,6 +1699,12 @@ func _spout_out() -> Vector3:
 	return c.to_global(Vector3(-0.95, 3.85, 1.8) + Vector3(-3.2, 0, 0.2))
 
 
+## Onko maailman piste p suppilon aukon päällä (vara = sallittu ylitys metreinä).
+func _pit_paalla(p: Vector3, vara: float) -> bool:
+	var q: Vector3 = _kuivuri.root.to_local(p) - (_kuivuri.pit as Vector3)
+	return absf(q.x) < PIT_AUKKO.x + vara and absf(q.z) < PIT_AUKKO.y + vara
+
+
 func _pit_g() -> Vector3:
 	return _kuivuri.root.to_global(_kuivuri.pit)
 
@@ -1682,8 +1716,9 @@ func _pit_guide_combine() -> String:
 	var d := Vector2(src.x - pit.x, src.z - pit.z).length()
 	if d >= GUIDE_R:
 		return ""
-	_guide_pair(pit, src, d < PIT_D, get_process_delta_time())
-	if d < PIT_D:
+	var ok := _pit_paalla(src, PIT_VARA)
+	_guide_pair(pit, src, ok, get_process_delta_time())
+	if ok:
 		return ""
 	return "Aja purkuputken pää suppilon päälle: %s m (nuoli)" % String.num(d, 1).replace(".", ",")
 
@@ -1695,8 +1730,9 @@ func _pit_guide_trailer() -> String:
 	var d := Vector2(tail.x - pit.x, tail.z - pit.z).length()
 	if d >= GUIDE_R:
 		return ""
-	_guide_pair(pit, tail, d < PIT_D_KARRY, get_process_delta_time())
-	if d < PIT_D_KARRY:
+	var ok := _pit_paalla(tail, PIT_VARA_KARRY)
+	_guide_pair(pit, tail, ok, get_process_delta_time())
+	if ok:
 		return ""
 	return "Peruuta kärryn perä suppilolle: %s m (nuoli)" % String.num(d, 1).replace(".", ",")
 
@@ -1736,16 +1772,13 @@ func _unload_target() -> String:
 	var bed_c := kr.to_global(Vector3(0, 1.2, 3.8))
 	if Vector2(out.x - bed_c.x, out.z - bed_c.z).length() < 2.6:
 		return "karry"
-	var pit := _pit_g()
-	if Vector2(out.x - pit.x, out.z - pit.z).length() < PIT_D:
+	if _pit_paalla(out, PIT_VARA):
 		return "suppilo"
 	return ""
 
 
 func _trailer_at_pit() -> bool:
-	var tail := _trailer_tail()
-	var pit := _pit_g()
-	return Vector2(tail.x - pit.x, tail.z - pit.z).length() < PIT_D_KARRY
+	return _pit_paalla(_trailer_tail(), PIT_VARA_KARRY)
 
 
 ## Purku ja kippaus ruutu kerrallaan: puimurista kärryyn tai suppiloon, kärrystä suppiloon.
@@ -2402,6 +2435,7 @@ func isanta_near(walker: Node3D) -> bool:
 ## Keskustelun avaus: ensitapaamisella esittäytyminen (ja ohjeviesti), muuten päivän tervehdys.
 func talk_hello() -> String:
 	say("")  # oma kupla pois: keskustelu on ikkunassa
+	_pimea_puhe = false
 	if not tila.talked and not avoinna:
 		return site.texts.get("portti", "Päivää.")  # luku 2 (#163): Santun vinkki ensin
 	if not tila.talked:
@@ -2424,8 +2458,10 @@ func talk_hello() -> String:
 	if pimea_tarjolle():
 		tila.pimea = "tarjottu"
 		tila.pimea_field = pimea_index()
+		_pimea_puhe = true
 		return site.texts.pimea_tarjous
 	if tila.pimea == "tarjottu":
+		_pimea_puhe = true
 		return site.texts.pimea_muistutus
 	if tila.legend_react != "":
 		var rl := _repeat_line()
@@ -2483,9 +2519,8 @@ func talk_options() -> Array:
 	var o: Array = []
 	if not tila.talked and not avoinna:
 		return o  # luku 2 (#163): ei töitä ennen Santun vinkkiä
-	if tila.pimea == "tarjottu":
-		o.append(["pimea_ota", site.texts.pimea_ota_valinta, true, "", true])
-		o.append(["pimea_ei", site.texts.pimea_ei_valinta, true, "", true])
+	if tila.pimea == "tarjottu" and _pimea_puhe:
+		_pimea_valinnat(o, "")
 	if vanteet_tarjolla and site.texts.has("vanteet"):
 		o.append(["vanteet", site.texts.vanteet_valinta, true, "", true])
 	if tynnyri != "":
@@ -2507,11 +2542,21 @@ func talk_options() -> Array:
 		var why := "tilaus on jo kesken" if tila.order_left > 0 else ("Raija tilasi jo tänään" if tila.order_day == day else "ladossa alle 2 paalia")
 		o.append(["paalit", "Tarviiko naapuri paaleja?", _order_possible(), why, _order_possible()])
 	o.append(["koneet", "Miten koneet kytketään?", true, "", false])
+	if tila.pimea == "tarjottu" and not _pimea_puhe:  # puhe on jo muusta (V-644): viimeisenä ja asia nimettynä
+		_pimea_valinnat(o, "Se %s pelto: " % site.texts.pimea_kenen)
 	return o
+
+
+## Pimeän keikan vastaukset valikkoon. alku = asian nimi, kun isäntä puhuu jo muusta.
+func _pimea_valinnat(o: Array, alku: String) -> void:
+	for id: String in ["pimea_ota", "pimea_ei"]:
+		var t: String = site.texts[id + "_valinta"]
+		o.append([id, t if alku == "" else alku + t.left(1).to_lower() + t.substr(1), true, "", alku == ""])
 
 
 ## Valinta: isännän vastaus keskusteluikkunaan.
 func talk_choose(id: String) -> String:
+	_pimea_puhe = false
 	match id:
 		"lennokki_kysy", "lennokki_tytti", "lennokki":
 			return lennokit.talk_choose(id) if lennokit != null else ""

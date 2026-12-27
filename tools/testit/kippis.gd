@@ -108,7 +108,7 @@ func _ready() -> void:
 			print("TESTI VIKA käsi hyppää: %s %.0f mm hetkellä %.2f" % [n, float(pahin[n][0]) * 1000.0, float(pahin[n][1])])
 			vikoja += 1
 	for i in 6:
-		k.aseta(Kippis.VAIHTO, humala, Kippis.VAIHTO)
+		k.aseta(Kippis.VAIHTO, humala, Kippis.VAIHTO, humala * 0.5)  # Santulla parempi viinapää (darts_game.gd SANTTU_SIETO)
 	for y: float in [0.0, Juomat.korkeus(Kippis.LAJI)]:
 		var ero: float = k.pullon_kohta(k.pelaaja, "_r", k.oma, y).distance_to(k.pullon_kohta(k.isanta, "_l", k.tarjottu, y))
 		print("KIPPIS vaihto: pullon kohta %.2f siirtyy %.1f mm" % [y, ero * 1000.0])
@@ -116,7 +116,7 @@ func _ready() -> void:
 			print("TESTI VIKA pullo hyppää vaihdossa")
 			vikoja += 1
 	for i in 6:
-		k.aseta(Kippis.KILAUS, humala, Kippis.KILAUS)
+		k.aseta(Kippis.KILAUS, humala, Kippis.KILAUS, humala * 0.5)
 	var vali: float = k.pullon_kohta(k.pelaaja, "_r", k.oma, Kippis.KOSKETUS).distance_to(k.pullon_kohta(k.isanta, "_r", k.isannan, Kippis.KOSKETUS))
 	print("KIPPIS kilahdus: akselien väli %.1f mm (halkaisija %.1f)" % [vali * 1000.0, Kippis.KOSKETUS_R * 2000.0])
 	if absf(vali - Kippis.KOSKETUS_R * 2.0) > 0.008:

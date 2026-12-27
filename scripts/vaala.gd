@@ -3540,7 +3540,7 @@ func _build_satama() -> void:
 		if k == 0:  # Aarnen vene: muikunverkoille (main.gd _start_muikku)
 			satama_rowboat = rb
 			satama_rowboat_tf = rb.transform
-		B.tube(dock, Vector3(-pw / 2.0 + 0.18, 0.3, 3.0 + 3.2 * (2 - k) - 0.1), Vector3(-1.4, wy - dy + Soutuvene.KELLUU + 0.34, bz + 0.6), 0.02, Color(0.75, 0.68, 0.5))
+		_soutuveneen_koysi(rb, dock)
 	# Muskelivene pääsillan kyljessä (peräpää sormilaituria vasten); main.gd käyttää satama_boat_tf:ää ajon alkuun ja loppuun.
 	satama_boat_tf = _sat_xf * Transform3D(Basis(Vector3.UP, PI), Vector3(SATAMA_BOAT_X, wy - dy, dl - 4.9))
 	satama_boat = Node3D.new()
@@ -4096,29 +4096,43 @@ func _pollari(dock: Node3D, p: Vector3) -> void:
 ## metrin kohdalla (k = 0..3); jos lähellä ei ole valmista, tehdään uusi paalujen (1,6 + 2,4 k) väliin.
 ## Köydet ovat veneen lapsia, joten ne katoavat laiturilta, kun vene on ajossa.
 func _veneen_koydet(boat: Node3D, dock: Node3D, vene: Transform3D) -> void:
-	var laituri := dock.transform
-	var vari := B.mat(Color(0.88, 0.87, 0.8))
 	var m := Muoto.new()
-	m.tf = vene.affine_inverse() * laituri
+	m.tf = vene.affine_inverse() * dock.transform
 	for k in 2:
-		var b: Vector3 = laituri.affine_inverse() * vene * Muskelivene.knaapi(k)
-		var z := b.z + (1.1 if k == 0 else -1.1)
-		var valmis := 3.0 + 3.2 * clampf(roundf((z - 3.0) / 3.2), 0.0, 3.0)
-		var c := Vector3(SATAMA_PIER_W / 2.0 - 0.18, 0.0, valmis)
-		if absf(valmis - z) > 1.0:
-			var paalu := 1.6 + 2.4 * roundf((z - 1.6) / 2.4)
-			if absf(z - paalu) < 0.35:
-				z = paalu + (0.35 if z >= paalu else -0.35)
-			c.z = z
-			_pollari(dock, c)
-		var lenkki := []
-		for i in 14:
-			var a := TAU * i / 14.0
-			lenkki.append(c + Vector3(cos(a) * 0.115, 0.27 + 0.012 * sin(a * 2.0), sin(a) * 0.115))
-		m.putki(lenkki, 0.011, vari, 6, 1, true)
-		var a0 := c + (Vector3(b.x, 0, b.z) - c).normalized() * 0.115 + Vector3(0, 0.27, 0)
-		m.putki([a0, a0.lerp(b, 0.35) - Vector3(0, 0.05, 0), a0.lerp(b, 0.7) - Vector3(0, 0.04, 0), b + Vector3(0, 0.012, 0)], 0.011, vari, 6, 5)
+		var b: Vector3 = dock.transform.affine_inverse() * vene * Muskelivene.knaapi(k)
+		_kiinnitys(m, dock, 1.0, b, b.z + (1.1 if k == 0 else -1.1))
 	m.solmu(boat, "Kiinnitysköydet").visibility_range_end = 90.0
+
+
+## Soutuveneen keulaköysi laiturin vasemman reunan pollariin (V-904), samoin kuin muskeliveneen köydet.
+func _soutuveneen_koysi(boat: Node3D, dock: Node3D) -> void:
+	var m := Muoto.new()
+	m.tf = boat.transform.affine_inverse() * dock.transform
+	var b: Vector3 = dock.transform.affine_inverse() * boat.transform * Vector3(0, 0.345, -2.305)  # vantaan kiinnitysrengas
+	var eteen := signf((dock.transform.basis.inverse() * boat.transform.basis * Vector3(0, 0, -1)).z)
+	_kiinnitys(m, dock, -1.0, b, b.z + eteen * 0.7, 0.75)  # pollari keulan edessä: köysi ei kulje laidan yli
+	m.solmu(boat, "Kiinnitysköysi").visibility_range_end = 90.0
+
+
+## Köysi laiturin reunan (sx = 1 oikea, -1 vasen) pollarista kohdalta z veneen pisteeseen b (laiturin kehys), lenkki pollarin
+## ympärillä. Valmis pollari kelpaa, jos se on enintään lahella metriä kohdasta z, muuten tehdään uusi.
+func _kiinnitys(m: Muoto, dock: Node3D, sx: float, b: Vector3, z: float, lahella := 1.0) -> void:
+	var vari := B.mat(Color(0.88, 0.87, 0.8))
+	var valmis := 3.0 + 3.2 * clampf(roundf((z - 3.0) / 3.2), 0.0, 3.0)
+	var c := Vector3(sx * (SATAMA_PIER_W / 2.0 - 0.18), 0.0, valmis)
+	if absf(valmis - z) > lahella:
+		var paalu := 1.6 + 2.4 * roundf((z - 1.6) / 2.4)
+		if absf(z - paalu) < 0.35:
+			z = paalu + (0.35 if z >= paalu else -0.35)
+		c.z = z
+		_pollari(dock, c)
+	var lenkki := []
+	for i in 14:
+		var a := TAU * i / 14.0
+		lenkki.append(c + Vector3(cos(a) * 0.115, 0.27 + 0.012 * sin(a * 2.0), sin(a) * 0.115))
+	m.putki(lenkki, 0.011, vari, 6, 1, true)
+	var a0 := c + (Vector3(b.x, 0, b.z) - c).normalized() * 0.115 + Vector3(0, 0.27, 0)
+	m.putki([a0, a0.lerp(b, 0.35) - Vector3(0, 0.05, 0), a0.lerp(b, 0.7) - Vector3(0, 0.04, 0), b + Vector3(0, 0.012, 0)], 0.011, vari, 6, 5)
 
 
 # --- Lavan venelaituri (muskeliveneellä lavalle) --------------------------------------------------------------------
@@ -7482,7 +7496,7 @@ func _kokon_paikka(shore: Vector2, dir: Vector2, nrm: Vector2) -> Vector2:
 				continue
 			var hinta := (ylin - alin) * 10.0 + absf(o - 14.0) * 0.12 + s * 0.12
 			if forest != null:
-				hinta += 3.0 * forest.trunks_near(to_global(Vector3(c.x, ylin, c.y)), 5.0).size()
+				hinta += 3.0 * forest.trunks_local(forest.transform.affine_inverse() * Vector3(c.x, ylin, c.y), 5.0).size()
 			if hinta < paras:
 				paras = hinta
 				tulos = c

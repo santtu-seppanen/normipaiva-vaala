@@ -35,6 +35,7 @@ const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Lahjat := preload("res://scripts/tupari_lahjat.gd")
 const TvKuva := preload("res://scripts/tv_kuva.gd")
+const MuuttoProps := preload("res://scripts/muutto_props.gd")
 
 const VARIANTS := ["kiertotie", "gasthaus", "asema", "talo", "kerrostalo"]
 const KALUSTEET := ["sanky", "poyta", "jaakaappi", "nojatuoli"]
@@ -55,6 +56,7 @@ const HINTS := {
 	"sauna": "[E] Saunaan (lämpenee puolessa tunnissa)",
 	"tv": "[E] Katso telkkaria",
 	"laatikot": "[E] Mopopoikien laatikot",
+	"makuuhuone": "[E] Makuuhuoneen ovi",
 }
 const HINT_SOI := "[E] Vastaa puhelimeen"
 const SOITTO_KUPLA := "*pirr pirr*"
@@ -142,6 +144,19 @@ func set_kalusteet(k: Dictionary) -> void:
 			changed = true
 	if _built and changed:
 		_rebuild_furniture()
+
+
+## Kajaanin kerrostalokämpän huoneet: 2 = ovi makuuhuoneeseen ("kaks huonetta ja keittiö", V-648), 1 = yksiö.
+var _huoneita := 1
+
+
+func set_huoneita(n: int) -> void:
+	if n == _huoneita:
+		return
+	_huoneita = n
+	if _built and variant == "kerrostalo":
+		clear_guests()
+		_rebuild_room()
 
 
 ## Tuparilahjat (rikos/porukka_tuparit.gd): Esan hirvensarvet seinälle ja Jonin Sandels-lamppu lattialle, jokaisessa kodissa.
@@ -452,7 +467,10 @@ func _rebuild_furniture() -> void:
 		osat["jaakaappi"] = f
 	if e["nojatuoli"]:
 		var nt: Array = _L["nojatuoli"]
-		var a := K.nojatuoli()
+		var a := K.nojatuoli(Color(0.47, 0.28, 0.24), Color(0.4, 0.24, 0.12))
+		var kuosi := MuuttoProps.kukkakangas()  # sama mummon tuoli kuin muuttokuormassa (V-651)
+		for osa: String in ["Istuintyyny", "Selkatyyny"]:
+			(a.get_node(osa) as MeshInstance3D).material_override = kuosi
 		_aseta(a, nt[0], nt[1])
 		osat["nojatuoli"] = a
 		_seat_nodes["nojatuoli"] = a
@@ -1200,6 +1218,9 @@ func _build_kerrostalo() -> void:
 	_L["jaakaappi"] = [Vector3(2.85, 0, -hz + 0.3), Vector3(0, 0, 1)]
 	_L["ikkuna"] = [Vector3(-0.4, 0, -1.85), Vector3(0.25, 0, 1).normalized()]
 	_L["lisa_spots"] = {"tv": Vector3(0.15, 0, 1.0)}  # television oikealla puolella (edessä on nojatuolin kohta)
+	if _huoneita > 1:
+		_huoneen_ovi(hx, -1.0)
+		_L["lisa_spots"]["makuuhuone"] = Vector3(hx - 0.45, 0, -1.0)
 
 
 ## 80-luvun putkitelevisio tiikkisellä tasolla (paikallinen +Z = kuvaruutu, etu = kuvaruudun suunta). Törmäys tasolle.
@@ -1254,6 +1275,24 @@ func _saunan_ovi(wx: float, z: float) -> void:
 		_s(_box(Vector3(0.004, 1.9, 0.006), Vector3(wx + sx * 0.032, 0.97, z - 0.33 + i * 0.13), K.puu(Color(0.58, 0.42, 0.24), 1)))
 	_s(_box(Vector3(0.012, 0.5, 0.26), Vector3(wx + sx * 0.035, 1.42, z), K.lasi(Color(0.55, 0.45, 0.3), 0.6)))
 	_s(_box(Vector3(0.05, 0.03, 0.14), Vector3(wx + sx * 0.06, 1.02, z + 0.28), K.puu(Color(0.4, 0.24, 0.12), 0)))
+
+
+## 60-luvun kerrostalon väliovi sivuseinällä (x = wx, keskikohta z): sileä maalattu viilulevy, karmi ja vuorilistat,
+## painike kilpineen, saranat ja kynnys.
+func _huoneen_ovi(wx: float, z: float) -> void:
+	var sx := signf(-wx)  # huoneeseen päin
+	var maali := K.emali(Color(0.9, 0.88, 0.81))
+	var lista := K.emali(Color(0.84, 0.82, 0.75))
+	_s(_box(Vector3(0.03, 2.0, 0.8), Vector3(wx + sx * 0.012, 1.02, z), maali))
+	for dz: float in [-0.435, 0.435]:
+		_s(_box(Vector3(0.045, 2.09, 0.07), Vector3(wx + sx * 0.0225, 1.045, z + dz), lista))
+	_s(_box(Vector3(0.045, 0.07, 0.94), Vector3(wx + sx * 0.0225, 2.065, z), lista))
+	_s(_box(Vector3(0.05, 0.02, 0.8), Vector3(wx + sx * 0.025, 0.01, z), K.puu(Color(0.6, 0.44, 0.27), 0)))
+	_s(_box(Vector3(0.006, 0.17, 0.035), Vector3(wx + sx * 0.03, 1.02, z + 0.33), K.kromi()))
+	_s(K.putki(_room, Vector3(wx + sx * 0.03, 1.05, z + 0.33), Vector3(wx + sx * 0.075, 1.05, z + 0.33), 0.009, K.kromi()))
+	_s(K.putki(_room, Vector3(wx + sx * 0.075, 1.05, z + 0.335), Vector3(wx + sx * 0.075, 1.05, z + 0.21), 0.009, K.kromi()))
+	for y: float in [0.3, 1.75]:
+		_s(K.putki(_room, Vector3(wx + sx * 0.034, y - 0.04, z - 0.395), Vector3(wx + sx * 0.034, y + 0.04, z - 0.395), 0.008, K.kromi()))
 
 
 # --- Vieraat --------------------------------------------------------------------------------------------------------
