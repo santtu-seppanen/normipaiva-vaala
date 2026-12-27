@@ -17,6 +17,7 @@ const Huussi := preload("res://scripts/huussi.gd")
 const Savustin := preload("res://scripts/savustin.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
+const Ajastus := preload("res://scripts/ajastus.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Terrain := preload("res://scripts/terrain.gd")
@@ -433,10 +434,11 @@ func ensure_built_vaiheittain(defer_farm := false) -> void:
 	_rakentuu = true
 	for st: Callable in _rakennusvaiheet():
 		set_meta("vaihe", str(st.get_method()))
+		Ajastus.alku()
 		if st == _build_forest:
 			var f := Forest.new()
 			# Raivausruudukko (~0,6 s) ja metsä samassa taustatehtävässä: kumpikaan ei käytä puuta (vain karttadataa).
-			var rakenna_metsa := func() -> void: f.load_data(TREES_PATH, _forest_maa(_forest_clear() if shared != null else {}))
+			var rakenna_metsa := func() -> void: _lataa_metsa(f)
 			if not await Taustarakennus.saie(get_tree(), rakenna_metsa, "mökin metsä"):
 				f.free()
 				return  # peli suljettiin kesken
@@ -444,8 +446,11 @@ func ensure_built_vaiheittain(defer_farm := false) -> void:
 			_forests.append(f)
 		else:
 			st.call()
-		await get_tree().process_frame
+		Ajastus.osa("piha: %s" % st.get_method())
+		await Taustarakennus.ruutu(get_tree())
+		Ajastus.osa("piha: ruutu")
 	_rakennus_loppuun(defer_farm)
+	Ajastus.osa("piha: loppu")
 	_rakentuu = false
 
 
@@ -1818,18 +1823,7 @@ func _ground_body(g: Dictionary) -> void:
 	var nz: int = g.nz
 	var lo: Vector2 = g.lo
 	var step: float = g.step
-	var ground_body := StaticBody3D.new()
-	ground_body.collision_layer = Terrain.COLLISION_LAYER
-	ground_body.collision_mask = 0
-	var hm := HeightMapShape3D.new()
-	hm.map_width = n
-	hm.map_depth = nz
-	hm.map_data = hs
-	var cs := CollisionShape3D.new()
-	cs.shape = hm
-	cs.scale = Vector3(step, 1.0, step)
-	ground_body.position = Vector3(lo.x + (n - 1) * step * 0.5, 0.0, lo.y + (nz - 1) * step * 0.5)
-	ground_body.add_child(cs)
+	var ground_body := Terrain.tormays(hs, n, nz, step, lo.x, lo.y)
 	ground_body.set_meta("ground", true)
 	add_child(ground_body)
 
@@ -2074,8 +2068,20 @@ func _neighbor_wanted(bd: Dictionary, vaala_c: Array) -> bool:
 func _build_forest() -> void:
 	var f := Forest.new()
 	add_child(f)
-	f.load_data(TREES_PATH, _forest_maa(_forest_clear() if shared != null else {}))
+	_lataa_metsa(f)
 	_forests.append(f)
+
+
+## Mökin metsä valmiina välimuistista tai puut.binistä raivattuna. Kutsutaan myös taustasäikeestä: ei käytä puuta.
+func _lataa_metsa(f: Node3D) -> void:
+	var osat: Array = [map_data().roads, KAISUA_YARD]
+	if shared != null:
+		osat.append_array([shared._h, shared.road, shared.data.side_roads, shared.data.get("branches", []), shared.north_roads, shared.north_areas])
+	var avain := "%s/%s/%d" % [Forest.valmis_avain(TREES_PATH, ["res://scripts/mokki.gd", "res://scripts/vaala.gd"]), MeshBundle.lahde_md5(DATA_PATH), hash(osat)]
+	if f.lataa_valmis("mokki", avain):
+		return
+	if f.load_data(TREES_PATH, _forest_maa(_forest_clear() if shared != null else {})):
+		f.tallenna_valmis("mokki", avain)
 
 
 ## Yhteisessä maailmassa mökin metsä vain kävelyalueella (muualla Vaalan oma metsä) ja ilman Kaisuan pihan soraa: raivausruudukko

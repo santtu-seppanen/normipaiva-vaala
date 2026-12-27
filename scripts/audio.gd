@@ -205,20 +205,35 @@ const FILES := {
 }
 
 
+const Loput := preload("res://scripts/loput.gd")
+var _tarvittaessa := OS.has_feature("web")  # selain: ääni ladataan ensimmäisellä soitolla, ei kaikkia käynnistyksessä
+
+
+func _init() -> void:
+	Loput.aloita()  # selaimen toinen paketti latautumaan heti, kun peli käynnistyy
+
+
 func _ready() -> void:
+	if not _tarvittaessa:
+		for key in FILES:
+			_lataa(key)
 
 
-	for key in FILES:
-		var list: Array = []
-		for f in FILES[key][0]:
-			var st: AudioStream = load(DIR + f)
-			if st == null:
-				continue
-			if FILES[key][1]:
-				_set_loop(st)
-			list.append(st)
-		if not list.is_empty():
-			_streams[key] = list  # äänite korvaa syntetisoidun
+func _lataa(key: String) -> void:
+	var list: Array = []
+	for f in FILES[key][0]:
+		if _tarvittaessa and not ResourceLoader.exists(DIR + f):
+			# Latauksen aikana pyydetty ääni jäisi soittimeen pysyvästi tyhjäksi: kuuluu listaan ALKU (jaa_paketti.py).
+			push_error("Ääni vielä hakematta (loput.pck): " + f)
+			return
+		var st: AudioStream = load(DIR + f)
+		if st == null:
+			continue
+		if FILES[key][1]:
+			_set_loop(st)
+		list.append(st)
+	if not list.is_empty():
+		_streams[key] = list  # äänite korvaa syntetisoidun
 
 
 ## Suljettaessa soimassa olevat äänet pysäytetään ja irrotetaan, muuten äänipalvelin pitää äänitteen varattuna
@@ -242,6 +257,8 @@ func _set_loop(st: AudioStream) -> void:
 
 
 func stream(sound: String, nro := -1) -> AudioStream:
+	if _tarvittaessa and FILES.has(sound) and not _streams.has(sound):
+		_lataa(sound)
 	if not _streams.has(sound):
 		push_warning("Ääntä ei löydy: " + sound)
 		return null

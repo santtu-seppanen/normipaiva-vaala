@@ -40,6 +40,20 @@ static func kaytossa() -> bool:
 	return OS.has_feature("threads") and not "--ei-taustarakennusta" in a and not "--selaintapa" in a
 
 
+## Ruutu latauksen vaiheiden väliin. Kun taustasäiettä ei ole (selain), takana ei ole valikkoa, joka odottaisi vastausta, ja
+## jokainen piirretty ruutu pidentää latausta: ruutu piirtyy silloin enintään kerran RUUTU_VALI_MS:ssä.
+const RUUTU_VALI_MS := 150
+static var _ruutu_ms := 0
+
+
+static func ruutu(puu: SceneTree, montako := 1) -> void:
+	if not kaytossa() and Time.get_ticks_msec() - _ruutu_ms < RUUTU_VALI_MS:
+		return
+	for _i in montako:
+		await puu.process_frame
+	_ruutu_ms = Time.get_ticks_msec()
+
+
 ## Irrottaa solmun puusta ja rakentaa vaiheet ([nimi, Callable]) taustasäikeessä. step_cb(nimi, osuus 0..1) odotetaan
 ## (await) ennen jokaista vaihetta (latauspalkki). Solmu jää irti: kutsu liita, kun ruudun saa jumittaa. Palauttaa
 ## false, jos peli suljettiin kesken.
