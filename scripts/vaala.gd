@@ -43,6 +43,7 @@ const Talot := preload("res://scripts/vaala_talot.gd")
 const Kiertotie := preload("res://scripts/vaala_kiertotie.gd")
 const Ahmala := preload("res://scripts/vaala_ahmala.gd")
 const Ponkkari := preload("res://scripts/ponkkari.gd")
+const Muoto := preload("res://scripts/muoto.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
@@ -3524,8 +3525,7 @@ func _build_satama() -> void:
 	for sx in [-1.0, 1.0]:
 		bollards.append(Vector3(sx * (hd.x / 2.0 - 0.3), 0.0, dl + hd.y / 2.0 - 0.25))
 	for bp in bollards:
-		B.mesh(dock, B.cyl(0.09, 0.11, 0.34, 10), bp + Vector3(0, 0.17, 0), Color(0.12, 0.2, 0.16))
-		B.mesh(dock, B.cyl(0.13, 0.13, 0.06, 10), bp + Vector3(0, 0.36, 0), Color(0.16, 0.26, 0.2))
+		_pollari(dock, bp)
 	# Lyhty T-päässä.
 	B.mesh(dock, B.cyl(0.05, 0.06, 2.6, 8), Vector3(hd.x / 2.0 - 0.4, 1.3, dl + 0.2), Color(0.18, 0.18, 0.2))
 	B.mesh(dock, B.boxm(Vector3(0.26, 0.3, 0.26)), Vector3(hd.x / 2.0 - 0.4, 2.7, dl + 0.2), Color(1.0, 0.92, 0.6))
@@ -3547,8 +3547,7 @@ func _build_satama() -> void:
 	add_child(satama_boat)
 	satama_boat.transform = satama_boat_tf
 	Muskelivene.build(satama_boat)
-	for bz in [dl - 7.0, dl - 3.5]:
-		B.tube(dock, Vector3(pw / 2.0 - 0.18, 0.3, 3.0 + 3.2 * floorf((bz - 3.0) / 3.2)), Vector3(1.45, wy - dy + 0.9, bz), 0.02, Color(0.9, 0.9, 0.85))
+	_veneen_koydet(satama_boat, dock, satama_boat_tf)
 	_sat_shore(d, root, wy)
 	_sat_park(sd, d, side, yaw)
 	# Kyltti kahdella tolpalla pihan ja laiturin rajalla.
@@ -4087,6 +4086,41 @@ func _build_uitto() -> void:
 		print("VAALA uiton sauna ", sbody.global_position if sbody.is_inside_tree() else sbody.position, " laituri ", uitto_pier_door)
 
 
+## Metallipollari laiturin kannelle (dock-kehyksen piste kannen pinnassa).
+func _pollari(dock: Node3D, p: Vector3) -> void:
+	B.mesh(dock, B.cyl(0.09, 0.11, 0.34, 10), p + Vector3(0, 0.17, 0), Color(0.12, 0.2, 0.16))
+	B.mesh(dock, B.cyl(0.13, 0.13, 0.06, 10), p + Vector3(0, 0.36, 0), Color(0.16, 0.26, 0.2))
+
+
+## Muskeliveneen kiinnitysköydet laiturin reunapollareista keulan ja perän knaappeihin; köysi roikkuu hieman. Pollarit ovat 3,0 + 3,2 k
+## metrin kohdalla (k = 0..3); jos lähellä ei ole valmista, tehdään uusi paalujen (1,6 + 2,4 k) väliin.
+## Köydet ovat veneen lapsia, joten ne katoavat laiturilta, kun vene on ajossa.
+func _veneen_koydet(boat: Node3D, dock: Node3D, vene: Transform3D) -> void:
+	var laituri := dock.transform
+	var vari := B.mat(Color(0.88, 0.87, 0.8))
+	var m := Muoto.new()
+	m.tf = vene.affine_inverse() * laituri
+	for k in 2:
+		var b: Vector3 = laituri.affine_inverse() * vene * Muskelivene.knaapi(k)
+		var z := b.z + (1.1 if k == 0 else -1.1)
+		var valmis := 3.0 + 3.2 * clampf(roundf((z - 3.0) / 3.2), 0.0, 3.0)
+		var c := Vector3(SATAMA_PIER_W / 2.0 - 0.18, 0.0, valmis)
+		if absf(valmis - z) > 1.0:
+			var paalu := 1.6 + 2.4 * roundf((z - 1.6) / 2.4)
+			if absf(z - paalu) < 0.35:
+				z = paalu + (0.35 if z >= paalu else -0.35)
+			c.z = z
+			_pollari(dock, c)
+		var lenkki := []
+		for i in 14:
+			var a := TAU * i / 14.0
+			lenkki.append(c + Vector3(cos(a) * 0.115, 0.27 + 0.012 * sin(a * 2.0), sin(a) * 0.115))
+		m.putki(lenkki, 0.011, vari, 6, 1, true)
+		var a0 := c + (Vector3(b.x, 0, b.z) - c).normalized() * 0.115 + Vector3(0, 0.27, 0)
+		m.putki([a0, a0.lerp(b, 0.35) - Vector3(0, 0.05, 0), a0.lerp(b, 0.7) - Vector3(0, 0.04, 0), b + Vector3(0, 0.012, 0)], 0.011, vari, 6, 5)
+	m.solmu(boat, "Kiinnitysköydet").visibility_range_end = 90.0
+
+
 # --- Lavan venelaituri (muskeliveneellä lavalle) --------------------------------------------------------------------
 
 const LPIER_LEN := 16.0
@@ -4185,8 +4219,7 @@ func _build_lava_pier() -> void:
 	for k in 4:
 		for sx in [-1.0, 1.0]:
 			var bp := Vector3(sx * (pw / 2.0 - 0.18), 0.0, 3.0 + k * 3.2)
-			B.mesh(dock, B.cyl(0.09, 0.11, 0.34, 10), bp + Vector3(0, 0.17, 0), Color(0.12, 0.2, 0.16))
-			B.mesh(dock, B.cyl(0.13, 0.13, 0.06, 10), bp + Vector3(0, 0.36, 0), Color(0.16, 0.26, 0.2))
+			_pollari(dock, bp)
 	B.mesh(dock, B.cyl(0.05, 0.06, 2.6, 8), Vector3(hd.x / 2.0 - 0.4, 1.3, dl + 0.2), Color(0.18, 0.18, 0.2))
 	B.mesh(dock, B.boxm(Vector3(0.26, 0.3, 0.26)), Vector3(hd.x / 2.0 - 0.4, 2.7, dl + 0.2), Color(1.0, 0.92, 0.6))
 	lava_boat_tf = xf * Transform3D(Basis(Vector3.UP, PI), Vector3(SATAMA_BOAT_X, wy - dy, dl - 4.9))
@@ -4194,6 +4227,7 @@ func _build_lava_pier() -> void:
 	add_child(lava_boat)
 	lava_boat.transform = lava_boat_tf
 	Muskelivene.build(lava_boat)
+	_veneen_koydet(lava_boat, dock, lava_boat_tf)
 	var sp := bs - bd * 4.0 + side * 3.6
 	var plate := B.sign_plate(self, "OULUJÄRVEN LAVA\nVenelaituri", Color(0.1, 0.3, 0.5), Color(0.97, 0.97, 0.92), 0.34, 52, Color(0.95, 0.95, 0.9), "funkis", {"laji": Kyltit.PUU, "otsikko": true, "kuluma": 0.6})
 	var pwid: float = plate.get_meta("width")

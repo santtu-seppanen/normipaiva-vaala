@@ -27574,6 +27574,9 @@ func _maybe_screenshot() -> void:
 			await look.call(sat_sign - sd3 * 5.0 + up * 0.2, sat_sign, "kyltti")
 			for v in [["sivu", Vector3(5.5, 1.8, 0)], ["pera", Vector3(0, 2.2, 6.5)], ["keula", Vector3(0, 2.0, -7.0)], ["yla", Vector3(0.1, 8.0, 0.1)]]:
 				await look.call(bp + tf.basis * (v[1] as Vector3), bp + up * 0.8, "vene_" + v[0])
+			for v in [["keula", vl.satama_boat_tf, -2.0], ["pera", vl.satama_boat_tf, 3.0], ["lava_keula", vl.lava_boat_tf, -2.0], ["lava_pera", vl.lava_boat_tf, 3.0]]:
+				var vtf: Transform3D = v[1]  # kiinnitysköydet laiturin puolelta (veneen +X)
+				await look.call(vtf * Vector3(3.0, 2.3, v[2]), vtf * Vector3(1.3, 0.6, v[2]), "koysi_" + v[0])
 			var hum0: float = tilat.value("humala")
 			# Mopo laiturin juureen ja E.
 			if mopo_trip.on_foot != null:
