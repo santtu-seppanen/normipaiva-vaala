@@ -19,6 +19,20 @@ var out := "user://nivelet"
 var cam: Camera3D
 
 
+## Asusteiden kiinnityksen luvut (mpfb_rig.gd MODEL_ORIGINS) vastaavat vanhoja malleja, jotka eivät ole vientipaketissa.
+func _origot() -> void:
+	const Mpfb := preload("res://scripts/mpfb_rig.gd")
+	for sex: String in Mpfb.MODEL_ORIGINS:
+		var s: Node = load("res://assets/characters/Superhero_%s_FullBody.gltf" % sex.capitalize()).instantiate()
+		var sk: Skeleton3D = s.find_children("*", "Skeleton3D")[0]
+		for b: String in Mpfb.CORE_BONES:
+			var ero: float = sk.get_bone_global_rest(sk.find_bone(b)).origin.distance_to(Mpfb.MODEL_ORIGINS[sex][b])
+			if ero > 0.0005:
+				print("TESTI VIKA MODEL_ORIGINS %s %s poikkeaa mallista %.1f mm" % [sex, b, ero * 1000.0])
+				vika += 1
+		s.free()
+
+
 func _ready() -> void:
 	var hahmot := [["quaternius", {"mpfb": false}], ["mpfb_mies", Looks.player()], ["mpfb_nainen", {"model": "female"}]]
 	var chars := []
@@ -32,6 +46,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if not a.begins_with("--"):
 			out = a
+	_origot()
 	for i in hahmot.size():
 		_mittaa(chars[i], hahmot[i][0])
 		await get_tree().process_frame
