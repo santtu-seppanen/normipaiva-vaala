@@ -19,6 +19,7 @@
 - Kaisuan työkoneäänet (`assets/sounds/kone_*.ogg`, `sade.ogg`): syntetisoitu itse (`tools/aanet/rakenna_tyokoneet.py`), ei ulkoisia äänitteitä.
 - Puhelinlinjan hälytysääni (`assets/sounds/linja_tuut.ogg`): syntetisoitu itse (`tools/aanet/rakenna_linja.py`, 425 Hz), ei ulkoisia äänitteitä.
 - Golfin äänet (`assets/sounds/golf_*.ogg`): mallinnettu itse (`tools/aanet/rakenna_golf.py`), ei ulkoisia äänitteitä.
+- Kaljan kulaukset (`assets/sounds/kulaus_*.wav`): mallinnettu itse (`tools/aanet/rakenna_kulaus.py`), ei ulkoisia äänitteitä.
 - Suden ulvonta (`assets/sounds/susi_ulvonta_*.ogg`): "Wolf howls", U.S. Fish and Wildlife Service, Wikimedia Commons, **public
   domain**; leikattu ja kaiutettu (`tools/aanet/rakenna_susi.py`).
 - Lintubongauksen telkän huuto (`assets/sounds/lintu_telkka.ogg`): syntetisoitu itse (`tools/aanet/rakenna_linnut.py`) lintuoppaiden sanallisten kuvausten mukaan, ei ulkoisia äänitteitä.

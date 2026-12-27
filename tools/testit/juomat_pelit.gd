@@ -69,9 +69,10 @@ func _darts(j: Node3D) -> void:
 	_aurinko(j)
 	var s := _huone(j, "res://scripts/darts_game.gd", {"board_center": Vector3(0, 1.73, 0)})
 	s.call("_to_aim")
-	for v: float in [0.25, 0.6, 0.95, 1.35]:
+	for v: float in [0.5, 1.0, 1.45, 2.8]:
 		s.set("_drink_t", v)
 		s.set("_phase", "drink")
+		s.call("_update_drink", 0.0)
 		s.call("_update_cam")
 		s.set_process(false)
 		await get_tree().process_frame
