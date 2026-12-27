@@ -1,7 +1,8 @@
 extends PanelContainer
 ## Esinevalikko (#29) ja muut lyhyet listat (lavan toiveet): lankkutaulu ja ruutupaperi (valinta_tyyli.gd). Nuolet, W/S tai
 ## rulla selaa, Enter, E tai klikkaus valitsee, Q peruuttaa. Rivejä ei numeroida; pitkä lista vierii valinnan mukana.
-## open(items, title): items = [[id, nimi], ...]; lopuksi chosen(id) tai cancelled.
+## open(items, title): items = [[id, nimi], ...]; lopuksi chosen(id) tai cancelled. Kolmas alkio false: rivi näkyy himmeänä,
+## mutta sitä ei voi valita (nimi kertoo syyn).
 
 signal chosen(id: String)
 signal cancelled
@@ -47,11 +48,17 @@ func _ready() -> void:
 func open(items: Array, title: String, toiminto := "valitsee") -> void:
 	_items = items
 	_sel = 0
+	while _sel < items.size() - 1 and not _onnistuu(_sel):  # valmiiksi ensimmäinen rivi, jonka voi valita
+		_sel += 1
 	_title.text = title
 	_help.text = ("↑ ↓ tai rulla selaa   ·   " if items.size() > 1 else "") + "Enter tai %s %s   ·   %s peruu" % [Settings.action_key("interact"), toiminto, Settings.action_key("bell")]
 	_open_frame = Engine.get_process_frames()
 	visible = true
 	_refresh()
+
+
+func _onnistuu(i: int) -> bool:
+	return (_items[i] as Array).size() < 3 or bool(_items[i][2])
 
 
 func otsikko(t: String) -> void:
@@ -72,7 +79,7 @@ func _refresh() -> void:
 	if alku > 0:
 		_lisaa("…  %d lisää ylempänä" % alku, false, Tyyli.HIMMEA)
 	for i in range(alku, loppu):
-		var l := _lisaa(_items[i][1], i == _sel, Tyyli.MUSTE)
+		var l := _lisaa(_items[i][1], i == _sel, Tyyli.MUSTE if _onnistuu(i) else Tyyli.HIMMEA)
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		l.mouse_entered.connect(func() -> void:
 			if i != _sel:
@@ -108,6 +115,9 @@ func _liiku(d: int) -> void:
 
 
 func _valitse() -> void:
+	if not _onnistuu(_sel):
+		Sfx.nappi("liike")
+		return
 	visible = false
 	Sfx.nappi("valinta")
 	chosen.emit(_items[_sel][0])

@@ -69,8 +69,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   palju), "Jos ehit:" enintään kaksi tekemätöntä koukkua (soutuvene ja savustin, marjapaikat, kauppa-auto, tervahauta,
   Korpi-Kalle) ja "Ku tuun, kahon mitä on tehty." Lapun saa luettua uudelleen repusta ("Santun lappu", koko päivän).
   Lapun ollessa ruudulla kellon alla olevat HUD-rivit siirtyvät lapun oikealle puolelle.
-  Santtu on Vaalassa klo 12 asti (`arki.santtu_poissa`): ei näy pihalla, ei katso eikä kommentoi hommia, pihapelit odottavat
-  häntä, ja hermot eivät kiristy mistään (myös paljun tulva, rikotut astiat ja läikkyminen: `santun_hommat.gd
+  Santtu on Vaalassa klo 12 asti (`arki.santtu_poissa`): ei näy pihalla, ei katso eikä kommentoi hommia, pihapelit häntä vastaan
+  odottavat (tikkaa voi silti treenata yksin), ja hermot eivät kiristy mistään (myös paljun tulva, rikotut astiat ja läikkyminen: `santun_hommat.gd
   poissa_fn`; HUD "Santun hommat 0 / 2 · Santtu tulee klo 12"). Kahvihomman kuppia ei keitetä tyhjälle kannolle
   ("Santtu on Vaalassa klo 12 asti: keitä hänen kuppinsa, kun hän on kotona.", ei kahvimerkkiä), tervahaudan terva menee
   Santun tynnyriin lapun hinnalla, avainvihje käskee kysymään Santulta, ja ennen klo 12 nukutunkin yön hommat Santtu arvostelee palattuaan (päivä lasketaan luvun 1 hommapäiviin).
@@ -285,7 +285,21 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   ojentaa pullon, pullot kilahtavat ja kumpikin juo omansa tyhjäksi taulun edessä (`kippis.gd`; toisesta kaljasta alkaen
   heittonappi kulauttaa kerralla). Jo valmiiksi kovassa humalassa (yli 0,88) aloittanut sammuu kisan jälkeen.
   Humala imeytyy pelin aikana: käsi ja kroppa huojuvat enemmän, keskittyminen (oikea nappi) auttaa humalassa vähemmän, ja
-  yli 0,3:n humalassa tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja tähtäystä (`darts_game.gd`). Pihapingis Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
+  yli 0,3:n humalassa tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja tähtäystä (`darts_game.gd`).
+- **Tikan treeni** (#528, `darts_treeni.gd`): taulun luona E avaa valikon "Kisa Santtua vastaan" ja "Treenaa". Treenata voi
+  myös, kun Santtu on Vaalassa; silloin kisan rivi näkyy himmeänä syyn kanssa. Treenissä ei ole kaljoja, Santun vuoroja,
+  voittoa eikä häviötä, ja F lopettaa milloin vain. Vaihtoehdot:
+  - *vapaa heitto* (molemmat taulut): heittoja rajatta, keskiarvo ja sarjan (3 tai 5 tikkaa) keskiarvo näkyvät
+  - *numerot 1–20 järjestyksessä* (tikka): vuorossa oleva sektori on keltaisella, tupla ja tripla kelpaavat; ennätys on
+    vähin määrä tikkoja
+  - *tuplat* (tikka): 30 tikkaa, osuma keltaiseen tuplaan vaihtaa kohteen; ennätys on tuplien määrä
+  - *kymppejä peräkkäin* (mökkitikka): huti katkaisee putken; ennätys on pisin putki
+
+  Jokaisesta heitosta näkyvät pisteet ja etäisyys tähtäimestä heittohetkellä (sininen rengas ja viiva taulussa). Tehtävien
+  ennätykset näkyvät valikossa ja tallentuvat (`[mokki] tikka_treeni`). Pihalla olijat huutelevat neuvoja (`huutelu.gd`)
+  heittoja keskeyttämättä. Humala, jonka pelaaja tuo mukanaan, huojuttaa kättä kuten kisassa. Hahmo ei kehity: treeni ei muuta
+  käden huojuntaa, kisan ennätyksiä, "Tikkamestaria" eikä nosta moraalia tai keskittymistä.
+- **Pihapingis** Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
   nähty ottelu; Esc lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Liikkeet lasketaan pallon radasta
   ([pihapingis.md](pihapingis.md)). Kainuun rönttöset leivotaan mökin keittiön työtasolla omin käsin (kolme kappaletta: kaulinta, täyte, rypytys, uuni ja
   voisula; tuvassa tai pihalla oleva huutelee ohjeita, ks. [minipelien-grafiikka.md](minipelien-grafiikka.md)).

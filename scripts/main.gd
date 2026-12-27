@@ -234,6 +234,7 @@ const SIITARI_LINES := ["Baarimikko: \"Mopolla Paapelista? Sieltä se Santtukin 
 	"Terassilta näkyy Vaalantie ja Oulujoen silta.", "Baarimikko: \"Karaokelava on tuolla. Uskallatko?\""]
 const HuntGame := preload("res://scripts/hunt_game.gd")
 const DartsGame := preload("res://scripts/darts_game.gd")
+const DartsTreeni := preload("res://scripts/darts_treeni.gd")
 const Sisustus := preload("res://scripts/sisustus.gd")
 const FishGame := preload("res://scripts/fish_game.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
@@ -557,6 +558,7 @@ var _pick_idle := 0.0  # aika edellisestä painalluksesta
 var _grunt_next := 0  # ms: seuraava ähkäisy aikaisintaan
 var tikka_ennatys := 0  # tikanheiton paras tulos (3 x 3 tikkaa)
 var mtikka_ennatys := 0  # mökkitikan paras tulos (3 x 5 tikkaa, max 150)
+var tikka_treeni := {}  # treenin tehtävien ennätykset (darts_treeni.gd): tehtävä -> tulos
 var walker_out: CharacterBody3D
 var _paper: Control
 var _stamina_box: Control
@@ -12753,20 +12755,14 @@ func _mokki_logic() -> void:
 		_palju_logic(e)
 		return
 	if near.call(Mokki.MTIKKA_TREE, Mokki.TAULU_R):  # tikkakisa alkaa taululta, heitot heittoviivalta (darts_game.gd)
-		if arki.santtu_poissa():
-			_hint.text = SANTTU_POISSA_PELI % "Mökkitikka"
-			return
-		_hint.text = "[E] Heitä mökkitikkaa (renkaat 1–10, 3 x 5 tikkaa Santtua vastaan%s)" % ("" if mtikka_ennatys <= 0 else ", ennätys %d" % mtikka_ennatys)
+		_hint.text = "[E] Heitä mökkitikkaa (kisa Santtua vastaan tai treeni)"
 		if e:
-			_start_darts("mokki")
+			_tikka_valikko("mokki")
 		return
 	if near.call(Mokki.DART_TREE, Mokki.TAULU_R):
-		if arki.santtu_poissa():
-			_hint.text = SANTTU_POISSA_PELI % "Tikka"
-			return
-		_hint.text = "[E] Heitä tikkaa (3 kierrosta Santtua vastaan%s)" % ("" if tikka_ennatys <= 0 else ", ennätys %d" % tikka_ennatys)
+		_hint.text = "[E] Heitä tikkaa (kisa Santtua vastaan tai treeni)"
 		if e:
-			_start_darts()
+			_tikka_valikko("darts")
 		return
 	if near.call(Mokki.DOCK_LOCAL, 2.2):
 		_hint.text = "[E] Soutuveneellä kalaan (virveli)"
@@ -17208,18 +17204,73 @@ func _after_hunt(bag: Array, moose: bool) -> void:
 		_show_message("Ei saalista tällä kertaa. Metsä oli hiljainen.", 2.5)
 
 
+## Taululla E (#528): kisa Santtua vastaan tai treeni yksin. Kun Santtu on asioilla Vaalassa, kisan rivi näkyy syyn kanssa,
+## mutta sitä ei voi valita; treenata voi aina.
+var _tikka_mode := "darts"
+
+
+func _tikka_valikko(mode: String) -> void:
+	var ennatys := mtikka_ennatys if mode == "mokki" else tikka_ennatys
+	var kisa := "Kisa Santtua vastaan"
+	if arki.santtu_poissa():
+		kisa += " (hän tulee Vaalasta klo 12)"
+	elif ennatys > 0:
+		kisa += " (ennätys %d)" % ennatys
+	_tikka_avaa(mode, [["kisa", kisa, not arki.santtu_poissa()], ["treeni", "Treenaa"]], "Mökkitikka" if mode == "mokki" else "Tikka")
+
+
+## Treenin valinta: vapaa heitto tai taulun tehtävä ja sen oma ennätys.
+func _tikka_treenivalikko() -> void:
+	var rivit: Array = []
+	for id: String in DartsTreeni.tehtavat(_tikka_mode):
+		var enn := int(tikka_treeni.get(id, 0))
+		rivit.append([id, DartsTreeni.NIMET[id] + (" (ennätys %s)" % DartsTreeni.tulos_teksti(id, enn) if enn > 0 else "")])
+	rivit.append(["takaisin", "Takaisin"])
+	_tikka_avaa(_tikka_mode, rivit, "Mökkitikan treeni" if _tikka_mode == "mokki" else "Tikan treeni")
+
+
+func _tikka_avaa(mode: String, rivit: Array, otsikko: String) -> void:
+	_tikka_mode = mode
+	player.controls_enabled = false
+	player.speed = 0.0
+	_mopo_menu(true)
+	_menu_mode = "tikka"
+	_item_menu.open(rivit, otsikko)
+
+
+func _on_tikka_menu(id: String) -> void:
+	_menu_mode = "give"
+	_mopo_menu(false)
+	player.controls_enabled = true
+	match id:
+		"kisa":
+			_start_darts(_tikka_mode)
+		"treeni":
+			_tikka_treenivalikko()
+		"takaisin":
+			_tikka_valikko(_tikka_mode)
+		_:
+			_start_darts(_tikka_mode, id)
+
+
 ## Tikanheitto mökin pihalla (darts_game.gd): 3 x 3 tikkaa, verrataan Santun tulokseen. Humala heiluttaa kättä, ja
-## kisan aikana juodaan kuusi Santun kaljaa (kirjataan _drinkillä).
-func _start_darts(mode := "darts") -> void:
+## kisan aikana juodaan kuusi Santun kaljaa (kirjataan _drinkillä). treeni = tehtävä (darts_treeni.gd): ei kaljoja, ei
+## vaikutusta tiloihin, kisan ennätyksiin eikä Tikkamestariin; vain treenin oma ennätys tallentuu.
+func _start_darts(mode := "darts", treeni := "") -> void:
 	_minigame_prev = state
 	state = "minigame"
 	player.controls_enabled = false
 	player.speed = 0.0
 	player.visible = false
 	_hud.visible = false
-	var game := DartsGame.new()
+	var game: Node3D = DartsGame.new() if treeni == "" else DartsTreeni.new()
 	game.mode = mode
 	game.board_center = Mokki.mtikka_board_center() if mode == "mokki" else Mokki.dart_board_center()
+	if treeni != "":
+		game.tehtava = treeni
+		game.paras = int(tikka_treeni.get(treeni, 0))
+		game.huutelijat = _huutelijat(mokki.to_global(game.board_center), false)
+		game.ennatys.connect(func(id: String, arvo: int) -> void: tikka_treeni[id] = arvo)
 	game.drunk = _hand_shake()
 	game.finished.connect(func(total: int, santtu: int) -> void:
 		state = _minigame_prev
@@ -17229,8 +17280,19 @@ func _start_darts(mode := "darts") -> void:
 		_hud.visible = true
 		if game.beers > 0:
 			_drink(game.beers)  # kisan pakolliset kaljat (Santun tarjoamat, ei omista)
-		_after_darts(total, santtu, mode))
+		if treeni != "":
+			_after_treeni(game)
+		else:
+			_after_darts(total, santtu, mode))
 	mokki.add_child(game)
+
+
+## Treenin loppu: yhteenveto ruudulle ja ennätykset talteen.
+func _after_treeni(game: Node3D) -> void:
+	if game.heittoja > 0:
+		_show_message("Treenit: %d %s, keskiarvo %s." % [game.heittoja, "heitto" if game.heittoja == 1 else "heittoa",
+			DartsTreeni.desim(game.keskiarvo())], 2.5)
+	_save_game()
 
 
 func _after_darts(total: int, santtu: int, mode := "darts") -> void:
@@ -19893,6 +19955,7 @@ func _load_game() -> void:
 	mm_final_done = bool(mmf.get("kuultu", false))
 	mm_heard = int(mmf.get("maalit", 0))
 	mtikka_ennatys = cfg.get_value("mokki", "mtikka_ennatys", 0)
+	tikka_treeni = (cfg.get_value("mokki", "tikka_treeni", {}) as Dictionary).duplicate()
 	var th: Dictionary = cfg.get_value("mokki", "tervahauta", {})
 	_terva_day = int(th.get("paiva", -1))
 	_terva_litrat = int(th.get("litrat", 0))
@@ -20215,6 +20278,7 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("mokki", "tikka_ennatys", tikka_ennatys)
 	cfg.set_value("mokki", "mm_finaali", {"kuultu": mm_final_done, "maalit": mm_heard})
 	cfg.set_value("mokki", "mtikka_ennatys", mtikka_ennatys)
+	cfg.set_value("mokki", "tikka_treeni", tikka_treeni)
 	cfg.set_value("mokki", "tervahauta", {"paiva": _terva_day, "litrat": _terva_litrat, "ennatys": _terva_best,
 		"merkitty": terva_merkitty})
 	if hommat != null:
@@ -22049,7 +22113,9 @@ func _build_hud() -> void:
 		elif _menu_mode == "juna":
 			_on_juna_menu(id)
 		elif _menu_mode == "bussi":
-			_on_bussi_menu(id))
+			_on_bussi_menu(id)
+		elif _menu_mode == "tikka":
+			_on_tikka_menu(id))
 	_item_menu.cancelled.connect(func() -> void:
 		if _menu_mode == "wc":
 			_menu_mode = "give"
@@ -23393,6 +23459,14 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
+		"mokki_tikkatreeni":
+			# Tikan treenitilat (#528, tools/testit/tikkatreeni.gd): valikko, vapaa heitto, tehtävät ja ennätykset.
+			var ttr: Node = load("res://tools/testit/tikkatreeni.gd").new()
+			ttr.main = self
+			ttr.path = path
+			add_child(ttr)
+			await ttr.run()
+			get_tree().quit()
 		"valikko_peru":
 			# Esinevalikon peruutus Q:lla joka valikossa (tools/testit/valikko_peru.gd).
 			var vpe: Node = load("res://tools/testit/valikko_peru.gd").new()
@@ -30616,7 +30690,7 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA kippiksen hahmot puuttuvat tai pihan Santtu näkyy kahdesti")
 			var kuvattu := {}
 			var tt := Time.get_ticks_msec()
-			while is_instance_valid(tg) and Time.get_ticks_msec() - tt < 200000:
+			while is_instance_valid(tg) and Time.get_ticks_msec() - tt < 400000:
 				var nimi := ""
 				if tg._phase == "aim":
 					tg._throw()
@@ -30634,6 +30708,8 @@ func _maybe_screenshot() -> void:
 					kuvattu[nimi] = true
 					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", nimi + ".png"))
 				await get_tree().process_frame
+			if is_instance_valid(tg):
+				print("TESTI VIKA kisa jäi kesken aikarajaan (rinnakkaiset ajot hidastavat piirtoa): seuraavat rivit eivät kerro pelistä")
 			print("TIKKA kippis: humala %.2f -> %.2f, yli %.2f, kuvia %d" % [alku, tilat.value("humala"), tilat.yli, kuvattu.size()])
 			if not mokki.watcher_node("santtu").visible:
 				print("TESTI VIKA pihan Santtu jäi piiloon kisan jälkeen")
