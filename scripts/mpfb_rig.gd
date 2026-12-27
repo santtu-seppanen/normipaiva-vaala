@@ -915,20 +915,14 @@ static func mesh_key(mi: MeshInstance3D) -> String:
 ## Pään ja kaulan asusteiden (lippis, hatut) mitat on sovitettu Quaterniuksen hahmomallin (male/female) luiden
 ## lepopaikkoihin; MPFB:n pääluu on eri korkeudella. Kohde on absoluuttinen (Quaterniuksen paikka), joten siirtymä on
 ## Q-luun paikka - M-luun paikka (luuston siirto mukana).
-static var _model_origins := {}  # "male"/"female" -> {luu: origo}
-
-
-static func _origins_for(sex: String) -> Dictionary:
-	if Lukko.on(_model_origins, sex):
-		return Lukko.hae(_model_origins, sex)
-	var s: Node = load("res://assets/characters/Superhero_%s_FullBody.gltf" % sex.capitalize()).instantiate()
-	var usk: Skeleton3D = s.find_children("*", "Skeleton3D")[0]
-	var d := {}
-	for b in CORE_BONES:
-		d[b] = usk.get_bone_global_rest(usk.find_bone(b)).origin
-	s.free()
-	Lukko.aseta(_model_origins, sex, d)
-	return d
+## Luiden lepopaikat on laskettu vanhoista malleista valmiiksi: mallit (Superhero_*_FullBody.gltf) ja niiden tekstuurit eivät
+## ole vientipaketissa (export_presets.cfg, V-182). Testi nivelet.gd vertaa lukuja malleihin.
+const MODEL_ORIGINS := {
+	"male": {"Head": Vector3(0, 1.5998, -0.0174), "neck_01": Vector3(0, 1.5205, -0.0414), "spine_03": Vector3(0, 1.3109, 0.0069),
+		"spine_02": Vector3(0, 1.1778, 0.0039), "spine_01": Vector3(0, 1.072, -0.0069), "pelvis": Vector3(0, 0.9491, -0.043)},
+	"female": {"Head": Vector3(0, 1.5496, -0.0109), "neck_01": Vector3(0, 1.4849, -0.0406), "spine_03": Vector3(0, 1.2906, -0.0017),
+		"spine_02": Vector3(0, 1.1642, -0.0023), "spine_01": Vector3(0, 1.0546, -0.0151), "pelvis": Vector3(0, 0.9318, -0.0457)},
+}
 
 
 static func attach_shift(sk: Skeleton3D, bone: String, kind: String) -> Vector3:
@@ -937,7 +931,7 @@ static func attach_shift(sk: Skeleton3D, bone: String, kind: String) -> Vector3:
 	var i := sk.find_bone(bone)
 	if i < 0:
 		return Vector3.ZERO
-	var q: Vector3 = _origins_for("female" if kind.begins_with("f") else "male")[bone]
+	var q: Vector3 = MODEL_ORIGINS["female" if kind.begins_with("f") else "male"][bone]
 	# Quaternius-hahmo on skaalattu look.height / 1,8 ja MPFB-hahmo look.height / runkopituus: Q-paikka muunnetaan MPFB:n mittakaavaan.
 	q *= float(HEIGHT.get(kind, 1.8)) / 1.8
 	return q - sk.transform * sk.get_bone_global_rest(i).origin
