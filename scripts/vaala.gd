@@ -4579,7 +4579,25 @@ func _liita_sivutiet() -> void:
 				bb = bb.expand(q)
 			talot.append([bb, poly])
 	var teilla: Array = data.side_roads.filter(_ajotie)
-	for r: Dictionary in teilla:
+	# Rajauslaatikot: vain tien pään lähellä olevat tiet ja reitin pätkät mitataan (kaikki kaikkia vastaan vei selaimessa
+	# kummallakin kartalla noin 12 s, #526). Laatikon ulkopuolella etäisyys ylittää aina kosketuksen ja liitoksen rajan.
+	var laatikot: Array[Rect2] = []
+	for o: Dictionary in teilla:
+		var lb := Rect2(o.pts[0][0], o.pts[0][1], 0, 0)
+		for q in o.pts:
+			lb = lb.expand(Vector2(q[0], q[1]))
+		laatikot.append(lb.grow(maxf(LIITOS_SIVU, _side_style(o)[1]) + 0.1))
+	const PATKA := 32
+	var patkat: Array[Rect2] = []
+	for a in range(0, road.size() - 1, PATKA):
+		var lb := Rect2(road[a][0], road[a][2], 0, 0)
+		var leveys := 0.0
+		for i in range(a, mini(a + PATKA, road.size() - 1) + 1):
+			lb = lb.expand(Vector2(road[i][0], road[i][2]))
+			leveys = maxf(leveys, float(road[i][4]))
+		patkat.append(lb.grow(maxf(LIITOS_MAX, leveys) + 0.1))
+	for ri in teilla.size():
+		var r: Dictionary = teilla[ri]
 		var half: float = _side_style(r)[1]
 		for loppu in [false, true]:
 			var e := Vector2(r.pts[-1][0], r.pts[-1][1]) if loppu else Vector2(r.pts[0][0], r.pts[0][1])
@@ -4589,15 +4607,21 @@ func _liita_sivutiet() -> void:
 			var raja := 0.0
 			var silta := false
 			var kosketus := false
-			for i in road.size() - 1:
-				var q := Geometry2D.get_closest_point_to_segment(e, Vector2(road[i][0], road[i][2]), Vector2(road[i + 1][0], road[i + 1][2]))
-				var dq := q.distance_to(e)
-				kosketus = kosketus or dq <= float(road[i][4])
-				if dq <= LIITOS_MAX and (best == Vector2.INF or dq < best.distance_to(e)):
-					best = q
-					raja = LIITOS_MAX
-					silta = int(road[i][6]) == 1 or int(road[i + 1][6]) == 1
-			for o: Dictionary in teilla:
+			for a in patkat.size():
+				if not patkat[a].has_point(e):
+					continue
+				for i in range(a * PATKA, mini((a + 1) * PATKA, road.size() - 1)):
+					var q := Geometry2D.get_closest_point_to_segment(e, Vector2(road[i][0], road[i][2]), Vector2(road[i + 1][0], road[i + 1][2]))
+					var dq := q.distance_to(e)
+					kosketus = kosketus or dq <= float(road[i][4])
+					if dq <= LIITOS_MAX and (best == Vector2.INF or dq < best.distance_to(e)):
+						best = q
+						raja = LIITOS_MAX
+						silta = int(road[i][6]) == 1 or int(road[i + 1][6]) == 1
+			for oi in teilla.size():
+				if not laatikot[oi].has_point(e):
+					continue
+				var o: Dictionary = teilla[oi]
 				if o == r:
 					continue
 				var oh: float = _side_style(o)[1]
@@ -4630,6 +4654,7 @@ func _liita_sivutiet() -> void:
 				r.pts.append(pt)
 			else:
 				r.pts.insert(0, pt)
+			laatikot[ri] = laatikot[ri].merge(Rect2(best, Vector2.ZERO).grow(maxf(LIITOS_SIVU, half) + 0.2))  # jatkettu tie
 			n += 1
 			if B.diag():
 				print("VAALA liitos %s %s %s %s -> %s (%.1f m, %s)" % [alue, r.name, str(r.get("hw", "")), e, best, e.distance_to(best),
