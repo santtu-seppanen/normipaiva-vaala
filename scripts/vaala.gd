@@ -13,6 +13,7 @@ const Juomat := preload("res://scripts/juomat.gd")
 const Marjavaaka := preload("res://scripts/marjavaaka.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
+const Ajastus := preload("res://scripts/ajastus.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Atm := preload("res://scripts/atm.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -217,12 +218,14 @@ var amis := {}  # ammattikoulun auto-osaston piha: {root, gy} (vaala_amis.gd bui
 
 
 func _init(p_alue := "") -> void:
+	Ajastus.alku()
 	alue = p_alue
 	if alue == "vaala":
 		tie_path = YKSI_DIR + "tie.json"
 		maasto_path = YKSI_DIR + "maasto.bin"
 		trees_path = YKSI_DIR + "puut.bin"
 	data = JSON.parse_string(FileAccess.get_file_as_string(tie_path))
+	Ajastus.osa("kartta %s: tie.json" % alue)
 	yksi = data.get("yksi_kohteet", false)
 	if MYOHEMMAT_IDS.has(alue):  # pois datasta, jotta ne puuttuvat myös minikartalta
 		var pois: Array = MYOHEMMAT_IDS[alue]
@@ -250,7 +253,9 @@ func _init(p_alue := "") -> void:
 	if data.has("risteys_j"):
 		risteys = Vector2(data.risteys_j[0], data.risteys_j[1])
 	road = data.road
+	Ajastus.osa("kartta %s: korjaukset" % alue)
 	_liita_sivutiet()
+	Ajastus.osa("kartta %s: sivuteiden liitos" % alue)
 	road_names = data.road_names
 	k = data.k
 	real_total = data.real_total
@@ -280,14 +285,19 @@ func _init(p_alue := "") -> void:
 		if not _road_grid.has(key):
 			_road_grid[key] = []
 		_road_grid[key].append(i)
+	Ajastus.osa("kartta %s: maasto.bin" % alue)
 	if not yksi:
 		_move_hotel()
 	if alue != "vaala":
 		_mokki_yard_road()
+		Ajastus.osa("kartta %s: mökin pihatie" % alue)
 		_patch_mokki_ground()
+		Ajastus.osa("kartta %s: mökin maasto" % alue)
 	if alue == "neittava":
 		_trim_to_neittava()
+		Ajastus.osa("kartta %s: rajaus" % alue)
 		_grade_neittava_road()
+		Ajastus.osa("kartta %s: päätien tasaus" % alue)
 
 
 ## Mökin pihasta lähtevä tie: leivottu reitti (vaala_bake.py --neittava, reitin lähde) lähtee pihasta suoraan koilliseen
@@ -675,7 +685,7 @@ func _patch_mokki_ground() -> void:
 	_drop_vaala_things_in_real_area(M)
 	var branches: Array = data.get("branches", [])
 	var ckey := "v1/%d/%d/%d/%d/%d/%d/%s/%s/%s" % [_nx, _nz, hash(_h), hash(_codes), hash(road), hash(branches),
-		FileAccess.get_md5(MOKKI_PATH), FileAccess.get_md5(M.DATA_PATH), FileAccess.get_md5("res://scripts/vaala.gd")]
+		MeshBundle.lahde_md5(MOKKI_PATH), FileAccess.get_md5(M.DATA_PATH), MeshBundle.lahde_md5("res://scripts/vaala.gd")]
 	var cname := "vaala_mokkimaasto_" + alue
 	var c := MeshBundle.load_dict(cname, ckey)
 	var road_y: PackedFloat32Array = c.get("road_y", PackedFloat32Array())
@@ -1337,7 +1347,7 @@ func _drive_key() -> String:
 		[MokkiScript.to_map2(Vector2(0, 0)), MokkiScript.to_map2(Vector2(1, 0)), MokkiScript.to_map2(Vector2(0, 1))],
 		hash(_obstacle_polys()), hash(MokkiScript.map_data().roads), hash(MokkiScript.WALK_ZONES), hash(MokkiScript.REAL_RECTS), hash(road),
 		# Puiden aineisto (_fill_notches jättää lovet runkojen kohdalle, V-15): tiedoston tiiviste vaihtaa avaimen, kun puut muuttuvat.
-		FileAccess.get_md5(trees_path) if FileAccess.file_exists(trees_path) else "",
+		MeshBundle.lahde_md5(trees_path),
 		[Forest.TYVI_SIIRTO, Forest.TYVI_RAIVAUS],  # tyvien sovitus maastoon raivaa puita (forest.gd _ground_trees, V-247)
 	]
 	return "v%d/%d/%d" % [DRIVE_CACHE_VERSION, hash(parts), hash(str(parts))]
@@ -1883,7 +1893,8 @@ func _build_terrain() -> void:
 	var chunks: Array = tc.get("chunks", [])
 	if chunks.is_empty():
 		chunks = _terrain_chunks(lin, lods)
-		MeshBundle.save_dict("vaala_maasto_" + alue, tkey, {"chunks": chunks})
+		tc = {"chunks": chunks, "vesi": _water_mesh()}
+		MeshBundle.save_dict("vaala_maasto_" + alue, tkey, tc)
 	for ch in chunks:
 		var lod: Array = lods[ch[1]]
 		var mi := MeshInstance3D.new()
@@ -1895,26 +1906,10 @@ func _build_terrain() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 	var tt1 := Time.get_ticks_msec()
-	_build_water()
+	_build_water(tc.vesi)
 	var tt2 := Time.get_ticks_msec()
 	# Törmäys koko tarkalle ruudukolle (tarkan alueen ulkopuoli kaukomaaston korkeudella).
-	var body := StaticBody3D.new()
-	body.collision_layer = Terrain.COLLISION_LAYER
-	body.collision_mask = 0
-	var hm := HeightMapShape3D.new()
-	hm.map_width = _nx
-	hm.map_depth = _nz
-	var tt3 := Time.get_ticks_msec()
-	hm.map_data = _h
-	var tt4 := Time.get_ticks_msec()
-	var cs := CollisionShape3D.new()
-	cs.shape = hm
-	cs.scale = Vector3(_cell, 1.0, _cell)
-	body.position = Vector3(_x0 + (_nx - 1) * _cell * 0.5, 0.0, _z0 + (_nz - 1) * _cell * 0.5)
-	body.add_child(cs)
-	var tt5 := Time.get_ticks_msec()
-	add_child(body)
-	var tt6 := Time.get_ticks_msec()
+	add_child(Terrain.tormays(_h, _nx, _nz, _cell, _x0, _z0))
 	# Näkymättömät seinät tarkan ruudukon reunoille (kaukomaastoon ei ajeta).
 	for side in [[Vector3(_x0, 0, _z0 + _nz * _cell / 2.0), Vector3(1, 400, _nz * _cell)],
 			[Vector3(_x0 + (_nx - 1) * _cell, 0, _z0 + _nz * _cell / 2.0), Vector3(1, 400, _nz * _cell)],
@@ -1925,7 +1920,7 @@ func _build_terrain() -> void:
 		wall.add_child(B.box_shape(side[1], Vector3(0, 120, 0)))
 		add_child(wall)
 	if B.diag():  # vain testiajoissa
-		print("VAALA maasto: lohkot %d ms, vesi %d ms, törmäys ja seinät %d ms (map_data %d, add_child %d)" % [tt1 - tt0, tt2 - tt1, Time.get_ticks_msec() - tt2, tt4 - tt3, tt6 - tt5])
+		print("VAALA maasto: lohkot %d ms, vesi %d ms, törmäys ja seinät %d ms" % [tt1 - tt0, tt2 - tt1, Time.get_ticks_msec() - tt2])
 
 
 ## Maaston lohkot [mesh, tarkkuustaso] (MeshBundle-välimuistin laskenta).
@@ -2039,7 +2034,7 @@ func _coarse_road_low(lods: Array) -> Dictionary:
 
 ## Maaston lohko ruuduista [i0, i1] x [j0, j1] askeleella st (1, 2 tai 4); harvoilla tasoilla helma reunoille.
 const TCHUNK := 32
-const TERRAIN_CACHE_VERSION := 3  # nosta, kun lohkojen laskenta muuttuu
+const TERRAIN_CACHE_VERSION := 4  # nosta, kun lohkojen laskenta muuttuu
 const TLOD := [320.0, 700.0]
 
 
@@ -2112,7 +2107,19 @@ func _terrain_chunk(i0: int, j0: int, i1: int, j1: int, st: int, verts: PackedVe
 var vesi: MeshInstance3D  # järvien ja joen pinta (uinti_game.gd avaa siihen aukon oman lähivetensä kohdalle)
 
 
-func _build_water() -> void:
+func _build_water(verkko: ArrayMesh) -> void:
+	if verkko == null:
+		return
+	var wm := MeshInstance3D.new()
+	wm.mesh = verkko
+	wm.material_override = B.shader_mat("res://shaders/water.gdshader")
+	wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(wm)
+	vesi = wm
+
+
+## Vesipinnan verkko maastoruudukosta (välimuistissa maaston lohkojen kanssa: silmukka vie selaimessa pari sekuntia).
+func _water_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
@@ -2134,14 +2141,7 @@ func _build_water() -> void:
 			if wet and run < 0:
 				run = i
 				lv = l
-	if not any:
-		return
-	var wm := MeshInstance3D.new()
-	wm.mesh = st.commit()
-	wm.material_override = B.shader_mat("res://shaders/water.gdshader")
-	wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(wm)
-	vesi = wm
+	return st.commit() if any else null
 
 
 ## Kaukomaasto (32 m) metsänvärisenä ja harvana kaukometsänä horisonttiin.
@@ -9443,6 +9443,12 @@ func _build_trees() -> void:
 	var f := Forest.new()
 	add_child(f)
 	forest = f
+	# Valmiit puut välimuistista: tulos riippuu maastosta, raivausruudukosta, teistä ja mökin kävelyalueesta.
+	var avain := "%s/%s/%d/%d/%d" % [Forest.valmis_avain(trees_path, ["res://scripts/vaala.gd", MOKKI_PATH]), MeshBundle.lahde_md5(tie_path),
+		hash(_h), hash(_tree_clear), hash([data.branches, data.side_roads, data.parkings, data.get("keskusta"), data.get("lava")])]
+	if f.lataa_valmis(alue, avain):
+		_tree_clear = f.valmis_lisa.raivaus  # Salmisten puut (_build_salminen_trees) väistävät samoja kohtia
+		return
 	var tt: Dictionary = data.get("town_thin", {"c": [TOWN_THIN_C.x, TOWN_THIN_C.y], "r": TOWN_THIN_R})
 	var clear := {"thin": {"c": Vector2(tt.c[0], tt.c[1]), "r": float(tt.r), "keep": TOWN_THIN_KEEP}}
 	_clear_mokki_zone_trees()
@@ -9450,7 +9456,8 @@ func _build_trees() -> void:
 	if not _tree_clear.is_empty():
 		clear.merge({"mask": _tree_clear, "x0": _x0, "z0": _z0, "cell": DRIVE_CELL, "nx": _dnx, "nz": _dnz})
 	clear["maa"] = h  # tyvet maaston pintaan (V-247)
-	f.load_data(trees_path, clear)
+	if f.load_data(trees_path, clear):
+		f.tallenna_valmis(alue, avain, {"raivaus": _tree_clear})
 
 
 ## Katuvalot keskustan tien varteen (30 m välein).

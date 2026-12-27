@@ -19,6 +19,36 @@ static var _tex: ImageTexture
 static var _normals := PackedVector3Array()
 
 
+## Maaston törmäyskappale korkeusruudukosta h (nx x nz pistettä, ruutu cell m, kulma x0, z0). Jolt tekee korkeuskentän vain
+## neliöstä: suorakaiteesta tulee kolmioverkko, jonka rakennus kesti Neittävän kartalla 1,2 s (nyt 0,06 s) ja jossa oli
+## kolmioiden saumoissa pieniä reikiä. Siksi ruudukko jaetaan neliöiksi; viimeinen menee tarvittaessa edellisen päälle
+## (sama pinta kahdesti).
+static func tormays(h: PackedFloat32Array, w: int, d: int, cell: float, x0: float, z0: float) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = COLLISION_LAYER
+	body.collision_mask = 0
+	var n := mini(w, d)
+	body.position = Vector3(x0 + (n - 1) * cell * 0.5, 0.0, z0 + (n - 1) * cell * 0.5)
+	for k in ceili((maxi(w, d) - 1.0) / (n - 1.0)):
+		var a := mini(k * (n - 1), maxi(w, d) - n)  # palan ensimmäinen rivi (tai sarake)
+		var pala := PackedFloat32Array()
+		if w <= d:
+			pala = h.slice(a * w, (a + n) * w)
+		else:
+			for j in d:
+				pala.append_array(h.slice(j * w + a, j * w + a + n))
+		var hm := HeightMapShape3D.new()
+		hm.map_width = n
+		hm.map_depth = n
+		hm.map_data = pala
+		var cs := CollisionShape3D.new()
+		cs.shape = hm
+		cs.scale = Vector3(cell, 1.0, cell)
+		cs.position = Vector3(0.0, 0.0, a * cell) if w <= d else Vector3(a * cell, 0.0, 0.0)
+		body.add_child(cs)
+	return body
+
+
 static func ensure() -> void:
 	if _loaded:
 		return

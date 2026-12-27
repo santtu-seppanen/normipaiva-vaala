@@ -10,6 +10,7 @@ const Vaala := preload("res://scripts/vaala.gd")
 const B := preload("res://scripts/build.gd")
 const Kokeilu := preload("res://scripts/kokeilu.gd")
 const Mopo := preload("res://scripts/mopo.gd")
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const TrafficCar := preload("res://scripts/traffic_car.gd")
 const CARS := 6
 
@@ -484,11 +485,11 @@ func ensure_built_vaiheittain() -> void:
 	neittava.ensure_built()
 	if mopo == null:
 		_prewarm_mopo()
-		await get_tree().process_frame
+		await Taustarakennus.ruutu(get_tree())
 	if _cars.is_empty():
 		for i in CARS:
 			_pysayta_auto(_make_car())
-			await get_tree().process_frame
+			await Taustarakennus.ruutu(get_tree())
 	_prewarm()
 
 

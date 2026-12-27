@@ -1128,19 +1128,7 @@ func _build_terrain() -> void:
 	patch.material_override = mat
 	patch.visibility_range_end = TLOD + half
 	add_child(patch)
-	var body := StaticBody3D.new()
-	body.collision_layer = Terrain.COLLISION_LAYER
-	body.collision_mask = 0
-	var hm := HeightMapShape3D.new()
-	hm.map_width = _nx
-	hm.map_depth = _nz
-	hm.map_data = _h
-	var cs := CollisionShape3D.new()
-	cs.shape = hm
-	cs.scale = Vector3(_cell, 1.0, _cell)
-	body.position = Vector3(_x0 + (_nx - 1) * _cell * 0.5, 0.0, _z0 + (_nz - 1) * _cell * 0.5)
-	body.add_child(cs)
-	add_child(body)
+	add_child(Terrain.tormays(_h, _nx, _nz, _cell, _x0, _z0))
 	# Kaukomaisema ruudukon ulkopuolelle: metsänvärinen laaja kenttä hieman alempana (ei näkyvää reunaa). Taso on
 	# ruudukon matalimman maan alla: aiemmin 126 m peitti Ämmäkosken alajuoksun (vesi 122,9 m) ja matalat rannat (#49).
 	var far := MeshInstance3D.new()

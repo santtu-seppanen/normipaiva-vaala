@@ -13,6 +13,7 @@ extends Node3D
 
 const Foliage := preload("res://scripts/foliage.gd")
 const B := preload("res://scripts/build.gd")
+const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 
 enum { PINE, SPRUCE, BIRCH, ASPEN, BUSH }
 const SPECIES := 5
@@ -47,6 +48,7 @@ const LATVUS := [0.84, 0.35, 0.62, 0.62, 0.62]  # vaakakortin korkeus lajeittain
 ## ero on rakennettu kohta (penger, pato, tieleikkaus), josta puu raivataan.
 const TYVI_SIIRTO := 0.3
 const TYVI_RAIVAUS := 2.5
+const VALMIS_VERSIO := 1  # tallenna_valmis: muodon muutos vaihtaa avaimen
 
 var count := 0
 var far_chunk := 256.0
@@ -64,6 +66,7 @@ var tyvi_raivattu := 0  # ja raivatut (testi, diag)
 
 var _tex_a: ImageTexture
 var _tex_b: ImageTexture
+var _raw_b := PackedByteArray()  # latvus, laji ja sävy tallenna_valmis-kutsua varten
 var _meshes := {}
 var _built := {}
 var _bodies := {}
@@ -75,6 +78,56 @@ var _far_end := 1000.0  # kaukotason loppu: usva peittää puut näkyvyysetäisy
 var near_end := NEAR_END
 var lahi_kerroin := 1.0  # tarkkojen puiden matkan kerroin (matkamaisema.gd: välianimaatiossa tarkat puut kauemmas)
 var mid_end := MID_END
+
+
+## Valmiit puut levyvälimuistista (mesh_bundle.gd): raivaus ja tyvien sovitus veivät GDScriptillä mökin ja Neittävän
+## metsissä yhteensä 2,6 s (selaimessa 4 s) joka käynnistyksellä. avain = kaikki, mistä tulos riippuu (valmis_avain ja
+## kutsujan omat). lisa: kutsujan samassa laskettu tieto (esim. raivausruudukko) valmiit_lisaan. Palauttaa false, jos ei täsmää.
+## Selainpaketissa on vain nämä, ei puut.bin-tiedostoja (export_presets.cfg).
+var valmis_lisa := {}
+
+
+func lataa_valmis(nimi: String, avain: String) -> bool:
+	var c := MeshBundle.load_dict("puut_" + nimi, avain)
+	if c.is_empty():
+		return false
+	set_meta("ground", true)
+	count = c.count
+	far_chunk = c.far_chunk
+	near_chunk = c.near_chunk
+	origin = c.origin
+	nfx = c.nf.x
+	nfz = c.nf.y
+	nnx = c.nn.x
+	nnz = c.nn.y
+	far_tab = c.far_tab
+	near_tab = c.near_tab
+	tyvi_siirretty = c.tyvet.x
+	tyvi_raivattu = c.tyvet.y
+	valmis_lisa = c.lisa
+	_setup(c.a, c.b, c.koko.x, c.koko.y)
+	return true
+
+
+## load_data:n tulos välimuistiin. Paikat ja pituudet pyöristetään 3 cm:iin: tiedosto pakkautuu puoleen.
+func tallenna_valmis(nimi: String, avain: String, lisa := {}) -> void:
+	if _tex_b == null:
+		return
+	var a := data_a.duplicate()
+	for i in a.size():  # tyven korkeus (y) ylöspäin: jyrkässä rinteessä tyvi ei saa painua maan alle
+		a[i] = (ceilf(a[i] * 32.0) if i % 4 == 1 else roundf(a[i] * 32.0)) / 32.0
+	MeshBundle.save_dict("puut_" + nimi, avain, {"count": count, "far_chunk": far_chunk, "near_chunk": near_chunk, "origin": origin,
+		"nf": Vector2i(nfx, nfz), "nn": Vector2i(nnx, nnz), "far_tab": far_tab, "near_tab": near_tab,
+		"tyvet": Vector2i(tyvi_siirretty, tyvi_raivattu), "lisa": lisa, "a": a.to_byte_array(), "b": _raw_b,
+		"koko": Vector2i(_tex_a.get_width(), _tex_a.get_height())})
+
+
+## Avaimen yhteinen osa: puutiedosto ja lataukseen vaikuttavat skriptit.
+static func valmis_avain(polku: String, skriptit: Array) -> String:
+	var osat: Array = [VALMIS_VERSIO, MeshBundle.lahde_md5(polku), MeshBundle.lahde_md5("res://scripts/forest.gd")]
+	for s: String in skriptit:
+		osat.append(MeshBundle.lahde_md5(s))
+	return "/".join(osat.map(func(o) -> String: return str(o)))
 
 
 ## Lataa puut tiedostosta ja rakentaa kaukotason. Palauttaa false, jos dataa ei ole.
@@ -233,6 +286,7 @@ func _setup(raw_a: PackedByteArray, raw_b: PackedByteArray, w: int, h: int) -> v
 	near_end = float([45.0, 55.0, 70.0, NEAR_END][q]) * lahi_kerroin
 	mid_end = [200.0, 220.0, 240.0, MID_END][q]
 	data_a = raw_a.to_float32_array()
+	_raw_b = raw_b
 	_tex_a = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBAF, raw_a))
 	_tex_b = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, raw_b))
 	_make_meshes()
