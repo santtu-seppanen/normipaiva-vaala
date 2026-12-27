@@ -88,6 +88,13 @@ func talkoot(done: Callable) -> void:
 	await _klubikuva()
 	rata.niitto(INF, INF, true)
 	await cs._end(done)
+	_pura()
+
+
+## Maan pinnan lambda viittaa tähän olioon: viittauskehä auki kohtauksen lopussa, muuten olio jää muistiin. Kutsu vasta
+## kohtauksen korutiinin viimeisenä (olio voi vapautua heti sen jälkeen).
+func _pura() -> void:
+	_ground = Callable()
 
 
 # --- 1. Kartta --------------------------------------------------------------------------------------------------------
