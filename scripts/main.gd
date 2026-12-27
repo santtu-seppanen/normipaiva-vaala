@@ -5324,7 +5324,7 @@ func _on_kipina_finished(r: Dictionary) -> void:
 	_varuskunta_night(intro + "Sitten nukuit loppuyön makuupussissa teltassa kasarmin takakentällä.\n", false)
 
 
-## Pelkkä harjoitus (`<sivu>/normipaiva-vaala/sota`, osoitekoodi `?koodi=sota`; työpöydällä `-- --sota`): pelimaailmaa ei
+## Pelkkä harjoitus (`<sivu>/?koodi=sota`, osoitekoodi `?koodi=sota`; työpöydällä `-- --sota`): pelimaailmaa ei
 ## rakenneta eikä tallenneta, ja lopetus (F) ja harjoituksen loppu aloittavat harjoituksen alusta. Ei huijauskoodi:
 ## näppäiltynä `sota` ei tee mitään.
 const SOTA_POLKU := "sota"
@@ -10275,7 +10275,7 @@ const CHEAT_RAHAA_EUR := 20.0
 ## (ilmaiseksi) ja nostaa tarinan näytökseen III: Kajaani auki, Helenan lupaus annettu, mopo Kajaanin aseman edessä.
 const CHEAT_KAJAANI := "kajaani"
 var _cheat_buf := ""
-## Huijauskoodi osoitteesta (selainversio): `.../normipaiva-vaala/kajaani` ohjautuu 404.html:n kautta osoitteeseen `?koodi=kajaani`.
+## Huijauskoodi osoitteesta (selainversio): `<sivu>/?koodi=kajaani`.
 ## Koodi ajetaan kerran, kun peli on ulkona eikä välianimaatio tai keskustelu ole käynnissä (kosketuslaitteella ei ole näppäimistöä).
 var _url_cheat := ""
 

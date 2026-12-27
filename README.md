@@ -5,6 +5,8 @@ aja mopolla Vaalaan Siitariin, lavatansseihin ja K-Marketille, ja kokeile retki√
 
 ## Pelaa
 
+Selaimessa: <https://normipaiva.koskasoft.com> (GitHub Pages, `.github/workflows/pages.yml`; DNS Cloudflaressa).
+
 Avaa `project.godot` Godot 4.7:ll√§ tai aja `godot --path .`. Windowsin ja Macin buildit tekee GitHub Actions (`.github/workflows/release.yml`).
 
 ## Lyhyesti
