@@ -345,6 +345,7 @@ func _build_sky() -> void:
 	var sm2 := StandardMaterial3D.new()
 	sm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm2.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	sm2.billboard_keep_scale = true
 	sm2.albedo_color = Color(1, 1, 1, 0.85)
 	sm2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	qm.material = sm2

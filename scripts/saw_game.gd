@@ -235,6 +235,7 @@ func _build_dust() -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.92, 0.84, 0.66)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	q.material = m
 	_dust.mesh = q

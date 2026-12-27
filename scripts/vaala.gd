@@ -7608,6 +7608,7 @@ func _build_kokko(c: Vector2, face: Vector2) -> void:
 		fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		fm.billboard_keep_scale = true
 		fm.vertex_color_use_as_albedo = true
 		fm.albedo_color = o[4]
 		var gt := GradientTexture2D.new()
