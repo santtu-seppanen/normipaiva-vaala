@@ -84,7 +84,7 @@ jobs:
           test -s build/web/index.wasm
           python3 tools/testit/vientipaketti.py build/web/index.pck  # kaikki datatiedostot mukana (V-842)
           touch build/web/.nojekyll
-          # Alipolku (esim. /sota) ohjataan huijauskoodiksi: peli lukee ?koodi=
+          # Tuntematon polku ohjataan pelin etusivulle
           cp tools/web/404.html build/web/404.html
           ls -la build/web
 
