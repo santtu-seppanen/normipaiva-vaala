@@ -1570,6 +1570,10 @@ alkuvideoon ja pihalle asti, Esc-valikko, F5 ja "Jatka peliä". Työpöydän `--
 luettelee puuttuvat, ja `pages.yml` ajaa sen jokaisessa viennissä. Paketin saa ilman vientipohjia: `godot --headless --path .
 --export-pack Web <paketti.pck>`, ja peli käynnistyy siitä komennolla `godot --main-pack <paketti.pck>`. Testit ajetaan
 projektikansiosta, joten ne eivät huomaa puuttuvaa tiedostoa: Kajaani ja ralli eivät toimineet julkaistuissa paketeissa ennen 25.12.2026.
+**Paketin koko:** `export_presets.cfg`:n exclude_filter jättää kaikista paketeista pois vanhan hahmomallin (`Superhero_*`, `T_*`,
+`hair/`; look `"mpfb": false`, jota käyttävät vain testit) ja äänet, joita ei soiteta. Jos jokin niistä otetaan taas käyttöön pelissä,
+poista se suodattimesta: `vientipaketti.py` ei ilmoita vanhan hahmomallin puuttumisesta (`VAIN_TESTIT`). Jpg-lähteiset värikuvat
+tuodaan häviöllisinä (`compress/mode=1`, laatu 0,92; ero lähteeseen PSNR yli 41 dB), normaalikartat häviöttöminä.
 **Valmiit välimuistit selainversiossa:** maastot, tiet ja ajoverkot lasketaan GDScriptillä ja tallennetaan levylle
 (`mesh_bundle.gd`, `user://cache`; hahmoverkot `character.gd`, `user://hahmot`). Selainversion julkaisu (`pages.yml`, vaihe
 "Valmiit välimuistit") ajaa pelin kerran xvfb:llä ja Mesan ohjelmistorenderöinnillä (`--headless` antaisi tyhjät meshit)

@@ -19,6 +19,10 @@ import sys
 VAATII = re.compile(r'res://((?:assets|shaders)/[A-Za-z0-9_/.-]+\.(?:json|bin|ogv|mp3|ogg|wav|png|jpg|glb|gltf|woff2|gdshader))')
 
 
+# Vanha hahmomalli (look "mpfb": false) on vain testien vertailukohta: sen verkot ja tekstuurit jätetään paketista (V-182).
+VAIN_TESTIT = re.compile(r'^assets/characters/(?:Superhero_|T_|hair/)')
+
+
 def sisallys(polku):
     """Paketin tiedostot ja koot (.pck, pakettimuodot 2–4)."""
     f = open(polku, 'rb')
@@ -50,7 +54,7 @@ def tarvitaan():
             for n in nimet:
                 if n.endswith(('.gd', '.gdshader', '.gdshaderinc')):
                     with open(os.path.join(kansio, n), encoding='utf-8') as f:
-                        out.update(p for p in VAATII.findall(f.read()) if os.path.exists(p))
+                        out.update(p for p in VAATII.findall(f.read()) if os.path.exists(p) and not VAIN_TESTIT.match(p))
     for kansio, _, nimet in os.walk('assets'):
         for n in nimet:
             if n.endswith('.bin') and n[:-4] + '.gltf' not in nimet:
