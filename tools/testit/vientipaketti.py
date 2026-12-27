@@ -7,10 +7,14 @@ eikä mikään testi huomannut sitä, koska testit ajetaan projektikansiosta (V-
 
 Windows- ja Mac-paketit tarkistetaan asetuksista: niiden include_filterin pitää olla sama kuin tarkistetun selainpaketin.
 
+Selaimen kokeiluversiosta (#526) puuttuvat tarkoituksella Vaalan, Kajaanin ja retkien tiedostot: ne, jotka vain Web-asetuksen
+exclude_filter jättää pois. Niihin ei saa viitata preload:lla, koska silloin skripti ei käänny selaimessa.
+
 Käyttö (repon juuressa): python3 tools/testit/vientipaketti.py <paketti.pck>
   paketti ilman vientipohjia: godot --headless --path . --export-pack Web <paketti.pck>
 Paluuarvo 1 ja rivit PUUTTUU, jos jokin puuttuu.
 """
+import fnmatch
 import os
 import re
 import struct
@@ -67,16 +71,43 @@ def suodattimet():
         return re.findall(r'^include_filter="(.*)"$', f.read(), re.M)
 
 
+def kokeilusta_pois():
+    """Kuviot, jotka jätetään pois vain selainpaketista."""
+    with open('export_presets.cfg', encoding='utf-8') as f:
+        osat = re.split(r'^\[preset\.\d+\]$', f.read(), flags=re.M)[1:]
+    kuviot = {re.search(r'^name="(.*)"$', o, re.M).group(1):
+              set(re.search(r'^exclude_filter="(.*)"$', o, re.M).group(1).split(', ')) for o in osat}
+    return kuviot['Web'] - kuviot['Windows']
+
+
+def preloadit(kuviot):
+    """Skriptien preload-viittaukset tiedostoihin, jotka puuttuvat selainpaketista."""
+    out = []
+    for kansio, _, nimet in os.walk('scripts'):
+        for n in (n for n in nimet if n.endswith('.gd')):
+            with open(os.path.join(kansio, n), encoding='utf-8') as f:
+                out += ['%s: %s' % (n, p) for p in re.findall(r'preload\("res://([^"]+)"', f.read())
+                        if any(fnmatch.fnmatch(p, k) for k in kuviot)]
+    return out
+
+
 def main():
     on = sisallys(sys.argv[1])
-    puuttuu = [p for p in sorted(tarvitaan()) if not any(p + paate in on for paate in ('', '.import', '.remap'))]
+    pois = kokeilusta_pois()
+    vuotaa = [p for p in on if any(fnmatch.fnmatch(p, k) for k in pois)]
+    for p in vuotaa:
+        print('TURHAAN MUKANA %s' % p)
+    preload = preloadit(pois)
+    for p in preload:
+        print('PRELOAD puuttuvaan tiedostoon %s' % p)
+    puuttuu = [p for p in sorted(tarvitaan()) if not any(fnmatch.fnmatch(p, k) for k in pois) and not any(p + paate in on for paate in ('', '.import', '.remap'))]
     for p in puuttuu:
         print('PUUTTUU %s' % p)
     print('vientipaketti: %d tiedostoa, %.0f Mt, puuttuu %d' % (len(on), sum(on.values()) / 1e6, len(puuttuu)))
     eri = len(set(suodattimet())) != 1
     if eri:
         print('ERI include_filter: export_presets.cfg:n kaikissa paketeissa pitää olla samat datatiedostot')
-    sys.exit(1 if puuttuu or eri else 0)
+    sys.exit(1 if puuttuu or eri or vuotaa or preload else 0)
 
 
 if __name__ == '__main__':

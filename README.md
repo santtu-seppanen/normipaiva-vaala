@@ -5,7 +5,16 @@ aja mopolla Vaalaan Siitariin, lavatansseihin ja K-Marketille, ja kokeile retki�
 
 ## Pelaa
 
-Avaa `project.godot` Godot 4.7:llä tai aja `godot --path .`. Windowsin ja Macin buildit tekee GitHub Actions (`.github/workflows/release.yml`).
+Lataa peli tai kokeile alkua (Paapeli) selaimessa: **<https://normipaiva.koskasoft.com/>**
+
+| | Asennus | Zip |
+|---|---|---|
+| Windows | [asennusohjelma](https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Windows-asennus.exe) | [zip](https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Windows.zip) |
+| Mac | [dmg](https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Mac.dmg) | [zip](https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Mac.zip) |
+| Linux | [AppImage](https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Linux.AppImage) | [zip](https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Linux.zip) |
+
+Peliä ei ole allekirjoitettu. Windows: *Lisätietoja → Suorita silti*. Mac: *Järjestelmäasetukset → Tietosuoja ja suojaus → Avaa silti*.
+Lähdekoodista: avaa `project.godot` Godot 4.7:llä tai aja `godot --path .`.
 
 ## Lyhyesti
 

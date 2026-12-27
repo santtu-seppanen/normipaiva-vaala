@@ -66,7 +66,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
           g=~/godot/godot
           if HOME=$(mktemp -d) xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 "$g" --rendering-driver opengl3 \
-              --audio-driver Dummy --path . --script tools/selain_valimuistit.gd >/tmp/leivonta.log 2>&1; then
+              --audio-driver Dummy --path . --script tools/selain_valimuistit.gd -- --kokeilu >/tmp/leivonta.log 2>&1; then
             grep -E "VALIMUISTI" /tmp/leivonta.log || true
             du -sh valmis_valimuisti
           else
@@ -77,16 +77,16 @@ jobs:
 
       - name: Export
         run: |
-          mkdir -p build/web
-          ~/godot/godot --headless --path . --export-release "Web" build/web/index.html
-          test -s build/web/index.html
-          test -s build/web/index.pck
-          test -s build/web/index.wasm
-          python3 tools/testit/vientipaketti.py build/web/index.pck  # kaikki datatiedostot mukana (V-842)
+          mkdir -p build/web/peli
+          ~/godot/godot --headless --path . --export-release "Web" build/web/peli/index.html
+          test -s build/web/peli/index.html
+          test -s build/web/peli/index.pck
+          test -s build/web/peli/index.wasm
+          python3 tools/testit/vientipaketti.py build/web/peli/index.pck  # Paapelin datatiedostot mukana, muut poissa (V-842, #526)
           touch build/web/.nojekyll
-          # Alipolku (esim. /normipaiva-vaala/sota) ohjataan huijauskoodiksi: peli lukee ?koodi=
-          cp tools/web/404.html build/web/404.html
-          ls -la build/web
+          # Etusivu: asennuspaketit ja "Try in browser" (peli/). Selaimen tallennukset ovat osoitteen, eivät polun mukaan.
+          cp tools/web/index.html tools/web/paapeli.jpg tools/asennus/kuvake.png build/web/
+          ls -la build/web build/web/peli
 
       # Export rakentaa luokkalistan editorin tapaan, joten se ei huomaa esim. puuttuvaa class_name-nimeä.
       # Tämä ajaa pelin ilman luokkalistaa, kuten `godot ./` tuoreella checkoutilla.
@@ -97,7 +97,7 @@ jobs:
       # pelaajalla. Tämä avaa viedyn sivun päättömässä Chromessa ja odottaa, että maailma on ladattu (V-800).
       - name: Latautuuko peli selaimessa
         timeout-minutes: 12
-        run: python3 tools/testit/selainkaynnistys.py build/web
+        run: python3 tools/testit/selainkaynnistys.py build/web/peli
 
       - uses: actions/upload-pages-artifact@v5
         with:

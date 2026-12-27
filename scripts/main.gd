@@ -244,6 +244,7 @@ const HumalaFx := preload("res://scripts/humala_fx.gd")
 const Cutscene := preload("res://scripts/cutscene.gd")
 const Note := preload("res://scripts/note.gd")
 const Menu := preload("res://scripts/menu.gd")
+const Kokeilu := preload("res://scripts/kokeilu.gd")
 const Alkuvideo := preload("res://scripts/alkuvideo.gd")
 const Lawn := preload("res://scripts/lawn.gd")
 const SAVE_PATH := "user://normipaiva.cfg"
@@ -911,7 +912,6 @@ var smoker_burnt := 0.0  # 1 = karrella
 
 
 func _ready() -> void:
-	_url_cheat = _read_url_cheat()
 	_ajastus("moottori ja skriptit")  # yht. = moottorin käynnistys, skriptien käännös ja main.tscn:n lataus
 	randomize()
 	_setup_input()
@@ -1326,7 +1326,6 @@ func _loading_hide() -> void:
 
 
 func _process(delta: float) -> void:
-	_url_cheat_tick()
 	_jatko_kirjaa()
 	if _kamppa_jatko and ladattu and not menu.visible:
 		_kamppa_jatka()
@@ -1561,6 +1560,8 @@ func _outside_logic() -> void:
 			return
 	if _in_vaala:
 		_vaala_logic()
+		return
+	if Kokeilu.paalla() and _kokeilu_raja():
 		return
 	# Mopolla kävelyalueen reunan yli: Vaalan asiat (ovet, liikenne, kompassi) alkavat mopon kohdalta ilman matkaa tai latausta.
 	if state == "ulkona" and mopo_trip != null and player == mopo_trip.mopo and not _at_mokki():
@@ -5324,20 +5325,18 @@ func _on_kipina_finished(r: Dictionary) -> void:
 	_varuskunta_night(intro + "Sitten nukuit loppuyön makuupussissa teltassa kasarmin takakentällä.\n", false)
 
 
-## Pelkkä harjoitus (`<sivu>/normipaiva-vaala/sota`, osoitekoodi `?koodi=sota`; työpöydällä `-- --sota`): pelimaailmaa ei
+## Pelkkä harjoitus (työpöydällä `-- --sota`; selaimen osoite poistettiin, #526): pelimaailmaa ei
 ## rakenneta eikä tallenneta, ja lopetus (F) ja harjoituksen loppu aloittavat harjoituksen alusta. Ei huijauskoodi:
 ## näppäiltynä `sota` ei tee mitään.
-const SOTA_POLKU := "sota"
 var _sota := false
 
 
 func _sota_suoraan() -> bool:
-	return _url_cheat == SOTA_POLKU or "--sota" in OS.get_cmdline_user_args()
+	return "--sota" in OS.get_cmdline_user_args()
 
 
 func _sota_start() -> void:
 	_sota = true
-	_url_cheat = ""
 	for f in [set_process, set_physics_process, set_process_input, set_process_unhandled_input, set_process_unhandled_key_input]:
 		f.call(false)  # pelin silmukat odottavat rakennettua maailmaa
 	CamCtl.free_mouse = true
@@ -6318,7 +6317,7 @@ func _pontikka_sell_logic() -> void:
 ## Retkivalinnat (retki_*) hoitaa _taxi_retki.
 func _on_taxi_choice(id: String) -> void:
 	if id == "taneli":
-		if _naytos2_esto():  # Pitkä Taneli on Kajaanissa: auki näytöksessä III kuten junat ja linja-autot (V-262)
+		if _kokeilu_esto() or _naytos2_esto():  # Pitkä Taneli on Kajaanissa: auki näytöksessä III kuten junat ja linja-autot (V-262)
 			return
 		_taxi_trip()
 	elif id.begins_with("retki_"):
@@ -6360,7 +6359,7 @@ func _hhmm(m: float) -> String:
 
 ## Laiturilla E (Vaalassa kohde "kajaani", Kajaanissa "vaala"): lippuvalikko.
 func _juna_laituri(kohde: String) -> void:
-	if _naytos1_esto(NAYTOS1_EI_MOPOA):
+	if _naytos1_esto(NAYTOS1_EI_MOPOA) or _kokeilu_esto():
 		return
 	if kohde == "kajaani" and _naytos2_esto():  # luku 6 (#169): Kajaani aukeaa Helenan soitosta
 		return
@@ -8325,6 +8324,8 @@ func _bussi_osta(kohde: String) -> bool:
 
 ## Laiturilla 1 (Kajaani) tai matkakeskuksen pysäkillä (Vaala) E: odotus seuraavaan vuoroon, lippu tarvittaessa kuljettajalta.
 func _bussi_pysakki(kohde: String) -> void:
+	if _kokeilu_esto():
+		return
 	if kohde == "kajaani" and (_naytos1_esto(NAYTOS1_EI_MOPOA) or _naytos2_esto()):
 		return
 	if _bussi_kutsuttu and kohde == "vaala":
@@ -10275,38 +10276,15 @@ const CHEAT_RAHAA_EUR := 20.0
 ## (ilmaiseksi) ja nostaa tarinan näytökseen III: Kajaani auki, Helenan lupaus annettu, mopo Kajaanin aseman edessä.
 const CHEAT_KAJAANI := "kajaani"
 var _cheat_buf := ""
-## Huijauskoodi osoitteesta (selainversio): `.../normipaiva-vaala/kajaani` ohjautuu 404.html:n kautta osoitteeseen `?koodi=kajaani`.
-## Koodi ajetaan kerran, kun peli on ulkona eikä välianimaatio tai keskustelu ole käynnissä (kosketuslaitteella ei ole näppäimistöä).
-var _url_cheat := ""
-
-
-func _read_url_cheat() -> String:
-	if not OS.has_feature("web"):
-		return ""
-	var v = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('koodi') || ''", true)
-	var code := str(v).strip_edges().to_lower()
-	return code if code in [SOTA_POLKU, CHEAT_VAALA, CHEAT_KAJAANI, CHEAT_RAHAA] else ""
-
-
-func _url_cheat_tick() -> void:
-	if _url_cheat == "" or state != "ulkona" or cutscene.busy or _talk_box.is_open():
-		return
-	var code := _url_cheat
-	_url_cheat = ""
-	match code:
-		CHEAT_VAALA:
-			_cheat_vaala.call_deferred()
-		CHEAT_KAJAANI:
-			_cheat_kajaani.call_deferred()
-		CHEAT_RAHAA:
-			_cheat_rahaa.call_deferred()
 
 
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo and event.unicode > 0):
 		return
 	_cheat_buf = (_cheat_buf + char(event.unicode).to_lower()).right(CHEAT_KAJAANI.length())  # pisin koodi
-	if _cheat_buf.ends_with(CHEAT_VAALA):
+	if Kokeilu.paalla() and (_cheat_buf.ends_with(CHEAT_VAALA) or _cheat_buf.ends_with(CHEAT_KAJAANI)):
+		_cheat_buf = ""  # Vaalaa ja Kajaania ei ole selaimen kokeiluversiossa (#526)
+	elif _cheat_buf.ends_with(CHEAT_VAALA):
 		_cheat_buf = ""
 		_cheat_vaala.call_deferred()
 	elif _cheat_buf.ends_with(CHEAT_KAJAANI):
@@ -10418,7 +10396,7 @@ var _retki_vaala := false  # lähtö Vaalan taksitolpalta (mopomatkan maailma): 
 
 
 func _taxi_retki(id: String) -> void:
-	if _naytos1_esto(NAYTOS1_EI_MOPOA) or (id in KAJAANIN_RETKET and _naytos2_esto()):
+	if _naytos1_esto(NAYTOS1_EI_MOPOA) or _kokeilu_esto() or (id in KAJAANIN_RETKET and _naytos2_esto()):
 		return
 	var r: Dictionary = Retket.LISTA[id]
 	var offer := Retket.tarjous(id, _in_vaala)
@@ -13752,7 +13730,7 @@ func _hommat_snitch() -> void:
 func _hommat_evict() -> void:
 	if not hommat.active:
 		return
-	var rv: String = _santtu_arvio(1, "pekka" if _mopo_auki() else "lato")  # häätö arvostelun perään (V-343)
+	var rv: String = _santtu_arvio(1, "pekka" if _vaalaan_paasee() else "lato")  # häätö arvostelun perään (V-343)
 	_luottamus("haato")
 	hommat.banned_day = day
 	if state == "in_mokki":
@@ -13768,7 +13746,7 @@ func _hommat_evict() -> void:
 	Sfx.palaute("havio")
 	walker_out.controls_enabled = false
 	walker_out.speed = 0.0
-	if not _mopo_auki():  # näytös 1: Vaalaan ei pääse, yö Kaisuan ladossa (#160)
+	if not _vaalaan_paasee():  # näytös 1: Vaalaan ei pääse, yö Kaisuan ladossa (#160)
 		mokki.say("Nyt riitti! Yöks latoon, huomenna puhutaan.", 4.0)
 		_show_message("Santun hermot meni! \"Nyt riitti! Yöks latoon, huomenna puhutaan.\"", 3.0)
 		get_tree().create_timer(2.5).timeout.connect(_lato_yo.bind(rv))
@@ -14753,6 +14731,48 @@ func _mopo_auki() -> bool:
 	return quests.tarina.naytos >= 2
 
 
+## Mopo on auki, ja Vaala on olemassa (selaimen kokeiluversiossa sitä ei ole).
+func _vaalaan_paasee() -> bool:
+	return _mopo_auki() and not Kokeilu.paalla()
+
+
+## Selaimen kokeiluversio (kokeilu.gd): matka pois Paapelista avaa lähtöikkunan ja palauttaa true (kutsuja palaa).
+func _kokeilu_esto() -> bool:
+	if not Kokeilu.paalla():
+		return false
+	_save_game()  # ikkunan "Lataa tallennus" vie tämän hetken
+	menu.open_lahto()
+	return true
+
+
+## Kokeiluversiossa mopo kääntyy kävelyalueen reunalla: takaisin viimeiseen kohtaan selvästi alueen sisällä (siinä mopo
+## on jo ajanut, joten se ei ole puussa tai talossa) nokka kotiin päin, ja lähtöikkuna aukeaa.
+const KOKEILU_VARA := 8.0
+var _kokeilu_sisalla := Transform3D.IDENTITY
+
+func _kokeilu_raja() -> bool:
+	if _in_vaala or state != "ulkona" or mopo_trip == null or player != mopo_trip.mopo:
+		return false
+	var mp: CharacterBody3D = mopo_trip.mopo
+	var l: Vector3 = mokki.to_local(mp.global_position)
+	var m := Mokki.to_map2(Vector2(l.x, l.z))
+	if Mokki.zone_sd(m) < -KOKEILU_VARA:
+		_kokeilu_sisalla = mp.transform
+	if _at_mokki():
+		return false
+	if _kokeilu_sisalla == Transform3D.IDENTITY:
+		var q := Mokki.to_local2(Mokki.zone_clamp(m, KOKEILU_VARA))
+		mp.global_position = mokki.to_global(Vector3(q.x, Mokki.h(q.x, q.y) + 0.3, q.y))
+	else:
+		mp.transform = _kokeilu_sisalla
+		mp.position.y += 0.3
+	mp.rotation.y += PI
+	mp.velocity = Vector3.ZERO
+	mp.speed = 0.0
+	mp.reset_physics_interpolation()
+	return _kokeilu_esto()
+
+
 ## Sisäänpääsyn este näytöksessä 1: viesti ja true (kutsuja palaa), muuten false.
 func _naytos1_esto(msg: String) -> bool:
 	if _mopo_auki():
@@ -14925,9 +14945,13 @@ func _make_mopo_trip() -> void:
 		mopo_trip.maailma_vaihtui.connect(_on_maailma_vaihtui)
 		mopo_trip.kehys_siirtyi.connect(_on_kehys_siirtyi)
 		mopo_trip.raja_kielto = func() -> String:
+			if Kokeilu.paalla():
+				return "kokeilu"  # raja_esto avaa lähtöikkunan
 			var hosa: Object = rikos_osa("helena")
 			return hosa.raja_kielto() if hosa != null else ""
 		mopo_trip.raja_esto.connect(func() -> void:
+			if mopo_trip.on_foot == null and _kokeilu_esto():
+				return
 			var syy: String = mopo_trip.raja_kielto.call() if mopo_trip.on_foot == null else ""
 			_show_message(syy if syy != "" else ("Vaalaan ajetaan mopolla Neittäväntietä ja Vuolijoentietä." if mopo_trip.alue == "neittava"
 				else "Neittävälle ajetaan mopolla Vuolijoentietä takaisin."), 3.0))
@@ -16252,7 +16276,7 @@ func _on_mopo_killed(cause := "car", reason_in := "") -> void:
 	var vl: Node3D = mopo_trip.vaala
 	var here: Vector3 = mopo_trip.to_local(at)
 	var gast: Vector3 = vl.door_pos("gasthaus")
-	var to_gast := Vector2(here.x - gast.x, here.z - gast.z).length() < Vector2(here.x - mopo_trip.neittava.mokki_mopo.x, here.z - mopo_trip.neittava.mokki_mopo.z).length()
+	var to_gast := not Kokeilu.paalla() and Vector2(here.x - gast.x, here.z - gast.z).length() < Vector2(here.x - mopo_trip.neittava.mokki_mopo.x, here.z - mopo_trip.neittava.mokki_mopo.z).length()
 	var kod := _kamppa_ovi_paikka() if _kamppa_herays() else []  # luku 6 (#169): oma kämppä on koti
 	var asemalta: bool = cause == "pidatys" and kod.is_empty() and mopo_trip.alue == "vaala" and vl.poliisi_yard != Vector3.INF
 	var out := Vector3.FORWARD
@@ -23027,7 +23051,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 ## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
@@ -23406,7 +23430,7 @@ func _maybe_screenshot() -> void:
 				return  # uudelleenlataus: seuraava vaihe jatkuu uudessa kohtauksessa
 			get_tree().quit()
 			return
-		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
+		"kokeilu", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
 				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit", "korkkilapsy", "aamut", "vili", "puhekamera", "kartat", "sade", "juhannusvalssi", "vilin_pannu", "hud_rivit":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
@@ -29537,8 +29561,8 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			if mopo_trip.on_foot != null or not mopo_trip.mopo.controls_enabled:
 				print("TESTI VIKA mopon selkään ei päässyt aamulla")
-		"kajaanikoodi", "urlkoodi":
-			# Huijauskoodi "kajaani" (kajaanikoodi: näppäimillä kotipihalla, --vaalasta: Vaalan matkalta; urlkoodi: osoitteesta):
+		"kajaanikoodi":
+			# Huijauskoodi "kajaani" (näppäimillä kotipihalla, --vaalasta: Vaalan matkalta):
 			# aamu Valjuksen ovella, näytös III, Helena Kajaanissa ja paluujuna Vaalaan. Näppäilty `sota` ei tee mitään.
 			var tu := 0
 			while (cutscene.busy or state != "ulkona") and tu < 600:
@@ -29567,18 +29591,15 @@ func _maybe_screenshot() -> void:
 					await get_tree().process_frame
 			var dk := day
 			var rahat := money
-			if scene == "urlkoodi":
-				_url_cheat = CHEAT_KAJAANI
-			else:
-				await nappaile.call("sota")
-				for i in 30:
-					await get_tree().process_frame
-				if state != "ulkona" or _ammunta_game != null:
-					print("TESTI VIKA poistettu sota-koodi teki jotain (tila %s)" % state)
-				if _journal.visible:
-					_journal.toggle()  # sota-sanan O avasi päiväkirjan
+			await nappaile.call("sota")
+			for i in 30:
 				await get_tree().process_frame
-				await nappaile.call(CHEAT_KAJAANI)
+			if state != "ulkona" or _ammunta_game != null:
+				print("TESTI VIKA poistettu sota-koodi teki jotain (tila %s)" % state)
+			if _journal.visible:
+				_journal.toggle()  # sota-sanan O avasi päiväkirjan
+			await get_tree().process_frame
+			await nappaile.call(CHEAT_KAJAANI)
 			await _koodimatka_testi(path)
 			for i in 60:
 				await get_tree().physics_frame
@@ -29589,7 +29610,7 @@ func _maybe_screenshot() -> void:
 			var md: float = kajaani.mopo.position.distance_to(kajaani.mopo_park) if kajaani != null else -1.0
 			print("KOODI kajaani: päivä %d -> %d, tila %s, Valjuksesta %.1f m, mopo asemalta %.1f m, raha %.1f -> %.1f, näytös %s, Helena Kajaanissa %s (%.0f), viesti '%s'" % [
 				dk, day, state, kd, md, rahat, money, tt2.naytos_nimi(), he.kajaanissa(), tt2.arvo("helena"), _msg.text])
-			if state != "in_kajaani" or day != dk + 1 or kd < 0.0 or kd > 3.0 or md > 3.0 or money < rahat or _url_cheat != "":
+			if state != "in_kajaani" or day != dk + 1 or kd < 0.0 or kd > 3.0 or md > 3.0 or money < rahat:
 				print("TESTI VIKA kajaani-koodi ei vienyt Valjuksen aamuun")
 			if tt2.naytos != 3 or not _kajaani_auki() or not he.kajaanissa() or tt2.arvo("helena") < he.LUPAUS_RAJA or he.paikalla():
 				print("TESTI VIKA kajaani-koodi ei nostanut tarinaa näytökseen III")
