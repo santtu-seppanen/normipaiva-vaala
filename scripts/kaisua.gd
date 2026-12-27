@@ -32,6 +32,7 @@ var tila: Tila  # tämän tilan pysyvä tila (build ottaa mokki_tila:n Kaisualle
 var site: RefCounted  # maatila_paikka.gd: pellot, piha, isäntä, tekstit (null = Kaisua)
 
 signal message(text: String, secs: float)
+signal maineikas(maine: float)
 signal paid(amount: float, why: String, tie: String)  # tie: tarina_tila.TIET (pimeä keikka = harmaa)
 signal legend(id: String)
 ## Ketjun viimeinen työ -> legendaarisen hetken laji: heinä = talkoopöytä pihalla (cutscene.gd maatila_talkoot),
@@ -70,6 +71,15 @@ const PREREQ := {"karhous": "niitto", "paalaus": "karhous", "latoon": "paalaus",
 	"aestys": "kynto", "kylvo": "aestys"}
 const DONE := 0.08
 const READY := 0.9
+## Niitto kuittautuu neljänneksellä muiden töiden vaatimuksesta (raaka osuus 0,23): eteneminen kerrotaan neljällä.
+## Karhous ja paalaus lasketaan niitetystä heinästä, joten ne kutistuvat samassa suhteessa.
+const NIITTO_HELPOTUS := 4.0
+## Paalaus kuittautuu, kun 70 % karhoista on paalattu: hinattava paalain oikaisee mutkissa karhon ohi (V-909).
+const PAALAUS_HELPOTUS := (1.0 - DONE) / 0.7
+const HELPOTUS := {"niitto": NIITTO_HELPOTUS, "paalaus": PAALAUS_HELPOTUS}
+## Lisäpelto (muu kuin talkoopelto): itse tehdystä työstä palkka kertaa tämä ja mainetta. Ei vaadita tarinaan.
+const LISA_PALKKA := 1.5
+const LISA_MAINE := 3.0
 const SEED_KG := 300.0  # kylvökoneen säiliö
 const TRAILER_MAX := 5000.0
 const UNLOAD_RATE := 140.0  # kg/s purkuputkesta
@@ -1476,7 +1486,8 @@ func _progress(pe: Pelto, id: String, todo: Array) -> float:
 	bk["max_" + id] = mx
 	if mx == 0:
 		return 0.0
-	return clampf(1.0 - float(cnt) / mx, 0.0, 1.0)
+	var osuus := 1.0 - float(cnt) / mx
+	return clampf(osuus * float(HELPOTUS.get(id, 1.0)), 0.0, 1.0)
 
 
 func _job_label(id: String) -> String:
@@ -2248,9 +2259,13 @@ func _paaleja_ulkona(fi: int) -> int:
 
 func _job_done(pe: Pelto, id: String, bk: Dictionary) -> void:
 	tila.set_paid(pe.index, id)
-	if not (_helper_checking or (traktori.helper_active() and helper_field == pe.index)):
+	var itse := not (_helper_checking or (traktori.helper_active() and helper_field == pe.index))
+	if itse:
 		progress.emit(id)
-	if id == "paalaus" and tila.baler_hay > Tila.BALE_HAY * 0.2:
+	if id == "niitto" and tila.talkoopelto < 0:
+		tila.talkoopelto = pe.index
+	# Pienestä niitosta ei välttämättä kerry täyttä paalia: vähintään yksi tulee aina, muuten latoon-työ ei kuittaudu.
+	if id == "paalaus" and (tila.baler_hay > Tila.BALE_HAY * 0.2 or int(bk.get("baled", 0)) == 0 and tila.baler_hay > 0.0):
 		_eject_bale(pe.index)  # viimeinen, vajaa paali kammiosta
 	if id == "paalaus":
 		tila.baler_hay = 0.0
@@ -2262,6 +2277,10 @@ func _job_done(pe: Pelto, id: String, bk: Dictionary) -> void:
 			amount = 0.0  # paalit maksettiin latoon vietäessä, vilja kiloina suppilolle ja kivet kasaan heitettäessä
 		_:
 			amount = float(PAY[id]) * pe.area / 10000.0
+	var lisa := itse and amount > 0.0 and pe.index != tila.talkoopelto
+	if lisa:
+		amount *= LISA_PALKKA
+		maineikas.emit(LISA_MAINE)
 	var maksu := _pay(amount, "", pe.index)
 	tila.food_due = true
 	var msg := "%s%s %s!" % [pe.field_name(), ":" if id in ["latoon", "kuivuri", "kivet"] else "", JOB_NAMES[id]]
@@ -2269,6 +2288,8 @@ func _job_done(pe: Pelto, id: String, bk: Dictionary) -> void:
 		msg += " Isäntä maksoi %s mk käteen, ei kuittia." % _eur(maksu)
 	elif amount > 0.0:
 		msg += " Isäntä maksoi %s mk." % _eur(amount)
+	if lisa:
+		msg += " Lisäpelto: parempi palkka, maine +%d." % int(LISA_MAINE)
 	if id == "latoon" and tila.pimea == "kesken" and pe.index == tila.pimea_field:
 		tila.pimea = "tehty"  # pimeä keikka (#163): pellon paalit latossa
 		progress.emit("pimea_tehty")
@@ -2511,7 +2532,7 @@ func _eu_kirje() -> String:
 
 
 func _order_possible() -> bool:
-	return not (site.naapuri as Dictionary).is_empty() and tila.order_left <= 0 and tila.order_day != day and tila.bales_in_lato() >= 2
+	return not (site.naapuri as Dictionary).is_empty() and tila.order_left <= 0 and tila.order_day != day and tila.bales_in_lato() >= 1
 
 
 ## Isännän valinnat: [id, teksti, käytettävissä, syy harmaana, uusi asia].
@@ -2539,7 +2560,7 @@ func talk_options() -> Array:
 		lennokit.talk_options(o)
 	o.append(["hommat", "Mitä hommia tänään on?", true, "", false])
 	if not (site.naapuri as Dictionary).is_empty():
-		var why := "tilaus on jo kesken" if tila.order_left > 0 else ("Raija tilasi jo tänään" if tila.order_day == day else "ladossa alle 2 paalia")
+		var why := "tilaus on jo kesken" if tila.order_left > 0 else ("Raija tilasi jo tänään" if tila.order_day == day else "ladossa ei ole paaleja")
 		o.append(["paalit", "Tarviiko naapuri paaleja?", _order_possible(), why, _order_possible()])
 	o.append(["koneet", "Miten koneet kytketään?", true, "", false])
 	if tila.pimea == "tarjottu" and not _pimea_puhe:  # puhe on jo muusta (V-644): viimeisenä ja asia nimettynä

@@ -36,6 +36,7 @@ const KEY_ROWS := [
 	[["map"], "Kartta", [KEY_M, 0, MOUSE_BASE + MOUSE_BUTTON_XBUTTON1]],
 	[["inventory"], "Reppu (vihkon reppusivu)", [KEY_I, KEY_TAB, MOUSE_BASE + MOUSE_BUTTON_XBUTTON2]],
 	[["journal"], "Päiväkirja (vihkon tarinasivu)", [KEY_O, 0, 0]],
+	[["advice"], "Vinkki: mitä seuraavaksi", [KEY_R, 0, 0]],
 	[["guide"], "Matkaopas", [KEY_B, 0, 0]],
 	[["camera"], "Kamera (FPS / 3. persoona)", [KEY_V, 0, 0]],
 	[["headphones"], "Walkman: soita / seis", [KEY_H, 0, 0]],
@@ -54,7 +55,7 @@ const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "Hiiri vasen", MOUSE_BUTTON_RIGHT: "Hii
 	MOUSE_BUTTON_WHEEL_UP: "Rulla ylös", MOUSE_BUTTON_WHEEL_DOWN: "Rulla alas", MOUSE_BUTTON_XBUTTON1: "Hiiri sivu 1",
 	MOUSE_BUTTON_XBUTTON2: "Hiiri sivu 2"}
 ## Ohjeteksteissä oletuskirjain hakasulkeissa ([E]) vaihtuu käyttäjän valitsemaan näppäimeen.
-const HINT_KEYS := {"E": "interact", "F": "mount", "T": "eat", "Q": "bell", "M": "map", "I": "inventory", "O": "journal", "B": "guide", "V": "camera",
+const HINT_KEYS := {"E": "interact", "F": "mount", "T": "eat", "Q": "bell", "M": "map", "I": "inventory", "O": "journal", "B": "guide", "V": "camera", "R": "advice",
 	"J": "punch", "H": "headphones", "N": "next_song", "P": "phone", "U": "phone_volume"}
 const KEY_NAMES := {KEY_SPACE: "Välilyönti", KEY_UP: "Nuoli ylös", KEY_DOWN: "Nuoli alas", KEY_LEFT: "Nuoli vas.",
 	KEY_RIGHT: "Nuoli oik.", KEY_SHIFT: "Shift", KEY_CTRL: "Ctrl", KEY_ALT: "Alt", KEY_TAB: "Tab", KEY_ENTER: "Enter",

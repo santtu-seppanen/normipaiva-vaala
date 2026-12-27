@@ -523,8 +523,10 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   1819.
 - **Luku 2 Kaisua** (`quests.gd luku7`, #163): Paapelin toinen luku, joka näkyy päiväkirjassa, kun luku 1 Arki on tehty.
   Isäntä esittelee työt vasta Santun vinkin jälkeen (sitä ennen "tee ensin Santun pihahommat", eikä koneisiin pääse).
-  Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt, talkooruoka ja lennokkien
-  torjunta ovat vapaaehtoisia. Työ kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
+  Pakolliset: heinäketju ja Raijan paalikauppa. Niitoksi riittää neljäsosa yhdestä heinäpellosta, ja karhous, paalaus ja
+  latoon vienti koskevat vain niitettyä (paalaukseksi riittää 70 % karhoista). Muiden peltojen työt (vilja, kevättyöt, toinen heinäpelto) ovat vapaaehtoisia, ja
+  itse tehtynä niistä saa puolitoistakertaisen palkan ja mainetta +3. Myös talkooruoka ja lennokkien torjunta ovat
+  vapaaehtoisia. Työ kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
 - **Talkooruoka ja emäntä:** ensimmäisellä talkooruoalla (pirtissä tai heinätalkoiden jälkeen) emäntä kysyy perheestä.
   Ruoka syödään pirtin pöydässä kohtauksena (`pirtti.gd`, `cutscene.gd talkooruoka`), ja emäntä puhuu pöydän takaa.
   Totuus (vaimo heitti ulos pelin takia): Santun luottamus +3 ja lippu `emanta_totuus` (emäntä puolustaa sankaria myöhemmin).
