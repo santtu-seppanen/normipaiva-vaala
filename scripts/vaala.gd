@@ -1889,11 +1889,16 @@ func _build_terrain() -> void:
 	# Lohkot levyvälimuistista (laskenta vie GDScriptillä puoli sekuntia): avain korkeuksista ja maankäytöstä.
 	var tt0 := Time.get_ticks_msec()
 	var tkey := "v%d/%d/%d/%d/%d/%d" % [TERRAIN_CACHE_VERSION, _nx, _nz, hash(_h), hash(_codes), hash([road, north_roads])]
+	var selaimelle := MeshBundle.selaimelle()  # selaimessa myös vesi: silmukka vie siellä pari sekuntia
+	if selaimelle:
+		tkey += "/vesi/" + MeshBundle.lahde_md5("res://scripts/vaala.gd")
 	var tc := MeshBundle.load_dict("vaala_maasto_" + alue, tkey)  # tiedosto kartoittain: yksi avain/tiedosto
 	var chunks: Array = tc.get("chunks", [])
 	if chunks.is_empty():
 		chunks = _terrain_chunks(lin, lods)
-		tc = {"chunks": chunks, "vesi": _water_mesh()}
+		tc = {"chunks": chunks}
+		if selaimelle:
+			tc["vesi"] = _water_mesh()
 		MeshBundle.save_dict("vaala_maasto_" + alue, tkey, tc)
 	for ch in chunks:
 		var lod: Array = lods[ch[1]]
@@ -1906,7 +1911,7 @@ func _build_terrain() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 	var tt1 := Time.get_ticks_msec()
-	_build_water(tc.vesi)
+	_build_water(tc.vesi if selaimelle else _water_mesh())
 	var tt2 := Time.get_ticks_msec()
 	# Törmäys koko tarkalle ruudukolle (tarkan alueen ulkopuoli kaukomaaston korkeudella).
 	add_child(Terrain.tormays(_h, _nx, _nz, _cell, _x0, _z0))
@@ -2034,7 +2039,7 @@ func _coarse_road_low(lods: Array) -> Dictionary:
 
 ## Maaston lohko ruuduista [i0, i1] x [j0, j1] askeleella st (1, 2 tai 4); harvoilla tasoilla helma reunoille.
 const TCHUNK := 32
-const TERRAIN_CACHE_VERSION := 4  # nosta, kun lohkojen laskenta muuttuu
+const TERRAIN_CACHE_VERSION := 3  # nosta, kun lohkojen laskenta muuttuu
 const TLOD := [320.0, 700.0]
 
 
@@ -2118,7 +2123,7 @@ func _build_water(verkko: ArrayMesh) -> void:
 	vesi = wm
 
 
-## Vesipinnan verkko maastoruudukosta (välimuistissa maaston lohkojen kanssa: silmukka vie selaimessa pari sekuntia).
+## Vesipinnan verkko maastoruudukosta (selaimessa valmiina maaston lohkojen välimuistissa).
 func _water_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -9443,12 +9448,15 @@ func _build_trees() -> void:
 	var f := Forest.new()
 	add_child(f)
 	forest = f
-	# Valmiit puut välimuistista: tulos riippuu maastosta, raivausruudukosta, teistä ja mökin kävelyalueesta.
-	var avain := "%s/%s/%d/%d/%d" % [Forest.valmis_avain(trees_path, ["res://scripts/vaala.gd", MOKKI_PATH]), MeshBundle.lahde_md5(tie_path),
-		hash(_h), hash(_tree_clear), hash([data.branches, data.side_roads, data.parkings, data.get("keskusta"), data.get("lava")])]
-	if f.lataa_valmis(alue, avain):
-		_tree_clear = f.valmis_lisa.raivaus  # Salmisten puut (_build_salminen_trees) väistävät samoja kohtia
-		return
+	# Selaimessa valmiit puut välimuistista: tulos riippuu maastosta, raivausruudukosta, teistä ja mökin kävelyalueesta.
+	var selaimelle := MeshBundle.selaimelle()
+	var avain := ""
+	if selaimelle:
+		avain = "%s/%s/%d/%d/%d" % [Forest.valmis_avain(trees_path, ["res://scripts/vaala.gd", MOKKI_PATH]), MeshBundle.lahde_md5(tie_path),
+			hash(_h), hash(_tree_clear), hash([data.branches, data.side_roads, data.parkings, data.get("keskusta"), data.get("lava")])]
+		if f.lataa_valmis(alue, avain):
+			_tree_clear = f.valmis_lisa.raivaus  # Salmisten puut (_build_salminen_trees) väistävät samoja kohtia
+			return
 	var tt: Dictionary = data.get("town_thin", {"c": [TOWN_THIN_C.x, TOWN_THIN_C.y], "r": TOWN_THIN_R})
 	var clear := {"thin": {"c": Vector2(tt.c[0], tt.c[1]), "r": float(tt.r), "keep": TOWN_THIN_KEEP}}
 	_clear_mokki_zone_trees()
@@ -9456,7 +9464,7 @@ func _build_trees() -> void:
 	if not _tree_clear.is_empty():
 		clear.merge({"mask": _tree_clear, "x0": _x0, "z0": _z0, "cell": DRIVE_CELL, "nx": _dnx, "nz": _dnz})
 	clear["maa"] = h  # tyvet maaston pintaan (V-247)
-	if f.load_data(trees_path, clear):
+	if f.load_data(trees_path, clear) and selaimelle:
 		f.tallenna_valmis(alue, avain, {"raivaus": _tree_clear}, h)
 
 

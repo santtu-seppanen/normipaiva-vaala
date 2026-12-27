@@ -9,6 +9,7 @@ const BIN := "res://assets/terrain/korkeus.bin"
 const SPLAT := "res://assets/terrain/pinnat.png"
 const CELL := 5.0
 const COLLISION_LAYER := 16  # maaston törmäyskerros (bitti 5)
+const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 
 static var origin := Vector2.ZERO  # ruudukon [0, 0] maailmassa (x, z)
 static var nx := 0
@@ -21,12 +22,16 @@ static var _normals := PackedVector3Array()
 
 ## Maaston törmäyskappale korkeusruudukosta h (nx x nz pistettä, ruutu cell m, kulma x0, z0). Jolt tekee korkeuskentän vain
 ## neliöstä: suorakaiteesta tulee kolmioverkko, jonka rakennus kesti Neittävän kartalla 1,2 s (nyt 0,06 s) ja jossa oli
-## kolmioiden saumoissa pieniä reikiä. Siksi ruudukko jaetaan neliöiksi; viimeinen menee tarvittaessa edellisen päälle
-## (sama pinta kahdesti).
+## kolmioiden saumoissa pieniä reikiä (V-928). Selaimessa ruudukko jaetaan siksi neliöiksi; viimeinen menee tarvittaessa
+## edellisen päälle (sama pinta kahdesti). Työpöydällä yksi suorakaide.
 static func tormays(h: PackedFloat32Array, w: int, d: int, cell: float, x0: float, z0: float) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.collision_layer = COLLISION_LAYER
 	body.collision_mask = 0
+	if not MeshBundle.selaimelle():
+		body.position = Vector3(x0 + (w - 1) * cell * 0.5, 0.0, z0 + (d - 1) * cell * 0.5)
+		body.add_child(_korkeuskentta(h, w, d, cell))
+		return body
 	var n := mini(w, d)
 	body.position = Vector3(x0 + (n - 1) * cell * 0.5, 0.0, z0 + (n - 1) * cell * 0.5)
 	for k in ceili((maxi(w, d) - 1.0) / (n - 1.0)):
@@ -37,16 +42,21 @@ static func tormays(h: PackedFloat32Array, w: int, d: int, cell: float, x0: floa
 		else:
 			for j in d:
 				pala.append_array(h.slice(j * w + a, j * w + a + n))
-		var hm := HeightMapShape3D.new()
-		hm.map_width = n
-		hm.map_depth = n
-		hm.map_data = pala
-		var cs := CollisionShape3D.new()
-		cs.shape = hm
-		cs.scale = Vector3(cell, 1.0, cell)
+		var cs := _korkeuskentta(pala, n, n, cell)
 		cs.position = Vector3(0.0, 0.0, a * cell) if w <= d else Vector3(a * cell, 0.0, 0.0)
 		body.add_child(cs)
 	return body
+
+
+static func _korkeuskentta(h: PackedFloat32Array, w: int, d: int, cell: float) -> CollisionShape3D:
+	var hm := HeightMapShape3D.new()
+	hm.map_width = w
+	hm.map_depth = d
+	hm.map_data = h
+	var cs := CollisionShape3D.new()
+	cs.shape = hm
+	cs.scale = Vector3(cell, 1.0, cell)
+	return cs
 
 
 static func ensure() -> void:

@@ -72,8 +72,9 @@ LEIVOTTU = {'assets/mokki/puut.bin': 'valmis_valimuisti/puut_mokki.res.zst',
 
 
 def suodattimet():
+    """Pakettien include_filterit ilman leivottuja välimuisteja, jotka ovat vain selainpaketissa."""
     with open('export_presets.cfg', encoding='utf-8') as f:
-        return re.findall(r'^include_filter="(.*)"$', f.read(), re.M)
+        return [s.replace(', valmis_valimuisti/*.zst', '') for s in re.findall(r'^include_filter="(.*)"$', f.read(), re.M)]
 
 
 def kokeilusta_pois():

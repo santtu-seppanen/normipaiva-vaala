@@ -83,7 +83,7 @@ var mid_end := MID_END
 ## Valmiit puut levyvälimuistista (mesh_bundle.gd): raivaus ja tyvien sovitus veivät GDScriptillä mökin ja Neittävän
 ## metsissä yhteensä 2,6 s (selaimessa 4 s) joka käynnistyksellä. avain = kaikki, mistä tulos riippuu (valmis_avain ja
 ## kutsujan omat). lisa: kutsujan samassa laskettu tieto (esim. raivausruudukko) valmiit_lisaan. Palauttaa false, jos ei täsmää.
-## Selainpaketissa on vain nämä, ei puut.bin-tiedostoja (export_presets.cfg).
+## Vain selainta varten (MeshBundle.selaimelle): selainpaketissa on nämä eikä puut.bin-tiedostoja (export_presets.cfg).
 var valmis_lisa := {}
 
 
@@ -292,7 +292,8 @@ func _setup(raw_a: PackedByteArray, raw_b: PackedByteArray, w: int, h: int) -> v
 	near_end = float([45.0, 55.0, 70.0, NEAR_END][q]) * lahi_kerroin
 	mid_end = [200.0, 220.0, 240.0, MID_END][q]
 	data_a = raw_a.to_float32_array()
-	_raw_b = raw_b
+	if MeshBundle.selaimelle():
+		_raw_b = raw_b
 	_tex_a = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBAF, raw_a))
 	_tex_b = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, raw_b))
 	_make_meshes()
