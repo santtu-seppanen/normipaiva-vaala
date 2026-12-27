@@ -9457,7 +9457,7 @@ func _build_trees() -> void:
 		clear.merge({"mask": _tree_clear, "x0": _x0, "z0": _z0, "cell": DRIVE_CELL, "nx": _dnx, "nz": _dnz})
 	clear["maa"] = h  # tyvet maaston pintaan (V-247)
 	if f.load_data(trees_path, clear):
-		f.tallenna_valmis(alue, avain, {"raivaus": _tree_clear})
+		f.tallenna_valmis(alue, avain, {"raivaus": _tree_clear}, h)
 
 
 ## Katuvalot keskustan tien varteen (30 m välein).

@@ -2080,8 +2080,9 @@ func _lataa_metsa(f: Node3D) -> void:
 	var avain := "%s/%s/%d" % [Forest.valmis_avain(TREES_PATH, ["res://scripts/mokki.gd", "res://scripts/vaala.gd"]), MeshBundle.lahde_md5(DATA_PATH), hash(osat)]
 	if f.lataa_valmis("mokki", avain):
 		return
-	if f.load_data(TREES_PATH, _forest_maa(_forest_clear() if shared != null else {})):
-		f.tallenna_valmis("mokki", avain)
+	var raivaus := _forest_maa(_forest_clear() if shared != null else {})
+	if f.load_data(TREES_PATH, raivaus):
+		f.tallenna_valmis("mokki", avain, {}, raivaus.get("maa", Callable()))
 
 
 ## Yhteisessä maailmassa mökin metsä vain kävelyalueella (muualla Vaalan oma metsä) ja ilman Kaisuan pihan soraa: raivausruudukko

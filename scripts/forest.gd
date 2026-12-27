@@ -109,13 +109,19 @@ func lataa_valmis(nimi: String, avain: String) -> bool:
 	return true
 
 
-## load_data:n tulos välimuistiin. Paikat ja pituudet pyöristetään 3 cm:iin: tiedosto pakkautuu puoleen.
-func tallenna_valmis(nimi: String, avain: String, lisa := {}) -> void:
+## load_data:n tulos välimuistiin. Paikat ja pituudet pyöristetään 3 cm:iin: tiedosto pakkautuu puoleen. maa (sama kuin
+## load_data:n clear.maa): leikkauksen reunalla seisova puu jää pyöristämättä, jos pyöristys veisi sen reunan yli.
+func tallenna_valmis(nimi: String, avain: String, lisa := {}, maa := Callable()) -> void:
 	if _tex_b == null:
 		return
 	var a := data_a.duplicate()
 	for i in a.size():  # tyven korkeus (y) ylöspäin: jyrkässä rinteessä tyvi ei saa painua maan alle
 		a[i] = (ceilf(a[i] * 32.0) if i % 4 == 1 else roundf(a[i] * 32.0)) / 32.0
+	if maa.is_valid():
+		for i in range(0, a.size(), 4):
+			if a[i + 3] > 0.0 and absf(a[i + 1] - float(maa.call(a[i], a[i + 2]))) > TYVI_SIIRTO + 0.1:
+				for k in 4:
+					a[i + k] = data_a[i + k]
 	MeshBundle.save_dict("puut_" + nimi, avain, {"count": count, "far_chunk": far_chunk, "near_chunk": near_chunk, "origin": origin,
 		"nf": Vector2i(nfx, nfz), "nn": Vector2i(nnx, nnz), "far_tab": far_tab, "near_tab": near_tab,
 		"tyvet": Vector2i(tyvi_siirretty, tyvi_raivattu), "lisa": lisa, "a": a.to_byte_array(), "b": _raw_b,
