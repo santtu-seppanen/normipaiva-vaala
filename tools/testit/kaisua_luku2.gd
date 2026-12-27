@@ -1,6 +1,6 @@
 extends Node
 ## Luku 2 Kaisua (#163, quests.gd luku7, kaisua.gd, main.gd _emanta_*/_kaisua_luku2). Ajo: aja.sh scene kaisua_luku2.
-## Tarkistaa: L1 pakolliset (heinäketju, Raijan paalikauppa ja vilja tai kevättyöt; muut vapaaehtoisia), L2 luku avautuu
+## Tarkistaa: L1 pakolliset (heinäketju ja Raijan paalikauppa; lisäpellot ja muut vapaaehtoisia), L2 luku avautuu
 ## vasta luvun 1 jälkeen Santun vinkistä, L3 isännän portti ennen vinkkiä (ei töitä, ei koneisiin) ja esittely vinkin
 ## jälkeen, L4 talkooruoka: emäntä kysyy, totuus = luottamus +3 ja lippu, L5 valhe = 10 mk harmaana ja lippu, ei
 ## luottamusta, L6 emännän repliikki seuraavalla ruoalla, L7 pimeä keikka: tarjous kerran heinätalkoiden jälkeen,
@@ -156,13 +156,13 @@ func _l1() -> void:
 	var nf := func(_n: String) -> bool: return false
 	var pakolliset: Array = ch.steps.filter(func(st: Dictionary) -> bool: return not st.get("optional", false)).map(
 		func(st: Dictionary) -> String: return st.id)
-	_ok(pakolliset == ["m_kaisua", "m_niitto", "m_karhous", "m_paalaus", "m_latoon", "m_paalikauppa", "m_ketju"],
+	_ok(pakolliset == ["m_kaisua", "m_niitto", "m_karhous", "m_paalaus", "m_latoon", "m_paalikauppa"],
 		"L1 pakolliset vaiheet %s" % [pakolliset])
 	var pk := ["maatila_kaisua_paalikauppa"]
 	var tapaukset := [
 		[HEINA + pk + VILJA, true, "heinä, kauppa ja vilja"],
 		[HEINA + pk + KEVAT, true, "heinä, kauppa ja kevättyöt"],
-		[HEINA + pk + ["maatila_kaisua_puinti", "maatila_kaisua_kynto"], false, "toinen ketju kesken"],
+		[HEINA + pk, true, "heinä ja kauppa ilman lisäpeltoja"],
 		[HEINA + VILJA + KEVAT, false, "ilman paalikauppaa"],
 		[HEINA.slice(0, 4) + pk + VILJA, false, "paalit viemättä latoon"],
 	]
@@ -183,10 +183,10 @@ func _l2() -> void:
 	_ok(not a1.is_empty() and a1[0].id == "luku7" and a1[1].id == "m_kaisua" and h1.contains("Kaisuan isäntä")
 		and q.heard.has("m_kaisua"), "L2 luku 1 tehty: aktiivinen %s/%s, Santun vinkki '%s'" % [
 		a1[0].id if not a1.is_empty() else "-", a1[1].id if not a1.is_empty() else "-", h1.left(40)])
-	# Heinäketju tehty: aktiivinen on toinen ketju, ja paalikauppa näkyy rinnalla (ei estä).
+	# Heinäketju tehty: aktiivinen on paalikauppa, ja lisäpellot näkyvät päiväkirjassa vapaaehtoisina.
 	var f2: Array = ARKI_FIRSTS + HEINA
 	var a2: Array = q.active_step(f2, _arki_flag)
-	_ok(not a2.is_empty() and a2[1].id == "m_ketju", "L2 heinäketjun jälkeen aktiivinen %s" % [a2[1].id if not a2.is_empty() else "-"])
+	_ok(not a2.is_empty() and a2[1].id == "m_paalikauppa", "L2 heinäketjun jälkeen aktiivinen %s" % [a2[1].id if not a2.is_empty() else "-"])
 	var j: Dictionary = q.build(f2, _arki_flag, [], func(_p: String) -> String: return "", 3)
 	var rivit: Array = []
 	for c in j.chapters:

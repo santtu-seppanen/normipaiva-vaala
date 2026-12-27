@@ -64,6 +64,7 @@ var paid := {}
 ## Työkierroksen kirjanpito: kenttä -> {"karho_max": int, "baled": int, "harvested": float}
 var books := {}
 var earned := 0.0  # isännän maksamat palkat yhteensä (mk)
+var talkoopelto := -1  # ensimmäisenä niitetty pelto; muiden peltojen työt ovat lisäpeltoja (lisäpalkka ja maine)
 var food_day := -1  # päivä, jona talkooruoka on syöty
 var food_due := false  # isäntä kutsuu pirttiin (työ tehty tänään, ruoka syömättä)
 var beer_due := 0  # isännän saunakaljoja odottamassa (koko ketju tehty)
@@ -228,6 +229,7 @@ func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value(section, "maksettu", paid)
 	cfg.set_value(section, "kirjanpito", books)
 	cfg.set_value(section, "ansiot", earned)
+	cfg.set_value(section, "talkoopelto", talkoopelto)
 	cfg.set_value(section, "ruoka_paiva", food_day)
 	cfg.set_value(section, "ruoka", food_due)
 	cfg.set_value(section, "kaljat", beer_due)
@@ -270,6 +272,7 @@ func load_from(cfg: ConfigFile) -> void:
 	paid = cfg.get_value(section, "maksettu", {})
 	books = cfg.get_value(section, "kirjanpito", {})
 	earned = cfg.get_value(section, "ansiot", 0.0)
+	talkoopelto = cfg.get_value(section, "talkoopelto", -1)
 	food_day = cfg.get_value(section, "ruoka_paiva", -1)
 	food_due = cfg.get_value(section, "ruoka", false)
 	beer_due = cfg.get_value(section, "kaljat", 0)

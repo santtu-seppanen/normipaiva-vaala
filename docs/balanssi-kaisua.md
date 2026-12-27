@@ -1,6 +1,7 @@
 # Balanssiehdotus: Kaisua sekä pakollinen tarina ja sivutehtävät (27.12.2026)
 
-Tämä on ehdotus. Pelikoodia ei ole muutettu.
+Tämä oli ehdotus. Myöhemmin samana päivänä niitoksi muutettiin neljäsosa pellosta ja kohta 3 (toinen ketju
+vapaaehtoiseksi, lisäpelloista lisäpalkka ja maine) toteutettiin; alla olevat luvut ovat ajalta ennen muutosta.
 
 ## Miten mitattiin
 

@@ -11,6 +11,7 @@
 | Q | piippari (mopolla); metsässä: tutki tatit läheltä / poimi puolukat käsin poimurin sijasta |
 | T | syö ja juo: valikko mukana olevista eväistä (korvapuusti, lihapiirakka, suklaa, marjat ämpäristä, paistetut sienet) ja kaljoista |
 | E (kolmiomittauksen aikana) | Sytkäri: lue etäisyys tästä paikasta (vihje näkyy, kun muuta toimintoa ei ole) |
+| R | vinkki: mitä tehdä seuraavaksi, että päätarina etenee |
 | M | kartta: sen kartan alue, jolla olet (Neittävä tai Vaala; rajalla merkki "Vaalaan"/"Neittävälle"; rulla tai Q/E zoomaa, WASD tai vetäminen siirtää; klikkaus asettaa oman kohteen kompassiin, oikea painike tai klikkaus kohteen päälle poistaa, ja se poistuu kartalta lähdettäessä) |
 | B | matkaopas (kun sen on saanut taksikuskilta): retkikohteet, hinnat, kestot ja leimat; A/D tai nuolet selaavat, Esc / B sulkee |
 | I / Tab, O | reppu ja Normipäiväkirja ovat yksi vihko: I avaa sen reppusivulta, O päiväkirjan sivulta. Auki ollessa I / O vaihtaa sivua, saman sivun näppäin ja Esc sulkevat. Välilehti: klikkaus, 1–6 tai ←/→ (4 = Korkit, korkkikansio; 6 = Riskit, huumekaupan riskit) |
@@ -222,7 +223,7 @@ Napit syöttävät samat näppäinpainallukset kuin näppäimistö, joten kaikki
 | Vasen puoli | tatti ilmestyy sormen kohdalle: polje/kävele ja ohjaa, reunaan asti = spurtti/juoksu |
 | Oikea puoli, veto | kamera (metsästyksessä ja RC-helikopterilla tähtäys) |
 | Toiminto / Mopo / Hyppy-Jarru / Syö | E / F / välilyönti / T |
-| Oikea reuna | Valikko (Esc), Kartta, Reppu, Kello, Kamera (V) |
+| Oikea reuna | Valikko (Esc), Kartta, Reppu, Kello, Kamera (V), Vinkki (R) |
 | Minipeleissä | omat napit: tappelu Lyö/Potkaise/Erikois, pingis Lyönti/Smash, RC-helikopteri Kuva/Alas/Kotiin, metsästys Tähtää |
 | Valikot, kartta, sahaus ym. | napautus toimii hiiren klikkauksena |
 

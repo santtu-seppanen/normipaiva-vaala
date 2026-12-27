@@ -76,7 +76,7 @@ func run() -> void:
 	main.mokki.sauna_fixed = true
 	main.tilat.firsts = ["santtu", "arki_kahvi", "arki_halko", "arki_kalja", "savusauna_loylyt", "maatila_kaisua_isanta"]
 	_paiva(["puut", "nurmi"])
-	for id: String in ["m_niitto", "m_karhous", "m_paalaus", "m_latoon", "m_paalikauppa", "m_ketju"]:
+	for id: String in ["m_niitto", "m_karhous", "m_paalaus", "m_latoon", "m_paalikauppa"]:
 		h.done = h.tasks.duplicate()
 		var auki: Array = q.open_steps(main.tilat.firsts, main.quest_flag).map(func(o: Array) -> String: return o[1].id)
 		var r: String = a.mitas_nyt("")

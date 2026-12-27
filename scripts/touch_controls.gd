@@ -75,6 +75,8 @@ func _layout() -> void:
 	for i in col.size():
 		_buttons.append({"key": col[i][0], "label": col[i][1], "pos": Vector2(w - 42, 150 + i * 64), "r": 29.0,
 			"side": "edge"})
+	# Vinkki Kamera-napin viereen: sarakkeen jatkona se peittäisi minikartan kuntopalkin.
+	_buttons.append({"key": KEY_R, "label": "Vinkki", "pos": Vector2(w - 106, 150 + 4 * 64), "r": 29.0, "side": "edge"})
 	for i in _extra.size():
 		_buttons.append({"key": _extra[i][0], "label": _extra[i][1], "pos": Vector2(w - 560 + i * 100, h - 330),
 			"r": 40.0, "side": "extra"})

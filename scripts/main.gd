@@ -1371,6 +1371,7 @@ func _process(delta: float) -> void:
 	_bussi_tick()
 	_lennokit_vaalassa_tick()
 	_headphones_keys()
+	_vinkki_keys()
 	_phone_keys()
 	match state:
 		"ulkona":
@@ -8921,6 +8922,15 @@ func _clock_fast_keys() -> void:
 	_clock_hud.fast = _clock_fast
 
 
+## Vinkkinappi (R): päätarinan seuraava askel viestinä. Ei minipeleissä eikä valikoissa.
+func _vinkki_keys() -> void:
+	if not Input.is_action_just_pressed("advice") or cutscene.busy or _talk_box.is_open() or _item_menu.is_open() \
+			or _paper.visible or _inventory.visible or not state in NIGHT_STATES or CamCtl.typing:
+		return
+	var ohita := ["hommat"] if hommat != null and hommat.active and hommat.all_done() else []
+	_show_message("Vinkki: " + Settings.key_hint(quests.seuraava_vinkki(tilat.firsts, quest_flag, ohita)), 7.0)
+
+
 func _headphones_keys() -> void:
 	_hp_label.text = headphones.hud_text(Settings.action_key("next_song"))
 	_hp_label.visible = _hud.visible and _hp_label.text != ""
@@ -12277,6 +12287,7 @@ func _farm_logic(k: Node3D) -> bool:
 		k.set_meta("kytketty", true)
 		k.message.connect(func(t: String, secs: float) -> void: _show_message(t, secs))
 		k.paid.connect(_kaisua_paid)
+		k.maineikas.connect(func(m: float) -> void: maine = clampf(maine + m, 0.0, 100.0))
 		k.legend.connect(func(id: String) -> void:
 			_ending(id)
 			_luottamus("kaisua", id))
@@ -21728,6 +21739,7 @@ func _help_text() -> String:
 	parts.append(k.call("inventory", "reppu"))
 	parts.append(k.call("map", "kartta"))
 	parts.append(k.call("journal", "päiväkirja"))
+	parts.append(k.call("advice", "vinkki"))
 	if headphones.found:
 		parts.append(k.call("headphones", "Walkman"))
 	if phone.found:
@@ -23015,7 +23027,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 ## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
@@ -23424,7 +23436,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
