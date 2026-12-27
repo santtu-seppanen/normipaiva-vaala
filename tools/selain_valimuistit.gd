@@ -19,6 +19,7 @@ var t0 := 0
 
 func _initialize() -> void:
 	t0 = Time.get_ticks_msec()
+	MeshBundle.leivonta = true
 	# Tuore HOME = ei tallennusta: päävalikko odottaisi valintaa eikä rakentaisi maailmaa (V-229). Latausruutu rakentaa.
 	load("res://scripts/main.gd").skip_menu = true
 	main = (load("res://main.tscn") as PackedScene).instantiate()
@@ -55,7 +56,7 @@ func _process(_d: float) -> bool:
 	return false
 
 
-## user://cache/*.res sellaisenaan, user://hahmot/<tunniste>_<avaimen tiiviste>.res -> hahmot/<avaimen tiiviste>.res
+## user://cache/*.res tiiviimmin pakattuna (mesh_bundle.gd pakkaa), user://hahmot/<tunniste>_<avaimen tiiviste>.res -> hahmot/<avaimen tiiviste>.res
 ## (character.gd _lue_valimuisti).
 func _kopioi() -> bool:
 	var kohde := ProjectSettings.globalize_path(MeshBundle.VALMIS)
@@ -64,9 +65,15 @@ func _kopioi() -> bool:
 	var tavut := 0
 	for f in DirAccess.get_files_at("user://cache"):
 		if f.ends_with(".res"):
-			DirAccess.copy_absolute(ProjectSettings.globalize_path("user://cache/" + f), kohde + "/" + f)
+			var pakattu := kohde + "/" + f + MeshBundle.PAKATTU
+			MeshBundle.pakkaa(ResourceLoader.load("user://cache/" + f, "", ResourceLoader.CACHE_MODE_IGNORE), pakattu)
 			n += 1
-			tavut += FileAccess.get_file_as_bytes("user://cache/" + f).size()
+			tavut += FileAccess.get_file_as_bytes(pakattu).size()
+	# Avaimissa käytettyjen skriptien tiivisteet: vientipaketissa ei ole lähdekoodia (mesh_bundle.gd lahde_md5).
+	var l := MeshBundle.new()
+	l.by_key = MeshBundle.lahteet
+	ResourceSaver.save(l, MeshBundle.LAHTEET)
+	print("VALIMUISTI lähteet: ", ", ".join(MeshBundle.lahteet.keys()))
 	var h := 0
 	if DirAccess.dir_exists_absolute("user://hahmot"):
 		for f in DirAccess.get_files_at("user://hahmot"):

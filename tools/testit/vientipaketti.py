@@ -8,7 +8,7 @@ eikä mikään testi huomannut sitä, koska testit ajetaan projektikansiosta (V-
 Windows- ja Mac-paketit tarkistetaan asetuksista: niiden include_filterin pitää olla sama kuin tarkistetun selainpaketin.
 
 Selaimen kokeiluversiosta (#526) puuttuvat tarkoituksella Vaalan, Kajaanin ja retkien tiedostot: ne, jotka vain Web-asetuksen
-exclude_filter jättää pois. Niihin ei saa viitata preload:lla, koska silloin skripti ei käänny selaimessa.
+exclude_filter jättää pois. Puudatan tilalla pitää olla valmiit puut (LEIVOTTU). Niihin ei saa viitata preload:lla, koska silloin skripti ei käänny selaimessa.
 
 Käyttö (repon juuressa): python3 tools/testit/vientipaketti.py <paketti.pck>
   paketti ilman vientipohjia: godot --headless --path . --export-pack Web <paketti.pck>
@@ -66,9 +66,15 @@ def tarvitaan():
     return out
 
 
+# Raskaat raakadatat, joiden sijaan selainpaketissa on valmis tulos (tools/selain_valimuistit.gd).
+LEIVOTTU = {'assets/mokki/puut.bin': 'valmis_valimuisti/puut_mokki.res.zst',
+            'assets/vaala/neittava/puut.bin': 'valmis_valimuisti/puut_neittava.res.zst'}
+
+
 def suodattimet():
+    """Pakettien include_filterit ilman leivottuja välimuisteja, jotka ovat vain selainpaketissa."""
     with open('export_presets.cfg', encoding='utf-8') as f:
-        return re.findall(r'^include_filter="(.*)"$', f.read(), re.M)
+        return [s.replace(', valmis_valimuisti/*.zst', '') for s in re.findall(r'^include_filter="(.*)"$', f.read(), re.M)]
 
 
 def kokeilusta_pois():
@@ -101,6 +107,7 @@ def main():
     for p in preload:
         print('PRELOAD puuttuvaan tiedostoon %s' % p)
     puuttuu = [p for p in sorted(tarvitaan()) if not any(fnmatch.fnmatch(p, k) for k in pois) and not any(p + paate in on for paate in ('', '.import', '.remap'))]
+    puuttuu += ['%s (eikä %s)' % (tulos, raaka) for raaka, tulos in LEIVOTTU.items() if raaka not in on and tulos not in on]
     for p in puuttuu:
         print('PUUTTUU %s' % p)
     print('vientipaketti: %d tiedostoa, %.0f Mt, puuttuu %d' % (len(on), sum(on.values()) / 1e6, len(puuttuu)))

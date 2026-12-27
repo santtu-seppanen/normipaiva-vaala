@@ -114,6 +114,8 @@ const DroneGame := preload("res://scripts/drone_game.gd")
 const MopoTrip := preload("res://scripts/mopo_trip.gd")
 const Vaala := preload("res://scripts/vaala.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
+const Ajastus := preload("res://scripts/ajastus.gd")
+const Loput := preload("res://scripts/loput.gd")
 const TrafficCar := preload("res://scripts/traffic_car.gd")
 const Atm := preload("res://scripts/atm.gd")
 const Moottori := preload("res://scripts/moottori.gd")
@@ -915,6 +917,7 @@ var smoker_burnt := 0.0  # 1 = karrella
 
 func _ready() -> void:
 	_ajastus("moottori ja skriptit")  # yht. = moottorin käynnistys, skriptien käännös ja main.tscn:n lataus
+	Ajastus.seuraa_ruutuja()
 	randomize()
 	_setup_input()
 	if _sota_suoraan():
@@ -940,7 +943,8 @@ func _ready() -> void:
 			add_child(load("res://tools/testit/nopea.gd").new())  # minipelien omat 3D-näkymät samoin
 	# Alkuvideo vain pelin aloituksesta ("Uusi peli" tai ilman tallennusta "Aloita peli", menu.gd _aloita_alusta):
 	# käynnistys avaa aina ensin päävalikon, myös ensimmäisellä kerralla (selaimessa ei ole tallennusta).
-	var video := loading and new_game_intro
+	var testi_uusi := "--uusi-peli" in OS.get_cmdline_user_args()  # selainkaynnistys.py: uuden pelin lataus ilman videota
+	var video := loading and (new_game_intro or testi_uusi)
 	_uusi_peli = new_game_intro  # vain uusi peli näyttää alkutekstin (ei jatko eikä tallennuksen lataus)
 	new_game_intro = false
 	# Valikko heti (tavallinen käynnistys, tallennus on): päävalikko aukeaa ennen maailman rakennusta, ja maailma
@@ -955,6 +959,7 @@ func _ready() -> void:
 	# joten valikon takana rakennettu maailma menisi hukkaan ja "Aloita peli" odottaisi sitä minuutin (V-229).
 	var odota_valinta := ennakko and (selaintapa or not FileAccess.file_exists(SAVE_PATH))
 	var video_lopuksi := video and selaintapa
+	var ei_3d := false
 	if video_lopuksi:
 		video = false  # video vasta latauksen jälkeen (alla); lataus kuten tavallinen latausruutu
 	if loading:
@@ -977,12 +982,26 @@ func _ready() -> void:
 			await menu.valittu  # uudelleen lataavat valinnat (Uusi peli, Lataa peli) vapauttavat kohtauksen jo tässä
 			_loading_show()
 			await get_tree().process_frame
+		# Selaimessa latausruudun takana ei piirretä keskeneräistä maailmaa: jo pelkkä pelaajan hahmo käänsi 79 varjostinta ja
+		# jokainen ruutu pidensi latausta. Piha piirtyy ensimmäisen kerran latauksen lopussa (alla).
+		if selaintapa and not "--nopea" in OS.get_cmdline_user_args():
+			get_viewport().disable_3d = true
+			ei_3d = true
+		# Tallennus voi tarvita heti mitä tahansa hahmoa tai ääntä; uusi peli rakentaa pihan niitä odottamatta (alla).
+		if not video_lopuksi:
+			await Loput.odota(get_tree(), _loput_askel.bind(0.0, 0.1))
 	# Alkuvideo vain pelin aloituksesta (new_game_intro). Päivän uusinta ja tallennuksen lataus (skip_menu) eivät näytä
 	# videota.
+	Ajastus.alku()
 	_spawn_player()
+	Ajastus.osa("pelaajan hahmo")
 	if loading:  # ruutu raskaiden pääsäikeen vaiheiden väliin (ennakkovalikko pysyy vasteisena)
 		await get_tree().process_frame
-	_spawn_interior()
+	Ajastus.osa("ruutu")
+	# Selaimen kokeiluversio: kauppaan ja Pitkään Taneliin ei pääse, joten niitä ei rakenneta (selaimessa 3 s ja 2 s).
+	if not Kokeilu.paalla():
+		_ensure_interior()
+	Ajastus.osa("kaupan sisätila")
 	_ajastus("pelaaja")
 	if loading:  # Vaala (ja mökin maasto) vaiheittain, jotta latauspalkki liikkuu
 		await get_tree().process_frame
@@ -1006,6 +1025,7 @@ func _ready() -> void:
 		_klaffi_sync()
 		_kolmio_vaala_setup()
 		await _loading_step.call("Mökki", 0.9)
+	Ajastus.alku()
 	Kaisua.mokki_tila = kaisua_tila
 	mokki = Mokki.new()
 	mokki.position = (mopo_trip.position if mopo_trip != null else MopoTrip.KEHYS.neittava) + Vector3(Mokki.YARD_C.x, Mokki.base_y(), Mokki.YARD_C.y)
@@ -1014,18 +1034,22 @@ func _ready() -> void:
 		_ensure_mopo_trip()
 		return mopo_trip.neittava
 	add_child(mokki)
+	Ajastus.osa("mökin solmu")
 	var kp := Mokki.still_position()
 	kalle = Korpikeittaja.new()
 	kalle.position = Vector3(kp.x, Mokki.h(kp.x, kp.y), kp.y)
 	kalle.rotation.y = B.yaw_to(Vector3(Mokki.COTTAGE_LOCAL.x - kp.x, 0, Mokki.COTTAGE_LOCAL.y - kp.y))
 	mokki.add_child(kalle)
+	Ajastus.osa("Kalle")
 	kalle_keikka.game = self
 	kalle_keikka.rakenna_pino()  # Kallen tavarat tienvarressa (#162), näkyvät keikan aikana
 	kauppa_auto = KauppaAuto.new()
 	mokki.add_child(kauppa_auto)
+	Ajastus.osa("Kallen pino ja kauppa-auto")
 	_ajastus("mökki")
 	if loading:  # ruutu vaiheiden väliin: latausmerkki ja palkki päivittyvät (alkuvideon jälkeen nimiruudulla)
 		await _loading_step.call("Sisätilat", 0.92)
+	Ajastus.alku()
 	kauppa_auto.arrived.connect(_on_kauppa_auto_arrived)
 	kirjastoauto = Kirjastoauto.new()
 	mokki.add_child(kirjastoauto)
@@ -1036,9 +1060,11 @@ func _ready() -> void:
 		mokki_forage.append({"pos": mokki.to_global(node.position), "local": lp, "kind": fp[1], "node": node, "taken": false,
 			"loytyi": false, "regrow": 0, "etsi": 0.0})
 		_nayta_paikka(mokki_forage[-1])
+	Ajastus.osa("kirjastoauto ja marjat")
 	mokki_int = MokkiInterior.new()
 	mokki_int.position = MOKKI_INT_POS
 	add_child(mokki_int)
+	Ajastus.osa("mökin sisätila")
 	mokki_int.exited.connect(_on_mokki_exited)
 	mokki_int.slept.connect(_on_mokki_slept)
 	mokki_int.acted.connect(_on_mokki_acted)
@@ -1051,16 +1077,19 @@ func _ready() -> void:
 	siitari_int = SiitariInterior.new()
 	siitari_int.position = SIITARI_INT_POS
 	add_child(siitari_int)
+	Ajastus.osa("Siitarin sisätila")
 	siitari_int.exited.connect(_on_siitari_exited)
 	siitari_int.acted.connect(_on_siitari_acted)
 	apteekki_int = ApteekkiInterior.new()
 	apteekki_int.position = APTEEKKI_INT_POS
 	add_child(apteekki_int)
+	Ajastus.osa("apteekin sisätila")
 	apteekki_int.exited.connect(_on_apteekki_exited)
 	apteekki_int.acted.connect(_on_apteekki_acted)
 	urheilutalo_int = UrheilutaloInterior.new()
 	urheilutalo_int.position = URHEILUTALO_INT_POS
 	add_child(urheilutalo_int)
+	Ajastus.osa("urheilutalon sisätila")
 	urheilutalo_int.exited.connect(_on_urheilutalo_exited)
 	urheilutalo_int.acted.connect(_on_urheilutalo_acted)
 	headphones = Headphones.new()
@@ -1071,9 +1100,12 @@ func _ready() -> void:
 	asema_int = StationInterior.new()
 	asema_int.position = ASEMA_INT_POS
 	add_child(asema_int)
+	Ajastus.osa("kuulokkeet, puhelin ja asema")
 	asema_int.exited.connect(_on_asema_exited)
 	asema_int.acted.connect(_on_asema_acted)
-	_ensure_taneli()
+	if not Kokeilu.paalla():
+		_ensure_taneli()
+	Ajastus.osa("Pitkä Taneli")
 	fight = Fight.new()
 	_ajastus("sisätilat")
 	if loading:  # ruutu vaiheiden väliin: latausmerkki ja palkki päivittyvät (alkuvideon jälkeen nimiruudulla)
@@ -1119,6 +1151,7 @@ func _ready() -> void:
 		mopo_trip.sync_world(wake)
 		return mopo_trip.nyt(wake, ennen)
 	add_child(cutscene)
+	Ajastus.osa("välianimaatiot")
 	tilat = DayStats.new()
 	hommat = Hommat.new()
 	hanhikivi = HanhikiviLegenda.new()
@@ -1173,18 +1206,35 @@ func _ready() -> void:
 		await mokki.ensure_built_vaiheittain(defer_farm)
 		if Taustarakennus.sulje_pyydetty:
 			return
+	Ajastus.alku()
 	# Ennen valikkoa: pelaajan kamera aktivoituu tässä, ja valikon kiertävän kameran pitää jäädä voimaan.
 	# Jatko tallennuksen paikasta ja tilanteesta (V-258); testikuvat alkavat kotoa, paitsi tallennus_jatko-testi.
 	# Päivän kaljat, ruoka ja kertakirjaukset ensin: paikan palautus avaa sisätilat, ja niiden avaus lukee niitä (esim.
 	# Siitarin lauantain tappelu `siitari_tappelu`, kantaminen).
 	_restore_today()
+	Ajastus.osa("päivän palautus")
 	if not debug_shot or testi_jatko.get("jatka", false):
 		# Testi voi ajaa käynnistyksen lataustavan (_process pois) myös --shot-ajossa.
 		await _apply_saved_bike(loading or bool(testi_jatko.get("vaiheittain", false)))
 		if Taustarakennus.sulje_pyydetty:
 			return
+	Ajastus.osa("paikan palautus")
 	_ajastus("pyörä")
-	if video_lopuksi:  # selain: video vasta nyt, latausruudun päällä; ladattu, joten se toistuu loppuun tai ohitukseen
+	var tauolla := get_tree().paused
+	get_tree().paused = tauolla or ei_3d or Loput.puuttuu()  # piha ei elä vielä: ääniä ja hahmoja voi puuttua
+	if ei_3d:  # pihan ensimmäinen kuva kääntää varjostimet: latausruudun takana, jottei alkuvideo tai pelin alku jähmety
+		await _loading_step.call("Piha", 0.99)
+		get_viewport().disable_3d = false
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_ajastus("pihan ensimmäinen kuva")
+	if Loput.puuttuu():
+		await Loput.odota(get_tree(), _loput_askel.bind(0.99, 1.0))
+		headphones.lista = Headphones.kasetit()  # kasetit ja puhelimen biisit luettiin latauksen aikana vajaina
+		phone.lue_biisit()
+		_ajastus("loput tiedostot")
+	get_tree().paused = tauolla
+	if video_lopuksi and not testi_uusi:  # selain: video vasta nyt, latausruudun päällä; ladattu, joten se toistuu loppuun tai ohitukseen
 		_alkuvideo = Alkuvideo.new()
 		add_child(_alkuvideo)
 	if is_instance_valid(_alkuvideo):  # alkuvideo loppuun tai ohitukseen; maailma odottaa pysäytettynä
@@ -1242,6 +1292,13 @@ func _ajastus(label: String) -> void:
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576,
 		Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576, Performance.get_monitor(Performance.OBJECT_COUNT)])
 	_ajastus_t = now
+
+
+## Selain odottaa toista pakettia (loput.gd): sen edistyminen tekstinä, palkki välillä alku..loppu.
+func _loput_askel(osuus: float, alku: float, loppu: float) -> void:
+	if is_instance_valid(_loading_text):
+		_loading_text.text = "Haetaan ääniä ja kuvia: %d %%" % int(osuus * 100.0)
+		_loading_bar.value = lerpf(alku, loppu, osuus) * 100.0
 
 
 ## Latausruutu: tumma tausta, pelin nimi, vaiheen nimi ja edistymispalkki.
@@ -1316,8 +1373,7 @@ var _loading_step := func(text: String, frac: float) -> void:
 		_loading_bar.value = frac * 100.0
 	if is_instance_valid(_alkuvideo):
 		_alkuvideo.progress(text, frac)
-	await get_tree().process_frame
-	await get_tree().process_frame
+	await Taustarakennus.ruutu(get_tree(), 2)
 
 
 func _loading_hide() -> void:
@@ -9850,7 +9906,8 @@ func _kolmio_choose(id: String) -> void:
 	match id:
 		"kolmio_lahja":
 			money -= Kolmio.GIFT_PRICE
-			interior.money -= Kolmio.GIFT_PRICE
+			if interior != null:
+				interior.money -= Kolmio.GIFT_PRICE
 			s.gift = true
 			Sfx.play("coin", -4.0)
 			_save_game()
@@ -17573,6 +17630,7 @@ func _wood_work() -> void:
 
 func _enter_shop() -> void:
 	tilat.first("kauppa")
+	_ensure_interior()
 	_shop_prev = state
 	state = "in_shop"
 	player.controls_enabled = false
@@ -17700,6 +17758,7 @@ func _enter_vaala_shop(id := "kmarket") -> void:
 	state = "in_shop"
 	_mopo_label.visible = false
 	_compass.visible = false
+	_ensure_interior()
 	interior.vaala = true
 	interior.alko = id == "kmarket" and is_open("alko")
 	interior.lotto_note = _lotto_note()
@@ -19172,12 +19231,16 @@ func _lava_resume(msg: String) -> void:
 ## Kaupan sisätila uudeksi (kuten uutena päivänä): edellisen käynnin tila ei siirry seuraavaan käyntiin.
 func _renew_shop_interior() -> void:
 	var old := interior
+	if old == null:
+		return
 	_spawn_interior()
 	old.queue_free()
 
 
 ## Kaupan kori tyhjäksi seuraavaa käyntiä varten (K-Market Tervaportin sisätila).
 func _reset_shop_visit() -> void:
+	if interior == null:
+		return
 	interior.has_beer = false
 	interior.has_paid = false
 	interior.stolen = false
@@ -19548,8 +19611,10 @@ func _rikos_init_vaiheittain() -> void:
 	for n in RIKOS_OSAT:
 		var path := "res://scripts/rikos/%s.gd" % n
 		if ResourceLoader.exists(path):
+			Ajastus.alku()
 			_rikos_add(load(path).new(), n)
-			await get_tree().process_frame
+			Ajastus.osa("rikos/" + n)
+			await Taustarakennus.ruutu(get_tree())
 
 
 func _rikos_init() -> void:
@@ -21964,6 +22029,12 @@ func _place_on_foot(pos: Vector3) -> void:
 	_set_avatar(walker_out)
 
 
+## Kaupan sisätila latauksessa tai (selaimen kokeiluversiossa) vasta ensimmäisellä käynnillä.
+func _ensure_interior() -> void:
+	if interior == null:
+		_spawn_interior()
+
+
 func _spawn_interior() -> void:
 	interior = ShopInterior.new()
 	interior.position = INTERIOR_POS
@@ -22392,7 +22463,7 @@ func _update_hud() -> void:
 	_status.text = "\n".join(status)
 	_etsin_hud()
 
-	var nb: CharacterBody3D = interior.neighbor
+	var nb: CharacterBody3D = interior.neighbor if interior != null else null
 	_sus_box.visible = state == "in_shop" and nb != null
 	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_taneli", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_talo"]
 	_stat_bars.offset_top = 90 if _sus_box.visible else 36
