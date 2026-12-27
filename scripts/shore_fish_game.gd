@@ -522,7 +522,7 @@ func _reel(delta: float) -> void:
 		_hint.set_text("...!")
 		if _t >= _snap_at:
 			snaps += 1
-			Sfx.play("rattle", -2.0, 0.7)
+			Sfx.play("roiske", 1.0)
 			_splash(_bob, 3.0)
 			_end_reel(["PAM! Siima poikki kuin puuvillalanka. Jokin VALTAVA vei uistimen syvyyksiin.",
 				"Siima ui suoraan järven keskelle ja katkesi. Tukki ei ui. Mikä tuo oli?"][mini(snaps - 1, 1)])
@@ -562,7 +562,7 @@ func _reel(delta: float) -> void:
 	_dist_label.text = "%.1f m" % maxf(_dist, 0.0)
 	_hint.set_text("%s kelaa (pidä pohjassa, päästä: löysää) – pidä neula vihreällä" % Settings.cap("interact"))
 	if _tension >= 1.0:
-		Sfx.play("rattle", -4.0, 1.4)
+		Sfx.play("kela", 0.0)
 		_end_reel("PAM! Siima katkesi." + (" Ukko pääsi. Se jäi kattomaan sinua pinnan alta." if ukko else
 			(" Se oli iso..." if p > 0.7 else " Liian kireällä.")))
 	elif _slack_t > 1.6:
@@ -573,7 +573,7 @@ func _reel(delta: float) -> void:
 
 func _land() -> void:
 	if _fish.get("junk", false):
-		Sfx.play("rattle", -4.0, 0.9)
+		Sfx.play("roiske", -1.0)
 		_end_reel("Vedit rantaan %s. Ei syötävää." % Mokki.FISH_JUNK.pick_random())
 		return
 	var ukko: bool = _fish.nom == "ukko"

@@ -415,7 +415,7 @@ func _irti() -> void:
 		if l.vaannot >= 3 or l.k != h.k or absf(h.z - l.z) > TS.PAIKKA_L / 2.0 + 0.03:
 			continue
 		l.vaannot += 1
-		Sfx.play("rattle_hard", -6.0, randf_range(0.8, 1.0))
+		Sfx.play("puu", -6.0, randf_range(0.9, 1.05))
 		_shake = 0.35
 		var out := Vector3(cos(l.k * STEP), sin(l.k * STEP), 0)
 		_burst(_splinters, h.p, out + Vector3(0, 0.5, 0))
@@ -533,7 +533,7 @@ func _vanne_toiminto() -> void:
 	var v: Dictionary = _vanteet[_vanne_i]
 	if _aim_near(pultti_nyt(), 0.09):
 		v.kireys += randf_range(0.1, 0.14)
-		Sfx.play("rattle", -10.0, 1.3 + v.kireys * 0.4)
+		Sfx.play("bike_clunk", -6.0)
 		if v.kireys > 1.0:
 			v.kireys = 0.3
 			_virhe("naps")
@@ -704,7 +704,7 @@ func _kiuas() -> void:
 				var tw := _tween()
 				tw.tween_property(pipe, "rotation:z", 0.0, 0.5).set_trans(Tween.TRANS_BACK)
 				tw.parallel().tween_property(pipe, "position:x", 0.45, 0.5)
-			Sfx.play("rattle_hard", -8.0, 0.6)
+			Sfx.play("bike_clunk", -4.0)
 		1:
 			var door: Node3D = _rikki.get_node_or_null("Ovi") if _rikki != null else null
 			if door != null:

@@ -277,7 +277,7 @@ func set_working(on: bool) -> void:
 		_chaff.emitting = false
 	_dust.emitting = false
 	if on:
-		Sfx.play_on(self, "rattle", -6.0, 0.8)
+		Sfx.play_on(self, "bike_clunk", -2.0, 0.9)
 
 
 # --- Ajo -----------------------------------------------------------------------------------------------------------
@@ -575,7 +575,7 @@ func hitch(id: String, node: Node3D, parts: Dictionary) -> void:
 		node.get_parent().remove_child(node)
 		_visual.add_child(node)
 		node.global_transform = keep
-	Sfx.play_on(self, "rattle_hard", -4.0, 0.9)
+	Sfx.play_on(self, "bike_clunk", 0.0, 0.9)
 
 
 ## Irrottaa työkoneen paikalleen maahan; palauttaa koneen solmun (kaisua.gd liittää sen takaisin pihaan).
@@ -595,7 +595,7 @@ func unhitch(parent: Node3D) -> Node3D:
 	implement = null
 	implement_id = ""
 	implement_parts = {}
-	Sfx.play_on(self, "rattle_hard", -4.0, 0.8)
+	Sfx.play_on(self, "bike_clunk", 0.0, 0.9)
 	return node
 
 

@@ -376,7 +376,7 @@ func _place() -> void:
 			p + Basis(Vector3.UP, yaw) * _flip_xf(0.0 if flat else PI).origin + Vector3(0, 0.005, 0)), 3.0)
 		body.linear_velocity = out * 0.9 + Vector3(0, 0.3, 0)
 		body.angular_velocity = Vector3.UP.cross(out) * 5.5
-		Sfx.play("rattle_hard", -4.0, 0.8)
+		Sfx.play("puu", -4.0, 1.0)
 		_say_kind("wrong_end" if not flat else "edge")
 		_wait("pick", 1.2)
 		_refresh_pile()
@@ -481,7 +481,7 @@ func _resolve_hit() -> void:
 		_standing.queue_free()
 		_standing = null
 		Roiskeet.palat3d(self, top, BARK, 12, 2.4)
-		Sfx.play("rattle_hard", -3.0, 0.9)
+		Sfx.play("puu", -3.0, 0.95)
 		_say_kind("knock")
 		_wait("pick", 1.0)
 		_refresh_pile()

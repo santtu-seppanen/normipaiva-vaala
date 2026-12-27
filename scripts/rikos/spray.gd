@@ -325,7 +325,7 @@ func tick_kajaani(e: bool) -> void:
 		_sfx_t -= dt
 		if _sfx_t <= 0.0:
 			_sfx_t = randf_range(1.6, 2.6)
-			Sfx.play_at(_spray.global_position, "spray" if randf() < 0.7 else "rattle", -8.0)
+			Sfx.play_at(_spray.global_position, "spray" if randf() < 0.7 else "tolkki", -3.0)
 	if _lahto >= 0.0:
 		_lahto += dt
 		var away := Vector3(-LINNA_AY.x, 0, -LINNA_AY.y) * 0.4 + Vector3(-LINNA_AX.x, 0, -LINNA_AX.y)
@@ -356,7 +356,7 @@ func tick_kajaani(e: bool) -> void:
 		if e and Engine.get_process_frames() != game._talk_end_frame:
 			pullo_maassa = false
 			pullo_repussa = true
-			Sfx.play("rattle", -6.0)
+			Sfx.play("tolkki", -1.0)
 			game._show_message("Spraypullo, pinkki. Kuula kalisee. Puolet jäljellä.", 3.0)
 		return
 	var mp := lk(MAALAUS_U, SEINA_V - 0.8)
@@ -468,7 +468,7 @@ func choose(id: String) -> bool:
 			if game.tilat.first("spray_kokeilu", 0.0):
 				game.maine = clampf(game.maine - MAINE, 0.0, 100.0)
 				info += " Maine −1. Hilma näki kaiken penkiltä."
-			Sfx.play("rattle", -6.0)
+			Sfx.play("tolkki", -1.0)
 			game._talk_box.reply("Tiina-Mari: \"No ota. Pinkki on paras.\" Kirjoitat C:n ROC:n perään. Penkiltä kuuluu huuto.",
 				game._talk_options(), info)
 	return true

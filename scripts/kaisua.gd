@@ -2136,7 +2136,7 @@ func _drop_carry(walker: Node3D, where: String) -> void:
 		n.global_position = from
 		var tw := create_tween()
 		tw.tween_property(n, "global_position", end, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		Sfx.play_on(n, "rattle_hard", -4.0, randf_range(0.5, 0.7))
+		Sfx.play_on(n, "kivi", -4.0, randf_range(0.9, 1.1))
 	if where == "kasa":
 		_pay(PAY.kivi, "Kivi kasaan")
 
@@ -2189,7 +2189,7 @@ func _tip_stones(field: int) -> void:
 	var tw2 := create_tween()
 	tw2.tween_property(bed, "rotation:x", 0.7, 0.6)
 	tw2.tween_property(bed, "rotation:x", 0.0, 0.8).set_delay(0.8)
-	Sfx.play_on(bed, "rattle_hard", -2.0, 0.5)
+	Sfx.play_on(bed, "kivi", -1.0, 0.9)
 	_pay(PAY.kivi * n_st, "%d kiveä kasaan" % n_st)
 
 

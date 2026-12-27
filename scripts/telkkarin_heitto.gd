@@ -113,7 +113,7 @@ func heita(tv: Node3D, pelaaja: Node3D, kaveri: Node3D, ikkuna: Vector3, huuto: 
 				_sirut(ikkuna)
 			if t > 3.75 and _tv.visible:
 				_tv.visible = false
-				Sfx.play("rattle_hard", -4.0, 0.7)
+				Sfx.play("glass", -4.0)
 				Sfx.play("glass", -8.0, 0.6)
 		await get_tree().process_frame
 		if not is_instance_valid(_tv):

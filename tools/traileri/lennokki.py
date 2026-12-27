@@ -171,7 +171,7 @@ def aani(ulos):
     silmukka("sounds/suihku.wav", 59.2, 61.6, -15, 1.0)
     lis(teh, J.lataa("sounds/lintu_lokki.ogg"), 57.2, -12, kesto=2.0, fo=.4)
     for k in range(7):
-        lis(teh, J.lataa(f"sounds/rattle_{k % 5}.ogg", .8), 61.8 + k * .36, -9, pan=.3)
+        lis(teh, J.lataa(f"sounds/bike_clunk_{k % 6}.ogg", .8), 61.8 + k * .36, -9, pan=.3)
     lis(teh, J.lataa("sounds/haulikko_lataus_0.ogg", .75), T1 - 1.3, 1)
     lis(teh, J.nousu(3.0, rng), T1 - 3.02, -13)
     # Lennot
@@ -187,7 +187,7 @@ def aani(ulos):
     ulvonta(b(53), luisu, 2, 1.0, .45)
     silmukka("sounds/tausta_kyla.ogg", b(53), T2, 0)
     for n in range(14):  # luisu asfaltilla
-        lis(teh, J.lataa(f"sounds/rattle_hard_{n % 3}.ogg", .7), luisu + n * .085, -3 - n * .8)
+        lis(teh, J.lataa(f"sounds/bike_clunk_{n % 6}.ogg", .7), luisu + n * .085, -3 - n * .8)
     for t, d in ((T3 + .3, 0), (T3 + 1.45, 2)):
         lis(teh, J.lataa("sounds/paperi_1.ogg"), t, d)
     for n, (t, tempo) in enumerate(((b(71) + 2.1, 1.5), (b(71) + 4.0, 1.35), (b(71) + 5.4, 1.6))):  # mummojen tuhahdukset

@@ -162,7 +162,7 @@ func lokero_nayta(auki: bool, kuori: bool, paketti: bool) -> void:
 ## Toimitus (rikos/kuriiri.gd): ovi aukeaa, kirjekuori lähtee, paketti jää ja ovi painuu kiinni.
 func lokero_toimitus() -> void:
 	lokero_nayta(false, true, false)
-	Sfx.play("rattle", -8.0, 1.3)
+	Sfx.play("bike_clunk", -4.0)
 	_lokero_tw = create_tween()
 	_lokero_tw.tween_property(lokero_ovi, "rotation:y", LOKERO_AUKI, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_lokero_tw.tween_interval(0.6)

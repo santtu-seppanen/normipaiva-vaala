@@ -661,7 +661,7 @@ func _action() -> void:
 			_shake = 0.35
 			_bar_t = 0.0
 			_chips(p, vari_laho, 6)
-			Sfx.play("rattle_hard", -4.0, 0.8 + 0.1 * sl.pry)
+			Sfx.play("puu", -4.0, 0.95)
 			if sl.pry >= PRY_CLICKS:
 				sl.s = "tyhja"
 				_fly_plank(i)
@@ -725,7 +725,7 @@ func _hammer_hit(i: int, k: int, d: float) -> void:
 	if d > NAIL_HIT:
 		if _voima > 0.8 and randf() < 0.35:
 			sl.bent[k] = true
-			Sfx.play("rattle", -4.0, 1.6)
+			Sfx.play("vasara_metalli", -4.0)
 			_say_kind("bent")
 			return
 		teho *= 0.5
@@ -784,7 +784,7 @@ func _alt_action() -> void:
 		if state[i].bent[k] and (a[0] as Vector3).distance_to(_nail_pos(i, k)) < MAGNEETTI:
 			state[i].bent[k] = false
 			state[i].nails[k] = 0.0
-			Sfx.play("rattle", -4.0, 1.2)
+			Sfx.play("vasara_metalli", -4.0)
 			_say_kind("pull")
 			_refresh()
 			return

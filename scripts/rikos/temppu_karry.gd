@@ -615,7 +615,7 @@ func tick(tt: float, dt: float) -> void:
 	o.kolina -= dt * v
 	if float(o.kolina) <= 0.0 and v > 0.8:
 		o.kolina = 1.6
-		Sfx.play("rattle", -15.0, 1.5)
+		Sfx.play("bike_clunk", -11.0)
 	if absf(x) > REUNA:
 		_kaadu(-signf(x), "Kärry karkasi linjalta ja kaatui.", -1)  # kaatuu linjalle päin: sivussa voi olla autoja
 		return
@@ -667,7 +667,7 @@ func _kaadu(sg: float, syy: String, osuma: int) -> void:
 	if osuma >= 0:
 		t._nayttelija(_s.totsat[osuma])
 	Sfx.play("bike_fall", -3.0, 1.1)
-	Sfx.play("rattle_hard", -4.0, 0.9)
+	Sfx.play("bike_fall", -5.0)
 
 
 func _kaatuu_tick(dt: float) -> void:

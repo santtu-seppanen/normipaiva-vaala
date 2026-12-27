@@ -579,7 +579,7 @@ func _osuma(o: Dictionary, syy: String) -> void:
 	o["yaw0"] = o.yaw
 	o["kierto"] = 0.6 if float(o.x) < 0.0 else -0.6
 	o["syy"] = syy
-	Sfx.play("rattle_hard", -2.0, 0.7)
+	Sfx.play("bike_fall", -3.0)
 	Sfx.play("grunt", -4.0)
 	_poly((_s.tynnyri as Node3D).global_position, Color(0.55, 0.42, 0.25, 0.9), 50)
 

@@ -444,7 +444,7 @@ func _reel(delta: float) -> void:
 	_dist_label.text = "%.1f m" % maxf(_dist, 0.0)
 	_hint.set_text("%s kelaa (pidä pohjassa, päästä: löysää) – pidä neula vihreällä" % Settings.cap("interact"))
 	if _tension >= 1.0:
-		Sfx.play("rattle", -4.0, 1.4)
+		Sfx.play("kela", 0.0)
 		_end_reel("PAM! Siima katkesi. " + ("Se oli iso..." if p > 0.7 else "Liian kireällä."))
 	elif _slack_t > 1.6:
 		_end_reel("Siima löystyi ja kala karkasi.")
@@ -454,7 +454,7 @@ func _reel(delta: float) -> void:
 
 func _land() -> void:
 	if _fish.get("junk", false):
-		Sfx.play("rattle", -4.0, 0.9)
+		Sfx.play("roiske", -1.0)
 		_end_reel("Vedit ylös %s. Ei syötävää." % Mokki.FISH_JUNK.pick_random())
 		return
 	_roiskahdus(1.6)

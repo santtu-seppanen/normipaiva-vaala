@@ -668,7 +668,7 @@ func _check_pucks() -> void:
 			_hits += 1
 			_shake = 0.7
 			_stall = 1.5
-			Sfx.play("rattle_hard", -2.0, 0.8)
+			Sfx.play("bike_fall", -3.0)
 			_scuff(_pos - f * 3.2, 1.3)
 			_tell("KOLAHDUS! Kiekko jäi hoitolaitteen ruuviin. Kaivat sen pois, ja jäähän jäi raita.", 2.8)
 
