@@ -645,3 +645,38 @@ static func _knees_down(ch: Node3D, node: Node3D, prof: Dictionary, front: Vecto
 
 static func _knee_rise(ch: Node3D, lr: String) -> float:
 	return ch.bone_position("calf" + lr).y - ch.bone_position("thigh" + lr).y
+
+
+const SELALLEEN := 0.2  # rad: Idle-asennon etukeno (pakarat – yläselkä) suoristuu
+
+
+## Selinmakuu (makuupussi): hahmon c vanhemman +Y on suunta jaloista päähän ja -Z ylös. Jalat vierekkäin suorina, kantapäät selän
+## tasossa, kädet vatsan päällä (sivuilla = kyljissä vartalon vieressä: matalampi pussi). nukkuu = silmät kiinni ja suu raollaan. Korkeuden (selkä alustalla) asettaa kutsuja.
+static func selalleen(c: Node3D, nukkuu: bool, sivuilla := false) -> void:
+	c.play("Idle", 0.0)
+	c.position = Vector3(0, 0, -0.17)
+	if c.ilmeet != null and nukkuu:
+		c.ilmeet.rapsytys = false
+		c.ilmeet.aseta({"silma_v": 1.0, "silma_o": 1.0, "suu_auki": 0.3}, 1.0, true)
+	# Seisoma-asento suoraksi selälleen: ylävartalon etukeno pois ja jalat vierekkäin suorina, kantapäät selän tasossa.
+	c.rotation.x = SELALLEEN
+	c.refresh_pose()
+	var inv := c.transform.affine_inverse()
+	for lr: String in ["_l", "_r"]:
+		var lonkka: Vector3 = c.transform * c.bone_position("thigh" + lr)
+		var polvi: Vector3 = c.transform * c.bone_position("calf" + lr)
+		var nilkka: Vector3 = c.transform * c.bone_position("foot" + lr)
+		var mitta := (lonkka.distance_to(polvi) + polvi.distance_to(nilkka)) * 0.992
+		var kohde := Vector3(signf(lonkka.x) * 0.1, 0, lonkka.z + 0.055)
+		kohde.y = lonkka.y - sqrt(maxf(0.01, mitta * mitta - pow(kohde.x - lonkka.x, 2) - pow(kohde.z - lonkka.z, 2)))
+		c.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, inv * kohde, inv * Vector3(lonkka.x, lonkka.y * 0.5, lonkka.z - 1.0))
+	for lr: String in ["_l", "_r"]:  # kädet vatsan päällä pussin sisällä, kyynärpäät kyljissä
+		var s := -1.0 if lr == "_r" else 1.0
+		var olka: Vector3 = c.bone_position("upperarm" + lr)
+		s = signf(olka.x) if absf(olka.x) > 0.01 else s
+		if sivuilla:
+			c.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, Vector3(s * 0.27, olka.y - 0.50, 0.03), Vector3(s * 0.34, olka.y - 0.25, 0.2))
+			c.set_ik_orient("arm" + lr, palm_on(Vector3(0, -1, 0), Vector3(-s, 0, 0.3), lr == "_l"), 0.8)  # kämmen reittä vasten
+			continue
+		c.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, Vector3(s * 0.09, 1.08, -0.055), Vector3(s * 0.30, 1.05, 0.12))
+	c.refresh_pose()

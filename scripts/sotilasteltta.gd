@@ -883,18 +883,18 @@ static func _etupuoli(t: Node3D) -> void:
 # --- Makuupaikka ----------------------------------------------------------------------------------------------------
 
 ## Makuupussi, alusta ja tyyny nukkujan solmuun (+Z = pää, hgt = hahmon pituus). Pussi on löysä kuori vartalon ympärillä. Sen yläpinta on
-## sovitettu paistetusta verkosta mitattuun muotoon (153 000 pistettä viidestä nukkujasta, pituus skaalattu 1,76 m:iin): Idle-asennossa
-## vasen jalka on koukussa 0,49 m:n korkeudella, oikea maassa ja kädet vartalon vieressä. Rako vartaloon on kaikkialla vähintään 6 mm.
+## sovitettu paistetusta verkosta mitattuun muotoon (viisi nukkujaa, pituus skaalattu 1,76 m:iin): Pose.selalleen, jalat suorina ja kädet
+## vartalon vieressä. Rako vartaloon on kaikkialla vähintään 6 mm. Jos asento muuttuu, taulukot mitataan uudelleen (Pose.limb_points).
 ## Hahmo on pussin sisällä tarkoituksella, joten pussi, huppu ja tyyny ovat pehmeitä läpimenotarkistuksessa.
 const PUSSI := [  # yläpinnan korkeus: rivi = z 0,1 m:n välein jaloista, sarake = x -0,4 .. 0,4 m
-	[0.46, 0.51, 0.52, 0.47, 0.41, 0.36, 0.30, 0.25, 0.19], [0.46, 0.51, 0.52, 0.47, 0.41, 0.36, 0.30, 0.25, 0.19], [0.37, 0.42, 0.43, 0.38, 0.32, 0.27, 0.21, 0.16, 0.12],
-	[0.33, 0.38, 0.39, 0.34, 0.28, 0.23, 0.17, 0.12, 0.12], [0.29, 0.35, 0.37, 0.34, 0.28, 0.23, 0.17, 0.12, 0.12], [0.28, 0.33, 0.36, 0.36, 0.30, 0.25, 0.19, 0.14, 0.12],
-	[0.26, 0.31, 0.36, 0.36, 0.30, 0.25, 0.19, 0.14, 0.12], [0.29, 0.35, 0.34, 0.34, 0.29, 0.23, 0.18, 0.14, 0.12], [0.29, 0.35, 0.34, 0.32, 0.28, 0.27, 0.22, 0.18, 0.13],
-	[0.28, 0.33, 0.33, 0.29, 0.28, 0.27, 0.22, 0.17, 0.12], [0.22, 0.28, 0.28, 0.27, 0.27, 0.26, 0.22, 0.17, 0.12], [0.21, 0.26, 0.26, 0.29, 0.29, 0.26, 0.24, 0.18, 0.13],
-	[0.20, 0.25, 0.29, 0.31, 0.31, 0.28, 0.26, 0.21, 0.15], [0.20, 0.25, 0.31, 0.31, 0.31, 0.28, 0.26, 0.20, 0.15], [0.20, 0.25, 0.31, 0.31, 0.29, 0.28, 0.24, 0.18, 0.13],
-	[0.18, 0.23, 0.28, 0.28, 0.27, 0.25, 0.22, 0.16, 0.12]]
-const PUSSI_VAS := [-0.385, -0.385, -0.375, -0.36, -0.35, -0.345, -0.36, -0.40, -0.405, -0.395, -0.38, -0.365, -0.345, -0.325, -0.30, -0.27]
-const PUSSI_OIK := [0.26, 0.285, 0.31, 0.325, 0.33, 0.335, 0.355, 0.385, 0.40, 0.39, 0.375, 0.36, 0.34, 0.325, 0.30, 0.27]
+	[0.26, 0.29, 0.33, 0.37, 0.37, 0.33, 0.31, 0.28, 0.25], [0.25, 0.28, 0.33, 0.37, 0.37, 0.34, 0.37, 0.36, 0.31], [0.25, 0.28, 0.32, 0.36, 0.36, 0.33, 0.37, 0.36, 0.31],
+	[0.24, 0.26, 0.30, 0.31, 0.30, 0.28, 0.28, 0.26, 0.23], [0.25, 0.27, 0.31, 0.31, 0.30, 0.28, 0.26, 0.23, 0.21], [0.26, 0.29, 0.34, 0.34, 0.32, 0.30, 0.29, 0.25, 0.22],
+	[0.28, 0.31, 0.35, 0.35, 0.35, 0.31, 0.30, 0.27, 0.24], [0.30, 0.33, 0.36, 0.37, 0.36, 0.33, 0.33, 0.30, 0.27], [0.35, 0.39, 0.41, 0.38, 0.37, 0.36, 0.39, 0.39, 0.34],
+	[0.39, 0.45, 0.46, 0.41, 0.39, 0.39, 0.44, 0.44, 0.38], [0.38, 0.44, 0.45, 0.41, 0.40, 0.39, 0.40, 0.41, 0.36], [0.34, 0.37, 0.41, 0.39, 0.39, 0.39, 0.36, 0.33, 0.30],
+	[0.31, 0.34, 0.37, 0.37, 0.37, 0.36, 0.33, 0.30, 0.27], [0.29, 0.32, 0.35, 0.36, 0.36, 0.35, 0.33, 0.29, 0.26], [0.29, 0.32, 0.35, 0.36, 0.36, 0.34, 0.33, 0.28, 0.25],
+	[0.28, 0.31, 0.35, 0.36, 0.36, 0.34, 0.31, 0.27, 0.25]]
+const PUSSI_VAS := [-0.250, -0.250, -0.250, -0.250, -0.250, -0.250, -0.250, -0.265, -0.297, -0.322, -0.323, -0.322, -0.317, -0.306, -0.293, -0.285]
+const PUSSI_OIK := [0.262, 0.269, 0.265, 0.250, 0.250, 0.250, 0.250, 0.266, 0.298, 0.326, 0.336, 0.344, 0.347, 0.343, 0.330, 0.321]
 const PUSSI_ALKU := -0.10
 const PUSSI_LOPPU := 1.44
 const TIKKAUS := 0.165  # poikittaisten tikkausten väli
@@ -929,8 +929,7 @@ static func makuupaikka(spot: Node3D, hgt: float, siemen: int, vari: Color) -> v
 		var nousu := 0.016 * pow(absf(k / 12.0 - 1.0), 8.0)
 		al.append(Muoto.soikio(Vector3(0, 0.013 + nousu, z), Vector3(0.275, 0, 0), Vector3(0, 0.0075, 0), 20, 8.0))
 	m.loft(al, _aine(Color(0.20, 0.23, 0.17) if siemen % 2 == 0 else Color(0.17, 0.19, 0.21), 0.8))
-	# Pehmeä: solumuovi painuu nukkujan alla kasaan (hahmon asento on pelin asettama).
-	m.solmu(spot, "Alusta").set_meta("pehmea", true)
+	m.solmu(spot, "Alusta")
 	var suhde := hgt / 1.76
 	var l := Liina.new()
 	const YLA := 0.68  # osuus kierroksesta, joka on yläpintaa
