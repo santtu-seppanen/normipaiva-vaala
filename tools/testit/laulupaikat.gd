@@ -53,17 +53,18 @@ static func laula(m: Node3D, kg: CanvasLayer, o: Dictionary) -> Dictionary:
 	var viive: float = o.get("viive", 0.0)
 	var heitto := {}
 	var hiljaa_t := 0.0
-	while is_instance_valid(lg) and not lg._done:
-		await m.get_tree().process_frame
-		if not is_instance_valid(lg) or lg._done:
-			break
-		var t: float = lg._t + 0.02 - viive
+	lg.botti_ohjaus = func() -> void:
+		var t: float = lg._t - viive
 		var ni: int = lg.nuotti(t)
 		if ni >= 0:
 			if not heitto.has(ni):
 				heitto[ni] = rng.randfn(0.0, o.get("hajonta", 0.0)) + (3.0 if rng.randf() < o.get("huti", 0.0) else 0.0)
 			lg.botti_savel = lg.savel(lg._n[ni], t) + o.get("virhe", 0.0) + float(heitto[ni])
 		lg.botti_laulaa = ni >= 0
+	while is_instance_valid(lg) and not lg._done:
+		await m.get_tree().process_frame
+		if not is_instance_valid(lg) or lg._done:
+			break
 		tulos.ilma = minf(tulos.ilma, lg._ilma)
 		if sali != null:
 			var c: Node3D = sali.walker._body

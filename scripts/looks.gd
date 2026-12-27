@@ -376,12 +376,23 @@ static func pronssiksi(fig: Node3D, vari: Color) -> void:
 			mi.material_override = m
 
 
+## Hahmon näkyvä nimi tunnuksesta (look "kuka"): "helena" -> "Helena"; poikkeukset taulukosta.
+const NIMET := {"emanta_kaisua": "Emäntä", "isanta_kaisua": "Isäntä", "hevari_tero": "Tero", "sivikki_timo": "Timo", "make_amis": "Make",
+	"make_rumpali": "Make", "manta_myyja": "Manta", "pakoputki_pete": "Pete", "partio_kajaani": "Poliisi", "perho_reijo": "Reijo",
+	"rasva_portsari": "Portsari", "pollanen": "Pöllänen", "tiina_mari": "Tiina-Mari", "tunturi_jani": "Jani", "vero_raimo": "Raimo",
+	"hilma_teatteri": "Hilma", "kalle": "Korpi-Kalle", "sulo": "Pannu-Sulo"}
+static func nimi(kuka: String) -> String:
+	return NIMET.get(kuka, kuka.capitalize())
+
+
 static func make(parent: Node3D, look: Dictionary) -> Node3D:
 	look = Vanhuus.taydenna(look)  # vanhuksen tukka, silmät, hihat ja ryhti (docs/vanhat.md)
 	var c := Character.new()
 	parent.add_child(c)
 	c.add_to_group("hahmot")  # lähellä olevien haku (esim. vessapelin huutelijat, main.gd _huutelijat)
 	c.setup(look)
+	if look.has("kuka") and look.kuka != "pelaaja":
+		c.set_meta("nimi", nimi(look.kuka))  # minipelien huutelijat (V-677); kohtaus saa asettaa oman nimen
 	if look.get("player", false):
 		c.set_meta("player_body", true)
 		_add_player_gear(c, look)

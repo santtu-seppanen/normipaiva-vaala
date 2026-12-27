@@ -267,6 +267,8 @@ func _init(p_alue := "") -> void:
 	_cell = f.get_float()
 	_h = f.get_buffer(_nx * _nz * 4).to_float32_array()
 	_codes = f.get_buffer(_nx * _nz)
+	if yksi and alue == "vaala":
+		_drop_vesipolut()
 	_fnx = f.get_32()
 	_fnz = f.get_32()
 	_fx0 = f.get_float()
@@ -901,6 +903,7 @@ func _drop_ylaaste_paths() -> void:
 		if pb.type == "school":
 			huolto.append(Geometry2D.offset_polygon(PackedVector2Array(_pts_v2(pb.pts)), 3.0)[0])
 	var out: Array = []
+	var palat: Array = []
 	for r in data.side_roads:
 		if r.get("kind", "") != "road" or not str(r.get("hw", "")) in YLAASTE_PATHS:
 			out.append(r)
@@ -935,7 +938,42 @@ func _drop_ylaaste_paths() -> void:
 				arr.append([snappedf(q.x, 0.01), snappedf(q.y, 0.01)])
 			nr.pts = arr
 			out.append(nr)
+			palat.append(nr)
+	# Molemmat päät irti muista teistä (nekin jo leikattuina): polku näkyisi kartalla, mutta sille ei pääsisi mopolla (V-769).
+	for pala: Dictionary in palat:
+		if _irrallaan(pala, out):
+			out.erase(pala)
 	data.side_roads = out
+
+
+## Metsätiet ja polut, joista yli puolet on järvessä tai joessa ilman siltaa (OSM:n talviura saareen, (7161, -5754) –
+## (7156, -5908)): mopo pysähtyi rantaan ja kartalla tie kulki veden päällä (V-840).
+func _drop_vesipolut() -> void:
+	data.side_roads = data.side_roads.filter(func(r: Dictionary) -> bool:
+		if r.get("kind", "") != "road" or not str(r.get("hw", "")) in ["track", "path", "footway"]:
+			return true
+		var n := 0
+		for q: Array in r.pts:
+			if code_at(q[0], q[1]) == WATER:
+				n += 1
+		return n * 2 < r.pts.size())
+
+
+## Katkaistun tien pala ei kosketa kummastakaan päästä reittiä eikä muita teitä (tiet = sivutiet leikkauksen jälkeen).
+func _irrallaan(pala: Dictionary, tiet: Array) -> bool:
+	const LIITOS := 4.0
+	for paa: Array in [pala.pts[0], pala.pts[-1]]:
+		var q := Vector2(paa[0], paa[1])
+		for i in range(1, data.road.size()):
+			if Geometry2D.get_closest_point_to_segment(q, Vector2(data.road[i - 1][0], data.road[i - 1][2]), Vector2(data.road[i][0], data.road[i][2])).distance_to(q) < LIITOS + float(data.road[i][4]):
+				return false
+		for r: Dictionary in tiet:
+			if is_same(r, pala) or r.get("kind", "") != "road":
+				continue
+			for i in range(1, r.pts.size()):
+				if Geometry2D.get_closest_point_to_segment(q, Vector2(r.pts[i - 1][0], r.pts[i - 1][1]), Vector2(r.pts[i][0], r.pts[i][1])).distance_to(q) < LIITOS:
+					return false
+	return true
 
 
 func _polyline_len(pl: PackedVector2Array) -> float:

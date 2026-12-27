@@ -5,6 +5,7 @@ extends "res://scripts/kota_minigame.gd"
 ## on myrkkyä CAN_S sekuntia. Santtu katsoo turvallisen matkan päästä ja neuvoo.
 ## mokki.gd:n lapsi: origo = seisomapaikka (Mokki.WASP_STAND_LOCAL) maan tasalla.
 
+const Tupru := preload("res://scripts/tupru.gd")
 const EYE := Vector3(0.0, 1.62, 0.0)
 const PESA_DOSE := 3.2
 const CAN_S := 7.0
@@ -112,19 +113,41 @@ func _start() -> void:
 	_spray = CPUParticles3D.new()
 	_spray.position = Vector3(0, 0.11, -0.02)
 	_spray.emitting = false
-	_spray.amount = 60
-	_spray.lifetime = 0.5
+	_spray.amount = 110
+	_spray.lifetime = 0.38
 	_spray.local_coords = false
-	_spray.direction = Vector3(0, 0.2, -1)
-	_spray.spread = 6.0
+	# Purkki on kädessä tähtäimen sivulla: suihku suunnataan tähtäyspisteeseen pesän etäisyydellä (sama piste kuin osuman laskussa).
+	var kohde := Vector3(0, 0, -(nest_local + Vector3(0, -0.27, 0) - EYE).length())
+	_spray.direction = (_canm.transform.basis.inverse() * (kohde - _canm.transform * _spray.position)).normalized()
+	_spray.spread = 4.0
 	_spray.initial_velocity_min = 4.0
 	_spray.initial_velocity_max = 5.0
-	_spray.gravity = Vector3(0, -1.5, 0)
-	var mist := SphereMesh.new()
-	mist.radius = 0.02
-	mist.height = 0.04
-	mist.material = B.unshaded(Color(0.9, 0.95, 1.0, 0.35))
+	_spray.gravity = Vector3(0, -0.5, 0)
+	# Sumu: pehmeät täplät, jotka levenevät ja haihtuvat matkalla pesään.
+	var mist := QuadMesh.new()
+	mist.size = Vector2(0.1, 0.1)
+	var sumu := StandardMaterial3D.new()
+	sumu.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sumu.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sumu.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sumu.billboard_keep_scale = true
+	sumu.vertex_color_use_as_albedo = true
+	sumu.albedo_color = Color(0.93, 0.96, 1.0, 0.5)
+	sumu.albedo_texture = Tupru.tekstuuri()
+	mist.material = sumu
 	_spray.mesh = mist
+	_spray.angle_max = 360.0
+	_spray.scale_amount_min = 0.8
+	_spray.scale_amount_max = 1.3
+	var kasvu := Curve.new()
+	kasvu.max_value = 4.0
+	kasvu.add_point(Vector2(0.0, 0.3))
+	kasvu.add_point(Vector2(1.0, 3.2))
+	_spray.scale_amount_curve = kasvu
+	var haihtuu := Gradient.new()
+	haihtuu.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	haihtuu.colors = PackedColorArray([Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.0)])
+	_spray.color_ramp = haihtuu
 	_canm.add_child(_spray)
 	_buzz = Sfx.loop_on(self, "ampiaiset", -40.0)
 	if _buzz != null:

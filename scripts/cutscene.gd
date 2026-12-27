@@ -4209,7 +4209,7 @@ func _tynnyri_rig(st: Dictionary) -> Dictionary:
 
 ## Talkooruoan kattaus pöydälle (kannen pinta y0): keittokattila höyryineen, lautaset [[paikka, kierto], ...] lusikoineen (lusikka
 ## lautasen +X-puolella), reikäleipä, voi, kahvipannu ja pullat. Pihan talkoopöytä ja pirtti (talkooruoka).
-func _talkooruoat(g: Node3D, y0: float, lautaset: Array, wood: Color) -> void:
+func _talkooruoat(g: Node3D, y0: float, lautaset: Array, wood: Color, pannu := Vector3(0.75, 0, -0.2)) -> void:
 	# Keittokattila (alumiini) ja keitto, höyry.
 	B.mesh(g, B.cyl(0.16, 0.15, 0.2, 20), Vector3(0.3, y0 + 0.1, -0.18), Color(0.75, 0.76, 0.78))
 	B.mesh(g, B.cyl(0.15, 0.15, 0.01, 20), Vector3(0.3, y0 + 0.1965, -0.18), Color(0.62, 0.38, 0.18))
@@ -4245,9 +4245,9 @@ func _talkooruoat(g: Node3D, y0: float, lautaset: Array, wood: Color) -> void:
 	loaf.scale = Vector3(1, 0.5, 1)
 	B.mesh(g, B.boxm(Vector3(0.3, 0.02, 0.2)), Vector3(-0.25, y0 + 0.01, -0.2), wood.lightened(0.15))
 	B.mesh(g, B.boxm(Vector3(0.09, 0.05, 0.06)), Vector3(0.0, y0 + 0.025, -0.25), Color(0.98, 0.9, 0.5))
-	B.mesh(g, B.cyl(0.07, 0.09, 0.18, 14), Vector3(0.75, y0 + 0.09, -0.2), Color(0.85, 0.85, 0.82))
-	B.mesh(g, B.cyl(0.0, 0.07, 0.06, 14), Vector3(0.75, y0 + 0.21, -0.2), Color(0.85, 0.85, 0.82))
-	B.tube(g, Vector3(0.82, y0 + 0.08, -0.2), Vector3(0.9, y0 + 0.17, -0.2), 0.012, Color(0.85, 0.85, 0.82))
+	B.mesh(g, B.cyl(0.07, 0.09, 0.18, 14), pannu + Vector3(0, y0 + 0.09, 0), Color(0.85, 0.85, 0.82))
+	B.mesh(g, B.cyl(0.0, 0.07, 0.06, 14), pannu + Vector3(0, y0 + 0.21, 0), Color(0.85, 0.85, 0.82))
+	B.tube(g, pannu + Vector3(0.07, y0 + 0.08, 0), pannu + Vector3(0.15, y0 + 0.17, 0), 0.012, Color(0.85, 0.85, 0.82))
 	for k in 5:
 		B.mesh(g, B.sphere(0.035, 8), Vector3(0.05 + k * 0.06, y0 + 0.03, 0.05), Color(0.8, 0.55, 0.25))
 
@@ -4281,7 +4281,8 @@ func talkooruoka(cast: Dictionary, rivi: String, kysy: Callable, kello: float, d
 	await _fade_to(1.0, 0.4)
 	var p: Dictionary = Pirtti.rakenna(_props, GARAGE_POS, kello)
 	var g: Node3D = p.root
-	_talkooruoat(g, p.pinta_y, [[Vector3(-0.82, 0, 0.02), -PI / 2.0], [Vector3(0.84, 0, 0.13), PI / 2.0]], Color(0.55, 0.4, 0.25))
+	_talkooruoat(g, p.pinta_y, [[Vector3(-0.82, 0, 0.02), -PI / 2.0], [Vector3(0.84, 0, 0.13), PI / 2.0]], Color(0.55, 0.4, 0.25),
+		Vector3(0.62, 0, -0.3))  # pannu irti isännän oikeasta kädestä
 	var hero := Looks.make(g, Looks.player())
 	var isa := Looks.make(g, cast.isanta_look)
 	var em := Looks.make(g, cast.emanta_look)
@@ -4306,7 +4307,8 @@ func talkooruoka(cast: Dictionary, rivi: String, kysy: Callable, kello: float, d
 		for lr: String in ["_l", "_r"]:
 			var s := -1.0 if lr == "_l" else 1.0
 			var olka: Vector3 = ch.bone_position("upperarm" + lr)
-			var ranne := Vector3(lautanen.x + s * 0.2, float(p.pinta_y) - ch.position.y + 0.034, lautanen.z + 0.13)
+			# Lautasen säde 0,11 ja lusikka 0,14:ssä: 0,2:ssa sormet osuivat animaation vaiheesta riippuen lautaseen (V-767).
+			var ranne := Vector3(lautanen.x + s * 0.225, float(p.pinta_y) - ch.position.y + 0.034, lautanen.z + 0.13)
 			ch.set_open_hand(lr, 0.7, true)
 			ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, ranne, Vector3(olka.x + s * 0.3, olka.y - 0.35, olka.z + 0.1))
 			ch.set_ik_orient("arm" + lr, Pose.palm_basis(ch, lr, Vector3(-0.25 * s, 0, -1), Vector3.DOWN), 1.0)

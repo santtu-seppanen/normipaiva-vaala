@@ -397,7 +397,12 @@ func run() -> void:
 	main.day += 1
 	h.kutsu = "kamppa"
 	h.kutsu_day = main.day
+	# Kämpältä tultiin jalan: Helena odottaa, että pelaaja nousee mopon selkään (helena.gd _tick_kutsu, V-903).
 	h._tick_kutsu(main.mopo_trip)
+	if main.mopo_trip.on_foot != null:
+		_ok(not h.kyydissa and h.kutsu == "kamppa", "Helena odottaa, kunnes noustaan mopon selkään")
+		main._mopo_remount()
+		h._tick_kutsu(main.mopo_trip)
 	_ok(h.kyydissa_kohde("kamppa"), "Helena mopon takana kämpille")
 	var hm0: float = _t().arvo("helena")
 	main._kamppa_ovi()

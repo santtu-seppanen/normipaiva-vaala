@@ -9,18 +9,12 @@ const DIR := "res://assets/sounds/"
 ## Äänitteet: avain -> [tiedostot], silmukka?
 const FILES := {
 	"engine": [["car_engine.wav"], true],
-	"bike_roll": [["bike_roll.ogg"], true],
-	"bike_ride": [["bike_ride.ogg"], true],  # vanhan pyörän räminä ajossa (äänitys pyörän päältä)
 	"bike_clunk": [["bike_clunk_0.ogg", "bike_clunk_1.ogg", "bike_clunk_2.ogg", "bike_clunk_3.ogg", "bike_clunk_4.ogg",
 		"bike_clunk_5.ogg"], false],  # saman pyörän kolahdukset töyssyissä
-	"bike_root": [["bike_root_0.ogg", "bike_root_1.ogg", "bike_root_2.ogg", "bike_root_3.ogg"], false],  # juurakko: iso rämähdys
 	"breath": [["breath_0.ogg", "breath_1.ogg", "breath_2.ogg", "breath_3.ogg", "breath_4.ogg"], false],  # raskas hengitys
 	"pant": [["pant_0.ogg", "pant_1.ogg", "pant_2.ogg"], false],  # nopea puuskutus
-	"amb_forest": [["amb_forest.mp3"], true],
 	"water": [["water.ogg"], true],
 	"bell": [["bike_bell.ogg"], false],
-	"spokes": [["bike_spokes.ogg"], false],
-	"crow": [["crow_1.wav", "crow_2.ogg"], false],
 	"dog": [["dog.wav"], false],
 	"glass": [["glass_1.wav", "glass_2.ogg", "glass_3.ogg"], false],
 	"punch": [["punch_0.ogg", "punch_1.ogg", "punch_2.ogg", "punch_3.ogg", "punch_4.ogg"], false],
