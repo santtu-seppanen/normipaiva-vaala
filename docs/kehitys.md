@@ -816,6 +816,11 @@ ei muuta sitä), treeni Santun ollessa poissa, huojunta humalassa, tallennus ja 
 valikosta. Kaljat, humala, tilat, kisan ennätykset ja Tikkamestari pysyvät ennallaan. Osat ovat itsenäisiä: aja ne rinnakkain
 (enintään kolme piirtävää ajoa kerralla, neljä loppuu muistiin). Kuvat `_<peli>_1_valikko` … `_8_ennatykset` ja
 `_poissa_valikko`. Rivit `TT`.
+`tools/testit/aja.sh [--headless] tscn tools/testit/paivitys.tscn` (#527, noin 15 s): päivitystarkistus päävalikossa ilman pelimaailmaa ja verkkoa,
+oma HTTP-palvelin samassa prosessissa. Lupa (Kyllä, Ei, Esc) ennen ensimmäistäkään hakua, uudempi, sama ja vanhempi versio, HTTP-virhe, aikaraja, ei
+verkkoa, viallinen ja liian iso tiedosto, vieraat latausosoitteet, ohitettu versio, kerran vuorokaudessa, kanavan vaihto, vastaus kesken pelin,
+käsin tarkistus kaikilla tuloksilla ja otsakkeet. Rivit PV, kuvat luvasta, ilmoituksesta, asetuksista ja tuloksista.
+
 `--scene=mokkitikka`: molemmat tikkapelit: vihje taulun luona (ei heittoviivalla), pisteytys, heitot ohjelmallisesti loppuun ja
 kuva tauluista. Rivit `TIKKA` ja `MTIKKA`.
 `--scene=tarina_paapeli` (`tools/testit/tarina_paapeli.gd`, #167, logiikka): näytös I uudesta pelistä mopon avaimiin. Ensikerrat
@@ -1588,6 +1593,18 @@ Etusivu on `tools/web/index.html` ja peli sen alla `peli/`.
 **Asennuspaketit (#526):** `release.yml` tekee Windowsille NSIS-asennusohjelman (`tools/asennus/windows.nsi`), Macille `.dmg`:n (`mac.sh`) ja
 Linuxille AppImagen (`linux.sh`) sekä zipit, käynnistää jokaisen omalla alustallaan (Windowsilla myös päivitys ja poisto,
 `kokeile_windows.ps1`) ja päivittää latest-julkaisun vain mainista. Tiedostonimet ovat myös `kokeilu.gd`:ssä, etusivulla ja README:ssä.
+**Versiot ja julkaisu (#527):** kanavia on kaksi. *Latest* on jokainen mainin push (tagi `latest`, testaajille). *Stable* on numeroitu versio, joka
+julkaistaan käsin: Actions → Julkaisu → Run workflow, haara `main`, versionumero (`1.1`, edellistä suurempi) ja muutokset lyhyesti pelaajalle;
+syntyy julkaisu `v1.1`. GitHubin "latest release" on Stable heti ensimmäisestä numeroidusta versiosta alkaen, joten etusivun, README:n ja
+`kokeilu.gd`:n osoitteet (`releases/latest/download/…`) osoittavat siihen; ennen sitä ne ovat Latest.
+`tools/asennus/versio.py` kirjoittaa CI:ssä ennen vientiä version `project.godot`iin (`config/version`, `[normipaiva] versio/*`; siitä myös Windowsin ja
+Macin tiedostotiedot) ja julkaisuun `versio.json`in: kanava, numero, commitin aika, päiväys, muutosteksti (Latestissa PR:n otsikko) ja pakettien
+osoitteet. Versiota ei muuteta gitissä. Peli (`scripts/paivitys.gd`) vertaa commitin aikaa, ei numeroa: kanavat ovat keskenään vertailtavissa, eikä
+Latestista Stableen vaihtava saa tarjousta vanhemmasta. Peli ei lataa eikä asenna mitään, ja selaimeen avataan vain oman sivun tai pelin
+GitHub-julkaisun https-osoite. Lähdekoodista ja selaimessa versiota ei ole, eikä mitään kysytä tai haeta. Näkymien kokeilu lähdekoodista: aja
+`versio.py --aika 1 --commit abc1234 --numero 0.1`, käynnistä peli ja palauta `git checkout project.godot`. Tallennusten säilyminen
+päivityksessä kokeillaan CI:ssä joka alustalla (`kokeile_paivitys.sh`, `kokeile_windows.ps1`). Vietyä peliä lyhyesti ajettaessa (`--quit-after`)
+lisää `-- --ei-taustarakennusta`: jos tallennus on, kesken katkennut taustarakennus kaatuu (koodi 134).
 **Selainversion kokeilu paikallisesti:** Godot 4.7.2 ja `web_nothreads_release.zip` vientipohjiin, `godot --headless --path . --export-release Web
 <kansio>/index.html`, `python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
 alkuvideoon ja pihalle asti, Esc-valikko, F5 ja "Jatka peliä". Työpöydän `--selaintapa` ei korvaa tätä. CI (`pages.yml`) avaa viedyn

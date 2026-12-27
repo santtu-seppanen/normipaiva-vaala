@@ -1,5 +1,7 @@
 # Tekee Windows-, Mac- ja Linux-paketit (asennusohjelma ja zip) jokaisesta mainin pushista, kokeilee ne omalla alustallaan
-# ja päivittää GitHub-julkaisun "Normipäivä (uusin main)" liikkuvaan latest-tagiin. Käsin: Actions → Julkaisu → Run workflow.
+# ja päivittää GitHub-julkaisun "Normipäivä (uusin main)" liikkuvaan latest-tagiin (Latest-kanava).
+# Stable-kanava: Actions → Julkaisu → Run workflow mainista ja versionumero (esim. 1.1) → julkaisu v1.1. Ilman numeroa ajo
+# päivittää Latestin. Peli hakee kanavansa versio.jsonin (tools/asennus/versio.py, scripts/paivitys.gd, docs/kehitys.md).
 # PR:issä ja muissa haaroissa paketit tehdään ja kokeillaan, mutta julkaisuun ei kosketa.
 name: Julkaisu
 
@@ -9,13 +11,23 @@ on:
   pull_request:
     paths: [.github/workflows/release.yml, export_presets.cfg, tools/asennus/**]
   workflow_dispatch:
+    inputs:
+      versio:
+        description: "Stable-version numero, esim. 1.1 (tyhjä = päivitä Latest)"
+        required: false
+        default: ""
+      muutokset:
+        description: "Muutokset lyhyesti pelaajalle (näkyy pelin ilmoituksessa, enintään 300 merkkiä)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: true
+  # Stable omassa ryhmässään: uusi mainin push ei saa keskeyttää numeroitua julkaisua.
+  group: release-${{ github.ref }}-${{ inputs.versio && 'stable' || 'latest' }}
+  cancel-in-progress: ${{ !inputs.versio }}
 
 env:
   GODOT_VERSION: 4.7.2
@@ -53,6 +65,28 @@ jobs:
           mkdir -p "$dest"
           cp ~/godot/templates/* "$dest/"
 
+      # Versio project.godotiin ennen vientiä (peli, Windowsin ja Macin tiedostotiedot) ja julkaisun versio.json.
+      - name: Versio
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMERO: ${{ inputs.versio }}
+          MUUTOKSET: ${{ inputs.muutokset }}
+        run: |
+          mkdir -p ulos
+          edellinen=""
+          if [ -n "$NUMERO" ]; then
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo "Stable julkaistaan vain mainista."; exit 1; }
+            edellinen=$(gh release list --exclude-drafts --limit 200 --json tagName --jq '.[].tagName | select(test("^v[0-9.]+$"))' | sort -V | tail -1)
+          elif [ -z "$MUUTOKSET" ]; then
+            # Mergessä PR:n otsikko on viestin ensimmäinen rivi otsikon jälkeen.
+            MUUTOKSET=$(git show -s --format=%b | head -1)
+            case "$(git show -s --format=%s)" in "Merge pull request"*) ;; *) MUUTOKSET=$(git show -s --format=%s) ;; esac
+          fi
+          tools/asennus/versio.py --aika "$(git show -s --format=%ct)" --commit "$(git rev-parse HEAD)" --numero "$NUMERO" \
+            --muutokset "$MUUTOKSET" --edellinen "$edellinen" --json ulos/versio.json
+          cat ulos/versio.json
+
       - name: Tuo assetit
         run: ~/godot/godot --headless --path . --import
 
@@ -75,7 +109,8 @@ jobs:
       - name: Windows-asennusohjelma
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq nsis >/dev/null
-          makensis -V2 -INPUTCHARSET UTF8 "-DLAHDE=$PWD/build/win" "-DULOS=$PWD/ulos/Normipaiva-Windows-asennus.exe" tools/asennus/windows.nsi
+          numero=$(jq -r .numero ulos/versio.json)
+          makensis -V2 -INPUTCHARSET UTF8 "-DVERSIO=$numero" "-DLAHDE=$PWD/build/win" "-DULOS=$PWD/ulos/Normipaiva-Windows-asennus.exe" tools/asennus/windows.nsi
 
       - name: Linux AppImage
         run: |
@@ -90,6 +125,12 @@ jobs:
         run: |
           timeout 180 ulos/Normipaiva-Linux.AppImage --appimage-extract-and-run --headless --quit-after 60 2>&1 | tee /tmp/loki.txt
           ! grep -E "SCRIPT ERROR|Parse Error|Couldn't load project data" /tmp/loki.txt
+
+      - name: Kokeile AppImagen päivitystä
+        run: |
+          mkdir -p /tmp/asennettu
+          APPIMAGE_EXTRACT_AND_RUN=1 tools/asennus/kokeile_paivitys.sh /tmp/asennettu/Normipaiva.AppImage \
+            cp ulos/Normipaiva-Linux.AppImage /tmp/asennettu/Normipaiva.AppImage
 
       - uses: actions/upload-artifact@v5
         with:
@@ -118,6 +159,11 @@ jobs:
           hdiutil detach "$m"
           asennettu/Normipaiva.app/Contents/MacOS/* --headless --quit-after 60 2>&1 | tee loki.txt
           ! grep -E "SCRIPT ERROR|Parse Error|Couldn't load project data" loki.txt
+      - name: Kokeile päivitystä
+        run: |
+          cp -R asennettu/Normipaiva.app uusi.app
+          tools/asennus/kokeile_paivitys.sh "$(ls asennettu/Normipaiva.app/Contents/MacOS/*)" ditto uusi.app asennettu/Normipaiva.app
+          rm -rf uusi.app
       - uses: actions/upload-artifact@v5
         with:
           name: dmg
@@ -154,10 +200,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          NUMERO: ${{ inputs.versio }}
         run: |
           short=${GITHUB_SHA::7}
-          cat > notes.md <<EOF
-          Uusin versio mainista (commit ${short}), buildattu automaattisesti.
+          if [ -n "$NUMERO" ]; then
+            alku="$(jq -r .muutokset ulos/versio.json)"
+          else
+            alku="Uusin versio mainista (commit ${short}), buildattu automaattisesti. Testaajille: voi olla rikki."
+          fi
+          printf '%s\n' "$alku" > notes.md
+          cat >> notes.md <<EOF
 
           **Windows:** aja \`Normipaiva-Windows-asennus.exe\` (tai pura \`Normipaiva-Windows.zip\` ja käynnistä \`Normipaiva.exe\`). Jos SmartScreen varoittaa,
           valitse *Lisätietoja → Suorita silti* (peliä ei ole allekirjoitettu).
@@ -172,12 +224,27 @@ jobs:
           **Linux:** \`chmod +x Normipaiva-Linux.AppImage\` ja käynnistä se (tai pura \`Normipaiva-Linux.zip\`). Ilman FUSEa:
           \`./Normipaiva-Linux.AppImage --appimage-extract-and-run\`.
           EOF
+          if [ -n "$NUMERO" ]; then
+            # Luonnoksena, kunnes kaikki paketit ovat perillä: peli ei ilmoita versiosta, jota ei voi vielä ladata. --latest
+            # siirtää sivun ja pelin osoitteet (releases/latest/download) tähän versioon. Kesken jääneen ajon luonnos pois ensin.
+            if [ "$(gh release view "v$NUMERO" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then gh release delete "v$NUMERO" --yes; fi
+            gh release create "v$NUMERO" ulos/* --draft --target "$GITHUB_SHA" --title "Normipäivä $NUMERO" --notes-file notes.md
+            gh release edit "v$NUMERO" --draft=false --latest
+            exit 0
+          fi
+          # GitHubin "latest release" on Stable heti, kun ensimmäinen numeroitu versio on julkaistu.
+          uusin() {
+            if gh release list --exclude-drafts --limit 200 --json tagName --jq '.[].tagName' | grep -qE '^v[0-9.]+$'; then echo --latest=false; else echo --latest; fi
+          }
+          # versio.json viimeisenä, kun paketit on jo vaihdettu.
+          mv ulos/versio.json .
           # Julkaisua ei poisteta välissä, jotta sivun ja selainversion latauslinkit toimivat koko ajan (vain vaihtuva
           # tiedosto puuttuu hetken).
           if gh release view latest >/dev/null 2>&1; then
             gh api -X PATCH "repos/$GH_REPO/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true >/dev/null
             gh release upload latest ulos/* --clobber
-            gh release edit latest --title "Normipäivä (uusin main)" --notes-file notes.md --latest
+            gh release upload latest versio.json --clobber
+            gh release edit latest --title "Normipäivä (uusin main)" --notes-file notes.md "$(uusin)"
           else
-            gh release create latest ulos/* --target "$GITHUB_SHA" --title "Normipäivä (uusin main)" --notes-file notes.md --latest
+            gh release create latest ulos/* versio.json --target "$GITHUB_SHA" --title "Normipäivä (uusin main)" --notes-file notes.md "$(uusin)"
           fi
