@@ -56,6 +56,20 @@ func _ready() -> void:
 	for i in 4:
 		await get_tree().process_frame
 	_tarkista(box, "sivut")
+	# Nimi kerran (V-642): alun nimi pois, kun se on jo otsikossa; muu puhuja ja kerronta ennallaan.
+	for t: Array in [["Emäntä: \"Hyvää ruokahalua.\"", "Gasthausin emäntä", "Hyvää ruokahalua."],
+			["Baarimikko: \"Kippis.\"", "Baarimikko", "Kippis."], ["Jussi: \"Moi.\"", "Baarimikko", "Jussi: \"Moi.\""],
+			["Baarimikko: \"Kippis.\" Tuoppi kolahtaa.", "Baarimikko", "Baarimikko: \"Kippis.\" Tuoppi kolahtaa."],
+			["Terassilta näkyy silta.", "Baarimikko", "Terassilta näkyy silta."], ["", "Baarimikko", ""]]:
+		var sai: String = DialogueBox.ilman_nimea(t[0], t[1])
+		if sai != t[2]:
+			print("TESTI VIKA nimi otsikossa ja tekstissä: '%s' -> '%s'" % [t[0], sai])
+			vikoja += 1
+	box.open("Gasthausin emäntä", Color(0.75, 0.9, 0.6), "Emäntä: \"Hiljaisuus kymmenestä. Ja mopot pihaan, ei rappuun.\"", lyhyt)
+	for i in 4:
+		await get_tree().process_frame
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join("pi_nimi.png"))
+	_tarkista(box, "nimi")
 	print("PI valmis, vikoja %d, kuvat: %s" % [vikoja, out])
 	get_tree().quit(1 if vikoja > 0 else 0)
 

@@ -277,7 +277,7 @@ const SIDE := [
 		"known": "firstp:tappelu_", "done": "first:tappelu_voitto",
 		"idea": "Ei tämä ollut viimeinen kerta. Seuraavalla kerralla voitetaan."},
 	{"id": "tervahauta", "title": "Tervahauta", "text": "Metsässä mökin itäpuolella kannot, turpeet ja lapio odottavat Santun isoisän haudalla. Santtu merkkaa paikan karttaan. Hauta kasataan, peitetään turpeella, sytytetään ja vahditaan kolme vuorokautta: ei liian kuumaksi eikä sammumaan. Santtu ostaa tervan.",
-		"known": "first:tervahauta", "done": "first:tervahauta_valmis",
+		"known": "first:tervahauta|flag:terva_merkitty", "done": "first:tervahauta_valmis",
 		"idea": "Metsässä kasa kantoja ja turpeita. Santun isoisä poltti tervaa näin. Santtu varmaan neuvoo."},
 	{"id": "teatteri", "title": "Ensi-ilta", "text": "Kajaanin kaupunginteatterissa Kauppakatu 14:ssä on ensi-ilta, ja lavamies puuttuu. Inspisientti kuiskaa vihjeet: oikea köysi oikealla hetkellä, rekvisiitta oikeaan kulissiin ja ukkospelti, kun myrsky nousee.",
 		"known": "first:teatteri|first:juoru_teatteri", "done": "first:teatteri_valmis",

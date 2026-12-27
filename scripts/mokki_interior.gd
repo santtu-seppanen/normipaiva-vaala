@@ -607,7 +607,7 @@ func _process(delta: float) -> void:
 	if _chat_t <= 0.0:
 		_chat_t = randf_range(12.0, 20.0)
 		if santtu_here():  # sisällä vain asialla: juttelee, kun on jo tuvassa
-			say((SANTTU_PA_LINES if pa_on and randf() < 0.5 else SANTTU_IN_LINES).pick_random())
+			say((SANTTU_PA_LINES if pa_on and randf() < 0.5 else S.ilman_iltakahvia(SANTTU_IN_LINES, S.kello_min(self))).pick_random())
 	var p := walker.position
 	var best := ""
 	var bd := 1.3
@@ -646,7 +646,7 @@ func _process(delta: float) -> void:
 		"sanky":
 			slept.emit()
 		"santtu":
-			say(SANTTU_IN_LINES.pick_random())
+			say(S.ilman_iltakahvia(SANTTU_IN_LINES, S.kello_min(self)).pick_random())
 		"takka":
 			takka_on = true
 			_takka_fire.visible = true
