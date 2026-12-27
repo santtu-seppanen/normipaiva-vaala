@@ -16,6 +16,7 @@ signal danced(score: float, mode: String)
 signal tv_shot(tex: Texture2D)
 
 const Looks := preload("res://scripts/looks.gd")
+const HintBar := preload("res://scripts/hint_bar.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
@@ -83,6 +84,7 @@ var _dancers: Array[Node3D] = []
 var _layer: CanvasLayer
 var _title: Label
 var _info: Label
+var _keys: Control  # näppäinohje (hint_bar.gd)
 var _pulse: Control  # tahtimerkki: kehä, johon lähestyvä rengas osuu iskulla, ja vuoronäppäimet
 var _pops: Array = []  # palautetekstit: [teksti, väri, ikä]
 var _hearts: Array = []  # sydän- ja kipinäpurskeet (MG.sparks_*)
@@ -138,10 +140,11 @@ func _ready() -> void:
 
 func _intro_text(extra := "") -> void:
 	var head := "Juhannustanssit" if juhannus else "Illan tanssit"
-	_info.text = "%s%s: %s soittaa \"%s\".%s\nVäliseinän takana diskopuoli nuorisolle.\nTanssi: vuorottele %s ja %s tahtimerkin tahdissa.\n\n%s Hae pari tanssipuolelta\n%s Diskopuolelle\n%s Baaritiskiltä tuoppi (6,50 mk)\n%s Toivo bändiltä iskelmää\n%s Toivo DJ:ltä diskobiisi\n%s Lavalta ulos" % [
-		extra, head, band.capitalize(), _song, "\nTV kuvaa Kesäillan valssi -ohjelmaa! Hyvä tanssi pääsee lähetykseen." if tv else "",
-		Settings.action_key("left"), Settings.action_key("right"), Settings.cap("interact"),
-		Settings.cap("mount"), Settings.cap("eat"), Settings.cap("forward"), Settings.cap("back"), Settings.cap("bell")]
+	_info.text = "%s%s: %s soittaa \"%s\".%s\nVäliseinän takana diskopuoli nuorisolle." % [
+		extra, head, band.capitalize(), _song, "\nTV kuvaa Kesäillan valssi -ohjelmaa! Hyvä tanssi pääsee lähetykseen." if tv else ""]
+	_keys.set_text("%s hae pari   %s diskopuolelle   %s tuoppi (6,50 mk)   %s toivo bändiltä   %s toivo DJ:ltä   %s ulos" % [
+		Settings.cap("interact"), Settings.cap("mount"), Settings.cap("eat"), Settings.cap("forward"), Settings.cap("back"),
+		Settings.cap("bell")])
 
 
 ## Tanssipuolen baari, väliseinä ja diskopuolen DJ-koppi, peilipallo ja värivalot (lava itse: vaala.gd _build_lava).
@@ -548,7 +551,8 @@ func _start_dance(mode: String, track := "") -> void:
 	_me.play("Dance", 0.2, 1.3 if mode == "disco" else 1.0)
 	_partner.play("Dance", 0.2, 1.3 if mode == "disco" else 1.0)
 	_say((DISCO_LINES if mode == "disco" else PARTNER_LINES)[0])
-	_info.text = "%s ja %s vuorotellen, kun tahtimerkki sykähtää." % [Settings.action_key("left"), Settings.action_key("right")]
+	_info.text = _song
+	_keys.set_text("%s vuorotellen, kun tahtimerkki sykähtää" % Settings.pair("left", "right"))
 
 
 # --- Toivekappaleet -----------------------------------------------------------------------------------------------
@@ -685,7 +689,7 @@ func _dance(_delta: float) -> void:
 	_partner.position = _me.position + Vector3(0, 0, -pari_vali).rotated(Vector3.UP, _me.rotation.y)
 	_partner.rotation.y = _me.rotation.y + PI  # pari kasvokkain myös, kun pelaaja kääntyy
 	_score_bar.value = _score() * 100.0
-	_info.text = "%s · tahtiin %d, hutia %d · seuraavaksi %s" % [_song, _hits, _misses, Settings.action_key(_next)]
+	_info.text = "%s · tahtiin %d, hutia %d" % [_song, _hits, _misses]  # vuoronäppäin näkyy tahtimerkissä (_draw_pulse)
 	if _t >= SONG:
 		_phase = "result"
 		var s := _score()
@@ -698,8 +702,8 @@ func _dance(_delta: float) -> void:
 		if _buddy != null:
 			_say("Santtu: \"Kyllä kannatti tulla!\"" if s > 0.45 else "Santtu: \"Hyvin se meni. Melkein.\"")
 		_info.text = (("Diskon kunkku! Nuoret hurraa." if _mode == "disco" else "Humppasit kuin Humppaveikot itse! Parisi hymyilee.") if s > 0.75 else
-			("Ihan kelpo tanssi." if s > 0.45 else "Varpaat kärsivät, mutta ilta oli hauska.")) + \
-			"\n\n%s Takaisin saliin (tanssi, baaritiski)\n%s Lavalta ulos" % [Settings.cap("interact"), Settings.cap("bell")]
+			("Ihan kelpo tanssi." if s > 0.45 else "Varpaat kärsivät, mutta ilta oli hauska."))
+		_keys.set_text("%s takaisin saliin (tanssi, baaritiski)   %s ulos" % [Settings.cap("interact"), Settings.cap("bell")])
 
 
 func _score() -> float:
@@ -732,6 +736,10 @@ func _build_hud() -> void:
 	_info.add_theme_constant_override("outline_size", 7)
 	_info.position = Vector2(40, 95)
 	_layer.add_child(_info)
+	_keys = HintBar.new()
+	_keys.compact = true
+	_keys.centered = true
+	_layer.add_child(_keys)
 	_pulse = Control.new()
 	_pulse.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pulse.anchor_left = 0.5

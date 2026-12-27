@@ -314,6 +314,11 @@ func _l7_l8() -> void:
 	_ok(k.tila.pimea == "tarjottu" and ids.has("isanta_pimea_ota") and ids.has("isanta_pimea_ei"),
 		"L7 tarjous heinätalkoiden jälkeen: tila '%s', valinnat %s" % [k.tila.pimea, ids])
 	await _shot("kl_pimea_tarjous")
+	_ok(_ids("isanta_kaisua").find("isanta_pimea_ota") == 0, "L7 tarjouksen vastaukset ylimpänä")
+	main._talk_choose("isanta_hommat")  # puhe siirtyy muuhun: vastaukset loppuun asia nimettynä (V-644)
+	var loput: Array = main._talk_options("isanta_kaisua").map(func(o: Dictionary) -> String: return o.text)
+	_ok(loput.find("Se Heikkisen pelto: otan. Tuplat käteen.") > loput.find("Miten koneet kytketään?"), "L7 vastaukset lopussa: %s" % [loput])
+	await _shot("kl_pimea_muu_puhe")
 	main._talk_choose("isanta_pimea_ota")
 	await _shot("kl_pimea_otettu")
 	await _sulje()
@@ -380,6 +385,11 @@ func _l10() -> void:
 	for f in HEINA + VILJA + ["maatila_kaisua_paalikauppa"]:
 		if not main.tilat.firsts.has(f):
 			main.tilat.firsts.append(f)
+	main.quests.heard.erase("t_alku")
+	await _isanta_auki()
+	_ok(not k.vanteet_tarjolla and not _ids("isanta_kaisua").has("isanta_vanteet"), "L10 ei vanteita, ennen kuin Santtu on kertonut saunasta")
+	await _sulje()
+	main.quests.heard["t_alku"] = true
 	await _isanta_auki()
 	var ids := _ids("isanta_kaisua")
 	var hello: String = main._talk_hello("isanta_kaisua")

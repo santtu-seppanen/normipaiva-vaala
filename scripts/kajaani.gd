@@ -11638,6 +11638,15 @@ func _on_carriageway(p: Vector2, margin: float) -> bool:
 	return false
 
 
+## Onko piste jonkin sisäänkäynnin (spots) edessä: pylväs siinä peittäisi oven ja olisi tiellä.
+func _oven_edessa(p: Vector2) -> bool:
+	for id: String in spots:
+		var q: Vector3 = spots[id][0]
+		if absf(q.x - p.x) < 2.6 and absf(q.z - p.y) < 2.6:
+			return true
+	return false
+
+
 ## Katuvalot (pylväs ja pitkä lyhty) autokatujen varteen 28 m välein, kadunnimikyltit risteyksiin ja parkkeihin
 ## 90-luvun autoja.
 func _build_furniture() -> void:
@@ -11676,8 +11685,12 @@ func _build_furniture() -> void:
 			var t := fposmod(-acc, 28.0)
 			while t < seg:
 				var p := a + d * t + n * half
+				for siirto: float in [4.0, -4.0, 7.0]:  # oven edestä kadun suuntaan sivuun (V-650, Valjus)
+					if not _oven_edessa(p):
+						break
+					p = a + d * clampf(t + siirto, 0.0, seg) + n * half
 				# Ei toisen (tai saman kaartuvan) kadun ajoradalle: risteyksissä reunapiste osui poikkikadun keskelle.
-				if play_rect().grow(80.0).has_point(p) and _no_building(p, 0.8) and not is_water(p.x, p.y) and not _on_carriageway(p, 0.5):
+				if play_rect().grow(80.0).has_point(p) and _no_building(p, 0.8) and not is_water(p.x, p.y) and not _on_carriageway(p, 0.5) and not _oven_edessa(p):
 					var gk := Vector2i(floori(p.x / 10.0), floori(p.y / 10.0))
 					var close := false
 					for dj in range(-1, 2):

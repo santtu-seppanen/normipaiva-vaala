@@ -717,7 +717,7 @@ func _draw_hud() -> void:
 		_panel(er, Color(0.05, 0.06, 0.08, 0.94))
 		_text("LEHDET JAETTU" if _ajoissa else "JAKO JÄI KESKEN", er.position + Vector2(0, 40), 24, gold, cw, HORIZONTAL_ALIGNMENT_CENTER)
 		var rows: Array[String] = [_loppu_syy, "Jaettu %d/%d (kastuneita %d), vääriin laatikoihin %d · kello %s" % [jaettu(), tilaajia(), kastuneet(), _vaarat, _hhmm(c)],
-			"Liukastumisia %d · koiran puremia %d" % [_slips, _bites], "Palkka %s mk" % String.num(palkka(), 2).replace(".", ","), "",
+			"Liukastumisia %d · koiran puremia %d" % [_slips, _bites], "Palkka %s mk" % ("%.2f" % palkka()).replace(".", ","), "",
 			"Jakelupäällikkö: \"Taukohuoneen sohva on vapaa. Nuku siinä aamuun.\""]
 		for i in rows.size():
 			_text(rows[i], er.position + Vector2(0, 76 + i * 28.0), 17, Color(0.9, 0.9, 0.9) if i < 4 else Color(0.75, 0.85, 1.0), cw, HORIZONTAL_ALIGNMENT_CENTER)

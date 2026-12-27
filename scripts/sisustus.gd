@@ -1299,6 +1299,13 @@ static func kello_min(huoneen_solmu: Node) -> float:
 	return float(v) if v != null else 720.0
 
 
+## Rivit ilman kahvin tarjoamista illalla ja yöllä (klo 20–5, V-641).
+static func ilman_iltakahvia(rivit: Array, klo_min: float) -> Array:
+	if klo_min >= 5.0 * 60.0 and klo_min < 20.0 * 60.0:
+		return rivit
+	return rivit.filter(func(r: String) -> bool: return not "kahvia" in r.to_lower())
+
+
 ## Muovikassi lattialla: ryppyinen, sankat ylhäällä, sisältö pullistaa kylkiä. koko = leveys, korkeus, syvyys.
 static func muovikassi(koko := Vector3(0.34, 0.32, 0.18), c := Color(0.93, 0.93, 0.9), raita := Color(0.85, 0.35, 0.1), siemen := 1) -> Node3D:
 	var n := Node3D.new()

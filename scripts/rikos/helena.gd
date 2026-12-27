@@ -1247,6 +1247,7 @@ func kajaani_acted(kind: String) -> bool:
 ## linnan kohteen vihje kutsuiltana.
 func tick_kajaani(_e: bool) -> void:
 	var k: Node3D = game.kajaani
+	_linnan_helena(k)
 	if k == null or not k.built or k.busy or k.riding or game._talk_box.is_open() or game._hint.text != "":
 		return
 	if linna_kutsuttu() and kajaanissa() and k.spot == "linna":
@@ -1305,6 +1306,31 @@ func linna_paikat() -> Dictionary:
 		"kohde": kt * Vector3(tw.x, k.h(tw.x, tw.y) + 3.0, tw.y), "maa": maa, "aurinko": aur}
 
 
+## Helena odottaa linnan pihalla kutsuiltana (V-648) E-kohdan vieressä kasvot tulijaan päin; kohtauksessa siirrytään pihan keskelle.
+var _linna_he: Node3D
+
+
+func _linnan_helena(k: Node3D) -> void:
+	var on := is_instance_valid(_linna_he)
+	if k == null or not k.built or not linna_auki() or not kajaanissa():
+		if on:
+			_linna_he.queue_free()
+			_linna_he = null
+		return
+	if on:
+		return
+	var p := linna_paikat()
+	var kohta: Vector3 = k.to_global(k.spots["linna"][0])
+	var piha: Vector3 = p.at - kohta
+	piha.y = 0.0
+	piha = piha.normalized()
+	_linna_he = Looks.make(k, Cut.HELENA)
+	_linna_he.name = "HelenaLinnalla"
+	_linna_he.play("Idle", 0.0)
+	_linna_he.global_position = p.maa.call(kohta + piha * 1.8)
+	_linna_he.global_rotation = Vector3(0, B.yaw_to(-piha), 0)
+
+
 ## Ilta linnalla: kävelijä piiloon, välianimaatio, sitten ilmoitus repussa ja takaisin kadulle.
 func _linna_ilta() -> void:
 	var k: Node3D = game.kajaani
@@ -1315,6 +1341,9 @@ func _linna_ilta() -> void:
 	game._hint.text = ""
 	if not k.walker in game.cutscene.hide_nodes:
 		game.cutscene.hide_nodes.append(k.walker)
+	if is_instance_valid(_linna_he):  # kohtauksessa on oma Helena
+		_linna_he.queue_free()
+		_linna_he = null
 	game.cutscene.helena_linna(linna_paikat(), Looks.player(), func() -> void:
 		game.cutscene.hide_nodes.erase(k.walker)
 		_linna_ohi())
