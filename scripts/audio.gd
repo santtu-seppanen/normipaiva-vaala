@@ -35,7 +35,7 @@ const FILES := {
 	"pedal_squeak": [["pedal_squeak_0.ogg", "pedal_squeak_1.ogg", "pedal_squeak_2.ogg"], false],
 	"pedal_creak": [["pedal_creak_0.ogg", "pedal_creak_1.ogg"], false],
 	# Puukappale kolahtaa puuhun (halot, laudat, kannot, luukku): äänitetty puu, ei soiva kilahdus.
-	"kivi": [["kivi_0.ogg", "kivi_1.ogg", "kivi_2.ogg", "kivi_3.ogg"], false],  # kivi kolahtaa kiveen
+	"kivi": [["kivi.ogg"], false],  # kivi kolahtaa kiveen
 	"puu": [["vasara_0.ogg", "vasara_1.ogg", "vasara_2.ogg", "vasara_3.ogg"], false],
 	"body_fall": [["body_fall.ogg"], false],
 	"grunt": [["grunt_0.wav", "grunt_1.wav", "grunt_2.wav"], false],
