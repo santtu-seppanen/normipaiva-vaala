@@ -45,6 +45,9 @@ var _huone: Node3D
 var _leikattu: Node3D  # vain ylhäältä katsottuna: kallistettu maalausseinä, seinille lasketut maalaukset ja kyltit
 var _aito: Node3D  # vain sisältä katsottuna: holvi, alttariseinä ja oviseinä (rakennetaan ensimmäisellä kerralla)
 var _ikkunat: Array = []
+var _aidot_ikkunat: Array = []  # sisältä katsotun kirkon ikkunat (sisalta)
+var _taivas_t := 0.0
+const TAIVAS_VALI := 5.0  # s: ikkunoiden taivas seuraa kelloa myös vierailun aikana (V-823)
 var _verger: Node3D
 var _bubble: Label3D
 var _bubble_t := 0.0
@@ -70,12 +73,19 @@ func enter() -> void:
 	walker.position = spots.ovi[0] + Vector3(-2.6, 0, -0.9)  # kyltti (5.9, 5.3) jää hahmon viereen, ei eteen
 	walker.rotation.y = B.yaw_to(Vector3(-1, 0, -1))
 	walker.visible = true
-	var kello: Variant = get_parent().get("clock_min")  # main.gd: ikkunoiden taivas kellon mukaan
-	if kello != null:
-		S.paivita_taivas(_ikkunat, kello)
+	_paivita_taivas()
 	sisalta(true)  # holvi ja maalaukset valmiiksi saapumisen pimeässä: pelin avaukseen jää vain käsien teko (n. 0,2 s)
 	sisalta(false)
 	walker.activate()
+
+
+## Ikkunoiden taivas pelin kellon mukaan (main.gd clock_min).
+func _paivita_taivas() -> void:
+	_taivas_t = TAIVAS_VALI
+	var kello: Variant = get_parent().get("clock_min")
+	if kello != null:
+		S.paivita_taivas(_ikkunat, kello)
+		S.paivita_taivas(_aidot_ikkunat, kello)
 
 
 func leave() -> void:
@@ -101,9 +111,8 @@ func sisalta(paalla: bool) -> void:
 		add_child(_aito)
 		var uudet := Holvi.rakenna(_aito)
 		S.yhdista(_aito)
-		var kello: Variant = get_parent().get("clock_min")
-		if kello != null:
-			S.paivita_taivas(uudet, kello)
+		_aidot_ikkunat = uudet
+		_paivita_taivas()
 	_leikattu.visible = not paalla
 	if _aito != null:
 		_aito.visible = paalla
@@ -116,6 +125,9 @@ func next_line() -> String:
 
 
 func _process(delta: float) -> void:
+	_taivas_t -= delta
+	if active and _taivas_t <= 0.0:
+		_paivita_taivas()
 	_bubble_t -= delta
 	if _bubble.text != "" and (_bubble_t <= 0.0 or (active and walker.position.distance_to(_verger.position) > BUBBLE_FAR)):
 		_bubble.text = ""

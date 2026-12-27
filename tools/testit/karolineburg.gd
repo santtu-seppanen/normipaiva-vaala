@@ -105,7 +105,16 @@ func run() -> void:
 	await _frames(10)
 	await _snap("taulu_kavelija")
 	fc.current = true
-	fc.look_at_from_position(K.to_global(at - fw * 16.0 + Vector3(0, 4.0, 0) + fw.cross(Vector3.UP) * 5.0), K.to_global(at + fw * 5.0 + Vector3(0, 3.0, 0)), Vector3.UP)
+	# Kauimpaan paikkaan, josta näkee taulun esteettä (piharakennus oli kiinteän paikan ympärillä, V-792).
+	var kohta := at - fw * 3.0 + Vector3(0, 3.0, 0)
+	for d: float in [16.0, 13.0, 10.0, 8.0, 6.0]:
+		var ehdokas := at - fw * d + Vector3(0, 4.0, 0) + fw.cross(Vector3.UP) * d * 0.3
+		var sade := PhysicsRayQueryParameters3D.create(K.to_global(at + Vector3(0, 2.5, 0)), K.to_global(ehdokas))
+		sade.hit_back_faces = true
+		if fc.get_world_3d().direct_space_state.intersect_ray(sade).is_empty():
+			kohta = ehdokas
+			break
+	fc.look_at_from_position(K.to_global(kohta), K.to_global(at + fw * 5.0 + Vector3(0, 3.0, 0)), Vector3.UP)
 	await _frames(10)
 	await _snap("kartano")
 	fc.look_at_from_position(K.to_global(at + Vector3(0, 30.0, 0.01)), K.to_global(at), Vector3(fw.x, 0, fw.z))

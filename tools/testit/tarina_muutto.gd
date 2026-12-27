@@ -328,6 +328,16 @@ func _jatko(n: int, etuliite: String) -> void:
 			main.state, main.talo_int.variant if main.talo_int != null else "-"])
 		if main.state == "in_talo":
 			await _frames(6)
+			# V-648: loppu 6 = Helena kotona ja ovi toiseen huoneeseen (kaks huonetta ja keittiö), muissa lopuissa Helenaa ei ole.
+			var he: Node3D = main.talo_int.guest_at("ikkuna")
+			_ok((he != null) == (n == 6), "%s: Helena kotona %s" % [etuliite, he != null])
+			_ok(main.talo_int.spots.has("makuuhuone") == (mk.talo == "keskusta"), "%s: makuuhuoneen ovi (talo %s)" % [etuliite, mk.talo])
+			if he != null:
+				_ok(load("res://tools/testit/asento.gd").solids(he, main.talo_int) == 0, "%s: Helena ei mene kalusteiden sisään" % etuliite)
+			main._hud.visible = true
+			main._msg_queue.push_front(["Aamun vanha viesti", 4.0, main._awake_min(), -1.0, "", Callable()])
+			mk._jatkuu()
+			_ok(str(main._msg.text).begins_with("Normipäivä jatkuu"), "%s: lopun viesti heti ('%s')" % [etuliite, main._msg.text])
 			if n == 6:
 				await _snap(etuliite + "_kamppa_sisa")
 				# Sängyllä päivä vaihtuu, ja aamu alkaa kämpästä (ei Valjuksesta eikä Vaalasta).

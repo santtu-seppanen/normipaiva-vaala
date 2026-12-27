@@ -420,7 +420,24 @@ func _kohtaus_ohi(n: int) -> void:
 	var ot = game.rikos_osa("omakotitalo")
 	if ot != null and ot.omistaja:
 		game._queue_message(TALO_JAA, 4.0)
-	game._queue_message("Normipäivä jatkuu. Muut loput jäävät haettaviksi.", 4.0)
+	_jatkuu()
+
+
+## Lopun viesti heti: jonossa voi olla muuttoaamun viestejä yli minuutiksi (V-648).
+func _jatkuu() -> void:
+	const JATKUU := "Normipäivä jatkuu. Muut loput jäävät haettaviksi."
+	if not game._viesti_heti(JATKUU, 4.0):
+		game._queue_message(JATKUU, 4.0)
+
+
+## Onko Helena kotona: normipäivän loppu (6) ja kämppä kotina.
+func helena_kotona() -> bool:
+	return muutettu and loppu == 6 and not game.rikos_osa("helena").lahtenyt
+
+
+## Kämpän huoneet: Helenan ilmoitus keskustassa on kaks huonetta ja keittiö, Lehtikangas yksiö.
+func huoneita() -> int:
+	return 2 if talo == "keskusta" else 1
 
 
 func _kirjaa(n: int) -> void:
@@ -447,7 +464,7 @@ func _paapeliin(n: int) -> void:
 	var wake: Vector3 = game.mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 	_seq = false
 	game._new_day(wake, false, PAAPELIIN.get(n, "") + _talo_loppu(n))
-	game._queue_message("Normipäivä jatkuu. Muut loput jäävät haettaviksi.", 4.0)
+	_jatkuu()
 	if n == 7:
 		_seq = true
 		game.get_tree().create_timer(1.5).timeout.connect(_isanta_kohtaus)  # aamun häivytyksen jälkeen mökin pihalla

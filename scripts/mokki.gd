@@ -2866,6 +2866,7 @@ func _build_savusauna() -> void:
 	_kiuas_runko.add_child(_kiuas_kivet)
 	kiuas_piirra()
 	_sauna_fire = _make_fire(sauna, Vector3(kl.x - 0.05, 0.11, kl.z), 0.55)  # pesässä kivien alla
+	(_sauna_fire.get_node("Glow") as OmniLight3D).shadow_enabled = true  # valo pesän suusta, ei seinän läpi pihalle (V-651)
 	# Varjot päällä hirret ja lattia pitävät hehkun saunassa (V-839: valo paistoi seinien läpi terassin rakoihin). Valo on
 	# pesän suun edessä: pesän sisältä kiukaan kivet varjostaisivat koko huoneen. Liekit eivät varjosta omaa valoaan.
 	var hehku: OmniLight3D = _sauna_fire.get_node("Glow")
@@ -3224,6 +3225,7 @@ func _make_fire(parent: Node3D, pos: Vector3, sz: float) -> Node3D:
 		fl.material_override = B.unshaded(Color(1.6, 0.6 + k * 0.1, 0.1))
 		fl.position = Vector3(cos(k * 1.6) * 0.08 * sz, 0.15 * sz + k * 0.02, sin(k * 1.6) * 0.08 * sz)
 		fl.name = "Flame%d" % k
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		fire.add_child(fl)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.55, 0.2)
@@ -4021,6 +4023,20 @@ func santtu_teleport(spot: Vector3, look: Vector3) -> void:
 	_santtu_walking = false
 
 
+## Santtu ulos mökistä samalla oven avauksella kuin pelaaja (V-645): kuistin eteen pihalle, ja siitä kävellen kannolleen.
+func santtu_ulos(toinen_ovi := false) -> void:
+	if not built or santtu_poissa():
+		return
+	if _nav.is_empty():
+		_nav_build()
+	var o := DOOR2_LOCAL if toinen_ovi else DOOR_LOCAL
+	var p := o + PORCH_DIR * 2.6
+	while p.z < o.z + 6.0 and not _free(_cell(Vector2(p.x, p.z))):
+		p.z += NAV_CELL
+	santtu_teleport(p, p + PORCH_DIR)
+	santtu_go_home()
+
+
 ## Pihan Santtu kuplineen (piiloon välianimaatiossa, jossa Santtu on mukana omana hahmonaan).
 func santtu_nodes() -> Array:
 	return [santtu, _bubble, _name_label]
@@ -4149,6 +4165,19 @@ func santtu_arrived() -> bool:
 	return _santtu_away and not _santtu_walking
 
 
+## Kävelevä Santtu pysähtyy ottamaan kahvia, kun pelaaja (maailman piste p) tuo kupin lähelle (V-652). INF = ei kuppia.
+const KAHVI_D := 6.0
+var _santtu_kahvi := Vector3.INF
+
+
+func santtu_odota(p: Vector3) -> void:
+	_santtu_kahvi = Vector3.INF
+	if p != Vector3.INF and built:
+		var l := to_local(p)
+		if Vector2(l.x - santtu.position.x, l.z - santtu.position.z).length() < KAHVI_D:
+			_santtu_kahvi = l
+
+
 func _start_walk() -> void:
 	if _santtu_path.is_empty():
 		return
@@ -4172,7 +4201,14 @@ func _santtu_tick(delta: float) -> void:
 		_name_label.visible = false
 		_bubble.text = ""
 		return
-	if _santtu_walking:
+	if _santtu_walking and _santtu_kahvi != Vector3.INF:
+		if santtu.current() != "Idle":
+			santtu.play("Idle", 0.2)
+		var kp := _santtu_kahvi - santtu.position
+		santtu.rotation.y = lerp_angle(santtu.rotation.y, B.yaw_to(Vector3(kp.x, 0, kp.z)), minf(delta * 5.0, 1.0))
+	elif _santtu_walking:
+		if santtu.current() != "Walk":
+			santtu.play("Walk", 0.2)
 		var target: Vector2 = _santtu_path[0]
 		var p := Vector2(santtu.position.x, santtu.position.z)
 		var d := target - p

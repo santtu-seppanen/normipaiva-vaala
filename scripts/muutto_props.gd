@@ -54,13 +54,8 @@ static func tuoli_korkeus() -> float:
 	return TUOLI_ISTUIN_Y + TUOLI_SELKA_KORKEUS * cos(k) - TUOLI_SELKA_PAKSUUS * 0.5 * sin(k) + TUOLI_SELKA_RULLA
 
 
-## Mummon nojatuoli 60-luvulta: kukkakuvioinen kangasverhoilu (kulunut: istuimen etureuna ja selkänojan ylärulla
-## vaaleampia, alaosa tummempi), selkänojassa napitus, puiset käsinojat ja kartiojalat messinkikengin, oikeassa
-## käsinojassa tupakan polttojälki. Käsinojien alla on tyhjää (kantaja ottaa käsinojasta alta): käsinoja on kiinni
-## etutolpassa (käsinojan sisäreunassa) ja takaa selkänojan kyljessä. Etupuoli -Z (katso mitat yllä), origo lattiassa.
-static func nojatuoli() -> Node3D:
-	var n := Node3D.new()
-	n.name = "Nojatuoli"
+## Mummon nojatuolin kukkakangas: sama kuosi muutossa ja kämpässä (kamppa_interior.gd), kirkkaus = kuluneisuus.
+static func kukkakangas(kirkkaus := 0.86) -> StandardMaterial3D:
 	# Kangas: 48 px:n kuvioruutu (kaksi kukkaa vinottain, nuput ja lehdet), saumaton, kolmitasoprojektio (triplanar)
 	# tuolin omassa avaruudessa, joten kuvio pysyy kankaassa tuolin liikkuessa.
 	const KOKO := 48
@@ -94,18 +89,26 @@ static func nojatuoli() -> Node3D:
 		tapu.call(k.x + 2.5, k.y - 2.0, 1.0, lehti)
 	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
-	var kangas := func(kirkkaus: float) -> StandardMaterial3D:
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = tex
-		m.albedo_color = Color(kirkkaus, kirkkaus, kirkkaus)
-		m.uv1_triplanar = true
-		m.uv1_scale = Vector3(9.0, 9.0, 9.0)  # kuvioruutu n. 11 cm, kukka n. 3 cm
-		m.roughness = 0.96
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		return m
-	var k_ala: StandardMaterial3D = kangas.call(0.66)  # alaosa ja helma: varjossa ja likaisempi
-	var k_keski: StandardMaterial3D = kangas.call(0.86)
-	var k_kulunut: StandardMaterial3D = kangas.call(1.0)  # istuimen etureuna, selkänojan ylärulla
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.albedo_color = Color(kirkkaus, kirkkaus, kirkkaus)
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(9.0, 9.0, 9.0)  # kuvioruutu n. 11 cm, kukka n. 3 cm
+	m.roughness = 0.96
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
+
+
+## Mummon nojatuoli 60-luvulta: kukkakuvioinen kangasverhoilu (kulunut: istuimen etureuna ja selkänojan ylärulla
+## vaaleampia, alaosa tummempi), selkänojassa napitus, puiset käsinojat ja kartiojalat messinkikengin, oikeassa
+## käsinojassa tupakan polttojälki. Käsinojien alla on tyhjää (kantaja ottaa käsinojasta alta): käsinoja on kiinni
+## etutolpassa (käsinojan sisäreunassa) ja takaa selkänojan kyljessä. Etupuoli -Z (katso mitat yllä), origo lattiassa.
+static func nojatuoli() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Nojatuoli"
+	var k_ala := kukkakangas(0.66)  # alaosa ja helma: varjossa ja likaisempi
+	var k_keski := kukkakangas(0.86)
+	var k_kulunut := kukkakangas(1.0)  # istuimen etureuna, selkänojan ylärulla
 	var osa := func(m: Mesh, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> MeshInstance3D:
 		var mi := MeshInstance3D.new()
 		mi.mesh = m

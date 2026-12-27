@@ -228,6 +228,18 @@ func close() -> void:
 	closed.emit()
 
 
+## Repliikki ilman alun nimeä, kun nimi on jo otsikossa ('Emäntä: "Moi."' otsikolla "Gasthausin emäntä" -> 'Moi.', V-642).
+## Vain näyttö: puheääni ja kasvot saavat koko rivin (audio.gd speak, ilmeet.gd etuliite). Muun puhujan nimi ja rivi,
+## jossa on lainauksen lisäksi kerrontaa, jäävät ennalleen.
+static func ilman_nimea(line: String, who: String) -> String:
+	var i := line.find(': "')
+	if i <= 0 or not line.ends_with('"') or line.count('"') != 2:
+		return line
+	if not line.substr(0, i).to_lower() in who.to_lower():
+		return line
+	return line.substr(i + 3, line.length() - i - 4)
+
+
 func _first_enabled() -> int:
 	for i in _options.size():
 		if _options[i].get("enabled", true):
@@ -243,7 +255,8 @@ func _refresh() -> void:
 	_name.text = speaker.to_upper()
 	_name.add_theme_color_override("font_color", _color)
 	# Rivi, jossa on jo omat lainausmerkit (useampi puhuja tai kerrontaa: 'Jussi: "Moi."'), näytetään sellaisenaan.
-	_text.text = ("“%s”" % _line if not '"' in _line else _line) if _line != "" else ""
+	var rivi := ilman_nimea(_line, speaker)
+	_text.text = ("“%s”" % rivi if not '"' in rivi else rivi) if rivi != "" else ""
 	_info_label.text = _info
 	_info_label.visible = _info != ""
 	for c in _list.get_children():

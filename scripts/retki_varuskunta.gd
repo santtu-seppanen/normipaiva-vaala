@@ -103,6 +103,7 @@ var _walls: SurfaceTool
 var _wall_faces := PackedVector3Array()
 var _win: Array[Transform3D] = []
 var _doors: Array[Transform3D] = []
+var _askelmat: Array[Transform3D] = []  # ovien betoniportaat (yksikkölaatikon muunnokset)
 
 
 func _ready() -> void:
@@ -488,6 +489,11 @@ func _build_buildings() -> void:
 		if id == KASARMI1_ID:
 			_kasarmi1(loc, base + 0.3, top, w0)
 		var door := _door(loc, base + 0.3)
+		var ovi_y: float = door[2]
+		for j in range(_win.size() - 1, w0 - 1, -1):  # ikkunat oven ja katoksen kohdalta pois
+			var wp := _win[j].origin
+			if Vector2(wp.x - door[0].x, wp.z - door[0].y).length() < 1.5 and wp.y + 0.5 > ovi_y and wp.y - 0.5 < ovi_y + 2.75:
+				_win.remove_at(j)
 		if NAMES.has(id):
 			var m: Vector2 = door[0]
 			var out: Vector2 = door[1]
@@ -497,6 +503,8 @@ func _build_buildings() -> void:
 			# talossa räystään alle. Ikkunat: _windows.
 			var halli := type in ["sports_hall", "garage", "fire_station"] or storey > 5.0
 			var py := base + 0.3 + (storey * 0.62 + 0.75 + ph / 2.0 if halli else (storey / 2.0 + 1.85 if lv > 1 else 4.0))
+			if ovi_y > base + 0.45 and lv > 1:  # ylärinteen maan tasoon nostettu ovi: kyltti seuraavaan ikkunaväliin
+				py += storey
 			plate.position = Vector3(m.x, minf(py, top - ph / 2.0 - 0.08), m.y)
 			# Levyn takapinta (paksuus 3 cm) 5 mm seinästä; räystäslista on 6 cm seinää ulompana.
 			plate.position += Vector3(out.x, 0, out.y) * (0.08 if plate.position.y + ph / 2.0 > top - 0.5 else 0.02)
@@ -541,6 +549,10 @@ func _build_buildings() -> void:
 		st.commit(dm)
 		dm.surface_set_material(dm.get_surface_count() - 1, B.mat(part[2]))
 	_mm(dm, _doors, Color.WHITE, -1.0)
+	var askelma := BoxMesh.new()
+	askelma.size = Vector3.ONE
+	askelma.material = B.mat(CONCRETE)
+	_mm(askelma, _askelmat, Color.WHITE, -1.0)
 
 
 ## KASARMI 1:n takaseinä (takakentän puoli): kolme porraskäytävää A, B ja C. Kullakin ovi katoksineen ja porrasaskelmineen
@@ -686,8 +698,55 @@ func _door(loc: PackedVector2Array, y0: float) -> Array:
 	var out := (b2 - a2).normalized().orthogonal()
 	if Geometry2D.is_point_in_polygon(m + out * 0.3, loc):
 		out = -out
+	# Jyrkässä rinteessä ovi on maan tasossa (kellarikerros tai ylärinne), loivassa portaiden päässä (_portaat).
+	var maa0 := h(m.x + out.x * 0.6, m.y + out.y * 0.6)
+	if y0 - maa0 > OVI_KORKEIN:
+		y0 = maa0 + 0.2
+	y0 = maxf(y0, maa0 + 0.04)
 	_doors.append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)), Vector3(m.x, y0, m.y) + Vector3(out.x, 0, out.y) * 0.04))
-	return [m, out]
+	_portaat(m, out, y0)
+	return [m, out, y0]
+
+
+## Betoniportaat ovelta maahan (V-735): rinteessä talon lattia on ylärinteen tasossa, joten alarinteen ovi jää maan
+## yläpuolelle. Tasanne on oven laatan (dm, ulottuu 1,05 m seinästä) alla maahan asti, ja askelmat laskevat siitä ulospäin,
+## kunnes maa tulee vastaan. Törmäys on luiska askelmien nokkien kautta.
+const OVI_KORKEIN := 2.2  # m maasta: tätä ylempänä ovi siirtyy maan tasoon
+const PORRAS_LAATTA := 1.05
+const PORRAS_ETENEMA := 0.3
+const PORRAS_NOUSU := 0.16
+
+func _portaat(m: Vector2, out: Vector2, y0: float) -> void:
+	var maa := func(d: float) -> float: return h(m.x + out.x * d, m.y + out.y * d)
+	if y0 - float(maa.call(PORRAS_LAATTA)) < 0.24:
+		return  # laatta (20 cm) riittää maahan
+	var bas := Basis(Vector3.UP, atan2(out.x, out.y))
+	var pala := func(d0: float, d1: float, yla: float, lev: float) -> void:
+		var ala := minf(float(maa.call(d0)), float(maa.call(d1))) - 0.25
+		var c := m + out * (d0 + d1) / 2.0
+		_askelmat.append(Transform3D(bas * Basis.from_scale(Vector3(lev, yla - ala, d1 - d0)), Vector3(c.x, (yla + ala) / 2.0, c.y)))
+	pala.call(0.0, PORRAS_LAATTA, y0 - 0.19, 1.8)
+	var n := 0
+	while n < 24 and y0 - (n + 1) * PORRAS_NOUSU > float(maa.call(PORRAS_LAATTA + (n + 0.5) * PORRAS_ETENEMA)) + 0.03:
+		pala.call(PORRAS_LAATTA + n * PORRAS_ETENEMA, PORRAS_LAATTA + (n + 1) * PORRAS_ETENEMA, y0 - (n + 1) * PORRAS_NOUSU, 1.8)
+		n += 1
+	var loppu := PORRAS_LAATTA + n * PORRAS_ETENEMA
+	var sivu := out.orthogonal() * 0.9
+	var q := func(d: float, k: float, y: float) -> Vector3:
+		return Vector3(m.x + out.x * d + sivu.x * k, y, m.y + out.y * d + sivu.y * k)
+	var y1: float = maa.call(loppu + 0.15)
+	for t: Array in [[0.0, y0, PORRAS_LAATTA, y0], [PORRAS_LAATTA, y0, loppu + 0.15, y1]]:  # tasanne ja luiska
+		var a: Vector3 = q.call(t[0], -1.0, t[1])
+		var b: Vector3 = q.call(t[0], 1.0, t[1])
+		var c2: Vector3 = q.call(t[2], 1.0, t[3])
+		var d2: Vector3 = q.call(t[2], -1.0, t[3])
+		_wall_faces.append_array([a, b, c2, a, c2, d2])
+	for k: float in [-1.0, 1.0]:  # kyljet
+		var a: Vector3 = q.call(0.0, k, y0)
+		var b: Vector3 = q.call(PORRAS_LAATTA, k, y0)
+		var c2: Vector3 = q.call(loppu + 0.15, k, y1)
+		var alas := Vector3(0, y0 - y1 + 1.0, 0)
+		_wall_faces.append_array([a, b, b - alas, a, b - alas, a - alas, b, c2, b - alas])
 
 
 func _mm(mesh: Mesh, xfs: Array[Transform3D], col: Color, metal: float) -> void:

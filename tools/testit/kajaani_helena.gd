@@ -417,8 +417,16 @@ func run() -> void:
 	main.kajaani.block_interact()
 	var kp: Vector3 = main.kajaani.to_global(main.kajaani.spots.linna[0])
 	await _siirra(kp, kp + Vector3(0, 0, -1))
+	# V-648: Helena odottaa pihalla jo ennen kohtausta E-kohdan vieressä, eikä jää sinne sen jälkeen.
+	var ho: Node3D = main.kajaani.get_node_or_null("HelenaLinnalla")
+	_ok(ho != null and ho.global_position.distance_to(kp) < 2.6, "Helena näkyy linnan pihalla (%s)" % [ho.global_position.distance_to(kp) if ho != null else -1.0])
+	if ho != null:
+		var hp := ho.global_position
+		await _snap_at("linna_odottaa", (kp + hp) / 2.0 + (hp - kp).cross(Vector3.UP).normalized() * 3.6 + Vector3(0, 1.6, 0), (kp + hp) / 2.0 + Vector3(0, 1.0, 0))
 	main._on_kajaani_acted("linna")
 	_ok(main.state == "cutscene", "linnan ilta alkoi (%s)" % main.state)
+	await _frames(2)
+	_ok(main.kajaani.get_node_or_null("HelenaLinnalla") == null, "pihalla odottanut Helena pois kohtauksen alkaessa")
 	for kk in kohdat:
 		var w0 := 0
 		while cs.test_odottaa != kk and w0 < 1200:
