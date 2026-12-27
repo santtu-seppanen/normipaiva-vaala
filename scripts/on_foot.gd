@@ -116,6 +116,12 @@ func activate_camera() -> void:
 	_cam_ready = false
 
 
+## Kamera heti seuraamaan pelaajaa, vaikka peli on tauolla (main.gd _piirra_piha).
+func kamera_paikalleen() -> void:
+	_update_camera(0.0)
+	_cam_ready = false
+
+
 func _process(delta: float) -> void:
 	if _bag.visible:
 		Looks.hang_bag(_body, _bag, delta)

@@ -18,6 +18,8 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Ajastus := preload("res://scripts/ajastus.gd")
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Tila := preload("res://scripts/kaisua_tila.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
@@ -192,9 +194,14 @@ func build_vaiheittain() -> void:
 		return
 	var t0 := Time.get_ticks_msec()
 	_vaiheet = _rakennusvaiheet()
+	var n := 0
+	Ajastus.alku()
 	while not _vaiheet.is_empty():
 		(_vaiheet.pop_front() as Callable).call()  # päärakennus ~0,6 s (taustasäikeessä 8 s: piirtopalvelimen kutsut odottavat)
-		await get_tree().process_frame
+		Ajastus.osa("Kaisuan tila, vaihe %d" % n)
+		n += 1
+		await Taustarakennus.ruutu(get_tree())
+		Ajastus.osa("ruutu")
 		if built:
 			return  # build() rakensi loput
 	built = true

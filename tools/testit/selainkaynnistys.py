@@ -4,11 +4,12 @@
 Käyttö: python3 tools/testit/selainkaynnistys.py <web-kansio> [--selain=<polku>] [--aikaraja=<s>]
 
 Tarjoilee viedyn selainversion (build/web) paikallisesti, avaa sen päättömässä Chromessa (WebGL ohjelmistopiirrolla, ei
-näytönohjainta) ja lukee konsolia. Peli saa argumentit --ei-ennakkovalikkoa, --uusi-peli ja --ajastus: maailma rakennetaan
-heti latausruudussa kuten "Aloita peli" -valinnan jälkeen (ilman alkuvideota), ja jokaisen vaiheen kesto tulostuu, samoin siinä käännettyjen
-varjostinohjelmien määrä ja niiden odotus (oma laskuri sivulla: ruutu voi seistä pelkän käännöksen takia). Kunnossa, kun viimeinen vaihe
-(valikko) tulostuu. Vika: aikaraja (jumi kertoo viimeisen vaiheen), skriptivirhe tai moottorin kaatuminen. Säikeettömän
-selainversion jumit eivät näy työpöydällä: 8.–25.12.2026 lataus jäi ikuisesti vaiheeseen "Pyörä…".
+näytönohjainta) ja lukee konsolia. Sivu napsauttaa päävalikosta "Aloita peli" kuten pelaaja: sivun alkuvideo alkaa, maailma
+rakentuu sen alla, ja peli alkaa videon loputtua (docs/kehitys.md "Selainversion lataus"). Jokaisen vaiheen kesto tulostuu
+(--ajastus), samoin siinä käännettyjen varjostinohjelmien määrä ja niiden odotus (oma laskuri sivulla: ruutu voi seistä pelkän
+käännöksen takia). Kunnossa, kun viimeinen vaihe (valikko) tulostuu ja video on toistunut loppuun. Vika: aikaraja (jumi kertoo
+viimeisen vaiheen), skriptivirhe, moottorin kaatuminen tai toistumatta jäänyt video. Säikeettömän selainversion jumit eivät näy
+työpöydällä: 8.–25.12.2026 lataus jäi ikuisesti vaiheeseen "Pyörä…".
 """
 import functools
 import http.server
@@ -22,7 +23,8 @@ import threading
 import time
 
 VALMIS = 'AJASTUS main: valikko ja aamu'  # main.gd _ready: viimeinen vaihe
-VIKA = re.compile(r'SCRIPT ERROR|Aborted\(|RuntimeError|Uncaught|out of memory|Unable to load', re.I)
+# Hiiren lukitus vaatii oikean painalluksen, jota testi ei voi antaa: ei vika.
+VIKA = re.compile(r'SCRIPT ERROR|Aborted\(|RuntimeError|Uncaught(?!.*(Pointer ?Lock|user gesture))|out of memory|Unable to load', re.I)
 SELAIMET = ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser',
             '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 # Varjostimien laskuri: ohjelmat ja aika, jonka peli odottaa käännöstä (linkProgram ja tilan kysely), edellisestä rivistä.
@@ -41,10 +43,23 @@ LASKURI = """<script>
 	console.log = function (...a) {
 		if (String(a[0]).includes('AJASTUS')) { a[0] = String(a[0]).trimEnd() + ' | varjostimia ' + n + ' (yht. ' + kaikki + '), käännös ' + Math.round(ms) + ' ms'; n = 0; ms = 0; }
 		log.apply(console, a);
+		if (String(a[0]).includes('AJASTUS main: moottori ja skriptit')) setTimeout(aloita, 2000);  // valikko on ruudulla
 	};
+	// Valikon ylin nappi "Aloita peli" (menu.gd): suunnittelukoko 1280 x 720, nappi keskellä korkeudella 343.
+	function aloita() {
+		const c = document.getElementById('canvas'), r = c.getBoundingClientRect(), k = Math.min(r.width / 1280, r.height / 720);
+		const t = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 + (343 - 360) * k };
+		for (const n of ['mousemove', 'mousedown', 'mouseup']) c.dispatchEvent(new MouseEvent(n, Object.assign({ button: 0, buttons: n === 'mousedown' ? 1 : 0 }, t)));
+		log('SELAIN napsautus: Aloita peli');
+	}
+	let ed = '';
+	setInterval(() => {
+		const v = window.alkuvideo;
+		if (v && v.tila !== ed) { ed = v.tila; log('SELAIN alkuvideo ' + ed + (v.video ? ' ' + v.video.currentTime.toFixed(1) + ' s' : '')); }
+	}, 100);
 })();
 </script>"""
-PELIN_ARGUMENTIT = '"args":["--","--ei-ennakkovalikkoa","--uusi-peli","--ajastus"]'
+PELIN_ARGUMENTIT = '"args":["--","--ajastus"]'
 # loput.pck (tools/web/jaa_paketti.py) annetaan vasta, kun maailma on rakennettu: hitaalla yhteydellä käy samoin, ja
 # alkulatauksesta puuttuva tiedosto tai ääni tulee esiin virheenä. Myös valmiin välimuistin pitää osua: puudataa ei ole
 # paketissa, joten ohi menevä välimuisti jättäisi metsän pois.
@@ -87,7 +102,8 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     profiili = tempfile.mkdtemp(prefix='selain_')
     cmd = [selain, '--headless=new', '--user-data-dir=' + profiili, '--no-first-run', '--mute-audio', '--window-size=640,360',
-           '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-logging=stderr', '--v=0']
+           '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-logging=stderr', '--v=0',
+           '--autoplay-policy=no-user-gesture-required']  # testin napsautus ei ole selaimelle oikea painallus: video saa alkaa
     if os.environ.get('CI'):
         cmd.append('--no-sandbox')  # CI-koneen nimiavaruudet on rajattu; sivu on oma
     cmd.append('http://127.0.0.1:%d/testi.html' % srv.server_address[1])
@@ -95,6 +111,7 @@ def main():
     t0 = time.time()
     tila = {'tulos': 'aikaraja', 'viimeinen': '(ei yhtään vaihetta)'}
     puuttuvat = []
+    video = ''
     threading.Timer(aikaraja, p.terminate).start()
     for rivi in p.stderr:
         if 'CONSOLE' not in rivi:
@@ -103,6 +120,8 @@ def main():
         print('%6.1f s  %s' % (time.time() - t0, teksti[:300]), flush=True)
         if 'AJASTUS' in teksti:
             tila['viimeinen'] = teksti[:60]
+        if teksti.startswith('SELAIN alkuvideo'):
+            video = teksti.split()[2]
         if MAAILMA in teksti:
             maailma_valmis.set()
         if PUUTTUVA.search(teksti):
@@ -111,7 +130,10 @@ def main():
             tila['tulos'] = 'virhe: ' + teksti[:200]
             break
         if VALMIS in teksti:
-            tila['tulos'] = 'ok' if not puuttuvat else '%d tiedostoa puuttui alkulatauksesta (jaa_paketti.py ALKU, valmis_valimuisti)' % len(puuttuvat)
+            if puuttuvat:
+                tila['tulos'] = '%d tiedostoa puuttui alkulatauksesta (jaa_paketti.py ALKU, valmis_valimuisti)' % len(puuttuvat)
+            else:
+                tila['tulos'] = 'ok' if video == 'loppui' else 'alkuvideo ei toistunut loppuun (tila "%s", alkuvideo_sivulle.py)' % video
             break
     p.terminate()
     try:
