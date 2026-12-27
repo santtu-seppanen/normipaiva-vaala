@@ -40,7 +40,8 @@ var _isl_z := 20.7
 
 
 ## hall_z = hallin laiturien pysähtymislinja (bussin keskilinja), isl_z = saarekkeen; ground_fn ja player_fn kuten yllä.
-func setup(hall_z: float, isl_z: float, ground_fn: Callable, player_fn: Callable) -> void:
+## henki (valinn.): odotetaan ennen jokaista bussia, jottei vaiheittainen rakennus pysähdy (kajaani.gd _henki).
+func setup(hall_z: float, isl_z: float, ground_fn: Callable, player_fn: Callable, henki := Callable()) -> void:
 	_hall_z = hall_z
 	_isl_z = isl_z
 	ground = ground_fn
@@ -55,6 +56,8 @@ func setup(hall_z: float, isl_z: float, ground_fn: Callable, player_fn: Callable
 	_add_slot("L7", _isl_route(-4.0 - door), Vector2(-4.0 - door, isl_z), true)
 	# Aloitustilanne: kolme bussia jo laitureissa eri vaiheissa.
 	for id: String in ["L3", "L5", "L7"]:
+		if henki.is_valid():
+			await henki.call("bussi " + id)
 		var a := _spawn(id, DESTS[_rng.randi_range(0, DESTS.size() - 1)], _rng.randi_range(0, LinjaAuto.LIVERIES.size() - 1))
 		a.s = slots[id].stop_s
 		a.state = "stop"
