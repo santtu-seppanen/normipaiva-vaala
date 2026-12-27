@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Normipäivä Vaalassa</title>
+<meta name="description" content="3D-peli Vaalan Neittävästä 90-luvulla. Lataa Windowsille, Macille tai Linuxille, tai kokeile Paapelia selaimessa.">
+<link rel="icon" href="kuvake.png">
+<style>
+:root { --lankku: #734a29; --tumma: #2b170a; --paperi: #f7f0d6; --keltainen: #ffcc1a; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #1d120a url(paapeli.jpg) center / cover fixed; color: var(--paperi);
+	font: 18px/1.5 system-ui, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; min-height: 100vh; padding: 40px 24px; background: rgb(43 23 10 / .88); }
+h1 { margin: 0; font: 900 clamp(44px, 11vw, 84px)/1 Impact, "Arial Black", sans-serif; color: var(--keltainen); }
+h2 { margin: 36px 0 12px; font-size: 22px; }
+a { color: var(--keltainen); }
+.paketit { display: flex; flex-wrap: wrap; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.paketit li { flex: 1 1 200px; }
+.paketit li.oma { order: -1; flex-basis: 100%; }
+.nappi { display: block; padding: 14px 18px; border: 2px solid var(--tumma); border-radius: 4px; background: #b48452;
+	color: var(--tumma); font-weight: 700; text-align: center; text-decoration: none; }
+.nappi:hover, .nappi:focus-visible, .oma .nappi { background: var(--keltainen); }
+.nappi:focus-visible { outline: 3px solid var(--paperi); outline-offset: 2px; }
+.zip { display: block; margin-top: 4px; font-size: 15px; text-align: center; }
+details { margin: 10px 0; }
+summary { cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+<h1>Normipäivä</h1>
+<p>3D-peli Vaalan Neittävästä 90-luvulla: Santun hommia, savusauna, mopo, lavatanssit ja Kajaani. Ilmainen. K-18.</p>
+
+<h2>Lataa peli</h2>
+<ul class="paketit" id="paketit">
+<li data-os="windows"><a class="nappi" href="https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Windows-asennus.exe">Windows</a>
+	<a class="zip" href="https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Windows.zip">zip ilman asennusta</a></li>
+<li data-os="mac"><a class="nappi" href="https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Mac.dmg">Mac</a>
+	<a class="zip" href="https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Mac.zip">zip</a></li>
+<li data-os="linux"><a class="nappi" href="https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Linux.AppImage">Linux (AppImage)</a>
+	<a class="zip" href="https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Linux.zip">zip</a></li>
+</ul>
+
+<h2>Jos kone varoittaa</h2>
+<p>Peliä ei ole allekirjoitettu, joten Windows ja macOS varoittavat ensimmäisellä kerralla.</p>
+<details><summary>Windows: "Windows suojasi tietokoneesi"</summary><p>Valitse <b>Lisätietoja</b> ja sitten <b>Suorita silti</b>.</p></details>
+<details><summary>Mac: "Apple ei voinut vahvistaa"</summary><p>Vedä peli Ohjelmat-kansioon ja yritä avata se kerran. Avaa sitten
+<b>Järjestelmäasetukset → Tietosuoja ja suojaus</b> ja valitse <b>Avaa silti</b>.</p></details>
+<details><summary>Linux: tiedosto ei käynnisty</summary><p>Anna suoritusoikeus: <code>chmod +x Normipaiva-Linux.AppImage</code>. Jos FUSE puuttuu,
+käynnistä valitsimella <code>--appimage-extract-and-run</code>.</p></details>
+
+<h2>Kokeile ensin</h2>
+<p><a class="nappi" href="peli/">Try in browser</a></p>
+<p>Selaimessa on tarinan alku eli Paapeli. Kun matka jatkuu Vaalaan, voit viedä tallennuksen ladattuun peliin.
+Lataus on noin 200 Mt, joten tietokone ja kiinteä yhteys ovat paras valinta.</p>
+
+<p><a href="https://github.com/santtu-seppanen/normipaiva-vaala">Lähdekoodi ja tekijät</a></p>
+</main>
+<script>
+// Oma käyttöjärjestelmä ensimmäiseksi. Puhelimille ei ole pakettia.
+var ua = navigator.userAgent;
+var os = /Android|iPhone|iPad/.test(ua) ? '' : /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'mac' : /Linux/.test(ua) ? 'linux' : '';
+var oma = os && document.querySelector('[data-os=' + os + ']');
+if (oma) oma.className = 'oma';
+</script>
+</body>
+</html>

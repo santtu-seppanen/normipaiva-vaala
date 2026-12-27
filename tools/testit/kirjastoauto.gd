@@ -7,6 +7,7 @@ extends Node
 ## toinen asiointi samana päivänä estetty, auton lähtö, aika loppuu, keskeytys ja botin läpipeluu.
 
 const Game := preload("res://scripts/kirjastoauto_game.gd")
+const Asento := preload("res://tools/testit/asento.gd")
 
 var main
 var vikoja := 0
@@ -34,6 +35,26 @@ func _path(suffix: String) -> String:
 func _frames(n := 4) -> void:
 	for i in n:
 		await get_tree().process_frame
+
+
+## Leimaus hetki kerrallaan (peli pysäytettynä): käsi kahvalla ja Maire irti tiskistä ja sen tavaroista.
+func _leimaus(g: Node) -> void:
+	await _wait(g, func(): return g.leima_t() < 0.0, 600)
+	g.set_process(false)
+	for t: float in [0.28, 0.5, 0.79, 0.94]:
+		g._leima_t = t
+		g._tick_leima(0.0)
+		await _frames(6)
+		var m: Node3D = g._maire
+		var o: Dictionary = m.get_meta("tanko_ote_r_%d" % roundi(Game.LEIMA_KAHVA_R * 10000.0))
+		var kasi: Transform3D = m.skeleton.global_transform * m.skeleton.get_bone_global_pose(m.skeleton.find_bone("hand_r"))
+		var mm: float = 1000.0 * (kasi * (o.center as Vector3)).distance_to(g._stamp.global_transform * Game.LEIMA_KAHVA)
+		_ok(mm <= 15.0, "leimaus %.2f s: käsi %.0f mm leimasimen kahvasta" % [t, mm])
+		var n := Asento.solids(m, g._stage, 1.2)
+		_ok(n == 0, "leimaus %.2f s: %d läpimenoa" % [t, n])
+		await _snap("leima_%d" % roundi(t * 100.0))
+	g.set_process(true)
+	await _wait(g, func(): return g.leima_t() < 0.0, 600)
 
 
 func _snap(suffix: String) -> void:
@@ -233,10 +254,12 @@ func run() -> void:
 	g.press("interact")
 	await _frames(40)
 	await _snap("leima")
+	_ok(g.leima_t() > 0.0, "leimaus käynnissä")
 	_ok(await _wait(g, func(): return g.phase() == "varaus", 2000), "palautuksen jälkeen varauksen haku")
 	_ok(g.hints() == 1 and g.bubble().contains(g.varaus_nimi), "ensimmäinen vihje: nimi ja hylly ('%s')" % g.bubble())
 	await _frames(10)
 	await _snap("varaus")
+	await _leimaus(g)
 
 	# --- Hilja edessä: kirjaa ei saa, "anteeksi" siirtää.
 	g.hilja_to(1)

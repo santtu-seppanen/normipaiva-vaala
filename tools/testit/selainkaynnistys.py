@@ -87,9 +87,9 @@ def main():
     srv.shutdown()
     shutil.rmtree(profiili, ignore_errors=True)
     if tila['tulos'] == 'ok':
-        print('SELAIN OK: peli latautui selaimessa %.0f s' % (time.time() - t0))
+        print('SELAIN OK: peli latautui selaimessa %.0f s' % (time.time() - t0), flush=True)
     else:
-        print('SELAIN VIKA %s, viimeinen vaihe: %s (%.0f s)' % (tila['tulos'], tila['viimeinen'], time.time() - t0))
+        print('SELAIN VIKA %s, viimeinen vaihe: %s (%.0f s)' % (tila['tulos'], tila['viimeinen'], time.time() - t0), flush=True)
     os._exit(0 if tila['tulos'] == 'ok' else 1)  # ajastin ei jää odottamaan
 
 
