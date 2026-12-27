@@ -14,6 +14,7 @@ const B := preload("res://scripts/build.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Tiskipoyta := preload("res://scripts/tiskipoyta.gd")
+const OmaKadet := preload("res://scripts/oma_kadet.gd")
 const DISHES := [["lautanen", Color(0.95, 0.95, 0.92)], ["muki", Color(0.85, 0.3, 0.2)], ["lautanen", Color(0.95, 0.95, 0.92)],
 	["kattila", Color(0.6, 0.62, 0.65)], ["lasi", Color(0.75, 0.88, 0.95)], ["mummon kukkalautanen", Color(0.92, 0.88, 0.95)]]
 const SCRUB := 0.09  # yksi veto puhdistaa
@@ -35,6 +36,21 @@ const UPPER_Y := 0.33  # yläritilän korkeus kaapissa
 const COUNTER := Color(0.66, 0.48, 0.3)
 const HARJA_Y := 0.55  # harjan varren suunta: oikealle taakse
 # Syvissä astioissa harja on kärjellään, ettei varsi mene seinän läpi: varren nousukulma, kierto, paikka x, vedon pituus, vedon kallistus ja korotus.
+# Käsi varresta: kohta harjan rungon kehyksessä, suunta harjaspäätä kohti (peukalon puoli) ja varren säde.
+const VARREN_KOHTA := Vector3(0.158, 0.0525, 0.0)
+const VARREN_SUUNTA := Vector3(-0.951, -0.309, 0.0)
+const VARREN_R := 0.0085
+# Käden kiertymä varren ympäri ja kyynärpään suunta astian mukaan (oma_kadet.gd hae).
+const KADEN_OTE := {"": [4.451, Vector3(0.9, -0.4, 0.2)], "kattila": [4.189, Vector3(1.0, 0.1, 0.1)], "lasi": [1.047, Vector3(1.0, 0.6, 0.1)]}
+## Vasen käsi pitää astiaa: varren (reunan, kyljen) säde, paikka ja suunta peukalon puolelle astian kehyksessä, kiertymä ja kyynärpään suunta.
+const VASEN_OTE := {"muki": [0.044, Vector3(0, 0.045, 0), Vector3.UP, 6.921, Vector3(0.2, -0.8, 0.8)],
+	"lasi": [0.034, Vector3(0, 0.05, 0), Vector3.UP, 6.021, Vector3(0.2, -0.8, 0.8)],
+	"kattila": [0.0115, Vector3(0.185, 0.09, 0), Vector3.LEFT, 2.618, Vector3(1.0, 0.6, 0.1)]}
+# Lautanen peukalon ja etusormen välissä: kulma edestä vasemmalle, reunan säde ja korkeus, kiertymä ja kyynärpään suunta. Muut sormet alla.
+const LAUTASEN_OTE := [0.8, 0.119, 0.0245, -1.22, Vector3(1.0, 0.1, 0.1)]
+const PINSETTI := {"kallistus": PI / 2.0, "etu": [0.75, 0.35, 0.1],
+	"muut": {"middle": [0.7, 0.35, 0.1], "ring": [0.66, 0.35, 0.1], "pinky": [0.6, 0.35, 0.1]}}
+const KAANTO := {"kattila": PI, "muki": -0.9}  # varsi vasempaan käteen, mukin korva sormien edestä pois
 const HARJAN_OTE := {"kattila": [0.87, 0.0, 0.015, 0.045, 0.1, 0.0], "lasi": [1.48, PI, 0.0, 0.002, 0.02, 0.005]}
 
 var dishes_left := DISHES.size()
@@ -48,10 +64,21 @@ var _dish: Node3D
 var _dish_at := DISH_AT  # pestävä astia altaassa: alin kohta juuri vedessä (_vedessa)
 var _spots: Array[StandardMaterial3D] = []
 var _brush: Node3D
+var _harja: Node3D  # harjan runko _brush-solmussa
+var _omat: OmaKadet
+var _otteet := {}  # astia -> ote varresta
+var _otteet_v := {}  # astia -> vasemman käden ote astiasta
+var _lepo_tf := Transform3D.IDENTITY  # astia altaassa
+# Katse oma_kadet.gd:lle: silmä pelin kehyksessä, suunta -Z.
+var eye := Vector3(0.06, 0.42, 0.36)
+var _yaw := PI
+var yaw_center := PI
+var walk_ring := Vector2.ZERO
 var _rack: Node3D
 var _rack_items: Array = []
 var _rack_list: Array = []  # kaappiin nostetut astiat (DISHES-rivit)
 var _pile: Node3D  # likaiset astiat pinossa työtasolla
+var _kaapin_silma := Vector3(0.0, 0.78, 0.36)  # silmä, kun astia nostetaan paikalleen
 var _look_up := 0.0  # 0 = katse altaaseen, 1 = kuivauskaappiin
 var _dirt := 1.0
 var _last_dir := 0
@@ -159,7 +186,8 @@ func _new_dish() -> void:
 	_dish = _make_dish(_cur()[0], _cur()[1])
 	_dish_at = _vedessa(_dish)
 	_dish.position = _dish_at
-	_dish.rotation.x = 0.35  # kallistettu pelaajaa kohti
+	_dish.basis = Basis(Vector3.RIGHT, 0.35) * Basis(Vector3.UP, KAANTO.get(_cur()[0], 0.0))  # kallistettu pelaajaa kohti
+	_lepo_tf = _dish.transform
 	add_child(_dish)
 	_spots.clear()
 	var r: float = _dish.get_meta("r")
@@ -202,6 +230,39 @@ func _build_brush() -> void:
 	_brush.add_child(body)
 	Tiskipoyta.harja(body)
 	Tiskipoyta.kerros(_brush, LAYER)
+	_harja = body
+	_omat = OmaKadet.new(self)
+	for k: String in KADEN_OTE:
+		_otteet[k] = _omat.ote("_r", VARREN_R, Vector3.ZERO, KADEN_OTE[k][0], KADEN_OTE[k][1])
+	for k: String in VASEN_OTE:
+		_otteet_v[k] = _omat.ote("_l", VASEN_OTE[k][0], Vector3.ZERO, VASEN_OTE[k][3], VASEN_OTE[k][4])
+	_otteet_v[""] = _omat.pinsetti("_l", 0.0025, LAUTASEN_OTE[3], LAUTASEN_OTE[4], PINSETTI)
+	Tiskipoyta.kerros(_omat.hahmo, LAYER)
+
+
+## Harjan varsi oma_kadet.gd:n työkaluna: +Y varren suunta harjaspäätä kohti, origo otteen kohdalla.
+func _varsi() -> Transform3D:
+	var y := VARREN_SUUNTA.normalized()
+	return _brush.transform * _harja.transform * Transform3D(Basis(y.cross(Vector3.BACK), y, Vector3.BACK), VARREN_KOHTA)
+
+
+func _paivita_kadet() -> void:
+	var laji: String = _cur()[0] if _otteet.has(_cur()[0]) else ""
+	var laji_v: String = _cur()[0] if VASEN_OTE.has(_cur()[0]) else ""
+	# Astia on kaapissa: tyhjä käsi palaa altaalle katseen mukana.
+	var astia := _dish.transform if _dish.visible else _lepo_tf.interpolate_with(_dish.transform, _look_up)
+	_omat.paivita(0.2, {"_r": [_otteet[laji], _varsi()], "_l": [_otteet_v[laji_v], astia * _reuna(laji_v)]})
+
+
+## Astian reuna, kylki tai varsi vasemman käden työkaluna (+Y = peukalon puoli) astian kehyksessä.
+static func _reuna(laji: String) -> Transform3D:
+	if laji == "":  # +Z = säteen suunta lautasen keskelle
+		var a: float = LAUTASEN_OTE[0]
+		var y := Vector3(cos(a), 0, sin(a))
+		var z := Vector3(sin(a), 0, -cos(a))
+		return Transform3D(Basis(y.cross(z), y, z), -z * float(LAUTASEN_OTE[1]) + Vector3(0, LAUTASEN_OTE[2], 0))
+	var o: Array = VASEN_OTE[laji]
+	return Transform3D(Basis(Quaternion(Vector3.UP, (o[2] as Vector3).normalized())) if o[2] != Vector3.UP else Basis.IDENTITY, o[1])
 
 
 ## Kuivauskaappi: pestyt astiat paikoilleen (lautaset pystyyn alaritilälle vierekkäin, kattila alaritilän päähän
@@ -226,10 +287,10 @@ func _rebuild_rack() -> Node3D:
 			plate_x += 0.038
 		elif kind == "kattila":
 			n.position = Vector3(0.24, 0.03 + 0.1, 0.0)
-			n.rotation = Vector3(PI, 0, 0)
+			n.rotation = Vector3(0, 0, PI)  # alassuin, varsi vasemmalle kaapin sisään
 		else:
 			n.position = Vector3(cup_x, UPPER_Y + (0.092 if kind == "muki" else Juomalasit.korkeus("juomalasi")) + 0.004, -0.04)
-			n.rotation = Vector3(PI, 0, 0)  # alassuin valumaan
+			n.basis = Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, KAANTO.get(kind, 0.0))  # alassuin valumaan
 			cup_x += 0.145 if kind == "muki" else 0.11  # mukin korva vie tilaa
 	for n in _rack_items:
 		for c in (n as Node3D).find_children("*", "VisualInstance3D", true, false):
@@ -337,6 +398,7 @@ func _process(delta: float) -> void:
 		_sub.text = ""
 	_update_camera()
 	_update_brush()
+	_paivita_kadet()
 	for i in _spots.size():
 		_spots[i].albedo_color.a = _dirt * 0.95
 	_bar_fill.size.x = 320.0 * (1.0 - _dirt)
@@ -364,8 +426,8 @@ func _process(delta: float) -> void:
 func _update_camera() -> void:
 	var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.008 * _shake
 	var sway := Vector3(sin(_t * 0.9) * 0.004 + sin(_t * 1.7) * drunk * 0.02, sin(_t * 1.3) * 0.003, 0)
-	var eye := Vector3(0.06, 0.42 + 0.04 * _look_up, 0.36 + 0.5 * _look_up) + sh + sway  # kaappiin katsoessa taaempaa
-	var at := Vector3(0.07, -0.05, -0.05).lerp(CABINET_AT + Vector3(0, 0.28, 0.0), _look_up)  # allas / kuivauskaappi
+	eye = Vector3(0.06, 0.42, 0.36).lerp(_kaapin_silma, _look_up) + sh + sway  # kaappiin katsoessa taaempaa
+	var at := Vector3(0.07, -0.05, -0.05).lerp(Vector3(_kaapin_silma.x * 0.6, _kaapin_silma.y + 0.02, CABINET_AT.z), _look_up)  # allas / kuivauskaappi
 	_cam.look_at_from_position(to_global(eye), to_global(at + sway * 0.5), Vector3.UP)  # maailman koordinaatit
 
 
@@ -382,7 +444,8 @@ func _update_brush() -> void:
 		var y: float = top + 0.0535 * sin(kulma) + 0.016 * cos(kulma) + o[5] + lift + absf(sin(_t * 3.0)) * 0.003  # kärjen harjakset pohjassa
 		_brush.transform = Transform3D(Basis(Vector3.RIGHT, 0.35), _dish_at) * Transform3D(kierto, Vector3(o[2] + _last_dir * o[3] * _wobble, y, 0.0))
 		return
-	_brush.position = _dish_at + Vector3(_last_dir * 0.05 * _wobble + 0.02, top + 0.018 + lift + absf(sin(_t * 3.0)) * 0.005, 0.0)
+	var x := 0.02 if _cur()[0] == "muki" else 0.045  # lautasella vasen käsi on reunalla vedon vasemmassa päässä
+	_brush.position = _dish_at + Vector3(_last_dir * 0.05 * _wobble + x, top + 0.018 + lift + absf(sin(_t * 3.0)) * 0.005, 0.0)
 	_brush.rotation = Vector3(0.35, 0.0, -_last_dir * 0.25 * _wobble)
 
 
@@ -472,22 +535,26 @@ func _lift() -> void:
 	washed += 1
 	_info_teksti(dishes_left - 1)  # dishes_left vähenee vasta _next:ssä, kun astia on kaapissa
 	Sfx.play("kilahdus", -12.0, 1.2)
-	_busy_t = 1.4
+	_busy_t = 1.6
 	_rack_list.append(_cur())
 	var slot := _rebuild_rack()
 	slot.visible = false
 	_tippuu()
 	var tw := create_tween()
-	tw.tween_property(self, "_look_up", 1.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.parallel().tween_property(_dish, "position", CABINET_AT + slot.position + Vector3(0, 0.04, 0.12), 0.35)
-	tw.parallel().tween_property(_dish, "rotation", slot.rotation, 0.35)
+	var kohde := CABINET_AT + slot.position
+	_kaapin_silma = Vector3(kohde.x * 0.6 + 0.06, clampf(kohde.y, 0.72, 0.84), 0.36)
+	var alku := _dish.basis.get_rotation_quaternion()
+	var loppu := slot.basis.get_rotation_quaternion()
+	tw.tween_property(self, "_look_up", 1.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(_dish, "position", kohde + Vector3(0, 0.04, 0.12), 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_method(func(u: float) -> void: _dish.basis = Basis(alku.slerp(loppu, u)), 0.0, 1.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(_dish, "position", CABINET_AT + slot.position, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func() -> void:
 		slot.visible = true
 		_dish.visible = false
 		Sfx.play("kilahdus", -13.0, 1.15))
-	tw.tween_interval(0.3)
-	tw.tween_property(self, "_look_up", 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_interval(0.25)
+	tw.tween_property(self, "_look_up", 0.0, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Astia särkyy: kappale katoaa ja tilalle lentää umpinaisia sirpaleita (kolmiosärmiöt), jotka putoavat veteen.

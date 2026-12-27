@@ -51,7 +51,11 @@ func _tiski() -> void:
 		var laji: String = g._cur()[0]
 		print("TISKI %s: alin kohta %.1f mm veden pinnasta" % [laji, (alin - g.WATER_Y) * 1000.0])
 		_ok(alin <= g.WATER_Y and alin > g.WATER_Y - 0.01, "tiski: %s ei ole vedessä" % laji)
-		await _wait(0.1)
+		# Kädet: harja pysyy oikeassa ja astia vasemmassa kädessä koko vedon ajan (V-857).
+		for suunta: int in [1, -1]:
+			g._scrub(suunta)
+			await _wait(0.06)
+			_tiski_kadet(laji)
 		await _kuva("tiski_vesi_%d_%s" % [k, laji.split(" ")[0]])
 	g.dishes_left = n
 	g._new_dish()
@@ -68,12 +72,21 @@ func _tiski() -> void:
 	await _wait(0.5)
 	seed(3)
 	g._lift()
-	await _wait(0.2)
+	await _wait(0.25)
+	_tiski_kadet("nousee")
 	await _kuva("tiski_2_nousee")
-	await _wait(0.45)
+	await _wait(0.4)
+	_tiski_kadet("kaapissa")
 	await _kuva("tiski_3_kaapissa")
-	await _wait(1.2)
+	await _wait(1.4)
 	_ok(g.washed + g.broken == 1 and g.dishes_left == n - 1, "tiski: pesty %d, rikki %d, jäljellä %d / %d" % [g.washed, g.broken, g.dishes_left, n])
+
+
+func _tiski_kadet(vaihe: String) -> void:
+	for lr: String in g._omat._tyokalut:
+		var mm: float = 1000.0 * g._omat.virhe(lr, g._omat._tyokalut[lr])
+		print("TISKI käsi%s %s: %.1f mm otteesta" % [lr, vaihe, mm])
+		_ok(mm <= 25.0, "tiski: käsi%s on %.0f mm otteesta (%s)" % [lr, mm, vaihe])
 
 
 func _ok(ehto: bool, selitys: String) -> void:

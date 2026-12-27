@@ -509,6 +509,23 @@ func _teatteri_tila(g: Node3D, tila: String) -> void:
 		await get_tree().process_frame
 
 
+## Lähikuva lavamiehen otteesta omalla kameralla (peli ei piirrä sitä läheltä).
+func _teatteri_lahikuva(nimi: String, paikka: Vector3, kohde: Vector3) -> void:
+	var vanha := get_viewport().get_camera_3d()
+	var c := Camera3D.new()
+	add_child(c)
+	c.fov = 50.0
+	c.look_at_from_position(paikka, kohde)
+	c.make_current()
+	for i in 3:
+		await get_tree().process_frame
+	await Ruutu.kuva(self, "%s/teatteri_%s.png" % [_out, nimi])
+	print("kuva teatteri_", nimi)
+	c.queue_free()
+	if is_instance_valid(vanha):
+		vanha.make_current()
+
+
 func _teatteri_lapi(g: Node3D, id: String) -> void:
 	var luku := [0, 0]  # läpimenot, tarkistetut asennot
 	var tarkista := func(a: Node3D, mita: String) -> void:
@@ -544,21 +561,25 @@ func _teatteri_lapi(g: Node3D, id: String) -> void:
 		tarkista.call(g._dir_node, tila + " inspisientti")
 	# Köysien veto kahdessa vaiheessa.
 	for koysi in 4:
-		for vaihe: float in [0.9, 0.35]:
+		for vaihe: float in [1.1, 0.9, 0.35]:  # ylhäällä, alhaalla, ote liukuu ylös
 			g._s = g.station_s("koysi%d" % koysi)
 			g._place_player(0.0)
 			g._busy_kind = "koysi"
 			g._busy_rope = koysi
 			g._busy = vaihe
 			g._animate(0.5)
-			for i in 3:
+			for i in 20:
 				await get_tree().process_frame
 			tarkista.call(g._pl, "köyden %d veto %.2f" % [koysi + 1, vaihe])
-			var valit := []  # ranteen vaakaetäisyys köyden keskilinjasta: ei vielä yllä köyteen
+			var valit := []  # ranteen vaakaetäisyys köyden keskilinjasta: otteessa noin 0,08 m (V-811)
 			for luu: String in ["hand_r", "hand_l"]:
 				var r: Vector3 = g.to_local(g._pl.to_global(g._pl.bone_position(luu)))
 				valit.append(Vector2(r.x - g.ROPE_X[koysi], r.z - (g.RAIL_Z - 0.1)).length())
 			print("OTE köysi %d vaihe %.2f: oikea ranne %.2f m, vasen %.2f m köydestä" % [koysi + 1, vaihe, valit[0], valit[1]])
+			if maxf(valit[0], valit[1]) > 0.13:
+				print("TESTI VIKA teatteri: käsi ei yllä köyteen %d (%.2f m)" % [koysi + 1, maxf(valit[0], valit[1])])
+			if koysi == 1:
+				await _teatteri_lahikuva("ote_koysi_%d" % roundi(vaihe * 100.0), Vector3(g.ROPE_X[koysi] - 1.25, 1.75, -1.75), Vector3(g.ROPE_X[koysi], 1.35, -2.95))
 	g._s = g.station_s("ukkonen")
 	g._place_player(0.0)
 	g._busy_kind = "ukkonen"
@@ -566,8 +587,18 @@ func _teatteri_lapi(g: Node3D, id: String) -> void:
 	g._animate(0.5)
 	for i in 3:
 		await get_tree().process_frame
-	var ranne: Vector3 = g.to_local(g._pl.to_global(g._pl.bone_position("hand_r")))
-	print("OTE ukkospelti: ranne %s, tavoite %s, väli %.2f m" % [ranne, g.SHEET + Vector3(0.12, 0.75, 0), ranne.distance_to(g.SHEET + Vector3(0.12, 0.75, 0))])
+	for luu: String in ["hand_r", "hand_l"]:
+		var tanko: Vector3 = g._sheet.to_global(Vector3(0.05, -2.25, 0.0))
+		var ranne: Vector3 = g._pl.to_global(g._pl.bone_position(luu))
+		var vali := Vector2(ranne.x - tanko.x, ranne.y - tanko.y).length()  # tanko on z:n suuntainen
+		print("OTE ukkospelti %s: ranne %.2f m tangosta" % [luu, vali])
+		if vali > 0.13:
+			print("TESTI VIKA teatteri: %s ei yllä ukkospellin tankoon (%.2f m)" % [luu, vali])
+	tarkista.call(g._pl, "ukkospellin ravistus")
+	await _teatteri_lahikuva("ote_ukkospelti", Vector3(-8.0, 1.75, -0.9), Vector3(-9.0, 1.15, -2.2))
+	g._pl.clear_grip("_r")
+	g._pl.clear_grip("_l")
+	g._askel = Vector3.ZERO
 	g._busy_kind = ""
 	g._pl.clear_ik()
 	# Juoksu takakautta: polku 0,45 metrin välein molempiin suuntiin.
@@ -577,7 +608,7 @@ func _teatteri_lapi(g: Node3D, id: String) -> void:
 			g._s = s
 			g._dir = suunta
 			g._place_player(0.0)
-			for i in 2:
+			for i in (20 if s == 0.0 else 2):  # alussa odotetaan, että siirtymä seisonnasta juoksuun on ohi
 				await get_tree().process_frame
 			tarkista.call(g._pl, "juoksu %d s %.2f" % [suunta, s])
 			s += 0.45

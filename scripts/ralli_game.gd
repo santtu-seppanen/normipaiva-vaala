@@ -1303,6 +1303,7 @@ func _tee_poly() -> void:
 	q.size = Vector2(1.2, 1.2)
 	var sm := StandardMaterial3D.new()
 	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm.billboard_keep_scale = true
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.vertex_color_use_as_albedo = true
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

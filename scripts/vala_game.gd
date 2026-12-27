@@ -299,6 +299,7 @@ func _build_props() -> void:
 	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	dm.billboard_keep_scale = true
 	qm.material = dm
 	_dust.mesh = qm
 	_dust.emitting = false

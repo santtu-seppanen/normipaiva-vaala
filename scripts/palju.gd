@@ -222,6 +222,7 @@ static func hoyrya(p: Node, maara := 14) -> CPUParticles3D:
 	m.albedo_texture = tex
 	m.albedo_color = Color(0.86, 0.89, 0.92, 0.5)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	var q := QuadMesh.new()
 	q.size = Vector2(0.5, 0.5)
