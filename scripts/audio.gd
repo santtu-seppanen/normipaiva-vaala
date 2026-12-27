@@ -206,6 +206,7 @@ const FILES := {
 
 
 const Loput := preload("res://scripts/loput.gd")
+const SivunBiisi := preload("res://scripts/sivun_biisi.gd")
 var _tarvittaessa := OS.has_feature("web")  # selain: ääni ladataan ensimmäisellä soitolla, ei kaikkia käynnistyksessä
 
 
@@ -310,10 +311,24 @@ func music_stream() -> AudioStream:
 
 const MUSIC_CHORUS := 25.0  # kertosäe alkaa (s): onnelliset loput soivat tästä
 
+
+## Päävalikon tunnari. Selaimessa sen soittaa sivu (sivun_biisi.gd), jottei maailman rakennus valikon takana katko sitä.
+func valikkobiisi(fade := 1.5) -> void:
+	if not SivunBiisi.aloita(music_stream, MUSIC_DB, fade):
+		music_play(fade)
+	elif not Settings.changed.is_connected(_saada_sivun_biisi):
+		Settings.changed.connect(_saada_sivun_biisi)
+
+
+func _saada_sivun_biisi() -> void:
+	SivunBiisi.saada(MUSIC_DB)
+
+
 ## Aloittaa (tai jatkaa) musiikin häivyttäen sisään; from = aloituskohta sekunteina. file = muu biisi kuin
 ## tunnusmusiikki (esim. SONG_KABINETTI); toinen biisi vaihtaa soittimen sisällön. stream = valmis ääni (esim.
 ## lavabändin syntetisoima humppa, humppa_synth.gd), file on silloin sen tunniste.
 func music_play(fade := 1.5, from := 0.0, file := "", stream: AudioStream = null) -> void:
+	SivunBiisi.lopeta(0.3)
 	if _music != null and file != _music_file:
 		_music.stop()
 		_music.queue_free()
@@ -366,6 +381,7 @@ func music_duck(db: float, fade := 1.0) -> void:
 
 ## Häivyttää musiikin pois ja pysäyttää sen.
 func music_stop(fade := 1.5) -> void:
+	SivunBiisi.lopeta(fade)
 	if _music == null or not _music.playing:
 		return
 	if _music_tw != null:

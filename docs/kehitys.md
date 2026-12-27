@@ -1582,6 +1582,10 @@ valikon. Jos tallennus on kokeiluversion ulkopuolella, mitään ei rakenneta enn
 pelin oma toistin seisoisi rakennuksen ajan. Se alkaa heti valinnasta, ja peli rakentuu sen alla. Sitä ei voi ohittaa (käyttäjän päätös
 27.12.2026). Jos video ei toistu tai seisoo 10 s, latausruutu tulee esiin. Skripti pakkaa videon selaimelle mp4:ksi ja webm:ksi (10 Mt kumpikin,
 selain hakee toisen); `alkuvideo.ogv` ei ole selainpaketissa.
+**Valikon biisi selaimessa:** myös päävalikon tunnarin soittaa sivu (`window.biisi`, `scripts/sivun_biisi.gd`, `audio.gd valikkobiisi`). Säikeetön
+peli miksaa äänensä pelisilmukassa, joten maailman rakennus katkoi biisin (27.12.2026 mitattuna 49 katkoa "Jatka peliä" -latauksessa, nyt 0). Biisi
+loppuu napista, josta alkuvideo alkaa ("Aloita peli", "Kyllä, aloita alusta"), ja soi "Jatka peliä" -latauksen loppuun. Pelin muut äänet ja työpöydän
+biisi soivat pelin omassa soittimessa.
 **Säikeet selaimessa:** säikeettömässä selainversiossa `Thread.start` palauttaa OK, mutta funktiota ei koskaan ajeta ja `is_alive` jää
 todeksi, joten säikeen odotus ei pääty (8.–25.12.2026 "Aloita peli" ja "Jatka peliä" jumittuivat selaimessa vaiheeseen "Pyörä…").
 Taustatyö tehdään siksi aina `taustarakennus.gd`:n kautta: `kaytossa()` on epätosi ilman säikeitä ja `--selaintapa`-ajossa, ja vaiheet
