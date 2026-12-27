@@ -5,9 +5,12 @@ extends Node3D
 ## verrataan Santun tulokseen. Taulu on oikean tikkataulun mittainen ja pisteytys kuten oikeassa (tuplat, triplat,
 ## bull). F lopettaa. mokki.gd:n lapsi identiteettimuunnoksella: koordinaatit ovat mökin paikallisia.
 ## finished(total, santtu): pelaajan ja Santun pisteet (total < 0 = lopetettiin kesken).
+## Santtu heittää joka kierroksella pelaajan jälkeen ja juo samat kaljat: hänen kätensä vapisee sitä enemmän, mitä pidemmällä
+## kisa on (_santun_hajonta). Tulosta ei tiedetä ennen viimeistä tikkaa.
 ## mode "mokki": suomalainen mökkitikka toisessa männyssä: renkaat 1–10 kuin ampumataulussa (keskellä 10), viisi tikkaa
 ## kierroksella, kolme kierrosta, pisteet yhteen.
-## Säännöt molemmissa: kisan aikana juodaan BEERS kaljaa (Santtu tarjoaa), tasaisesti heittojen väliin. Jokainen kalja
+## Säännöt molemmissa: kisan aikana juodaan BEERS kaljaa (Santtu tarjoaa), tasaisesti heittojen väliin. Santtu ojentaa pullon,
+## pullot kilahtavat ja kumpikin juo omansa tyhjäksi taulun edessä (kippis.gd). Jokainen kalja
 ## nostaa pelin humalaa (drunk) BEER_DRUNK:lla imeytyen hetkessä: käsi ja koko kroppa huojuu enemmän, keskittyminen
 ## auttaa vähemmän, ja humalassa (yli LURCH_FROM) tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja
 ## tähtäystä. Juodut kaljat (beers) main.gd kirjaa tiloihin (_drink) pelin jälkeen, myös kesken lopetetusta.
@@ -18,6 +21,7 @@ const Roiskeet := preload("res://scripts/roiskeet.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const B := preload("res://scripts/build.gd")
 const Juomat := preload("res://scripts/juomat.gd")
+const Kippis := preload("res://scripts/kippis.gd")
 
 ## Sektorit ylhäältä myötäpäivään.
 const ORDER := [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]
@@ -44,7 +48,16 @@ const M_THROW_DIST := 5.0  # suomalaisen tikanheiton heittomatka miehillä (fi.w
 const BEERS := 6  # pakolliset kaljat kisan aikana
 const BEER_DRUNK := 0.12  # humalan nousu kaljasta (sama kuin main.gd _drink)
 const ABSORB := 0.05  # humalan imeytyminen pelissä (humalaa / s)
-const DRINK_TIME := 1.9  # kaljan juonti (s)
+const KIPPIS_Z := 2.75  # kippis tämän verran taulun edessä (m): kamera katsoo tauluun päin, ja taulu jää hahmojen väliin
+const KIPPIS_KAMERA := 2.35  # kameran etäisyys hahmoista (m)
+const KIPPIS_VAUHTI := [1.0, 1.3]  # ensimmäinen kalja ja muut
+const SANTUN_VALI := 0.55  # Santun heittojen väli (s)
+## Santun hajonta (m) selvänä ja lisä humalaa kohti: tikassa hän tähtää triplakahteenkymppiin, mökkitikassa keskelle. Viritetty
+## niin, että huolellinen pelaaja voittaa noin joka toisen kisan (tools/testit/tikkakisa.gd --osa=tasapaino).
+const SANTTU_HAJONTA := {"darts": [0.013, 0.032], "mokki": [0.010, 0.080]}
+const SANTTU_ALKU := 0.6  # tämän osan pelaajan alkuhumalasta Santtukin on jo juonut: samassa seurassa on istuttu
+const KIPPIS_REPLIIKIT := ["Kippis! Säännöt on säännöt.", "Toinen jalaka!", "Kolomas menee jo tottumuksesta.", "Näätkö sääki kaks taulua?",
+	"Viijes... vai oliko tää kuuves?", "Viiminen! Pohojanmaan kautta!"]
 const LURCH_FROM := 0.3  # tästä humalasta alkaen isoja horjahduksia
 
 ## Taulun keskipiste ja kehys mökin koordinaateissa (mokki.gd asettaa ennen add_childia).
@@ -61,15 +74,23 @@ var _dart := 0
 var _rounds: Array = []  # kierrosten pisteet
 var _thrown: Array = []  # taululla olevat tikat
 var _flying: Dictionary = {}
-var _phase := "aim"  # aim | fly | pause | end
+var _phase := "aim"  # aim | fly | pause | drink | santtu (Santun heittovuoro) | end
 var _pause_t := 0.0
-var _santtu := 0
+var _santtu := 0  # Santun pisteet tähän mennessä
+var _santun_kierrokset: Array = []
+var _santun_lento: Array = []  # [tikka, lähtö, osuma, aika]
+var _santun_tikat := 0
+var _alkuhumala := 0.0  # pelaajan humala kisan alussa
+var _santun_t := 0.0
 var _saved_cam := []
-var _santtu_ennen := []  # Santun solmu, paikka ja animaatio ennen loppukuvaa
+var kippis: Node3D  # pelaaja ja Santtu juomassa (kippis.gd), muuten piilossa
+var ilman_hahmoja := false  # tasapainotesti: sadat kisat ilman piirtoa
+var _pihan_santtu: Array = []  # [solmu, ...] pelin ajaksi piilotetut pihan Santtu ja hänen nimensä
+var _kupla: Label3D
+var _keys: Control
 var beers := 0  # juodut kaljat (main.gd kirjaa tiloihin)
 var _drunk_target := 0.0
 var _drink_t := 0.0
-var _bottle: Node3D
 var _cam_base := Transform3D.IDENTITY
 var _lurch := Vector2.ZERO  # horjahduksen siirtymä taulun tasossa (m)
 var _lurch_v := Vector2.ZERO
@@ -99,10 +120,10 @@ func _ready() -> void:
 	_base_fov = _cam.fov
 	_cam.current = true
 	_drunk_target = drunk
-	_bottle = _bottle_mesh()
-	_bottle.visible = false
-	_cam.add_child(_bottle)
+	_alkuhumala = drunk
 	_build_hud()
+	if not ilman_hahmoja:
+		_rakenna_kippis()
 	_saved_cam = [CamCtl.yaw, CamCtl.pitch]
 	CamCtl.need_mouse = true
 	if Touch.active:
@@ -110,7 +131,6 @@ func _ready() -> void:
 		Touch.set_extra([[-1, "Keskity"]])
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	_santtu = _simulate_santtu() if mode == "darts" else _simulate_santtu_mokki()
 	if mode == "mokki":
 		_say("Mökkitikka: kolme kierrosta, viisi tikkaa. Kymppi keskellä. Säännöt: kisan aikana juodaan kuusi kaljaa, Santtu tarjoaa!", 3.5)
 	else:
@@ -120,9 +140,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if not _santtu_ennen.is_empty() and is_instance_valid(_santtu_ennen[0]):
-		_santtu_ennen[0].transform = _santtu_ennen[1]
-		_santtu_ennen[0].play(_santtu_ennen[2], 0.0)
+	for n: Node3D in _pihan_santtu:
+		if is_instance_valid(n):
+			n.visible = true
 	CamCtl.need_mouse = false
 	if Touch.active:
 		Touch.look.disconnect(_move_aim)
@@ -131,6 +151,9 @@ func _exit_tree() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused or _phase == "end" or Touch.active:
+		return
+	if _phase == "drink" and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_kulauta()
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_move_aim(event.relative)
@@ -152,8 +175,11 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("mount") and _phase != "end":
 		_end(true)
 		return
-	if Input.is_action_just_pressed("interact") and _phase == "aim":
-		_throw()
+	if Input.is_action_just_pressed("interact"):
+		if _phase == "aim":
+			_throw()
+		elif _phase == "drink":
+			_kulauta()
 	# Keskittyminen: oikea nappi pohjassa rauhoittaa, mutta vain hetken (sitten käsi alkaa täristä).
 	var hold: bool = (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Touch.aim) and _phase == "aim"
 	if hold and _focus_left > 0.0:
@@ -173,41 +199,146 @@ func _process(delta: float) -> void:
 			if _pause_t <= 0.0:
 				if _round == 0 and _dart == 0 and _rounds.is_empty():
 					_to_aim()
+				elif _santun_kierrokset.size() < _rounds.size():
+					_santun_vuoro()
 				else:
 					_next_round()
 		"drink":
 			_update_drink(delta)
+		"santtu":
+			_update_santtu(delta)
 	_update_cam()
 	_update_hud(delta)
 
 
 ## Heittovuoro, ellei ole kaljan aika: kaljat jaetaan tasaisesti heittojen väliin (ensimmäinen ennen ensimmäistä).
+## Näppäinohje vaiheen mukaan: juodessa voi vain kulauttaa pullon kerralla (ei ensimmäistä).
+func _nappaimet() -> void:
+	var lopeta := "%s lopeta" % Settings.cap("mount")
+	if _phase == "drink":
+		_keys.set_text(("%s kulauta kerralla   " % Settings.cap("interact", "Hiiri vasen") if beers > 0 else "") + lopeta)
+	else:
+		_keys.set_text("%s heitä   [Hiiri oikea] keskity (pidä pohjassa, hetken)   %s" % [Settings.cap("interact", "Hiiri vasen"), lopeta])
+
+
 func _to_aim() -> void:
 	var done := _round * _darts() + _dart
 	if beers < BEERS and done >= (beers * _darts() * ROUNDS) / BEERS:
 		_phase = "drink"
+		_nappaimet()
 		_drink_t = 0.0
-		_bottle.visible = true
+		if kippis != null:
+			kippis.alusta()
+			kippis.visible = true
 		Sfx.play("tolkki", -5.0)
-		_say("Santtu ojentaa kaljan (%d/%d). Kippis!" % [beers + 1, BEERS] if beers > 0 else "Santtu ojentaa kaljan. Kippis!", 1.8)
+		_say("Kalja %d/%d" % [beers + 1, BEERS], 1.8)
+		if _kupla != null:
+			_kupla.text = KIPPIS_REPLIIKIT[beers % KIPPIS_REPLIIKIT.size()]
 		return
 	_phase = "aim"
+	_nappaimet()
 
 
-## Kaljan juonti: pullo nousee kuvaan ja kallistuu suulle, katse nousee; lopuksi humala alkaa imeytyä.
+## Kippis (kippis.gd): Santtu ojentaa pullon, pullot kilahtavat ja kumpikin juo; lopuksi humala alkaa imeytyä.
 func _update_drink(delta: float) -> void:
-	var was := _drink_t
-	_drink_t += delta
-	if was < 0.5 and _drink_t >= 0.5:
-		Sfx.play("kaato", -7.0)
-	if _drink_t < DRINK_TIME:
-		return
-	_bottle.visible = false
+	_drink_t += delta * float(KIPPIS_VAUHTI[mini(beers, 1)])
+	if kippis != null:
+		kippis.aseta(minf(_drink_t, Kippis.KESTO), drunk, _t)
+	if _drink_t >= Kippis.KESTO:
+		_kalja_juotu()
+
+
+## Heittonappi juodessa: pullo tyhjäksi kerralla. Ensimmäinen kippis näytetään kokonaan.
+func _kulauta() -> void:
+	if beers > 0 and _drink_t > 0.4:
+		_kalja_juotu()
+
+
+func _kalja_juotu() -> void:
+	if kippis != null:
+		kippis.visible = false
+	if _kupla != null:
+		_kupla.text = ""
 	beers += 1
 	_drunk_target += BEER_DRUNK
 	if beers == BEERS:
 		_say("Kuudes kalja alas. Nyt ei enää juoda, nyt heitetään!", 1.8)
 	_to_aim()
+
+
+## Pelaaja ja Santtu kippistämään taulun eteen. Pihalla istuva Santtu piiloon pelin ajaksi (peli voidaan rakentaa myös ilman
+## mökkiä, testit), ja hänen asunsa on sama.
+func _rakenna_kippis() -> void:
+	var talo := get_parent()
+	var pihalla: bool = talo != null and talo.has_method("watcher_node")
+	if pihalla:
+		for n: Variant in [talo.watcher_node("santtu"), talo.get("_name_label")]:
+			if n is Node3D and n.visible:
+				n.visible = false
+				_pihan_santtu.append(n)
+	var paikka := Vector3(board_center.x, _maa(board_center.x, board_center.z - KIPPIS_Z), board_center.z - KIPPIS_Z)
+	kippis = Kippis.new()
+	kippis.position = paikka
+	add_child(kippis)
+	kippis.rakenna((load("res://scripts/mokki.gd") as GDScript).get_script_constant_map()["SANTTU_LOOK"],
+		func(x: float, z: float) -> float: return _maa(paikka.x + x, paikka.z + z) - paikka.y)
+	kippis.aani.connect(func(nimi: String) -> void: Sfx.play(nimi, -3.0 if nimi == "kilahdus" else -5.0))
+	kippis.visible = false
+	_kupla = B.bubble(self, paikka + Vector3(-Kippis.VALI / 2.0, 1.88, 0), Color.WHITE, 0.45)  # pieni: kamera on kapea (32 astetta)
+	_kupla.voice = "santtu"
+
+
+## Maan korkeus mökin koordinaateissa (ilman mökkiä taulun korkeudesta).
+func _maa(x: float, z: float) -> float:
+	var talo := get_parent()
+	return talo.call("h", x, z) if talo != null and talo.has_method("h") else board_center.y - 1.5
+
+
+## Santun vuoro: pelaajan tikat pois taulusta ja omat tilalle yksi kerrallaan heittoviivalta pelaajan vierestä.
+func _santun_vuoro() -> void:
+	_tikat_pois()
+	_santun_kierrokset.append(0)
+	_santun_tikat = 0
+	_santun_t = 0.35
+	_phase = "santtu"
+	_say("Santun vuoro.", 1.2)
+
+
+func _update_santtu(delta: float) -> void:
+	_santun_t -= delta
+	if _santun_tikat < _darts() and _santun_t <= 0.0:
+		_santun_t = SANTUN_VALI
+		_santun_tikat += 1
+		var tikka := _dart_mesh(true)
+		add_child(tikka)
+		var lahto := _cam_base.origin + Vector3(-0.75, -0.1, 0.3)
+		_santun_lento.append([tikka, lahto, santun_osuma(mode, santun_humala()), 0.0])
+		_lenna(tikka, lahto, _santun_lento[-1][2], 0.0)
+		Sfx.play("whoosh", -10.0, 1.3)
+	for l: Array in _santun_lento.duplicate():
+		l[3] += delta / _lentoaika()
+		_lenna(l[0], l[1], l[2], l[3])
+		if l[3] >= 1.0:
+			_santun_lento.erase(l)
+			var res := _osuma(l[0], l[2])
+			_santun_kierrokset[-1] += res[0]
+			_santtu += res[0]
+	if _santun_tikat >= _darts() and _santun_lento.is_empty():
+		_phase = "pause"
+		_pause_t = 1.5
+		_say("Santtu: %d" % _santun_kierrokset[-1], 1.5)
+
+
+## Santun humala kisassa: samat kaljat kuin pelaajalla ja osa siitä, mitä pelaaja oli juonut jo ennen kisaa.
+func santun_humala() -> float:
+	return minf(_alkuhumala * SANTTU_ALKU + beers * BEER_DRUNK, 1.0)
+
+
+## Santun heiton osumakohta taulun tasossa: hajonta kasvaa kaljojen mukana.
+static func santun_osuma(peli: String, humala: float) -> Vector2:
+	var h: Array = SANTTU_HAJONTA[peli]
+	var s: float = float(h[0]) + float(h[1]) * humala
+	return (Vector2(0, 0.103) if peli == "darts" else Vector2.ZERO) + Vector2(randfn(0.0, s), randfn(0.0, s))
 
 
 ## Iso horjahdus: humalassa satunnainen tönäisy, joka vaimenee jousena (heilahtaa yli ja takaisin).
@@ -232,20 +363,14 @@ func _update_cam() -> void:
 	var roll := sin(_t * 0.55) * 0.02 * drunk + _lurch.x * 0.5
 	var pitch := sin(_t * 0.8 + 0.7) * 0.012 * drunk + _lurch.y * 0.25
 	_cam.fov = _base_fov
-	if _phase == "drink":
-		# Juodessa katse irtoaa taulusta: kuvakulma levenee (kapealla tähtäyskuvalla pullo täyttäisi ruudun).
-		var k := sin(clampf(_drink_t / DRINK_TIME, 0.0, 1.0) * PI)
-		_cam.fov = lerpf(_base_fov, 62.0, minf(1.0, _drink_t * 3.0) * minf(1.0, (DRINK_TIME - _drink_t) * 3.0))
-		pitch += 0.3 * k
-		_bottle.position = Vector3(0.1 - 0.06 * k, -0.24 + 0.13 * k, -0.34)
-		_bottle.rotation = Vector3(-0.2 + 1.15 * k, 0, -0.3 * (1.0 - k))
-		Juomat.aseta_taso(_bottle, 1.0 - 0.95 * smoothstep(0.25, 0.8, _drink_t / DRINK_TIME))
+	if _phase == "drink" and kippis != null:
+		# Kippis nähdään sivusta: hahmot vastakkain, taulu heidän välissään taustalla. Humala keinuttaa tätäkin kuvaa.
+		var kohde: Vector3 = kippis.position + Vector3(0, 1.46, 0)
+		var silma := kohde + Vector3(0.18 * sin(_t * 0.35), 0.08, -KIPPIS_KAMERA)
+		_cam.fov = 34.0
+		_cam.transform = Transform3D(Basis.looking_at(kohde - silma, Vector3.UP) * Basis(Vector3.FORWARD, roll), silma)
+		return
 	_cam.transform = Transform3D(_cam_base.basis * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.FORWARD, roll), _cam_base.origin)
-
-
-## Avattu kaljapullo lähikuvaan; juoma vähenee juodessa (_update_cam).
-func _bottle_mesh() -> Node3D:
-	return Juomat.tee("pullo:kontio", {"auki": true, "taso": 1.0, "seg": 40})
 
 
 ## Huojunta: hengitys ja käden vapina, humalassa moninkertainen, keskittyessä pieni.
@@ -274,26 +399,15 @@ func _throw() -> void:
 
 
 func _update_flight(delta: float) -> void:
-	_flying.t += delta / (FLIGHT * 1.6 if mode == "mokki" else FLIGHT)
-	var to := _board_point(_flying.hit) + Vector3(0, 0, -0.11)  # kärjen pää (-0,10 m) uppoaa sentin tauluun
-	var k: float = minf(_flying.t, 1.0)
-	var p: Vector3 = _flying.from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.08, 0)
-	var node: Node3D = _flying.node
-	node.transform = Transform3D(Basis.looking_at(Vector3(0, 0, 1), Vector3.UP), p)  # kärki (-Z malli) tauluun
+	_flying.t += delta / _lentoaika()
+	_lenna(_flying.node, _flying.from, _flying.hit, _flying.t)
 	if _flying.t < 1.0:
 		return
-	var res := score(_flying.hit) if mode == "darts" else score_mokki(_flying.hit)
-	_thrown.append(node)
-	if res[0] == 0:
-		node.queue_free()  # ohi taulun: tikka putoaa nurmikolle
-		_thrown.erase(node)
+	var res := _osuma(_flying.node, _flying.hit)
 	if _rounds.size() <= _round:
 		_rounds.append(0)
 	_rounds[_round] += res[0]
-	Sfx.play("step_wood" if res[0] > 0 else "step_grass", -4.0, 1.6)
 	_say(res[1], 1.6)
-	if res[0] > 0:  # sisalia pölähtää osumakohdasta
-		Roiskeet.polly3d(self, to, Color(0.75, 0.62, 0.42), 7, 0.6, 0.008, false, -3.0, 0.5)
 	_dart += 1
 	if _dart >= _darts():
 		_phase = "pause"
@@ -302,10 +416,38 @@ func _update_flight(delta: float) -> void:
 		_to_aim()
 
 
-func _next_round() -> void:
+func _lentoaika() -> float:
+	return FLIGHT * 1.6 if mode == "mokki" else FLIGHT
+
+
+## Tikka radallaan (t 0..1): pieni kaari, kärki tauluun päin.
+func _lenna(tikka: Node3D, lahto: Vector3, osuma: Vector2, t: float) -> void:
+	var to := _board_point(osuma) + Vector3(0, 0, -0.11)  # kärjen pää (-0,10 m) uppoaa sentin tauluun
+	var k := minf(t, 1.0)
+	tikka.transform = Transform3D(Basis.looking_at(Vector3(0, 0, 1), Vector3.UP), lahto.lerp(to, k) + Vector3(0, sin(k * PI) * 0.08, 0))
+
+
+## Tikka perillä: jää tauluun tai putoaa nurmikolle. Palauttaa [pisteet, selite].
+func _osuma(tikka: Node3D, p: Vector2) -> Array:
+	var res := score(p) if mode == "darts" else score_mokki(p)
+	if res[0] == 0:
+		tikka.queue_free()  # ohi taulun: tikka putoaa nurmikolle
+	else:
+		_thrown.append(tikka)
+		Roiskeet.polly3d(self, _board_point(p) + Vector3(0, 0, -0.11), Color(0.75, 0.62, 0.42), 7, 0.6, 0.008, false, -3.0, 0.5)  # sisalia pölähtää
+	Sfx.play("step_wood" if res[0] > 0 else "step_grass", -4.0, 1.6)
+	return res
+
+
+func _tikat_pois() -> void:
 	for d in _thrown:
 		d.queue_free()
 	_thrown.clear()
+
+
+func _next_round() -> void:
+	if _round + 1 < ROUNDS:  # viimeiset tikat jäävät tauluun loppukuvaan
+		_tikat_pois()
 	_dart = 0
 	_round += 1
 	if _round >= ROUNDS:
@@ -328,14 +470,6 @@ static func score_mokki(p: Vector2) -> Array:
 	return [n, "KYMPPI!" if n == 10 else "%d" % n]
 
 
-## Santtu heittää mökkitikkaa keskustaan vakaalla kädellä (5 x 3 tikkaa).
-static func _simulate_santtu_mokki() -> int:
-	var total := 0
-	for i in M_DARTS * ROUNDS:
-		total += score_mokki(Vector2(randfn(0.0, 0.06), randfn(0.0, 0.06)))[0]
-	return total
-
-
 ## Pisteet ja selite osumakohdasta taulun tasossa (metreinä, x oikealle, y ylös).
 static func score(p: Vector2) -> Array:
 	var r := p.length()
@@ -354,21 +488,14 @@ static func score(p: Vector2) -> Array:
 	return [n, "%d" % n]
 
 
-## Santtu heittää triplakahtakymppiä kohti vakaalla kädellä (tulos arvotaan ennen omaa vuoroa).
-static func _simulate_santtu() -> int:
-	var total := 0
-	for i in DARTS * ROUNDS:
-		var p := Vector2(0, 0.103) + Vector2(randfn(0.0, 0.035), randfn(0.0, 0.035))
-		total += score(p)[0]
-	return total
-
-
 func _end(quit: bool) -> void:
 	_phase = "end"
 	var total := 0
 	for s in _rounds:
 		total += s
 	if quit:
+		if kippis != null:
+			kippis.visible = false
 		_say("Lopetit tikanheiton.", 1.5)
 	elif total > _santtu:
 		_say("Yhteensä %d, Santtu %d. Voitit Santun!" % [total, _santtu], 3.0)
@@ -391,29 +518,28 @@ func _end(quit: bool) -> void:
 ## Loppukuva: Santtu seisoo taulun vieressä, ja kamera loittonee niin, että tikat ja hän mahtuvat kuvaan. Voittanut Santtu
 ## tuulettaa, hävinnyt taputtaa.
 func _santtu_kuvaan(total: int) -> void:
-	var talo := get_parent()
-	if talo == null or not talo.has_method("watcher_node"):
+	if kippis == null:
 		return
-	var s: Node3D = talo.watcher_node("santtu")
-	if s == null or not s.is_visible_in_tree():
-		return  # Santtu on asioilla
-	_santtu_ennen = [s, s.transform, s.current()]
+	kippis.vapauta()
+	kippis.pelaaja.visible = false
+	kippis.visible = true
+	var s: Node3D = kippis.isanta
 	var eye := _cam_base.origin
 	var p := Vector3(board_center.x + 1.0, 0.0, board_center.z - 0.35)
-	var maa: float = talo.call("h", p.x, p.z) if talo.has_method("h") else board_center.y - 1.5
+	var maa := _maa(p.x, p.z)
 	p.y = maa
-	s.position = p
+	s.position = p - kippis.position
 	s.rotation = Vector3(0, B.yaw_to(Vector3(eye.x - p.x, 0, eye.z - p.z)), 0)
-	s.play("Idle", 0.0)
 	_cross.visible = false
 	_cam_base = Transform3D(Basis.looking_at(Vector3(board_center.x + 0.55, maa + 1.15, board_center.z) - eye, Vector3.UP), eye)
 	create_tween().tween_property(self, "_base_fov", rad_to_deg(2.0 * atan(1.12 / absf(board_center.z - eye.z))), 0.5).set_trans(Tween.TRANS_SINE)
 	Riemu.juhli(self, [s], 2 if total > _santtu else (3 if total < _santtu else 1), 3.2)
 
 
-func _dart_mesh() -> Node3D:
+## santun: Santun tikoissa on siniset sulat.
+func _dart_mesh(santun := false) -> Node3D:
 	if mode == "mokki":
-		return _mokki_dart_mesh()
+		return _mokki_dart_mesh(Color(0.12, 0.28, 0.75) if santun else Color(0.86, 0.12, 0.1))
 	# Tikka: kärki +Z (look_at osoittaa -Z:n kohteeseen, joten malli rakennetaan -Z:aan).
 	# Pelin mittakaavassa noin kaksinkertainen, jotta tikat erottuvat taulusta heittoviivalta.
 	var d := Node3D.new()
@@ -423,23 +549,22 @@ func _dart_mesh() -> Node3D:
 	B.mesh(d, B.cyl(0.0015 * s, 0.0015 * s, 0.04 * s, 6), Vector3(0, 0, 0.01 * s + 0.07), Color(0.1, 0.1, 0.1), Vector3(90, 0, 0))
 	for k in 2:
 		var fl := Vector3(0.024 * s if k == 0 else 0.002, 0.002 if k == 0 else 0.024 * s, 0.03 * s)
-		B.mesh(d, B.boxm(fl), Vector3(0, 0, 0.03 * s + 0.07), Color(1.0, 0.85, 0.1))
+		B.mesh(d, B.boxm(fl), Vector3(0, 0, 0.03 * s + 0.07), Color(0.15, 0.4, 0.95) if santun else Color(1.0, 0.85, 0.1))
 	return d
 
 
 ## Jykevä mökkitikka (esikuva Tikkataulu.JPG): lyhyt paksu harmaa metallirunko, lyhyt kärki ja isot punaiset
 ## muoviset ristisulat (neljä siipeä). Kärki -Z:aan kuten _dart_mesh; pelin mittakaavassa noin kaksinkertainen.
-func _mokki_dart_mesh() -> Node3D:
+func _mokki_dart_mesh(sulat: Color) -> Node3D:
 	var d := Node3D.new()
 	var s := 2.2
 	var metal := Color(0.5, 0.52, 0.55)
-	var red := Color(0.86, 0.12, 0.1)
 	B.mesh(d, B.cyl(0.0022 * s, 0.0008 * s, 0.022 * s, 8), Vector3(0, 0, -0.06 * s + 0.07), Color(0.82, 0.82, 0.84), Vector3(90, 0, 0))  # kärki
 	B.mesh(d, B.cyl(0.0075 * s, 0.006 * s, 0.035 * s, 12), Vector3(0, 0, -0.032 * s + 0.07), metal, Vector3(90, 0, 0))  # paksu runko
-	B.mesh(d, B.cyl(0.0035 * s, 0.0035 * s, 0.025 * s, 8), Vector3(0, 0, -0.003 * s + 0.07), red, Vector3(90, 0, 0))  # muovivarsi
+	B.mesh(d, B.cyl(0.0035 * s, 0.0035 * s, 0.025 * s, 8), Vector3(0, 0, -0.003 * s + 0.07), sulat, Vector3(90, 0, 0))  # muovivarsi
 	for k in 2:
 		var fl := Vector3(0.034 * s if k == 0 else 0.0025, 0.0025 if k == 0 else 0.034 * s, 0.032 * s)
-		B.mesh(d, B.boxm(fl), Vector3(0, 0, 0.022 * s + 0.07), red)  # ristisulat
+		B.mesh(d, B.boxm(fl), Vector3(0, 0, 0.022 * s + 0.07), sulat)  # ristisulat
 	return d
 
 
@@ -584,12 +709,11 @@ func _build_hud() -> void:
 	_score_l = _label(22, 0.0, 12, 120, HORIZONTAL_ALIGNMENT_LEFT)
 	_sub = _label(30, 1.0, -170, -120, HORIZONTAL_ALIGNMENT_CENTER)
 	_sub.add_theme_color_override("font_color", Color(1.0, 0.92, 0.6))
-	var keys: Control = preload("res://scripts/hint_bar.gd").new()  # näppäinohjeet hattuina, näppäimet asetuksista
-	keys.compact = true
-	keys.centered = true
-	_layer.add_child(keys)
-	keys.set_text("%s heitä   [Hiiri oikea] keskity (pidä pohjassa, hetken)   %s lopeta" % [
-		Settings.cap("interact", "Hiiri vasen"), Settings.cap("mount")])
+	_keys = preload("res://scripts/hint_bar.gd").new()  # näppäinohjeet hattuina, näppäimet asetuksista
+	_keys.compact = true
+	_keys.centered = true
+	_layer.add_child(_keys)
+	_nappaimet()
 
 
 func _label(size: int, anchor_y: float, top: float, bottom: float, align: HorizontalAlignment) -> Label:
@@ -625,7 +749,7 @@ func _update_hud(delta: float) -> void:
 	var lines := PackedStringArray()
 	var total := 0
 	for i in _rounds.size():
-		lines.append("Kierros %d: %d" % [i + 1, _rounds[i]])
+		lines.append("Kierros %d: %d" % [i + 1, _rounds[i]] + ("  (Santtu %d)" % _santun_kierrokset[i] if i < _santun_kierrokset.size() else ""))
 		total += _rounds[i]
 	lines.append("Yhteensä: %d" % total)
 	lines.append("Santtu: %d" % _santtu)

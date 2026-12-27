@@ -30517,6 +30517,48 @@ func _maybe_screenshot() -> void:
 					mokki.to_global(Vector3(gl.x + 2.0, Mokki.h(gl.x + 2.0, hz) + 2.4, hz)))
 			ec.current = true
 			walker_out.visible = false
+		"mokki_kippis":
+			# Tikkakisa kovassa humalassa (V-194): kuvat kippiksestä, Santun heittovuorosta ja loppukuvasta. Pelaaja aloittaa
+			# lähes täydessä humalassa, joten kisan kuusi kaljaa menevät yli ja kisan jälkeen sammutaan.
+			tilat.add("humala", 0.95 - tilat.value("humala"))
+			var alku: float = tilat.value("humala")
+			_start_darts("mokki" if "mokki" in OS.get_cmdline_user_args() else "darts")
+			var tg: Node3D = mokki.get_children().filter(func(c): return c is DartsGame)[0]
+			if tg.kippis == null or mokki.watcher_node("santtu").visible:
+				print("TESTI VIKA kippiksen hahmot puuttuvat tai pihan Santtu näkyy kahdesti")
+			var kuvattu := {}
+			var tt := Time.get_ticks_msec()
+			while is_instance_valid(tg) and Time.get_ticks_msec() - tt < 200000:
+				var nimi := ""
+				if tg._phase == "aim":
+					tg._throw()
+				elif tg._phase == "drink":
+					for h: float in [0.7, 1.45, 2.9]:
+						if tg._drink_t >= h and tg.beers in [0, 3, 5]:
+							nimi = "_kalja%d_%03d" % [tg.beers + 1, roundi(h * 100.0)]
+				elif tg._phase == "santtu" and tg._santun_tikat >= 2:
+					nimi = "_santtu%d" % tg._santun_kierrokset.size()
+				elif tg._phase == "end" and tg._santun_kierrokset.size() == 3:
+					nimi = "_loppu"
+					if not kuvattu.has(nimi):
+						await get_tree().create_timer(1.2).timeout
+				if nimi != "" and not kuvattu.has(nimi):
+					kuvattu[nimi] = true
+					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", nimi + ".png"))
+				await get_tree().process_frame
+			print("TIKKA kippis: humala %.2f -> %.2f, yli %.2f, kuvia %d" % [alku, tilat.value("humala"), tilat.yli, kuvattu.size()])
+			if not mokki.watcher_node("santtu").visible:
+				print("TESTI VIKA pihan Santtu jäi piiloon kisan jälkeen")
+			tt = Time.get_ticks_msec()
+			var sammui := false
+			while not sammui and Time.get_ticks_msec() - tt < 15000:
+				sammui = _drunk_out_t >= 0.0
+				await get_tree().process_frame
+			print("TIKKA sammuminen kisan jälkeen: %s (%.1f s)" % [sammui, (Time.get_ticks_msec() - tt) / 1000.0])
+			if not sammui:
+				print("TESTI VIKA kovassa humalassa pelattu kisa ei sammuttanut")
+			get_tree().quit()
+			return
 		"mokkitikka":
 			# Tikanheitto: pisteytyksen tarkistus, 9 heittoa (tähtäys triplakahteenkymppiin) ja kuva taulusta.
 			for pt in [Vector2.ZERO, Vector2(0, 0.012), Vector2(0, 0.103), Vector2(0, 0.166), Vector2(0.103, 0), Vector2(0, 0.2)]:
@@ -35744,7 +35786,6 @@ func _maybe_screenshot() -> void:
 			print("TESTI valmis")
 			get_tree().quit()
 		"paapeli_viat":
-			var drink_shot := 0.9
 			# Paapelin pihan viat (2026-12-08): kuistin pöytä jalkoineen (_1), mökin sokkeli maahan asti lännestä, idästä
 			# ja takaa (_2.._4) ja mökkitikkataulu liikkuvalta kameralta (_5_*: välkyntä = kuvien erot taulun kohdalla).
 			# Tulostaa maan korkeuden (jaettu maasto vs. mökin oma h) mökin nurkissa.
@@ -35813,14 +35854,10 @@ func _maybe_screenshot() -> void:
 			var t0 := Time.get_ticks_msec()
 			while dg._phase != "drink" and Time.get_ticks_msec() - t0 < 20000:
 				await get_tree().process_frame
-			while dg._drink_t < drink_shot and Time.get_ticks_msec() - t0 < 30000:
-				await get_tree().process_frame
-			await shotp.call("_6_kalja.png")
-			while dg._drink_t < 0.3 and Time.get_ticks_msec() - t0 < 60000:
-				await get_tree().process_frame
-			while dg._drink_t < 0.45 and Time.get_ticks_msec() - t0 < 60000:
-				await get_tree().process_frame
-			await shotp.call("_6b_kalja_alku.png")
+			for kuva: Array in [[0.5, "_6_kalja.png"], [1.45, "_6b_kilahdus.png"], [2.8, "_6c_juonti.png"]]:
+				while dg._phase == "drink" and dg._drink_t < kuva[0] and Time.get_ticks_msec() - t0 < 60000:
+					await get_tree().process_frame
+				await shotp.call(kuva[1])
 			var throws := 0
 			while is_instance_valid(dg) and dg._phase != "end" and Time.get_ticks_msec() - t0 < 600000:
 				if dg._phase == "aim":
