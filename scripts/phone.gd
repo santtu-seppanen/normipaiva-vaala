@@ -53,7 +53,7 @@ func _ready() -> void:
 	_player.bus = BUS
 	_player.finished.connect(next)
 	add_child(_player)
-	_list = Iskelmat.playlist()
+	lue_biisit()
 	_layer = CanvasLayer.new()
 	_layer.layer = 5
 	add_child(_layer)
@@ -62,6 +62,10 @@ func _ready() -> void:
 	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_view.draw.connect(_draw_phone)
 	_layer.add_child(_view)
+
+
+func lue_biisit() -> void:
+	_list = Iskelmat.playlist()
 
 
 ## P: esiin ja soimaan, tai tauko ja taskuun. Palauttaa false, jos puhelinta ei ole.

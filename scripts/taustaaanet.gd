@@ -37,6 +37,7 @@ const TAPAHTUMAT := [
 	["peramoottori", -6.0, ["maaseutu", "ranta", "meri"], 9.0, 22.0, 0.5, true],  # vene menee kaukana järvellä (_vene)
 ]
 
+const Loput := preload("res://scripts/loput.gd")
 var game: Node  # main.gd
 var _soi := {}  # ääni -> AudioStreamPlayer
 var _kohde := {}  # ääni -> dB
@@ -50,6 +51,8 @@ var tila := {"paikka": "", "vesi": INF, "metsa": 0.0, "rakennettu": 0.0, "sade":
 
 
 func _process(delta: float) -> void:
+	if Loput.puuttuu():  # selain: äänet ovat vielä matkalla, ja karttojen vaiheiden välissä piirretään ruutuja
+		return
 	_aika += delta
 	_tutki_t -= delta
 	if _tutki_t <= 0.0:

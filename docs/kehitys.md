@@ -1605,11 +1605,30 @@ GitHub-julkaisun https-osoite. Lähdekoodista ja selaimessa versiota ei ole, eik
 `versio.py --aika 1 --commit abc1234 --numero 0.1`, käynnistä peli ja palauta `git checkout project.godot`. Tallennusten säilyminen
 päivityksessä kokeillaan CI:ssä joka alustalla (`kokeile_paivitys.sh`, `kokeile_windows.ps1`). Vietyä peliä lyhyesti ajettaessa (`--quit-after`)
 lisää `-- --ei-taustarakennusta`: jos tallennus on, kesken katkennut taustarakennus kaatuu (koodi 134).
-**Selainversion kokeilu paikallisesti:** Godot 4.7.2 ja `web_nothreads_release.zip` vientipohjiin, `godot --headless --path . --export-release Web
-<kansio>/index.html`, `python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
+**Selainversion kokeilu paikallisesti:** Godot 4.7.2 ja `web_nothreads_release.zip` vientipohjiin, valmiit välimuistit (alla),
+`godot --headless --path . --export-release Web <kansio>/index.html`, `python3 tools/web/jaa_paketti.py <kansio>`,
+`python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
 alkuvideoon ja pihalle asti, Esc-valikko, F5 ja "Jatka peliä". Työpöydän `--selaintapa` ei korvaa tätä. CI (`pages.yml`) avaa viedyn
 version päättömässä Chromessa ja odottaa latauksen loppuun: `python3 tools/testit/selainkaynnistys.py <kansio>` (vaiheiden kestot konsolista;
-WebGL ohjelmistopiirrolla, joten piirron nopeutta se ei mittaa).
+WebGL ohjelmistopiirrolla, joten piirron nopeutta se ei mittaa). Se antaa `loput.pck`:n vasta, kun maailma on rakennettu, ja vika on myös
+alkulatauksesta puuttuva tiedosto tai ääni sekä valmis välimuisti, joka ei osu.
+**Selainversion lataus (#526):** `tools/web/jaa_paketti.py` jakaa viedyn paketin kahtia. `index.pck` riittää valikkoon ja pihaan, ja
+`loput.pck` (äänet, alkuvideo, myöhemmät hahmot) latautuu taustalla heti pelin käynnistyttyä (`scripts/loput.gd`, sivun `window.loput`).
+Uusi peli rakentaa pihan odottamatta sitä, tallennettu peli odottaa sen ensin, ja peli alkaa vasta, kun se on liitetty ("Haetaan ääniä ja
+kuvia: N %"). Uusi tiedosto, jota tarvitaan ennen sitä, menee listaan `ALKU`; skripti ei saa `preload`ata `loput.pck`:n tiedostoa (jako
+pysähtyy virheeseen). Selaimessa `audio.gd` lataa äänen vasta ensimmäisellä soitolla, ja `Loput.puuttuu()` kertoo, saako ääniä jo soittaa.
+Julkaisu pakkaa äänet selainta varten tiiviimmin (`tools/web/aanet_pienemmiksi.py`; repon tiedostot eivät muutu). Latausruudun takana ei
+piirretä 3D-kuvaa, eikä kokeiluversio rakenna kaupan ja Pitkän Tanelin sisätiloja. Maaston törmäys tehdään neliöpaloina
+(`terrain.gd tormays`). Kaikki tämä koskee vain selainta: `MeshBundle.selaimelle()` on tosi selaimessa, leivonnassa ja lipulla
+`-- --valmis-valimuisti`, ja työpöytäversio toimii ennallaan. Vaiheet näkee lipulla `-- --ajastus` (`scripts/ajastus.gd`).
+
+| Mittaus 27.12.2026 (päätön Chrome, 4 ydintä, ohjelmistopiirto, paikallinen palvelin) | Ennen | Nyt |
+|---|---|---|
+| Ladattava ennen pelin käynnistymistä (gzip) | 161 Mt | 66 Mt |
+| Taustalla ladattava (gzip) | – | 64 Mt |
+| Sivun avaamisesta pihalle | n. 66 s | 32 s |
+
+Oikealla näytönohjaimella varjostimien käännös on suurempi osa ajasta (V-182), joten luvut eivät ole samat käyttäjän koneella.
 **Varjostimet selaimessa (#526):** Godotin Compatibility-piirto kääntää jokaisesta materiaalista myös oletusversion, jossa ovat kaikki
 valotyypit ja valokartta. Windowsin selaimissa (ANGLE/D3D11) yksi vei 1–10 s, yhteensä noin 90 % käännösajasta. Pelissä ei ole valokarttoja,
 joten niillä ei piirretä (0 / 422 000 piirtokutsua pihalla ja valikossa). Web-asetuksen `html/head_include` tyhjentää ne: varjostin, jossa on
@@ -1632,10 +1651,13 @@ tuodaan häviöllisinä (`compress/mode=1`, laatu 0,92; ero lähteeseen PSNR yli
 (`mesh_bundle.gd`, `user://cache`; hahmoverkot `character.gd`, `user://hahmot`). Selainversion julkaisu (`pages.yml`, vaihe
 "Valmiit välimuistit") ajaa pelin kerran xvfb:llä ja Mesan ohjelmistorenderöinnillä (`--headless` antaisi tyhjät meshit)
 skriptillä `tools/selain_valimuistit.gd`, joka rakentaa Neittävän ja mökin (ilman lippua `-- --kokeilu` myös Vaalan ja Kajaanin) ja kopioi tiedostot kansioon
-`valmis_valimuisti/` (ei gitissä, ei työpöytäpaketeissa: `export_presets.cfg` exclude_filter). Vientiversio lukee ne, kun oma
+`valmis_valimuisti/` (ei gitissä, ei työpöytäpaketeissa: `export_presets.cfg` exclude_filter) zstd-pakattuina (`MeshBundle.pakkaa`). Mukana ovat
+myös raivatut puut (`forest.gd tallenna_valmis`) ja vesi, joten raaka puudata ei ole selainpaketissa. Avaimen tiiviste
+lähdetiedostosta otetaan aina `MeshBundle.lahde_md5`:llä: viedyssä pelissä `.gd` on tavukoodia ja `FileAccess.get_md5` antaisi tyhjän.
+Jos puihin tai veteen alkaa vaikuttaa uusi tiedosto tai skripti, se lisätään avaimeen (`vaala.gd _build_trees`, `_build_terrain`,
+`mokki.gd _lataa_metsa`). Vientiversio lukee ne, kun oma
 välimuisti puuttuu tai sen avain ei täsmää (`MeshBundle.kayta_valmista`; editorin Godotilla `-- --valmis-valimuisti`).
-Leivonnan epäonnistuminen ei estä julkaisua. Leivonta vie CI:ssä noin 3 min. Mitattu työpöydällä tuoreella kotihakemistolla: lataus 68 s -> 9,9 s; paketti
-kasvaa noin 52 Mt (134 -> 186 Mt). Paikallisesti: `HOME=$(mktemp -d) godot --path . --script tools/selain_valimuistit.gd`.
+Leivonnan epäonnistuminen pysäyttää julkaisun, koska puut puuttuisivat. Välimuistit ovat paketissa 16 Mt. Paikallisesti: `HOME=$(mktemp -d) godot --path . --script tools/selain_valimuistit.gd -- --kokeilu`.
 Jotta valikko vastaa latauksen aikana, pääsäikeen vaiheiden välissä piirretään ruutu: pelaaja, kauppa ja mopomatka erikseen, Vaalan lapset
 erissä (`taustarakennus.gd liita_vaiheittain`), mopo ja jokainen liikenneauto omassa ruudussaan (`mopo_trip.gd ensure_built_vaiheittain`),
 rikosjuonet osa kerrallaan (`main.gd _rikos_init_vaiheittain`), mökin piha vaihe kerrallaan ja sen metsä raivausruudukkoineen taustasäikeessä
