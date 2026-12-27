@@ -380,6 +380,7 @@ func _build_leaves() -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.92, 0.62, 0.12)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	q.material = m
 	_leaves.mesh = q

@@ -983,7 +983,7 @@ static func ukkospelti(n: Node3D) -> void:
 	e.valmis(n, "Raudat")
 
 
-## Ukkospellin kannatin seinästä (o = pellin paikka lattialla): konsoli, ketjut 3,0 m:iin ja kyltin tanko.
+## Ukkospellin kannatin seinästä (o = pellin paikka lattialla): konsoli, ketjut 3,3 m:iin ja kyltin tanko.
 static func ukkosteline(p: Node3D, o: Vector3) -> void:
 	var e := S.Era.new()
 	for sz: float in [-1.0, 1.0]:
@@ -991,7 +991,7 @@ static func ukkosteline(p: Node3D, o: Vector3) -> void:
 		e.laatikko(Vector3(0.95, 0.06, 0.06), Vector3(-9.42, 4.55, z), RAUTA)
 		e.laatikko(Vector3(0.05, 0.62, 0.05), Vector3(-9.6, 4.28, z), RAUTA, Vector3(0, 0, -48))
 		e.laatikko(Vector3(0.02, 0.7, 0.12), Vector3(-9.84, 4.35, z), RAUTA)
-		for i in 44:  # ketju: joka toinen lenkki poikittain
+		for i in 35:  # ketju: joka toinen lenkki poikittain
 			var l := Vector3(0.022, 0.046, 0.006) if i % 2 == 0 else Vector3(0.006, 0.046, 0.022)
 			e.laatikko(l, Vector3(o.x, 4.5 - i * 0.0345, z), Color(0.42, 0.42, 0.43))
 	e.laatikko(Vector3(0.06, 0.06, 1.2), Vector3(o.x, 4.55, o.z), RAUTA)
