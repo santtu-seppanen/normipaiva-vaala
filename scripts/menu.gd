@@ -9,6 +9,7 @@ const Tyyli := preload("res://scripts/valinta_tyyli.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Saappaat := preload("res://scripts/kumisaappaat.gd")
 const Kokeilu := preload("res://scripts/kokeilu.gd")
+const Paivitys := preload("res://scripts/paivitys.gd")
 
 var game: Node3D
 var _root: Control
@@ -29,6 +30,8 @@ var _odottava := Callable()  # valinta, joka toteutetaan, kun maailma on valmis
 ## (V-229). main.gd odottaa signaalia valittu. Kentän uudelleen lataavat valinnat toteutuvat heti.
 var odottaa_valintaa := false
 signal valittu
+var _paivitys: Paivitys
+var _uusi_taulu: PanelContainer  # päävalikon ilmoitus uudesta versiosta
 
 
 func _ready() -> void:
@@ -37,6 +40,10 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
+	_paivitys = Paivitys.new()
+	add_child(_paivitys)
+	if Paivitys.kaytossa():
+		print("VERSIO " + Paivitys.nimi(Paivitys.oma))  # lokiin vikailmoitusta varten; myös pakettien kokeilu lukee tämän
 	visible = false
 
 
@@ -90,6 +97,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				open_main()
 			elif _mode == "sub_pause":
 				open_pause()
+			elif _mode == "lupa":
+				_paivitys_lupa(false)
 			get_viewport().set_input_as_handled()
 		elif game != null and game.esc_valikko_ok() and not game._paper.visible \
 				and not game._inventory.visible and not game._journal.visible and not game._matkaopas.visible \
@@ -119,6 +128,9 @@ func open_main() -> void:
 	_show()
 	if not lataa:
 		_tausta()
+	if Paivitys.kaytossa() and not Settings.get_v("update_asked"):
+		_kysy_paivitykset()
+		return
 	var has_save := FileAccess.file_exists(SAVE_PATH)
 	var kokeilu := Kokeilu.paalla()
 	_title("NORMIPÄIVÄ", "Kokeiluversio: Paapeli" if kokeilu else "V A A L A S S A")
@@ -145,6 +157,7 @@ func open_main() -> void:
 		_button("Lopeta", game.lopeta_peli)
 	if lataa and not odottaa_valintaa:
 		_box.add_child(_label("Maailma latautuu taustalla…", 16, Color(0.75, 0.75, 0.75)))
+	_paivitykset_valikkoon()
 
 
 ## Kiertävä kamera mökin yllä, HUD piiloon ja peli tauolle (maailma on olemassa).
@@ -412,6 +425,136 @@ func tuo_tiedosto(polku: String) -> void:
 	_button("Takaisin", open_main)
 
 
+# --- Päivitystarkistus (#527, paivitys.gd) ------------------------------------------------------------------------
+
+## Kerran, ennen ensimmäistä päävalikkoa (myös vanha pelaaja päivityksen jälkeen). Ennen vastausta ei oteta yhteyttä. Esc = Ei.
+func _kysy_paivitykset() -> void:
+	_mode = "lupa"
+	_clear()
+	_title("PÄIVITYKSET", "Tarkistetaanko päivitykset automaattisesti?")
+	_box.add_child(_label("Peli hakee GitHubista enintään kerran vuorokaudessa tiedon uusimmasta versiosta.\n"
+		+ "Se ei lähetä tietoja sinusta tai koneestasi. Valinnan voi vaihtaa asetuksista.", 16, Color(0.85, 0.85, 0.85)))
+	_button("Kyllä", _paivitys_lupa.bind(true)).grab_focus.call_deferred()
+	_button("Ei", _paivitys_lupa.bind(false))
+
+
+func _paivitys_lupa(on: bool) -> void:
+	Paivitys.muista({"update_asked": true, "update_auto": on})
+	open_main()
+
+
+## Päävalikko: oma versio kulmaan, uuden version ilmoitus sivuun ja automaattinen haku taustalle, jos sen aika on.
+func _paivitykset_valikkoon() -> void:
+	if not Paivitys.kaytossa():
+		return
+	var l := _label("Versio " + Paivitys.nimi(Paivitys.oma), 14, Color(0.85, 0.85, 0.85))
+	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+	_root.add_child(l)
+	var odottanut: Dictionary = Paivitys.kelpaa(Settings.get_v("update_found"))
+	if not odottanut.is_empty():
+		Paivitys.muista({"update_found": {}})  # näytetään kerran: seuraava ilmoitus tulee vasta seuraavasta hausta
+		if odottanut.kanava == Paivitys.kanava() and odottanut.aika != int(Settings.get_v("update_skip")):
+			Paivitys.ilmoitus = odottanut
+	_uusi_versio_taulu()
+	# Haku etenee ruutu kerrallaan, joten maailman rakentuessa valikon takana se odottaa (maailma_valmis avaa valikon uudelleen).
+	if Paivitys.aika_tarkistaa() and (not lataa or odottaa_valintaa):
+		_paivitys.tarkista(func(tila: String, v: Dictionary) -> void:
+			if tila != "uusi" or v.aika == int(Settings.get_v("update_skip")):
+				return
+			if visible and _mode == "main":
+				Paivitys.ilmoitus = v
+				_uusi_versio_taulu()
+			else:
+				Paivitys.muista({"update_found": v}))  # ei koskaan kesken pelin: odottaa päävalikkoa
+
+
+## Ilmoitus päävalikon vieressä: ei siirrä valikon nappeja hiiren alta eikä vie kohdistusta.
+func _uusi_versio_taulu() -> void:
+	if is_instance_valid(_uusi_taulu):
+		_uusi_taulu.queue_free()
+	var v: Dictionary = Paivitys.ilmoitus
+	if not Paivitys.uudempi(v):  # myös päivitetty peli: vanha ilmoitus katoaa
+		return
+	_uusi_taulu = PanelContainer.new()
+	_uusi_taulu.add_theme_stylebox_override("panel", _lankku(20.0))
+	var b := VBoxContainer.new()
+	b.add_theme_constant_override("separation", 8)
+	_uusi_taulu.add_child(b)
+	_root.add_child(_uusi_taulu)
+	b.add_child(_label("Uusi versio saatavilla", 24, YELLOW))
+	_versiotiedot(b, v, 300.0)
+	_button("Lataa", Paivitys.avaa_lataus.bind(v), b)
+	_button("Myöhemmin", _ilmoitus_pois, b)
+	_button("Ohita tämä versio", func() -> void:
+		Paivitys.muista({"update_skip": v.aika})
+		_ilmoitus_pois(), b)
+	_uusi_taulu.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+	_uusi_taulu.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_uusi_taulu.grow_vertical = Control.GROW_DIRECTION_BOTH
+
+
+func _ilmoitus_pois() -> void:
+	Paivitys.ilmoitus = {}
+	_uusi_versio_taulu()
+	_eka_nappi()
+
+
+func _versiotiedot(b: VBoxContainer, v: Dictionary, leveys: float) -> void:
+	for t: String in ["Sinulla on: " + Paivitys.nimi(Paivitys.oma), "Uusi: " + Paivitys.nimi(v), v.muutokset]:
+		if t != "":
+			var l := _label(t, 16, Color.WHITE)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size = Vector2(leveys, 0)
+			b.add_child(l)
+
+
+func _paivitys_valilehti(tabs: TabContainer, from: String) -> void:
+	var p := _tab(tabs, "Päivitykset")
+	_check(p, "Tarkista automaattisesti", "update_auto")
+	_option(p, "Kanava", Paivitys.KANAVA_NIMET, Settings.get_v("update_channel"), func(i: int) -> void:
+		# Uuden kanavan versio haetaan heti seuraavassa päävalikossa, eikä vanhan kanavan ilmoitus jää näkyviin.
+		Paivitys.muista({"update_channel": i, "update_last": 0.0, "update_found": {}})
+		Paivitys.ilmoitus = {})
+	var nyt := Button.new()
+	nyt.text = "Tarkista päivitykset nyt"
+	nyt.custom_minimum_size = Vector2(0, 40)
+	Tyyli.nappi(nyt, false, 12.0)
+	_napin_aanet(nyt)
+	nyt.pressed.connect(_tarkista_nyt.bind(from))
+	p.add_child(nyt)
+	var l := _label("Oma versio: %s\nStable on numeroitu versio, Latest jokainen muutos heti (voi olla rikki)." % Paivitys.nimi(Paivitys.oma),
+		15, Color(0.8, 0.8, 0.8))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.add_child(l)
+
+
+## Käsin tehty tarkistus kertoo aina tuloksen, myös ohitetusta versiosta.
+func _tarkista_nyt(from: String) -> void:
+	_mode = from
+	_clear()
+	_title("PÄIVITYKSET", "Tarkistetaan…")
+	_button("Takaisin", _settings.bind(from))
+	var sivu := _box.get_instance_id()
+	_paivitys.tarkista(func(tila: String, v: Dictionary) -> void:
+		if visible and _box.get_instance_id() == sivu:  # muuten pelaaja on jo lähtenyt sivulta
+			_paivitys_tulos(tila, v, from))
+
+
+func _paivitys_tulos(tila: String, v: Dictionary, from: String) -> void:
+	_clear()
+	_title("PÄIVITYKSET", {"uusi": "Uusi versio saatavilla", "sama": "Sinulla on uusin versio",
+		"tyhja": "Kanavalla ei ole vielä julkaistua versiota", "virhe": "Tarkistus ei onnistunut"}[tila])
+	if tila == "uusi":
+		_versiotiedot(_box, v, 480.0)
+		_button("Lataa", Paivitys.avaa_lataus.bind(v))
+	elif tila == "virhe":
+		_box.add_child(_label("Tarkista verkkoyhteys ja yritä myöhemmin uudelleen.", 16, Color.WHITE))
+	else:
+		_box.add_child(_label(Paivitys.nimi(Paivitys.oma), 16, Color.WHITE))
+	_button("Takaisin", _settings.bind(from))
+	_eka_nappi()
+
+
 func _credits(from: String) -> void:
 	_mode = from
 	_clear()
@@ -474,6 +617,8 @@ func _settings(from: String) -> void:
 	_check(c, "Sisätiloissa hiiri ohjaa kulkusuuntaa", "mouse_steer_indoor")
 	_check(c, "Kamera palaa itsestään taakse", "auto_recenter")
 	_keys_tab(tabs)
+	if Paivitys.kaytossa():
+		_paivitys_valilehti(tabs, from)
 	_button("Takaisin", func() -> void: _back(from))
 
 
@@ -568,7 +713,7 @@ func _clear() -> void:
 		ch.queue_free()
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0, 0, 0, 0.35 if _mode.begins_with("main") or _mode == "sub_main" else 0.55)
+	dim.color = Color(0, 0, 0, 0.35 if _mode in ["main", "sub_main", "lupa"] else 0.55)
 	if lataa:
 		dim.color = Color(0.05, 0.06, 0.08)  # maailma rakentuu takana: peittävä tausta kuten latausruudussa
 	_root.add_child(dim)
@@ -576,18 +721,22 @@ func _clear() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 	_panel = PanelContainer.new()
-	var sb := Tyyli.Taulu.new(false)
-	sb.vari = Color(0.24, 0.15, 0.09)  # tervattu lankku
-	sb.content_margin_left = 40
-	sb.content_margin_right = 40
-	sb.content_margin_top = 26
-	sb.content_margin_bottom = 26
-	_panel.add_theme_stylebox_override("panel", sb)
+	_panel.add_theme_stylebox_override("panel", _lankku(40.0))
 	center.add_child(_panel)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 12)
 	_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_panel.add_child(_box)
+
+
+func _lankku(sivu: float) -> StyleBox:
+	var sb := Tyyli.Taulu.new(false)
+	sb.vari = Color(0.24, 0.15, 0.09)  # tervattu lankku
+	sb.content_margin_left = sivu
+	sb.content_margin_right = sivu
+	sb.content_margin_top = sivu * 0.65
+	sb.content_margin_bottom = sivu * 0.65
+	return sb
 
 
 func _title(text: String, sub: String) -> void:
@@ -613,18 +762,20 @@ func _label(text: String, size: int, col: Color) -> Label:
 	return l
 
 
-func _button(text: String, cb: Callable) -> void:
+## Nappi valikon laatikkoon tai sivutauluun (pienempi, ei vie kohdistusta).
+func _button(text: String, cb: Callable, taulu: VBoxContainer = null) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(360, 46)
-	b.add_theme_font_size_override("font_size", 24)
-	Tyyli.nappi(b, true, 60.0)
+	b.custom_minimum_size = Vector2(360, 46) if taulu == null else Vector2(300, 38)
+	b.add_theme_font_size_override("font_size", 24 if taulu == null else 19)
+	Tyyli.nappi(b, true, 60.0 if taulu == null else 44.0)
 	_napin_aanet(b)
 	b.pressed.connect(cb)
-	_box.add_child(b)
+	(_box if taulu == null else taulu).add_child(b)
 	b.mouse_entered.connect(b.grab_focus)  # yksi valinta kerrallaan: hiiri siirtää saman korostuksen
-	if _box.get_child_count() <= 3:
+	if taulu == null and _box.get_child_count() <= 3:
 		b.call_deferred("grab_focus")
+	return b
 
 
 func _eka_nappi() -> void:
