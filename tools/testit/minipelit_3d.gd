@@ -38,6 +38,23 @@ func _tiski() -> void:
 	g.drunk = 0.0
 	var n: int = g.dishes_left
 	_ok(n > 0, "tiski: ei astioita")
+	# Jokaisen astian alin kohta on juuri vedessä: muki ja lasi leijuivat 2–4 cm pinnan yllä (V-855).
+	for k in n:
+		g.dishes_left = n - k
+		g._new_dish()
+		var alin := INF
+		for mi: MeshInstance3D in g._dish.find_children("*", "MeshInstance3D", true, false):
+			if mi.material_override in g._spots:
+				continue
+			for v: Vector3 in mi.mesh.get_faces():
+				alin = minf(alin, g._dish.get_parent().to_local(mi.to_global(v)).y)
+		var laji: String = g._cur()[0]
+		print("TISKI %s: alin kohta %.1f mm veden pinnasta" % [laji, (alin - g.WATER_Y) * 1000.0])
+		_ok(alin <= g.WATER_Y and alin > g.WATER_Y - 0.01, "tiski: %s ei ole vedessä" % laji)
+		await _wait(0.1)
+		await _kuva("tiski_vesi_%d_%s" % [k, laji.split(" ")[0]])
+	g.dishes_left = n
+	g._new_dish()
 	await _kuva("tiski_0_likainen")
 	var suunta := 1
 	for i in 60:

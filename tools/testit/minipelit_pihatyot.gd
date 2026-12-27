@@ -183,10 +183,13 @@ func _ampiaiset() -> void:
 	await _kuva("ampiaiset_0_pesa")
 	g._dose = AmpiaisGame.PESA_DOSE * 0.45
 	g._anger = 0.6
+	g.set_process(false)  # peli sammuttaa suihkun joka ruudussa, kun nappi ei ole pohjassa
 	g._spray.emitting = true
-	await _wait(0.1)
+	await _wait(0.6)
 	_kadet("purkki")
 	await _kuva("ampiaiset_1_suihku")
+	g._spray.emitting = false
+	g.set_process(true)
 	g._sting()
 	await _wait(0.12)
 	await _kuva("ampiaiset_2_pisto")

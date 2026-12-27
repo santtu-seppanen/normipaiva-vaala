@@ -8,6 +8,7 @@ const Esineet := preload("res://scripts/retki_esineet.gd")
 const B := preload("res://scripts/build.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 
 const KALLE := {
 	"kuka": "kalle",  # päähahmo: kasvot, joilla on ilmeet ja puhuva suu (character.gd _kasvot, docs/ilmeet.md)
@@ -131,18 +132,31 @@ func _build_still() -> void:
 	# Savu nousee kuusikosta: näkyy kauas (ja RC-helikopterilla).
 	var smoke := CPUParticles3D.new()
 	smoke.position = Vector3(0, 1.3, 0)
-	smoke.amount = 26
-	smoke.lifetime = 6.0
+	smoke.amount = 72
+	smoke.lifetime = 7.0
 	smoke.direction = Vector3.UP
 	smoke.spread = 12.0
-	smoke.gravity = Vector3(0.3, 0.6, 0)
-	smoke.initial_velocity_min = 0.6
-	smoke.initial_velocity_max = 1.0
-	smoke.scale_amount_min = 0.6
-	smoke.scale_amount_max = 1.6
+	smoke.gravity = Vector3(0.16, 0.32, 0)
+	smoke.initial_velocity_min = 0.9
+	smoke.initial_velocity_max = 1.3
+	smoke.angle_min = -180.0
+	smoke.angle_max = 180.0
+	smoke.angular_velocity_min = -14.0
+	smoke.angular_velocity_max = 14.0
+	smoke.scale_amount_min = 1.5
+	smoke.scale_amount_max = 2.8
+	# Ohut pannun suulla ja hälvenevä ylhäällä (V-870).
+	var haive := Gradient.new()
+	haive.offsets = PackedFloat32Array([0.0, 0.05, 0.3, 0.75, 1.0])
+	haive.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.8), Color(1, 1, 1, 0.0)])
+	smoke.color_ramp = haive
+	var savyt := Gradient.new()
+	savyt.set_color(0, Color(0.72, 0.73, 0.77))
+	savyt.set_color(1, Color(1.0, 1.0, 1.0))
+	smoke.color_initial_ramp = savyt
 	var kasvu := Curve.new()  # pieni pannun suulla, levenee noustessaan
-	kasvu.add_point(Vector2(0.0, 0.18))
-	kasvu.add_point(Vector2(0.35, 0.75))
+	kasvu.add_point(Vector2(0.0, 0.16))
+	kasvu.add_point(Vector2(0.3, 0.52))
 	kasvu.add_point(Vector2(1.0, 1.0))
 	smoke.scale_amount_curve = kasvu
 	var sm := QuadMesh.new()  # pehmeä täplä: pallot näyttivät kovareunaisilta kuplilta
@@ -152,7 +166,12 @@ func _build_still() -> void:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.albedo_texture = preload("res://scripts/vili.gd")._pehmea()
+	mat.billboard_keep_scale = true  # ilman tätä koko ei vaikuta, ja syntymättömät hiukkaset piirtyvät mustina täysikokoisina alkupisteeseen
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_texture = Tupru.tekstuuri()
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # kameran läpi kulkeva täplä ei peitä koko kuvaa
+	mat.distance_fade_min_distance = 0.6
+	mat.distance_fade_max_distance = 2.5
 	sm.material = mat
 	smoke.mesh = sm
 	add_child(smoke)
