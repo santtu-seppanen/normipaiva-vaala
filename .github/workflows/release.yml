@@ -79,6 +79,7 @@ jobs:
 
       - name: Linux AppImage
         run: |
+          sudo apt-get install -y -qq desktop-file-utils >/dev/null  # appimagetool tarkistaa .desktop-tiedoston
           curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
           chmod +x /tmp/appimagetool
           APPIMAGETOOL=/tmp/appimagetool tools/asennus/linux.sh build/lin/Normipaiva.x86_64 ulos/Normipaiva-Linux.AppImage
