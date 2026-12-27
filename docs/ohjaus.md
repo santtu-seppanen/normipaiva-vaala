@@ -221,6 +221,19 @@ siitä kuten tallennuspaikan lataus: kello, paikka, kaljat ja tilanne ovat aamun
 valinta jatkaa kotoa. **Päävalikkoon** tallentaa ensin, joten päävalikon "Jatka peliä" jatkaa siitä. Testi:
 `GODOT_AIKARAJA=2400 tools/testit/aja.sh scene tallennus_jatko`.
 
+## Päivitykset (Windows, Mac ja Linux)
+
+Oma versio näkyy päävalikon vasemmassa alakulmassa. Ensimmäisellä käynnistyksellä peli kysyy kerran, tarkistetaanko päivitykset
+automaattisesti; ennen vastausta se ei ota yhteyttä verkkoon (Esc = Ei). Jos vastaat Kyllä, peli hakee päävalikossa enintään kerran
+vuorokaudessa GitHubista tiedon uusimmasta versiosta. Se ei lähetä tietoja sinusta tai koneestasi, eikä virheestä tule ilmoitusta.
+
+Uudesta versiosta tulee päävalikon viereen taulu: *Lataa* avaa selaimessa oman käyttöjärjestelmäsi paketin, *Myöhemmin* muistuttaa aikaisintaan
+seuraavana päivänä, ja *Ohita tämä versio* odottaa seuraavaa. Nuolinäppäimet kulkevat valikosta tauluun. Peli ei asenna mitään itse: asenna uusi
+versio vanhan päälle, niin tallennukset ja asetukset säilyvät.
+
+*Asetukset → Päivitykset*: automaattinen tarkistus päälle tai pois, kanava ja *Tarkista päivitykset nyt*, joka kertoo aina tuloksen. Kanavat:
+*Stable* (oletus) on numeroitu versio, *Latest* jokainen muutos heti testaajille (voi olla rikki).
+
 ## Selaimen kokeiluversio ja tallennuksen siirto
 
 Selaimessa on tarinan näytös I (Paapeli). Kun pelaaja lähtee mopolla kävelyalueen reunan yli, retkelle, junaan tai bussiin, lähtöikkuna
