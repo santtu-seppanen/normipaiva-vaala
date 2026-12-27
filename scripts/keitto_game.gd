@@ -310,12 +310,18 @@ func _ready() -> void:
 	_steam.initial_velocity_max = 0.5
 	_steam.scale_amount_min = 0.5
 	_steam.scale_amount_max = 1.1
+	var haipyy := Gradient.new()  # höyry tulee esiin ja hälvenee, ei katkea
+	haipyy.set_color(0, Color(1, 1, 1, 0.0))
+	haipyy.set_color(1, Color(1, 1, 1, 0.0))
+	haipyy.add_point(0.25, Color.WHITE)
+	_steam.color_ramp = haipyy
 	var qm := QuadMesh.new()
 	qm.size = Vector2(0.24, 0.24)
 	var sm := StandardMaterial3D.new()
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.albedo_color = Color(1, 1, 1, 0.16)
+	sm.albedo_color = Color(1, 1, 1, 0.2)
+	sm.vertex_color_use_as_albedo = true
 	var gr := Gradient.new()
 	gr.set_color(0, Color(1, 1, 1, 1))
 	gr.set_color(1, Color(1, 1, 1, 0))
@@ -328,6 +334,7 @@ func _ready() -> void:
 	gt.height = 64
 	sm.albedo_texture = gt
 	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm.billboard_keep_scale = true
 	qm.material = sm
 	_steam.mesh = qm
 	add_child(_steam)

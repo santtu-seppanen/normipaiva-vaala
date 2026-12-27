@@ -746,7 +746,9 @@ func _savu(p: Vector3, koko: float, vari: Color) -> CPUParticles3D:
 	haipyy.set_color(0, Color.WHITE)
 	haipyy.set_color(1, Color(1, 1, 1, 0))
 	s.color_ramp = haipyy
-	s.mesh = _pilvi_quad(vari)
+	var q := _pilvi_quad(vari)
+	(q.material as StandardMaterial3D).billboard_keep_scale = true  # vain hiukkasille: matkakohtaus.gd käyttää neliötä myös yksinään
+	s.mesh = q
 	return s
 
 

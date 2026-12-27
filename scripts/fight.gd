@@ -478,6 +478,7 @@ func _spark(pos: Vector3, big: bool) -> void:
 	q.size = Vector2(0.09, 0.09)
 	var m := B.unshaded(Color(1.8, 1.4, 0.4))
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	q.material = m
 	p.mesh = q

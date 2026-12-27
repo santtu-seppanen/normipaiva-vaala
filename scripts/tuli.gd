@@ -27,6 +27,7 @@ static func liekit(fire: Node3D, koko := 1.0, y := 0.0) -> void:
 		m.vertex_color_use_as_albedo = true
 		m.albedo_texture = soft
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.billboard_keep_scale = true
 		return m
 	var flames := CPUParticles3D.new()
 	flames.name = "Liekit"
@@ -56,8 +57,7 @@ static func liekit(fire: Node3D, koko := 1.0, y := 0.0) -> void:
 	fq.size = Vector2(0.18, 0.32) * koko
 	fq.material = sprite_mat.call(true)
 	flames.mesh = fq
-	# Esilaskenta: vielä lähettämättömät hiukkaset piirtyvät BILLBOARD_PARTICLES-tilassa mustina kiekkoina lähteen
-	# kohdalle (näkyi savussa, liekeissä lisäävä sekoitus peittää), ja nuotio on palanut jo hetken.
+	# Esilaskenta: nuotio on palanut jo hetken.
 	flames.preprocess = flames.lifetime
 	flames.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fire.add_child(flames)
@@ -65,7 +65,7 @@ static func liekit(fire: Node3D, koko := 1.0, y := 0.0) -> void:
 	var smoke := CPUParticles3D.new()
 	smoke.name = "Savu"
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	smoke.amount = 16
+	smoke.amount = 22
 	smoke.lifetime = 3.4
 	smoke.direction = Vector3.UP
 	smoke.spread = 10.0
@@ -75,7 +75,7 @@ static func liekit(fire: Node3D, koko := 1.0, y := 0.0) -> void:
 	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	smoke.emission_sphere_radius = 0.1
 	var sc := Curve.new()
-	sc.add_point(Vector2(0.0, 0.3))
+	sc.add_point(Vector2(0.0, 0.35))
 	sc.add_point(Vector2(1.0, 1.0))
 	smoke.scale_amount_curve = sc
 	var sg := Gradient.new()

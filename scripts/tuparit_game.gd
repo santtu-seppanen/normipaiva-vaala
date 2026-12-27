@@ -194,6 +194,7 @@ func _rakenna_radio() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.billboard_keep_scale = true
 	mat.albedo_texture = _nuottikuva()
 	mat.vertex_color_use_as_albedo = true
 	nm.material = mat

@@ -44,8 +44,7 @@ func setup(vaala: Node3D) -> void:
 	tuli = Cutscene.nuotio(self)
 	_hehku = tuli.get_node("Hehku")
 	Sfx.loop_on(tuli, "nuotio", -6.0)
-	var savu: Node3D = Cutscene._piippu_savu(self, Vector3.ZERO)
-	savu.global_position = (vl.barrel_frame() as Transform3D) * Vector3(0.45, 3.85, -1.2)
+	Cutscene._piippu_savu(self, (vl.barrel_frame() as Transform3D) * Vector3(0.45, 3.85, -1.2))
 	if yo:  # yöllä savu on tummaa ja ohutta: lampun valossa valaistu savu peittäisi puolet näkymästä valkoisella
 		for s: CPUParticles3D in find_children("*", "CPUParticles3D", true, false):
 			var q := s.mesh as QuadMesh

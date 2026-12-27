@@ -121,8 +121,9 @@ func _ready() -> void:
 	grow.add_point(Vector2(0, 0.5))
 	grow.add_point(Vector2(1, 3.0))
 	_smoke.scale_amount_curve = grow
-	# Hiukkasbillboard: tavallinen billboard ohittaa hiukkasen koon (kasvukäyrä ei näkyisi).
+	# Billboard ohittaa hiukkasen koon ilman billboard_keep_scale-asetusta (kasvukäyrä ei näkyisi).
 	(_smoke.mesh.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	(_smoke.mesh.material as StandardMaterial3D).billboard_keep_scale = true
 	# Väri ja peittävyys tulevat liukumasta; materiaalin oma väri (0,2 harmaa, alfa 0,5) kertoisi ne melkein näkymättömiksi.
 	(_smoke.mesh.material as StandardMaterial3D).albedo_color = Color.WHITE
 	_smoke.scale_amount_min = 0.9  # 0,4 m:n neliö: pöllähdys alkaa noin 0,2 m:stä ja kasvaa yli metriin

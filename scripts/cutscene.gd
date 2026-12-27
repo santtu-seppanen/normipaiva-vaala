@@ -3735,15 +3735,30 @@ func maatila_sato(dryer: Node3D, ground: Callable, isanta_look: Dictionary, spea
 	dust.initial_velocity_min = 0.3
 	dust.initial_velocity_max = 0.8
 	dust.gravity = Vector3(0.4, 0.1, 0)
-	dust.scale_amount_min = 1.0
-	dust.scale_amount_max = 2.2
+	dust.angle_min = -180.0
+	dust.angle_max = 180.0
+	dust.scale_amount_min = 1.4
+	dust.scale_amount_max = 2.6
+	var pkasvu := Curve.new()
+	pkasvu.add_point(Vector2(0.0, 0.3))
+	pkasvu.add_point(Vector2(1.0, 1.0))
+	dust.scale_amount_curve = pkasvu
+	var phaipyy := Gradient.new()
+	phaipyy.set_color(0, Color(1, 1, 1, 0.0))
+	phaipyy.set_color(1, Color(1, 1, 1, 0.0))
+	phaipyy.add_point(0.15, Color.WHITE)
+	dust.color_ramp = phaipyy
+	dust.preprocess = dust.lifetime
 	var dq := QuadMesh.new()
 	dq.size = Vector2(0.5, 0.5)
 	var dm := StandardMaterial3D.new()
-	dm.albedo_color = Color(0.85, 0.78, 0.6, 0.35)
+	dm.albedo_color = Color(0.85, 0.78, 0.6, 0.5)
+	dm.albedo_texture = preload("res://scripts/tupru.gd").tekstuuri()
+	dm.vertex_color_use_as_albedo = true
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	dm.billboard_keep_scale = true
 	dq.material = dm
 	dust.mesh = dq
 	g.add_child(dust)
@@ -3956,6 +3971,7 @@ func _soft_particles(col: Color, size: float) -> CPUParticles3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = true
 	var gt := GradientTexture2D.new()
 	var gg := Gradient.new()
@@ -4571,7 +4587,7 @@ func maatila_kylvot(edge: Vector3, into: Vector3, ground: Callable, cast: Dictio
 static func _piippu_savu(parent: Node3D, at: Vector3) -> CPUParticles3D:
 	var smoke := CPUParticles3D.new()
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	smoke.amount = 18
+	smoke.amount = 30
 	smoke.lifetime = 4.0
 	smoke.direction = Vector3.UP
 	smoke.spread = 8.0
@@ -4581,7 +4597,7 @@ static func _piippu_savu(parent: Node3D, at: Vector3) -> CPUParticles3D:
 	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	smoke.emission_sphere_radius = 0.06
 	var sc := Curve.new()
-	sc.add_point(Vector2(0.0, 0.25))
+	sc.add_point(Vector2(0.0, 0.35))
 	sc.add_point(Vector2(1.0, 1.0))
 	smoke.scale_amount_curve = sc
 	var sg := Gradient.new()
@@ -4595,13 +4611,14 @@ static func _piippu_savu(parent: Node3D, at: Vector3) -> CPUParticles3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = true
 	m.albedo_texture = _savu_tex()
 	sq.material = m
 	smoke.mesh = sq
 	smoke.preprocess = smoke.lifetime
+	smoke.position = parent.global_transform.affine_inverse() * at  # ennen lisäämistä: esilaskettu savu syntyy silloin piipussa eikä vanhemman origossa
 	parent.add_child(smoke)
-	smoke.global_position = at
 	return smoke
 
 

@@ -28,6 +28,7 @@ const MG := preload("res://scripts/mg_draw.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Sisustus := preload("res://scripts/sisustus.gd")
 const Lava := preload("res://scripts/teatterilava.gd")
+const Ote := preload("res://scripts/ote.gd")
 
 const RUN := 4.0  # lavamiehen juoksuvauhti kulisseissa (m/s)
 const WALK := 1.3  # näyttelijät
@@ -38,6 +39,7 @@ const CURTAIN_Z := 0.45
 const FLY_OUT := 6.2  # nostettu kangas tämän verran ylös (yläverhon taakse)
 const PULL_S := 1.4  # köyden veto
 const SHAKE_S := 1.2  # ukkospellin ravistus
+const ASKEL := {"koysi": Vector3(0, 0, -0.5), "ukkonen": Vector3(-0.17, 0, 0)}  # asemalta vetopaikalle
 const TABLE := Vector3(-7.4, 0, -3.05)
 const TABLE_H := 0.82
 const SHEET := Vector3(-9.15, 0, -2.2)
@@ -174,6 +176,7 @@ var _choice := 0
 var _busy := 0.0  # vedon tai ravistuksen jäljellä oleva aika
 var _busy_kind := ""
 var _busy_rope := -1
+var _askel := Vector3.ZERO  # siirtymä polulta vedon aikana (_askel_tick)
 var _line := 0  # SCRIPT-rivin indeksi
 var _line_t := 0.0
 var _line_dur := 0.0
@@ -453,6 +456,8 @@ func _act(st: Dictionary) -> void:
 ## Köyden veto valmis: kangas liikkuu (lasku tai nosto) ja vihje tarkistetaan.
 func _finish_busy() -> void:
 	_pl.clear_ik()
+	_pl.clear_grip("_r")
+	_pl.clear_grip("_l")
 	if _busy_kind == "koysi" and _busy_rope >= 0:
 		var r := _busy_rope
 		_fly_down[r] = not _fly_down[r]
@@ -848,7 +853,7 @@ func _path_point(s: float) -> Array:
 
 func _place_player(delta: float) -> void:
 	var pp: Array = _path_point(_s)
-	_pl.position = pp[0]
+	_pl.position = (pp[0] as Vector3) + _askel
 	var face: Vector3 = pp[1] * float(_dir)
 	if _dir == 0:
 		var st := _at_station()
@@ -982,7 +987,7 @@ func _build_wings() -> void:
 	lab.position = TABLE + Vector3(-0.1, TABLE_H + 0.14, -0.37)
 	# Ukkospelti: iso ohut peltilevy roikkuu ketjuista, alareunassa kahva.
 	_sheet = _solmu("Ukkospelti")
-	_sheet.position = SHEET + Vector3(0, 3.0, 0)
+	_sheet.position = SHEET + Vector3(0, 3.3, 0)  # alareunan tanko 1,05 m:ssä: kädet yltävät seisten
 	Lava.ukkospelti(_sheet)
 	Lava.ukkosteline(_lava, SHEET)
 	var ul := B.sign_plate(self, "UKKOSPELTI", Color(0.95, 0.93, 0.85), Color(0.1, 0.08, 0.06), 0.16,
@@ -1085,7 +1090,8 @@ func _animate(delta: float) -> void:
 	_house_light.light_energy = lerpf(_house_light.light_energy, 0.6 if _line == 0 or _st == "loppu" else 0.05, minf(1.0, delta * 2.0))
 	# Ukkospelti heiluu ravistettaessa.
 	var shaking := _busy_kind == "ukkonen"
-	_sheet.rotation.z = sin(_t * 38.0) * 0.12 * (_busy / SHAKE_S) if shaking else lerpf(_sheet.rotation.z, 0.0, minf(1.0, delta * 5.0))
+	_sheet.rotation.z = sin(_t * 26.0) * 0.05 * minf(1.0, _busy / SHAKE_S * 1.6) if shaking else lerpf(_sheet.rotation.z, 0.0, minf(1.0, delta * 5.0))
+	_askel_tick(delta)
 	_rope_pose()
 	# Näyttelijät kävelevät kohteisiinsa.
 	for id: String in _walk.keys():
@@ -1137,24 +1143,51 @@ func _prop_of(n: Node3D) -> String:
 	return ""
 
 
-## Köyden vedossa kädet köydellä vuorotellen (IK), ukkospellissä oikea käsi kahvassa.
+## Vedon ja ravistuksen ajaksi askel polulta kohteen luo (köysi 0,9 m ja pellin tanko 0,5 m asemasta), muuten kädet eivät yllä.
+func _askel_tick(delta: float) -> void:
+	var tgt: Vector3 = ASKEL.get(_busy_kind, Vector3.ZERO)
+	if not _askel.is_equal_approx(tgt):
+		_askel = _askel.move_toward(tgt, delta * 2.0)
+		_pl.position = (_path_point(_s)[0] as Vector3) + _askel
+	if _busy_kind != "":
+		var anim := "Idle" if _askel.is_equal_approx(tgt) else "Walk"
+		if _pl.current() != anim:
+			_pl.play(anim, 0.12)
+
+
+## Köyden vedossa molemmat kädet köydessä: kaksi vetoa alas, ja välissä ote löystyy ja liukuu ylös. Ukkospelti ravistetaan
+## alareunan tangosta kaksin käsin, ja kädet seuraavat tankoa.
 func _rope_pose() -> void:
+	if _busy_kind == "":
+		return
+	var kesto := PULL_S if _busy_kind == "koysi" else SHAKE_S
+	var t := kesto - _busy
+	var w := smoothstep(0.0, 0.25, t) * smoothstep(0.0, 0.2, _busy)
 	if _busy_kind == "koysi" and _busy_rope >= 0:
-		var x: float = ROPE_X[_busy_rope]
-		var k := 1.0 - clampf(_busy / PULL_S, 0.0, 1.0)
-		var ph := fmod(k * 2.0, 1.0)
-		var hi := 1.75 - ph * 0.5
-		var lo := 1.25 - ph * 0.3
-		var r_tgt := Vector3(x + 0.02, hi, RAIL_Z - 0.06)
-		var l_tgt := Vector3(x + 0.02, lo, RAIL_Z - 0.06)
-		var fingers := Vector3(0, 0, -1)
-		_pl.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", _pl.to_local(to_global(r_tgt)), _pl.to_local(to_global(r_tgt + Vector3(0.5, -0.4, 0.4))))
-		_pl.set_ik_orient("arm_r", Pose.palm_on(fingers, Vector3.LEFT, false), 0.8)
-		_pl.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", _pl.to_local(to_global(l_tgt)), _pl.to_local(to_global(l_tgt + Vector3(-0.5, -0.4, 0.4))))
-		_pl.set_ik_orient("arm_l", Pose.palm_on(fingers, Vector3.RIGHT, true), 0.8)
+		var ph := fmod(clampf((t - 0.2) / (kesto - 0.4), 0.0, 0.999) * 2.0, 1.0)
+		var alas := smoothstep(0.0, 0.65, ph) - smoothstep(0.68, 1.0, ph)
+		var auki := smoothstep(0.64, 0.72, ph) * (1.0 - smoothstep(0.92, 1.0, ph))
+		for lr: String in ["_r", "_l"]:
+			var s := 1.0 if lr == "_r" else -1.0
+			var p := Vector3(ROPE_X[_busy_rope], (1.47 if lr == "_r" else 1.66) - alas * 0.2, RAIL_Z - 0.1)
+			# Vasen ylempänä: Idle-asennossa vasen olkapää on edempänä, ja oikea ei yllä 1,55 m:n yli nivelrajoissa. Kämmenen suunta
+			# ja kyynärpää on haettu mittaamalla (ote 0 mm köydestä koko vedon).
+			_tartu(lr, 0.018, p, Vector3.UP, Vector3(-s, 0, 0.4), Vector3(0, 0.35, -1), p + Vector3(s * 0.6, -0.7, 0.35), 1.0 - 0.3 * auki, w)
 	elif _busy_kind == "ukkonen":
-		var hp := SHEET + Vector3(0.12, 0.75 + sin(_t * 38.0) * 0.05, 0)
-		_pl.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", _pl.to_local(to_global(hp)), _pl.to_local(to_global(hp + Vector3(0.4, -0.5, 0.5))))
+		for lr: String in ["_r", "_l"]:
+			var s := 1.0 if lr == "_r" else -1.0
+			var p := to_local(_sheet.to_global(Vector3(0.05, -2.25, -s * 0.09)))
+			_tartu(lr, 0.025, p, Vector3.BACK, Vector3(-0.35, -1, 0), Vector3(-1, -0.3, 0), p + Vector3(0.35, -0.25, -s * 0.35), 1.0, w)
+
+
+## Käsi tankoon tai köyteen (Ote.tartu) pelin avaruudessa: kiinni = sormien koukistus (1 = tiukka ote), paino = käsivarren IK:n osuus.
+func _tartu(lr: String, sade: float, p: Vector3, akseli: Vector3, sisaan: Vector3, sormet: Vector3, vihje: Vector3, kiinni: float, paino: float) -> void:
+	var m := _pl.global_transform.affine_inverse() * global_transform
+	Ote.tartu(_pl, lr, sade, m * p, (m.basis * akseli).normalized(), (m.basis * sisaan).normalized(), (m.basis * sormet).normalized(), m * vihje)
+	var g: Dictionary = _pl.get_meta("tanko_ote%s_%d" % [lr, roundi(sade * 10000.0)])
+	if not g.is_empty():
+		_pl.set_grip(lr, Ote.osittain(_pl, g.rots, kiinni * paino))
+	_pl.set_ik_weight("arm" + lr, paino)
 
 
 # --- Äänet -----------------------------------------------------------------------------------------------------------

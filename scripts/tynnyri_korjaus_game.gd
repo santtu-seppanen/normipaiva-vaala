@@ -13,6 +13,7 @@ extends "res://scripts/kota_minigame.gd"
 ## sulkeutuu itse (main.gd _tynnyri_korjaus kirjaa tähdet ja lipun tynnyrisauna_korjattu).
 
 const TS := preload("res://scripts/tynnyrisauna.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 const SawGame := preload("res://scripts/saw_game.gd")
 
 const R := 1.05  # mokki.gd BARREL_R
@@ -229,6 +230,7 @@ func _particles(col: Color, size: Vector2, amount: int, life: float) -> CPUParti
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	q.material = m
 	p.mesh = q
@@ -752,21 +754,27 @@ func _sytyta() -> void:
 	fl.initial_velocity_max = 0.6
 	fl.gravity = Vector3(0, 0.5, 0)
 	var q := QuadMesh.new()
-	q.size = Vector2(0.06, 0.09)
+	q.size = Vector2(0.11, 0.17)
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.6, 0.15)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.45, 0.1)
-	m.emission_energy_multiplier = 3.0
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = Tupru.tekstuuri()
 	q.material = m
 	fl.mesh = q
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1.0, 0.85, 0.3))
+	ramp.set_color(0, Color(1.0, 0.8, 0.35, 0.9))
 	ramp.set_color(1, Color(0.9, 0.2, 0.05, 0.0))
+	ramp.add_point(0.45, Color(1.0, 0.45, 0.1, 0.8))
 	fl.color_ramp = ramp
+	var liekki := Curve.new()  # lieska suippenee ylöspäin
+	liekki.add_point(Vector2(0.0, 0.8))
+	liekki.add_point(Vector2(0.25, 1.0))
+	liekki.add_point(Vector2(1.0, 0.2))
+	fl.scale_amount_curve = liekki
 	_fire.add_child(fl)
 	var smoke := CPUParticles3D.new()  # savu piipusta
 	smoke.amount = 30
@@ -777,15 +785,29 @@ func _sytyta() -> void:
 	smoke.initial_velocity_min = 0.4
 	smoke.initial_velocity_max = 0.7
 	smoke.gravity = Vector3(0.15, 0.2, 0)
-	smoke.scale_amount_min = 1.0
-	smoke.scale_amount_max = 2.5
+	smoke.angle_min = -180.0
+	smoke.angle_max = 180.0
+	smoke.scale_amount_min = 1.8
+	smoke.scale_amount_max = 3.0
+	var kasvu := Curve.new()
+	kasvu.add_point(Vector2(0.0, 0.3))
+	kasvu.add_point(Vector2(1.0, 1.0))
+	smoke.scale_amount_curve = kasvu
+	var haipyy := Gradient.new()
+	haipyy.set_color(0, Color(1, 1, 1, 0.0))
+	haipyy.set_color(1, Color(1, 1, 1, 0.0))
+	haipyy.add_point(0.12, Color.WHITE)
+	smoke.color_ramp = haipyy
 	var sq := QuadMesh.new()
 	sq.size = Vector2(0.3, 0.3)
 	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(0.75, 0.75, 0.75, 0.35)
+	sm.albedo_color = Color(0.75, 0.75, 0.75, 0.6)
+	sm.albedo_texture = Tupru.tekstuuri()
+	sm.vertex_color_use_as_albedo = true
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm.billboard_keep_scale = true
 	sq.material = sm
 	smoke.mesh = sq
 	_fire.add_child(smoke)

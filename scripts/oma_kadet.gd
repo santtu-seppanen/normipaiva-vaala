@@ -60,6 +60,15 @@ func ote(lr: String, r: float, at: Vector3, kierto: float, kyynar := KYYNAR, vin
 	return {"rots": g.rots, "kasi": Transform3D(Basis(Vector3.UP, kierto), at) * Transform3D(g.obj_basis, g.center).affine_inverse(), "kyynar": kyynar}
 
 
+## Pinsettiote levyn reunasta (lautanen): työkalun +Y = reunan suunta ja +Z levyn keskelle, r = puolet reunan paksuudesta. kierto noin
+## -1,3: levy on peukalon ja etusormen välissä, peukalo työkalun +X:n puolella (levyn yläpinnalla). opts kuten Ote.pinch.
+func pinsetti(lr: String, r: float, kierto: float, kyynar: Vector3, opts: Dictionary) -> Dictionary:
+	var g := Ote.pinch_fit(hahmo, lr, r, opts)
+	if g.is_empty():
+		return {}
+	return {"rots": g.rots, "kasi": Transform3D(Basis(Vector3.UP, kierto), Vector3.ZERO) * Transform3D(g.obj_basis, g.center).affine_inverse(), "kyynar": kyynar}
+
+
 ## Paras [hinta, kierto, kyynar] työkalun asennoille (pelin kehyksessä): käden siirtymä ja kiertymä halutusta nivelrajauksen jälkeen.
 ## Vain testille: kymmeniä asennon laskentoja.
 func hae(lr: String, r: float, at: Vector3, asennot: Array, kumarrus: float) -> Array:

@@ -158,6 +158,10 @@ sovitetaan varteen. Laiturin korjauksella (`laituri_game.gd`) on oma toteutuksen
   (animaation eri kohdat): malli `tools/testit/terva_peli.gd _kaston_hinta`.
 - Testi: sama kohtaus ilman `--hae`: käsi saa olla enintään 25 mm otteen paikasta (`KADET`-rivit).
 
+- `pinsetti(käsi, puolikas paksuus, kierto, kyynär, asetukset)`: levyn reuna (lautanen) peukalon ja etusormen välissä, muut sormet alla.
+  Työkalun +Y on reunan suunta ja +Z levyn keskelle. Tiskipeli (`tiski_game.gd`): oikea käsi pitää harjaa, vasen lautasen reunaa, mukin
+  tai lasin kylkeä tai kattilan vartta ja vie astian kuivauskaappiin; kierrot on haettu altaan ja kaapin asennoille yhtä aikaa.
+
 **Kivi kädessä** (`scripts/kivikasi.gd`, pelit `kivet_game.gd` ja `kiuas_game.gd`): ei työkalua, vaan käsi viedään avainasentoihin
 (`avaimet`: paikka silmästä katseen kehyksessä, kolme kulmaa, perusasento `B_ALAS`/`B_PYSTY`/`B_YLOS`/`B_ROIKKUU` ja kyynärpään
 suunta) ja kivi seuraa otteen kehystä. Ote sovitetaan kiven verkkoon (`_sovita_ote`: sylinterin säde ja akselin korkeus kiven

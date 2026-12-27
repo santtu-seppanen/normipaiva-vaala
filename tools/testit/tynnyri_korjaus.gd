@@ -333,6 +333,8 @@ func _k3_k10() -> void:
 	_ok(g.help_text.find("lukitse") < 0 and g.help_text.find("jatka") >= 0, "K10 loppuruudun ohje '%s' (V-241)" % g.help_text)
 	await _shot("tk_tuli")
 	await _shot_lahi("tk_tuli_lahi", Vector3(0.1, g.CY - 0.5, g.KIUAS_Z), 30.0)
+	await _frames(150)
+	await _shot_lahi("tk_savu", g._piippu_paikka() + Vector3(0, 1.3, 0), 60.0)
 	await _shot("tk_loppu")
 
 	# K10: paluu mökille.
