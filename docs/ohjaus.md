@@ -213,6 +213,13 @@ siitä kuten tallennuspaikan lataus: kello, paikka, kaljat ja tilanne ovat aamun
 valinta jatkaa kotoa. **Päävalikkoon** tallentaa ensin, joten päävalikon "Jatka peliä" jatkaa siitä. Testi:
 `GODOT_AIKARAJA=2400 tools/testit/aja.sh scene tallennus_jatko`.
 
+## Selaimen kokeiluversio ja tallennuksen siirto
+
+Selaimessa on tarinan näytös I (Paapeli). Kun pelaaja lähtee mopolla kävelyalueen reunan yli, retkelle, junaan tai bussiin, lähtöikkuna
+ehdottaa asennuspaketteja: **Lataa tallennus** antaa pelin tiedostona (`normipaiva-tallennus.cfg`), ja **Jää Paapeliin** jatkaa peliä pihalla.
+Ladatussa pelissä päävalikon **Tuo tallennus** jatkaa siitä. Väärä tai viallinen tiedosto hylätään, ja nykyisen pelin korvaaminen
+kysytään ensin. Selaimen vanha tallennus Vaalasta tai Kajaanista ei jatku selaimessa, mutta sen saa samasta valikosta tiedostona.
+
 ## Puhelin ja tabletti (selainversio)
 
 Kosketusnäytöllä peliin tulevat ruudulle omat ohjaimet (`scripts/touch_controls.gd`, autoload `Touch`).
@@ -235,9 +242,9 @@ Työpöydällä ohjaimia voi kokeilla käynnistämällä pelin `godot --path . -
 
 ## Huijauskoodit
 
-Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin oven eteen (jalan, mopo pihassa) seuraavaan aamuun ja avaa mopon (tarinan näytös 2, #160; matkalla näkyy tavallinen mopomatkan välianimaatio, testi `scene vaalakoodi`), `rahaa` antaa 20 mk (toimii muuallakin kuin ulkona), `kajaani` vie junamatkan välianimaation kautta Kajaaniin Hotelli Valjuksen ovelle seuraavaan aamuun ilmaiseksi ja nostaa tarinan näytökseen III: Kajaani auki (juna, linja-auto, taksiretket), mopon avaimet saatu, luvut 5 ja 6 ohitettu ja Helenan lupaus annettu (mittari vähintään 45; huumeiden takia lähtenyt Helena ei palaa), mopo odottaa Kajaanin aseman edessä ja junalla pääsee Vaalaan (testi `scene kajaanikoodi`, Vaalasta `-- --vaalasta`). Selainversiossa osoite ajaa koodin ilman näppäimistöä: `<sivu>/normipaiva-vaala/vaala`, `/kajaani` ja `/rahaa` ohjautuvat `404.html`:n kautta osoitteeseen `?koodi=<koodi>`, ja koodi ajetaan, kun pelaaja on ulkona (toimii puhelimella; testi `scene urlkoodi`).
+Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin oven eteen (jalan, mopo pihassa) seuraavaan aamuun ja avaa mopon (tarinan näytös 2, #160; matkalla näkyy tavallinen mopomatkan välianimaatio, testi `scene vaalakoodi`), `rahaa` antaa 20 mk (toimii muuallakin kuin ulkona), `kajaani` vie junamatkan välianimaation kautta Kajaaniin Hotelli Valjuksen ovelle seuraavaan aamuun ilmaiseksi ja nostaa tarinan näytökseen III: Kajaani auki (juna, linja-auto, taksiretket), mopon avaimet saatu, luvut 5 ja 6 ohitettu ja Helenan lupaus annettu (mittari vähintään 45; huumeiden takia lähtenyt Helena ei palaa), mopo odottaa Kajaanin aseman edessä ja junalla pääsee Vaalaan (testi `scene kajaanikoodi`, Vaalasta `-- --vaalasta`).
 
-Polku `/sota` ei ole huijauskoodi (näppäiltynä `sota` ei tee mitään): se avaa pelkän kertausharjoituksen esittelynä. Pelimaailmaa ei rakenneta
-(sivu aukeaa heti harjoitukseen) eikä peliä tallenneta, joten linkki ei siirrä pelaajan omaa tallennusta minnekään.
-Lopetus (F) ja harjoituksen loppu aloittavat harjoituksen alusta, eikä päivärajaa ole. Työpöydällä sama on
-`godot --path . -- --sota`. Toteutus `main.gd _sota_start`, testi `--headless scene sotapolku -- --sota`.
+Selaimen kokeiluversiossa `vaala` ja `kajaani` eivät tee mitään, koska siinä on vain Paapeli.
+
+Kertausharjoitus ilman pelimaailmaa (kehitykseen): `godot --path . -- --sota`. Pelimaailmaa ei rakenneta eikä peliä tallenneta.
+Lopetus (F) ja harjoituksen loppu aloittavat harjoituksen alusta, eikä päivärajaa ole. Toteutus `main.gd _sota_start`, testi `--headless scene sotapolku -- --sota`.

@@ -5,9 +5,11 @@ extends SceneTree
 ##
 ## Aja tuoreella HOMEella (muuten mukaan tulee vanhoja tiedostoja) ja renderöinnin kanssa: --headless käyttää
 ## dummy-renderöijää, jolloin meshien taulukot ovat tyhjiä. CI (pages.yml): xvfb-run godot --rendering-driver opengl3.
-##   HOME=$(mktemp -d) godot --path . --script tools/selain_valimuistit.gd
+##   HOME=$(mktemp -d) godot --path . --script tools/selain_valimuistit.gd -- --kokeilu
+## --kokeilu = vain Paapeli (selaimen kokeiluversio, #526); ilman sitä myös Vaala ja Kajaani.
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
+const Kokeilu := preload("res://scripts/kokeilu.gd")
 const AIKARAJA_MS := 600000
 
 var main: Node
@@ -35,6 +37,9 @@ func _process(_d: float) -> bool:
 				print("VALIMUISTI peli ladattu %d ms" % (Time.get_ticks_msec() - t0))
 				vaihe = 1
 		1:
+			vaihe = 2
+			if Kokeilu.paalla():
+				return false  # selaimen kokeiluversio: vain Paapeli
 			main._ensure_mopo_trip()
 			if not main.mopo_trip._vaala_valmis:
 				main.mopo_trip._rakenna_vaala_nyt()
@@ -42,7 +47,6 @@ func _process(_d: float) -> bool:
 			main._ensure_kajaani()
 			main.kajaani.ensure_built()
 			print("VALIMUISTI Kajaani %d ms" % (Time.get_ticks_msec() - t0))
-			vaihe = 2
 		2:
 			if not main._farm_deferred and Taustarakennus.kaynnissa == 0:
 				var ok := _kopioi()

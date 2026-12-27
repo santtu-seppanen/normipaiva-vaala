@@ -288,7 +288,7 @@ func run() -> void:
 	# 8) K4 viimeisenä: häätö näytöksessä 1 latoon; K5 lähteestä.
 	var ev := _runko(src, "_hommat_evict")
 	var gm := ev.find("_gasthaus_morning(")
-	var ma := ev.find("if not _mopo_auki():")
+	var ma := ev.find("if not _vaalaan_paasee():")
 	var lt := ev.find("_lato_yo", ma)
 	var ret := ev.find("return", lt)  # näytöksen 1 haara palaa ennen Gasthausia
 	_ok(ma > 0 and lt > ma and ret > lt and gm > ret, "K5 lähde: näytös 1 -> _lato_yo ja return, muuten _gasthaus_morning")

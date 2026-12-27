@@ -8,6 +8,7 @@ const YELLOW := Color(1.0, 0.8, 0.1)
 const Tyyli := preload("res://scripts/valinta_tyyli.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Saappaat := preload("res://scripts/kumisaappaat.gd")
+const Kokeilu := preload("res://scripts/kokeilu.gd")
 
 var game: Node3D
 var _root: Control
@@ -83,7 +84,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
 		if visible:
-			if _mode == "pause":
+			if _mode in ["pause", "lahto"]:
 				close()
 			elif _mode == "sub_main":
 				open_main()
@@ -119,13 +120,23 @@ func open_main() -> void:
 	if not lataa:
 		_tausta()
 	var has_save := FileAccess.file_exists(SAVE_PATH)
-	_title("NORMIPÄIVÄ", "V A A L A S S A")
+	var kokeilu := Kokeilu.paalla()
+	_title("NORMIPÄIVÄ", "Kokeiluversio: Paapeli" if kokeilu else "V A A L A S S A")
 	# Ilman tallennusta "Aloita peli" kuten "Uusi peli": alkuvideo latauksen aikana (video vain pelin aloituksesta).
-	_button("Jatka peliä" if has_save else "Aloita peli", func() -> void: kun_valmis(close if has_save else _aloita_alusta, not has_save))
+	if kokeilu and Kokeilu.tiedosto_ulkona(SAVE_PATH):
+		_button("Jatka peliä", func() -> void: _vanha_tallennus(SAVE_PATH))  # Vaalaa ja Kajaania ei ole selaimessa (#526)
+	else:
+		_button("Jatka peliä" if has_save else "Aloita peli", func() -> void: kun_valmis(close if has_save else _aloita_alusta, not has_save))
 	if has_save:
 		_button("Uusi peli", _confirm_new)
 	if _any_slot():
 		_button("Lataa peli", func() -> void: _slots("load", "sub_main"))
+	if kokeilu:
+		_button("Asenna koko peli", func() -> void:
+			_mode = "sub_main"
+			_lataussivu("KOKO PELI", "Vaala, Kajaani, retket ja koko tarina omalle koneelle.", SAVE_PATH, "Takaisin", open_main))
+	else:
+		_button("Tuo tallennus", _tuo_tallennus)
 	_button("Asetukset", func() -> void: _settings("sub_main"))
 	_button("Tekijät", func() -> void: _credits("sub_main"))
 	# Selaimessa peliä ei voi sulkea: "Lopeta" pysäytti moottorin, ja sivulle jäi valikon kuva, joka ei vastaa mihinkään.
@@ -231,6 +242,8 @@ func _confirm_new() -> void:
 	_mode = "sub_main"
 	_clear()
 	_title("UUSI PELI?", "Jemma, rahat, päivät ja laavun valtaus nollataan.")
+	if Kokeilu.paalla() and Kokeilu.tiedosto_ulkona(SAVE_PATH):
+		_button("Lataa vanha tallennus ensin", func() -> void: Kokeilu.lataa_tallennus(FileAccess.get_file_as_bytes(SAVE_PATH)))
 	_button("Kyllä, aloita alusta", func() -> void: kun_valmis(_aloita_alusta, true))
 	_button("Takaisin", open_main)
 
@@ -317,7 +330,13 @@ func _save_slot(i: int) -> void:
 
 ## Lataus: paikan tiedosto automaattitallennukseksi ja peli uudelleen siitä (kuten Jatka peliä).
 func _load_slot(i: int) -> void:
-	var bytes := FileAccess.get_file_as_bytes(slot_path(i))
+	if Kokeilu.paalla() and Kokeilu.tiedosto_ulkona(slot_path(i)):
+		_vanha_tallennus(slot_path(i))
+		return
+	_lataa_tavut(FileAccess.get_file_as_bytes(slot_path(i)))
+
+
+func _lataa_tavut(bytes: PackedByteArray) -> void:
 	if bytes.is_empty():
 		return
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -327,6 +346,70 @@ func _load_slot(i: int) -> void:
 		get_tree().paused = false
 		game.get_script().skip_menu = true
 		get_tree().reload_current_scene(), true)
+
+
+# --- Kokeiluversio ja tallennuksen siirto (#526, kokeilu.gd) ------------------------------------------------------
+
+## Selaimen kokeiluversio: pelaaja on lähdössä Paapelista. Peli on tauolla, ja "Jää Paapeliin" jatkaa siitä.
+func open_lahto() -> void:
+	_mode = "lahto"
+	_show()
+	_lataussivu("MATKA JATKUU", "Vaala, Kajaani ja retket ovat ladattavassa versiossa. Ota tallennus mukaan, niin jatkat tästä.",
+		SAVE_PATH, "Jää Paapeliin", close)
+
+
+## Tallennus, joka jatkuu Paapelin ulkopuolelta: selaimessa sitä ei voi jatkaa, mutta sen saa ladattuun peliin.
+func _vanha_tallennus(polku: String) -> void:
+	var from := "sub_pause" if _mode in ["pause", "sub_pause"] else "sub_main"
+	_mode = from
+	_lataussivu("PELI JATKUU MUUALLA", "Tallennuksesi on jo Paapelia pidemmällä, ja selaimessa on enää Paapeli.\nTallennus on tallessa: vie se ladattavaan versioon.",
+		polku, "Takaisin", func() -> void: _back(from))
+
+
+## Asennuspaketit (oma käyttöjärjestelmä ensin), tallennus tiedostona ja paluu.
+func _lataussivu(otsikko: String, teksti: String, tallennus: String, paluu: String, cb: Callable) -> void:
+	_clear()
+	_title(otsikko, teksti)
+	for p: Array in Kokeilu.paketit():
+		_button("Lataa: %s" % p[1], Kokeilu.avaa_lataus.bind(p))
+	if FileAccess.file_exists(tallennus):
+		_button("Lataa tallennus", func() -> void: Kokeilu.lataa_tallennus(FileAccess.get_file_as_bytes(tallennus)))
+		_box.add_child(_label("Ladatussa pelissä: päävalikko ja Tuo tallennus.", 16, Color(0.8, 0.8, 0.8)))
+	_button(paluu, cb)
+
+
+func _tuo_tallennus() -> void:
+	var d := FileDialog.new()
+	d.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	d.access = FileDialog.ACCESS_FILESYSTEM
+	d.use_native_dialog = true
+	d.title = "Tuo tallennus"
+	d.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+	d.filters = PackedStringArray(["*.cfg ; Normipäivän tallennus"])
+	d.file_selected.connect(func(polku: String) -> void:
+		d.queue_free()
+		tuo_tiedosto(polku))
+	d.canceled.connect(d.queue_free)
+	add_child(d)
+	d.popup_centered(Vector2i(900, 560))
+
+
+## Viallinen tai väärä tiedosto hylätään ennen kuin nykyiseen tallennukseen kosketaan.
+func tuo_tiedosto(polku: String) -> void:
+	_mode = "sub_main"
+	var f := FileAccess.open(polku, FileAccess.READ)
+	var tavut := f.get_buffer(mini(f.get_length(), Kokeilu.TUONTI_MAX + 1)) if f != null else PackedByteArray()
+	var vika: String = Kokeilu.tuonti_vika(tavut)
+	if vika == "" and not FileAccess.file_exists(SAVE_PATH):
+		_lataa_tavut(tavut)
+		return
+	_clear()
+	if vika != "":
+		_title("EI ONNISTUNUT", vika + (" Nykyinen tallennus on ennallaan." if FileAccess.file_exists(SAVE_PATH) else ""))
+	else:
+		_title("KORVATAANKO?", "Tuotu tallennus korvaa nykyisen pelin (Jatka peliä). Omat tallennuspaikat säilyvät.")
+		_button("Kyllä, jatka tuodusta tallennuksesta", func() -> void: _lataa_tavut(tavut))
+	_button("Takaisin", open_main)
 
 
 func _credits(from: String) -> void:

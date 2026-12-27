@@ -4,7 +4,6 @@ karaokesim
 kolmio_juttu
 lavatappelu
 telttayo
-urlkoodi
 sotapolku
 mokkibotti
 mokkijarvi_e
@@ -20,6 +19,7 @@ tarina_tila
 luottamus
 tie
 tarina_mopo
+kokeilu
 tarina_arki
 alku_logiikka
 tarina_paapeli
