@@ -19,6 +19,7 @@ const Kirjastoauto := preload("res://scripts/kirjastoauto.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Osat := preload("res://scripts/kirjastoauto_osat.gd")
+const Ote := preload("res://scripts/ote.gd")
 
 const TIME := 70.0
 const COLS := 16
@@ -30,6 +31,15 @@ const CAM_POS := Vector3(0.25, 1.205, 1.6)
 const CAM_FOV := 50.0
 const DESK_AT := Vector3(-0.8, 0.8, 0.22)
 const MAIRE_AT := Vector3(-0.8, 0.0, -0.22)
+## Leimaus: Mairen käsi leimasimeen, painallus mustetyynyyn ja kaksi leimaa eräpäivälappuun. [hetki s, leimasimen paikka].
+const LEIMASIN_AT := Vector3(-0.905, 0.805, 0.03)  # eräpäivälappujen päällä, palautettujen kirjojen (x -0,69..-0,5) vieressä
+const LEIMA_KAHVA := Vector3(0, 0.088, 0)  # nyrkin keskikohta kahvalla
+const LEIMA_KAHVA_R := 0.017
+const LEIMA_REITTI := [[0.28, LEIMASIN_AT], [0.36, Vector3(-0.85, 0.87, 0.03)], [0.44, Vector3(-0.815, 0.85, 0.045)], [0.5, Vector3(-0.815, 0.82, 0.045)],
+	[0.56, Vector3(-0.815, 0.85, 0.045)], [0.72, Vector3(-0.9, 0.86, 0.055)], [0.79, Vector3(-0.905, 0.805, 0.055)], [0.87, Vector3(-0.905, 0.84, 0.05)],
+	[0.94, LEIMASIN_AT]]
+const LEIMA_ISKUT: Array[float] = [0.79, 0.94]
+const LEIMA_S := 1.3
 const HILJA_Z := 0.34
 const HILJA_SLOTS: Array[float] = [-0.02, 0.28, 0.58, 0.88, 1.22]  # viimeisessä hän on hyllyn päässä eikä peitä mitään
 const WRONG_COST := 3.0
@@ -105,6 +115,7 @@ var _anteeksi_t := 0.0
 var _returns: Array[Node3D] = []
 var _stack_n := 0
 var _stamp: Node3D
+var _leima_t := -1.0  # leimauksen aika, < 0 = ei käynnissä
 var _bubble := ""
 var _bubble_t := 0.0
 var _bubble_node: Node3D
@@ -256,7 +267,7 @@ func _build_stage() -> void:
 	var tk := _kyltti("LAINAUS · PALAUTUS", Color(0.12, 0.33, 0.62), Color(0.97, 0.97, 0.95), 0.09, Color(0.97, 0.97, 0.95))
 	tk.position = Vector3(-0.8, 0.6, 0.435)
 	_stamp = Node3D.new()
-	_stamp.position = Vector3(-0.9, 0.8, 0.03)  # palautettujen kirjojen pinon (x -0,69..-0,5) vieressä, ei sen sisällä
+	_stamp.position = LEIMASIN_AT
 	_stage.add_child(_stamp)
 	Osat.leimasin(_stamp)
 	# Laina-aikakyltti tiskin takana olevan yläkaapin ovessa.
@@ -473,29 +484,57 @@ func _return_books() -> void:
 		tw.tween_property(n, "position", DESK_AT + Vector3(0.2, 0.035 + k * 0.032, -0.14), 0.45).set_trans(Tween.TRANS_SINE)
 		tw.parallel().tween_property(n, "rotation", Vector3(0, 0.1 * (k - 1), 0), 0.45)
 	Sfx.play("paperi", -5.0)
-	_maire.play("Interact", 0.15)
 	var tw2 := create_tween()
-	tw2.tween_interval(0.75)
-	tw2.tween_callback(_stamp_anim)
-	tw2.tween_interval(0.8)
+	tw2.tween_interval(0.15)
+	tw2.tween_callback(_leimaa)
+	tw2.tween_interval(1.4)
 	tw2.tween_callback(func() -> void:
 		if _done:
 			return
-		_maire.play("Idle", 0.25)
 		_phase = "varaus"
 		_phase_t = 0.0
 		_give_hint("Kiitos. "))
 
 
-func _stamp_anim() -> void:
-	var y0 := 0.8
-	var tw := create_tween()
-	tw.tween_property(_stamp, "position:y", y0 + 0.1, 0.12)
-	tw.tween_property(_stamp, "position:y", y0, 0.08)
-	tw.tween_callback(func() -> void: Sfx.play("step_wood", -6.0, 0.7))
-	tw.tween_property(_stamp, "position:y", y0 + 0.06, 0.1)
-	tw.tween_property(_stamp, "position:y", y0, 0.08)
-	tw.tween_callback(func() -> void: Sfx.play("step_wood", -6.0, 0.75))
+func _leimaa() -> void:
+	_leima_t = 0.0
+
+
+## Leimauksen aika testille (< 0 = ei käynnissä).
+func leima_t() -> float:
+	return _leima_t
+
+
+func _tick_leima(delta: float) -> void:
+	if _leima_t < 0.0:
+		return
+	var ennen := _leima_t
+	_leima_t += delta
+	for k in LEIMA_ISKUT.size():
+		if ennen < LEIMA_ISKUT[k] and _leima_t >= LEIMA_ISKUT[k]:
+			Sfx.play("step_wood", -6.0, 0.7 + 0.05 * k)
+	if _leima_t >= LEIMA_S:
+		_leima_t = -1.0
+		_stamp.position = LEIMASIN_AT
+		_maire.clear_ik_chain("arm_r")
+		_maire.clear_grip("_r")
+		return
+	var p := LEIMASIN_AT
+	for i in range(1, LEIMA_REITTI.size()):
+		var a: Array = LEIMA_REITTI[i - 1]
+		var b: Array = LEIMA_REITTI[i]
+		if _leima_t >= float(a[0]):
+			p = (a[1] as Vector3).lerp(b[1], smoothstep(float(a[0]), float(b[0]), _leima_t))
+	_stamp.position = p
+	# Käsi tulee leimasimelle ja irtoaa siitä, kun leimasin on paikallaan. Kaikki Mairen avaruudessa (eteen -Z, oikea +X).
+	var w := smoothstep(0.0, 0.26, _leima_t) * (1.0 - smoothstep(1.02, LEIMA_S, _leima_t))
+	var kahva := _maire.transform.affine_inverse() * (p + LEIMA_KAHVA)
+	# Kahva vinossa nyrkissä (oblique), jolloin ranne riittää alaviistoon tulevaan kyynärvarteen; arvot haettu mittaamalla (ote 0–1 mm koko liikkeen).
+	Ote.tartu(_maire, "_r", LEIMA_KAHVA_R, kahva, Vector3.UP, Vector3(-0.75, 0, 0.1), Vector3(0, 0, -1), kahva + Vector3(0.28, 0.32, 0.3), {"oblique": -0.52})
+	var g: Dictionary = _maire.get_meta("tanko_ote_r_%d" % roundi(LEIMA_KAHVA_R * 10000.0))
+	if not g.is_empty():
+		_maire.set_grip("_r", Ote.osittain(_maire, g.rots, smoothstep(0.7, 1.0, w)))
+	_maire.set_ik_weight("arm_r", w)
 
 
 func _take() -> void:
@@ -518,15 +557,12 @@ func _take() -> void:
 		_fly_to_desk(b)
 		Sfx.palaute("onnistuminen")
 		_busy = 1.5
-		_maire.play("Interact", 0.15)
+		_leimaa()
 		var tw := create_tween()
-		tw.tween_interval(0.55)
-		tw.tween_callback(_stamp_anim)
-		tw.tween_interval(0.7)
+		tw.tween_interval(1.25)
 		tw.tween_callback(func() -> void:
 			if _done or _phase != "varaus":
 				return
-			_maire.play("Idle", 0.25)
 			_phase = "oma"
 			_phase_t = 0.0
 			_say(_maire, "Se on se. Otatko itsellesi jotain? Hetki on vielä aikaa.", 5.0))
@@ -538,15 +574,12 @@ func _take() -> void:
 	_fly_to_desk(b)
 	Sfx.nappi("poiminta")
 	_busy = 1.4
-	_maire.play("Interact", 0.15)
+	_leimaa()
 	var tw3 := create_tween()
-	tw3.tween_interval(0.55)
-	tw3.tween_callback(_stamp_anim)
-	tw3.tween_interval(0.6)
+	tw3.tween_interval(1.15)
 	tw3.tween_callback(func() -> void:
 		if _done or _phase != "oma":
 			return
-		_maire.play("Idle", 0.25)
 		_say(_maire, "%s. Eräpäivä on neljän viikon päästä." % String(_r.oma), 4.0)
 		_finish())
 
@@ -677,6 +710,7 @@ func _bot_go(to: Vector2i) -> void:
 
 
 func _animate(delta: float) -> void:
+	_tick_leima(delta)
 	var active := _phase == "varaus" or _phase == "oma"
 	for r in ROWS:
 		for c in COLS:

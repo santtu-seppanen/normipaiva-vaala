@@ -378,7 +378,15 @@ static func _tiski(p: Node3D, x: float) -> void:
 	var ty := Vector3(x + 0.01, 0.8, 0.03)
 	e.laatikko(Vector3(0.125, 0.014, 0.085), ty + Vector3(0, 0.007, 0), Color(0.24, 0.27, 0.34))
 	e.laatikko(Vector3(0.105, 0.009, 0.065), ty + Vector3(0, 0.0155, 0), Color(0.2, 0.1, 0.34))
-	e.laatikko(Vector3(0.125, 0.085, 0.006), ty + Vector3(0, 0.05, -0.052), Color(0.24, 0.27, 0.34), Vector3(-12, 0, 0))
+	# Kansi auki pöydällä kirjastonhoitajan puolella: pystyssä se olisi leimaavan käden tiellä.
+	e.laatikko(Vector3(0.125, 0.004, 0.082), ty + Vector3(0, 0.002, -0.085), Color(0.24, 0.27, 0.34))
+	e.laatikko(Vector3(0.125, 0.01, 0.004), ty + Vector3(0, 0.005, -0.124), Color(0.24, 0.27, 0.34))
+	# Eräpäivälaput pinossa tyynyn vieressä: otsikkoviiva ja aiemmat leimat (peli leimaa ylimmän, leimasin seisoo pinon päällä).
+	var lappu := Vector3(x - 0.105, 0.8, 0.06)
+	e.laatikko(Vector3(0.075, 0.005, 0.12), lappu + Vector3(0, 0.0025, 0), Color(0.96, 0.95, 0.9))
+	e.laatikko(Vector3(0.06, 0.0006, 0.005), lappu + Vector3(0, 0.0052, 0.05), Color(0.12, 0.33, 0.62))
+	for k in 2:
+		e.laatikko(Vector3(0.026, 0.0006, 0.005), lappu + Vector3(-0.014 + k * 0.03, 0.0052, 0.038), Color(0.3, 0.16, 0.5))
 	var ku := Vector3(x - 0.41, 0.8, 0.3)
 	e.lierio(0.036, 0.032, 0.09, ku + Vector3(0, 0.045, 0), Color(0.62, 0.2, 0.14), Vector3.ZERO, 18)
 	e.lierio(0.031, 0.031, 0.002, ku + Vector3(0, 0.0905, 0), Color(0.1, 0.08, 0.07), Vector3.ZERO, 18)

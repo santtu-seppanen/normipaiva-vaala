@@ -29,6 +29,7 @@ const X1 := 2.65  # ikkunaseinän sisäpinta (+X)
 const Z0 := -7.4  # salin päätyseinä (-Z)
 const Z1 := 1.55  # takaseinä linjaston takana (+Z)
 const H := 2.9  # katon alapinta
+const KATTO_KERROS := 1 << 9  # katto omassa kerroksessaan: 0,3 m sen alla olevat yleisvalot tekisivät siihen kirkkaat läikät
 const RAJA := -2.6  # henkilökunnan puolen klinkkerilattian reuna (x): takatiskin pään ja kioskihyllyn välissä
 const OVI_Z := -2.6  # ulko-oven keskikohta oviseinällä (pelin DOOR_AT)
 const IKKUNAT: Array[float] = [-5.7, -3.5, -1.3]  # ikkunoiden keskikohdat (z)
@@ -104,7 +105,11 @@ static func kuori(p: Node3D, luukku: Array, tx0: float, tx1: float) -> void:
 
 	# Katto: lakattu mäntylauta kentissä, välissä maalatut betonipalkit ja jokaisessa kentässä loisteputkivalaisimet.
 	var katto := pinta(1, Color(0.6, 0.44, 0.26), MANTY, MANTY, 0.12, {"karheus": 0.6})
-	S.pinta(p, Vector3(X1 - X0 + 2.0 * t, 0.1, Z1 - Z0 + 2.0 * t), Vector3(cx, H + 0.05, cz), katto)
+	S.pinta(p, Vector3(X1 - X0 + 2.0 * t, 0.1, Z1 - Z0 + 2.0 * t), Vector3(cx, H + 0.05, cz), katto).layers = KATTO_KERROS
+	for z: float in [-1.2, -5.2]:  # lattiasta ja pöydistä heijastuva tasainen valo kattoon
+		var kv := S.valo(p, Vector3(cx, 0.5, z), Color(1.0, 0.95, 0.86), 1.1, 9.0)
+		kv.light_cull_mask = KATTO_KERROS
+		kv.light_specular = 0.0
 	for z: float in [-2.75, -5.0]:
 		var palkki := S.laatikko(p, Vector3(X1 - X0, 0.26, 0.24), Vector3(cx, H - 0.13, z), B.mat(Color(0.78, 0.77, 0.72)))
 		palkki.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -115,7 +120,7 @@ static func kuori(p: Node3D, luukku: Array, tx0: float, tx1: float) -> void:
 			p.add_child(v)
 	# Salin yleisvalo (linjaston valot ovat pelin lavastuksessa): kantama loppuu ennen tiskiä, joten pelin kuva ei muutu.
 	for x: float in [1.5, -1.6, -4.6]:
-		S.valo(p, Vector3(x, 2.5, -5.4), Color(1.0, 0.95, 0.86), 0.95, 4.4)
+		S.valo(p, Vector3(x, 2.5, -5.4), Color(1.0, 0.95, 0.86), 0.95, 4.4).light_cull_mask &= ~KATTO_KERROS
 
 	# Ikkunat mäntykankaalle, ruutuverhot, patterit ja kukat ikkunalaudoilla.
 	var verho := K.kangas(Color(0.94, 0.94, 0.89), 2, VIHREA, Color.WHITE, 0.07)
