@@ -125,7 +125,7 @@ func _process(delta: float) -> void:
 
 func open_main() -> void:
 	_mode = "main"
-	Sfx.music_play(1.0)  # tunnari soi päävalikossa: biisi ensin, valikko heti perään
+	Sfx.valikkobiisi(1.0)  # tunnari soi päävalikossa: biisi ensin, valikko heti perään
 	_show()
 	if not lataa:
 		_tausta()
@@ -266,7 +266,9 @@ func _confirm_new() -> void:
 	_title("UUSI PELI?", "Jemma, rahat, päivät ja laavun valtaus nollataan.")
 	if Kokeilu.paalla() and Kokeilu.tiedosto_ulkona(SAVE_PATH):
 		_button("Lataa vanha tallennus ensin", func() -> void: Kokeilu.lataa_tallennus(FileAccess.get_file_as_bytes(SAVE_PATH)))
-	_button("Kyllä, aloita alusta", func() -> void: kun_valmis(_aloita_alusta, true))
+	_button("Kyllä, aloita alusta", func() -> void:
+		Sfx.music_stop(0.3)  # heti: selaimessa uusi alku voi odottaa, että rakennus ehtii keskeytyä
+		kun_valmis(_aloita_alusta, true))
 	_button("Takaisin", open_main)
 
 
@@ -289,7 +291,7 @@ func _aloita_alusta() -> void:
 ## (main.gd esirakennus), joten kenttää ei ladata uudelleen. Sivun oma video alkaa heti ja peittää loput rakennuksesta.
 ## Ilman sivun videota main.gd näyttää pelin oman videon, kun maailma on valmis.
 func _aloita_rakennettu() -> void:
-	Sfx.music_stop(0.3)
+	Sfx.music_stop(0.1)  # tunnari ei jää soimaan videon päälle
 	if Alkuvideo.sivulla():
 		game.aloita_alkuvideo()
 	kun_valmis(close)
