@@ -515,7 +515,7 @@ func connect_ports(a: String, b: String) -> bool:
 	var e := _este(a, b)
 	if e != "":
 		_sano(e)
-		Sfx.play("rattle", -8.0, 0.8)
+		Sfx.nappi("liike")
 		return false
 	var src := a if Johto.PORTS[a][3] == "out" else b
 	var dst := b if src == a else a
@@ -538,7 +538,7 @@ func connect_ports(a: String, b: String) -> bool:
 		_kj = null
 		_held = ""
 	tupa.pa_kiepit_paivita(_kj.laji if _kj != null and _kj != tupa.pa_mikkijohto else "")
-	Sfx.play("rattle_hard" if Johto.PORTS[a][2] in ["speakon", "xlr"] else "rattle", -8.0, 1.3)
+	Sfx.nappi("liike")
 	return true
 
 
@@ -558,7 +558,7 @@ func unplug(port: String) -> void:
 	else:
 		j.queue_free()
 	tupa.pa_kiepit_paivita()
-	Sfx.play("rattle", -10.0, 0.9)
+	Sfx.nappi("liike")
 
 
 ## Signaalijohdon irrotus tai kytkentä päätteen ollessa päällä ja tason ollessa ylhäällä paukauttaa.
@@ -1021,7 +1021,7 @@ func _teko_askel(delta: float) -> void:
 			if raja.call(0.48):
 				_kj.kytke(tupa.pa, _kpaa, id)
 				_held = id
-				Sfx.play("rattle_hard" if _kj.laji in ["speakon", "xlr"] else "rattle", -9.0, 1.4)
+				Sfx.nappi("liike")
 			if raja.call(0.76):
 				_kpaa = 1 - _kpaa
 				_kt_malli = _kj.pistokkeet[_kpaa].get_meta("malli")
@@ -1040,7 +1040,7 @@ func _teko_askel(delta: float) -> void:
 				if este != "":
 					_teko.ohi = true
 					_sano(este)
-					Sfx.play("rattle", -8.0, 0.8)
+					Sfx.nappi("liike")
 					_shake = maxf(_shake, 0.25)
 					if not _said.has("vaara") or randf() < 0.4:
 						_said.vaara = true
@@ -1081,7 +1081,7 @@ func _teko_askel(delta: float) -> void:
 				_kj = tupa.pa_mikkijohto
 				_kpaa = 1
 				_held = "mic_out"
-				Sfx.play("rattle", -12.0, 1.3)
+				Sfx.nappi("liike")
 				_puristus = 1.0
 				_teko = {}
 		"kytkin":
@@ -1103,7 +1103,7 @@ func _teko_askel(delta: float) -> void:
 					mix_sw = not mix_sw
 				else:
 					amp_sw = not amp_sw
-				Sfx.play("rattle", -8.0, 1.7)
+				Sfx.nappi("liike")
 				_update_power()
 				_nayta()
 			if t > 0.68 and not _teko.is_empty():
@@ -1133,7 +1133,7 @@ func _irrota(id: String) -> void:
 	var toinen: String = j.paat[1 - paa]
 	conns.erase(dst)
 	tupa.pa_johdot.erase(dst)
-	Sfx.play("rattle", -10.0, 0.9)
+	Sfx.nappi("liike")
 	if j == tupa.pa_mikkijohto and paa == 0:  # mikin pää pysyy mikissä
 		return
 	j.paat[paa] = ""

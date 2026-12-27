@@ -165,7 +165,7 @@ func _shoot() -> void:
 			_reload_t = RELOAD
 			Sfx.play("haulikko_lataus", -2.0)
 		else:
-			Sfx.play("rattle", -8.0, 1.8)
+			Sfx.nappi("liike")
 		return
 	_loaded -= 1
 	if _loaded == 0 and _shells > 0:

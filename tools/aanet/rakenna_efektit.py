@@ -142,6 +142,7 @@ LISTA = [
     kerta("narina", "narina/1", loppu=0.5),
     kerta("hana", "hana/1"),
     iskut("vasara", "vasara/2", maara=4),
+    iskut("kivi", "kivi/1", maara=4),
     iskut("vasara_metalli", "vasara/1", maara=6),
     kerta("halko", "halko/1"),
     kerta("kela", "kela/1"),

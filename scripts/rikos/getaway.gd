@@ -503,7 +503,7 @@ func asenna() -> void:
 	_asennus = true
 	game._show_message("Kiristimet ohjaustankoon, pelti paikalleen ja puoli rullaa jeesusteippiä päälle...", 2.6)
 	for i in 4:
-		Sfx.play("rattle" if i % 2 == 0 else "cloth", -6.0, randf_range(0.9, 1.2))
+		Sfx.play("bike_clunk" if i % 2 == 0 else "cloth", -2.0)
 		await game.get_tree().create_timer(0.6).timeout
 	teline = false
 	asennettu = true
@@ -1371,7 +1371,7 @@ func choose(id: String) -> bool:
 		"ga_reiska_teline":
 			game.money -= HINTA_REISKA
 			teline = true
-			Sfx.play("rattle", -4.0)
+			Sfx.play("bike_clunk", 0.0)
 			game._talk_box.reply("Reiska taivuttaa peltilevyn työpukilla, poraa kaksi reikää ja ojentaa teippirullan. \"Siinä. Kestää vaikka " +
 				"Vaalantien kuopat.\"", game._talk_options(), "Kamerateline reppuun (−%s)." % game._eur(HINTA_REISKA))
 		"ga_reiska_lasit":

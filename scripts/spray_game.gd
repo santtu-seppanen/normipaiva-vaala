@@ -298,7 +298,7 @@ func _process(delta: float) -> void:
 	_noz = _noz.clamp(Vector2(4, 4), Vector2(W - 4, H - 4))
 	if Input.is_action_just_pressed("jump"):
 		_paine = minf(1.0, _paine + 0.35)
-		Sfx.play("rattle", -4.0, randf_range(0.9, 1.1))
+		Sfx.play("tolkki", 1.0)
 		_me.play("Interact", 0.1)
 	var on := spraying() and _paine > 0.05
 	if on:

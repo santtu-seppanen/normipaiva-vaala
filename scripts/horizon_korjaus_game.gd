@@ -1046,7 +1046,7 @@ func _teko_mutteri(delta: float, t: float, napa: String, auki: bool) -> void:
 				_osaan("lahto")
 				_teko.sitten = "nosta"
 			elif not auki and _kiri[napa] >= 1.0:
-				Sfx.play("rattle_hard", -8.0, 1.5)
+				Sfx.play("bike_clunk", -4.0)
 				_osaan("lahto")
 				if napa == "plus":
 					_huuda("a_plus", 1.0, true)
@@ -1078,7 +1078,7 @@ func _teko_nosta(t: float, napa: String) -> void:
 	if not _irti[napa]:
 		_irti[napa] = true
 		_teko.noja = false
-		Sfx.play("rattle", -12.0, 0.8)
+		Sfx.play("bike_clunk", -8.0)
 		if _irti.plus and _irti.miinus:
 			_huuda("a_irti", 1.0, true)
 		else:
@@ -1311,13 +1311,13 @@ func _teko_hihna(delta: float, t: float) -> void:
 			_kt = _raikan_asento("hihna", _rk)
 			_yli = _yli + delta if _kireys > KIREA else 0.0
 			if _yli > 0.22:
-				Sfx.play("rattle_hard", -3.0, 0.6)
+				Sfx.play("bike_clunk", 1.0)
 				Sfx.play("punch_heavy", -8.0, 1.2)
 				_shake = 1.0
 				_moka("c_kirea")
 				_hihna_irti()
 			elif _kierto >= 1.0:
-				Sfx.play("rattle_hard", -7.0, 1.5)
+				Sfx.play("bike_clunk", -3.0)
 				_teko.valmis = true
 				_osaan("lahto")
 				_teko.mista_l = _kl

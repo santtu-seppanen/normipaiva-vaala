@@ -394,7 +394,7 @@ func _tick(delta: float) -> void:
 				_end_z = END_Z
 				if _end_z - _back_z < 0.75:
 					_back_z = END_Z - TUKKI_LEN
-					Sfx.play("rattle_hard", -6.0, 0.7)
+					Sfx.play("puu", -6.0, 0.9)
 					_say_kind("new_log")
 				_rebuild_tukki()
 				_phase = "mark"
@@ -544,7 +544,7 @@ func _cut_through() -> void:
 	body.linear_velocity = Vector3(randf_range(-0.2, 0.2), -0.3, 0.4)
 	body.angular_velocity = Vector3(randf_range(1.5, 3.0), 0, randf_range(-1.0, 1.0))
 	_add_debris(body, 6.0)
-	Sfx.play("rattle_hard", -3.0, 0.8)
+	Sfx.play("puu", -3.0, 0.95)
 	_kerf.visible = false
 	_dust.emitting = false
 	polkyt_made += 1

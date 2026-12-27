@@ -713,7 +713,7 @@ func _move(delta: float) -> void:
 			_spilled = true
 			_stats.laikkyi += 1
 			_say("Läikkyi! Tarjottimen kanssa kävellään." if _carry in LIQUID else "Paisti liukui vadin reunalle! Tarjottimen kanssa kävellään.", 3.0)
-			Sfx.play("water" if _carry in LIQUID else "rattle", -6.0)
+			Sfx.play("water" if _carry in LIQUID else "kilahdus", -2.0)
 	elif not running:
 		_spill_acc = maxf(0.0, _spill_acc - delta)
 	_tray_tilt = lerpf(_tray_tilt, clampf(_spill_acc / 0.7, 0.0, 1.0) if not _spilled else 0.35, minf(1.0, 8.0 * delta))

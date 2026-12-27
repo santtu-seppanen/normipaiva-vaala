@@ -270,7 +270,7 @@ func _begin(p: String) -> void:
 			_tape_case.visible = true
 			_tape.visible = true
 			_hook.visible = true
-			Sfx.play("rattle", -14.0, 2.0)
+			Sfx.play("paperi", -12.0)
 		"taulu":
 			_story = "Myyjä vetää tussilla viivan Heikkisen yli ja teippaa alle lapun."
 			hk.clear_ik()
@@ -489,7 +489,7 @@ func _step_mitta() -> void:
 	hk.set_ik_orient("arm_l", Pose.palm_down(Vector3(-back, -0.7, 0).normalized(), true), 1.0)
 	if pull > 0.1 and not _once.has("zip"):
 		_once.zip = true
-		Sfx.play("rattle", -12.0, 2.6)
+		Sfx.play("paperi", -10.0)
 	if _t > 0.2 and not _once.has("j"):
 		_once.j = true
 		_say("heikkinen", "Sulla oli pienemmät sämpylät! Mää mittaan.")
@@ -532,7 +532,7 @@ func _step_taulu() -> void:
 		tip = _note.position + Vector3(0.28, 0.0, 0.02)
 		if not _once.has("tape"):
 			_once.tape = true
-			Sfx.play("rattle", -14.0, 1.4)
+			Sfx.play("paperi", -12.0)
 	else:
 		var n := int(write * _note_text.length())
 		_note_lab.text = _note_text.substr(0, n)

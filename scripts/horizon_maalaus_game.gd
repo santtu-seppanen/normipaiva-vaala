@@ -187,7 +187,7 @@ func _vari_purkkiin() -> void:
 func _valitse_vari(i: int) -> void:
 	_vari = posmod(i, VARIT.size())
 	_vari_purkkiin()
-	Sfx.play("rattle", -8.0, randf_range(0.9, 1.1))
+	Sfx.nappi("liike")
 
 
 func _sano(t: String) -> void:

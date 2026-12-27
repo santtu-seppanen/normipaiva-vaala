@@ -657,7 +657,7 @@ func _osumapalaute(a: Dictionary, b: Dictionary, o: int) -> void:
 	_shake = maxf(_shake, 0.5 if o == 3 else 0.25)
 	_polly(to_local(_karki(a)), Color(0.95, 0.9, 0.75))
 	if o == 3:
-		Sfx.play("rattle_hard", -2.0, 0.9)
+		Sfx.play("tolkki", 3.0)
 		Sfx.play("punch_heavy", -4.0, 1.1)
 		var att: Node3D = b.sankko
 		var hold := Node3D.new()
@@ -680,7 +680,7 @@ func _osumapalaute(a: Dictionary, b: Dictionary, o: int) -> void:
 			"w": Vector3(rng.randf_range(-7, 7), rng.randf_range(-3, 3), rng.randf_range(-7, 7)), "c": hold.to_local(c0), "maa": 0})
 	else:
 		Sfx.play("punch", -3.0, 0.8 if o == 1 else 1.3)
-		Sfx.play("rattle", -8.0, 0.7)
+		Sfx.play("tolkki", -3.0)
 
 
 func _polly(p: Vector3, col: Color) -> void:
@@ -723,7 +723,7 @@ func _lenna(dt: float) -> void:
 			f.maa = int(f.maa) + 1
 			f.v = Vector3((f.v as Vector3).x * 0.5, -(f.v as Vector3).y * 0.35, (f.v as Vector3).z * 0.5)
 			f.w = w * 0.4
-			Sfx.play("rattle", -8.0, 1.2)
+			Sfx.play("tolkki", -3.0)
 			if int(f.maa) >= 2:
 				f.v = Vector3.ZERO
 

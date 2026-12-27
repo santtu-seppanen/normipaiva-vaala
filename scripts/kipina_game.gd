@@ -285,7 +285,7 @@ func _build_stage() -> void:
 	_vahti.tikku_sytykkeessa.connect(_sytytys)
 	_vahti.raapaisi.connect(func() -> void: Sfx.play("tulitikku", -4.0))
 	_vahti.putosi.connect(func(laji: String) -> void: Sfx.play("step_wood", -12.0, 1.3 if laji == "pilke" else 0.95))
-	_vahti.kolahti.connect(func() -> void: Sfx.play("rattle", -9.0))
+	_vahti.kolahti.connect(func() -> void: Sfx.play("bike_clunk", -5.0))
 	_me = _vahti.hahmo
 	_cam = Camera3D.new()
 	_cam.fov = FOV
@@ -677,7 +677,7 @@ func _sytytys() -> void:
 		_say("Tikku sammui eikä sytyke ottanut tulta. Tikkuja jäljellä %d." % _matches, 3.0)
 		if is_havut:
 			_smoke = 3.0
-		Sfx.play("rattle", -12.0, 1.4)
+		Sfx.play("tulitikku", -9.0)
 		# Sytyke on nyt märkä tai kulunut: sitä ei voi käyttää heti uudelleen (vain rajalliset kuluvat).
 		_sel.clear()
 

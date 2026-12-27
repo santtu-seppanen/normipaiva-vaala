@@ -175,7 +175,7 @@ func _isku(p: Vector3, d: Vector3) -> void:
 	Roiskeet.palat3d(self, m, Color(0.66, 0.67, 0.68), 14, 8.0, Vector3(0.22, 0.03, 0.14))
 	var gp: Vector3 = (get_parent() as Node3D).to_global(m)
 	Sfx.play_at(gp, "punch_heavy", 8.0, 0.55)
-	Sfx.play_at(gp, "rattle_hard", 8.0, 0.7)
+	Sfx.play_at(gp, "bike_fall", 6.0)
 	Sfx.play_at(gp, "rajahdys_ilma", -2.0, 0.7)
 
 

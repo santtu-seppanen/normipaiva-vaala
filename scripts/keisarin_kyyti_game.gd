@@ -640,7 +640,7 @@ func _drive(delta: float) -> void:
 						_v *= 0.65
 					_puff(Vector3(_x + sd * WHEEL_X, 0.1, -oz))
 					_say("%s pyörä osui %s!" % ["Oikea" if sd > 0.0 else "Vasen", info.name], 2.5)
-					Sfx.play("punch" if o.kind != "kuoppa" else "rattle", -5.0, 0.8)
+					Sfx.play("punch" if o.kind != "kuoppa" else "body_fall", -3.0)
 					break
 	# Ojan reuna kallistaa jatkuvasti.
 	if absf(_x) > DITCH_X:

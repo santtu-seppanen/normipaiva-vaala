@@ -298,7 +298,7 @@ func _ammu() -> void:
 		if _say_t <= 0.0:
 			_say = "Ammukset loppu!"
 			_say_t = 1.6
-			Sfx.play("rattle", -8.0)
+			Sfx.nappi("liike")
 		return
 	_seuraa = {}
 	_jaljella -= 1

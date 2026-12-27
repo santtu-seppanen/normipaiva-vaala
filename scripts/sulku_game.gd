@@ -675,7 +675,7 @@ func _tick_player(delta: float) -> void:
 				else:
 					_mode = "tyo"
 					_me.play("Walk" if _job.laji == "portti" else "Idle", 0.15, (1.0 if float(_job.to) > float(_job.from) else -1.0) * 0.9)
-					Sfx.play("door" if _job.laji == "portti" else "rattle", -8.0, 0.6)
+					Sfx.play("door" if _job.laji == "portti" else "bike_clunk", -4.0)
 				return
 			var to: Vector3 = _route[0]
 			var step := RUN * delta
