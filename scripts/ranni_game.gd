@@ -328,7 +328,7 @@ func _alt_action() -> void:
 	_move_t = 0.0
 	_bal = 0.0
 	_bal_v = 0.0
-	Sfx.play("rattle", -6.0, 0.9)
+	Sfx.play("bike_clunk", -2.0)
 	_say_kind("move")
 
 
@@ -403,7 +403,7 @@ func _tick(delta: float) -> void:
 func _fall() -> void:
 	fell_off = true
 	_fall_t = 0.0
-	Sfx.play("rattle_hard", -2.0, 0.8)
+	Sfx.play("bike_fall", -3.0)
 	get_tree().create_timer(0.8).timeout.connect(func() -> void: Sfx.play("body_fall", -2.0))
 	_task.text = "TIKKAAT KAATUU!"
 	_say_kind("fall")

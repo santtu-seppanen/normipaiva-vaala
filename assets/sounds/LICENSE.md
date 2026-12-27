@@ -19,7 +19,6 @@ public domain, paitsi bike_ride, bike_clunk ja bike_root (CC BY-SA 4.0).
 | glass_2/3.ogg, bike_fall.ogg, body_fall.ogg | "75 CC0 breaking/falling/hit SFX" – https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx |
 | punch_*, step_* | Kenney "Impact Sounds" – https://kenney.nl/assets/impact-sounds |
 | coins_*, door_*, cloth.ogg | Kenney "RPG Audio" – https://kenney.nl/assets/rpg-audio |
-| rattle_*.ogg, rattle_hard_*.ogg | Kenney "Impact Sounds" – https://kenney.nl/assets/impact-sounds |
 | pedal_squeak_*.ogg, pedal_creak_*.ogg | "100 CC0 metal and wood SFX" – https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | alert*.ogg | Kenney "Interface Sounds" – https://kenney.nl/assets/interface-sounds |
 | nappi_liike_*.ogg | "Tape Recorder Opening and Closing" (Spring Spring) – https://opengameart.org/content/tape-recorder-opening-and-closing-sound-effects (leikattu) |

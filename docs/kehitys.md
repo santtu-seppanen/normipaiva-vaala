@@ -54,6 +54,12 @@ kuvat kunnossa, 2026-12-01).
 
 **Istumajärjestelmä (päätös 2026-12-01, entiset V-50 ja V-51):** `Seat`/`Contact`/`Pose.sit` jätetään koodiin: mikään pelin istumapaikka ei käytä `Pose.sit`:iä (istujat käyttävät `Pose.seat`:ia), mutta `Contact.foot_basis` ja `Seat.of` ovat jalkojen asettelun (`Pose.feet_to_floor`) käytössä, joten poisto ei kannata. Poistettujen vanhojen asennot-testien (`h`, `lapimenot`) ominaisuudet (junan riisunta, vanhan kartan istumapaikat) on poistettu pelistä; istujien läpimenot kattavat `asennot c` ja `f`.
 
+`GODOT_AIKARAJA=2400 tools/testit/aja.sh --kiintea scene tynnyri_ajo`: luku 3 Tynnyrisauna alusta mopon avaimiin näppäintapahtumilla, kuvat ja `TA`-rivit (`TA_ALKU=korjaus` aloittaa korjauksesta).
+
+`--headless --scene=vinkki` (`tools/testit/vinkki.gd`): vinkkinapin vinkit pääpolun joka vaiheelle, niiton kuittaus neljänneksellä,
+heinäketju loppuun pelkällä niitetyllä heinällä ja lisäpellon palkka ja maine.
+`BAL_OSA=heina|vilja|apu tools/testit/aja.sh --headless --kiintea scene kaisua_ajo` (aseta `GODOT_AIKARAJA=3000` tai enemmän): Kaisuan peltotöiden kestot ja palkat balanssia varten ([balanssi-kaisua.md](balanssi-kaisua.md)).
+
 `tools/testit/aja.sh scene saunakorjaus_pelaa --nopea`: savusaunan korjaus pelattuna alusta loppuun (kivet, kiuas, lauteet, terva, räppänä, ovi) oikeilla näppäimillä. `--vaiheet=luukku,ovi` pelaa vain luetellut vaiheet ja merkitsee muut tehdyiksi (noin 2 min). Lauteet ovat 3D-peli saunan sisällä: ne pelaa `tools/testit/laituri_auto.gd` pelin omilla toiminnoilla (tähtäys, vääntö, uusi lankku, napautus ja täydet iskut; kuvat `lauteet_*`), ja sama apuri pelaa ne läpipeluussa (`lapipeluu.gd _lauteet`). Kivien keruu rannalla ja vaihto kiukaaseen ovat 3D-pelejä: ne pelaavat `tools/testit/kivet_auto.gd` ja `tools/testit/kiuas_auto.gd` (kuvat `kivet_*` ja `kiuas_*`; läpipeluussa `lapipeluu.gd _kivipeli`). Tervauksen pelaa `tools/testit/terva_auto.gd`: seinä jätetään ensin kesken, peliin palataan ja se tehdään loppuun (kuvat `terva_*`). Räppänän ja oven pelaa `tools/testit/ovi_auto.gd`, kumpikin ensin kesken jättäen (kuvat `luukku_*` ja `ovi_*`). Testi tarkistaa, että keruun jälkeen kivisanko on kädessä (`KORJAUS kivet`) ja että kiuas on valmis (`KORJAUS kiuas`). Kävelijä hakee reitin törmäysmuodoista; kun se juuttuu puuhun tai seinään, se tulostaa esteen (`KORJAUS …: este`), merkitsee kohdan tukkoon ja kiertää (enintään 6 kertaa).
 
 `tools/testit/aja.sh scene saunakorjaus`: korjauksen vaiheet nopeasti ja kuvat valmiista savusaunasta. `_hehku_terassi`, `_hehku_takaa` ja `_hehku_sisalla`
@@ -811,7 +817,7 @@ ja liput asetetaan suoraan vaihe kerrallaan (kohtaukset testaavat `tarina_arki`,
 tarkistetaan pääpolun avoin vaihe (`quests.active_step`), päiväkirjan luvut ja avainten ehto (`"luvut"`, vaikka luottamus olisi
 100): Arki (ensimmäinen puhe asettaa `ilta_auki` ja `ilta_esitelty`, ei_esta-vaiheet kahvi, halko, kalja ja yö ennen saunaa,
 yö `yo_1` ennen löylyjä, löylyt ilman hommapäiviä eivät riitä), Kaisua (heinäketju, Raijan
-paalikauppa pakollinen, toinen ketju: pelkkä puinti ei riitä), Tynnyrisauna (vihje, tarvikkeet missä järjestyksessä tahansa,
+paalikauppa pakollinen, lisäpellot vapaaehtoisia), Tynnyrisauna (vihje, tarvikkeet missä järjestyksessä tahansa,
 kuljetus, korjaus, ensilöylyt), Vaala lukkorivinä, luottamus 49 → "Melekein", 50 → avaimet kerran, näytös 2, Vaala auki ja
 tallennus. Lopuksi tasapaino: tyypillinen peli oikeilla `main._luottamus`-syillä päivä päivältä ja avainten päivä
 (rivi `TP tasapaino`, tavoite 5–7 päivää, tarkistetaan) ja samat päivät markkoina (`TP rahat`: Kaisuan peltojen

@@ -547,7 +547,7 @@ func _testi_liikenne(cars: Array, paikka: String, kuva: String) -> void:
 		var mi := c as MeshInstance3D
 		if mi != null and mi.mesh is ArrayMesh:
 			for s in mi.mesh.get_surface_count():
-				var m: Material = mi.mesh.surface_get_material(s)
+				var m: Material = mi.get_active_material(s)
 				if m is ShaderMaterial and (m as ShaderMaterial).get_shader_parameter("maali") == _tex:
 					maali_ok = true
 		elif c is Node3D and c.get_child_count() == 1 and c.get_child(0) is MeshInstance3D and absf((c as Node3D).position.y - 0.29) < 0.01:

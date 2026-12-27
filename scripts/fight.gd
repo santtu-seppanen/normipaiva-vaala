@@ -431,7 +431,7 @@ func on_hit(attacker: Node3D, target: Node3D, blocked: bool, kind: String) -> vo
 	if kind == "bag":
 		Sfx.play("glass", -6.0)
 	elif kind == "throw":
-		Sfx.play("rattle_hard", 0.0, 0.9)  # tölkki kolahtaa
+		Sfx.play("tolkki", 3.0)  # tölkki kolahtaa
 	_hitstop = 0.09 if big else 0.05
 	_shake = 0.35 if big else 0.15
 	_punch = 1.0 if big else 0.5
@@ -650,14 +650,14 @@ func _update_cans(delta: float) -> void:
 			if blocked:
 				c.vel = Vector2(-dir * 2.5, 4.0)  # kimpoaa hukkaan
 				c.spent = true
-				Sfx.play("rattle_hard", -4.0, 1.3)
+				Sfx.play("tolkki", 1.0, 1.1)
 			else:
 				_foam(node.position)
 				node.queue_free()
 				_cans.erase(c)
 			continue
 		if node.position.y <= 0.05:
-			Sfx.play("rattle", -6.0, 1.2)
+			Sfx.play("tolkki", -1.0)
 			node.queue_free()
 			_cans.erase(c)
 		elif absf(node.position.x) > Fighter.STAGE + 3.0:

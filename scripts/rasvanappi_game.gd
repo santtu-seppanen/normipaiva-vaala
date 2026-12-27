@@ -506,7 +506,7 @@ func _luukku_step(delta: float) -> void:
 				_puff_dust()
 	if _t - delta < 1.5 and _t >= 1.5:
 		_hatch_to = 1.0
-		Sfx.play("rattle", -6.0, 0.7)
+		Sfx.play("puu", -6.0, 1.0)
 	if _t - delta < 1.8 and _t >= 1.8:
 		_bubble = "Mitä?"
 		_talk_t = 0.8
@@ -535,9 +535,9 @@ func _luukku_step(delta: float) -> void:
 		if a > 1.9 and a - delta <= 1.9:
 			_hatch_to = 0.0
 			_bubble = ""
-			Sfx.play("rattle", -5.0, 0.7)
+			Sfx.play("puu", -5.0, 1.0)
 		if a > 2.4 and a - delta <= 2.4:
-			Sfx.play("rattle_hard", -4.0, 0.8)
+			Sfx.play("puu", -4.0, 0.9)
 		if a > 2.9 and a - delta <= 2.9:
 			Sfx.play("door", -2.0, 0.8)
 		if a > 2.9:
@@ -876,7 +876,7 @@ func _lights_out() -> void:
 		_hall.cam.current = true
 		if fps_valinta:
 			_hall.set_fps(true)
-	Sfx.play("rattle", -2.0, 2.2)  # katkaisijan naksahdus
+	Sfx.nappi("liike")  # katkaisijan naksahdus
 	_shake = 0.2
 
 
@@ -1238,7 +1238,7 @@ func _end() -> void:
 	_t = 0.0
 	if _hall != null and _hall.fps:
 		_hall.set_fps(false)  # valot syttyvät: koko halli näkyviin ylhäältä (valinta säilyy seuraavaan kertaan)
-	Sfx.play("rattle", -2.0, 2.2)
+	Sfx.nappi("liike")
 	var lines: Array = rules.get("end_lines", ["Joku löytää valokatkaisijan. Kaikki jähmettyvät.", "Kukaan ei katso ketään silmiin."])
 	if _early:
 		lines = ["Konttaat ovelle ja haet vaatteet penkiltä.", "Pimeästä kuuluu: \"Hihii, joko lähdet?\""]

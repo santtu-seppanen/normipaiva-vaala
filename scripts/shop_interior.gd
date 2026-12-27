@@ -358,7 +358,7 @@ func leave_own() -> void:
 	has_beer = false
 	cart.clear()
 	_update_carry()
-	Sfx.play("rattle", -10.0, 0.8)
+	Sfx.play("kilahdus", -6.0)
 
 
 ## Maksamatta ulos: kaikki korin tavarat lähtevät mukaan, kauppias tulee perään.
@@ -482,7 +482,7 @@ func _shelf_logic(prod: String, e: bool) -> void:
 	var cols: Array = COLORS.keys()
 	if Input.is_action_just_pressed("bell"):
 		_sel[prod] = (_sel.get(prod, 0) + 1) % cols.size()
-		Sfx.play("rattle", -14.0, 1.6)
+		Sfx.nappi("liike")
 	var col: String = cols[_sel.get(prod, 0)]
 	_highlight(prod, col)
 	var have: String = bag.get(prod, "")

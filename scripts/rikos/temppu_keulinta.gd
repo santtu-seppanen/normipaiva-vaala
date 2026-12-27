@@ -486,7 +486,7 @@ func tick(tt: float, dt: float) -> void:
 		kulma += om * dt
 		if kulma <= 0.0:
 			if om < -1.2:
-				Sfx.play("rattle_hard", -12.0, 1.3)  # etupyörä tömähtää tiehen
+				Sfx.play("body_fall", -8.0)  # etupyörä tömähtää tiehen
 			kulma = 0.0
 			om = maxf(om, 0.0)
 	else:
@@ -582,7 +582,7 @@ func _kaatuu_tick(dt: float) -> void:
 	var aanet: int = o.aanet
 	if aanet == 0 and lt >= 0.95:
 		o.aanet = 1
-		Sfx.play("rattle_hard", -6.0, 1.0)
+		Sfx.play("body_fall", -2.0)
 	elif aanet == 1 and lt >= 1.55:
 		o.aanet = 2
 		Sfx.play("bike_fall", -3.0, 1.0)

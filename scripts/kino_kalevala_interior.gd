@@ -176,7 +176,7 @@ func break_film() -> void:
 	Puristin.palauta(liimaus)
 	Puristin.katko(liimaus, true)
 	_proj_snd.stop()
-	Sfx.play("rattle_hard", -6.0, 0.8)
+	Sfx.play("paperi_taitto", -3.0)
 	say(clubber, "Filmi katkesi! Osaako joku liimata? Puristin on projektorin vieressä.", 5.0)
 	for i in audience.size():
 		if i % 2 == 0:

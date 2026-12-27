@@ -2351,7 +2351,7 @@ static func _add_letti(c: Node3D, col: Color) -> void:
 	var key := "letti/" + str(body.mesh.get_rid())
 	if not Lukko.on(_cap_cache, key):
 		var grid := _skull_grid(body.mesh, rest.origin, mb)
-		Lukko.aseta(_cap_cache, key, _letti_mesh(grid))
+		Lukko.aseta_verkolle(_cap_cache, _cap_omistajat, key, _letti_mesh(grid), [body.mesh])
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/hair_gel.gdshader")
 	mat.set_shader_parameter("hair", col)
@@ -2513,7 +2513,7 @@ static func skull_dims(c: Node3D) -> Dictionary:
 			zb = prev.back
 			hw = prev.half
 		(out.rows as Array).append({"y": y0, "front": zf, "back": zb, "half": hw})
-	Lukko.aseta(_cap_cache, key, out)
+	Lukko.aseta_verkolle(_cap_cache, _cap_omistajat, key, out, [body.mesh])
 	return out
 
 
@@ -2597,7 +2597,7 @@ static func tuck_hair(c: Node3D, reuna := {}) -> void:
 	var body := vartalo(c)
 	var key := "grid/" + str(body.mesh.get_rid())
 	if not Lukko.on(_cap_cache, key):
-		Lukko.aseta(_cap_cache, key, _skull_grid(body.mesh, rest.origin, mb))
+		Lukko.aseta_verkolle(_cap_cache, _cap_omistajat, key, _skull_grid(body.mesh, rest.origin, mb), [body.mesh])
 	if not reuna.is_empty():  # lippiksen avaruuteen
 		var ero := CAP_OFFSET + cap_delta(c)
 		var t: Plane = reuna.taso
@@ -2653,6 +2653,7 @@ const NT := 48
 const NP := 18
 const PSI_MIN := -60.0
 static var _cap_cache := {}
+static var _cap_omistajat := {}  # Lukko.aseta_verkolle
 
 
 ## Karhu-lippis, joka mukailee kaljun pään muotoja: kupu mallinnetaan hahmon oman kallon pinnasta,
@@ -2686,7 +2687,7 @@ static func add_cap(c: Node3D) -> void:
 		var grid := _skull_grid(body.mesh, rest.origin, mb)
 		var lippis := {"grid": grid, "crown": _cap_crown(grid), "brim": _cap_brim(grid, cloth,
 			CAP_PIPING if kind == "karhu" else Color(0.95, 0.95, 0.92))}
-		Lukko.aseta(_cap_cache, key, lippis)
+		Lukko.aseta_verkolle(_cap_cache, _cap_omistajat, key, lippis, [body.mesh])
 	var data: Dictionary = Lukko.hae(_cap_cache, key)
 	_tuck_hair(sk, body, data.grid, rest.origin, mb)
 	var cap := Node3D.new()
@@ -2742,7 +2743,7 @@ static func add_headband(c: Node3D) -> void:
 	for m in meshes:
 		key += "/" + str(m.get_rid())
 	if not Lukko.on(_cap_cache, key):
-		Lukko.aseta(_cap_cache, key, _headband_mesh(_headband_ring(meshes, rest.origin, mb)))
+		Lukko.aseta_verkolle(_cap_cache, _cap_omistajat, key, _headband_mesh(_headband_ring(meshes, rest.origin, mb)), meshes)
 	var mi := MeshInstance3D.new()
 	mi.mesh = Lukko.hae(_cap_cache, key)
 	var mat := StandardMaterial3D.new()
@@ -2869,7 +2870,7 @@ static func add_koppa(c: Node3D) -> void:
 		key += "/" + str(m.get_rid())
 	if not Lukko.on(_cap_cache, key):
 		var ring := _headband_ring(meshes, rest.origin, mb, func(_th: float) -> float: return KOPPA_RIM_Y + 0.01, 0.02)
-		Lukko.aseta(_cap_cache, key, _koppa_mesh(_koppa_rim(ring)))
+		Lukko.aseta_verkolle(_cap_cache, _cap_omistajat, key, _koppa_mesh(_koppa_rim(ring)), meshes)
 	var mi := MeshInstance3D.new()
 	mi.mesh = Lukko.hae(_cap_cache, key)
 	var mat := ShaderMaterial.new()
@@ -3011,7 +3012,7 @@ static func add_stetson(c: Node3D) -> void:
 	var key := "stetson/" + str(body.mesh.get_rid())
 	if not Lukko.on(_cap_cache, key):
 		var grid := _skull_grid(body.mesh, rest.origin, mb)
-		Lukko.aseta(_cap_cache, key, {"grid": grid, "mesh": _stetson_mesh(grid)})
+		Lukko.aseta_verkolle(_cap_cache, _cap_omistajat, key, {"grid": grid, "mesh": _stetson_mesh(grid)}, [body.mesh])
 	var data: Dictionary = Lukko.hae(_cap_cache, key)
 	_tuck_hair(sk, body, data.grid, rest.origin, mb)
 	var h := MeshInstance3D.new()

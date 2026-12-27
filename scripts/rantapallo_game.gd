@@ -741,7 +741,7 @@ func _maali(kuka: int) -> void:
 	if nopea:
 		return
 	Sfx.play("alert", -6.0, 1.6)
-	Sfx.play("coin" if kuka == 0 else "rattle_hard", -7.0)
+	Sfx.play("coin" if kuka == 0 else "punch", -7.0)
 	if kuka == 0:
 		Sfx.play("aplodit", -9.0)
 	_sano("MAALI!   %d – %d" % [_score[0], _score[1]], 1.9)

@@ -145,7 +145,7 @@ func _reel_step(delta: float) -> void:
 		_cue_seen = 1.0
 	if _t >= _c2 + TAIL and _t - delta < _c2 + TAIL:
 		kino.set_screen(3.0, _reel)  # häntänauha: valkoista kankaalla
-		Sfx.play("rattle", -12.0, 1.4)
+		Sfx.play("bike_clunk", -8.0)
 	if _t >= _c2 + GIVE_UP:
 		_runout()
 		return
@@ -167,7 +167,7 @@ func _press() -> void:
 	if _motor_t < 0.0:
 		_motor_t = _t
 		kino.set_running(_other(), true)
-		Sfx.play("rattle", -10.0, 0.7)
+		Sfx.play("bike_clunk", -6.0)
 		_comment("Kone %s käy." % ["A", "B"][_other()], 1.5)
 		return
 	_changeover(_t)

@@ -800,7 +800,7 @@ func _yla_irti(s: float) -> void:
 		Sfx.play_on(_d, "cloth", -4.0)
 		if n == 0:  # solmun hapuilu: kuusi pientä naksahdusta
 			for i in 6:
-				get_tree().create_timer(0.055 * i).timeout.connect(func() -> void: Sfx.play_on(_d, "rattle", -16.0, 1.6))
+				get_tree().create_timer(0.055 * i).timeout.connect(func() -> void: Sfx.play_on(_d, "puu", -15.0, 1.1))
 	if s >= Kaarmetanssi.R_OFF and _prop.state == Rekvisiitta.HIDDEN and _d.top_visible():
 		if _d.set_top_visible(false):
 			_prop.grab(_d.transform * _kasi_ote("_r"))

@@ -1371,6 +1371,7 @@ func _process(delta: float) -> void:
 	_bussi_tick()
 	_lennokit_vaalassa_tick()
 	_headphones_keys()
+	_vinkki_keys()
 	_phone_keys()
 	match state:
 		"ulkona":
@@ -3072,12 +3073,12 @@ func _pick_berries(dt: float) -> void:
 		walker_out.pose = "Crouch_Idle" if _pick_down else ""
 		_pick_idle = 0.0
 		if _pick_poimuri and _pick_down:
-			Sfx.play("rattle", -14.0, 1.7)  # piikit raapivat varpuja
+			Sfx.play("oksa", -12.0, 1.1)  # piikit raapivat varpuja
 	elif Input.is_action_just_pressed(other):
 		_pick_meter -= PICK_FUMBLE
 		_pick_fumbles += 1
 		_pick_idle = 0.0
-		Sfx.play("rattle", -12.0, 1.4)
+		Sfx.play("oksa", -9.0)
 	elif _pick_idle > PICK_IDLE:
 		_pick_meter -= PICK_DECAY * dt
 	_pick_meter = clampf(_pick_meter, 0.0, 1.0)
@@ -5323,7 +5324,7 @@ func _on_kipina_finished(r: Dictionary) -> void:
 	_varuskunta_night(intro + "Sitten nukuit loppuyön makuupussissa teltassa kasarmin takakentällä.\n", false)
 
 
-## Pelkkä harjoitus (`<sivu>/normipaiva-vaala/sota`, osoitekoodi `?koodi=sota`; työpöydällä `-- --sota`): pelimaailmaa ei
+## Pelkkä harjoitus (`<sivu>/?koodi=sota`, osoitekoodi `?koodi=sota`; työpöydällä `-- --sota`): pelimaailmaa ei
 ## rakenneta eikä tallenneta, ja lopetus (F) ja harjoituksen loppu aloittavat harjoituksen alusta. Ei huijauskoodi:
 ## näppäiltynä `sota` ei tee mitään.
 const SOTA_POLKU := "sota"
@@ -6156,7 +6157,7 @@ func _ostaja_perkaa() -> void:
 	_advance_clock(OSTAJA_PERKAUS_MIN)
 	tilat.first("marjojen_perkaus", 0.1)
 	tilat.add("stressi", 0.03)
-	Sfx.play("rattle", -10.0, 1.3)
+	Sfx.play("cloth", -8.0)
 	_talk_box.reply("Hyvä. Tuulettaa vaan laatikossa ja lehdet pois. Nyt ne on kaupan tavaraa.", _talk_options(), _ostaja_info())
 	_save_game()
 
@@ -6170,7 +6171,7 @@ func _ostaja_lajittele() -> void:
 	_tatit_pois(0)
 	_advance_clock(LAJITTELU_MIN)
 	tilat.first("tattien_lajittelu", 0.1)
-	Sfx.play("rattle", -12.0, 0.9)
+	Sfx.play("cloth", -10.0)
 	_talk_box.reply("No niin. Kato aina jalka ja pillit, ennen ku otat. Huomenna saat tuoda loput.", _talk_options(),
 		_ostaja_info("%d l sappitatteja roskiin" % n))
 	_save_game()
@@ -8921,6 +8922,15 @@ func _clock_fast_keys() -> void:
 	_clock_hud.fast = _clock_fast
 
 
+## Vinkkinappi (R): päätarinan seuraava askel viestinä. Ei minipeleissä eikä valikoissa.
+func _vinkki_keys() -> void:
+	if not Input.is_action_just_pressed("advice") or cutscene.busy or _talk_box.is_open() or _item_menu.is_open() \
+			or _paper.visible or _inventory.visible or not state in NIGHT_STATES or CamCtl.typing:
+		return
+	var ohita := ["hommat"] if hommat != null and hommat.active and hommat.all_done() else []
+	_show_message("Vinkki: " + Settings.key_hint(quests.seuraava_vinkki(tilat.firsts, quest_flag, ohita)), 7.0)
+
+
 func _headphones_keys() -> void:
 	_hp_label.text = headphones.hud_text(Settings.action_key("next_song"))
 	_hp_label.visible = _hud.visible and _hp_label.text != ""
@@ -10265,7 +10275,7 @@ const CHEAT_RAHAA_EUR := 20.0
 ## (ilmaiseksi) ja nostaa tarinan näytökseen III: Kajaani auki, Helenan lupaus annettu, mopo Kajaanin aseman edessä.
 const CHEAT_KAJAANI := "kajaani"
 var _cheat_buf := ""
-## Huijauskoodi osoitteesta (selainversio): `.../normipaiva-vaala/kajaani` ohjautuu 404.html:n kautta osoitteeseen `?koodi=kajaani`.
+## Huijauskoodi osoitteesta (selainversio): `<sivu>/?koodi=kajaani`.
 ## Koodi ajetaan kerran, kun peli on ulkona eikä välianimaatio tai keskustelu ole käynnissä (kosketuslaitteella ei ole näppäimistöä).
 var _url_cheat := ""
 
@@ -12277,6 +12287,7 @@ func _farm_logic(k: Node3D) -> bool:
 		k.set_meta("kytketty", true)
 		k.message.connect(func(t: String, secs: float) -> void: _show_message(t, secs))
 		k.paid.connect(_kaisua_paid)
+		k.maineikas.connect(func(m: float) -> void: maine = clampf(maine + m, 0.0, 100.0))
 		k.legend.connect(func(id: String) -> void:
 			_ending(id)
 			_luottamus("kaisua", id))
@@ -13132,7 +13143,7 @@ func _nuotio_logic(e: bool) -> bool:
 			_set_carry("")
 			tilat.first("arki_halko", 0.1)  # luku 1 Arki: halot nuotiolle (ensimmäisen illan askare)
 			var syttyi: bool = mokki.nuotio_lisaa()
-			Sfx.play("tulitikku" if syttyi else "rattle", -3.0)
+			Sfx.play("tulitikku" if syttyi else "puu", -3.0)
 			if syttyi:
 				_show_message("Nuotio syttyy. Kannoilta näkee tuleen.", 2.5)
 				if _once_today("nuotio"):
@@ -13483,7 +13494,7 @@ func _hommat_logic(e: bool, near: Callable) -> bool:
 				_hint.text = "[E] Ota täysi sanko huussin takaluukusta (%d / 3)%s" % [trips, _lisa_vihje("huussi")]
 				if e:
 					_set_carry("sanko")
-					Sfx.play("rattle", -6.0, 0.7)
+					Sfx.play("vasara_metalli", -8.0, 0.9)
 					_show_message("Sanko on täynnä ja haisee. Kanna se kompostiin: kävele rauhassa, ettei läiky.", 3.0)
 			else:
 				_hint.text = "Kädet täynnä. Vie ensin %s." % ("sanko kompostiin" if _carry == "sanko" else "tavarat pois")
@@ -13507,7 +13518,7 @@ func _hommat_logic(e: bool, near: Callable) -> bool:
 				if e:
 					t += 0.1
 					hommat.progress["komposti"] = t
-					Sfx.play("rattle", -8.0, 0.6)
+					Sfx.play("step_grass", -6.0)
 					mokki.komposti_soil.rotation.y = randf_range(-0.1, 0.1)
 					mokki.komposti_soil.scale.y = 0.9 + randf() * 0.15
 					tilat.add("stamina", -0.01)
@@ -15586,7 +15597,7 @@ func _pullonkeraus() -> void:
 	tilat.first("pullonkeraus", 0.2)
 	tilat.add("stressi", 0.05)
 	tilat.add("nalka", -0.05)
-	Sfx.play("rattle", -4.0, 1.1)
+	Sfx.play("kilahdus", 0.0)
 	_save_game()
 	_talk_box.reply(["Hei, se kerää meidän pullot! Kiitti, setä.", "Aamulla on aina enemmän pulloja ku väkeä. Ota vaan.", "Pantti jaetaan puoliksi. Ei, vitsi, ota kaikki."].pick_random(),
 		_talk_options(), "%d pulloa ja tölkkiä aidan takaa, pantti +%s mk. Talteen %s. 40 minuuttia kului." % [n, _eur(pantti),
@@ -16808,7 +16819,7 @@ func _start_pa() -> void:
 func _pa_off() -> void:
 	mokki_int.set_pa(false)
 	mokki.set_pa_level(0.0)
-	Sfx.play("rattle", -8.0, 1.6)
+	Sfx.nappi("liike")
 	mokki_int.say("No niin, hiljaista. Pääte ensin pois, sitten mikseri.")
 	_show_message("PA sammutettu.", 2.0)
 
@@ -21728,6 +21739,7 @@ func _help_text() -> String:
 	parts.append(k.call("inventory", "reppu"))
 	parts.append(k.call("map", "kartta"))
 	parts.append(k.call("journal", "päiväkirja"))
+	parts.append(k.call("advice", "vinkki"))
 	if headphones.found:
 		parts.append(k.call("headphones", "Walkman"))
 	if phone.found:
@@ -23015,7 +23027,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 ## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
@@ -23424,7 +23436,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -36077,7 +36089,7 @@ func _on_vat_menu(id: String) -> void:
 		"sokeri":
 			has_sugar = false
 			m.sokeri = true
-			Sfx.play("rattle", -10.0, 1.6)
+			Sfx.play("paperi", -8.0)
 			_show_message("Sokeri saaviin. Saavissa: %s." % _vat_text(where), 2.5)
 		"kayma":
 			_mwine_start_ferment()
@@ -36156,7 +36168,7 @@ const LAWN_DONE := 0.9  # tämä osuus leikattuna = valmis
 ## Kivi Santun leikkurin terään: yskii, ja joka toisella kerralla sammuu (naru uudestaan).
 func _mokki_lawn_hit(o: Dictionary) -> void:
 	mokki_lawn.remove_object(o)
-	Sfx.play("rattle_hard", 0.0, 0.8)
+	Sfx.play("vasara_metalli", 0.0, 0.9)
 	mokki_lawn.cough()
 	var n: int = hommat.progress.get("nurmi_kivet", 0) + 1  # ei "kivet": se on saunakorjauksen kiuaskivet
 	hommat.progress["nurmi_kivet"] = n
