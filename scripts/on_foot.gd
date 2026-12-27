@@ -46,11 +46,14 @@ const HURT_RECOVER := 0.5
 ## - yli DRUNK_FALL (0,95): hölkässä ja rinteessä kaatuilee (maahan ja ylös) ja välillä vasen ja oikea vaihtuvat.
 const DRUNK_LURCH := 0.8
 const DRUNK_FALL := 0.95
+const KAATUU_MIN := 5.0  # hölkkäsekunteja kaatumisten välissä (rinteessä kävely kuluttaa 0,6-kertaisesti)
+const KAATUU_MAX := 15.0
 const DRUNK_JOG := 3.6  # kovassa humalassa juoksun yläraja (m/s)
 var drunk := 0.0
 var _drunk_wobble := DrunkWobble.new()
 var _steer_in := 0.0
 var _lurch_t := 5.0
+var _kaatuu_t := KAATUU_MAX * 0.6  # hölkkää jäljellä seuraavaan kaatumiseen (s)
 var _mirror_t := 0.0  # > 0: vasen ja oikea vaihtuneet
 var _mirror_cd := 14.0
 ## Päivän tilojen palkinnot ja haitat (main.gd _stat_effects). Pyörä lukee näistä nopeuden, kulutuksen ja spurtin.
@@ -376,9 +379,12 @@ func _drunk_stumble(fwd: Vector3, side: Vector3, delta: float) -> void:
 	if drunk > DRUNK_FALL:
 		var slope := get_floor_normal().y < 0.93
 		var jog := absf(speed) > 2.8
-		if (slope or jog) and randf() < (0.1 if jog else 0.06) * delta:
-			stun(fwd * 0.6, 2.6)  # kaatuu kasvoilleen ja nousee hetken päästä
-			return
+		if slope or jog:
+			_kaatuu_t -= delta * (1.0 if jog else 0.6)
+			if _kaatuu_t <= 0.0:
+				_kaatuu_t = randf_range(KAATUU_MIN, KAATUU_MAX)
+				stun(fwd * 0.6, 2.6)  # kaatuu kasvoilleen ja nousee hetken päästä
+				return
 	_lurch_t -= delta * drunk
 	if _lurch_t <= 0.0:
 		_lurch_t = randf_range(3.5, 8.0)

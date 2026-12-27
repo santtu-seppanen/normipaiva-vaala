@@ -22445,6 +22445,21 @@ func _queue_message(text: String, seconds: float, max_age := -1.0, aani := "", v
 		_msg_queue.append([text, seconds, _awake_min(), max_age, aani, voimassa])
 
 
+## Kiireinen viesti (sammumisen varoitus) ohittaa jonon: kesken oleva viesti näytetään loppuun sen jälkeen. false = HUD on
+## piilossa tai puheikkuna auki, jolloin viestiä ei vielä näytetty ja kutsuja yrittää uudelleen.
+func _viesti_heti(text: String, seconds: float, aani := "") -> bool:
+	if not _hud.visible or _talk_box.is_open():
+		return false
+	if _msg_time > 1.0 and _msg.text != "" and _msg.text != text:
+		_msg_queue.push_front([_msg.text, maxf(_msg_time, 2.0), _msg_alku, VIESTI_JATKO])
+	_queued_shown_frame = -1
+	_show_message(text, seconds)
+	if aani != "":
+		Sfx.palaute(aani)
+	_queued_shown_frame = Engine.get_process_frames()  # saman ruudun muu viesti (juomisen oma) ei korvaa tätä
+	return true
+
+
 ## Keskeytynyt viesti näytetään loppuun, jos sen alusta on enintään näin monta peliminuuttia (20 s oikeaa aikaa). Muuten
 ## se palasi pitkän puheen, minipelin tai matkan jälkeen, kun asia oli jo ohi (V-752).
 const VIESTI_JATKO := 8.0
@@ -22674,8 +22689,7 @@ func _drunk_tick(delta: float) -> void:
 	if yli >= DayStats.YLI_WARN:
 		warn = 0.35 + 0.65 * clampf((yli - DayStats.YLI_WARN) / (DayStats.YLI_PASS_OUT - DayStats.YLI_WARN), 0.0, 1.0)
 		if not _drunk_warned and state != "minigame":
-			_drunk_warned = true
-			_queue_message("Maailma pyörii ja reunat pimenee. Vielä pari kaljaa, niin sammut siihen paikkaan.", 4.0, 20.0, "huono_olo")
+			_drunk_warned = _viesti_heti("Maailma pyörii ja reunat pimenee. Vielä pari kaljaa, niin sammut siihen paikkaan.", 4.0, "huono_olo")
 	elif yli < DayStats.YLI_WARN * 0.5:
 		_drunk_warned = false
 	_drunk_warn = move_toward(_drunk_warn, warn, delta * 0.5)
@@ -22817,8 +22831,11 @@ func _pass_out(kanni := false) -> void:
 				spawn = _koti_spawn()
 				intro = "Heräsit kuistin patjalta. Santtu oli raahannut sut sinne: \"Sängyt on sisällä.\"\n"
 			else:
-				spawn = Vector3(player.global_position.x, 0, player.global_position.z)
+				spawn = _piha_herays(player.global_position)
 				intro = "Heräsit mökin pihalta mustikanvarvuista. Santtu: \"Sängyt on sisällä.\"\n"
+				if spawn == Vector3.INF:
+					spawn = _koti_spawn()
+					intro = "Heräsit kuistin patjalta. Santtu oli raahannut sut sinne: \"Sängyt on sisällä.\"\n"
 	if kamppaan and alku_tila != "in_kamppa":
 		intro = {"in_asema": "Sammuit aseman penkille. Rane talutti sut kämpille.\n",
 			"in_siitari": "Sammuit Siitarin terassille. Baarimikko soitti taksin, joka toi sut kämpille.\n",
@@ -22846,6 +22863,17 @@ func _pass_out(kanni := false) -> void:
 	clock_min = PASS_OUT_WAKE
 	for k in ["vireys", "keskittyminen"]:
 		tilat.add(k, -0.4)
+
+
+## Mökin pihalle sammunut herää samasta kohdasta maan pinnalta. INF = kohta ei ole paljasta maata (laituri, kuisti, vesi):
+## silloin herätään kuistilta. Mökin maa on 125–134 m (N2000) maailman nollan yläpuolella: korkeus tulee mökin maastosta.
+func _piha_herays(p: Vector3) -> Vector3:
+	mokki.ensure_built()
+	var l: Vector3 = mokki.to_local(p)
+	var maa: Vector3 = mokki.gpos(Vector3(l.x, 0, l.z))
+	if mokki.to_local(maa).y < Mokki.water_y() + 0.1 or absf(p.y - maa.y) > 0.6:
+		return Vector3.INF
+	return maa
 
 
 ## Kello minipelin jälkeen: alusta kuluu yhteensä minuutit, vaikka kello kävi jo pelin aikana (muuten aika laskettiin kahdesti).
@@ -35505,9 +35533,10 @@ func _maybe_screenshot() -> void:
 				for i in 3:
 					await get_tree().process_frame
 				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
+			_testi_hud = true  # aja.sh ajaa --nohud: varoitus näkyy vain, kun HUD on näkyvissä
 			_hud.visible = true
-			var walk_for := func(seconds: float, sprint: bool) -> Dictionary:
-				var res := {"horjahdus": 0, "kaatuminen": 0, "matka": 0.0}
+			var walk_for := func(seconds: float, sprint: bool, taso: float, kaatumiseen := false) -> Dictionary:
+				var res := {"horjahdus": 0, "kaatuminen": 0, "matka": 0.0, "huippu": 0.0, "aika": 0.0}
 				var was_stun := 0.0
 				var p0: Vector3 = walker_out.global_position
 				Input.action_press("forward")
@@ -35515,11 +35544,14 @@ func _maybe_screenshot() -> void:
 					Input.action_press("sprint")
 				var tt := 0.0
 				var last_turn := 0.0
-				while tt < seconds:
+				while tt < seconds and not (kaatumiseen and res.kaatuminen > 0):
 					await get_tree().physics_frame
 					var dt := get_physics_process_delta_time()
 					tt += dt
 					last_turn += dt
+					tilat.add("humala", maxf(taso - tilat.value("humala"), 0.0))  # humala laskee ulkona 0,002/s: pidetään taso
+					res.huippu = maxf(res.huippu, walker_out.speed)
+					res.aika = tt
 					if last_turn > 4.0:  # pysytään pihalla: käännös välillä
 						last_turn = 0.0
 						walker_out.rotation.y += PI * 0.6
@@ -35540,21 +35572,56 @@ func _maybe_screenshot() -> void:
 				walker_out.rotation.y = 0.0
 				for i in 10:
 					await get_tree().physics_frame
-				var r: Dictionary = await walk_for.call(12.0, true)
-				print("KANNI humala %.2f: horjahduksia %d, kaatumisia %d, matka %.1f m, juoksun huippu %.1f" % [levels[li], r.horjahdus, r.kaatuminen, r.matka, walker_out.speed])
+				# Yli DRUNK_FALL:n hölkätään kaatumiseen asti: hölkkää mahtuu väliin enintään KAATUU_MAX sekuntia.
+				var kova: bool = levels[li] >= OnFoot.DRUNK_FALL
+				var r: Dictionary = await walk_for.call(40.0 if kova else 12.0, true, levels[li], kova)
+				print("KANNI humala %.2f: %.1f s, horjahduksia %d, kaatumisia %d, matka %.1f m, juoksun huippu %.1f" % [levels[li], r.aika, r.horjahdus, r.kaatuminen, r.matka, r.huippu])
 				await shotk.call("_%d_humala_%d.png" % [li + 1, int(levels[li] * 100)])
 				if levels[li] >= OnFoot.DRUNK_LURCH and r.horjahdus == 0:
 					print("TESTI VIKA ei horjahduksia humalassa %.2f" % levels[li])
-				if levels[li] >= OnFoot.DRUNK_FALL and r.kaatuminen == 0:
-					print("KANNI huom: ei kaatumista 12 s:ssa (satunnainen)")
+				if kova and r.kaatuminen == 0:
+					print("TESTI VIKA ei kaatumista %.0f s:n hölkässä humalassa %.2f" % [r.aika, levels[li]])
+				if not kova and r.kaatuminen > 0:
+					print("TESTI VIKA kaatui jo humalassa %.2f" % levels[li])
 			# Ylihumala: varoitus ja sammuminen. Ensin selväksi (kävelyn humala 0,97 jäi päälle, ja lisäys meni suoraan
 			# sammumisrajan yli).
 			tilat.add("humala", -5.0)
+			# Varoitus tulee heti, vaikka ruudulla on viesti ja jonossa kaksi muuta (V-195: ennen se jäi jonon perälle ja saattoi
+			# vanheta siellä näkymättä); keskeytynyt viesti ja jono tulevat sen jälkeen.
+			_msg_queue.clear()
+			_show_message("Kesken oleva viesti.", 6.0)
+			_queue_message("Jonon ensimmäinen.", 3.0)
+			_queue_message("Jonon toinen.", 3.0)
+			# Puheikkunan aikana varoitus odottaa, eikä se saa merkitä itseään annetuksi.
+			_talk_kind = _talk_state_kind()  # muuten _talk_watch sulkee testin ikkunan heti (ei puhujaa)
+			_talk_node = null
+			_talk_box.open("Testi", Color(0.95, 0.8, 0.45), "Terve.", [{"text": "Heippa.", "id": "bye"}])
 			tilat.add("humala", 1.0 + DayStats.YLI_WARN + 0.1)
-			for i in 120:
+			for i in 30:
 				await get_tree().process_frame
-			print("KANNI ylihumala %.2f, varoitus %.2f, viesti '%s'" % [tilat.yli, _drunk_warn, _msg.text])
+			if _drunk_warned:
+				print("TESTI VIKA varoitus merkittiin annetuksi puheikkunan alla (ikkuna auki %s, viesti '%s')" % [_talk_box.is_open(), _msg.text])
+			_talk_box.close()
+			var tv := Time.get_ticks_msec()
+			while not _msg.text.begins_with("Maailma pyörii") and Time.get_ticks_msec() - tv < 3000:
+				await get_tree().process_frame
+			var viive := (Time.get_ticks_msec() - tv) / 1000.0
+			if not _msg.text.begins_with("Maailma pyörii"):
+				print("TESTI VIKA varoitus ei tullut 3 s:ssa, ruudulla '%s'" % _msg.text)
+			var jarjestys: Array[String] = []
+			for i in 90:
+				await get_tree().process_frame
+			print("KANNI ylihumala %.2f, varoitus %.2f, viesti %.2f s:ssa: '%s'" % [tilat.yli, _drunk_warn, viive, _msg.text])
 			await shotk.call("_4_varoitus.png")
+			var tj := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - tj < 30000 and not (_msg_queue.is_empty() and _msg_time <= 0.0):
+				if _msg.text != "" and (jarjestys.is_empty() or jarjestys[-1] != _msg.text):
+					jarjestys.append(_msg.text)
+				await get_tree().process_frame
+			print("KANNI viestit järjestyksessä: %s" % " | ".join(jarjestys))
+			for vaadittu: String in ["Maailma pyörii", "Kesken oleva", "Jonon ensimmäinen", "Jonon toinen"]:
+				if not " | ".join(jarjestys).contains(vaadittu):
+					print("TESTI VIKA viesti '%s' katosi varoituksen takia" % vaadittu)
 			var day0 := day
 			tilat.add("humala", 0.4)
 			var t0 := Time.get_ticks_msec()
@@ -35566,6 +35633,18 @@ func _maybe_screenshot() -> void:
 			for i in 60:
 				await get_tree().process_frame
 			await shotk.call("_5_herays.png")
+			# Herätys maan pinnalla (ennen herättiin korkeudelta 0 eli yli 100 m maan alta).
+			var hp: Vector3 = walker_out.global_position
+			var maa_y := _mokki_maa_y(hp.x, hp.z)
+			print("KANNI herätys: hahmo %.2f m maan pinnasta, lattialla %s" % [hp.y - maa_y, walker_out.is_on_floor()])
+			if absf(hp.y - maa_y) > 0.5 or not walker_out.is_on_floor():
+				print("TESTI VIKA herätys ei ole maan pinnalla (%.1f m)" % (hp.y - maa_y))
+			for hk: Array in [["piha", mokki.gpos(Vector3(-2, 0.05, -14)), true], ["laituri", mokki.to_global(Mokki.DOCK_LOCAL + Vector3(0, Mokki.water_y() + 0.5, 0)), false],
+					["vesi", mokki.to_global(Mokki.DOCK_LOCAL + Vector3(0, Mokki.water_y(), 12.0)), false], ["kuisti", mokki.porch_pos(0.9), false]]:
+				var hs := _piha_herays(hk[1])
+				print("KANNI herätyspaikka %s: %s" % [hk[0], "samasta kohdasta" if hs != Vector3.INF else "kuistilta"])
+				if (hs != Vector3.INF) != hk[2]:
+					print("TESTI VIKA herätyspaikka väärin: %s" % hk[0])
 			# Mopo: kaasun viive, jarru vasta hetken painettuna ja silmät kiinni yli BLINK_FROM.
 			var mp: Node = load("res://scripts/mopo.gd").new()  # pelkkä ohjauslogiikka, ei puuhun (pelaaja on jalan)
 			mp.drunk = 0.95
