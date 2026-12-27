@@ -34,14 +34,16 @@ kesken kiristä niitä tai anna arvostelua. Hermot alkavat, kun Santtu palaa klo
 tallennus `ylihumala`; selviäminen vähentää ensin sitä). Kalja on +0,12 (palkki täyttyy noin 9. kaljalla), joten:
 
 - **Kävely** (`on_foot.gd`): yli 0,8 horjahduksia sivulle, ohjaus laahaa ja kääntyy hetkittäin peilikuvaksi; yli 0,95
-  hölkkä tai rinne voi kaataa (pelaaja makaa 2,6 s). Juoksun huippu humalassa 3,6 m/s. Huojunta (`drunk_wobble.gd`)
+  hölkkä tai rinne kaataa 5–15 hölkkäsekunnin välein (pelaaja makaa 2,6 s). Juoksun huippu humalassa 3,6 m/s. Huojunta (`drunk_wobble.gd`)
   alkaa 0,5:stä ja on täysi 0,9:ssä.
 - **Mopo** (`mopo.gd _drunk_inputs`): yli 0,6 kaasu laahaa, jarru tarttuu vasta painettuna pitäen ja silmät räpsähtävät
-  kiinni (ohjaus jäätyy hetkeksi, ruutu pimenee); yli 0,8 kaatuu herkemmin. Veneessä (`muskelivene.gd`) ohjaus nykii.
+  kiinni (ohjaus jäätyy hetkeksi, ruutu pimenee); yli 0,8 kaatuu herkemmin. Veneessä (`muskelivene.gd`)
+  ohjaus vaeltaa ja yli 0,3 nykii, täyteen humalaan asti pahenevasti (testi `tools/testit/vene_humala.tscn`).
 - **Näkö** (`humala_fx.gd`): yli 0,5 kahtena näkeminen, ylihumalassa tunneli ja sykkivä reuna.
-- **Varoitus** ylihumalassa 0,3 (noin 11. kalja): "Maailma pyörii ja reunat pimenee..." **Sammuminen** 0,6:ssa (noin 14. kalja) mihin aikaan tahansa
+- **Varoitus** ylihumalassa 0,3 (noin 11. kalja): "Maailma pyörii ja reunat pimenee...", heti muiden
+  viestien ohi. **Sammuminen** 0,6:ssa (noin 14. kalja) mihin aikaan tahansa
   (ulkona ja sisätiloissa), ei kohtauksissa eikä minipeleissä: ruutu pimenee 2,5 s ja päivä vaihtuu kuten nukkuessa; muualla kuin kotona tai
-  mökillä taskusta katoaa 2–15 mk. Testi `scene kanni`.
+  mökillä taskusta katoaa 2–15 mk. Mökin pihalla herätään samasta kohdasta, laiturilta ja vedestä kuistille. Testi `scene kanni`.
 
 Toimintojen vaikutukset tiloihin:
 

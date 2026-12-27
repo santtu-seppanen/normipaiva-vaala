@@ -63,6 +63,8 @@ var _splash_t := 0.0
 
 
 func _ready() -> void:
+	if berths.is_empty():
+		berths = [start]
 	_boat = Node3D.new()
 	add_child(_boat)
 	_parts = build(_boat, true)
@@ -386,8 +388,9 @@ func _drive(delta: float) -> void:
 		return
 	var fwd_in := Input.get_axis("back", "forward")
 	var turn_in := Input.get_axis("right", "left")
-	# Humala: ohjaus vaeltaa (kaksi aaltoa) ja välillä ratti nykäisee, kuten mopolla (mopo.gd _drunk_steer).
-	var dd := clampf(drunk * 1.3, 0.0, 1.0)
+	# Humala: ohjaus vaeltaa (kaksi aaltoa) ja välillä ratti nykäisee, kuten mopolla (mopo.gd _drunk_steer). Haitta kasvaa
+	# täyteen humalaan asti: 1,0:ssa nykäys on hetken vahvempi kuin ratti.
+	var dd := clampf(drunk, 0.0, 1.0) * 1.3
 	_yank_t -= delta
 	if _yank_t <= 0.0:
 		_yank_t = randf_range(2.0, 6.0) / (0.4 + dd)
@@ -468,11 +471,10 @@ func _near_dock() -> bool:
 const LAITURI_R := 10.5  # N77: myös T-pään kyljessä (8,7 m) ja keula laiturissa (9,8 m) pääsee ylös
 ## Lähin laituri (alle LAITURI_R paikasta) tai -1.
 func _nearest_berth() -> int:
-	var list: Array[Transform3D] = berths if not berths.is_empty() else [start]
 	var best := -1
 	var bd := LAITURI_R
-	for i in list.size():
-		var d := Vector2(_pos.x - list[i].origin.x, _pos.z - list[i].origin.z).length()
+	for i in berths.size():
+		var d := Vector2(_pos.x - berths[i].origin.x, _pos.z - berths[i].origin.z).length()
 		if d < bd:
 			bd = d
 			best = i
@@ -486,9 +488,8 @@ func _dock_out() -> void:
 	_turn_v = 0.0
 	var from_pos := _pos
 	var from_yaw := _yaw
-	var list: Array[Transform3D] = berths if not berths.is_empty() else [start]
 	docked = maxi(_nearest_berth(), 0)
-	var berth: Transform3D = list[docked]
+	var berth := berths[docked]
 	var to_yaw := berth.basis.get_euler().y
 	var to_pos := berth.origin
 	to_pos.y = _wy(to_pos.x, to_pos.z)
