@@ -45,6 +45,7 @@ var broken := 0
 var _cam: Camera3D
 var _prev_cam: Camera3D
 var _dish: Node3D
+var _dish_at := DISH_AT  # pestävä astia altaassa: alin kohta juuri vedessä (_vedessa)
 var _spots: Array[StandardMaterial3D] = []
 var _brush: Node3D
 var _rack: Node3D
@@ -134,6 +135,21 @@ func _build_scene() -> void:
 	add_child(lamp)
 
 
+## Astian paikka altaassa: kallistetun astian alin kohta käy 4 mm veden pinnan alla (muki ja lasi leijuivat ilmassa, V-855).
+func _vedessa(d: Node3D) -> Vector3:
+	var kallistus := Basis(Vector3.RIGHT, 0.35)
+	var alin := INF
+	for mi: MeshInstance3D in d.find_children("*", "MeshInstance3D", true, false):
+		var tf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != d:
+			tf = (n as Node3D).transform * tf
+			n = n.get_parent()
+		for v: Vector3 in mi.mesh.get_faces():
+			alin = minf(alin, (kallistus * (tf * v)).y)
+	return Vector3(DISH_AT.x, WATER_Y - 0.004 - alin, DISH_AT.z) if alin != INF else DISH_AT
+
+
 ## Pestävä astia altaassa: muodot astiatyypin mukaan, likaläiskät omilla materiaaleillaan (haalistuvat hangatessa).
 func _new_dish() -> void:
 	_kiilsi = false
@@ -141,7 +157,8 @@ func _new_dish() -> void:
 	if _dish != null:
 		_dish.queue_free()
 	_dish = _make_dish(_cur()[0], _cur()[1])
-	_dish.position = DISH_AT
+	_dish_at = _vedessa(_dish)
+	_dish.position = _dish_at
 	_dish.rotation.x = 0.35  # kallistettu pelaajaa kohti
 	add_child(_dish)
 	_spots.clear()
@@ -363,9 +380,9 @@ func _update_brush() -> void:
 		var kulma: float = o[0] - _last_dir * o[4] * _wobble
 		var kierto := Basis(Vector3.UP, o[1]) * Basis(Vector3(sin(HARJA_Y), 0, cos(HARJA_Y)), kulma)
 		var y: float = top + 0.0535 * sin(kulma) + 0.016 * cos(kulma) + o[5] + lift + absf(sin(_t * 3.0)) * 0.003  # kärjen harjakset pohjassa
-		_brush.transform = Transform3D(Basis(Vector3.RIGHT, 0.35), DISH_AT) * Transform3D(kierto, Vector3(o[2] + _last_dir * o[3] * _wobble, y, 0.0))
+		_brush.transform = Transform3D(Basis(Vector3.RIGHT, 0.35), _dish_at) * Transform3D(kierto, Vector3(o[2] + _last_dir * o[3] * _wobble, y, 0.0))
 		return
-	_brush.position = DISH_AT + Vector3(_last_dir * 0.05 * _wobble + 0.02, top + 0.018 + lift + absf(sin(_t * 3.0)) * 0.005, 0.0)
+	_brush.position = _dish_at + Vector3(_last_dir * 0.05 * _wobble + 0.02, top + 0.018 + lift + absf(sin(_t * 3.0)) * 0.005, 0.0)
 	_brush.rotation = Vector3(0.35, 0.0, -_last_dir * 0.25 * _wobble)
 
 
@@ -376,7 +393,7 @@ func _scrub(dir: int) -> void:
 	_dirt = maxf(0.0, _dirt - SCRUB * randf_range(0.7, 1.2))
 	_wobble = 1.0
 	Sfx.play("airo", -12.0, randf_range(1.2, 1.5))
-	_splash(DISH_AT + Vector3(dir * 0.06, 0.03, 0.0), 4)
+	_splash(_dish_at + Vector3(dir * 0.06, 0.03, 0.0), 4)
 	if _dirt <= 0.0 and not _kiilsi:
 		_kiilsi = true
 		_kiilto()
@@ -387,7 +404,7 @@ func _scrub(dir: int) -> void:
 ## Puhdas astia välähtää kerran: nelisakarainen kiilto reunassa merkkinä siitä, että sen voi nostaa.
 func _kiilto() -> void:
 	var n := Node3D.new()
-	n.position = DISH_AT + Vector3(-0.075, float(_dish.get_meta("top")) + 0.012, -0.03)
+	n.position = _dish_at + Vector3(-0.075, float(_dish.get_meta("top")) + 0.012, -0.03)
 	n.scale = Vector3.ONE * 0.01
 	add_child(n)
 	n.look_at(_cam.global_position, Vector3.UP)

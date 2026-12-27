@@ -114,6 +114,7 @@ func _tapaukset() -> Array:
 func run() -> bool:
 	S = main.get_script()
 	tj = S.testi_jatko
+	CamCtl.hiiri_ohi = true
 	if not tj.has("vaihe"):
 		tj.lista = _tapaukset()
 		await _alusta()
