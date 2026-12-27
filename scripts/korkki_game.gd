@@ -348,7 +348,7 @@ func _strike(aim: float, power: float) -> void:
 func _resolve() -> void:
 	_rounds += 1
 	_shake = 0.6 + _power * 0.6
-	Sfx.play("rattle_hard" if _power > 0.6 else "rattle", -4.0, randf_range(1.2, 1.5))
+	Sfx.play("puu", -4.0, randf_range(1.0, 1.1))
 	var too_hard := _power > TOO_HARD
 	var q := clampf((1.0 - absf(_aim) * 0.6) * (1.0 - absf(_power - SWEET) * 2.2), 0.05, 1.0)
 	var mine := _turn == "me"

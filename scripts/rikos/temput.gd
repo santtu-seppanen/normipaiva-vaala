@@ -1191,7 +1191,7 @@ func _t5_tick(t: float, dt: float) -> void:
 					hy.play("Idle", 0.15)
 					a.anim = "Idle"
 					_t5_jalat(hy, true)
-					Sfx.play("rattle", -6.0, 0.8)
+					Sfx.play("bike_clunk", -2.0)
 					_otto["info"] = "KALJAKORIKEINU   korit %d/%d" % [int(_otto.n), T5_MAX]
 			elif _otto.vaihe == "tasap" and float(_otto.kt) >= T5_VALI:
 				_otto.kt = 0.0
@@ -1281,7 +1281,7 @@ func _t5_kaatuu() -> void:
 	_t5_jalat(hy, false)
 	hy.play("Jump", 0.1)
 	(_otto.hy_a as Dictionary).anim = "Jump"
-	Sfx.play("rattle_hard", -3.0, 0.8)
+	Sfx.play("body_fall", 1.0)
 	Sfx.play("whoosh", -6.0, 0.9)
 
 
@@ -1304,7 +1304,7 @@ func _t5_korit_lento(dt: float, vesi: float) -> void:
 				c.p.y = T5_KORI.x / 2.0
 				c.r = signf(c.r) * PI / 2.0
 				c.lepo = true
-				Sfx.play("rattle", -8.0, 0.7 + 0.1 * i)
+				Sfx.play("tolkki", -3.0, 0.9 + 0.05 * i)
 			elif not kannella and c.p.y <= vesi:
 				c.p.y = vesi
 				c.r = signf(c.r) * PI / 2.0
@@ -1668,7 +1668,7 @@ func choose(id: String) -> bool:
 			_aloita("t3")
 		"temput_kopio":
 			_askel(2)
-			Sfx.play("rattle", -6.0)
+			Sfx.play("paperi", -4.0)
 			game._talk_box.reply("Hannu-Matti kytkee kaksi nauhuria yhteen ja painaa REC ja PLAY yhtä aikaa. \"Kymmenen kopiota huomiseksi. " +
 				"Zabukin pojat saa ekat.\"", game._talk_options(), "Temppukasetti kiertää Vaalassa. Maine +1.")
 		"temput_kimmo":

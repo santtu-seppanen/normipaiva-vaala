@@ -456,7 +456,7 @@ def aani(ulos):
     lis(teh, lataa("sounds/aplodit.ogg"), b(49.7), -8, kesto=1.8, fo=.4)
     lis(teh, lataa("sounds/juna_torvi_0.ogg"), b(53), -9, kesto=1.3, fo=.4)
     silmukka(teh, "sounds/hevonen.ogg", b(56), b(60), 0)
-    lis(teh, lataa("sounds/rattle_hard_1.ogg", .8), b(57.5), 0)
+    lis(teh, lataa("sounds/vasara_metalli_1.ogg", .8), b(57.5), 0)
     silmukka(teh, "sounds/mopo_veto.ogg", b(73), T2, -4, 1.08)
     sireeni(b(73), T2, -8)
     silmukka(teh, "sounds/mopo_veto.ogg", c(5), c(8), -6, 1.05)

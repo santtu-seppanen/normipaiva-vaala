@@ -418,7 +418,7 @@ func _tick(delta: float) -> void:
 					kv.paikka = -1
 					Roiskeet.polly3d(self, _v.origin - Vector3(0, 0.03, 0), Color(0.2, 0.19, 0.18, 0.7), 8, 0.5, 0.03, false, -2.0, 0.6)  # nokea
 				kv.tila = "kadessa"
-				Sfx.play("rattle", -12.0, 1.3 if not kv.iso else 0.9)
+				Sfx.play("kivi", -12.0, 1.1 if not kv.iso else 0.9)
 				_siirry("nosto")
 		"nosto":
 			var keski := _avain("keski")
@@ -507,8 +507,8 @@ func _murene() -> void:
 	for m: Node3D in n.find_children("pala*", "MeshInstance3D", true, false):
 		var suunta := Vector3(signf(m.position.x) * _rng.randf_range(0.003, 0.006), -_rng.randf_range(0.0, 0.002), 0.0)
 		_palat.append([m, m.position, suunta])
-	Sfx.play("rattle_hard", -10.0, 1.5)
-	Sfx.play("rattle", -9.0, 0.7)
+	Sfx.play("kivi", -8.0, 1.1)
+	Sfx.play("kivi", -8.0, 0.9)
 	_shake = maxf(_shake, 0.08)
 	Roiskeet.polly3d(self, n.position, Color(0.5, 0.44, 0.38, 0.75), 14, 0.6, 0.025, false, -2.5, 0.7)
 	Roiskeet.palat3d(self, n.position, Color(0.4, 0.35, 0.3), 7, 0.9, Vector3(0.008, 0.006, 0.007))
@@ -557,7 +557,7 @@ func _putoa(delta: float) -> void:
 		if s >= 1.0:
 			_putoavat.remove_at(i)
 			var ensimmainen := _tayte.size() <= 4
-			Sfx.play("tolkki" if ensimmainen else "rattle", -9.0 if ensimmainen else -11.0, _rng.randf_range(0.6, 0.8) if ensimmainen else _rng.randf_range(0.9, 1.3))
+			Sfx.play("tolkki" if ensimmainen else "kivi", -9.0 if ensimmainen else -11.0, _rng.randf_range(0.6, 0.8) if ensimmainen else _rng.randf_range(0.9, 1.3))
 			_shake = maxf(_shake, 0.05)
 			Roiskeet.polly3d(self, _sanko.position + Vector3(0, Kivi.SANKO_H * 0.8, 0), Color(0.5, 0.45, 0.4, 0.5), 4, 0.4, 0.03, false, -1.0, 0.6)
 
@@ -580,7 +580,7 @@ func _laske() -> void:
 	kv.tila = "kiukaassa"
 	kv.paikka = _paikka
 	_paikka = -1
-	Sfx.play("rattle", -8.0, 0.75 if kv.iso else 1.1)
+	Sfx.play("kivi", -8.0, 0.9 if kv.iso else 1.1)
 	_shake = maxf(_shake, 0.06 if kv.iso else 0.03)
 	Roiskeet.polly3d(self, n.position - Vector3(0, 0.04, 0), Color(0.2, 0.19, 0.18, 0.6), 6, 0.4, 0.025, false, -1.5, 0.5)
 	_paivita_teksti()

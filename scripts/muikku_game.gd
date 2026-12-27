@@ -605,7 +605,7 @@ func pull(hand: int) -> void:
 	_hand_t = 1.0
 	if _snagged:
 		_tension += 0.45
-		Sfx.play("rattle", -10.0, 0.6)
+		Sfx.play("roiske", -8.0)
 		if _tension >= 1.0:
 			_tear()
 		else:

@@ -595,7 +595,7 @@ func _tick_stack() -> void:
 	n.position += Vector3(0, 0.5, 0.3)
 	var tw := n.create_tween()
 	tw.tween_property(n, "transform", end_t, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	Sfx.play("rattle_hard", -8.0, randf_range(0.5, 0.7))
+	Sfx.play("puu", -8.0, randf_range(0.9, 1.05))
 	_puff(s.base + Vector3(0, 0.1, 0), Color(0.5, 0.4, 0.28, 0.5), 6)
 	_shake = 0.25
 	var left := _stumps.filter(func(x: Dictionary) -> bool: return not x.done).size()
@@ -785,7 +785,7 @@ func _use_poke() -> void:
 	elif _ray_dist(Vector3(0, 0.5, 0)) > 1.6:
 		return
 	heat += amt
-	Sfx.play("rattle", -4.0, 0.6)
+	Sfx.play("puu", -4.0, 1.05)
 	_puff(Vector3(0, 0.3, 0.9), Color(0.7, 0.7, 0.7, 0.4), 4)
 	_shake = 0.2
 

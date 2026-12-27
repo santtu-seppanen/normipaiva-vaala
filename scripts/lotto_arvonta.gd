@@ -181,7 +181,7 @@ func _process(delta: float) -> void:
 	while _shown < want:
 		_shown += 1
 		var n: int = _nums[_shown - 1]
-		Sfx.play("rattle", -8.0, 1.5)
+		Sfx.play("pingis", -6.0)
 		if n in rivi:
 			_flash = 1.0
 			Sfx.play("coin", -4.0, 1.2)

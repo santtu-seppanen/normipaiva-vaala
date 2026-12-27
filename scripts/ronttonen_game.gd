@@ -927,7 +927,7 @@ func _laske() -> bool:
 	if _kasi.has("_r") and (_kasi["_r"] as Transform3D).origin.distance_to((_tav["_r"].xf as Transform3D).origin) < 0.012:
 		_pidossa.transform = _lepo[_pidossa].xf
 		_pidossa = null
-		Sfx.play("rattle", -16.0, 1.5)
+		Sfx.play("cloth", -14.0)
 	return false
 
 
@@ -1642,7 +1642,7 @@ func _tayte(delta: float) -> void:
 			_lus_kohde = Vector3(_osoitin.x, YL + t, _osoitin.z)
 		elif _lusikassa:
 			_huuda("ohi", 1.0, true)
-			Sfx.play("rattle", -12.0, 1.4)
+			Sfx.play("cloth", -10.0)
 	if levittaa:
 		_levita(d, Vector2(_osoitin.x - keski.x, _osoitin.z - keski.z), delta)
 	if _nokareita >= NOKAREITA and _lus_tila == "" and not _lusikassa:
@@ -1763,7 +1763,7 @@ func _nypyt(delta: float) -> void:
 		(_osat.rypyt as Array).append(tarkkuus)
 		_nyppy_i = paras
 		_nyppy_t = 0.0
-		Sfx.play("rattle", -10.0, randf_range(1.3, 1.7))
+		Sfx.play("cloth", -8.0)
 		if tarkkuus < 0.35:
 			_huuda("vino", 0.5, true)
 	d.p_k = pk
@@ -1804,7 +1804,7 @@ func _siirto(_delta: float) -> void:
 			- 0.12 * float(_osat.repeamat), 0.0, 1.0))
 		_valmiit.append(d)
 		(d.n as Node3D).reparent(_pelti, true)  # pellin mukana uuniin
-		Sfx.play("rattle", -14.0, 0.8)
+		Sfx.play("cloth", -12.0)
 	if _t >= 1.5:
 		_nro += 1
 		if _nro < MAARA:

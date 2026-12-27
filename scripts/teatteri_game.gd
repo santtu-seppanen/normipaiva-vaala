@@ -435,7 +435,7 @@ func _act(st: Dictionary) -> void:
 		_busy_kind = "koysi"
 		_busy_rope = r
 		_pl.play("Idle", 0.2)
-		Sfx.play("rattle", -10.0, 0.6)
+		Sfx.play("cloth", -6.0)
 	elif id == "ukkonen":
 		_busy = SHAKE_S
 		_busy_kind = "ukkonen"

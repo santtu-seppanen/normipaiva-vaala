@@ -3778,7 +3778,7 @@ func maatila_sato(dryer: Node3D, ground: Callable, isanta_look: Dictionary, spea
 		if not reached and _now_ms() - t0 > 1200:
 			reached = true
 			isa.play("Interact", 0.15)
-			Sfx.play_on(isa, "rattle", -12.0, 1.4)
+			Sfx.play_on(isa, "cloth", -10.0)
 		if reached and not handful.visible and _now_ms() - t0 > 1200 + isa.anim_length("Interact") * 550.0:
 			handful.visible = true
 		await get_tree().process_frame

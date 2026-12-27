@@ -375,7 +375,7 @@ func _warn_once(key: String, msg: String) -> void:
 func _crash(msg: String) -> void:
 	_mode = "done"
 	_buzz.stop()
-	Sfx.play("rattle_hard", 0.0, 0.7)
+	Sfx.play("bike_fall", -1.0)
 	Sfx.play("glass", -4.0, 1.4)
 	_model.rotation = Vector3(0.9, 0.3, 1.8)
 	body.global_position.y = ground.call(body.global_position.x, body.global_position.z) + 0.1

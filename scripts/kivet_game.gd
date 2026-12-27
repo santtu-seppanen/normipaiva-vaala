@@ -406,7 +406,7 @@ func _tick(delta: float) -> void:
 				_varattu[kv.paikka] = -1
 				kv.paikka = -1
 				kv.tila = "kadessa"
-				Sfx.play("rattle", -12.0, 1.3 if not kv.iso else 0.9)
+				Sfx.play("kivi", -12.0, 1.1 if not kv.iso else 0.9)
 				Roiskeet.polly3d(self, _v.origin - Vector3(0, 0.03, 0), Color(0.78, 0.7, 0.5, 0.7), 8, 0.7, 0.03, false, -3.0, 0.5)
 				_siirry("nosto")
 		"nosto", "ulos_nosto":
@@ -455,7 +455,7 @@ func _tick(delta: float) -> void:
 				n.transform = t
 				_putoava.tila = "kadessa"
 				_putoava = {}
-				Sfx.play("rattle", -10.0, 1.1)
+				Sfx.play("kivi", -10.0)
 				_siirry("ulos_nosto")
 		"heitto":
 			var taakse := _avain("taakse")
@@ -538,7 +538,7 @@ func _pudota() -> void:
 		if tyhja:
 			Sfx.play("vasara_metalli", -12.0, 0.75 if kv.iso else 1.0)
 		else:
-			Sfx.play("rattle_hard", -8.0, 0.8 if kv.iso else 1.1)
+			Sfx.play("kivi", -6.0, 0.9 if kv.iso else 1.1)
 		if hyva:
 			_asettele_sanko(true)
 			_paivita_teksti()
@@ -655,4 +655,4 @@ func _tayta() -> void:
 	tw.tween_property(n, "transform", loppu, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func() -> void:
 		_kivet[i].tila = "maassa"
-		Sfx.play("rattle", -14.0, 0.8))
+		Sfx.play("kivi", -14.0, 0.9))

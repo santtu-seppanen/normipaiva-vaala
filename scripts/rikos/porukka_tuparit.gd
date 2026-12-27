@@ -252,7 +252,7 @@ func _kyytiin() -> void:
 	if l != null and is_instance_valid(l):
 		l.visible = false
 		l.process_mode = Node.PROCESS_MODE_DISABLED
-	Sfx.play("rattle", -4.0)
+	Sfx.play("kilahdus", 0.0)
 	game._save_game()
 	game._show_message(KYYTIIN, 4.0)
 

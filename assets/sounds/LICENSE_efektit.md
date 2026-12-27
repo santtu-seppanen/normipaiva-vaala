@@ -84,6 +84,7 @@ ylipäästetty, tasattu, häivytetty tai tehty silmukaksi. CC BY-SA -lähteistä
 | roiske.ogg | [Roiskeita laiturille](https://archive.org/download/Red_Library_Water_1/R23-08-Splashing%20on%20Deck.flac), USC / Sunset Editorial | CC0 |
 | narina.ogg | [Vene hankaa laituria](https://archive.org/download/SSE_Library_BOATS/MISC/BOATMisc-CREAKS_Boat%20creaking%3B%20moving%20against%20dock_CS_USC.flac), USC / Sunset Editorial | CC0 |
 | hana_0–1.ogg | [Hana auki ja kiinni](https://archive.org/download/Red_Library_Water_2/R23-37-Water%20and%20Squeaky%20Faucet.flac), USC / Sunset Editorial | CC0 |
+| kivi.ogg | [Raskas kivi putoaa kiven päälle](https://archive.org/download/SSE_Library_ROCKS/CRASH%20%26%20DEBRIS/ROCKCrsh_Heavy%20stone%20falling%20onto%20stone_CS_USC.flac), USC / Sunset Editorial | CC0 |
 | vasara_0–3.ogg | [Vasara puuhun, neljä lyöntiä](https://archive.org/download/Red_Library_Foley_Props_1/R12-47-Hit%20or%20Hammer%20Wood.flac), USC / Sunset Editorial | CC0 |
 | vasara_metalli_0–5.ogg | [Naulaa metalliin, tahti](https://archive.org/download/Red_Library_Tools/R28-41-Hammer%20Metal%20Stakes%20or%20Nails.flac), USC / Sunset Editorial | CC0 |
 | halko_0–2.ogg | [Halko halkeaa ja kappaleet putoavat](https://archive.org/download/nps-yell-sounds-soundscapes/12-Splitting-Wood.mp3), Yellowstonen kansallispuisto | Public domain |

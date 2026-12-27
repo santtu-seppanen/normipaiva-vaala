@@ -205,14 +205,17 @@ static func limb_points(ch: Node3D, space: Node3D, bones: Array, meshes := 0, we
 	return out
 
 
+const Lukko := preload("res://scripts/lukko.gd")
 static var _src_cache := {}
+static var _src_omistajat := {}  # Lukko.aseta_verkolle
 
 
 ## Verkon lepoasennon taulukot (välimuistissa): vs, ns, bi, bw, cs, c0, per.
 static func _src_arrays(mi: MeshInstance3D) -> Dictionary:
 	var key := mi.mesh.get_instance_id()
-	if _src_cache.has(key):
-		return _src_cache[key]
+	var vanha: Variant = Lukko.hae(_src_cache, key)
+	if vanha != null:
+		return vanha
 	var a: Array = mi.mesh.surface_get_arrays(0)
 	var out := {}
 	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -223,7 +226,7 @@ static func _src_arrays(mi: MeshInstance3D) -> Dictionary:
 			"c0": a[Mesh.ARRAY_CUSTOM0] if a[Mesh.ARRAY_CUSTOM0] != null else PackedFloat32Array(),
 			"ix": a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(),
 			"uv2": a[Mesh.ARRAY_TEX_UV2] if a[Mesh.ARRAY_TEX_UV2] != null else PackedVector2Array()}
-	_src_cache[key] = out
+	Lukko.aseta_verkolle(_src_cache, _src_omistajat, key, out, [mi.mesh])
 	return out
 
 

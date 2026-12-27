@@ -188,8 +188,8 @@ aikuisen elämän malli. Raijan paalikauppa on ensimmäinen oma kauppa.
 huumeelle mitään, mutta kirjataan harmaaksi.
 
 **Pelissä (#163):** isäntä esittelee työt vasta, kun Santtu on vinkannut (tai luku 1 on tehty); sitä ennen hän käskee tehdä
-Santun pihahommat, eikä koneisiin pääse. Pakolliset vaiheet ovat heinäketju, Raijan paalikauppa ja toinen ketju (`m_ketju`:
-vilja tai kevättyöt), muut ovat vapaaehtoisia. Ensimmäisellä talkooruoalla emäntä kysyy perheestä (keskusteluikkuna, emäntä on
+Santun pihahommat, eikä koneisiin pääse. Pakolliset vaiheet ovat heinäketju (niitoksi riittää neljäsosa pellosta) ja Raijan
+paalikauppa, muut ovat vapaaehtoisia. Muiden peltojen työt (`m_ketju` ym.) antavat lisäpalkkaa ja mainetta. Ensimmäisellä talkooruoalla emäntä kysyy perheestä (keskusteluikkuna, emäntä on
 pirtissä): totuus antaa luottamusta +3 (`emanta_totuus`, kerran) ja lipun `emanta_totuus`; valhe ("oon leski") antaa 10 mk
 harmaana ("leskelle") ja lipun `emanta_valhe`. Pimeä keikka on Ojanvarsi ("oikeesti Heikkisen pelto"): tarjous kerran heinätalkoiden
 jälkeen, otettuna pellon heinätyöt ja paalit latoon tuplana harmaana, kunnes paalit ovat latossa (`kaisua_pimea_ota`, `_tehty`,

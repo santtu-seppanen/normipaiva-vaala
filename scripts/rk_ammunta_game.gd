@@ -691,8 +691,8 @@ func load_gun() -> void:
 	if phase != "lataa":
 		return
 	ladattu = true
-	Sfx.play("rattle", -4.0, 1.5)
-	_after(0.25, func() -> void: Sfx.play("rattle_hard", -6.0, 1.3))
+	Sfx.play("haulikko_lataus", 1.0)
+	_after(0.25, func() -> void: Sfx.play("haulikko_lataus", -1.0))
 	phase = "valmis"
 	_after(1.2, func() -> void:
 		if phase == "valmis":

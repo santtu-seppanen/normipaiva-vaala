@@ -1402,7 +1402,7 @@ func _band_tick(delta: float) -> void:
 		tw.tween_method(func(t: float) -> void:
 			_chair.position = a.lerp(b, t) + Vector3(0, sin(t * PI) * 1.6, 0)
 			_chair.rotation = Vector3(t * 6.0, t * 2.0, 0), 0.0, 1.0, 0.7)
-		tw.tween_callback(func() -> void: Sfx.play("rattle_hard", -6.0))
+		tw.tween_callback(func() -> void: Sfx.play("puu", -6.0, 0.9))
 		tw.tween_interval(1.6)
 		tw.tween_callback(func() -> void:
 			_chair.position = a

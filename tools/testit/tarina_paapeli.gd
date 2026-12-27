@@ -147,20 +147,19 @@ func run() -> void:
 
 	# --- Luku 2 Kaisua ---
 	var heina := ["isanta", "niitto", "karhous", "paalaus", "latoon"]
-	var odotus := ["luku7/m_niitto", "luku7/m_karhous", "luku7/m_paalaus", "luku7/m_latoon", "luku7/m_ketju"]
+	var odotus := ["luku7/m_niitto", "luku7/m_karhous", "luku7/m_paalaus", "luku7/m_latoon", "luku7/m_paalikauppa"]
 	for i in heina.size():
 		_first("maatila_kaisua_" + heina[i])
 		_vaihe(odotus[i], "K%d %s" % [i + 1, heina[i]])
 	# Raijan paalikauppa on pakollinen, vaikka ei estä: ilman sitä luku ei valmistu.
-	_first("maatila_kaisua_puinti")
-	_first("maatila_kaisua_kuivuri")
-	_vaihe("luku7/m_paalikauppa", "K6 vilja tehty, paalikauppa puuttuu")
 	_ok(not main.quests.luku_tehty(Quests.CHAPTERS[1], _f(), main.quest_flag), "K6 luku 2 ei tehty ilman paalikauppaa")
 	_ehto_luvut("K6")
 	_first("maatila_kaisua_paalikauppa")
 	_vaihe("luku_tynnyri/t_alku", "K7 Kaisua tehty")
 	_ok("3. Tynnyrisauna" in _luvut(), "K7 Tynnyrisauna päiväkirjassa %s" % [_luvut()])
-	# Toinen ketju: pelkkä puinti ei riitä, kevättyöt kokonaan riittävät.
+	_first("maatila_kaisua_puinti")
+	_first("maatila_kaisua_kuivuri")
+	# Lisäketju (vapaaehtoinen): pelkkä puinti ei riitä, kevättyöt kokonaan riittävät.
 	var ilman_kuivuria: Array = _f().filter(func(x): return x != "maatila_kaisua_kuivuri")
 	_ok(not Quests.check(Quests.KETJU_TOINEN, ilman_kuivuria, main.quest_flag), "K8 pelkkä puinti ei ole ketju")
 	var kevat: Array = ilman_kuivuria.filter(func(x): return x != "maatila_kaisua_puinti")

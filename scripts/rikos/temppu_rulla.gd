@@ -538,7 +538,7 @@ func tick(tt: float, dt: float) -> void:
 			o.tau = 0.0
 			o.isku = 0.0
 			Sfx.play("step_wood", -4.0, 0.8)
-			Sfx.play("rattle", -14.0, 1.4)
+			Sfx.play("step_wood", -10.0)
 	elif pohjassa and not o.pohjassa:
 		o.ilmassa = true
 		o.tau = 0.0
@@ -593,7 +593,7 @@ func _kaadu(o: Dictionary, i: int) -> void:
 	(o.hy_a as Dictionary).anim = "Jump"
 	o.info = "RULLALAUTAILU   kaatui!"
 	Sfx.play("bike_fall", -3.0, 1.2)
-	Sfx.play("rattle_hard", -5.0, 1.0)
+	Sfx.play("body_fall", -1.0)
 
 
 const KAATO_LENTO := 0.55  # s: hahmon lento esteen yli

@@ -300,7 +300,7 @@ func _shift(st: Dictionary, me: bool) -> void:
 			_note = "Rajoittimella, myöhään."
 	if me:
 		_note_t = 1.2
-		Sfx.play("rattle", -12.0, 1.6)
+		Sfx.play("bike_clunk", -8.0)
 
 
 func _finish(won: bool, why: String) -> void:

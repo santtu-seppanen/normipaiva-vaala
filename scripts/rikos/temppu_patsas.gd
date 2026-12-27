@@ -607,7 +607,7 @@ func tick(tt: float, dt: float) -> void:
 				o.lt = 0.0
 				o["irti_t"] = tt
 				o.info = "PATSAAN HATUTUS   tötsä on päässä!"
-				Sfx.play("rattle", -8.0, 1.3)
+				Sfx.play("tolkki", -3.0)
 				Sfx.palaute("onnistuminen")
 				liikkuu = false
 	o.liikkuu = liikkuu
