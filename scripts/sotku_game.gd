@@ -288,6 +288,7 @@ func _build_stage() -> void:
 		l.light_color = Color(1.0, 0.95, 0.86)
 		l.light_energy = 1.25
 		l.omni_range = 5.5
+		l.light_cull_mask &= ~Sotilaskoti.KATTO_KERROS
 		l.shadow_enabled = p.x > 0.0 and p.z > 0.0
 		_stage.add_child(l)
 	var sun := DirectionalLight3D.new()  # ikkunoista tuleva päivänvalo (vasemmalta)

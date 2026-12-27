@@ -50,9 +50,9 @@ static func _ctx(c: Node3D, tuck: bool) -> Dictionary:
 	var mb: Basis = (c.model.transform * sk.transform).basis
 	var body: MeshInstance3D = L.vartalo(c)
 	var key := "hatut/" + str(body.mesh.get_rid())
-	if not L._cap_cache.has(key):
-		L._cap_cache[key] = L._skull_grid(body.mesh, rest.origin, mb)
-	var g: Array = L._cap_cache[key]
+	if not L.Lukko.on(L._cap_cache, key):
+		L.Lukko.aseta_verkolle(L._cap_cache, L._cap_omistajat, key, L._skull_grid(body.mesh, rest.origin, mb), [body.mesh])
+	var g: Array = L.Lukko.hae(L._cap_cache, key)
 	if tuck:
 		L._tuck_hair(sk, body, g, rest.origin, mb)
 	var cc: Vector3 = L.CAP_C

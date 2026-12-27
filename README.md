@@ -14,7 +14,7 @@ Lataa peli tai kokeile alkua (Paapeli) selaimessa: **<https://normipaiva.koskaso
 | Linux | [AppImage](https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Linux.AppImage) | [zip](https://github.com/santtu-seppanen/normipaiva-vaala/releases/latest/download/Normipaiva-Linux.zip) |
 
 Peliä ei ole allekirjoitettu. Windows: *Lisätietoja → Suorita silti*. Mac: *Järjestelmäasetukset → Tietosuoja ja suojaus → Avaa silti*.
-Lähdekoodista: avaa `project.godot` Godot 4.7:llä tai aja `godot --path .`.
+Sivu on GitHub Pagesissa (`.github/workflows/pages.yml`), DNS Cloudflaressa. Lähdekoodista: avaa `project.godot` Godot 4.7:llä tai aja `godot --path .`.
 
 ## Lyhyesti
 

@@ -27,7 +27,9 @@ const TOL := 0.004  # tätä pienempi päällekkäisyys sallitaan (kappaleet ova
 const MARGIN := 0.003  # korjaus vie näin paljon pinnan yli
 const SAMPLES := 5  # tarkistuspisteet raajan akselilla
 
+const Lukko := preload("res://scripts/lukko.gd")
 static var _cache := {}  # verkon id -> kappaleet
+static var _omistajat := {}  # Lukko.aseta_verkolle
 
 
 ## Kappaleet hahmon vartaloverkosta (lepoasento, luun paikallinen avaruus): {luu: {"c", "a", "u", "w", "t0", "t1", "r"}}.
@@ -38,8 +40,9 @@ static func parts(ch: Node3D) -> Dictionary:
 	if mi == null or mi.mesh == null or mi.skin == null:
 		return {}
 	var key := mi.mesh.get_instance_id()
-	if _cache.has(key):
-		return _cache[key]
+	var vanha: Variant = Lukko.hae(_cache, key)
+	if vanha != null:
+		return vanha
 	var sk: Skeleton3D = ch.skeleton
 	var skin: Skin = mi.skin
 	# Luu -> kappale (lähin esi-isä listassa).
@@ -55,7 +58,7 @@ static func parts(ch: Node3D) -> Dictionary:
 	var bi: PackedInt32Array = a[Mesh.ARRAY_BONES]
 	var bw: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
 	if vs.is_empty() or bi.is_empty():
-		_cache[key] = {}
+		Lukko.aseta_verkolle(_cache, _omistajat, key, {}, [mi.mesh])
 		return {}
 	var per := bi.size() / vs.size()
 	# Sidonta -> luu ja kappaleen luun paikallinen avaruus (lepoasento): p_luu = rest_global(kappale)^-1 * rest_global(b) * bind(b) * v.
@@ -99,7 +102,7 @@ static func parts(ch: Node3D) -> Dictionary:
 		for x in (out[nm].r as PackedFloat32Array):
 			m = maxf(m, x)
 		out[nm]["rmax"] = m
-	_cache[key] = out
+	Lukko.aseta_verkolle(_cache, _omistajat, key, out, [mi.mesh])
 	if loki:
 		for nm in out:
 			var r: PackedFloat32Array = out[nm].r

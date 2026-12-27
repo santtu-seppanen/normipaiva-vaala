@@ -19,6 +19,7 @@ signal finished(r: Dictionary)
 const B := preload("res://scripts/build.gd")
 const Puupinta := preload("res://scripts/puupinta.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Pose := preload("res://scripts/pose.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Teltta := preload("res://scripts/sotilasteltta.gd")
 const Vahti := preload("res://scripts/kipina_vahti.gd")
@@ -473,6 +474,7 @@ func _build_crate() -> void:
 ## Kulma +Z:sta (ovi ja kamiina) myötäpäivään; oven ja pelaajan puoli (+Z) jää vapaaksi. Jokaisella oma solmu, jonka +Z = pään suunta.
 const SLEEP_ANG := [95.0, 140.0, 185.0, 230.0, 275.0]
 const FEET_R := 0.52
+const SELKA := 0.302  # nosto, jolla 1,76 m:n nukkujan selkä on 3 cm:n korkeudella alustan päällä (Pose.limb_points)
 
 
 func _build_sleepers() -> void:
@@ -486,11 +488,15 @@ func _build_sleepers() -> void:
 		spot.rotation.y = atan2(d.x, d.z)  # +Z = pää
 		_stage.add_child(spot)
 		var look := {"shirt": Color(0.3, 0.34, 0.22), "pants": Color(0.24, 0.27, 0.2), "shoes": Color(0.1, 0.1, 0.1), "shoe": "saapas",
-			"hair": "Hair_Buzzed", "hair_color": hair, "height": hgt, "bulk": 0.1 * (i % 3) - 0.05}
-		var c: Node3D = Looks.make(spot, look)
-		c.position = Vector3(0, 0.15, 0)
-		c.rotation_degrees = Vector3(90, 0, 0)  # selällään, jalat solmun origossa, pää +Z:aan
-		c.play.call_deferred("Idle", 0.0)
+			"hair": "Hair_Buzzed", "hair_color": hair, "height": hgt, "bulk": 0.1 * (i % 3) - 0.05,
+			"kuka": "nukkuja"}  # kasvot, joilla on silmäluomet (ilmeet.gd): silmät kiinni
+		var n := Node3D.new()  # +Y = pää, -Z = ylös (Pose.selalleen)
+		n.name = "Nukkuja"
+		n.rotation_degrees = Vector3(90, 0, 0)
+		spot.add_child(n)
+		var c: Node3D = Looks.make(n, look)
+		Pose.selalleen(c, true, true)
+		c.position.z -= SELKA * hgt / 1.76
 		_people.append(c)
 		_heads.append(d * (FEET_R + hgt - 0.1) + Vector3(0, 0.4, 0))
 		Teltta.makuupaikka(spot, hgt, i, Color(0.25, 0.30, 0.20) if i % 2 == 0 else Color(0.31, 0.33, 0.23))

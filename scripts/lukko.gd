@@ -48,6 +48,21 @@ static func aseta_heikko(d: Dictionary, key: Variant, arvo: Object, siivoa := fa
 	_m.unlock()
 
 
+## Verkosta laskettu arvo (avaimessa verkon tunnus). omistajat = saman välimuistin avain -> heikot viittaukset verkkoihin.
+## Vapautuneen verkon tunnus ei palaa käyttöön, joten sen arvot poistetaan samalla (muuten ne jäisivät muistiin).
+static func aseta_verkolle(d: Dictionary, omistajat: Dictionary, key: Variant, arvo: Variant, verkot: Array) -> void:
+	_m.lock()
+	for k: Variant in omistajat.keys():
+		for w: WeakRef in omistajat[k]:
+			if w.get_ref() == null:
+				d.erase(k)
+				omistajat.erase(k)
+				break
+	d[key] = arvo
+	omistajat[key] = verkot.map(func(v: Mesh) -> WeakRef: return weakref(v))
+	_m.unlock()
+
+
 ## Tyhjentää välimuistin, jos siinä on yli raja alkiota (satunnaiset avaimet eivät kasvata sitä loputtomiin).
 static func rajaa(d: Dictionary, raja: int) -> void:
 	_m.lock()
