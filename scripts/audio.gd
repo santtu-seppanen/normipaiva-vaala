@@ -131,6 +131,7 @@ const FILES := {
 	"nauru_sari": [["nauru_sari_0.ogg", "nauru_sari_1.ogg"], false],
 	"kaato": [["kaato.ogg"], false],  # pullosta lasiin
 	"kilahdus": [["kilahdus_0.ogg", "kilahdus_1.ogg", "kilahdus_2.ogg", "kilahdus_3.ogg"], false],  # pullot kilahtavat
+	"kulaus": [["kulaus_0.wav", "kulaus_1.wav", "kulaus_2.wav"], false],  # kalja kerralla alas (kippis.gd)
 	"tulitikku": [["tulitikku_0.ogg", "tulitikku_1.ogg", "tulitikku_2.ogg"], false],  # raapaisu ja syttyminen
 	"loyly": [["loyly.ogg"], false],  # vesi kiukaalle, 9 s
 	"spray": [["spray_0.ogg", "spray_1.ogg", "spray_2.ogg"], false],  # maalipurkin suihkaus

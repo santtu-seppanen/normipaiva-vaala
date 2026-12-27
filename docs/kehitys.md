@@ -793,6 +793,13 @@ Rivit `VP`.
 paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Mitataan myös
 kaivonrenkaan törmäys neljästä suunnasta ja sorakehän korkeus hiekkaan nähden. Kuvat `_paiva`, `_lahi`, `_ilta`, `_sammunut`,
 `_yla`, `_piha`. Rivit `NU`.
+`tools/testit/aja.sh --headless tscn tools/testit/tikkakisa.tscn --peli=darts|mokki [--n=60] [--hajonnat]`: tikkakisan tasapaino. Satoja
+kisoja ilman piirtoa ihmisen kaltaisella heittäjällä (reaktioviive, rajallinen korjausnopeus, kolme taitotasoa): voitto-osuudet ja
+pisteet selvänä ja humalassa aloittaneelle. Huolellisen pitää voittaa 35–65 %. `--hajonnat` tulostaa pisteet heittohajonnan mukaan
+(Santun viritys, `darts_game.gd SANTTU_HAJONTA`). `NIVEL_LOKI=1 aja.sh --kiintea tscn tools/testit/kippis.tscn [--vain=1.45]
+[--humala=1.0]`: kippiksen liike ruutu ruudulta (käsien hyppäykset, pullon vaihto kädestä toiseen, kilahdus, pullo suulla, omat ja
+vieraat läpimenot) ja kuvat vaiheista. `aja.sh scene mokki_kippis [mokki]`: koko kisa pihalla kovassa humalassa: kippikset, Santun
+heitot, loppukuva ja sammuminen kisan jälkeen.
 `--scene=mokkitikka`: molemmat tikkapelit: vihje taulun luona (ei heittoviivalla), pisteytys, heitot ohjelmallisesti loppuun ja
 kuva tauluista. Rivit `TIKKA` ja `MTIKKA`.
 `--scene=tarina_paapeli` (`tools/testit/tarina_paapeli.gd`, #167, logiikka): näytös I uudesta pelistä mopon avaimiin. Ensikerrat
