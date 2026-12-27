@@ -87,6 +87,7 @@ var _voima := 0.0
 var botti := false  # testi ohjaa: botti_savel ja botti_laulaa
 var botti_savel := 0.0
 var botti_laulaa := false
+var botti_ohjaus: Callable  # asettaa edelliset pelin omassa ruudussa (ruudun myöhässä oleva sävel kuului vinona, V-609)
 
 
 func _ready() -> void:
@@ -288,6 +289,8 @@ func _process(delta: float) -> void:
 func _ohjaus(delta: float) -> void:
 	var haluaa := Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	if botti:
+		if botti_ohjaus.is_valid():
+			botti_ohjaus.call()
 		_oma = botti_savel
 		haluaa = botti_laulaa
 	else:

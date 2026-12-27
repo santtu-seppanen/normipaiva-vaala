@@ -76,6 +76,7 @@ func _viritykset() -> void:
 	sm.albedo_texture = _pehmea()
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm.billboard_keep_scale = true
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	q.material = sm
 	_savu.mesh = q

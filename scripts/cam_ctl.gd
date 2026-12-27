@@ -33,6 +33,7 @@ var free_mouse := false  # minipeli käyttää näkyvää kursoria (esim. PA-joh
 ## saa laueta kirjaimista. Jokainen Inputia suoraan lukeva pikanäppäin tarkistaa tämän.
 var typing := false
 var indoors := false  # sisätilassa (main.gd): ohjaus asetuksesta "mouse_steer_indoor"
+var hiiri_ohi := false  # testi mittaa kameran kulmia: koneen oikean hiiren liike ei saa kääntää kameraa (V-780)
 var loading := false  # latausruutu näkyy: hiiri vapaana (main.gd _loading_show / _loading_hide)
 
 
@@ -43,7 +44,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused:
 		return
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _looking():
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _looking() and not hiiri_ohi:
 		var sens: float = SENS * Settings.get_v("mouse_sens")
 		var inv := -1.0 if Settings.get_v("invert_y") else 1.0
 		yaw -= event.relative.x * sens
