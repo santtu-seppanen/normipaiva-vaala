@@ -277,7 +277,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   piippua ja lataus. Oikea nappi pohjassa tarkentaa.
 - **Pihapelit:** tikanheittotaulun viereen on naulattu mökkitikkataulu (kolme kierrosta, Santtu heittää vastaan; ennätykset
   talteen, päiväkirjassa "Tikkamestari"). Santtu heittää joka kierroksella pelaajan jälkeen omat tikkansa (siniset sulat) samaan
-  tauluun, ja hänenkin kätensä vapisee sitä enemmän, mitä enemmän on juotu; selvänä aloittanut huolellinen heittäjä voittaa noin
+  tauluun. Santulla on parempi viinapää: sama kalja nostaa hänen humalaansa vain puolet pelaajan noususta (`SANTTU_SIETO`), joten
+  hän pysyy tarkkana loppuun asti ja etumatka on otettava alkukierroksilla; selvänä aloittanut huolellinen heittäjä voittaa noin
   joka toisen kisan, humalassa aloittanut harvemmin. Kisa alkaa taulun luota (E enintään 1,6 m päässä, `Mokki.TAULU_R`); heitot heitetään
   silti heittoviivalta. Molempien tikkakisojen sääntö: kisan aikana juodaan kuusi kaljaa, jotka Santtu
   tarjoaa (tasaisesti heittojen väliin, ensimmäinen ennen ensimmäistä heittoa; humala nousee 6 x 0,12 kuten kaljasta): Santtu

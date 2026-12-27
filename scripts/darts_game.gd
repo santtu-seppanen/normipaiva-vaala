@@ -54,9 +54,12 @@ const KIPPIS_VAUHTI := [1.0, 1.3]  # ensimmäinen kalja ja muut
 const SANTUN_VALI := 0.55  # Santun heittojen väli (s)
 ## Santun hajonta (m) selvänä ja lisä humalaa kohti: tikassa hän tähtää triplakahteenkymppiin, mökkitikassa keskelle. Viritetty
 ## niin, että huolellinen pelaaja voittaa noin joka toisen kisan (tools/testit/tikkakisa.gd --osa=tasapaino).
-const SANTTU_HAJONTA := {"darts": [0.013, 0.032], "mokki": [0.010, 0.080]}
+const SANTTU_HAJONTA := {"darts": [0.018, 0.032], "mokki": [0.026, 0.080]}
+## Santun viinapää: sama kalja nostaa hänen humalaansa vain tämän osan pelaajan noususta. Hänen kätensä pysyy siis lähes samana
+## koko kisan, ja pelaajan etumatka on otettava alkukierroksilla.
+const SANTTU_SIETO := 0.5
 const SANTTU_ALKU := 0.6  # tämän osan pelaajan alkuhumalasta Santtukin on jo juonut: samassa seurassa on istuttu
-const KIPPIS_REPLIIKIT := ["Kippis! Säännöt on säännöt.", "Toinen jalaka!", "Kolomas menee jo tottumuksesta.", "Näätkö sääki kaks taulua?",
+const KIPPIS_REPLIIKIT := ["Kippis! Säännöt on säännöt.", "Toinen jalaka!", "Kolomas menee jo tottumuksesta.", "Näätkö sää jo kaks taulua? Mulla on vasta yks.",
 	"Viijes... vai oliko tää kuuves?", "Viiminen! Pohojanmaan kautta!"]
 const LURCH_FROM := 0.3  # tästä humalasta alkaen isoja horjahduksia
 
@@ -243,7 +246,7 @@ func _to_aim() -> void:
 func _update_drink(delta: float) -> void:
 	_drink_t += delta * float(KIPPIS_VAUHTI[mini(beers, 1)])
 	if kippis != null:
-		kippis.aseta(minf(_drink_t, Kippis.KESTO), drunk, _t)
+		kippis.aseta(minf(_drink_t, Kippis.KESTO), drunk, _t, santun_humala())
 	if _drink_t >= Kippis.KESTO:
 		_kalja_juotu()
 
@@ -329,9 +332,10 @@ func _update_santtu(delta: float) -> void:
 		_say("Santtu: %d" % _santun_kierrokset[-1], 1.5)
 
 
-## Santun humala kisassa: samat kaljat kuin pelaajalla ja osa siitä, mitä pelaaja oli juonut jo ennen kisaa.
+## Santun humala kisassa: samat kaljat kuin pelaajalla ja osa siitä, mitä pelaaja oli juonut jo ennen kisaa, mutta parempi
+## viinapää (SANTTU_SIETO).
 func santun_humala() -> float:
-	return minf(_alkuhumala * SANTTU_ALKU + beers * BEER_DRUNK, 1.0)
+	return minf((_alkuhumala * SANTTU_ALKU + beers * BEER_DRUNK) * SANTTU_SIETO, 1.0)
 
 
 ## Santun heiton osumakohta taulun tasossa: hajonta kasvaa kaljojen mukana.
