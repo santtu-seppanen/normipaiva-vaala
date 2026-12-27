@@ -158,6 +158,7 @@ func kohtaaminen(repliikit: Array, done: Callable) -> void:
 		var reuna := i == 0 or i == repliikit.size() - 1
 		await _puhu(repliikit[i], "laavu_puhe" if i == repliikit.size() - 1 else ("laavu_lahi_%d" % i if not reuna else ""), not reuna)
 	await _lopeta("JONI JA ESA", "Golfari ja erämies. Sauna on vallattu.", done)
+	_pura()
 
 
 ## Puhekuva: kamera haetaan pisimmän repliikin kuplalla sen puhujan kohdalla, jotta kaikki kuplat mahtuvat palkin alle.
@@ -197,6 +198,7 @@ func jalkeen(repliikit: Array, done: Callable) -> void:
 			cs._face(kalle, joni.position)
 		await _puhu(repliikit[i], "laavu_kalle" if i == 1 else "", i > 1 and i < repliikit.size() - 1)
 	await _lopeta("LAAVUN PORUKKA", "Sauna, nuotio ja kaksi kaveria.", done)
+	_pura()
 
 
 ## Neittävän Openin ilta: neljä kaveria nuotiolla saunan jälkeen, pokaali kiven päällä tulen vieressä ja kahvi siinä.
@@ -223,6 +225,7 @@ func open_ilta(repliikit: Array, otsikko: String, ala: String, done: Callable) -
 			cs._face(joni, kalle.position)
 		await _puhu(repliikit[i], "open_ilta" if i == 0 else "", i > 0 and i < repliikit.size() - 1)
 	await _lopeta(otsikko, ala, done)
+	_pura()
 
 
 ## Yövahdin ilta: Esa saunan puoleisella ja sankari laavun puoleisella penkillä (samat paikat kuin pelissä), Joni seisoo tulen
@@ -248,6 +251,7 @@ func yo_alku(repliikit: Array, done: Callable) -> void:
 	await cs._fade_to(1.0, 0.6)
 	_st.bubble.queue_free()
 	await cs._end(done)
+	_pura()
 
 
 ## Yövahdin aamu: aurinko nousee järveltä, Joni herää laavusta ja kysyy, tapahtuiko mitään.
@@ -271,6 +275,14 @@ func yo_aamu(repliikit: Array, otsikko: String, ala: String, done: Callable) -> 
 		await _puhu(repliikit[i], "yo_aamu" if i == 0 else "yo_ei" if i == 1 else "", i > 0 and i < repliikit.size() - 1)
 	var _joni := joni
 	await _lopeta(otsikko, ala, done)
+	_pura()
+
+
+## Maan pinnan lambda viittaa tähän olioon: viittauskehä auki kohtauksen lopussa, muuten olio jää muistiin. Kutsu vasta
+## kohtauksen korutiinin viimeisenä (olio voi vapautua heti sen jälkeen).
+func _pura() -> void:
+	_ground = Callable()
+	_st = {}
 
 
 func _lopeta(otsikko: String, ala: String, done: Callable) -> void:

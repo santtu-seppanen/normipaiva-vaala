@@ -86,6 +86,8 @@ jobs:
           touch build/web/.nojekyll
           # Etusivu: asennuspaketit ja "Try in browser" (peli/). Selaimen tallennukset ovat osoitteen, eivät polun mukaan.
           cp tools/web/index.html tools/web/paapeli.jpg tools/asennus/kuvake.png build/web/
+          # Tuntematon polku (myös vanhat /vaala, /sota) ohjataan etusivulle
+          cp tools/web/404.html build/web/404.html
           ls -la build/web build/web/peli
 
       # Export rakentaa luokkalistan editorin tapaan, joten se ei huomaa esim. puuttuvaa class_name-nimeä.
