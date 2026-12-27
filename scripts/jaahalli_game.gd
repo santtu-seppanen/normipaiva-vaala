@@ -542,8 +542,8 @@ func _build_machine() -> void:
 	var seat_c := Vector3(-0.5, 1.22, -0.75)
 	Kone.kori(_mach, seat_c, COND_W)
 	for s: float in [-1.0, 1.0]:
-		var pl := B.sign_plate(_mach, "KAJAANIN JÄÄHALLI", blue, Color(0.98, 0.98, 0.96), 0.3, 48, white, "lihava", {"ruuvit": 0.0})
-		pl.position = Vector3(s * 1.04, 1.1, 0.55)
+		var pl := B.sign_plate(_mach, "KAJAANIN JÄÄHALLI", blue, Color(0.98, 0.98, 0.96), 0.2, 28, white, "lihava", {"ruuvit": 0.0})
+		pl.position = Vector3(s * 1.04, 1.1, 0.67)  # lumisäiliön kyljen (z -0,38..1,72) keskellä
 		pl.rotation.y = s * PI / 2.0
 	_beacon = MeshInstance3D.new()
 	_beacon.mesh = B.sphere(0.12, 10)
