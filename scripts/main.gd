@@ -30669,7 +30669,7 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA kippiksen hahmot puuttuvat tai pihan Santtu näkyy kahdesti")
 			var kuvattu := {}
 			var tt := Time.get_ticks_msec()
-			while is_instance_valid(tg) and Time.get_ticks_msec() - tt < 200000:
+			while is_instance_valid(tg) and Time.get_ticks_msec() - tt < 400000:
 				var nimi := ""
 				if tg._phase == "aim":
 					tg._throw()
@@ -30687,6 +30687,8 @@ func _maybe_screenshot() -> void:
 					kuvattu[nimi] = true
 					await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", nimi + ".png"))
 				await get_tree().process_frame
+			if is_instance_valid(tg):
+				print("TESTI VIKA kisa jäi kesken aikarajaan (rinnakkaiset ajot hidastavat piirtoa): seuraavat rivit eivät kerro pelistä")
 			print("TIKKA kippis: humala %.2f -> %.2f, yli %.2f, kuvia %d" % [alku, tilat.value("humala"), tilat.yli, kuvattu.size()])
 			if not mokki.watcher_node("santtu").visible:
 				print("TESTI VIKA pihan Santtu jäi piiloon kisan jälkeen")
