@@ -5,6 +5,9 @@ extends CanvasLayer
 ## Videon loppu (nimiruutu) jää ruutuun, kunnes lataus on valmis (set_loaded); sen jälkeen video päättyy itsestään
 ## tai ohitetaan (interact, Esc, välilyönti, hiiri tai kosketus). Ennen latausta ohitus pysäyttää videon ja jättää
 ## latauspalkin mustalle. Ilman videotiedostoa finished tulee heti latauksen jälkeen.
+## Selaimessa videon toistaa sivu itse pelin päällä (window.alkuvideo, tools/web/alkuvideo_sivulle.py): säikeetön peli jumittaa
+## oman toistimensa maailman rakennuksen ajaksi, mutta sivun video pyörii siitä huolimatta. Sitä ei voi ohittaa (käyttäjän
+## päätös 27.12.2026: video peittää latauksen). Jos video ei toistu, latausruutu tulee esiin (main.gd _loading_show).
 ## Videon teko: docs/kehitys.md (Alkuvideo).
 
 signal finished
@@ -28,6 +31,20 @@ var _t := 0.0
 var _skipped := false
 var _done := false
 var _odotus_alku := -1  # ms: video päättyi tai ohitettiin ennen latausta (latausmerkin viive)
+var _sivulla := sivulla()
+var _sivun_tila := "soi"  # window.alkuvideo.tila: soi, loppui tai virhe
+var _sivun_teksti := ""
+
+
+## Toistaako selaimen sivu videon?
+static func sivulla() -> bool:
+	return OS.has_feature("web") and bool(JavaScriptBridge.eval("!!window.alkuvideo", true))
+
+
+## Sivu alkaa hakea videota jo valikossa, jotta se alkaa valinnasta heti.
+static func valmistele() -> void:
+	if sivulla():
+		JavaScriptBridge.eval("window.alkuvideo.valmistele()", true)
 
 
 func _ready() -> void:
@@ -45,7 +62,9 @@ func _ready() -> void:
 	_player.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_player.bus = "SFX"
 	add_child(_player)
-	if ResourceLoader.exists(VIDEO):
+	if _sivulla:
+		JavaScriptBridge.eval("window.alkuvideo.soita(%f)" % _voimakkuus(), true)
+	elif ResourceLoader.exists(VIDEO):
 		_player.stream = load(VIDEO)
 		_player.play()
 	_bar_bg = _rect(Color(0.1, 0.1, 0.12, 0.85))
@@ -73,7 +92,37 @@ func _rect(col: Color) -> ColorRect:
 
 
 func has_video() -> bool:
-	return _player.stream != null
+	return _sivulla or _player.stream != null
+
+
+func _soi() -> bool:
+	return _sivun_tila == "soi" if _sivulla else _player.is_playing()
+
+
+## Sivun videon voimakkuus samoista väylistä kuin pelin oman toistimen (SFX ja Master).
+func _voimakkuus() -> float:
+	var v := 1.0
+	for nimi in ["SFX", "Master"]:
+		var i := AudioServer.get_bus_index(nimi)
+		if i >= 0:
+			v *= 0.0 if AudioServer.is_bus_mute(i) else db_to_linear(AudioServer.get_bus_volume_db(i))
+	return clampf(v, 0.0, 1.0)
+
+
+## Sivun videon tila ja sen kulmassa näkyvä teksti, jos lataus on kesken videon loputtua.
+func _sivu_paivita() -> void:
+	var tila := str(JavaScriptBridge.eval("window.alkuvideo.tila", true))
+	if tila != _sivun_tila:
+		_sivun_tila = tila
+		if tila == "virhe" and not _skipped:
+			_skipped = true
+			visible = false  # latausruutu näkyviin
+			if loaded:
+				_finish()
+	var teksti := _label.text if _label.visible else ""
+	if teksti != _sivun_teksti:
+		_sivun_teksti = teksti
+		JavaScriptBridge.eval("window.alkuvideo.kerro(%s)" % JSON.stringify(teksti), true)
 
 
 func progress(text: String, frac: float) -> void:
@@ -82,15 +131,19 @@ func progress(text: String, frac: float) -> void:
 
 
 ## Video on päättynyt (nimiruutu jää ruutuun), ohitettu tai sitä ei ole: pääsäiettä jumittavat latausvaiheet saavat
-## alkaa (main.gd _odota_alkuvideota), eikä latauspalkki enää peitä videota.
+## alkaa (main.gd _odota_alkuvideota), eikä latauspalkki enää peitä videota. Sivun videota vaiheet eivät jumita.
 func vapaa() -> bool:
-	return _skipped or not has_video() or not _player.is_playing()
+	return _sivulla or _ohi()
+
+
+func _ohi() -> bool:
+	return _skipped or not has_video() or not _soi()
 
 
 func set_loaded() -> void:
 	loaded = true
 	load_frac = 1.0
-	if _skipped or not has_video() or not _player.is_playing():
+	if _ohi():
 		_finish()
 
 
@@ -101,10 +154,12 @@ func is_done() -> bool:
 func _finish() -> void:
 	if _ending < 0.0:
 		_ending = _t
+		if _sivulla:
+			JavaScriptBridge.eval("window.alkuvideo.pois()", true)
 
 
 func _input(e: InputEvent) -> void:  # _input: latausruudun tausta (layer 100) nappaisi hiiren
-	if _ending >= 0.0:
+	if _ending >= 0.0 or _sivulla:
 		return
 	var skip: bool = e.is_action_pressed("interact") or e.is_action_pressed("ui_cancel") or e.is_action_pressed("ui_accept") \
 		or (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)
@@ -121,7 +176,7 @@ func _input(e: InputEvent) -> void:  # _input: latausruudun tausta (layer 100) n
 
 func _process(delta: float) -> void:
 	_t += minf(delta, 0.5)
-	if loaded and _ending < 0.0 and has_video() and not _player.is_playing():
+	if loaded and _ending < 0.0 and has_video() and not _soi():
 		_finish()
 	var sz := get_viewport().get_visible_rect().size
 	_bar_bg.position = Vector2(0, sz.y - 4)
@@ -131,7 +186,7 @@ func _process(delta: float) -> void:
 	# Latausmerkki vasta, kun video on päättynyt tai ohitettu eikä lataus ole valmis, ja viiveellä (MERKKI_VIIVE):
 	# videon aikana ja lyhyessä odotuksessa ei näytetä turhaan, että jotain ladataan. Aika seinäkellosta, koska
 	# latausvaiheet voivat pysäyttää ruudun.
-	var odottaa := not loaded and vapaa()
+	var odottaa := not loaded and _ohi()
 	if not odottaa:
 		_odotus_alku = -1
 	elif _odotus_alku < 0:
@@ -144,9 +199,11 @@ func _process(delta: float) -> void:
 		_label.text = "Ladataan" + ".".repeat(1 + (Time.get_ticks_msec() / 400) % 3)
 		_label.size = Vector2(220, 24)
 		_label.position = Vector2(sz.x - 220 - 20, sz.y - 34)
-	_keys.visible = loaded and _ending < 0.0
+	_keys.visible = loaded and _ending < 0.0 and not _sivulla
 	if _keys.visible:
 		_keys.set_text(Settings.cap("interact") + " Ohita")
+	if _sivulla:
+		_sivu_paivita()
 	if _ending >= 0.0:
 		var a := clampf((_t - _ending) / FADE, 0.0, 1.0)
 		_fade.color.a = a

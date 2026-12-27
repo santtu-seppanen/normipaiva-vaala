@@ -90,6 +90,9 @@ jobs:
           python3 tools/testit/vientipaketti.py build/web/peli/index.pck  # Paapelin datatiedostot mukana, muut poissa (V-842, #526)
           python3 tools/web/jaa_paketti.py build/web/peli  # alkulataus index.pck, loput taustalla loput.pck
           test -s build/web/peli/loput.pck
+          python3 tools/web/alkuvideo_sivulle.py build/web/peli  # alkuvideon toistaa sivu itse, ei peli
+          test -s build/web/peli/alkuvideo.mp4
+          test -s build/web/peli/alkuvideo.webm
           touch build/web/.nojekyll
           # Etusivu: asennuspaketit ja "Try in browser" (peli/). Selaimen tallennukset ovat osoitteen, eivät polun mukaan.
           cp tools/web/index.html tools/web/paapeli.jpg tools/asennus/kuvake.png build/web/

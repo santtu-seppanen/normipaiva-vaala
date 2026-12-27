@@ -9,6 +9,7 @@ const Tyyli := preload("res://scripts/valinta_tyyli.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Saappaat := preload("res://scripts/kumisaappaat.gd")
 const Kokeilu := preload("res://scripts/kokeilu.gd")
+const Alkuvideo := preload("res://scripts/alkuvideo.gd")
 const Paivitys := preload("res://scripts/paivitys.gd")
 
 var game: Node3D
@@ -138,7 +139,11 @@ func open_main() -> void:
 	if kokeilu and Kokeilu.tiedosto_ulkona(SAVE_PATH):
 		_button("Jatka peliä", func() -> void: _vanha_tallennus(SAVE_PATH))  # Vaalaa ja Kajaania ei ole selaimessa (#526)
 	else:
-		_button("Jatka peliä" if has_save else "Aloita peli", func() -> void: kun_valmis(close if has_save else _aloita_alusta, not has_save))
+		_button("Jatka peliä" if has_save else "Aloita peli", func() -> void:
+			if not has_save and game.esirakennus:
+				_aloita_rakennettu()
+			else:
+				kun_valmis(close if has_save else _aloita_alusta, not has_save))
 	if has_save:
 		_button("Uusi peli", _confirm_new)
 	if _any_slot():
@@ -155,7 +160,7 @@ func open_main() -> void:
 	# Se oli lisäksi samassa kohdassa kuin alavalikon "Takaisin", joten kaksoisklikkaus osui siihen.
 	if not OS.has_feature("web"):
 		_button("Lopeta", game.lopeta_peli)
-	if lataa and not odottaa_valintaa:
+	if lataa and not odottaa_valintaa and not game.esirakennus:
 		_box.add_child(_label("Maailma latautuu taustalla…", 16, Color(0.75, 0.75, 0.75)))
 	_paivitykset_valikkoon()
 
@@ -176,16 +181,20 @@ func _tausta() -> void:
 
 
 ## Toteuttaa valinnan heti tai, jos maailma vielä latautuu, kun se on valmis (ruudulla "Ladataan…").
-## uudelleen = valinta lataa kentän uudelleen: selaimessa ja ilman tallennusta (odottaa_valintaa) heti, koska mitään
-## ei ole vielä rakennettu.
+## uudelleen = valinta lataa kentän uudelleen: ilman tallennusta (odottaa_valintaa) heti, koska mitään ei ole vielä
+## rakennettu, ja selaimessa (main.gd esirakennus) rakennuksen seuraavassa välissä.
 func kun_valmis(cb: Callable, uudelleen := false) -> void:
 	if not lataa or (odottaa_valintaa and uudelleen):
 		cb.call()
 		return
-	_odottava = cb
 	_mode = "sub_main"
 	_clear()
 	_title("NORMIPÄIVÄ", "Ladataan…")
+	if uudelleen and game.esirakennus:
+		game.keskeyta_rakennus(cb)
+		return
+	_odottava = cb
+	game.esirakennus_latausruutuun()
 	if odottaa_valintaa:
 		odottaa_valintaa = false
 		valittu.emit()  # main.gd aloittaa rakennuksen latausruudussa
@@ -274,6 +283,16 @@ func _aloita_alusta() -> void:
 	Saappaat.bag = ""
 	Sfx.music_stop(0.3)  # valikon tunnari ei jää soimaan videon päälle
 	get_tree().reload_current_scene()
+
+
+## Uusi peli selaimessa ilman tallennusta: maailma rakentuu (tai on jo rakentunut) valikon takana uuden pelin alkuna
+## (main.gd esirakennus), joten kenttää ei ladata uudelleen. Sivun oma video alkaa heti ja peittää loput rakennuksesta.
+## Ilman sivun videota main.gd näyttää pelin oman videon, kun maailma on valmis.
+func _aloita_rakennettu() -> void:
+	Sfx.music_stop(0.3)
+	if Alkuvideo.sivulla():
+		game.aloita_alkuvideo()
+	kun_valmis(close)
 
 
 # --- Tallennuspaikat ------------------------------------------------------------

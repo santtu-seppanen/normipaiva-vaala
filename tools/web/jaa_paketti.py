@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Jakaa viedyn selainpaketin kahtia: index.pck (alkulataus) ja loput.pck (haetaan taustalla pelin jo käynnistyttyä).
 
-Selain lataa index.pck:n kokonaan ennen kuin peli käynnistyy. Suuri osa siitä (äänet, alkuvideo, myöhemmin tarvittavat
+Selain lataa index.pck:n kokonaan ennen kuin peli käynnistyy. Suuri osa siitä (äänet, myöhemmin tarvittavat
 hahmot ja kuvat) ei ole tarpeen, ennen kuin maailma on rakennettu, joten ne siirretään omaan pakettiinsa. Sivulle lisätään
 window.loput, jonka taustasäie (Worker) hakee paketin, ja scripts/loput.gd liittää sen peliin ennen kuin peli alkaa.
 
