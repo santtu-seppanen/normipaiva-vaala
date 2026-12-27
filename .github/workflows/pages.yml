@@ -93,6 +93,12 @@ jobs:
       - name: Kääntyykö ilman editoria
         run: tools/testit/kaantyyko.sh ~/godot/godot
 
+      # Vienti ja työpöytäajo eivät huomaa selaimen omia jumeja (ei säikeitä): lataus jäi 8.–25.12.2026 kesken jokaisella
+      # pelaajalla. Tämä avaa viedyn sivun päättömässä Chromessa ja odottaa, että maailma on ladattu (V-800).
+      - name: Latautuuko peli selaimessa
+        timeout-minutes: 12
+        run: python3 tools/testit/selainkaynnistys.py build/web
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build/web
