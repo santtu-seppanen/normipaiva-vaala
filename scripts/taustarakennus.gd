@@ -40,15 +40,18 @@ static func kaytossa() -> bool:
 	return OS.has_feature("threads") and not "--ei-taustarakennusta" in a and not "--selaintapa" in a
 
 
-## Ruutu latauksen vaiheiden väliin. Selaimessa takana ei ole valikkoa, joka odottaisi vastausta, ja jokainen piirretty
-## ruutu pidentää latausta: ruutu piirtyy siellä enintään kerran RUUTU_VALI_MS:ssä. Työpöydällä aina.
+## Ruutu latauksen vaiheiden väliin. Selaimessa jokainen piirretty ruutu pidentää latausta, joten ruutu piirtyy siellä
+## latausruudussa enintään kerran RUUTU_VALI_MS:ssä ja valikon takana (valikossa, main.gd esirakennus) useammin, jotta
+## valikko vastaa. Työpöydällä aina.
 const RUUTU_VALI_MS := 150
+const RUUTU_VALIKKO_MS := 25
+static var valikossa := false
 static var _ruutu_ms := 0
 
 
 static func ruutu(puu: SceneTree, montako := 1) -> void:
 	var selain := OS.has_feature("web") or "--selaintapa" in OS.get_cmdline_user_args()
-	if selain and Time.get_ticks_msec() - _ruutu_ms < RUUTU_VALI_MS:
+	if selain and Time.get_ticks_msec() - _ruutu_ms < (RUUTU_VALIKKO_MS if valikossa else RUUTU_VALI_MS):
 		return
 	for _i in montako:
 		await puu.process_frame

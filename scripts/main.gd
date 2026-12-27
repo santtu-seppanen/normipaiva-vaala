@@ -951,17 +951,24 @@ func _ready() -> void:
 	# rakentuu sen takana (Neittävän kartta taustasäikeessä). Valinnat odottavat latausta (menu.gd lataa, kun_valmis).
 	var ennakko := loading and not video and not skip_menu and not "--scene=vaanto_pelaa" in OS.get_cmdline_user_args() \
 		and not "--ei-ennakkovalikkoa" in OS.get_cmdline_user_args()
-	# Selaimessa ei ole säikeitä, joten rakennus jumittaa kaiken muun ruudulla olevan. --selaintapa kokeilee samaa
-	# työpöydällä. (1) Valikko aukeaa heti, mutta maailma rakennetaan vasta valinnan (Jatka peliä) jälkeen latausruudussa
-	# (menu.gd odottaa_valintaa). (2) Alkuvideo vasta, kun peli on ladattu (latausruutu ensin), ettei video tökki.
+	# Selaimessa ei ole säikeitä, joten rakennus jumittaa kaiken muun pelin ruudulla. --selaintapa kokeilee samaa
+	# työpöydällä. (1) Maailma rakentuu silti jo valikon takana, paloina: valikko vastaa palojen välissä, ja loput rakentuu
+	# valinnan jälkeen (esirakennus). Ilman tallennusta se on uuden pelin alku, eikä "Aloita peli" lataa kenttää uudelleen.
+	# (2) Alkuvideon toistaa sivu itse (alkuvideo.gd sivulla), joten se alkaa heti valinnasta ja peli rakentuu sen alla. Jos
+	# sivulla ei ole videota, pelin oma toistin näyttää sen vasta latauksen jälkeen (video_lopuksi), ettei se tökki.
 	var selaintapa := OS.has_feature("web") or "--selaintapa" in OS.get_cmdline_user_args()
+	esirakennus = ennakko and selaintapa and not (Kokeilu.paalla() and Kokeilu.tiedosto_ulkona(SAVE_PATH))
+	if esirakennus and not FileAccess.file_exists(SAVE_PATH):
+		_uusi_peli = true
 	# Ilman tallennusta valikko odottaa samoin: kaikki sen valinnat (Aloita peli, Lataa peli) lataavat kentän uudelleen,
 	# joten valikon takana rakennettu maailma menisi hukkaan ja "Aloita peli" odottaisi sitä minuutin (V-229).
-	var odota_valinta := ennakko and (selaintapa or not FileAccess.file_exists(SAVE_PATH))
-	var video_lopuksi := video and selaintapa
+	var odota_valinta := ennakko and not esirakennus and (selaintapa or not FileAccess.file_exists(SAVE_PATH))
+	var sivun_video := video and Alkuvideo.sivulla()
+	var video_lopuksi := video and selaintapa and not sivun_video
 	var ei_3d := false
-	if video_lopuksi:
-		video = false  # video vasta latauksen jälkeen (alla); lataus kuten tavallinen latausruutu
+	if sivun_video or video_lopuksi:
+		video = false  # lataus kuten tavallinen latausruutu
+	Taustarakennus.valikossa = esirakennus
 	if loading:
 		set_process(false)
 		if ennakko:
@@ -974,8 +981,12 @@ func _ready() -> void:
 			menu.odottaa_valintaa = odota_valinta
 			add_child(menu)
 			menu.open_main()
+			if esirakennus and _uusi_peli:
+				Alkuvideo.valmistele()  # sivu alkaa hakea videota
 		else:
 			_loading_show()
+			if sivun_video and not testi_uusi:
+				aloita_alkuvideo()
 		await get_tree().process_frame
 		await get_tree().process_frame
 		if odota_valinta:
@@ -988,7 +999,7 @@ func _ready() -> void:
 			get_viewport().disable_3d = true
 			ei_3d = true
 		# Tallennus voi tarvita heti mitä tahansa hahmoa tai ääntä; uusi peli rakentaa pihan niitä odottamatta (alla).
-		if not video_lopuksi:
+		if not (video_lopuksi or sivun_video or (esirakennus and _uusi_peli)):
 			await Loput.odota(get_tree(), _loput_askel.bind(0.0, 0.1))
 	# Alkuvideo vain pelin aloituksesta (new_game_intro). Päivän uusinta ja tallennuksen lataus (skip_menu) eivät näytä
 	# videota.
@@ -1070,6 +1081,8 @@ func _ready() -> void:
 	mokki_int.acted.connect(_on_mokki_acted)
 	var ikkunat: Node = MokkiIkkunat.new()  # mökin ikkunoista näkyy sisätila (portaalit)
 	ikkunat.name = "MokkiIkkunat"
+	if ei_3d:
+		ikkunat.process_mode = Node.PROCESS_MODE_DISABLED  # selaimen latauksessa ei turhaa 3D-kuvaa (käänsi 129 varjostinta)
 	ikkunat.mokki = mokki
 	ikkunat.interior = mokki_int
 	add_child(ikkunat)
@@ -1220,23 +1233,34 @@ func _ready() -> void:
 			return
 	Ajastus.osa("paikan palautus")
 	_ajastus("pyörä")
-	var tauolla := get_tree().paused
-	get_tree().paused = tauolla or ei_3d or Loput.puuttuu()  # piha ei elä vielä: ääniä ja hahmoja voi puuttua
-	if ei_3d:  # pihan ensimmäinen kuva kääntää varjostimet: latausruudun takana, jottei alkuvideo tai pelin alku jähmety
-		await _loading_step.call("Piha", 0.99)
-		get_viewport().disable_3d = false
-		await get_tree().process_frame
-		await get_tree().process_frame
-		_ajastus("pihan ensimmäinen kuva")
-	if Loput.puuttuu():
-		await Loput.odota(get_tree(), _loput_askel.bind(0.99, 1.0))
+	if Loput.puuttuu():  # piha ei elä vielä: ääniä ja hahmoja voi puuttua
+		var tauko := get_tree().paused
+		get_tree().paused = true
+		await Loput.odota(get_tree(), _loput_askel.bind(0.98, 0.99))
+		get_tree().paused = tauko
 		headphones.lista = Headphones.kasetit()  # kasetit ja puhelimen biisit luettiin latauksen aikana vajaina
 		phone.lue_biisit()
 		_ajastus("loput tiedostot")
+	if ei_3d and _farm_deferred:  # selaimessa Kaisuan tila nyt: pelin alettua se jähmettäisi pelin (koneiden äänet lopuissa)
+		await _loading_step.call("Kaisuan tila", 0.99)
+		await mokki.finish_farm_vaiheittain()
+		_farm_deferred = false
+		_ajastus("Kaisuan tila")
+	while Taustarakennus.valikossa:  # valmista pelaajan valintaan asti: pihan ensimmäinen kuva jähmettäisi valikon
+		await get_tree().process_frame
+	await _keskeyta()
+	var tauolla := get_tree().paused
+	get_tree().paused = tauolla or ei_3d
+	if ei_3d:  # pihan ensimmäinen kuva kääntää varjostimet: latausruudun takana, jottei alkuvideo tai pelin alku jähmety
+		await _loading_step.call("Piha", 0.99)
+		get_viewport().disable_3d = false
+		ikkunat.process_mode = Node.PROCESS_MODE_ALWAYS  # sisätila ikkunoissa mukaan, vaikka peli on tauolla
+		await _piirra_piha()
+		ikkunat.process_mode = Node.PROCESS_MODE_INHERIT
+		_ajastus("pihan ensimmäinen kuva")
 	get_tree().paused = tauolla
-	if video_lopuksi and not testi_uusi:  # selain: video vasta nyt, latausruudun päällä; ladattu, joten se toistuu loppuun tai ohitukseen
-		_alkuvideo = Alkuvideo.new()
-		add_child(_alkuvideo)
+	if (video_lopuksi and not testi_uusi) or (esirakennus and _uusi_peli and not Alkuvideo.sivulla()):  # selain: video vasta nyt, latausruudun päällä; ladattu, joten se toistuu loppuun tai ohitukseen
+		aloita_alkuvideo()
 	if is_instance_valid(_alkuvideo):  # alkuvideo loppuun tai ohitukseen; maailma odottaa pysäytettynä
 		var was_paused := get_tree().paused
 		get_tree().paused = true
@@ -1294,11 +1318,69 @@ func _ajastus(label: String) -> void:
 	_ajastus_t = now
 
 
+## Selaimessa maailma rakentuu jo päävalikon takana (_ready). Kun pelaaja on valinnut, loput rakennetaan latausruudussa
+## (menu.gd kun_valmis): palat saavat olla pidempiä, koska mikään ei enää odota vastausta.
+var esirakennus := false
+var _lataus_nyt := ["", 0.0]  # viimeisin vaihe [teksti, osuus], kun latausruutu ei ole vielä auki
+
+
+func esirakennus_latausruutuun() -> void:
+	if not esirakennus or ladattu or _loading_layer != null:
+		return
+	Taustarakennus.valikossa = false
+	_loading_show()
+	_loading_text.text = _lataus_nyt[0]
+	_loading_bar.value = _lataus_nyt[1] * 100.0
+
+
+## Valikosta valittiin kentän uudelleen lataava valinta (Uusi peli, Lataa peli) kesken rakennuksen: se toteutuu seuraavassa
+## vaiheiden välissä. Suoraan ladattuna vanha rakennus jatkuisi hetken puusta irrotettuna ja jäisi ikuiseen silmukkaan.
+func keskeyta_rakennus(valinta: Callable) -> void:
+	_keskeytys = valinta
+	esirakennus_latausruutuun()
+
+
+signal _ei_koskaan  # ei laukea: keskeytetty rakennus odottaa tätä, kunnes vanha kenttä vapautuu
+var _keskeytys := Callable()
+
+
+func _keskeyta() -> void:
+	if _keskeytys.is_valid():
+		_keskeytys.call()
+		await _ei_koskaan
+
+
+## Pihan ensimmäiset kuvat latausruudun tai alkuvideon alla (selain): varjostimet kääntyvät ja metsän lohkot rakentuvat
+## nyt eikä pelin ensimmäisillä ruuduilla. Peli on tauolla, joten pelaajan kamera viedään paikalleen itse (se seuraa muuten vasta
+## fysiikkaruudussa ja olisi maan alla), ja sitä käännetään joka suuntaan, ettei kääntyminen nyi.
+func _piirra_piha() -> void:
+	var w := _kamera_hahmo()
+	aktivoi_kamera()
+	if w is OnFoot:
+		w.kamera_paikalleen()
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var suunta := cam.global_basis
+	await get_tree().process_frame  # metsän lohkot kameran ympärille
+	for i in 5:  # viimeinen on taas pelin oma kuvakulma
+		cam.global_basis = Basis(Vector3.UP, i * TAU / 4.0) * suunta
+		await get_tree().process_frame
+	cam.global_basis = suunta
+
+
+func aloita_alkuvideo() -> void:
+	_alkuvideo = Alkuvideo.new()
+	add_child(_alkuvideo)
+
+
 ## Selain odottaa toista pakettia (loput.gd): sen edistyminen tekstinä, palkki välillä alku..loppu.
 func _loput_askel(osuus: float, alku: float, loppu: float) -> void:
+	await _keskeyta()
+	_lataus_nyt = ["Haetaan ääniä ja kuvia: %d %%" % int(osuus * 100.0), lerpf(alku, loppu, osuus)]
 	if is_instance_valid(_loading_text):
-		_loading_text.text = "Haetaan ääniä ja kuvia: %d %%" % int(osuus * 100.0)
-		_loading_bar.value = lerpf(alku, loppu, osuus) * 100.0
+		_loading_text.text = _lataus_nyt[0]
+		_loading_bar.value = _lataus_nyt[1] * 100.0
 
 
 ## Latausruutu: tumma tausta, pelin nimi, vaiheen nimi ja edistymispalkki.
@@ -1367,7 +1449,9 @@ func _odota_alkuvideota() -> void:
 
 ## Rakennusvaihe: teksti ja palkki päivittyvät, ja odotetaan kaksi ruutua, jotta ne ehtivät näkyä.
 var _loading_step := func(text: String, frac: float) -> void:
+	await _keskeyta()
 	_ajastus("  " + text)  # edellinen vaihe valmis
+	_lataus_nyt = [text + "...", frac]
 	if _loading_text != null:  # ei latausruutua ennakkovalikon takana
 		_loading_text.text = text + "..."
 		_loading_bar.value = frac * 100.0
