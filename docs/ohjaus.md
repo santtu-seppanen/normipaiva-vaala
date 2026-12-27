@@ -67,6 +67,14 @@
 | Oikea nappi / Q / rulla | käännä pölkky |
 | F | lopeta hakkuu |
 
+| Tikanheitossa (tikka ja mökkitikka, kisa ja treeni) | |
+|---|---|
+| E taulun luona | valikko: kisa Santtua vastaan tai treeni (vapaa heitto tai tehtävä) |
+| Hiiri | tähtää |
+| Vasen nappi / E | heitä; kisassa kulauta kalja kerralla (toisesta kaljasta alkaen); valmiin treenitehtävän jälkeen uudestaan |
+| Oikea nappi (pohjassa) | keskity: käsi rauhoittuu hetkeksi, liian pitkään pidettynä se alkaa täristä |
+| F / Esc | lopeta (treenin milloin vain, ennätykset jäävät talteen) |
+
 | Kädenväännössä | |
 |---|---|
 | E | tartu Teron kättä |

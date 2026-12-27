@@ -798,7 +798,7 @@ seuraavana päivänä (luottamus +2). Rivit `MARJA`. Tallennus palautetaan lopuk
 `--scene=valikko_peru` (`tools/testit/valikko_peru.gd`, logiikka): esinevalikon (`item_menu.gd`) peruutus Q:lla oikealla
 näppäinpainalluksella. Kumisaappaat mökissä (E matolla, Q, kävely) ja sitten jokainen valikkotila: tilat luetaan `main.gd`:n
 koodista (`_menu_mode = "..."`), joten uusi valikko tulee mukaan itsestään. Valikko kiinni, ohjaus takaisin, sisätila vapaa.
-Rivit `VP`.
+Rivit `VP`. Valikon rivin kolmas arvo `false` (`["kisa", "Kisa …", false]`) näyttää rivin himmeänä, eikä sitä voi valita.
 `--scene=nuotio` (`tools/testit/nuotio.gd`): pihan nuotio. Tyhjin käsin vihje eikä tulta, syli halkoja sytyttää (kantamus pois,
 paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Mitataan myös
 kaivonrenkaan törmäys neljästä suunnasta ja sorakehän korkeus hiekkaan nähden. Kuvat `_paiva`, `_lahi`, `_ilta`, `_sammunut`,
@@ -810,6 +810,12 @@ pisteet selvänä ja humalassa aloittaneelle. Huolellisen pitää voittaa 35–6
 [--humala=1.0]`: kippiksen liike ruutu ruudulta (käsien hyppäykset, pullon vaihto kädestä toiseen, kilahdus, pullo suulla, omat ja
 vieraat läpimenot) ja kuvat vaiheista. `aja.sh scene mokki_kippis [mokki]`: koko kisa pihalla kovassa humalassa: kippikset, Santun
 heitot, loppukuva ja sammuminen kisan jälkeen.
+`--scene=mokki_tikkatreeni [--vain=darts|tehtavat|mokki|muut]` (`tools/testit/tikkatreeni.gd`, #528): tikan treenitilat. Taulun
+valikko oikeilla näppäimillä, vapaa heitto (heitot, summa, keskiarvo), tehtävät ohjatuin osumin (tulos, ennätys, huonompi tulos
+ei muuta sitä), treeni Santun ollessa poissa, huojunta humalassa, tallennus ja lataus, F takaisin pihalle ja kisan alku samasta
+valikosta. Kaljat, humala, tilat, kisan ennätykset ja Tikkamestari pysyvät ennallaan. Osat ovat itsenäisiä: aja ne rinnakkain
+(enintään kolme piirtävää ajoa kerralla, neljä loppuu muistiin). Kuvat `_<peli>_1_valikko` … `_8_ennatykset` ja
+`_poissa_valikko`. Rivit `TT`.
 `--scene=mokkitikka`: molemmat tikkapelit: vihje taulun luona (ei heittoviivalla), pisteytys, heitot ohjelmallisesti loppuun ja
 kuva tauluista. Rivit `TIKKA` ja `MTIKKA`.
 `--scene=tarina_paapeli` (`tools/testit/tarina_paapeli.gd`, #167, logiikka): näytös I uudesta pelistä mopon avaimiin. Ensikerrat

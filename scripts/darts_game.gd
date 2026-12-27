@@ -14,6 +14,7 @@ extends Node3D
 ## nostaa pelin humalaa (drunk) BEER_DRUNK:lla imeytyen hetkessä: käsi ja koko kroppa huojuu enemmän, keskittyminen
 ## auttaa vähemmän, ja humalassa (yli LURCH_FROM) tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja
 ## tähtäystä. Juodut kaljat (beers) main.gd kirjaa tiloihin (_drink) pelin jälkeen, myös kesken lopetetusta.
+## Treeni ilman Santtua ja kaljoja on perivä skripti darts_treeni.gd (_aloitus, _osuman_jalkeen, _tauko_ohi, _end).
 
 signal finished(total: int, santtu: int)
 
@@ -134,11 +135,16 @@ func _ready() -> void:
 		Touch.set_extra([[-1, "Keskity"]])
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_aloitus()
+
+
+## Kisan alku: säännöt ruudulle ja ensimmäinen kalja ennen ensimmäistä heittoa (_to_aim).
+func _aloitus() -> void:
 	if mode == "mokki":
 		_say("Mökkitikka: kolme kierrosta, viisi tikkaa. Kymppi keskellä. Säännöt: kisan aikana juodaan kuusi kaljaa, Santtu tarjoaa!", 3.5)
 	else:
 		_say("Tikanheitto: kolme kierrosta, kolme tikkaa. Säännöt: kisan aikana juodaan kuusi kaljaa, Santtu tarjoaa!", 3.5)
-	_phase = "pause"  # ensimmäinen kalja ennen ensimmäistä heittoa (_to_aim)
+	_phase = "pause"
 	_pause_t = 1.2
 
 
@@ -200,12 +206,7 @@ func _process(delta: float) -> void:
 		"pause":
 			_pause_t -= delta
 			if _pause_t <= 0.0:
-				if _round == 0 and _dart == 0 and _rounds.is_empty():
-					_to_aim()
-				elif _santun_kierrokset.size() < _rounds.size():
-					_santun_vuoro()
-				else:
-					_next_round()
+				_tauko_ohi()
 		"drink":
 			_update_drink(delta)
 		"santtu":
@@ -214,7 +215,16 @@ func _process(delta: float) -> void:
 	_update_hud(delta)
 
 
-## Heittovuoro, ellei ole kaljan aika: kaljat jaetaan tasaisesti heittojen väliin (ensimmäinen ennen ensimmäistä).
+## Tauon jälkeen: ensimmäinen heitto, Santun vuoro tai seuraava kierros.
+func _tauko_ohi() -> void:
+	if _round == 0 and _dart == 0 and _rounds.is_empty():
+		_to_aim()
+	elif _santun_kierrokset.size() < _rounds.size():
+		_santun_vuoro()
+	else:
+		_next_round()
+
+
 ## Näppäinohje vaiheen mukaan: juodessa voi vain kulauttaa pullon kerralla (ei ensimmäistä).
 func _nappaimet() -> void:
 	var lopeta := "%s lopeta" % Settings.cap("mount")
@@ -224,6 +234,7 @@ func _nappaimet() -> void:
 		_keys.set_text("%s heitä   [Hiiri oikea] keskity (pidä pohjassa, hetken)   %s" % [Settings.cap("interact", "Hiiri vasen"), lopeta])
 
 
+## Heittovuoro, ellei ole kaljan aika: kaljat jaetaan tasaisesti heittojen väliin (ensimmäinen ennen ensimmäistä).
 func _to_aim() -> void:
 	var done := _round * _darts() + _dart
 	if beers < BEERS and done >= (beers * _darts() * ROUNDS) / BEERS:
@@ -394,10 +405,11 @@ func _throw() -> void:
 	if _phase != "aim" or get_tree().paused:
 		return
 	var spread := (0.011 + 0.03 * drunk) * (1.6 if mode == "mokki" else 1.0)  # viisi metriä: hajonta isompi
-	var hit := _aim + _sway() + Vector2(randfn(0.0, spread), randfn(0.0, spread))
+	var tahtain := _aim + _sway()
+	var hit := tahtain + Vector2(randfn(0.0, spread), randfn(0.0, spread))
 	var dart := _dart_mesh()
 	add_child(dart)
-	_flying = {"node": dart, "from": _cam.position + Vector3(0.12, -0.15, 0.3), "hit": hit, "t": 0.0}
+	_flying = {"node": dart, "from": _cam.position + Vector3(0.12, -0.15, 0.3), "hit": hit, "tahtain": tahtain, "t": 0.0}
 	_phase = "fly"
 	Sfx.play("whoosh", -6.0, 1.4)
 
@@ -407,7 +419,11 @@ func _update_flight(delta: float) -> void:
 	_lenna(_flying.node, _flying.from, _flying.hit, _flying.t)
 	if _flying.t < 1.0:
 		return
-	var res := _osuma(_flying.node, _flying.hit)
+	_osuman_jalkeen(_osuma(_flying.node, _flying.hit))
+
+
+## Oma tikka osui: pisteet kierrokselle ja seuraava tikka tai tauko (res = _osuma).
+func _osuman_jalkeen(res: Array) -> void:
 	if _rounds.size() <= _round:
 		_rounds.append(0)
 	_rounds[_round] += res[0]
@@ -474,6 +490,14 @@ static func score_mokki(p: Vector2) -> Array:
 	return [n, "KYMPPI!" if n == 10 else "%d" % n]
 
 
+## Osuman sektorin numero (1–20), 0 = häränsilmä tai ohi pistealueen.
+static func sektori(p: Vector2) -> int:
+	var r := p.length()
+	if r <= R_OUTER_BULL or r > R_DOUBLE[1]:
+		return 0
+	return ORDER[int(fposmod(90.0 - rad_to_deg(atan2(p.y, p.x)) + 9.0, 360.0) / 18.0) % 20]
+
+
 ## Pisteet ja selite osumakohdasta taulun tasossa (metreinä, x oikealle, y ylös).
 static func score(p: Vector2) -> Array:
 	var r := p.length()
@@ -483,8 +507,7 @@ static func score(p: Vector2) -> Array:
 		return [25, "Bull 25"]
 	if r > R_DOUBLE[1]:
 		return [0, "Ohi taulun." if r > R_BOARD else "Reunaan, ei pisteitä."]
-	var a := fposmod(90.0 - rad_to_deg(atan2(p.y, p.x)) + 9.0, 360.0)
-	var n: int = ORDER[int(a / 18.0) % 20]
+	var n := sektori(p)
 	if r > R_TRIPLE[0] and r <= R_TRIPLE[1]:
 		return [n * 3, "Tripla %d = %d" % [n, n * 3]]
 	if r > R_DOUBLE[0]:
@@ -748,6 +771,15 @@ func _update_hud(delta: float) -> void:
 	var pt := _board_point(_aim + _sway())
 	_cross.visible = _phase == "aim"
 	_cross.position = _cam.unproject_position(to_global(pt))
+	_tekstit()
+	if _sub_t > 0.0:
+		_sub_t -= delta
+		if _sub_t <= 0.0:
+			_sub.text = ""
+
+
+## Otsikko ja pisteet vasemmassa yläkulmassa.
+func _tekstit() -> void:
 	var left := "➶ ".repeat(_darts() - _dart) if _phase == "aim" else ""
 	_title.text = "%s · kierros %d/%d   %s" % ["MÖKKITIKKA" if mode == "mokki" else "TIKANHEITTO", mini(_round + 1, ROUNDS), ROUNDS, left]
 	var lines := PackedStringArray()
@@ -758,7 +790,3 @@ func _update_hud(delta: float) -> void:
 	lines.append("Yhteensä: %d" % total)
 	lines.append("Santtu: %d" % _santtu)
 	_score_l.text = "\n".join(lines)
-	if _sub_t > 0.0:
-		_sub_t -= delta
-		if _sub_t <= 0.0:
-			_sub.text = ""
