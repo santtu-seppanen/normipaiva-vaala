@@ -1618,7 +1618,9 @@ Uusi peli rakentaa pihan odottamatta sitä, tallennettu peli odottaa sen ensin, 
 kuvia: N %"). Uusi tiedosto, jota tarvitaan ennen sitä, menee listaan `ALKU`; skripti ei saa `preload`ata `loput.pck`:n tiedostoa (jako
 pysähtyy virheeseen). Selaimessa `audio.gd` lataa äänen vasta ensimmäisellä soitolla, ja `Loput.puuttuu()` kertoo, saako ääniä jo soittaa.
 Julkaisu pakkaa äänet selainta varten tiiviimmin (`tools/web/aanet_pienemmiksi.py`; repon tiedostot eivät muutu). Latausruudun takana ei
-piirretä 3D-kuvaa, eikä kokeiluversio rakenna kaupan ja Pitkän Tanelin sisätiloja. Vaiheet näkee lipulla `-- --ajastus` (`scripts/ajastus.gd`).
+piirretä 3D-kuvaa, eikä kokeiluversio rakenna kaupan ja Pitkän Tanelin sisätiloja. Maaston törmäys tehdään neliöpaloina
+(`terrain.gd tormays`). Kaikki tämä koskee vain selainta: `MeshBundle.selaimelle()` on tosi selaimessa, leivonnassa ja lipulla
+`-- --valmis-valimuisti`, ja työpöytäversio toimii ennallaan. Vaiheet näkee lipulla `-- --ajastus` (`scripts/ajastus.gd`).
 
 | Mittaus 27.12.2026 (päätön Chrome, 4 ydintä, ohjelmistopiirto, paikallinen palvelin) | Ennen | Nyt |
 |---|---|---|
@@ -1650,8 +1652,10 @@ tuodaan häviöllisinä (`compress/mode=1`, laatu 0,92; ero lähteeseen PSNR yli
 "Valmiit välimuistit") ajaa pelin kerran xvfb:llä ja Mesan ohjelmistorenderöinnillä (`--headless` antaisi tyhjät meshit)
 skriptillä `tools/selain_valimuistit.gd`, joka rakentaa Neittävän ja mökin (ilman lippua `-- --kokeilu` myös Vaalan ja Kajaanin) ja kopioi tiedostot kansioon
 `valmis_valimuisti/` (ei gitissä, ei työpöytäpaketeissa: `export_presets.cfg` exclude_filter) zstd-pakattuina (`MeshBundle.pakkaa`). Mukana ovat
-myös raivatut puut (`forest.gd tallenna_valmis`), joten raaka puudata ei ole selainpaketissa. Avaimen tiiviste lähdetiedostosta otetaan aina
-`MeshBundle.lahde_md5`:llä: viedyssä pelissä `.gd` on tavukoodia ja `FileAccess.get_md5` antaisi tyhjän. Vientiversio lukee ne, kun oma
+myös raivatut puut (`forest.gd tallenna_valmis`) ja vesi, joten raaka puudata ei ole selainpaketissa. Avaimen tiiviste
+lähdetiedostosta otetaan aina `MeshBundle.lahde_md5`:llä: viedyssä pelissä `.gd` on tavukoodia ja `FileAccess.get_md5` antaisi tyhjän.
+Jos puihin tai veteen alkaa vaikuttaa uusi tiedosto tai skripti, se lisätään avaimeen (`vaala.gd _build_trees`, `_build_terrain`,
+`mokki.gd _lataa_metsa`). Vientiversio lukee ne, kun oma
 välimuisti puuttuu tai sen avain ei täsmää (`MeshBundle.kayta_valmista`; editorin Godotilla `-- --valmis-valimuisti`).
 Leivonnan epäonnistuminen pysäyttää julkaisun, koska puut puuttuisivat. Välimuistit ovat paketissa 16 Mt. Paikallisesti: `HOME=$(mktemp -d) godot --path . --script tools/selain_valimuistit.gd -- --kokeilu`.
 Jotta valikko vastaa latauksen aikana, pääsäikeen vaiheiden välissä piirretään ruutu: pelaaja, kauppa ja mopomatka erikseen, Vaalan lapset

@@ -2072,8 +2072,11 @@ func _build_forest() -> void:
 	_forests.append(f)
 
 
-## Mökin metsä valmiina välimuistista tai puut.binistä raivattuna. Kutsutaan myös taustasäikeestä: ei käytä puuta.
+## Mökin metsä puut.binistä raivattuna, selaimessa valmiina välimuistista. Kutsutaan myös taustasäikeestä: ei käytä puuta.
 func _lataa_metsa(f: Node3D) -> void:
+	if not MeshBundle.selaimelle():
+		f.load_data(TREES_PATH, _forest_maa(_forest_clear() if shared != null else {}))
+		return
 	var osat: Array = [map_data().roads, KAISUA_YARD]
 	if shared != null:
 		osat.append_array([shared._h, shared.road, shared.data.side_roads, shared.data.get("branches", []), shared.north_roads, shared.north_areas])

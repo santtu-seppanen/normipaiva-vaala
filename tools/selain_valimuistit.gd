@@ -19,6 +19,7 @@ var t0 := 0
 
 func _initialize() -> void:
 	t0 = Time.get_ticks_msec()
+	MeshBundle.leivonta = true
 	# Tuore HOME = ei tallennusta: päävalikko odottaisi valintaa eikä rakentaisi maailmaa (V-229). Latausruutu rakentaa.
 	load("res://scripts/main.gd").skip_menu = true
 	main = (load("res://main.tscn") as PackedScene).instantiate()

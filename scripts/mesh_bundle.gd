@@ -33,6 +33,15 @@ static func kayta_valmista() -> bool:
 	return OS.has_feature("template") or "--valmis-valimuisti" in OS.get_cmdline_user_args()
 
 
+## Selaimen omat nopeutukset (valmiit puut ja vesi välimuistissa, maaston törmäys neliöinä): vain selaimessa, sen
+## leivonnassa (tools/selain_valimuistit.gd asettaa leivonta) ja kokeilulipulla. Työpöytäversio laskee nämä itse.
+static var leivonta := false
+
+
+static func selaimelle() -> bool:
+	return leivonta or OS.has_feature("web") or "--valmis-valimuisti" in OS.get_cmdline_user_args()
+
+
 ## Avaimella key tallennettu nippu omasta välimuistista tai (vientiversiossa) valmiista, tai null.
 static func _lataa(name: String, key: String) -> MeshBundle:
 	var t := Time.get_ticks_usec()
@@ -90,11 +99,12 @@ static func _pura(polku: String) -> MeshBundle:
 
 
 ## Lähdetiedoston (skripti tai aineisto) tiiviste välimuistin avaimeen: kun lähde muuttuu, lasketaan uudelleen. Vientipaketissa
-## skriptin lähdettä (.gd) ei ole, vain käännetty .gdc: get_md5 antoi tyhjän, joten valmiin välimuistin avain ei koskaan
-## täsmännyt (selain laski mökin maaston 6 s) eikä päivitetty paketti huomannut muutosta. Leivonta tallentaa tiivisteet
-## (LAHTEET) selainpaketin mukaan, myös aineistosta, jota paketissa ei ole (puut.bin); työpöytäpaketissa kelpaa käännetyn
-## skriptin tiiviste.
+## skriptin lähdettä (.gd) ei ole, vain käännetty .gdc, ja tiiviste on tyhjä: valmiin välimuistin avain ei koskaan täsmännyt
+## (selain laski mökin maaston 6 s). Leivonta tallentaa siksi tiivisteet (LAHTEET) selainpaketin mukaan, myös aineistosta,
+## jota paketissa ei ole (puut.bin). Työpöytäpaketissa tyhjä tiiviste jää (V-927).
 static func lahde_md5(polku: String) -> String:
+	if not selaimelle():
+		return FileAccess.get_md5(polku) if FileAccess.file_exists(polku) else ""
 	if Lukko.on(lahteet, polku):  # myös taustasäie kysyy (mökin metsä)
 		return Lukko.hae(lahteet, polku)
 	var m := ""
@@ -102,8 +112,6 @@ static func lahde_md5(polku: String) -> String:
 		m = FileAccess.get_md5(polku)
 	elif kayta_valmista() and ResourceLoader.exists(LAHTEET):
 		m = (ResourceLoader.load(LAHTEET) as MeshBundle).by_key.get(polku, "")
-	if m == "" and FileAccess.file_exists(polku + "c"):
-		m = FileAccess.get_md5(polku + "c")
 	Lukko.aseta(lahteet, polku, m)
 	return m
 
