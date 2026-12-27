@@ -34,7 +34,7 @@ var _player: AudioStreamPlayer
 var lista: Array = []  # kasetit()
 var _idx := -1  # soittimessa oleva kasetti
 var kuuntelu := false  # kasettikotelo auki repussa: biisi soi, vaikka peli on tauolla
-var _fx := {}  # väylä -> [lowpass-indeksi, amplify-indeksi]
+var _fx := {}  # väylä -> omat efektit [lowpass, amplify]
 
 
 func _ready() -> void:
@@ -54,10 +54,20 @@ func _ready() -> void:
 		amp.volume_db = b[2]
 		AudioServer.add_bus_effect(bi, lp)
 		AudioServer.add_bus_effect(bi, amp)
-		var n := AudioServer.get_bus_effect_count(bi)
-		_fx[b[0]] = [n - 2, n - 1]
+		_fx[b[0]] = [lp, amp]
 	_apply()
 	lista = kasetit()
+
+
+## Väylät elävät kentän uudelleenlatauksen yli: omat efektit pois, muuten jokainen lataus lisäisi uudet ja päälle jääneet
+## vaimentaisivat pelin äänet pysyvästi.
+func _exit_tree() -> void:
+	for b: String in _fx:
+		var bi := AudioServer.get_bus_index(b)
+		for i in range(AudioServer.get_bus_effect_count(bi) - 1, -1, -1):
+			if AudioServer.get_bus_effect(bi, i) in _fx[b]:
+				AudioServer.remove_bus_effect(bi, i)
+	_fx.clear()
 
 
 ## 90-luvun biisit satunnaisessa järjestyksessä: kansion biisit (vientipaketissa tiedostot näkyvät .import/.remap-päätteisinä), muuten pelin omat.
@@ -179,8 +189,9 @@ func _process(_delta: float) -> void:
 func _apply() -> void:
 	for b in _fx:
 		var bi := AudioServer.get_bus_index(b)
-		for e in _fx[b]:
-			AudioServer.set_bus_effect_enabled(bi, e, on)
+		for i in AudioServer.get_bus_effect_count(bi):
+			if AudioServer.get_bus_effect(bi, i) in _fx[b]:
+				AudioServer.set_bus_effect_enabled(bi, i, on)
 
 
 ## Satunnainen 90-luvun biisi (lavan disko, teinien kasettisoittimet) silmukkana; null, jos biisejä ei ole.
