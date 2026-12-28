@@ -405,7 +405,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
 - **Viiniä ja viinakätköjä:** pihan saaviin tehdään kotiviiniä (marjat ämpäristä, hiiva, sokeri); valmis viini on mökkibileet
   (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Mökin metsissä on vanhoja viinakätköjä (seitsemäs
   Ranta-Rosvolla), joiden paikat näkyvät minikartalla löydettyään.
-- **RC-helikopteri:** etupihan avoimella paikalla pingiskannon ja kompostin välissä on Santun bensamoottorisen radio-ohjattavan
+- **RC-helikopteri:** etupihan reunalla pingiskentän päätyrajan ja kompostin välissä on Santun bensamoottorisen radio-ohjattavan
   helikopterin alusta (jalan E, heti pelin alusta): vaakasuora vanerilava tolppien päällä rinteessä (`kopterialusta.gd`), kanisteri ja radio-ohjain. W/S/A/D liikkuu, hiiri tai Q/E kääntää, Space nousee, C laskee, Shift = täysi
   kaasu, V vaihtaa keulaan teipatun filmikameran etsimen ja seurantakameran. Vasen nappi ottaa ilmakuvan: kuvattavia on mökki,
   savusauna, palju, kesäkeittiö, laituri, metsästyslava, Santtu, Korpi-Kallen pannu ja lähijärvet. Bensa kestää 5 min, ja Santtu

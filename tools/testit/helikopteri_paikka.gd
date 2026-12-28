@@ -5,6 +5,7 @@ extends Node
 
 const Mokki := preload("res://scripts/mokki.gd")
 const Ruutu := preload("res://tools/testit/ruutu.gd")
+const Pingis := preload("res://scripts/pingis_game.gd")
 
 const VAPAA_R := 1.35  # alustan (1,7 m) ja kanisterin ympärillä ei saa olla törmäyskappaleita
 const NOUSU := 14.0  # vapaa ilmatila alustan yllä (m)
@@ -115,6 +116,11 @@ func run() -> void:
 		var v: float = Vector2(paikka.x - MUUT[nimi][0].x, paikka.z - MUUT[nimi][0].z).length()
 		if v < 1.8 + float(MUUT[nimi][1]):
 			_ok(false, "%s on %.1f m päässä: vihjeet päällekkäin" % [nimi, v])
+	# Pingiskenttä: köydestä X_ULOS kumpaankin suuntaan, köyden pituus 3 m. Lava, kanisteri ja ohjainlaatikko (x -0,9..1,6) eivät saa olla kentällä.
+	var koysi: float = Mokki.PINGIS_LOCAL.x + Mokki.PINGIS_KOYSI
+	var kentta := Rect2(koysi - Pingis.X_ULOS, Mokki.PINGIS_LOCAL.z - 1.5, Pingis.X_ULOS * 2.0, 3.0)
+	var lava := Rect2(paikka.x - 0.9, paikka.z - 0.9, 2.5, 1.8)
+	_ok(not kentta.intersects(lava), "pingiskenttä (x %.1f..%.1f) on vapaa: lavan esineet x %.1f..%.1f" % [kentta.position.x, kentta.end.x, lava.position.x, lava.end.x])
 	print("KOPTERI Santtu %.1f m, ovi %.1f m, mopo %.1f m" % [paikka.distance_to(Mokki.SANTTU_LOCAL), paikka.distance_to(Mokki.DOOR2_LOCAL), paikka.distance_to(Mokki.MOPO_LOCAL)])
 	await _kuva("kuistilta", m.gpos(Mokki.DOOR2_LOCAL + Vector3(0, 0, 1.0)) + Vector3(0, 2.3, 0), gp + Vector3(0, 0.3, 0), 60.0)
 	await _kuva("santun_luota", m.gpos(Mokki.SANTTU_LOCAL + Vector3(0.6, 0, 1.6)) + Vector3(0, 1.7, 0), gp + Vector3(0, 0.3, 0), 60.0)

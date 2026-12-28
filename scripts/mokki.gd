@@ -206,7 +206,8 @@ const HUNT_LOCAL := Vector3(-30.0, 0, 5.0)     # metsästyslava syvemmällä met
 const HUNT_GLADE := Vector2(HUNT_LOCAL.x - 14.0, HUNT_LOCAL.z)
 const HUNT_GLADE_R := 10.0
 const PINGIS_LOCAL := Vector3(-7.5, 0, 9.0)    # pihapingiksen mailat kannolla Santun vasemmalla puolella
-const DRONE_LOCAL := Vector3(-11.5, 0, 8.5)    # RC-helikopterin alusta avoimella etupihalla pingiskannon ja kompostin välissä: näkyy Santun luota, ei saapumisreitillä
+const PINGIS_KOYSI := 2.0  # pihapingiksen keskiraja (köysi) kannosta itään; kenttä on köydestä pingis_game.gd X_ULOS kumpaankin suuntaan
+const DRONE_LOCAL := Vector3(-14.2, 0, 7.8)    # RC-helikopterin lava etupihalla pingiskentän päätyrajan ja kompostin välissä: näkyy Santun luota, ei saapumisreitillä
 const MOPO_LOCAL := Vector3(-1.2, 0, -8.0)     # Paapelin mopo parkissa mökin takana: E ajaa Vaalaan Siitariin
 ## Santun hommat (santun_hommat.gd, main.gd _hommat_*): puupaikka, halkopino, huussi, komposti, päädyn nurmikko,
 ## tikkaat räystääseen, ampiaispesä saunan terassilla, laiturin korjauskohta ja paljun pumppu rannassa.
@@ -3434,7 +3435,7 @@ func _build_pingis_spot() -> void:
 		omat.append(maila)
 	var pallo := B.mesh(t, B.sphere(PingisPelaaja.PALLO_R, 16), Vector3(0.02, 0.511 + paksuus * 2.0 + PingisPelaaja.PALLO_R, -0.03), Color(1.0, 0.45, 0.10))
 	_tyokalut["maila"] = [omat[1], pallo]
-	B.mesh(t, B.boxm(Vector3(0.04, 0.02, 3.0)), Vector3(2.0, 0.01, 0), Color(0.95, 0.95, 0.9))  # keskiraja
+	B.mesh(t, B.boxm(Vector3(0.04, 0.02, 3.0)), Vector3(PINGIS_KOYSI, 0.01, 0), Color(0.95, 0.95, 0.9))  # keskiraja
 
 
 # --- Männyt ympärillä --------------------------------------------------------------
