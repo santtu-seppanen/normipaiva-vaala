@@ -76,8 +76,7 @@ func show_page(on: bool, _page := "reppu") -> void:
 	visible = on
 	avaa_kotelo(false)
 	if _pv != null:
-		_pv.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
-		_pchar.process_mode = Node.PROCESS_MODE_ALWAYS if on else Node.PROCESS_MODE_DISABLED
+		_kuva_paalle(on)
 	if on:
 		size = get_viewport_rect().size
 		_ensure_portrait()
@@ -447,6 +446,18 @@ func _round_poly(r: Rect2, rad: float) -> PackedVector2Array:
 		for k in 7:
 			out.append(c[0] + Vector2.from_angle(c[1] + k * (PI / 2.0) / 6.0) * rad)
 	return out
+
+
+## Selaimen lataus (main.gd _piirra_piha): hahmokuva piirtyy jo latausruudun takana. Sen varjostimet ovat omia (ei usvaa eikä
+## varjoja), ja ilman tätä repun ensimmäinen avaus jumitti pelin (Windows 3–6 s).
+func lammita(paalla: bool) -> void:
+	_ensure_portrait()
+	_kuva_paalle(paalla)
+
+
+func _kuva_paalle(on: bool) -> void:
+	_pv.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	_pchar.process_mode = Node.PROCESS_MODE_ALWAYS if on else Node.PROCESS_MODE_DISABLED
 
 
 func _portrait_rect() -> Rect2:

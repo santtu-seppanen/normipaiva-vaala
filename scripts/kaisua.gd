@@ -600,44 +600,13 @@ func _rain_tick(delta: float) -> void:
 	var near := cam != null and to_local(cam.global_position).distance_to(site.yard) < float(site.rain_radius)
 	rain_amount = move_toward(rain_amount, 1.0 if raining() and near else 0.0, delta / 8.0)
 	if rain_amount > 0.0 and _rain == null:
-		_rain = GPUParticles3D.new()
-		_rain.top_level = true
-		_rain.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
-		_rain.amount = 2400
-		_rain.lifetime = 1.1
-		_rain.visibility_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 30, 40))
-		var pm := ParticleProcessMaterial.new()
-		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-		pm.emission_box_extents = Vector3(18, 0.5, 18)
-		pm.direction = Vector3(0.08, -1, 0.03)
-		pm.spread = 2.0
-		pm.initial_velocity_min = 13.0
-		pm.initial_velocity_max = 16.0
-		pm.gravity = Vector3.ZERO
-		pm.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT  # katot (mokki.gd _sadesuoja)
-		_rain.collision_base_size = 0.02
-		_rain.process_material = pm
-		var q := QuadMesh.new()
-		q.size = Vector2(0.012, 0.45)
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color = Color(0.78, 0.82, 0.88, 0.32)
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # aivan kameran edessä juova olisi paksu viiva: häivytetään
-		m.distance_fade_min_distance = 1.6
-		m.distance_fade_max_distance = 6.0
-		q.material = m
-		_rain.draw_pass_1 = q
-		add_child(_rain)
-		_rain_snd = Sfx.loop_on(_rain, "sade", -60.0)
+		_luo_sade()
 	if _rain != null:
 		_rain.emitting = rain_amount > 0.05
 		_rain.amount_ratio = rain_amount
-		_rain.visible = near  # sisätilat ovat kaukana: hiipuva sade ei seuraa kameraa sisälle (V-634)
+		_rain.visible = near and rain_amount > 0.0  # sisätilat ovat kaukana: hiipuva sade ei seuraa kameraa sisälle (V-634)
 		if cam != null:
-			_rain.global_position = cam.global_position + Vector3(0, 9.0, 0) - cam.global_basis.z * 6.0
+			_rain.global_position = _sateen_paikka(cam)
 		_rain_snd.stream_paused = rain_amount <= 0.01
 		_rain_snd.volume_db = linear_to_db(maxf(rain_amount, 0.001)) + 1.0
 	var wet := snappedf(rain_amount, 0.05)
@@ -645,6 +614,57 @@ func _rain_tick(delta: float) -> void:
 		_wet = wet
 		for p in pellot:
 			(p as Pelto).set_wet(wet)
+
+
+static func _sateen_paikka(cam: Camera3D) -> Vector3:
+	return cam.global_position + Vector3(0, 9.0, 0) - cam.global_basis.z * 6.0
+
+
+## Selaimen lataus (main.gd _piirra_piha): sade kameran eteen yhden kuvan ajaksi. Hiukkasten laskennan varjostimet ovat
+## hitaita (Windows 3 s), ja ilman tätä ensimmäinen sade jumitti pelin. Tauolla hiukkaset laskee vain oma process_mode.
+func lammita_sade(cam: Camera3D, paalla: bool) -> void:
+	if _rain == null:
+		_luo_sade()
+		_rain_snd.stream_paused = true
+	_rain.process_mode = Node.PROCESS_MODE_ALWAYS if paalla else Node.PROCESS_MODE_INHERIT
+	_rain.emitting = paalla
+	_rain.visible = paalla
+	_rain.global_position = _sateen_paikka(cam)
+
+
+func _luo_sade() -> void:
+	_rain = GPUParticles3D.new()
+	_rain.top_level = true
+	_rain.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
+	_rain.amount = 2400
+	_rain.lifetime = 1.1
+	_rain.visibility_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 30, 40))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(18, 0.5, 18)
+	pm.direction = Vector3(0.08, -1, 0.03)
+	pm.spread = 2.0
+	pm.initial_velocity_min = 13.0
+	pm.initial_velocity_max = 16.0
+	pm.gravity = Vector3.ZERO
+	pm.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT  # katot (mokki.gd _sadesuoja)
+	_rain.collision_base_size = 0.02
+	_rain.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.012, 0.45)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.78, 0.82, 0.88, 0.32)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # aivan kameran edessä juova olisi paksu viiva: häivytetään
+	m.distance_fade_min_distance = 1.6
+	m.distance_fade_max_distance = 6.0
+	q.material = m
+	_rain.draw_pass_1 = q
+	add_child(_rain)
+	_rain_snd = Sfx.loop_on(_rain, "sade", -60.0)
 
 
 # --- Apumies ---------------------------------------------------------------------------------------------------------

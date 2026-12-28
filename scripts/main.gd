@@ -576,6 +576,9 @@ var day := 1
 var cutscene: Node3D
 var menu: CanvasLayer
 var ladattu := false  # käynnistyksen lataus (_ready) on valmis
+var _selaintapa := OS.has_feature("web") or "--selaintapa" in OS.get_cmdline_user_args()
+var _laatu := -1  # käyttöön otettu grafiikan laatu (_ota_asetukset)
+var _laatu_vaihtuu := false
 var _env: Environment
 var _fps_label: Label
 var _sun: DirectionalLight3D
@@ -957,7 +960,7 @@ func _ready() -> void:
 	# valinnan jälkeen (esirakennus). Ilman tallennusta se on uuden pelin alku, eikä "Aloita peli" lataa kenttää uudelleen.
 	# (2) Alkuvideon toistaa sivu itse (alkuvideo.gd sivulla), joten se alkaa heti valinnasta ja peli rakentuu sen alla. Jos
 	# sivulla ei ole videota, pelin oma toistin näyttää sen vasta latauksen jälkeen (video_lopuksi), ettei se tökki.
-	var selaintapa := OS.has_feature("web") or "--selaintapa" in OS.get_cmdline_user_args()
+	var selaintapa := _selaintapa
 	esirakennus = ennakko and selaintapa and not (Kokeilu.paalla() and Kokeilu.tiedosto_ulkona(SAVE_PATH))
 	if esirakennus and not FileAccess.file_exists(SAVE_PATH):
 		_uusi_peli = true
@@ -999,6 +1002,7 @@ func _ready() -> void:
 		if selaintapa and not "--nopea" in OS.get_cmdline_user_args():
 			get_viewport().disable_3d = true
 			ei_3d = true
+			_lataus_kerroin = PIHAN_ALKU
 		# Tallennus voi tarvita heti mitä tahansa hahmoa tai ääntä; uusi peli rakentaa pihan niitä odottamatta (alla).
 		if not (video_lopuksi or sivun_video or (esirakennus and _uusi_peli)):
 			await Loput.odota(get_tree(), _loput_askel.bind(0.0, 0.1))
@@ -1253,7 +1257,7 @@ func _ready() -> void:
 	var tauolla := get_tree().paused
 	get_tree().paused = tauolla or ei_3d
 	if ei_3d:  # pihan ensimmäinen kuva kääntää varjostimet: latausruudun takana, jottei alkuvideo tai pelin alku jähmety
-		await _loading_step.call("Piha", 0.99)
+		await _loading_step.call("Piha", 1.0)
 		get_viewport().disable_3d = false
 		ikkunat.process_mode = Node.PROCESS_MODE_ALWAYS  # sisätila ikkunoissa mukaan, vaikka peli on tauolla
 		await _piirra_piha()
@@ -1304,6 +1308,14 @@ func _ready() -> void:
 var _loading_layer: CanvasLayer
 var _loading_bar: ProgressBar
 var _loading_text: Label
+var _loading_note: Label
+var _loading_alku := -1  # ms: latausruutu tuli näkyviin
+var _loading_huomautus := ""
+var _lataus_kerroin := 1.0  # selaimessa vaiheiden osuus palkista: loput on pihan ensimmäisiä kuvia (_piirra_piha)
+const HUOMAUTUS_MS := 8000
+const LATAUS_KESTAA := "Tässä menee hetki, varsinkin ensimmäisellä kerralla.\nOdota kärsivällisesti, peli ei ole jumissa."
+const PIHAN_ALKU := 0.4
+const PIHAN_VERSIOT := 260.0  # noin: montako varjostinversiota _piirra_piha piirtää (vain palkin vauhti)
 var _ajastus_t := -1
 
 
@@ -1330,8 +1342,20 @@ func esirakennus_latausruutuun() -> void:
 		return
 	Taustarakennus.valikossa = false
 	_loading_show()
-	_loading_text.text = _lataus_nyt[0]
-	_loading_bar.value = _lataus_nyt[1] * 100.0
+	_lataus_nayta(_lataus_nyt[0], _lataus_nyt[1])
+
+
+## Vaihe latausruutuun ja alkuvideon alle. Kun selaimen lataus venyy, mukaan tulee huomautus, ettei peli ole jumissa.
+func _lataus_nayta(teksti: String, osuus: float) -> void:
+	_lataus_nyt = [teksti, osuus]
+	if _selaintapa and _loading_huomautus == "" and _loading_alku >= 0 and Time.get_ticks_msec() - _loading_alku > HUOMAUTUS_MS:
+		_loading_huomautus = LATAUS_KESTAA
+	if is_instance_valid(_loading_layer):  # ei latausruutua ennakkovalikon takana
+		_loading_text.text = teksti
+		_loading_bar.value = osuus * 100.0
+		_loading_note.text = _loading_huomautus
+	if is_instance_valid(_alkuvideo):
+		_alkuvideo.progress(teksti, osuus, _loading_huomautus)
 
 
 ## Valikosta valittiin kentän uudelleen lataava valinta (Uusi peli, Lataa peli) kesken rakennuksen: se toteutuu seuraavassa
@@ -1353,8 +1377,8 @@ func _keskeyta() -> void:
 
 ## Pihan ensimmäiset kuvat latausruudun tai alkuvideon alla (selain): varjostimet kääntyvät ja metsän lohkot rakentuvat
 ## nyt eikä pelin ensimmäisillä ruuduilla. Peli on tauolla, joten pelaajan kamera viedään paikalleen itse (se seuraa muuten vasta
-## fysiikkaruudussa ja olisi maan alla), ja sitä käännetään joka suuntaan, ettei kääntyminen nyi. Sama tulien ympärillä tulet
-## sytytettyinä: valo tarvitsee pinnoilta omat varjostimensa, ja ne jumittivat sivun, kun rannassa lämpiävä sauna tuli kuvaan.
+## fysiikkaruudussa ja olisi maan alla). Mukaan kaikki, mikä muuten jumittaisi pelin ensimmäisellä kerralla: joka suunta,
+## palavat tulet, sade ja repun hahmokuva.
 func _piirra_piha() -> void:
 	var w := _kamera_hahmo()
 	aktivoi_kamera()
@@ -1363,12 +1387,36 @@ func _piirra_piha() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	_loading_huomautus = LATAUS_KESTAA
 	var oma := cam.global_transform
 	var piirto := PiirtoErina.new(get_tree())
+	piirto.edistyi = _piirto_edistyi.bind("Piirretään pihaa", PIHAN_ALKU)
 	await piirto.tyhja()  # metsän lohkot kameran ympärille
+	await _piirra_ymparilta(piirto, cam)
+	await _piirra_tulet(piirto, cam)
+	cam.global_transform = oma  # viimeinen on taas pelin oma kuvakulma
+	if mokki.kaisua != null:
+		mokki.kaisua.lammita_sade(cam, true)
+	_inventory.lammita(true)
+	await piirto.kuva(cam)
+	_inventory.lammita(false)
+	if mokki.kaisua != null:
+		mokki.kaisua.lammita_sade(cam, false)
+	_ajastus("  pihan kuvat, %d varjostinversiota (PIHAN_VERSIOT)" % piirto.versioita())
+
+
+## Joka suuntaan kameran paikalta, ettei kääntyminen nyi.
+func _piirra_ymparilta(piirto: PiirtoErina, cam: Camera3D) -> void:
+	var oma := cam.global_transform
 	for i in 4:
 		cam.global_transform = Transform3D(Basis(Vector3.UP, i * TAU / 4.0) * oma.basis, oma.origin)
 		await piirto.kuva(cam)
+	cam.global_transform = oma
+
+
+## Pihan tulet sytytettyinä: valo tarvitsee pinnoilta omat varjostimensa, ja ne jumittivat sivun, kun rannassa lämpiävä
+## sauna tuli kuvaan.
+func _piirra_tulet(piirto: PiirtoErina, cam: Camera3D) -> void:
 	var tulet: Array[Node3D] = [mokki._sauna_fire, mokki._tub_fire, mokki._nuotio_fire, mokki._smoker_fire]
 	var paalla := tulet.map(func(t: Node3D) -> bool: return t.visible)
 	var laituri: Vector3 = mokki.to_global(mokki.DOCK_LOCAL + Vector3(0, 3.0, 0))
@@ -1382,8 +1430,50 @@ func _piirra_piha() -> void:
 			await piirto.kuva(cam)
 	for i in tulet.size():
 		tulet[i].visible = paalla[i]
-	cam.global_transform = oma  # viimeinen on taas pelin oma kuvakulma
-	await piirto.kuva(cam)
+
+
+## Selain: laadun vaihto muuttaa auringon varjot, ja jokainen pinta tarvitsee uudet varjostimet. Yhdessä ruudussa se jumitti
+## sivun (Windows 5–11 s), joten ne käännetään erissä latausruudun takana. Oma kamera, koska valikon kamera kiertää itse.
+func _vaihda_laatu() -> void:
+	if _laatu_vaihtuu or _laatu == Settings.get_v("quality"):
+		return
+	_laatu_vaihtuu = true
+	var vp := get_viewport()
+	var hiiri := Input.mouse_mode
+	var tauolla := get_tree().paused
+	var vanha := vp.get_camera_3d()
+	get_tree().paused = true
+	vp.gui_disable_input = true
+	_loading_show()
+	_loading_huomautus = "Tässä menee hetki, odota kärsivällisesti."
+	var cam := Camera3D.new()
+	add_child(cam)
+	if vanha != null:
+		for k in ["fov", "near", "far", "cull_mask", "environment", "attributes", "global_transform"]:
+			cam.set(k, vanha.get(k))
+	cam.make_current()
+	while _laatu != Settings.get_v("quality"):
+		_ota_asetukset()
+		var oma := cam.global_transform
+		var piirto := PiirtoErina.new(get_tree())
+		piirto.edistyi = _piirto_edistyi.bind("Vaihdetaan grafiikan laatua", 0.0)
+		await piirto.tyhja()
+		await _piirra_ymparilta(piirto, cam)
+		if _at_mokki():  # myös sisällä: ovesta ulos tullessa piha on jo käännetty
+			await _piirra_tulet(piirto, cam)
+		cam.global_transform = oma
+	if is_instance_valid(vanha):
+		vanha.make_current()
+	cam.queue_free()
+	_loading_hide()
+	vp.gui_disable_input = false
+	get_tree().paused = tauolla
+	Input.mouse_mode = hiiri
+	_laatu_vaihtuu = false
+
+
+func _piirto_edistyi(tehty: int, teksti: String, alku: float) -> void:
+	_lataus_nayta(teksti, lerpf(alku, 1.0, minf(float(tehty) / PIHAN_VERSIOT, 1.0)))
 
 
 func aloita_alkuvideo() -> void:
@@ -1394,10 +1484,7 @@ func aloita_alkuvideo() -> void:
 ## Selain odottaa toista pakettia (loput.gd): sen edistyminen tekstinä, palkki välillä alku..loppu.
 func _loput_askel(osuus: float, alku: float, loppu: float) -> void:
 	await _keskeyta()
-	_lataus_nyt = ["Haetaan ääniä ja kuvia: %d %%" % int(osuus * 100.0), lerpf(alku, loppu, osuus)]
-	if is_instance_valid(_loading_text):
-		_loading_text.text = _lataus_nyt[0]
-		_loading_bar.value = _lataus_nyt[1] * 100.0
+	_lataus_nayta("Haetaan ääniä ja kuvia: %d %%" % int(osuus * 100.0), lerpf(alku, loppu, osuus) * _lataus_kerroin)
 
 
 ## Latausruutu: tumma tausta, pelin nimi, vaiheen nimi ja edistymispalkki.
@@ -1447,6 +1534,12 @@ func _loading_show() -> void:
 	_loading_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_loading_text.add_theme_font_size_override("font_size", 20)
 	box.add_child(_loading_text)
+	_loading_note = Label.new()
+	_loading_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading_note.add_theme_font_size_override("font_size", 18)
+	_loading_note.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
+	box.add_child(_loading_note)
+	_loading_alku = Time.get_ticks_msec()
 
 
 ## Alkuvideon aikana pääsäiettä jumittavat latausvaiheet odottavat, kunnes video on päättynyt tai ohitettu.
@@ -1468,12 +1561,7 @@ func _odota_alkuvideota() -> void:
 var _loading_step := func(text: String, frac: float) -> void:
 	await _keskeyta()
 	_ajastus("  " + text)  # edellinen vaihe valmis
-	_lataus_nyt = [text + "...", frac]
-	if _loading_text != null:  # ei latausruutua ennakkovalikon takana
-		_loading_text.text = text + "..."
-		_loading_bar.value = frac * 100.0
-	if is_instance_valid(_alkuvideo):
-		_alkuvideo.progress(text, frac)
+	_lataus_nayta(text + "...", frac * _lataus_kerroin)
 	await Taustarakennus.ruutu(get_tree(), 2)
 
 
@@ -1482,6 +1570,8 @@ func _loading_hide() -> void:
 	if _loading_layer != null:
 		_loading_layer.queue_free()
 		_loading_layer = null
+	_loading_huomautus = ""
+	_loading_alku = -1
 
 
 func _process(delta: float) -> void:
@@ -20655,7 +20745,17 @@ func _kajaani_pois(st: String) -> void:
 ## Grafiikan laatu (Settings): varjot, SSAO/SSIL, hehku, ruohon tiheys, lähipuiden etäisyys, FPS-näyttö.
 ## Erittäin matalalla ei ole auringon varjoja: ne piirtäisivät lähimaailman neljästi lisää joka ruudulla.
 func _apply_settings() -> void:
+	if _laatu_vaihtuu:
+		return  # _vaihda_laatu ottaa viimeisimmät asetukset käyttöön
+	if _selaintapa and ladattu and Settings.get_v("quality") != _laatu:
+		_vaihda_laatu.call_deferred()  # kaikki samalla painalluksella muuttuvat asetukset ensin ("Heikko kone")
+	else:
+		_ota_asetukset()
+
+
+func _ota_asetukset() -> void:
 	var q: int = Settings.get_v("quality")
+	_laatu = q
 	_env.ssao_enabled = q >= 2
 	_env.ssil_enabled = q >= 3
 	_env.glow_enabled = q >= 2

@@ -12,10 +12,15 @@ var _puu: SceneTree
 var _era := ALKU  # uusia varjostimia ruudussa; säilyy kuvasta toiseen
 var _avaimet := {}  # materiaali -> varjostimen avain
 var _piirretyt := {}  # versiot, jotka ovat jo olleet kuvassa
+var edistyi := Callable()  # kutsutaan ennen joka erää: montako versiota on sen jälkeen piirretty
 
 
 func _init(puu: SceneTree) -> void:
 	_puu = puu
+
+
+func versioita() -> int:
+	return _piirretyt.size()
 
 
 ## Ruutu ilman kappaleita: maailma ehtii päivittyä kameran ympärille (metsän lohkot). Kutsu kuva() heti perään.
@@ -36,6 +41,7 @@ func kuva(cam: Camera3D) -> void:
 			rajat.append(vp.get_camera_3d().get_frustum())
 	var valot := _pistevalot()
 	var jono := []  # [kappale, uusia varjostimia]
+	var tehty := _piirretyt.size()  # ennen tätä kuvaa
 	for n: GeometryInstance3D in _nakyvat():
 		var uusia := 0
 		if rajat.any(_kuvassa.bind(n)):
@@ -51,7 +57,10 @@ func kuva(cam: Camera3D) -> void:
 		while i < jono.size() and (tila > 0 or jono[i][1] == 0):
 			_esiin(jono[i][0])
 			tila -= jono[i][1]
+			tehty += jono[i][1]
 			i += 1
+		if edistyi.is_valid():
+			edistyi.call(tehty)
 		var t := Time.get_ticks_msec()
 		await _puu.process_frame
 		t = Time.get_ticks_msec() - t
@@ -88,7 +97,8 @@ func _pistevalot() -> Array:
 	return ulos
 
 
-## Kappaleen varjostimien versiot: pinta tarvitsee oman version jokaiselle valotyypille, joka siihen osuu.
+## Kappaleen varjostimien versiot: pinta tarvitsee oman version jokaiselle valotyypille, joka siihen osuu, ja jokaisessa
+## 3D-maailmassa (repun hahmokuvassa ei ole usvaa eikä varjoja).
 func _varjostimet(n: GeometryInstance3D, valot: Array) -> Array:
 	var laatikko := n.global_transform * n.get_aabb()
 	var valossa := {}
@@ -97,6 +107,7 @@ func _varjostimet(n: GeometryInstance3D, valot: Array) -> Array:
 			valossa[v[1]] = true
 	var tyypit := valossa.keys()
 	tyypit.sort()
+	tyypit.append(n.get_world_3d().get_instance_id())
 	var ulos := []
 	for m in _materiaalit(n):
 		if not _avaimet.has(m):
