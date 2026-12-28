@@ -1649,6 +1649,16 @@ valotyypit ja valokartta. Windowsin selaimissa (ANGLE/D3D11) yksi vei 1–10 s, 
 joten niillä ei piirretä (0 / 422 000 piirtokutsua pihalla ja valikossa). Web-asetuksen `html/head_include` tyhjentää ne: varjostin, jossa on
 `BASE_PASS` mutta ei `DISABLE_LIGHTMAP`. Jos peliin lisätään `LightmapGI` tai Godot päivitetään, tarkista tämä: vika näkyisi mustina pintoina
 vain selaimessa.
+**Varjostimet erissä ja tulien varjostimet:** selain kääntää varjostimet pääsäikeessä. Kun ne tulevat kerralla, sivu ei vastaa, ja Chrome näyttää
+noin 15 s:n jälkeen "Sivu ei vastaa". Siksi latauksen `_piirra_piha` piirtää kuvat `scripts/piirto_erina.gd`:llä: kappaleet tulevat näkyviin
+muutama uusi varjostinversio kerrallaan (versio = varjostin + kappaleeseen osuvat piste- ja kohdevalot). Syttyvä valo tarvitsee jokaisesta
+ympärillään olevasta pinnasta uudet versiot (varjostavasta pistevalosta vielä omat lisäversiot), joten latauksessa piirretään myös pihan tulet (sauna, palju, nuotio, savustin) sytytettyinä. Uusi valo pihalle:
+lisää se `_piirra_piha`n `tulet`-listaan, ja vältä varjoja, jos valo ei niitä tarvitse. Mittaus: `python3 tools/testit/selain_mittaus.py <web-kansio tai
+https-osoite/> [--ajuri=…]` pelaa vietyä peliä Chromessa ja tulostaa vaiheittain pisimmän ruudun ja käännetyt varjostimet; yli 5 s:n ruutu on
+vika. `selain_ajuri_jarvi.gd` = kävely laiturille ja kalastus, `selain_ajuri_tilat.gd` = tulet, ilta, sade, reppu ja asetusten vaihto. `--korvaa=
+scripts/x.gd=scripts/x.gd` vaihtaa skriptin ilman uutta vientiä; ei `mokki.gd`, `vaala.gd` eikä `forest.gd`, koska valmis välimuisti kuuluu
+niiden tiivisteeseen ja metsä jäisi pois (näin kävi 28.12.2026). Linuxissa Chrome piirtää ohjelmistolla ja kääntää nopeasti, joten totuus on
+Windowsissa: Actions -> "Selain Windowsissa" (`selain_windows.yml`, käsin) mittaa julkaistun pelin Direct3D:llä.
 **Kajaani selaimessa (V-800):** ilman säikeitä Kajaani rakentuu juna- tai bussimatkan aikana pääsäikeessä paloina (`kajaani.gd
 rakenna_vaiheittain`): pitkien vaiheiden silmukoissa on hengähdyspaikkoja (`await _henki("nimi")`), joissa piirretään ruutu, kun pala on
 kestänyt 30 ms (latausruudussa 200 ms). Taustasäikeessä ja kerralla rakennettaessa `_henki` palaa heti. Uuteen raskaaseen silmukkaan (hahmot,
