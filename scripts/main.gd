@@ -1368,20 +1368,22 @@ func _piirra_piha() -> void:
 	await piirto.tyhja()  # metsän lohkot kameran ympärille
 	for i in 4:
 		cam.global_transform = Transform3D(Basis(Vector3.UP, i * TAU / 4.0) * oma.basis, oma.origin)
-		await piirto.kuva()
+		await piirto.kuva(cam)
 	var tulet: Array[Node3D] = mokki.tulet()
 	var paalla := tulet.map(func(t: Node3D) -> bool: return t.visible)
 	for t in tulet:
 		t.visible = true
 	for t in tulet:
+		piirto.valot_vaihtuivat()
 		for z: float in [7.0, -7.0]:  # järveltä ja pihalta päin
 			var p := t.global_position + mokki.global_basis * Vector3(2.0, 2.5, z)
 			cam.global_transform = Transform3D(Basis.looking_at(t.global_position - p), p)
-			await piirto.kuva()
+			await piirto.kuva(cam)
 	for i in tulet.size():
 		tulet[i].visible = paalla[i]
+	piirto.valot_vaihtuivat()
 	cam.global_transform = oma  # viimeinen on taas pelin oma kuvakulma
-	await piirto.kuva()
+	await piirto.kuva(cam)
 
 
 func aloita_alkuvideo() -> void:

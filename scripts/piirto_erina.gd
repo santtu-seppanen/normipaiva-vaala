@@ -1,14 +1,17 @@
 extends RefCounted
-## Kuva piirretään erissä: kappaleet tulevat näkyviin muutama uusi materiaali kerrallaan. Selaimessa jokainen uusi materiaali
-## kääntää varjostimensa pääsäikeessä, ja kerralla piirretty piha pysäytti sivun puoleksi minuutiksi (Windows, Direct3D).
-## Chrome näyttää "Sivu ei vastaa", kun sivu ei ole vastannut noin 15 sekuntiin. Erä kasvaa, kun ruutu on nopea.
+## Kuva piirretään erissä: kappaleet tulevat näkyviin muutama uusi varjostin kerrallaan. Selain kääntää varjostimet
+## pääsäikeessä, ja kerralla piirretty piha pysäytti sivun puoleksi minuutiksi (Windows, Direct3D). Chrome näyttää
+## "Sivu ei vastaa", kun sivu ei ole vastannut noin 15 sekuntiin. Mittaus: tools/testit/selain_mittaus.py.
 
-const NOPEA_MS := 1200
+const NOPEA_MS := 1200  # nopean ruudun jälkeen erä kasvaa, hitaan jälkeen pienenee
 const HIDAS_MS := 2500
-const ALKU := 8
+const ALKU := 4
+const SUURIN := 12  # yhdestä varjostimesta tulee 2–3 ohjelmaa (väri, varjo, lisävalo), hitaimmillaan 0,2 s ohjelma
 
 var _puu: SceneTree
-var _era := ALKU  # uusia materiaaleja ruudussa; säilyy kuvasta toiseen
+var _era := ALKU  # uusia varjostimia ruudussa; säilyy kuvasta toiseen
+var _avaimet := {}  # materiaali -> varjostimen avain
+var _piirretyt := {}  # avaimet, jotka ovat jo olleet kuvassa
 
 
 func _init(puu: SceneTree) -> void:
@@ -22,21 +25,22 @@ func tyhja() -> void:
 	await _puu.process_frame
 
 
-func _nakyvat() -> Array:
-	return _puu.root.find_children("*", "GeometryInstance3D", true, false).filter(
-		func(n: GeometryInstance3D) -> bool: return n.is_visible_in_tree())
+## Valot vaihtuivat: samat varjostimet tarvitsevat uudet versiot.
+func valot_vaihtuivat() -> void:
+	_piirretyt.clear()
 
 
-## Kuva nykyisestä kamerasta. Palaa, kun kaikki näkyvä on piirretty kerran.
-func kuva() -> void:
-	var nahty := {}
-	var jono := []  # [kappale, uusia materiaaleja]
+## Kuva kamerasta cam. Palaa, kun kaikki näkyvä on piirretty kerran.
+func kuva(cam: Camera3D) -> void:
+	var rajat := cam.get_frustum()
+	var jono := []  # [kappale, uusia varjostimia]
 	for n: GeometryInstance3D in _nakyvat():
 		var uusia := 0
-		for m in _materiaalit(n):
-			if not nahty.has(m):
-				nahty[m] = true
-				uusia += 1
+		if _kuvassa(n, rajat):
+			for a in _varjostimet(n):
+				if not _piirretyt.has(a):
+					_piirretyt[a] = true
+					uusia += 1
 		jono.append([n, uusia])
 		RenderingServer.instance_set_layer_mask(n.get_instance(), 0)
 	var i := 0
@@ -52,23 +56,61 @@ func kuva() -> void:
 		await _puu.process_frame
 		t = Time.get_ticks_msec() - t
 		if t < NOPEA_MS:
-			_era *= 2
+			_era = mini(_era * 2, SUURIN)
 		elif t > HIDAS_MS:
 			_era = maxi(1, _era / 2)
+
+
+func _nakyvat() -> Array:
+	return _puu.root.find_children("*", "GeometryInstance3D", true, false).filter(
+		func(n: GeometryInstance3D) -> bool: return n.is_visible_in_tree())
+
+
+static func _kuvassa(n: GeometryInstance3D, rajat: Array[Plane]) -> bool:
+	var laatikko := n.global_transform * n.get_aabb()
+	for r in rajat:  # normaalit ulospäin
+		if r.is_point_over(laatikko.get_support(-r.normal)):
+			return false
+	return true
+
+
+func _varjostimet(n: GeometryInstance3D) -> Array:
+	var ulos := []
+	for m in _materiaalit(n):
+		if not _avaimet.has(m):
+			_avaimet[m] = _avain(m)
+		ulos.append("%s %s" % [n.get_class(), _avaimet[m]])
+	return ulos
+
+
+## Sama avain = sama varjostin. Vakiomateriaalin varjostimen määräävät sen valinnat (kytkimet ja tilat) ja se, mitkä
+## tekstuurit ovat käytössä; värit ja luvut ovat vain arvoja.
+static func _avain(m: Variant) -> Variant:
+	if m is ShaderMaterial:
+		return m.shader
+	if m is not BaseMaterial3D:
+		return "" if m == null else m.get_class()
+	var osat := PackedStringArray()
+	for p: Dictionary in m.get_property_list():
+		if p.usage & PROPERTY_USAGE_STORAGE == 0 or String(p.name).begins_with("resource_"):
+			continue
+		if p.type in [TYPE_BOOL, TYPE_INT] and p.name != "render_priority":
+			osat.append(str(m.get(p.name)))
+		elif p.type == TYPE_OBJECT:
+			osat.append("t" if m.get(p.name) != null else "-")
+	return "".join(osat)
 
 
 static func _materiaalit(n: GeometryInstance3D) -> Array:
 	if n.material_override != null:
 		return [n.material_override]
 	var verkko: Mesh = null
-	if n is MeshInstance3D:
+	if n is MeshInstance3D or n is CPUParticles3D:
 		verkko = n.mesh
 	elif n is MultiMeshInstance3D and n.multimesh != null:
 		verkko = n.multimesh.mesh
-	elif n is CPUParticles3D:
-		verkko = n.mesh
 	if verkko == null:
-		return [n]
+		return [null]
 	var ulos := []
 	for s in verkko.get_surface_count():
 		var m: Material = n.get_surface_override_material(s) if n is MeshInstance3D else null
