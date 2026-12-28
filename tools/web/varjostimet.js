@@ -2,11 +2,15 @@
 // yksi kerrallaan ja odottaa jokaista. Tämä antaa samat varjostimet selaimelle heti sivun auettua, jolloin ne kääntyvät
 // rinnakkain taustalla, kun peliä haetaan ja maailma rakentuu. Kun peli pyytää samaa varjostinta merkilleen samalla
 // lähdekoodilla, se saa valmiin; muut kääntyvät kuten ennenkin.
-window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0 };
+// Ilman rinnakkaista kääntämistä (Firefox) jono vain viivyttäisi peliä (mitattu 28.12.2026: lataus 83 s -> 119 s), joten
+// silloin luetteloa ei käytetä. Laatu vaihtaa lähes joka varjostimen (main.gd _selaimen_laatu), joten sama koskee pelaajaa,
+// joka on vaihtanut sen.
+window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jono_ms: 0, valmis_s: 0 };
 (function (V) {
 	const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
 	if (!P || !window.DecompressionStream) return;
 	const ERA_MS = 8;  // näin kauan kerrallaan, jottei valikko nyi
+	const JONO_MS = 12, JONO_ALKU = 20;  // selain ei käännä taustalla, jos ohjelma vie jonosta keskimäärin näin kauan
 	const alku = {};
 	for (const f of ['createShader', 'shaderSource', 'compileShader', 'getShaderParameter', 'attachShader', 'linkProgram', 'transformFeedbackVaryings'])
 		alku[f] = P[f];
@@ -26,13 +30,17 @@ window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0 };
 	};
 	const avain = (v, f, palaute) => v + ' ' + f + ' ' + (palaute ? JSON.stringify(palaute) : '');
 
+	const laatu = (muuten) => { try { return localStorage.getItem('normipaiva_laatu') || muuten; } catch (e) { return muuten; } };
+
 	async function aja() {
 		const v = await fetch('varjostimet.bin?v=%s');
 		if (!v.ok) return;
 		const l = await new Response(v.body.pipeThrough(new DecompressionStream('gzip'))).json();
 		const canvas = document.getElementById('canvas');
 		gl = canvas && canvas.getContext('webgl2', l.asetukset);  // peli saa saman kontekstin, kun se pyytää omaansa
-		if (!gl) return;
+		if (!gl || !gl.getExtension('KHR_parallel_shader_compile')) { V.tila = 'selain ei käännä rinnakkain'; return; }
+		if (laatu(l.laatu) !== l.laatu) { V.tila = 'eri laatu'; return; }
+		V.tila = 'kääntyy';
 		lahteet = new Map(l.tunnisteet.map((t, i) => [t, i]));
 		V.yhteensa = l.ohjelmat.length;
 		const kaannetyt = [];
@@ -55,7 +63,9 @@ window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0 };
 			valmiit.get(a).push(p);
 			V.annettu++;
 			if (performance.now() - t > ERA_MS) {
-				gl.flush();
+				gl.getError();  // odottaa, että selain on ottanut jonon vastaan (ei käännöksen loppua)
+				V.jono_ms += performance.now() - t;
+				if (V.annettu >= JONO_ALKU && V.jono_ms > V.annettu * JONO_MS) { V.tila = 'selain ei käännä taustalla'; break; }
 				await new Promise((r) => setTimeout(r, 0));
 				t = performance.now();
 			}

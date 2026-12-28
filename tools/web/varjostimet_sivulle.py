@@ -54,7 +54,7 @@ NAUHURI = r"""<script>
 		const s = String(a[0]).trimEnd();
 		if (s.includes('AJASTUS')) posti('/loki', s);
 		if (s.includes('AJASTUS main: moottori ja skriptit')) setTimeout(aloita, 2000);
-		if (s.includes('%s')) setTimeout(async () => { await Promise.all(jono); posti('/loppu', JSON.stringify({ asetukset, ohjelmat })); }, %d);
+		if (s.includes('%s')) setTimeout(async () => { await Promise.all(jono); posti('/loppu', JSON.stringify({ asetukset, laatu: localStorage.getItem('normipaiva_laatu') || '1', ohjelmat })); }, %d);
 	};
 	// Valikon ylin nappi "Aloita peli" (kuten tools/testit/selainkaynnistys.py).
 	function aloita() {
@@ -75,7 +75,7 @@ def koodi(tunnus):
 
 
 def nauhoita(kansio, selain, aikaraja):
-    """Pelaa sivua latauksen loppuun. Palauttaa (asetukset, [(tunniste, lähdekoodi)], ohjelmat)."""
+    """Pelaa sivua latauksen loppuun. Palauttaa (asetukset ja laatu, [(tunniste, lähdekoodi)], ohjelmat)."""
     lahteet, tulos, loppu = {}, {}, threading.Event()
     viimeinen = ['(ei yhtään vaihetta)']
 
@@ -128,13 +128,13 @@ def nauhoita(kansio, selain, aikaraja):
     shutil.rmtree(profiili, ignore_errors=True)
     if len(tulos.get('ohjelmat', [])) < ALLE or not tulos.get('asetukset'):
         sys.exit('varjostimet_sivulle: nauhoitus ei onnistunut, viimeinen vaihe: ' + viimeinen[0])
-    return tulos['asetukset'], [lahteet[i] for i in range(len(lahteet))], tulos['ohjelmat']
+    return {k: tulos[k] for k in ('asetukset', 'laatu')}, [lahteet[i] for i in range(len(lahteet))], tulos['ohjelmat']
 
 
-def luettelo(asetukset, lahteet, ohjelmat):
+def luettelo(tiedot, lahteet, ohjelmat):
     rivit = {}
     numeroina = [[rivit.setdefault(r, len(rivit)) for r in teksti.split('\n')] for _, teksti in lahteet]
-    data = json.dumps({'asetukset': asetukset, 'rivit': list(rivit), 'lahteet': numeroina, 'tunnisteet': [t for t, _ in lahteet],
+    data = json.dumps({**tiedot, 'rivit': list(rivit), 'lahteet': numeroina, 'tunnisteet': [t for t, _ in lahteet],
                        'ohjelmat': ohjelmat}, separators=(',', ':'), ensure_ascii=False).encode()
     return gzip.compress(data, 9, mtime=0)
 
@@ -162,8 +162,8 @@ def main():
         selain = opt.get('selain') or next((s for s in SELAIMET if shutil.which(s)), None)
         if selain is None:
             sys.exit('varjostimet_sivulle: Chromea ei löydy')
-        asetukset, lahteet, ohjelmat = nauhoita(kansio, selain, float(opt.get('aikaraja', 480)))
-        data = luettelo(asetukset, lahteet, ohjelmat)
+        tiedot, lahteet, ohjelmat = nauhoita(kansio, selain, float(opt.get('aikaraja', 480)))
+        data = luettelo(tiedot, lahteet, ohjelmat)
         print('varjostimet_sivulle: %d ohjelmaa, %d lähdekoodia' % (len(ohjelmat), len(lahteet)))
     lisaa(kansio, data)
     print('varjostimet_sivulle: %s/varjostimet.bin %.0f kt' % (kansio, len(data) / 1e3))

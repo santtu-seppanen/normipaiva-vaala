@@ -2,7 +2,7 @@
 """Jumittaako selainversio kesken pelin? Pelaa vietyä peliä oikeassa selaimessa ajurin mukaan ja tulostaa ruutujen kestot.
 
 Käyttö: python3 tools/testit/selain_mittaus.py <web-kansio | https-osoite/> [--ajuri=tools/testit/selain_ajuri_jarvi.gd]
-        [--piirto=swiftshader|d3d11-warp|d3d11|...] [--selain=<polku>] [--aikaraja=<s>] [--korvaa=<res-polku>=<tiedosto>]
+        [--piirto=swiftshader|d3d11-warp|d3d11|...] [--selain=<polku, myös firefox>] [--aikaraja=<s>] [--korvaa=<res-polku>=<tiedosto>]
         [--kuvat=<kansio ajurin lähettämille kuville>] [--varjostimet=<varjostimet.bin, jota sivulla ei vielä ole>]
 
 Tekee pelistä väliaikaisen kopion, jossa ajuri (GDScript, extends Node) lisätään puuhun, kun loput.pck on liitetty. Sivu
@@ -37,6 +37,11 @@ TIEDOSTOT = ('index.html', 'index.js', 'index.wasm', 'index.pck', 'loput.pck')
 JUMI_MS = 5000
 SELAIMET = ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', '/opt/pw-browsers/chromium',
             r'C:\Program Files\Google\Chrome\Application\chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+# Firefox: WebGL myös ilman näytönohjainta, video saa alkaa ilman painallusta, ei aloitussivuja.
+FIREFOX = {'network.proxy.type': '0', 'webgl.force-enabled': 'true', 'webgl.forbid-software': 'false', 'webgl.angle.force-warp': 'true',
+           'media.autoplay.default': '0', 'dom.max_script_run_time': '0',
+           'browser.shell.checkDefaultBrowser': 'false', 'datareporting.policy.dataSubmissionEnabled': 'false',
+           'browser.aboutwelcome.enabled': 'false', 'app.update.enabled': 'false'}
 LIITOS = '\t\t\t_odottaa = false\n\t\t\treturn\n'
 AJURI = ('\t\t\t_odottaa = false\n\t\t\tpuu.root.add_child.call_deferred((load("res://selain_ajuri.gd") as GDScript).new())\n'
          '\t\t\treturn\n')
@@ -177,6 +182,12 @@ def main():
         cmd.append('--enable-unsafe-swiftshader')
     if os.environ.get('CI') or (hasattr(os, 'geteuid') and os.geteuid() == 0):
         cmd.append('--no-sandbox')  # testikoneen nimiavaruudet on rajattu; sivu on oma
+    if 'firefox' in os.path.basename(selain).lower():
+        profiili = os.path.join(kansio, 'profiili')
+        os.makedirs(profiili)
+        with open(os.path.join(profiili, 'user.js'), 'w') as f:
+            f.write(''.join('user_pref("%s", %s);\n' % a for a in FIREFOX.items()))
+        cmd = [selain] + ['--headless'] * ('DISPLAY' not in os.environ) + ['--no-remote', '--profile', profiili]
     cmd.append('http://127.0.0.1:%d/index.html' % srv.server_address[1])
     p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     valmis = loppu.wait(float(opt.get('aikaraja', 900)))

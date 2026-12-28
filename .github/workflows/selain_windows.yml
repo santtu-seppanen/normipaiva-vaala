@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tapa: [ennen, nyt]
+        tapa: [chrome-nyt, firefox-ennen, firefox-nyt]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -50,4 +50,7 @@ jobs:
       - name: Mittaa (${{ matrix.tapa }})
         shell: bash
         run: |
-          python tools/testit/selain_mittaus.py https://normipaiva.koskasoft.com/peli/ --ajuri=tools/testit/selain_ajuri_lataus.gd --piirto=d3d11-warp --aikaraja=900 ${{ matrix.tapa == 'nyt' && '--varjostimet=varjostimet.bin' || '' }}
+          lisat=()
+          [[ ${{ matrix.tapa }} == *nyt ]] && lisat+=(--varjostimet=varjostimet.bin)
+          [[ ${{ matrix.tapa }} == firefox* ]] && lisat+=("--selain=C:\Program Files\Mozilla Firefox\firefox.exe")
+          python tools/testit/selain_mittaus.py https://normipaiva.koskasoft.com/peli/ --ajuri=tools/testit/selain_ajuri_lataus.gd --piirto=d3d11-warp --aikaraja=900 "${lisat[@]}"
