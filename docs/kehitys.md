@@ -82,7 +82,8 @@ Videon kuvanopeus: `AJO_KUVANOPEUS=60` (`aja.sh --video`, oletus 30). Liikkeen s
 `tools/testit/aja.sh tscn tools/testit/videokamera_kuvat.tscn [--osa=kamera|kasi|mopo]`: videokamera (`videokamera.gd`) yksin, kolmen kuvaajan kädessä ja mopon tangossa; vika, jos käsi on yli 6 mm rungon sisällä tai ranne yli 20 mm irti otteesta.
 `tools/testit/aja.sh tscn tools/testit/virkapuku_kuvat.tscn [--vain=nimismies]`: poliisien virkapuku (`virkapuku.gd`) joka suunnasta ja asennossa ja kankaan läpitulon mittaus (`docs/virkapuku.md`).
 `tools/testit/aja.sh tscn tools/testit/walkman.tscn`: Walkman ja kasettikotelo (kaikki biisit kasetteina, vaihto, tauko, klikkaukset, mahtuminen sivulle) ja RC-helikopterin malli; `--headless` ilman kuvia. RC-helikopterin lento: `--scene=mokkidrooni` (vanha nimi).
-`tools/testit/aja.sh scene helikopteri_paikka [-- --kohta=x,z]`: RC-helikopterin alustan paikka: vapaa ilmatila ja tasainen maa alustalla, muiden paikkojen vihjeet eivät osu päälle, pingiskenttä jää vapaaksi, lennätys alkaa heti ensimmäisenä päivänä, ja piha ylhäältä kuvana. `--kohta` kokeilee toista paikkaa siirtämättä alustaa.
+`tools/testit/aja.sh tscn tools/testit/kopterimalli_kuvat.tscn`: RC-helikopterin malli (`kopterimalli.gd`) joka suunnasta ja läheltä, suksien pohja, roottorien vapaa tila ja rakennusaika. Lavalla odottava malli tehdään käynnistyksessä vasta Kaisuan tilan perässä valikon takana (`main.gd _kopterin_malli`).
+`tools/testit/aja.sh scene helikopteri_paikka [-- --kohta=x,z]`: RC-helikopterin alustan paikka: vapaa ilmatila ja tasainen maa alustalla, muiden paikkojen vihjeet eivät osu päälle, pingiskentällä ei ole mitään (verkot, törmäykset, nuotio, Santun jalat) ja kanto on sen vieressä, lennätys alkaa heti ensimmäisenä päivänä, ja piha ylhäältä kuvana. `--kohta` kokeilee toista paikkaa siirtämättä alustaa.
 `tools/testit/aja.sh tscn tools/testit/toppa_kuvat.tscn [--vain=mies|nainen|poika|tytto|mummo|poliisi]`: toppatakki ja kintaat (`toppatakki.gd`) seistessä, kävellessä, kyykyssä ja vilkuttaessa; vika, jos takki on alle 6 mm ihosta tai verkossa on rikkinäisiä pisteitä (`docs/vaatteet.md`).
 `tools/testit/aja.sh tscn tools/testit/pyora_kuvat.tscn`: polkupyörät (`polkupyora.gd`) joka suunnasta ja mittojen tarkistus (`docs/polkupyorat.md`).
 `tools/testit/aja.sh tscn tools/testit/vene_kuvat.tscn [--osa=vene|soutu|mitta]`: soutuvene ja kalastuspelin soutaja, läpimenot ja otteet koko vedosta (`docs/soutuvene.md`).
@@ -958,7 +959,7 @@ istuminen laavulla ja Kympin paikan kantapöydässä. Läpimenot `Asento.solids`
 Santun puhelu syyn mukaan, aamu poliisiaseman pihasta ja kolarin kuva Neittävällä (V-760).
 
 `--scene=mokki_raja` (`tools/testit/mokki_raja.gd`): mökin kävelyalueen rajalla viesti "kauemmas mennään mopolla", ja ilman avaimia kätkökompassi vain kävelyalueen kätköihin.
-`tscn tools/testit/kaisua_koneet.tscn`: Kaisuan traktori pysähtyy, kun diesel loppuu (tasainen ja alamäki), ja jokaisen työkoneen eteen mahtuu suoraan (9 m vapaata).
+`tscn tools/testit/kaisua_koneet.tscn`: Kaisuan traktori pysähtyy, kun diesel loppuu (tasainen ja alamäki), ja jokaisen työkoneen eteen mahtuu suoraan (9 m vapaata). `--vain=kanisteri`: dieselkanisteri säiliön vieressä soran pinnalla, kädessä ja kaadettuna traktoriin.
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
 kevättyöt), luvun avautuminen luvun 1 jälkeen Santun vinkistä ja päiväkirjan rivit, isännän portti (ei esittelyä eikä koneisiin ennen
 vinkkiä), emännän kysymys talkooruoalla pirtin kohtauksessa (totuus: luottamus +3; valhe: 10 mk harmaana), emännän repliikki seuraavalla ruoalla, pimeä

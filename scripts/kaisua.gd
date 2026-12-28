@@ -25,6 +25,7 @@ const Tila := preload("res://scripts/kaisua_tila.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Pelto := preload("res://scripts/kaisua_pelto.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
+const Kanto := preload("res://scripts/kanto.gd")
 const Ajoneuvo := preload("res://scripts/kaisua_ajoneuvo.gd")
 const EuMittaus := preload("res://scripts/eu_mittaus.gd")
 const Lennokit := preload("res://scripts/kaisua_lennokit.gd")
@@ -161,7 +162,12 @@ var stone_nodes: Array = []  # tila.stones-järjestyksessä
 var _kasat := {}  # pellon indeksi -> kivikasan paikka (paikallinen)
 var _carry := -1  # kannettavan kiven indeksi (jalan), -1 = tyhjät kädet
 var _diesel: Node3D
-var _kanister := false  # dieselkanisteri kädessä (jalan)
+var _kanister := false:  # dieselkanisteri kädessä (jalan)
+	set(v):
+		_kanister = v
+		if _kanisteri_maassa != null:
+			_kanisteri_maassa.visible = not v
+var _kanisteri_maassa: Node3D  # sama kanisteri säiliön vieressä, kun se ei ole kädessä
 var _empty_told := {}  # kone -> diesel loppui -viesti näytetty
 
 
@@ -312,6 +318,13 @@ func _build_yard_rest() -> void:
 	_place_ylin(_kuivuri.root, site.kuivuri[0], site.kuivuri[1], Koneet.KUIVURI_POHJA)
 	_diesel = Koneet.diesel_tank(self)
 	_place(_diesel, site.diesel[0], site.diesel[1])
+	_kanisteri_maassa = Kanto.kanisteri()
+	add_child(_kanisteri_maassa)
+	# Seisoo rinteen mukaan soralla (3 cm maan yllä), ei säiliön tasossa.
+	var kp := _diesel.transform * Vector3(0.42, 0, -0.80)
+	var ylos := Vector3(_gy(kp.x - 0.2, kp.z) - _gy(kp.x + 0.2, kp.z), 0.4, _gy(kp.x, kp.z - 0.2) - _gy(kp.x, kp.z + 0.2)).normalized()
+	_kanisteri_maassa.basis = Basis(Quaternion(Vector3.UP, ylos)) * Basis(Vector3.UP, _diesel.rotation.y + 0.9)
+	_kanisteri_maassa.position = Vector3(kp.x, _gy(kp.x, kp.z) + 0.024, kp.z) + ylos * Kanto.KANISTERI_POHJA
 	# Kyltti tienvarressa: kaksi tolppaa ja lautakyltti.
 	var sign_root := Node3D.new()
 	add_child(sign_root)
