@@ -214,6 +214,10 @@ const HUUSSI_HATCH_LOCAL := Vector3(-12.5, 0, -3.3)  # takaluukku, josta sanko o
 const KOMPOSTI_LOCAL := Vector3(-18.5, 0, 5.5)
 ## Päädyn nurmikko (paikallinen x/z) ja Santun vanha leikkuri sen kulmassa.
 const LAWN_RECT := Rect2(7.8, -3.5, 3.8, 9.0)
+## Pihan hiekka: soikion keskipiste ja säteet, nosto näkyvän maaston yllä (pinta seuraa maaston ruudukkoa, joten 2 cm riittää).
+const HIEKKA_KESKI := Vector2(-2.0, 6.0)
+const HIEKKA_SADE := Vector2(19.0, 17.0)
+const HIEKKA_NOSTO := 0.02
 const LAWN_MOWER_LOCAL := Vector3(8.4, 0, -3.0)
 ## Tervahauta (tervahauta_game.gd) metsässä rannasta katsottuna mökin oikealla puolella, 73 m mökiltä: harjanteen tasainen kohta
 ## mäntykankaalla, tynnyrin puoli vähän alempana (etsitty korkeusmallista: ei vettä, suota, teitä eikä kätköjä lähellä). Pelaaja
@@ -4053,13 +4057,13 @@ func santtu_nodes() -> Array:
 
 
 ## Santun paikka kannolla istuessa (mökin kehys).
-## Maan korkeus, jolla pihassa seisotaan: yhteisessä maailmassa Vaalan hiekkapinta (vaala.gd _build_mokki_yard, maasto + 5 cm),
-## muuten h. Mökin h ja pelaajan jalkojen alla oleva pinta eroavat siis 5 cm + ruudukon eron verran.
+## Maan korkeus, jolla pihassa seisotaan: yhteisessä maailmassa Vaalan hiekkapinta (vaala.gd _build_mokki_yard, maasto + HIEKKA_NOSTO),
+## muuten h. Mökin h ja pelaajan jalkojen alla oleva pinta eroavat siis noston ja ruudukon eron verran.
 func seat_ground(x: float, z: float) -> float:
 	if shared == null:
 		return h(x, z)
 	var m := to_map2(Vector2(x, z))
-	return shared.h(m.x, m.y) - base_y() + 0.05
+	return shared.h(m.x, m.y) - base_y() + HIEKKA_NOSTO
 
 
 ## Kannolla istujan etusuunta (mökin kehys, vaakataso): kannon keskeltä kohti nuotiopaikkaa. Juuri on kannon edessä
@@ -4162,7 +4166,14 @@ func walk_y(x: float, z: float) -> float:
 	var wi := water_at(x, z)
 	if wi >= 0:
 		return water_level(wi)
-	return h(x, z)
+	return pinta_h(x, z)
+
+
+## Näkyvä maanpinta (mökin kehys): jaetun maailman maasto ja sen päällä pihan hiekka (vaala.gd _build_mokki_yard), nurmikolla maa.
+## h() on mökin oma karkea korkeusmalli, joka eroaa näkyvästä maasta paikoin 10 cm.
+func pinta_h(x: float, z: float) -> float:
+	var hiekalla := shared != null and ((Vector2(x, z) - HIEKKA_KESKI) / HIEKKA_SADE).length() < 1.0 and not LAWN_RECT.has_point(Vector2(x, z))
+	return ground_h(x, z) + (HIEKKA_NOSTO if hiekalla else 0.0)
 
 
 ## Onko Santtu poissa kannolta (kävelee tai katsoo jotain hommaa).

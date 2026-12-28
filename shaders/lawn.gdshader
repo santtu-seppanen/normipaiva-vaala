@@ -26,6 +26,13 @@ varying float v_tint;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
+// Epätasainen, kulmista pyöristetty reuna: > 0 nurmella, < 0 hiekalla (sama korsille ja pohjalle).
+float reuna(vec2 lp, vec2 wp) {
+	vec2 q = abs(lp - origin - size * 0.5) - size * 0.5 + 0.5;
+	float d = 0.5 - length(max(q, vec2(0.0))) - min(max(q.x, q.y), 0.0);
+	return d - 0.16 * textureLod(noise_tex, wp * 0.31, 0.0).r - 0.08 * textureLod(noise_tex, wp * 1.3, 0.0).r;
+}
+
 void vertex() {
 	vec2 cell = vec2(float(INSTANCE_ID % cols), float(INSTANCE_ID / cols));
 	vec2 lp = origin + (cell + vec2(hash(cell), hash(cell + 17.3))) * spacing;
@@ -40,6 +47,7 @@ void vertex() {
 	float sa = sin(ang);
 	v.xz = vec2(ca * v.x - sa * v.z, sa * v.x + ca * v.z);
 	v.y *= h;
+	v *= step(0.0, reuna(lp, wp));  // reunan ulkopuoliset tupsut pois
 	float w = sin(TIME * 1.6 + wp.x * 0.25 + wp.y * 0.18) * 0.14 + sin(TIME * 3.3 + wp.x * 0.9) * 0.04;
 	v.xz += vec2(w, w * 0.6) * v_h * h;
 	vec2 tuv = ((wp - terrain_origin) / terrain_cell + 0.5) / terrain_cells;

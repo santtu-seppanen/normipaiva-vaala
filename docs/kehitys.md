@@ -2058,7 +2058,7 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
 
 ### Asentotestin `f`-löydöt (istujat Vaalassa ja mökillä): syyt ja korjaukset
 
-- Pihan hiekkapinta (`vaala.gd _build_mokki_yard`) on maasto + 5 cm ja asfaltti `LIFT_ASPHALT` (4,5 cm); mökin `h()` ei sisällä niitä.
+- Pihan hiekkapinta (`vaala.gd _build_mokki_yard`) on maasto + 2 cm (`mokki.gd HIEKKA_NOSTO`) ja asfaltti `LIFT_ASPHALT` (4,5 cm); mökin `h()` ei sisällä niitä. Näkyvän pinnan korkeus on `mokki.gd pinta_h()`.
   Kanto ja Santtu lasketaan `mokki.gd seat_ground()`:lla (Vaalan `h()` + 5 cm), hiekkapinta on tiheä rengasverkko (viuhkan pitkät kolmiot
   leikkasivat maan 2-3 cm). `Sitting_Idle`:n jalkaterät ovat juurta 5 cm alempana, joten `SANTTU_SEAT.y` on 0,05 ja kanto 5 cm korkeampi.
 - Laituri: kansi jatkuu 1,1 m `DOCK_LOCAL.z`:n yli, joten onkiva Santtu istuu kansi pään kohdalla (`at` z +0,75), jotta jalat roikkuvat
@@ -2720,6 +2720,10 @@ botti odottaa vetojen välissä 9 ruutua, ja yli 75 ruutua/s se on lyhyempi kuin
 nivelestään), `Malli.vierita` pyörittää pyöriä ajetun matkan mukaan, ja `_tarina` tärisyttää runkoa moottorin käydessä. Pikkuosat
 (kirjaimet, ruuvit, ritilä) piirretään alle 14 m:stä. Kuvat joka suunnasta ja rinteessä: `aja.sh tscn tools/testit/leikkuri_kuvat.tscn`;
 kädet kahvassa oikealla nurmella: `aja.sh scene nurmi_kuvat`; vartalon läpimenot: `aja.sh tscn tools/testit/kanto_kuvat.tscn -- --vain=aisa`.
+
+Nurmikko ja leikkuri ovat rinteessä näkyvän maaston pinnalla (`mokki.gd ground_h`), eivät mökin karkean korkeusmallin `h()` mukaan, joka
+eroaa näkyvästä maasta paikoin 10 cm. Pihan hiekassa on nurmikon kohdalla aukko (`vaala.gd _build_mokki_yard`), ja nurmen reuna on epätasainen
+(`lawn.gdshader reuna`). Tarkistus ilman kuvia: `aja.sh --headless scene nurmi_kuvat --vain=maa` (pohja, pyörät, kivet ja hiekka maasta).
 
 ## Yksinkertaisten mallien katselmus
 

@@ -13486,11 +13486,13 @@ func _ensure_mokki_lawn() -> void:
 	mokki_lawn.pivot = Vector2(c.x, c.z)
 	mokki_lawn.angle = -mokki.global_rotation.y
 	var lk: Vector3 = Mokki.LAWN_MOWER_LOCAL
-	mokki_lawn.mower_park = mk * Vector3(lk.x, Mokki.h(lk.x, lk.z) + lk.y, lk.z)
+	# Näkyvä maa (ground_h, Vaalan maasto), ei mökin karkea korkeusmalli (Mokki.h): se on nurmikolla jopa 8 cm alempana, jolloin
+	# nurmi ja leikkuri jäivät rinteen sisään.
+	mokki_lawn.mower_park = mk * Vector3(lk.x, mokki.ground_h(lk.x, lk.z) + lk.y, lk.z)
 	var inv := mk.affine_inverse()
 	mokki_lawn.height_fn = func(x: float, z: float) -> float:
 		var l: Vector3 = inv * Vector3(x, 0, z)
-		return mk.origin.y + Mokki.h(l.x, l.z)
+		return mk.origin.y + mokki.ground_h(l.x, l.z)
 	add_child(mokki_lawn)
 	mokki_lawn.visible = mokki.visible
 	mokki_lawn.process_mode = mokki.process_mode

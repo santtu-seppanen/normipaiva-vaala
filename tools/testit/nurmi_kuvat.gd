@@ -20,10 +20,22 @@ func run() -> void:
 	main._start_mowing(l)
 	w.controls_enabled = false
 	main.set_process(false)  # ei leikkuuta eikä pysäytystä: vain asento
+	await _maanpinta(l)
+	if "--vain=maa" in OS.get_cmdline_args() + OS.get_cmdline_user_args():
+		print("TESTI %s nurmi: maanpinta" % ("OK" if vikoja == 0 else "VIKA"))
+		return
 	var cam := Camera3D.new()
 	cam.fov = 45.0
 	main.add_child(cam)
 	cam.current = true
+	# Parkissa rinteessä: sivulta ja viistosti edestä (koko nurmikko näkyy).
+	if shot_dir != "":
+		w.visible = false
+		var pk: Vector3 = l.mower.global_position
+		for s: Array in [["sivu", Vector3(-2.6, 0.7, 0.3)], ["viisto", Vector3(-1.9, 1.5, -2.2)]]:
+			cam.look_at_from_position(pk + s[1], pk + Vector3(0, 0.3, 0))
+			await load("res://tools/testit/ruutu.gd").kuva(self, shot_dir.path_join("parkissa_%s.png" % s[0]))
+		w.visible = true
 	var nahty := [INF, -INF]
 	var pahin := 0.0
 	var n := 0
@@ -107,3 +119,87 @@ func _irti(w: Node3D, l: Node3D, lr: String) -> float:
 	var aisa: Vector3 = b.global_transform.affine_inverse() * (l._kahva as Node3D).global_position
 	var kasi: Vector3 = b.bone_position("hand" + lr)
 	return Vector2(kasi.y - aisa.y, kasi.z - aisa.z).length()
+
+
+## Nurmikon pohja, leikkurin pyörät ja kivet näkyvän maan pinnalla. Maa mitataan maaston törmäyspinnasta säteellä, ei samalla
+## korkeusfunktiolla, jolla nurmikko on tehty. Pohja saa olla 0–6,5 cm maan yllä (reuna on hiekan päällä), pyörän alin kohta enintään 5 cm:n päässä maasta.
+func _maanpinta(l: Node3D) -> void:
+	l.park_mower()
+	for i in 3:
+		await get_tree().physics_frame
+	var pohja: MeshInstance3D = l.find_children("*", "MeshInstance3D", false, false)[0]
+	var kolmiot := pohja.mesh.get_faces()
+	var ero := [INF, -INF, 0]
+	for t in range(0, kolmiot.size(), 3):
+		var c: Vector3 = pohja.global_transform * ((kolmiot[t] + kolmiot[t + 1] + kolmiot[t + 2]) / 3.0)
+		var maa := _maa(c)
+		if not is_nan(maa):
+			ero = [minf(ero[0], c.y - maa), maxf(ero[1], c.y - maa), ero[2] + 1]
+	_tulos("pohja maan yllä %.3f–%.3f m (%d kohtaa)" % ero, ero[2] > 1000 and ero[0] > 0.0 and ero[1] < l.REUNA_NOSTO + 0.005)
+	_hiekka(l)
+	var pyorat := []
+	for pyora: Node3D in l._osat.pyorat:
+		var alin := Vector3(0, INF, 0)
+		for mi: MeshInstance3D in [pyora] + pyora.find_children("*", "MeshInstance3D", true, false) if pyora is MeshInstance3D \
+				else pyora.find_children("*", "MeshInstance3D", true, false):
+			for v in mi.mesh.get_faces():
+				var q: Vector3 = mi.global_transform * v
+				alin = q if q.y < alin.y else alin
+		pyorat.append(alin.y - _maa(alin))
+	_tulos("leikkurin pyörät parkissa maasta %s m" % ", ".join(pyorat.map(func(d: float) -> String: return "%.3f" % d)),
+		pyorat.size() == 4 and pyorat.all(func(d: float) -> bool: return absf(d) < 0.05))
+	for o: Dictionary in l.objects:
+		var d: float = o.node.global_position.y - _maa(o.node.global_position)
+		if absf(d) > 0.03:
+			_tulos("kivi %.3f m maasta" % d, false)
+
+
+## Pihan hiekkapinta (vaala.gd) on pelkkä kuva ilman törmäystä: se ei saa peittää nurmea.
+func _hiekka(l: Node3D) -> void:
+	var hiekka: MeshInstance3D = main.get_tree().root.find_child("Hiekka", true, false)
+	if hiekka == null:
+		_tulos("pihan hiekkaa ei löytynyt", false)
+		return
+	var f := hiekka.mesh.get_faces()
+	var peitto := 0
+	var maasta := [INF, -INF]
+	for t in range(0, f.size(), 3):
+		var a := hiekka.global_transform * f[t]
+		var b := hiekka.global_transform * f[t + 1]
+		var c := hiekka.global_transform * f[t + 2]
+		var k := (a + b + c) / 3.0
+		if not l.has_point(k, 3.0):
+			continue
+		var maa := _maa(k)
+		if not is_nan(maa):
+			maasta = [minf(maasta[0], k.y - maa), maxf(maasta[1], k.y - maa)]
+		for j in 19:
+			for i in 9:
+				var p: Vector2 = l.to_world(l.rect.grow(-0.06).position + l.rect.grow(-0.06).size * Vector2(i / 8.0, j / 18.0))
+				if Geometry2D.point_is_inside_triangle(p, Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(c.x, c.z)) \
+						and k.y - maa > l._nosto(p) - 0.005:  # hiekka on maasta yhtä korkealla joka kohdassa
+					peitto += 1
+	_tulos("hiekka peittää nurmea %d kohdassa, on maasta %.3f–%.3f m" % [peitto, maasta[0], maasta[1]],
+		peitto == 0 and maasta[0] > 0.01 and maasta[1] < 0.03)
+
+
+func _tulos(rivi: String, ok: bool) -> void:
+	print(("NURMI " if ok else "TESTI VIKA nurmi: ") + rivi)
+	if not ok:
+		vikoja += 1
+
+
+## Maaston törmäyspinnan korkeus pisteen p kohdalla (NAN = ei maastoa).
+func _maa(p: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 6.0, p.z), Vector3(p.x, p.y - 6.0, p.z))
+	var ohita: Array[RID] = []
+	for k in 6:
+		q.exclude = ohita
+		var o: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(q)
+		if o.is_empty():
+			return NAN
+		if (o.collider as Node).find_children("*", "CollisionShape3D", true, false).any(func(c: CollisionShape3D) -> bool:
+				return c.shape is HeightMapShape3D):
+			return o.position.y
+		ohita.append(o.rid)  # pelaaja tai esine maan yllä
+	return NAN
