@@ -1,4 +1,4 @@
-# Selainversio Windowsin Chromessa (Direct3D, ei näytönohjainta): jumittaako peli järvellä (tools/testit/selain_mittaus.py)?
+# Selainversio Windowsin Chromessa (Direct3D, ei näytönohjainta): jumittaako peli järvellä tai valon ja asetusten vaihtuessa (tools/testit/selain_mittaus.py)?
 # Mittaa julkaistun pelin. Käsin: Actions -> Selain Windowsissa -> Run workflow.
 name: Selain Windowsissa
 
@@ -14,6 +14,10 @@ jobs:
   mittaus:
     runs-on: windows-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        ajuri: [jarvi, tilat]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -21,6 +25,6 @@ jobs:
             tools/web
             tools/testit
             scripts
-      - name: Mittaa järvireissu
+      - name: Mittaa (${{ matrix.ajuri }})
         shell: bash
-        run: python tools/testit/selain_mittaus.py https://normipaiva.koskasoft.com/peli/ --piirto=d3d11-warp --aikaraja=1800
+        run: python tools/testit/selain_mittaus.py https://normipaiva.koskasoft.com/peli/ --ajuri=tools/testit/selain_ajuri_${{ matrix.ajuri }}.gd --piirto=d3d11-warp --aikaraja=1800
