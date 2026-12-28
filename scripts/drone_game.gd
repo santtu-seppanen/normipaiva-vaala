@@ -18,6 +18,7 @@ signal finished(result: String)  # "landed" | "crashed"
 const B := preload("res://scripts/build.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const Alusta := preload("res://scripts/kopterialusta.gd")
+const Malli := preload("res://scripts/kopterimalli.gd")
 
 const SPEED := 11.0
 const SPORT := 19.0
@@ -121,71 +122,10 @@ func _exit_tree() -> void:
 		Touch.set_extra([])
 
 
-## RC-helikopterin malli (-Z eteen, sukset 0,14 m juuren alla): punakeltainen kuomu tummine laseineen, avoin moottori ja äänenvaimennin,
-## pyrstöputki eviä myöten, kaksilapainen roottori stabilointitankoineen (meta "prop": pyörii y:n ympäri), pyrstöroottori (meta
-## "pyrsto": pyörii x:n ympäri), laskusukset, antenni ja keulan alle teipattu filmikamera.
+## RC-helikopterin malli (kopterimalli.gd): -Z eteen, sukset 0,14 m juuren alla, pyörivät osat metatiedoilla "prop" (y) ja "pyrsto" (x).
 static func make_model(parent: Node3D) -> Node3D:
-	var m := Node3D.new()
-	m.name = "RcHelikopteri"
+	var m := Malli.tee()
 	parent.add_child(m)
-	var pun := Color(0.8, 0.1, 0.07)
-	var kel := Color(0.98, 0.78, 0.1)
-	var musta := Color(0.08, 0.08, 0.09)
-	var alu := Color(0.66, 0.68, 0.7)
-	# Kuomu: pallosta venytetty pisara, keltainen vatsa ja tummat lasit.
-	var kuomu := B.mesh(m, B.sphere(0.5, 24), Vector3(0, 0.0, -0.13), pun)
-	kuomu.scale = Vector3(0.17, 0.2, 0.36)
-	var vatsa := B.mesh(m, B.sphere(0.5, 24), Vector3(0, -0.022, -0.13), kel)
-	vatsa.scale = Vector3(0.172, 0.17, 0.355)
-	var lasi := B.mesh(m, B.sphere(0.5, 20), Vector3(0, 0.03, -0.19), Color(0.07, 0.1, 0.14))
-	lasi.scale = Vector3(0.158, 0.135, 0.25)
-	# Runko: sivulevyt, sylinteri jäähdytysripoineen, tankki ja äänenvaimennin.
-	for sx: float in [-1.0, 1.0]:
-		B.mesh(m, B.boxm(Vector3(0.005, 0.12, 0.2)), Vector3(sx * 0.035, 0.0, 0.05), alu)
-	B.mesh(m, B.cyl(0.026, 0.026, 0.06, 14), Vector3(0, 0.0, 0.1), Color(0.3, 0.3, 0.32))
-	for k in 4:
-		B.mesh(m, B.cyl(0.036, 0.036, 0.004, 14), Vector3(0, -0.02 + k * 0.014, 0.1), alu)
-	B.mesh(m, B.boxm(Vector3(0.05, 0.05, 0.08)), Vector3(0.065, -0.03, 0.05), Color(0.95, 0.93, 0.85))
-	B.mesh(m, B.cyl(0.016, 0.016, 0.12, 12), Vector3(-0.06, -0.02, 0.1), alu, Vector3(90, 0, 0))
-	B.tube(m, Vector3(-0.06, -0.02, 0.16), Vector3(-0.075, -0.05, 0.19), 0.006, alu)
-	# Pyrstö: putki, tuki, evät ja pyrstöroottori vasemmalla puolella.
-	B.tube(m, Vector3(0, 0.02, 0.1), Vector3(0, 0.045, 0.66), 0.013, alu)
-	B.tube(m, Vector3(0, -0.05, 0.13), Vector3(0, 0.03, 0.4), 0.004, musta)
-	B.mesh(m, B.boxm(Vector3(0.004, 0.17, 0.06)), Vector3(0, 0.07, 0.65), pun, Vector3(-18, 0, 0))
-	B.mesh(m, B.boxm(Vector3(0.15, 0.004, 0.045)), Vector3(0, 0.035, 0.47), kel)
-	var pyrsto := Node3D.new()
-	pyrsto.position = Vector3(-0.028, 0.05, 0.67)
-	pyrsto.set_meta("pyrsto", true)
-	m.add_child(pyrsto)
-	B.mesh(pyrsto, B.cyl(0.008, 0.008, 0.03, 8), Vector3(0.01, 0, 0), musta, Vector3(0, 0, 90))
-	for s: float in [-1.0, 1.0]:
-		B.mesh(pyrsto, B.boxm(Vector3(0.003, 0.09, 0.02)), Vector3(0, s * 0.052, 0), Color(0.93, 0.93, 0.9))
-	# Masto ja pääroottori: napa, kaksi lapaa keltaisin kärjin ja stabilointitanko painoineen.
-	B.mesh(m, B.cyl(0.006, 0.006, 0.15, 10), Vector3(0, 0.135, 0.02), alu)
-	var roottori := Node3D.new()
-	roottori.position = Vector3(0, 0.2, 0.02)
-	roottori.set_meta("prop", true)
-	m.add_child(roottori)
-	B.mesh(roottori, B.cyl(0.016, 0.02, 0.03, 12), Vector3.ZERO, musta)
-	for s: float in [-1.0, 1.0]:
-		B.mesh(roottori, B.boxm(Vector3(0.07, 0.01, 0.018)), Vector3(s * 0.045, 0, 0), alu)
-		B.mesh(roottori, B.boxm(Vector3(0.44, 0.005, 0.042)), Vector3(s * 0.29, 0, 0.004 * s), Color(0.93, 0.92, 0.88), Vector3(3.0 * s, 0, 0))
-		B.mesh(roottori, B.boxm(Vector3(0.05, 0.006, 0.043)), Vector3(s * 0.535, 0, 0.004 * s), kel, Vector3(3.0 * s, 0, 0))
-		B.mesh(roottori, B.boxm(Vector3(0.035, 0.006, 0.05)), Vector3(0, -0.028, s * 0.19), musta)
-	B.tube(roottori, Vector3(0, -0.028, -0.18), Vector3(0, -0.028, 0.18), 0.003, alu)
-	# Laskusukset (pohja y = -0,14: pysäköitynä alustan pinnalla, main.gd _drone_pad + 0,16).
-	for sx: float in [-1.0, 1.0]:
-		B.tube(m, Vector3(sx * 0.11, -0.134, -0.2), Vector3(sx * 0.11, -0.134, 0.16), 0.006, musta)
-		B.tube(m, Vector3(sx * 0.11, -0.134, -0.2), Vector3(sx * 0.11, -0.112, -0.24), 0.006, musta)
-		for z: float in [-0.1, 0.08]:
-			B.tube(m, Vector3(sx * 0.03, -0.055, z), Vector3(sx * 0.11, -0.134, z), 0.005, musta)
-	B.tube(m, Vector3(0.03, -0.05, 0.12), Vector3(0.05, -0.1, 0.5), 0.0015, musta)  # antennilanka
-	# Filmikamera keulan alla: runko, objektiivi, salama ja ilmastointiteippi yli.
-	B.mesh(m, B.boxm(Vector3(0.1, 0.052, 0.035)), Vector3(0, -0.113, -0.2), Color(0.14, 0.14, 0.15))
-	B.mesh(m, B.cyl(0.017, 0.017, 0.018, 14), Vector3(0, -0.116, -0.225), Color(0.05, 0.05, 0.06), Vector3(90, 0, 0))
-	B.mesh(m, B.cyl(0.011, 0.011, 0.004, 14), Vector3(0, -0.116, -0.235), Color(0.2, 0.3, 0.5), Vector3(90, 0, 0))
-	B.mesh(m, B.boxm(Vector3(0.022, 0.012, 0.004)), Vector3(0.032, -0.098, -0.219), Color(0.95, 0.95, 0.9))
-	B.mesh(m, B.boxm(Vector3(0.024, 0.075, 0.041)), Vector3(-0.034, -0.103, -0.2), Color(0.62, 0.63, 0.65))
 	return m
 
 

@@ -74,6 +74,53 @@ func _lava(m: Node3D) -> void:
 		_ok(d < 0.005 and d > -0.05, "%s maassa (%.3f m)" % [nimi, d])
 
 
+## Pihapingiksen kenttä (köydestä X_ULOS kumpaankin suuntaan, leveys 3 m): lava, kanisteri ja ohjainlaatikko (x -0,9..1,6), kanto, nuotio, istujat
+## ja puut eivät saa olla kentällä. Tarkistus näkyvistä verkoista (kolmioiden kärjet kentän yllä) ja törmäyskappaleista.
+func _kentta(m: Node3D, paikka: Vector3) -> void:
+	var k: Vector3 = Mokki.PINGIS_KENTTA
+	_ok(is_equal_approx(Mokki.Pingiskentta.PUOLIPITUUS, Pingis.X_ULOS), "pihan kenttä on yhtä pitkä kuin ottelussa (%.1f m)" % Pingis.X_ULOS)
+	var r := Rect2(k.x - Pingis.X_ULOS, k.z - Mokki.Pingiskentta.PUOLILEVEYS, Pingis.X_ULOS * 2.0, Mokki.Pingiskentta.PUOLILEVEYS * 2.0)
+	var lava := Rect2(paikka.x - 0.9, paikka.z - 0.9, 2.5, 1.8)
+	_ok(not r.intersects(lava), "pingiskentän pääty (x %.1f) irti lavan esineistä (x %.1f..%.1f)" % [r.position.x, lava.position.x, lava.end.x])
+	var y0: float = m.pinta_h(k.x, k.z)
+	var tila := AABB(Vector3(r.position.x, y0 + 0.12, r.position.y), Vector3(r.size.x, 1.9, r.size.y))
+	var paalla := {}
+	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.is_visible_in_tree() or m.get_node("Pingiskentta").is_ancestor_of(mi):
+			continue
+		var tf: Transform3D = m.global_transform.affine_inverse() * mi.global_transform
+		if not (tf * mi.get_aabb()).intersects(tila):
+			continue
+		if mi.skin != null:  # hahmo: jalkaterien paikat erikseen
+			continue
+		for v in mi.mesh.get_faces():
+			var p := tf * v
+			if tila.has_point(p) and p.y - m.pinta_h(p.x, p.z) > 0.10:
+				paalla[str(m.get_path_to(mi))] = "%.1f, %.1f" % [p.x, p.z]
+				break
+	_ok(paalla.is_empty(), "pingiskentällä ei ole esineitä %s" % [paalla])
+	var q := PhysicsShapeQueryParameters3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(r.size.x, 1.6, r.size.y)
+	q.shape = b
+	q.transform = m.global_transform * Transform3D(Basis.IDENTITY, Vector3(k.x, y0 + 1.2, k.z))
+	q.exclude = [main.walker_out.get_rid()]
+	var osumat: PackedStringArray = []
+	for h in main.get_world_3d().direct_space_state.intersect_shape(q, 12):
+		osumat.append((h.collider as Node).name)
+	_ok(osumat.is_empty(), "pingiskentällä ei ole törmäyskappaleita %s" % [osumat])
+	for lr: String in ["_l", "_r"]:
+		var s: Node3D = m.santtu
+		var f: Vector3 = m.to_local(s.to_global(s.bone_position("ball" + lr) if s.has_method("bone_position") else Vector3.ZERO))
+		_ok(not r.has_point(Vector2(f.x, f.z)), "Santun jalka%s kentän ulkopuolella (%.2f, %.2f)" % [lr, f.x, f.z])
+	_ok(not r.grow(0.3).has_point(Vector2(Mokki.PINGIS_LOCAL.x, Mokki.PINGIS_LOCAL.z)), "mailojen kanto kentän vieressä")
+	var g: Vector3 = m.gpos(k)
+	var bs: Basis = m.global_basis
+	await _kuva("pingis_ylhaalta", g + Vector3(0, 15, 0), g, 50.0, -bs.z)
+	await _kuva("pingis_sivulta", g + bs * Vector3(3.4, 1.7, 5.2), g + bs * Vector3(-0.5, 0.2, 0.4), 60.0)
+	await _kuva("pingis_kanto", g + bs * Vector3(1.5, 1.1, 3.6), g + bs * Vector3(-0.1, 0.2, 1.7), 45.0)
+
+
 func run() -> void:
 	var tw := 0
 	while (main.cutscene.busy or main.state != "ulkona") and tw < 600:
@@ -116,11 +163,7 @@ func run() -> void:
 		var v: float = Vector2(paikka.x - MUUT[nimi][0].x, paikka.z - MUUT[nimi][0].z).length()
 		if v < 1.8 + float(MUUT[nimi][1]):
 			_ok(false, "%s on %.1f m päässä: vihjeet päällekkäin" % [nimi, v])
-	# Pingiskenttä: köydestä X_ULOS kumpaankin suuntaan, köyden pituus 3 m. Lava, kanisteri ja ohjainlaatikko (x -0,9..1,6) eivät saa olla kentällä.
-	var koysi: float = Mokki.PINGIS_LOCAL.x + Mokki.PINGIS_KOYSI
-	var kentta := Rect2(koysi - Pingis.X_ULOS, Mokki.PINGIS_LOCAL.z - 1.5, Pingis.X_ULOS * 2.0, 3.0)
-	var lava := Rect2(paikka.x - 0.9, paikka.z - 0.9, 2.5, 1.8)
-	_ok(not kentta.intersects(lava), "pingiskenttä (x %.1f..%.1f) on vapaa: lavan esineet x %.1f..%.1f" % [kentta.position.x, kentta.end.x, lava.position.x, lava.end.x])
+	await _kentta(m, paikka)
 	print("KOPTERI Santtu %.1f m, ovi %.1f m, mopo %.1f m" % [paikka.distance_to(Mokki.SANTTU_LOCAL), paikka.distance_to(Mokki.DOOR2_LOCAL), paikka.distance_to(Mokki.MOPO_LOCAL)])
 	await _kuva("kuistilta", m.gpos(Mokki.DOOR2_LOCAL + Vector3(0, 0, 1.0)) + Vector3(0, 2.3, 0), gp + Vector3(0, 0.3, 0), 60.0)
 	await _kuva("santun_luota", m.gpos(Mokki.SANTTU_LOCAL + Vector3(0.6, 0, 1.6)) + Vector3(0, 1.7, 0), gp + Vector3(0, 0.3, 0), 60.0)
@@ -129,6 +172,7 @@ func run() -> void:
 		await _kuva("alarinne", gp + m.global_basis * Vector3(-2.6, 0.5, 1.2), gp + Vector3(0, 0.05, 0), 40.0)
 		await _kuva("kanisteri", gp + m.global_basis * Vector3(2.3, 0.75, 0.9), gp + m.global_basis * Vector3(1.3, 0.16, 0), 40.0)
 		_ok(main._drone_parked.global_position.distance_to(m.to_global(m.drone_pinta()) + Vector3(0, 0.16, 0)) < 0.01, "kopteri lavalla")
+		_ok(main._drone_parked.has_node("RcHelikopteri"), "kopterin malli tehty mökin mukana")
 		_lava(m)
 		main.drone_battery = 1.0
 		main.drone_broken_day = -1
