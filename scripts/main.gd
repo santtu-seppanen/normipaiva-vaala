@@ -1391,7 +1391,7 @@ func _piirra_piha() -> void:
 	_loading_huomautus = LATAUS_KESTAA
 	var oma := cam.global_transform
 	var piirto := PiirtoErina.new(get_tree())
-	piirto.edistyi = _piirto_edistyi.bind("Piirretään pihaa", PIHAN_ALKU)
+	piirto.edistyi = _piirto_edistyi
 	await piirto.tyhja()  # metsän lohkot kameran ympärille
 	await _piirra_ymparilta(piirto, cam)
 	await _piirra_tulet(piirto, cam)
@@ -1433,8 +1433,8 @@ func _piirra_tulet(piirto: PiirtoErina, cam: Camera3D) -> void:
 		tulet[i].visible = paalla[i]
 
 
-func _piirto_edistyi(tehty: int, teksti: String, alku: float) -> void:
-	_lataus_nayta(teksti, lerpf(alku, 1.0, minf(float(tehty) / PIHAN_VERSIOT, 1.0)))
+func _piirto_edistyi(tehty: int) -> void:
+	_lataus_nayta("Piirretään pihaa...", lerpf(PIHAN_ALKU, 1.0, minf(float(tehty) / PIHAN_VERSIOT, 1.0)))
 
 
 func aloita_alkuvideo() -> void:
