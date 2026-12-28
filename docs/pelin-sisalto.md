@@ -300,7 +300,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   ennätykset näkyvät valikossa ja tallentuvat (`[mokki] tikka_treeni`). Pihalla olijat huutelevat neuvoja (`huutelu.gd`)
   heittoja keskeyttämättä. Humala, jonka pelaaja tuo mukanaan, huojuttaa kättä kuten kisassa. Hahmo ei kehity: treeni ei muuta
   käden huojuntaa, kisan ennätyksiä, "Tikkamestaria" eikä nosta moraalia tai keskittymistä.
-- **Pihapingis** Santtua vastaan (kenttä on etupihalla köydellä ja oransseilla kulmapaaluilla merkitty, `pingiskentta.gd`; mailat ovat kannolla sivurajan vieressä) on Street Fighter -tyylinen sivulta
+- **Pihapingis** Santtua vastaan (kenttä on etupihalla köydellä ja oransseilla kulmapaaluilla merkitty, `pingiskentta.gd`; mailat ovat kannolla köyden päässä mökin puolella) pelataan tällä kentällä ja on Street Fighter -tyylinen sivulta
   nähty ottelu; Esc lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Liikkeet lasketaan pallon radasta
   ([pihapingis.md](pihapingis.md)). Kainuun rönttöset leivotaan mökin keittiön työtasolla omin käsin (kolme kappaletta: kaulinta, täyte, rypytys, uuni ja
   voisula; tuvassa tai pihalla oleva huutelee ohjeita, ks. [minipelien-grafiikka.md](minipelien-grafiikka.md)).

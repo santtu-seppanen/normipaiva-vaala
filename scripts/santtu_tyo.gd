@@ -61,7 +61,7 @@ static func malli(tyolaji: String) -> Node3D:
 		"onki": return Tk.onki()
 		"kiulu": return Tk.vesikiulu()
 		"vasara": return Tyokalut.vasara()
-		"maila": return Pingis.tee_maila(Color(0.62, 0.08, 0.06))
+		"maila": return Pingis.tee_maila(Pingis.LAPA_SANTTU)
 		"kiikari": return Kiikari.malli()
 		"mela": return Pontikka.mela()
 		"halot": return Kanto.halot()  # "polvi" = kitkentä polvillaan, "tyhja" = vain tyhjät kädet
