@@ -2,11 +2,11 @@
 """Jumittaako selainversio kesken pelin? Pelaa vietyä peliä oikeassa selaimessa ajurin mukaan ja tulostaa ruutujen kestot.
 
 Käyttö: python3 tools/testit/selain_mittaus.py <web-kansio | https-osoite/> [--ajuri=tools/testit/selain_ajuri_jarvi.gd]
-        [--piirto=swiftshader|d3d11-warp|d3d11|...] [--selain=<polku>] [--aikaraja=<s>] [--korvaa=<res-polku>=<tiedosto>]
-        [--kuvat=<kansio ajurin lähettämille kuville>]
+        [--piirto=swiftshader|d3d11-warp|d3d11|...] [--selain=<polku, myös firefox>] [--aikaraja=<s>] [--korvaa=<res-polku>=<tiedosto>]
+        [--kuvat=<kansio ajurin lähettämille kuville>] [--varjostimet=<varjostimet.bin, jota sivulla ei vielä ole>]
 
 Tekee pelistä väliaikaisen kopion, jossa ajuri (GDScript, extends Node) lisätään puuhun, kun loput.pck on liitetty. Sivu
-napsauttaa "Aloita peli" kuten pelaaja. Ajuri tulostaa rivejä "MITTA ...", ja sivu lisää niihin, montako varjostinohjelmaa
+napsauttaa "Aloita peli" kuten pelaaja. Rivin alussa on aika sivun avaamisesta. Ajuri tulostaa rivejä "MITTA ...", ja sivu lisää niihin, montako varjostinohjelmaa
 rivin aikana käännettiin ja kauanko peli odotti niitä. "MITTA LOPPU" päättää ajon. Raja: yksi ruutu yli JUMI_MS on vika
 (Chrome näyttää "Sivu ei vastaa", kun sivu ei ole vastannut noin 15 sekuntiin). Windowsin selaimet piirtävät Direct3D:llä,
 ja sen kääntäjä on paljon hitaampi kuin täällä: aja Windowsissa --piirto=d3d11-warp (.github/workflows/selain_windows.yml).
@@ -25,40 +25,53 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web'))
 import jaa_paketti  # noqa: E402
+import varjostimet_sivulle  # noqa: E402
 
 JUURI = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 TIEDOSTOT = ('index.html', 'index.js', 'index.wasm', 'index.pck', 'loput.pck')
 JUMI_MS = 5000
 SELAIMET = ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', '/opt/pw-browsers/chromium',
             r'C:\Program Files\Google\Chrome\Application\chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+# Firefox: WebGL myös ilman näytönohjainta, video saa alkaa ilman painallusta, ei aloitussivuja.
+FIREFOX = {'network.proxy.type': '0', 'webgl.force-enabled': 'true', 'webgl.forbid-software': 'false', 'webgl.angle.force-warp': 'true',
+           'media.autoplay.default': '0', 'dom.max_script_run_time': '0',
+           'browser.shell.checkDefaultBrowser': 'false', 'datareporting.policy.dataSubmissionEnabled': 'false',
+           'browser.aboutwelcome.enabled': 'false', 'app.update.enabled': 'false'}
 LIITOS = '\t\t\t_odottaa = false\n\t\t\treturn\n'
 AJURI = ('\t\t\t_odottaa = false\n\t\t\tpuu.root.add_child.call_deferred((load("res://selain_ajuri.gd") as GDScript).new())\n'
          '\t\t\treturn\n')
 SIVULLE = r"""<script>
 (function () {
-	const P = WebGL2RenderingContext.prototype, log = console.log, t0 = performance.now();
+	const P = WebGL2RenderingContext.prototype, log = console.log;
 	let n = 0, ms = 0, uudet = [];
+	const ryhmat = {};  // koko ajo: [ohjelmia, odotus ms] ryhmittäin
 	const lahteet = new Map();
-	const laheta = (s) => fetch('/loki', { method: 'POST', body: ((performance.now() - t0) / 1000).toFixed(1) + ' s  ' + s });
+	const laheta = (s) => fetch('/loki', { method: 'POST', body: (performance.now() / 1000).toFixed(1) + ' s  ' + s });
 	function vali(f, fn) { const alku = P[f]; P[f] = function () { const t = performance.now(), r = alku.apply(this, arguments); fn(performance.now() - t, arguments, this); return r; }; }
 	vali('shaderSource', (d, a) => lahteet.set(a[0], a[1]));
 	vali('attachShader', (d, a) => (a[0]._osat = a[0]._osat || []).push(a[1]));
-	for (const f of ['compileShader', 'getShaderParameter']) vali(f, (d) => { ms += d; });
-	vali('getProgramParameter', (d, a) => { ms += d; if (d > 1000) laheta('HIDAS varjostin ' + Math.round(d) + ' ms: ' + a[0]._nimi); });
+	for (const f of ['compileShader', 'getShaderParameter']) vali(f, (d, a) => { ms += d; a[0]._ms = (a[0]._ms || 0) + d; });
+	vali('getProgramParameter', (d, a) => { ms += d; if (a[0]._ryhma) a[0]._ryhma[1] += d; if (d > 1000) laheta('HIDAS varjostin ' + Math.round(d) + ' ms: ' + a[0]._nimi); });
 	vali('linkProgram', (d, a) => {
 		n++; ms += d;
 		const s = (a[0]._osat || []).map((x) => lahteet.get(x) || '').join('');
 		const versio = [...new Set(s.match(/^#define (?!DISABLE_LIGHTMAP)(DISABLE|USE|BASE|ADDITIVE|MODE|LIGHT|SHADOW)[A-Z0-9_]*/gm) || [])].map((x) => x.slice(8));
 		a[0]._nimi = [...new Set(s.match(/\bm_[a-z0-9_]+/g) || [])].slice(0, 4).join(' ') + '  [' + versio.join(' ') + ']';
 		uudet.push(a[0]._nimi);
+		const r = /#define BASE_PASS/.test(s) && !/#define DISABLE_LIGHTMAP/.test(s) ? 'oletusversiot (ei piirretä)' : !/#define (BASE_PASS|ADDITIVE_)/.test(s) ? 'muut'
+			: /#define MODE_RENDER_DEPTH/.test(s) ? 'syvyys ja varjot' : 'pinnat';
+		a[0]._ryhma = ryhmat[r] = ryhmat[r] || [0, 0];
+		a[0]._ryhma[0]++; a[0]._ryhma[1] += d + (a[0]._osat || []).reduce((x, y) => x + (y._ms || 0), 0);
 	});
 	for (const f of ['readPixels', 'getBufferSubData', 'clientWaitSync', 'texImage2D', 'texStorage3D', 'bufferData'])
 		vali(f, (d) => { if (d > 300) laheta('HIDAS ' + f + ' ' + Math.round(d) + ' ms'); });
 	function kirjaa(s) {
+		if (s.includes('MITTA LOPPU')) for (const r in ryhmat) laheta('RYHMÄ ' + r + ': ' + ryhmat[r][0] + ' ohjelmaa, ' + Math.round(ryhmat[r][1]) + ' ms');
 		if (/MITTA/.test(s)) { for (const u of uudet) laheta('   uusi varjostin: ' + u); laheta(s + ' | varjostimia ' + n + ', ' + Math.round(ms) + ' ms'); n = 0; ms = 0; uudet = []; }
 		else if (/AJASTUS (main|ruutu)/.test(s)) laheta(s + ' | varjostimia ' + n + ', ' + Math.round(ms) + ' ms');
 		else if (/SCRIPT ERROR|Aborted\(|RuntimeError|out of memory|CONTEXT_LOST/i.test(s)) laheta('VIRHE ' + s.slice(0, 400));
@@ -83,15 +96,19 @@ SIVULLE = r"""<script>
 
 def valmistele(lahde, kohde, ajuri, korvaa):
     """Pelin kopio kansioon kohde: ajuri ja korvaavat skriptit index.pck:hon, mittari sivulle."""
-    for f in TIEDOSTOT:
+    for f in TIEDOSTOT + ('varjostimet.bin',) * lahde.startswith('https://'):
         if lahde.startswith('https://'):
             pyynto = urllib.request.Request(lahde.rstrip('/') + '/' + ('' if f == 'index.html' else f), headers={'User-Agent': 'Mozilla/5.0'})
-            with urllib.request.urlopen(pyynto, timeout=300) as r, open(os.path.join(kohde, f), 'wb') as g:
-                shutil.copyfileobj(r, g)
+            try:
+                with urllib.request.urlopen(pyynto, timeout=300) as r, open(os.path.join(kohde, f), 'wb') as g:
+                    shutil.copyfileobj(r, g)
+            except urllib.error.HTTPError:
+                if f != 'varjostimet.bin':  # puuttuu ennen 29.12.2026 julkaistusta versiosta
+                    raise
         else:
             shutil.copy(os.path.join(lahde, f), kohde)
     if os.path.isdir(lahde):  # sivun alkuvideo, jos se on kansiossa (muuten sivu luopuu siitä ja latausruutu näkyy)
-        for f in glob.glob(os.path.join(lahde, 'alkuvideo.*')):
+        for f in glob.glob(os.path.join(lahde, 'alkuvideo.*')) + glob.glob(os.path.join(lahde, 'varjostimet.bin')):
             shutil.copy(f, kohde)
     paketti = os.path.join(kohde, 'index.pck')
     otsake, tiedostot = jaa_paketti.lue(paketti)
@@ -137,6 +154,14 @@ def main():
     piirto = opt.get('piirto', 'swiftshader')
     kansio = tempfile.mkdtemp(prefix='selain_mittaus_')
     valmistele(lahde, kansio, opt.get('ajuri', os.path.join(JUURI, 'tools', 'testit', 'selain_ajuri_jarvi.gd')), korvaa)
+    if 'varjostimet' in opt:
+        with open(opt['varjostimet'], 'rb') as f:
+            varjostimet_sivulle.lisaa(kansio, f.read())
+    if piirto == 'swiftshader' and 'firefox' not in os.path.basename(selain).lower():  # Chrome ei kerro sillä kääntävänsä rinnakkain
+        with open(os.path.join(kansio, 'index.html'), encoding='utf-8') as f:
+            sivu = f.read()
+        with open(os.path.join(kansio, 'index.html'), 'w', encoding='utf-8') as f:
+            f.write(sivu.replace('<head>', '<head><script>window.varjostimet_aina = true;</script>', 1))
     loppu = threading.Event()
     rivit = []
 
@@ -168,6 +193,12 @@ def main():
         cmd.append('--enable-unsafe-swiftshader')
     if os.environ.get('CI') or (hasattr(os, 'geteuid') and os.geteuid() == 0):
         cmd.append('--no-sandbox')  # testikoneen nimiavaruudet on rajattu; sivu on oma
+    if 'firefox' in os.path.basename(selain).lower():
+        profiili = os.path.join(kansio, 'profiili')
+        os.makedirs(profiili)
+        with open(os.path.join(profiili, 'user.js'), 'w') as f:
+            f.write(''.join('user_pref("%s", %s);\n' % a for a in FIREFOX.items()))
+        cmd = [selain] + ['--headless'] * ('DISPLAY' not in os.environ) + ['--no-remote', '--profile', profiili]
     cmd.append('http://127.0.0.1:%d/index.html' % srv.server_address[1])
     p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     valmis = loppu.wait(float(opt.get('aikaraja', 900)))
