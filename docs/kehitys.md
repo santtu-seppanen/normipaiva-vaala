@@ -1605,7 +1605,10 @@ siinä on vain Paapeli. Työpöydällä sama on `-- --kokeilu`. Jokainen matka p
 Etusivu on `tools/web/index.html` ja peli sen alla `peli/`.
 **Asennuspaketit (#526):** `release.yml` tekee Windowsille NSIS-asennusohjelman (`tools/asennus/windows.nsi`), Macille `.dmg`:n (`mac.sh`) ja
 Linuxille AppImagen (`linux.sh`) sekä zipit, käynnistää jokaisen omalla alustallaan (Windowsilla myös päivitys ja poisto,
-`kokeile_windows.ps1`) ja päivittää latest-julkaisun vain mainista. Tiedostonimet ovat myös `kokeilu.gd`:ssä, etusivulla ja README:ssä.
+`kokeile_windows.ps1`) ja päivittää latest-julkaisun vain mainista. Jos GitHub ei anna Mac-konetta (vaihe peruuntuu alkamatta), Latest
+julkaistaan ilman Macia (`ilman_macia.sh`): vanha `.dmg` jää, ja `versio.json`in `alustat.macos` kertoo Mac-pelille sen version, jotta
+se ei tarjoa päivitystä, jota ei voi ladata. Ajo näkyy silti punaisena. Mac-paketin saa ajamalla uusimman ajon epäonnistuneet vaiheet uudelleen (vanhan ajon uusinta veisi `latest`in taaksepäin). Jos
+Mac-vaihe alkoi ja epäonnistui, ei julkaista mitään; Stable vaatii aina kaikki alustat. Tiedostonimet ovat myös `kokeilu.gd`:ssä, etusivulla ja README:ssä.
 **Versiot ja julkaisu (#527):** kanavia on kaksi. *Latest* on jokainen mainin push (tagi `latest`, testaajille). *Stable* on numeroitu versio, joka
 julkaistaan käsin: Actions → Julkaisu → Run workflow, haara `main`, versionumero (`1.1`, edellistä suurempi) ja muutokset lyhyesti pelaajalle;
 syntyy julkaisu `v1.1`. GitHubin "latest release" on Stable heti ensimmäisestä numeroidusta versiosta alkaen, joten etusivun, README:n ja

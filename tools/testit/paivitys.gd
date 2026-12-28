@@ -16,6 +16,7 @@ const VRK := 86400.0
 class Peli extends Node3D:
 	var mokki = null
 	var ladattu := false
+	var esirakennus := false
 	var day := 1
 	var money := 0
 	var _hud := CanvasLayer.new()
@@ -217,6 +218,20 @@ func _tiedosto() -> void:
 			["osoite @-merkillä", {"paketit": _paketit("https://github.com/santtu-seppanen/normipaiva-vaala/releases/@example.com")}],
 			["file-osoite", {"paketit": _paketit("file:///etc/passwd")}]]:
 		_ok(Paivitys.kelpaa(_versio("stable", "1.1", 2000, r[1])).is_empty(), "hylätään: " + r[0])
+	# Oman alustan paketti jäi vanhaksi (ilman_macia.sh): peli kertoo sen version, jonka voi ladata.
+	var a: String = Paivitys.ALUSTAT.filter(func(x: String) -> bool: return OS.has_feature(x))[0]
+	var url: String = hyva.paketit[a]
+	var muut: Dictionary = hyva.paketit.duplicate()
+	muut.erase(a)
+	var vanha := {"numero": "1.0", "aika": 1500, "paivays": "2026-12-01", "commit": "01dc0de", "muutokset": "vanha", "paketit": {a: url}}
+	var o: Dictionary = Paivitys.kelpaa(_versio("stable", "1.1", 2000, {"paketit": muut, "alustat": {a: vanha}}))
+	_ok(o.get("aika") == 1500 and o.numero == "1.0" and o.commit == "01dc0de" and Paivitys.osoite(o) == url, "oman alustan vanhempi versio %s" % [o])
+	var toinen: String = Paivitys.ALUSTAT.filter(func(x: String) -> bool: return x != a)[0]
+	o = Paivitys.kelpaa(_versio("stable", "1.1", 2000, {"alustat": {toinen: vanha}}))
+	_ok(o.get("aika") == 2000 and o.numero == "1.1", "toisen alustan vanhempi versio ei vaikuta")
+	for r: Variant in ["roskaa", [], {a: 5}]:
+		_ok(Paivitys.kelpaa(_versio("stable", "1.1", 2000, {"alustat": r})).get("aika") == 2000, "viallinen alustat ohitetaan: %s" % [r])
+	_ok(Paivitys.kelpaa(_versio("stable", "1.1", 2000, {"alustat": {a: {"aika": "x"}}})).is_empty(), "hylätään: oman alustan aika tekstinä")
 	for t: String in ["", "<html>404</html>", "[1, 2]", "{\"aika\": 5", "null", "\"teksti\""]:
 		_ok(Paivitys.lue(t.to_utf8_buffer()).is_empty(), "hylätään tiedosto '%s'" % t)
 	var pitka: Dictionary = Paivitys.kelpaa(_versio("stable", "1.1", 2000, {"muutokset": "rivi\nvaihto " + "x".repeat(5000)}))
