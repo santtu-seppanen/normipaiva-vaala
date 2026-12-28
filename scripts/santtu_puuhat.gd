@@ -8,8 +8,11 @@ extends Node
 const B := preload("res://scripts/build.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Halkopino := preload("res://scripts/halkopino.gd")
-## Esineet hahmon kehyksessä (eivät käden luussa): onki osoittaa järvelle istuessa.
-const BODY_PROPS := ["onki"]
+const SanttuTyo := preload("res://scripts/santtu_tyo.gd")
+const Tk := preload("res://scripts/pihatyokalut.gd")
+const Ruoka := preload("res://scripts/ruoka_mallit.gd")
+## Työliikkeen vaihe, josta puuha alkaa (0 = isku): kirves alkaa uuden halon hakemisesta, talikko työnnöstä.
+const ALKUVAIHE := {"kirves": 0.12, "saha": 0.35, "talikko": 0.72, "tikat": 0.40, "onki": 0.35}
 
 ## main.gd asettaa joka ruudulla: saako puuhata, pelaajan paikka mökin kehyksessä (INF = sisällä tai muualla)
 ## ja tänään tekemättä olevat Santun hommat.
@@ -24,12 +27,12 @@ var _t := 25.0  # home: aika seuraavaan puuhaan, work: aikaa jäljellä
 var _spot := {}
 var _step := 0
 var _beat_t := 0.0
+var _beat_len := 1.0  # nykyisen tahdin pituus: työliikkeen vaihe = 1 - _beat_t / _beat_len
 var _beat_back := -1.0
 var _line_t := 0.0
 var _work_t := 0.0
 var _last_id := ""
 var _hidden := false
-var _ball: Node3D
 var _woodpile: Node3D
 var _woodpile_n := 0
 var _fx: Array = []  # [node, ttl]
@@ -42,7 +45,7 @@ func _ready() -> void:
 # --- Puuhapaikat ----------------------------------------------------------------------------------
 
 ## Paikat (mökin kehys): at = seisomapaikka, look = katse, via = välipisteet (laiturille), anim = perusasento,
-## beat = tahti (s), beat_anim = tahdissa toistettava liike, sound / fx = tahdin ääni ja efekti, prop = esine
+## beat = tahti (s), kohde = työn kohta mökin kehyksessä (SanttuTyo.KOHTEET, jos puuttuu), beat_anim = tahdissa toistettava liike, sound / fx = tahdin ääni ja efekti, prop = esine
 ## kädessä, task = Santun homma (ei puuhata, jos se on tänään pelaajan), use = pelaajan toimintopaikka [piste, säde].
 func _build_spots() -> void:
 	var M := mokki
@@ -58,26 +61,39 @@ func _build_spots() -> void:
 	var pump: Vector3 = M.pump_local()
 	var lawn: Rect2 = M.LAWN_RECT
 	var board: Vector3 = M.dart_board_center()
+	# Työn kohdat: pölkyn päällä seisovan halon pää, tukin yläpinta sahauskohdassa, kompostin pinta, mopon moottorin ja pumpun pultti.
+	var halon_paa := chop + Vector3(0, M.h(chop.x, chop.z) + M.PUU_CHOP_TOP + 0.30, 0)
+	var sahaus: Vector3 = saw + Vector3(0, M.h(saw.x, saw.z) + 1.015, M.PUU_SAHAUS_Z)
+	var komposti: Vector3 = M.KOMPOSTI_LOCAL + Vector3(0.05, M.h(M.KOMPOSTI_LOCAL.x, M.KOMPOSTI_LOCAL.z) + 0.6, 0)
+	var mopo_etu := Vector3.LEFT  # mopon kyljestä moottoriin, Santun katse
+	var mutteri: Vector3 = M.MOPO_LOCAL
+	if M.mopo_parked != null:
+		var mt: Transform3D = M.mopo_parked.transform
+		mopo_etu = mt.basis.x
+		mutteri = mt * Vector3(-0.122, 0.35, 0.07)
+	var pultti: Vector3 = pump + Vector3(-0.285, M.h(pump.x, pump.z) + 0.29, 0)
+	var sauna_ala: Vector3 = M.SAUNA_C + Vector3(-3.4, 0, 2.2)  # terassin portaiden alapää
 	var smoker := Vector3(-12.6, 0, 17.3)
 	_spots = [
 		{"id": "halko", "task": "puut", "use": [chop, 1.4], "weight": 1.2,
-			"steps": [{"at": chop + Vector3(0, 0, -0.95), "look": chop, "anim": "Idle", "beat_anim": "Sword_Attack", "beat": 2.4,
+			"steps": [{"at": chop + Vector3(0, 0, -0.88), "look": chop, "anim": "Idle", "beat": 4.6, "kohde": halon_paa,
 				"sound": "axe", "fx": "halot", "prop": "kirves"}],
 			"lines": ["Pari pölkkyä vielä, ni riittää saunaan.", "Kuivaa koivua. Halkeaa ku ajatus.", "Tällä kirveellä halkasin jo isän kanssa.",
 				"Tasainen pää alas, vino ylös. Sitä ei unohda."]},
 		{"id": "saha", "task": "puut", "use": [saw, 1.6],
-			"steps": [{"at": saw + Vector3(-0.62, 0, 0.74), "look": saw + Vector3(0, 0, 0.7), "anim": "Idle", "beat_anim": "Push", "beat": 1.3,
+			"steps": [{"at": sahaus + Vector3(-0.55, 0, -0.2), "look": sahaus + Vector3(0, 0, -0.2), "anim": "Idle", "beat": 1.3, "kohde": sahaus,
 				"sound": "saw", "fx": "puru", "prop": "saha"}],
 			"lines": ["Pitkät vedot, ei hätäilyä.", "Saha on terävä. Mää teroitin sen ite.", "Reilu kolmekymmentä senttiä on hyvä pölkky."]},
 		{"id": "syli", "use": [halko, 1.4], "weight": 0.8,
 			"steps": [{"at": halko + Vector3(0, 0, -0.3), "look": halko + Vector3(0, 0, 1.0), "anim": "Idle", "once": "PickUp_Table", "dur": 2.4,
-				"sound": "cloth", "prop_after": "halot"},
+				"sound": "cloth", "prop": "tyhja", "prop_after": "halot"},
 				{"at": Vector3(5.2, 0, 16.9), "look": Vector3(5.2, 0, 18.0), "anim": "Idle", "once": "PickUp_Table", "dur": 2.4,
 				"sound": "cloth", "fx": "pino", "prop": "halot", "prop_after": ""}],
 			"lines": ["Syli halkoja saunan seinälle. Talvella kiittää.", "Puita ei oo koskaan liikaa."]},
 		{"id": "sauna", "task": "savusauna", "use": [M.SAUNA_LOCAL, 2.2],
-			"steps": [{"at": Vector3(5.1, 0, 21.45), "look": Vector3(5.1, 0, 20.4), "anim": "Idle", "beat_anim": "Interact", "beat": 3.5,
+			"steps": [{"via": [sauna_ala], "at": Vector3(5.1, 0, 21.45), "look": Vector3(5.1, 0, 20.4), "anim": "Idle", "beat_anim": "Interact", "beat": 3.5,
 				"sound": "water", "fx": "hoyry", "prop": "kiulu"}],
+			"back": [Vector3(M.SAUNA_C.x - 2.1, 0, 21.3), sauna_ala],
 			"lines": ["Kiuas tarvii vähän vettä, ettei kivet halkea.", "Savusauna on mökin sydän.", "Tuo savun haju. Ei sitä voita mikään."]},
 		{"id": "palju", "task": "palju", "use": [M.TUB_LOCAL, 1.7], "cond": "palju",
 			"steps": [{"at": M.TUB_LOCAL + Vector3(1.35, 0, -0.5), "look": M.TUB_LOCAL, "anim": "Crouch_Idle", "beat": 6.0,
@@ -89,7 +105,7 @@ func _build_spots() -> void:
 			"lines": ["Savustin on mun lempilapsi.", "Kahdeksankymmentä–sataankakskymmentä astetta, muista.",
 				"Lepällä ja koivulla tulee parhaat maut."]},
 		{"id": "tikka", "use": [M.DART_LOCAL + Vector3(0, 0, 1.5), 2.8],  # heittopaikka, lentorata ja taulu, josta kisa alkaa
-			"steps": [{"at": M.DART_LOCAL, "look": board, "anim": "Idle", "beat_anim": "Punch_Jab", "beat": 2.1,
+			"steps": [{"at": M.DART_LOCAL, "look": board, "anim": "Idle", "beat": 2.8,
 				"sound": "whoosh", "fx": "tikka", "prop": "tikat"}],
 			"lines": ["Melkein! Kakskymppi on tuolla ylhäällä.", "Harjottelen, ettet sää voita mua.", "Bullseye! No ei ihan.",
 				"Tikka on keskittymislaji. Ja kaljalaji."]},
@@ -100,8 +116,8 @@ func _build_spots() -> void:
 			"lines": ["Tärppää, tärppää... ei tärppää.", "Ahvenet on syvällä tänään.", "Onkiminen on meditaatiota.",
 				"Täällä on hauki, jonka nimi on Pertti. Ei oo vielä saatu."]},
 		{"id": "naputus", "task": "laituri", "use": [Vector3(dock.x, 0, fix_z - 0.6), 1.4],
-			"steps": [{"via": dock_in, "at": Vector3(dock.x - 0.4, 0, fix_z + 0.3), "look": Vector3(dock.x + 0.5, 0, fix_z + 0.3),
-				"anim": "Fixing_Kneeling", "beat": 1.3, "sound": "vasara_metalli", "prop": "vasara"}],
+			"steps": [{"via": dock_in, "at": Vector3(dock.x + 0.14, 0, fix_z - 1.11), "look": Vector3(dock.x + 0.14, 0, fix_z),  # viimeisellä ehjällä laudalla
+				"anim": "Fixing_Kneeling", "beat": 1.1, "sound": "vasara_metalli", "prop": "vasara"}],
 			"back": dock_out,
 			"lines": ["Naula päähän, ei peukaloon.", "Laituri on mun ylpeys.", "Tää lauta narisee. Naputellaan."]},
 		{"id": "pingis", "use": [M.PINGIS_LOCAL, 1.8],
@@ -113,24 +129,24 @@ func _build_spots() -> void:
 			"steps": [{"at": M.HUUSSI_LOCAL + Vector3(0, 0, 1.3), "look": M.HUUSSI_LOCAL, "anim": "Idle", "huussi": true, "dur": 14.0}],
 			"lines": ["Mökkiradio soi... no, joku soi.", "Lehti on vuodelta 2009. Hyvä lehti.", "Tää on mökin paras paikka miettiä."]},
 		{"id": "komposti", "task": "huussi", "use": [M.KOMPOSTI_LOCAL, 1.9],
-			"steps": [{"at": M.KOMPOSTI_LOCAL + Vector3(1.25, 0, 0), "look": M.KOMPOSTI_LOCAL, "anim": "Idle", "beat_anim": "Push", "beat": 1.8,
+			"steps": [{"at": M.KOMPOSTI_LOCAL + Vector3(1.10, 0, 0), "look": M.KOMPOSTI_LOCAL, "anim": "Idle", "beat": 4.4, "kohde": komposti,
 				"sound": "step_grass", "fx": "multa", "prop": "talikko"}],
 			"lines": ["Komposti tarvii happea.", "Tästä tulee ensi kesänä perunamaa.", "Mullan tuoksu. Ihanaa."]},
 		{"id": "nurmi", "task": "nurmi", "use": [M.LAWN_MOWER_LOCAL, 1.6],
 			"steps": [{"at": Vector3(lawn.position.x + lawn.size.x * randf_range(0.3, 0.7), 0, lawn.position.y + lawn.size.y * randf_range(0.3, 0.7)),
-				"look": Vector3(lawn.get_center().x + 3.0, 0, lawn.get_center().y), "anim": "Fixing_Kneeling", "beat": 4.0, "sound": "cloth"}],
+				"look": Vector3(lawn.get_center().x + 3.0, 0, lawn.get_center().y), "anim": "Fixing_Kneeling", "beat": 4.0, "sound": "cloth", "prop": "polvi"}],
 			"lines": ["Voikukat pois, ennen ku ne leviää.", "Rikkaruohot on sitkeitä ku Vaalan mummot.", "Nurmikko on mökin käyntikortti."]},
 		{"id": "ranni", "task": "ranni", "use": [M.LADDER_LOCAL, 1.5],
 			"steps": [{"at": M.LADDER_LOCAL + Vector3(0.9, 0, -0.7), "look": M.LADDER_LOCAL + Vector3(0.0, 0, 0.8), "anim": "Idle",
 				"beat_anim": "Interact", "beat": 5.0, "sound": "bike_clunk"}],
 			"lines": ["Tukossa taas. Koivu pudottaa kaiken rännin.", "Tikkaat on tukevat. Melkein.", "Ensi viikolla putsaan. Tai sää."]},
 		{"id": "mopo", "use": [M.MOPO_LOCAL, 1.8], "cond": "mopo",
-			"steps": [{"at": M.MOPO_LOCAL + Vector3(0.95, 0, 0.3), "look": M.MOPO_LOCAL, "anim": "Fixing_Kneeling", "beat": 1.9,
-				"sound": "bike_clunk", "fx": "mopo", "prop": "jakoavain"}],
+			"steps": [_kylki(mutteri, mopo_etu).merged({"anim": "Fixing_Kneeling", "beat": 1.9,
+				"sound": "bike_clunk", "fx": "mopo", "prop": "jakoavain"})],
 			"lines": ["Karburaattori kaipaa säätöä.", "Paapelin mopo on vanhempi ku sää.", "Kun se käy, se käy. Melkein aina."]},
 		{"id": "pumppu", "task": "palju", "use": [pump, 1.5],
-			"steps": [{"at": pump + Vector3(0.9, 0, 0.1), "look": pump, "anim": "Fixing_Kneeling", "beat": 4.5, "sound": "bike_clunk",
-				"prop": "jakoavain"}],
+			"steps": [_kylki(pultti, Vector3.RIGHT).merged({"anim": "Fixing_Kneeling", "beat": 2.6, "sound": "bike_clunk",
+				"prop": "jakoavain"})],
 			"lines": ["Pumppu on oikukas. Ku Pertti-hauki.", "Bensaa on, kipinää ei.", "Pärähti! No ei sittenkään."]},
 		{"id": "lava", "use": [M.HUNT_LOCAL, 2.4], "weight": 0.3,
 			"steps": [{"at": M.HUNT_LOCAL + Vector3(0.0, 0, 1.0), "look": Vector3(M.HUNT_GLADE.x, 0, M.HUNT_GLADE.y), "anim": "Idle",
@@ -139,51 +155,13 @@ func _build_spots() -> void:
 	]
 
 
-## Esine Santun käteen (mokki.gd santtu_prop).
-static func prop_model(kind: String) -> Node3D:
-	var n := Node3D.new()
-	var wood := Color(0.72, 0.55, 0.32)
-	var steel := Color(0.35, 0.35, 0.37)
-	match kind:
-		"kirves":
-			B.mesh(n, B.cyl(0.02, 0.025, 0.7, 8), Vector3(0, 0.25, 0), wood)
-			B.mesh(n, B.boxm(Vector3(0.16, 0.1, 0.03)), Vector3(0.05, 0.58, 0), steel)
-		"saha":
-			B.mesh(n, B.cyl(0.02, 0.02, 0.8, 8), Vector3(0, 0.25, 0.2), Color(0.95, 0.45, 0.05), Vector3(90, 0, 0))
-			B.mesh(n, B.boxm(Vector3(0.005, 0.035, 0.78)), Vector3(0, -0.05, 0.2), Color(0.75, 0.76, 0.78))
-		"halot":
-			for k in 5:
-				var h := B.mesh(n, B.cyl(0.06, 0.06, 0.4, 5), Vector3(-0.1 + (k % 3) * 0.1, -0.05 + (k / 3) * 0.1, -0.12),
-					Color(0.72, 0.58, 0.38) if k % 2 else Color(0.62, 0.48, 0.3))
-				h.rotation.z = PI / 2.0
-		"kiulu":
-			B.mesh(n, B.cyl(0.1, 0.13, 0.2, 10), Vector3(0, -0.12, 0), Color(0.55, 0.4, 0.25))
-		"tikat":
-			for k in 3:
-				B.mesh(n, B.cyl(0.004, 0.004, 0.14, 4), Vector3(k * 0.012, 0.02, 0.05), Color(0.85, 0.15, 0.1), Vector3(90, 0, 0))
-		"onki":
-			# Hahmon eteen on -Z (B.yaw_to).
-			var grip := Vector3(-0.18, 0.55, -0.3)
-			var tip := Vector3(-0.25, 1.7, -2.7)
-			B.tube(n, grip, tip, 0.012, Color(0.15, 0.15, 0.16))
-			B.tube(n, tip, Vector3(-0.28, -0.6, -3.4), 0.002, Color(0.85, 0.85, 0.85))  # siima veteen
-			B.mesh(n, B.sphere(0.025, 6), Vector3(-0.28, -0.5, -3.35), Color(0.9, 0.2, 0.1))  # koho
-		"vasara":
-			B.mesh(n, B.cyl(0.014, 0.017, 0.32, 8), Vector3(0, 0.1, 0), wood)
-			B.mesh(n, B.boxm(Vector3(0.11, 0.035, 0.035)), Vector3(0, 0.27, 0), steel)
-		"maila":
-			B.mesh(n, B.cyl(0.2, 0.2, 0.015, 18), Vector3(0, 0.25, 0.05), Color(0.85, 0.72, 0.5), Vector3(90, 0, 0))
-			B.mesh(n, B.boxm(Vector3(0.035, 0.16, 0.03)), Vector3(0, 0.0, 0.05), Color(0.5, 0.34, 0.18))
-		"talikko":
-			B.mesh(n, B.cyl(0.018, 0.02, 1.4, 6), Vector3(0, 0.1, 0.2), wood, Vector3(70, 0, 0))
-			for k in 4:
-				B.mesh(n, B.cyl(0.006, 0.006, 0.25, 4), Vector3(-0.06 + k * 0.04, -0.15, 0.85), steel, Vector3(70, 0, 0))
-		"jakoavain":
-			B.mesh(n, B.boxm(Vector3(0.025, 0.2, 0.012)), Vector3(0, 0.05, 0), Color(0.7, 0.7, 0.72))
-		"kiikari":
-			for sx in [-0.035, 0.035]:
-				B.mesh(n, B.cyl(0.022, 0.022, 0.12, 8), Vector3(sx, 0.05, 0.05), Color(0.1, 0.1, 0.1), Vector3(90, 0, 0))
-	return n
+## Polvipaikka pultin edessä: katse suuntaan etu, pultti SanttuTyo.KOHTEET.jakoavain:n kohdalla (0,08 m oikealla, 0,52 m edessä).
+static func _kylki(pultti: Vector3, etu: Vector3) -> Dictionary:
+	var k: Vector3 = SanttuTyo.KOHTEET.jakoavain
+	var oikea := etu.cross(Vector3.UP)
+	var at := pultti - oikea * k.x + etu * k.z
+	at.y = 0.0
+	return {"at": at, "look": at + etu, "kohde": pultti}
 
 
 # --- Kulku ----------------------------------------------------------------------------------------
@@ -301,7 +279,10 @@ func _begin_step() -> void:
 	_state = "work"
 	_work_t = 0.0
 	_t = st.get("dur", randf_range(18.0, 30.0))
+	_beat_len = st.get("beat", 1.0)
 	_beat_t = 0.6
+	if SanttuTyo.KOHTEET.has(st.get("prop", "")) or st.get("prop", "") in ["maila", "tikat"]:
+		_beat_t = maxf(_beat_len * (1.0 - float(ALKUVAIHE.get(st.prop, 0.5))), 1.6 if st.anim == "Fixing_Kneeling" else 0.0)
 	_beat_back = -1.0
 	var s: Node3D = mokki.santtu
 	s.rotation.y = B.yaw_to(st.look - s.position)
@@ -313,7 +294,12 @@ func _begin_step() -> void:
 		Pose.seat(s, front, Vector3(s.position.x, deck_y, s.position.z + 0.1))
 		Pose.feet_to_floor(s, deck_y - 0.4, front)
 	if st.has("prop"):
-		mokki.santtu_prop(st.prop)
+		var kohde := Vector3.INF
+		if st.has("kohde"):
+			kohde = s.transform.affine_inverse() * (st.kohde as Vector3)
+		elif st.prop == "onki":
+			kohde = s.transform.affine_inverse() * Vector3(s.position.x, _vesi(s.position + Vector3(0, 0, 3.3)), s.position.z + 3.3)
+		mokki.santtu_prop(st.prop, kohde)
 	if st.has("once"):
 		s.restart(st.once, 0.15)
 		_beat_back = s.anim_length(st.once) * 0.9
@@ -344,15 +330,16 @@ func _work(delta: float) -> void:
 			s.play(st.anim, 0.25)
 	_beat_t -= delta
 	if _beat_t <= 0.0 and st.has("beat"):
-		_beat_t = st.beat * randf_range(0.85, 1.15)
+		_beat_len = st.beat * randf_range(0.85, 1.15)
+		_beat_t = _beat_len
 		if st.has("beat_anim"):
 			s.restart(st.beat_anim, 0.12)
 			_beat_back = minf(s.anim_length(st.beat_anim), st.beat * 0.8)
 		_sound(st.get("sound", ""), st.at)
 		if st.has("fx"):
 			_effect(st.fx, st)
-	if st.get("fx", "") == "pallo":
-		_ball_tick()
+	if mokki.tyo != null:
+		mokki.tyo.paivita(clampf(1.0 - _beat_t / _beat_len, 0.0, 1.0), _work_t)
 	_line_t -= delta
 	if _line_t <= 0.0:
 		_line_t = randf_range(9.0, 14.0)
@@ -363,9 +350,7 @@ func _work(delta: float) -> void:
 
 
 func _end_step(st: Dictionary) -> void:
-	if st.has("prop_after"):
-		mokki.santtu_prop(st.prop_after)
-	_hide_ball()
+	mokki.santtu_prop(st.get("prop_after", ""))  # työkalu jää paikalleen
 	if _step + 1 < (_spot.steps as Array).size():
 		_step += 1
 		_go_step()
@@ -377,7 +362,6 @@ func _end_step(st: Dictionary) -> void:
 
 
 func _go_home() -> void:
-	_hide_ball()
 	_unhide()
 	var via: Array = _spot.get("back", []).duplicate() if _state == "work" else []
 	mokki.santtu_go_home(via)
@@ -392,8 +376,9 @@ func _yield() -> void:
 
 ## Hommat tai minipeli vievät Santun: puuha pois (paikka jää main.gd:n ohjaukseen).
 func _abort() -> void:
-	_hide_ball()
 	_unhide()
+	if _state == "work" and not _spot.is_empty() and _spot.steps[_step].get("sit_deck", false):
+		mokki.santtu.clear_ik()  # istumisen jalka-IK pois
 	mokki.santtu_prop("")
 	_state = "home"
 	_spot = {}
@@ -440,45 +425,40 @@ func _effect(kind: String, st: Dictionary) -> void:
 	var M := mokki
 	match kind:
 		"halot":
-			var top: Vector3 = M.PUU_CHOP_LOCAL + Vector3(0, M.h(M.PUU_CHOP_LOCAL.x, M.PUU_CHOP_LOCAL.z) + 0.6, 0)
-			for sx in [-1.0, 1.0]:
-				var half := B.mesh(M, B.cyl(0.07, 0.07, 0.36, 5), top, Color(0.86, 0.74, 0.54))
-				var tw := half.create_tween().set_parallel()
-				tw.tween_property(half, "position", top + Vector3(sx * 0.7, -0.45, randf_range(-0.2, 0.3)), 0.45)
-				tw.tween_property(half, "rotation", Vector3(PI / 2.0, 0, sx * 1.2), 0.45)
-				_fx.append([half, 5.0])
+			_puolikkaat(M.PUU_CHOP_LOCAL + Vector3(0, M.h(M.PUU_CHOP_LOCAL.x, M.PUU_CHOP_LOCAL.z) + M.PUU_CHOP_TOP, 0))
 		"puru":
-			_puff(st.look + Vector3(0, 0.75, 0), Color(0.82, 0.68, 0.45, 0.6), 0.05)
+			_muruja(st.kohde + Vector3(0, -0.12, 0), Color(0.86, 0.73, 0.50), 0.005)
 		"hoyry":
 			_puff(Vector3(4.0, 1.4, 19.65), Color(0.95, 0.95, 0.95, 0.4), 0.18)
 		"savu":
 			_puff(Vector3(-13.15, 1.2, 17.3), Color(0.6, 0.6, 0.62, 0.45), 0.2)
 		"multa":
-			_puff(M.KOMPOSTI_LOCAL + Vector3(0.3, 0.7, 0), Color(0.25, 0.18, 0.1, 0.8), 0.06)
+			_muruja(st.kohde + Vector3(0, 0.05, 0), Color(0.13, 0.09, 0.055), 0.011)
 		"tikka":
 			var c: Vector3 = M.dart_board_center()
-			var hit := c + Vector3(randf_range(-0.14, 0.14), randf_range(-0.14, 0.14), -0.02)
-			var from: Vector3 = M.santtu.position + Vector3(0, 1.6, 0)
-			var dart := Node3D.new()
+			var hit := c + Vector3(randf_range(-0.14, 0.14), randf_range(-0.14, 0.14), 0.0)
+			var from: Vector3 = M.santtu.transform * SanttuTyo.TIKKA_LAHTO
+			var dart := Tk.tikka()
 			M.add_child(dart)
-			B.mesh(dart, B.cyl(0.004, 0.004, 0.13, 4), Vector3(0, 0, -0.06), Color(0.85, 0.15, 0.1), Vector3(90, 0, 0))
-			dart.position = from
-			dart.look_at_from_position(from, hit, Vector3.UP)
-			var tw := dart.create_tween()
-			tw.tween_property(dart, "position", hit, 0.3)
-			_fx.append([dart, 6.0])
+			var lento := func(k: float) -> void:
+				# Loiva kaari; kärki (+Y) lentosuuntaan, ja lopuksi kärki 8 mm taulussa.
+				var d := (hit - from).normalized()
+				var suunta := (d + Vector3(0, 0.10 * (1.0 - 2.0 * k), 0)).normalized()
+				var x := suunta.cross(Vector3.UP).normalized()
+				dart.transform = Transform3D(Basis(x, suunta, x.cross(suunta)), from.lerp(hit, k) + Vector3(0, 0.24 * k * (1.0 - k), 0) - suunta * 0.052 * k)
+			lento.call(0.0)
+			dart.create_tween().tween_method(lento, 0.0, 1.0, 0.32)
+			_fx.append([dart, 8.0])
 			if randf() < 0.3:
 				get_tree().create_timer(0.6).timeout.connect(func() -> void:
 					if working() and _near_player(st.at, 25.0):
 						mokki.say(["Kolmoistuplakakskymppi! Melkein.", "Bullseye!", "Ohi... ei kertota kellekään."].pick_random(), 3.0))
 		"kala":
 			if randf() < 0.3:
-				var p: Vector3 = M.santtu.position + Vector3(0, 0.4, 0)
-				var fish := B.mesh(M, B.sphere(0.06, 8), p + Vector3(0, 0.0, 1.3), Color(0.55, 0.6, 0.5))
-				fish.scale = Vector3(0.6, 0.7, 2.2)
-				var tw := fish.create_tween()
-				tw.tween_property(fish, "position", p + Vector3(0, 0.9, 0.6), 0.6)
-				_fx.append([fish, 2.6])
+				var kala := Ruoka.savukala()
+				if M.tyo != null:
+					M.tyo.saalis(kala)
+					_fx.append([kala, 1.5])  # takaisin järveen, kun koho laskee
 				if _near_player(st.at, 30.0):
 					mokki.say(["Ahven! Takasin järveen, pieni oli.", "Särki. Kissalle.", "Pertti? Ei, joku Pertin serkku."].pick_random(), 3.5)
 		"pino":
@@ -525,20 +505,56 @@ func _puff(at: Vector3, col: Color, size: float) -> void:
 	_fx.append([fx, 2.5])
 
 
-## Pingispallo pomppii Santun mailan yllä.
-func _ball_tick() -> void:
-	var s: Node3D = mokki.santtu
-	if _ball == null:
-		_ball = B.mesh(mokki, B.sphere(0.03, 8), Vector3.ZERO, Color(1.0, 0.6, 0.15))
-	_ball.visible = true
-	var fwd := Vector3(sin(s.rotation.y), 0, cos(s.rotation.y))
-	var bounce := absf(sin(_work_t * PI / 0.55))
-	_ball.position = s.position + fwd * 0.45 + Vector3(0, 1.05 + bounce * 0.55, 0)
+## Pieniä muruja, jotka lentävät työkalusta ja putoavat: sahanpuru ja multa.
+func _muruja(at: Vector3, col: Color, koko: float) -> void:
+	var fx := CPUParticles3D.new()
+	fx.position = at
+	fx.one_shot = true
+	fx.amount = 22
+	fx.lifetime = 0.7
+	fx.explosiveness = 0.7
+	fx.direction = Vector3.UP
+	fx.spread = 60.0
+	fx.gravity = Vector3(0, -5.5, 0)
+	fx.initial_velocity_min = 0.3
+	fx.initial_velocity_max = 1.1
+	fx.scale_amount_min = 0.5
+	fx.scale_amount_max = 1.6
+	var m := BoxMesh.new()
+	m.size = Vector3(koko, koko * 0.6, koko * 1.3)
+	m.material = B.mat(col)
+	fx.mesh = m
+	mokki.add_child(fx)
+	fx.emitting = true
+	_fx.append([fx, 1.5])
 
 
-func _hide_ball() -> void:
-	if _ball != null:
-		_ball.visible = false
+## Halkeava pölkky: puolikkaat kaatuvat pölkyltä sivuille ja jäävät hetkeksi maahan halkaisupinta ylöspäin.
+func _puolikkaat(top: Vector3) -> void:
+	var M := mokki
+	for sx: float in [-1.0, 1.0]:
+		var n := Tk.puolikas()
+		M.add_child(n)
+		# Kärryjen puolella (+X) pyörän editse, toisella puolella vapaasti; pölkyn juuri on 0,34 m keskeltä.
+		var lepo := top + (Vector3(randf_range(0.42, 0.62), 0, randf_range(0.60, 0.80)) if sx > 0.0 else Vector3(-randf_range(0.58, 0.80), 0, randf_range(-0.05, 0.45)))
+		lepo.y = M.pinta_h(lepo.x, lepo.z) + Tk.HALKO_R - 0.004
+		var yaw := randf_range(-0.5, 0.5)
+		var kanta := Basis(Vector3.UP, 0.0 if sx > 0.0 else PI)
+		var liike := func(k: float) -> void:
+			var kaato := Basis(Vector3(0, 0, 1), -sx * PI / 2.0 * minf(k * 1.15, 1.0))
+			n.basis = Basis(Vector3.UP, yaw * k) * kaato * kanta
+			# Hyppää ensin reunan yli: korkeus palaa pölkyn tasolle vasta, kun 60 % matkasta on takana.
+			n.position = top.lerp(lepo, k)
+			n.position.y = top.y + (top.y - lepo.y) * (1.5 * k - 2.5 * k * k)
+		liike.call(0.0)
+		n.create_tween().tween_method(liike, 0.0, 1.0, 0.5)
+		_fx.append([n, 13.0])
+
+
+## Vedenpinnan korkeus mökin kehyksessä pisteessä p (onki).
+func _vesi(p: Vector3) -> float:
+	var i: int = mokki.water_at(p.x, p.z)
+	return mokki.water_level(i) if i >= 0 else mokki.water_y()
 
 
 func _fx_tick(delta: float) -> void:

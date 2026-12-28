@@ -7,6 +7,8 @@ render_mode cull_disabled;
 uniform float sade = 0.11;
 uniform float siemen = 0.0;
 uniform float havu = 0.0;  // 1 = männyn kaarna tuohen tilalla
+uniform float harmaa = 0.0;  // 1 = vuosia ulkona ollut: harmaantunut ja halkeillut sahauspinta
+uniform float maa = 0.0;  // maan raja pölkyn alapäästä (m), 0 = ei maassa
 
 varying vec3 lp;
 varying vec3 ln;
@@ -70,28 +72,98 @@ vec3 kuori(float u, float v) {
 	return mix(c, vec3(0.04, 0.034, 0.03), smoothstep(0.71, 0.77, arpi));
 }
 
-vec3 kaarna(float u, float v) {
-	// Männyn kilpikaarna: pystyjä laattoja, joiden välissä tummat uurteet.
-	vec2 p = vec2(u * 26.0 + 1.6 * kohina(vec2(u * 12.0, v * 9.0)), v * 9.0 + siemen);
-	float laatta = h1(vec2(floor(p.x), floor(p.y + h1(vec2(floor(p.x), 1.0)) * 5.0)));
-	float ux = abs(fract(p.x) - 0.5);
-	float uy = abs(fract(p.y + h1(vec2(floor(p.x), 1.0)) * 5.0) - 0.5);
-	float uurre = max(smoothstep(0.34, 0.5, ux), smoothstep(0.42, 0.5, uy));
-	vec3 c = mix(vec3(0.30, 0.17, 0.10), vec3(0.44, 0.27, 0.17), laatta);
-	c *= 0.82 + 0.36 * kohina(vec2(u * 160.0, v * 70.0));
-	return mix(c, vec3(0.07, 0.045, 0.03), uurre * 0.85);
+// Pitkät pystyuurteet: joka sarakkeessa yksi mutkitteleva viiva, jonka leveys vaihtelee ja katkeaa. vali = sarakkeen leveys (m),
+// lev = suurin leveys (m). Sarakkeet jatkuvat saumatta kehän ympäri.
+float uurteet(float u, float v, float vali, float lev, float s) {
+	float n = max(4.0, floor(6.2832 * sade / vali));
+	float x = (u / (6.2832 * sade) + 0.5) * n;
+	float w = 6.2832 * sade / n;  // sarakkeen todellinen leveys
+	float o = 0.0;
+	for (int k = -1; k <= 1; k++) {
+		float i = mod(floor(x) + float(k), n);
+		float kohta = 0.5 + 0.35 * (h1(vec2(i, s)) - 0.5) + (kohina(vec2(v * 16.0 + s, i * 3.7)) - 0.5) * 0.55 + (kohina(vec2(v * 75.0, i * 5.1 + s)) - 0.5) * 0.16;
+		float d = abs(fract(x) - float(k) - kohta) * w;
+		float leveys = lev * smoothstep(0.34, 0.74, kohina(vec2(v * 7.0 + 3.0 * s, i * 9.3)));
+		o = max(o, smoothstep(leveys + 0.0008, leveys * 0.35, d) * step(0.0004, leveys));
+	}
+	return o;
+}
+
+// Männyn tyven kaarna: harmaanruskeita, eri sävyisiä pieniä suomuja (Voronoi, saumaton kehän ympäri), syvät pystyuurteet ja
+// irronneiden suomujen alta näkyvä ruosteenruskea kerros. w = korkeus (0..1) valaistusta varten.
+vec4 kaarna(float u, float v) {
+	float n = max(8.0, floor(6.2832 * sade * 58.0));
+	vec2 p = vec2((u / (6.2832 * sade) + 0.5) * n, v * 27.0 + siemen);
+	p += (vec2(kohina(vec2(u * 90.0, v * 60.0) + siemen), kohina(vec2(u * 90.0, v * 60.0) + 31.0)) - 0.5) * 0.8;
+	vec2 c0 = floor(p);
+	float f1 = 9.0;
+	float f2 = 9.0;
+	float suomu = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = c0 + vec2(float(x), float(y));
+			vec2 id = vec2(mod(c.x, n), c.y);
+			float d = length(c + 0.1 + 0.8 * vec2(h1(id + 3.1), h1(id + 17.7)) - p);
+			if (d < f1) {
+				f2 = f1;
+				f1 = d;
+				suomu = h1(id + 5.3);
+			} else if (d < f2) {
+				f2 = d;
+			}
+		}
+	}
+	float hieno = kohina(vec2(u * 300.0, v * 110.0));
+	float laikku = kohina(vec2(u * 17.0, v * 9.0) + siemen + 4.0);
+	float rako = smoothstep(0.16, 0.02, f2 - f1) * smoothstep(0.30, 0.65, kohina(vec2(u * 40.0, v * 30.0) + 9.0));
+	float syva = max(uurteet(u, v, 0.055, 0.0042, siemen), uurteet(u, v, 0.034, 0.0020, siemen + 5.0));
+	vec3 c = mix(vec3(0.235, 0.19, 0.15), vec3(0.355, 0.30, 0.24), clamp(suomu * 0.45 + hieno * 0.30 + laikku * 0.40, 0.0, 1.0));
+	float irti = step(0.80, suomu + (laikku - 0.5) * 0.55);  // koko suomu irronnut
+	c = mix(c, vec3(0.31, 0.19, 0.12), irti * 0.60);
+	c *= 0.80 + 0.40 * kohina(vec2(u * 620.0, v * 240.0));
+	c = mix(c, vec3(0.10, 0.07, 0.052), rako * 0.62);
+	c = mix(c, vec3(0.05, 0.035, 0.026), syva * 0.88);
+	// Maan raja: roiskunut hiekka ja multa.
+	c = mix(c, vec3(0.36, 0.30, 0.22), smoothstep(maa + 0.055, maa, v + 0.03 * kohina(vec2(u * 40.0, 2.0))) * 0.7 * step(0.001, maa));
+	return vec4(c, (1.0 - syva) * 0.60 + (1.0 - rako) * 0.12 + suomu * 0.20 - irti * 0.12 + hieno * 0.10);
+}
+
+// Korkeuskartta normaaliksi ruudun derivaatoista (w metreinä).
+vec3 kohota(vec3 n, vec3 paikka, float w) {
+	vec3 dx = dFdx(paikka);
+	vec3 dy = dFdy(paikka);
+	vec3 r1 = cross(dy, n);
+	vec3 r2 = cross(n, dx);
+	float det = dot(dx, r1);
+	return normalize(abs(det) * n - sign(det) * (dFdx(w) * r1 + dFdy(w) * r2));
 }
 
 vec3 paaty(vec2 p) {
 	float k = atan(p.y, p.x);
 	float r = length(p) / sade;
 	float rr = r + (kohina(vec2(cos(k), sin(k)) * 1.6 + siemen) - 0.5) * 0.10;
-	float rengas = 0.5 + 0.5 * sin(rr * 74.0);
+	float tiheys = max(74.0, sade * 900.0);  // vuosirengas noin 7 mm
+	float rengas = 0.5 + 0.5 * sin(rr * tiheys) * smoothstep(3.0, 1.0, fwidth(rr) * tiheys);  // kaukana tasainen
 	vec3 c = mix(vec3(0.66, 0.46, 0.25), vec3(0.50, 0.32, 0.15), pow(rengas, 3.0) * 0.75);
 	c = mix(vec3(0.36, 0.20, 0.09), c, smoothstep(0.05, 0.42, rr));  // tumma sydän
 	c *= 0.9 + 0.2 * kohina(p * 900.0);  // sahanjälki
 	float hal = smoothstep(0.030, 0.0, abs(fract(k / 6.2832 * 3.0 + siemen + 0.03 * sin(r * 9.0)) - 0.5)) * smoothstep(0.75, 0.2, r);
 	c *= 1.0 - 0.5 * hal * step(0.12, r);  // kuivumishalkeamat sydämestä
+	if (harmaa > 0.0) {
+		float kulu = kohina(p * 34.0 + siemen) * 0.6 + kohina(p * 130.0) * 0.4;
+		vec3 vanha = vec3(0.40, 0.355, 0.30) * (0.55 + 1.15 * dot(c, vec3(0.33))) * (0.80 + 0.4 * kulu);
+		c = mix(c, vanha, harmaa * (0.78 + 0.22 * smoothstep(0.3, 0.6, kulu)));
+		// Säteittäiset halkeamat reunasta sisään, yksi niistä iso ja ytimeen asti.
+		for (int i = 0; i < 7; i++) {
+			float ka = (float(i) + 0.7 * h1(vec2(float(i), siemen + 2.0))) * 0.8976;
+			vec2 su = vec2(cos(ka), sin(ka));
+			float pit = dot(p, su);
+			float alku = (i == 0 ? 0.02 : 0.35 + 0.45 * h1(vec2(float(i) + 9.0, siemen))) * sade;
+			float lev = (i == 0 ? 0.0052 : 0.0022) * smoothstep(alku, sade, pit) + 0.0004;
+			float sivu = abs(dot(p, vec2(-su.y, su.x)) + (kohina(vec2(pit * 60.0, float(i) * 7.0)) - 0.5) * 0.007);
+			c = mix(c, vec3(0.055, 0.042, 0.032), smoothstep(lev, lev * 0.45, sivu) * step(alku, pit) * harmaa);
+		}
+	}
 	c = mix(c, vec3(0.20, 0.10, 0.05), smoothstep(0.90, 0.94, r));  // nila
 	return mix(c, havu > 0.5 ? vec3(0.24, 0.14, 0.08) : vec3(0.62, 0.58, 0.52), smoothstep(0.965, 0.985, r));
 }
@@ -115,8 +187,15 @@ void fragment() {
 		c = halkaistu(r, lp.y);
 	} else {
 		float u = atan(lp.z, lp.x) * sade;
-		c = havu > 0.5 ? kaarna(u, lp.y) : kuori(u, lp.y);
-		ROUGHNESS = havu > 0.5 ? 0.92 : 0.62;
+		if (havu > 0.5) {
+			vec4 k = kaarna(u, lp.y);
+			c = k.rgb;
+			ROUGHNESS = 0.94;
+			NORMAL = kohota(NORMAL, VERTEX, k.w * 0.008 * smoothstep(9.0, 3.0, length(VERTEX)));  // kaukana litteä: ei välky
+		} else {
+			c = kuori(u, lp.y);
+			ROUGHNESS = 0.62;
+		}
 	}
 	ALBEDO = c;
 }

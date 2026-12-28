@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Etsii mallit, jotka on tehty pelkistä perusmuodoista (laatikko, lieriö, pallo): funktiot, joissa on vähintään --osia perusmuotoa
 eikä yhtään tarkkaa muotoa (sorvaus, viistottu levy, letku, loft, oma verkko tai varjostin, glb). Tulos on mallikatsaus.gd:n lista.
-Ajo: python3 tools/testit/palikat.py [--osia=3] > lista.txt; rivi: skripti funktio rivi osia."""
+Ajo: python3 tools/testit/palikat.py [--osia=3] [--seka] > lista.txt; rivi: skripti funktio rivi osia.
+--seka = funktiot, joissa on sekä perusmuotoja että tarkkoja muotoja (yksikin hyvä osa piilotti ennen muut: Korpi-Kallen keitin). Yhden
+osan esineet (istumapölkky) löytyvät vain --osia=1:llä tai kuvaamalla paikat (palikkakierros.gd)."""
 import glob
 import os
 import re
@@ -29,7 +31,7 @@ def main():
     for p in sorted(glob.glob(os.path.join(JUURI, 'scripts', '**', '*.gd'), recursive=True)):
         for nimi, rivi, t in funktiot(p):
             n = len(PERUS.findall(t))
-            if n >= osia and not TARKKA.search(t):
+            if n >= osia and bool(TARKKA.search(t)) == ('--seka' in sys.argv):
                 print(os.path.relpath(p, os.path.join(JUURI, 'scripts'))[:-3], nimi, rivi, n)
 
 

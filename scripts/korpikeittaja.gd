@@ -9,6 +9,7 @@ const B := preload("res://scripts/build.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Tupru := preload("res://scripts/tupru.gd")
+const Pihatyokalut := preload("res://scripts/pihatyokalut.gd")
 
 const KALLE := {
 	"kuka": "kalle",  # päähahmo: kasvot, joilla on ilmeet ja puhuva suu (character.gd _kasvot, docs/ilmeet.md)
@@ -126,7 +127,9 @@ func _build_still() -> void:
 		havut.append(Transform3D(Basis(Vector3.UP, k * 1.7) * Basis(Vector3.RIGHT, 1.3).scaled(Vector3(1.2, 0.4, 0.5)), p + Vector3(0, 0.03, 0)))
 	Esineet.Lavaste._monta(self, mm._tupas_mesh(), havut, B.shader_mat("res://shaders/mini_ruoho.gdshader", {"tyvi": Color(0.06, 0.13, 0.05), "karki": Color(0.15, 0.27, 0.1), "tuuli": 0.0}))
 	mm.free()
-	B.mesh(self, B.cyl(0.2, 0.22, 0.42, 10), Vector3(-0.9, 0.21, -0.4), Color(0.5, 0.38, 0.25))  # istumapölkky
+	var polkky := Pihatyokalut.polkky(0.47, 0.2, 0.22, 4)  # istumapölkky
+	polkky.position = Vector3(-0.9, -0.05, -0.4)
+	add_child(polkky)
 	body.add_child(B.box_shape(Vector3(0.7, 1.2, 0.7), Vector3(0, 0.6, 0)))
 	body.add_child(B.box_shape(Vector3(0.7, 0.6, 0.7), Vector3(1.35, 0.3, 0.15)))
 	# Savu nousee kuusikosta: näkyy kauas (ja RC-helikopterilla).

@@ -2059,7 +2059,7 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
 ### Asentotestin `f`-löydöt (istujat Vaalassa ja mökillä): syyt ja korjaukset
 
 - Pihan hiekkapinta (`vaala.gd _build_mokki_yard`) on maasto + 2 cm (`mokki.gd HIEKKA_NOSTO`) ja asfaltti `LIFT_ASPHALT` (4,5 cm); mökin `h()` ei sisällä niitä. Näkyvän pinnan korkeus on `mokki.gd pinta_h()`.
-  Kanto ja Santtu lasketaan `mokki.gd seat_ground()`:lla (Vaalan `h()` + 5 cm), hiekkapinta on tiheä rengasverkko (viuhkan pitkät kolmiot
+  Kanto ja Santtu lasketaan `mokki.gd seat_ground()`:lla (Vaalan `h()` + `HIEKKA_NOSTO`), hiekkapinta on tiheä rengasverkko (viuhkan pitkät kolmiot
   leikkasivat maan 2-3 cm). `Sitting_Idle`:n jalkaterät ovat juurta 5 cm alempana, joten `SANTTU_SEAT.y` on 0,05 ja kanto 5 cm korkeampi.
 - Laituri: kansi jatkuu 1,1 m `DOCK_LOCAL.z`:n yli, joten onkiva Santtu istuu kansi pään kohdalla (`at` z +0,75), jotta jalat roikkuvat
   reunan yli (aiemmin jalat lankkujen sisällä); `walk_y` ulottuu +1,2 m.
@@ -2725,6 +2725,22 @@ Nurmikko ja leikkuri ovat rinteessä näkyvän maaston pinnalla (`mokki.gd groun
 eroaa näkyvästä maasta paikoin 10 cm. Pihan hiekassa on nurmikon kohdalla aukko (`vaala.gd _build_mokki_yard`), ja nurmen reuna on epätasainen
 (`lawn.gdshader reuna`). Tarkistus ilman kuvia: `aja.sh --headless scene nurmi_kuvat --vain=maa` (pohja, pyörät, kivet ja hiekka maasta).
 
+## Santun työkalut ja työliikkeet pihalla
+
+`scripts/pihatyokalut.gd`: kirves, kaarisaha, talikko, jakoavain, tikat, mato-onki, vesikiulu, kottikärryt, halot ja männyn pölkky
+(`polkky`: istuimet, pilkkomispölkky ja pingispölkky; kaarna ja harmaantunut sahauspinta `tuohi.gdshader`, `Puupinta.vanha`). Verkot ovat välimuistissa.
+
+`scripts/santtu_tyo.gd`: yksi työ kerrallaan (`tee(hahmo, laji, kohde)`, `paivita(vaihe, aika)`, `lopeta()`). Vaihe 0 on osuma (isku, naula,
+upotus). Vartalo taipuu lantiosta, jalat pysyvät paikoillaan (IK), kädet tulevat varresta (`Ote.tartu`), ja kohde annetaan Santun omassa
+avaruudessa. `santtu_puuhat.gd` valitsee paikat ja kohteet (`"kohde"` mökin kehyksessä). Pihalla lojuva sama työkalu on piilossa työn ajan
+(`mokki.gd santtu_prop`, `_tyokalut`). `mokki.gd walk_y` tuntee laiturin, savusaunan terassin ja sen portaat.
+
+Testit:
+- `aja.sh tscn tools/testit/pihatyokalut_kuvat.tscn [-- --vain=kirves]`: mallit studiossa, kolmiot ja mitat.
+- `aja.sh [--headless] tscn tools/testit/santtu_tyo_kuvat.tscn [-- --vain=kirves,saha]`: liikkeen vaiheet, käsien etäisyys varresta ja läpimenot.
+- `aja.sh scene santtu_pihalla_kuvat [-- --vain=halko,saha,polkyt,pelit]`: samat oikeilla paikoillaan pihalla, istuinpölkyt läheltä ja pelaajan
+  sahaus ja halkominen. Koko peli vie noin 4 Gt muistia: enintään kolme rinnakkain.
+
 ## Yksinkertaisten mallien katselmus
 
 Etsii esineet, jotka on tehty pelkistä laatikoista, lieriöistä ja palloista. Aja, kun haetaan parannettavaa tai kun uusia esineitä on tehty paljon:
@@ -2733,7 +2749,7 @@ Etsii esineet, jotka on tehty pelkistä laatikoista, lieriöistä ja palloista. 
 2. `tools/testit/aja.sh tscn tools/testit/mallikatsaus.tscn -- --lista=/polku/lista.txt --osa=0/3`: rakentaa jokaisen yksinään, ottaa kuvan ja
    tulostaa rivin `KATSAUS nimi osia= kolmioita= koko=`. Osat 0/3, 1/3 ja 2/3 voi ajaa rinnakkain. `OHI` = ei rakennu ilman kohtaustaan
    (skriptivirheet niistä ovat odotettuja, joten `aja.sh` ilmoittaa VIKA). Jos ajo kaatuu, viimeinen `MALLI`-rivi kertoo syyllisen: poista se
-   ja sitä edeltävät listasta ja jatka. Esineen nimen saa viidenneksi sanaksi, esim. `santtu_puuhat prop_model 1 1 kirves`.
+   ja sitä edeltävät listasta ja jatka. Esineen nimen saa viidenneksi sanaksi.
 3. Kokoa kuvat arkeiksi (`montage`) ja arvioi silmällä: osien määrä ei yksin kerro, onko malli huono (penkki on oikeastikin lautoja).
 
 Löydökset kirjataan `docs/avoimet-viat.md`:hen (V-929 alkaen, 2026-12-28).
