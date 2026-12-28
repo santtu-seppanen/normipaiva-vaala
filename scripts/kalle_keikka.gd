@@ -280,7 +280,7 @@ func rakenna_pino() -> void:
 		ranka.rotation.y = PI / 2.0
 		pino.add_child(ranka)
 	for i in 2:
-		var s := Vehkeet.sakki(3 + i)
+		var s := Vehkeet.sakki(i)
 		s.position = Vector3(-0.28 + i * 0.03, SAKKI_Y + i * SAKKI_VALI, 0.02 * i)
 		s.rotation.y = 0.08 - i * 0.30
 		s.name = "sakki%d" % i
@@ -293,7 +293,8 @@ func rakenna_pino() -> void:
 	havut.name = "havut"
 	pino.add_child(havut)
 	for k in 4:  # säkkien päällä (y = ylemmän säkin pinta); _paivita_pino laskee ne kuormien mukaan
-		var br := Vehkeet.havu(0.85 + 0.1 * (k % 2), 1 + k % 3)
+		var br := Vehkeet.havu(1.0, 1 + k % 2)
+		br.scale = Vector3.ONE * (0.85 + 0.1 * (k % 2))
 		br.position = Vector3(-0.36 + k * 0.055, SAKKI_Y + SAKKI_VALI + 0.125 + 0.014 * k, -0.12 + 0.09 * k)
 		br.rotation = Vector3(0.0, [0.5, 2.9, 1.3, 4.4][k], 0.05 * (k - 1.5))
 		havut.add_child(br)

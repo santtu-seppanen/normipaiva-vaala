@@ -197,7 +197,7 @@ func _build_still() -> void:
 		ranka.rotation.y = PI / 2.0
 		sakit.add_child(ranka)
 	for k in 3:
-		var sakki := Vehkeet.sakki(k)
+		var sakki := Vehkeet.sakki(k % 2)
 		sakki.position = Vector3([0.0, 0.02, -0.02][k], Halkopino.RIVI - 0.022 + k * 0.122, [0.0, -0.02, 0.015][k])
 		sakki.rotation.y = [0.05, PI - 0.10, 0.16][k]
 		sakit.add_child(sakki)
@@ -232,8 +232,8 @@ func _build_still() -> void:
 		var v := 0.16 + 0.68 * fposmod(k * 0.237, 1.0)
 		var p: Vector3 = pinta.call(u, v)
 		var kalt := atan2((pinta.call(u, v + 0.05) as Vector3).y - (pinta.call(u, v - 0.05) as Vector3).y, 0.10 * 2.03)
-		var h := Vehkeet.havu([0.9, 1.1][k % 2], 1 + k % 3)
-		h.transform = Transform3D(Basis(Vector3.RIGHT, -kalt) * Basis(Vector3.UP, k * 1.7), p + Vector3(0, 0.012 + 0.006 * (k % 4), 0))
+		var h := Vehkeet.havu(1.0, 1 + k % 2)  # kaksi mallia riittää: koko ja kulma vaihtelevat
+		h.transform = Transform3D(Basis(Vector3.RIGHT, -kalt) * Basis(Vector3.UP, k * 1.7).scaled(Vector3.ONE * [0.9, 1.1, 1.0][k % 3]), p + Vector3(0, 0.012 + 0.006 * (k % 4), 0))
 		(h.get_child(0) as MeshInstance3D).visibility_range_end = 45.0
 		add_child(h)
 	# Kallen istuin kuten Santun kanto (mokki.gd SEAT_OVER_ROOT), 2 cm matalampi: Kalle on vankempi.
