@@ -3,7 +3,7 @@
 
 Käyttö: python3 tools/testit/selain_mittaus.py <web-kansio | https-osoite/> [--ajuri=tools/testit/selain_ajuri_jarvi.gd]
         [--piirto=swiftshader|d3d11-warp|d3d11|...] [--selain=<polku>] [--aikaraja=<s>] [--korvaa=<res-polku>=<tiedosto>]
-        [--kuvat=<kansio ajurin lähettämille kuville>]
+        [--kuvat=<kansio ajurin lähettämille kuville>] [--varjostimet=<varjostimet.bin, jota sivulla ei vielä ole>]
 
 Tekee pelistä väliaikaisen kopion, jossa ajuri (GDScript, extends Node) lisätään puuhun, kun loput.pck on liitetty. Sivu
 napsauttaa "Aloita peli" kuten pelaaja. Ajuri tulostaa rivejä "MITTA ...", ja sivu lisää niihin, montako varjostinohjelmaa
@@ -25,10 +25,12 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web'))
 import jaa_paketti  # noqa: E402
+import varjostimet_sivulle  # noqa: E402
 
 JUURI = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 TIEDOSTOT = ('index.html', 'index.js', 'index.wasm', 'index.pck', 'loput.pck')
@@ -83,15 +85,19 @@ SIVULLE = r"""<script>
 
 def valmistele(lahde, kohde, ajuri, korvaa):
     """Pelin kopio kansioon kohde: ajuri ja korvaavat skriptit index.pck:hon, mittari sivulle."""
-    for f in TIEDOSTOT:
+    for f in TIEDOSTOT + ('varjostimet.bin',) * lahde.startswith('https://'):
         if lahde.startswith('https://'):
             pyynto = urllib.request.Request(lahde.rstrip('/') + '/' + ('' if f == 'index.html' else f), headers={'User-Agent': 'Mozilla/5.0'})
-            with urllib.request.urlopen(pyynto, timeout=300) as r, open(os.path.join(kohde, f), 'wb') as g:
-                shutil.copyfileobj(r, g)
+            try:
+                with urllib.request.urlopen(pyynto, timeout=300) as r, open(os.path.join(kohde, f), 'wb') as g:
+                    shutil.copyfileobj(r, g)
+            except urllib.error.HTTPError:
+                if f != 'varjostimet.bin':  # puuttuu ennen 29.12.2026 julkaistusta versiosta
+                    raise
         else:
             shutil.copy(os.path.join(lahde, f), kohde)
     if os.path.isdir(lahde):  # sivun alkuvideo, jos se on kansiossa (muuten sivu luopuu siitä ja latausruutu näkyy)
-        for f in glob.glob(os.path.join(lahde, 'alkuvideo.*')):
+        for f in glob.glob(os.path.join(lahde, 'alkuvideo.*')) + glob.glob(os.path.join(lahde, 'varjostimet.bin')):
             shutil.copy(f, kohde)
     paketti = os.path.join(kohde, 'index.pck')
     otsake, tiedostot = jaa_paketti.lue(paketti)
@@ -137,6 +143,9 @@ def main():
     piirto = opt.get('piirto', 'swiftshader')
     kansio = tempfile.mkdtemp(prefix='selain_mittaus_')
     valmistele(lahde, kansio, opt.get('ajuri', os.path.join(JUURI, 'tools', 'testit', 'selain_ajuri_jarvi.gd')), korvaa)
+    if 'varjostimet' in opt:
+        with open(opt['varjostimet'], 'rb') as f:
+            varjostimet_sivulle.lisaa(kansio, f.read())
     loppu = threading.Event()
     rivit = []
 

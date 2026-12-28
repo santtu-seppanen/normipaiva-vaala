@@ -1,21 +1,18 @@
-# Selainversio Windowsin Chromessa (Direct3D, ei näytönohjainta): jumittaako peli järvellä tai valon ja asetusten
-# vaihtuessa (tools/testit/selain_mittaus.py)? Mittaa julkaistun pelin. Käsin: Actions -> Selain Windowsissa -> Run workflow.
+# TILAPÄINEN KOE (ei mainiin): lataus ilman varjostinluetteloa ja sen kanssa.
 name: Selain Windowsissa
 
 on:
+  push:
+    branches: [ccr-99e3a0dd-huccnb]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  mittaus:
-    runs-on: windows-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        ajuri: [jarvi, tilat]
+  nauhoitus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -23,6 +20,34 @@ jobs:
             tools/web
             tools/testit
             scripts
-      - name: Mittaa (${{ matrix.ajuri }})
+      - name: Nauhoita julkaistusta pelistä
+        run: |
+          mkdir peli
+          for f in index.html index.js index.wasm index.pck loput.pck alkuvideo.webm; do curl -fsS -o peli/$f https://normipaiva.koskasoft.com/peli/$([ $f = index.html ] || echo $f); done
+          python3 tools/web/varjostimet_sivulle.py peli
+      - uses: actions/upload-artifact@v5
+        with:
+          name: varjostimet
+          path: peli/varjostimet.bin
+  mittaus:
+    needs: nauhoitus
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        tapa: [ennen, nyt]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            tools/web
+            tools/testit
+            scripts
+      - uses: actions/download-artifact@v6
+        with:
+          name: varjostimet
+      - name: Mittaa (${{ matrix.tapa }})
         shell: bash
-        run: python tools/testit/selain_mittaus.py https://normipaiva.koskasoft.com/peli/ --ajuri=tools/testit/selain_ajuri_${{ matrix.ajuri }}.gd --piirto=d3d11-warp --aikaraja=1800
+        run: |
+          python tools/testit/selain_mittaus.py https://normipaiva.koskasoft.com/peli/ --ajuri=tools/testit/selain_ajuri_lataus.gd --piirto=d3d11-warp --aikaraja=900 ${{ matrix.tapa == 'nyt' && '--varjostimet=varjostimet.bin' || '' }}
