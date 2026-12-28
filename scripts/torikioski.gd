@@ -30,7 +30,7 @@ static func _laudat(m: Muoto, z_seina: bool, a: float, b: float, y0: float, y1: 
 		var p := Vector3(s, (y0 + y1) / 2.0, c - ulos * pak / 2.0) if z_seina else Vector3(c - ulos * pak / 2.0, (y0 + y1) / 2.0, s)
 		_pala(m, p, Vector3(w - 0.006, y1 - y0, pak) if z_seina else Vector3(pak, y1 - y0, w - 0.006), mat)
 	var t := Vector3((a + b) / 2.0, (y0 + y1) / 2.0, c - ulos * 0.0235) if z_seina else Vector3(c - ulos * 0.0235, (y0 + y1) / 2.0, (a + b) / 2.0)
-	_pala(m, t, Vector3(b - a, y1 - y0, 0.002) if z_seina else Vector3(0.002, y1 - y0, b - a), Pikku._maali(PUNAMULTA.darkened(0.6), 0.95))  # rakojen pohja
+	_pala(m, t, Vector3(b - a, y1 - y0, 0.002) if z_seina else Vector3(0.002, y1 - y0, b - a), Pikku._maali(PUNAMULTA.darkened(0.38), 0.95))  # rakojen pohja
 	var q := Vector3((a + b) / 2.0, (y0 + y1) / 2.0, c - ulos * 0.034) if z_seina else Vector3(c - ulos * 0.034, (y0 + y1) / 2.0, (a + b) / 2.0)
 	_pala(m, q, Vector3(b - a, y1 - y0, 0.018) if z_seina else Vector3(0.018, y1 - y0, b - a), Pikku._maali(Color(0.62, 0.58, 0.50), 0.8))  # sisäpinta
 
