@@ -25,18 +25,22 @@ func tyhja() -> void:
 	await _puu.process_frame
 
 
-## Valot vaihtuivat: samat varjostimet tarvitsevat uudet versiot.
+## Valot vaihtuivat: samat varjostimet tarvitsevat uudet versiot. Varjostava pistevalo on hitain (0,5 s ohjelma).
 func valot_vaihtuivat() -> void:
 	_piirretyt.clear()
+	_era = ALKU
 
 
 ## Kuva kamerasta cam. Palaa, kun kaikki näkyvä on piirretty kerran.
 func kuva(cam: Camera3D) -> void:
-	var rajat := cam.get_frustum()
+	var rajat := [cam.get_frustum()]
+	for vp: SubViewport in _puu.root.find_children("*", "SubViewport", true, false):  # esim. sisätila ikkunoissa
+		if vp.render_target_update_mode != SubViewport.UPDATE_DISABLED and vp.get_camera_3d() != null:
+			rajat.append(vp.get_camera_3d().get_frustum())
 	var jono := []  # [kappale, uusia varjostimia]
 	for n: GeometryInstance3D in _nakyvat():
 		var uusia := 0
-		if _kuvassa(n, rajat):
+		if rajat.any(_kuvassa.bind(n)):
 			for a in _varjostimet(n):
 				if not _piirretyt.has(a):
 					_piirretyt[a] = true
@@ -66,7 +70,7 @@ func _nakyvat() -> Array:
 		func(n: GeometryInstance3D) -> bool: return n.is_visible_in_tree())
 
 
-static func _kuvassa(n: GeometryInstance3D, rajat: Array[Plane]) -> bool:
+static func _kuvassa(rajat: Array[Plane], n: GeometryInstance3D) -> bool:
 	var laatikko := n.global_transform * n.get_aabb()
 	for r in rajat:  # normaalit ulospäin
 		if r.is_point_over(laatikko.get_support(-r.normal)):
