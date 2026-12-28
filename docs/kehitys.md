@@ -1663,6 +1663,18 @@ Jono annetaan 8 ms:n erissä, ettei valikko nyi, ja maailman rakennuksen tauoiss
 8 ms:n erillä peli ehti jonon edelle, ja valmiina saatiin vain 260 / 590. Ohjelma, jonka peli ehti kääntää itse, jää jonosta pois.
 Kesken saa olla kerrallaan enintään 60 ohjelmaa ja ennen pelin käynnistymistä puolet ytimien määrästä, ja ohjelma linkitetään vasta, kun
 selain on lukenut sen varjostimet: kerralla annettu jono pysäytti Windowsissa koko selaimen, ja valikko tuli vasta 50 s:ssa (ennen 11 s).
+
+Mitattu 28.12.2026 Windowsin Chromessa ilman näytönohjainta, ennen ja nyt peräkkäin samalla koneella (koneiden nopeus vaihtelee):
+
+| Kesken enintään | Koko lataus | Pisin ruutu latauksessa |
+|---|---|---|
+| 24 (2 ajoa) | 146 -> 110 s, 155 -> 107 s | 9,9 -> 5,0 s, 9,6 -> 6,2 s |
+| **60** (3 ajoa, käytössä) | 119 -> 73 s, 141 -> 87 s, 123 -> 71 s | 7,7 -> 4,5 s, 9,1 -> 4,7 s, 7,8 -> 3,1 s |
+| 120 (1 ajo) | 114 -> 61 s | 6,7 -> 8,7 s |
+| 250 (1 ajo) | 122 -> 69 s | 7,8 -> 5,5 s |
+
+Valikko tulee yhtä nopeasti kuin ennen (11–15 s). Firefoxissa pakotettu jono ei auttanut tälläkään tavalla (166 -> 160 s, valikko 19 -> 105 s).
+
 Luettelon (`varjostimet.bin`, n. 0,2 Mt, 590 ohjelmaa) nauhoittaa CI joka viennissä: `python3 tools/web/varjostimet_sivulle.py <kansio>` pelaa sivun
 latauksen loppuun päättömässä Chromessa (n. 2,5 min). Linuxissa nauhoitettu luettelo osuu myös Windowsissa (590/591). Vanhentunut
 luettelo vain hidastaa; `selainkaynnistys.py` vaatii, että vähintään 90 % osuu. Ennakkokäännöstä ei käytetä, kun

@@ -12,7 +12,7 @@ window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jon
 	// Erän kesto: valikossa lyhyt, jottei se nyi. Kun peli varaa sivun pitkäksi aikaa (maailman rakennus), erä on neljäsosa siitä.
 	const ERA_MS = 8, ERA_MAX = 200, ERA_OSUUS = 0.25, TAUKO_MS = 10;
 	// Kesken olevia ohjelmia enintään: ennen pelin käynnistymistä vain vähän, jottei valikko viivästy, sitten riittävästi
-	// maailman rakennuksen pisimpiin vaiheisiin.
+	// maailman rakennuksen pisimpiin vaiheisiin (mitattu 24, 60, 120 ja 250: docs/kehitys.md).
 	const KESKEN_ALUSSA = Math.max(2, (navigator.hardwareConcurrency || 4) >> 1), KESKEN = 60, PELI_ALKOI = 20;
 	const JONO_MS = 12, JONO_KOE = 60;  // selain ei käännä taustalla, jos ohjelma vie sivulta keskimäärin näin kauan
 	const alku = {};
