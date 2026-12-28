@@ -1655,8 +1655,10 @@ muutama uusi varjostinversio kerrallaan (versio = varjostin + kappaleeseen osuva
 ympärillään olevasta pinnasta uudet versiot (varjostavasta pistevalosta vielä omat lisäversiot), joten latauksessa piirretään myös pihan tulet (sauna, palju, nuotio, savustin) sytytettyinä. Uusi valo pihalle:
 lisää se `_piirra_tulet`-funktion `tulet`-listaan, ja vältä varjoja, jos valo ei niitä tarvitse. Samassa latauksessa piirretään myös sade
 (`kaisua.gd lammita_sade`: hiukkasten laskennan varjostimet ovat hitaita) ja repun hahmokuva (`inventory.gd lammita`: oma 3D-maailma ilman
-usvaa ja varjoja). Grafiikan laadun vaihto muuttaa auringon varjot eli jokaisen pinnan varjostimet: selaimessa `_vaihda_laatu` kääntää ne
-samoissa erissä latausruudun takana. Latauspalkista `PIHAN_ALKU`:n jälkeinen osa on näitä kuvia (`PIHAN_VERSIOT` = montako varjostinversiota
+usvaa ja varjoja). Auringon varjon päälläolo, kaskadien määrä ja suodatus sekä
+hehku ja SSAO vaihtavat jokaisen pinnan varjostimen, joten selaimessa laadun vaihto ei koske niihin (`main.gd _selaimen_laatu`): varjoista
+muuttuvat vain etäisyys ja tarkkuus, ja hehku ja SSAO valitaan latauksen laadun mukaan (nostettu laatu saa ne, kun sivu ladataan uudelleen).
+Latauspalkista `PIHAN_ALKU`:n jälkeinen osa on näitä kuvia (`PIHAN_VERSIOT` = montako varjostinversiota
 niihin noin kuuluu; `--ajastus` tulostaa oikean luvun). Kun selaimen lataus kestää yli 8 s, latausruutuun ja alkuvideon alakulmaan tulee
 teksti "Tässä menee hetki…" (`_lataus_nayta`), jottei hidasta latausta luulla jumiksi. Mittaus: `python3 tools/testit/selain_mittaus.py <web-kansio tai
 https-osoite/> [--ajuri=…]` pelaa vietyä peliä Chromessa ja tulostaa vaiheittain pisimmän ruudun ja käännetyt varjostimet; yli 5 s:n ruutu on

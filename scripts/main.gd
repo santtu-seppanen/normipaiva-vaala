@@ -577,8 +577,6 @@ var cutscene: Node3D
 var menu: CanvasLayer
 var ladattu := false  # käynnistyksen lataus (_ready) on valmis
 var _selaintapa := OS.has_feature("web") or "--selaintapa" in OS.get_cmdline_user_args()
-var _kaannetyt_laadut := {}  # grafiikan laadut, joiden varjostimet on jo käännetty: niihin palaaminen ei jumita
-var _laatu_vaihtuu := false
 var _env: Environment
 var _fps_label: Label
 var _sun: DirectionalLight3D
@@ -1388,7 +1386,6 @@ func _piirra_piha() -> void:
 	if cam == null:
 		return
 	_loading_huomautus = LATAUS_KESTAA
-	_kaannetyt_laadut[Settings.get_v("quality")] = true
 	var oma := cam.global_transform
 	var piirto := PiirtoErina.new(get_tree())
 	piirto.edistyi = _piirto_edistyi.bind("Piirretään pihaa", PIHAN_ALKU)
@@ -1431,48 +1428,6 @@ func _piirra_tulet(piirto: PiirtoErina, cam: Camera3D) -> void:
 			await piirto.kuva(cam)
 	for i in tulet.size():
 		tulet[i].visible = paalla[i]
-
-
-## Selain: laadun vaihto muuttaa auringon varjot, ja jokainen pinta tarvitsee uudet varjostimet. Yhdessä ruudussa se jumitti
-## sivun (Windows 5–11 s), joten ne käännetään erissä latausruudun takana. Oma kamera, koska valikon kamera kiertää itse.
-func _vaihda_laatu() -> void:
-	if _laatu_vaihtuu or Settings.get_v("quality") in _kaannetyt_laadut:
-		return
-	_laatu_vaihtuu = true
-	var vp := get_viewport()
-	var hiiri := Input.mouse_mode
-	var tauolla := get_tree().paused
-	var vanha := vp.get_camera_3d()
-	get_tree().paused = true
-	vp.gui_disable_input = true
-	_loading_show()
-	_loading_huomautus = "Tässä menee hetki, odota kärsivällisesti."
-	var cam := Camera3D.new()
-	add_child(cam)
-	if vanha != null:
-		for k in ["fov", "near", "far", "cull_mask", "environment", "attributes", "global_transform"]:
-			cam.set(k, vanha.get(k))
-	cam.make_current()
-	while not Settings.get_v("quality") in _kaannetyt_laadut:
-		_kaannetyt_laadut[Settings.get_v("quality")] = true
-		_ota_asetukset()
-		var oma := cam.global_transform
-		var piirto := PiirtoErina.new(get_tree())
-		piirto.suurin = 12  # vain valaistu versio kääntyy uudelleen: yksi ohjelma versiota kohti
-		piirto.edistyi = _piirto_edistyi.bind("Vaihdetaan grafiikan laatua", 0.0)
-		await piirto.tyhja()
-		await _piirra_ymparilta(piirto, cam)
-		if _at_mokki():  # myös sisällä: ovesta ulos tullessa piha on jo käännetty
-			await _piirra_tulet(piirto, cam)
-		cam.global_transform = oma
-	if is_instance_valid(vanha):
-		vanha.make_current()
-	cam.queue_free()
-	_loading_hide()
-	vp.gui_disable_input = false
-	get_tree().paused = tauolla
-	Input.mouse_mode = hiiri
-	_laatu_vaihtuu = false
 
 
 func _piirto_edistyi(tehty: int, teksti: String, alku: float) -> void:
@@ -20748,15 +20703,6 @@ func _kajaani_pois(st: String) -> void:
 ## Grafiikan laatu (Settings): varjot, SSAO/SSIL, hehku, ruohon tiheys, lähipuiden etäisyys, FPS-näyttö.
 ## Erittäin matalalla ei ole auringon varjoja: ne piirtäisivät lähimaailman neljästi lisää joka ruudulla.
 func _apply_settings() -> void:
-	if _laatu_vaihtuu:
-		return  # _vaihda_laatu ottaa viimeisimmät asetukset käyttöön
-	if _selaintapa and ladattu and not Settings.get_v("quality") in _kaannetyt_laadut:
-		_vaihda_laatu.call_deferred()  # kaikki samalla painalluksella muuttuvat asetukset ensin ("Heikko kone")
-	else:
-		_ota_asetukset()
-
-
-func _ota_asetukset() -> void:
 	var q: int = Settings.get_v("quality")
 	_env.ssao_enabled = q >= 2
 	_env.ssil_enabled = q >= 3
@@ -20775,6 +20721,25 @@ func _ota_asetukset() -> void:
 	_env.fog_depth_end = 700.0 * far / 900.0
 	_fps_label.visible = Settings.get_v("show_fps")
 	get_tree().call_group(B.GUIDES, "set_visible", Settings.get_v("show_guides"))
+	if _selaintapa:
+		_selaimen_laatu(q)
+
+
+## Selaimessa jokaisen pinnan varjostin riippuu auringon varjon päälläolosta, kaskadeista ja suodatuksesta sekä siitä, onko
+## hehkua tai SSAO:ta. Käännös kesken pelin jumitti sivun (Windows 5–11 s), joten ne eivät vaihdu laadun mukana: varjoista
+## muuttuvat vain etäisyys ja tarkkuus, ja tehosteet valitaan latauksessa.
+func _selaimen_laatu(q: int) -> void:
+	if not ladattu:
+		Settings.tehosteet = q >= 2
+	_env.glow_enabled = Settings.tehosteet
+	_env.ssao_enabled = Settings.tehosteet and q >= 2
+	_env.ssil_enabled = Settings.tehosteet and q >= 3
+	_sun.shadow_enabled = true
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	RenderingServer.directional_soft_shadow_filter_set_quality([1, 1, 2, 3][q])
+	if q == 0:  # ei varjoja: pieni kartta metrin päähän kamerasta
+		_sun.directional_shadow_max_distance = 1.0
+		RenderingServer.directional_shadow_atlas_set_size(256, true)
 
 
 ## Uusi päivä turvapaikasta: vaarat ja kauppa nollautuvat, rahat säilyvät.

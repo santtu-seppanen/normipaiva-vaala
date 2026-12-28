@@ -7,7 +7,7 @@ const NOPEA_MS := 1200  # nopean ruudun jälkeen erä kasvaa, hitaan jälkeen pi
 const HIDAS_MS := 2500
 const ALKU := 4
 
-var suurin := 6  # uusia versioita erässä: ensimmäisellä kerralla versiosta tulee 2–5 ohjelmaa (väri, varjo, lisävalo)
+const SUURIN := 6  # uusia versioita erässä: ensimmäisellä kerralla versiosta tulee 2–5 ohjelmaa (väri, varjo, lisävalo)
 var edistyi := Callable()  # kutsutaan ennen joka erää: montako versiota on sen jälkeen piirretty
 var _puu: SceneTree
 var _era := ALKU  # uusia versioita ruudussa; säilyy kuvasta toiseen
@@ -37,38 +37,42 @@ func tyhja() -> void:
 			vp.disable_3d = false
 
 
-## Kuva kamerasta cam. Palaa, kun kaikki näkyvä on piirretty kerran.
+## Kuva kamerasta cam. Palaa, kun kaikki näkyvä on piirretty kerran. Kappaleet katsotaan joka ruudussa juuri ennen piirtoa,
+## koska peli luo ja vaihtaa niitä ruudun aikana (metsän lohkot, lähi- ja kaukomallit).
 func kuva(cam: Camera3D) -> void:
-	var valot := _pistevalot()
-	var tehty := _piirretyt.size()  # ennen tätä kuvaa
-	var jono := []  # [kappale, uusia versioita]: nämä piiloon, muut piirtyvät heti
-	for n in _kuvassa(cam):
-		var uusia := 0
-		for a: String in _versiot(n, valot):
-			if not _piirretyt.has(a):
-				_piirretyt[a] = true
-				uusia += 1
-		if uusia > 0:
-			jono.append([n, uusia])
-			RenderingServer.instance_set_layer_mask(n.get_instance(), 0)  # solmun oma layers ei muutu
-	var i := 0
+	var piilossa := {}  # kappaleen id -> kappale
 	while true:
+		await RenderingServer.frame_pre_draw
+		var valot := _pistevalot()
 		var tila := _era
-		while i < jono.size() and tila > 0:
-			_esiin(jono[i][0])
-			tila -= jono[i][1]
-			tehty += jono[i][1]
-			i += 1
+		var odottaa := false
+		for n in _kuvassa(cam):
+			var uudet := _versiot(n, valot).filter(func(a: String) -> bool: return not _piirretyt.has(a))
+			if not uudet.is_empty() and tila <= 0:
+				odottaa = true
+				if not piilossa.has(n.get_instance_id()):
+					piilossa[n.get_instance_id()] = n
+					RenderingServer.instance_set_layer_mask(n.get_instance(), 0)  # solmun oma layers ei muutu
+				continue
+			for a: String in uudet:
+				_piirretyt[a] = true
+			tila -= uudet.size()
+			if piilossa.has(n.get_instance_id()):
+				piilossa.erase(n.get_instance_id())
+				_esiin(n)
+		if not odottaa:  # kuvasta poistuneet
+			for n: Variant in piilossa.values():
+				_esiin(n)
 		if edistyi.is_valid():
-			edistyi.call(tehty)
+			edistyi.call(_piirretyt.size())
 		var t := Time.get_ticks_msec()
-		await _puu.process_frame
+		await RenderingServer.frame_post_draw
 		t = Time.get_ticks_msec() - t
 		if t < NOPEA_MS:
-			_era = mini(_era * 2, suurin)
+			_era = mini(_era * 2, SUURIN)
 		elif t > HIDAS_MS:
 			_era = maxi(1, _era / 2)
-		if i >= jono.size():
+		if not odottaa:
 			return
 
 

@@ -25,12 +25,12 @@ func _kierros(nimi: String) -> void:
 		m.walker_out.global_rotation.y += TAU / 4.0
 		await _r("%s, suunta %d" % [nimi, k], 3)
 
-## Laatu vaihtuu erissä latausruudun takana (main.gd _vaihda_laatu): kesto ja pisin ruutu.
+## Laadun vaihto ei saa kääntää varjostimia (main.gd _selaimen_laatu): kesto ja pisin ruutu.
 func _laatu(q: int) -> void:
 	var t0 := Time.get_ticks_msec()
 	var pisin := 0
 	var ruutuja := 0
-	while ruutuja < 4 or m._laatu_vaihtuu:
+	while ruutuja < 4:
 		var t := Time.get_ticks_msec()
 		await get_tree().process_frame
 		pisin = maxi(pisin, Time.get_ticks_msec() - t)
