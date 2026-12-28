@@ -1372,12 +1372,14 @@ func _piirra_piha() -> void:
 	var tulet: Array[Node3D] = mokki.tulet()
 	var paalla := tulet.map(func(t: Node3D) -> bool: return t.visible)
 	var laituri: Vector3 = mokki.to_global(mokki.DOCK_LOCAL + Vector3(0, 3.0, 0))
-	for t in tulet:  # yksi kerrallaan: yhdessä palavat tarvitsevat eri versiot kuin yksin palava
-		for u in tulet:
-			u.visible = u == t
+	var ryhmat: Array = tulet.map(func(t: Node3D) -> Array: return [t]) + [tulet]
+	for ryhma: Array in ryhmat:  # yksitellen ja yhdessä: kahden tulen valossa pinta tarvitsee eri version kuin yhden
+		for t in tulet:
+			t.visible = t in ryhma
 		piirto.valot_vaihtuivat()
-		for p: Vector3 in [laituri, t.global_position + mokki.global_basis * Vector3(2.0, 3.0, -9.0)]:  # järveltä ja pihalta
-			cam.global_transform = Transform3D(Basis.looking_at(t.global_position - p), p)
+		var kohde: Vector3 = ryhma[0].global_position
+		for p: Vector3 in [laituri, kohde + mokki.global_basis * Vector3(2.0, 3.0, -9.0)]:  # järveltä ja pihalta
+			cam.global_transform = Transform3D(Basis.looking_at(kohde - p), p)
 			await piirto.kuva(cam)
 	for i in tulet.size():
 		tulet[i].visible = paalla[i]

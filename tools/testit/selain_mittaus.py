@@ -46,12 +46,14 @@ SIVULLE = r"""<script>
 	function vali(f, fn) { const alku = P[f]; P[f] = function () { const t = performance.now(), r = alku.apply(this, arguments); fn(performance.now() - t, arguments, this); return r; }; }
 	vali('shaderSource', (d, a) => lahteet.set(a[0], a[1]));
 	vali('attachShader', (d, a) => (a[0]._osat = a[0]._osat || []).push(a[1]));
-	for (const f of ['compileShader', 'getProgramParameter', 'getShaderParameter']) vali(f, (d) => { ms += d; });
+	for (const f of ['compileShader', 'getShaderParameter']) vali(f, (d) => { ms += d; });
+	vali('getProgramParameter', (d, a) => { ms += d; if (d > 1000) laheta('HIDAS varjostin ' + Math.round(d) + ' ms: ' + a[0]._nimi); });
 	vali('linkProgram', (d, a) => {
 		n++; ms += d;
 		const s = (a[0]._osat || []).map((x) => lahteet.get(x) || '').join('');
 		const versio = [...new Set(s.match(/^#define (?!DISABLE_LIGHTMAP)(DISABLE|USE|BASE|ADDITIVE|MODE|LIGHT|SHADOW)[A-Z0-9_]*/gm) || [])].map((x) => x.slice(8));
-		uudet.push([...new Set(s.match(/\bm_[a-z0-9_]+/g) || [])].slice(0, 4).join(' ') + '  [' + versio.join(' ') + ']');
+		a[0]._nimi = [...new Set(s.match(/\bm_[a-z0-9_]+/g) || [])].slice(0, 4).join(' ') + '  [' + versio.join(' ') + ']';
+		uudet.push(a[0]._nimi);
 	});
 	for (const f of ['readPixels', 'getBufferSubData', 'clientWaitSync', 'texImage2D', 'texStorage3D', 'bufferData'])
 		vali(f, (d) => { if (d > 300) laheta('HIDAS ' + f + ' ' + Math.round(d) + ' ms'); });
