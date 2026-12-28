@@ -60,7 +60,7 @@ window.alkuvideo = { tila: '', video: null, laatikko: null, lataus: null,
 		if (!this.lataus) {
 			const l = this.lataus = document.createElement('div');
 			l.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;'
-				+ 'padding:0 20px;background:#0d0f14;color:#fff;font:20px "Open Sans","Noto Sans",system-ui,sans-serif;text-align:center;transition:opacity .4s';
+				+ 'padding:0 20px;background:#0d0f14;color:#fff;font:600 20px "Open Sans","Noto Sans",system-ui,sans-serif;text-align:center;transition:opacity .4s';
 			l.innerHTML = '<div style="font-size:min(64px,12vw);line-height:1.2;color:#fc3">NORMIPÄIVÄ</div>'
 				+ '<div style="font-size:min(22px,5vw);color:#ccc">V A A L A S S A</div>'
 				+ '<div style="width:min(560px,100%%);height:22px;background:#2e3038"><div style="height:100%%;background:#fc3;'
