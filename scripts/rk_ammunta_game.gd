@@ -192,6 +192,11 @@ func _build_world() -> void:
 	sun.rotation_degrees = Vector3(-42, -25, 0)
 	sun.light_energy = 1.15
 	sun.light_color = Color(1.0, 0.95, 0.86)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# OpenGL (selain) lisää varjostavan valon sRGB-arvona taivaan valon päälle: sama aurinko polttaisi hiekan valkoiseksi ja nurmen
+		# neonvihreäksi. Arvot laskettu niin, että varjoton hiekka on samanvärinen kuin lineaarisella summalla.
+		sun.light_energy = 0.32
+		sun.light_color = Color(1.0, 0.76, 0.58)  # lineaarisena (1; 0,54; 0,30)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 60.0
 	_stage.add_child(sun)

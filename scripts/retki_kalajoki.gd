@@ -439,8 +439,9 @@ func _build() -> void:
 		vahdit.append(Looks.make(self, l))
 	_vahdit_paikoilleen()
 	_katsoja(Vector3(-3.3, 0, -4.1), 0.2, {"model": "female", "shirt": Color(0.95, 0.96, 0.98), "pants": Color(0.2, 0.45, 0.7), "hair": "Hair_Long", "hair_color": Color(0.82, 0.66, 0.38), "height": 1.68}, false)
-	_katsoja(Vector3(2.6, 0, -4.2), -0.15, {"shirt": Color(0.2, 0.55, 0.5), "pants": Color(0.85, 0.78, 0.6), "hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.3, 0.28), "height": 1.8, "belly": 0.6}, false)
-	_katsoja(Vector3(3.45, 0, -4.0), -0.35, {"model": "female", "shirt": Color(0.9, 0.45, 0.55), "pants": Color(0.95, 0.95, 0.95), "hair": "Hair_Buns", "hair_color": Color(0.4, 0.22, 0.12), "height": 1.64}, false)
+	# Kyltin reuna on x = 2,44:ssä: tuulettava käsi yltää 0,37 m sivulle, joten lähin katsoja seisoo sitä kauempana.
+	_katsoja(Vector3(2.95, 0, -4.2), -0.15, {"shirt": Color(0.2, 0.55, 0.5), "pants": Color(0.85, 0.78, 0.6), "hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.3, 0.28), "height": 1.8, "belly": 0.6}, false)
+	_katsoja(Vector3(3.8, 0, -4.0), -0.35, {"model": "female", "shirt": Color(0.9, 0.45, 0.55), "pants": Color(0.95, 0.95, 0.95), "hair": "Hair_Buns", "hair_color": Color(0.4, 0.22, 0.12), "height": 1.64}, false)
 	_katsoja(Vector3(-5.2, 0, -4.0), 0.4, {"shirt": Color(0.85, 0.84, 0.78), "pants": Color(0.16, 0.2, 0.3), "hair": "Hair_SimpleParted", "hair_color": Color(0.5, 0.36, 0.2), "height": 1.84}, true)
 	_katsoja(Vector3(-4.35, 0, -4.05), 0.25, {"model": "female", "shirt": Color(0.3, 0.42, 0.75), "pants": Color(0.9, 0.86, 0.74), "hair": "Hair_Long", "hair_color": Color(0.36, 0.2, 0.1), "height": 1.7}, true)
 	_katsoja(Vector3(5.6, 0, -4.0), -0.45, {"shirt": Color(0.82, 0.2, 0.15), "pants": Color(0.3, 0.32, 0.36), "hair": "Hair_Long", "hair_color": Color(0.7, 0.56, 0.32), "height": 1.79, "belly": 0.4}, true)

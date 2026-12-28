@@ -1172,7 +1172,7 @@ func _rope_pose() -> void:
 func _tartu(lr: String, sade: float, p: Vector3, akseli: Vector3, sisaan: Vector3, sormet: Vector3, vihje: Vector3, kiinni: float, paino: float) -> void:
 	var m := _pl.global_transform.affine_inverse() * global_transform
 	Ote.tartu(_pl, lr, sade, m * p, (m.basis * akseli).normalized(), (m.basis * sisaan).normalized(), (m.basis * sormet).normalized(), m * vihje)
-	var g: Dictionary = _pl.get_meta("tanko_ote%s_%d" % [lr, roundi(sade * 10000.0)])
+	var g: Dictionary = Ote.tartuttu(_pl, lr, sade)
 	if not g.is_empty():
 		_pl.set_grip(lr, Ote.osittain(_pl, g.rots, kiinni * paino))
 	_pl.set_ik_weight("arm" + lr, paino)

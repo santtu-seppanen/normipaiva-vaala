@@ -20,6 +20,7 @@ const Pumppu := preload("res://scripts/pumppu_malli.gd")
 const Muoto := preload("res://scripts/muoto.gd")
 const Tori := preload("res://scripts/torin_tavarat.gd")
 const OmaKadet := preload("res://scripts/oma_kadet.gd")
+const Torikioski := preload("res://scripts/torikioski.gd")
 
 # Suunnat kohteesta kameraan. "omat" = mallin omat lähikuvat: [nimi, kameran suunta, kohde, leveys m].
 const SUUNNAT := {"vino": Vector3(-0.75, 0.55, -1.0), "kylki": Vector3(-1, 0.12, 0), "taka": Vector3(0.8, 0.6, 1.0), "paalta": Vector3(0.05, 1, 0.12)}
@@ -52,6 +53,8 @@ func _mallit() -> Dictionary:
 		"haitari": [_haitari, [["koskettimet", Vector3(0.6, 0.2, -1.0), Vector3(0.28, 0.05, 0), 0.4], ["bassot", Vector3(-1.0, 0.2, -0.5), Vector3(-0.2, 0, 0), 0.5]]],
 		"rummut": [_rummut, []],
 		"lautanen": [Soittimet.lautanen.bind(0.25), []],
+		"kahvikoju": [Torikioski.kahvikoju, [["kaukaa", Vector3(0.8, 0.25, 1), Vector3(0, 1.2, 0), 12.0], ["kaukaa_takaa", Vector3(0.9, 0.2, -1), Vector3(0, 1.2, 0), 12.0]]],
+		"torigrilli": [Torikioski.grilli, [["kaukaa", Vector3(0.8, 0.25, 1), Vector3(0, 1.2, 0), 12.0]]],
 		"kahvimuki": [Pikku.kahvimuki, []],
 		"heittokoho": [Pikku.heittokoho, []],
 		"lusikka": [Pikku.lusikkauistin.bind(false), []],

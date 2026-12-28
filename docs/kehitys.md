@@ -209,6 +209,9 @@ tavumuodosta (`RGBA8_UNORM`) saa vain r:n, puolitarkasta (`RGBA_HALF`) vain x:n 
 **Värit varjostimessa:** Vulkan ottaa `ALBEDO`n ja `EMISSION`in lineaarisina, OpenGL (selain) sRGB:nä. `source_color`-uniformit ja
 `vertex_color_is_srgb` muuntuvat itsestään. Varjostimessa laskettu tai pisteväristä luettu väri muunnetaan itse, mutta vain Vulkanilla:
 `ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));`. Pelkkä `pow` tekee pinnasta selaimessa lähes mustan (arvo 84 näkyi arvona 25).
+3D-varjostimen `blend_mul` ei kelpaa OpenGL:llä: kerrottu pinta tummuu lähes mustaksi. Tee sille oma haara (`#if CURRENT_RENDERER ==
+RENDERER_COMPATIBILITY`, esim. `shaders/seinamaalaus.gdshader`: kuvan tummin kanava alfaan). Varjostava aurinko lisätään OpenGL:llä sRGB-arvona
+taivaan valon päälle, joten oman lavastuksen aurinko tarvitsee siellä pienemmän voiman (esim. `rk_ammunta_game.gd _build_world`).
 Uuden varjostimen huone kuvataan myös OpenGL:llä: `godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --fixed-fps 60
 tools/testit/sisatilat_kuvat.tscn -- <kansio> --vain=<huone>`.
 
@@ -337,6 +340,9 @@ Kuvia ottavat testit tarvitsevat näytön (tai Xvfb:n); pelkkää logiikkaa voi 
 `RenderingServer.frame_post_draw` ei laukea, joten kuvan ottava apufunktio palaa heti, kun
 `DisplayServer.get_name() == "headless"` (esim. `lapimenot.gd`, `hapy.gd`, `kaarme_kuristus.gd _snap`); muuten ajo jää
 odottamaan aikarajaan asti. Paistetun verkon mittaukset (iho, kämmenen rako) eivät toimi headlessina.
+
+**Pelimaailman kohtaus ohjelmistopiirrolla:** aja `aja.sh --kiintea scene <nimi> --nopea`: ajo kestää 2–6 minuuttia (piirtäen 25) eikä tulos
+riipu koneen kuormasta. Enintään kaksi pelimaailmaa yhtä aikaa: kukin vie noin 5 Gt muistia.
 
 **Nopea ajo (`--nopea`):** ruutu piirretään vain kuvia varten. `main.gd` sammuttaa ruudun piirron
 (`RenderingServer.render_loop_enabled`) ja päänäkymän 3D:n, ja testin `_snap` (tai `tools/testit/ruutu.gd`) kytkee ne

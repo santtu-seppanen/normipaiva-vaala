@@ -511,7 +511,7 @@ func _suntio(delta: float) -> void:
 	var akseli := (eteen + Vector3(0, -0.1, 0)).normalized().slerp(suunta, u)
 	var gb := inv.basis
 	Ote.tartu(o, "_r", LAMPUN_R, inv * p, gb * akseli, gb * -sivu, gb * (eteen * 0.5 + Vector3.DOWN), inv * (olka - eteen * 0.15 + sivu * 0.12 + Vector3(0, -0.35, 0)), {"oblique": 0.35})
-	var g: Dictionary = o.get_meta("tanko_ote_r_%d" % roundi(LAMPUN_R * 10000.0))
+	var g: Dictionary = Ote.tartuttu(o, "_r", LAMPUN_R)
 	var sk: Skeleton3D = o.skeleton
 	var h := o.transform * (o.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_pose(sk.find_bone("hand_r"))).orthonormalized()
 	# Lamppu todellisessa kädessä: esineen paikka otteen kehyksestä
