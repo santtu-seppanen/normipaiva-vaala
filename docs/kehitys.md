@@ -1653,8 +1653,12 @@ joten niillä ei piirretä (0 / 422 000 piirtokutsua pihalla ja valikossa). Web-
 `BASE_PASS` mutta ei `DISABLE_LIGHTMAP`. Jos peliin lisätään `LightmapGI` tai Godot päivitetään, tarkista tämä: vika näkyisi mustina pintoina
 vain selaimessa.
 **Varjostimet erissä ja tulien varjostimet:** selain kääntää varjostimet pääsäikeessä. Kun ne tulevat kerralla, sivu ei vastaa, ja Chrome näyttää
-noin 15 s:n jälkeen "Sivu ei vastaa". Siksi latauksen `_piirra_piha` piirtää kuvat `scripts/piirto_erina.gd`:llä: kappaleet tulevat näkyviin
-muutama uusi varjostinversio kerrallaan (versio = varjostin + kappaleeseen osuvat piste- ja kohdevalot). Syttyvä valo tarvitsee jokaisesta
+noin 15 s:n jälkeen "Sivu ei vastaa". Siksi latauksen `_piirra_piha` piirtää kuvat `scripts/piirto_erina.gd`:llä: ruudussa on
+kerrallaan vain muutama kappale, joiden varjostinversiota ei ole vielä käännetty (versio = varjostin + kappaleeseen osuvat, kuvassa olevat
+piste- ja kohdevalot), ja kaikki muut ovat piilossa, kunnes `valmis()` tuo ne esiin. Koko pihan piirto joka erässä vei CI:n koneella
+3–4 s ruudulta, ja lataus ylitti 8 minuutin aikarajan. Versio merkitään käännetyksi, kun sen kappale on kuvassa ja
+näkyvyysetäisyydellään (`visibility_range`); jos laskenta erehtyy, varjostin kääntyy vasta pelissä. Vertaa siksi muutoksen jälkeen
+käännettyjen varjostimien määrää (`selain_mittaus.py`, latauksen jälkeen 590). Syttyvä valo tarvitsee jokaisesta
 ympärillään olevasta pinnasta uudet versiot (varjostavasta pistevalosta vielä omat lisäversiot), joten latauksessa piirretään myös pihan tulet (sauna, palju, nuotio, savustin) sytytettyinä. Uusi valo pihalle:
 lisää se `_piirra_tulet`-funktion `tulet`-listaan, ja vältä varjoja, jos valo ei niitä tarvitse. Samassa latauksessa piirretään myös sade
 (`kaisua.gd lammita_sade`: hiukkasten laskennan varjostimet ovat hitaita) ja repun hahmokuva (`inventory.gd lammita`: oma 3D-maailma ilman

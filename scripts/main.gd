@@ -1316,7 +1316,7 @@ const HUOMAUTUS_MS := 8000
 const LATAUS_KESTAA := "Tässä menee hetki, varsinkin ensimmäisellä kerralla.\nOdota kärsivällisesti, peli ei ole jumissa."
 const PIHAN_ALKU := 0.4
 var _laatu_lukossa := false  # pihaa piirretään: Settings.latauksen_laatu ei enää vaihdu (varjostimet käännettäisiin uudelleen)
-const PIHAN_VERSIOT := 155.0  # noin: montako varjostinversiota _piirra_piha piirtää (vain palkin vauhti)
+const PIHAN_VERSIOT := 182.0  # noin: montako varjostinversiota _piirra_piha piirtää (vain palkin vauhti)
 var _ajastus_t := -1
 
 
@@ -1401,6 +1401,7 @@ func _piirra_piha() -> void:
 		mokki.kaisua.lammita_sade(cam, true)
 	_inventory.lammita(true)
 	await piirto.kuva(cam)
+	await piirto.valmis()
 	_inventory.lammita(false)
 	if mokki.kaisua != null:
 		mokki.kaisua.lammita_sade(cam, false)
