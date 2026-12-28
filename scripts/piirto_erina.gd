@@ -11,7 +11,7 @@ const SUURIN := 6  # yhdestä varjostimesta tulee 2–5 ohjelmaa (väri, varjo, 
 var _puu: SceneTree
 var _era := ALKU  # uusia varjostimia ruudussa; säilyy kuvasta toiseen
 var _avaimet := {}  # materiaali -> varjostimen avain
-var _piirretyt := {}  # avaimet, jotka ovat jo olleet kuvassa
+var _piirretyt := {}  # versiot, jotka ovat jo olleet kuvassa
 
 
 func _init(puu: SceneTree) -> void:
@@ -28,23 +28,18 @@ func tyhja() -> void:
 		_esiin(n)
 
 
-## Valot vaihtuivat: samat varjostimet tarvitsevat uudet versiot.
-func valot_vaihtuivat() -> void:
-	_piirretyt.clear()
-	_era = ALKU
-
-
 ## Kuva kamerasta cam. Palaa, kun kaikki näkyvä on piirretty kerran.
 func kuva(cam: Camera3D) -> void:
 	var rajat := [cam.get_frustum()]
 	for vp: SubViewport in _puu.root.find_children("*", "SubViewport", true, false):  # esim. sisätila ikkunoissa
 		if vp.render_target_update_mode != SubViewport.UPDATE_DISABLED and vp.get_camera_3d() != null:
 			rajat.append(vp.get_camera_3d().get_frustum())
+	var valot := _pistevalot()
 	var jono := []  # [kappale, uusia varjostimia]
 	for n: GeometryInstance3D in _nakyvat():
 		var uusia := 0
 		if rajat.any(_kuvassa.bind(n)):
-			for a in _varjostimet(n):
+			for a in _varjostimet(n, valot):
 				if not _piirretyt.has(a):
 					_piirretyt[a] = true
 					uusia += 1
@@ -84,12 +79,29 @@ static func _kuvassa(rajat: Array[Plane], n: GeometryInstance3D) -> bool:
 	return true
 
 
-func _varjostimet(n: GeometryInstance3D) -> Array:
+## Palavat piste- ja kohdevalot: [alue, versio].
+func _pistevalot() -> Array:
+	var ulos := []
+	for v: Light3D in _puu.root.find_children("*", "Light3D", true, false):
+		if v.is_visible_in_tree() and v is not DirectionalLight3D:
+			ulos.append([v.global_transform * v.get_aabb(), "%s%s" % [v.get_class(), v.shadow_enabled]])
+	return ulos
+
+
+## Kappaleen varjostimien versiot: pinta tarvitsee oman version jokaiselle valotyypille, joka siihen osuu.
+func _varjostimet(n: GeometryInstance3D, valot: Array) -> Array:
+	var laatikko := n.global_transform * n.get_aabb()
+	var valossa := {}
+	for v: Array in valot:
+		if laatikko.intersects(v[0]):
+			valossa[v[1]] = true
+	var tyypit := valossa.keys()
+	tyypit.sort()
 	var ulos := []
 	for m in _materiaalit(n):
 		if not _avaimet.has(m):
 			_avaimet[m] = _avain(m)
-		ulos.append("%s %s" % [n.get_class(), _avaimet[m]])
+		ulos.append("%s %s %s" % [n.get_class(), _avaimet[m], tyypit])
 	return ulos
 
 

@@ -1376,14 +1376,12 @@ func _piirra_piha() -> void:
 	for ryhma: Array in ryhmat:  # yksitellen ja yhdessä: kahden tulen valossa pinta tarvitsee eri version kuin yhden
 		for t in tulet:
 			t.visible = t in ryhma
-		piirto.valot_vaihtuivat()
 		var kohde: Vector3 = ryhma[0].global_position
 		for p: Vector3 in [laituri, kohde + mokki.global_basis * Vector3(2.0, 3.0, -9.0)]:  # järveltä ja pihalta
 			cam.global_transform = Transform3D(Basis.looking_at(kohde - p), p)
 			await piirto.kuva(cam)
 	for i in tulet.size():
 		tulet[i].visible = paalla[i]
-	piirto.valot_vaihtuivat()
 	cam.global_transform = oma  # viimeinen on taas pelin oma kuvakulma
 	await piirto.kuva(cam)
 
