@@ -39,6 +39,7 @@ const Mopo := preload("res://scripts/mopo.gd")
 const SanttuPuuhat := preload("res://scripts/santtu_puuhat.gd")
 const SanttuTyo := preload("res://scripts/santtu_tyo.gd")
 const Pihatyokalut := preload("res://scripts/pihatyokalut.gd")
+const Pingiskentta := preload("res://scripts/pingiskentta.gd")
 const PingisPelaaja := preload("res://scripts/pingis_pelaaja.gd")
 const Mokkikoti := preload("res://scripts/mokkikoti.gd")
 
@@ -205,8 +206,8 @@ const HUNT_LOCAL := Vector3(-30.0, 0, 5.0)     # metsästyslava syvemmällä met
 ## Metsästyslavan edessä (lännessä) oleva aukea, jolle riista tulee (hunt_game.gd): metsä ei kasva sille.
 const HUNT_GLADE := Vector2(HUNT_LOCAL.x - 14.0, HUNT_LOCAL.z)
 const HUNT_GLADE_R := 10.0
-const PINGIS_LOCAL := Vector3(-7.5, 0, 9.0)    # pihapingiksen mailat kannolla Santun vasemmalla puolella
-const PINGIS_KOYSI := 2.0  # pihapingiksen keskiraja (köysi) kannosta itään; kenttä on köydestä pingis_game.gd X_ULOS kumpaankin suuntaan
+const PINGIS_KENTTA := Vector3(-5.9, 0, 8.65)  # pihapingiksen keskirajan köysi (pingiskentta.gd): kenttä mahtuu Santun kannon ja nuotion väliin
+const PINGIS_LOCAL := PINGIS_KENTTA + Vector3(0, 0, 2.3)  # mailat kannolla köyden jatkeella, sivurajan ulkopuolella
 const DRONE_LOCAL := Vector3(-14.2, 0, 7.8)    # RC-helikopterin lava etupihalla pingiskentän päätyrajan ja kompostin välissä: näkyy Santun luota, ei saapumisreitillä
 const MOPO_LOCAL := Vector3(-1.2, 0, -8.0)     # Paapelin mopo parkissa mökin takana: E ajaa Vaalaan Siitariin
 ## Santun hommat (santun_hommat.gd, main.gd _hommat_*): puupaikka, halkopino, huussi, komposti, päädyn nurmikko,
@@ -3415,7 +3416,7 @@ func _viina_box(p: Vector2, yaw: float, rng: RandomNumberGenerator) -> void:
 	B.tube(c, Vector3(0.45, 0.0, 0.25), Vector3(0.55, 0.9, 0.35), 0.025, Color(0.5, 0.42, 0.32))
 
 
-## Pihapingiksen paikka: kaksi isoa puumailaa ja pallo kannon päällä, keskirajana köysi nurmella
+## Pihapingiksen paikka: kaksi isoa puumailaa ja pallo kannon päällä kentän vieressä, keskirajana köysi
 ## (E: pingistä Santtua vastaan, pingis_game.gd).
 func _build_pingis_spot() -> void:
 	var t := Node3D.new()
@@ -3435,7 +3436,10 @@ func _build_pingis_spot() -> void:
 		omat.append(maila)
 	var pallo := B.mesh(t, B.sphere(PingisPelaaja.PALLO_R, 16), Vector3(0.02, 0.511 + paksuus * 2.0 + PingisPelaaja.PALLO_R, -0.03), Color(1.0, 0.45, 0.10))
 	_tyokalut["maila"] = [omat[1], pallo]
-	B.mesh(t, B.boxm(Vector3(0.04, 0.02, 3.0)), Vector3(PINGIS_KOYSI, 0.01, 0), Color(0.95, 0.95, 0.9))  # keskiraja
+	var kentta := Pingiskentta.new()
+	kentta.name = "Pingiskentta"
+	kentta.position = PINGIS_KENTTA
+	add_child(kentta)
 
 
 # --- Männyt ympärillä --------------------------------------------------------------

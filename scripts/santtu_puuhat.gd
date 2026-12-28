@@ -121,7 +121,7 @@ func _build_spots() -> void:
 			"back": dock_out,
 			"lines": ["Naula päähän, ei peukaloon.", "Laituri on mun ylpeys.", "Tää lauta narisee. Naputellaan."]},
 		{"id": "pingis", "use": [M.PINGIS_LOCAL, 1.8],
-			"steps": [{"at": M.PINGIS_LOCAL + Vector3(1.4, 0, 0.0), "look": M.PINGIS_LOCAL + Vector3(4.0, 0, 0.0), "anim": "Idle",
+			"steps": [{"at": M.PINGIS_LOCAL + Vector3(1.2, 0, -1.0), "look": M.PINGIS_KENTTA + Vector3(-4.0, 0, 0.5), "anim": "Idle",
 				"beat": 0.55, "sound": "pingis", "fx": "pallo", "prop": "maila"}],
 			"lines": ["Pompotellaan. Syöttö on mun vahvuus.", "Kakskymmentä kertaa putkeen! Ei kun yheksäntoista.",
 				"Haasta mut, jos uskallat."]},

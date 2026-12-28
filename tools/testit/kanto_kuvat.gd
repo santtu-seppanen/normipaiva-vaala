@@ -8,6 +8,8 @@ const Kanto := preload("res://scripts/kanto.gd")
 const Lawn := preload("res://scripts/lawn.gd")
 const Hommat := preload("res://scripts/santun_hommat.gd")
 const Asento := preload("res://tools/testit/asento.gd")
+const OnFoot := preload("res://scripts/on_foot.gd")
+const Pose := preload("res://scripts/pose.gd")
 
 var vikoja := 0
 var _out := "user://kanto_kuvat"
@@ -42,9 +44,11 @@ func _ready() -> void:
 	_cam.fov = 40.0
 	add_child(_cam)
 	_cam.current = true
-	for laji: String in ["sanko", "halot", "aisa"]:
+	for laji: String in ["sanko", "halot", "aisa", "kanisteri"]:
 		if vain == "" or vain == laji:
 			await _laji(laji, asu)
+	if vain == "" or vain == "kanisteri":
+		await _kanisteri_ja_muut()
 	if vain == "" or vain == "parta":
 		await _parta()
 	print("TESTI valmis, vikoja %d" % vikoja)
@@ -87,7 +91,7 @@ func _laji(laji: String, asu: String) -> void:
 		aisa = esine.transform * Transform3D(Basis.IDENTITY, Lawn.AISA)
 		Kanto.tyonna(c, aisa)
 	else:
-		esine = Hommat.held_model(laji)
+		esine = Kanto.kanisteri() if laji == "kanisteri" else Hommat.held_model(laji)
 		Kanto.ota(c, laji, esine)
 	for asento: String in ["Idle", "Walk"]:
 		c.play(asento, 0.0)
@@ -110,6 +114,57 @@ func _laji(laji: String, asu: String) -> void:
 	Kanto.irti(c)
 	esine.free()
 	c.free()
+
+
+## Vasemman käden pinta kanisterin kahvasta (m): [lähin, montako pistettä koskee]. Kahva esineen z-akselilla.
+func _kahvassa(c: Node3D, kan: Node3D) -> Array:
+	c.refresh_pose()
+	var lahin := INF
+	var koskee := 0
+	for q in Pose.limb_points(c, self, Kanto._kasi(c, "_l"), 1):
+		var p: Vector3 = kan.global_transform.affine_inverse() * to_global(q)
+		if absf(p.z) > 0.055 or p.y < -0.05:
+			continue
+		var d := Vector2(p.x, p.y).length() - Kanto.KANISTERI_R
+		lahin = minf(lahin, d)
+		koskee += 1 if absf(d) < 0.004 else 0
+	return [lahin, koskee]
+
+
+## Pelaajan oma polku (on_foot.gd): kanisteri vasemmassa kädessä, oikeaan sanko ja sanko pois, leikkurin aisa ja irti. Ote kahvasta säilyy.
+func _kanisteri_ja_muut() -> void:
+	var w := OnFoot.new()
+	add_child(w)
+	w.set_physics_process(false)
+	w.set_process(false)
+	for i in 5:
+		await get_tree().process_frame
+	w.set_kanister(true)
+	var vaiheet := {
+		"kanisteri": func() -> void: pass,
+		"ja sanko": func() -> void: w.set_held(Kanto.sanko(), {"kanto": "sanko"}),
+		"sanko pois": func() -> void: w.set_held(null),
+		"aisasta irti": func() -> void:
+			w.tyonna(w.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 0.95, -0.45)))
+			w.tyonto_irti(),
+	}
+	for nimi: String in vaiheet:
+		vaiheet[nimi].call()
+		for i in 4:
+			await get_tree().process_frame
+		var k := _kahvassa(w._body, w._kanister)
+		var ok: bool = k[0] > -0.006 and k[1] >= 12
+		print("KANTO kanisteri, %s: käsi kahvasta %.1f mm, koskettavia pisteitä %d%s" % [nimi, k[0] * 1000.0, k[1], "" if ok else " VIKA"])
+		if not ok:
+			vikoja += 1
+			print("TESTI VIKA ote kanisterista ei pidä: %s" % nimi)
+		if nimi == "ja sanko":
+			_cam.current = true
+			await Asento.views(_cam, _out, "kanisteri_ja_sanko", Vector3(0, 0.95, -0.2), 1.5, Vector3(0, 0, -1), false)
+	w.set_kanister(false)
+	if w._kanister != null or w._body.skeleton == null:
+		vikoja += 1
+	w.free()
 
 
 func _lahi(nimi: String, p: Vector3, suunta: Vector3) -> void:

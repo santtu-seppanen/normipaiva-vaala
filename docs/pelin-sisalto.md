@@ -300,7 +300,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   ennätykset näkyvät valikossa ja tallentuvat (`[mokki] tikka_treeni`). Pihalla olijat huutelevat neuvoja (`huutelu.gd`)
   heittoja keskeyttämättä. Humala, jonka pelaaja tuo mukanaan, huojuttaa kättä kuten kisassa. Hahmo ei kehity: treeni ei muuta
   käden huojuntaa, kisan ennätyksiä, "Tikkamestaria" eikä nosta moraalia tai keskittymistä.
-- **Pihapingis** Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
+- **Pihapingis** Santtua vastaan (kenttä on etupihalla köydellä ja oransseilla kulmapaaluilla merkitty, `pingiskentta.gd`; mailat ovat kannolla sivurajan vieressä) on Street Fighter -tyylinen sivulta
   nähty ottelu; Esc lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Liikkeet lasketaan pallon radasta
   ([pihapingis.md](pihapingis.md)). Kainuun rönttöset leivotaan mökin keittiön työtasolla omin käsin (kolme kappaletta: kaulinta, täyte, rypytys, uuni ja
   voisula; tuvassa tai pihalla oleva huutelee ohjeita, ks. [minipelien-grafiikka.md](minipelien-grafiikka.md)).
@@ -406,7 +406,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Mökin metsissä on vanhoja viinakätköjä (seitsemäs
   Ranta-Rosvolla), joiden paikat näkyvät minikartalla löydettyään.
 - **RC-helikopteri:** etupihan reunalla pingiskentän päätyrajan ja kompostin välissä on Santun bensamoottorisen radio-ohjattavan
-  helikopterin alusta (jalan E, heti pelin alusta): vaakasuora vanerilava tolppien päällä rinteessä (`kopterialusta.gd`), kanisteri ja radio-ohjain. W/S/A/D liikkuu, hiiri tai Q/E kääntää, Space nousee, C laskee, Shift = täysi
+  helikopterin alusta (jalan E, heti pelin alusta): vaakasuora vanerilava tolppien päällä rinteessä (`kopterialusta.gd`), kanisteri ja radio-ohjain. Kopteri on 90-luvun 30-luokan bensakopteri
+  (`kopterimalli.gd`): punainen kuomu, takaa avoin runko moottoreineen, stabilointitanko ja keulan alle teipattu filmikamera. W/S/A/D liikkuu, hiiri tai Q/E kääntää, Space nousee, C laskee, Shift = täysi
   kaasu, V vaihtaa keulaan teipatun filmikameran etsimen ja seurantakameran. Vasen nappi ottaa ilmakuvan: kuvattavia on mökki,
   savusauna, palju, kesäkeittiö, laituri, metsästyslava, Santtu, Korpi-Kallen pannu ja lähijärvet. Bensa kestää 5 min, ja Santtu
   tankkaa alustalla. Radio-ohjain kantaa noin 600 m sivulle ja 120 m ylös. Kun bensa on lopussa tai pelaaja painaa H, Santtu ottaa

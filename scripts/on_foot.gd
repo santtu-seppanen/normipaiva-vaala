@@ -75,7 +75,7 @@ var _cam_ready := false
 var _stun := 0.0
 var _push := Vector3.ZERO
 var _bag: Node3D
-var _kanister: Node3D
+var _kanister: Node3D  # Kaisuan dieselkanisteri vasemmassa kädessä (kaisua.gd, malli ja ote kanto.gd)
 var _step_t := 0.0
 var _nousu := 0.0  # reunan yli astuttu korkeus (askelma.gd), jonka hahmo vielä nousee näkyvissä
 var _kiilassa := 0.0  # s rinteen ja seinän välissä ilman lattiaa ja putoamatta (V-687)
@@ -94,15 +94,6 @@ func _ready() -> void:
 	_bag.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
 	_body.add_child(_bag)
 	_bag.visible = false
-	# Kaisuan dieselkanisteri vasemmassa kädessä (kaisua.gd).
-	var can := Node3D.new()
-	# Roikkuu vasemmalla kyljellä käden alla (hahmon juuressa, ei käden luussa: pysyy pystyssä).
-	B.mesh(can, B.boxm(Vector3(0.12, 0.32, 0.26)), Vector3.ZERO, Color(0.92, 0.92, 0.88))
-	B.mesh(can, B.boxm(Vector3(0.04, 0.05, 0.12)), Vector3(0, 0.18, -0.04), Color(0.85, 0.15, 0.1))
-	can.position = Vector3(-0.34, 0.6, 0.0)
-	add_child(can)
-	_kanister = can
-	can.visible = false
 	_cam = Camera3D.new()
 	_cam.fov = 70.0
 	_cam.far = 900.0
@@ -144,6 +135,7 @@ func tyonna(aisa: Transform3D) -> void:
 
 func tyonto_irti() -> void:
 	Kanto.irti(_body)
+	_kanisteri_ote()
 
 
 
@@ -160,6 +152,7 @@ func set_held(node: Node3D, grip := {}) -> void:
 		if is_instance_valid(_held):
 			_held.queue_free()
 		_held = null
+		_kanisteri_ote()
 	if node != null:
 		if grip.has("kanto"):
 			_kanto = true
@@ -194,7 +187,22 @@ func sit(on: bool, root := Vector3.ZERO, yaw := 0.0, cam_yaw := 0.0) -> void:
 
 
 func set_kanister(on: bool) -> void:
-	_kanister.visible = on
+	if on == (_kanister != null):
+		return
+	if on:
+		_kanister = Kanto.kanisteri()
+		Kanto.ota(_body, "kanisteri", _kanister)
+	else:
+		_kanister.queue_free()
+		_kanister = null
+		Kanto.irti(_body, ["_l"])
+
+
+## Vasen käsi takaisin kanisterin kahvaan, kun toinen esine tai leikkurin aisa on vapauttanut molemmat kädet.
+func _kanisteri_ote() -> void:
+	if _kanister != null:
+		_kanister.get_parent().remove_child(_kanister)
+		Kanto.ota(_body, "kanisteri", _kanister)
 
 
 func is_stunned() -> bool:

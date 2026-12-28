@@ -344,3 +344,7 @@ Pontikkavehkeet (`scripts/pontikkavehkeet.gd`) on mallinnettu koodissa. Esikuvin
 `Salapolttimo_Suomen_sydänmailla.jpg`, `Puskari_ajamine_Alam-Lindas_1920ndatel.jpg`, `Samogon.JPG` ja `Vilho_Lampi_-_Moonshiners.jpg` (keitin),
 `Milk_Can_40L.jpg`, `Milchkannen_2011.JPG` ja `Aluminium_milk_churn_stamped_with_level_markers_from_4_to_10_gallons.jpg` (maitotonkka).
 Sokerisäkin painokuva (`assets/mokki/sokerisakki.png`) on oma työ (`tools/sokerisakki_painatus.py`, pelin omat fontit), eikä siinä ole oikeaa merkkiä.
+
+Santun RC-helikopteri (`scripts/kopterimalli.gd`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
+`RC_helicopter_30class.jpg`, `Rcheli.jpg` ja `Heli_modell.jpg` sekä myynti- ja harrastussivujen kuvia Kyoshon 30-luokan koptereista
+(Concept 30, Nexus 30). Väritys on oma, eikä mallissa ole merkkiä tai logoa.

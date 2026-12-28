@@ -113,7 +113,7 @@ func _ready() -> void:
 	var osat := m.find_children("*", "MeshInstance3D", true, false)
 	for mi: MeshInstance3D in osat:
 		alin = minf(alin, (mi.global_transform * mi.get_aabb()).position.y)
-	_ok(osat.size() > 35 and absf(alin + 0.14) < 0.012, "RC-helikopteri: %d osaa, suksien pohja %.3f m" % [osat.size(), alin])
+	_ok(osat.size() == 3 and absf(alin + 0.14) < 0.002, "RC-helikopteri: %d osaa, suksien pohja %.3f m" % [osat.size(), alin])
 	if DisplayServer.get_name() != "headless" and _out != "":
 		await _kuvat(inv, m)
 	print("TESTI valmis, vikoja %d" % vikoja)

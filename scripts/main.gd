@@ -1150,7 +1150,6 @@ func _ready() -> void:
 	_drone_parked = Node3D.new()
 	add_child(_drone_parked)
 	_drone_parked.position = _drone_pad(false) + Vector3(0, 0.16, 0)
-	DroneGame.make_model(_drone_parked)
 	_build_hud()
 	cutscene = Cutscene.new()
 	_ajastus("kartta, reppu ja ääni")
@@ -1245,6 +1244,7 @@ func _ready() -> void:
 	if ei_3d and _farm_deferred:  # selaimessa Kaisuan tila nyt: pelin alettua se jähmettäisi pelin (koneiden äänet lopuissa)
 		await _loading_step.call("Kaisuan tila", 0.99)
 		await mokki.finish_farm_vaiheittain()
+		_kopterin_malli()  # ennen pihan ensimmäistä kuvaa
 		_farm_deferred = false
 		_ajastus("Kaisuan tila")
 	while Taustarakennus.valikossa:  # valmista pelaajan valintaan asti: pihan ensimmäinen kuva jähmettäisi valikon
@@ -1293,10 +1293,13 @@ func _ready() -> void:
 		menu.maailma_valmis()  # latausta odottanut valinta (Jatka, Uusi peli, tallennuksen lataus) toteutuu nyt
 	_ajastus("valikko ja aamu")
 	_maybe_screenshot()
-	if _farm_deferred:  # valikko on jo ruudulla: Kaisuan tila (1,2 s) rakentuu sen takana, ei latausruudun aikana
+	if not _farm_deferred:  # testit ja selain
+		_kopterin_malli()
+	else:  # valikko on jo ruudulla: Kaisuan tila (1,2 s) rakentuu sen takana, ei latausruudun aikana
 		await get_tree().process_frame
 		await get_tree().process_frame
 		await mokki.finish_farm_vaiheittain()  # ruutu jokaisen vaiheen välissä: valikko pysyy vasteisena
+		_kopterin_malli()
 		_farm_deferred = false
 		_ajastus("Kaisuan tila")
 
@@ -3307,9 +3310,17 @@ func _tatit_pois(n: int) -> void:
 		_sappi_tiedossa = false
 
 
+## Lavalla odottavan RC-helikopterin malli (n. 65 ms): käynnistyksessä vasta Kaisuan tilan perässä valikon takana, jottei se hidasta
+## alkua, ja viimeistään mökillä (_drone_logic).
+func _kopterin_malli() -> void:
+	if _drone_parked.get_child_count() == 0:
+		DroneGame.make_model(_drone_parked)
+
+
 ## RC-helikopterin alusta mökin pihalla: jalan E lähettää kopterin ilmaan. Kutsutaan vain mökillä (_outside_logic), ja
 ## kopteri odottaa alustalla, kun sillä ei lennetä.
 func _drone_logic() -> void:
+	_kopterin_malli()
 	var at_m := _at_mokki()
 	var parked := _drone_pad(at_m) + Vector3(0, 0.16, 0)
 	if _drone_parked.position.distance_to(parked) > 0.005:
