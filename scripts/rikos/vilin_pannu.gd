@@ -82,6 +82,7 @@ func _rakenna() -> void:
 	_mies.rotation.y = B.yaw_to(Korpikeittaja.TYNNYRI - PAIKKA)
 	_mies.play("Idle", 0.0)
 	var liike := Liike.new()
+	liike.name = "Liike"
 	liike.osa = self
 	_mies.add_child(liike)
 	_mopo = Node3D.new()

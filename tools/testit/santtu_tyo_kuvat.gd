@@ -9,9 +9,12 @@ const Tyo := preload("res://scripts/santtu_tyo.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Asento := preload("res://tools/testit/asento.gd")
 const Puupinta := preload("res://scripts/puupinta.gd")
+const ViliMopo := preload("res://scripts/vili.gd")
+const VilinPannu := preload("res://scripts/rikos/vilin_pannu.gd")
+const Keittaja := preload("res://scripts/korpikeittaja.gd")
 
 ## laji -> [animaatio, vaiheet]
-const LAJIT := {"kirves": ["Idle", [0.0, 0.05, 0.16, 0.30, 0.50, 0.72, 0.90, 0.96]], "saha": ["Idle", [0.0, 0.25, 0.5]], "talikko": ["Idle", [0.0, 0.2, 0.36, 0.56, 0.8]],
+const LAJIT := {"kirves": ["Idle", [0.0, 0.05, 0.16, 0.30, 0.50, 0.72, 0.90, 0.96]], "saha": ["Idle", [0.0, 0.25, 0.5]], "talikko": ["Idle", [0.0, 0.2, 0.36, 0.56, 0.8]], "mela": ["Idle", [0.0, 0.25, 0.5, 0.75]],
 	"vasara": ["Fixing_Kneeling", [0.0, 0.3, 0.7, 0.92]], "jakoavain": ["Fixing_Kneeling", [0.0, 0.25, 0.5]], "maila": ["Idle", [0.0, 0.25, 0.5]],
 	"tikat": ["Idle", [0.0, 0.1, 0.4, 0.7, 0.93]], "onki": ["Sitting_Idle", [0.05, 0.5]], "kiikari": ["Idle", [0.0]], "kiulu": ["Idle", [0.0]], "halot": ["Idle", [0.0]]}
 
@@ -59,7 +62,7 @@ func _ready() -> void:
 
 
 func _laji(laji: String) -> void:
-	var c := Looks.make(self, Mokki.SANTTU_LOOK)
+	var c := Looks.make(self, ViliMopo.LOOK_VILI if laji == "mela" else Mokki.SANTTU_LOOK)  # mäskiä hämmentää Vili
 	c.play(LAJIT[laji][0], 0.0)
 	if LAJIT[laji][0] == "Fixing_Kneeling":
 		c.anim.seek(1.3, true)  # polvillaan asti
@@ -74,6 +77,9 @@ func _laji(laji: String) -> void:
 	var kohde := Vector3.INF
 	if laji == "onki":
 		kohde = c.transform.affine_inverse() * Vector3(0.1, -0.55, -3.3)
+	if laji == "mela":  # sama etäisyys kuin pannulla (rikos/vilin_pannu.gd _hammenna)
+		var v: Vector3 = Keittaja.TYNNYRI - VilinPannu.PAIKKA
+		kohde = Vector3(0, preload("res://scripts/pontikkavehkeet.gd").MASKI_Y, -Vector2(v.x, v.z).length())
 	var tyo: RefCounted = Tyo.tee(c, laji, kohde)
 	print("TYO %s: aloitus %.0f ms" % [laji, (Time.get_ticks_usec() - t0) / 1000.0])
 	_t = 3.0

@@ -316,13 +316,13 @@ func paivita(u: float, t: float) -> void:
 func _mela(u: float) -> void:
 	var a := TAU * u
 	_vartalo(0.20 + 0.035 * sin(a), 0.09, Vector3(0.018 * cos(a), -0.02, -0.03 + 0.015 * sin(a)))
-	var ala := kohde + Vector3(cos(a) * 0.095, -0.38, sin(a) * 0.095)
-	var yla := kohde + Vector3(0.015 - cos(a) * 0.040, 0.50, 0.105 - sin(a) * 0.030)
+	var ala := kohde + Vector3(cos(a) * 0.080, -0.35, sin(a) * 0.065)
+	var yla := kohde + Vector3(-0.07 - cos(a) * 0.040, 0.50, 0.15 - sin(a) * 0.012)  # varren yläpää vartaloa kohti: vasen ranne yltää kiertämään
 	var y := (yla - ala).normalized()
 	var x := (Vector3.RIGHT - y * y.x).normalized()
 	esine.transform = Transform3D(Basis(x, y, x.cross(y)), ala)
-	_kasi("_l", Pontikka.MELA_R, ala + y * 0.88, y, Vector3(-0.34, -0.36, 0.06))
-	_kasi("_r", Pontikka.MELA_R, ala + y * 1.07, y, Vector3(0.36, -0.30, 0.06))
+	_kasi("_l", Pontikka.MELA_R, ala + y * 0.95, y, Vector3(-0.50, -0.15, 0.06))
+	_kasi("_r", Pontikka.MELA_R, ala + y * 1.11, y, Vector3(0.36, -0.30, 0.06))
 
 
 ## Kärryssä odottavan halon alapää (kottikärryt vasemmalla, santtu_puuhat.gd ja mokki.gd _build_chore_spots).

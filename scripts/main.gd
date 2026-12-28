@@ -3295,7 +3295,7 @@ func _tatit_pois(n: int) -> void:
 func _drone_logic() -> void:
 	var at_m := _at_mokki()
 	var parked := _drone_pad(at_m) + Vector3(0, 0.16, 0)
-	if _drone_parked.position.distance_to(parked) > 0.5:
+	if _drone_parked.position.distance_to(parked) > 0.005:
 		_drone_parked.position = parked
 	if _hint.text != "" or player != walker_out or player.is_stunned():
 		return
@@ -3316,9 +3316,9 @@ func _drone_logic() -> void:
 		_start_drone()
 
 
-## Alustan keskipiste maanpinnalla (maailmassa): mökin piha (at_m on jäänne, ei vaikuta).
+## Lavan keskipiste levyn alapinnassa (maailmassa): mökin piha (at_m on jäänne, ei vaikuta).
 func _drone_pad(at_m: bool) -> Vector3:
-	return mokki.gpos(Mokki.DRONE_LOCAL)
+	return mokki.to_global(mokki.drone_pinta())
 
 
 ## Kuvattavien kohteiden nimet (id -> nimi) paikan mukaan.
@@ -3374,7 +3374,9 @@ func _start_drone() -> void:
 			var code: int = vlw.code_at(l.x, l.z)
 			var wet: bool = code == vlw.WATER or (code == vlw.OUTSIDE and hh < vlw.water_level - 0.3)
 			return Vector2(1.0 if wet else -1.0, vlw.to_global(Vector3(l.x, (hh + 1.2 if code == vlw.WATER else maxf(hh, vlw.water_level)) if wet else hh, l.z)).y)
-		d.ground = func(x: float, z: float) -> float: return surface.call(x, z).y
+		d.ground = func(x: float, z: float) -> float:
+			var y: float = surface.call(x, z).y
+			return maxf(y, pad.y) if Vector2(x - pad.x, z - pad.z).length() < DroneGame.Alusta.PUOLI else y  # lava on vaakasuorassa rinteen yllä
 		d.is_water = func(x: float, z: float) -> bool: return surface.call(x, z).x >= 0.0
 		d.in_bounds = func(q: Vector2) -> bool: return q.distance_to(Vector2(mokki.global_position.x, mokki.global_position.z)) < MOKKI_DRONE_R
 	d.photographed.connect(_on_drone_photo)
@@ -23274,7 +23276,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 ## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
@@ -23691,7 +23693,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka

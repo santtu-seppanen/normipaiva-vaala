@@ -206,7 +206,7 @@ const HUNT_LOCAL := Vector3(-30.0, 0, 5.0)     # metsästyslava syvemmällä met
 const HUNT_GLADE := Vector2(HUNT_LOCAL.x - 14.0, HUNT_LOCAL.z)
 const HUNT_GLADE_R := 10.0
 const PINGIS_LOCAL := Vector3(-7.5, 0, 9.0)    # pihapingiksen mailat kannolla Santun vasemmalla puolella
-const DRONE_LOCAL := Vector3(-4.5, 0, -7.5)    # RC-helikopterin alusta pysäköintipaikan vieressä mökin takana
+const DRONE_LOCAL := Vector3(-11.5, 0, 8.5)    # RC-helikopterin alusta avoimella etupihalla pingiskannon ja kompostin välissä: näkyy Santun luota, ei saapumisreitillä
 const MOPO_LOCAL := Vector3(-1.2, 0, -8.0)     # Paapelin mopo parkissa mökin takana: E ajaa Vaalaan Siitariin
 ## Santun hommat (santun_hommat.gd, main.gd _hommat_*): puupaikka, halkopino, huussi, komposti, päädyn nurmikko,
 ## tikkaat räystääseen, ampiaispesä saunan terassilla, laiturin korjauskohta ja paljun pumppu rannassa.
@@ -423,6 +423,7 @@ var kaisua: Node3D  # Kaisuan tila (kaisua.gd), rakennetaan mökin mukana
 ## Maasto, vedet, tiet, naapurit ja metsä tulevat Vaalasta (se leipoo maaston mökin omaksi, vaala.gd _patch_mokki_ground);
 ## mökki rakentaa vain oman pihansa, laiturin ja kohteensa. Salmisten ja Keskimmäisen kohteet ovat Vaalan järviseudulla.
 var world_builder := Callable()
+var _drone_y := NAN  # RC-helikopterin lavan korkeus (drone_pinta), kun piha on rakennettu
 var shared: Node3D = null
 
 
@@ -1692,6 +1693,16 @@ static func water_y() -> float:
 ## Paikallinen piste maanpinnalle (y = h + local.y) maailmakoordinaatteina.
 func gpos(local: Vector3) -> Vector3:
 	return to_global(Vector3(local.x, h(local.x, local.z) + local.y, local.z))
+
+
+## RC-helikopterin lavan paikka mökin kehyksessä: levyn alapinta vaakasuorassa korkeimman maan yllä (kopterialusta.gd).
+func drone_pinta() -> Vector3:
+	if not is_nan(_drone_y):
+		return Vector3(DRONE_LOCAL.x, _drone_y, DRONE_LOCAL.z)
+	var y: float = DroneGame.Alusta.korkeus(DRONE_LOCAL, pinta_h)
+	if built:
+		_drone_y = y
+	return Vector3(DRONE_LOCAL.x, y, DRONE_LOCAL.z)
 
 
 ## Kuistin kansi pesuhuoneen oven edessä (maailmassa).
@@ -4375,8 +4386,8 @@ func _nav_build() -> void:
 	]
 	for bx in boxes:
 		_nav_rect(Rect2(bx[0] - bx[1] / 2.0, bx[1]).grow(NAV_BODY))
-	# Pyöreät esteet: palju, nuotiopaikka, pölkky, pingiskanto, tikkataulun mänty, mopo, pumppu, terassin tolpat.
-	var circles := [[TUB_LOCAL, 1.25], [NUOTIO_LOCAL, 0.65], [PUU_CHOP_LOCAL, 0.4], [PUU_CHOP_LOCAL + PUU_KARRY, 0.28], [TERVA_LOCAL, 1.9], [PINGIS_LOCAL, 0.32],
+	# Pyöreät esteet: palju, nuotiopaikka, pölkky, pingiskanto, RC-helikopterin alusta ja kanisteri, tikkataulun mänty, mopo, pumppu, terassin tolpat.
+	var circles := [[TUB_LOCAL, 1.25], [NUOTIO_LOCAL, 0.65], [PUU_CHOP_LOCAL, 0.4], [PUU_CHOP_LOCAL + PUU_KARRY, 0.28], [TERVA_LOCAL, 1.9], [PINGIS_LOCAL, 0.32], [DRONE_LOCAL + Vector3(0.35, 0, 0), 1.2],
 		[DART_TREE, 0.35], [MOPO_LOCAL, 0.8], [pump_local(), 0.35], [Vector3(2.1, 0, 18.2), 0.15], [Vector3(2.1, 0, 20.0), 0.15],
 		[KITCHEN_LOCAL + Vector3(-1.8, 0, 0.6), 0.1], [KITCHEN_LOCAL + Vector3(1.2, 0, 0.6), 0.1],
 		[KITCHEN_LOCAL + Vector3(-1.8, 0, 3.4), 0.1], [KITCHEN_LOCAL + Vector3(1.2, 0, 3.4), 0.1]]

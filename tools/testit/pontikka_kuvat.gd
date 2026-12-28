@@ -119,6 +119,7 @@ func run() -> void:
 			await _frames(50)
 			_ok(o._tyo != null and not k.mela.visible, "Vili hämmentää, tynnyrin oma mela piilossa")
 			main.set_process(false)
+			v.get_node("Liike").set_process(false)  # muuten pelin oma vaihe ja testin vaihe vuorottelevat, ja kädet jäävät niiden väliin
 			var t := 3.0
 			for u: float in [0.0, 0.25, 0.5, 0.75]:
 				for i in 6:
