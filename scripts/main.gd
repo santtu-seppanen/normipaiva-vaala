@@ -3314,7 +3314,7 @@ func _tatit_pois(n: int) -> void:
 func _drone_logic() -> void:
 	var at_m := _at_mokki()
 	var parked := _drone_pad(at_m) + Vector3(0, 0.16, 0)
-	if _drone_parked.position.distance_to(parked) > 0.5:
+	if _drone_parked.position.distance_to(parked) > 0.005:
 		_drone_parked.position = parked
 	if _hint.text != "" or player != walker_out or player.is_stunned():
 		return
@@ -3335,9 +3335,9 @@ func _drone_logic() -> void:
 		_start_drone()
 
 
-## Alustan keskipiste maanpinnalla (maailmassa): mökin piha (at_m on jäänne, ei vaikuta).
+## Lavan keskipiste levyn alapinnassa (maailmassa): mökin piha (at_m on jäänne, ei vaikuta).
 func _drone_pad(at_m: bool) -> Vector3:
-	return mokki.gpos(Mokki.DRONE_LOCAL)
+	return mokki.to_global(mokki.drone_pinta())
 
 
 ## Kuvattavien kohteiden nimet (id -> nimi) paikan mukaan.
@@ -3393,7 +3393,9 @@ func _start_drone() -> void:
 			var code: int = vlw.code_at(l.x, l.z)
 			var wet: bool = code == vlw.WATER or (code == vlw.OUTSIDE and hh < vlw.water_level - 0.3)
 			return Vector2(1.0 if wet else -1.0, vlw.to_global(Vector3(l.x, (hh + 1.2 if code == vlw.WATER else maxf(hh, vlw.water_level)) if wet else hh, l.z)).y)
-		d.ground = func(x: float, z: float) -> float: return surface.call(x, z).y
+		d.ground = func(x: float, z: float) -> float:
+			var y: float = surface.call(x, z).y
+			return maxf(y, pad.y) if Vector2(x - pad.x, z - pad.z).length() < DroneGame.Alusta.PUOLI else y  # lava on vaakasuorassa rinteen yllä
 		d.is_water = func(x: float, z: float) -> bool: return surface.call(x, z).x >= 0.0
 		d.in_bounds = func(q: Vector2) -> bool: return q.distance_to(Vector2(mokki.global_position.x, mokki.global_position.z)) < MOKKI_DRONE_R
 	d.photographed.connect(_on_drone_photo)
@@ -13505,11 +13507,13 @@ func _ensure_mokki_lawn() -> void:
 	mokki_lawn.pivot = Vector2(c.x, c.z)
 	mokki_lawn.angle = -mokki.global_rotation.y
 	var lk: Vector3 = Mokki.LAWN_MOWER_LOCAL
-	mokki_lawn.mower_park = mk * Vector3(lk.x, Mokki.h(lk.x, lk.z) + lk.y, lk.z)
+	# Näkyvä maa (ground_h, Vaalan maasto), ei mökin karkea korkeusmalli (Mokki.h): se on nurmikolla jopa 8 cm alempana, jolloin
+	# nurmi ja leikkuri jäivät rinteen sisään.
+	mokki_lawn.mower_park = mk * Vector3(lk.x, mokki.ground_h(lk.x, lk.z) + lk.y, lk.z)
 	var inv := mk.affine_inverse()
 	mokki_lawn.height_fn = func(x: float, z: float) -> float:
 		var l: Vector3 = inv * Vector3(x, 0, z)
-		return mk.origin.y + Mokki.h(l.x, l.z)
+		return mk.origin.y + mokki.ground_h(l.x, l.z)
 	add_child(mokki_lawn)
 	mokki_lawn.visible = mokki.visible
 	mokki_lawn.process_mode = mokki.process_mode
@@ -13522,7 +13526,7 @@ func _set_carry(kind: String) -> void:
 	if walker_out == null:
 		return
 	if kind.begins_with("kalle_"):  # Kallen kuorma olalla (#162)
-		walker_out.set_held(KalleKeikka.kuorma_malli(kind), {}, KalleKeikka.kuorma_luu(kind), KalleKeikka.kuorma_offset(kind))
+		walker_out.set_held(KalleKeikka.Kuorma.tee(kind), {"kanto": kind})
 	else:
 		walker_out.set_held(Hommat.held_model(kind) if kind != "" else null, Hommat.held_grip(kind))
 
@@ -23291,7 +23295,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 ## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
@@ -23708,7 +23712,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -31816,7 +31820,7 @@ func _maybe_screenshot() -> void:
 				var t0 := Time.get_ticks_usec()
 				var route: Array = mokki._route(Vector2(Mokki.SANTTU_LOCAL.x, Mokki.SANTTU_LOCAL.z + 0.6), Vector2(at.x, at.z))
 				var us := Time.get_ticks_usec() - t0
-				var hits := 0
+				var hits := []
 				var from := Vector2(Mokki.SANTTU_LOCAL.x, Mokki.SANTTU_LOCAL.z + 0.6)
 				var length := 0.0
 				for k in route.size():
@@ -31825,10 +31829,10 @@ func _maybe_screenshot() -> void:
 					for m in range(1, n):
 						var c: Vector2 = from.lerp(q, float(m) / n)
 						if not mokki._free(mokki._cell(c)) and c.distance_to(Vector2(at.x, at.z)) > 1.0 and m > 2:
-							hits += 1
+							hits.append(c.snapped(Vector2(0.1, 0.1)))
 					length += from.distance_to(q)
 					from = q
-				print("REITTI %s: %d pistettä, %.0f m, %.1f ms, esteissä %d" % [id, route.size(), length, us / 1000.0, hits])
+				print("REITTI %s: %d pistettä, %.0f m, %.1f ms, esteissä %d" % [id, route.size(), length, us / 1000.0, hits.size()] + (" %s" % [hits] if hits.size() > 0 else ""))
 			walker_out.activate_camera()
 			pu._abort()
 			mokki.santtu_go_home()

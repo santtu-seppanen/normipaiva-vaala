@@ -599,11 +599,11 @@ static func _muki(e: S.Era, p: Vector3, c: Color, kulma := 0.0, kahvi := false) 
 	e.b.add(korva, Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.RIGHT, PI / 2.0), p + Vector3(cos(a) * 0.044, 0.047, sin(a) * 0.044)), c)
 
 
-static func muki(c: Color, kulma := 0.0) -> Node3D:
+static func muki(c: Color, kulma := 0.0, kahvi := false) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Muki"
 	var e := S.Era.new()
-	_muki(e, Vector3.ZERO, c, kulma)
+	_muki(e, Vector3.ZERO, c, kulma, kahvi)
 	e.valmis(n, "Muki", pinta(0.22))
 	return n
 
