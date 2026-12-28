@@ -9,7 +9,8 @@ rakentuu sen alla, ja peli alkaa videon loputtua (docs/kehitys.md "Selainversion
 (--ajastus), samoin siinä käännettyjen varjostinohjelmien määrä ja niiden odotus (oma laskuri sivulla: ruutu voi seistä pelkän
 käännöksen takia). Kunnossa, kun viimeinen vaihe (valikko) tulostuu ja video on toistunut loppuun. Vika: aikaraja (jumi kertoo
 viimeisen vaiheen), skriptivirhe, moottorin kaatuminen, toistumatta jäänyt video, valikon biisi, joka ei soi tai jää
-videon alle, tai varjostinluettelo (varjostimet.bin), joka ei osu. Säikeettömän selainversion jumit eivät näy työpöydällä: 8.–25.12.2026 lataus jäi ikuisesti vaiheeseen "Pyörä…".
+videon alle, tai varjostinluettelo (varjostimet.bin), joka ei osu. Säikeettömän selainversion jumit eivät näy työpöydällä:
+8.–25.12.2026 lataus jäi ikuisesti vaiheeseen "Pyörä…".
 """
 import functools
 import http.server
