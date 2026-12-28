@@ -68,6 +68,7 @@ näyttävät kiukaan tulen klo 23.30: valo jää hirsien sisään, eikä paista 
 `tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
 
 `tools/testit/aja.sh --kiintea scene pingis_piha [-- --ruutuja=2400 --kello=13 --loppu]`: pihapingisottelu mökin oikealla kentällä kahden tietokoneen välillä: jalat, pallo ja lapa rinteessä, läpimenot, pihan Santun, kävelijän ja kannon mailojen piilotus ja paluu, kameran esteetön näkymä; kuvat vaiheista. Ilman näyttöä vain mittaukset.
+`tools/testit/aja.sh scene pumppu_piha`: mökin rannan pumppu: kehikko, imuletku ja täyttöletku näkyvän hiekan pinnassa (mitattu piirretyistä kolmioista), siivilä vedessä, letku paljun laidan yli, tila kivipelin katsojalle, käynti (tärinä, savu, vesi) ja kuvat. Malli yksinään joka suunnasta: `aja.sh tscn tools/testit/pumppu_kuvat.tscn [--vain=<nimen alku>]`. Santun huolto: `aja.sh scene santtu_pihalla_kuvat -- --vain=pumppu`.
 
 `tools/testit/aja.sh tscn tools/testit/pihapingis_vaiheet.tscn` ja `pihapingis.tscn`: pihapingiksen lyönnit vaiheittain ja kokonainen ottelu näppäimillä; mittaa osuman, luiston, läpimenot ja nykäykset ([pihapingis.md](pihapingis.md)).
 

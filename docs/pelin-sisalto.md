@@ -128,6 +128,9 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   allasharjalla. Kun kamiina on lämmittänyt veden, pelaaja istuu paljussa oikeasti (`cutscene.gd palju_lepo`). Samoin istuminen näkyy
   telkkarin ääressä mökillä ja kodeissa (`tv_kuva.gd`: ohjelma kellonajan mukaan), laavulla ja Kympin paikan kantapöydässä, ja Dingon telkkari
   heitetään ikkunasta kaksin (`telkkarin_heitto.gd`).
+- **Rannan pumppu** (`pumppu_malli.gd`, `mokki.gd _build_pump`): 90-luvun bensakäyttöinen vesipumppu laiturin tyven vieressä. Vihreä
+  imuletku menee siivilöineen järveen, ja sininen täyttöletku vedetään pihan poikki paljun laidan yli, kun palju on harjattu. Käydessä
+  pumppu tärisee ja savuttaa ja letkun päästä tulee vettä paljuun. Santtu kiristää välillä äänenvaimentimen suojan pulttia.
 - **Pihan nuotio** (`mokki.gd _build_nuotio`, `main.gd _nuotio_logic`): paljun edessä kaivonrengasnuotio, jota Santun ja vieraan
   kannot katsovat: betoninen kaivonrengas (0,98 m leveä, 0,38 m korkea; nokinen, lohkeillut ja halkeillut reuna), ympärillä
   harmaa sorakehä, kyljessä kääntöritilä puukahvalla ja sisällä tuhkaa ja hiiliä (`kaivonrengas.gd`,

@@ -10382,20 +10382,18 @@ func _build_mokki_yard() -> void:
 	sand.material_override = _ground_mat(Color(0.58, 0.52, 0.38), Color(0.7, 0.63, 0.47), 0.06, 1.2)
 	yard.add_child(sand)
 	# Hiekkalaikku rannan kiuaskivikasan alla (mokki.gd KIVIHIEKKA_C, kivet_game.gd): rannan kirjavalla pohjalla tummat kivet
-	# eivät erottuisi. Sama korkeus kuin pihan hiekalla (maasto + 5 cm, mokki.gd kivimaa); reuna on epäsäännöllinen ja painuu
-	# maan alle, ettei siihen jää porrasta. Pinta on pihan hiekkaa tasaisempi (kuoppaisuus 0,2): pihan hiekan kuoppien varjot
+	# eivät erottuisi. Leikataan maaston ruudukon viivoilla kuten pihan hiekka, joten korkeus on sama (maasto + HIEKKA_NOSTO,
+	# mokki.gd kivimaa ja pinta_h) eivätkä esineet uppoa siihen; reuna on epäsäännöllinen (mokki.gd kivihiekan_reuna). Pinta on pihan hiekkaa tasaisempi (kuoppaisuus 0,2): pihan hiekan kuoppien varjot
 	# ovat kiven kokoisia tummia laikkuja, joista pientä kiveä ei erota.
 	var st2 := SurfaceTool.new()
 	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var kc: Vector3 = MokkiScript.KIVIHIEKKA_C
-	var kr: float = MokkiScript.KIVIHIEKKA_R
 	var n2 := 48
 	var rings2 := 7
 	var laikku := func(f: float, a: float) -> Vector3:
-		var r := kr * (1.0 + 0.1 * sin(a * 3.0 + 0.8) + 0.06 * sin(a * 7.0 + 2.1) + 0.025 * sin(a * 17.0 + 0.4)) * f
-		var lp := kc + Vector3(cos(a) * r, 0, sin(a) * r * 0.9)
-		var g: Vector3 = to_vaala.call(lp)
-		return Vector3(lp.x, g.y + (0.05 if f < 0.99 else -0.06), lp.z)
+		var r: float = MokkiScript.kivihiekan_reuna(a) * f
+		var m: Vector2 = MokkiScript.to_map2(Vector2(kc.x + cos(a) * r, kc.z + sin(a) * r * 0.9))
+		return Vector3(m.x, 0, m.y)
 	for ri in rings2:
 		for i in n2:
 			var a0 := TAU * i / n2
@@ -10405,8 +10403,21 @@ func _build_mokki_yard() -> void:
 			var tri: Array = [laikku.call(f0, a0), laikku.call(f1, a0), laikku.call(f1, a1)]
 			if ri > 0:
 				tri.append_array([laikku.call(f0, a0), laikku.call(f1, a1), laikku.call(f0, a1)])
-			for v: Vector3 in tri:
-				st2.add_vertex(v)
+			for k in range(0, tri.size(), 3):
+				var osat := PackedVector3Array()
+				Terrain.conform_tri(tri[k], tri[k + 1], tri[k + 2], osat, Vector2(_x0, _z0), _cell)
+				for t in range(0, osat.size() - 2, 3):
+					var kolmio: Array[Vector3] = []
+					for s in 3:
+						var l: Vector2 = MokkiScript.to_local2(Vector2(osat[t + s].x, osat[t + s].z))
+						kolmio.append(Vector3(l.x, h(osat[t + s].x, osat[t + s].z) + MokkiScript.HIEKKA_NOSTO, l.y))
+					var suunta := (kolmio[1] - kolmio[0]).cross(kolmio[2] - kolmio[0])
+					if suunta.length() < 1e-5:
+						continue
+					if suunta.y > 0.0:  # etupuoli ylöspäin
+						kolmio.reverse()
+					for v in kolmio:
+						st2.add_vertex(v)
 	st2.generate_normals()
 	var kivihiekka := MeshInstance3D.new()
 	kivihiekka.name = "Kivihiekka"
