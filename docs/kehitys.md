@@ -1660,8 +1660,9 @@ usvaa ja varjoja). Auringon varjon päälläolo, kaskadit ja pehmennys sekä
 hehku ja SSAO vaihtavat jokaisen pinnan varjostimen, joten selaimessa ne valitaan latauksen laadun mukaan (erittäin matala, matala tai
 vähintään keski, `main.gd _selaimen_laatu`). Laadun vaihto kesken pelin muuttaa vain varjon etäisyyttä ja tarkkuutta, ja valikko kertoo,
 että loput vaihtuvat, kun sivu ladataan uudelleen (`Settings.laatu_huomautus`). Latauspalkista `PIHAN_ALKU`:n jälkeinen osa on näitä kuvia (`PIHAN_VERSIOT` = montako varjostinversiota
-niihin noin kuuluu; `--ajastus` tulostaa oikean luvun). Kun selaimen lataus kestää yli 8 s, latausruutuun ja alkuvideon alakulmaan tulee
-teksti "Tässä menee hetki…" (`_lataus_nayta`), jottei hidasta latausta luulla jumiksi. Mittaus: `python3 tools/testit/selain_mittaus.py <web-kansio tai
+niihin noin kuuluu; `--ajastus` tulostaa oikean luvun). Kun selaimen lataus kestää yli 8 s, latausruutuun tulee
+teksti "Tässä menee hetki…" (`_lataus_nayta`), jottei hidasta latausta luulla jumiksi. Jos lataus on kesken alkuvideon loputtua, sivu näyttää
+itse samannäköisen latausruudun (`window.alkuvideo.kerro`); muuta molempia, jos muutat toista (`main.gd _loading_show`). Mittaus: `python3 tools/testit/selain_mittaus.py <web-kansio tai
 https-osoite/> [--ajuri=…]` pelaa vietyä peliä Chromessa ja tulostaa vaiheittain pisimmän ruudun ja käännetyt varjostimet; yli 5 s:n ruutu on
 vika. `selain_ajuri_jarvi.gd` = kävely laiturille ja kalastus, `selain_ajuri_tilat.gd` = tulet, ilta, sade, reppu ja asetusten vaihto. `--korvaa=
 scripts/x.gd=scripts/x.gd` vaihtaa skriptin ilman uutta vientiä; ei `mokki.gd`, `vaala.gd` eikä `forest.gd`, koska valmis välimuisti kuuluu

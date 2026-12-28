@@ -19,7 +19,7 @@ MUODOT = {'mp4': ['-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-pix_fmt'
 
 SIVULLE = """<script>
 // Alkuvideo pelin päällä (tools/web/alkuvideo_sivulle.py, scripts/alkuvideo.gd). tila: soi, loppui tai virhe.
-window.alkuvideo = { tila: '', video: null, laatikko: null, rivi: null,
+window.alkuvideo = { tila: '', video: null, laatikko: null, lataus: null,
 	valmistele: function () {
 		if (this.video) return;
 		const v = this.video = document.createElement('video');
@@ -33,12 +33,11 @@ window.alkuvideo = { tila: '', video: null, laatikko: null, rivi: null,
 	},
 	soita: function (voima) {
 		this.valmistele();
-		const v = this.video, k = this.laatikko = document.createElement('div'), r = this.rivi = document.createElement('div');
+		const v = this.video, k = this.laatikko = document.createElement('div');
 		this.tila = 'soi';
 		k.style.cssText = 'position:fixed;inset:0;width:100%%;height:100%%;margin:0;padding:0;border:0;background:#000;z-index:10';
 		v.style.cssText = 'display:block;width:100%%;height:100%%;object-fit:contain;transition:opacity .4s;opacity:1';
-		r.style.cssText = 'position:absolute;right:20px;bottom:16px;font:16px system-ui,sans-serif;color:rgba(255,255,255,.75);text-shadow:0 1px 3px #000';
-		k.append(v, r); document.body.append(k);
+		k.append(v); document.body.append(k);
 		if (document.fullscreenElement && k.showPopover) { k.popover = 'manual'; k.showPopover(); }  // koko näytön pelin päälle
 		for (const t of this.syotteet) addEventListener(t, this.nielaise, { capture: true, passive: false });
 		v.muted = false; v.volume = voima;
@@ -56,20 +55,32 @@ window.alkuvideo = { tila: '', video: null, laatikko: null, rivi: null,
 		e.stopImmediatePropagation();
 		if (!(e.ctrlKey || e.metaKey || e.altKey || /^F[0-9]/.test(e.key || ''))) e.preventDefault();
 	},
-	kerro: function (teksti, keskelle) {  // keskelle: pitkän latauksen huomautus videon jälkeen mustalla
-		const r = this.rivi;
-		if (!r) return;
-		r.textContent = teksti;
-		if (keskelle) Object.assign(r.style, { left: '20px', bottom: 'auto', top: '50%%', transform: 'translateY(-50%%)',
-			textAlign: 'center', whiteSpace: 'pre-line', fontSize: '24px', lineHeight: '1.6' });
+	kerro: function (osuus, huomautus) {  // lataus kesken videon jälkeen: samannäköinen kuin pelin latausruutu (main.gd _loading_show)
+		if (!this.laatikko) return;
+		if (!this.lataus) {
+			const l = this.lataus = document.createElement('div');
+			l.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;'
+				+ 'padding:0 20px;background:#0d0f14;color:#fff;font:20px "Open Sans","Noto Sans",system-ui,sans-serif;text-align:center;transition:opacity .4s';
+			l.innerHTML = '<div style="font-size:min(64px,12vw);line-height:1.2;color:#fc3">NORMIPÄIVÄ</div>'
+				+ '<div style="font-size:min(22px,5vw);color:#ccc">V A A L A S S A</div>'
+				+ '<div style="width:min(560px,100%%);height:22px;background:#2e3038"><div style="height:100%%;background:#fc3;'
+				+ 'transform-origin:left;transform:scaleX(0);transition:transform .4s"></div></div>'
+				+ '<div></div><div style="min-height:3em;font-size:18px;line-height:1.5;color:#fc3;white-space:pre-line"></div>';
+			this.laatikko.append(l);
+		}
+		const [, , palkki, teksti, huom] = this.lataus.children;
+		palkki.firstChild.style.transform = 'scaleX(' + osuus + ')';
+		teksti.textContent = 'Ladataan ' + Math.floor(osuus * 100) + ' %%';
+		huom.textContent = huomautus;
 	},
 	virhe: function () { if (this.tila === 'soi') { this.tila = 'virhe'; this.pois(); } },
 	pois: function () {
-		const k = this.laatikko, v = this.video;
+		const k = this.laatikko, v = this.video, l = this.lataus;
 		if (!k) return;
-		this.laatikko = this.rivi = null;
+		this.laatikko = this.lataus = null;
 		for (const t of this.syotteet) removeEventListener(t, this.nielaise, true);
 		v.style.opacity = 0;
+		if (l) { l.style.opacity = 0; v.style.display = 'none'; }
 		const alku = v.volume, t0 = performance.now(), h = setInterval(() => {
 			const a = Math.min(1, (performance.now() - t0) / 400);
 			v.volume = alku * (1 - a);

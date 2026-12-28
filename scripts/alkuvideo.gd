@@ -20,7 +20,7 @@ const MERKKI_VIIVE := 0.6  # s: latausmerkki vasta, kun videon jälkeen on odote
 var loaded := false
 var load_text := "Ladataan"
 var load_frac := 0.0
-var _huomautus := ""  # pitkän latauksen teksti latausmerkin yläpuolelle (main.gd _lataus_nayta), sivulla ruudun keskellä
+var _huomautus := ""  # pitkän latauksen teksti sivun latausruutuun (main.gd _lataus_nayta)
 var _player: VideoStreamPlayer
 var _bar_bg: ColorRect
 var _bar: ColorRect
@@ -34,7 +34,7 @@ var _done := false
 var _odotus_alku := -1  # ms: video päättyi tai ohitettiin ennen latausta (latausmerkin viive)
 var _sivulla := sivulla()
 var _sivun_tila := "soi"  # window.alkuvideo.tila: soi, loppui tai virhe
-var _sivun_teksti := ""
+var _sivun_lataus := ""  # sivulle viimeksi kerrottu lataustilanne
 
 
 ## Toistaako selaimen sivu videon?
@@ -110,7 +110,7 @@ func _voimakkuus() -> float:
 	return clampf(v, 0.0, 1.0)
 
 
-## Sivun videon tila ja sen kulmassa näkyvä teksti, jos lataus on kesken videon loputtua.
+## Sivun videon tila ja sivun latausruutu, jos lataus on kesken videon loputtua.
 func _sivu_paivita() -> void:
 	var tila := str(JavaScriptBridge.eval("window.alkuvideo.tila", true))
 	if tila != _sivun_tila:
@@ -120,10 +120,10 @@ func _sivu_paivita() -> void:
 			visible = false  # latausruutu näkyviin
 			if loaded:
 				_finish()
-	var teksti := _label.text if _label.visible else ""
-	if teksti != _sivun_teksti:
-		_sivun_teksti = teksti
-		JavaScriptBridge.eval("window.alkuvideo.kerro(%s, %s)" % [JSON.stringify(teksti), _huomautus != ""], true)
+	var lataus := "%.3f, %s" % [load_frac, JSON.stringify(_huomautus)]
+	if _label.visible and lataus != _sivun_lataus:
+		_sivun_lataus = lataus
+		JavaScriptBridge.eval("window.alkuvideo.kerro(%s)" % lataus, true)
 
 
 func progress(text: String, frac: float, huomautus := "") -> void:
@@ -199,10 +199,8 @@ func _process(delta: float) -> void:
 	_label.visible = merkki
 	if merkki:
 		_label.text = "Ladataan" + ".".repeat(1 + (Time.get_ticks_msec() / 400) % 3)
-		if _huomautus != "":
-			_label.text = "%s\nLadataan %d %%" % [_huomautus, int(load_frac * 100.0)]
-		_label.size = Vector2(sz.x - 40, 0)
-		_label.position = Vector2(20, sz.y - 11 - _label.get_minimum_size().y)
+		_label.size = Vector2(220, 24)
+		_label.position = Vector2(sz.x - 220 - 20, sz.y - 34)
 	_keys.visible = loaded and _ending < 0.0 and not _sivulla
 	if _keys.visible:
 		_keys.set_text(Settings.cap("interact") + " Ohita")
