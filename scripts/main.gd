@@ -1369,7 +1369,7 @@ func _piirra_piha() -> void:
 	for i in 4:
 		cam.global_transform = Transform3D(Basis(Vector3.UP, i * TAU / 4.0) * oma.basis, oma.origin)
 		await piirto.kuva(cam)
-	var tulet: Array[Node3D] = mokki.tulet()
+	var tulet: Array[Node3D] = [mokki._sauna_fire, mokki._tub_fire, mokki._nuotio_fire, mokki._smoker_fire]
 	var paalla := tulet.map(func(t: Node3D) -> bool: return t.visible)
 	var laituri: Vector3 = mokki.to_global(mokki.DOCK_LOCAL + Vector3(0, 3.0, 0))
 	var ryhmat: Array = tulet.map(func(t: Node3D) -> Array: return [t]) + [tulet]

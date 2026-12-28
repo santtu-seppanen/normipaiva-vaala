@@ -1651,11 +1651,12 @@ vain selaimessa.
 **Varjostimet erissä ja tulien varjostimet:** selain kääntää varjostimet pääsäikeessä. Kun ne tulevat kerralla, sivu ei vastaa, ja Chrome näyttää
 noin 15 s:n jälkeen "Sivu ei vastaa". Siksi latauksen `_piirra_piha` piirtää kuvat `scripts/piirto_erina.gd`:llä: kappaleet tulevat näkyviin
 muutama uusi varjostin kerrallaan. Syttyvä valo tarvitsee jokaisesta ympärillään olevasta pinnasta uudet varjostimet (varjostavasta pistevalosta vielä
-omat lisäversiot), joten latauksessa piirretään myös pihan tulet (`mokki.gd tulet`: sauna, palju, nuotio, savustin) sytytettyinä. Uusi valo pihalle:
-lisää se `tulet`-listaan, ja vältä varjoja, jos valo ei niitä tarvitse. Mittaus: `python3 tools/testit/selain_mittaus.py <web-kansio tai
+omat lisäversiot), joten latauksessa piirretään myös pihan tulet (sauna, palju, nuotio, savustin) sytytettyinä. Uusi valo pihalle:
+lisää se `_piirra_piha`n `tulet`-listaan, ja vältä varjoja, jos valo ei niitä tarvitse. Mittaus: `python3 tools/testit/selain_mittaus.py <web-kansio tai
 https-osoite/> [--ajuri=…]` pelaa vietyä peliä Chromessa ja tulostaa vaiheittain pisimmän ruudun ja käännetyt varjostimet; yli 5 s:n ruutu on
 vika. `selain_ajuri_jarvi.gd` = kävely laiturille ja kalastus, `selain_ajuri_tilat.gd` = tulet, ilta, sade, reppu ja asetusten vaihto. `--korvaa=
-scripts/x.gd=scripts/x.gd` vaihtaa skriptin ilman uutta vientiä. Linuxissa Chrome piirtää ohjelmistolla ja kääntää nopeasti, joten totuus on
+scripts/x.gd=scripts/x.gd` vaihtaa skriptin ilman uutta vientiä; ei `mokki.gd`, `vaala.gd` eikä `forest.gd`, koska valmis välimuisti kuuluu
+niiden tiivisteeseen ja metsä jäisi pois (näin kävi 28.12.2026). Linuxissa Chrome piirtää ohjelmistolla ja kääntää nopeasti, joten totuus on
 Windowsissa: Actions -> "Selain Windowsissa" (`selain_windows.yml`, käsin) mittaa julkaistun pelin Direct3D:llä.
 **Kajaani selaimessa (V-800):** ilman säikeitä Kajaani rakentuu juna- tai bussimatkan aikana pääsäikeessä paloina (`kajaani.gd
 rakenna_vaiheittain`): pitkien vaiheiden silmukoissa on hengähdyspaikkoja (`await _henki("nimi")`), joissa piirretään ruutu, kun pala on
