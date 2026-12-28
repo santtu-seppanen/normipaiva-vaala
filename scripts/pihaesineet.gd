@@ -197,3 +197,67 @@ static func koivupolkky(r: float, h: float, siemen := 0) -> MeshInstance3D:
 	mi.position.y = (h - 0.24) / 2.0
 	mi.material_override = Puupinta.koivu(r * 1.06, siemen)
 	return mi
+
+
+## Luonnonkivi: jään pyöristämä lohkare. Muoto on epäsäännöllinen monitahokas (tasot eri suunnissa), jonka särmät on pyöristetty ja
+## pinta kuhmurainen; kylkeen jää pienempi kivi. Pohja on hieman maan alla. r = kiven säde (m), k = muodon siemen.
+static func luonnonkivi(isa: Node3D, r: float, k: int, sammal := 0.5) -> void:
+	for q: Array in [[Vector3.ZERO, r, k], [Vector3(r * 0.98, 0, r * 0.42), r * 0.4, k + 1]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _lohkare(q[1], q[2])
+		mi.position = q[0]
+		mi.rotation.y = int(q[2]) * 1.3
+		var savyt := [Color(0.42, 0.4, 0.385), Color(0.46, 0.4, 0.37), Color(0.36, 0.36, 0.36)]
+		mi.material_override = B.shader_mat("res://shaders/luonnonkivi.gdshader", {"savy": savyt[absi(int(q[2])) % 3], "sammal": sammal, "siemen": float(int(q[2]) % 17)})
+		isa.add_child(mi)
+
+
+static func _lohkare(r: float, k: int) -> ArrayMesh:
+	var arpa := RandomNumberGenerator.new()
+	arpa.seed = k * 7919 + 31
+	var tasot: Array[Vector4] = []  # normaali ja etäisyys keskeltä (säteen osuuksina)
+	for i in 15:
+		var y := 1.0 - 2.0 * (i + 0.5) / 15.0
+		var a := i * 2.399963 + arpa.randf_range(-0.35, 0.35)
+		var v := Vector3(sqrt(1.0 - y * y) * cos(a), y + arpa.randf_range(-0.16, 0.16), sqrt(1.0 - y * y) * sin(a)).normalized()
+		tasot.append(Vector4(v.x, v.y, v.z, arpa.randf_range(0.74, 1.0)))
+	var kohina := FastNoiseLite.new()
+	kohina.seed = k * 13 + 5
+	kohina.frequency = 1.5
+	kohina.fractal_octaves = 4
+	var mitat := Vector3(arpa.randf_range(1.0, 1.2), arpa.randf_range(0.72, 0.86), arpa.randf_range(0.82, 0.98))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lohkot := 44
+	var renkaat := 26
+	for j in renkaat + 1:
+		for i in lohkot + 1:
+			var fi := PI * j / renkaat
+			var a := TAU * (i % lohkot) / lohkot
+			var d := Vector3(sin(fi) * cos(a), cos(fi), sin(fi) * sin(a))
+			var summa := 0.0  # pehmeä minimi tasojen etäisyyksistä: särmät pyöristyvät
+			var lahin := 9.0
+			var toinen := 9.0
+			for t in tasot:
+				var c := d.dot(Vector3(t.x, t.y, t.z))
+				if c > 0.12:
+					var e := t.w / c
+					summa += exp(-13.0 * e)
+					if e < lahin:
+						toinen = lahin
+						lahin = e
+					else:
+						toinen = minf(toinen, e)
+			var sade := minf(-log(summa) / 13.0, 1.25)
+			var kuhmu := kohina.get_noise_3dv(d * 1.5)
+			sade *= 1.0 + 0.1 * kuhmu + 0.025 * kohina.get_noise_3dv(d * 7.0)
+			var p := d * sade * mitat * r + Vector3(0, r * 0.26, 0)
+			st.set_color(Color(clampf(0.75 + kuhmu * 1.6, 0.0, 1.0), clampf(p.y / r, 0.0, 1.0), 0))
+			st.add_vertex(p)
+	for j in renkaat:
+		for i in lohkot:
+			var a0 := j * (lohkot + 1) + i
+			for q: int in [a0, a0 + lohkot + 1, a0 + 1, a0 + 1, a0 + lohkot + 1, a0 + lohkot + 2]:
+				st.add_index(q)
+	st.generate_normals()
+	return st.commit()

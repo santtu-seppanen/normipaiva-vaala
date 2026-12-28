@@ -38,6 +38,7 @@ const T_LOADER := Vector3(0, 1.52, -0.38)  # kuormaimen puomin nivel
 const T_SPEAR_LOW := Vector3(0, 0.62, -3.05)  # paalipiikin keskipiikin kärjen juuri puomi alhaalla
 ## Puimuri: vetävä akseli origossa, ohjaavat takapyörät +Z:ssa.
 const C_WHEELBASE := 3.0
+const C_DECK_Y := 2.30  # ohjaamotasanteen pinta (satokoneet.gd _tasanne)
 const C_SEAT := Vector3(0, 2.62, -0.5)  # mahan ja ratin lähireunan väliin jää rako (testi mittaa)
 ## Aurinkokatoksen alapinta: istuvan kuskin pään laki on n. 3,6 m (pää nousi aiemmin 3,25 m:n katon läpi), joten
 ## katos on 4,0 m:ssä ja pään yläpuolelle jää noin 35 cm (testi mokkikaisua tarkistaa raon).

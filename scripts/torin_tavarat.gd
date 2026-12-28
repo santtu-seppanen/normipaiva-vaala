@@ -676,15 +676,15 @@ static func _vaate(laji: int) -> Mesh:
 		# Vartalo ja hihat erikseen: hiha roikkuu vartalon vieressä.
 		m.levy(Muoto.pyorista([[Vector2(-0.070, -0.078), 0.02], [Vector2(0.070, -0.078), 0.02], [Vector2(0.200, -0.135), 0.03], [Vector2(0.215, -0.32), 0.03], [Vector2(0.222, helma), 0.02], [Vector2(-0.222, helma), 0.02], [Vector2(-0.215, -0.32), 0.03], [Vector2(-0.200, -0.135), 0.03]], 0.02, 3), puolet, 0.018, oma, 0.0, 3)
 		for s: float in [-1.0, 1.0]:
-			var hiha := [[Vector2(s * 0.165, -0.115), 0.02], [Vector2(s * 0.225, -0.145), 0.03], [Vector2(s * 0.285, -0.42), 0.05], [Vector2(s * 0.292, -0.70), 0.012], [Vector2(s * 0.218, -0.705), 0.012], [Vector2(s * 0.195, -0.42), 0.05]]
-			m.levy(Muoto.pyorista(hiha, 0.02, 3), 0.030, 0.020, oma, 0.012 * s, 3)
+			var hiha := [[Vector2(s * 0.165, -0.115), 0.02], [Vector2(s * 0.225, -0.145), 0.03], [Vector2(s * 0.285, -0.42), 0.05], [Vector2(s * 0.292, -0.70), 0.02], [Vector2(s * 0.218, -0.705), 0.02], [Vector2(s * 0.195, -0.42), 0.05]]
+			m.levy(Muoto.pyorista(hiha, 0.02, 3), 0.030, 0.014, oma, 0.012 * s, 3)  # pyöristys enintään kulman säde, muuten pääty jää auki
 			m.levy(Muoto.pyorista([Vector2(s * 0.216, -0.690), Vector2(s * 0.294, -0.685), Vector2(s * 0.288, -0.745), Vector2(s * 0.222, -0.745)], 0.008, 2), 0.027, 0.008, oma if laji == 1 else valko, 0.012 * s, 2)
 			if laji == 0:  # kolme raitaa hihassa
 				for r in 3:
 					var u := (r - 1) * 0.013
 					m.levy(PackedVector2Array([Vector2(s * (0.205 + u), -0.15), Vector2(s * (0.211 + u), -0.15), Vector2(s * (0.247 + u), -0.42), Vector2(s * (0.260 + u), -0.68), Vector2(s * (0.253 + u), -0.68), Vector2(s * (0.240 + u), -0.42)]), 0.0312, 0.001, valko, 0.012 * s, 1)
 		# Kaulus ja helman resori.
-		m.levy(Muoto.pyorista([Vector2(-0.078, -0.105), Vector2(0.078, -0.105), Vector2(0.068, -0.055), Vector2(-0.068, -0.055)], 0.010, 3), 0.032, 0.012, valko if laji == 0 else oma, 0.0, 2)
+		m.levy(Muoto.pyorista([Vector2(-0.078, -0.105), Vector2(0.078, -0.105), Vector2(0.068, -0.055), Vector2(-0.068, -0.055)], 0.012, 3), 0.032, 0.008, valko if laji == 0 else oma, 0.0, 2)
 		m.levy(Muoto.pyorista([Vector2(-0.215, helma - 0.035), Vector2(0.215, helma - 0.035), Vector2(0.224, helma + 0.030), Vector2(-0.224, helma + 0.030)], 0.010, 2), 0.036, 0.012, oma, 0.0, 2)
 		for puoli: float in [-1.0, 1.0]:  # vetoketju tai napit ja rintataskut etupuolella
 			if laji == 0:

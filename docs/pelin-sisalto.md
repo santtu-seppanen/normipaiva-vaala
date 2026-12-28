@@ -278,7 +278,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   mittari, jonka viisari näyttää oikean lämmön, piippu katoksen läpi, tulipesä, jonka luukku on auki ja hiillos hehkuu, kun
   pesässä palaa, ja kannella valurautapannu.
 - **Metsästys:** metsän riistapolulla on metsästyslava (E), josta ammutaan haulikolla (FPS) aukealle tulevaa riistaa, kaksi
-  piippua ja lataus. Oikea nappi pohjassa tarkentaa.
+  piippua ja lataus. Oikea nappi pohjassa tarkentaa. Haulikko on rinnakkaispiippuinen: ladatessa se taittuu, hylsyt nousevat piipuista ja
+  omat kädet työntävät uudet patruunat tilalle.
 - **Pihapelit:** tikanheittotaulun viereen on naulattu mökkitikkataulu (kolme kierrosta, Santtu heittää vastaan; ennätykset
   talteen, päiväkirjassa "Tikkamestari"). Santtu heittää joka kierroksella pelaajan jälkeen omat tikkansa (siniset sulat) samaan
   tauluun. Santulla on parempi viinapää: sama kalja nostaa hänen humalaansa vain puolet pelaajan noususta (`SANTTU_SIETO`), joten
@@ -459,7 +460,8 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 - **Piha:** OSM-talon kohdalla keltamullattu päärakennus lasikuisteineen, konevaja työkoneineen, lato, punainen viljankuivuri
   vastaanottosuppiloineen, KAISUA-kyltti, polttoainesäiliö, isäntä ja emäntä. Pellot ovat oikeat OSM-pellot: Kotipelto ja Ojanvarsi
   (nurmi), Tienvarsipelto ja Isopelto (ohra). Vaalan puut on raivattu pihan ja peltojen kohdalta (`vaala.gd _clear_farm_trees`).
-- **Koneet:** vanha traktori etukuormaimineen ja leikkuupuimuri. Traktoriin kytketään peruuttamalla (Q) niittokone, karhotin,
+- **Koneet:** vanha traktori etukuormaimineen ja leikkuupuimuri (Sampo 30:n mukaan: avoin ohjaamotasanne, punainen kela, hihnat kyljessä).
+  Traktoriin kytketään peruuttamalla (Q) niittokone, karhotin,
   pyöröpaalain, kääntöaura, äes, kylvökone tai viljakärry; nostimen koneet nousevat ja laskeutuvat E:llä. Kytkentää ja suppiloa
   opastetaan nuolilla ja renkailla. Koneisiin noustaan F:llä (ks. [ohjaus.md](ohjaus.md)). Lautasniittokoneen palkki
   myötäilee maata työasennossa (`kaisua_ajoneuvo.gd _float_bar`: kallistus ja korkeus palkin päiden maanpinnasta).

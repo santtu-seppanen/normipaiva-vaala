@@ -38,6 +38,7 @@ const Matkamaisema := preload("res://scripts/matkamaisema.gd")
 const Perhotarvikkeet := preload("res://scripts/perhotarvikkeet.gd")
 const Kalusteet := preload("res://scripts/kalusteet.gd")
 const Horisontti := preload("res://scripts/horisontti.gd")
+const Torikioski := preload("res://scripts/torikioski.gd")
 const TorinTavarat := preload("res://scripts/torin_tavarat.gd")
 
 const DATA := "res://assets/kajaani/kartta.json"
@@ -8121,6 +8122,7 @@ func _build_tori() -> void:
 		var kn := Node3D.new()
 		kn.position = at.call(kx, kz)
 		kn.rotation.y = -PI / 2.0 if kx < 0.0 else PI / 2.0  # luukku torille päin
+		kn.name = "Torikioski_" + str(e[1])
 		root.add_child(kn)
 		await _tori_kiosk(kn, e[1])
 		var jono := kn
@@ -8450,10 +8452,8 @@ func _market_stall(st: Node3D, goods: String, rng: RandomNumberGenerator) -> voi
 ## Torin kioski: pieni harjakattoinen kahvikoju (2011 kuva) tai grilli (valkoinen koju punaisin reunoin, luukku).
 func _tori_kiosk(kn: Node3D, kind: String, sign_text := "GRILLI\nmakkaraperunat · lihapiirakka · höyrynakit") -> void:
 	if kind == "kahvi":
-		_box_at(kn, Vector3(2.6, 2.3, 2.2), Vector3(0, 1.15, 0), Color(0.62, 0.18, 0.12))
-		_roof_box(kn, Vector3(2.6, 2.3, 2.2), Vector3(0, 1.15, 0), Color(0.25, 0.25, 0.27), 0.7, Color(0.62, 0.18, 0.12))
-		B.mesh(kn, B.boxm(Vector3(1.6, 0.9, 0.05)), Vector3(0, 1.45, 1.12), Color(0.12, 0.15, 0.18))
-		B.mesh(kn, B.boxm(Vector3(1.8, 0.05, 0.45)), Vector3(0, 1.0, 1.3), Color(0.95, 0.95, 0.92))
+		_kioskin_runko(kn, Vector3(2.6, 2.3, 2.2))
+		kn.add_child(Torikioski.kahvikoju())
 		await _henki("kioski")
 		var kp := B.sign_plate(kn, "KAHVI · PULLA · MUNKKI", Color(0.95, 0.95, 0.92), Color(0.55, 0.12, 0.08), 0.3, 40, Color(0.55, 0.12, 0.08), "cooper", {"laji": Kyltit.PUU})
 		kp.position = Vector3(0, 2.0 + float(kp.get_meta("height")) / 2.0, 1.655)  # räystään (z 1,7, y 2,0) etureunan päällä: seinässä jäi katon taakse
@@ -8464,14 +8464,11 @@ func _tori_kiosk(kn: Node3D, kind: String, sign_text := "GRILLI\nmakkaraperunat 
 		ks.rotation.y = PI
 		ks.play("Idle_Talking", 0.0)
 		return
-	var body_col := Color(0.95, 0.95, 0.92)
 	var trim := Color(0.8, 0.12, 0.1)
-	_box_at(kn, Vector3(3.6, 2.5, 2.4), Vector3(0, 1.25, 0), body_col)
-	B.mesh(kn, B.boxm(Vector3(3.7, 0.3, 2.5)), Vector3(0, 0.15, 0), trim)
-	B.mesh(kn, B.boxm(Vector3(3.9, 0.15, 2.8)), Vector3(0, 2.6, 0.1), trim)
-	B.mesh(kn, B.boxm(Vector3(2.4, 0.9, 0.05)), Vector3(0, 1.45, 1.22), Color(0.12, 0.15, 0.18))  # myyntiluukku
-	B.mesh(kn, B.boxm(Vector3(2.6, 0.05, 0.5)), Vector3(0, 1.0, 1.42), Color(0.7, 0.7, 0.72))  # tiski
-	B.kamerakatto_verkosta(B.mesh(kn, B.boxm(Vector3(2.6, 0.05, 0.7)), Vector3(0, 2.05, 1.55), trim, Vector3(-25, 0, 0)))  # luukun lippa
+	_kioskin_runko(kn, Vector3(3.6, 2.5, 2.4))
+	var koju := Torikioski.grilli()
+	kn.add_child(koju)
+	B.kamerakatto_verkosta(koju.get_node("Lippa") as MeshInstance3D)  # luukun lippa
 	await _henki("kioski")
 	var pl := B.sign_plate(kn, sign_text, trim, Color(1, 1, 1), 0.35, 52, Color(1, 1, 1), "cooper", {"laji": Kyltit.EMALI, "otsikko": true})
 	pl.position = Vector3(0, 2.675 + float(pl.get_meta("height")) / 2.0, 1.0)  # katon (yläpinta 2,675, etureuna z 1,5) päällä
@@ -8481,6 +8478,14 @@ func _tori_kiosk(kn: Node3D, kind: String, sign_text := "GRILLI\nmakkaraperunat 
 	seller.position = Vector3(0, 0, 0.6)
 	seller.rotation.y = PI
 	seller.play("Idle_Talking", 0.0)
+
+
+## Kioskin törmäys: umpinainen laatikko lattiasta kattoon (malli on ontto, ks. torikioski.gd).
+func _kioskin_runko(kn: Node3D, koko: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.position = Vector3(0, koko.y / 2.0, 0)
+	body.add_child(B.box_shape(koko))
+	kn.add_child(body)
 
 
 ## Torikansa: 90-luvun kesävaatteet (tuulipuvut, farkut, kukkamekot), satunnaisesti mies tai nainen.

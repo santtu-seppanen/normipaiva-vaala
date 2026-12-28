@@ -349,6 +349,15 @@ Pontikkavehkeet (`scripts/pontikkavehkeet.gd`) on mallinnettu koodissa. Esikuvin
 `Milk_Can_40L.jpg`, `Milchkannen_2011.JPG` ja `Aluminium_milk_churn_stamped_with_level_markers_from_4_to_10_gallons.jpg` (maitotonkka).
 Sokerisäkin painokuva (`assets/mokki/sokerisakki.png`) on oma työ (`tools/sokerisakki_painatus.py`, pelin omat fontit), eikä siinä ole oikeaa merkkiä.
 
+Käsiesineet, laitteet ja torien tavarat ([esinemallit.md](esinemallit.md)) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin
+kuvia (ei käytetty pelissä): haulikko `Ugartechea_Model_2000.jpg` ja `TOZ-66_Shotgun.jpg`; soittimet `1945_Martin_Committee_Trumpet.jpg`,
+`Posaune.jpg`, `Trombone.jpg`, `Euphonium_Boosey_and_hawkes.jpg`, `Althorn,_Baryton_och_Euphonium.jpg`, `Accordion_Flli_Alessandrini.jpg` ja
+`Accordeon_01.jpg`; mankat `Crown_SZ-K220.JPG`, `Ghettoblaster.jpg`, `Audiokassetnik.JPG` ja `Ordinärer_Radio.jpg`; matkapuhelin luokat
+Category:Nokia_2110 ja Category:Nokia_1610; kiikari `2020_Lornetka_Baigish_8x30.jpg` ja `HALINA_binoculars_7x50_03.jpg`; postilaatikko ja puomi
+`Mail_boxes_in_Finland.jpg`, `Talvituvan_postilaatikko.JPG`, `Mailboxes,_Tevaniemi,_Finland.jpg`, `Automatic_Rising_Arm_Barrier.jpg` ja `BL33.jpg`;
+puimuri `Sampo_30_combine_harvester.jpg` ja `Sampo_20_combine.JPG`; paalain `Balen_pers_Welger.jpg`, `Hesston_5670_round_baler.jpg`,
+`Claas_Rundballenpresse.jpg` ja `Javorník,_Jánský_vrch,_balíkovač_01.jpg`.
+
 Santun RC-helikopteri (`scripts/kopterimalli.gd`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 `RC_helicopter_30class.jpg`, `Rcheli.jpg` ja `Heli_modell.jpg` sekä myynti- ja harrastussivujen kuvia Kyoshon 30-luokan koptereista
 (Concept 30, Nexus 30). Väritys on oma, eikä mallissa ole merkkiä tai logoa.

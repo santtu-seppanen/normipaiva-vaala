@@ -318,7 +318,7 @@ static func _tasanne(m: Muoto, istuin: Vector3, pylvas: Vector3, ratti: Vector3,
 	m.tf = Transform3D.IDENTITY
 	m.tanko(Vector3(0, 2.72, -1.17), Vector3(0, 2.86, -1.21), 0.03, kel2, -1.0, 10)
 	m.sorvi(ratti - Basis(Vector3.RIGHT, kallio) * Vector3(0, 0.025, 0), Basis(Vector3.RIGHT, kallio) * Vector3.UP, [Vector2(0, 0), Vector2(0.045, 0), Vector2(0.045, 0.030), Vector2(0.030, 0.045), Vector2(0, 0.048)], musta, 18)
-	for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK]:  # puolat kello 3, 9 ja 6: otteet (kymmentä vaille kaksi) vapaana
+	for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK]:  # puolat kello 3, 9 ja 6: otteet ylempänä vapaalla kehällä
 		m.tanko(ratti, ratti + Basis(Vector3.RIGHT, kallio) * d * 0.18, 0.011, musta, 0.009, 8)
 	# Vivut oikean kaiteen vieressä.
 	_pelti(m, [Vector2(-0.98, 2.29), Vector2(-0.52, 2.29), Vector2(-0.56, 2.52), Vector2(-0.94, 2.52)], 0.62, 0.12, kel2, 0.03)

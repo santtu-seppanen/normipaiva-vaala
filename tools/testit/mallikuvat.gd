@@ -13,9 +13,11 @@ const Soittimet := preload("res://scripts/soittimet.gd")
 const Mankka := preload("res://scripts/mankka.gd")
 const Piha := preload("res://scripts/pihaesineet.gd")
 const Maisema := preload("res://scripts/keisarin_maisema.gd")
-const Looks := preload("res://scripts/looks.gd")
 const KaisuaKoneet := preload("res://scripts/kaisua_koneet.gd")
-const KaisuaAjoneuvo := preload("res://scripts/kaisua_ajoneuvo.gd")
+const Kajaani := preload("res://scripts/kajaani.gd")
+const Humppa := preload("res://scripts/humppa_band.gd")
+const Pumppu := preload("res://scripts/pumppu_malli.gd")
+const Muoto := preload("res://scripts/muoto.gd")
 const Tori := preload("res://scripts/torin_tavarat.gd")
 const OmaKadet := preload("res://scripts/oma_kadet.gd")
 
@@ -39,8 +41,8 @@ func _mallit() -> Dictionary:
 		"vasara": [OmaKadet.tee_tyokalu.bind("vasara"), []],
 		"avain": [OmaKadet.tee_tyokalu.bind("avain"), []],
 		"pensseli": [OmaKadet.tee_tyokalu.bind("pensseli"), []],
-		"onkivapa": [_solmuun.bind(Vapa.onki), [["kahva", Vector3(0.4, 0.2, -1), Vector3(0, 0.3, 0), 0.6]]],
-		"perhovapa": [_solmuun.bind(Vapa.perho), [["kahva", Vector3(-1.0, 0.25, -0.6), Vector3(0, 0.15, -0.02), 0.36], ["lenkki", Vector3(-1.0, 0.25, -0.6), Vector3(0, 0.72, 0), 0.16]]],
+		"onkivapa": [_solmuun.bind(Vapa.onki), [["kahva", Vector3(0.4, 0.2, -1), Vector3(0, 0.3, 0), 0.6], ["tyvi", Vector3(0.4, 0.3, -1), Vector3(0, 0.1, 0), 0.32]]],
+		"perhovapa": [_solmuun.bind(Vapa.perho), [["kahva", Vector3(-1.0, 0.25, -0.6), Vector3(0, 0.15, -0.02), 0.36], ["lenkki", Vector3(-1.0, 0.25, -0.6), Vector3(0, 0.72, 0), 0.16], ["tyvi", Vector3(-1.0, 0.25, -0.6), Vector3(0, 0.05, 0), 0.5]]],
 		"trumpetti": [Soittimet.trumpetti, [["mannat", Vector3(1.0, 0.5, -0.2), Vector3(-0.015, -0.02, -0.21), 0.26]]],
 		"pasuuna": [Soittimet.pasuuna, []],
 		"baritoni": [Soittimet.baritoni.bind(false, Vector3(0, 0.445, 0.13)), [["mannat", Vector3(0.5, 0.3, -1.0), Vector3(-0.03, 0.03, -0.05), 0.5]]],
@@ -48,8 +50,7 @@ func _mallit() -> Dictionary:
 		"klarinetti": [Soittimet.klarinetti.bind(Vector3(0, 0.25, 0.12), Vector3(0, -0.2, -0.12)), []],
 		"saksofoni": [Soittimet.saksofoni, []],
 		"haitari": [_haitari, [["koskettimet", Vector3(0.6, 0.2, -1.0), Vector3(0.28, 0.05, 0), 0.4], ["bassot", Vector3(-1.0, 0.2, -0.5), Vector3(-0.2, 0, 0), 0.5]]],
-		"rummut": [Soittimet.rumpusetti.bind({"kick": Vector3(0, 0.3, -0.62), "virveli": Vector3(-0.27, 0.62, -0.28), "tomi": Vector3(0.14, 0.78, -0.55), "lattiatomi": Vector3(0.46, 0.5, -0.12),
-			"hihat": Vector3(-0.55, 0.9, -0.22), "lautaset": [Vector3(0.62, 1.08, -0.48), Vector3(-0.42, 1.28, -0.66)], "jakkara": Vector3(0, 0.48, 0.18)}), []],
+		"rummut": [_rummut, []],
 		"lautanen": [Soittimet.lautanen.bind(0.25), []],
 		"kahvimuki": [Pikku.kahvimuki, []],
 		"heittokoho": [Pikku.heittokoho, []],
@@ -66,20 +67,25 @@ func _mallit() -> Dictionary:
 		"ruusu": [Pikku.ruusu, [["kukka", Vector3(0.4, 0.7, 1), Vector3(0, 0.235, 0), 0.13], ["sivu", Vector3(1, 0.05, 0.4), Vector3(0, 0.22, 0), 0.14]]],
 		"haarukka": [Pikku.haarukka, [["piikit", Vector3(0.6, 0.6, -0.5), Vector3(0, 0, -0.12), 0.11]]],
 		"lettupala": [Pikku.lettupala, []],
-		"postilaatikko": [Piha.postilaatikko.bind("14"), [["etu", Vector3(0.35, 0.25, 1), Vector3(0, 1.17, 0.15), 0.6], ["selka", Vector3(-0.8, 0.4, -1), Vector3(0, 1.15, 0.1), 0.7]]],
+		"postilaatikko": [Piha.postilaatikko.bind("14"), [["etu", Vector3(0.35, 0.25, 1), Vector3(0, 1.17, 0.15), 0.6], ["selka", Vector3(-0.8, 0.4, -1), Vector3(0, 1.15, 0.1), 0.7], ["kaukaa", Vector3(0.5, 0.3, 1), Vector3(0, 1.15, 0.1), 1.3]]],
 		"puomi": [Piha.puomi.bind(4, -0.05), [["kone", Vector3(0.7, 0.35, 1), Vector3(0, 0.7, 0.1), 1.6], ["paa", Vector3(0.6, 0.4, 1), Vector3(3.0, 0.7, 0.27), 1.2], ["paino", Vector3(-1, 0.5, 0.7), Vector3(-0.3, 0.95, 0.2), 0.9]]],
 		"kokko": [_kokko, [["lahi", Vector3(0.5, 0.2, 1), Vector3(0, 1.0, 0.8), 1.6]]],
 		"pahvimuki": [Piha.pahvimuki, [["kansi", Vector3(0.3, 0.9, 1), Vector3(0, 0.04, 0), 0.12]]],
 		"koivupolkky": [_polkky, []],
 		"kanto": [_kantokivi.bind(true), []],
 		"kivi": [_kantokivi.bind(false), []],
+		"kivi2": [_solmuun.bind(Piha.luonnonkivi.bind(0.45, 7)), []],
+		"kivi3": [_solmuun.bind(Piha.luonnonkivi.bind(0.3, 23)), []],
 		"puimuri": [_puimuri, [["oikea", Vector3(1, 0.12, 0.0), Vector3(0, 1.9, 0.6), 5.2], ["vasen", Vector3(-1, 0.12, 0.0), Vector3(0, 1.9, 0.6), 5.2], ["etu", Vector3(-0.55, 0.4, -1), Vector3(0, 1.6, -0.8), 5.6],
 			["perasta", Vector3(0.6, 0.45, 1), Vector3(0, 1.9, 2.0), 5.0], ["poyta", Vector3(-0.8, 0.5, -1), Vector3(-1.2, 0.8, -2.4), 2.6], ["tasanne", Vector3(-0.7, 0.45, -1), Vector3(0, 2.8, -0.7), 2.0],
 			["hihnat", Vector3(-1, 0.1, 0.25), Vector3(-0.9, 1.7, 1.5), 2.6], ["sailio", Vector3(0.7, 1.0, -0.6), Vector3(0, 3.3, 1.6), 3.0], ["paaty", Vector3(-1, 0.25, -0.35), Vector3(-2.2, 0.8, -2.5), 1.8],
-			["suu", Vector3(-1, -0.1, 0.8), Vector3(-0.95, 3.7, 4.6), 2.4], ["ohjaamo", Vector3(-1, 0.25, -0.5), Vector3(0, 2.9, -0.7), 2.0]]],
+			["suu", Vector3(-1, -0.1, 0.8), Vector3(-0.95, 3.7, 4.6), 2.4]]],
 		"paalain": [_paalain, [["vasen", Vector3(-1, 0.15, 0), Vector3(0, 1.0, 1.7), 3.2], ["etu", Vector3(0.5, 0.4, -1), Vector3(0, 0.9, 1.6), 2.6], ["taka", Vector3(0.6, 0.35, 1), Vector3(0, 1.0, 2.6), 2.8],
 			["noukin", Vector3(0.5, 0.25, -1), Vector3(0, 0.4, 1.8), 1.7]]],
 		"paalain_auki": [_paalain.bind(-1.2), [["taka", Vector3(0.8, 0.2, 1), Vector3(0, 1.5, 2.8), 3.6]]],
+		"pumppu": [_solmuun.bind(Pumppu.rakenna), []],
+		"kioski_kahvi": [_kioski.bind("kahvi"), [["edesta", Vector3(0.35, 0.25, 1), Vector3(0, 1.4, 0.6), 3.4], ["luukku", Vector3(-0.2, 0.25, 1), Vector3(0, 1.35, 1.0), 1.7]]],
+		"kioski_grilli": [_kioski.bind("grilli"), [["edesta", Vector3(0.45, 0.2, 1), Vector3(0, 1.4, 0.6), 4.0], ["luukku", Vector3(0.3, 0.12, 1), Vector3(0.3, 1.35, 1.0), 2.2], ["perasta", Vector3(0.8, 0.4, -1), Vector3(0, 1.3, -0.4), 4.2]]],
 		"tori_mansikka0": [Tori.tavara.bind("mansikka", 0), []],
 		"tori_mustikka0": [Tori.tavara.bind("mustikka", 0), []],
 		"tori_puolukka0": [Tori.tavara.bind("puolukka", 0), []],
@@ -106,6 +112,14 @@ func _mallit() -> Dictionary:
 		"tori_lippu": [Tori.lippulappu, []],
 		"tori_katos": [Tori.raitakatos.bind(3.12, 1.7, Color(0.62, 0.08, 0.08)), []],
 		"tori_penkki": [Tori.penkki, [["paaty", Vector3(1, 0.2, 0.5), Vector3(0.7, 0.45, 0), 1.1]]],
+		"koju_mansikka": [_koju.bind("mansikka"), []],
+		"koju_peruna": [_koju.bind("peruna"), []],
+		"koju_kala": [_koju.bind("kala"), []],
+		"koju_vihannes": [_koju.bind("vihannes"), []],
+		"koju_leipa": [_koju.bind("leipa"), []],
+		"koju_kasityo": [_koju.bind("kasityo"), []],
+		"teltta_kukat": [_teltta.bind(true), [["edesta", Vector3(0.45, 0.2, 1), Vector3(0, 1.0, 0.6), 4.6]]],
+		"teltta_vaatteet": [_teltta.bind(false), [["edesta", Vector3(0.45, 0.2, 1), Vector3(0, 1.2, 0.6), 4.6]]],
 		"mankka": [Mankka.mankka, [["etu", Vector3(0.1, 0.1, 1), Vector3(0, 0.1, 0.06), 0.5], ["lahi", Vector3(0.2, 0.35, 1), Vector3(0, 0.11, 0.06), 0.24], ["ylha", Vector3(-0.3, 0.9, 0.7), Vector3(0, 0.2, 0), 0.5]]],
 		"treenivahvistin": [Mankka.treenivahvistin, [["etu", Vector3(1, 0.25, 0.35), Vector3(0.07, -0.14, 0), 0.4], ["nupit", Vector3(1, 0.5, 0.2), Vector3(0.08, -0.06, 0), 0.22]]],
 		"tervaspuu": [Pikku.tervaspuu.bind(0.62, 0.09, 1), []],
@@ -161,6 +175,7 @@ func _ready() -> void:
 	for nimi: String in mallit:
 		if not vain.is_empty() and nimi not in vain:
 			continue
+		var auki := Muoto.avoimia
 		var t0 := Time.get_ticks_usec()
 		var n: Node3D = (mallit[nimi][0] as Callable).call()
 		var ms := (Time.get_ticks_usec() - t0) / 1000.0
@@ -168,13 +183,17 @@ func _ready() -> void:
 		var raja := AABB()
 		var eka := true
 		var kolmioita := 0
-		for mi: MeshInstance3D in ([n] if n is MeshInstance3D else []) + n.find_children("*", "MeshInstance3D", true, false):
+		for mi: GeometryInstance3D in ([n] if n is GeometryInstance3D else []) + n.find_children("*", "GeometryInstance3D", true, false):
 			var r := mi.global_transform * mi.get_aabb()
 			raja = r if eka else raja.merge(r)
 			eka = false
-			for i in mi.mesh.get_surface_count():
-				kolmioita += int(mi.mesh.surface_get_array_index_len(i) if mi.mesh is ArrayMesh and mi.mesh.surface_get_array_index_len(i) > 0 else mi.mesh.surface_get_arrays(i)[0].size()) / 3
+			var verkko: Mesh = mi.mesh if mi is MeshInstance3D else (mi.multimesh.mesh if mi is MultiMeshInstance3D else null)
+			for i in (verkko.get_surface_count() if verkko != null else 0):
+				kolmioita += int(verkko.surface_get_array_index_len(i) if verkko is ArrayMesh and verkko.surface_get_array_index_len(i) > 0 else verkko.surface_get_arrays(i)[0].size()) / 3 * (mi.multimesh.instance_count if mi is MultiMeshInstance3D else 1)
 		print("MALLI %s: koko %.3f x %.3f x %.3f m, %d kolmiota, %.0f ms" % [nimi, raja.size.x, raja.size.y, raja.size.z, kolmioita, ms])
+		if Muoto.avoimia > auki:
+			vikoja += 1
+			print("TESTI VIKA mallikuvat: %s: %d päätyä jäi auki (Muoto.kansi)" % [nimi, Muoto.avoimia - auki])
 		if raja.size.length() < 0.001:
 			vikoja += 1
 			print("TESTI VIKA mallikuvat: %s on tyhjä" % nimi)
@@ -211,6 +230,24 @@ func _solmuun(tee: Callable) -> Node3D:
 	return n
 
 
+## Humppabändin koko rumpusetti (kalvon nimi, telineet ja symbaalit) ilman rumpalia ja kapuloita, samalla funktiolla kuin bändissä.
+func _rummut() -> Node3D:
+	var bandi: Node3D = Humppa.new()
+	bandi.set_process(false)
+	add_child(bandi)
+	bandi._add_drums(Vector3.ZERO, {"model": "male"})
+	var m: Dictionary = bandi._members[-1]
+	var n: Node3D = m.kit
+	(m.ch as Node3D).get_parent().remove_child(m.ch)
+	(m.ch as Node3D).queue_free()
+	for k: Node3D in m.sticks:
+		if is_instance_valid(k) and k.get_parent() != null:
+			k.visible = false
+	n.get_parent().remove_child(n)
+	bandi.queue_free()
+	return n
+
+
 ## Harmonikka palje auki soittoasennossa (humppa_band.gd siirtää bassopuolta samoin).
 func _haitari() -> Node3D:
 	var n: Node3D = Soittimet.haitari()
@@ -243,10 +280,6 @@ func _kantokivi(kanto: bool) -> Node3D:
 static func _puimuri() -> Node3D:
 	var n := Node3D.new()
 	KaisuaKoneet.puimuri(n)
-	KaisuaAjoneuvo.kuski(n, "puimuri", Looks.player())
-	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh.get_faces().size() > 6000:
-			print("  osa %s: %d kolmiota" % [mi.get_parent().name, mi.mesh.get_faces().size() / 3])
 	return n
 
 
@@ -255,3 +288,36 @@ static func _paalain(kulma := 0.0) -> Node3D:
 	var osat: Dictionary = KaisuaKoneet._paalain(n)
 	(osat.gate as Node3D).rotation.x = kulma
 	return n
+
+
+## Torin pöytä tai teltta kokonaan tavaroineen samalla funktiolla kuin torilla (kajaani.gd).
+func _koju(tavara: String) -> Node3D:
+	var n := Node3D.new()
+	var tori: Node3D = Kajaani.new()
+	tori._market_stall(n, tavara, _arpa())
+	tori.free()
+	return n
+
+
+## Kioski kylttineen ja myyjineen. Hahmo tarvitsee puun, joten solmu käy puussa rakennuksen ajan.
+func _kioski(laji: String) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	var tori: Node3D = Kajaani.new()
+	tori._tori_kiosk(n, laji)
+	remove_child(n)
+	return n
+
+
+func _teltta(kukat: bool) -> Node3D:
+	var n := Node3D.new()
+	var tori: Node3D = Kajaani.new()
+	tori._tori_tent(n, 5.0, kukat, _arpa())
+	tori.free()
+	return n
+
+
+func _arpa() -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	return r
