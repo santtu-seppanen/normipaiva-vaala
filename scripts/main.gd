@@ -1316,6 +1316,7 @@ var _lataus_kerroin := 1.0  # selaimessa vaiheiden osuus palkista: loput on piha
 const HUOMAUTUS_MS := 8000
 const LATAUS_KESTAA := "Tässä menee hetki, varsinkin ensimmäisellä kerralla.\nOdota kärsivällisesti, peli ei ole jumissa."
 const PIHAN_ALKU := 0.4
+var _laatu_lukossa := false  # pihaa piirretään: Settings.latauksen_laatu ei enää vaihdu (varjostimet käännettäisiin uudelleen)
 const PIHAN_VERSIOT := 155.0  # noin: montako varjostinversiota _piirra_piha piirtää (vain palkin vauhti)
 var _ajastus_t := -1
 
@@ -1381,6 +1382,7 @@ func _keskeyta() -> void:
 ## fysiikkaruudussa ja olisi maan alla). Mukaan kaikki, mikä muuten jumittaisi pelin ensimmäisellä kerralla: joka suunta,
 ## palavat tulet, sade ja repun hahmokuva.
 func _piirra_piha() -> void:
+	_laatu_lukossa = true
 	var w := _kamera_hahmo()
 	aktivoi_kamera()
 	if w is OnFoot:
@@ -20740,7 +20742,7 @@ func _apply_settings() -> void:
 ## hehkua tai SSAO:ta. Käännös kesken pelin jumitti sivun (Windows 5–11 s), joten ne valitaan latauksen laadun mukaan
 ## (Settings.latauksen_laatu). Laadun vaihto muuttaa vain varjon etäisyyttä ja tarkkuutta ja sitä, lasketaanko SSAO.
 func _selaimen_laatu(q: int) -> void:
-	if not ladattu:
+	if not ladattu and not _laatu_lukossa:
 		Settings.latauksen_laatu = q
 	var varjot: bool = Settings.latauksen_laatu >= 1
 	var tehosteet: bool = Settings.latauksen_laatu >= 2
