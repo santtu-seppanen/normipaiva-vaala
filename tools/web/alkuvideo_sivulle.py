@@ -56,7 +56,13 @@ window.alkuvideo = { tila: '', video: null, laatikko: null, rivi: null,
 		e.stopImmediatePropagation();
 		if (!(e.ctrlKey || e.metaKey || e.altKey || /^F[0-9]/.test(e.key || ''))) e.preventDefault();
 	},
-	kerro: function (teksti) { if (this.rivi) this.rivi.textContent = teksti; },
+	kerro: function (teksti, keskelle) {  // keskelle: pitkän latauksen huomautus videon jälkeen mustalla
+		const r = this.rivi;
+		if (!r) return;
+		r.textContent = teksti;
+		if (keskelle) Object.assign(r.style, { left: '20px', bottom: 'auto', top: '50%%', transform: 'translateY(-50%%)',
+			textAlign: 'center', whiteSpace: 'pre-line', fontSize: '24px', lineHeight: '1.6' });
+	},
 	virhe: function () { if (this.tila === 'soi') { this.tila = 'virhe'; this.pois(); } },
 	pois: function () {
 		const k = this.laatikko, v = this.video;

@@ -92,7 +92,7 @@ var values := {
 var _hint_re := RegEx.create_from_string(r"\[(Shift\+)?([A-Z])\]")
 ## Tosi, jos tämä käynnistys tallensi yhteensopivan grafiikan pysyväksi (Windowsin varakäynnistin).
 var renderer_auto_saved := false
-var tehosteet := true  # selaimessa vain, jos laatu oli latauksessa vähintään keski (main.gd _selaimen_laatu)
+var tehosteet := true  # hehku, SSAO ja pehmeät varjot: selaimessa vain, jos laatu oli latauksessa vähintään keski (main.gd)
 
 
 func _ready() -> void:

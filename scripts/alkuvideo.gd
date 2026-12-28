@@ -20,7 +20,7 @@ const MERKKI_VIIVE := 0.6  # s: latausmerkki vasta, kun videon jälkeen on odote
 var loaded := false
 var load_text := "Ladataan"
 var load_frac := 0.0
-var _huomautus := ""  # pitkän latauksen teksti latausmerkin eteen (main.gd _lataus_nayta)
+var _huomautus := ""  # pitkän latauksen teksti latausmerkin yläpuolelle (main.gd _lataus_nayta), sivulla ruudun keskellä
 var _player: VideoStreamPlayer
 var _bar_bg: ColorRect
 var _bar: ColorRect
@@ -123,13 +123,13 @@ func _sivu_paivita() -> void:
 	var teksti := _label.text if _label.visible else ""
 	if teksti != _sivun_teksti:
 		_sivun_teksti = teksti
-		JavaScriptBridge.eval("window.alkuvideo.kerro(%s)" % JSON.stringify(teksti), true)
+		JavaScriptBridge.eval("window.alkuvideo.kerro(%s, %s)" % [JSON.stringify(teksti), _huomautus != ""], true)
 
 
 func progress(text: String, frac: float, huomautus := "") -> void:
 	load_text = text
 	load_frac = frac
-	_huomautus = huomautus.replace("\n", " ")
+	_huomautus = huomautus
 
 
 ## Video on päättynyt (nimiruutu jää ruutuun), ohitettu tai sitä ei ole: pääsäiettä jumittavat latausvaiheet saavat
@@ -200,9 +200,9 @@ func _process(delta: float) -> void:
 	if merkki:
 		_label.text = "Ladataan" + ".".repeat(1 + (Time.get_ticks_msec() / 400) % 3)
 		if _huomautus != "":
-			_label.text = "%s  Ladataan %d %%" % [_huomautus, int(load_frac * 100.0)]
-		_label.size = Vector2(sz.x - 40, 24)
-		_label.position = Vector2(20, sz.y - 34)
+			_label.text = "%s\nLadataan %d %%" % [_huomautus, int(load_frac * 100.0)]
+		_label.size = Vector2(sz.x - 40, 0)
+		_label.position = Vector2(20, sz.y - 11 - _label.get_minimum_size().y)
 	_keys.visible = loaded and _ending < 0.0 and not _sivulla
 	if _keys.visible:
 		_keys.set_text(Settings.cap("interact") + " Ohita")
