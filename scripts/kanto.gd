@@ -48,9 +48,12 @@ static func halot() -> Node3D:
 	return n
 
 
-## Esine kannettavaksi: "sanko" tai "halot". Hahmon pitää olla puussa.
+## Esine kannettavaksi: "sanko", "halot", "kalle_sakki" tai "kalle_tynnyri". Hahmon pitää olla puussa.
 static func ota(ch: Node3D, laji: String, esine: Node3D) -> void:
 	ch.add_child(esine)
+	if laji.begins_with("kalle_"):  # Korpi-Kallen säkki tai tynnyri (kalle_kuorma.gd)
+		esine.ota(ch)
+		return
 	if laji == "sanko":
 		var olka: Vector3 = ch.bone_position("upperarm_r")
 		var nyrkki := _mitta(ch) - 0.055  # kyynärpää hieman koukussa: käsi yltää kahvaan myös hartian keinuessa

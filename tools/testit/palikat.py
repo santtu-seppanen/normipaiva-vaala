@@ -3,7 +3,7 @@
 eikä yhtään tarkkaa muotoa (sorvaus, viistottu levy, letku, loft, oma verkko tai varjostin, glb). Tulos on mallikatsaus.gd:n lista.
 Ajo: python3 tools/testit/palikat.py [--osia=3] [--seka] > lista.txt; rivi: skripti funktio rivi osia.
 --seka = funktiot, joissa on sekä perusmuotoja että tarkkoja muotoja (yksikin hyvä osa piilotti ennen muut: Korpi-Kallen keitin). Yhden
-osan esineet (istumapölkky) löytyvät vain --osia=1:llä tai kuvaamalla paikat (palikkakierros.gd)."""
+osan esineet (istumapölkky) löytyvät vain --osia=1:llä tai kuvaamalla paikat pelissä läheltä (docs/kehitys.md)."""
 import glob
 import os
 import re

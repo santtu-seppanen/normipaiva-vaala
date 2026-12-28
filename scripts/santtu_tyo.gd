@@ -1,5 +1,5 @@
 extends RefCounted
-## Santun työliikkeet mökin pihalla (V-929): työkalun rata lasketaan hahmon avaruudessa (eteen -Z, oikea +X), ja kädet pitävät siitä kiinni
+## Santun työliikkeet mökin pihalla (V-929) ja Vilin hämmennys pontikkapannulla: työkalun rata lasketaan hahmon avaruudessa (eteen -Z, oikea +X), ja kädet pitävät siitä kiinni
 ## käsivarsien IK:lla ja sovitetuilla sormilla (Ote). Näin kirves, saha ja talikko ovat oikeasti kahdessa kädessä ja osuvat kohteeseen.
 ## Käyttö: tee(hahmo, laji, kohde), joka ruutu paivita(vaihe, aika), lopuksi lopeta(). vaihe 0..1 on edellisestä iskusta seuraavaan, joten
 ## isku, ääni ja lastut osuvat samaan hetkeen (santtu_puuhat.gd). kohde = työn kohta hahmon avaruudessa (KOHTEET, jos ei tiedetä).
@@ -12,12 +12,13 @@ const Tk := preload("res://scripts/pihatyokalut.gd")
 const Tyokalut := preload("res://scripts/tyokalut.gd")
 const Kiikari := preload("res://scripts/kiikari.gd")
 const Pingis := preload("res://scripts/pingis_pelaaja.gd")
+const Pontikka := preload("res://scripts/pontikkavehkeet.gd")
 
 const VASARA_R := 0.0165
 ## Kohde hahmon avaruudessa testihuoneessa ja lähtöarvona: pölkyn päällä olevan halon pää, tukin yläpinta sahauskohdassa, kompostin pinta,
 ## laudan pinta naulan kohdalla, pultti ja vedenpinta kohon kohdalla.
 const KOHTEET := {"kirves": Vector3(0, 0.81, -0.88), "saha": Vector3(0.2, 1.015, -0.55), "talikko": Vector3(0, 0.62, -1.05), "vasara": Vector3(0.14, 0.0, -0.56),
-	"jakoavain": Vector3(0.08, 0.50, -0.62), "onki": Vector3(0.1, -0.5, -3.3)}
+	"jakoavain": Vector3(0.08, 0.50, -0.62), "onki": Vector3(0.1, -0.5, -3.3), "mela": Vector3(0, Pontikka.MASKI_Y, -0.60)}
 
 var ch: Node3D
 var laji := ""
@@ -62,6 +63,7 @@ static func malli(tyolaji: String) -> Node3D:
 		"vasara": return Tyokalut.vasara()
 		"maila": return Pingis.tee_maila(Color(0.62, 0.08, 0.06))
 		"kiikari": return Kiikari.malli()
+		"mela": return Pontikka.mela()
 		"halot": return Kanto.halot()  # "polvi" = kitkentä polvillaan, "tyhja" = vain tyhjät kädet
 	return Node3D.new()
 
@@ -303,10 +305,24 @@ func paivita(u: float, t: float) -> void:
 		"tikat": _tikat(u)
 		"onki": _onki(u, t)
 		"kiikari": _kiikari(t)
+		"mela": _mela(u)
 		"polvi": _polvillaan(0.0)
 	if t < 0.35:  # kädet animaatiosta otteeseen pehmeästi
 		for lr: String in ["_l", "_r"]:
 			ch.set_ik_weight("arm" + lr, smoothstep(0.0, 0.35, t))
+
+
+## Mäskin hämmennys: lapa kiertää tynnyrin pohjalla ja varsi kallistuu suuaukossa vastakkaiseen suuntaan. kohde = mäskin pinnan keskikohta.
+func _mela(u: float) -> void:
+	var a := TAU * u
+	_vartalo(0.20 + 0.035 * sin(a), 0.09, Vector3(0.018 * cos(a), -0.02, -0.03 + 0.015 * sin(a)))
+	var ala := kohde + Vector3(cos(a) * 0.095, -0.38, sin(a) * 0.095)
+	var yla := kohde + Vector3(0.015 - cos(a) * 0.040, 0.50, 0.105 - sin(a) * 0.030)
+	var y := (yla - ala).normalized()
+	var x := (Vector3.RIGHT - y * y.x).normalized()
+	esine.transform = Transform3D(Basis(x, y, x.cross(y)), ala)
+	_kasi("_l", Pontikka.MELA_R, ala + y * 0.88, y, Vector3(-0.34, -0.36, 0.06))
+	_kasi("_r", Pontikka.MELA_R, ala + y * 1.07, y, Vector3(0.36, -0.30, 0.06))
 
 
 ## Kärryssä odottavan halon alapää (kottikärryt vasemmalla, santtu_puuhat.gd ja mokki.gd _build_chore_spots).

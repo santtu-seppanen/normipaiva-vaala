@@ -2741,15 +2741,38 @@ Testit:
 - `aja.sh scene santtu_pihalla_kuvat [-- --vain=halko,saha,polkyt,pelit]`: samat oikeilla paikoillaan pihalla, istuinpölkyt läheltä ja pelaajan
   sahaus ja halkominen. Koko peli vie noin 4 Gt muistia: enintään kolme rinnakkain.
 
+## Pontikkavehkeet ja Korpi-Kallen leiri
+
+`scripts/pontikkavehkeet.gd`: maitotonkka (`tonkka(k, nokinen, taikina)`), keitin (kolmijalka, tonkka, kupariputki, vannesaavi kierukoineen
+kannon päällä), `tulisija(aukko)`, mäskitynnyri ja mela, sokerisäkit (lappeellaan, olalla, avattu), havu, seiväs, laakakivi, suppilo ja Vilin
+mopon `tarakkatonkka`. Verkot ovat välimuistissa. Säkin painokuva tehdään skriptillä `tools/sokerisakki_painatus.py` (`assets/mokki/sokerisakki.png`).
+
+`scripts/korpikeittaja.gd`: leiri kootaan näistä. Osat, joiden pitää seistä maassa, lisätään `_maahan_kiinni`-funktiolla, ja `mokki.gd` kutsuu
+`maahan(mokki)`, kun yhteinen maasto on valmis (maa vaihtelee leirissä 28 cm). Sama `maahan` toimii muillekin mökin lapsille, esim. kantokeikan
+pinolle. Leirin ympyrässä (3,4 m) ei kasva metsää (`_forest_maa`). Kalle istuu pölkyllä ja ottaa kuksasta kulauksen 11 s välein, kun ei puhu.
+
+Vili hämmentää mäskiä (`santtu_tyo.gd` laji `mela`, `rikos/vilin_pannu.gd _elama`), ja puhuessa mela jää tynnyriin ja hän kääntyy pelaajaan.
+Kantokeikan kuormat ovat `scripts/kalle_kuorma.gd`:ssä: säkki olalla kämmen etupäätä vasten, tynnyri selässä köysiviilekkeissä. Viilekkeen reitti
+lasketaan hahmon paistetusta pinnasta (kupera kuori), joten se kulkee pinnalla vaatteista riippumatta.
+
+Testit:
+- `aja.sh tscn tools/testit/pihatyokalut_kuvat.tscn -- --vain=pontikka` (tai mallien nimet pilkuilla): mallit studiossa.
+- `aja.sh scene pontikka_kuvat [-- --vain=leiri,kalle,vili,pino]`: leiri paikallaan, osat maan pinnassa, Kallen istuminen ja kulaus, Vilin kädet
+  melassa (raja 3 cm), läpimenot ja kantokeikan pino. Aja kahdessa osassa rinnakkain: `leiri,pino` ja `kalle,vili`.
+- `aja.sh tscn tools/testit/kalle_kuormat.tscn`: kuormat seistessä ja kävellessä, kädet kuormassa kiinni (raja 2 cm) ja läpimenot.
+
 ## Yksinkertaisten mallien katselmus
 
 Etsii esineet, jotka on tehty pelkistä laatikoista, lieriöistä ja palloista. Aja, kun haetaan parannettavaa tai kun uusia esineitä on tehty paljon:
 
 1. `python3 tools/testit/palikat.py > lista.txt`: ehdokkaat koodista (skripti, funktio, rivi, perusmuotojen määrä). Raja `--osia=3`.
+   `--osia=1` löytää myös yhden kappaleen esineet (istumapölkky). `--seka` listaa funktiot, joissa on sekä perusmuotoja että tarkkoja muotoja:
+   ilman sitä yksikin hyvä osa piilottaa muut (näin Korpi-Kallen keitin jäi löytymättä).
 2. `tools/testit/aja.sh tscn tools/testit/mallikatsaus.tscn -- --lista=/polku/lista.txt --osa=0/3`: rakentaa jokaisen yksinään, ottaa kuvan ja
    tulostaa rivin `KATSAUS nimi osia= kolmioita= koko=`. Osat 0/3, 1/3 ja 2/3 voi ajaa rinnakkain. `OHI` = ei rakennu ilman kohtaustaan
    (skriptivirheet niistä ovat odotettuja, joten `aja.sh` ilmoittaa VIKA). Jos ajo kaatuu, viimeinen `MALLI`-rivi kertoo syyllisen: poista se
    ja sitä edeltävät listasta ja jatka. Esineen nimen saa viidenneksi sanaksi.
 3. Kokoa kuvat arkeiksi (`montage`) ja arvioi silmällä: osien määrä ei yksin kerro, onko malli huono (penkki on oikeastikin lautoja).
+4. Kuvaa paikat pelissä läheltä. Haku lukee vain koodia: se ei näe leijuvaa esinettä, tyhjää kättä eikä puuta keskellä leiriä.
 
 Löydökset kirjataan `docs/avoimet-viat.md`:hen (V-929 alkaen, 2026-12-28).

@@ -94,7 +94,7 @@ func _ready() -> void:
 	_bag.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
 	_body.add_child(_bag)
 	_bag.visible = false
-	# Pontikkakanisteri vasemmassa kädessä.
+	# Kaisuan dieselkanisteri vasemmassa kädessä (kaisua.gd).
 	var can := Node3D.new()
 	# Roikkuu vasemmalla kyljellä käden alla (hahmon juuressa, ei käden luussa: pysyy pystyssä).
 	B.mesh(can, B.boxm(Vector3(0.12, 0.32, 0.26)), Vector3.ZERO, Color(0.92, 0.92, 0.88))
@@ -131,8 +131,8 @@ func set_carrying(carrying: bool) -> void:
 	_bag.visible = carrying
 
 
-## Kädessä kannettava esine (huussin sanko, halkosyli, kahvikuppi); null = tyhjät kädet. Olalla kannettava kuorma
-## (Kallen säkki, #162) toiseen luuhun: bone ja offset (Character.attach).
+## Kädessä kannettava esine (huussin sanko, halkosyli, kahvikuppi); null = tyhjät kädet. Kallen säkki ja
+## tynnyri (#162) {"kanto": laji}: olalle ja selkään (kalle_kuorma.gd).
 var _held: Node3D
 var _kanto := false  # _held on kanto.gd:n otteessa
 
@@ -150,7 +150,7 @@ func tyonto_irti() -> void:
 ## grip: sylinterin muotoinen esine (tölkki, kuppi) otetaan sormilla kiinni (scripts/ote.gd): {"r": säde, "at": esineen
 ## akselin kohta kämmenen keskelle, "opts": Ote.hold-optiot}. Tyhjä = vanha kiinnitys luuhun (bone, offset) ilman otetta.
 ## {"kanto": laji} = sanko tai halkosyli molempien käsien IK:lla (scripts/kanto.gd).
-func set_held(node: Node3D, grip := {}, bone := "hand_r", offset := Vector3(0, -0.05, 0)) -> void:
+func set_held(node: Node3D, grip := {}) -> void:
 	if _held != null:
 		if _kanto:
 			Kanto.irti(_body)
@@ -166,7 +166,7 @@ func set_held(node: Node3D, grip := {}, bone := "hand_r", offset := Vector3(0, -
 			_held = node
 			Kanto.ota(_body, grip.kanto, node)
 		elif grip.is_empty():
-			_held = _body.attach(bone, node, offset)
+			_held = _body.attach("hand_r", node, Vector3(0, -0.05, 0))
 		else:
 			_held = Ote.hold(_body, "_r", node, float(grip.r), grip.get("at", Vector3.ZERO), grip.get("opts", {"pysty": 1.0}))
 

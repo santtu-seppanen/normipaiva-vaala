@@ -317,12 +317,13 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   pyöritetään Keskimmäisen laiturilla Jonia ja Esaa vastaan (laavun porukka, alla).
 - **Santtu puuhastelee:** kannolla kahvikupin kanssa istumisen välillä Santtu kävelee pihan puuhapaikoille ja palaa
   kannolle. Hänen PA-laitteensa tuvassa soittavat musiikkia, ja Korpi-Kalle keittää pontikkaa: hän myy sitä päivän aikana.
+  Kalle istuu metsäleirissään pölkyllä kuksa kädessä: nokinen maitotonkka tulella, kupariputki vannesaaviin, tisle tippuu pulloon.
 - **Santun PA-laitteet:** johdot kytketään tuvassa käsin: Walkman mikserin kanavaan 2, MAIN L ja R päätteeseen, pääte
   kaiuttimiin ja virrat jatkojohtoon. Mikseri päälle ensin, pääte viimeisenä, ja taso liu'uilla vihreälle. Paukahdus, mikin
   kierto ja särö vievät hermoja, ja kolmannesta Santtu ottaa kamat pois. Kesken jääneet johdot odottavat tuvassa.
 - **Korpi-Kallen kantokeikka (#162):** kerran päivässä Kalle maksaa käteen (harmaa raha, 5 mk ja +2 mk joka keikalta, enintään
-  15 mk), kun kannat serkun tienvarteen jättämät kaksi sokerisäkkiä ja tynnyrin Uutelanperäntien varresta pannulle olalla yksi
-  kerrallaan (tutkassa Ta ja Pa; kuorman kanssa ei mennä mökkiin). Pysy Santun näkyvistä ja pese pannun savu järvessä tai löylyissä: jos Santtu näkee kuorman
+  15 mk), kun kannat serkun tienvarteen jättämät kaksi sokerisäkkiä ja tynnyrin Uutelanperäntien varresta pannulle yksi kerrallaan, säkit olalla ja tynnyri köysillä selässä
+  (tutkassa Ta ja Pa; kuorman kanssa ei mennä mökkiin). Pysy Santun näkyvistä ja pese pannun savu järvessä tai löylyissä: jos Santtu näkee kuorman
   tai haistaa savun, hän sanoo "Kallen hommiin ei kannata sotkeutua." ja luottamus laskee. Joka keikka houkuttaa enemmän ja
   tekee Santusta tarkkaavaisemman. Tarkemmin: [tarinarunko.md](tarinarunko.md).
 - **MM-kulta radiosta (#111):** tuvan lipastolla takan vieressä on Santun transistoriradio teleskooppiantenneineen. Illalla
@@ -335,7 +336,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
 - **Vili**, Kaisuan isännän poika ja Santun pikkuveli, on Neittävän villikko: takatukka, viritetty oranssi krossimopo, avoin putki
   ja ketunhäntä. Hän ajaa kylän teitä (`scripts/vili.gd`), keulii suorilla ja pysähtyy joskus pelaajan kohdalle juttelemaan
   (`rikos/vili.gd`). Hän kuskaa Korpi-Kallen sokeria ja tonkkia (vain puhetta ja tonkka mopossa, ei vaikuta tehtäviin). Noin 40 muulla hahmolla on oma juttu hänestä, kun pelaaja on tavannut Vilin (isännällä ja emännällä aina).
-- **Vili pannulla** (`rikos/vilin_pannu.gd`, `roivainen_metsassa.gd`): klo 15–23 Vili keittää Korpi-Kallen pannulla, ja mopo on
+- **Vili pannulla** (`rikos/vilin_pannu.gd`, `roivainen_metsassa.gd`): klo 15–23 Vili keittää Korpi-Kallen pannulla ja hämmentää mäskitynnyriä melalla, ja mopo on
   parkissa vieressä. Pullon saa 15 markalla, ruoalla (savuriista, savukala, piirakat, pulla, suklaa), kahdella litralla marjoja, kahdella
   kaljalla tai palveluksella, enintään kaksi päivässä. Haku päällä (kuumuus vähintään 50, tai Roivainen löysi pannun tänään) Vili ei
   ole paikalla. Palvelus on Roivaisen harhautus kerran päivässä; joskus Roivainen löytää polun kaupan jälkeen muutenkin. Hän kävelee

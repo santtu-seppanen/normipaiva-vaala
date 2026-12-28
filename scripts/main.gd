@@ -13505,7 +13505,7 @@ func _set_carry(kind: String) -> void:
 	if walker_out == null:
 		return
 	if kind.begins_with("kalle_"):  # Kallen kuorma olalla (#162)
-		walker_out.set_held(KalleKeikka.kuorma_malli(kind), {}, KalleKeikka.kuorma_luu(kind), KalleKeikka.kuorma_offset(kind))
+		walker_out.set_held(KalleKeikka.Kuorma.tee(kind), {"kanto": kind})
 	else:
 		walker_out.set_held(Hommat.held_model(kind) if kind != "" else null, Hommat.held_grip(kind))
 
@@ -23274,7 +23274,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 ## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
@@ -23691,7 +23691,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka

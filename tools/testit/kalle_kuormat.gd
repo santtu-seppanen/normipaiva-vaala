@@ -1,12 +1,15 @@
 extends Node3D
-## Korpi-Kallen kuormat olalla ja selässä (#162, scripts/kalle_keikka.gd kuorma_malli/kuorma_offset): pelaajan hahmo
+## Korpi-Kallen kuormat olalla ja selässä (#162, scripts/kalle_kuorma.gd): pelaajan hahmo
 ## seisoo ja kävelee kuorman kanssa. Mittaa olkapään, kaulan ja pään luut (malliavaruus, spine_03:n suhteen) ja kuorman
 ## pinnan etäisyyden pään keskeltä ("TESTI VIKA", jos kuorma menee päähän). Kuvat edestä, sivulta, takaa ja ylhäältä.
 ## aja.sh tscn tools/testit/kalle_kuormat.tscn
 
 const Looks := preload("res://scripts/looks.gd")
 const B := preload("res://scripts/build.gd")
-const KK := preload("res://scripts/kalle_keikka.gd")
+const Kuorma := preload("res://scripts/kalle_kuorma.gd")
+const Kanto := preload("res://scripts/kanto.gd")
+const Asento := preload("res://tools/testit/asento.gd")
+const Pose := preload("res://scripts/pose.gd")
 
 const PAA_R := 0.11  # pään säde (kallo ja korvat)
 
@@ -78,8 +81,8 @@ func _run() -> void:
 		for nimi in ["spine_03", "neck_01", "Head", "clavicle_r", "upperarm_r", "upperarm_l"]:
 			var sp := _luu(c, "spine_03")
 			print("KK luu %s %s (spine_03:sta %s)" % [nimi, _luu(c, nimi), _luu(c, nimi) - sp])
-		var load := KK.kuorma_malli(kind)
-		var ba: Node3D = c.attach(KK.kuorma_luu(kind), load, KK.kuorma_offset(kind))
+		var load := Kuorma.tee(kind)
+		Kanto.ota(c, kind, load)
 		for anim in ["Idle", "Walk"]:
 			c.play(anim, 0.0)
 			var lahin := INF
@@ -94,6 +97,19 @@ func _run() -> void:
 			if not ok:
 				vikoja += 1
 			print("%s %s %s: kuorman lähin piste %.3f m pään keskeltä (raja %.2f)" % ["KK OK" if ok else "TESTI VIKA", kind, anim, lahin, PAA_R])
+			# Kädet kuormassa kiinni: lähin käden pinnan piste kuorman pinnasta.
+			for lr: String in (["_r"] if kind == "kalle_sakki" else ["_l", "_r"]):
+				var kasi := Pose.limb_points(c, self, ["hand" + lr, "index_01" + lr, "middle_01" + lr, "ring_01" + lr], 0)
+				var d := INF
+				for i in range(0, kasi.size(), 4):
+					d = minf(d, _lahin(load, kasi[i]))
+				if d > 0.02:
+					vikoja += 1
+				print("%s %s %s: käsi%s %.3f m kuormasta" % ["KK OK" if d <= 0.02 else "TESTI VIKA", kind, anim, lr, d])
+			var lapi: int = Asento.solids(c, load)
+			if lapi > 0:
+				vikoja += 1
+			print("%s %s %s: läpimenoja %d" % ["KK OK" if lapi == 0 else "TESTI VIKA", kind, anim, lapi])
 			var y := 1.35
 			await _shot("%s_%s_edesta" % [kind, anim], Vector3(0, y, -3.2), Vector3(0, y, 0))
 			await _shot("%s_%s_sivu" % [kind, anim], Vector3(3.2, y, 0), Vector3(0, y, 0))

@@ -66,7 +66,7 @@ func run() -> void:
 	var firsts: int = main.tilat.firsts.size()
 	var luott: float = main.quests.tarina.arvo("luottamus")
 	var kallen: int = main._kalle_sold
-	_kohta(o._mies.global_position + (o._mies.global_basis.x) * 1.5)
+	_kohta(o._mies.global_position + (o._mies.global_basis.z) * 1.4)  # Vilin selän taakse: sivulla ovat tuli ja Kallen pölkky
 	await _frames(30)
 	_ok("Vili" in main._talk_prompt_nimi() if main.has_method("_talk_prompt_nimi") else main._hint.text == " ", "puhevihje")
 	var kc: Vector3 = k + (main.mokki.global_position - k).normalized() * -4.2 + Vector3(0, 2.0, 0)
@@ -79,7 +79,9 @@ func run() -> void:
 	main.bucket = {"mustikka": 2}
 	main.beers = 2
 	main._talk_open("vili_pannu", o._mies)
-	await _frames(12)
+	await _frames(60)
+	var kohti: Vector3 = (main.walker_out.global_position - o._mies.global_position) * Vector3(1, 0, 1)
+	_ok(o._tyo == null and main.kalle.mela.visible and (-o._mies.global_basis.z).dot(kohti.normalized()) > 0.95, "puhuessa Vili kääntyy pelaajaan ja mela jää tynnyriin")
 	await _kuva("puhe")
 	var ids: Array = main._talk_options().map(func(q: Dictionary) -> String: return q.id)
 	_ok("vp_raha" in ids and "vp_ruoka" in ids and "vp_marja" in ids and "vp_kalja" in ids and "vp_palvelus" in ids, "maksutavat %s" % [ids])

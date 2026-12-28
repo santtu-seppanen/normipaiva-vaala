@@ -496,6 +496,8 @@ func _rakennus_loppuun(defer_farm: bool) -> void:
 	for c in get_children():
 		if c is Node3D and not c.has_meta("ground"):
 			c.position.y += h(c.position.x, c.position.z)
+		if c.has_method("maahan"):  # Korpi-Kallen leiri näkyvän maan pintaan osa kerrallaan
+			c.maahan(self)
 	cottage_base = h(0.0, -1.0)
 	sauna_base = _sauna_body.position.y + 0.15  # terassin kansi
 	_build_hose()
@@ -2108,7 +2110,7 @@ func _lataa_metsa(f: Node3D) -> void:
 ## Metsän tyvet mökin maaston pintaan (V-247: maaston liukuma ja tiet muuttavat leivottua maanpintaa).
 func _forest_maa(clear: Dictionary) -> Dictionary:
 	clear["maa"] = ground_h
-	clear["aukiot"] = [[Vector2(TERVA_LOCAL.x, TERVA_LOCAL.z), TERVA_AUKIO]]
+	clear["aukiot"] = [[Vector2(TERVA_LOCAL.x, TERVA_LOCAL.z), TERVA_AUKIO], [still_position(), 3.4]]  # tervahauta ja Korpi-Kallen leiri
 	return clear
 
 

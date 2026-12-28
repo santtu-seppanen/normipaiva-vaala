@@ -339,3 +339,8 @@ valmistajansa tavaramerkki: pelissä nimi on pelkkänä tekstinä pelin omalla f
 Mökin pihan työkalut ja pölkyt (`scripts/pihatyokalut.gd`, `shaders/tuohi.gdshader`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia
 Commonsin kuvia (ei käytetty pelissä): `Scie_a_buches.jpg` (kaarisaha), `Blue_pitchfork.jpg` ja `Garden_fork.JPG` (talikko),
 `2023_Klucz_nastawny.jpg` (jakoavain), `Špalek_na_štípání.jpg` ja `Curvy_birch_and_chopping_block_at_Fjällastugan.jpg` (pölkyt).
+
+Pontikkavehkeet (`scripts/pontikkavehkeet.gd`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
+`Salapolttimo_Suomen_sydänmailla.jpg`, `Puskari_ajamine_Alam-Lindas_1920ndatel.jpg`, `Samogon.JPG` ja `Vilho_Lampi_-_Moonshiners.jpg` (keitin),
+`Milk_Can_40L.jpg`, `Milchkannen_2011.JPG` ja `Aluminium_milk_churn_stamped_with_level_markers_from_4_to_10_gallons.jpg` (maitotonkka).
+Sokerisäkin painokuva (`assets/mokki/sokerisakki.png`) on oma työ (`tools/sokerisakki_painatus.py`, pelin omat fontit), eikä siinä ole oikeaa merkkiä.

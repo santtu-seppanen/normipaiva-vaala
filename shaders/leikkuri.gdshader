@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode cull_disabled;
 // Vanha työkone (leikkuri_malli.gd): maali, muovi, kumi tai metalli samalla varjostimella. Kohinat lasketaan mallin omista koordinaateista,
 // joten kuluma ja lika pysyvät paikoillaan. lohkeama = maali irti siellä täällä, reuna = maali kulunut kuoren kyljistä alumiinille
-// (|x| suuri, y olkapään korkeudella), ruoho = kuivunutta silppua alaosissa ja vaakapinnoilla.
+// (|x| suuri, y olkapään korkeudella), ruoho = kuivunutta silppua alaosissa ja vaakapinnoilla. noki = tulen nokeama alaosa (m mallin
+// pohjasta): alta sysimusta, ylempänä nuolaisut ohenevat (pontikkavehkeet.gd tonkka tulella).
 
 uniform vec3 vari : source_color = vec3(0.7, 0.05, 0.04);
 uniform vec3 pohja : source_color = vec3(0.42, 0.42, 0.41);
@@ -13,6 +14,7 @@ uniform float lohkeama = 0.0;
 uniform float reuna = 0.0;
 uniform float ruoste = 0.0;
 uniform float ruoho = 0.0;
+uniform float noki = 0.0;
 
 varying vec3 p;
 varying vec3 n;
@@ -56,8 +58,13 @@ void fragment() {
 	float paikka = ruoho * max((1.0 - smoothstep(0.045, 0.110, p.y)) * 0.8, vaaka * smoothstep(0.52, 0.75, k(p * 17.0 + 41.0)) * 0.55);
 	float silppu = smoothstep(1.02 - 0.62 * paikka, 1.06 - 0.62 * paikka, s * 0.7 + a * 0.4) * step(0.001, paikka);
 	c = mix(c, mix(vec3(0.055, 0.085, 0.018), vec3(0.17, 0.15, 0.05), k(p * 33.0 + 11.0)), silppu * 0.9);
+	// Noki: liekin nuolaisut nousevat kylkeä pitkin eri korkeuksille, ja reunassa ruskea terva.
+	float nuoli = k(vec3(p.x * 13.0, p.y * 2.2, p.z * 13.0)) * 0.65 + k(vec3(p.x * 34.0, p.y * 6.0, p.z * 34.0) + 4.0) * 0.35;
+	float nk = step(0.001, noki) * smoothstep(-0.10, 0.12, noki * (0.05 + 1.35 * nuoli) - p.y + (a - 0.5) * 0.08);
+	c = mix(c, vec3(0.075, 0.045, 0.024), smoothstep(0.02, 0.45, nk) * 0.8);
+	c = mix(c, vec3(0.022, 0.020, 0.018) * (0.4 + 1.3 * a), smoothstep(0.25, 0.95, nk) * (0.80 + 0.20 * b));
 	ALBEDO = c;
-	METALLIC = mix(metalli, 0.55, paljas) * (1.0 - g) * (1.0 - r) * (1.0 - silppu) * (1.0 - poly);
-	ROUGHNESS = clamp(mix(mix(karheus, 0.55, paljas) + (a - 0.5) * 0.2, 0.92, max(max(max(g * 0.7, r), silppu), poly * 1.6)), 0.12, 1.0);
+	METALLIC = mix(metalli, 0.55, paljas) * (1.0 - g) * (1.0 - r) * (1.0 - silppu) * (1.0 - poly) * (1.0 - nk);
+	ROUGHNESS = clamp(mix(mix(karheus, 0.55, paljas) + (a - 0.5) * 0.2, 0.92, max(max(max(max(g * 0.7, r), silppu), poly * 1.6), nk)), 0.12, 1.0);
 	SPECULAR = 0.45;
 }
