@@ -1651,8 +1651,8 @@ joten niillä ei piirretä (0 / 422 000 piirtokutsua pihalla ja valikossa). Web-
 vain selaimessa.
 **Varjostimet erissä ja tulien varjostimet:** selain kääntää varjostimet pääsäikeessä. Kun ne tulevat kerralla, sivu ei vastaa, ja Chrome näyttää
 noin 15 s:n jälkeen "Sivu ei vastaa". Siksi latauksen `_piirra_piha` piirtää kuvat `scripts/piirto_erina.gd`:llä: kappaleet tulevat näkyviin
-muutama uusi varjostin kerrallaan. Syttyvä valo tarvitsee jokaisesta ympärillään olevasta pinnasta uudet varjostimet (varjostavasta pistevalosta vielä
-omat lisäversiot), joten latauksessa piirretään myös pihan tulet (sauna, palju, nuotio, savustin) sytytettyinä. Uusi valo pihalle:
+muutama uusi varjostinversio kerrallaan (versio = varjostin + kappaleeseen osuvat piste- ja kohdevalot). Syttyvä valo tarvitsee jokaisesta
+ympärillään olevasta pinnasta uudet versiot (varjostavasta pistevalosta vielä omat lisäversiot), joten latauksessa piirretään myös pihan tulet (sauna, palju, nuotio, savustin) sytytettyinä. Uusi valo pihalle:
 lisää se `_piirra_piha`n `tulet`-listaan, ja vältä varjoja, jos valo ei niitä tarvitse. Mittaus: `python3 tools/testit/selain_mittaus.py <web-kansio tai
 https-osoite/> [--ajuri=…]` pelaa vietyä peliä Chromessa ja tulostaa vaiheittain pisimmän ruudun ja käännetyt varjostimet; yli 5 s:n ruutu on
 vika. `selain_ajuri_jarvi.gd` = kävely laiturille ja kalastus, `selain_ajuri_tilat.gd` = tulet, ilta, sade, reppu ja asetusten vaihto. `--korvaa=
