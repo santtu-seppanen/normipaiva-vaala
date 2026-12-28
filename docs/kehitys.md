@@ -2712,3 +2712,24 @@ kala vähintään 40 px, pää ruudulla), sama käsi lipsauttaa, ohi vedetty mui
 takertuminen (väkisin repeää, löysäys irrottaa), kaikki verkot, paluu laituriin, maksu, päiväraja ja tallennus. Kuvat
 `_mu_aarne`, `_lahto`, `_poiju`, `_nosto`, `_muikku_laidalla`, `_pohjassa`, `_laatikko`, `_paluu`, `_lopussa`. Ilman ikkunaa aja `--kiintea`:
 botti odottaa vetojen välissä 9 ruutua, ja yli 75 ruutua/s se on lyhyempi kuin vedon 0,12 s:n viive (verkko ei nouse).
+
+## Santun ruohonleikkuri
+
+`scripts/leikkuri_malli.gd`: 80-luvun bioleikkuri `muoto.gd`:llä (kuori, aallotetut huulet, moottori, säätötangot, pyörät, aisa).
+`lawn.gd` siirtää sitä: `Malli.aisa` pitää kahvan pelaajan käsissä kuoren kallistuessa (alaputket kääntyvät pulteistaan ja yläosa
+nivelestään), `Malli.vierita` pyörittää pyöriä ajetun matkan mukaan, ja `_tarina` tärisyttää runkoa moottorin käydessä. Pikkuosat
+(kirjaimet, ruuvit, ritilä) piirretään alle 14 m:stä. Kuvat joka suunnasta ja rinteessä: `aja.sh tscn tools/testit/leikkuri_kuvat.tscn`;
+kädet kahvassa oikealla nurmella: `aja.sh scene nurmi_kuvat`; vartalon läpimenot: `aja.sh tscn tools/testit/kanto_kuvat.tscn -- --vain=aisa`.
+
+## Yksinkertaisten mallien katselmus
+
+Etsii esineet, jotka on tehty pelkistä laatikoista, lieriöistä ja palloista. Aja, kun haetaan parannettavaa tai kun uusia esineitä on tehty paljon:
+
+1. `python3 tools/testit/palikat.py > lista.txt`: ehdokkaat koodista (skripti, funktio, rivi, perusmuotojen määrä). Raja `--osia=3`.
+2. `tools/testit/aja.sh tscn tools/testit/mallikatsaus.tscn -- --lista=/polku/lista.txt --osa=0/3`: rakentaa jokaisen yksinään, ottaa kuvan ja
+   tulostaa rivin `KATSAUS nimi osia= kolmioita= koko=`. Osat 0/3, 1/3 ja 2/3 voi ajaa rinnakkain. `OHI` = ei rakennu ilman kohtaustaan
+   (skriptivirheet niistä ovat odotettuja, joten `aja.sh` ilmoittaa VIKA). Jos ajo kaatuu, viimeinen `MALLI`-rivi kertoo syyllisen: poista se
+   ja sitä edeltävät listasta ja jatka. Esineen nimen saa viidenneksi sanaksi, esim. `santtu_puuhat prop_model 1 1 kirves`.
+3. Kokoa kuvat arkeiksi (`montage`) ja arvioi silmällä: osien määrä ei yksin kerro, onko malli huono (penkki on oikeastikin lautoja).
+
+Löydökset kirjataan `docs/avoimet-viat.md`:hen (V-929 alkaen, 2026-12-28).
