@@ -8,7 +8,7 @@ extends Node
 const Mokki := preload("res://scripts/mokki.gd")
 const Kaivonrengas := preload("res://scripts/kaivonrengas.gd")
 
-const HIEKKA := 0.05  # näkyvä hiekkapinta on tämän verran törmäyspinnan yllä (vaala.gd _build_mokki_yard)
+const HIEKKA := Mokki.HIEKKA_NOSTO  # näkyvä hiekkapinta on tämän verran törmäyspinnan yllä (vaala.gd _build_mokki_yard)
 
 var main
 var vikoja := 0
@@ -113,4 +113,4 @@ func _mittaa(m, n: Vector3) -> void:
 			continue
 		lo = minf(lo, g.y - os.position.y)
 		hi = maxf(hi, g.y - os.position.y)
-	_ok(lo > 0.053 and hi < 0.1, "sora hiekan päällä %.3f–%.3f m" % [lo - HIEKKA, hi - HIEKKA])
+	_ok(lo > HIEKKA + 0.003 and hi < 0.1, "sora hiekan päällä %.3f–%.3f m" % [lo - HIEKKA, hi - HIEKKA])

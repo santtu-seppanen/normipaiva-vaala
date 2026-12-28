@@ -15,6 +15,13 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 
 varying vec2 v_wp;
 
+// Epätasainen, kulmista pyöristetty reuna: > 0 nurmella, < 0 hiekalla (sama korsille ja pohjalle).
+float reuna(vec2 lp, vec2 wp) {
+	vec2 q = abs(lp - origin - size * 0.5) - size * 0.5 + 0.5;
+	float d = 0.5 - length(max(q, vec2(0.0))) - min(max(q.x, q.y), 0.0);
+	return d - 0.16 * textureLod(noise_tex, wp * 0.31, 0.0).r - 0.08 * textureLod(noise_tex, wp * 1.3, 0.0).r;
+}
+
 void vertex() {
 	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
@@ -22,6 +29,9 @@ void vertex() {
 void fragment() {
 	vec2 d = v_wp - pivot;
 	vec2 lp = vec2(cos(angle) * d.x + sin(angle) * d.y, -sin(angle) * d.x + cos(angle) * d.y);
+	if (reuna(lp, v_wp) < 0.0) {
+		discard;
+	}
 	float len = texture(cut, (lp - origin) / size).r * max_len;
 	float n = texture(noise_tex, v_wp * 0.08).r;
 	float fine = texture(noise_tex, v_wp * 0.9).r;

@@ -17,6 +17,7 @@ signal finished(result: String)  # "landed" | "crashed"
 
 const B := preload("res://scripts/build.gd")
 const Terrain := preload("res://scripts/terrain.gd")
+const Alusta := preload("res://scripts/kopterialusta.gd")
 
 const SPEED := 11.0
 const SPORT := 19.0
@@ -188,37 +189,15 @@ static func make_model(parent: Node3D) -> Node3D:
 	return m
 
 
-## Laskeutumisalusta: vanerilevy, johon on maalattu H, ja vieressä bensakanisteri ja radio-ohjain. pos = levyn keskipiste maanpinnalla.
+## Laskeutumislava (kopterialusta.gd). pos = lavan keskipiste; pihalla korkeus ja tolpat tulevat maasta (maahan), muualla tasainen maa.
 static func make_pad(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
-	var pad := Node3D.new()
-	pad.position = pos + Vector3(0, 0.01, 0)
+	var pad := Alusta.new()
+	pad.name = "Kopterialusta"
+	pad.position = pos
 	pad.rotation.y = yaw
 	parent.add_child(pad)
-	var maali := Color(0.93, 0.92, 0.86)
-	B.mesh(pad, B.boxm(Vector3(1.7, 0.02, 1.7)), Vector3.ZERO, Color(0.66, 0.5, 0.32))
-	B.mesh(pad, B.cyl(0.78, 0.78, 0.024, 32), Vector3.ZERO, maali)
-	B.mesh(pad, B.cyl(0.71, 0.71, 0.028, 32), Vector3.ZERO, Color(0.66, 0.5, 0.32))
-	for hx: float in [-0.22, 0.22]:
-		B.mesh(pad, B.boxm(Vector3(0.08, 0.006, 0.6)), Vector3(hx, 0.016, 0), maali)
-	B.mesh(pad, B.boxm(Vector3(0.44, 0.006, 0.08)), Vector3(0, 0.016, 0), maali)
-	# Kanisteri: punainen peltikannu, kahva, korkki ja painaumat.
-	var pun := Color(0.72, 0.1, 0.08)
-	B.mesh(pad, B.boxm(Vector3(0.3, 0.34, 0.14)), Vector3(1.3, 0.17, 0.25), pun)
-	for k in 2:
-		B.mesh(pad, B.boxm(Vector3(0.24, 0.025, 0.15)), Vector3(1.3, 0.11 + k * 0.1, 0.25), pun.darkened(0.2))
-	for z: float in [0.21, 0.29]:
-		B.tube(pad, Vector3(1.21, 0.38, z), Vector3(1.35, 0.38, z), 0.009, pun.darkened(0.15))
-		for hx: float in [1.21, 1.35]:
-			B.tube(pad, Vector3(hx, 0.33, z), Vector3(hx, 0.38, z), 0.009, pun.darkened(0.15))
-	B.mesh(pad, B.cyl(0.03, 0.03, 0.04, 12), Vector3(1.42, 0.36, 0.25), Color(0.1, 0.1, 0.1))
-	# Radio-ohjain laatikon päällä: kaksi sauvaa, mittari ja pitkä teleskooppiantenni.
-	B.mesh(pad, B.boxm(Vector3(0.44, 0.24, 0.32)), Vector3(1.3, 0.12, -0.3), Color(0.5, 0.36, 0.22))
-	B.mesh(pad, B.boxm(Vector3(0.22, 0.05, 0.19)), Vector3(1.3, 0.265, -0.3), Color(0.12, 0.12, 0.13))
-	for sx: float in [-1.0, 1.0]:
-		B.mesh(pad, B.cyl(0.024, 0.024, 0.006, 14), Vector3(1.3 + sx * 0.06, 0.292, -0.28), Color(0.3, 0.3, 0.32))
-		B.mesh(pad, B.cyl(0.004, 0.004, 0.035, 8), Vector3(1.3 + sx * 0.06, 0.31, -0.28), Color(0.75, 0.76, 0.78))
-	B.mesh(pad, B.boxm(Vector3(0.05, 0.004, 0.025)), Vector3(1.3, 0.292, -0.235), Color(0.92, 0.9, 0.8))
-	B.tube(pad, Vector3(1.3, 0.28, -0.39), Vector3(1.38, 0.9, -0.62), 0.004, Color(0.78, 0.79, 0.8))
+	if not parent.has_method("drone_pinta"):
+		pad.rakenna(func(_x: float, _z: float) -> float: return -Alusta.VARA)
 	return pad
 
 

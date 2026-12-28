@@ -9,7 +9,9 @@ extends RefCounted
 ## main.gd kutsuu santtu_tick():iä mökillä joka ruutu, tick():iä ulkona (_kalle_logic) ja Kallen puhevalikko aloita():a.
 
 const Mokki := preload("res://scripts/mokki.gd")
-const B := preload("res://scripts/build.gd")
+const Vehkeet := preload("res://scripts/pontikkavehkeet.gd")
+const Kuorma := preload("res://scripts/kalle_kuorma.gd")  # kuorma olalla tai selässä
+const Halkopino := preload("res://scripts/halkopino.gd")
 
 ## Tavarat tienvarressa: Uutelanperäntien eteläpuolella 5 m tiestä (x 100), 79 m pannulta ja 109 m Santun kannolta,
 ## eli pihan näköpiirin ulkopuolella. Mökin paikallinen kehys (pannu Mokki.still_position, n. 176 m itään).
@@ -262,53 +264,52 @@ func merkit() -> Array:
 
 # --- Tavarat tienvarressa ja olalla ------------------------------------------------------------
 
-## Pino mökin lapseksi (main.gd mökin rakennuksen jälkeen): kaksi säkkiä lappeellaan päällekkäin, tynnyri pystyssä
-## vieressä ja kuusenhavut peitteeksi päällä.
+## Pino mökin lapseksi (main.gd mökin rakennuksen jälkeen): kaksi säkkiä päällekkäin halkojen päällä, tynnyri pystyssä vieressä ja
+## kuusenhavut peitteeksi päällä.
 func rakenna_pino() -> void:
 	if pino != null:
 		return
 	var m = game.mokki
-	pino = Node3D.new()
+	pino = Pino.new()
 	pino.name = "KallenTavarat"
-	pino.position = Vector3(PINO_LOCAL.x, Mokki.h(PINO_LOCAL.x, PINO_LOCAL.z), PINO_LOCAL.z)
+	pino.position = PINO_LOCAL
 	m.add_child(pino)
+	for sz: float in [-1.0, 1.0]:
+		var ranka := Halkopino.halko(41 + int(sz), 0.09, 0.44)
+		ranka.position = Vector3(-0.28, -0.02, sz * 0.17)
+		ranka.rotation.y = PI / 2.0
+		pino.add_child(ranka)
 	for i in 2:
-		var s := sakki_malli()
-		s.position = Vector3(-0.3 + i * 0.04, 0.07 + i * 0.135, 0.02 * i)
-		s.rotation = Vector3(PI / 2.0, 0.2 - i * 0.35, 0)  # lappeellaan, pituus z-suunnassa
+		var s := Vehkeet.sakki(i)
+		s.position = Vector3(-0.28 + i * 0.03, SAKKI_Y + i * SAKKI_VALI, 0.02 * i)
+		s.rotation.y = 0.08 - i * 0.30
 		s.name = "sakki%d" % i
 		pino.add_child(s)
-	var t := tynnyri_malli()
-	t.position = Vector3(0.4, 0.3, 0.05)
+	var t := Vehkeet.tynnyri()
+	t.position = Vector3(0.27, 0.30 - 0.01, 0.05)
 	t.name = "tynnyri"
 	pino.add_child(t)
 	var havut := Node3D.new()  # kuusenhavut peitteeksi: näkyvät, kun pinossa on jotain
 	havut.name = "havut"
 	pino.add_child(havut)
-	for k in 3:  # säkkien päällä (y = ylemmän säkin pinta); _paivita_pino laskee ne kuormien mukaan
-		var br := havu_malli(0.8 + 0.1 * (k % 2))
-		br.position = Vector3(-0.4 + k * 0.1, 0.29 + 0.02 * k, -0.2 + 0.2 * k)
-		br.rotation = Vector3(0.0, 0.5 + k * 0.7, 0.05 * (k - 1))
+	for k in 4:  # säkkien päällä (y = ylemmän säkin pinta); _paivita_pino laskee ne kuormien mukaan
+		var br := Vehkeet.havu(1.0, 1 + k % 2)
+		br.scale = Vector3.ONE * (0.85 + 0.1 * (k % 2))
+		br.position = Vector3(-0.36 + k * 0.055, SAKKI_Y + SAKKI_VALI + 0.125 + 0.014 * k, -0.12 + 0.09 * k)
+		br.rotation = Vector3(0.0, [0.5, 2.9, 1.3, 4.4][k], 0.05 * (k - 1.5))
 		havut.add_child(br)
+	pino.maahan(m)
 	_paivita_pino()
 
 
-## Kuusenhavu: varsi ja kahdella puolella litteät neulasoksat, kärkeä kohti lyhenevät. Pituus x-akselilla.
-static func havu_malli(pituus: float) -> Node3D:
-	var n := Node3D.new()
-	var varsi := Color(0.4, 0.28, 0.16)
-	var neula := Color(0.13, 0.27, 0.13)
-	B.mesh(n, B.cyl(0.008, 0.015, pituus, 6), Vector3.ZERO, varsi, Vector3(0, 0, 90))
-	var osat := 7
-	for i in osat:
-		var x := -pituus * 0.45 + pituus * 0.9 * i / (osat - 1)
-		var l := 0.22 * (1.0 - 0.6 * float(i) / osat)
-		for sz in [-1.0, 1.0]:
-			var o := B.mesh(n, B.boxm(Vector3(0.05, 0.02, l)), Vector3(x + 0.03, 0, sz * l * 0.45),
-				neula.lightened(0.04 * ((i + int(sz)) % 3)))
-			o.rotation.y = sz * 0.5
-	B.mesh(n, B.boxm(Vector3(pituus * 0.95, 0.025, 0.05)), Vector3.ZERO, neula.darkened(0.1))
-	return n
+const SAKKI_Y := Halkopino.RIVI - 0.042  # alemman säkin alapinta: painuu halkojen väliin
+const SAKKI_VALI := 0.122  # säkkien väli päällekkäin
+
+
+## Pinon juuri näkyvän maan pintaan: mokki.gd kutsuu uudelleen, kun yhteinen maasto on valmis (_rakennus_loppuun).
+class Pino extends Node3D:
+	func maahan(mokki: Node3D) -> void:
+		position.y = mokki.ground_h(position.x, position.z)
 
 
 func _paivita_pino() -> void:
@@ -322,94 +323,7 @@ func _paivita_pino() -> void:
 	(pino.get_node("sakki0") as Node3D).visible = left >= 2
 	var hv := pino.get_node("havut") as Node3D
 	hv.visible = left >= 1
-	hv.position.y = 0.0 if left >= 3 else (-0.135 if left == 2 else -0.27)  # havut jäljellä olevan säkin tai maan päällä
-
-
-## Paperinen 25 kilon sokerisäkki: vaalea runko, sininen raita, ommeltu suu ja tumma pohjasauma. Pituus y-akselilla.
-static func sakki_malli() -> Node3D:
-	var n := Node3D.new()
-	var paper := Color(0.92, 0.9, 0.82)
-	B.mesh(n, B.boxm(Vector3(0.4, 0.62, 0.14)), Vector3.ZERO, paper)
-	for sy in [-1.0, 1.0]:  # pullistuneet kyljet
-		B.mesh(n, B.boxm(Vector3(0.36, 0.56, 0.04)), Vector3(0, 0, sy * 0.08), paper.darkened(0.04))
-	B.mesh(n, B.boxm(Vector3(0.41, 0.1, 0.15)), Vector3(0, 0.08, 0), Color(0.2, 0.32, 0.62))  # painettu raita
-	B.mesh(n, B.boxm(Vector3(0.36, 0.03, 0.06)), Vector3(0, 0.32, 0), paper.darkened(0.12))  # ommeltu suu
-	B.mesh(n, B.boxm(Vector3(0.38, 0.02, 0.12)), Vector3(0, -0.31, 0), paper.darkened(0.2))
-	return n
-
-
-## Sininen 60 litran muovitynnyri: runko, kaksi vahvikerengasta ja kierrekansi. Akseli y.
-static func tynnyri_malli() -> Node3D:
-	var n := Node3D.new()
-	var blue := Color(0.12, 0.3, 0.62)
-	B.mesh(n, B.cyl(0.2, 0.2, 0.6, 16), Vector3.ZERO, blue)
-	for y in [-0.15, 0.15]:
-		B.mesh(n, B.cyl(0.215, 0.215, 0.04, 16), Vector3(0, y, 0), blue.darkened(0.15))
-	B.mesh(n, B.cyl(0.19, 0.2, 0.03, 16), Vector3(0, 0.31, 0), blue.lightened(0.1))
-	B.mesh(n, B.cyl(0.05, 0.05, 0.025, 10), Vector3(0.09, 0.33, 0), Color(0.85, 0.85, 0.82))  # korkki
-	return n
-
-
-## Kannettava kuorma (on_foot.set_held luuhun kuorma_luu, paikka kuorma_offset): säkki taittuneena oikean olan yli
-## (etu- ja takapuolisko roikkuvat), tynnyri pystyssä selässä köysillä kuin reppu. Kehys kuten Character.attach:
-## +X hahmon oikea, +Y ylös, +Z taakse; origo säkin taitteen alapinta (olan päällä) tai tynnyrin etupinnan keskikohta
-## (selkää vasten). Animaatioiden (Idle, Walk) rintaranka on 16–20° kumarassa lepoasentoon nähden (mitattu
-## tools/testit/kalle_kuormat.tscn), joten juuri kallistetaan saman verran taakse: kuorma on pystyssä kävellessä.
-const SAKKI_LEVEYS := 0.32
-const SAKKI_PAKSUUS := 0.12
-const SAKKI_PUOLI := 0.3  # taitteen puolikkaan pituus
-const SAKKI_KULMA := 0.55  # puolikkaiden kaltevuus (rad)
-const RANKA_KUMARA := 0.33  # spine_03:n kumara animaatiossa lepoasentoon nähden (rad, n. 19°)
-
-
-static func kuorma_malli(kind: String) -> Node3D:
-	var root := Node3D.new()
-	var n := Node3D.new()
-	n.rotation.x = RANKA_KUMARA
-	root.add_child(n)
-	if kind == "kalle_sakki":
-		var paper := Color(0.92, 0.9, 0.82)
-		var t := SAKKI_PAKSUUS
-		for sgn in [-1.0, 1.0]:  # -1 etupuolisko, +1 takapuolisko
-			var half := Node3D.new()
-			half.rotation.x = SAKKI_KULMA * sgn
-			half.position = Vector3(0, t * 0.5, 0)
-			n.add_child(half)
-			var mid := Vector3(0, 0, sgn * SAKKI_PUOLI * 0.5)
-			B.mesh(half, B.boxm(Vector3(SAKKI_LEVEYS - t, t, SAKKI_PUOLI)), mid, paper)
-			for sx in [-1.0, 1.0]:  # pyöreät reunat
-				B.mesh(half, B.cyl(t * 0.5, t * 0.5, SAKKI_PUOLI, 10), mid + Vector3(sx * (SAKKI_LEVEYS - t) * 0.5, 0, 0),
-					paper.darkened(0.05), Vector3(90, 0, 0))
-			if sgn < 0.0:
-				B.mesh(half, B.boxm(Vector3(SAKKI_LEVEYS - t + 0.01, t + 0.01, 0.07)), mid + Vector3(0, 0, 0.04),
-					Color(0.2, 0.32, 0.62))  # painettu raita etupuolella
-			B.mesh(half, B.boxm(Vector3(SAKKI_LEVEYS - 0.02, t * 0.5, 0.03)), Vector3(0, 0, sgn * (SAKKI_PUOLI - 0.01)),
-				paper.darkened(0.15))  # ommeltu pää
-		B.mesh(n, B.cyl(t * 0.5, t * 0.5, SAKKI_LEVEYS - t, 10), Vector3(0, t * 0.5, 0), paper, Vector3(0, 0, 90))  # taite
-	else:
-		var tyn := tynnyri_malli()
-		tyn.position = Vector3(0, 0, 0.21)  # säde 0,2: etupinta selkää vasten
-		n.add_child(tyn)
-		var rope := Color(0.5, 0.38, 0.2)
-		for sx in [-1.0, 1.0]:
-			# Köysi tynnyrin yläkaulasta olan yli, rintaa alas kainaloon ja kainalon alta tynnyrin kylkeen.
-			var reitti := [Vector3(sx * 0.09, 0.27, 0.03), Vector3(sx * 0.13, 0.32, -0.1), Vector3(sx * 0.15, 0.14, -0.27),
-				Vector3(sx * 0.2, 0.04, -0.17), Vector3(sx * 0.19, -0.15, 0.12)]
-			for i in reitti.size() - 1:
-				B.tube(n, reitti[i], reitti[i + 1], 0.011, rope)
-		B.mesh(n, B.cyl(0.206, 0.206, 0.025, 16), Vector3(0, -0.15, 0.21), rope)  # köysi tynnyrin ympäri
-		B.mesh(n, B.cyl(0.212, 0.212, 0.025, 16), Vector3(0, 0.12, 0.21), rope)
-	return root
-
-
-static func kuorma_luu(_kind: String) -> String:
-	return "spine_03"
-
-
-## Kuorman origon paikka luun lepoasennosta hahmon kehyksessä. Laskettu mitatusta asennosta: säkin taite olan päälle
-## (n. 0,28 m spine_03:n yläpuolelle, olkanivelen kohdalle x 0,2) ja tynnyrin keskikohta selän keskelle.
-static func kuorma_offset(kind: String) -> Vector3:
-	return Vector3(0.175, 0.187, 0.085) if kind == "kalle_sakki" else Vector3(0.0, -0.123, 0.116)
+	hv.position.y = 0.0 if left >= 3 else (-SAKKI_VALI if left == 2 else -SAKKI_VALI * 2.0)  # havut jäljellä olevan säkin tai halkojen päällä
 
 
 func save_to(cfg: ConfigFile) -> void:

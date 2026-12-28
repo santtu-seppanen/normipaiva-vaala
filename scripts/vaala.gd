@@ -10327,12 +10327,41 @@ func _build_mokki_yard() -> void:
 	var to_vaala := func(lp: Vector3) -> Vector3:
 		var m: Vector2 = MokkiScript.to_map2(Vector2(lp.x, lp.z))
 		return Vector3(m.x, h(m.x, m.y), m.y)
-	# Hiekkapiha mökin, saunan ja kesäkeittiön ympärillä (maaston myötäinen soikio).
+	# Hiekkapiha mökin, saunan ja kesäkeittiön ympärillä: soikio HIEKKA_NOSTO maaston yllä. Kolmiot leikataan maaston ruudukkoon, ja nurmikon
+	# (lawn.gd) kohdalla on aukko: muuten hiekka peittää nurmen ja leikkurin pyörät. Aukon reuna jää nurmen reunan alle (lawn.gd REUNA).
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mid := Vector3(-2.0, 0, 6.0)
+	var nurmi: Rect2 = (MokkiScript.LAWN_RECT as Rect2).grow(-0.24)
+	var aukko := PackedVector2Array([nurmi.position, Vector2(nurmi.end.x, nurmi.position.y), nurmi.end, Vector2(nurmi.position.x, nurmi.end.y)])
+	var hiekka := func(a: Vector3, b: Vector3, d: Vector3) -> void:
+		var palat: Array[PackedVector2Array] = [PackedVector2Array([Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(d.x, d.z)])]
+		if Geometry2D.intersect_polygons(palat[0], aukko).size() > 0:
+			palat = Geometry2D.clip_polygons(palat[0], aukko)
+		for pala in palat:
+			var idx := Geometry2D.triangulate_polygon(pala)
+			var osat := PackedVector3Array()
+			for k in range(0, idx.size(), 3):
+				var q: Array[Vector3] = []
+				for s in 3:
+					var m: Vector2 = MokkiScript.to_map2(pala[idx[k + s]])
+					q.append(Vector3(m.x, 0, m.y))
+				Terrain.conform_tri(q[0], q[1], q[2], osat, Vector2(_x0, _z0), _cell)
+			for t in range(0, osat.size() - 2, 3):
+				var kolmio: Array[Vector3] = []
+				for s in 3:
+					var l: Vector2 = MokkiScript.to_local2(Vector2(osat[t + s].x, osat[t + s].z))
+					kolmio.append(Vector3(l.x, h(osat[t + s].x, osat[t + s].z) + MokkiScript.HIEKKA_NOSTO, l.y))
+				var ristitulo := (kolmio[1] - kolmio[0]).cross(kolmio[2] - kolmio[0])
+				if ristitulo.length() < 1e-5:
+					continue  # leikkauksen nollakolmio: normaali olisi satunnainen
+				if ristitulo.y > 0.0:  # etupuoli ylöspäin (myötäpäivään ylhäältä)
+					kolmio.reverse()
+				for v in kolmio:
+					st.add_vertex(v)
+	var mid: Vector2 = MokkiScript.HIEKKA_KESKI
+	var sateet: Vector2 = MokkiScript.HIEKKA_SADE
 	var n := 28
-	var rings := 12  # tiheä rengasverkko: pinta seuraa maastoa, ei venyvää viuhkaa (viuhkan pitkät kolmiot leikkasivat maan 2-3 cm)
+	var rings := 12
 	for ri in rings:
 		for i in n:
 			var a0 := TAU * i / n
@@ -10340,15 +10369,15 @@ func _build_mokki_yard() -> void:
 			var f0 := float(ri) / rings
 			var f1 := float(ri + 1) / rings
 			var pt := func(f: float, a: float) -> Vector3:
-				return mid + Vector3(cos(a) * 19.0 * f, 0, sin(a) * 17.0 * f)
+				return Vector3(mid.x + cos(a) * sateet.x * f, 0, mid.y + sin(a) * sateet.y * f)
 			var tri: Array = [pt.call(f0, a0), pt.call(f1, a0), pt.call(f1, a1)]
 			if ri > 0:
 				tri.append_array([pt.call(f0, a0), pt.call(f1, a1), pt.call(f0, a1)])
-			for lp in tri:
-				var g: Vector3 = to_vaala.call(lp)
-				st.add_vertex(Vector3(lp.x, g.y + 0.05, lp.z))
+			for k in range(0, tri.size(), 3):
+				hiekka.call(tri[k], tri[k + 1], tri[k + 2])
 	st.generate_normals()
 	var sand := MeshInstance3D.new()
+	sand.name = "Hiekka"
 	sand.mesh = st.commit()
 	sand.material_override = _ground_mat(Color(0.58, 0.52, 0.38), Color(0.7, 0.63, 0.47), 0.06, 1.2)
 	yard.add_child(sand)

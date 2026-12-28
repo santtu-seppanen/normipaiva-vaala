@@ -82,6 +82,7 @@ Videon kuvanopeus: `AJO_KUVANOPEUS=60` (`aja.sh --video`, oletus 30). Liikkeen s
 `tools/testit/aja.sh tscn tools/testit/videokamera_kuvat.tscn [--osa=kamera|kasi|mopo]`: videokamera (`videokamera.gd`) yksin, kolmen kuvaajan kädessä ja mopon tangossa; vika, jos käsi on yli 6 mm rungon sisällä tai ranne yli 20 mm irti otteesta.
 `tools/testit/aja.sh tscn tools/testit/virkapuku_kuvat.tscn [--vain=nimismies]`: poliisien virkapuku (`virkapuku.gd`) joka suunnasta ja asennossa ja kankaan läpitulon mittaus (`docs/virkapuku.md`).
 `tools/testit/aja.sh tscn tools/testit/walkman.tscn`: Walkman ja kasettikotelo (kaikki biisit kasetteina, vaihto, tauko, klikkaukset, mahtuminen sivulle) ja RC-helikopterin malli; `--headless` ilman kuvia. RC-helikopterin lento: `--scene=mokkidrooni` (vanha nimi).
+`tools/testit/aja.sh scene helikopteri_paikka [-- --kohta=x,z]`: RC-helikopterin alustan paikka: vapaa ilmatila ja tasainen maa alustalla, muiden paikkojen vihjeet eivät osu päälle, pingiskenttä jää vapaaksi, lennätys alkaa heti ensimmäisenä päivänä, ja piha ylhäältä kuvana. `--kohta` kokeilee toista paikkaa siirtämättä alustaa.
 `tools/testit/aja.sh tscn tools/testit/toppa_kuvat.tscn [--vain=mies|nainen|poika|tytto|mummo|poliisi]`: toppatakki ja kintaat (`toppatakki.gd`) seistessä, kävellessä, kyykyssä ja vilkuttaessa; vika, jos takki on alle 6 mm ihosta tai verkossa on rikkinäisiä pisteitä (`docs/vaatteet.md`).
 `tools/testit/aja.sh tscn tools/testit/pyora_kuvat.tscn`: polkupyörät (`polkupyora.gd`) joka suunnasta ja mittojen tarkistus (`docs/polkupyorat.md`).
 `tools/testit/aja.sh tscn tools/testit/vene_kuvat.tscn [--osa=vene|soutu|mitta]`: soutuvene ja kalastuspelin soutaja, läpimenot ja otteet koko vedosta (`docs/soutuvene.md`).
@@ -2058,8 +2059,8 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
 
 ### Asentotestin `f`-löydöt (istujat Vaalassa ja mökillä): syyt ja korjaukset
 
-- Pihan hiekkapinta (`vaala.gd _build_mokki_yard`) on maasto + 5 cm ja asfaltti `LIFT_ASPHALT` (4,5 cm); mökin `h()` ei sisällä niitä.
-  Kanto ja Santtu lasketaan `mokki.gd seat_ground()`:lla (Vaalan `h()` + 5 cm), hiekkapinta on tiheä rengasverkko (viuhkan pitkät kolmiot
+- Pihan hiekkapinta (`vaala.gd _build_mokki_yard`) on maasto + 2 cm (`mokki.gd HIEKKA_NOSTO`) ja asfaltti `LIFT_ASPHALT` (4,5 cm); mökin `h()` ei sisällä niitä. Näkyvän pinnan korkeus on `mokki.gd pinta_h()`.
+  Kanto ja Santtu lasketaan `mokki.gd seat_ground()`:lla (Vaalan `h()` + `HIEKKA_NOSTO`), hiekkapinta on tiheä rengasverkko (viuhkan pitkät kolmiot
   leikkasivat maan 2-3 cm). `Sitting_Idle`:n jalkaterät ovat juurta 5 cm alempana, joten `SANTTU_SEAT.y` on 0,05 ja kanto 5 cm korkeampi.
 - Laituri: kansi jatkuu 1,1 m `DOCK_LOCAL.z`:n yli, joten onkiva Santtu istuu kansi pään kohdalla (`at` z +0,75), jotta jalat roikkuvat
   reunan yli (aiemmin jalat lankkujen sisällä); `walk_y` ulottuu +1,2 m.
@@ -2721,15 +2722,58 @@ nivelestään), `Malli.vierita` pyörittää pyöriä ajetun matkan mukaan, ja `
 (kirjaimet, ruuvit, ritilä) piirretään alle 14 m:stä. Kuvat joka suunnasta ja rinteessä: `aja.sh tscn tools/testit/leikkuri_kuvat.tscn`;
 kädet kahvassa oikealla nurmella: `aja.sh scene nurmi_kuvat`; vartalon läpimenot: `aja.sh tscn tools/testit/kanto_kuvat.tscn -- --vain=aisa`.
 
+Nurmikko ja leikkuri ovat rinteessä näkyvän maaston pinnalla (`mokki.gd ground_h`), eivät mökin karkean korkeusmallin `h()` mukaan, joka
+eroaa näkyvästä maasta paikoin 10 cm. Pihan hiekassa on nurmikon kohdalla aukko (`vaala.gd _build_mokki_yard`), ja nurmen reuna on epätasainen
+(`lawn.gdshader reuna`). Tarkistus ilman kuvia: `aja.sh --headless scene nurmi_kuvat --vain=maa` (pohja, pyörät, kivet ja hiekka maasta).
+
+## Santun työkalut ja työliikkeet pihalla
+
+`scripts/pihatyokalut.gd`: kirves, kaarisaha, talikko, jakoavain, tikat, mato-onki, vesikiulu, kottikärryt, halot ja männyn pölkky
+(`polkky`: istuimet, pilkkomispölkky ja pingispölkky; kaarna ja harmaantunut sahauspinta `tuohi.gdshader`, `Puupinta.vanha`). Verkot ovat välimuistissa.
+
+`scripts/santtu_tyo.gd`: yksi työ kerrallaan (`tee(hahmo, laji, kohde)`, `paivita(vaihe, aika)`, `lopeta()`). Vaihe 0 on osuma (isku, naula,
+upotus). Vartalo taipuu lantiosta, jalat pysyvät paikoillaan (IK), kädet tulevat varresta (`Ote.tartu`), ja kohde annetaan Santun omassa
+avaruudessa. `santtu_puuhat.gd` valitsee paikat ja kohteet (`"kohde"` mökin kehyksessä). Pihalla lojuva sama työkalu on piilossa työn ajan
+(`mokki.gd santtu_prop`, `_tyokalut`). `mokki.gd walk_y` tuntee laiturin, savusaunan terassin ja sen portaat.
+
+Testit:
+- `aja.sh tscn tools/testit/pihatyokalut_kuvat.tscn [-- --vain=kirves]`: mallit studiossa, kolmiot ja mitat.
+- `aja.sh [--headless] tscn tools/testit/santtu_tyo_kuvat.tscn [-- --vain=kirves,saha]`: liikkeen vaiheet, käsien etäisyys varresta ja läpimenot.
+- `aja.sh scene santtu_pihalla_kuvat [-- --vain=halko,saha,polkyt,pelit]`: samat oikeilla paikoillaan pihalla, istuinpölkyt läheltä ja pelaajan
+  sahaus ja halkominen. Koko peli vie noin 4 Gt muistia: enintään kolme rinnakkain.
+
+## Pontikkavehkeet ja Korpi-Kallen leiri
+
+`scripts/pontikkavehkeet.gd`: maitotonkka (`tonkka(k, nokinen, taikina)`), keitin (kolmijalka, tonkka, kupariputki, vannesaavi kierukoineen
+kannon päällä), `tulisija(aukko)`, mäskitynnyri ja mela, sokerisäkit (lappeellaan, olalla, avattu), havu, seiväs, laakakivi, suppilo ja Vilin
+mopon `tarakkatonkka`. Verkot ovat välimuistissa. Säkin painokuva tehdään skriptillä `tools/sokerisakki_painatus.py` (`assets/mokki/sokerisakki.png`).
+
+`scripts/korpikeittaja.gd`: leiri kootaan näistä. Osat, joiden pitää seistä maassa, lisätään `_maahan_kiinni`-funktiolla, ja `mokki.gd` kutsuu
+`maahan(mokki)`, kun yhteinen maasto on valmis (maa vaihtelee leirissä 28 cm). Sama `maahan` toimii muillekin mökin lapsille, esim. kantokeikan
+pinolle. Leirin ympyrässä (3,4 m) ei kasva metsää (`_forest_maa`). Kalle istuu pölkyllä ja ottaa kuksasta kulauksen 11 s välein, kun ei puhu.
+
+Vili hämmentää mäskiä (`santtu_tyo.gd` laji `mela`, `rikos/vilin_pannu.gd _elama`), ja puhuessa mela jää tynnyriin ja hän kääntyy pelaajaan.
+Kantokeikan kuormat ovat `scripts/kalle_kuorma.gd`:ssä: säkki olalla kämmen etupäätä vasten, tynnyri selässä köysiviilekkeissä. Viilekkeen reitti
+lasketaan hahmon paistetusta pinnasta (kupera kuori), joten se kulkee pinnalla vaatteista riippumatta.
+
+Testit:
+- `aja.sh tscn tools/testit/pihatyokalut_kuvat.tscn -- --vain=pontikka` (tai mallien nimet pilkuilla): mallit studiossa.
+- `aja.sh scene pontikka_kuvat [-- --vain=leiri,kalle,vili,pino]`: leiri paikallaan, osat maan pinnassa, Kallen istuminen ja kulaus, Vilin kädet
+  melassa (raja 3 cm), läpimenot ja kantokeikan pino. Aja kahdessa osassa rinnakkain: `leiri,pino` ja `kalle,vili`.
+- `aja.sh tscn tools/testit/kalle_kuormat.tscn`: kuormat seistessä ja kävellessä, kädet kuormassa kiinni (raja 2 cm) ja läpimenot.
+
 ## Yksinkertaisten mallien katselmus
 
 Etsii esineet, jotka on tehty pelkistä laatikoista, lieriöistä ja palloista. Aja, kun haetaan parannettavaa tai kun uusia esineitä on tehty paljon:
 
 1. `python3 tools/testit/palikat.py > lista.txt`: ehdokkaat koodista (skripti, funktio, rivi, perusmuotojen määrä). Raja `--osia=3`.
+   `--osia=1` löytää myös yhden kappaleen esineet (istumapölkky). `--seka` listaa funktiot, joissa on sekä perusmuotoja että tarkkoja muotoja:
+   ilman sitä yksikin hyvä osa piilottaa muut (näin Korpi-Kallen keitin jäi löytymättä).
 2. `tools/testit/aja.sh tscn tools/testit/mallikatsaus.tscn -- --lista=/polku/lista.txt --osa=0/3`: rakentaa jokaisen yksinään, ottaa kuvan ja
    tulostaa rivin `KATSAUS nimi osia= kolmioita= koko=`. Osat 0/3, 1/3 ja 2/3 voi ajaa rinnakkain. `OHI` = ei rakennu ilman kohtaustaan
    (skriptivirheet niistä ovat odotettuja, joten `aja.sh` ilmoittaa VIKA). Jos ajo kaatuu, viimeinen `MALLI`-rivi kertoo syyllisen: poista se
-   ja sitä edeltävät listasta ja jatka. Esineen nimen saa viidenneksi sanaksi, esim. `santtu_puuhat prop_model 1 1 kirves`.
+   ja sitä edeltävät listasta ja jatka. Esineen nimen saa viidenneksi sanaksi.
 3. Kokoa kuvat arkeiksi (`montage`) ja arvioi silmällä: osien määrä ei yksin kerro, onko malli huono (penkki on oikeastikin lautoja).
+4. Kuvaa paikat pelissä läheltä. Haku lukee vain koodia: se ei näe leijuvaa esinettä, tyhjää kättä eikä puuta keskellä leiriä.
 
 Löydökset kirjataan `docs/avoimet-viat.md`:hen (V-929 alkaen, 2026-12-28).

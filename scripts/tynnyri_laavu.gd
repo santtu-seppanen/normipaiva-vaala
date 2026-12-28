@@ -8,6 +8,7 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
+const Pihatyokalut := preload("res://scripts/pihatyokalut.gd")
 
 ## Santun kanto saunan kehyksessä: kasan (2,6, 0,9) takana kohti järveä, katse saunan kylkeen.
 const KANTO := Vector3(3.9, 0, 2.6)
@@ -28,7 +29,9 @@ func setup(vaala: Node3D, santtu_look: Dictionary) -> void:
 	# pinta SEAT_OVER_ROOT juuren yllä. Tyvi 5 cm maan sisään.
 	var top := gy + 0.05 + Mokki.SEAT_OVER_ROOT
 	var base := gy - 0.05
-	var kanto := B.mesh(self, B.cyl(0.22, 0.26, top - base, 12), Vector3(KANTO.x, (top + base) / 2.0, KANTO.z), Color(0.4, 0.28, 0.17))
+	var kanto := Pihatyokalut.polkky(top - base, 0.22, 0.26, 3)
+	kanto.position = Vector3(KANTO.x, base, KANTO.z)
+	add_child(kanto)
 	kanto.name = "Kanto"
 	santtu = Looks.make(self, santtu_look)
 	santtu.position = Vector3(KANTO.x, gy + 0.05, KANTO.z) + front * 0.33
