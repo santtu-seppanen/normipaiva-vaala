@@ -1661,11 +1661,13 @@ Siksi sivu (`tools/web/varjostimet.js`) antaa ne selaimelle heti avauduttuaan, j
 rakentuu. Kun peli pyytää varjostinohjelmaa, jonka lähdekoodi on täsmälleen sama, se saa valmiin; muut kääntyvät kuten ennenkin.
 Jono annetaan 8 ms:n erissä, ettei valikko nyi, ja maailman rakennuksen tauoissa neljäsosa edellisen tauon välistä (enintään 200 ms): pelkillä
 8 ms:n erillä peli ehti jonon edelle, ja valmiina saatiin vain 260 / 590. Ohjelma, jonka peli ehti kääntää itse, jää jonosta pois.
+Kesken saa olla kerrallaan enintään 60 ohjelmaa ja ennen pelin käynnistymistä puolet ytimien määrästä, ja ohjelma linkitetään vasta, kun
+selain on lukenut sen varjostimet: kerralla annettu jono pysäytti Windowsissa koko selaimen, ja valikko tuli vasta 50 s:ssa (ennen 11 s).
 Luettelon (`varjostimet.bin`, n. 0,2 Mt, 590 ohjelmaa) nauhoittaa CI joka viennissä: `python3 tools/web/varjostimet_sivulle.py <kansio>` pelaa sivun
-latauksen loppuun päättömässä Chromessa (n. 2,5 min). Linuxissa nauhoitettu luettelo osuu myös Windowsissa (591/591). Vanhentunut
+latauksen loppuun päättömässä Chromessa (n. 2,5 min). Linuxissa nauhoitettu luettelo osuu myös Windowsissa (590/591). Vanhentunut
 luettelo vain hidastaa; `selainkaynnistys.py` vaatii, että vähintään 90 % osuu. Ennakkokäännöstä ei käytetä, kun
   - selain ei käännä rinnakkain (`KHR_parallel_shader_compile` puuttuu): Firefoxissa jono pidensi latauksen 83 sekunnista 119:ään;
-  - jono vie sivulta yli 12 ms ohjelmaa kohti (Windowsin Chromessa 2,6 ms);
+  - jono vie sivulta yli 12 ms ohjelmaa kohti (Windowsin Chromessa noin 1 ms);
   - pelaaja on vaihtanut laadun: luettelo on tehty ensimmäisen latauksen laadulle (matala), ja laatu vaihtaa lähes jokaisen varjostimen. Peli
     kertoo laadun sivulle (`localStorage normipaiva_laatu`, `main.gd _selaimen_laatu`).
 
