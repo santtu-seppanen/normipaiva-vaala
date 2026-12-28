@@ -2,6 +2,7 @@
 # ja päivittää GitHub-julkaisun "Normipäivä (uusin main)" liikkuvaan latest-tagiin (Latest-kanava).
 # Stable-kanava: Actions → Julkaisu → Run workflow mainista ja versionumero (esim. 1.1) → julkaisu v1.1. Ilman numeroa ajo
 # päivittää Latestin. Peli hakee kanavansa versio.jsonin (tools/asennus/versio.py, scripts/paivitys.gd, docs/kehitys.md).
+# Jos GitHub ei anna Mac-konetta, Latest julkaistaan ilman sitä ja Macille jää edellinen paketti (tools/asennus/ilman_macia.sh).
 # PR:issä ja muissa haaroissa paketit tehdään ja kokeillaan, mutta julkaisuun ei kosketa.
 name: Julkaisu
 
@@ -190,20 +191,34 @@ jobs:
         run: tools/asennus/kokeile_windows.ps1 Normipaiva-Windows-asennus.exe
 
   julkaise:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: >-
+      ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      && needs.paketit.result == 'success' && needs.windows.result == 'success' }}
     needs: [paketit, mac, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read  # ilman_macia.sh: ehtikö mac-vaihe alkaa
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/asennus
       - uses: actions/download-artifact@v6
         with:
           name: paketit
           path: ulos
       - uses: actions/download-artifact@v6  # viimeisenä: uudelleen allekirjoitettu Mac-zip korvaa viedyn
+        if: needs.mac.result == 'success'
         with:
           name: mac
           path: ulos
+      - name: Ilman Macia
+        if: needs.mac.result != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMERO: ${{ inputs.versio }}
+        run: tools/asennus/ilman_macia.sh ulos
       - name: Julkaise
         env:
           GH_TOKEN: ${{ github.token }}
@@ -217,6 +232,7 @@ jobs:
             alku="Uusin versio mainista (commit ${short}), buildattu automaattisesti. Testaajille: voi olla rikki."
           fi
           printf '%s\n' "$alku" > notes.md
+          jq -r '.alustat.macos // empty | "\nMacin paketti on vielä edellinen versio, \(.paivays) (commit \(.commit)): GitHubilta ei saatu Mac-konetta."' ulos/versio.json >> notes.md
           cat >> notes.md <<EOF
 
           **Windows:** aja \`Normipaiva-Windows-asennus.exe\` (tai pura \`Normipaiva-Windows.zip\` ja käynnistä \`Normipaiva.exe\`). Jos SmartScreen varoittaa,

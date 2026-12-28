@@ -94,6 +94,10 @@ static func osoite_ok(url: String) -> bool:
 static func kelpaa(j: Variant) -> Dictionary:
 	if not j is Dictionary:
 		return {}
+	var omat: Variant = j.get("alustat")  # alusta, jonka paketti jäi vanhaksi (tools/asennus/ilman_macia.sh)
+	for a: String in ALUSTAT:
+		if omat is Dictionary and OS.has_feature(a) and omat.get(a) is Dictionary:
+			j = j.merged(omat[a], true)
 	var v := {}
 	for k: String in ["kanava", "numero", "paivays", "commit", "muutokset"]:
 		if not j.get(k, "") is String:
