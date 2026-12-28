@@ -1657,9 +1657,9 @@ ympärillään olevasta pinnasta uudet versiot (varjostavasta pistevalosta viel�
 lisää se `_piirra_tulet`-funktion `tulet`-listaan, ja vältä varjoja, jos valo ei niitä tarvitse. Samassa latauksessa piirretään myös sade
 (`kaisua.gd lammita_sade`: hiukkasten laskennan varjostimet ovat hitaita) ja repun hahmokuva (`inventory.gd lammita`: oma 3D-maailma ilman
 usvaa ja varjoja). Auringon varjon päälläolo, kaskadit ja pehmennys sekä
-hehku ja SSAO vaihtavat jokaisen pinnan varjostimen, joten selaimessa ne valitaan latauksen laadun mukaan (matala tai vähintään keski,
-`main.gd _selaimen_laatu`). Laadun vaihto kesken pelin muuttaa vain varjon etäisyyttä ja tarkkuutta, ja valikko kertoo, että loput tulevat
-mukaan, kun sivu ladataan uudelleen. Latauspalkista `PIHAN_ALKU`:n jälkeinen osa on näitä kuvia (`PIHAN_VERSIOT` = montako varjostinversiota
+hehku ja SSAO vaihtavat jokaisen pinnan varjostimen, joten selaimessa ne valitaan latauksen laadun mukaan (erittäin matala, matala tai
+vähintään keski, `main.gd _selaimen_laatu`). Laadun vaihto kesken pelin muuttaa vain varjon etäisyyttä ja tarkkuutta, ja valikko kertoo,
+että loput vaihtuvat, kun sivu ladataan uudelleen (`Settings.laatu_huomautus`). Latauspalkista `PIHAN_ALKU`:n jälkeinen osa on näitä kuvia (`PIHAN_VERSIOT` = montako varjostinversiota
 niihin noin kuuluu; `--ajastus` tulostaa oikean luvun). Kun selaimen lataus kestää yli 8 s, latausruutuun ja alkuvideon alakulmaan tulee
 teksti "Tässä menee hetki…" (`_lataus_nayta`), jottei hidasta latausta luulla jumiksi. Mittaus: `python3 tools/testit/selain_mittaus.py <web-kansio tai
 https-osoite/> [--ajuri=…]` pelaa vietyä peliä Chromessa ja tulostaa vaiheittain pisimmän ruudun ja käännetyt varjostimet; yli 5 s:n ruutu on
