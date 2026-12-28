@@ -3,6 +3,7 @@
 
 Käyttö: python3 tools/testit/selain_mittaus.py <web-kansio | https-osoite/> [--ajuri=tools/testit/selain_ajuri_jarvi.gd]
         [--piirto=swiftshader|d3d11-warp|d3d11|...] [--selain=<polku>] [--aikaraja=<s>] [--korvaa=<res-polku>=<tiedosto>]
+        [--kuvat=<kansio ajurin lähettämille kuville>]
 
 Tekee pelistä väliaikaisen kopion, jossa ajuri (GDScript, extends Node) lisätään puuhun, kun loput.pck on liitetty. Sivu
 napsauttaa "Aloita peli" kuten pelaaja. Ajuri tulostaa rivejä "MITTA ...", ja sivu lisää niihin, montako varjostinohjelmaa
@@ -10,6 +11,7 @@ rivin aikana käännettiin ja kauanko peli odotti niitä. "MITTA LOPPU" päätt�
 (Chrome näyttää "Sivu ei vastaa", kun sivu ei ole vastannut noin 15 sekuntiin). Windowsin selaimet piirtävät Direct3D:llä,
 ja sen kääntäjä on paljon hitaampi kuin täällä: aja Windowsissa --piirto=d3d11-warp (.github/workflows/selain_windows.yml).
 """
+import base64
 import functools
 import hashlib
 import http.server
@@ -134,9 +136,15 @@ def main():
 
     class Palvelin(http.server.SimpleHTTPRequestHandler):
         def do_POST(self):
-            teksti = self.rfile.read(int(self.headers['Content-Length'])).decode('utf-8', 'replace')
+            data = self.rfile.read(int(self.headers['Content-Length']))
             self.send_response(204)
             self.end_headers()
+            if self.path.startswith('/kuva/'):  # ajuri: fetch('/kuva/<nimi>.png', {method: 'POST', body: <base64>})
+                if 'kuvat' in opt:
+                    with open(os.path.join(opt['kuvat'], os.path.basename(self.path)), 'wb') as g:
+                        g.write(base64.b64decode(data))
+                return
+            teksti = data.decode('utf-8', 'replace')
             rivit.append(teksti)
             print(teksti[:600], flush=True)
             if 'MITTA LOPPU' in teksti or 'VIRHE' in teksti:

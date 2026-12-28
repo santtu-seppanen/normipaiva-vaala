@@ -6,7 +6,7 @@ extends RefCounted
 const NOPEA_MS := 1200  # nopean ruudun jälkeen erä kasvaa, hitaan jälkeen pienenee
 const HIDAS_MS := 2500
 const ALKU := 4
-const SUURIN := 12  # yhdestä varjostimesta tulee 2–3 ohjelmaa (väri, varjo, lisävalo), hitaimmillaan 0,2 s ohjelma
+const SUURIN := 6  # yhdestä varjostimesta tulee 2–5 ohjelmaa (väri, varjo, lisävalo), hitaimmillaan 0,5 s ohjelma
 
 var _puu: SceneTree
 var _era := ALKU  # uusia varjostimia ruudussa; säilyy kuvasta toiseen
@@ -20,12 +20,15 @@ func _init(puu: SceneTree) -> void:
 
 ## Ruutu ilman kappaleita: maailma ehtii päivittyä kameran ympärille (metsän lohkot). Kutsu kuva() heti perään.
 func tyhja() -> void:
-	for n in _nakyvat():
-		RenderingServer.instance_set_layer_mask(n.get_instance(), 0)  # solmun oma layers ei muutu, ja kuva() palauttaa sen
+	var piilossa := _nakyvat()
+	for n: GeometryInstance3D in piilossa:
+		RenderingServer.instance_set_layer_mask(n.get_instance(), 0)  # solmun oma layers ei muutu
 	await _puu.process_frame
+	for n: Variant in piilossa:  # kaikki takaisin: osa on voinut kadota näkyvistä, eikä kuva() silloin koske niihin
+		_esiin(n)
 
 
-## Valot vaihtuivat: samat varjostimet tarvitsevat uudet versiot. Varjostava pistevalo on hitain (0,5 s ohjelma).
+## Valot vaihtuivat: samat varjostimet tarvitsevat uudet versiot.
 func valot_vaihtuivat() -> void:
 	_piirretyt.clear()
 	_era = ALKU
@@ -51,9 +54,7 @@ func kuva(cam: Camera3D) -> void:
 	while i < jono.size():
 		var tila := _era
 		while i < jono.size() and (tila > 0 or jono[i][1] == 0):
-			var n: Variant = jono[i][0]
-			if is_instance_valid(n):
-				RenderingServer.instance_set_layer_mask(n.get_instance(), n.layers)
+			_esiin(jono[i][0])
 			tila -= jono[i][1]
 			i += 1
 		var t := Time.get_ticks_msec()
@@ -63,6 +64,11 @@ func kuva(cam: Camera3D) -> void:
 			_era = mini(_era * 2, SUURIN)
 		elif t > HIDAS_MS:
 			_era = maxi(1, _era / 2)
+
+
+static func _esiin(n: Variant) -> void:
+	if is_instance_valid(n):
+		RenderingServer.instance_set_layer_mask(n.get_instance(), n.layers)
 
 
 func _nakyvat() -> Array:
