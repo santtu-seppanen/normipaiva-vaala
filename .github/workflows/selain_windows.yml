@@ -27,4 +27,4 @@ jobs:
             scripts
       - name: Mittaa (${{ matrix.ajuri }})
         shell: bash
-        run: python tools/testit/selain_mittaus.py https://normipaiva.koskasoft.com/peli/ --ajuri=tools/testit/selain_ajuri_${{ matrix.ajuri }}.gd --piirto=d3d11-warp --aikaraja=1800
+        run: python tools/testit/selain_mittaus.py https://normipaiva.koskasoft.com/peli/ --ajuri=tools/testit/selain_ajuri_${{ matrix.ajuri }}.gd --piirto=d3d11-warp --aikaraja=1800 --korvaa=scripts/main.gd=scripts/main.gd --korvaa=scripts/mokki.gd=scripts/mokki.gd --korvaa=scripts/piirto_erina.gd=scripts/piirto_erina.gd

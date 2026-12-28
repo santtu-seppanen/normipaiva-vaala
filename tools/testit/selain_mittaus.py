@@ -48,7 +48,8 @@ SIVULLE = r"""<script>
 	vali('linkProgram', (d, a) => {
 		n++; ms += d;
 		const s = (a[0]._osat || []).map((x) => lahteet.get(x) || '').join('');
-		uudet.push([...new Set(s.match(/\bm_[a-z0-9_]+/g) || [])].slice(0, 4).join(' '));
+		const versio = [...new Set(s.match(/^#define (?!DISABLE_LIGHTMAP)(DISABLE|USE|BASE|ADDITIVE|MODE|LIGHT|SHADOW)[A-Z0-9_]*/gm) || [])].map((x) => x.slice(8));
+		uudet.push([...new Set(s.match(/\bm_[a-z0-9_]+/g) || [])].slice(0, 4).join(' ') + '  [' + versio.join(' ') + ']');
 	});
 	for (const f of ['readPixels', 'getBufferSubData', 'clientWaitSync', 'texImage2D', 'texStorage3D', 'bufferData'])
 		vali(f, (d) => { if (d > 300) laheta('HIDAS ' + f + ' ' + Math.round(d) + ' ms'); });
@@ -164,6 +165,7 @@ def main():
     srv.shutdown()
     shutil.rmtree(kansio, ignore_errors=True)
     pisimmat = [(int(x.group(2)), x.group(1)) for r in rivit for x in [re.search(r'MITTA (.*?): \d+ ms, pisin (\d+)', r)] if x]
+    pisimmat += [(int(x.group(1)), 'lataus') for r in rivit for x in [re.search(r'AJASTUS ruutu: piirto (\d+) ms', r)] if x]
     viat = ['ajo ei päässyt loppuun'] * (not valmis) + [r[:200] for r in rivit if 'VIRHE' in r] \
         + ['%s: ruutu kesti %.1f s' % (nimi, k / 1000) for k, nimi in pisimmat if k > JUMI_MS]
     for v in viat:

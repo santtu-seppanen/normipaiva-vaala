@@ -1096,6 +1096,15 @@ func sauna_add_wood() -> bool:
 	return true
 
 
+## Pihan tulet valoineen (main.gd _piirra_piha lämmittää niiden varjostimet).
+func tulet() -> Array[Node3D]:
+	var t: Array[Node3D] = []
+	for n: Node3D in [_sauna_fire, _tub_fire, _nuotio_fire, _smoker_fire]:
+		if n != null:
+			t.append(n)
+	return t
+
+
 func set_tub_fire(on: bool) -> void:
 	tub_fire_on = on
 	if on:

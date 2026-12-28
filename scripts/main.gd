@@ -116,6 +116,7 @@ const Vaala := preload("res://scripts/vaala.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const Ajastus := preload("res://scripts/ajastus.gd")
 const Loput := preload("res://scripts/loput.gd")
+const PiirtoErina := preload("res://scripts/piirto_erina.gd")
 const TrafficCar := preload("res://scripts/traffic_car.gd")
 const Atm := preload("res://scripts/atm.gd")
 const Moottori := preload("res://scripts/moottori.gd")
@@ -1352,7 +1353,8 @@ func _keskeyta() -> void:
 
 ## Pihan ensimmäiset kuvat latausruudun tai alkuvideon alla (selain): varjostimet kääntyvät ja metsän lohkot rakentuvat
 ## nyt eikä pelin ensimmäisillä ruuduilla. Peli on tauolla, joten pelaajan kamera viedään paikalleen itse (se seuraa muuten vasta
-## fysiikkaruudussa ja olisi maan alla), ja sitä käännetään joka suuntaan, ettei kääntyminen nyi.
+## fysiikkaruudussa ja olisi maan alla), ja sitä käännetään joka suuntaan, ettei kääntyminen nyi. Sama tulien ympärillä tulet
+## sytytettyinä: valo tarvitsee pinnoilta omat varjostimensa, ja ne jumittivat sivun, kun rannassa lämpiävä sauna tuli kuvaan.
 func _piirra_piha() -> void:
 	var w := _kamera_hahmo()
 	aktivoi_kamera()
@@ -1361,12 +1363,25 @@ func _piirra_piha() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	var suunta := cam.global_basis
-	await get_tree().process_frame  # metsän lohkot kameran ympärille
-	for i in 5:  # viimeinen on taas pelin oma kuvakulma
-		cam.global_basis = Basis(Vector3.UP, i * TAU / 4.0) * suunta
-		await get_tree().process_frame
-	cam.global_basis = suunta
+	var oma := cam.global_transform
+	var piirto := PiirtoErina.new(get_tree())
+	await piirto.tyhja()  # metsän lohkot kameran ympärille
+	for i in 4:
+		cam.global_transform = Transform3D(Basis(Vector3.UP, i * TAU / 4.0) * oma.basis, oma.origin)
+		await piirto.kuva()
+	var tulet: Array[Node3D] = mokki.tulet()
+	var paalla := tulet.map(func(t: Node3D) -> bool: return t.visible)
+	for t in tulet:
+		t.visible = true
+	for t in tulet:
+		for z: float in [7.0, -7.0]:  # järveltä ja pihalta päin
+			var p := t.global_position + mokki.global_basis * Vector3(2.0, 2.5, z)
+			cam.global_transform = Transform3D(Basis.looking_at(t.global_position - p), p)
+			await piirto.kuva()
+	for i in tulet.size():
+		tulet[i].visible = paalla[i]
+	cam.global_transform = oma  # viimeinen on taas pelin oma kuvakulma
+	await piirto.kuva()
 
 
 func aloita_alkuvideo() -> void:
