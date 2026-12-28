@@ -25,6 +25,18 @@ func _kierros(nimi: String) -> void:
 		m.walker_out.global_rotation.y += TAU / 4.0
 		await _r("%s, suunta %d" % [nimi, k], 3)
 
+## Laadun vaihto ei saa kääntää varjostimia (main.gd _selaimen_laatu): kesto ja pisin ruutu.
+func _laatu(q: int) -> void:
+	var t0 := Time.get_ticks_msec()
+	var pisin := 0
+	var ruutuja := 0
+	while ruutuja < 4:
+		var t := Time.get_ticks_msec()
+		await get_tree().process_frame
+		pisin = maxi(pisin, Time.get_ticks_msec() - t)
+		ruutuja += 1
+	print("MITTA laatu %d: %d ms, pisin %d, ruutuja %d" % [q, Time.get_ticks_msec() - t0, pisin, ruutuja])
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	while true:
@@ -62,7 +74,8 @@ func _ready() -> void:
 	await _r("reppu kiinni")
 	for q: int in [0, 1, 2, 3, 1]:
 		Settings.set_v("quality", q)
-		await _r("laatu %d" % q)
+		await _laatu(q)
+		await _kierros("laadun %d jälkeen" % q)
 	for v: int in [3, 0, 1]:
 		Settings.set_v("view_distance", v)
 		await _r("näkyvyys %d" % v)

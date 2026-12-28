@@ -13,6 +13,7 @@ ja sen kääntäjä on paljon hitaampi kuin täällä: aja Windowsissa --piirto=
 """
 import base64
 import functools
+import glob
 import hashlib
 import http.server
 import os
@@ -89,6 +90,9 @@ def valmistele(lahde, kohde, ajuri, korvaa):
                 shutil.copyfileobj(r, g)
         else:
             shutil.copy(os.path.join(lahde, f), kohde)
+    if os.path.isdir(lahde):  # sivun alkuvideo, jos se on kansiossa (muuten sivu luopuu siitä ja latausruutu näkyy)
+        for f in glob.glob(os.path.join(lahde, 'alkuvideo.*')):
+            shutil.copy(f, kohde)
     paketti = os.path.join(kohde, 'index.pck')
     otsake, tiedostot = jaa_paketti.lue(paketti)
     with open(paketti, 'rb') as f:

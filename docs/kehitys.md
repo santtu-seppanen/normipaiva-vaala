@@ -1653,10 +1653,22 @@ joten niillä ei piirretä (0 / 422 000 piirtokutsua pihalla ja valikossa). Web-
 `BASE_PASS` mutta ei `DISABLE_LIGHTMAP`. Jos peliin lisätään `LightmapGI` tai Godot päivitetään, tarkista tämä: vika näkyisi mustina pintoina
 vain selaimessa.
 **Varjostimet erissä ja tulien varjostimet:** selain kääntää varjostimet pääsäikeessä. Kun ne tulevat kerralla, sivu ei vastaa, ja Chrome näyttää
-noin 15 s:n jälkeen "Sivu ei vastaa". Siksi latauksen `_piirra_piha` piirtää kuvat `scripts/piirto_erina.gd`:llä: kappaleet tulevat näkyviin
-muutama uusi varjostinversio kerrallaan (versio = varjostin + kappaleeseen osuvat piste- ja kohdevalot). Syttyvä valo tarvitsee jokaisesta
+noin 15 s:n jälkeen "Sivu ei vastaa". Siksi latauksen `_piirra_piha` piirtää kuvat `scripts/piirto_erina.gd`:llä: ruudussa on
+kerrallaan vain muutama kappale, joiden varjostinversiota ei ole vielä käännetty (versio = varjostin + kappaleeseen osuvat, kuvassa olevat
+piste- ja kohdevalot), ja kaikki muut ovat piilossa, kunnes `valmis()` tuo ne esiin. Koko pihan piirto joka erässä vei CI:n koneella
+3–4 s ruudulta, ja lataus ylitti 8 minuutin aikarajan. Versio merkitään käännetyksi, kun sen kappale on kuvassa ja
+näkyvyysetäisyydellään (`visibility_range`); jos laskenta erehtyy, varjostin kääntyy vasta pelissä. Vertaa siksi muutoksen jälkeen
+käännettyjen varjostimien määrää (`selain_mittaus.py`, latauksen jälkeen 590). Syttyvä valo tarvitsee jokaisesta
 ympärillään olevasta pinnasta uudet versiot (varjostavasta pistevalosta vielä omat lisäversiot), joten latauksessa piirretään myös pihan tulet (sauna, palju, nuotio, savustin) sytytettyinä. Uusi valo pihalle:
-lisää se `_piirra_piha`n `tulet`-listaan, ja vältä varjoja, jos valo ei niitä tarvitse. Mittaus: `python3 tools/testit/selain_mittaus.py <web-kansio tai
+lisää se `_piirra_tulet`-funktion `tulet`-listaan, ja vältä varjoja, jos valo ei niitä tarvitse. Samassa latauksessa piirretään myös sade
+(`kaisua.gd lammita_sade`: hiukkasten laskennan varjostimet ovat hitaita) ja repun hahmokuva (`inventory.gd lammita`: oma 3D-maailma ilman
+usvaa ja varjoja). Auringon varjon päälläolo, kaskadit ja pehmennys sekä
+hehku ja SSAO vaihtavat jokaisen pinnan varjostimen, joten selaimessa ne valitaan latauksen laadun mukaan (erittäin matala, matala tai
+vähintään keski, `main.gd _selaimen_laatu`). Laadun vaihto kesken pelin muuttaa vain varjon etäisyyttä ja tarkkuutta, ja valikko kertoo,
+että loput vaihtuvat, kun sivu ladataan uudelleen (`Settings.laatu_huomautus`). Latauspalkista `PIHAN_ALKU`:n jälkeinen osa on näitä kuvia (`PIHAN_VERSIOT` = montako varjostinversiota
+niihin noin kuuluu; `--ajastus` tulostaa oikean luvun). Kun selaimen lataus kestää yli 8 s, latausruutuun tulee
+teksti "Tässä menee hetki…" (`_lataus_nayta`), jottei hidasta latausta luulla jumiksi. Jos lataus on kesken alkuvideon loputtua, sivu näyttää
+itse samannäköisen latausruudun (`window.alkuvideo.kerro`); muuta molempia, jos muutat toista (`main.gd _loading_show`). Mittaus: `python3 tools/testit/selain_mittaus.py <web-kansio tai
 https-osoite/> [--ajuri=…]` pelaa vietyä peliä Chromessa ja tulostaa vaiheittain pisimmän ruudun ja käännetyt varjostimet; yli 5 s:n ruutu on
 vika. `selain_ajuri_jarvi.gd` = kävely laiturille ja kalastus, `selain_ajuri_tilat.gd` = tulet, ilta, sade, reppu ja asetusten vaihto. `--korvaa=
 scripts/x.gd=scripts/x.gd` vaihtaa skriptin ilman uutta vientiä; ei `mokki.gd`, `vaala.gd` eikä `forest.gd`, koska valmis välimuisti kuuluu
