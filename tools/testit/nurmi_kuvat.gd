@@ -27,6 +27,20 @@ func run() -> void:
 	var nahty := [INF, -INF]
 	var pahin := 0.0
 	var n := 0
+	# Ote valmistuu työnnön alussa muutamassa ruudussa (sormien sovitus on jaettu ruuduille): odotetaan se ennen mittausta.
+	var alku: Vector2 = l.to_world(Vector2.ZERO)
+	w.global_position = Vector3(alku.x, l._gh(alku.x, alku.y) + 0.02, alku.y)
+	var ruutuja := 0
+	while ruutuja < 60:
+		l.push_mower(w)
+		await get_tree().process_frame
+		ruutuja += 1
+		if maxf(_irti(w, l, "_l"), _irti(w, l, "_r")) <= 0.14:
+			break
+	print("NURMI ote valmis %d ruudussa" % ruutuja)
+	if ruutuja > 10:
+		vikoja += 1
+		print("TESTI VIKA nurmi: ote valmistui vasta %d ruudussa" % ruutuja)
 	for u: Vector2 in [Vector2(0, 0), Vector2(-0.35, -0.35), Vector2(0.35, 0.35), Vector2(-0.35, 0.35), Vector2(0.35, -0.35)]:
 		var p: Vector2 = l.to_world(u * l.rect.size)
 		for k in 8:
@@ -41,8 +55,7 @@ func run() -> void:
 			var aisa: Transform3D = b.global_transform.affine_inverse() * (l._kahva.global_transform)
 			nahty = [minf(nahty[0], aisa.origin.y), maxf(nahty[1], aisa.origin.y)]
 			for lr: String in ["_l", "_r"]:
-				var kasi: Vector3 = b.bone_position("hand" + lr)
-				var d := Vector2(kasi.y - aisa.origin.y, kasi.z - aisa.origin.z).length()
+				var d := _irti(w, l, lr)
 				pahin = maxf(pahin, d)
 				if d > 0.14:
 					vikoja += 1
@@ -86,3 +99,11 @@ func _piha(cam: Camera3D) -> void:
 				cam.look_at_from_position(p + (n as Node3D).global_basis.z.normalized() * 2.2 * s + Vector3(0.3, 0.3, 0), p - Vector3(0, 0.3, 0), Vector3.UP)
 				await load("res://tools/testit/ruutu.gd").kuva(self, shot_dir.path_join("kyltti_%s.png" % ("a" if s > 0.0 else "b")))
 			break
+
+
+## Käden etäisyys aisan akselista (m).
+func _irti(w: Node3D, l: Node3D, lr: String) -> float:
+	var b: Node3D = w._body
+	var aisa: Vector3 = b.global_transform.affine_inverse() * (l._kahva as Node3D).global_position
+	var kasi: Vector3 = b.bone_position("hand" + lr)
+	return Vector2(kasi.y - aisa.y, kasi.z - aisa.z).length()

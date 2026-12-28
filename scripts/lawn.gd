@@ -6,6 +6,7 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const T := preload("res://scripts/terrain.gd")
 const Moottori := preload("res://scripts/moottori.gd")
+const Malli := preload("res://scripts/leikkuri_malli.gd")
 
 const CELL := 0.5
 const MAX_LEN := 0.8
@@ -28,8 +29,8 @@ var lengths := PackedFloat32Array()
 var cols := 0
 var rows := 0
 var mower: Node3D
-var _varret: Array[MeshInstance3D] = []  # työntöaisan varret
-var _kahva: MeshInstance3D
+var _osat := {}  # leikkurin liikkuvat osat (leikkuri_malli.gd rakenna)
+var _kahva: Node3D  # aisan kahva: origo keskellä, x kahvan suuntaan
 ## Nurmikon kivet: {kind: "kivi", pos: Vector2, r: float, node: Node3D}.
 var objects: Array = []
 ## Maan korkeus maailman x/z:ssä: tyhjä = terrain.gd (korkeusmalli poistettu, tasainen 0). Mökin nurmikolla mökin oma maasto.
@@ -62,12 +63,14 @@ func _gh(x: float, z: float) -> float:
 
 
 var _kuorma := 0.0  # leikkurin moottorin kuorma 0..1 (ääni)
+var _vaihe := 0.0  # moottorin tärinän vaihe
 
 
 func _process(delta: float) -> void:
 	if _dirty:
 		_dirty = false
 		_refresh()
+	_tarina(delta)
 	if _cough > 0.0:
 		_cough -= delta
 		_engine.pitch_scale = 0.72 + sin(_cough * 40.0) * 0.22
@@ -75,6 +78,18 @@ func _process(delta: float) -> void:
 		_kuorma = maxf(0.0, _kuorma - delta * 1.6)  # cut() nostaa: terä jarruttaa moottoria pitkässä ruohossa
 		Moottori.kuorma(_engine, _kuorma)
 		_engine.pitch_scale = move_toward(_engine.pitch_scale, 1.0 - 0.05 * _kuorma, delta)
+
+
+## Käyvä moottori tärisyttää kuorta, yskivä heiluttaa sitä.
+func _tarina(delta: float) -> void:
+	var runko: Node3D = _osat.runko
+	if not _engine.playing:
+		runko.transform = Transform3D.IDENTITY
+		return
+	_vaihe = fmod(_vaihe + delta * (55.0 if _cough <= 0.0 else 26.0), TAU)
+	var v := 0.0009 if _cough <= 0.0 else 0.0035
+	runko.position = Vector3(sin(_vaihe) * v * 0.6, absf(sin(_vaihe * 1.0 + 0.7)) * v, 0)
+	runko.rotation = Vector3(cos(_vaihe) * v * 1.2, 0, sin(_vaihe) * v * 1.6)
 
 
 # --- Tila ------------------------------------------------------------------------
@@ -207,20 +222,8 @@ func spawn_objects() -> void:
 func park_mower() -> void:
 	mower.global_position = mower_park
 	mower.rotation = Vector3.ZERO
-	_aisa(AISA)
-	_kahva.rotation = Vector3(0, 0, PI / 2.0)
+	Malli.aisa(_osat, AISA, Vector3.RIGHT)
 	set_running(false)
-
-
-## Aisan kahva kohtaan p (leikkurin kehys): varret kääntyvät saranoistaan ja venyvät siihen.
-func _aisa(p: Vector3) -> void:
-	_kahva.position = p
-	for i in 2:
-		var sx := -0.24 if i == 0 else 0.24
-		var a := Vector3(sx, 0.24, 0.3)
-		var d := p + Vector3(sx, 0, 0) - a
-		var b := Basis(Quaternion(Vector3.UP, d.normalized()))
-		_varret[i].transform = Transform3D(b * Basis.from_scale(Vector3(1, d.length(), 1)), a + d / 2.0)
 
 
 ## Leikkuri pelaajan edessä: kahva käsissä, terä HEAD metrin päässä. Leikkuri kallistuu maaston mukaan, mutta kahva pysyy samassa
@@ -229,6 +232,9 @@ func push_mower(walker: Node3D) -> void:
 	var fwd := -walker.global_transform.basis.z
 	fwd.y = 0.0
 	var p := walker.global_position + fwd.normalized() * HEAD
+	var matka := (p - mower.global_position).dot(fwd.normalized())
+	if absf(matka) < 1.0:  # siirto toiseen paikkaan ei pyöritä pyöriä
+		Malli.vierita(_osat, matka)
 	mower.global_position = Vector3(p.x, _gh(p.x, p.z), p.z)
 	fwd = fwd.normalized()
 	var ylos := Vector3(-(_gh(p.x + 0.3, p.z) - _gh(p.x - 0.3, p.z)), 0.6, -(_gh(p.x, p.z + 0.3) - _gh(p.x, p.z - 0.3))).normalized()
@@ -236,8 +242,8 @@ func push_mower(walker: Node3D) -> void:
 	mower.global_basis = Basis(x, ylos, x.cross(ylos))
 	if walker.has_method("tyonna"):
 		var kahva := Transform3D(Basis.looking_at(fwd, Vector3.UP), walker.global_position + fwd * (HEAD - AISA.z) + Vector3(0, AISA.y, 0))
-		_aisa(mower.global_transform.affine_inverse() * kahva.origin)
-		_kahva.global_basis = kahva.basis * Basis(Vector3.BACK, PI / 2.0)
+		var inv := mower.global_transform.affine_inverse()
+		Malli.aisa(_osat, inv * kahva.origin, inv.basis * kahva.basis.x)
 		walker.tyonna(kahva)
 
 
@@ -258,20 +264,8 @@ func cough() -> void:
 func _build_mower() -> void:
 	mower = Node3D.new()
 	add_child(mower)
-	var red := Color(0.78, 0.12, 0.08)
-	var black := Color(0.08, 0.08, 0.08)
-	var steel := Color(0.6, 0.62, 0.64)
-	B.mesh(mower, B.boxm(Vector3(0.56, 0.12, 0.62)), Vector3(0, 0.2, 0), red)
-	B.mesh(mower, B.boxm(Vector3(0.6, 0.06, 0.66)), Vector3(0, 0.12, 0), red.darkened(0.35))
-	B.mesh(mower, B.cyl(0.12, 0.14, 0.2, 12), Vector3(0, 0.36, -0.05), black)
-	B.mesh(mower, B.cyl(0.035, 0.035, 0.05, 8), Vector3(0.06, 0.48, -0.05), Color(0.9, 0.75, 0.1))
-	B.mesh(mower, B.boxm(Vector3(0.38, 0.3, 0.3)), Vector3(0, 0.3, 0.45), Color(0.18, 0.3, 0.14))  # keruusäkki
-	for x in [-0.3, 0.3]:
-		for z in [-0.24, 0.24]:
-			B.mesh(mower, B.cyl(0.09, 0.09, 0.05, 12), Vector3(x, 0.09, z), black, Vector3(0, 0, 90))
-		_varret.append(B.mesh(mower, B.cyl(0.014, 0.014, 1.0, 8), Vector3.ZERO, steel))
-	_kahva = B.mesh(mower, B.cyl(0.018, 0.018, 0.52, 14), AISA, black, Vector3(0, 0, 90))  # säde = kanto.gd AISA_R
-	_aisa(AISA)
+	_osat = Malli.rakenna(mower)
+	_kahva = _osat.kahva
 	_engine = Moottori.silmukka(mower, "leikkuri", -6.0)
 	_engine.stop()
 

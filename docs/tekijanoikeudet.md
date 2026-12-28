@@ -330,3 +330,8 @@ Kylttien fontit (`assets/fontit`, `scripts/kyltit.gd`): Arimo, Archivo Black, Jo
 Text, Saira Stencil One, Patrick Hand ja VT323 (**SIL Open Font License 1.1**) sekä Yellowtail ja Permanent Marker (**Apache License 2.0**).
 Tekijät ja lisenssien tekstit ovat tiedostossa `assets/fontit/LISENSSIT.txt`. Kylttien levyt, pinnat ja liikennemerkit piirretään koodilla;
 liikennemerkkien kuviot ovat Suomen tieliikenneasetuksen virallisia merkkejä (mallina Wikimedia Commonsin piirrokset).
+
+Santun ruohonleikkuri (`scripts/leikkuri_malli.gd`, `shaders/leikkuri.gdshader`) on mallinnettu koodissa. Esikuvina olivat Auctionetin
+myynti-ilmoitusten valokuvat vuoden 1987 Klipposta (`auctionet.com/fi/1318310-ruohonleikku-klippo-1987`) ja Klippo Triumphista
+(`auctionet.com/fi/3146696-ruohonleikkurit-klippo-triumph-briggs-stratton`); kuvia ei ole kopioitu peliin eikä repoon. Klippo on
+valmistajansa tavaramerkki: pelissä nimi on pelkkänä tekstinä pelin omalla fontilla, eikä logoa ole käytetty.
