@@ -577,7 +577,7 @@ var cutscene: Node3D
 var menu: CanvasLayer
 var ladattu := false  # käynnistyksen lataus (_ready) on valmis
 var _selaintapa := OS.has_feature("web") or "--selaintapa" in OS.get_cmdline_user_args()
-var _laatu := -1  # käyttöön otettu grafiikan laatu (_ota_asetukset)
+var _kaannetyt_laadut := {}  # grafiikan laadut, joiden varjostimet on jo käännetty: niihin palaaminen ei jumita
 var _laatu_vaihtuu := false
 var _env: Environment
 var _fps_label: Label
@@ -1315,7 +1315,7 @@ var _lataus_kerroin := 1.0  # selaimessa vaiheiden osuus palkista: loput on piha
 const HUOMAUTUS_MS := 8000
 const LATAUS_KESTAA := "Tässä menee hetki, varsinkin ensimmäisellä kerralla.\nOdota kärsivällisesti, peli ei ole jumissa."
 const PIHAN_ALKU := 0.4
-const PIHAN_VERSIOT := 260.0  # noin: montako varjostinversiota _piirra_piha piirtää (vain palkin vauhti)
+const PIHAN_VERSIOT := 155.0  # noin: montako varjostinversiota _piirra_piha piirtää (vain palkin vauhti)
 var _ajastus_t := -1
 
 
@@ -1388,6 +1388,7 @@ func _piirra_piha() -> void:
 	if cam == null:
 		return
 	_loading_huomautus = LATAUS_KESTAA
+	_kaannetyt_laadut[Settings.get_v("quality")] = true
 	var oma := cam.global_transform
 	var piirto := PiirtoErina.new(get_tree())
 	piirto.edistyi = _piirto_edistyi.bind("Piirretään pihaa", PIHAN_ALKU)
@@ -1435,7 +1436,7 @@ func _piirra_tulet(piirto: PiirtoErina, cam: Camera3D) -> void:
 ## Selain: laadun vaihto muuttaa auringon varjot, ja jokainen pinta tarvitsee uudet varjostimet. Yhdessä ruudussa se jumitti
 ## sivun (Windows 5–11 s), joten ne käännetään erissä latausruudun takana. Oma kamera, koska valikon kamera kiertää itse.
 func _vaihda_laatu() -> void:
-	if _laatu_vaihtuu or _laatu == Settings.get_v("quality"):
+	if _laatu_vaihtuu or Settings.get_v("quality") in _kaannetyt_laadut:
 		return
 	_laatu_vaihtuu = true
 	var vp := get_viewport()
@@ -1452,10 +1453,12 @@ func _vaihda_laatu() -> void:
 		for k in ["fov", "near", "far", "cull_mask", "environment", "attributes", "global_transform"]:
 			cam.set(k, vanha.get(k))
 	cam.make_current()
-	while _laatu != Settings.get_v("quality"):
+	while not Settings.get_v("quality") in _kaannetyt_laadut:
+		_kaannetyt_laadut[Settings.get_v("quality")] = true
 		_ota_asetukset()
 		var oma := cam.global_transform
 		var piirto := PiirtoErina.new(get_tree())
+		piirto.suurin = 12  # vain valaistu versio kääntyy uudelleen: yksi ohjelma versiota kohti
 		piirto.edistyi = _piirto_edistyi.bind("Vaihdetaan grafiikan laatua", 0.0)
 		await piirto.tyhja()
 		await _piirra_ymparilta(piirto, cam)
@@ -20747,7 +20750,7 @@ func _kajaani_pois(st: String) -> void:
 func _apply_settings() -> void:
 	if _laatu_vaihtuu:
 		return  # _vaihda_laatu ottaa viimeisimmät asetukset käyttöön
-	if _selaintapa and ladattu and Settings.get_v("quality") != _laatu:
+	if _selaintapa and ladattu and not Settings.get_v("quality") in _kaannetyt_laadut:
 		_vaihda_laatu.call_deferred()  # kaikki samalla painalluksella muuttuvat asetukset ensin ("Heikko kone")
 	else:
 		_ota_asetukset()
@@ -20755,7 +20758,6 @@ func _apply_settings() -> void:
 
 func _ota_asetukset() -> void:
 	var q: int = Settings.get_v("quality")
-	_laatu = q
 	_env.ssao_enabled = q >= 2
 	_env.ssil_enabled = q >= 3
 	_env.glow_enabled = q >= 2

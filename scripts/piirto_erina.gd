@@ -6,55 +6,55 @@ extends RefCounted
 const NOPEA_MS := 1200  # nopean ruudun jälkeen erä kasvaa, hitaan jälkeen pienenee
 const HIDAS_MS := 2500
 const ALKU := 4
-const SUURIN := 6  # yhdestä varjostimesta tulee 2–5 ohjelmaa (väri, varjo, lisävalo), hitaimmillaan 0,5 s ohjelma
 
-var _puu: SceneTree
-var _era := ALKU  # uusia varjostimia ruudussa; säilyy kuvasta toiseen
-var _avaimet := {}  # materiaali -> varjostimen avain
-var _piirretyt := {}  # versiot, jotka ovat jo olleet kuvassa
+var suurin := 6  # uusia versioita erässä: ensimmäisellä kerralla versiosta tulee 2–5 ohjelmaa (väri, varjo, lisävalo)
 var edistyi := Callable()  # kutsutaan ennen joka erää: montako versiota on sen jälkeen piirretty
+var _puu: SceneTree
+var _era := ALKU  # uusia versioita ruudussa; säilyy kuvasta toiseen
+var _avaimet := {}  # materiaalin id -> varjostimen avain
+var _kappaleet := {}  # kappaleen id -> sen materiaalien avaimet
+var _piirretyt := {}  # versiot, jotka ovat jo olleet kuvassa
+var _valot: Array[Node]
 
 
 func _init(puu: SceneTree) -> void:
 	_puu = puu
+	_valot = puu.root.find_children("*", "Light3D", true, false)
 
 
 func versioita() -> int:
 	return _piirretyt.size()
 
 
-## Ruutu ilman kappaleita: maailma ehtii päivittyä kameran ympärille (metsän lohkot). Kutsu kuva() heti perään.
+## Ruutu ilman 3D:tä: maailma ehtii päivittyä kameran ympärille (metsän lohkot). Kutsu kuva() heti perään.
 func tyhja() -> void:
-	var piilossa := _nakyvat()
-	for n: GeometryInstance3D in piilossa:
-		RenderingServer.instance_set_layer_mask(n.get_instance(), 0)  # solmun oma layers ei muutu
+	var ruudut := _ruudut().filter(func(vp: Viewport) -> bool: return not vp.disable_3d)
+	for vp: Viewport in ruudut:
+		vp.disable_3d = true
 	await _puu.process_frame
-	for n: Variant in piilossa:  # kaikki takaisin: osa on voinut kadota näkyvistä, eikä kuva() silloin koske niihin
-		_esiin(n)
+	for vp: Variant in ruudut:
+		if is_instance_valid(vp):
+			vp.disable_3d = false
 
 
 ## Kuva kamerasta cam. Palaa, kun kaikki näkyvä on piirretty kerran.
 func kuva(cam: Camera3D) -> void:
-	var rajat := [cam.get_frustum()]
-	for vp: SubViewport in _puu.root.find_children("*", "SubViewport", true, false):  # esim. sisätila ikkunoissa
-		if vp.render_target_update_mode != SubViewport.UPDATE_DISABLED and vp.get_camera_3d() != null:
-			rajat.append(vp.get_camera_3d().get_frustum())
 	var valot := _pistevalot()
-	var jono := []  # [kappale, uusia varjostimia]
 	var tehty := _piirretyt.size()  # ennen tätä kuvaa
-	for n: GeometryInstance3D in _nakyvat():
+	var jono := []  # [kappale, uusia versioita]: nämä piiloon, muut piirtyvät heti
+	for n in _kuvassa(cam):
 		var uusia := 0
-		if rajat.any(_kuvassa.bind(n)):
-			for a in _varjostimet(n, valot):
-				if not _piirretyt.has(a):
-					_piirretyt[a] = true
-					uusia += 1
-		jono.append([n, uusia])
-		RenderingServer.instance_set_layer_mask(n.get_instance(), 0)
+		for a: String in _versiot(n, valot):
+			if not _piirretyt.has(a):
+				_piirretyt[a] = true
+				uusia += 1
+		if uusia > 0:
+			jono.append([n, uusia])
+			RenderingServer.instance_set_layer_mask(n.get_instance(), 0)  # solmun oma layers ei muutu
 	var i := 0
-	while i < jono.size():
+	while true:
 		var tila := _era
-		while i < jono.size() and (tila > 0 or jono[i][1] == 0):
+		while i < jono.size() and tila > 0:
 			_esiin(jono[i][0])
 			tila -= jono[i][1]
 			tehty += jono[i][1]
@@ -65,9 +65,11 @@ func kuva(cam: Camera3D) -> void:
 		await _puu.process_frame
 		t = Time.get_ticks_msec() - t
 		if t < NOPEA_MS:
-			_era = mini(_era * 2, SUURIN)
+			_era = mini(_era * 2, suurin)
 		elif t > HIDAS_MS:
 			_era = maxi(1, _era / 2)
+		if i >= jono.size():
+			return
 
 
 static func _esiin(n: Variant) -> void:
@@ -75,31 +77,40 @@ static func _esiin(n: Variant) -> void:
 		RenderingServer.instance_set_layer_mask(n.get_instance(), n.layers)
 
 
-func _nakyvat() -> Array:
-	return _puu.root.find_children("*", "GeometryInstance3D", true, false).filter(
-		func(n: GeometryInstance3D) -> bool: return n.is_visible_in_tree())
+## Ruudut, joissa piirretään 3D:tä: pääikkuna ja esim. sisätila ikkunoissa.
+func _ruudut() -> Array:
+	return [_puu.root] + _puu.root.find_children("*", "SubViewport", true, false).filter(func(vp: SubViewport) -> bool:
+		return vp.render_target_update_mode != SubViewport.UPDATE_DISABLED and vp.get_camera_3d() != null)
 
 
-static func _kuvassa(rajat: Array[Plane], n: GeometryInstance3D) -> bool:
-	var laatikko := n.global_transform * n.get_aabb()
-	for r in rajat:  # normaalit ulospäin
-		if r.is_point_over(laatikko.get_support(-r.normal)):
-			return false
-	return true
+## Kappaleet, jotka ovat jonkin ruudun kuvassa.
+func _kuvassa(cam: Camera3D) -> Array[GeometryInstance3D]:
+	var ulos: Array[GeometryInstance3D] = []
+	var idt := {}
+	for vp: Viewport in _ruudut():
+		var k := cam if vp == cam.get_viewport() else vp.get_camera_3d()
+		for id in RenderingServer.instances_cull_convex(k.get_frustum(), k.get_world_3d().scenario):
+			if idt.has(id):
+				continue
+			idt[id] = true
+			var n := instance_from_id(id) as GeometryInstance3D
+			if n != null and n.is_visible_in_tree():
+				ulos.append(n)
+	return ulos
 
 
 ## Palavat piste- ja kohdevalot: [alue, versio].
 func _pistevalot() -> Array:
 	var ulos := []
-	for v: Light3D in _puu.root.find_children("*", "Light3D", true, false):
-		if v.is_visible_in_tree() and v is not DirectionalLight3D:
+	for v: Variant in _valot:
+		if is_instance_valid(v) and v.is_visible_in_tree() and v is not DirectionalLight3D:
 			ulos.append([v.global_transform * v.get_aabb(), "%s%s" % [v.get_class(), v.shadow_enabled]])
 	return ulos
 
 
 ## Kappaleen varjostimien versiot: pinta tarvitsee oman version jokaiselle valotyypille, joka siihen osuu, ja jokaisessa
 ## 3D-maailmassa (repun hahmokuvassa ei ole usvaa eikä varjoja).
-func _varjostimet(n: GeometryInstance3D, valot: Array) -> Array:
+func _versiot(n: GeometryInstance3D, valot: Array) -> Array:
 	var laatikko := n.global_transform * n.get_aabb()
 	var valossa := {}
 	for v: Array in valot:
@@ -107,20 +118,29 @@ func _varjostimet(n: GeometryInstance3D, valot: Array) -> Array:
 			valossa[v[1]] = true
 	var tyypit := valossa.keys()
 	tyypit.sort()
-	tyypit.append(n.get_world_3d().get_instance_id())
-	var ulos := []
-	for m in _materiaalit(n):
-		if not _avaimet.has(m):
-			_avaimet[m] = _avain(m)
-		ulos.append("%s %s %s" % [n.get_class(), _avaimet[m], tyypit])
-	return ulos
+	var perus := "%s %s %d" % [n.get_class(), tyypit, n.get_world_3d().get_instance_id()]
+	return _kappaleen_avaimet(n).map(func(a: String) -> String: return perus + a)
+
+
+func _kappaleen_avaimet(n: GeometryInstance3D) -> Array:
+	var id := n.get_instance_id()
+	if not _kappaleet.has(id):
+		var ulos := []
+		for m in _materiaalit(n):
+			var mid: int = 0 if m == null else m.get_instance_id()
+			if not _avaimet.has(mid):
+				_avaimet[mid] = _avain(m)
+			if not _avaimet[mid] in ulos:
+				ulos.append(_avaimet[mid])
+		_kappaleet[id] = ulos
+	return _kappaleet[id]
 
 
 ## Sama avain = sama varjostin. Vakiomateriaalin varjostimen määräävät sen valinnat (kytkimet ja tilat) ja se, mitkä
 ## tekstuurit ovat käytössä; värit ja luvut ovat vain arvoja.
-static func _avain(m: Variant) -> Variant:
+static func _avain(m: Variant) -> String:
 	if m is ShaderMaterial:
-		return m.shader
+		return "" if m.shader == null else str(m.shader.get_instance_id())
 	if m is not BaseMaterial3D:
 		return "" if m == null else m.get_class()
 	var osat := PackedStringArray()
