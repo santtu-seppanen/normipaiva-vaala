@@ -610,7 +610,7 @@ func _settings(from: String) -> void:
 	g.add_child(weak)
 	var laatu_note := _label("", 14, Color(0.8, 0.8, 0.8))
 	var laatu_vaihtui := func(i: int) -> void:
-		laatu_note.text = "" if Settings.tehosteet or i < 2 else "Hehku ja nurkkien varjostus tulevat mukaan, kun lataat sivun uudelleen."
+		laatu_note.text = "" if Settings.tehosteet or i < 2 else "Hehku ja pehmeät varjot tulevat mukaan, kun lataat sivun uudelleen."
 	_option(g, "Laatu", Settings.QUALITY, Settings.get_v("quality"), func(i: int) -> void:
 		Settings.set_v("quality", i)
 		laatu_vaihtui.call(i))

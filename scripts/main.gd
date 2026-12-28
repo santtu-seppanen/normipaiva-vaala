@@ -20736,18 +20736,19 @@ func _apply_settings() -> void:
 		_selaimen_laatu(q)
 
 
-## Selaimessa jokaisen pinnan varjostin riippuu auringon varjon päälläolosta, kaskadeista ja suodatuksesta sekä siitä, onko
-## hehkua tai SSAO:ta. Käännös kesken pelin jumitti sivun (Windows 5–11 s), joten ne eivät vaihdu laadun mukana: varjoista
-## muuttuvat vain etäisyys ja tarkkuus, ja tehosteet valitaan latauksessa.
+## Selaimessa jokaisen pinnan varjostin riippuu auringon varjon päälläolosta, kaskadeista ja pehmennyksestä sekä siitä, onko
+## hehkua tai SSAO:ta. Käännös kesken pelin jumitti sivun (Windows 5–11 s), joten ne valitaan latauksen laadun mukaan
+## (Settings.tehosteet). Laadun vaihto muuttaa vain varjon etäisyyttä ja tarkkuutta ja sitä, lasketaanko SSAO.
 func _selaimen_laatu(q: int) -> void:
 	if not ladattu:
 		Settings.tehosteet = q >= 2
-	_env.glow_enabled = Settings.tehosteet
-	_env.ssao_enabled = Settings.tehosteet and q >= 2
-	_env.ssil_enabled = Settings.tehosteet and q >= 3
+	var t: bool = Settings.tehosteet
+	_env.glow_enabled = t
+	_env.ssao_enabled = t and q >= 2
+	_env.ssil_enabled = t and q >= 3
 	_sun.shadow_enabled = true
-	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	RenderingServer.directional_soft_shadow_filter_set_quality([1, 1, 2, 3][q])
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if t else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	RenderingServer.directional_soft_shadow_filter_set_quality(maxi(q, 2) if t else 1)
 	if q == 0:  # ei varjoja: pieni kartta metrin päähän kamerasta
 		_sun.directional_shadow_max_distance = 1.0
 		RenderingServer.directional_shadow_atlas_set_size(256, true)
