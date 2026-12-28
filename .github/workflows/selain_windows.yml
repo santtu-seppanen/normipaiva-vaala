@@ -18,8 +18,8 @@ jobs:
       matrix:
         include:
           - {nimi: k60, kesken: 60, alussa: ''}
-          - {nimi: k24, kesken: 24, alussa: ''}
-          - {nimi: k60-alku8, kesken: 60, alussa: 8}
+          - {nimi: k120, kesken: 120, alussa: ''}
+          - {nimi: k250, kesken: 250, alussa: ''}
     steps:
       - uses: actions/checkout@v7
         with:
