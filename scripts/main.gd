@@ -20749,6 +20749,8 @@ func _apply_settings() -> void:
 ## hehkua tai SSAO:ta. Käännös kesken pelin jumitti sivun (Windows 5–11 s), joten ne valitaan latauksen laadun mukaan
 ## (Settings.latauksen_laatu). Laadun vaihto muuttaa vain varjon etäisyyttä ja tarkkuutta ja sitä, lasketaanko SSAO.
 func _selaimen_laatu(q: int) -> void:
+	if OS.has_feature("web"):  # sivulle seuraavaa latausta varten: varjostimien luettelo on tehty yhdelle laadulle (varjostimet.js)
+		JavaScriptBridge.eval("try { localStorage.setItem('normipaiva_laatu', '%d') } catch (e) {}" % mini(q, 2), true)
 	if not ladattu and not _laatu_lukossa:
 		Settings.latauksen_laatu = q
 	var varjot: bool = Settings.latauksen_laatu >= 1

@@ -1,4 +1,4 @@
-# TILAPÄINEN KOE (ei mainiin): oletusversiot tyhjinä varjostimina, ennen ja jälkeen samalla koneella.
+# TILAPÄINEN KOE (ei mainiin): lataus ennen ja nyt samalla koneella; Firefoxissa jono pakotettuna.
 name: Selain Windowsissa
 
 on:
@@ -32,4 +32,6 @@ jobs:
           mittaa() { echo "=== $1"; python tools/testit/selain_mittaus.py peli --ajuri=tools/testit/selain_ajuri_lataus.gd --piirto=d3d11-warp --aikaraja=600 "${lisat[@]}" || true; }
           mittaa ENNEN
           python tools/tilapainen/kevyet.py peli/index.html
-          mittaa KEVYET
+          if [ ${{ matrix.selain }} = firefox ]; then sed -i 's|<head>|<head><script>window.varjostimet_aina = true;</script>|' peli/index.html; fi
+          lisat+=(--varjostimet=tools/tilapainen/varjostimet.bin --korvaa=scripts/main.gd=scripts/main.gd)
+          mittaa NYT

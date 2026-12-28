@@ -9,13 +9,15 @@ window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jon
 (function (V) {
 	const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
 	if (!P || !window.DecompressionStream) return;
-	const ERA_MS = 8;  // näin kauan kerrallaan, jottei valikko nyi
-	const JONO_MS = 12, JONO_ALKU = 20;  // selain ei käännä taustalla, jos ohjelma vie jonosta keskimäärin näin kauan
+	// Erän kesto: valikossa lyhyt, jottei se nyi. Kun peli varaa sivun pitkäksi aikaa (maailman rakennus), erä on neljäsosa siitä.
+	const ERA_MS = 8, ERA_MAX = 200, ERA_OSUUS = 0.25;
+	const JONO_MS = 12, JONO_KOE = 60;  // selain ei käännä taustalla, jos ohjelma vie alussa jonosta keskimäärin näin kauan
 	const alku = {};
 	for (const f of ['createShader', 'shaderSource', 'compileShader', 'getShaderParameter', 'attachShader', 'linkProgram', 'transformFeedbackVaryings'])
 		alku[f] = P[f];
-	let gl = null, lahteet = null;  // lahteet: tunniste -> järjestysnumero
+	let gl = null, lahteet = null;  // lahteet: pelin lähdekoodin tunniste -> järjestysnumero
 	const valmiit = new Map();  // ohjelman avain -> selaimelle annetut ohjelmat
+	const ohitetut = new Map();  // ohjelman avain -> montako kertaa peli ehti kääntää sen ennen jonoa
 
 	// Lähdekoodin tunniste: 53-bittinen tiiviste ja pituus.
 	V.tunniste = function (s) {
@@ -44,7 +46,7 @@ window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jon
 		}
 		if (laatu(l.laatu) !== l.laatu) { V.tila = 'eri laatu'; return; }
 		V.tila = 'kääntyy';
-		lahteet = new Map(l.tunnisteet.map((t, i) => [t, i]));
+		lahteet = new Map(l.tunnisteet);
 		V.yhteensa = l.ohjelmat.length;
 		const kaannetyt = [];
 		const varjostin = (i, tyyppi) => {
@@ -55,9 +57,11 @@ window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jon
 			}
 			return kaannetyt[i];
 		};
-		let t = performance.now();
+		let t = performance.now(), era = ERA_MS;
 		for (const [v, f, palaute] of l.ohjelmat) {
-			const p = gl.createProgram(), a = avain(v, f, palaute);
+			const a = avain(v, f, palaute), ohi = ohitetut.get(a) || 0;
+			if (ohi) { ohitetut.set(a, ohi - 1); continue; }
+			const p = gl.createProgram();
 			alku.attachShader.call(gl, p, varjostin(v, gl.VERTEX_SHADER));
 			alku.attachShader.call(gl, p, varjostin(f, gl.FRAGMENT_SHADER));
 			if (palaute) alku.transformFeedbackVaryings.call(gl, p, palaute[0], palaute[1]);
@@ -65,12 +69,15 @@ window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jon
 			if (!valmiit.has(a)) valmiit.set(a, []);
 			valmiit.get(a).push(p);
 			V.annettu++;
-			if (performance.now() - t > ERA_MS) {
-				gl.getError();  // odottaa, että selain on ottanut jonon vastaan (ei käännöksen loppua)
-				V.jono_ms += performance.now() - t;
-				if (!window.varjostimet_aina && V.annettu >= JONO_ALKU && V.jono_ms > V.annettu * JONO_MS) { V.tila = 'selain ei käännä taustalla'; break; }
+			if (performance.now() - t > era) {
+				if (V.annettu <= JONO_KOE) gl.getError();  // odottaa, että selain on ottanut jonon vastaan (ei käännöksen loppua)
+				else gl.flush();
+				const loppu = performance.now();
+				V.jono_ms += loppu - t;
+				if (!window.varjostimet_aina && V.annettu >= JONO_KOE && V.jono_ms > V.annettu * JONO_MS) { V.tila = 'selain ei käännä taustalla'; break; }
 				await new Promise((r) => setTimeout(r, 0));
 				t = performance.now();
+				era = Math.min(ERA_MAX, Math.max(ERA_MS, (t - loppu) * ERA_OSUUS));
 			}
 		}
 		for (const s of kaannetyt) if (s) gl.deleteShader(s);
@@ -109,7 +116,8 @@ window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jon
 		const v = p._v, f = p._f;
 		p._v = p._f = null;
 		if (this === gl && v && f && v._lykatty && f._lykatty) {
-			const q = (valmiit.get(avain(v._numero, f._numero, p._palaute)) || []).shift();
+			const a = avain(v._numero, f._numero, p._palaute), q = (valmiit.get(a) || []).shift();
+			if (!q) ohitetut.set(a, (ohitetut.get(a) || 0) + 1);
 			if (q && this.getProgramParameter(q, this.LINK_STATUS)) {
 				p._valmis = q;
 				V.osumat++;

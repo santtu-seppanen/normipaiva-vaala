@@ -6,8 +6,8 @@ Käyttö (repon juuressa, muiden sivulle-työkalujen jälkeen): python3 tools/we
         [--valmis=<varjostimet.bin>: ei nauhoitusta] [--selain=<polku>] [--aikaraja=<s>]
 
 Nauhoitus pelaa sivua päättömässä Chromessa (ohjelmistopiirto, n. 2 min) latauksen loppuun ja pihan ensimmäisiin ruutuihin.
-Luettelossa on lähdekoodi sellaisenaan riveittäin (samat rivit kerran), ja peli saa valmiin ohjelman vain, kun sen oma
-lähdekoodi on täsmälleen sama. Vanhentunut luettelo ei siis riko mitään, vain hidastaa; siksi se tehdään joka viennissä.
+Luettelossa on käännettävä lähdekoodi riveittäin (samat rivit kerran) ja pelin lähdekoodin tunniste, ja peli saa valmiin ohjelman
+vain, kun sen oma lähdekoodi on täsmälleen sama. Vanhentunut luettelo ei siis riko mitään, vain hidastaa; siksi se tehdään joka viennissä.
 """
 import functools
 import gzip
@@ -40,11 +40,14 @@ NAUHURI = r"""<script>
 		if (c && this.id === 'canvas' && tyyppi === 'webgl2') asetukset = c.getContextAttributes();
 		return c;
 	};
-	ennen('shaderSource', (s, teksti) => {
+	const lahde = P.shaderSource;
+	P.shaderSource = function (s, teksti) {
+		lahde.call(this, s, teksti);
 		const t = tunniste(teksti);
-		if (!numerot.has(t)) { numerot.set(t, numerot.size); posti('/lahde/' + numerot.get(t), JSON.stringify([t, teksti])); }
+		// Kääntyvä teksti kysytään selaimelta: sivu vaihtaa osan tyhjiin (export_presets.cfg html/head_include).
+		if (!numerot.has(t)) { numerot.set(t, numerot.size); posti('/lahde/' + numerot.get(t), JSON.stringify([t, this.getShaderSource(s)])); }
 		lahteet.set(s, numerot.get(t));
-	});
+	};
 	ennen('attachShader', function (p, s) { p[this.getShaderParameter(s, this.SHADER_TYPE) === this.VERTEX_SHADER ? '_nv' : '_nf'] = lahteet.get(s); });
 	ennen('transformFeedbackVaryings', (p, nimet, tapa) => { p._np = [nimet, tapa]; });
 	ennen('linkProgram', (p) => ohjelmat.push(p._np ? [p._nv, p._nf, p._np] : [p._nv, p._nf]));
@@ -132,10 +135,11 @@ def nauhoita(kansio, selain, aikaraja):
 
 
 def luettelo(tiedot, lahteet, ohjelmat):
-    rivit = {}
-    numeroina = [[rivit.setdefault(r, len(rivit)) for r in teksti.split('\n')] for _, teksti in lahteet]
-    data = json.dumps({**tiedot, 'rivit': list(rivit), 'lahteet': numeroina, 'tunnisteet': [t for t, _ in lahteet],
-                       'ohjelmat': ohjelmat}, separators=(',', ':'), ensure_ascii=False).encode()
+    rivit, tekstit = {}, {}
+    numero = [tekstit.setdefault(teksti, len(tekstit)) for _, teksti in lahteet]
+    numeroina = [[rivit.setdefault(r, len(rivit)) for r in teksti.split('\n')] for teksti in tekstit]
+    data = json.dumps({**tiedot, 'rivit': list(rivit), 'lahteet': numeroina, 'tunnisteet': [[t, n] for (t, _), n in zip(lahteet, numero)],
+                       'ohjelmat': [[numero[o[0]], numero[o[1]]] + o[2:] for o in ohjelmat]}, separators=(',', ':'), ensure_ascii=False).encode()
     return gzip.compress(data, 9, mtime=0)
 
 
