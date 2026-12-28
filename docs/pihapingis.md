@@ -7,6 +7,21 @@ Mitään ei toisteta valmiista animaatiosta. Asento lasketaan joka ruutu pallon 
 siinä kohdassa, jossa pallo on. Esikuva on rantamailapeli (matkot, frescobol): polvet joustavat, kylki kääntyy palloon, lyönti
 lähtee jaloista ja lantiosta, ja lapa saattaa pallon lentosuuntaan.
 
+## Kenttä on mökin oikea piha
+
+Ottelu pelataan siinä, mihin kenttä on merkitty (`mokki.gd PINGIS_KENTTA`, köysi ja tapit `pingiskentta.gd`). Erillistä
+näyttämöä ei ole: mökki, puut, valo ja kellonaika tulevat pelistä. Kamera on järven puolella ja katsoo mökille, joten mailojen
+kanto on köyden toisessa päässä mökin puolella (`PINGIS_LOCAL`), eikä se peitä kenttää. Ottelun ajaksi pihan Santtu, kävelevä
+pelaaja ja kannon mailat piilotetaan (`mokki.gd pingis_kaynnissa`), koska ottelussa on omat hahmot ja mailat.
+
+Piha viettää: päätyrajojen väli on noin 12 m, ja maa laskee sillä matkalla 64 cm. Rinnettä ei tasoiteta, vaan maan korkeus
+mitataan ottelun alussa 25 cm:n ruudukkoon (`_mittaa_maa`, noin 3 ms) ja siitä otetaan pelaajien jalat, pallon osuma maahan,
+varjot ja kamera (`_maa_y`). Lyönnin korkeusrajat lasketaan pelaajan omasta maasta, joten sama taulukko toimii rinteessä.
+Testikohtauksissa (`pihapingis.tscn`) maata ei anneta, ja kenttä on tasainen nurmi.
+
+Mailojen ja pallon värit ovat yhdessä paikassa (`pingis_pelaaja.gd LAPA_PELAAJA`, `LAPA_SANTTU`, `PALLO_VARI`): punainen on
+pelaajan ja sininen Santun, myös kannolla ja Santun pompottelussa.
+
 ## Lyönti
 
 1. **Pallon rata** lasketaan etukäteen 240 näytteellä sekunnissa (painovoima ja ilmanvastus).
@@ -48,4 +63,9 @@ ja avainasennot lähellä osuma-asentoa. Kun muutat taulukkoa, aja ensin osumat,
   luiston ja nykäykset (paikan toinen erotus ruutujen välillä; yli 20 cm on vika). Tavallinen tulos 2026-12-23: lapa
   3–4 cm pallosta, luisto alle 1 cm, käden nykäys 5–14 cm ja lantion 2–4 cm.
 - Video 60 ruudulla: `AJO_KUVANOPEUS=60 tools/testit/aja.sh --video --ei-kuvia tscn tools/testit/pihapingis.tscn --ruutuja=1800 --siemen=45 --napit`.
-- Oikeassa pelissä: `tools/testit/aja.sh scene mokkipingis` ja `mokkipingis_esc`.
+- Oikeassa pelissä: `tools/testit/aja.sh --kiintea scene pingis_piha [-- --ruutuja=2400 --kello=13 --loppu]`: ottelu kannolta
+  E:llä oikealla pihalla. Mittaa jalkojen, pallon ja lavan etäisyydet rinteessä, tarkistaa läpimenot, piilotukset ja paluun
+  pihalle ja sen, ettei mikään pihan esine ole kameran ja pelaajan välissä kentän laidoillakaan, ja kuvaa ottelun vaiheet.
+  `--loppu` antaa voiton kuuden lyönnin jälkeen (kuva tuloksesta) ja sytyttää nuotion. Tulos 2026-12-28: jalat 0–2 cm maan
+  pinnasta, lapa keskimäärin 3 cm ja enintään 9 cm pallosta.
+- `tools/testit/aja.sh scene mokkipingis` ja `mokkipingis_esc`: ottelun alku ja Esc-lopetus.

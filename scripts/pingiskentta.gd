@@ -1,6 +1,6 @@
 extends Node3D
-## Pihapingiksen kenttä mökin pihalla: keskirajan köysi puutappien välissä ja päätyrajojen oranssit tapit samalla mitoituksella kuin
-## ottelun näyttämöllä (pingis_game.gd X_ULOS ja köyden pituus). Köysi ja tapit seuraavat näkyvää maata (mokki.gd pinta_h).
+## Pihapingiksen kenttä mökin pihalla: keskirajan köysi puutappien välissä ja päätyrajojen oranssit tapit pelin mitoilla
+## (pingis_game.gd X_ULOS); ottelu pelataan tässä. Köysi ja tapit seuraavat näkyvää maata (mokki.gd pinta_h).
 ## Origo köyden keskellä, kenttä x:n suunnassa. Mailojen kanto on sivurajan ulkopuolella (mokki.gd PINGIS_LOCAL).
 
 const B := preload("res://scripts/build.gd")

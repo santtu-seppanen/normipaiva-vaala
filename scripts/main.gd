@@ -380,7 +380,6 @@ var _shop_prev := "ulkona"  # tila ennen kauppaan menoa
 const START_MONEY := 20.0
 const BAR_ROUND := 6.0  # kädenväännön häviäjä tarjoaa kierroksen
 const BAR_POS := Vector3(-3400, 0, -4200)  # baarin minipeli kaukana kartan ulkopuolella
-const PINGIS_POS := Vector3(-3000, 0, 300)  # mökin pingisnäyttämö kaukana kartan ulkopuolella (tappelun vieressä)
 const BEER_PRICE := 12.90
 const PEKKA_RIDE_PRICE := 10.0  # tai kalja: Pekan kyyti mökille
 const SAUNA_TALK_RADIUS := 30.0  # etäisyys, jonka sisällä Santun ympäristöpuheet voivat laueta
@@ -17490,7 +17489,7 @@ func _after_darts(total: int, santtu: int, mode := "darts") -> void:
 	_save_game()
 
 
-## Pihapingis Santtua vastaan (pingis_game.gd): Street Fighter -näyttämö kaukana kartan ulkopuolella.
+## Pihapingis Santtua vastaan (pingis_game.gd) mökin pihakentällä. Kävelijä, Santtu ja kannon mailat ovat piilossa ottelun ajan.
 func _start_pingis() -> void:
 	_mokki_prev = state
 	state = "cutscene"
@@ -17499,9 +17498,16 @@ func _start_pingis() -> void:
 	_hud.visible = false
 	Sfx.nappi("valinta")
 	var game := PingisGame.new()
-	game.position = PINGIS_POS
+	game.maa = mokki.pingis_maa
+	var k: Vector3 = Mokki.PINGIS_KENTTA
+	game.transform = transform.affine_inverse() * mokki.global_transform * Transform3D(Basis.IDENTITY, Vector3(k.x, mokki.pinta_h(k.x, k.z), k.z))
+	mokki.pingis_kaynnissa(true)
+	var kavelija := player
+	kavelija.visible = false
 	game.finished.connect(func(won: bool, me: int, him: int) -> void:
 		game.queue_free()
+		mokki.pingis_kaynnissa(false)
+		kavelija.visible = true
 		state = _mokki_prev
 		player.activate_camera()
 		player.controls_enabled = true
@@ -23304,7 +23310,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 ## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
@@ -23721,7 +23727,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
@@ -30780,7 +30786,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 		"mokkipingis":
 			# Pihapingis Santun kanssa: tietokone pelaa pelaajankin puolesta (pg.botti). Tulostaa pisteet.
-			walker_out.global_position = mokki.to_global(Vector3(Mokki.PINGIS_LOCAL.x, Mokki.h(Mokki.PINGIS_LOCAL.x, Mokki.PINGIS_LOCAL.z) + 0.4, Mokki.PINGIS_LOCAL.z + 1.6))
+			walker_out.global_position = mokki.to_global(Vector3(Mokki.PINGIS_LOCAL.x, Mokki.h(Mokki.PINGIS_LOCAL.x, Mokki.PINGIS_LOCAL.z) + 0.4, Mokki.PINGIS_LOCAL.z - 1.1))
 			for i in 10:
 				await get_tree().physics_frame
 			print("PINGIS hint: ", _hint.text)
@@ -30802,7 +30808,7 @@ func _maybe_screenshot() -> void:
 			print("PINGIS end state=", state, " msg=", _msg.text)
 		"mokkipingis_esc":
 			# V-345: Esc lopettaa pihapingiksen kesken: tila ja ohjaus palautuvat, ei tuloksen tiloja, taukovalikko ei aukea.
-			walker_out.global_position = mokki.to_global(Vector3(Mokki.PINGIS_LOCAL.x, Mokki.h(Mokki.PINGIS_LOCAL.x, Mokki.PINGIS_LOCAL.z) + 0.4, Mokki.PINGIS_LOCAL.z + 1.6))
+			walker_out.global_position = mokki.to_global(Vector3(Mokki.PINGIS_LOCAL.x, Mokki.h(Mokki.PINGIS_LOCAL.x, Mokki.PINGIS_LOCAL.z) + 0.4, Mokki.PINGIS_LOCAL.z - 1.1))
 			for i in 10:
 				await get_tree().physics_frame
 			var st0: String = state

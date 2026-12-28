@@ -207,7 +207,7 @@ const HUNT_LOCAL := Vector3(-30.0, 0, 5.0)     # metsästyslava syvemmällä met
 const HUNT_GLADE := Vector2(HUNT_LOCAL.x - 14.0, HUNT_LOCAL.z)
 const HUNT_GLADE_R := 10.0
 const PINGIS_KENTTA := Vector3(-5.9, 0, 8.65)  # pihapingiksen keskirajan köysi (pingiskentta.gd): kenttä mahtuu Santun kannon ja nuotion väliin
-const PINGIS_LOCAL := PINGIS_KENTTA + Vector3(0, 0, 2.3)  # mailat kannolla köyden jatkeella, sivurajan ulkopuolella
+const PINGIS_LOCAL := PINGIS_KENTTA + Vector3(0, 0, -2.4)  # mailat kannolla köyden jatkeella mökin puolella: ottelun kamera on toisella puolella
 const DRONE_LOCAL := Vector3(-14.2, 0, 7.8)    # RC-helikopterin lava etupihalla pingiskentän päätyrajan ja kompostin välissä: näkyy Santun luota, ei saapumisreitillä
 const MOPO_LOCAL := Vector3(-1.2, 0, -8.0)     # Paapelin mopo parkissa mökin takana: E ajaa Vaalaan Siitariin
 ## Santun hommat (santun_hommat.gd, main.gd _hommat_*): puupaikka, halkopino, huussi, komposti, päädyn nurmikko,
@@ -339,6 +339,7 @@ var puuhat: Node
 var _mug: Node3D
 var tyo: RefCounted  # Santun käynnissä oleva työ (santtu_tyo.gd); santtu_puuhat.gd päivittää liikkeen
 var _tyokalut := {}  # laji -> pihalla lojuvat solmut, jotka ovat piilossa, kun Santtu käyttää niitä
+var _pingis_mailat: Array = []  # kannolla: mailat ja pallo
 var _tyokalu_kaytossa: Array[Node3D] = []
 var _nouto: Node3D  # kottikärryissä oleva halko, jonka Santtu nostaa pölkylle
 var _bubble: Label3D
@@ -3428,14 +3429,15 @@ func _build_pingis_spot() -> void:
 	# Mailat lappeellaan päällekkäin, varret pölkyn reunan yli (varsi on lapaa paksumpi). Päällimmäinen on Santun.
 	var paksuus := PingisPelaaja.LAPA_PAKSUUS
 	var omat := []
-	for m: Array in [[Color(0.10, 0.22, 0.42), 25.0], [Color(0.62, 0.08, 0.06), -50.0]]:
+	for m: Array in [[PingisPelaaja.LAPA_PELAAJA, 25.0], [PingisPelaaja.LAPA_SANTTU, -50.0]]:
 		var maila := PingisPelaaja.tee_maila(m[0])
 		var kanta := Basis(Vector3.UP, deg_to_rad(m[1])) * Basis(Vector3.RIGHT, -PI / 2.0)  # varsi (-Y) +Z:aan
 		maila.transform = Transform3D(kanta, Vector3(0, 0.511 + paksuus * (0.5 + omat.size()), 0) + kanta * Vector3(0, -PingisPelaaja.LAPA_KESKI - 0.055, 0))
 		t.add_child(maila)
 		omat.append(maila)
-	var pallo := B.mesh(t, B.sphere(PingisPelaaja.PALLO_R, 16), Vector3(0.02, 0.511 + paksuus * 2.0 + PingisPelaaja.PALLO_R, -0.03), Color(1.0, 0.45, 0.10))
+	var pallo := B.mesh(t, B.sphere(PingisPelaaja.PALLO_R, 16), Vector3(0.02, 0.511 + paksuus * 2.0 + PingisPelaaja.PALLO_R, -0.03), PingisPelaaja.PALLO_VARI)
 	_tyokalut["maila"] = [omat[1], pallo]
+	_pingis_mailat = omat + [pallo]
 	var kentta := Pingiskentta.new()
 	kentta.name = "Pingiskentta"
 	kentta.position = PINGIS_KENTTA
@@ -4346,6 +4348,21 @@ func santtu_away(on: bool) -> void:
 	santtu.visible = not on
 	_bubble.visible = not on
 	_name_label.visible = not on
+
+
+## Pihapingis alkaa (on) tai loppuu: Santtu ja mailat ovat ottelussa (pingis_game.gd), joten pihalta ne ovat piilossa.
+func pingis_kaynnissa(on: bool) -> void:
+	if on and puuhat.working():  # kesken jäänyt puuha loppuun ennen piilotusta: työkalut takaisin paikoilleen
+		puuhat.enabled = false
+		puuhat._abort()
+	santtu_away(on)
+	for n: Node3D in _pingis_mailat:
+		n.visible = not on
+
+
+## Näkyvä maa pihapingiksen kentällä: x kentän pituus ja z leveys köyden keskeltä.
+func pingis_maa(x: float, z: float) -> float:
+	return pinta_h(PINGIS_KENTTA.x + x, PINGIS_KENTTA.z + z)
 
 
 ## Kävely seis (minipeli ottaa Santun katsojaksi).
