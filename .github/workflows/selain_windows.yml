@@ -1,5 +1,5 @@
-# Selainversio Windowsin Chromessa (Direct3D, ei näytönohjainta): jumittaako peli järvellä tai valon ja asetusten
-# vaihtuessa (tools/testit/selain_mittaus.py)? Mittaa julkaistun pelin. Käsin: Actions -> Selain Windowsissa -> Run workflow.
+# Selainversio Windowsin Chromessa (Direct3D, ei näytönohjainta): kauanko ensimmäinen lataus kestää, ja jumittaako peli
+# järvellä tai valon ja asetusten vaihtuessa (tools/testit/selain_mittaus.py)? Mittaa julkaistun pelin. Käsin: Actions -> Selain Windowsissa -> Run workflow.
 name: Selain Windowsissa
 
 on:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ajuri: [jarvi, tilat]
+        ajuri: [lataus, jarvi, tilat]
     steps:
       - uses: actions/checkout@v7
         with:

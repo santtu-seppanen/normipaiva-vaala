@@ -1627,7 +1627,8 @@ päivityksessä kokeillaan CI:ssä joka alustalla (`kokeile_paivitys.sh`, `kokei
 lisää `-- --ei-taustarakennusta`: jos tallennus on, kesken katkennut taustarakennus kaatuu (koodi 134).
 **Selainversion kokeilu paikallisesti:** Godot 4.7.2 ja `web_nothreads_release.zip` vientipohjiin, valmiit välimuistit (alla),
 `godot --headless --path . --export-release Web <kansio>/index.html`, `python3 tools/web/jaa_paketti.py <kansio>`,
-`python3 tools/web/alkuvideo_sivulle.py <kansio>` (tarvitsee ffmpegin), `python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
+`python3 tools/web/alkuvideo_sivulle.py <kansio>` (tarvitsee ffmpegin), `python3 tools/web/varjostimet_sivulle.py <kansio>` (tarvitsee Chromen),
+`python3 -m http.server --directory <kansio>` ja sivu auki Firefoxissa ja Chromiumissa. Kokeile vähintään: Aloita peli
 alkuvideoon ja pihalle asti, Esc-valikko, F5 ja "Jatka peliä". Työpöydän `--selaintapa` ei korvaa tätä. CI (`pages.yml`) avaa viedyn
 version päättömässä Chromessa, napsauttaa "Aloita peli" ja odottaa alkuvideon ja latauksen loppuun: `python3 tools/testit/selainkaynnistys.py <kansio>` (vaiheiden kestot konsolista;
 WebGL ohjelmistopiirrolla, joten piirron nopeutta se ei mittaa). Se antaa `loput.pck`:n vasta, kun maailma on rakennettu, ja vika on myös
@@ -1656,9 +1657,39 @@ alettua ja jähmettivät sen 11 s:ksi; nyt pisin ruutu pelin alettua on 1–3 s.
 Oikealla näytönohjaimella varjostimien käännös on suurempi osa ajasta (V-182), joten luvut eivät ole samat käyttäjän koneella.
 **Varjostimet selaimessa (#526):** Godotin Compatibility-piirto kääntää jokaisesta materiaalista myös oletusversion, jossa ovat kaikki
 valotyypit ja valokartta. Windowsin selaimissa (ANGLE/D3D11) yksi vei 1–10 s, yhteensä noin 90 % käännösajasta. Pelissä ei ole valokarttoja,
-joten niillä ei piirretä (0 / 422 000 piirtokutsua pihalla ja valikossa). Web-asetuksen `html/head_include` tyhjentää ne: varjostin, jossa on
-`BASE_PASS` mutta ei `DISABLE_LIGHTMAP`. Jos peliin lisätään `LightmapGI` tai Godot päivitetään, tarkista tämä: vika näkyisi mustina pintoina
+joten niillä ei piirretä (0 / 422 000 piirtokutsua pihalla ja valikossa). Web-asetuksen `html/head_include` vaihtaa ne parin rivin
+tyhjiin varjostimiin: varjostin, jossa on `BASE_PASS` mutta ei `DISABLE_LIGHTMAP`. Jos peliin lisätään `LightmapGI` tai Godot päivitetään, tarkista tämä: vika näkyisi mustina pintoina
 vain selaimessa.
+**Varjostimet ennakkoon:** peli kääntää varjostimet yksi kerrallaan ja odottaa jokaista, vaikka selain osaisi kääntää monta rinnakkain.
+Siksi sivu (`tools/web/varjostimet.js`) antaa ne selaimelle heti avauduttuaan, ja ne kääntyvät taustalla, kun peliä haetaan ja maailma
+rakentuu. Kun peli pyytää varjostinohjelmaa, jonka lähdekoodi on täsmälleen sama, se saa valmiin; muut kääntyvät kuten ennenkin.
+Jono annetaan 8 ms:n erissä, ettei valikko nyi, ja maailman rakennuksen tauoissa neljäsosa edellisen tauon välistä (enintään 200 ms): pelkillä
+8 ms:n erillä peli ehti jonon edelle, ja valmiina saatiin vain 260 / 590. Ohjelma, jonka peli ehti kääntää itse, jää jonosta pois.
+Kesken saa olla kerrallaan enintään 60 ohjelmaa ja ennen pelin käynnistymistä puolet ytimien määrästä, ja ohjelma linkitetään vasta, kun
+selain on lukenut sen varjostimet: kerralla annettu jono pysäytti Windowsissa koko selaimen, ja valikko tuli vasta 50 s:ssa (ennen 11 s).
+
+Mitattu 28.12.2026 Windowsin Chromessa ilman näytönohjainta, ennen ja nyt peräkkäin samalla koneella (koneiden nopeus vaihtelee):
+
+| Kesken enintään | Koko lataus | Pisin ruutu latauksessa |
+|---|---|---|
+| 24 (2 ajoa) | 146 -> 110 s, 155 -> 107 s | 9,9 -> 5,0 s, 9,6 -> 6,2 s |
+| **60** (3 ajoa, käytössä) | 119 -> 73 s, 141 -> 87 s, 123 -> 71 s | 7,7 -> 4,5 s, 9,1 -> 4,7 s, 7,8 -> 3,1 s |
+| 120 (1 ajo) | 114 -> 61 s | 6,7 -> 8,7 s |
+| 250 (1 ajo) | 122 -> 69 s | 7,8 -> 5,5 s |
+
+Valikko tulee yhtä nopeasti kuin ennen (11–15 s). Firefoxissa pakotettu jono ei auttanut tälläkään tavalla (166 -> 160 s, valikko 19 -> 105 s).
+
+Luettelon (`varjostimet.bin`, n. 0,2 Mt, 590 ohjelmaa) nauhoittaa CI joka viennissä: `python3 tools/web/varjostimet_sivulle.py <kansio>` pelaa sivun
+latauksen loppuun päättömässä Chromessa (n. 2,5 min). Linuxissa nauhoitettu luettelo osuu myös Windowsissa (590/591). Vanhentunut
+luettelo vain hidastaa; `selainkaynnistys.py` vaatii, että vähintään 90 % osuu. Ennakkokäännöstä ei käytetä, kun
+  - selain ei käännä rinnakkain (`KHR_parallel_shader_compile` puuttuu): Firefoxissa jono pidensi latauksen 83 sekunnista 119:ään;
+  - jono vie sivulta yli 12 ms ohjelmaa kohti (Windowsin Chromessa noin 1 ms);
+  - pelaaja on vaihtanut laadun: luettelo on tehty ensimmäisen latauksen laadulle (matala), ja laatu vaihtaa lähes jokaisen varjostimen. Peli
+    kertoo laadun sivulle (`localStorage normipaiva_laatu`, `main.gd _selaimen_laatu`).
+
+Sivu luo pelin WebGL-kontekstin itse ennen peliä nauhoituksessa mitatuilla asetuksilla, ja peli saa saman. Tila näkyy selaimen konsolissa: `varjostimet`
+(`osumat`, `ohi`, `tila`). Ohjelmistopiirrolla Chrome ei ilmoita rinnakkaista kääntämistä, joten testit pakottavat sen päälle
+(`window.varjostimet_aina`). Virhetapaukset ilman peliä, muutamassa sekunnissa: `python3 tools/testit/varjostimet_ennakkoon.py`.
 **Varjostimet erissä ja tulien varjostimet:** selain kääntää varjostimet pääsäikeessä. Kun ne tulevat kerralla, sivu ei vastaa, ja Chrome näyttää
 noin 15 s:n jälkeen "Sivu ei vastaa". Siksi latauksen `_piirra_piha` piirtää kuvat `scripts/piirto_erina.gd`:llä: ruudussa on
 kerrallaan vain muutama kappale, joiden varjostinversiota ei ole vielä käännetty (versio = varjostin + kappaleeseen osuvat, kuvassa olevat
@@ -1677,7 +1708,7 @@ niihin noin kuuluu; `--ajastus` tulostaa oikean luvun). Kun selaimen lataus kest
 teksti "Tässä menee hetki…" (`_lataus_nayta`), jottei hidasta latausta luulla jumiksi. Jos lataus on kesken alkuvideon loputtua, sivu näyttää
 itse samannäköisen latausruudun (`window.alkuvideo.kerro`); muuta molempia, jos muutat toista (`main.gd _loading_show`). Mittaus: `python3 tools/testit/selain_mittaus.py <web-kansio tai
 https-osoite/> [--ajuri=…]` pelaa vietyä peliä Chromessa ja tulostaa vaiheittain pisimmän ruudun ja käännetyt varjostimet; yli 5 s:n ruutu on
-vika. `selain_ajuri_jarvi.gd` = kävely laiturille ja kalastus, `selain_ajuri_tilat.gd` = tulet, ilta, sade, reppu ja asetusten vaihto. `--korvaa=
+vika. `selain_ajuri_lataus.gd` = pelkkä ensimmäinen lataus, `selain_ajuri_jarvi.gd` = kävely laiturille ja kalastus, `selain_ajuri_tilat.gd` = tulet, ilta, sade, reppu ja asetusten vaihto. `--korvaa=
 scripts/x.gd=scripts/x.gd` vaihtaa skriptin ilman uutta vientiä; ei `mokki.gd`, `vaala.gd` eikä `forest.gd`, koska valmis välimuisti kuuluu
 niiden tiivisteeseen ja metsä jäisi pois (näin kävi 28.12.2026). Linuxissa Chrome piirtää ohjelmistolla ja kääntää nopeasti, joten totuus on
 Windowsissa: Actions -> "Selain Windowsissa" (`selain_windows.yml`, käsin) mittaa julkaistun pelin Direct3D:llä.
