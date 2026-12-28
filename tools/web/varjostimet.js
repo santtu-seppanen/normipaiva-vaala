@@ -5,18 +5,21 @@
 // Ilman rinnakkaista kääntämistä (Firefox) jono vain viivyttäisi peliä (mitattu 28.12.2026: lataus 83 s -> 119 s), joten
 // silloin luetteloa ei käytetä. Laatu vaihtaa lähes joka varjostimen (main.gd _selaimen_laatu), joten sama koskee pelaajaa,
 // joka on vaihtanut sen.
-window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jono_ms: 0 };
+window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jono_ms: 0, valmis_s: 0 };
 (function (V) {
 	const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
 	if (!P || !window.DecompressionStream) return;
 	// Erän kesto: valikossa lyhyt, jottei se nyi. Kun peli varaa sivun pitkäksi aikaa (maailman rakennus), erä on neljäsosa siitä.
-	const ERA_MS = 8, ERA_MAX = 200, ERA_OSUUS = 0.25;
-	const JONO_MS = 12, JONO_KOE = 60;  // selain ei käännä taustalla, jos ohjelma vie alussa jonosta keskimäärin näin kauan
+	const ERA_MS = 8, ERA_MAX = 200, ERA_OSUUS = 0.25, TAUKO_MS = 10;
+	// Kesken olevia ohjelmia enintään: ennen pelin käynnistymistä vain vähän, jottei valikko viivästy, sitten riittävästi
+	// maailman rakennuksen pisimpiin vaiheisiin.
+	const KESKEN_ALUSSA = Math.max(2, (navigator.hardwareConcurrency || 4) >> 1), KESKEN = 60, PELI_ALKOI = 20;
+	const JONO_MS = 12, JONO_KOE = 60;  // selain ei käännä taustalla, jos ohjelma vie sivulta keskimäärin näin kauan
 	const alku = {};
 	for (const f of ['createShader', 'shaderSource', 'compileShader', 'getShaderParameter', 'attachShader', 'linkProgram', 'transformFeedbackVaryings'])
 		alku[f] = P[f];
 	let gl = null, lahteet = null;  // lahteet: pelin lähdekoodin tunniste -> järjestysnumero
-	const valmiit = new Map();  // ohjelman avain -> selaimelle annetut ohjelmat
+	const annetut = new Map();  // ohjelman avain -> selaimelle annetut ohjelmat { p, linkitetty }
 	const ohitetut = new Map();  // ohjelman avain -> montako kertaa peli ehti kääntää sen ennen jonoa
 
 	// Lähdekoodin tunniste: 53-bittinen tiiviste ja pituus.
@@ -40,49 +43,63 @@ window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jon
 		const l = await new Response(v.body.pipeThrough(new DecompressionStream('gzip'))).json();
 		const canvas = document.getElementById('canvas');
 		gl = canvas && canvas.getContext('webgl2', l.asetukset);  // peli saa saman kontekstin, kun se pyytää omaansa
-		if (!gl || !(gl.getExtension('KHR_parallel_shader_compile') || window.varjostimet_aina)) {  // aina: testit, ohjelmistopiirto
-			V.tila = 'selain ei käännä rinnakkain';
-			return;
-		}
+		const rinnan = gl && gl.getExtension('KHR_parallel_shader_compile');
+		if (!rinnan && !(gl && window.varjostimet_aina)) { V.tila = 'selain ei käännä rinnakkain'; return; }  // aina: testit, ohjelmistopiirto
 		if (laatu(l.laatu) !== l.laatu) { V.tila = 'eri laatu'; return; }
 		V.tila = 'kääntyy';
 		lahteet = new Map(l.tunnisteet);
 		V.yhteensa = l.ohjelmat.length;
 		const kaannetyt = [];
+		let vahti = null;  // viimeksi annettu varjostin
 		const varjostin = (i, tyyppi) => {
 			if (!kaannetyt[i]) {
 				const s = kaannetyt[i] = alku.createShader.call(gl, tyyppi);
 				alku.shaderSource.call(gl, s, l.lahteet[i].map((r) => l.rivit[r]).join('\n'));
 				alku.compileShader.call(gl, s);
+				vahti = s;
 			}
 			return kaannetyt[i];
 		};
-		let t = performance.now(), era = ERA_MS;
-		for (const [v, f, palaute] of l.ohjelmat) {
-			const a = avain(v, f, palaute), ohi = ohitetut.get(a) || 0;
-			if (ohi) { ohitetut.set(a, ohi - 1); continue; }
-			const p = gl.createProgram();
-			alku.attachShader.call(gl, p, varjostin(v, gl.VERTEX_SHADER));
-			alku.attachShader.call(gl, p, varjostin(f, gl.FRAGMENT_SHADER));
-			if (palaute) alku.transformFeedbackVaryings.call(gl, p, palaute[0], palaute[1]);
-			alku.linkProgram.call(gl, p);
-			if (!valmiit.has(a)) valmiit.set(a, []);
-			valmiit.get(a).push(p);
-			V.annettu++;
-			if (performance.now() - t > era) {
-				if (V.annettu <= JONO_KOE) gl.getError();  // odottaa, että selain on ottanut jonon vastaan (ei käännöksen loppua)
-				else gl.flush();
-				const loppu = performance.now();
-				V.jono_ms += loppu - t;
-				if (!window.varjostimet_aina && V.annettu >= JONO_KOE && V.jono_ms > V.annettu * JONO_MS) { V.tila = 'selain ei käännä taustalla'; break; }
-				await new Promise((r) => setTimeout(r, 0));
-				t = performance.now();
-				era = Math.min(ERA_MAX, Math.max(ERA_MS, (t - loppu) * ERA_OSUUS));
+		// Linkitys odottaa selaimen piirtoprosessissa, kunnes ohjelman varjostimet on luettu, ja ne ovat jonossa kaikkien aiempien
+		// käännösten takana: kerralla annettu jono pysäytti koko selaimen puoleksi minuutiksi (Windows, 28.12.2026). Siksi
+		// linkitetään vasta, kun erän viimeinen varjostin on luettu, ja kesken on vain rajattu määrä.
+		const kesken = [];  // linkitettävänä, vanhin ensin
+		let era = [], i = 0, loppu = performance.now(), koko = ERA_MS;
+		while (i < l.ohjelmat.length || era.length) {
+			const t = performance.now();
+			if (era.length && (!rinnan || !vahti || alku.getShaderParameter.call(gl, vahti, rinnan.COMPLETION_STATUS_KHR))) {
+				for (const o of era) if (!o.linkitetty) { linkita(o); kesken.push(o.p); }
+				era = [];
 			}
+			while (kesken.length && (!rinnan || gl.getProgramParameter(kesken[0], rinnan.COMPLETION_STATUS_KHR))) kesken.shift();
+			const raja = V.osumat + V.ohi < PELI_ALKOI ? KESKEN_ALUSSA : KESKEN;
+			const uusi = !era.length;
+			if (uusi) vahti = null;
+			while (uusi && i < l.ohjelmat.length && kesken.length + era.length < raja && performance.now() - t < koko) {
+				const [v, f, palaute] = l.ohjelmat[i++], a = avain(v, f, palaute), ohi = ohitetut.get(a) || 0;
+				if (ohi) { ohitetut.set(a, ohi - 1); continue; }
+				const o = { p: gl.createProgram(), linkitetty: false };
+				alku.attachShader.call(gl, o.p, varjostin(v, gl.VERTEX_SHADER));
+				alku.attachShader.call(gl, o.p, varjostin(f, gl.FRAGMENT_SHADER));
+				if (palaute) alku.transformFeedbackVaryings.call(gl, o.p, palaute[0], palaute[1]);
+				if (!annetut.has(a)) annetut.set(a, []);
+				annetut.get(a).push(o);
+				era.push(o);
+				V.annettu++;
+			}
+			gl.flush();
+			loppu = performance.now();
+			V.jono_ms += loppu - t;
+			if (!window.varjostimet_aina && V.annettu >= JONO_KOE && V.jono_ms > V.annettu * JONO_MS) { V.tila = 'selain ei käännä taustalla'; break; }
+			await new Promise((r) => setTimeout(r, TAUKO_MS));
+			koko = Math.min(ERA_MAX, Math.max(ERA_MS, (performance.now() - loppu) * ERA_OSUUS));
 		}
 		for (const s of kaannetyt) if (s) gl.deleteShader(s);
 		gl.flush();
+		V.valmis_s = Math.round(performance.now() / 100) / 10;
 	}
+
+	const linkita = (o) => { o.linkitetty = true; alku.linkProgram.call(gl, o.p); };
 
 	// Pelin pyynnöt. Varjostinta ei käännetä vielä, kun sen lähdekoodi on luettelossa: ohjelma on ehkä jo valmiina.
 	const kaanna = (g, s) => {
@@ -116,10 +133,11 @@ window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jon
 		const v = p._v, f = p._f;
 		p._v = p._f = null;
 		if (this === gl && v && f && v._lykatty && f._lykatty) {
-			const a = avain(v._numero, f._numero, p._palaute), q = (valmiit.get(a) || []).shift();
-			if (!q) ohitetut.set(a, (ohitetut.get(a) || 0) + 1);
-			if (q && this.getProgramParameter(q, this.LINK_STATUS)) {
-				p._valmis = q;
+			const a = avain(v._numero, f._numero, p._palaute), o = (annetut.get(a) || []).shift();
+			if (!o) ohitetut.set(a, (ohitetut.get(a) || 0) + 1);
+			else if (!o.linkitetty) linkita(o);
+			if (o && this.getProgramParameter(o.p, this.LINK_STATUS)) {
+				p._valmis = o.p;
 				V.osumat++;
 				return;
 			}

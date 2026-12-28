@@ -10,28 +10,33 @@ permissions:
 
 jobs:
   mittaus:
+    name: ${{ matrix.nimi }}
     runs-on: windows-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        selain: [chrome, firefox]
+        include:
+          - {nimi: k60, kesken: 60, alussa: ''}
+          - {nimi: k24, kesken: 24, alussa: ''}
+          - {nimi: k60-alku8, kesken: 60, alussa: 8}
     steps:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             tools
             scripts
-      - name: Mittaa (${{ matrix.selain }})
+      - name: Mittaa (${{ matrix.nimi }})
         shell: bash
         run: |
           mkdir peli
           for f in index.html index.js index.wasm index.pck loput.pck; do curl -fsS -o peli/$f https://normipaiva.koskasoft.com/peli/$([ $f = index.html ] || echo $f); done
           lisat=()
-          if [ ${{ matrix.selain }} = firefox ]; then lisat+=("--selain=C:\\Program Files\\Mozilla Firefox\\firefox.exe"); fi
           mittaa() { echo "=== $1"; python tools/testit/selain_mittaus.py peli --ajuri=tools/testit/selain_ajuri_lataus.gd --piirto=d3d11-warp --aikaraja=600 "${lisat[@]}" || true; }
           mittaa ENNEN
           python tools/tilapainen/kevyet.py peli/index.html
-          if [ ${{ matrix.selain }} = firefox ]; then sed -i 's|<head>|<head><script>window.varjostimet_aina = true;</script>|' peli/index.html; fi
+          sed -i 's/ KESKEN = 60,/ KESKEN = ${{ matrix.kesken }},/' tools/web/varjostimet.js
+          if [ -n "${{ matrix.alussa }}" ]; then sed -i 's/KESKEN_ALUSSA = Math.max(.*), KESKEN =/KESKEN_ALUSSA = ${{ matrix.alussa }}, KESKEN =/' tools/web/varjostimet.js; fi
+          grep -n "KESKEN_ALUSSA =" tools/web/varjostimet.js
           lisat+=(--varjostimet=tools/tilapainen/varjostimet.bin --korvaa=scripts/main.gd=scripts/main.gd)
           mittaa NYT

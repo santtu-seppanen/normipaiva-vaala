@@ -6,7 +6,7 @@ Käyttö: python3 tools/testit/selain_mittaus.py <web-kansio | https-osoite/> [-
         [--kuvat=<kansio ajurin lähettämille kuville>] [--varjostimet=<varjostimet.bin, jota sivulla ei vielä ole>]
 
 Tekee pelistä väliaikaisen kopion, jossa ajuri (GDScript, extends Node) lisätään puuhun, kun loput.pck on liitetty. Sivu
-napsauttaa "Aloita peli" kuten pelaaja. Ajuri tulostaa rivejä "MITTA ...", ja sivu lisää niihin, montako varjostinohjelmaa
+napsauttaa "Aloita peli" kuten pelaaja. Rivin alussa on aika sivun avaamisesta. Ajuri tulostaa rivejä "MITTA ...", ja sivu lisää niihin, montako varjostinohjelmaa
 rivin aikana käännettiin ja kauanko peli odotti niitä. "MITTA LOPPU" päättää ajon. Raja: yksi ruutu yli JUMI_MS on vika
 (Chrome näyttää "Sivu ei vastaa", kun sivu ei ole vastannut noin 15 sekuntiin). Windowsin selaimet piirtävät Direct3D:llä,
 ja sen kääntäjä on paljon hitaampi kuin täällä: aja Windowsissa --piirto=d3d11-warp (.github/workflows/selain_windows.yml).
@@ -47,11 +47,11 @@ AJURI = ('\t\t\t_odottaa = false\n\t\t\tpuu.root.add_child.call_deferred((load("
          '\t\t\treturn\n')
 SIVULLE = r"""<script>
 (function () {
-	const P = WebGL2RenderingContext.prototype, log = console.log, t0 = performance.now();
+	const P = WebGL2RenderingContext.prototype, log = console.log;
 	let n = 0, ms = 0, uudet = [];
 	const ryhmat = {};  // koko ajo: [ohjelmia, odotus ms] ryhmittäin
 	const lahteet = new Map();
-	const laheta = (s) => fetch('/loki', { method: 'POST', body: ((performance.now() - t0) / 1000).toFixed(1) + ' s  ' + s });
+	const laheta = (s) => fetch('/loki', { method: 'POST', body: (performance.now() / 1000).toFixed(1) + ' s  ' + s });
 	function vali(f, fn) { const alku = P[f]; P[f] = function () { const t = performance.now(), r = alku.apply(this, arguments); fn(performance.now() - t, arguments, this); return r; }; }
 	vali('shaderSource', (d, a) => lahteet.set(a[0], a[1]));
 	vali('attachShader', (d, a) => (a[0]._osat = a[0]._osat || []).push(a[1]));
