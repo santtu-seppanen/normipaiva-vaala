@@ -1,42 +1,28 @@
-# TILAPÄINEN KOE (ei mainiin): lataus ennen ja nyt samalla koneella; Firefoxissa jono pakotettuna.
+# Selainversio Windowsin Chromessa (Direct3D, ei näytönohjainta): kauanko ensimmäinen lataus kestää, ja jumittaako peli
+# järvellä tai valon ja asetusten vaihtuessa (tools/testit/selain_mittaus.py)? Mittaa julkaistun pelin. Käsin: Actions -> Selain Windowsissa -> Run workflow.
 name: Selain Windowsissa
 
 on:
-  push:
-    branches: [ccr-99e3a0dd-huccnb]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   mittaus:
-    name: ${{ matrix.nimi }}
     runs-on: windows-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {nimi: k60, kesken: 60, alussa: ''}
-          - {nimi: k120, kesken: 120, alussa: ''}
-          - {nimi: k250, kesken: 250, alussa: ''}
+        ajuri: [lataus, jarvi, tilat]
     steps:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: |
-            tools
+            tools/web
+            tools/testit
             scripts
-      - name: Mittaa (${{ matrix.nimi }})
+      - name: Mittaa (${{ matrix.ajuri }})
         shell: bash
-        run: |
-          mkdir peli
-          for f in index.html index.js index.wasm index.pck loput.pck; do curl -fsS -o peli/$f https://normipaiva.koskasoft.com/peli/$([ $f = index.html ] || echo $f); done
-          lisat=()
-          mittaa() { echo "=== $1"; python tools/testit/selain_mittaus.py peli --ajuri=tools/testit/selain_ajuri_lataus.gd --piirto=d3d11-warp --aikaraja=600 "${lisat[@]}" || true; }
-          mittaa ENNEN
-          python tools/tilapainen/kevyet.py peli/index.html
-          sed -i 's/ KESKEN = 60,/ KESKEN = ${{ matrix.kesken }},/' tools/web/varjostimet.js
-          if [ -n "${{ matrix.alussa }}" ]; then sed -i 's/KESKEN_ALUSSA = Math.max(.*), KESKEN =/KESKEN_ALUSSA = ${{ matrix.alussa }}, KESKEN =/' tools/web/varjostimet.js; fi
-          grep -n "KESKEN_ALUSSA =" tools/web/varjostimet.js
-          lisat+=(--varjostimet=tools/tilapainen/varjostimet.bin --korvaa=scripts/main.gd=scripts/main.gd)
-          mittaa NYT
+        run: python tools/testit/selain_mittaus.py https://normipaiva.koskasoft.com/peli/ --ajuri=tools/testit/selain_ajuri_${{ matrix.ajuri }}.gd --piirto=d3d11-warp --aikaraja=1800
