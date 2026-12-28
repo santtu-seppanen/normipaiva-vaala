@@ -12,6 +12,7 @@ extends Node3D
 ## block_interact().
 
 const B := preload("res://scripts/build.gd")
+const Piha := preload("res://scripts/pihaesineet.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Merkit := preload("res://scripts/liikennemerkit.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -969,17 +970,16 @@ func _road_dir_at(k: Vector2) -> Vector2:
 
 ## Puna-valkoinen puomi: tolppa (vastapaino) post-kohdassa, puomi suuntaan along, tukipukki päässä.
 func _boom(post: Vector2, along: Vector2, length: float) -> void:
-	B.mesh(self, B.boxm(Vector3(0.45, 1.1, 0.45)), kp(post, 0.55), Color(0.85, 0.85, 0.82))
-	var boom := Node3D.new()
-	boom.position = kp(post, 1.0)
-	boom.rotation.y = atan2(-along.y, along.x)  # paikallinen +X = along
-	add_child(boom)
-	var n := int(length / 0.8)
-	for k in n:
-		B.mesh(boom, B.boxm(Vector3(0.8, 0.16, 0.16)), Vector3(0.45 + k * 0.8, 0, 0), Color(0.85, 0.1, 0.1) if k % 2 == 0 else Color(0.97, 0.97, 0.95))
-	B.mesh(boom, B.boxm(Vector3(0.6, 0.3, 0.3)), Vector3(-0.45, 0, 0), Color(0.25, 0.25, 0.27))
-	var end := post + along * (0.45 + n * 0.8 - 0.3)
-	B.mesh(self, B.boxm(Vector3(0.12, 0.9, 0.12)), kp(end, 0.45), Color(0.85, 0.1, 0.1))
+	var n := int(length / Piha.PUOMI_OSA)
+	var tyvi := kp(post)
+	var paa := kp(post + along * (0.05 + n * Piha.PUOMI_OSA - 0.30))
+	var puomi := Piha.puomi(n, snappedf(paa.y - tyvi.y, 0.01))
+	puomi.position = tyvi
+	puomi.rotation.y = atan2(-along.y, along.x)  # paikallinen +X = along
+	add_child(puomi)
+	var este := StaticBody3D.new()
+	este.add_child(B.box_shape(Vector3(0.48, 1.2, 0.42), Vector3(0, 0.6, 0)))
+	puomi.add_child(este)
 
 
 func _build_gate() -> void:

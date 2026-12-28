@@ -4,6 +4,7 @@ extends Node3D
 ## Ajastukset reaaliajassa (Engine.time_scale hidastaa vain WASTED-hetken).
 
 const B := preload("res://scripts/build.gd")
+const Pikku := preload("res://scripts/pikkuesineet.gd")
 const Tuli := preload("res://scripts/tuli.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Kupla := preload("res://scripts/bubble.gd")
@@ -536,20 +537,6 @@ const PIDATYS_SYYT := {
 const PHONE_REPLIES := ["K-kyllä...", "Joo...", "Joo, joo... kyllä...", "Kyllä. Anteeks."]
 
 
-## 90-luvun kännykkä (Nokia-tyyppinen): tumma runko, vihreä näyttö, näppäimistö ja antennin nysä. +Y ylös, näyttö +Z.
-static func _phone() -> Node3D:
-	var ph := Node3D.new()
-	var body := Color(0.13, 0.14, 0.16)
-	B.mesh(ph, B.boxm(Vector3(0.05, 0.13, 0.022)), Vector3.ZERO, body)
-	B.mesh(ph, B.boxm(Vector3(0.036, 0.026, 0.004)), Vector3(0, 0.035, 0.012), Color(0.55, 0.7, 0.35))  # näyttö
-	for r in 4:
-		for c in 3:
-			B.mesh(ph, B.boxm(Vector3(0.009, 0.006, 0.004)), Vector3(-0.012 + c * 0.012, -0.004 - r * 0.01, 0.012),
-				Color(0.75, 0.77, 0.75))
-	B.mesh(ph, B.cyl(0.004, 0.005, 0.03, 6), Vector3(0.016, 0.08, 0), Color(0.08, 0.08, 0.09))  # antenni
-	return ph
-
-
 ## WASTED, sitten aamu herätyspaikassa (wake, katse face): puhelin soi, Santtu vastaa pelokkaana ja Santtu motkottaa
 ## puhelimessa. done vaihtaa päivän ja vie pelaajan herätyspaikkaan.
 ## Oikea korva pään luun lepokehyksessä: pään leveimmät pisteet (MPFB-pään korvat) hahmon oikealla puolella.
@@ -588,7 +575,7 @@ func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, fac
 	hero.global_position = wake
 	hero.rotation.y = B.yaw_to(face)
 	hero.play("Idle", 0.0)
-	var phone := _phone()
+	var phone := Pikku.kannykka()
 	hero.add_child(phone)
 	var pocket := Vector3(0.22, 0.95, 0.02)
 	phone.position = pocket
@@ -4270,15 +4257,8 @@ func _talkooruoat(g: Node3D, y0: float, lautaset: Array, wood: Color, pannu := V
 
 ## Palava myrskylyhty: öljysäiliö, lasi liekkeineen, hattu ja sanka. Valo on lyhdyn yläpuolella, jottei hattu varjosta kasvoja.
 func _myrskylyhty(g: Node3D, at: Vector3) -> void:
-	var pelti := Color(0.5, 0.12, 0.09)
-	B.mesh(g, B.cyl(0.062, 0.068, 0.045, 20), at + Vector3(0, 0.0225, 0), pelti)
-	B.mesh(g, B.cyl(0.035, 0.045, 0.02, 20), at + Vector3(0, 0.055, 0), pelti.lightened(0.15))
-	B.mesh(g, B.sphere(0.016, 10), at + Vector3(0, 0.1, 0), Color.WHITE).material_override = B.unshaded(Color(1.0, 0.8, 0.4) * 1.6)
-	B.mesh(g, B.cyl(0.03, 0.04, 0.09, 20), at + Vector3(0, 0.11, 0), Color.WHITE).material_override = Kalusteet.lasi(Color(1.0, 0.9, 0.7), 0.25)
-	B.mesh(g, B.cyl(0.022, 0.045, 0.035, 20), at + Vector3(0, 0.172, 0), pelti)
-	for sx: float in [-1.0, 1.0]:
-		B.tube(g, at + Vector3(sx * 0.055, 0.04, 0), at + Vector3(sx * 0.055, 0.17, 0), 0.005, pelti)
-		B.tube(g, at + Vector3(sx * 0.055, 0.17, 0), at + Vector3(0, 0.27, 0), 0.003, Color(0.3, 0.3, 0.3))
+	var lyhty: Node3D = preload("res://scripts/savusauna_tyo.gd").lyhty(g, at)
+	(lyhty.get_meta("valo") as Node).queue_free()  # kohtauksen omat valot alla
 	for l: Array in [[at + Vector3(0, 0.75, 0.1), 1.5, 5.0, true], [at + Vector3(1.6, 1.6, 1.9), 0.6, 6.0, false]]:
 		var v := OmniLight3D.new()
 		v.light_color = Color(1.0, 0.78, 0.5)

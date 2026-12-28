@@ -32,7 +32,67 @@ const LAJIT := {
 		"eva": Color(0.46, 0.24, 0.42), "silma": Color(0.8, 0.72, 0.4), "evat": [["s", 0.3, 0.56, 0.17], ["s", 0.8, 0.83, 0.04], ["p", 0.7, 0.79, 0.08], ["v", 0.48, 0.53, 0.09]]},
 	"taimen": {"p": VIRTA, "k": 0.24, "l": 0.13, "selka": Color(0.27, 0.2, 0.1), "kylki": Color(0.66, 0.53, 0.28), "vatsa": Color(0.94, 0.85, 0.58),
 		"eva": Color(0.55, 0.38, 0.16), "silma": Color(0.8, 0.65, 0.3), "evat": [["s", 0.42, 0.54, 0.11], ["s", 0.8, 0.835, 0.045], ["p", 0.7, 0.8, 0.09], ["v", 0.52, 0.57, 0.08]]},
+	"muikku": {"p": VIRTA, "k": 0.205, "l": 0.095, "selka": Color(0.19, 0.29, 0.31), "kylki": Color(0.84, 0.87, 0.89), "vatsa": Color(0.97, 0.97, 0.96),
+		"eva": Color(0.55, 0.58, 0.58), "silma": Color(0.86, 0.86, 0.80), "evat": [["s", 0.42, 0.53, 0.13], ["s", 0.8, 0.83, 0.04], ["p", 0.70, 0.80, 0.08], ["v", 0.48, 0.53, 0.09]]},
+	"kiiski": {"p": VIRTA, "k": 0.27, "l": 0.15, "selka": Color(0.30, 0.26, 0.14), "kylki": Color(0.60, 0.52, 0.30), "vatsa": Color(0.90, 0.84, 0.68),
+		"eva": Color(0.52, 0.45, 0.28), "silma": Color(0.55, 0.42, 0.62), "evat": [["s1", 0.27, 0.56, 0.15], ["s", 0.56, 0.74, 0.09], ["p", 0.68, 0.78, 0.08], ["v", 0.33, 0.38, 0.1]]},
 }
+
+static var _yhdistetyt := {}
+
+
+## Kevyt kala yhtenä verkkona, kun kaloja on paljon (muikkuverkko ja kalalaatikko): sama muoto ja väritys harvemmilla renkailla. Verkot
+## jaetaan. Kehys: kuono -Z, selkä +Y, origo kalan keskellä.
+static func kevyt(laji: String, pituus: float) -> MeshInstance3D:
+	var avain := "%s/%.3f" % [laji, pituus]
+	var v: ArrayMesh = _yhdistetyt.get(avain)
+	if v == null:
+		var d: Dictionary = LAJIT[laji]
+		var k := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)), Vector3(0, 0, pituus * 0.45))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.append_from(_runko(laji, d, pituus, 26, 14), 0, k)
+		var r := (0.021 if laji == "kiiski" else 0.018) * pituus
+		for s: float in [-1.0, 1.0]:
+			var p := _pinta(d, 0.085, PI * 0.38, pituus) * Vector3(s * 0.95, 1, 1)
+			for q: Array in [[r, d.silma, 0.0, 0.5], [r * 0.58, Color(0.03, 0.03, 0.04), r * 0.34, 0.45]]:
+				var pallo := SphereMesh.new()
+				pallo.radius = q[0]
+				pallo.height = float(q[0]) * 2.0
+				pallo.radial_segments = 10
+				pallo.rings = 5
+				var a := pallo.get_mesh_arrays()
+				var cs := PackedColorArray()
+				cs.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+				cs.fill(q[1])
+				a[Mesh.ARRAY_COLOR] = cs
+				a[Mesh.ARRAY_TEX_UV] = null
+				a[Mesh.ARRAY_TANGENT] = null
+				var am := ArrayMesh.new()
+				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+				st.append_from(am, 0, k * Transform3D(Basis.from_scale(Vector3(q[3], 1, 1)), p + Vector3(s * float(q[2]), 0, 0)))
+		v = st.commit()
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = 0.2
+		m.metallic = 0.25 if laji == "muikku" else 0.1
+		m.metallic_specular = 0.8
+		v.surface_set_material(0, m)
+		var se := SurfaceTool.new()
+		se.begin(Mesh.PRIMITIVE_TRIANGLES)
+		se.append_from(_evat(laji, d, pituus), 0, k)
+		se.commit(v)
+		var em := StandardMaterial3D.new()
+		em.vertex_color_use_as_albedo = true
+		em.vertex_color_is_srgb = true
+		em.cull_mode = BaseMaterial3D.CULL_DISABLED
+		em.roughness = 0.4
+		v.surface_set_material(1, em)
+		_yhdistetyt[avain] = v
+	var mi := MeshInstance3D.new()
+	mi.mesh = v
+	return mi
 
 
 ## Kala isään. laji = LAJIT-avain ("ukko" on vanha hauki, jonka kyljessä on uistimia); tuntematon = särki.
@@ -120,6 +180,8 @@ static func _vari(nimi: String, d: Dictionary, t: float, kulma: float) -> Color:
 			var o := Vector2(fposmod(q.x, 1.0) - 0.5, (fposmod(q.y, 1.0) - 0.5) * 0.9)
 			if t > 0.2 and t < 0.95:
 				c = c.lerp(Color(0.84, 0.82, 0.5), 0.8 * (1.0 - smoothstep(0.2, 0.36, o.length())) * smoothstep(0.14, 0.26, a) * (1.0 - smoothstep(0.66, 0.76, a)))
+		"kiiski":  # tummia täpliä selässä ja kyljissä
+			c = c.lerp(Color(0.16, 0.13, 0.07), 0.75 * smoothstep(0.35, 0.7, sin(t * 63.0 + a * 7.0) * sin(a * 33.0 - t * 19.0)) * (1.0 - smoothstep(0.5, 0.66, a)))
 		"made":
 			c = c.lerp(d.selka, 0.65 * smoothstep(0.1, 0.5, sin(t * 47.0 + a * 9.0) * sin(a * 21.0 - t * 23.0)) * (1.0 - smoothstep(0.6, 0.8, a)))
 		"kirjolohi", "taimen", "harjus":
@@ -142,13 +204,13 @@ static func _vari(nimi: String, d: Dictionary, t: float, kulma: float) -> Color:
 	return c
 
 
-static func _runko(nimi: String, d: Dictionary, pituus: float) -> ArrayMesh:
+static func _runko(nimi: String, d: Dictionary, pituus: float, renkaat := RENKAAT, lohkot := LOHKOT) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in RENKAAT + 1:
-		var t := float(i) / RENKAAT
-		for j in LOHKOT + 1:
-			var a := TAU * j / LOHKOT
+	for i in renkaat + 1:
+		var t := float(i) / renkaat
+		for j in lohkot + 1:
+			var a := TAU * j / lohkot
 			var e := 0.004
 			var du := _pinta(d, minf(t + e, 1.0), a, pituus) - _pinta(d, maxf(t - e, 0.0), a, pituus)
 			var dv := _pinta(d, t, a + 0.02, pituus) - _pinta(d, t, a - 0.02, pituus)
@@ -159,10 +221,10 @@ static func _runko(nimi: String, d: Dictionary, pituus: float) -> ArrayMesh:
 			st.set_normal(no if no != Vector3.ZERO else Vector3.DOWN)
 			st.set_color(_vari(nimi, d, t, a))
 			st.add_vertex(p)
-	for i in RENKAAT:
-		for j in LOHKOT:
-			var o := i * (LOHKOT + 1) + j
-			for v: int in [o, o + 1, o + LOHKOT + 1, o + 1, o + LOHKOT + 2, o + LOHKOT + 1]:
+	for i in renkaat:
+		for j in lohkot:
+			var o := i * (lohkot + 1) + j
+			for v: int in [o, o + 1, o + lohkot + 1, o + 1, o + lohkot + 2, o + lohkot + 1]:
 				st.add_index(v)
 	return st.commit()
 

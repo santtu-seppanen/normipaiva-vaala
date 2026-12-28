@@ -446,6 +446,11 @@ func _run() -> void:
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
+	# Torikojut asiakkaan silmin (--vain=torikoju): myyntipuoli on kojun +Z.
+	for i in k.tori_kauppa.size():
+		var koju: Node3D = k.tori_kauppa[i][1]
+		var kt := koju.global_transform
+		shots.append(["torikoju%02d" % i, kt * Vector3(1.0, 1.75, 1.75), kt * Vector3(-0.25, 0.75, 0.0), 62.0])
 	# Vertailukuvat esikuvien kamerapaikoilta (tiedosto --vrt): vain ne, ei muita kuvia.
 	if vrt != "":
 		for e: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(vrt)):

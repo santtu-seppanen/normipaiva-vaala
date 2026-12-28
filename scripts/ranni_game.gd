@@ -143,13 +143,7 @@ func _build_brush() -> void:
 	_brush = Node3D.new()
 	_cam.add_child(_brush)
 	# Käsiharja: varsi +Y:n suuntaan (käsi alapäässä), päässä lauta ja jouhet alaspäin (-Z).
-	var puu := Color(0.65, 0.5, 0.3)
-	B.mesh(_brush, B.cyl(0.013, 0.015, 0.3, 14), Vector3(0, 0.15, 0), puu)
-	B.mesh(_brush, B.sphere(0.0155, 12), Vector3.ZERO, puu)
-	B.mesh(_brush, B.boxm(Vector3(0.05, 0.2, 0.022)), Vector3(0, 0.39, 0), puu.darkened(0.12))
-	for i in 7:
-		for j in 3:
-			B.mesh(_brush, B.cyl(0.0075, 0.006, 0.035, 6), Vector3((j - 1) * 0.015, 0.305 + i * 0.028, -0.027), Color(0.85, 0.75, 0.45).darkened(0.06 * ((i + j) % 3)), Vector3(90, 0, 0))
+	_brush.add_child(preload("res://scripts/omat_tyokalut.gd").kasiharja())
 	_omat = OmaKadet.new(self)
 	_ote_koura = _omat.ote("_l", 0.03, Vector3.ZERO, KOURA_OTE[0], KOURA_OTE[1])
 	_ote_harja = _omat.ote("_r", 0.0145, Vector3(0, 0.07, 0), OTE[0], OTE[1])

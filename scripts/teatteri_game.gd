@@ -20,6 +20,7 @@ extends Node3D
 signal finished(score: float, quit: bool, info: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Pikku := preload("res://scripts/pikkuesineet.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -747,24 +748,11 @@ func _kumarrus_alkaa() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 5
 		for i in 11:
-			var n := _ruusu()
+			var n := Pikku.ruusu()
 			add_child(n)
 			n.visible = false
 			_ruusut.append([n, Vector3(rng.randf_range(-3.0, 3.0), 0.6, 5.0), Vector3(rng.randf_range(-2.3, 2.3), 0.03, rng.randf_range(-0.15, 0.3)),
 				2.6 + i * 0.26, rng.randf_range(5.0, 9.0), rng.randf() * TAU])
-
-
-func _ruusu() -> Node3D:
-	var n := Node3D.new()
-	B.mesh(n, B.cyl(0.006, 0.006, 0.42, 6), Vector3.ZERO, Color(0.16, 0.42, 0.18))
-	B.mesh(n, B.cyl(0.045, 0.02, 0.06, 10), Vector3(0, 0.23, 0), Color(0.78, 0.05, 0.1))
-	B.mesh(n, B.sphere(0.034, 10), Vector3(0, 0.255, 0), Color(0.62, 0.02, 0.07))
-	for k in 5:
-		var a := TAU * k / 5.0
-		B.mesh(n, B.boxm(Vector3(0.035, 0.05, 0.008)), Vector3(cos(a) * 0.035, 0.25, sin(a) * 0.035), Color(0.88, 0.1, 0.15), Vector3(0, 90.0 - rad_to_deg(a), 0))
-	for k in 3:
-		B.mesh(n, B.boxm(Vector3(0.07, 0.004, 0.035)), Vector3(0.035 if k % 2 == 0 else -0.035, -0.08 + k * 0.08, 0), Color(0.2, 0.5, 0.22), Vector3(0, 0, 25 if k % 2 == 0 else -25))
-	return n
 
 
 ## Kumarrusten ja ruusujen liike loppukohtauksen kellosta.

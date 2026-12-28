@@ -8,6 +8,7 @@ extends Node3D
 ## Paikallinen -Z = meri (takana), +Z = polku ja kamera. Järjestäjä katsoo +Z:aan. Ei istuvia hahmoja.
 
 const B := preload("res://scripts/build.gd")
+const Mankka := preload("res://scripts/mankka.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -309,16 +310,7 @@ func _purjevene(p: Vector3, k: float, vari := Color(0.96, 0.95, 0.92)) -> void:
 ## Mankka pyyhkeen päässä: kaiuttimet, kasettipesä, asteikko, kahva ja antenni.
 func _mankka(p: Vector3, yaw: float) -> void:
 	var n := E.juuri(self, "Mankka", p, yaw)
-	S.osa(n, S.pehmuste(Vector3(0.56, 0.24, 0.14), 0.016), Vector3(0, 0.12, 0), K.emali(Color(0.5, 0.51, 0.54)))
-	for s: float in [-1.0, 1.0]:
-		S.osa(n, B.cyl(0.085, 0.085, 0.006, 28), Vector3(s * 0.18, 0.11, 0.071), Ravintola.musta(0.9), Vector3(90, 0, 0))
-		S.osa(n, B.cyl(0.026, 0.034, 0.008, 18), Vector3(s * 0.18, 0.11, 0.076), K.rosteri(), Vector3(90, 0, 0))
-		K.putki(n, Vector3(s * 0.23, 0.23, 0), Vector3(s * 0.23, 0.3, 0), 0.008, K.kromi(), 8)
-	K.putki(n, Vector3(-0.23, 0.3, 0), Vector3(0.23, 0.3, 0), 0.01, Ravintola.musta(0.5), 8)
-	B.mesh(n, B.boxm(Vector3(0.15, 0.085, 0.006)), Vector3(0, 0.085, 0.071), Color(0.13, 0.13, 0.14))
-	B.mesh(n, B.boxm(Vector3(0.1, 0.04, 0.004)), Vector3(0, 0.09, 0.075), Color(0.88, 0.85, 0.75))
-	B.mesh(n, B.boxm(Vector3(0.18, 0.026, 0.004)), Vector3(0, 0.195, 0.071), Color(0.86, 0.76, 0.45))
-	K.putki(n, Vector3(0.24, 0.24, -0.04), Vector3(0.48, 0.72, -0.06), 0.004, K.kromi(), 6)
+	n.add_child(Mankka.mankka())
 
 
 ## Rantaväki kentän takalaidalla (katsoo +Z:aan, peliä). juhla = vain juhannuksena.

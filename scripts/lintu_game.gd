@@ -11,6 +11,8 @@ extends Node3D
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Kiikari := preload("res://scripts/kiikari.gd")
+const OmaKadet := preload("res://scripts/oma_kadet.gd")
 
 ## Lajit: nimi, ääni (tekstitys), tuntomerkki (väärän valinnan jälkeen), koko (siipiväli tai pituus m).
 const LAJIT := {
@@ -34,6 +36,21 @@ const FOV_KIIKARI := 7.5      # 8x kiikari
 const TARKENNUS := 1.2        # s keskellä kiikaria
 const KESKI_RAJA := 0.9       # astetta: linnun keskipisteen etäisyys näkymän keskeltä (+ linnun kulmakoko / 2)
 const SENS := 0.0028
+const MUSTA := 0.6            # noston vaihe, jossa kiikari on silmillä ja kuva hetken musta (kuten kuvakirkko_game.gd)
+## Kiikari rinnalla kahdessa kädessä: [paikka katseen kehyksessä, kulma], oikean käden ote ja kumarrus. Haettu testillä
+## (tools/testit/kiikari_kuvat.tscn --hae): kädet yltävät putkille nivelten rajoissa. Vasen on oikean peilikuva.
+var alhaalla := [Vector3(0.0, -0.165, -0.38), Vector3(-0.45, 0, 0)]
+var ote_kulma := 20.0 * TAU / 24.0
+var ote_kyynar := Vector3(0.9, -0.4, 0.2)
+
+
+## Silmän kehys omille käsille (oma_kadet.gd lukee nämä): vartalo kääntyy katseen mukana.
+class Silma extends Node3D:
+	var _cam: Camera3D
+	var _yaw := 0.0
+	var yaw_center := 0.0
+	var walk_ring := Vector2(0.0, 100.0)
+	var eye := Vector3.ZERO
 
 var vaala: Object
 var spot := Vector3.ZERO      # seisomapaikka rannalla (Vaalan kehys, maan pinta)
@@ -44,7 +61,11 @@ var bot := false              # testi: ei näppäimiä; katse aim_at()/aseta_kat
 
 var kiikari_bot := false
 var _cam: Camera3D
-var _kiikari: Node3D          # 3D-kiikari kameran edessä
+var _kiikari: Node3D          # kiikari käsissä (kiikari.gd)
+var _hihna: MeshInstance3D
+var _silma: Silma
+var _omat: RefCounted
+var _otteet := {}
 var _yaw := 0.0
 var _pitch := 0.0
 var _yaw0 := 0.0
@@ -178,10 +199,37 @@ func _update_cam(_delta: float) -> void:
 	var sway := Vector2(sin(_t * 1.3) * 0.004, sin(_t * 0.9 + 1.0) * 0.003) * (1.0 + drunk * 6.0) * lerpf(1.0, 0.35, _zoom)
 	_cam.position = eye
 	_cam.rotation = Vector3(_pitch + sway.y, _yaw + sway.x, 0)
-	_cam.fov = lerpf(FOV_NORMAALI, FOV_KIIKARI, ease(_zoom, 2.4))
-	_kiikari.position = Vector3(lerpf(0.06, 0.0, _zoom), lerpf(-0.17, -0.02, _zoom), lerpf(-0.36, -0.07, _zoom))
-	_kiikari.rotation = Vector3(lerpf(-0.3, 0.0, _zoom), lerpf(0.15, 0.0, _zoom), 0)
-	_kiikari.visible = _zoom < 0.92
+	_cam.fov = lerpf(FOV_NORMAALI, FOV_KIIKARI, smoothstep(MUSTA, 1.0, _zoom))
+	_paivita_kiikari()
+
+
+## Kiikari käsiin: rinnalta silmille, ja mustan hetken jälkeen näkymä kiikarin läpi (_piirra_kiikari).
+func _paivita_kiikari() -> void:
+	_silma.eye = _cam.position
+	_silma._yaw = _yaw - PI  # oma_kadet.gd:n katse on +Z, kameran -Z
+	var nakyy := _zoom < MUSTA
+	_kiikari.visible = nakyy
+	_hihna.visible = nakyy
+	if not nakyy:
+		_omat.paivita(0.0, {})
+		return
+	var runko := Transform3D(Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, _pitch * 0.35), _cam.position)
+	var alas := runko * Transform3D(Basis.from_euler(alhaalla[1]), alhaalla[0])
+	var silmille := _cam.transform * Transform3D(Basis(), Vector3(0, -0.035, -0.19))
+	var u := smoothstep(0.0, 1.0, _zoom / MUSTA)
+	var tf := Transform3D(Basis(alas.basis.get_rotation_quaternion().slerp(silmille.basis.get_rotation_quaternion(), u)), alas.origin.lerp(silmille.origin, u))
+	if _otteet.is_empty():
+		for lr: String in ["_r", "_l"]:
+			_otteet[lr] = _omat.ote(lr, Kiikari.PUTKI_R, Vector3.ZERO, ote_kulma * (1.0 if lr == "_r" else -1.0), ote_kyynar, 0.0)
+	var kadet := {}
+	for lr: String in _otteet:
+		var putki := Kiikari.PUTKI
+		putki.origin.x *= 1.0 if lr == "_r" else -1.0
+		kadet[lr] = [_otteet[lr], tf * putki]
+	_omat.paivita(lerpf(0.0, -0.45, clampf(_pitch / 0.9, 0.0, 1.0)), kadet)  # ylös katsoessa selkä taipuu taakse
+	_kiikari.transform = tf
+	var k := Basis(Vector3.UP, _yaw)
+	Kiikari.paivita_hihna(_hihna, tf, [_cam.position + k * Vector3(-0.075, -0.17, 0.05), _cam.position + k * Vector3(0.075, -0.17, 0.05)])
 
 
 # ---------- Linnut ----------
@@ -647,27 +695,14 @@ func _taso(parent: Node3D, pts: Array, sk: Vector2, y: float, col: Color) -> voi
 # ---------- Kiikari ja käyttöliittymä ----------
 
 func _build_kiikari() -> void:
-	_kiikari = Node3D.new()
-	_cam.add_child(_kiikari)
-	var musta := Color(0.08, 0.08, 0.09)
-	var kumi := Color(0.16, 0.2, 0.14)
-	for s in [-1.0, 1.0]:
-		B.mesh(_kiikari, B.cyl(0.024, 0.024, 0.13, 14), Vector3(s * 0.034, 0, -0.02), kumi, Vector3(90, 0, 0))
-		B.mesh(_kiikari, B.cyl(0.027, 0.027, 0.025, 14), Vector3(s * 0.034, 0, -0.09), musta, Vector3(90, 0, 0))
-		var lasi := B.mesh(_kiikari, B.cyl(0.021, 0.021, 0.004, 14), Vector3(s * 0.034, 0, -0.103), Color(0.25, 0.35, 0.45), Vector3(90, 0, 0))
-		var lm: StandardMaterial3D = B.mat(Color(0.25, 0.35, 0.45)).duplicate()
-		lm.metallic = 0.8
-		lm.roughness = 0.05
-		lasi.material_override = lm
-		B.mesh(_kiikari, B.cyl(0.017, 0.017, 0.03, 12), Vector3(s * 0.034, 0, 0.055), musta, Vector3(90, 0, 0))
-		# Kädet: kämmen ja sormet putken ympärillä (hihan suu näkyy alhaalla).
-		B.mesh(_kiikari, B.sphere(0.5, 10), Vector3(s * 0.05, -0.012, 0.0), Color(0.86, 0.66, 0.52)).scale = Vector3(0.05, 0.045, 0.09)
-		for f in 3:
-			B.mesh(_kiikari, B.cyl(0.0075, 0.0075, 0.05, 6), Vector3(s * (0.03 - 0.004 * f), 0.02, -0.035 + f * 0.022),
-				Color(0.84, 0.64, 0.5), Vector3(0, 0, 90 * s))
-		B.mesh(_kiikari, B.cyl(0.04, 0.045, 0.12, 10), Vector3(s * 0.07, -0.06, 0.07), Color(0.18, 0.28, 0.5), Vector3(70, 0, s * 20))
-	B.mesh(_kiikari, B.cyl(0.008, 0.008, 0.05, 8), Vector3(0, 0.0, 0.0), musta, Vector3(0, 0, 90))
-	B.mesh(_kiikari, B.cyl(0.011, 0.011, 0.018, 12), Vector3(0, 0.014, -0.01), Color(0.25, 0.25, 0.26), Vector3(90, 0, 0))
+	_kiikari = Kiikari.malli()
+	add_child(_kiikari)
+	_hihna = Kiikari.hihna()
+	add_child(_hihna)
+	_silma = Silma.new()
+	_silma._cam = _cam
+	add_child(_silma)
+	_omat = OmaKadet.new(_silma)
 
 
 func _build_ui() -> void:
@@ -721,37 +756,8 @@ func _kirja_label(size: int, col: Color) -> Label:
 
 ## Kiikarin näkymä: kaksi limittäistä pyöreää aukkoa, muu musta, reunassa pehmeä varjo.
 func _piirra_kiikari() -> void:
-	var a := ease(_zoom, 2.0)
-	if a < 0.02:
-		return
-	var sz := _vignette.size
-	var r := sz.y * 0.47
-	var c1 := Vector2(sz.x * 0.5 - r * 0.38, sz.y * 0.5)
-	var c2 := Vector2(sz.x * 0.5 + r * 0.38, sz.y * 0.5)
-	var musta := Color(0.0, 0.0, 0.0, a)
-	# Maski kahden ympyrän ulkopuolelta: ylä- ja alapuolisko omina monikulmioinaan, reuna häipyy renkaittain sisäänpäin.
-	var ylapuoli := _aukko(c1, c2, r)
-	for puoli: float in [1.0, -1.0]:
-		var poly := PackedVector2Array([Vector2(0, c1.y), Vector2(0, c1.y - puoli * sz.y), Vector2(sz.x, c1.y - puoli * sz.y), Vector2(sz.x, c1.y)])
-		for k in range(ylapuoli.size() - 1, -1, -1):
-			poly.append(Vector2(ylapuoli[k].x, c1.y + puoli * (ylapuoli[k].y - c1.y)))
-		_vignette.draw_colored_polygon(poly, musta)
-	for k in 14:
-		var pts := _aukko(c1, c2, r - k * 3.0)
-		for q in range(pts.size() - 1, -1, -1):  # alapuolisko perään: yhtenäinen silmukka
-			pts.append(Vector2(pts[q].x, 2.0 * c1.y - pts[q].y))
-		_vignette.draw_polyline(pts, Color(0, 0, 0, a * 0.8 * pow(1.0 - k / 14.0, 1.6)), 4.0, true)
-
-
-## Kahden limittäisen ympyrän yhteisen ääriviivan yläpuolisko vasemmalta oikealle.
-func _aukko(c1: Vector2, c2: Vector2, r: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	var raja := acos(clampf((c2.x - c1.x) * 0.5 / r, -1.0, 1.0))  # leikkauspisteen kulma keskiviivalta
-	for i in 41:
-		out.append(c1 + Vector2.from_angle(lerpf(PI, TAU - raja, i / 40.0)) * r)
-	for i in range(1, 41):
-		out.append(c2 + Vector2.from_angle(lerpf(PI + raja, TAU, i / 40.0)) * r)
-	return out
+	var musta := smoothstep(MUSTA - 0.25, MUSTA, _zoom) * (1.0 - smoothstep(MUSTA + 0.1, 0.92, _zoom))
+	Kiikari.piirra(_vignette, _vignette.size, musta if _zoom < MUSTA else 1.0, musta)
 
 
 ## Tarkennusrengas kiikarin keskellä: täyttyy, kun lintu pysyy keskellä.

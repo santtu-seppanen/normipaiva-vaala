@@ -12,9 +12,9 @@ const B := preload("res://scripts/build.gd")
 const V := preload("res://scripts/vehicles.gd")
 const Osat := preload("res://scripts/auto_osat.gd")
 const Muoto := preload("res://scripts/auto_muoto.gd")
+const Satokoneet := preload("res://scripts/satokoneet.gd")
 
 const RED := Color(0.72, 0.14, 0.06)  # traktori ja työkoneet
-const COMBINE_RED := Color(0.78, 0.2, 0.06)
 const GREY := Color(0.32, 0.32, 0.34)
 
 ## Traktorin mitat (kaisua_ajoneuvo.gd): akseliväli, renkaat ja kytkentäpisteet.
@@ -41,7 +41,6 @@ const C_WHEELBASE := 3.0
 const C_SEAT := Vector3(0, 2.62, -0.5)  # mahan ja ratin lähireunan väliin jää rako (testi mittaa)
 ## Aurinkokatoksen alapinta: istuvan kuskin pään laki on n. 3,6 m (pää nousi aiemmin 3,25 m:n katon läpi), joten
 ## katos on 4,0 m:ssä ja pään yläpuolelle jää noin 35 cm (testi mokkikaisua tarkistaa raon).
-const C_ROOF_Y := 3.97
 const C_COLUMN := Vector3(0, 2.3, -1.16)  # ohjausakselin tyvi tasanteen etureunassa
 const C_WHEEL := Vector3(0, 3.0, -0.88)  # loivan ratin lähireuna kuskin reisien yllä (testi mittaa raon)
 const C_WHEEL_TILT := 0.38
@@ -248,134 +247,13 @@ static func traktori(parent: Node3D) -> Dictionary:
 
 # --- Puimuri -------------------------------------------------------------------------------------------------------
 
-## Vanha leikkuupuimuri avoimella ohjaamotasanteella ja aurinkokatoksella: leikkuupöytä kelalla ja syöttöruuvilla,
-## viljasäiliö (jyväpinta nousee), kääntyvä purkuputki, olkipeite ja tikkaat. Vetävät pyörät edessä, ohjaavat takana.
-## Palauttaa {"front": [pyörät], "rear": [ohjausnivelet], "rear_spin": [pyörät], "reel": kela, "auger": ruuvi,
-## "spout": purkuputken nivel, "grain": säiliön jyväpinta, "spout_tip": Node3D (putken pää)}.
+## Leikkuupuimuri Sampo 30:n mukaan (malli satokoneet.gd). Vetävät pyörät edessä, ohjaavat takana. Palauttaa {"front": [pyörät],
+## "rear": [ohjausnivelet], "rear_spin": [pyörät], "reel": kela, "bats": [kelan lavat], "auger": ruuvi, "spout": purkuputken nivel,
+## "grain": säiliön jyväpinta, "spout_tip": Node3D (putken pää)}.
 static func puimuri(parent: Node3D) -> Dictionary:
-	var body := Node3D.new()
-	parent.add_child(body)
-	var red := V.paint(COMBINE_RED)
-	var white := V.paint(Color(0.93, 0.92, 0.88))
-	var dark := _m(Color(0.13, 0.13, 0.14), 0.6, 0.3)
-	var steel := _m(Color(0.45, 0.45, 0.47), 0.45, 0.6)
-	var black := _m(Color(0.06, 0.06, 0.06), 0.5)
-	# Runko: puintikoneisto, sivuluukut ja olkipeite.
-	# Runko alkaa kuljettajan selän takaa (z -0,05); tasanteen alla kapeampi jalusta.
-	_p(body, B.boxm(Vector3(2.0, 1.9, 3.95)), Vector3(0, 1.95, 1.925), red)
-	_p(body, B.boxm(Vector3(1.3, 1.2, 0.5)), Vector3(0, 1.6, -0.3), red)
-	for sx in [-1.0, 1.0]:
-		for i in 3:
-			_p(body, B.boxm(Vector3(0.02, 1.2, 1.0)), Vector3(sx * 1.005, 2.0, 0.6 + i * 1.15), red)
-			_p(body, B.boxm(Vector3(0.025, 1.24, 0.03)), Vector3(sx * 1.01, 2.0, 0.08 + i * 1.15), dark)
-		_p(body, B.boxm(Vector3(0.02, 0.08, 3.95)), Vector3(sx * 1.01, 2.88, 1.925), white)
-		for i in 8:
-			_p(body, B.boxm(Vector3(0.025, 0.035, 0.5)), Vector3(sx * 1.01, 1.25 + i * 0.07, 3.4), dark)  # moottorin säleet
-	V.slab(body, Vector3(0, 2.9, 3.9), Vector3(0, 1.4, 4.5), 1.9, 0.05, red)  # olkipeite
-	_p(body, B.boxm(Vector3(1.6, 0.5, 0.3)), Vector3(0, 1.15, 4.45), dark)
-	# Viljasäiliö ja sen reunat.
-	_p(body, B.boxm(Vector3(1.9, 0.08, 1.9)), Vector3(0, 2.92, 0.9), red)
-	for sx in [-1.0, 1.0]:
-		_p(body, B.boxm(Vector3(0.06, 0.8, 1.9)), Vector3(sx * 0.95, 3.32, 0.9), red)
-		_p(body, B.boxm(Vector3(1.9, 0.8, 0.06)), Vector3(0, 3.32, 0.9 + sx * 0.95), red)
-	_p(body, B.boxm(Vector3(2.0, 0.06, 0.1)), Vector3(0, 3.74, -0.05), white)
-	_p(body, B.boxm(Vector3(2.0, 0.06, 0.1)), Vector3(0, 3.74, 1.85), white)
-	# Moottorin pakoputki ja ilmanotto.
-	_p(body, B.cyl(0.06, 0.06, 0.9, 10), Vector3(0.6, 3.3, 2.9), dark)
-	_p(body, B.cyl(0.22, 0.22, 0.3, 16), Vector3(-0.5, 3.0, 3.1), dark)
-	# Syöttökuilu ja leikkuupöytä.
-	V.slab(body, Vector3(0, 1.45, 0.0), Vector3(0, 0.72, -1.75), 1.15, 0.6, red)
-	_p(body, B.boxm(Vector3(4.2, 0.7, 0.08)), Vector3(0, 0.58, -1.95), red)  # takaseinä
-	_p(body, B.boxm(Vector3(4.2, 0.05, 0.95)), Vector3(0, 0.22, -2.4), steel)  # pohja
-	for sx in [-1.0, 1.0]:
-		_p(body, B.boxm(Vector3(0.05, 0.7, 1.0)), Vector3(sx * 2.1, 0.58, -2.4), red)
-		_p(body, B.cyl(0.0, 0.14, 0.7, 4), Vector3(sx * 2.1, 0.32, -3.15), red, Vector3(-PI / 2.0, 0, 0))  # jakokärki
-		_beam(body, Vector3(sx * 2.05, 0.9, -1.9), Vector3(sx * 2.05, 1.5, -2.75), 0.07, 0.07, red)  # kelan kannattimet
-	_p(body, B.boxm(Vector3(4.2, 0.04, 0.06)), Vector3(0, 0.2, -2.88), steel)  # terä
-	for i in 42:
-		_p(body, B.cyl(0.0, 0.025, 0.12, 4), Vector3(-2.05 + i * 0.1, 0.2, -2.93), steel, Vector3(-PI / 2.0, 0, 0))
-	# Ohjaamotasanne, kaide, istuin, ratti ja aurinkokatos.
-	_p(body, B.boxm(Vector3(1.5, 0.08, 1.05)), Vector3(0, 2.26, -0.6), steel)
-	for sx in [-0.72, 0.72]:
-		_tube(body, Vector3(sx, 2.3, -1.1), Vector3(sx, C_ROOF_Y, -1.1), 0.025, dark)
-		_tube(body, Vector3(sx, 2.3, -0.1), Vector3(sx, C_ROOF_Y, -0.1), 0.025, dark)
-		_tube(body, Vector3(sx, 2.8, -1.1), Vector3(sx, 2.8, -0.1), 0.02, dark)
-	_tube(body, Vector3(-0.72, 2.8, -1.1), Vector3(0.72, 2.8, -1.1), 0.02, dark)
-	_p(body, B.boxm(Vector3(1.6, 0.06, 1.2)), Vector3(0, C_ROOF_Y + 0.03, -0.6), white)
-	_p(body, B.boxm(Vector3(1.62, 0.12, 0.05)), Vector3(0, C_ROOF_Y - 0.02, -1.2), red)
-	_p(body, B.cyl(0.2, 0.17, 0.07, 14), C_SEAT + Vector3(0, -0.04, 0), black)
-	_p(body, B.boxm(Vector3(0.4, 0.3, 0.05)), C_SEAT + Vector3(0, 0.14, 0.26), black, Vector3(0.2, 0, 0))  # selkä nojaa, ei painu
-	_tube(body, C_COLUMN, C_WHEEL, 0.03, dark)
-	_p(body, B.cyl(0.05, 0.05, 0.05, 10), C_WHEEL, dark, Vector3(C_WHEEL_TILT, 0, 0))  # navan kansi
-	for dir in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK]:  # puolat kello 3, 9 ja 6: otteet (kymmentä vaille kaksi) vapaana
-		_tube(body, C_WHEEL, C_WHEEL + Basis(Vector3.RIGHT, C_WHEEL_TILT) * dir * 0.18, 0.012, black)
-	# Tikkaat vasemmalle kyljelle.
-	for sz in [-0.95, -0.55]:
-		_tube(body, Vector3(-1.08, 0.5, sz), Vector3(-1.08, 2.3, sz), 0.02, dark)
-	for i in 6:
-		_tube(body, Vector3(-1.08, 0.6 + i * 0.3, -0.95), Vector3(-1.08, 0.6 + i * 0.3, -0.55), 0.015, dark)
-	# Akselit.
-	_p(body, B.boxm(Vector3(2.4, 0.18, 0.2)), Vector3(0, 0.72, 0), dark)
-	_p(body, B.boxm(Vector3(2.0, 0.12, 0.14)), Vector3(0, 0.42, C_WHEELBASE), dark)
-	_merge(body, "puimuri")
-	_rim(body, C_WHEEL, C_WHEEL_TILT, 0.17, 0.2, black)
-	# Pyörät.
-	var rim := white
-	var front: Array[Node3D] = []
-	var rear: Array[Node3D] = []
-	var spin: Array[Node3D] = []
-	for sx in [-1.0, 1.0]:
-		front.append(V.wheel(parent, Vector3(sx * 1.25, 0.72, 0), 0.72, 0.42, 20, rim, 0.55))
-		var piv := Node3D.new()
-		piv.position = Vector3(sx * 0.95, 0.42, C_WHEELBASE)
-		parent.add_child(piv)
-		rear.append(piv)
-		spin.append(V.wheel(piv, Vector3.ZERO, 0.42, 0.24, 14, rim, 0.6))
-	# Kela: viisi puolaa piikkeineen akselin ympärillä.
-	var reel := Node3D.new()
-	reel.position = Vector3(0, 1.4, -2.72)
-	parent.add_child(reel)
-	_tube(reel, Vector3(-2.05, 0, 0), Vector3(2.05, 0, 0), 0.04, steel)
-	for k in 5:
-		var a := TAU * k / 5.0
-		var r := Vector3(0, sin(a), cos(a)) * 0.55
-		_tube(reel, r + Vector3(-2.0, 0, 0), r + Vector3(2.0, 0, 0), 0.03, V.paint(Color(0.95, 0.75, 0.1)))
-		for sx in [-1.6, 0.0, 1.6]:
-			_tube(reel, Vector3(sx, 0, 0), Vector3(sx, 0, 0) + r, 0.018, steel)
-		for i in 14:
-			var tp := r + Vector3(-1.95 + i * 0.3, 0, 0)
-			_tube(reel, tp, tp + Vector3(0, -0.22, 0.04).rotated(Vector3.RIGHT, a), 0.008, steel)
-	_merge(reel, "kela")
-	# Syöttöruuvi pöydän pohjalla.
-	var auger := Node3D.new()
-	auger.position = Vector3(0, 0.45, -2.25)
-	parent.add_child(auger)
-	_p(auger, B.cyl(0.11, 0.11, 4.0, 12), Vector3.ZERO, steel, Vector3(0, 0, PI / 2.0))
-	for i in 26:
-		var x := -1.95 + i * 0.15
-		var a2 := i * 0.9 * (1.0 if x < 0.0 else -1.0)
-		_p(auger, B.boxm(Vector3(0.02, 0.4, 0.05)), Vector3(x, 0, 0), steel, Vector3(a2, 0, 0.25 * signf(x)))
-	_merge(auger, "ruuvi")
-	# Viljasäiliön jyväpinta (skaalataan täyttöasteen mukaan).
-	var grain := MeshInstance3D.new()
-	grain.mesh = B.boxm(Vector3(1.82, 1.0, 1.82))
-	grain.material_override = _m(Color(0.86, 0.74, 0.42), 0.95)
-	grain.position = Vector3(0, 2.96, 0.9)
-	grain.scale = Vector3(1, 0.01, 1)
-	parent.add_child(grain)
-	# Purkuputki: nivel säiliön vasemmassa takakulmassa, kuljetusasennossa taaksepäin kylkeä pitkin.
-	var spout := Node3D.new()
-	spout.position = Vector3(-0.95, 3.3, 1.8)
-	parent.add_child(spout)
-	_tube(spout, Vector3.ZERO, Vector3(0, 0.35, 0), 0.14, red)
-	_tube(spout, Vector3(0, 0.35, 0), Vector3(0, 0.55, 3.2), 0.12, red)
-	_p(spout, B.cyl(0.14, 0.1, 0.35, 12), Vector3(0, 0.38, 3.32), dark)
-	_merge(spout, "purkuputki")
-	var tip := Node3D.new()
-	tip.position = Vector3(0, 0.25, 3.35)
-	spout.add_child(tip)
-	return {"front": front, "rear": rear, "rear_spin": spin, "reel": reel, "auger": auger, "spout": spout, "grain": grain,
-		"spout_tip": tip}
+	var osat := Satokoneet.puimuri(parent, C_SEAT, C_COLUMN, C_WHEEL, C_WHEEL_TILT, C_WHEELBASE)
+	_rim(parent, C_WHEEL, C_WHEEL_TILT, 0.17, 0.2, _m(Color(0.06, 0.06, 0.06), 0.5))
+	return osat
 
 
 # --- Työkoneet -----------------------------------------------------------------------------------------------------
@@ -496,50 +374,7 @@ static func _karhotin(root: Node3D) -> Dictionary:
 ## Pyöröpaalain: vetoaisa, karheensyöttäjä (pyörivä piikkitela), paalauskammio sivulevyineen ja takaluukku, joka
 ## aukeaa ylös paalia pudottaessa. Akseli 2,7 m kytkennästä.
 static func _paalain(root: Node3D) -> Dictionary:
-	var red := V.paint(RED)
-	var white := V.paint(Color(0.93, 0.92, 0.88))
-	var dark := _m(Color(0.13, 0.13, 0.14), 0.6, 0.3)
-	var steel := _m(Color(0.5, 0.5, 0.52), 0.4, 0.7)
-	var frame := Node3D.new()
-	root.add_child(frame)
-	_beam(frame, Vector3(0, 0.42, 0), Vector3(0, 0.62, 1.6), 0.12, 0.14, red)  # aisa, silmä vetokoukun korkeudella
-	_p(frame, B.cyl(0.05, 0.05, 0.12, 10), Vector3(0, 0.42, 0.05), dark)
-	_tube(frame, Vector3(0, 0.6, -0.4), Vector3(0, 0.66, 1.55), 0.03, steel)  # nivelakseli voimanottoon
-	# Kammio: rumpu ja sivulevyt (etupuolisko kiinteä).
-	_p(frame, B.cyl(0.78, 0.78, 1.36, 24), Vector3(0, 1.05, 2.55), red, Vector3(0, 0, PI / 2.0))
-	for sx in [-1.0, 1.0]:
-		_p(frame, B.cyl(0.8, 0.8, 0.04, 24), Vector3(sx * 0.7, 1.05, 2.55), red, Vector3(0, 0, PI / 2.0))
-		_p(frame, B.cyl(0.25, 0.25, 0.05, 16), Vector3(sx * 0.73, 1.05, 2.55), white, Vector3(0, 0, PI / 2.0))
-		_p(frame, B.boxm(Vector3(0.05, 0.1, 1.2)), Vector3(sx * 0.73, 0.35, 2.55), dark)
-	_p(frame, B.boxm(Vector3(1.9, 0.12, 0.14)), Vector3(0, 0.38, 2.7), dark)  # akseli
-	_p(frame, B.boxm(Vector3(1.4, 0.04, 0.5)), Vector3(0, 0.95, 1.85), steel, Vector3(0.6, 0, 0))  # syöttölevy
-	_merge(frame, "paalain_runko")
-	var pickup := Node3D.new()
-	pickup.position = Vector3(0, 0.24, 1.95)
-	root.add_child(pickup)
-	_p(pickup, B.cyl(0.12, 0.12, 1.8, 12), Vector3.ZERO, dark, Vector3(0, 0, PI / 2.0))
-	for k in 4:
-		var a := TAU * k / 4.0
-		for i in 12:
-			var x := -0.85 + i * 0.155
-			var d := Vector3(0, sin(a), cos(a))
-			_tube(pickup, Vector3(x, 0, 0) + d * 0.1, Vector3(x, 0, 0) + d * 0.26, 0.008, steel, 4)
-	_merge(pickup, "noukin")
-	var gate := Node3D.new()
-	gate.name = "Takaluukku"
-	gate.position = Vector3(0, 1.78, 2.55)
-	root.add_child(gate)
-	_p(gate, B.boxm(Vector3(1.4, 0.06, 0.8)), Vector3(0, 0.02, 0.4), red, Vector3(0.1, 0, 0))
-	for sx in [-1.0, 1.0]:
-		_p(gate, B.cyl(0.8, 0.8, 0.04, 24), Vector3(sx * 0.72, -0.73, 0.02), red, Vector3(0, 0, PI / 2.0))
-	_p(gate, B.boxm(Vector3(1.4, 1.4, 0.06)), Vector3(0, -0.72, 0.78), red)
-	for sx in [-0.4, 0.4]:
-		_p(gate, B.boxm(Vector3(0.18, 0.08, 0.04)), Vector3(sx, -1.25, 0.82), V.lamp(Color(0.85, 0.05, 0.03)))
-	_merge(gate, "luukku")
-	var wheels: Array[Node3D] = []
-	for sx in [-1.0, 1.0]:
-		wheels.append(V.wheel(root, Vector3(sx * 0.98, 0.36, 2.7), 0.36, 0.22, 14, white, 0.6))
-	return {"spin": [pickup], "gate": gate, "wheels": wheels}
+	return Satokoneet.paalain(root)
 
 
 ## Nelisiipinen kääntöaura: A-kehys ja kääntölaite, runkopalkki vinosti oikealle taakse, neljä vannasta (kiiltäväksi

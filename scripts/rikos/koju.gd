@@ -375,19 +375,7 @@ func _poista_asiakas() -> void:
 
 ## Kasettiradio: harmaa runko, kaksi kaiutinta edessä (+Z), kasettipesä, viritinasteikko ja kantokahva.
 func _tee_radio() -> Node3D:
-	var r := Node3D.new()
-	var body := Color(0.18, 0.18, 0.2)
-	B.mesh(r, B.boxm(Vector3(0.36, 0.17, 0.1)), Vector3(0, 0.085, 0), body)
-	B.mesh(r, B.boxm(Vector3(0.36, 0.012, 0.1)), Vector3(0, 0.168, 0), body.lightened(0.25))  # vaalea yläreuna
-	for s: float in [-1.0, 1.0]:
-		B.mesh(r, B.cyl(0.055, 0.055, 0.012, 16), Vector3(s * 0.12, 0.08, 0.052), Color(0.06, 0.06, 0.07), Vector3(90, 0, 0))
-		B.mesh(r, B.cyl(0.018, 0.018, 0.016, 10), Vector3(s * 0.12, 0.08, 0.055), Color(0.55, 0.55, 0.58), Vector3(90, 0, 0))
-	B.mesh(r, B.boxm(Vector3(0.1, 0.06, 0.012)), Vector3(0, 0.07, 0.052), Color(0.3, 0.3, 0.33))  # kasettipesä
-	B.mesh(r, B.boxm(Vector3(0.14, 0.022, 0.01)), Vector3(0, 0.135, 0.052), Color(0.85, 0.75, 0.35))  # asteikko
-	for s: float in [-1.0, 1.0]:
-		B.mesh(r, B.boxm(Vector3(0.015, 0.06, 0.015)), Vector3(s * 0.13, 0.2, 0), Color(0.5, 0.5, 0.52))
-	B.mesh(r, B.boxm(Vector3(0.275, 0.015, 0.02)), Vector3(0, 0.23, 0), Color(0.5, 0.5, 0.52))  # kahva
-	return r
+	return (load("res://scripts/mokkikoti.gd") as GDScript).kasettiradio()  # sama 0,38 m:n radio kuin mökillä ja pirtissä
 
 
 # --- Oma pöytä ja vahvistin ----------------------------------------------------------------------------------
@@ -438,21 +426,7 @@ func _rakenna_poyta() -> void:
 
 ## Vahvistin (kantokahvallinen laatikko) roikkuu vasemmasta kädestä kuten kassi oikeasta (Looks.hang_bag peilattuna).
 func _tee_amp() -> Node3D:
-	var a := Node3D.new()
-	var c := Color(0.1, 0.1, 0.11)
-	# Origo kahvassa: laatikko roikkuu sen alla.
-	B.mesh(a, B.boxm(Vector3(0.1, 0.02, 0.022)), Vector3(0, -0.01, 0), Color(0.3, 0.3, 0.32))
-	B.mesh(a, B.boxm(Vector3(0.12, 0.2, 0.3)), Vector3(0, -0.12, 0), c)
-	B.mesh(a, B.boxm(Vector3(0.122, 0.012, 0.3)), Vector3(0, -0.026, 0), c.lightened(0.3))
-	for sx: float in [-1.0, 1.0]:  # molemmat kyljet: alumiinilaatta, punainen merkki ja kolme nuppia
-		B.mesh(a, B.boxm(Vector3(0.004, 0.07, 0.26)), Vector3(sx * 0.061, -0.09, 0), Color(0.72, 0.72, 0.75))
-		B.mesh(a, B.boxm(Vector3(0.004, 0.018, 0.07)), Vector3(sx * 0.0635, -0.075, -0.08), Color(0.9, 0.2, 0.15))
-		for i in 3:
-			B.mesh(a, B.cyl(0.012, 0.012, 0.012, 10), Vector3(sx * 0.066, -0.105, 0.0 + i * 0.045), Color(0.08, 0.08, 0.08), Vector3(0, 0, 90))
-		B.mesh(a, B.boxm(Vector3(0.004, 0.035, 0.24)), Vector3(sx * 0.0615, -0.175, 0), Color(0.04, 0.04, 0.045))  # ritilä
-	for s: float in [-1.0, 1.0]:
-		B.mesh(a, B.boxm(Vector3(0.124, 0.03, 0.02)), Vector3(0, -0.205, s * 0.13), Color(0.05, 0.05, 0.05))  # jalat
-	return a
+	return (load("res://scripts/mankka.gd") as GDScript).treenivahvistin()  # origo kahvassa, etupuoli +X
 
 
 func _amp_tick() -> void:
@@ -474,6 +448,8 @@ func _amp_tick() -> void:
 	var hand: Vector3 = body.bone_position("hand_l")
 	var grip := hand + Vector3(signf(hand.x) * 0.03, -0.05, 0)
 	var gb := body.global_basis.orthonormalized()
+	if hand.x < 0.0:  # etupuoli ulospäin kantajasta
+		gb = gb * Basis(Vector3.UP, PI)
 	_amp.global_transform = Transform3D(gb, body.global_transform * grip)
 
 

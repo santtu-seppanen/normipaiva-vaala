@@ -63,10 +63,10 @@ static func juhlapaikka(g: Node3D, on_ground: Callable) -> void:
 	g.add_child(ba)
 	ba.position = on_ground.call(Vector3(0, 0, 1.25))
 	var k: Vector3 = on_ground.call(KANTO)
-	B.mesh(g, B.cyl(0.17, 0.2, 0.86, 20), k + Vector3(0, 0.19, 0), Color(0.88, 0.87, 0.82))  # koivupölkky, juuri maassa
-	for i in 6:
-		B.mesh(g, B.boxm(Vector3(0.09, 0.02, 0.02)), k + Vector3(sin(i * 1.9) * 0.182, 0.12 + i * 0.075, -absf(cos(i * 1.9)) * 0.182), Color(0.12, 0.11, 0.1), Vector3(0, rad_to_deg(-atan2(sin(i * 1.9), absf(cos(i * 1.9)))), 0))
-	B.mesh(g, B.cyl(0.165, 0.165, 0.006, 20), k + Vector3(0, 0.617, 0), Color(0.80, 0.66, 0.46))
+	var polkky := Node3D.new()
+	g.add_child(polkky)
+	polkky.position = k
+	polkky.add_child(preload("res://scripts/pihaesineet.gd").koivupolkky(0.17, 0.62, 2))
 	var koroke := Salkku.koroke()
 	g.add_child(koroke)
 	koroke.position = on_ground.call(KOROKE)

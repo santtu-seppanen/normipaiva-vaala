@@ -672,8 +672,4 @@ static func held_model(kind: String) -> Node3D:
 			kanto.add_child(sanko)
 			Kiuaskivi.sangon_kivet(sanko, 3, 3)
 			return kanto
-	var n := Node3D.new()
-	if kind == "kahvi":  # akseli origossa: otetaan sylinteriotteeseen (held_grip)
-		B.mesh(n, B.cyl(0.04, 0.035, 0.09, 10), Vector3(0, 0.045, 0), Color(0.95, 0.95, 0.92))
-		B.mesh(n, B.cyl(0.036, 0.036, 0.005, 10), Vector3(0, 0.085, 0), Color(0.15, 0.08, 0.03))
-	return n
+	return preload("res://scripts/pikkuesineet.gd").kahvimuki() if kind == "kahvi" else Node3D.new()  # akseli origossa: sylinteriote (held_grip)

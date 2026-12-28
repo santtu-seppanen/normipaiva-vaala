@@ -394,6 +394,8 @@ func _animate(delta: float, throttle: float) -> void:
 			_model.rear_spin[i].rotation.x -= dist / 0.42
 		if working:
 			_model.reel.rotation.x -= delta * 2.2
+			for lapa: Node3D in _model.bats:  # ohjattu kela: piikit osoittavat aina alas
+				lapa.rotation.x = -_model.reel.rotation.x
 			_model.auger.rotation.x -= delta * 7.0
 		(_model.grain as MeshInstance3D).scale.y = maxf(0.01, tank / TANK_MAX * 0.75)
 		(_model.grain as MeshInstance3D).position.y = 2.96 + (_model.grain as MeshInstance3D).scale.y * 0.5

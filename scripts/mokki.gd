@@ -3564,24 +3564,24 @@ func _build_terva_site() -> void:
 	var ty := {"kannot": gy.call(Vector2(-1.76, 0.4)), "turve": gy.call(Vector2(1.7, 1.5)), "lapio": gy.call(Vector2(2.2, 1.3)),
 		"tynnyri": gy.call(Vector2(2.15, -0.1)), "kyltti": gy.call(Vector2(-2.4, 2.6))}  # rinteessä jokainen esine omalle maalleen
 	for i in 9:  # kantopino: kolme pitkää riviä päällekkäin
-		var st := B.mesh(props, B.cyl(0.09, 0.094, 0.62, 10), Vector3(-2.0 + (i % 3) * 0.24, ty.kannot + 0.1 + (i / 3) * 0.18, 0.4), wood)
+		var st: Node3D = TervahautaGame.Pikku.tervaspuu(0.62, 0.094, i)
+		st.position = Vector3(-2.0 + (i % 3) * 0.24, ty.kannot + 0.1 + (i / 3) * 0.18, 0.4 + 0.02 * sin(i * 2.4))
 		st.rotation_degrees = Vector3(90, 0, 0)
-		B.mesh(props, B.cyl(0.088, 0.088, 0.012, 10), Vector3(-2.0 + (i % 3) * 0.24, ty.kannot + 0.1 + (i / 3) * 0.18, 0.4 - 0.31), Color(0.82, 0.68, 0.46),
-			Vector3(90, 0, 0))
+		props.add_child(st)
 	for i in 5:  # turvepino
-		B.mesh(props, B.boxm(Vector3(0.62, 0.07, 0.42)), Vector3(1.7, ty.turve + 0.06 + i * 0.1, 1.5), Color(0.3, 0.2, 0.12))
-		B.mesh(props, B.boxm(Vector3(0.63, 0.035, 0.43)), Vector3(1.7, ty.turve + 0.1 + i * 0.1, 1.5), Color(0.3, 0.42, 0.16))
-	var spade := Node3D.new()  # lapio nojaa turvepinoon
-	spade.position = Vector3(2.2, ty.lapio, 1.3)
-	spade.rotation_degrees = Vector3(0, 20, 14)
+		var tu: Node3D = TervahautaGame.Pikku.turve(Vector3(0.62, 0.105, 0.42), i % 2)
+		tu.position = Vector3(1.7 + 0.02 * sin(i * 3.1), ty.turve + 0.06 + i * 0.1, 1.5 + 0.02 * cos(i * 2.3))
+		tu.rotation.y = 0.05 * sin(i * 1.9) + PI * (i % 2)
+		props.add_child(tu)
+	var spade: Node3D = TervahautaGame.Tv.lapio()  # lapio nojaa turvepinoon, terä maassa
+	spade.basis = Basis.from_euler(Vector3(0, deg_to_rad(20), deg_to_rad(14))) * Basis(Vector3.RIGHT, PI)
+	spade.position = Vector3(2.2, ty.lapio - 0.06, 1.3) - spade.basis.y * TervahautaGame.Tv.LAPIO_PITUUS
 	props.add_child(spade)
-	B.mesh(spade, B.cyl(0.018, 0.02, 1.1, 8), Vector3(0, 0.55, 0), Color(0.72, 0.58, 0.36))
-	B.mesh(spade, B.boxm(Vector3(0.2, 0.26, 0.012)), Vector3(0, 0.05, 0), Color(0.6, 0.62, 0.66))
-	# Kaivettu tervatynnyri ja kouru (kuten pelissä: kasan +X-puolella).
+	# Kaivettu tervatynnyri (kuten pelissä: kasan +X-puolella).
 	B.mesh(props, B.cyl(0.45, 0.5, 0.03, 16), Vector3(2.15, ty.tynnyri + 0.02, -0.1), Color(0.15, 0.1, 0.07))
-	B.mesh(props, B.cyl(0.26, 0.26, 0.5, 14), Vector3(2.15, ty.tynnyri, -0.1), Color(0.5, 0.34, 0.18))
-	B.mesh(props, B.cyl(0.262, 0.262, 0.03, 14), Vector3(2.15, ty.tynnyri + 0.16, -0.1), Color(0.18, 0.18, 0.2))
-	B.mesh(props, B.cyl(0.22, 0.22, 0.01, 14), Vector3(2.15, ty.tynnyri + 0.255, -0.1), Color(0.04, 0.03, 0.02))
+	var tyn: Node3D = TervahautaGame.Tv.tynnyri()
+	tyn.position = Vector3(2.15, ty.tynnyri, -0.1)
+	props.add_child(tyn)
 	var sign_post := B.sign_pole(props, Vector3(-2.4, ty.kyltti, 2.6), 1.3)
 	var plate := B.sign_plate(sign_post, "TERVAHAUTA", Color(0.22, 0.16, 0.1), Color(0.95, 0.85, 0.6), 0.16, 32, Color(0.5, 0.36, 0.2), "funkis", {"laji": Kyltit.PUU, "kuluma": 0.8})
 	plate.position = Vector3(0, 1.4, 0)  # tolpan nenässä: tolppa ei ole tekstin edessä kummastakaan suunnasta
@@ -3591,19 +3591,11 @@ func _build_terva_site() -> void:
 	rest.visible = false
 	root.add_child(rest)
 	terva_jaannos = rest
-	var ash := B.mesh(rest, B.sphere(1.0, 16), Vector3(0, 0.0, 0), Color(0.09, 0.08, 0.07))
-	ash.scale = Vector3(1.45, 0.34, 1.45)
+	rest.add_child(TervahautaGame.Tv.palanut_kasa())
 	rest.add_child(TervahautaGame.ground_disc(1.9, TervahautaGame.POHJA_LIFT + 0.03, gy, Color(0.07, 0.06, 0.05)))  # havujen päällä
-	for k in 6:
-		var a := k * 1.05
-		var cs := B.mesh(rest, B.cyl(0.07, 0.075, 0.8, 8), Vector3(cos(a) * 1.0, 0.12, sin(a) * 1.0), Color(0.06, 0.05, 0.05))
-		cs.rotation_degrees = Vector3(80, k * 57.0, 20)
-	for k in 4:  # kasan turvelaatat painuneina
-		B.mesh(rest, B.boxm(Vector3(0.5, 0.07, 0.36)), Vector3(cos(k * 1.6 + 0.4) * 0.95, 0.18, sin(k * 1.6 + 0.4) * 0.95), Color(0.2, 0.18, 0.1),
-			Vector3(0, k * 40.0, 10))
-	B.mesh(rest, B.cyl(0.26, 0.26, 0.5, 14), Vector3(2.15, ty.tynnyri, -0.1), Color(0.5, 0.34, 0.18))
-	B.mesh(rest, B.cyl(0.262, 0.262, 0.03, 14), Vector3(2.15, ty.tynnyri + 0.16, -0.1), Color(0.18, 0.18, 0.2))
-	B.mesh(rest, B.cyl(0.24, 0.24, 0.03, 14), Vector3(2.15, ty.tynnyri + 0.265, -0.1), Color(0.3, 0.22, 0.14))
+	var tayna: Node3D = TervahautaGame.Tv.tynnyri(0.215, true)
+	tayna.position = Vector3(2.15, ty.tynnyri, -0.1)
+	rest.add_child(tayna)
 	var smoke := CPUParticles3D.new()
 	smoke.position = Vector3(0, 0.5, 0)
 	smoke.amount = 10
@@ -3613,12 +3605,10 @@ func _build_terva_site() -> void:
 	smoke.initial_velocity_min = 0.3
 	smoke.initial_velocity_max = 0.6
 	smoke.gravity = Vector3(0.05, 0.1, 0)
-	var puff := SphereMesh.new()
-	puff.radius = 0.2
-	puff.height = 0.4
-	var pm := B.unshaded(Color(0.7, 0.7, 0.7, 0.25))
-	puff.material = pm
-	smoke.mesh = puff
+	smoke.mesh = TervahautaGame.Tv.savulaikka(0.55)
+	smoke.color_ramp = TervahautaGame.savuramppi()
+	smoke.color = Color(0.72, 0.71, 0.69, 0.5)
+	smoke.scale_amount_curve = TervahautaGame._grow_curve()
 	rest.add_child(smoke)
 	var body := StaticBody3D.new()  # kantopino ja tynnyri estävät kulun
 	body.position = Vector3(TERVA_LOCAL.x - 1.85, 0.4, TERVA_LOCAL.z + 0.4)

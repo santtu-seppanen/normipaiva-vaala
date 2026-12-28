@@ -12,6 +12,7 @@ signal finished(result: Dictionary)
 
 const Room := preload("res://scripts/ilta_room.gd")
 const B := preload("res://scripts/build.gd")
+const Pikku := preload("res://scripts/pikkuesineet.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 
 const CENTER := Vector3(6.0, 0.0, 3.6)  # pöydän keskipiste olohuoneessa (maton keskellä)
@@ -140,20 +141,12 @@ func _build() -> void:
 
 ## Haarukka (-Z = piikkien suunta): varsi, kaula ja neljä piikkiä; piikeissä lettupala, kun haarukka nousee suulle.
 func _make_fork() -> Node3D:
-	var f := Node3D.new()
+	var f := Pikku.haarukka()
 	_hall.add_child(f)
-	var steel := Color(0.8, 0.8, 0.84)
-	B.mesh(f, B.boxm(Vector3(0.014, 0.005, 0.12)), Vector3(0, 0, -0.04), steel)
-	B.mesh(f, B.boxm(Vector3(0.022, 0.004, 0.025)), Vector3(0, 0, -0.112), steel)
-	for i in 4:
-		B.mesh(f, B.boxm(Vector3(0.003, 0.003, 0.045)), Vector3(-0.0085 + i * 0.0057, 0, -0.146), steel)
-	var bite := MeshInstance3D.new()
-	bite.mesh = B.boxm(Vector3(0.045, 0.012, 0.04))
-	bite.material_override = B.mat(Color(0.93, 0.76, 0.42))
-	bite.position = Vector3(0, 0.008, -0.15)
+	var bite := Pikku.lettupala()
+	bite.position = Vector3(0, 0.004, -0.148)
 	bite.name = "pala"
 	f.add_child(bite)
-	B.mesh(bite, B.sphere(0.014, 8), Vector3(0, 0.012, 0), Color(1, 1, 0.97))  # kermaa palan päällä
 	return f
 
 

@@ -38,6 +38,7 @@ const Matkamaisema := preload("res://scripts/matkamaisema.gd")
 const Perhotarvikkeet := preload("res://scripts/perhotarvikkeet.gd")
 const Kalusteet := preload("res://scripts/kalusteet.gd")
 const Horisontti := preload("res://scripts/horisontti.gd")
+const TorinTavarat := preload("res://scripts/torin_tavarat.gd")
 
 const DATA := "res://assets/kajaani/kartta.json"
 const MAASTO := "res://assets/kajaani/maasto.bin"
@@ -4912,28 +4913,16 @@ func _boom_lamp(parent: Node3D, at: Vector3, dir: Vector3, hgt: float, double :=
 
 
 func _bench(parent: Node3D, at: Vector3, yaw: float) -> void:
-	var n := Node3D.new()
+	var n := TorinTavarat.penkki()
 	n.position = at
 	n.rotation.y = yaw
 	parent.add_child(n)
-	for k in 3:
-		B.mesh(n, B.boxm(Vector3(1.8, 0.05, 0.12)), Vector3(0, 0.45, -0.15 + k * 0.15), Color(0.85, 0.7, 0.2))
-	for k in 2:
-		B.mesh(n, B.boxm(Vector3(1.8, 0.1, 0.04)), Vector3(0, 0.65 + k * 0.16, -0.27), Color(0.85, 0.7, 0.2))
-	for sx: float in [-0.8, 0.8]:
-		B.mesh(n, B.boxm(Vector3(0.06, 0.45, 0.4)), Vector3(sx, 0.22, -0.05), Color(0.2, 0.2, 0.22))
 
 
 func _flower_pot(parent: Node3D, at: Vector3) -> void:
-	B.mesh(parent, B.cyl(0.55, 0.45, 0.5, 12), at + Vector3(0, 0.25, 0), Color(0.68, 0.67, 0.64))
-	B.mesh(parent, B.cyl(0.5, 0.5, 0.05, 12), at + Vector3(0, 0.49, 0), Color(0.3, 0.22, 0.14))
-	var cols := [Color(0.85, 0.1, 0.15), Color(0.95, 0.95, 0.95), Color(0.9, 0.3, 0.5)]
-	for k in 9:
-		var a := k * 2.4
-		var r := 0.12 + (k % 3) * 0.12
-		var f := B.mesh(parent, B.sphere(0.09, 6), at + Vector3(cos(a) * r, 0.58, sin(a) * r), cols[k % 3])
-		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	B.mesh(parent, B.sphere(0.36, 8), at + Vector3(0, 0.55, 0), Color(0.2, 0.42, 0.18)).scale = Vector3(1, 0.4, 1)
+	var n := TorinTavarat.kukkaruukku(int(absf(at.x) * 0.7 + absf(at.z)))
+	n.position = at
+	parent.add_child(n)
 
 
 func _bicycle(parent: Node3D, at: Vector3, yaw: float, k: int) -> void:
@@ -8410,34 +8399,13 @@ func _tori_tent(n: Node3D, w: float, kukat: bool, rng: RandomNumberGenerator) ->
 		gm_i.material_override = gm
 		n.add_child(gm_i)
 	if kukat:
-		# Porrastetut metallitelineet ja ruukut: pelargonit, orvokit, petuniat, taimet.
-		for row in 3:
-			var y := 0.4 + row * 0.3
-			var z := 0.6 - row * 0.5
-			B.mesh(n, B.boxm(Vector3(w - 1.0, 0.04, 0.45)), Vector3(0, y, z), Color(0.5, 0.52, 0.55))
-			var k := 0
-			var x := -w / 2.0 + 0.8
-			while x < w / 2.0 - 0.6:
-				B.mesh(n, B.cyl(0.09, 0.07, 0.14, 8), Vector3(x, y + 0.09, z), Color(0.6, 0.3, 0.18))
-				var fc: Color = [Color(0.92, 0.12, 0.2), Color(0.95, 0.85, 0.2), Color(0.85, 0.4, 0.75), Color(0.95, 0.95, 0.95), Color(0.3, 0.55, 0.25)][(k + row) % 5]
-				B.mesh(n, B.sphere(0.12, 6), Vector3(x, y + 0.24, z), Color(0.2, 0.45, 0.2))
-				var bl := B.mesh(n, B.sphere(0.08, 6), Vector3(x + 0.03, y + 0.3, z), fc)
-				bl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				x += 0.32
-				k += 1
-		for sx: float in [-w / 2.0 + 0.5, w / 2.0 - 0.5]:
-			B.mesh(n, B.boxm(Vector3(0.05, 0.8, 1.6)), Vector3(sx, 0.4, 0.1), Color(0.5, 0.52, 0.55))
+		n.add_child(TorinTavarat.kukkateline(w))  # porrastettu teline: orvokit, petuniat ja taimet ruukuissa
 	else:
-		# Vaaterekit: verryttelyasuja, collegepaitoja ja farkkutakkeja henkareissa.
-		for z: float in [-0.8, 0.6]:
-			B.mesh(n, B.boxm(Vector3(w - 1.4, 0.04, 0.04)), Vector3(0, 1.75, z), pipe)
-			var x := -w / 2.0 + 1.0
-			var k := 0
-			while x < w / 2.0 - 1.0:
-				var col: Color = [Color(0.15, 0.3, 0.7), Color(0.85, 0.2, 0.4), Color(0.2, 0.6, 0.5), Color(0.1, 0.1, 0.12), Color(0.3, 0.45, 0.7), Color(0.9, 0.8, 0.2)][(k * 7 + int(z * 10)) % 6]
-				B.mesh(n, B.boxm(Vector3(0.05, 0.75, 0.45)), Vector3(x, 1.32, z), col)
-				x += 0.14
-				k += 1
+		# Vaaterekit: verryttelyasuja, collegepaitoja ja farkkutakkeja henkareissa, pöydän molemmin puolin.
+		for k in 2:
+			var rekki := TorinTavarat.vaaterekki(w - 1.4, k)
+			rekki.position.z = -1.05 + k * 2.1
+			n.add_child(rekki)
 		_market_stall(n, "kasityo", rng)
 	var body := StaticBody3D.new()
 	for x: float in [-w / 2.0, 0.0, w / 2.0]:
@@ -8449,56 +8417,21 @@ func _tori_tent(n: Node3D, w: float, kukat: bool, rng: RandomNumberGenerator) ->
 ## Torin pukkipöytä (+Z asiakkaan puoli): harmaaksi maalattu puinen pöytälevy kahdella pukilla ja tavarat
 ## laatikoissa; marjapöydissä käsin maalattu kyltti pöydän edessä (vrt. "SUKEVAN MANSIKKAA SUORAAN TILALTA").
 func _market_stall(st: Node3D, goods: String, rng: RandomNumberGenerator) -> void:
-	var grey := Color(0.66, 0.68, 0.66)
-	for k in 4:
-		B.mesh(st, B.boxm(Vector3(2.6, 0.04, 0.24)), Vector3(0, 0.8, -0.36 + k * 0.24), grey.darkened(0.04 * (k % 2)))  # laudat
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			var leg := B.mesh(st, B.boxm(Vector3(0.06, 0.85, 0.06)), Vector3(sx * 0.95, 0.4, sz * 0.32), grey.darkened(0.15))
-			leg.rotation.z = sx * 0.12
-		B.mesh(st, B.boxm(Vector3(0.08, 0.06, 0.9)), Vector3(sx * 0.95, 0.75, 0), grey.darkened(0.1))
+	# Tavarat eivät enää käytä satunnaislukuja; saman verran kulutetaan silti, ettei torin muu asu (autot, asiakkaat) muutu.
+	for _i in int({"mansikka": 120, "mustikka": 120, "puolukka": 120, "herne": 120, "kala": 18, "vihannes": 72}.get(goods, 0)):
+		rng.randf_range(0.0, 1.0)
+	st.add_child(TorinTavarat.myyntipoyta(2.6, 0.96, 0.82))
 	var body := StaticBody3D.new()
 	body.add_child(B.box_shape(Vector3(2.6, 0.85, 1.0), Vector3(0, 0.42, 0)))
 	st.add_child(body)
 	for k in 6:
-		var gx := -1.0 + (k % 3) * 1.0
-		var gz := -0.22 + (k / 3) * 0.44
-		var p := Vector3(gx, 0.82, gz)
-		match goods:
-			"mansikka", "mustikka", "puolukka", "herne":
-				var col: Color = {"mansikka": Color(0.85, 0.08, 0.1), "mustikka": Color(0.15, 0.16, 0.35),
-					"puolukka": Color(0.75, 0.05, 0.08), "herne": Color(0.35, 0.6, 0.2)}[goods]
-				B.mesh(st, B.boxm(Vector3(0.6, 0.12, 0.38)), p + Vector3(0, 0.06, 0), Color(0.9, 0.85, 0.7))  # pahvirasia
-				B.mesh(st, B.boxm(Vector3(0.58, 0.06, 0.36)), p + Vector3(0, 0.12, 0), col.darkened(0.25))  # marjapinta
-				for b in 10:
-					var bp := p + Vector3(rng.randf_range(-0.24, 0.24), 0.16, rng.randf_range(-0.14, 0.14))
-					var be := B.mesh(st, B.sphere(0.05 if goods == "mansikka" else 0.03, 6), bp, col)
-					be.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			"peruna":
-				B.mesh(st, B.cyl(0.24, 0.2, 0.32, 10), p + Vector3(0, 0.16, 0), Color(0.55, 0.42, 0.25))  # kori
-				B.mesh(st, B.sphere(0.24, 10), p + Vector3(0, 0.3, 0), Color(0.78, 0.66, 0.42)).scale = Vector3(1, 0.4, 1)
-				if k == 0:
-					B.mesh(st, B.cyl(0.22, 0.25, 0.65, 10), Vector3(1.6, 0.33, 0.2), Color(0.68, 0.6, 0.44))  # perunasäkki maassa
-			"kala":
-				if k == 0:
-					B.mesh(st, B.boxm(Vector3(2.4, 0.08, 0.9)), Vector3(0, 0.86, 0), Color(0.88, 0.92, 0.95))  # jäämurska
-				for f in 3:
-					var fish := B.mesh(st, B.sphere(0.06, 8), p + Vector3(-0.15 + f * 0.15, 0.12, 0), Color(0.6, 0.62, 0.6))
-					fish.scale = Vector3(1.0, 0.6, 3.2)
-					fish.rotation.y = rng.randf_range(-0.3, 0.3)
-			"vihannes":
-				var vc: Color = [Color(0.9, 0.45, 0.1), Color(0.4, 0.65, 0.25), Color(0.85, 0.15, 0.12)][k % 3]
-				B.mesh(st, B.boxm(Vector3(0.6, 0.15, 0.38)), p + Vector3(0, 0.075, 0), Color(0.6, 0.45, 0.3))
-				for b in 6:
-					B.mesh(st, B.sphere(0.07, 6), p + Vector3(rng.randf_range(-0.22, 0.22), 0.19, rng.randf_range(-0.12, 0.12)), vc)
-			"leipa":
-				for b in 3:
-					var lo := B.mesh(st, B.sphere(0.1, 8), p + Vector3(-0.2 + b * 0.2, 0.08, 0), Color(0.55, 0.35, 0.18))
-					lo.scale = Vector3(1.4, 0.7, 1.0)
-			_:
-				# Käsityöt: villasukkia ja patalappuja pinossa.
-				var kc: Color = [Color(0.85, 0.85, 0.8), Color(0.6, 0.12, 0.12), Color(0.2, 0.3, 0.55)][k % 3]
-				B.mesh(st, B.boxm(Vector3(0.5, 0.12, 0.3)), p + Vector3(0, 0.06, 0), kc)
+		var t := TorinTavarat.tavara(goods, k)
+		t.position = Vector3(-0.85 + (k % 3) * 0.85, 0.82, -0.23 + (k / 3) * 0.46)
+		st.add_child(t)
+	if goods == "peruna":
+		var sakki := TorinTavarat.perunasakki()
+		sakki.position = Vector3(1.62, 0, 0.2)
+		st.add_child(sakki)
 	var signs := {"mansikka": "SUKEVAN MANSIKKAA\nSUORAAN TILALTA", "mustikka": "MUSTIKKAA\n15 mk/l", "puolukka": "PUOLUKKAA",
 		"peruna": "UUSIA PERUNOITA\n4 mk/kg", "kala": "TUORETTA MUIKKUA\nOulujärveltä", "herne": "HERNETTÄ"}
 	if signs.has(goods):
@@ -8509,9 +8442,9 @@ func _market_stall(st: Node3D, goods: String, rng: RandomNumberGenerator) -> voi
 		if goods == "mansikka":
 			# Pieni Suomen lippu kyltin kulmassa.
 			var fx := -float(pl.get_meta("width")) / 2.0 + 0.16
-			B.mesh(pl, B.boxm(Vector3(0.24, 0.16, 0.035)), Vector3(fx, 0.06, 0.0), Color(0.97, 0.97, 0.97))
-			B.mesh(pl, B.boxm(Vector3(0.24, 0.035, 0.04)), Vector3(fx, 0.06, 0.0), Color(0.1, 0.25, 0.65))
-			B.mesh(pl, B.boxm(Vector3(0.035, 0.16, 0.04)), Vector3(fx - 0.04, 0.06, 0.0), Color(0.1, 0.25, 0.65))
+			var lippu := TorinTavarat.lippulappu()
+			lippu.position = Vector3(fx, -0.10, 0.016)  # lyhyemmän alarivin viereen; kyltin etupinta 0,015
+			pl.add_child(lippu)
 
 
 ## Torin kioski: pieni harjakattoinen kahvikoju (2011 kuva) tai grilli (valkoinen koju punaisin reunoin, luukku).
