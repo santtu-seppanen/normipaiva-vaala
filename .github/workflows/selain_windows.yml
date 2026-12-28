@@ -1,56 +1,35 @@
-# TILAPÄINEN KOE (ei mainiin): lataus ilman varjostinluetteloa ja sen kanssa.
+# TILAPÄINEN KOE (ei mainiin): oletusversiot tyhjinä varjostimina, ennen ja jälkeen samalla koneella.
 name: Selain Windowsissa
 
 on:
   push:
     branches: [ccr-99e3a0dd-huccnb]
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  nauhoitus:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            tools/web
-            tools/testit
-            scripts
-      - name: Nauhoita julkaistusta pelistä
-        run: |
-          mkdir peli
-          for f in index.html index.js index.wasm index.pck loput.pck alkuvideo.webm; do curl -fsS -o peli/$f https://normipaiva.koskasoft.com/peli/$([ $f = index.html ] || echo $f); done
-          python3 tools/web/varjostimet_sivulle.py peli
-      - uses: actions/upload-artifact@v5
-        with:
-          name: varjostimet
-          path: peli/varjostimet.bin
   mittaus:
-    needs: nauhoitus
     runs-on: windows-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        tapa: [chrome-nyt, firefox-ennen, firefox-nyt]
+        selain: [chrome, firefox]
     steps:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: |
-            tools/web
-            tools/testit
+            tools
             scripts
-      - uses: actions/download-artifact@v6
-        with:
-          name: varjostimet
-      - name: Mittaa (${{ matrix.tapa }})
+      - name: Mittaa (${{ matrix.selain }})
         shell: bash
         run: |
+          mkdir peli
+          for f in index.html index.js index.wasm index.pck loput.pck; do curl -fsS -o peli/$f https://normipaiva.koskasoft.com/peli/$([ $f = index.html ] || echo $f); done
           lisat=()
-          [[ ${{ matrix.tapa }} == *nyt ]] && lisat+=(--varjostimet=varjostimet.bin)
-          [[ ${{ matrix.tapa }} == firefox* ]] && lisat+=("--selain=C:\Program Files\Mozilla Firefox\firefox.exe")
-          python tools/testit/selain_mittaus.py https://normipaiva.koskasoft.com/peli/ --ajuri=tools/testit/selain_ajuri_lataus.gd --piirto=d3d11-warp --aikaraja=900 "${lisat[@]}"
+          if [ ${{ matrix.selain }} = firefox ]; then lisat+=("--selain=C:\\Program Files\\Mozilla Firefox\\firefox.exe"); fi
+          mittaa() { echo "=== $1"; python tools/testit/selain_mittaus.py peli --ajuri=tools/testit/selain_ajuri_lataus.gd --piirto=d3d11-warp --aikaraja=600 "${lisat[@]}" || true; }
+          mittaa ENNEN
+          python tools/tilapainen/kevyet.py peli/index.html
+          mittaa KEVYET

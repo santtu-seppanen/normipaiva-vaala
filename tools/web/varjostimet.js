@@ -5,7 +5,7 @@
 // Ilman rinnakkaista kääntämistä (Firefox) jono vain viivyttäisi peliä (mitattu 28.12.2026: lataus 83 s -> 119 s), joten
 // silloin luetteloa ei käytetä. Laatu vaihtaa lähes joka varjostimen (main.gd _selaimen_laatu), joten sama koskee pelaajaa,
 // joka on vaihtanut sen.
-window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jono_ms: 0, valmis_s: 0 };
+window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jono_ms: 0 };
 (function (V) {
 	const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
 	if (!P || !window.DecompressionStream) return;
@@ -38,7 +38,10 @@ window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jon
 		const l = await new Response(v.body.pipeThrough(new DecompressionStream('gzip'))).json();
 		const canvas = document.getElementById('canvas');
 		gl = canvas && canvas.getContext('webgl2', l.asetukset);  // peli saa saman kontekstin, kun se pyytää omaansa
-		if (!gl || !gl.getExtension('KHR_parallel_shader_compile')) { V.tila = 'selain ei käännä rinnakkain'; return; }
+		if (!gl || !(gl.getExtension('KHR_parallel_shader_compile') || window.varjostimet_aina)) {  // aina: testit, ohjelmistopiirto
+			V.tila = 'selain ei käännä rinnakkain';
+			return;
+		}
 		if (laatu(l.laatu) !== l.laatu) { V.tila = 'eri laatu'; return; }
 		V.tila = 'kääntyy';
 		lahteet = new Map(l.tunnisteet.map((t, i) => [t, i]));
@@ -65,7 +68,7 @@ window.varjostimet = { tila: '', osumat: 0, ohi: 0, annettu: 0, yhteensa: 0, jon
 			if (performance.now() - t > ERA_MS) {
 				gl.getError();  // odottaa, että selain on ottanut jonon vastaan (ei käännöksen loppua)
 				V.jono_ms += performance.now() - t;
-				if (V.annettu >= JONO_ALKU && V.jono_ms > V.annettu * JONO_MS) { V.tila = 'selain ei käännä taustalla'; break; }
+				if (!window.varjostimet_aina && V.annettu >= JONO_ALKU && V.jono_ms > V.annettu * JONO_MS) { V.tila = 'selain ei käännä taustalla'; break; }
 				await new Promise((r) => setTimeout(r, 0));
 				t = performance.now();
 			}

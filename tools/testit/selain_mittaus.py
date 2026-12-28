@@ -49,23 +49,29 @@ SIVULLE = r"""<script>
 (function () {
 	const P = WebGL2RenderingContext.prototype, log = console.log, t0 = performance.now();
 	let n = 0, ms = 0, uudet = [];
+	const ryhmat = {};  // koko ajo: [ohjelmia, odotus ms] ryhmittäin
 	const lahteet = new Map();
 	const laheta = (s) => fetch('/loki', { method: 'POST', body: ((performance.now() - t0) / 1000).toFixed(1) + ' s  ' + s });
 	function vali(f, fn) { const alku = P[f]; P[f] = function () { const t = performance.now(), r = alku.apply(this, arguments); fn(performance.now() - t, arguments, this); return r; }; }
 	vali('shaderSource', (d, a) => lahteet.set(a[0], a[1]));
 	vali('attachShader', (d, a) => (a[0]._osat = a[0]._osat || []).push(a[1]));
-	for (const f of ['compileShader', 'getShaderParameter']) vali(f, (d) => { ms += d; });
-	vali('getProgramParameter', (d, a) => { ms += d; if (d > 1000) laheta('HIDAS varjostin ' + Math.round(d) + ' ms: ' + a[0]._nimi); });
+	for (const f of ['compileShader', 'getShaderParameter']) vali(f, (d, a) => { ms += d; a[0]._ms = (a[0]._ms || 0) + d; });
+	vali('getProgramParameter', (d, a) => { ms += d; if (a[0]._ryhma) a[0]._ryhma[1] += d; if (d > 1000) laheta('HIDAS varjostin ' + Math.round(d) + ' ms: ' + a[0]._nimi); });
 	vali('linkProgram', (d, a) => {
 		n++; ms += d;
 		const s = (a[0]._osat || []).map((x) => lahteet.get(x) || '').join('');
 		const versio = [...new Set(s.match(/^#define (?!DISABLE_LIGHTMAP)(DISABLE|USE|BASE|ADDITIVE|MODE|LIGHT|SHADOW)[A-Z0-9_]*/gm) || [])].map((x) => x.slice(8));
 		a[0]._nimi = [...new Set(s.match(/\bm_[a-z0-9_]+/g) || [])].slice(0, 4).join(' ') + '  [' + versio.join(' ') + ']';
 		uudet.push(a[0]._nimi);
+		const r = /#define BASE_PASS/.test(s) && !/#define DISABLE_LIGHTMAP/.test(s) ? 'oletusversiot (ei piirretä)' : !/#define (BASE_PASS|ADDITIVE_)/.test(s) ? 'muut'
+			: /#define MODE_RENDER_DEPTH/.test(s) ? 'syvyys ja varjot' : 'pinnat';
+		a[0]._ryhma = ryhmat[r] = ryhmat[r] || [0, 0];
+		a[0]._ryhma[0]++; a[0]._ryhma[1] += d + (a[0]._osat || []).reduce((x, y) => x + (y._ms || 0), 0);
 	});
 	for (const f of ['readPixels', 'getBufferSubData', 'clientWaitSync', 'texImage2D', 'texStorage3D', 'bufferData'])
 		vali(f, (d) => { if (d > 300) laheta('HIDAS ' + f + ' ' + Math.round(d) + ' ms'); });
 	function kirjaa(s) {
+		if (s.includes('MITTA LOPPU')) for (const r in ryhmat) laheta('RYHMÄ ' + r + ': ' + ryhmat[r][0] + ' ohjelmaa, ' + Math.round(ryhmat[r][1]) + ' ms');
 		if (/MITTA/.test(s)) { for (const u of uudet) laheta('   uusi varjostin: ' + u); laheta(s + ' | varjostimia ' + n + ', ' + Math.round(ms) + ' ms'); n = 0; ms = 0; uudet = []; }
 		else if (/AJASTUS (main|ruutu)/.test(s)) laheta(s + ' | varjostimia ' + n + ', ' + Math.round(ms) + ' ms');
 		else if (/SCRIPT ERROR|Aborted\(|RuntimeError|out of memory|CONTEXT_LOST/i.test(s)) laheta('VIRHE ' + s.slice(0, 400));
@@ -151,6 +157,11 @@ def main():
     if 'varjostimet' in opt:
         with open(opt['varjostimet'], 'rb') as f:
             varjostimet_sivulle.lisaa(kansio, f.read())
+    if piirto == 'swiftshader' and 'firefox' not in os.path.basename(selain).lower():  # Chrome ei kerro sillä kääntävänsä rinnakkain
+        with open(os.path.join(kansio, 'index.html'), encoding='utf-8') as f:
+            sivu = f.read()
+        with open(os.path.join(kansio, 'index.html'), 'w', encoding='utf-8') as f:
+            f.write(sivu.replace('<head>', '<head><script>window.varjostimet_aina = true;</script>', 1))
     loppu = threading.Event()
     rivit = []
 

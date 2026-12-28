@@ -8,11 +8,12 @@ näytönohjainta) ja lukee konsolia. Sivu napsauttaa päävalikosta "Aloita peli
 rakentuu sen alla, ja peli alkaa videon loputtua (docs/kehitys.md "Selainversion lataus"). Jokaisen vaiheen kesto tulostuu
 (--ajastus), samoin siinä käännettyjen varjostinohjelmien määrä ja niiden odotus (oma laskuri sivulla: ruutu voi seistä pelkän
 käännöksen takia). Kunnossa, kun viimeinen vaihe (valikko) tulostuu ja video on toistunut loppuun. Vika: aikaraja (jumi kertoo
-viimeisen vaiheen), skriptivirhe, moottorin kaatuminen, toistumatta jäänyt video tai valikon biisi, joka ei soi tai jää videon alle. Säikeettömän selainversion jumit eivät näy
-työpöydällä: 8.–25.12.2026 lataus jäi ikuisesti vaiheeseen "Pyörä…".
+viimeisen vaiheen), skriptivirhe, moottorin kaatuminen, toistumatta jäänyt video, valikon biisi, joka ei soi tai jää
+videon alle, tai varjostinluettelo (varjostimet.bin), joka ei osu. Säikeettömän selainversion jumit eivät näy työpöydällä: 8.–25.12.2026 lataus jäi ikuisesti vaiheeseen "Pyörä…".
 """
 import functools
 import http.server
+import json
 import os
 import re
 import shutil
@@ -42,6 +43,7 @@ LASKURI = """<script>
 	const log = console.log;
 	console.log = function (...a) {
 		if (String(a[0]).includes('AJASTUS')) { a[0] = String(a[0]).trimEnd() + ' | varjostimia ' + n + ' (yht. ' + kaikki + '), käännös ' + Math.round(ms) + ' ms'; n = 0; ms = 0; }
+		if (String(a[0]).includes('AJASTUS main: valikko ja aamu') && window.varjostimet) log('SELAIN varjostimet ' + JSON.stringify(window.varjostimet));
 		log.apply(console, a);
 		if (String(a[0]).includes('AJASTUS main: moottori ja skriptit')) setTimeout(aloita, 2000);  // valikko on ruudulla
 	};
@@ -69,6 +71,7 @@ PELIN_ARGUMENTIT = '"args":["--","--ajastus"]'
 # alkulatauksesta puuttuva tiedosto tai ääni tulee esiin virheenä. Myös valmiin välimuistin pitää osua: puudataa ei ole
 # paketissa, joten ohi menevä välimuisti jättäisi metsän pois.
 MAAILMA = 'AJASTUS main: pyörä'
+OSUMIA = 0.9  # näin suuri osa pelin varjostimista pitää olla sivun luettelossa (tools/web/varjostimet_sivulle.py)
 PUUTTUVA = re.compile(r'Ääni vielä hakematta|No loader found|Failed loading resource|Cannot open file|resource file not found|välimuisti: \S+\s+OHI', re.I)
 maailma_valmis = threading.Event()
 
@@ -83,7 +86,8 @@ class Palvelin(http.server.SimpleHTTPRequestHandler):
             sivu, n = re.subn(r'"args":\[\]', PELIN_ARGUMENTIT, f.read())
         if n != 1:
             print('SELAIN VIKA index.html: "args":[] löytyi %d kertaa' % n, flush=True)
-        sivu = sivu.replace('<body>', '<body>' + LASKURI, 1)
+        # Ohjelmistopiirrolla Chrome ei kerro kääntävänsä rinnakkain, joten varjostinluettelo otetaan käyttöön silti.
+        sivu = sivu.replace('<head>', '<head><script>window.varjostimet_aina = true;</script>', 1).replace('<body>', '<body>' + LASKURI, 1)
         data = sivu.encode()
         self.send_response(200)
         self.send_header('Content-Type', 'text/html; charset=utf-8')
@@ -117,6 +121,7 @@ def main():
     tila = {'tulos': 'aikaraja', 'viimeinen': '(ei yhtään vaihetta)'}
     puuttuvat = []
     video = ''
+    ennakkoon = None
     threading.Timer(aikaraja, p.terminate).start()
     for rivi in p.stderr:
         if 'CONSOLE' not in rivi:
@@ -127,6 +132,8 @@ def main():
             tila['viimeinen'] = teksti[:60]
         if teksti.startswith('SELAIN alkuvideo'):
             video = teksti.split()[2]
+        if teksti.startswith('SELAIN varjostimet '):
+            ennakkoon = json.loads(teksti.split(' ', 2)[2].replace('\\"', '"'))
         if teksti in ('SELAIN biisi valikossa: hiljaa', 'SELAIN biisi videon alla: soi'):
             tila['tulos'] = 'virhe: ' + teksti
             break
@@ -140,6 +147,8 @@ def main():
         if VALMIS in teksti:
             if puuttuvat:
                 tila['tulos'] = '%d tiedostoa puuttui alkulatauksesta (jaa_paketti.py ALKU, valmis_valimuisti)' % len(puuttuvat)
+            elif ennakkoon and ennakkoon['osumat'] < OSUMIA * (ennakkoon['osumat'] + ennakkoon['ohi']):
+                tila['tulos'] = 'peli sai vain osan varjostimista valmiina (varjostimet_sivulle.py): %s' % ennakkoon
             else:
                 tila['tulos'] = 'ok' if video == 'loppui' else 'alkuvideo ei toistunut loppuun (tila "%s", alkuvideo_sivulle.py)' % video
             break
