@@ -2354,7 +2354,8 @@ kamera (`cam_ctl.gd paikka`) jää silloin sen alle eikä sen päälle. Aja, kun
 vihje ja minikartta, "PURTU" ja viesti, kellon päivä, PA-peli).
 
 `--scene=vilin_pannu` (`tools/testit/vilin_pannu.gd`): Vili pontikkapannulla, maksutavat, haku päällä ja Roivaisen harhautus.
-`--scene=juhannusvalssi`: valssin TV-kuva ilman jumia.
+`--scene=juhannusvalssi [--nopea]`: valssin TV-kuva ilman jumia. Kuvanoton pisintä ruutua verrataan tanssin tavalliseen ruutuun, joten
+hidas ohjelmistopiirto ei punoita testiä (29.12.2026: tavallinen ruutu 0,5–1,1 s, pelin oman koodin osuus enintään 49 ms).
 
 `--scene=vili` (`tools/testit/vili.gd`): Vilin tieverkko, ajo tiellä, pysähtyminen, puhe ja kuvat. `tscn tools/testit/valinnat.tscn`:
 valintaruutujen ulkoasu ja nuolinäppäimet ilman koko peliä.
