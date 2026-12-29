@@ -1,6 +1,6 @@
 # Walkmanin omat kasettibiisit
 
-Kolmetoista 90-luvun tyylistä biisiä pelin paikoista ja hahmoista. Ne soivat vain Walkmanissa (kasettikotelo repussa,
+Neljätoista 90-luvun tyylistä biisiä pelin paikoista ja hahmoista. Ne soivat vain Walkmanissa (kasettikotelo repussa,
 `scripts/kasettibiisit.gd`, `headphones.gd kasetit`). Sanat on kirjoitettu tätä peliä varten, ja esittäjät ovat keksittyjä.
 Kenenkään oikean artistin ääntä tai tyyliä ei ole jäljitelty. Aikuissisällöt ja huumeet on jätetty pois.
 
@@ -19,6 +19,7 @@ Kenenkään oikean artistin ääntä tai tyyliä ei ole jäljitelty. Aikuissisä
 | Ihan normipäivää | Paapelin Isännät | poprock | koko pääjuoni potkuista kotoa omaan kämppään Helenan kanssa |
 | Vielä yksi juttu | Huutomerkit | kantrirock | sivutehtävät, temput ja retket, joiden takia pääjuoni odottaa |
 | Joni puhuu, Esa ei | Laavun Porukka | kantriblues | laavun pojat: golf, yövahti, oikotie suon yli ja Esan karaoke Siitarissa |
+| Klonkkukunkku | Katja ja Kellopojat | saunapolkka | klonkku Katjan saunassa; kaksimielinen vain sanassa "kulkuset", joten biisi soi ilman aikuisasetusta |
 
 ## Koko pelin biisit
 
