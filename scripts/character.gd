@@ -53,6 +53,7 @@ const Tupsut := preload("res://scripts/tupsut.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Kampaus := preload("res://scripts/kampaus.gd")
 const Heilunta := preload("res://scripts/heilunta.gd")
+const Polviasento := preload("res://scripts/polviasento.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_RIPSI_SHADER := "res://shaders/mpfb_ripset.gdshader"  # ripset ja kulmakarvat
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
@@ -2368,6 +2369,8 @@ static func _library() -> AnimationLibrary:
 			var path := str(a.track_get_path(t))
 			if ty == Animation.TYPE_SCALE_3D or (ty == Animation.TYPE_POSITION_3D and not path.ends_with(":pelvis")):
 				a.remove_track(t)
+		if n == "Fixing_Kneeling":
+			Polviasento.korjaa(a, scene.find_children("*", "Skeleton3D")[0])
 		lib.add_animation(n, a)
 	scene.free()
 	_lib = lib

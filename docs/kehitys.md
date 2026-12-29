@@ -839,6 +839,10 @@ valikosta. Kaljat, humala, tilat, kisan ennätykset ja Tikkamestari pysyvät enn
 oma HTTP-palvelin samassa prosessissa. Lupa (Kyllä, Ei, Esc) ennen ensimmäistäkään hakua, uudempi, sama ja vanhempi versio, HTTP-virhe, aikaraja, ei
 verkkoa, viallinen ja liian iso tiedosto, vieraat latausosoitteet, ohitettu versio, kerran vuorokaudessa, kanavan vaihto, vastaus kesken pelin,
 käsin tarkistus kaikilla tuloksilla ja otsakkeet. Rivit PV, kuvat luvasta, ilmoituksesta, asetuksista ja tuloksista.
+Ampumaradan lavastuksessa on pelin yhteinen metsä (`forest.gd load_list`, viimeinen parametri `lohko` = lohkon sivu: laajassa
+metsässä tarkat puut piirretään vain kameran läheltä). Kädet pitävät kivääristä `Sotilas.aim_hands`illa: `Ote.tartu` kahvan ja
+etutukin ympäri, ja vasen ote liukuu tukkia pitkin taaksepäin, jos käsivarsi ei yllä. Asennot ilman pelimaailmaa (1 min):
+`aja.sh tscn tools/testit/ammunta_asento.tscn`.
 
 `--scene=mokkitikka`: molemmat tikkapelit: vihje taulun luona (ei heittoviivalla), pisteytys, heitot ohjelmallisesti loppuun ja
 kuva tauluista. Rivit `TIKKA` ja `MTIKKA`.
@@ -2816,6 +2820,8 @@ avaruudessa. `santtu_puuhat.gd` valitsee paikat ja kohteet (`"kohde"` mökin keh
 Testit:
 - `aja.sh tscn tools/testit/pihatyokalut_kuvat.tscn [-- --vain=kirves]`: mallit studiossa, kolmiot ja mitat.
 - `aja.sh [--headless] tscn tools/testit/santtu_tyo_kuvat.tscn [-- --vain=kirves,saha]`: liikkeen vaiheet, käsien etäisyys varresta ja läpimenot.
+- `aja.sh tscn tools/testit/polvi_kuvat.tscn`: polvistuja (`Fixing_Kneeling`): kengän, säären ja polven alin piste maahan nähden animaation eri
+  kohdissa. Animaatio korjataan kerran kirjastoa koottaessa (`scripts/polviasento.gd`): lantio nousee, kunnes polvi on maan pinnalla.
 - `aja.sh scene santtu_pihalla_kuvat [-- --vain=halko,saha,polkyt,pelit]`: samat oikeilla paikoillaan pihalla, istuinpölkyt läheltä ja pelaajan
   sahaus ja halkominen. Koko peli vie noin 4 Gt muistia: enintään kolme rinnakkain.
 

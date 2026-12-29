@@ -6,7 +6,9 @@
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Lakit := preload("res://scripts/lakit.gd")
-const Pose := preload("res://scripts/pose.gd")
+const Ote := preload("res://scripts/ote.gd")
+const Vehicles := preload("res://scripts/vehicles.gd")
+const Muoto := preload("res://scripts/muoto.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
 
 ## M91-kuvion värit: vaalea- ja tummanvihreä, tumma, ruskea ja musta täplä.
@@ -45,14 +47,34 @@ static func dress(ch: Node3D, helmet := true, muffs := false) -> Node3D:
 		ch.set_meta("kypara", Lakit.kypara(ch, OLIVE))
 	if not muffs:
 		return null
-	var mf := Node3D.new()
-	for sx in [-1.0, 1.0]:
-		var cup := B.mesh(mf, B.cyl(0.045, 0.045, 0.04, 14), Vector3(sx * 0.093, 0, 0), Color(0.86, 0.78, 0.12))
-		cup.rotation.z = PI / 2.0
-		var pad := B.mesh(mf, B.cyl(0.04, 0.04, 0.012, 14), Vector3(sx * 0.071, 0, 0), Color(0.06, 0.06, 0.06))
-		pad.rotation.z = PI / 2.0
+	var fit := Looks.skull_fit(ch)
+	var mf := kuulosuojaimet((fit.r as Vector3).x)
 	Looks.attach_head(ch, mf, Vector3(0, 0.075, 0.01))
 	return mf
+
+
+## Kuulosuojaimet kypärän alla: soikeat pyöreäreunaiset kupit, tummat pehmustetyynyt ja teräslankainen niskasanka, jonka haarukat
+## pitävät kuppeja keskeltä. hw = pään puolileveys korvien kohdalla. Akselit: X sivulle, +Z taaksepäin (niska).
+static func kuulosuojaimet(hw: float) -> Node3D:
+	var n := Node3D.new()
+	var kuppi := Vehicles._mat("kuulosuojain_kuppi", Color(0.84, 0.70, 0.10), 0.0, 0.45)
+	var tyyny := Vehicles._mat("kuulosuojain_tyyny", Color(0.05, 0.05, 0.055), 0.0, 0.8)
+	var teras := Vehicles._mat("kuulosuojain_teras", Color(0.62, 0.63, 0.65), 0.8, 0.35)
+	var u := Muoto.new()
+	for sx: float in [-1.0, 1.0]:
+		var ren := func(x: float, k: float) -> PackedVector3Array:
+			return Muoto.soikio(Vector3(sx * (hw + x), 0, 0), Vector3(0, 0, 0.034 * k * sx), Vector3(0, 0.044 * k, 0), 28, 2.4)
+		u.loft([ren.call(-0.006, 0.86), ren.call(-0.004, 0.96), ren.call(0.003, 1.0), ren.call(0.009, 0.96), ren.call(0.011, 0.90)], tyyny)
+		u.loft([ren.call(0.010, 1.0), ren.call(0.011, 1.04), ren.call(0.015, 1.04), ren.call(0.017, 1.0), ren.call(0.028, 0.96), ren.call(0.037, 0.86),
+			ren.call(0.042, 0.70), ren.call(0.044, 0.45), ren.call(0.0445, 0.1)], kuppi, true, 50.0)
+		var ulko := sx * (hw + 0.0455)
+		u.tanko(Vector3(sx * (hw + 0.042), 0, 0), Vector3(ulko + sx * 0.002, 0, 0), 0.006, tyyny)
+		# Haarukka kupin keskeltä taakse ja niskan ympäri toiselle puolelle (kaksi rinnakkaista lankaa).
+		for dy: float in [-0.007, 0.007]:
+			u.putki([Vector3(ulko, dy * 0.4, 0), Vector3(ulko, dy, 0.030), Vector3(sx * (hw + 0.026), dy - 0.014, 0.066), Vector3(sx * hw * 0.74, dy - 0.032, 0.100),
+				Vector3(0, dy - 0.040, 0.114)], 0.0014, teras, 6, 5)
+	u.solmu(n, "Kuulosuojaimet")
+	return n
 
 
 ## Varusmiehen sotilaslakki (M/62 -tyylinen suippolakki): kupu ja lippa oliivinvihreänä.
@@ -167,8 +189,8 @@ static func rk62() -> Node3D:
 		var a := TAU * i / 3.0 + PI / 2.0
 		var off := Vector3(cos(a) * 0.009, sin(a) * 0.009, 0)
 		B.mesh(g, B.boxm(Vector3(0.004, 0.004, 0.06)), MUZZLE + off + Vector3(0, 0, 0.03), metal)
-	g.set_meta("kahva", Vector3(0, -0.15, -0.02))
-	g.set_meta("tukki", Vector3(0, -0.09, -0.33))
+	g.set_meta("kahva", Vector3(0, -0.160, -0.016))
+	g.set_meta("tukki", Vector3(0, -0.064, -0.31))
 	g.set_meta("pera", bt)
 	return g
 
@@ -332,28 +354,48 @@ static func _ratkaise(jac: Array, r: PackedFloat64Array, vaimennus: float) -> Pa
 	return out
 
 
-## Kädet kivääriin: oikea pistoolikahvaan, vasen etutukin alle; kyynärpäät maahan (pole alas ja sivulle). Kämmen kahvaa
-## vasten (Pose.palm_on), sormet kyynärvarren jatkeena.
+## Kädet kivääriin (Ote.tartu, sormet sovitetaan pintaan): oikea kiertää pistoolikahvan peukalo ylhäällä, vasen kantaa etutukkia
+## alhaalta kämmen ylöspäin, sormet oikealle kyljelle ja peukalo piipun suuntaan. Kyynärpäät alas ja sivulle. Vapautus: laske_kivaari.
+const KAHVA_R := 0.019
+const TUKKI_R := 0.026
+const TUKKI_TAKA := -0.235  # takimmainen ote tukissa ennen lipasta (z)
+const KAHVA_OTE := {"oblique": 0.18}
+const TUKKI_OTE := {"oblique": 0.70}  # tukki vinossa kämmenellä: ranne taipuu vähemmän
+
+
 static func aim_hands(ch: Node3D, gun: Node3D) -> void:
-	var inv := ch.global_basis.inverse()
-	var fwd := -gun.global_basis.z.normalized()
-	var down := -gun.global_basis.y.normalized()
-	var side := gun.global_basis.x.normalized()
-	for lr in ["_r", "_l"]:
-		var key := "kahva" if lr == "_r" else "tukki"
-		var p := gun.to_global(gun.get_meta(key))
-		var sd := 1.0 if lr == "_r" else -1.0
-		var wrist: Vector3
-		var fingers: Vector3
-		var into: Vector3
-		if lr == "_r":
-			wrist = p + side * 0.045 + down * 0.01 - fwd * 0.02
-			fingers = (-side * 0.6 + fwd * 0.4 + down * 0.3).normalized()
-			into = -side
-		else:
-			wrist = p + down * 0.05 + side * -0.02 - fwd * 0.05
-			fingers = (fwd * 0.7 + side * 0.5).normalized()
-			into = -down
-		var elbow_hint := ch.to_global(ch.bone_position("upperarm" + lr)) + side * sd * 0.25 + down * 0.4 - fwd * 0.05
-		ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, ch.to_local(wrist), ch.to_local(elbow_hint))
-		ch.set_ik_orient("arm" + lr, Pose.palm_on(inv * fingers, inv * into, lr == "_l"), 0.8)
+	var tf := ch.global_transform.affine_inverse() * gun.global_transform
+	var b := tf.basis.orthonormalized()
+	# Oikea: sormet kyynärvarren jatkeena kahvan ympäri.
+	var p: Vector3 = tf * (gun.get_meta("kahva") as Vector3)
+	var th := b * Vector3(0, 1, 0).rotated(Vector3.RIGHT, deg_to_rad(-18.0))
+	var olka: Vector3 = ch.bone_position("upperarm_r")
+	var napa := olka + b * Vector3(0.25, -0.4, 0.05)
+	var f := p - (olka + b * Vector3(0.10, -0.25, -0.02))
+	f = (f - th * f.dot(th)).normalized()
+	Ote.tartu(ch, "_r", KAHVA_R, p, th, th.cross(f), f, napa, KAHVA_OTE)
+	# Vasen: kämmen tukin alla niin edessä kuin käsivarsi yltää (makuulla ote on lähempänä lipasta).
+	olka = ch.bone_position("upperarm_l")
+	var kyyn: Vector3 = ch.bone_position("lowerarm_l")
+	var yltaa: float = (olka.distance_to(kyyn) + kyyn.distance_to(ch.bone_position("hand_l"))) * 0.985
+	var into := b * Vector3(0.30, 0.95, 0)
+	var napa_l := olka + b * Vector3(-0.25, -0.4, 0.05)
+	var ote: Vector3 = gun.get_meta("tukki")
+	for i in 6:
+		p = tf * ote
+		Ote.tartu(ch, "_l", TUKKI_R, p, b * Vector3.FORWARD, into, b * Vector3.RIGHT, napa_l, TUKKI_OTE)
+		var g := Ote.tartuttu(ch, "_l", TUKKI_R)
+		if g.is_empty() or ote.z >= TUKKI_TAKA:
+			break
+		var yli := Ote.kasi(g, p, b * Vector3.FORWARD, into, b * Vector3.RIGHT).origin.distance_to(olka) - yltaa
+		if yli <= 0.0:
+			break
+		ote.z = minf(ote.z + maxf(yli * 1.1, 0.004), TUKKI_TAKA)
+
+
+## Kädet irti kivääristä: IK ja sormet vapaiksi.
+static func laske_kivaari(ch: Node3D) -> void:
+	ch.clear_ik()
+	for lr: String in ["_l", "_r"]:
+		ch.clear_grip(lr)
+		ch.set_open_hand(lr, 0.0)

@@ -150,7 +150,6 @@ func _vartalo(selka: float, lantio: float, siirto: Vector3) -> void:
 ## Polvillaan (Fixing_Kneeling): animaatio laskeutuu polvelle ja nousisi 5 sekunnin välein, joten se pysäytetään polviasentoon, jossa vartalo
 ## keinuu hieman. selka = kumarruksen lisäys (negatiivinen: suorempi).
 const POLVI := [1.3, 0.5]  # polviasennon alku ja keinunnan pituus animaatiossa (s)
-const POLVI_NILKKA := 0.092
 
 
 func _polvillaan(selka: float) -> void:
@@ -164,11 +163,11 @@ func _polvillaan(selka: float) -> void:
 			return
 	ch.anim.speed_scale = 0.0
 	ch.anim.seek(POLVI[0] + POLVI[1] * (0.5 - 0.5 * cos(_aika * 1.1)) + 0.001, false)
-	# Animaatiossa takimmaisen jalan kengänkärki on 9 cm maan sisällä: nilkka nostetaan niin, että jalkapöytä lepää maassa.
+	# Takimmainen jalkaterä lukitaan paikalleen, kun lantio liikkuu (maan pinnalle sen nostaa jo polviasento.gd).
 	if _jalat.is_empty():
 		var sk: Skeleton3D = ch.skeleton
 		var b: Basis = (ch.model.transform.basis * sk.transform.basis * sk.get_bone_global_pose(sk.find_bone("foot_r")).basis).orthonormalized()
-		_jalat["_r"] = [ch.bone_position("foot_r") + Vector3(0, POLVI_NILKKA, 0), b, ch.bone_position("calf_r") * 2.0 - (ch.bone_position("thigh_r") + ch.bone_position("foot_r")) / 2.0]
+		_jalat["_r"] = [ch.bone_position("foot_r"), b, ch.bone_position("calf_r") * 2.0 - (ch.bone_position("thigh_r") + ch.bone_position("foot_r")) / 2.0]
 		_polvi = 1.0
 	ch.set_ik("leg_r", "thigh_r", "calf_r", "foot_r", _jalat["_r"][0], _jalat["_r"][2])
 	ch.set_ik_orient("leg_r", _jalat["_r"][1], 1.0)
@@ -414,7 +413,7 @@ const NAULAN_ISKUT := 8
 
 
 func _vasara(u: float) -> void:
-	_polvillaan(-0.35)
+	_polvillaan(-0.24)
 	while lisa.get_child_count() <= iskut / NAULAN_ISKUT:
 		var n := Tk.naula()
 		n.position = kohde + Vector3([0.0, 0.055, -0.045, 0.10][lisa.get_child_count() % 4], NAULA_YLOS, 0)
@@ -435,7 +434,7 @@ func _vasara(u: float) -> void:
 
 ## Jakoavain pultissa: vääntö edestakaisin pultin ympäri.
 func _jakoavain(u: float) -> void:
-	_polvillaan(-0.35)
+	_polvillaan(-0.24)
 	var lepo := remap(clampf(kohde.y, 0.28, 0.50), 0.28, 0.50, -115.0, -58.0)  # varsi alas oikealle, matalalla pultilla vaakaan
 	var a := deg_to_rad(lepo + 30.0 * cos(u * TAU)) if varsi == Vector3.ZERO else deg_to_rad(varsi.x + varsi.y * cos(u * TAU))
 	var d := Vector3(sin(a), cos(a), 0)  # kädestä leukaan
