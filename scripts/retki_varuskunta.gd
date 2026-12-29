@@ -458,11 +458,13 @@ func _build_buildings() -> void:
 			for gz in range(floori((c.y - 20.0) / 8.0), floori((c.y + 20.0) / 8.0) + 1):
 				if Geometry2D.is_point_in_polygon(Vector2(gx * 8.0 + 4.0, gz * 8.0 + 4.0), pts):
 					_blocked[Vector2i(gx, gz)] = true
-		# Rinteessä lattia ylärinteen mukaan (enintään 1,5 m alimman maan yläpuolella oli ennen: Kainuun prikaatin
-		# paloasema 9,6 m:n rinteessä upposi ylärinteeltä ikkunoita myöten), ja seinä ja sokkeli jatkuvat alas
-		# alimpaan maahan (jalka).
-		var jalka := base - 0.3
-		base = maxf(base, ylin - 1.5) - 0.3
+		var loc := PackedVector2Array()
+		for q in pts:
+			loc.append(q - CENTER)
+		# Maa seinän vierellä koko matkalta, ei vain kulmista. Seinä ja sokkeli jatkuvat alas alimpaan maahan (jalka).
+		var maa := _maa_ymparilla(loc)
+		var jalka := minf(base, maa.x) - 0.3
+		base = maxf(base, ylin - 1.5) - 0.3  # autokatokset; muiden lattia: _lattia
 		var type: String = bd.type
 		var lv := int(float(bd.levels))
 		if lv <= 0:
@@ -472,17 +474,18 @@ func _build_buildings() -> void:
 			storey = 8.5
 		elif type in ["garage", "fire_station"] or bd.name.contains("halli"):
 			storey = 5.5
+		if type != "carport":
+			base = maa.y + 0.1 - 0.3
 		var top := base + 0.3 + lv * storey + 0.4
-		var loc := PackedVector2Array()
-		for q in pts:
-			loc.append(q - CENTER)
 		# Korkeus ja kattomuoto MML:n laserkeilauksesta 2020 (tools/kartta/varuskunta_laser.py): räystäs ez, harja rz.
 		var ridge_y := 0.0
 		if bd.has("ez") and type != "carport":
-			var wall_h := float(bd.ez) - base
+			var wall_h := float(bd.ez) - maa.x
 			if wall_h >= 2.4 and wall_h <= 40.0:
 				top = float(bd.ez)
-				lv = maxi(1, roundi((top - base - 0.7) / storey))
+				var la := _lattia(maa, top, storey, int(float(bd.levels)))
+				lv = la[1]
+				base = float(la[0]) - 0.3
 				storey = (top - base - 0.7) / float(lv)
 				if str(bd.get("lroof", "flat")) in ["gable", "hip"] and float(bd.rz) - top >= 0.9:
 					var ob := _obb(loc)
@@ -516,11 +519,18 @@ func _build_buildings() -> void:
 			var o := (b - a).normalized().orthogonal() * 0.06
 			if Geometry2D.is_point_in_polygon((a + b) / 2.0 + o * 5.0, loc):
 				o = -o
-			for nauha in 2:
-				var band := Vector2(jalka, base + 0.9) if nauha == 0 else Vector2(top - (0.75 if kasarmi else 0.5), top)
-				_walls.set_color(Color(RAYSTAS, 0.75) if kasarmi and nauha == 1 else Color(CONCRETE, 0.25))
-				_quad(_walls, Vector3(a.x + o.x, band.x, a.y + o.y), Vector3(b.x + o.x, band.x, b.y + o.y),
-					Vector3(b.x + o.x, band.y, b.y + o.y), Vector3(a.x + o.x, band.y, a.y + o.y))
+			# Sokkeli porrastuu maan mukaan: ylärinteessä se on 30 cm maasta, muualla lattian tasossa.
+			var paloja := maxi(1, roundi(a.distance_to(b) / 3.0))
+			_walls.set_color(Color(CONCRETE, 0.25))
+			for j in paloja:
+				var s0 := a.lerp(b, float(j) / paloja) + o
+				var s1 := a.lerp(b, float(j + 1) / paloja) + o
+				var yla := maxf(base + 0.9, base + 0.9 + ceilf((maxf(h(s0.x, s0.y), h(s1.x, s1.y)) + 0.3 - base - 0.9) / 0.3) * 0.3)
+				_quad(_walls, Vector3(s0.x, jalka, s0.y), Vector3(s1.x, jalka, s1.y), Vector3(s1.x, yla, s1.y), Vector3(s0.x, yla, s0.y))
+			var rl := top - (0.75 if kasarmi else 0.5)
+			_walls.set_color(Color(RAYSTAS, 0.75) if kasarmi else Color(CONCRETE, 0.25))
+			_quad(_walls, Vector3(a.x + o.x, rl, a.y + o.y), Vector3(b.x + o.x, rl, b.y + o.y),
+				Vector3(b.x + o.x, top, b.y + o.y), Vector3(a.x + o.x, top, a.y + o.y))
 		if ridge_y > 0.0:
 			_gable(roofs, loc, top, ridge_y, int(bd.get("lridge", 0)), Color(0.27, 0.26, 0.26, 0.0 if kasarmi else 1.0),
 				Color(RAYSTAS, 0.75) if kasarmi else col)
@@ -532,7 +542,7 @@ func _build_buildings() -> void:
 		var p0 := _putket.size()
 		_windows(loc, base + 0.3, lv, storey, type, id, top)
 		if id == KASARMI1_ID:
-			_kasarmi1(loc, base + 0.3, top, w0, p0)
+			_kasarmi1(loc, base + 0.3, top, storey, w0, p0)
 		var door := _door(loc, base + 0.3)
 		var ovi_y: float = door[2]
 		for j in range(_win.size() - 1, w0 - 1, -1):  # ikkunat oven ja katoksen kohdalta pois
@@ -595,7 +605,7 @@ func _build_buildings() -> void:
 ## (sama ovimalli kuin muilla taloilla), porraskäytävän pystyikkunanauha, ovivalaisin ja kirjainkyltti. Ikkunat oven
 ## kohdalta pois. Keskimmäinen ovi vie tupaan (kohde "kasarmi"). 60-luvun kasarmien tapaan (Puurunen 2017); oven paikat
 ## arvio, laserista seinän korkeus.
-func _kasarmi1(loc: PackedVector2Array, y0: float, top: float, w0: int, p0: int) -> void:
+func _kasarmi1(loc: PackedVector2Array, lattia: float, top: float, storey: float, w0: int, p0: int) -> void:
 	var cands: Array = []
 	for i in loc.size():
 		var a := loc[i]
@@ -618,6 +628,8 @@ func _kasarmi1(loc: PackedVector2Array, y0: float, top: float, w0: int, p0: int)
 	for k in pick.size():
 		var m: Vector2 = pick[k][0]
 		var out: Vector2 = pick[k][1]
+		var y0 := _oven_taso(m, out, lattia)
+		_portaat(m, out, y0)
 		_doors.append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)), Vector3(m.x, y0, m.y) + Vector3(out.x, 0, out.y) * 0.04))
 		var yaw := atan2(out.x, out.y)
 		_putket_ovilta(p0, m)
@@ -626,11 +638,15 @@ func _kasarmi1(loc: PackedVector2Array, y0: float, top: float, w0: int, p0: int)
 			if Vector2(wp.x - m.x, wp.z - m.y).length() < _win_koko[j].x / 2.0 + 0.65:
 				_ikkuna_pois(j)
 		# Porraskäytävän pystyikkunanauha (lasi) oven yläpuolella räystääseen.
-		var gl := B.mesh(self, B.boxm(Vector3(1.2, top - y0 - 3.6, 0.06)), Vector3(m.x, (y0 + 3.2 + top - 0.4) / 2.0, m.y) + Vector3(out.x, 0, out.y) * 0.05,
-			Color(0.16, 0.2, 0.26))
-		gl.rotation.y = yaw
-		for f in range(1, 3):  # välipohjien vaakapuitteet
-			var fr := B.mesh(self, B.boxm(Vector3(1.26, 0.12, 0.08)), Vector3(m.x, y0 + f * (top - y0) / 3.0 + 0.6, m.y) + Vector3(out.x, 0, out.y) * 0.07, CONCRETE)
+		if top - y0 - 3.6 > 1.0:
+			var gl := B.mesh(self, B.boxm(Vector3(1.2, top - y0 - 3.6, 0.06)), Vector3(m.x, (y0 + 3.2 + top - 0.4) / 2.0, m.y) + Vector3(out.x, 0, out.y) * 0.05,
+				Color(0.16, 0.2, 0.26))
+			gl.rotation.y = yaw
+		for f in range(1, 4):  # välipohjien vaakapuitteet
+			var fy := lattia + f * storey + 0.1
+			if fy < y0 + 3.3 or fy > top - 0.6:
+				continue
+			var fr := B.mesh(self, B.boxm(Vector3(1.26, 0.12, 0.08)), Vector3(m.x, fy, m.y) + Vector3(out.x, 0, out.y) * 0.07, CONCRETE)
 			fr.rotation.y = yaw
 		var lamp := B.mesh(self, B.boxm(Vector3(0.25, 0.25, 0.14)), Vector3(m.x, y0 + 2.95, m.y) + Vector3(out.x, 0, out.y) * 0.12 + Vector3(out.orthogonal().x, 0, out.orthogonal().y) * 1.25,
 			Color(0.95, 0.93, 0.8))
@@ -645,7 +661,7 @@ func _kasarmi1(loc: PackedVector2Array, y0: float, top: float, w0: int, p0: int)
 			var kyl := B.sign_plate(self, "KASARMI 1", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.6, 110, Color(0.2, 0.3, 0.2), "virallinen", {"yksi": true, "laji": Kyltit.EMALI})
 			# Porrasikkunan ja lampun (1,25 m sivussa) viereen ikkunarivien väliin.
 			var ko := out.orthogonal() * (1.55 + float(kyl.get_meta("width")) / 2.0)
-			kyl.position = Vector3(m.x + ko.x, y0 + (top - 0.4 - y0) / 6.0 + 1.85, m.y + ko.y) + Vector3(out.x, 0, out.y) * 0.02
+			kyl.position = Vector3(m.x + ko.x, lattia + storey * (0.5 if y0 < lattia + 0.45 else 1.5) + 1.65, m.y + ko.y) + Vector3(out.x, 0, out.y) * 0.02
 			kyl.rotation.y = yaw
 
 
@@ -689,6 +705,50 @@ func _flat(st: SurfaceTool, loc: PackedVector2Array, y: float, col: Color) -> vo
 
 
 enum { IK_TAVALLINEN, IK_KASARMI, IK_ESIKUNTA }
+const IKKUNA_MAASTA := 0.35  # ikkunan alareuna vähintään näin ylhäällä maasta (sokkeli on 0,3–0,6 m)
+
+
+## Maanpinta talon seinien vierellä [alin, ylin] 2 m:n välein ja 0,8 m seinästä kumpaankin suuntaan.
+func _maa_ymparilla(loc: PackedVector2Array) -> Vector2:
+	var v := Vector2(INF, -INF)
+	for i in loc.size():
+		var a := loc[i]
+		var b := loc[(i + 1) % loc.size()]
+		var n := maxi(1, int(a.distance_to(b) / 2.0))
+		var o := (b - a).normalized().orthogonal() * 0.8
+		for k in n + 1:
+			for s: float in [-1.0, 1.0]:
+				var q := a.lerp(b, float(k) / n) + o * s
+				var y := h(q.x, q.y)
+				v = Vector2(minf(v.x, y), maxf(v.y, y))
+	return v
+
+
+## Ylin maa aukon edessä: q seinässä, dir seinän suunta, puoli = aukon puolileveys.
+func _maa_edessa(q: Vector2, dir: Vector2, out: Vector2, puoli: float) -> float:
+	var y := -INF
+	for u: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for d: float in [0.1, 0.6]:
+			var p := q + dir * (puoli * u) + out * d
+			y = maxf(y, h(p.x, p.y))
+	return y
+
+
+## Alin lattia ja kerrosluku [y, kerroksia], kun räystään korkeus tunnetaan (laser). maa = alin ja ylin maa seinän vierellä. Lattia on
+## ylärinteen maan yläpuolella, jos kerrokset mahtuvat siitä räystääseen (alarinteessä korkea sokkeli). Muuten talo on rinnetalo:
+## alin kerros on alarinteen maan tasossa ja ylärinteessä osin maan sisällä (kasarmit: 3 kerrosta alarinteeseen, 2 ylärinteeseen).
+func _lattia(maa: Vector2, top: float, kerros: float, osm: int) -> Array:
+	var katto := top - 0.4
+	var kuiva := maa.y + 0.1
+	if kerros > 5.0:  # halli: yksi korkea tila
+		var y := minf(kuiva, katto - 2.6)
+		return [y, maxi(1, roundi((katto - y) / kerros))]
+	var n := osm if osm > 0 else maxi(1, roundi((katto - maa.x - 0.2) / kerros))
+	if (katto - kuiva) / n >= 2.6:
+		return [kuiva, n]
+	if osm <= 0 and n > 1 and maa.y - maa.x < 1.2:  # loiva rinne: ei kellaria, vaan kerros vähemmän
+		return [kuiva, n - 1]
+	return [maxf(maa.x + 0.2, katto - n * (kerros + 0.3)), n]
 
 
 ## Ikkunat. Kasarmeissa nauha pitkillä sivuilla (NAUHA_*: ikkuna ja vaalea levy vuorotellen, joka toisessa välissä syöksytorvi) ja
@@ -724,14 +784,30 @@ func _windows(loc: PackedVector2Array, y0: float, levels: int, storey: float, ty
 		for lv in levels:
 			for k in n:
 				var q := a + dir * (L * (k + 0.5) / n) + out * 0.03
-				_win.append(Transform3D(bas, Vector3(q.x, y0 + lv * storey + kesk, q.y)))
-				_win_koko.append(koko)
-			if kasarmi:  # vaalea levynauha ikkunoiden takana
-				var ya := y0 + lv * storey + NAUHA_ALA
-				var c := a + dir * 0.35 + out * 0.025
-				var d := b - dir * 0.35 + out * 0.025
-				_walls.set_color(Color(LEVY, 0.75))
-				_quad(_walls, Vector3(c.x, ya, c.y), Vector3(d.x, ya, d.y), Vector3(d.x, ya + NAUHA_H, d.y), Vector3(c.x, ya + NAUHA_H, c.y))
+				var y := y0 + lv * storey + kesk
+				# Rinteessä alin kerros on osin maan sisällä: ikkunasta jää maan päällinen osa (matala kellari-ikkuna) tai ei mitään.
+				var ala := _maa_edessa(q, dir, out, koko.x / 2.0) + IKKUNA_MAASTA
+				var tama := koko
+				if y - koko.y / 2.0 < ala:
+					tama.y = floorf((y + koko.y / 2.0 - ala) / 0.25) * 0.25
+					if tama.y < 0.5:
+						continue
+					y += (koko.y - tama.y) / 2.0
+				_win.append(Transform3D(bas, Vector3(q.x, y, q.y)))
+				_win_koko.append(tama)
+				if kasarmi and tama.y == koko.y:  # vaalea levynauha ikkunoiden takana
+					var ya := y0 + lv * storey + NAUHA_ALA
+					var c := a + dir * maxf(L * float(k) / n, 0.35) + out * 0.025
+					var d := a + dir * minf(L * float(k + 1) / n, L - 0.35) + out * 0.025
+					_walls.set_color(Color(LEVY, 0.75))
+					_quad(_walls, Vector3(c.x, ya, c.y), Vector3(d.x, ya, d.y), Vector3(d.x, ya + NAUHA_H, d.y), Vector3(c.x, ya + NAUHA_H, c.y))
+		# Kellari-ikkunat korkeaan sokkeliin (alarinne), joka toiseen väliin. Sokkeli on 6 cm seinää ulompana.
+		for k in range(0, n, 2):
+			var q := a + dir * (L * (k + 0.5) / n) + out * 0.09
+			var koko_k := Vector3(1.4, 0.6, IK_TAVALLINEN)
+			if y0 - 0.75 - _maa_edessa(q, dir, out, 0.7) >= 0.5:
+				_win.append(Transform3D(bas, Vector3(q.x, y0 - 0.45, q.y)))
+				_win_koko.append(koko_k)
 		if kasarmi:
 			for k in range(1, n, 2):
 				var q := a + dir * (L * float(k) / n) + out * 0.08
@@ -867,10 +943,7 @@ func _door(loc: PackedVector2Array, y0: float) -> Array:
 	if Geometry2D.is_point_in_polygon(m + out * 0.3, loc):
 		out = -out
 	# Jyrkässä rinteessä ovi on maan tasossa (kellarikerros tai ylärinne), loivassa portaiden päässä (_portaat).
-	var maa0 := h(m.x + out.x * 0.6, m.y + out.y * 0.6)
-	if y0 - maa0 > OVI_KORKEIN:
-		y0 = maa0 + 0.2
-	y0 = maxf(y0, maa0 + 0.04)
+	y0 = _oven_taso(m, out, y0)
 	_doors.append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)), Vector3(m.x, y0, m.y) + Vector3(out.x, 0, out.y) * 0.04))
 	_portaat(m, out, y0)
 	return [m, out, y0]
@@ -883,6 +956,14 @@ const OVI_KORKEIN := 2.2  # m maasta: tätä ylempänä ovi siirtyy maan tasoon
 const PORRAS_LAATTA := 1.05
 const PORRAS_ETENEMA := 0.3
 const PORRAS_NOUSU := 0.16
+
+## Kynnyksen korkeus: lattia, tai maan taso, jos lattia on maan sisällä (ylärinne) tai yli OVI_KORKEIN maasta (kellarikerros).
+func _oven_taso(m: Vector2, out: Vector2, lattia: float) -> float:
+	var maa := _maa_edessa(m, out.orthogonal(), out, 0.65)
+	if lattia - maa > OVI_KORKEIN:
+		return maa + 0.2
+	return maxf(lattia, maa + 0.04)
+
 
 func _portaat(m: Vector2, out: Vector2, y0: float) -> void:
 	var maa := func(d: float) -> float: return h(m.x + out.x * d, m.y + out.y * d)
