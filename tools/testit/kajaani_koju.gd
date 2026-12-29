@@ -307,6 +307,7 @@ func run() -> void:
 		var pd: float = ko._poyta.global_position.distance_to(aili.global_position)
 		_ok(pd > 1.5, "oma pöytä ei Ailin päällä (%.1f m)" % pd)
 		await _snap_at("06_oma_poyta", kt * Vector3(ko._poyta_x() * 0.5, 2.2, 5.0), kt * Vector3(ko._poyta_x() * 0.5, 0.8, 0.2), 50.0)
+		await _snap_at("06b_oman_poydan_tavarat", kt * Vector3(ko._poyta_x() + 0.2, 1.65, 1.55), kt * Vector3(ko._poyta_x(), 0.92, 0.28), 58.0)
 
 	# --- Päivä 4: oma pöytä 45 mk ---
 	main.day += 1

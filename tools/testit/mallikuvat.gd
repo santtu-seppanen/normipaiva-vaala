@@ -27,6 +27,10 @@ const Patsas := preload("res://scripts/rikos/temppu_patsas.gd")
 const Looks := preload("res://scripts/looks.gd")
 const KajPatsaat := preload("res://scripts/kajaani_patsaat.gd")
 const Loppu := preload("res://scripts/loppukuvat.gd")
+const Linnut := preload("res://scripts/lintumallit.gd")
+const Tutka := preload("res://scripts/tutkapistooli.gd")
+const Koju := preload("res://scripts/kojun_tavarat.gd")
+const Ratsia := preload("res://scripts/ratsia.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Asento := preload("res://tools/testit/asento.gd")
 const Kappeli := preload("res://scripts/ralli_kappeli.gd")
@@ -124,6 +128,40 @@ func _mallit() -> Dictionary:
 			["sivu_o", Vector3(1, 0.25, -0.35), Vector3(0, 1.25, -0.3), 0.62], ["ylha", Vector3(0.1, 1, -0.25), Vector3(0, 1.15, -0.35), 0.62]]],
 		"patsasnosto": [_patsasnosto, []],
 		"putkaistuja": [_putkaistuja, []],
+		"tutka": [_tutka, []],
+		"kuikka": [_lintu.bind("kuikka"), []],
+		"lokki": [_lintu.bind("lokki"), [["alta", Vector3(0.2, -1, 0.35), Vector3.ZERO, 1.1]]],
+		"tiira": [_lintu.bind("tiira"), [["alta", Vector3(0.2, -1, 0.35), Vector3.ZERO, 0.8]]],
+		"telkka-ui": [_lintu.bind("telkka", true), []],
+		"telkka": [_lintu.bind("telkka"), []],
+		"saaksi": [_lintu.bind("saaksi"), [["alta", Vector3(0.2, -1, 0.35), Vector3.ZERO, 1.5]]],
+		"tutka-ote": [_tutka.bind(true), []],
+		"julistepylvas": [preload("res://scripts/julistepylvas.gd").tee, [["lahi", Vector3(0.35, 0.05, 1), Vector3(0, 1.5, 0), 1.0], ["katto", Vector3(0.35, 0.5, 1), Vector3(0, 2.7, 0), 1.3], ["jalka", Vector3(0.9, 0.35, 1), Vector3(0, 0.4, 0), 1.3], ["koko", Vector3(0.5, 0.1, 1), Vector3(0, 1.45, 0), 3.3]]],
+		"kahvikuppi": [Pikku.kahvikuppi, [["ylha", Vector3(0.3, 0.8, 1), Vector3(0, 0.03, 0), 0.19]]],
+		"leivoslautanen": [Pikku.leivoslautanen, []],
+		"pulla": [Pikku.pulla, []],
+		"setelinippu": [Pikku.setelinippu, []],
+		"peltitynnyri": [Pikku.peltitynnyri, []],
+		"koju-elokuvat": [Koju.elokuvapino, [["selat", Vector3(0.1, 0.25, 1), Vector3(0, 0.07, 0.05), 0.24]]],
+		"koju-elokuva": [Koju.elokuva.bind(2), [["kansi", Vector3(0.1, 0.15, 1), Vector3(0, 0.055, 0), 0.24]]],
+		"koju-vhs": [Koju.vhs, []],
+		"koju-vhsc": [Koju.vhsc.bind(2), [["paalta2", Vector3(0.1, 1, 0.5), Vector3(0, 0.04, 0), 0.12]]],
+		"koju-pelti": [Koju.peltiteline, []],
+		"koju-liina": [Koju.liina.bind(1.4, 0.7, 0.77, 0.34, Color(0.80, 0.70, 0.50), Color(0.58, 0.14, 0.12)), [["kulma", Vector3(0.8, 0.35, 1), Vector3(0.6, 0.62, 0.3), 0.8]]],
+		"koju-helma": [Koju.helma.bind(2.0, 0.78, Color(0.12, 0.20, 0.45)), []],
+		"koju-pilotit": [Koju.pilottilasit, [["edesta", Vector3(0.3, 0.35, 1), Vector3(0, 0.025, -0.03), 0.2]]],
+		"koju-viikset": [Koju.viiksikortti, [["edesta", Vector3(0.1, 0.5, 1), Vector3(0, 0.05, -0.02), 0.14]]],
+		"koju-huppari": [Koju.huppari, [["edesta", Vector3(0.3, 0.7, 1), Vector3(0, 0.05, 0), 0.45]]],
+		"koju-levyt": [Koju.levylaatikko, [["edesta", Vector3(0.3, 0.45, 1), Vector3(0, 0.18, 0), 0.5]]],
+		"koju-autoradio0": [Koju.autoradio.bind(0), [["etu", Vector3(0.15, 0.25, 1), Vector3(0, 0.0275, 0.08), 0.22]]],
+		"koju-autoradio1": [Koju.autoradio.bind(1), [["etu", Vector3(0.15, 0.25, 1), Vector3(0, 0.0275, 0.08), 0.22]]],
+		"koju-autoradio2": [Koju.autoradio.bind(2), [["etu", Vector3(0.15, 0.25, 1), Vector3(0, 0.0275, 0.08), 0.22]]],
+		"koju-kasetit": [Koju.kasettipino, [["etu", Vector3(0.15, 0.45, 1), Vector3(0, 0.05, 0.02), 0.16]]],
+		"koju-kasettilaatikko": [Koju.kasettilaatikko, [["etu", Vector3(0.15, 0.8, 1), Vector3(0, 0.05, 0), 0.34]]],
+		"koju-kauko": [Koju.kaukosaadin, [["paalta2", Vector3(0.1, 1, 0.5), Vector3(0, 0.01, 0), 0.18]]],
+		"koju-lamppu": [Koju.poytalamppu, [["kupu", Vector3(0.5, -0.2, 1), Vector3(0, 0.27, 0.1), 0.24]]],
+		"koju-tyotaso": [Koju.tyotaso, []],
+		"koju-teippi": [Koju.teippirulla, []],
 		"ristikkosilta": [_silta, [["paaty", Vector3(-0.35, 0.12, 1), Vector3(-24, 6.0, 0), 26.0], ["kannelta", Vector3(-1, 0.03, 0.0), Vector3(-20, 9.5, 0), 9.0]]],
 		"raatihuoneen_kello": [_kello, [["edesta", Vector3(0.2, 0.05, 1), Vector3.ZERO, 0.6]]],
 		"viirit": [_viirit, [["lahi", Vector3(0.25, 0.1, 1), Vector3(0, 2.7, 0), 3.0]]],
@@ -360,6 +398,42 @@ func _patsasnosto() -> Node3D:
 			var c := hy.to_global((hy.bone_position("hand" + str(o.kasi)) as Vector3))
 			for s: Array in [["a", Vector3(0.9, 0.2, 1)], ["b", Vector3(-1, 0.35, 0.3)]]:
 				await _kuva("patsasnosto_%03d%s" % [roundi(u * 100.0), s[0]], c, s[1], 0.75 / 2.0 / tan(deg_to_rad(12.0)))
+	return n
+
+
+## Lintubongauksen lintu (lintumallit.gd); ui = telkkä uimassa.
+func _lintu(laji: String, ui := false) -> Node3D:
+	var n := Node3D.new()
+	var o := Linnut.luo(n, laji)
+	Linnut.siivet(o, 0.12, -0.2)
+	if laji == "telkka":
+		Linnut.uimaan(o, ui)
+	return n
+
+
+## Tutkapistooli yksin ja poliisin käsissä: tähtää ja kupeella (läpimenot).
+func _tutka(poliisi := false) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	if not poliisi:
+		Tutka.nayta(Tutka.luo(n), 68)
+		return n
+	var i := 0
+	for tahtaa: bool in [true, false]:
+		var ch: Node3D = Ratsia.konstaapeli(n)
+		ch.position.x = i * 1.4
+		ch.play("Idle", 0.0)
+		for k in 5:
+			await get_tree().process_frame
+		var g: Node3D = Tutka.luo(ch)
+		Tutka.nayta(g, 68)
+		Tutka.ota(ch, g, tahtaa)
+		for k in 5:
+			await get_tree().process_frame
+		print("MALLI tutka %s: läpimenoja %d" % ["tähtää" if tahtaa else "kupeella", Asento.solids(ch, n)])
+		for s: Array in [["edesta", Vector3(-0.5, 0.15, -1)], ["eteen", Vector3(0.35, -0.15, -1)], ["oikea", Vector3(1, 0.2, -0.25)], ["takaa", Vector3(-0.35, 0.5, 1)], ["ylha", Vector3(0.1, 1, -0.3)]]:
+			await _kuva("tutka_%d_%s" % [i, s[0]], g.global_position + Vector3(0, 0.05, 0), s[1], (1.0 if tahtaa else 1.3) / 2.0 / tan(deg_to_rad(12.0)))
+		i += 1
 	return n
 
 

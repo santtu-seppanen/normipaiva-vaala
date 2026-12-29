@@ -103,13 +103,18 @@ func _pura() -> void:
 func _poyta(g: Node3D, vp: SubViewport) -> void:
 	const LAUTA := Color(0.60, 0.50, 0.37)
 	for x: float in [-0.42, 0.42]:
-		B.mesh(g, B.cyl(0.235, 0.235, 0.66, 24), Vector3(x, 0.33, 0), Color(0.20, 0.34, 0.27) if x < 0.0 else Color(0.42, 0.22, 0.16))
-		for y: float in [0.22, 0.44]:
-			B.mesh(g, B.cyl(0.242, 0.242, 0.02, 24), Vector3(x, y, 0), Color(0.16, 0.26, 0.21) if x < 0.0 else Color(0.34, 0.18, 0.13))
-	for x: float in [-0.56, 0.0, 0.56]:
-		B.mesh(g, B.boxm(Vector3(0.1, 0.09, 0.8)), Vector3(x, 0.705, 0), LAUTA.darkened(0.3))
-	for k in 6:
-		B.mesh(g, B.boxm(Vector3(1.24, 0.022, 0.128)), Vector3(0, 0.761, -0.335 + k * 0.134), LAUTA.lightened(0.05 * (k % 3)))
+		var ty := preload("res://scripts/pikkuesineet.gd").peltitynnyri(Color(0.18, 0.32, 0.25) if x < 0.0 else Color(0.40, 0.19, 0.13))
+		ty.position.x = x
+		ty.rotation.y = x * 3.0
+		g.add_child(ty)
+	var lauta := preload("res://scripts/pikkuesineet.gd")
+	for x: float in [-0.56, 0.0, 0.56]:  # kuormalavan juoksut
+		B.mesh(g, B.boxm(Vector3(0.1, 0.09, 0.8)), Vector3(x, 0.705, 0), Color.WHITE).material_override = lauta._puu(LAUTA.darkened(0.3), Vector3.BACK, x * 9.0 + 6.0, 0.9)
+	for k in 6:  # kansilaudat, naulat juoksujen kohdalla
+		B.mesh(g, B.boxm(Vector3(1.24, 0.022, 0.128)), Vector3(0.004 * sin(k * 2.7), 0.761, -0.335 + k * 0.134), Color.WHITE).material_override = lauta._puu(LAUTA.lightened(0.05 * (k % 3)), Vector3.RIGHT, k * 3.0, 0.9)
+		for x: float in [-0.56, 0.0, 0.56]:
+			for s: float in [-0.03, 0.03]:
+				B.mesh(g, B.cyl(0.0042, 0.0042, 0.0012, 10), Vector3(x + s * 0.4, 0.7723, -0.335 + k * 0.134 + s), Color(0.30, 0.29, 0.28))
 	var paperi := MeshInstance3D.new()
 	var q := PlaneMesh.new()
 	q.size = Vector2(0.93, 0.62)

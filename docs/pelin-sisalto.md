@@ -905,8 +905,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   **Lintubongaus** (#111 idea 7, `lintu_game.gd`): Sahanrannan luontopolun eteläpäästä rantaan, jossa luontopolun kyltti
   tolpassa ("Lintujen tarkkailupaikka", pelin keksimä: lintutornia ei Sahanrannassa ole). Klo 5–22 kerran päivässä E nostaa
   kiikarin esiin: järvelle tulee kuusi lintua yksi kerrallaan (kuikka ui ja sukeltaa, kalalokki liitää kaartaen, kalatiira
-  lepattaa ja syöksyy veteen, telkkäpari lentää matalalla ja laskeutuu, ja kolmasosana päivistä viimeisenä korkealla
-  kaartava kalasääski). Ensin kuuluu huuto (syntetisoitu) ja tekstitys suunnan kera, ja reunan nuoli näyttää suunnan.
+  lepattaa ja syöksyy veteen, telkkäpari lentää matalalla ja laskeutuu, ja kolmasosana päivistä viimeisenä kalasääski,
+  joka lekuttaa, syöksyy ja nousee kala kynsissä). Ensin kuuluu huuto (syntetisoitu) ja tekstitys suunnan kera, ja reunan nuoli näyttää suunnan.
   Katse hiirellä tai suuntanäppäimillä, hyppy-näppäin pohjassa kiikari silmille (8x); kun lintu pysyy kiikarin keskellä
   1,2 s, kuva tarkentuu ja muistikirja aukeaa: laji valitaan kolmesta (vasen/oikea, E). Väärä merkintä pyyhitään ja
   oikean lajin tuntomerkit kerrotaan. Lopuksi muistikirjan sivu; varmat lajit menevät bongauslistaan (tallentuu), hyvä
@@ -1920,7 +1920,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   jaksossa. Risteysten paikat lasketaan katujen leikkauksista.
 - **Katukalusteet (`_build_street_props`, kyltit `FACADE_SIGNS`):** mustat roska-astiat joka toisessa keskustan
   valopylväässä, A-mainostelineet Kauppakadulla liikkeiden edessä (aiheet 90-luvun mukaan keksittyjä), pyöreät
-  julistepylväät Kauppatorin ja Raatihuoneentorin laidalla (kaupungintalo 1961), parturitolpat City Bingon talon
+  julistepylväät Kauppatorin ja Raatihuoneentorin laidalla (kaupungintalo 1961; malli Oulun pylvään mukaan,
+  `julistepylvas.gd`), parturitolpat City Bingon talon
   ovella ja pyöreät ulokekyltit (MATTO PEKKA, PEPSI; Suutari 1989). Kainuun Sanomien katolla irtokirjaimet tumman
   teräskehikon edessä ilman taustalevyä (kyltin tyyli "kirjaimet") ja seinässä lämpömittaritaulu; kaupungintalolla
   punainen sisäänkäyntikatos, jonka otsassa KAUPUNGINTALO (2011, 2021). Kaupunginteatteri (vanha puinen kaupungintalo, OSM-piste
