@@ -445,5 +445,9 @@ leipoo kaiken:
 | Puut ja talojen korkeudet | MML laserkeilaus 2022 (Terratec Vaala, harvennettu): R4334E3, R4334G1, R4334G3, R5111B4, R5112A1, R5112A3 |
 | Puulajit | Luke VMI 2023 |
 
+Vaalan hautausmaan kappeli (`ralli_kappeli.gd`, OSM 178199668, alue 178199718): harja 7,98 m, lappeen kaltevuus 52,2° ja kuistin harja
+6,98 m sovitettu laserista 2022 (R4334G1, jäännöksen mediaani 7 cm), siipi noin 3,5 m; hautakivirivit, hiekkapiha, ajotie ja
+parkkipaikka luettu ortokuvasta 2010 (`orto/etrs-tm35fin/mara_v_25000_50/2010/R43/10m/1/R4334G.jp2`, Kapsi).
+
 `maasto.bin`: otsikko RAL1 ja viisi zlib-osaa (korkeudet 2 cm:n eroina, maankäyttö, tarkan alueen maski, kaukokorkeudet ja -maankäyttö).
 Pelin Vaalantie päättyy reitin näytteeseen 157 (`ralli_maailma.gd VAALAN_TIE_LOPPU`): jos Vaalan kartta leivotaan uudelleen, tarkista se.

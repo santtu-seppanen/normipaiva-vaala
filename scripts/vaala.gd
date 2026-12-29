@@ -4425,6 +4425,7 @@ func _build_bridges() -> void:
 	for br in data.bridges:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_smooth_group(-1)
 		var body := StaticBody3D.new()
 		add_child(body)
 		for i in range(int(br[0]), int(br[1])):
@@ -4536,7 +4537,7 @@ func _surf_mat(kind: String) -> Material:
 
 ## Monikulmio (esim. parkki) maastoon sovitettuna pintana: kolmioitu ja leikattu maastoruudukolla kuten _ribbon.
 func _poly_surface(st: SurfaceTool, poly: PackedVector2Array, lift: float) -> void:
-	var idx := Geometry2D.triangulate_polygon(poly)
+	var idx := _kolmioi(poly)
 	var out := PackedVector3Array()
 	for t in range(0, idx.size() - 2, 3):
 		_conform(Vector3(poly[idx[t]].x, 0, poly[idx[t]].y), Vector3(poly[idx[t + 1]].x, 0, poly[idx[t + 1]].y),
@@ -5010,10 +5011,12 @@ var _seinakyltit: Array = []  # [kyltti, talon pohja, katon reuna]: talojen nimi
 func _build_buildings() -> void:
 	_walls = SurfaceTool.new()
 	_walls.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_walls.set_smooth_group(-1)  # tasainen normaali kuten Kajaanissa: talojen kulmat ja harjat eivät varjostu pyöreinä
 	_walls.set_uv(Vector2.ZERO)  # UV = (sokkelin korkeus, kerroskorkeus) julkisivun vyöhykkeille (facade.gdshader)
 	var path_grid := _side_road_grid()
 	_roofs = SurfaceTool.new()
 	_roofs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_roofs.set_smooth_group(-1)
 	var body := StaticBody3D.new()
 	add_child(body)
 	var house_cols := [Color(0.62, 0.16, 0.12), Color(0.86, 0.74, 0.42), Color(0.92, 0.91, 0.86), Color(0.45, 0.3, 0.2),
@@ -8835,8 +8838,17 @@ func _crossed_by_road(pts: PackedVector2Array, grid: Dictionary) -> bool:
 	return false
 
 
+## Kolmiointi ensimmäisen pisteen suhteen: Godot laskee alan 32-bittisillä luvuilla, ja kartan luvuilla (8000, −6000) alle
+## muutaman neliön monikulmio jäi kolmioimatta.
+static func _kolmioi(pts: PackedVector2Array) -> PackedInt32Array:
+	var lahella := PackedVector2Array()
+	for p in pts:
+		lahella.append(p - pts[0])
+	return Geometry2D.triangulate_polygon(lahella)
+
+
 func _flat_roof(pts: PackedVector2Array, y: float, col: Color) -> void:
-	var tris := Geometry2D.triangulate_polygon(pts)
+	var tris := _kolmioi(pts)
 	_roofs.set_color(Color(col.r, col.g, col.b, FELT_ROOF))
 	for ix in tris:
 		_roofs.add_vertex(Vector3(pts[ix].x, y, pts[ix].y))

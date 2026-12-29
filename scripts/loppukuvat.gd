@@ -11,6 +11,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Kal := preload("res://scripts/kalusteet.gd")
+const Sis := preload("res://scripts/sisustus.gd")
 const Props := preload("res://scripts/muutto_props.gd")
 
 const PAIKKA := Vector3(-9000, 0, -5200)
@@ -162,15 +163,16 @@ func _aukkoseina(lev: float, kork: float, z: float, a: Vector2, ak: Vector2, mat
 ## Huone: lattia, katto, sivuseinät ja ikkunallinen takaseinä. Palauttaa takaseinän sisäpinnan z:n.
 func _huone(lev: float, syv: float, kork: float, seina: Material, lattia: Material, ikk := Vector2.ZERO, ikk_koko := Vector2.ZERO) -> float:
 	var z := -syv / 2.0
-	_pala(Vector3(lev, 0.1, syv + 3.0), Vector3(0, -0.05, 1.5), lattia)
-	_pala(Vector3(lev, 0.1, syv + 3.0), Vector3(0, kork + 0.05, 1.5), B.mat(Color(0.86, 0.85, 0.8)))
+	# Lattia, katto ja takaseinä menevät nurkissa toistensa taakse: pelkkä reunakosketus vuosi valoa ikkunan takaa.
+	_pala(Vector3(lev, 0.1, syv + 3.12), Vector3(0, -0.05, 1.44), lattia)
+	_pala(Vector3(lev + 0.24, 0.1, syv + 3.12), Vector3(0, kork + 0.05, 1.44), B.mat(Color(0.86, 0.85, 0.8)))
 	for sx: float in [-1.0, 1.0]:
 		_pala(Vector3(0.12, kork, syv + 3.0), Vector3(sx * (lev / 2.0 + 0.06), kork / 2.0, 1.5), seina)
 		_pala(Vector3(0.02, 0.09, syv + 3.0), Vector3(sx * (lev / 2.0 - 0.01), 0.045, 1.5), B.mat(Color(0.9, 0.88, 0.82)))  # jalkalista
 	if ikk_koko == Vector2.ZERO:
-		_pala(Vector3(lev, kork, 0.12), Vector3(0, kork / 2.0, z - 0.06), seina)
+		_pala(Vector3(lev + 0.24, kork, 0.12), Vector3(0, kork / 2.0, z - 0.06), seina)
 	else:
-		_aukkoseina(lev, kork, z - 0.06, ikk, ikk_koko, seina)
+		_aukkoseina(lev + 0.24, kork, z - 0.06, ikk, ikk_koko, seina)
 	_pala(Vector3(lev, 0.09, 0.02), Vector3(0, 0.045, z + 0.01), B.mat(Color(0.9, 0.88, 0.82)))
 	return z
 
@@ -297,8 +299,13 @@ func _putka() -> void:
 	for sx: float in [-1.2, 0.6]:
 		_pala(Vector3(0.05, 0.36, 0.66), Vector3(sx, 0.18, z + 0.4), teras)
 	_pala(Vector3(1.94, 0.09, 0.68), Vector3(-0.3, 0.45, z + 0.4), Kal.kangas(Color(0.42, 0.5, 0.6), 1, Color(0.85, 0.85, 0.82), Color(0.3, 0.36, 0.45), 0.09, 0.4))
-	_pala(Vector3(0.36, 0.1, 0.5), Vector3(-1.05, 0.54, z + 0.4), Kal.kangas(Color(0.86, 0.85, 0.8)))
-	_pala(Vector3(0.42, 0.07, 0.56), Vector3(0.42, 0.53, z + 0.4), Kal.kangas(Color(0.4, 0.38, 0.36)))
+	Sis.osa(n, Sis.pehmuste(Vector3(0.36, 0.085, 0.5), 0.045, 0.02), Vector3(-1.05, 0.537, z + 0.4), Kal.kangas(Color(0.86, 0.85, 0.8)), Vector3(0, 4, 0))
+	# Harmaa huopa taiteltuna: kerrosten pyöreät taitteet etureunassa ja vaaleat raidat päällä.
+	for i in 4:
+		Sis.osa(n, Sis.pehmuste(Vector3(0.42 - 0.012 * (i % 2), 0.024, 0.54 - 0.01 * (i / 2)), 0.0115), Vector3(0.42 + 0.004 * (i % 3), 0.507 + i * 0.0225, z + 0.4),
+			Kal.kangas(Color(0.4, 0.39, 0.38).darkened(0.05 * (i % 2))), Vector3(0, 1.5 * (i % 3) - 1.0, 0))
+	for k in 2:
+		_pala(Vector3(0.022, 0.0015, 0.5), Vector3(0.55 + k * 0.035, 0.5865, z + 0.4), Kal.kangas(Color(0.74, 0.72, 0.66)), Vector3(0, -1.0, 0))
 	# Tukkimiehen kirjanpito seinässä, pesuallas ja muki.
 	for i in 11:
 		var viisi := i % 5 == 4
@@ -328,7 +335,7 @@ func _putka() -> void:
 	me.set_override("Head", Vector3.RIGHT, -0.1)  # katse lattiassa
 	_ilme(me, "surullinen")
 	await _ruutuja(3)
-	Pose.hands_on_thighs(me, n, false, true)
+	kadet_polville(me, n)
 	_otsikko()
 	var kiinni := [false]
 	# Kameran x laskettu niin, että kasvot ovat koko ajan kahden kalterin välissä (tangot 0,131 m välein tasossa z 1,76).
@@ -338,6 +345,34 @@ func _putka() -> void:
 		if u >= 1.0 and not kiinni[0]:
 			kiinni[0] = true
 			Sfx.play("punch", -4.0, 0.55), "loppu_otsikko")
+
+
+## Kämmenet polvien päälle, sormet polven yli: polvi on lieriö, jonka yläpinta ja etureuna mitataan paistetusta verkosta, ja sormet
+## sovitetaan sen ympäri (Ote). Kutsu vasta, kun jalka-IK on ollut voimassa ruudun ajan (kuten Pose.hands_on_thighs).
+const POLVI_R := 0.08
+static func kadet_polville(ch: Node3D, tila: Node3D) -> void:
+	var pts := Pose.limb_points(ch, tila, ["thigh_l", "thigh_r", "calf_l", "calf_r"])
+	for lr: String in ["_l", "_r"]:
+		var sh: Vector3 = ch.bone_position("upperarm" + lr)
+		var polvi: Vector3 = ch.bone_position("calf" + lr)
+		var c := tila.to_local(ch.to_global(polvi))
+		var fw := (tila.global_basis.inverse() * (ch.global_basis * (polvi - (ch.bone_position("thigh" + lr) as Vector3)))) * Vector3(1, 0, 1)
+		fw = fw.normalized()
+		var sivu := Vector3.UP.cross(fw)
+		var ylin := c.y + 0.07
+		var etu := 0.06
+		for q in pts:
+			var d := q - c
+			if absf(d.dot(sivu)) < 0.05:
+				if d.dot(fw) > -0.09:
+					ylin = maxf(ylin, q.y)
+				if d.y > -0.06:
+					etu = maxf(etu, d.dot(fw))
+		var p := c + fw * (etu - POLVI_R)
+		p.y = ylin - POLVI_R
+		var inv := ch.global_transform.affine_inverse() * tila.global_transform
+		Ote.tartu(ch, lr, POLVI_R + 0.004, inv * p, inv.basis * sivu, inv.basis * Vector3.DOWN, inv.basis * fw, (sh + polvi) / 2.0 + Vector3(signf(sh.x) * 0.12, -0.2, 0.1),
+			{"oblique": 0.12, "spread": 0.6})
 
 
 # --- 2. Paapelin takapiha ja 7. kanto (oikea mökki) --------------------------------------------------------------------

@@ -348,12 +348,14 @@ func _viirit(root: Node3D, k: Node3D, a2: Vector2, b2: Vector2) -> void:
 		var q := ya.lerp(yb, t) - Vector3(0, sin(t * PI) * 0.45, 0)  # köysi riippuu keskeltä
 		if i > 0:
 			B.tube(root, prev, q, 0.008, Color(0.2, 0.2, 0.2))
-		prev = q
-		if i < maara:
+			# Viiri köyden välin keskelle sen kaltevuuteen: yläreuna on köydessä kiinni myös kaaren reunoilla.
+			var suunta := (q - prev).normalized()
+			var alas := (Vector3.DOWN - suunta * Vector3.DOWN.dot(suunta)).normalized()
 			var tri := PrismMesh.new()
 			tri.size = Vector3(0.3, 0.34, 0.01)
-			var v := B.mesh(root, tri, q - Vector3(0, 0.17, 0) + (yb - ya).normalized() * 0.3, varit[i % varit.size()])
-			v.rotation = Vector3(0, atan2((yb - ya).x, (yb - ya).z) + PI / 2.0, PI)  # kärki alas, levy köyden suuntaan
+			var v := B.mesh(root, tri, (prev + q) / 2.0 + alas * 0.17, varit[(i - 1) % varit.size()])
+			v.basis = Basis(suunta, alas, suunta.cross(alas))
+		prev = q
 
 
 ## Pihan autot ja laput tilan mukaan: oma auto ei ole rivissä (se on omana propinaan), koeajossa oleva on tiellä.

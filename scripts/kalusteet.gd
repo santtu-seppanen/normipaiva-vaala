@@ -478,7 +478,8 @@ static func puu(c: Color, akseli := 0, karheus := 0.6) -> ShaderMaterial:
 	return _materiaalit[key]
 
 
-static func kangas(v1: Color, laji := 0, v2 := Color.WHITE, v3 := Color.BLACK, koko := 0.05, kulu := 0.0) -> ShaderMaterial:
+## Kangas: laji 0 = kirjava kudos (täpläväreinä v2 ja v3), 1 = raita, 2 = ruutu, 3 = matonkude, 4 = pallokuvio, 5 = yksivärinen (oletus).
+static func kangas(v1: Color, laji := 5, v2 := Color.WHITE, v3 := Color.BLACK, koko := 0.05, kulu := 0.0) -> ShaderMaterial:
 	var key := "kangas|%s|%d|%s|%s|%.3f|%.2f" % [v1.to_html(), laji, v2.to_html(), v3.to_html(), koko, kulu]
 	if not _materiaalit.has(key):
 		var m := ShaderMaterial.new()

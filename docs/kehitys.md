@@ -500,7 +500,8 @@ porttia); toisto, palkinto, foliohatun repliikki sekä pelaajan, lavastuksen ja 
 `--scene=temput_patsas` (#110, `rikos/temppu_patsas.gd testi`): patsaan hatutus Kajaanissa. Valinta Kimmolla (vasta kopion
 jälkeen), REC-vihje patsaalla, paikan yleiskuvat, kolme koetta näppäimillä kuten pelaaja: näppäin pohjassa koko ajan
 (konstaapeli näkee hiipimisen), jalustalla katseesta välittämättä ("Alas sieltä!") ja botti, joka päästää irti varoituksesta
-(onnistuu). Läpimenot (`Asento.solids`) kantaessa, hiipiessä, jalustalla, noston kahdessa kohdassa, tötsä päässä ja lopussa,
+(onnistuu). Yksi koe: `--koe=onnistuu`. Läpimenot (`Asento.solids`) kantaessa, hiipiessä, jalustalla, nostossa 5 %:n välein,
+tötsä päässä ja lopussa (sama nosto nopeasti ilman karttaa: `mallikuvat.tscn --malli=patsasnosto [--u=0.3,0.5]`),
 ranteen rako tötsän kärkeen, toisto (tötsä ja konstaapeli näyttelijöinä), palkinto, Rambo-repliikki, tötsä patsaan päässä,
 leviämisen porras 4 (Kimmon repliikki, maine +1 kerran, mummojen repliikit) ja tallennus. Kuvat `_00_patsaalla` … `_31_jalkeen_patsas`.
 `--scene=temput_tynnyri` (#110, `rikos/temppu_tynnyri.gd testi`): tynnyrimäki Neittävällä. Rinteen profiili ja maaston
@@ -781,7 +782,8 @@ paikallaan seisovan päähän eikä osu perääntyneeseen.
 
 `--scene=ralli --osa=ajo [--auto=0..2] [--taso=1.0] [--lyhyt=1]` (`tools/testit/ralli.gd`): botti ajaa koko Vaala–Jaalanka-rallin
 nopeutettuna (väliajat kilometreittäin, osumat, palautukset, purku); `--osa=kuvat`: autonvalinta, ohjaamo, takakuva, sauma kylän
-karttaan, hidaste, maali ja Ihme. Mittaa aina, ettei maasto nouse tien läpi. Kartan data `assets/ralli` leivotaan komennolla
+karttaan, hidaste, maali ja Ihme; `--osa=paikat "--kohdat=nimi:x:z:korkeus:kohde_x:kohde_z:kohde_korkeus:fov;..."` kuvaa
+kartan vapaavalintaiset paikat (korkeudet maasta, esim. hautausmaan kappeli). Mittaa aina, ettei maasto nouse tien läpi. Kartan data `assets/ralli` leivotaan komennolla
 `python tools/kartta/ralli.py --cache <välimuisti>` (n. 2 min, ks. `tools/kartta/LUEMINUT.md`).
 
 `--scene=karaokeaito --paikka=siitari|taneli|olohuone` (`tools/testit/laulupaikat.gd`): karaoken laulupeli joka paikassa.
