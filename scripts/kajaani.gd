@@ -539,6 +539,7 @@ var _frames_s: Array = [[], [], [], [], []]
 var _mull_s: Array = [[], [], [], [], []]
 var _doors_s: Array = [[], [], []]
 var _balc_s: Array = [[], [], []]
+var kuistit: Array[PackedVector2Array] = []  # sisäänkäyntikuistien pohjat (_kuisti): testi tarkistaa, että ovet ovat seinässä
 var _style := 0
 var _door_style := 0
 var _shop_frames: Array[Transform3D] = []
@@ -3890,6 +3891,7 @@ func _kuisti(pts: PackedVector2Array, base: float, spec: Dictionary, wall_col: C
 	var y1 := g + float(spec.get("h", 3.5))
 	var col: Color = spec.get("col", wall_col)
 	var rect := PackedVector2Array([c - along * (w / 2.0), c + along * (w / 2.0), front + along * (w / 2.0), front - along * (w / 2.0)])
+	kuistit.append(rect)
 	var yaw := atan2(out.x, out.y)
 	var out3 := Vector3(out.x, 0, out.y)
 	if spec.get("pylvaat", false):
