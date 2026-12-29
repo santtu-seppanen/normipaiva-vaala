@@ -113,5 +113,16 @@
   "nuotti": "viela_yksi_juttu.abc",
   "seed": 2101,
   "max_duration": 240
+ },
+ {
+  "nimi": "joni_ja_esa",
+  "otsikko": "Joni puhuu, Esa ei",
+  "esittaja": "Laavun Porukka",
+  "bpm": 104,
+  "caption": "Relaxed Finnish country blues shuffle by a campfire, clean friendly male lead vocal with clear diction, deep male backing voice, acoustic guitar, dobro, harmonica, upright bass, brushed drums, humorous and warm",
+  "kuvaus": "A relaxed, humorous Finnish country-blues shuffle with a warm campfire mood. A bright, friendly and talkative male tenor sings the lead with very clear Finnish diction, and a calm, deep bass voice joins him softly in the chorus. Fingerpicked acoustic guitar, a sliding dobro, upright bass and light brushed drums keep an easy swinging groove, and a harmonica answers the vocal lines. The chorus is simple, catchy and easy to sing along to. After a harmonica solo the bridge becomes quiet and slow with only guitar and the deep voice, before the last chorus returns cheerfully. The recording is clean, acoustic, natural and well balanced.",
+  "lyrics": "[Intro]\n\n[Verse 1]\nJoni lyö taas pallon peltoon\nSelittää sen tuulen syyks\nEsa nostaa risun pystyyn\nMutisee vain: taas on yks\nJoni kertoo mestaruudet\nJoita kukaan muu ei nää\nEsa lisää halon tuleen\nSanoo: kohta hämärtää\n\n[Chorus]\nJoni puhuu, Esa ei\nTuuli sanat järveen vei\nToinen lyö ja toinen kuulee\nMitä metsä kertoilee\nJoni puhuu, Esa ei\nMutta ystäviä, hei\nMakkara ja Sandels riittää\nAamu tulee, metsä kiittää\n\n[Verse 2]\nYöllä rasahti jo korpi\nJoni huusi: susi tuo!\nEsa nosti lampun hiljaa\nSanoi: jänis. Kahvit juo.\nMopon kyytiin Joni hyppäs\nPuhui koko Vaalantien\nEsa ehti suota pitkin\nTunsi tutun oikotien\n\n[Chorus]\nJoni puhuu, Esa ei\nTuuli sanat järveen vei\nToinen lyö ja toinen kuulee\nMitä metsä kertoilee\nJoni puhuu, Esa ei\nMutta ystäviä, hei\nMakkara ja Sandels riittää\nAamu tulee, metsä kiittää\n\n[Harmonica Solo]\n\n[Bridge]\nSitten Siitarissa kerran\nEsa mikin käteen saa\nSuo on hiljaa, laulaa Esa\nJoni ei saa sanaakaan\n\n[Chorus]\nEsa laulaa, Joni ei\nTuuli sanat järveen vei\nToinen istuu, toinen kuulee\nMitä metsä kertoilee\nJoni puhuu taas jo, hei\nEsa nyökkää, muuta ei\nMakkara ja Sandels riittää\nAamu tulee, metsä kiittää\n\n[Outro]\nSe oli jänis",
+  "seed": 2201,
+  "max_duration": 210
  }
 ]
