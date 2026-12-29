@@ -1,12 +1,10 @@
-"""Kaksi koko pelin biisiä: sanat tavuina ja sävelmä, tarkistus (tahti = 32/32, tavu = sävel), ABC mallille (savella.py) ja
+"""Vielä yksi juttu: sanat tavuina ja sävelmä, tarkistus (tahti = 32/32, tavu = sävel), ABC mallille (savella.py) ja
 nuottilehdelle (abcjs). Käyttö tässä kansiossa: python saveltaja.py [sanat]"""
-import json, re
+import re
 
-# --- Ihan normipäivää: pääjuoni ---
 A8, A7 = "4 4 4 4 8 8|8 16 z8", "4 4 4 4 8 8|16 z16"
 def sae(t, s1, m1, s2, m2, r=None):
     n = len(t.replace("-", " ").split()); r = r or (A8 if n == 8 else A7); return t, s1, m1, s2, m2, r
-# --- Vielä yksi juttu: sivutehtävät ---
 E8, E7 = "4 4 4 4 4 4 4 4", "4 4 4 4 4 4 8"
 def V2(t): return [(t[0], "D", "A A B A F A B A", E8), (t[1], "A", "c c B A E F A", E7), (t[2], "Bm", "B B d B A B d B", E8), (t[3], "G", "B B A G G A B", E7),
                    (t[4], "D", "A A B A F A B A", E8), (t[5], "A", "c c B A E F A", E7), (t[6], "G", "B B d d e d B B", E8), (t[7], "A", "c c B A B c e", E7)]
