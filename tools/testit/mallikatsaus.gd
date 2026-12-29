@@ -60,7 +60,13 @@ func _studio() -> void:
 ## Arvaus puuttuvalle parametrille. Solmuparametri on aina mallin juuri.
 func _arvo(a: Dictionary, juuri: Node3D) -> Variant:
 	match int(a.type):
-		TYPE_OBJECT: return juuri if ClassDB.is_parent_class(&"Node3D", a["class_name"]) or a["class_name"] == &"Node3D" else null
+		TYPE_OBJECT:
+			var luokka := StringName(a["class_name"])
+			if luokka != &"Node3D" and ClassDB.is_parent_class(luokka, &"Node3D") and ClassDB.can_instantiate(luokka):  # esim. StaticBody3D
+				var n := ClassDB.instantiate(luokka) as Node3D
+				juuri.add_child(n)
+				return n
+			return juuri if luokka == &"Node3D" or ClassDB.is_parent_class(&"Node3D", luokka) else null
 		TYPE_VECTOR3: return Vector3.ZERO
 		TYPE_VECTOR2: return Vector2.ONE
 		TYPE_COLOR: return Color(0.55, 0.4, 0.28)
@@ -69,12 +75,16 @@ func _arvo(a: Dictionary, juuri: Node3D) -> Variant:
 		TYPE_BOOL: return true
 		TYPE_STRING: return ""
 		TYPE_STRING_NAME: return &""
-		TYPE_CALLABLE: return Callable()
+		TYPE_CALLABLE: return _tasainen  # maan korkeus (x, z)
 		TYPE_DICTIONARY: return {}
 		TYPE_ARRAY: return []
 		TYPE_TRANSFORM3D: return Transform3D.IDENTITY
 		TYPE_BASIS: return Basis.IDENTITY
 	return null
+
+
+func _tasainen(_x: float, _z: float) -> float:
+	return 0.0
 
 
 func _kuvaa(r: PackedStringArray) -> void:
@@ -108,8 +118,13 @@ func _kuvaa(r: PackedStringArray) -> void:
 				olio.set(m.name, n)
 		_cam.current = true
 	var tulos: Variant = kohde.callv(r[1], arvot)
-	if tulos is Node3D and (tulos as Node3D).get_parent() == null and tulos != olio:
-		juuri.add_child(tulos)
+	if tulos is Mesh:  # funktio palauttaa pelkän verkon
+		var verkko := MeshInstance3D.new()
+		verkko.mesh = tulos
+		juuri.add_child(verkko)
+	for osa: Variant in ((tulos as Dictionary).values() if tulos is Dictionary else [tulos]):
+		if osa is Node3D and (osa as Node3D).get_parent() == null and osa != olio:
+			juuri.add_child(osa)
 	if olio is Node:
 		for c in (olio as Node).get_children():
 			(olio as Node).remove_child(c)

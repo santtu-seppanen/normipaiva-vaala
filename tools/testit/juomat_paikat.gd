@@ -202,6 +202,10 @@ func _autotalli(j: Node3D) -> void:
 			await get_tree().process_frame
 		var hp := hero.global_position
 		await _polvillaan("autotalli_sankari", cs, g, hero)
+		hero.anim.speed_scale = 0.0  # käsi pysyy paikallaan lähikuvien ajan
+		hero.anim.seek(2.2, true)
+		for i in 3:
+			await get_tree().process_frame
 		var kasi: Vector3 = (hero.skeleton.get_node("Ote_l").get_child(0) as Node3D).global_position + Vector3(0, 0.05, 0)
 		for k in 6:  # joka puolelta läheltä: jokin suunta on vapaa
 			await _kuva("autotalli_kasi%d" % k, cs, kasi + Vector3(0.26, 0.1, 0).rotated(Vector3.UP, k * PI / 3.0), kasi, 55.0)
