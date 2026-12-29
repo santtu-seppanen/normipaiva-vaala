@@ -336,6 +336,10 @@ myynti-ilmoitusten valokuvat vuoden 1987 Klipposta (`auctionet.com/fi/1318310-ru
 (`auctionet.com/fi/3146696-ruohonleikkurit-klippo-triumph-briggs-stratton`); kuvia ei ole kopioitu peliin eikä repoon. Klippo on
 valmistajansa tavaramerkki: pelissä nimi on pelkkänä tekstinä pelin omalla fontilla, eikä logoa ole käytetty.
 
+Mökin rannan pumppu (`scripts/pumppu_malli.gd`) on mallinnettu koodissa. Esikuvana oli Ace Toolin verkkokaupan tuotekuva Honda WB20X -pumpusta
+(`acetool.com`); kuvaa ei ole kopioitu peliin eikä repoon. Honda on valmistajansa tavaramerkki: pelissä nimi on pelkkänä tekstinä pelin
+omalla fontilla, eikä logoa ole käytetty.
+
 Mökin pihan työkalut ja pölkyt (`scripts/pihatyokalut.gd`, `shaders/tuohi.gdshader`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia
 Commonsin kuvia (ei käytetty pelissä): `Scie_a_buches.jpg` (kaarisaha), `Blue_pitchfork.jpg` ja `Garden_fork.JPG` (talikko),
 `2023_Klucz_nastawny.jpg` (jakoavain), `Špalek_na_štípání.jpg` ja `Curvy_birch_and_chopping_block_at_Fjällastugan.jpg` (pölkyt).
@@ -344,6 +348,15 @@ Pontikkavehkeet (`scripts/pontikkavehkeet.gd`) on mallinnettu koodissa. Esikuvin
 `Salapolttimo_Suomen_sydänmailla.jpg`, `Puskari_ajamine_Alam-Lindas_1920ndatel.jpg`, `Samogon.JPG` ja `Vilho_Lampi_-_Moonshiners.jpg` (keitin),
 `Milk_Can_40L.jpg`, `Milchkannen_2011.JPG` ja `Aluminium_milk_churn_stamped_with_level_markers_from_4_to_10_gallons.jpg` (maitotonkka).
 Sokerisäkin painokuva (`assets/mokki/sokerisakki.png`) on oma työ (`tools/sokerisakki_painatus.py`, pelin omat fontit), eikä siinä ole oikeaa merkkiä.
+
+Käsiesineet, laitteet ja torien tavarat ([esinemallit.md](esinemallit.md)) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin
+kuvia (ei käytetty pelissä): haulikko `Ugartechea_Model_2000.jpg` ja `TOZ-66_Shotgun.jpg`; soittimet `1945_Martin_Committee_Trumpet.jpg`,
+`Posaune.jpg`, `Trombone.jpg`, `Euphonium_Boosey_and_hawkes.jpg`, `Althorn,_Baryton_och_Euphonium.jpg`, `Accordion_Flli_Alessandrini.jpg` ja
+`Accordeon_01.jpg`; mankat `Crown_SZ-K220.JPG`, `Ghettoblaster.jpg`, `Audiokassetnik.JPG` ja `Ordinärer_Radio.jpg`; matkapuhelin luokat
+Category:Nokia_2110 ja Category:Nokia_1610; kiikari `2020_Lornetka_Baigish_8x30.jpg` ja `HALINA_binoculars_7x50_03.jpg`; postilaatikko ja puomi
+`Mail_boxes_in_Finland.jpg`, `Talvituvan_postilaatikko.JPG`, `Mailboxes,_Tevaniemi,_Finland.jpg`, `Automatic_Rising_Arm_Barrier.jpg` ja `BL33.jpg`;
+puimuri `Sampo_30_combine_harvester.jpg` ja `Sampo_20_combine.JPG`; paalain `Balen_pers_Welger.jpg`, `Hesston_5670_round_baler.jpg`,
+`Claas_Rundballenpresse.jpg` ja `Javorník,_Jánský_vrch,_balíkovač_01.jpg`.
 
 Santun RC-helikopteri (`scripts/kopterimalli.gd`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 `RC_helicopter_30class.jpg`, `Rcheli.jpg` ja `Heli_modell.jpg` sekä myynti- ja harrastussivujen kuvia Kyoshon 30-luokan koptereista

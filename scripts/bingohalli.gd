@@ -757,7 +757,7 @@ func _kasi(o: Node3D, nimi: String) -> void:
 	Ote.tartu(o, "_r", 0.0152, inv * p, gb * akseli, gb * Vector3(-0.75, -0.25, -0.3).lerp(Vector3(-0.6, 0.0, -0.7), n), gb * Vector3(-0.7, -0.1, -0.6).lerp(Vector3(0, 0.4, -1), n),
 		inv * (p + Vector3(0.24, -0.10, 0.25).lerp(Vector3(0.18, -0.35, 0.05), n)))
 	if n > 0.01:  # ilmassa tussi kulkee kädessä: paikka oikeasta käden luusta, ei tavoitteesta
-		var g: Dictionary = o.get_meta("tanko_ote_r_152")
+		var g: Dictionary = Ote.tartuttu(o, "_r", 0.0152)
 		var sk: Skeleton3D = o.skeleton
 		var h: Transform3D = o.transform * (o.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_pose(sk.find_bone("hand_r"))).orthonormalized()
 		var tavoite: Transform3D = o.transform * Ote.kasi(g, inv * p, gb * akseli, gb * Vector3(-0.75, -0.25, -0.3).lerp(Vector3(-0.6, 0.0, -0.7), n), gb * Vector3(-0.7, -0.1, -0.6).lerp(Vector3(0, 0.4, -1), n))
@@ -911,7 +911,7 @@ func _emannan_kadet(delta: float) -> void:
 		var sisaan := Vector3(-s, 0, 0) if k.laji == "kahvi" else Vector3(-s, 0, 0).slerp(Vector3(0, -0.90, 0.42).normalized(), ojennus) if k.laji == "makkara" else Vector3(0, -0.6, -0.8)
 		var sormet := Vector3(0, -0.15, -1) if k.laji != "makkara" else Vector3(0, -1, 0).lerp(Vector3(0.1, -0.45, -0.9), ojennus)
 		Ote.tartu(emanta, lr, OTTEEN_SADE[k.laji], p, akseli, sisaan.normalized(), sormet.normalized(), p + Vector3(0.14 * s, 0.02, 0.30) * (1.0 if k.laji != "makkara" else 0.6) + Vector3(0, 0.2 if k.laji == "makkara" else -0.1, 0))
-		emanta.set_ik_orient("arm" + lr, Ote.kasi(emanta.get_meta("tanko_ote%s_%d" % [lr, roundi(float(OTTEEN_SADE[k.laji]) * 10000.0)]), p, akseli, sisaan.normalized(), sormet.normalized()).basis, u)
+		emanta.set_ik_orient("arm" + lr, Ote.kasi(Ote.tartuttu(emanta, lr, OTTEEN_SADE[k.laji]), p, akseli, sisaan.normalized(), sormet.normalized()).basis, u)
 		if _ojennus < 0.85:
 			var kadessa := xf * Transform3D(kehys.basis, kehys.origin + p - (KANTO[lr] as Vector3))
 			var alas := smoothstep(0.35, 0.80, _ojennus)

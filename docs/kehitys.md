@@ -68,6 +68,10 @@ näyttävät kiukaan tulen klo 23.30: valo jää hirsien sisään, eikä paista 
 `tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
 
 `tools/testit/aja.sh --kiintea scene pingis_piha [-- --ruutuja=2400 --kello=13 --loppu]`: pihapingisottelu mökin oikealla kentällä kahden tietokoneen välillä: jalat, pallo ja lapa rinteessä, läpimenot, pihan Santun, kävelijän ja kannon mailojen piilotus ja paluu, kameran esteetön näkymä; kuvat vaiheista. Ilman näyttöä vain mittaukset.
+`tools/testit/aja.sh tscn tools/testit/mallikuvat.tscn [--malli=puimuri,paalain]`: esinemallit yksinään ([esinemallit.md](esinemallit.md)): kuvat kyljestä, vinosta, takaa ja päältä sekä lähikuvat, ja lokiin koko, kolmiot ja rakennusaika (`MALLI`-rivit). Samalla tavalla kuvataan esineet käsissä: `haulikko_kuvat.tscn` (tähtäys, taitto, lataus), `rantaonki_kuvat.tscn` (vapa, koho ja uistin), `soittajat_kuvat.tscn` (jokainen soittaja ja ote) ja `kiikari_kuvat.tscn` (sormien etäisyys putken pinnasta).
+`tools/testit/aja.sh tscn tools/testit/kuskit_kuvat.tscn [--vain=puimuri]`: ajettavien koneiden kuski (puimuri, traktori): lantion, jalkapohjien ja rystysten etäisyys istuimen, lattian ja ratin oikeaan pintaan, läpimenot (`Asento.solids`) ja kuvat oikealta, vasemmalta, edestä ja ylhäältä sekä käsistä. Aja aina, kun ajettava kone tai sen ohjaamo muuttuu.
+
+`tools/testit/aja.sh scene pumppu_piha`: mökin rannan pumppu: kehikko, imuletku ja täyttöletku näkyvän hiekan pinnassa (mitattu piirretyistä kolmioista), siivilä vedessä, letku paljun laidan yli, tila kivipelin katsojalle, käynti (tärinä, savu, vesi) ja kuvat. Malli yksinään joka suunnasta: `aja.sh tscn tools/testit/pumppu_kuvat.tscn [--vain=<nimen alku>]`. Santun huolto: `aja.sh scene santtu_pihalla_kuvat -- --vain=pumppu`.
 
 `tools/testit/aja.sh tscn tools/testit/pihapingis_vaiheet.tscn` ja `pihapingis.tscn`: pihapingiksen lyönnit vaiheittain ja kokonainen ottelu näppäimillä; mittaa osuman, luiston, läpimenot ja nykäykset ([pihapingis.md](pihapingis.md)).
 
@@ -205,6 +209,9 @@ tavumuodosta (`RGBA8_UNORM`) saa vain r:n, puolitarkasta (`RGBA_HALF`) vain x:n 
 **Värit varjostimessa:** Vulkan ottaa `ALBEDO`n ja `EMISSION`in lineaarisina, OpenGL (selain) sRGB:nä. `source_color`-uniformit ja
 `vertex_color_is_srgb` muuntuvat itsestään. Varjostimessa laskettu tai pisteväristä luettu väri muunnetaan itse, mutta vain Vulkanilla:
 `ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));`. Pelkkä `pow` tekee pinnasta selaimessa lähes mustan (arvo 84 näkyi arvona 25).
+3D-varjostimen `blend_mul` ei kelpaa OpenGL:llä: kerrottu pinta tummuu lähes mustaksi. Tee sille oma haara (`#if CURRENT_RENDERER ==
+RENDERER_COMPATIBILITY`, esim. `shaders/seinamaalaus.gdshader`: kuvan tummin kanava alfaan). Varjostava aurinko lisätään OpenGL:llä sRGB-arvona
+taivaan valon päälle, joten oman lavastuksen aurinko tarvitsee siellä pienemmän voiman (esim. `rk_ammunta_game.gd _build_world`).
 Uuden varjostimen huone kuvataan myös OpenGL:llä: `godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --fixed-fps 60
 tools/testit/sisatilat_kuvat.tscn -- <kansio> --vain=<huone>`.
 
@@ -333,6 +340,9 @@ Kuvia ottavat testit tarvitsevat näytön (tai Xvfb:n); pelkkää logiikkaa voi 
 `RenderingServer.frame_post_draw` ei laukea, joten kuvan ottava apufunktio palaa heti, kun
 `DisplayServer.get_name() == "headless"` (esim. `lapimenot.gd`, `hapy.gd`, `kaarme_kuristus.gd _snap`); muuten ajo jää
 odottamaan aikarajaan asti. Paistetun verkon mittaukset (iho, kämmenen rako) eivät toimi headlessina.
+
+**Pelimaailman kohtaus ohjelmistopiirrolla:** aja `aja.sh --kiintea scene <nimi> --nopea`: ajo kestää 2–6 minuuttia (piirtäen 25) eikä tulos
+riipu koneen kuormasta. Enintään kaksi pelimaailmaa yhtä aikaa: kukin vie noin 5 Gt muistia.
 
 **Nopea ajo (`--nopea`):** ruutu piirretään vain kuvia varten. `main.gd` sammuttaa ruudun piirron
 (`RenderingServer.render_loop_enabled`) ja päänäkymän 3D:n, ja testin `_snap` (tai `tools/testit/ruutu.gd`) kytkee ne
@@ -2344,7 +2354,8 @@ kamera (`cam_ctl.gd paikka`) jää silloin sen alle eikä sen päälle. Aja, kun
 vihje ja minikartta, "PURTU" ja viesti, kellon päivä, PA-peli).
 
 `--scene=vilin_pannu` (`tools/testit/vilin_pannu.gd`): Vili pontikkapannulla, maksutavat, haku päällä ja Roivaisen harhautus.
-`--scene=juhannusvalssi`: valssin TV-kuva ilman jumia.
+`--scene=juhannusvalssi [--nopea]`: valssin TV-kuva ilman jumia. Kuvanoton pisintä ruutua verrataan tanssin tavalliseen ruutuun, joten
+hidas ohjelmistopiirto ei punoita testiä (29.12.2026: tavallinen ruutu 0,5–1,1 s, pelin oman koodin osuus enintään 49 ms).
 
 `--scene=vili` (`tools/testit/vili.gd`): Vilin tieverkko, ajo tiellä, pysähtyminen, puhe ja kuvat. `tscn tools/testit/valinnat.tscn`:
 valintaruutujen ulkoasu ja nuolinäppäimet ilman koko peliä.
@@ -2499,6 +2510,8 @@ kokin rinta ruudussa). Kuvat `_pitsa_taulu`, `_alku`, `_haaste`, `_yska`, `_lahi
 
 `tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=<id,id>] [--osa=1/2] [--lahi] [--ovi]`: Vaalan keskustan yksinkertaiset
 talot kadulta ja takaa, Siitarin pääovi neljästä suunnasta, `--lahi` myös talon ovi läheltä ja S-marketin julkisivu.
+`--torikojut` kuvaa vain Vaalan torin kojut edestä, läheltä ja takaa. Kajaanin torin myyntipöydät kuvaa `tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn --vain=torikoju`
+ja kahvikojun ja grillin `--vain=torikioski`.
 `tools/testit/aja.sh tscn tools/testit/vaala_katot.tscn [--kartta=neittava]`: Vaalan keskustan katot neljästä suunnasta ja kaksi esimerkkiä
 jokaisesta laserin kattotyypistä läheltä (KATOT-rivit: räystäs ja harja metreinä).
 `--kartta=neittava` kuvaa Neittävän kylän. Testi laskee puut, joiden runko on talon pohjan sisällä: yksikin on vika

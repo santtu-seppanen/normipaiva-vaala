@@ -23,6 +23,7 @@ const KOHTEET := {"kirves": Vector3(0, 0.81, -0.88), "saha": Vector3(0.2, 1.015,
 var ch: Node3D
 var laji := ""
 var kohde := Vector3.ZERO
+var varsi := Vector3.ZERO  # jakoavain ahtaassa paikassa: varren keskikulma, heilahdus ja kallistus irti pinnasta (°), ZERO = pultin korkeuden mukaan
 var nouto := KARRYSSA  # kirves: seuraavan halon alapää kärryssä
 var esine: Node3D
 var lisa: Node3D  # toisen käden esine (halko, tikat, naula) tai siima
@@ -436,9 +437,12 @@ func _vasara(u: float) -> void:
 func _jakoavain(u: float) -> void:
 	_polvillaan(-0.35)
 	var lepo := remap(clampf(kohde.y, 0.28, 0.50), 0.28, 0.50, -115.0, -58.0)  # varsi alas oikealle, matalalla pultilla vaakaan
-	var a := deg_to_rad(lepo + 30.0 * cos(u * TAU))
+	var a := deg_to_rad(lepo + 30.0 * cos(u * TAU)) if varsi == Vector3.ZERO else deg_to_rad(varsi.x + varsi.y * cos(u * TAU))
 	var d := Vector3(sin(a), cos(a), 0)  # kädestä leukaan
-	var tf := _kannosta(Transform3D(Basis(d.cross(Vector3.BACK), d, Vector3.BACK), kohde - d * 0.108), -0.022)
+	var k := deg_to_rad(varsi.z)
+	var n := Vector3.BACK * cos(k) + d * sin(k)  # pultin akseli hahmoa kohti (+Z)
+	d = d * cos(k) - Vector3.BACK * sin(k)
+	var tf := _kannosta(Transform3D(Basis(d.cross(n), d, n), kohde - d * 0.108), -0.022)
 	esine.transform = tf
 	_kasi("_r", Tk.AVAIN_R, tf * Vector3(0, -0.022, 0), tf.basis.y, Vector3(0.32, -0.20, 0.10))
 	_kasi_polvelle()

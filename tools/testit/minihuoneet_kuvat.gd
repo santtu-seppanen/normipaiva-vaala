@@ -737,6 +737,24 @@ func _olohuone(id: String) -> void:
 		await get_tree().process_frame
 	await Ruutu.kuva(self, "%s/%s_peli.png" % [_out, id])
 	print("kuva ", id, "_peli")
+	if id == "olohuone_lettu":  # kisa kesken: tekoäly syö kaikkien puolesta (kolmannekset irtoavat, haarukka suulle, nainen tuo lisää)
+		g.auto = true
+		var alussa := (g._stacks[0] as Array).size() * 3
+		var syoty := 0
+		for i in 3000:
+			await get_tree().process_frame
+			syoty = 0
+			for e: Dictionary in g._eaters:
+				syoty += int(e.get("bites", 0))
+			if syoty >= 9:
+				break
+		await Ruutu.kuva(self, "%s/%s_kesken.png" % [_out, id])
+		print("kuva ", id, "_kesken")
+		var jaljella := 0
+		for l: Node3D in g._stacks[0]:
+			jaljella += l.get_child_count()
+		if syoty < 9 or jaljella >= alussa:
+			print("TESTI VIKA lettukisa: haukkuja %d, pelaajan paloja %d / %d" % [syoty, jaljella, alussa])
 	if _lapi:
 		var hahmot := []
 		Asento._chars(hall, hahmot)

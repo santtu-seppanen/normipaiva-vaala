@@ -1,7 +1,7 @@
 extends "res://tools/testit/vaala_katot.gd"
 ## Vaalan keskustan talot kadulta: yksi kuva talosta tien puolelta katsojan korkeudelta (yksinkertaisten talojen vertailu
 ## esikuviin) sekä Siitarin ovi läheltä, vinosta ja sivulta.
-## Ajo: tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=225699565,534430531] [--osa=1/2] [--ovi]
+## Ajo: tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=225699565,534430531] [--osa=1/2] [--ovi] [--torikojut]
 
 const TALOT := [225699565, 534430531, 534430539, 508285475, 225699573, 225699583, 508285454, 1555230428, 827456090, 827456093, 225699570,
 	225699575, 827456030, 827456029, 534430532, 827456028, 534430537, 827456081, 508285473, 827456008, 508285442, -101209, 827456101, -101648,
@@ -38,7 +38,7 @@ func _aja() -> void:
 			osa = Vector2i(int(a.trim_prefix("--osa=").get_slice("/", 0)), int(a.get_slice("/", 1)))
 		elif a == "--ovi":
 			ovi = true
-	if ovi or osa.x == 1:
+	if (ovi or osa.x == 1) and not OS.get_cmdline_user_args().has("--torikojut"):
 		var d: Vector3 = _vl.siitari_door
 		var o := Vector3(sin(_vl.siitari_yaw), 0, cos(_vl.siitari_yaw))
 		var s := o.cross(Vector3.UP)
@@ -46,6 +46,18 @@ func _aja() -> void:
 		await _kuva("siitari_ovi_vino", d + o * 8.0 + s * 6.0 + Vector3(0, 1.7, 0), d + Vector3(0, 1.6, 0))
 		await _kuva("siitari_ovi_lahi", d + o * 2.8 - s * 1.2 + Vector3(0, 1.6, 0), d + Vector3(0, 1.2, 0))
 		await _kuva("siitari_yleis", d + o * 17.0 - s * 14.0 + Vector3(0, 3.0, 0), d + Vector3(0, 1.8, 0))
+	if OS.get_cmdline_user_args().has("--torikojut"):  # vain torin kojut asiakkaan silmin (V-942)
+		for i in 4:
+			var koju: Node3D = _vl.get_node_or_null("Torikoju%d" % i)
+			if koju == null:
+				print("TESTI VIKA torikoju %d puuttuu" % i)
+				continue
+			var t := koju.transform  # _kuva ottaa paikat Vaalan omassa kehyksessä
+			await _kuva("torikoju%d" % i, t * Vector3(1.6, 1.85, 3.0), t * Vector3(-0.3, 1.1, 0.0))
+			await _kuva("torikoju%d_lahi" % i, t * Vector3(0.5, 1.65, 1.5), t * Vector3(-0.2, 0.8, 0.1))
+			await _kuva("torikoju%d_takaa" % i, t * Vector3(-2.4, 1.8, -2.6), t * Vector3(0.2, 1.0, 0.0))
+		get_tree().quit()
+		return
 	var k := 0
 	for id: int in ids:
 		k += 1

@@ -12,6 +12,7 @@ signal finished(r: Dictionary)
 
 const Salkku := preload("res://scripts/sandels_salkku.gd")
 const B := preload("res://scripts/build.gd")
+const Mankka := preload("res://scripts/mankka.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -151,30 +152,12 @@ func _rakenna_radio() -> void:
 	add_child(n)
 	n.position = _p.radio
 	n.add_child(Salkku.jalusta())  # kaksi Sandels-salkkua jalustana
-	_radio = Node3D.new()  # kasettiradio: kuori, kaiuttimet, kasettiluukku, kahva, antenni ja valot; etu +Z
+	_radio = Mankka.mankka()  # iso kasettimankka, etu +Z
 	n.add_child(_radio)
 	_radio.position.y = Salkku.KORKEUS * 2.0
 	_radio.rotation.y = 0.12
-	var musta := Color(0.1, 0.1, 0.12)
-	B.mesh(_radio, B.boxm(Vector3(0.5, 0.24, 0.13)), Vector3(0, 0.12, 0), musta)
-	B.mesh(_radio, B.boxm(Vector3(0.49, 0.045, 0.135)), Vector3(0, 0.212, 0), Color(0.6, 0.61, 0.64))
-	B.mesh(_radio, B.boxm(Vector3(0.13, 0.085, 0.01)), Vector3(0, 0.085, 0.066), Color(0.2, 0.21, 0.24))
-	B.mesh(_radio, B.boxm(Vector3(0.1, 0.05, 0.008)), Vector3(0, 0.09, 0.071), Color(0.72, 0.7, 0.62))
-	for x: float in [-0.018, 0.018]:
-		B.mesh(_radio, B.cyl(0.009, 0.009, 0.006, 12), Vector3(x, 0.09, 0.076), Color(0.12, 0.12, 0.12), Vector3(90, 0, 0))
-	for s: float in [-1.0, 1.0]:
-		B.mesh(_radio, B.cyl(0.082, 0.082, 0.012, 28), Vector3(s * 0.16, 0.1, 0.066), Color(0.55, 0.56, 0.6), Vector3(90, 0, 0))
-		var kartio := B.mesh(_radio, B.cyl(0.068, 0.068, 0.014, 24), Vector3(s * 0.16, 0.1, 0.069), Color(0.16, 0.16, 0.18), Vector3(90, 0, 0))
-		B.mesh(_radio, B.sphere(0.024, 14), Vector3(s * 0.16, 0.1, 0.071), Color(0.3, 0.3, 0.33))
-		_radio_kartiot.append(kartio)
-		B.mesh(_radio, B.boxm(Vector3(0.012, 0.09, 0.02)), Vector3(s * 0.2, 0.275, 0), musta)
-	for k in 5:
-		B.mesh(_radio, B.boxm(Vector3(0.024, 0.012, 0.03)), Vector3(-0.06 + k * 0.03, 0.242, 0.03), Color(0.75, 0.16, 0.12) if k == 0 else Color(0.8, 0.8, 0.8))
-	B.mesh(_radio, B.boxm(Vector3(0.41, 0.016, 0.024)), Vector3(0, 0.322, 0), musta)
-	B.tube(_radio, Vector3(0.22, 0.23, -0.05), Vector3(0.36, 0.62, -0.09), 0.003, Color(0.8, 0.8, 0.82))
-	for k in 6:
-		var led := B.mesh(_radio, B.boxm(Vector3(0.016, 0.009, 0.004)), Vector3(-0.05 + k * 0.02, 0.212, 0.069), Color.WHITE)
-		_valot.append(led)
+	_radio_kartiot = _radio.get_meta("kartiot")
+	_valot = _radio.get_meta("valot")
 	var body := StaticBody3D.new()
 	n.add_child(body)
 	body.add_child(B.box_shape(Vector3(0.52, 0.6, 0.3), Vector3(0, 0.3, 0)))
@@ -628,7 +611,7 @@ func _animoi(_delta: float) -> void:
 	_soitin.volume_db = lerpf(-34.0, 3.0, pow(a, 0.5)) if a > 0.01 else -60.0
 	var isku := absf(sin(_kuva_t * 6.6))
 	for k: Node3D in _radio_kartiot:
-		k.position.z = 0.069 + 0.006 * isku * a
+		k.position.z = 0.004 * isku * a
 	_radio.scale = Vector3.ONE * (1.0 + 0.02 * isku * a * a)
 	for k in _valot.size():
 		var paalla: bool = a * 6.0 * (0.55 + 0.45 * isku) > k

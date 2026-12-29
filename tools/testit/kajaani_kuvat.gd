@@ -446,6 +446,18 @@ func _run() -> void:
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
+	# Torin kahvikoju ja grilli luukun puolelta ja takaviistosta (--vain=torikioski).
+	for kioski: Node3D in k.find_children("Torikioski_*", "Node3D", true, false):
+		var kg := kioski.global_transform
+		var kn := str(kioski.name).to_lower()
+		shots.append([kn, kg * Vector3(2.6, 1.8, 5.2), kg * Vector3(0, 1.5, 0.6), 55.0])
+		shots.append([kn + "_luukku", kg * Vector3(-0.7, 1.6, 2.6), kg * Vector3(0, 1.35, 0.4), 60.0])
+		shots.append([kn + "_takaa", kg * Vector3(4.2, 2.2, -4.4), kg * Vector3(0, 1.3, 0), 55.0])
+	# Torikojut asiakkaan silmin (--vain=torikoju): myyntipuoli on kojun +Z.
+	for i in k.tori_kauppa.size():
+		var koju: Node3D = k.tori_kauppa[i][1]
+		var kt := koju.global_transform
+		shots.append(["torikoju%02d" % i, kt * Vector3(1.0, 1.75, 1.75), kt * Vector3(-0.25, 0.75, 0.0), 62.0])
 	# Vertailukuvat esikuvien kamerapaikoilta (tiedosto --vrt): vain ne, ei muita kuvia.
 	if vrt != "":
 		for e: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(vrt)):

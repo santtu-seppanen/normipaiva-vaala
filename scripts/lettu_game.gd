@@ -12,7 +12,9 @@ signal finished(result: Dictionary)
 
 const Room := preload("res://scripts/ilta_room.gd")
 const B := preload("res://scripts/build.gd")
+const Pikku := preload("res://scripts/pikkuesineet.gd")
 const Riemu := preload("res://scripts/riemu.gd")
+const Lahjat := preload("res://scripts/kolmio_lahjat_mallit.gd")
 
 const CENTER := Vector3(6.0, 0.0, 3.6)  # pöydän keskipiste olohuoneessa (maton keskellä)
 const TABLE_H := 0.72
@@ -103,7 +105,8 @@ func _build() -> void:
 				(TABLE_H - 0.04) / 2.0, sz * (TABLE.y / 2.0 - 0.08)), wood.darkened(0.15))
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.88, 0.66)
-	lamp.light_energy = 1.7
+	# OpenGL (selain) lisää huoneen varjostavat valot sRGB-arvoina, jolloin sama lamppu polttaisi liinan ja letut puhki.
+	lamp.light_energy = 0.25 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.7
 	lamp.omni_range = 3.6
 	lamp.position = CENTER + Vector3(0, 2.0, 0.4)
 	_hall.add_child(lamp)
@@ -117,8 +120,9 @@ func _build() -> void:
 			"greed": 0.7, "nod": 0.0, "lift": 0.0, "lift_t": 9.0, "fork": _make_fork()})
 		# Lautanen.
 		var p := CENTER + Vector3(SEAT_X[s], TABLE_H, PLATE_Z)
-		B.mesh(_hall, B.cyl(0.15, 0.12, 0.018, 24), p + Vector3(0, 0.009, 0), Color(0.97, 0.97, 0.95))
-		B.mesh(_hall, B.cyl(0.125, 0.125, 0.003, 24), p + Vector3(0, 0.019, 0), Color(0.9, 0.9, 0.88))
+		var lautanen := Pikku.lettulautanen()
+		lautanen.position = p
+		_hall.add_child(lautanen)
 		for i in START:
 			_add_lettu(s, false)
 	# Kaverien luonteet: Esa ja Timo varovaisia ja tasaisia, Joni ja Tero ahneita (yskivät joskus).
@@ -129,9 +133,11 @@ func _build() -> void:
 	_chars.append(w)
 	_eaters.append({})
 	var side := CENTER + Vector3(TABLE.x / 2.0 - 0.18, TABLE_H, 0.18)
-	B.mesh(_hall, B.cyl(0.035, 0.035, 0.17, 12), side + Vector3(0, 0.085, 0), Color(0.95, 0.95, 0.97))  # kermavaahtopurkki
-	B.mesh(_hall, B.cyl(0.012, 0.03, 0.04, 10), side + Vector3(0, 0.19, 0), Color(0.85, 0.2, 0.2))
-	B.mesh(_hall, B.cyl(0.05, 0.05, 0.07, 12), side + Vector3(-0.14, 0.035, -0.1), Color(0.75, 0.1, 0.15))  # hillopurkki
+	for q: Array in [[Lahjat.kermavaahto(), Vector3.ZERO, PI - 0.3], [Pikku.hillopurkki(), Vector3(-0.14, 0, -0.1), 0.25]]:
+		var n: Node3D = q[0]
+		n.position = side + (q[1] as Vector3)
+		n.rotation.y = q[2]
+		_hall.add_child(n)
 	_cam = Room.camera(_hall)
 	_frame_cam()
 	_cam.current = true
@@ -140,20 +146,12 @@ func _build() -> void:
 
 ## Haarukka (-Z = piikkien suunta): varsi, kaula ja neljä piikkiä; piikeissä lettupala, kun haarukka nousee suulle.
 func _make_fork() -> Node3D:
-	var f := Node3D.new()
+	var f := Pikku.haarukka()
 	_hall.add_child(f)
-	var steel := Color(0.8, 0.8, 0.84)
-	B.mesh(f, B.boxm(Vector3(0.014, 0.005, 0.12)), Vector3(0, 0, -0.04), steel)
-	B.mesh(f, B.boxm(Vector3(0.022, 0.004, 0.025)), Vector3(0, 0, -0.112), steel)
-	for i in 4:
-		B.mesh(f, B.boxm(Vector3(0.003, 0.003, 0.045)), Vector3(-0.0085 + i * 0.0057, 0, -0.146), steel)
-	var bite := MeshInstance3D.new()
-	bite.mesh = B.boxm(Vector3(0.045, 0.012, 0.04))
-	bite.material_override = B.mat(Color(0.93, 0.76, 0.42))
-	bite.position = Vector3(0, 0.008, -0.15)
+	var bite := Pikku.lettupala()
+	bite.position = Vector3(0, 0.004, -0.148)
 	bite.name = "pala"
 	f.add_child(bite)
-	B.mesh(bite, B.sphere(0.014, 8), Vector3(0, 0.012, 0), Color(1, 1, 0.97))  # kermaa palan päällä
 	return f
 
 
@@ -202,80 +200,15 @@ func _frame_cam() -> void:
 	_cam_base = _cam.transform
 
 
-## Letun palat: kolme umpinaista sektoria (yläpinta, alapinta, kaari ja kaksi leikkauspintaa), reuna paistettua ruskeaa.
-static func _wedge_mesh(a0: float, a1: float) -> ArrayMesh:
-	var vs := PackedVector3Array()
-	var ns := PackedVector3Array()
-	var cs := PackedColorArray()
-	var n := 10
-	var mid := Color(0.96, 0.8, 0.45)
-	var rim := Color(0.72, 0.45, 0.18)
-	var h := LETTU_H / 2.0
-	for i in n:
-		var u0 := lerpf(a0, a1, float(i) / n)
-		var u1 := lerpf(a0, a1, float(i + 1) / n)
-		var p0 := Vector3(cos(u0), 0, sin(u0)) * LETTU_R
-		var p1 := Vector3(cos(u1), 0, sin(u1)) * LETTU_R
-		# Yläpinta (normaali ylös) ja alapinta.
-		for y: float in [h, -h]:
-			var nrm := Vector3(0, signf(y), 0)
-			var tri := [Vector3(0, y, 0), p1 + Vector3(0, y, 0), p0 + Vector3(0, y, 0)] if y > 0 else \
-				[Vector3(0, y, 0), p0 + Vector3(0, y, 0), p1 + Vector3(0, y, 0)]
-			var cols := [mid, rim, rim]
-			for k in 3:
-				vs.append(tri[k])
-				ns.append(nrm)
-				cs.append(cols[k])
-		# Kaari.
-		var na := (p0 + p1).normalized()
-		for v: Vector3 in [p0 + Vector3(0, h, 0), p1 + Vector3(0, h, 0), p1 + Vector3(0, -h, 0), p0 + Vector3(0, h, 0),
-				p1 + Vector3(0, -h, 0), p0 + Vector3(0, -h, 0)]:
-			vs.append(v)
-			ns.append(na)
-			cs.append(rim.darkened(0.15))
-	# Leikkauspinnat (sisus vaaleampi).
-	for u: float in [a0, a1]:
-		var p := Vector3(cos(u), 0, sin(u)) * LETTU_R
-		var nrm := Vector3(sin(u), 0, -cos(u)) * (1.0 if u == a0 else -1.0)
-		var quad := [Vector3(0, h, 0), p + Vector3(0, h, 0), p + Vector3(0, -h, 0), Vector3(0, h, 0), p + Vector3(0, -h, 0),
-			Vector3(0, -h, 0)]
-		if u == a1:
-			quad = [Vector3(0, h, 0), p + Vector3(0, -h, 0), p + Vector3(0, h, 0), Vector3(0, h, 0), Vector3(0, -h, 0),
-				p + Vector3(0, -h, 0)]
-		for v: Vector3 in quad:
-			vs.append(v)
-			ns.append(nrm)
-			cs.append(Color(0.98, 0.9, 0.62))
-	# Kolmiot käänteisessä järjestyksessä: Godotin etupinta kiertää myötäpäivään katsojasta.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(0, vs.size(), 3):
-		for k: int in [0, 2, 1]:
-			st.set_normal(ns[i + k])
-			st.set_color(cs[i + k])
-			st.add_vertex(vs[i + k])
-	return st.commit()
-
-
 ## Uusi lettu lautaselle s (animated: lentää naisen pannulta).
 func _add_lettu(s: int, animated: bool) -> void:
 	var l := Node3D.new()
 	_hall.add_child(l)
-	var mat := B.vcol_srgb_mat().duplicate() as StandardMaterial3D
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED  # palojen kiertosuunta: molemmat puolet näkyviin
+	var laji := _rng.randi() % Pikku.LETTULAJEJA
 	for k in 3:
 		var m := MeshInstance3D.new()
-		m.mesh = _wedge_mesh(TAU * k / 3.0, TAU * (k + 1) / 3.0)
-		m.material_override = mat
+		m.mesh = Pikku.lettusektori(laji, k, LETTU_R)
 		l.add_child(m)
-		# Paistopilkut yläpinnalla.
-		for j in 3:
-			var a := TAU * (k + (j + 0.5) / 3.0) / 3.0
-			var sp := MeshInstance3D.new()
-			sp.mesh = B.cyl(0.011, 0.011, 0.001, 8)
-			sp.material_override = B.mat(Color(0.62, 0.36, 0.13))
-			sp.position = Vector3(cos(a), 0, sin(a)) * LETTU_R * (0.35 + 0.18 * j) + Vector3(0, LETTU_H / 2.0 + 0.0005, 0)
-			m.add_child(sp)
 	l.rotation.y = _rng.randf() * TAU
 	var stack: Array = _stacks[s]
 	var target := CENTER + Vector3(SEAT_X[s], TABLE_H + 0.021 + LETTU_H * (stack.size() + 0.5), PLATE_Z)
@@ -295,25 +228,8 @@ func _add_lettu(s: int, animated: bool) -> void:
 ## Kermanokare ja hillotilkka päällimmäisen letun päälle.
 func _place_kerma(s: int) -> void:
 	if _kerma[s] == null:
-		var k := Node3D.new()
+		var k := Pikku.kermanokare()
 		_hall.add_child(k)
-		var dollop := MeshInstance3D.new()
-		dollop.mesh = B.sphere(0.045, 16)
-		dollop.material_override = B.mat(Color(1.0, 0.99, 0.95))
-		dollop.scale = Vector3(1.0, 0.6, 1.0)
-		dollop.position = Vector3(0, 0.022, 0)
-		k.add_child(dollop)
-		var tip := MeshInstance3D.new()
-		tip.mesh = B.cyl(0.0, 0.02, 0.03, 10)
-		tip.material_override = dollop.material_override
-		tip.position = Vector3(0, 0.055, 0)
-		k.add_child(tip)
-		var jam := MeshInstance3D.new()
-		jam.mesh = B.sphere(0.03, 12)
-		jam.material_override = B.mat(Color(0.75, 0.05, 0.12))
-		jam.scale = Vector3(1.0, 0.35, 1.0)
-		jam.position = Vector3(0.055, 0.008, 0.03)
-		k.add_child(jam)
 		_kerma[s] = k
 	var stack: Array = _stacks[s]
 	var k3: Node3D = _kerma[s]

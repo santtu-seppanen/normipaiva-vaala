@@ -4,6 +4,7 @@ extends Node3D
 ## ja kivet MultiMesheinä. Tie on tasainen (y = 0) ja kulkee -Z-suuntaan: s = matka lähdöstä, z = -s, x = sivu (oikea +).
 
 const B := preload("res://scripts/build.gd")
+const Pihaesineet := preload("res://scripts/pihaesineet.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Matka := preload("res://scripts/matkamaisema.gd")
 const Muoto := preload("res://scripts/muoto.gd")
@@ -648,14 +649,7 @@ static func kanto(isa: Node3D, r: float, k: int) -> void:
 
 ## Kivi: sammaloitunut luonnonkivi ja pienempi kylkeen.
 static func kivi(isa: Node3D, r: float, k: int) -> void:
-	for q: Array in [[Vector3(0, r * 0.3, 0), Vector3(1.0, 0.78, 0.92), r, k], [Vector3(r * 0.95, r * 0.08, r * 0.35), Vector3(1.0, 0.7, 0.9), r * 0.42, k + 1]]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = B.kivi_mesh(q[3], q[2])
-		mi.position = q[0]
-		mi.scale = q[1]
-		mi.rotation.y = k * 1.3
-		mi.material_override = B.shader_mat("res://shaders/kallio.gdshader", {"savy": Color(0.62, 0.6, 0.57), "sammal": 0.35})
-		isa.add_child(mi)
+	Pihaesineet.luonnonkivi(isa, r, k)
 
 
 ## Tervavene laiturin vieressä: yhdeksän metriä pitkä, kapea ja limisaumainen, korkea keula ja perä, tuhdot, airot ja
