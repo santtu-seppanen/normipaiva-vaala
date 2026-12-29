@@ -1949,7 +1949,7 @@ func _testi_vaala() -> void:
 	var reiska: Node3D = _v.reiska
 	var rg := reiska.global_position
 	await _lahikuva("_09_reiska", rg - reiska.global_basis.z * 4.0 + Vector3(0, 1.8, 0) + reiska.global_basis.x * 1.5, rg + Vector3(0, 1.1, 0), 50.0)
-	await _lahikuva("_09b_tyopukki", rg - reiska.global_basis.z * 2.2 + Vector3(0, 1.7, 0) - reiska.global_basis.x * 0.4, rg - reiska.global_basis.x * 1.2 - reiska.global_basis.z * 0.3 + Vector3(0, 0.7, 0), 50.0)
+	await _lahikuva("_09b_tyopukki", rg - reiska.global_basis.z * 1.9 + Vector3(0, 1.65, 0) + reiska.global_basis.x * 0.9, rg + reiska.global_basis.x * 1.15 - reiska.global_basis.z * 0.35 + Vector3(0, 0.72, 0), 50.0)
 	var Asento: GDScript = load("res://tools/testit/asento.gd")
 	var lapi: int = Asento.solids(reiska, vl, 2.0)
 	print("GETAWAY läpimenot Vaala %d" % lapi)

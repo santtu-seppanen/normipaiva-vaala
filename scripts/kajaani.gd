@@ -1092,6 +1092,7 @@ func _add_strips(meshes: Dictionary) -> void:
 const TCHUNK := 32
 const TLOD := 360.0
 const HARVA_ALAS := 1.0  # m: enempää harvaa maastoa ei lasketa (jyrkissä rannoissa talot jäisivät kaukaa katsottuna ilmaan)
+const KADUT_VERSION := 1  # nosta, kun katunauhojen laskenta (_ribbon) muuttuu; 1: kiilat loiviin taitteisiin
 const CACHE_VERSION := 3  # 2: Tervakanavan ruudut pois verkosta (V-244), 3: harva maasto tarkan alla (V-144)
 
 
@@ -1418,7 +1419,20 @@ func _ribbon(st: SurfaceTool, pts: PackedVector2Array, half: float, lift: float,
 		if not is_end:
 			var d0 := pts[i] - pts[i - 1]
 			var d1 := pts[i + 1] - pts[i]
-			if d0.length() < 0.01 or d1.length() < 0.01 or absf(d0.angle_to(d1)) < 0.03:
+			if d0.length() < 0.01 or d1.length() < 0.01:
+				continue
+			# Nivelen ulkoreunaan kiila (kuten vaala.gd _ribbon): pätkien päät ovat eri kulmassa, ja loivassakin taitteessa
+			# väliin jäi leveän kadun reunassa jopa 12 cm:n rako, josta vaalea reunakivi tai maa näkyi poikkiviivana.
+			var kulma := d0.angle_to(d1)
+			if absf(kulma) > 0.0002:
+				var puoli := half if kulma > 0.0 else -half
+				# Kiila limittyy 3 cm pätkien päälle: tasan reunaan sovitettuna saumaan jäi yksittäisiä reikiä (pikselin pisteitä).
+				var w0 := pts[i] + d0.normalized().orthogonal() * puoli - d0.normalized() * 0.03
+				var w1 := pts[i] + d1.normalized().orthogonal() * puoli + d1.normalized() * 0.03
+				var sisa := pts[i] - (d0.normalized() + d1.normalized()).normalized().orthogonal() * signf(kulma) * minf(0.1, half * 0.5)
+				for v: Vector2 in ([sisa, w0, w1] if kulma > 0.0 else [sisa, w1, w0]):
+					tris.append(Vector3(v.x, 0.0, v.y))
+			if absf(kulma) < 0.03:
 				continue
 		var p := pts[i]
 		for k in 10:
@@ -1480,7 +1494,7 @@ func _build_streets() -> void:
 	_paved.resize(w2 * (_nz - 1) * 2)
 	var gr := grid_rect().grow(-2.0)
 	# Nauhojen laskenta vie GDScriptillä sekunteja: valmiit meshit levyvälimuistista (avain: kartta ja maasto).
-	var key := "k%d/%d/%d" % [CACHE_VERSION, hash(_h), hash(JSON.stringify(data.roads).length() + data.parkings.size())]
+	var key := "k%d.%d/%d/%d" % [CACHE_VERSION, KADUT_VERSION, hash(_h), hash(JSON.stringify(data.roads).length() + data.parkings.size())]
 	var cached := MeshBundle.load_dict("kajaani_kadut", key)
 	_strip_cached = not cached.is_empty()
 	# Leveimmät ensin: kapeammat (sivukadut, polut) piirtyvät niiden päälle samassa nauhassa ilman z-taistelua.

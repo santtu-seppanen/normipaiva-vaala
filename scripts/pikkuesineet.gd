@@ -872,12 +872,13 @@ static func setelinippu(vari := Color(0.42, 0.52, 0.42)) -> Node3D:
 	var n := Node3D.new()
 	_osa(n, "setelinippu%s" % vari.to_html(), func(m: Muoto) -> void:
 		var paperi := _maali(vari, 0.85)
-		var reuna := [_maali(Color(0.80, 0.79, 0.72), 0.9), _maali(vari.lerp(Color(0.70, 0.70, 0.64), 0.5), 0.9)]
+		var syrja := Color(0.72, 0.72, 0.64).lerp(vari, 0.25)  # arkkien reunat: hento raita, joka ei rakeistu kaukaa
+		var reuna := [_maali(syrja, 0.9), _maali(syrja.darkened(0.07), 0.9)]
 		var pala := func(p: Vector3, k: Vector3, mat: Material) -> void:
 			var h := k / 2.0
 			m.loft([PackedVector3Array([p + Vector3(-h.x, -h.y, -h.z), p + Vector3(h.x, -h.y, -h.z), p + Vector3(h.x, h.y, -h.z), p + Vector3(-h.x, h.y, -h.z)]), PackedVector3Array([p + Vector3(-h.x, -h.y, h.z), p + Vector3(h.x, -h.y, h.z), p + Vector3(h.x, h.y, h.z), p + Vector3(-h.x, h.y, h.z)])], mat, true, 20.0)
-		for k in 8:
-			pala.call(Vector3(0.0004 * sin(k * 2.7), 0.0007 + k * 0.00135, 0.0004 * cos(k * 3.9)), Vector3(0.142, 0.00135, 0.069), reuna[k % 2])
+		for k in 4:
+			pala.call(Vector3(0, 0.0014 + k * 0.0027, 0), Vector3(0.142, 0.0027, 0.069), reuna[k % 2])
 		var y := 0.0112
 		pala.call(Vector3(0, y, 0), Vector3(0.142, 0.0003, 0.069), _maali(Color(0.83, 0.82, 0.74), 0.85))  # valkoinen reunus
 		pala.call(Vector3(0, y + 0.0003, 0), Vector3(0.132, 0.0003, 0.059), paperi)

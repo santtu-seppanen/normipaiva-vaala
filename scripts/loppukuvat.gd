@@ -491,11 +491,12 @@ func _luksus() -> void:
 	puh.rotation.y = 0.35
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
-	for i in 16:  # setelinippuja
-		var nippu := Pikku.setelinippu(Color(0.42, 0.52, 0.42) if i % 5 != 2 else Color(0.56, 0.47, 0.36))
-		nippu.position = Vector3(-0.3 + (i % 2) * 0.17 + rng.randf_range(-0.004, 0.004), 0.4625 + (i / 2) * 0.0136, 0.42 + rng.randf_range(-0.004, 0.004))
-		nippu.rotation.y = rng.randf_range(-0.07, 0.07)
-		n.add_child(nippu)
+	for q: Array in [[-0.44, 0.36, 6, 0.0], [-0.28, 0.37, 5, 0.05], [-0.43, 0.45, 3, -0.04], [-0.27, 0.46, 2, 0.08], [-0.36, 0.60, 1, 0.55]]:  # setelinippuja pinoissa
+		for i in int(q[2]):
+			var nippu := Pikku.setelinippu(Color(0.42, 0.52, 0.42) if (i + int(q[2])) % 4 != 2 else Color(0.56, 0.47, 0.36))
+			nippu.position = Vector3(q[0] + rng.randf_range(-0.003, 0.003), 0.4625 + i * 0.0136, q[1] + rng.randf_range(-0.003, 0.003))
+			nippu.rotation.y = q[3] + rng.randf_range(-0.05, 0.05)
+			n.add_child(nippu)
 	var viski := Juomalasit.tee("juomalasi", {"juoma": "viski", "taso": 0.42, "merkki": "", "jaita": 2})
 	viski.position = Vector3(-0.08, 0.4625, 0.64)
 	n.add_child(viski)
@@ -518,7 +519,7 @@ func _luksus() -> void:
 	telkkari.scale = Vector3.ONE * 1.5
 	telkkari.position = Vector3(0, 0.451, 0.12)
 	tk.add_child(telkkari)
-	var ruutu := Kal._laatikko(tk, Vector3(0.80, 0.60, 0.004), Vector3(0, 0.451 + 0.292 * 1.5, 0.156), Kal.hehku(Color(0.45, 0.6, 0.95), 1.6))
+	var ruutu := Kal._laatikko(tk, Vector3(0.77, 0.57, 0.004), Vector3(0, 0.451 + 0.292 * 1.5, 0.156), Kal.hehku(Color(0.45, 0.6, 0.95), 1.6))
 	ruutu.name = "Ruutu"
 	var kuvat := [_pelikuva(0, true), _pelikuva(1, true)]  # pelaa yksin omaa peliään: hahmoja on ruudulla vain yksi
 	var pm := StandardMaterial3D.new()
@@ -527,7 +528,7 @@ func _luksus() -> void:
 	pm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	var pinta := MeshInstance3D.new()
 	var pq := QuadMesh.new()
-	pq.size = Vector2(0.78, 0.58)
+	pq.size = Vector2(0.80, 0.60)
 	pinta.mesh = pq
 	pinta.material_override = pm
 	pinta.position = Vector3(0, 0, 0.004)
@@ -715,7 +716,7 @@ func _peli_ilta() -> void:
 		lasi.set_shader_parameter("kuva", kuvat[int(s * 3.0) % 2])
 		kajo.light_energy = 0.45 + 0.08 * sin(s * 9.0)
 	_otsikko()
-	await _ajo(Vector3(0.02, 1.30, -0.72), Vector3(0, py + 0.21, 0.5), Vector3(0.0, 1.20, -0.36), Vector3(0, py + 0.22, 0.5), 2.4, 40.0, [], elo)
+	await _ajo(Vector3(0.02, 1.30, -0.72), Vector3(0, py + 0.34, 0.5), Vector3(0.0, 1.20, -0.36), Vector3(0, py + 0.315, 0.5), 2.4, 40.0, [], elo)  # kuvaruutu jää lopputekstin alapuolelle
 	await _ajo(Vector3(0.75, 1.95, 2.0), Vector3(0, 1.22, -0.3), Vector3(1.1, 2.05, 2.55), Vector3(-0.02, 1.3, -0.4), SEK, 38.0, [me, he], elo, "loppu_otsikko")
 
 
