@@ -4,6 +4,7 @@ extends RefCounted
 ## parila. Kehys: luukku ja asiakkaat +Z:n puolella, origo lattian keskellä. Törmäys ja kyltit tehdään kaupungissa (kajaani.gd
 ## _tori_kiosk). Kuvat: tools/testit/mallikuvat.tscn --malli=kioski_kahvi,kioski_grilli.
 
+const B := preload("res://scripts/build.gd")
 const Muoto := preload("res://scripts/muoto.gd")
 const Pikku := preload("res://scripts/pikkuesineet.gd")
 
@@ -19,16 +20,12 @@ static func _pala(m: Muoto, p: Vector3, k: Vector3, mat: Material) -> void:
 	m.loft(r, mat, true, 30.0)
 
 
-## Seinäpala x- tai z-suuntaan pystylaudoista: a..b seinän pituus, y0..y1 korkeus, c = pinnan paikka, ulos = +1 tai -1. Laudat ovat
-## kiinni toisissaan ja joka toinen on 3 mm syvemmällä: avoin rako on kaukaa alle kuvapisteen ja näkyisi mustana
+## Seinäpala x- tai z-suuntaan: a..b seinän pituus, y0..y1 korkeus, c = pinnan paikka, ulos = +1 tai -1. Pystylaudat ovat pinnan
+## kuviona (lautaseina.gdshader), ei erillisinä lautoina: laudan kapea kylki on kaukaa alle kuvapisteen ja näkyisi mustana
 ## katkoviivana. nousu > 0 = päätykolmio: seinä jatkuu räystään päälle, harjalla nousu ja kohdassa |s| = b vielä reuna metriä yli y1:n.
-static func _laudat(m: Muoto, z_seina: bool, a: float, b: float, y0: float, y1: float, c: float, ulos: float, mats: Array, nousu := 0.0, reuna := 0.0) -> void:
-	var n := maxi(1, roundi((b - a) / 0.115))
-	var w := (b - a) / n
+static func _laudat(m: Muoto, z_seina: bool, a: float, b: float, y0: float, y1: float, c: float, ulos: float, mat: Material, nousu := 0.0, reuna := 0.0) -> void:
 	var yla := func(s: float) -> float: return y1 + (lerpf(nousu, reuna, absf(s) / b) if nousu > 0.0 else 0.0)
-	for i in n:
-		_seinapala(m, z_seina, a + i * w, a + (i + 1) * w, y0, yla, c - ulos * 0.003 * float(i % 2), c - ulos * 0.026,
-				mats[(i * 7 + int(absf(c) * 10.0)) % mats.size()])
+	_seinapala(m, z_seina, a, b, y0, yla, c, c - ulos * 0.026, mat)
 	_seinapala(m, z_seina, a, b, y0, yla, c - ulos * 0.025, c - ulos * 0.043, Pikku._maali(Color(0.62, 0.58, 0.50), 0.8))  # sisäpinta
 
 
@@ -68,9 +65,8 @@ static func _pullo(m: Muoto, p: Vector3, mat: Material, korkki: Material) -> voi
 
 
 static func _kahvi(m: Muoto) -> void:
-	var pm := [Pikku._maali(PUNAMULTA, 0.92), Pikku._maali(PUNAMULTA.lightened(0.05), 0.92), Pikku._maali(PUNAMULTA.darkened(0.10), 0.92)]
+	var pm := B.shader_mat("res://shaders/lautaseina.gdshader", {"vari": PUNAMULTA})
 	var valko := Pikku._maali(VALKO, 0.6)
-	var huopa := Pikku._maali(Color(0.070, 0.070, 0.075), 0.95)
 	var harmaa := Pikku._maali(Color(0.35, 0.34, 0.32), 0.9)
 	var hx := 1.3
 	var hz := 1.1
@@ -93,15 +89,16 @@ static func _kahvi(m: Muoto) -> void:
 	# Luukun pielet, sivuille avatut luukut saranoineen ja tiski.
 	for s: float in [-1.0, 1.0]:
 		_pala(m, Vector3(s * 0.835, 1.45, hz + 0.010), Vector3(0.09, 1.02, 0.030), valko)
-		for i in 4:
-			_pala(m, Vector3(s * (0.94 + i * 0.098), 1.45, hz + 0.024 - 0.003 * float(i % 2)), Vector3(0.098, 0.92, 0.020), pm[(i + 1) % 3])
+		_pala(m, Vector3(s * 1.087, 1.45, hz + 0.024), Vector3(0.392, 0.92, 0.020), pm)
 		for y: float in [1.15, 1.75]:
 			_pala(m, Vector3(s * 1.085, y, hz + 0.040), Vector3(0.36, 0.07, 0.016), valko)
 			_pala(m, Vector3(s * 0.90, y, hz + 0.050), Vector3(0.10, 0.035, 0.006), Pikku._maali(Color(0.03, 0.03, 0.03), 0.5))
 		m.putki([Vector3(s * 0.55, 0.985, hz + 0.34), Vector3(s * 0.55, 0.92, hz + 0.18), Vector3(s * 0.55, 0.70, hz + 0.012)], 0.012, Pikku._maali(Color(0.05, 0.05, 0.05), 0.5), 8, 4)
 	_pala(m, Vector3(0, 1.945, hz + 0.010), Vector3(1.76, 0.09, 0.030), valko)
 	_pala(m, Vector3(0, 1.005, hz + 0.17), Vector3(1.80, 0.036, 0.46), Pikku._puu(Color(0.62, 0.47, 0.30), Vector3.RIGHT, 3.0, 0.45))
-	# Katto: huopa ja räystäslaudat.
+	# Katto: huopa (viisi kaistaa lappeella, saumat pinnan kuviona) ja räystäslaudat.
+	var lape := Vector2(1.70, nousu + 0.30).length()
+	var huopa := B.shader_mat("res://shaders/lautaseina.gdshader", {"vari": Color(0.070, 0.070, 0.075), "karheus": 0.95, "leveys": lape / 5.0, "rako": 0.012, "poikki": Vector3(0, 0, lape / 1.70)})
 	for s: float in [-1.0, 1.0]:
 		var a := Vector2(s * 1.70, y1 - 0.30)
 		var b := Vector2(0.0, y1 + nousu)
@@ -117,9 +114,6 @@ static func _kahvi(m: Muoto) -> void:
 					pr.append(Vector3(x, v.y, v.x))
 				r.append(pr)
 			m.loft(r, q[2], true, 20.0)
-		for k in 5:  # huopakaistojen limitys
-			var c := a.lerp(b, k / 5.0 + 0.02) + nor * 0.032
-			_pala(m, Vector3(0, c.y, c.x), Vector3(3.80, 0.006, 0.05), Pikku._maali(Color(0.045, 0.045, 0.050), 0.95))
 		_pala(m, Vector3(0, a.y - 0.005, a.x + s * 0.012), Vector3(3.84, 0.13, 0.024), valko)
 		for x: float in [-1.91, 1.91]:
 			var r2 := []
