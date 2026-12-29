@@ -18699,6 +18699,7 @@ func _test_paakuva(hahmo: Node3D, kuva: Callable) -> void:
 ## tunniksi pois), yli 1,2 ‰ törkeä rattijuopumus (iso sakko). Ratsian ohittaminen pysähtymättä
 ## = isompi sakko ja maine laskee. Jalan kulkiessa ratsia ei koske pelaajaa.
 const Ratsia := preload("res://scripts/ratsia.gd")
+const Tutkapistooli := preload("res://scripts/tutkapistooli.gd")
 const RATSIA_CHANCE := 0.3
 const RATSIA_CHANCE_NIGHT := 0.6
 const RATSIA_FINE_FAULT := 20.0
@@ -18820,19 +18821,28 @@ func _tutka_roll() -> void:
 		return
 	if _roivainen == null or not is_instance_valid(_roivainen):
 		_roivainen = Ratsia.konstaapeli(vl)
-		var gun := Node3D.new()  # tutkapistooli: tumma runko, linssi ja kahva
-		B.mesh(gun, B.boxm(Vector3(0.07, 0.09, 0.2)), Vector3(0, 0.04, -0.05), Color(0.15, 0.15, 0.17))
-		B.mesh(gun, B.cyl(0.035, 0.035, 0.03, 12), Vector3(0, 0.05, -0.16), Color(0.5, 0.1, 0.1), Vector3(90, 0, 0))
-		B.mesh(gun, B.boxm(Vector3(0.04, 0.1, 0.05)), Vector3(0, -0.04, 0.0), Color(0.1, 0.1, 0.1))
-		_roivainen.attach("hand_r", gun, Vector3.ZERO)
-		gun.name = "tutka"
 	var at: Vector3 = vl.poliisi_roadside if _tutka else vl.poliisi_yard
 	_roivainen.position = at
-	_roivainen.rotation.y = B.yaw_to(vl.poliisi_out)
+	var katse: Vector3 = vl.poliisi_out
+	if _tutka:  # tutka mittaa vain tietä pitkin: tulosuuntaan, hieman ajorataa kohti
+		katse = (vl.road_dir(vl.nearest(vl.poliisi_front)[0]) as Vector3) + vl.poliisi_out * 0.25
+	_roivainen.rotation.y = B.yaw_to(katse)
 	_roivainen.play("Idle", 0.0)
-	var g := _roivainen.find_child("tutka", true, false)
-	if g != null:
-		g.visible = _tutka
+	_tutka_asento()
+
+
+## Tutka Roivaisen käsissä: valvoessa molemmin käsin tielle, mittauksen jälkeen kupeella lukema näytössä. Ilman tutkaa pois.
+func _tutka_asento() -> void:
+	var g: Node3D = _roivainen.get_node_or_null("tutka")
+	if not _tutka:
+		if g != null:
+			Tutkapistooli.pois(_roivainen, g)
+		return
+	if g == null:
+		g = Tutkapistooli.luo(_roivainen)
+	g.visible = true
+	Tutkapistooli.nayta(g, int(_tutka_kmh) if _tutka_stage != "" else -1)
+	Tutkapistooli.ota(_roivainen, g, _tutka_stage == "")
 
 
 func _tutka_fine() -> float:
@@ -18860,9 +18870,13 @@ func _poliisi_logic() -> void:
 	var mp: CharacterBody3D = mopo_trip.mopo
 	var d := Vector2(mp.position.x - _roivainen.position.x, mp.position.z - _roivainen.position.z).length()
 	var kmh := absf(mp.speed) * 3.6
+	if d < TUTKA_R * 3.0:  # kääntyy mopon mukana
+		_roivainen.rotation.y = lerp_angle(_roivainen.rotation.y, B.yaw_to(mp.position - _roivainen.position), 1.0 - exp(-2.5 * get_process_delta_time()))
 	if _tutka_stage == "" and d < TUTKA_R and kmh > TUTKA_LIMIT + TUTKA_TOL and rikos_osa("getaway").peitossa("vaala"):
 		# Getaway-kuvaus valeasussa (#77): Roivainen mittaa, mutta ei tunnista kuskia eikä ehdi perään.
 		_tutka_stage = "done"
+		_tutka_kmh = kmh
+		_tutka_asento()
 		_show_message("TUTKA! Roivainen mittasi %d km/h, mutta pilottilaseissa ja viiksissä kuski on tuntematon. Hän jää raapimaan päätään." % int(kmh), 4.0)
 		return
 	if _tutka_stage == "" and d < TUTKA_R and kmh > TUTKA_LIMIT + TUTKA_TOL:
@@ -18870,6 +18884,7 @@ func _poliisi_logic() -> void:
 		_tutka_kmh = kmh
 		_tutka_wait = 0.0
 		_roivainen.play("Idle_Talking", 0.2)
+		_tutka_asento()
 		Sfx.palaute("vaara")
 		tilat.first("tutka", 0.3)
 		_show_message("TUTKA! Roivainen mittasi %d km/h, rajoitus %d. Hän viittoo sivuun: pysähdy." % [int(kmh), int(TUTKA_LIMIT)], 3.5)
@@ -21978,9 +21993,7 @@ func _jatko_poliisi(po: Dictionary) -> void:
 	_tutka_kmh = float(po.get("tutka_kmh", 0.0))
 	if _roivainen != null and is_instance_valid(_roivainen) and vl.poliisi_yard != Vector3.INF:
 		_roivainen.position = vl.poliisi_roadside if _tutka else vl.poliisi_yard
-		var g := _roivainen.find_child("tutka", true, false)
-		if g != null:
-			g.visible = _tutka
+		_tutka_asento()
 		if _tutka_stage == "pysaytys":
 			_roivainen.play("Idle_Talking", 0.2)
 
@@ -31762,6 +31775,7 @@ func _maybe_screenshot() -> void:
 			var jf: Vector3 = -vl.janttu.global_basis.z  # penkin etupuoli
 			await snap.call("janttu", jp + jf * 2.4 + Vector3(0.3, 1.4, 0), jp + Vector3(0, 0.6, 0))
 			var rv: Vector3 = _roivainen.position
+			await snap.call("tutka", rv - leave * 2.0 + vl.poliisi_out * 0.9 + Vector3(0, 1.6, 0), rv + Vector3(0, 1.3, 0))
 			await snap.call("roivainen", rv + vl.poliisi_out * 3.0 + leave * 1.5 + Vector3(0, 1.5, 0), rv + Vector3(0, 1.2, 0))
 			# Ylinopeus aseman kohdalla: mittaus, pysähtyminen ja sakko.
 			mp.position = rv + leave * 12.0 - vl.poliisi_out * 4.0 + Vector3(0, 0.3, 0)
@@ -31775,6 +31789,9 @@ func _maybe_screenshot() -> void:
 			for i in 3:
 				await get_tree().process_frame
 			print("POLIISI puhe auki: %s (%s), vaihtoehdot %s" % [_talk_box.is_open(), _talk_who, _talk_options().map(func(o): return o.id)])
+			for i in 40:
+				await get_tree().process_frame
+			await snap.call("pysaytys", rv + vl.poliisi_out * 2.2 + leave * 2.2 + Vector3(0, 1.6, 0), rv + Vector3(0, 1.1, 0))
 			await snap.call("sakko", rv + vl.poliisi_out * 4.0 + leave * 4.0 + Vector3(0, 2.0, 0), rv + leave * 4.0 + Vector3(0, 1.0, 0), true)
 			var m0 := money
 			_talk_choose("sakko_maksa")

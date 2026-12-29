@@ -907,7 +907,14 @@ func street_name(gp: Vector3) -> String:
 func _rakennusvaiheet() -> Array:
 	return [["maasto", _build_terrain], ["vesi", _build_water], ["kadut", _build_streets],
 		["rata", _build_rail], ["talot", _build_buildings], ["maamerkit", _build_landmarks],
-		["puut", _build_trees], ["kalusteet", _build_furniture], ["ihmiset", _build_people], ["liikenne", _build_traffic]]
+		["puut", _build_trees], ["kalusteet", _build_furniture], ["torin kojut", _build_koju_mallit], ["ihmiset", _build_people], ["liikenne", _build_traffic]]
+
+
+## Kimmon ja Ailin tavaroiden verkot valmiiksi (kojut kokoaa getaway.gd perillä).
+func _build_koju_mallit() -> void:
+	for tee: Callable in preload("res://scripts/kojun_tavarat.gd").mallit():
+		(tee.call() as Node).free()
+		await _henki("kojujen tavarat")
 
 
 func ensure_built() -> void:
@@ -11685,7 +11692,8 @@ func _build_street_props() -> void:
 			var q := c + Vector2.from_angle(TAU * k / 24.0) * (4.0 + k * 0.5)
 			var parkissa: bool = data.parkings.any(func(pk: Dictionary) -> bool:  # ei pysäköityjen autojen väliin
 				return Geometry2D.is_point_in_polygon(q, _pts(pk.pts)) or Geometry2D.is_point_in_polygon(q + (c - q).normalized(), _pts(pk.pts)))
-			if _no_building(q, 1.5) and _paved_at(q.x, q.y) != 2 and not is_water(q.x, q.y) and not parkissa:
+			var kojulla := q.distance_to(TORI + Vector2(14, 6)) < 9.0 or q.distance_to(TORI + Vector2(8, 12)) < 8.0  # ei Kimmon ja Ailin pöytien eteen (getaway.gd)
+			if _no_building(q, 1.5) and _paved_at(q.x, q.y) != 2 and not is_water(q.x, q.y) and not parkissa and not kojulla:
 				best = q
 				break
 		if best != Vector2.INF:
@@ -11712,28 +11720,20 @@ func _a_board(p: Vector2, yaw: float, text: String) -> void:
 		l.rotation.y = 0.0 if s > 0.0 else PI
 
 
-## Pyöreä julistepylväs (kaupungintalon edessä 1961): tummanvihreä jalka ja kupukatto, kyljessä värikkäitä julisteita.
+## Pyöreä julistepylväs (julistepylvas.gd); malli tehdään kerran ja toinen pylväs on sen kopio.
+var _pylvas_malli: Node3D
+
 func _poster_column(p: Vector2) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(p.x, h(p.x, p.y), p.y)
+	var root: Node3D
+	if _pylvas_malli != null:
+		root = _pylvas_malli.duplicate()
+	else:
+		root = preload("res://scripts/julistepylvas.gd").tee()
+		B.box(root, Vector3(1.1, 2.9, 1.1), Vector3(0, 1.45, 0), Color(0, 0, 0, 0)).visible = false  # törmäys
+		_pylvas_malli = root
+	root.position = Vector3(p.x, h(p.x, p.y) + (TORI_ASFALTTI - 0.03 if p.distance_to(TORI) < 60.0 else 0.0), p.y)
+	root.rotation.y = p.x * 0.7
 	add_child(root)
-	var green := Color(0.15, 0.28, 0.2)
-	B.box(root, Vector3(1.0, 2.9, 1.0), Vector3(0, 1.45, 0), Color(0, 0, 0, 0)).visible = false
-	B.mesh(root, B.cyl(0.62, 0.66, 0.3, 20), Vector3(0, 0.15, 0), green)
-	B.mesh(root, B.cyl(0.55, 0.55, 2.4, 20), Vector3(0, 1.5, 0), Color(0.92, 0.9, 0.84))
-	B.mesh(root, B.cyl(0.7, 0.62, 0.18, 20), Vector3(0, 2.78, 0), green)
-	B.mesh(root, B.sphere(0.5, 16), Vector3(0, 2.86, 0), green).scale = Vector3(1, 0.45, 1)
-	B.mesh(root, B.sphere(0.07, 8), Vector3(0, 3.12, 0), Color(0.75, 0.62, 0.25))
-	var posters := [["KESÄ-\nTEATTERI", Color(0.95, 0.8, 0.2)], ["RUNO-\nVIIKKO", Color(0.2, 0.35, 0.65)], ["TANSSIT\nLA 21–01", Color(0.8, 0.15, 0.15)],
-		["KIRPPIS", Color(0.25, 0.55, 0.3)], ["SIRKUS", Color(0.95, 0.5, 0.15)], ["ELOKUVA", Color(0.15, 0.15, 0.18)]]
-	for k in posters.size():
-		var a := TAU * k / posters.size()
-		var dir := Vector3(sin(a), 0, cos(a))
-		var pc: Color = posters[k][1]
-		var tc := Color(0.08, 0.08, 0.1) if pc.get_luminance() > 0.5 else Color(0.97, 0.97, 0.95)
-		var pnl := Kyltit.juliste(root, str(posters[k][0]), pc, tc, Vector2(0.5, 0.75), {"fontti": ["cooper", "antiikva", "sivellin", "lihava", "cooper", "neon"][k], "siemen": k})
-		pnl.position = Vector3(0, 1.55, 0) + dir * 0.56
-		pnl.rotation.y = a
 
 
 ## Liikennevalot Anttilan kulmaan: neljä keltamustaa opastinpylvästä kulmissa, kussakin opastin tulevaa liikennettä

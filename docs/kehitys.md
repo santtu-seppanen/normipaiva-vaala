@@ -2574,7 +2574,8 @@ käännä, vaikka olkapää heiluu 2 cm.
 `--scene=lintubongaus` (`tools/testit/lintubongaus.gd`): lintubongaus Sahanrannassa. Paikka luontopolun päässä maalla ja
 vesi edessä, vihje, yöllä kiinni, jokainen laji järvellä (vesiruudun päällä, lajin korkeus), kiikari ja tarkennus (lintu
 keskellä, kiikarissa vähintään 40 px), muistikirjan valinnat (oikea ja väärä), sääksi, loppusivu, bongauslista, ensikerrat,
-tallennus ja päiväraja. Kuvat `_lb_paikka`, `_alku`, `_<laji>_paljas`, `_kiikari`, `_kirja`, `_merkitty`, `_loppu`.
+tallennus ja päiväraja. Kuvat `_lb_paikka`, `_alku`, `_<laji>_paljas`, `_kiikari`, `_kirja`, `_merkitty`, `_loppu` ja liikkeen vaiheet
+`_liike_<laji>_<n>` (sukellus, syöksy, laskeutuminen, sääksen saalis).
 `--scene=marjaostaja` (`tools/testit/marjaostaja.gd`): Vaalan marjanostaja K-Marketin pihalla. Koju pihan toisessa päässä
 kaupan ovesta, vihje auki ja kiinni (klo 9 ja 15), aamulla ei puhetta, päivän hinnat (perushinnan ±15 %, pysyvät koko päivän),
 roskat poiminnasta (`_pick_done`, räpellykset litroilla painotettuna), punnitus kiloina (mustikat roskaisena, puolukat

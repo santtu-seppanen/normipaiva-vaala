@@ -802,3 +802,121 @@ static func hillopurkki() -> Node3D:
 		kaariteksti(m, "HILLO", 0.0085, 0.0375, 0.031, 0.0, teksti, 0.95)
 		kaariteksti(m, "KOTITEKOINEN 1995", 0.0034, 0.0375, 0.0235, 0.0, teksti))
 	return n
+
+
+# --- Kahvipöytä, setelit ja tynnyri (V-945) ------------------------------------------------------------------------
+
+## Posliininen kahvikuppi aluslautasella (juuri lautasen alla, h n. 0,076): ohut huuli, koristeraita, korva +X ja lusikka lautasella.
+static func kahvikuppi(kahvia := true, raita := Color(0.16, 0.28, 0.58)) -> Node3D:
+	var n := Node3D.new()
+	_osa(n, "kahvikuppi%s/%s" % [kahvia, raita.to_html()], func(m: Muoto) -> void:
+		var posliini := _maali(Color(0.93, 0.92, 0.87), 0.14)
+		var sini := _maali(raita, 0.2)
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0, 0.0022), Vector2(0.0260, 0.0022), Vector2(0.0275, 0.0), Vector2(0.0300, 0.0), Vector2(0.0320, 0.0030), Vector2(0.0520, 0.0062), Vector2(0.0715, 0.0125), Vector2(0.0735, 0.0142),
+			Vector2(0.0725, 0.0152), Vector2(0.0510, 0.0088), Vector2(0.0300, 0.0056), Vector2(0.0240, 0.0048), Vector2(0, 0.0048)], posliini, 44, 60.0)
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.0665, 0.01355), Vector2(0.0705, 0.01510), Vector2(0.0705, 0.01530), Vector2(0.0665, 0.01375)], sini, 44, 60.0)
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0, 0.0060), Vector2(0.0200, 0.0060), Vector2(0.0205, 0.0050), Vector2(0.0225, 0.0050), Vector2(0.0235, 0.0085), Vector2(0.0300, 0.0160), Vector2(0.0365, 0.0320), Vector2(0.0395, 0.0520), Vector2(0.0408, 0.0740), Vector2(0.0412, 0.0758),
+			Vector2(0.0402, 0.0764), Vector2(0.0394, 0.0750), Vector2(0.0382, 0.0540), Vector2(0.0350, 0.0330), Vector2(0.0285, 0.0180), Vector2(0.0180, 0.0110), Vector2(0, 0.0105)], posliini, 44, 60.0)
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.0402, 0.0660), Vector2(0.0405, 0.0660), Vector2(0.0409, 0.0705), Vector2(0.0405, 0.0705)], sini, 44, 60.0)
+		if kahvia:
+			m.kansi(Muoto.soikio(Vector3(0, 0.0640, 0), Vector3(0.0389, 0, 0), Vector3(0, 0, 0.0389), 36), Vector3.UP, _maali(Color(0.20, 0.10, 0.045), 0.25))
+			m.kansi(Muoto.soikio(Vector3(0, 0.0642, 0), Vector3(0.0368, 0, 0), Vector3(0, 0, 0.0368), 36), Vector3.UP, _maali(Color(0.045, 0.020, 0.010), 0.05))
+		m.putki([Vector3(0.0385, 0.0660, 0), Vector3(0.0500, 0.0680, 0), Vector3(0.0600, 0.0590, 0), Vector3(0.0585, 0.0430, 0), Vector3(0.0470, 0.0330, 0), Vector3(0.0350, 0.0300, 0)], 0.0030, posliini, 10, 6)
+		var teras := _metalli(Color(0.80, 0.81, 0.83), 0.18)
+		m.putki([Vector3(-0.030, 0.0125, 0.0480), Vector3(0.000, 0.0145, 0.0530), Vector3(0.040, 0.0185, 0.0545), Vector3(0.068, 0.0215, 0.0530)], 0.0014, teras, 8, 4)
+		m.loft([Muoto.soikio(Vector3(-0.0560, 0.0125, 0.0420), Vector3(0.0010, 0, -0.003), Vector3(0, 0.0004, 0), 14), Muoto.soikio(Vector3(-0.0500, 0.0112, 0.0435), Vector3(0.0018, 0, -0.0085), Vector3(0, 0.0007, 0), 14),
+			Muoto.soikio(Vector3(-0.0400, 0.0110, 0.0460), Vector3(0.0020, 0, -0.0090), Vector3(0, 0.0007, 0), 14), Muoto.soikio(Vector3(-0.0300, 0.0125, 0.0480), Vector3(0.0004, 0, -0.0024), Vector3(0, 0.0010, 0), 14)], teras, true, 60.0))
+	return n
+
+
+## Leivoslautanen (juuri pohjassa, säde r): loiva reuna ja koristeraita.
+static func leivoslautanen(r := 0.13, raita := Color(0.16, 0.28, 0.58)) -> Node3D:
+	var n := Node3D.new()
+	_osa(n, "leivoslautanen%.2f" % r, func(m: Muoto) -> void:
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0, 0.0025), Vector2(r * 0.50, 0.0025), Vector2(r * 0.52, 0.0), Vector2(r * 0.57, 0.0), Vector2(r * 0.66, 0.0050), Vector2(r * 0.985, 0.0165), Vector2(r, 0.0185), Vector2(r * 0.985, 0.0200), Vector2(r * 0.65, 0.0090), Vector2(r * 0.58, 0.0065), Vector2(0, 0.0065)],
+			_maali(Color(0.93, 0.92, 0.87), 0.14), 48, 60.0)
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(r * 0.915, 0.01775), Vector2(r * 0.955, 0.01905), Vector2(r * 0.955, 0.01930), Vector2(r * 0.915, 0.01800)], _maali(raita, 0.2), 48, 60.0))
+	return n
+
+
+## Pulla (halkaisija n. 8 cm): kiiltävä ruskea kuori, vaalea alareuna ja raesokeria päällä.
+static func pulla(siemen := 0) -> Node3D:
+	var n := Node3D.new()
+	_osa(n, "pulla%d" % (siemen % 3), func(m: Muoto) -> void:
+		var kuori := _maali(Color(0.60, 0.33, 0.12), 0.35)
+		var renkaat := []
+		for q: Array in [[0.0, 0.80], [0.004, 0.94], [0.012, 1.0], [0.020, 0.98], [0.030, 0.86], [0.038, 0.62], [0.043, 0.32], [0.0445, 0.06]]:
+			var r := PackedVector3Array()
+			for k in 28:
+				var a := TAU * k / 28.0
+				var s: float = 0.040 * q[1] * (1.0 + 0.030 * sin(a * 2.0 + siemen * 1.7) + 0.012 * sin(a * 5.0 + siemen))
+				r.append(Vector3(cos(a) * s, q[0], sin(a) * s))
+			renkaat.append(r)
+		m.loft(renkaat.slice(0, 3), _maali(Color(0.80, 0.58, 0.30), 0.7), true, 70.0)
+		m.loft(renkaat.slice(2), kuori, true, 70.0)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 40 + siemen % 3
+		var sokeri := _maali(Color(0.95, 0.94, 0.90), 0.4)
+		for i in 34:
+			var a := rng.randf() * TAU
+			var u := sqrt(rng.randf()) * 0.80
+			var y := 0.0445 - 0.0165 * u * u - 0.0035 * pow(u, 6.0)
+			var p := Vector3(cos(a) * u * 0.0345, y, sin(a) * u * 0.0345)
+			var k := rng.randf_range(0.0011, 0.0019)
+			m.loft([PackedVector3Array([p + Vector3(-k, -k, -k), p + Vector3(k, -k, -k), p + Vector3(k, k, -k), p + Vector3(-k, k, -k)]), PackedVector3Array([p + Vector3(-k, -k, k), p + Vector3(k, -k, k), p + Vector3(k, k, k), p + Vector3(-k, k, k)])], sokeri, true, 20.0))
+	return n
+
+
+## Setelinippu (142 x 69 x 11 mm, juuri alapinnassa): vihertävät markat, reunassa arkkien raidat ja pankin paperivyö.
+static func setelinippu(vari := Color(0.42, 0.52, 0.42)) -> Node3D:
+	var n := Node3D.new()
+	_osa(n, "setelinippu%s" % vari.to_html(), func(m: Muoto) -> void:
+		var paperi := _maali(vari, 0.85)
+		var reuna := [_maali(Color(0.80, 0.79, 0.72), 0.9), _maali(vari.lerp(Color(0.70, 0.70, 0.64), 0.5), 0.9)]
+		var pala := func(p: Vector3, k: Vector3, mat: Material) -> void:
+			var h := k / 2.0
+			m.loft([PackedVector3Array([p + Vector3(-h.x, -h.y, -h.z), p + Vector3(h.x, -h.y, -h.z), p + Vector3(h.x, h.y, -h.z), p + Vector3(-h.x, h.y, -h.z)]), PackedVector3Array([p + Vector3(-h.x, -h.y, h.z), p + Vector3(h.x, -h.y, h.z), p + Vector3(h.x, h.y, h.z), p + Vector3(-h.x, h.y, h.z)])], mat, true, 20.0)
+		for k in 8:
+			pala.call(Vector3(0.0004 * sin(k * 2.7), 0.0007 + k * 0.00135, 0.0004 * cos(k * 3.9)), Vector3(0.142, 0.00135, 0.069), reuna[k % 2])
+		var y := 0.0112
+		pala.call(Vector3(0, y, 0), Vector3(0.142, 0.0003, 0.069), _maali(Color(0.83, 0.82, 0.74), 0.85))  # valkoinen reunus
+		pala.call(Vector3(0, y + 0.0003, 0), Vector3(0.132, 0.0003, 0.059), paperi)
+		pala.call(Vector3(0.040, y + 0.0006, 0), Vector3(0.034, 0.0003, 0.047), _maali(vari.darkened(0.35), 0.85))  # muotokuvan kenttä
+		m.kansi(Muoto.soikio(Vector3(0.040, y + 0.0009, 0.002), Vector3(0.0105, 0, 0), Vector3(0, 0, 0.0150), 22), Vector3.UP, _maali(vari.lightened(0.35), 0.85))
+		var o := m.tf
+		m.tf = o * Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3.ZERO)
+		tasoteksti(m, "100", 0.0130, Vector3(-0.044, -0.018, y + 0.0007), _maali(vari.darkened(0.45), 0.85))
+		m.tf = o
+		pala.call(Vector3(-0.004, 0.0060, 0), Vector3(0.030, 0.0134, 0.0702), _maali(Color(0.86, 0.80, 0.62), 0.9)))  # vyö
+	return n
+
+
+## Peltinen öljytynnyri pystyssä (juuri pohjassa): pohja- ja kansivanne, kaksi vierintävannetta, painunut kansi tulppineen ja ruostetta.
+static func peltitynnyri(vari := Color(0.18, 0.32, 0.25), r := 0.235, h := 0.66) -> Node3D:
+	var n := Node3D.new()
+	_osa(n, "peltitynnyri%s/%.3f/%.3f" % [vari.to_html(), r, h], func(m: Muoto) -> void:
+		var maali := _maali(vari, 0.45)
+		var ruoste := _maali(Color(0.30, 0.14, 0.07), 0.95)
+		var prof := [Vector2(0, 0.012), Vector2(r - 0.008, 0.012), Vector2(r - 0.004, 0.0), Vector2(r + 0.004, 0.0), Vector2(r + 0.006, 0.006), Vector2(r + 0.004, 0.014), Vector2(r, 0.020)]
+		for y0: float in [h * 0.345, h * 0.655]:
+			for q: Array in [[-0.024, 0.0], [-0.014, 0.003], [-0.006, 0.0095], [0.0, 0.0115], [0.006, 0.0095], [0.014, 0.003], [0.024, 0.0]]:
+				prof.append(Vector2(r + q[1], y0 + q[0]))
+		prof.append_array([Vector2(r, h - 0.020), Vector2(r + 0.004, h - 0.014), Vector2(r + 0.006, h - 0.006), Vector2(r + 0.004, h), Vector2(r - 0.004, h), Vector2(r - 0.007, h - 0.014), Vector2(0, h - 0.014)])
+		m.sorvi(Vector3.ZERO, Vector3.UP, prof, maali, 48, 35.0)
+		for q: Array in [[0.62, 0.030], [-0.60, 0.019]]:  # täyttö- ja ilmatulppa
+			m.sorvi(Vector3(r * q[0], h - 0.014, r * 0.15), Vector3.UP, [Vector2(0, 0), Vector2(q[1], 0), Vector2(q[1], 0.007), Vector2(q[1] * 0.85, 0.009), Vector2(q[1] * 0.80, 0.005), Vector2(0, 0.005)], _metalli(Color(0.52, 0.52, 0.52), 0.5), 24)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(vari.to_html())
+		for i in 26:  # ruostelaikut vanteiden ja reunojen kohdalla
+			var a := rng.randf() * TAU
+			var y: float = [0.024, h * 0.345, h * 0.655, h - 0.024][i % 4] + rng.randf_range(-0.014, 0.014) * (1.0 if i % 4 in [0, 3] else 0.5)
+			var rr := r + (0.0008 if i % 4 in [0, 3] else 0.0122)
+			var w := rng.randf_range(0.010, 0.034) / r
+			var k := rng.randf_range(0.004, 0.010)
+			var piiri := []
+			for j in 7:
+				var t := j / 6.0 * 2.0 - 1.0
+				var kk := k * sqrt(maxf(0.0, 1.0 - t * t)) * (1.0 + 0.4 * sin(j * 2.3 + i))
+				piiri.append(PackedVector3Array([Vector3(cos(a + t * w) * rr, y - kk, sin(a + t * w) * rr), Vector3(cos(a + t * w) * rr, y + kk * 0.8, sin(a + t * w) * rr)]))
+			m.avoin(piiri, ruoste, Vector3(cos(a), 0, sin(a)), 60.0))
+	return n

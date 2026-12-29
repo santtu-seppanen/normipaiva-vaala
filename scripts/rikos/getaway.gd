@@ -21,6 +21,12 @@ const Looks := preload("res://scripts/looks.gd")
 const Ratsia := preload("res://scripts/ratsia.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Moottori := preload("res://scripts/moottori.gd")
+const TorinTavarat := preload("res://scripts/torin_tavarat.gd")
+const KojunTavarat := preload("res://scripts/kojun_tavarat.gd")
+const Pikku := preload("res://scripts/pikkuesineet.gd")
+const Videokamera := preload("res://scripts/videokamera.gd")
+const Tyokalut := preload("res://scripts/tyokalut.gd")
+const Kartio := preload("res://scripts/liikennekartio.gd")
 
 const HINTA_KAMERA := 45.0
 const HINTA_TELINE := 8.0
@@ -233,84 +239,78 @@ func _myyja(root: Node3D, k: Node3D, p: Vector2, face: Vector2, look: Dictionary
 	return ch
 
 
-## Torikoju: pöytä, pressukatto tolpilla, kyltti "VIDEO-KAINUU · KAMERAT · KASETIT", pöydällä kamera ja kasettipino.
+## Torikoju: lankkupöytä, raitakatos tolpilla, etuhelma, kyltti "VIDEO-KAINUU · KAMERAT · KASETIT" ja tavarat (kojun_tavarat.gd).
+## Solmun y on maasto; rakenteet ovat torin asfaltin päällä (PINTA).
 func _koju(root: Node3D, k: Node3D, p: Vector2, face: Vector2) -> Node3D:
 	var n := Node3D.new()
 	n.position = Vector3(p.x, k.h(p.x, p.y), p.y)
 	n.rotation.y = B.yaw_to(Vector3(-face.x, 0, -face.y))  # +Z = asiakkaan puoli (torille)
 	root.add_child(n)
-	var wood := Color(0.55, 0.4, 0.25)
-	B.mesh(n, B.boxm(Vector3(2.0, 0.06, 0.8)), Vector3(0, 0.9, 0.3), wood)
-	B.mesh(n, B.boxm(Vector3(2.0, 0.84, 0.04)), Vector3(0, 0.45, 0.68), Color(0.2, 0.3, 0.55))  # etuhelma
-	for sx: float in [-0.95, 0.95]:
-		for sz: float in [-0.1, 0.7]:
-			B.mesh(n, B.cyl(0.03, 0.03, 2.3, 8), Vector3(sx, 1.15, sz), Color(0.75, 0.75, 0.78))
-	var roof := B.mesh(n, B.boxm(Vector3(2.2, 0.04, 1.1)), Vector3(0, 2.32, 0.3), Color(0.85, 0.2, 0.18))
-	roof.rotation.x = deg_to_rad(-6)
-	for i in 6:  # raidallinen reunus
-		B.mesh(n, B.boxm(Vector3(0.36, 0.14, 0.02)), Vector3(-0.92 + i * 0.37, 2.2, 0.86), Color(0.85, 0.2, 0.18) if i % 2 == 0 else Color(0.95, 0.95, 0.92))
-	var plate := B.sign_plate(n, "VIDEO-KAINUU\nKAMERAT · KASETIT · TELINEET", Color(0.12, 0.18, 0.4), Color(1, 0.9, 0.3), 0.36, 40)
-	plate.position = Vector3(0, 2.58, 0.8)
-	var aukiolo := B.sign_plate(n, "AUKI 9–18", Color(0.96, 0.95, 0.9), Color(0.1, 0.1, 0.12), 0.1, 22, Color(0.75, 0.2, 0.18))
-	aukiolo.position = Vector3(0.5, 0.6, 0.716)  # etuhelman pinnassa
-	# Pöydällä kamera, kasetteja ja teline (pakataan pois, kun koju on kiinni).
-	var tavarat := Node3D.new()
-	n.add_child(tavarat)
+	var v := Node3D.new()
+	v.position.y = PINTA
+	n.add_child(v)
+	var poyta := TorinTavarat.myyntipoyta(2.0, 0.8, KojunTavarat.KOJU_KANSI)
+	poyta.position.z = 0.3
+	v.add_child(poyta)
+	var helma := KojunTavarat.helma(1.98, 0.76, Color(0.12, 0.20, 0.45))
+	helma.position = Vector3(0, KojunTavarat.KOJU_KANSI - 0.008, 0.705)  # kiinni kannen etureunassa: ei rakoa
+	v.add_child(helma)
+	for sx: float in [-1.03, 1.03]:
+		for sz: float in [-0.70, 0.80]:
+			var t := TorinTavarat.tolppa(2.26)
+			t.position = Vector3(sx, 0, sz)
+			v.add_child(t)
+	var katos := TorinTavarat.raitakatos(2.24, 1.7, Color(0.66, 0.09, 0.08))
+	katos.position = Vector3(0, 2.30, 0.05)
+	v.add_child(katos)
+	B.kamerakatto(v, Vector3(2.24, 0.05, 1.7), Vector3(0, 2.32, 0.05))
+	var plate := B.sign_plate(v, "VIDEO-KAINUU\nKAMERAT · KASETIT · TELINEET", Color(0.12, 0.18, 0.4), Color(1, 0.9, 0.3), 0.36, 40)
+	plate.position = Vector3(0, 2.53, 0.93)
+	for sx: float in [-0.5, 0.5]:  # kyltin kannattimet katoksen etupuusta
+		var kannatin := TorinTavarat.tolppa(0.46)
+		kannatin.scale = Vector3(0.6, 1.0, 0.4)
+		kannatin.position = Vector3(sx, 2.25, 0.895)
+		v.add_child(kannatin)
+	var aukiolo := B.sign_plate(v, "AUKI 9–18", Color(0.96, 0.95, 0.9), Color(0.1, 0.1, 0.12), 0.1, 22, Color(0.75, 0.2, 0.18))
+	aukiolo.position = Vector3(0.5, 0.56, 0.737)  # etuhelman pinnassa
+	var tavarat := Node3D.new()  # pakataan pois, kun koju on kiinni
+	v.add_child(tavarat)
 	n.set_meta("tavarat", tavarat)
-	var cam := Node3D.new()
-	B.mesh(cam, B.boxm(Vector3(0.1, 0.11, 0.2)), Vector3.ZERO, Color(0.08, 0.08, 0.09))
-	B.mesh(cam, B.cyl(0.035, 0.038, 0.08, 12), Vector3(0, 0.01, 0.13), Color(0.08, 0.08, 0.09), Vector3(90, 0, 0))
-	cam.position = Vector3(-0.5, 0.99, 0.45)
-	cam.rotation.y = 0.5
-	tavarat.add_child(cam)
-	for i in 5:
-		B.mesh(tavarat, B.boxm(Vector3(0.1, 0.025, 0.065)), Vector3(0.3, 0.945 + i * 0.027, 0.35), [Color(0.1, 0.1, 0.1), Color(0.75, 0.1, 0.1), Color(0.1, 0.1, 0.4)][i % 3])
-	B.mesh(tavarat, B.boxm(Vector3(0.05, 0.012, 0.18)), Vector3(0.7, 0.94, 0.45), Color(0.45, 0.45, 0.47))
+	var kamera_esilla := Node3D.new()
+	Videokamera.tee(kamera_esilla, false)
+	KojunTavarat.videokojun_tavarat(tavarat, kamera_esilla)
 	var body := StaticBody3D.new()
 	n.add_child(body)
 	body.add_child(B.box_shape(Vector3(2.0, 1.0, 0.85), Vector3(0, 0.5, 0.3)))
 	return n
 
 
-## Kirppispöytä: pöytäliina, aurinkolasit, viikset kortilla, huppari ja vanhoja levyjä.
+## Kirppispöytä: pöytäliina, jonka päällä pilottilasit, viikset kortilla, huppari, levylaatikko ja Ailin kahvit.
 func _poyta(root: Node3D, k: Node3D, p: Vector2, face: Vector2) -> void:
 	var n := Node3D.new()
-	n.position = Vector3(p.x, k.h(p.x, p.y), p.y)
+	n.position = Vector3(p.x, k.h(p.x, p.y) + PINTA, p.y)
 	n.rotation.y = B.yaw_to(Vector3(-face.x, 0, -face.y))
 	root.add_child(n)
-	B.mesh(n, B.boxm(Vector3(1.4, 0.04, 0.7)), Vector3(0, 0.75, 0), Color(0.9, 0.85, 0.7))
-	B.mesh(n, B.boxm(Vector3(1.42, 0.3, 0.72)), Vector3(0, 0.6, 0), Color(0.85, 0.75, 0.55))
-	for sx: float in [-0.65, 0.65]:
-		for sz: float in [-0.3, 0.3]:
-			B.mesh(n, B.boxm(Vector3(0.04, 0.45, 0.04)), Vector3(sx, 0.225, sz), Color(0.3, 0.3, 0.3))
+	n.add_child(TorinTavarat.myyntipoyta(1.4, 0.7, KojunTavarat.KIRPPIS_KANSI - 0.004))
+	n.add_child(KojunTavarat.liina(1.42, 0.72, KojunTavarat.KIRPPIS_KANSI - 0.004, 0.34, Color(0.80, 0.70, 0.50), Color(0.58, 0.14, 0.12)))
 	var tavarat := Node3D.new()  # pakataan pois, kun kirppis on kiinni
 	n.add_child(tavarat)
-	var lasit := Node3D.new()
-	lasit.position = Vector3(-0.35, 0.785, 0.1)
-	tavarat.add_child(lasit)
-	for s in [-1.0, 1.0]:
-		B.mesh(lasit, B.sphere(0.5, 10), Vector3(s * 0.035, 0, 0), Color(0.05, 0.06, 0.07)).scale = Vector3(0.05, 0.01, 0.042)
-	B.mesh(tavarat, B.boxm(Vector3(0.1, 0.005, 0.14)), Vector3(-0.1, 0.775, 0.12), Color(0.95, 0.95, 0.9))  # viiksikortti
-	B.mesh(tavarat, B.sphere(0.5, 8), Vector3(-0.1, 0.785, 0.12), Color(0.12, 0.08, 0.05)).scale = Vector3(0.07, 0.015, 0.02)
-	B.mesh(tavarat, B.boxm(Vector3(0.45, 0.06, 0.35)), Vector3(0.35, 0.8, 0.0), Color(0.25, 0.3, 0.25))  # huppari
-	for i in 4:
-		B.mesh(tavarat, B.boxm(Vector3(0.31, 0.31, 0.01)), Vector3(0.1 + i * 0.012, 0.93, -0.25), Color(0.2 + i * 0.15, 0.2, 0.5 - i * 0.1), Vector3(-75, 0, 0))
+	KojunTavarat.kirppiksen_tavarat(tavarat, (load("res://scripts/perhotarvikkeet.gd") as GDScript).termos(), Pikku.kahvimuki())
 	_k["poyta_tavarat"] = tavarat
 	var plate := B.sign_plate(n, "KIRPPIS", Color(0.25, 0.55, 0.3), Color(1, 1, 1), 0.16, 40)
-	plate.position = Vector3(0, 0.6, 0.37)
+	plate.position = Vector3(0, 0.62, 0.40)
 	var body := StaticBody3D.new()
 	n.add_child(body)
 	body.add_child(B.box_shape(Vector3(1.4, 0.8, 0.7), Vector3(0, 0.4, 0)))
 
 
-## Lähtömerkki: maahan liidulla "START"-ruutu ja tötsä. Näkyy vain, kun kamera on asennettu.
+## Lähtömerkki: tötsä kadun kummallakin laidalla. Näkyy vain, kun kamera on asennettu.
 func _lahtomerkki(root: Node3D, p: Vector3) -> Node3D:
 	var n := Node3D.new()
 	n.position = p
 	root.add_child(n)
 	for s in [-1.0, 1.0]:
-		B.mesh(n, B.cyl(0.03, 0.18, 0.5, 10), Vector3(s * 2.0, 0.25, 0), Color(1.0, 0.45, 0.05))
-		B.mesh(n, B.cyl(0.031, 0.17, 0.08, 10), Vector3(s * 2.0, 0.3, 0), Color(0.95, 0.95, 0.95))
+		Kartio.luo(n, 0.5).position.x = s * 2.0
 	return n
 
 
@@ -415,17 +415,13 @@ func _v_rakenna(vl: Node3D) -> void:
 	reiska.play("Idle", 0.0)
 	_v["reiska"] = reiska
 	reiska.set_meta("kupla", B.bubble(reiska, Vector3(0, 2.0, 0), Color.WHITE, 0.7))
-	var tb := Node3D.new()  # työpukki: peltiä, teippirulla ja vasara
+	var tb := Node3D.new()  # työpukki: peltitelineitä, teippirulla ja vasara
 	tb.position = rp + side * 1.2 + out * 0.3
-	tb.position.y = vl.h(tb.position.x, tb.position.z)
+	tb.position.y = vl.h(tb.position.x, tb.position.z) + PINTA
 	tb.rotation.y = reiska.rotation.y
 	root.add_child(tb)
-	B.mesh(tb, B.boxm(Vector3(1.0, 0.05, 0.4)), Vector3(0, 0.72, 0), Color(0.5, 0.38, 0.22))
-	for sx: float in [-0.42, 0.42]:
-		B.mesh(tb, B.boxm(Vector3(0.05, 0.7, 0.35)), Vector3(sx, 0.35, 0), Color(0.45, 0.33, 0.2))
-	B.mesh(tb, B.boxm(Vector3(0.3, 0.01, 0.2)), Vector3(-0.2, 0.75, 0), Color(0.62, 0.62, 0.65))
-	B.mesh(tb, B.cyl(0.05, 0.05, 0.05, 14), Vector3(0.2, 0.77, 0.05), Color(0.6, 0.6, 0.62))
-	B.mesh(tb, B.boxm(Vector3(0.25, 0.03, 0.03)), Vector3(0.25, 0.76, -0.1), Color(0.55, 0.35, 0.2))
+	tb.add_child(KojunTavarat.tyotaso())
+	KojunTavarat.tyotason_tavarat(tb, Tyokalut.vasara())
 	# Reitti: Vaalantietä K-marketin kohdalta pidemmälle suunnalle VAALA_PITUUS metriä.
 	var ni: Array = vl.nearest(dp)
 	var i0: int = ni[0]
@@ -1634,6 +1630,12 @@ func testi(arg: String) -> void:
 	print("GETAWAY koju %s, Aili %s, reitti %d pistettä, lähtö %s" % [kimmo.position.round(), aili.position.round(), (_k.reitti as Array).size(), (_k.lahto as Vector3).round()])
 	var kf := kimmo.global_basis.z * -1.0
 	await _lahikuva("_01_koju", kimmo.global_position + kf * 5.5 + Vector3(0, 2.2, 0) + kimmo.global_basis.x * 2.0, kimmo.global_position + Vector3(0, 1.2, 0) - kf * 0.6, 50.0)
+	var kn: Node3D = _k.koju
+	await _lahikuva("_01b_kojun_tavarat", kn.global_transform * Vector3(0.5, 1.75, 1.75), kn.global_transform * Vector3(0.0, 0.98, 0.30), 58.0)
+	await _lahikuva("_01c_koju_edesta", kn.global_transform * Vector3(-1.6, 1.75, 4.6), kn.global_transform * Vector3(0, 1.45, 0.2), 48.0)
+	var kp: Node3D = (_k.poyta_tavarat as Node3D).get_parent()
+	await _lahikuva("_01d_kirppis", kp.global_transform * Vector3(-0.8, 1.6, 2.6), kp.global_transform * Vector3(0, 0.75, 0), 42.0)
+	await _lahikuva("_01e_kirppiksen_tavarat", kp.global_transform * Vector3(-0.15, 1.45, 1.05), kp.global_transform * Vector3(-0.02, 0.80, 0.05), 60.0)
 	var Asento: GDScript = load("res://tools/testit/asento.gd")
 	var lapi: int = Asento.solids(kimmo, k, 2.0) + Asento.solids(aili, k, 2.0)
 	print("GETAWAY läpimenot Kajaani %d" % lapi)
@@ -1673,6 +1675,7 @@ func testi(arg: String) -> void:
 		_vika("kamera ei asentunut")
 	var mg: Vector3 = k.mopo.global_position
 	await _lahikuva("_02_kamera_mopossa", mg + k.mopo.global_basis.x * 1.0 - k.mopo.global_basis.z * 1.2 + Vector3(0, 1.4, 0), mg + Vector3(0, 1.05, 0) - k.mopo.global_basis.z * 0.45, 35.0)
+	await _lahikuva("_02b_lahtomerkki", kn.get_parent().global_transform * (_k.lahto as Vector3) + Vector3(2.5, 1.6, 5.0), kn.get_parent().global_transform * (_k.lahto as Vector3) + Vector3(0, 0.3, 0), 50.0)
 	# Selkään ja lähtöön.
 	k._mopo_on()
 	k.mopo.position = lahto + Vector3(0, 0.6, 0)
@@ -1946,6 +1949,7 @@ func _testi_vaala() -> void:
 	var reiska: Node3D = _v.reiska
 	var rg := reiska.global_position
 	await _lahikuva("_09_reiska", rg - reiska.global_basis.z * 4.0 + Vector3(0, 1.8, 0) + reiska.global_basis.x * 1.5, rg + Vector3(0, 1.1, 0), 50.0)
+	await _lahikuva("_09b_tyopukki", rg - reiska.global_basis.z * 2.2 + Vector3(0, 1.7, 0) - reiska.global_basis.x * 0.4, rg - reiska.global_basis.x * 1.2 - reiska.global_basis.z * 0.3 + Vector3(0, 0.7, 0), 50.0)
 	var Asento: GDScript = load("res://tools/testit/asento.gd")
 	var lapi: int = Asento.solids(reiska, vl, 2.0)
 	print("GETAWAY läpimenot Vaala %d" % lapi)

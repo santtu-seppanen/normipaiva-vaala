@@ -7,6 +7,7 @@ extends Node
 ## Kuvat: paikka, alku (kiikari kaulalla), jokaisesta lajista paljain silmin, kiikarilla ja muistikirja, loppu.
 
 const Game := preload("res://scripts/lintu_game.gd")
+const PITUUS := {"kuikka": 0.64, "telkka": 0.43, "lokki": 1.1, "tiira": 0.8, "saaksi": 1.6}  # mallin oikea pituus tai siipiväli (m)
 
 var main
 var vikoja := 0
@@ -48,6 +49,44 @@ func _odota(s: float, g = null, lintu := false) -> void:
 		el += get_process_delta_time()
 		if g != null and lintu and not g.state().lintu.is_empty():
 			g.aim_at((g.state().lintu.node as Node3D).position)
+
+
+## Liikkeet kiikarilla ilman tarkennusta: telkkäparin lento ja lasku, tiiran ja sääksen syöksy, lokin lyönti. Kuva joka vaiheesta;
+## vedenpinnan alle saa mennä vain uivan linnun vatsa.
+func _liikkeet(g, vl: Node3D) -> void:
+	var vaiheet := {"telkka": [2.0, 4.9, 5.7, 8.0], "lokki": [0.35, 0.6, 3.0], "tiira": [0.4, 0.62, 1.2], "saaksi": [1.5, 4.2, 5.6, 6.5, 8.5, 12.0]}
+	for laji: String in vaiheet:
+		g.tuo_heti(laji)
+		await _frames(2)
+		var L: Dictionary = g.state().lintu
+		if laji == "saaksi":
+			L.seuraava = 0.0
+		elif laji == "tiira":
+			L.seuraava = 0.0
+			L.syoksy = 0.0
+			L.pos = L.keski
+		g.kiikari_bot = true
+		var alin := 1e9
+		var k := 0
+		var el := 0.0
+		while k < vaiheet[laji].size() and el < 20.0:
+			g.aim_at((L.node as Node3D).position)
+			g._tark = 0.0
+			await get_tree().process_frame
+			el += get_process_delta_time()
+			var t: float = L.syoksy if laji in ["tiira", "saaksi"] else L.t
+			alin = minf(alin, (L.node as Node3D).position.y - vl.water_y(L.pos.x, L.pos.z))
+			if t >= vaiheet[laji][k]:
+				g.aim_at((L.node as Node3D).position)
+				g._tark = 0.0
+				await _snap("liike_%s_%d" % [laji, k])
+				k += 1
+		_ok(k == vaiheet[laji].size(), "%s: liikkeen vaiheet %d/%d (%.1f s)" % [laji, k, vaiheet[laji].size(), el])
+		_ok(alin > -0.05, "%s: alimmillaan %.2f m vedestä" % [laji, alin])
+		if laji == "saaksi":
+			_ok(L.parts.kala.visible, "sääksellä kala kynsissä")
+		g.kiikari_bot = false
+		await _odota(0.6)
 
 
 func run() -> void:
@@ -159,7 +198,8 @@ func run() -> void:
 				break
 			g.aim_at((LL.node as Node3D).position)
 			var k: Vector2 = g._kulma(LL)
-			px_max = maxf(px_max, k.y / Game.FOV_KIIKARI * get_viewport().get_visible_rect().size.y)
+			var koko: float = k.y * float(PITUUS[laji]) / float(Game.LAJIT[laji].koko)
+			px_max = maxf(px_max, koko / Game.FOV_KIIKARI * get_viewport().get_visible_rect().size.y)
 			if not kuvattu and g.state().zoom > 0.99 and g.state().tark > 0.5:
 				kuvattu = true
 				await _snap(laji + "_kiikari")
@@ -182,8 +222,10 @@ func run() -> void:
 	var r: Dictionary = g.state().r
 	print("LB tulos %s" % r)
 	_ok(r.oikein.size() == 4 and not vaarin_laji in r.oikein and r.vaarin == 1 and r.saaksi, "tulos: 4 oikein, 1 väärin, sääksi")
+	await _liikkeet(g, vl)
 	# Loppusivu: jono tyhjäksi.
 	g._jono = []
+	g.tuo_heti()  # liikekuvien viimeinen lintu pois
 	var el2 := 0.0
 	while el2 < 15.0 and g.state().state != "loppu":
 		await get_tree().process_frame
