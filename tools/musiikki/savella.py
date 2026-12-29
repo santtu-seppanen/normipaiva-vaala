@@ -149,7 +149,7 @@ class EraLM(L.AceMusicFlashTransformersLM):
 
 
 def main():
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser(description="Kasettibiisien sävellys. ACE Music: https://acemusic.ai")
     p.add_argument("lista", type=Path, help="biisit.json"); p.add_argument("ulos", type=Path, help="tuloskansio"); p.add_argument("--mallit", default="mallit/flash")
     p.add_argument("--otto", type=int, default=1, help="siemen = biisin siemen + 1000 * (otto - 1)"); p.add_argument("--vain", nargs="*")
     p.add_argument("--tarkista", action="store_true")

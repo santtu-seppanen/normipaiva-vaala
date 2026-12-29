@@ -2,7 +2,9 @@
 
 Walkmanin omat biisit (`docs/kasettibiisit.md`) on tehty tekoälymallilla **ACE-Music V1 Flash** (Hugging Face:
 `ACE-Music/ACE-Music-V1-Flash`) tavallisella suorittimella ilman näytönohjainta. Malli valittiin avoimista malleista, koska
-se laulaa suomea selvästi, sen lisenssi sallii käytön pelissä ja se mahtuu 16 Gt:n muistiin.
+se laulaa suomea selvästi, sen lisenssi sallii käytön pelissä ja se mahtuu 16 Gt:n muistiin. Mallin tekijä:
+[ACE Music](https://acemusic.ai) (ACE Music v1 Flash Community License). `nopea.py` korvaa transformers-kirjaston
+(Apache 2.0) kolme funktiota omilla versioilla.
 
 | Tiedosto | Mitä tekee |
 |---|---|

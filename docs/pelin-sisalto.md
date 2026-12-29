@@ -418,6 +418,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   ohjaimen ja lentää kopterin kotiin; F laskeutuu. Kova törmäys rikkoo kopterin päiväksi, ja järveen tipahtanut on mennyttä.
 - **Walkman ja kasetit:** repussa on aina Walkman ja kasettikotelo, jossa ovat pelin kaikki biisit kasetteina (yksi biisi kasettia
   kohden, `headphones.gd kasetit`). Klikkaa Walkmania repussa: kotelo aukeaa sivulle, ja kasetti vaihtuu klikkaamalla (biisi soi heti).
+  Kotelossa on useampi puoli: "Käännä kotelo" näyttää loput kasetit. Mukana on kymmenen omaa biisiä pelin paikoista ja hahmoista,
+  esim. "Savusaunahumppa", "Vaalasta Jaalankaan" ja "Korpi-Kalle" (`docs/kasettibiisit.md`; ei selainversiossa).
   H soittaa tai pysäyttää ja N vaihtaa seuraavan kasetin. Kuulokkeet päässä vaaran äänet kuuluvat heikommin.
 
 ### Tervahauta (issue #109, idea 5)
