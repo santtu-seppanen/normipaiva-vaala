@@ -23,6 +23,7 @@ const OnFoot := preload("res://scripts/on_foot.gd")
 const Ampumarata := preload("res://scripts/ampumarata.gd")
 const KasarmiInterior := preload("res://scripts/kasarmi_interior.gd")
 const Forest := preload("res://scripts/forest.gd")
+const Teltta := preload("res://scripts/sotilasteltta.gd")
 
 const DATA := "res://assets/kajaani/varuskunta.json"
 const CENTER := Vector2(-1240.0, 2350.0)  # Kajaanin kehyksessä; paikallinen origo
@@ -1654,11 +1655,8 @@ func _free(k: Vector2, r: float) -> bool:
 ## korkeus 2,85 m; fi.wikipedia: kahdeksan seinätolppaa ja keskitolppa): kahdeksankulmainen, matalat pystyseinät, katto
 ## keskitolpan huippuun, kaminan hormi katon läpi huipun vierestä teräsrenkaan kautta, ovikaistale yhdellä sivulla,
 ## harusnarut ja vaarnat; oliivinvihreä puuvillakangas. Aukko (ovisivu) kentälle päin (+Z). Kohde "teltta" ovella: E nukkuu yön (klo 21 jälkeen), ja
-## sammuessa herätään tähän.
-const TENT_N := 8
+## sammuessa herätään tähän. Kangas ja varusteet: sotilasteltta.gd ulkoa.
 const TENT_R := 2.5     # pohjan kulmien säde (Ø 5,0 m)
-const TENT_WALL := 1.05 # pystyseinän korkeus (käyttäjän kuvasta: n. vyötärön korkeus)
-const TENT_H := 2.85    # huippu (keskitolppa)
 const TENT_PIPE := Vector3(0.0, 0.0, -0.32)  # hormin paikka (kamina keskitolpan takana, ovelta katsoen)
 
 
@@ -1671,70 +1669,9 @@ func _build_teltta() -> void:
 	add_child(root)
 	teltta = root.position
 	teltta_dir = dir
-	var canvas := Color(0.45, 0.5, 0.36)  # oliivinvihreä puuvillakangas (kuvassa haalistunut, vaalea harmaanvihreä)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var base: Array[Vector3] = []
-	var top: Array[Vector3] = []
-	var apex := Vector3(0, TENT_H, 0)
-	for i in TENT_N:
-		var a := TAU * (i - 0.5) / TENT_N  # kulmat ±22,5°: sivu 0 (kulmien 0 ja 1 välissä) osoittaa +Z:aan
-		var d := Vector3(sin(a), 0, cos(a))
-		var gy := h(root.position.x + d.x * TENT_R, root.position.z + d.z * TENT_R) - root.position.y
-		base.append(d * (TENT_R + 0.08) + Vector3(0, minf(gy, 0.0) - 0.05, 0))
-		top.append(d * TENT_R + Vector3(0, TENT_WALL, 0))
-	for i in TENT_N:
-		var j := (i + 1) % TENT_N
-		var shade := 1.0 - 0.06 * ((i * 2) % 3)
-		var cw := Color(canvas.r * shade * 0.92, canvas.g * shade * 0.92, canvas.b * shade * 0.92)
-		var cr := Color(canvas.r * shade, canvas.g * shade, canvas.b * shade)
-		_tri_st(st, base[i], base[j], top[j], cw)
-		_tri_st(st, base[i], top[j], top[i], cw)
-		_tri_st(st, top[i], top[j], apex, cr)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.95
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
-	root.add_child(mi)
-	var seam := canvas.darkened(0.3)
-	for i in TENT_N:
-		B.tube(root, top[i], apex, 0.025, seam)  # kattosaumat kulmista huippuun
-		B.tube(root, top[i], top[(i + 1) % TENT_N], 0.02, seam)  # räystässauma
-		# Harusnarut räystäskulmista vaarnoihin.
-		var out := Vector3(top[i].x, 0, top[i].z).normalized()
-		var peg := out * (TENT_R + 1.4)
-		peg.y = h(root.position.x + peg.x, root.position.z + peg.z) - root.position.y
-		B.tube(root, top[i] + Vector3(0, -0.05, 0), peg + Vector3(0, 0.12, 0), 0.008, Color(0.82, 0.8, 0.7))
-		B.mesh(root, B.cyl(0.02, 0.015, 0.3, 6), peg + Vector3(0, 0.08, 0), Color(0.55, 0.45, 0.3))
-	# Ovikaistale sivulla 0 (+Z): tummempi päällekkäinen kangas maasta katon puoliväliin, pystysauma keskellä.
-	var mid0 := (top[0] + top[1]) / 2.0
-	var midb := (base[0] + base[1]) / 2.0
-	var n0 := Vector3(mid0.x, 0, mid0.z).normalized()
-	var door := Node3D.new()
-	door.position = Vector3(midb.x, 0, midb.z) + n0 * 0.03
-	door.rotation.y = atan2(n0.x, n0.z)
-	root.add_child(door)
-	var slope := atan2(TENT_H - TENT_WALL, mid0.length())
-	B.mesh(door, B.boxm(Vector3(1.1, TENT_WALL + 0.05, 0.02)), Vector3(0, TENT_WALL / 2.0, 0), canvas.darkened(0.18))
-	var flap := Node3D.new()
-	flap.position = Vector3(0, TENT_WALL, 0)
-	flap.rotation.x = -slope
-	door.add_child(flap)
-	B.mesh(flap, B.boxm(Vector3(1.1, 0.5, 0.02)), Vector3(0, 0.25, 0.01), canvas.darkened(0.18))
-	B.mesh(door, B.boxm(Vector3(0.03, TENT_WALL, 0.03)), Vector3(0, TENT_WALL / 2.0, 0.015), seam)
-	# Keskitolpan pää huipussa ja kaminan hormi (4,5 tuumaa) katon läpi huipun takaa teräsrenkaan kautta.
-	B.mesh(root, B.cyl(0.04, 0.05, 0.14, 8), apex + Vector3(0, 0.05, 0), Color(0.4, 0.32, 0.22))
-	var apo := TENT_R * cos(PI / TENT_N)
-	var roof_ang := atan2(TENT_H - TENT_WALL, apo)
-	var py := TENT_H - (TENT_H - TENT_WALL) * TENT_PIPE.length() / apo
-	var pipe_col := Color(0.2, 0.17, 0.15)
-	B.mesh(root, B.cyl(0.057, 0.057, TENT_H + 0.75 - py, 10), TENT_PIPE + Vector3(0, (py + TENT_H + 0.75) / 2.0, 0), pipe_col)
-	B.mesh(root, B.cyl(0.13, 0.13, 0.03, 14), TENT_PIPE + Vector3(0, py + 0.02, 0), Color(0.5, 0.5, 0.48), Vector3(-rad_to_deg(roof_ang), 0, 0))
-	B.mesh(root, B.cyl(0.02, 0.12, 0.07, 10), TENT_PIPE + Vector3(0, TENT_H + 0.8, 0), pipe_col)  # kipinähattu
+	Teltta.ulkoa(root, Vector2(TENT_PIPE.x, TENT_PIPE.z), func(x: float, z: float) -> float:
+		var q := root.transform * Vector3(x, 0, z)
+		return h(q.x, q.z) - root.position.y)
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	var cs := CollisionShape3D.new()
@@ -1746,16 +1683,6 @@ func _build_teltta() -> void:
 	body.add_child(cs)
 	var dp := at + dir * (TENT_R + 1.0)
 	spots["teltta"] = [kp(dp), "[E] Kipinävuoro ja yö teltassa (klo 21 jälkeen)", 2.2]
-
-
-func _tri_st(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
-	var n := (b - a).cross(c - a).normalized()
-	if n.dot(Vector3(a.x + b.x + c.x, 0, a.z + b.z + c.z)) < 0.0 and n.y < 0.99:
-		n = -n  # ulospäin (kaksipuolinen materiaali: kiertosuunnalla ei väliä)
-	st.set_color(col)
-	st.set_normal(n)
-	for v: Vector3 in [a, b, c]:
-		st.add_vertex(v)
 
 
 ## Hahmon paikka ja suunta teltan edessä (herääminen): katse poispäin teltasta.
