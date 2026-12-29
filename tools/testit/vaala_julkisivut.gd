@@ -140,3 +140,16 @@ func _maan_paalla() -> void:
 					print("TESTI VIKA VAALA %s %.2f m maan sisällä: (%.1f, %.1f), ulos (%.2f, %.2f)" % [laji[0], yli, o.origin.x, o.origin.z, o.basis.z.normalized().x, o.basis.z.normalized().z])
 				pahin = maxf(pahin, yli)
 		print("VAALA %s: %d, maan sisällä %d, pahin %.2f m" % [laji[0], (laji[1] as Array).size(), pielessa, pahin])
+	# Ovi, nosto-ovi ja parveke ovat seinässä: talon pohjan reuna enintään 0,4 m:n päässä (siipitalossa rajalaatikon sivu voi olla kaukana seinästä).
+	var irti := 0
+	var ovet: Array = _vl._doors + _vl._doors_katos + _vl._shop_doors + _vl._garage_doors + _vl._balconies
+	for o: Transform3D in ovet:
+		var p := Vector2(o.origin.x, o.origin.z)
+		var d := INF
+		for pts: PackedVector2Array in _vl._bld_polys:
+			for i in pts.size():
+				d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, pts[i], pts[(i + 1) % pts.size()])))
+		if d > 0.4:
+			irti += 1
+			print("TESTI VIKA VAALA %s %.2f m irti seinästä: (%.1f, %.1f)" % ["parveke" if _vl._balconies.has(o) else ("nosto-ovi" if _vl._garage_doors.has(o) else "ovi"), d, p.x, p.y])
+	print("VAALA ovet ja parvekkeet: %d, irti seinästä %d" % [ovet.size(), irti])

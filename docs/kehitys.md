@@ -2547,6 +2547,9 @@ eivätkä osu tiehen, puihin tai toiseen taloon, liian uudet puuttuvat; kuusi ku
 Ikkunat ja ovet maan päällä: `vaala_julkisivut` ja `kajaani_kuvat` mittaavat jokaisen ikkunan, näyteikkunan ja oven alareunan koko leveydeltä maata
 vasten (rivit `VAALA ikkuna/näyteikkuna/ovi`, `KAJAANI ikkuna/näyteikkuna/ovet`; TESTI VIKA, jos maan sisällä). Rinteessä näyteikkunan alareuna nousee maan mukaan
 (`_windows`): Vaalassa koko seinän rivi samalle korkeudelle, Kajaanissa ikkuna kerrallaan.
+Vaalan testi tarkistaa myös, että jokainen ovi, nosto-ovi ja parveke on seinässä (rivi `VAALA ovet ja parvekkeet`): oven paikka lasketaan talon
+oikeasta seinästä (`vaala.gd _seinalla`), ei rajalaatikosta, joka on siipitalossa jopa 9 m seinästä. Rinteessä sokkeli jatkuu maahan asti, ja ovelle,
+joka jää maan yläpuolelle, tehdään umpinainen tasanne, portaat ja kaiteet (`_ovien_portaat`, `vaala_liikkeet.gd portaat`).
 
 `godot --path . tools/pitsa_polaroidit.tscn`: kuvaa pitsahaasteen sankaritaulun polaroidit pelin hahmoista tiedostoon
 `assets/pitsa_polaroidit.png`. Aja uudelleen, kun hahmojen ulkonäkö muuttuu.
