@@ -9,7 +9,7 @@ se laulaa suomea selvästi, sen lisenssi sallii käytön pelissä ja se mahtuu 1
 | Tiedosto | Mitä tekee |
 |---|---|
 | `biisit.json` | biisien nimet, sanat, tyylikuvaukset, tempot ja siemenet |
-| `saveltaja.py`, `*.abc` | kahden biisin itse kirjoitettu sävelmä: mallin nuotti ja nuottilehti (`*_lehti.abc`) |
+| `saveltaja.py`, `*.abc` | biisin "Vielä yksi juttu" itse kirjoitettu sävelmä: mallin nuotti ja nuottilehti (`*_lehti.abc`) |
 | `savella.py` | kielimalli: suunnitelma, nuotit ja musiikkitokenit, monta biisiä yhdessä erässä |
 | `aaneksi.py` | musiikkitokenit ääneksi (.wav, 48 kHz stereo) |
 | `nopea.py`, `delta.c` | mallin hitaimmat kohdat nopeasti suorittimella, sama tulos |
@@ -43,4 +43,4 @@ rikkoutui). `kuvaus` menee mallille sellaisenaan. Nimet kirjoitetaan sanoihin ni
 ilman uutta sävellystä.
 
 `karheus.py` ja `savel.py` tarvitsevat lisäksi Demucsin (`pip install demucs`, malli `htdemucs`, MIT-lisenssi) ja `savel.py` ajetaan niin:
-`python tools/musiikki/savel.py otot/ihan_normipaivaa.wav tools/musiikki/ihan_normipaivaa.abc 126 F 8 40`.
+`python tools/musiikki/savel.py otot/viela_yksi_juttu.wav tools/musiikki/viela_yksi_juttu.abc 130 FC 7 38`.

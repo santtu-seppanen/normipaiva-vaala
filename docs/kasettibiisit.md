@@ -28,7 +28,8 @@ sankarin pelissä, ja väliosassa Helena näkee itsensä uudessa pelissä ja nau
 Ansaitse se.", "Täällä tehdään töitä", "Liian hyvä sulle. Älä sössi."). Huumetie on jätetty pois. "Vielä yksi juttu" luettelee sivutehtäviä
 Neittävältä, Vaalasta ja retkiltä. Raatteen Portti on jätetty pois, koska pelissäkin se on ilman vitsejä.
 
-Näiden kahden sävelmä on kirjoitettu nuotteina (`tools/musiikki/saveltaja.py`: tavu = sävel, tahti = 32/32), ja malli laulaa ja
-soittaa sen. Muissa biiseissä malli on säveltänyt melodian itse. Nuottilehdet: `tools/musiikki/*_lehti.abc` (aukeaa esim. abcjs:llä).
+"Vielä yksi juttu" on sävelletty nuotteina (`tools/musiikki/saveltaja.py`: tavu = sävel, tahti = 32/32), ja malli laulaa ja soittaa
+sen; mitattuna noin 85 % laulusta osuu kirjoitettuun säveleen. Nuottilehti: `tools/musiikki/viela_yksi_juttu_lehti.abc` (aukeaa esim.
+abcjs:llä). Muissa biiseissä melodia ja soinnut ovat mallin.
 
 Sanat ja tyylikuvaukset kokonaan: `tools/musiikki/biisit.json`.
