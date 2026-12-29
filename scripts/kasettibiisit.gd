@@ -15,4 +15,6 @@ const SONGS := [
 	{"file": DIR + "viimeinen_juna.mp3", "title": "Viimeinen juna Kajaaniin", "artist": "Ratapölkky"},
 	{"file": DIR + "korpi_kalle.mp3", "title": "Korpi-Kalle", "artist": "Kuusenkerkkä"},
 	{"file": DIR + "radiosta_kulta.mp3", "title": "Radiosta kulta", "artist": "Antenni ja Säröt"},
+	{"file": DIR + "ihan_normipaivaa.mp3", "title": "Ihan normipäivää", "artist": "Paapelin Isännät"},
+	{"file": DIR + "viela_yksi_juttu.mp3", "title": "Vielä yksi juttu", "artist": "Huutomerkit"},
 ]

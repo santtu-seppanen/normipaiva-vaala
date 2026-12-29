@@ -9,6 +9,7 @@ se laulaa suomea selvästi, sen lisenssi sallii käytön pelissä ja se mahtuu 1
 | Tiedosto | Mitä tekee |
 |---|---|
 | `biisit.json` | biisien nimet, sanat, tyylikuvaukset, tempot ja siemenet |
+| `saveltaja.py`, `*.abc` | kahden biisin itse kirjoitettu sävelmä: mallin nuotti ja nuottilehti (`*_lehti.abc`) |
 | `savella.py` | kielimalli: suunnitelma, nuotit ja musiikkitokenit, monta biisiä yhdessä erässä |
 | `aaneksi.py` | musiikkitokenit ääneksi (.wav, 48 kHz stereo) |
 | `nopea.py`, `delta.c` | mallin hitaimmat kohdat nopeasti suorittimella, sama tulos |
@@ -31,3 +32,6 @@ python tools/musiikki/sanat.py tools/musiikki/biisit.json mallit/whisper otot/*.
 
 `savella.py … --tarkista` vertaa välimuistin kanssa laskettua askelta koko jonon laskentaan (viiden parhaan tokenin pitää
 olla samat). Mallin oma suoritinversio epäonnistuu tässä: se unohtaa edelliset tokenit.
+
+Kentät: `caption` on toive, jonka malli kirjoittaa uusiksi omin sanoin (humpan "cheerful male lead" muuttui rämäkäksi kuoroksi, ja laulu
+rikkoutui). `kuvaus` menee mallille sellaisenaan. `nuotti` on tiedosto, jonka sävelmää malli noudattaa.

@@ -1,6 +1,6 @@
 # Walkmanin omat kasettibiisit
 
-Kymmenen 90-luvun tyylistä biisiä pelin paikoista ja hahmoista. Ne soivat vain Walkmanissa (kasettikotelo repussa,
+Kaksitoista 90-luvun tyylistä biisiä pelin paikoista ja hahmoista. Ne soivat vain Walkmanissa (kasettikotelo repussa,
 `scripts/kasettibiisit.gd`, `headphones.gd kasetit`). Sanat on kirjoitettu tätä peliä varten, ja esittäjät ovat keksittyjä.
 Kenenkään oikean artistin ääntä tai tyyliä ei ole jäljitelty. Aikuissisällöt ja huumeet on jätetty pois.
 
@@ -16,5 +16,17 @@ Kenenkään oikean artistin ääntä tai tyyliä ei ole jäljitelty. Aikuissisä
 | Viimeinen juna Kajaaniin | Ratapölkky | grunge | Vaalan asema ja iltajuna |
 | Korpi-Kalle | Kuusenkerkkä | folkrock | Korpi-Kallen tarina, Roivainen ja "kahvikannu" |
 | Radiosta kulta | Antenni ja Säröt | kesähitti | jääkiekon MM-kulta Santun transistoriradiosta |
+| Ihan normipäivää | Paapelin Isännät | poprock | koko pääjuoni potkuista kotoa omaan kämppään Helenan kanssa |
+| Vielä yksi juttu | Huutomerkit | kantrirock | sivutehtävät, temput ja retket, joiden takia pääjuoni odottaa |
+
+## Koko pelin biisit
+
+"Ihan normipäivää" kulkee tarinarungon näytösten mukaan: 1. säkeistö on Paapeli, 2. Vaala ja 3. Kajaani. Alussa vaimo näkee itsensä
+sankarin pelissä, ja väliosassa Helena näkee itsensä uudessa pelissä ja nauraa. Mukana on pelin repliikkejä ("Mopo on mun.
+Ansaitse se.", "Täällä tehdään töitä", "Liian hyvä sulle. Älä sössi."). Huumetie on jätetty pois. "Vielä yksi juttu" luettelee sivutehtäviä
+Neittävältä, Vaalasta ja retkiltä. Raatteen Portti on jätetty pois, koska pelissäkin se on ilman vitsejä.
+
+Näiden kahden sävelmä on kirjoitettu nuotteina (`tools/musiikki/saveltaja.py`: tavu = sävel, tahti = 32/32), ja malli laulaa ja
+soittaa sen. Muissa biiseissä malli on säveltänyt melodian itse. Nuottilehdet: `tools/musiikki/*_lehti.abc` (aukeaa esim. abcjs:llä).
 
 Sanat ja tyylikuvaukset kokonaan: `tools/musiikki/biisit.json`.

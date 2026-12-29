@@ -1,0 +1,73 @@
+X:1
+T:Ihan normipäivää
+C:Paapelin Isännät
+M:4/4
+L:1/32
+Q:1/4=126
+K:G
+P:Alkusoitto
+"G"G4B4d8d8e8|"G"d16-d8B4A4|"Em"e4e4d4B4B8A8|"C"G24z8|
+P:Säkeistö 1
+"G"G4A4B4A4G8B8|"D"A8F16z8|"Em"G4A4B4A4G8E8|"C"G16z16|
+w:ke-sä y-si-kuus, tein pe-lin vai-mo nä-ki it-sen-sä
+"G"G4A4B4d4d8B8|"D"A8A16z8|"C"E4G4G4A4B8A8|"G"G16z16|
+w:kas-si len-si pi-ha-maal-le o-vi luk-koon pe-räs-sä
+"Em"B4B4B4A4G8B8|"C"c8G16z8|"G"B4B4B4A4G8B8|"D"A16z16|
+w:pu-he-lin-ko-pis-ta soi-tin Sant-tu sa-noi: tän-ne vaan
+"Em"B4B4B4d4d8B8|"C"c8e16z8|"C"e4d4c4B4A8B8|"D"A16z16|
+w:mut-ta tääl-lä teh-dään töi-tä kir-ves kä-teen, a-loi-taan
+P:Kertosäe
+"G"G4B4d8d8e8|"G"d16z16|"Em"e4e4d4B4B8A8|"C"G16z16|
+w:i-han nor-mi-päi-vää täs-sä ei sen kum-mem-paa
+"Am"c4c4e4d4c8A8|"D"B8A16z8|"C"c4c4c4d4e8c8|"D"d16z16|
+w:kah-vi kan-nol-la kun höy-ryy e-lä-mä taas kul-ke-maan
+"G"G4B4d8d8e8|"G"d16z16|"Em"e4e4d4B4B8A8|"C"G16z16|
+w:i-han nor-mi-päi-vää sau-na, jär-vi, mak-ka-raa
+"C"c4c4e4d4c8c8|"D"d8A16z8|"D"A4B4c4A4B8A8|"G"G16z16|
+w:jos sä ky-syt, mi-tä kuu-luu i-han nor-mi-päi-vää vaan
+P:Säkeistö 2
+"G"G4A4B4A4G8B8|"D"A8F16z8|"Em"G4A4B4A4G8E8|"C"G16z16|
+w:mo-po on mun, an-sait-se se hei-nät la-toon niit-te-lin
+"G"G4A4B4d4d8B8|"D"A8A16z8|"C"E4G4G4A4B8A8|"G"G16z16|
+w:a-vai-met kun sain, niin Vaa-laan Tun-tu-ril-la hu-ris-tin
+"Em"B4B4B4A4G8B8|"C"c8G16z8|"G"B4B4B4A4G8B8|"D"A16z16|
+w:He-le-na kun vals-siin läh-ti Sii-ta-ri ja la-va soi
+"Em"B4B4B4d4d8B8|"C"c8e16z8|"C"e4d4c4B4A8B8|"D"A16z16|
+w:Sant-tu sa-noi: lii-an hy-vä ä-lä sös-si, jos vain voit
+P:Kertosäe
+"G"G4B4d8d8e8|"G"d16z16|"Em"e4e4d4B4B8A8|"C"G16z16|
+w:i-han nor-mi-päi-vää täs-sä ei sen kum-mem-paa
+"Am"c4c4e4d4c8A8|"D"B8A16z8|"C"c4c4c4d4e8c8|"D"d16z16|
+w:kah-vi kan-nol-la kun höy-ryy e-lä-mä taas kul-ke-maan
+"G"G4B4d8d8e8|"G"d16z16|"Em"e4e4d4B4B8A8|"C"G16z16|
+w:i-han nor-mi-päi-vää sau-na, jär-vi, mak-ka-raa
+"C"c4c4e4d4c8c8|"D"d8A16z8|"D"A4B4c4A4B8A8|"G"G16z16|
+w:jos sä ky-syt, mi-tä kuu-luu i-han nor-mi-päi-vää vaan
+P:Huuliharppu
+"Em"e4e4d4B4B8d8|"C"c8e16d8|"G"B4d4d4B4A8G8|"D"A24z8|
+P:Säkeistö 3
+"G"G4A4B4A4G8B8|"D"A8F16z8|"Em"G4A4B4A4G8E8|"C"G16z16|
+w:He-le-na jo ju-naan nou-si tuu, kun sul-la jo-tain on
+"G"G4A4B4d4d8B8|"D"A8A16z8|"C"E4G4G4A4B8A8|"G"G16z16|
+w:o-ma kämp-pä, työ ja vuok-ra kun-non mies ja huo-le-ton
+"Em"B4B4B4A4G8B8|"C"c8G16z8|"G"B4B4B4A4G8B8|"D"A16z16|
+w:Tal-bot ve-ti niin kuin ju-na sa-vu-ka-la mu-ka-na
+"Em"B4B4B4d4d8B8|"C"c8e16z8|"C"e4d4c4B4A8B8|"D"A16z16|
+w:kak-si kup-pii keit-ti-ös-sä no-ja-tuo-li nur-kas-sa
+P:Väliosa
+"Em"E4G4B4B4B8A8|"C"G8E16z8|"G"G4G4B4B4d8B8|"D"A16z16|
+w:nyt mä teen taas uu-den pe-lin sii-nä kai-ken tä-män näin
+"Em"B4B4B4e4e8d8|"C"c8e16z8|"Am"c4c4e4d4c8B8|"D"d16z16|
+w:He-le-na sen kat-soi, nau-roi näy-tän i-han it-sel-täin
+P:Kertosäe
+"G"G4B4d8d8e8|"G"d16z16|"Em"e4e4d4B4B8A8|"C"G16z16|
+w:i-han nor-mi-päi-vää täs-sä ei sen kum-mem-paa
+"Am"c4c4e4d4c8A8|"D"B8A16z8|"C"c4c4c4d4e8c8|"D"d16z16|
+w:Sant-tu kan-nol-ta jo huu-taa hal-ko-pi-no o-dot-taa
+"G"G4B4d8d8e8|"G"d16z16|"Em"e4e4d4B4B8A8|"C"G16z16|
+w:i-han nor-mi-päi-vää e-lä-mä taas kul-ke-maan
+"C"c4c4e4d4c8c8|"D"d8A16z8|"D"A4B4c4A4B8A8|"G"G16z16|
+w:jos sä ky-syt, mi-tä kuu-luu i-han nor-mi-päi-vää vaan
+P:Loppu
+"G"G4B4d8d8e8|"G"d16z16|"C"G4B4d8d8B8|"G"G24z8|
+w:i-han nor-mi-päi-vää i-han nor-mi-päi-vää
