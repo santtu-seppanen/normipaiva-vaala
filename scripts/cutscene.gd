@@ -3540,7 +3540,7 @@ func _wine_pose(i: int) -> void:
 			hero.play("Dance", 0.0)
 			sinikka.play("Dance", 0.0)
 		2:
-			arto.position = Vector3(0.6, 0, 1.9)
+			arto.position = Vector3(0.6, 0, 2.4)
 			_face(arto, Vector3(0.6, 0, 0.5))
 			arto.play("Fixing_Kneeling", 0.0)
 		3:
@@ -3585,12 +3585,11 @@ func _build_garage(party := false) -> void:
 	if party:
 		_build_wine_party(g)
 	else:
-		# Sankari kumarassa moottorin kimpussa, kalja kädessä.
+		# Sankari polvillaan auton keulan edessä, kalja kädessä (pää ei keulassa: juomat_paikat --vain=autotalli).
 		var hero := Looks.make(g, Looks.player())
 		Looks.add_cap(hero)
-		hero.position = Vector3(0.9, 0, 2.2)
+		hero.position = Vector3(0.9, 0, 2.5)
 		hero.play("Fixing_Kneeling", 0.0)
-		hero.set_override("spine_01", Vector3.RIGHT, -0.35)
 		Ote.hold(hero, "_l", sauna_can(), 0.033, Juomat.ote("tolkki"), {"pysty": 1.0})  # sylinteriote, tölkki pystyssä
 	# Kuutonen työpöydällä ja lamppu katossa.
 	Juomat.rivi(g, "tolkki:kontio", range(5).map(func(i: int) -> Transform3D:

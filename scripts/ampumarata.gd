@@ -176,7 +176,7 @@ static func ampumapaikka(root: Node3D, metrit: int, ground := Callable()) -> voi
 	maaverkko(st, func(x: float, z: float) -> Vector3: return Vector3(x, gy.call(x, -z) + nosto + 0.025, -z), Rect2(-w * 0.5, -4.5, w, 6.0), 1.5)
 	var hiekka := MeshInstance3D.new()
 	hiekka.mesh = st.commit()
-	hiekka.material_override = B.mat(SAND)
+	hiekka.material_override = B.shader_mat("res://shaders/ground.gdshader", {"color_a": SAND.darkened(0.05), "color_b": SAND.lightened(0.04), "scale": 0.35, "fine_scale": 2.6, "bump": 0.12})
 	root.add_child(hiekka)
 	for r in range(1, RADAT + 1):
 		B.mesh(root, B.boxm(Vector3(0.05, 0.02, 2.6)), Vector3(rata_x(r) - RATA_DX * 0.5, gy.call(rata_x(r), 1.0) + nosto + 0.03, 1.0), Color(0.92, 0.92, 0.88))

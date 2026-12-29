@@ -160,6 +160,7 @@ kulkeeko ohjas nyrkin läpi levossa ja vedettäessä). `mummo_kuvat.tscn -- --va
 
 `tools/testit/aja.sh tscn tools/testit/juomat_kuvat.tscn`, `juomalasit_kuvat.tscn`, `juomat_paikat.tscn` ja `juomat_pelit.tscn` (`--vain=` rajaa):
 pullot, tölkit ja juomalasit läheltä, paikoillaan baareissa, kaupoissa, kohtauksissa ja käsissä sekä minipeleissä ([juomat.md](juomat.md)).
+`juomat_paikat --vain=autotalli` ja `--vain=arto` mittaavat myös, menevätkö autotallissa polvistuvan pää, kädet ja jalat autoon tai lattiaan.
 
 `tools/testit/aja.sh tscn tools/testit/sisatilat_kuvat.tscn [--vain=apteekki,asema] [--lahi]`: jokainen sisätila samoista kulmista (ylhäältä,
 pelikamerasta ja silmän korkeudelta), osien määrä ja rakennusaika ([sisatilat.md](sisatilat.md)).
@@ -839,6 +840,10 @@ valikosta. Kaljat, humala, tilat, kisan ennätykset ja Tikkamestari pysyvät enn
 oma HTTP-palvelin samassa prosessissa. Lupa (Kyllä, Ei, Esc) ennen ensimmäistäkään hakua, uudempi, sama ja vanhempi versio, HTTP-virhe, aikaraja, ei
 verkkoa, viallinen ja liian iso tiedosto, vieraat latausosoitteet, ohitettu versio, kerran vuorokaudessa, kanavan vaihto, vastaus kesken pelin,
 käsin tarkistus kaikilla tuloksilla ja otsakkeet. Rivit PV, kuvat luvasta, ilmoituksesta, asetuksista ja tuloksista.
+Ampumaradan lavastuksessa on pelin yhteinen metsä (`forest.gd load_list`, viimeinen parametri `lohko` = lohkon sivu: laajassa
+metsässä tarkat puut piirretään vain kameran läheltä). Kädet pitävät kivääristä `Sotilas.aim_hands`illa: `Ote.tartu` kahvan ja
+etutukin ympäri, ja vasen ote liukuu tukkia pitkin taaksepäin, jos käsivarsi ei yllä. Asennot ilman pelimaailmaa (1 min):
+`aja.sh tscn tools/testit/ammunta_asento.tscn`.
 
 `--scene=mokkitikka`: molemmat tikkapelit: vihje taulun luona (ei heittoviivalla), pisteytys, heitot ohjelmallisesti loppuun ja
 kuva tauluista. Rivit `TIKKA` ja `MTIKKA`.
@@ -2515,6 +2520,7 @@ kokin rinta ruudussa). Kuvat `_pitsa_taulu`, `_alku`, `_haaste`, `_yska`, `_lahi
 
 `tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=<id,id>] [--osa=1/2] [--lahi] [--ovi]`: Vaalan keskustan yksinkertaiset
 talot kadulta ja takaa, Siitarin pääovi neljästä suunnasta, `--lahi` myös talon ovi läheltä ja S-marketin julkisivu.
+`"--kohdat=nimi:x:z:etäisyys;..."` kuvaa vain annetut paikat neljästä suunnasta; x voi olla `vaala.gd`:n Vector3-muuttuja (`lava:lava_center:0:20`).
 `--torikojut` kuvaa vain Vaalan torin kojut edestä, läheltä ja takaa. Kajaanin torin myyntipöydät kuvaa `tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn --vain=torikoju`
 ja kahvikojun ja grillin `--vain=torikioski`.
 `tools/testit/aja.sh tscn tools/testit/vaala_katot.tscn [--kartta=neittava]`: Vaalan keskustan katot neljästä suunnasta ja kaksi esimerkkiä
@@ -2816,6 +2822,8 @@ avaruudessa. `santtu_puuhat.gd` valitsee paikat ja kohteet (`"kohde"` mökin keh
 Testit:
 - `aja.sh tscn tools/testit/pihatyokalut_kuvat.tscn [-- --vain=kirves]`: mallit studiossa, kolmiot ja mitat.
 - `aja.sh [--headless] tscn tools/testit/santtu_tyo_kuvat.tscn [-- --vain=kirves,saha]`: liikkeen vaiheet, käsien etäisyys varresta ja läpimenot.
+- `aja.sh tscn tools/testit/polvi_kuvat.tscn`: polvistuja (`Fixing_Kneeling`): kengän, säären ja polven alin piste maahan nähden animaation eri
+  kohdissa. Animaatio korjataan kerran kirjastoa koottaessa (`scripts/polviasento.gd`): lantio nousee, kunnes polvi on maan pinnalla.
 - `aja.sh scene santtu_pihalla_kuvat [-- --vain=halko,saha,polkyt,pelit]`: samat oikeilla paikoillaan pihalla, istuinpölkyt läheltä ja pelaajan
   sahaus ja halkominen. Koko peli vie noin 4 Gt muistia: enintään kolme rinnakkain.
 
@@ -2850,7 +2858,11 @@ Etsii esineet, jotka on tehty pelkistä laatikoista, lieriöistä ja palloista. 
    tulostaa rivin `KATSAUS nimi osia= kolmioita= koko=`. Osat 0/3, 1/3 ja 2/3 voi ajaa rinnakkain. `OHI` = ei rakennu ilman kohtaustaan
    (skriptivirheet niistä ovat odotettuja, joten `aja.sh` ilmoittaa VIKA). Jos ajo kaatuu, viimeinen `MALLI`-rivi kertoo syyllisen: poista se
    ja sitä edeltävät listasta ja jatka. Esineen nimen saa viidenneksi sanaksi.
+   Kuvaan pääsevät myös funktiot, jotka palauttavat verkon (`Mesh`) tai sanakirjan, jossa on solmuja; maan korkeuden kysyvä parametri
+   saa tasaisen maan.
 3. Kokoa kuvat arkeiksi (`montage`) ja arvioi silmällä: osien määrä ei yksin kerro, onko malli huono (penkki on oikeastikin lautoja).
 4. Kuvaa paikat pelissä läheltä. Haku lukee vain koodia: se ei näe leijuvaa esinettä, tyhjää kättä eikä puuta keskellä leiriä.
+5. Tarkista epäily ennen kirjaamista: kromi peilaa taustan värin ja näyttää puuttuvan (golfmailan kaula), ja osa mallista voi tulla
+   muualta (mökin tikkataulumännyn latvus metsästä).
 
 Löydökset kirjataan `docs/avoimet-viat.md`:hen (V-929 alkaen, 2026-12-28).

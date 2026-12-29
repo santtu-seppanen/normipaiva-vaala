@@ -20,6 +20,10 @@ const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
+const Room := preload("res://scripts/ilta_room.gd")
+const K := preload("res://scripts/kalusteet.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Ravintola := preload("res://scripts/ravintola.gd")
 
 const CENTER := Vector3(6.0, 0.0, 3.6)  # pöydän keskipiste olohuoneessa (maton keskellä)
 const TABLE_H := 0.72
@@ -99,22 +103,25 @@ func _build_room() -> void:
 	_hall.global_transform = Transform3D(Basis(), anchor.global_position + Vector3(0, 250, 0))
 	_hall.build(Rasva.OBST, [], {}, sun)
 	var wood := Color(0.55, 0.38, 0.22)
-	# Korttipöytä: kansi reunalistoineen, vihreä huopa ja neljä jalkaa; jakkarat tikkuineen.
-	B.mesh(_hall, B.boxm(Vector3(TABLE_W + 0.06, 0.04, TABLE_W + 0.06)), CENTER + Vector3(0, TABLE_H - 0.02, 0), wood)
-	B.mesh(_hall, B.boxm(Vector3(TABLE_W - 0.04, 0.006, TABLE_W - 0.04)), CENTER + Vector3(0, TABLE_H + 0.002, 0), Color(0.12, 0.38, 0.2))
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			B.mesh(_hall, B.boxm(Vector3(0.05, TABLE_H - 0.04, 0.05)), CENTER + Vector3(sx * (TABLE_W / 2.0 - 0.06), (TABLE_H - 0.04) / 2.0,
-				sz * (TABLE_W / 2.0 - 0.06)), wood.darkened(0.15))
+	# Korttipöytä (kalusteet.gd): kannella vihreä pelihuopa, jonka reuna on tummempi nauha.
+	var poyta := K.poyta(Vector2(TABLE_W + 0.06, TABLE_W + 0.06), 0, wood, false)
+	poyta.position = CENTER
+	_hall.add_child(poyta)
+	var huopa := Color(0.10, 0.33, 0.18)
+	S.laatikko(poyta, Vector3(TABLE_W - 0.02, 0.003, TABLE_W - 0.02), Vector3(0, TABLE_H + 0.0015, 0), K.kangas(huopa.darkened(0.35), 0, huopa.darkened(0.25), huopa.darkened(0.45)))
+	S.laatikko(poyta, Vector3(TABLE_W - 0.05, 0.002, TABLE_W - 0.05), Vector3(0, TABLE_H + 0.0040, 0), K.kangas(huopa, 0, huopa.lightened(0.08), huopa.darkened(0.12)))
 	# Pöydällä: kaljat ja tuhkakuppi (lämmin iltavalo pöydän yllä).
 	for q: Array in [["tolkki:erikoinen", Vector3(0.36, TABLE_H + 0.005, -0.34), 0.6], ["tolkki:kontio", Vector3(-0.35, TABLE_H + 0.005, 0.33), -0.5]]:
 		var can := Juomat.tee(q[0], {"auki": true})
 		can.transform = Juomat.pysty(CENTER + q[1], q[2])
 		_hall.add_child(can)
-	B.mesh(_hall, B.cyl(0.06, 0.05, 0.025, 12), CENTER + Vector3(-0.34, TABLE_H + 0.013, -0.33), Color(0.75, 0.75, 0.78))
+	var kupit := S.Era.new()
+	Ravintola.tuhkakuppi(kupit, CENTER + Vector3(-0.34, TABLE_H + 0.005, -0.33), 4)
+	kupit.valmis(_hall, "Tuhkakuppi")
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.86, 0.62)
 	lamp.light_energy = 1.6
+	Room.iltavalot(_hall, lamp, 0.5)
 	lamp.omni_range = 3.2
 	lamp.position = CENTER + Vector3(0, 2.0, 0.2)
 	_hall.add_child(lamp)
@@ -130,11 +137,7 @@ func _build_room() -> void:
 		var sh: float = _hall.to_local(pel).y - 0.1
 		var d: Vector3 = DIRS[s]
 		var sp := CENTER + d * (SEAT + 0.02)
-		B.mesh(_hall, B.cyl(0.19, 0.19, 0.05, 16), sp + Vector3(0, sh - 0.025, 0), wood.lightened(0.1))
-		for k in 3:
-			var a := TAU * k / 3.0
-			B.mesh(_hall, B.cyl(0.018, 0.022, sh - 0.05, 6), sp + Vector3(cos(a) * 0.13, (sh - 0.05) / 2.0, sin(a) * 0.13),
-				wood.darkened(0.2))
+		Room.jakkara(_hall, sp, sh)
 	_cam = Camera3D.new()
 	_cam.fov = 50.0
 	_cam.cull_mask = Hall.LAYER

@@ -15,9 +15,10 @@ const B := preload("res://scripts/build.gd")
 const Pikku := preload("res://scripts/pikkuesineet.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const Lahjat := preload("res://scripts/kolmio_lahjat_mallit.gd")
+const K := preload("res://scripts/kalusteet.gd")
 
 const CENTER := Vector3(6.0, 0.0, 3.6)  # pöydän keskipiste olohuoneessa (maton keskellä)
-const TABLE_H := 0.72
+const TABLE_H := 0.724  # vahakankaan pinta (kalusteet.gd poyta)
 const TABLE := Vector2(2.15, 0.8)  # pöydän leveys (X) ja syvyys (Z)
 const SEAT_Z := -0.72  # istujien lantio pöydän keskeltä (-Z = pöydän takapuoli; istujien etu on +Z, kameraa kohti)
 const SEAT_X := [0.0, -0.66, 0.66]  # 0 pelaaja keskellä, 1 vasen kaveri, 2 oikea kaveri
@@ -91,22 +92,15 @@ func _exit_tree() -> void:
 
 func _build() -> void:
 	_hall = Room.hall(anchor, style, sun)
-	var wood := Room.WOOD
-	# Pitkä pöytä: kansi, ruutuliina ja neljä jalkaa.
-	B.mesh(_hall, B.boxm(Vector3(TABLE.x, 0.04, TABLE.y)), CENTER + Vector3(0, TABLE_H - 0.02, 0), wood)
-	B.mesh(_hall, B.boxm(Vector3(TABLE.x - 0.1, 0.004, TABLE.y - 0.08)), CENTER + Vector3(0, TABLE_H + 0.002, 0),
-		Color(0.92, 0.9, 0.84))
-	for i in 9:  # liinan punaiset raidat
-		B.mesh(_hall, B.boxm(Vector3(0.05, 0.005, TABLE.y - 0.08)), CENTER + Vector3(-0.8 + i * 0.2, TABLE_H + 0.003, 0),
-			Color(0.78, 0.16, 0.16))
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			B.mesh(_hall, B.boxm(Vector3(0.06, TABLE_H - 0.04, 0.06)), CENTER + Vector3(sx * (TABLE.x / 2.0 - 0.08),
-				(TABLE_H - 0.04) / 2.0, sz * (TABLE.y / 2.0 - 0.08)), wood.darkened(0.15))
+	# Pitkä pöytä ja punavalkoinen vahakangas (kalusteet.gd).
+	var poyta := K.poyta(TABLE - Vector2(0.08, 0.08), 1, Room.WOOD, false)
+	poyta.position = CENTER
+	_hall.add_child(poyta)
+	Room.set_layers(poyta)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.88, 0.66)
-	# OpenGL (selain) lisää huoneen varjostavat valot sRGB-arvoina, jolloin sama lamppu polttaisi liinan ja letut puhki.
-	lamp.light_energy = 0.25 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.7
+	lamp.light_energy = 1.7
+	Room.iltavalot(_hall, lamp, 0.3)
 	lamp.omni_range = 3.6
 	lamp.position = CENTER + Vector3(0, 2.0, 0.4)
 	_hall.add_child(lamp)

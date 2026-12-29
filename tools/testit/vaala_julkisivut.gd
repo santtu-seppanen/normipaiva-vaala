@@ -2,6 +2,7 @@ extends "res://tools/testit/vaala_katot.gd"
 ## Vaalan keskustan talot kadulta: yksi kuva talosta tien puolelta katsojan korkeudelta (yksinkertaisten talojen vertailu
 ## esikuviin) sekä Siitarin ovi läheltä, vinosta ja sivulta.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=225699565,534430531] [--osa=1/2] [--ovi] [--torikojut]
+## [--kohdat=nimi:x:z:etäisyys;...] (x voi olla vaala.gd:n Vector3-muuttuja, esim. lava:lava_center:0:20)
 
 const TALOT := [225699565, 534430531, 534430539, 508285475, 225699573, 225699583, 508285454, 1555230428, 827456090, 827456093, 225699570,
 	225699575, 827456030, 827456029, 534430532, 827456028, 534430537, 827456081, 508285473, 827456008, 508285442, -101209, 827456101, -101648,
@@ -46,6 +47,18 @@ func _aja() -> void:
 		await _kuva("siitari_ovi_vino", d + o * 8.0 + s * 6.0 + Vector3(0, 1.7, 0), d + Vector3(0, 1.6, 0))
 		await _kuva("siitari_ovi_lahi", d + o * 2.8 - s * 1.2 + Vector3(0, 1.6, 0), d + Vector3(0, 1.2, 0))
 		await _kuva("siitari_yleis", d + o * 17.0 - s * 14.0 + Vector3(0, 3.0, 0), d + Vector3(0, 1.8, 0))
+	for a in OS.get_cmdline_user_args():  # --kohdat=nimi:x:z:etäisyys[;...]: paikka neljästä suunnasta, ei muita kuvia
+		if a.begins_with("--kohdat="):
+			for q: String in a.trim_prefix("--kohdat=").split(";"):
+				var o := q.split(":")
+				var c := Vector2(float(o[1]), float(o[2]))
+				if _vl.get(o[1]) is Vector3:  # kartan muuttuja, esim. lava:lava_center:0:20
+					c = Vector2(_vl.get(o[1]).x, _vl.get(o[1]).z)
+				for i in 4:
+					var p := c + Vector2.from_angle(PI / 4.0 + i * PI / 2.0) * float(o[3])
+					await _kuva("kohta_%s_%d" % [o[0], i], Vector3(p.x, _vl.h(p.x, p.y) + 3.5, p.y), Vector3(c.x, _vl.h(c.x, c.y) + 3.0, c.y))
+			get_tree().quit()
+			return
 	if OS.get_cmdline_user_args().has("--torikojut"):  # vain torin kojut asiakkaan silmin (V-942)
 		for i in 4:
 			var koju: Node3D = _vl.get_node_or_null("Torikoju%d" % i)
