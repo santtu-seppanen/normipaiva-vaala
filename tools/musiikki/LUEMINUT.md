@@ -1,0 +1,31 @@
+# Kasettibiisien teko
+
+Walkmanin omat biisit (`docs/kasettibiisit.md`) on tehty tekoälymallilla **ACE-Music V1 Flash** (Hugging Face:
+`ACE-Music/ACE-Music-V1-Flash`) tavallisella suorittimella ilman näytönohjainta. Malli valittiin avoimista malleista, koska
+se laulaa suomea selvästi, sen lisenssi sallii käytön pelissä ja se mahtuu 16 Gt:n muistiin.
+
+| Tiedosto | Mitä tekee |
+|---|---|
+| `biisit.json` | biisien nimet, sanat, tyylikuvaukset, tempot ja siemenet |
+| `savella.py` | kielimalli: suunnitelma, nuotit ja musiikkitokenit, monta biisiä yhdessä erässä |
+| `aaneksi.py` | musiikkitokenit ääneksi (.wav, 48 kHz stereo) |
+| `nopea.py`, `delta.c` | mallin hitaimmat kohdat nopeasti suorittimella, sama tulos |
+| `sanat.py` | puheentunnistus: kuinka selvästi sanat erottuvat (merkkivirhe prosentteina) |
+
+## Ajo
+
+Tarvitaan Python 3.12, gcc, noin 15 Gt levyä ja suoritin, jossa on AVX-512 (AMX bf16 nopeuttaa paljon). Mallin ajokoodi
+(`acemusic`-paketti) on mallin Hugging Face Spacessa.
+
+```
+hf download ACE-Music/ACE-Music-V1-Flash --local-dir mallit/flash
+hf download openai/whisper-large-v3-turbo --local-dir mallit/whisper
+hf download --repo-type space ACE-Music/ACE-Music-V1-Flash --local-dir koodi
+export PYTHONPATH=koodi:tools/musiikki MALLOC_MMAP_THRESHOLD_=17179869184 MALLOC_TRIM_THRESHOLD_=17179869184
+python tools/musiikki/savella.py tools/musiikki/biisit.json otot --mallit mallit/flash [--otto 2] [--vain korpi_kalle]
+python tools/musiikki/aaneksi.py otot mallit/flash
+python tools/musiikki/sanat.py tools/musiikki/biisit.json mallit/whisper otot/*.wav
+```
+
+`savella.py … --tarkista` vertaa välimuistin kanssa laskettua askelta koko jonon laskentaan (viiden parhaan tokenin pitää
+olla samat). Mallin oma suoritinversio epäonnistuu tässä: se unohtaa edelliset tokenit.
