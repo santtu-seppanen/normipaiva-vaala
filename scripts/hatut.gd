@@ -511,6 +511,32 @@ static func _sankko(c: Node3D, col: Color, txt_col: Color, txt: String) -> void:
 	var r1 := 0.106
 	var r0 := 0.142
 	var eye: float = x.eye
+	# Paksu tukka on pohjan kohdalta sankoa leveämpi: sankoa siirretään taakse (enintään 8 mm, nenä mahtuu) ja levennetään loppu.
+	var L := _L()
+	var kallo: Transform3D = L._head_rest(c)
+	var mb: Basis = (c.model.transform * (c.skeleton as Skeleton3D).transform).basis
+	var paa: Array = [(L.vartalo(c) as MeshInstance3D).mesh]  # kasvot mukana: nenä ei tule etuseinän läpi
+	for lapsi in (c.skeleton as Skeleton3D).get_children():
+		if lapsi is MeshInstance3D and lapsi.visible and String(lapsi.name).trim_prefix("Human_").begins_with("short"):
+			paa.append((lapsi as MeshInstance3D).mesh)
+	var tasot: Array = []
+	for k in 9:
+		tasot.append(lerpf(eye - 0.05, y1 - 0.006, k / 8.0))
+	for kierros in 2:
+		var kehat := _kehat(paa, func(p: Vector3) -> Vector3: return mb * (p - kallo.origin) - L.CAP_OFFSET - ax, func(_th: float) -> float: return 0.0, tasot)
+		var taka := 0.0
+		var muu := 0.0
+		for k in tasot.size():
+			for i in KEHA_N:
+				var yli: float = kehat[k][i] + 0.007 - lerpf(r0, r1, (float(tasot[k]) - y0) / h)
+				if absf(angle_difference(TAU * i / KEHA_N, PI)) < 1.0:
+					taka = maxf(taka, yli)
+				muu = maxf(muu, yli)
+		if kierros == 0:
+			ax.z += clampf(taka, 0.0, 0.008)
+		else:
+			r1 += clampf(muu, 0.0, 0.03)
+			r0 += clampf(muu, 0.0, 0.03)
 	var rad := func(y: float) -> float: return lerpf(r0, r1, (y - y0) / h)
 	var wall := func(th: float, y: float, m: float) -> Vector3:
 		var r: float = float(rad.call(y)) + m

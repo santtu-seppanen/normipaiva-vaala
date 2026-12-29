@@ -232,19 +232,60 @@ func _tee_hidasteet() -> void:
 		i += rng.randi_range(165, 215)
 
 
+var _paali_mat: ShaderMaterial = B.shader_mat("res://shaders/olkipaali.gdshader")
+
+
+## Pyöröpaali pystyssä: olki kiertyy kylkeä pitkin ja päässä kierteenä (olkipaali.gdshader), paalinarut painuvat olkeen ja
+## punavalkoinen nauha kiertää yläosaa. Pistevärin alfa 1 = olkea, 0 = narua tai nauhaa.
 func _paali_mesh() -> ArrayMesh:
-	var bt := B.Batch.new()
-	bt.add(B.cyl(PAALI_R, PAALI_R, 1.3, 20), Transform3D(Basis(), Vector3(0, 0.65, 0)), Color(0.86, 0.74, 0.42))
-	for y: float in [0.28, 0.65, 1.02]:
-		bt.add(B.cyl(PAALI_R + 0.012, PAALI_R + 0.012, 0.05, 20), Transform3D(Basis(), Vector3(0, y, 0)), Color(0.72, 0.58, 0.3))
-	bt.add(B.cyl(0.5, 0.5, 0.02, 16), Transform3D(Basis(), Vector3(0, 1.305, 0)), Color(0.76, 0.63, 0.35))
-	bt.add(B.cyl(0.22, 0.22, 0.02, 12), Transform3D(Basis(), Vector3(0, 1.315, 0)), Color(0.66, 0.52, 0.28))
-	# Punavalkoinen nauha.
-	for k in 12:
-		var a := TAU * k / 12.0
-		bt.add(B.boxm(Vector3(0.4, 0.16, 0.03)), Transform3D(Basis(Vector3.UP, a), Vector3(sin(a) * (PAALI_R + 0.02), 0.85, cos(a) * (PAALI_R + 0.02))),
-			Color(0.9, 0.1, 0.1) if k % 2 == 0 else Color(0.97, 0.97, 0.97))
-	return bt.commit()
+	var n := 40
+	var kohina := FastNoiseLite.new()
+	kohina.seed = 96
+	kohina.frequency = 1.6
+	var narut := [0.2, 0.43, 0.66, 0.89, 1.12]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Rengas renkaalta alhaalta ylös ja päädyn yli keskelle: [säde, korkeus].
+	var prof: Array[Vector2] = [Vector2(PAALI_R - 0.05, 0.0), Vector2(PAALI_R - 0.012, 0.045)]
+	for y: float in narut:
+		prof.append_array([Vector2(PAALI_R, y - 0.075), Vector2(PAALI_R - 0.022, y), Vector2(PAALI_R, y + 0.075)])
+	prof.append_array([Vector2(PAALI_R - 0.012, 1.255), Vector2(PAALI_R - 0.055, 1.3), Vector2(PAALI_R * 0.72, 1.318), Vector2(PAALI_R * 0.42, 1.302), Vector2(PAALI_R * 0.16, 1.312), Vector2(0.0, 1.3)])
+	for q in prof:
+		for i in n + 1:
+			var a := TAU * (i % n) / n
+			var k := kohina.get_noise_3d(cos(a), q.y * 1.4, sin(a)) * 0.045 + kohina.get_noise_3d(cos(a) * 4.0, q.y * 6.0, sin(a) * 4.0) * 0.02
+			var r := maxf(q.x + k * minf(q.x / PAALI_R, 1.0), 0.0)
+			st.set_color(Color(0.86, 0.78, 0.55).lerp(Color(0.72, 0.63, 0.41), clampf(0.4 + k * 9.0, 0.0, 1.0)))
+			st.add_vertex(Vector3(sin(a) * r, maxf(q.y + (k * 0.5 if q.y > 1.2 else 0.0), 0.0), cos(a) * r))
+	for j in prof.size() - 1:
+		for i in n:
+			var q := j * (n + 1) + i
+			for r: int in [q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2]:
+				st.add_index(r)
+	var alku := [prof.size() * (n + 1)]  # taulukossa: laskuri muuttuu lambdan sisällä
+	# Narut: litteä nelikulmainen poikkileikkaus uran pohjalla. Nauha: 12 väriruutua hieman aaltoillen.
+	var vyo := func(y0: Callable, puoli: float, sade: float, paksu: float, vari: Callable, osia: int) -> void:
+		for i in osia:
+			var kv: Array[Vector3] = []
+			for e: int in [i, i + 1]:
+				var a := TAU * e / osia
+				var s := Vector3(sin(a), 0, cos(a))
+				var y: float = y0.call(a)
+				for o: Vector2 in [Vector2(sade, -puoli), Vector2(sade + paksu, -puoli * 0.8), Vector2(sade + paksu, puoli * 0.8), Vector2(sade, puoli)]:
+					kv.append(s * o.x + Vector3(0, y + o.y, 0))
+			var c: Color = vari.call(i)
+			c.a = 0.0
+			for t in 3:
+				st.set_color(c)
+				for r: int in [t, t + 1, t + 4, t + 4, t + 1, t + 5]:
+					st.add_vertex(kv[r])
+					st.add_index(alku[0])
+					alku[0] += 1
+	for y: float in narut:
+		vyo.call(func(a: float) -> float: return y + 0.006 * sin(a * 2.0 + y * 9.0), 0.007, PAALI_R - 0.03, 0.032, func(_i: int) -> Color: return Color(0.2, 0.42, 0.6), 24)
+	vyo.call(func(a: float) -> float: return 0.775 + 0.02 * sin(a * 3.0) + 0.012 * sin(a * 7.0), 0.055, PAALI_R - 0.01, 0.045, func(i: int) -> Color: return Color(0.82, 0.08, 0.08) if (i / 3) % 2 == 0 else Color(0.95, 0.95, 0.94), 36)
+	st.generate_normals()
+	return st.commit()
 
 
 func _lisaa_paali(mesh: ArrayMesh, i: int, sivu: float, rng: RandomNumberGenerator) -> void:
@@ -252,7 +293,7 @@ func _lisaa_paali(mesh: ArrayMesh, i: int, sivu: float, rng: RandomNumberGenerat
 	p.y = maailma.pinta(p, [float(i), sivu])[0]
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = B.vcol_srgb_mat()
+	mi.material_override = _paali_mat
 	mi.position = p
 	mi.rotation.y = rng.randf() * TAU
 	mi.visibility_range_end = 700.0
