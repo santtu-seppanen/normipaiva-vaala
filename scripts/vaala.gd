@@ -8890,13 +8890,21 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, wall_h := 3.2, sh
 		for lv in levels:
 			if shop and lv == 0 and L > 8.0:
 				var m := int(L / 3.2)
+				# Rinteessä alareuna nousee maan päälle (karmi 3,1 × 2,6 m, yläreuna y0 + 2,7): koko seinällä sama korkeus.
+				var kork := 2.6
+				for w in m * 2 + 1:
+					var g := a + dir * (L * w / (m * 2.0)) + out * 0.54
+					kork = minf(kork, y0 + 2.7 - h(g.x, g.y) - 0.08)
+				if kork < 0.9:
+					continue
 				for w in m:
 					var q := a + dir * (L * (w + 0.5) / m) + out * 0.04
 					if q.distance_to(door) < 2.75:  # ikkuna (3 m) ei oven (2,1 m) päälle
 						continue
-					var sb := Basis(Vector3.UP, atan2(out.x, out.y))
-					_shop_frames.append(Transform3D(sb, Vector3(q.x, y0 + 1.4, q.y)))
-					_shop_glass.append(Transform3D(sb, Vector3(q.x, y0 + 1.4, q.y) + Vector3(out.x, 0, out.y) * 0.02))
+					var sb := Basis(Vector3.UP, atan2(out.x, out.y)) * Basis.from_scale(Vector3(1.0, kork / 2.6, 1.0))
+					var sp := Vector3(q.x, y0 + 2.7 - kork / 2.0, q.y)
+					_shop_frames.append(Transform3D(sb, sp))
+					_shop_glass.append(Transform3D(sb, sp + Vector3(out.x, 0, out.y) * 0.02))
 				continue
 			if lv < skip_lv and out.dot(skip_out) > 0.9:
 				continue

@@ -454,7 +454,7 @@ func _run() -> void:
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
-	# Ovet maan tasossa: rinteessä talon lattia tulee alimmasta kulmasta, joten ylärinteen ovi voi jäädä maan sisään (V-75).
+	# Ovet maan tasossa: rinteessä talon lattia tulee alimmasta kulmasta, joten ylärinteen ovi voi jäädä maan sisään.
 	var ovia := 0
 	var alla := 0
 	for tyyli: Array in k._doors_s:
@@ -466,6 +466,21 @@ func _run() -> void:
 				alla += 1
 				print("TESTI VIKA KAJAANI ovi maan sisällä %.2f m: (%.1f, %.1f)" % [maa, o.origin.x, o.origin.z])
 	print("KAJAANI ovet: %d, maan sisällä %d" % [ovia, alla])
+	# Ikkunat koko leveydeltä maan päällä (alareuna vähintään maan tasossa 0,5 m seinästä).
+	for laji: Array in [["ikkuna", k._win_frames, 0.55, 0.65], ["näyteikkuna", k._shop_frames, 1.55, 1.3]]:
+		var pahin := 0.0
+		var pielessa := 0
+		for o: Transform3D in laji[1]:
+			var yli := -INF
+			for u: float in [-1.0, 0.0, 1.0]:
+				var q: Vector3 = o * Vector3(u * laji[2], -laji[3], 0.0) + o.basis.z.normalized() * 0.5
+				yli = maxf(yli, k.h(q.x, q.z) - q.y)
+			if yli > 0.05:
+				pielessa += 1
+				if yli > pahin or pielessa < 12:
+					print("TESTI VIKA KAJAANI %s %.2f m maan sisällä: (%.1f, %.1f), ulos (%.2f, %.2f)" % [laji[0], yli, o.origin.x, o.origin.z, o.basis.z.normalized().x, o.basis.z.normalized().z])
+				pahin = maxf(pahin, yli)
+		print("KAJAANI %s: %d, alareuna maan sisällä %d, pahin %.2f m" % [laji[0], (laji[1] as Array).size(), pielessa, pahin])
 	# Torin kahvikoju ja grilli luukun puolelta ja takaviistosta (--vain=torikioski).
 	for kioski: Node3D in k.find_children("Torikioski_*", "Node3D", true, false):
 		var kg := kioski.global_transform

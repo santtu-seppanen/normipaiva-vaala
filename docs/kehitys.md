@@ -2544,6 +2544,9 @@ jokaisesta laserin kattotyypistä läheltä (KATOT-rivit: räystäs ja harja met
 `tools/testit/aja.sh tscn tools/testit/vaala_aikakausi.tscn`: talojen aikakausi (V-99): palautetut ja puretut talot rakentuvat
 eivätkä osu tiehen, puihin tai toiseen taloon, liian uudet puuttuvat; kuusi kuvaa ylhäältä. Neittävä:
 `aja.sh --ei-kuvia tscn tools/testit/vaala_aikakausi.tscn --kartta=neittava` (myös mökin oma kartta).
+Ikkunat ja ovet maan päällä: `vaala_julkisivut` ja `kajaani_kuvat` mittaavat jokaisen ikkunan, näyteikkunan ja oven alareunan koko leveydeltä maata
+vasten (rivit `VAALA ikkuna/näyteikkuna/ovi`, `KAJAANI ikkuna/näyteikkuna/ovet`; TESTI VIKA, jos maan sisällä). Rinteessä näyteikkunan alareuna nousee maan mukaan
+(`_windows`): Vaalassa koko seinän rivi samalle korkeudelle, Kajaanissa ikkuna kerrallaan.
 
 `godot --path . tools/pitsa_polaroidit.tscn`: kuvaa pitsahaasteen sankaritaulun polaroidit pelin hahmoista tiedostoon
 `assets/pitsa_polaroidit.png`. Aja uudelleen, kun hahmojen ulkonäkö muuttuu.

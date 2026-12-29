@@ -3001,9 +3001,14 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 						(_awnings[4 if awn == 1 and w % 2 == 1 else awn] as Array).append(Transform3D(ab, ap))
 					if q.distance_to(door) < 1.6:
 						continue
-					var sb := Basis(Vector3.UP, atan2(out.x, out.y))
-					_shop_frames.append(Transform3D(sb, Vector3(q.x, y0 + 1.4, q.y)))
-					_shop_glass.append(Transform3D(sb, Vector3(q.x, y0 + 1.4, q.y) + Vector3(out.x, 0, out.y) * 0.02))
+					# Kaltevalla kadulla ikkunan alareuna nousee maan mukaan (karmi 3,1 × 2,6 m, yläreuna y0 + 2,7), koko leveydeltään maan päällä.
+					var kork := minf(2.6, y0 + 2.7 - _maa_edessa(q, dir, out, 1.55) - 0.1)
+					if kork < 0.9:
+						continue
+					var sb := Basis(Vector3.UP, atan2(out.x, out.y)) * Basis.from_scale(Vector3(1.0, kork / 2.6, 1.0))
+					var sp := Vector3(q.x, y0 + 2.7 - kork / 2.0, q.y)
+					_shop_frames.append(Transform3D(sb, sp))
+					_shop_glass.append(Transform3D(sb, sp + Vector3(out.x, 0, out.y) * 0.02))
 				continue
 			for w in n:
 				var q := a + dir * (L * (w + 0.5) / n) + out * 0.04
@@ -3022,8 +3027,9 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 					wsy = sy * _cellar_win
 					wb = cbasis
 					cy = y0 + 0.2 - 0.65 * wsy + (lv + 1) * cst
-				if cy - 0.65 * wsy < h(q.x + out.x * 0.5, q.y + out.y * 0.5) + 0.15:
-					continue  # alareuna maan alla (rinne)
+				var vara := cy - 0.65 * wsy - h(q.x + out.x * 0.5, q.y + out.y * 0.5)
+				if vara < 0.15 or vara < 0.6 and cy - 0.65 * wsy < _maa_edessa(q, dir, out, 0.55 * size.x):
+					continue  # alareuna tai sen kulma maan alla (rinne)
 				if cy < _win_push_below:
 					q += out * _win_push  # sokkelin sisällä oleva rivi sokkelin pintaan (sokkeli_ikkunat)
 				var xf := Transform3D(wb, Vector3(q.x, cy, q.y))
@@ -3031,6 +3037,12 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 				(_frames_s[_style] as Array).append(xf)
 				_win_glass.append(xf.translated_local(Vector3(0, 0, 0.01)))
 				(_mull_s[_style] as Array).append(xf.translated_local(Vector3(0, 0, 0.02)))
+
+
+## Ylin maa aukon edessä 0,5 m seinästä: q seinässä, dir seinän suunta, puoli = aukon puolileveys.
+func _maa_edessa(q: Vector2, dir: Vector2, out: Vector2, puoli: float) -> float:
+	var p := q + out * 0.5
+	return maxf(h(p.x, p.y), maxf(h(p.x + dir.x * puoli, p.y + dir.y * puoli), h(p.x - dir.x * puoli, p.y - dir.y * puoli)))
 
 
 ## Parvekkeet kerrostalon pisimmälle seinälle, joka ei ole ovi- tai katuseinä (pihan puoli), joka toiseen
