@@ -2,7 +2,7 @@
 
 Neljätoista 90-luvun tyylistä biisiä pelin paikoista ja hahmoista. Ne soivat vain Walkmanissa (kasettikotelo repussa,
 `scripts/kasettibiisit.gd`, `headphones.gd kasetit`). Sanat on kirjoitettu tätä peliä varten, ja esittäjät ovat keksittyjä.
-Kenenkään oikean artistin ääntä tai tyyliä ei ole jäljitelty. Aikuissisällöt ja huumeet on jätetty pois.
+Kenenkään oikean artistin ääntä tai tyyliä ei ole jäljitelty. Huumeet on jätetty pois, ja rivo on vain Klonkkukunkku.
 
 | Biisi | Esittäjä | Laji | Aihe |
 |---|---|---|---|

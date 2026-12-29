@@ -14,6 +14,8 @@ se laulaa suomea selvästi, sen lisenssi sallii käytön pelissä ja se mahtuu 1
 | `aaneksi.py` | musiikkitokenit ääneksi (.wav, 48 kHz stereo) |
 | `nopea.py`, `delta.c` | mallin hitaimmat kohdat nopeasti suorittimella, sama tulos |
 | `sanat.py` | puheentunnistus: kuinka moni säe erottuu |
+| `karheus.py` | laulun puhtaus: erottaa laulun (Demucs) ja mittaa, rikkoutuuko ääni |
+| `savel.py` | pysyykö laulu kirjoitetussa sävelmässä (vain biisit, joilla on `.abc`) |
 
 ## Ajo
 
@@ -39,3 +41,6 @@ rikkoutui). `kuvaus` menee mallille sellaisenaan. Nimet kirjoitetaan sanoihin ni
 
 `otot/*.json` ovat pelissä olevien biisien sävellykset (suunnitelma, nuotti ja musiikkitokenit). Äänen voi tehdä niistä uudelleen `aaneksi.py`:llä
 ilman uutta sävellystä.
+
+`karheus.py` ja `savel.py` tarvitsevat lisäksi Demucsin (`pip install demucs`, malli `htdemucs`, MIT-lisenssi) ja `savel.py` ajetaan niin:
+`python tools/musiikki/savel.py otot/ihan_normipaivaa.wav tools/musiikki/ihan_normipaivaa.abc 126 F 8 40`.
