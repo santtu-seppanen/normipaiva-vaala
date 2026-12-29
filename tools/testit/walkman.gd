@@ -43,8 +43,8 @@ func _ready() -> void:
 		if st == null or st.get_length() < 20.0 or k.nimi == "":
 			_ok(false, "kasetti %s latautuu" % [k])
 	print("WM kasetit: ", l.map(func(k: Dictionary) -> String: return "%s / %s" % [k.nimi, k.esittaja]))
-	_ok(l.size() >= 23 and polut.size() == l.size(), "%d eri kasettia" % l.size())
-	for dir: String in ["kuulokkeet", "iskelma", "tanssit"]:
+	_ok(l.size() >= 33 and polut.size() == l.size(), "%d eri kasettia" % l.size())
+	for dir: String in ["kuulokkeet", "iskelma", "tanssit", "kasetit"]:
 		for f in DirAccess.get_files_at("res://assets/music/" + dir):
 			if f.get_extension() in ["mp3", "ogg"]:
 				_ok(polut.has("res://assets/music/%s/%s" % [dir, f]), "biisi %s on kasettina" % f)
@@ -87,21 +87,36 @@ func _ready() -> void:
 	_ok(not headphones._player.stream_paused, "kotelo auki: soi, vaikka peli on tauolla")
 	for koko: Vector2 in [Vector2(1280, 720), Vector2(1920, 1080), Vector2(1024, 600)]:
 		inv.size = koko
-		var p: Dictionary = inv.kotelo_paikat()
 		var sivu := MG.notebook_page(MG.notebook_rect(koko), true)
+		var nahty := {}
 		var ulkona := 0
-		for i in p.kasetit.size():
-			var r: Rect2 = p.kasetit[i]
-			if not sivu.encloses(r) or r.intersects(p.takaisin) or r.intersects(p.soitin) or r.size.y < 14.0:
-				ulkona += 1
-			for j in i:
-				if r.intersects(p.kasetit[j]):
+		var rivi := 0.0
+		for puoli in 9:
+			inv._puoli = puoli
+			var p: Dictionary = inv.kotelo_paikat()
+			if puoli >= p.puolia:
+				break
+			for i in p.kasetit.size():
+				var r: Rect2 = p.kasetit[i]
+				nahty[p.alku + i] = true
+				rivi = r.size.y
+				if not sivu.encloses(r) or r.intersects(p.takaisin) or r.intersects(p.kaanna) or r.intersects(p.soitin) or r.size.y < 20.0:
 					ulkona += 1
-		_ok(ulkona == 0, "kasetit mahtuvat sivulle %s (rivi %.0f px)" % [koko, p.kasetit[0].size.y])
+				for j in i:
+					if r.intersects(p.kasetit[j]):
+						ulkona += 1
+		_ok(ulkona == 0 and nahty.size() == l.size(), "%d kasettia mahtuu koteloon %s (rivi %.0f px)" % [nahty.size(), koko, rivi])
 	inv.size = Vector2(1280, 720)
+	inv._puoli = 0
 	var pk: Dictionary = inv.kotelo_paikat()
 	inv._kotelo_klikkaus((pk.kasetit[9] as Rect2).get_center())
 	_ok(headphones._idx == 9 and headphones.on, "klikkaus vaihtaa kasetin: %s" % headphones.title)
+	inv._kotelo_klikkaus((pk.kaanna as Rect2).get_center())
+	pk = inv.kotelo_paikat()
+	inv._kotelo_klikkaus((pk.kasetit[1] as Rect2).get_center())
+	_ok(pk.alku == 24 and headphones._idx == 25 and headphones.on, "kotelo kääntyy, ja toisen puolen kasetti soi: %s" % headphones.title)
+	inv.avaa_kotelo(true)
+	_ok(inv._puoli == 1, "kotelo aukeaa soivan kasetin puolelta")
 	inv._kotelo_klikkaus((pk.soitin as Rect2).get_center())
 	_ok(not headphones.on, "soittimen klikkaus pysäyttää")
 	inv._kotelo_klikkaus((pk.takaisin as Rect2).get_center())
@@ -139,6 +154,9 @@ func _kuvat(inv: Control, m: Node3D) -> void:
 	inv.avaa_kotelo(true)
 	headphones.vaihda(3)
 	await _kuva("kotelo")
+	headphones.vaihda(headphones.lista.size() - 3)
+	inv.avaa_kotelo(true)
+	await _kuva("kotelo_toinen_puoli")
 	inv.get_parent().visible = false
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
