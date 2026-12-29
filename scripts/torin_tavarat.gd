@@ -613,6 +613,37 @@ static func kukkaruukku(siemen := 0) -> Node3D:
 	return n
 
 
+## Puiston kukkapenkki: multa ja kesäkukat riveissä (koko x × z, juuri maassa, multa 0,10). laji: "puna", "oranssi" tai "begonia"
+## (punaiset kukat tummassa lehvästössä, hopeinen reunus etureunassa).
+static func kukkapenkki(koko: Vector2, laji: String) -> Node3D:
+	var n := Node3D.new()
+	var avain := "%s_%.1f_%.1f" % [laji, koko.x, koko.y]
+	Pikku._osa(n, "tori_penkkimulta_" + avain, func(m: Muoto) -> void:
+		_pala(m, Vector3(0, -0.15, 0), Vector3(koko.x, 0.5, koko.y), Pikku._maali(Color(0.105, 0.068, 0.045), 0.98)))
+	var tee := func(rng: RandomNumberGenerator) -> Array:
+		var lehdet := []
+		var kukat := []
+		var nx := maxi(2, roundi(koko.x / 0.3))
+		var nz := maxi(1, roundi(koko.y / 0.28))
+		for iz in nz:
+			for ix in nx:
+				var q := Vector3((ix + 0.5 + (0.25 if iz % 2 == 1 else -0.25)) / nx * (koko.x - 0.1) - (koko.x - 0.1) / 2.0, 0.1, (iz + 0.5) / nz * koko.y - koko.y / 2.0)
+				q += Vector3(rng.randf_range(-0.03, 0.03), 0, rng.randf_range(-0.03, 0.03))
+				var c: Color = KUKAT[0]
+				if laji == "oranssi":
+					c = [Color(0.93, 0.42, 0.06), Color(0.95, 0.74, 0.12)][iz % 2]
+				var hopea := laji == "begonia" and iz == nz - 1
+				var ennen := lehdet.size()
+				_pensas(q, 0.155, 0.12 if hopea else rng.randf_range(0.18, 0.25), 34, 0 if hopea else 9, c, rng, lehdet, kukat)
+				if hopea or laji == "begonia":
+					for k in range(ennen, lehdet.size()):
+						lehdet[k][1] = Color(0.62, 0.68, 0.62).darkened(rng.randf() * 0.25) if hopea else Color(0.16, 0.24, 0.09).lerp(Color(0.36, 0.12, 0.08), rng.randf())
+		return [lehdet, kukat]
+	_kasa(n, "tori_penkkilehdet_" + avain, _lehti(), func(rng: RandomNumberGenerator) -> Array: return tee.call(rng)[0], 90.0)
+	_kasa(n, "tori_penkkikukat_" + avain, _kukka(), func(rng: RandomNumberGenerator) -> Array: return tee.call(rng)[1], 90.0)
+	return n
+
+
 ## Ruukkukukkia riveissä porrastelineellä (kukkateltta). lev = telttakatoksen leveys.
 static func kukkateline(lev: float) -> Node3D:
 	var n := Node3D.new()

@@ -305,6 +305,88 @@ static func _talli(fr: Dictionary) -> void:
 		KT._win(fr.root, wx, 1.9, -z, 0.7, 0.5, "z+", false)
 
 
+## Lohkottu graniittikivi 1 × 1 × 1 (skaalataan paikalleen): pyöristetty, epäsäännöllinen särmiö. Pisteväri luonnonkivi.gdshaderille.
+static func _lohko(k: int) -> ArrayMesh:
+	var kohina := FastNoiseLite.new()
+	kohina.seed = k * 17 + 3
+	kohina.frequency = 1.1
+	kohina.fractal_octaves = 3
+	var arpa := RandomNumberGenerator.new()
+	arpa.seed = k * 97 + 11
+	var vino := Vector3(arpa.randf_range(-0.12, 0.12), arpa.randf_range(-0.08, 0.08), arpa.randf_range(-0.1, 0.1))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 28
+	var m := 14
+	for j in m + 1:
+		for i in n + 1:
+			var fi := PI * j / m
+			var a := TAU * (i % n) / n
+			var d := Vector3(sin(fi) * cos(a), cos(fi), sin(fi) * sin(a))
+			var u := d / pow(pow(absf(d.x), 7.0) + pow(absf(d.y), 7.0) + pow(absf(d.z), 7.0), 1.0 / 7.0) * 0.5
+			var kuhmu := kohina.get_noise_3dv(u * 1.6)
+			u *= 1.0 + 0.16 * kuhmu
+			u += Vector3(u.y * vino.x, u.x * vino.y, u.y * vino.z)
+			st.set_color(Color(clampf(0.8 + kuhmu * 1.4, 0.0, 1.0), clampf(u.y * 0.9 + 0.62, 0.0, 1.0), 0))
+			st.add_vertex(u)
+	for j in m:
+		for i in n:
+			var q := j * (n + 1) + i
+			for r: int in [q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2]:
+				st.add_index(r)
+	st.generate_normals()
+	return st.commit()
+
+
+## Lohkokivimuurin kivet riveittäin ylhäältä alas maan alle. p = sivun keskikohta, s = sivun mitat (pitkä sivu x tai z), hgt = yläpinta.
+static func _muuri(v: Node3D, root: Node3D, p: Vector3, s: Vector3, hgt: float, arpa: RandomNumberGenerator, lohkot: Array) -> void:
+	var pitka := maxf(s.x, s.z)
+	var paksu := minf(s.x, s.z)
+	var suunta := Vector3(1, 0, 0) if s.x > s.z else Vector3(0, 0, 1)
+	for rivi in 6:
+		var yla := hgt - rivi * 0.44
+		var x := -pitka / 2.0 - arpa.randf_range(0.0, 0.4)
+		while x < pitka / 2.0:
+			var l := arpa.randf_range(0.65, 1.35)
+			var q := p + suunta * (x + l / 2.0)
+			var g := root.transform * q
+			var maa: float = v.h(g.x, g.z) - root.position.y
+			if yla > maa - 0.12:
+				# Ylärivi on rosoinen: osa kivistä on painunut tai pyörähtänyt.
+				var lasku := arpa.randf_range(0.0, 0.1) if rivi > 0 else (arpa.randf_range(0.18, 0.34) if arpa.randf() < 0.14 else arpa.randf_range(-0.04, 0.09))
+				var kanta := Basis(Vector3.UP, arpa.randf_range(-0.07, 0.07) + (PI if arpa.randf() < 0.5 else 0.0) + (0.0 if s.x > s.z else PI / 2.0)) * Basis(Vector3.RIGHT, arpa.randf_range(-0.05, 0.05)) * Basis(Vector3.BACK, arpa.randf_range(-0.04, 0.04))
+				(lohkot[arpa.randi() % lohkot.size()] as Array).append(Transform3D(kanta.scaled_local(Vector3(l * 1.03, 0.5, paksu * arpa.randf_range(0.94, 1.1))), q + Vector3(0, yla - 0.24 - lasku, 0)))
+			x += l
+
+
+## Kellarin suu muurin ulkosivulla (-Z): kiviholvi, harmaantunut lankkuovi saranoineen ja laakakivet edessä. o = suun keskikohta muurissa.
+static func _kellarin_suu(v: Node3D, root: Node3D, o: Vector3, arpa: RandomNumberGenerator, lohkot: Array) -> void:
+	var g := root.transform * (o + Vector3(0, 0, -0.9))
+	var maa: float = v.h(g.x, g.z) - root.position.y
+	var pohja := Vector3(o.x, maa, o.z - 0.32)
+	var aseta := func(pos: Vector3, koko: Vector3, kulma: float) -> void:
+		(lohkot[arpa.randi() % lohkot.size()] as Array).append(Transform3D((Basis(Vector3.BACK, kulma) * Basis(Vector3.UP, arpa.randf_range(-0.05, 0.05))).scaled_local(koko), pohja + pos))
+	for sx: float in [-1.0, 1.0]:  # pielet kahdesta kivestä kerrallaan
+		for k in 2:
+			aseta.call(Vector3(sx * 0.86, 0.22 + k * 0.46, 0), Vector3(0.62, 0.5, 0.95), 0.0)
+	for k in 9:  # holvikivet puolikaarella, säde 0,8 m
+		var a := lerpf(0.12, PI - 0.12, k / 8.0)
+		aseta.call(Vector3(cos(a) * 0.8, 0.86 + sin(a) * 0.8, 0), Vector3(0.52, 0.31, 0.95), a)
+	# Pimeä kellarin sisäpuoli ja ovi, jonka yläreuna seuraa holvia.
+	B.mesh(root, B.boxm(Vector3(1.3, 1.5, 0.1)), pohja + Vector3(0, 0.72, 0.1), Color(0.03, 0.03, 0.03))
+	for k in 7:
+		var x := -0.51 + k * 0.17
+		var ylareuna := 0.86 + sqrt(maxf(0.62 * 0.62 - x * x, 0.0)) - 0.02
+		var l := B.mesh(root, B.boxm(Vector3(0.16, ylareuna, 0.035)), pohja + Vector3(x, ylareuna / 2.0, -0.12 + (0.004 if k % 2 == 1 else 0.0)), Color(0.42, 0.39, 0.35).darkened(arpa.randf_range(0.0, 0.18)))
+		l.name = "Lauta%d" % k
+	var rauta := Color(0.12, 0.1, 0.09)
+	for y: float in [0.35, 1.0]:
+		B.mesh(root, B.boxm(Vector3(0.95, 0.055, 0.012)), pohja + Vector3(-0.08, y, -0.145), rauta)
+	B.tube(root, pohja + Vector3(0.42, 0.62, -0.15), pohja + Vector3(0.42, 0.8, -0.15), 0.012, rauta)
+	for q: Array in [[Vector3(-0.1, 0.0, -0.75), Vector3(1.25, 0.16, 0.6)], [Vector3(0.12, -0.03, -1.4), Vector3(1.0, 0.15, 0.55)], [Vector3(-0.08, -0.05, -2.0), Vector3(0.8, 0.14, 0.5)]]:
+		aseta.call(q[0], q[1], arpa.randf_range(-0.03, 0.03))
+
+
 ## Hotellin kivijalka (1919) ja sen kellarit: matala lohkokiviperustus nurmettuneena, kellarin suuaukko holvattuna ja
 ## puuovi. Paikka arvio muistomerkin pohjoispuolella, suunta asuinrakennuksen mukaan.
 static func _kivijalka(v: Node3D) -> void:
@@ -326,23 +408,32 @@ static func _kivijalka(v: Node3D) -> void:
 	var D := 13.0
 	var t := 0.9
 	var hh := [0.55, 0.8, 0.4, 0.7]
+	var arpa := RandomNumberGenerator.new()
+	arpa.seed = 1919
+	var lohkot := [[], [], [], [], [], []]  # muodon mukaan: kivien paikat (MultiMesh)
 	var sides := [[Vector3(L, 0, t), Vector3(0, 0, -D / 2.0)], [Vector3(L, 0, t), Vector3(0, 0, D / 2.0)],
 		[Vector3(t, 0, D), Vector3(-L / 2.0, 0, 0)], [Vector3(t, 0, D), Vector3(L / 2.0, 0, 0)]]
 	for i in sides.size():
 		var s: Vector3 = sides[i][0]
 		var p: Vector3 = sides[i][1]
 		var hgt: float = hh[i]
-		var m := B.mesh(root, B.boxm(Vector3(s.x, hgt + 0.6, s.z)), p + Vector3(0, (hgt - 0.6) / 2.0, 0), STONE)
-		m.material_override = B.shader_mat("res://shaders/bricks.gdshader", {"brick": STONE, "mortar": STONE.darkened(0.3)})
 		root.add_child(B.box_shape(Vector3(s.x, hgt + 0.6, s.z), p + Vector3(0, (hgt - 0.6) / 2.0, 0)))
-		for k in 5:  # sammal- ja nurmilaikkuja harjalla
-			var g := B.mesh(root, B.sphere(0.5, 8), p + Vector3((k - 2) * s.x / 6.0, hgt, (k - 2) * s.z / 6.0), Color(0.3, 0.4, 0.14))
-			g.scale = Vector3(1.4, 0.25, 0.9)
-	# Kellarin suu: kivinen holvikaari ja harmaantunut puuovi, eteen laskeva kuoppa (tumma laatta).
-	var dz := -D / 2.0 - 0.5
-	B.mesh(root, B.boxm(Vector3(2.2, 1.6, 0.5)), Vector3(-L / 4.0, 0.4, dz), STONE.darkened(0.1))
-	B.mesh(root, B.boxm(Vector3(1.0, 1.3, 0.1)), Vector3(-L / 4.0, 0.3, dz - 0.27), Color(0.36, 0.32, 0.27))
-	B.mesh(root, B.boxm(Vector3(1.2, 0.05, 1.5)), Vector3(-L / 4.0, -0.3, dz - 1.0), Color(0.3, 0.28, 0.24))
+		# Täyte kivien välissä: multa, ettei muurista näy läpi.
+		var multa := B.mesh(root, B.boxm(Vector3(s.x - 0.25, hgt + 0.6, s.z - 0.25)), p + Vector3(0, (hgt - 1.5) / 2.0, 0), Color(0.13, 0.12, 0.08))
+		multa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_muuri(v, root, p, s, hgt, arpa, lohkot)
+	_kellarin_suu(v, root, Vector3(-L / 4.0, 0, -D / 2.0 - t / 2.0), arpa, lohkot)
+	for k in lohkot.size():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _lohko(k)
+		mm.instance_count = (lohkot[k] as Array).size()
+		for i in mm.instance_count:
+			mm.set_instance_transform(i, lohkot[k][i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = B.shader_mat("res://shaders/luonnonkivi.gdshader", {"savy": [Color(0.45, 0.43, 0.41), Color(0.5, 0.43, 0.4), Color(0.4, 0.4, 0.4)][k % 3], "sammal": 0.72, "siemen": float(k * 3)})
+		root.add_child(mmi)
 	var poly := PackedVector2Array()
 	for q: Vector2 in [Vector2(-L / 2.0 - 1.0, -D / 2.0 - 2.5), Vector2(L / 2.0 + 1.0, -D / 2.0 - 2.5), Vector2(L / 2.0 + 1.0, D / 2.0 + 1.0), Vector2(-L / 2.0 - 1.0, D / 2.0 + 1.0)]:
 		var w := root.transform * Vector3(q.x, 0, q.y)

@@ -40,6 +40,7 @@ const Kalusteet := preload("res://scripts/kalusteet.gd")
 const Horisontti := preload("res://scripts/horisontti.gd")
 const Torikioski := preload("res://scripts/torikioski.gd")
 const TorinTavarat := preload("res://scripts/torin_tavarat.gd")
+const KajaaniPatsaat := preload("res://scripts/kajaani_patsaat.gd")
 
 const DATA := "res://assets/kajaani/kartta.json"
 const MAASTO := "res://assets/kajaani/maasto.bin"
@@ -8509,19 +8510,8 @@ func _tori_look(rng: RandomNumberGenerator, buyer: bool) -> Dictionary:
 ## julkisista taideteoksista, Commons; ks. docs/pelin-sisalto.md). Paikat OSM:n pisteistä tai Wikipedian
 ## koordinaateista. 2000-luvun teokset (Porapoika, Puunkaatoon, Sotilaspojat, Savolainen, Renfors, Fieandt,
 ## Aurinkokello, Kainuun Ukko) puuttuvat tarkoituksella.
-const BRONZE := Color(0.32, 0.36, 0.26)  # patinoitunut pronssi
-const BRONZE_DARK := Color(0.36, 0.25, 0.15)  # ruskea pronssi (Suuri aika)
-const GRANITE := Color(0.58, 0.57, 0.55)
-const RED_GRANITE := Color(0.55, 0.32, 0.28)
-const BLACK_GRANITE := Color(0.1, 0.1, 0.11)
-
 
 ## Kaiverrettu teksti jalustaan: mahtuu leveyteen width (m), rivi enintään 0,14 m korkea.
-func _engrave(parent: Node3D, text: String, pos: Vector3, width: float, col: Color) -> Label3D:
-	# Kapiteelikirjaimet hakattuna kiveen: antiikva, sama valo kuin kivessä, ei ääriviivaa.
-	return Kyltit.teksti(parent, text, pos, 24.0, col, Kyltit.fontti("antiikva"), width)
-
-
 func _poi(name: String) -> Vector2:
 	for poi: Dictionary in data.pois:
 		if poi.name == name:
@@ -8539,346 +8529,45 @@ func _monument_root(p: Vector2, toward := Vector2.INF) -> StaticBody3D:
 	body.position = Vector3(p.x, h(p.x, p.y), p.y)
 	body.rotation.y = atan2(face.x, face.y)
 	add_child(body)
+	# Maanpinta juuren kehyksessä: kiveykset seuraavat rinnettä (kajaani_patsaat.gd _kiveys).
+	var tf := body.transform
+	body.set_meta("maa", func(x: float, z: float) -> float:
+		var g := tf * Vector3(x, 0, z)
+		return h(g.x, g.z) - tf.origin.y)
 	return body
-
-
-func _bronze_mat(col := BRONZE) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.metallic = 0.55
-	m.roughness = 0.45
-	return m
-
-
-func _bmesh(parent: Node3D, mesh: Mesh, pos: Vector3, col := BRONZE, rot := Vector3.ZERO) -> MeshInstance3D:
-	var mi := B.mesh(parent, mesh, pos, col, rot)
-	mi.material_override = _bronze_mat(col)
-	return mi
-
-
-## Pronssihahmo (oikea 3D-hahmo pronssin värein, animaatio pysäytettynä) jalustan päälle; kasvot +Z.
-func _bronze_figure(parent: Node3D, look: Dictionary, anim: String, pos: Vector3, yaw := 0.0, t := 0.4) -> Node3D:
-	var l := {"shirt": BRONZE, "pants": BRONZE, "shoes": BRONZE, "hair_color": BRONZE, "skin": BRONZE, "shine": 0.6}
-	l.merge(look, true)
-	var fig := Looks.make(parent, l)
-	fig.position = pos
-	fig.rotation.y = PI + yaw  # hahmo katsoo oletuksena -Z:aan
-	fig.play(anim, 0.0)
-	fig.anim.advance(t)
-	fig.anim.speed_scale = 0.0
-	Looks.pronssiksi(fig, l.skin)
-	return fig
-
-
-## Patsaan käsi IK:lla (Character.set_ik) hahmon omassa kehyksessä: "lanne" (käsi lanteella, kyynärpää ulos),
-## "kahva" (miekan kahva kupeella), "leuka" (käsi leualla) tai "rinta" (vihko rinnan edessä). Puoli ja etusuunta
-## luista: hahmo katsoo omassa kehyksessään -Z:aan, ja puoli on olkaluun x:n etumerkki. Palauttaa käden kohteen.
-func _statue_arm(fig: Node3D, lr: String, pose: String) -> Vector3:
-	var sh: Vector3 = fig.bone_position("upperarm" + lr)
-	var side := Vector3(signf(sh.x), 0, 0)
-	var fwd := Vector3(0, 0, -1)
-	var pv: Vector3 = fig.bone_position("pelvis")
-	var head: Vector3 = fig.bone_position("Head")
-	var tgt := Vector3.ZERO
-	var pole := Vector3.ZERO
-	match pose:
-		"lanne":
-			tgt = pv + side * 0.2 + Vector3(0, 0.1, 0) - fwd * 0.02
-			pole = sh + side * 0.6 - fwd * 0.25 + Vector3(0, -0.2, 0)
-		"kahva":
-			tgt = pv + side * 0.24 + fwd * 0.08 + Vector3(0, 0.0, 0)
-			pole = sh + side * 0.4 - fwd * 0.3 + Vector3(0, -0.3, 0)
-		"leuka":
-			tgt = head + fwd * 0.11 + Vector3(0, -0.12, 0) + side * 0.02
-			pole = sh + Vector3(0, -0.45, 0) + fwd * 0.25 + side * 0.15
-		_:
-			tgt = Vector3(sh.x * 0.3, sh.y - 0.28, sh.z) + fwd * 0.32
-			pole = sh + Vector3(0, -0.45, 0) + side * 0.25
-	fig.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, tgt, pole)
-	return tgt
-
-
-func _plinth(parent: Node3D, size: Vector3, col: Color, text: String, text_col := Color(0.92, 0.9, 0.85), y0 := 0.0) -> void:
-	B.mesh(parent, B.boxm(size), Vector3(0, y0 + size.y / 2.0, 0), col)
-	parent.add_child(B.box_shape(size, Vector3(0, y0 + size.y / 2.0, 0)))
-	if text != "":
-		_engrave(parent, text, Vector3(0, y0 + size.y * 0.55, size.z / 2.0 + 0.01), size.x * 0.9, text_col)
-
-
-func _paving_disc(parent: Node3D, r: float, col: Color, square := false) -> void:
-	var m := B.mesh(parent, B.boxm(Vector3(r * 2.0, 0.08, r * 2.0)) if square else B.cyl(r, r, 0.08, 24), Vector3(0, 0.02, 0), col)
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _build_statues() -> void:
 	var made: Array[String] = []
-	# Pietari Brahe (Yrjö Liipola 1954, torin rantaan 1976): leveälierinen hattu, pitkät kiharat, nuttu ja
-	# olkavyö, vasen käsi miekan kahvalla; harmaa graniittijalusta kahtena lohkona ja yli-ihmiskokoinen hahmo (n. 1,5 ×
-	# jalustan korkeus), tumman harmaa pronssi, edessä yksi pitkä matala kukkapenkki (Commons
-	# The_statue_of_Per_Brahe_in_Kajaani.JPG).
-	var p := _poi("Pietari Brahe")
-	if p != Vector2.INF:
-		var b := _monument_root(p, TORI)
-		var bz := Color(0.24, 0.25, 0.23)  # tumman harmaa pronssi (kuvassa auringossa 0,4–0,5; kiilto vaalentaa)
-		_paving_disc(b, 3.0, Color(0.5, 0.49, 0.47), true)
-		B.mesh(b, B.boxm(Vector3(4.5, 0.25, 0.9)), Vector3(0, 0.12, 2.35), Color(0.62, 0.6, 0.57))  # betonireunus
-		B.mesh(b, B.boxm(Vector3(4.3, 0.2, 0.7)), Vector3(0, 0.16, 2.35), Color(0.3, 0.22, 0.15))
-		for k in 16:
-			for q in 3:
-				var fp := Vector3(-2.0 + k * 0.267, 0.32, 2.12 + q * 0.23)
-				var fl := B.mesh(b, B.sphere(0.06, 6), fp, [Color(0.95, 0.55, 0.1), Color(0.95, 0.8, 0.15), Color(0.72, 0.75, 0.72)][(k + q) % 3])
-				fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				B.mesh(b, B.sphere(0.09, 6), fp - Vector3(0, 0.05, 0), Color(0.2, 0.42, 0.18)).scale = Vector3(1, 0.5, 1)
-		_plinth(b, Vector3(1.45, 0.7, 1.45), GRANITE.lightened(0.1), "")
-		_plinth(b, Vector3(1.4, 0.95, 1.4), GRANITE.lightened(0.1), "PIETARI BRAHE", Color(0.2, 0.2, 0.2), 0.7)
-		_bmesh(b, B.boxm(Vector3(1.0, 0.06, 0.8)), Vector3(0, 1.68, 0), bz)  # pronssilaatta hahmon alla
+	# Patsaat POI-pisteissä: [POI, nimi, KajaaniPatsaat-rakentaja, suunta (INF = lähimmälle kadulle)]. Muodot, jalustat, tekstit ja
+	# esikuvat: kajaani_patsaat.gd.
+	for o: Array in [["Pietari Brahe", "Brahe", KajaaniPatsaat.brahe, TORI], ["Eino Leino", "Leino", KajaaniPatsaat.leino, Vector2.INF], ["Elias Lönnrot", "Lönnrot", KajaaniPatsaat.lonnrot, Vector2.INF],
+			["Vapaussodan muistomerkki", "Vapaussota", KajaaniPatsaat.vapaus, Vector2.INF], ["Sankaripatsas", "Hyvästijättö", KajaaniPatsaat.hyvasti, Vector2.INF],
+			["Veteraanimuistomerkki", "Veteraanit", KajaaniPatsaat.lippu, Vector2.INF], ["Jääkärimuistomerkki", "Jääkärit", KajaaniPatsaat.jaakarit, Vector2.INF],
+			["Saattue", "Saattue", KajaaniPatsaat.saattue, Vector2.INF], ["Unkarilaisten ääni", "Unkarilaisten ääni", KajaaniPatsaat.unkari, Vector2.INF]]:
+		var pp := _poi(o[0])
+		if pp == Vector2.INF:
+			continue
 		await _henki("patsaat")
-		var fig := _bronze_figure(b, {"hair": "Hair_Long", "beard": true, "height": 2.45, "bulk": 0.35, "belly": 0.3,
-			"shirt": bz, "pants": bz, "shoes": bz, "hair_color": bz, "skin": bz}, "Idle", Vector3(0, 1.71, 0))
-		var hp: Vector3 = fig.bone_position("Head")
-		var hat := Node3D.new()
-		hat.position = hp + Vector3(0, 0.2, 0)
-		fig.add_child(hat)
-		_bmesh(hat, B.cyl(0.38, 0.38, 0.03, 18), Vector3.ZERO, bz)
-		_bmesh(hat, B.cyl(0.14, 0.15, 0.16, 14), Vector3(0, 0.09, 0), bz)
-		# Polviin ulottuvat pöhöt housut ja lantiolle ulottuva nuttu (kuvassa): pullistumat reisiluun puoliväliin.
-		for sd: String in ["_l", "_r"]:
-			var th: Vector3 = fig.bone_position("thigh" + sd)
-			var kn: Vector3 = fig.bone_position("calf" + sd)
-			var pu := _bmesh(fig, B.sphere(0.13, 10), th.lerp(kn, 0.5), bz)
-			pu.scale = Vector3(1.0, maxf(th.distance_to(kn) / 0.26, 1.0), 1.0)
-		var pv: Vector3 = fig.bone_position("pelvis")
-		_bmesh(fig, B.cyl(0.17, 0.21, 0.42, 14), pv + Vector3(0, 0.12, 0), bz)
-		_bmesh(b, B.boxm(Vector3(0.06, 0.06, 1.13)), Vector3(-0.4, 1.71 + 1.19, -0.19), bz, Vector3(55, 0, 0))  # miekka
-		# Asento kuvan mukaan: oikea käsi lanteella kyynärpää ulospäin, vasen miekan kahvalla vasemmalla kupeella.
-		_statue_arm(fig, "_r", "lanne")
-		_statue_arm(fig, "_l", "kahva")
-		_bmesh(b, B.boxm(Vector3(0.78, 0.07, 0.1)), Vector3(0, 1.71 + 1.57, 0.06), bz, Vector3(0, 0, 40))  # olkavyö
-		made.append("Brahe")
-	# Eino Leino (Alpo ja Nina Sailo 1980, Rantapuisto): pitkätakkinen seisova hahmo lukee vihkoa; musta
-	# kiillotettu graniittijalusta, punertava nupukiveys.
-	p = _poi("Eino Leino")
-	if p != Vector2.INF:
-		var b := _monument_root(p)
-		leino_root = b  # Runoviikon runoilta patsaan edessä (rikos/runoviikko.gd)
-		_paving_disc(b, 2.4, Color(0.6, 0.42, 0.36))
-		# Jalusta kaksiosainen (kuutio leveämmän laatan päällä), teksti kahdella rivillä vaalean harmaana, vihko
-		# vasemmassa kädessä (Commons Eino_Leino_1878_-_1926_Statue_in_Kajaani.jpg).
-		_plinth(b, Vector3(1.45, 0.3, 1.45), BLACK_GRANITE, "")
-		_plinth(b, Vector3(1.0, 1.1, 1.0), BLACK_GRANITE, "EINO LEINO\n1878 – 1926", Color(0.78, 0.78, 0.75), 0.3)
-		await _henki("patsaat")
-		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.85, "bulk": -0.1}, "Idle", Vector3(0, 1.4, 0), 0.0, 0.6)
-		_bmesh(b, B.cyl(0.19, 0.3, 0.95, 12), Vector3(0, 1.4 + 0.3 + 0.48, 0))  # pitkä takki pohkeisiin, vartalo näkyy
-		# Oikea käsi leualla (mietteliäs), vasemmassa kädessä avoin vihko rinnan korkeudella.
-		_statue_arm(fig, "_r", "leuka")
-		var hl: Vector3 = _statue_arm(fig, "_l", "rinta")
-		var book := Node3D.new()
-		book.position = hl
-		fig.add_child(book)
-		_bmesh(book, B.boxm(Vector3(0.2, 0.26, 0.025)), Vector3(0.0, 0.06, -0.06), BRONZE, Vector3(-55, 0, 0))
-		made.append("Leino")
-	# Elias Lönnrot (Mauno Oittinen 1942, Kajaanin ensimmäinen julkinen veistos): nuori mies istuu matalalla
-	# jakkaralla, nojaa eteenpäin, kirja pystyssä polvea vasten; matala pronssilaattajalusta.
-	p = _poi("Elias Lönnrot")
-	if p != Vector2.INF:
-		var b := _monument_root(p)
-		_plinth(b, Vector3(1.8, 0.5, 1.8), GRANITE, "ELIAS LÖNNROT", Color(0.2, 0.2, 0.2))
-		await _henki("patsaat")
-		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.78, "bulk": -0.3}, "Sitting_Idle", Vector3(0, 0.5, 0))
-		# Istuma-asennon mitat (Sitting_Idle 0,4 s, pituus 1,78) vakioina hahmon kehyksessä: pelissä kaupunki rakennetaan ennen kuin
-		# luut päivittyvät, ja luista luettuna istuin tuli seisovan lantion korkeudelle laatikoksi rinnan eteen.
-		var istuin := Vector3(0, 0.425, 0.36)
-		var polvi := Vector3(0.19, 0.6, -0.06)  # oikean polven päällys
-		var y1 := 0.5 + istuin.y
-		_bmesh(b, B.boxm(Vector3(0.5, 0.05, 0.4)), Vector3(0, y1 - 0.025, -istuin.z))
-		for lx: float in [-1.0, 1.0]:
-			for lz: float in [-1.0, 1.0]:
-				var jalka := B.tube(b, Vector3(lx * 0.23, 0.5, -istuin.z + lz * 0.18), Vector3(lx * 0.19, y1 - 0.04, -istuin.z + lz * 0.14), 0.028, BRONZE)
-				jalka.material_override = _bronze_mat(BRONZE)
-			_bmesh(b, B.boxm(Vector3(0.03, 0.04, 0.3)), Vector3(lx * 0.21, 0.66, -istuin.z))
-		b.add_child(B.box_shape(Vector3(0.8, 1.6, 0.8), Vector3(0, 1.3, 0)))
-		# Kirja pystyssä oikean polven päällä käden edessä: kannet, selkä ja lehdet.
-		var book := Node3D.new()
-		book.position = polvi
-		book.rotation.x = 0.16
-		fig.add_child(book)
-		for kz: float in [-0.017, 0.017]:
-			_bmesh(book, B.boxm(Vector3(0.17, 0.25, 0.008)), Vector3(0, 0.125, kz))
-		_bmesh(book, B.boxm(Vector3(0.155, 0.235, 0.028)), Vector3(0.004, 0.125, 0), BRONZE.lightened(0.18))
-		_bmesh(book, B.boxm(Vector3(0.01, 0.25, 0.04)), Vector3(-0.085, 0.125, 0))
-		made.append("Lönnrot")
-	# Suuri aika, Urho Kekkosen muistomerkki (Pekka Kauhanen 1990, Kirkkopuisto, 8 m): ruskea pronssikartio, joka
-	# kapenee kierteiseksi nauhaksi ja päättyy suppiloon; pyöreä tiilikiveys, penkit ja lipputanko.
-	var ka := Vector2(-532.6, -501.7)  # Wikipedia 64.2245 N 27.7275 E
+		var b := _monument_root(pp, o[3])
+		(o[2] as Callable).call(b)
+		if o[1] == "Leino":
+			leino_root = b  # Runoviikon runoilta patsaan edessä (rikos/runoviikko.gd)
+		elif o[1] == "Lönnrot":  # terassi ja muuri ulottuvat patsaasta oikealle
+			var sivu: Vector3 = b.transform * Vector3(3.0, 0, 0)
+			_tree_clear_spots.append([Vector2(sivu.x, sivu.z), 2.5])
+		elif o[1] == "Jääkärit":  # katsojan puoli auki: laserpuu muistomerkin edessä peitti sen (V-32, kuva jaakari_lahi)
+			var etu: Vector3 = b.transform * Vector3(0, 0, 5.0)
+			_tree_clear_spots.append([Vector2(etu.x, etu.z), 5.0])
+		made.append(o[1])
+	# Suuri aika, Urho Kekkosen muistomerkki (Kirkkopuisto): Wikipedia 64.2245 N 27.7275 E.
+	var ka := Vector2(-532.6, -501.7)
 	if code_at(ka.x, ka.y) != WATER:
-		var b := _monument_root(ka)
-		_paving_disc(b, 5.0, Color(0.6, 0.34, 0.26))
-		for k in 6:
-			var a := TAU * k / 6.0
-			B.mesh(b, B.boxm(Vector3(0.05, 0.02, 5.0)), Vector3(cos(a) * 2.5, 0.07, sin(a) * 2.5), Color(0.5, 0.48, 0.46), Vector3(0, -rad_to_deg(a) + 90, 0))
-		_bmesh(b, B.cyl(0.55, 1.4, 2.2, 20), Vector3(0, 1.1, 0), BRONZE_DARK)
-		# Laatta kartion kyljessä: suora 1,6 m:n teksti kulki kaarevan pinnan ohi molemmista päistä.
-		B.mesh(b, B.boxm(Vector3(0.95, 0.36, 0.14)), Vector3(0, 0.55, 1.16), BRONZE_DARK, Vector3(rad_to_deg(-0.37), 0, 0))
-		var lbl := _engrave(b, "U.K. KEKKONEN\n1900–1986", Vector3(0, 0.55, 1.16) + Vector3(0, sin(0.37), cos(0.37)) * (0.07 + Kyltit.RAKO), 0.85, Color(0.92, 0.85, 0.6))
-		lbl.rotation.x = -0.37
-		var prev := Vector3(0, 2.2, 0)
-		for k in range(1, 25):
-			var t := k / 24.0
-			var q := Vector3(cos(t * TAU * 1.5) * 0.45 * (1.0 - t * 0.5), 2.2 + t * 4.8, sin(t * TAU * 1.5) * 0.45 * (1.0 - t * 0.5))
-			var seg := B.tube(b, prev, q, 0.22 - t * 0.1, BRONZE_DARK)
-			seg.material_override = _bronze_mat(BRONZE_DARK)
-			prev = q
-		_bmesh(b, B.cyl(0.75, 0.1, 1.0, 16), prev + Vector3(0, 0.5, 0), BRONZE_DARK)
-		b.add_child(B.box_shape(Vector3(2.4, 8.0, 2.4), Vector3(0, 4.0, 0)))
-		for k in 3:
-			var a2 := PI * 0.75 + k * PI * 0.25
-			var bn := Node3D.new()
-			bn.position = Vector3(cos(a2) * 4.3, 0, sin(a2) * 4.3)
-			bn.rotation.y = atan2(-cos(a2), -sin(a2))
-			b.add_child(bn)
-			_bench(bn, Vector3.ZERO, 0.0)
-		B.mesh(b, B.cyl(0.05, 0.07, 10.0, 8), Vector3(4.4, 5.0, -2.0), Color(0.95, 0.95, 0.95))
+		KajaaniPatsaat.suuriaika(_monument_root(ka))
 		made.append("Suuri aika")
-	# Vapaussodassa kaatuneiden muistomerkki (Graniitti Oy 1921, Kirkkopuisto): karkea vaalea graniittipaasi,
-	# kohokuvana ristikkäiset kiväärit ja havuja.
-	p = _poi("Vapaussodan muistomerkki")
-	if p != Vector2.INF:
-		var b := _monument_root(p)
-		B.mesh(b, B.boxm(Vector3(2.0, 0.3, 1.2)), Vector3(0, 0.15, 0), GRANITE.darkened(0.1))
-		B.mesh(b, B.boxm(Vector3(1.5, 2.6, 0.7)), Vector3(0, 1.6, 0), GRANITE.lightened(0.15))
-		B.mesh(b, B.boxm(Vector3(1.2, 0.5, 0.6)), Vector3(0, 3.0, 0), GRANITE.lightened(0.1), Vector3(0, 0, 8))  # lohkottu yläreuna
-		b.add_child(B.box_shape(Vector3(1.6, 3.2, 0.8), Vector3(0, 1.6, 0)))
-		for sd: float in [-1.0, 1.0]:
-			B.mesh(b, B.boxm(Vector3(0.06, 1.1, 0.05)), Vector3(0, 2.1, 0.37), GRANITE, Vector3(0, 0, sd * 35))
-		for k in 5:
-			B.mesh(b, B.boxm(Vector3(0.25, 0.08, 0.04)), Vector3(-0.5 + k * 0.25, 1.55, 0.37), GRANITE.darkened(0.12), Vector3(0, 0, 25 - k * 12))
-		_engrave(b, "KUNNIA SANKAREILLE\nISÄNMAA MUISTOANNE\nSIUNAA!", Vector3(0, 1.0, 0.37), 1.3, Color(0.25, 0.25, 0.25))
-		made.append("Vapaussota")
-	# Hyvästijättö, sankarimuistomerkki (Jooseppi Manninen 1955, Kirkkopuisto): seisova pronssisotilas, käsi
-	# vierellä polvistuvan nuoren olalla; punainen graniittiharkko. Vieressä Pirttijärven sankarimuistomerkki (1997)
-	# ja Karjalaan jääneiden vainajien muistomerkki (1995) matalina laattoina.
-	p = _poi("Sankaripatsas")
-	if p != Vector2.INF:
-		var b := _monument_root(p)
-		_plinth(b, Vector3(2.0, 1.5, 1.3), RED_GRANITE, "ISÄNMAAN PUOLESTA 1939–1944")
-		await _henki("patsaat")
-		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.85, "army": true}, "Idle", Vector3(-0.35, 1.5, 0))
-		await _henki("patsaat")
-		_bronze_figure(b, {"hair": "Hair_Long", "height": 1.6, "model": "female"}, "Crouch_Idle", Vector3(0.45, 1.5, 0.15), -0.4)
-		for k in 2:
-			var sl := Node3D.new()
-			sl.position = Vector3(-4.5 + k * 9.0, 0, 2.0)
-			b.add_child(sl)
-			B.mesh(sl, B.boxm(Vector3(1.4, 0.35, 0.9)), Vector3(0, 0.17, 0), GRANITE.lightened(0.2) if k == 0 else BLACK_GRANITE, Vector3(-12, 0, 0))
-			var t2 := _engrave(sl, "SUOMEN VALTIO" if k == 0 else "KARJALAAN JÄÄNEET", Vector3(0, 0.37, 0.05), 1.2, Color(0.2, 0.2, 0.2) if k == 0 else Color(0.85, 0.72, 0.35))
-			t2.rotation.x = -PI / 2.0 + 0.2
-		made.append("Hyvästijättö")
-	# Veteraanimuistomerkki (Erkki Vähämaa 1990, Veteraanipuisto): aaltoileva graniittilevy liehuvana lippuna,
-	# siniristi tummempana nauhana, teräsjaloilla lohkotun graniittialustan päällä.
-	p = _poi("Veteraanimuistomerkki")
-	if p != Vector2.INF:
-		var b := _monument_root(p)
-		B.mesh(b, B.boxm(Vector3(3.2, 0.5, 1.4)), Vector3(0, 0.25, 0), GRANITE.darkened(0.15))
-		b.add_child(B.box_shape(Vector3(3.2, 2.6, 1.4), Vector3(0, 1.3, 0)))
-		for sx: float in [-1.0, 1.0]:
-			B.mesh(b, B.cyl(0.05, 0.05, 0.9, 8), Vector3(sx * 1.0, 0.95, 0), Color(0.3, 0.3, 0.32))
-		for k in 8:
-			var x := -1.4 + k * 0.4
-			var wave := sin(k * 0.9) * 0.18
-			var col := GRANITE.lightened(0.2)
-			B.mesh(b, B.boxm(Vector3(0.42, 1.2, 0.12)), Vector3(x, 1.95 + wave * 0.5, wave), col, Vector3(0, rad_to_deg(cos(k * 0.9) * 0.3), 0))
-			if k == 2:
-				B.mesh(b, B.boxm(Vector3(0.36, 1.2, 0.14)), Vector3(x, 1.95 + wave * 0.5, wave), Color(0.32, 0.38, 0.5))
-			B.mesh(b, B.boxm(Vector3(0.42, 0.25, 0.14)), Vector3(x, 1.95 + wave * 0.5, wave), Color(0.32, 0.38, 0.5))
-		made.append("Veteraanit")
-	# Jääkärimuistomerkki (Ensio Seppänen 1983, Lussituvan luona, Kalkkisillantie 2), esikuva fi.wikipedia
-	# "Jääkärimuistomerkki Kajaani by Ensio Seppänen.JPG": matala harmaa graniittijalusta, sen päällä kaksi
-	# karkeaa punagraniittipaatta rinnakkain (hieman kapenevat ylöspäin, ketju kummassakin) ja niiden välissä
-	# alaspäin osoittava kiillotettu harmaa kolmiolaatta (teksti ja jääkäriristi). Paasien päällä kaksi
-	# pronssijääkäriä: vasen osoittaa ylös, oikealla kivääri olalla. Kehys: +Z = etupuoli (kadulle).
-	p = _poi("Jääkärimuistomerkki")
-	if p != Vector2.INF:
-		var b := _monument_root(p)
-		# Katsojan puoli (+Z) on auki: laserpuu muistomerkin edessä peitti sen (V-32, kuva jaakari_lahi).
-		var jfront: Vector2 = (nearest_street(p, false)[0] as Vector2) - p
-		_tree_clear_spots.append([p + (jfront.normalized() if jfront.length() > 0.5 else Vector2(0, 1)) * 5.0, 5.0])
-		var grey := Color(0.46, 0.47, 0.48)
-		# Jalusta: etureuna viistetty (kaksi laatikkoa), 0,55 m.
-		B.mesh(b, B.boxm(Vector3(3.7, 0.3, 1.9)), Vector3(0, 0.15, 0), grey.darkened(0.1))
-		B.mesh(b, B.boxm(Vector3(3.3, 0.25, 1.5)), Vector3(0, 0.42, -0.05), grey)
-		var top := 0.55 + 2.45
-		for sx: float in [-1.0, 1.0]:
-			# Paasi: nelisivuinen kapeneva särmiö (CylinderMesh 4 sivua, kierretty 45°), litistetty syvyyssuunnassa.
-			var blk := B.mesh(b, B.cyl(0.8, 0.98, 2.45, 4), Vector3(sx * 0.74, 0.55 + 1.225, 0), RED_GRANITE.lightened(0.18))
-			blk.basis = Basis.from_scale(Vector3(1.0, 1.0, 0.72)) * Basis(Vector3.UP, PI / 4.0)  # litistys vasta kierron jälkeen: muuten paasi vinoutuu tekstilaatan eteen
-			# Karkea yläpinta ja tummempi alareuna (sävytys).
-			B.mesh(b, B.boxm(Vector3(1.08, 0.08, 0.7)), Vector3(sx * 0.74, top - 0.02, 0), RED_GRANITE.lightened(0.28), Vector3(0, 0, sx * 3.0))
-			B.mesh(b, B.boxm(Vector3(1.36, 0.3, 0.98)), Vector3(sx * 0.74, 0.7, 0), RED_GRANITE.darkened(0.05))
-			# Ketju: kuusi lenkkiä vuorotellen, ruostumaton teräs.
-			for k in 6:
-				var lk := B.mesh(b, B.boxm(Vector3(0.05 if k % 2 == 0 else 0.11, 0.13, 0.05 if k % 2 == 1 else 0.11)), Vector3(sx * 1.08, 2.0 - k * 0.11, 0.45), Color(0.78, 0.78, 0.8))
-				lk.rotation_degrees.y = sx * 20.0
-		b.add_child(B.box_shape(Vector3(3.0, top, 1.4), Vector3(0, top / 2.0, 0)))
-		# Kolmiolaatta paasien edessä: kärki alas jalustaan, yläreuna paasien tasalla.
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var zf := 0.52
-		var zb := 0.38
-		var tl := Vector3(-0.78, top + 0.02, 0)
-		var tr := Vector3(0.78, top + 0.02, 0)
-		var bt := Vector3(0, 0.58, 0)
-		for v in [tl + Vector3(0, 0, zf), bt + Vector3(0, 0, zf), tr + Vector3(0, 0, zf)]:
-			st.add_vertex(v)
-		for e: Array in [[tl, tr], [tr, bt], [bt, tl]]:
-			var e0: Vector3 = e[0]
-			var e1: Vector3 = e[1]
-			for v in [e0 + Vector3(0, 0, zf), e1 + Vector3(0, 0, zf), e1 + Vector3(0, 0, zb), e0 + Vector3(0, 0, zf), e1 + Vector3(0, 0, zb), e0 + Vector3(0, 0, zb)]:
-				st.add_vertex(v)
-		st.generate_normals()
-		var plate := MeshInstance3D.new()
-		plate.mesh = st.commit()
-		var pm := B.mat(Color(0.52, 0.54, 0.56))
-		pm.roughness = 0.25
-		pm.cull_mode = BaseMaterial3D.CULL_DISABLED
-		plate.material_override = pm
-		b.add_child(plate)
-		var t1 := _engrave(b, "JÄÄKÄRILIIKE\n1915 – 1918", Vector3(0, top - 0.32, zf + 0.01), 1.15, Color(0.12, 0.12, 0.12))
-		t1.modulate = Color(0.12, 0.12, 0.12)
-		_engrave(b, "ITSENÄISEN\nSUOMEN\nPUOLESTA", Vector3(0, 1.75, zf + 0.01), 0.62, Color(0.12, 0.12, 0.12))
-		# Jääkäriristi (pronssi) laatan keskellä.
-		for r: float in [0.0, 90.0]:
-			_bmesh(b, B.boxm(Vector3(0.36, 0.12, 0.04)), Vector3(0, 2.3, zf + 0.02), BRONZE, Vector3(0, 0, r))
-		_bmesh(b, B.cyl(0.13, 0.13, 0.03, 12), Vector3(0, 2.3, zf + 0.03), BRONZE, Vector3(90, 0, 0))
-		# Ei "army"-asua: sen punaiset kauluslaatat ja olkalaput eivät ole pronssia (ja asu on venäläinen).
-		await _henki("patsaat")
-		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.8}, "Interact", Vector3(-0.42, top, 0), 0.0, 0.5)
-		await _henki("patsaat")
-		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.82}, "Idle", Vector3(0.42, top, 0))
-		_bmesh(b, B.cyl(0.02, 0.02, 1.15, 6), Vector3(0.62, top + 1.15, -0.08), BRONZE)  # kivääri olalla
-		made.append("Jääkärit")
-	# Saattue (Armas Hutri 1970-luku, Suvantoranta): seitsemän pitkäkaulaista pronssikurkea vihertävällä patinalla.
-	p = _poi("Saattue")
-	if p != Vector2.INF:
-		var b := _monument_root(p)
-		for k in 7:
-			var bp := Vector3(-2.4 + k * 0.8 + sin(k * 1.7) * 0.3, 0, cos(k * 2.3) * 0.7)
-			var hgt := 1.6 + (k % 3) * 0.25
-			var cr := Node3D.new()
-			cr.position = bp
-			cr.rotation.y = 0.3 * sin(k)
-			b.add_child(cr)
-			for sx: float in [-0.07, 0.07]:
-				_bmesh(cr, B.cyl(0.025, 0.02, hgt * 0.45, 6), Vector3(sx, hgt * 0.225, 0), Color(0.3, 0.42, 0.34))
-			var body2 := _bmesh(cr, B.sphere(0.22, 10), Vector3(0, hgt * 0.5, -0.05), Color(0.3, 0.42, 0.34))
-			body2.scale = Vector3(0.9, 0.8, 1.6)
-			_bmesh(cr, B.cyl(0.03, 0.05, hgt * 0.5, 6), Vector3(0, hgt * 0.78, 0.12), Color(0.3, 0.42, 0.34), Vector3(12, 0, 0))
-			_bmesh(cr, B.sphere(0.06, 8), Vector3(0, hgt * 1.03, 0.17), Color(0.3, 0.42, 0.34))
-			_bmesh(cr, B.cyl(0.0, 0.025, 0.2, 6), Vector3(0, hgt * 1.03, 0.3), Color(0.3, 0.42, 0.34), Vector3(90, 0, 0))
-		b.add_child(B.box_shape(Vector3(5.6, 2.0, 1.6), Vector3(0, 1.0, 0)))
-		made.append("Saattue")
 	# Konstruktio 92 (Matti Kujasalo 1992, Suvantoranta): kymmeniä mustia ja valkoisia nelikanttisia teräspalkkeja
 	# kallellaan viuhkana nurmikolla.
-	p = _poi("Konstruktio 92")
+	var p := _poi("Konstruktio 92")
 	if p != Vector2.INF:
 		var b := _monument_root(p)
 		for k in 24:
@@ -8888,39 +8577,35 @@ func _build_statues() -> void:
 			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		b.add_child(B.box_shape(Vector3(4.0, 3.0, 0.8), Vector3(0, 1.5, 0)))
 		made.append("Konstruktio 92")
-	# Hiljaiset päivät II (Harry Kivijärvi 1985): 90-luvulla Kainuun museon pihalla; kaksi mustaa lohkopintaista
-	# graniittipylvästä mustalla laatalla.
+	# Hiljaiset päivät II: 90-luvulla Kainuun museon pihalla.
 	p = _poi("Kainuun Museo")
 	if p != Vector2.INF:
 		var ns: Vector2 = nearest_street(p, false)[0]
-		var q := p + (ns - p).normalized() * minf(ns.distance_to(p) * 0.6, 8.0)
-		var b := _monument_root(q, ns)
-		B.mesh(b, B.boxm(Vector3(2.2, 0.15, 1.4)), Vector3(0, 0.08, 0), BLACK_GRANITE)
-		for sx: float in [-0.5, 0.5]:
-			B.mesh(b, B.boxm(Vector3(0.55, 2.3 + sx * 0.4, 0.55)), Vector3(sx, 1.2 + sx * 0.2, 0), Color(0.14, 0.14, 0.15))
-		b.add_child(B.box_shape(Vector3(2.2, 2.6, 1.4), Vector3(0, 1.3, 0)))
+		# Museon pihalla talon sivulla (kadun puolella on vain jalkakäytävän leveys): sivuseinästä 4,5 m ulos sille puolelle, jossa
+		# lähin toinen talo ja katu ovat kauimpana. Veistoksen etupuoli kadulle.
+		var katuun := (ns - p).normalized()
+		var paras := p
+		var vapaa_m := -1.0
+		for puoli: float in [-1.0, 1.0]:
+			var d := katuun.orthogonal() * puoli
+			var ulos_m := 0.0
+			for poly: PackedVector2Array in _bld_polys:
+				while Geometry2D.is_point_in_polygon(p, poly) and ulos_m < 40.0 and Geometry2D.is_point_in_polygon(p + d * ulos_m, poly):
+					ulos_m += 0.25
+			var q := p + d * (ulos_m + 4.5)
+			var tila := q.distance_to(nearest_street(q, false)[0])
+			for poly: PackedVector2Array in _bld_polys:
+				if Geometry2D.is_point_in_polygon(q, poly):
+					tila = 0.0
+				if not Geometry2D.is_point_in_polygon(p, poly):
+					for i in poly.size():
+						tila = minf(tila, q.distance_to(Geometry2D.get_closest_point_to_segment(q, poly[i], poly[(i + 1) % poly.size()])))
+			if tila > vapaa_m:
+				vapaa_m = tila
+				paras = q
+		KajaaniPatsaat.hiljaiset(_monument_root(paras, paras + katuun))
+		print("KAJAANI Hiljaiset päivät II (%.1f, %.1f), vapaata %.1f m" % [paras.x, paras.y, vapaa_m])
 		made.append("Hiljaiset päivät II")
-	# Unkarilaisten ääni (Antal Krupiczer 1991, Kaukametsä): kaksi 10 m kaiverrettua punaruskeaa tammipylvästä,
-	# välissä pronssikello, jalustana ristikkäisten hirsien porraskehikko.
-	p = _poi("Unkarilaisten ääni")
-	if p != Vector2.INF:
-		var b := _monument_root(p)
-		var oak := Color(0.4, 0.22, 0.14)
-		for k in 4:
-			for d2 in 2:
-				var ln := 3.4 - k * 0.6
-				var lg := B.mesh(b, B.cyl(0.16, 0.16, ln, 8), Vector3(0 if d2 == 0 else (ln / 2.0 - 0.2) * (1 if k % 2 else -1) * 0.0, 0.16 + k * 0.3, 0), oak.darkened(0.2),
-					Vector3(0, 90 * d2, 90))
-				lg.position = Vector3((ln / 2.0 - 0.2) * (1.0 if d2 == 0 else 0.0) * 0.0, 0.16 + k * 0.3, 0)
-				lg.position += Vector3(0, 0, (1.0 if d2 == 0 else -1.0) * (1.4 - k * 0.3)) if d2 == 0 else Vector3((1.4 - k * 0.3), 0, 0)
-		for sx: float in [-0.9, 0.9]:
-			B.mesh(b, B.cyl(0.32, 0.38, 10.0, 10), Vector3(sx, 6.2, 0), oak)
-			for k in 8:
-				B.mesh(b, B.cyl(0.4, 0.4, 0.12, 10), Vector3(sx, 2.0 + k * 1.1, 0), oak.darkened(0.25))  # kaiverrukset
-		B.mesh(b, B.cyl(0.08, 0.08, 2.2, 8), Vector3(0, 10.0, 0), oak, Vector3(0, 0, 90))
-		_bmesh(b, B.cyl(0.18, 0.45, 0.7, 14), Vector3(0, 9.4, 0), Color(0.55, 0.42, 0.2))
-		b.add_child(B.box_shape(Vector3(2.6, 11.0, 0.9), Vector3(0, 5.5, 0)))
-		made.append("Unkarilaisten ääni")
 	# Kekkosreliefit (Matti Koskela 1975, Väinämöisenkatu 22; Matti Hynynen 1980, Kalliokatu 7): pronssilaatta,
 	# profiili silmälaseissa, talon seinässä kadun puolella.
 	for nm: String in ["Kekkosreliefi (koulu)", "Kekkosreliefi (koti)"]:
@@ -8941,17 +8626,15 @@ func _build_statues() -> void:
 		var m: Vector2 = (door[0] as Vector2) + ((door[0] as Vector2) - p).normalized() * 0.0
 		var out: Vector2 = door[1]
 		var sideways := out.orthogonal() * 2.2
-		var wp := m + sideways + out * 0.03  # laatan (5 cm) takapinta 5 mm seinästä
+		var wp := m + sideways + out * 0.035  # laatan (6 cm) takapinta 5 mm seinästä
 		var plate := Node3D.new()
 		plate.position = Vector3(wp.x, _base_of(poly) + 2.0, wp.y)
 		plate.rotation.y = atan2(out.x, out.y)
 		add_child(plate)
-		_bmesh(plate, B.boxm(Vector3(0.7, 0.9, 0.05)), Vector3.ZERO, Color(0.4, 0.3, 0.18))
-		_bmesh(plate, B.sphere(0.16, 10), Vector3(0, 0.15, 0.04), Color(0.4, 0.3, 0.18)).scale = Vector3(0.8, 1.1, 0.35)
-		_engrave(plate, "URHO KALEVA KEKKONEN", Vector3(0, -0.25, 0.04), 0.6, Color(0.9, 0.82, 0.55))
+		KajaaniPatsaat.kekkonen(plate, nm.contains("koti"))
 		# Umpinainen kohta: ensin oviseinä, sitten talon muut seinät katua lähimmästä alkaen (katuseinä voi olla kokonaan näyteikkunaa).
-		plate.set_meta("width", 0.7)
-		plate.set_meta("height", 0.9)
+		plate.set_meta("width", 0.96)
+		plate.set_meta("height", 0.6)
 		var seinat: Array = []  # [järjestys, alku, loppu, ulos]
 		for k in poly.size():
 			var e0 := poly[k]
@@ -8966,7 +8649,7 @@ func _build_statues() -> void:
 		seinat.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 		for se: Array in seinat:
 			var ulos: Vector2 = se[3]
-			var kohta := Geometry2D.get_closest_point_to_segment(wp, se[1], se[2]) + ulos * 0.03
+			var kohta := Geometry2D.get_closest_point_to_segment(wp, se[1], se[2]) + ulos * 0.035
 			if not _no_building(kohta + ulos * 1.5, 0.5):
 				continue  # talojen välissä kukaan ei näe laattaa
 			plate.position = Vector3(kohta.x, maxf(_base_of(poly) + 2.0, h(kohta.x + ulos.x, kohta.y + ulos.y) + 1.8), kohta.y)  # rinteessä maasta
@@ -8990,24 +8673,12 @@ func _build_statues() -> void:
 		var ns2: Vector2 = nearest_street(oc, false)[0]
 		var ep := ns2 + (oc - ns2).normalized() * 3.0
 		if _no_building(ep, 1.0):
-			var b := _monument_root(ep, ns2)
-			var st := B.mesh(b, B.sphere(0.7, 9), Vector3(0, 0.5, 0), RED_GRANITE)
-			st.scale = Vector3(1.2, 0.9, 0.7)
-			b.add_child(B.box_shape(Vector3(1.6, 1.2, 1.0), Vector3(0, 0.6, 0)))
-			# Pronssilaatta kiven kuperassa etupinnassa: takaosa kiven sisällä, jottei laatan kulma jää ilmaan.
-			_bmesh(b, B.boxm(Vector3(0.64, 0.32, 0.1)), Vector3(0, 0.62, 0.45), BRONZE_DARK)
-			_engrave(b, "EVAKKOTIE\n1939–1944", Vector3(0, 0.62, 0.5 + Kyltit.RAKO), 0.5, Color(0.95, 0.9, 0.8))
+			KajaaniPatsaat.evakko(_monument_root(ep, ns2))
 			made.append("Evakkokivi")
-	# Louis Sparren muistokivi (1980, Kalkkisillantie Ämmäkosken rannassa; Commons Louis_Sparren_muistokivi_Kajaani.jpg,
-	# paikka sivun koordinaateista): harmaa luonnonkivilohkare, etupinnassa pronssilaatta neljällä niitillä.
+	# Louis Sparren muistokivi (Kalkkisillantie Ämmäkosken rannassa, paikka Commonsin sivun koordinaateista).
 	var sp := Vector2(-412.4, -1119.1)
 	if _no_building(sp, 1.0):
-		var b := _monument_root(sp)
-		var st := B.mesh(b, B.sphere(0.75, 9), Vector3(0, 0.55, 0), Color(0.55, 0.54, 0.5))
-		st.scale = Vector3(0.95, 0.8, 0.42)
-		b.add_child(B.box_shape(Vector3(1.4, 1.2, 0.6), Vector3(0, 0.6, 0)))
-		_bmesh(b, B.boxm(Vector3(0.5, 0.4, 0.13)), Vector3(0, 0.757, 0.28), BRONZE_DARK, Vector3(-8, 0, 0))  # takaosa kiven sisällä
-		_engrave(b, "LOUIS SPARRE\nKAINUUSSA\n1892–1894", Vector3(0, 0.76, 0.35), 0.42, Color(0.85, 0.78, 0.55)).rotation_degrees.x = -8.0
+		KajaaniPatsaat.sparre(_monument_root(sp))
 		made.append("Sparre")
 	if B.diag():
 		print("KAJAANI patsaat %d: %s" % [made.size(), ", ".join(made)])
@@ -11857,7 +11528,6 @@ func pilluralli_reitti() -> PackedVector3Array:
 const CROSSINGS := [["Kauppakatu", "Kirkkokatu"], ["Kauppakatu", "Koivukoskenkatu"], ["Kauppakatu", "Lönnrotinkatu"],
 	["Kauppakatu", "Linnankatu"], ["Kauppakatu", "Pohjolankatu"], ["Kirkkokatu", "Pohjolankatu"]]
 const SIGNAL_CROSSING := ["Kauppakatu", "Lönnrotinkatu"]
-const SIGN_BLUE := Color(0.05, 0.3, 0.68)
 var signal_heads: Array = []  # [punainen, keltainen, vihreä, suunta 0/1] valojen vaihtoon
 
 
@@ -11937,7 +11607,7 @@ func _build_crossings() -> void:
 	if not stripe_parts.is_empty():
 		_add_strips(_commit_strips_only())
 	if not sign_at.is_empty():
-		_multimesh(_crossing_sign_mesh(), sign_at, null, 200.0)
+		_multimesh(Merkit.tolppaverkko("suojatie"), sign_at, null, 200.0)
 	_build_signals()
 	_build_street_props()
 	if B.diag():
@@ -12049,28 +11719,6 @@ func _poster_column(p: Vector2) -> void:
 		var pnl := Kyltit.juliste(root, str(posters[k][0]), pc, tc, Vector2(0.5, 0.75), {"fontti": ["cooper", "antiikva", "sivellin", "lihava", "cooper", "neon"][k], "siemen": k})
 		pnl.position = Vector3(0, 1.55, 0) + dir * 0.56
 		pnl.rotation.y = a
-
-
-## Suojatiemerkki (E1, 90-luvun malli): harmaa pylväs ja sininen neliö, jossa valkoinen kolmio ja musta kävelijä.
-## Kuva +Z:n suuntaan.
-func _crossing_sign_mesh() -> ArrayMesh:
-	var grey := Color(0.6, 0.62, 0.62)
-	var parts := [[B.cyl(0.03, 0.03, 2.6, 8), Vector3(0, 1.3, 0), grey],
-		[B.boxm(Vector3(0.62, 0.62, 0.03)), Vector3(0, 2.35, 0.05), Color(0.95, 0.95, 0.95)],
-		[B.boxm(Vector3(0.58, 0.58, 0.035)), Vector3(0, 2.35, 0.055), SIGN_BLUE]]
-	# Valkoinen kolmio kärki ylöspäin: kolme kapenevaa kaistaa.
-	for k in 6:
-		var wk := 0.46 * (1.0 - k / 6.0)
-		parts.append([B.boxm(Vector3(wk, 0.07, 0.01)), Vector3(0, 2.14 + k * 0.07, 0.075), Color(0.97, 0.97, 0.97)])
-	# Kävelijä: pää, vartalo, jalat haralla ja kädet.
-	var blk := Color(0.06, 0.06, 0.07)
-	parts.append([B.boxm(Vector3(0.05, 0.05, 0.01)), Vector3(0.0, 2.47, 0.082), blk])
-	parts.append([B.boxm(Vector3(0.04, 0.11, 0.01)), Vector3(0.0, 2.38, 0.082), blk])
-	parts.append([B.boxm(Vector3(0.03, 0.12, 0.01)), Vector3(-0.035, 2.28, 0.082), blk, Vector3(0, 0, deg_to_rad(-25))])
-	parts.append([B.boxm(Vector3(0.03, 0.12, 0.01)), Vector3(0.035, 2.28, 0.082), blk, Vector3(0, 0, deg_to_rad(25))])
-	parts.append([B.boxm(Vector3(0.025, 0.1, 0.01)), Vector3(-0.04, 2.39, 0.082), blk, Vector3(0, 0, deg_to_rad(-30))])
-	parts.append([B.boxm(Vector3(0.025, 0.1, 0.01)), Vector3(0.04, 2.39, 0.082), blk, Vector3(0, 0, deg_to_rad(30))])
-	return _parts_mesh(parts)
 
 
 ## Liikennevalot Anttilan kulmaan: neljä keltamustaa opastinpylvästä kulmissa, kussakin opastin tulevaa liikennettä

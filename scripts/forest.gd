@@ -286,7 +286,12 @@ func load_list(trees: Array, seed := 1, lohko := 0.0) -> void:
 		a.append_array([t.pos.x, t.pos.y, t.pos.z, hh])
 		var r: float = clampf((0.35 + 0.085 * hh) if t.sp == SPRUCE else ((0.5 + 0.1 * hh) if t.sp == PINE else 0.6 + 0.12 * hh), 0.4, 5.0)
 		b.append_array([clampi(roundi(r * 40.0), 1, 255), t.sp, rng.randi_range(0, 255), rng.randi_range(0, 255)])
-	_setup(a.to_byte_array(), b, count, 1)
+	# Tekstuuri enintään 2048 leveä (WebGL:n varma koko): yli 2048 puun lista (varuskunta) usealle riville, loppu täytettä.
+	var lev := mini(count, 2048)
+	var riveja := ceili(float(count) / maxi(lev, 1))
+	a.resize(lev * riveja * 4)
+	b.resize(lev * riveja * 4)
+	_setup(a.to_byte_array(), b, lev, riveja)
 
 
 func _setup(raw_a: PackedByteArray, raw_b: PackedByteArray, w: int, h: int) -> void:

@@ -1,11 +1,21 @@
 extends Node3D
-## Patsaiden hahmot läheltä ilman pelimaailmaa: Vaalan Laskumies (vaala_patsaat.gd) ja Kajaanin pronssihahmot
-## (kajaani.gd _bronze_figure). Laskumiehelle myös läpimenotarkistus (Asento.solids) ja otteen rako melan varteen.
-## Ajo: tools/testit/aja.sh tscn tools/testit/patsaat_kuvat.tscn [kansio] [--patsas=laskumies|kajaani]
+## Patsaat läheltä ilman pelimaailmaa: Vaalan Laskumies (vaala_patsaat.gd) ja Kajaanin patsaat ja muistomerkit jalustoineen
+## (kajaani_patsaat.gd, sama kokoonpano kuin kaupungissa). Laskumiehelle myös läpimenotarkistus (Asento.solids) ja otteen rako melan varteen.
+## Ajo: tools/testit/aja.sh tscn tools/testit/patsaat_kuvat.tscn [kansio] [--patsas=laskumies|kajaani|<Kajaanin patsaan nimi, esim. brahe>]
 
 const Asento := preload("res://tools/testit/asento.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Patsaat := preload("res://scripts/vaala_patsaat.gd")
+const KajaaniPatsaat := preload("res://scripts/kajaani_patsaat.gd")
+
+## Kajaanin patsaat: [nimi, rakentaja, katselukorkeus, korkeus, lähikuvan kohde, lähikuvan matka].
+var kajaani := [["brahe", KajaaniPatsaat.brahe, 4.3, Vector3(0, 3.5, 0), 2.6], ["leino", KajaaniPatsaat.leino, 3.7, Vector3(0, 3.1, 0), 2.2],
+	["lonnrot", KajaaniPatsaat.lonnrot, 2.4, Vector3(0, 1.25, 0), 2.9], ["suuriaika", KajaaniPatsaat.suuriaika, 8.0, Vector3(0, 0.3, 1.1), 2.0],
+	["vapaus", KajaaniPatsaat.vapaus, 2.6, Vector3(0, 1.5, 0.3), 2.4], ["hyvasti", KajaaniPatsaat.hyvasti, 3.7, Vector3(0, 2.7, 0), 2.9],
+	["lippu", KajaaniPatsaat.lippu, 2.6, Vector3(0, 1.3, 0), 3.0], ["jaakarit", KajaaniPatsaat.jaakarit, 5.0, Vector3(0, 3.9, 0), 3.6],
+	["saattue", KajaaniPatsaat.saattue, 3.3, Vector3(0.3, 2.6, 0), 2.6], ["hiljaiset", KajaaniPatsaat.hiljaiset, 2.6, Vector3(0, 1.8, 0), 2.6],
+	["unkari", KajaaniPatsaat.unkari, 10.0, Vector3(0, 5.6, 0), 4.5], ["evakko", KajaaniPatsaat.evakko, 1.3, Vector3(0, 0.6, 0.4), 1.5],
+	["sparre", KajaaniPatsaat.sparre, 1.1, Vector3(0.06, 0.66, 0.2), 1.0], ["kekkonen", func(b: Node3D) -> void: _seinalle(b), 2.4, Vector3(0, 1.7, 0), 1.3]]
 
 var cam: Camera3D
 var out := "user://patsaat_kuvat"
@@ -44,14 +54,18 @@ func _ready() -> void:
 	tay.rotation_degrees = Vector3(-12, -60, 0)
 	tay.light_energy = 0.55
 	add_child(tay)
+	if vain != "laskumies":  # kajaani: valo ja sävytys kuin pelissä (main.gd _setup_environment)
+		we.environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+		aur.light_energy = 1.35
+		tay.light_energy = 0.15
 	cam = Camera3D.new()
 	add_child(cam)
 	cam.current = true
 	var vikoja := 0
 	if vain in ["", "laskumies"]:
 		vikoja += await _laskumies()
-	if vain in ["", "kajaani"]:
-		await _kajaani()
+	if vain != "laskumies":
+		await _kajaani("" if vain == "kajaani" else vain)
 	print("TESTI valmis, vikoja %d" % vikoja)
 	get_tree().quit(1 if vikoja > 0 else 0)
 
@@ -103,19 +117,36 @@ func _ote_raot(fig: Node3D, boat: Node3D) -> void:
 		print("OTE laskumies%s (mm):%s" % [lr, rivi])
 
 
-func _kajaani() -> void:
-	var kaj: Node3D = load("res://scripts/kajaani.gd").new()
-	var x := 0.0
-	for o: Array in [["sotilas", {"hair": "Hair_Buzzed", "height": 1.85, "army": true}, "Idle"], ["nainen", {"hair": "Hair_Long", "height": 1.6, "model": "female"}, "Crouch_Idle"],
-			["leino", {"hair": "Hair_SimpleParted", "height": 1.85, "bulk": -0.1}, "Idle"], ["brahe", {"hair": "Hair_Long", "beard": true, "height": 2.45, "bulk": 0.35}, "Idle"]]:
-		var fig: Node3D = kaj._bronze_figure(self, o[1], o[2], Vector3(x, 0, 0))
-		x += 6.0
-		for i in 6:
+func _seinalle(b: Node3D) -> void:
+	var p := Node3D.new()
+	p.position = Vector3(0, 1.7, 0)
+	b.add_child(p)
+	KajaaniPatsaat.kekkonen(p, true)
+
+
+func _kajaani(vain: String) -> void:
+	var maa := MeshInstance3D.new()
+	maa.mesh = BoxMesh.new()
+	(maa.mesh as BoxMesh).size = Vector3(60, 0.1, 60)
+	maa.position.y = -0.05
+	var mm := StandardMaterial3D.new()
+	mm.albedo_color = Color(0.3, 0.4, 0.2)
+	maa.material_override = mm
+	add_child(maa)
+	for o: Array in kajaani:
+		if vain != "" and vain != o[0]:
+			continue
+		var b := StaticBody3D.new()
+		add_child(b)
+		(o[1] as Callable).call(b)
+		for i in 3:
 			await get_tree().process_frame
-		var paa: Vector3 = fig.to_global(fig.bone_position("Head"))
-		await _kuva("kajaani_%s_koko" % o[0], fig.global_position + Vector3(0, (paa.y - fig.global_position.y) * 0.55, 0), Vector3(0.35, 0.05, 1), 3.4, 40.0)
-		await _kuva("kajaani_%s_paa" % o[0], paa + Vector3(0, 0.08, 0), Vector3(0.35, 0.05, 1), 0.85, 36.0)
-	kaj.free()
+		var h: float = o[2]
+		var kork := maxf(h, 2.4)
+		await _kuva("kajaani_%s_edesta" % o[0], Vector3(0, h * 0.5, 0), Vector3(0.0, 0.12, 1), kork * 1.55 + 1.2, 45.0)
+		await _kuva("kajaani_%s_viisto" % o[0], Vector3(0, h * 0.48, 0), Vector3(0.75, 0.3, 1), kork * 1.7 + 1.6, 45.0)
+		await _kuva("kajaani_%s_lahi" % o[0], o[3], Vector3(0.3, 0.12, 1), o[4], 42.0)
+		b.free()
 
 
 func _kuva(nimi: String, kohde: Vector3, suunta: Vector3, matka: float, fov: float) -> void:

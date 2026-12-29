@@ -848,8 +848,10 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   reitin OSM-otteesta, joten sen talot karsittiin aiemmin pois. Testi `--scene=vaalan_talot` (`_kiertotie3`).
 - **Julkiset talot (`vaala_talot.gd`, OSM-pohjat ja laserkeilaus 2022):** kirkko (Järvikyläntie 3; Dag Englund 1961,
   laajennus ja kellotorni Matti Leiber 1988): valkoiset matalat osat, kirkkosalin kattoikkunanauha, kaari-ikkunat,
-  pergola ja erillinen kellotorni jyrkkine peltihuippuineen. Terveyskeskus (Kolehmaisentie 5): valkoinen tiili, VAALAN
-  TERVEYSKESKUS ja vaakuna, poliklinikan katos. Ala-aste Alatalo (Koulutie): keltatiilinen, punainen peltikatto,
+  pergola ja erillinen kellotorni jyrkkine peltihuippuineen. Terveyskeskus (Kolehmaisentie 5): valkoinen tiili tummin
+  saumoin, kapeiden ikkunoiden nauha, tumma räystäs, katolla ruskea lautaverhottu konehuone, piippu ja kattokuvut, VAALAN
+  TERVEYSKESKUS ja vaakuna, kaksi katoksellista ovea ja asfalttipiha; rinteessä itäsiipi on porrastettu ja lännessä näkyy
+  kellarikerros. Ala-aste Alatalo (Koulutie): keltatiilinen, punainen peltikatto,
   punatiilipaneelit, lasitettu porraskäytävä. Yläaste (purettu 2012) koulukeskuksen vieressä: keltainen tasakattoinen,
   porrashuone kelloineen. Vesitorni veturitallin päässä. Vuoden 2012 yhtenäiskoulu ei ole pelissä. Urheilutalo kuvien ja
   laserin mukaan (korkea beige peltisali, punaiset räystäät, punapilarinen katos). Asema Commonsin kuvien mukaan
@@ -1091,18 +1093,18 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Patsaat ja muistomerkit (ennen vuotta 2000, Visit Kajaani ja Wikipedian luettelo, Commons-kuvat):** Pietari Brahe
   (Liipola 1954, torin rannassa 1976 alkaen: leveälierinen hattu, miekka, graniittikuutio, kukkapenkit; oikea käsi
   lanteella ja vasen miekan kahvalla), Eino Leino (Sailo 1980, pitkä takki, oikea käsi leualla ja vihko vasemmassa
-  kädessä, musta graniitti; asennot `_statue_arm`, käsien IK), Elias Lönnrot (Oittinen 1942, istuu jakkaralla kirja polvella),
+  kädessä, musta graniitti), Elias Lönnrot (Oittinen 1942, istuu jakkaralla kirja polvella),
   Suuri aika eli Kekkosen muistomerkki (Kauhanen 1990, 8 m pronssikartio ja kierteinen nauha, tiilikiveys ja penkit),
   vapaussodan muistomerkki (1921, graniittipaasi ja ristikkäiset kiväärit), Hyvästijättö (Manninen 1955, sotilas ja
   polvistuva, punainen graniitti) sekä Pirttijärven (1997) ja Karjalaan jääneiden (1995) laatat, veteraanimuistomerkki
   (Vähämaa 1990, aaltoileva graniittilippu siniristein), jääkärimuistomerkki (Seppänen 1983, Commons-kuvan
   mukaan: harmaa jalusta, kaksi punagraniittipaatta ketjuineen, välissä alaspäin osoittava harmaa kolmiolaatta tekstein ja
   jääkäriristein, päällä kaksi pronssijääkäriä), Saattue (Hutri, seitsemän pronssikurkea), Konstruktio 92 (Kujasalo 1992, mustavalkoiset palkit),
-  Hiljaiset päivät II (Kivijärvi 1985, 90-luvulla Kainuun museon pihalla), Unkarilaisten ääni (Krupiczer 1991, kaksi
-  10 m tammipylvästä ja kello), Kekkosreliefit (1975 ja 1980) ja Evakkokivi (1991). Hahmot ovat oikeita 3D-hahmoja
-  pronssin värein. 2000-luvun teokset (Porapoika, Puunkaatoon, Sotilaspojat, Heikki Savolainen, Herman Renfors,
-  Fieandt, Aurinkokello, Kainuun Ukko, Uuden ajan muistomerkki) puuttuvat tarkoituksella. Pronssiveistosten asennot
-  ovat lähimpiä pelin animaatioista, eivät tarkkoja kopioita.
+  Hiljaiset päivät II (Kivijärvi 1985, 90-luvulla Kainuun museon sivupihalla), Unkarilaisten ääni (Krupiczer 1991, kaksi
+  10 m tammipylvästä ja kello), Kekkosreliefit (1975 ja 1980) ja Evakkokivi (1991). Hahmot on veistetty valmiiksi
+  verkoiksi valokuvien vaatteineen (`kajaani_patsaat.gd`, `tools/patsaat`). 2000-luvun teokset (Porapoika, Puunkaatoon, Sotilaspojat, Heikki Savolainen, Herman Renfors,
+  Fieandt, Aurinkokello, Kainuun Ukko, Uuden ajan muistomerkki) puuttuvat tarkoituksella. Veistokset on tehty kuvien mukaan,
+  mutta ne eivät ole tarkkoja kopioita.
 - **Legendaariset paikat ja julkisivut (lähteet ja kuvat, ei tarinoita eikä E-kohteita):** kyltti vain, jos liike oli
   90-luvulla varmasti siinä talossa. Kyltit ja POI-kyltit valitsevat talon samalla tavalla (OSM-pisteen lähin talon
   kulma, ei keskipiste), joten Valjuksen kyltti on Kauppakatu 20:ssä eikä viereisessä osoitteettomassa talossa.
@@ -2056,8 +2058,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   tunnin torkut. Tuvan mitat ja kalusteet ovat arvio. Nimet ovat 90-luvun mukaan arvioituja (Pioneeri- ja viestipataljoona tuli 1998,
   joten sen kasarmi on "Kasarmi 1"); rakennusten korkeudet ovat arvioita (OSM: kasarmeilla 3 kerrosta). Testi
   `--scene=varuskunta`. Minipelistä poistuttaessa hahmo jää ampumapaikalle. **Majoitus: puolijoukkueteltta**
-  (kahdeksankulmainen oliivinvihreä kartioteltta: matalat pystyseinät, katto keskitolpan huippuun, kaminan hormi huipussa,
-  ovikaistale, harusnarut) on takakentän länsilaidalla ampujien takana: E klo 21 jälkeen nukkuu yön, ja
+  (kahdeksankulmainen oliivinvihreä kartioteltta: matalat pystyseinät, katto keskitolpan huippuun, kaminan hormi huipun vieressä,
+  nauhoin suljettu ovi, vahvikkeet ja harusnarut; sama kangas kuin sisällä, `sotilasteltta.gd ulkoa`) on takakentän länsilaidalla ampujien takana: E klo 21 jälkeen nukkuu yön, ja
   varuskunnassa sammuessa herätään teltan edestä (ei mökiltä). Pysäkin taksi vie aina Kajaanin asemalle.
   Testi `aja.sh --headless scene telttayo`.
 - **Kipinävuoro (`kipina_game.gd`, teltan E klo 21 jälkeen):** puolijoukkueteltan kaminaa hoidetaan klo 2–4 (170 s). "Joku pitää

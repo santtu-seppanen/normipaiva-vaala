@@ -55,7 +55,7 @@ void fragment() {
 		float joint = clamp(step(f.x, 0.06) + step(f.y, 0.16), 0.0, 1.0);
 		float tone = hash(floor(p)) * 0.3 - 0.12;
 		float detail = 1.0 - smoothstep(0.12, 0.35, max(fwidth(p.x), fwidth(p.y)));
-		vec3 mortar = vec3(0.72, 0.7, 0.66);
+		vec3 mortar = kind < 0.46 ? vec3(0.13, 0.125, 0.12) : vec3(0.72, 0.7, 0.66);  // 0,42 = tumma sauma (terveyskeskus)
 		col = mix(mix(base, mortar, 0.18), mix(base * (1.0 + tone), mortar, joint), detail);
 		rough = 0.9;
 	} else if (kind > 0.12) {
