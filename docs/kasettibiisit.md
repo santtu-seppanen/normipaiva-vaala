@@ -19,7 +19,7 @@ Kenenkään oikean artistin ääntä tai tyyliä ei ole jäljitelty. Aikuissisä
 | Ihan normipäivää | Paapelin Isännät | poprock | koko pääjuoni potkuista kotoa omaan kämppään Helenan kanssa |
 | Vielä yksi juttu | Huutomerkit | kantrirock | sivutehtävät, temput ja retket, joiden takia pääjuoni odottaa |
 | Joni puhuu, Esa ei | Laavun Porukka | kantriblues | laavun pojat: golf, yövahti, oikotie suon yli ja Esan karaoke Siitarissa |
-| Klonkkukunkku | Katja ja Kellopojat | saunapolkka | klonkku Katjan saunassa; kaksimielinen vain sanassa "kulkuset", joten biisi soi ilman aikuisasetusta |
+| Klonkkukunkku | Katja ja Kellopojat | saunapolkka | klonkku Katjan saunassa: Teron basso, Timon diskantti ja väärä isku; rivo kuten iltakiva itse |
 
 ## Koko pelin biisit
 
