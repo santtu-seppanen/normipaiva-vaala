@@ -3,6 +3,7 @@ extends Node3D
 ## vaihto, seuraava, seis ja jatko, tauko, valmiiksi asetettu kasetti, klikkaukset ja mahtuminen sivulle; RC-helikopterin malli.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/walkman.tscn (--headless: ei kuvia). Kuvat: kotelo, tyhjä soitin ja kopteri.
 
+const Kasettibiisit := preload("res://scripts/kasettibiisit.gd")
 const Headphones := preload("res://scripts/headphones.gd")
 const Inventory := preload("res://scripts/inventory.gd")
 const Drone := preload("res://scripts/drone_game.gd")
@@ -43,7 +44,9 @@ func _ready() -> void:
 		if st == null or st.get_length() < 20.0 or k.nimi == "":
 			_ok(false, "kasetti %s latautuu" % [k])
 	print("WM kasetit: ", l.map(func(k: Dictionary) -> String: return "%s / %s" % [k.nimi, k.esittaja]))
-	_ok(l.size() >= 33 and polut.size() == l.size(), "%d eri kasettia" % l.size())
+	_ok(l.size() >= 24 + Kasettibiisit.SONGS.size() and polut.size() == l.size(), "%d eri kasettia" % l.size())
+	for sg: Dictionary in Kasettibiisit.SONGS:  # kasetit() ohittaa puuttuvan tiedoston hiljaa
+		_ok(polut.has(sg.file), "oma biisi %s on kasettina" % sg.title)
 	for dir: String in ["kuulokkeet", "iskelma", "tanssit", "kasetit"]:
 		for f in DirAccess.get_files_at("res://assets/music/" + dir):
 			if f.get_extension() in ["mp3", "ogg"]:
@@ -151,8 +154,8 @@ func _kuvat(inv: Control, m: Node3D) -> void:
 	inv.get_parent().move_child(tausta, 0)
 	inv.show_page(true)
 	await _kuva("reppu")
-	inv.avaa_kotelo(true)
 	headphones.vaihda(3)
+	inv.avaa_kotelo(true)
 	await _kuva("kotelo")
 	headphones.vaihda(headphones.lista.size() - 3)
 	inv.avaa_kotelo(true)
