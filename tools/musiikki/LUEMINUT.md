@@ -10,7 +10,7 @@ se laulaa suomea selvästi, sen lisenssi sallii käytön pelissä ja se mahtuu 1
 | `savella.py` | kielimalli: suunnitelma, nuotit ja musiikkitokenit, monta biisiä yhdessä erässä |
 | `aaneksi.py` | musiikkitokenit ääneksi (.wav, 48 kHz stereo) |
 | `nopea.py`, `delta.c` | mallin hitaimmat kohdat nopeasti suorittimella, sama tulos |
-| `sanat.py` | puheentunnistus: kuinka selvästi sanat erottuvat (merkkivirhe prosentteina) |
+| `sanat.py` | puheentunnistus: kuinka moni säe erottuu |
 
 ## Ajo
 
