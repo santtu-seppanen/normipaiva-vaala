@@ -28,6 +28,7 @@ const Forest := preload("res://scripts/forest.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 
 const GROUND_LAYER := 16  # terrain.gd COLLISION_LAYER (Asento.solids tarkistaa maan tällä kerroksella)
+const VALLI_GL := 0.76  # maalialueen pintojen himmennys OpenGL:llä (selain)
 const METSA_X := 230.0  # metsän puolileveys radan keskeltä
 const TAULU_Z := 300.0  # taulujen etäisyys 300 m:n ampumapaikalta
 const RATA_DX := Ampumarata.RATA_DX
@@ -222,6 +223,14 @@ func _build_world() -> void:
 	ma.position = Vector3(0, 0, -TAULU_Z)
 	_stage.add_child(ma)
 	_papers = Ampumarata.maalialue(ma)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# Valli on kallellaan aurinkoon päin: OpenGL:n sRGB-summa (aurinko + taivas) polttaa sen puhki, joten pinnat ovat tummemmat.
+		for mi: MeshInstance3D in ma.find_children("*", "MeshInstance3D", true, false):
+			var m := mi.material_override as StandardMaterial3D
+			if m and not mi in _papers and mi.mesh is not QuadMesh:
+				m = m.duplicate()
+				m.albedo_color = Color(m.albedo_color.r * VALLI_GL, m.albedo_color.g * VALLI_GL, m.albedo_color.b * VALLI_GL)
+				mi.material_override = m
 	_build_forest()
 	for z: float in [-60.0, -170.0, -260.0]:  # tuulilippuja radan reunoilla
 		for sx: float in [-1.0, 1.0]:

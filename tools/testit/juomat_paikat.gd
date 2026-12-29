@@ -8,6 +8,7 @@ const B := preload("res://scripts/build.gd")
 
 const Pose := preload("res://scripts/pose.gd")
 const Lasit := preload("res://scripts/juomalasit.gd")
+const Asento := preload("res://tools/testit/asento.gd")
 var _cam: Camera3D
 var _viat := 0
 var _out := "user://juomat_paikat"
@@ -47,7 +48,7 @@ func _paikat() -> Dictionary:
 	return {
 		"alko": _alko, "oluet": _oluet, "domino": _baari.bind("domino"), "marilyn": _baari.bind("marilyn"), "kympin_paikka": _baari.bind("kympin_paikka"), "asemanbaari": _baari.bind("asemanbaari"),
 		"siitari": _siitari, "hotelli": _hotelli, "taneli": _taneli, "asema": _asema, "kahvio": _kahvio, "bandikamppa": _bandikamppa,
-		"korpi": _korpi, "makasiini": _makasiini, "autotalli": _autotalli, "viinibileet": _viinibileet, "alku": _alku, "kassi": _kassi,
+		"korpi": _korpi, "makasiini": _makasiini, "autotalli": _autotalli, "arto": _arto, "viinibileet": _viinibileet, "alku": _alku, "kassi": _kassi,
 		"kuohari": _kuohari, "kotilasit": _kotilasit, "viinikadet": _viinikadet, "kauppa_auto": _kauppa_auto, "kamppa": _kamppa, "otteet": _otteet}
 
 
@@ -199,9 +200,38 @@ func _autotalli(j: Node3D) -> void:
 	if hero != null:
 		for i in 30:
 			await get_tree().process_frame
+		var hp := hero.global_position
+		await _polvillaan("autotalli_sankari", cs, g, hero)
 		var kasi: Vector3 = (hero.skeleton.get_node("Ote_l").get_child(0) as Node3D).global_position + Vector3(0, 0.05, 0)
 		for k in 6:  # joka puolelta läheltä: jokin suunta on vapaa
 			await _kuva("autotalli_kasi%d" % k, cs, kasi + Vector3(0.26, 0.1, 0).rotated(Vector3.UP, k * PI / 3.0), kasi, 55.0)
+
+
+## Polvistuva hahmo auton edessä (Fixing_Kneeling): kuva polvillaan ja läpimenot (auton keula, lattia) koko liikkeen ajalta.
+func _polvillaan(nimi: String, cs: Node, g: Node3D, ch: Node3D) -> void:
+	var nopeus: float = ch.anim.speed_scale
+	ch.anim.speed_scale = 0.0
+	for t: float in [0.0, 0.8, 1.6, 2.2, 3.0, 4.0]:
+		ch.anim.seek(t, true)
+		for i in 3:
+			await get_tree().process_frame
+		var n: int = Asento.solids(ch, g, 2.5)
+		print("POLVILLA %s t=%.1f läpimenoja %d" % [nimi, t, n])
+		_viat += n
+		if is_equal_approx(t, 2.2):
+			var p := ch.global_position
+			await _kuva(nimi, cs, p + Vector3(2.0, 0.9, 1.6), p + Vector3(0, 0.6, -0.4), 48.0)
+			await _kuva(nimi + "_sivu", cs, p + Vector3(-2.4, 0.7, -0.5), p + Vector3(0, 0.6, -0.5), 48.0)
+	ch.anim.speed_scale = nopeus
+
+
+## Takauma "Arto halasi karburaattoria": sama polvistuminen viinibileiden tallissa.
+func _arto(j: Node3D) -> void:
+	_aurinko(j)
+	var cs := _valikohtaus(j)
+	cs.call("_build_garage", true)
+	cs.call("_wine_pose", 2)
+	await _polvillaan("autotalli_arto", cs, (cs.get("_props") as Node3D).get_child(0), cs.get("_party").arto)
 
 
 func _viinibileet(j: Node3D) -> void:
