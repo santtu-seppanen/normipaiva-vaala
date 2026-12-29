@@ -72,7 +72,8 @@ void fragment() {
 		float lauta = 0.145;
 		float yy = p.y + puoli.y;
 		float m = abs(fract(yy / lauta + 0.5) - 0.5) * lauta;
-		float sauma = puoli.y > 0.11 ? smoothstep(0.0035, 0.0012, m) : 0.0;
+		float sl = 0.5 * fwidth(yy);                                            // kaukana sauma levenee kuvapisteen kokoiseksi ja haalistuu,
+		float sauma = puoli.y > 0.11 ? smoothstep(0.0035 + sl, max(0.0012 - sl, 0.0), m) * 0.0047 / (0.0035 + max(sl, 0.0012)) : 0.0; // ettei se katkeile
 		float syy = kohina(vec2(s.x * 3.0, s.y * 90.0)) * 0.6 + kohina(vec2(s.x * 9.0, s.y * 260.0)) * 0.4 * hieno;
 		c *= 0.90 + 0.14 * syy;
 		float hils = smoothstep(0.70, 0.78, fbm(vec2(s.x * 6.0, s.y * 30.0)) + 0.25 * kuluma * smoothstep(0.05, 0.0, -d) - 0.20 + 0.22 * kuluma);
