@@ -215,6 +215,11 @@ taivaan valon päälle, joten oman lavastuksen aurinko tarvitsee siellä pienemm
 Uuden varjostimen huone kuvataan myös OpenGL:llä: `godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --fixed-fps 60
 tools/testit/sisatilat_kuvat.tscn -- <kansio> --vain=<huone>`.
 
+**Kapeat raot ja saumat pinnan kuviona:** muutaman millin rako tai porras lautojen välissä on jo muutaman metrin päästä alle kuvapisteen ja
+piirtyy katkoviivana, varsinkin OpenGL:llä, jossa ei ole reunanpehmennystä. Raon värin vaihto tai madallus ei auta. Tee seinästä yksi pinta ja
+laske varjostimessa, kuinka suuren osan kuvapisteestä rako peittää (`fwidth`): `shaders/lautaseina.gdshader` (pystylaudat ja kattohuovan
+kaistat, käyttö `torikioski.gd`), saumat myös `kyltti.gdshader`.
+
 **Hiukkaset:** `BILLBOARD_PARTICLES`-materiaaliin aina myös `billboard_keep_scale = true`. Ilman sitä `scale_amount_*` ja kokokäyrä
 eivät vaikuta, ja vielä syntymättömät hiukkaset (koko 0, väri musta) piirtyvät efektin alussa täysikokoisina alkupisteeseen (V-908).
 Savun ja sumun täplä: `scripts/tupru.gd`. Kuvaa efekti sekä 1–2 s alusta että yhden hiukkasen eliniän jälkeen.
