@@ -36,3 +36,6 @@ olla samat). Mallin oma suoritinversio epäonnistuu tässä: se unohtaa edellise
 Kentät: `caption` on toive, jonka malli kirjoittaa uusiksi omin sanoin (humpan "cheerful male lead" muuttui rämäkäksi kuoroksi, ja laulu
 rikkoutui). `kuvaus` menee mallille sellaisenaan. Nimet kirjoitetaan sanoihin niin kuin ne
 äännetään: Zabuki on "Sabuki" ("Tsabukin" laulettiin "Hamukin"). `nuotti` on tiedosto, jonka sävelmää malli noudattaa.
+
+`otot/*.json` ovat pelissä olevien biisien sävellykset (suunnitelma, nuotti ja musiikkitokenit). Äänen voi tehdä niistä uudelleen `aaneksi.py`:llä
+ilman uutta sävellystä.
