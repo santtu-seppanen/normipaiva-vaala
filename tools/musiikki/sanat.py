@@ -23,9 +23,9 @@ def paras_kohta(sae, teksti):
     return min(d) / len(sae)
 
 
-def tunnista(polku, pr, mo, pala=20):
+def tunnista(polku, pr, mo, pala=16):
     a, sr = sf.read(polku, dtype="float32", always_2d=True); a = resample_poly(a.mean(1), 16000, sr).astype("float32")
-    osat = [a[i:i + (pala + 4) * 16000] for i in range(0, max(1, len(a) - 32000), pala * 16000)]  # 4 s limitystä
+    osat = [a[i:i + (pala + 8) * 16000] for i in range(0, max(1, len(a) - 32000), pala * 16000)]  # 8 s limitystä: säe mahtuu aina kokonaan johonkin palaan
     f = pr(osat, sampling_rate=16000, return_tensors="pt").input_features.to(torch.bfloat16)
     with torch.inference_mode():
         g = mo.generate(f, language="fi", task="transcribe", num_beams=1, max_new_tokens=130, no_repeat_ngram_size=6)
