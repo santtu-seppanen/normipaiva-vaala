@@ -314,6 +314,10 @@ latvoja ei voi tunnistaa, joten puut sijoitetaan 6 m lohkoittain latvusmallin ko
 laji arvioidaan pituudesta (Luken VMI-lajiaineistoa ei haettu). Laser kuvaa vuotta 2020: 2000-luvun talot on pudotettu
 OSM:n `start_date`-tiedolla (`DROP`), mutta 90-luvun jälkeisiä lisäosia ei voi erottaa laserista.
 
+Paloasema (OSM 150785257, 2026-12-29): laserpisteistä (Q5214D4) kaksi tasoa, matala pääosa 32,4 m ja korkea takaosa 35,9 m kartan
+nollasta (N2000 − 155 m); alapiha 15,5 m ja yläpiha 25,5 m. 2020 pääosan päällä on loiva pulpettikatto (32,3–34,1 m), jota ilmakuvissa
+1974 ja 1987 ei ole, joten pelissä on tasakatto. Tasot ja alapihan monikulmio (`Ilmakuva 1987`, `Ilmakuva2021`) ovat `scripts/paloasema.gd`:ssä.
+
 Tuotos: maanpinta 4 m ruudukkona (`h`, metrejä alueen alimmasta kohdasta, N2000-taso `base_n2000`), tiet, rakennukset,
 alueet (kentät, nurmet, metsät), aidat ja portit. 90-luvun tila: `DROP` (Kasarmi 5, 1998) ja `start_date` > 1999 pois.
 

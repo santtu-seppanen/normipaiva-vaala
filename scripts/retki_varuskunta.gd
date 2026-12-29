@@ -24,6 +24,7 @@ const Ampumarata := preload("res://scripts/ampumarata.gd")
 const KasarmiInterior := preload("res://scripts/kasarmi_interior.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Teltta := preload("res://scripts/sotilasteltta.gd")
+const Paloasema := preload("res://scripts/paloasema.gd")
 
 const DATA := "res://assets/kajaani/varuskunta.json"
 const CENTER := Vector2(-1240.0, 2350.0)  # Kajaanin kehyksessä; paikallinen origo
@@ -194,6 +195,7 @@ func _classify() -> void:
 				c += Vector2(q[0], q[1])
 				kentta_poly.append(Vector2(q[0], q[1]))
 			kentta_at = c / ar.pts.size()
+	data.areas.append({"id": -Paloasema.ID, "kind": "parking", "name": "Paloaseman alapiha", "pts": Paloasema.PIHA})
 	var order := {"forest": 2, "grass": 1, "parking": 3, "square": 3, "pitch": 4, "water": 1}
 	for kind: String in ["forest", "grass", "parking", "square", "pitch"]:
 		for ar: Dictionary in data.areas:
@@ -434,7 +436,10 @@ func _build_buildings() -> void:
 	var roofs := SurfaceTool.new()
 	roofs.begin(Mesh.PRIMITIVE_TRIANGLES)
 	roofs.set_smooth_group(-1)
+	var talot: Array = []
 	for bd: Dictionary in data.buildings:
+		talot.append_array(Paloasema.talot(bd) if int(bd.id) == Paloasema.ID else [bd])
+	for bd: Dictionary in talot:
 		var pts := _pts(bd.pts)
 		var id := int(bd.id)
 		var c := Vector2.ZERO
@@ -503,6 +508,7 @@ func _build_buildings() -> void:
 		var kasarmi := type in ["military", "barracks"]
 		var tiili := kasarmi or id in KESKUS or (r < 0.75 and id != ESIKUNTA_ID)
 		var col := Color(BRICK, 0.5) if tiili else Color(CONCRETE, 0.0)
+		var alas := 0 if kasarmi else maxi(0, floori((base + 0.3 - maa.x) / ALAKERROS))  # kerroksia lattian alla alarinteen puolella
 		_walls.set_color(col)
 		for i in loc.size():
 			var a := loc[i]
@@ -526,6 +532,10 @@ func _build_buildings() -> void:
 			for j in paloja:
 				var s0 := a.lerp(b, float(j) / paloja) + o
 				var s1 := a.lerp(b, float(j + 1) / paloja) + o
+				if alas > 0:  # rinnetalo: seinä jatkuu tiilenä alapihalle, sokkeli seuraa maata
+					var y0 := ceilf((maxf(h(s0.x, s0.y), h(s1.x, s1.y)) + 0.3) / 0.3) * 0.3
+					_quad(_walls, Vector3(s0.x, jalka, s0.y), Vector3(s1.x, jalka, s1.y), Vector3(s1.x, y0, s1.y), Vector3(s0.x, y0, s0.y))
+					continue
 				var yla := maxf(base + 0.9, base + 0.9 + ceilf((maxf(h(s0.x, s0.y), h(s1.x, s1.y)) + 0.3 - base - 0.9) / 0.3) * 0.3)
 				_quad(_walls, Vector3(s0.x, jalka, s0.y), Vector3(s1.x, jalka, s1.y), Vector3(s1.x, yla, s1.y), Vector3(s0.x, yla, s0.y))
 			var rl := top - (0.75 if kasarmi else 0.5)
@@ -541,10 +551,21 @@ func _build_buildings() -> void:
 			_piiput(loc, top, ridge_y)
 		var w0 := _win.size()
 		var p0 := _putket.size()
-		_windows(loc, base + 0.3, lv, storey, type, id, top)
+		_windows(loc, base + 0.3, lv, storey, type, id, top, alas)
+		if bd.has("naapuri"):  # talon toisen osan sisään jäävät ikkunat pois
+			var naapuri := _pts(bd.naapuri)
+			for j in range(_win.size() - 1, w0 - 1, -1):
+				for u: float in [0.0, -1.0, 1.0]:
+					var q: Vector3 = _win[j] * Vector3(u * (_win_koko[j].x / 2.0 + 0.15), 0, 0.3)
+					if Geometry2D.is_point_in_polygon(Vector2(q.x, q.z) + CENTER, naapuri):
+						_ikkuna_pois(j)
+						break
+		if not bd.get("ovi", true):  # paloaseman matala osa: vain paloautojen ovet alapihalle
+			_paloauto_ovet(loc, w0)
+			continue
 		if id == KASARMI1_ID:
 			_kasarmi1(loc, base + 0.3, top, storey, w0, p0)
-		var door := _door(loc, base + 0.3)
+		var door := _door(loc, base + 0.3, bd.get("ovisivu", -1))
 		var ovi_y: float = door[2]
 		for j in range(_win.size() - 1, w0 - 1, -1):  # ikkunat oven ja katoksen kohdalta pois
 			var wp := _win[j].origin
@@ -752,9 +773,28 @@ func _lattia(maa: Vector2, top: float, kerros: float, osm: int) -> Array:
 	return [maxf(maa.x + 0.2, katto - n * (kerros + 0.3)), n]
 
 
+const ALAKERROS := 3.4  # kerroskorkeus lattian alla, kun talo jatkuu alarinteeseen
+
+
+## Paloaseman alapihan ovet (paloasema.gd) lounaisseinään (pohjan viimeinen sivu), ikkunat pois niiden kohdalta.
+func _paloauto_ovet(loc: PackedVector2Array, w0: int) -> void:
+	var a := loc[-1]
+	var b := loc[0]
+	var out := (b - a).normalized().orthogonal()
+	if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, loc):
+		out = -out
+	var ap := Paloasema.alapiha(self, a, b, out)
+	_wall_faces.append_array(ap.luiska)
+	for o: Array in ap.ovet:
+		for j in range(_win.size() - 1, w0 - 1, -1):
+			var w := _win[j].origin
+			if Vector2(w.x, w.z).distance_to(o[0]) < (_win_koko[j].x + Paloasema.OVI.x) / 2.0 + 0.3 and w.y - _win_koko[j].y / 2.0 < o[1] + Paloasema.OVI.y + 0.25:
+				_ikkuna_pois(j)
+
+
 ## Ikkunat. Kasarmeissa nauha pitkillä sivuilla (NAUHA_*: ikkuna ja vaalea levy vuorotellen, joka toisessa välissä syöksytorvi) ja
 ## päädyt umpitiiltä; esikunnassa leveät tummat lasit betonipilarien väleissä; muissa harvempi rivi.
-func _windows(loc: PackedVector2Array, y0: float, levels: int, storey: float, type: String, id: int, top: float) -> void:
+func _windows(loc: PackedVector2Array, y0: float, levels: int, storey: float, type: String, id: int, top: float, alas := 0) -> void:
 	var kasarmi := type in ["military", "barracks"]
 	var pitka: Vector2 = _obb(loc).ax
 	for i in loc.size():
@@ -782,10 +822,10 @@ func _windows(loc: PackedVector2Array, y0: float, levels: int, storey: float, ty
 			koko = Vector3(L / n - 0.45, 2.3, IK_ESIKUNTA)
 			kesk = 1.55
 		var bas := Basis(Vector3.UP, atan2(out.x, out.y))
-		for lv in levels:
+		for lv in range(-alas, levels):
 			for k in n:
 				var q := a + dir * (L * (k + 0.5) / n) + out * 0.03
-				var y := y0 + lv * storey + kesk
+				var y := y0 + lv * storey + kesk if lv >= 0 else y0 + lv * ALAKERROS + 1.75
 				# Rinteessä alin kerros on osin maan sisällä: ikkunasta jää maan päällinen osa (matala kellari-ikkuna) tai ei mitään.
 				var ala := _maa_edessa(q, dir, out, koko.x / 2.0) + IKKUNA_MAASTA
 				var tama := koko
@@ -803,7 +843,7 @@ func _windows(loc: PackedVector2Array, y0: float, levels: int, storey: float, ty
 					_walls.set_color(Color(LEVY, 0.75))
 					_quad(_walls, Vector3(c.x, ya, c.y), Vector3(d.x, ya, d.y), Vector3(d.x, ya + NAUHA_H, d.y), Vector3(c.x, ya + NAUHA_H, c.y))
 		# Kellari-ikkunat korkeaan sokkeliin (alarinne), joka toiseen väliin. Sokkeli on 6 cm seinää ulompana.
-		for k in range(0, n, 2):
+		for k in range(0, n if alas == 0 else 0, 2):
 			var q := a + dir * (L * (k + 0.5) / n) + out * 0.09
 			var koko_k := Vector3(1.4, 0.6, IK_TAVALLINEN)
 			if y0 - 0.75 - _maa_edessa(q, dir, out, 0.7) >= 0.5:
@@ -919,7 +959,8 @@ func _mm_ruudut(mesh: Mesh, xfs: Array[Transform3D], m: Material, vis: float) ->
 		add_child(mmi)
 
 
-func _door(loc: PackedVector2Array, y0: float) -> Array:
+## Ulko-ovi lähimmän tien puoleiseen seinään tai annettuun pohjan sivuun.
+func _door(loc: PackedVector2Array, y0: float, sivu := -1) -> Array:
 	var best := 0
 	var bd := INF
 	for i in loc.size():
@@ -937,6 +978,8 @@ func _door(loc: PackedVector2Array, y0: float) -> Array:
 		if d < bd:
 			bd = d
 			best = i
+	if sivu >= 0:
+		best = sivu
 	var a2 := loc[best]
 	var b2 := loc[(best + 1) % loc.size()]
 	var m := (a2 + b2) / 2.0
@@ -1714,12 +1757,15 @@ func _build_trees() -> void:
 				if rng.randf() > (0.75 if code == 2 else 0.3):
 					continue
 				list.append([_gx0 + i * _cell + rng.randf_range(-3.5, 3.5), _gz0 + j * _cell + rng.randf_range(-3.5, 3.5), rng.randf_range(8.0, 13.0), 1.8, 0])
+	var piha := _pts(Paloasema.PIHA)
 	for t: Array in list:
 		var k := Vector2(float(t[0]), float(t[1]))
 		if _blocked.has(Vector2i(floori(k.x / 8.0), floori(k.y / 8.0))) or _road_at(k) > 0 or _road_at(k + Vector2(3, 0)) > 0 \
 				or _road_at(k - Vector2(3, 0)) > 0:
 			continue
 		if sign_out != Vector2.ZERO and Geometry2D.get_closest_point_to_segment(k, sign_wall, sign_wall + sign_out * 18.0).distance_to(k) < 5.5:
+			continue
+		if Geometry2D.is_point_in_polygon(k, piha):
 			continue
 		if on_rata(k, 3.0) or _code_at(k) == 4:  # rata ja kentät (myös KASARMI 1:n raivattu takakenttä)
 			continue
