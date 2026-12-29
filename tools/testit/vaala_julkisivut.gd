@@ -29,6 +29,7 @@ func _aja() -> void:
 	_cam.far = 3000.0
 	_cam.fov = 58.0
 	_main.add_child(_cam)
+	_maan_paalla()
 	var ids: Array = TALOT
 	var osa := Vector2i(1, 1)
 	var ovi := false
@@ -120,3 +121,22 @@ func _talo(b: Dictionary) -> void:
 		var et := dd / 2.0 + clampf(l * 0.75, 11.0, 34.0)
 		var p := c + m * et + m.orthogonal() * l * 0.3
 		await _kuva("talo_%d%s" % [int(b.id), puoli[0]], Vector3(p.x, _vl.h(p.x, p.y) + 2.6, p.y), Vector3(c.x, _vl.h(c.x, c.y) + 2.6, c.y))
+
+
+## Ikkunat, näyteikkunat ja ovet koko leveydeltä maan päällä: alareuna vähintään maan tasossa 0,5 m seinästä.
+func _maan_paalla() -> void:
+	for laji: Array in [["ikkuna", _vl._win_frames, 0.55, -0.65, 0.05], ["näyteikkuna", _vl._shop_frames, 1.55, -1.3, 0.05],
+			["ovi", _vl._doors + _vl._doors_katos + _vl._shop_doors, 0.5, 0.0, 0.3]]:
+		var pahin := 0.0
+		var pielessa := 0
+		for o: Transform3D in laji[1]:
+			var yli := -INF
+			for u: float in [-1.0, 0.0, 1.0]:
+				var q: Vector3 = o * Vector3(u * laji[2], laji[3], 0.0) + o.basis.z.normalized() * 0.5
+				yli = maxf(yli, _vl.h(q.x, q.z) - q.y)
+			if yli > laji[4]:
+				pielessa += 1
+				if yli > pahin or pielessa < 15:
+					print("TESTI VIKA VAALA %s %.2f m maan sisällä: (%.1f, %.1f), ulos (%.2f, %.2f)" % [laji[0], yli, o.origin.x, o.origin.z, o.basis.z.normalized().x, o.basis.z.normalized().z])
+				pahin = maxf(pahin, yli)
+		print("VAALA %s: %d, maan sisällä %d, pahin %.2f m" % [laji[0], (laji[1] as Array).size(), pielessa, pahin])
