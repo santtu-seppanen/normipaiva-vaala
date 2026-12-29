@@ -4957,6 +4957,7 @@ func _roof_box(root: Node3D, s: Vector3, c: Vector3, col: Color, steep: float, g
 	var rise := s.z / 2.0 * steep
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)  # harja terävä
 	var p := func(u: float, v: float, y: float) -> Vector3: return Vector3(c.x + u, y, c.z + v)
 	for v in [p.call(-hx, -hz, y0 - 0.3), p.call(hx, -hz, y0 - 0.3), p.call(hx, 0, y0 + rise),
 			p.call(-hx, -hz, y0 - 0.3), p.call(hx, 0, y0 + rise), p.call(-hx, 0, y0 + rise),

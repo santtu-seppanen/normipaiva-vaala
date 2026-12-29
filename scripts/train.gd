@@ -472,6 +472,7 @@ const TRUSS_H1 := 6.2    # keskellä
 static func build_truss(parent: Node3D, a: Vector3, b: Vector3, water_level: float) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)  # tasaiset tahkot: pehmennetyt normaalit tekivät kulmikkaista teräspalkeista pyöreitä putkia
 	var flat := Vector3(b.x - a.x, 0, b.z - a.z)
 	var length := flat.length()
 	var u := flat / length

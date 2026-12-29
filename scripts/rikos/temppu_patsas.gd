@@ -16,7 +16,9 @@ extends RefCounted
 ## pään pinta sallii (sisäsäde kapenee ylöspäin), ei arvata.
 
 const B := preload("res://scripts/build.gd")
+const Kartio := preload("res://scripts/liikennekartio.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Ote := preload("res://scripts/ote.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Ratsia := preload("res://scripts/ratsia.gd")
 const Terrain := preload("res://scripts/terrain.gd")
@@ -35,7 +37,7 @@ const TOTSA_LEVY := 0.18
 const OTE_KANTO := 0.3  # kantaessa ja nostaessa
 const OTE := 0.26  # käden ote kartion kyljestä tällä osuudella korkeudesta (ylempää käsi ei yltäisi patsaan pään yli)
 const NOJAUS := 0.17  # suurin nojaus patsasta kohti (rad): enemmän veisi kyljen kiinni patsaan käsivarteen
-const OTE_RAKO := 0.006  # kämmen irti kartion kyljestä (m): alhaalta otettaessa kämmenen tyvi painuisi muuten levenevään kylkeen
+const OTE_RAKO := 0.01  # kämmen irti kartion kyljestä (m): alhaalta otettaessa kämmenen tyvi painuisi muuten levenevään kylkeen
 const KANTO := Vector3(0, 1.45, -0.40)  # tötsän kärki kantaessa hahmon avaruudessa (rinnan edessä, -Z = kasvot)
 
 const HIIVI_M := 2.6  # hiivittävä matka jalustan viereen (m)
@@ -185,22 +187,7 @@ func _maahan(x: float, z: float) -> Vector3:
 ## Liikennetötsä: oranssi kartio neliön jalkalevyn päällä, kaksi valkoista heijastinraitaa ja musta kärkirengas.
 ## Origo pohjan keskellä. Sisus on umpinainen: patsaan pää jää kartion sisään.
 func _totsa(parent: Node3D) -> Node3D:
-	var n := Node3D.new()
-	n.name = "Totsa"
-	parent.add_child(n)
-	var oranssi := Color(1.0, 0.42, 0.05)
-	var levy := 0.025
-	B.mesh(n, B.boxm(Vector3(TOTSA_LEVY * 2.0, levy, TOTSA_LEVY * 2.0)), Vector3(0, levy / 2.0, 0), oranssi.darkened(0.12))
-	B.mesh(n, B.boxm(Vector3(TOTSA_LEVY * 2.0 - 0.02, 0.004, TOTSA_LEVY * 2.0 - 0.02)), Vector3(0, -0.001, 0), Color(0.07, 0.06, 0.06))  # musta pohja
-	var hk := TOTSA_H - levy
-	B.mesh(n, B.cyl(TOTSA_U1, TOTSA_U0, hk, 20), Vector3(0, levy + hk / 2.0, 0), oranssi)
-	for band: Array in [[0.34, 0.5], [0.62, 0.74]]:  # raidat kartion korkeuden osuuksina
-		var r_a := lerpf(TOTSA_U0, TOTSA_U1, float(band[0])) + 0.003
-		var r_b := lerpf(TOTSA_U0, TOTSA_U1, float(band[1])) + 0.003
-		var bh := (float(band[1]) - float(band[0])) * hk
-		B.mesh(n, B.cyl(r_b, r_a, bh, 20), Vector3(0, levy + (float(band[0]) + float(band[1])) / 2.0 * hk, 0), Color(0.96, 0.96, 0.93))
-	B.mesh(n, B.cyl(TOTSA_U1 + 0.004, TOTSA_U1 + 0.005, 0.02, 14), Vector3(0, TOTSA_H - 0.008, 0), Color(0.1, 0.09, 0.09))
-	return n
+	return Kartio.luo(parent, TOTSA_H, TOTSA_U0, TOTSA_U1, TOTSA_LEVY)
 
 
 # --- Otto ------------------------------------------------------------------------------------------------------------
@@ -314,6 +301,7 @@ func _karki(u: float) -> Vector3:
 
 
 var _otekohta := OTE_KANTO
+var _otekierto := 0.0
 
 ## Käsi liukuu kartion kylkeä 2 cm alemmas, kun tötsä viedään patsaan pään ylle: korkealla vartalon vieressä matala ote vääntäisi
 ## ranteen kartion sisään, ja kurkottaessa korkea ote ei yltäisi.
@@ -321,24 +309,116 @@ static func _ote_radalla(u: float) -> float:
 	return lerpf(OTE_KANTO, OTE, smoothstep(0.45, 0.75, u))
 
 
+## Pään päälle vietäessä kämmen siirtyy kartion takakyljeltä viistosti olkapään puolelle: takana käsivarsi kulkisi patsaan takaraivon läpi.
+const KIERTO := 0.9
+static func _kierto_radalla(u: float) -> float:
+	return KIERTO * smoothstep(0.4, 0.7, u)
+
+
 ## Ote tötsän kyljestä (_otekohta korkeudesta): käsi tulee olkapäästä kartion akselia kohti (sormet siihen suuntaan,
 ## kyynärvarren jatkeena) ja kämmen on kartion kyljellä hahmon ulko- ja takapuolella (suunta n = sormien suunta
 ## kierrettynä 90° pystyakselin ympäri, sama kiertosuunta koko radan: kantaessa ulkokylki, patsaan päällä takakylki).
 ## Kämmenen sovitus kuten kuvaajan kameralla (temput.gd _kasi). tip maailmassa. Palauttaa ranteen tavoitteen maailmassa.
 func _ote(hy: Node3D, lr: String, tip: Vector3) -> Vector3:
-	var gp := tip - Vector3(0, TOTSA_H * (1.0 - _otekohta), 0)
+	return tartu_kartioon(hy, lr, tip, _otekohta, _otekierto)
+
+
+## Kämmen ja sormet kartion kylkeen (scripts/ote.gd): kartion tilalla on sitä otekohdassa sivuava lieriö, jonka akseli on kallellaan
+## kyljen suuntaan, joten sormet kiertävät kylkeä eivätkä mene sen läpi. Säde pyöristetään senttiin, ja lieriö asetetaan
+## kosketuskohdan mukaan. Olkapään yläpuolella kyynärvarsi nousee pystyyn eikä ranne taivu niin paljon, että sormet osoittaisivat
+## vaakaan (alaspäin laskevan kyynärvarren kanssa sama toisin päin): ote kallistuu (Ote oblique) kyynärvarren mukaan. Kallistus on portaissa (VINOT, sovitus kerran) ja niiden väli
+## sekoitetaan, joten käsi kääntyy tasaisesti. Palauttaa ranteen (käden luun) maailmassa.
+const VINOT := [-0.6, -0.35, -0.1, 0.12, 0.35, 0.6, 0.85, 1.1, 1.35]
+const VINO0 := 0.12  # sormet lähes vaakaan, kun ranne sen sallii
+const RANNE_SIVU := 0.3  # näin paljon (rad) sormet saavat poiketa kyynärvarren suunnasta kämmenen tasossa
+static func tartu_kartioon(hy: Node3D, lr: String, tip: Vector3, kohta: float, kierto := 0.0) -> Vector3:
+	var ylos: Vector3 = (hy.global_basis.orthonormalized().inverse() * Vector3.UP).normalized()
+	var o := kartio_ote(hy, lr, hy.to_local(tip), ylos, kohta, kierto)
+	if hy.get_meta("kartio_auki" + lr, false):
+		hy.set_meta("kartio_auki" + lr, false)
+		hy.set_open_hand(lr, 0.0)
+	hy.set_meta("kartio_rots" + lr, o.rots)
+	hy.set_grip(lr, o.rots)
+	hy.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, o.ranne, o.vihje)
+	hy.set_ik_orient("arm" + lr, o.asento, 1.0)
+	return hy.to_global(o.ranne)
+
+
+## Ote hahmon avaruudessa: tip = kartion kärki, ylos = kartion akseli, kierto = kosketuskohta takakyljeltä kohti olkapäätä (rad).
+## {ranne, asento, rots, vihje, vino}.
+static func kartio_ote(hy: Node3D, lr: String, tip: Vector3, ylos: Vector3, kohta: float, kierto := 0.0) -> Dictionary:
+	var gp := tip - ylos * TOTSA_H * (1.0 - kohta)
 	var sh: Vector3 = hy.bone_position("upperarm" + lr)
 	var ns := signf(sh.x)
-	var f: Vector3 = hy.to_local(gp) - sh
-	f.y = 0.0
-	f = f.normalized() if f.length() > 0.05 else Vector3(0, 0, -1)
-	var n: Vector3 = hy.global_basis.orthonormalized() * (Basis(Vector3.UP, -ns * PI / 2.0) * f)
-	var fg: Vector3 = hy.global_basis.orthonormalized() * f
-	# Kartion kylki on kalteva: pinnan normaali osoittaa hieman ylös, kämmen sen mukaan.
+	var f := gp - sh
+	f -= ylos * f.dot(ylos)
+	f = Basis(ylos, -ns * kierto) * (f.normalized() if f.length() > 0.05 else Vector3(0, 0, -1))
+	var n := Basis(ylos, -ns * PI / 2.0) * f
+	# Kartion kylki on kalteva: pinnan normaali osoittaa hieman ylös ja sivuava lieriö nojaa kärkeä kohti.
 	var kalt := atan2(TOTSA_U0 - TOTSA_U1, TOTSA_H)
-	var nn := (n * cos(kalt) + Vector3.UP * sin(kalt)).normalized()
-	t._kasi(hy, lr, gp + n * (lerpf(TOTSA_U0, TOTSA_U1, _otekohta) + OTE_RAKO), -nn, ns, fg)
-	return (t.hand_goal[str(hy.get_instance_id()) + lr] as Array)[0]
+	var nn := (n * cos(kalt) + ylos * sin(kalt)).normalized()
+	var akseli := (ylos * cos(kalt) - n * sin(kalt)).normalized()
+	var r := lerpf(TOTSA_U0, TOTSA_U1, kohta)
+	var sade := snappedf(r / cos(kalt), 0.01)
+	var p := gp + n * (r + OTE_RAKO) - nn * sade
+	var vihje := sh + Vector3(ns * 0.45, -0.45, 0.1)
+	var vino := VINO0
+	var out := {}
+	for kierros in 3:
+		var x := clampf(vino, VINOT[0], VINOT[-1])
+		var i := 0
+		while i < VINOT.size() - 2 and x > float(VINOT[i + 1]):
+			i += 1
+		var w := (x - float(VINOT[i])) / (float(VINOT[i + 1]) - float(VINOT[i]))
+		var ga := _sovita(hy, lr, sade, VINOT[i])
+		var gb := _sovita(hy, lr, sade, VINOT[i + 1])
+		if ga.is_empty() or gb.is_empty():
+			return {}
+		var ka := Ote.kasi(ga, p, akseli, -nn, f)
+		var kb := Ote.kasi(gb, p, akseli, -nn, f)
+		var rots := {}
+		for b: int in ga.rots:
+			rots[b] = (ga.rots[b] as Quaternion).slerp((gb.rots as Dictionary).get(b, ga.rots[b]), w)
+		out = {"ranne": ka.origin.lerp(kb.origin, w), "asento": Basis(ka.basis.get_rotation_quaternion().slerp(kb.basis.get_rotation_quaternion(), w)),
+			"rots": rots, "vihje": vihje, "vino": x}
+		# Kyynärvarren suunta samasta kahden luun ratkaisusta kuin IK, ja siitä sormien nousu kartion kylkeä pitkin.
+		var kv := _kyynarvarsi(hy, lr, sh, out.ranne, vihje)
+		var kulma := atan2(kv.dot(akseli), maxf(kv.dot(f), 0.001))
+		vino = clampf(VINO0, kulma - RANNE_SIVU, kulma + RANNE_SIVU)
+	return out
+
+
+## Sovitettu lieriöote (Ote.fit ja solve kerran hahmoa, sädettä ja vinoutta kohden).
+static func _sovita(hy: Node3D, lr: String, sade: float, vino: float) -> Dictionary:
+	var opts := {"oblique": vino, "sivuava": true}
+	var avain := "kartio_" + Ote.tartu_avain(lr, sade, opts)
+	if not hy.has_meta(avain):
+		hy.set_meta(avain, Ote.solve(hy, lr, sade, opts, Ote.fit(hy, lr, sade, opts)))
+	return hy.get_meta(avain)
+
+
+## Kyynärvarren suunta (kyynärpäästä ranteeseen), kun ranne on pisteessä w ja kyynärpää vihjeen puolella.
+static func _kyynarvarsi(hy: Node3D, lr: String, sh: Vector3, w: Vector3, vihje: Vector3) -> Vector3:
+	var el: Vector3 = hy.bone_position("lowerarm" + lr)
+	var a: float = sh.distance_to(el)
+	var b: float = el.distance_to(hy.bone_position("hand" + lr))
+	var d := clampf(sh.distance_to(w), absf(a - b) + 0.001, a + b - 0.001)
+	var suunta := (w - sh).normalized()
+	var x := (a * a - b * b + d * d) / (2.0 * d)
+	var sivu := vihje - sh
+	sivu = (sivu - suunta * sivu.dot(suunta)).normalized()
+	return (w - (sh + suunta * x + sivu * sqrt(maxf(a * a - x * x, 0.0)))).normalized()
+
+
+## Sormet auki käden irrotessa (e 0..1): ensin otteesta suoriksi, sitten suorasta animaation asentoon.
+static func avaa_sormet(hy: Node3D, lr: String, e: float) -> void:
+	hy.set_meta("kartio_auki" + lr, true)
+	var rots: Dictionary = hy.get_meta("kartio_rots" + lr, {})
+	if e < 0.4 and not rots.is_empty():
+		hy.set_grip(lr, Ote.osittain(hy, rots, 1.0 - smoothstep(0.0, 0.4, e)))
+	else:
+		hy.clear_grip(lr)
+		hy.set_open_hand(lr, 1.0 - smoothstep(0.4, 1.0, e))
 
 
 ## Molemmat kädet tötsän mukaan (elävässä otossa ja toistossa sama): patsaan puoleinen käsi (lr) pitää otteen, kun
@@ -350,7 +430,7 @@ func _kadet(hy: Node3D, lr: String, tip: Vector3, kiinni: bool) -> Vector3:
 	if e >= 1.0:
 		if hy._ik.has("arm" + toinen):
 			hy._ik.erase("arm" + toinen)
-			hy.set_open_hand(toinen, 0.0)
+			avaa_sormet(hy, toinen, 1.0)
 	else:
 		var g: Vector3 = hy.to_local(_ote(hy, toinen, tip))
 		if e > 0.0:
@@ -361,7 +441,7 @@ func _kadet(hy: Node3D, lr: String, tip: Vector3, kiinni: bool) -> Vector3:
 			var ulos := Vector3(g.x - tl.x, 0, g.z - tl.z).normalized()
 			var irti := g + ulos * 0.12
 			var kohta := g.lerp(irti, smoothstep(0.0, 0.4, e)).lerp(Vector3(signf(sh.x) * 0.3, 0.95, -0.05), smoothstep(0.4, 1.0, e))
-			hy.set_open_hand(toinen, 1.0 - e)
+			avaa_sormet(hy, toinen, e)
 			hy.set_ik("arm" + toinen, "upperarm" + toinen, "lowerarm" + toinen, "hand" + toinen, kohta, sh + Vector3(signf(sh.x) * 0.45, -0.45, 0.1))
 			hy.set_ik_orient("arm" + toinen, asento, 1.0 - smoothstep(0.4, 1.0, e))
 	if not kiinni:
@@ -391,8 +471,8 @@ func _ik(hy: Node3D, jalustalla: bool, kasi: bool) -> void:
 		return
 	hy.set_meta("patsas_ik", avain)
 	hy.clear_ik()
-	hy.set_open_hand("_l", 0.0)
-	hy.set_open_hand("_r", 0.0)
+	hy.clear_grip("_l")
+	hy.clear_grip("_r")
 
 
 ## Hahmo ja tötsä paikoilleen vaiheen mukaan.
@@ -428,6 +508,7 @@ func _hahmo_paikalleen(o: Dictionary) -> void:
 			kantaa = false
 	var tip: Vector3
 	_otekohta = OTE_KANTO if kantaa else _ote_radalla(float(o.u))
+	_otekierto = 0.0 if kantaa else _kierto_radalla(float(o.u))
 	if kantaa:
 		tip = hy.global_transform * KANTO
 	else:
@@ -443,7 +524,7 @@ func _hahmo_paikalleen(o: Dictionary) -> void:
 			var sh: Vector3 = hy.bone_position("upperarm" + lr)
 			var lepo := Vector3(signf(sh.x) * 0.25, 0.95, -0.05)
 			var alku_p: Vector3 = hy.to_local(o.irti_p)
-			hy.set_open_hand(lr, 0.0)
+			avaa_sormet(hy, lr, e2)
 			hy.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, alku_p.lerp(lepo, smoothstep(0.0, 1.0, e2)),
 				sh + Vector3(signf(sh.x) * 0.45, -0.45, 0.1))
 		return
@@ -464,10 +545,7 @@ func _laske_nojaus(hy: Node3D, lr: String) -> float:
 		var inv := _seisonta(a).affine_inverse()
 		var ok := true
 		for u: float in [0.4, 0.6, 0.75, 0.9, 1.0]:
-			var gp: Vector3 = inv * _karki(u) - Vector3(0, TOTSA_H * (1.0 - _ote_radalla(u)), 0)
-			var f := Vector3(gp.x - sh.x, 0, gp.z - sh.z).normalized()
-			var n := Basis(Vector3.UP, -signf(sh.x) * PI / 2.0) * f
-			var wrist := gp + n * (lerpf(TOTSA_U0, TOTSA_U1, _ote_radalla(u)) + OTE_RAKO + float(t.PALM_GAP)) - f * float(t.PALM_FWD)
+			var wrist: Vector3 = kartio_ote(hy, lr, inv * _karki(u), (inv.basis * Vector3.UP).normalized(), _ote_radalla(u), _kierto_radalla(u)).ranne
 			if wrist.distance_to(sh) > mitta:
 				ok = false
 		if ok:
@@ -754,11 +832,26 @@ func _botti_tick() -> void:
 		Input.action_release("jump")
 
 
-func _lapi(Asento: GDScript, ch: Node3D, nimi: String) -> void:
-	var n: int = Asento.solids(ch, t.game.kajaani, 2.0)
+func _lapi(Asento: GDScript, ch: Node3D, nimi: String, vain := []) -> void:
+	var n: int = Asento.solids(ch, t.game.kajaani, 2.0, vain)
 	print("PATSAS läpimenot %s: %d" % [nimi, n])
 	if n > 0:
 		t._vika("patsas: läpimenoja (%s) %d" % [nimi, n])
+
+
+## Koko nosto 5 %:n välein samassa ruudussa: konstaapeli voi pysäyttää noston mihin kohtaan tahansa.
+func _nosto_lapi(Asento: GDScript, o: Dictionary) -> void:
+	var u0: float = o.u
+	var n0: float = o.nojaus
+	for i in 21:
+		o.u = i * 0.05
+		o.nojaus = float(o.nojaus_max) * smoothstep(0.3, 0.7, float(o.u))
+		_hahmo_paikalleen(o)
+		_hahmo_paikalleen(o)  # olkapää seuraa kättä: toinen kierros laskee otteen asettuneesta asennosta
+		_lapi(Asento, o.hyppaaja, "nosto %d %%" % (i * 5), [o.totsa, _p.pat])
+	o.u = u0
+	o.nojaus = n0
+	_hahmo_paikalleen(o)
 
 
 func testi() -> void:
@@ -819,7 +912,11 @@ func testi() -> void:
 	var Asento: GDScript = load("res://tools/testit/asento.gd")
 	game.get_tree().process_frame.connect(_botti_tick)
 	var w: Node3D = k.walker
-	for koe: String in ["kiinni", "kiinni_jalustalla", "onnistuu"]:
+	var kokeet := ["kiinni", "kiinni_jalustalla", "onnistuu"]
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--koe="):  # vain nämä kokeet, esim. --koe=onnistuu
+			kokeet = Array(arg.substr(6).split(","))
+	for koe: String in kokeet:
 		_botti = ""
 		t._aloita("t8")
 		await t._tf(8)
@@ -901,6 +998,7 @@ func testi() -> void:
 				await t._lahikuva("_19_jalustalla_ylhaalta", X * Vector3(sx * 0.3, 5.2, 0.15), X * Vector3(sx * 0.3, 0.5, 0.1), 40.0)
 				await t._lahikuva("_20_jalat", X * Vector3(sx * 1.4, 1.0, 1.9), X * Vector3(sx * float(p.xs), 0.6, float(p.zs)), 30.0)
 				_lapi(Asento, hy, "jalustalla, tötsä kannossa")
+				_nosto_lapi(Asento, o)
 				_botti = "botti"
 			for raja: Array in [[0.4, "ylhaalla"], [0.75, "paan_ylla"]]:
 				if koe == "onnistuu" and not kuvat.has(raja[1]) and vaihe == "nosto" and float(o.u) >= float(raja[0]):

@@ -12,6 +12,7 @@ extends RefCounted
 ## akseli AKSELI. Keula nousee akselin ympäri, joten takapyörä pysyy maassa. Tunturi-Jani on keksitty hahmo.
 
 const B := preload("res://scripts/build.gd")
+const Kartio := preload("res://scripts/liikennekartio.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const Moottori := preload("res://scripts/moottori.gd")
@@ -192,13 +193,8 @@ func _kuvapaikka(vl: Node3D) -> Dictionary:
 
 ## Liikennetötsä: oranssi kartio, valkoinen heijastinvyö ja neliöjalusta.
 func _totsa(parent: Node3D, p: Vector3) -> Node3D:
-	var n := Node3D.new()
-	parent.add_child(n)
+	var n := Kartio.luo(parent, 0.525, 0.125, 0.025, 0.15)
 	n.position = p
-	var or_ := Color(1.0, 0.42, 0.05)
-	B.mesh(n, B.boxm(Vector3(0.3, 0.025, 0.3)), Vector3(0, 0.0125, 0), or_.darkened(0.15))
-	B.mesh(n, B.cyl(0.025, 0.125, 0.5, 12), Vector3(0, 0.275, 0), or_)
-	B.mesh(n, B.cyl(0.062, 0.085, 0.1, 12), Vector3(0, 0.33, 0), Color(0.95, 0.95, 0.95))
 	return n
 
 

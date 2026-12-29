@@ -5,4 +5,5 @@ salibandy
 soittokunta
 keisarin_kyyti
 kalajoki
+temput_rulla
 amatoori_asu.tscn
