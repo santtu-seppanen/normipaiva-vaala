@@ -1,6 +1,8 @@
 # Testikohtaukset, jotka aja.sh ajaa aina kiinteällä peliajalla (--fixed-fps 60, sama kuin aja.sh --kiintea): testi laskee
-# ruutuja, ja hitaalla piirrolla (ohjelmistopiirto, kuormitettu kone) peli ehtisi muuten tarkistuksen ohi (V-700).
+# ruutuja, ja hitaalla piirrolla (ohjelmistopiirto, kuormitettu kone) peli ehtisi muuten tarkistuksen ohi (V-700). Erillinen
+# testikohtaus (aja.sh tscn) merkitään tiedostonimellä.
 salibandy
 soittokunta
 keisarin_kyyti
 kalajoki
+amatoori_asu.tscn

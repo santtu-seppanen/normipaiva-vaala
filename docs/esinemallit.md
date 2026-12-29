@@ -8,13 +8,13 @@ muutamasta laatikosta ja lieriöstä koottuja. Jokaisella on oikea esikuva; läh
 | Tiedosto | Mallit | Missä pelissä |
 |---|---|---|
 | `omat_tyokalut.gd` | rinnakkaispiippuinen taittohaulikko ja patruunat, vasara, jakoavain, sorkkarauta, pensseli, käsiharja | metsästys, laituri, rännin putsaus, tynnyri |
-| `pikkuesineet.gd` | kahvimuki, pahvimuki, koho, lusikkauistimet, spraypurkki, kalalaatikko, tervaspuu, turve, matkapuhelin, ruusu, haarukka, lettupala | pihatyöt, rantaonki, spraymaalarit, muikku, tervahauta, välianimaatiot, teatteri, lettukisa |
+| `pikkuesineet.gd` | kahvimuki, pahvimuki, koho, lusikkauistimet, spraypurkki, kalalaatikko, tervaspuu, turve, matkapuhelin, ruusu, haarukka, lettupala, lettu kolmanneksina, kermanokare, lautanen, hillopurkki | pihatyöt, rantaonki, spraymaalarit, muikku, tervahauta, välianimaatiot, teatteri, lettukisa |
 | `soittimet.gd` | trumpetti, pasuuna, baritoni, tuuba, klarinetti, saksofoni, haitari, soittokunnan rummut ja lautanen | humppabändi, sotilassoittokunta |
 | `tervahauta_valineet.gd` | lapio, soihtu, tervatynnyri, kouru, palanut kasa | tervahauta |
 | `mankka.gd` | kaksoiskasettimankka ja treenivahvistin | tuparit, Kalan koju, Kalajoki |
 | `pihaesineet.gd` | postilaatikko, varuskunnan puomi, juhannuskokko, koivupölkky, kanto, kivi | omakotitalo, varuskunta, Vaala, Neittävä, tynnyrikohtaus |
 | `torin_tavarat.gd` | marjat, herneet, perunat, kalat, vihannekset, leivät, käsityöt, kukat, vaaterekki, raitakatos, myyntipöytä, penkki | Kajaanin ja Vaalan tori |
-| `torikioski.gd` | kahvikoju ja grilli; kojut ovat onttoja, ja myyjä seisoo luukun takana | Kajaanin tori |
+| `torikioski.gd` | kahvikoju ja grilli; kojut ovat onttoja, ja myyjä seisoo luukun takana. Laudat ovat kiinni toisissaan (avoin rako näkyy kaukaa katkoviivana) | Kajaanin tori |
 | `satokoneet.gd` | leikkuupuimuri ja pyöröpaalain | Kaisuan tila |
 
 Muodot tehdään `muoto.gd`:n välineillä (sorvi, putki, loft, levy, hila), ja jokaisesta esineestä tulee yksi verkko, joka tehdään kerran

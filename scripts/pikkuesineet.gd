@@ -619,3 +619,186 @@ static func lettupala() -> Node3D:
 			m.sorvi(Vector3(q[0], 0.0052, q[1]), Vector3.UP, [Vector2(0, 0), Vector2(q[2], 0), Vector2(q[2] * 0.8, 0.0011), Vector2(0, 0.0014)], ruskea, 14)
 		m.sorvi(Vector3(0.001, 0.0058, 0.0), Vector3.UP, [Vector2(0, 0), Vector2(0.0085, 0.0004), Vector2(0.0094, 0.0030), Vector2(0.0072, 0.0052), Vector2(0.0074, 0.0066), Vector2(0.0048, 0.0090), Vector2(0.0022, 0.0104), Vector2(0.0008, 0.0126), Vector2(0, 0.0128)], kerma, 20, 30.0))
 	return n
+
+
+# --- Lettukisan pöytä ----------------------------------------------------------------------------------------------
+
+const LETTULAJEJA := 4
+
+
+## Letun kolmannes k (0–2) umpinaisena palana, keskikohta origossa: ohut lettu, jonka reuna on epätasainen, rapeaksi paistunut ja
+## hieman alaspäin. Paksuus 7 mm keskellä ja 3 mm reunassa, joten letut mahtuvat pinoon 9 mm:n välein. laji = reunan muoto.
+static func lettusektori(laji: int, k: int, sade: float) -> Mesh:
+	var avain := "lettu%d_%d_%d" % [laji, k, roundi(sade * 1000.0)]
+	var v: Mesh = Lukko.hae(_verkot, avain)
+	if v != null:
+		return v
+	var koh := FastNoiseLite.new()
+	koh.seed = 31 + laji * 7
+	koh.frequency = 1.0
+	var piste := func(t: float, u: float, puoli: float) -> Vector3:
+		var su := Vector2(cos(u), sin(u))
+		var r := sade * t * (0.965 + 0.035 * koh.get_noise_2d(su.x * 2.4, su.y * 2.4) + 0.012 * koh.get_noise_2d(su.x * 9.0 + 5.0, su.y * 9.0))
+		var y := -0.0018 * pow(t, 4.0) + 0.0016 * t * koh.get_noise_2d(su.x * t * 2.2 + 9.0, su.y * t * 2.2)
+		return Vector3(su.x * r, y + puoli * lerpf(0.0035, 0.0014, pow(t, 3.0)), su.y * r)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lisaa := func(p: Vector3, t: float) -> void:
+		st.set_uv(Vector2(p.x, p.z) / 0.16 + Vector2(laji * 0.37, laji * 0.21))
+		st.set_color(Color(1, 1, 1).lerp(Color(0.62, 0.47, 0.36), smoothstep(0.80, 1.0, t)))
+		st.add_vertex(p)
+	var renkaat := [0.0, 0.25, 0.5, 0.7, 0.84, 0.93, 1.0]
+	var jako := 14
+	var a0 := TAU * k / 3.0
+	for puoli: float in [1.0, -1.0]:
+		st.set_smooth_group(1 if puoli > 0.0 else 2)
+		for i in renkaat.size() - 1:
+			for j in jako:
+				var u0 := a0 + TAU / 3.0 * j / jako
+				var u1 := a0 + TAU / 3.0 * (j + 1) / jako
+				var t0: float = renkaat[i]
+				var t1: float = renkaat[i + 1]
+				var q := [[t0, u0], [t1, u0], [t1, u1], [t0, u0], [t1, u1], [t0, u1]]
+				if puoli < 0.0:
+					q.reverse()
+				if i == 0:
+					q = q.slice(0, 3) if puoli > 0.0 else q.slice(3, 6)
+				for c: Array in q:
+					lisaa.call(piste.call(c[0], c[1], puoli), c[0])
+	st.set_smooth_group(3)
+	for j in jako:  # reuna
+		var u0 := a0 + TAU / 3.0 * j / jako
+		var u1 := a0 + TAU / 3.0 * (j + 1) / jako
+		for c: Array in [[u0, 1.0], [u0, -1.0], [u1, -1.0], [u0, 1.0], [u1, -1.0], [u1, 1.0]]:
+			lisaa.call(piste.call(1.0, c[0], c[1]), 1.0)
+	st.generate_normals()
+	var am := st.commit()
+	am.surface_set_material(0, _lettupinta())
+	# Leikkauspinnat: vaalea, kostea sisus.
+	var sis := SurfaceTool.new()
+	sis.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for e in 2:
+		var u := a0 + TAU / 3.0 * e
+		for i in renkaat.size() - 1:
+			var q := [[renkaat[i], 1.0], [renkaat[i], -1.0], [renkaat[i + 1], -1.0], [renkaat[i], 1.0], [renkaat[i + 1], -1.0], [renkaat[i + 1], 1.0]]
+			if e == 0:
+				q.reverse()
+			for c: Array in q:
+				sis.add_vertex(piste.call(c[0], u, c[1]))
+	sis.generate_normals()
+	sis.commit(am)
+	am.surface_set_material(1, _maali(Color(0.90, 0.74, 0.42), 0.6))
+	Lukko.aseta(_verkot, avain, am)
+	return am
+
+
+## Paistopinta: kullanruskea pohja, jossa on tummempia pannun jättämiä läikkiä (kohinakuva, jonka värit lasketaan kerran).
+static func _lettupinta() -> StandardMaterial3D:
+	var m: StandardMaterial3D = Lukko.hae(_aineet, "lettupinta")
+	if m != null:
+		return m
+	var koh := FastNoiseLite.new()
+	koh.seed = 5
+	koh.frequency = 0.045
+	koh.fractal_octaves = 3
+	var harmaa := koh.get_seamless_image(96, 96)
+	var kuva := Image.create_empty(96, 96, true, Image.FORMAT_RGB8)
+	for y in 96:
+		for x in 96:
+			var h := harmaa.get_pixel(x, y).r
+			var c := Color(0.90, 0.66, 0.29).lerp(Color(0.80, 0.50, 0.18), smoothstep(0.30, 0.55, h))
+			kuva.set_pixel(x, y, c.lerp(Color(0.47, 0.23, 0.075), smoothstep(0.56, 0.74, h)))
+	kuva.generate_mipmaps()
+	m = StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(kuva)
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.5
+	Lukko.aseta(_aineet, "lettupinta", m)
+	return m
+
+
+## Lautanen: matala posliinilautanen, sininen reunaraita. Säde 0,15, ruoka-alue säteellä 0,122 korkeudella 0,020.
+static func lettulautanen() -> Node3D:
+	var n := Node3D.new()
+	_osa(n, "lettulautanen", func(m: Muoto) -> void:
+		var valk := _maali(Color(0.90, 0.90, 0.87), 0.18)
+		var sini := _maali(Color(0.13, 0.26, 0.55), 0.2)
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0, 0.004), Vector2(0.072, 0.004), Vector2(0.076, 0.0), Vector2(0.082, 0.0), Vector2(0.086, 0.005), Vector2(0.124, 0.0150), Vector2(0.1480, 0.0238), Vector2(0.1500, 0.0252),
+			Vector2(0.1485, 0.0264), Vector2(0.1465, 0.0262), Vector2(0.1270, 0.0203), Vector2(0.1220, 0.0200), Vector2(0, 0.0200)], valk, 48)
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.1420, 0.0240), Vector2(0.1462, 0.0252), Vector2(0.1462, 0.0264), Vector2(0.1420, 0.0252), Vector2(0.1420, 0.0240)], sini, 48))
+	return n
+
+
+## Kermavaahtopursotus (kierteinen tähtityllan nokare) ja hillotilkka mansikoineen letun päällä: origo letun pinnassa.
+static func kermanokare() -> Node3D:
+	var n := Node3D.new()
+	_osa(n, "kermanokare", func(m: Muoto) -> void:
+		var kerma := _maali(Color(0.94, 0.92, 0.86), 0.55)
+		var hillo := _maali(Color(0.42, 0.012, 0.022), 0.12)
+		var o := []
+		for i in 31:
+			var t := i / 30.0
+			var r := 0.043 * pow(1.0 - t, 0.62) * (1.0 + 0.10 * sin(t * TAU * 2.5 + 0.4)) + 0.0003
+			var rengas := PackedVector3Array()
+			for j in 64:
+				var u := TAU * j / 64.0
+				var rr := r * (1.0 + 0.11 * (1.0 - t) * cos(u * 8.0 + t * 9.0))
+				rengas.append(Vector3(cos(u) * rr + 0.004 * t * t * t, -0.002 + 0.058 * t, sin(u) * rr))
+			o.append(rengas)
+		m.loft(o, kerma, true, 89.0)
+		# Hillo valuu nokareen viereltä: matala kiiltävä läikkä ja kolme mansikan palaa.
+		var h := []
+		for q: Array in [[1.0, -0.002], [0.99, 0.0012], [0.90, 0.0034], [0.62, 0.0050], [0.25, 0.0056], [0.02, 0.0057]]:
+			var rengas := PackedVector3Array()
+			for j in 32:
+				var u := TAU * j / 32.0
+				var rr := 0.033 * float(q[0]) * (1.0 + 0.16 * sin(u * 2.0 + 0.7) + 0.09 * sin(u * 5.0))
+				rengas.append(Vector3(0.055 + cos(u) * rr, q[1], 0.030 + sin(u) * rr))
+			h.append(rengas)
+		m.loft(h, hillo, true, 60.0)
+		for q: Array in [[0.047, 0.022, 0.0105], [0.066, 0.034, 0.0090], [0.050, 0.046, 0.0075]]:
+			var r: float = q[2]
+			m.sorvi(Vector3(q[0], 0.0025, q[1]), Vector3(0.25, 1.0, -0.15), [Vector2(0, 0), Vector2(r * 0.7, 0.0004), Vector2(r, r * 0.45), Vector2(r * 0.85, r * 0.95), Vector2(r * 0.45, r * 1.3), Vector2(0, r * 1.42)], hillo, 16, 60.0))
+	return n
+
+
+## Hillopurkki: lasipurkki täynnä mansikkahilloa, paperietiketti (+Z) ja ruutukuvioinen peltikansi. Korkeus 0,105, säde 0,037.
+static func hillopurkki() -> Node3D:
+	var n := Node3D.new()
+	_osa(n, "hillopurkki", func(m: Muoto) -> void:
+		var hillo := _maali(Color(0.36, 0.010, 0.018), 0.08)
+		var lasi := _maali(Color(0.60, 0.68, 0.66), 0.06)
+		var paperi := _maali(Color(0.88, 0.84, 0.72), 0.8)
+		var teksti := _maali(Color(0.50, 0.03, 0.05), 0.7)
+		var valk := _maali(Color(0.90, 0.89, 0.85), 0.35)
+		var puna := _maali(Color(0.66, 0.05, 0.07), 0.35)
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0, 0.003), Vector2(0.026, 0.002), Vector2(0.031, 0.0), Vector2(0.0350, 0.0025), Vector2(0.0368, 0.0075)], lasi, 36)
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.0368, 0.0075), Vector2(0.0370, 0.012), Vector2(0.0370, 0.070), Vector2(0.0360, 0.076), Vector2(0.0335, 0.081)], hillo, 36)
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.0335, 0.081), Vector2(0.0318, 0.0835), Vector2(0.0316, 0.0890)], lasi, 36)
+		# Kansi: rullattu alareuna, sivussa 24 ruutua, päällä renkaat ja painettu keskus.
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.0316, 0.0870), Vector2(0.0345, 0.0866), Vector2(0.0352, 0.0876), Vector2(0.0348, 0.0888), Vector2(0.0342, 0.0892)], valk, 36)
+		for j in 24:
+			for rivi in 2:
+				var u0 := TAU * j / 24.0
+				var u1 := TAU * (j + 1) / 24.0
+				var y0 := 0.0892 + rivi * 0.0058
+				var g := []
+				for y: float in [y0, y0 + 0.0058]:
+					g.append(PackedVector3Array([Vector3(sin(u0) * 0.0342, y, cos(u0) * 0.0342), Vector3(sin(u1) * 0.0342, y, cos(u1) * 0.0342)]))
+				m.avoin(g, puna if (j + rivi) % 2 == 0 else valk, Vector3(sin((u0 + u1) / 2.0), 0, cos((u0 + u1) / 2.0)))
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0, 0.0996), Vector2(0.0330, 0.0996), Vector2(0.0342, 0.1007), Vector2(0.0332, 0.1024), Vector2(0.0300, 0.1028), Vector2(0.0240, 0.1026), Vector2(0.0225, 0.1016), Vector2(0, 0.1018)], puna, 36)
+		m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.0255, 0.1020), Vector2(0.0295, 0.1020), Vector2(0.0295, 0.1031), Vector2(0.0255, 0.1030), Vector2(0.0255, 0.1020)], valk, 36)
+		# Etiketti kiertää purkin etupuolen (150 astetta).
+		var e := []
+		for y: float in [0.020, 0.062]:
+			var rivi := PackedVector3Array()
+			for j in 21:
+				var u := deg_to_rad(-75.0 + 7.5 * j)
+				rivi.append(Vector3(sin(u) * 0.0373, y, cos(u) * 0.0373))
+			e.append(rivi)
+		m.avoin(e, paperi, Vector3(0, 0, 1))
+		kaariteksti(m, "MANSIKKA", 0.0085, 0.0375, 0.044, 0.0, teksti, 0.85)
+		kaariteksti(m, "HILLO", 0.0085, 0.0375, 0.031, 0.0, teksti, 0.95)
+		kaariteksti(m, "KOTITEKOINEN 1995", 0.0034, 0.0375, 0.0235, 0.0, teksti))
+	return n

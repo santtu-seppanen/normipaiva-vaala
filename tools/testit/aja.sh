@@ -95,6 +95,7 @@ case "$laji" in
 		shift
 		ulos="$juuri/$(basename "$polku" .tscn)_$leima"
 		mkdir -p "$ulos"
+		[[ $video == 0 ]] && grep -qxF "$(basename "$polku")" <(grep -v "^#" "$dir/kiinteat_kohtaukset.txt" 2>/dev/null) && kiintea=(--fixed-fps "${AJO_KIINTEA_FPS:-60}")
 		if [[ $video == 1 ]]; then
 			# Movie Maker: kiinteä 30 ruudun aika, .avi ajokansioon (kohtauksen tulee päättyä itse quit():iin)
 			avi="$ulos/$(basename "$polku" .tscn).avi"

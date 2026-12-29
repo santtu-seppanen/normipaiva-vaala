@@ -30,6 +30,24 @@ var out := "user://mallikuvat"
 var _cam: Camera3D
 
 
+## Lettukisan annos: lautanen, viiden letun pino (päällimmäisestä yksi kolmannes syöty), kerma ja hillo.
+func _lettu() -> Node3D:
+	var n := Pikku.lettulautanen()
+	for i in 5:
+		var l := Node3D.new()
+		l.position.y = 0.021 + 0.009 * (i + 0.5)
+		l.rotation.y = i * 1.3
+		n.add_child(l)
+		for k in 3 if i < 4 else 2:
+			var m := MeshInstance3D.new()
+			m.mesh = Pikku.lettusektori(i % Pikku.LETTULAJEJA, k, 0.12)
+			l.add_child(m)
+	var ke := Pikku.kermanokare()
+	ke.position.y = 0.021 + 0.045
+	n.add_child(ke)
+	return n
+
+
 func _mallit() -> Dictionary:
 	return {
 		"haulikko": [Omat.haulikko, [["lukko", Vector3(-1, 0.35, 0.25), Vector3(0, -0.02, 0.03), 0.24], ["liipaisin", Vector3(1, -0.1, 0.3), Vector3(0, -0.03, 0.06), 0.2],
@@ -53,6 +71,9 @@ func _mallit() -> Dictionary:
 		"haitari": [_haitari, [["koskettimet", Vector3(0.6, 0.2, -1.0), Vector3(0.28, 0.05, 0), 0.4], ["bassot", Vector3(-1.0, 0.2, -0.5), Vector3(-0.2, 0, 0), 0.5]]],
 		"rummut": [_rummut, []],
 		"lautanen": [Soittimet.lautanen.bind(0.25), []],
+		"lettulautanen": [Pikku.lettulautanen, []],
+		"lettu": [_lettu, [["reuna", Vector3(0.4, 0.35, 1), Vector3(0, 0.02, 0.05), 0.2]]],
+		"hillopurkki": [Pikku.hillopurkki, [["etu", Vector3(0.1, 0.3, 1), Vector3(0, 0.05, 0), 0.16]]],
 		"kahvikoju": [Torikioski.kahvikoju, [["kaukaa", Vector3(0.8, 0.25, 1), Vector3(0, 1.2, 0), 12.0], ["kaukaa_takaa", Vector3(0.9, 0.2, -1), Vector3(0, 1.2, 0), 12.0]]],
 		"torigrilli": [Torikioski.grilli, [["kaukaa", Vector3(0.8, 0.25, 1), Vector3(0, 1.2, 0), 12.0]]],
 		"kahvimuki": [Pikku.kahvimuki, []],
