@@ -87,7 +87,8 @@
   (CC BY 4.0, ruutu R4334E3). Ulkoasu mallinnettu kuvien mukaan: Commons Vaala_municipality.JPG (SeppVei 2008, PD),
   Vaalantie_3/4/19 ja Kolehmaisentie_1 (2019), Vaala_engine_shed_20210421_01–05.jpg, Vaala_railway_station.jpg, Vaala_railway_station_20190730.jpg, Vaalan_rautatieasema.jpg, Vaala_church.JPG; Muhoksen seurakunnan
   kirkkosivu; Ylen kuvat (2012, 2014); käyttäjän toimittamat kuvat (matkustajakoti, urheilutalo, koulut,
-  terveyskeskus). Kuvia ei ole repossa.
+  terveyskeskus). Terveyskeskuksen nykyinen ulkoasu: valokuva Vaalan keskustan asemakaavan muutoksen selostuksessa (Vaalan kunta / Sweco
+  21.10.2020, vain katsottu), pohja OSM way 508411673 ja maastokartta 1996 (MML, CC BY 4.0). Kuvia ei ole repossa.
 - S-marketin julkisivu (`scripts/vaala_liikkeet.gd`) on tehty itse; esikuvana Commons Kolehmaisentie_1_Vaala_0972-1-2.jpg (2019).
   Linja-auton matkustamo (`scripts/linja_auto.gd`) on tehty itse; esikuvina Commons MAN_Lion's_Coach_(old_generation)_interior.jpg,
   Inside_Netti-Nysse_bus.JPG ja Savonlinjat_Volvo_B10M.jpg. Kuvia ei ole repossa.
@@ -364,3 +365,15 @@ puimuri `Sampo_30_combine_harvester.jpg` ja `Sampo_20_combine.JPG`; paalain `Bal
 Santun RC-helikopteri (`scripts/kopterimalli.gd`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 `RC_helicopter_30class.jpg`, `Rcheli.jpg` ja `Heli_modell.jpg` sekä myynti- ja harrastussivujen kuvia Kyoshon 30-luokan koptereista
 (Concept 30, Nexus 30). Väritys on oma, eikä mallissa ole merkkiä tai logoa.
+
+Kajaanin patsaat ja muistomerkit (`tools/patsaat`, `assets/kajaani/patsaat`, `scripts/kajaani_patsaat.gd`) on veistetty koodissa pelin omista
+hahmoista. Esikuvina katsottu Visit Kajaanin sivun "Patsaat ja muistomerkit" valokuvia ja Wikimedia Commonsin kuvia (ei käytetty pelissä):
+`Eino_Leino_1878_-_1926_Statue_in_Kajaani.jpg`, `The_statue_of_Per_Brahe_in_Kajaani.JPG`, `Jääkärimuistomerkki_Kajaani_by_Ensio_Seppänen.JPG`
+ja `Louis_Sparren_muistokivi_Kajaani.jpg`. Teokset ovat tekijöidensä: pelin versiot ovat yksinkertaistettuja mukaelmia osana kaupunkikuvaa.
+
+Rynnäkkökivääri RK 62 (`scripts/sotilas.gd rk62`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty
+pelissä): `RK62.jpg`, `Rk62_disassembled.jpg`, `RK_62_76.jpg` ja `RK_62.JPG`. Mallissa ei ole valmistajan leimoja.
+
+Autotallin kalusteet, avainnippu, uintikilpailun sekuntikello, rallin olkipaali, ampumaradan taustavalli ja Ahmalan kivijalka
+(`scripts/autotalli.gd`, `avainnippu.gd`, `sekuntikello.gd`, `ralli_game.gd`, `ampumarata.gd`, `vaala_ahmala.gd`) ovat omia malleja ilman
+tuotemerkkejä.
