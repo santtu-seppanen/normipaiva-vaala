@@ -4,12 +4,15 @@ extends Node3D
 ## Ajastukset reaaliajassa (Engine.time_scale hidastaa vain WASTED-hetken).
 
 const B := preload("res://scripts/build.gd")
+const Pikku := preload("res://scripts/pikkuesineet.gd")
 const Tuli := preload("res://scripts/tuli.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Kupla := preload("res://scripts/bubble.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Character := preload("res://scripts/character.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Avainnippu := preload("res://scripts/avainnippu.gd")
+const Autotalli := preload("res://scripts/autotalli.gd")
 const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -536,20 +539,6 @@ const PIDATYS_SYYT := {
 const PHONE_REPLIES := ["K-kyllä...", "Joo...", "Joo, joo... kyllä...", "Kyllä. Anteeks."]
 
 
-## 90-luvun kännykkä (Nokia-tyyppinen): tumma runko, vihreä näyttö, näppäimistö ja antennin nysä. +Y ylös, näyttö +Z.
-static func _phone() -> Node3D:
-	var ph := Node3D.new()
-	var body := Color(0.13, 0.14, 0.16)
-	B.mesh(ph, B.boxm(Vector3(0.05, 0.13, 0.022)), Vector3.ZERO, body)
-	B.mesh(ph, B.boxm(Vector3(0.036, 0.026, 0.004)), Vector3(0, 0.035, 0.012), Color(0.55, 0.7, 0.35))  # näyttö
-	for r in 4:
-		for c in 3:
-			B.mesh(ph, B.boxm(Vector3(0.009, 0.006, 0.004)), Vector3(-0.012 + c * 0.012, -0.004 - r * 0.01, 0.012),
-				Color(0.75, 0.77, 0.75))
-	B.mesh(ph, B.cyl(0.004, 0.005, 0.03, 6), Vector3(0.016, 0.08, 0), Color(0.08, 0.08, 0.09))  # antenni
-	return ph
-
-
 ## WASTED, sitten aamu herätyspaikassa (wake, katse face): puhelin soi, Santtu vastaa pelokkaana ja Santtu motkottaa
 ## puhelimessa. done vaihtaa päivän ja vie pelaajan herätyspaikkaan.
 ## Oikea korva pään luun lepokehyksessä: pään leveimmät pisteet (MPFB-pään korvat) hahmon oikealla puolella.
@@ -588,7 +577,7 @@ func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, fac
 	hero.global_position = wake
 	hero.rotation.y = B.yaw_to(face)
 	hero.play("Idle", 0.0)
-	var phone := _phone()
+	var phone := Pikku.kannykka()
 	hero.add_child(phone)
 	var pocket := Vector3(0.22, 0.95, 0.02)
 	phone.position = pocket
@@ -2928,7 +2917,7 @@ func auton_avaimet(at: Vector3, ulos: Vector3, maa: Callable, myyja_look: Dictio
 	var ml := Vector3(0.55, 0, -0.1)
 	var hero := _farm_person(st, Looks.player(), hl, ml, true)
 	var myyja := _farm_person(st, myyja_look, ml, hl)
-	var keys := _avainnippu()
+	var keys := Avainnippu.tee()
 	myyja.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
 	oma_auto_cast = {"st": st, "hero": hero, "myyja": myyja, "avaimet": keys, "kuvat": {}}
 	helena_linna_cast = {"kuvat": oma_auto_cast.kuvat}  # _hl_kuva kirjaa rajaukset tähän
@@ -3048,7 +3037,7 @@ func talon_avaimet(p: Dictionary, done: Callable) -> void:
 	var vl := Vector3(-0.5, 0, -0.2)
 	var hero := _farm_person(st, p.get("pelaaja", Looks.player()), hl, vl, true)
 	var va := _farm_person(st, p.valittaja, vl, hl)
-	var keys := _avainnippu()
+	var keys := Avainnippu.tee()
 	va.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
 	talo_cast = {"st": st, "hero": hero, "valittaja": va, "avain": keys, "kuvat": {}}
 	helena_linna_cast = {"kuvat": talo_cast.kuvat}  # _hl_kuva kirjaa rajaukset tähän
@@ -3553,7 +3542,7 @@ func _wine_pose(i: int) -> void:
 			hero.play("Dance", 0.0)
 			sinikka.play("Dance", 0.0)
 		2:
-			arto.position = Vector3(0.6, 0, 1.9)
+			arto.position = Vector3(0.6, 0, 2.4)
 			_face(arto, Vector3(0.6, 0, 0.5))
 			arto.play("Fixing_Kneeling", 0.0)
 		3:
@@ -3576,19 +3565,7 @@ func _build_garage(party := false) -> void:
 	var g := Node3D.new()
 	g.position = GARAGE_POS
 	_props.add_child(g)
-	var conc := Color(0.55, 0.55, 0.53)
-	B.box(g, Vector3(7, 0.1, 8), Vector3(0, -0.05, 0), conc, false)
-	for x in [-3.5, 3.5]:
-		B.box(g, Vector3(0.2, 3, 8), Vector3(x, 1.5, 0), Color(0.82, 0.72, 0.52), false)
-	B.box(g, Vector3(7, 3, 0.2), Vector3(0, 1.5, -4), Color(0.82, 0.72, 0.52), false)
-	B.box(g, Vector3(7.2, 0.15, 8.2), Vector3(0, 3.05, 0), Color(0.3, 0.3, 0.3), false)
-	# Työpöytä, työkalutaulu, rasvatahra.
-	B.box(g, Vector3(2.4, 0.9, 0.7), Vector3(-2.1, 0.45, -3.4), Color(0.45, 0.3, 0.18), false)
-	B.box(g, Vector3(2.2, 1.2, 0.05), Vector3(-2.1, 1.8, -3.88), Color(0.7, 0.6, 0.45), false)
-	for i in 7:
-		B.box(g, Vector3(0.05, 0.35, 0.03), Vector3(-3.0 + i * 0.3, 1.9, -3.84), Color(0.3, 0.3, 0.32), false)
-	B.box(g, Vector3(0.5, 0.25, 0.3), Vector3(-1.6, 1.02, -3.4), Color(0.75, 0.1, 0.08), false)
-	B.mesh(g, B.cyl(0.9, 0.9, 0.01, 18), Vector3(0.3, 0.005, -1.8), Color(0.12, 0.11, 0.1))
+	Autotalli.rakenna(g)  # huone, työpöytä, työkalutaulu, hyllyt ja valaisin
 	# Vanha auto konepelti auki.
 	var car := Node3D.new()
 	car.position = Vector3(0.6, 0, -0.6)
@@ -3598,25 +3575,16 @@ func _build_garage(party := false) -> void:
 	if party:
 		_build_wine_party(g)
 	else:
-		# Sankari kumarassa moottorin kimpussa, kalja kädessä.
+		# Sankari polvillaan auton keulan edessä, kalja kädessä (pää ei keulassa: juomat_paikat --vain=autotalli).
 		var hero := Looks.make(g, Looks.player())
 		Looks.add_cap(hero)
-		hero.position = Vector3(0.9, 0, 2.2)
+		hero.position = Vector3(0.9, 0, 2.5)
 		hero.play("Fixing_Kneeling", 0.0)
-		hero.set_override("spine_01", Vector3.RIGHT, -0.35)
 		Ote.hold(hero, "_l", sauna_can(), 0.033, Juomat.ote("tolkki"), {"pysty": 1.0})  # sylinteriote, tölkki pystyssä
-	# Kuutonen työpöydällä ja lamppu katossa.
+	# Kuutonen työpöydällä.
 	Juomat.rivi(g, "tolkki:kontio", range(5).map(func(i: int) -> Transform3D:
 		return Juomat.pysty(Vector3(-2.8 + i * 0.09, 0.9, -3.3 + (i % 2) * 0.03), 0.3 * (i - 2))), {"seg": 28})
-	var bulb := OmniLight3D.new()
-	bulb.position = Vector3(0, 2.8, -0.5)
-	bulb.light_color = Color(1.0, 0.85, 0.6)
-	bulb.light_energy = 2.2
-	bulb.omni_range = 9.0
-	bulb.shadow_enabled = true
-	g.add_child(bulb)
-	B.mesh(g, B.sphere(0.08, 8), Vector3(0, 2.8, -0.5), Color(1, 0.95, 0.8))
-	B.guide(g, "Radio: Iskelmä", Vector3(-2.8, 1.25, -3.3), 30, Color(1, 1, 0.8), true)
+	B.guide(g, "Radio: Iskelmä", Autotalli.RADIO + Vector3(0, 0.34, 0.05), 30, Color(1, 1, 0.8), true)
 
 
 ## Viinibileiden väki: sankari ja Sinikka tanssivat, Pekka ja Arto maistelevat saavin vieressä, viinilasit käsissä.
@@ -4270,15 +4238,8 @@ func _talkooruoat(g: Node3D, y0: float, lautaset: Array, wood: Color, pannu := V
 
 ## Palava myrskylyhty: öljysäiliö, lasi liekkeineen, hattu ja sanka. Valo on lyhdyn yläpuolella, jottei hattu varjosta kasvoja.
 func _myrskylyhty(g: Node3D, at: Vector3) -> void:
-	var pelti := Color(0.5, 0.12, 0.09)
-	B.mesh(g, B.cyl(0.062, 0.068, 0.045, 20), at + Vector3(0, 0.0225, 0), pelti)
-	B.mesh(g, B.cyl(0.035, 0.045, 0.02, 20), at + Vector3(0, 0.055, 0), pelti.lightened(0.15))
-	B.mesh(g, B.sphere(0.016, 10), at + Vector3(0, 0.1, 0), Color.WHITE).material_override = B.unshaded(Color(1.0, 0.8, 0.4) * 1.6)
-	B.mesh(g, B.cyl(0.03, 0.04, 0.09, 20), at + Vector3(0, 0.11, 0), Color.WHITE).material_override = Kalusteet.lasi(Color(1.0, 0.9, 0.7), 0.25)
-	B.mesh(g, B.cyl(0.022, 0.045, 0.035, 20), at + Vector3(0, 0.172, 0), pelti)
-	for sx: float in [-1.0, 1.0]:
-		B.tube(g, at + Vector3(sx * 0.055, 0.04, 0), at + Vector3(sx * 0.055, 0.17, 0), 0.005, pelti)
-		B.tube(g, at + Vector3(sx * 0.055, 0.17, 0), at + Vector3(0, 0.27, 0), 0.003, Color(0.3, 0.3, 0.3))
+	var lyhty: Node3D = preload("res://scripts/savusauna_tyo.gd").lyhty(g, at)
+	(lyhty.get_meta("valo") as Node).queue_free()  # kohtauksen omat valot alla
 	for l: Array in [[at + Vector3(0, 0.75, 0.1), 1.5, 5.0, true], [at + Vector3(1.6, 1.6, 1.9), 0.6, 6.0, false]]:
 		var v := OmniLight3D.new()
 		v.light_color = Color(1.0, 0.78, 0.5)
@@ -4803,7 +4764,7 @@ func mopon_avaimet(santtu_at: Vector3, hero_at: Vector3, ground_m: Callable, san
 	var hl: Vector3 = st.g.to_local(hero_at)
 	var san := _farm_person(st, santtu_look, sl, hl)
 	var hero := _farm_person(st, Looks.player(), hl, sl, true)
-	var keys := _avainnippu()
+	var keys := Avainnippu.tee()
 	san.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
 	_fade_to(0.0, 0.6)
 	san.play("Idle_Talking", 0.2)
@@ -4838,30 +4799,6 @@ func mopon_avaimet(santtu_at: Vector3, hero_at: Vector3, ground_m: Callable, san
 		mid + Vector3(0, 1.2, 0), 3.0)
 	st.bubble.queue_free()
 	await _end(done)
-
-
-## Mopon avainnippu käteen: rengas, kaksi avainta ja punainen nahkalätkä. Origo renkaassa.
-func _avainnippu() -> Node3D:
-	var n := Node3D.new()
-	var ring := MeshInstance3D.new()
-	var rt := TorusMesh.new()
-	rt.inner_radius = 0.012
-	rt.outer_radius = 0.016
-	rt.rings = 12
-	rt.ring_segments = 6
-	ring.mesh = rt
-	ring.material_override = B.mat(Color(0.78, 0.76, 0.7))
-	ring.rotation.x = PI / 2.0
-	n.add_child(ring)
-	for i in 2:
-		var k := Node3D.new()
-		k.position = Vector3(-0.008 + i * 0.016, -0.016, 0)
-		k.rotation.z = -0.25 + i * 0.5
-		n.add_child(k)
-		B.mesh(k, B.boxm(Vector3(0.022, 0.02, 0.004)), Vector3(0, -0.008, 0), Color(0.15, 0.15, 0.16) if i == 0 else Color(0.8, 0.66, 0.3))
-		B.mesh(k, B.boxm(Vector3(0.007, 0.036, 0.003)), Vector3(0, -0.035, 0), Color(0.82, 0.8, 0.74))
-	B.mesh(n, B.boxm(Vector3(0.03, 0.045, 0.006)), Vector3(0.02, -0.035, 0.002), Color(0.75, 0.2, 0.15))
-	return n
 
 
 # --- Muuttopäivä (luku 6 "Oma kämppä") -------------------------------------------------------------------------------

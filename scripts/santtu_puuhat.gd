@@ -11,6 +11,7 @@ const Halkopino := preload("res://scripts/halkopino.gd")
 const SanttuTyo := preload("res://scripts/santtu_tyo.gd")
 const Tk := preload("res://scripts/pihatyokalut.gd")
 const Ruoka := preload("res://scripts/ruoka_mallit.gd")
+const PumppuMalli := preload("res://scripts/pumppu_malli.gd")
 ## Työliikkeen vaihe, josta puuha alkaa (0 = isku): kirves alkaa uuden halon hakemisesta, talikko työnnöstä.
 const ALKUVAIHE := {"kirves": 0.12, "saha": 0.35, "talikko": 0.72, "tikat": 0.40, "onki": 0.35}
 
@@ -71,7 +72,7 @@ func _build_spots() -> void:
 		var mt: Transform3D = M.mopo_parked.transform
 		mopo_etu = mt.basis.x
 		mutteri = mt * Vector3(-0.122, 0.35, 0.07)
-	var pultti: Vector3 = pump + Vector3(-0.285, M.h(pump.x, pump.z) + 0.29, 0)
+	var pultti: Vector3 = M.pumppu.transform * PumppuMalli.PULTTI  # äänenvaimentimen suoja
 	var sauna_ala: Vector3 = M.SAUNA_C + Vector3(-3.4, 0, 2.2)  # terassin portaiden alapää
 	var smoker := Vector3(-12.6, 0, 17.3)
 	_spots = [
@@ -145,8 +146,8 @@ func _build_spots() -> void:
 				"sound": "bike_clunk", "fx": "mopo", "prop": "jakoavain"})],
 			"lines": ["Karburaattori kaipaa säätöä.", "Paapelin mopo on vanhempi ku sää.", "Kun se käy, se käy. Melkein aina."]},
 		{"id": "pumppu", "task": "palju", "use": [pump, 1.5],
-			"steps": [_kylki(pultti, Vector3.RIGHT).merged({"anim": "Fixing_Kneeling", "beat": 2.6, "sound": "bike_clunk",
-				"prop": "jakoavain"})],
+			"steps": [_kylki(pultti, Vector3.LEFT).merged({"anim": "Fixing_Kneeling", "beat": 2.6, "sound": "bike_clunk",
+				"prop": "jakoavain", "varsi": Vector3(-112.0, 26.0, 20.0)})],  # varsi irti ilmansuodattimen kyljestä
 			"lines": ["Pumppu on oikukas. Ku Pertti-hauki.", "Bensaa on, kipinää ei.", "Pärähti! No ei sittenkään."]},
 		{"id": "lava", "use": [M.HUNT_LOCAL, 2.4], "weight": 0.3,
 			"steps": [{"at": M.HUNT_LOCAL + Vector3(0.0, 0, 1.0), "look": Vector3(M.HUNT_GLADE.x, 0, M.HUNT_GLADE.y), "anim": "Idle",
@@ -188,7 +189,7 @@ func current_id() -> String:
 
 
 func _process(delta: float) -> void:
-	if mokki == null or not mokki.built:
+	if mokki == null or not mokki.built or mokki._rakentuu:  # paikat lasketaan valmiista pihasta (laituri, pumppu)
 		return
 	if _spots.is_empty():
 		_build_spots()
@@ -300,6 +301,8 @@ func _begin_step() -> void:
 		elif st.prop == "onki":
 			kohde = s.transform.affine_inverse() * Vector3(s.position.x, _vesi(s.position + Vector3(0, 0, 3.3)), s.position.z + 3.3)
 		mokki.santtu_prop(st.prop, kohde)
+		if st.has("varsi") and mokki.tyo != null:
+			mokki.tyo.varsi = st.varsi
 	if st.has("once"):
 		s.restart(st.once, 0.15)
 		_beat_back = s.anim_length(st.once) * 0.9

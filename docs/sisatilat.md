@@ -107,7 +107,7 @@ Sopimus: kalusteen juuri on lattian tasolla ja keskellä, paikallinen +Z on etup
 | Pitkä-Taneli, Domino, Marilyn, Kympin paikka, Titty Twister, Asemanbaari | valmis |
 | Kädenväännön baari, nurkka Pitkästä Tanelista (`bar_game.gd`, osat `vaantobaari.gd`) | valmis |
 | Radio Kajauksen studio (aamun toivekonsertti, `kajaus_game.gd`, osat `radiostudio.gd`) | valmis |
-| Naisen olohuone Vaalassa (Rasvanappi, lettukisa, räsytuppi, karaoke-ilta; `rasvanappi_hall.gd` `_build_living`, osat `olohuone.gd`) | valmis |
+| Naisen olohuone Vaalassa (Rasvanappi, lettukisa, räsytuppi, karaoke-ilta; `rasvanappi_hall.gd` `_build_living`, osat `olohuone.gd`; iltakisojen televisio, mikki, jakkarat ja valot `ilta_room.gd`) | valmis |
 | Naisen keittiö, kuisti ja eteinen (kolmiomittaus: ovi, väärä ovi ja aamu; `kolmio_kohtaus.gd` `_build_kitchen`, `_build_porch`, osat `naisen_koti.gd`) | valmis |
 | Hoikankankaan sotilaskodin sali ja linjasto (`sotku_game.gd`, osat `sotilaskoti.gd`) | valmis |
 | Vaalihuone, kunnantalon sali (vaalihuoneen vahtimestari, `vaalihuone_game.gd`; huoneen osat `vaalisali.gd`) | valmis |

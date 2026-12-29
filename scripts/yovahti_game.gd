@@ -440,21 +440,12 @@ func _malli(laji: String, e: Dictionary) -> Node3D:
 ## Kallen myrskylyhty: lasi, liekki, runko ja sanka; origo sangassa.
 func _lyhty() -> Node3D:
 	var n := Node3D.new()
-	var pelti := Color(0.28, 0.1, 0.08)
-	B.mesh(n, B.cyl(0.055, 0.06, 0.05, 16), Vector3(0, -0.31, 0), pelti)
-	B.mesh(n, B.cyl(0.045, 0.045, 0.02, 16), Vector3(0, -0.12, 0), pelti)
-	B.mesh(n, B.cyl(0.02, 0.035, 0.03, 12), Vector3(0, -0.095, 0), pelti)
-	for s: float in [-1.0, 1.0]:
-		B.mesh(n, B.cyl(0.006, 0.006, 0.2, 8), Vector3(s * 0.058, -0.2, 0), pelti)
-	var liekki := B.mesh(n, B.sphere(0.03, 12), Vector3(0, -0.21, 0), Color.WHITE)
-	liekki.scale = Vector3(0.7, 1.4, 0.7)
-	liekki.material_override = B.unshaded(Color(3.0, 1.7, 0.6))
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.7, 0.35)
-	l.light_energy = 1.6
-	l.omni_range = 5.0
-	l.position = Vector3(0, -0.2, 0)
-	n.add_child(l)
+	var l: Node3D = preload("res://scripts/savusauna_tyo.gd").lyhty(n, Vector3(0, -0.26, 0))  # sangan kaari kourassa
+	var valo: OmniLight3D = l.get_meta("valo")
+	valo.light_color = Color(1.0, 0.7, 0.35)
+	valo.light_energy = 1.6
+	valo.omni_range = 5.0
+	valo.shadow_enabled = false
 	return n
 
 

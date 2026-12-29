@@ -164,21 +164,13 @@ func _rakenna(k: Node3D) -> void:
 	_paivita()
 
 
-## Postilaatikko tolpassa (vihreä peltilaatikko, luukku kadulle päin) ja nimilappu.
+## Muovinen postilaatikko tolpassa, luukku kadulle päin (pihaesineet.gd).
 func _postilaatikko(root: Node3D, k: Node3D, p: Vector2, out: Vector2) -> Node3D:
-	var n := Node3D.new()
+	var n: Node3D = (load("res://scripts/pihaesineet.gd") as GDScript).postilaatikko("14")
 	n.name = "Postilaatikko"
 	root.add_child(n)
 	n.position = Vector3(p.x, k.h(p.x, p.y), p.y)
 	n.rotation.y = atan2(out.x, out.y)
-	B.mesh(n, B.boxm(Vector3(0.08, 1.05, 0.08)), Vector3(0, 0.525, 0), Color(0.42, 0.3, 0.2))
-	var vihrea := Color(0.16, 0.38, 0.22)
-	B.mesh(n, B.boxm(Vector3(0.36, 0.3, 0.48)), Vector3(0, 1.2, 0), vihrea)
-	B.mesh(n, B.cyl(0.18, 0.18, 0.48, 14), Vector3(0, 1.35, 0), vihrea, Vector3(90, 0, 0))
-	B.mesh(n, B.boxm(Vector3(0.3, 0.26, 0.012)), Vector3(0, 1.22, 0.245), Color(0.13, 0.32, 0.18))
-	B.mesh(n, B.boxm(Vector3(0.1, 0.02, 0.02)), Vector3(0, 1.3, 0.255), Color(0.8, 0.8, 0.78))
-	var lappu := B.sign_plate(n, "14", Color(0.96, 0.96, 0.92), Color(0.08, 0.08, 0.1), 0.07, 24)
-	lappu.position = Vector3(0, 1.13, 0.255)
 	return n
 
 

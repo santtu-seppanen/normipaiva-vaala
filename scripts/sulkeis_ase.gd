@@ -29,11 +29,11 @@ const Pose := preload("res://scripts/pose.gd")
 const B := preload("res://scripts/build.gd")
 
 const LENKKI_Y := Vector3(-0.026, -0.052, -0.452)  # hihnan ylempi kiinnike: kaasulohkon vasen sivu
-const LENKKI_A := Vector3(-0.022, -0.072, 0.272)  # alempi kiinnike: perän vasen sivu
+const LENKKI_A := Vector3(-0.0185, -0.082, 0.272)  # alempi kiinnike: perän vasen sivu
 const SUOJUS := Vector3(0.0, -0.064, -0.365)  # vasemman käden paikka kädensuojuksella
 const SUOJUS_R := 0.026
-const PERA := Vector3(0.0, -0.058, 0.062)  # oikean käden paikka: perän yläputki laatikon takana (kansi peukalonhankaan)
-const PERA_R := 0.013
+const PERA := Vector3(0.0, -0.073, 0.062)  # oikean käden paikka: perän putki laatikon takana (kansi peukalonhankaan)
+const PERA_R := 0.015
 const PERALEVY := Vector3(0.0, -0.08, 0.322)
 const JYVA_Z := 0.47  # jyvän etäisyys diopterista piipun suuntaan
 const PUOLI := 0.024  # kiväärin puolipaksuus leveimmillään (kädensuojus)

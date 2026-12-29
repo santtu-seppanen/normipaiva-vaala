@@ -246,14 +246,13 @@ func tyvet_irti(maa: Callable, raja := 0.5) -> Vector2i:
 
 
 ## Käsin sijoitetut puut (esim. mökin pihan männyt) samoilla malleilla kuin laserkeilattu metsä:
-## trees = [{pos: Vector3 (y = maanpinta solmun kehyksessä), h: pituus m, sp: laji (PINE...)}]. Yksi lähi- ja
-## kaukolohko kattaa kaikki puut.
-func load_list(trees: Array, seed := 1) -> void:
+## trees = [{pos: Vector3 (y = maanpinta solmun kehyksessä), h: pituus m, sp: laji (PINE...)}]. lohko = lohkon sivu (m)
+## laajalle metsälle, jossa tarkat puut kannattaa piirtää vain kameran läheltä; 0 = yksi lohko kattaa kaikki puut.
+func load_list(trees: Array, seed := 1, lohko := 0.0) -> void:
 	set_meta("ground", true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var list := trees.duplicate()
-	list.sort_custom(func(a, b) -> bool: return a.sp < b.sp)
 	count = list.size()
 	var lo := Vector2(INF, INF)
 	var hi := -lo
@@ -261,19 +260,23 @@ func load_list(trees: Array, seed := 1) -> void:
 		lo = lo.min(Vector2(t.pos.x, t.pos.z))
 		hi = hi.max(Vector2(t.pos.x, t.pos.z))
 	origin = lo - Vector2.ONE
-	far_chunk = maxf(hi.x - lo.x, hi.y - lo.y) + 2.0
+	far_chunk = lohko if lohko > 0.0 else maxf(hi.x - lo.x, hi.y - lo.y) + 2.0
 	near_chunk = far_chunk
-	nfx = 1
-	nfz = 1
-	nnx = 1
-	nnz = 1
+	nnx = ceili((hi.x - lo.x + 2.0) / far_chunk) if lohko > 0.0 else 1
+	nnz = ceili((hi.y - lo.y + 2.0) / far_chunk) if lohko > 0.0 else 1
+	nfx = nnx
+	nfz = nnz
+	# Taulukon paikka: lohko ja sen sisällä laji (_range).
+	var avain := func(t: Dictionary) -> int:
+		return (floori((t.pos.z - origin.y) / far_chunk) * nnx + floori((t.pos.x - origin.x) / far_chunk)) * SPECIES + int(t.sp)
+	list.sort_custom(func(a, b) -> bool: return avain.call(a) < avain.call(b))
 	var tab := PackedInt32Array()
-	tab.resize(SPECIES * 2)
+	tab.resize(nnx * nnz * SPECIES * 2)
 	for i in count:
-		var sp: int = list[i].sp
-		if tab[sp * 2 + 1] == 0:
-			tab[sp * 2] = i
-		tab[sp * 2 + 1] += 1
+		var k: int = avain.call(list[i]) * 2
+		if tab[k + 1] == 0:
+			tab[k] = i
+		tab[k + 1] += 1
 	far_tab = tab
 	near_tab = tab
 	var a := PackedFloat32Array()
@@ -283,7 +286,12 @@ func load_list(trees: Array, seed := 1) -> void:
 		a.append_array([t.pos.x, t.pos.y, t.pos.z, hh])
 		var r: float = clampf((0.35 + 0.085 * hh) if t.sp == SPRUCE else ((0.5 + 0.1 * hh) if t.sp == PINE else 0.6 + 0.12 * hh), 0.4, 5.0)
 		b.append_array([clampi(roundi(r * 40.0), 1, 255), t.sp, rng.randi_range(0, 255), rng.randi_range(0, 255)])
-	_setup(a.to_byte_array(), b, count, 1)
+	# Tekstuuri enintään 2048 leveä (WebGL:n varma koko): yli 2048 puun lista (varuskunta) usealle riville, loppu täytettä.
+	var lev := mini(count, 2048)
+	var riveja := ceili(float(count) / maxi(lev, 1))
+	a.resize(lev * riveja * 4)
+	b.resize(lev * riveja * 4)
+	_setup(a.to_byte_array(), b, lev, riveja)
 
 
 func _setup(raw_a: PackedByteArray, raw_b: PackedByteArray, w: int, h: int) -> void:

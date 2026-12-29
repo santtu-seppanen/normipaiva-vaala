@@ -128,6 +128,9 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   allasharjalla. Kun kamiina on lämmittänyt veden, pelaaja istuu paljussa oikeasti (`cutscene.gd palju_lepo`). Samoin istuminen näkyy
   telkkarin ääressä mökillä ja kodeissa (`tv_kuva.gd`: ohjelma kellonajan mukaan), laavulla ja Kympin paikan kantapöydässä, ja Dingon telkkari
   heitetään ikkunasta kaksin (`telkkarin_heitto.gd`).
+- **Rannan pumppu** (`pumppu_malli.gd`, `mokki.gd _build_pump`): 90-luvun bensakäyttöinen vesipumppu laiturin tyven vieressä. Vihreä
+  imuletku menee siivilöineen järveen, ja sininen täyttöletku vedetään pihan poikki paljun laidan yli, kun palju on harjattu. Käydessä
+  pumppu tärisee ja savuttaa ja letkun päästä tulee vettä paljuun. Santtu kiristää välillä äänenvaimentimen suojan pulttia.
 - **Pihan nuotio** (`mokki.gd _build_nuotio`, `main.gd _nuotio_logic`): paljun edessä kaivonrengasnuotio, jota Santun ja vieraan
   kannot katsovat: betoninen kaivonrengas (0,98 m leveä, 0,38 m korkea; nokinen, lohkeillut ja halkeillut reuna), ympärillä
   harmaa sorakehä, kyljessä kääntöritilä puukahvalla ja sisällä tuhkaa ja hiiliä (`kaivonrengas.gd`,
@@ -275,7 +278,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   mittari, jonka viisari näyttää oikean lämmön, piippu katoksen läpi, tulipesä, jonka luukku on auki ja hiillos hehkuu, kun
   pesässä palaa, ja kannella valurautapannu.
 - **Metsästys:** metsän riistapolulla on metsästyslava (E), josta ammutaan haulikolla (FPS) aukealle tulevaa riistaa, kaksi
-  piippua ja lataus. Oikea nappi pohjassa tarkentaa.
+  piippua ja lataus. Oikea nappi pohjassa tarkentaa. Haulikko on rinnakkaispiippuinen: ladatessa se taittuu, hylsyt nousevat piipuista ja
+  omat kädet työntävät uudet patruunat tilalle.
 - **Pihapelit:** tikanheittotaulun viereen on naulattu mökkitikkataulu (kolme kierrosta, Santtu heittää vastaan; ennätykset
   talteen, päiväkirjassa "Tikkamestari"). Santtu heittää joka kierroksella pelaajan jälkeen omat tikkansa (siniset sulat) samaan
   tauluun. Santulla on parempi viinapää: sama kalja nostaa hänen humalaansa vain puolet pelaajan noususta (`SANTTU_SIETO`), joten
@@ -456,7 +460,8 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 - **Piha:** OSM-talon kohdalla keltamullattu päärakennus lasikuisteineen, konevaja työkoneineen, lato, punainen viljankuivuri
   vastaanottosuppiloineen, KAISUA-kyltti, polttoainesäiliö, isäntä ja emäntä. Pellot ovat oikeat OSM-pellot: Kotipelto ja Ojanvarsi
   (nurmi), Tienvarsipelto ja Isopelto (ohra). Vaalan puut on raivattu pihan ja peltojen kohdalta (`vaala.gd _clear_farm_trees`).
-- **Koneet:** vanha traktori etukuormaimineen ja leikkuupuimuri. Traktoriin kytketään peruuttamalla (Q) niittokone, karhotin,
+- **Koneet:** vanha traktori etukuormaimineen ja leikkuupuimuri (Sampo 30:n mukaan: avoin ohjaamotasanne, punainen kela, hihnat kyljessä).
+  Traktoriin kytketään peruuttamalla (Q) niittokone, karhotin,
   pyöröpaalain, kääntöaura, äes, kylvökone tai viljakärry; nostimen koneet nousevat ja laskeutuvat E:llä. Kytkentää ja suppiloa
   opastetaan nuolilla ja renkailla. Koneisiin noustaan F:llä (ks. [ohjaus.md](ohjaus.md)). Lautasniittokoneen palkki
   myötäilee maata työasennossa (`kaisua_ajoneuvo.gd _float_bar`: kallistus ja korkeus palkin päiden maanpinnasta).
@@ -843,8 +848,10 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   reitin OSM-otteesta, joten sen talot karsittiin aiemmin pois. Testi `--scene=vaalan_talot` (`_kiertotie3`).
 - **Julkiset talot (`vaala_talot.gd`, OSM-pohjat ja laserkeilaus 2022):** kirkko (Järvikyläntie 3; Dag Englund 1961,
   laajennus ja kellotorni Matti Leiber 1988): valkoiset matalat osat, kirkkosalin kattoikkunanauha, kaari-ikkunat,
-  pergola ja erillinen kellotorni jyrkkine peltihuippuineen. Terveyskeskus (Kolehmaisentie 5): valkoinen tiili, VAALAN
-  TERVEYSKESKUS ja vaakuna, poliklinikan katos. Ala-aste Alatalo (Koulutie): keltatiilinen, punainen peltikatto,
+  pergola ja erillinen kellotorni jyrkkine peltihuippuineen. Terveyskeskus (Kolehmaisentie 5): valkoinen tiili tummin
+  saumoin, kapeiden ikkunoiden nauha, tumma räystäs, katolla ruskea lautaverhottu konehuone, piippu ja kattokuvut, VAALAN
+  TERVEYSKESKUS ja vaakuna, kaksi katoksellista ovea ja asfalttipiha; rinteessä itäsiipi on porrastettu ja lännessä näkyy
+  kellarikerros. Ala-aste Alatalo (Koulutie): keltatiilinen, punainen peltikatto,
   punatiilipaneelit, lasitettu porraskäytävä. Yläaste (purettu 2012) koulukeskuksen vieressä: keltainen tasakattoinen,
   porrashuone kelloineen. Vesitorni veturitallin päässä. Vuoden 2012 yhtenäiskoulu ei ole pelissä. Urheilutalo kuvien ja
   laserin mukaan (korkea beige peltisali, punaiset räystäät, punapilarinen katos). Asema Commonsin kuvien mukaan
@@ -1086,18 +1093,18 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Patsaat ja muistomerkit (ennen vuotta 2000, Visit Kajaani ja Wikipedian luettelo, Commons-kuvat):** Pietari Brahe
   (Liipola 1954, torin rannassa 1976 alkaen: leveälierinen hattu, miekka, graniittikuutio, kukkapenkit; oikea käsi
   lanteella ja vasen miekan kahvalla), Eino Leino (Sailo 1980, pitkä takki, oikea käsi leualla ja vihko vasemmassa
-  kädessä, musta graniitti; asennot `_statue_arm`, käsien IK), Elias Lönnrot (Oittinen 1942, istuu jakkaralla kirja polvella),
+  kädessä, musta graniitti), Elias Lönnrot (Oittinen 1942, istuu jakkaralla kirja polvella),
   Suuri aika eli Kekkosen muistomerkki (Kauhanen 1990, 8 m pronssikartio ja kierteinen nauha, tiilikiveys ja penkit),
   vapaussodan muistomerkki (1921, graniittipaasi ja ristikkäiset kiväärit), Hyvästijättö (Manninen 1955, sotilas ja
   polvistuva, punainen graniitti) sekä Pirttijärven (1997) ja Karjalaan jääneiden (1995) laatat, veteraanimuistomerkki
   (Vähämaa 1990, aaltoileva graniittilippu siniristein), jääkärimuistomerkki (Seppänen 1983, Commons-kuvan
   mukaan: harmaa jalusta, kaksi punagraniittipaatta ketjuineen, välissä alaspäin osoittava harmaa kolmiolaatta tekstein ja
   jääkäriristein, päällä kaksi pronssijääkäriä), Saattue (Hutri, seitsemän pronssikurkea), Konstruktio 92 (Kujasalo 1992, mustavalkoiset palkit),
-  Hiljaiset päivät II (Kivijärvi 1985, 90-luvulla Kainuun museon pihalla), Unkarilaisten ääni (Krupiczer 1991, kaksi
-  10 m tammipylvästä ja kello), Kekkosreliefit (1975 ja 1980) ja Evakkokivi (1991). Hahmot ovat oikeita 3D-hahmoja
-  pronssin värein. 2000-luvun teokset (Porapoika, Puunkaatoon, Sotilaspojat, Heikki Savolainen, Herman Renfors,
-  Fieandt, Aurinkokello, Kainuun Ukko, Uuden ajan muistomerkki) puuttuvat tarkoituksella. Pronssiveistosten asennot
-  ovat lähimpiä pelin animaatioista, eivät tarkkoja kopioita.
+  Hiljaiset päivät II (Kivijärvi 1985, 90-luvulla Kainuun museon sivupihalla), Unkarilaisten ääni (Krupiczer 1991, kaksi
+  10 m tammipylvästä ja kello), Kekkosreliefit (1975 ja 1980) ja Evakkokivi (1991). Hahmot on veistetty valmiiksi
+  verkoiksi valokuvien vaatteineen (`kajaani_patsaat.gd`, `tools/patsaat`). 2000-luvun teokset (Porapoika, Puunkaatoon, Sotilaspojat, Heikki Savolainen, Herman Renfors,
+  Fieandt, Aurinkokello, Kainuun Ukko, Uuden ajan muistomerkki) puuttuvat tarkoituksella. Veistokset on tehty kuvien mukaan,
+  mutta ne eivät ole tarkkoja kopioita.
 - **Legendaariset paikat ja julkisivut (lähteet ja kuvat, ei tarinoita eikä E-kohteita):** kyltti vain, jos liike oli
   90-luvulla varmasti siinä talossa. Kyltit ja POI-kyltit valitsevat talon samalla tavalla (OSM-pisteen lähin talon
   kulma, ei keskipiste), joten Valjuksen kyltti on Kauppakatu 20:ssä eikä viereisessä osoitteettomassa talossa.
@@ -2036,7 +2043,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   autohallit ja katokset, Lippukenttä kolmella lipputangolla, Prikaatinkenttä juoksuratoineen, Prikaatintie ja
   sisätiet. Maasto MML:n korkeusmallista (harju, 35 m korkeuseroa). Talojen räystäs- ja harjakorkeudet ja kattomuodot (tasa-, harja- ja aumakatto suorakulmaisille pohjille) sekä puiden paikat, pituudet ja lajit (mänty, kuusi, koivu) MML:n laserkeilauksesta 2020. Portilla kyltti KAINUUN PRIKAATI
   tiilimuurissa, puna-valkoinen vartiopuomi, PÄÄPORTTI-kyltti, vartiosto ja vartiomies maastopuvussa baretti päässä ja
-  rynnäkkökivääri olalla hihnasta: seisoo levossa, ottaa asennon ja kääntää katseen tulijaan, kun tämä on lähellä (`sulkeis.gd`). **Aita:** varuskunta-alue on aidattu OSM:n aitalinjojen mukaan (2,1 m verkkoaita, piikkilangat,
+  rynnäkkökivääri olalla hihnasta: seisoo levossa, ottaa asennon ja kääntää katseen tulijaan, kun tämä on lähellä (`sulkeis.gd`). **Paloasema** on rinnetalo (`paloasema.gd`): käyntiovi ja kyltti yläpihalla, neljä paloauton ovea 10 m alempana alapihalla. **Aita:** varuskunta-alue on aidattu OSM:n aitalinjojen mukaan (2,1 m verkkoaita, piikkilangat,
   tolpat 3 m välein; kulkee vartioston kautta portin poikki ja Prikaatinkentän itälaitaa). Portin aukko on suljettu
   (puomi, pyörätien verkkoportti): sisään ja ulos pääsee vain vartiomiehen kautta (E aukon ulko- tai sisäpuolella).
   Sotilaskodissa munkkikahvit (2 mk), Hoikanhovi vain varusmiehille.
@@ -2051,8 +2058,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   tunnin torkut. Tuvan mitat ja kalusteet ovat arvio. Nimet ovat 90-luvun mukaan arvioituja (Pioneeri- ja viestipataljoona tuli 1998,
   joten sen kasarmi on "Kasarmi 1"); rakennusten korkeudet ovat arvioita (OSM: kasarmeilla 3 kerrosta). Testi
   `--scene=varuskunta`. Minipelistä poistuttaessa hahmo jää ampumapaikalle. **Majoitus: puolijoukkueteltta**
-  (kahdeksankulmainen oliivinvihreä kartioteltta: matalat pystyseinät, katto keskitolpan huippuun, kaminan hormi huipussa,
-  ovikaistale, harusnarut) on takakentän länsilaidalla ampujien takana: E klo 21 jälkeen nukkuu yön, ja
+  (kahdeksankulmainen oliivinvihreä kartioteltta: matalat pystyseinät, katto keskitolpan huippuun, kaminan hormi huipun vieressä,
+  nauhoin suljettu ovi, vahvikkeet ja harusnarut; sama kangas kuin sisällä, `sotilasteltta.gd ulkoa`) on takakentän länsilaidalla ampujien takana: E klo 21 jälkeen nukkuu yön, ja
   varuskunnassa sammuessa herätään teltan edestä (ei mökiltä). Pysäkin taksi vie aina Kajaanin asemalle.
   Testi `aja.sh --headless scene telttayo`.
 - **Kipinävuoro (`kipina_game.gd`, teltan E klo 21 jälkeen):** puolijoukkueteltan kaminaa hoidetaan klo 2–4 (170 s). "Joku pitää

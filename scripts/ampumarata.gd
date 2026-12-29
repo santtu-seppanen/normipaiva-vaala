@@ -86,39 +86,47 @@ static func maalialue(root: Node3D, ground := Callable()) -> Array:
 ## päädyt viistot.
 static func _valli(root: Node3D, gy: Callable) -> void:
 	var w := RADAT * RATA_DX + 24.0
+	var paa := 11.0  # päädyn luiskan pituus sivulle
+	# Poikkileikkaus edestä taakse: etuluiska, laki ja takaluiska; päissä valli madaltuu maahan samassa kaltevuudessa.
+	var profiili := PackedVector2Array([Vector2(-2.5, 0.0), Vector2(-4.4, 1.1), Vector2(-6.3, 2.4), Vector2(-8.3, 3.8), Vector2(-10.3, 5.2), Vector2(-12.2, 6.5), Vector2(-13.7, 7.3), Vector2(-15.5, 7.6),
+		Vector2(-18.5, 7.6), Vector2(-20.3, 7.2), Vector2(-23.5, 4.9), Vector2(-27.0, 2.2), Vector2(-30.5, 0.0)])
+	var kohina := FastNoiseLite.new()
+	kohina.seed = 62
+	kohina.frequency = 0.16
+	kohina.fractal_octaves = 3
+	var nx := roundi((w + 2.0 * paa) / 1.4)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var zs := [-2.5, -14.0, -20.0]
-	var ys := [0.0, 7.5, 7.5]
-	var nx := 40
+	for i in nx + 1:
+		var x := -w * 0.5 - paa + (w + 2.0 * paa) * i / nx
+		var yli := maxf(absf(x) - w * 0.5, 0.0) / paa  # 0 suoralla osalla, 1 päädyn kärjessä
+		var kork := 1.0 - yli * yli * (3.0 - 2.0 * yli)
+		for q in profiili:
+			var z := lerpf(q.x, -13.0, yli * 0.55)  # pääty kapenee pyöreäksi
+			var k := kohina.get_noise_2d(x, z)
+			var y := q.y * kork
+			st.set_color(_vallin_vari(x, y, q, yli, k, kohina.get_noise_2d(x * 5.0 + 40.0, z * 5.0)))
+			st.add_vertex(Vector3(x, y + float(gy.call(x, z)) - 0.3 + k * 0.45 * minf(y, 1.0), z))
+	var m := profiili.size()
 	for i in nx:
-		for j in 2:
-			var x0 := -w * 0.5 + w * i / nx
-			var x1 := -w * 0.5 + w * (i + 1) / nx
-			var q := [Vector3(x0, ys[j] + gy.call(x0, zs[j]) - 0.3, zs[j]), Vector3(x1, ys[j] + gy.call(x1, zs[j]) - 0.3, zs[j]),
-				Vector3(x1, ys[j + 1] + gy.call(x1, zs[j + 1]) - 0.3, zs[j + 1]), Vector3(x0, ys[j + 1] + gy.call(x0, zs[j + 1]) - 0.3, zs[j + 1])]
-			var n: Vector3 = ((q[1] as Vector3) - (q[0] as Vector3)).cross((q[3] as Vector3) - (q[0] as Vector3)).normalized()
-			if n.y < 0.0:
-				n = -n
-			for k in [0, 2, 1, 0, 3, 2]:
-				var p: Vector3 = q[k]
-				var g := 0.5 + 0.5 * sin(p.x * 1.7 + p.y * 2.3) * cos(p.x * 0.6 - p.y * 1.1)
-				st.set_color(SAND.lerp(Color(0.66, 0.6, 0.48), g))
-				st.set_normal(n)
-				st.add_vertex(p)
+		for j in m - 1:
+			var q := i * m + j
+			for r: int in [q, q + 1, q + m, q + m, q + 1, q + m + 1]:
+				st.add_index(r)
+	st.generate_normals()
 	var mi := MeshInstance3D.new()
+	mi.name = "Taustavalli"
 	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 1.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	mi.material_override = B.shader_mat("res://shaders/taustavalli.gdshader")
 	root.add_child(mi)
-	for sx in [-1.0, 1.0]:
-		var e := B.mesh(root, B.boxm(Vector3(6.0, 7.5, 16.0)), Vector3(sx * (w * 0.5 + 2.0), gy.call(sx * w * 0.5, -10.0) + 3.0, -10.0),
-			Color(0.66, 0.6, 0.48), Vector3(0, 0, sx * 25.0))
-		e.set_meta("valli", true)
+
+
+## Vallin väri: luotien pöllyttämä paljas hiekka etuluiskan keskellä, varvikkoa ja heinää laella, päissä ja takana.
+static func _vallin_vari(x: float, y: float, q: Vector2, yli: float, k: float, hieno: float) -> Color:
+	var hiekka := SAND.lerp(Color(0.66, 0.6, 0.48), clampf(0.5 + k * 0.7 + hieno * 0.5, 0.0, 1.0))
+	var kasvi := Color(0.4, 0.48, 0.24).lerp(Color(0.58, 0.55, 0.34), clampf(0.5 + hieno * 1.2 + k * 0.4, 0.0, 1.0))
+	var peite := smoothstep(5.6, 7.4, y + k * 2.2) if q.x > -14.0 else 1.0
+	return hiekka.lerp(kasvi, clampf(maxf(peite, smoothstep(0.05, 0.4, yli + k * 0.25)), 0.0, 1.0))
 
 
 ## Taulun kuva (paperi): musta keskiö (renkaat 7–10, säde BLACK_R), renkaat valkoisella mustina ja mustalla valkoisina, vinot
@@ -176,7 +184,7 @@ static func ampumapaikka(root: Node3D, metrit: int, ground := Callable()) -> voi
 	maaverkko(st, func(x: float, z: float) -> Vector3: return Vector3(x, gy.call(x, -z) + nosto + 0.025, -z), Rect2(-w * 0.5, -4.5, w, 6.0), 1.5)
 	var hiekka := MeshInstance3D.new()
 	hiekka.mesh = st.commit()
-	hiekka.material_override = B.mat(SAND)
+	hiekka.material_override = B.shader_mat("res://shaders/ground.gdshader", {"color_a": SAND.darkened(0.05), "color_b": SAND.lightened(0.04), "scale": 0.35, "fine_scale": 2.6, "bump": 0.12})
 	root.add_child(hiekka)
 	for r in range(1, RADAT + 1):
 		B.mesh(root, B.boxm(Vector3(0.05, 0.02, 2.6)), Vector3(rata_x(r) - RATA_DX * 0.5, gy.call(rata_x(r), 1.0) + nosto + 0.03, 1.0), Color(0.92, 0.92, 0.88))

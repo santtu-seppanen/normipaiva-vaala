@@ -1,18 +1,18 @@
 extends RefCounted
 ## T8 Patsaan hatutus (#110, rikos/temput.gd:n temppu): Kajaanissa Elias Lönnrotin patsaalle (kajaani.gd _build_statues:
-## istuva pronssihahmo matalalla graniittijalustalla Brahenkadun puistikossa) laitetaan liikennetötsä päähän.
+## istuva pronssihahmo matalan kiviterassin päässä Brahenkadun puistikossa, muodot kajaani_patsaat.gd lonnrot) laitetaan liikennetötsä päähän.
 ## Konstaapeli kävelee patsaan takana edestakaisin. Pelaaja pitää hyppynäppäintä pohjassa edetäkseen: hahmo hiipii
-## jalustan viereen, loikkaa jalustalle patsaan viereen ja nostaa tötsän patsaan päähän. Konstaapeli pysähtyy ja kääntyy
+## terassin viereen, loikkaa terassille patsaan viereen ja nostaa tötsän patsaan päähän. Konstaapeli pysähtyy ja kääntyy
 ## (COP_VAROITUS s) ennen kuin katsoo: jos hahmo liikkuu katseen aikana, otto menee pieleen ("Alas sieltä!").
 ## Video-Kainuun Kimmo kuvaa patsaan edestä sivusta (elävä kuva hänen etsimestään kuten T5:ssä).
 ##
-## Kehys: patsaan juuri (StaticBody3D), +Z = patsaan kasvot (katsojan puoli), jalustan yläpinta y = top. Pelaajan puoli
-## sx (+1 = +X) valitaan mittaamalla: se puoli, jolla patsas (hahmo, kirja, jakkara) ulottuu vähemmän sivulle. Hahmo
-## seisoo jalustalla kasvot samaan suuntaan kuin patsas (+Z, kameraan päin) ja kurottaa patsaan puoleisella kädellä
+## Kehys: patsaan juuri (StaticBody3D), +Z = patsaan kasvot (katsojan puoli), terassin yläpinta y = top. Pelaajan puoli
+## sx = -1 (juuren tieto "lava"): terassin lyhyt pää, toisella puolella on pitkä muuri ja alempi porras. Hahmo
+## seisoo terassilla pronssilaatan vieressä kasvot samaan suuntaan kuin patsas (+Z, kameraan päin) ja kurottaa patsaan puoleisella kädellä
 ## sivulle: ei halausta eikä kurotusta patsaan yli. Tötsä on isäntä: sen kärjen rata lasketaan patsaan kehyksessä
 ## (kanto rinnan edessä, nosto ylös, sivulle pään yläpuolelle, lasku päähän) ja käsi seuraa tötsää IK:lla (ote kartion
 ## kyljestä, _ote), joten sama toimii toistossa nauhoitetusta tötsän radasta (toisto_tick).
-## Tötsän paikka päässä lasketaan patsaan pään paistetusta verkosta (Pose.limb_points): kartio lasketaan niin alas kuin
+## Tötsän paikka päässä lasketaan patsaan verkon pään pisteistä (ylin 0,3 m): kartio lasketaan niin alas kuin
 ## pään pinta sallii (sisäsäde kapenee ylöspäin), ei arvata.
 
 const B := preload("res://scripts/build.gd")
@@ -22,7 +22,7 @@ const Ratsia := preload("res://scripts/ratsia.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 
 const PATSAS := "Elias Lönnrot"  # kartta.json pois
-const JALUSTA := Vector2(0.9, 0.5)  # puolileveys ja korkeus, jos jalustan verkkoa ei löydy (kajaani.gd: _plinth 1,8 × 0,5 × 1,8)
+const PAAN_KORKEUS := 0.3  # pään osuus patsaan verkon laesta alaspäin (m)
 const LAHTO_R := 8.0  # REC-vihje tämän säteen sisällä patsaasta
 
 ## Liikennetötsä: korkeus, sisäsäde alhaalla ja ylhäällä (pään sovitus), ulkosäteet ja jalkalevyn puolikas.
@@ -32,7 +32,10 @@ const TOTSA_R1 := 0.025
 const TOTSA_U0 := 0.15
 const TOTSA_U1 := 0.032
 const TOTSA_LEVY := 0.18
-const OTE := 0.6  # käden ote kartion kyljestä tällä osuudella korkeudesta (kärjestä pitäen käsi ei yltäisi pään yli)
+const OTE_KANTO := 0.3  # kantaessa ja nostaessa
+const OTE := 0.26  # käden ote kartion kyljestä tällä osuudella korkeudesta (ylempää käsi ei yltäisi patsaan pään yli)
+const NOJAUS := 0.17  # suurin nojaus patsasta kohti (rad): enemmän veisi kyljen kiinni patsaan käsivarteen
+const OTE_RAKO := 0.006  # kämmen irti kartion kyljestä (m): alhaalta otettaessa kämmenen tyvi painuisi muuten levenevään kylkeen
 const KANTO := Vector3(0, 1.45, -0.40)  # tötsän kärki kantaessa hahmon avaruudessa (rinnan edessä, -Z = kasvot)
 
 const HIIVI_M := 2.6  # hiivittävä matka jalustan viereen (m)
@@ -64,7 +67,7 @@ const MUIJA_LEHTI := [["Lehessäkin oli se patsasjuttu!", "Lönnrotille tötsä 
 	["Kainuun Sanomat kirjotti siitä kasetista.", "Ei Lönnrot sitä pahakseen pannu.", "Konstaapeli ei huomannu mittään!"]]
 
 var t: RefCounted  # temput.gd
-var _p := {}  # paikka: {pat, fig, half, top, sx, xs, zs, akseli (Vector2), pohja_y, laki_y, mitattu, totsa}
+var _p := {}  # paikka: {pat, fig, half, top, laatta, sx, xs, zs, akseli (Vector2), pohja_y, laki_y, mitattu, totsa}
 var _toisto := {}  # toiston ajan tila: {hy, totsa, irti_t}
 var viime_rako := 0.0  # ranteen ja tavoitteen suurin ero viime otossa (m, testi)
 
@@ -89,18 +92,10 @@ func paikka() -> Dictionary:
 	for c: Node in k.get_children():
 		if not (c is StaticBody3D) or Vector2((c as Node3D).position.x - pp.x, (c as Node3D).position.z - pp.y).length() > 0.6:
 			continue
-		for f: Node in c.get_children():
-			if f.has_method("bone_position") and f.get("skeleton") != null:
-				_p = {"pat": c, "fig": f, "half": JALUSTA.x, "top": JALUSTA.y, "mitattu": false, "totsa": null}
-	if _p.is_empty():
-		return {}
-	# Jalusta: maassa seisova laatikko (suurin), jos verkko on tallella (B.merge_static voi yhdistää sen erään).
-	for m: Node in (_p.pat as Node3D).get_children():
-		if m is MeshInstance3D and (m as MeshInstance3D).mesh is BoxMesh:
-			var s: Vector3 = ((m as MeshInstance3D).mesh as BoxMesh).size
-			if absf((m as MeshInstance3D).position.y - s.y / 2.0) < 0.01 and minf(s.x, s.z) > 1.0:
-				_p.half = minf(s.x, s.z) / 2.0
-				_p.top = s.y
+		var f := c.get_node_or_null("Patsas_lonnrot") as MeshInstance3D
+		if f != null and c.has_meta("lava"):
+			var lava: Dictionary = c.get_meta("lava")
+			_p = {"pat": c, "fig": f, "half": float(lava.half), "top": float(lava.top), "laatta": float(lava.laatta), "sx": float(lava.puoli), "mitattu": false, "totsa": null}
 	return _p
 
 
@@ -109,24 +104,26 @@ func lahella(wp: Vector3) -> bool:
 	return not p.is_empty() and Vector2(wp.x - (p.pat as Node3D).position.x, wp.z - (p.pat as Node3D).position.z).length() < LAHTO_R
 
 
-## Patsaan mitat paistetusta verkosta: pään laki ja akseli, tötsän pohjan korkeus päässä, patsaan ulottuma sivuille ja
-## niistä pelaajan puoli ja seisomapaikka jalustalla. Ilman näyttöä (headless) verkkoa ei saada: varalla pääluu.
+## Patsaan mitat verkosta: pään laki ja akseli, tötsän pohjan korkeus päässä, patsaan ulottuma pelaajan puolelle ja siitä
+## pelaajan seisomapaikka terassilla.
 func _mittaa() -> void:
 	var p := _p
 	if p.mitattu:
 		return
-	var pat: Node3D = p.pat
-	var fig: Node3D = p.fig
-	fig.refresh_pose()
-	var head: PackedVector3Array = Pose.limb_points(fig, pat, ["Head"])
-	var hb: Vector3 = fig.transform * (fig.bone_position("Head") as Vector3)
-	var laki := hb.y + 0.2
-	var akseli := Vector2(hb.x, hb.z)
-	var pohja := hb.y + 0.1
+	var fig: MeshInstance3D = p.fig
+	var pts := PackedVector3Array()
+	for i in fig.mesh.get_surface_count():
+		pts.append_array(fig.transform * (fig.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+	var laki := -INF
+	for q in pts:
+		laki = maxf(laki, q.y)
+	var head := PackedVector3Array()
+	for q in pts:
+		if q.y > laki - PAAN_KORKEUS:
+			head.append(q)
+	var akseli := Vector2.ZERO
+	var pohja := laki - 0.1
 	if head.size() > 20:
-		laki = -INF
-		for q in head:
-			laki = maxf(laki, q.y)
 		var sum := Vector2.ZERO
 		var n := 0
 		for q in head:
@@ -146,29 +143,15 @@ func _mittaa() -> void:
 	var half: float = p.half
 	var top: float = p.top
 	var zs := clampf(akseli.y - 0.05, -(half - 0.22), half - 0.22)
-	# Patsaan ulottuma sivuille pelaajan ja tötsän kohdalla (z-kaista), jalustan yläpuolella: hahmon pinta ja
-	# kiinteät osat (jakkara, kirja).
+	# Patsaan ulottuma sivuille pelaajan ja tötsän kohdalla (z-kaista), terassin yläpuolella: hahmo, jakkara ja kirja.
 	var ulos := [0.3, 0.3]  # [-X, +X]
-	var bones: Array = []
-	for i in (fig.skeleton as Skeleton3D).get_bone_count():
-		bones.append((fig.skeleton as Skeleton3D).get_bone_name(i))
-	var pts: Array = Array(Pose.limb_points(fig, pat, bones))
-	var inv := pat.global_transform.affine_inverse()
-	for mi: Node in pat.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		if m.skin != null or m.mesh == null or not m.is_visible_in_tree():
-			continue
-		var ab := m.mesh.get_aabb()
-		for ci in 8:
-			pts.append(inv * (m.global_transform * ab.get_endpoint(ci)))
 	for q: Vector3 in pts:
 		if q.y > top + 0.05 and q.z > zs - 0.4 and q.z < zs + 0.6 and absf(q.x) < half:
 			var si := 1 if q.x > 0.0 else 0
 			ulos[si] = maxf(ulos[si], absf(q.x))
-	var sx := 1.0 if float(ulos[1]) <= float(ulos[0]) else -1.0
-	p["sx"] = sx
+	var sx: float = p.sx
 	p["ulos"] = ulos
-	p["xs"] = clampf(float(ulos[1 if sx > 0.0 else 0]) + 0.38, 0.5, half - 0.16)
+	p["xs"] = clampf(maxf(float(ulos[1 if sx > 0.0 else 0]) + 0.42, float(p.laatta) + 0.2), 0.5, half - 0.16)  # kengät pronssilaatan viereen
 	p["zs"] = zs
 	p.mitattu = true
 	print("PATSAS mitat: jalusta ±%.2f × %.2f, laki %.3f, akseli %s, tötsän pohja %.3f (pään pisteitä %d), ulottuma -X %.2f +X %.2f, puoli %+d, paikka x %.2f z %.2f" % [
@@ -188,9 +171,12 @@ func _maa_y(g: Vector3) -> float:
 	return k.to_global(Vector3(l.x, k.h(l.x, l.z), l.z)).y + pinta
 
 
-## Patsaan kehyksen piste (x, z) maan pinnalla maailmassa.
+## Patsaan kehyksen piste (x, z) maan pinnalla (tai terassilla) maailmassa.
 func _maahan(x: float, z: float) -> Vector3:
 	var g: Vector3 = (_p.pat as Node3D).global_transform * Vector3(x, 0, z)
+	for o: Array in (_p.pat as Node3D).get_meta("terassi", []):  # ylin taso ensin
+		if (o[0] as Rect2).has_point(Vector2(x, z)):
+			return g + Vector3(0, float(o[1]), 0)
 	return Vector3(g.x, _maa_y(g), g.z)
 
 
@@ -315,7 +301,7 @@ func _seisonta(a: float) -> Transform3D:
 func _karki(u: float) -> Vector3:
 	var p := _p
 	var ak: Vector2 = p.akseli
-	var y_hi: float = float(p.laki_y) + 0.03 + TOTSA_H
+	var y_hi: float = float(p.laki_y) + 0.02 + TOTSA_H
 	var c0: Vector3 = _seisonta(0.0) * KANTO
 	var c1 := Vector3(lerpf(c0.x, ak.x, 0.25), y_hi, lerpf(c0.z, ak.y, 0.3))
 	var c2 := Vector3(ak.x, y_hi, ak.y)
@@ -327,12 +313,20 @@ func _karki(u: float) -> Vector3:
 	return c2.lerp(c3, smoothstep(0.0, 1.0, (u - 0.75) / 0.25))
 
 
-## Ote tötsän kyljestä (OTE korkeudesta): käsi tulee olkapäästä kartion akselia kohti (sormet siihen suuntaan,
+var _otekohta := OTE_KANTO
+
+## Käsi liukuu kartion kylkeä 2 cm alemmas, kun tötsä viedään patsaan pään ylle: korkealla vartalon vieressä matala ote vääntäisi
+## ranteen kartion sisään, ja kurkottaessa korkea ote ei yltäisi.
+static func _ote_radalla(u: float) -> float:
+	return lerpf(OTE_KANTO, OTE, smoothstep(0.45, 0.75, u))
+
+
+## Ote tötsän kyljestä (_otekohta korkeudesta): käsi tulee olkapäästä kartion akselia kohti (sormet siihen suuntaan,
 ## kyynärvarren jatkeena) ja kämmen on kartion kyljellä hahmon ulko- ja takapuolella (suunta n = sormien suunta
 ## kierrettynä 90° pystyakselin ympäri, sama kiertosuunta koko radan: kantaessa ulkokylki, patsaan päällä takakylki).
 ## Kämmenen sovitus kuten kuvaajan kameralla (temput.gd _kasi). tip maailmassa. Palauttaa ranteen tavoitteen maailmassa.
 func _ote(hy: Node3D, lr: String, tip: Vector3) -> Vector3:
-	var gp := tip - Vector3(0, TOTSA_H * (1.0 - OTE), 0)
+	var gp := tip - Vector3(0, TOTSA_H * (1.0 - _otekohta), 0)
 	var sh: Vector3 = hy.bone_position("upperarm" + lr)
 	var ns := signf(sh.x)
 	var f: Vector3 = hy.to_local(gp) - sh
@@ -343,7 +337,7 @@ func _ote(hy: Node3D, lr: String, tip: Vector3) -> Vector3:
 	# Kartion kylki on kalteva: pinnan normaali osoittaa hieman ylös, kämmen sen mukaan.
 	var kalt := atan2(TOTSA_U0 - TOTSA_U1, TOTSA_H)
 	var nn := (n * cos(kalt) + Vector3.UP * sin(kalt)).normalized()
-	t._kasi(hy, lr, gp + n * lerpf(TOTSA_U0, TOTSA_U1, OTE), -nn, ns, fg)
+	t._kasi(hy, lr, gp + n * (lerpf(TOTSA_U0, TOTSA_U1, _otekohta) + OTE_RAKO), -nn, ns, fg)
 	return (t.hand_goal[str(hy.get_instance_id()) + lr] as Array)[0]
 
 
@@ -428,9 +422,12 @@ func _hahmo_paikalleen(o: Dictionary) -> void:
 			hy.global_transform = Transform3D(pat.global_basis * Basis(Vector3.UP, lerp_angle(sx * PI / 2.0, PI, smoothstep(0.0, 1.0, e))), pos)
 		_:
 			_ik(hy, true, vaihe != "voitto" or float(o.lt) < 0.5)
-			hy.global_transform = pat.global_transform * _seisonta(float(o.nojaus))
+			# Käden irrottua vartalo suoristuu, ettei laskeutuva käsi osu patsaan käsivarteen.
+			var suorana := smoothstep(0.0, 0.5, float(o.lt)) if vaihe == "voitto" else 0.0
+			hy.global_transform = pat.global_transform * _seisonta(float(o.nojaus) * (1.0 - suorana))
 			kantaa = false
 	var tip: Vector3
+	_otekohta = OTE_KANTO if kantaa else _ote_radalla(float(o.u))
 	if kantaa:
 		tip = hy.global_transform * KANTO
 	else:
@@ -444,7 +441,7 @@ func _hahmo_paikalleen(o: Dictionary) -> void:
 		var e2 := clampf(float(o.lt) / 0.5, 0.0, 1.0)
 		if e2 < 1.0:
 			var sh: Vector3 = hy.bone_position("upperarm" + lr)
-			var lepo := Vector3(signf(sh.x) * 0.3, 0.95, -0.05)
+			var lepo := Vector3(signf(sh.x) * 0.25, 0.95, -0.05)
 			var alku_p: Vector3 = hy.to_local(o.irti_p)
 			hy.set_open_hand(lr, 0.0)
 			hy.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, alku_p.lerp(lepo, smoothstep(0.0, 1.0, e2)),
@@ -462,20 +459,20 @@ func _laske_nojaus(hy: Node3D, lr: String) -> float:
 	var el: Vector3 = hy.bone_position("lowerarm" + lr)
 	var ha: Vector3 = hy.bone_position("hand" + lr)
 	var mitta := (sh.distance_to(el) + el.distance_to(ha)) * 0.93
-	for i in 9:
+	for i in roundi(NOJAUS * 100.0) + 1:
 		var a := 0.01 * i
 		var inv := _seisonta(a).affine_inverse()
 		var ok := true
 		for u: float in [0.4, 0.6, 0.75, 0.9, 1.0]:
-			var gp: Vector3 = inv * _karki(u) - Vector3(0, TOTSA_H * (1.0 - OTE), 0)
+			var gp: Vector3 = inv * _karki(u) - Vector3(0, TOTSA_H * (1.0 - _ote_radalla(u)), 0)
 			var f := Vector3(gp.x - sh.x, 0, gp.z - sh.z).normalized()
 			var n := Basis(Vector3.UP, -signf(sh.x) * PI / 2.0) * f
-			var wrist := gp + n * (lerpf(TOTSA_U0, TOTSA_U1, OTE) + float(t.PALM_GAP)) - f * float(t.PALM_FWD)
+			var wrist := gp + n * (lerpf(TOTSA_U0, TOTSA_U1, _ote_radalla(u)) + OTE_RAKO + float(t.PALM_GAP)) - f * float(t.PALM_FWD)
 			if wrist.distance_to(sh) > mitta:
 				ok = false
 		if ok:
 			return a
-	return 0.08
+	return NOJAUS
 
 
 func _cop_paikalleen(o: Dictionary, _dt: float) -> void:

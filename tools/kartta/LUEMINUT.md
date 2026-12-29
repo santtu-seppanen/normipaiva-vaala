@@ -314,6 +314,10 @@ latvoja ei voi tunnistaa, joten puut sijoitetaan 6 m lohkoittain latvusmallin ko
 laji arvioidaan pituudesta (Luken VMI-lajiaineistoa ei haettu). Laser kuvaa vuotta 2020: 2000-luvun talot on pudotettu
 OSM:n `start_date`-tiedolla (`DROP`), mutta 90-luvun jälkeisiä lisäosia ei voi erottaa laserista.
 
+Paloasema (OSM 150785257, 2026-12-29): laserpisteistä (Q5214D4) kaksi tasoa, matala pääosa 32,4 m ja korkea takaosa 35,9 m kartan
+nollasta (N2000 − 155 m); alapiha 15,5 m ja yläpiha 25,5 m. 2020 pääosan päällä on loiva pulpettikatto (32,3–34,1 m), jota ilmakuvissa
+1974 ja 1987 ei ole, joten pelissä on tasakatto. Tasot ja alapihan monikulmio (`Ilmakuva 1987`, `Ilmakuva2021`) ovat `scripts/paloasema.gd`:ssä.
+
 Tuotos: maanpinta 4 m ruudukkona (`h`, metrejä alueen alimmasta kohdasta, N2000-taso `base_n2000`), tiet, rakennukset,
 alueet (kentät, nurmet, metsät), aidat ja portit. 90-luvun tila: `DROP` (Kasarmi 5, 1998) ja `start_date` > 1999 pois.
 
@@ -349,7 +353,8 @@ torni (x 23–27, z 12,7–16,3): runko 15 m ja harja 16,2 m (laser 16–17 m, 1
 Korkeudet MML:n laserkeilauksesta 2022 (sama ruutu R4334E3): koko keskustan ruudukko 1 m (x 7500–8600, z −6600…−5200),
 ei-maapisteiden maksimi miinus maan minimi, ja talokohtaiset ruudukot OSM-pohjan pisimmän sivun kehyksessä (työkalut
 scratchpadissa, eivät repossa; tulokset koodin kommenteissa). Kirkko: länsisiipi 3,6 m, kirkkosali 5→7,4 m, sali 5,6 m,
-kellotorni n. 20 m. Terveyskeskus 3–5 m. Alatalo räystäs 10 / harja 13 m. Urheilutalo sali 9–11 m, matalat osat 4–7 m.
+kellotorni n. 20 m. Terveyskeskus 3–5 m (pohja OSM way 508411673, haettu 2026-12-29: sama ääriviiva kuin maastokartassa 1996, lehti 342310, joten koko
+talo on 90-luvulta; maa laskee pohjan matkalla lounaaseen 2,8 m). Alatalo räystäs 10 / harja 13 m. Urheilutalo sali 9–11 m, matalat osat 4–7 m.
 Vesitorni 17–18 m (keskipiste 8062,5 / −5808). Vaalantie 3: räystäs 4,6 / harja 7,8, torni 8–9 m. K-Rauta (ei OSM:ssä):
 halli tien suuntaisessa kehyksessä (O 7800 / −5730, ax 0,897 / −0,441) u 7–49, v 24–48, 6–7 m. Paikat: Commons-kuvien
 {{Location}}-kamerapisteet (Vaalantie 3 ja 4, 19, Kolehmaisentie 1) ja OSM:n osoitteet.

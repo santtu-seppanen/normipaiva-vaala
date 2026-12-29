@@ -26,6 +26,8 @@ const SPRAY_COL := Color(0.95, 0.25, 0.65)
 const MAALAUS_U := -6.5  # salaisen maalauksen kohta muurissa (tasainen kohta tägin vasemmalla)
 const SprayGame := preload("res://scripts/spray_game.gd")
 const Lakit := preload("res://scripts/lakit.gd")
+const Ote := preload("res://scripts/ote.gd")
+const Pikku := preload("res://scripts/pikkuesineet.gd")
 const HILMA_EKA := "Kahtokee nyt tuota! Ne pentelit töhrii meijän linnaa. Messeniuskin istu siellä vankina kakskymmentä " + \
 	"vuotta, eikä hää kirjottanu seiniin mittään. Kirjotti Ruotsin historian paperille, niinku kunnon ihminen."
 const HILMA_HELLO := ["Päivää päivää. Istu vaikka hetkeksi.", "No, sieltä se nuori tulee. Pullaa on, jos on asiaa.",
@@ -131,8 +133,8 @@ func _rakenna(k: Node3D) -> void:
 		ch.position = Vector3(p.x, k.h(p.x, p.y), p.y)
 		ch.rotation.y = B.yaw_to(fwd3 if i == 0 else (fwd3 - Vector3(LINNA_AX.x, 0, LINNA_AX.y) * 0.8))
 		ch.play("Idle", 0.0)
-		var can := _purkki(SPRAY_COL if i == 0 else Color(0.2, 0.55, 0.95))
-		ch.attach("hand_r", can, Vector3(0, -0.05, 0.03))
+		var can := Pikku.spraypurkki(SPRAY_COL if i == 0 else Color(0.2, 0.55, 0.95))
+		Ote.hold(ch, "_r", can, 0.032, Vector3(0, -0.01, 0), {"pysty": 1.0})
 		_cans.append(can)
 		_teinit.append(ch)
 	Lakit.pipo(_teinit[0], Color(0.1, 0.1, 0.12), {"kaanne": Color(0.75, 0.13, 0.13), "tupsu": null})  # Janin pipo
@@ -158,7 +160,7 @@ func _rakenna(k: Node3D) -> void:
 	_spray.material_override = sm
 	_root.add_child(_spray)
 	# Pudonnut spraypullo (poliisi-huijauksen jälkeen).
-	_pullo = _purkki(SPRAY_COL)
+	_pullo = Pikku.spraypurkki(SPRAY_COL)
 	_pullo.rotation.z = PI / 2.0
 	var pp := lk(TAGI_U + 0.8, SEINA_V - 1.6)
 	_pullo.position = Vector3(pp.x, k.h(pp.x, pp.y) + 0.035, pp.y)
@@ -226,16 +228,6 @@ func _paivita_mulkku() -> void:
 	_mulkku.visible = maalattu
 	if maalattu and _mulkku.texture_albedo == null:
 		_mulkku.texture_albedo = ImageTexture.create_from_image(SprayGame.render(mulkku_pts, mulkku_drips))
-
-
-## Spraypurkki: lieriö, valkoinen olka, musta suutin ja värillinen korkki/raita.
-func _purkki(col: Color) -> Node3D:
-	var n := Node3D.new()
-	B.mesh(n, B.cyl(0.032, 0.032, 0.17, 12), Vector3.ZERO, Color(0.85, 0.86, 0.88))
-	B.mesh(n, B.cyl(0.033, 0.033, 0.09, 12), Vector3(0, -0.01, 0), col)
-	B.mesh(n, B.cyl(0.02, 0.031, 0.03, 12), Vector3(0, 0.1, 0), Color(0.88, 0.88, 0.9))
-	B.mesh(n, B.cyl(0.009, 0.009, 0.02, 8), Vector3(0, 0.124, 0), Color(0.1, 0.1, 0.1))
-	return n
 
 
 ## Tägin tekstuuri: kuplakirjaimet "KAJAANI ROC" (kesken), mustat ääriviivat, valumat ja sydän "J+T".

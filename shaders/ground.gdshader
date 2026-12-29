@@ -20,6 +20,12 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
+// Kuopan kaltevuus enintään noin 20 astetta OpenGL:llä (selain), jossa auringosta poispäin kääntyvä pinta on lähes musta:
+// muuten nurmella on matalassa auringossa mustia laikkuja. Työpöydällä arvo on ennallaan.
+vec2 loivaksi(vec2 g) {
+	return OUTPUT_IS_SRGB ? g / sqrt(1.0 + dot(g, g) / 0.1225) : g;
+}
+
 void fragment() {
 	vec2 p = wpos.xz;
 	float n = texture(noise_tex, p * scale * 0.15).r;
@@ -36,6 +42,7 @@ void fragment() {
 	float e = 0.4;
 	float fx = texture(noise_tex, (p + vec2(e, 0.0)) * fine_scale).r - f;
 	float fz = texture(noise_tex, (p + vec2(0.0, e)) * fine_scale).r - f;
-	vec3 nw = normalize(wnorm + vec3(-fx * bump * 6.0, 0.0, -fz * bump * 6.0));  // rinteen normaali + kuoppaisuus
+	vec2 g = loivaksi(vec2(fx, fz) * bump * 6.0);
+	vec3 nw = normalize(wnorm + vec3(-g.x, 0.0, -g.y));  // rinteen normaali + kuoppaisuus
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 }

@@ -24,9 +24,12 @@ const Looks := preload("res://scripts/looks.gd")
 const Sotilas := preload("res://scripts/sotilas.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Ampumarata := preload("res://scripts/ampumarata.gd")
+const Forest := preload("res://scripts/forest.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 
 const GROUND_LAYER := 16  # terrain.gd COLLISION_LAYER (Asento.solids tarkistaa maan tällä kerroksella)
+const VALLI_GL := 0.76  # maalialueen pintojen himmennys OpenGL:llä (selain)
+const METSA_X := 230.0  # metsän puolileveys radan keskeltä
 const TAULU_Z := 300.0  # taulujen etäisyys 300 m:n ampumapaikalta
 const RATA_DX := Ampumarata.RATA_DX
 const RADAT := Ampumarata.RADAT
@@ -192,14 +195,20 @@ func _build_world() -> void:
 	sun.rotation_degrees = Vector3(-42, -25, 0)
 	sun.light_energy = 1.15
 	sun.light_color = Color(1.0, 0.95, 0.86)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# OpenGL (selain) lisää varjostavan valon sRGB-arvona taivaan valon päälle: sama aurinko polttaisi hiekan valkoiseksi ja nurmen
+		# neonvihreäksi. Arvot laskettu niin, että varjoton hiekka on samanvärinen kuin lineaarisella summalla.
+		sun.light_energy = 0.32
+		sun.light_color = Color(1.0, 0.76, 0.58)  # lineaarisena (1; 0,54; 0,30)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 60.0
 	_stage.add_child(sun)
 	# Maa: hiekka ampumapaikoilla ja maalialueella, nurmi välissä; sivuilla kangas.
-	var grass := Color(0.38, 0.47, 0.24)
 	var w := RADAT * RATA_DX + 12.0
-	B.mesh(_stage, B.boxm(Vector3(400, 0.2, 800)), Vector3(0, -0.1, -150), Color(0.36, 0.42, 0.22))
-	B.mesh(_stage, B.boxm(Vector3(w, 0.02, TAULU_Z + 20.0)), Vector3(0, 0.0, -TAULU_Z * 0.5 + 5.0), grass)
+	var maa := func(koko: Vector3, p: Vector3, va: Color, vb: Color, k: float) -> void:
+		B.mesh(_stage, B.boxm(koko), p, va).material_override = B.shader_mat("res://shaders/ground.gdshader", {"color_a": va, "color_b": vb, "scale": k, "bump": 0.35})
+	maa.call(Vector3(METSA_X * 2.0 + 60.0, 0.2, 800), Vector3(0, -0.1, -150), Color(0.25, 0.29, 0.15), Color(0.42, 0.40, 0.26), 0.16)  # kangasmetsän pohja
+	maa.call(Vector3(w, 0.02, TAULU_Z + 20.0), Vector3(0, 0.0, -TAULU_Z * 0.5 + 5.0), Color(0.355, 0.43, 0.21), Color(0.43, 0.49, 0.26), 0.12)
 	for m: float in [300.0, 150.0, 50.0]:
 		var ap := Node3D.new()
 		ap.position = Vector3(0, 0, -(TAULU_Z - m))
@@ -214,6 +223,14 @@ func _build_world() -> void:
 	ma.position = Vector3(0, 0, -TAULU_Z)
 	_stage.add_child(ma)
 	_papers = Ampumarata.maalialue(ma)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# Valli on kallellaan aurinkoon päin: OpenGL:n sRGB-summa (aurinko + taivas) polttaa sen puhki, joten pinnat ovat tummemmat.
+		for mi: MeshInstance3D in ma.find_children("*", "MeshInstance3D", true, false):
+			var m := mi.material_override as StandardMaterial3D
+			if m and not mi in _papers and mi.mesh is not QuadMesh:
+				m = m.duplicate()
+				m.albedo_color = Color(m.albedo_color.r * VALLI_GL, m.albedo_color.g * VALLI_GL, m.albedo_color.b * VALLI_GL)
+				mi.material_override = m
 	_build_forest()
 	for z: float in [-60.0, -170.0, -260.0]:  # tuulilippuja radan reunoilla
 		for sx: float in [-1.0, 1.0]:
@@ -234,40 +251,43 @@ static func _rata_x(r: int) -> float:
 	return Ampumarata.rata_x(r)
 
 
-## Mäntymetsä radan molemmin puolin (ei radalle eikä vallin eteen), rungot ja latvukset MultiMeshinä.
+## Mäntymetsä radan molemmin puolin (ei radalle eikä vallin eteen): pelin yhteiset puumallit (forest.gd), seassa kuusia ja koivuja.
 func _build_forest() -> void:
-	var trunks: Array[Transform3D] = []
-	var crowns: Array[Transform3D] = []
+	var puut: Array = []
 	var r := RandomNumberGenerator.new()
 	r.seed = 6213
 	var half := RADAT * RATA_DX * 0.5 + 9.0
 	var tries := 0
-	while trunks.size() < 900 and tries < 9000:
+	while puut.size() < 1100 and tries < 9000:
 		tries += 1
-		var p := Vector3(r.randf_range(-260.0, 260.0), 0, r.randf_range(-420.0, 60.0))
-		if absf(p.x) < half and p.z > -TAULU_Z - 24.0:
+		var reuna := tries % 3 == 0  # tiheämpi reuna radan molemmin puolin
+		var p := Vector3(r.randf_range(-METSA_X, METSA_X), -0.05, r.randf_range(-420.0, 60.0))
+		if reuna:
+			p.x = (half + pow(r.randf(), 1.6) * 30.0) * (1.0 if r.randf() < 0.5 else -1.0)
+		elif tries % 7 == 0:  # metsän reuna ampumapaikkojen takana
+			p = Vector3(r.randf_range(-half - 30.0, half + 30.0), -0.05, 26.0 + pow(r.randf(), 1.5) * 34.0)
+		if absf(p.x) < half and p.z > -TAULU_Z - 24.0 and p.z < 26.0:
 			continue
-		if absf(p.x) < half + 6.0 and p.z > -12.0:
+		if absf(p.x) < half + 6.0 and p.z > -12.0 and p.z < 26.0:
 			continue
-		var h := r.randf_range(14.0, 21.0)
-		trunks.append(Transform3D(Basis().scaled(Vector3(1.0, h, 1.0) * r.randf_range(0.8, 1.1)), p + Vector3(0, h * 0.5, 0)))
-		for k in 2:
-			var cw := r.randf_range(2.4, 3.4) * (1.0 - 0.25 * k)
-			var basis := Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(cw, cw * 0.9, cw))
-			crowns.append(Transform3D(basis, p + Vector3(r.randf_range(-0.5, 0.5), h - 1.5 + k * 1.6, r.randf_range(-0.5, 0.5))))
-	for pair in [[B.cyl(0.11, 0.17, 1.0, 7), trunks, Color(0.42, 0.28, 0.18)], [B.sphere(1.0, 10), crowns, Color(0.16, 0.26, 0.13)]]:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = pair[0]
-		var list: Array[Transform3D] = pair[1]
-		mm.instance_count = list.size()
-		for i in list.size():
-			mm.set_instance_transform(i, list[i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = B.mat(pair[2])
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_stage.add_child(mmi)
+		var a := r.randf()
+		var sp: int = Forest.PINE if a < 0.86 else (Forest.SPRUCE if a < 0.94 else Forest.BIRCH)
+		puut.append({"pos": p, "h": r.randf_range(14.0, 21.0) if sp == Forest.PINE else r.randf_range(6.0, 13.0), "sp": sp})
+	for i in 260:  # taimikkoa ja pajukkoa metsän reunassa
+		var p := Vector3((half + r.randf_range(-1.0, 7.0)) * (1.0 if r.randf() < 0.5 else -1.0), -0.05, r.randf_range(-TAULU_Z - 20.0, 30.0))
+		if i % 4 == 0:
+			p = Vector3(r.randf_range(-half - 8.0, half + 8.0), -0.05, r.randf_range(24.0, 32.0))
+		if p.z > -14.0 and p.z < 22.0 and absf(p.x) < half + 6.0:
+			continue
+		var pensas := r.randf() < 0.5
+		puut.append({"pos": p, "h": r.randf_range(0.9, 1.9) if pensas else r.randf_range(1.2, 3.4), "sp": Forest.BUSH if pensas else (Forest.PINE if r.randf() < 0.6 else Forest.SPRUCE)})
+		if pensas:
+			puut[-1].pos.y -= float(puut[-1].h) * 0.32  # lehvistö alkaa maasta eikä rungon päästä
+	var f := Forest.new()
+	f.name = "Metsa"
+	f.process_priority = 10  # oma maailma: tarkkuustason katsojan paikka tästä kamerasta, ei pelikartan metsästä
+	_stage.add_child(f)
+	f.load_list(puut, 6213, 80.0)
 
 
 ## Tuulilippu (kartiopussi tangossa): pussin suunta ja täyteys tuulen mukaan (_step_flags).
@@ -1595,9 +1615,7 @@ func _ruotu_x(i: int, n: int) -> float:
 
 
 func _release_hands(ch: Node3D) -> void:
-	ch.clear_ik()
-	for lr in ["_l", "_r"]:
-		ch.set_open_hand(lr, 0.0)
+	Sotilas.laske_kivaari(ch)
 
 
 ## Rivin ja vääpelin pisteet kameran rajaukseen (jalat ja päälaki).

@@ -49,6 +49,8 @@ const W_TARKKA := 0.055
 const STOP_ARM := 14.0                # pysäytys aukeaa, kun viivaan on tämän verran
 const STOP_OVER := 8.0                # tämän verran ohi = tamburimajuri pysäyttää itse
 const GREY := Color(0.47, 0.5, 0.49)  # harmaa lomapuku (arvio)
+const Soittimet := preload("res://scripts/soittimet.gd")
+const Ote := preload("res://scripts/ote.gd")
 const BRASS := Color(0.86, 0.68, 0.24)
 ## Rumpukuviot: [isku tahdissa, kapula].
 const KUVIOT := [
@@ -398,84 +400,37 @@ func _equip(m: Dictionary) -> void:
 	var steel := Color(0.78, 0.8, 0.82)
 	match String(m.instr):
 		"trumpetti":
-			var n := Node3D.new()
+			var n: Node3D = Soittimet.trumpetti()
 			n.position = Vector3(0, 1.585, -0.13)
 			ch.add_child(n)
-			_bm(n, B.cyl(0.011, 0.011, 0.44, 8), Vector3(0, 0, -0.24), Vector3(90, 0, 0))
-			_bm(n, B.cyl(0.011, 0.06, 0.13, 14), Vector3(0, 0, -0.5), Vector3(90, 0, 0))
-			B.mesh(n, B.cyl(0.055, 0.055, 0.004, 14), Vector3(0, 0, -0.56), Color(0.3, 0.22, 0.08), Vector3(90, 0, 0))
-			_bm(n, B.cyl(0.009, 0.009, 0.24, 8), Vector3(0, -0.05, -0.26), Vector3(90, 0, 0))
-			for k in 3:
-				_bm(n, B.cyl(0.011, 0.011, 0.075, 8), Vector3(0, -0.015, -0.2 - k * 0.032))
-			B.mesh(n, B.cyl(0.014, 0.008, 0.03, 8), Vector3(0, 0, 0.0), steel, Vector3(90, 0, 0))
-			_arm(ch, true, Vector3(0.035, 1.6, -0.36), 0.45)
-			_arm(ch, false, Vector3(-0.035, 1.55, -0.33), 0.45)
+			_arm(ch, true, n.position + Soittimet.TRUMPETTI_OIKEA + Vector3(0.03, 0.0, 0.05), 0.45)
+			_ote(ch, false, 0.021, n.position + Soittimet.TRUMPETTI_VASEN, Vector3.UP, Vector3.RIGHT)
 		"klarinetti":
 			var a := Vector3(0, 1.575, -0.12)
 			var b := Vector3(0, 1.13, -0.36)
-			B.tube(ch, a, b, 0.014, Color(0.06, 0.06, 0.07))
-			var bell := B.mesh(ch, B.cyl(0.014, 0.034, 0.07, 12), b, Color(0.06, 0.06, 0.07))
-			_span(bell, b + (a - b).normalized() * 0.035, b - (a - b).normalized() * 0.035)
-			for k in 5:
-				B.mesh(ch, B.sphere(0.008, 6), a.lerp(b, 0.25 + k * 0.13) + Vector3(0, 0.006, -0.014), steel)
+			ch.add_child(Soittimet.klarinetti(a, b))
 			_arm(ch, false, a.lerp(b, 0.38) + Vector3(-0.03, 0, 0), 0.3)
 			_arm(ch, true, a.lerp(b, 0.72) + Vector3(0.03, 0, 0), 0.3)
 		"pasuuna":
-			var n := Node3D.new()
+			var n: Node3D = Soittimet.pasuuna()
 			n.position = Vector3(0, 1.585, -0.13)
 			ch.add_child(n)
-			_bm(n, B.cyl(0.011, 0.011, 0.66, 8), Vector3(-0.1, 0.03, -0.08), Vector3(90, 0, 0))   # runko vasemman olan yli
-			_bm(n, B.cyl(0.011, 0.1, 0.2, 16), Vector3(-0.1, 0.03, -0.51), Vector3(90, 0, 0))    # kello eteen
-			B.mesh(n, B.cyl(0.092, 0.092, 0.004, 16), Vector3(-0.1, 0.03, -0.605), Color(0.3, 0.22, 0.08), Vector3(90, 0, 0))
-			_bm(n, B.cyl(0.011, 0.011, 0.1, 8), Vector3(-0.05, 0.015, 0.25), Vector3(0, 0, 90))  # virityslenkki takana
-			_bm(n, B.cyl(0.009, 0.009, 0.36, 8), Vector3(0.0, 0.0, 0.07), Vector3(90, 0, 0))     # suukappaleputki
-			var slide := Node3D.new()
-			n.add_child(slide)
-			for yy: float in [0.0, -0.075]:
-				_bm(slide, B.cyl(0.009, 0.009, 0.62, 8), Vector3(0, yy, -0.36), Vector3(90, 0, 0))
-			_bm(slide, B.cyl(0.009, 0.009, 0.075, 8), Vector3(0, -0.0375, -0.67))
-			_bm(slide, B.cyl(0.008, 0.008, 0.075, 8), Vector3(0, -0.0375, -0.3))
-			m["slide"] = slide
-			_arm(ch, false, Vector3(-0.04, 1.56, -0.2), 0.4)
+			m["slide"] = n.get_node("luisti")
+			_ote(ch, false, 0.0095, n.position + Soittimet.PASUUNA_VASEN, Vector3.UP, Vector3.RIGHT)
 		"baritoni", "tuuba":
-			# Pystykelloinen torvi rinnan edessä: kello nousee vasemman olan edestä pään viereen (ei kasvojen eteen),
-			# runkoputki kiertää alhaalta oikealle venttiileille ja suukappaleputki nousee suulle.
+			# Pystykelloinen torvi rinnan edessä: kello nousee vasemman olan edestä pään viereen, suuputki männiltä suulle.
 			var big := String(m.instr) == "tuuba"
-			var k := 1.3 if big else 1.0
-			var rb := 0.115 * k * (1.12 if big else 1.0)
-			var bx := -(0.155 + rb)  # kellon reuna jää pään viereen
-			var n := Node3D.new()
-			n.position = Vector3(0.0, 1.13, -0.25 - (0.03 if big else 0.0))
+			var at := Vector3(0.0, 1.13, -0.25 - (0.03 if big else 0.0))
+			var n: Node3D = Soittimet.baritoni(big, Vector3(0, 1.575, -0.12) - at)
+			n.position = at
 			ch.add_child(n)
-			var top := (1.74 if big else 1.66) - 1.13
-			_bm(n, B.cyl(rb, 0.04 * k, 0.34 * k, 18), Vector3(bx, top - 0.17 * k, 0.0))                      # kello
-			B.mesh(n, B.cyl(rb - 0.008, rb - 0.008, 0.005, 18), Vector3(bx, top - 0.004, 0.0), Color(0.3, 0.22, 0.08))
-			_bm(n, B.cyl(rb + 0.007, rb + 0.007, 0.012, 18), Vector3(bx, top - 0.006, 0.0))                  # kellon reunus
-			var low := -0.24 * k
-			_bm(n, B.cyl(0.04 * k, 0.036 * k, top - 0.34 * k - low, 10), Vector3(bx, (top - 0.34 * k + low) * 0.5, 0.0))  # runko alas
-			var rx := 0.06 * k
-			_bm(n, B.cyl(0.036 * k, 0.036 * k, rx - bx, 10), Vector3((bx + rx) * 0.5, low, 0.0), Vector3(0, 0, 90))  # alakaari
-			_bm(n, B.sphere(0.04 * k, 8), Vector3(bx, low, 0.0))
-			_bm(n, B.sphere(0.04 * k, 8), Vector3(rx, low, 0.0))
-			_bm(n, B.cyl(0.026 * k, 0.034 * k, 0.3 * k, 10), Vector3(rx, low + 0.15 * k, 0.0))              # nousuputki oikealla
-			for v in 3:
-				_bm(n, B.cyl(0.014, 0.014, 0.12, 8), Vector3(-0.045 + v * 0.036, low + 0.3 * k, -0.045))      # venttiilit
-				B.mesh(n, B.cyl(0.012, 0.012, 0.012, 8), Vector3(-0.045 + v * 0.036, low + 0.3 * k + 0.07, -0.045), steel)
-			_bm(n, B.cyl(0.012, 0.012, 0.13 + rx, 8), Vector3((rx - 0.065) * 0.5, low + 0.3 * k, 0.0), Vector3(0, 0, 90))
-			var mouth := Vector3(0, 1.575, -0.12)
-			var lead := B.tube(ch, mouth, n.position + Vector3(-0.065, low + 0.3 * k, 0.0), 0.009, BRASS)
-			if lead is MeshInstance3D:
-				(lead as MeshInstance3D).material_override = _brass_mat
-			_arm(ch, false, n.position + Vector3(bx + 0.02, low + 0.14 * k, -0.045 * k), 0.35)
-			_arm(ch, true, n.position + Vector3(0.03, low + 0.3 * k + 0.085, -0.06), 0.4)
+			_ote(ch, false, n.get_meta("runko_r"), at + (n.get_meta("vasen") as Vector3), Vector3.UP, Vector3(0.5, 0, 0.85))
+			_arm(ch, true, at + (n.get_meta("oikea") as Vector3) + Vector3(0.055, 0.0, 0.03), 0.4)
 		"bassorumpu":
 			var n := Node3D.new()
 			n.position = Vector3(0, 1.1, -0.45)
 			ch.add_child(n)
-			B.mesh(n, B.cyl(0.34, 0.34, 0.3, 28), Vector3.ZERO, Color(0.14, 0.2, 0.42), Vector3(0, 0, 90))
-			for sx: float in [-1.0, 1.0]:
-				B.mesh(n, B.cyl(0.335, 0.335, 0.008, 28), Vector3(sx * 0.155, 0, 0), Color(0.94, 0.93, 0.88), Vector3(0, 0, 90))  # kalvo
-				B.mesh(n, B.cyl(0.352, 0.352, 0.03, 28), Vector3(sx * 0.13, 0, 0), Color(0.6, 0.42, 0.22), Vector3(0, 0, 90))    # vanne
+			_rumpu(n, "iso", Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(0.15, 0, 0)), 0.335, 0.3, Color(0.14, 0.2, 0.42), Color(0.6, 0.42, 0.22))
 			B.tube(ch, Vector3(-0.12, 1.47, -0.02), Vector3(-0.1, 1.42, -0.42), 0.012, Color(0.9, 0.9, 0.88))  # kantohihna
 			B.tube(ch, Vector3(0.12, 1.47, -0.02), Vector3(0.1, 1.42, -0.42), 0.012, Color(0.9, 0.9, 0.88))
 			var mal := Node3D.new()
@@ -488,13 +443,7 @@ func _equip(m: Dictionary) -> void:
 			n.position = Vector3(-0.05, 1.0, -0.33)
 			n.rotation_degrees = Vector3(-10, 0, -8)
 			ch.add_child(n)
-			B.mesh(n, B.cyl(0.175, 0.175, 0.13, 24), Vector3.ZERO, Color(0.16, 0.24, 0.5))
-			B.mesh(n, B.cyl(0.17, 0.17, 0.006, 24), Vector3(0, 0.067, 0), Color(0.95, 0.94, 0.9))
-			for yy: float in [-0.06, 0.06]:
-				B.mesh(n, B.cyl(0.182, 0.182, 0.018, 24), Vector3(0, yy, 0), steel)
-			for k in 8:  # kiristysruuvit
-				var a := TAU * k / 8.0
-				B.mesh(n, B.cyl(0.004, 0.004, 0.12, 5), Vector3(cos(a) * 0.185, 0, sin(a) * 0.185), steel)
+			_rumpu(n, "pikku", Transform3D(Basis.IDENTITY, Vector3(0, 0.07, 0)), 0.172, 0.13, Color(0.16, 0.24, 0.5), Color(0.80, 0.81, 0.83))
 			B.tube(ch, Vector3(-0.1, 1.47, 0.0), Vector3(-0.2, 1.06, -0.3), 0.012, Color(0.9, 0.9, 0.88))  # kantohihna vasemmalta olalta
 			var st := Node3D.new()
 			ch.add_child(st)
@@ -507,6 +456,20 @@ func _equip(m: Dictionary) -> void:
 			m["mace"] = _stick(st, 1.25, 0.019, Color(0.42, 0.26, 0.13))
 			m["mace_ball"] = B.mesh(ch, B.sphere(0.065, 12), Vector3.ZERO, steel)
 			_arm(ch, false, Vector3(-0.3, 0.95, -0.02), 0.2)
+
+
+## Marssirumpu (soittimet.gd rumpu): sininen kuori ja vanteet; tf vie kannen keskikohdan paikalleen.
+func _rumpu(n: Node3D, nimi: String, tf: Transform3D, r: float, syv: float, kuori: Color, vanne: Color) -> void:
+	Soittimet._osa(n, "marssirumpu_" + nimi, func(m: Soittimet.Muoto) -> void:
+		m.tf = tf
+		Soittimet.rumpu(m, Vector3.ZERO, r, syv, Soittimet._muovi(kuori, 0.25), Soittimet._muovi(vanne, 0.4), 10))
+
+
+## Käsi putken ympärille (ote.gd tartu) hahmon avaruudessa: p = kohta, akseli = putken suunta, sisaan = kämmenen painosuunta.
+func _ote(ch: Node3D, right: bool, sade: float, p: Vector3, akseli: Vector3, sisaan: Vector3) -> void:
+	var lr := "_r" if right else "_l"
+	var sd := 1.0 if right else -1.0
+	Ote.tartu(ch, lr, sade, p, akseli.normalized(), sisaan.normalized(), Vector3(-sd * 0.5, 0.25, -0.85).normalized(), ch.bone_position("upperarm" + lr) + Vector3(sd * 0.4, -0.4, 0.15))
 
 
 func _build_band() -> void:
@@ -940,7 +903,7 @@ func _place_all() -> void:
 			"pasuuna":
 				var ext := (0.11 + 0.1 * sin(_t * 2.1 + sd)) if moving else 0.03
 				(m.slide as Node3D).position.z = -ext
-				_arm(ch, true, Vector3(0.0, 1.55, -0.43 - ext), 0.35)
+				_ote(ch, true, 0.006, Vector3(0, 1.585, -0.13 - ext) + Soittimet.PASUUNA_OIKEA, -Soittimet.PASUUNA_ALA, Vector3(-0.6, 0.5, -0.6))
 			"bassorumpu":
 				var hit := maxf(0.0, 1.0 - bf / 0.3) if (moving or b < 0.0 and _phase == "marssi") else 0.0
 				var hand := Vector3(0.4, 1.2, -0.42).lerp(Vector3(0.36, 1.13, -0.45), hit)

@@ -8,6 +8,8 @@ extends "res://scripts/kota_minigame.gd"
 ## mokki.gd:n lapsi: origo = haudan keskikohta maan tasalla, pelaaja katsoo -Z-suuntaan (+Z = pelaajan puoli),
 ## kouru ja tynnyri ovat +X-puolella (kameran oikealla).
 
+const Tv := preload("res://scripts/tervahauta_valineet.gd")
+const Pikku := preload("res://scripts/pikkuesineet.gd")
 const EYE := Vector3(0.25, 1.6, 3.5)
 const POHJA_LIFT := 0.035  # haudan pohjan paksuus maan päällä
 const WALK_RING := Vector2(2.2, 5.0)  # kävelyalue haudan keskeltä (m)
@@ -59,6 +61,7 @@ var burned_t := 0.0
 var out_t := 0.0
 var watch_t := 0.0
 
+var _malleja := 0  # tehtyjä kantoja ja turpeita: muoto vaihtuu
 var _stumps: Array = []  # [{base: Vector3, top: Vector3, done: bool, node: Node3D, marker: MeshInstance3D, ring: int}]
 var _turfs: Array = []  # [{pos: Vector3, normal: Vector3, done: bool, node: Node3D, marker: MeshInstance3D}]
 var _holes: Array = []  # ilmareiät [{pos, node}]
@@ -76,7 +79,6 @@ var _act_cd := 0.0
 var _armed := false
 var _light_p := 0.0
 var _smoke: CPUParticles3D
-var _smoke_mat: StandardMaterial3D
 var _glow: OmniLight3D
 var _fire_snd: AudioStreamPlayer3D
 var _flares: Array = []  # [{slot: int, node: Node3D}]
@@ -209,23 +211,13 @@ static func ground_disc(r: float, lift: float, gy: Callable, col: Color) -> Mesh
 
 
 func _make_stump(length: float, radius: float) -> Node3D:
-	var n := Node3D.new()
-	B.mesh(n, B.cyl(radius, radius * 1.04, length, 10), Vector3.ZERO, Color(0.38, 0.27, 0.17))
-	B.mesh(n, B.cyl(radius * 0.97, radius * 0.97, 0.012, 10), Vector3(0, length / 2.0 + 0.004, 0), Color(0.82, 0.68, 0.46))
-	B.mesh(n, B.cyl(radius * 1.0, radius * 1.0, 0.012, 10), Vector3(0, -length / 2.0 - 0.004, 0), Color(0.72, 0.58, 0.38))
-	# Halkaisun pinta: vaalea sivu ja halkeamaviiva.
-	B.mesh(n, B.boxm(Vector3(radius * 0.18, length * 0.96, radius * 0.1)), Vector3(0, 0, radius * 0.97), Color(0.2, 0.14, 0.09))
-	return n
+	_malleja += 1
+	return Pikku.tervaspuu(length, radius, _malleja)
 
 
 func _make_turf(size: Vector3) -> Node3D:
-	var n := Node3D.new()
-	B.mesh(n, B.boxm(Vector3(size.x, size.y * 0.7, size.z)), Vector3(0, -size.y * 0.15, 0), Color(0.3, 0.2, 0.12))
-	B.mesh(n, B.boxm(Vector3(size.x * 1.02, size.y * 0.35, size.z * 1.02)), Vector3(0, size.y * 0.25, 0), Color(0.3, 0.42, 0.16))
-	for k in 5:
-		B.mesh(n, B.boxm(Vector3(0.02, 0.05, 0.02)), Vector3((k - 2) * size.x * 0.2, size.y * 0.46, sin(k * 2.1) * size.z * 0.25),
-			Color(0.38, 0.52, 0.2))
-	return n
+	_malleja += 1
+	return Pikku.turve(size, _malleja)
 
 
 func _build_slots() -> void:
@@ -292,23 +284,14 @@ func _build_gutter() -> void:
 	gut.rotation.y = 0.0
 	gut.rotation.z = atan2(d.y, d.x)
 	var len := d.length()
-	var wood := Color(0.45, 0.33, 0.2)
-	B.mesh(gut, B.boxm(Vector3(len, 0.03, 0.14)), Vector3.ZERO, wood)
-	for sz in [-0.07, 0.07]:
-		B.mesh(gut, B.boxm(Vector3(len, 0.07, 0.025)), Vector3(0, 0.04, sz), wood.darkened(0.15))
+	gut.add_child(Tv.kouru(len))
 	# Telineet kourun alla.
-	B.mesh(self, B.boxm(Vector3(0.06, GUTTER_TO.y, 0.06)), Vector3(GUTTER_TO.x - 0.1, GUTTER_TO.y / 2.0, GUTTER_TO.z), wood.darkened(0.25))
-	# Tynnyri: vanerinen tervatynnyri vanteineen, osin maassa; sisällä musta terva.
-	var barrel := Node3D.new()
+	B.mesh(self, B.boxm(Vector3(0.06, GUTTER_TO.y, 0.06)), Vector3(GUTTER_TO.x - 0.1, GUTTER_TO.y / 2.0, GUTTER_TO.z), Color(0.34, 0.25, 0.15))
+	# Kimpitynnyri vanteineen, osin maassa; sisällä musta terva.
+	var barrel: Node3D = Tv.tynnyri()
 	barrel.position = BARREL_POS + Vector3(0, ground_y(Vector2(BARREL_POS.x, BARREL_POS.z)), 0)
 	barrel.name = "Tynnyri"
 	add_child(barrel)
-	B.mesh(barrel, B.cyl(0.26, 0.26, 0.5, 14), Vector3(0, 0.0, 0), Color(0.5, 0.34, 0.18))
-	B.mesh(barrel, B.cyl(0.2, 0.2, 0.505, 14), Vector3(0, 0.0, 0), Color(0.5, 0.34, 0.18))
-	for hy in [-0.14, 0.16]:
-		B.mesh(barrel, B.cyl(0.262, 0.262, 0.03, 14), Vector3(0, hy, 0), Color(0.18, 0.18, 0.2))
-	var mouth := B.mesh(barrel, B.cyl(0.22, 0.22, 0.01, 14), Vector3(0, 0.255, 0), Color(0.04, 0.03, 0.02))
-	mouth.name = "TervaPinta"
 	B.mesh(self, B.cyl(0.45, 0.5, 0.03, 16), barrel.position + Vector3(0, 0.02, 0), Color(0.15, 0.1, 0.07))  # kaivettu kuoppa
 	_stream = B.mesh(self, B.cyl(0.012, 0.012, 1.0, 6), Vector3(GUTTER_TO.x + len * 0.0 + 0.2, 0.2, GUTTER_TO.z), Color(0.08, 0.05, 0.03))
 	_stream.visible = false
@@ -329,13 +312,8 @@ func _build_effects() -> void:
 	_smoke.scale_amount_min = 0.7
 	_smoke.scale_amount_max = 1.5
 	_smoke.scale_amount_curve = _grow_curve()
-	var puff := SphereMesh.new()
-	puff.radius = 0.18
-	puff.height = 0.36
-	_smoke_mat = B.unshaded(Color(0.95, 0.95, 0.9, 0.5))
-	_smoke_mat.vertex_color_use_as_albedo = true
-	puff.material = _smoke_mat
-	_smoke.mesh = puff
+	_smoke.color_ramp = savuramppi()
+	_smoke.mesh = Tv.savulaikka(0.62)
 	add_child(_smoke)
 	_glow = OmniLight3D.new()
 	_glow.position = Vector3(0, 1.0, 0.6)
@@ -345,7 +323,15 @@ func _build_effects() -> void:
 	add_child(_glow)
 
 
-func _grow_curve() -> Curve:
+## Savu ilmestyy pehmeästi ja haihtuu.
+static func savuramppi() -> Gradient:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.12, 0.6, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
+	return g
+
+
+static func _grow_curve() -> Curve:
 	var c := Curve.new()
 	c.add_point(Vector2(0, 0.3))
 	c.add_point(Vector2(1, 1.6))
@@ -435,23 +421,18 @@ func _set_hand(kind: String) -> void:
 			rod.position = (p0 + p1) / 2.0
 			rod.basis = Basis(Quaternion(Vector3.UP, dir))
 			_hand.add_child(rod)
-			B.mesh(rod, B.cyl(0.018, 0.018, p0.distance_to(p1), 14), Vector3.ZERO, Color(0.72, 0.58, 0.36))
-			_varret = [[rod, -0.06, 0.018], [rod, 0.2, 0.018]]
-			B.mesh(rod, B.boxm(Vector3(0.05, 0.05, 0.05)), Vector3(0, -p0.distance_to(p1) / 2.0 + 0.04, 0), Color(0.5, 0.36, 0.2))  # kahva
-			var blade := Node3D.new()
-			blade.position = Vector3(0, p0.distance_to(p1) / 2.0 + 0.1, 0)
-			rod.add_child(blade)
-			B.mesh(blade, B.boxm(Vector3(0.22, 0.3, 0.014)), Vector3.ZERO, Color(0.6, 0.62, 0.66))
-			B.mesh(blade, B.boxm(Vector3(0.23, 0.03, 0.02)), Vector3(0, 0.12, 0), Color(0.82, 0.84, 0.88))
+			var l: Node3D = Tv.lapio()  # terän kärki 0,25 m varren pään p1 edessä, kovera puoli ylös
+			l.position.y = p0.distance_to(p1) / 2.0 + 0.25 - Tv.LAPIO_PITUUS
+			rod.add_child(l)
+			_varret = [[rod, -0.06, Tv.LAPIO_R], [rod, 0.2, Tv.LAPIO_R]]
 		"soihtu":
 			_hand.position = Vector3(0.3, -0.3, -0.55)
-			var st := B.mesh(_hand, B.cyl(0.02, 0.02, 0.6, 14), Vector3(0, 0.1, 0), Color(0.5, 0.36, 0.2))
+			var st: Node3D = Tv.soihtu()
+			st.position = Vector3(0, 0.1, 0)
 			st.rotation_degrees = Vector3(20, 0, -8)
+			_hand.add_child(st)
 			_varret = [[st, -0.12, 0.02]]
-			B.mesh(st, B.cyl(0.034, 0.028, 0.09, 12), Vector3(0, 0.27, 0), Color(0.16, 0.1, 0.06))  # tervattu tuohi- ja riepukäärö päässä
-			var flame := B.mesh(_hand, B.cyl(0.0, 0.055, 0.22, 10), st.transform * Vector3(0, 0.31, 0) + Vector3(0, 0.1, 0), Color(1.0, 0.6, 0.15))
-			flame.material_override = B.unshaded(Color(1.0, 0.6, 0.15, 0.85))
-			flame.name = "Liekki"
+			(st.get_node("Liekki") as Node3D).global_rotation = Vector3.ZERO  # tuli nousee suoraan ylös
 
 
 ## Kädet lapion ja soihdun varressa (oikea lähempänä, vasen lapion varren keskellä). Ote lasketaan kerran työkalua kohden.
@@ -487,9 +468,6 @@ func _animate_hand(delta: float) -> void:
 			rest = Vector3(0.3, -0.3, -0.55)
 	_hand.position = rest + Vector3(-0.1, 0.12, -0.22) * s + Vector3(0.006 * sin(_t * 1.7), 0.005 * sin(_t * 2.3), 0)
 	_hand.rotation.x = -0.9 * s
-	var fl := _hand.get_node_or_null("Liekki")
-	if fl != null:
-		fl.scale = Vector3(1.0 + 0.2 * sin(_t * 17.0), 1.0 + 0.3 * sin(_t * 13.0 + 1.0), 1.0 + 0.2 * sin(_t * 15.0))
 
 
 # --- Tähtäys --------------------------------------------------------------------------------------------------------
@@ -939,11 +917,9 @@ func _puff(pos: Vector3, col: Color, n: int) -> void:
 	p.initial_velocity_min = 0.4
 	p.initial_velocity_max = 1.0
 	p.gravity = Vector3(0, -0.8, 0)
-	var m := SphereMesh.new()
-	m.radius = 0.04
-	m.height = 0.08
-	m.material = B.unshaded(col)
-	p.mesh = m
+	p.mesh = Tv.savulaikka(0.16)
+	p.color = col
+	p.color_ramp = savuramppi()
 	add_child(p)
 	_add_debris(p, 1.6)
 

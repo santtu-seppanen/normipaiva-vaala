@@ -181,10 +181,10 @@ func paivita(kumarrus: float, tyokalut: Dictionary) -> void:
 # --- Yhden käden työkalu katseessa ---------------------------------------------------------------------------------
 
 const KASIVARSI_OTE := [5.236, Vector3(1.0, 0.1, 0.1)]  # kierto ja kyynär (hae: sama asento kuin ranni_game.gd harja)
-const VARSI_R := 0.0145
 var _tk: Node3D  # työkalu kameran lapsena
 var _tk_laji := ""
 var _tk_ote := {}
+var _tk_otteet := {}  # laji -> ote
 var _tk_t := -1.0  # heilautuksen aika
 
 
@@ -200,8 +200,9 @@ func tyokalu(laji: String) -> void:
 		return
 	_tk = tee_tyokalu(laji)
 	peli._cam.add_child(_tk)
-	if _tk_ote.is_empty():
-		_tk_ote = ote("_r", VARSI_R, Vector3(0, 0.07, 0), KASIVARSI_OTE[0], KASIVARSI_OTE[1])
+	if not _tk_otteet.has(laji):
+		_tk_otteet[laji] = ote("_r", VARRET[laji], Vector3(0, 0.07, 0), KASIVARSI_OTE[0], KASIVARSI_OTE[1])
+	_tk_ote = _tk_otteet[laji]
 
 
 func heilauta() -> void:
@@ -229,39 +230,29 @@ func paivita_tyokalu(delta: float, jatkuva := false) -> void:
 	paivita(0.1, {"_r": [_tk_ote, peli._cam.transform * _tk.transform]})
 
 
+## Varren säde käden kohdalla: ote sovitetaan jokaiseen varteen erikseen.
+const VARRET := {"sorkkarauta": 0.0125, "vasara": 0.0158, "avain": 0.0135, "pensseli": 0.0145}
+
+
+## Työkalu käden kehyksessä: varsi +Y, otteen keskikohta y 0,07 ja lyövä tai tarttuva pää -Z:aan.
 static func tee_tyokalu(laji: String) -> Node3D:
-	const B := preload("res://scripts/build.gd")
 	var n := Node3D.new()
-	var teras := Color(0.62, 0.64, 0.67)
-	var puu := Color(0.7, 0.52, 0.3)
 	match laji:
 		"sorkkarauta":
-			var pun := Color(0.72, 0.12, 0.09)
-			B.mesh(n, B.cyl(VARSI_R, VARSI_R, 0.46, 6), Vector3(0, 0.2, 0), pun)
-			B.mesh(n, B.cyl(0.013, 0.0145, 0.07, 6), Vector3(0, 0.455, -0.012), teras, Vector3(-25, 0, 0))
-			B.mesh(n, B.cyl(0.010, 0.013, 0.06, 6), Vector3(0, 0.497, -0.05), teras, Vector3(-70, 0, 0))
-			for sx: float in [-1.0, 1.0]:
-				B.mesh(n, B.boxm(Vector3(0.008, 0.005, 0.04)), Vector3(sx * 0.007, 0.502, -0.09), teras.lightened(0.2), Vector3(-12, 0, 0))
-			B.mesh(n, B.boxm(Vector3(0.026, 0.05, 0.007)), Vector3(0, -0.05, 0), teras.lightened(0.15))
-		"vasara":
-			B.mesh(n, B.cyl(0.012, VARSI_R, 0.33, 14), Vector3(0, 0.145, 0), puu)
-			B.mesh(n, B.sphere(0.0155, 12), Vector3(0, -0.02, 0), puu)
-			B.mesh(n, B.boxm(Vector3(0.026, 0.03, 0.05)), Vector3(0, 0.31, 0), teras.darkened(0.35))
-			B.mesh(n, B.cyl(0.016, 0.014, 0.035, 16), Vector3(0, 0.31, -0.042), teras, Vector3(-90, 0, 0))
-			for sx: float in [-1.0, 1.0]:
-				B.mesh(n, B.boxm(Vector3(0.009, 0.011, 0.07)), Vector3(sx * 0.008, 0.303, 0.05), teras.darkened(0.2), Vector3(14, sx * 5.0, 0))
-		"avain":
-			B.mesh(n, B.cyl(VARSI_R * 0.8, VARSI_R, 0.26, 14), Vector3(0, 0.11, 0), teras.darkened(0.1))
-			B.mesh(n, B.cyl(0.032, 0.032, 0.016, 20), Vector3(0, 0.255, 0), teras, Vector3(90, 0, 0))
-			B.mesh(n, B.boxm(Vector3(0.018, 0.045, 0.015)), Vector3(-0.02, 0.295, 0), teras)
-			B.mesh(n, B.boxm(Vector3(0.016, 0.034, 0.014)), Vector3(0.018, 0.288, 0), teras.lightened(0.1))
-			B.mesh(n, B.cyl(0.007, 0.007, 0.022, 12), Vector3(0.004, 0.248, 0), Color(0.25, 0.25, 0.27), Vector3(0, 0, 90))
+			n.add_child(preload("res://scripts/omat_tyokalut.gd").sorkkarauta(0.0125))
+		"vasara":  # lyöntipinta +X -> -Z
+			var v := preload("res://scripts/tyokalut.gd").vasara()
+			v.rotation.y = PI / 2.0
+			n.add_child(v)
+		"avain":  # 12" jakoavain: origo varren keskellä, leuat ylhäällä
+			var a := preload("res://scripts/pihatyokalut.gd").jakoavain()
+			a.scale = Vector3.ONE * 1.5
+			a.position.y = 0.10
+			n.add_child(a)
 		"pensseli":
-			B.mesh(n, B.cyl(0.011, VARSI_R, 0.24, 14), Vector3(0, 0.1, 0), puu)
-			B.mesh(n, B.boxm(Vector3(0.075, 0.05, 0.022)), Vector3(0, 0.24, 0), teras)
-			var harjas := Color(0.09, 0.055, 0.035)  # tervassa
-			for i in 9:
-				B.mesh(n, B.boxm(Vector3(0.0075, 0.075 - 0.002 * absf(i - 4.0), 0.018)), Vector3((i - 4) * 0.0082, 0.3, 0), harjas.lightened(0.04 * (i % 2)))
+			var h := preload("res://scripts/tervavalineet.gd").harja()
+			(h.get_meta("karvat") as ShaderMaterial).set_shader_parameter("terva", 0.85)  # kastettu
+			n.add_child(h)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n

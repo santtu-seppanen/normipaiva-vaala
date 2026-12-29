@@ -52,6 +52,7 @@ const Liikkeet := preload("res://scripts/vaala_liikkeet.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const Polkupyora := preload("res://scripts/polkupyora.gd")
 const Soutuvene := preload("res://scripts/soutuvene.gd")
+const TorinTavarat := preload("res://scripts/torin_tavarat.gd")
 ## Mökin pihapiiri Vaalan maailman alussa (mopomatkan lähtö näyttää samalta kuin mökillä): rakennukset tehdään
 ## mökin omilla rakennusfunktioilla (mokki.gd ladataan ajonaikaisesti: mokki.gd -> mopo.gd -> vaala.gd).
 const MOKKI_PATH := "res://scripts/mokki.gd"
@@ -7282,18 +7283,24 @@ func _build_stalls() -> void:
 		var at := func(u: float, v: float, up: float) -> Vector3:
 			var q: Vector2 = c + ax * u + ay * v
 			return Vector3(q.x, y + up, q.y)
-		B.mesh(self, B.boxm(Vector3(3.0, 0.08, 1.4)), at.call(0, 0, 0.85), Color(0.55, 0.4, 0.25), Vector3(0, deg, 0))
-		B.mesh(self, B.boxm(Vector3(3.0, 0.8, 0.06)), at.call(0, -0.68, 0.43), Color(0.45, 0.32, 0.2), Vector3(0, deg, 0))
-		for u in [-1.4, 1.4]:
-			for v in [-0.65, 0.65]:
-				B.mesh(self, B.cyl(0.04, 0.04, 2.3, 6), at.call(u, v, 1.15), Color(0.85, 0.85, 0.82))
+		var koju := Node3D.new()  # +X = torin pituussuunta, +Z = asiakkaan puoli
+		koju.name = "Torikoju%d" % k
+		koju.transform = Transform3D(Basis(Vector3.UP, -yaw), at.call(0, 0, 0))
+		add_child(koju)
+		koju.add_child(TorinTavarat.myyntipoyta(3.0, 1.4, 0.89, true))
+		for u: float in [-1.42, 1.42]:
+			for z: float in [-0.74, 0.74]:
+				var t := TorinTavarat.tolppa(2.29)
+				t.position = Vector3(u, 0, z)
+				koju.add_child(t)
 		B.kamerakatto(self, Vector3(3.12, 0.05, 1.7), at.call(0, 0, 2.32), Vector3(0, deg_to_rad(deg), 0))
-		for s in 6:
-			B.mesh(self, B.boxm(Vector3(0.52, 0.05, 1.7)), at.call(-1.3 + s * 0.52, 0, 2.32),
-				cols[k] if s % 2 == 0 else Color(0.97, 0.96, 0.92), Vector3(0, deg, 0))
-		# Myytävää: laatikoita pöydällä.
-		for u in [-0.9, 0.0, 0.9]:
-			B.mesh(self, B.boxm(Vector3(0.6, 0.18, 0.4)), at.call(u, -0.2, 0.98), cols[(k + int(u + 1.0)) % 4].lightened(0.3), Vector3(0, deg, 0))
+		var katos := TorinTavarat.raitakatos(3.12, 1.7, cols[k])
+		katos.position.y = 2.33
+		koju.add_child(katos)
+		for i in 8:  # tavarat kahdessa rivissä
+			var t := TorinTavarat.tavara(["mansikka", "vihannes", "kala", "leipa"][k], i)
+			t.position = Vector3(-1.05 + (i % 4) * 0.70, 0.89, 0.42 - (i / 4) * 0.46)
+			koju.add_child(t)
 		var cs := B.box_shape(Vector3(3.0, 1.0, 1.4), Vector3.ZERO)
 		cs.transform = Transform3D(Basis(Vector3.UP, -yaw), at.call(0, 0, 0.5))
 		body.add_child(cs)
@@ -7579,15 +7586,7 @@ func _build_kokko(c: Vector2, face: Vector2) -> void:
 	_kokko.position = kokko_pos
 	add_child(_kokko)
 	_kokko.visible = false
-	for k in 16:
-		var a := TAU * k / 16.0
-		var tyvi := h(c.x + cos(a) * 1.6, c.y + sin(a) * 1.6) - kokko_pos.y  # tyvi maahan myös kaltevalla
-		var lg := B.mesh(_kokko, B.cyl(0.08, 0.1, 3.2, 6), Vector3(cos(a) * 0.9, 1.3 + tyvi, sin(a) * 0.9),
-			Color(0.9, 0.88, 0.82) if k % 3 != 0 else Color(0.4, 0.28, 0.18))
-		lg.rotation = Vector3(-sin(a) * 0.45, 0, cos(a) * 0.45)  # yläpäät keskelle yhteen
-		if k % 3 != 0:
-			lg.material_override = preload("res://scripts/puupinta.gd").koivu(0.09, k % 4)
-	B.mesh(_kokko, B.cyl(0.0, 1.3, 2.4, 10), Vector3(0, 1.1, 0), Color(0.3, 0.22, 0.12))  # risut sisällä
+	preload("res://scripts/pihaesineet.gd").kokko(_kokko, func(a: float, r: float) -> float: return h(c.x + cos(a) * r, c.y + sin(a) * r) - kokko_pos.y)
 	# Törmäys vain, kun kokko on koossa (set_kokko): kävellä ei pääse tolppien läpi, ja kamera jää kokon tälle puolelle (V-750).
 	_kokko_este = StaticBody3D.new()
 	_kokko.add_child(_kokko_este)
@@ -8891,13 +8890,21 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, wall_h := 3.2, sh
 		for lv in levels:
 			if shop and lv == 0 and L > 8.0:
 				var m := int(L / 3.2)
+				# Rinteessä alareuna nousee maan päälle (karmi 3,1 × 2,6 m, yläreuna y0 + 2,7): koko seinällä sama korkeus.
+				var kork := 2.6
+				for w in m * 2 + 1:
+					var g := a + dir * (L * w / (m * 2.0)) + out * 0.54
+					kork = minf(kork, y0 + 2.7 - h(g.x, g.y) - 0.08)
+				if kork < 0.9:
+					continue
 				for w in m:
 					var q := a + dir * (L * (w + 0.5) / m) + out * 0.04
 					if q.distance_to(door) < 2.75:  # ikkuna (3 m) ei oven (2,1 m) päälle
 						continue
-					var sb := Basis(Vector3.UP, atan2(out.x, out.y))
-					_shop_frames.append(Transform3D(sb, Vector3(q.x, y0 + 1.4, q.y)))
-					_shop_glass.append(Transform3D(sb, Vector3(q.x, y0 + 1.4, q.y) + Vector3(out.x, 0, out.y) * 0.02))
+					var sb := Basis(Vector3.UP, atan2(out.x, out.y)) * Basis.from_scale(Vector3(1.0, kork / 2.6, 1.0))
+					var sp := Vector3(q.x, y0 + 2.7 - kork / 2.0, q.y)
+					_shop_frames.append(Transform3D(sb, sp))
+					_shop_glass.append(Transform3D(sb, sp + Vector3(out.x, 0, out.y) * 0.02))
 				continue
 			if lv < skip_lv and out.dot(skip_out) > 0.9:
 				continue
@@ -10382,20 +10389,18 @@ func _build_mokki_yard() -> void:
 	sand.material_override = _ground_mat(Color(0.58, 0.52, 0.38), Color(0.7, 0.63, 0.47), 0.06, 1.2)
 	yard.add_child(sand)
 	# Hiekkalaikku rannan kiuaskivikasan alla (mokki.gd KIVIHIEKKA_C, kivet_game.gd): rannan kirjavalla pohjalla tummat kivet
-	# eivät erottuisi. Sama korkeus kuin pihan hiekalla (maasto + 5 cm, mokki.gd kivimaa); reuna on epäsäännöllinen ja painuu
-	# maan alle, ettei siihen jää porrasta. Pinta on pihan hiekkaa tasaisempi (kuoppaisuus 0,2): pihan hiekan kuoppien varjot
+	# eivät erottuisi. Leikataan maaston ruudukon viivoilla kuten pihan hiekka, joten korkeus on sama (maasto + HIEKKA_NOSTO,
+	# mokki.gd kivimaa ja pinta_h) eivätkä esineet uppoa siihen; reuna on epäsäännöllinen (mokki.gd kivihiekan_reuna). Pinta on pihan hiekkaa tasaisempi (kuoppaisuus 0,2): pihan hiekan kuoppien varjot
 	# ovat kiven kokoisia tummia laikkuja, joista pientä kiveä ei erota.
 	var st2 := SurfaceTool.new()
 	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var kc: Vector3 = MokkiScript.KIVIHIEKKA_C
-	var kr: float = MokkiScript.KIVIHIEKKA_R
 	var n2 := 48
 	var rings2 := 7
 	var laikku := func(f: float, a: float) -> Vector3:
-		var r := kr * (1.0 + 0.1 * sin(a * 3.0 + 0.8) + 0.06 * sin(a * 7.0 + 2.1) + 0.025 * sin(a * 17.0 + 0.4)) * f
-		var lp := kc + Vector3(cos(a) * r, 0, sin(a) * r * 0.9)
-		var g: Vector3 = to_vaala.call(lp)
-		return Vector3(lp.x, g.y + (0.05 if f < 0.99 else -0.06), lp.z)
+		var r: float = MokkiScript.kivihiekan_reuna(a) * f
+		var m: Vector2 = MokkiScript.to_map2(Vector2(kc.x + cos(a) * r, kc.z + sin(a) * r * 0.9))
+		return Vector3(m.x, 0, m.y)
 	for ri in rings2:
 		for i in n2:
 			var a0 := TAU * i / n2
@@ -10405,8 +10410,21 @@ func _build_mokki_yard() -> void:
 			var tri: Array = [laikku.call(f0, a0), laikku.call(f1, a0), laikku.call(f1, a1)]
 			if ri > 0:
 				tri.append_array([laikku.call(f0, a0), laikku.call(f1, a1), laikku.call(f0, a1)])
-			for v: Vector3 in tri:
-				st2.add_vertex(v)
+			for k in range(0, tri.size(), 3):
+				var osat := PackedVector3Array()
+				Terrain.conform_tri(tri[k], tri[k + 1], tri[k + 2], osat, Vector2(_x0, _z0), _cell)
+				for t in range(0, osat.size() - 2, 3):
+					var kolmio: Array[Vector3] = []
+					for s in 3:
+						var l: Vector2 = MokkiScript.to_local2(Vector2(osat[t + s].x, osat[t + s].z))
+						kolmio.append(Vector3(l.x, h(osat[t + s].x, osat[t + s].z) + MokkiScript.HIEKKA_NOSTO, l.y))
+					var suunta := (kolmio[1] - kolmio[0]).cross(kolmio[2] - kolmio[0])
+					if suunta.length() < 1e-5:
+						continue
+					if suunta.y > 0.0:  # etupuoli ylöspäin
+						kolmio.reverse()
+					for v in kolmio:
+						st2.add_vertex(v)
 	st2.generate_normals()
 	var kivihiekka := MeshInstance3D.new()
 	kivihiekka.name = "Kivihiekka"

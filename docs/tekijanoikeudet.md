@@ -87,7 +87,8 @@
   (CC BY 4.0, ruutu R4334E3). Ulkoasu mallinnettu kuvien mukaan: Commons Vaala_municipality.JPG (SeppVei 2008, PD),
   Vaalantie_3/4/19 ja Kolehmaisentie_1 (2019), Vaala_engine_shed_20210421_01–05.jpg, Vaala_railway_station.jpg, Vaala_railway_station_20190730.jpg, Vaalan_rautatieasema.jpg, Vaala_church.JPG; Muhoksen seurakunnan
   kirkkosivu; Ylen kuvat (2012, 2014); käyttäjän toimittamat kuvat (matkustajakoti, urheilutalo, koulut,
-  terveyskeskus). Kuvia ei ole repossa.
+  terveyskeskus). Terveyskeskuksen nykyinen ulkoasu: valokuva Vaalan keskustan asemakaavan muutoksen selostuksessa (Vaalan kunta / Sweco
+  21.10.2020, vain katsottu), pohja OSM way 508411673 ja maastokartta 1996 (MML, CC BY 4.0). Kuvia ei ole repossa.
 - S-marketin julkisivu (`scripts/vaala_liikkeet.gd`) on tehty itse; esikuvana Commons Kolehmaisentie_1_Vaala_0972-1-2.jpg (2019).
   Linja-auton matkustamo (`scripts/linja_auto.gd`) on tehty itse; esikuvina Commons MAN_Lion's_Coach_(old_generation)_interior.jpg,
   Inside_Netti-Nysse_bus.JPG ja Savonlinjat_Volvo_B10M.jpg. Kuvia ei ole repossa.
@@ -155,6 +156,11 @@
   2006, Suomi24 2009 ja 2016 sekä Sluurpy 2025 (vain annosnimet ja kuvaukset, ei tekstiä sellaisenaan).
 
 - **Hoikankankaan varuskunnan talojen korkeudet, kattomuodot ja puut:** Maanmittauslaitoksen laserkeilausaineisto 2020 (Swissphoto Kajaani, harvennettu, ruutu Q5214D4), CC BY 4.0, Kapsin peili `kartat.kapsi.fi/files/laser/`. Työkalut `tools/kartta/varuskunta_laser.py` ja `varuskunta_puut.py`.
+- **Hoikankankaan paloaseman muoto** (`scripts/paloasema.gd`): korkeudet Maanmittauslaitoksen laserkeilauksesta 2020 (CC BY 4.0, ruutu Q5214D4), pohja OSM:stä (ODbL); tasakatto ja
+  alapihan rajat katsottu Kajaanin kaupungin ilmakuvista 1974, 1987 ja 2021 (WMS, kuvat eivät ole pelissä eivätkä repossa). Julkisivu on tehty itse ilman esikuvaa.
+- **Hoikankankaan kasarmien ja esikunnan julkisivut** (`scripts/retki_varuskunta.gd`) on tehty itse; esikuvina katsottu Senaatin julkaisemien selvitysten kuvia
+  (ei pelissä eikä repossa): Manninen 2023 "Suomen puolustusvoimien varuskunnat" (SA-kuva 1968 kasarmeista, kansi ja s. 330), Puurunen 2017 "Hoikankankaan
+  varuskuntakerho" ja Arkkitehtitoimisto Arto Mattila Oy 2024 "Esikuntarakennus Säkylä ja Kajaani" (Osmo Lappo 1969, s. 7, 84 ja 92–94).
 
 ## Mopot
 
@@ -336,6 +342,10 @@ myynti-ilmoitusten valokuvat vuoden 1987 Klipposta (`auctionet.com/fi/1318310-ru
 (`auctionet.com/fi/3146696-ruohonleikkurit-klippo-triumph-briggs-stratton`); kuvia ei ole kopioitu peliin eikä repoon. Klippo on
 valmistajansa tavaramerkki: pelissä nimi on pelkkänä tekstinä pelin omalla fontilla, eikä logoa ole käytetty.
 
+Mökin rannan pumppu (`scripts/pumppu_malli.gd`) on mallinnettu koodissa. Esikuvana oli Ace Toolin verkkokaupan tuotekuva Honda WB20X -pumpusta
+(`acetool.com`); kuvaa ei ole kopioitu peliin eikä repoon. Honda on valmistajansa tavaramerkki: pelissä nimi on pelkkänä tekstinä pelin
+omalla fontilla, eikä logoa ole käytetty.
+
 Mökin pihan työkalut ja pölkyt (`scripts/pihatyokalut.gd`, `shaders/tuohi.gdshader`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia
 Commonsin kuvia (ei käytetty pelissä): `Scie_a_buches.jpg` (kaarisaha), `Blue_pitchfork.jpg` ja `Garden_fork.JPG` (talikko),
 `2023_Klucz_nastawny.jpg` (jakoavain), `Špalek_na_štípání.jpg` ja `Curvy_birch_and_chopping_block_at_Fjällastugan.jpg` (pölkyt).
@@ -345,6 +355,27 @@ Pontikkavehkeet (`scripts/pontikkavehkeet.gd`) on mallinnettu koodissa. Esikuvin
 `Milk_Can_40L.jpg`, `Milchkannen_2011.JPG` ja `Aluminium_milk_churn_stamped_with_level_markers_from_4_to_10_gallons.jpg` (maitotonkka).
 Sokerisäkin painokuva (`assets/mokki/sokerisakki.png`) on oma työ (`tools/sokerisakki_painatus.py`, pelin omat fontit), eikä siinä ole oikeaa merkkiä.
 
+Käsiesineet, laitteet ja torien tavarat ([esinemallit.md](esinemallit.md)) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin
+kuvia (ei käytetty pelissä): haulikko `Ugartechea_Model_2000.jpg` ja `TOZ-66_Shotgun.jpg`; soittimet `1945_Martin_Committee_Trumpet.jpg`,
+`Posaune.jpg`, `Trombone.jpg`, `Euphonium_Boosey_and_hawkes.jpg`, `Althorn,_Baryton_och_Euphonium.jpg`, `Accordion_Flli_Alessandrini.jpg` ja
+`Accordeon_01.jpg`; mankat `Crown_SZ-K220.JPG`, `Ghettoblaster.jpg`, `Audiokassetnik.JPG` ja `Ordinärer_Radio.jpg`; matkapuhelin luokat
+Category:Nokia_2110 ja Category:Nokia_1610; kiikari `2020_Lornetka_Baigish_8x30.jpg` ja `HALINA_binoculars_7x50_03.jpg`; postilaatikko ja puomi
+`Mail_boxes_in_Finland.jpg`, `Talvituvan_postilaatikko.JPG`, `Mailboxes,_Tevaniemi,_Finland.jpg`, `Automatic_Rising_Arm_Barrier.jpg` ja `BL33.jpg`;
+puimuri `Sampo_30_combine_harvester.jpg` ja `Sampo_20_combine.JPG`; paalain `Balen_pers_Welger.jpg`, `Hesston_5670_round_baler.jpg`,
+`Claas_Rundballenpresse.jpg` ja `Javorník,_Jánský_vrch,_balíkovač_01.jpg`.
+
 Santun RC-helikopteri (`scripts/kopterimalli.gd`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 `RC_helicopter_30class.jpg`, `Rcheli.jpg` ja `Heli_modell.jpg` sekä myynti- ja harrastussivujen kuvia Kyoshon 30-luokan koptereista
 (Concept 30, Nexus 30). Väritys on oma, eikä mallissa ole merkkiä tai logoa.
+
+Kajaanin patsaat ja muistomerkit (`tools/patsaat`, `assets/kajaani/patsaat`, `scripts/kajaani_patsaat.gd`) on veistetty koodissa pelin omista
+hahmoista. Esikuvina katsottu Visit Kajaanin sivun "Patsaat ja muistomerkit" valokuvia ja Wikimedia Commonsin kuvia (ei käytetty pelissä):
+`Eino_Leino_1878_-_1926_Statue_in_Kajaani.jpg`, `The_statue_of_Per_Brahe_in_Kajaani.JPG`, `Jääkärimuistomerkki_Kajaani_by_Ensio_Seppänen.JPG`
+ja `Louis_Sparren_muistokivi_Kajaani.jpg`. Teokset ovat tekijöidensä: pelin versiot ovat yksinkertaistettuja mukaelmia osana kaupunkikuvaa.
+
+Rynnäkkökivääri RK 62 (`scripts/sotilas.gd rk62`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty
+pelissä): `RK62.jpg`, `Rk62_disassembled.jpg`, `RK_62_76.jpg` ja `RK_62.JPG`. Mallissa ei ole valmistajan leimoja.
+
+Autotallin kalusteet, avainnippu, uintikilpailun sekuntikello, rallin olkipaali, ampumaradan taustavalli ja Ahmalan kivijalka
+(`scripts/autotalli.gd`, `avainnippu.gd`, `sekuntikello.gd`, `ralli_game.gd`, `ampumarata.gd`, `vaala_ahmala.gd`) ovat omia malleja ilman
+tuotemerkkejä.

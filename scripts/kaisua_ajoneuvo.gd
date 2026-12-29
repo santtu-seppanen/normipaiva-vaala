@@ -14,6 +14,8 @@ const Looks := preload("res://scripts/looks.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Terrain := preload("res://scripts/terrain.gd")
+const Pose := preload("res://scripts/pose.gd")
+const Ote := preload("res://scripts/ote.gd")
 const Contact := preload("res://scripts/contact.gd")
 
 const GRAVITY := 20.0
@@ -234,27 +236,30 @@ static func kuski(parent: Node3D, kind: String, look: Dictionary, cap := true) -
 	drv.play("Driving", 0.0)
 	drv.anim.advance(0.01)
 	var seat: Vector3 = Koneet.C_SEAT if kind == "puimuri" else Koneet.T_SEAT
-	drv.position = seat + Vector3(0, 0.08, 0.04) - drv.bone_position("pelvis")
+	drv.position = seat + Vector3(0, 0.095 if kind == "puimuri" else 0.08, 0.04) - drv.bone_position("pelvis")  # pakara painuu 1–2 cm pehmusteeseen
 	# Jalat IK:lla: traktorissa astinlaudoille vaihteistokotelon sivuille (kotelo on istuimen edessä keskellä),
 	# puimurissa tasanteelle ohjausakselin molemmin puolin. Polvet eteen ja hieman ulos, jalkapohja Drivingin asennossa.
 	var inv := drv.transform.affine_inverse()
-	for side in ["_l", "_r"]:
+	var pohja: float = Pose.FOOT_H + float(drv.shoe_sole) + 0.004  # nilkan korkeus, kun kengänpohja on lattiassa
+	for side: String in ["_l", "_r"]:
 		var sx := signf(drv.bone_position("thigh" + side).x)
-		# Jalkapohjat astinlaudan urien päällä (nilkka 14 cm laudan yllä, pohja n. 1 cm urien yllä; traktorissa varpaat kuormaimen tornien
-		# sisäpuolella), puimurissa tasanteella.
-		var foot := Vector3(sx * 0.36, Koneet.T_PLATE_Y + 0.14, -0.13) if kind == "traktori" else Vector3(sx * 0.2, 2.44, -0.98)
+		# Jalkapohjat astinlaudan urien päällä (1,2 cm; traktorissa varpaat kuormaimen tornien sisäpuolella), puimurissa tasanteella.
+		var foot := Vector3(sx * 0.36, Koneet.T_PLATE_Y + 0.012 + pohja, -0.13) if kind == "traktori" else Vector3(sx * 0.2, Koneet.C_DECK_Y + pohja, -0.98)
 		var knee := foot + Vector3(sx * 0.25, 0.6, -0.5)
 		var fb := Contact.foot_basis(drv, side, false)
 		drv.set_ik("leg" + side, "thigh" + side, "calf" + side, "foot" + side, inv * foot, inv * knee)
 		drv.set_ik_orient("leg" + side, fb, 1.0)
-		# Kädet ratille "kymmentä vaille kaksi": otteet kehällä ratin tasossa (traktori ja puimuri eri korkeudella),
-		# kyynärpäät alas ja sivulle. Driving-animaation kädet ovat traktorin ratin kohdalla, puimurin ratti on alempana.
-		var ax := signf(drv.bone_position("upperarm" + side).x)
-		var wc: Vector3 = Koneet.T_WHEEL if kind == "traktori" else Koneet.C_WHEEL
-		var tilt: float = Koneet.T_WHEEL_TILT if kind == "traktori" else Koneet.C_WHEEL_TILT
-		var grip := wc + Basis(Vector3.RIGHT, tilt) * Vector3(ax * 0.165, 0.0, -0.09)
-		var elbow := grip + Vector3(ax * 0.3, -0.35, 0.3)
-		drv.set_ik("arm" + side, "upperarm" + side, "lowerarm" + side, "hand" + side, inv * grip, inv * elbow)
+		# Kädet ratin yläosaan, vajaa 50° vaakatason yläpuolelle (alempana ranteet vääntyvät 10–20° yli rajan tai kyynärpäät nousevat
+		# siiviksi): sormet kehän ympäri (Ote.tartu), kämmen painaa ulkoa napaa kohti ja eteen,
+		# kyynärpäät alas ja sivulle. Kehän keskisäde 0,185 m ja paksuus 3 cm (kaisua_koneet.gd _rim).
+		var taso := Basis(Vector3.RIGHT, Koneet.T_WHEEL_TILT if kind == "traktori" else Koneet.C_WHEEL_TILT)
+		var akseli := taso * Vector3.UP
+		var hx := signf(drv.bone_position("upperarm" + side).x)
+		var ulos := taso * Vector3(hx * cos(0.85), 0.0, -sin(0.85))
+		var ote: Vector3 = (Koneet.T_WHEEL if kind == "traktori" else Koneet.C_WHEEL) + ulos * 0.185
+		var olka: Vector3 = drv.transform * drv.bone_position("upperarm" + side)
+		var kyynar := (olka + ote) / 2.0 + Vector3(hx * 0.2, -0.25, 0.05)
+		Ote.tartu(drv, side, 0.015, inv * ote, inv.basis * akseli.cross(ulos), inv.basis * (-ulos * 0.8 - akseli * 0.6), inv.basis * (ulos * 0.6 - akseli * 0.8), inv * kyynar)
 	return drv
 
 
@@ -394,6 +399,8 @@ func _animate(delta: float, throttle: float) -> void:
 			_model.rear_spin[i].rotation.x -= dist / 0.42
 		if working:
 			_model.reel.rotation.x -= delta * 2.2
+			for lapa: Node3D in _model.bats:  # ohjattu kela: piikit osoittavat aina alas
+				lapa.rotation.x = -_model.reel.rotation.x
 			_model.auger.rotation.x -= delta * 7.0
 		(_model.grain as MeshInstance3D).scale.y = maxf(0.01, tank / TANK_MAX * 0.75)
 		(_model.grain as MeshInstance3D).position.y = 2.96 + (_model.grain as MeshInstance3D).scale.y * 0.5

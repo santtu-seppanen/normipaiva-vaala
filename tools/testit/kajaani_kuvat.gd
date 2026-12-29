@@ -291,6 +291,14 @@ func _run() -> void:
 	var spd: Vector2 = ((k.nearest_street(spk, false)[0] as Vector2) - spk).normalized()
 	var spc := spk + spd * 3.5 + spd.orthogonal() * 1.0
 	shots.append(["patsas_sparre", Vector3(spc.x, k.h(spc.x, spc.y) + 1.4, spc.y), Vector3(spk.x, k.h(spk.x, spk.y) + 0.7, spk.y), 50.0])
+	# Muistomerkit, joilla ei ole omaa POI-pistettä, ja talojen seinien Kekkosreliefit: kuva rakennetun mallin edestä.
+	for o: Array in [["hiljaiset", Vector3(1.5, 1.6, 6.0), 1.0], ["evakko", Vector3(1.0, 1.5, 4.5), 0.8], ["kekkonen", Vector3(0.6, 0.0, 3.0), 0.0]]:
+		var mallit: Array = k.find_children("Patsas_%s*" % o[0], "", true, false)
+		if mallit.is_empty():
+			print("TESTI VIKA muistomerkki puuttuu: " + str(o[0]))
+		for i in mallit.size():
+			var juuri := (mallit[i] as Node3D).get_parent() as Node3D
+			shots.append(["patsas_%s%d" % [o[0], i], k.to_local(juuri.to_global(o[1])), k.to_local(juuri.to_global(Vector3(0, o[2], 0))), 55.0])
 	# Legendaariset paikat: kyltti ja ovi kadulta.
 	print("KAJAANI legendat %d" % k.legend_places.size())
 	if k.legend_places.size() < 4:
@@ -326,7 +334,7 @@ func _run() -> void:
 		var poly: PackedVector2Array = k._bld_polys[bi]
 		var e: Array = [] if fe[1] == "" else (k._edge_toward(poly, fe[1]) if Kajaani.COMPASS.has(fe[1]) else k._edge_facing(poly, fe[1]))
 		if e.is_empty():
-			var dr: Array = k._door_for(poly, 0.0)
+			var dr: Array = k._door_for(poly, 0.0, false)
 			e = [dr[0], dr[1], 10.0]
 		var em: Vector2 = e[0]
 		var eo: Vector2 = e[1]
@@ -446,6 +454,45 @@ func _run() -> void:
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
+	# Ovet maan tasossa: rinteessä talon lattia tulee alimmasta kulmasta, joten ylärinteen ovi voi jäädä maan sisään.
+	var ovia := 0
+	var alla := 0
+	for tyyli: Array in k._doors_s:
+		for o: Transform3D in tyyli:
+			ovia += 1
+			var edessa: Vector3 = o.origin + o.basis.z.normalized() * 0.6
+			var maa: float = k.h(edessa.x, edessa.z) - o.origin.y
+			if maa > 0.3:
+				alla += 1
+				print("TESTI VIKA KAJAANI ovi maan sisällä %.2f m: (%.1f, %.1f)" % [maa, o.origin.x, o.origin.z])
+	print("KAJAANI ovet: %d, maan sisällä %d" % [ovia, alla])
+	# Ikkunat koko leveydeltä maan päällä (alareuna vähintään maan tasossa 0,5 m seinästä).
+	for laji: Array in [["ikkuna", k._win_frames, 0.55, 0.65], ["näyteikkuna", k._shop_frames, 1.55, 1.3]]:
+		var pahin := 0.0
+		var pielessa := 0
+		for o: Transform3D in laji[1]:
+			var yli := -INF
+			for u: float in [-1.0, 0.0, 1.0]:
+				var q: Vector3 = o * Vector3(u * laji[2], -laji[3], 0.0) + o.basis.z.normalized() * 0.5
+				yli = maxf(yli, k.h(q.x, q.z) - q.y)
+			if yli > 0.05:
+				pielessa += 1
+				if yli > pahin or pielessa < 12:
+					print("TESTI VIKA KAJAANI %s %.2f m maan sisällä: (%.1f, %.1f), ulos (%.2f, %.2f)" % [laji[0], yli, o.origin.x, o.origin.z, o.basis.z.normalized().x, o.basis.z.normalized().z])
+				pahin = maxf(pahin, yli)
+		print("KAJAANI %s: %d, alareuna maan sisällä %d, pahin %.2f m" % [laji[0], (laji[1] as Array).size(), pielessa, pahin])
+	# Torin kahvikoju ja grilli luukun puolelta ja takaviistosta (--vain=torikioski).
+	for kioski: Node3D in k.find_children("Torikioski_*", "Node3D", true, false):
+		var kg := kioski.global_transform
+		var kn := str(kioski.name).to_lower()
+		shots.append([kn, kg * Vector3(2.6, 1.8, 5.2), kg * Vector3(0, 1.5, 0.6), 55.0])
+		shots.append([kn + "_luukku", kg * Vector3(-0.7, 1.6, 2.6), kg * Vector3(0, 1.35, 0.4), 60.0])
+		shots.append([kn + "_takaa", kg * Vector3(4.2, 2.2, -4.4), kg * Vector3(0, 1.3, 0), 55.0])
+	# Torikojut asiakkaan silmin (--vain=torikoju): myyntipuoli on kojun +Z.
+	for i in k.tori_kauppa.size():
+		var koju: Node3D = k.tori_kauppa[i][1]
+		var kt := koju.global_transform
+		shots.append(["torikoju%02d" % i, kt * Vector3(1.0, 1.75, 1.75), kt * Vector3(-0.25, 0.75, 0.0), 62.0])
 	# Vertailukuvat esikuvien kamerapaikoilta (tiedosto --vrt): vain ne, ei muita kuvia.
 	if vrt != "":
 		for e: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(vrt)):
@@ -462,7 +509,7 @@ func _run() -> void:
 				var vs := str(e.get("seina", ""))
 				var ve: Array = k._edge_toward(vp, vs) if Kajaani.COMPASS.has(vs) else k._edge_facing(vp, vs)
 				if ve.is_empty():
-					var vdr: Array = k._door_for(vp, 0.0)
+					var vdr: Array = k._door_for(vp, 0.0, false)
 					ve = [vdr[0], vdr[1], 10.0]
 				var vm2: Vector2 = ve[0]
 				var vn: Vector2 = ve[1]
@@ -499,9 +546,11 @@ func _run() -> void:
 		return
 	# Liikenne ja kävelijät: kaupunki käyntiin 6 s ennen katukuvia, sitten autoja ja ihmisiä pitää näkyä.
 	k.active = true
-	for i in 360:
+	# Pelkille talo- ja patsaskuville (--vain) liikennettä ei odoteta: 360 ruutua vie ohjelmistopiirrolla yli 10 min.
+	var liikenne := only == "" or _wanted("liikenne_auto") or _wanted("kavelijat") or only.contains("linna")
+	for i in 360 if liikenne else 6:
 		await get_tree().process_frame
-	if k._ls_built:
+	if k._ls_built and liikenne:
 		_linna_reitti()
 	var near_cars := 0
 	for car: Node3D in k.cars:
@@ -509,7 +558,7 @@ func _run() -> void:
 		if Vector2(lp.x, lp.z).distance_to(Vector2(-163, -500)) < 450.0:
 			near_cars += 1
 	print("KAJAANI autoja %d (keskustassa %d), kävelijöitä %d" % [k.cars.size(), near_cars, k._people.size()])
-	if k.cars.size() < 10 or k._people.size() < 30:
+	if liikenne and (k.cars.size() < 10 or k._people.size() < 30):
 		print("TESTI VIKA liian vähän autoja tai ihmisiä")
 	var c0: Node3D = k.cars[0]
 	var cl := k.to_local(c0.global_position)
@@ -521,7 +570,8 @@ func _run() -> void:
 			cc0 = car
 			break
 	var cb := cc0.global_transform.basis
-	await _shot("liikenne_auto", cc0.global_position + cb.z * 9.0 + cb.x * 3.0 + Vector3(0, 3.0, 0), cc0.global_position + Vector3(0, 1.0, 0), 60.0)
+	if liikenne:
+		await _shot("liikenne_auto", cc0.global_position + cb.z * 9.0 + cb.x * 3.0 + Vector3(0, 3.0, 0), cc0.global_position + Vector3(0, 1.0, 0), 60.0)
 	var pe0: Node3D = null
 	var pd := INF
 	for pe: Array in k._people:
@@ -530,7 +580,7 @@ func _run() -> void:
 		if dd < pd:
 			pd = dd
 			pe0 = pe[0]
-	if pe0 != null:
+	if pe0 != null and liikenne:
 		var pb := pe0.global_transform.basis
 		await _shot("kavelijat", pe0.global_position - pb.z * 5.0 + pb.x * 2.0 + Vector3(0, 1.8, 0), pe0.global_position + Vector3(0, 1.0, 0), 60.0)
 	print("KAJAANI auto 0 paikallinen %s maa %.2f" % [cl, k.drive_y(cl.x, cl.z)])

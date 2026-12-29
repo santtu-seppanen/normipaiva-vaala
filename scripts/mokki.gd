@@ -40,6 +40,8 @@ const SanttuPuuhat := preload("res://scripts/santtu_puuhat.gd")
 const SanttuTyo := preload("res://scripts/santtu_tyo.gd")
 const Pihatyokalut := preload("res://scripts/pihatyokalut.gd")
 const Pingiskentta := preload("res://scripts/pingiskentta.gd")
+const PumppuMalli := preload("res://scripts/pumppu_malli.gd")
+const Muoto := preload("res://scripts/muoto.gd")
 const PingisPelaaja := preload("res://scripts/pingis_pelaaja.gd")
 const Mokkikoti := preload("res://scripts/mokkikoti.gd")
 
@@ -250,6 +252,13 @@ const KIVISANKO_LOCAL := KIVI_PELI_LOCAL + Vector3(-0.4, 0, 0.36)
 ## pelaajan paikan ja katsojan (kivet_game.gd).
 const KIVIHIEKKA_C := KIVI_LOCAL + Vector3(0.3, 0, -0.9)
 const KIVIHIEKKA_R := 2.9
+
+
+## Kivikasan hiekkalaikun reunan etäisyys keskeltä kulmassa a (z-suunnassa 0,9-kertaisena): vaala.gd _build_mokki_yard piirtää saman.
+static func kivihiekan_reuna(a: float) -> float:
+	return KIVIHIEKKA_R * (1.0 + 0.1 * sin(a * 3.0 + 0.8) + 0.06 * sin(a * 7.0 + 2.1) + 0.025 * sin(a * 17.0 + 0.4))
+
+
 const KORJAUS_IN_LOCAL := Vector3(5.75, 0, 19.75)
 const KORJAUS_TERVA_LOCAL := Vector3(9.45, 0, 19.1)
 const KORJAUS_OVI_LOCAL := Vector3(5.1, 0, 21.3)
@@ -504,6 +513,7 @@ func _rakennus_loppuun(defer_farm: bool) -> void:
 			c.maahan(self)
 	cottage_base = h(0.0, -1.0)
 	sauna_base = _sauna_body.position.y + 0.15  # terassin kansi
+	_pumppu_maahan()
 	_build_hose()
 	# Kaisuan tila (kaisua.gd) kaikkien jälkeen: maassa valmiiksi, ei siirretä.
 	rebuild_kaisua(defer_farm)
@@ -1173,6 +1183,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	_sauna_tick(delta)
 	_palju_tick(delta)
+	_pumppu_tick(delta)
 	_santtu_tick(delta)
 	_nuotio_tick(delta)
 	_narina_tick(delta)
@@ -3553,24 +3564,24 @@ func _build_terva_site() -> void:
 	var ty := {"kannot": gy.call(Vector2(-1.76, 0.4)), "turve": gy.call(Vector2(1.7, 1.5)), "lapio": gy.call(Vector2(2.2, 1.3)),
 		"tynnyri": gy.call(Vector2(2.15, -0.1)), "kyltti": gy.call(Vector2(-2.4, 2.6))}  # rinteessä jokainen esine omalle maalleen
 	for i in 9:  # kantopino: kolme pitkää riviä päällekkäin
-		var st := B.mesh(props, B.cyl(0.09, 0.094, 0.62, 10), Vector3(-2.0 + (i % 3) * 0.24, ty.kannot + 0.1 + (i / 3) * 0.18, 0.4), wood)
+		var st: Node3D = TervahautaGame.Pikku.tervaspuu(0.62, 0.094, i)
+		st.position = Vector3(-2.0 + (i % 3) * 0.24, ty.kannot + 0.1 + (i / 3) * 0.18, 0.4 + 0.02 * sin(i * 2.4))
 		st.rotation_degrees = Vector3(90, 0, 0)
-		B.mesh(props, B.cyl(0.088, 0.088, 0.012, 10), Vector3(-2.0 + (i % 3) * 0.24, ty.kannot + 0.1 + (i / 3) * 0.18, 0.4 - 0.31), Color(0.82, 0.68, 0.46),
-			Vector3(90, 0, 0))
+		props.add_child(st)
 	for i in 5:  # turvepino
-		B.mesh(props, B.boxm(Vector3(0.62, 0.07, 0.42)), Vector3(1.7, ty.turve + 0.06 + i * 0.1, 1.5), Color(0.3, 0.2, 0.12))
-		B.mesh(props, B.boxm(Vector3(0.63, 0.035, 0.43)), Vector3(1.7, ty.turve + 0.1 + i * 0.1, 1.5), Color(0.3, 0.42, 0.16))
-	var spade := Node3D.new()  # lapio nojaa turvepinoon
-	spade.position = Vector3(2.2, ty.lapio, 1.3)
-	spade.rotation_degrees = Vector3(0, 20, 14)
+		var tu: Node3D = TervahautaGame.Pikku.turve(Vector3(0.62, 0.105, 0.42), i % 2)
+		tu.position = Vector3(1.7 + 0.02 * sin(i * 3.1), ty.turve + 0.06 + i * 0.1, 1.5 + 0.02 * cos(i * 2.3))
+		tu.rotation.y = 0.05 * sin(i * 1.9) + PI * (i % 2)
+		props.add_child(tu)
+	var spade: Node3D = TervahautaGame.Tv.lapio()  # lapio nojaa turvepinoon, terä maassa
+	spade.basis = Basis.from_euler(Vector3(0, deg_to_rad(20), deg_to_rad(14))) * Basis(Vector3.RIGHT, PI)
+	spade.position = Vector3(2.2, ty.lapio - 0.06, 1.3) - spade.basis.y * TervahautaGame.Tv.LAPIO_PITUUS
 	props.add_child(spade)
-	B.mesh(spade, B.cyl(0.018, 0.02, 1.1, 8), Vector3(0, 0.55, 0), Color(0.72, 0.58, 0.36))
-	B.mesh(spade, B.boxm(Vector3(0.2, 0.26, 0.012)), Vector3(0, 0.05, 0), Color(0.6, 0.62, 0.66))
-	# Kaivettu tervatynnyri ja kouru (kuten pelissä: kasan +X-puolella).
+	# Kaivettu tervatynnyri (kuten pelissä: kasan +X-puolella).
 	B.mesh(props, B.cyl(0.45, 0.5, 0.03, 16), Vector3(2.15, ty.tynnyri + 0.02, -0.1), Color(0.15, 0.1, 0.07))
-	B.mesh(props, B.cyl(0.26, 0.26, 0.5, 14), Vector3(2.15, ty.tynnyri, -0.1), Color(0.5, 0.34, 0.18))
-	B.mesh(props, B.cyl(0.262, 0.262, 0.03, 14), Vector3(2.15, ty.tynnyri + 0.16, -0.1), Color(0.18, 0.18, 0.2))
-	B.mesh(props, B.cyl(0.22, 0.22, 0.01, 14), Vector3(2.15, ty.tynnyri + 0.255, -0.1), Color(0.04, 0.03, 0.02))
+	var tyn: Node3D = TervahautaGame.Tv.tynnyri()
+	tyn.position = Vector3(2.15, ty.tynnyri, -0.1)
+	props.add_child(tyn)
 	var sign_post := B.sign_pole(props, Vector3(-2.4, ty.kyltti, 2.6), 1.3)
 	var plate := B.sign_plate(sign_post, "TERVAHAUTA", Color(0.22, 0.16, 0.1), Color(0.95, 0.85, 0.6), 0.16, 32, Color(0.5, 0.36, 0.2), "funkis", {"laji": Kyltit.PUU, "kuluma": 0.8})
 	plate.position = Vector3(0, 1.4, 0)  # tolpan nenässä: tolppa ei ole tekstin edessä kummastakaan suunnasta
@@ -3580,19 +3591,11 @@ func _build_terva_site() -> void:
 	rest.visible = false
 	root.add_child(rest)
 	terva_jaannos = rest
-	var ash := B.mesh(rest, B.sphere(1.0, 16), Vector3(0, 0.0, 0), Color(0.09, 0.08, 0.07))
-	ash.scale = Vector3(1.45, 0.34, 1.45)
+	rest.add_child(TervahautaGame.Tv.palanut_kasa())
 	rest.add_child(TervahautaGame.ground_disc(1.9, TervahautaGame.POHJA_LIFT + 0.03, gy, Color(0.07, 0.06, 0.05)))  # havujen päällä
-	for k in 6:
-		var a := k * 1.05
-		var cs := B.mesh(rest, B.cyl(0.07, 0.075, 0.8, 8), Vector3(cos(a) * 1.0, 0.12, sin(a) * 1.0), Color(0.06, 0.05, 0.05))
-		cs.rotation_degrees = Vector3(80, k * 57.0, 20)
-	for k in 4:  # kasan turvelaatat painuneina
-		B.mesh(rest, B.boxm(Vector3(0.5, 0.07, 0.36)), Vector3(cos(k * 1.6 + 0.4) * 0.95, 0.18, sin(k * 1.6 + 0.4) * 0.95), Color(0.2, 0.18, 0.1),
-			Vector3(0, k * 40.0, 10))
-	B.mesh(rest, B.cyl(0.26, 0.26, 0.5, 14), Vector3(2.15, ty.tynnyri, -0.1), Color(0.5, 0.34, 0.18))
-	B.mesh(rest, B.cyl(0.262, 0.262, 0.03, 14), Vector3(2.15, ty.tynnyri + 0.16, -0.1), Color(0.18, 0.18, 0.2))
-	B.mesh(rest, B.cyl(0.24, 0.24, 0.03, 14), Vector3(2.15, ty.tynnyri + 0.265, -0.1), Color(0.3, 0.22, 0.14))
+	var tayna: Node3D = TervahautaGame.Tv.tynnyri(0.215, true)
+	tayna.position = Vector3(2.15, ty.tynnyri, -0.1)
+	rest.add_child(tayna)
 	var smoke := CPUParticles3D.new()
 	smoke.position = Vector3(0, 0.5, 0)
 	smoke.amount = 10
@@ -3602,12 +3605,10 @@ func _build_terva_site() -> void:
 	smoke.initial_velocity_min = 0.3
 	smoke.initial_velocity_max = 0.6
 	smoke.gravity = Vector3(0.05, 0.1, 0)
-	var puff := SphereMesh.new()
-	puff.radius = 0.2
-	puff.height = 0.4
-	var pm := B.unshaded(Color(0.7, 0.7, 0.7, 0.25))
-	puff.material = pm
-	smoke.mesh = puff
+	smoke.mesh = TervahautaGame.Tv.savulaikka(0.55)
+	smoke.color_ramp = TervahautaGame.savuramppi()
+	smoke.color = Color(0.72, 0.71, 0.69, 0.5)
+	smoke.scale_amount_curve = TervahautaGame._grow_curve()
 	rest.add_child(smoke)
 	var body := StaticBody3D.new()  # kantopino ja tynnyri estävät kulun
 	body.position = Vector3(TERVA_LOCAL.x - 1.85, 0.4, TERVA_LOCAL.z + 0.4)
@@ -3779,31 +3780,163 @@ static func make_ladder(parent: Node3D, length: float) -> void:
 
 ## Paljun täyttöpumppu rannassa laiturin vieressä (bensamoottori ja imuletku järveen).
 static func pump_local() -> Vector3:
-	# Tasaisella rantatörmällä laiturin vieressä: lähempänä laituria näkyvä maasto viettää veteen ja pumppu jäisi ilmaan.
-	var x := DOCK_LOCAL.x - 2.5
+	# Tasaisella hiekalla laiturin tyven vieressä: lähempänä vettä maasto viettää jyrkästi, ja kivikasan ja veden välissä seisoo
+	# kivipelin katsoja (kivet_game.gd watcher_spots).
 	var z := DOCK_LOCAL.z - 8.0
-	while in_water(x, z) and z > 20.0:
+	while in_water(DOCK_LOCAL.x - 2.5, z) and z > 20.0:
 		z -= 1.0
-	return Vector3(x, 0, z - 2.4)
+	return Vector3(DOCK_LOCAL.x - 2.2, 0, z - 5.7)
 
 
+var pumppu: Node3D  # rannan pumppu (pumppu_malli.gd): imuaukko järvelle (+Z), lähtöyhde -X, moottorin pakoputki +X
+var _pumpun_osat := {}
+var _pumppu_kay := 0.0  # 0 = sammunut .. 1 = käy (pehmeä käynnistys ja sammutus)
+var _pumppu_t := 0.0
+var _suihku: Node3D  # vesi letkun päästä paljuun
+
+
+## Pumpun paikka, törmäys ja ääni. Malli ja letkut (pumpun_malli) rakennetaan vasta valikon takana.
 func _build_pump() -> void:
-	var pump := Node3D.new()
-	pump.position = pump_local()
-	add_child(pump)
-	B.mesh(pump, B.boxm(Vector3(0.5, 0.35, 0.38)), Vector3(0, 0.2, 0), Color(0.8, 0.12, 0.08))
-	B.mesh(pump, B.cyl(0.11, 0.11, 0.28, 12), Vector3(0.05, 0.47, 0), Color(0.15, 0.15, 0.16))
-	B.mesh(pump, B.cyl(0.03, 0.03, 0.08, 6), Vector3(-0.2, 0.42, 0.12), Color(0.9, 0.75, 0.1))
-	for q: Array in [[Vector3(0.0, 0.15, 0.2), Vector3(0.15, 0.03, 0.9)], [Vector3(0.15, 0.03, 0.9), Vector3(1.1, -0.5, 2.5)]]:
-		B.tube(pump, q[0], q[1], 0.035, Color(0.12, 0.3, 0.12))  # imuletku järveen
-	B.mesh(pump, B.sphere(0.035, 10), Vector3(0.15, 0.03, 0.9), Color(0.12, 0.3, 0.12))
-	B.mesh(pump, B.cyl(0.011, 0.011, 0.03, 6), Vector3(-0.262, 0.29, 0), Color(0.55, 0.55, 0.57), Vector3(0, 0, 90))  # pultti, jota Santtu kiristää
-	_pump_sound = Sfx.loop_on(pump, "pumppu", -8.0)
+	pumppu = Node3D.new()
+	pumppu.name = "Pumppu"
+	pumppu.position = pump_local()
+	pumppu.set_meta("ground", true)  # _pumppu_maahan
+	add_child(pumppu)
+	var runko := StaticBody3D.new()
+	runko.position.y = 0.21
+	runko.add_child(B.box_shape(Vector3(0.365, 0.42, 0.49)))
+	pumppu.add_child(runko)
+	_pump_sound = Sfx.loop_on(pumppu, "pumppu", -8.0)
 	if _pump_sound != null:
 		_pump_sound.stop()
 
 
-## Täyttöletku pumpulta paljulle maaston myötäisesti (näkyy, kun palju täytetään).
+## Pumppu näkyvän maan pinnalle rinteen mukaan kallistettuna.
+func _pumppu_maahan() -> void:
+	var c := pump_local()
+	var k := Vector2(PumppuMalli.KEHIKKO.x, PumppuMalli.KEHIKKO.z)
+	var x := Vector3(2.0 * k.x, pinta_h(c.x + k.x, c.z) - pinta_h(c.x - k.x, c.z), 0)
+	var z := Vector3(0, pinta_h(c.x, c.z + k.y) - pinta_h(c.x, c.z - k.y), 2.0 * k.y)
+	var y := z.cross(x).normalized()
+	x = (x - y * x.dot(y)).normalized()
+	pumppu.transform = Transform3D(Basis(x, y, x.cross(y)), Vector3(c.x, pinta_h(c.x, c.z), c.z))
+
+
+## Pumpun malli ja letkut (n. 150 ms): käynnistyksessä vasta Kaisuan tilan perässä valikon takana (main.gd _kopterin_malli).
+func pumpun_malli() -> void:
+	if pumppu == null or not _pumpun_osat.is_empty():
+		return
+	_pumpun_osat = PumppuMalli.rakenna(pumppu)
+	var t := pumppu.transform
+	# Imuletku maata pitkin rantaan ja veden alle siivilään.
+	var a := t * PumppuMalli.IMU
+	var pts := [a, a + t.basis.z * 0.04, a + t.basis.z * 0.09]
+	var o := t.origin
+	var taso := -INF
+	var reitti := Muoto.kaari([Vector3(a.x + 0.02, 0, o.z + 0.55), Vector3(o.x + 0.22, 0, o.z + 0.95), Vector3(o.x + 0.80, 0, o.z + 1.45), Vector3(o.x + 1.10, 0, o.z + 2.3),
+		Vector3(o.x + 1.05, 0, o.z + 3.4), Vector3(o.x + 0.90, 0, o.z + 4.8), Vector3(o.x + 0.95, 0, o.z + 7.0)], 6)
+	for q in reitti:
+		var i := water_at(q.x, q.z)
+		if i >= 0:
+			taso = water_level(i)
+		var maa := pinta_h(q.x, q.z)
+		if taso > -INF and maa < taso - 0.75:  # riittävän syvää: siivilä irti pohjasta
+			pts.append(Vector3(q.x, taso - 0.62, q.z))
+			break
+		pts.append(Vector3(q.x, maa + PumppuMalli.LETKU_R + 0.004, q.z))
+	var imu := MeshInstance3D.new()
+	imu.name = "Imuletku"
+	imu.mesh = PumppuMalli.imuletku(pts, taso)
+	imu.set_meta("ground", true)
+	add_child(imu)
+	_tayttoletku()
+
+
+## Täyttöletku pumpulta paljulle maaston myötäisesti (näkyy, kun palju täytetään) ja vesisuihku sen päästä.
+func _tayttoletku() -> void:
+	var t := pumppu.transform
+	var a := t * PumppuMalli.LAHTO
+	var ulos := -t.basis.x
+	var p0 := t.origin
+	var pts := [a, a + ulos * 0.04, a + ulos * 0.09, a + ulos * 0.24 + Vector3(0, -0.045, 0), Vector3(a.x - 0.38, lerpf(a.y, p0.y, 0.55), a.z - 0.03)]
+	var c := (palju.get_parent() as Node3D).position
+	var suunta := Vector3(-0.10, 0, 1.0).normalized()
+	var reitti := Muoto.kaari([Vector3(a.x - 0.47, 0, a.z - 0.20), Vector3(a.x - 0.40, 0, a.z - 0.9), Vector3(p0.x - 0.15, 0, p0.z - 2.6), Vector3(p0.x + 0.45, 0, p0.z - 8.0),
+		Vector3(DOCK_LOCAL.x - 1.8, 0, 28.0), Vector3(4.4, 0, 25.6), Vector3(1.7, 0, 22.6), Vector3(0.7, 0, 19.0), c + suunta * 1.9 + Vector3(0.25, 0, 0), c + suunta * 1.16], 40)
+	var matka := 0.0
+	for i in reitti.size():
+		if i > 0:
+			matka += Vector2(reitti[i].x - reitti[i - 1].x, reitti[i].z - reitti[i - 1].z).length()
+		if i > 0 and i < reitti.size() - 1 and matka < 0.3:
+			continue
+		matka = 0.0
+		var q := reitti[i]
+		q.x += 0.10 * sin(q.z * 1.1) * smoothstep(0.8, 3.0, q.distance_to(Vector3(a.x, q.y, a.z))) * smoothstep(1.5, 4.0, Vector2(q.x - c.x, q.z - c.z).length())
+		pts.append(Vector3(q.x, pinta_h(q.x, q.z) + 0.017, q.z))
+	for k: Vector2 in [Vector2(1.075, 0.35), Vector2(1.05, 0.78), Vector2(0.985, Palju.REUNA_Y + 0.035), Vector2(0.90, Palju.REUNA_Y + 0.040), Vector2(0.80, Palju.REUNA_Y - 0.02), Vector2(0.755, Palju.REUNA_Y - 0.09)]:
+		pts.append(c + suunta * k.x + Vector3(0, k.y, 0))
+	(_hose as MeshInstance3D).mesh = PumppuMalli.painejohto(pts, func(q: Vector3) -> float: return 1.0 - smoothstep(0.03, 0.20, q.y - pinta_h(q.x, q.z)))
+	var paa: Vector3 = pts[-1]
+	_suihku = Node3D.new()
+	_suihku.position = paa
+	_suihku.visible = false
+	var vesi := StandardMaterial3D.new()
+	vesi.albedo_color = Color(0.66, 0.80, 0.86, 0.34)
+	vesi.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	vesi.roughness = 0.08
+	var pylvas := CylinderMesh.new()
+	pylvas.top_radius = 0.021
+	pylvas.bottom_radius = 0.027
+	pylvas.height = 1.0
+	pylvas.radial_segments = 10
+	pylvas.material = vesi
+	var mi := MeshInstance3D.new()
+	mi.name = "Vesi"
+	mi.mesh = pylvas
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_suihku.add_child(mi)
+	var kuohu := CPUParticles3D.new()  # roiske vedenpinnassa
+	kuohu.name = "Kuohu"
+	kuohu.amount = 26
+	kuohu.lifetime = 0.34
+	kuohu.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	kuohu.emission_sphere_radius = 0.022
+	kuohu.direction = Vector3.UP
+	kuohu.spread = 62.0
+	kuohu.gravity = Vector3(0, -6.0, 0)
+	kuohu.initial_velocity_min = 0.35
+	kuohu.initial_velocity_max = 0.85
+	kuohu.scale_amount_min = 0.5
+	var pisara := SphereMesh.new()
+	pisara.radius = 0.008
+	pisara.height = 0.016
+	pisara.radial_segments = 6
+	pisara.rings = 3
+	var pm := B.unshaded(Color(0.86, 0.93, 0.96, 0.55))
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pisara.material = pm
+	kuohu.mesh = pisara
+	_suihku.add_child(kuohu)
+	_hose.add_child(_suihku)
+
+
+## Pumppu käy: tärinä ja savu, letkun päästä tulee vettä paljuun.
+func _pumppu_tick(delta: float) -> void:
+	if _pumpun_osat.is_empty() or (not pump_on and _pumppu_kay == 0.0):
+		return
+	_pumppu_kay = move_toward(_pumppu_kay, 1.0 if pump_on else 0.0, delta / 0.5)
+	_pumppu_t += delta * lerpf(0.4, 1.0, _pumppu_kay)
+	PumppuMalli.tarina(_pumpun_osat, _pumppu_t, _pumppu_kay)
+	(_pumpun_osat.savu as CPUParticles3D).emitting = pump_on
+	_suihku.visible = _pumppu_kay > 0.5
+	var pinta: float = (palju.get_parent() as Node3D).position.y + lerpf(Palju.POHJA_Y, Palju.VESI_YLA, clampf(palju_level, 0.0, 1.0))
+	var pudotus := maxf(_suihku.position.y - pinta, 0.02)
+	var vesi := _suihku.get_child(0) as Node3D
+	vesi.scale = Vector3(1.0 + 0.06 * sin(_pumppu_t * 37.0), pudotus, 1.0 + 0.06 * sin(_pumppu_t * 31.0))
+	vesi.position.y = -pudotus / 2.0
+	(_suihku.get_child(1) as Node3D).position.y = -pudotus
+
+
 ## Kaisuan tila (uudelleen) Kaisua.mokki_tila:sta: mökin rakennuksessa ja testeissä (tallennuksesta ladattu tila).
 func rebuild_kaisua(defer := false) -> void:
 	if kaisua != null:
@@ -3859,22 +3992,10 @@ static func mesh_h(x: float, z: float) -> float:
 
 
 func _build_hose() -> void:
-	_hose = Node3D.new()
+	_hose = MeshInstance3D.new()  # verkko: _tayttoletku
+	_hose.name = "Tayttoletku"
 	_hose.visible = false
 	add_child(_hose)
-	var pts := [pump_local() + Vector3(0, 0, -0.2), Vector3(DOCK_LOCAL.x - 1.8, 0, 28.0), Vector3(1.6, 0, 23.5),
-		Vector3(0.6, 0, 16.0), TUB_LOCAL + Vector3(0.4, 0, 0.8)]
-	for k in pts.size() - 1:
-		var a: Vector3 = pts[k]
-		var b: Vector3 = pts[k + 1]
-		var segs := maxi(1, int(a.distance_to(b) / 1.5))
-		for s in segs:
-			var p0 := a.lerp(b, float(s) / segs)
-			var p1 := a.lerp(b, float(s + 1) / segs)
-			B.tube(_hose, Vector3(p0.x, h(p0.x, p0.z) + 0.04, p0.z), Vector3(p1.x, h(p1.x, p1.z) + 0.04, p1.z), 0.03, Color(0.12, 0.3, 0.12))
-	var top := TUB_LOCAL + Vector3(0.4, 0, 0.8)
-	var ty := h(top.x, top.z)
-	B.tube(_hose, Vector3(top.x, ty + 0.04, top.z), Vector3(top.x - 0.1, h(TUB_LOCAL.x, TUB_LOCAL.z) + 0.95, top.z - 0.3), 0.03, Color(0.12, 0.3, 0.12))
 
 
 func _smoke_fx(pos: Vector3) -> CPUParticles3D:
@@ -4252,10 +4373,14 @@ func walk_y(x: float, z: float) -> float:
 	return pinta_h(x, z)
 
 
-## Näkyvä maanpinta (mökin kehys): jaetun maailman maasto ja sen päällä pihan hiekka (vaala.gd _build_mokki_yard), nurmikolla maa.
+## Näkyvä maanpinta (mökin kehys): jaetun maailman maasto ja sen päällä pihan ja kivikasan hiekka (vaala.gd _build_mokki_yard),
+## nurmikolla maa.
 ## h() on mökin oma karkea korkeusmalli, joka eroaa näkyvästä maasta paikoin 10 cm.
 func pinta_h(x: float, z: float) -> float:
 	var hiekalla := shared != null and ((Vector2(x, z) - HIEKKA_KESKI) / HIEKKA_SADE).length() < 1.0 and not LAWN_RECT.has_point(Vector2(x, z))
+	if shared != null and not hiekalla:
+		var k := Vector2(x - KIVIHIEKKA_C.x, (z - KIVIHIEKKA_C.z) / 0.9)
+		hiekalla = k.length() < kivihiekan_reuna(k.angle())
 	return ground_h(x, z) + (HIEKKA_NOSTO if hiekalla else 0.0)
 
 

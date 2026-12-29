@@ -14,11 +14,22 @@ varying vec3 wnorm;
 varying vec3 col_a;
 varying vec4 col_b;
 
+vec3 srgbksi(vec3 c) {
+	return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	col_a = COLOR.rgb;
-	col_b = CUSTOM0;
+	// Värit tulevat lineaarisina; OpenGL (selain) ottaa ALBEDOn sRGB:nä, muuten maa jää siellä paljon työpöytää tummemmaksi.
+	col_a = OUTPUT_IS_SRGB ? srgbksi(COLOR.rgb) : COLOR.rgb;
+	col_b = OUTPUT_IS_SRGB ? vec4(srgbksi(CUSTOM0.rgb), CUSTOM0.a) : CUSTOM0;
+}
+
+// Kuopan kaltevuus enintään noin 20 astetta OpenGL:llä (selain), jossa auringosta poispäin kääntyvä pinta on lähes musta:
+// muuten nurmella on matalassa auringossa mustia laikkuja. Työpöydällä arvo on ennallaan.
+vec2 loivaksi(vec2 g) {
+	return OUTPUT_IS_SRGB ? g / sqrt(1.0 + dot(g, g) / 0.1225) : g;
 }
 
 void fragment() {
@@ -37,7 +48,7 @@ void fragment() {
 	float e = 0.4;
 	vec2 g_nurmi = vec2(texture(noise_tex, (p + vec2(e, 0.0)) * 0.7).r, texture(noise_tex, (p + vec2(0.0, e)) * 0.7).r) - texture(noise_tex, p * 0.7).r;
 	vec2 g_sora = vec2(texture(noise_tex, (p + vec2(e, 0.0)) * 1.4).r, texture(noise_tex, (p + vec2(0.0, e)) * 1.4).r) - texture(noise_tex, p * 1.4).r;
-	vec2 g = mix(g_nurmi * 6.0, g_sora * 1.1, fine) * bump;
+	vec2 g = loivaksi(mix(g_nurmi * 6.0, g_sora * 1.1, fine) * bump);
 	vec3 nw = normalize(wnorm + vec3(-g.x, 0.0, -g.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 }
