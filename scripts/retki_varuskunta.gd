@@ -22,6 +22,7 @@ const Sotilas := preload("res://scripts/sotilas.gd")
 const OnFoot := preload("res://scripts/on_foot.gd")
 const Ampumarata := preload("res://scripts/ampumarata.gd")
 const KasarmiInterior := preload("res://scripts/kasarmi_interior.gd")
+const Forest := preload("res://scripts/forest.gd")
 
 const DATA := "res://assets/kajaani/varuskunta.json"
 const CENTER := Vector2(-1240.0, 2350.0)  # Kajaanin kehyksessä; paikallinen origo
@@ -51,9 +52,17 @@ const RATA_M := 300.0
 const RATA_HALF := 17.0  # raivatun radan puolileveys
 const SULKEIS_AT := Vector2(-1372.0, 2218.0)  # takakentän pohjoisosa, KASARMI 1:n takaseinän edessä
 const TELTTA_AT := Vector2(-1452.0, 2292.0)  # takakentän länsilaita, ampujien takana
-const BRICK := Color(0.56, 0.25, 0.17)
-const YELLOW_BRICK := Color(0.82, 0.7, 0.45)
-const CONCRETE := Color(0.72, 0.71, 0.68)
+const ESIKUNTA_ID := 150785249  # esikunta (Osmo Lappo 1969): betonirunko ja tummat lasit
+const KESKUS := [150785238, 150785252, 150785231, 150785259]  # sotilaskoti, ruokala, urheilutalo ja sairaala: punatiiltä
+const BRICK := Color(0.5, 0.24, 0.18)
+const CONCRETE := Color(0.66, 0.65, 0.62)
+const RAYSTAS := Color(0.24, 0.15, 0.12)  # kasarmien leveä räystäslauta ja syöksytorvet
+const LEVY := Color(0.86, 0.86, 0.82)  # kasarmien vaaleat levyt ikkunoiden välissä
+## Kasarmin nauhaikkunat valokuvista 1968 (SA-kuva, Manninen 2023 s. 1 ja 330): 3 m:n jako, ikkuna ja vaalea levy vuorotellen.
+const NAUHA_ALA := 0.9
+const NAUHA_H := 1.5
+const NAUHA_JAKO := 3.0
+const NAUHA_IKKUNA := 2.0
 
 signal exited
 signal acted(kind: String)
@@ -103,6 +112,9 @@ var _was_enabled := false
 var _walls: SurfaceTool
 var _wall_faces := PackedVector3Array()
 var _win: Array[Transform3D] = []
+var _win_koko: Array[Vector3] = []  # ikkunan leveys, korkeus ja laji (IK_*), sama järjestys kuin _win
+var _putket: Array[Transform3D] = []  # kasarmien syöksytorvet
+var metsa: Node3D  # forest.gd (testi)
 var _doors: Array[Transform3D] = []
 var _askelmat: Array[Transform3D] = []  # ovien betoniportaat (yksikkölaatikon muunnokset)
 
@@ -224,32 +236,53 @@ func _classify() -> void:
 
 
 func _build_terrain() -> void:
-	var cols := [Color(0.5, 0.5, 0.33), Color(0.36, 0.5, 0.24), Color(0.33, 0.36, 0.22), Color(0.35, 0.35, 0.36), Color(0.3, 0.48, 0.22)]
+	# Maankäytön värit kuten kajaani.gd: [väri a, väri b, sorapintaisuus]. Kangas on kuivaa jäkäläistä mäntykangasta.
+	var pal := [
+		[Color(0.32, 0.33, 0.2), Color(0.5, 0.47, 0.33), 0.05],  # kangas
+		[Color(0.33, 0.47, 0.2), Color(0.45, 0.56, 0.26), 0.1],  # nurmi
+		[Color(0.27, 0.32, 0.17), Color(0.46, 0.45, 0.3), 0.0],  # metsä
+		[Color(0.24, 0.24, 0.25), Color(0.33, 0.33, 0.34), 1.0],  # asfaltti
+		[Color(0.31, 0.45, 0.18), Color(0.42, 0.54, 0.25), 0.1],  # kenttä
+	]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
 	var faces := PackedVector3Array()
 	var vp := func(i: int, j: int) -> Vector3:
 		return Vector3(_gx0 + i * _cell - CENTER.x, _h[j * _nx + i], _gz0 + j * _cell - CENTER.y)
+	for j in _nz:
+		for i in _nx:
+			var c: Array = pal[_code[j * _nx + i]]
+			var cb := (c[1] as Color).srgb_to_linear()
+			st.set_color((c[0] as Color).srgb_to_linear())
+			st.set_custom(0, Color(cb.r, cb.g, cb.b, c[2]))
+			st.add_vertex(vp.call(i, j))
 	for j in _nz - 1:
 		for i in _nx - 1:
-			var q := [vp.call(i, j), vp.call(i + 1, j), vp.call(i + 1, j + 1), vp.call(i, j + 1)]
-			var cs := [_code[j * _nx + i], _code[j * _nx + i + 1], _code[(j + 1) * _nx + i + 1], _code[(j + 1) * _nx + i]]
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				var c: Color = cols[cs[k]]
-				var n := (sin(q[k].x * 0.071) * cos(q[k].z * 0.059) + 0.5 * sin(q[k].x * 0.19 + q[k].z * 0.13)) * 0.03  # pehmeä sävyvaihtelu (ei yksiväristä laattaa, ei ruutukuviota)
-				st.set_color(Color(c.r + n, c.g + n, c.b + n * 0.5))
-				st.add_vertex(q[k])
-				faces.append(q[k])
+			var v := j * _nx + i
+			for k: int in [v, v + 1, v + 1 + _nx, v, v + 1 + _nx, v + _nx]:
+				st.add_index(k)
+				faces.append(vp.call(k % _nx, k / _nx))
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.95
-	mi.material_override = m
+	mi.material_override = B.shader_mat("res://shaders/ground_blend.gdshader", {"bump": 0.2})
 	add_child(mi)
 	_collider(faces)
+
+
+## Maapinnan materiaali (ground.gdshader): asfaltti, sora, nurmi, tartan tai hiekka samoin kuin Kajaanin kaduilla.
+static func _pinta(laji: String) -> Material:
+	var p: Array = {
+		"asfaltti": [Color(0.19, 0.19, 0.2), Color(0.29, 0.29, 0.3), 0.05, 2.5, 0.25, 0.8],
+		"sora": [Color(0.53, 0.47, 0.37), Color(0.64, 0.57, 0.45), 0.08, 1.1, 0.7, 0.95],
+		"nurmi": [Color(0.25, 0.42, 0.15), Color(0.34, 0.51, 0.2), 0.03, 1.5, 0.4, 0.95],
+		"niitty": [Color(0.33, 0.4, 0.19), Color(0.47, 0.51, 0.27), 0.05, 1.2, 0.6, 0.95],
+		"tartan": [Color(0.5, 0.24, 0.18), Color(0.6, 0.31, 0.23), 0.08, 2.5, 0.2, 0.9],
+		"hiekka": [Ampumarata.SAND.darkened(0.12), Ampumarata.SAND.lightened(0.02), 0.35, 2.6, 0.5, 0.95],
+	}[laji]
+	return B.shader_mat("res://shaders/ground.gdshader", {"color_a": p[0], "color_b": p[1], "scale": p[2], "fine_scale": p[3],
+		"bump": p[4], "roughness_v": p[5], "stripes": 0.0})
 
 
 func _collider(faces: PackedVector3Array) -> void:
@@ -291,12 +324,12 @@ func _build_roads() -> void:
 					if not _road_grid.has(k2):
 						_road_grid[k2] = []
 					_road_grid[k2].append([pts[i], pts[i + 1], half, foot])
-	for pair in [[asphalt, Color(0.3, 0.3, 0.31)], [sand, Color(0.66, 0.6, 0.48)]]:
+	for pair in [[asphalt, "asfaltti"], [sand, "sora"]]:
 		var st: SurfaceTool = pair[0]
 		st.generate_normals()
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
-		mi.material_override = B.mat(pair[1])
+		mi.material_override = _pinta(pair[1])
 		add_child(mi)
 
 
@@ -389,13 +422,17 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> v
 		st.add_vertex(v)
 
 
-## Kasarmit ja muut OSM-pohjilta: 1959–71 punatiiltä ja betonia (Puurunen 2017), tasakatot ja nauhaikkunat.
+## Kasarmit ja muut OSM-pohjilta: 1959–71 punatiiltä ja betonia (Puurunen 2017), tasakatot ja nauhaikkunat. Seinät ja katot
+## samoilla varjostimilla kuin Kajaanin talot (facade, roof: verteksivärin alfa = materiaali). Kasarmin ulkoasu on vuoden 1968
+## valokuvista: tummanruskea leveä räystäs, vaaleat levyt nauhaikkunoiden välissä, syöksytorvet, ikkunattomat tiilipäädyt.
 ## Kerrokset OSM:stä (kasarmit 3), muuten tyypin mukaan; katokset (carport) pylväiden päällä.
 func _build_buildings() -> void:
 	_walls = SurfaceTool.new()
 	_walls.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_walls.set_smooth_group(-1)
 	var roofs := SurfaceTool.new()
 	roofs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	roofs.set_smooth_group(-1)
 	for bd: Dictionary in data.buildings:
 		var pts := _pts(bd.pts)
 		var id := int(bd.id)
@@ -456,10 +493,12 @@ func _build_buildings() -> void:
 			for q in loc:
 				var pituus := base + 4.3 - h(q.x, q.y) + 0.1  # pylväs omalta maaltaan katokseen
 				B.mesh(self, B.boxm(Vector3(0.25, pituus, 0.25)), Vector3(q.x, base + 4.3 - pituus / 2.0, q.y), CONCRETE)
-			_flat(roofs, loc, base + 4.4, Color(0.38, 0.4, 0.4))
+			_flat(roofs, loc, base + 4.4, Color(0.38, 0.4, 0.4, 1.0))
 			continue
 		var r := float(absi(hash(id)) % 100) / 100.0
-		var col: Color = BRICK if type in ["military", "barracks"] or r < 0.55 else (YELLOW_BRICK if r < 0.8 else CONCRETE)
+		var kasarmi := type in ["military", "barracks"]
+		var tiili := kasarmi or id in KESKUS or (r < 0.75 and id != ESIKUNTA_ID)
+		var col := Color(BRICK, 0.5) if tiili else Color(CONCRETE, 0.0)
 		_walls.set_color(col)
 		for i in loc.size():
 			var a := loc[i]
@@ -470,31 +509,38 @@ func _build_buildings() -> void:
 			var D := Vector3(a.x, top, a.y)
 			_quad(_walls, A, Bv, C, D)
 			_wall_faces.append_array([A, Bv, C, A, C, D])
-		# Betoninen sokkeli ja räystäslista (vaalea vaakanauha kuten 60-luvun kasarmeissa).
-		_walls.set_color(CONCRETE)
+		# Betoninen sokkeli ja räystäslauta: kasarmeissa leveä ja tummanruskea (valokuvat 1968), muissa betonia.
 		for i in loc.size():
 			var a := loc[i]
 			var b := loc[(i + 1) % loc.size()]
 			var o := (b - a).normalized().orthogonal() * 0.06
 			if Geometry2D.is_point_in_polygon((a + b) / 2.0 + o * 5.0, loc):
 				o = -o
-			for band: Vector2 in [Vector2(jalka, base + 0.9), Vector2(top - 0.5, top)]:
+			for nauha in 2:
+				var band := Vector2(jalka, base + 0.9) if nauha == 0 else Vector2(top - (0.75 if kasarmi else 0.5), top)
+				_walls.set_color(Color(RAYSTAS, 0.75) if kasarmi and nauha == 1 else Color(CONCRETE, 0.25))
 				_quad(_walls, Vector3(a.x + o.x, band.x, a.y + o.y), Vector3(b.x + o.x, band.x, b.y + o.y),
 					Vector3(b.x + o.x, band.y, b.y + o.y), Vector3(a.x + o.x, band.y, a.y + o.y))
 		if ridge_y > 0.0:
-			_gable(roofs, loc, top, ridge_y, int(bd.get("lridge", 0)), Color(0.27, 0.26, 0.26), col)
+			_gable(roofs, loc, top, ridge_y, int(bd.get("lridge", 0)), Color(0.27, 0.26, 0.26, 0.0 if kasarmi else 1.0),
+				Color(RAYSTAS, 0.75) if kasarmi else col)
 		else:
-			_flat(roofs, loc, top, Color(0.26, 0.26, 0.27))
+			_flat(roofs, loc, top, Color(0.26, 0.26, 0.27, 0.0))
+		if kasarmi:
+			_piiput(loc, top, ridge_y)
 		var w0 := _win.size()
-		_windows(loc, base + 0.3, lv, storey, type)
+		var p0 := _putket.size()
+		_windows(loc, base + 0.3, lv, storey, type, id, top)
 		if id == KASARMI1_ID:
-			_kasarmi1(loc, base + 0.3, top, w0)
+			_kasarmi1(loc, base + 0.3, top, w0, p0)
 		var door := _door(loc, base + 0.3)
 		var ovi_y: float = door[2]
 		for j in range(_win.size() - 1, w0 - 1, -1):  # ikkunat oven ja katoksen kohdalta pois
 			var wp := _win[j].origin
-			if Vector2(wp.x - door[0].x, wp.z - door[0].y).length() < 1.5 and wp.y + 0.5 > ovi_y and wp.y - 0.5 < ovi_y + 2.75:
-				_win.remove_at(j)
+			var puoli := _win_koko[j] / 2.0
+			if Vector2(wp.x - door[0].x, wp.z - door[0].y).length() < puoli.x + 0.7 and wp.y + puoli.y > ovi_y and wp.y - puoli.y < ovi_y + 2.75:
+				_ikkuna_pois(j)
+		_putket_ovilta(p0, door[0])
 		if NAMES.has(id):
 			var m: Vector2 = door[0]
 			var out: Vector2 = door[1]
@@ -521,27 +567,15 @@ func _build_buildings() -> void:
 				sotku_door = Vector3(side.x, h(side.x, side.y), side.y)
 			elif id == 150785252:
 				spots["hoikanhovi"] = [Vector3(at.x, h(at.x, at.y), at.y), "[E] Hoikanhovi: varuskuntaravintola", 2.6]
-	roofs.generate_normals()
-	var rmi := MeshInstance3D.new()
-	rmi.mesh = roofs.commit()
-	var rm := StandardMaterial3D.new()
-	rm.vertex_color_use_as_albedo = true
-	rm.vertex_color_is_srgb = true
-	rm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	rmi.material_override = rm
-	add_child(rmi)
-	_walls.generate_normals()
-	var wmi := MeshInstance3D.new()
-	wmi.mesh = _walls.commit()
-	var wm := StandardMaterial3D.new()
-	wm.vertex_color_use_as_albedo = true
-	wm.vertex_color_is_srgb = true
-	wm.roughness = 0.9
-	wm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	wmi.material_override = wm
-	add_child(wmi)
+	for pair: Array in [[roofs, "res://shaders/roof.gdshader"], [_walls, "res://shaders/facade.gdshader"]]:
+		var st: SurfaceTool = pair[0]
+		st.generate_normals()
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = B.shader_mat(pair[1])
+		add_child(mi)
 	_collider(_wall_faces)
-	_mm(B.boxm(Vector3(1.0, 1.0, 0.08)), _win, Color(0.12, 0.16, 0.22), 0.6)
+	_piirra_ikkunat()
 	var dm := ArrayMesh.new()
 	for part: Array in [[Vector3(1.3, 2.3, 0.06), Vector3(0, 1.15, 0), Color(0.85, 0.85, 0.82)], [Vector3(1.1, 2.15, 0.1), Vector3(0, 1.08, 0), Color(0.32, 0.22, 0.13)],
 			[Vector3(2.0, 0.12, 1.2), Vector3(0, 2.6, 0.55), Color(0.3, 0.3, 0.31)], [Vector3(1.8, 0.2, 1.1), Vector3(0, -0.1, 0.5), CONCRETE]]:
@@ -554,13 +588,14 @@ func _build_buildings() -> void:
 	askelma.size = Vector3.ONE
 	askelma.material = B.mat(CONCRETE)
 	_mm(askelma, _askelmat, Color.WHITE, -1.0)
+	_mm_ruudut(B.boxm(Vector3.ONE), _putket, B.mat(RAYSTAS), 300.0)
 
 
 ## KASARMI 1:n takaseinä (takakentän puoli): kolme porraskäytävää A, B ja C. Kullakin ovi katoksineen ja porrasaskelmineen
 ## (sama ovimalli kuin muilla taloilla), porraskäytävän pystyikkunanauha, ovivalaisin ja kirjainkyltti. Ikkunat oven
 ## kohdalta pois. Keskimmäinen ovi vie tupaan (kohde "kasarmi"). 60-luvun kasarmien tapaan (Puurunen 2017); oven paikat
 ## arvio, laserista seinän korkeus.
-func _kasarmi1(loc: PackedVector2Array, y0: float, top: float, w0: int) -> void:
+func _kasarmi1(loc: PackedVector2Array, y0: float, top: float, w0: int, p0: int) -> void:
 	var cands: Array = []
 	for i in loc.size():
 		var a := loc[i]
@@ -585,10 +620,11 @@ func _kasarmi1(loc: PackedVector2Array, y0: float, top: float, w0: int) -> void:
 		var out: Vector2 = pick[k][1]
 		_doors.append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)), Vector3(m.x, y0, m.y) + Vector3(out.x, 0, out.y) * 0.04))
 		var yaw := atan2(out.x, out.y)
+		_putket_ovilta(p0, m)
 		for j in range(_win.size() - 1, w0 - 1, -1):  # ikkunat oven ja porrasikkunan kohdalta pois
 			var wp := _win[j].origin
-			if Vector2(wp.x - m.x, wp.z - m.y).length() < 1.6:
-				_win.remove_at(j)
+			if Vector2(wp.x - m.x, wp.z - m.y).length() < _win_koko[j].x / 2.0 + 0.65:
+				_ikkuna_pois(j)
 		# Porraskäytävän pystyikkunanauha (lasi) oven yläpuolella räystääseen.
 		var gl := B.mesh(self, B.boxm(Vector3(1.2, top - y0 - 3.6, 0.06)), Vector3(m.x, (y0 + 3.2 + top - 0.4) / 2.0, m.y) + Vector3(out.x, 0, out.y) * 0.05,
 			Color(0.16, 0.2, 0.26))
@@ -652,8 +688,14 @@ func _flat(st: SurfaceTool, loc: PackedVector2Array, y: float, col: Color) -> vo
 		st.add_vertex(Vector3(loc[ix].x, y, loc[ix].y))
 
 
-## Nauhaikkunat: kasarmeissa tiheä rivi (tuvat), muissa harvempi; ikkunan leveys skaalataan (1 m perusikkuna).
-func _windows(loc: PackedVector2Array, y0: float, levels: int, storey: float, type: String) -> void:
+enum { IK_TAVALLINEN, IK_KASARMI, IK_ESIKUNTA }
+
+
+## Ikkunat. Kasarmeissa nauha pitkillä sivuilla (NAUHA_*: ikkuna ja vaalea levy vuorotellen, joka toisessa välissä syöksytorvi) ja
+## päädyt umpitiiltä; esikunnassa leveät tummat lasit betonipilarien väleissä; muissa harvempi rivi.
+func _windows(loc: PackedVector2Array, y0: float, levels: int, storey: float, type: String, id: int, top: float) -> void:
+	var kasarmi := type in ["military", "barracks"]
+	var pitka: Vector2 = _obb(loc).ax
 	for i in loc.size():
 		var a := loc[i]
 		var b := loc[(i + 1) % loc.size()]
@@ -664,15 +706,140 @@ func _windows(loc: PackedVector2Array, y0: float, levels: int, storey: float, ty
 		var out := dir.orthogonal()
 		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, loc):
 			out = -out
+		if kasarmi and absf(dir.dot(pitka)) < 0.7:
+			continue  # pääty
 		var hall := type in ["sports_hall", "garage", "fire_station"] or storey > 5.0
-		var w := 1.6 if type in ["military", "barracks"] else 2.2
-		var n := int(L / (w + 1.0))
-		var bas := Basis(Vector3.UP, atan2(out.x, out.y)) * Basis.from_scale(Vector3(w, 1.0 if not hall else 1.3, 1.0))
+		var koko := Vector3(2.2, 1.3 if hall else 1.0, IK_TAVALLINEN)
+		var n := int(L / 3.2)
+		var kesk := storey * 0.62 if hall else 1.6
+		if kasarmi:
+			n = roundi(L / NAUHA_JAKO)
+			koko = Vector3(NAUHA_IKKUNA, NAUHA_H, IK_KASARMI)
+			kesk = NAUHA_ALA + NAUHA_H / 2.0
+		elif id == ESIKUNTA_ID:
+			n = roundi(L / 6.2)
+			koko = Vector3(L / n - 0.45, 2.3, IK_ESIKUNTA)
+			kesk = 1.55
+		var bas := Basis(Vector3.UP, atan2(out.x, out.y))
 		for lv in levels:
 			for k in n:
 				var q := a + dir * (L * (k + 0.5) / n) + out * 0.03
-				var y := y0 + lv * storey + (1.6 if not hall else storey * 0.62)
-				_win.append(Transform3D(bas, Vector3(q.x, y, q.y)))
+				_win.append(Transform3D(bas, Vector3(q.x, y0 + lv * storey + kesk, q.y)))
+				_win_koko.append(koko)
+			if kasarmi:  # vaalea levynauha ikkunoiden takana
+				var ya := y0 + lv * storey + NAUHA_ALA
+				var c := a + dir * 0.35 + out * 0.025
+				var d := b - dir * 0.35 + out * 0.025
+				_walls.set_color(Color(LEVY, 0.75))
+				_quad(_walls, Vector3(c.x, ya, c.y), Vector3(d.x, ya, d.y), Vector3(d.x, ya + NAUHA_H, d.y), Vector3(c.x, ya + NAUHA_H, c.y))
+		if kasarmi:
+			for k in range(1, n, 2):
+				var q := a + dir * (L * float(k) / n) + out * 0.08
+				var ala := h(q.x, q.y) - 0.1
+				var yla := top - 0.6
+				_putket.append(Transform3D(bas * Basis.from_scale(Vector3(0.12, yla - ala, 0.12)), Vector3(q.x, (yla + ala) / 2.0, q.y)))
+
+
+func _ikkuna_pois(j: int) -> void:
+	_win.remove_at(j)
+	_win_koko.remove_at(j)
+
+
+## Syöksytorvet pois oven ja sen kylttien kohdalta (kyltti enintään 4 m sivussa).
+func _putket_ovilta(alku: int, ovi: Vector2) -> void:
+	for j in range(_putket.size() - 1, alku - 1, -1):
+		if Vector2(_putket[j].origin.x - ovi.x, _putket[j].origin.z - ovi.y).length() < 4.6:
+			_putket.remove_at(j)
+
+
+## Kasarmin tiiliset hormit räystään takana 15 m:n välein kummallakin lappeella (valokuva 1968).
+func _piiput(loc: PackedVector2Array, y: float, ridge: float) -> void:
+	var ob := _obb(loc)
+	var sz: Vector2 = ob.size
+	var n := int(sz.x / 15.0)
+	var bas := Basis(Vector3.UP, atan2(ob.ay.x, ob.ay.y))
+	for k in n:
+		for sgn: float in [-1.0, 1.0]:
+			var q: Vector2 = ob.center + ob.ax * (sz.x * ((k + 0.5) / n - 0.5)) + ob.ay * sgn * sz.y * 0.34
+			if not Geometry2D.is_point_in_polygon(q, loc):
+				continue
+			var pohja := y + (maxf(ridge - y, 0.0)) * 0.32
+			for osa: Array in [[Vector3(1.1, 1.3, 0.8), 0.45, Color(BRICK, 0.5)], [Vector3(1.24, 0.1, 0.94), 1.15, Color(RAYSTAS, 0.25)]]:
+				_laatikko(Transform3D(bas, Vector3(q.x, pohja + osa[1], q.y)), osa[0], osa[2])
+
+
+## Laatikko seinämeshiin (facade.gdshader: tiili, betoni tai lauta värin alfasta).
+func _laatikko(xf: Transform3D, koko: Vector3, vari: Color) -> void:
+	_walls.set_color(vari)
+	for v: Vector3 in B.boxm(koko).get_faces():
+		_walls.add_vertex(xf * v)
+
+
+## Ikkunat multimesheinä: puite ja lasi näkyvät kaukaa, ruudunpuitteet vain läheltä (Kajaanin talojen tapaan).
+func _piirra_ikkunat() -> void:
+	var lasi := StandardMaterial3D.new()
+	lasi.albedo_color = Color(0.1, 0.14, 0.2)
+	lasi.metallic = 0.7
+	lasi.roughness = 0.08
+	var lajit := {}
+	for i in _win.size():
+		var k := _win_koko[i].snapped(Vector3(0.05, 0.05, 1.0))
+		if not lajit.has(k):
+			var uusi: Array[Transform3D] = []
+			lajit[k] = uusi
+		lajit[k].append(_win[i])
+	for k: Vector3 in lajit:
+		var puite := B.mat(RAYSTAS.darkened(0.4) if int(k.z) == IK_ESIKUNTA else Color(0.93, 0.93, 0.9))
+		_mm_ruudut(B.boxm(Vector3(k.x, k.y, 0.06)), lajit[k], puite, 500.0)
+		_mm_ruudut(B.boxm(Vector3(k.x - 0.14, k.y - 0.14, 0.08)), lajit[k], lasi, 0.0)
+		_mm_ruudut(_ruudut(k), lajit[k], puite, 170.0)
+
+
+## Ruudunpuitteet: tavallisessa ikkunassa keskipuite ja tuuletusruutu, kasarmin nauhassa neljä kapeaa ruutua ja kahdessa keskimmäisessä
+## matala tuuletusruutu alhaalla (valokuva 1968), esikunnassa neljä leveää ruutua ja tumma umpiosa alareunassa. Vesipelti alla.
+static func _ruudut(k: Vector3) -> ArrayMesh:
+	var osat: Array = [[Vector3(k.x + 0.1, 0.05, 0.16), Vector3(0, -k.y / 2.0 - 0.01, 0.05)]]
+	if int(k.z) == IK_TAVALLINEN:
+		osat.append([Vector3(0.07, k.y - 0.1, 0.11), Vector3(k.x * 0.17, 0, 0)])
+		osat.append([Vector3(k.x * 0.33, 0.06, 0.11), Vector3(k.x * 0.335, k.y * 0.17, 0)])
+	else:
+		for i in [-1, 0, 1]:
+			osat.append([Vector3(0.07, k.y - 0.1, 0.11), Vector3(k.x * 0.25 * i, 0, 0)])
+		if int(k.z) == IK_KASARMI:
+			osat.append([Vector3(k.x * 0.5, 0.06, 0.11), Vector3(0, -k.y * 0.24, 0)])
+		else:
+			osat.append([Vector3(k.x - 0.1, 0.7, 0.1), Vector3(0, -k.y / 2.0 + 0.4, 0)])
+	var st := SurfaceTool.new()
+	for o: Array in osat:
+		st.append_from(B.Verkot.kuori(B.boxm(o[0])), 0, Transform3D(Basis(), o[1]))
+	return st.commit()
+
+
+const MM_RUUTU := 120.0  # näkyvyysetäisyys mitataan ruudun keskeltä (kajaani.gd _multimesh)
+
+func _mm_ruudut(mesh: Mesh, xfs: Array[Transform3D], m: Material, vis: float) -> void:
+	var ruudut := {}
+	for xf in xfs:
+		var k := Vector2i(floori(xf.origin.x / MM_RUUTU), floori(xf.origin.z / MM_RUUTU))
+		if not ruudut.has(k):
+			ruudut[k] = []
+		ruudut[k].append(xf)
+	for k: Vector2i in ruudut:
+		var o := Vector3((k.x + 0.5) * MM_RUUTU, 0, (k.y + 0.5) * MM_RUUTU)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = ruudut[k].size()
+		for i in ruudut[k].size():
+			mm.set_instance_transform(i, (ruudut[k][i] as Transform3D).translated(-o))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.position = o
+		mmi.multimesh = mm
+		mmi.material_override = m
+		if vis > 0.0:
+			mmi.visibility_range_end = vis + MM_RUUTU * 0.7
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
 
 
 func _door(loc: PackedVector2Array, y0: float) -> Array:
@@ -833,8 +1000,8 @@ func _build_fields() -> void:
 			ri = W / 2.0 - 7.0
 			straight = maxf(L - W, 1.0)
 		var r := ri + lanes * 1.22
-		_oval(root, straight, r, 0.06, Color(0.62, 0.3, 0.22))
-		_oval(root, straight, ri, 0.08, Color(0.3, 0.5, 0.22))
+		_oval(root, straight, r, 0.06, "tartan")
+		_oval(root, straight, ri, 0.08, "nurmi")
 		for k in lanes + 1:  # ratojen valkoiset viivat
 			_oval_line(root, straight, ri + k * 1.22, 0.1)
 		B.mesh(root, B.boxm(Vector3(0.12, 0.02, ri * 2.0)), Vector3(0, 0.1, 0), Color(0.95, 0.95, 0.92))  # keskiviiva
@@ -860,7 +1027,7 @@ func _build_fields() -> void:
 			st.add_vertex(kp(lip[ix], 0.1))
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
-		mi.material_override = B.mat(Color(0.42, 0.42, 0.43))
+		mi.material_override = _pinta("asfaltti")
 		add_child(mi)
 		for k in 3:
 			_flagpole(lc + Vector2(-6.0 + k * 6.0, 0))
@@ -875,7 +1042,7 @@ func _build_fields() -> void:
 		_post_sign(vplate, lc + Vector2(12.5, 13.0), Vector2(-1, 0))
 
 
-func _oval(root: Node3D, straight: float, r: float, y: float, col: Color) -> void:
+func _oval(root: Node3D, straight: float, r: float, y: float, pinta: String) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ring := PackedVector3Array()
@@ -891,9 +1058,7 @@ func _oval(root: Node3D, straight: float, r: float, y: float, col: Color) -> voi
 			st.add_vertex(v)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var m := B.mat(col)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	mi.material_override = _pinta(pinta)
 	root.add_child(mi)
 
 
@@ -1336,7 +1501,7 @@ func _build_rata() -> void:
 	Ampumarata.maaverkko(st, func(x: float, t: float) -> Vector3: return kp(RATA_AT + dir * t - side * x, 0.04), Rect2(-puoli, -4.0, puoli * 2.0, RATA_M + 6.0), 3.0)
 	var gm := MeshInstance3D.new()
 	gm.mesh = st.commit()
-	gm.material_override = B.mat(Color(0.4, 0.48, 0.26))
+	gm.material_override = _pinta("niitty")
 	add_child(gm)
 	# Punainen lippu ja kyltti 300 m:n paikan vasemmalla puolella.
 	var w := Ampumarata.RADAT * Ampumarata.RATA_DX * 0.5 + 3.0
@@ -1384,7 +1549,7 @@ func _build_sulkeiskentta() -> void:
 	sulkeis_root.position = k1
 	sulkeis_root.rotation.y = atan2(to_k.x, to_k.y)
 	add_child(sulkeis_root)
-	B.mesh(sulkeis_root, B.boxm(Vector3(22.0, 0.04, 16.0)), Vector3(0, 0.0, 3.0), Ampumarata.SAND)
+	B.mesh(sulkeis_root, B.boxm(Vector3(22.0, 0.04, 16.0)), Vector3(0, 0.0, 3.0), Ampumarata.SAND).material_override = _pinta("hiekka")
 	for i in 8:
 		B.mesh(sulkeis_root, B.boxm(Vector3(0.3, 0.03, 0.3)), Vector3((i - 3.5) * SulkeisOsasto.VALI, 0.03, -0.4), Color(0.93, 0.93, 0.9))
 	var sign := B.sign_plate(self, "SULKEISKENTTÄ", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.5, 90, Color(0.2, 0.3, 0.2), "virallinen", {"yksi": true, "laji": Kyltit.EMALI})
@@ -1522,14 +1687,13 @@ func teltta_door() -> Array:
 
 ## Hoikankangas on harjun mäntykangasta. Puut (paikka, pituus, latvuksen säde, laji) ovat MML:n laserkeilauksen 2020 latvusmallista
 ## (tools/kartta/varuskunta_puut.py); jos aineistoa ei ole, satunnainen männikkö. Ei teillä, kentillä eikä talojen päällä.
-## Rungot törmäävät (sylinterit). Lajit: 0 mänty (pitkä paljas runko, epäsäännöllinen latvus), 1 kuusi (kerroksittaiset
-## kartiot, oksat alas asti), 2 lehtipuu tai matala (koivu: vaalea runko, pyöreä latvus).
+## Lajit: 0 mänty, 1 kuusi, 2 lehtipuu (alle 3 m pensas). Puut ovat pelin yhteistä metsää (forest.gd, 64 m:n lohkot), ja rungot
+## törmäävät kameran lähellä.
 func _build_trees() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1959
-	var xfs: Array = [[], [], []]
-	var body := StaticBody3D.new()
-	add_child(body)
+	var puut: Array = []
+	var maara := [0, 0, 0]
 	var list: Array = []
 	if data.has("trees"):
 		list = data.trees
@@ -1563,48 +1727,14 @@ func _build_trees() -> void:
 		if not pitch_obb.is_empty() and k.distance_to(pitch_obb.center) < (pitch_obb.size as Vector2).x * 0.55 + 4.0:
 			continue
 		var hh := float(t[2])
-		var cr := float(t[3])
-		var p := kp(k)
-		var sy := hh / 10.0
-		var sxz := clampf(cr / 1.8, 0.5, 1.8)
-		xfs[int(t[4])].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sxz, sy, sxz)), p))
-		if hh >= 4.0:
-			var cs := CollisionShape3D.new()
-			var cyl := CylinderShape3D.new()
-			cyl.radius = 0.2
-			cyl.height = 3.0
-			cs.shape = cyl
-			cs.position = p + Vector3(0, 1.5, 0)
-			body.add_child(cs)
-	var bark := Color(0.5, 0.31, 0.2)
-	var models := [
-		[[B.cyl(0.12, 0.22, 9.2, 6), Vector3(0, 4.6, 0), bark],  # mänty: paljas runko, kolme epäsäännöllistä latvapalloa
-			[B.sphere(1.7, 8), Vector3(0.0, 8.7, 0.0), Color(0.17, 0.3, 0.14)], [B.sphere(1.3, 8), Vector3(0.9, 7.5, 0.6), Color(0.2, 0.33, 0.15)],
-			[B.sphere(1.25, 8), Vector3(-0.8, 7.8, -0.7), Color(0.15, 0.28, 0.13)], [B.cyl(0.0, 0.9, 1.6, 7), Vector3(0.0, 10.2, 0.0), Color(0.18, 0.3, 0.14)]],
-		[[B.cyl(0.1, 0.24, 3.0, 6), Vector3(0, 1.5, 0), bark.darkened(0.2)],  # kuusi: kolme kartiota ja kärki
-			[B.cyl(0.0, 2.1, 3.8, 9), Vector3(0, 3.6, 0), Color(0.1, 0.24, 0.12)], [B.cyl(0.0, 1.7, 3.4, 9), Vector3(0, 6.0, 0), Color(0.12, 0.27, 0.13)],
-			[B.cyl(0.0, 1.2, 3.0, 9), Vector3(0, 8.3, 0), Color(0.13, 0.29, 0.14)]],
-		[[B.cyl(0.1, 0.17, 5.5, 6), Vector3(0, 2.75, 0), Color(0.82, 0.8, 0.75)],  # koivu: vaalea runko, pyöreä vaalea latvus
-			[B.sphere(2.2, 9), Vector3(0, 6.6, 0), Color(0.33, 0.46, 0.2)], [B.sphere(1.5, 8), Vector3(0.9, 5.6, 0.4), Color(0.36, 0.48, 0.22)]]]
-	var total := 0
-	for m in 3:
-		var am := ArrayMesh.new()
-		for part: Array in models[m]:
-			var st := SurfaceTool.new()
-			st.append_from(B.Verkot.kuori(part[0]), 0, Transform3D(Basis(), part[1]))
-			st.commit(am)
-			am.surface_set_material(am.get_surface_count() - 1, B.mat(part[2]))
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = am
-		mm.instance_count = xfs[m].size()
-		for i in xfs[m].size():
-			mm.set_instance_transform(i, xfs[m][i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		add_child(mmi)
-		total += xfs[m].size()
-	print("VARUSKUNTA puita %d (mänty %d, kuusi %d, lehti %d), taloja %d, ikkunoita %d" % [total, xfs[0].size(), xfs[1].size(), xfs[2].size(), data.buildings.size(), _win.size()])
+		var laji := int(t[4])
+		maara[laji] += 1
+		puut.append({"pos": kp(k, -0.05), "h": hh, "sp": Forest.BUSH if laji == 2 and hh < 3.0 else [Forest.PINE, Forest.SPRUCE, Forest.BIRCH][laji]})
+	metsa = Forest.new()
+	metsa.name = "Metsa"
+	add_child(metsa)
+	metsa.load_list(puut, 1959, 64.0)
+	print("VARUSKUNTA puita %d (mänty %d, kuusi %d, lehti %d), taloja %d, ikkunoita %d" % [puut.size(), maara[0], maara[1], maara[2], data.buildings.size(), _win.size()])
 
 
 # --- Retken rajapinta ---------------------------------------------------------------------------------------------

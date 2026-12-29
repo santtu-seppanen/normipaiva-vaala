@@ -32,6 +32,12 @@ vec3 surf(vec2 p, vec3 a, vec3 b, vec4 prm, out float fine) {
 	return mix(a, b, smoothstep(0.2, 0.8, t));
 }
 
+// Kuopan kaltevuus enintään noin 20 astetta OpenGL:llä (selain), jossa auringosta poispäin kääntyvä pinta on lähes musta:
+// muuten nurmella on matalassa auringossa mustia laikkuja. Työpöydällä arvo on ennallaan.
+vec2 loivaksi(vec2 g) {
+	return OUTPUT_IS_SRGB ? g / sqrt(1.0 + dot(g, g) / 0.1225) : g;
+}
+
 void fragment() {
 	vec2 p = wpos.xz;
 	vec2 suv = (p - map_lo) / map_size;
@@ -61,6 +67,7 @@ void fragment() {
 	float e = 0.4;
 	float fx = texture(noise_tex, (p + vec2(e, 0.0)) * prm.y).r - fine;
 	float fz = texture(noise_tex, (p + vec2(0.0, e)) * prm.y).r - fine;
-	vec3 nw = normalize(wnorm + vec3(-fx * prm.z * 6.0, 0.0, -fz * prm.z * 6.0));
+	vec2 g = loivaksi(vec2(fx, fz) * prm.z * 6.0);
+	vec3 nw = normalize(wnorm + vec3(-g.x, 0.0, -g.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 }

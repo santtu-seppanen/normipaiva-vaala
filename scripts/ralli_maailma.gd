@@ -367,13 +367,14 @@ func _kaukomaasto() -> void:
 			for o: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
 				var q := (j + o.y) * _fnx + i + o.x
 				var c: int = _fcodes[q]
-				st.set_color(Color(0.13, 0.2, 0.11).srgb_to_linear() if c == FOREST else ((PAL[c][0] as Color).srgb_to_linear()))
+				st.set_color(Color(0.13, 0.2, 0.11) if c == FOREST else (PAL[c][0] as Color))
 				st.add_vertex(Vector3(x + o.x * _fc, ys[q], z + o.y * _fc))
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true  # värit sRGB:nä: sama sävy työpöydällä ja selaimessa (OpenGL)
 	m.roughness = 1.0
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

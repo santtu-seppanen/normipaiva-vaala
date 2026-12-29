@@ -155,6 +155,9 @@
   2006, Suomi24 2009 ja 2016 sekä Sluurpy 2025 (vain annosnimet ja kuvaukset, ei tekstiä sellaisenaan).
 
 - **Hoikankankaan varuskunnan talojen korkeudet, kattomuodot ja puut:** Maanmittauslaitoksen laserkeilausaineisto 2020 (Swissphoto Kajaani, harvennettu, ruutu Q5214D4), CC BY 4.0, Kapsin peili `kartat.kapsi.fi/files/laser/`. Työkalut `tools/kartta/varuskunta_laser.py` ja `varuskunta_puut.py`.
+- **Hoikankankaan kasarmien ja esikunnan julkisivut** (`scripts/retki_varuskunta.gd`) on tehty itse; esikuvina katsottu Senaatin julkaisemien selvitysten kuvia
+  (ei pelissä eikä repossa): Manninen 2023 "Suomen puolustusvoimien varuskunnat" (SA-kuva 1968 kasarmeista, kansi ja s. 330), Puurunen 2017 "Hoikankankaan
+  varuskuntakerho" ja Arkkitehtitoimisto Arto Mattila Oy 2024 "Esikuntarakennus Säkylä ja Kajaani" (Osmo Lappo 1969, s. 7, 84 ja 92–94).
 
 ## Mopot
 
