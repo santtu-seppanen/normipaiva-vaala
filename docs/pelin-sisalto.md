@@ -2043,7 +2043,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   autohallit ja katokset, Lippukenttä kolmella lipputangolla, Prikaatinkenttä juoksuratoineen, Prikaatintie ja
   sisätiet. Maasto MML:n korkeusmallista (harju, 35 m korkeuseroa). Talojen räystäs- ja harjakorkeudet ja kattomuodot (tasa-, harja- ja aumakatto suorakulmaisille pohjille) sekä puiden paikat, pituudet ja lajit (mänty, kuusi, koivu) MML:n laserkeilauksesta 2020. Portilla kyltti KAINUUN PRIKAATI
   tiilimuurissa, puna-valkoinen vartiopuomi, PÄÄPORTTI-kyltti, vartiosto ja vartiomies maastopuvussa baretti päässä ja
-  rynnäkkökivääri olalla hihnasta: seisoo levossa, ottaa asennon ja kääntää katseen tulijaan, kun tämä on lähellä (`sulkeis.gd`). **Aita:** varuskunta-alue on aidattu OSM:n aitalinjojen mukaan (2,1 m verkkoaita, piikkilangat,
+  rynnäkkökivääri olalla hihnasta: seisoo levossa, ottaa asennon ja kääntää katseen tulijaan, kun tämä on lähellä (`sulkeis.gd`). **Paloasema** on rinnetalo (`paloasema.gd`): käyntiovi ja kyltti yläpihalla, neljä paloauton ovea 10 m alempana alapihalla. **Aita:** varuskunta-alue on aidattu OSM:n aitalinjojen mukaan (2,1 m verkkoaita, piikkilangat,
   tolpat 3 m välein; kulkee vartioston kautta portin poikki ja Prikaatinkentän itälaitaa). Portin aukko on suljettu
   (puomi, pyörätien verkkoportti): sisään ja ulos pääsee vain vartiomiehen kautta (E aukon ulko- tai sisäpuolella).
   Sotilaskodissa munkkikahvit (2 mk), Hoikanhovi vain varusmiehille.

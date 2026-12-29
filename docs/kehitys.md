@@ -2526,6 +2526,7 @@ peliä (16 kuvaa, noin minuutti): portti, kasarmit, esikunta, keskus, rata ja me
 Tarkistaa myös, ettei yksikään puu ole tiellä, talossa, kentällä eikä ampumaradalla ja ettei yksikään ikkuna tai ovi ole maan alla (joka aukko koko
 leveydeltään). Rinteessä lattia tulee räystäästä alaspäin (`retki_varuskunta.gd _lattia`): kasarmeissa on alarinteeseen kolme ja ylärinteeseen kaksi
 kerrosta, ylärinteen ovi on maan tasossa ja sokkeli porrastuu maan mukaan.
+Kuvat `paloasema_*` (alapihan ovet, kaakko, länsi, yläpiha, käyntiovi) ja `teltta*` (edestä, sivulta, takaa, ovi) ovat samassa luettelossa.
 
 **Maan värit selaimessa:** `ground_blend.gdshader` saa verteksivärit lineaarisina ja muuntaa ne sRGB:ksi OpenGL:llä (`OUTPUT_IS_SRGB`): muuten Vaalan, Kajaanin
 ja retkikarttojen maa on selaimessa paljon työpöytää tummempi. Uusi materiaali verteksiväreillä: anna värit sRGB:nä ja `vertex_color_is_srgb = true`
