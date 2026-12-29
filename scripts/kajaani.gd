@@ -539,6 +539,7 @@ var _frames_s: Array = [[], [], [], [], []]
 var _mull_s: Array = [[], [], [], [], []]
 var _doors_s: Array = [[], [], []]
 var _balc_s: Array = [[], [], []]
+var kuistit: Array[PackedVector2Array] = []  # sisäänkäyntikuistien pohjat (_kuisti): testi tarkistaa, että ovet ovat seinässä
 var _style := 0
 var _door_style := 0
 var _shop_frames: Array[Transform3D] = []
@@ -906,7 +907,14 @@ func street_name(gp: Vector3) -> String:
 func _rakennusvaiheet() -> Array:
 	return [["maasto", _build_terrain], ["vesi", _build_water], ["kadut", _build_streets],
 		["rata", _build_rail], ["talot", _build_buildings], ["maamerkit", _build_landmarks],
-		["puut", _build_trees], ["kalusteet", _build_furniture], ["ihmiset", _build_people], ["liikenne", _build_traffic]]
+		["puut", _build_trees], ["kalusteet", _build_furniture], ["torin kojut", _build_koju_mallit], ["ihmiset", _build_people], ["liikenne", _build_traffic]]
+
+
+## Kimmon ja Ailin tavaroiden verkot valmiiksi (kojut kokoaa getaway.gd perillä).
+func _build_koju_mallit() -> void:
+	for tee: Callable in preload("res://scripts/kojun_tavarat.gd").mallit():
+		(tee.call() as Node).free()
+		await _henki("kojujen tavarat")
 
 
 func ensure_built() -> void:
@@ -1084,6 +1092,7 @@ func _add_strips(meshes: Dictionary) -> void:
 const TCHUNK := 32
 const TLOD := 360.0
 const HARVA_ALAS := 1.0  # m: enempää harvaa maastoa ei lasketa (jyrkissä rannoissa talot jäisivät kaukaa katsottuna ilmaan)
+const KADUT_VERSION := 1  # nosta, kun katunauhojen laskenta (_ribbon) muuttuu; 1: kiilat loiviin taitteisiin
 const CACHE_VERSION := 3  # 2: Tervakanavan ruudut pois verkosta (V-244), 3: harva maasto tarkan alla (V-144)
 
 
@@ -1410,7 +1419,20 @@ func _ribbon(st: SurfaceTool, pts: PackedVector2Array, half: float, lift: float,
 		if not is_end:
 			var d0 := pts[i] - pts[i - 1]
 			var d1 := pts[i + 1] - pts[i]
-			if d0.length() < 0.01 or d1.length() < 0.01 or absf(d0.angle_to(d1)) < 0.03:
+			if d0.length() < 0.01 or d1.length() < 0.01:
+				continue
+			# Nivelen ulkoreunaan kiila (kuten vaala.gd _ribbon): pätkien päät ovat eri kulmassa, ja loivassakin taitteessa
+			# väliin jäi leveän kadun reunassa jopa 12 cm:n rako, josta vaalea reunakivi tai maa näkyi poikkiviivana.
+			var kulma := d0.angle_to(d1)
+			if absf(kulma) > 0.0002:
+				var puoli := half if kulma > 0.0 else -half
+				# Kiila limittyy 3 cm pätkien päälle: tasan reunaan sovitettuna saumaan jäi yksittäisiä reikiä (pikselin pisteitä).
+				var w0 := pts[i] + d0.normalized().orthogonal() * puoli - d0.normalized() * 0.03
+				var w1 := pts[i] + d1.normalized().orthogonal() * puoli + d1.normalized() * 0.03
+				var sisa := pts[i] - (d0.normalized() + d1.normalized()).normalized().orthogonal() * signf(kulma) * minf(0.1, half * 0.5)
+				for v: Vector2 in ([sisa, w0, w1] if kulma > 0.0 else [sisa, w1, w0]):
+					tris.append(Vector3(v.x, 0.0, v.y))
+			if absf(kulma) < 0.03:
 				continue
 		var p := pts[i]
 		for k in 10:
@@ -1472,7 +1494,7 @@ func _build_streets() -> void:
 	_paved.resize(w2 * (_nz - 1) * 2)
 	var gr := grid_rect().grow(-2.0)
 	# Nauhojen laskenta vie GDScriptillä sekunteja: valmiit meshit levyvälimuistista (avain: kartta ja maasto).
-	var key := "k%d/%d/%d" % [CACHE_VERSION, hash(_h), hash(JSON.stringify(data.roads).length() + data.parkings.size())]
+	var key := "k%d.%d/%d/%d" % [CACHE_VERSION, KADUT_VERSION, hash(_h), hash(JSON.stringify(data.roads).length() + data.parkings.size())]
 	var cached := MeshBundle.load_dict("kajaani_kadut", key)
 	_strip_cached = not cached.is_empty()
 	# Leveimmät ensin: kapeammat (sivukadut, polut) piirtyvät niiden päälle samassa nauhassa ilman z-taistelua.
@@ -3890,6 +3912,7 @@ func _kuisti(pts: PackedVector2Array, base: float, spec: Dictionary, wall_col: C
 	var y1 := g + float(spec.get("h", 3.5))
 	var col: Color = spec.get("col", wall_col)
 	var rect := PackedVector2Array([c - along * (w / 2.0), c + along * (w / 2.0), front + along * (w / 2.0), front - along * (w / 2.0)])
+	kuistit.append(rect)
 	var yaw := atan2(out.x, out.y)
 	var out3 := Vector3(out.x, 0, out.y)
 	if spec.get("pylvaat", false):
@@ -4955,6 +4978,7 @@ func _roof_box(root: Node3D, s: Vector3, c: Vector3, col: Color, steep: float, g
 	var rise := s.z / 2.0 * steep
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)  # harja terävä
 	var p := func(u: float, v: float, y: float) -> Vector3: return Vector3(c.x + u, y, c.z + v)
 	for v in [p.call(-hx, -hz, y0 - 0.3), p.call(hx, -hz, y0 - 0.3), p.call(hx, 0, y0 + rise),
 			p.call(-hx, -hz, y0 - 0.3), p.call(hx, 0, y0 + rise), p.call(-hx, 0, y0 + rise),
@@ -11682,7 +11706,8 @@ func _build_street_props() -> void:
 			var q := c + Vector2.from_angle(TAU * k / 24.0) * (4.0 + k * 0.5)
 			var parkissa: bool = data.parkings.any(func(pk: Dictionary) -> bool:  # ei pysäköityjen autojen väliin
 				return Geometry2D.is_point_in_polygon(q, _pts(pk.pts)) or Geometry2D.is_point_in_polygon(q + (c - q).normalized(), _pts(pk.pts)))
-			if _no_building(q, 1.5) and _paved_at(q.x, q.y) != 2 and not is_water(q.x, q.y) and not parkissa:
+			var kojulla := q.distance_to(TORI + Vector2(14, 6)) < 9.0 or q.distance_to(TORI + Vector2(8, 12)) < 8.0  # ei Kimmon ja Ailin pöytien eteen (getaway.gd)
+			if _no_building(q, 1.5) and _paved_at(q.x, q.y) != 2 and not is_water(q.x, q.y) and not parkissa and not kojulla:
 				best = q
 				break
 		if best != Vector2.INF:
@@ -11709,28 +11734,20 @@ func _a_board(p: Vector2, yaw: float, text: String) -> void:
 		l.rotation.y = 0.0 if s > 0.0 else PI
 
 
-## Pyöreä julistepylväs (kaupungintalon edessä 1961): tummanvihreä jalka ja kupukatto, kyljessä värikkäitä julisteita.
+## Pyöreä julistepylväs (julistepylvas.gd); malli tehdään kerran ja toinen pylväs on sen kopio.
+var _pylvas_malli: Node3D
+
 func _poster_column(p: Vector2) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(p.x, h(p.x, p.y), p.y)
+	var root: Node3D
+	if _pylvas_malli != null:
+		root = _pylvas_malli.duplicate()
+	else:
+		root = preload("res://scripts/julistepylvas.gd").tee()
+		B.box(root, Vector3(1.1, 2.9, 1.1), Vector3(0, 1.45, 0), Color(0, 0, 0, 0)).visible = false  # törmäys
+		_pylvas_malli = root
+	root.position = Vector3(p.x, h(p.x, p.y) + (TORI_ASFALTTI - 0.03 if p.distance_to(TORI) < 60.0 else 0.0), p.y)
+	root.rotation.y = p.x * 0.7
 	add_child(root)
-	var green := Color(0.15, 0.28, 0.2)
-	B.box(root, Vector3(1.0, 2.9, 1.0), Vector3(0, 1.45, 0), Color(0, 0, 0, 0)).visible = false
-	B.mesh(root, B.cyl(0.62, 0.66, 0.3, 20), Vector3(0, 0.15, 0), green)
-	B.mesh(root, B.cyl(0.55, 0.55, 2.4, 20), Vector3(0, 1.5, 0), Color(0.92, 0.9, 0.84))
-	B.mesh(root, B.cyl(0.7, 0.62, 0.18, 20), Vector3(0, 2.78, 0), green)
-	B.mesh(root, B.sphere(0.5, 16), Vector3(0, 2.86, 0), green).scale = Vector3(1, 0.45, 1)
-	B.mesh(root, B.sphere(0.07, 8), Vector3(0, 3.12, 0), Color(0.75, 0.62, 0.25))
-	var posters := [["KESÄ-\nTEATTERI", Color(0.95, 0.8, 0.2)], ["RUNO-\nVIIKKO", Color(0.2, 0.35, 0.65)], ["TANSSIT\nLA 21–01", Color(0.8, 0.15, 0.15)],
-		["KIRPPIS", Color(0.25, 0.55, 0.3)], ["SIRKUS", Color(0.95, 0.5, 0.15)], ["ELOKUVA", Color(0.15, 0.15, 0.18)]]
-	for k in posters.size():
-		var a := TAU * k / posters.size()
-		var dir := Vector3(sin(a), 0, cos(a))
-		var pc: Color = posters[k][1]
-		var tc := Color(0.08, 0.08, 0.1) if pc.get_luminance() > 0.5 else Color(0.97, 0.97, 0.95)
-		var pnl := Kyltit.juliste(root, str(posters[k][0]), pc, tc, Vector2(0.5, 0.75), {"fontti": ["cooper", "antiikva", "sivellin", "lihava", "cooper", "neon"][k], "siemen": k})
-		pnl.position = Vector3(0, 1.55, 0) + dir * 0.56
-		pnl.rotation.y = a
 
 
 ## Liikennevalot Anttilan kulmaan: neljä keltamustaa opastinpylvästä kulmissa, kussakin opastin tulevaa liikennettä

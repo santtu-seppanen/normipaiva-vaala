@@ -93,6 +93,9 @@
   kirkkosivu; Ylen kuvat (2012, 2014); käyttäjän toimittamat kuvat (matkustajakoti, urheilutalo, koulut,
   terveyskeskus). Terveyskeskuksen nykyinen ulkoasu: valokuva Vaalan keskustan asemakaavan muutoksen selostuksessa (Vaalan kunta / Sweco
   21.10.2020, vain katsottu), pohja OSM way 508411673 ja maastokartta 1996 (MML, CC BY 4.0). Kuvia ei ole repossa.
+- Vaalan hautausmaan kappeli (`scripts/ralli_kappeli.gd`) on tehty itse; esikuvana Commons Vaala_cemetery_chapel.JPG (SeppVei 2011,
+  CC0, ei repossa). Pohja OSM way 178199668 (ODbL), korkeudet MML:n laserkeilauksesta 2022 (R4334G1) ja hautarivit, piha ja parkkipaikka
+  MML:n ortokuvasta 2010 (R4334G), CC BY 4.0.
 - S-marketin julkisivu (`scripts/vaala_liikkeet.gd`) on tehty itse; esikuvana Commons Kolehmaisentie_1_Vaala_0972-1-2.jpg (2019).
   Linja-auton matkustamo (`scripts/linja_auto.gd`) on tehty itse; esikuvina Commons MAN_Lion's_Coach_(old_generation)_interior.jpg,
   Inside_Netti-Nysse_bus.JPG ja Savonlinjat_Volvo_B10M.jpg. Kuvia ei ole repossa.
@@ -353,6 +356,18 @@ omalla fontilla, eikä logoa ole käytetty.
 Mökin pihan työkalut ja pölkyt (`scripts/pihatyokalut.gd`, `shaders/tuohi.gdshader`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia
 Commonsin kuvia (ei käytetty pelissä): `Scie_a_buches.jpg` (kaarisaha), `Blue_pitchfork.jpg` ja `Garden_fork.JPG` (talikko),
 `2023_Klucz_nastawny.jpg` (jakoavain), `Špalek_na_štípání.jpg` ja `Curvy_birch_and_chopping_block_at_Fjällastugan.jpg` (pölkyt).
+
+Tutkapistooli (`scripts/tutkapistooli.gd`), lintubongauksen linnut (`scripts/lintumallit.gd`) ja torikojujen tavarat
+(`scripts/kojun_tavarat.gd`) on mallinnettu koodissa ilman tuotemerkkejä: tutkan, elokuvien, levyjen ja orkesterien nimet ovat keksittyjä.
+Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): `Kustom_HR-12.jpg` (tutka);
+`Flickr_-_Rainbirder_-_Black-throated_Diver_(Gavia_arctica)_swimming.jpg` ja `Black-throated_Diver,_Oulu,_Finland_02_(15195370798).jpg`
+(kuikka), `Common_Goldeneye_(Bucephala_clangula).jpg` (telkkä), `Möwe_(Laridae)_01.jpg` ja
+`Fiskmås,_Common_gull,_Larus_canus_EM1B0630_(42149508232).jpg` (kalalokki), `Osprey_(8358123607).jpg` (sääksi);
+`Flea_market_at_Loviisa_Market_Square_in_August_2024.jpg`, `Flea_market_in_Loviisa_on_a_sunny_morning_in_August_2024.jpg` ja
+`Flea_market_port_of_Lahti.jpg` (kirppispöydät), `VHS-C_01.JPG`, `JVC-VHS_Cassette001.JPG` ja
+`VHS-C_camera,_adapter_VHS-C_to_VHS,_VHS-C_tape.jpg` (kasetit) sekä `Siirtolantie_10_Oulu_20121209.JPG` (julistepylväs,
+`scripts/julistepylvas.gd`). Kalatiira, autoradiot, viiksikortti, huppari, kaukosäädin, kahvikuppi ja peltitynnyri on tehty
+yleistiedon varassa ilman kuvaa.
 
 Pontikkavehkeet (`scripts/pontikkavehkeet.gd`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 `Salapolttimo_Suomen_sydänmailla.jpg`, `Puskari_ajamine_Alam-Lindas_1920ndatel.jpg`, `Samogon.JPG` ja `Vilho_Lampi_-_Moonshiners.jpg` (keitin),

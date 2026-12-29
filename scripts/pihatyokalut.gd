@@ -130,28 +130,35 @@ static func kirves() -> Node3D:
 				Muoto._kolmio(o, a, Vector3(s1.x, s1.y, s * w0), Vector3(s0.x, s0.y, s * w0), n, n, n))
 
 
-## Kaarisaha 24": oranssi putkikaari, valkoinen kiristysvipu ja hammastettu terä. Terä on x-akselilla (taka 0, etu SAHA_TERA), kaari +Y.
-static func kaarisaha() -> Node3D:
-	return _solmu("Kaarisaha", func(m: Muoto) -> void:
+## Kaarisaha 24": oranssi putkikaari, valkoinen kiristysvipu ja hammastettu terä. Terä on x-akselilla (taka 0, etu tera), kaari +Y.
+## Pidempi terä (30" = 0,76 m, saw_game.gd) venyttää kaaren suoraa osaa ja korkeus pystyjä; silloin vipu on etupäässä, jotta
+## molemmat kädet mahtuvat takapystyyn.
+static func kaarisaha(tera := SAHA_TERA, korkeus := 0.205) -> Node3D:
+	var pitka := tera > SAHA_TERA + 0.01
+	return _solmu("Kaarisaha" if not pitka else "Kaarisaha_%d_%d" % [roundi(tera * 1000.0), roundi(korkeus * 1000.0)], func(m: Muoto) -> void:
 		var maali := _aine("oranssi")
 		m.putki([Vector3(0.0, 0.006, 0), Vector3(-0.009, 0.045, 0), Vector3(-0.012, 0.095, 0), Vector3(-0.007, 0.150, 0), Vector3(0.026, 0.193, 0), Vector3(0.080, 0.205, 0),
-			Vector3(0.20, 0.200, 0), Vector3(0.36, 0.191, 0), Vector3(0.50, 0.181, 0), Vector3(0.565, 0.160, 0), Vector3(0.598, 0.115, 0), Vector3(0.609, 0.055, 0), Vector3(SAHA_TERA, 0.006, 0)],
+			Vector3(0.20, 0.200, 0), Vector3(0.36, 0.191, 0), Vector3(0.50, 0.181, 0), Vector3(0.565, 0.160, 0), Vector3(0.598, 0.115, 0), Vector3(0.609, 0.055, 0), Vector3(SAHA_TERA, 0.006, 0)].map(func(q: Vector3) -> Vector3:
+				return Vector3(q.x + (tera - SAHA_TERA) * clampf((q.x - 0.08) / 0.42, 0.0, 1.0), q.y if q.y < 0.05 else 0.05 + (q.y - 0.05) * (korkeus - 0.05) / 0.155, 0)),
 			SAHA_R, maali, 14, 6)
 		# Litistetyt päät, joiden halkiossa terä on tapeilla.
-		for x: float in [0.0, SAHA_TERA]:
+		for x: float in [0.0, tera]:
 			m.loft([Muoto.soikio(Vector3(x, 0.040, 0), Vector3(0.0122, 0, 0), Vector3(0, 0, 0.0122), 16, 2.2), Muoto.soikio(Vector3(x, 0.018, 0), Vector3(0.0150, 0, 0), Vector3(0, 0, 0.0085), 16, 3.0),
 				Muoto.soikio(Vector3(x, -0.014, 0), Vector3(0.0145, 0, 0), Vector3(0, 0, 0.0075), 16, 3.4)], maali)
 			m.tanko(Vector3(x, 0.0, -0.0115), Vector3(x, 0.0, 0.0115), 0.0034, _aine("teras"), -1.0, 12)
 			for s: float in [-1.0, 1.0]:
 				m.tanko(Vector3(x, 0.0, s * 0.0078), Vector3(x, 0.0, s * 0.0110), 0.0062, _aine("teras"), -1.0, 6)  # mutteri
+		if pitka:
+			m.tf = Transform3D(Basis(Vector3.UP, PI), Vector3(tera, 0, 0))
 		# Kiristysvipu takapystyn ulkopuolella (−X), nivel alapäässä.
 		m.loft([Muoto.soikio(Vector3(-0.0185, 0.004, 0), Vector3(0.0045, 0, 0), Vector3(0, 0, 0.0100), 14, 3.0), Muoto.soikio(Vector3(-0.0255, 0.030, 0), Vector3(0.0040, 0, 0), Vector3(0, 0, 0.0115), 14, 3.0),
 			Muoto.soikio(Vector3(-0.0300, 0.052, 0), Vector3(0.0032, 0, 0), Vector3(0, 0, 0.0105), 14, 3.0), Muoto.soikio(Vector3(-0.0340, 0.062, 0), Vector3(0.0024, 0, 0), Vector3(0, 0, 0.0085), 14, 3.0)], _aine("valkoinen"))
 		m.tanko(Vector3(-0.016, 0.006, -0.0125), Vector3(-0.016, 0.006, 0.0125), 0.0030, _aine("teras"), -1.0, 10)
+		m.tf = Transform3D.IDENTITY
 		# Terä: selkä y = 0,008, hampaat alaspäin neljän ryhmissä ja välissä purunpoistohammas.
 		var teras := _kiilto(Color(0.60, 0.62, 0.64), 0.34)
 		var a := 0.004
-		var l := SAHA_TERA - 0.004
+		var l := tera - 0.004
 		var o := m._pinta(teras)
 		for s: float in [-1.0, 1.0]:
 			var n := Vector3(0, 0, s)

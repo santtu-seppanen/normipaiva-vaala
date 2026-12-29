@@ -40,12 +40,33 @@ func _kuva(tag: String, mista: Vector3, minne: Vector3) -> void:
 	_mt.set_world(_kartta)
 	_main._env.fog_enabled = false
 	_cam.look_at_from_position(_vl.to_global(mista), _vl.to_global(minne), Vector3.UP)
-	_cam.current = true
-	await Ruutu.kuva(self, "%s/%s.png" % [_out, tag])
+	# Joskus ruutuun jää yksi väri (siitari_yleis 2026-12-29, 2 ajoa kolmesta): kuva otetaan uudelleen, ja lokiin tulee syyn selvitys.
+	for yritys in 3:
+		_cam.current = true
+		await Ruutu.kuva(self, "%s/%s.png" % [_out, tag])
+		if not _yksivarinen("%s/%s.png" % [_out, tag]):
+			break
+		var kam := get_viewport().get_camera_3d()
+		print("KATOT kuva %s yksivärinen, kamera %s %s, kartta näkyy %s, yritys %d" % [tag, kam.get_path() if kam != null else "-",
+			kam.global_position if kam != null else Vector3.ZERO, _vl.is_visible_in_tree(), yritys + 1])
+		if yritys == 2:
+			_vikoja += 1
+			print("TESTI VIKA %s: kuva on yksivärinen" % tag)
 	print("KATOT kuva %s, alue %s, näkyy %s" % [tag, _mt.alue, _vl.is_visible_in_tree()])
 	if not _vl.is_visible_in_tree():
 		_vikoja += 1
 		print("TESTI VIKA %s: kartta on piilossa" % tag)
+
+
+func _yksivarinen(polku: String) -> bool:
+	var im := Image.load_from_file(polku)
+	if im == null:
+		return false
+	im.resize(8, 8)
+	for i in 64:
+		if not im.get_pixel(i % 8, i / 8).is_equal_approx(im.get_pixel(0, 0)):
+			return false
+	return true
 
 
 func _aja() -> void:

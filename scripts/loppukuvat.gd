@@ -11,7 +11,11 @@ const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Kal := preload("res://scripts/kalusteet.gd")
+const Sis := preload("res://scripts/sisustus.gd")
 const Props := preload("res://scripts/muutto_props.gd")
+const Pikku := preload("res://scripts/pikkuesineet.gd")
+const Mikro := preload("res://scripts/mikro386.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 
 const PAIKKA := Vector3(-9000, 0, -5200)
 const SEK := 6.0  # otsikkokuvan kesto
@@ -162,15 +166,16 @@ func _aukkoseina(lev: float, kork: float, z: float, a: Vector2, ak: Vector2, mat
 ## Huone: lattia, katto, sivuseinät ja ikkunallinen takaseinä. Palauttaa takaseinän sisäpinnan z:n.
 func _huone(lev: float, syv: float, kork: float, seina: Material, lattia: Material, ikk := Vector2.ZERO, ikk_koko := Vector2.ZERO) -> float:
 	var z := -syv / 2.0
-	_pala(Vector3(lev, 0.1, syv + 3.0), Vector3(0, -0.05, 1.5), lattia)
-	_pala(Vector3(lev, 0.1, syv + 3.0), Vector3(0, kork + 0.05, 1.5), B.mat(Color(0.86, 0.85, 0.8)))
+	# Lattia, katto ja takaseinä menevät nurkissa toistensa taakse: pelkkä reunakosketus vuosi valoa ikkunan takaa.
+	_pala(Vector3(lev, 0.1, syv + 3.12), Vector3(0, -0.05, 1.44), lattia)
+	_pala(Vector3(lev + 0.24, 0.1, syv + 3.12), Vector3(0, kork + 0.05, 1.44), B.mat(Color(0.86, 0.85, 0.8)))
 	for sx: float in [-1.0, 1.0]:
 		_pala(Vector3(0.12, kork, syv + 3.0), Vector3(sx * (lev / 2.0 + 0.06), kork / 2.0, 1.5), seina)
 		_pala(Vector3(0.02, 0.09, syv + 3.0), Vector3(sx * (lev / 2.0 - 0.01), 0.045, 1.5), B.mat(Color(0.9, 0.88, 0.82)))  # jalkalista
 	if ikk_koko == Vector2.ZERO:
-		_pala(Vector3(lev, kork, 0.12), Vector3(0, kork / 2.0, z - 0.06), seina)
+		_pala(Vector3(lev + 0.24, kork, 0.12), Vector3(0, kork / 2.0, z - 0.06), seina)
 	else:
-		_aukkoseina(lev, kork, z - 0.06, ikk, ikk_koko, seina)
+		_aukkoseina(lev + 0.24, kork, z - 0.06, ikk, ikk_koko, seina)
 	_pala(Vector3(lev, 0.09, 0.02), Vector3(0, 0.045, z + 0.01), B.mat(Color(0.9, 0.88, 0.82)))
 	return z
 
@@ -237,18 +242,10 @@ func _ruutuja(k: int) -> void:
 
 
 func _kuppi(p: Node3D, paikka: Vector3, kahvia := true) -> Node3D:
-	var k := Node3D.new()
+	var k := Pikku.kahvikuppi(kahvia)
 	k.position = paikka
+	k.rotation.y = -0.5  # korva vinosti oikealle
 	p.add_child(k)
-	var posliini := Kal.emali(Color(0.95, 0.94, 0.9))
-	Kal._osa(k, B.cyl(0.075, 0.05, 0.012, 20), Vector3(0, 0.006, 0), posliini)
-	Kal._osa(k, B.cyl(0.04, 0.028, 0.06, 18), Vector3(0, 0.042, 0), posliini)
-	Kal._osa(k, B.cyl(0.0405, 0.0395, 0.008, 18), Vector3(0, 0.06, 0), Kal.emali(Color(0.2, 0.32, 0.62)))
-	Kal._osa(k, B.cyl(0.036, 0.036, 0.002, 18), Vector3(0, 0.0725 if kahvia else 0.03, 0), B.mat(Color(0.17, 0.09, 0.04)))
-	var korva := TorusMesh.new()
-	korva.inner_radius = 0.011
-	korva.outer_radius = 0.018
-	Kal._osa(k, korva, Vector3(0.045, 0.044, 0), posliini, Vector3(90, 0, 0))
 	return k
 
 
@@ -297,8 +294,13 @@ func _putka() -> void:
 	for sx: float in [-1.2, 0.6]:
 		_pala(Vector3(0.05, 0.36, 0.66), Vector3(sx, 0.18, z + 0.4), teras)
 	_pala(Vector3(1.94, 0.09, 0.68), Vector3(-0.3, 0.45, z + 0.4), Kal.kangas(Color(0.42, 0.5, 0.6), 1, Color(0.85, 0.85, 0.82), Color(0.3, 0.36, 0.45), 0.09, 0.4))
-	_pala(Vector3(0.36, 0.1, 0.5), Vector3(-1.05, 0.54, z + 0.4), Kal.kangas(Color(0.86, 0.85, 0.8)))
-	_pala(Vector3(0.42, 0.07, 0.56), Vector3(0.42, 0.53, z + 0.4), Kal.kangas(Color(0.4, 0.38, 0.36)))
+	Sis.osa(n, Sis.pehmuste(Vector3(0.36, 0.085, 0.5), 0.045, 0.02), Vector3(-1.05, 0.537, z + 0.4), Kal.kangas(Color(0.86, 0.85, 0.8)), Vector3(0, 4, 0))
+	# Harmaa huopa taiteltuna: kerrosten pyöreät taitteet etureunassa ja vaaleat raidat päällä.
+	for i in 4:
+		Sis.osa(n, Sis.pehmuste(Vector3(0.42 - 0.012 * (i % 2), 0.024, 0.54 - 0.01 * (i / 2)), 0.0115), Vector3(0.42 + 0.004 * (i % 3), 0.507 + i * 0.0225, z + 0.4),
+			Kal.kangas(Color(0.4, 0.39, 0.38).darkened(0.05 * (i % 2))), Vector3(0, 1.5 * (i % 3) - 1.0, 0))
+	for k in 2:
+		_pala(Vector3(0.022, 0.0015, 0.5), Vector3(0.55 + k * 0.035, 0.5865, z + 0.4), Kal.kangas(Color(0.74, 0.72, 0.66)), Vector3(0, -1.0, 0))
 	# Tukkimiehen kirjanpito seinässä, pesuallas ja muki.
 	for i in 11:
 		var viisi := i % 5 == 4
@@ -328,7 +330,7 @@ func _putka() -> void:
 	me.set_override("Head", Vector3.RIGHT, -0.1)  # katse lattiassa
 	_ilme(me, "surullinen")
 	await _ruutuja(3)
-	Pose.hands_on_thighs(me, n, false, true)
+	kadet_polville(me, n)
 	_otsikko()
 	var kiinni := [false]
 	# Kameran x laskettu niin, että kasvot ovat koko ajan kahden kalterin välissä (tangot 0,131 m välein tasossa z 1,76).
@@ -338,6 +340,34 @@ func _putka() -> void:
 		if u >= 1.0 and not kiinni[0]:
 			kiinni[0] = true
 			Sfx.play("punch", -4.0, 0.55), "loppu_otsikko")
+
+
+## Kämmenet polvien päälle, sormet polven yli: polvi on lieriö, jonka yläpinta ja etureuna mitataan paistetusta verkosta, ja sormet
+## sovitetaan sen ympäri (Ote). Kutsu vasta, kun jalka-IK on ollut voimassa ruudun ajan (kuten Pose.hands_on_thighs).
+const POLVI_R := 0.08
+static func kadet_polville(ch: Node3D, tila: Node3D) -> void:
+	var pts := Pose.limb_points(ch, tila, ["thigh_l", "thigh_r", "calf_l", "calf_r"])
+	for lr: String in ["_l", "_r"]:
+		var sh: Vector3 = ch.bone_position("upperarm" + lr)
+		var polvi: Vector3 = ch.bone_position("calf" + lr)
+		var c := tila.to_local(ch.to_global(polvi))
+		var fw := (tila.global_basis.inverse() * (ch.global_basis * (polvi - (ch.bone_position("thigh" + lr) as Vector3)))) * Vector3(1, 0, 1)
+		fw = fw.normalized()
+		var sivu := Vector3.UP.cross(fw)
+		var ylin := c.y + 0.07
+		var etu := 0.06
+		for q in pts:
+			var d := q - c
+			if absf(d.dot(sivu)) < 0.05:
+				if d.dot(fw) > -0.09:
+					ylin = maxf(ylin, q.y)
+				if d.y > -0.06:
+					etu = maxf(etu, d.dot(fw))
+		var p := c + fw * (etu - POLVI_R)
+		p.y = ylin - POLVI_R
+		var inv := ch.global_transform.affine_inverse() * tila.global_transform
+		Ote.tartu(ch, lr, POLVI_R + 0.004, inv * p, inv.basis * sivu, inv.basis * Vector3.DOWN, inv.basis * fw, (sh + polvi) / 2.0 + Vector3(signf(sh.x) * 0.12, -0.2, 0.1),
+			{"oblique": 0.12, "spread": 0.6})
 
 
 # --- 2. Paapelin takapiha ja 7. kanto (oikea mökki) --------------------------------------------------------------------
@@ -461,15 +491,35 @@ func _luksus() -> void:
 	puh.rotation.y = 0.35
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
-	for i in 16:  # setelinippuja
-		_pala(Vector3(0.14, 0.012, 0.066), Vector3(-0.3 + (i % 2) * 0.17, 0.47 + (i / 2) * 0.012, 0.42), B.mat(Color(0.5, 0.62, 0.5).lerp(Color(0.62, 0.55, 0.4), rng.randf())), Vector3(0, rng.randf_range(-7, 7), 0))
-	Kal._osa(n, B.cyl(0.036, 0.032, 0.09, 14), Vector3(-0.08, 0.51, 0.64), Kal.lasi(Color(0.9, 0.9, 0.95), 0.3))
-	Kal._osa(n, B.cyl(0.031, 0.03, 0.03, 14), Vector3(-0.08, 0.483, 0.64), Kal.lasi(Color(0.8, 0.45, 0.1), 0.8))
+	for q: Array in [[-0.44, 0.36, 6, 0.0], [-0.28, 0.37, 5, 0.05], [-0.43, 0.45, 3, -0.04], [-0.27, 0.46, 2, 0.08], [-0.36, 0.60, 1, 0.55]]:  # setelinippuja pinoissa
+		for i in int(q[2]):
+			var nippu := Pikku.setelinippu(Color(0.42, 0.52, 0.42) if (i + int(q[2])) % 4 != 2 else Color(0.56, 0.47, 0.36))
+			nippu.position = Vector3(q[0] + rng.randf_range(-0.003, 0.003), 0.4625 + i * 0.0136, q[1] + rng.randf_range(-0.003, 0.003))
+			nippu.rotation.y = q[3] + rng.randf_range(-0.05, 0.05)
+			n.add_child(nippu)
+	var viski := Juomalasit.tee("juomalasi", {"juoma": "viski", "taso": 0.42, "merkki": "", "jaita": 2})
+	viski.position = Vector3(-0.08, 0.4625, 0.64)
+	n.add_child(viski)
 	_lamppu(Vector3(-1.1, 1.7, 0.7), Color(1.0, 0.74, 0.46), 0.75, 3.4)  # jalkalampun kajo sankariin
 	# Iso televisio ja avaamattomat muuttolaatikot.
-	_pala(Vector3(1.0, 0.45, 0.5), Vector3(2.45, 0.225, -0.9), Kal.emali(Color(0.07, 0.07, 0.08)), Vector3(0, -58, 0))
-	_pala(Vector3(0.95, 0.72, 0.52), Vector3(2.45, 0.81, -0.9), Kal.emali(Color(0.09, 0.09, 0.1)), Vector3(0, -58, 0))
-	var ruutu := _pala(Vector3(0.78, 0.56, 0.02), Vector3(2.23, 0.83, -0.76), Kal.hehku(Color(0.45, 0.6, 0.95), 1.6), Vector3(0, -58, 0))
+	var tk := Node3D.new()  # etupuoli +Z istujaan päin
+	tk.position = Vector3(2.45, 0.0, -0.9)
+	tk.rotation.y = deg_to_rad(-58.0)
+	n.add_child(tk)
+	var musta := Kal.emali(Color(0.05, 0.05, 0.055))
+	for y: float in [0.05, 0.25, 0.44]:  # avohyllytaso: pohja, väli ja kansi
+		Kal._laatikko(tk, Vector3(1.06, 0.022, 0.52), Vector3(0, y, 0), musta)
+	for x: float in [-0.519, 0.519]:
+		Kal._laatikko(tk, Vector3(0.022, 0.45, 0.52), Vector3(x, 0.225, 0), musta)
+	Kal._laatikko(tk, Vector3(1.02, 0.38, 0.012), Vector3(0, 0.245, -0.25), musta)
+	Kal._laatikko(tk, Vector3(0.43, 0.095, 0.34), Vector3(-0.20, 0.31, 0.02), Kal.emali(Color(0.10, 0.10, 0.11)))  # videonauhuri
+	Kal._laatikko(tk, Vector3(0.20, 0.026, 0.004), Vector3(-0.26, 0.325, 0.192), Kal.emali(Color(0.02, 0.02, 0.022)))
+	Kal._laatikko(tk, Vector3(0.07, 0.016, 0.004), Vector3(-0.07, 0.327, 0.192), Kal.hehku(Color(0.25, 0.9, 0.7), 1.2))
+	var telkkari := Sis.televisio(Color(0.075, 0.075, 0.085))
+	telkkari.scale = Vector3.ONE * 1.5
+	telkkari.position = Vector3(0, 0.451, 0.12)
+	tk.add_child(telkkari)
+	var ruutu := Kal._laatikko(tk, Vector3(0.77, 0.57, 0.004), Vector3(0, 0.451 + 0.292 * 1.5, 0.156), Kal.hehku(Color(0.45, 0.6, 0.95), 1.6))
 	ruutu.name = "Ruutu"
 	var kuvat := [_pelikuva(0, true), _pelikuva(1, true)]  # pelaa yksin omaa peliään: hahmoja on ruudulla vain yksi
 	var pm := StandardMaterial3D.new()
@@ -478,10 +528,10 @@ func _luksus() -> void:
 	pm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	var pinta := MeshInstance3D.new()
 	var pq := QuadMesh.new()
-	pq.size = Vector2(0.76, 0.54)
+	pq.size = Vector2(0.80, 0.60)
 	pinta.mesh = pq
 	pinta.material_override = pm
-	pinta.position = Vector3(0, 0, 0.012)
+	pinta.position = Vector3(0, 0, 0.004)
 	ruutu.add_child(pinta)
 	var tv := _lamppu(Vector3(1.75, 1.0, -0.4), Color(0.5, 0.65, 1.0), 1.4, 4.0)
 	for i in 3:
@@ -490,8 +540,9 @@ func _luksus() -> void:
 		b.position = [Vector3(-2.5, 0.21, -1.8), Vector3(-2.48, 0.61, -1.82), Vector3(-1.85, 0.2, -2.0)][i]
 		b.rotation.y = [0.1, -0.2, 0.4][i]
 	_lamppu(Vector3(-2.4, 1.75, -0.2), Color(1.0, 0.72, 0.4), 1.1, 3.6, true)  # jalkalamppu nurkassa
-	B.tube(n, Vector3(-2.7, 0.0, -0.3), Vector3(-2.7, 1.6, -0.3), 0.014, Color(0.7, 0.6, 0.35))
-	Kal._osa(n, B.cyl(0.12, 0.2, 0.26, 18), Vector3(-2.7, 1.7, -0.3), Kal.hehku(Color(1.0, 0.75, 0.42), 1.3))
+	var jalkalamppu := Sis.varjostinlamppu(1.72, 0.2, null, Color(1.0, 0.75, 0.42))
+	jalkalamppu.position = Vector3(-2.7, 0.0, -0.3)
+	n.add_child(jalkalamppu)
 	await _ruutuja(3)
 	Pose.hands_on_thighs(me, n)
 	_otsikko()
@@ -533,10 +584,14 @@ func _kahvipoyta() -> void:
 	_kuppi(p, Vector3(0.36, py, -0.12))
 	var santun := _kuppi(p, Vector3(0.28, py, 0.24))
 	_hoyry(santun, Vector3(0, 0.08, 0))
-	Kal._osa(p, B.cyl(0.13, 0.12, 0.014, 22), Vector3(-0.08, py + 0.007, 0.1), Kal.emali(Color(0.95, 0.94, 0.9)))
-	for i in 5:  # pullat
-		var pulla := Kal._osa(p, B.sphere(0.04, 12), Vector3(-0.08 + cos(i * 1.256) * 0.066, py + 0.034, 0.1 + sin(i * 1.256) * 0.066), B.mat(Color(0.72, 0.46, 0.2)))
-		pulla.scale.y = 0.7
+	var vati := Pikku.leivoslautanen()
+	vati.position = Vector3(-0.08, py, 0.1)
+	p.add_child(vati)
+	for i in 5:
+		var pulla := Pikku.pulla(i)
+		pulla.position = vati.position + Vector3(cos(i * 1.256) * 0.070, 0.0068, sin(i * 1.256) * 0.070)
+		pulla.rotation.y = i * 1.9
+		p.add_child(pulla)
 	var keitin: Node3D = Kal.kahvinkeitin()
 	_pala(Vector3(1.5, 0.86, 0.5), Vector3(1.55, 0.43, z + 0.27), B.mat(Color(0.86, 0.83, 0.74)))
 	for i in 3:  # kaapin ovet ja vetimet
@@ -622,39 +677,26 @@ func _peli_ilta() -> void:
 	n.add_child(lampun)
 	lampun.position = Vector3(-1.75, 1.75, z + 0.02)
 	_lamppu(Vector3(-1.6, 1.8, z + 0.6), Color(1.0, 0.72, 0.42), 1.6, 4.2, true)
-	# Pöytä, tietokone selkä kameraan, näppäimistö, peliohjain ja kahvikupit.
+	# Pöytä, tietokone selkä kameraan ja kahvikupit.
 	var p: Node3D = Kal.poyta(Vector2(1.5, 0.7), 0, Color(0.5, 0.33, 0.19), false)
 	n.add_child(p)
 	p.position = Vector3(0, 0, 0.55)
 	var py: float = p.get_meta("pinta_y")
-	var beige := Kal.emali(Color(0.8, 0.77, 0.66))
-	var kone := Node3D.new()
-	p.add_child(kone)
-	kone.position = Vector3(0, py, 0.1)
-	Kal._laatikko(kone, Vector3(0.44, 0.1, 0.36), Vector3(0, 0.05, 0), beige)
-	Kal._laatikko(kone, Vector3(0.4, 0.34, 0.16), Vector3(0, 0.29, -0.1), beige)
-	Kal._laatikko(kone, Vector3(0.3, 0.26, 0.2), Vector3(0, 0.28, 0.07), beige)
-	for i in 6:  # jäähdytysraot takana
-		Kal._laatikko(kone, Vector3(0.2, 0.008, 0.004), Vector3(0, 0.22 + i * 0.024, 0.172), B.mat(Color(0.3, 0.29, 0.26)))
-	Kal.putkiketju(kone, [Vector3(0.1, 0.06, 0.18), Vector3(0.2, 0.01, 0.24), Vector3(0.45, 0.01, 0.2)], 0.006, B.mat(Color(0.1, 0.1, 0.1)))
-	var ruutu := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.32, 0.25)
-	ruutu.mesh = qm
-	ruutu.position = Vector3(0, 0.295, -0.182)
-	ruutu.rotation.y = PI
-	var rm := StandardMaterial3D.new()
-	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rm.albedo_texture = _pelikuva(0)
-	rm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	ruutu.material_override = rm
-	kone.add_child(ruutu)
-	Kal._laatikko(p, Vector3(0.42, 0.025, 0.15), Vector3(0, py + 0.0125, -0.2), beige)
-	for i in 4:
-		Kal._laatikko(p, Vector3(0.38, 0.008, 0.024), Vector3(0, py + 0.029, -0.155 - i * 0.03), B.mat(Color(0.62, 0.6, 0.52)))
+	var teline := Node3D.new()  # mikro386.gd: +Z istujaan, istujat ovat pöydän -Z-puolella
+	teline.position = Vector3(0, py, 0.125)
+	teline.rotation.y = PI
+	p.add_child(teline)
+	var kuvat := []
+	for vaihe in 2:  # pikselit isoksi: kuvaputken varjostin suodattaa pehmeästi
+		var im := _pelikuva(vaihe).get_image()
+		im.resize(512, 400, Image.INTERPOLATE_NEAREST)
+		kuvat.append(ImageTexture.create_from_image(im))
+	var kone := Mikro.kone(teline, Vector3.ZERO, kuvat[0], Color(0.16, 0.24, 0.42), true)
+	Mikro.virta(kone, true)
+	var lasi: ShaderMaterial = (kone.naytto as Node3D).get_meta("lasi")
 	_kuppi(p, Vector3(-0.52, py, -0.1))
 	_hoyry(_kuppi(p, Vector3(0.55, py, -0.05)), Vector3(0, 0.08, 0))
-	var kajo := _lamppu(Vector3(0, py + 0.32, 0.12), Color(0.6, 0.8, 1.0), 0.45, 2.2)
+	var kajo := _lamppu(Vector3(0, py + 0.26, -0.16), Color(0.6, 0.8, 1.0), 0.45, 2.2)
 	var t1: Node3D = Kal.tuoli(Color(0.5, 0.33, 0.19), false)
 	var t2: Node3D = Kal.tuoli(Color(0.5, 0.33, 0.19), false)
 	for x: Array in [[t1, -0.34], [t2, 0.34]]:
@@ -670,12 +712,11 @@ func _peli_ilta() -> void:
 	Pose.hands_on_thighs(me, n)
 	Pose.hands_on_thighs(he, n)
 	# Ensin ruutu heidän välistään: pelissä on mökki, sankari ja Helena.
-	var kuvat := [rm.albedo_texture, _pelikuva(1)]
 	var elo := func(s: float) -> void:
-		rm.albedo_texture = kuvat[int(s * 3.0) % 2]
+		lasi.set_shader_parameter("kuva", kuvat[int(s * 3.0) % 2])
 		kajo.light_energy = 0.45 + 0.08 * sin(s * 9.0)
 	_otsikko()
-	await _ajo(Vector3(0.02, 1.36, -0.72), Vector3(0, 1.1, 0.5), Vector3(0.0, 1.28, -0.42), Vector3(0, 1.06, 0.5), 2.4, 46.0, [], elo)
+	await _ajo(Vector3(0.02, 1.30, -0.72), Vector3(0, py + 0.34, 0.5), Vector3(0.0, 1.20, -0.36), Vector3(0, py + 0.315, 0.5), 2.4, 40.0, [], elo)  # kuvaruutu jää lopputekstin alapuolelle
 	await _ajo(Vector3(0.75, 1.95, 2.0), Vector3(0, 1.22, -0.3), Vector3(1.1, 2.05, 2.55), Vector3(-0.02, 1.3, -0.4), SEK, 38.0, [me, he], elo, "loppu_otsikko")
 
 

@@ -41,6 +41,8 @@ func _ei() -> void:
 	pass
 
 
+const RAJA_S := 420  # seinäkelloa: junamatka (27 s peliaikaa) vie ohjelmallisella piirrolla rinnakkaisajossa yli 150 s
+
 ## Käynnistää kohtauksen ja odottaa sen loppuun.
 func _aja(nimi: String, aloita: Callable, piilota: Array = []) -> void:
 	var cs: Node = main.cutscene
@@ -56,10 +58,10 @@ func _aja(nimi: String, aloita: Callable, piilota: Array = []) -> void:
 	if not cs.busy:
 		_vika("%s ei käynnistynyt" % nimi)
 	var t0 := Time.get_ticks_msec()
-	while cs.busy and Time.get_ticks_msec() - t0 < 150000:
+	while cs.busy and Time.get_ticks_msec() - t0 < RAJA_S * 1000:
 		await get_tree().process_frame
 	if cs.busy:
-		_vika("%s ei päättynyt 150 sekunnissa" % nimi)
+		_vika("%s ei päättynyt %d sekunnissa" % [nimi, RAJA_S])
 	cs.remove_meta("cut_nimi")
 	cs.hide_nodes = []
 	for n in piilota:

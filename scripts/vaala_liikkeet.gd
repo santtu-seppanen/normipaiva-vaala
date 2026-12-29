@@ -108,6 +108,76 @@ static func kaupan_ovi() -> Mesh:
 	return bt.commit()
 
 
+const NOUSU := 0.165
+const ETENEMA := 0.3
+
+
+## Maan korkeus oven kehyksessä (0 = oven alareuna).
+static func _maa(v: Node3D, xf: Transform3D, x: float, z: float) -> float:
+	var q := xf * Vector3(x, 0, z)
+	return v.h(q.x, q.z) - xf.origin.y
+
+
+## Montako askelmaa tasanteen (syvyys syv) reunasta tarvitaan maahan. 0 = tasanne on maan tasossa.
+static func porrasmaara(v: Node3D, xf: Transform3D, syv: float) -> int:
+	if _maa(v, xf, 0.0, syv + 0.15) > -0.42:
+		return 0
+	for k in range(1, 14):
+		if -0.02 - k * NOUSU - _maa(v, xf, 0.0, syv + k * ETENEMA + 0.15) < 0.2:
+			return k
+	return 14
+
+
+## Rinnetalon ovi maan yläpuolella (vaala.gd _ovien_portaat): umpinainen betonitasanne maahan asti, portaat ja kolmesta askelmasta
+## alkaen putkikaiteet. Ovimallin omat askelmat (ovi, kaupan_ovi) jäävät tasanteen sisään. Tasannetta ei tehdä, jos ne yltävät maahan.
+static func portaat(v: Node3D, ovi_xf: Transform3D, lev: float, syv: float) -> bool:
+	var xf := ovi_xf.orthonormalized()
+	var alin := 0.0
+	for x: float in [-lev / 2.0, 0.0, lev / 2.0]:
+		for z: float in [0.1, syv / 2.0, syv]:
+			alin = minf(alin, _maa(v, xf, x, z))
+	var n := porrasmaara(v, xf, syv)
+	if n == 0 and alin > -0.5:
+		return false
+	var bt := B.Batch.new()
+	var body := StaticBody3D.new()
+	body.name = "Ovitasanne"
+	body.transform = xf
+	var kork := -0.02 - alin + 0.15
+	_l(bt, Vector3(lev, kork, syv), Vector3(0, -0.02 - kork / 2.0, syv / 2.0), BETONI)
+	body.add_child(B.box_shape(Vector3(lev, kork, syv), Vector3(0, -0.02 - kork / 2.0, syv / 2.0)))
+	for k in range(1, n + 1):
+		var z := syv + (k - 0.5) * ETENEMA
+		var yla := -0.02 - k * NOUSU
+		var ala := minf(_maa(v, xf, 0.0, z), minf(_maa(v, xf, -0.85, z), _maa(v, xf, 0.85, z))) - 0.15
+		if yla > ala:
+			_l(bt, Vector3(1.7, yla - ala, ETENEMA), Vector3(0, (yla + ala) / 2.0, z), BETONI.lightened(0.04 if k % 2 == 0 else 0.0))
+	if n > 0:  # luiska portaille (CharacterBody ei nouse askelmia)
+		var a := Vector3(0, -0.02, syv)
+		var b := Vector3(0, -0.02 - (n + 1) * NOUSU, syv + (n + 1) * ETENEMA)
+		var cs := B.box_shape(Vector3(1.7, 0.2, a.distance_to(b)))
+		var kulma := atan2(a.y - b.y, b.z - a.z)
+		cs.transform = Transform3D(Basis(Vector3.RIGHT, kulma), (a + b) / 2.0 - Basis(Vector3.RIGHT, kulma).y * 0.1)
+		body.add_child(cs)
+	if n >= 3:
+		var zl := syv + (n - 0.5) * ETENEMA
+		var yl := -0.02 - n * NOUSU
+		for s: float in [-1.0, 1.0]:
+			var x := s * (lev / 2.0 - 0.06)
+			var px := s * 0.79
+			_putki(bt, Vector3(px, -0.05, syv - 0.06), Vector3(px, 0.9, syv - 0.06), 0.02, TERAS)
+			_putki(bt, Vector3(px, yl - 0.03, zl), Vector3(px, yl + 0.92, zl), 0.02, TERAS)
+			_putki(bt, Vector3(x, -0.05, syv - 0.06), Vector3(x, 0.9, syv - 0.06), 0.02, TERAS)
+			_putki(bt, Vector3(x, -0.05, 0.14), Vector3(x, 0.9, 0.14), 0.02, TERAS)
+			for y: float in [0.45, 0.9]:
+				_putki(bt, Vector3(px, y, syv - 0.06), Vector3(px, yl + 0.02 + y, zl), 0.02, TERAS)
+				_putki(bt, Vector3(px, y, syv - 0.06), Vector3(x, y, syv - 0.06), 0.02, TERAS)
+				_putki(bt, Vector3(x, y, syv - 0.06), Vector3(x, y, 0.14), 0.02, TERAS)
+	_solmu(body, bt)
+	v.add_child(body)
+	return true
+
+
 ## Siitarin pääovi päätyseinässä: kivetty tasanne, tammiset lasipariovet messinkivetimin, valoikkunat, punaiset puoliverhot,
 ## tolppien varassa seisova harjakattoinen katos, lyhdyt, ruokalista, aukiolokyltti ja kukkatynnyrit. ovi_p = oviaukon
 ## alareunan keskikohta (v:n kehys), yaw = oven suunta ulos. Ulkoasu on arvio (ovesta ei ole kuvaa).

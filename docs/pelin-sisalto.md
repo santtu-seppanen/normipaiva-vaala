@@ -771,6 +771,9 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   - **Ravintola Ihme** (Kajaanintie 1184, perustettu 1989–1990): pohja OSM:stä ja maastotietokannasta, ulkonäkö ravintolan
     kesäkuvasta: tummansiniharmaa pystylauta, valkoiset listat, IHME-katos, sininen ovi ja iso lasikota piippuineen. Kuva on
     2020-luvulta, joten 90-luvun väri ja kota ovat arvioita.
+  - **Vaalan hautausmaa ja siunauskappeli** (Kajaanintie, `ralli_kappeli.gd`): tumma hirsikappeli noin 90 m tiestä mäntyjen takana,
+    parkkipaikka tien varressa. Jyrkkä ruskea peltikatto, valkoinen kuisti säleikköineen, lasiovi ja kolme ristin muotoista ikkunaa
+    kuvasta (2011), mitat laserista, hautarivit ja hiekkapiha ilmakuvasta 2010. Pohjoispään matalan siiven julkisivu on arvio.
 - **Kiihdytys:** Zabukin pihan mopopojat haastavat kiihdytykseen Vaalantien suoralla (Tunturi-Jani 5 mk tai Pakoputki-Pete
   20 mk); kolme punaista, vihreä ja ajo. Janilla on punainen sporttimopo ja Petellä keltainen krossimopo, samat kuin
   Zabukin pihassa. Pelaajan oma mopo on vanha punainen Pappa-mallinen (mallit `docs/muoto.md`).
@@ -904,8 +907,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   **Lintubongaus** (#111 idea 7, `lintu_game.gd`): Sahanrannan luontopolun eteläpäästä rantaan, jossa luontopolun kyltti
   tolpassa ("Lintujen tarkkailupaikka", pelin keksimä: lintutornia ei Sahanrannassa ole). Klo 5–22 kerran päivässä E nostaa
   kiikarin esiin: järvelle tulee kuusi lintua yksi kerrallaan (kuikka ui ja sukeltaa, kalalokki liitää kaartaen, kalatiira
-  lepattaa ja syöksyy veteen, telkkäpari lentää matalalla ja laskeutuu, ja kolmasosana päivistä viimeisenä korkealla
-  kaartava kalasääski). Ensin kuuluu huuto (syntetisoitu) ja tekstitys suunnan kera, ja reunan nuoli näyttää suunnan.
+  lepattaa ja syöksyy veteen, telkkäpari lentää matalalla ja laskeutuu, ja kolmasosana päivistä viimeisenä kalasääski,
+  joka lekuttaa, syöksyy ja nousee kala kynsissä). Ensin kuuluu huuto (syntetisoitu) ja tekstitys suunnan kera, ja reunan nuoli näyttää suunnan.
   Katse hiirellä tai suuntanäppäimillä, hyppy-näppäin pohjassa kiikari silmille (8x); kun lintu pysyy kiikarin keskellä
   1,2 s, kuva tarkentuu ja muistikirja aukeaa: laji valitaan kolmesta (vasen/oikea, E). Väärä merkintä pyyhitään ja
   oikean lajin tuntomerkit kerrotaan. Lopuksi muistikirjan sivu; varmat lajit menevät bongauslistaan (tallentuu), hyvä
@@ -1919,7 +1922,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   jaksossa. Risteysten paikat lasketaan katujen leikkauksista.
 - **Katukalusteet (`_build_street_props`, kyltit `FACADE_SIGNS`):** mustat roska-astiat joka toisessa keskustan
   valopylväässä, A-mainostelineet Kauppakadulla liikkeiden edessä (aiheet 90-luvun mukaan keksittyjä), pyöreät
-  julistepylväät Kauppatorin ja Raatihuoneentorin laidalla (kaupungintalo 1961), parturitolpat City Bingon talon
+  julistepylväät Kauppatorin ja Raatihuoneentorin laidalla (kaupungintalo 1961; malli Oulun pylvään mukaan,
+  `julistepylvas.gd`), parturitolpat City Bingon talon
   ovella ja pyöreät ulokekyltit (MATTO PEKKA, PEPSI; Suutari 1989). Kainuun Sanomien katolla irtokirjaimet tumman
   teräskehikon edessä ilman taustalevyä (kyltin tyyli "kirjaimet") ja seinässä lämpömittaritaulu; kaupungintalolla
   punainen sisäänkäyntikatos, jonka otsassa KAUPUNGINTALO (2011, 2021). Kaupunginteatteri (vanha puinen kaupungintalo, OSM-piste

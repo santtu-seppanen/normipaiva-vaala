@@ -9,6 +9,7 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Ihme := preload("res://scripts/ralli_ihme.gd")
+const Kappeli := preload("res://scripts/ralli_kappeli.gd")
 
 const DIR := "res://assets/ralli/"
 enum { FOREST, FIELD, BOG, WATER, YARD, SHOULDER, ROAD, RAIL }
@@ -248,7 +249,7 @@ func pinta(p: Vector3, rk: Array) -> Array:
 ## Vaiheet: [nimi, funktio]; kutsuja ajaa ne latausruudun takana.
 func vaiheet() -> Array:
 	return [["Maasto", _maasto_laske], ["Maasto", _maasto], ["Kaukomaasto", _kaukomaasto], ["Valtatie 22", _tie], ["Sivutiet", _sivutiet],
-		["Talot", _rakenna_talot], ["Metsä", _metsa], ["Tienvarsi", _tienvarsi], ["Jaalangan Ihme", _ihme]]
+		["Talot", _rakenna_talot], ["Metsä", _metsa], ["Tienvarsi", _tienvarsi], ["Jaalangan Ihme", _ihme], ["Hautausmaa", _kappeli]]
 
 
 func _maasto_laske() -> void:
@@ -558,6 +559,8 @@ func _rakenna_talot() -> void:
 		talot.append(o)
 		if c.distance_to(ihme + Vector2(15, -6)) < 14.0:
 			continue  # ravintola: ralli_ihme.gd
+		if Kappeli.kohdalla(c):
+			continue  # hautausmaan kappeli ja sen siipi: ralli_kappeli.gd
 		rng.seed = hash(Vector2i(c * 10.0))
 		_talo(bt, o, float(t.h), t.laji, rng)
 	if bt.is_empty():
@@ -737,6 +740,10 @@ func kyltti(i: int, sg: float, teksti: String, bg: Color, fg: Color, kork: float
 	for x: float in [-0.5, 0.5]:
 		B.mesh(n, B.cyl(0.04, 0.04, korkeus + 0.4, 8), Vector3(x, (korkeus + 0.4) / 2.0 - 0.2, 0), Color(0.6, 0.61, 0.63))
 	return n
+
+
+func _kappeli() -> void:
+	Kappeli.rakenna(self, _oma_h, vaala._surf_mat("gravel") if vaala != null else B.mat(Color(0.58, 0.52, 0.41)))
 
 
 func _ihme() -> void:

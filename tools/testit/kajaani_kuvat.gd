@@ -466,6 +466,27 @@ func _run() -> void:
 				alla += 1
 				print("TESTI VIKA KAJAANI ovi maan sisällä %.2f m: (%.1f, %.1f)" % [maa, o.origin.x, o.origin.z])
 	print("KAJAANI ovet: %d, maan sisällä %d" % [ovia, alla])
+	# Ovet ja parvekkeet ovat seinässä (talon pohjan reuna enintään 0,5 m:n päässä) ja ovi enintään 0,6 m maan yläpuolella.
+	var irti := 0
+	var ilmassa := 0
+	for laji: Array in [["ovi", k._doors_s], ["parveke", k._balc_s]]:
+		for tyyli: Array in laji[1]:
+			for o: Transform3D in tyyli:
+				var p := Vector2(o.origin.x, o.origin.z)
+				var d := INF
+				for pts: PackedVector2Array in k._bld_polys + k.kuistit:
+					if pts[0].distance_squared_to(p) > 40000.0:
+						continue
+					for i in pts.size():
+						d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, pts[i], pts[(i + 1) % pts.size()])))
+				if d > 0.5:
+					irti += 1
+					print("TESTI VIKA KAJAANI %s %.2f m irti seinästä: (%.1f, %.1f)" % [laji[0], d, p.x, p.y])
+				var eteen := p + Vector2(o.basis.z.x, o.basis.z.z).normalized() * 1.6
+				if laji[0] == "ovi" and o.origin.y - k.h(eteen.x, eteen.y) > 0.6:
+					ilmassa += 1
+					print("MITTA KAJAANI ovi %.2f m maan yläpuolella: (%.1f, %.1f)" % [o.origin.y - k.h(eteen.x, eteen.y), p.x, p.y])
+	print("KAJAANI ovia ja parvekkeita irti seinästä %d, ovia ilmassa %d" % [irti, ilmassa])
 	# Ikkunat koko leveydeltä maan päällä (alareuna vähintään maan tasossa 0,5 m seinästä).
 	for laji: Array in [["ikkuna", k._win_frames, 0.55, 0.65], ["näyteikkuna", k._shop_frames, 1.55, 1.3]]:
 		var pahin := 0.0

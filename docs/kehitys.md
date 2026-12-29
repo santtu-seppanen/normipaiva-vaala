@@ -475,14 +475,18 @@ takaa), kauluksen, vyötärön ja käsivarren lähikuvat. Oletus on rasvanapin p
 käsivarsinauhaa), `--chaplin` penkkareiden Chaplinin (viikset tavallisella vartalolla) ja `--anim=<nimi>` vaihtaa
 animaation (esim. `Walk`: taskut ja muut osat liikkeessä). HAHMO-rivit: luiden paikat, kallon mitat ja kasvojen
 kiintopisteet.
+`tools/testit/aja.sh tscn tools/testit/irti_istunta.tscn`: istuja, joka asetellaan taustarakennuksessa irti kohtauksesta, on samassa
+asennossa kuin kohtauksessa aseteltu (`pose.gd _odota_puuta`: `seat`, `feet_to_floor` ja `hands_on_thighs` odottavat, kunnes hahmo on
+kohtauksessa, koska animaatio ei asetu irti puusta). Oikea Kajaani: `TAPAUS=jumi` (`taustarakennus.gd _reijo`).
 `--scene=getaway` (`rikos/getaway.gd testi`): Getaway-video Kajaanissa (#77). Tarkistaa kojun, Kimmon ja Ailin läpimenot,
 ostot (kamera, teline, valeasu ja rahat), asennusvihjeen ja kameran mopossa, lähtövihjeen, oton valeasussa (partio ohi,
 kasetti, maine +2, legenda) ja oton ilman valeasua (kiinni: sakko 60 mk, teline irti) sekä tallennuksen. Mopo siirretään
 reitin pisteisiin (ei oikeaa ajoa). Oton jälkeen video (`_testi_video`): alkaa itsestään, kuva nauhan kamerasta, mopo
 piilossa ja ohjaus pois, lopuksi kaikki palaa (kuvat `_07b_video_nimi` … `_07e_video_jalkeen`, Vaalassa `_12_vaala*`).
-Lisäksi oton keskeytys lähtölaskennassa ja vahti. Kuvat `_01_koju` … `_09_keskeytys`.
+Lisäksi oton keskeytys lähtölaskennassa ja vahti. Kuvat `_01_koju` … `_09_keskeytys`; kojun ja kirppiksen tavarat läheltä
+`_01b`–`_01e`, lähtöpaikan kartiot `_02b_lahtomerkki`.
 `--scene=getaway_vaala` (`testi("vaala")`): Reiska K-marketin pihalla (läpimenot), teline ja lasit, Vaalantien reitti ja otto
-valeasussa (kasetti, legenda). Kuvat `_09_reiska` … `_11_vaala_poliisi`.
+valeasussa (kasetti, legenda). Kuvat `_09_reiska` … `_11_vaala_poliisi`, työpukin tavarat läheltä `_09b_tyopukki`.
 `--scene=temput` (`rikos/temput.gd testi`, #103): Vaalassa temppuvalinnat ilman kameraa ja hattua (K1–K2), mummojen ja
 kuvaajien läpimenot (käsien ja pään syvyys kameran rungossa enintään 6 mm) ja kämmenten rako, mummoslalom (kepin
 ulottuville = pieleen, onnistunut siirretty ajo), laiturihyppy (jänistys, mahalasku, onnistunut hyppy; syvyys ja etäisyys
@@ -500,7 +504,8 @@ porttia); toisto, palkinto, foliohatun repliikki sekä pelaajan, lavastuksen ja 
 `--scene=temput_patsas` (#110, `rikos/temppu_patsas.gd testi`): patsaan hatutus Kajaanissa. Valinta Kimmolla (vasta kopion
 jälkeen), REC-vihje patsaalla, paikan yleiskuvat, kolme koetta näppäimillä kuten pelaaja: näppäin pohjassa koko ajan
 (konstaapeli näkee hiipimisen), jalustalla katseesta välittämättä ("Alas sieltä!") ja botti, joka päästää irti varoituksesta
-(onnistuu). Läpimenot (`Asento.solids`) kantaessa, hiipiessä, jalustalla, noston kahdessa kohdassa, tötsä päässä ja lopussa,
+(onnistuu). Yksi koe: `--koe=onnistuu`. Läpimenot (`Asento.solids`) kantaessa, hiipiessä, jalustalla, nostossa 5 %:n välein,
+tötsä päässä ja lopussa (sama nosto nopeasti ilman karttaa: `mallikuvat.tscn --malli=patsasnosto [--u=0.3,0.5]`),
 ranteen rako tötsän kärkeen, toisto (tötsä ja konstaapeli näyttelijöinä), palkinto, Rambo-repliikki, tötsä patsaan päässä,
 leviämisen porras 4 (Kimmon repliikki, maine +1 kerran, mummojen repliikit) ja tallennus. Kuvat `_00_patsaalla` … `_31_jalkeen_patsas`.
 `--scene=temput_tynnyri` (#110, `rikos/temppu_tynnyri.gd testi`): tynnyrimäki Neittävällä. Rinteen profiili ja maaston
@@ -781,7 +786,8 @@ paikallaan seisovan päähän eikä osu perääntyneeseen.
 
 `--scene=ralli --osa=ajo [--auto=0..2] [--taso=1.0] [--lyhyt=1]` (`tools/testit/ralli.gd`): botti ajaa koko Vaala–Jaalanka-rallin
 nopeutettuna (väliajat kilometreittäin, osumat, palautukset, purku); `--osa=kuvat`: autonvalinta, ohjaamo, takakuva, sauma kylän
-karttaan, hidaste, maali ja Ihme. Mittaa aina, ettei maasto nouse tien läpi. Kartan data `assets/ralli` leivotaan komennolla
+karttaan, hidaste, maali ja Ihme; `--osa=paikat "--kohdat=nimi:x:z:korkeus:kohde_x:kohde_z:kohde_korkeus:fov;..."` kuvaa
+kartan vapaavalintaiset paikat (korkeudet maasta, esim. hautausmaan kappeli). Mittaa aina, ettei maasto nouse tien läpi. Kartan data `assets/ralli` leivotaan komennolla
 `python tools/kartta/ralli.py --cache <välimuisti>` (n. 2 min, ks. `tools/kartta/LUEMINUT.md`).
 
 `--scene=karaokeaito --paikka=siitari|taneli|olohuone` (`tools/testit/laulupaikat.gd`): karaoken laulupeli joka paikassa.
@@ -1262,7 +1268,9 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
 - Kajaani (`scripts/kajaani.gd`, `assets/kajaani/`, leivonta `tools/kartta/kajaani.py`): oma 1:1-kartta kaukana muista
   (`main.gd KAJAANI_POS`), rakennetaan ensimmäisellä juna- tai bussimatkalla välianimaation aikana taustasäikeessä (`kajaani.gd rakenna_taustalla`,
   liitos ja liikenne `viimeistele` mustassa ruudussa; maasto ja kadut levyvälimuistiin
-  `kajaani_maasto`, `kajaani_kadut`). Tila `in_kajaani`, kävelijä `on_foot.gd` (world = kajaani). Juna: `main.gd _juna_*`,
+  `kajaani_maasto`, `kajaani_kadut`; kun katunauhojen laskenta `_ribbon` muuttuu, nosta `KADUT_VERSION`). Loivissa
+  taitteissa pätkien väliin tulee kiila kuten Vaalassa: ilman sitä leveän kadun reunassa oli jopa 17 cm:n rako (yli
+  2 cm:n rakoja 609). Tila `in_kajaani`, kävelijä `on_foot.gd` (world = kajaani). Juna: `main.gd _juna_*`,
   välianimaatio `cutscene.gd train_ride`, veturi `train.gd build_diesel` (`loco = "diesel"`, myös Vaalassa: 90-luvulla
   rata oli sähköistämätön). Testit `--scene=kajaani_juna` ja `tools/testit/kajaani_kuvat.tscn` (liikennekuvat vain ilman `--vain`-valintaa tai kun ne on valittu, joten yksittäinen kuva valmistuu parissa minuutissa; tarkistaa aina, ettei yksikään talon ovi ole maan sisällä; Pitkä Taneli ulkoa: `--vain=taneli`, kuvat `taneli_edesta` ja `taneli_vino`; juna asemalla: `--vain=juna_`, vain ne ja loppuu heti; samalla tarkistetaan, että juna on laiturin 1 vieressä eikä laituri ulotu junan alle; reitti `kajaani.gd ASEMARAIDE`). Tervakanava: `--vain=kanava` (kuvat `kanava_ylha`, `kanava_polku`, `kanava_ylla`, `kanava_sulku`, `kanava_etela`, `kanava_kaide`; kävelijä kävelee kanavaa kohti kolmesta kohdasta eikä saa päästä seinien väliin, V-244).
   Linja-autoasema: pihan bussit `scripts/linja_autoliikenne.gd` (aseman paikallisessa kehyksessä, reitit leivotun
@@ -2405,7 +2413,8 @@ tapahtuma ja tallennus. Teiden omat testit:
   ja kirjastosta.
 - `--scene=kajaani_koju` (lyhenne KK, `rikos/koju.gd`, `getaway.gd`): Kallen vinkki vain näytöksessä III, Kimmon
   paljastus, kojupäivän ehdot, palkka ja kuumuus, pelaaja kojun takana, asiakastapaus molemmilla valinnoilla, oma pöytä
-  (45 mk), vahvistin Jarnolle illalla, Kimmon ja Ailin aukiolo 9–18, getawayn vanhat ostot, tallennus ja lataus.
+  (45 mk), vahvistin Jarnolle illalla, Kimmon ja Ailin aukiolo 9–18, getawayn vanhat ostot, tallennus ja lataus. Oman
+  pöydän tavarat läheltä: kuva `06b`.
 - `--scene=kajaani_kuriiri` (kuvat `_ku_*`, `rikos/kuriiri.gd`, `linja_autoasema_interior.gd`, `main.gd _apteekki_taka`,
   `_ratsia_kuriiri`, `_lose_kajaani`): tarjous kerran, pomon luukku (ehdot, aukiolo, kerran päivässä), paketti repussa ja
   Riskit-rivi, toimitus lokeroon 14 junalla Kajaaniin, toisen keikan ratsia (pidätys, ohiajo, päästö), kolmannen keikan
@@ -2547,6 +2556,10 @@ eivätkä osu tiehen, puihin tai toiseen taloon, liian uudet puuttuvat; kuusi ku
 Ikkunat ja ovet maan päällä: `vaala_julkisivut` ja `kajaani_kuvat` mittaavat jokaisen ikkunan, näyteikkunan ja oven alareunan koko leveydeltä maata
 vasten (rivit `VAALA ikkuna/näyteikkuna/ovi`, `KAJAANI ikkuna/näyteikkuna/ovet`; TESTI VIKA, jos maan sisällä). Rinteessä näyteikkunan alareuna nousee maan mukaan
 (`_windows`): Vaalassa koko seinän rivi samalle korkeudelle, Kajaanissa ikkuna kerrallaan.
+Vaalan testi tarkistaa myös, että jokainen ovi, nosto-ovi ja parveke on seinässä (rivi `VAALA ovet ja parvekkeet`): oven paikka lasketaan talon
+oikeasta seinästä (`vaala.gd _seinalla`), ei rajalaatikosta, joka on siipitalossa jopa 9 m seinästä. Rinteessä sokkeli jatkuu maahan asti, ja ovelle,
+joka jää maan yläpuolelle, tehdään umpinainen tasanne, portaat ja kaiteet (`_ovien_portaat`, `vaala_liikkeet.gd portaat`). `kajaani_kuvat` tarkistaa samat
+asiat Kajaanin ovista ja parvekkeista (kuistien pohjat `kajaani.gd kuistit`).
 
 `godot --path . tools/pitsa_polaroidit.tscn`: kuvaa pitsahaasteen sankaritaulun polaroidit pelin hahmoista tiedostoon
 `assets/pitsa_polaroidit.png`. Aja uudelleen, kun hahmojen ulkonäkö muuttuu.
@@ -2568,7 +2581,8 @@ käännä, vaikka olkapää heiluu 2 cm.
 `--scene=lintubongaus` (`tools/testit/lintubongaus.gd`): lintubongaus Sahanrannassa. Paikka luontopolun päässä maalla ja
 vesi edessä, vihje, yöllä kiinni, jokainen laji järvellä (vesiruudun päällä, lajin korkeus), kiikari ja tarkennus (lintu
 keskellä, kiikarissa vähintään 40 px), muistikirjan valinnat (oikea ja väärä), sääksi, loppusivu, bongauslista, ensikerrat,
-tallennus ja päiväraja. Kuvat `_lb_paikka`, `_alku`, `_<laji>_paljas`, `_kiikari`, `_kirja`, `_merkitty`, `_loppu`.
+tallennus ja päiväraja. Kuvat `_lb_paikka`, `_alku`, `_<laji>_paljas`, `_kiikari`, `_kirja`, `_merkitty`, `_loppu` ja liikkeen vaiheet
+`_liike_<laji>_<n>` (sukellus, syöksy, laskeutuminen, sääksen saalis).
 `--scene=marjaostaja` (`tools/testit/marjaostaja.gd`): Vaalan marjanostaja K-Marketin pihalla. Koju pihan toisessa päässä
 kaupan ovesta, vihje auki ja kiinni (klo 9 ja 15), aamulla ei puhetta, päivän hinnat (perushinnan ±15 %, pysyvät koko päivän),
 roskat poiminnasta (`_pick_done`, räpellykset litroilla painotettuna), punnitus kiloina (mustikat roskaisena, puolukat

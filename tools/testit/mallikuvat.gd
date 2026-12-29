@@ -21,6 +21,21 @@ const Muoto := preload("res://scripts/muoto.gd")
 const Tori := preload("res://scripts/torin_tavarat.gd")
 const OmaKadet := preload("res://scripts/oma_kadet.gd")
 const Torikioski := preload("res://scripts/torikioski.gd")
+const Rulla := preload("res://scripts/rikos/temppu_rulla.gd")
+const Kartio := preload("res://scripts/liikennekartio.gd")
+const Patsas := preload("res://scripts/rikos/temppu_patsas.gd")
+const Looks := preload("res://scripts/looks.gd")
+const KajPatsaat := preload("res://scripts/kajaani_patsaat.gd")
+const Loppu := preload("res://scripts/loppukuvat.gd")
+const Linnut := preload("res://scripts/lintumallit.gd")
+const Tutka := preload("res://scripts/tutkapistooli.gd")
+const Koju := preload("res://scripts/kojun_tavarat.gd")
+const Ratsia := preload("res://scripts/ratsia.gd")
+const Pose := preload("res://scripts/pose.gd")
+const Asento := preload("res://tools/testit/asento.gd")
+const Kappeli := preload("res://scripts/ralli_kappeli.gd")
+const Train := preload("res://scripts/train.gd")
+const OmaAuto := preload("res://scripts/rikos/oma_auto.gd")
 
 # Suunnat kohteesta kameraan. "omat" = mallin omat lähikuvat: [nimi, kameran suunta, kohde, leveys m].
 const SUUNNAT := {"vino": Vector3(-0.75, 0.55, -1.0), "kylki": Vector3(-1, 0.12, 0), "taka": Vector3(0.8, 0.6, 1.0), "paalta": Vector3(0.05, 1, 0.12)}
@@ -108,6 +123,53 @@ func _mallit() -> Dictionary:
 			["noukin", Vector3(0.5, 0.25, -1), Vector3(0, 0.4, 1.8), 1.7]]],
 		"paalain_auki": [_paalain.bind(-1.2), [["taka", Vector3(0.8, 0.2, 1), Vector3(0, 1.5, 2.8), 3.6]]],
 		"pumppu": [_solmuun.bind(Pumppu.rakenna), []],
+		"hautausmaa": [_hautausmaa, [["piha", Vector3(-0.3, 0.8, 1), Vector3(0, 0, 15), 50.0]]],
+		"kartio-ote": [_kartio_ote, [["edesta", Vector3(0.3, 0.12, -1), Vector3(0, 1.25, -0.25), 0.62], ["sivu", Vector3(-1, 0.25, -0.35), Vector3(0, 1.25, -0.3), 0.62],
+			["sivu_o", Vector3(1, 0.25, -0.35), Vector3(0, 1.25, -0.3), 0.62], ["ylha", Vector3(0.1, 1, -0.25), Vector3(0, 1.15, -0.35), 0.62]]],
+		"patsasnosto": [_patsasnosto, []],
+		"putkaistuja": [_putkaistuja, []],
+		"tutka": [_tutka, []],
+		"kuikka": [_lintu.bind("kuikka"), []],
+		"lokki": [_lintu.bind("lokki"), [["alta", Vector3(0.2, -1, 0.35), Vector3.ZERO, 1.1]]],
+		"tiira": [_lintu.bind("tiira"), [["alta", Vector3(0.2, -1, 0.35), Vector3.ZERO, 0.8]]],
+		"telkka-ui": [_lintu.bind("telkka", true), []],
+		"telkka": [_lintu.bind("telkka"), []],
+		"saaksi": [_lintu.bind("saaksi"), [["alta", Vector3(0.2, -1, 0.35), Vector3.ZERO, 1.5]]],
+		"tutka-ote": [_tutka.bind(true), []],
+		"julistepylvas": [preload("res://scripts/julistepylvas.gd").tee, [["lahi", Vector3(0.35, 0.05, 1), Vector3(0, 1.5, 0), 1.0], ["katto", Vector3(0.35, 0.5, 1), Vector3(0, 2.7, 0), 1.3], ["jalka", Vector3(0.9, 0.35, 1), Vector3(0, 0.4, 0), 1.3], ["koko", Vector3(0.5, 0.1, 1), Vector3(0, 1.45, 0), 3.3]]],
+		"kahvikuppi": [Pikku.kahvikuppi, [["ylha", Vector3(0.3, 0.8, 1), Vector3(0, 0.03, 0), 0.19]]],
+		"leivoslautanen": [Pikku.leivoslautanen, []],
+		"pulla": [Pikku.pulla, []],
+		"setelinippu": [Pikku.setelinippu, []],
+		"peltitynnyri": [Pikku.peltitynnyri, []],
+		"koju-elokuvat": [Koju.elokuvapino, [["selat", Vector3(0.1, 0.25, 1), Vector3(0, 0.07, 0.05), 0.24]]],
+		"koju-elokuva": [Koju.elokuva.bind(2), [["kansi", Vector3(0.1, 0.15, 1), Vector3(0, 0.055, 0), 0.24]]],
+		"koju-vhs": [Koju.vhs, []],
+		"koju-vhsc": [Koju.vhsc.bind(2), [["paalta2", Vector3(0.1, 1, 0.5), Vector3(0, 0.04, 0), 0.12]]],
+		"koju-pelti": [Koju.peltiteline, []],
+		"koju-liina": [Koju.liina.bind(1.4, 0.7, 0.77, 0.34, Color(0.80, 0.70, 0.50), Color(0.58, 0.14, 0.12)), [["kulma", Vector3(0.8, 0.35, 1), Vector3(0.6, 0.62, 0.3), 0.8]]],
+		"koju-helma": [Koju.helma.bind(2.0, 0.78, Color(0.12, 0.20, 0.45)), []],
+		"koju-pilotit": [Koju.pilottilasit, [["edesta", Vector3(0.3, 0.35, 1), Vector3(0, 0.025, -0.03), 0.2]]],
+		"koju-viikset": [Koju.viiksikortti, [["edesta", Vector3(0.1, 0.5, 1), Vector3(0, 0.05, -0.02), 0.14]]],
+		"koju-huppari": [Koju.huppari, [["edesta", Vector3(0.3, 0.7, 1), Vector3(0, 0.05, 0), 0.45]]],
+		"koju-levyt": [Koju.levylaatikko, [["edesta", Vector3(0.3, 0.45, 1), Vector3(0, 0.18, 0), 0.5]]],
+		"koju-autoradio0": [Koju.autoradio.bind(0), [["etu", Vector3(0.15, 0.25, 1), Vector3(0, 0.0275, 0.08), 0.22]]],
+		"koju-autoradio1": [Koju.autoradio.bind(1), [["etu", Vector3(0.15, 0.25, 1), Vector3(0, 0.0275, 0.08), 0.22]]],
+		"koju-autoradio2": [Koju.autoradio.bind(2), [["etu", Vector3(0.15, 0.25, 1), Vector3(0, 0.0275, 0.08), 0.22]]],
+		"koju-kasetit": [Koju.kasettipino, [["etu", Vector3(0.15, 0.45, 1), Vector3(0, 0.05, 0.02), 0.16]]],
+		"koju-kasettilaatikko": [Koju.kasettilaatikko, [["etu", Vector3(0.15, 0.8, 1), Vector3(0, 0.05, 0), 0.34]]],
+		"koju-kauko": [Koju.kaukosaadin, [["paalta2", Vector3(0.1, 1, 0.5), Vector3(0, 0.01, 0), 0.18]]],
+		"koju-lamppu": [Koju.poytalamppu, [["kupu", Vector3(0.5, -0.2, 1), Vector3(0, 0.27, 0.1), 0.24]]],
+		"koju-tyotaso": [Koju.tyotaso, []],
+		"koju-teippi": [Koju.teippirulla, []],
+		"ristikkosilta": [_silta, [["paaty", Vector3(-0.35, 0.12, 1), Vector3(-24, 6.0, 0), 26.0], ["kannelta", Vector3(-1, 0.03, 0.0), Vector3(-20, 9.5, 0), 9.0]]],
+		"raatihuoneen_kello": [_kello, [["edesta", Vector3(0.2, 0.05, 1), Vector3.ZERO, 0.6]]],
+		"viirit": [_viirit, [["lahi", Vector3(0.25, 0.1, 1), Vector3(0, 2.7, 0), 3.0]]],
+		"rullalauta": [_rulla.bind(-1), [["pohja", Vector3(0.35, -1, 0.3), Vector3(0, 0.08, 0), 0.9], ["trukki", Vector3(1, -0.35, 0.5), Vector3(0, 0.05, 0.2), 0.3]]],
+		"rengas": [_rulla.bind(1), [["matala", Vector3(0.4, 0.35, 1), Vector3(0, 0.1, 0), 0.75]]],
+		"totsa": [_solmuun.bind(Kartio.luo), [["tyvi", Vector3(0.4, 0.4, 1), Vector3(0, 0.05, 0), 0.4]]],
+		"kappeli": [_kappeli, [["kuva", Vector3(-0.62, 0.02, 1), Vector3(0, 3.6, 3.0), 17.0], ["ovi", Vector3(0.15, 0.05, 1), Vector3(0, 2.2, 7.0), 7.0], ["siipi", Vector3(1, 0.25, -0.5), Vector3(0, 2.5, -4.0), 16.0],
+			["raystas", Vector3(-0.7, 0.1, 1), Vector3(-3.0, 3.0, 5.5), 4.0]]],
 		"kioski_kahvi": [_kioski.bind("kahvi"), [["edesta", Vector3(0.35, 0.25, 1), Vector3(0, 1.4, 0.6), 3.4], ["luukku", Vector3(-0.2, 0.25, 1), Vector3(0, 1.35, 1.0), 1.7]]],
 		"kioski_grilli": [_kioski.bind("grilli"), [["edesta", Vector3(0.45, 0.2, 1), Vector3(0, 1.4, 0.6), 4.0], ["luukku", Vector3(0.3, 0.12, 1), Vector3(0.3, 1.35, 1.0), 2.2], ["perasta", Vector3(0.8, 0.4, -1), Vector3(0, 1.3, -0.4), 4.2]]],
 		"tori_mansikka0": [Tori.tavara.bind("mansikka", 0), []],
@@ -201,9 +263,10 @@ func _ready() -> void:
 			continue
 		var auki := Muoto.avoimia
 		var t0 := Time.get_ticks_usec()
-		var n: Node3D = (mallit[nimi][0] as Callable).call()
+		var n: Node3D = await (mallit[nimi][0] as Callable).call()
 		var ms := (Time.get_ticks_usec() - t0) / 1000.0
-		add_child(n)
+		if n.get_parent() == null:  # hahmollinen malli on jo puussa (_kartio_ote): luut vaativat sen
+			add_child(n)
 		var raja := AABB()
 		var eka := true
 		var kolmioita := 0
@@ -245,6 +308,202 @@ func _kuva(nimi: String, kohde: Vector3, suunta: Vector3, matka: float) -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(nimi + ".png"))
+
+
+## Rullalautailutempun lauta (-1) tai este (temppu_rulla.gd ESTEET).
+func _rulla(este: int) -> Node3D:
+	var n := Node3D.new()
+	var r = Rulla.new(null)
+	if este < 0:
+		r._lauta(n)
+	else:
+		r._este(n, este)
+	return n
+
+
+## Koko hautausmaan piha tasaisella maalla: kappeli, hautakivirivit ja hiekka-alueet.
+func _hautausmaa() -> Node3D:
+	var n := Node3D.new()
+	var siirto := Node3D.new()
+	siirto.position = Vector3(-Kappeli.PAIKKA.x, 0, -Kappeli.PAIKKA.y)
+	n.add_child(siirto)
+	Kappeli.rakenna(siirto, func(_x: float, _z: float) -> float: return 0.0, B.mat(Color(0.6, 0.54, 0.45)))
+	return n
+
+
+## Konstaapelin hattukepponen (temppu_patsas.gd): molemmat kädet kartion kyljissä; läpimenot tarkistetaan (Asento.solids).
+func _kartio_ote() -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	var ch: Node3D = Looks.make(n, Looks.player())
+	ch.play("Idle")
+	for i in 20:
+		await get_tree().process_frame
+	var tip := Patsas.KANTO
+	var totsa: Node3D = Kartio.luo(n, Patsas.TOTSA_H, Patsas.TOTSA_U0, Patsas.TOTSA_U1, Patsas.TOTSA_LEVY)
+	totsa.position = tip - Vector3(0, Patsas.TOTSA_H, 0)
+	for i in 10:
+		for lr: String in ["_l", "_r"]:
+			Patsas.tartu_kartioon(ch, lr, ch.to_global(tip), Patsas.OTE_KANTO)
+		await get_tree().process_frame
+	var lapi: int = Asento.solids(ch, n, 2.0)
+	print("MALLI kartio-ote: läpimenoja %d" % lapi)
+	if lapi > 0:
+		vikoja += 1
+		print("TESTI VIKA mallikuvat: kartio-ote: %d läpimenoa" % lapi)
+	return n
+
+
+## Patsaan hatutuksen nosto (temppu_patsas.gd) oikean patsaan vieressä: --malli=patsasnosto [--u=0.3,0.5]. Läpimenot tötsään ja
+## patsaaseen joka vaiheessa; kuvassa viimeinen vaihe.
+func _patsasnosto() -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	var pat := Node3D.new()
+	n.add_child(pat)
+	KajPatsaat.lonnrot(pat)
+	var p: Patsas = Patsas.new(null)
+	var lava: Dictionary = pat.get_meta("lava")
+	p._p = {"pat": pat, "fig": pat.get_node("Patsas_lonnrot"), "half": float(lava.half), "top": float(lava.top), "laatta": float(lava.laatta),
+		"sx": float(lava.puoli), "mitattu": false, "totsa": null}
+	p._mittaa()
+	var hy: Node3D = Looks.make(n, Looks.player())
+	hy.play("Idle", 0.0)
+	var o := {"vaihe": "nosto", "u": 0.0, "nojaus": 0.0, "hyppaaja": hy, "totsa": p._totsa(n), "lt": 0.0, "kasi": "_l" if signf((hy.bone_position("upperarm_l") as Vector3).x) == p._p.sx else "_r"}
+	for i in 20:
+		await get_tree().process_frame
+	hy.global_transform = p._seisonta(0.0)
+	o["nojaus_max"] = p._laske_nojaus(hy, o.kasi)
+	print("MALLI patsasnosto: nojaus %.2f" % o.nojaus_max)
+	var vaiheet := []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--u="):
+			vaiheet = Array(a.trim_prefix("--u=").split(",")).map(func(q: String) -> float: return float(q))
+	if vaiheet.is_empty():
+		vaiheet = range(21).map(func(i: int) -> float: return i * 0.05)
+	for u: float in vaiheet:
+		o.u = u
+		o.nojaus = float(o.nojaus_max) * smoothstep(0.3, 0.7, u)
+		for i in 3:
+			p._hahmo_paikalleen(o)
+			await get_tree().process_frame
+		var tip: Vector3 = (o.totsa as Node3D).global_position + Vector3(0, Patsas.TOTSA_H, 0)
+		var g: Dictionary = Patsas.kartio_ote(hy, o.kasi, hy.to_local(tip), (hy.global_basis.inverse() * Vector3.UP).normalized(), p._otekohta, p._otekierto)
+		var lapi: int = Asento.solids(hy, n, 2.0, [o.totsa, pat])
+		print("MALLI patsasnosto %d %%: läpimenoja %d, vinous %.2f, ranne %.3f m tavoitteesta" % [roundi(u * 100.0), lapi, g.vino, hy.bone_position("hand" + str(o.kasi)).distance_to(g.ranne)])
+		if lapi > 0:
+			vikoja += 1
+			print("TESTI VIKA mallikuvat: patsasnosto %d %%: %d läpimenoa" % [roundi(u * 100.0), lapi])
+		if vaiheet.size() < 21 or roundi(u * 100.0) % 20 == 0:
+			var c := hy.to_global((hy.bone_position("hand" + str(o.kasi)) as Vector3))
+			for s: Array in [["a", Vector3(0.9, 0.2, 1)], ["b", Vector3(-1, 0.35, 0.3)]]:
+				await _kuva("patsasnosto_%03d%s" % [roundi(u * 100.0), s[0]], c, s[1], 0.75 / 2.0 / tan(deg_to_rad(12.0)))
+	return n
+
+
+## Lintubongauksen lintu (lintumallit.gd); ui = telkkä uimassa.
+func _lintu(laji: String, ui := false) -> Node3D:
+	var n := Node3D.new()
+	var o := Linnut.luo(n, laji)
+	Linnut.siivet(o, 0.12, -0.2)
+	if laji == "telkka":
+		Linnut.uimaan(o, ui)
+	return n
+
+
+## Tutkapistooli yksin ja poliisin käsissä: tähtää ja kupeella (läpimenot).
+func _tutka(poliisi := false) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	if not poliisi:
+		Tutka.nayta(Tutka.luo(n), 68)
+		return n
+	var i := 0
+	for tahtaa: bool in [true, false]:
+		var ch: Node3D = Ratsia.konstaapeli(n)
+		ch.position.x = i * 1.4
+		ch.play("Idle", 0.0)
+		for k in 5:
+			await get_tree().process_frame
+		var g: Node3D = Tutka.luo(ch)
+		Tutka.nayta(g, 68)
+		Tutka.ota(ch, g, tahtaa)
+		for k in 5:
+			await get_tree().process_frame
+		print("MALLI tutka %s: läpimenoja %d" % ["tähtää" if tahtaa else "kupeella", Asento.solids(ch, n)])
+		for s: Array in [["edesta", Vector3(-0.5, 0.15, -1)], ["eteen", Vector3(0.35, -0.15, -1)], ["oikea", Vector3(1, 0.2, -0.25)], ["takaa", Vector3(-0.35, 0.5, 1)], ["ylha", Vector3(0.1, 1, -0.3)]]:
+			await _kuva("tutka_%d_%s" % [i, s[0]], g.global_position + Vector3(0, 0.05, 0), s[1], (1.0 if tahtaa else 1.3) / 2.0 / tan(deg_to_rad(12.0)))
+		i += 1
+	return n
+
+
+## Putkassa istuja (loppukuvat.gd _putka): kädet polvilla läheltä.
+func _putkaistuja() -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	B.mesh(n, B.boxm(Vector3(1.4, 0.495, 0.68)), Vector3(0, 0.2475, -0.16), Color(0.4, 0.45, 0.5))
+	var me: Node3D = Looks.make(n, Looks.player())
+	me.play("Sitting_Idle", 0.0)
+	Pose.nojaa_eteen(me, 0.5)
+	Pose.seat(me, Vector3(0, 0, 1), Vector3(0, 0.495, 0))
+	Pose.feet_to_floor(me, 0.0, Vector3(0, 0, 1))
+	for i in 3:
+		await get_tree().process_frame
+	Loppu.kadet_polville(me, n)
+	for i in 3:
+		await get_tree().process_frame
+	print("MALLI putkaistuja: läpimenoja %d" % Asento.solids(me, n))
+	for lr: String in ["_l", "_r"]:
+		await _kuva("putkaistuja_kasi" + lr, me.to_global(me.bone_position("hand" + lr)), Vector3(0.5, 0.6, 1), 0.4 / 2.0 / tan(deg_to_rad(12.0)))
+	return n
+
+
+## Rautatiesilta (train.gd): kaksi jännettä, vedenpinta y = 0.
+func _silta() -> Node3D:
+	var n := Node3D.new()
+	Train.build_truss(n, Vector3(-32, 8, 0), Vector3(32, 8, 0), 0.0)
+	return n
+
+
+## Raatihuoneen seinäkello (kajaani.gd) harmaata seinälevyä vasten, taulu +Z:aan päin.
+func _kello() -> Node3D:
+	var n := Node3D.new()
+	B.mesh(n, B.boxm(Vector3(0.8, 0.8, 0.02)), Vector3(0, 0, -0.01), Color(0.78, 0.66, 0.42))
+	var bx := {}
+	for k in ["paint", "white", "dark"]:
+		bx[k] = SurfaceTool.new()
+		(bx[k] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
+	var kaj: Node = Kajaani.new()
+	kaj._rh_wall_clock(bx, Vector3.ZERO, Vector3(0, 0, 1))
+	kaj.free()
+	for k: String in bx:
+		var mi := MeshInstance3D.new()
+		mi.mesh = (bx[k] as SurfaceTool).commit()
+		mi.material_override = B.mat({"paint": Color(0.45, 0.33, 0.2), "white": Color(0.94, 0.93, 0.89), "dark": Color(0.08, 0.08, 0.09)}[k])
+		n.add_child(mi)
+	return n
+
+
+class TasainenMaa extends Node3D:
+	func h(_x: float, _z: float) -> float:
+		return 0.0
+
+
+## Autokaupan viirinauha (rikos/oma_auto.gd) tasaisella maalla.
+func _viirit() -> Node3D:
+	var n := Node3D.new()
+	var maa := TasainenMaa.new()
+	OmaAuto.new()._viirit(n, maa, Vector2(-4, 0), Vector2(4, 0))
+	maa.free()
+	return n
+
+
+## Hautausmaan kappeli ilman hautoja ja hiekka-alueita, kuisti +Z:aan päin.
+func _kappeli() -> Node3D:
+	var n := Node3D.new()
+	var k: Node3D = Kappeli.rakenna(n, func(_x: float, _z: float) -> float: return 0.0, null, false)
+	k.transform = Transform3D.IDENTITY
+	return n
 
 
 ## Malli, jonka tekijä lisää sen annettuun solmuun.

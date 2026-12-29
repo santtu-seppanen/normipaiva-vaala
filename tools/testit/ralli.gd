@@ -45,6 +45,8 @@ static func aja(m: Node3D, polku: String) -> void:
 	g._vaihda_auto(int(_arvo("auto", "0")))
 	if osa == "ajo":
 		await _ajo(m, g)
+	elif osa == "paikat":
+		await _paikat(m, g, polku)
 	else:
 		await _kuvat(m, g, polku)
 
@@ -101,6 +103,23 @@ static func _ajo(m: Node3D, g: Node3D) -> void:
 	print("RALLI jälkeen: tila %s, viesti '%s', Vaala näkyy %s" % [m.state, m._msg.text.replace("\n", " "), m.mopo_trip.vaala.visible])
 	if m._ralli != null or m.state == "ralli":
 		print("TESTI VIKA ralli ei purkautunut")
+
+
+## --osa=paikat "--kohdat=nimi:x:z:korkeus:kohde_x:kohde_z:kohde_korkeus:fov;...": kuvat vapaista kohdista (korkeudet maasta).
+static func _paikat(m: Node3D, g: Node3D, polku: String) -> void:
+	g.set_process(false)
+	g._ui.visible = false
+	var mw: Node3D = g.maailma
+	for k in _arvo("kohdat", "").split(";", false):
+		var o := k.split(":")
+		var f := func(i: int) -> float: return o[i].to_float()
+		var p := Vector3(f.call(1), mw._oma_h(f.call(1), f.call(2)) + f.call(3), f.call(2))
+		var a := Vector3(f.call(4), mw._oma_h(f.call(4), f.call(5)) + f.call(6), f.call(5))
+		g._cam.transform = Transform3D(Basis.looking_at(a - p, Vector3.UP), p)
+		g._cam.fov = f.call(7)
+		for i in 10:
+			await m.get_tree().process_frame
+		await Ruutu.kuva(m, polku.replace(".png", "_%s.png" % o[0]))
 
 
 static func _kuvat(m: Node3D, g: Node3D, polku: String) -> void:
