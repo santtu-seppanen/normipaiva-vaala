@@ -1,0 +1,5 @@
+Walkmanin omat kasettibiisit (scripts/kasettibiisit.gd, docs/kasettibiisit.md).
+
+Sanat on kirjoitettu tätä peliä varten. Soitto ja laulu on tehty tekoälymallilla ACE Music v1 Flash (https://acemusic.ai),
+ohjeet ja työkalut: tools/musiikki/LUEMINUT.md. MP3 160 kbps, 48 kHz, taso noin -15 LUFS, huippu enintään -1 dB.
+Tiedostot jätetään pois selainversiosta (export_presets.cfg).
