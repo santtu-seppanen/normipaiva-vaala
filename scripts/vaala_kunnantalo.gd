@@ -13,6 +13,8 @@ extends RefCounted
 
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
+const Muoto := preload("res://scripts/muoto.gd")
+const TorinTavarat := preload("res://scripts/torin_tavarat.gd")
 
 const ORIGIN := Vector2(8171.3, -5918.9)  # OSM-pohjan länsikulma (pelin kehyksessä)
 const AX := Vector2(0.8129, -0.5824)      # x: Vaalantien suunta
@@ -255,24 +257,54 @@ static func _entrance(root: Node3D) -> Vector3:
 	return Vector3(dx, 0.0, -2.6)
 
 
+## Asfalttialue r (talon kehyksessä) maanpintaan sovitettuna, reunoissa helma maan sisään. gy(x, z) = maan korkeus talon kehyksessä.
+static func _asfaltti(v: Node3D, root: Node3D, r: Rect2, gy: Callable) -> void:
+	var nx := ceili(r.size.x)
+	var nz := ceili(r.size.y)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var piste := func(i: int, j: int) -> Vector3:
+		var x := r.position.x + r.size.x * clampi(i, 0, nx) / nx
+		var z := r.position.y + r.size.y * clampi(j, 0, nz) / nz
+		return Vector3(x, float(gy.call(x, z)) + (0.05 if i == clampi(i, 0, nx) and j == clampi(j, 0, nz) else -0.25), z)
+	for i in range(-1, nx + 1):
+		for j in range(-1, nz + 1):
+			var a: Vector3 = piste.call(i, j)
+			var c: Vector3 = piste.call(i + 1, j + 1)
+			for q: Vector3 in [a, piste.call(i + 1, j), c, a, c, piste.call(i, j + 1)]:
+				st.add_vertex(q)
+	st.index()
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Asfaltti"
+	mi.mesh = st.commit()
+	mi.material_override = v.call("_surf_mat", "asphalt")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+
+
 ## Piha: asfaltti kääntöympyrineen edessä, kyltti, palloreunaiset valaisimet, lipputanko, pensaat ja parkki korkean osan
 ## edessä (käyttäjän kuva). Puut pois pohjan ja pihan kohdalta.
 static func _yard(v: Node3D, root: Node3D) -> void:
-	var asph := Color(0.3, 0.3, 0.31)
 	var gy := func(x: float, z: float) -> float:
 		var w := to_world(x, z)
 		return v.h(w.x, w.y) - root.position.y
-	for c: Array in [[14.0, -6.0, 30.0, 11.0], [-7.0, 22.0, 13.0, 26.0]]:
-		for i in int(c[2] / 4.0):
-			for j in int(c[3] / 4.0):
-				var px: float = c[0] - c[2] / 2.0 + 2.0 + i * 4.0
-				var pz: float = c[1] - c[3] / 2.0 + 2.0 + j * 4.0
-				var t := B.mesh(root, B.boxm(Vector3(4.05, 0.05, 4.05)), Vector3(px, gy.call(px, pz) + 0.06, pz), asph)
-				t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Kääntöympyrän nurmisaareke.
-	var isl := B.mesh(root, B.cyl(2.6, 2.6, 0.18, 24), Vector3(6.0, gy.call(6.0, -7.0) + 0.1, -7.0), Color(0.3, 0.45, 0.2))
-	isl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	B.mesh(root, B.cyl(2.65, 2.65, 0.16, 24), Vector3(6.0, gy.call(6.0, -7.0) + 0.08, -7.0), Color(0.62, 0.61, 0.58))
+	# Asfaltti: yksi pinta kumpaakin aluetta kohden, metrin ruuduissa maata seuraten (tasaisissa laatoissa oli rakoja ja portaita).
+	for r: Rect2 in [Rect2(-1.0, -11.5, 29.0, 9.3), Rect2(6.9, -2.2, 4.2, 0.7), Rect2(-13.5, 9.0, 13.2, 24.5)]:
+		_asfaltti(v, root, r, gy)
+	# Kääntöympyrän saareke: betoninen reunakivi, kupera nurmi ja kesäkukat.
+	var keski := Vector3(6.0, gy.call(6.0, -7.0) + 0.02, -7.0)
+	var reuna := Muoto.new()
+	reuna.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(2.66, -0.3), Vector2(2.66, 0.13), Vector2(2.64, 0.155), Vector2(2.61, 0.165), Vector2(2.52, 0.165), Vector2(2.52, -0.1)], B.mat(Color(0.56, 0.555, 0.53)), 64, 30.0)
+	reuna.solmu(root, "Reunakivi").position = keski
+	var nurmi := Muoto.new()
+	nurmi.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(2.53, 0.12), Vector2(2.2, 0.17), Vector2(1.6, 0.225), Vector2(0.9, 0.25), Vector2(0.0, 0.26)], v.call("_ground_mat", Color(0.26, 0.4, 0.14), Color(0.38, 0.5, 0.2), 0.3, 1.2), 48, 60.0)
+	var nm := nurmi.solmu(root, "Saareke")
+	nm.position = keski
+	nm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var kukat := TorinTavarat.kukkapenkki(Vector2(2.2, 1.1), "puna")
+	kukat.position = keski + Vector3(0, 0.16, 0)
+	root.add_child(kukat)
 	# Kyltti VAALA KUNNANTALO VAALANTIE 14 kunnanvaakunoin (Ylen kuva): valkoinen levy kahdella tolpalla.
 	var sp := Vector3(24.0, gy.call(24.0, -12.5), -12.5)
 	var sign := B.sign_plate(root, "VAALA\nKUNNANTALO\nVAALANTIE 14", Color(0.95, 0.95, 0.93), Color(0.08, 0.08, 0.15), 0.32, 46,
