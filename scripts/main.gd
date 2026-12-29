@@ -26735,10 +26735,13 @@ func _maybe_screenshot() -> void:
 			for i in 10:
 				await get_tree().process_frame
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_julkisivu.png"))
-			var shop := Vector3(926, 0, -926)
-			var ni: int = vl.nearest(shop)[0]
-			var rp: Vector3 = vl.road_pos(ni)
-			cam.look_at_from_position(mopo_trip.to_global(rp + (rp - shop).normalized() * 6.0 + Vector3(0, 4, 0)), mopo_trip.to_global(Vector3(shop.x, rp.y + 2, shop.z)))
+			var laput := vl.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return str(n.get_meta("kyltti", "")).begins_with("LOPPUUNMYYNTI"))
+			print("LAMA lappuja ikkunoissa: %d" % laput.size())
+			if laput.is_empty():
+				print("TESTI VIKA lopettaneen liikkeen lappua ei löytynyt")
+			else:
+				var lp: Transform3D = laput[-1].global_transform
+				cam.look_at_from_position(lp.origin + lp.basis.z.normalized() * 5.0 + lp.basis.x.normalized() * 1.5 + Vector3(0, 0.4, 0), lp.origin)
 			for i in 10:
 				await get_tree().process_frame
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_lappu.png"))
