@@ -442,7 +442,7 @@ func _nayta(delta: float) -> void:
 	if _laulaa:
 		for k in _laulavat():
 			if is_instance_valid(k) and k.get("ilmeet") != null:
-				k.ilmeet.puhu(0.12)
+				k.ilmeet.puhu(maxf(0.12, delta * 2.0))  # yli seuraavan ruudun myös hitaalla koneella
 	for n: Dictionary in _n:
 		if _t < float(n.e) + 0.3:
 			if int(n.rivi) != _rivi:

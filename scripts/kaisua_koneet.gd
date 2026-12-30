@@ -14,6 +14,7 @@ const Osat := preload("res://scripts/auto_osat.gd")
 const Muoto := preload("res://scripts/auto_muoto.gd")
 const Satokoneet := preload("res://scripts/satokoneet.gd")
 const Karhotin := preload("res://scripts/karhotin.gd")
+const Tyokoneet := preload("res://scripts/tyokoneet.gd")
 
 const RED := Color(0.72, 0.14, 0.06)  # traktori ja työkoneet
 const GREY := Color(0.32, 0.32, 0.34)
@@ -98,7 +99,7 @@ static func _merge(node: Node3D, key: String) -> void:
 ## Vanha ohjaamoton traktori (60–70-luku): pyöreä konepelti, säleikkö ja kaksi lyhtyä, pystypakoputki ja
 ## esipuhdistin, pellinen istuin, kaarevat takalokasuojat, kolmipistenostin ja vetoaisa, etukuormain paalipiikillä.
 ## Palauttaa {"rear": [pyörät], "front": [ohjausnivelet, joissa pyörä], "front_spin": [pyörät], "loader": puomi,
-## "spear": piikki, "body": runko}.
+## "spear": piikki, "body": runko, "nostin": nostolaitteen varret (tyokoneet.gd)}.
 static func traktori(parent: Node3D) -> Dictionary:
 	var body := Node3D.new()
 	body.name = "Runko"
@@ -190,11 +191,7 @@ static func traktori(parent: Node3D) -> Dictionary:
 	_p(body, B.boxm(Vector3(1.32, 0.1, 0.12)), Vector3(0, T_FRONT_R, -T_WHEELBASE), steel)
 	_p(body, B.boxm(Vector3(0.2, 0.2, 0.3)), Vector3(0, T_FRONT_R + 0.12, -T_WHEELBASE), engine)
 	# Kolmipistenostin ja vetoaisa.
-	for sx in [-1.0, 1.0]:
-		_beam(body, Vector3(sx * 0.22, 0.52, 0.32), Vector3(sx * 0.36, T_LINK.y, T_LINK.z), 0.05, 0.06, steel)
-		_beam(body, Vector3(sx * 0.2, 1.02, 0.36), Vector3(sx * 0.3, 0.78, 0.7), 0.06, 0.06, red)  # nostovarret
-		_tube(body, Vector3(sx * 0.3, 0.78, 0.7), Vector3(sx * 0.33, 0.55, 0.78), 0.018, steel)
-	_beam(body, Vector3(0, 0.98, 0.4), Vector3(0, 0.95, 0.95), 0.06, 0.06, steel)  # yläveto
+	var nostin := Tyokoneet.nostolaite(parent)  # vetovarret, nostovarret ja työntövarsi seuraavat koneen tappeja
 	_p(body, B.boxm(Vector3(0.12, 0.05, 0.7)), Vector3(0, 0.42, 0.85), steel)
 	_p(body, B.cyl(0.025, 0.025, 0.14, 8), T_HITCH + Vector3(0, 0.03, 0), chrome)
 	_p(body, B.cyl(0.05, 0.05, 0.14, 10), Vector3(0, 0.62, 0.62), steel, Vector3(PI / 2.0, 0, 0))  # voimanottoakseli
@@ -244,7 +241,7 @@ static func traktori(parent: Node3D) -> Dictionary:
 		_tube(spear, Vector3(sx, 0.05, 0), Vector3(sx, 0.05, -0.5), 0.02, steel)
 		_p(spear, B.cyl(0.0, 0.02, 0.08, 8), Vector3(sx, 0.05, -0.54), steel, Vector3(-PI / 2.0, 0, 0))
 	_merge(spear, "piikki")
-	return {"rear": rear, "front": front, "front_spin": spin, "loader": loader, "spear": spear, "body": body}
+	return {"rear": rear, "front": front, "front_spin": spin, "loader": loader, "spear": spear, "body": body, "nostin": nostin}
 
 
 # --- Puimuri -------------------------------------------------------------------------------------------------------
@@ -281,60 +278,20 @@ static func implement(parent: Node3D, id: String) -> Dictionary:
 	var parts := {}
 	match id:
 		"niittokone":
-			parts = _niittokone(root)
+			parts = Tyokoneet.niittokone(root)
 		"karhotin":
 			parts = Karhotin.tee(root)
 		"paalain":
 			parts = _paalain(root)
 		"aura":
-			parts = _aura(root)
+			parts = Tyokoneet.aura(root)
 		"aes":
-			parts = _aes(root)
+			parts = Tyokoneet.aes(root)
 		"kylvokone":
-			parts = _kylvokone(root)
+			parts = Tyokoneet.kylvokone(root)
 		"perakarry":
-			parts = _perakarry(root)
+			parts = Tyokoneet.perakarry(root)
 	return {"root": root, "parts": parts}
-
-
-## Sivuniittokone (lautasniittokone): A-kehys kolmipisteeseen, niittopalkki oikealle kuudella lautasella,
-## suojapeite ja kumiverho. Palkin nivel nostaa palkin pystyyn kuljetukseen ("bar").
-static func _niittokone(root: Node3D) -> Dictionary:
-	var red := V.paint(RED)
-	var dark := _m(Color(0.13, 0.13, 0.14), 0.6, 0.3)
-	var steel := _m(Color(0.45, 0.45, 0.47), 0.45, 0.6)
-	var frame := Node3D.new()
-	root.add_child(frame)
-	for sx in [-0.36, 0.36]:
-		_beam(frame, Vector3(sx, 0.5, 0), Vector3(0.05, 0.98, 0.05), 0.07, 0.07, red)
-	_beam(frame, Vector3(-0.36, 0.5, 0.02), Vector3(0.36, 0.5, 0.02), 0.07, 0.07, red)
-	_beam(frame, Vector3(0.0, 0.5, 0.1), Vector3(0.55, 0.35, 0.85), 0.1, 0.1, red)
-	_p(frame, B.boxm(Vector3(0.3, 0.3, 0.3)), Vector3(0.45, 0.42, 0.75), dark)  # vaihteisto
-	_tube(frame, Vector3(0, 0.62, -0.05), Vector3(0.4, 0.42, 0.65), 0.035, steel)  # nivelakseli
-	_merge(frame, "niitto_runko")
-	var bar := Node3D.new()
-	bar.name = "Palkki"
-	bar.position = Vector3(0.55, 0.12, 0.9)
-	root.add_child(bar)
-	_p(bar, B.boxm(Vector3(3.4, 0.08, 0.32)), Vector3(1.7, -0.04, 0), steel)
-	# Suojapeite: punainen kalteva kansi ja kumiverho edessä.
-	V.slab(bar, Vector3(0.05, 0.42, 0.25), Vector3(0.05, 0.22, -0.4), 0.04, 0.03, red)
-	for i in 8:
-		var x := 0.1 + i * 0.47
-		_p(bar, B.boxm(Vector3(0.44, 0.03, 0.7)), Vector3(x + 0.2, 0.38, -0.05), red, Vector3(-0.35, 0, 0))
-		_p(bar, B.boxm(Vector3(0.44, 0.3, 0.01)), Vector3(x + 0.2, 0.15, -0.38), _m(Color(0.08, 0.08, 0.08), 0.8))
-	_p(bar, B.boxm(Vector3(0.05, 0.42, 0.75)), Vector3(3.45, 0.18, -0.03), red)
-	_merge(bar, "niitto_palkki")
-	var discs: Array[Node3D] = []
-	for i in 6:
-		var d := Node3D.new()
-		d.position = Vector3(0.35 + i * 0.56, 0.04, -0.02)
-		bar.add_child(d)
-		_p(d, B.cyl(0.24, 0.24, 0.05, 16), Vector3.ZERO, dark)
-		for sx in [-1.0, 1.0]:
-			_p(d, B.boxm(Vector3(0.12, 0.012, 0.05)), Vector3(sx * 0.27, 0, 0), steel)
-		discs.append(d)
-	return {"bar": bar, "spin": discs}
 
 
 ## Pyöröpaalain: vetoaisa, karheensyöttäjä (pyörivä piikkitela), paalauskammio sivulevyineen ja takaluukku, joka
@@ -342,170 +299,6 @@ static func _niittokone(root: Node3D) -> Dictionary:
 static func _paalain(root: Node3D) -> Dictionary:
 	return Satokoneet.paalain(root)
 
-
-## Nelisiipinen kääntöaura: A-kehys ja kääntölaite, runkopalkki vinosti oikealle taakse, neljä vannasta (kiiltäväksi
-## kulunut siipi, terä ja kärki, varsi ja kantapää) ja yläpuolella samat peilattuna toiseen suuntaan (kääntöaura),
-## takana syvyyspyörä. Töissä aura painuu 18 cm maahan (kaisua_ajoneuvo.gd).
-static func _aura(root: Node3D) -> Dictionary:
-	var red := V.paint(RED)
-	var dark := _m(Color(0.12, 0.12, 0.13), 0.6, 0.3)
-	var shine := _m(Color(0.78, 0.79, 0.8), 0.22, 0.95)  # mullan kiillottama siipi
-	var steel := _m(Color(0.5, 0.5, 0.52), 0.4, 0.7)
-	var frame := Node3D.new()
-	root.add_child(frame)
-	for sx in [-0.36, 0.36]:
-		_beam(frame, Vector3(sx, 0.5, 0), Vector3(0, 1.05, 0.2), 0.07, 0.07, red)
-	_beam(frame, Vector3(-0.36, 0.5, 0.02), Vector3(0.36, 0.5, 0.02), 0.07, 0.07, red)
-	_p(frame, B.cyl(0.13, 0.13, 0.3, 14), Vector3(0, 0.78, 0.32), dark, Vector3(PI / 2.0, 0, 0))  # kääntölaite
-	var b0 := Vector3(0.05, 0.78, 0.45)
-	var b1 := Vector3(1.75, 0.78, 3.3)
-	_beam(frame, b0, b1, 0.13, 0.13, red)
-	for k in 4:
-		var t := 0.12 + k * 0.26
-		var at := b0.lerp(b1, t)
-		for up: float in [1.0, -1.0]:
-			# Varsi palkista maahan (alempi sarja) tai ylös (ylempi, kääntöpuolen sarja).
-			var foot := at + Vector3(0, -0.72 * up, 0)
-			_beam(frame, at, foot + Vector3(0, 0.12 * up, 0), 0.05, 0.12, dark)
-			# Siipi: kolme kiertyvää laattaa terältä ylös ja sivulle (oikealle käännetty multa), terä ja kärki.
-			var side := 1.0 if up > 0.0 else -1.0
-			for q in 3:
-				var y0 := foot.y + up * (0.04 + q * 0.12)
-				var x0 := foot.x - side * 0.12 + side * q * 0.1
-				var plate := _p(frame, B.boxm(Vector3(0.46, 0.14, 0.012)), Vector3(x0 + side * 0.08, y0 + up * 0.06, foot.z - 0.1 + q * 0.08), shine)
-				plate.basis = Basis(Vector3.UP, side * (0.55 + q * 0.25)) * Basis(Vector3.RIGHT, -up * (0.35 + q * 0.12))
-			_p(frame, B.boxm(Vector3(0.34, 0.012, 0.16)), foot + Vector3(-side * 0.05, up * 0.02, -0.22), steel, Vector3(0, side * 0.5, 0))
-			_p(frame, B.cyl(0.0, 0.035, 0.22, 4), foot + Vector3(-side * 0.17, up * 0.025, -0.36), steel, Vector3(-PI / 2.0, side * 0.5, 0))
-			_p(frame, B.boxm(Vector3(0.03, 0.12, 0.45)), foot + Vector3(-side * 0.16, up * 0.07, 0.0), dark)  # kantapää
-	_beam(frame, b1, b1 + Vector3(0.0, -0.3, 0.55), 0.06, 0.06, red)
-	_merge(frame, "aura_runko")
-	var wheel := V.wheel(root, b1 + Vector3(0.32, -0.42, 0.55), 0.33, 0.16, 12, V.paint(Color(0.82, 0.8, 0.76)), 0.6)
-	return {"wheels": [wheel]}
-
-
-## S-piikkiäes: A-kehys, kolme poikkipalkkia porrastetuin S-piikein ja takana murskaintela.
-static func _aes(root: Node3D) -> Dictionary:
-	var red := V.paint(RED)
-	var dark := _m(Color(0.13, 0.13, 0.14), 0.6, 0.3)
-	var steel := _m(Color(0.55, 0.55, 0.56), 0.35, 0.75)
-	var frame := Node3D.new()
-	root.add_child(frame)
-	for sx in [-0.36, 0.36]:
-		_beam(frame, Vector3(sx, 0.5, 0), Vector3(0, 1.0, 0.3), 0.07, 0.07, red)
-		_beam(frame, Vector3(sx, 0.5, 0), Vector3(sx * 2.0, 0.62, 0.6), 0.07, 0.07, red)
-	_beam(frame, Vector3(0, 1.0, 0.3), Vector3(0, 0.62, 1.4), 0.08, 0.08, red)
-	for zi in 3:
-		var z := 0.6 + zi * 0.4
-		_beam(frame, Vector3(-2.3, 0.62, z), Vector3(2.3, 0.62, z), 0.08, 0.08, red)
-		for i in 7:
-			var x := -2.1 + i * 0.7 + zi * 0.23
-			# S-piikki: kaari palkilta alas ja eteen, kärki maassa.
-			var pts := [Vector3(x, 0.58, z), Vector3(x, 0.4, z + 0.12), Vector3(x, 0.22, z + 0.06), Vector3(x, 0.08, z - 0.1), Vector3(x, 0.01, z - 0.16)]
-			for k in pts.size() - 1:
-				_beam(frame, pts[k], pts[k + 1], 0.05, 0.012, steel)
-	for sx in [-2.3, 2.3]:
-		_beam(frame, Vector3(sx, 0.62, 0.6), Vector3(sx, 0.62, 1.6), 0.06, 0.06, red)
-		_beam(frame, Vector3(sx, 0.62, 1.6), Vector3(sx, 0.2, 1.95), 0.05, 0.05, red)
-	_merge(frame, "aes_runko")
-	var roll := Node3D.new()
-	roll.position = Vector3(0, 0.2, 1.95)
-	root.add_child(roll)
-	_p(roll, B.cyl(0.05, 0.05, 4.6, 8), Vector3.ZERO, dark, Vector3(0, 0, PI / 2.0))
-	for k in 8:
-		var a := TAU * k / 8.0
-		_p(roll, B.boxm(Vector3(4.5, 0.025, 0.025)), Vector3(0, sin(a) * 0.17, cos(a) * 0.17), steel)
-	_merge(roll, "tela")
-	return {"spin": [roll]}
-
-
-## Kylvölannoitin: pitkä säiliö kansineen (siemen ja lannoite), kylvövantaat ja siemenputket, peiteäes ja
-## maapyörä. Säiliön kannen raosta näkyy siemenpinta (laskee siemenen mukaan).
-static func _kylvokone(root: Node3D) -> Dictionary:
-	var red := V.paint(RED)
-	var dark := _m(Color(0.13, 0.13, 0.14), 0.6, 0.3)
-	var steel := _m(Color(0.55, 0.55, 0.56), 0.35, 0.75)
-	var frame := Node3D.new()
-	root.add_child(frame)
-	for sx in [-0.36, 0.36]:
-		_beam(frame, Vector3(sx, 0.5, 0), Vector3(0, 1.05, 0.35), 0.07, 0.07, red)
-		_beam(frame, Vector3(sx, 0.5, 0), Vector3(sx * 2.0, 0.5, 0.75), 0.07, 0.07, red)
-	_beam(frame, Vector3(-2.05, 0.5, 0.75), Vector3(2.05, 0.5, 0.75), 0.09, 0.09, red)
-	# Säiliö: viisto etu- ja takaseinä, päädyt, kansi ja väliseinä.
-	_p(frame, B.boxm(Vector3(4.0, 0.62, 0.05)), Vector3(0, 1.12, 0.62), red, Vector3(0.2, 0, 0))
-	_p(frame, B.boxm(Vector3(4.0, 0.62, 0.05)), Vector3(0, 1.12, 1.22), red, Vector3(-0.2, 0, 0))
-	_p(frame, B.boxm(Vector3(4.0, 0.05, 0.44)), Vector3(0, 0.82, 0.92), red)
-	for sx in [-2.0, 2.0]:
-		_p(frame, B.boxm(Vector3(0.05, 0.66, 0.78)), Vector3(sx, 1.12, 0.92), red)
-	_p(frame, B.boxm(Vector3(4.06, 0.04, 0.4)), Vector3(0, 1.47, 1.1), V.paint(Color(0.93, 0.92, 0.88)), Vector3(-0.25, 0, 0))  # kansi
-	_p(frame, B.boxm(Vector3(4.06, 0.03, 0.12)), Vector3(0, 1.45, 0.66), V.paint(Color(0.93, 0.92, 0.88)))
-	# Vantaat ja siemenputket 12,5 cm välein (piirretty 25 cm välein), peiteäes.
-	for i in 16:
-		var x := -1.88 + i * 0.25
-		_tube(frame, Vector3(x, 0.8, 0.92), Vector3(x, 0.15, 1.02), 0.015, dark, 5)
-		_beam(frame, Vector3(x, 0.5, 0.75), Vector3(x, 0.03, 1.0), 0.03, 0.06, steel)
-		_p(frame, B.cyl(0.11, 0.11, 0.015, 12), Vector3(x + 0.03, 0.1, 0.95), steel, Vector3(0, 0, PI / 2.0))
-		_beam(frame, Vector3(x + 0.12, 0.35, 1.35), Vector3(x + 0.12, 0.01, 1.5), 0.012, 0.012, steel)
-	_beam(frame, Vector3(-2.0, 0.35, 1.35), Vector3(2.0, 0.35, 1.35), 0.05, 0.05, red)
-	_p(frame, B.cyl(0.32, 0.32, 0.1, 16), Vector3(2.2, 0.32, 0.9), dark, Vector3(0, 0, PI / 2.0))  # maapyörä
-	_merge(frame, "kylvo_runko")
-	var seed := MeshInstance3D.new()
-	seed.mesh = B.boxm(Vector3(3.9, 0.02, 0.5))
-	seed.material_override = _m(Color(0.78, 0.66, 0.38), 0.9)
-	seed.position = Vector3(0, 1.32, 0.92)
-	root.add_child(seed)
-	return {"seed": seed}
-
-
-## Viljakärry (kippilava): aisa, runko, akseli kahdella pyörällä ja kippaava lava (nivel takana alhaalla), jonka
-## sisällä viljakeko nousee kuorman mukaan. Takaluukku aukeaa kipatessa.
-static func _perakarry(root: Node3D) -> Dictionary:
-	var red := V.paint(RED)
-	var dark := _m(Color(0.13, 0.13, 0.14), 0.6, 0.3)
-	var white := V.paint(Color(0.93, 0.92, 0.88))
-	var frame := Node3D.new()
-	root.add_child(frame)
-	for sx in [-0.5, 0.5]:
-		_beam(frame, Vector3(0, 0.42, 0), Vector3(sx, 0.75, 1.4), 0.1, 0.12, dark)
-		_beam(frame, Vector3(sx, 0.75, 1.4), Vector3(sx, 0.75, 6.1), 0.12, 0.16, dark)
-	_p(frame, B.cyl(0.05, 0.05, 0.1, 10), Vector3(0, 0.42, 0.05), dark)
-	_p(frame, B.boxm(Vector3(2.0, 0.14, 0.14)), Vector3(0, 0.45, 4.3), dark)
-	_tube(frame, Vector3(0, 0.78, 2.0), Vector3(0, 1.0, 3.0), 0.08, _m(Color(0.86, 0.87, 0.89), 0.3, 0.6))  # kippisylinteri
-	_merge(frame, "karry_runko")
-	var bed := Node3D.new()
-	bed.name = "Lava"
-	bed.position = Vector3(0, 0.9, 6.1)
-	root.add_child(bed)
-	var L := 4.6
-	_p(bed, B.boxm(Vector3(2.1, 0.06, L)), Vector3(0, 0.0, -L / 2.0), red)
-	for sx in [-1.0, 1.0]:
-		_p(bed, B.boxm(Vector3(0.05, 0.85, L)), Vector3(sx * 1.05, 0.45, -L / 2.0), red)
-		for i in 5:
-			_p(bed, B.boxm(Vector3(0.06, 0.85, 0.06)), Vector3(sx * 1.08, 0.45, -0.2 - i * 1.05), dark)
-		_p(bed, B.boxm(Vector3(0.07, 0.07, L)), Vector3(sx * 1.08, 0.88, -L / 2.0), white)
-	_p(bed, B.boxm(Vector3(2.1, 0.85, 0.05)), Vector3(0, 0.45, -L), red)
-	_merge(bed, "lava")
-	var gate := Node3D.new()
-	gate.position = Vector3(0, 0.9, 0.0)
-	bed.add_child(gate)
-	_p(gate, B.boxm(Vector3(2.1, 0.85, 0.05)), Vector3(0, -0.45, 0.02), red)
-	for sx in [-0.7, 0.7]:
-		_p(gate, B.boxm(Vector3(0.16, 0.08, 0.04)), Vector3(sx, -0.75, 0.06), V.lamp(Color(0.85, 0.05, 0.03)))
-	var heap := MeshInstance3D.new()
-	heap.mesh = B.boxm(Vector3(2.0, 1.0, L - 0.1))
-	heap.material_override = _m(Color(0.86, 0.74, 0.42), 0.95)
-	heap.position = Vector3(0, 0.03, -L / 2.0)
-	heap.scale = Vector3(1, 0.01, 1)
-	bed.add_child(heap)
-	var mound := MeshInstance3D.new()
-	mound.mesh = B.sphere(1.0, 16)
-	mound.material_override = heap.material_override
-	mound.position = Vector3(0, 0.03, -L / 2.0)
-	mound.scale = Vector3(0.9, 0.01, 2.0)
-	bed.add_child(mound)
-	var wheels: Array[Node3D] = []
-	for sx in [-1.0, 1.0]:
-		wheels.append(V.wheel(root, Vector3(sx * 1.0, 0.45, 4.3), 0.45, 0.3, 16, white, 0.6))
-	return {"bed": bed, "gate": gate, "heap": heap, "mound": mound, "wheels": wheels}
 
 
 # --- Paali ---------------------------------------------------------------------------------------------------------

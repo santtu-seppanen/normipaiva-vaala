@@ -21,6 +21,7 @@ muutamasta laatikosta ja lieriöstä koottuja. Jokaisella on oikea esikuva; läh
 | `lintumallit.gd` | kuikka, kalalokki, kalatiira, telkkä ja sääksi: höyhenpeite, siivet kolmessa nivelessä, jalat ja kala | lintubongaus |
 | `satokoneet.gd` | leikkuupuimuri ja pyöröpaalain | Kaisuan tila |
 | `karhotin.gd` | kahden roottorin karhotin (varret ja piikit monistettuina, varsien nousu ohjausradan mukaan) | Kaisuan tila |
+| `tyokoneet.gd` | lautasniittokone, nelisiipinen kääntöaura, joustopiikkiäes, kylvökone ja viljakärry sekä traktorin nostolaite; toistuvat osat (äkeen piikit, vantaat, sormet) MultiMeshinä, sylinterit ja nivelakseli kahden pisteen välissä | Kaisuan tila |
 | `merkkipaalut.gd` | teroitettu merkkipaalu ja paalunippu selässä | EU-tukihakemus, pirtin nurkka |
 
 Muodot tehdään `muoto.gd`:n välineillä (sorvi, putki, loft, levy, hila), ja jokaisesta esineestä tulee yksi verkko, joka tehdään kerran

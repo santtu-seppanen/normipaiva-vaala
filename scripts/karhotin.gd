@@ -68,6 +68,38 @@ static func _nivelakseli(m: Muoto, a: Vector3, b: Vector3, r := 0.036) -> void:
 		m.sorvi(o, e, [Vector2(0, -0.03), Vector2(0.030, -0.03), Vector2(0.034, 0.0), Vector2(0.030, 0.05), Vector2(0, 0.05)], Sato._teras(0.5), 10)
 
 
+## Teleskooppinen nivelakseli voimanotosta koneen vaihteeseen: ulko- ja sisäputki omina solmuinaan, puolikkaan pituus pit.
+## Palauttaa koneen osiin lisättävät avaimet; asento: akselin_asento().
+static func akseli(root: Node3D, b: Vector3, pit: float, r := 0.036) -> Dictionary:
+	var v: Array[Node3D] = []
+	for k in 2:
+		var n := Node3D.new()
+		n.name = "Nivelakseli%d" % k
+		root.add_child(n)
+		Pikku._osa(n, "nivelakseli_%d_%d_%d" % [k, roundi(pit * 1000.0), roundi(r * 1000.0)], func(m: Muoto) -> void: _akselipuoli(m, pit, r if k == 0 else r * 0.86, r))
+		v.append(n)
+	var osat := {"akseli": v, "voima": b}
+	akselin_asento(osat, AKSELI_PARKISSA)
+	return osat
+
+
+const AKSELI_PARKISSA := Vector3(0, 0.62, -0.10)
+
+
+static func _akselipuoli(m: Muoto, pit: float, r: float, suppilo: float) -> void:
+	var kelt := _keltainen()
+	m.tanko(Vector3(0, 0, -0.09), Vector3(0, 0, -pit), r, kelt, -1.0, 14)
+	m.sorvi(Vector3.ZERO, Vector3.FORWARD, [Vector2(0.046, 0.045), Vector2(0.066, 0.02), Vector2(0.070, 0.022), Vector2(0.050, 0.06), Vector2(suppilo, 0.13)], kelt, 16)
+	m.sorvi(Vector3.ZERO, Vector3.FORWARD, [Vector2(0, -0.03), Vector2(0.030, -0.03), Vector2(0.034, 0.0), Vector2(0.030, 0.05), Vector2(0, 0.05)], Sato._teras(0.5), 10)
+
+
+## a = traktorin voimanotto koneen kehyksessä.
+static func akselin_asento(parts: Dictionary, a: Vector3) -> void:
+	var b: Vector3 = parts.voima
+	(parts.akseli[0] as Node3D).transform = Transform3D(Basis.looking_at(b - a, Vector3.UP), a)
+	(parts.akseli[1] as Node3D).transform = Transform3D(Basis.looking_at(a - b, Vector3.UP), b)
+
+
 static func _runko(m: Muoto) -> void:
 	var puna := _puna()
 	var musta := Sato._mustaa()
@@ -83,7 +115,7 @@ static func _runko(m: Muoto) -> void:
 		Sato._palkki(m, Vector3(s * 0.345, 0.56, 0.045), Vector3(s * 0.055, 1.02, 0.17), Vector3(0.034, 0.021, 0), Vector3(0, 0, 0.030), puna)
 		Sato._palkki(m, Vector3(s * 0.30, 0.53, 0.075), Vector3(s * 0.07, 0.86, 0.60), Vector3(0.024, 0, 0), Vector3(0, 0.024, 0), puna)  # takatuki palkkiin
 		Sato._pelti(m, [Vector2(0.10, 0.93), Vector2(0.26, 0.93), Vector2(0.25, 1.07), Vector2(0.17, 1.10), Vector2(0.10, 1.06)], s * 0.040, 0.014, puna, 0.02)
-	Sato._palkki(m, Vector3(-0.40, 0.55, 0.045), Vector3(0.40, 0.55, 0.045), Vector3(0, 0.042, 0), Vector3(0, 0, 0.042), puna)
+	Sato._palkki(m, Vector3(-0.21, 0.80, 0.10), Vector3(0.21, 0.80, 0.10), Vector3(0, 0.032, 0), Vector3(0, 0, 0.032), puna)  # nivelakselin nousuvaran yllä
 	m.tanko(Vector3(-0.075, 1.045, 0.165), Vector3(0.075, 1.045, 0.165), 0.0125, teras, -1.0, 12)
 	# Pääpalkki nousee kehältä keskelle ja päättyy levitysnivelen torniin.
 	var pp := [Vector3(0, 0.90, 0.14), Vector3(0, 0.99, 0.62), Vector3(0, 1.03, 1.10), Vector3(0, 1.03, 1.90)]
@@ -109,7 +141,6 @@ static func _runko(m: Muoto) -> void:
 	for k in 6:
 		var a := k * TAU / 6.0 + 0.3
 		Sato._pala(m, Vector3(cos(a) * 0.136, 0.78, 1.55 + sin(a) * 0.136), Vector3(0.014, 0.13, 0.014), valu)
-	_nivelakseli(m, Vector3(0, 0.65, -0.10), Vector3(0, 0.785, 1.32))
 	# Nivelakselin kannatinketju palkista.
 	m.putki([Vector3(0.0, 0.93, 0.42), Vector3(0.045, 0.80, 0.43), Vector3(0.0, 0.655, 0.44), Vector3(-0.045, 0.80, 0.43), Vector3(0.0, 0.93, 0.42)], 0.004, teras, 5, 4)
 	# Hydrauliletkut kehältä sylintereille ja pikaliittimet telineessä.
@@ -282,7 +313,8 @@ static func tee(root: Node3D) -> Dictionary:
 	tuki.name = "Seisontatuki"
 	root.add_child(tuki)
 	Pikku._osa(tuki, "karhotin_tuki", _tuki)
-	var parts := {"spin": navat, "varret": varret_, "wheels": pyorat, "tuki": tuki}
+	var parts := {"spin": navat, "varret": varret_, "wheels": pyorat, "tuki": tuki, "tappi": Vector3(0, 1.045, 0.165)}
+	parts.merge(akseli(root, Vector3(0, 0.785, 1.32), 0.92))
 	varret(parts, 0.17)
 	return parts
 

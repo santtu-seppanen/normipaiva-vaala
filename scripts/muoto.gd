@@ -328,7 +328,8 @@ func putket(pts: Array, r: Variant, mat: Material, seg := 8, sub := 5) -> void:
 ## Kierrejousi a:sta b:hen.
 func jousi(a: Vector3, b: Vector3, sade: float, lanka: float, kierroksia: float, mat: Material) -> void:
 	var ak := (b - a).normalized()
-	var x := ak.cross(Vector3.RIGHT).normalized()
+	# X-akselin suuntaisella jousella ristitulo RIGHT-vektorin kanssa on nolla ja kierteet litistyisivät viivaksi.
+	var x := ak.cross(Vector3.UP if absf(ak.x) > 0.95 else Vector3.RIGHT).normalized()
 	var y := ak.cross(x)
 	var pts := []
 	var n := int(kierroksia * 9.0)

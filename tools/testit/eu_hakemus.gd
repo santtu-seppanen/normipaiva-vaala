@@ -226,7 +226,6 @@ func run() -> void:
 	if OS.has_environment("EU_KELLO"):  # pirtin valo muuhun aikaan (tunteina, esim. 21.5)
 		main.clock_min = OS.get_environment("EU_KELLO").to_float() * 60.0
 		await _frames(30)
-	var kello0: float = main.clock_min
 	k.talk_choose("eu_lomake")
 	_ok(main._eu_odottaa, "lomake odottaa keskustelun sulkemista")
 	_put(Vector2(k.site.yard.x, k.site.yard.z) + Vector2(6, 6))
@@ -300,6 +299,7 @@ func run() -> void:
 	_ok(await ajo.vaihe("kuori", 1.2, 1200), "isäntä allekirjoittaa ja panee lomakkeen kuoreen")
 	await _snap("lomake_allekirjoitettu")
 	await ajo.vaihe("loppu", 0.9)
+	var kello0: float = main.clock_min  # kello käy myös lomaketta täytettäessä: mitataan vain lopun +30 min
 	g.press()
 	for v: String in ajo.viat:
 		_vika("ajo: " + v)

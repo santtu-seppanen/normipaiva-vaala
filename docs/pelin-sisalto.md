@@ -470,7 +470,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   (nurmi), Tienvarsipelto ja Isopelto (ohra). Vaalan puut on raivattu pihan ja peltojen kohdalta (`vaala.gd _clear_farm_trees`).
 - **Koneet:** vanha traktori etukuormaimineen ja leikkuupuimuri (Sampo 30:n mukaan: avoin ohjaamotasanne, punainen kela, hihnat kyljessä).
   Traktoriin kytketään peruuttamalla (Q) niittokone, kahden roottorin karhotin (`karhotin.gd`: piikit laahaavat maata edessä ja
-  sivuilla ja nousevat takana karheen yli, kuten oikeassa koneessa), pyöröpaalain, kääntöaura, äes, kylvökone tai viljakärry; nostimen koneet nousevat ja laskeutuvat E:llä. Kytkentää ja suppiloa
+  sivuilla ja nousevat takana karheen yli, kuten oikeassa koneessa), pyöröpaalain, nelisiipinen kääntöaura, joustopiikkiäes, kylvökone tai telillä kulkeva kippikärry (`tyokoneet.gd`); nostimen koneet
+  nousevat ja laskeutuvat E:llä, ja traktorin veto- ja nostovarret, työntövarsi ja nivelakseli seuraavat konetta. Aura, äes ja kylvökone
+  painuvat työssä multaan, ja kärryn lava nousee teleskooppisylinterillä. Kytkentää ja suppiloa
   opastetaan nuolilla ja renkailla. Koneisiin noustaan F:llä (ks. [ohjaus.md](ohjaus.md)). Lautasniittokoneen palkki
   myötäilee maata työasennossa (`kaisua_ajoneuvo.gd _float_bar`: kallistus ja korkeus palkin päiden maanpinnasta).
 - **Työketjut:** heinä (niitto, karhous, paalaus, paalit latoon), vilja (puinti, kuivuri) ja kevättyöt (kyntö, kivien keruu,
