@@ -2865,7 +2865,7 @@ Testit:
 - `aja.sh [--headless] tscn tools/testit/santtu_tyo_kuvat.tscn [-- --vain=kirves,saha]`: liikkeen vaiheet, käsien etäisyys varresta ja läpimenot.
 - `aja.sh tscn tools/testit/polvi_kuvat.tscn`: polvistuja (`Fixing_Kneeling`): kengän, säären ja polven alin piste maahan nähden animaation eri
   kohdissa. Animaatio korjataan kerran kirjastoa koottaessa (`scripts/polviasento.gd`): lantio nousee, kunnes polvi on maan pinnalla.
-- `aja.sh scene santtu_pihalla_kuvat [-- --vain=halko,saha,polkyt,pelit]`: samat oikeilla paikoillaan pihalla, istuinpölkyt läheltä ja pelaajan
+- `aja.sh scene santtu_pihalla_kuvat [-- --vain=halko,saha,nurmi,polkyt,pelit]`: samat oikeilla paikoillaan pihalla (`nurmi` arpoo kitkentäpaikan rinteestä kahdeksan kertaa ja mittaa jalat maan pinnalta; koko ajo vie noin 10 min, `GODOT_AIKARAJA=1500`), istuinpölkyt läheltä ja pelaajan
   sahaus ja halkominen. Koko peli vie noin 4 Gt muistia: enintään kolme rinnakkain.
 
 ## Pontikkavehkeet ja Korpi-Kallen leiri
