@@ -35,7 +35,7 @@ python tools/musiikki/sanat.py tools/musiikki/biisit.json mallit/whisper otot/*.
 `savella.py … --tarkista` vertaa välimuistin kanssa laskettua askelta koko jonon laskentaan (viiden parhaan tokenin pitää
 olla samat). Mallin oma suoritinversio epäonnistuu tässä: se unohtaa edelliset tokenit.
 
-Kentät: `caption` on toive, jonka malli kirjoittaa uusiksi omin sanoin (humpan "cheerful male lead" muuttui rämäkäksi kuoroksi, ja laulu
+Kentät: `caption` on toive, jonka malli kirjoittaa uusiksi omin sanoin (pois jätetyn humpan "cheerful male lead" muuttui rämäkäksi kuoroksi, ja laulu
 rikkoutui). `kuvaus` menee mallille sellaisenaan. Nimet kirjoitetaan sanoihin niin kuin ne
 äännetään: Zabuki on "Sabuki" ("Tsabukin" laulettiin "Hamukin"). `nuotti` on tiedosto, jonka sävelmää malli noudattaa.
 

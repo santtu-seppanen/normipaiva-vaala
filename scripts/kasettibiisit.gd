@@ -7,7 +7,6 @@ const VARI := Color(0.2, 0.72, 0.68)  # etiketin väri kasettikotelossa
 const SONGS := [
 	{"file": DIR + "tunturi_kulkee.mp3", "title": "Tunturi kulkee", "artist": "Kaasukahva"},
 	{"file": DIR + "zabukin_valot.mp3", "title": "Zabukin valot", "artist": "Neonmaija"},
-	{"file": DIR + "savusaunahumppa.mp3", "title": "Savusaunahumppa", "artist": "Räppänän Pojat"},
 	{"file": DIR + "kauppa_auto.mp3", "title": "Kauppa-auto tulee", "artist": "Katiska Soundi"},
 	{"file": DIR + "vaalasta_jaalankaan.mp3", "title": "Vaalasta Jaalankaan", "artist": "Paalisade"},
 	{"file": DIR + "leima_paperiin.mp3", "title": "Leima paperiin", "artist": "MC Leimasin"},

@@ -1,6 +1,6 @@
 # Walkmanin omat kasettibiisit
 
-Neljätoista 90-luvun tyylistä biisiä pelin paikoista ja hahmoista. Ne soivat vain Walkmanissa (kasettikotelo repussa,
+Kolmetoista 90-luvun tyylistä biisiä pelin paikoista ja hahmoista. Ne soivat vain Walkmanissa (kasettikotelo repussa,
 `scripts/kasettibiisit.gd`, `headphones.gd kasetit`). Sanat on kirjoitettu tätä peliä varten, ja esittäjät ovat keksittyjä.
 Kenenkään oikean artistin ääntä tai tyyliä ei ole jäljitelty. Huumeet on jätetty pois, ja rivo on vain Klonkkukunkku.
 
@@ -8,7 +8,6 @@ Kenenkään oikean artistin ääntä tai tyyliä ei ole jäljitelty. Huumeet on 
 |---|---|---|---|
 | Tunturi kulkee | Kaasukahva | suomirock | mopolla mökiltä Vaalaan, kun Santtu jää kannolle |
 | Zabukin valot | Neonmaija | eurodance | perjantai-ilta Zabukin pihassa |
-| Savusaunahumppa | Räppänän Pojat | humppa | Santun savusauna, järvi ja makkarat |
 | Kauppa-auto tulee | Katiska Soundi | reggae | kauppa-auton odotus pihatien päässä |
 | Vaalasta Jaalankaan | Paalisade | hevi | Vaala–Jaalanka-ralli, paalit, Civic ja Santun nuotit |
 | Leima paperiin | MC Leimasin | räppi | työkkärin jono, atk-kurssi ja Kaisuan heinätyöt |
@@ -44,7 +43,6 @@ taso on noin 0,9 tai yli, ja räppi ja huudot jäävät luonnostaan alemmas. Tie
 |---|---|---|---|---|
 | Tunturi kulkee | 3:27 | 16/16 | 4 % | 0,92 |
 | Zabukin valot | 1:20 | 19/19 | 7 % | 0,92 |
-| Savusaunahumppa | 2:50 | kesken | – | – |
 | Kauppa-auto tulee | 3:24 | 15/15 | 2 % | 0,95 |
 | Vaalasta Jaalankaan | 3:14 | 16/16 | 5 % | 0,89 |
 | Leima paperiin | 1:58 | 24/24 | 6 % | 0,79 (räppi) |

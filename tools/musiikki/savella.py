@@ -176,7 +176,7 @@ def main():
         if a.vain and q["nimi"] not in a.vain: continue
         if q.get("nuotti"): q["score"] = (a.lista.parent / q["nuotti"]).read_text()
         o = validate_options({"max_duration": 210, **q, "seed": q["seed"] + 1000 * (a.otto - 1), "streaming": False}); jobs.append(dict(id="%s_o%d" % (q["nimi"], a.otto), options=o, cancel=str(a.ulos / (q["nimi"] + ".peru"))))
-    # "kuvaus" kirjoitetaan suunnitelmaan valmiiksi: muuten malli kirjoittaa tyylin uusiksi (humpan laulajasta tuli rämäkkä kuoro).
+    # "kuvaus" kirjoitetaan suunnitelmaan valmiiksi: muuten malli kirjoittaa tyylin uusiksi (esim. laulajasta tuli rämäkkä kuoro).
     # Haku tempon mukaan: yhdessä erässä ei saa olla kahta kuvauksellista biisiä samalla tempolla.
     kuv = [q for q in json.loads(a.lista.read_text()) if q.get("kuvaus") and (not a.vain or q["nimi"] in a.vain)]
     kuvaus = {f"<think>\nbpm: {q['bpm']}\n": q["kuvaus"] for q in kuv}; koodaa = lm.encode
