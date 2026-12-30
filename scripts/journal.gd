@@ -76,8 +76,8 @@ func _update_keys() -> void:
 	if not visible:
 		_keys.set_text("")
 	elif _tab in INV_TABS:
-		_keys.set_text("[Klikkaus] syö tai juo evästä (T)   [←][→] välilehdet   %s päiväkirja   %s sulje"
-			% [Settings.cap("journal"), Settings.cap("inventory", "Esc")])
+		_keys.set_text(("[Klikkaus] soita kasetti, punainen nappi äänittää" if game._inventory._kotelo else "[Klikkaus] syö tai juo evästä (T)")
+			+ "   [←][→] välilehdet   %s päiväkirja   %s sulje" % [Settings.cap("journal"), Settings.cap("inventory", "Esc")])
 	else:
 		_keys.set_text("[←][→] välilehdet   [Rulla] selaa   %s reppu   %s sulje"
 			% [Settings.cap("inventory"), Settings.cap("journal", "Esc")])
@@ -133,6 +133,7 @@ func _gui_input(event: InputEvent) -> void:
 						return
 				if _tab in INV_TABS:
 					game._inventory._gui_input(event)
+					_update_keys()  # kasettikotelo auki tai kiinni
 				if _tab == "korkit":
 					if _zoom_cap != "":
 						_zoom_cap = ""  # suurennos kiinni mistä tahansa

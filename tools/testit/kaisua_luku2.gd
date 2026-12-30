@@ -451,6 +451,7 @@ func _l11() -> void:
 	await _shot("kl_mix_tape_hud")
 	main._journal.open_at("reppu")
 	main._inventory.avaa_kotelo(true)
+	main._journal._update_keys()
 	await _shot("kl_mix_tape")
 	main._journal.toggle()
 	await _frames(3)
