@@ -33,3 +33,26 @@ sen; mitattuna noin 85 % laulusta osuu kirjoitettuun säveleen. Nuottilehti: `to
 abcjs:llä). Muissa biiseissä melodia ja soinnut ovat mallin.
 
 Sanat ja tyylikuvaukset kokonaan: `tools/musiikki/biisit.json`.
+
+## Tarkistus
+
+Jokainen biisi on tehty täydellä tarkkuudella (`aaneksi.py` ilman `--luonnos`-valintaa). "Virhe" on sanojen ero puheentunnistuksen (`sanat.py`)
+ja oikeiden sanojen välillä: osa siitä on tunnistuksen omaa virhettä. "Puhtaus" on laulun harmonisuus (`karheus.py`): hyväksi kuultu
+taso on noin 0,9 tai yli, ja räppi ja huudot jäävät luonnostaan alemmas. Tiedossa olevat puutteet: V-985.
+
+| Biisi | Kesto | Säkeistä kuultu | Virhe | Puhtaus |
+|---|---|---|---|---|
+| Tunturi kulkee | 3:27 | 16/16 | 4 % | 0,92 |
+| Zabukin valot | 1:20 | 19/19 | 7 % | 0,92 |
+| Savusaunahumppa | 2:50 | kesken | – | – |
+| Kauppa-auto tulee | 3:24 | 15/15 | 2 % | 0,95 |
+| Vaalasta Jaalankaan | 3:14 | 16/16 | 5 % | 0,89 |
+| Leima paperiin | 1:58 | 24/24 | 6 % | 0,79 (räppi) |
+| Laiturin päässä | 3:00 | 14/14 | 1 % | 0,94 |
+| Viimeinen juna Kajaaniin | 3:17 | 13/13 | 2 % | 0,91 |
+| Korpi-Kalle | 2:41 | 16/16 | 3 % | 0,93 |
+| Radiosta kulta | 2:00 | 14/14 | 4 % | 0,90 |
+| Ihan normipäivää | 4:00 | 37/37 | 2 % | 0,95 |
+| Vielä yksi juttu | 2:42 | 35/35 | 6 % | 0,94 |
+| Joni puhuu, Esa ei | 3:29 | 32/32 | 3 % | 0,92 |
+| Klonkkukunkku | 1:42 | 29/29 | 4 % | 0,95 |
