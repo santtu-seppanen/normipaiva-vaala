@@ -576,6 +576,8 @@ func hitch(id: String, node: Node3D, parts: Dictionary) -> void:
 	implement = node
 	implement_id = id
 	implement_parts = parts
+	if parts.has("tuki"):
+		(parts.tuki as Node3D).position.y = 0.34  # seisontatuki ylös
 	_lift = 1.0
 	if Koneet.IMPLEMENTS[id].mount == "nostin":
 		var keep := node.global_transform
@@ -591,6 +593,8 @@ func unhitch(parent: Node3D) -> Node3D:
 	if node == null:
 		return null
 	set_working(false)
+	if implement_parts.has("tuki"):
+		(implement_parts.tuki as Node3D).position.y = 0.0
 	if Koneet.IMPLEMENTS[implement_id].mount == "nostin":
 		var keep := node.global_transform
 		_visual.remove_child(node)
@@ -638,7 +642,7 @@ func _update_implement(delta: float) -> void:
 		implement.position = Vector3(0, _lift * 0.35 + 0.02 - sink * (1.0 - _lift), Koneet.T_LINK.z)
 		implement.rotation = Vector3.ZERO
 		for w in implement_parts.get("wheels", []):
-			(w as Node3D).rotation.x -= speed * delta / 0.33 * (1.0 - _lift)
+			(w as Node3D).rotation.x -= speed * delta / float((w as Node3D).get_meta("sade", 0.33)) * (1.0 - _lift)
 		if implement_parts.has("bar"):
 			_float_bar(implement_parts.bar as Node3D)
 	else:
@@ -662,11 +666,13 @@ func _update_implement(delta: float) -> void:
 	for s in implement_parts.get("spin", []):
 		var n := s as Node3D
 		if implement_id == "karhotin":
-			n.rotation.y = _spin * (1.0 if n.position.x > 0.0 else -1.0) * 0.5
+			break
 		elif implement_id == "niittokone":
 			n.rotation.y = _spin * 4.0
 		else:
 			n.rotation.x = -_spin
+	if implement_id == "karhotin" and working:
+		Koneet.Karhotin.varret(implement_parts, _spin * 0.5)
 	_dust.emitting = working and speed > 0.5 and implement_id in ["aes", "kylvokone", "aura"]
 
 

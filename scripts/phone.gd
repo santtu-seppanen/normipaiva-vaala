@@ -12,11 +12,13 @@ const MG := preload("res://scripts/mg_draw.gd")
 
 const BUS := "Puhelin"
 const VOLUMES := [-16.0, -10.0, -5.0, 0.0]
+const AJOSSA_DB := 10.0  # ajaessa kovemmalla: muuten traktorin moottori peittää pienen kaiuttimen (mitattu: biisi 2 dB moottorin alla)
 const VOL_NAMES := ["hiljaa", "normaali", "kovaa", "täysillä"]
 
 var found := false
 var on := false  # soi (tai odottaa, että muu musiikki loppuu)
 var volume := 2
+var ajossa := false  # main.gd: pelaaja ajaa (traktori, mopo)
 var title := ""
 var headphones: Node  # main.gd: kuulokkeiden ollessa päässä puhelin on tauolla
 var _player: AudioStreamPlayer
@@ -89,7 +91,7 @@ func next() -> void:
 		return
 	_idx = (_idx + 1) % _list.size()
 	_player.stream = Iskelmat.stream(_list[_idx])
-	_player.volume_db = VOLUMES[volume]
+	_player.volume_db = _taso()
 	_player.play()
 	_player.stream_paused = not on
 	title = Iskelmat.title(_list[_idx])
@@ -103,8 +105,12 @@ func set_shown(v: bool) -> void:
 
 func volume_up() -> void:
 	volume = (volume + 1) % VOLUMES.size()
-	_player.volume_db = VOLUMES[volume]
+	_player.volume_db = _taso()
 	_bump("vol")
+
+
+func _taso() -> float:
+	return VOLUMES[volume] + (AJOSSA_DB if ajossa else 0.0)
 
 
 ## Soiko puhelin juuri nyt kuuluvasti (ei tauolla muun musiikin takia).
@@ -128,6 +134,7 @@ func _process(delta: float) -> void:
 	var hp_on: bool = headphones != null and headphones.on
 	if _player.stream != null:
 		_player.stream_paused = not on or theme_on or hp_on or get_tree().paused
+	_player.volume_db = move_toward(_player.volume_db, _taso(), delta * 20.0)
 	var want := 1.0 if on and not hp_on else 0.0
 	_show = move_toward(_show, want, delta * 4.0)
 	var playing := audible()

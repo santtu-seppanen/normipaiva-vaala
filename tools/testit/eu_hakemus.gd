@@ -145,7 +145,7 @@ func run() -> void:
 		keskus += p
 	keskus /= kp.size()
 	_put(keskus)
-	_ok(eu.logic(W, _l3(keskus), true, false) == "" and eu.stakes(koti).is_empty(), "keskellä peltoa ei lyödä paalua")
+	_ok(eu.logic(W, _l3(keskus), true, false) in ["", Eu.MUISTUTUS] and eu.stakes(koti).is_empty(), "keskellä peltoa ei lyödä paalua")
 	_put(kp[0])
 	var ohje: String = eu.logic(W, _l3(kp[0]), false, false)
 	_ok(ohje.contains("ensimmäinen paalu") and ohje.contains("Kotipelto"), "reunalla ohje ('%s')" % ohje)

@@ -7,6 +7,7 @@ extends RefCounted
 ## Kansioon voi pudottaa lisää biisejä (esim. Eräät Jormat Suno-soittolistalta): ne soivat puhelimessa.
 
 const Tanssibiisit := preload("res://scripts/tanssibiisit.gd")
+const Tuonti := preload("res://scripts/tuonti.gd")
 const DIR := "res://assets/music/iskelma"
 const SAAPASJALAT := "Saapasjalat"
 const SONGS := [
@@ -66,7 +67,11 @@ static func tunnari() -> Array:
 
 ## Äänite kertasoittona (ei silmukkaa): bändi ja puhelin vaihtavat biisiä sen loputtua.
 static func stream(p: String) -> AudioStream:
-	var st: AudioStream = load(p).duplicate()
+	var st: AudioStream = Tuonti.aani(p)
+	if st == null:
+		push_error("Biisi ei aukea: " + p)
+		return null
+	st = st.duplicate()
 	if st is AudioStreamMP3 or st is AudioStreamOggVorbis:
 		st.loop = false
 	elif st is AudioStreamWAV:

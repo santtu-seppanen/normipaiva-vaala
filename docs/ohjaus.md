@@ -257,7 +257,7 @@ Napit syöttävät samat näppäinpainallukset kuin näppäimistö, joten kaikki
 
 Työpöydällä ohjaimia voi kokeilla käynnistämällä pelin `godot --path . -- --touch`.
 
-**Valikot:** kaikissa valikoissa (esinevalikko, keskusteluvalinnat, päävalikko ja taukovalikko, kappale- ja toivelistat) rivit on numeroitu, ja numeronäppäin 1-9 (esinevalikossa ja toivelistoissa 0 = kymmenes) valitsee rivin suoraan. W/S ja rulla selaavat, E valitsee.
+**Valikot:** kaikissa valikoissa (esinevalikko, keskusteluvalinnat, päävalikko ja taukovalikko, kappale- ja toivelistat) W/S ja rulla selaavat ja E valitsee. Kun hiiren osoitin on näkyvissä (sisätilat), rivin valitsee myös klikkaamalla sitä: osoitin korostaa rivin, ja klikkaus rivien ohi ei tee mitään. Kun osoitin on piilossa (ulkona), vasen nappi on sama kuin E eli valitsee korostetun rivin.
 
 **Ikäraja:** peli on K-18. Aikuisille tarkoitettua sisältöä ei voi piilottaa asetuksista.
 

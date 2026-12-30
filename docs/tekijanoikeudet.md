@@ -381,7 +381,9 @@ kuvia (ei käytetty pelissä): haulikko `Ugartechea_Model_2000.jpg` ja `TOZ-66_S
 Category:Nokia_2110 ja Category:Nokia_1610; kiikari `2020_Lornetka_Baigish_8x30.jpg` ja `HALINA_binoculars_7x50_03.jpg`; postilaatikko ja puomi
 `Mail_boxes_in_Finland.jpg`, `Talvituvan_postilaatikko.JPG`, `Mailboxes,_Tevaniemi,_Finland.jpg`, `Automatic_Rising_Arm_Barrier.jpg` ja `BL33.jpg`;
 puimuri `Sampo_30_combine_harvester.jpg` ja `Sampo_20_combine.JPG`; paalain `Balen_pers_Welger.jpg`, `Hesston_5670_round_baler.jpg`,
-`Claas_Rundballenpresse.jpg` ja `Javorník,_Jánský_vrch,_balíkovač_01.jpg`.
+`Claas_Rundballenpresse.jpg` ja `Javorník,_Jánský_vrch,_balíkovač_01.jpg`; karhotin `Claas_Liner_350_S_-_IMG_4713.jpg`,
+`Landmaschinen_in_Asendorf_006.JPG` ja `_007.JPG`, `Krone-Einkreiselschwader_Swadro_395.jpg`, `Fella_TS4000_1.JPG`,
+`DeutzFahr_Mittelschwader_SwatMaster_6341.JPG` ja `Heuschwader_Claas.jpg` (väritys ja nimi KARHU 620 omia).
 
 Santun RC-helikopteri (`scripts/kopterimalli.gd`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 `RC_helicopter_30class.jpg`, `Rcheli.jpg` ja `Heli_modell.jpg` sekä myynti- ja harrastussivujen kuvia Kyoshon 30-luokan koptereista

@@ -13,6 +13,7 @@ const V := preload("res://scripts/vehicles.gd")
 const Osat := preload("res://scripts/auto_osat.gd")
 const Muoto := preload("res://scripts/auto_muoto.gd")
 const Satokoneet := preload("res://scripts/satokoneet.gd")
+const Karhotin := preload("res://scripts/karhotin.gd")
 
 const RED := Color(0.72, 0.14, 0.06)  # traktori ja työkoneet
 const GREY := Color(0.32, 0.32, 0.34)
@@ -282,7 +283,7 @@ static func implement(parent: Node3D, id: String) -> Dictionary:
 		"niittokone":
 			parts = _niittokone(root)
 		"karhotin":
-			parts = _karhotin(root)
+			parts = Karhotin.tee(root)
 		"paalain":
 			parts = _paalain(root)
 		"aura":
@@ -334,42 +335,6 @@ static func _niittokone(root: Node3D) -> Dictionary:
 			_p(d, B.boxm(Vector3(0.12, 0.012, 0.05)), Vector3(sx * 0.27, 0, 0), steel)
 		discs.append(d)
 	return {"bar": bar, "spin": discs}
-
-
-## Kaksiroottorinen keskikarhotin: keskipalkki, poikkipalkki ja kaksi roottoria piikkivarsineen, karhoverho keskellä.
-static func _karhotin(root: Node3D) -> Dictionary:
-	var red := V.paint(RED)
-	var dark := _m(Color(0.13, 0.13, 0.14), 0.6, 0.3)
-	var steel := _m(Color(0.5, 0.5, 0.52), 0.4, 0.7)
-	var frame := Node3D.new()
-	root.add_child(frame)
-	for sx in [-0.36, 0.36]:
-		_beam(frame, Vector3(sx, 0.5, 0), Vector3(0, 1.0, 0.2), 0.07, 0.07, red)
-	_beam(frame, Vector3(-0.36, 0.5, 0.02), Vector3(0.36, 0.5, 0.02), 0.07, 0.07, red)
-	_beam(frame, Vector3(0, 0.95, 0.15), Vector3(0, 0.75, 1.75), 0.14, 0.14, red)
-	_beam(frame, Vector3(-1.6, 0.75, 1.75), Vector3(1.6, 0.75, 1.75), 0.12, 0.12, red)
-	_p(frame, B.boxm(Vector3(1.2, 0.7, 0.02)), Vector3(0, 0.38, 3.1), _m(Color(0.1, 0.25, 0.5), 0.8))  # karhoverho
-	_beam(frame, Vector3(0, 0.75, 1.75), Vector3(0, 0.75, 3.1), 0.06, 0.06, red)
-	_tube(frame, Vector3(-0.6, 0.75, 3.1), Vector3(0.6, 0.75, 3.1), 0.03, red)
-	for sx in [-1.55, 1.55]:
-		_p(frame, B.cyl(0.18, 0.2, 0.3, 12), Vector3(sx, 0.62, 1.75), red)
-		_p(frame, B.cyl(0.14, 0.14, 0.12, 10), Vector3(sx * 1.25, 0.16, 1.75), dark, Vector3(0, 0, PI / 2.0))  # kannatinpyörät
-	_merge(frame, "karho_runko")
-	var rotors: Array[Node3D] = []
-	for sx in [-1.55, 1.55]:
-		var r := Node3D.new()
-		r.position = Vector3(sx, 0.48, 1.75)
-		root.add_child(r)
-		for k in 10:
-			var a := TAU * k / 10.0
-			var dir := Vector3(cos(a), 0, sin(a))
-			_tube(r, Vector3.ZERO, dir * 1.4 + Vector3(0, 0.02, 0), 0.022, red, 6)
-			for t in 4:
-				var tp := dir * 1.4 + dir.cross(Vector3.UP) * (t - 1.5) * 0.06
-				_tube(r, tp, tp + Vector3(0, -0.42, 0) - dir.cross(Vector3.UP) * 0.05, 0.008, steel, 4)
-		_merge(r, "roottori")
-		rotors.append(r)
-	return {"spin": rotors}
 
 
 ## Pyöröpaalain: vetoaisa, karheensyöttäjä (pyörivä piikkitela), paalauskammio sivulevyineen ja takaluukku, joka

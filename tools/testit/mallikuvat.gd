@@ -121,6 +121,14 @@ func _mallit() -> Dictionary:
 			["suu", Vector3(-1, -0.1, 0.8), Vector3(-0.95, 3.7, 4.6), 2.4]]],
 		"paalain": [_paalain, [["vasen", Vector3(-1, 0.15, 0), Vector3(0, 1.0, 1.7), 3.2], ["etu", Vector3(0.5, 0.4, -1), Vector3(0, 0.9, 1.6), 2.6], ["taka", Vector3(0.6, 0.35, 1), Vector3(0, 1.0, 2.6), 2.8],
 			["noukin", Vector3(0.5, 0.25, -1), Vector3(0, 0.4, 1.8), 1.7]]],
+		"niittokone": [_tyokone.bind("niittokone"), []],
+		"aura": [_tyokone.bind("aura"), []],
+		"aes": [_tyokone.bind("aes"), []],
+		"kylvokone": [_tyokone.bind("kylvokone"), []],
+		"perakarry": [_tyokone.bind("perakarry"), []],
+		"karhotin": [_tyokone.bind("karhotin"), [["etu", Vector3(0.7, 0.45, -1), Vector3(0, 0.6, 1.4), 4.6], ["taka", Vector3(-0.5, 0.45, 1), Vector3(0, 0.6, 1.8), 4.8],
+			["ylha", Vector3(0.02, 1, 0.02), Vector3(0, 0.5, 1.6), 6.4], ["roottori", Vector3(1, 0.35, 0.5), Vector3(1.75, 0.5, 1.75), 2.6], ["piikit", Vector3(1, 0.3, 0.15), Vector3(2.7, 0.3, 1.75), 0.9],
+			["keha", Vector3(-0.8, 0.5, -1), Vector3(0, 0.8, 0.3), 1.7]]],
 		"paalain_auki": [_paalain.bind(-1.2), [["taka", Vector3(0.8, 0.2, 1), Vector3(0, 1.5, 2.8), 3.6]]],
 		"pumppu": [_solmuun.bind(Pumppu.rakenna), []],
 		"hautausmaa": [_hautausmaa, [["piha", Vector3(-0.3, 0.8, 1), Vector3(0, 0, 15), 50.0]]],
@@ -566,7 +574,14 @@ static func _puimuri() -> Node3D:
 	return n
 
 
-static func _paalain(kulma := 0.0) -> Node3D:
+## Kaisuan työkone sellaisena kuin se on pihassa (kaisua_koneet.gd implement).
+func _tyokone(id: String) -> Node3D:
+	var n := Node3D.new()
+	KaisuaKoneet.implement(n, id)
+	return n
+
+
+func _paalain(kulma := 0.0) -> Node3D:
 	var n := Node3D.new()
 	var osat: Dictionary = KaisuaKoneet._paalain(n)
 	(osat.gate as Node3D).rotation.x = kulma

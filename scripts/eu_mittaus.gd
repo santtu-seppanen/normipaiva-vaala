@@ -11,6 +11,8 @@ extends Node3D
 ## ilmoittivat lohkojen alat itse; tarkkaa menettelyä ei ole tarkistettu lähteestä.
 
 const B := preload("res://scripts/build.gd")
+const Looks := preload("res://scripts/looks.gd")
+const Paalut := preload("res://scripts/merkkipaalut.gd")
 
 const EDGE_R := 6.0      # paalun saa lyödä näin läheltä pellon reunaa (m)
 const CLOSE_R := 4.0     # lohko suljetaan näin läheltä ensimmäistä paalua
@@ -19,14 +21,16 @@ const SALLITTU := 0.03   # ilmoitetun alan poikkeama, jonka valvonta hyväksyy
 const HYLKY := 0.10      # tätä suurempi ylitys hylkää lohkon
 const PALKKA := {"ok": 15.0, "ali": 8.0, "ali_iso": 4.0, "yli": 6.0, "kasvi": 5.0, "hylatty": 0.0, "puuttuu": 0.0}
 const BONUS := 20.0
+const MUISTUTUS := "EU-mittaus kesken: merkkipaalut ovat selässä. Kierrä pellon reuna ja lyö paalu joka kulmaan."
 
 var K: Node3D
 var _nodes := {}        # pellon indeksi -> Node3D (paalut ja nauhat)
 var _hud: Control
 var _seen_t := 0.0      # logic() kutsuttu äskettäin (käyttöliittymä näkyy vain jalan tilalla)
 var _edge := {}         # viimeisin lähin reuna: {fi, d, sisalla}
-var _nippu: Node
-var _nippu_owner: Node3D
+var _nippu: Node3D  # merkkipaalut.gd selkaan
+var _muistutus_t := 0.0  # nippu ilmestyi selkään äsken: ohjerivi kertoo, mitä kepit ovat
+var _nippu_avain := ""  # kenen selässä nippu näkyy nyt ("" = ei kenenkään)
 var hud_on := true      # testit: lähikuvat ilman käyttöliittymää
 
 
@@ -133,7 +137,7 @@ func logic(walker: Node3D, p: Vector3, e: bool, q: bool) -> String:
 		_carry(null)
 		return ""
 	_seen_t = 0.4
-	_carry(walker)
+	_carry(walker if measured().size() < fields().size() else null)  # kaikki lohkot paalutettu: nippu on käytetty
 	var p2 := Vector2(p.x, p.z)
 	_edge = nearest_edge(p2)
 	var auki := open_field()
@@ -160,7 +164,7 @@ func logic(walker: Node3D, p: Vector3, e: bool, q: bool) -> String:
 		return "%s kesken: %d paalua. Kierrä reunaa ja palaa ensimmäiselle paalulle." % [nimi, s.size()]
 	var fi := int(_edge.fi)
 	if fi < 0 or float(_edge.d) > EDGE_R:
-		return ""
+		return MUISTUTUS if _muistutus_t > 0.0 else ""
 	var nimi2: String = _pelto(fi).field_name()
 	if closed(fi):
 		if q:
@@ -224,73 +228,64 @@ func _rebuild(fi: int) -> void:
 		_tape(root, s[i], s[(i + 1) % s.size()])
 
 
-## Merkkipaalu: rima, punainen pää ja kuitunauhan pätkä. Ensimmäisessä on keltainen pää (lohko suljetaan sille).
+## Merkkipaalu (merkkipaalut.gd) kärki maassa. Ensimmäisessä on keltainen pää (lohko suljetaan sille).
 func _stake(root: Node3D, p2: Vector2, first: bool) -> void:
-	var n := Node3D.new()
-	n.position = _g(p2)
-	n.rotation.y = fposmod(p2.x * 1.7 + p2.y * 0.9, TAU)
+	var siemen := absi(roundi(p2.x * 7.0 + p2.y * 3.0))
+	var n := Paalut.paalu(first, true, siemen)
+	n.position = _g(p2, -0.1)
+	n.rotation = Vector3(0.02 * (siemen % 3 - 1), fposmod(p2.x * 1.7 + p2.y * 0.9, TAU), 0.025 * (siemen % 5 - 2))
 	root.add_child(n)
-	B.mesh(n, B.boxm(Vector3(0.045, 1.3, 0.03)), Vector3(0, 0.6, 0), Color(0.78, 0.66, 0.44), Vector3(0, 0, 2.5))
-	B.mesh(n, B.boxm(Vector3(0.05, 0.2, 0.035)), Vector3(-0.025, 1.17, 0), Color(0.95, 0.8, 0.1) if first else Color(0.85, 0.12, 0.1), Vector3(0, 0, 2.5))
-	B.mesh(n, B.boxm(Vector3(0.3, 0.07, 0.006)), Vector3(0.13, 1.02, 0), Color(0.92, 0.3, 0.1), Vector3(0, 0, -28))
-	B.mesh(n, B.boxm(Vector3(0.22, 0.07, 0.006)), Vector3(0.09, 0.98, 0.012), Color(0.95, 0.95, 0.92), Vector3(0, 0, -52))
 
 
-## Merkkinauha paalulta toiselle maaston mukaan (enintään 10 m pätkissä, metrin korkeudella).
+## Puomitusnauha paalulta toiselle maaston mukaan: kiinni metrin korkeudella, välillä vähän löysällä.
 func _tape(root: Node3D, a: Vector2, b: Vector2) -> void:
-	var l := a.distance_to(b)
-	var k := maxi(1, ceili(l / 10.0))
-	for i in k:
-		var p := a.lerp(b, float(i) / k)
-		var q := a.lerp(b, float(i + 1) / k)
-		var sag := 0.0 if i == 0 else -0.12
-		var sag2 := 0.0 if i == k - 1 else -0.12
-		var t := B.tube(root, _g(p, 1.0 + sag), _g(q, 1.0 + sag2), 0.012, Color(0.92, 0.3, 0.1) if i % 2 == 0 else Color(0.95, 0.95, 0.92))
-		if t is GeometryInstance3D:
-			(t as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var k := maxi(3, ceili(a.distance_to(b) / 2.5))
+	var pts := PackedVector3Array()
+	for i in k + 1:
+		var t := float(i) / k
+		pts.append(_g(a.lerp(b, t), 0.93 - 0.14 * sin(PI * t)))
+	root.add_child(Paalut.puomitusnauha(pts))
 
 
-## Paalunippu selässä mittauksen ajan.
+## Paalunippu selässä mittauksen ajan. Nippu sovitetaan vartaloon kerran ja sen jälkeen vain näytetään ja piilotetaan; uusi asu
+## tai uusi hahmo = uusi sovitus.
 func _carry(walker: Node3D) -> void:
-	if walker == _nippu_owner and (walker == null or (_nippu != null and is_instance_valid(_nippu))):
+	var body: Node3D = walker.get("_body") if walker != null else null
+	var avain := "%d %s" % [body.get_instance_id(), Looks.outfit] if body != null else ""
+	if avain == _nippu_avain and (body == null or is_instance_valid(_nippu)):
 		return
-	if _nippu != null and is_instance_valid(_nippu):
-		_nippu.queue_free()
+	_nippu_avain = avain
+	if body != null and is_instance_valid(_nippu) and _nippu.get_meta("avain") == avain:
+		_nippu.visible = true
+		_muistutus_t = 6.0
+		return
+	if is_instance_valid(_nippu):
+		if body == null:
+			_nippu.visible = false
+			return
+		_nippu.get_parent().queue_free()
 	_nippu = null
-	_nippu_owner = walker
-	if walker == null or walker.get("_body") == null:
-		return
-	# Neljä rimaa narulla nipussa vinosti selässä (kärjet oikean olan yli), ei lankkua: rimat erillään ja eri kulmissa.
-	var n := Node3D.new()
-	var nippu := Node3D.new()
-	nippu.rotation_degrees = Vector3(0, 0, -32)
-	n.add_child(nippu)
-	for i in 4:
-		var rima := Node3D.new()
-		rima.position = Vector3(-0.06 + i * 0.04, 0.0, 0.012 * (i % 2))
-		rima.rotation_degrees = Vector3(0, 0, [-3.0, 1.5, -1.0, 3.5][i])
-		nippu.add_child(rima)
-		B.mesh(rima, B.boxm(Vector3(0.026, 0.82, 0.02)), Vector3.ZERO, Color(0.78, 0.66, 0.44).darkened(0.06 * (i % 3)))
-		B.mesh(rima, B.boxm(Vector3(0.028, 0.12, 0.022)), Vector3(0, 0.35, 0), Color(0.85, 0.12, 0.1))
-	for sy: float in [-0.14, 0.12]:
-		B.mesh(nippu, B.boxm(Vector3(0.17, 0.018, 0.05)), Vector3(0, sy, 0.006), Color(0.6, 0.5, 0.32))
-	_nippu = walker._body.attach("spine_03", n, Vector3(0.0, 0.02, 0.15))
+	if body != null:
+		_nippu = Paalut.selkaan(body)
+		_nippu.set_meta("avain", avain)
+		_muistutus_t = 6.0
 
 
 func _process(delta: float) -> void:
 	_seen_t -= delta
+	_muistutus_t -= delta
 	var show := hud_on and _seen_t > 0.0 and state() == "mittaus"
 	if show != _hud.visible:
 		_hud.visible = show
 	if show:
 		_hud.queue_redraw()
-	elif _seen_t < -1.0 and _nippu_owner != null:
+	elif _seen_t < -1.0 and _nippu_avain != "":
 		_carry(null)
 
 
 func _exit_tree() -> void:
-	if _nippu != null and is_instance_valid(_nippu):
-		_nippu.queue_free()
+	if is_instance_valid(_nippu):
+		_nippu.get_parent().queue_free()
 
 
 # --- Käyttöliittymä ---------------------------------------------------------------------------------------------------

@@ -28,6 +28,7 @@ const Koneet := preload("res://scripts/kaisua_koneet.gd")
 const Kanto := preload("res://scripts/kanto.gd")
 const Ajoneuvo := preload("res://scripts/kaisua_ajoneuvo.gd")
 const Satokoneet := preload("res://scripts/satokoneet.gd")
+const Karhotin := preload("res://scripts/karhotin.gd")
 const EuMittaus := preload("res://scripts/eu_mittaus.gd")
 const Lennokit := preload("res://scripts/kaisua_lennokit.gd")
 
@@ -241,6 +242,7 @@ func _rakennusvaiheet() -> Array[Callable]:
 		_lap("piha"))
 	v.append(_build_traktori)
 	v.append_array(Satokoneet.esivaiheet())
+	v.append_array(Karhotin.esivaiheet())
 	v.append(_build_puimuri)
 	v.append(func() -> void:
 		_build_machines_rest()

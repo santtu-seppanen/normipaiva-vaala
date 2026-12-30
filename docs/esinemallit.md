@@ -20,6 +20,8 @@ muutamasta laatikosta ja lieriöstä koottuja. Jokaisella on oikea esikuva; läh
 | `tutkapistooli.gd` | käsitutka: suppilo, kahva liipaisimineen, näyttö ja kierrejohto | Roivaisen tutka Vaalassa |
 | `lintumallit.gd` | kuikka, kalalokki, kalatiira, telkkä ja sääksi: höyhenpeite, siivet kolmessa nivelessä, jalat ja kala | lintubongaus |
 | `satokoneet.gd` | leikkuupuimuri ja pyöröpaalain | Kaisuan tila |
+| `karhotin.gd` | kahden roottorin karhotin (varret ja piikit monistettuina, varsien nousu ohjausradan mukaan) | Kaisuan tila |
+| `merkkipaalut.gd` | teroitettu merkkipaalu ja paalunippu selässä | EU-tukihakemus, pirtin nurkka |
 
 Muodot tehdään `muoto.gd`:n välineillä (sorvi, putki, loft, levy, hila), ja jokaisesta esineestä tulee yksi verkko, joka tehdään kerran
 ja jaetaan (`pikkuesineet.gd _osa`). Torin irtotavara (marjat, perunat, kukat) piirretään jaettuna MultiMeshinä 30 metriin asti.
