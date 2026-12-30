@@ -33,6 +33,10 @@
   - "90s Racer Techno" ja "Acid Action" – Bogart VGM, OpenGameArt (CC BY 4.0)
   - "I´m Free", "It´s Love" ja "Dance and Jump" – Snabisch, OpenGameArt (CC BY 3.0)
   - "Bitten by the Rave Spider" – Woolly Jammoth, OpenGameArt (CC BY 4.0)
+- Walkmanin omat kasettibiisit (`assets/music/kasetit/`, `docs/kasettibiisit.md`): sanat on kirjoitettu tätä peliä varten,
+  sävellys, soitto ja laulu on tehty tekoälymallilla ACE Music v1 Flash ([ACE Music](https://acemusic.ai), ACE Music v1 Flash
+  Community License). Lisenssin mukaan mallin tekijä ei vaadi oikeuksia tuloksiin, mutta biiseillä ei saa opettaa muita
+  tekoälymalleja. Malli itse ei ole pelissä eikä repossa. Esittäjät ovat keksittyjä, eikä oikeita artisteja ole jäljitelty.
 - Taustabiisi (`assets/music/slow_stride.ogg`): Titty Twisterin kabinetti (`kabinetti_show.gd`) ja kuulokkeiden varasoittolista:
   "Slow Stride" – isaiah658, [OpenGameArt](https://opengameart.org/content/slow-stride) (CC0; maininta ei pakollinen).
 - Oulujärven biisit (`assets/music/oulujarvi/`, Kajaanin yökerhot ja karaoke): "Seppo on kova mies (2026)" ja "Kajaanin

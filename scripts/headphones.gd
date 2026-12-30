@@ -7,6 +7,7 @@ extends Node
 
 const Iskelmat := preload("res://scripts/iskelmat.gd")
 const Oulujarvi := preload("res://scripts/oulujarvibiisit.gd")
+const Kasettibiisit := preload("res://scripts/kasettibiisit.gd")
 const MUSIC_DIR := "res://assets/music/kuulokkeet"
 const FALLBACK := ["res://assets/music/slow_stride.ogg"]
 ## 90-luvun tyyliset CC BY -biisit (docs/tekijanoikeudet.md: tekijät ja lisenssit). Tiedostonimi -> näytettävä nimi.
@@ -121,6 +122,8 @@ static func kasetit() -> Array:
 		lisaa.call(f, osat[0], osat[1] if osat.size() > 1 else "", Color(0.6, 0.45, 0.8))
 	for sg: Dictionary in Iskelmat.available():
 		lisaa.call(sg.path, sg.title, "%s (%d)" % [sg.artist, sg.year], Color(0.85, 0.5, 0.28))
+	for sg: Dictionary in Kasettibiisit.SONGS:  # viimeisenä: tallennus (main.gd "kuulokkeet") muistaa kasetin numeron
+		lisaa.call(sg.file, sg.title, sg.artist, Kasettibiisit.VARI)
 	return out
 
 

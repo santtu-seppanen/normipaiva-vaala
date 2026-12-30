@@ -29,7 +29,8 @@ var _book := Rect2()  # koko vihko
 var _slots: Array[Rect2] = []
 var _hover := -1
 var _kotelo := false  # oikealla sivulla kasettikotelo taskujen tilalla (Walkman, headphones.gd)
-var _kasetit: Array[Rect2] = []  # kasettien paikat sivulla
+var _kasetit: Array[Rect2] = []  # kotelon näkyvän puolen kasettien paikat sivulla
+var _puoli := 0  # kotelon näkyvä puoli (24 kasettia puolella, pienellä ikkunalla vähemmän)
 var _t := 0.0  # kelojen pyöriminen
 var _icons := {}
 var _pv: SubViewport  # hahmon muotokuva, rakennetaan ensimmäisellä avauksella
@@ -279,10 +280,18 @@ func avaa_kotelo(on: bool) -> void:
 	_hover = -1
 	if game != null and game.headphones != null:
 		game.headphones.kuuntelu = on
+		if on:  # auki siltä puolelta, jolla soittimen kasetti on
+			_puoli = maxi(0, game.headphones._idx) / _puolen_rivit() / 2
 	queue_redraw()
 
 
-## Kotelosivun paikat: soitin ylhäällä, kasetit kahdessa palstassa ja paluu alhaalla.
+## Kasettirivejä kotelon puolella: rivi on vähintään 24 px korkea, jotta nimen voi lukea.
+func _puolen_rivit() -> int:
+	return clampi(int((MG.notebook_page(MG.notebook_rect(size), true).size.y - 222.0) / 24.0), 1, 12)
+
+
+## Kotelosivun paikat: soitin ylhäällä, kotelon näkyvän puolen kasetit kahdessa palstassa ("alku" = ensimmäisen numero),
+## alhaalla paluu ja kotelon kääntö (tyhjä Rect2, jos kaikki mahtuvat yhdelle puolelle).
 func kotelo_paikat() -> Dictionary:
 	var pg := MG.notebook_page(MG.notebook_rect(size), true)
 	var x := pg.position.x + 54.0
@@ -290,13 +299,17 @@ func kotelo_paikat() -> Dictionary:
 	var y0 := pg.position.y + 182.0
 	var alas := pg.end.y - 40.0
 	var n: int = game.headphones.lista.size()
-	var riveja := maxi(1, ceili(n / 2.0))
+	var riveja := _puolen_rivit()
+	var puolia := maxi(1, ceili(n / (riveja * 2.0)))
+	_puoli = posmod(_puoli, puolia)
+	var alku := _puoli * riveja * 2
 	var rh := minf(34.0, (alas - y0) / riveja)
 	var out: Array[Rect2] = []
-	for i in n:
+	for i in mini(n - alku, riveja * 2):
 		out.append(Rect2(Vector2(x + floorf(i / float(riveja)) * (w / 2.0 + 3.0), y0 + (i % riveja) * rh), Vector2(w / 2.0 - 3.0, rh - 3.0)))
-	return {"kasetit": out, "soitin": Rect2(Vector2(x, pg.position.y + 84.0), Vector2(150.0, 88.0)),
-		"takaisin": Rect2(Vector2(x, pg.end.y - 36.0), Vector2(230.0, 28.0))}
+	return {"kasetit": out, "alku": alku, "puolia": puolia, "soitin": Rect2(Vector2(x, pg.position.y + 84.0), Vector2(150.0, 88.0)),
+		"takaisin": Rect2(Vector2(x, pg.end.y - 36.0), Vector2(w / 2.0 - 3.0, 28.0)),
+		"kaanna": Rect2(Vector2(x + w / 2.0 + 3.0, pg.end.y - 36.0), Vector2(w / 2.0 - 3.0, 28.0)) if puolia > 1 else Rect2()}
 
 
 func _kotelo_klikkaus(m: Vector2) -> void:
@@ -306,13 +319,19 @@ func _kotelo_klikkaus(m: Vector2) -> void:
 		Sfx.nappi("valinta")
 		avaa_kotelo(false)
 		return
+	if (k.kaanna as Rect2).has_point(m):
+		Sfx.nappi("valinta")
+		_puoli += 1
+		_hover = -1
+		queue_redraw()
+		return
 	if (k.soitin as Rect2).has_point(m):
 		Sfx.nappi("valinta")
 		hp.toggle()
 	for i in k.kasetit.size():
 		if (k.kasetit[i] as Rect2).has_point(m):
 			Sfx.nappi("valinta")
-			hp.vaihda(i)
+			hp.vaihda(k.alku + i)
 	queue_redraw()
 
 
@@ -347,8 +366,8 @@ func _draw_kotelo() -> void:
 		draw_string(_hand, Vector2(tx, s.end.y - 2.0), "Soi. Klikkaa soitinta: seis" if hp.on else "Seis. Klikkaa soitinta: soita", HORIZONTAL_ALIGNMENT_LEFT, tw, 16, GREEN)
 	for i in _kasetit.size():
 		var r := _kasetit[i]
-		var kas: Dictionary = hp.lista[i]
-		var valittu: bool = i == hp._idx
+		var kas: Dictionary = hp.lista[k.alku + i]
+		var valittu: bool = k.alku + i == hp._idx
 		draw_colored_polygon(_round_poly(r, 5.0), Color(1.0, 0.92, 0.45, 0.75) if i == _hover else (Color(0.85, 0.93, 0.75) if valittu else SLOT_PAPER))
 		var h := r.size.y - 4.0
 		MG.kasetti(self, Rect2(r.position + Vector2(3, 2), Vector2(h * 1.6, h)), "", kas.vari)
@@ -359,6 +378,9 @@ func _draw_kotelo() -> void:
 		draw_string(_hand, r.position + Vector2(h * 1.6 + 9.0, r.size.y / 2.0 + fs * 0.35), kas.nimi, HORIZONTAL_ALIGNMENT_LEFT, lev, fs, GREEN if valittu else INK)
 	var tk: Rect2 = k.takaisin
 	draw_string(_hand, tk.position + Vector2(0, 20), "← Takaisin reppuun", HORIZONTAL_ALIGNMENT_LEFT, tk.size.x, 19, GREEN)
+	if k.puolia > 1:
+		var kn: Rect2 = k.kaanna
+		draw_string(_hand, kn.position + Vector2(0, 20), "Käännä kotelo %d/%d →" % [_puoli + 1, k.puolia], HORIZONTAL_ALIGNMENT_RIGHT, kn.size.x, 19, GREEN)
 
 
 ## Oikea sivu: taskut ruudukossa ja hiiren alla olevan tavaran selitys käsialalla ruudukon alla.
