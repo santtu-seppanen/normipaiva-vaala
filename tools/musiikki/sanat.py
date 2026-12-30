@@ -28,7 +28,7 @@ def tunnista(polku, pr, mo, pala=16):
     osat = [a[i:i + (pala + 8) * 16000] for i in range(0, max(1, len(a) - 32000), pala * 16000)]  # 8 s limitystä: säe mahtuu aina kokonaan johonkin palaan
     f = pr(osat, sampling_rate=16000, return_tensors="pt").input_features.to(torch.bfloat16)
     with torch.inference_mode():
-        g = mo.generate(f, language="fi", task="transcribe", num_beams=1, max_new_tokens=130, no_repeat_ngram_size=6)
+        g = mo.generate(f, language="fi", task="transcribe", num_beams=1, max_new_tokens=220, no_repeat_ngram_size=6)
     return pr.batch_decode(g, skip_special_tokens=True)
 
 
