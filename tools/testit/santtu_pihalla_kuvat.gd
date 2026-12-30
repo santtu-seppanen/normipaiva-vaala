@@ -41,6 +41,8 @@ func run() -> void:
 	for id: String in PUUHAT:
 		if vain.is_empty() or id in vain:
 			await _puuha(m, pu, id)
+	if vain.is_empty() or "nurmi" in vain:  # kitkentäpaikka arvotaan rinteeseen: kahdeksan arvontaa, jalat maan pinnalla jokaisessa
+		await _kitkupaikat(m, pu)
 	if vain.is_empty() or "polkyt" in vain:  # istuinpölkyt, pingispölkky ja saunan jakkara tyhjinä läheltä
 		pu._abort()
 		pu.set_process(false)
@@ -91,6 +93,26 @@ func _peli(m: Node3D, nimi: String, alku: Callable) -> void:
 	if not alkoi or not piilossa or not esilla:
 		vikoja += 1
 	_cam.current = true
+
+
+func _kitkupaikat(m: Node3D, pu: Node) -> void:
+	var s: Node3D = m.santtu
+	for i in 8:
+		pu._abort()
+		pu._spots.clear()
+		pu.set_process(true)
+		pu.debug_start("nurmi")
+		_cam.global_position = s.global_position + Vector3(0, 2.0, 2.0)
+		var t := 0.0
+		while t < 1.8 or (m.tyo != null and m.tyo._polvi < 1.0 and t < 6.0):
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		pu.set_process(false)
+		var lapi: int = Asento.solids(s, m)
+		if lapi > 0:
+			vikoja += 1
+		print("PIHALLA kitkentäpaikka %d (%.1f, %.1f): läpimenoja %d%s" % [i, s.position.x, s.position.z, lapi, "" if lapi == 0 else " TESTI VIKA"])
+	pu._abort()
 
 
 func _puuha(m: Node3D, pu: Node, id: String) -> void:

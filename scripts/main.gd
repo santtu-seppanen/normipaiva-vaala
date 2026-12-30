@@ -4108,7 +4108,7 @@ func _on_korkkilapsy_finished(won: Array, quit: bool) -> void:
 		tilat.first("korkkilapsy_voitto", 0.3)
 		tilat.add("moraali", 0.1)
 	_save_game()
-	_show_message(("Lopetit kesken. " if quit else "") + "Korkkiläpsystä %d korkkia (panos 3)%s." % [won.size(),
+	_show_message(("Lopetit kesken. " if quit else "") + "Korkkiläpsystä %d %s (panos 3)%s." % [won.size(), "korkki" if won.size() == 1 else "korkkia",
 		(", uusi: " + ", ".join(uudet)) if not uudet.is_empty() else ""], 4.0)
 
 
@@ -18475,9 +18475,6 @@ func _lava_start() -> void:
 		_portsari.watch = false  # lavan sisällä portsari ei näe (valvonta jatkuu pihalla, _lava_yard_logic)
 	_lava_game = LavaGame.new()
 	_lava_game.courage = 1.0 if _lava_courage_day == day else 0.0
-	_lava_game.door_side = float(mopo_trip.vaala.data.lava.get("door_side", 1.0))
-	_lava_game.W = float(mopo_trip.vaala.data.lava.w)
-	_lava_game.L = float(mopo_trip.vaala.data.lava.l)
 	_lava_game.bar = _lava_bar
 	_lava_game.buddy = Mokki.SANTTU_LOOK if _santtu_riding else {}
 	if rikos_osa("helena").kyydissa_kohde("lava"):  # luku 5: Helena tuli mopon takana ja on tanssipari
@@ -18493,7 +18490,7 @@ func _lava_start() -> void:
 		if _lava_game.tv and mode == "humppa" and score >= TV_SCORE and _tv_shot != null:
 			_tv_pending = _tv_shot)
 	mopo_trip.vaala.add_child(_lava_game)
-	_lava_game.position = mopo_trip.vaala.lava_center
+	_lava_game.transform = mopo_trip.vaala.lava_kehys()
 	_lava_game.finished.connect(_on_lava_finished)
 
 
@@ -24595,7 +24592,7 @@ func _maybe_screenshot() -> void:
 			var lc := Camera3D.new()
 			lc.far = 3000.0
 			add_child(lc)
-			lc.look_at_from_position(mopo_trip.to_global(vl2.lava_door + vl2.lava_out * 30.0 + Vector3(-25, 18, 30)),
+			lc.look_at_from_position(mopo_trip.to_global(vl2.lava_door + vl2.lava_out * 30.0 + Vector3(-25, 18, 0)),
 				mopo_trip.to_global(vl2.lava_center))
 			lc.current = true
 			for i in 30:
@@ -24610,8 +24607,8 @@ func _maybe_screenshot() -> void:
 			_lava_game._order()
 			print("LAVA baari: rahaa %.2f -> %.2f, teksti '%s'" % [mb, money, _lava_game._info.text.get_slice("\n", 0)])
 			var lg: Node3D = _lava_game
-			for v in [["_bandi.png", Vector3(8, 4.5, 4), Vector3(0, 2, -19)], ["_baari.png", Vector3(-lg.door_side * 9.5, 2.0, 0.5), Vector3(-lg.door_side * 16, 1.3, -4.5)],
-					["_disko.png", Vector3(10, 3.5, 9.5), Vector3(-2, 1.0, 18)]]:
+			for v in [["_sali.png", Vector3(-1.2, 2.6, 10.0), Vector3(-13, 1.6, -14)], ["_bandi.png", Vector3(-4, 3.0, -7), Vector3(-8.5, 1.9, -21)], ["_baari.png", Vector3(-15.5, 2.0, -9.5), Vector3(-22, 1.2, -4)],
+					["_julisteet.png", Vector3(-9.0, 1.8, 2.0), Vector3(0, 1.6, 7.5)], ["_disko.png", Vector3(16, 3.0, -0.5), Vector3(5, 1.0, 12)], ["_dj.png", Vector3(9.5, 2.2, 7.5), Vector3(8, 1.4, 16)]]:
 				lg._cam.look_at_from_position(lg.to_global(v[1]), lg.to_global(v[2]))
 				lg.set_process(false)
 				for i in 10:
@@ -25308,7 +25305,7 @@ func _maybe_screenshot() -> void:
 			await snap.call("_tie.png", junc + Vector3(-4, 3, 0), c + Vector3(0, 2, 0))
 			await snap.call("_aita.png", c + Vector3(-70, 25, -70), c + Vector3(0, 0, -10))
 			await snap.call("_ranta.png", c + Vector3(20, 6, 120), c)
-			await snap.call("_ovi.png", vl.lava_door + vl.lava_out * 20.0 + Vector3(0, 3, 12), vl.lava_door + Vector3(0, 1.5, 0))
+			await snap.call("_ovi.png", vl.lava_door + vl.lava_out * 14.0 + Vector3(4, 2.0, 0), vl.lava_door + Vector3(-3, 1.8, 0))
 			var gt := Vector3(lv.gate[0], 0, lv.gate[1])
 			gt.y = vl.h(gt.x, gt.z)
 			await snap.call("_portti.png", gt + Vector3(-6, 2.5, -22), gt + Vector3(0, 1, 0))
@@ -29909,7 +29906,7 @@ func _maybe_screenshot() -> void:
 			_enter_lava(true)  # lippu ostettu
 			for i in 30:
 				await get_tree().process_frame
-			_lava_game._cam.look_at_from_position(_lava_game.to_global(Vector3(-2.5, 2.2, 6.5)), _lava_game.to_global(Vector3(-2.5, 1.2, 2.4)))
+			_lava_game._cam.look_at_from_position(_lava_game.to_global(LavaGame.Talo.TANSSI + Vector3(-2.5, 2.2, 4.5)), _lava_game.to_global(LavaGame.Talo.TANSSI + Vector3(-2.5, 1.2, 0.4)))
 			_lava_game.set_process(false)
 			for i in 5:
 				await get_tree().process_frame

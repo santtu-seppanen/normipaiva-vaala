@@ -9,6 +9,7 @@ extends Control
 ## origo mökin osoitepisteessä, x itään, z etelään): mökin piha, tie Vaalaan ja Vaalan keskusta kohteineen.
 
 
+const LavanTalo := preload("res://scripts/oulujarven_lava.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Kolmio := preload("res://scripts/kolmiomittaus.gd")
 const RetkiVK := preload("res://scripts/retki_varuskunta.gd")
@@ -1073,13 +1074,13 @@ func _nv_pois() -> void:
 		_vbld_rect(kc, kf, float(kk.depth), float(kk.len), kcol)  # laiva: pitkä sivu julkisivun suuntaan
 		_vbld_rect(kc + kf * (float(kk.len) / 2.0 + 2.0), kf, 5.6, 5.2, kcol)  # torni julkisivupäässä (vaala_kirkko.gd)
 	if _vd.has("lava"):
-		var lc := Vector2(_vd.lava.x, _vd.lava.z)
-		var lh := Vector2(_vd.lava.w, _vd.lava.l) / 2.0
 		var base := _vbld_pts.size()
-		_vbld_pts.append_array(PackedVector2Array([lc - lh, lc + Vector2(lh.x, -lh.y), lc + lh, lc + Vector2(-lh.x, lh.y)]))
-		_vbld_idx.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
-		for k in 4:
-			_vbld_cols.append(Color(0.55, 0.16, 0.11))
+		var lp: PackedVector2Array = LavanTalo.pohja(_vd.lava)
+		_vbld_pts.append_array(lp)
+		for k in Geometry2D.triangulate_polygon(lp):
+			_vbld_idx.append(base + k)
+		for k in lp.size():
+			_vbld_cols.append(Color(0.44, 0.48, 0.52))
 	# Kohteet: [nimi, paikka, laji, aina nimellä].
 	_vpois = []
 	if _v_alue != "vaala":

@@ -52,6 +52,8 @@ const Muskelivene := preload("res://scripts/muskelivene.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
 const Liikkeet := preload("res://scripts/vaala_liikkeet.gd")
+const LavanTalo := preload("res://scripts/oulujarven_lava.gd")
+const Retki := preload("res://scripts/retki_esineet.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const Polkupyora := preload("res://scripts/polkupyora.gd")
 const Soutuvene := preload("res://scripts/soutuvene.gd")
@@ -1296,7 +1298,7 @@ func _drive_ellipse(c: Vector2, rx: float, rz: float) -> void:
 static var _memo := {}
 
 
-const DRIVE_CACHE_VERSION := 9  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
+const DRIVE_CACHE_VERSION := 10  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
 
 
 func _build_drive_mask() -> void:
@@ -1345,7 +1347,7 @@ func _drive_key() -> String:
 	var parts: Array = [
 		[_nx, _nz, _x0, _z0, _cell, hash(_h), hash(_codes), water_level], hash(road),
 		[hash(data.branches), hash(data.side_roads), hash(data.parkings), hash(ks.get("parking")), hash(ks.get("asema")),
-			hash(data.get("lava")), hash(data.get("satama"))],
+			hash(data.get("lava")), hash(data.get("satama")), [] if data.get("lava", {}).is_empty() else [lavan_pohja(LAVA_PIHA), lava_piha(), LavanTalo.KOJUT]],
 		[hash(north_roads), hash(north_areas), hash(dkeys), hash(_bld_polys), hash(_yard_lines)],
 		[siitari_park, siitari_door, kmarket_door, atm_pos, lava_park, mokki_mopo],
 		[MokkiScript.to_map2(Vector2(0, 0)), MokkiScript.to_map2(Vector2(1, 0)), MokkiScript.to_map2(Vector2(0, 1))],
@@ -2426,11 +2428,8 @@ func _build_atm() -> void:
 
 # --- Oulujärven lava ------------------------------------------------------------------------------------------
 ## Oulujärven lava (1977-2010) niemen kärjessä, jossa Oulujoki alkaa Oulujärvestä (64.55047 N, 26.82250 E: ortokuva 2010 ja
-## kartta 1996, tools/vaala_lavan_paikka.py). Oikea katto oli n. 1 830 m² ja monta siipeä; pelissä yksi 28 x 36 m sali (issue 440).
-## 90-luvun asussaan: punamullatut lautaseinät (arvio, kuvaa ei ole), ikkunaluukut auki, matala vaalea peltinen
-## harjakatto, lautalattia, esiintymislava pohjoispäädyssä, lipunmyyntikoju ja kyltti oven puolella, parkkipaikka,
-## asfaltoitu ajotie Pahalahdentieltä ja lautatarha-aita joelta Pahalahteen (päät vedessä, portti tiellä;
-## tie.json "lava").
+## kartta 1996, tools/vaala_lavan_paikka.py). Rakennus ja pihan kopit: scripts/oulujarven_lava.gd (valokuvat 2009, issue 440).
+## Tässä paikka kartalla (tie.json "lava": x, z), sorapiha, kävelytie, puut, pihan väki, aita, portti ja parkki.
 ## Tansseissa käydään mopolla (mopo_trip.gd, lava_game.gd).
 var lava_center := Vector3.ZERO  # lattian keskipiste (lattian korkeudella)
 var lava_door := Vector3.ZERO    # oven edusta ulkona (mopon pysäköinti)
@@ -2440,7 +2439,7 @@ var lava_out := Vector3.ZERO     # ovelta ulospäin
 var lava_band: Node3D  # humppa_band.gd
 var _lava_crowd: Node3D
 var _lava_root: Node3D
-var _lava_dims := Vector3.ZERO
+var _lava_ovet: Array = []  # pariovien saranat: auki tanssien aikaan
 var _lava_dancers: Node3D
 var _lava_live := false
 var _lava_cars: Array[Vector2] = []
@@ -2456,10 +2455,11 @@ var _lava_outside: Node3D  # pihan väki (grillikioski, tupakkapaikka) tanssien 
 func set_lava_live(on: bool, in_game := false) -> void:
 	if lava_band == null:
 		return
+	LavanTalo.ovet_auki(_lava_ovet, on or in_game)
 	if (on or in_game) and _lava_crowd == null:
 		# Ensimmäinen kerta tanssien aikaan: bändi, väki ja pihan väki (hahmojen luonti vie sekunnin).
 		lava_band.build()
-		_build_lava_crowd(_lava_root, _lava_dims.x, _lava_dims.y, _lava_dims.z)
+		_build_lava_crowd(_lava_root)
 		_build_lava_kiosk_people()
 	if _lava_crowd == null:
 		return
@@ -2491,29 +2491,50 @@ const LAVA_PIHA := 6.0  # puuton reuna seinistä
 
 
 ## Lavan pohja (karttakehys), reunat grow metriä ulompana.
-func lavan_pohja(grow := 0.0) -> Rect2:
-	var lv: Dictionary = data.lava
-	var koko := Vector2(lv.w, lv.l)
-	return Rect2(Vector2(lv.x, lv.z) - koko / 2.0, koko).grow(grow)
+func lavan_pohja(grow := 0.0) -> PackedVector2Array:
+	return LavanTalo.pohja(data.lava, grow)
 
 
-## Kävelytie portilta niemen kärkeen lavan oven eteen, seinän nurkan ympäri.
+## Lavan kehys (x, z ja kierto; y = lattia, kun lava on rakennettu): lava_game.gd ja testit käyttävät sen koordinaatteja.
+func lava_kehys() -> Transform3D:
+	return LavanTalo.kehys(data.lava, lava_center.y)
+
+
+## Kohta lavan kehyksestä kartalle.
+func lava_kartalle(x: float, z: float) -> Vector2:
+	var q := LavanTalo.kehys(data.lava) * Vector3(x, 0, z)
+	return Vector2(q.x, q.z)
+
+
+## Lavan edustan sorapiha (ortokuva 2010) kartalla, kulmat pyöristettyinä.
+func lava_piha() -> PackedVector2Array:
+	var pts := PackedVector2Array(LavanTalo.PIHA)
+	for s: float in [-2.2, 4.4, -2.2]:
+		var g := Geometry2D.offset_polygon(pts, s, Geometry2D.JOIN_ROUND)
+		if g.is_empty():
+			return PackedVector2Array(LavanTalo.PIHA)
+		pts = g[0]
+	return pts
+
+
+## Kävelytie portilta niemen kärkeen koppien välistä lavan ovelle.
 func lava_polku() -> PackedVector2Array:
 	var lv: Dictionary = data.get("lava", {})
 	if lv.is_empty() or lv.get("gate") == null:
 		return PackedVector2Array()
 	var g := Vector2(lv.gate[0], lv.gate[1])
-	var side: float = lv.get("door_side", 1.0)
-	var c := Vector2(lv.x, lv.z)
-	var ovi := c + Vector2(side * (float(lv.w) / 2.0 + 5.5), 0.0)
-	var nurkka := Vector2(ovi.x, c.y - float(lv.l) / 2.0 - 5.0)
-	var mutka := Vector2(g.x + side * 2.0, lerpf(g.y, nurkka.y, 0.55))
-	var pts := PackedVector2Array([g + (g - nurkka) * Vector2(0.0, 1.0) / absf(g.y - nurkka.y) * 3.5, g])  # parkin reunasta
-	for k in range(1, 9):  # loiva mutka suoran kulman sijaan
+	var vali := (LavanTalo.KOJUT[0] + LavanTalo.KOJUT[1]) / 2.0
+	var ennen := vali + Vector2(0, -6.0)
+	var ovi := lava_kartalle(LavanTalo.OVI.x, LavanTalo.OVI.y - 1.5)
+	var pts := PackedVector2Array([g + (g - ennen).normalized() * 3.5])  # parkin reunasta
+	for k in 9:  # loiva mutka
 		var t := k / 8.0
-		pts.append(g.lerp(mutka, t).lerp(mutka.lerp(nurkka, t), t))
+		var m := g.lerp(ennen, 0.5) + Vector2(3.0, 0)
+		pts.append(g.lerp(m, t).lerp(m.lerp(ennen, t), t))
+	pts.append(vali)
+	pts.append(vali + Vector2(0.3, 5.0))
+	pts.append(vali.lerp(ovi, 0.72))
 	pts.append(ovi)
-	pts.append(c + Vector2(side * (float(lv.w) / 2.0 + 2.0), 0.0))
 	return pts
 
 
@@ -2524,6 +2545,7 @@ func _lava_polku_nauha(polku: PackedVector2Array) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_ribbon(st, polku, 1.7, LIFT_GRAVEL, true)
+	_poly_surface(st, lava_piha(), LIFT_GRAVEL - 0.012)
 	var mi := MeshInstance3D.new()
 	mi.name = "LavanPolku"
 	mi.mesh = st.commit()
@@ -2540,9 +2562,8 @@ func _build_lava_grounds() -> void:
 	var polku := lava_polku()
 	_lava_polku_nauha(polku)
 	var c := Vector2(lv.x, lv.z)
-	var hw: float = float(lv.w) / 2.0
-	var hl: float = float(lv.l) / 2.0
-	var side: float = lv.get("door_side", 1.0)
+	var pohja := lavan_pohja()
+	var piha := lava_piha()
 	var fence: Array[Vector2] = []
 	for q in lv.get("fence", []):
 		fence.append(Vector2(q[0], q[1]))
@@ -2553,6 +2574,8 @@ func _build_lava_grounds() -> void:
 		if q != Vector3.ZERO and q != Vector3.INF:
 			keep_out.append([Vector2(q.x, q.z), 10.0])
 	keep_out.append([Vector2(lava_door.x, lava_door.z), 16.0])
+	for q: Vector2 in LavanTalo.KOJUT:
+		keep_out.append([q, 6.0])
 	for cp in _lava_cars:
 		keep_out.append([cp, 5.0])
 	if _wade_c != Vector2.INF:
@@ -2561,7 +2584,7 @@ func _build_lava_grounds() -> void:
 	rng.seed = 9031
 	var trees: Array = []
 	var step := 4.0
-	var reach := Vector2(hw + 110.0, hl + 110.0)
+	var reach := Vector2(124.0, 128.0)
 	var why := {}
 	var x := -reach.x
 	while x <= reach.x:
@@ -2569,15 +2592,15 @@ func _build_lava_grounds() -> void:
 		while z <= reach.y:
 			var p := c + Vector2(x, z) + Vector2(rng.randf_range(-1.6, 1.6), rng.randf_range(-1.6, 1.6))
 			z += step
-			var rect_d := Vector2(maxf(absf(p.x - c.x) - hw, 0.0), maxf(absf(p.y - c.y) - hl, 0.0)).length()
-			if rect_d < 11.0 or code_at(p.x, p.y) in [ROAD, SHOULDER, WATER, RAIL, OUTSIDE] or wet(p.x, p.y, 0.12):
-				var wk := "lähellä" if rect_d < 11.0 else ("märkä" if wet(p.x, p.y, 0.12) else "koodi%d" % code_at(p.x, p.y))
+			var rect_d := LavanTalo.etaisyys(pohja, p)
+			if rect_d < 9.0 or LavanTalo.etaisyys(piha, p) < 2.5 or code_at(p.x, p.y) in [ROAD, SHOULDER, WATER, RAIL, OUTSIDE] or wet(p.x, p.y, 0.12):
+				var wk := "lähellä" if rect_d < 9.0 else ("märkä" if wet(p.x, p.y, 0.12) else "koodi%d" % code_at(p.x, p.y))
 				why[wk] = why.get(wk, 0) + 1
 				continue
 			if code_at(p.x, p.y) == FOREST and rng.randf() < 0.45:
 				why["metsä"] = why.get("metsä", 0) + 1
 				continue  # metsämaalla on jo puita (siirretyn lavan alta puut on raivattu): harvemmin lisää
-			if rng.randf() > clampf((rect_d - 11.0) / 18.0, 0.3, 0.9):
+			if rng.randf() > clampf((rect_d - 9.0) / 18.0, 0.3, 0.9):
 				continue
 			var blocked := false
 			for o in [Vector2.ZERO, Vector2(3.5, 0), Vector2(-3.5, 0), Vector2(0, 3.5), Vector2(0, -3.5)]:
@@ -2614,93 +2637,60 @@ func _build_lava_grounds() -> void:
 		f.name = "LavanLehto"
 		add_child(f)
 		f.load_list(trees, 77)
-	_build_lava_kiosk(c, hw, hl, side)
+	_build_lava_kiosk()
 	if B.diag():  # vain testiajoissa
 		print("VAALA lavan piha: %d puuta ja pensasta, karsittu %s" % [trees.size(), why])
 
 
-## Grillikioski parkin laitaan (makkaraperunat ja kahvit), jono ja penkkipöytä; tupakkapaikka oven pieleen.
-func _build_lava_kiosk(c: Vector2, hw: float, hl: float, side: float) -> void:
+## Pihan kaksi koppia portin ja lavan välissä (ortokuva 2010): käymälä ja grillikioski luukku lavalle päin, pöytä sen vieressä ja
+## tupakkapaikka lavan koilliskulmalla.
+func _build_lava_kiosk() -> void:
 	_lava_outside = Node3D.new()
 	_lava_outside.visible = false
 	add_child(_lava_outside)
-	# Kioskin paikka: oven puolella lavan päädyn kohdalla, ajoalueen ulkopuolella.
-	var spot := Vector2.INF
-	for dz: float in [hl - 4.0, -hl + 4.0, hl + 4.0, -hl - 4.0, 0.0]:
-		for dx: float in [9.0, 12.0, 15.0]:
-			var q := c + Vector2(side * (hw + dx), dz)
-			if spot == Vector2.INF and not drivable(q.x, q.y) and not drivable(q.x + 2.5, q.y) and not drivable(q.x - 2.5, q.y) \
-					and not wet(q.x, q.y, 0.5) and Vector2(lava_door.x, lava_door.z).distance_to(q) > 11.0:
-				spot = q
-	if spot == Vector2.INF:
-		return
-	var face := Vector3(-side, 0, 0)  # luukku lavan suuntaan
-	lava_kiosk = Vector3(spot.x, h(spot.x, spot.y), spot.y)
-	var k := Node3D.new()
-	k.position = Vector3(spot.x, h(spot.x, spot.y), spot.y)
-	k.rotation.y = B.yaw_to(face)
-	add_child(k)  # kioski näkyy aina, väki vain tanssien aikaan
-	var body := StaticBody3D.new()
-	k.add_child(body)
-	body.add_child(B.box_shape(Vector3(2.6, 2.4, 2.0), Vector3(0, 1.2, 0)))
-	var white := Color(0.94, 0.93, 0.88)
-	var red := Color(0.72, 0.1, 0.08)
-	B.mesh(k, B.boxm(Vector3(2.6, 0.9, 2.0)), Vector3(0, 0.45, 0), red)  # alaosa
-	B.mesh(k, B.boxm(Vector3(2.6, 1.3, 2.0)), Vector3(0, 1.55, 0.0), white)
-	B.mesh(k, B.boxm(Vector3(1.8, 0.8, 0.04)), Vector3(0, 1.5, -1.01), Color(0.15, 0.12, 0.1))  # luukku auki
-	B.mesh(k, B.boxm(Vector3(2.0, 0.06, 0.45)), Vector3(0, 0.95, -1.2), Color(0.85, 0.85, 0.82))  # tiski
-	B.mesh(k, B.boxm(Vector3(2.9, 0.12, 2.4)), Vector3(0, 2.26, 0), Color(0.25, 0.25, 0.27))  # katto
-	for st in 6:  # raidallinen markiisi
-		var aw := B.mesh(k, B.boxm(Vector3(0.48, 0.03, 0.8)), Vector3(-1.2 + st * 0.48, 2.05, -1.32), red if st % 2 == 0 else white)
-		aw.rotation.x = 0.35
-	var sign := Kyltit.valolaatikko(k, "GRILLI · MAKKARAPERUNAT", Color(0.95, 0.82, 0.2), Color(0.6, 0.05, 0.05), {"font": 40, "fontti": "cooper", "syv": 0.14})
-	sign.position = Vector3(0, 2.33 + float(sign.get_meta("height")) / 2.0, -0.98)
-	sign.rotation.y = PI
-	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(0, 2.0, -1.6)
-	lamp.light_color = Color(1.0, 0.85, 0.55)
-	lamp.light_energy = 1.2
-	lamp.omni_range = 7.0
-	k.add_child(lamp)
-	# Penkkipöytä kioskin vieressä ja kaksi syöjää.
-	var tbl := Node3D.new()
-	tbl.position = k.transform * Vector3(3.2, 0, -1.5)  # k on tämän solmun lapsi (ei to_global: taustarakennuksessa irti puusta)
-	tbl.position.y = h(tbl.position.x, tbl.position.z)
-	tbl.rotation.y = k.rotation.y
-	add_child(tbl)
-	var wood := Color(0.55, 0.38, 0.22)
-	B.mesh(tbl, B.boxm(Vector3(0.8, 0.05, 1.8)), Vector3(0, 0.75, 0), wood)
-	for sx in [-0.65, 0.65]:
-		B.mesh(tbl, B.boxm(Vector3(0.3, 0.05, 1.8)), Vector3(sx, 0.45, 0), wood)
-		for lz in [-0.7, 0.7]:
-			B.mesh(tbl, B.boxm(Vector3(0.06, 0.45, 0.06)), Vector3(sx, 0.22, lz), wood.darkened(0.2))
-	for lz in [-0.7, 0.7]:
-		B.mesh(tbl, B.boxm(Vector3(0.06, 0.75, 0.06)), Vector3(0, 0.37, lz), wood.darkened(0.2))
-	_kiosk = k
-	_kiosk_table = tbl
-	for sx in [-1.0, 1.0]:
-		B.mesh(tbl, B.boxm(Vector3(0.2, 0.03, 0.14)), Vector3(sx * 0.2, 0.79, 0.3 * sx), Color(0.95, 0.95, 0.9))  # pahvilautanen
-	# Tupakkapaikka oven pielessä (ajoalueen ulkopuolella): kolme tupakoijaa ja tuhkakuppi tolpassa.
-	var smoke_c := Vector2(lava_door.x, lava_door.z) + Vector2(side * 2.5, -11.0)
-	if drivable(smoke_c.x, smoke_c.y):
-		smoke_c = Vector2(lava_door.x, lava_door.z) + Vector2(side * 2.5, 11.0)
-	if not drivable(smoke_c.x, smoke_c.y) and not wet(smoke_c.x, smoke_c.y, 0.3):
-		var sy := h(smoke_c.x, smoke_c.y)
-		B.mesh(_lava_outside, B.cyl(0.03, 0.03, 1.0, 6), Vector3(smoke_c.x, sy + 0.5, smoke_c.y), Color(0.3, 0.3, 0.32))
-		B.mesh(_lava_outside, B.cyl(0.12, 0.1, 0.12, 10), Vector3(smoke_c.x, sy + 1.02, smoke_c.y), Color(0.55, 0.55, 0.58))
-		_smoke_c = smoke_c
+	for i in LavanTalo.KOJUT.size():
+		var p: Vector2 = LavanTalo.KOJUT[i]
+		var y := -INF
+		for o: Vector2 in [Vector2(-2.9, -1.9), Vector2(2.9, -1.9), Vector2(-2.9, 1.9), Vector2(2.9, 1.9), Vector2.ZERO]:
+			y = maxf(y, h(p.x + o.x, p.y + o.y))
+		var k := Node3D.new()
+		k.name = ["LavanKaymala", "LavanGrilli"][i]
+		k.position = Vector3(p.x, y + 0.02, p.y)
+		k.rotation.y = PI  # etuseinä (-Z) etelään lavaa kohti
+		add_child(k)  # koppi näkyy aina, väki vain tanssien aikaan
+		LavanTalo.koju(k, i == 1)
+		if i == 1:
+			_kiosk = k
+			lava_kiosk = k.position
+	# Retkipöytä kioskin vieressä ja kaksi annosta.
+	var tp := _kiosk.transform * Vector3(-4.6, 0, -3.2)
+	tp.y = h(tp.x, tp.z)
+	_kiosk_table = Retki.piknikpoyta(self, tp, 0.12)
+	var ruoat := Muoto.new()
+	for s: float in [-1.0, 1.0]:
+		LavanTalo.annos(ruoat, Vector3(s * 0.42, 0.762, s * 0.17), 5 + int(s))
+	ruoat.solmu(_kiosk_table)
+	# Tupakkapaikka: tuhkakuppi tolpassa.
+	_smoke_c = lava_kartalle(18.2, -20.4)
+	var tuhka := Muoto.new()
+	var ty := h(_smoke_c.x, _smoke_c.y)
+	var teras := B.mat(Color(0.42, 0.43, 0.45))
+	tuhka.tanko(Vector3(_smoke_c.x, ty - 0.1, _smoke_c.y), Vector3(_smoke_c.x, ty + 0.95, _smoke_c.y), 0.024, teras, -1.0, 10)
+	tuhka.sorvi(Vector3(_smoke_c.x, ty + 0.93, _smoke_c.y), Vector3.UP, [Vector2(0, 0), Vector2(0.09, 0.0), Vector2(0.11, 0.10), Vector2(0.10, 0.10), Vector2(0.085, 0.03), Vector2(0, 0.03)], teras, 18)
+	tuhka.solmu(_lava_outside)
 
 
 ## Järkkäritappelun kehä lavan pihalla (V-749): 15 x 4 m tasaisin vapaa kaistale lavan oven puoleisen seinän edessä. Palauttaa
 ## paikan tämän solmun koordinaateissa: X = kehän suunta seinää pitkin, +Z = lavasta poispäin (kameran puoli). Kehä kallistuu
 ## maan mukaan, jotta jalat eivät jää ilmaan eivätkä maan alle.
-const KEHA_ETAISYYS := [5.5, 6.5, 7.5]
+const KEHA_ETAISYYS := [4.5, 5.5, 6.5]
+const KEHA_SEINA := 25.7  # eteissiiven etuseinä lavan keskeltä
 func lava_keha() -> Transform3D:
 	var ulos := lava_out
 	var pitkin := Vector3.UP.cross(ulos)  # X, jolla Z = ulos
-	var hw := _lava_dims.x / 2.0
-	var hl := _lava_dims.y / 2.0
-	var esteet: Array = [[lava_kiosk, 3.4], [yard_teens_pos, 3.0], [lava_center + ulos * (hw + 2.2) + Vector3(0, 0, 4.2), 1.9]]
+	var esteet: Array = [[lava_kiosk, 3.4], [yard_teens_pos, 3.0]]
+	for q: Vector2 in LavanTalo.KOJUT:
+		esteet.append([Vector3(q.x, 0, q.y), 3.4])
 	if _smoke_c != Vector2.INF:
 		esteet.append([Vector3(_smoke_c.x, 0, _smoke_c.y), 2.4])
 	if _kiosk_table != null:
@@ -2708,8 +2698,9 @@ func lava_keha() -> Transform3D:
 	var paras := INF
 	var tulos := Transform3D(Basis(pitkin, Vector3.UP, ulos), lava_door)
 	for d: float in KEHA_ETAISYYS:
-		for k in int(2.0 * hl) + 1:
-			var c := lava_center + ulos * (hw + d) + pitkin * (k - hl)
+		for k in 37:
+			var sivu := k - 18.0 + LavanTalo.OVI.x  # oven kohdalta kumpaankin suuntaan
+			var c := lava_center + ulos * (KEHA_SEINA + d) - pitkin * sivu
 			# Esteet kaistaleen (puolikkaat 7,5 x 2 m) ja kameran (6,5–9,5 m ulospäin) tiellä.
 			var tukossa := false
 			for e: Array in esteet:
@@ -2746,7 +2737,7 @@ func lava_keha() -> Transform3D:
 				for iz in range(-2, 3):
 					var p := c + pitkin * ix + ulos * iz
 					virhe = maxf(virhe, absf(h(p.x, p.z) - (y0 + kx * ix + kz * iz)))
-			var hinta := virhe + 0.4 * (absf(kx) + absf(kz)) + 0.004 * absf(k - hl)
+			var hinta := virhe + 0.4 * (absf(kx) + absf(kz)) + 0.004 * absf(k - 18.0)
 			if hinta < paras:
 				paras = hinta
 				var x := (pitkin + Vector3.UP * kx).normalized()
@@ -2767,7 +2758,7 @@ func _build_lava_kiosk_people() -> void:
 	# Grillaaja luukulla ja jono.
 	var cook := Looks.make(_lava_outside, {"shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.22), "hair": "Hair_Buzzed",
 		"hair_color": Color(0.3, 0.25, 0.2), "height": 1.76, "belly": 0.6, "shoe": "tyokenka"})
-	cook.position = to_local(k.to_global(Vector3(0.2, 0.0, -0.3)))
+	cook.position = k.transform * Vector3(0.2, 0.04, -1.25)
 	cook.rotation.y = k.rotation.y
 	cook.play("Idle_Talking", 0.0)
 	var looks := [
@@ -2780,16 +2771,16 @@ func _build_lava_kiosk_people() -> void:
 	]
 	for i in looks.size():
 		var q := Looks.make(_lava_outside, looks[i])
-		var lp := Vector3(-0.3 + i * 0.25, 0, -1.9 - i * 0.9)
-		q.position = to_local(k.to_global(lp))
+		q.position = k.transform * Vector3(-0.3 + i * 0.25, 0, -2.75 - i * 0.9)
 		q.position.y = h(q.position.x, q.position.z)
 		q.rotation.y = k.rotation.y + PI
 		q.play("Idle_Talking" if i == 0 else "Idle", 0.0)
-	for sx in [-1.0, 1.0]:
-		var e := Looks.make(_lava_outside, looks[1 if sx < 0 else 2])
-		e.position = to_local(tbl.to_global(Vector3(sx * 0.7, 0.04, 0.3 * sx)))
-		e.rotation.y = tbl.rotation.y + (PI / 2.0 if sx < 0 else -PI / 2.0)
-		e.play("Sitting_Talking" if sx < 0 else "Sitting_Idle", 0.0)
+	for s: float in [-1.0, 1.0]:  # syöjät pöydän penkeillä vastakkain, istuma mitataan penkin pinnasta
+		var e := Looks.make(_lava_outside, looks[1 if s < 0 else 2])
+		e.play("Sitting_Talking" if s < 0 else "Sitting_Idle", 0.0)
+		var p := tbl.transform * Vector3(s * 0.42, 0, s * 0.72)
+		var eteen := tbl.basis * Vector3(0, 0, -s)
+		Pose.istu_pinnalle(e, tbl, Vector2(p.x, p.z), eteen, h(p.x + eteen.x * 0.35, p.z + eteen.z * 0.35))
 	if _smoke_c == Vector2.INF:
 		return
 	var smoke_c := _smoke_c
@@ -2811,7 +2802,7 @@ func _build_lava_kiosk_people() -> void:
 
 
 ## Lavan väki tanssien aikaan: pareja tanssilattialla ja penkeillä seinien vierillä istujia ja juttelijoita.
-func _build_lava_crowd(root: Node3D, w: float, l: float, side: float) -> void:
+func _build_lava_crowd(root: Node3D) -> void:
 	_lava_crowd = Node3D.new()
 	_lava_crowd.visible = false
 	root.add_child(_lava_crowd)
@@ -2821,160 +2812,71 @@ func _build_lava_crowd(root: Node3D, w: float, l: float, side: float) -> void:
 	rng.seed = 4242
 	var shirts := [Color(0.85, 0.2, 0.3), Color(0.2, 0.35, 0.75), Color(0.95, 0.85, 0.3), Color(0.25, 0.55, 0.3),
 		Color(0.95, 0.95, 0.95), Color(0.5, 0.2, 0.55), Color(0.15, 0.15, 0.17), Color(0.85, 0.5, 0.2)]
+	var Tanssit: GDScript = load("res://scripts/lava_game.gd")
 	var hairs := ["Hair_SimpleParted", "Hair_Buzzed", "Hair_Long", "Hair_Buns"]
 	var person := func(female: bool) -> Dictionary:
 		var p := {"model": "female" if female else "male", "shirt": shirts[rng.randi() % shirts.size()],
-			"pants": Color(0.15, 0.15, 0.25) if not female else shirts[rng.randi() % shirts.size()],
+			"pants": Color(0.15, 0.15, 0.25) if not female else Tanssit.HOUSUT[rng.randi() % Tanssit.HOUSUT.size()],
 			"hair": hairs[rng.randi() % hairs.size()] if female else hairs[rng.randi() % 2],
-			"hair_color": Color(rng.randf_range(0.1, 0.85), rng.randf_range(0.08, 0.65), 0.1),
+			"hair_color": Tanssit.HIUKSET[rng.randi() % Tanssit.HIUKSET.size()],
 			"height": 1.66 if female else 1.8, "belly": rng.randf_range(0.0, 0.6) if not female else 0.0}
 		p["shoe"] = Shoes.random_type(rng, "aikuinen" if p.belly > 0.3 else "nuori", female)  # vatsakas = aikuinen
 		return p
 	for k in 9:
-		var at := Vector3(rng.randf_range(-w / 2.0 + 4.0, w / 2.0 - 4.0), 0.06, rng.randf_range(-l / 2.0 + 8.5, l / 2.0 - 5.0))
+		var at := LavanTalo.tanssipaikka(rng, false, 0.0)
 		for s2 in 2:
 			var d := Looks.make(_lava_dancers, person.call(s2 == 1))
 			d.position = at + Vector3(0, 0, 0.45 if s2 == 0 else -0.45)
 			d.rotation.y = 0.0 if s2 == 0 else PI
 			d.play("Dance", 0.0, rng.randf_range(0.8, 1.1))
-	# Penkit pitkien seinien vierellä (ovi ei peity) ja niillä istujat.
-	for sx in [-1.0, 1.0]:
-		for k in 3:
-			var z := -l / 2.0 + 9.0 + k * 8.0
-			if sx == side and absf(z) < 4.0:
-				continue
-			var bx: float = sx * (w / 2.0 - 0.7)
-			B.mesh(_lava_crowd, B.boxm(Vector3(0.45, 0.06, 3.0)), Vector3(bx, 0.45, z), Color(0.5, 0.33, 0.18))
-			for lz in [-1.3, 1.3]:
-				B.mesh(_lava_crowd, B.boxm(Vector3(0.4, 0.42, 0.06)), Vector3(bx, 0.21, z + lz), Color(0.4, 0.26, 0.14))
-			for p in 2:
-				var c := Looks.make(_lava_crowd, person.call(rng.randf() < 0.5))
-				c.play("Sitting_Talking" if p == 0 else "Sitting_Idle", 0.0)
-				# Kuten asentotestin tuoli: lantio lankun päälle ja reidet vaakaan jalka-IK:lla (pelkkä animaatio jätti reisien alapinnan
-				# 4 cm lankun sisään; lankun yläpinta 0,48, lattia 0,06). Kasvot salin keskelle.
-				var bench_front := Vector3(-sx, 0, 0)
-				Pose.seat(c, bench_front, Vector3(bx - sx * 0.08, 0.48, z - 0.7 + p * 1.3))
-				Pose.feet_to_floor(c, 0.06, bench_front)
+	# Istujat salin lankkupenkeillä (oulujarven_lava.gd PENKIT).
+	for k: int in [0, 1, 3, 5, 6, 8]:
+		var penkki: Array = LavanTalo.PENKIT[k]
+		var f: Vector2 = penkki[2]
+		var eteen := Vector3(f.x, 0, f.y)
+		var pitkin := Vector2(-f.y, f.x)
+		for p in 2:
+			var c := Looks.make(_lava_crowd, person.call(rng.randf() < 0.5))
+			c.play("Sitting_Talking" if p == 0 else "Sitting_Idle", 0.0)
+			# Lantio lankun päälle ja reidet vaakaan jalka-IK:lla. Kasvot salin keskelle.
+			var q: Vector2 = penkki[0] + pitkin * (-0.7 + p * 1.3) + f * 0.04
+			Pose.seat(c, eteen, Vector3(q.x, LavanTalo.PENKKI_Y, q.y))
+			Pose.feet_to_floor(c, LavanTalo.LATTIA_Y, eteen)
 
 
 func _build_lava() -> void:
 	var lv: Dictionary = data.get("lava", {})
 	if lv.is_empty():
 		return
-	var c := Vector2(lv.x, lv.z)
-	var w: float = lv.w
-	var l: float = lv.l
-	var side: float = lv.get("door_side", 1.0)
-	var lo := INF
+	# Lattia maan ylimmän kohdan päälle: piha on tasainen, itäpäässä sokkelia näkyy vähän enemmän.
 	var hi := -INF
-	for k in 9:
-		var q := c + Vector2((k % 3 - 1) * w / 2.0, (k / 3 - 1) * l / 2.0)
-		lo = minf(lo, h(q.x, q.y))
-		hi = maxf(hi, h(q.x, q.y))
-	var fy := hi + 0.5  # lattia paalujen päällä rinteessä
+	for x in range(-23, 24, 2):
+		for z in range(-25, 22, 2):
+			if Geometry2D.is_point_in_polygon(Vector2(x, z), PackedVector2Array(LavanTalo.POHJA)):
+				var q := lava_kartalle(x, z)
+				hi = maxf(hi, h(q.x, q.y))
 	var root := Node3D.new()
-	root.position = Vector3(c.x, fy, c.y)
+	root.name = "OulujarvenLava"
+	root.transform = LavanTalo.kehys(lv, hi + 0.12)
 	add_child(root)
 	lava_center = root.position
-	lava_out = Vector3(side, 0, 0)
-	lava_door = lava_center + lava_out * (w / 2.0 + 3.5)
+	lava_out = root.basis * Vector3(0, 0, -1)
+	lava_door = root.transform * Vector3(LavanTalo.OVI.x, 0, LavanTalo.OVI.y - 3.5)
 	lava_door.y = h(lava_door.x, lava_door.z)
-	var red := Color(0.55, 0.16, 0.11)
-	var trim := Color(0.93, 0.91, 0.85)
-	var roof := Color(0.66, 0.7, 0.74)  # vaalea pelti (ortokuva 2010)
-	var body := StaticBody3D.new()
-	root.add_child(body)
-	# Sokkeli ja lattia.
-	B.mesh(root, B.boxm(Vector3(w, fy - lo + 0.2, l)), Vector3(0, -(fy - lo) / 2.0 - 0.1, 0), Color(0.5, 0.5, 0.48))
-	B.mesh(root, B.boxm(Vector3(w - 0.4, 0.12, l - 0.4)), Vector3(0, 0.0, 0), Color(0.72, 0.56, 0.36))
-	for k in int(w / 0.6):
-		B.mesh(root, B.boxm(Vector3(0.02, 0.005, l - 0.5)), Vector3(-w / 2.0 + 0.3 + k * 0.6, 0.065, 0), Color(0.55, 0.4, 0.25))
-	body.add_child(B.box_shape(Vector3(w, 0.4, l), Vector3(0, -0.2, 0)))
-	# Seinät: alaosa umpilautaa, ikkunavyö luukut auki (tolpat 2,2 m välein), yläreuna. Ovi oven puolen keskellä.
-	var wall_parts := [[Vector3(0, 0, -l / 2.0), Vector3(1, 0, 0), w], [Vector3(0, 0, l / 2.0), Vector3(1, 0, 0), w],
-		[Vector3(-w / 2.0, 0, 0), Vector3(0, 0, 1), l], [Vector3(w / 2.0, 0, 0), Vector3(0, 0, 1), l]]
-	for wp in wall_parts:
-		var mid: Vector3 = wp[0]
-		var along: Vector3 = wp[1]
-		var length: float = wp[2]
-		var is_door := absf(mid.x - side * w / 2.0) < 0.1 and mid.z == 0.0
-		var n := int(length / 2.2)
-		for k in n:
-			var t := -length / 2.0 + (k + 0.5) * length / n
-			if is_door and absf(t) < 2.4:
-				continue  # pariovet
-			var p := mid + along * t
-			var sz := Vector3(length / n + 0.02, 1.2, 0.15) if along.x != 0.0 else Vector3(0.15, 1.2, length / n + 0.02)
-			B.mesh(root, B.boxm(sz), p + Vector3(0, 0.6, 0), red)
-			body.add_child(B.box_shape(sz + Vector3(0, 1.0, 0), p + Vector3(0, 1.1, 0)))
-			# Avattu luukku vinossa ikkuna-aukon yllä.
-			var sh := B.mesh(root, B.boxm(Vector3(length / n - 0.2, 0.05, 0.9) if along.x != 0.0 else Vector3(0.9, 0.05, length / n - 0.2)),
-				p + Vector3(0, 2.95, 0) - (mid.normalized() * -0.45 if mid.length() > 0.1 else Vector3.ZERO), red.darkened(0.15))
-			sh.rotation = Vector3(0.45 * signf(mid.z), 0, 0) if along.x != 0.0 else Vector3(0, 0, -0.45 * signf(mid.x))
-		for k in n + 1:
-			var t := -length / 2.0 + k * length / n
-			B.mesh(root, B.boxm(Vector3(0.18, 3.2, 0.18)), mid + along * t + Vector3(0, 1.6, 0), trim)
-		var top := Vector3(length, 0.55, 0.16) if along.x != 0.0 else Vector3(0.16, 0.55, length)
-		B.mesh(root, B.boxm(top), mid + Vector3(0, 3.0, 0), red)
-		B.mesh(root, B.boxm(top * (Vector3(1, 0.2, 1.2) if along.x != 0.0 else Vector3(1.2, 0.2, 1))), mid + Vector3(0, 1.22, 0), trim)
-	# Matala harjakatto pituussuunnassa (peltiä), räystäät yli.
-	var pm := PrismMesh.new()
-	pm.size = Vector3(w + 2.0, 3.2, l + 2.0)
-	B.mesh(root, pm, Vector3(0, 3.27 + 1.6, 0), roof)
-	for gz in [-l / 2.0 - 0.05, l / 2.0 + 0.05]:
-		var gable := PrismMesh.new()
-		gable.size = Vector3(w, 3.0, 0.1)
-		B.mesh(root, gable, Vector3(0, 3.27 + 1.5, gz), red)
-	# Esiintymislava pohjoispäädyssä: koroke, takaseinä, vahvistimet ja rummut.
-	var st := Vector3(0, 0, -l / 2.0 + 3.2)
-	B.mesh(root, B.boxm(Vector3(14, 1.0, 5.6)), st + Vector3(0, 0.5, 0), Color(0.3, 0.22, 0.16))
-	body.add_child(B.box_shape(Vector3(14, 1.0, 5.6), st + Vector3(0, 0.5, 0)))
-	B.mesh(root, B.boxm(Vector3(14, 2.8, 0.2)), st + Vector3(0, 2.4, -2.7), Color(0.12, 0.12, 0.2))
-	for x in [-5.5, 5.5]:
-		B.mesh(root, B.boxm(Vector3(1.0, 1.6, 0.7)), st + Vector3(x, 1.8, -1.6), Color(0.1, 0.1, 0.1))
+	_lava_ovet = LavanTalo.rakenna(root, func(x: float, z: float) -> float:
+		var q := lava_kartalle(x, z)
+		return h(q.x, q.y) - root.position.y).ovet
 	# Bändi soittaa lavalla (näkyy ikkunoista, humppa kuuluu pihalle), kun tanssit ovat käynnissä (set_lava_live).
 	lava_band = HumppaBand.new()
-	lava_band.position = st + Vector3(0, 1.0, 0)
+	lava_band.position = LavanTalo.LAVA_ST + Vector3(0, 1.0, 0)
 	lava_band.rotation.y = PI  # yleisö (bändin -Z) tanssilattialle
 	root.add_child(lava_band)
 	lava_band.visible = false
-	_lava_root = root
-	_lava_dims = Vector3(w, l, side)  # bändi ja väki rakennetaan vasta tanssien alkaessa (hahmot ovat raskaita)
-	var band := B.sign_plate(root, "TANSSIT", Color(0.9, 0.75, 0.2), Color(0.12, 0.1, 0.2), 0.5, 70, Color(0.12, 0.1, 0.2), "sivellin", {"laji": Kyltit.PUU})
-	band.position = st + Vector3(0, 2.985, -2.55)  # katon alapinta 3,27 m
-	# Valot sisällä (lämmin), lyhdyt räystään alla.
-	for z in [-12.0, 0.0, 12.0]:
-		var ol := OmniLight3D.new()
-		ol.position = Vector3(0, 3.0, z)
-		ol.omni_range = 18.0
-		ol.light_energy = 0.6
-		ol.light_color = Color(1.0, 0.85, 0.6)
-		root.add_child(ol)
-	# Kyltti oven yllä ja lipunmyynti oven vieressä.
-	var face := side * (w / 2.0 + 0.12)
-	var signp := B.sign_plate(root, "OULUJÄRVEN LAVA", Color(0.95, 0.92, 0.82), Color(0.5, 0.1, 0.08), 0.7, 94, Color(0.5, 0.1, 0.08), "funkis", {"laji": Kyltit.PUU})
-	signp.position = Vector3(face, 3.24 - float(signp.get_meta("height")) / 2.0, 0)  # räystään (3,27 m) alle, avattujen luukkujen väliin
-	signp.rotation.y = side * PI / 2.0
-	var booth := Vector3(side * (w / 2.0 + 2.2), 0, 4.2)
-	B.mesh(root, B.boxm(Vector3(2.0, 2.3, 2.0)), booth + Vector3(0, 1.15 - 0.3, 0), red)
-	B.mesh(root, B.boxm(Vector3(2.4, 0.15, 2.4)), booth + Vector3(0, 2.05, 0), roof)
-	B.mesh(root, B.boxm(Vector3(0.05, 0.6, 1.0)), booth + Vector3(side * 1.02, 1.2, 0), Color(0.15, 0.2, 0.25))
-	var tick := B.sign_plate(root, "LIPUT", Color(0.95, 0.92, 0.82), Color(0.5, 0.1, 0.08), 0.3, 44, Color(0.5, 0.1, 0.08), "funkis", {"laji": Kyltit.PUU})
-	tick.position = booth + Vector3(side * 1.05, 1.75, 0)
-	tick.rotation.y = side * PI / 2.0
-	body.add_child(B.box_shape(Vector3(2.0, 2.3, 2.0), booth + Vector3(0, 0.85, 0)))
-	var poster := B.sign_plate(root, "TANSSIT 20–01", Color(0.2, 0.25, 0.55), Color(1, 0.95, 0.6), 0.35, 44, Color(1, 0.95, 0.6), "lihava", {"laji": Kyltit.PAPERI, "ruuvit": 0.0})
-	poster.position = Vector3(face, 1.6, -3.6)
-	poster.rotation.y = side * PI / 2.0
-	# Portaat ovelta maahan.
-	var steps := int(ceil((fy - lava_door.y) / 0.25))
-	for k in steps:
-		B.mesh(root, B.boxm(Vector3(0.45, 0.25, 4.6)), Vector3(side * (w / 2.0 + 0.25 + k * 0.45), -0.12 - k * 0.25, 0),
-			Color(0.55, 0.55, 0.53))
+	_lava_root = root  # bändi ja väki rakennetaan vasta tanssien alkaessa (hahmot ovat raskaita)
 	_build_lava_lot(lv)
 	_build_lava_fence(lv)
 	_build_lava_youth(lv)
-	_build_lava_gate(lv, side)
+	_build_lava_gate(lv)
 
 
 ## Lavan parkkipaikka aidan ulkopuolella portin edessä: Pahalahdentie (sora) päättyy tähän, ja autot jäävät tänne. Aidan
@@ -7270,6 +7172,7 @@ func _build_urheilutalo() -> void:
 	# Teinit pihalla iltaisin.
 	urheilutalo_yard = Node3D.new()
 	urheilutalo_yard.name = "UrheilutalonPiha"
+	var Tanssit: GDScript = load("res://scripts/lava_game.gd")
 	urheilutalo_yard.visible = false
 	add_child(urheilutalo_yard)
 	var rng := RandomNumberGenerator.new()
@@ -7288,7 +7191,7 @@ func _build_urheilutalo() -> void:
 			var look := {"model": "female" if female else "male", "shirt": shirts[rng.randi() % shirts.size()],
 				"pants": Color(0.16, 0.18, 0.3) if rng.randf() < 0.7 else Color(0.12, 0.12, 0.14),
 				"hair": hairs[rng.randi() % hairs.size()] if female else hairs[rng.randi() % 2],
-				"hair_color": Color(rng.randf_range(0.1, 0.85), rng.randf_range(0.08, 0.65), 0.1),
+				"hair_color": Tanssit.HIUKSET[rng.randi() % Tanssit.HIUKSET.size()],  # luonnolliset sävyt (V-651)
 				"height": rng.randf_range(1.55, 1.66) if female else rng.randf_range(1.62, 1.78), "belly": 0.0}
 			look["shoe"] = Shoes.random_type(rng, "nuori", female)
 			var tp := Looks.make(urheilutalo_yard, look)
@@ -7552,7 +7455,7 @@ var _gate_block: CollisionShape3D
 var _yard_lines: Array = []  # [rajaviivan piste, sisäänpäin osoittava normaali] aidan pätkittäin
 
 
-func _build_lava_gate(lv: Dictionary, side: float) -> void:
+func _build_lava_gate(lv: Dictionary) -> void:
 	var pts: Array = lv.get("fence", [])
 	if pts.size() < 2 or lv.get("gate") == null:
 		return
@@ -7580,22 +7483,20 @@ func _build_lava_gate(lv: Dictionary, side: float) -> void:
 	body.add_child(_gate_block)
 	doors.append({"id": "portti", "pos": gate_out, "out": Vector3(-inward.x, 0, -inward.y), "r": 5.5, "hint": "portille",
 		"text": "Oulujärven lava: lippu portilla"})
-	# Portsarin kierros: portilta lavan ovelle, oven eteen ja pihan nurkkaan.
-	var w: float = lv.w
-	var l: float = lv.l
-	var door := Vector2(lava_door.x, lava_door.z)
-	var route: Array[Vector2] = [gi + inward * 2.0, door + Vector2(side * 4.0, -l * 0.3), door + Vector2(side * 4.0, 0),
-		door + Vector2(side * 4.0, l * 0.35), door + Vector2(side * 4.0, 0), lc + Vector2(side * (w / 2.0 + 6.0), -l / 2.0 - 6.0)]
+	# Portsarin kierros: portilta koppien välistä lavan ovelle, pihan länsipäähän ja takaisin.
+	var vali: Vector2 = (LavanTalo.KOJUT[0] + LavanTalo.KOJUT[1]) / 2.0
+	var ovi := lava_kartalle(LavanTalo.OVI.x, LavanTalo.OVI.y - 5.0)
+	var route: Array[Vector2] = [gi + inward * 2.0, vali + Vector2(0, -6.0), vali + Vector2(0, 5.0), ovi, lava_kartalle(-9.0, -31.0),
+		lava_kartalle(3.0, -33.0), vali + Vector2(0, 5.0), vali + Vector2(0, -6.0)]
 	for q in route:
 		if in_lava_yard(Vector3(q.x, 0, q.y)) and not wet(q.x, q.y, 0.3):
 			portsari_path.append(Vector3(q.x, h(q.x, q.y), q.y))
-	# Teinit parkkipaikan laidalla: mopot, pullot ja kasettisoitin, nojailevat ja istuvat kivellä.
-	var tp := door + Vector2(side * 9.0, l * 0.3)
-	if not in_lava_yard(Vector3(tp.x, 0, tp.y)) or wet(tp.x, tp.y, 0.5):
-		tp = door + Vector2(side * 7.0, -l * 0.15)
+	# Teinit sorapihan länsilaidalla: mopot, pullot ja kasettisoitin, nojailevat ja istuvat kivellä.
+	var tp := lava_kartalle(-17.5, -34.5)
+	var lavalle := (lc - tp).normalized()
 	yard_teens_pos = Vector3(tp.x, h(tp.x, tp.y), tp.y)
-	_build_yard_teens(tp, Vector2(-side, 0))
-	doors.append({"id": "pihanuoret", "pos": yard_teens_pos, "out": Vector3(-side, 0, 0), "r": 5.0, "walk": true, "hint": "teineille",
+	_build_yard_teens(tp, lavalle)
+	doors.append({"id": "pihanuoret", "pos": yard_teens_pos, "out": Vector3(lavalle.x, 0, lavalle.y), "r": 5.0, "walk": true, "hint": "teineille",
 		"text": "Teinit lavan pihalla: juttele"})
 
 
@@ -10167,8 +10068,10 @@ func _raivaa_ajopinnat() -> void:
 		for k in lr.size() - 1:
 			_drive_seg(Vector2(lr[k][0], lr[k][1]), Vector2(lr[k + 1][0], lr[k + 1][1]), 3.5 + RAIVAUS_VARA)
 		# Lava pihoineen niemen kärjessä: puut.binissä on siellä metsää (V-104).
-		var lp := lavan_pohja(LAVA_PIHA)
-		_drive_poly(PackedVector2Array([lp.position, Vector2(lp.end.x, lp.position.y), lp.end, Vector2(lp.position.x, lp.end.y)]), 0.0)
+		_drive_poly(lavan_pohja(LAVA_PIHA), 0.0)
+		_drive_poly(lava_piha(), 1.5)
+		for q: Vector2 in LavanTalo.KOJUT:
+			_drive_ellipse(q, 5.5, 4.5)
 		var polku := lava_polku()
 		for k in polku.size() - 1:
 			_drive_seg(polku[k], polku[k + 1], 3.0)

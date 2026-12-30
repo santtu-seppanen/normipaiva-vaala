@@ -60,7 +60,7 @@ func _build_spots() -> void:
 	var fix_z: float = M.dock_body.position.z + roundf((M.DOCK_FIX_LOCAL.z - M.dock_body.position.z) / 0.55) * 0.55 \
 		if M.dock_body != null else M.DOCK_FIX_LOCAL.z
 	var pump: Vector3 = M.pump_local()
-	var lawn: Rect2 = M.LAWN_RECT
+	var kitku := _kitkupaikka(M.LAWN_RECT)
 	var board: Vector3 = M.dart_board_center()
 	# Työn kohdat: pölkyn päällä seisovan halon pää, tukin yläpinta sahauskohdassa, kompostin pinta, mopon moottorin ja pumpun pultti.
 	var halon_paa := chop + Vector3(0, M.h(chop.x, chop.z) + M.PUU_CHOP_TOP + 0.30, 0)
@@ -134,8 +134,7 @@ func _build_spots() -> void:
 				"sound": "step_grass", "fx": "multa", "prop": "talikko"}],
 			"lines": ["Komposti tarvii happea.", "Tästä tulee ensi kesänä perunamaa.", "Mullan tuoksu. Ihanaa."]},
 		{"id": "nurmi", "task": "nurmi", "use": [M.LAWN_MOWER_LOCAL, 1.6],
-			"steps": [{"at": Vector3(lawn.position.x + lawn.size.x * randf_range(0.3, 0.7), 0, lawn.position.y + lawn.size.y * randf_range(0.3, 0.7)),
-				"look": Vector3(lawn.get_center().x + 3.0, 0, lawn.get_center().y), "anim": "Fixing_Kneeling", "beat": 4.0, "sound": "cloth", "prop": "polvi"}],
+			"steps": [{"at": kitku[0], "look": kitku[1], "anim": "Fixing_Kneeling", "beat": 4.0, "sound": "cloth", "prop": "polvi"}],
 			"lines": ["Voikukat pois, ennen ku ne leviää.", "Rikkaruohot on sitkeitä ku Vaalan mummot.", "Nurmikko on mökin käyntikortti."]},
 		{"id": "ranni", "task": "ranni", "use": [M.LADDER_LOCAL, 1.5],
 			"steps": [{"at": M.LADDER_LOCAL + Vector3(0.9, 0, -0.7), "look": M.LADDER_LOCAL + Vector3(0.0, 0, 0.8), "anim": "Idle",
@@ -569,6 +568,22 @@ func _fx_tick(delta: float) -> void:
 			_fx.remove_at(i)
 
 
+## Kitkentäpaikka nurmikolla: [paikka, katseen kohde]. Nurmikko on rinteessä, ja polvistujan etu- ja takajalan väli on noin 0,8 m, joten
+## Santtu polvistuu rinteen poikki (korkeuskäyrän suuntaan) ja paikaksi valitaan loivin kuudesta arvotusta: jalat eivät jää maan sisään.
+func _kitkupaikka(lawn: Rect2) -> Array:
+	var paras := []
+	var loivin := INF
+	for i in 6:
+		var p := Vector3(lawn.position.x + lawn.size.x * randf_range(0.3, 0.7), 0, lawn.position.y + lawn.size.y * randf_range(0.3, 0.7))
+		var g := Vector2(mokki.walk_y(p.x + 0.4, p.z) - mokki.walk_y(p.x - 0.4, p.z), mokki.walk_y(p.x, p.z + 0.4) - mokki.walk_y(p.x, p.z - 0.4)) / 0.8
+		if g.length() < loivin:
+			loivin = g.length()
+			var poikki := Vector3(-g.y, 0, g.x).normalized() if g.length() > 0.001 else Vector3.RIGHT
+			var keski := Vector3(lawn.get_center().x, 0, lawn.get_center().y)
+			paras = [p, p + poikki * (3.0 if poikki.dot(keski - p) >= 0.0 else -3.0)]
+	return paras
+
+
 ## Testinäkymä (main.gd mokkipuuhat): Santtu suoraan puuhapaikalle id. Palauttaa false, jos paikkaa ei ole.
 func debug_start(id: String) -> bool:
 	if _spots.is_empty():
@@ -581,7 +596,6 @@ func debug_start(id: String) -> bool:
 			_step = 0
 			var st: Dictionary = sp.steps[0]
 			mokki.santtu_teleport(st.at, st.look)
-			mokki.santtu.position.y = mokki.walk_y(st.at.x, st.at.z)
 			_begin_step()
 			return true
 	return false

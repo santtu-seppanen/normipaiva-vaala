@@ -162,6 +162,7 @@ func run() -> void:
 		await get_tree().process_frame
 		tw += 1
 	main._start_mopo()
+	main.mopo_trip.set_world("vaala")  # kartta rakentuu vasta vaihdosta: muuten odotus kestää täydet 3000 ruutua
 	tw = 0
 	while not main._vaala_valmis() and tw < 3000:
 		await get_tree().process_frame
