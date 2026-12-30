@@ -70,7 +70,7 @@ func run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ajo="):
 			only = a.substr(6)
-	if only in ["kaikki", "tiet", "kohteet", "paluuraja"]:
+	if only in ["kaikki", "tiet", "kohteet", "paluuraja"] or only.begins_with("lava"):
 		# Kaksi karttaa: Vaalan ajot Vaalan kartalla (main.gd _test_mopo). Paluuviivan ylitys veisi mopon välianimaatiolla
 		# Neittävälle kesken ajojen: kielto työntää mopon takaisin kuten pelissä (raja_esto), ja reitit päättyvät ennen viivaa.
 		mp.position = vl.siitari_door + Vector3(0, 0.6, 0)
@@ -1195,22 +1195,22 @@ func _lava_shots(mode: String) -> void:
 	cam.far = 2000.0
 	add_child(cam)
 	main._hud.visible = false
-	var lv: Dictionary = vl.data.lava
-	var side: float = lv.get("door_side", 1.0)
+	# Kohta lavan kehyksestä (oulujarven_lava.gd: -Z pihalle, +X järvelle, y lattiasta).
+	var k: Transform3D = vl.lava_kehys()
 	if mode == "lava":
 		main.clock_min = 21.0 * 60.0
 		vl.set_lava_live(true)
 		for i in 30:
 			await get_tree().process_frame
-		await _snap(cam, c + Vector3(side * 45.0, 12.0, 30.0), c, "_ulko")
-		await _snap(cam, c + Vector3(-60, 120, 60), c, "_yla")
-		await _snap(cam, c + Vector3(side * 16.0, 2.6, 0.0), c + Vector3(0, 1.5, -float(lv.l) / 2.0), "_ikkuna")
-		await _snap(cam, c + Vector3(0, 3.0, 6.0), c + Vector3(0, 1.8, -float(lv.l) / 2.0), "_sisa_lava")
-		await _snap(cam, c + Vector3(-1.5, 2.6, -float(lv.l) / 2.0 + 9.0), c + Vector3(0, 1.6, -float(lv.l) / 2.0 + 2.0), "_bandi", 10)
-		await _snap(cam, c + Vector3(side * 30.0, 5.0, -30.0), c + Vector3(side * 10.0, 0, 0), "_piha")
+		for v: Array in [["_ulko", Vector3(24, 4.5, -36), Vector3(4, 1, -16)], ["_yla", Vector3(-45, 95, -70), Vector3(0, 0, -6)], ["_ovi", Vector3(6, 1.8, -34), Vector3(9.5, 1.8, -17)],
+				["_jarvi", Vector3(52, 5, 14), Vector3(8, 1.5, -2)], ["_ikkuna", Vector3(-1.2, 2.4, 10), Vector3(-13, 1.6, -14)], ["_sisa_lava", Vector3(-8, 2.6, -2), Vector3(-8, 1.8, -21)],
+				["_bandi", Vector3(-9.5, 2.4, -13), Vector3(-8, 1.9, -20.6)], ["_piha", Vector3(-26, 3.0, -30), Vector3(8, 1.0, -34)], ["_portilta", Vector3(6, 2.2, -62), Vector3(6, 2.0, -20)],
+				["_teinit", Vector3(-10, 2.2, -30), Vector3(-17.5, 0.8, -34.5)]]:
+			await _snap(cam, k * (v[1] as Vector3), k * (v[2] as Vector3), v[0], 10)
 		if vl.lava_kiosk != Vector3.INF:
 			var kq: Vector3 = vl.lava_kiosk
-			await _snap(cam, kq + Vector3(-side * 7.0, 3.0, 5.0), kq + Vector3(0, 1.2, 0), "_kioski")
+			await _snap(cam, kq + Vector3(-7.0, 2.4, 8.0), kq + Vector3(0.5, 1.2, 1.5), "_kioski")
+			await _snap(cam, kq + Vector3(0.6, 1.7, 4.6), kq + Vector3(0, 1.3, 0), "_luukku")
 		return
 	main._enter_lava(true)
 	for i in 60:
@@ -1227,7 +1227,7 @@ func _lava_shots(mode: String) -> void:
 			await _snap(cam, eye, tgt, sh[0], 8)
 		return
 	await _snap(get_viewport().get_camera_3d(), lg._cam.global_position, lg._cam.global_position + -lg._cam.global_basis.z, "_peli", 5)
-	await _snap(cam, c + Vector3(-1.5, 2.6, -float(lv.l) / 2.0 + 9.0), c + Vector3(0, 1.6, -float(lv.l) / 2.0 + 2.0), "_peli_bandi", 10)
+	await _snap(cam, k * Vector3(-9.5, 2.4, -13), k * Vector3(-8, 1.9, -20.6), "_peli_bandi", 10)
 	print("LAVA kappale '%s', bändi %s bpm %.0f, tahti %.3f s, musiikki %s" % [lg._song, vl.lava_band.current_song.get("title", "-"),
 		vl.lava_band.bpm, lg._beat, Sfx._music_file])
 	if lg.has_method("request_song"):
@@ -1237,7 +1237,7 @@ func _lava_shots(mode: String) -> void:
 		print("LAVA toive: kappale '%s', bändi %s bpm %.0f, tahti %.3f s, musiikki %s, soi %s" % [lg._song,
 			vl.lava_band.current_song.get("title", "-"), vl.lava_band.bpm, lg._beat, Sfx._music_file,
 			Sfx._music.playing if Sfx._music != null else false])
-		await _snap(cam, c + Vector3(-1.5, 2.6, -float(lv.l) / 2.0 + 9.0), c + Vector3(0, 1.6, -float(lv.l) / 2.0 + 2.0), "_toive", 10)
+		await _snap(cam, k * Vector3(-9.5, 2.4, -13), k * Vector3(-8, 1.9, -20.6), "_toive", 10)
 
 
 
