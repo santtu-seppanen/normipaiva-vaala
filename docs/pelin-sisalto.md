@@ -421,6 +421,11 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   Kotelossa on useampi puoli: "Käännä kotelo" näyttää loput kasetit. Mukana on kolmetoista omaa biisiä pelin paikoista ja hahmoista,
   esim. "Tunturi kulkee", "Vaalasta Jaalankaan" ja "Korpi-Kalle" (`docs/kasettibiisit.md`; ei selainversiossa).
   H soittaa tai pysäyttää ja N vaihtaa seuraavan kasetin. Kuulokkeet päässä vaaran äänet kuuluvat heikommin.
+- **Mix tape:** oma kasetti, jonka pelaaja äänittää kotelossa. Kasetin oikeassa päässä on punainen äänitysnappi: klikkaus lisää biisin
+  nauhan loppuun (napissa näkyy sitten biisin numero nauhalla), toinen klikkaus ottaa sen pois. Vasemmalla sivulla on nauhan
+  kansilehti: A- ja B-puoli, 10 biisiä kummallakin. Kasettia klikkaamalla nauha soi alusta, biisiä klikkaamalla siitä kohdasta, ja
+  rasti ottaa biisin pois. Biisit soivat peräkkäin ja lopusta takaisin alkuun, ja N hyppää nauhan seuraavaan biisiin. Tavallinen
+  kasetti toistaa yhä omaa biisiään. Nauha ja sen kohta tallentuvat.
 
 ### Tervahauta (issue #109, idea 5)
 

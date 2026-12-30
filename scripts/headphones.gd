@@ -1,7 +1,8 @@
 extends Node
 ## Walkman ja kasetit: soitin on aina repussa, ja pelin kaikki biisit ovat kasetteina, yksi biisi kasettia kohden (kasetit()).
 ## Kasetin vaihto: repun kasettikotelo (inventory.gd) tai N (seuraava). Kasetti kääntyy lopussa itsestään (auto reverse), eli sama
-## biisi alkaa alusta. Kuulokkeiden ollessa päässä ympäristöäänet (linnut, varikset, koirat, tuuli) vaimenevat selvästi ja muut äänet
+## biisi alkaa alusta. Mix tape on kasetti, jonka pelaaja äänittää itse kotelossa (mix): sen biisit soivat peräkkäin, ja N hyppää
+## nauhan seuraavaan biisiin. Kuulokkeiden ollessa päässä ympäristöäänet (linnut, varikset, koirat, tuuli) vaimenevat selvästi ja muut äänet
 ## (poliisi, juntti) kuuluvat heikommin ja tunkkaisemmin: kuulokkeissa on riskinsä. Ruudun vasemmassa alakulmassa näkyy soiva biisi.
 ## Kansion MUSIC_DIR 90-luvun biisejä soittavat myös lavan disko, autot ja teinien soittimet (playlist, random_90s, disco_tracks).
 
@@ -27,6 +28,8 @@ const AMB_CUTOFF := 700.0
 const SFX_DB := -9.0      # vaarat ja muut äänet kuuluvat heikommin
 const SFX_CUTOFF := 2200.0
 const SONG_DB := -6.0
+const MIX_PUOLI := 10  # biisejä mix tapen puolella (A ja B)
+const MIX_MAX := MIX_PUOLI * 2
 
 var found := true  # kuuluu aina varusteisiin
 var on := false
@@ -34,6 +37,8 @@ var title := ""  # soiva biisi
 var _player: AudioStreamPlayer
 var lista: Array = []  # kasetit()
 var _idx := -1  # soittimessa oleva kasetti
+var mix: Array[String] = []  # mix tapen biisit (polut) äänitysjärjestyksessä
+var mix_i := -1  # mix tape soittimessa: nauhan kohdalla oleva biisi (-1 = soittimessa on tavallinen kasetti)
 var kuuntelu := false  # kasettikotelo auki repussa: biisi soi, vaikka peli on tauolla
 var _fx := {}  # väylä -> omat efektit [lowpass, amplify]
 
@@ -43,7 +48,7 @@ func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	_player.bus = "Music"
 	_player.volume_db = SONG_DB
-	_player.finished.connect(func() -> void: _player.play())  # auto reverse
+	_player.finished.connect(_loppui)
 	add_child(_player)
 	for b in [["Ambience", AMB_CUTOFF, AMB_DB], ["SFX", SFX_CUTOFF, SFX_DB]]:
 		var bi := AudioServer.get_bus_index(b[0])
@@ -132,10 +137,19 @@ func kasetti() -> Dictionary:
 	return lista[_idx] if _idx >= 0 and _idx < lista.size() else {}
 
 
+## Kasetin numero kotelossa (-1 = ei ole).
+func nro(polku: String) -> int:
+	for i in lista.size():
+		if lista[i].path == polku:
+			return i
+	return -1
+
+
 ## Kasetti i soittimeen ja kuulokkeet päähän.
 func vaihda(i: int) -> void:
 	if i < 0 or i >= lista.size():
 		return
+	mix_i = -1
 	_idx = i
 	var k: Dictionary = lista[i]
 	_player.stream = Iskelmat.stream(k.path)
@@ -146,9 +160,67 @@ func vaihda(i: int) -> void:
 	_player.stream_paused = _tauolla()
 
 
-## Jatko tallennuksesta: kasetti i soimaan kohdasta s (sekunteina).
-func jatka(i: int, s: float) -> void:
-	vaihda(i)
+## Biisi loppui: mix tape jatkuu seuraavaan (lopusta alkuun), tavallinen kasetti kääntyy (auto reverse).
+func _loppui() -> void:
+	if mix_i >= 0 and mix.size() > 1:
+		soita_mix(mix_i + 1)
+	else:
+		_player.play()
+
+
+## Mix tape soittimeen ja soimaan nauhan biisistä k (yli menevä alkaa alusta). Biisi, jota kotelossa ei ole, ohitetaan.
+func soita_mix(k: int) -> void:
+	for n in mix.size():
+		var j := posmod(k + n, mix.size())
+		var i := nro(mix[j])
+		if i >= 0:
+			vaihda(i)
+			mix_i = j
+			return
+
+
+## Äänittää biisin mix tapen loppuun. false = nauha on täynnä tai biisi on jo nauhalla.
+func aanita(polku: String) -> bool:
+	if mix.size() >= MIX_MAX or polku in mix:
+		return false
+	mix.append(polku)
+	return true
+
+
+## Biisi k pois nauhalta. Jos juuri se on kohdalla, tilalle tulee seuraava; tyhjentynyt nauha vaihtuu biisin omaan kasettiin.
+func poista_mix(k: int) -> void:
+	if k < 0 or k >= mix.size():
+		return
+	mix.remove_at(k)
+	if mix_i > k:
+		mix_i -= 1
+	elif mix_i == k:
+		mix_i = -1
+		if on:
+			soita_mix(k)
+		elif not mix.is_empty():
+			_mix_valmiiksi(k)
+
+
+func tyhjenna_mix() -> void:
+	mix.clear()
+	mix_i = -1
+
+
+## Mix tape soittimeen biisin k kohdalle ilman soittoa.
+func _mix_valmiiksi(k: int) -> void:
+	mix_i = posmod(k, mix.size())
+	_idx = nro(mix[mix_i])
+	_player.stream = null  # toggle() lataa biisin
+
+
+## Jatko tallennuksesta: kasetti i (tai mix tapen biisi m) soimaan kohdasta s (sekunteina).
+func jatka(i: int, s: float, m := -1) -> void:
+	if m >= 0 and m < mix.size():
+		soita_mix(m)
+		i = _idx
+	else:
+		vaihda(i)
 	if _idx == i:
 		_player.play(s)
 		_player.stream_paused = _tauolla()
@@ -156,16 +228,44 @@ func jatka(i: int, s: float) -> void:
 
 ## Kasetti valmiiksi soittimeen ilman soittoa (tallennuksesta).
 func aseta(polku: String) -> void:
-	for i in lista.size():
-		if lista[i].path == polku:
-			_idx = i
+	var i := nro(polku)
+	if i >= 0:
+		_idx = i
+
+
+## Kasetit uudelleen, kun loputkin biisit ovat latautuneet (main.gd): soittimen kasetti pysyy samana, vaikka numerot muuttuvat.
+func lue_kasetit() -> void:
+	var nyt: String = kasetti().get("path", "")
+	lista = kasetit()
+	aseta(nyt)
+
+
+## Nauhalta pois biisit, joita kotelossa ei ole (esim. tallennus versiosta, jossa niitä oli enemmän).
+func siivoa_mix() -> void:
+	for k in range(mix.size() - 1, -1, -1):
+		if nro(mix[k]) < 0:
+			poista_mix(k)
+
+
+## Mix tape tallennuksesta: biisit ja nauhan kohta, jos nauha oli soittimessa (-1 = ei ollut).
+func aseta_mix(biisit: Array, m: int) -> void:
+	mix.clear()
+	for b in biisit:
+		if b is String:
+			aanita(b)
+	mix_i = -1
+	if m >= 0 and m < mix.size():
+		_mix_valmiiksi(m)
 
 
 func toggle() -> bool:
 	if not found or lista.is_empty():
 		return false
 	if not on and _player.stream == null:
-		vaihda(maxi(_idx, 0))
+		if mix_i >= 0:
+			soita_mix(mix_i)
+		else:
+			vaihda(maxi(_idx, 0))
 		return true
 	on = not on
 	_apply()
@@ -173,9 +273,11 @@ func toggle() -> bool:
 	return true
 
 
-## Seuraava kasetti kotelosta.
+## Seuraava kasetti kotelosta, tai mix tapen seuraava biisi, kun nauha on soittimessa.
 func next() -> void:
-	if not lista.is_empty():
+	if mix_i >= 0:
+		soita_mix(mix_i + 1)
+	elif not lista.is_empty():
 		vaihda((_idx + 1) % lista.size())
 
 
@@ -236,4 +338,6 @@ static func disco_tracks() -> Array[String]:
 func hud_text(next_key: String) -> String:
 	if not on:
 		return ""
+	if mix_i >= 0:
+		return "Mix tape %d/%d  ♫ %s   [%s] seuraava biisi" % [mix_i + 1, mix.size(), title, next_key]
 	return "Walkman  ♫ %s   [%s] seuraava kasetti" % [title if title != "" else "–", next_key]
