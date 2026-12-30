@@ -4216,7 +4216,7 @@ func santtu_visit(spot: Vector3, look := Vector3.INF) -> void:
 func santtu_teleport(spot: Vector3, look: Vector3) -> void:
 	if not built:
 		return
-	santtu.position = Vector3(spot.x, h(spot.x, spot.z), spot.z)
+	santtu.position = Vector3(spot.x, walk_y(spot.x, spot.z), spot.z)  # näkyvä maa: karkea h() on paikoin 10 cm sen alla
 	santtu.rotation.y = B.yaw_to(look - spot)
 	santtu.play("Idle", 0.2)
 	_santtu_path.clear()

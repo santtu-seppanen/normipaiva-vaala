@@ -581,7 +581,6 @@ func debug_start(id: String) -> bool:
 			_step = 0
 			var st: Dictionary = sp.steps[0]
 			mokki.santtu_teleport(st.at, st.look)
-			mokki.santtu.position.y = mokki.walk_y(st.at.x, st.at.z)
 			_begin_step()
 			return true
 	return false
