@@ -1,10 +1,12 @@
 extends Node3D
 ## Oulujärven lavan rakennus (scripts/oulujarven_lava.gd) ilman karttaa ja väkeä: ulkokuvat samoista suunnista kuin vuoden 2009 valokuvat ja
 ## sisäkuvat jokaisesta tilasta. Tarkistaa verkkojen normaalit ja pinta-alat ja että tanssijoiden paikat ovat vapaita.
-## Ajo: tools/testit/aja.sh tscn tools/testit/lava_kuvat.tscn [--vain=ulko|sisa]
+## Ajo: tools/testit/aja.sh tscn tools/testit/lava_kuvat.tscn [--vain=ulko|sisa|tv]
 
 const Lava := preload("res://scripts/oulujarven_lava.gd")
 const B := preload("res://scripts/build.gd")
+const Tv := preload("res://scripts/tv_ryhma.gd")
+const Asento := preload("res://tools/testit/asento.gd")
 
 var _out := "user://"
 var _cam: Camera3D
@@ -23,6 +25,62 @@ func _kuva(nimi: String, mista: Vector3, minne: Vector3, fov := 55.0) -> void:
 	_cam.look_at_from_position(mista, minne)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_out.path_join(nimi + ".png"))
+
+
+## Valssin TV-ryhmä (tv_ryhma.gd) omalla paikallaan: kädet kiinni tangoissa, ei läpimenoja, ja puomi, mikki ja ryhmä TV-kuvan
+## ulkopuolella (sama kamera kuin lava_game.gd _capture_tv, koko 16:9-ruutu).
+func _tv_ryhma() -> void:
+	var peli: GDScript = load("res://scripts/lava_game.gd")
+	var g: Node3D = peli.new()
+	var paikka: Vector3 = g._tv_cam_pos
+	g.free()
+	var n := Node3D.new()
+	n.position = Vector3(paikka.x, Lava.LATTIA_Y, paikka.z)
+	add_child(n)
+	n.look_at(Lava.TANSSI, Vector3.UP)
+	var o: Dictionary = Tv.tee(n)
+	(o.valo as SpotLight3D).look_at(Lava.TANSSI + Vector3(0, 0.44, 0), Vector3.UP)
+	for i in 20:
+		await get_tree().process_frame
+	for nimi: String in ["kuvaaja", "aanimies"]:
+		var ch: Node3D = o[nimi]
+		_ok(Asento.solids(ch, self, 4.0) == 0, "%s ei ole minkään sisällä" % nimi)
+	# Käden luun etäisyys tangon akselista: ote on kiinni, kun kämmenen luu on alle 10 cm päässä.
+	var a: Node3D = o.aanimies
+	for q: Array in [[a, "hand_r", Tv.OTE_TAKA], [a, "hand_l", Tv.OTE_ETU]]:
+		var d: float = (q[0].bone_position(q[1]) as Vector3).distance_to(q[2])
+		_ok(d < 0.13, "äänimiehen %s puomilla (%.3f m)" % [q[1], d])
+	var kohde := Lava.TANSSI + Vector3(0, 1.1, 0)
+	var linssi := paikka + (kohde - paikka).normalized()
+	_cam.fov = 38.0
+	_cam.look_at_from_position(linssi, kohde)
+	var ryhma := []
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		var bb := mi.global_transform * mi.get_aabb()
+		for k in 8:
+			ryhma.append([mi, bb.get_endpoint(k)])
+	var kuvassa := {}
+	for q: Array in ryhma:
+		if _cam.is_position_in_frustum(q[1]):
+			kuvassa[String((q[0] as Node).name)] = true
+	# Puomi mitataan pisteittäin pitkin putkea (rajauslaatikko on vino putki kulmasta kulmaan).
+	var ak: Vector3 = (Tv.OTE_ETU - Tv.OTE_TAKA).normalized()
+	var osuu := 0
+	for k in 60:
+		var p: Vector3 = a.global_transform * (Tv.OTE_TAKA + ak * (0.055 * k))
+		if _cam.is_position_in_frustum(p) or _cam.is_position_in_frustum(p + Vector3(0, -0.35 if k > 50 else 0.0, 0)):
+			osuu += 1
+	kuvassa.erase("Mikkipuomi")
+	_ok(osuu == 0, "puomi ja mikki TV-kuvan ulkopuolella (%d pistettä kuvassa)" % osuu)
+	_ok(kuvassa.is_empty(), "ryhmä TV-kuvan ulkopuolella %s" % [kuvassa.keys()])
+	await _kuva("tv_kuva", linssi, kohde, 38.0)
+	var x := n.global_transform
+	for k: Array in [["tv_ryhma", Vector3(-2.6, 1.9, -5.0), Vector3(-0.2, 1.5, 0), 50.0], ["tv_edesta", Vector3(0.3, 1.5, -2.6), Vector3(0, 1.3, 0.2), 45.0],
+			["tv_kamera_oikea", Vector3(1.5, 1.7, -0.9), Vector3(0, 1.42, 0.12), 38.0], ["tv_kamera_vasen", Vector3(-1.3, 1.8, 1.0), Vector3(0, 1.45, 0.2), 45.0],
+			["tv_kuvaaja", Vector3(1.6, 1.6, 0.9), Vector3(0, 1.3, 0.75), 45.0], ["tv_aanimies", Tv.AANIMIES + Vector3(-0.2, 1.7, -2.4), Tv.AANIMIES + Vector3(0, 1.45, 0), 45.0],
+			["tv_aanimies_taka", Tv.AANIMIES + Vector3(1.0, 2.1, 1.7), Tv.AANIMIES + Vector3(0, 1.6, 0), 45.0], ["tv_valo", Vector3(0.8, 2.0, -1.6), Tv.VALO + Vector3(0, 1.9, 0), 55.0],
+			["tv_ylta", Vector3(0.0, 4.2, -1.2), Vector3(-0.2, 0, -0.3), 60.0]]:
+		await _kuva(k[0], x * (k[1] as Vector3), x * (k[2] as Vector3), k[3])
 
 
 func _ready() -> void:
@@ -100,7 +158,7 @@ func _ready() -> void:
 		["sisa_sali_etela", Vector3(-15, 1.8, 12.5), Vector3(-3, 1.9, -12), 70.0], ["sisa_baari", Vector3(-12.5, 1.7, -8), Vector3(-22, 1.3, -4), 60.0], ["sisa_julisteet", Vector3(-9, 1.7, 4), Vector3(0, 1.7, 7), 65.0],
 		["sisa_disko", Vector3(1.5, 1.8, 12.5), Vector3(20, 1.2, 1), 70.0], ["sisa_disko_ikk", Vector3(9, 1.7, 5), Vector3(23, 1.6, 6), 65.0], ["sisa_dj", Vector3(9, 1.8, 1), Vector3(8, 1.3, 18), 65.0],
 		["sisa_koillinen", Vector3(1.2, 1.8, -3), Vector3(12, 1.8, -15), 70.0], ["sisa_katto", Vector3(-12, 1.6, 3), Vector3(-6, 5.0, -5), 65.0]]
-	if vain != "sisa":
+	if vain != "sisa" and vain != "tv":
 		for k: Array in ulko:
 			await _kuva(k[0], k[1], k[2], k[3])
 		for k: Array in [["koppi_grilli", 1, Vector3(-3.6, 1.7, -7.5), Vector3(0, 1.5, -1.9), 55.0], ["koppi_luukku", 1, Vector3(0.6, 1.65, -4.4), Vector3(0, 1.3, 0), 60.0], ["koppi_kaymala", 0, Vector3(3.4, 1.7, -7.0), Vector3(0, 1.3, -1.9), 55.0],
@@ -108,7 +166,9 @@ func _ready() -> void:
 			var x: Transform3D = _kopit[k[1]].transform
 			await _kuva(k[0], x * (k[2] as Vector3), x * (k[3] as Vector3), k[4])
 	Lava.ovet_auki(osat.ovet, true)  # valaisee myös salin
-	if vain != "ulko":
+	if vain == "tv":
+		await _tv_ryhma()
+	elif vain != "ulko":
 		for k: Array in sisa:
 			await _kuva(k[0], k[1], k[2], k[3])
 	else:

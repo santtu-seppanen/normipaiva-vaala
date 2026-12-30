@@ -4108,7 +4108,7 @@ func _on_korkkilapsy_finished(won: Array, quit: bool) -> void:
 		tilat.first("korkkilapsy_voitto", 0.3)
 		tilat.add("moraali", 0.1)
 	_save_game()
-	_show_message(("Lopetit kesken. " if quit else "") + "Korkkiläpsystä %d korkkia (panos 3)%s." % [won.size(),
+	_show_message(("Lopetit kesken. " if quit else "") + "Korkkiläpsystä %d %s (panos 3)%s." % [won.size(), "korkki" if won.size() == 1 else "korkkia",
 		(", uusi: " + ", ".join(uudet)) if not uudet.is_empty() else ""], 4.0)
 
 

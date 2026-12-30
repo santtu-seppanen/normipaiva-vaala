@@ -26,6 +26,7 @@ const Headphones := preload("res://scripts/headphones.gd")
 const Band := preload("res://scripts/humppa_band.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Talo := preload("res://scripts/oulujarven_lava.gd")
+const TvRyhma := preload("res://scripts/tv_ryhma.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Ravintola := preload("res://scripts/ravintola.gd")
 
@@ -47,7 +48,7 @@ const JUHANNUS_BAND := "VAALAN TÄHTIORKESTERI"
 var juhannus := false
 ## TV-kuvaus: kameraryhmä tanssilattian laidalla, ja tanssista otetaan kuva lähetykseen (tv_shot).
 var tv := false
-var _tv_cam_pos := Talo.TANSSI + Vector3(5.4, 1.64, 5.4)
+var _tv_cam_pos := Talo.TANSSI + Vector3(5.4, TvRyhma.LINSSI_Y, 5.4)
 var _tv_taken := false
 const SONGS := ["Humppa Oulujärven rannalla", "Letkajenkka", "Vaalan humppa", "Säkkijärven polkka humpaten",
 	"Kesäillan valssi"]
@@ -231,44 +232,17 @@ func _update_disco_floor() -> void:
 		_spots[k].position = mid + Vector3(cos(a) * (3.2 + k * 0.8), 0, sin(a * 1.3) * 4.4)
 
 
-## TV-ryhmä tanssilattian laidalla: kamera jalustalla, kuvaaja, äänimies puomimikin kanssa, valo ja kyltti.
+## TV-ryhmä tanssilattian laidalla (tv_ryhma.gd): kamera kuvaajineen, äänimies puomin kanssa kuvan ulkopuolella ja kuvausvalo.
 func _build_tv_crew() -> void:
-	var c := _tv_cam_pos
-	for k in 3:  # jalusta
-		var a := TAU * k / 3.0
-		B.mesh(self, B.cyl(0.02, 0.02, 1.4, 6), Vector3(c.x + cos(a) * 0.25, 0.65, c.z + sin(a) * 0.25), Color(0.15, 0.15, 0.15))
-	var cam := Node3D.new()
-	cam.position = c
-	add_child(cam)
-	B.mesh(cam, B.boxm(Vector3(0.3, 0.32, 0.7)), Vector3.ZERO, Color(0.12, 0.12, 0.13))
-	B.mesh(cam, B.cyl(0.1, 0.12, 0.3, 12), Vector3(0, 0, -0.45), Color(0.05, 0.05, 0.06)).rotation.x = PI / 2.0
-	B.mesh(cam, B.boxm(Vector3(0.05, 0.05, 0.05)), Vector3(0.1, 0.2, 0.25), Color(1, 0.1, 0.1))  # REC-valo
-	var kohde := Talo.TANSSI
-	cam.look_at(to_global(kohde + Vector3(0, 1.14, 0)), Vector3.UP)
-	var looks := [{"shirt": Color(0.2, 0.2, 0.22), "pants": Color(0.3, 0.3, 0.35), "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.25, 0.2),
-		"height": 1.8, "shoe": "tyokenka"}, {"shirt": Color(0.85, 0.85, 0.8), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_SimpleParted",
-		"hair_color": Color(0.5, 0.4, 0.3), "height": 1.76, "shoe": "tyokenka"}]
-	var crew := Looks.make(self, looks[0])
-	crew.position = c + Vector3(0.6, -1.64, 0.6)
-	crew.look_at(to_global(Vector3(kohde.x, crew.position.y, kohde.z)), Vector3.UP)
-	crew.play("Idle", 0.0)
-	var sound := Looks.make(self, looks[1])
-	sound.position = c + Vector3(-1.4, -1.64, -0.6)
-	sound.look_at(to_global(Vector3(kohde.x, sound.position.y, kohde.z)), Vector3.UP)
-	sound.play("Idle", 0.0)
-	B.mesh(self, B.cyl(0.015, 0.015, 2.6, 6), c + Vector3(-2.0, 0.6, -1.2), Color(0.3, 0.3, 0.3)).rotation.z = 1.0  # puomi
-	B.mesh(self, B.cyl(0.03, 0.03, 2.6, 6), c + Vector3(1.6, -0.4, -1.0), Color(0.2, 0.2, 0.2))  # valojalka
-	var spot := SpotLight3D.new()
-	spot.position = c + Vector3(1.6, 1.0, -1.0)
-	spot.light_energy = 3.0
-	spot.spot_range = 16.0
-	spot.light_color = Color(1.0, 0.95, 0.85)
-	add_child(spot)
-	spot.look_at(to_global(kohde + Vector3(0, 0.44, 0)), Vector3.UP)
-	var tvs := B.sign_plate(self, "KESÄILLAN VALSSI · TV", Color(0.1, 0.15, 0.35), Color(1.0, 1.0, 0.7), 0.3, 40, Color(0.9, 0.9, 0.5), "lihava")
-	tvs.position = c + Vector3(0, 0.45, 0.0)
-	tvs.look_at(to_global(Vector3(kohde.x, tvs.position.y, kohde.z)), Vector3.UP)
-	tvs.rotate_y(PI)
+	var n := Node3D.new()
+	n.name = "TvRyhma"
+	n.position = Vector3(_tv_cam_pos.x, Talo.LATTIA_Y, _tv_cam_pos.z)
+	add_child(n)
+	n.look_at(to_global(Talo.TANSSI), Vector3.UP)
+	var osat := TvRyhma.tee(n)
+	(osat.valo as SpotLight3D).look_at(to_global(Talo.TANSSI + Vector3(0, 0.44, 0)), Vector3.UP)
+	for q: Vector3 in [Vector3.ZERO, TvRyhma.KUVAAJA, TvRyhma.AANIMIES, TvRyhma.VALO]:  # yleisö ei tanssi ryhmän läpi
+		_varatut.append(n.transform * q)
 
 
 ## Tanssin keskellä TV-kameran kuva parista: oma näkymä samaan maailmaan (ilman käyttöliittymää) kuvaksi.

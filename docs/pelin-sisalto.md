@@ -987,7 +987,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   Sisätilojen järjestys on osin arvio (`docs/avoimet-viat.md` V-104). Lippu (12 mk) ostetaan portilta, jossa portsari leimaa käden (töissä klo 18–02; päivällä portti on auki eikä pihalla olla pummilla). Lavalla soittaa Humppaveikot (laulaja, harmonikka,
   kitara, basso, rummut) ja yleisö tanssii. Iltaisin klo 20–24 pihalla käy järkkäri, jonka kanssa voi tapella lavan pihalla
   (kerran päivässä), ja parkkipaikalla seisoo muutama auto. **Juhannusaattona** (perjantai) niemen rannassa palaa kokko, lavalla on
-  juhannustanssit ja TV-ryhmä kuvaa Kesäillan valssia (onnistunut humppa on onnellinen loppu).
+  juhannustanssit ja TV-ryhmä kuvaa Kesäillan valssia (onnistunut humppa on onnellinen loppu). Ryhmässä on Betacam-kamera
+  jalustalla ja sen kuvaaja, äänimies mikkipuomin, kuulokkeiden ja kenttämikserin kanssa sekä kuvausvalo (`tv_ryhma.gd`).
 - **Pummi lavalle ja rakaleima:** rahaton pääsee pihalle pummilla kahlaamalla aidan järvenpuoleisen pään ohi (portsarin
   näkökenttä, riski joutua ulos), tai kopioimalla tuoreen leiman mopon selässä istuvan Markon kädestä (Räkäleima). Kämmen
   kostutetaan ja painetaan leiman päälle paikallaan, kun Marko katsoo muualle: liuku suttaa, liian märkä levittää ja muste
