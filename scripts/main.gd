@@ -53,6 +53,7 @@ const StationInterior := preload("res://scripts/station_interior.gd")
 const ASEMA_INT_POS := Vector3(-2000, 0, 1200)
 ## Walkman ja kasetit (headphones.gd): aina repussa, kuulokkeet vaimentavat linnut ja vaarat.
 const Headphones := preload("res://scripts/headphones.gd")
+const Tuonti := preload("res://scripts/tuonti.gd")
 const TuppiGame := preload("res://scripts/tuppi_game.gd")
 const LettuGame := preload("res://scripts/lettu_game.gd")
 const LoylyGame := preload("res://scripts/loyly_game.gd")
@@ -1212,6 +1213,8 @@ func _ready() -> void:
 			debug_shot = true  # ei päävalikkoa (pikakäynnistys kädenvääntöön ohittaa myös valikon)
 	if not ennakko:  # ennakkovalikossa tunnari soi jo
 		Sfx.music_stop(0.8)  # esim. "Uusi peli" latasi kentän valikosta: musiikki pois, ellei valikko aukea
+	if not debug_shot:
+		Tuonti.tarkista()
 	if loading and not debug_shot:  # mökin piha vaiheittain ennen _resume_at_mokki-kutsua (metsä taustasäikeessä)
 		var defer_farm := true
 		for arg in OS.get_cmdline_user_args():
@@ -1278,6 +1281,9 @@ func _ready() -> void:
 	skip_menu = false
 	if Settings.renderer_auto_saved:
 		_morning_info.append("Yhteensopiva grafiikka on nyt käytössä myös tavallisella käynnistyksellä (vaihda Asetuksista).")
+	var tuomatta := Tuonti.viesti()
+	if tuomatta != "":
+		_morning_info.append(tuomatta)
 	_ajastus("aamun palautus")
 	if _alku_mokki and (not debug_shot or Arki.alku_testi):
 		_show_message(ALKU_TEKSTI, 9.0)
@@ -9363,6 +9369,7 @@ func _set_boots(b: String) -> void:
 ## puhelin alkaa soida, ettei puhelin jää hiljaa tauolle.
 func _phone_keys() -> void:
 	phone.set_shown(_hud.visible)
+	phone.ajossa = _ajaa()
 	if not phone.found or cutscene.busy or _talk_box.is_open() or _item_menu.is_open() or _paper.visible \
 			or _inventory.visible or not state in NIGHT_STATES or CamCtl.typing:
 		return
@@ -9376,6 +9383,16 @@ func _phone_keys() -> void:
 	elif Input.is_action_just_pressed("phone_volume") and phone.on:
 		phone.volume_up()
 		_show_message("Kännykän ääni: %s" % Phone.VOL_NAMES[phone.volume], 1.5)
+
+
+## Pelaaja ajaa mopoa, autoa tai Kaisuan konetta (puhelin soi kovemmalla, phone.gd).
+func _ajaa() -> bool:
+	if state == "in_kajaani":
+		return kajaani != null and kajaani.riding
+	if state != "ulkona" or player == null:
+		return false
+	var kaisua: Node3D = mokki.kaisua if mokki != null else null
+	return (mopo_trip != null and player == mopo_trip.mopo) or (kaisua != null and player in [kaisua.traktori, kaisua.puimuri])
 
 
 var _rasva_game: CanvasLayer
@@ -17318,6 +17335,7 @@ func _start_fishing_vaala() -> void:
 ## laitureilla odottaa vene, ja ajon voi päättää kumpaan tahansa laituriin. Mopo jää satamaan, HUD (tilat) pysyy näkyvissä ja
 ## kävelijä nousee sen laiturin kärkeen, johon ajo päättyi. Lavan laiturista noustaan lavan pihalle ilman leimaa (pummi).
 ## Paikkaa ei tallenneta veneestä (tallennus pitää viimeisen vapaan paikan ennen venettä, _jatko_nyt).
+var _muskelivene: Node3D  # ajossa oleva vene: kompassi pysyy näkyvissä (_update_hud)
 func _start_boat_vaala(from := "satama") -> void:
 	var vl: Node3D = mopo_trip.vaala
 	_act_begin("minigame")
@@ -17332,6 +17350,7 @@ func _start_boat_vaala(from := "satama") -> void:
 		docks.resize(1)
 	boats[i0].visible = false
 	var game := Muskelivene.new()
+	_muskelivene = game
 	game.vaala = vl
 	game.drunk = _hand_shake()
 	game.start = tfs[i0]
@@ -17357,6 +17376,11 @@ func _start_boat_vaala(from := "satama") -> void:
 	_minimap.player = game.get_child(0)
 	_paper.player = game.get_child(0)
 	_compass.player = game.get_child(0)
+	# Merkki takaisin lähtölaiturille; mopomatkan kohde ja sen matkateksti eivät päivity veneessä.
+	var laituri: Vector3 = vl.to_global(docks[i0])
+	_compass.has_cache = true
+	_compass.cache = Vector2(laituri.x, laituri.z)
+	_compass.cache_text = ""
 
 
 ## Viinakätkön avaus (Mokki.VIINA[i]): pullo reppuun ja nimi lokikirjaan.
@@ -22666,7 +22690,8 @@ func _update_hud() -> void:
 	_minimap.mokki_forage = _kartan_marjat()
 	# Kajaanissa ja varuskunnassa kompassi näkyy vain, kun paperikartalle on merkitty oma kohde (paper_map.gd _click).
 	_compass.only_target = state == "in_kajaani" or (state == "in_retki" and _retki_id == "varuskunta")
-	_compass.visible = state == "ulkona" or (_compass.only_target and _paper.target_world() != null)
+	var veneessa: bool = state == "minigame" and is_instance_valid(_muskelivene) and _compass.player == _muskelivene.get_child(0)
+	_compass.visible = state == "ulkona" or veneessa or (_compass.only_target and _paper.target_world() != null)
 
 	var status: Array[String] = []
 	if state == "ulkona":
@@ -23752,6 +23777,19 @@ func _maybe_screenshot() -> void:
 			add_child(ttr)
 			await ttr.run()
 			get_tree().quit()
+		"traktori_musiikki", "vaala_musiikki":
+			# Walkman ja puhelin kuuluvat Kaisuan traktorissa, mix tape mopolla ja jalan Vaalassa (tools/testit/traktori_musiikki.gd).
+			var tmu: Node = load("res://tools/testit/traktori_musiikki.gd").new()
+			tmu.main = self
+			tmu.vaala = scene == "vaala_musiikki"
+			add_child(tmu)
+			await tmu.run()
+		"valikko_hiiri":
+			# Vessakysymyksen (esinevalikko) rivi valitaan hiirellä sisällä ja ulkona (tools/testit/valikko_hiiri.gd).
+			var vhi: Node = load("res://tools/testit/valikko_hiiri.gd").new()
+			vhi.main = self
+			add_child(vhi)
+			await vhi.run()
 		"valikko_peru":
 			# Esinevalikon peruutus Q:lla joka valikossa (tools/testit/valikko_peru.gd).
 			var vpe: Node = load("res://tools/testit/valikko_peru.gd").new()
@@ -28050,6 +28088,15 @@ func _maybe_screenshot() -> void:
 			for c in vl.get_children():
 				if c is Muskelivene:
 					game = c
+			_testi_hud = true  # --nohud piilottaa käyttöliittymän: näkyviin kompassin tarkistuksen ja kuvan ajaksi
+			_hud.visible = true
+			for i in 30:
+				await get_tree().process_frame
+			await get_tree().create_timer(0.3).timeout
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_kompassi.png"))
+			print("%s kompassi veneessä: näkyy %s, seuraa venettä %s" % ["SATAMA OK" if _compass.is_visible_in_tree() and game != null
+				and _compass.player == game.get_child(0) else "TESTI VIKA", _compass.is_visible_in_tree(), game != null and _compass.player == game.get_child(0)])
+			_testi_hud = false
 			if game == null:
 				print("SATAMA: ajoa ei käynnistynyt, tila %s" % state)
 				get_tree().quit()

@@ -154,8 +154,10 @@ func vaihda(i: int) -> void:
 	var k: Dictionary = lista[i]
 	_player.stream = Iskelmat.stream(k.path)
 	title = "%s – %s" % [k.nimi, k.esittaja] if k.esittaja != "" else String(k.nimi)
-	on = true
+	on = _player.stream != null  # soitin ei näytä soivaa kasettia, jos tiedosto ei aukea
 	_apply()
+	if not on:
+		return
 	_player.play()
 	_player.stream_paused = _tauolla()
 

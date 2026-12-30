@@ -28,6 +28,7 @@ const Koneet := preload("res://scripts/kaisua_koneet.gd")
 const Kanto := preload("res://scripts/kanto.gd")
 const Ajoneuvo := preload("res://scripts/kaisua_ajoneuvo.gd")
 const Satokoneet := preload("res://scripts/satokoneet.gd")
+const Karhotin := preload("res://scripts/karhotin.gd")
 const EuMittaus := preload("res://scripts/eu_mittaus.gd")
 const Lennokit := preload("res://scripts/kaisua_lennokit.gd")
 
@@ -241,6 +242,8 @@ func _rakennusvaiheet() -> Array[Callable]:
 		_lap("piha"))
 	v.append(_build_traktori)
 	v.append_array(Satokoneet.esivaiheet())
+	v.append_array(Karhotin.esivaiheet())
+	v.append_array(Koneet.Tyokoneet.esivaiheet())
 	v.append(_build_puimuri)
 	v.append(func() -> void:
 		_build_machines_rest()
@@ -1812,7 +1815,8 @@ func _unhitch() -> void:
 	if n == null:
 		return
 	if koneet[id].parts.has("bar"):
-		(koneet[id].parts.bar as Node3D).rotation.z = 0.0  # parkissa palkki maassa
+		(koneet[id].parts.bar as Node3D).rotation.z = Koneet.Tyokoneet.NIITTO_PARKKI  # parkissa palkki maassa
+		Koneet.Tyokoneet.sylinteri(koneet[id].parts)
 	tila.hitched = ""
 	tila.machines[id] = {"pos": n.position, "yaw": n.rotation.y}
 
@@ -1885,11 +1889,14 @@ func _update_trailer_visual(delta: float) -> void:
 		_tipping = move_toward(_tipping, 0.0, 0.5 * delta)
 		(parts.gate as Node3D).rotation.x = -_tipping * 1.2
 	(parts.bed as Node3D).rotation.x = _tipping
+	Koneet.Tyokoneet.kippi(parts)
 	var fill := clampf(tila.trailer / TRAILER_MAX, 0.0, 1.0)
 	(parts.heap as Node3D).scale.y = maxf(0.01, fill * 0.6)
 	(parts.heap as Node3D).position.y = 0.03 + fill * 0.3
 	(parts.mound as Node3D).scale = Vector3(0.9, maxf(0.01, fill * 0.35), 2.0)
 	(parts.mound as Node3D).position.y = 0.03 + fill * 0.6
+	(parts.heap as Node3D).visible = fill > 0.001
+	(parts.mound as Node3D).visible = fill > 0.001
 
 
 # --- Paalikauppa ----------------------------------------------------------------------------------------------------

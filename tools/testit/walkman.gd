@@ -6,6 +6,7 @@ extends Node3D
 
 const Kasettibiisit := preload("res://scripts/kasettibiisit.gd")
 const Headphones := preload("res://scripts/headphones.gd")
+const Tuonti := preload("res://scripts/tuonti.gd")
 const Inventory := preload("res://scripts/inventory.gd")
 const Drone := preload("res://scripts/drone_game.gd")
 const MG := preload("res://scripts/mg_draw.gd")
@@ -41,7 +42,7 @@ func _ready() -> void:
 	var polut := {}
 	for k: Dictionary in l:
 		polut[k.path] = true
-		var st: AudioStream = load(k.path)
+		var st: AudioStream = Tuonti.aani(k.path)
 		if st == null or st.get_length() < 20.0 or k.nimi == "":
 			_ok(false, "kasetti %s latautuu" % [k])
 	print("WM kasetit: ", l.map(func(k: Dictionary) -> String: return "%s / %s" % [k.nimi, k.esittaja]))
@@ -52,6 +53,19 @@ func _ready() -> void:
 		for f in DirAccess.get_files_at("res://assets/music/" + dir):
 			if f.get_extension() in ["mp3", "ogg"]:
 				_ok(polut.has("res://assets/music/%s/%s" % [dir, f]), "biisi %s on kasettina" % f)
+	# Tuomaton biisi (tuonti.gd): sama tiedosto ilman tuotua versiota soi suoraan tiedostosta, ja haku löytää sen.
+	var kansio := "user://tuonti_testi"
+	DirAccess.make_dir_recursive_absolute(kansio)
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(Kasettibiisit.SONGS[0].file), ProjectSettings.globalize_path(kansio + "/biisi.mp3"))
+	var tuo := ConfigFile.new()
+	tuo.set_value("deps", "dest_files", ["res://.godot/imported/ei_ole.mp3str"])
+	tuo.save(kansio + "/biisi.mp3.import")
+	var raaka: AudioStream = Tuonti.aani(kansio + "/biisi.mp3")
+	_ok(not Tuonti.tuotu(kansio + "/biisi.mp3") and raaka != null and raaka.get_length() > 20.0, "tuomaton biisi aukeaa suoraan tiedostosta")
+	_ok(Array(Tuonti._etsi(kansio)) == [kansio + "/biisi.mp3"], "haku löytää tuomattoman")
+	var t0 := Time.get_ticks_msec()
+	var kaikki := Tuonti._etsi("res://assets")
+	print("WM tuomatta %d tiedostoa, haku %d ms" % [kaikki.size(), Time.get_ticks_msec() - t0])
 	headphones.aseta(l[5].path)
 	_ok(not headphones.on and headphones.kasetti().path == l[5].path, "tallennettu kasetti soittimessa, ei soi")
 	headphones.toggle()

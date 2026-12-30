@@ -45,6 +45,9 @@ const Kiertotie := preload("res://scripts/vaala_kiertotie.gd")
 const Ahmala := preload("res://scripts/vaala_ahmala.gd")
 const Ponkkari := preload("res://scripts/ponkkari.gd")
 const Muoto := preload("res://scripts/muoto.gd")
+const Pihaesineet := preload("res://scripts/pihaesineet.gd")
+const Pihatyokalut := preload("res://scripts/pihatyokalut.gd")
+const Mankka := preload("res://scripts/mankka.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
@@ -2605,6 +2608,7 @@ func _build_lava_grounds() -> void:
 				continue
 			trees.append({"pos": Vector3(p.x, h(p.x, p.y), p.y), "h": hh, "sp": sp})
 		x += step
+	trees.append_array(_bileiden_kuuset)
 	if not trees.is_empty():
 		var f := Forest.new()
 		f.name = "LavanLehto"
@@ -3012,6 +3016,7 @@ var _kokko_este: StaticBody3D
 var _kokko_fire: Node3D
 var _kokko_people: Node3D
 var party_pos := Vector3.ZERO
+var _bileiden_kuuset: Array = []  # nuotiopaikan kuusikko: samaan metsäsolmuun lavan lehdon kanssa (_build_lava_grounds)
 var party_people: Array[Node3D] = []
 
 
@@ -3080,25 +3085,29 @@ func _build_party(c: Vector2, away: Vector2) -> void:
 	var root := Node3D.new()
 	root.position = Vector3(c.x, h(c.x, c.y), c.y)
 	add_child(root)
-	for k in 9:
-		var a := TAU * k / 9.0
-		B.mesh(root, B.sphere(0.16, 6), Vector3(cos(a) * 0.55, 0.08, sin(a) * 0.55), Color(0.42, 0.42, 0.4))
-	for k in 3:
-		var lg := B.mesh(root, B.cyl(0.05, 0.05, 0.7, 6), Vector3(0, 0.12, 0), Color(0.3, 0.2, 0.12))
-		lg.rotation = Vector3(PI / 2.0 - 0.3, k * TAU / 3.0, 0)
-	var fire := B.mesh(root, B.sphere(0.28, 8), Vector3(0, 0.3, 0), Color(1.0, 0.5, 0.1))
-	fire.scale = Vector3(1, 1.5, 1)
-	fire.material_override = B.unshaded(Color(1.0, 0.55, 0.15))
+	B.nuotiokivet(root, Vector3.ZERO, 0.55, 10)
+	load("res://scripts/cutscene.gd").nuotio(root)
 	var fl := OmniLight3D.new()
 	fl.position = Vector3(0, 0.8, 0)
 	fl.light_color = Color(1.0, 0.6, 0.3)
 	fl.omni_range = 7.0
 	fl.light_energy = 1.2
 	root.add_child(fl)
+	var tukit: Array[Node3D] = []
 	var logs := [[Vector3(0, 0, 1.9), 0.0], [Vector3(1.8, 0, -0.6), 1.25], [Vector3(-1.8, 0, -0.6), -1.25]]
 	for lgd in logs:
-		var lg := B.mesh(root, B.cyl(0.2, 0.22, 2.2, 8), lgd[0] + Vector3(0, 0.2, 0), Color(0.35, 0.25, 0.16))
-		lg.rotation = Vector3(0, lgd[1], PI / 2.0)
+		# Kaatunut mänty maan suunnassa: kaarnan ja sahauspinnan malli sama kuin pihan pölkyillä.
+		var lg: Node3D = Pihatyokalut.polkky(2.2, 0.19, 0.21, tukit.size() + 3, 0.0, 0.7)
+		var suunta := Vector3(cos(lgd[1]), 0, -sin(lgd[1]))
+		var paa0: Vector3 = lgd[0] - suunta * 1.1
+		var paa1: Vector3 = lgd[0] + suunta * 1.1
+		paa0.y = _maa_y(root, paa0) + 0.18
+		paa1.y = _maa_y(root, paa1) + 0.18
+		var ylos := (paa1 - paa0).normalized()
+		var sivu := ylos.cross(Vector3.UP).normalized()
+		lg.transform = Transform3D(Basis(sivu, ylos, sivu.cross(ylos)), paa0)
+		root.add_child(lg)
+		tukit.append(lg)
 	var looks := [
 		{"shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari", "hair": "Hair_Buzzed",
 			"hair_color": Color(0.7, 0.55, 0.3), "height": 1.76, "bulk": -0.6, "shoulders": -0.5, "tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}},
@@ -3113,9 +3122,17 @@ func _build_party(c: Vector2, away: Vector2) -> void:
 		[Vector3(-1.2, 0.0, -1.6), "Idle_Talking"]]
 	for i in looks.size():
 		var ch := Looks.make(root, looks[i])
-		ch.position = seats[i][0] + (Vector3(0, 0.02, 0) if seats[i][1].begins_with("Sitting") else Vector3.ZERO)
+		ch.position = seats[i][0]
 		ch.rotation.y = B.yaw_to(-seats[i][0])
 		ch.play(seats[i][1], 0.0)
+		ch.set_meta("nimi", "bileet %d" % (i + 1))
+		if seats[i][1].begins_with("Sitting"):  # tukin päällä kasvot nuotioon, kengät maassa
+			var eteen := -Vector3(seats[i][0]).normalized()
+			if i < 2:
+				eteen = Vector3(0, 0, -1)
+			Pose.istu_pinnalle(ch, tukit[mini(i, 2) - (1 if i > 0 else 0)], Vector2(ch.position.x, ch.position.z), eteen, _maa_y(root, ch.position + eteen * 0.5))
+		else:
+			ch.position.y = _maa_y(root, ch.position)
 		party_people.append(ch)
 		if i == 2:
 			Looks.add_cap(ch)
@@ -3123,9 +3140,11 @@ func _build_party(c: Vector2, away: Vector2) -> void:
 	_porukan_juomat(root, [["pullo:lapin_kuuma", Vector2(-0.9, 1.4)], ["pullo:koffi", Vector2(0.9, 1.3)], ["pullo:lapin_kuuma", Vector2(1.3, -0.2)],
 		["viina:kossu", Vector2(-1.5, 0.6), true], ["tolkki:lonkero", Vector2(0.2, 1.45)]])
 	# Kasettisoitin tukilla ja musiikki (aidan takaa kuuluva humppa).
-	var bb := B.mesh(root, B.boxm(Vector3(0.5, 0.22, 0.14)), Vector3(-1.0, 0.52, 1.9), Color(0.12, 0.12, 0.14))
-	for sx: float in [-0.15, 0.15]:
-		B.mesh(bb, B.cyl(0.07, 0.07, 0.02, 12), Vector3(sx, 0, 0.075), Color(0.4, 0.4, 0.42), Vector3(90, 0, 0))
+	var bb := Mankka.mankka()
+	bb.position = Vector3(-0.98, 0, 1.9)
+	bb.position.y = _maa_y(root, bb.position) + 0.37
+	bb.rotation.y = PI - 0.15
+	root.add_child(bb)
 	var mus := AudioStreamPlayer3D.new()
 	var st90: AudioStream = load("res://scripts/headphones.gd").random_90s()
 	mus.stream = st90 if st90 != null else Sfx.music_stream()  # kasetilla 90-luvun eurodancea
@@ -3142,13 +3161,8 @@ func _build_party(c: Vector2, away: Vector2) -> void:
 		mp.position = q
 		mp.rotation.y = atan2(away.y, -away.x) + k * 0.4
 		root.add_child(mp)
-		var col: Color = [Color(0.85, 0.75, 0.1), Color(0.75, 0.1, 0.1)][k]
-		for wz: float in [-0.55, 0.55]:
-			B.mesh(mp, B.cyl(0.24, 0.24, 0.08, 14), Vector3(0, 0.24, wz), Color(0.08, 0.08, 0.08), Vector3(0, 0, 90))
-		B.mesh(mp, B.boxm(Vector3(0.22, 0.28, 0.75)), Vector3(0, 0.5, 0.05), col)
-		B.mesh(mp, B.boxm(Vector3(0.26, 0.1, 0.55)), Vector3(0, 0.7, 0.2), Color(0.1, 0.1, 0.1))
-		B.tube(mp, Vector3(0, 0.45, -0.5), Vector3(0, 0.95, -0.4), 0.025, Color(0.7, 0.7, 0.72))
-		B.tube(mp, Vector3(-0.3, 0.95, -0.4), Vector3(0.3, 0.95, -0.4), 0.02, Color(0.15, 0.15, 0.15))
+		mp.position.y = _maa_y(root, q)
+		load("res://scripts/mopo.gd").build_model(mp, ["krossi", "sportti"][k], [Color(0.85, 0.72, 0.08), Color(0.72, 0.09, 0.07)][k], {"tuki": true})
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	body.add_child(B.box_shape(Vector3(1.2, 0.6, 1.2), Vector3(0, 0.3, 0)))  # nuotiota ei kävellä läpi
@@ -3162,10 +3176,7 @@ func _build_party(c: Vector2, away: Vector2) -> void:
 		var tp := Vector3(dirv.x * r, 0, dirv.y * r)
 		var th := 6.0 + float((k * 7) % 4)
 		var gy := h(c.x + tp.x, c.y + tp.z) - root.position.y
-		B.mesh(root, B.cyl(0.12, 0.18, th * 0.4, 6), tp + Vector3(0, gy + th * 0.2, 0), Color(0.3, 0.22, 0.15))
-		for t in 3:
-			var cr := (1.6 - t * 0.45) * (th / 7.0)
-			B.mesh(root, B.cyl(0.0, cr, th * 0.38, 8), tp + Vector3(0, gy + th * (0.35 + t * 0.2), 0), Color(0.12, 0.28, 0.14).lightened(t * 0.04))
+		_bileiden_kuuset.append({"pos": Vector3(c.x + tp.x, root.position.y + gy, c.y + tp.z), "h": th + 1.5, "sp": Forest.SPRUCE})
 		body.add_child(B.box_shape(Vector3(0.4, 2.0, 0.4), tp + Vector3(0, gy + 1.0, 0)))
 
 
@@ -7783,6 +7794,12 @@ func _porukan_juomat(root: Node3D, lista: Array) -> void:
 		root.add_child(n)
 
 
+## Maan korkeus pystyssä olevan solmun (tämän solmun lapsi) omissa koordinaateissa paikan p kohdalla.
+func _maa_y(solmu: Node3D, p: Vector3) -> float:
+	var w := solmu.position + solmu.basis * Vector3(p.x, 0, p.z)
+	return h(w.x, w.z) - solmu.position.y
+
+
 func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 	var root := Node3D.new()
 	root.position = Vector3(c.x, h(c.x, c.y), c.y)
@@ -7798,7 +7815,12 @@ func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 		mp.rotation.y = 0.4 - k * 0.9
 		root.add_child(mp)
 		Mopo.build_model(mp, ["sportti", "krossi"][k], [Color(0.12, 0.3, 0.72), Color(0.32, 0.66, 0.12)][k], {"tuki": true})
-	B.mesh(root, B.sphere(0.45, 8), Vector3(0.4, 0.2, 0.6), Color(0.5, 0.5, 0.48))  # istumakivi
+	var kivi := Node3D.new()  # istumakivi maan pinnalla (piha viettää)
+	kivi.position = Vector3(0.4, 0, 0.6)
+	kivi.position.y = _maa_y(root, kivi.position) - 0.04
+	kivi.rotation.y = 0.5
+	Pihaesineet.luonnonkivi(kivi, 0.52, 4, 0.35)
+	root.add_child(kivi)
 	var looks := [
 		{"shirt": Color(0.75, 0.75, 0.78), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "hair": "Hair_Buzzed",
 			"hair_color": Color(0.85, 0.75, 0.5), "height": 1.74, "bulk": -0.6, "tracksuit": {"a": Color(0.1, 0.5, 0.3), "b": Color(0.85, 0.85, 0.85)}},
@@ -7808,7 +7830,7 @@ func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 			"hair_color": Color(0.12, 0.1, 0.08), "height": 1.8, "bulk": -0.7},
 	]
 	# Sami seisoo vihreän mopon oikealla puolella juttelemassa Markolle, Minna istuu kivellä heihin päin.
-	var spots := [[Vector3(2.85, 0, -1.0), "Idle_Talking", Vector3(-1, 0, -0.5)], [Vector3(0.4, 0.42, 0.6), "Sitting_Talking", Vector3(0.55, 0, -1)]]
+	var spots := [[Vector3(2.85, 0, -1.0), "Idle_Talking", Vector3(-1, 0, -0.5)], [Vector3(0.4, 0, 0.6), "Sitting_Talking", Vector3(0.55, 0, -1)]]
 	for i in looks.size():
 		var ch: Node3D
 		if i == 2:  # Marko istuu vihreän mopon selässä kädet tangolla: hänen kädestään kopioidaan leima
@@ -7823,12 +7845,22 @@ func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 			ch.position = spots[i][0]
 			ch.rotation.y = B.yaw_to(spots[i][2])
 			ch.play(spots[i][1], 0.0)
+			if i == 1:  # Minna istuu kiven etureunalla, kengät maassa
+				var eteen: Vector3 = (spots[i][2] as Vector3).normalized()
+				var jalat := _maa_y(root, kivi.position + eteen * 0.55)
+				Pose.istu_pinnalle(ch, kivi, Vector2(kivi.position.x + eteen.x * 0.1, kivi.position.z + eteen.z * 0.1), eteen, jalat)
+			else:
+				ch.position.y = _maa_y(root, ch.position)
 		ch.set_meta("nimi", ["Sami", "Minna", "Marko"][i])
 		party_people.append(ch)
 		yard_teens.append(ch)
 	_porukan_juomat(root, [["pullo:koffi", Vector2(-0.5, 1.0)], ["pullo:kontio", Vector2(0.9, 1.1)], ["viina:kossu", Vector2(1.8, 0.7), true],
 		["tolkki:lonkero", Vector2(-1.3, 0.9), true]])
-	var bb := B.mesh(root, B.boxm(Vector3(0.5, 0.22, 0.14)), Vector3(0.0, 0.11, 1.4), Color(0.12, 0.12, 0.14))  # kasettisoitin
+	var bb := Mankka.mankka()  # maassa kiven vieressä, etu porukkaan päin
+	bb.position = Vector3(-0.45, 0, 0.35)
+	bb.position.y = _maa_y(root, bb.position)
+	bb.rotation.y = PI - 0.5
+	root.add_child(bb)
 	var mus := AudioStreamPlayer3D.new()
 	var st90: AudioStream = load("res://scripts/headphones.gd").random_90s()
 	if st90 != null:

@@ -6,6 +6,7 @@ extends RefCounted
 ## Kehys: pöytä origossa pitkä sivu x:n suuntaan, takaseinä -Z, kamera +Z-puolella huoneen sisällä.
 
 const B := preload("res://scripts/build.gd")
+const Paalut := preload("res://scripts/merkkipaalut.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const Muoto := preload("res://scripts/muoto.gd")
@@ -87,16 +88,17 @@ static func _seinalla(huone: Node3D, ik: Array) -> void:
 			(load("res://scripts/tiskipoyta.gd") as GDScript)._pelargonia(m, Vector3(0, 0.0005, 0.062))
 			m.solmu(huone, "Pelargonia").position = Vector3(-HALF.x + lerpf(u[0], u[1], s), u[2], -HALF.y)
 	S.aseta(huone, (load("res://scripts/mokkikoti.gd") as GDScript).kasettiradio(), Vector3(-HALF.x + 0.52, 0.9, -HALF.y + 0.2), Vector3(0.1, 0, 1))
-	# EU-mittauksen merkkipaaluja nurkassa: puutolppa ja oranssi pää (eu_mittaus.gd)
-	var p := Muoto.new()
-	var puu := K.puu(Color(0.78, 0.62, 0.42), 1)
-	var oranssi := B.mat(Color(0.95, 0.38, 0.06))
+	# EU-mittauksen merkkipaaluja nurkassa seinää vasten (merkkipaalut.gd: samat kuin pellolla)
+	var paalut := Node3D.new()
+	paalut.name = "Paalut"
+	huone.add_child(paalut)
 	for i in 5:
-		var a := Vector3(-HALF.x + 1.13 + i * 0.045, 0.0, -HALF.y + 0.34 - 0.02 * (i % 2))
-		var b := Vector3(a.x + 0.05 - 0.02 * i, 1.12 + 0.03 * (i % 3), -HALF.y + 0.035)
-		p.tanko(a, a.lerp(b, 0.86), 0.013, puu, -1.0, 8)
-		p.tanko(a.lerp(b, 0.86), b, 0.0134, oranssi, -1.0, 8)
-	p.solmu(huone, "Paalut")
+		var a := Vector3(-HALF.x + 1.13 + i * 0.05, 0.0, -HALF.y + 0.34 - 0.02 * (i % 2))
+		var b := Vector3(a.x + 0.05 - 0.02 * i, 1.14, -HALF.y + 0.035)
+		var pn := Paalut.paalu(false, false, i)
+		var ylos := (b - a).normalized()
+		pn.transform = Transform3D(Basis(Vector3.RIGHT.slide(ylos).normalized(), ylos, Vector3.RIGHT.slide(ylos).normalized().cross(ylos)), a)
+		paalut.add_child(pn)
 	S.aseta(huone, (load("res://scripts/teatterilava.gd") as GDScript)._keinutuoli(), Vector3(-HALF.x + 0.8, 0, -0.9), Vector3(1, 0, 0.45))
 
 

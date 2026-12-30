@@ -421,6 +421,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   Kotelossa on useampi puoli: "Käännä kotelo" näyttää loput kasetit. Mukana on kolmetoista omaa biisiä pelin paikoista ja hahmoista,
   esim. "Tunturi kulkee", "Vaalasta Jaalankaan" ja "Korpi-Kalle" (`docs/kasettibiisit.md`; ei selainversiossa).
   H soittaa tai pysäyttää ja N vaihtaa seuraavan kasetin. Kuulokkeet päässä vaaran äänet kuuluvat heikommin.
+  Traktorin, auton ja veneen ratissa puhelimen musiikki soi 10 dB kovempaa, ettei se huku moottorin alle (`phone.gd AJOSSA_DB`).
 - **Mix tape:** oma kasetti, jonka pelaaja äänittää kotelossa. Kasetin oikeassa päässä on punainen äänitysnappi: klikkaus lisää biisin
   nauhan loppuun (napissa näkyy sitten biisin numero nauhalla), toinen klikkaus ottaa sen pois. Vasemmalla sivulla on nauhan
   kansilehti: A- ja B-puoli, 10 biisiä kummallakin. Kasettia klikkaamalla nauha soi alusta, biisiä klikkaamalla siitä kohdasta, ja
@@ -468,8 +469,10 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   vastaanottosuppiloineen, KAISUA-kyltti, polttoainesäiliö, isäntä ja emäntä. Pellot ovat oikeat OSM-pellot: Kotipelto ja Ojanvarsi
   (nurmi), Tienvarsipelto ja Isopelto (ohra). Vaalan puut on raivattu pihan ja peltojen kohdalta (`vaala.gd _clear_farm_trees`).
 - **Koneet:** vanha traktori etukuormaimineen ja leikkuupuimuri (Sampo 30:n mukaan: avoin ohjaamotasanne, punainen kela, hihnat kyljessä).
-  Traktoriin kytketään peruuttamalla (Q) niittokone, karhotin,
-  pyöröpaalain, kääntöaura, äes, kylvökone tai viljakärry; nostimen koneet nousevat ja laskeutuvat E:llä. Kytkentää ja suppiloa
+  Traktoriin kytketään peruuttamalla (Q) niittokone, kahden roottorin karhotin (`karhotin.gd`: piikit laahaavat maata edessä ja
+  sivuilla ja nousevat takana karheen yli, kuten oikeassa koneessa), pyöröpaalain, nelisiipinen kääntöaura, joustopiikkiäes, kylvökone tai telillä kulkeva kippikärry (`tyokoneet.gd`); nostimen koneet
+  nousevat ja laskeutuvat E:llä, ja traktorin veto- ja nostovarret, työntövarsi ja nivelakseli seuraavat konetta. Aura, äes ja kylvökone
+  painuvat työssä multaan, ja kärryn lava nousee teleskooppisylinterillä. Kytkentää ja suppiloa
   opastetaan nuolilla ja renkailla. Koneisiin noustaan F:llä (ks. [ohjaus.md](ohjaus.md)). Lautasniittokoneen palkki
   myötäilee maata työasennossa (`kaisua_ajoneuvo.gd _float_bar`: kallistus ja korkeus palkin päiden maanpinnasta).
 - **Työketjut:** heinä (niitto, karhous, paalaus, paalit latoon), vilja (puinti, kuivuri) ja kevättyöt (kyntö, kivien keruu,
@@ -477,8 +480,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   Apumieheksi pyydetään Santtu (Q traktorin vieressä, 15 mk). Diesel kuluu, ja noin joka kolmas päivä sataa (märkää ei paalata eikä puida).
 - **EU-tukihakemus** (#111 idea 2, `eu_mittaus.gd`, `eu_lomake_game.gd`, `kaisua.gd talk_choose "eu"` ja `_eu_kirje`,
   `main.gd _eu_lomake`): kun isäntä on esitellyt työt, häneltä voi kysyä pöydällä olevasta lomakkeesta. Suomi on
-  mennyt unioniin (1.1.1995), ja joka lohkon ala pitää ilmoittaa. Isäntä antaa nipun merkkipaaluja (nippu näkyy
-  pelaajan selässä), ja pelaaja kiertää jalan pellon reunaa: toiminto (E) lyö paalun enintään 6 m:n päähän reunasta,
+  mennyt unioniin (1.1.1995), ja joka lohkon ala pitää ilmoittaa. Isäntä antaa nipun merkkipaaluja (viisi teroitettua
+  puupaalua punaisin päin naruilla sidottuna, köydestä selässä, `merkkipaalut.gd`; nippu lähtee selästä, kun kaikki lohkot on
+  mitattu), ja pelaaja kiertää jalan pellon reunaa: toiminto (E) lyö paalun enintään 6 m:n päähän reunasta,
   paalujen väliin vedetään merkkinauha, ja kun paaluja on vähintään kolme, E ensimmäisellä (keltapäisellä) paalulla
   sulkee lohkon. Ala lasketaan paalujen monikulmiosta: kulmasta oikaisu pienentää alaa ja pellon ulkopuolelle
   mittaaminen kasvattaa sitä. Soittokello (Q) poistaa viimeisimmän paalun tai avaa suljetun lohkon uudelleen. Ruudun

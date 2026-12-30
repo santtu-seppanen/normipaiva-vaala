@@ -22,8 +22,10 @@ godot --path .
 ```
 
 Resurssien `.import`-tiedostot ovat gitissä: kun lisäät äänen, kuvan tai mallin, committaa sen `.import` mukaan
-(editori tai `godot --headless --import` tekee sen). Silloin toisen koneen Godot tuo uuden tiedoston itse
-käynnistyessään, eikä peli valita "No loader found" tai "Ääntä ei löydy".
+(editori tai `godot --headless --import` tekee sen). Itse tuotu tiedosto (`.godot/imported/`) ei ole gitissä, eikä
+`godot .` tee sitä: vain editori ja `godot --headless --import` tuovat uudet tiedostot. Aja siis pullin jälkeen kerran
+`godot --headless --import`. Jos se unohtuu, peli kertoo tuomattomista tiedostoista ensimmäisenä aamuna (`tuonti.gd`), ja
+Walkmanin, puhelimen ja autoradion biisit soivat silti suoraan mp3- ja ogg-tiedostoista.
 
 ## Kääntyykö ilman editoria
 
@@ -69,6 +71,11 @@ näyttävät kiukaan tulen klo 23.30: valo jää hirsien sisään, eikä paista 
 
 `tools/testit/aja.sh --kiintea scene pingis_piha [-- --ruutuja=2400 --kello=13 --loppu]`: pihapingisottelu mökin oikealla kentällä kahden tietokoneen välillä: jalat, pallo ja lapa rinteessä, läpimenot, pihan Santun, kävelijän ja kannon mailojen piilotus ja paluu, kameran esteetön näkymä; kuvat vaiheista. Ilman näyttöä vain mittaukset.
 `tools/testit/aja.sh tscn tools/testit/mallikuvat.tscn [--malli=puimuri,paalain]`: esinemallit yksinään ([esinemallit.md](esinemallit.md)): kuvat kyljestä, vinosta, takaa ja päältä sekä lähikuvat, ja lokiin koko, kolmiot ja rakennusaika (`MALLI`-rivit). Samalla tavalla kuvataan esineet käsissä: `haulikko_kuvat.tscn` (tähtäys, taitto, lataus), `rantaonki_kuvat.tscn` (vapa, koho ja uistin), `soittajat_kuvat.tscn` (jokainen soittaja ja ote) ja `kiikari_kuvat.tscn` (sormien etäisyys putken pinnasta).
+`tools/testit/aja.sh tscn tools/testit/karhotin_ajo.tscn`: karhotin traktorin perässä parkissa, nostettuna, työssä ja työajossa: seisontatuki, kannatinpyörät ja piikit maan pinnasta mitattuna, piikkien nousu karheen kohdalla, roottorien suunnat ja kuvat.
+`tools/testit/aja.sh tscn tools/testit/tyokone_ajo.tscn [--kone=aura,aes]`: Kaisuan muut työkoneet samalla tavalla: koneen alin kohta parkissa, nostettuna ja työssä, renkaat maassa, kone irti traktorin takarenkaista, niittopalkin sylinteri, kärryn kuorma ja kippi, ja kuvat kytkennästä. Uusi työkone lisätään `TYOSSA`-taulukkoon.
+`tools/testit/aja.sh tscn tools/testit/paalunippu.tscn`: EU-mittauksen paalunippu selässä (`merkkipaalut.gd`): nipun ja köyden etäisyys vartalosta, päästä ja raajoista neljässä animaatiossa ja kahdessa asussa sekä kuvat.
+`tools/testit/aja.sh tscn tools/testit/lava_istujat.tscn`: Vaalan pihan teinit (Minna kivellä) ja lavan pihabileet: istujien takamus kiven tai tukin pinnassa ja kengät maassa mitattuna, ja kuvat.
+`tools/testit/aja.sh scene traktori_musiikki` ja `scene vaala_musiikki`: puhelimen ja Walkmanin musiikki kuuluu traktorin ratissa ja Vaalassa (mökin pihalta lähtien, mopolla ja jalan): mittaa musiikin väylän ja muiden väylien voimakkuuden.
 `tools/testit/aja.sh tscn tools/testit/kuskit_kuvat.tscn [--vain=puimuri]`: ajettavien koneiden kuski (puimuri, traktori): lantion, jalkapohjien ja rystysten etäisyys istuimen, lattian ja ratin oikeaan pintaan, läpimenot (`Asento.solids`) ja kuvat oikealta, vasemmalta, edestä ja ylhäältä sekä käsistä. Aja aina, kun ajettava kone tai sen ohjaamo muuttuu.
 
 `tools/testit/aja.sh scene pumppu_piha`: mökin rannan pumppu: kehikko, imuletku ja täyttöletku näkyvän hiekan pinnassa (mitattu piirretyistä kolmioista), siivilä vedessä, letku paljun laidan yli, tila kivipelin katsojalle, käynti (tärinä, savu, vesi) ja kuvat. Malli yksinään joka suunnasta: `aja.sh tscn tools/testit/pumppu_kuvat.tscn [--vain=<nimen alku>]`. Santun huolto: `aja.sh scene santtu_pihalla_kuvat -- --vain=pumppu`.
@@ -1071,7 +1078,8 @@ otteen uudelleen ja `--osa=video` (`--video`) pelaa koko pelin. `SALIAIKA=1` tul
 `--scene=uittorinne`: Uiton saunan rinne; törmäyskorkeus vs. `h()` saunan ovelta rantaan, hahmo neljässä kohdassa (jalan korkeus ja rinteen kulma lokiin) ja kuvat `_t1`…`_t10`. Törmä on loivennettu ~20° (maasto 4 m ruudukossa; ennen 39°, jolloin jalka upposi rinteeseen). Rinne on lisäksi loivennettu `tools/vaala_uitto_rinne.py`:llä (piha 1,6 m vedenpinnan yläpuolella, terassin reunalta vesirajaan ~16–18°, rannan vesiruudut maaksi; vesiruutujen pohjaa ei saa nostaa, koska se määrää vedenpinnan). Ajo: `venv/bin/python tools/vaala_uitto_rinne.py`; jos ajaa uudestaan, aja ensin `git checkout assets/vaala`.
 `--scene=satama`: mopolla Vaalan satamaan, E laiturilla, autopilotti ajaa muskeliveneen kaakkoon kartan reunaan ja
 takaisin laiturille (loki: törmäykset, huippunopeus, humala, tallennus) ja ottaa kuvat `_satama`, `_laituri`, `_kyltti`,
-`_vene_*`, `_koysi_*` (kiinnitysköydet satamassa ja lavan laiturissa), `_ajo`, `_kaanne`, `_reuna`. Sataman paikka leivotaan työkalulla `tools/vaala_satama.py` (ajo `vaala_bake.py`:stä).
+`_vene_*`, `_kompassi` (kompassi näkyy ja seuraa venettä), `_koysi_*` (kiinnitysköydet satamassa ja lavan laiturissa), `_ajo`, `_kaanne`, `_reuna`. Sataman paikka leivotaan työkalulla `tools/vaala_satama.py` (ajo `vaala_bake.py`:stä). Ajo on 240 s peliaikaa: ilman näytönohjainta aja se
+kiinteällä askeleella ja pienellä ikkunalla (`AJO_KIINTEA_FPS=10 AJO_RESOLUUTIO=320x180 tools/testit/aja.sh --kiintea scene satama`).
 Uusi Satamantie (kapea asfalttikatu K-Marketilta satamaan ja Uitolle, vanha soratie pois): `venv/bin/python tools/vaala_satamatie.py` (kerran, `vaala_kierros.py`:n jälkeen; uusi lähtö `git checkout assets/vaala`). Kuvat `--scene=sahanranta`, tiet `--scene=vaala_ajo --ajo=yhteys`.
 
 Vaalan asematie (Vaalantie torille, Aseman piha suoraan asemalle, Satamantie soraksi, tori laajennettu): `python3 tools/vaala_asematie.py` (kerran, `vaala_risteys.py`:n jälkeen; uusi lähtö `git checkout assets/vaala`). `--scene=vaala_ajo --ajo=paluuraja`: Vaalan paluuraja jalan ja mopolla (lavan metsä ja Rimpitie vapaat, Vuolijoentiellä este). `--scene=vaala_ajo --ajo=yhteys`: kaikki Vaalan tiet tavoitettavissa mökiltä (ajoalueen tulvatäyttö; irralliset saarekkeet listataan). `--ajo=venelava`: veneen reitti lavan laituriin. `--ajo=portti`: mopo ei pääse lavan portista eikä aidan läpi (parkki aidan ulkopuolella). Tieverkon siistii ja suoristaa `python3 tools/vaala_suorat.py` (bake-ketjun viimeinen vaihe, ajetaan kerran; sivutiet, jalkakäytävät ja umpikujahaarat pois, jäljelle suorat tiet kohteisiin).
@@ -2379,7 +2387,8 @@ vihje ja minikartta, "PURTU" ja viesti, kellon päivä, PA-peli).
 hidas ohjelmistopiirto ei punoita testiä (29.12.2026: tavallinen ruutu 0,5–1,1 s, pelin oman koodin osuus enintään 49 ms).
 
 `--scene=vili` (`tools/testit/vili.gd`): Vilin tieverkko, ajo tiellä, pysähtyminen, puhe ja kuvat. `tscn tools/testit/valinnat.tscn`:
-valintaruutujen ulkoasu ja nuolinäppäimet ilman koko peliä.
+valintaruutujen ulkoasu, nuolinäppäimet ja hiiren klikkaus (rivi ja rivien ohi) ilman koko peliä. `--scene=valikko_hiiri`: samat
+klikkaukset pelissä (kakkoshädän valikko mökin huussissa).
 
 `--scene=aamut` (`tools/testit/aamut.gd`): Kajaanin aamut (hotellin lappu, eväsviesti), etäisyys Siitariin sivuteiltä,
 tervehdykset kellon mukaan ja juhannuskokon kuvat.
