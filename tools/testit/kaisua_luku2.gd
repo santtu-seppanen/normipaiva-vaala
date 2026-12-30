@@ -442,6 +442,32 @@ func _l11() -> void:
 	_ok(hp._idx == 4 and hp.on and hp._player.get_playback_position() > 25.0,
 		"L11 soiva kasetti jatkuu kohdasta %.0f s" % hp._player.get_playback_position())
 	hp.toggle()
+	# Mix tape: nauha ja sen kohta tallentuvat, ja kesken jäänyt biisi jatkuu nauhalta.
+	for i: int in [8, 2, 5]:
+		hp.aanita(hp.lista[i].path)
+	hp.soita_mix(1)
+	hp._player.play(40.0)
+	await _frames(20)
+	await _shot("kl_mix_tape_hud")
+	main._journal.open_at("reppu")
+	main._inventory.avaa_kotelo(true)
+	main._journal._update_keys()
+	await _shot("kl_mix_tape")
+	main._journal.toggle()
+	await _frames(3)
+	tila = main._tilanne_nyt()
+	main._save_game()
+	s.load(main.SAVE_PATH)
+	hp.toggle()
+	hp.tyhjenna_mix()
+	hp.aseta(s.get_value("kuulokkeet", "kasetti", ""))
+	hp.aseta_mix(s.get_value("kuulokkeet", "mix", []), int(s.get_value("kuulokkeet", "mix_i", -1)))
+	_ok(hp.mix.size() == 3 and hp.mix_i == 1 and hp._idx == 2 and not hp.on, "L11 mix tape tallentuu: %d biisiä, kohta %d" % [hp.mix.size(), hp.mix_i])
+	main._tilanne_palauta({"paiva": main.day, "kuulokkeet": tila.get("kuulokkeet", [])})
+	await _frames(20)
+	_ok(hp.mix_i == 1 and hp.on and hp._player.get_playback_position() > 35.0, "L11 mix tape jatkuu kohdasta %.0f s" % hp._player.get_playback_position())
+	hp.tyhjenna_mix()
+	hp.toggle()
 
 
 ## L12: paalit latoon kuittautuu samana päivänä, yön yli jääneistä paaleista (nurmi alkaa kasvaa aamulla ja uusi kierros

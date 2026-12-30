@@ -20,6 +20,7 @@ const SLOT_PAPER := Color(0.93, 0.89, 0.78)
 const PAPER_W := Color(0.99, 0.98, 0.94)  # polaroidin kehys
 const PORTRAIT := Vector2(150, 190)
 const Looks := preload("res://scripts/looks.gd")
+const REC := Color(0.86, 0.13, 0.12)  # äänitysnappi ja mix tapen etiketti
 
 var game: Node
 
@@ -29,7 +30,8 @@ var _book := Rect2()  # koko vihko
 var _slots: Array[Rect2] = []
 var _hover := -1
 var _kotelo := false  # oikealla sivulla kasettikotelo taskujen tilalla (Walkman, headphones.gd)
-var _kasetit: Array[Rect2] = []  # kotelon näkyvän puolen kasettien paikat sivulla
+var _osa := ["", -1]  # hiiren alla oleva kotelon osa (kotelo_osa)
+var _tyhjennys := false  # "Tyhjennä nauha" klikattu kerran, toinen klikkaus tyhjentää
 var _puoli := 0  # kotelon näkyvä puoli (24 kasettia puolella, pienellä ikkunalla vähemmän)
 var _t := 0.0  # kelojen pyöriminen
 var _icons := {}
@@ -97,17 +99,25 @@ func _process(_delta: float) -> void:
 	if visible:
 		var h := -1
 		var m := get_local_mouse_position()
-		var ruudut := _kasetit if _kotelo else _slots
-		for i in ruudut.size():
-			if ruudut[i].has_point(m):
+		if _kotelo:
+			var o := kotelo_osa(m)
+			if game.headphones.on:
+				_t += _delta
+				queue_redraw()
+			if o != _osa:
+				_osa = o
+				_tyhjennys = false
+				if o[0] != "":
+					Sfx.nappi("liike")
+				queue_redraw()
+			return
+		for i in _slots.size():
+			if _slots[i].has_point(m):
 				h = i
 		_look_at_mouse(m, _delta)
-		if _kotelo and game.headphones.on:
-			_t += _delta
-			queue_redraw()
 		if h != _hover:
 			_hover = h
-			if h >= 0 and (_kotelo or _slot_item(h) != null):
+			if h >= 0 and _slot_item(h) != null:
 				Sfx.nappi("liike")
 			queue_redraw()
 
@@ -149,10 +159,11 @@ func _draw() -> void:
 	if not visible:
 		return
 	_refresh()
-	_draw_left()
 	if _kotelo:
+		_draw_mix()
 		_draw_kotelo()
 	else:
+		_draw_left()
 		_draw_right()
 
 
@@ -275,11 +286,17 @@ func _left_kohdat(entries: Array, rh: float) -> Array:
 
 
 ## Kasettikotelo auki tai takaisin taskuihin. Kotelon ollessa auki Walkman soi, vaikka peli on tauolla: biisin kuulee heti.
+## Vasemmalla sivulla on silloin mix tape polaroidin ja tietojen tilalla.
 func avaa_kotelo(on: bool) -> void:
 	_kotelo = on
 	_hover = -1
+	_osa = ["", -1]
+	_tyhjennys = false
+	if _ptex != null:
+		_ptex.visible = not on
 	if game != null and game.headphones != null:
 		game.headphones.kuuntelu = on
+		game.headphones.siivoa_mix()
 		if on:  # auki siltä puolelta, jolla soittimen kasetti on
 			_puoli = maxi(0, game.headphones._idx) / _puolen_rivit() / 2
 	queue_redraw()
@@ -305,41 +322,179 @@ func kotelo_paikat() -> Dictionary:
 	var alku := _puoli * riveja * 2
 	var rh := minf(34.0, (alas - y0) / riveja)
 	var out: Array[Rect2] = []
+	var rec: Array[Rect2] = []  # äänitysnapit kasettien oikeassa päässä
 	for i in mini(n - alku, riveja * 2):
 		out.append(Rect2(Vector2(x + floorf(i / float(riveja)) * (w / 2.0 + 3.0), y0 + (i % riveja) * rh), Vector2(w / 2.0 - 3.0, rh - 3.0)))
-	return {"kasetit": out, "alku": alku, "puolia": puolia, "soitin": Rect2(Vector2(x, pg.position.y + 84.0), Vector2(150.0, 88.0)),
+		var lev := minf(26.0, out[-1].size.y + 3.0)
+		rec.append(Rect2(Vector2(out[-1].end.x - lev, out[-1].position.y), Vector2(lev, out[-1].size.y)))
+	return {"kasetit": out, "aanita": rec, "alku": alku, "puolia": puolia, "soitin": Rect2(Vector2(x, pg.position.y + 84.0), Vector2(150.0, 88.0)),
 		"takaisin": Rect2(Vector2(x, pg.end.y - 36.0), Vector2(w / 2.0 - 3.0, 28.0)),
 		"kaanna": Rect2(Vector2(x + w / 2.0 + 3.0, pg.end.y - 36.0), Vector2(w / 2.0 - 3.0, 28.0)) if puolia > 1 else Rect2()}
 
 
-func _kotelo_klikkaus(m: Vector2) -> void:
+## Mix tapen paikat vasemmalla sivulla: kasetti ylhäällä, sen alla kansilehti, jossa A-puolen biisit ovat vasemmalla ja B-puolen
+## oikealla ("rivit" ja "poista" vain äänitetyille biiseille), ja alhaalla nauhan tyhjennys.
+func mix_paikat() -> Dictionary:
+	var pg := MG.notebook_page(MG.notebook_rect(size), false)
+	var x := pg.position.x + 54.0
+	var w := pg.size.x - 70.0
+	var kansi := Rect2(Vector2(x, pg.position.y + 180.0), Vector2(w, pg.size.y - 222.0))
+	var n: int = game.headphones.MIX_PUOLI
+	var y0 := kansi.position.y + 28.0
+	var rh := minf(32.0, (kansi.end.y - 4.0 - y0) / n)
+	var rivit: Array[Rect2] = []
+	var poista: Array[Rect2] = []
+	for i in game.headphones.mix.size():
+		var rr := Rect2(Vector2(x + 6.0 + (i / n) * (w / 2.0), y0 + (i % n) * rh), Vector2(w / 2.0 - 12.0, rh))
+		rivit.append(rr)
+		poista.append(Rect2(Vector2(rr.end.x - 22.0, rr.position.y), Vector2(22.0, rh)))
+	return {"kansi": kansi, "y0": y0, "rh": rh, "rivit": rivit, "poista": poista, "kasetti": Rect2(Vector2(x, pg.position.y + 84.0), Vector2(150.0, 88.0)),
+		"tyhjenna": Rect2(Vector2(x + w / 2.0 + 3.0, pg.end.y - 36.0), Vector2(w / 2.0 - 3.0, 28.0)) if not rivit.is_empty() else Rect2()}
+
+
+## Kotelon osa kohdassa m: [osa, numero]. Osat: takaisin, kaanna, soitin, aanita ja kasetti (kasetin numero kotelossa) sekä mix tapen
+## nauha, poista ja biisi (numero nauhalla) ja tyhjenna. "" = ei mitään.
+func kotelo_osa(m: Vector2) -> Array:
 	var k := kotelo_paikat()
-	var hp: Node = game.headphones
-	if (k.takaisin as Rect2).has_point(m):
-		Sfx.nappi("valinta")
-		avaa_kotelo(false)
-		return
-	if (k.kaanna as Rect2).has_point(m):
-		Sfx.nappi("valinta")
-		_puoli += 1
-		_hover = -1
-		queue_redraw()
-		return
-	if (k.soitin as Rect2).has_point(m):
-		Sfx.nappi("valinta")
-		hp.toggle()
+	for o: String in ["takaisin", "kaanna", "soitin"]:
+		if (k[o] as Rect2).has_point(m):
+			return [o, -1]
 	for i in k.kasetit.size():
 		if (k.kasetit[i] as Rect2).has_point(m):
-			Sfx.nappi("valinta")
-			hp.vaihda(k.alku + i)
+			return ["aanita" if (k.aanita[i] as Rect2).has_point(m) else "kasetti", k.alku + i]
+	var x := mix_paikat()
+	if (x.kasetti as Rect2).has_point(m):
+		return ["nauha", -1]
+	if (x.tyhjenna as Rect2).has_point(m):
+		return ["tyhjenna", -1]
+	for i in x.rivit.size():
+		if (x.rivit[i] as Rect2).has_point(m):
+			return ["poista" if (x.poista[i] as Rect2).has_point(m) else "biisi", i]
+	return ["", -1]
+
+
+func _kotelo_klikkaus(m: Vector2) -> void:
+	var o := kotelo_osa(m)
+	var hp: Node = game.headphones
+	var i: int = o[1]
+	if o[0] == "":
+		return
+	Sfx.nappi("valinta")
+	var varma := _tyhjennys
+	_tyhjennys = false
+	match o[0]:
+		"takaisin":
+			avaa_kotelo(false)
+		"kaanna":
+			_puoli += 1
+			_osa = ["", -1]
+		"soitin":
+			hp.toggle()
+		"kasetti":
+			hp.vaihda(i)
+		"aanita":
+			var polku: String = hp.lista[i].path
+			if polku in hp.mix:
+				hp.poista_mix(hp.mix.find(polku))
+			else:
+				hp.aanita(polku)
+		"nauha":
+			if hp.mix_i >= 0:
+				hp.toggle()
+			else:
+				hp.soita_mix(0)
+		"biisi":
+			hp.soita_mix(i)
+		"poista":
+			hp.poista_mix(i)
+		"tyhjenna":
+			if varma:
+				hp.tyhjenna_mix()
+			else:
+				_tyhjennys = true
 	queue_redraw()
+
+
+## Tila kasetin nimelle kotelon rivillä: kuvakkeen ja äänitysnapin väli.
+func nimen_leveys(r: Rect2, rec: Rect2) -> float:
+	return rec.position.x - r.position.x - (r.size.y - 4.0) * 1.6 - 9.0
+
+
+## Teksti kirjasinkoolla, jolla se mahtuu leveyteen (vähintään 10, sitten katkeaa).
+func _sovita(kohta: Vector2, teksti: String, lev: float, koko: int, vari: Color) -> void:
+	while koko > 10 and _hand.get_string_size(teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, koko).x > lev:
+		koko -= 1
+	draw_string(_hand, kohta + Vector2(0, koko * 0.35), teksti, HORIZONTAL_ALIGNMENT_LEFT, lev, koko, vari)
+
+
+## Mix tape vasemmalla sivulla: itse äänitetty kasetti ja sen kansilehti, johon biisit on kirjoitettu käsin puolittain.
+func _draw_mix() -> void:
+	var pg := MG.notebook_page(_book, false)
+	var k := mix_paikat()
+	var hp: Node = game.headphones
+	var n: int = hp.mix.size()
+	var x := pg.position.x + 54.0
+	draw_string(_hand, Vector2(x, pg.position.y + 73.0), "Mix tape, %d / %d biisiä" % [n, hp.MIX_MAX], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, RED)
+	var s: Rect2 = k.kasetti
+	if hp.mix_i >= 0:  # nauha on soittimessa: tyhjä kotelo
+		MG.box(self, s, Color(0.75, 0.8, 0.84, 0.55), 6, 0, MG.OUTLINE, 2)
+		draw_rect(s.grow(-9), Color(0.6, 0.66, 0.72, 0.5), false, 1.5)
+		draw_string(_hand, s.position + Vector2(0, 50), "soittimessa", HORIZONTAL_ALIGNMENT_CENTER, s.size.x, 16, INK)
+	else:
+		MG.kasetti(self, s, "Mix tape", REC, 0.0, _hand)
+	var tx := s.end.x + 16.0
+	var tw := pg.end.x - 16.0 - tx
+	var ohje := "Nauha on tyhjä. Äänitä biisejä kasettien punaisesta napista." if n == 0 else "Klikkaa kasettia: nauha soi alusta."
+	if hp.mix_i >= 0:
+		ohje = "Biisi %d / %d %s Klikkaa: %s" % [hp.mix_i + 1, n, "soi." if hp.on else "odottaa.", "seis" if hp.on else "soita"]
+	match _osa[0]:
+		"aanita":
+			var j: int = hp.mix.find(hp.lista[_osa[1]].path)
+			ohje = "Pois nauhalta: " if j >= 0 else ("Äänitä nauhalle: " if n < hp.MIX_MAX else "Nauha on täynnä, ei mahdu: ")
+			ohje += hp.lista[_osa[1]].nimi
+		"biisi":
+			ohje = "Soita nauhaa tästä: " + hp.lista[hp.nro(hp.mix[_osa[1]])].nimi if _osa[1] < n else ohje
+		"poista":
+			ohje = "Pois nauhalta: " + hp.lista[hp.nro(hp.mix[_osa[1]])].nimi if _osa[1] < n else ohje
+	var y := s.position.y + 24.0
+	for l: String in _wrap(ohje, tw, 18).slice(0, 4):
+		draw_string(_hand, Vector2(tx, y), l.strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, tw, 18, INK)
+		y += 22.0
+	# Kansilehti: valkoinen kartonki, puolien otsikot, viivat ja biisit.
+	var kn: Rect2 = k.kansi
+	draw_rect(Rect2(kn.position + Vector2(3, 4), kn.size), Color(0, 0, 0, 0.22))
+	draw_rect(kn, PAPER_W)
+	draw_rect(Rect2(kn.position, Vector2(kn.size.x, 24.0)), Color(REC, 0.9))
+	draw_line(Vector2(kn.get_center().x, kn.position.y + 24.0), Vector2(kn.get_center().x, kn.end.y), MG.LINE, 1.0)
+	for puoli in 2:
+		var px := kn.position.x + 6.0 + puoli * kn.size.x / 2.0
+		draw_string(_hand, Vector2(px + 4.0, kn.position.y + 18.0), ["A-puoli", "B-puoli"][puoli], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PAPER_W)
+		for i in hp.MIX_PUOLI:
+			var yy: float = k.y0 + (i + 1) * k.rh - 1.0
+			draw_line(Vector2(px, yy), Vector2(px + kn.size.x / 2.0 - 12.0, yy), MG.LINE, 1.0)
+			var nro: int = puoli * hp.MIX_PUOLI + i
+			if nro >= n:
+				draw_string(_hand, Vector2(px + 2.0, yy - k.rh / 2.0 + 5.0), "%d" % (nro + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.3))
+	for i in n:
+		var rr: Rect2 = k.rivit[i]
+		var soi: bool = i == hp.mix_i
+		if soi or (_osa[1] == i and _osa[0] in ["biisi", "poista"]):
+			draw_rect(rr, Color(0.85, 0.93, 0.75) if soi else Color(1.0, 0.92, 0.45, 0.6))
+		_sovita(Vector2(rr.position.x + 2.0, rr.get_center().y), "%d. %s" % [i + 1, hp.lista[hp.nro(hp.mix[i])].nimi], rr.size.x - 26.0, 16, GREEN if soi else INK)
+		var c := (k.poista[i] as Rect2).get_center()
+		var v := REC if _osa == ["poista", i] else Color(INK, 0.45)
+		draw_line(c + Vector2(-4, -4), c + Vector2(4, 4), v, 2.0)
+		draw_line(c + Vector2(-4, 4), c + Vector2(4, -4), v, 2.0)
+	if n > 0:
+		var tj: Rect2 = k.tyhjenna
+		draw_string(_hand, tj.position + Vector2(0, 20), "Varmasti? Klikkaa taas" if _tyhjennys else "Tyhjennä nauha", HORIZONTAL_ALIGNMENT_RIGHT,
+			tj.size.x, 19, REC if _tyhjennys or _osa[0] == "tyhjenna" else GREEN)
 
 
 ## Kasettikotelo oikealla sivulla: Walkman kasetteineen, sen vieressä biisi, alla kaikki kasetit etiketteineen.
 func _draw_kotelo() -> void:
 	var pg := MG.notebook_page(_book, true)
 	var k := kotelo_paikat()
-	_kasetit = k.kasetit
 	var hp: Node = game.headphones
 	var x := pg.position.x + 54.0
 	draw_string(_hand, Vector2(x, pg.position.y + 73.0), "Kasettikotelo, %d kasettia" % hp.lista.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, RED)
@@ -351,31 +506,41 @@ func _draw_kotelo() -> void:
 	var ikkuna := Rect2(s.position + Vector2(21, 23), Vector2(108, 58))
 	draw_rect(ikkuna.grow(3), Color(0.05, 0.07, 0.12))
 	var nyt: Dictionary = hp.kasetti()
+	var nauha: bool = hp.mix_i >= 0  # mix tape soittimessa
 	var tx := s.end.x + 16.0
 	var tw := pg.end.x - 16.0 - tx
 	if nyt.is_empty():
 		draw_string(_hand, Vector2(tx, s.position.y + 24.0), "Soitin on tyhjä.", HORIZONTAL_ALIGNMENT_LEFT, tw, 19, INK)
 		draw_string(_hand, Vector2(tx, s.position.y + 50.0), "Valitse kasetti.", HORIZONTAL_ALIGNMENT_LEFT, tw, 19, INK)
 	else:
-		MG.kasetti(self, ikkuna, nyt.nimi, nyt.vari, _t * 2.4, _hand)
+		MG.kasetti(self, ikkuna, "Mix tape" if nauha else nyt.nimi, REC if nauha else nyt.vari, _t * 2.4, _hand)
 		var y := s.position.y + 20.0
 		for l: String in _wrap(nyt.nimi, tw, 20).slice(0, 2):
 			draw_string(_hand, Vector2(tx, y), l, HORIZONTAL_ALIGNMENT_LEFT, tw, 20, RED)
 			y += 23.0
 		draw_string(_hand, Vector2(tx, y), nyt.esittaja, HORIZONTAL_ALIGNMENT_LEFT, tw, 16, INK)
 		draw_string(_hand, Vector2(tx, s.end.y - 2.0), "Soi. Klikkaa soitinta: seis" if hp.on else "Seis. Klikkaa soitinta: soita", HORIZONTAL_ALIGNMENT_LEFT, tw, 16, GREEN)
-	for i in _kasetit.size():
-		var r := _kasetit[i]
+	for i in k.kasetit.size():
+		var r: Rect2 = k.kasetit[i]
 		var kas: Dictionary = hp.lista[k.alku + i]
-		var valittu: bool = k.alku + i == hp._idx
-		draw_colored_polygon(_round_poly(r, 5.0), Color(1.0, 0.92, 0.45, 0.75) if i == _hover else (Color(0.85, 0.93, 0.75) if valittu else SLOT_PAPER))
+		var valittu: bool = k.alku + i == hp._idx and not nauha
+		draw_colored_polygon(_round_poly(r, 5.0), Color(1.0, 0.92, 0.45, 0.75) if _osa == ["kasetti", k.alku + i] else (Color(0.85, 0.93, 0.75) if valittu else SLOT_PAPER))
 		var h := r.size.y - 4.0
 		MG.kasetti(self, Rect2(r.position + Vector2(3, 2), Vector2(h * 1.6, h)), "", kas.vari)
-		var fs := 16
-		var lev := r.size.x - h * 1.6 - 12.0
-		while fs > 10 and _hand.get_string_size(kas.nimi, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > lev:
-			fs -= 1
-		draw_string(_hand, r.position + Vector2(h * 1.6 + 9.0, r.size.y / 2.0 + fs * 0.35), kas.nimi, HORIZONTAL_ALIGNMENT_LEFT, lev, fs, GREEN if valittu else INK)
+		_sovita(r.position + Vector2(h * 1.6 + 8.0, r.size.y / 2.0), kas.nimi, nimen_leveys(r, k.aanita[i]), 16, GREEN if valittu else INK)
+		# Äänitysnappi: punainen piste, tai nauhalla olevan biisin numero.
+		var c := (k.aanita[i] as Rect2).get_center()
+		var sade := minf(10.0, r.size.y / 2.0 - 1.0)
+		var j: int = hp.mix.find(kas.path)
+		var paalla: bool = _osa == ["aanita", k.alku + i]
+		var vari := REC if j >= 0 or hp.mix.size() < hp.MIX_MAX else Color(0.6, 0.58, 0.55)
+		if j >= 0:
+			draw_circle(c, sade, vari.lightened(0.2) if paalla else vari, true, -1.0, true)
+			draw_string(_hand, c + Vector2(-10, sade * 0.45), str(j + 1), HORIZONTAL_ALIGNMENT_CENTER, 20, int(sade * 1.3), PAPER_W)
+		else:
+			draw_circle(c, sade - 1.0, Color(1.0, 0.92, 0.45) if paalla else PAPER_W, true, -1.0, true)
+			draw_arc(c, sade - 1.0, 0.0, TAU, 24, Color(vari, 0.8), 1.5, true)
+			draw_circle(c, sade * 0.45, vari, true, -1.0, true)
 	var tk: Rect2 = k.takaisin
 	draw_string(_hand, tk.position + Vector2(0, 20), "← Takaisin reppuun", HORIZONTAL_ALIGNMENT_LEFT, tk.size.x, 19, GREEN)
 	if k.puolia > 1:

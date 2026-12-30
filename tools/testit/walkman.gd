@@ -1,7 +1,8 @@
 extends Node3D
 ## Walkman ja kasetit (headphones.gd, inventory.gd kasettikotelo) ilman pelimaailmaa: kaikki biisit löytyvät ja latautuvat, kasetin
-## vaihto, seuraava, seis ja jatko, tauko, valmiiksi asetettu kasetti, klikkaukset ja mahtuminen sivulle; RC-helikopterin malli.
-## Ajo: tools/testit/aja.sh tscn tools/testit/walkman.tscn (--headless: ei kuvia). Kuvat: kotelo, tyhjä soitin ja kopteri.
+## vaihto, seuraava, seis ja jatko, tauko, valmiiksi asetettu kasetti, klikkaukset ja mahtuminen sivulle; mix tape (äänitys, soitto
+## peräkkäin, poisto, täysi nauha, tallennus); RC-helikopterin malli.
+## Ajo: tools/testit/aja.sh tscn tools/testit/walkman.tscn (--headless: ei kuvia). Kuvat: kotelo, mix tape ja kopteri.
 
 const Kasettibiisit := preload("res://scripts/kasettibiisit.gd")
 const Headphones := preload("res://scripts/headphones.gd")
@@ -103,6 +104,9 @@ func _ready() -> void:
 				var r: Rect2 = p.kasetit[i]
 				nahty[p.alku + i] = true
 				rivi = r.size.y
+				# Pelissä sivu on aina vähintään 1280 x 720 (canvas_items, expand).
+				if koko.x >= 1280.0 and inv._hand.get_string_size(l[p.alku + i].nimi, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x > inv.nimen_leveys(r, p.aanita[i]):
+					_ok(false, "nimi %s mahtuu riville %s" % [l[p.alku + i].nimi, koko])
 				if not sivu.encloses(r) or r.intersects(p.takaisin) or r.intersects(p.kaanna) or r.intersects(p.soitin) or r.size.y < 20.0:
 					ulkona += 1
 				for j in i:
@@ -124,6 +128,7 @@ func _ready() -> void:
 	_ok(not headphones.on, "soittimen klikkaus pysäyttää")
 	inv._kotelo_klikkaus((pk.takaisin as Rect2).get_center())
 	_ok(not inv._kotelo and not headphones.kuuntelu, "takaisin reppuun")
+	_mix(inv)
 	get_tree().paused = false
 	# RC-helikopterin malli.
 	var m := Drone.make_model(self)
@@ -136,6 +141,80 @@ func _ready() -> void:
 		await _kuvat(inv, m)
 	print("TESTI valmis, vikoja %d" % vikoja)
 	get_tree().quit(1 if vikoja > 0 else 0)
+
+
+## Mix tape klikkauksin kotelossa, ja soittimen puolella biisin loppu, seuraava, poisto ja tallennus.
+func _mix(inv: Control) -> void:
+	var hp := headphones
+	var l: Array = hp.lista
+	inv.size = Vector2(1280, 720)
+	inv.avaa_kotelo(true)
+	inv._puoli = 0
+	hp.vaihda(0)
+	var klik := func(osa: String, i: int, mix := false) -> void:
+		var p: Dictionary = inv.mix_paikat() if mix else inv.kotelo_paikat()
+		var r: Rect2 = p[osa] if i < 0 else p[osa][i]
+		inv._kotelo_klikkaus(r.get_center())
+	for i: int in [3, 7, 1]:
+		klik.call("aanita", i)
+	_ok(Array(hp.mix) == [l[3].path, l[7].path, l[1].path] and hp._idx == 0 and hp.mix_i < 0, "äänitys: kolme biisiä klikkausjärjestyksessä, soiva kasetti ei vaihdu")
+	klik.call("kasetti", -1, true)
+	_ok(hp.mix_i == 0 and hp._idx == 3 and hp.on, "nauha soimaan: %s" % hp.hud_text("N"))
+	hp._player.finished.emit()
+	_ok(hp.mix_i == 1 and hp._idx == 7, "biisin loputtua seuraava")
+	hp.next()
+	hp.next()
+	_ok(hp.mix_i == 0 and hp._idx == 3, "N käy vain nauhan biisit ja alkaa alusta")
+	klik.call("rivit", 2, true)
+	_ok(hp.mix_i == 2 and hp._idx == 1, "klikattu biisi soi nauhalta")
+	klik.call("poista", 0, true)
+	_ok(hp.mix.size() == 2 and hp.mix_i == 1 and hp._idx == 1, "aiemman poisto ei katkaise soivaa")
+	klik.call("aanita", 1)
+	_ok(Array(hp.mix) == [l[7].path] and hp.mix_i == 0 and hp._idx == 7, "soivan poisto kotelosta: seuraava tilalle")
+	klik.call("kasetit", 5)
+	hp._player.finished.emit()
+	_ok(hp.mix_i < 0 and hp._idx == 5 and hp.mix.size() == 1, "tavallinen kasetti toistaa itseään, nauha säilyy")
+	for i in l.size():
+		hp.aanita(l[i].path)
+	_ok(hp.mix.size() == hp.MIX_MAX and not hp.aanita(l[-1].path) and not hp.aanita(l[7].path), "nauhalle mahtuu %d, ei kahdesti samaa" % hp.mix.size())
+	for koko: Vector2 in [Vector2(1280, 720), Vector2(1920, 1080), Vector2(1024, 600)]:
+		inv.size = koko
+		var sivu := MG.notebook_page(MG.notebook_rect(koko), false)
+		var p: Dictionary = inv.mix_paikat()
+		var huonot := 0
+		for i in p.rivit.size():
+			var r: Rect2 = p.rivit[i]
+			if not (p.kansi as Rect2).encloses(r) or r.size.y < 18.0 or not r.encloses(p.poista[i]):
+				huonot += 1
+			for j in i:
+				if r.intersects(p.rivit[j]):
+					huonot += 1
+		_ok(huonot == 0 and sivu.encloses(p.kansi) and sivu.encloses(p.tyhjenna) and not (p.kansi as Rect2).intersects(p.tyhjenna)
+			and not (p.kansi as Rect2).intersects(p.kasetti), "kansilehti mahtuu sivulle %s (rivi %.0f px)" % [koko, p.rh])
+	inv.size = Vector2(1280, 720)
+	# Tallennus: main.gd tallettaa polut, kohdan ja soivan kasetin.
+	hp.soita_mix(4)
+	var talle := Array(hp.mix)
+	var toinen: Node = Headphones.new()
+	add_child(toinen)
+	toinen.aseta(hp.kasetti().path)
+	toinen.aseta_mix(talle + ["res://assets/music/ei_ole.mp3", 7], 4)
+	_ok(toinen.mix == hp.mix and toinen.mix_i == 4 and not toinen.on, "tallennettu nauha on soittimessa, ei soi")
+	toinen.toggle()
+	_ok(toinen.on and toinen.mix_i == 4 and toinen._idx == hp._idx, "H jatkaa nauhan samasta biisistä")
+	toinen.jatka(0, 12.0, 6)
+	_ok(toinen.mix_i == 6 and toinen._idx == toinen.nro(talle[6]), "kesken jäänyt nauha jatkuu")
+	toinen.aseta_mix(["res://assets/music/ei_ole.mp3", l[2].path], 1)
+	toinen.siivoa_mix()
+	_ok(Array(toinen.mix) == [l[2].path] and toinen.mix_i == 0, "puuttuva biisi putoaa nauhalta")
+	toinen.free()
+	klik.call("tyhjenna", -1, true)
+	_ok(hp.mix.size() == hp.MIX_MAX, "tyhjennys kysyy ensin")
+	klik.call("tyhjenna", -1, true)
+	_ok(hp.mix.is_empty() and hp.mix_i < 0 and hp.on, "nauha tyhjä, biisi jatkuu omalta kasetiltaan")
+	klik.call("kasetti", -1, true)
+	_ok(hp.mix_i < 0, "tyhjä nauha ei soi")
+	inv.avaa_kotelo(false)
 
 
 func _kuva(nimi: String) -> void:
@@ -160,6 +239,28 @@ func _kuvat(inv: Control, m: Node3D) -> void:
 	headphones.vaihda(headphones.lista.size() - 3)
 	inv.avaa_kotelo(true)
 	await _kuva("kotelo_toinen_puoli")
+	inv.set_process(false)  # hiiri ei muuta osaa
+	inv._osa = ["aanita", 25]
+	inv.queue_redraw()
+	await _kuva("mix_tyhja")
+	for i: int in [24, 33, 3, 30, 26, 12, 36]:
+		headphones.aanita(headphones.lista[i].path)
+	inv._puoli = 1
+	inv._osa = ["poista", 4]
+	inv.queue_redraw()
+	await _kuva("mix_aanitys")
+	headphones.soita_mix(2)
+	inv._osa = ["biisi", 5]
+	inv.queue_redraw()
+	await _kuva("mix_soi")
+	for k: Dictionary in headphones.lista:
+		headphones.aanita(k.path)
+	inv._puoli = 0
+	inv._osa = ["tyhjenna", -1]
+	inv._tyhjennys = true
+	inv.queue_redraw()
+	await _kuva("mix_taynna")
+	inv.set_process(true)
 	inv.get_parent().visible = false
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()

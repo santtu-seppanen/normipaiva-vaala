@@ -1239,7 +1239,7 @@ func _ready() -> void:
 		get_tree().paused = true
 		await Loput.odota(get_tree(), _loput_askel.bind(0.98, 0.99))
 		get_tree().paused = tauko
-		headphones.lista = Headphones.kasetit()  # kasetit ja puhelimen biisit luettiin latauksen aikana vajaina
+		headphones.lue_kasetit()  # kasetit ja puhelimen biisit luettiin latauksen aikana vajaina
 		phone.lue_biisit()
 		_ajastus("loput tiedostot")
 	if ei_3d and _farm_deferred:  # selaimessa Kaisuan tila nyt: pelin alettua se jähmettäisi pelin (koneiden äänet lopuissa)
@@ -9168,7 +9168,7 @@ func _headphones_keys() -> void:
 		_show_message(("Walkman soi. ♫ %s" % headphones.title) if headphones.on else "Walkman seis, kuulokkeet pois. Linnut huutaa taas.", 2.0)
 	elif Input.is_action_just_pressed("next_song") and headphones.on:
 		headphones.next()
-		_show_message("Kasetti vaihtui: ♫ %s" % headphones.title, 1.8)
+		_show_message(("Mix tape, seuraava biisi: ♫ %s" if headphones.mix_i >= 0 else "Kasetti vaihtui: ♫ %s") % headphones.title, 1.8)
 
 
 ## Vaatekaappi (Paapeli: työvaatteet tai tuulipuku, Pentin nahkaliivi kun se on saatu): valikko asuista.
@@ -20139,6 +20139,7 @@ func _load_game() -> void:
 	klaffipoyta = cfg.get_value("asema", "klaffipoyta", false)
 	craft_known = cfg.get_value("asema", "craft_known", {})
 	headphones.aseta(cfg.get_value("kuulokkeet", "kasetti", ""))
+	headphones.aseta_mix(cfg.get_value("kuulokkeet", "mix", []), int(cfg.get_value("kuulokkeet", "mix_i", -1)))
 	phone.found = cfg.get_value("puhelin", "loydetty", false)
 	_set_outfit(cfg.get_value("pelaaja", "asu", "tuulipuku"))
 	hatut_omat = Array(cfg.get_value("pelaaja", "hatut", [])).filter(func(h: Variant) -> bool: return Looks.Hatut.LISTA.has(h))
@@ -20480,6 +20481,8 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("asema", "klaffipoyta", klaffipoyta)
 	cfg.set_value("asema", "craft_known", craft_known)
 	cfg.set_value("kuulokkeet", "kasetti", headphones.kasetti().get("path", ""))
+	cfg.set_value("kuulokkeet", "mix", Array(headphones.mix))
+	cfg.set_value("kuulokkeet", "mix_i", headphones.mix_i)
 	cfg.set_value("puhelin", "loydetty", phone.found)
 	cfg.set_value("pelaaja", "asu", Looks.outfit)
 	cfg.set_value("pelaaja", "hattu", Looks.hat)
@@ -21774,7 +21777,7 @@ func _tilanne_nyt() -> Dictionary:
 		t.jahti = [mopo_trip.to_local(_shop_chaser.global_position), _shop_chaser.mode, _shop_chaser.delay, _chase_viina, _chase_loot.duplicate(true)]
 		t.jahti_kehys = true  # paikka kartan kehyksessä (ennen #432 maailman koordinaateissa)
 	if headphones != null and headphones.on:  # kuulokkeissa soiva biisi jatkuu samasta kohdasta
-		t.kuulokkeet = [headphones._idx, headphones._player.get_playback_position() if headphones._player.playing else 0.0]
+		t.kuulokkeet = [headphones._idx, headphones._player.get_playback_position() if headphones._player.playing else 0.0, headphones.mix_i]
 	if _in_vaala and _vaala_valmis():  # Vaalan matkan ratsia ja tutka (noppa heitetty): jatko ei arvo niitä uudelleen
 		var rs := []
 		if _ratsia != null and is_instance_valid(_ratsia) and _ratsia.has_meta("tie"):
@@ -21917,8 +21920,8 @@ func _tilanne_palauta(t: Dictionary) -> void:
 		ve._vaalassa_ms = maxi(0, Time.get_ticks_msec() - int(t.perinta_ms))  # perintä tulee samassa ajassa kuin tauolta
 	money += float(t.get("hyvitys", 0.0))  # ei ansio: kesken jäänyt maksettu matka hyvitetään (_matka_kesken)
 	var kk = t.get("kuulokkeet", [])
-	if kk is Array and kk.size() == 2 and headphones != null and headphones.found and not headphones.on:
-		headphones.jatka(int(kk[0]), float(kk[1]))
+	if kk is Array and kk.size() >= 2 and headphones != null and headphones.found and not headphones.on:
+		headphones.jatka(int(kk[0]), float(kk[1]), int(kk[2]) if kk.size() > 2 else -1)
 	# Kyydissä olevat: Santtu (lavalle) tai Helena mopon takana, jos mopo on mukana.
 	var mp: CharacterBody3D = mopo_trip.mopo if mopo_trip != null else null
 	var mopo_mukana: bool = mp != null and mp.visible and (_in_vaala or player == mp or mopo_trip.on_foot != null)
@@ -22692,8 +22695,8 @@ func inventory_items() -> Array:
 		it.merge(extra)
 		out.append(it)
 	var kas: Dictionary = headphones.kasetti()
-	add.call("walkman", "Walkman ja kasetit", 1, "%d kasettia kotelossa. %s\n%s soittaa tai pysäyttää, %s vaihtaa seuraavan kasetin." % [
-		headphones.lista.size(), "Soittimessa: %s." % kas.nimi if not kas.is_empty() else "Soitin on tyhjä.", Settings.action_key("headphones"),
+	add.call("walkman", "Walkman ja kasetit", 1, "%d kasettia kotelossa. %s\n%s soittaa tai pysäyttää, %s vaihtaa seuraavan. Kotelossa voit äänittää oman mix tapen." % [
+		headphones.lista.size(), "Soittimessa: %s." % ("Mix tape" if headphones.mix_i >= 0 else kas.nimi) if not kas.is_empty() else "Soitin on tyhjä.", Settings.action_key("headphones"),
 		Settings.action_key("next_song")], {"use": "kasetit", "use_label": "avaa kasettikotelo"})
 	add.call("kalja", "Kalja", beers, "Repussa, kylmänä vielä hetken.",
 		{"use": "kalja", "use_label": "juo yksi"})
