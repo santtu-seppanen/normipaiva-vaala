@@ -3,7 +3,7 @@ extends RefCounted
 ## jättämät pannun tavarat (kaksi sokerisäkkiä ja tynnyri) kuusikkoon pannulle. Kanto kuten halot (main._set_carry):
 ## yksi kuorma kerrallaan olalla, kantaessa kävely hidastuu. Palkka kirjataan harmaaksi (main.ansio) ja nousee keikka
 ## keikalta (houkutus); keikan saa kerran päivässä. Santtu huomaa, jos hän näkee kantamisen (näkösäde) tai haistaa
-## pannun savun vaatteista (haju kestää pelin minuutteja viimeisestä kuormasta; uinti ja löylyt pesevät): repliikki ja
+## pannun savun vaatteista (haju kestää pelin minuutteja viimeisestä kuormasta; uinti, löylyt ja suihku pesevät): repliikki ja
 ## luottamus −2 (Luottamus.SYYT kalle_keikka, kerran päivässä), ei muuta seurausta. Santun epäluulo kasvaa tehdyistä
 ## keikoista: näkösäde ja hajun kesto pitenevät, ja repliikki kovenee huomautus huomautukselta.
 ## main.gd kutsuu santtu_tick():iä mökillä joka ruutu, tick():iä ulkona (_kalle_logic) ja Kallen puhevalikko aloita():a.
@@ -237,7 +237,7 @@ func pese(miten: String) -> void:
 	if not haisee():
 		return
 	haju_asti = -1.0
-	game._queue_message("Kallen savun haju lähti %s." % ("vedessä" if miten == "uinti" else "löylyissä"), 2.5)
+	game._queue_message("Kallen savun haju lähti %s." % ({"uinti": "vedessä", "suihku": "suihkussa"} as Dictionary).get(miten, "löylyissä"), 2.5)
 
 
 ## Tilarivit (main.gd tilalaatikko).

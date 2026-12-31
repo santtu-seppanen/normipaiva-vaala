@@ -318,6 +318,7 @@ const MWINE_WAKE := {
 	"lava": ["Heräsit metsästyslavalta. Miten sää tänne kiipesit?!", Vector3(-30.0, 0, 7.0)],
 }
 const WcGame := preload("res://scripts/wc_game.gd")
+const SuihkuGame := preload("res://scripts/suihku_game.gd")
 const ShopChaser := preload("res://scripts/shop_chaser.gd")
 ## Pöntöllä kysytään: ykkönen vai kakkonen.
 const WC_ASK := ["No nii. Onko pikkunen vai isompi hätä?", "Mitäs sää, ykköstä vai kakkosta?",
@@ -2836,6 +2837,59 @@ func _start_wc(mode: String) -> void:
 	_wc_walker().visible = false
 	kaluste.add_child(g)
 	_wc_game = g
+
+
+## Suihku (suihku_game.gd): peli pesuhuoneen suihkussa, pelaaja alasti oikealla paikalla ja Santtu neuvoo tuvasta. Tulos:
+## virkistys kerran päivässä, puhtaus pesee Kallen savun hajun, ja pesemättä jääneet pallit Santtu kyllä huomaa.
+var _suihku_game: Node3D  # käynnissä oleva peli (testit)
+
+
+func _start_suihku() -> void:
+	if _suihku_game != null or mokki_int.suihku_node == null:
+		return
+	mokki_int.busy = true
+	mokki_int.walker.controls_enabled = false
+	mokki_int.walker.visible = false
+	_hud.visible = false
+	var g := SuihkuGame.new()
+	g.drunk = _hand_shake()
+	g.nayta = [mokki_int.portal_extras]
+	g.huutelijat = _huutelijat(mokki_int.suihku_node.global_position, true)
+	g.finished.connect(_suihku_tulos)
+	mokki_int.suihku_node.add_child(g)
+	_suihku_game = g
+
+
+func _suihku_tulos(r: Dictionary) -> void:
+	_suihku_game = null
+	mokki_int.busy = false
+	mokki_int._enter_frame = Engine.get_process_frames()
+	mokki_int.walker.controls_enabled = true
+	mokki_int.walker.visible = true
+	_hud.visible = true
+	if not r.done:
+		_show_message("Hana kiinni ennen kuin ehdit pestä mitään.", 2.0)
+		return
+	tilat.first("suihku", 0.1)
+	if _once_today("suihku"):
+		tilat.add("vireys", lerpf(0.05, 0.15, r.puhtaus))
+		tilat.add("stressi", 0.05)
+	var rivit: Array[String] = []
+	if r.kaikki:
+		rivit.append("Puhdas joka paikasta. Suihku virkistää.")
+	else:
+		rivit.append("Suihku virkistää. Pestyä %d/5." % r.pesty)
+	if r.puhtaus >= 0.6:
+		kalle_keikka.pese("suihku")
+	if not r.pallit:
+		rivit.append("Santtu: \"Pallien alta jäi. Mää haistan sen kyllä.\"")
+		tilat.add("moraali", -0.03)
+	if r.poltto > 3.0:
+		tilat.add("kipu", 0.05)
+		rivit.append("Iho punottaa kuumasta vedestä.")
+	elif r.vilu > 6.0:
+		rivit.append("Hampaat kalisee: lämmin vesi loppui.")
+	_show_message("\n".join(rivit), 3.5)
 
 
 ## Minipelin huutelijat (huutelu.gd; vessa, huussi, rönttöset): kuka tahansa kuulolla oleva huutelee ohjeita oven tai
@@ -16941,13 +16995,7 @@ func _on_mokki_acted(kind: String) -> void:
 				tilat.add("kokemus", -0.02)
 			_show_message("\"%s\"" % TV_SHOWS.pick_random(), 3.0)
 		"suihku":
-			if _once_today("suihku"):
-				tilat.add("vireys", 0.1)
-				tilat.add("kipu", 0.05)
-			Sfx.play("hana_auki", -4.0)
-			get_tree().create_timer(3.6).timeout.connect(Sfx.play.bind("hana_kiinni", -4.0))
-			Sfx.play("hana_vesi", -4.0, 1.0, 4.0)  # suihku
-			_show_message("Suihku virkistää.", 2.0)
+			_start_suihku()
 		"wc":
 			_open_wc_menu("mokki")
 		"sauna":
@@ -31638,7 +31686,16 @@ func _maybe_screenshot() -> void:
 				var h: String = mokki_int.hint
 				await press.call("interact")
 				print("SISA %s: hint=%s -> msg=%s" % [id, h, _msg.text])
-				if id == "wc":  # wc avaa valikon (ykkönen/kakkonen): suljetaan kuten Esc, muuten seuraavat jäävät testaamatta
+				if id == "suihku":  # suihkupeli (suihku_game.gd) käynnistyy: hana kiinni heti, muuten seuraavat jäävät testaamatta
+					print("SISA suihku peli=%s" % (_suihku_game != null))
+					if _suihku_game != null:
+						_suihku_game._lopetus()
+						for k in 400:
+							if _suihku_game == null:
+								break
+							await get_tree().process_frame
+					print("SISA suihku loppui=%s busy=%s" % [_suihku_game == null, mokki_int.busy])
+				elif id == "wc":  # wc avaa valikon (ykkönen/kakkonen): suljetaan kuten Esc, muuten seuraavat jäävät testaamatta
 					print("SISA wc valikko auki=%s" % _item_menu.is_open())
 					_item_menu.visible = false
 					_item_menu.cancelled.emit()
