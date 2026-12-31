@@ -23249,6 +23249,10 @@ func _minigame_open() -> bool:
 			return true
 	if _vvaala_peli != null and is_instance_valid(_vvaala_peli):  # Veturitallin salin lapsi
 		return true
+	# Tuvan minipelit (PA-kytkentä, tiskit, rönttöset, MM-radio) ovat tuvan lapsia ja tila pysyy "in_mokki": ilman tätä
+	# häätö tai sammuminen siirsi kuvan kuistille ja peli jäi päälle tupaan.
+	if state == "in_mokki" and mokki_int != null and mokki_int.busy:
+		return true
 	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
 		return true
 	var lapset := get_children()
@@ -31942,6 +31946,21 @@ func _maybe_screenshot() -> void:
 			print("PA hint=", mokki_int.hint)
 			_on_mokki_acted("pa")
 			var pg: Node = mokki_int.get_children().filter(func(c): return c is PaGame)[0]
+			# Santun häätö ja sammuminen odottavat pelin loppuun: ennen kuva siirtyi kuistille ja peli jäi päälle tupaan.
+			var hermot0: Array = [hommat.active, hommat.hermo, tilat.yli]
+			hommat.active = true
+			hommat.hermo = Hommat.HERMO_MAX
+			tilat.yli = DayStats.YLI_PASS_OUT + 0.1
+			for i in 20:
+				await get_tree().process_frame
+			print("PA hermot täynnä ja ylihumala: state=%s, pelin kamera %s, sammuu %s" % [state, pg._cam.current, _drunk_out_t >= 0.0])
+			if state != "in_mokki" or not pg._cam.current or _drunk_out_t >= 0.0:
+				print("TESTI VIKA PA: häätö tai sammuminen keskeytti kytkennän, kuva vaihtui pelin aikana")
+				get_tree().quit()
+				return
+			hommat.active = hermot0[0]
+			hommat.hermo = hermot0[1]
+			tilat.yli = hermot0[2]
 			print("PA virhe tyyppi: ", pg.connect_ports("puh_out", "mix_ch1"), " -> ", pg._viesti)
 			for pr in [["puh_out", "mix_ch2"], ["mic_out", "mix_ch1"], ["mix_main_l", "amp_in_a"], ["mix_main_r", "amp_in_b"],
 					["amp_out_a", "spk_l_in"], ["amp_out_b", "spk_r_in"], ["jj_1", "mix_pow"], ["amp_pow", "jj_2"]]:

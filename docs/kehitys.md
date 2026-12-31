@@ -140,7 +140,7 @@ kun käsi on alle 8,5 cm:n päässä liittimestä (`käsi ei mene läpi koko lii
 riipu koneen nopeudesta; `--jalki=<liitin>` tulostaa liikkeen askel kerrallaan ja kuvaa irrotuksen. `vaiheet` käy joka liittimen läpi hengitysanimaation
 16 vaiheessa koko tuloreitillä: aja se, kun otetta (`OTTEET`) tai pään asentoa muutetaan. Se myös vertaa ehdokkaita
 (`--portit=puh_out "--otteet=1/0.0/0.6,-0.8,0.2;..."`: kierto 1/24, kallistus, kyynärpään suunta). Haku ei tunne luonnollista asentoa: katso ote kuvasta.
-`mahtuu` hakee otteen (`--ryhma="poyta xlr" --kall=0.3,0.7`) ja `lepohaku` kannetun pistokkeen paikan. `aja.sh scene mokkipa` avaa pelin oikeasta mökistä. Osat voi ajaa rinnakkain omissa `AJO_KANSIO`- ja `TMPDIR`-kansioissaan.
+`mahtuu` hakee otteen (`--ryhma="poyta xlr" --kall=0.3,0.7`) ja `lepohaku` kannetun pistokkeen paikan. `aja.sh scene mokkipa` avaa pelin oikeasta mökistä. Se tarkistaa myös, ettei Santun häätö tai sammuminen vaihda kuvaa kesken kytkennän. Osat voi ajaa rinnakkain omissa `AJO_KANSIO`- ja `TMPDIR`-kansioissaan.
 
 `tools/testit/aja.sh tscn tools/testit/terva_peli.tscn [-- --osa=malli|kadet|virheet|seina|video|maa|ote|kastohaku|kastopolku|sankohaku|vedot|alue]`: savusaunan
 tervaus (`terva_game.gd`) oikean saunan seinällä omassa huoneessaan. Oletus ajaa osat `virheet` (kuorma, yksi rauhallinen veto peittää, paikallaan
