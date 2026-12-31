@@ -35,6 +35,12 @@ class Kuori extends Mesh:
 		return (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 
 
+
+## Väri verteksiin (build.gd verteksivari): pinnan laji alfasta yli yhden välille 0-1.
+static func vari(c: Color) -> Color:
+	return Color(c.r, c.g, c.b, 2.0 - c.a) if c.a > 1.001 else c
+
+
 ## Verkon ensimmäinen pinta SurfaceTool.append_from-kutsulle. Verkko, jonka taulukoita ei tunneta, palautetaan sellaisenaan (luetaan).
 static func kuori(m: Mesh) -> Mesh:
 	if not m is PrimitiveMesh and not m.has_meta(META):

@@ -20,6 +20,7 @@ extends RefCounted
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const KT := preload("res://scripts/vaala_kunnantalo.gd")
+const Ikkunat := preload("res://scripts/ikkunat.gd")
 
 const TERVEYSKESKUS_ID := 508411673
 const ALATALO_ID := 534430539
@@ -133,20 +134,16 @@ static func kirkko(v: Node3D) -> Vector3:
 	_box_col(root, 41.0, 60.4, 0.0, 17.0, 5.6)
 	for p in [[1.8, 26.7, 2.5, 13.9, 3.7], [26.0, 41.4, 0.0, 34.4, 5.1], [40.6, 60.9, -0.5, 17.5, 5.7]]:
 		B.mesh(root, B.boxm(Vector3(p[1] - p[0] + 0.3, 0.3, p[3] - p[2] + 0.3)), Vector3((p[0] + p[1]) / 2.0, p[4] - 0.1, (p[2] + p[3]) / 2.0), Color(0.8, 0.81, 0.82))
-	var glass := _glass()
 	# Kattoikkunanauha kirkkosalin itäpuolen korkealla seinällä ja salin päädyn ikkunat.
 	for k in 14:
-		var g := B.mesh(root, B.boxm(Vector3(0.06, 1.6, 1.8)), Vector3(41.05, 6.2, 2.0 + k * 2.3), Color.BLACK)
-		g.material_override = glass
+		B.mesh(root, B.boxm(Vector3(0.06, 1.6, 1.8)), Vector3(41.05, 6.2, 2.0 + k * 2.3), Ikkunat.julkilasi(1.8))
 	for k in 4:
 		KT._win(root, 29.0 + k * 3.2, 2.6, 0.5, 1.0, 3.0, "z-", false)
 	# Seurakuntasalin julkisivu: neljä korkeaa kaari-ikkunaa.
 	for k in 4:
 		var x := 45.0 + k * 3.6
-		var g := B.mesh(root, B.boxm(Vector3(1.4, 2.6, 0.08)), Vector3(x, 2.2, -0.06), Color.BLACK)
-		g.material_override = glass
-		var arc := B.mesh(root, B.cyl(0.7, 0.7, 0.08, 16), Vector3(x, 3.5, -0.06), Color.BLACK, Vector3(90, 0, 0))
-		arc.material_override = glass
+		B.mesh(root, B.boxm(Vector3(1.4, 2.6, 0.08)), Vector3(x, 2.2, -0.06), Ikkunat.julkilasi(1.4))
+		B.mesh(root, B.cyl(0.7, 0.7, 0.08, 16), Vector3(x, 3.5, -0.06), Ikkunat.julkilasi(1.4), Vector3(90, 0, 0))
 		B.mesh(root, B.boxm(Vector3(0.08, 3.2, 0.1)), Vector3(x, 2.5, -0.1), FRAME)
 	# Länsisiiven ikkunat.
 	for k in 7:
@@ -459,7 +456,6 @@ static func _tk_katolla(walls: SurfaceTool, bt: B.Batch, lasit: B.Batch, t: Tran
 
 ## Ovet, katokset, kyltti ja vaakuna. piha = tiilisivun kehys, siipi = pohjoissiiven itäsivun kehys (x pohjoiseen, z ulos).
 static func _tk_ovet(piha: Node3D, siipi: Node3D) -> void:
-	var lasi := _glass()
 	for o: Array in [[piha, 35.2, 4.0, 2.4], [siipi, 1.9, 3.6, 2.7]]:
 		var e := Node3D.new()
 		(o[0] as Node3D).add_child(e)
@@ -469,11 +465,9 @@ static func _tk_ovet(piha: Node3D, siipi: Node3D) -> void:
 		B.mesh(e, B.boxm(Vector3(lev, yl, 0.08)), Vector3(0, yl / 2.0, 0.03), TERVEYS_MUSTA)
 		for k in 2:  # pariovi: lasit, välipuite ja vedin
 			var x := -0.52 + k * 1.04
-			var g := B.mesh(e, B.boxm(Vector3(0.86, 1.95, 0.03)), Vector3(x, 1.12, 0.075), Color.BLACK)
-			g.material_override = lasi
+			B.mesh(e, B.boxm(Vector3(0.86, 1.95, 0.03)), Vector3(x, 1.12, 0.075), Ikkunat.julkilasi(0.86))
 			B.tube(e, Vector3(x + (0.34 if k == 0 else -0.34), 0.85, 0.13), Vector3(x + (0.34 if k == 0 else -0.34), 1.35, 0.13), 0.014, Color(0.75, 0.76, 0.78))
-		var sivu := B.mesh(e, B.boxm(Vector3(0.6, 1.95, 0.03)), Vector3(1.42, 1.12, 0.075), Color.BLACK)
-		sivu.material_override = lasi
+		B.mesh(e, B.boxm(Vector3(0.6, 1.95, 0.03)), Vector3(1.42, 1.12, 0.075), Ikkunat.julkilasi(0.6))
 		B.mesh(e, B.boxm(Vector3(lev + 0.5, 0.26, 2.3)), Vector3(0, yl + 0.18, 1.15), TERVEYS_MUSTA)  # katos
 		B.mesh(e, B.boxm(Vector3(lev + 0.3, 0.02, 2.1)), Vector3(0, yl + 0.045, 1.12), Color(0.62, 0.6, 0.56))
 		for sx: float in [-1.0, 1.0]:
@@ -596,8 +590,7 @@ static func _alatalo(v: Node3D) -> Array:
 			KT._win(root, x, y, fz, 2.3, 1.9, "z+")
 			B.mesh(root, B.boxm(Vector3(2.4, 0.9, 0.06)), Vector3(x, y - 1.55, fz + 0.04), BRICK)
 		KT._win(root, x, 0.8, fz, 1.6, 0.7, "z+", false)
-	var g := B.mesh(root, B.boxm(Vector3(2.4, 6.8, 0.08)), Vector3(mid, 5.2, fz + 0.05), Color.BLACK)
-	g.material_override = _glass()
+	B.mesh(root, B.boxm(Vector3(2.4, 6.8, 0.08)), Vector3(mid, 5.2, fz + 0.05), Ikkunat.julkilasi(2.4))
 	for y in [2.2, 4.0, 5.6, 7.6]:
 		B.mesh(root, B.boxm(Vector3(2.5, 0.08, 0.1)), Vector3(mid, y, fz + 0.1), FRAME)
 	B.mesh(root, B.boxm(Vector3(2.5, 0.7, 0.08)), Vector3(mid, 8.5, fz + 0.05), SCHOOL_YEL.darkened(0.05))
@@ -668,8 +661,7 @@ static func _ylaaste(v: Node3D) -> Array:
 	var ex := 53.5  # itäjulkisivu
 	# Porrashuoneen korkea lasiseinä sisäänkäyntikatoksen eteläpään (kuvassa vasen pää) yläpuolella ja takana: ylempi osa
 	# katoksen yllä, alaosa katoksen alla ovien ympärillä (1961 kuva).
-	var g := B.mesh(root, B.boxm(Vector3(0.08, 6.4, 5.0)), Vector3(ex + 0.05, 3.7, 45.5), Color.BLACK)
-	g.material_override = _glass()
+	B.mesh(root, B.boxm(Vector3(0.08, 6.4, 5.0)), Vector3(ex + 0.05, 3.7, 45.5), Ikkunat.julkilasi(5.0))
 	for k in 6:
 		B.mesh(root, B.boxm(Vector3(0.1, 6.4, 0.08)), Vector3(ex + 0.1, 3.7, 43.0 + k * 1.0), FRAME)
 	for y in [2.4, 4.4, 6.0]:
@@ -682,8 +674,7 @@ static func _ylaaste(v: Node3D) -> Array:
 			B.mesh(root, B.boxm(Vector3(0.12, 2.8, 0.12)), Vector3(pu, 1.4, pv), dark)
 	for dv in [44.5, 46.5]:
 		B.mesh(root, B.boxm(Vector3(0.08, 2.3, 2.0)), Vector3(ex + 0.05, 1.15, dv), Color(0.3, 0.22, 0.15))
-		var dg := B.mesh(root, B.boxm(Vector3(0.09, 1.2, 0.7)), Vector3(ex + 0.08, 1.5, dv), Color.BLACK)
-		dg.material_override = _glass()
+		B.mesh(root, B.boxm(Vector3(0.09, 1.2, 0.7)), Vector3(ex + 0.08, 1.5, dv), Ikkunat.julkilasi(0.7))
 	var clock := B.mesh(root, B.cyl(0.55, 0.55, 0.1, 20), Vector3(ex + 0.1, 4.2, 39.5), FRAME, Vector3(0, 0, 90))  # katoksen pohjoispään yllä
 	B.mesh(clock, B.boxm(Vector3(0.12, 0.4, 0.05)), Vector3(0.06, 0.12, 0.0), Color(0.1, 0.1, 0.1))
 	B.mesh(clock, B.boxm(Vector3(0.12, 0.05, 0.3)), Vector3(0.06, 0.0, 0.12), Color(0.1, 0.1, 0.1))
@@ -756,7 +747,6 @@ static func _vesitorni(v: Node3D) -> Array:
 	B.mesh(root, B.boxm(Vector3(w + 0.3, 0.35, w + 0.3)), Vector3(w / 2.0, 9.9, w / 2.0), brick.darkened(0.15))  # räystäslista
 	B.mesh(root, B.boxm(Vector3(w + 0.2, 0.25, w + 0.2)), Vector3(w / 2.0, 10.3, w / 2.0), brick.darkened(0.1))
 	B.mesh(root, B.boxm(Vector3(w + 0.4, 0.6, w + 0.4)), Vector3(w / 2.0, 0.3, w / 2.0), Color(0.4, 0.39, 0.37))
-	var glass := _glass()
 	for side in 4:
 		var s := Node3D.new()
 		s.position = Vector3(w / 2.0, 0, w / 2.0)
@@ -765,11 +755,9 @@ static func _vesitorni(v: Node3D) -> Array:
 		for x in [-1.6, 0.0, 1.6]:
 			B.mesh(s, B.boxm(Vector3(0.5, 6.0, 0.08)), Vector3(x, 5.5, -w / 2.0 - 0.03), brick.darkened(0.25))  # lisenat
 		for x in [-1.6, 1.6]:
-			var g := B.mesh(s, B.boxm(Vector3(0.7, 1.6, 0.08)), Vector3(x, 7.4, -w / 2.0 - 0.04), Color.BLACK)
-			g.material_override = glass
-			B.mesh(s, B.cyl(0.35, 0.35, 0.08, 12), Vector3(x, 8.2, -w / 2.0 - 0.04), Color(0.12, 0.14, 0.18), Vector3(90, 0, 0))
-		var g2 := B.mesh(s, B.boxm(Vector3(0.6, 1.3, 0.08)), Vector3(0, 13.4, -w / 2.0 - 0.04), Color.BLACK)
-		g2.material_override = glass
-		B.mesh(s, B.cyl(0.3, 0.3, 0.08, 12), Vector3(0, 14.05, -w / 2.0 - 0.04), Color(0.12, 0.14, 0.18), Vector3(90, 0, 0))
+			B.mesh(s, B.boxm(Vector3(0.7, 1.6, 0.08)), Vector3(x, 7.4, -w / 2.0 - 0.04), Ikkunat.julkilasi(0.7))
+			B.mesh(s, B.cyl(0.35, 0.35, 0.08, 12), Vector3(x, 8.2, -w / 2.0 - 0.04), Ikkunat.julkilasi(0.6), Vector3(90, 0, 0))
+		B.mesh(s, B.boxm(Vector3(0.6, 1.3, 0.08)), Vector3(0, 13.4, -w / 2.0 - 0.04), Ikkunat.julkilasi(0.6))
+		B.mesh(s, B.cyl(0.3, 0.3, 0.08, 12), Vector3(0, 14.05, -w / 2.0 - 0.04), Ikkunat.julkilasi(0.6), Vector3(90, 0, 0))
 	_clear(v, _world_rect(o, ax, -6.0, w + 6.0, -6.0, w + 6.0), 0.0)
 	return [_world_rect(o, ax, 0.0, w, 0.0, w)]

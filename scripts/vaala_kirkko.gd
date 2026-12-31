@@ -6,13 +6,14 @@ extends RefCounted
 ## data-akselin ax vastakohta). Rakennuksessa ei ole sisätilaa.
 
 const B := preload("res://scripts/build.gd")
+const Ikkunat := preload("res://scripts/ikkunat.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 
 const WALL := Color(0.94, 0.93, 0.88)
 const ROOF := Color(0.2, 0.21, 0.24)
 const COPPER := Color(0.33, 0.56, 0.5)
 const GOLD := Color(0.85, 0.7, 0.25)
-const GLASS := Color(0.14, 0.2, 0.3)
+const GLASS := Color(0.3, 0.05, 0.0, B.PINTA_LASI)
 const STONE := Color(0.5, 0.5, 0.5)
 
 const WALL_H := 6.4     # laivan seinän korkeus
@@ -211,7 +212,7 @@ const Y_WALL := Color(0.93, 0.92, 0.88)
 const Y_ROOF := Color(0.7, 0.72, 0.74)
 const Y_FASCIA := Color(0.62, 0.64, 0.66)
 const Y_SOCKLE := Color(0.46, 0.46, 0.47)
-const Y_GLASS := Color(0.16, 0.22, 0.3)
+const Y_GLASS := Color(0.3, 0.05, 0.0, B.PINTA_LASI)
 const WING_H := 3.8    # seurakuntakeskuksen seinä
 const NAVE_H := 7.2    # kirkkosalin seinä
 const NAVE_RISE := 2.6 # harjan nousu (loiva)
@@ -366,10 +367,8 @@ static func _wings(v: Node3D, body: StaticBody3D, poly: PackedVector2Array, base
 		var cnt := int((L - 1.5) / 3.4)
 		for i in cnt:
 			var t := (i + 0.5) / cnt
-			var wp := a.lerp(b, t) + out * 0.05
-			var yaw := atan2(out.x, out.y)
-			B.mesh(v, B.boxm(Vector3(1.9, 1.5, 0.1)), Vector3(wp.x, base + 2.0, wp.y), Color.WHITE, Vector3(0, rad_to_deg(yaw), 0))
-			B.mesh(v, B.boxm(Vector3(1.7, 1.3, 0.12)), Vector3(wp.x, base + 2.0, wp.y), Y_GLASS, Vector3(0, rad_to_deg(yaw), 0))
+			var wp := a.lerp(b, t)
+			Ikkunat.laita(v, Vector3(wp.x, base + 2.0, wp.y), Vector3(out.x, 0, out.y), 1.7, 1.3, Color.WHITE, 2, 1, 0.0, true)
 	# Tasakatto ja reunus.
 	var tris := Geometry2D.triangulate_polygon(poly)
 	st.set_color(Y_ROOF.darkened(0.05))

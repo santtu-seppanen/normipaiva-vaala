@@ -12,6 +12,7 @@ extends Node3D
 ## block_interact().
 
 const B := preload("res://scripts/build.gd")
+const Ikkunat := preload("res://scripts/ikkunat.gd")
 const Piha := preload("res://scripts/pihaesineet.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Merkit := preload("res://scripts/liikennemerkit.gd")
@@ -892,12 +893,8 @@ func _laatikko(xf: Transform3D, koko: Vector3, vari: Color) -> void:
 		_walls.add_vertex(xf * v)
 
 
-## Ikkunat multimesheinä: puite ja lasi näkyvät kaukaa, ruudunpuitteet vain läheltä (Kajaanin talojen tapaan).
+## Ikkunat multimesheinä (ikkunat.gd: karmi, puitteet, vesipelti ja lasi yhtenä pintana): läheltä koko verkko, kaukaa vain karmi ja lasi.
 func _piirra_ikkunat() -> void:
-	var lasi := StandardMaterial3D.new()
-	lasi.albedo_color = Color(0.1, 0.14, 0.2)
-	lasi.metallic = 0.7
-	lasi.roughness = 0.08
 	var lajit := {}
 	for i in _win.size():
 		var k := _win_koko[i].snapped(Vector3(0.05, 0.05, 1.0))
@@ -906,35 +903,34 @@ func _piirra_ikkunat() -> void:
 			lajit[k] = uusi
 		lajit[k].append(_win[i])
 	for k: Vector3 in lajit:
-		var puite := B.mat(RAYSTAS.darkened(0.4) if int(k.z) == IK_ESIKUNTA else Color(0.93, 0.93, 0.9))
-		_mm_ruudut(B.boxm(Vector3(k.x, k.y, 0.06)), lajit[k], puite, 500.0)
-		_mm_ruudut(B.boxm(Vector3(k.x - 0.14, k.y - 0.14, 0.08)), lajit[k], lasi, 0.0)
-		_mm_ruudut(_ruudut(k), lajit[k], puite, 170.0)
+		_mm_ruudut(_ikkunaverkko(k, false), lajit[k], B.talo_mat(), IKKUNA_LAHI)
+		_mm_ruudut(_ikkunaverkko(k, true), lajit[k], B.talo_mat(), 0.0, IKKUNA_LAHI)
 
 
-## Ruudunpuitteet: tavallisessa ikkunassa keskipuite ja tuuletusruutu, kasarmin nauhassa neljä kapeaa ruutua ja kahdessa keskimmäisessä
-## matala tuuletusruutu alhaalla (valokuva 1968), esikunnassa neljä leveää ruutua ja tumma umpiosa alareunassa. Vesipelti alla.
-static func _ruudut(k: Vector3) -> ArrayMesh:
-	var osat: Array = [[Vector3(k.x + 0.1, 0.05, 0.16), Vector3(0, -k.y / 2.0 - 0.01, 0.05)]]
-	if int(k.z) == IK_TAVALLINEN:
-		osat.append([Vector3(0.07, k.y - 0.1, 0.11), Vector3(k.x * 0.17, 0, 0)])
-		osat.append([Vector3(k.x * 0.33, 0.06, 0.11), Vector3(k.x * 0.335, k.y * 0.17, 0)])
-	else:
-		for i in [-1, 0, 1]:
-			osat.append([Vector3(0.07, k.y - 0.1, 0.11), Vector3(k.x * 0.25 * i, 0, 0)])
-		if int(k.z) == IK_KASARMI:
-			osat.append([Vector3(k.x * 0.5, 0.06, 0.11), Vector3(0, -k.y * 0.24, 0)])
+const IKKUNA_LAHI := 90.0
+
+## Tavallisessa ikkunassa keskipuite ja tuuletusruutu, kasarmin nauhassa neljä kapeaa ruutua ja kahdessa keskimmäisessä matala
+## tuuletusruutu alhaalla (valokuva 1968), esikunnassa neljä leveää ruutua ja tumma umpiosa alareunassa.
+static func _ikkunaverkko(k: Vector3, kaukana: bool) -> ArrayMesh:
+	var laji := int(k.z)
+	var puite := RAYSTAS.darkened(0.4) if laji == IK_ESIKUNTA else Color(0.93, 0.93, 0.9)
+	var t := Ikkunat.Taulu.new()
+	var z := 0.05  # hieman lasin edessä
+	Ikkunat.piirra(t, k.x, k.y, puite, 1 if laji == IK_TAVALLINEN else 4, 1, 0.0, 0.0, 0.0, kaukana, 0.07, true)
+	if laji == IK_ESIKUNTA:
+		t.nelio(Vector3(0, -k.y / 2.0 + 0.4, z + 0.01), Vector3(k.x / 2.0 - 0.07, 0, 0), Vector3(0, 0.35, 0), puite)
+	elif not kaukana:
+		if laji == IK_TAVALLINEN:
+			t.nelio(Vector3(k.x * 0.17, 0, z), Vector3(0.035, 0, 0), Vector3(0, k.y / 2.0 - 0.1, 0), puite)
+			t.nelio(Vector3(k.x * 0.335, k.y * 0.17, z), Vector3(k.x * 0.14, 0, 0), Vector3(0, 0.03, 0), puite)
 		else:
-			osat.append([Vector3(k.x - 0.1, 0.7, 0.1), Vector3(0, -k.y / 2.0 + 0.4, 0)])
-	var st := SurfaceTool.new()
-	for o: Array in osat:
-		st.append_from(B.Verkot.kuori(B.boxm(o[0])), 0, Transform3D(Basis(), o[1]))
-	return st.commit()
+			t.nelio(Vector3(0, -k.y * 0.24, z), Vector3(k.x * 0.25, 0, 0), Vector3(0, 0.03, 0), puite)
+	return t.valmis()
 
 
 const MM_RUUTU := 120.0  # näkyvyysetäisyys mitataan ruudun keskeltä (kajaani.gd _multimesh)
 
-func _mm_ruudut(mesh: Mesh, xfs: Array[Transform3D], m: Material, vis: float) -> void:
+func _mm_ruudut(mesh: Mesh, xfs: Array[Transform3D], m: Material, vis: float, alku := 0.0) -> void:
 	var ruudut := {}
 	for xf in xfs:
 		var k := Vector2i(floori(xf.origin.x / MM_RUUTU), floori(xf.origin.z / MM_RUUTU))
@@ -955,6 +951,8 @@ func _mm_ruudut(mesh: Mesh, xfs: Array[Transform3D], m: Material, vis: float) ->
 		mmi.material_override = m
 		if vis > 0.0:
 			mmi.visibility_range_end = vis + MM_RUUTU * 0.7
+		if alku > 0.0:
+			mmi.visibility_range_begin = alku + MM_RUUTU * 0.7
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 

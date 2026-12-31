@@ -18183,7 +18183,7 @@ func _urheilutalo_yard_tick() -> void:
 			vl.urheilutalo_ovi["text"] = "Karhun salibandyvuoro: mukaan peliin"
 		else:
 			vl.urheilutalo_ovi.erase("text")
-		vl.urheilutalo_win.emission_energy_multiplier = 1.6 if evening else 0.0
+		vl.urheilutalo_win.set_shader_parameter("hehku", 6.0 if evening else 0.0)
 		for l in vl.urheilutalo_lights:
 			l.visible = evening
 

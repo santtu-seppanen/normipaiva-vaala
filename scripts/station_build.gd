@@ -7,16 +7,17 @@ extends RefCounted
 
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
+const Ikkunat := preload("res://scripts/ikkunat.gd")
 
-const OCHRE := Color(0.88, 0.7, 0.32)
+const OCHRE := Color(0.88, 0.7, 0.32, B.PINTA_PYSTY)
 const OCHRE_DARK := Color(0.78, 0.6, 0.26)
 const WHITE := Color(0.95, 0.94, 0.9)
-const ROOF := Color(0.72, 0.27, 0.22)  # punainen peltikatto (haalistunut)
+const ROOF := Color(0.66, 0.25, 0.20, B.PINTA_PELTIKATTO)  # punainen peltikatto (haalistunut)
 const ROOF_SEAM := Color(0.6, 0.2, 0.16)
-const BRICK := Color(0.62, 0.22, 0.14)
-const GLASS := Color(0.12, 0.16, 0.2)
+const BRICK := Color(0.62, 0.22, 0.14, B.PINTA_TIILI)
+const GLASS := Color(0.3, 0.04, 0.0, B.PINTA_LASI)
 const DOOR := Color(0.5, 0.28, 0.14)
-const STONE := Color(0.55, 0.54, 0.5)
+const STONE := Color(0.55, 0.54, 0.5, B.PINTA_BETONI)
 
 
 ## Laatikot yhdistettyinä yhdeksi meshiksi väreittäin (satoja lautoja ja listoja ilman satoja solmuja).
@@ -26,7 +27,7 @@ class Batch:
 	var _osat := {}  # väri -> [AABB]
 
 	func add(size: Vector3, pos: Vector3, color: Color, basis := Basis()) -> void:
-		var key := color.to_html()
+		var key := str(color)
 		if not _st.has(key):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -42,7 +43,7 @@ class Batch:
 			mi.mesh = (_st[key][0] as SurfaceTool).commit()
 			if osat:
 				mi.mesh.set_meta("osat", _osat[key])
-			mi.material_override = B.mat(_st[key][1])
+			mi.material_override = B.aine(_st[key][1])
 			parent.add_child(mi)
 
 
@@ -58,19 +59,11 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	body.add_child(B.box_shape(Vector3(L, wall_h, D), Vector3(0, y0 + wall_h / 2.0, 0)))
-	# Pystylaudoitus: rimat 0,5 m välein pitkillä sivuilla ja päädyissä, vyölista ja alalauta valkoisina.
-	var n_l := int(L / 0.5)
+	# Pystylaudoitus rimoineen on seinän pinnassa (B.PINTA_PYSTY); vyölista ja alalauta valkoisina.
 	for sz: float in [-1.0, 1.0]:
-		for k in n_l:
-			var x := -L / 2.0 + 0.25 + k * L / n_l
-			bt.add(Vector3(0.05, wall_h - 0.1, 0.03), Vector3(x, y0 + wall_h / 2.0, sz * (D / 2.0 + 0.015)), OCHRE_DARK)
 		bt.add(Vector3(L + 0.02, 0.12, 0.05), Vector3(0, y0 + 1.05, sz * (D / 2.0 + 0.03)), WHITE)
 		bt.add(Vector3(L + 0.02, 0.18, 0.05), Vector3(0, y0 + 0.09, sz * (D / 2.0 + 0.03)), WHITE)
-	var n_d := int(D / 0.5)
 	for sx: float in [-1.0, 1.0]:
-		for k in n_d:
-			var z := -D / 2.0 + 0.25 + k * D / n_d
-			bt.add(Vector3(0.03, wall_h - 0.1, 0.05), Vector3(sx * (L / 2.0 + 0.015), y0 + wall_h / 2.0, z), OCHRE_DARK)
 		bt.add(Vector3(0.05, 0.12, D + 0.02), Vector3(sx * (L / 2.0 + 0.03), y0 + 1.05, 0), WHITE)
 		bt.add(Vector3(0.05, 0.18, D + 0.02), Vector3(sx * (L / 2.0 + 0.03), y0 + 0.09, 0), WHITE)
 	for cx: float in [-L / 2.0, L / 2.0]:
@@ -85,9 +78,9 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 			var wx := -L / 2.0 + L / n_win * (k + 0.5)
 			if absf(wx - dx) < 1.3:
 				continue
-			_window(bt, Vector3(wx, y0 + 1.95, sz * (D / 2.0 + 0.04)), sz, false)
+			_window(root, Vector3(wx, y0 + 1.95, sz * (D / 2.0 + 0.01)), Vector3(0, 0, sz))
 	for sx: float in [-1.0, 1.0]:
-		_window(bt, Vector3(sx * (L / 2.0 + 0.04), y0 + 1.95, -D / 4.0), sx, true)
+		_window(root, Vector3(sx * (L / 2.0 + 0.01), y0 + 1.95, -D / 4.0), Vector3(sx, 0, 0))
 	# Ovet: kadulle pariovi lasiruutuineen ja yläikkuna, laiturille sama; päädyssä (+X) palveluovi.
 	for sz: float in [-1.0, 1.0]:
 		var dx := door_x if sz > 0.0 else plat_door_x
@@ -116,8 +109,6 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 		root.add_child(pr)
 		var pb := Batch.new()
 		pb.add(Vector3(1.75, 0.08, 2.0), Vector3.ZERO, ROOF)
-		for k in 4:
-			pb.add(Vector3(1.75, 0.04, 0.04), Vector3(0, 0.05, -0.85 + k * 0.57), ROOF_SEAM)
 		pb.commit(pr)
 		B.kamerakatto(pr, Vector3(1.75, 0.1, 2.0), Vector3.ZERO)
 	_gable(root, Vector3(door_x, y0 + 2.8, pz + 1.78), 2.5, 0.85, WHITE, Basis())
@@ -169,8 +160,6 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 		var base := ridge - 0.9
 		bt.add(Vector3(0.62, ch - base, 0.62), Vector3(cx, (ch + base) / 2.0, 0.45), BRICK)
 		bt.add(Vector3(0.72, 0.1, 0.72), Vector3(cx, ch, 0.45), Color(0.3, 0.3, 0.3))
-		for k in 3:
-			bt.add(Vector3(0.64, 0.02, 0.64), Vector3(cx, base + 0.6 + k * 0.35, 0.45), BRICK.darkened(0.25))
 	# Kolme kolmiokattolyhtyä keskellä molemmilla pitkillä lappeilla (kuvissa radan ja kadun puolella).
 	var s_at := span * 0.42
 	var dy := ridge - 0.1 - s_at * tan(pitch)
@@ -196,8 +185,6 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 	root.add_child(canopy)
 	var cl := L * 0.45  # kuvissa katos vain keskiosan kohdalla
 	cb.add(Vector3(cl, 0.12, 4.4), Vector3.ZERO, ROOF)
-	for k in int(cl / 0.55) + 1:
-		cb.add(Vector3(0.035, 0.05, 4.4), Vector3(-cl / 2.0 + k * 0.55, 0.07, 0), ROOF_SEAM)
 	cb.add(Vector3(cl, 0.2, 0.06), Vector3(0, -0.12, -2.2), WHITE)
 	cb.commit(canopy)
 	B.kamerakatto(canopy, Vector3(cl, 0.3, 4.4), Vector3(0, -0.05, 0))
@@ -241,25 +228,14 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 ## Katon kolmiot roof.gdshaderille: väri ja alfa 1,0 = saumapelti.
 static func _rq(st: SurfaceTool, ps: Array, n: Vector3) -> void:
 	for p in ps:
-		st.set_color(Color(0.76, 0.36, 0.3, 1.0))  # kuvissa haalistunut tiilenpunainen
+		st.set_color(Color(ROOF, 1.0))
 		st.set_normal(n)
 		st.add_vertex(p)
 
 
-## Ristikkoikkuna: valkoinen karmi, tumma lasi, pystypuite ja kaksi vaakapuitetta (6 ruutua), ikkunalauta.
-## side: kumpaan suuntaan seinästä (±Z tai päädyissä ±X, endwall = true).
-static func _window(bt: Batch, at: Vector3, side: float, endwall: bool) -> void:
-	var w := 1.05
-	var h := 1.6
-	var t := Vector3(0.06, h + 0.16, w + 0.16) if endwall else Vector3(w + 0.16, h + 0.16, 0.06)
-	var o := Vector3(side * 0.01, 0, 0) if endwall else Vector3(0, 0, side * 0.01)
-	bt.add(t, at, WHITE)
-	bt.add(Vector3(0.05, h, w) if endwall else Vector3(w, h, 0.05), at + o, GLASS)
-	bt.add(Vector3(0.06, h, 0.06) if endwall else Vector3(0.06, h, 0.06), at + o * 2.0, WHITE)
-	for fy: float in [-h / 6.0, h / 6.0]:
-		bt.add(Vector3(0.06, 0.05, w) if endwall else Vector3(w, 0.05, 0.06), at + o * 2.0 + Vector3(0, fy, 0), WHITE)
-	var sill_o := Vector3(side * 0.08, 0, 0) if endwall else Vector3(0, 0, side * 0.08)
-	bt.add(Vector3(0.16, 0.06, w + 0.3) if endwall else Vector3(w + 0.3, 0.06, 0.16), at + sill_o - Vector3(0, h / 2.0 + 0.1, 0), WHITE)
+## Ristikkoikkuna (ikkunat.gd): valkoiset vuorilaudat, pystypuite, kaksi vaakapuitetta (6 ruutua), vesipelti ja verhot.
+static func _window(root: Node3D, at: Vector3, ulos: Vector3) -> void:
+	Ikkunat.laita(root, at, ulos, 1.05, 1.6, WHITE, 2, 3)
 
 
 ## Kolmio (päätykolmio tai kattolyhdyn otsa) +Z:aan päin: leveys w, korkeus h, alareuna at:ssa.

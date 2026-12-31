@@ -710,6 +710,7 @@ func _shot(name: String, from: Vector3, to: Vector3, fov: float) -> void:
 		await get_tree().process_frame
 	await load("res://tools/testit/ruutu.gd").kuva(self, out + "/" + name + ".png")
 	print("KAJAANI_KUVAT kuva " + out + "/" + name + ".png")
+	print("KUORMA %s piirtokutsuja %d, kolmioita %d tuhatta" % [name, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 
 
 ## Linnansaarelle pääsee kävellen: sillan jalkakäytävältä kaiteen aukon, tasanteen ja portaiden kautta nurmelle,

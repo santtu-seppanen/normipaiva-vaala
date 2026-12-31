@@ -192,7 +192,7 @@ static func _asuin(fr: Dictionary) -> void:
 ## Koristeellinen ikkuna (kuva): valkoinen karmi ja ristikko (KT._win), yläpuolella kruunulista keskihuipulla, alla
 ## ikkunalauta ja koristeltu alalista. face: -1 = -Z-seinä, +1 = +Z-seinä.
 static func _koriste_ikkuna(root: Node3D, x: float, y: float, z: float, w: float, h: float, face: float) -> void:
-	KT._win(root, x, y, z, w, h, "z-" if face < 0.0 else "z+")
+	KT._win(root, x, y, z, w, h, "z-" if face < 0.0 else "z+", true, true)
 	var n := face
 	B.mesh(root, B.boxm(Vector3(w + 0.35, 0.12, 0.08)), Vector3(x, y + h / 2.0 + 0.16, z + n * 0.05), WHITE)
 	var peak := B.mesh(root, B.boxm(Vector3(0.36, 0.36, 0.06)), Vector3(x, y + h / 2.0 + 0.24, z + n * 0.05), WHITE)
