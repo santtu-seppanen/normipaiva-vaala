@@ -2824,6 +2824,12 @@ ponnistukset, arkit, tukos), suihkun lähtöpaikan, jalat rinnakkain, peniksen k
 `scene vessakuvat`: sama peli oikeilla paikoillaan (mökin pesuhuone ja pihan huussi), kuvat `kuva_<paikka>_<tila>.png`.
 `scene mokkivessa`: pöntön käyttö mökin sisällä käyttöliittymän kautta. `--video scene vessavideo -- --paikka=mokki|huussi`:
 video, jossa ykkönen ja kakkonen pelataan peräkkäin.
+`tscn tools/testit/suihku.tscn`: suihkupeli (`suihku_game.gd`) mökin sisätilassa ilman koko peliä, pelin omalla kameralla.
+Kuvaa alun, suihkun alla ja sivussa, jokaisen kohdan hankauksen (`pesu_<kohta>`, parikohdista molemmat puolet), vaahdon,
+huuhtelun, kuuman (höyry), kylmän, huutokuplan ja lopun sekä suurennokset hahmosta. Tarkistaa läpimenot (`Asento.solids`,
+rivit `LAPIMENOT suihku`), ranteen etäisyyden IK-kohteesta (`KASI`-rivit) ja kulun: botti pesee kaiken, ja toisella kerralla
+pallit unohtaen tulos on oikea ja Santtu muistuttaa palleista (`SUIHKU kulku`). `scene mokkisisalla` käynnistää pelin
+toimintopisteestä ja lopettaa sen.
 `tscn tools/testit/ronttonen.tscn [-- --osa=keittio,uuni,peli,hiiri,huono]`: rönttösten leivonta (`ronttonen_game.gd`)
 oikeassa mökin sisätilassa ilman koko peliä. `keittio` kuvaa tason ja uunin, `uuni` luukun sulkemisen ja avaamisen eri
 kulmilla (käsi kahvalla: ranteen etäisyys otekohdasta), `peli` pelaa botilla koko erän ja kuvaa joka vaiheen pelin
