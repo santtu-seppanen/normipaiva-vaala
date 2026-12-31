@@ -96,10 +96,10 @@ syotteet, suodin, kesto, alku = [], [], [], [0.0]
 for o, _, _ in LISTA:
     avi, a, b = otokset[o]
     kesto.append((b - a) / FPS)
-    syotteet += ["-ss", f"{a / FPS:.4f}", "-t", f"{kesto[-1]:.4f}", "-i", avi]
+    syotteet += ["-ss", f"{(a - 0.5) / FPS:.4f}", "-t", f"{kesto[-1] + 2 / FPS:.4f}", "-i", avi]
 nk = len(LISTA)
 for i in range(nk):
-    suodin.append(f"[{i}:v]setpts=PTS-STARTPTS,fps={FPS},scale={L}:{K}:flags=lanczos,format=yuv420p,settb=1/{FPS}[v{i}]")
+    suodin.append(f"[{i}:v]setpts=N/{FPS}/TB,trim=end_frame={round(kesto[i] * FPS)},fps={FPS},scale={L}:{K}:flags=lanczos,format=yuv420p,settb=1/{FPS}[v{i}]")
 nimi = "v0"
 for i in range(1, nk):
     alku.append(alku[-1] + kesto[i - 1] - HAIVE)
@@ -111,12 +111,13 @@ for i, (o, a, _) in enumerate(LISTA):
         continue
     t0 = alku[i] + (1.2 if i == 0 else 0.9)
     t1 = min(alku[i] + kesto[i] - 0.9, t0 + (5.5 if i in (0, nk - 1) else 4.6))
-    syotteet += ["-loop", "1", "-framerate", str(FPS), "-t", f"{pituus:.3f}", "-i", f"{RAAKA}/tekstit/{o}.png"]
+    syotteet += ["-loop", "1", "-framerate", str(FPS), "-t", f"{t1 - t0 + 0.55:.3f}", "-i", f"{RAAKA}/tekstit/{o}.png"]  # vain näkyvä aika: koko videon mittainen tekstikuva moninkertaisti leikkausajan
     j = syotteet.count("-i") - 1
-    suodin.append(f"[{j}:v]format=rgba,fade=t=in:st={t0:.3f}:d=0.5:alpha=1,fade=t=out:st={t1:.3f}:d=0.5:alpha=1[t{i}]")
+    suodin.append(f"[{j}:v]format=rgba,fade=t=in:st=0:d=0.5:alpha=1,fade=t=out:st={t1 - t0:.3f}:d=0.5:alpha=1,setpts=PTS+{t0:.3f}/TB[t{i}]")
     suodin.append(f"[{nimi}][t{i}]overlay=enable='between(t,{t0:.3f},{t1 + 0.55:.3f})':eof_action=pass[y{i}]")
     nimi = f"y{i}"
-suodin.append(f"[{nimi}]fade=t=in:st=0:d=0.8,fade=t=out:st={pituus - 1.6:.3f}:d=1.6,format=yuv420p[ulos]")
+# xfade syö ruudun joka liitoksesta: viimeinen ruutu jatkuu, kunnes kuva on yhtä pitkä kuin ääni.
+suodin.append(f"[{nimi}]tpad=stop_mode=clone:stop_duration=1,fade=t=in:st=0:d=0.8,fade=t=out:st={pituus - 1.6:.3f}:d=1.6,format=yuv420p[ulos]")
 j = syotteet.count("-i")
 aanet = f"{JUURI}/assets/sounds"
 syotteet += ["-i", f"{JUURI}/assets/music/normipaiva.mp3", "-stream_loop", "-1", "-i", f"{aanet}/amb_birds.ogg", "-stream_loop", "-1", "-i",
@@ -130,7 +131,7 @@ suodin += [
     f"[{j + 3}:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.5,adelay=1500:all=1[ku]",
     f"[mu][li][tu][ku]amix=inputs=4:duration=longest:normalize=0,alimiter=limit=0.9,atrim=0:{pituus:.3f}[aani]",
 ]
-subprocess.run(["ffmpeg", "-v", "error", "-stats", "-y", *syotteet, "-filter_complex", ";".join(suodin), "-map", "[ulos]", "-map", "[aani]", "-c:v", "libx264",
+subprocess.run(["ffmpeg", "-v", "error", "-y", *syotteet, "-filter_complex", ";".join(suodin), "-map", "[ulos]", "-map", "[aani]", "-c:v", "libx264",
                 "-preset", "slow", "-crf", "20", "-maxrate", "9M", "-bufsize", "18M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
                 "-t", f"{pituus:.3f}", ULOS], check=True)
 print(f"paapeli: {ULOS} {pituus:.1f} s, {os.path.getsize(ULOS) / 1e6:.0f} Mt")
