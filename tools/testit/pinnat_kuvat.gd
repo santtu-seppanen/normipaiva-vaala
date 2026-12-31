@@ -86,7 +86,7 @@ func _ikkunat() -> void:
 			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(1.3 if i % 2 else 1.0, 1.1, 1.0)), Vector3((304.4 if kaukana else 294.4) + i * 1.75, 1.6, 0.04)))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		mi.material_override = Ikkunat.aine()
+		mi.material_override = B.talo_mat()
 		add_child(mi)
 	B.mesh(self, B.boxm(Vector3(24, 0.1, 24)), Vector3(300, -0.05, 4), Color.WHITE).material_override = B.shader_mat("res://shaders/ground.gdshader", {})
 
