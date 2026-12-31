@@ -178,7 +178,7 @@ func _build() -> void:
 		"vedet": [{"alue": Rect2(0.5, -20.0, 11.0, 4.6), "y": -0.16, "syva": Color(0.05, 0.06, 0.05), "lapi": 0.15, "aalto": 0.2, "aallokko": 0.35}],
 		"tasainen": [Rect2(-20, -22, 38, 18)], "tyhjat": [Rect2(-5.2, -3.7, 10.4, 2.4)],
 		"metsa": {"n": 170, "osuudet": Vector3(0.38, 0.5, 0.12), "h": Vector2(7, 14), "pois": [Rect2(-19, -21.5, 36, 18)]},
-		"ruoho": 9.0, "ruoho_h": 0.13, "kukat": [["horsma", Rect2(-8, -2.0, 16, 8), 22]], "varvut": 2400, "kivet": 34})
+		"ruoho": 9.0, "ruoho_h": 0.13, "kukat": [["horsma", Rect2(-8, -2.0, 16, 8), 22]], "kivet": 34})
 	# Kätkö: hirsinen takaseinä kuvausaukkoineen, sivuseinät, pylväät ja lautakatto, jonka päällä on turvetta.
 	E.hirsiseina(self, Vector3(-5.0, 0, -3.4), Vector3(5.0, 0, -3.4), 2.25, [[4.2, 5.8, 0.9, 1.7]], 5)
 	for sx: float in [-1.0, 1.0]:

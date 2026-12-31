@@ -126,7 +126,7 @@ func _build() -> void:
 		"tyhjat": [Rect2(2.0, -4.6, 4.0, 2.4), Rect2(-9.0, -1.6, 2.0, 0.9), Rect2(-19.4, 7.2, 5.2, 2.4)],
 		"metsa": {"n": 150, "osuudet": Vector3(0.25, 0.35, 0.4), "h": Vector2(8, 14)},
 		"puut": [[-14.0, -1.0, 9.0, Forest.BIRCH], [-5.8, -3.9, 10.0, Forest.BIRCH], [0.6, -4.0, 9.0, Forest.BIRCH], [8.4, -3.9, 11.0, Forest.BIRCH], [13.5, -2.5, 9.5, Forest.BIRCH], [14.6, 2.6, 10.0, Forest.BIRCH]],
-		"ruoho": 15.0, "ruoho_h": 0.085, "kukat": [["kakkara", Rect2(-14, -3.5, 28, 11), 60], ["kakkara", Rect2(-14, -3.5, 28, 11), 60]], "kivet": 44, "varvut": 900})
+		"ruoho": 15.0, "ruoho_h": 0.085, "kukat": [["kakkara", Rect2(-14, -3.5, 28, 11), 60], ["kakkara", Rect2(-14, -3.5, 28, 11), 60]], "kivet": 44})
 	RetkiMaasto.tieviivat(self, -36.0, 36.0, 8.8, 3.2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12

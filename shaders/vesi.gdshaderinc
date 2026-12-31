@@ -23,9 +23,9 @@ vec3 vesi_pinta(vec2 p, vec3 silma, float d, out vec3 vari, out vec2 kiilto) {
 	// Kaukana näkyvät vain aaltojen katsojaan päin kallistuvat puolet: pinta heijastaa taivasta ylempää (sininen) eikä rantaa.
 	vec3 kalteva = normalize(nw + vec3(silma.x, 0.0, silma.z) * 0.17 * (1.0 - lahella) * tuuli);
 	float fres = pow(1.0 - clamp(dot(kalteva, silma), 0.0, 1.0), 4.0);
-	// Heijastuksen suunta: aivan taivaanrannan yllä on metsää eikä taivasta.
-	vec3 r = reflect(-silma, nw);
-	float puut = (1.0 - smoothstep(0.02, 0.085, r.y + (texture(noise_tex, p * 0.02).r - 0.5) * 0.05)) * smoothstep(12.0, 60.0, d);
+	// Vastarannan metsä: loivassa kulmassa heijastus osuu puihin eikä taivaaseen. Kulma tyynestä pinnasta: aaltojen omasta
+	// kulmasta laskettuna metsä näkyi irrallisina läiskinä.
+	float puut = (1.0 - smoothstep(0.02, 0.085, silma.y + (a - 0.71) * 0.05)) * smoothstep(12.0, 60.0, d);
 	vari = mix(mix(deep, shallow, fres * 0.8), metsa, puut * 0.8);
 	kiilto = vec2(mix(0.06, 0.16, smoothstep(20.0, 200.0, d)), mix(0.42, 0.12, puut));
 	return kalteva;

@@ -9,6 +9,7 @@ uniform vec3 taivas : source_color = vec3(0.55, 0.72, 0.85);
 uniform float lapi = 0.45;
 uniform float aalto = 0.34;  // aallokon tiheys
 uniform float korkeus = 1.0;
+uniform float heijastus = 0.0;  // 1 = pelin taivas heijastuu itse (retkipaikat): pinta on tumma eikä saa taivaan väriä kahteen kertaan
 uniform float ranta_z = -10000.0;  // rantaviiva: vaahtoreuna ja matala vesi, kun z lähestyy tätä
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 
@@ -32,7 +33,7 @@ void fragment() {
 	vec3 nw = normalize(vec3(-(aallot(p + vec2(e, 0.0)) - a) * k, 1.0, -(aallot(p + vec2(0.0, e)) - a) * k));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	vec3 c = mix(syva * (0.85 + 0.3 * a), taivas, fres);
+	vec3 c = mix(syva * (0.85 + 0.3 * a), mix(taivas, syva * 1.5 + 0.02, heijastus), fres);
 	float peitto = mix(1.0 - lapi, 1.0, clamp(fres * 2.2, 0.0, 1.0));
 	if (ranta_z > -9999.0) {
 		float m = ranta_z - wpos.z + (a - 0.75) * 1.6 + 0.35 * sin(TIME * 0.7 + wpos.x * 0.25);
@@ -43,5 +44,5 @@ void fragment() {
 	ALBEDO = c;
 	ALPHA = peitto;
 	ROUGHNESS = 0.12;
-	SPECULAR = 0.6;
+	SPECULAR = mix(0.6, 0.45, heijastus);
 }

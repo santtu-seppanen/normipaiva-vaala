@@ -155,7 +155,7 @@ func _build() -> void:
 		"metsa": {"n": 150, "osuudet": Vector3(0.55, 0.3, 0.15), "h": Vector2(8, 14)},
 		"puut": [[-14.3, 4.4, 9.0, Forest.PINE], [-13.6, -7.4, 11.0, Forest.PINE], [-1.6, -8.8, 10.0, Forest.SPRUCE], [1.0, -9.5, 9.0, Forest.BIRCH], [14.7, -9.2, 10.0, Forest.PINE],
 			[14.8, 3.8, 8.0, Forest.BIRCH], [-2.2, -6.2, 8.5, Forest.PINE]],
-		"ruoho": 16.0, "ruoho_h": 0.085, "kukat": [["kakkara", Rect2(-14, -9, 28, 16), 60], ["kakkara", Rect2(-14, -9, 28, 16), 60]], "kivet": 36, "varvut": 1300})
+		"ruoho": 16.0, "ruoho_h": 0.085, "kukat": [["kakkara", Rect2(-14, -9, 28, 16), 60], ["kakkara", Rect2(-14, -9, 28, 16), 60]], "kivet": 36})
 	RetkiMaasto.tieviivat(self, -36.0, 36.0, 8.8, 3.2)
 	# Ruovikko lammen länsi- ja pohjoisreunalla sekä eteläreunan päissä (kalastuspaikka jää auki), lumpeita selällä.
 	var reeds: Array[Vector2] = []
