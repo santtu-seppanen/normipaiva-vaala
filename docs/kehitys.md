@@ -2565,6 +2565,25 @@ yhteinen koodi `shaders/maa.gdshaderinc`, materiaali `B.maa_mat()`). Kuva on ker
 Soratiet, polut ja pihan hiekka (`shaders/sora.gdshader`) saavat epätasaisen reunan, kun verkko kertoo pistevärillä matkan reunaan
 (`vaala.gd _soranauha`, `mokki.gd _strip_mesh_conform`); verkko ilman pistevärejä piirtyy suoralla reunalla.
 
+**Rakennetut pinnat (31.12.2026):** puun syyt, rappaus, betoni ja asfaltti tulevat yhdestä kuvasta (`assets/luonto/pinnat.png`, `tools/luonto/pinnat.py`,
+yhteinen koodi `shaders/pinnat.gdshaderinc` ja `talo.gdshaderinc`). Talojen osille on yksi varjostin (`shaders/talo.gdshader`, kaksipuolinen
+`talo_kaksi.gdshader`), joka valitsee pinnan värin alfasta: `Color(r, g, b, B.PINTA_VAAKA)`, muut `PINTA_PYSTY`, `_TIILI`, `_RAPPAUS`, `_BETONI`,
+`_PELTIKATTO`, `_TIILIKATTO`, `_HUOPA`, `_LASI`, `_PUU` ja `_PAANU` (`build.gd`). Sama väri käy `B.mesh`-, `B.solid`-, `B.Batch`- ja `osat_verkko`-kutsuihin;
+yksittäisen materiaalin saa `B.aine(väri)`. `darkened` ja `lightened` säilyttävät pinnan, `lerp` ei. Tavallinen väri (alfa 1) on tasainen maalipinta.
+- **Ikkunat** (`scripts/ikkunat.gd`): karmi, puitteet, vesipelti ja lasi yhtenä pintana, lasin takana verhot tai valaistu huone (`julkilasi` liikkeille ja
+  virastoille). Kaukaa piirretään vain karmi ja lasi. Uusi ikkuna tehdään tällä, ei tummalla laatikolla.
+- **Räystäät** (`scripts/raystaat.gd`): otsalauta, kourut ja syöksytorvet samaan verkkoon talon kanssa. Mökin pihan puurakennukset: `mokki_ulko.gd puuksi` ja `lankku`.
+- **Vesi** (`shaders/vesi.gdshaderinc`): järvet, uintiaukko ja uintikilpailu samalla pinnalla. Pinnan oma väri on tumma ja kirkkaus tulee taivaan
+  heijastuksesta; retkipaikkojen `mini_vesi.gdshader` saa saman uniformilla `heijastus`. Älä lisää veden väriin taivasta, silloin vesi palaa valkoiseksi.
+- **Taivas** (`shaders/sky.gdshader`): pilvet kohinakuvasta, ei laskettua kohinaa. `horizon_color` on ilman ruskoa ja `rusko` (0–1) värjää vain auringon puolen.
+- **Aluskasvit** (`scripts/aluskasvit.gd`): varvut, heinät, saniaiset ja oksat 6 m:n ruutuina kameran ympärillä (7 × 7; matala laatu 5 × 5, erittäin matala ei lainkaan),
+  kolme piirtokutsua ilman varjoja. Laji tulee lähimmästä puusta. `Aluskasvit.lisaa(metsa, maa, kelpaa)`: `kelpaa` rajaa tiet, pihat, talot ja vedet.
+
+Näiden nopeat kuvatestit ilman pelimaailmaa (`tools/testit/aja.sh tscn tools/testit/<nimi>.tscn [-- --vain=<nimet>]`): `pinnat_kuvat` (pinnat rinnakkain),
+`piha_kuvat` (mökin pihan rakennukset), `metsa_kuvat` (metsä, järvi ja taivas päivällä, illalla, sateella ja yöllä; `--ilman` = ei aluskasveja) ja
+`retket_kuvat` (kymmenen retkikohdetta pelin valossa). Ne ja `vaala_julkisivut` ja `kajaani_kuvat` tulostavat kuorman riveinä
+`KUORMA <kuva> piirtokutsuja N, kolmioita M tuhatta`: aja sama testi ennen ja jälkeen ja vertaa rivit, kun pintoja tai malleja muutetaan.
+
 **Maan värit selaimessa:** `ground_blend.gdshader` saa verteksivärit lineaarisina ja muuntaa ne sRGB:ksi OpenGL:llä (`OUTPUT_IS_SRGB`): muuten Vaalan, Kajaanin
 ja retkikarttojen maa on selaimessa paljon työpöytää tummempi. Uusi materiaali verteksiväreillä: anna värit sRGB:nä ja `vertex_color_is_srgb = true`
 (kuten `ralli_maailma.gd _kaukomaasto`), niin sävy on sama molemmissa. Kuoppien kaltevuus on OpenGL:llä rajattu (`loivaksi()`), ettei nurmelle tule mustia laikkuja.

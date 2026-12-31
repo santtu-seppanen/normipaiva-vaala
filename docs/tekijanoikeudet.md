@@ -85,6 +85,9 @@
 - Puiden oksat ja kaarnat (`assets/puut/oksat.png`, `kaarna_*.jpg`, niistä kuvattu `kaukopuut.png`) ja maan pinnat (`assets/luonto/maa_*`) on
   koottu **CC0**-tekstuureista (`tools/luonto/oksat.py`, `tools/luonto/maa.py`; maininta ei pakollinen): Poly Haven `pine_tree_01`, `fir_tree_01`,
   `pine_bark`, `bark_brown_02` ja `forrest_ground_01`; ambientCG `LeafSet024` ja `Ground079S`. Koivun tuohi on piirretty itse.
+- Rakennettujen pintojen yksityiskohdat (`assets/luonto/pinnat.png`, `tools/luonto/pinnat.py`) ja metsän aluskasvit (`assets/luonto/varvut.webp`,
+  `tools/luonto/varvut.py`) on koottu Poly Havenin **CC0**-aineistosta: `rough_wood`, `white_stucco_02`, `granular_concrete`, `asphalt_04`,
+  `worn_asphalt`, `fine_grained_wood`, `shrub_01`, `grass_medium_01` ja `fern_02`.
 - Vaalan vanha kunnantalo (`scripts/vaala_kunnantalo.gd`): pohja © OpenStreetMap-tekijät (ODbL, way 225699563),
   korkeudet Maanmittauslaitoksen laserkeilauksesta (CC BY 4.0, Terratec Vaala kesä 2022, harvennettu, ruutu R4334E3;
   Kapsin peilistä; repossa vain mitat koodissa). Ulkoasu mallinnettu Ylen kuvan (yle.fi/a/3-7440522, 2014) ja

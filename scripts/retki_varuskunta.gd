@@ -61,7 +61,7 @@ const KESKUS := [150785238, 150785252, 150785231, 150785259]  # sotilaskoti, ruo
 const BRICK := Color(0.5, 0.24, 0.18)
 const CONCRETE := Color(0.66, 0.65, 0.62)
 const RAYSTAS := Color(0.24, 0.15, 0.12)  # kasarmien leveä räystäslauta ja syöksytorvet
-const LEVY := Color(0.86, 0.86, 0.82)  # kasarmien vaaleat levyt ikkunoiden välissä
+const LEVY := Color(0.86, 0.86, 0.82)  # kasarmien vaaleat levyt ikkunoiden välissä (sileä, ei laudoitusta)
 ## Kasarmin nauhaikkunat valokuvista 1968 (SA-kuva, Manninen 2023 s. 1 ja 330): 3 m:n jako, ikkuna ja vaalea levy vuorotellen.
 const NAUHA_ALA := 0.9
 const NAUHA_H := 1.5
@@ -842,7 +842,7 @@ func _windows(loc: PackedVector2Array, y0: float, levels: int, storey: float, ty
 					var ya := y0 + lv * storey + NAUHA_ALA
 					var c := a + dir * maxf(L * float(k) / n, 0.35) + out * 0.025
 					var d := a + dir * minf(L * float(k + 1) / n, L - 0.35) + out * 0.025
-					_walls.set_color(Color(LEVY, 0.75))
+					_walls.set_color(Color(LEVY, 0.25))
 					_quad(_walls, Vector3(c.x, ya, c.y), Vector3(d.x, ya, d.y), Vector3(d.x, ya + NAUHA_H, d.y), Vector3(c.x, ya + NAUHA_H, c.y))
 		# Kellari-ikkunat korkeaan sokkeliin (alarinne), joka toiseen väliin. Sokkeli on 6 cm seinää ulompana.
 		for k in range(0, n if alas == 0 else 0, 2):
