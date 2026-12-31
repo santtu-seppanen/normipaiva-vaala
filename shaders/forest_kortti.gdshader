@@ -34,6 +34,15 @@ varying float savy;
 varying vec3 paikka;
 varying float yla;
 
+// OpenGL (selain) antaa kuvan värin ja ottaa ALBEDOn sRGB:nä: sävyt lasketaan lineaarisina kuten Vulkanilla.
+vec3 lineaariseksi(vec3 c) {
+	return OUTPUT_IS_SRGB ? pow(c, vec3(2.2)) : c;
+}
+
+vec3 ulos(vec3 c) {
+	return OUTPUT_IS_SRGB ? pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)) : c;
+}
+
 void vertex() {
 	int w = textureSize(tree_a, 0).x;
 	int i = int(INSTANCE_CUSTOM.x + 0.5) + int(INSTANCE_CUSTOM.y + 0.5) * 2048 + INSTANCE_ID;
@@ -87,10 +96,10 @@ void fragment() {
 	vec2 dy = dFdy(px);
 	float taso = max(0.0, 0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1.0)));
 	float nz = texture(noise_tex, paikka.xz * 0.15 + vec2(ruutu.y * 0.6, ruutu.x * 0.4)).r;
-	// Latvus on vihreä, runko (kaarna, tuohi) ei. Haavan harmaanvihreässä rungossa vihreää on 0,1 osaa, lehdissä yli 0,5: ilman
-	// suhdetta runko sai lehtien sävytyksen ja muuttui violetiksi, ja koivun tuohi sinersi latvuksen aukoissa.
-	float vihrea = t.g - max(t.r, t.b);
-	float lehti = smoothstep(0.004, 0.02, vihrea) * smoothstep(0.2, 0.4, vihrea / max(t.g, 0.001));
+	t.rgb = lineaariseksi(t.rgb);
+	// Latvus on vihreä, runko (kaarna, tuohi) ei: rungossa vihreän osuus on alle 0, lehdissä yli 0,2. Ilman rajaa runko sai lehtien
+	// sävytyksen ja muuttui violetiksi, ja koivun tuohi sinersi latvuksen aukoissa.
+	float lehti = smoothstep(0.02, 0.15, (t.g - max(t.r, t.b)) / max(t.g, 0.001));
 	vec3 c = t.rgb * mix(runko, mix(savytys, savytys_yla, yla), lehti);
 	// Rungon ja lehden rajalla pisteessä on kumpaakin, ja lehtien kerroin värjäsi koivun tuohen siniseksi: lehti tai tuohi ei ole
 	// vihreää sinisempi eikä punaisempi kuin kuvassa.
@@ -105,7 +114,7 @@ void fragment() {
 		float s = max(su, 0.0);
 		n = normalize(oikea * sivu * mix(0.25, 1.0, s) + vec3(0.0, mix(1.2, 0.45, s), 0.0) + kohti * 0.7 * su);
 	}
-	ALBEDO = c;
+	ALBEDO = ulos(c);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALPHA = clamp(t.a * (1.0 + taso * 0.25), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.45;

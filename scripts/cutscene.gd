@@ -235,7 +235,7 @@ func _end(done: Callable) -> void:
 		if is_instance_valid(n):
 			n.visible = n.get_meta("was_visible", true)
 	Engine.time_scale = 1.0
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.05
 	_layer.visible = false
 	busy = false
 	# Otsikko ja tekstitys pois mustassa: muuten ne näkyvät pelin päällä vielä häivytyksen ajan (0,8 s) ja
@@ -381,7 +381,7 @@ func _wasted_intro(at: Vector3, reason: String, cause := "") -> void:
 	await _fade_to(1.0, 0.6)
 	_kierto += 1  # kamerakierto pysähtyy, vaikka kello olisi jäljessä
 	Engine.time_scale = 1.0
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.05
 	_band.visible = false
 	_title.text = ""
 

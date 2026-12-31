@@ -1052,7 +1052,7 @@ func _surf_mat(kind: String) -> Material:
 			"dash": func() -> Material: return B.mat(Color(0.9, 0.9, 0.84)),
 			"ballast": func() -> Material: return _ground_mat(Color(0.36, 0.34, 0.31), Color(0.48, 0.45, 0.41), 0.1, 2.5, 0.8, 1.0),
 			"platform": func() -> Material: return _ground_mat(Color(0.5, 0.5, 0.48), Color(0.6, 0.6, 0.58), 0.1, 2.0, 0.3, 0.9),
-			"nurmi": func() -> Material: return _ground_mat(Color(0.25, 0.42, 0.15), Color(0.34, 0.51, 0.2), 0.03, 1.5, 0.4),
+			"nurmi": func() -> Material: return _ground_mat(Color(0.26, 0.36, 0.16), Color(0.35, 0.43, 0.21), 0.03, 1.5, 0.4),
 			"rata": func() -> Material: return _ground_mat(Color(0.6, 0.46, 0.35), Color(0.7, 0.56, 0.43), 0.1, 2.5, 0.4),
 		}[kind].call()
 	return _surf_mats[kind]
@@ -1093,15 +1093,15 @@ const TCHUNK := 32
 const TLOD := 360.0
 const HARVA_ALAS := 1.0  # m: enempää harvaa maastoa ei lasketa (jyrkissä rannoissa talot jäisivät kaukaa katsottuna ilmaan)
 const KADUT_VERSION := 1  # nosta, kun katunauhojen laskenta (_ribbon) muuttuu; 1: kiilat loiviin taitteisiin
-const CACHE_VERSION := 3  # 2: Tervakanavan ruudut pois verkosta (V-244), 3: harva maasto tarkan alla (V-144)
+const CACHE_VERSION := 4  # 2: Tervakanavan ruudut pois verkosta (V-244), 3: harva maasto tarkan alla (V-144), 4: nurmen ja pihan värit
 
 
 func _build_terrain() -> void:
 	# Maankäytön värit kuten vaala.gd: [väri a, väri b, sorapintaisuus].
 	var pal := {
 		FOREST: [Color(0.27, 0.32, 0.17), Color(0.46, 0.45, 0.3), 0.0],
-		GRASS: [Color(0.33, 0.47, 0.2), Color(0.45, 0.56, 0.26), 0.1],
-		YARD: [Color(0.36, 0.44, 0.22), Color(0.5, 0.5, 0.36), 0.35],
+		GRASS: [Color(0.31, 0.39, 0.19), Color(0.43, 0.48, 0.26), 0.1],
+		YARD: [Color(0.33, 0.38, 0.21), Color(0.46, 0.47, 0.33), 0.35],
 		PAVED: [Color(0.42, 0.41, 0.39), Color(0.52, 0.51, 0.48), 1.0],
 		WATER: [Color(0.3, 0.3, 0.22), Color(0.42, 0.4, 0.3), 0.3],
 		RAIL: [Color(0.36, 0.34, 0.3), Color(0.5, 0.47, 0.42), 1.0],
@@ -1116,7 +1116,7 @@ func _build_terrain() -> void:
 	if chunks.is_empty():
 		chunks = await _terrain_chunks(lin)
 		MeshBundle.save_dict("kajaani_maasto", key, {"chunks": chunks})
-	var mat := B.shader_mat("res://shaders/ground_blend.gdshader")
+	var mat := B.maa_mat("res://shaders/ground_blend.gdshader")
 	var half := TCHUNK * _cell * 0.71
 	for k in chunks.size():
 		await _henki("maastolohkot")

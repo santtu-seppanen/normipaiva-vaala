@@ -653,7 +653,7 @@ func _run() -> void:
 		var xp: Vector2 = xs[0][0]
 		var xd: Vector2 = xs[0][1]
 		var xy: float = k.h(xp.x, xp.y)
-		var xeye := xp + xd * 22.0 + xd.orthogonal() * 7.0
+		var xeye := xp + xd * 22.0 + xd.orthogonal() * (7.0 if jpair[0] == "valot_anttila" else 4.0)  # Kirkkokadulla talo on 7 m:n päässä
 		await _shot(str(jpair[0]), Vector3(xeye.x, float(k.h(xeye.x, xeye.y)) + 1.7, xeye.y), Vector3(xp.x, xy + 2.0, xp.y), 60.0)
 		await _shot(str(jpair[0]) + "_ylha", Vector3(xp.x + 18.0, xy + 22.0, xp.y + 18.0), Vector3(xp.x, xy, xp.y), 55.0)
 	for s in shots:

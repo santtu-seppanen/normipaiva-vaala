@@ -300,6 +300,14 @@ pefletit, `cutscene.gd _pefletti`, PEFLETTI-rivit): kuvat sisääntulosta, ojenn
 
 `tools/testit/aja.sh scene kiuaskivet`: savusaunan korjauksen kiuaskivikasa Paapelin rannassa (`mokki.gd KIVI_LOCAL`): kuvat silmän korkeudelta 12 m (metsästä ja rantaa pitkin), 6 m ja 2 m päästä sekä lähikuva; tulostaa kasan ja maan korkeuden (KIUASKIVET).
 
+`tools/testit/aja.sh scene maisema [-- --nopea --vain=piha,metsa,puu,ranta,tie,nurmi,mokki --klo=<tunti>]`: Paapelin pihan, metsän ja mökin
+kuvat pelaajan korkeudelta sekä piirtokutsujen ja kolmioiden määrä (MAISEMA-rivit). Aja sekä työpöydän piirrolla että valitsimilla
+`--rendering-method gl_compatibility --rendering-driver opengl3` (selain): värit ja läpinäkyvyys voivat erota.
+
+`tools/testit/aja.sh tscn tools/testit/mokki_ulko_kuvat.tscn [-- --vain=etu,lansi,taka,katto,kuisti,ikkuna,raystas,portaat]`: Paapelin mökki
+ulkoa ilman karttaa. Ulkokuori (`scripts/mokki_ulko.gd`) on yksi verkko ja yksi materiaali (`shaders/rakennus.gdshader`): lauta, betoni ja pelti
+valitaan pistetiedolla (UV2.y), joten uusi osa ei lisää piirtokutsuja. Lasit, kahvat, kyltti ja törmäykset ovat `mokki.gd _build_cottage`:ssa.
+
 `tools/testit/aja.sh tscn tools/testit/mokki_sisa_kuvat.tscn`: Paapelin mökin sisätila (`mokki_interior.gd`) yksinään ilman
 karttaa: pelikamerat (`peli_*`), ylhäältä, keittiö, pöytä, sohvat, televisio, takka, makuuhuone, pesuhuone, sauna, kiuas ja
 wc; lopuksi päälle kytketyt tilat (televisio, takkatuli, tiskit) ja ikkunanäkymät ulkoa (`ikkuna_*`, `portal_extras`
@@ -1350,7 +1358,12 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   lohkon puista (`_aabb_r`: maa - 2 m ... latva + 2 m). Tarkistus `aja.sh scene kajaani_getaway --ga=lod` (aukko 0;
   pensaat tarkoituksella vain 140 m:iin, `BUSH_END`) ja värikuvat `kuva_lod_*_varit` (lähi vihreä, keski punainen,
   kauko sininen).
-- Kaukopuut kuvakortteina (`scripts/forest.gd`, `shaders/forest_kortti.gdshader`): yli 80 m:n päässä puu on kuva samasta
+- Lähipuut (`scripts/foliage.gd`, `scripts/forest.gd`, uusittu 2026-12-31): oksat ovat valokuvaoksia (`assets/puut/oksat.png`: mänty, kuusi,
+  riippuva koivu, haavan lehvä) ja rungot valokuvakaarnaa (`assets/puut/kaarna_*.jpg`), tyvi levenee juuriksi. Kuvat tehdään CC0-lähteistä
+  työkalulla `tools/luonto/oksat.py`. Lähipuu näkyy 66 m:iin (Korkea; ennen 80 m) ja sen jälkeen kortti.
+  Älä käytä puuvarjostimissa COLOR-arvoa: OpenGL-piirrolla (selain) MultiMesh, jolla on vain omia lisätietoja (custom data), kertoo
+  pistevärin nollalla, ja latvat ovat mustia. Varjostus ja oksan kärki ovat siksi UV2:ssa.
+- Kaukopuut kuvakortteina (`scripts/forest.gd`, `shaders/forest_kortti.gdshader`): yli 66 m:n päässä puu on kuva samasta
   lähipuusta (`assets/puut/kaukopuut.png`: viisi lajia, kaksi muunnelmaa, sivulta ja ylhäältä). Pystykortti kääntyy katsojaan, ja
   ylhäältä katsottaessa näkyy lisäksi vaakakortti latvuksen korkeudella. Kuvan tekee `tools/kaukopuut.tscn` (näytöllä, ei
   headless); aja se uudelleen, kun `foliage.gd`:n latvukset tai `forest.gd MITAT` muuttuvat. Tarkistus
@@ -2546,6 +2559,11 @@ Tarkistaa myös, ettei yksikään puu ole tiellä, talossa, kentällä eikä amp
 leveydeltään). Rinteessä lattia tulee räystäästä alaspäin (`retki_varuskunta.gd _lattia`): kasarmeissa on alarinteeseen kolme ja ylärinteeseen kaksi
 kerrosta, ylärinteen ovi on maan tasossa ja sokkeli porrastuu maan mukaan.
 Kuvat `paloasema_*` (alapihan ovet, kaakko, länsi, yläpiha, käyntiovi) ja `teltta*` (edestä, sivulta, takaa, ovi) ovat samassa luettelossa.
+
+**Maan pinnat:** nurmen, metsänpohjan, hiekan ja soran yksityiskohdat tulevat kolmesta kuvasta (`assets/luonto/`, tehdään `tools/luonto/maa.py`:llä,
+yhteinen koodi `shaders/maa.gdshaderinc`, materiaali `B.maa_mat()`). Kuva on kerroin, ei väri: sävy tulee edelleen kartan pisteväreistä.
+Soratiet, polut ja pihan hiekka (`shaders/sora.gdshader`) saavat epätasaisen reunan, kun verkko kertoo pistevärillä matkan reunaan
+(`vaala.gd _soranauha`, `mokki.gd _strip_mesh_conform`); verkko ilman pistevärejä piirtyy suoralla reunalla.
 
 **Maan värit selaimessa:** `ground_blend.gdshader` saa verteksivärit lineaarisina ja muuntaa ne sRGB:ksi OpenGL:llä (`OUTPUT_IS_SRGB`): muuten Vaalan, Kajaanin
 ja retkikarttojen maa on selaimessa paljon työpöytää tummempi. Uusi materiaali verteksiväreillä: anna värit sRGB:nä ja `vertex_color_is_srgb = true`

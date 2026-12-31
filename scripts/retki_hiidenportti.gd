@@ -248,7 +248,7 @@ func _kansi(raja: Array, y: float, varvut: Rect2) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Kansi"
 	mi.mesh = am
-	mi.material_override = B.shader_mat("res://shaders/ground_blend.gdshader", {"bump": 0.4})
+	mi.material_override = B.maa_mat("res://shaders/ground_blend.gdshader", {"bump": 0.4})
 	add_child(mi)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(varvut.position.x * 10.0) + 900

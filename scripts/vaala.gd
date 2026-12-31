@@ -1881,7 +1881,7 @@ func _build_terrain() -> void:
 		FIELD: [Color(0.45, 0.5, 0.25), Color(0.6, 0.62, 0.32), 0.0],
 		BOG: [Color(0.3, 0.33, 0.14), Color(0.48, 0.45, 0.21), 0.0],  # rahkaa ja saraa: kellanvihreää ja ruosteista
 		WATER: [Color(0.3, 0.3, 0.22), Color(0.42, 0.4, 0.3), 0.3],
-		YARD: [Color(0.3, 0.42, 0.18), Color(0.42, 0.52, 0.24), 0.2],
+		YARD: [Color(0.27, 0.33, 0.16), Color(0.39, 0.44, 0.24), 0.2],
 		SHOULDER: [Color(0.5, 0.46, 0.38), Color(0.62, 0.58, 0.48), 1.0],
 		RAIL: [Color(0.35, 0.33, 0.3), Color(0.5, 0.47, 0.42), 1.0],
 	}
@@ -1889,7 +1889,7 @@ func _build_terrain() -> void:
 	var lin := {}
 	for c in pal:
 		lin[c] = [(pal[c][0] as Color).srgb_to_linear(), (pal[c][1] as Color).srgb_to_linear(), pal[c][2]]
-	var mat := B.shader_mat("res://shaders/ground_blend.gdshader")
+	var mat := B.maa_mat("res://shaders/ground_blend.gdshader")
 	var lods := [[1, 0.0, TLOD[0]], [2, TLOD[0], TLOD[1]], [4, TLOD[1], 0.0]]
 	var half := TCHUNK * _cell * 0.71
 	# Lohkot levyvälimuistista (laskenta vie GDScriptillä puoli sekuntia): avain korkeuksista ja maankäytöstä.
@@ -2045,7 +2045,7 @@ func _coarse_road_low(lods: Array) -> Dictionary:
 
 ## Maaston lohko ruuduista [i0, i1] x [j0, j1] askeleella st (1, 2 tai 4); harvoilla tasoilla helma reunoille.
 const TCHUNK := 32
-const TERRAIN_CACHE_VERSION := 3  # nosta, kun lohkojen laskenta muuttuu
+const TERRAIN_CACHE_VERSION := 4  # nosta, kun lohkojen laskenta muuttuu
 const TLOD := [320.0, 700.0]
 
 
@@ -2317,7 +2317,7 @@ func _road_strip(pts: Array, hws: Array, grav: Array, bridge: Array) -> void:
 			for q: Vector3 in run:
 				line.append(Vector2(q.x, q.z))
 			if kd == "gravel":
-				_ribbon(_strips.gravel, line, GRAVEL_HALF, LIFT_GRAVEL)
+				_soranauha(_strips.gravel, line, GRAVEL_HALF, LIFT_GRAVEL, false)
 			else:
 				_ribbon(_strips.shoulder, line, half + ROAD_SHOULDER, LIFT_SHOULDER)
 				_ribbon(_strips.asphalt, line, half, LIFT_ASPHALT)
@@ -2544,8 +2544,8 @@ func _lava_polku_nauha(polku: PackedVector2Array) -> void:
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_ribbon(st, polku, 1.7, LIFT_GRAVEL, true)
-	_poly_surface(st, lava_piha(), LIFT_GRAVEL - 0.012)
+	_soranauha(st, polku, 1.7, LIFT_GRAVEL, false)
+	_sorapinta(st, lava_piha(), LIFT_GRAVEL - 0.012)
 	var mi := MeshInstance3D.new()
 	mi.name = "LavanPolku"
 	mi.mesh = st.commit()
@@ -3227,6 +3227,60 @@ func _ribbon(st: SurfaceTool, pts: PackedVector2Array, half: float, lift: float,
 	st.set_normal(Vector3.UP)
 	for v in out:
 		st.add_vertex(Vector3(v.x, h(v.x, v.z) + lift, v.z))
+
+
+## Soranauha, jonka pisteväri kertoo paikan nauhan poikkisuunnassa: sora.gdshader tekee siitä epätasaisen reunan. Kolmioita on yhtä monta kuin
+## tavallisessa nauhassa (_ribbon). COLOR: r = poikkisuunta -l..l (0..1), g = puolileveys l / 8 m, b = matka tien päästä / 8 m.
+## paat: myös tien päät häipyvät.
+func _soranauha(st: SurfaceTool, pts: PackedVector2Array, half: float, lift: float, paat := true) -> void:
+	var l := half + 0.12  # rosoinen reuna vie keskimäärin saman verran
+	var viimeinen := pts.size() - 2
+	var out := PackedVector3Array()
+	st.set_normal(Vector3.UP)
+	for i in viimeinen + 1:
+		var a := pts[i]
+		var b := pts[i + 1]
+		if a.distance_to(b) < 0.01:
+			continue
+		var d := (b - a).normalized()
+		var n := d.orthogonal()
+		var e := n * l
+		out.clear()
+		for q: Array in [[a + e, b + e, b - e], [a + e, b - e, a - e]]:
+			_conform(Vector3(q[0].x, 0, q[0].y), Vector3(q[1].x, 0, q[1].y), Vector3(q[2].x, 0, q[2].y), out)
+		for v in out:
+			var p := Vector2(v.x, v.z)
+			var paa := 8.0
+			if paat and i == 0:
+				paa = (p - a).dot(d)
+			if paat and i == viimeinen:
+				paa = minf(paa, (b - p).dot(d))
+			st.set_color(Color(0.5 + (p - a).dot(n) * 0.5 / l, l / 8.0, clampf(paa / 8.0, 0.0, 1.0)))
+			st.add_vertex(Vector3(v.x, h(v.x, v.z) + lift, v.z))
+		if i == 0:
+			continue
+		var d0 := a - pts[i - 1]
+		if d0.length() < 0.01:
+			continue
+		out.clear()
+		var kulma := d0.angle_to(d)
+		if absf(kulma) < 0.03:  # loiva nivel: kiila kuten _ribbon
+			for sg: float in [1.0, -1.0]:
+				var w0 := a + d0.normalized().orthogonal() * l * sg
+				var w1 := a + e * sg
+				if (w0 - a).cross(w1 - a) < 0.0:
+					var tmp := w0
+					w0 = w1
+					w1 = tmp
+				_conform(Vector3(a.x, 0, a.y), Vector3(w0.x, 0, w0.y), Vector3(w1.x, 0, w1.y), out)
+		else:
+			for k in 12:
+				var a0 := TAU * k / 12.0
+				var a1 := TAU * (k + 1) / 12.0
+				_conform(Vector3(a.x, 0, a.y), Vector3(a.x + cos(a0) * l, 0, a.y + sin(a0) * l), Vector3(a.x + cos(a1) * l, 0, a.y + sin(a1) * l), out)
+		for v in out:
+			st.set_color(Color(0.5 + Vector2(v.x, v.z).distance_to(a) * 0.5 / l, l / 8.0, 1.0))
+			st.add_vertex(Vector3(v.x, h(v.x, v.z) + lift, v.z))
 
 
 ## Leikkaa kolmion maastoruudukon viivoilla (x, z ja lävistäjä x + z kuten h():n kolmioinnissa).
@@ -4439,9 +4493,9 @@ func _surf_mat(kind: String) -> Material:
 	if not _surf_mats.has(kind):
 		_surf_mats[kind] = {
 			"asphalt": func() -> Material: return _ground_mat(Color(0.17, 0.17, 0.18), Color(0.27, 0.27, 0.28), 0.05, 2.5, 0.25, 0.8),
-			"shoulder": func() -> Material: return _ground_mat(Color(0.47, 0.46, 0.42), Color(0.56, 0.55, 0.5), 0.08, 1.1, 0.6, 1.0),
-			"gravel": func() -> Material: return _ground_mat(Color(0.53, 0.47, 0.37), Color(0.64, 0.57, 0.45), 0.08, 1.1),
-			"path": func() -> Material: return _ground_mat(Color(0.5, 0.45, 0.36), Color(0.6, 0.55, 0.45), 0.08, 1.1),
+			"shoulder": func() -> Material: return B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.47, 0.46, 0.42), "color_b": Color(0.56, 0.55, 0.5)}),
+			"gravel": func() -> Material: return B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.53, 0.47, 0.37), "color_b": Color(0.64, 0.57, 0.45)}),
+			"path": func() -> Material: return B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.5, 0.45, 0.36), "color_b": Color(0.6, 0.55, 0.45), "karike": 0.5}),
 			"dash": func() -> Material: return B.mat(Color(0.9, 0.9, 0.84)),
 			"rail": func() -> Material: return B.mat(Color(0.38, 0.35, 0.32)),
 		}[kind].call()
@@ -4457,6 +4511,26 @@ func _poly_surface(st: SurfaceTool, poly: PackedVector2Array, lift: float) -> vo
 			Vector3(poly[idx[t + 2]].x, 0, poly[idx[t + 2]].y), out)
 	st.set_normal(Vector3.UP)
 	for v in out:
+		st.add_vertex(Vector3(v.x, h(v.x, v.z) + lift, v.z))
+
+
+## Soran peittämä alue (parkki, piha): kuten _poly_surface, mutta pisteväri kertoo matkan alueen reunaan (sora.gdshader: epätasainen reuna).
+func _sorapinta(st: SurfaceTool, poly: PackedVector2Array, lift: float) -> void:
+	var iso := Geometry2D.offset_polygon(poly, 0.3)  # rosoinen reuna vie keskimäärin saman verran
+	if iso.size() == 1:
+		poly = iso[0]
+	var idx := _kolmioi(poly)
+	var out := PackedVector3Array()
+	for t in range(0, idx.size() - 2, 3):
+		_conform(Vector3(poly[idx[t]].x, 0, poly[idx[t]].y), Vector3(poly[idx[t + 1]].x, 0, poly[idx[t + 1]].y),
+			Vector3(poly[idx[t + 2]].x, 0, poly[idx[t + 2]].y), out)
+	st.set_normal(Vector3.UP)
+	for v in out:
+		var p := Vector2(v.x, v.z)
+		var d := 1.0
+		for i in poly.size():
+			d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()])))
+		st.set_color(Color(d, 0, 0))
 		st.add_vertex(Vector3(v.x, h(v.x, v.z) + lift, v.z))
 
 
@@ -4609,9 +4683,9 @@ func _build_side_roads() -> void:
 				"street":
 					_ribbon(sts.asphalt, line, half, LIFT_ASPHALT)
 				"gravel":
-					_ribbon(sts.gravel, line, half, LIFT_GRAVEL)
+					_soranauha(sts.gravel, line, half, LIFT_GRAVEL)
 				_:
-					_ribbon(sts.path, line, half, LIFT_GRAVEL)
+					_soranauha(sts.path, line, half, LIFT_GRAVEL)
 			continue
 		var st: SurfaceTool = sts[kind]
 		for j in pts.size() - 1:
@@ -9204,7 +9278,10 @@ func _lot_build(c: Vector2, ax: Vector2, front: Vector2, ua: float, nb: int, v0:
 	data.parkings.append(arr)
 	var asph := SurfaceTool.new()
 	asph.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_poly_surface(asph, poly, LIFT_ASPHALT)
+	if gravel:
+		_sorapinta(asph, poly, LIFT_ASPHALT)
+	else:
+		_poly_surface(asph, poly, LIFT_ASPHALT)
 	var mi := MeshInstance3D.new()
 	mi.mesh = asph.commit()
 	mi.material_override = _surf_mat("gravel" if gravel else "asphalt")
@@ -9448,7 +9525,10 @@ func _build_parkings() -> void:
 			pts.append(Vector2(q[0], q[1]))
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_poly_surface(st, pts, LIFT_GRAVEL if poly in _sora_parkit else LIFT_ASPHALT)
+		if poly in _sora_parkit:
+			_sorapinta(st, pts, LIFT_GRAVEL)
+		else:
+			_poly_surface(st, pts, LIFT_ASPHALT)
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
 		mi.material_override = _surf_mat("gravel" if poly in _sora_parkit else "asphalt")
@@ -10256,7 +10336,7 @@ func _build_north() -> void:
 			_ribbon(sts.asphalt, pts, half, LIFT_ASPHALT)
 			_dashes(sts.dash, pts, LIFT_DASH)
 		else:
-			_ribbon(sts.gravel, pts, half, LIFT_GRAVEL)
+			_soranauha(sts.gravel, pts, half, LIFT_GRAVEL)
 	for kind in sts:
 		var st: SurfaceTool = sts[kind]
 		if _st_empty(st):
@@ -10396,6 +10476,8 @@ func _build_mokki_yard() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var nurmi: Rect2 = (MokkiScript.LAWN_RECT as Rect2).grow(-0.24)
 	var aukko := PackedVector2Array([nurmi.position, Vector2(nurmi.end.x, nurmi.position.y), nurmi.end, Vector2(nurmi.position.x, nurmi.end.y)])
+	var mid: Vector2 = MokkiScript.HIEKKA_KESKI
+	var sateet: Vector2 = MokkiScript.HIEKKA_SADE
 	var hiekka := func(a: Vector3, b: Vector3, d: Vector3) -> void:
 		var palat: Array[PackedVector2Array] = [PackedVector2Array([Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(d.x, d.z)])]
 		if Geometry2D.intersect_polygons(palat[0], aukko).size() > 0:
@@ -10420,9 +10502,12 @@ func _build_mokki_yard() -> void:
 				if ristitulo.y > 0.0:  # etupuoli ylöspäin (myötäpäivään ylhäältä)
 					kolmio.reverse()
 				for v in kolmio:
+					# Etäisyys soikion tai nurmikon aukon reunasta (m): sora.gdshader tekee reunasta rosoisen.
+					var lp := Vector2(v.x, v.z)
+					var reuna := (1.0 - ((lp - mid) / sateet).length()) * minf(sateet.x, sateet.y)
+					reuna = minf(reuna, lp.distance_to(lp.clamp(nurmi.position, nurmi.end)))
+					st.set_color(Color(maxf(reuna, 0.0), 0, 0))
 					st.add_vertex(v)
-	var mid: Vector2 = MokkiScript.HIEKKA_KESKI
-	var sateet: Vector2 = MokkiScript.HIEKKA_SADE
 	var n := 28
 	var rings := 12
 	for ri in rings:
@@ -10442,7 +10527,7 @@ func _build_mokki_yard() -> void:
 	var sand := MeshInstance3D.new()
 	sand.name = "Hiekka"
 	sand.mesh = st.commit()
-	sand.material_override = _ground_mat(Color(0.58, 0.52, 0.38), Color(0.7, 0.63, 0.47), 0.06, 1.2)
+	sand.material_override = B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.56, 0.51, 0.41), "color_b": Color(0.67, 0.62, 0.51), "karike": 1.0})
 	yard.add_child(sand)
 	# Hiekkalaikku rannan kiuaskivikasan alla (mokki.gd KIVIHIEKKA_C, kivet_game.gd): rannan kirjavalla pohjalla tummat kivet
 	# eivät erottuisi. Leikataan maaston ruudukon viivoilla kuten pihan hiekka, joten korkeus on sama (maasto + HIEKKA_NOSTO,
@@ -10485,7 +10570,7 @@ func _build_mokki_yard() -> void:
 	var kivihiekka := MeshInstance3D.new()
 	kivihiekka.name = "Kivihiekka"
 	kivihiekka.mesh = st2.commit()
-	kivihiekka.material_override = _ground_mat(Color(0.6, 0.54, 0.4), Color(0.72, 0.65, 0.49), 0.06, 1.2, 0.2)
+	kivihiekka.material_override = B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.55, 0.49, 0.37), "color_b": Color(0.66, 0.6, 0.46), "bump": 0.4})
 	yard.add_child(kivihiekka)
 	# Rakennukset, laituri ja pihan esineet tekee mökki itse (mokki.gd, sijoitettu tähän kehykseen): ei kopiota.
 	# Mopon lähtöpaikka: sama kuin mökin parkkipaikka (mokki.gd _build_mopo: kierto PI * 0.9 mökin kehyksessä).

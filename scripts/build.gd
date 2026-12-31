@@ -111,6 +111,14 @@ static func shader_mat(path: String, params := {}) -> ShaderMaterial:
 	return m
 
 
+## Maaston ja maanpinnan materiaali valokuvapinnoin (shaders/maa.gdshaderinc: ground_blend, sora).
+static func maa_mat(path: String, params := {}) -> ShaderMaterial:
+	var p := {"maa_nurmi": load("res://assets/luonto/maa_nurmi.jpg"), "maa_sora": load("res://assets/luonto/maa_sora.jpg"),
+		"maa_normaali": load("res://assets/luonto/maa_normaali.png")}
+	p.merge(params)
+	return shader_mat(path, p)
+
+
 ## Primitiivimeshit jaetaan: samankokoinen laatikko, sylinteri tai pallo on yksi resurssi (ennen jokainen kutsu
 ## teki oman meshinsä: kymmeniätuhansia resursseja ja omat verteksipuskurit). Palautettua meshiä ei saa muokata.
 ## Välimuisti pitää vain heikon viittauksen: mesh jaetaan niin kauan kuin jokin solmu käyttää sitä ja vapautuu
