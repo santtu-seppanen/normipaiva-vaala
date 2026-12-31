@@ -2544,7 +2544,7 @@ func _lava_polku_nauha(polku: PackedVector2Array) -> void:
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_soranauha(st, polku, 1.7, LIFT_GRAVEL, false)
+	_soranauha(st, polku, 1.7, LIFT_PATH, false)
 	_sorapinta(st, lava_piha(), LIFT_GRAVEL - 0.012)
 	var mi := MeshInstance3D.new()
 	mi.name = "LavanPolku"
@@ -4542,6 +4542,7 @@ const LIFT_SHOULDER := 0.03
 const LIFT_ASPHALT := 0.045
 const LIFT_DASH := 0.06
 const LIFT_GRAVEL := 0.04
+const LIFT_PATH := 0.035  # polku karikkeineen soratien alla: samalla korkeudella kaksi eri pintaa välkkyi risteyksissä (tievalke.tscn)
 
 
 ## Sivuteiden päät kiinni: leivonta (tools/vaala_bake.py on_route, 6 m näytteet) katkaisee sivutien siitä, missä se
@@ -4685,7 +4686,7 @@ func _build_side_roads() -> void:
 				"gravel":
 					_soranauha(sts.gravel, line, half, LIFT_GRAVEL)
 				_:
-					_soranauha(sts.path, line, half, LIFT_GRAVEL)
+					_soranauha(sts.path, line, half, LIFT_PATH)
 			continue
 		var st: SurfaceTool = sts[kind]
 		for j in pts.size() - 1:
@@ -9279,7 +9280,7 @@ func _lot_build(c: Vector2, ax: Vector2, front: Vector2, ua: float, nb: int, v0:
 	var asph := SurfaceTool.new()
 	asph.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if gravel:
-		_sorapinta(asph, poly, LIFT_ASPHALT)
+		_sorapinta(asph, poly, LIFT_GRAVEL)  # asfalttitien reunan alle
 	else:
 		_poly_surface(asph, poly, LIFT_ASPHALT)
 	var mi := MeshInstance3D.new()

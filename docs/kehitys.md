@@ -2565,6 +2565,15 @@ yhteinen koodi `shaders/maa.gdshaderinc`, materiaali `B.maa_mat()`). Kuva on ker
 Soratiet, polut ja pihan hiekka (`shaders/sora.gdshader`) saavat epätasaisen reunan, kun verkko kertoo pistevärillä matkan reunaan
 (`vaala.gd _soranauha`, `mokki.gd _strip_mesh_conform`); verkko ilman pistevärejä piirtyy suoralla reunalla.
 
+**Tiepintojen järjestys:** kaksi eri pintaa samalla korkeudella välkkyy, kun kamera liikkuu. Paapelin tiet piirretään kahdesti (kartan reitti
+`vaala.gd` ja mökin OSM-tiet `mokki.gd _build_shared_roads`), joten jokaisella pinnalla on oma korkeus: puro 2,5 cm, polku 3,5 cm, kartan sora 4 cm,
+mökin soratiet 4,15–4,4 cm ja asfaltti 4,5 cm (`LIFT_*`, `mokki.gd TIE_NOSTO`). Mökin tiet ovat keskeltä hieman reunoja korkeammalla (`TIE_HARJA`), joten
+risteyksessä päällä on aina se tie, jonka keskellä ollaan. Uusi tie tai polku samalle alueelle: valitse korkeus tästä järjestyksestä ja aja
+`tools/testit/aja.sh tscn tools/testit/tievalke.tscn [--vaala] [--vari]`. Testi etsii verkoista päällekkäiset pinnat ja laskee kuvista tien pikselit, jotka
+vaihtavat väriä, kun kamera siirtyy 1 mm. `--vaala` tarkistaa myös Vaalan kartan verkot, `--vari` piirtää jokaisen pinnan omalla värillään. Selainversion
+piirto: `HOME=<testikoti> tools/testit/godot_jono.sh --path . --rendering-method gl_compatibility --rendering-driver opengl3 --resolution 1280x720
+tools/testit/tievalke.tscn -- <kansio>/`.
+
 **Maan värit selaimessa:** `ground_blend.gdshader` saa verteksivärit lineaarisina ja muuntaa ne sRGB:ksi OpenGL:llä (`OUTPUT_IS_SRGB`): muuten Vaalan, Kajaanin
 ja retkikarttojen maa on selaimessa paljon työpöytää tummempi. Uusi materiaali verteksiväreillä: anna värit sRGB:nä ja `vertex_color_is_srgb = true`
 (kuten `ralli_maailma.gd _kaukomaasto`), niin sävy on sama molemmissa. Kuoppien kaltevuus on OpenGL:llä rajattu (`loivaksi()`), ettei nurmelle tule mustia laikkuja.
