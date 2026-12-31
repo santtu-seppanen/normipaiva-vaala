@@ -73,7 +73,15 @@ const KAISUA_HOUSE := "1074444651"  # Kaisuan päärakennus: oma malli (kaisua.g
 const KAISUA_YARD := [[Vector2(-213.0, 121.0), 25.0], [Vector2(-236.0, 104.0), 7.0], [Vector2(-186.0, 104.0), 10.0]]
 ## Kolmas ympyrä: Neittävän kylätie (Neittäväntie, asfaltti, kulkee poikittain Kaisuantien päässä 300 m Kaisuan takana, ja
 ## Mökkiperäntien alku). OSM:n tiet ovat siellä oikeilla paikoillaan; laserkeilattu metsä riittää tiheänä x -650:een asti.
-const SHARED_ROADS_REV := 8  # nosta, kun _build_shared_roads:n nauhojen muoto (leveys, nosto, materiaali) muuttuu
+const SHARED_ROADS_REV := 9  # nosta, kun _build_shared_roads:n nauhojen muoto (leveys, nosto, materiaali) muuttuu
+## Tiepintojen järjestys jaetussa maailmassa (m maaston yllä). Kaksi eri pintaa samalla korkeudella välkkyy: puro 0,025 < polku 0,035 <
+## Vaalan sora 0,04 (vaala.gd LIFT_GRAVEL, reitti kulkee samoja teitä) < mökin soratiet TIE_NOSTO + harja < asfaltti 0,045.
+## Harja: tien keskikohta on TIE_HARJA metriä korkeammalla jokaista reunasta mitattua metriä kohti. Risteyksessä päällä on siis aina se
+## tie, jonka keskellä ollaan, eikä toisen tien karikkeinen reuna. Leveimmän tien (2,72 m) keskikohta on 0,044:ssä.
+## Testi: tools/testit/tievalke.tscn.
+const TIE_NOSTO := 0.0415
+const TIE_HARJA := 0.0009
+const PURO_NOSTO := 0.025
 const WALK_ZONES := [[Vector2(0.0, 90.0), 210.0], [Vector2(-370.0, 40.0), 260.0], [Vector2(-680.0, 100.0), 240.0]]
 ## Oikea Neittävä 1:1 karttaa vastaavana (maasto, metsä, tiet ja rakennukset leivotaan mökin aineistosta, mutta alue on
 ## Vaalan tilaa eikä kävelyaluetta): Uutelanperäntie ja Neittäväntie kunnes tie liittyy tiivistettyyn Vaalan reittiin kohdassa
@@ -1945,7 +1953,7 @@ func _strip_mesh_conform(pts: PackedVector2Array, half_w: float, lift: float, ro
 	return _conform_mesh(out, base, lift, reuna)
 
 
-## Kartan kehyksen kolmiot (Terrain.conform_tri) mökin kehykseen, lift metriä jaetun maailman maaston yllä.
+## Kartan kehyksen kolmiot (Terrain.conform_tri) mökin kehykseen, lift metriä jaetun maailman maaston yllä. reuna: tien reunaetäisyys (harja).
 func _conform_mesh(out: PackedVector3Array, base: float, lift: float, reuna := PackedFloat32Array()) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1966,10 +1974,12 @@ func _conform_mesh(out: PackedVector3Array, base: float, lift: float, reuna := P
 		var i := t
 		for v in [p0, p1, p2]:
 			var l := to_local2(Vector2(v.x, v.z))
+			var harja := 0.0
 			if not reuna.is_empty():
 				st.set_color(Color(reuna[i], 0, 0))
+				harja = reuna[i] * TIE_HARJA
 			i += 1
-			st.add_vertex(Vector3(l.x, shared.h(v.x, v.z) - base + lift, l.y))
+			st.add_vertex(Vector3(l.x, shared.h(v.x, v.z) - base + lift + harja, l.y))
 	return st.commit()
 
 
@@ -2287,10 +2297,20 @@ func _off_route(pts: PackedVector2Array) -> Array:
 	return pieces
 
 
+## Mökin teiden sora: kaikilla teillä sama materiaali, jolloin risteyksen kaksi pintaa ovat samanväriset samalla etäisyydellä reunasta.
+var _tiesora_mat: Material
+
+
+func _tiesora() -> Material:
+	if _tiesora_mat == null:
+		_tiesora_mat = B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.53, 0.47, 0.37), "color_b": Color(0.64, 0.57, 0.45), "karike": 0.35})
+	return _tiesora_mat
+
+
 func _build_shared_roads() -> void:
 	var data := map_data()
 	var mats := {"water": B.shader_mat("res://shaders/water.gdshader"),
-		"gravel": B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.53, 0.47, 0.37), "color_b": Color(0.64, 0.57, 0.45), "karike": 0.35})}
+		"gravel": _tiesora()}
 	mats["asphalt"] = _ground_mat(Color(0.2, 0.2, 0.21), Color(0.3, 0.3, 0.31), 0.1, 1.5)
 	# Avaimeen myös reitti (_off_route jättää reitin kohdat pois): Neittävän kartan päätie jatkuu rajalle B.
 	var key := "z%d/%d/%d" % [GROUND_CACHE_VERSION, hash(data), hash([WALK_ZONES, REAL_RECTS, SHARED_ROADS_REV,
@@ -2299,18 +2319,18 @@ func _build_shared_roads() -> void:
 	if strips.is_empty():
 		var lines: Array = []  # [pisteet (paikallinen), puoli leveys, nostoa, materiaali]
 		for st in data.streams:
-			lines.append([st, 0.8, 0.04, "water"])
+			lines.append([st, 0.8, PURO_NOSTO, "water"])
 		for r in data.roads:
 			match r.type:
 				"tertiary", "secondary":
 					for piece in _off_route(r.pts):  # Neittäväntie: asfalttia; reitti (Vaalan nauha) kulkee sen itäosaa
 						lines.append([piece, 3.2, 0.08, "asphalt"])
-				# Sora Vaalan soran tasolle (LIFT_GRAVEL 0,04: sama materiaali, ei näkyvää kerrosta) ja polku sen alle:
+				# Sora Vaalan soran päälle (TIE_NOSTO; reitti on piirretty samoille teille ilman kariketta) ja polku sen alle:
 				# päätien asfaltti (LIFT_ASPHALT 0,045) jää risteyksissä päälle, eikä sora katkaise sitä.
 				"path", "footway":
 					lines.append([r.pts, 0.6, 0.035, "gravel"])
 				_:
-					lines.append([r.pts, 2.6 if r.type == "unclassified" else (1.4 if r.type == "service" else 1.8), 0.04, "gravel"])
+					lines.append([r.pts, 2.6 if r.type == "unclassified" else (1.4 if r.type == "service" else 1.8), TIE_NOSTO, "gravel"])
 		for ln in lines:
 			for run in zone_runs(ln[0]):
 				var sora: bool = ln[3] == "gravel"
@@ -3317,13 +3337,13 @@ func _build_yard_extras() -> void:
 	# Santun RC-helikopterin alusta.
 	DroneGame.make_pad(self, DRONE_LOCAL, 0.0)
 	# Pihatie Pekan autolta pihaan (sora).
-	var road_mat := B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.53, 0.48, 0.39), "color_b": Color(0.64, 0.59, 0.49), "karike": 0.5})
+	var road_mat := _tiesora()
 	var a := Vector2(RIDE_LOCAL.x, RIDE_LOCAL.z)
 	var b := Vector2(1.0, -4.5)  # mökin takaseinälle (pysäköinti mökin takana, kuten drone-kuvassa)
 	var mi := MeshInstance3D.new()
 	if shared != null:
 		# Jaetun maailman maastoon sovitettuna (mökin oma h() poikkeaa leivotusta maastosta: sora oli 6 cm maan alla).
-		mi.mesh = _strip_mesh(PackedVector2Array([a, b]), 1.75, 0.04, true, true)  # rosoinen reuna vie keskimäärin 15 cm
+		mi.mesh = _strip_mesh(PackedVector2Array([a, b]), 1.75, TIE_NOSTO, true, true)  # rosoinen reuna vie keskimäärin 15 cm
 	else:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
