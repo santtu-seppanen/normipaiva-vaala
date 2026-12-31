@@ -2615,7 +2615,7 @@ ja retkikarttojen maa on selaimessa paljon työpöytää tummempi. Uusi materiaa
 (kuten `ralli_maailma.gd _kaukomaasto`), niin sävy on sama molemmissa. Kuoppien kaltevuus on OpenGL:llä rajattu (`loivaksi()`), ettei nurmelle tule mustia laikkuja.
 
 `tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=<id,id>] [--osa=1/2] [--lahi] [--ovi]`: Vaalan keskustan yksinkertaiset
-talot kadulta ja takaa, Siitarin pääovi neljästä suunnasta, `--lahi` myös talon ovi läheltä ja S-marketin julkisivu.
+talot kadulta ja takaa, tarkistus ettei hotellin polku kulje talon läpi, Siitarin pääovi neljästä suunnasta, `--lahi` myös talon ovi läheltä ja S-marketin julkisivu.
 `"--kohdat=nimi:x:z:etäisyys;..."` kuvaa vain annetut paikat neljästä suunnasta; x voi olla `vaala.gd`:n Vector3-muuttuja (`lava:lava_center:0:20`).
 `--torikojut` kuvaa vain Vaalan torin kojut edestä, läheltä ja takaa. Kajaanin torin myyntipöydät kuvaa `tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn --vain=torikoju`
 ja kahvikojun ja grillin `--vain=torikioski`.

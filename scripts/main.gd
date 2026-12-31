@@ -23254,6 +23254,8 @@ func _minigame_open() -> bool:
 	# häätö tai sammuminen siirsi kuvan kuistille ja peli jäi päälle tupaan.
 	if state == "in_mokki" and mokki_int != null and mokki_int.busy:
 		return true
+	if state == "in_siitari" and siitari_int != null and siitari_int.busy:  # lotto, pitsahaaste ja karaoke (V-995)
+		return true
 	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
 		return true
 	var lapset := get_children()
@@ -26640,7 +26642,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 		"siitarihotelli":
 			# Hotelli Siitari omana rakennuksenaan ravintolan takana: _ylhaalta, _edesta (tieltä), _takaa (hotellin ovelta).
-			_start_mopo()
+			_test_mopo("vaala")
 			var vl: Node3D = mopo_trip.vaala
 			mopo_trip.stop()
 			var sc := Vector3(vl.siitari.x, vl.h(vl.siitari.x, vl.siitari.y), vl.siitari.y)
@@ -26653,8 +26655,9 @@ func _maybe_screenshot() -> void:
 			out = out.normalized()
 			var so: Dictionary = vl._siitari_obb()
 			var fr := Vector3(so.front.x, 0, so.front.y)
-			var hc := sc - fr * 19.6 + Vector3(0, 5, 0)
 			var hd: Vector3 = vl.hotel_door
+			var hs: Vector2 = vl.hotel_polku[1] - vl.hotel_polku[2]  # ovesta ulos
+			var hc := hd - Vector3(hs.x, 0, hs.y).normalized() * 15.0 + Vector3(0, 5, 0)
 			var hout := (hd - hc) * Vector3(1, 0, 1)
 			hout = hout.normalized()
 			for v in [["_ylhaalta", sc + Vector3(0, 70, 0) + out * 10.0, sc - out * 8.0], ["_tielta", sc + fr * 38.0 + Vector3(0, 2.5, 0), hc + Vector3(0, 1, 0)],
@@ -26888,7 +26891,7 @@ func _maybe_screenshot() -> void:
 		"mokkihotelli":
 			# Hotelli Siitari: hotellin ovi ravintolan takana, vastaanotto, huone 12 (Dingo), ulos; keskusta ylhäältä.
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
-			_start_mopo()
+			_test_mopo("vaala")
 			var vl: Node3D = mopo_trip.vaala
 			for car in mopo_trip._cars:
 				car.process_mode = Node.PROCESS_MODE_DISABLED

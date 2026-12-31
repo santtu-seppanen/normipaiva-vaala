@@ -29,6 +29,14 @@ cd "$dir/../.."
 juuri="${AJO_KANSIO:-${TMPDIR:-${TMP:-/tmp}}/normipaiva_ajot}"
 mkdir -p "$juuri/home"
 export HOME="$juuri/home"  # testi ei koske pelaajan omaan tallennukseen
+# Windowsissa Godot lukee tallennuskansion APPDATA:sta, ei HOMEsta (V-922).
+case "$(uname)" in
+	MINGW*|MSYS*|CYGWIN*)
+		mkdir -p "$HOME/AppData/Roaming"
+		APPDATA="$(cygpath -w "$HOME/AppData/Roaming")" || { echo "aja: testikodin APPDATA ei onnistu, ajo peruttu"; exit 2; }
+		export APPDATA
+		;;
+esac
 # Testi alkaa tyhjästä tallennuksesta, ei edellisen ajon jäljiltä (V-482). Siirron tekee godot_jono.sh jonon lukon alla.
 # JATKA (lapipeluu.gd ja ennakkovalikko.gd: "Jatka peliä") tarvitsee edellisen tallennuksen.
 [[ "${AJO_JATKA:-0}" == 1 || -n "${JATKA:-}" ]] || export AJO_UUSI_TALLENNUS="$HOME"
@@ -38,6 +46,8 @@ export HOME="$juuri/home"  # testi ei koske pelaajan omaan tallennukseen
 peli="$(sed -n 's/^config\/name="\(.*\)"/\1/p' project.godot)"
 if [[ "$(uname)" == Darwin ]]; then
 	ohitus="$HOME/Library/Application Support/Godot/app_userdata/$peli/override.cfg"
+elif [[ "$(uname)" == MINGW* || "$(uname)" == MSYS* || "$(uname)" == CYGWIN* ]]; then
+	ohitus="$HOME/AppData/Roaming/Godot/app_userdata/$peli/override.cfg"
 else
 	ohitus="$HOME/.local/share/godot/app_userdata/$peli/override.cfg"
 fi

@@ -157,4 +157,18 @@ func _maan_paalla() -> void:
 		if d > 0.4:
 			irti += 1
 			print("TESTI VIKA VAALA %s %.2f m irti seinästä: (%.1f, %.1f)" % ["parveke" if _vl._balconies.has(o) else ("nosto-ovi" if _vl._garage_doors.has(o) else "ovi"), d, p.x, p.y])
+	# Hotellin polku pihalta ovelle ei saa kulkea talojen läpi (ennen ovi oli väärässä päädyssä ja polku meni seinään).
+	var lapi := 0
+	var pit := 0.0
+	for i in _vl.hotel_polku.size() - 1:
+		pit += _vl.hotel_polku[i].distance_to(_vl.hotel_polku[i + 1])
+		for k in 20:  # ei viimeistä pistettä: se on oven kynnyksellä 5 cm seinästä
+			for pts: PackedVector2Array in _vl._bld_polys:
+				var q: Vector2 = _vl.hotel_polku[i].lerp(_vl.hotel_polku[i + 1], k / 20.0)
+				if Geometry2D.is_point_in_polygon(q, pts):
+					lapi += 1
+					print("VAALA hotellin polun piste %s talon %s sisällä" % [q, pts])
+	print("VAALA hotellin polku %.1f m, talon sisällä %d pistettä" % [pit, lapi])
+	if lapi > 0 or pit < 1.0 or pit > 25.0:
+		print("TESTI VIKA VAALA hotellin polku: %.1f m, talon sisällä %d pistettä" % [pit, lapi])
 	print("VAALA ovet ja parvekkeet: %d, irti seinästä %d" % [ovet.size(), irti])
