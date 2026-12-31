@@ -32458,7 +32458,10 @@ func _maybe_screenshot() -> void:
 					if not Mokki.in_area(lp.x, lp.y, 4.0):
 						continue
 					var mp := Mokki.to_map2(lp)
-					var dh: float = absf(vl.h(mp.x, mp.y) - (Mokki.base_y() + Mokki.h(lp.x, lp.y)) + (0.2 if Mokki.water_at(lp.x, lp.y) >= 0 else 0.0))
+					var dh: float = vl.h(mp.x, mp.y) - (Mokki.base_y() + Mokki.h(lp.x, lp.y))
+					if Mokki.water_at(lp.x, lp.y) >= 0:  # pohja saa olla 0–1,2 m pinnan alla (rannassa matala, vaala.gd _pehmenna_ranta)
+						dh = maxf(maxf(dh - 1.0, -0.2 - dh), 0.0)
+					dh = absf(dh)
 					if dh > worst:
 						worst = dh
 						worst_at = lp
