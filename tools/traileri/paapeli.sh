@@ -16,7 +16,7 @@ kuvaa() {  # <tunnus> <otokset pilkuin>
 	[[ -s "$RAAKA/$id.avi" ]] && return 0
 	mkdir -p "$w/tmp"
 	cd "$RAAKA/peli"
-	TMPDIR="$w/tmp" AJO_KANSIO="$w/ajot" AJO_RESOLUUTIO=$RESO GODOT_AIKARAJA="${RAJA:-7000}" TYO_KANSIO="$w" \
+	TMPDIR="$w/tmp" AJO_KANSIO="$w/ajot" AJO_RESOLUUTIO=$RESO GODOT_AIKARAJA="${RAJA:-10800}" TYO_KANSIO="$w" \
 		tools/testit/aja.sh --video scene paapeli_video -- "--tr-osa=$2" > "$w/log.txt" 2>&1 || true
 	avi="$(ls -t "$w"/ajot/paapeli_video_*/paapeli_video.avi 2>/dev/null | head -1)"
 	[[ -s "$avi" ]] || { echo "paapeli: VIKA $id: videota ei syntynyt ($w/log.txt)"; return 1; }

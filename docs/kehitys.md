@@ -1613,6 +1613,11 @@ pelkkä `scale` kutistaa myös raon.
 
 ## Kaksi karttaa: Neittävä ja Vaala
 
+**Mökin rantaviiva (2026-12-31):** maastoruudukon vesipisteet olivat kaikki 1,2 m pinnan alla, joten maa ja vesi leikkasivat aina kuivan
+pisteen vieressä ja ranta oli sahalaitainen. `vaala.gd _pehmenna_ranta` nostaa rannan vesipisteitä niin, että leikkaus osuu järven OSM-monikulmion
+reunalle. Kuivat pisteet, kolmioiden määrä ja maankäyttökoodit eivät muutu. Vedenpinta luetaan funktiolla `_vesipinta(q)`, ei enää suoraan
+`_h[q] + 1,2`.
+
 **Käynnistyksen nopeutus (2026-12-02):** lämpimällä välimuistilla latausruutu päättyy n. 8,2 s kohdalla (ennen n. 12,0 s; mittaus
 `godot --path . -- --ajastus`, rivit `AJASTUS main: ...`). Kaksi muutosta: (1) `vaala.gd _patch_mokki_ground` (mökin maaston
 leivonta, 2,5 s joka käynnistyksellä) tallentuu levyvälimuistiin (`user://cache/vaala_mokkimaasto_<alue>.res`; avain: ruudukon,
