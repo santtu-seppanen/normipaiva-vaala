@@ -242,10 +242,10 @@ func _build_terrain() -> void:
 	# Maankäytön värit kuten kajaani.gd: [väri a, väri b, sorapintaisuus]. Kangas on kuivaa jäkäläistä mäntykangasta.
 	var pal := [
 		[Color(0.32, 0.33, 0.2), Color(0.5, 0.47, 0.33), 0.05],  # kangas
-		[Color(0.33, 0.47, 0.2), Color(0.45, 0.56, 0.26), 0.1],  # nurmi
+		[Color(0.31, 0.39, 0.19), Color(0.43, 0.48, 0.26), 0.1],  # nurmi
 		[Color(0.27, 0.32, 0.17), Color(0.46, 0.45, 0.3), 0.0],  # metsä
 		[Color(0.24, 0.24, 0.25), Color(0.33, 0.33, 0.34), 1.0],  # asfaltti
-		[Color(0.31, 0.45, 0.18), Color(0.42, 0.54, 0.25), 0.1],  # kenttä
+		[Color(0.29, 0.38, 0.18), Color(0.4, 0.46, 0.24), 0.1],  # kenttä
 	]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -279,7 +279,7 @@ static func _pinta(laji: String) -> Material:
 	var p: Array = {
 		"asfaltti": [Color(0.19, 0.19, 0.2), Color(0.29, 0.29, 0.3), 0.05, 2.5, 0.25, 0.8],
 		"sora": [Color(0.53, 0.47, 0.37), Color(0.64, 0.57, 0.45), 0.08, 1.1, 0.7, 0.95],
-		"nurmi": [Color(0.25, 0.42, 0.15), Color(0.34, 0.51, 0.2), 0.03, 1.5, 0.4, 0.95],
+		"nurmi": [Color(0.26, 0.36, 0.16), Color(0.35, 0.43, 0.21), 0.03, 1.5, 0.4, 0.95],
 		"niitty": [Color(0.33, 0.4, 0.19), Color(0.47, 0.51, 0.27), 0.05, 1.2, 0.6, 0.95],
 		"tartan": [Color(0.5, 0.24, 0.18), Color(0.6, 0.31, 0.23), 0.08, 2.5, 0.2, 0.9],
 		"hiekka": [Ampumarata.SAND.darkened(0.12), Ampumarata.SAND.lightened(0.02), 0.35, 2.6, 0.5, 0.95],

@@ -31,11 +31,11 @@ const KORTTI_SUHDE := 0.75  # leveys / korkeus
 const KORTTEJA := 10
 const KORTIT := "res://assets/puut/kaukopuut.png"
 ## Kortin lehtien sävytys lajeittain: lähipuu varjostaa itseään, kortti ei (tools/testit/puut_kuvat.gd VARI-rivien suhde).
-const SAVYTYS := [Vector3(0.86, 0.84, 1.02), Vector3(1.56, 1.35, 1.67), Vector3(0.69, 0.70, 0.90), Vector3(0.75, 0.73, 0.92), Vector3(0.77, 0.75, 1.00)]
+const SAVYTYS := [Vector3(0.89, 0.86, 1.03), Vector3(1.31, 1.17, 1.46), Vector3(0.69, 0.70, 0.89), Vector3(0.78, 0.75, 0.92), Vector3(0.78, 0.74, 0.93)]
 ## Sama yläviistosta (35 astetta ja yli): RC-helikopteri, harju, torni.
-const SAVYTYS_YLA := [Vector3(0.74, 0.74, 0.83), Vector3(1.07, 1.01, 1.17), Vector3(0.67, 0.68, 0.79), Vector3(0.69, 0.68, 0.79), Vector3(0.71, 0.70, 0.81)]
-## Kuinka paljon kortin kirkkaus riippuu auringon suunnasta: lähipuun latvus varjostaa itseään ja päästää valoa läpi, kuusi on umpinainen.
-const SUUNTA := [-0.4, 1.0, 0.0, 0.0, -0.3]
+const SAVYTYS_YLA := [Vector3(0.78, 0.77, 0.86), Vector3(0.92, 0.87, 0.99), Vector3(0.67, 0.68, 0.79), Vector3(0.71, 0.70, 0.80), Vector3(0.73, 0.71, 0.82)]
+## Kuinka paljon kortin kirkkaus riippuu auringon suunnasta (0 = ei lainkaan). Mitattu lähipuista: puut_kuvat.gd --osa=suunta.
+const SUUNTA := [0.1, 0.1, 0.3, 0.3, 0.4]
 ## Samat OpenGL-piirrolle (selainversio): lähipuun läpikuultavat lehdet valaistuvat siellä kirkkaammiksi (puut_kuvat.gd OpenGL:llä).
 const SAVYTYS_GL := [Vector3(0.75, 0.66, 0.72), Vector3(1.06, 0.85, 0.97), Vector3(0.72, 0.62, 0.65), Vector3(0.72, 0.62, 0.67), Vector3(0.61, 0.56, 0.66)]
 const SAVYTYS_YLA_GL := [Vector3(0.72, 0.65, 0.68), Vector3(0.97, 0.81, 0.86), Vector3(0.71, 0.62, 0.63), Vector3(0.68, 0.61, 0.63), Vector3(0.63, 0.58, 0.66)]
