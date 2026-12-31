@@ -130,6 +130,7 @@ const TV_ISTUIN := Vector3(-3.5, 0.54, 3.12)  # vuodesohvan reuna telkkaria vast
 ## PA: päällä (onnistunut kytkentä), minipeli käynnissä (busy), kaiuttimien soittimet ja päällä näkyvät osat.
 var pa_on := false
 var busy := false
+var suihku_node: Node3D  # suihkun hana (_suihku, paikallinen +Z hanasta poispäin): suihkupeli (suihku_game.gd) lisätään tämän lapseksi
 var wc_node: Node3D  # pesuhuoneen pönttö (pontto.gd): vessapeli (wc_game.gd) lisätään tämän lapseksi
 ## Leivontapaikka (ronttonen_game.gd): työtason pinta ikkunan alla, leivinlaudan keskikohta. Peli lisätään tähän kohtaan.
 const LEIVONTA := Vector3(-1.98, 0.92, -4.34)
@@ -1438,7 +1439,7 @@ func _build_bath_sauna() -> void:
 	# oikealla lasinen suihkuseinä. Laattasokkeli ja kulmalistat: _pesuhuoneen_listat.
 	var sx := HALF.x - 0.12
 	var sz := (BACK + SHOWER_Z) / 2.0
-	_aseta(_suihku(), Vector3(HALF.x - 0.105, 0, sz), Vector3(-1, 0, 0))
+	suihku_node = _aseta(_suihku(), Vector3(HALF.x - 0.105, 0, sz), Vector3(-1, 0, 0))
 	Saunahuone.lattiakaivo(self, Vector3(HALF.x - 0.6, 0.031, sz))
 	_pesuhuoneen_listat(floor_tile)
 	_osa(B.boxm(Vector3(0.12, 0.012, 0.36)), Vector3(sx - 0.06, 1.15, sz - 0.38), K.kromi())

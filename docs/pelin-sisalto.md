@@ -155,6 +155,15 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   lasiseinä; saunassa lauteet saumoineen, kiuas kivineen, kiulu, kauha, saunavalo ja lämpömittari. Liikkumattomat
   osat yhdistetään rakennuksen lopuksi muutamaksi verkoksi (`_yhdista`, 3 m ruudut). Kuvat: `aja.sh tscn
   tools/testit/mokki_sisa_kuvat.tscn`.
+- **Suihku** (`suihku_game.gd`, K-18): pesuhuoneen suihkussa pelimaailmassa, pelaaja alasti 3D-hahmona ja vesi oikeasta
+  käsisuihkusta. Viisi kohtaa pestään: hiukset, kainalot, selkä, pallien alta sekä jalat ja varpaat. Valitse kohta [W/S] ja
+  saippuoi [E] pohjassa suihkun sivussa (suihkun alla saippua huuhtoutuu heti); [välilyönti] astuu suihkun alle ja sivuun, ja
+  kohta on pesty, kun kunnon vaahto on huuhdeltu pois. Kädet hankaavat valittua kohtaa (jalkoja ja palleja pestessä
+  kumarrutaan pesuhuoneeseen päin, ja vaahtopilvi peittää haaran). Termostaatti [A/D] reagoi viiveellä, mökin pieni varaaja
+  tyhjenee sitä nopeammin, mitä kuumempaa laskee, ja keittiön hana heittää lämpöä hetkeksi. Sivussa palelee, liian kuuma
+  polttaa ja kylmä hytisyttää; ilme seuraa tuntumaa, kuumalla nousee höyryä. Santtu huutelee tuvasta: tietenkin "Muista
+  pestä pallien alta!", ja muistuttaa uudestaan, jos pallit jäävät pesemättä. Tulos: virkistys kerran päivässä pestyjen
+  kohtien mukaan, Kallen savun haju lähtee (vähintään 3/5), ja pesemättä jääneet pallit Santtu kyllä haistaa (moraali −).
 - **Vessa ja huussi** (`wc_game.gd`, K-18): hätä hoidetaan pelimaailmassa oikealla paikalla, mökin pesuhuoneen pöntöllä
   (`pontto.gd`, esikuvana IDO Basic) tai pihan punamullatussa huussissa (`huussi.gd`). Pelaaja on oma 3D-hahmonsa omassa
   asussaan housut ja kalsarit nilkoissa, ja lopuksi taas pukeissa.
