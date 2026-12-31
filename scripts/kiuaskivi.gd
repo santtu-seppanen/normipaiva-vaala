@@ -39,8 +39,9 @@ static func kelpaa(laji: String) -> bool:
 
 ## Pyöristynyt luonnonkivi: pallo, jota painellaan neljällä aallolla (siemen), skaalattuna niin, että puoliakselit ovat tarkalleen
 ## puoli. lohkot ja renkaat = tarkkuus (käteen 26 x 16, kasaan 14 x 8).
+## kuhmu > 1 = epäsäännöllisempi kivi (rannan keko).
 ## halki (taso: normaali xyz ja etäisyys w kiven kehyksessä, nolla = ei) painaa pintaan loven halkeaman kohdalle.
-static func muoto(siemen: int, puoli: Vector3, lohkot := 26, renkaat := 16, halki := Vector4.ZERO) -> ArrayMesh:
+static func muoto(siemen: int, puoli: Vector3, lohkot := 26, renkaat := 16, halki := Vector4.ZERO, kuhmu := 1.0) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = siemen * 7919 + 17
 	var pallo := SphereMesh.new()
@@ -51,7 +52,7 @@ static func muoto(siemen: int, puoli: Vector3, lohkot := 26, renkaat := 16, halk
 	var aallot: Array = []
 	for k in 4:
 		var suunta := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized()
-		aallot.append([suunta * rng.randf_range(1.5, 3.1), rng.randf() * TAU, rng.randf_range(0.035, 0.085)])
+		aallot.append([suunta * rng.randf_range(1.5, 3.1), rng.randf() * TAU, rng.randf_range(0.035, 0.085) * kuhmu])
 	var arr := pallo.get_mesh_arrays()
 	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var out := PackedVector3Array()
@@ -336,8 +337,8 @@ static func kasa(parent: Node3D, maara := 66) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
 	var muodot: Array[ArrayMesh] = []
-	for k in 6:
-		muodot.append(muoto(60 + k, Vector3(1.0, 0.78, 0.88), 14, 8))
+	for k in 8:  # pitkulaisia, litteitä ja kulmikkaampia sekaisin: samanmuotoiset näyttivät palloilta
+		muodot.append(muoto(60 + k, Vector3(1.0 + 0.09 * (k % 4), 0.82 - 0.08 * (k % 3), 0.94 - 0.06 * (k % 5)), 16, 9, Vector4.ZERO, 1.9))
 	var aineet: Array[ShaderMaterial] = []
 	for k in 7:
 		var savy: Color = TUMMAT[k % TUMMAT.size()] if k < 4 else [Color(0.34, 0.33, 0.32), Color(0.4, 0.37, 0.34), Color(0.29, 0.3, 0.32)][k - 4]

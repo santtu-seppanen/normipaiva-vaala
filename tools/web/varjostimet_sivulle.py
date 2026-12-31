@@ -21,11 +21,13 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 KANSIO = os.path.dirname(os.path.abspath(__file__))
 SELAIMET = ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser')
 VALMIS = 'AJASTUS main: valikko ja aamu'  # main.gd _ready: viimeinen vaihe
 LOPUKSI_S = 10  # pihan ensimmäiset ruudut latauksen jälkeen
+KAYNNISTYS_S = 120  # tässä ajassa sivun pitää olla auennut (tavallisesti alle 10 s)
 ALLE = 100  # tätä vähemmän ohjelmia = nauhoitus ei onnistunut
 NAUHURI = r"""<script>
 (function () {
@@ -120,13 +122,22 @@ def nauhoita(kansio, selain, aikaraja):
            '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required']
     if os.environ.get('CI') or os.geteuid() == 0:
         cmd.append('--no-sandbox')  # testikoneen nimiavaruudet on rajattu; sivu on oma
-    p = subprocess.Popen(cmd + ['http://127.0.0.1:%d/nauhoitus.html' % srv.server_address[1]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    loppu.wait(aikaraja)
-    p.terminate()
-    try:
-        p.wait(10)
-    except subprocess.TimeoutExpired:
-        p.kill()
+    osoite = 'http://127.0.0.1:%d/nauhoitus.html' % srv.server_address[1]
+    alkutila, loppuu = viimeinen[0], time.monotonic() + aikaraja
+    for yritys in range(2):
+        p = subprocess.Popen(cmd + [osoite], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Testikoneen Chrome jäi kerran käynnistyessään jumiin (31.12.2026): ilman yhtään vaihetta se käynnistetään kerran uudelleen.
+        if yritys == 0 and not loppu.wait(min(KAYNNISTYS_S, aikaraja)) and viimeinen[0] == alkutila and not lahteet:
+            print('varjostimet_sivulle: sivu ei auennut %d s:ssa, selain uudelleen' % KAYNNISTYS_S, flush=True)
+        else:
+            loppu.wait(max(loppuu - time.monotonic(), 0))
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+        if viimeinen[0] != alkutila or lahteet or loppu.is_set():
+            break
     srv.shutdown()
     shutil.rmtree(profiili, ignore_errors=True)
     if len(tulos.get('ohjelmat', [])) < ALLE or not tulos.get('asetukset'):

@@ -680,6 +680,9 @@ func _trim_to_neittava() -> void:
 ## pihan rakennukset, laituri ja Likasen pinta (125,3 m) ovat oikealla korkeudella ja kävelijän maapinta täsmää niihin.
 ## Järven pohja on 1,2 m pinnan alla (_build_water piirtää pinnan pohja + 1,2), maankäyttökoodit seuraavat mökin vesiä.
 const MOKKI_FADE := 40.0
+## Rannan vesipisteet ovat tätä matalammassa (piste q -> nosto pohjasta, m), jotta maan ja veden leikkaus seuraa järven oikeaa
+## rantaviivaa (_pehmenna_ranta). Vedenpinta kohdassa q = _h[q] + 1,2 - nosto (_vesipinta).
+var _ranta_nosto := {}
 ## Maaston korkeusliukuma levenee tähän, kun reitti on kauempana (oikean alueen reunassa mökin korkeusmalli ja Vaalan
 ## maasto eroavat jopa 10 m: 40 m:n liukumasta tuli jyrkänne). Koodit (vesi, pelto) käyttävät silti MOKKI_FADE:a.
 const MOKKI_FADE_WIDE := 160.0
@@ -692,7 +695,7 @@ func _patch_mokki_ground() -> void:
 	var M: GDScript = load(MOKKI_PATH)
 	_drop_vaala_things_in_real_area(M)
 	var branches: Array = data.get("branches", [])
-	var ckey := "v1/%d/%d/%d/%d/%d/%d/%s/%s/%s" % [_nx, _nz, hash(_h), hash(_codes), hash(road), hash(branches),
+	var ckey := "v2/%d/%d/%d/%d/%d/%d/%s/%s/%s" % [_nx, _nz, hash(_h), hash(_codes), hash(road), hash(branches),
 		MeshBundle.lahde_md5(MOKKI_PATH), FileAccess.get_md5(M.DATA_PATH), MeshBundle.lahde_md5("res://scripts/vaala.gd")]
 	var cname := "vaala_mokkimaasto_" + alue
 	var c := MeshBundle.load_dict(cname, ckey)
@@ -711,6 +714,7 @@ func _patch_mokki_ground() -> void:
 		_nz = c.nz
 		_x0 = c.x0
 		_z0 = c.z0
+		_ranta_nosto = c.nosto
 		for i in road.size():
 			road[i][1] = road_y[i]
 		var bi := 0
@@ -728,7 +732,7 @@ func _patch_mokki_ground() -> void:
 		for pt in br.pts:
 			branch_y.append(pt[1])
 	MeshBundle.save_dict(cname, ckey, {"h": _h, "codes": _codes, "nx": _nx, "nz": _nz, "x0": _x0, "z0": _z0,
-		"road_y": road_y, "branch_y": branch_y})
+		"road_y": road_y, "branch_y": branch_y, "nosto": _ranta_nosto})
 
 
 ## --tarkista-mokkimaasto: laskee leivonnan alkutilasta ja vertaa välimuistista ladattuun (ruudukko, mitat, tien ja haarojen korkeudet).
@@ -818,6 +822,7 @@ func _patch_mokki_ground_compute(M: GDScript) -> void:
 							_h[q] = lerpf(cy, _h[q], smoothstep(float(br.hw), float(br.hw) + 3.0, d))
 							if d <= float(br.hw) + 1.0 and _codes[q] in [WATER, FOREST, BOG, FIELD]:
 								_codes[q] = SHOULDER
+	_pehmenna_ranta(M, Rect2i(i0, j0, i1 - i0 + 1, j1 - j0 + 1))
 	# Tiet maastoon: tien korkeus seuraa leivottua maastoa samalla liu'ulla (muuten tie hautautuu tai leijuu).
 	var fix := func(pt: Array) -> void:
 		var q := Vector2(pt[0], pt[2])
@@ -830,6 +835,47 @@ func _patch_mokki_ground_compute(M: GDScript) -> void:
 	for br in data.get("branches", []):
 		for pt in br.pts:
 			fix.call(pt)
+
+
+## Rantaviiva järven monikulmion mukaan: kun kaikki vesipisteet olivat 1,2 m syvällä, maa ja vesi leikkasivat aina kuivan pisteen
+## vieressä ja ranta taittui sahalaitana ruudukon kulmissa. Rannan vesipiste nostetaan niin, että suora siitä kuivaan naapuriin
+## leikkaa vedenpinnan monikulmion reunalla (keskiarvo naapureista). Kuivaan maahan ei kosketa: rannan esineet pysyvät maassa.
+func _pehmenna_ranta(M: GDScript, alue_r: Rect2i) -> void:
+	_ranta_nosto = {}
+	var naapurit := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 1)]  # kolmioiden sivut
+	for j in range(maxi(alue_r.position.y, 1), mini(alue_r.end.y, _nz - 1)):
+		for i in range(maxi(alue_r.position.x, 1), mini(alue_r.end.x, _nx - 1)):
+			var q := j * _nx + i
+			var p := Vector2(_x0 + i * _cell, _z0 + j * _cell)
+			if _codes[q] != WATER or M.real_sd(p) > 0.0:
+				continue
+			var pinta := _h[q] + 1.2
+			var summa := 0.0
+			var n := 0
+			for d: Vector2i in naapurit:
+				var k := (j + d.y) * _nx + i + d.x
+				if _codes[k] == WATER:
+					continue
+				var ala := 0.0  # vedessä
+				var yla := 1.0  # kuivalla
+				for _i in 7:
+					var t := (ala + yla) / 2.0
+					var lp: Vector2 = M.to_local2(p + Vector2(d) * _cell * t)
+					if M.water_at(lp.x, lp.y) >= 0:
+						ala = t
+					else:
+						yla = t
+				summa += maxf(_h[k] - pinta, 0.05) * ala / maxf(1.0 - ala, 0.05)
+				n += 1
+			if n > 0:
+				_ranta_nosto[q] = 1.2 - clampf(summa / n, 0.06, 1.2)
+	for q: int in _ranta_nosto:
+		_h[q] += _ranta_nosto[q]
+
+
+## Vedenpinnan korkeus vesipisteessä q.
+func _vesipinta(q: int) -> float:
+	return _h[q] + 1.2 - float(_ranta_nosto.get(q, 0.0))
 
 
 ## Maaston liukuman paino reunan ulkopuolella (sd > 0): reitin lähellä 40 m (tien korkeudet on leivottu siihen), kauempana
@@ -2143,7 +2189,7 @@ func _water_mesh() -> ArrayMesh:
 		for i in _nx + 1:
 			var q := j * _nx + i
 			var wet := i < _nx and _codes[q] == WATER
-			var l := _h[q] + 1.2 if wet else 0.0
+			var l := _vesipinta(q) if wet else 0.0
 			if run >= 0 and (not wet or absf(l - lv) > 0.05):
 				var a := Vector3(_x0 + (run - 1) * _cell, lv, _z0 + (j - 1) * _cell)
 				var b := Vector3(_x0 + i * _cell, lv, _z0 + (j + 1) * _cell)
@@ -3352,7 +3398,7 @@ func water_y(x: float, z: float) -> float:
 				var i := i0 + di
 				var j := j0 + dj
 				if i >= 0 and j >= 0 and i < _nx and j < _nz and _codes[j * _nx + i] == WATER:
-					return _h[j * _nx + i] + 1.2
+					return _vesipinta(j * _nx + i)
 	return water_level
 
 
