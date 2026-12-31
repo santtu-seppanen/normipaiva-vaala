@@ -857,6 +857,11 @@ static func istuta(ch: Node3D, malli: String, paikka: String) -> void:
 		kadet_rattiin(ch, auto.ratti, auto.get("ratti_r", RATTI_R))
 
 
+## Käden vinous kehän poikki (rad). Loivempi ote (0,12–0,7) vie ranteen rajalleen: nivelrajoitin nostaa silloin kyynärpään ylös ja
+## käsi irtoaa kehältä jopa 12 cm. Testi: ratti_kuvat --osa=mitta (kaikki autot, kuskit ja ratin kulmat).
+const RATTIOTE_VINO := 1.0
+
+
 ## Kädet ratin kehälle kello 9 ja 3 (hieman ylempänä): sormet kehän ympäri (Ote.tartu, kehän paksuus 25 mm), kämmen painaa ulkoa
 ## napaa kohti ja eteen, kyynärpäät alas ja sivulle. hub = ratin keskiö auton kehyksessä, r = kehän keskisäde, kulma = ratin kääntö
 ## (rad, + vasemmalle; kädet pysyvät kehän samassa kohdassa) ja keha = kehän paksuuden puolikas.
@@ -873,7 +878,7 @@ static func kadet_rattiin(ch: Node3D, hub: Vector3, r: float, kulma := 0.0, keha
 		var kyynar := (olka + ote) / 2.0 + Vector3(sx * 0.2, -0.25, 0.05)
 		ch.ik_sarana["arm" + lr] = 1.0  # olkavarren kierto mutkan mukaan: muuten nivelrajat löysivät välillä ratkaisun, jossa käsi irtosi kehältä
 		Ote.tartu(ch, lr, keha, inv * ote, inv.basis * akseli.cross(ulos), inv.basis * (-ulos * 0.8 - akseli * 0.6),
-			inv.basis * (ulos * 0.6 - akseli * 0.8), inv * kyynar, {"oblique": 0.30})  # vino ote: kyynärpää jää käden alapuolelle
+			inv.basis * (ulos * 0.6 - akseli * 0.8), inv * kyynar, {"oblique": RATTIOTE_VINO})
 
 
 ## Ison auton ohjauspyörä: kehä (keskisäde r), napa, puolat ja ohjausakseli eteen alas (pituus akseli).

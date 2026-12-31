@@ -12,7 +12,7 @@ const Vehicles := preload("res://scripts/vehicles.gd")
 const Koristeet := preload("res://scripts/auto_koristeet.gd")
 const Muoto := preload("res://scripts/auto_muoto.gd")
 const Osat := preload("res://scripts/auto_osat.gd")
-const KUVA := preload("res://assets/ralli/mittarit.png")
+const KUVA := "res://assets/ralli/mittarit.png"  # load, ei preload: assets/ralli puuttuu selaimen kokeiluversiosta
 
 const TAULU := 0.18  # mittaritaulu on näin paljon ratin navan edessä (m)
 const KASIEN_KAANTO := 0.5  # rad, näin pitkälle kädet kulkevat ratin mukana
@@ -139,10 +139,10 @@ static func _sile(vari: Color, karheus: float, metalli := 0.0) -> StandardMateri
 static func _painatus() -> StandardMaterial3D:
 	if not _aineet.has("kuva"):
 		var a := StandardMaterial3D.new()
-		a.albedo_texture = KUVA
+		a.albedo_texture = load(KUVA)
 		a.roughness = 0.4
 		a.emission_enabled = true
-		a.emission_texture = KUVA
+		a.emission_texture = load(KUVA)
 		a.emission_energy_multiplier = 0.22
 		_aineet.kuva = a
 	return _aineet.kuva
@@ -159,7 +159,8 @@ func _osa(m: Mesh, aine: Material, xf: Transform3D, isanta: Node3D = null) -> Me
 
 ## Suorakaide kuvan alueesta (px): etupinta xf:n +Z.
 func _kuva(xf: Transform3D, w: float, h: float, alue: Rect2) -> void:
-	var koko := Vector2(KUVA.get_width(), KUVA.get_height())
+	var kuva: Texture2D = load(KUVA)
+	var koko := Vector2(kuva.get_width(), kuva.get_height())
 	var pts := PackedVector2Array([Vector2(-w, -h) / 2.0, Vector2(w, -h) / 2.0, Vector2(w, h) / 2.0, Vector2(-w, h) / 2.0])
 	_osa(Koristeet.levy(pts, 0.001, Rect2(alue.position / koko, alue.size / koko)), _painatus(), xf)
 

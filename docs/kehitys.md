@@ -801,7 +801,7 @@ huitaisu vaiheittain, joka vaiheesta lähikuva kädestä. Tarkistaa, että keppi
 paikallaan seisovan päähän eikä osu perääntyneeseen.
 
 `--scene=ralli --osa=ajo [--auto=0..2] [--taso=1.0] [--lyhyt=1]` (`tools/testit/ralli.gd`): botti ajaa koko Vaala–Jaalanka-rallin
-nopeutettuna (väliajat kilometreittäin, osumat, palautukset, purku); `--osa=kuvat`: autonvalinta, ohjaamo, takakuva, sauma kylän
+nopeutettuna (väliajat kilometreittäin, osumat, palautukset, purku; ohjelmistopiirrolla vain `aja.sh --headless`, muuten 150 s ei riitä); `--osa=kuvat`: autonvalinta, ohjaamo, takakuva, sauma kylän
 karttaan, hidaste, maali ja Ihme; `--osa=paikat "--kohdat=nimi:x:z:korkeus:kohde_x:kohde_z:kohde_korkeus:fov;..."` kuvaa
 kartan vapaavalintaiset paikat (korkeudet maasta, esim. hautausmaan kappeli). Mittaa aina, ettei maasto nouse tien läpi. Kartan data `assets/ralli` leivotaan komennolla
 `python tools/kartta/ralli.py --cache <välimuisti>` (n. 2 min, ks. `tools/kartta/LUEMINUT.md`).
@@ -812,7 +812,8 @@ kiihtyvyyden mukaan. Kuljettaja on pelaajan oma hahmo, jonka pää piilotetaan o
 ja isommassa käännöksessä ratti liukuu käsissä. Painatukset piirretään komennolla `python3 -I tools/ralli/mittarit.py assets/ralli/mittarit.png`;
 keskipisteet, säteet ja kulmat ovat samat kuin `MITTARIT`-taulussa. `Vehicles.ilman_rattia = true` jättää korista pois tavallisen kojelaudan,
 ratin ja peilin. Kuvat ilman rallia: `tools/testit/aja.sh tscn tools/testit/ohjaamo_kuvat.tscn [--vain=lada]`. Muiden autojen kuljettajien ote
-ratista: `ratti_kuvat.tscn`; Timon Civic matkustajineen: `civic_kuvat.tscn` (kuvat `kuski_*`).
+ratista: `ratti_kuvat.tscn`, ja `-- --osa=mitta` (käy `--headless`) mittaa joka autosta neljällä kuskilla ja ratin kulmilla ±0,5 rad, että käsi
+on kehällä (alle 5 mm) ja kyynärpää ranteen alapuolella (`Vehicles.RATTIOTE_VINO`); Timon Civic matkustajineen: `civic_kuvat.tscn` (kuvat `kuski_*`).
 
 `--scene=karaokeaito --paikka=siitari|taneli|olohuone` (`tools/testit/laulupaikat.gd`): karaoken laulupeli joka paikassa.
 Botti laulaa kaikki kappaleet puhtaasti ja lisäksi yhden epävireisesti ja yhden humalassa; mittaa tuloksen, lauluväylän
