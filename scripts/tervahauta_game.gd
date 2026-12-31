@@ -188,10 +188,11 @@ static func ground_disc(r: float, lift: float, gy: Callable, col: Color) -> Mesh
 	var segs := 36
 	var pt := func(ri: int, k: int) -> Vector3:
 		var a := TAU * k / segs
+		var rr := r * (1.0 + 0.045 * sin(a * 3.0 + r * 5.0) + 0.03 * sin(a * 7.0 + 1.3))  # lapiolla kaivettu reuna, ei ympyrä
 		if ri > rings:  # viiste maahan
-			var q2 := Vector2(cos(a), sin(a)) * r * 1.04
+			var q2 := Vector2(cos(a), sin(a)) * rr * 1.04
 			return Vector3(q2.x, float(gy.call(q2)) - 0.04, q2.y)
-		var q := Vector2(cos(a), sin(a)) * r * ri / rings
+		var q := Vector2(cos(a), sin(a)) * rr * ri / rings
 		return Vector3(q.x, float(gy.call(q)) + lift, q.y)
 	st.set_normal(Vector3.UP)
 	for ri in rings + 1:
@@ -200,13 +201,12 @@ static func ground_disc(r: float, lift: float, gy: Callable, col: Color) -> Mesh
 			var a1: Vector3 = pt.call(ri, k + 1)
 			var b0: Vector3 = pt.call(ri + 1, k)
 			var b1: Vector3 = pt.call(ri + 1, k + 1)
-			for v in [a0, a1, b1, a0, b1, b0]:
+			for v: Vector3 in [a0, b1, a1, a0, b0, b1]:  # etupuoli ylöspäin (toisin päin normaali kääntyi maahan ja pohja jäi mustaksi)
 				st.add_vertex(v)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var m := B.mat(col).duplicate() as StandardMaterial3D
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	# Sama valokuvapinta kuin muulla maalla: multa hiekkasorana, havut metsänpohjana.
+	mi.material_override = B.shader_mat(B.MAA, {"color_a": col, "color_b": col.lightened(0.12), "laji": 0 if col.g > col.r * 0.77 else 1})
 	return mi
 
 

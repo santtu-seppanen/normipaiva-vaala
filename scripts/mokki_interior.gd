@@ -277,6 +277,7 @@ func leave() -> void:
 ## Ulkoseinät, joiden ikkunoista sisään katsotaan: oma näkyvyyskerros kullekin, ettei seinä peitä näkymää sen
 ## omasta ikkunasta (ikkunan kamera jättää kerroksen pois; pelin muut kamerat näkevät seinän normaalisti).
 const PORTAL_LAYERS := {"etu": 1 << 14, "pesu": 1 << 14, "taka": 1 << 15, "lovi": 1 << 16}
+const ALUSTA_KERROS := 1 << 17  # huoneen tumma alusta: ikkunoiden kamerat jättävät sen pois
 ## Viitepisteet: ulkoseinän kohta tässä kehyksessä (lattia y 0), joka vastaa mökin rungon ikkunaseinän kohtaa
 ## (mokki.gd PORTAL_REFS). etu = keittiön ikkunat kuistin seinällä, pesu = pesuhuoneen ovi ja ikkunat, taka =
 ## makuuhuoneen ikkuna, lovi = lasiovi.
@@ -875,7 +876,10 @@ func _paneeli(c: Color, likaa := 0.06) -> ShaderMaterial:
 
 func _build_room() -> void:
 	# Harmaaksi maalattu, kulunut lautalattia (laudat pituussuunnassa).
-	B.mesh(self, B.boxm(Vector3(80, 0.2, 80)), Vector3(0, -0.2, 0), Color(0.12, 0.12, 0.14))
+	# Tumma alusta huoneen ympärillä: vain sisäkameralle. Ikkunan kamera on rinteen alta katsottaessa lattiaa alempana, ja alusta
+	# peittäisi siltä koko näkymän (mustat ikkunat).
+	var alusta := B.mesh(self, B.boxm(Vector3(80, 0.2, 80)), Vector3(0, -0.2, 0), Color(0.12, 0.12, 0.14))
+	alusta.layers = ALUSTA_KERROS
 	var depth := HALF.y - BACK
 	var mid_z := (HALF.y + BACK) / 2.0
 	_pinta(_box(Vector3(HALF.x * 2.0, 0.1, depth), Vector3(0, -0.05, mid_z), Color.WHITE),

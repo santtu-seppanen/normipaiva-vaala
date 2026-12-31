@@ -1143,6 +1143,14 @@ kahdessa vaiheessa:
 Kloonin `override.cfg` ottaa V-Syncin pois: peitetty ikkuna odottaa muuten näyttöä, ja ajo on 2–5 kertaa hitaampi. Koko kuvaus kestää M4 Prolla
 noin 15 min. Leikkauslistan ruutunumerot osuvat vain samoilla kohtauksilla: kun testikohtaus muuttuu, katso sen ruudut uudelleen.
 
+### Paapelin esittelyvideo
+
+`tools/traileri/paapeli.sh [ulos.mp4] [raakakansio]` tekee puolentoista minuutin esittelyn Paapelin alueesta (`paapeli.mp4`, ei gitissä):
+järvi, mökki, piha, metsä, tervahauta, savusauna ja nuotio aamusta iltaan. Otokset (kellonaika, kesto ja kameran reitti mökin
+kehyksessä) ovat `tools/traileri/paapeli.gd`:n taulukossa `OTOKSET`, ja `tools/traileri/paapeli.py` leikkaa ne, lisää tekstit ja pelin
+äänet. Rajaukset tarkistetaan ensin kuvina: `tools/testit/aja.sh scene paapeli_video -- --kuvat --tr-osa=mokki,ilma` (alku, puoliväli ja
+loppu sekä lähimmän rungon etäisyys kamerasta).
+
 ### Sotatraileri
 
 `tools/traileri/lennokki.sh [ulos.mp4] [raakakansio]` tekee trailerin Utajärven ja Vaalan satavuotisesta sodasta (n. 2 min, `traileri_sota.mp4`,
@@ -1604,6 +1612,11 @@ näkymä kuvataan kahdesti, paikkojen järjestys kiertää, aika on pysäytetty,
 pelkkä `scale` kutistaa myös raon.
 
 ## Kaksi karttaa: Neittävä ja Vaala
+
+**Mökin rantaviiva (2026-12-31):** maastoruudukon vesipisteet olivat kaikki 1,2 m pinnan alla, joten maa ja vesi leikkasivat aina kuivan
+pisteen vieressä ja ranta oli sahalaitainen. `vaala.gd _pehmenna_ranta` nostaa rannan vesipisteitä niin, että leikkaus osuu järven OSM-monikulmion
+reunalle. Kuivat pisteet, kolmioiden määrä ja maankäyttökoodit eivät muutu. Vedenpinta luetaan funktiolla `_vesipinta(q)`, ei enää suoraan
+`_h[q] + 1,2`.
 
 **Käynnistyksen nopeutus (2026-12-02):** lämpimällä välimuistilla latausruutu päättyy n. 8,2 s kohdalla (ennen n. 12,0 s; mittaus
 `godot --path . -- --ajastus`, rivit `AJASTUS main: ...`). Kaksi muutosta: (1) `vaala.gd _patch_mokki_ground` (mökin maaston
