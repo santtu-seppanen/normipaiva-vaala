@@ -269,7 +269,7 @@ func _build_terrain() -> void:
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = B.shader_mat("res://shaders/ground_blend.gdshader", {"bump": 0.2})
+	mi.material_override = B.maa_mat("res://shaders/ground_blend.gdshader", {"bump": 0.2})
 	add_child(mi)
 	_collider(faces)
 

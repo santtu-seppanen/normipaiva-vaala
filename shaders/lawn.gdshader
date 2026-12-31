@@ -11,9 +11,9 @@ uniform int cols = 1;
 uniform float spacing = 0.16;
 uniform sampler2D cut : filter_nearest;
 uniform float max_len = 0.8;
-uniform vec3 base_col : source_color = vec3(0.14, 0.3, 0.08);
-uniform vec3 tip_col : source_color = vec3(0.5, 0.7, 0.26);
-uniform vec3 cut_col : source_color = vec3(0.52, 0.72, 0.3);
+uniform vec3 base_col : source_color = vec3(0.13, 0.21, 0.07);
+uniform vec3 tip_col : source_color = vec3(0.44, 0.54, 0.23);
+uniform vec3 cut_col : source_color = vec3(0.47, 0.57, 0.28);
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D terrain_h : filter_linear, repeat_disable;  // maaston korkeus (R, metriä)
 uniform vec2 terrain_origin = vec2(0.0);

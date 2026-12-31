@@ -1116,7 +1116,7 @@ func _build_terrain() -> void:
 	if chunks.is_empty():
 		chunks = await _terrain_chunks(lin)
 		MeshBundle.save_dict("kajaani_maasto", key, {"chunks": chunks})
-	var mat := B.shader_mat("res://shaders/ground_blend.gdshader")
+	var mat := B.maa_mat("res://shaders/ground_blend.gdshader")
 	var half := TCHUNK * _cell * 0.71
 	for k in chunks.size():
 		await _henki("maastolohkot")

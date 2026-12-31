@@ -1,8 +1,10 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Vaalan maasto yhtenä meshinä: maankäytön värit verteksiväreinä (COLOR = väri a, CUSTOM0.rgb = väri b,
-// CUSTOM0.a = sorapintaisuus), joten pellon, pihan, metsänpohjan ja pientareen rajat liukuvat ruudun matkalla
-// eivätkä näy 4 m portaina. Kuvio kuten ground.gdshaderissa (maailmankoordinaattien kohina + kuoppaisuus).
+// Maasto yhtenä meshinä (Vaala, Kajaani, retket): maankäytön värit verteksiväreinä (COLOR = väri a, CUSTOM0.rgb = väri b,
+// CUSTOM0.a = sorapintaisuus) ja pinnan yksityiskohdat valokuvista (maa.gdshaderinc). Soran ja nurmen raja on rosoinen: se kulkee
+// kivien ja mättäiden mukaan eikä näy maaston ruutuina. Kuvahakuja 6 pikseliä kohti (ennen 10 kohinahakua).
+
+#include "res://shaders/maa.gdshaderinc"
 
 uniform float scale = 0.04;
 uniform float roughness_v = 0.95;
@@ -14,16 +16,11 @@ varying vec3 wnorm;
 varying vec3 col_a;
 varying vec4 col_b;
 
-vec3 srgbksi(vec3 c) {
-	return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-}
-
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	// Värit tulevat lineaarisina; OpenGL (selain) ottaa ALBEDOn sRGB:nä, muuten maa jää siellä paljon työpöytää tummemmaksi.
-	col_a = OUTPUT_IS_SRGB ? srgbksi(COLOR.rgb) : COLOR.rgb;
-	col_b = OUTPUT_IS_SRGB ? vec4(srgbksi(CUSTOM0.rgb), CUSTOM0.a) : CUSTOM0;
+	col_a = COLOR.rgb;  // lineaarisina
+	col_b = CUSTOM0;
 }
 
 // Kuopan kaltevuus enintään noin 20 astetta OpenGL:llä (selain), jossa auringosta poispäin kääntyvä pinta on lähes musta:
@@ -36,19 +33,16 @@ void fragment() {
 	vec2 p = wpos.xz;
 	float n = texture(noise_tex, p * scale * 0.15).r;
 	float m = texture(noise_tex, p * scale).r;
-	// Hieno kuvio kahdella taajuudella (nurmi/metsänpohja ja sora): sekoitetaan, ei venytetä taajuutta.
-	float fine = col_b.a;
-	float f = mix(texture(noise_tex, p * 0.7).r, texture(noise_tex, p * 1.4).r, fine);
-	float t = clamp(n * 0.6 + m * 0.4 + (f - 0.5) * 0.3, 0.0, 1.0);
-	ALBEDO = mix(col_a, col_b.rgb, smoothstep(0.2, 0.8, t));
+	vec3 nurmi = maa_nurmi_kerroin(p);
+	vec3 sora = maa_sora_kerroin(p);
+	// Raja: soran osuus muuttuu ruudun matkalla 0:sta 1:een, ja kohina ja kivet siirtävät rajaa.
+	float raja = col_b.a + (m - 0.5) * 0.7 + (sora.g - nurmi.g) * 0.16;
+	float s = smoothstep(0.38, 0.62, raja) * step(0.004, col_b.a);
+	vec3 k = mix(nurmi, sora, s);
+	float t = clamp(n * 0.55 + m * 0.45 + (k.g - 1.0) * 0.12, 0.0, 1.0);
+	ALBEDO = maa_ulos(mix(col_a, col_b.rgb, smoothstep(0.2, 0.8, t)) * k);
 	ROUGHNESS = roughness_v;
-	// Kohoumat kummallakin taajuudella erikseen ja sekoitus vasta kaltevuuksista: jos taajuus vaihtuisi ruudun matkalla,
-	// kaukana origosta p * fs juoksisi tuhansia jaksoja metrillä ja reunaruudut silottuisivat teräväreunaisiksi laikuiksi.
-	// Sora on tallattua: matalat kohoumat, muuten piha näyttää laikukkaalta.
-	float e = 0.4;
-	vec2 g_nurmi = vec2(texture(noise_tex, (p + vec2(e, 0.0)) * 0.7).r, texture(noise_tex, (p + vec2(0.0, e)) * 0.7).r) - texture(noise_tex, p * 0.7).r;
-	vec2 g_sora = vec2(texture(noise_tex, (p + vec2(e, 0.0)) * 1.4).r, texture(noise_tex, (p + vec2(0.0, e)) * 1.4).r) - texture(noise_tex, p * 1.4).r;
-	vec2 g = loivaksi(mix(g_nurmi * 6.0, g_sora * 1.1, fine) * bump);
-	vec3 nw = normalize(wnorm + vec3(-g.x, 0.0, -g.y));
-	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+	SPECULAR = 0.25;
+	vec2 g = loivaksi(maa_kaltevuus(p, s) * bump * 1.1);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(wnorm + vec3(g.x, 0.0, g.y)), 0.0)).xyz);
 }

@@ -178,7 +178,7 @@ func _maa() -> void:
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = B.shader_mat("res://shaders/ground_blend.gdshader")
+	mi.material_override = B.maa_mat("res://shaders/ground_blend.gdshader")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 

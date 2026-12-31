@@ -246,7 +246,7 @@ func _maa(isa: Node3D) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Maa"
 	mi.mesh = am
-	mi.material_override = B.shader_mat("res://shaders/ground_blend.gdshader", {"bump": 0.4})
+	mi.material_override = B.maa_mat("res://shaders/ground_blend.gdshader", {"bump": 0.4})
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	isa.add_child(mi)
 

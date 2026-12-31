@@ -2,6 +2,8 @@
 // tree_a: x, y, z, pituus (solmun paikallinen kehys); tree_b: latvuksen säde x40, laji, kaksi satunnaislukua.
 // Malli on viitepituudelle ref_h ja latvuksen säteelle ref_r. Tarkkuustaso puukohtaisesti: puu piirretään,
 // kun sen etäisyys katsojasta (globaali lod_eye maailmassa) on välillä [lod_min, lod_max).
+// Saman mallin puut eroavat toisistaan: kiertokulma, peilikuva (latvus), kallistuva latva ja latvuksen alkukorkeus. Arvot tulevat
+// satunnaisluvusta b.z, ja b.z = 0 (kaukopuiden kuvaus, forest.gd lahipuu) antaa suoran puun.
 
 uniform sampler2D tree_a : filter_nearest, repeat_disable;
 uniform sampler2D tree_b : filter_nearest, repeat_disable;
@@ -11,9 +13,20 @@ global uniform vec3 lod_eye;
 uniform float lod_min = 0.0;
 uniform float lod_max = 100000.0;
 uniform bool trunk = false;
+uniform float latvus_k = 0.0;  // latvuksen alkukorkeuden vaihtelu puusta toiseen (0,2 = +-10 % latvuksen pituudesta)
 
 varying vec3 wpos;
 varying float tint;
+
+// Sävyt lasketaan lineaarisina. OpenGL (selain) antaa kuvan värin ja ottaa ALBEDOn sRGB:nä: kerroin suoraan siihen tummentaisi
+// latvukset lähes mustiksi.
+vec3 lineaariseksi(vec3 c) {
+	return OUTPUT_IS_SRGB ? pow(c, vec3(2.2)) : c;
+}
+
+vec3 ulos(vec3 c) {
+	return OUTPUT_IS_SRGB ? pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)) : c;
+}
 
 void place_tree(inout vec3 v, inout vec3 n, int iid, vec2 base, mat4 model, out float tn) {
 	int w = textureSize(tree_a, 0).x;
@@ -31,22 +44,21 @@ void place_tree(inout vec3 v, inout vec3 n, int iid, vec2 base, mat4 model, out 
 		tn = 0.0;
 		return;
 	}
+	if (!trunk) {
+		v.y = ref_h - (ref_h - v.y) * (1.0 + (fract(b.z * 17.0 + 0.5) - 0.5) * latvus_k);
+		if (fract(b.z * 23.0) >= 0.5) {
+			v.x = -v.x;
+			n.x = -n.x;
+		}
+	}
 	float ang = b.z * 6.2831853;
 	float ca = cos(ang);
 	float sa = sin(ang);
 	vec2 xz = vec2(ca * v.x - sa * v.z, sa * v.x + ca * v.z) * sx;
+	float t = max(v.y, 0.0) / ref_h;
+	xz += vec2(cos(ang * 5.0), sin(ang * 5.0)) * t * t * a.w * 0.045 * fract(b.z * 29.0);
 	v = vec3(xz.x, v.y * sy, xz.y) + a.xyz;
 	vec2 nxz = vec2(ca * n.x - sa * n.z, sa * n.x + ca * n.z) / sx;
 	n = normalize(vec3(nxz.x, n.y / sy, nxz.y));
 	tn = b.w - 0.5;
-}
-
-// Kameran edessä (alle 3 m) lehvästö häivytetään rasterilla, ettei se peitä näkymää.
-bool camera_fade(vec3 view_pos, vec2 frag) {
-	float cam_d = length(view_pos);
-	if (cam_d < 3.0) {
-		float dither = fract(dot(frag, vec2(0.7548777, 0.5698403)));
-		return dither > (cam_d - 0.8) / 2.2;
-	}
-	return false;
 }

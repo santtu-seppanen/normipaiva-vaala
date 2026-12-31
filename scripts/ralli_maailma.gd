@@ -310,7 +310,7 @@ func _lohko(n: int, lin: Dictionary) -> void:
 
 
 func _maasto() -> void:
-	var mat := B.shader_mat("res://shaders/ground_blend.gdshader")
+	var mat := B.maa_mat("res://shaders/ground_blend.gdshader")
 	for t: Variant in _tulos:
 		if t == null:
 			continue

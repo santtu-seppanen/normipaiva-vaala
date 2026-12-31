@@ -1871,9 +1871,9 @@ func _ground_body(g: Dictionary) -> void:
 
 
 ## Maaston myötäinen nauha (tie, puro) murtoviivaa pitkin (mesh; _build_waters_and_roads tekee solmut).
-func _strip_mesh(pts: PackedVector2Array, half_w: float, lift: float, on_world := false) -> ArrayMesh:
+func _strip_mesh(pts: PackedVector2Array, half_w: float, lift: float, on_world := false, rosoinen := false) -> ArrayMesh:
 	if on_world and shared != null:
-		return _strip_mesh_conform(pts, half_w, lift)
+		return _strip_mesh_conform(pts, half_w, lift, rosoinen)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Maailmassa (Vaalan maasto) nauhaan tulee poikkisuuntaisia rivejä: maasto on 4 m ruuduissa, joten pelkkä reunapisteiden
@@ -1899,7 +1899,8 @@ func _strip_mesh(pts: PackedVector2Array, half_w: float, lift: float, on_world :
 ## Nauha jaetun maailman maastoon sovitettuna kuten Vaalan _ribbon: kolmiot leikataan karttakehyksessä maastoruudukon
 ## viivoilla (Terrain.conform_tri), joten nauha on joka kohdassa tasan lift metriä maaston yllä. Pelkät pistekorkeudet
 ## (1,5 m välein) jättivät nauhan rinteen taitteissa jopa 6 cm maan alle.
-func _strip_mesh_conform(pts: PackedVector2Array, half_w: float, lift: float) -> ArrayMesh:
+## rosoinen: pisteväriin etäisyys nauhan reunasta (m), josta sora.gdshader tekee epätasaisen reunan; nauha jaetaan keskeltä.
+func _strip_mesh_conform(pts: PackedVector2Array, half_w: float, lift: float, rosoinen := false) -> ArrayMesh:
 	var org := Vector2(shared._x0, shared._z0)
 	var cell: float = shared._cell
 	var base := _base()
@@ -1910,10 +1911,11 @@ func _strip_mesh_conform(pts: PackedVector2Array, half_w: float, lift: float) ->
 		if a.distance_to(b) < 0.01:
 			continue
 		var nrm := (b - a).normalized().orthogonal() * half_w
-		var q := [to_map2(a + nrm), to_map2(b + nrm), to_map2(b - nrm), to_map2(a - nrm)]
-		for tri in [[0, 1, 2], [0, 2, 3]]:
-			Terrain.conform_tri(Vector3(q[tri[0]].x, 0, q[tri[0]].y), Vector3(q[tri[1]].x, 0, q[tri[1]].y),
-				Vector3(q[tri[2]].x, 0, q[tri[2]].y), out, org, cell)
+		for kaista: Array in ([[1.0, 0.0], [0.0, -1.0]] if rosoinen else [[1.0, -1.0]]):
+			var q := [to_map2(a + nrm * kaista[0]), to_map2(b + nrm * kaista[0]), to_map2(b + nrm * kaista[1]), to_map2(a + nrm * kaista[1])]
+			for tri in [[0, 1, 2], [0, 2, 3]]:
+				Terrain.conform_tri(Vector3(q[tri[0]].x, 0, q[tri[0]].y), Vector3(q[tri[1]].x, 0, q[tri[1]].y),
+					Vector3(q[tri[2]].x, 0, q[tri[2]].y), out, org, cell)
 		if k > 0:
 			# Mutkan ulkokulma: kiekko pisteen ympärille (kuten _ribbon), ettei kulmaan jää rakoa.
 			var c := to_map2(a)
@@ -1922,11 +1924,19 @@ func _strip_mesh_conform(pts: PackedVector2Array, half_w: float, lift: float) ->
 				var a1 := TAU * (i + 1) / 8.0
 				Terrain.conform_tri(Vector3(c.x, 0, c.y), Vector3(c.x + cos(a1) * half_w, 0, c.y + sin(a1) * half_w),
 					Vector3(c.x + cos(a0) * half_w, 0, c.y + sin(a0) * half_w), out, org, cell)
-	return _conform_mesh(out, base, lift)
+	return _conform_mesh(out, base, lift, _nauhan_reuna.bind(pts, half_w) if rosoinen else Callable())
+
+
+## Etäisyys (m) nauhan reunasta pisteessä p (mökin kehys).
+static func _nauhan_reuna(p: Vector2, pts: PackedVector2Array, half_w: float) -> float:
+	var d := INF
+	for k in pts.size() - 1:
+		d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, pts[k], pts[k + 1])))
+	return maxf(half_w - d, 0.0)
 
 
 ## Kartan kehyksen kolmiot (Terrain.conform_tri) mökin kehykseen, lift metriä jaetun maailman maaston yllä.
-func _conform_mesh(out: PackedVector3Array, base: float, lift: float) -> ArrayMesh:
+func _conform_mesh(out: PackedVector3Array, base: float, lift: float, reuna := Callable()) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
@@ -1941,6 +1951,8 @@ func _conform_mesh(out: PackedVector3Array, base: float, lift: float) -> ArrayMe
 			p2 = tmp
 		for v in [p0, p1, p2]:
 			var l := to_local2(Vector2(v.x, v.z))
+			if reuna.is_valid():
+				st.set_color(Color(reuna.call(l), 0, 0))
 			st.add_vertex(Vector3(l.x, shared.h(v.x, v.z) - base + lift, l.y))
 	return st.commit()
 
@@ -3337,16 +3349,13 @@ func _build_yard_extras() -> void:
 	# Santun RC-helikopterin alusta.
 	DroneGame.make_pad(self, DRONE_LOCAL, 0.0)
 	# Pihatie Pekan autolta pihaan (sora).
-	var road_mat := B.shader_mat("res://shaders/ground.gdshader", {
-		"color_a": Color(0.53, 0.47, 0.37), "color_b": Color(0.64, 0.57, 0.45), "scale": 0.08,
-		"fine_scale": 1.1, "bump": 0.6, "roughness_v": 1.0, "stripes": 0.0,
-	})
+	var road_mat := B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.47, 0.42, 0.34), "color_b": Color(0.58, 0.52, 0.42), "karike": 0.5})
 	var a := Vector2(RIDE_LOCAL.x, RIDE_LOCAL.z)
 	var b := Vector2(1.0, -4.5)  # mökin takaseinälle (pysäköinti mökin takana, kuten drone-kuvassa)
 	var mi := MeshInstance3D.new()
 	if shared != null:
 		# Jaetun maailman maastoon sovitettuna (mökin oma h() poikkeaa leivotusta maastosta: sora oli 6 cm maan alla).
-		mi.mesh = _strip_mesh(PackedVector2Array([a, b]), 1.6, 0.04, true)
+		mi.mesh = _strip_mesh(PackedVector2Array([a, b]), 1.75, 0.04, true, true)  # rosoinen reuna vie keskimäärin 15 cm
 	else:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)

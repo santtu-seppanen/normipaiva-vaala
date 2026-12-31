@@ -17,11 +17,11 @@ const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 
 enum { PINE, SPRUCE, BIRCH, ASPEN, BUSH }
 const SPECIES := 5
-const NEAR_END := 80.0
+const NEAR_END := 66.0  # kortti on kuva samasta puusta, joten vaihto ei erotu; lyhyempi matka maksaa lähipuiden oksat
 const MID_END := 260.0
 const MID_RADIUS := 320.0
 const BUSH_END := 140.0  # pensaat (alle 3 m) eivät erotu kauempaa: ei keski- eikä kaukotasoa
-const SHADOW_END := 45.0  # keskitason (yli 80 m) puiden varjot vain lähimmistä lohkoista: kauempana ne eivät erotu, ja ne maksoivat mökillä 2,5 M kolmiota
+const SHADOW_END := 45.0  # keskitason (yli NEAR_END) puiden varjot vain lähimmistä lohkoista: kauempana ne eivät erotu, ja ne maksoivat mökillä 2,5 M kolmiota
 const COLLIDE_RADIUS := 1
 const MIN_COLLIDE_H := 2.5
 ## Kaukopuiden kuvat: lajin viitepuun pituus ja latvuksen säde (m), kuvan korkeus pituuteen nähden, kuvia (laji x 2 muunnelmaa).
@@ -31,18 +31,18 @@ const KORTTI_SUHDE := 0.75  # leveys / korkeus
 const KORTTEJA := 10
 const KORTIT := "res://assets/puut/kaukopuut.png"
 ## Kortin lehtien sävytys lajeittain: lähipuu varjostaa itseään, kortti ei (tools/testit/puut_kuvat.gd VARI-rivien suhde).
-const SAVYTYS := [Vector3(2.58, 1.19, 5.49), Vector3(1.78, 1.06, 2.08), Vector3(0.72, 0.52, 2.30), Vector3(1.08, 0.69, 3.38), Vector3(0.86, 0.59, 2.45)]
+const SAVYTYS := [Vector3(0.86, 0.84, 1.02), Vector3(1.56, 1.35, 1.67), Vector3(0.69, 0.70, 0.90), Vector3(0.75, 0.73, 0.92), Vector3(0.77, 0.75, 1.00)]
 ## Sama yläviistosta (35 astetta ja yli): RC-helikopteri, harju, torni.
-const SAVYTYS_YLA := [Vector3(1.46, 0.92, 2.29), Vector3(1.60, 0.90, 1.92), Vector3(0.62, 0.50, 1.55), Vector3(0.83, 0.58, 2.32), Vector3(0.68, 0.48, 1.62)]
+const SAVYTYS_YLA := [Vector3(0.74, 0.74, 0.83), Vector3(1.07, 1.01, 1.17), Vector3(0.67, 0.68, 0.79), Vector3(0.69, 0.68, 0.79), Vector3(0.71, 0.70, 0.81)]
 ## Kuinka paljon kortin kirkkaus riippuu auringon suunnasta: lähipuun latvus varjostaa itseään ja päästää valoa läpi, kuusi on umpinainen.
 const SUUNTA := [-0.4, 1.0, 0.0, 0.0, -0.3]
 ## Samat OpenGL-piirrolle (selainversio): lähipuun läpikuultavat lehdet valaistuvat siellä kirkkaammiksi (puut_kuvat.gd OpenGL:llä).
-const SAVYTYS_GL := [Vector3(1.73, 1.02, 2.69), Vector3(1.35, 0.96, 1.37), Vector3(0.91, 0.81, 1.10), Vector3(0.91, 0.84, 0.76), Vector3(0.97, 0.84, 1.32)]
-const SAVYTYS_YLA_GL := [Vector3(1.33, 0.95, 1.54), Vector3(1.32, 0.91, 1.28), Vector3(0.90, 0.81, 0.98), Vector3(0.85, 0.82, 0.31), Vector3(0.94, 0.84, 1.17)]
+const SAVYTYS_GL := [Vector3(0.70, 0.64, 0.73), Vector3(1.18, 1.04, 1.23), Vector3(0.73, 0.64, 0.68), Vector3(0.74, 0.64, 0.69), Vector3(0.57, 0.53, 0.63)]
+const SAVYTYS_YLA_GL := [Vector3(0.69, 0.63, 0.68), Vector3(1.05, 0.94, 1.01), Vector3(0.72, 0.64, 0.65), Vector3(0.70, 0.62, 0.64), Vector3(0.60, 0.56, 0.64)]
 const SUUNTA_GL := [-0.4, 1.0, 0.5, 0.5, -0.3]
 ## Männyn rungon sävy (muilla 1): RUNKO-rivit (puut_kuvat.gd --osa=vari). Lähipuun kaarna heijastaa taivasta, joten kortti jäi oranssimmaksi.
-const RUNKO := Vector3(1.0, 1.10, 1.20)
-const RUNKO_GL := Vector3(1.0, 1.07, 1.15)
+const RUNKO := Vector3(1.0, 1.0, 1.0)
+const RUNKO_GL := Vector3(1.0, 1.0, 1.0)
 const LATVUS := [0.84, 0.35, 0.62, 0.62, 0.62]  # vaakakortin korkeus lajeittain (osuus pituudesta)
 ## Tyvien sovitus maastoon (V-247, load_data clear.maa): yli TYVI_SIIRTO m:n ero siirretään pintaan, yli TYVI_RAIVAUS m:n
 ## ero on rakennettu kohta (penger, pato, tieleikkaus), josta puu raivataan.
@@ -297,7 +297,7 @@ func load_list(trees: Array, seed := 1, lohko := 0.0) -> void:
 func _setup(raw_a: PackedByteArray, raw_b: PackedByteArray, w: int, h: int) -> void:
 	_far_end = Settings.view_far() + 100.0
 	var q: int = Settings.get_v("quality")
-	near_end = float([45.0, 55.0, 70.0, NEAR_END][q]) * lahi_kerroin
+	near_end = float([38.0, 46.0, 58.0, NEAR_END][q]) * lahi_kerroin
 	mid_end = [200.0, 220.0, 240.0, MID_END][q]
 	data_a = raw_a.to_float32_array()
 	if MeshBundle.selaimelle():
@@ -589,34 +589,43 @@ func lahipuu(sp: int, muunnelma: int) -> void:
 func _make_meshes(muunnelma := 0) -> void:
 	var solid := "res://shaders/forest_solid.gdshader"
 	var card := "res://shaders/forest_card.gdshader"
+	# Latvuksen sävy kertoo oksakuvan omaa väriä (assets/puut/oksat.png). Rungon sävyt: ala- ja yläosa, raja = siirtymän
+	# korkeus (osuus pituudesta), tyvi = tumman tyven korkeus (m viitepuussa) ja sen kirkkaus.
 	var spec := {
-		PINE: {"crown": Color(0.24, 0.38, 0.18), "trunk": Color(0.4, 0.3, 0.22)},
-		SPRUCE: {"crown": Color(0.16, 0.3, 0.16), "trunk": Color(0.32, 0.24, 0.17)},
-		BIRCH: {"crown": Color(0.42, 0.6, 0.25), "trunk": Color.WHITE},
-		ASPEN: {"crown": Color(0.36, 0.52, 0.22), "trunk": Color(0.55, 0.58, 0.5)},
-		BUSH: {"crown": Color(0.34, 0.48, 0.22), "trunk": Color(0.35, 0.3, 0.22)},
+		PINE: {"crown": Vector3(0.69, 0.63, 0.71), "lapi": 0.45, "sway": 0.05, "k": 0.22, "kaarna": "manty", "ala": Vector3(0.80, 0.78, 0.76), "yla": Vector3(1.75, 1.12, 0.72),
+			"raja": Vector2(0.28, 0.52), "tyvi": Vector2(0.5, 0.62)},
+		SPRUCE: {"crown": Vector3(0.34, 0.36, 1.14), "lapi": 0.35, "sway": 0.03, "k": 0.0, "kaarna": "kuusi", "ala": Vector3(0.72, 0.66, 0.62), "yla": Vector3(0.24, 0.20, 0.18),
+			"raja": Vector2(0.12, 0.3), "tyvi": Vector2(0.4, 0.6)},
+		BIRCH: {"crown": Vector3(0.82, 0.88, 1.34), "lapi": 0.95, "sway": 0.09, "k": 0.2, "kaarna": "koivu", "ala": Vector3(0.92, 0.92, 0.92), "yla": Vector3(0.86, 0.82, 0.78),
+			"raja": Vector2(0.45, 0.9), "tyvi": Vector2(0.75, 0.16)},
+		ASPEN: {"crown": Vector3(0.72, 0.70, 1.09), "lapi": 0.90, "sway": 0.08, "k": 0.2, "kaarna": "koivu", "ala": Vector3(0.52, 0.53, 0.46), "yla": Vector3(0.60, 0.63, 0.52),
+			"raja": Vector2(0.3, 0.6), "tyvi": Vector2(1.1, 0.4)},
+		BUSH: {"crown": Vector3(0.60, 0.58, 0.83), "lapi": 0.80, "sway": 0.05, "k": 0.0},
 	}
 	_meshes = {"near": [], "mid": [], "far": []}
 	for sp in SPECIES:
 		var s: Dictionary = spec[sp]
 		var H: float = MITAT[sp].x
 		var R: float = MITAT[sp].y
-		var trunk_m := _mat(solid, {"bark": sp == BIRCH, "color": s.trunk, "foliage": false, "trunk": true}, H, R)
-		var near := []
+		var siemen := muunnelma * 20
+		var latva: ArrayMesh
+		var renkaat: Array[Vector2] = []  # rungon korkeus ja säde
 		match sp:
 			PINE:
-				var upper := _mat(solid, {"color": Color(0.72, 0.42, 0.24), "foliage": false, "trunk": true}, H, R)
-				near = [[B.cyl(0.13, 0.22, 5.0, 7), Vector3(0, 2.5, 0), trunk_m], [B.cyl(0.07, 0.13, 4.6, 6), Vector3(0, 7.3, 0), upper],
-					[Foliage.pine_crown(3 + muunnelma * 20), Vector3.ZERO,
-					_mat(card, {"leaf_tex": Foliage.pine_texture(), "color": s.crown, "sway": 0.05}, H, R)]]
+				latva = Foliage.pine_crown(3 + siemen)
+				renkaat = [Vector2(-0.35, 0.34), Vector2(0.0, 0.31), Vector2(0.28, 0.245), Vector2(0.8, 0.212), Vector2(5.0, 0.143), Vector2(10.2, 0.03)]
 			SPRUCE:
-				var inner := _mat(solid, {"color": Color(0.1, 0.2, 0.1)}, H, R)
-				near = [[B.cyl(0.15, 0.24, 2.2, 6), Vector3(0, 1.1, 0), trunk_m], [Foliage.spruce_crown(5 + muunnelma * 20), Vector3.ZERO,
-					_mat(card, {"leaf_tex": Foliage.spruce_texture(), "color": s.crown, "sway": 0.04}, H, R)],
-					[B.cyl(0.0, 1.3, 7.6, 7), Vector3(0, 4.6, 0), inner]]
+				latva = Foliage.spruce_crown(5 + siemen)
+				renkaat = [Vector2(-0.35, 0.36), Vector2(0.0, 0.33), Vector2(0.28, 0.262), Vector2(0.8, 0.228), Vector2(8.3, 0.02)]
+			BUSH:
+				latva = Foliage.bush(9 + siemen)
 			_:
-				near = [[B.cyl(0.11, 0.2, 6.0, 7), Vector3(0, 3.0, 0), trunk_m], [Foliage.birch_crown(1 + sp + muunnelma * 20), Vector3.ZERO,
-					_mat(card, {"leaf_tex": Foliage.leaf_texture(), "color": s.crown, "sway": 0.08}, H, R)]]
+				latva = Foliage.birch_crown(1 + sp + siemen, 1.0 if sp == BIRCH else 0.0)
+				renkaat = [Vector2(-0.3, 0.29), Vector2(0.0, 0.265), Vector2(0.25, 0.215), Vector2(0.75, 0.183), Vector2(3.6, 0.12), Vector2(8.0, 0.018)]
+		var near := [[latva, Vector3.ZERO, _mat(card, {"leaf_tex": load(Foliage.OKSAT), "color": s.crown, "sway": s.sway, "latvus_k": s.k, "lapi": s.lapi}, H, R)]]
+		if not renkaat.is_empty():
+			near.append([Foliage.runko(renkaat, 8 if sp != SPRUCE else 6, 4 if sp != SPRUCE else 3, 1.5, 40 + sp + siemen), Vector3.ZERO,
+				_mat(solid, {"kaarna": load("res://assets/puut/kaarna_%s.jpg" % s.kaarna), "ala": s.ala, "yla": s.yla, "raja": s.raja, "tyvi": s.tyvi, "trunk": true}, H, R)])
 		_meshes.near.append(_lod(_combine(near), 0.0, near_end))
 		if not ResourceLoader.exists(KORTIT):  # kuvia vasta tehdään (tools/kaukopuut.gd)
 			continue
