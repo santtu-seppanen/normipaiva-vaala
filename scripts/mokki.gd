@@ -49,6 +49,7 @@ const DATA_PATH := "res://assets/mokki/kartta.json"
 const HEIGHTS_PATH := "res://assets/mokki/rakennukset.json"
 const TREES_PATH := "res://assets/mokki/puut.bin"
 const Forest := preload("res://scripts/forest.gd")
+const Aluskasvit := preload("res://scripts/aluskasvit.gd")
 const Kaisua := preload("res://scripts/kaisua.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Soutuvene := preload("res://scripts/soutuvene.gd")
@@ -476,6 +477,7 @@ func ensure_built_vaiheittain(defer_farm := false) -> void:
 				return  # peli suljettiin kesken
 			add_child(f)
 			_forests.append(f)
+			Aluskasvit.lisaa(f, ground_h, _metsanpohjaa)
 		else:
 			st.call()
 		Ajastus.osa("piha: %s" % st.get_method())
@@ -2198,6 +2200,13 @@ func _build_forest() -> void:
 	add_child(f)
 	_lataa_metsa(f)
 	_forests.append(f)
+	Aluskasvit.lisaa(f, ground_h, _metsanpohjaa)
+
+
+## Kasvaako kohdassa metsän aluskasvillisuutta (aluskasvit.gd): ei pihoilla, teillä, pelloilla, suolla eikä vedessä.
+func _metsanpohjaa(x: float, z: float) -> bool:
+	var p := Vector2(x, z)
+	return _mask(p) == 0 and not _is_yard(p) and not in_water(x, z) and not in_field(p) and not in_bog(p)
 
 
 ## Mökin metsä puut.binistä raivattuna, selaimessa valmiina välimuistista. Kutsutaan myös taustasäikeestä: ei käytä puuta.

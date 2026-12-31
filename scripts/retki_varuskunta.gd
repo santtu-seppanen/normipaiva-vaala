@@ -24,6 +24,7 @@ const OnFoot := preload("res://scripts/on_foot.gd")
 const Ampumarata := preload("res://scripts/ampumarata.gd")
 const KasarmiInterior := preload("res://scripts/kasarmi_interior.gd")
 const Forest := preload("res://scripts/forest.gd")
+const Aluskasvit := preload("res://scripts/aluskasvit.gd")
 const Teltta := preload("res://scripts/sotilasteltta.gd")
 const Paloasema := preload("res://scripts/paloasema.gd")
 
@@ -1786,6 +1787,7 @@ func _build_trees() -> void:
 	metsa.name = "Metsa"
 	add_child(metsa)
 	metsa.load_list(puut, 1959, 64.0)
+	Aluskasvit.lisaa(metsa, h, func(x: float, z: float) -> bool: return surface_at(to_global(Vector3(x, 0, z))) == "forest")
 	print("VARUSKUNTA puita %d (mänty %d, kuusi %d, lehti %d), taloja %d, ikkunoita %d" % [puut.size(), maara[0], maara[1], maara[2], data.buildings.size(), _win.size()])
 
 

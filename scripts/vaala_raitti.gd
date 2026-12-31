@@ -557,11 +557,14 @@ static func _info(v: Node3D, fr: Dictionary) -> void:
 	var D: float = fr.D
 	_box_house(fr, 7.2, Color(0.6, 0.28, 0.2), 0.5)
 	var z := -D / 2.0
-	B.mesh(root, B.boxm(Vector3(L + 0.1, 3.6, 0.2)), Vector3(0, 5.3, z - 0.1), Color(0.28, 0.2, 0.16))  # yläkerran verhous
+	B.mesh(root, B.boxm(Vector3(L + 0.1, 3.6, 0.2)), Vector3(0, 5.3, z - 0.1), Color(0.28, 0.2, 0.16, B.PINTA_PYSTY))  # yläkerran verhous
 	for k in int(L / 1.6):
 		var x := -L / 2.0 + 0.9 + k * 1.6
 		var g := B.mesh(root, B.boxm(Vector3(0.8, 2.6, 0.06)), Vector3(x, 5.3, z - 0.22), Color.BLACK)
-		g.material_override = B.mat(Color(0.12, 0.14, 0.17))
+		g.material_override = B.aine(Ikkunat.julkilasi(0.8, fposmod(k * 0.37, 1.0)))
+		for sx: float in [-0.43, 0.43]:  # puitteet
+			B.mesh(root, B.boxm(Vector3(0.07, 2.7, 0.09)), Vector3(x + sx, 5.3, z - 0.22), Color(0.2, 0.14, 0.11))
+		B.mesh(root, B.boxm(Vector3(0.8, 0.06, 0.09)), Vector3(x, 5.9, z - 0.22), Color(0.2, 0.14, 0.11))
 	for k in 3:
 		var x := -L / 2.0 + 3.0 + k * (L - 6.0) / 2.0
 		_shop_window(root, x, z, 3.6, 2.0)

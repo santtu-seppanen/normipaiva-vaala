@@ -20,6 +20,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const OnFoot := preload("res://scripts/on_foot.gd")
 const Forest := preload("res://scripts/forest.gd")
+const Aluskasvit := preload("res://scripts/aluskasvit.gd")
 const Train := preload("res://scripts/train.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Ikkunat := preload("res://scripts/ikkunat.gd")
@@ -11184,6 +11185,7 @@ func _build_trees() -> void:
 		if lf.load_data(TREES_PATH, clear):
 			if B.diag():
 				print("KAJAANI puita laserista %d" % lf.count)
+			Aluskasvit.lisaa(lf, h, func(x: float, z: float) -> bool: return code_at(x, z) == FOREST and _paved_at(x, z) <= 0)
 			_build_dropped_forest()
 			return
 		lf.queue_free()

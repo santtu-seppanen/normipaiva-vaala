@@ -28,6 +28,7 @@ const TREES := "res://assets/vaala/neittava/puut.bin"
 ## (tools/vaala_bake.py --yksi, tools/vaala_yksi.py).
 const YKSI_DIR := "res://assets/vaala/yksi/"
 const Forest := preload("res://scripts/forest.gd")
+const Aluskasvit := preload("res://scripts/aluskasvit.gd")
 const Train := preload("res://scripts/train.gd")
 const StationBuild := preload("res://scripts/station_build.gd")
 const Makasiini := preload("res://scripts/makasiini.gd")
@@ -6612,18 +6613,22 @@ func _build_bus_stop() -> void:
 	sh.rotation.y = atan2(-side.x, -side.y)
 	add_child(sh)
 	var steel := Color(0.25, 0.32, 0.4)
-	var glass := Color(0.62, 0.72, 0.78)
+	var lasi := StandardMaterial3D.new()  # kirkas turvalasi: näkyy läpi ja kiiltää
+	lasi.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lasi.albedo_color = Color(0.6, 0.72, 0.72, 0.2)
+	lasi.roughness = 0.06
+	lasi.metallic_specular = 0.7
 	B.kamerakatto_verkosta(B.mesh(sh, B.boxm(Vector3(3.4, 0.08, 1.7)), Vector3(0, 2.35, 0.05), steel))
 	B.mesh(sh, B.boxm(Vector3(3.3, 0.02, 1.6)), Vector3(0, 2.4, 0.05), Color(0.85, 0.88, 0.9))
 	for sx: float in [-1.65, 1.65]:
 		for sz: float in [-0.75, 0.75]:
 			B.mesh(sh, B.boxm(Vector3(0.07, 2.35, 0.07)), Vector3(sx, 1.17, sz), steel)
-		var gm := B.mesh(sh, B.boxm(Vector3(0.03, 1.9, 1.4)), Vector3(sx, 1.2, 0), glass)
-		gm.material_override = B.unshaded(Color(0.7, 0.8, 0.85, 0.35))
-	var back := B.mesh(sh, B.boxm(Vector3(3.2, 1.9, 0.03)), Vector3(0, 1.2, -0.75), glass)
-	back.material_override = B.unshaded(Color(0.7, 0.8, 0.85, 0.35))
+		var gm := B.mesh(sh, B.boxm(Vector3(0.03, 1.9, 1.4)), Vector3(sx, 1.2, 0), Color.WHITE)
+		gm.material_override = lasi
+	var back := B.mesh(sh, B.boxm(Vector3(3.2, 1.9, 0.03)), Vector3(0, 1.2, -0.75), Color.WHITE)
+	back.material_override = lasi
 	B.mesh(sh, B.boxm(Vector3(3.2, 0.06, 0.07)), Vector3(0, 2.18, -0.75), steel)
-	B.mesh(sh, B.boxm(Vector3(2.4, 0.05, 0.38)), Vector3(0, 0.48, -0.5), Color(0.5, 0.33, 0.18))
+	B.mesh(sh, B.boxm(Vector3(2.4, 0.05, 0.38)), Vector3(0, 0.48, -0.5), Color(0.5, 0.33, 0.18, B.PINTA_VAAKA))
 	B.mesh(sh, B.boxm(Vector3(2.4, 0.3, 0.04)), Vector3(0, 0.72, -0.7), Color(0.5, 0.33, 0.18))
 	for sx: float in [-1.0, 1.0]:
 		B.mesh(sh, B.boxm(Vector3(0.05, 0.46, 0.3)), Vector3(sx, 0.23, -0.5), steel)
@@ -9554,6 +9559,7 @@ func _build_trees() -> void:
 			hash(_h), hash(_tree_clear), hash([data.branches, data.side_roads, data.parkings, data.get("keskusta"), data.get("lava")])]
 		if f.lataa_valmis(alue, avain):
 			_tree_clear = f.valmis_lisa.raivaus  # Salmisten puut (_build_salminen_trees) väistävät samoja kohtia
+			Aluskasvit.lisaa(f, h, _metsanpohjaa)
 			return
 	var tt: Dictionary = data.get("town_thin", {"c": [TOWN_THIN_C.x, TOWN_THIN_C.y], "r": TOWN_THIN_R})
 	var clear := {"thin": {"c": Vector2(tt.c[0], tt.c[1]), "r": float(tt.r), "keep": TOWN_THIN_KEEP}}
@@ -9564,6 +9570,19 @@ func _build_trees() -> void:
 	clear["maa"] = h  # tyvet maaston pintaan (V-247)
 	if f.load_data(trees_path, clear) and selaimelle:
 		f.tallenna_valmis(alue, avain, {"raivaus": _tree_clear}, h)
+	Aluskasvit.lisaa(f, h, _metsanpohjaa)
+
+
+## Kasvaako kohdassa metsän aluskasvillisuutta (aluskasvit.gd): maankäyttö on metsää eikä kohta ole raivattu (tie, talo, piha).
+func _metsanpohjaa(x: float, z: float) -> bool:
+	if code_at(x, z) != FOREST:
+		return false
+	var i := int((x - _x0) / DRIVE_CELL)
+	var j := int((z - _z0) / DRIVE_CELL)
+	if i < 0 or j < 0 or i >= _dnx or j >= _dnz:
+		return true
+	var q := j * _dnx + i
+	return (_tree_clear.is_empty() or _tree_clear[q] == 0) and (_surf.is_empty() or _surf[q] == 0)
 
 
 ## Katuvalot keskustan tien varteen (30 m välein).

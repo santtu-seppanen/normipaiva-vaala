@@ -10,7 +10,6 @@ const Kyltit := preload("res://scripts/kyltit.gd")
 const Ikkunat := preload("res://scripts/ikkunat.gd")
 
 const OCHRE := Color(0.88, 0.7, 0.32, B.PINTA_PYSTY)
-const OCHRE_DARK := Color(0.78, 0.6, 0.26)
 const WHITE := Color(0.95, 0.94, 0.9)
 const ROOF := Color(0.66, 0.25, 0.20, B.PINTA_PELTIKATTO)  # punainen peltikatto (haalistunut)
 const ROOF_SEAM := Color(0.6, 0.2, 0.16)

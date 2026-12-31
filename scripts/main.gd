@@ -23038,9 +23038,11 @@ func _day_rhythm(pakota := false) -> void:
 		_sun.light_color = Color(1.0, 0.93, 0.82).lerp(Color(1.0, 0.62, 0.35), low * 0.8).lerp(Color(0.55, 0.62, 0.9), 1.0 - clampf(e / 4.0 + 0.5, 0.0, 1.0))
 		_sun.light_energy = lerpf(0.18, 1.35, smoothstep(-4.0, 16.0, e))
 		var top := Color(0.08, 0.12, 0.3).lerp(Color(0.22, 0.42, 0.78), day)
-		var hor := Color(0.32, 0.36, 0.52).lerp(Color(0.8, 0.85, 0.9), day).lerp(Color(0.98, 0.62, 0.42), low * 0.6)
+		var hor0 := Color(0.27, 0.36, 0.5).lerp(Color(0.8, 0.85, 0.9), day)
+		var hor := hor0.lerp(Color(0.98, 0.62, 0.42), low * 0.6)  # usvan sävy
 		_sky_mat.set_shader_parameter("top_color", top)
-		_sky_mat.set_shader_parameter("horizon_color", hor)
+		_sky_mat.set_shader_parameter("horizon_color", hor0)
+		_sky_mat.set_shader_parameter("rusko", low * 0.9)
 		_sky_mat.set_shader_parameter("cloud_light", Color(0.38, 0.4, 0.55).lerp(Color.WHITE, day).lerp(Color(1.0, 0.75, 0.6), low * 0.5))
 		_env.ambient_light_energy = lerpf(0.45, 1.0, day)
 		_env.fog_light_color = Color(0.74, 0.8, 0.88).lerp(hor, 0.6)
@@ -23059,7 +23061,8 @@ func _day_rhythm(pakota := false) -> void:
 			_sun.shadow_opacity = 1.0 - 0.8 * rain  # pilvisellä ei teräviä varjoja
 			_sade_varjo = true
 			_sky_mat.set_shader_parameter("top_color", top.lerp(grey * 0.85, rain * 0.9))
-			_sky_mat.set_shader_parameter("horizon_color", hor.lerp(grey, rain * 0.9))
+			_sky_mat.set_shader_parameter("horizon_color", hor0.lerp(grey, rain * 0.9))
+			_sky_mat.set_shader_parameter("rusko", low * 0.9 * (1.0 - rain))
 			_sky_mat.set_shader_parameter("cloud_light", Color(0.62, 0.64, 0.68).lerp(Color(0.35, 0.37, 0.42), 1.0 - day))
 			_env.fog_light_color = _env.fog_light_color.lerp(grey, rain * 0.8)
 		_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.5, 0.97, rain))
