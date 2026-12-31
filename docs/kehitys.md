@@ -806,6 +806,14 @@ karttaan, hidaste, maali ja Ihme; `--osa=paikat "--kohdat=nimi:x:z:korkeus:kohde
 kartan vapaavalintaiset paikat (korkeudet maasta, esim. hautausmaan kappeli). Mittaa aina, ettei maasto nouse tien läpi. Kartan data `assets/ralli` leivotaan komennolla
 `python tools/kartta/ralli.py --cache <välimuisti>` (n. 2 min, ks. `tools/kartta/LUEMINUT.md`).
 
+Rallin ohjaamo (`scripts/ralli_ohjaamo.gd`): joka autolla on oma kojelauta (Lada 2105/2107, Volvo 240, Saab 900). Nopeus- ja kierroslukumittarin
+neulat ovat verkkoja ja liikkuvat, soittimen näytöllä rullaa biisin nimi, ja pehmonopat ja tuoksukuusi (`scripts/auto_koristeet.gd`) heiluvat
+kiihtyvyyden mukaan. Kuljettaja on pelaajan oma hahmo, jonka pää piilotetaan ohjaamokuvassa (`nayta`). Kädet kulkevat ratin mukana 0,5 rad asti,
+ja isommassa käännöksessä ratti liukuu käsissä. Painatukset piirretään komennolla `python3 -I tools/ralli/mittarit.py assets/ralli/mittarit.png`;
+keskipisteet, säteet ja kulmat ovat samat kuin `MITTARIT`-taulussa. `Vehicles.ilman_rattia = true` jättää korista pois tavallisen kojelaudan,
+ratin ja peilin. Kuvat ilman rallia: `tools/testit/aja.sh tscn tools/testit/ohjaamo_kuvat.tscn [--vain=lada]`. Muiden autojen kuljettajien ote
+ratista: `ratti_kuvat.tscn`; Timon Civic matkustajineen: `civic_kuvat.tscn` (kuvat `kuski_*`).
+
 `--scene=karaokeaito --paikka=siitari|taneli|olohuone` (`tools/testit/laulupaikat.gd`): karaoken laulupeli joka paikassa.
 Botti laulaa kaikki kappaleet puhtaasti ja lisäksi yhden epävireisesti ja yhden humalassa; mittaa tuloksen, lauluväylän
 tason, sävelen väännön ja käden etäisyyden mikkitelineeseen (kuvat `_valikko`, `_oma_*`, `_seppo_*`, `_kaduilla_*`,

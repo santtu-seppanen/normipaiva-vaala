@@ -417,3 +417,7 @@ pelissä): `RK62.jpg`, `Rk62_disassembled.jpg`, `RK_62_76.jpg` ja `RK_62.JPG`. M
 Autotallin kalusteet, avainnippu, uintikilpailun sekuntikello, rallin olkipaali, ampumaradan taustavalli ja Ahmalan kivijalka
 (`scripts/autotalli.gd`, `avainnippu.gd`, `sekuntikello.gd`, `ralli_game.gd`, `ampumarata.gd`, `vaala_ahmala.gd`) ovat omia malleja ilman
 tuotemerkkejä.
+
+Rallin ohjaamot (`scripts/ralli_ohjaamo.gd`, `assets/ralli/mittarit.png`) on mallinnettu ja piirretty itse, ilman merkkejä ja logoja. Esikuvina
+katsottu (ei käytetty pelissä) Wikimedia Commonsin kuvia `1993 Volvo 240 Classic dashboard (US).jpg`, `1982 Volvo 240 interior - Flickr - dave_7.jpg`,
+`SAAB 900 GL 1984a 03.jpg` ja `1987 Saab 900 interior.jpg` sekä VAZ-2105:n korjausoppaan mittaristokuvaa (vazbook.ru).
